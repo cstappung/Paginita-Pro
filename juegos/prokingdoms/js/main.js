@@ -38,16 +38,16 @@
 
     // primero el estado real de las zonas comunes, después lo que pasó mientras no estabas
     if (net) await PK.Net.sync(true);
-    let report = null;
+    let report = null, foto = null;
     if (save) {
       const away = (Date.now() - (save.lastSeen || Date.now())) / 1000;
-      if (away > 60) report = PK.Game.simulateOffline(away);
+      if (away > 60) { foto = PK.Regreso && !TIMELAPSE ? PK.Regreso.foto() : null; report = PK.Game.simulateOffline(away); } // pk-88: la foto, para la vuelta de cámara
     }
     document.getElementById('loading').remove();
     // una partida (local o en la nube) de otra SAVE_V: el mundo se reinició con la actualización
     const viejo = !save && (PK.Game.reinicioDe !== undefined || (net && net.cloud && net.cloud.v !== PK.D.SAVE_V));
     if (viejo && PK.UI.reinicio) PK.UI.reinicio();
-    if (report) PK.UI.offlineReport(report);
+    if (report) { if (!(foto && PK.Regreso.correr(foto, report, () => PK.UI.offlineReport(report)))) PK.UI.offlineReport(report); } // pk-88: primero la vuelta de cámara
     else if (!save && PK.Guia && PK.Guia.puede()) setTimeout(() => PK.Guia.empezar(), 400); // la guía de Tobías: lleva de la mano los primeros pasos
     else if (!save) PK.UI.toast((net ? 'Bienvenido a ' + PK.Net.world.name + '. ' : 'Bienvenido a tu reino. ') + 'Todo lo demás está en la niebla: abre el Libro de Misiones (B) para empezar.', 'epic');
     if (save && PK.Guia) setTimeout(() => PK.Guia.reanudar(), 600); // quedó a medias: sigue donde estaba
@@ -83,8 +83,9 @@
       const wall = reloj(), gap = (wall - lastWall) / 1000;
       lastWall = wall;
       if (gap > 3) {
+        const foto = PK.Regreso && gap >= PK.Regreso.MIN_SEG && !PK.Regreso.activo() ? PK.Regreso.foto() : null;
         const rep = PK.Game.simulateOffline(gap, gap < 300);
-        if (rep) PK.UI.offlineReport(rep);
+        if (rep && !(foto && PK.Regreso.correr(foto, rep, () => PK.UI.offlineReport(rep)))) PK.UI.offlineReport(rep);
         last = now;
       }
       const dt = Math.min(0.1, (now - last) / 1000);

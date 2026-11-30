@@ -142,6 +142,7 @@
         }
       }
       if (PK.Calzada && PK.Calzada.luces && !g.enMar()) PK.Calzada.luces(ctx, vis, gl, noche, t); // pk-78: los faroles de la Calzada Real
+      if (PK.Arbol && !g.enMar()) PK.Arbol.luces(ctx, vis, gl, noche, t); // pk-88: faroles, cristales y luciérnagas del Árbol del Reino
       ctx.restore();
     }
     // copos (invierno), hojas (otoño) y pétalos (primavera)
@@ -555,7 +556,7 @@
       if (b.owner !== 'p' && !seen(b.cx, b.cy)) continue;
       const [px, py] = R.iso(b.x, b.y);
       if (px < vx0 - 200 || px > vx0 + vw + 200 || py < vy0 - 40 || py > vy0 + vh + 200) continue;
-      const spr = b.def.porton ? Sp.porton(b.type, b.owner, b.owner === 'p' && g.state.def ? g.state.def.tier : 2, portonCuadro(b, g), b.asp) : Sp.building(b.type, b.owner, b.lvl, b.asp);
+      const spr = b.type === 'arbol' && b.done && PK.Arbol && b.owner === 'p' ? PK.Arbol.sprite(b) : b.def.porton ? Sp.porton(b.type, b.owner, b.owner === 'p' && g.state.def ? g.state.def.tier : 2, portonCuadro(b, g), b.asp) : Sp.building(b.type, b.owner, b.lvl, b.asp);
       const x = Math.round(px - spr.ox), y = Math.round(py - spr.oy);
       if (!vis(x, y, spr.c.width, spr.c.height)) continue;
       const item = { d: b.x + b.y + (b.w + b.h) / 2, k: 'building', o: b, spr, x, y };
@@ -566,7 +567,7 @@
       }
       if (b.def.flat) { item.d = b.x + b.y; flats.push(item); } else list.push(item);
       // suelo alrededor según la era del dueño (los reinos simulados, según el nivel del edificio)
-      const st = b.done && !b.def.walkable ? Sp.apronStyle(b.owner === 'p' ? g.state.era : Math.ceil((b.lvl - 1) / 2)) : 0;
+      const st = b.done && !b.def.walkable && b.type !== 'arbol' ? Sp.apronStyle(b.owner === 'p' ? g.state.era : Math.ceil((b.lvl - 1) / 2)) : 0;
       if (st) { const a = Sp.apron(b.w, b.h, st); aprons.push([a, Math.round(px - a.ox), Math.round(py - a.oy)]); }
       if (b.done && spr.smoke.length && smokeT > 0.35 && (b.type !== 'house' || U.hash(b.id, 0, 4) > 0.4)) {
         const working = !b.def.recipe || b.workers.length > 0 || b.owner !== 'p', big = spr.tier >= 3 ? 1 + (spr.tier - 2) * 0.2 : 1;
@@ -701,6 +702,13 @@
           const ax = Math.round(it.x + it.spr.c.width / 2), ay = Math.round(it.y + techo(it.spr) - 3 + 2 * Math.sin(performance.now() / 180));
           ctx.fillStyle = '#2a0a06'; ctx.fillRect(ax - 6, ay - 7, 13, 4); for (let k = 0; k < 5; k++) ctx.fillRect(ax - 5 + k, ay - 3 + k, 11 - 2 * k, 1);
           ctx.fillStyle = '#ff4a3a'; ctx.fillRect(ax - 5, ay - 6, 11, 2); for (let k = 0; k < 4; k++) ctx.fillRect(ax - 4 + k, ay - 4 + k, 9 - 2 * k, 1);
+        }
+        // pk-88: una gota que sube y baja sobre el Árbol del Reino cuando se puede regar hoy
+        if (it.spr.arbol && PK.Arbol.puede()) {
+          const ax = Math.round(it.x + it.spr.c.width / 2), ay = Math.round(it.y + techo(it.spr) - 10 + 2 * Math.sin(performance.now() / 260));
+          ctx.fillStyle = '#0c2238'; ctx.fillRect(ax - 3, ay - 2, 7, 7); ctx.fillRect(ax - 2, ay - 4, 5, 2); ctx.fillRect(ax - 1, ay - 6, 3, 2); ctx.fillRect(ax - 2, ay + 5, 5, 1);
+          ctx.fillStyle = '#58a8ff'; ctx.fillRect(ax - 2, ay - 1, 5, 5); ctx.fillRect(ax - 1, ay - 3, 3, 2); ctx.fillRect(ax, ay - 5, 1, 2); ctx.fillRect(ax - 1, ay + 4, 3, 1);
+          ctx.fillStyle = '#d8f0ff'; ctx.fillRect(ax - 1, ay, 1, 2);
         }
         if (b.owner === 'p' && b.done && !b.def.noUp) labels.push([it.x + it.spr.c.width / 2, it.y + it.spr.c.height - 2, b.lvl, !!b.upg]);
       } else if (it.k === 'wolf' && it.o.hp < it.o.max) {
@@ -1052,7 +1060,17 @@
   function drawBuilding(ctx, it) {
     const b = it.o, spr = it.spr;
     if (b.done) {
-      ctx.drawImage(spr.c, it.x, it.y);
+      const k = spr.arbol ? PK.Arbol.escala() : 1; // pk-88: el Árbol del Reino da un saltito al regarlo
+      const rg = PK.Regreso && PK.Regreso.activo(), sube = rg ? PK.Regreso.subiendo(b) : 1; // pk-88: la vuelta de cámara del regreso
+      if (sube < 1) { // la obra recién terminada aparece desde el suelo hacia arriba, sobre su andamio
+        const sit = Sp.site(b.type, b.owner, b.lvl, 2).c, tt = techo(spr), H = spr.c.height, y0 = Math.round(it.y + tt + (H - tt) * (1 - sube));
+        ctx.drawImage(sit, it.x, it.y + H - sit.height);
+        ctx.save(); ctx.beginPath(); ctx.rect(it.x - 2, y0, spr.c.width + 4, H - (y0 - it.y) + 2); ctx.clip(); ctx.drawImage(spr.c, it.x, it.y); ctx.restore();
+        ctx.fillStyle = 'rgba(255,240,200,0.7)'; ctx.fillRect(it.x + 4, y0, spr.c.width - 8, 1);
+      } else if (k !== 1) { const bx = it.x + spr.ox, by = it.y + spr.oy + 24; ctx.drawImage(spr.c, Math.round(bx - spr.ox * k), Math.round(by - (spr.oy + 24) * k), Math.round(spr.c.width * k), Math.round(spr.c.height * k)); }
+      else ctx.drawImage(spr.c, it.x, it.y);
+      const fl = rg ? PK.Regreso.destello(b) : 0;
+      if (fl > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = fl * 0.6; ctx.drawImage(spr.c, it.x, it.y); ctx.restore(); }
       if (b.upg) scaffold(ctx, b, it);
       if (b.type === 'mill' && spr.hub) {
         const hx = it.x + spr.hub[0], hy = it.y + spr.hub[1], a = performance.now() / 1400 + b.id;

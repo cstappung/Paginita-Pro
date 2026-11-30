@@ -219,6 +219,8 @@
       const n = PK.Quests.claimableCount();
       return n > 0 && { id: 'reclamar', prioridad: 25, texto: n + (n === 1 ? ' recompensa lista' : ' recompensas listas') + ' en el Libro de Misiones.', acciones: [{ label: 'Reclamar', fn: () => { PK.Quests.claimAll(); } }] };
     },
+    // pk-88: el Árbol del Reino se puede regar hoy (prioridad baja: no frena nada, no suma al contador)
+    () => PK.Arbol && !G().enMar() && PK.Arbol.puede() && { id: 'arbol', prioridad: 12, texto: PK.Arbol.nombre() + ' se puede regar hoy (riego ' + (PK.Arbol.st().d + 1) + ').', acciones: [{ label: 'Regar', fn: () => PK.UI.regarArbol() }, { label: 'Ver el árbol', fn: cerrarY(() => PK.UI.openArbol()) }] },
   ];
   As.REGLAS = REGLAS;
   As.problemas = function () {

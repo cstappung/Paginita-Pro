@@ -114,7 +114,7 @@
   }
   function snapshot(force) {
     const st = S(), g = G();
-    const blds = g.buildings.filter(b => b.owner === 'p').map(b => [b.type, b.x, b.y, b.done ? 1 : 0, b.lvl]);
+    const blds = g.buildings.filter(b => b.owner === 'p' && !(D.BUILD[b.type] && D.BUILD[b.type].local)).map(b => [b.type, b.x, b.y, b.done ? 1 : 0, b.lvl]); // pk-88: el Árbol del Reino no viaja
     const bver = String(U.strHash(JSON.stringify(blds)));
     const snap = {
       era: st.era, pop: g.pop(), defense: PK.Social.defense(), truce: PK.Social.truce(),

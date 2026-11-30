@@ -997,3 +997,41 @@ This file keeps only the rules and traps. New notes go here, in a few lines, und
   the 4–6 h target). The pilot kept the mine at 1–2 floors (its `mejorar()` picks the cheapest upgrades), so a deep
   mine was not measured. A first `pk-82` run reached Era II at 26 and Era III at 46: the Hachero's level I (300 wood,
   150 gold, 40 planks) ate the gold Era III asks for; it costs 250/60/30 now and the pilot asks `A.cabeMeta` first.
+
+## Reasons to come back (`pk-88`, owner: «que los motive a volver… visualmente atractivo»)
+
+### The Árbol del Reino (`js/arbol.js` rules + drawing, `js/ui/arbol.js` window)
+
+- Building `arbol` (3×3, `max: 1`, `noUp`, **`local: true`**). `local` means it never travels: `net.js` drops it
+  from the snapshot's building list, so the server neither sees nor rejects it. It gives no resources, coins or
+  stats beyond `stat('riegos')`: everything it opens is cosmetic, so there is nothing to cheat.
+- State is `st.arbolReino` on the **land** state (`G.state` or `G.state.otro` at sea; at sea there is no tree).
+  **`st.arbol` was already taken** by the talent tree in `vida.js`; the first version used it and broke.
+- One watering per `U.dayKey()` (`last`). Each watering is one day of growth: 30 to full size (`A.CRECE`), then a
+  golden age up to 60 (`A.MAX`). A missed day only pauses (never wilts: the owner asked for no punishment).
+- Unlocks by watering count live in the tables (`ADORNOS` with their colours, `HOJAS`, `SUELOS`, `EXTRAS`,
+  `ETAPAS`) and `A.huecos(d)` (ornament slots, 0 before 6, up to 24). The test checks that **every watering 1–30
+  opens something** (stage, item or one more slot). Waterings 2, 5 and 23 were empty and got a floor, an extra and
+  a leaf colour. Keep that when tuning the tables.
+- Drawing: per pixel into `Buf`s (ground, tree, on top), from a seeded skeleton (`esqueleto(sem)`: trunk, branches,
+  leaf balls with `z` < 0 behind the trunk, 24 anchors for ornaments, swing and nest anchors) scaled by
+  `A.escalaDe(d)`. Days 0–5 have their own small sprites. `A.dibujar` needs no `document` (the test draws in Node);
+  `A.cuadro` makes the canvas + mask + `_techo`, with an LRU cache keyed by everything that changes the look.
+  The map uses 4 sway frames (`A.sprite`), `A.luces` in the night pass, a bobbing water drop when it can be watered
+  and `A.escala()` for the hop after watering. `BDRAW.arbol` is only the build-menu icon and the placing ghost.
+- Window: animated preview (day/night, tap an ornament to pick its slot), name (`translate="no"`), stage and
+  progress, the button, a 60-cell calendar showing what each watering opens, and tabs Adornos / Copa / Suelo /
+  Extras («Llenar los vacíos», «Al azar», «Vaciar»). Menu button «Árbol del Reino» (group Reino, land only, after
+  the guide) with a 💧 badge; building panel buttons; Asesor rule `arbol` (priority 12, not counted); a
+  notification the next day at 10:00.
+
+### El regreso en movimiento (`js/regreso.js`, `PK.Regreso`)
+
+- `main.js` takes `Re.foto()` **before** `simulateOffline` (boot and tab gaps ≥ `Re.MIN_SEG`, 10 min) and calls
+  `Re.correr(foto, report, alFinal)`. It returns false, and the report opens as before, when nothing changed, the
+  absence was short, the player asked for less motion (`PK.menosMov`), or land/sea changed.
+- Shots (`Re.planos`, tested): title card, up to 3 finished buildings (they rise from the ground over their
+  scaffold: `Re.subiendo(b)` in `drawBuilding`), up to 3 upgrades (Centro Urbano first; the mine says its floor;
+  `Re.destello`), resources gained + new villagers, new era, and the tree if it can be watered (last: an invitation).
+  The camera eases between shots with integer zooms, the HUD hides (`body.rg-cine`: on phones it covered the target),
+  and «Saltar», Esc/Space/Enter or a tap ends it; tapping the scene advances to the next shot.

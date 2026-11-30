@@ -21,7 +21,7 @@ function carga(files) {
   PK.World.generate(PK.D.SEED);
   return PK;
 }
-const PK = carga(['util.js', 'data.js', 'pase.js', 'world.js', 'entities.js', 'game.js', 'auto.js', 'logistics.js', 'cintas.js', 'mayor.js', 'mina.js', 'datos-posada.js', 'posada.js', 'consejo.js', 'asesor.js', 'heroes.js', 'incursion.js', 'life.js', 'aventura.js', 'leyendas.js', 'campana.js', 'datos-vida.js', 'datos-mar.js', 'vida.js']);
+const PK = carga(['util.js', 'data.js', 'pase.js', 'world.js', 'entities.js', 'game.js', 'auto.js', 'logistics.js', 'cintas.js', 'mayor.js', 'mina.js', 'datos-posada.js', 'posada.js', 'arbol.js', 'regreso.js', 'consejo.js', 'asesor.js', 'heroes.js', 'incursion.js', 'life.js', 'aventura.js', 'leyendas.js', 'campana.js', 'datos-vida.js', 'datos-mar.js', 'vida.js']);
 const { D, World: W, Game: G } = PK;
 const PILA = D.CINTA.pila || 1; // pk-67: cada ítem de cinta es un paquete de hasta PILA unidades
 // ojo: los arreglos que vienen del vm tienen otro prototipo, y deepEqual estricto los da por distintos
@@ -2103,5 +2103,79 @@ test('HP6–HP7 (pk-84): Posada — semilla, nada caduca, tope de monedas, Dilig
     assert.equal(Po.st().ilu.id, ilu.id, 'un ilustre sin atender no se reemplaza');
     assert.ok(Po.atenderIlustre()); ahora += 86400e3; Po.tick();
     assert.notEqual(Po.st().ilu.id, ilu.id);
+  } finally { for (const k in guarda) G[k] = guarda[k]; }
+});
+
+// pk-88: el Árbol del Reino (js/arbol.js) — un riego por día, nunca se marchita, lo que abre cada riego y los adornos
+test('Árbol del Reino: un riego por día, crece 30 y llega a 60, y los adornos respetan lo abierto', () => {
+  const A = PK.Arbol, U = PK.U;
+  assert.equal(D.BUILD.arbol.max, 1);
+  assert.ok(D.BUILD.arbol.local && D.BUILD.arbol.noUp, 'local (no viaja al servidor) y sin niveles');
+  assert.ok(D.BUILD_ORDER.includes('arbol'));
+  assert.ok(A.ETAPAS.length >= 10 && A.ETAPAS[A.ETAPAS.length - 1].d === A.MAX && A.MAX > 20);
+  for (let i = 1; i < A.ETAPAS.length; i++) assert.ok(A.ETAPAS[i].d > A.ETAPAS[i - 1].d, 'etapas en orden');
+  for (const t of [A.ADORNOS, A.HOJAS, A.SUELOS, A.EXTRAS]) for (const k in t) assert.ok(t[k].dia >= 0 && t[k].dia <= A.MAX && t[k].name, k);
+  for (const k in A.ADORNOS) for (const c of A.ADORNOS[k].cols) assert.ok(A.COLORES[c], k + ' usa el color ' + c);
+  assert.equal(A.huecos(5), 0); assert.ok(A.huecos(6) >= 2); assert.equal(A.huecos(A.MAX), A.HUECOS_MAX);
+  for (let d = 1; d <= A.MAX; d++) assert.ok(A.huecos(d) >= A.huecos(d - 1), 'los huecos nunca bajan');
+  // cada riego hasta el 30 trae algo (etapa, adorno, copa, suelo, extra o un hueco más), para que siempre valga volver
+  for (let d = 1; d <= A.CRECE; d++) assert.ok(A.abreEn(d).length, 'el riego ' + d + ' abre algo');
+  const guarda = {}, cambia = o => { for (const k in o) { if (!(k in guarda)) guarda[k] = G[k]; G[k] = o[k]; } };
+  const dk = U.dayKey;
+  let dia = 1;
+  try {
+    const st = { stats: {}, flags: {} }, b = { id: 9, type: 'arbol', owner: 'p', done: true, lvl: 1, def: D.BUILD.arbol };
+    cambia({ state: st, buildings: [b], enMar: () => false, stat: (k, n) => { st.stats[k] = (st.stats[k] || 0) + n; } });
+    U.dayKey = () => '2026-11-' + dia;
+    assert.ok(A.plantado() && A.puede());
+    const r1 = A.regar();
+    assert.equal(r1.d, 1); assert.equal(A.st().d, 1);
+    assert.equal(A.regar(), null, 'un solo riego por día');
+    assert.ok(!A.puede() && A.regadoHoy());
+    dia = 9; // faltó una semana: no pasa nada, sigue donde estaba
+    assert.ok(A.puede()); assert.equal(A.regar().d, 2);
+    assert.ok(!A.ponerAdorno(0, 'cinta', 'rojo'), 'sin huecos todavía');
+    for (let i = 3; i <= 12; i++) { dia = 10 + i; const r = A.regar(); assert.equal(r.d, i); if (i === 6) assert.ok(r.nueva, 'Arbolito es etapa nueva'); }
+    assert.equal(A.st().d, 12); assert.equal(st.stats.riegos, 12);
+    const n = A.huecos(12);
+    assert.ok(A.ponerAdorno(0, 'cinta', 'rojo'));
+    assert.ok(!A.ponerAdorno(1, 'estrella', 'oro'), 'la estrella se abre en el riego 22');
+    assert.ok(!A.ponerAdorno(1, 'cinta', 'violeta'), 'un color que la cinta no tiene');
+    assert.ok(!A.ponerAdorno(n, 'cinta', 'rojo'), 'un hueco que no existe');
+    assert.ok(A.ponerAdorno(n - 1, 'farol', 'azul'));
+    assert.ok(A.ponerAdorno(0, null) && !A.adornosVivos(A.st())[0]);
+    assert.ok(A.elegir('hojas', 'estacion') && !A.elegir('hojas', 'dorado'));
+    assert.equal(A.hojasDe(A.st(), 2), 'otono'); assert.equal(A.hojasDe(A.st(), 3), 'nieve');
+    assert.ok(A.extra('cerco', true) && !A.extra('casita', true));
+    A.nombrar('  El   Viejo   Roble  ' + 'x'.repeat(40));
+    assert.ok(A.nombre().startsWith('El Viejo Roble') && A.nombre().length <= 28);
+    // el dibujo (sin document): cabe en el lienzo y cada etapa se ve distinta
+    const firma = d => { const r = A.dibujar({ a: Object.assign({}, A.st(), { d }), f: 0, est: 1 }); let n0 = 0; for (let i = 3; i < r.buf.d.length; i += 4) if (r.buf.d[i] > 140) n0++; return n0; };
+    const px = [0, 3, 6, 15, 30, 60].map(firma);
+    for (let i = 1; i < px.length; i++) assert.ok(px[i] >= px[i - 1], 'crece: ' + px.join(' < '));
+    assert.ok(px[4] > px[2] * 2);
+    // en el mar no hay árbol (es de tu tierra)
+    cambia({ enMar: () => true });
+    assert.ok(!A.plantado() && !A.puede());
+  } finally { U.dayKey = dk; for (const k in guarda) G[k] = guarda[k]; }
+});
+
+test('el regreso en movimiento: arma sus planos con lo que cambió y no hace nada si no cambió nada', () => {
+  const Re = PK.Regreso;
+  const guarda = {}, cambia = o => { for (const k in o) { if (!(k in guarda)) guarda[k] = G[k]; G[k] = o[k]; } };
+  try {
+    const tc = { id: 1, type: 'tc', owner: 'p', done: true, lvl: 3, x: 10, y: 10, cx: 12, cy: 12, def: D.BUILD.tc };
+    const casa = { id: 2, type: 'house', owner: 'p', done: false, lvl: 1, x: 5, y: 5, cx: 6, cy: 6, def: D.BUILD.house };
+    const molino = { id: 3, type: 'mill', owner: 'p', done: true, lvl: 2, x: 15, y: 5, cx: 16, cy: 6, def: D.BUILD.mill };
+    const st = { era: 2, res: { wood: 10 }, flags: {}, stats: {} };
+    let pop = 5;
+    cambia({ state: st, buildings: [tc, casa, molino], enMar: () => false, pop: () => pop });
+    const f = Re.foto();
+    assert.equal(Re.planos(f, { gained: {} }).length, 0, 'nada cambió: ningún plano');
+    casa.done = true; molino.lvl = 4; pop = 8; st.era = 3;
+    const ps = Re.planos(f, { gained: { wood: 500, food: 120 } });
+    assert.equal(ps.map(p => p.k).join(','), 'obra,mejora,botin,era');
+    assert.ok(ps[1].txt.includes('2 → 4'));
+    assert.ok(ps[2].txt.includes('+3 aldeanos') && ps[2].res.length === 2);
   } finally { for (const k in guarda) G[k] = guarda[k]; }
 });

@@ -96,6 +96,9 @@
     mina: { name: 'Mina Profunda', w: 4, h: 3, cost: { wood: 600, stone: 300, planks: 150, tools: 40 }, up: { wood: 250, stone: 180, planks: 50 }, time: 180, era: 3, max: 1, upT: 1.3, mina: true, drop: ['stone', 'ore', 'gold', 'marble', 'gems'], desc: 'Cada nivel cava un piso más. Mientras más hondo, más rinden las vetas y más raros son los minerales. Trabajan muchos mineros; lo que sacan sube por el montacargas y lo llevan carromatos o cintas.' },
     // pk-84 (plan Hacha y Pico, P6–P7): viajeros con pedidos, la Diligencia, la Feria y el álbum (posada.js, datos-posada.js)
     posada: { name: 'Posada de los Viajeros', w: 3, h: 3, cost: { wood: 300, stone: 120, food: 150 }, time: 60, era: 2, max: 1, upT: 0.9, desc: 'Llegan viajeros con pedidos: entrégales lo que piden y te pagan, se hace famosa tu posada y te cuentan su historia. Cada 4 horas pasa la Diligencia.' },
+    // pk-88: el Árbol del Reino (js/arbol.js). Solo tuyo (`local`: no viaja al servidor), sin economía: se riega una vez
+    // al día y crece 30 riegos (más 30 de edad de oro); los riegos abren adornos, copas, suelos y extras. Solo en tierra.
+    arbol: { name: 'Árbol del Reino', w: 3, h: 3, cost: { wood: 20, food: 20 }, time: 10, era: 1, max: 1, noUp: true, local: true, desc: 'Un árbol solo tuyo. Riégalo una vez al día: crece durante 30 riegos (y sigue después) y lo adornas a tu gusto. Nunca se marchita: si faltas, te espera.' },
     builder: { name: 'Casa del Maestro de Obras', w: 2, h: 2, cost: { wood: 150, stone: 80, gold: 60 }, time: 30, era: 1, noUp: true, max: 4, desc: '+1 Maestro de Obras: podrás mejorar un edificio más a la vez.' },
     scout: { name: 'Puesto de Exploradores', w: 2, h: 2, cost: { wood: 100, food: 50 }, time: 25, era: 1, max: 1, trains: 'scout', upT: 0.9, desc: 'Entrena exploradores que revelan el mapa. Su nivel define cuántas casillas alrededor de tu reino pueden explorar (en el nivel 19 o antes, el mapa entero).' },
     cartwright: { name: 'Carretería', w: 3, h: 3, cost: { wood: 250, stone: 100 }, time: 45, era: 2, max: 2, upT: 0.9, desc: 'Construye carretas que llevan insumos a los talleres y sacan lo que producen. Con caminos van mucho más rápido.' },
@@ -124,7 +127,7 @@
     workshop: { name: 'Taller de Ingeniería', w: 3, h: 3, cost: { blocks: 400, steel: 60, tools: 60 }, time: 150, era: 5, recipe: 'machinery', slots: 3, max: e => 1 + Math.floor((e - 3) / 2), desc: 'Arma maquinaria con acero, tablones y herramientas.' },
     wonder: { name: 'Maravilla', w: 4, h: 4, cost: { blocks: 3000, marble: 1500, gems: 300, steel: 400, machinery: 150 }, time: 900, era: 6, max: 1, upT: 2.5, noCap: true, desc: 'Obra sin fin: cada nivel da prestigio, +3% a todo y monedas.' },
   };
-  D.BUILD_ORDER = ['house', 'lumber', 'mining', 'mill', 'hachero', 'mina', 'posada', 'establo', 'farm', 'granary', 'warehouse', 'builder', 'scout', 'tower', 'fuerte', 'granporton', 'granportonv', 'market', 'sawmill', 'cartwright', 'library', 'barracks', 'consejo', 'guild', 'masonry', 'smelter', 'forge', 'scriptorium', 'monastery', 'university', 'steelworks', 'workshop', 'wonder', 'tc'];
+  D.BUILD_ORDER = ['house', 'lumber', 'mining', 'mill', 'hachero', 'mina', 'posada', 'arbol', 'establo', 'farm', 'granary', 'warehouse', 'builder', 'scout', 'tower', 'fuerte', 'granporton', 'granportonv', 'market', 'sawmill', 'cartwright', 'library', 'barracks', 'consejo', 'guild', 'masonry', 'smelter', 'forge', 'scriptorium', 'monastery', 'university', 'steelworks', 'workshop', 'wonder', 'tc'];
   for (const k in D.BUILD) {
     const b = D.BUILD[k];
     if (b.recipe) b.upT = b.upT || 1.1;

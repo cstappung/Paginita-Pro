@@ -1181,6 +1181,18 @@
       p.roof(0.12, 0.3, 0.76, 0.4, 15, 5, 'tile', 0.01, 0.06, 'x');
       const b = p.P(0.5, 0.5, 9); p.px(b[0], b[1], '#8a5a30'); p.px(b[0], b[1] + 1, '#6a4020');
     },
+    // pk-88: el Árbol del Reino en el menú y el fantasma al ponerlo (en el mapa lo dibuja js/arbol.js, según sus riegos)
+    arbol(p) {
+      p.box(0.6, 0.6, 1.8, 1.8, 0, 2, [70, 108, 44], [58, 92, 36], [86, 134, 54]);
+      p.box(1.36, 1.36, 0.28, 0.28, 0, 30, 'bark');
+      const L = ['#2e5a26', '#3e7a30', '#5a9a40', '#80bc56'];
+      for (const [cx, cy, r] of [[-12, 4, 11], [12, 2, 11], [0, -8, 14], [-6, 10, 9], [7, 10, 9]]) {
+        const c = p.P(1.5, 1.5, 44);
+        for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r) p.px(c[0] + cx + x, c[1] + cy + y, L[Math.max(0, Math.min(3, Math.round(1.6 - (x + y) / r + (U.hash(x, y, 5) - 0.5))))]);
+      }
+      const c = p.P(1.5, 1.5, 44);
+      for (const [x, y, k] of [[-8, 8, '#e04038'], [9, 6, '#f4c846'], [1, 12, '#508cfa'], [-2, -4, '#f68cba'], [5, -9, '#f4c846']]) { p.px(c[0] + x, c[1] + y, k); p.px(c[0] + x, c[1] + y + 1, k); p.px(c[0] + x + 1, c[1] + y, k); }
+    },
     frutal(p) {
       p.box(0.44, 0.44, 0.12, 0.12, 0, 8, 'bark');
       const c = p.P(0.5, 0.5, 14), L = ['#3e7a30', '#5a9a40', '#78b450'];
@@ -1507,7 +1519,7 @@
   };
   const PTOP = { chest: 14, ruin: 34, camp: 30, relic: 22, watch: 46, cave: 30, lair: 26, crypt: 36, crater: 24, nest: 60, swamp: 36, giants: 44, temple: 36, legend: 40 };
 
-  const BTOP = { fuerte: 66, granporton: 58, granportonv: 58, establo: 40, tc: 68, house: 32, lumber: 28, mining: 36, mill: 38, farm: 8, market: 22, sawmill: 34, cartwright: 32, tavern: 48, wishwell: 34, arena: 30, beasthouse: 34, observatory: 70, sanctum: 50, runeforge: 46, dragontower: 92, herbolario: 34, titanforge: 52, faro: 96, library: 42, barracks: 36, tower: 58, guild: 52, masonry: 24, smelter: 50, forge: 36, university: 60, granary: 34, warehouse: 36, builder: 30, scout: 46, scriptorium: 34, monastery: 62, steelworks: 52, workshop: 40, wonder: 92, gardens: 46, archive: 62, colossus: 84, muelle: 32, farol: 26, banca: 12, pozo: 24, frutal: 26, estandarte: 34, hoguera: 12, fuente: 24, jardin: 8, plaza: 8, estanque: 10, estatua: 32, glorieta: 40, escenario: 36, columna: 46, arco: 48, m_faro: 112, m_coloso: 112, m_jardines: 60, m_catedral: 84 };
+  const BTOP = { arbol: 64, fuerte: 66, granporton: 58, granportonv: 58, establo: 40, tc: 68, house: 32, lumber: 28, mining: 36, mill: 38, farm: 8, market: 22, sawmill: 34, cartwright: 32, tavern: 48, wishwell: 34, arena: 30, beasthouse: 34, observatory: 70, sanctum: 50, runeforge: 46, dragontower: 92, herbolario: 34, titanforge: 52, faro: 96, library: 42, barracks: 36, tower: 58, guild: 52, masonry: 24, smelter: 50, forge: 36, university: 60, granary: 34, warehouse: 36, builder: 30, scout: 46, scriptorium: 34, monastery: 62, steelworks: 52, workshop: 40, wonder: 92, gardens: 46, archive: 62, colossus: 84, muelle: 32, farol: 26, banca: 12, pozo: 24, frutal: 26, estandarte: 34, hoguera: 12, fuente: 24, jardin: 8, plaza: 8, estanque: 10, estatua: 32, glorieta: 40, escenario: 36, columna: 46, arco: 48, m_faro: 112, m_coloso: 112, m_jardines: 60, m_catedral: 84 };
   // Tramos de nivel: 1-3, 4-6, 7-9, 10-12, 13-15, 16-19 y 20+ (cada era sube 2 niveles el tope).
   S.tier = lvl => (lvl >= 20 ? 6 : lvl >= 16 ? 5 : lvl >= 13 ? 4 : lvl >= 10 ? 3 : lvl >= 7 ? 2 : lvl >= 4 ? 1 : 0);
   // Alto extra del lienzo cuando el edificio crece (campanario, linterna, chapitel, pendones, fases de la Maravilla).

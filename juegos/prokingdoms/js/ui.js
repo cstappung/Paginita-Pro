@@ -174,7 +174,7 @@
   }
 
   // ---------- HUD ----------
-  let resEls = {}, popEl, eraEl, coinEl, netEl, panel, bookDot, logiDot, posDot, mm, tip, buildEl, evEl, asEl;
+  let resEls = {}, popEl, eraEl, coinEl, netEl, panel, bookDot, logiDot, posDot, arbDot, mm, tip, buildEl, evEl, asEl;
   UI.init = function () {
     const hud = document.getElementById('hud');
     toastBox = el('div', { id: 'toasts' });
@@ -238,6 +238,7 @@
     mbtn('crown', 'Reinos', () => UI.openRealms(), null, 'realms');
     mbtn('ancla', 'Galeón', () => PK.Mar.abrir(), null, 'galeon'); // Fase 9
     mbtn('gems', 'Aspectos', () => UI.openAspectos(), null, 'aspectos'); // pk-36: ui/aspectos.js
+    arbDot = el('span', { class: 'badge' }); mbtn(Sp.buildingIcon('arbol'), 'Árbol del Reino', () => UI.openArbol(), null, 'arbol').append(arbDot); // pk-88: se puede regar hoy
     mbtn('crown', 'Regata', () => PK.Regata && PK.Regata.abrir(), null, 'regata'); // pk-30, solo en el mar
     mbtn('gear', 'Opciones', () => UI.openSettings(), null, 'settings');
     agrupar(menu);
@@ -298,7 +299,7 @@
   // Cuartel siempre está: sus murallas (Defensa) sirven desde la Era I y una misión lo nombra.
   const menuIds = {}, allIds = {};
   // En el archipiélago (pk-28) no hay investigación, gremio, territorio, mercado, ejército ni héroes (todavía)
-  const NO_MAR = ['posada', 'explore', 'research', 'market', 'guild', 'terr', 'logi', 'realms', 'taberna', 'consejo', 'defensa', 'desafios', 'album']; // los héroes viajan (pk-30)
+  const NO_MAR = ['arbol', 'posada', 'explore', 'research', 'market', 'guild', 'terr', 'logi', 'realms', 'taberna', 'consejo', 'defensa', 'desafios', 'album']; // los héroes viajan (pk-30)
   const NO_TIERRA = ['regata']; // lo que solo existe en el archipiélago // la armada (pk-29) sí está en el mar
   const MENU_VER = {
     explore: (g, st) => g.countAll('scout') > 0 || st.era >= 2,
@@ -323,12 +324,13 @@
     equipo: (g, st) => !!(st.heroes && st.heroes.lista.length),
     consejo: g => g.countAll('consejo') > 0,
     posada: g => g.countAll('posada') > 0, // pk-84
+    arbol: (g, st) => g.countAll('arbol') > 0 || st.flags.guia === 'fin' || st.era >= 2, // pk-88: con la guía terminada
     aspectos: () => !!(UI.hayAspectos && UI.hayAspectos()), // pk-36: con el primer aspecto del Pase o de la tienda
   };
   // ---------- U1 (Fase 6): menú agrupado ----------
   // Cinco grupos con submenú, más Opciones. Un grupo se ve si se ve alguno de sus botones, y brilla si alguno es nuevo.
   const GRUPOS = [
-    { id: 'reino', label: 'Reino', icon: 'hammer', items: ['build', 'works', 'foreman', 'research', 'logi', 'caminos', 'cintas', 'terr', 'consejo', 'galeon', 'aspectos'] },
+    { id: 'reino', label: 'Reino', icon: 'hammer', items: ['build', 'works', 'foreman', 'research', 'logi', 'caminos', 'cintas', 'terr', 'consejo', 'arbol', 'galeon', 'aspectos'] },
     { id: 'heroes', label: 'Héroes', icon: 'hero', items: ['heroes', 'taberna', 'equipo'] },
     { id: 'guerra', label: 'Guerra', labelMar: 'Armada', icon: 'war', items: ['war', 'atacar', 'defensa', 'batallas'] },
     { id: 'mundo', label: 'Mundo', icon: 'compass', items: ['explore', 'market', 'posada', 'guild', 'realms', 'regata'] },
@@ -466,6 +468,9 @@
       const np = PK.Posada && !G().enMar() && PK.Posada.taller() ? PK.Posada.listos() + PK.Posada.capitulosVistos() : 0;
       posDot.textContent = np || '';
       posDot.style.display = np ? '' : 'none';
+      const na2 = PK.Arbol && PK.Arbol.puede() ? 1 : 0; // pk-88
+      arbDot.textContent = na2 ? '💧' : '';
+      arbDot.style.display = na2 ? '' : 'none';
       updateQueueStrip();
       if (UI.revisarCartas) UI.revisarCartas();
       const na = PK.Asesor.cuenta(0.25);
@@ -1303,6 +1308,13 @@
       const p = PK.Posada.st();
       act.append(el('p', null, 'Pedidos en el tablero: ' + p.tab.length + ' · listos para entregar: ' + PK.Posada.listos() + ' · fama ' + U.fmt(p.fama) + ' (nivel ' + PK.Posada.nivel(p.fama) + ')'));
       act.append(UI.btn('Abrir la Posada', () => UI.openPosada(), { cls: 'gold' }));
+    }
+    else if (b.type === 'arbol' && b.owner === 'p' && b.done && PK.Arbol) { // pk-88
+      const a = PK.Arbol.st(), e = PK.Arbol.ETAPAS[PK.Arbol.etapaDe(a.d)], sg = PK.Arbol.siguiente(a.d);
+      act.append(el('p', null, e.name + ' · ' + a.d + (a.d === 1 ? ' riego' : ' riegos') + (sg ? ' · ' + sg.name + ' en ' + (sg.d - a.d) : '')));
+      act.append(el('div', { class: 'row' },
+        PK.Arbol.puede() ? UI.btn('💧 Regar hoy', () => UI.regarArbol(), { cls: 'gold' }) : el('span', { class: 'small muted' }, 'Ya lo regaste hoy: vuelve mañana.'),
+        UI.btn('Adornar…', () => UI.openArbol(), { small: true })));
     }
     else if (b.type === 'hachero' && b.owner === 'p') { // pk-83
       const t = G().talaSt(), m = G().talaMult();
