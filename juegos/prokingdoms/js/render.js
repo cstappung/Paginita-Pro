@@ -1073,11 +1073,11 @@
       if (fl > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = fl * 0.6; ctx.drawImage(spr.c, it.x, it.y); ctx.restore(); }
       if (b.upg) scaffold(ctx, b, it);
       if (b.type === 'mill' && spr.hub) {
-        const hx = it.x + spr.hub[0], hy = it.y + spr.hub[1], a = performance.now() / 1400 + b.id;
-        for (let k = 0; k < 4; k++) {
+        const hx = it.x + spr.hub[0], hy = it.y + spr.hub[1], a = performance.now() / (1400 * (spr.hubR || 1)) + b.id, R = spr.hubR || 1, an = R > 1 ? 4 : 3;
+        for (let k = 0; k < 4; k++) { // aspas (más largas y anchas en el Molino gigante del Pase: spr.hubR)
           const ang = a + (k * Math.PI) / 2, ex = Math.cos(ang), ey = Math.sin(ang);
-          for (let o = 1; o <= 3; o++) pxLine(ctx, hx + ex * 5 - ey * o, hy + ey * 5 + ex * o, hx + ex * 17 - ey * o, hy + ey * 17 + ex * o, o === 3 ? '#8a7a60' : '#f2ead6');
-          pxLine(ctx, hx, hy, hx + ex * 18, hy + ey * 18, '#3a2414');
+          for (let o = 1; o <= an; o++) pxLine(ctx, hx + ex * 5 * R - ey * o, hy + ey * 5 * R + ex * o, hx + ex * 17 * R - ey * o, hy + ey * 17 * R + ex * o, o === an ? '#8a7a60' : '#f2ead6');
+          pxLine(ctx, hx, hy, hx + ex * 18 * R, hy + ey * 18 * R, '#3a2414');
         }
         ctx.fillStyle = '#2a1a0e'; ctx.fillRect(Math.round(hx) - 1, Math.round(hy) - 1, 2, 2);
       }

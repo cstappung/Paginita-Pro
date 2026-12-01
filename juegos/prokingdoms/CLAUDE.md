@@ -1035,3 +1035,36 @@ This file keeps only the rules and traps. New notes go here, in a few lines, und
   `Re.destello`), resources gained + new villagers, new era, and the tree if it can be watered (last: an invitation).
   The camera eases between shots with integer zooms, the HUD hides (`body.rg-cine`: on phones it covered the target),
   and «Saltar», Esc/Space/Enter or a tap ends it; tapping the scene advances to the next shot.
+
+## Buildings that look like their name, and Pase skins that change the building (`pk-89`)
+
+Owner: «re work a los diseños de algunas estructuras que no se ven como el nombre indica, tal como hiciste con los
+campamentos… revisa todas las skins de los pases de batalla y mejóralas todas, que se sienta que la estructura
+realmente cambia con el skin».
+
+- **Redrawn in `BDRAW`** (they were a generic box with a roof): granary (red gambrel barn, stone silo, hay, sacks),
+  masonry (stonecutter's yard: crane with a hanging block, ashlars, a raw boulder), sawmill (water wheel on a channel,
+  open shed with a frame saw and a log on the carriage, plank stacks), builder (house with a hammer sign and a
+  half-built wall with scaffold), barracks (yard with palisade, weapon rack, dummy, target; tower from tier 3),
+  beasthouse (long stable with oxen and a mule, paddock, manger), workshop (sawtooth glazed roof, gear, boiler,
+  gantry), university (columned portico, drum and dome). `BTOP` changed to fit. The old ones are in git history.
+- **Shared drawing helpers** (`sprites.js`, before `BDRAW`): `cilindro` (round body, flat/cone/dome cap), `sello`
+  (pixel map anchored at `P(x,y,z)`), `cara` (any vertical polygon in tile coordinates), `dosAguas` (gable, optional
+  gambrel), `ruedaR`, `engranajeL`, and the `BUEY`/`MULA` maps. They reach other files through `S.pintar`.
+- **Every `tema:edificio` and `tema:deco` aspect has its own full drawing** in `js/sprites-temas.js` (loaded right
+  after `sprites.js`): `S.ASPDRAW[id] = (p, col, meta, tier, lvl)` like a `BDRAW` entry, plus `S.ASPTOP[id]` (extra
+  canvas height). `S.building` uses it instead of `BDRAW[type]` (never at sea: `BDRAW_MAR` wins there); without an
+  entry it falls back to the old roof swap (`techoAsp`). A test fails if any of the 52 has no drawing, so **a new
+  Pase theme needs both drawings** before it ships. The `techo`/`col` fields in `D.PASE_TEMAS` stay (banner colour;
+  roof for anything that falls back).
+- **Use the material aliases in aspect drawings**: `pizarra paja tabla losa piedra cal teja` are `slate thatch plank
+  paving stone plaster tile` under another name. `TIER_MAT` swaps materials by name (stone→marble at tier 3,
+  slate→blue glaze at 16), which turned the haunted tavern's roof blue at level 16. The test rejects the plain names
+  in `sprites-temas.js`; arrays and theme materials (`rock`, `obsidiana`, `jade`…) are never swapped.
+- Helpers local to `sprites-temas.js`: `capa` (snow/moss on the silhouette, image-space), `carambanos`, `guirnalda`
+  (lights or bunting), `copa` (tree crown), `carpa` (striped round tent/tower), `bulbo` (onion dome), `techoOriente`
+  (upturned eaves), `prisma` (crystal), `pino`, `toldo`, `bola`, `creciente`, `solDisco`.
+- **The Molino gigante has longer blades**: the drawing sets `meta.hubR = 1.6`, `isoSprite` passes it as
+  `spr.hubR`, and `render.js` scales blade length (and width, and slows the spin) by it.
+- Contact sheet for checking skins: `S.building(type, 'p', lvl, 'tema:edificio')` at levels 1/16/20; the
+  Aspectos window uses the same sprite through `S.buildingIcon`.

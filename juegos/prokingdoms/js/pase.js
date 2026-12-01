@@ -61,8 +61,9 @@
   D.paseRetos = n => elige(D.PASE_RETOS, 10, 'pase:' + n);
 
   // ---------- Temas y aspectos (PA6, Anexo A11) ----------
-  // heroe: la clase que lo usa, su color y el accesorio del retrato. edificio: a qué tipo cambia y el material del
-  // techo. tropa: qué tropa y su color. deco: qué decoración se tiñe. barco: para el Archipiélago (Fase 9).
+  // heroe: la clase que lo usa, su color y el accesorio del retrato. edificio y deco: a qué tipo cambian; desde pk-89 cada
+  // uno tiene su dibujo entero en sprites-temas.js (techo y col quedan para los vecinos que aún no lo tienen).
+  // tropa: qué tropa y su color. barco: para el Archipiélago (Fase 9).
   D.PASE_TEMAS = {
     dragon: { name: 'Del Dragón', col: [176, 48, 32], heroe: { clase: 'paladin', name: 'Escama de Ignivor', col: [150, 40, 30], acc: 'cuernos' }, edificio: { b: 'tavern', name: 'Guarida del Dragón', techo: 'rust' }, tropa: { t: 'spear', name: 'Lanceros de escamas', col: [150, 50, 40] }, deco: { b: 'estatua', name: 'Estatua de dragón', col: [120, 40, 30] }, barco: { name: 'Galera del Dragón' }, efecto: { name: 'Fuego de dragón', col: '#ff7a30' } },
     piratas: { name: 'Piratas de la Bruma', col: [40, 70, 110], heroe: { clase: 'guarda', name: 'Corsaria de la Bruma', col: [40, 60, 100], acc: 'tricornio' }, edificio: { b: 'muelle', name: 'Muelle de pescadores con velas', techo: 'canvasB' }, tropa: { t: 'archer', name: 'Arqueros con sombrero pirata', col: [60, 60, 70] }, deco: { b: 'columna', name: 'Ancla dorada', col: [200, 160, 60] }, barco: { name: 'Bergantín corsario' }, efecto: { name: 'Pólvora de la bruma', col: '#d8dce8' } },

@@ -2179,3 +2179,22 @@ test('el regreso en movimiento: arma sus planos con lo que cambió y no hace nad
     assert.ok(ps[2].txt.includes('+3 aldeanos') && ps[2].res.length === 2);
   } finally { for (const k in guarda) G[k] = guarda[k]; }
 });
+
+test('pk-89: cada aspecto de edificio y de decoración del Pase tiene su propio dibujo (sprites-temas.js)', () => {
+  const temas = JS('sprites-temas.js'), html = fs.readFileSync(path.join(PKDIR, 'index.html'), 'utf8');
+  let n = 0;
+  for (const t in D.PASE_TEMAS) for (const k of ['edificio', 'deco']) {
+    const o = D.PASE_TEMAS[t][k];
+    if (!o) continue;
+    n++;
+    assert.ok(D.BUILD[o.b], t + ':' + k + ' apunta a un tipo que no existe (' + o.b + ')');
+    assert.ok(temas.includes("A['" + t + ':' + k + "'] = function"), t + ':' + k + ' (' + o.name + ') no tiene dibujo propio');
+    assert.ok(temas.includes("T['" + t + ':' + k + "'] = "), t + ':' + k + ' no tiene su alto extra (ASPTOP)');
+  }
+  assert.equal(n, 52, '26 temas con edificio y decoración');
+  // se carga después de sprites.js (usa S.pintar) y S.building le da prioridad al dibujo del aspecto
+  assert.ok(html.indexOf('js/sprites-temas.js') > html.indexOf('js/sprites.js'), 'sprites-temas.js va después de sprites.js');
+  assert.match(JS('sprites.js'), /const propio = !mar && asp && S\.ASPDRAW\[asp\.id\]/);
+  // los materiales de un aspecto no se cambian con el nivel: los alias no están en TIER_MAT
+  assert.doesNotMatch(temas, /'(slate|thatch|plank|paving|stone|plaster|tile)'/, 'usa los alias (pizarra, paja, tabla…) para que el nivel no le cambie el material');
+});
