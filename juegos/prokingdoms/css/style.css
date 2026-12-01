@@ -865,6 +865,18 @@ ul.info li { margin: 2px 0; }
   .work-row .btn:first-of-type { margin-left: 0; }
   .work-row .wk-ver { display: none; }
 }
+/* pk-95: «Tus edificios» en el celular en dos líneas (nombre y nivel / costos) con el botón a la derecha. En una sola
+   línea el nombre quedaba en «T..», el nivel se montaba sobre los costos y con 5–6 materiales (la mina) el botón se
+   salía de la pantalla. */
+@media (max-width: 600px) {
+  .work-row.wk-ed { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto auto; grid-template-areas: 'img nm lvl btn' 'img cs cs btn'; column-gap: 6px; row-gap: 1px; padding: 3px 6px; }
+  .work-row.wk-ed > img { grid-area: img; align-self: center; }
+  .work-row.wk-ed > b { grid-area: nm; }
+  .work-row.wk-ed > .lvl { grid-area: lvl; align-self: center; }
+  .work-row.wk-ed > .wcost, .work-row.wk-ed > .muted { grid-area: cs; }
+  .work-row.wk-ed > .btn:not(.wk-ver), .work-row.wk-ed > .good { grid-area: btn; align-self: center; }
+  .work-row.wk-ed .wcost, .work-row.wk-ed .wcost .cost { flex-wrap: wrap; white-space: normal; row-gap: 0; }
+}
 /* La meta de la próxima era en la barra (tocar «Era» abre el detalle) */
 .era { cursor: pointer; }
 .era .era-meta { font-style: normal; font-size: 11px; color: var(--parch2); white-space: nowrap; }
@@ -1438,6 +1450,15 @@ html.daltonico .res.full { background: rgba(232, 144, 42, 0.28); outline-color: 
 #minavista .mv-cv { display: block; touch-action: none; cursor: grab; image-rendering: pixelated; }
 #minavista .mv-panel { padding: 6px 12px 8px; border-top: 2px solid var(--edge); background: rgba(40, 26, 14, 0.96); max-height: 40vh; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; }
 #minavista .mv-ph { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+/* pk-95: en un celular horizontal el panel va al costado. Abajo se comía casi todo el alto y la mina quedaba en una franja. */
+@media (orientation: landscape) and (max-height: 500px) {
+  #minavista { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 34%); grid-template-rows: auto minmax(0, 1fr); }
+  #minavista .mv-top { grid-column: 1 / -1; padding: 3px 8px; gap: 2px 10px; }
+  #minavista .mv-nombre { font-size: 15px; }
+  #minavista .mv-dato { font-size: 12px; }
+  #minavista .mv-campo { grid-column: 1; grid-row: 2; }
+  #minavista .mv-panel { grid-column: 2; grid-row: 2; max-height: none; border-top: 0; border-left: 2px solid var(--edge); }
+}
 #minavista .mv-ph b { color: var(--gold); }
 #minavista .mv-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; }
 #minavista .mv-bar { flex: 1 1 160px; max-width: 320px; }
@@ -1491,7 +1512,7 @@ html.daltonico .res.full { background: rgba(232, 144, 42, 0.28); outline-color: 
 .po-cap { display: flex; gap: 14px; align-items: flex-start; margin: 8px 0; }
 .po-hist { font-size: 16px; line-height: 1.4; margin: 8px 0; }
 @media (max-width: 700px) { .po-grid { grid-template-columns: 1fr; } .po-card { grid-template-columns: 44px 1fr; } .po-card .po-ret { width: 44px; height: 44px; } .po-acc { grid-column: 1 / -1; flex-direction: row; } .po-cajas { grid-template-columns: repeat(2, minmax(0, 1fr)); } .po-feria { grid-template-columns: repeat(6, minmax(0, 1fr)); } .po-cap { flex-direction: column; align-items: center; } }
-@media (orientation: landscape) and (max-height: 500px) { #minavista .mv-top { padding: 2px 8px; gap: 2px 10px; } #minavista .mv-nombre { font-size: 14px; } #minavista .mv-dato { font-size: 12px; } #minavista .mv-panel { max-height: 30vh; padding: 4px 10px; } }
+@media (orientation: landscape) and (max-height: 500px) { #minavista .mv-top { padding: 2px 8px; gap: 2px 10px; } #minavista .mv-nombre { font-size: 14px; } #minavista .mv-dato { font-size: 12px; } #minavista .mv-panel { max-height: none; padding: 4px 10px; } }
 
 /* pk-88: el Árbol del Reino (js/ui/arbol.js) */
 .arb-top { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 8px; }

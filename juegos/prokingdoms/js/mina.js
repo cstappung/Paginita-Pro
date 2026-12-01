@@ -75,6 +75,18 @@
     m.asig[u.id] = want && want <= Mi.pisos(b) && c[want] < Mi.puestosPiso(b, want) && Mi.trabajable(b, want) ? want : Mi.mejorPiso(b, c) || 1;
   };
   Mi.soltar = (b, id) => { if (b.mina) delete b.mina.asig[id]; };
+  // pk-94: todo minero adentro tiene su piso, y nadie de afuera ocupa uno. Antes de guardar b.mina, al recargar los mineros
+  // quedaban adentro sin piso: la mina sacaba 0/min para siempre y la vista los apilaba en el piso 1.
+  Mi.sanear = function (b) {
+    const m = Mi.estado(b), pisos = Mi.pisos(b);
+    for (const id in m.asig) if (!b.workers.includes(+id)) delete m.asig[id];
+    for (const id of b.workers) {
+      const n = m.asig[id];
+      if (n >= 1 && n <= pisos) continue;
+      delete m.asig[id];
+      Mi.ubicar(b, G().uById.get(id) || { id });
+    }
+  };
   // un minero que llega al castillete baja (false si ya no hay puesto)
   Mi.entrar = function (b, u) {
     if (b.workers.includes(u.id)) return true;
@@ -159,7 +171,7 @@
   Mi.paso = function (dt) {
     if (!(dt > 0)) return;
     const g = G();
-    for (const b of g.buildings) if (b.owner === 'p' && b.type === 'mina' && b.done && b.workers.length) pasoMina(b, dt);
+    for (const b of g.buildings) if (b.owner === 'p' && b.type === 'mina' && b.done && b.workers.length) { Mi.sanear(b); pasoMina(b, dt); }
   };
   let repT = 0;
   Mi.tick = function (dt) { // desde PK.Auto.tick (cada segundo, o de a 60 sin conexión)

@@ -627,6 +627,8 @@
     const Mi = M(), b = V.b;
     let m = 230;
     for (let n = 1; n <= Mi.pisos(b); n++) { const L = alcance(n, Mi.piso(b, n)); m = Math.max(m, -L.izq + 30, L.der + 30); }
+    // pk-95: nunca más angosto que la pantalla (en pantallas anchas o en horizontal quedaban franjas negras a los lados)
+    if (V.k && V.cv) m = Math.max(m, V.cv.width / V.k / 2 + 10);
     V.XW = Math.ceil(m / 20) * 20;
   }
   const altoTotal = () => SKY + M().pisos(V.b) * FH + 30;
@@ -1095,8 +1097,11 @@
     const lista = V.porPiso[0] || [];
     for (const a of lista) if (a.est !== 'jaula') dibujarMinero(ctx, a, Y + 1, null, null);
     for (const q of V.porte) { const fg = figura('cargar', Math.floor(q.fase / 4) % 4, q.a, col, false, q.col); ctx.save(); ctx.translate(Math.round(q.x * 2) / 2, Y + 1 - 36); ctx.scale(-1, 1); ctx.drawImage(fg, -12, 0, 24, 36); ctx.restore(); }
-    ctx.font = '8px "Pixelify Sans", monospace'; ctx.textBaseline = 'top'; ctx.fillStyle = noche ? '#ffd76a' : '#2a1808';
-    ctx.fillText(D.MINA.montacargas[mont].name, V.x0 + 6, 6);
+    // pk-95: el nombre del montacargas va en la franja de tierra, a la izquierda del pozo (arriba a la izquierda quedaba
+    // bajo la barra de la mina y se leía cortado)
+    ctx.font = '8px "Pixelify Sans", monospace'; ctx.textBaseline = 'top'; ctx.textAlign = 'right'; ctx.fillStyle = '#f0e2c0';
+    ctx.fillText(D.MINA.montacargas[mont].name, -22, Y + 6);
+    ctx.textAlign = 'left';
   }
   function carromato(ctx, x, Y, col, dir, carga) {
     ctx.save(); ctx.translate(Math.round(x), 0); if (dir > 0) ctx.scale(-1, 1);

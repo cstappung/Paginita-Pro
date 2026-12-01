@@ -1110,3 +1110,18 @@ realmente cambia con el skin».
 - State lives in the **land** `campana.prep = { id: finMs }` (`Mar.prepSt`). `Mar.prepHecho(id)` counts a piece the old Crónica already gave, and `viejaLista()` lets a save that closed chapter X with all four pieces sail as before. Never read `campana.galeon` alone for «has the piece»: use `Mar.piezas()`.
 - `Mar.tick()` (from `G.updateTimers`, not offline) toasts once per finished preparativo and once when ready (`campana.prepAviso`). Toast wording uses each preparativo's `listo` (gender/number).
 - Asesor rules `galeonListo` (40) and `galeonPrep` (34). Client only: the server never sees the sea, so there is no function deploy.
+
+## The mine was never saved (`pk-94`, owner's report: «tuve que comprar todas las mejoras de nuevo», miners piled on floor 1, «Saca 0/min»)
+
+- **`b.mina` was missing from `toJSON` and the load since pk-83.** Every reload reset the veins, upgrades, lift and `asig`. Miners still inside (`b.workers`, `u.inside`) had no floor: `Mi.cuenta` counted 0 on every floor, so `pasoMina` produced nothing (live and offline), `Mi.repartir` skipped empty floors, and the view clamped them to floor 1 (`m.asig[id] || 1`). Now it is saved, and **`Mi.sanear(b)`** (run from `Mi.paso` before each mine's step) gives every worker without a valid floor one through `Mi.ubicar` and drops `asig` entries of miners no longer inside. That heals old saves.
+- **Any new per-building state must be added to both `Building.toJSON` (entities.js) and the `Object.assign` in the load (game.js).** The test only checks what it was told to check. The snapshot to the server is a separate tuple list (`net.js`), so saving more fields does not reach it.
+- Lost upgrades are not refunded: there is no record of what was bought.
+
+## Bug sweep after pk-82 to pk-94 (`pk-95`, owner: «buscar todo tipo de bugs entre las cosas que actualizamos… visuales como de juego»)
+
+- **How it was swept** (scratchpad script, not in the repo): an Era IX kingdom with every new building (Hachero, Mina 8 floors, Posada, Árbol, the redrawn buildings, decorations, some mirrored), every new window opened at 1280×800, 390×844, 915×412, 1000×478 and 1920×1080, a reload with 3 h away (`PK.Game.noSave = true` first, or `beforeunload` saves over the faked `lastSeen`), the return cinematic and «Saltar», console errors, and NaN/negatives in `S.res`, `b.inv`, the mine and the units. Plus a `?timelapse` run with the same watcher.
+- **Mine view, black bands:** the world was only as wide as its longest gallery, so on wide or landscape screens nothing was drawn at the sides (the owner's screenshot). `ancho()` now never makes `V.XW` narrower than half the visible width.
+- **Mine view in landscape:** the panel goes in a side column (grid). An older rule further down capped it at `30vh` and cut it: keep one rule per property when adding media blocks.
+- **Lift name** was drawn at the world's top-left corner, under the mine's HTML bar; now it sits on the dirt strip left of the shaft.
+- **Obras › «Tus edificios» on phones** was one `nowrap` line: names cut to «T..», «Nv» over the costs, and with 5–6 materials (the mine) the button left the screen. Those rows have `wk-ed` and a two-line grid; `.work-row` is also the queue's class, so do not restyle the bare class.
+- Checked and fine: saves keep everything in `S` (only `b.mina` was missing, pk-94), offline report and cinematic, Posada/Hachero/Árbol/Galeón windows at every size, pearls for the Brújula exist on land from Era VIII (Templo Hundido).
