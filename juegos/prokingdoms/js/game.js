@@ -1858,6 +1858,7 @@
       }
     }
     G.talaTick(dt);
+    if (PK.Mar && PK.Mar.tick) PK.Mar.tick(); // pk-93: avisa cuando termina un preparativo del Galeón
     if (PK.Posada) PK.Posada.tick(); // pk-84: viajeros, Diligencia y Feria (con G.ahora: igual sin conexión)
     for (const b of G.buildings) {
       if (b.owner !== 'p' || !b.upg) continue;

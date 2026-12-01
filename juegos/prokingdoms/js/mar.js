@@ -21,9 +21,45 @@
   Mar.tema = () => W.tema || 'tierra';
   // el estado de la tierra: el activo, o el que espera dentro del archipiélago
   const tierra = () => (Mar.enMar() ? S().otro || null : S());
-  Mar.piezas = () => { const t = tierra(); return (t && t.campana && t.campana.galeon) || []; };
-  Mar.cronica = () => { const t = tierra(); return !!(t && t.campana && t.campana.hechos && t.campana.hechos[D.GALEON.ultimo]); };
-  Mar.listo = () => D.GALEON.piezas.every(p => Mar.piezas().includes(p.id)) && Mar.cronica();
+  // pk-93: el casco y el timón los da la Crónica (campana.galeon); las velas y la brújula son preparativos de la Era VIII
+  const deCronica = () => { const t = tierra(); return (t && t.campana && t.campana.galeon) || []; };
+  Mar.prepSt = () => { const t = tierra(); if (!t || !t.campana) return {}; return (t.campana.prep = t.campana.prep || {}); };
+  Mar.prepHecho = id => deCronica().includes(id) || (Mar.prepSt()[id] > 0 && Mar.prepSt()[id] <= G().ahora()); // una partida vieja trae velas y brújula de la Crónica
+  Mar.prepFalta = id => (Mar.prepSt()[id] > 0 && !Mar.prepHecho(id) ? (Mar.prepSt()[id] - G().ahora()) / 1000 : 0);
+  Mar.piezas = () => deCronica().concat(D.GALEON.piezas.filter(p => p.prep && !deCronica().includes(p.id) && Mar.prepHecho(p.id)).map(p => p.id));
+  Mar.eraTierra = () => (tierra() || {}).era || 1;
+  // una partida que ya había cerrado la Crónica con las cuatro piezas (la regla de antes) zarpa igual
+  const viejaLista = () => { const t = tierra(), c = t && t.campana; return !!(c && c.hechos && c.hechos[10] && ['casco', 'timon', 'velas', 'brujula'].every(id => (c.galeon || []).includes(id))); };
+  Mar.listo = () => viejaLista() || (D.GALEON.piezas.filter(p => p.cap).every(p => deCronica().includes(p.id)) && D.GALEON.preparativos.every(p => Mar.prepHecho(p.id)) && Mar.eraTierra() >= D.GALEON.zarpa);
+  // Empieza un preparativo: se paga ahora y queda listo en `min` minutos del reloj del juego
+  Mar.puedePreparar = function (id) {
+    const p = D.GALEON.preparativos.find(o => o.id === id);
+    if (!p || Mar.enMar()) return 'No';
+    if (Mar.prepSt()[id] || deCronica().includes(id)) return 'Ya está';
+    if (S().era < D.GALEON.preparaDesde) return 'Desde la Era ' + U.roman(D.GALEON.preparaDesde);
+    if (!G().canAfford(p.cost)) return 'Te faltan materiales';
+    return null;
+  };
+  Mar.preparar = function (id) {
+    const p = D.GALEON.preparativos.find(o => o.id === id), no = Mar.puedePreparar(id);
+    if (no) { toast(no === 'Te faltan materiales' ? 'Te faltan materiales para ' + p.name.toLowerCase() + '.' : no + '.', 'warn'); return false; }
+    G().pay(p.cost);
+    Mar.prepSt()[id] = G().ahora() + p.min * 60000;
+    toast(p.name + ': empezaron los preparativos. Termina en ' + U.fmtTime(p.min * 60) + '.', 'good');
+    if (PK.Sfx) PK.Sfx.play('build');
+    return true;
+  };
+  // Avisa cuando termina un preparativo (y cuando el Galeón queda listo). Desde G.updateTimers.
+  Mar.tick = function () {
+    const st = S();
+    if (Mar.enMar() || G().offline || !st.campana || !st.campana.prep) return;
+    const av = (st.campana.prepAviso = st.campana.prepAviso || {});
+    for (const p of D.GALEON.preparativos) if (st.campana.prep[p.id] && !av[p.id] && Mar.prepHecho(p.id)) {
+      av[p.id] = 1;
+      toast('Galeón del Alba: ' + p.name.toLowerCase() + ' ' + (p.listo || 'listo') + '.', 'good', { label: 'Ver', fn: () => Mar.abrir() });
+    }
+    if (!av.zarpar && !st.otro && Mar.listo()) { av.zarpar = 1; toast('¡El Galeón del Alba está listo para zarpar al ' + D.TEMAS.mar.name + '!', 'epic', { label: 'Ver', fn: () => Mar.abrir() }); }
+  };
   Mar.conocido = () => !!(S().otro || S().flags.galeonDev);
   // el Galeón aparece en la Era VII, con el capítulo 6 abierto (o cuando ya tienes alguna pieza)
   Mar.visible = function () {
@@ -60,6 +96,13 @@
     lugar = mejor || { x: hx + 8, y: hy + 8 };
     lugarDe = clave;
     return lugar;
+  };
+  Mar.faltan = function () {
+    const out = [];
+    for (const p of D.GALEON.piezas) if (p.cap && !deCronica().includes(p.id)) out.push(p.name.toLowerCase() + ' (capítulo ' + U.roman(p.cap) + ')');
+    for (const p of D.GALEON.preparativos) if (!Mar.prepHecho(p.id)) out.push(p.name.toLowerCase() + (Mar.prepFalta(p.id) > 0 ? ' (en preparación)' : ''));
+    if (Mar.eraTierra() < D.GALEON.zarpa) out.push('llegar a la Era ' + U.roman(D.GALEON.zarpa));
+    return out;
   };
   Mar.en = (x, y) => { const l = Mar.visible() && Mar.lugar(); return !!l && Math.hypot(x - l.x, y - l.y) < 3; };
 
@@ -143,16 +186,28 @@
       const piezas = Mar.piezas(), listo = Mar.listo(), enMar = Mar.enMar();
       body.append(el('div', { class: 'mar-top' }, adelanto(),
         el('p', { class: 'small' }, enMar ? 'Estás en tu isla del ' + D.TEMAS.mar.name + '. Tu reino de la tierra sigue ahí: cuando vuelvas, se calcula lo que pasó mientras navegabas.'
-          : 'Un galeón de las islas más allá de la bruma. Los capítulos 6 a 9 de la Crónica dan sus piezas; con la Crónica completa, zarpa hacia el ' + D.TEMAS.mar.name + ': una segunda base en el mar, con otras islas, otra economía y barcos.')));
-      body.append(el('h3', null, 'Piezas'), el('div', { class: 'mar-piezas' }, D.GALEON.piezas.map(p => {
-        const ok = piezas.includes(p.id);
-        return el('div', { class: 'mar-pieza' + (ok ? ' ok' : '') }, el('b', null, (ok ? '✓ ' : '') + p.name), el('span', { class: 'small muted' }, ok ? 'reparado' : 'capítulo ' + p.cap + ' de la Crónica'));
-      }), el('div', { class: 'mar-pieza' + (Mar.cronica() ? ' ok' : '') }, el('b', null, (Mar.cronica() ? '✓ ' : '') + 'La Crónica completa'), el('span', { class: 'small muted' }, 'capítulo ' + D.GALEON.ultimo))));
-      if (enMar || listo || S().flags.galeonDev) body.append(bodegaEl(), abordoEl());
+          : 'Un galeón de las islas más allá de la bruma. La Crónica trae su casco y su timón; desde la Era ' + U.roman(D.GALEON.preparaDesde) + ' preparas las velas, la brújula, las jarcias y los víveres, y desde la Era ' + U.roman(D.GALEON.zarpa) + ' zarpas hacia el ' + D.TEMAS.mar.name + ': una segunda base en el mar, con otras islas, otra economía y barcos.')));
+      const yaFue = !!S().otro || enMar;
+      if (!yaFue) {
+        body.append(el('h3', null, 'De la Crónica'), el('div', { class: 'mar-piezas' }, D.GALEON.piezas.filter(p => p.cap).map(p => {
+          const ok = piezas.includes(p.id);
+          return el('div', { class: 'mar-pieza' + (ok ? ' ok' : '') }, el('b', null, (ok ? '✓ ' : '') + p.name), el('span', { class: 'small muted' }, ok ? 'reparado' : 'capítulo ' + U.roman(p.cap) + ' de la Crónica (Era ' + U.roman(D.CAPITULOS[p.cap - 1].era) + ')'));
+        })));
+        // pk-93: los preparativos de la Era VIII
+        body.append(el('h3', null, 'Preparativos para la travesía (desde la Era ' + U.roman(D.GALEON.preparaDesde) + ')'), el('div', { class: 'mar-prep' }, D.GALEON.preparativos.map(p => {
+          const ok = Mar.prepHecho(p.id), falta = Mar.prepFalta(p.id), no = Mar.puedePreparar(p.id);
+          return el('div', { class: 'mar-pieza' + (ok ? ' ok' : '') }, el('b', null, (ok ? '✓ ' : '') + p.name), el('span', { class: 'small' }, p.desc),
+            ok ? el('span', { class: 'small good-t' }, 'Listo') : falta > 0 ? el('span', { class: 'small' }, 'En preparación: listo en ' + U.fmtTime(falta) + '.')
+              : el('div', { class: 'row' }, PK.UI.costEl(p.cost), el('span', { class: 'small muted' }, U.fmtTime(p.min * 60)),
+                PK.UI.btn('Preparar', () => { Mar.preparar(p.id); PK.UI.rerender(); }, { small: true, cls: 'gold', disabled: !!no, title: no || '' })));
+        })));
+        body.append(el('div', { class: 'mar-pieza' + (Mar.eraTierra() >= D.GALEON.zarpa ? ' ok' : '') }, el('b', null, (Mar.eraTierra() >= D.GALEON.zarpa ? '✓ ' : '') + 'Era ' + U.roman(D.GALEON.zarpa) + ' (' + D.eraName(D.GALEON.zarpa) + ')'), el('span', { class: 'small muted' }, 'la tripulación zarpa cuando tu reino llega a esta era')));
+      }
+      if (enMar || listo || S().otro || S().flags.galeonDev) body.append(bodegaEl(), abordoEl());
       if (enMar) body.append(el('div', { class: 'row' }, PK.UI.btn('Volver al reino', () => Mar.viajar('tierra'), { cls: 'gold' })));
-      else if (listo || S().flags.galeonDev) body.append(el('div', { class: 'row' }, PK.UI.btn(S().otro ? 'Zarpar a tu isla' : 'Zarpar al ' + D.TEMAS.mar.name, () => Mar.viajar('mar'), { cls: 'gold' }),
-        !listo ? el('span', { class: 'small muted' }, ' (modo de prueba)') : ''));
-      else body.append(el('p', { class: 'muted' }, 'Faltan ' + (D.GALEON.piezas.filter(p => !piezas.includes(p.id)).length + (Mar.cronica() ? 0 : 1)) + ' de 5. La travesía se abre al terminar la Crónica.'));
+      else if (listo || S().otro || S().flags.galeonDev) body.append(el('div', { class: 'row' }, PK.UI.btn(S().otro ? 'Zarpar a tu isla' : 'Zarpar al ' + D.TEMAS.mar.name, () => Mar.viajar('mar'), { cls: 'gold' }),
+        !listo && !S().otro ? el('span', { class: 'small muted' }, ' (modo de prueba)') : ''));
+      else body.append(el('p', { class: 'muted' }, 'Falta: ' + Mar.faltan().join(', ') + '.'));
     }, { wide: true });
   };
 
@@ -226,7 +281,7 @@
     const g = G();
     if (destino === Mar.tema()) return;
     if (PK.Batalla && PK.Batalla.abierta && PK.Batalla.abierta()) { toast('Termina la batalla antes de zarpar.', 'warn'); return; }
-    if (destino === 'mar' && !Mar.listo() && !S().flags.galeonDev) { toast('El Galeón todavía no está listo.', 'warn'); return; }
+    if (destino === 'mar' && !Mar.listo() && !S().otro && !S().flags.galeonDev) { toast('El Galeón todavía no está listo: ' + Mar.faltan().join(', ') + '.', 'warn'); return; }
     const actual = JSON.parse(g.serialize());
     let otro = actual.otro || null;
     delete actual.otro;

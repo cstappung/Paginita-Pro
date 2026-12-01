@@ -67,6 +67,14 @@
       }
       return null;
     },
+    // pk-93: el Galeón del Alba (preparativos desde la Era VIII, zarpar desde la IX)
+    () => {
+      const M = PK.Mar;
+      if (!M || M.enMar() || S().otro || !M.visible()) return null;
+      if (M.listo()) return { id: 'galeonListo', prioridad: 40, texto: 'El Galeón del Alba está listo para zarpar al ' + D.TEMAS.mar.name + '.', acciones: [{ label: 'Ver el Galeón', fn: cerrarY(() => M.abrir()) }] };
+      const p = D.GALEON.preparativos.find(o => !M.puedePreparar(o.id));
+      return p && { id: 'galeonPrep', prioridad: 34, texto: 'Puedes preparar ' + p.name.toLowerCase() + ' para el Galeón del Alba (se zarpa desde la Era ' + U.roman(D.GALEON.zarpa) + ').', acciones: [{ label: 'Preparar', fn: () => M.preparar(p.id) }, { label: 'Ver el Galeón', fn: cerrarY(() => M.abrir()) }] };
+    },
     // pk-92: bandidos acampados a la vista y tropas en casa: atacarlos antes de que marchen
     () => {
       const I = PK.Incursiones, bd = I && I.banda;
