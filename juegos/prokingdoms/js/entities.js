@@ -44,7 +44,7 @@
     get cx() { return this.x + this.w / 2; }
     get cy() { return this.y + this.h / 2; }
     toJSON() {
-      return { id: this.id, type: this.type, owner: this.owner, x: this.x, y: this.y, done: this.done, progress: this.progress, workers: this.workers, queue: this.queue, qt: this.qt, prodAcc: this.prodAcc, rally: this.rally, lvl: this.lvl, upg: this.upg, inb: this.inb, outb: this.outb, sinReserva: this.sinReserva || undefined, rama: this.rama || undefined, asp: this.asp || undefined, extrae: this.extrae || undefined, inv: this.inv && Object.keys(this.inv).length ? this.inv : undefined };
+      return { id: this.id, type: this.type, owner: this.owner, x: this.x, y: this.y, done: this.done, progress: this.progress, workers: this.workers, queue: this.queue, qt: this.qt, prodAcc: this.prodAcc, rally: this.rally, lvl: this.lvl, upg: this.upg, inb: this.inb, outb: this.outb, sinReserva: this.sinReserva || undefined, rama: this.rama || undefined, asp: this.asp || undefined, esp: this.esp || undefined, extrae: this.extrae || undefined, inv: this.inv && Object.keys(this.inv).length ? this.inv : undefined };
     }
   }
   PK.Unit = Unit;
@@ -276,10 +276,13 @@
     // L4 (pk-45): cada jugador tiene sus zonas comunes; los reinos simulados se ven juntar ahí, pero no gastan lo tuyo
     const virtual = u.owner !== 'p' && W.isShared(n);
     let took = 0;
+    // pk-83: con las herramientas del Hachero el árbol pierde 1 / (Golpe × Aguante) por cada unidad (G.talaDesgaste)
+    const lena = u.owner === 'p' && D.NODES[n.kind].res === 'wood', dg = lena ? g.talaDesgaste() : 1;
     while (u.acc >= 1 && n.amount > 0 && u.carry < cap) {
       u.acc -= 1; u.carry += 1; u.carryRes = t.res; u.carryZone = n.zone; u.hunt = n.kind === 'deer';
-      if (!virtual) { n.amount -= 1; took++; }
+      if (!virtual) { n.amount -= dg; took++; }
     }
+    if (lena && took) g.talaCorta(took);
     if (n.amount <= 0 && !n.dead) { W.depleteNode(n); if (n.temp && u.owner === 'p' && PK.Life) PK.Life.tempDone(n); }
     if (u.carry >= cap) u.phase = 'return';
   }
@@ -335,6 +338,19 @@
     u.mode = 'idle';
   }
 
+  // pk-84: mineros de la Mina Profunda. Caminan hasta el castillete y bajan (u.inside, como en un taller); ahí el piso lo
+  // elige PK.Mina.ubicar. Lo que sacan lo calcula PK.Mina.paso: adentro no hacen nada por su cuenta.
+  function doMina(u, dt) {
+    const g = G(), b = g.bById.get(u.task.b);
+    if (!b || !b.done || !b.def.mina) { u.task = null; return; }
+    if (u.carry && goDeposit(u, dt)) return; // primero deja lo que lleva
+    if (!nearRect(u, b.x, b.y, b.x + b.w - 1, b.y + b.h - 1)) {
+      if (!pathTo(u, rectGoal(b, true))) { u.task = null; u.mode = 'idle'; }
+      return;
+    }
+    if (!PK.Mina.entrar(b, u)) { u.task = null; u.mode = 'idle'; }
+  }
+
   // Exploradores: buscan el borde de la niebla más cercano dentro de su alcance y caminan hacia él.
   function doExplore(u) {
     const g = G();
@@ -378,7 +394,7 @@
     const def = b.def;
     if (g.esGranja(b)) { if (b.farmer === null || b.farmer === u.id) { g.assign(u, { t: 'farm', b: b.id }); return; } }
     if (def.recipe && b.workers.length < g.slots(b)) { g.assign(u, { t: 'work', b: b.id }); return; }
-    if (def.drop && b.type !== 'tc') {
+    if (def.drop && b.type !== 'tc' && !def.mina) {
       let best = null, bd = 9;
       for (const res of def.drop) {
         const n = W.nearestNode(res, b.cx, b.cy, 9, u.owner);
@@ -540,6 +556,7 @@
       case 'farm': doFarm(u, dt); break;
       case 'build': doBuildOld(u); break;
       case 'work': doWork(u, dt); break;
+      case 'mina': doMina(u, dt); break;
       case 'deposit': doDeposit(u, dt); break;
       case 'explore': doExplore(u, dt); break;
       case 'dig': doDig(u, dt); break;

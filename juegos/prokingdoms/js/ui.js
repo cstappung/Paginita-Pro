@@ -174,7 +174,7 @@
   }
 
   // ---------- HUD ----------
-  let resEls = {}, popEl, eraEl, coinEl, netEl, panel, bookDot, logiDot, mm, tip, buildEl, evEl, asEl;
+  let resEls = {}, popEl, eraEl, coinEl, netEl, panel, bookDot, logiDot, posDot, arbDot, mm, tip, buildEl, evEl, asEl;
   UI.init = function () {
     const hud = document.getElementById('hud');
     toastBox = el('div', { id: 'toasts' });
@@ -227,6 +227,7 @@
     mbtn('compass', 'Explorar', () => UI.openExplore(), null, 'explore');
     mbtn('flask', 'Investigar', () => UI.openResearch(), null, 'research');
     mbtn('market', 'Mercado', () => PK.Social.openMarket(), null, 'market');
+    posDot = el('span', { class: 'badge' }); mbtn('coin', 'Posada', () => UI.openPosada(), null, 'posada').append(posDot); // pk-84: pedidos listos para entregar
     mbtn('guild', 'Gremio', () => PK.Social.openGuild(), null, 'guild');
     mbtn('scroll', 'Territorio', () => UI.openTerritory(), 'T', 'terr');
     const lb = mbtn('cart', 'Logística', () => UI.openLogistics(), null, 'logi');
@@ -237,6 +238,7 @@
     mbtn('crown', 'Reinos', () => UI.openRealms(), null, 'realms');
     mbtn('ancla', 'Galeón', () => PK.Mar.abrir(), null, 'galeon'); // Fase 9
     mbtn('gems', 'Aspectos', () => UI.openAspectos(), null, 'aspectos'); // pk-36: ui/aspectos.js
+    arbDot = el('span', { class: 'badge' }); mbtn(Sp.buildingIcon('arbol'), 'Árbol del Reino', () => UI.openArbol(), null, 'arbol').append(arbDot); // pk-88: se puede regar hoy
     mbtn('crown', 'Regata', () => PK.Regata && PK.Regata.abrir(), null, 'regata'); // pk-30, solo en el mar
     mbtn('gear', 'Opciones', () => UI.openSettings(), null, 'settings');
     agrupar(menu);
@@ -297,7 +299,7 @@
   // Cuartel siempre está: sus murallas (Defensa) sirven desde la Era I y una misión lo nombra.
   const menuIds = {}, allIds = {};
   // En el archipiélago (pk-28) no hay investigación, gremio, territorio, mercado, ejército ni héroes (todavía)
-  const NO_MAR = ['explore', 'research', 'market', 'guild', 'terr', 'logi', 'realms', 'taberna', 'consejo', 'defensa', 'desafios', 'album']; // los héroes viajan (pk-30)
+  const NO_MAR = ['arbol', 'posada', 'explore', 'research', 'market', 'guild', 'terr', 'logi', 'realms', 'taberna', 'consejo', 'defensa', 'desafios', 'album']; // los héroes viajan (pk-30)
   const NO_TIERRA = ['regata']; // lo que solo existe en el archipiélago // la armada (pk-29) sí está en el mar
   const MENU_VER = {
     explore: (g, st) => g.countAll('scout') > 0 || st.era >= 2,
@@ -321,15 +323,17 @@
     taberna: g => g.countAll('tavern') > 0,
     equipo: (g, st) => !!(st.heroes && st.heroes.lista.length),
     consejo: g => g.countAll('consejo') > 0,
+    posada: g => g.countAll('posada') > 0, // pk-84
+    arbol: (g, st) => g.countAll('arbol') > 0 || st.flags.guia === 'fin' || st.era >= 2, // pk-88: con la guía terminada
     aspectos: () => !!(UI.hayAspectos && UI.hayAspectos()), // pk-36: con el primer aspecto del Pase o de la tienda
   };
   // ---------- U1 (Fase 6): menú agrupado ----------
   // Cinco grupos con submenú, más Opciones. Un grupo se ve si se ve alguno de sus botones, y brilla si alguno es nuevo.
   const GRUPOS = [
-    { id: 'reino', label: 'Reino', icon: 'hammer', items: ['build', 'works', 'foreman', 'research', 'logi', 'caminos', 'cintas', 'terr', 'consejo', 'galeon', 'aspectos'] },
+    { id: 'reino', label: 'Reino', icon: 'hammer', items: ['build', 'works', 'foreman', 'research', 'logi', 'caminos', 'cintas', 'terr', 'consejo', 'arbol', 'galeon', 'aspectos'] },
     { id: 'heroes', label: 'Héroes', icon: 'hero', items: ['heroes', 'taberna', 'equipo'] },
     { id: 'guerra', label: 'Guerra', labelMar: 'Armada', icon: 'war', items: ['war', 'atacar', 'defensa', 'batallas'] },
-    { id: 'mundo', label: 'Mundo', icon: 'compass', items: ['explore', 'market', 'guild', 'realms', 'regata'] },
+    { id: 'mundo', label: 'Mundo', icon: 'compass', items: ['explore', 'market', 'posada', 'guild', 'realms', 'regata'] },
     { id: 'libro', label: 'Libro', icon: 'book', items: ['book', 'diarias', 'desafios', 'album'] },
   ];
   const grupos = [];
@@ -461,6 +465,12 @@
       const sr = PK.Logi.sinRuta();
       logiDot.textContent = sr || '';
       logiDot.style.display = sr ? '' : 'none';
+      const np = PK.Posada && !G().enMar() && PK.Posada.taller() ? PK.Posada.listos() + PK.Posada.capitulosVistos() : 0;
+      posDot.textContent = np || '';
+      posDot.style.display = np ? '' : 'none';
+      const na2 = PK.Arbol && PK.Arbol.puede() ? 1 : 0; // pk-88
+      arbDot.textContent = na2 ? '💧' : '';
+      arbDot.style.display = na2 ? '' : 'none';
       updateQueueStrip();
       if (UI.revisarCartas) UI.revisarCartas();
       const na = PK.Asesor.cuenta(0.25);
@@ -517,6 +527,10 @@
     if (st.eraProg) {
       const tc = g.buildings.find(b => b.owner === 'p' && b.type === 'tc');
       out.push({ k: 'era', icon: Sp.icon('scroll'), name: 'Era ' + U.roman(st.eraProg.to), left: st.eraProg.total - st.eraProg.t, pct: st.eraProg.t / st.eraProg.total, go: () => tc && UI.selectBuilding(tc) });
+    }
+    if (st.tala && st.tala.inv) { // pk-83: el Taller del Hachero
+      const i = st.tala.inv;
+      out.push({ k: 'hach' + i.rama + i.n, icon: UI.hachaIcono ? UI.hachaIcono(i.rama, i.n) : Sp.icon('flask'), name: D.HACHERO.ramas[i.rama].niv[i.n], left: i.total - i.t, pct: i.t / i.total, go: () => UI.openHachero() });
     }
     if (st.research) {
       out.push({ k: 'r' + st.research.id, icon: Sp.icon('flask'), name: g.researchName(st.research), left: (st.research.total - st.research.t) / g.researchMult(), pct: st.research.t / st.research.total, go: () => UI.openResearch() });
@@ -729,10 +743,11 @@
       const def = D.BUILD[g.placing.type], gh = PK.Render.ghost, armed = g.placing.armed && gh, m = g.bById.get(g.placing.move);
       const cancel = () => { g.placing = null; PK.Render.ghost = null; UI.refreshPanel(true); };
       if (!m) { cancel(); return; }
-      panel.append(el('div', { class: 'p-head' }, el('img', { class: 'portrait', src: Sp.buildingIcon(m.type, 'p', m.lvl) }), el('div', null, el('h3', null, 'Mover: ' + def.name + ' · Nv ' + m.lvl),
+      panel.append(el('div', { class: 'p-head' }, el('img', { class: 'portrait', src: Sp.buildingIcon(m.type, 'p', m.lvl, m.asp, g.placing.esp) }), el('div', null, el('h3', null, 'Mover: ' + def.name + ' · Nv ' + m.lvl),
         el('p', { class: 'small' }, UI.hint('Clic en el lugar nuevo · Clic derecho o Esc para cancelar',
           armed ? (gh.ok ? 'Arrástralo con el dedo (o toca otro lugar) y toca ✓ para moverlo ahí.' : (G().placeText(G().placeWhy(m.type, gh.x, gh.y, m.id)) + ' Arrástralo a otro lugar.')) : 'Toca el lugar nuevo: primero verás cómo queda.')),
-        el('div', { class: 'row' }, armed && UI.isTouch() ? UI.btn('Mover aquí', () => PK.Input.placeGhost(), { cls: 'gold', disabled: !gh.ok }) : null, UI.btn('Cancelar', cancel, { small: true })),
+        el('div', { class: 'row' }, armed && UI.isTouch() ? UI.btn('Mover aquí', () => PK.Input.placeGhost(), { cls: 'gold', disabled: !gh.ok || (gh.x === m.x && gh.y === m.y && !!g.placing.esp === !!m.esp) }) : null,
+          Sp.espejable(m.type) ? UI.btn('⇋ Espejar (R)', () => PK.Input.espejar(), { small: true }) : null, UI.btn('Cancelar', cancel, { small: true })),
         el('div', { class: 'row' }, el('span', { class: 'small' }, 'Mudanza: '), UI.costEl(G().moveCost(m))),
         el('p', { class: 'small muted' }, 'Conserva el nivel, la mejora en curso, la cola y los trabajadores. Sus cintas quedan donde están.'))));
       return;
@@ -741,11 +756,12 @@
       const def = D.BUILD[g.placing.type], gh = PK.Render.ghost, armed = g.placing.armed && gh;
       const cancel = () => { g.placing = null; PK.Render.ghost = null; UI.refreshPanel(true); };
       // los botones van primero: en el celular el panel es bajo y quedaban fuera de la vista
-      panel.append(el('div', { class: 'p-head' }, el('img', { class: 'portrait', src: Sp.buildingIcon(g.placing.type) }), el('div', null, el('h3', null, 'Construir: ' + def.name),
+      panel.append(el('div', { class: 'p-head' }, el('img', { class: 'portrait', src: Sp.buildingIcon(g.placing.type, 'p', 1, null, g.placing.esp) }), el('div', null, el('h3', null, 'Construir: ' + def.name),
         el('p', { class: 'small' }, UI.hint('Clic para colocarlo en tu tierra explorada · Mayús para poner varios · Clic derecho o Esc para cancelar',
           armed ? (gh.ok ? 'Arrástralo con el dedo (o toca otro lugar) y toca ✓ para construirlo ahí.' : (G().placeText(G().placeWhy(g.placing.type, gh.x, gh.y)) + ' Arrástralo a otro lugar.')) : 'Toca dónde va: primero verás cómo queda.')),
         el('div', { class: 'row' }, armed && UI.isTouch() ? UI.btn('Construir aquí', () => PK.Input.placeGhost(), { cls: 'gold', disabled: !gh.ok }) : null,
           def.porton ? UI.btn('Girar (R)', () => PK.Input.girarPorton(), { small: true }) : null,
+          Sp.espejable(g.placing.type) ? UI.btn('⇋ Espejar (R)', () => PK.Input.espejar(), { small: true, title: 'Lo da vuelta de izquierda a derecha' }) : null,
           UI.btn('Otro edificio', () => UI.openBuild(), { small: true }), UI.btn('Cancelar', cancel, { small: true })),
         UI.costEl(G().buildCost(g.placing.type)),
         g.placing.type === 'house' ? el('div', { class: 'row small' },
@@ -1157,7 +1173,7 @@
   function buildingPanel(b) {
     const def = b.def, own = b.owner === 'p';
     const head = el('div', null, el('h3', null, def.name + (def.noUp ? '' : ' · Nv ' + b.lvl)), el('p', { class: 'small' }, own ? def.desc : 'Pertenece a ' + D.BOTS.find(x => x.id === b.owner).realm + '.'));
-    panel.append(el('div', { class: 'p-head' }, el('img', { class: 'portrait', src: Sp.buildingIcon(b.type, b.owner, b.lvl, b.asp) }), head));
+    panel.append(el('div', { class: 'p-head' }, el('img', { class: 'portrait', src: Sp.buildingIcon(b.type, b.owner, b.lvl, b.asp, b.esp) }), head));
     if (!own && G().ajenoEnTuTierra && G().ajenoEnTuTierra(b)) { // pk-55: echar de tu tierra lo de otro reino
       head.append(el('p', { class: 'small warn-t' }, 'Está dentro de tu tierra.'),
         el('div', { class: 'row' }, UI.btn(b.remote ? 'Sacar de mi tierra' : 'Mudar fuera de mi tierra', () => {
@@ -1258,6 +1274,7 @@
       const inp = Object.keys(r.in).map(k => UI.amount(k, r.in[k])), out = Object.keys(r.out).map(k => UI.amount(k, r.out[k]));
       act.append(el('div', { class: 'recipe' }, inp, ' → ', out, el('span', { class: 'small muted' }, ' · ' + r.time + 's por trabajador')));
       act.append(el('p', null, 'Trabajadores: ' + b.workers.length + '/' + G().slots(b) + ' · ' + (b.status || '')));
+      if (b.owner === 'p') act.append(el('p', { class: 'small ' + (G().topeInfo(b.type).sobra ? 'warn-t' : 'muted') }, D.BUILD[b.type].name + ': ' + G().topeTexto(b.type)));
       act.append(UI.reservaRow(b));
       // depósitos y abastecimiento
       const near = PK.Logi.nearStore(b), belts = PK.Cintas.bocasDe(b).entran.length, carts = PK.Logi.rutasHacia(b).reduce((n, r) => n + PK.Logi.cartsDe(r).length, 0);
@@ -1278,6 +1295,34 @@
     else if (b.type === 'wonder' && b.done && UI.maravillaEl) act.append(UI.maravillaEl(b));
     else if (b.def.marav && b.done && UI.maravillaInfo) act.append(UI.maravillaInfo(b));
     else if (b.type === 'library') act.append(UI.btn('Abrir investigación', () => UI.openResearch()));
+    else if (b.type === 'mina' && b.owner === 'p' && b.done && PK.Mina) { // pk-84: la Mina Profunda
+      const Mi = PK.Mina, r = Mi.resumen(b), ociosos = G().villagers().filter(u => !u.task && !u.inside);
+      act.append(el('p', null, Mi.pisos(b) + ' pisos · mineros ' + b.workers.length + '/' + Mi.puestos(b) + ' · saca aprox. ' + Math.round(Math.min(r.total, r.sube)) + ' por minuto (el montacargas sube ' + r.sube + ')'));
+      if (r.limita) act.append(el('p', { class: 'small warn-t' }, 'El montacargas no da abasto: mejóralo desde la mina.'));
+      if (!PK.Logi.rutasDesde(b).length && !Mi.aislada(b)) act.append(el('p', { class: 'small warn-t' }, 'Ningún carromato la vacía: lo que sacan se queda en su bodega.'));
+      act.append(el('div', { class: 'row' },
+        UI.btn('Bajar a la mina', () => UI.abrirMina(b), { cls: 'gold' }),
+        ociosos.length && Mi.libres(b) > 0 ? UI.btn('Mandar ociosos (' + Math.min(ociosos.length, Mi.libres(b)) + ')', () => { G().command(ociosos.slice(0, Mi.libres(b)), { kind: 'building', obj: b }); UI.refreshPanel(true); }, { small: true }) : null,
+        G().countB('establo') ? UI.btn('Ruta de carromato', () => UI.nuevaRutaDesde(b, false), { small: true }) : null));
+      act.append(el('p', { class: 'small muted' }, UI.hint('Selecciona aldeanos y haz clic derecho en la mina para que bajen.', 'Elige aldeanos y luego toca la mina para que bajen.')));
+    }
+    else if (b.type === 'posada' && b.owner === 'p' && b.done && PK.Posada) { // pk-84
+      const p = PK.Posada.st();
+      act.append(el('p', null, 'Pedidos en el tablero: ' + p.tab.length + ' · listos para entregar: ' + PK.Posada.listos() + ' · fama ' + U.fmt(p.fama) + ' (nivel ' + PK.Posada.nivel(p.fama) + ')'));
+      act.append(UI.btn('Abrir la Posada', () => UI.openPosada(), { cls: 'gold' }));
+    }
+    else if (b.type === 'arbol' && b.owner === 'p' && b.done && PK.Arbol) { // pk-88
+      const a = PK.Arbol.st(), e = PK.Arbol.ETAPAS[PK.Arbol.etapaDe(a.d)], sg = PK.Arbol.siguiente(a.d);
+      act.append(el('p', null, e.name + ' · ' + a.d + (a.d === 1 ? ' riego' : ' riegos') + (sg ? ' · ' + sg.name + ' en ' + (sg.d - a.d) : '')));
+      act.append(el('div', { class: 'row' },
+        PK.Arbol.puede() ? UI.btn('💧 Regar hoy', () => UI.regarArbol(), { cls: 'gold' }) : el('span', { class: 'small muted' }, 'Ya lo regaste hoy: vuelve mañana.'),
+        UI.btn('Adornar…', () => UI.openArbol(), { small: true })));
+    }
+    else if (b.type === 'hachero' && b.owner === 'p') { // pk-83
+      const t = G().talaSt(), m = G().talaMult();
+      act.append(el('p', { class: 'small' }, 'Madera por minuto ×' + (m.f * m.g).toFixed(2) + ' · por árbol ×' + (m.g * m.a).toFixed(2) + (t.inv ? ' · investigando ' + D.HACHERO.ramas[t.inv.rama].niv[t.inv.n] : ' · sin investigar nada')));
+      act.append(UI.btn('Abrir el taller', () => UI.openHachero(), { cls: 'gold' }));
+    }
     else if (b.type === 'market') act.append(UI.btn('Abrir mercado', () => PK.Social.openMarket()));
     else if (b.type === 'guild') act.append(UI.btn('Abrir gremio', () => PK.Social.openGuild()));
     else if (b.type === 'barracks') UI.barracksQuick(act);
@@ -1299,9 +1344,11 @@
     else if (def.drop && !G().esBase(b)) act.append(el('p', { class: 'small' }, 'Acepta: ' + def.drop.map(r => D.RES[r].name.toLowerCase()).join(', ') + '.'));
     if (b.type === 'granary' || b.type === 'warehouse') act.append(el('p', { class: 'small muted' }, 'Capacidad total: comida ' + U.fmt(G().cap('food')) + ' · bienes ' + U.fmt(G().cap('wood')) + '.'));
     if (UI.aspectoFila) act.append(UI.aspectoFila(b)); // pk-36: su aspecto (ui/aspectos.js)
-    if (b.type !== 'tc') act.append(el('div', { class: 'row end' },
+    const espB = Sp.espejable(b.type) ? UI.btn('⇋ Espejar', () => PK.Input.espejarEdificio(b), { small: true, title: 'Lo da vuelta de izquierda a derecha, gratis (tecla R)' }) : ''; // pk-91
+    if (b.type !== 'tc') act.append(el('div', { class: 'row end' }, espB,
       G().canMove(b) ? UI.btn(el('span', null, 'Mover ', UI.costEl(G().moveCost(b))), () => PK.Input.startMoving(b), { small: true, title: 'Llévalo a otro lugar sin perder su nivel (tecla V)' }) : '',
       UI.btn('Demoler', () => UI.confirmDemolish(b), { small: true, cls: 'danger' })));
+    else if (espB) act.append(el('div', { class: 'row end' }, espB));
     panel.append(act);
   }
 
@@ -1386,6 +1433,7 @@
   };
   UI.confirmDemolish = function (b) {
     UI.modal('demo', 'Demoler ' + b.def.name, body => {
+      if (b.done && b.def.mina) body.append(el('p', { class: 'warn-t' }, '¡Ojo! Se pierden sus ' + b.lvl + ' pisos y todo lo cavado. Una mina nueva empieza desde el primer piso, con otras vetas.')); // pk-84
       body.append(el('p', null, b.done ? 'El edificio desaparecerá sin devolver recursos.' : 'Se cancelará la obra y recuperarás parte de lo invertido.'),
         el('div', { class: 'row' }, UI.btn('Sí, demoler', () => { G().demolish(b); UI.closeModal(); UI.refreshPanel(true); }, { cls: 'danger' }), UI.btn('Cancelar', () => UI.closeModal())));
     });

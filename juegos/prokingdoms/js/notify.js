@@ -45,6 +45,8 @@
     for (const c of (st.terr && st.terr.camps) || []) if (c.phase === 'go') out.push({ in: (c.arrive - Date.now()) / 1000, title: 'Tus tropas llegan a la parcela', body: 'La batalla se resuelve ahora: entra a ver el resumen.' });
     for (const r of (PK.Net && PK.Net.incoming) || []) out.push({ in: (r.arrive - Date.now()) / 1000, title: '¡Llega el ataque de ' + r.from + '!', body: 'Sus tropas llegan a tu frontera ahora. Entra a ver si resististe.' });
     if (st.streak.last === U.dayKey()) { const t = new Date(); t.setHours(24, 0, 30, 0); out.push({ in: (t - Date.now()) / 1000, day: true, title: 'Cofre diario listo', body: 'Abre el cofre para no perder tu racha de ' + st.streak.n + ' días.' }); }
+    // pk-88: el Árbol del Reino se puede regar otra vez (al otro día, a media mañana: a medianoche no despierta a nadie)
+    if (PK.Arbol && PK.Arbol.plantado() && PK.Arbol.regadoHoy()) { const t = new Date(); t.setDate(t.getDate() + 1); t.setHours(10, 0, 0, 0); const a = PK.Arbol.st(), px = PK.Arbol.proximo(a.d); out.push({ in: (t - Date.now()) / 1000, day: true, title: PK.Arbol.nombre() + ' te espera', body: 'Ya puedes regarlo: riego ' + (a.d + 1) + (px && px.d === a.d + 1 ? ', y abre algo nuevo.' : '.') }); }
     // "ya casi": a la hora del aviso, si sigue faltando poco para la racha o las diarias (máximo 1 al día)
     const q = PK.Quests, at = new Date();
     at.setHours(D.ALMOST_HOUR, 0, 0, 0);

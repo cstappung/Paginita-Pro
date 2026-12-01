@@ -21,7 +21,7 @@ function carga(files) {
   PK.World.generate(PK.D.SEED);
   return PK;
 }
-const PK = carga(['util.js', 'data.js', 'pase.js', 'world.js', 'entities.js', 'game.js', 'auto.js', 'logistics.js', 'cintas.js', 'mayor.js', 'consejo.js', 'asesor.js', 'heroes.js', 'incursion.js', 'life.js', 'aventura.js', 'leyendas.js', 'campana.js', 'datos-vida.js', 'datos-mar.js', 'vida.js']);
+const PK = carga(['util.js', 'data.js', 'pase.js', 'world.js', 'entities.js', 'game.js', 'auto.js', 'logistics.js', 'cintas.js', 'mayor.js', 'mina.js', 'datos-posada.js', 'posada.js', 'arbol.js', 'regreso.js', 'consejo.js', 'asesor.js', 'heroes.js', 'incursion.js', 'life.js', 'aventura.js', 'leyendas.js', 'campana.js', 'datos-vida.js', 'datos-mar.js', 'vida.js']);
 const { D, World: W, Game: G } = PK;
 const PILA = D.CINTA.pila || 1; // pk-67: cada ítem de cinta es un paquete de hasta PILA unidades
 // ojo: los arreglos que vienen del vm tienen otro prototipo, y deepEqual estricto los da por distintos
@@ -842,7 +842,7 @@ test('Aspectos (pk-36): cada aspecto del Pase se elige en algún lado y el de ca
   assert.match(pase, /flags\.aspMarco[\s\S]*--marco/, 'el marco del Pase pinta los retratos');
   assert.match(JS('batalla.js'), /Pase\.efectoCol\(\)/, 'el efecto se ve en la habilidad del héroe');
   assert.match(pase, /Armada\.aspecto\(/, 'el barco tiñe las velas');
-  assert.match(JS('render.js'), /Sp\.building\(b\.type, b\.owner, b\.lvl, b\.asp\)/, 'el mapa dibuja el aspecto propio de cada edificio');
+  assert.match(JS('render.js'), /Sp\.building\(b\.type, b\.owner, b\.lvl, b\.asp(, b\.esp)?\)/, 'el mapa dibuja el aspecto propio de cada edificio');
   // el aspecto propio de un edificio viaja en la partida guardada y vuelve al cargar
   const b = new PK.Building({ id: 7, type: 'house', owner: 'p', x: 1, y: 1, done: true, lvl: 2 });
   assert.equal(JSON.parse(JSON.stringify(b)).asp, undefined, 'sin aspecto propio no ocupa lugar');
@@ -1907,4 +1907,316 @@ test('pk-77: cintas — el unidor no se traba con un divisor, el clasificador ma
     assert.equal(camp.inv.wood, 300, 'el campamento no entrega: el pueblo está sobre el tope');
     assert.equal(G.state.res.wood + (saw.inb.wood || 0), 1200, 'lo que sale de la bodega A llega al aserradero, nada más');
   } finally { G.state = st0; G.buildings = bs0; G.bById = by0; G.cap = cap0; G.capDe = capDe0; G.stat = stat0; L.bufCap = buf0; W.bAt.set(bAt0); W.belt.set(belt0); }
+});
+
+// ---------- Plan «Hacha y Pico» (PLAN-HACHA-Y-PICO.md) ----------
+
+test('HP1 (pk-82): cada taller tiene tope por era, que nunca baja, y los de más (de antes) se conservan', () => {
+  const tabla = { sawmill: [2, 2, 3, 3, 4, 4, 5, 5, 6], masonry: [2, 2, 3, 3, 4, 4, 5, 5, 6], smelter: [2, 2, 2, 3, 3, 4, 4, 5, 5],
+    forge: [1, 1, 2, 2, 2, 3, 3, 3, 4], scriptorium: [1, 1, 2, 2, 2, 3, 3, 3, 4], steelworks: [1, 1, 2, 2, 3, 3, 4, 4, 5], workshop: [0, 1, 1, 2, 2, 3, 3, 4, 4] };
+  for (const t in tabla) for (let e = 2; e <= 10; e++) {
+    // en eras anteriores al taller el número no importa (no se puede construir); se compara desde la suya
+    if (e >= D.BUILD[t].era) assert.equal(D.BUILD[t].max(e), tabla[t][e - 2], t + ' en la Era ' + e);
+  }
+  for (const t of Object.keys(D.BUILD).filter(k => D.BUILD[k].recipe)) {
+    assert.equal(typeof D.BUILD[t].max, 'function', t + ' no tiene tope');
+    for (let e = D.BUILD[t].era; e < 12; e++) assert.ok(D.BUILD[t].max(e + 1) >= D.BUILD[t].max(e), t + ' baja de la Era ' + e);
+    assert.ok(D.BUILD[t].max(D.BUILD[t].era) >= 1, t + ' no se puede construir en su era');
+  }
+  assert.equal(D.BSTATS.sawmill(11).slots, 3 + 5, 'un puesto cada 2 niveles');
+  const st0 = G.state, bs0 = G.buildings, mc0 = G.maxCount;
+  try {
+    G.state = { era: 3, res: {}, flags: {} };
+    G.maxCount = t => D.BUILD[t].max(3);
+    G.buildings = [1, 2, 3, 4].map(i => ({ id: i, type: 'sawmill', owner: 'p', done: true, lvl: 1, def: D.BUILD.sawmill }));
+    const t = G.topeInfo('sawmill');
+    assert.equal(t.max, 2); assert.ok(t.sobra, 'tiene más que el tope');
+    assert.equal(t.sig.era, 4); assert.equal(t.sig.max, 3);
+    assert.match(G.topeTexto('sawmill'), /siguen trabajando/);
+  } finally { G.state = st0; G.buildings = bs0; G.maxCount = mc0; }
+  assert.match(fs.readFileSync(path.join(PKDIR, 'server', 'sim.js'), 'utf8'), /const max = def\.recipe \? undefined/, 'el servidor no descarta talleres de más');
+});
+
+test('HP1 (pk-82): campamentos, carromatos, carretas, muelle de colonia y barcaza llevan más', () => {
+  assert.equal(D.campoCap(1), 900); assert.equal(D.campoCap(11), 5400);
+  assert.equal(D.CARROMATO.cap, 600); assert.equal(D.CARROMATO.capLvl, 120);
+  assert.equal(D.BSTATS.cartwright(1).cartCap, 45); assert.equal(D.BSTATS.cartwright(11).cartCap, 165);
+  assert.equal(D.coloniaCap(1), 1500); assert.equal(D.coloniaCap(11), 6500);
+  assert.equal(D.BARCAZA.cap, 700); assert.equal(D.BARCAZA.capLvl, 140);
+  assert.ok(PK.Logi.MEDIA_MAX > 0 && PK.Logi.MEDIA_MAX < D.CARROMATO.cap / 2, 'un carromato grande no espera media carga entera');
+  assert.equal((JS('logistics.js').match(/cap \* 0\.5/g) || []).length, 1, 'toda «media carga» pasa por media()');
+});
+
+test('HP2 (pk-83): Taller del Hachero — tres ramas que al máximo dan ×4 por minuto y por árbol, y el árbol dura lo mismo', () => {
+  const H = D.HACHERO, R = H.ramas, M = r => R[r].mult[5];
+  assert.deepEqual([...H.orden], ['filo', 'golpe', 'aguante']);
+  assert.ok(Math.abs(M('filo') * M('golpe') - 4) < 1e-9, 'madera por minuto ×4');
+  assert.ok(Math.abs(M('golpe') * M('aguante') - 4) < 1e-9, 'madera por árbol ×4');
+  assert.ok(Math.abs(M('filo') / M('aguante') - 1) < 1e-9, 'el árbol dura lo mismo');
+  for (const r of H.orden) {
+    assert.equal(R[r].mult.length, 6); assert.equal(R[r].niv.length, 6);
+    for (let n = 1; n <= 5; n++) assert.ok(R[r].mult[n] > R[r].mult[n - 1], r + ' sube en cada nivel');
+  }
+  for (let n = 1; n < 5; n++) {
+    const a = H.niveles[n - 1], b = H.niveles[n];
+    assert.ok(b.era > a.era && b.time > a.time && b.prueba > a.prueba, 'cada nivel pide más que el anterior');
+  }
+  assert.equal(D.talaMax(1), 1); assert.equal(D.talaMax(7), R.filo.mult[4] * R.golpe.mult[4]); assert.ok(Math.abs(D.talaMax(8) - 4) < 1e-9);
+  for (let n = 1; n <= 5; n++) assert.equal(D.BSTATS.hachero(H.lvlTaller(n)).talaNivel, n, 'el nivel del taller abre el de la herramienta');
+  assert.match(fs.readFileSync(path.join(PKDIR, 'server', 'sim.js'), 'utf8'), /D\.talaMax\(era\)/, 'el servidor suma las herramientas a kindRate');
+  // investigar: requisitos, la prueba de campo, una cosa a la vez y el efecto
+  const st0 = G.state, bs0 = G.buildings, pay0 = G.pay, ca0 = G.canAfford, cb0 = G.countB, sta0 = G.stat;
+  try {
+    G.stat = () => {};
+    const taller = { id: 1, type: 'hachero', owner: 'p', done: true, lvl: 1, def: D.BUILD.hachero };
+    G.buildings = [taller];
+    G.state = { era: 2, res: {}, flags: {}, stats: {} };
+    G.pay = () => true; G.canAfford = () => true; G.countB = t => (t === 'hachero' ? 1 : 0);
+    assert.equal(G.talaRate(), 1); assert.equal(G.talaDesgaste(), 1);
+    assert.ok(!G.talaSig('golpe').ok, 'sin prueba de campo no se puede');
+    G.talaCorta(H.niveles[0].prueba);
+    assert.ok(G.talaSig('golpe').ok && G.talaEmpezar('golpe'));
+    assert.equal(G.state.tala.cortado.golpe, 0, 'la prueba del nivel siguiente empieza de cero');
+    assert.equal(G.state.tala.cortado.filo, H.niveles[0].prueba, 'las otras ramas siguen contando');
+    assert.ok(!G.talaEmpezar('filo'), 'una cosa a la vez');
+    G.talaTick(H.niveles[0].time + 1);
+    assert.equal(G.state.tala.n.golpe, 1);
+    assert.ok(Math.abs(G.talaRate() - R.golpe.mult[1]) < 1e-9);
+    assert.ok(Math.abs(1 / G.talaDesgaste() - R.golpe.mult[1]) < 1e-9, 'el árbol pierde menos de lo que junta el leñador');
+    assert.ok(!G.talaSig('golpe').ok, 'el nivel II pide la Era III y el taller en nivel 3');
+    G.state.tala.n = { filo: 5, golpe: 5, aguante: 5 };
+    assert.ok(Math.abs(G.talaRate() - 4) < 1e-9 && Math.abs(1 / G.talaDesgaste() - 4) < 1e-9);
+    assert.equal(G.talaSig('filo'), null, 'al máximo no hay siguiente');
+  } finally { G.state = st0; G.buildings = bs0; G.pay = pay0; G.canAfford = ca0; G.countB = cb0; G.stat = sta0; }
+  // el árbol pierde por desgaste, no por lo que junta (en vivo y sin conexión)
+  assert.match(JS('entities.js'), /n\.amount -= dg/);
+  assert.match(JS('game.js'), /n\.amount -= take \* dg/);
+});
+
+test('HP3 (pk-84): Mina Profunda — estratos, vetas con semilla, topes y lo mismo en vivo que sin conexión', () => {
+  const M = D.MINA, Mi = PK.Mina;
+  for (const e of M.estratos) assert.equal(Object.values(e.res).reduce((a, b) => a + b, 0), 100, e.name + ' suma 100');
+  assert.equal(D.BUILD.mina.max, 1, 'una sola mina por reino');
+  assert.ok(D.BUILD.mina.mina && D.BUILD.mina.era === 3);
+  assert.equal(D.BSTATS.mina(9).pisos, 9, 'un piso por nivel');
+  assert.deepEqual({ ...D.vetaMina(1234, 7, 3) }, { ...D.vetaMina(1234, 7, 3) }, 'la misma veta siempre');
+  assert.deepEqual({ ...D.pisoMina(99, 10) }.agua, { ...D.pisoMina(99, 10) }.agua);
+  // más hondo, vetas más grandes y minerales más raros
+  const prom = (n, f) => { let s2 = 0; for (let i = 0; i < 200; i++) s2 += f(D.vetaMina(777, n, i)); return s2 / 200; };
+  assert.ok(prom(10, v => v.cant) > 2 * prom(1, v => v.cant), 'las vetas del piso 10 son más grandes');
+  assert.equal(prom(1, v => (v.res === 'gems' ? 1 : 0)), 0, 'arriba no hay gemas');
+  assert.ok(prom(14, v => (v.res === 'gems' ? 1 : 0)) > 0.35, 'en el fondo, muchas gemas');
+  assert.equal(prom(13, v => (v.esp ? 1 : 0)), 0, 'especiales solo desde el piso 14');
+  const esp = prom(16, v => (v.esp ? 1 : 0));
+  assert.ok(esp > 0.05 && esp < 0.25, 'especiales en medida justa (una de cada 8 vetas aprox.): ' + esp);
+  assert.ok(Math.abs(D.minaRitmo(10, false, false) - 1.45) < 1e-9 && D.minaMax(10) > D.minaMax(5));
+  assert.match(fs.readFileSync(path.join(PKDIR, 'server', 'sim.js'), 'utf8'), /D\.minaMax\(era\)/, 'el servidor suma la mina a kindRate');
+  // una hora en pasos de 1 s y en pasos de 60 s da lo mismo
+  const guarda = {}, cambia = o => { for (const k in o) { guarda[k] = G[k]; G[k] = o[k]; } };
+  const ais0 = PK.Logi.campoAislado;
+  const corre = paso => {
+    const b = { id: 7, type: 'mina', owner: 'p', done: true, lvl: 12, def: D.BUILD.mina, x: 0, y: 0, w: 4, h: 3, cx: 2, cy: 1.5, workers: [], inv: {} };
+    const st = { era: 7, created: 1, res: { stone: 0, gold: 0, ore: 0, marble: 0, gems: 0 }, flags: {}, stats: {} };
+    let dado = {};
+    cambia({ state: st, buildings: [b], units: [], gatherRate: (o, r) => D.NODES[r].rate, cap: () => 1e12, metaNecesita: () => ({}), give: o => { for (const k in o) dado[k] = (dado[k] || 0) + o[k]; }, stat: () => {}, gained: () => {}, offline: true });
+    PK.Logi.campoAislado = () => false;
+    Mi.estado(b).mont = 3;
+    for (let n = 1; n <= 12; n++) { const pz = Mi.piso(b, n); pz.m.ventilacion = 1; pz.m.bomba = 1; pz.m.rieles = 1; }
+    for (let i = 0; i < 70; i++) { b.workers.push(100 + i); Mi.ubicar(b, { id: 100 + i, task: {} }); }
+    assert.ok(b.workers.length <= Mi.puestos(b));
+    for (let t = 0; t < 3600; t += paso) Mi.paso(paso);
+    const tot = PK.Libro.totalCampo(b);
+    return { tot, inv: Object.assign({}, b.inv), dado, cap: PK.Libro.capCampo(b), cuenta: Mi.cuenta(b) };
+  };
+  try {
+    const a = corre(1), c = corre(60);
+    assert.ok(a.tot > 1000, 'la mina saca algo: ' + a.tot);
+    assert.ok(Math.abs(a.tot - c.tot) / a.tot < 0.01, 'en vivo ' + a.tot + ' y sin conexión ' + c.tot);
+    assert.ok(a.tot <= a.cap + 1e-6, 'no pasa la bodega de la mina');
+    assert.ok(a.tot <= D.MINA.montacargas[3].sube * 60 + 1e-6, 'no pasa el montacargas');
+    assert.equal(a.cuenta.reduce((x, y) => x + y, 0), 70);
+  } finally { for (const k in guarda) G[k] = guarda[k]; PK.Logi.campoAislado = ais0; }
+  // un piso con gas sin ventilación no se trabaja
+  const b2 = { id: 9, type: 'mina', owner: 'p', done: true, lvl: 19, def: D.BUILD.mina, workers: [], inv: {}, mina: { sem: 5, pisos: [], asig: {}, mont: 0, mano: false } };
+  const gas = Array.from({ length: 19 }, (_, i) => i + 1).find(n => D.pisoMina(5, n).gas);
+  assert.ok(gas, 'hay algún piso con gas');
+  assert.ok(!Mi.trabajable(b2, gas)); Mi.piso(b2, gas).m.ventilacion = 1; assert.ok(Mi.trabajable(b2, gas));
+  // la mina es un campamento para la logística y en ella no descarga nadie
+  assert.ok(PK.Libro.CAMPOS.mina);
+  assert.match(JS('game.js'), /b\.def\.mina\) continue; \/\/ pk-84: en la mina no descarga nadie/);
+});
+
+test('HP6–HP7 (pk-84): Posada — semilla, nada caduca, tope de monedas, Diligencia, Feria y los 5 capítulos', () => {
+  const Po = PK.Posada, P = D.POSADA;
+  const ids = new Set(D.VIAJEROS.map(v => v.id));
+  assert.equal(ids.size, D.VIAJEROS.length, 'ids únicos');
+  assert.ok(D.VIAJEROS.length >= 20);
+  for (const v of D.VIAJEROS.concat(D.ILUSTRES)) for (const r of v.gusta) assert.ok(D.RES[r], v.id + ' pide ' + r);
+  for (const v of D.VIAJEROS) assert.equal(v.historia.length, 5, v.id + ' tiene 5 capítulos');
+  assert.ok(D.VIAJEROS.filter(v => v.fama === 0).length >= 3, 'al empezar llegan varios');
+  assert.equal(D.BUILD.posada.max, 1);
+  const guarda = {}, cambia = o => { for (const k in o) { if (!(k in guarda)) guarda[k] = G[k]; G[k] = o[k]; } };
+  let ahora = Date.UTC(2026, 10, 23, 12), dado = {};
+  const nuevo = () => {
+    const b = { id: 3, type: 'posada', owner: 'p', done: true, lvl: 4, def: D.BUILD.posada };
+    const st = { era: 4, created: 12345, res: { food: 1e6, wood: 1e6, stone: 1e6, gold: 1e6, planks: 1e6, ore: 1e6, blocks: 1e6, ingots: 1e6, tools: 1e6, books: 1e6, marble: 1e6, gems: 1e6, steel: 1e6 }, flags: {}, stats: {} };
+    dado = {};
+    cambia({ state: st, buildings: [b], ahora: () => ahora, enMar: () => false, cap: () => 1e7, countB: () => 1, offline: true,
+      pay: c => { for (const r in c) st.res[r] -= c[r]; return true; }, give: c => { for (const r in c) dado[r] = (dado[r] || 0) + c[r]; }, stat: (k, n) => { st.stats[k] = (st.stats[k] || 0) + n; } });
+    return st;
+  };
+  try {
+    nuevo(); Po.tick(); ahora += 3 * 3600e3; Po.tick();
+    const a = JSON.stringify(Po.st().tab);
+    assert.equal(Po.st().tab.length, P.lugares(4), 'el tablero se llena mientras no estás');
+    ahora = Date.UTC(2026, 10, 23, 12); nuevo(); Po.tick(); ahora += 3 * 3600e3; Po.tick();
+    assert.equal(JSON.stringify(Po.st().tab), a, 'los mismos pedidos con la misma partida (semilla)');
+    ahora += 5 * 86400e3; Po.tick();
+    assert.equal(JSON.stringify(Po.st().tab), a, 'cinco días después siguen ahí: ningún pedido caduca');
+    // entregar: paga, saca el pedido y las monedas tienen tope por día
+    let n = 0;
+    for (let i = 0; i < 40; i++) { const o = Po.st().tab[0]; if (!o) { ahora += 3600e3; Po.tick(); continue; } assert.ok(Po.entregar(o.id)); n++; }
+    assert.ok(n >= 30);
+    assert.ok(Po.st().mon.n <= P.monedasDia && Po.st().mon.n > 0, 'monedas del día con tope (sin contar la Feria): ' + Po.st().mon.n);
+    assert.ok(dado.gold > 0 && Po.st().fama > 0);
+    // capítulos a las 1, 3, 6, 10 y 15 entregas
+    const al = Po.st().album;
+    for (const id in al) { const c = P.capitulos.filter(k => al[id].n >= k).length; assert.equal(al[id].c, c, id); }
+    // Diligencia: la misma en el mismo bloque, premio extra una sola vez
+    const d1 = JSON.stringify(Po.dil().cajas.map(c => [c.r, c.q]));
+    assert.equal(JSON.stringify(Po.dil().cajas.map(c => [c.r, c.q])), d1);
+    const gemas = dado.gems || 0;
+    for (let i = 0; i < P.dilCajas; i++) assert.ok(Po.llenarCaja(i));
+    assert.ok(Po.dil().bono && (dado.gems || 0) > gemas);
+    assert.ok(!Po.llenarCaja(0), 'una caja cargada no se carga dos veces');
+    ahora += P.dilCada * 1000; Po.tick();
+    assert.ok(!Po.dil().bono && Po.dil().cajas.every(c => !c.hecha), 'parte y llega otra');
+    // Feria: los escalones se pagan al pasarlos y se reinician con la semana
+    const fe = Po.feria();
+    assert.ok(fe.paso > 0 && fe.f >= Po.umbralFeria(fe.paso));
+    ahora += 8 * 86400e3; Po.tick();
+    assert.equal(Po.feria().paso, 0, 'semana nueva, Feria nueva');
+    // el ilustre se queda hasta que lo atiendas
+    const ilu = Po.st().ilu;
+    assert.ok(ilu && !ilu.hecho);
+    ahora += 3 * 86400e3; Po.tick();
+    assert.equal(Po.st().ilu.id, ilu.id, 'un ilustre sin atender no se reemplaza');
+    assert.ok(Po.atenderIlustre()); ahora += 86400e3; Po.tick();
+    assert.notEqual(Po.st().ilu.id, ilu.id);
+  } finally { for (const k in guarda) G[k] = guarda[k]; }
+});
+
+// pk-88: el Árbol del Reino (js/arbol.js) — un riego por día, nunca se marchita, lo que abre cada riego y los adornos
+test('Árbol del Reino: un riego por día, crece 30 y llega a 60, y los adornos respetan lo abierto', () => {
+  const A = PK.Arbol, U = PK.U;
+  assert.equal(D.BUILD.arbol.max, 1);
+  assert.ok(D.BUILD.arbol.local && D.BUILD.arbol.noUp, 'local (no viaja al servidor) y sin niveles');
+  assert.ok(D.BUILD_ORDER.includes('arbol'));
+  assert.ok(A.ETAPAS.length >= 10 && A.ETAPAS[A.ETAPAS.length - 1].d === A.MAX && A.MAX > 20);
+  for (let i = 1; i < A.ETAPAS.length; i++) assert.ok(A.ETAPAS[i].d > A.ETAPAS[i - 1].d, 'etapas en orden');
+  for (const t of [A.ADORNOS, A.HOJAS, A.SUELOS, A.EXTRAS]) for (const k in t) assert.ok(t[k].dia >= 0 && t[k].dia <= A.MAX && t[k].name, k);
+  for (const k in A.ADORNOS) for (const c of A.ADORNOS[k].cols) assert.ok(A.COLORES[c], k + ' usa el color ' + c);
+  assert.equal(A.huecos(5), 0); assert.ok(A.huecos(6) >= 2); assert.equal(A.huecos(A.MAX), A.HUECOS_MAX);
+  for (let d = 1; d <= A.MAX; d++) assert.ok(A.huecos(d) >= A.huecos(d - 1), 'los huecos nunca bajan');
+  // cada riego hasta el 30 trae algo (etapa, adorno, copa, suelo, extra o un hueco más), para que siempre valga volver
+  for (let d = 1; d <= A.CRECE; d++) assert.ok(A.abreEn(d).length, 'el riego ' + d + ' abre algo');
+  const guarda = {}, cambia = o => { for (const k in o) { if (!(k in guarda)) guarda[k] = G[k]; G[k] = o[k]; } };
+  const dk = U.dayKey;
+  let dia = 1;
+  try {
+    const st = { stats: {}, flags: {} }, b = { id: 9, type: 'arbol', owner: 'p', done: true, lvl: 1, def: D.BUILD.arbol };
+    cambia({ state: st, buildings: [b], enMar: () => false, stat: (k, n) => { st.stats[k] = (st.stats[k] || 0) + n; } });
+    U.dayKey = () => '2026-11-' + dia;
+    assert.ok(A.plantado() && A.puede());
+    const r1 = A.regar();
+    assert.equal(r1.d, 1); assert.equal(A.st().d, 1);
+    assert.equal(A.regar(), null, 'un solo riego por día');
+    assert.ok(!A.puede() && A.regadoHoy());
+    dia = 9; // faltó una semana: no pasa nada, sigue donde estaba
+    assert.ok(A.puede()); assert.equal(A.regar().d, 2);
+    assert.ok(!A.ponerAdorno(0, 'cinta', 'rojo'), 'sin huecos todavía');
+    for (let i = 3; i <= 12; i++) { dia = 10 + i; const r = A.regar(); assert.equal(r.d, i); if (i === 6) assert.ok(r.nueva, 'Arbolito es etapa nueva'); }
+    assert.equal(A.st().d, 12); assert.equal(st.stats.riegos, 12);
+    const n = A.huecos(12);
+    assert.ok(A.ponerAdorno(0, 'cinta', 'rojo'));
+    assert.ok(!A.ponerAdorno(1, 'estrella', 'oro'), 'la estrella se abre en el riego 22');
+    assert.ok(!A.ponerAdorno(1, 'cinta', 'violeta'), 'un color que la cinta no tiene');
+    assert.ok(!A.ponerAdorno(n, 'cinta', 'rojo'), 'un hueco que no existe');
+    assert.ok(A.ponerAdorno(n - 1, 'farol', 'azul'));
+    assert.ok(A.ponerAdorno(0, null) && !A.adornosVivos(A.st())[0]);
+    assert.ok(A.elegir('hojas', 'estacion') && !A.elegir('hojas', 'dorado'));
+    assert.equal(A.hojasDe(A.st(), 2), 'otono'); assert.equal(A.hojasDe(A.st(), 3), 'nieve');
+    assert.ok(A.extra('cerco', true) && !A.extra('casita', true));
+    A.nombrar('  El   Viejo   Roble  ' + 'x'.repeat(40));
+    assert.ok(A.nombre().startsWith('El Viejo Roble') && A.nombre().length <= 28);
+    // el dibujo (sin document): cabe en el lienzo y cada etapa se ve distinta
+    const firma = d => { const r = A.dibujar({ a: Object.assign({}, A.st(), { d }), f: 0, est: 1 }); let n0 = 0; for (let i = 3; i < r.buf.d.length; i += 4) if (r.buf.d[i] > 140) n0++; return n0; };
+    const px = [0, 3, 6, 15, 30, 60].map(firma);
+    for (let i = 1; i < px.length; i++) assert.ok(px[i] >= px[i - 1], 'crece: ' + px.join(' < '));
+    assert.ok(px[4] > px[2] * 2);
+    // en el mar no hay árbol (es de tu tierra)
+    cambia({ enMar: () => true });
+    assert.ok(!A.plantado() && !A.puede());
+  } finally { U.dayKey = dk; for (const k in guarda) G[k] = guarda[k]; }
+});
+
+test('el regreso en movimiento: arma sus planos con lo que cambió y no hace nada si no cambió nada', () => {
+  const Re = PK.Regreso;
+  const guarda = {}, cambia = o => { for (const k in o) { if (!(k in guarda)) guarda[k] = G[k]; G[k] = o[k]; } };
+  try {
+    const tc = { id: 1, type: 'tc', owner: 'p', done: true, lvl: 3, x: 10, y: 10, cx: 12, cy: 12, def: D.BUILD.tc };
+    const casa = { id: 2, type: 'house', owner: 'p', done: false, lvl: 1, x: 5, y: 5, cx: 6, cy: 6, def: D.BUILD.house };
+    const molino = { id: 3, type: 'mill', owner: 'p', done: true, lvl: 2, x: 15, y: 5, cx: 16, cy: 6, def: D.BUILD.mill };
+    const st = { era: 2, res: { wood: 10 }, flags: {}, stats: {} };
+    let pop = 5;
+    cambia({ state: st, buildings: [tc, casa, molino], enMar: () => false, pop: () => pop });
+    const f = Re.foto();
+    assert.equal(Re.planos(f, { gained: {} }).length, 0, 'nada cambió: ningún plano');
+    casa.done = true; molino.lvl = 4; pop = 8; st.era = 3;
+    const ps = Re.planos(f, { gained: { wood: 500, food: 120 } });
+    assert.equal(ps.map(p => p.k).join(','), 'obra,mejora,botin,era');
+    assert.ok(ps[1].txt.includes('2 → 4'));
+    assert.ok(ps[2].txt.includes('+3 aldeanos') && ps[2].res.length === 2);
+  } finally { for (const k in guarda) G[k] = guarda[k]; }
+});
+
+test('pk-89: cada aspecto de edificio y de decoración del Pase tiene su propio dibujo (sprites-temas.js)', () => {
+  const temas = JS('sprites-temas.js'), html = fs.readFileSync(path.join(PKDIR, 'index.html'), 'utf8');
+  let n = 0;
+  for (const t in D.PASE_TEMAS) for (const k of ['edificio', 'deco']) {
+    const o = D.PASE_TEMAS[t][k];
+    if (!o) continue;
+    n++;
+    assert.ok(D.BUILD[o.b], t + ':' + k + ' apunta a un tipo que no existe (' + o.b + ')');
+    assert.ok(temas.includes("A['" + t + ':' + k + "'] = function"), t + ':' + k + ' (' + o.name + ') no tiene dibujo propio');
+    assert.ok(temas.includes("T['" + t + ':' + k + "'] = "), t + ':' + k + ' no tiene su alto extra (ASPTOP)');
+  }
+  assert.equal(n, 52, '26 temas con edificio y decoración');
+  // se carga después de sprites.js (usa S.pintar) y S.building le da prioridad al dibujo del aspecto
+  assert.ok(html.indexOf('js/sprites-temas.js') > html.indexOf('js/sprites.js'), 'sprites-temas.js va después de sprites.js');
+  assert.match(JS('sprites.js'), /const propio = !mar && asp && S\.ASPDRAW\[asp\.id\]/);
+  // los materiales de un aspecto no se cambian con el nivel: los alias no están en TIER_MAT
+  assert.doesNotMatch(temas, /'(slate|thatch|plank|paving|stone|plaster|tile)'/, 'usa los alias (pizarra, paja, tabla…) para que el nivel no le cambie el material');
+});
+
+test('pk-91: espejo de edificios (dos posiciones, nunca de espaldas): se guarda, se sincroniza y solo en huellas cuadradas', () => {
+  // se guarda en la partida y se carga
+  const b = new PK.Building({ id: 999991, type: 'house', owner: 'p', x: 5, y: 5 });
+  b.esp = true;
+  assert.equal(JSON.parse(JSON.stringify(b)).esp, true);
+  b.esp = undefined;
+  assert.equal(JSON.parse(JSON.stringify(b)).esp, undefined, 'sin espejo no ocupa lugar en la partida');
+  assert.match(JS('game.js'), /esp: o\.esp \? true : undefined/);
+  // dibujo: se redibuja con el pintor en espejo (no se voltea la imagen) y solo si el edificio es cuadrado
+  const sp = JS('sprites.js');
+  assert.match(sp, /S\.espejable = type => \{ const d = D\.BUILD\[type\]; return !!\(d && d\.w === d\.h && !d\.porton && type !== 'arbol'\); \}/);
+  assert.match(sp, /painter\(ctx, ox, oy, tier, esp && w === h\)/);
+  assert.match(sp, /p\.P0\(0\.2, 0, 0\)/, 'la sombra cae siempre al mismo lado');
+  for (const t of ['mina', 'establo', 'granporton', 'granportonv']) assert.notEqual(D.BUILD[t].w, D.BUILD[t].h, t + ' no es cuadrado (no se espeja)');
+  assert.match(JS('render.js'), /Sp\.building\(b\.type, b\.owner, b\.lvl, b\.asp, b\.esp\)/);
+  // en línea: los vecinos lo ven (snap.asp.e) y el servidor lo deja pasar
+  assert.match(JS('net.js'), /if \(e\.length\) a\.e = e;/);
+  const sim = fs.readFileSync(path.join(PKDIR, 'server', 'sim.js'), 'utf8');
+  assert.match(sim, /return \{ v: String\(m\.v \|\| ''\)\.slice\(0, 20\), b, o, c, e \};/);
+  assert.match(sim, /asp: \{ b: o\.asp\.b, o: o\.asp\.o, c: o\.asp\.c, e: o\.asp\.e \}/);
 });

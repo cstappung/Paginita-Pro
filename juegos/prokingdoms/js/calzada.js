@@ -307,103 +307,117 @@
     }
   };
 
-  // Los dibujos de las decoraciones: 22 × 38, con la base en (11, 35), contorno oscuro y sombra. Las animadas (farol,
-  // estandarte, fuente) tienen 4 cuadros.
-  const DW = 22, DH = 38, BX = 11, BY = 35, DECOC = {};
+  // pk-90 (dueño: «los adornos que se ponen en los caminos… no se parecen al estilo del resto del juego»): eran dibujos
+  // planos de frente con contorno negro; ahora se pintan con el mismo pintor isométrico de los edificios (S.pintar:
+  // cajas con caras iluminadas, sin contorno) sobre una casilla de 52 px, con la sombra redonda de las decoraciones.
+  // Las animadas (farol, estandarte, fuente) tienen 4 cuadros. El ancla (ox, oy) es el centro de la casilla.
+  const DTOP = 40, DECOC = {};
   const ANIM = { farol: 1, estandarte: 1, fuente: 1 };
-  function rect(pb, x0, y0, x1, y1, c) { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) pb.set(x, y, c); }
-  function disco(pb, cx, cy, rx, ry, f) { for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) { const dx = (x + 0.5 - cx) / rx, dy = (y + 0.5 - cy) / ry, d = dx * dx + dy * dy; if (d <= 1) pb.set(x, y, f(dx, dy, d, x, y)); } }
-  function contorno(pb) {
-    const a = new Uint8Array(DW * DH);
-    for (let y = 0; y < DH; y++) for (let x = 0; x < DW; x++) a[y * DW + x] = pb.alpha(x, y) > 0 ? 1 : 0;
-    for (let y = 0; y < DH; y++) for (let x = 0; x < DW; x++) {
-      if (a[y * DW + x]) continue;
-      if ((x > 0 && a[y * DW + x - 1]) || (x < DW - 1 && a[y * DW + x + 1]) || (y > 0 && a[(y - 1) * DW + x]) || (y < DH - 1 && a[(y + 1) * DW + x])) pb.set(x, y, [34, 26, 24]);
-    }
-  }
-  const PIEDRA = [158, 152, 142], PIEDRA_L = [190, 184, 172], PIEDRA_D = [118, 112, 104];
-  function pedestal(pb, x0, x1, y0) {
-    rect(pb, x0, y0, x1, BY - 1, PIEDRA);
-    rect(pb, x0, y0, x1, y0, PIEDRA_L);
-    rect(pb, Math.ceil((x0 + x1) / 2) + 1, y0 + 1, x1, BY - 1, PIEDRA_D);
-  }
+  const PT = () => Sp.pintar;
   const DIB = {
-    farol(pb, col, f) {
-      pedestal(pb, 8, 14, 31);
-      rect(pb, 10, 10, 11, 30, [52, 50, 58]); rect(pb, 11, 10, 11, 30, [84, 82, 94]);
-      rect(pb, 7, 3, 14, 10, [40, 36, 40]);
-      const fl = [0, 18, 6, 26][f];
-      rect(pb, 8, 4, 13, 9, [255, 196 + fl, 100 + fl]);
-      rect(pb, 10, 5, 11, 8, [255, 240, 180]);
-      rect(pb, 7, 2, 14, 2, col); rect(pb, 8, 1, 13, 1, mix(col, [0, 0, 0], 0.3));
-      pb.set(10, 0, [232, 190, 84]); pb.set(11, 0, [232, 190, 84]);
+    farol(p, col, f) {
+      const { rect } = PT();
+      p.box(0.34, 0.34, 0.32, 0.32, 0, 3, 'stone', 'stone', 'paving');
+      p.box(0.42, 0.42, 0.16, 0.16, 3, 6, 'stone', 'stone', 'stone');
+      p.box(0.46, 0.46, 0.08, 0.08, 6, 23, [58, 56, 66], [38, 36, 44]);
+      const b = { x: 0.37, y: 0.37, w: 0.26, h: 0.26 }, fl = [0, 0.06, 0.02, 0.09][f];
+      p.box(b.x - 0.03, b.y - 0.03, b.w + 0.06, b.h + 0.06, 23, 24, [44, 40, 48], [32, 30, 36], [58, 54, 62]);
+      p.box(b.x, b.y, b.w, b.h, 24, 31, [44, 40, 48], [32, 30, 36]);
+      p.quad(b, 'L', 0.04, 0.22, 25, 30, [255, 206 + fl * 300, 110 + fl * 400].map(v => Math.min(255, v)));
+      p.quad(b, 'R', 0.04, 0.22, 25, 30, [232, 160 + fl * 300, 64 + fl * 300].map(v => Math.min(255, v)));
+      p.quad(b, 'L', 0.1, 0.16, 26, 29, [255, 246, 200]);
+      p.roof(b.x - 0.04, b.y - 0.04, b.w + 0.08, b.h + 0.08, 31, 5, col, 0.01, 0.02, 'x');
+      const t = p.P(0.5, 0.5, 36); rect(p, t[0], t[1] - 1, 1, 2, '#f0cc58');
     },
-    estandarte(pb, col, f) {
-      pedestal(pb, 7, 13, 31);
-      rect(pb, 9, 2, 9, 30, [110, 74, 40]); rect(pb, 10, 2, 10, 30, [146, 100, 58]);
-      pb.set(9, 1, [232, 190, 84]); pb.set(10, 1, [232, 190, 84]); pb.set(10, 0, [255, 220, 120]);
-      for (let i = 0; i < 10; i++) {
-        const x = 11 + i, off = Math.round(Math.sin(i / 2.2 - f * 1.57) * 1.2 * (i / 9));
-        for (let j = 0; j < 10; j++) {
-          if (i === 9 && j >= 3 && j <= 6) continue; // cola de golondrina
-          const y = 3 + j + off, base = j < 4 ? mix(col, [255, 255, 255], 0.18) : j > 7 ? mix(col, [0, 0, 0], 0.3) : col;
-          const emblema = (i === 4 || i === 5) && j >= 3 && j <= 6 || (j === 4 || j === 5) && i >= 3 && i <= 6;
-          pb.set(x, y, emblema ? mix(base, [250, 230, 160], 0.65) : base);
-        }
-      }
+    estandarte(p, col, f) {
+      const { cara, sc, rect } = PT();
+      p.box(0.3, 0.3, 0.4, 0.4, 0, 3, 'stone', 'stone', 'paving');
+      p.box(0.38, 0.38, 0.24, 0.24, 3, 6, 'stone', 'stone', 'paving');
+      p.box(0.47, 0.47, 0.06, 0.06, 6, 37, [110, 74, 40], [80, 52, 28]);
+      const tp = p.P(0.5, 0.5, 37); rect(p, tp[0], tp[1] - 3, 1, 3, '#f0cc58'); p.px(tp[0] - 1, tp[1] - 1, '#c89a3c'); p.px(tp[0] + 1, tp[1] - 1, '#c89a3c');
+      const y = 0.56, x0 = 0.12, x1 = 0.88, zt = 34, zb = 13, ola = [0, 1, 0, -1][f];
+      p.line(p.P(x0 - 0.04, y, zt + 1), p.P(x1 + 0.04, y, zt + 1), '#5a3a1e');
+      cara(p, [[x0, y, zt], [x1, y, zt], [x1, y, zb + ola], [0.5, y, zb + 5 - ola], [x0, y, zb - ola]], col, 1);
+      cara(p, [[x0, y, zt], [x0 + 0.06, y, zt], [x0 + 0.06, y, zb + 1], [x0, y, zb - ola]], sc(col, 1.25), 1);
+      cara(p, [[x1 - 0.06, y, zt], [x1, y, zt], [x1, y, zb + ola], [x1 - 0.06, y, zb + 1]], sc(col, 0.7), 1);
+      cara(p, [[x0, y, zt - 3], [x1, y, zt - 3], [x1, y, zt - 4], [x0, y, zt - 4]], [240, 204, 88], 1);
+      const e = p.P(0.5, y, 23); rect(p, e[0] - 1, e[1] - 4, 3, 8, '#f0cc58'); rect(p, e[0] - 3, e[1] - 1, 7, 2, '#f0cc58'); p.px(e[0], e[1] - 4, '#fff4c0');
     },
-    seto(pb, col) {
-      rect(pb, 5, 27, 17, BY - 1, [150, 142, 128]); rect(pb, 5, 27, 17, 27, [178, 170, 154]); rect(pb, 12, 28, 17, BY - 1, [124, 116, 104]);
-      rect(pb, 5, 30, 17, 30, col);
-      disco(pb, 11, 19, 7, 7.5, (dx, dy, d, x, y) => {
-        const l = -dx * 0.6 - dy * 0.8, h = U.hash(x, y, 7);
-        let c = l > 0.35 ? [100, 164, 72] : l < -0.45 ? [38, 84, 34] : [62, 122, 48];
-        if (h > 0.86) c = mix(c, [150, 200, 110], 0.5);
-        return c;
-      });
+    seto(p, col) {
+      const { copa } = PT();
+      p.box(0.3, 0.3, 0.4, 0.4, 0, 7, [168, 158, 142], [132, 124, 110], [96, 70, 44]);
+      p.quad({ x: 0.3, y: 0.3, w: 0.4, h: 0.4 }, 'L', 0, 0.4, 3, 4, col); p.quad({ x: 0.3, y: 0.3, w: 0.4, h: 0.4 }, 'R', 0, 0.4, 3, 4, col);
+      p.box(0.26, 0.26, 0.48, 0.48, 7, 8, [184, 176, 160], [150, 142, 128], [190, 182, 166]);
+      copa(p, 0.5, 0.5, 17, 8, ['#264e22', '#3a6e2e', '#52903c', '#74b050', '#98c868'], 17, { manchas: 4 });
     },
-    banco(pb) {
-      const M = [150, 102, 58], ML = [180, 130, 78], MD = [96, 62, 34], H = [64, 64, 72];
-      rect(pb, 5, 29, 6, BY - 1, MD); rect(pb, 16, 29, 17, BY - 1, MD);
-      rect(pb, 5, 21, 5, 27, MD); rect(pb, 17, 21, 17, 27, MD);
-      rect(pb, 3, 19, 19, 21, M); rect(pb, 3, 19, 19, 19, ML);
-      rect(pb, 3, 26, 19, 28, M); rect(pb, 3, 26, 19, 26, ML); rect(pb, 3, 28, 19, 28, MD);
-      rect(pb, 2, 24, 3, 27, H); rect(pb, 19, 24, 20, 27, H);
+    banco(p) {
+      const H = [54, 52, 60], Hd = [38, 36, 44];
+      for (const x of [0.2, 0.76]) { p.box(x, 0.4, 0.04, 0.04, 0, 5, H, Hd); p.box(x, 0.62, 0.04, 0.04, 0, 5, H, Hd); p.box(x, 0.38, 0.04, 0.04, 5, 12, H, Hd); }
+      p.box(0.16, 0.38, 0.68, 0.3, 5, 6, 'plank', 'darkwood', 'plank');
+      for (let k = 1; k < 4; k++) p.line(p.P(0.16, 0.38 + k * 0.075, 6), p.P(0.84, 0.38 + k * 0.075, 6), 'rgba(60,36,18,0.6)');
+      p.box(0.16, 0.37, 0.68, 0.05, 7, 9, 'plank', 'darkwood', 'plank'); p.box(0.16, 0.37, 0.68, 0.05, 10, 12, 'plank', 'darkwood', 'plank');
     },
-    estatua(pb, col) {
-      pedestal(pb, 5, 16, 27); rect(pb, 5, 30, 16, 30, PIEDRA_D);
-      const P = [152, 150, 146], PL = [190, 188, 182], PD = [116, 114, 110];
-      rect(pb, 9, 21, 10, 26, P); rect(pb, 12, 21, 13, 26, PD);
-      rect(pb, 8, 13, 14, 20, P); rect(pb, 8, 13, 9, 20, PL); rect(pb, 13, 13, 14, 20, PD);
-      disco(pb, 11, 9.5, 2.6, 2.6, dx => (dx < -0.2 ? PL : dx > 0.4 ? PD : P));
-      rect(pb, 10, 5, 12, 6, col); pb.set(11, 4, col);
-      rect(pb, 4, 13, 7, 19, P); rect(pb, 4, 13, 4, 19, PL); pb.set(5, 15, col); pb.set(6, 15, col); pb.set(5, 16, col); pb.set(6, 16, col);
-      rect(pb, 16, 5, 16, 18, [212, 212, 218]); rect(pb, 15, 15, 17, 15, [120, 96, 50]); pb.set(16, 16, [120, 96, 50]);
+    estatua(p, col) {
+      const { bola, rect } = PT(), P = [152, 150, 146], Pd = [116, 114, 110];
+      p.box(0.24, 0.24, 0.52, 0.52, 0, 4, 'stone', 'stone', 'paving');
+      p.box(0.3, 0.3, 0.4, 0.4, 4, 12, 'stone', 'stone', 'paving');
+      p.quad({ x: 0.3, y: 0.3, w: 0.4, h: 0.4 }, 'L', 0.1, 0.3, 7, 10, [214, 170, 64]);
+      p.box(0.4, 0.44, 0.08, 0.1, 12, 18, P, Pd); p.box(0.52, 0.44, 0.08, 0.1, 12, 18, P, Pd);
+      p.box(0.38, 0.4, 0.24, 0.18, 18, 28, P, Pd, P);
+      const h = p.P(0.5, 0.49, 31); bola(p, h[0], h[1], 2, [190, 188, 182]); rect(p, h[0] - 1, h[1] - 3, 3, 1, Pd); p.px(h[0], h[1] - 4, rgbStr(col));
+      // escudo con el color del reino (en la cara de adelante) y espada en alto
+      const s = p.P(0.42, 0.6, 24); rect(p, s[0] - 3, s[1] - 4, 5, 6, rgbStr(col)); rect(p, s[0] - 2, s[1] + 2, 3, 1, rgbStr(col)); rect(p, s[0] - 1, s[1] - 3, 1, 4, '#e8d8a0');
+      const e = p.P(0.62, 0.5, 26); p.line(e, [e[0] + 2, e[1] - 12], '#d8dce4'); p.line([e[0] - 2, e[1] - 1], [e[0] + 2, e[1] - 1], '#8a6a30');
     },
-    fuente(pb, col, f) {
-      disco(pb, 11, 30.5, 10.5, 4.2, (dx, dy) => (dy < -0.55 ? PIEDRA_L : dx > 0.3 ? PIEDRA_D : PIEDRA));
-      disco(pb, 11, 29.6, 8.4, 2.6, (dx, dy, d, x, y) => ((x + y + f) % 5 === 0 ? [200, 230, 250] : [84, 146, 206]));
-      rect(pb, 10, 17, 12, 28, PIEDRA); rect(pb, 12, 17, 12, 28, PIEDRA_D); rect(pb, 10, 22, 12, 22, col);
-      disco(pb, 11, 16.5, 4.4, 1.7, (dx, dy) => (dy < -0.2 ? [120, 176, 228] : PIEDRA));
-      const AG = [196, 228, 252];
-      for (let i = 0; i < 4; i++) { const y = 9 + ((i * 2 + f) % 7); pb.set(11, y, AG); }
-      for (let s = -1; s <= 1; s += 2) for (let i = 0; i < 3; i++) { const t = ((i + f * 0.75) % 3) / 3, x = Math.round(11 + s * (2 + t * 6)), y = Math.round(14 + t * t * 12); pb.set(x, y, AG); }
+    fuente(p, col, f) {
+      const { cilindro, rect } = PT();
+      cilindro(p, 0.5, 0.5, 0.4, 0, 6, [164, 158, 146], { bandas: [3], tapa: 'plana', tapaMat: [80, 140, 196] });
+      const c = p.P(0.5, 0.5, 6);
+      for (let a = 0; a < 36; a++) { const t = (a / 36) * Math.PI * 2; p.px(c[0] + Math.cos(t) * 8, c[1] + Math.sin(t) * 4, Math.sin(t) < 0 ? '#d8d0c0' : '#9a9488'); }
+      p.box(0.45, 0.45, 0.1, 0.1, 6, 14, 'stone', 'stone');
+      p.box(0.4, 0.45, 0.2, 0.1, 9, 10, col, col);
+      cilindro(p, 0.5, 0.5, 0.16, 14, 15, [176, 170, 158], { tapa: 'plana', tapaMat: [120, 176, 228] });
+      const t = p.P(0.5, 0.5, 15), AG = '#c4e4fc';
+      for (let i = 0; i < 4; i++) p.px(t[0], t[1] - 2 - ((i * 2 + f) % 6), AG);
+      for (const d of [-1, 1]) for (let i = 0; i < 3; i++) { const u = ((i + f * 0.75) % 3) / 3; p.px(t[0] + d * Math.round(2 + u * 5), t[1] + Math.round(u * u * 8), AG); }
+      for (let k = 0; k < 3; k++) p.px(c[0] - 4 + ((k * 3 + f) % 8), c[1] + ((k + f) % 2), '#e0f4ff');
     },
   };
+  const rgbStr = c => 'rgb(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ')';
   Sp.calzadaDeco = function (tipo, col, f) {
     const def = D.AUTOPISTA.decos[tipo - 1];
     if (!def || !DIB[def.id]) return null;
     f = ANIM[def.id] ? f % 4 : 0;
     const key = def.id + '|' + col.join(',') + '|' + f;
     if (DECOC[key]) return DECOC[key];
-    const pb = new Sp.PB(DW, DH);
-    DIB[def.id](pb, col, f);
-    contorno(pb);
-    for (let y = BY - 2; y <= BY + 2; y++) for (let x = BX - 8; x <= BX + 8; x++) { const dx = (x + 0.5 - BX) / 8, dy = (y + 0.5 - BY) / 2.2; if (dx * dx + dy * dy <= 1 && !pb.alpha(x, y)) pb.set(x, y, [20, 16, 14], 70); }
-    return (DECOC[key] = { c: pb.canvas(), ox: BX, oy: BY });
+    const W2 = 52, H2 = 16 + DTOP + 6, c = document.createElement('canvas');
+    c.width = W2; c.height = H2;
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    const p = PT().painter(ctx, 26, DTOP, 0);
+    DIB[def.id](p, col, f);
+    const im = ctx.getImageData(0, 0, W2, H2), d = im.data;
+    for (let i = 3; i < d.length; i += 4) d[i] = d[i] > 110 ? 255 : 0;
+    ctx.putImageData(im, 0, 0);
+    ctx.globalCompositeOperation = 'destination-over';
+    ctx.fillStyle = 'rgba(8,14,4,0.34)';
+    ctx.beginPath(); ctx.ellipse(30, DTOP + 9, 11, 5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+    return (DECOC[key] = { c, ox: 26, oy: DTOP + 8 });
   };
   // Para el menú: el dibujo de cada tipo con tu color
-  Cz.icono = tipo => { const s = Sp.calzadaDeco(tipo, Sp.ownerColor('p'), 0); return s ? s.c.toDataURL() : ''; };
+  Cz.icono = tipo => {
+    const s = Sp.calzadaDeco(tipo, Sp.ownerColor('p'), 0);
+    if (!s) return '';
+    // recortado a lo que tiene dibujo (sin la sombra): en la barra la imagen va a 32 px
+    const W2 = s.c.width, H2 = s.c.height, d = s.c.getContext('2d').getImageData(0, 0, W2, H2).data;
+    let x0 = W2, y0 = H2, x1 = 0, y1 = 0;
+    for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) if (d[(y * W2 + x) * 4 + 3] > 200) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+    if (x1 < x0) return s.c.toDataURL();
+    const c = document.createElement('canvas'); c.width = x1 - x0 + 1; c.height = y1 - y0 + 1;
+    c.getContext('2d').drawImage(s.c, -x0, -y0);
+    return c.toDataURL();
+  };
   // En la lista que se ordena por profundidad (render.js), como los demás objetos del mapa
   Cz.collect = function (list, vis) {
     const R = PK.Render, f0 = Math.floor(performance.now() / 260);
@@ -413,7 +427,7 @@
       const [px, py] = R.iso(x + 0.5, y + 0.5), spr = Sp.calzadaDeco(decos[ks], colorDe(W.autopista[k]), f0 + (k % 4));
       if (!spr) continue;
       const sx = Math.round(px - spr.ox), sy = Math.round(py - spr.oy + 1);
-      if (!vis(sx, sy, DW, DH)) continue;
+      if (!vis(sx, sy, spr.c.width, spr.c.height)) continue;
       list.push({ d: x + y + 1.1, k: 'deco', o: { k }, spr, x: sx, y: sy });
     }
   };
@@ -425,7 +439,7 @@
       if (!W.fog[k]) continue;
       const def = D.AUTOPISTA.decos[decos[ks] - 1];
       if (!def || def.id !== 'farol') continue;
-      const x = k % W.W, y = (k / W.W) | 0, [px, py] = R.iso(x + 0.5, y + 0.5), wy = py - 28;
+      const x = k % W.W, y = (k / W.W) | 0, [px, py] = R.iso(x + 0.5, y + 0.5), wy = py - 28; // el farol está a z ≈ 27
       if (!vis(px - 20, wy - 20, 40, 40)) continue;
       ctx.globalAlpha = noche * (0.75 + 0.25 * Math.sin(t * 4 + k));
       ctx.drawImage(gl, px - 14, wy - 14, 28, 28);

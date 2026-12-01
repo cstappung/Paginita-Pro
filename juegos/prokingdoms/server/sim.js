@@ -157,9 +157,14 @@ const guildStageOf = p => { const g = guildOf(p); return g ? g.stage : 0; };
 
 // Mejor tasa por aldeano y segundo de un tipo de recurso: técnica al máximo de la era, punto de acopio al
 // máximo, gremio real y un margen para todo lo demás.
+const MINEROS = ['stone', 'gold', 'ore', 'marble', 'gems'];
 function kindRate(kind, era, stage) {
   const L = techMax(era), tech = kind === 'deer' ? 1 + 0.2 * L : 1 + 0.15 * L;
-  return D.NODES[kind].rate * tech * (1 + 0.1 * (L - 1)) * (1 + 0.03 * stage + 0.02 * L) * LIM.slack * LIM.vida;
+  // pk-83: las herramientas del Taller del Hachero (Filo × Golpe, hasta ×4 desde la Era VIII) suben la madera por minuto
+  const tala = D.NODES[kind].res === 'wood' && D.talaMax ? D.talaMax(era) : 1;
+  // pk-84: un minero de la Mina Profunda rinde más cuanto más hondo (piso máximo de la era, con rieles y lámparas)
+  const mina = MINEROS.includes(D.NODES[kind].res) && D.minaMax ? D.minaMax(era) : 1;
+  return D.NODES[kind].rate * tech * (1 + 0.1 * (L - 1)) * (1 + 0.03 * stage + 0.02 * L) * LIM.slack * LIM.vida * tala * mina;
 }
 const RES_KINDS = {};
 for (const k in D.NODES) (RES_KINDS[D.NODES[k].res] = RES_KINDS[D.NODES[k].res] || []).push(k);
@@ -223,7 +228,9 @@ function cleanBuildings(p, list, era) {
   for (const b of list.slice(0, 800)) {
     const def = Array.isArray(b) && D.BUILD[b[0]];
     if (!def || !Number.isFinite(+b[1]) || !Number.isFinite(+b[2])) { bad++; continue; }
-    const max = typeof def.max === 'function' ? def.max(era) : def.max;
+    // pk-82: los talleres tienen tope por era, pero quien tenía más de antes se queda con ellos (decisión 1 del dueño, plan
+    // Hacha y Pico). Lo que hacen los talleres no está en TRACKED, así que su cantidad no se controla aquí.
+    const max = def.recipe ? undefined : typeof def.max === 'function' ? def.max(era) : def.max;
     if (max !== undefined && (count[b[0]] = (count[b[0]] || 0) + 1) > max) { bad++; continue; }
     const lvl = clamp(Math.floor(+b[4] || 1), 1, D.maxLevel(b[0], era));
     if (lvl !== Math.floor(+b[4] || 1)) bad++;
@@ -372,9 +379,11 @@ function cleanAsp(m) {
   for (const t of Object.keys(m.b && typeof m.b === 'object' ? m.b : {}).slice(0, 100)) if (D.BUILD[t] && okId(m.b[t])) b[t] = String(m.b[t]).slice(0, 40);
   for (const k of Object.keys(m.o && typeof m.o === 'object' ? m.o : {}).slice(0, 300)) if (/^\d{1,3},\d{1,3}$/.test(k) && (m.o[k] === 'normal' || okId(m.o[k]))) o[k] = String(m.o[k]).slice(0, 40);
   const c = Array.isArray(m.c) && m.c.length === 3 ? m.c.map(v => clamp(Math.round(+v || 0), 0, 255)) : null;
-  return { v: String(m.v || '').slice(0, 20), b, o, c };
+  // pk-91: los edificios en espejo ('x,y'). Solo visual.
+  const e = Array.isArray(m.e) ? m.e.slice(0, 300).map(String).filter(k => /^\d{1,3},\d{1,3}$/.test(k)) : [];
+  return { v: String(m.v || '').slice(0, 20), b, o, c, e };
 }
-const aspPara = (o, av) => (o.asp && av[o.id] !== o.asp.v ? { av: o.asp.v, asp: { b: o.asp.b, o: o.asp.o, c: o.asp.c } } : {});
+const aspPara = (o, av) => (o.asp && av[o.id] !== o.asp.v ? { av: o.asp.v, asp: { b: o.asp.b, o: o.asp.o, c: o.asp.c, e: o.asp.e } } : {});
 
 function sanitizeSnap(s) {
   const res = {};

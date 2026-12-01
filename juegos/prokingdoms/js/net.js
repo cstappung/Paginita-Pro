@@ -20,6 +20,7 @@
   // pk-80: lo mismo para tus cintas (y lo que corre en ellas) y tus aspectos, que ahora ven los vecinos
   let lastCv = null, lastCfv = null, lastAv = null, ckk = {}, avk = {};
   const aspO = {}; // dueño → { 'x,y': aspecto } de cada edificio suyo con aspecto propio
+  const espO = {}; // pk-91: dueño → { 'x,y': 1 } de cada edificio suyo en espejo
   let since = 0, kb = {}, lastBver = null, lastSentBuild = 0, seenIncoming = new Set(), syncing = false, tv = 0;
 
   async function api(method, url, body, timeout, extra) {
@@ -100,21 +101,23 @@
   // pk-80: tus aspectos que ven los demás: el de cada tipo de edificio o decoración, el propio de cada edificio (b.asp)
   // y el color de tus banderas (tienda o estandarte del Pase). Solo visuales; el servidor solo revisa que existan.
   function fotoAsp() {
-    const st = S(), b = {}, o = {};
+    const st = S(), b = {}, o = {}, e = [];
     for (const k in st.flags || {}) if (k.startsWith('asp_') && st.flags[k] && D.BUILD[k.slice(4)]) b[k.slice(4)] = st.flags[k];
     for (const bb of G().buildings) if (bb.owner === 'p' && bb.asp && Object.keys(o).length < 300) o[bb.x + ',' + bb.y] = bb.asp;
+    for (const bb of G().buildings) if (bb.owner === 'p' && bb.esp && e.length < 300) e.push(bb.x + ',' + bb.y); // pk-91
     const col = PK.Sprites.ownerColor('p'), c = String(col) === String(D.PLAYER_COLOR) ? null : col.map(v => Math.round(v));
     const a = { b, o, c };
+    if (e.length) a.e = e;
     a.v = String(U.strHash(JSON.stringify(a)));
     return a;
   }
   function ponerAspO(owner) {
-    const m = aspO[owner];
-    for (const b of G().buildings) if (b.owner === owner && b.remote) b.asp = (m && m[b.x + ',' + b.y]) || undefined;
+    const m = aspO[owner], me = espO[owner];
+    for (const b of G().buildings) if (b.owner === owner && b.remote) { b.asp = (m && m[b.x + ',' + b.y]) || undefined; b.esp = !!(me && me[b.x + ',' + b.y]) || undefined; }
   }
   function snapshot(force) {
     const st = S(), g = G();
-    const blds = g.buildings.filter(b => b.owner === 'p').map(b => [b.type, b.x, b.y, b.done ? 1 : 0, b.lvl]);
+    const blds = g.buildings.filter(b => b.owner === 'p' && !(D.BUILD[b.type] && D.BUILD[b.type].local)).map(b => [b.type, b.x, b.y, b.done ? 1 : 0, b.lvl]); // pk-88: el Árbol del Reino no viaja
     const bver = String(U.strHash(JSON.stringify(blds)));
     const snap = {
       era: st.era, pop: g.pop(), defense: PK.Social.defense(), truce: PK.Social.truce(),
@@ -227,7 +230,7 @@
       }
       if (pl.muros !== undefined) { mvk[pl.id] = pl.mv; PK.Def.ponerAjenas(pl.slot, pl.muros, { v: pl.mv, terr: parcelas(pl.slot) }); }
       // pk-80: sus aspectos y sus cintas (los paquetes corren solo mientras está conectado)
-      if (pl.asp !== undefined) { avk[pl.id] = pl.av; aspO[owner] = (pl.asp && pl.asp.o) || {}; PK.Sprites.aspectosAjenos(owner, pl.asp); ponerAspO(owner); }
+      if (pl.asp !== undefined) { avk[pl.id] = pl.av; aspO[owner] = (pl.asp && pl.asp.o) || {}; espO[owner] = {}; for (const k of (pl.asp && Array.isArray(pl.asp.e) ? pl.asp.e : [])) espO[owner][k] = 1; PK.Sprites.aspectosAjenos(owner, pl.asp); ponerAspO(owner); }
       if (PK.Cintas && PK.Cintas.ponerAjenas) {
         if (pl.cintas !== undefined) ckk[pl.id] = pl.ck;
         PK.Cintas.ponerAjenas(pl.slot, pl.cintas !== undefined ? pl.cintas || [] : null, { online: pl.online, v: pl.ck, cf: pl.cf !== undefined ? pl.cf : undefined });

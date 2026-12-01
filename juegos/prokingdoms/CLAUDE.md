@@ -19,6 +19,10 @@ owner outside this repo and dropped in.
 - `PLAN-CINTAS.md` (Nov 16 2026): the belt redesign («Red de cintas»), phases C1–C3 («implementa la Fase C<N> del
   plan de cintas»): belts as pieces on tiles with level I–V, building ports, mixed items, splitter/merger/sorter,
   bottlenecks. §9 holds the owner's answered decisions (Nov 16). C1 done in `pk-58`.
+- `PLAN-HACHA-Y-PICO.md` (Nov 25 2026): «Hacha y Pico», phases P1–P5 («implementa la Fase P<N> del plan Hacha y
+  Pico»): workshop caps and bigger camp/cart loads (P1), the Taller del Hachero's felling tools (P2), the Mina
+  Profunda with one floor per level, one per realm (P3 model, P4 cutaway view, P5 content), and the Posada de los
+  Viajeros (P6–P7, §10). §9: owner's answers (Nov 25). P1 + P2 done in `pk-82`.
 - `NOTAS-ENTREGAS.md`: the full notes of every delivery, with measurements and reasons. Not loaded
   automatically; read the section of the system you touch when a rule below is not enough.
 
@@ -863,3 +867,228 @@ This file keeps only the rules and traps. New notes go here, in a few lines, und
 - Two more Maestros de Obras bought with kingdom coins (`D.MAESTRO_EXTRA`: 1000 each, from Era VI and Era VIII, in
   order), in the Obras window. `st.flags.maestrosExtra` counts them on the land state; `G.maestrosComprados()` reads
   the land state (`S.otro` at sea), so they work in the archipelago too, but are bought only on land.
+
+## Plan «Hacha y Pico» (`PLAN-HACHA-Y-PICO.md`)
+
+### P1 + P2: workshop caps, bigger camps and carts, the Taller del Hachero (`pk-82`)
+
+- **Workshop caps** (owner: «que no se puedan construir de manera ilimitada»): every `recipe` building has `max(era)`
+  (table in the plan §2.1, sea ones too). Saves with more keep them (owner's decision 1): `G.topeInfo/topeTexto`
+  explain it in the panel and in Construir. **`cleanBuildings` skips `max` for `recipe` types** — without it a
+  player with grandfathered workshops is dropped from the snapshot and logged as a suspect on every sync (the
+  honest account in `cheat-test.js` sends 4 Aserraderos at Era I). Slots now `base + ⌊(L−1)/2⌋`.
+- **Capacities:** `D.campoCap` 900 + 450/level, carromato 600 + 120, cart `D.CART.cap` 45 + `capLvl` 12, colony dock
+  1500 + 500, barge 700 + 140. «Half a load» goes through `media(cap)` in `logistics.js` (never more than
+  `L.MEDIA_MAX`, 250): with 600-unit carromatos a new camp made them wait forever. A test counts `cap * 0.5`.
+- **Taller del Hachero** (`hachero`, `D.HACHERO`, `js/ui/hachero.js`): three branches × 5 levels. Filo multiplies
+  gathering speed, Golpe what each hit gives, Aguante how long the tree lasts. **The villager gathers
+  `rate × f × g` but the tree loses `1 / (g × a)` per unit** (`G.talaDesgaste`, in `doGather` and in the offline
+  `take`): wood per minute ×4 and per tree ×4 at the top, and the tree lasts what it lasted. The woodcutter's
+  `carryCap` is ×g. Not through `Vida.recoleccion`: like the `axes` tech, it is in the server's `kindRate`
+  (`D.talaMax(era)`, the best `f × g` the era allows). Tools never wear out (owner's decision 4).
+- Its state is **land state** (`G.state.tala`, `S.otro.tala` at sea): the bonus works in both worlds, research and
+  the field test (wood felled since that branch's last level, `cortado[rama]`, reset when the next level starts)
+  only on land. One research at a time; it pauses without a finished Taller. The tala functions read `G.state`, not
+  `S`, so the tests can fake a state; `G.talaTick` runs from `updateTimers`.
+- Golpe ≥ II draws the woodcutter with a two-man saw (`tool 'saw'`); Filo speeds the swing (drawing only).
+- **pk-87 (owner: «que se note que el aldeano tiene mejoras»):** `G.talaLook()` (`{ f, g, a, k }`, same object while
+  the levels do not change, `k` goes into the sprite-cache key) is passed as the 15th argument of `Sp.villager` for
+  your villagers whose task gathers wood (walking too). From any level: red plaid shirt; Aguante I rope across the
+  chest, III realm-coloured knit cap, V pulley at the belt; Golpe I mallet and wedge at the belt, III/V one/two more
+  logs carried; total 6+ leather gloves. The axe follows Filo (bright edge, forged iron ×1.3, tempered steel, double
+  bit, crucible steel with a gold ferrule) and goes on the shoulder while walking. With Golpe ≥ II only even ids saw
+  (so Filo still shows): crosscut (II), bow saw with a frame (III), steam saw with an engine and smoke (IV), band saw
+  (V). Impacts: more chips with Golpe, a glint with Filo ≥ III. The Taller's window shows the current woodcutter
+  (`lenadorVista`). Your villagers only: remote/bot ones keep the realm tunic.
+- **Camps redrawn (pk-87, owner: «se ven muy parecidos»):** `BDRAW.lumber` is a log cabin with a log pile drawn log
+  by log (`tronco`: bark strip plus a ringed end facing front-right), a stump with an axe stuck in it, split
+  firewood and a sawbuck with a half-sawn log (a tripod crane from tier 3); `BDRAW.mining` is a rock outcrop (flat
+  colours: the `rock` texture has mortar joints and read as a stone building) with a timbered adit and a lantern,
+  rails, a loaded mine cart, an ore heap with pick and shovel, a hand windlass over a test pit and the flag on the
+  summit. `BTOP` lumber 28, mining 36. The sea keeps its own (`sprites-mar.js`).
+
+### P3 + P4 + P5: the Mina Profunda (`pk-83`)
+
+- **One formula** (`js/mina.js`, `PK.Mina.paso`, called first in `G.updateBuildings`, so live and offline are the same
+  code with any `dt`; a test compares one hour in 1 s and 60 s steps within 1 %). Per floor: the miners there
+  (`b.mina.asig[uid]`) work the first uncovered vein, `D.MINA.avance` of them dig the front (stone at half rate;
+  `avanceCosto(n)` of miner·seconds uncovers the next vein, at most `maxVetas` waiting). Everything is scaled by one
+  `k`: the lift (`montacargas[mont].sube` per minute) and the free room of the mine's store. A vein whose resource has
+  no room is skipped (miners dig instead). Nothing random: veins are `D.vetaMina(sem, n, i)`, hazards
+  `D.pisoMina(sem, n)` (water halves a floor without a pump, gas closes it without ventilation).
+- **The vein list is not saved**, only `b.mina = { sem, pisos: [{ v: [{ k, q, e }], i, fr, m }], asig, mont, mano }`.
+  `sem` comes from the building id and `S.created`: rebuilding the mine gives other veins. Not movable (`G.MOVE_NO`).
+- **It is a camp for logistics** (`Libro.CAMPOS.mina`, `capCampo` → `D.minaCap`; `L.camposDe(…, 'mining')` includes
+  it) **but nobody drops there**: `findDrop`, `autoTask` and the drop branch of `G.command` skip `def.mina`. Isolated
+  (no carromato reaches it): output goes to the town at half rate, like `L.campoAislado`.
+- **Miners** are villagers with `task { t: 'mina', b }` (`doMina` walks them in; `PK.Mina.entrar` pushes to
+  `b.workers`, sets `u.inside` and picks the floor; `G.release` calls `soltar`). Offline a walking miner enters at
+  once. Job `mina` in `A.JOBS`; the Capataz fills the mine **only up to the share of mining in `st.auto.w`**
+  (`minaLibre`): without that every idle villager went down even with food short. Floors are rebalanced every 10 s
+  (`Mi.repartir`) unless the player moved someone by hand (`b.mina.mano`).
+- **Server:** `kindRate` × `D.minaMax(era)` for stone, gold, ore, marble, gems (deepest floor of the era with rails and
+  lamps). New building type: needs `firebase deploy --only functions` (no `D.PROTO` bump, like L3).
+- **Specials** (owner's decision 2, fair measure): from floor 14, about one vein in eight carries crystal or star
+  iron, 1–3 per 1000 units mined; one vein in six ends in a gem pocket. Both through `G.give`.
+- **The cutaway view** (`js/ui/mina.js`, `UI.abrirMina`, `#minavista`) only draws: `main.js` skips the map while
+  `UI.minaAbierta()`. Redone in `pk-85` (owner: «mejora muy drástica»): x = 0 is the shaft, each floor is 100 px tall
+  and much wider the deeper it is (`alcance`: base 60 + 16·n per side, veins every `sep(n)` = 64 + 5·n). The camera
+  pans in both axes with an integer scale (`medir`: a floor ≈ half the height; a `ResizeObserver` re-measures keeping
+  the centre, because the panel fills after opening and the browser was stretching the canvas into uneven pixels).
+  Per floor, the rock, the carved gallery (the back wall is written with ImageData), the niches, cobwebs and the
+  timbering are cached in `V.fondos[n]` keyed by revealed/exhausted veins and the world width; veins, the front,
+  props, water, gas, pumps, lanterns, critters and miners are drawn live. Light: one offscreen canvas per visible floor
+  filled dark and cut with `destination-out` gradients (lanterns, helmet lamps, open veins, the shaft landing, event
+  flashes); vein glints, the water surface, dust motes and event labels are drawn **after** the shade so they read.
+- **pk-86 (owner: «mineros con más píxeles… que cualquier evento se vea, que se sienta vivo»).** All view-only;
+  nothing feeds back into `PK.Mina`:
+  - Miners are 48×72 sprites drawn at 24×36 (double resolution, auto-outlined by `contorno`), built on a two-bone IK
+    skeleton (`ik`) per pose: picar, barrenar, palear, empujar, cargar, caminar, descansar (sitting on a crate),
+    festejar, esperar (hand lantern). Face, beard, skin, hair, clothes and build come from the villager id through
+    `U.rng` — **not `U.hash`**: it gives near-equal values for consecutive ids and neighbours came out identical.
+    Sprites live in small LRU caches (`cache`).
+  - Each miner is an actor (`V.act`, synced with `b.workers` and `b.mina.asig` in `sincronizar`) that walks to its
+    job, so a new active vein makes the crew walk over. A new worker walks in at the surface, waits at the headframe
+    and rides the cage down; one who leaves or changes floor walks to the landing and waits. The cage (`jaulaPaso`)
+    carries people first, then ore runs floor by floor; unloading at the hopper shows «+N mineral» from the vein `q`
+    diffs of that floor (`V.prod`). With the storage full it stays up, more miners rest, ore piles up by the hopper
+    and a sign blinks.
+  - Events are diffs against the previous frame (`eventos`; none on the first frame): new vein (blast at the old
+    front, shake, debris, dust, the crew cheers), exhausted vein (niche collapse; gem burst if `hall`), special (`a.e`
+    went down), upgrade bought (rails laid and lanterns lit outwards, the pump lowers the water, ventilation clears the
+    gas: `progObra`, `V.agua`, `V.gasA`), new floor (fades in), new lift (headframe glow).
+  - Life: rats that flee walking miners, bats on floors ≤ 6, the canary on ventilated gas floors, dust from the
+    ceiling, embers on floor 14+, bubbles in deep water, the front cracking with `p.fr` and charged drill holes past
+    80 %, props (`propsDe`: barrels, crates, tool racks, shrines with candles, a slate counting exhausted veins…), the
+    malacate horse (lift 1), the steam cylinder (lift ≥ 2), the ox cart that leaves full and returns, porters with
+    sacks when the mine is isolated.
+  - Sounds `campana` (cage arrives), `torno` (cage starts, surface on screen), `gota`, `rata`: ElevenLabs recordings
+    in `sfx/`, gains measured against `pick`/`deposit`, synthesized fallbacks in `sfx.js`.
+- **pk-87 (owner: «las vetas en el techo se ven raras»):** veins are picked in the back wall at chest height
+  (`VY` = 58 from the floor top), never above the gallery: `fondo()` darkens an alcove (`horn`) per uncovered vein
+  in the back-wall ImageData and only lifts the ceiling a little; `veta()` draws a thin broken seam inside the wall,
+  nuggets on the wall face around `VY` and the broken-out ore heaped at its foot. Event effects of a vein use `VY`.
+- Miner look: `troop === 'minero'` (leather helmet with a carbide lamp, overalls, realm-coloured scarf, soot, pick on
+  the shoulder); villagers walking to the mine wear it on the map too (`render.js`).
+- Asesor rules `minaLlena`, `minaMont`, `minaAgua`, `minaPuestos`; missions `i14`–`i19`; the autopilot builds it in
+  Era III and buys lift, pumps, ventilation and rails with at most 15 % of each material.
+
+### P6 + P7: the Posada de los Viajeros (`pk-84`, the owner's accepted proposal, plan §10)
+
+- `js/datos-posada.js` (tables, client only: 24 travellers with a 5-chapter story each, 6 illustrious visitors) and
+  `js/posada.js` (`PK.Posada`, ticked from `G.updateTimers`, so offline is the same). The building is in `data.js`.
+- **Design rules (plan §10.1):** nothing expires (a full board just waits; an unattended illustrious visitor stays),
+  the reward is shown before delivering, and everything is seeded: orders by `st.posada.n` (and `S.created`), the
+  Diligencia by its 4 h block, the visitor by the day. Arrivals use `G.ahora()`.
+- **Anti-cheat:** orders pay gold at 0.6 of their value (≤ `LIM.resSlack` per sync even with several at once); the
+  Diligencia and the Feria pay in things the server does not track (tools, books, gems, ingots, marble, specials).
+  Kingdom coins from orders, the Diligencia bonus and visitors share a daily cap (`D.POSADA.monedasDia`, 30);
+  the weekly Feria (30 steps, paid when crossed) is outside that cap.
+- Chapters at 1, 3, 6, 10 and 15 deliveries to the same traveller (`p.album[id] = { n, c }`, unread in `p.cola`).
+  Travellers unlock with the inn's fame level (`D.POSADA.fama`). A hard Diligencia crate can be asked from the guild
+  through the existing «Necesito…» board (`Soc.askNeed`, server caps unchanged).
+- Menu button «Posada» (group Mundo, land only) with a badge of ready orders and unread chapters; Asesor rule
+  `posada`; missions `t20`–`t24`; the autopilot builds it in Era II and delivers what `A.cabeMeta` allows.
+
+### Pace after the plan (`?timelapse`, one run each, game minutes)
+
+- Before (`pk-81`): Era II 12.4, III 31.8, IV 113, **V 349**.
+- After (`pk-83` code with the Hachero's first-level cost lowered): Era II 9.8, III 29.3, IV 113.1, **V 276** (inside
+  the 4–6 h target). The pilot kept the mine at 1–2 floors (its `mejorar()` picks the cheapest upgrades), so a deep
+  mine was not measured. A first `pk-82` run reached Era II at 26 and Era III at 46: the Hachero's level I (300 wood,
+  150 gold, 40 planks) ate the gold Era III asks for; it costs 250/60/30 now and the pilot asks `A.cabeMeta` first.
+
+## Reasons to come back (`pk-88`, owner: «que los motive a volver… visualmente atractivo»)
+
+### The Árbol del Reino (`js/arbol.js` rules + drawing, `js/ui/arbol.js` window)
+
+- Building `arbol` (3×3, `max: 1`, `noUp`, **`local: true`**). `local` means it never travels: `net.js` drops it
+  from the snapshot's building list, so the server neither sees nor rejects it. It gives no resources, coins or
+  stats beyond `stat('riegos')`: everything it opens is cosmetic, so there is nothing to cheat.
+- State is `st.arbolReino` on the **land** state (`G.state` or `G.state.otro` at sea; at sea there is no tree).
+  **`st.arbol` was already taken** by the talent tree in `vida.js`; the first version used it and broke.
+- One watering per `U.dayKey()` (`last`). Each watering is one day of growth: 30 to full size (`A.CRECE`), then a
+  golden age up to 60 (`A.MAX`). A missed day only pauses (never wilts: the owner asked for no punishment).
+- Unlocks by watering count live in the tables (`ADORNOS` with their colours, `HOJAS`, `SUELOS`, `EXTRAS`,
+  `ETAPAS`) and `A.huecos(d)` (ornament slots, 0 before 6, up to 24). The test checks that **every watering 1–30
+  opens something** (stage, item or one more slot). Waterings 2, 5 and 23 were empty and got a floor, an extra and
+  a leaf colour. Keep that when tuning the tables.
+- Drawing: per pixel into `Buf`s (ground, tree, on top), from a seeded skeleton (`esqueleto(sem)`: trunk, branches,
+  leaf balls with `z` < 0 behind the trunk, 24 anchors for ornaments, swing and nest anchors) scaled by
+  `A.escalaDe(d)`. Days 0–5 have their own small sprites. `A.dibujar` needs no `document` (the test draws in Node);
+  `A.cuadro` makes the canvas + mask + `_techo`, with an LRU cache keyed by everything that changes the look.
+  The map uses 4 sway frames (`A.sprite`), `A.luces` in the night pass, a bobbing water drop when it can be watered
+  and `A.escala()` for the hop after watering. `BDRAW.arbol` is only the build-menu icon and the placing ghost.
+- Window: animated preview (day/night, tap an ornament to pick its slot), name (`translate="no"`), stage and
+  progress, the button, a 60-cell calendar showing what each watering opens, and tabs Adornos / Copa / Suelo /
+  Extras («Llenar los vacíos», «Al azar», «Vaciar»). Menu button «Árbol del Reino» (group Reino, land only, after
+  the guide) with a 💧 badge; building panel buttons; Asesor rule `arbol` (priority 12, not counted); a
+  notification the next day at 10:00.
+
+### El regreso en movimiento (`js/regreso.js`, `PK.Regreso`)
+
+- `main.js` takes `Re.foto()` **before** `simulateOffline` (boot and tab gaps ≥ `Re.MIN_SEG`, 10 min) and calls
+  `Re.correr(foto, report, alFinal)`. It returns false, and the report opens as before, when nothing changed, the
+  absence was short, the player asked for less motion (`PK.menosMov`), or land/sea changed.
+- Shots (`Re.planos`, tested): title card, up to 3 finished buildings (they rise from the ground over their
+  scaffold: `Re.subiendo(b)` in `drawBuilding`), up to 3 upgrades (Centro Urbano first; the mine says its floor;
+  `Re.destello`), resources gained + new villagers, new era, and the tree if it can be watered (last: an invitation).
+  The camera eases between shots with integer zooms, the HUD hides (`body.rg-cine`: on phones it covered the target),
+  and «Saltar», Esc/Space/Enter or a tap ends it; tapping the scene advances to the next shot.
+
+## Buildings that look like their name, and Pase skins that change the building (`pk-89`)
+
+Owner: «re work a los diseños de algunas estructuras que no se ven como el nombre indica, tal como hiciste con los
+campamentos… revisa todas las skins de los pases de batalla y mejóralas todas, que se sienta que la estructura
+realmente cambia con el skin».
+
+- **Redrawn in `BDRAW`** (they were a generic box with a roof): granary (red gambrel barn, stone silo, hay, sacks),
+  masonry (stonecutter's yard: crane with a hanging block, ashlars, a raw boulder), sawmill (water wheel on a channel,
+  open shed with a frame saw and a log on the carriage, plank stacks), builder (house with a hammer sign and a
+  half-built wall with scaffold), barracks (yard with palisade, weapon rack, dummy, target; tower from tier 3),
+  beasthouse (long stable with oxen and a mule, paddock, manger), workshop (sawtooth glazed roof, gear, boiler,
+  gantry), university (columned portico, drum and dome). `BTOP` changed to fit. The old ones are in git history.
+- **Shared drawing helpers** (`sprites.js`, before `BDRAW`): `cilindro` (round body, flat/cone/dome cap), `sello`
+  (pixel map anchored at `P(x,y,z)`), `cara` (any vertical polygon in tile coordinates), `dosAguas` (gable, optional
+  gambrel), `ruedaR`, `engranajeL`, and the `BUEY`/`MULA` maps. They reach other files through `S.pintar`.
+- **Every `tema:edificio` and `tema:deco` aspect has its own full drawing** in `js/sprites-temas.js` (loaded right
+  after `sprites.js`): `S.ASPDRAW[id] = (p, col, meta, tier, lvl)` like a `BDRAW` entry, plus `S.ASPTOP[id]` (extra
+  canvas height). `S.building` uses it instead of `BDRAW[type]` (never at sea: `BDRAW_MAR` wins there); without an
+  entry it falls back to the old roof swap (`techoAsp`). A test fails if any of the 52 has no drawing, so **a new
+  Pase theme needs both drawings** before it ships. The `techo`/`col` fields in `D.PASE_TEMAS` stay (banner colour;
+  roof for anything that falls back).
+- **Use the material aliases in aspect drawings**: `pizarra paja tabla losa piedra cal teja` are `slate thatch plank
+  paving stone plaster tile` under another name. `TIER_MAT` swaps materials by name (stone→marble at tier 3,
+  slate→blue glaze at 16), which turned the haunted tavern's roof blue at level 16. The test rejects the plain names
+  in `sprites-temas.js`; arrays and theme materials (`rock`, `obsidiana`, `jade`…) are never swapped.
+- Helpers local to `sprites-temas.js`: `capa` (snow/moss on the silhouette, image-space), `carambanos`, `guirnalda`
+  (lights or bunting), `copa` (tree crown), `carpa` (striped round tent/tower), `bulbo` (onion dome), `techoOriente`
+  (upturned eaves), `prisma` (crystal), `pino`, `toldo`, `bola`, `creciente`, `solDisco`.
+- **The Molino gigante has longer blades**: the drawing sets `meta.hubR = 1.6`, `isoSprite` passes it as
+  `spr.hubR`, and `render.js` scales blade length (and width, and slows the spin) by it.
+- Contact sheet for checking skins: `S.building(type, 'p', lvl, 'tema:edificio')` at levels 1/16/20; the
+  Aspectos window uses the same sprite through `S.buildingIcon`.
+
+### Decorations in the game's style (`pk-90`, owner: «los adornos… no se parecen al estilo del resto del juego»)
+
+- **Calzada Real decorations** (`calzada.js`, `Sp.calzadaDeco`) were flat front-facing 22×38 pixel sprites with a black
+  outline; now they are painted with the building painter (`S.pintar.painter`) on a 52 px tile canvas, no outline,
+  round shadow. Anchor `{ox: 26, oy: DTOP + 8}` is the tile centre; `Cz.collect` uses the sprite's own size. The
+  farol's lantern sits at z ≈ 27 (`Cz.luces` glows at `py - 28`). `Cz.icono` crops to the opaque box for the bar.
+- **Small decorations redrawn in `BDRAW`**: farol, banca, pozo, frutal, estandarte, hoguera, jardin (taller `BTOP`).
+  One-tile decorations get a round shadow sized to the object (`isoSprite(..., chica)` from `S.building` when
+  `def.deco && def.w === 1`) instead of the shadow of the whole lot.
+- `rect suelo motas copa tronco bola` moved from `sprites-temas.js` to `sprites.js` and are shared via `S.pintar`.
+
+## Espejo de edificios (`pk-91`, owner: «rotar estructuras… solo dos posiciones… que nunca den la espalda» → «con que se cambien en espejo está bien»)
+
+- `b.esp` (true/undefined) per building. Saved in `toJSON`/load, toggled from the building panel («⇋ Espejar», free and instant), with **R** on a selected building, and while placing or moving (R, the panel button, the touch bar's ⇋). A move starts with the building's own `esp`; «moving» to the same tile with the other `esp` just flips it (no cost).
+- Only **square footprints** (`S.espejable`: `w === h`, no portón, no Árbol). Mirroring happens around `ox`, which is the canvas centre only when `w === h`. Mina, establo and the portones would land on the wrong tiles. The portón already has its own «Girar».
+- The sprite is **redrawn** with `painter(…, esp)`, not flipped as an image. A flipped canvas put the bright wall on the right and the shadow on the left, against the rest of the village. In mirror mode:
+  - `P` swaps the screen x around `ox`.
+  - `fill` multiplies each face's light by `LUZ_ESP[dir]` and negates the texture skew. `dir` is given by `roof` or deduced from the skew (box/quad) or, for `cara`, from its 3D points (`haciaDonde`).
+  - The shadow uses `P0` (unmirrored).
+  - Anything painted pixel by pixel from one anchor (flags, `sello`, `cilindro`, text) stays as-is, so emblems never read backwards.
+  - New drawing helpers must go through `P`/`fill`, or accept that they don't flip.
+- Cache key suffix `|e` (BCACHE and icons). `smoke`/`hub` come out mirrored for free because they are `p.P` points.
+- Online: `fotoAsp` adds `e: ['x,y', …]` and `ponerAspO` sets `b.esp` on the neighbour's remote buildings. The server's `cleanAsp` keeps `e` (≤300 keys `\d,\d`). **Needs `firebase deploy --only functions`**: until then the old server drops `e` and neighbours simply see the normal orientation.
