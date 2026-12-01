@@ -1110,3 +1110,9 @@ realmente cambia con el skin».
 - State lives in the **land** `campana.prep = { id: finMs }` (`Mar.prepSt`). `Mar.prepHecho(id)` counts a piece the old Crónica already gave, and `viejaLista()` lets a save that closed chapter X with all four pieces sail as before. Never read `campana.galeon` alone for «has the piece»: use `Mar.piezas()`.
 - `Mar.tick()` (from `G.updateTimers`, not offline) toasts once per finished preparativo and once when ready (`campana.prepAviso`). Toast wording uses each preparativo's `listo` (gender/number).
 - Asesor rules `galeonListo` (40) and `galeonPrep` (34). Client only: the server never sees the sea, so there is no function deploy.
+
+## The mine was never saved (`pk-94`, owner's report: «tuve que comprar todas las mejoras de nuevo», miners piled on floor 1, «Saca 0/min»)
+
+- **`b.mina` was missing from `toJSON` and the load since pk-83.** Every reload reset the veins, upgrades, lift and `asig`. Miners still inside (`b.workers`, `u.inside`) had no floor: `Mi.cuenta` counted 0 on every floor, so `pasoMina` produced nothing (live and offline), `Mi.repartir` skipped empty floors, and the view clamped them to floor 1 (`m.asig[id] || 1`). Now it is saved, and **`Mi.sanear(b)`** (run from `Mi.paso` before each mine's step) gives every worker without a valid floor one through `Mi.ubicar` and drops `asig` entries of miners no longer inside. That heals old saves.
+- **Any new per-building state must be added to both `Building.toJSON` (entities.js) and the `Object.assign` in the load (game.js).** The test only checks what it was told to check. The snapshot to the server is a separate tuple list (`net.js`), so saving more fields does not reach it.
+- Lost upgrades are not refunded: there is no record of what was bought.

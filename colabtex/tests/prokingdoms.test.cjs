@@ -2279,3 +2279,44 @@ test('pk-93: el mar abierto zarpa en la Era IX, con preparativos desde la Era VI
   assert.match(JS('game.js'), /if \(PK\.Mar && PK\.Mar\.tick\) PK\.Mar\.tick\(\);/);
   assert.match(JS('asesor.js'), /id: 'galeonPrep'/);
 });
+
+test('pk-94: la mina se guarda (mejoras, vetas, montacargas) y un minero sin piso recibe uno', () => {
+  // se guarda y se carga con el edificio
+  assert.match(JS('entities.js'), /extrae: this\.extrae \|\| undefined, mina: this\.mina \|\| undefined,/);
+  assert.match(JS('game.js'), /inv: o\.inv \|\| undefined, mina: o\.mina \|\| undefined \}\);/);
+  const Mi = PK.Mina, guarda = {}, cambia = o => { for (const k in o) { if (!(k in guarda)) guarda[k] = G[k]; G[k] = o[k]; } };
+  const ais0 = PK.Logi.campoAislado;
+  const nueva = mina => ({ id: 7, type: 'mina', owner: 'p', done: true, lvl: 8, def: D.BUILD.mina, x: 0, y: 0, w: 4, h: 3, cx: 2, cy: 1.5, workers: [], inv: {}, mina });
+  try {
+    const st = { era: 7, created: 1, res: { stone: 0, gold: 0, ore: 0, marble: 0, gems: 0 }, flags: {}, stats: {} };
+    const b = nueva();
+    cambia({ state: st, buildings: [b], units: [], gatherRate: (o, r) => D.NODES[r].rate, cap: () => 1e12, metaNecesita: () => ({}), give: () => {}, stat: () => {}, gained: () => {}, offline: true });
+    PK.Logi.campoAislado = () => false;
+    Mi.estado(b).mont = 2;
+    for (let n = 1; n <= 8; n++) { const pz = Mi.piso(b, n); pz.m.ventilacion = 1; pz.m.bomba = 1; pz.m.rieles = 1; pz.m.lamparas = 1; }
+    for (let i = 0; i < 40; i++) { b.workers.push(100 + i); Mi.ubicar(b, { id: 100 + i, task: {} }); }
+    Mi.paso(600);
+    // la vuelta por JSON (la partida guardada) deja todo igual: claves de asig como texto, mejoras, vetas
+    const b2 = nueva(JSON.parse(JSON.stringify(b.mina)));
+    b2.workers = b.workers.slice();
+    cambia({ buildings: [b2] });
+    assert.equal(b2.mina.mont, 2);
+    for (let n = 1; n <= 8; n++) assert.ok(Mi.piso(b2, n).m.rieles && Mi.piso(b2, n).m.ventilacion, 'mejoras del piso ' + n);
+    assert.equal(Mi.cuenta(b2).reduce((x, y) => x + y, 0), 40, 'cada minero sigue en su piso');
+    Mi.sanear(b2);
+    assert.equal(JSON.stringify(b2.mina.asig), JSON.stringify(JSON.parse(JSON.stringify(b.mina)).asig), 'sanear no mueve a nadie');
+    // una partida de antes (sin b.mina): los mineros adentro reciben piso y la mina vuelve a sacar
+    const b3 = nueva();
+    b3.workers = b.workers.slice();
+    cambia({ buildings: [b3] });
+    assert.equal(Mi.cuenta(b3).reduce((x, y) => x + y, 0), 0, 'sin piso nadie cuenta (el bug)');
+    Mi.paso(60);
+    assert.equal(Mi.cuenta(b3).reduce((x, y) => x + y, 0), 40, 'ahora todos tienen piso');
+    assert.ok(Mi.cuenta(b3)[1] < 40, 'no quedan todos en el piso 1');
+    assert.ok(PK.Libro.totalCampo(b3) > 0, 'y la mina saca');
+    // quien ya no está adentro suelta su piso
+    b3.workers.splice(0, 5);
+    Mi.sanear(b3);
+    assert.equal(Object.keys(b3.mina.asig).length, 35);
+  } finally { for (const k in guarda) G[k] = guarda[k]; PK.Logi.campoAislado = ais0; }
+});
