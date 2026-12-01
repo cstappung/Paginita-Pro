@@ -499,13 +499,22 @@
   // S4. Visitas: una vista de solo lectura del reino de otro jugador. Un «me gusta» y un regalo por día y por reino.
   D.visitaRegalo = era => ({ gold: Math.round(D.diploEscala(era) * 0.15) });
   // ---------- El Nuevo Mundo (Fase 9, pk-25: motor de dos mundos, el Galeón y la travesía) ----------
-  // Las piezas del Galeón del Alba las dan los capítulos 6 a 9 de la Crónica (D.CAPITULOS[n].galeon); con las cuatro
-  // y la Crónica completa (capítulo 10) se puede zarpar. Mientras tanto, la ventana muestra lo que falta.
+  // El Galeón del Alba aparece en la Era VII (capítulo 6). pk-93 (pedido del dueño: «que ya en la era 9 sea posible
+  // empezar con el mar abierto… que haya que preparar más cosas durante la era 8»): el casco y el timón los dan los
+  // capítulos 6 y 7 (D.CAPITULOS[n].galeon); las velas, la brújula, las jarcias y los víveres son preparativos que se
+  // pagan desde la Era VIII y tardan `min` minutos (reloj del juego: corren también sin conexión). Con todo listo se
+  // zarpa desde la Era IX (`zarpa`). Antes pedía los capítulos 6 a 9 y la Crónica completa: Era XI.
   D.GALEON = {
-    aparece: 6, ultimo: 10,
+    aparece: 6, zarpa: 9, preparaDesde: 8,
     piezas: [
       { id: 'casco', name: 'Casco', cap: 6 }, { id: 'timon', name: 'Timón', cap: 7 },
-      { id: 'velas', name: 'Velas', cap: 8 }, { id: 'brujula', name: 'Brújula de la bruma', cap: 9 },
+      { id: 'velas', name: 'Velas', prep: true }, { id: 'brujula', name: 'Brújula de la bruma', prep: true },
+    ],
+    preparativos: [
+      { id: 'velas', name: 'Velas', listo: 'listas', desc: 'Tus tejedores cosen el velamen y los carpinteros arman las vergas.', cost: { wood: 60000, planks: 6000, tools: 600 }, min: 25 },
+      { id: 'brujula', name: 'Brújula de la bruma', listo: 'lista', desc: 'Una aguja de hierro con perlas abisales que no se pierde en la bruma; los sabios trazan las cartas.', cost: { books: 1200, gems: 150, pearls: 10, marble: 3000 }, min: 35 },
+      { id: 'jarcias', name: 'Anclas y jarcias', listo: 'listas', desc: 'Cadenas, anclas y cabos nuevos: el Galeón aguantará las tormentas del archipiélago.', cost: { ingots: 4000, steel: 200, blocks: 3000 }, min: 20 },
+      { id: 'viveres', name: 'Víveres para la travesía', listo: 'listos', desc: 'Pescado ahumado, pan duro y barriles de agua para la tripulación.', cost: { food: 120000, gold: 25000 }, min: 15 },
     ],
   };
   D.TEMAS = {
@@ -1428,15 +1437,15 @@
     c5a: { quien: 'forastero', lineas: ['Un reino de verdad deja algo que dure más que sus reyes.', 'Levanta una Maravilla. Y vigila: la Orden no quiere que la termines.'] },
     c5b: { quien: 'ceniza', lineas: ['Tu Maravilla sigue en pie. Quizás nos equivocamos contigo.'] },
     c6a: { quien: 'forastero', lineas: ['¿Sentiste el temblor? Las montañas se están despertando.', 'Busca el Cementerio de Dragones: ahí aprendieron los antiguos dónde golpear.', 'Y otra cosa… en la orilla del lago grande encalló un barco que nadie ha visto antes.'] },
-    c6b: { quien: 'capitana', lineas: ['Este es el Galeón del Alba. Venimos de las islas más allá de la bruma.', 'El casco está roto. Si nos ayudas a repararlo, algún día te llevaremos allá.'] },
+    c6b: { quien: 'capitana', lineas: ['Este es el Galeón del Alba. Venimos de las islas más allá de la bruma.', 'El casco está roto. Si nos ayudas a repararlo y a prepararlo para el viaje, te llevaremos allá.'] },
     c7a: { quien: 'capitana', lineas: ['El timón del Galeón se hundió con el templo del lago.', 'Allá abajo canta algo. No escuches la canción.'] },
-    c7b: { quien: 'capitana', lineas: ['¡El timón! Con esto, el Galeón vuelve a tener rumbo.'] },
+    c7b: { quien: 'capitana', lineas: ['¡El timón! Con esto, el Galeón vuelve a tener rumbo.', 'Ahora faltan velas, una brújula, jarcias y víveres. Prepáralos en el Galeón y zarpamos cuando tu reino sea un Gran Imperio.'] },
     c8a: { quien: 'brunilda', lineas: ['Ignivor despertó. Ningún reino puede contra él a solas.', 'Junta aliados: tratos, regalos, promesas. Los vamos a necesitar a todos.'] },
-    c8b: { quien: 'capitana', lineas: ['Tus aliados mandaron velas nuevas para el Galeón. Ya casi está listo.'] },
+    c8b: { quien: 'capitana', lineas: ['Tus aliados prometen escoltar al Galeón cuando zarpe. Con amigos así, la bruma da menos miedo.'] },
     c9a: { quien: 'forastero', lineas: ['Ha llegado la hora. Ignivor el Antiguo espera en su cumbre.', 'Lleva a todos tus héroes. Y si cae, guarda una de sus escamas: la vamos a necesitar.'] },
-    c9b: { quien: 'forastero', lineas: ['Con su escama se forja una brújula que atraviesa la bruma.', 'Tu reino ya no tiene miedo. Solo le falta una corona.'] },
+    c9b: { quien: 'forastero', lineas: ['Su fuego templa las mejores armas que haya visto este reino.', 'Tu reino ya no tiene miedo. Solo le falta una corona.'] },
     c10a: { quien: 'forastero', lineas: ['Todos los caminos del reino llevan hoy a tu Centro Urbano.', 'Cuando termines lo que empezaste, el pueblo te va a coronar.'] },
-    c10b: { quien: 'capitana', lineas: ['¡Larga vida a la Leyenda del Reino!', 'El Galeón del Alba está listo. Cuando quieras, zarpamos hacia las islas.'] },
+    c10b: { quien: 'capitana', lineas: ['¡Larga vida a la Leyenda del Reino!', 'Las islas ya cuentan historias de ti.'] },
   };
   // lugar: el sitio único del capítulo (aparece cerca de tu reino al empezar el capítulo). k: fuerza relativa a la
   // de la era (D.capPower). jefe: tabla JEFE de batalla.js. eleccion: al ganar; antes: se elige al aparecer el lugar
@@ -1457,10 +1466,10 @@
       eleccion: { txt: 'La cría de dragón está vencida.', ops: [{ label: 'Dejarla ir', txt: '+3% de fuerza del ejército para siempre', perk: { armyPower: 0.03 } }, { label: 'Llevarte sus escamas', txt: 'escamas de dragón', res: { scale: 40 } }] } },
     { era: 8, titulo: 'Las aguas oscuras', ini: 'c7a', fin: 'c7b', lugar: { name: 'Santuario del Timón', enemy: { abyss: 0.8, undead: 0.2 }, k: 1.1, jefe: 'temple', terreno: 'temple' }, premio: { pearls: 20, coins: 50 }, galeon: 'timon',
       eleccion: { txt: 'Bajo el timón brillan perlas.', ops: [{ label: 'Para el Galeón', txt: 'adornan su mascarón: +5% de velocidad de expediciones', perk: { expSpeed: 0.05 } }, { label: 'Para tus bodegas', txt: 'perlas abisales y gemas', res: { pearls: 30, gems: 80 } }] } },
-    { era: 9, titulo: 'La alianza', ini: 'c8a', fin: 'c8b', lugar: { name: 'Bastión de la Orden', enemy: { arcane: 0.5, giant: 0.5 }, k: 1.2, jefe: 'giants', terreno: 'giants' }, premio: { gold: 40000, coins: 55 }, galeon: 'velas',
+    { era: 9, titulo: 'La alianza', ini: 'c8a', fin: 'c8b', lugar: { name: 'Bastión de la Orden', enemy: { arcane: 0.5, giant: 0.5 }, k: 1.2, jefe: 'giants', terreno: 'giants' }, premio: { gold: 40000, coins: 55 },
       eleccion: { txt: 'Tus aliados esperan un gesto.', ops: [{ label: 'Un banquete', txt: '+3% de recolección para siempre', perk: { gatherP: 0.03 } }, { label: 'Un tratado de armas', txt: 'acero y maquinaria', res: { steel: 1500, machinery: 300 } }] } },
-    { era: 10, titulo: 'Ignivor', ini: 'c9a', fin: 'c9b', lugar: { name: 'La Cumbre de Ignivor', enemy: { dragon: 1 }, k: 1.15, jefe: 'nest', terreno: 'nest' }, premio: { scale: 60, coins: 80 }, galeon: 'brujula',
-      eleccion: { txt: 'Ignivor cayó. Su tesoro brilla en la cumbre.', ops: [{ label: 'Forjar la brújula', txt: '+5% de fuerza del ejército para siempre', perk: { armyPower: 0.05 } }, { label: 'El tesoro del dragón', txt: 'oro y escamas', res: { gold: 120000, scale: 60 } }] } },
+    { era: 10, titulo: 'Ignivor', ini: 'c9a', fin: 'c9b', lugar: { name: 'La Cumbre de Ignivor', enemy: { dragon: 1 }, k: 1.15, jefe: 'nest', terreno: 'nest' }, premio: { scale: 60, coins: 80 },
+      eleccion: { txt: 'Ignivor cayó. Su tesoro brilla en la cumbre.', ops: [{ label: 'Templar armas en su fuego', txt: '+5% de fuerza del ejército para siempre', perk: { armyPower: 0.05 } }, { label: 'El tesoro del dragón', txt: 'oro y escamas', res: { gold: 120000, scale: 60 } }] } },
     { era: 11, titulo: 'La leyenda', ini: 'c10a', fin: 'c10b', lugar: null, premio: { gems: 500, coins: 150 } },
   ];
 

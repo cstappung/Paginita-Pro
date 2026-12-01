@@ -1131,6 +1131,9 @@ button.res.pase-btn.listo { animation: pkBrillo 1.4s ease-in-out infinite; }
 .mar-piezas { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
 .mar-pieza { border: 2px dashed #8a6a44; padding: 4px 8px; display: flex; flex-direction: column; }
 .mar-pieza.ok { border-style: solid; border-color: #3a7a24; background: rgba(60, 140, 40, 0.12); }
+.mar-prep { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
+.mar-prep .mar-pieza { gap: 3px; }
+.mar-prep .mar-pieza button { align-self: flex-start; }
 /* en horizontal el panel ocupa toda la izquierda y los avisos van abajo: el cartel va bajo el minimapa, a la derecha
    (abajo a la izquierda tapaba el panel del edificio) */
 @media (orientation: landscape) and (max-height: 500px) { #mar-cartel { left: auto; right: calc(var(--mw) + var(--sr) + 4px); bottom: auto; top: calc(var(--top-h, 32px) + 84px); font-size: 12px; } #mar-cartel .small { display: none; } #hud.mm-off #mar-cartel { top: calc(var(--top-h, 32px) + 8px); } }

@@ -160,8 +160,12 @@
     const a = document.activeElement, fid = a && a.id && modal.body.contains(a) ? a.id : null;
     let sel = null;
     try { if (fid && a.selectionStart !== null) sel = [a.selectionStart, a.selectionEnd]; } catch (e) { /* number no tiene selección */ }
+    // pk-92: los <details> que abriste siguen abiertos (reporte: «¿Qué me frena?» se refresca y plegaba «Otras cosas»)
+    const abiertos = {};
+    if (fresh !== true) modal.body.querySelectorAll('details').forEach((d, i) => { abiertos[d.dataset.k || 'i' + i] = d.open; });
     modal.body.innerHTML = '';
     modal.render(modal.body);
+    modal.body.querySelectorAll('details').forEach((d, i) => { const k = d.dataset.k || 'i' + i; if (k in abiertos) d.open = abiertos[k]; });
     for (const id in keep) { const i = document.getElementById(id); if (i) i.value = keep[id]; }
     const f = fid && document.getElementById(fid);
     if (f && modal.body.contains(f)) { f.focus({ preventScroll: true }); try { if (sel) f.setSelectionRange(sel[0], sel[1]); } catch (e) { /* idem */ } }
@@ -562,7 +566,7 @@
     out.sort((a, b) => a.left - b.left);
     for (const fr of PK.Frente ? PK.Frente.filas() : []) out.unshift({ k: fr.k, raid: true, fr, icon: Sp.icon('war'), name: fr.quien + fr.titulo + fr.otro, nameEl: [fr.quien ? el('span', { translate: 'no' }, fr.quien) : null, fr.titulo, el('span', { translate: 'no' }, fr.otro)], left: fr.e.quedaTotal, pct: fr.e.control, go: () => PK.Terr.verFrente(fr.f.id) });
     const inc = PK.Incursiones && PK.Incursiones.fila();
-    if (inc) out.unshift(Object.assign(inc, { raid: true, icon: Sp.icon('war'), go: () => PK.Incursiones.ver() }));
+    if (inc) out.unshift(Object.assign(inc, { raid: true, icon: Sp.icon('war'), go: inc.go || (() => PK.Incursiones.ver()) }));
     const sq = PK.Saqueos && PK.Saqueos.fila(); // C6: partida de saqueo de un reino del servidor
     if (sq) out.unshift(Object.assign(sq, { icon: Sp.icon('war') }));
     // maestros sin trabajo: un recordatorio para que no queden parados
@@ -1345,10 +1349,11 @@
     if (b.type === 'granary' || b.type === 'warehouse') act.append(el('p', { class: 'small muted' }, 'Capacidad total: comida ' + U.fmt(G().cap('food')) + ' · bienes ' + U.fmt(G().cap('wood')) + '.'));
     if (UI.aspectoFila) act.append(UI.aspectoFila(b)); // pk-36: su aspecto (ui/aspectos.js)
     const espB = Sp.espejable(b.type) ? UI.btn('⇋ Espejar', () => PK.Input.espejarEdificio(b), { small: true, title: 'Lo da vuelta de izquierda a derecha, gratis (tecla R)' }) : ''; // pk-91
-    if (b.type !== 'tc') act.append(el('div', { class: 'row end' }, espB,
+    // pk-92: un Centro Urbano se demuele si tienes otro, y se muda si no es el principal (G.canMove)
+    const demoler = b.type !== 'tc' || G().buildings.filter(o => o.owner === 'p' && o.type === 'tc').length > 1;
+    act.append(el('div', { class: 'row end' }, espB,
       G().canMove(b) ? UI.btn(el('span', null, 'Mover ', UI.costEl(G().moveCost(b))), () => PK.Input.startMoving(b), { small: true, title: 'Llévalo a otro lugar sin perder su nivel (tecla V)' }) : '',
-      UI.btn('Demoler', () => UI.confirmDemolish(b), { small: true, cls: 'danger' })));
-    else if (espB) act.append(el('div', { class: 'row end' }, espB));
+      demoler ? UI.btn('Demoler', () => UI.confirmDemolish(b), { small: true, cls: 'danger' }) : ''));
     panel.append(act);
   }
 

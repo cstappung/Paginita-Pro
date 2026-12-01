@@ -582,8 +582,8 @@ test('Fase 9: el mapa del archipiélago es casi todo agua, con tu isla en tu hog
   } finally { W.generate(D.SEED); }
   assert.equal(W.tema, 'tierra');
   assert.equal(JSON.stringify(W.pois.slice(0, 50).map(p => [p.kind, p.x, p.y])), huella, 'volver a la tierra da el mismo mapa');
-  // las cuatro piezas del Galeón las da la Crónica, cada una en su capítulo
-  for (const p of D.GALEON.piezas) assert.equal(D.CAPITULOS[p.cap - 1].galeon, p.id, p.id);
+  // las piezas con capítulo las da la Crónica (las demás se preparan desde la Era VIII, pk-93)
+  for (const p of D.GALEON.piezas.filter(p => p.cap)) assert.equal(D.CAPITULOS[p.cap - 1].galeon, p.id, p.id);
 });
 
 test('V7: escaleras de hasta 4 rangos, sin perder premios ni mejoras de los peldaños absorbidos', () => {
@@ -2219,4 +2219,63 @@ test('pk-91: espejo de edificios (dos posiciones, nunca de espaldas): se guarda,
   const sim = fs.readFileSync(path.join(PKDIR, 'server', 'sim.js'), 'utf8');
   assert.match(sim, /return \{ v: String\(m\.v \|\| ''\)\.slice\(0, 20\), b, o, c, e \};/);
   assert.match(sim, /asp: \{ b: o\.asp\.b, o: o\.asp\.o, c: o\.asp\.c, e: o\.asp\.e \}/);
+});
+
+test('pk-92: reportes de jugadores (¿Qué me frena?, Mercado, Centro Urbano, informe sin ti, bandidos, langostas)', () => {
+  // ¿Qué me frena?: el refresco no pliega los <details> abiertos
+  const ui = JS('ui.js');
+  assert.match(ui, /querySelectorAll\('details'\)\.forEach\(\(d, i\) => \{ abiertos\[d\.dataset\.k \|\| 'i' \+ i\] = d\.open; \}\)/);
+  assert.match(JS('asesor.js'), /el\('details', \{ 'data-k': 'otras' \}/);
+  // Mercado: el servidor manda los topes y lo usado hoy; la ventana los muestra
+  const sim = fs.readFileSync(path.join(PKDIR, 'server', 'sim.js'), 'utf8');
+  assert.match(sim, /mine: m\.offers\.filter\(o => o\.pid === p\.id\)\.map\(pubOffer\), lim: limOffers\(p\)/);
+  assert.match(JS('social.js'), /hoy publicaste ' \+ lim\.ofHoy \+ ' de ' \+ lim\.ofDia/);
+  // Centro Urbano: el principal no se muda; uno extra sí, y se puede demoler teniendo dos
+  G.buildings.length = 0; G.bById.clear();
+  try {
+    const a = G.addBuilding('tc', 'p', 100, 100, true, 1), b = G.addBuilding('tc', 'p', 120, 100, true, 2);
+    assert.equal(G.tcPrincipal(), a);
+    assert.equal(G.canMove(a), false, 'el primero es el corazón del reino');
+    assert.equal(G.canMove(b), true, 'el segundo se muda');
+    assert.match(ui, /const demoler = b\.type !== 'tc' \|\| G\(\)\.buildings\.filter\(o => o\.owner === 'p' && o\.type === 'tc'\)\.length > 1;/);
+  } finally { G.buildings.length = 0; G.bById.clear(); }
+  // informe al volver: cuenta lo que quedó en los campamentos (no solo lo que llegó al pueblo)
+  assert.match(JS('game.js'), /gained: got, campos, depleted/);
+  assert.match(JS('ui/libro.js'), /Quedó en tus campamentos/);
+  // bandidos: en un asedio corren solo los cercanos; el ataque al campamento sigue en la fila y en el Asesor
+  assert.doesNotMatch(JS('incursiones.js'), /!\(u\.scared > 0\)\) PK\.Life\.scare\(u, 'El asedio'\)/);
+  assert.match(JS('incursiones.js'), /const REFUGIO_R = 10;/);
+  assert.match(JS('asesor.js'), /id: 'bandidos'/);
+  // langostas: quemar cuesta el 60% de lo que la plaga haría perder en lo que le queda
+  const Lg = PK.Life.langostas, e = { r: 10, t: 180 };
+  assert.equal(Lg.perdidaPlaga(e), 900);
+  assert.equal(Lg.costoQuemar(e), 540);
+  e.t = 60;
+  assert.equal(Lg.costoQuemar(e), 180, 'más barato mientras menos le queda');
+});
+
+test('pk-93: el mar abierto zarpa en la Era IX, con preparativos desde la Era VIII', () => {
+  assert.equal(D.GALEON.zarpa, 9);
+  assert.equal(D.GALEON.preparaDesde, 8);
+  // la Crónica da solo el casco (cap. VI, Era VII) y el timón (cap. VII, Era VIII): ambos antes de la Era IX
+  const caps = D.GALEON.piezas.filter(p => p.cap);
+  assert.equal(caps.map(p => p.id).join(','), 'casco,timon');
+  for (const p of caps) assert.ok(D.CAPITULOS[p.cap - 1].era <= D.GALEON.zarpa - 1, p.id + ' llega antes de zarpar');
+  assert.ok(!D.CAPITULOS.some(c => c.galeon === 'velas' || c.galeon === 'brujula'), 'velas y brújula ya no son de la Crónica');
+  // cuatro preparativos con costo y tiempo; las piezas «prep» están entre ellos
+  assert.equal(D.GALEON.preparativos.length, 4);
+  for (const p of D.GALEON.preparativos) {
+    assert.ok(p.min > 0 && Object.keys(p.cost).length >= 2, p.id);
+    for (const r of Object.keys(p.cost)) assert.ok(D.RES[r] || r === 'gold' || r === 'food', p.id + ' cobra ' + r);
+  }
+  for (const p of D.GALEON.piezas.filter(p => p.prep)) assert.ok(D.GALEON.preparativos.some(o => o.id === p.id), p.id);
+  // las reglas del Galeón: lista = piezas de la Crónica + todos los preparativos + Era IX; las partidas viejas zarpan igual
+  const mar = JS('mar.js');
+  assert.match(mar, /Mar\.listo = \(\) => viejaLista\(\) \|\| \(D\.GALEON\.piezas\.filter\(p => p\.cap\)\.every/);
+  assert.match(mar, /D\.GALEON\.preparativos\.every\(p => Mar\.prepHecho\(p\.id\)\) && Mar\.eraTierra\(\) >= D\.GALEON\.zarpa/);
+  assert.match(mar, /if \(S\(\)\.era < D\.GALEON\.preparaDesde\)/);
+  // los preparativos se terminan con el reloj del juego (también sin conexión) y avisan desde updateTimers
+  assert.match(mar, /Mar\.prepSt\(\)\[id\] = G\(\)\.ahora\(\) \+ p\.min \* 60000;/);
+  assert.match(JS('game.js'), /if \(PK\.Mar && PK\.Mar\.tick\) PK\.Mar\.tick\(\);/);
+  assert.match(JS('asesor.js'), /id: 'galeonPrep'/);
 });

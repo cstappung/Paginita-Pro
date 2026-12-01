@@ -680,6 +680,13 @@
       body.append(list);
 
       body.append(el('h3', null, 'Publicar tu oferta'));
+      // pk-92 (reporte de un jugador): cuántas ofertas puedes publicar y aceptar. En línea los topes los da el
+      // servidor (cache.lim; un servidor viejo no los manda); sin conexión solo existe el de 3 publicadas a la vez.
+      const lim = net && cache && cache.lim, nMias = (net ? (cache ? cache.mine : []) : m.mine).length;
+      body.append(el('p', { class: 'small mk-lim' }, lim
+        ? 'Publicadas ahora: ' + nMias + ' de ' + lim.pub + ' · hoy publicaste ' + lim.ofHoy + ' de ' + lim.ofDia + ' y aceptaste ' + lim.acHoy + ' de ' + lim.acDia +
+          ' · recibido por el tablón hoy: ' + U.fmt(lim.recHoy) + ' de ' + U.fmt(lim.recDia) + ' de oro de valor · cada oferta, hasta ' + U.fmt(lim.valMax) + ' de oro. Los topes del día vuelven a cero a las 00:00 UTC.'
+        : 'Publicadas ahora: ' + nMias + ' de 3' + (net ? '.' : ' (sin conexión no hay tope por día).')));
       const pool = tradePool();
       const sel = (id, def) => el('select', { id }, pool.map(r => el('option', { value: r, selected: r === def }, D.RES[r].name)));
       // Ayuda (reporte de un jugador, pk-40): cuánto vale lo que das, cuánto es lo justo pedir y cuánto es lo máximo

@@ -607,18 +607,26 @@ function fillOffer(o, byName) {
   if (p) push(p, { type: 'offer_filled', res: { [o.want]: o.wn }, value: Math.round(value(o.give, o.gn)), text: byName + ' aceptó tu oferta: recibiste ' + o.wn + ' de ' + D.RES[o.want].name.toLowerCase() + '.' });
 }
 const pubOffer = o => ({ id: o.id, by: o.by, human: !!o.pid, give: o.give, gn: o.gn, want: o.want, wn: o.wn, ttl: Math.max(0, (o.expires - now()) / 1000) });
+// pk-92 (reporte de un jugador: «mostrar cuántas ofertas se pueden hacer por día»): los topes y lo usado hoy.
+// El día es el de UTC (today()).
+function limOffers(p) {
+  const day = today(p), sc = scale(vEra(p));
+  return { pub: OFERTAS_PUB, ofHoy: day.offers, ofDia: LIM.offersDay, acHoy: day.accepts, acDia: LIM.acceptsDay,
+    recHoy: Math.round(day.recv), recDia: Math.round(LIM.recvValueDay * sc), valMax: Math.round(LIM.tradeValue * sc) };
+}
+const OFERTAS_PUB = 3; // ofertas publicadas a la vez
 function listOffers(p) {
   const m = market();
-  return { prices: m.p, offers: m.offers.filter(o => o.pid !== p.id).map(pubOffer), mine: m.offers.filter(o => o.pid === p.id).map(pubOffer) };
+  return { prices: m.p, offers: m.offers.filter(o => o.pid !== p.id).map(pubOffer), mine: m.offers.filter(o => o.pid === p.id).map(pubOffer), lim: limOffers(p) };
 }
 function postOffer(p, b) {
   const m = market();
   const give = b.give, want = b.want, gn = Math.floor(+b.gn), wn = Math.floor(+b.wn);
   if (!RES.includes(give) || !RES.includes(want) || give === want || !(gn > 0) || !(wn > 0)) throw new GameError('Oferta no válida.');
-  if (m.offers.filter(o => o.pid === p.id).length >= 3) throw new GameError('Máximo 3 ofertas publicadas.');
+  if (m.offers.filter(o => o.pid === p.id).length >= OFERTAS_PUB) throw new GameError('Máximo ' + OFERTAS_PUB + ' ofertas publicadas a la vez: retira una o espera a que la acepten.');
   const day = today(p), cap = LIM.tradeValue * scale(vEra(p));
-  if (day.offers >= LIM.offersDay) throw new GameError('Ya publicaste muchas ofertas hoy.');
-  if (value(give, gn) > cap) { suspect(p, 'oferta', { give, gn, tope: Math.round(cap) }); throw new GameError('Esa oferta es demasiado grande para tu era.'); }
+  if (day.offers >= LIM.offersDay) throw new GameError('Ya publicaste ' + LIM.offersDay + ' ofertas hoy (el tope del día). Mañana puedes publicar más.');
+  if (value(give, gn) > cap) { suspect(p, 'oferta', { give, gn, tope: Math.round(cap) }); throw new GameError('Esa oferta es demasiado grande para tu era: como mucho ' + Math.round(cap) + ' de oro de valor.'); }
   if (gn > stockOf(p, give) + 1) { suspect(p, 'oferta', { give, gn, stock: Math.round(stockOf(p, give)) }); throw new GameError('No tienes suficiente para ofrecer.'); }
   if (value(want, wn) > 3 * value(give, gn)) throw new GameError('Pides demasiado a cambio.');
   day.offers++;
@@ -626,22 +634,22 @@ function postOffer(p, b) {
   const o = { id: m.seq++, pid: p.id, by: p.name, give, gn, want, wn, expires: now() + 24 * 3600e3 };
   m.offers.push(o);
   store.touch('market');
-  return { ok: true, offer: pubOffer(o) };
+  return { ok: true, offer: pubOffer(o), lim: limOffers(p) };
 }
 function acceptOffer(p, b) {
   const m = market(), o = m.offers.find(x => x.id === +b.id);
   if (!o) throw new GameError('Esa oferta ya no está disponible.');
   if (o.pid === p.id) throw new GameError('No puedes aceptar tu propia oferta.');
   const day = today(p), got = value(o.give, o.gn), cap = LIM.recvValueDay * scale(vEra(p));
-  if (day.accepts >= LIM.acceptsDay) throw new GameError('Ya aceptaste muchas ofertas hoy.');
-  if (day.recv + got > cap) { suspect(p, 'aceptar', { valor: Math.round(got), hoy: Math.round(day.recv), tope: Math.round(cap) }); throw new GameError('Ya recibiste mucho por el mercado hoy.'); }
+  if (day.accepts >= LIM.acceptsDay) throw new GameError('Ya aceptaste ' + LIM.acceptsDay + ' ofertas hoy (el tope del día). Mañana puedes aceptar más.');
+  if (day.recv + got > cap) { suspect(p, 'aceptar', { valor: Math.round(got), hoy: Math.round(day.recv), tope: Math.round(cap) }); throw new GameError('Hoy ya recibiste ' + Math.round(day.recv) + ' de ' + Math.round(cap) + ' de oro de valor por el tablón: esta oferta no cabe.'); }
   if (o.wn > stockOf(p, o.want) + 1) throw new GameError('No tienes suficiente para pagar ese trato.');
   day.accepts++; day.recv += got;
   spend(p, o.want, o.wn);
   credit(p, { [o.give]: o.gn });
   fillOffer(o, p.name);
   store.touch('market');
-  return { ok: true, give: o.give, gn: o.gn, want: o.want, wn: o.wn, by: o.by, value: Math.round(value(o.give, o.gn)) };
+  return { ok: true, give: o.give, gn: o.gn, want: o.want, wn: o.wn, by: o.by, value: Math.round(value(o.give, o.gn)), lim: limOffers(p) };
 }
 function cancelOffer(p, b) {
   const m = market(), o = m.offers.find(x => x.id === +b.id && x.pid === p.id);

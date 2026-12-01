@@ -1697,9 +1697,12 @@
   // Cuesta un 10% de lo que pide el edificio base, para que acomodar no sea gratis pero sí mucho más barato que
   // demoler y volver a construir (que además perdía los niveles). Las cintas que llegaban a él se quitan (su
   // recorrido ya no sirve). El Centro Urbano no se muda: de él salen el hogar y las regiones de los aldeanos.
-  G.MOVE_NO = { mina: 'La mina no se puede mover: sus pisos están bajo este lugar.', tc: D.BUILD.tc.name + ' no se puede mover: es el corazón del reino.', granporton: 'El Gran Portón va en la muralla: demuélelo y ponlo de nuevo.', granportonv: 'El Gran Portón va en la muralla: demuélelo y ponlo de nuevo.' };
+  G.MOVE_NO = { mina: 'La mina no se puede mover: sus pisos están bajo este lugar.', tc: 'Tu primer ' + D.BUILD.tc.name + ' no se puede mover: es el corazón del reino (los otros sí).', granporton: 'El Gran Portón va en la muralla: demuélelo y ponlo de nuevo.', granportonv: 'El Gran Portón va en la muralla: demuélelo y ponlo de nuevo.' };
   G.moveCost = b => { const c = {}, base = D.BUILD[b.type].cost || {}; for (const r in base) if (r !== 'coins') c[r] = Math.max(5, Math.round((base[r] * 0.1) / 5) * 5); return c; };
-  G.canMove = b => !!b && b.owner === 'p' && !b.remote && !b.static && !G.MOVE_NO[b.type];
+  // pk-92 (reporte de un jugador): con más de un Centro Urbano, los que no son el principal (el primero: de él
+  // salen el hogar y las regiones) se mudan como cualquier edificio.
+  G.tcPrincipal = () => G.buildings.find(o => o.owner === 'p' && o.type === 'tc') || null;
+  G.canMove = b => !!b && b.owner === 'p' && !b.remote && !b.static && (!G.MOVE_NO[b.type] || (b.type === 'tc' && b !== G.tcPrincipal()));
   G.moveBuilding = function (b, x, y) {
     if (!G.canMove(b)) { if (b && G.MOVE_NO[b.type]) toast(G.MOVE_NO[b.type], 'warn'); return false; }
     if (x === b.x && y === b.y) return false;
@@ -1855,6 +1858,7 @@
       }
     }
     G.talaTick(dt);
+    if (PK.Mar && PK.Mar.tick) PK.Mar.tick(); // pk-93: avisa cuando termina un preparativo del Galeón
     if (PK.Posada) PK.Posada.tick(); // pk-84: viajeros, Diligencia y Feria (con G.ahora: igual sin conexión)
     for (const b of G.buildings) {
       if (b.owner !== 'p' || !b.upg) continue;
@@ -1943,6 +1947,10 @@
     G.offline = true;
     G.finished = [];
     const before = Object.assign({}, S.res), fogBefore = W.fogCount;
+    // pk-92 (reporte: «sin mí solo juntan comida y madera»): lo minado se queda en los campamentos hasta que lo traiga
+    // un carromato, y el informe solo contaba el pueblo. Se mide también lo que hay fuera (campamentos, carros, cintas).
+    const fueraDe = r => (PK.Libro && PK.Libro.fuera ? PK.Libro.fuera(r) : 0), fueraAntes = {};
+    if (!quiet) for (const r of D.RES_ORDER) fueraAntes[r] = fueraDe(r);
     const steps = U.clamp(Math.ceil(sec / 60), 1, 240), dt = sec / steps;
     const startEra = S.era, t0 = Date.now() - sec * 1000;
     let depleted = 0;
@@ -2033,10 +2041,12 @@
     if (quiet) return null;
     const got = {};
     for (const r of D.RES_ORDER) { const d = Math.floor(S.res[r] - before[r]); if (d) got[r] = d; }
+    const campos = {};
+    for (const r of D.RES_ORDER) { const d = Math.floor(fueraDe(r) - fueraAntes[r]); if (d > 0) campos[r] = d; }
     // ayudas del gremio que llegaron mientras no estabas (las del buzón se aplican justo antes de este cálculo)
     const from = Date.now() - secFull * 1000 - 120000, helps = S.ret.helpLog.filter(h => h.at >= from), news = S.ret.news.filter(h => h.at >= from);
     const welcome = secFull >= D.WELCOME_MIN ? G.newWelcome(secFull) : null;
-    return { sec: secFull, capped: secFull > sec, gained: got, depleted, eraUp: S.era > startEra, finished: G.finished.slice(), explored: W.fogCount - fogBefore, helps: helps.length, helpsWhat: helps.length ? helps[helps.length - 1].what : null, news, welcome, consejo: PK.Consejo.informe(from) };
+    return { sec: secFull, capped: secFull > sec, gained: got, campos, depleted, eraUp: S.era > startEra, finished: G.finished.slice(), explored: W.fogCount - fogBefore, helps: helps.length, helpsWhat: helps.length ? helps[helps.length - 1].what : null, news, welcome, consejo: PK.Consejo.informe(from) };
   };
 
   // ---------- Cofre de bienvenida ----------
