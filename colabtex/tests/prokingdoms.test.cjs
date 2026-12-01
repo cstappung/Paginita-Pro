@@ -842,7 +842,7 @@ test('Aspectos (pk-36): cada aspecto del Pase se elige en algún lado y el de ca
   assert.match(pase, /flags\.aspMarco[\s\S]*--marco/, 'el marco del Pase pinta los retratos');
   assert.match(JS('batalla.js'), /Pase\.efectoCol\(\)/, 'el efecto se ve en la habilidad del héroe');
   assert.match(pase, /Armada\.aspecto\(/, 'el barco tiñe las velas');
-  assert.match(JS('render.js'), /Sp\.building\(b\.type, b\.owner, b\.lvl, b\.asp\)/, 'el mapa dibuja el aspecto propio de cada edificio');
+  assert.match(JS('render.js'), /Sp\.building\(b\.type, b\.owner, b\.lvl, b\.asp(, b\.esp)?\)/, 'el mapa dibuja el aspecto propio de cada edificio');
   // el aspecto propio de un edificio viaja en la partida guardada y vuelve al cargar
   const b = new PK.Building({ id: 7, type: 'house', owner: 'p', x: 1, y: 1, done: true, lvl: 2 });
   assert.equal(JSON.parse(JSON.stringify(b)).asp, undefined, 'sin aspecto propio no ocupa lugar');
