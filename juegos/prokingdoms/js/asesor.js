@@ -67,6 +67,12 @@
       }
       return null;
     },
+    // pk-92: bandidos acampados a la vista y tropas en casa: atacarlos antes de que marchen
+    () => {
+      const I = PK.Incursiones, bd = I && I.banda;
+      return bd && I.puedeCargar && I.puedeCargar() && { id: 'bandidos', prioridad: 88, texto: 'Una banda de bandidos acampa ' + bd.lado + ' y ataca en ' + U.fmtTime(Math.max(0, bd.aviso - bd.t)) + '.',
+        acciones: [{ label: 'Atacar su campamento', fn: cerrarY(() => I.cargar()) }, { label: 'Ver', fn: cerrarY(() => I.ver()) }] };
+    },
     // un encuentro en el camino (aventura.js) espera tu decisión
     () => {
       const r = PK.Aventura && S().exp.runs.find(o => o.enc);
@@ -238,7 +244,7 @@
       const fila = p => el('div', { class: 'asesor-row' + (p.prioridad >= 70 ? ' grave' : '') }, el('span', null, p.texto),
         el('span', { class: 'row' }, p.acciones.map(a => UI.btn(a.label, () => { a.fn(); UI.rerender(); UI.refreshPanel(true); }, { small: true, cls: 'gold' }))));
       body.append(el('div', null, ps.slice(0, 3).map(fila)));
-      if (ps.length > 3) body.append(el('details', null, el('summary', { class: 'small' }, 'Otras ' + (ps.length - 3) + ' cosas'), ps.slice(3).map(fila)));
+      if (ps.length > 3) body.append(el('details', { 'data-k': 'otras' }, el('summary', { class: 'small' }, 'Otras ' + (ps.length - 3) + ' cosas'), ps.slice(3).map(fila)));
     });
   };
   // Para el botón de la barra: cuántos problemas importantes hay (se recalcula cada 3 s).

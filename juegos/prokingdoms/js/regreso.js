@@ -32,9 +32,11 @@
       if (b.def.mina) out.push({ k: 'mejora', b, txt: 'La ' + b.def.name + ' bajó al piso ' + b.lvl + (b.lvl - de > 1 ? ' (cavó ' + (b.lvl - de) + ' pisos)' : ''), sfx: 'level' });
       else out.push({ k: 'mejora', b, txt: b.def.name + ': nivel ' + de + ' → ' + b.lvl, sfx: 'level' });
     }
-    const gan = Object.keys((rep && rep.gained) || {}).filter(r => rep.gained[r] > 0).sort((a, c) => rep.gained[c] - rep.gained[a]).slice(0, 5);
+    const tot = {}; // pk-92: lo que llegó al pueblo más lo que quedó en los campamentos
+    for (const o of [rep && rep.gained, rep && rep.campos]) for (const r in o || {}) if (o[r] > 0) tot[r] = (tot[r] || 0) + o[r];
+    const gan = Object.keys(tot).sort((a, c) => tot[c] - tot[a]).slice(0, 5);
     const masGente = g.pop() - f.pop;
-    if (tc && (gan.length || masGente > 0)) out.push({ k: 'botin', b: tc, txt: 'Lo que juntaron tus aldeanos' + (masGente > 0 ? ' · +' + masGente + (masGente === 1 ? ' aldeano' : ' aldeanos') : ''), res: gan.map(r => [r, rep.gained[r]]), sfx: 'coin' });
+    if (tc && (gan.length || masGente > 0)) out.push({ k: 'botin', b: tc, txt: 'Lo que juntaron tus aldeanos' + (masGente > 0 ? ' · +' + masGente + (masGente === 1 ? ' aldeano' : ' aldeanos') : ''), res: gan.map(r => [r, tot[r]]), sfx: 'coin' });
     if (g.state.era > f.era && tc) out.push({ k: 'era', b: tc, txt: '¡Tu reino llegó a la Era ' + U.roman(g.state.era) + '!', sfx: 'era' });
     // el árbol al final: es la invitación a hacer algo ahora
     const arb = PK.Arbol && PK.Arbol.plantado() && PK.Arbol.puede() ? PK.Arbol.edificio() : null;

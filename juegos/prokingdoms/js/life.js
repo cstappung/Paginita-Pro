@@ -317,6 +317,19 @@
   const recl = (r) => Object.keys(r).map(x => U.fmt(r[x]) + ' de ' + (x === 'coins' ? 'monedas' : D.RES[x].name.toLowerCase())).join(', ');
   const pagar = (cost, que) => { if (!G().canAfford(cost)) { toast('Te falta para ' + que + '.', 'warn'); return false; } G().pay(cost); return true; };
   const H = () => PK.Heroes;
+  // comida por segundo de tus granjas ahora (lo que rinden con los bonos y modificadores de este momento)
+  function comidaGranjas() {
+    let r = 0;
+    for (const u of G().units) {
+      if (u.owner !== 'p' || !u.task || u.task.t !== 'farm') continue;
+      const b = G().bById.get(u.task.b);
+      if (b && G().esGranja(b) && G().granjaRes(b) === 'food') r += G().farmRate('p', b, u);
+    }
+    return r;
+  }
+  const perdidaPlaga = e => Math.round(e.r * 0.5 * Math.max(0, e.t));
+  const costoQuemar = e => Math.max(1, Math.round(0.6 * perdidaPlaga(e)));
+  L.langostas = { comidaGranjas, perdidaPlaga, costoQuemar }; // para la prueba
   Object.assign(EVENTS, {
     incendio: {
       name: 'Incendio en el pueblo', dur: 60,
@@ -355,11 +368,20 @@
         if (!e.apagado && b && b.lvl > 1) { b.lvl--; if (G().invalidateCaps) G().invalidateCaps(); toast('El incendio dejó tu ' + b.def.name + ' en el nivel ' + b.lvl + '.', 'bad'); }
       },
     },
+    // pk-92 (sugerencia de un jugador): quemar costaba el 10% de TODA la comida; con millones guardados esperar
+    // siempre convenía. Ahora cuesta el 60% de lo que la plaga te haría perder en lo que le queda (medido por lo que
+    // rinden tus granjas al empezar), así que quemar ahorra comida y esperar ahorra el pago de ahora.
     langostas: {
-      name: 'Plaga de langostas', desc: 'Las granjas rinden la mitad por 3 minutos', dur: 180,
-      start(e) { L.ponerMod('farm', 0.5, 180, e); },
+      name: 'Plaga de langostas', dur: 180,
+      cond: () => comidaGranjas() > 0,
+      start(e) {
+        e.r = comidaGranjas();
+        if (!(e.r > 0)) return false;
+        L.ponerMod('farm', 0.5, 180, e);
+        e.desc = 'Las granjas rinden la mitad por 3 minutos: perderías unos ' + U.fmt(perdidaPlaga(e)) + ' de comida. Quemar los campos cuesta ' + U.fmt(costoQuemar(e)) + ' (menos mientras más esperes)';
+      },
       opciones: [
-        { label: 'Quemar los campos', run(e) { const n = Math.floor(S().res.food * 0.1); S().res.food -= n; L.quitarMods(e); toast('Quemaste los campos (−' + U.fmt(n) + ' de comida): la plaga se fue.', 'info'); return true; } },
+        { label: 'Quemar los campos', run(e) { const n = costoQuemar(e); if (!pagar({ food: n }, 'quemar los campos')) return false; L.quitarMods(e); toast('Quemaste los campos (−' + U.fmt(n) + ' de comida): la plaga se fue.', 'info'); return true; } },
         { label: 'Esperar', run(e) { e.esperar = true; return true; } },
       ],
       end(e) { if (!e.esperar) L.quitarMods(e); },

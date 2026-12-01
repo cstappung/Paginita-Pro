@@ -2220,3 +2220,36 @@ test('pk-91: espejo de edificios (dos posiciones, nunca de espaldas): se guarda,
   assert.match(sim, /return \{ v: String\(m\.v \|\| ''\)\.slice\(0, 20\), b, o, c, e \};/);
   assert.match(sim, /asp: \{ b: o\.asp\.b, o: o\.asp\.o, c: o\.asp\.c, e: o\.asp\.e \}/);
 });
+
+test('pk-92: reportes de jugadores (¿Qué me frena?, Mercado, Centro Urbano, informe sin ti, bandidos, langostas)', () => {
+  // ¿Qué me frena?: el refresco no pliega los <details> abiertos
+  const ui = JS('ui.js');
+  assert.match(ui, /querySelectorAll\('details'\)\.forEach\(\(d, i\) => \{ abiertos\[d\.dataset\.k \|\| 'i' \+ i\] = d\.open; \}\)/);
+  assert.match(JS('asesor.js'), /el\('details', \{ 'data-k': 'otras' \}/);
+  // Mercado: el servidor manda los topes y lo usado hoy; la ventana los muestra
+  const sim = fs.readFileSync(path.join(PKDIR, 'server', 'sim.js'), 'utf8');
+  assert.match(sim, /mine: m\.offers\.filter\(o => o\.pid === p\.id\)\.map\(pubOffer\), lim: limOffers\(p\)/);
+  assert.match(JS('social.js'), /hoy publicaste ' \+ lim\.ofHoy \+ ' de ' \+ lim\.ofDia/);
+  // Centro Urbano: el principal no se muda; uno extra sí, y se puede demoler teniendo dos
+  G.buildings.length = 0; G.bById.clear();
+  try {
+    const a = G.addBuilding('tc', 'p', 100, 100, true, 1), b = G.addBuilding('tc', 'p', 120, 100, true, 2);
+    assert.equal(G.tcPrincipal(), a);
+    assert.equal(G.canMove(a), false, 'el primero es el corazón del reino');
+    assert.equal(G.canMove(b), true, 'el segundo se muda');
+    assert.match(ui, /const demoler = b\.type !== 'tc' \|\| G\(\)\.buildings\.filter\(o => o\.owner === 'p' && o\.type === 'tc'\)\.length > 1;/);
+  } finally { G.buildings.length = 0; G.bById.clear(); }
+  // informe al volver: cuenta lo que quedó en los campamentos (no solo lo que llegó al pueblo)
+  assert.match(JS('game.js'), /gained: got, campos, depleted/);
+  assert.match(JS('ui/libro.js'), /Quedó en tus campamentos/);
+  // bandidos: en un asedio corren solo los cercanos; el ataque al campamento sigue en la fila y en el Asesor
+  assert.doesNotMatch(JS('incursiones.js'), /!\(u\.scared > 0\)\) PK\.Life\.scare\(u, 'El asedio'\)/);
+  assert.match(JS('incursiones.js'), /const REFUGIO_R = 10;/);
+  assert.match(JS('asesor.js'), /id: 'bandidos'/);
+  // langostas: quemar cuesta el 60% de lo que la plaga haría perder en lo que le queda
+  const Lg = PK.Life.langostas, e = { r: 10, t: 180 };
+  assert.equal(Lg.perdidaPlaga(e), 900);
+  assert.equal(Lg.costoQuemar(e), 540);
+  e.t = 60;
+  assert.equal(Lg.costoQuemar(e), 180, 'más barato mientras menos le queda');
+});

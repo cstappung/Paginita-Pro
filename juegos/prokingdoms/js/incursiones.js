@@ -128,10 +128,17 @@
     toast('¡Oleada ' + bd.ola + ' de ' + bd.olas + '! ' + cuantos + ' bandidos más (fuerza aprox. ' + U.fmt(fuerza) + ') atacan en ' + ENTRE_OLAS + ' s.', 'bad', { label: 'Ver', fn: () => Inc.ver() });
     sfx('cuerno');
   }
-  // en un asedio, los aldeanos corren al Centro Urbano
+  // En un asedio corren al Centro Urbano los aldeanos que están cerca de por donde viene la banda (su camino y su
+  // objetivo). pk-92 (sugerencia de un jugador): antes corrían todos, aunque estuvieran en la otra punta del mapa.
+  const REFUGIO_R = 10;
   function refugio() {
-    const g = G();
-    if (PK.Life.scare) for (const u of g.units) if (u.owner === 'p' && u.kind === 'v' && !u.inside && !(u.scared > 0)) PK.Life.scare(u, 'El asedio');
+    const g = G(), bd = Inc.banda;
+    if (!PK.Life.scare || !bd) return;
+    const dest = g.bById.get(bd.dest), pts = (bd.path || []).filter((q, i) => i % 3 === 0).map(q => [q[0] + 0.5, q[1] + 0.5]);
+    if (dest) pts.push([dest.cx, dest.cy]);
+    pts.push([bd.ox, bd.oy]);
+    const cerca = u => pts.some(q => U.dist(u.x, u.y, q[0], q[1]) < REFUGIO_R);
+    for (const u of g.units) if (u.owner === 'p' && u.kind === 'v' && !u.inside && !(u.scared > 0) && cerca(u)) PK.Life.scare(u, 'El asedio');
   }
 
   // ---------- Bucle ----------
@@ -326,6 +333,7 @@
   }
   const hayTropas = () => !!(PK.Troops && PK.Troops.total(enCasa()));
   // pk-61 (sugerencia de un jugador): mandar las tropas antes de que marchen, a su campamento
+  Inc.puedeCargar = () => !!(Inc.banda && Inc.banda.fase === 'aviso' && !Inc.banda.cargar && (!Inc.defensores.length || Inc.defensores[0].lobos) && hayTropas());
   Inc.cargar = function () {
     const bd = Inc.banda;
     if (!bd || bd.fase !== 'aviso') { toast('Ya vienen: tus tropas salen solas a cortarles el paso.', 'info'); return; }
@@ -572,7 +580,11 @@
     const bd = Inc.banda;
     if (!bd) return null;
     const v = vivos().filter(b => !b.fuera).length;
-    if (bd.fase === 'aviso') return { k: 'inc-aviso' + bd.ola, name: bd.olas > 1 ? 'Asedio: oleada ' + bd.ola + ' de ' + bd.olas : 'Bandidos ' + bd.lado, left: bd.aviso - bd.t, pct: bd.t / bd.aviso };
+    if (bd.fase === 'aviso') {
+      // pk-92 (sugerencia de un jugador): el ataque al campamento sigue a mano después de que se va el aviso
+      const atacar = Inc.puedeCargar();
+      return { k: 'inc-aviso' + bd.ola + (atacar ? 'a' : ''), name: (bd.olas > 1 ? 'Asedio: oleada ' + bd.ola + ' de ' + bd.olas : 'Bandidos ' + bd.lado) + (atacar ? ' · ⚔ toca para atacar su campamento' : ''), left: bd.aviso - bd.t, pct: bd.t / bd.aviso, go: atacar ? () => Inc.cargar() : undefined };
+    }
     if (bd.fase === 'marcha') return { k: 'inc-marcha' + v, name: 'Bandidos en camino (' + v + ')', left: null, pct: 1 - v / bd.n0 };
     if (bd.fase === 'saqueo') return { k: 'inc-saqueo', name: '¡Saqueando tus bodegas!', left: SAQUEO - bd.t, pct: bd.t / SAQUEO };
     if (bd.fase === 'asedio') return { k: 'inc-asedio', name: 'Golpean tus murallas', left: ASEDIO - bd.t, pct: bd.t / ASEDIO };

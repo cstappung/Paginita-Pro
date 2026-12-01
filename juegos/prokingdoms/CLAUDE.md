@@ -1092,3 +1092,14 @@ realmente cambia con el skin».
   - New drawing helpers must go through `P`/`fill`, or accept that they don't flip.
 - Cache key suffix `|e` (BCACHE and icons). `smoke`/`hub` come out mirrored for free because they are `p.P` points.
 - Online: `fotoAsp` adds `e: ['x,y', …]` and `ponerAspO` sets `b.esp` on the neighbour's remote buildings. The server's `cleanAsp` keeps `e` (≤300 keys `\d,\d`). **Needs `firebase deploy --only functions`**: until then the old server drops `e` and neighbours simply see the normal orientation.
+
+## Players' reports, Dec 1 (`pk-92`)
+
+- **Window redraws keep `<details>` open** (`UI.rerender`): keyed by `data-k`, else by index. «¿Qué me frena?» refreshes every few seconds and folded «Otras cosas». Give a `data-k` to any `<details>` whose position can change.
+- **Market limits are shown**: `listOffers` (and post/accept answers) carry `lim` (`limOffers`: 3 published at once, offers and accepts per UTC day, value received today, max value per offer). The window prints them; an old server sends none and the line falls back to «0 de 3». The errors now say the numbers. Server change: needs `firebase deploy --only functions`.
+- **Extra Centros Urbanos**: `G.tcPrincipal()` (the first own TC, home of villagers and regions) never moves; the others move like any building (`G.canMove`). «Demoler» shows on a TC when you own two or more (`G.demolish` already allowed it).
+- **«Mientras no estabas» counts the camps**: offline mining goes into the camps' stock (not `S.res`) until a carromato brings it, so the report showed only food and wood. `simulateOffline` returns `campos` (rise of `Libro.fuera` per resource: camps, vehicles, belts), shown under «Quedó en tus campamentos…» and added to the return cinematic's loot.
+- **Siege waves scare only nearby villagers** (`refugio`: within `REFUGIO_R` 10 of the band's path, target or camp). Before, every villager on the map ran to the TC.
+- **«Atacar su campamento» stays available** after the toast: the raid row in the queue (`Inc.fila` → `go: Inc.cargar` while `Inc.puedeCargar()`) and Asesor rule `bandidos` (priority 88).
+- **Locusts**: burning costs 60 % of what the plague would still take (`e.r` = farm food/s at the start × 0.5 × time left), shown in the event text; the event needs working food farms (`cond`). It was 10 % of all food, which with millions stored made waiting always better.
+- **Not done: a toll for using another realm's Calzada Real** (suggestion #5). It needs a gold transfer between players decided by the server, with its own anti-cheat caps and bots' tolls; left for a planned change.

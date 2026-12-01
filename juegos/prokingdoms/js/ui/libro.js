@@ -178,12 +178,16 @@
     if (!rep) return;
     UI.modal('offline', 'Mientras no estabas…', body => {
       body.append(el('p', null, 'Pasaron ' + U.fmtTime(rep.sec) + '. Tus aldeanos siguieron trabajando:'));
-      const keys = Object.keys(rep.gained).filter(k => rep.gained[k] > 0);
+      const keys = Object.keys(rep.gained).filter(k => rep.gained[k] > 0), enCampos = Object.keys(rep.campos || {});
       // Por qué no se ganó (o se ganó poco): antes culpaba siempre al jugador, aunque la causa fuera el almacén lleno.
       const full = ['food', 'wood', 'stone', 'gold', 'ore', 'marble', 'gems'].filter(r => G().cap(r) !== Infinity && (S().res[r] || 0) >= G().cap(r) - 1);
       const working = G().units.some(u => u.owner === 'p' && u.kind === 'v' && (u.task || u.inside));
+      if (keys.length && enCampos.length) body.append(el('p', { class: 'small' }, 'Llegó al pueblo:'));
       body.append(keys.length ? el('div', { class: 'reward big' }, keys.map(k => UI.amount(k, rep.gained[k])))
-        : el('p', { class: 'muted' }, full.length ? 'No cupo nada más: el almacenamiento está lleno.' : working ? 'Tus aldeanos no lograron juntar nada: quizás se agotó lo que tenían cerca.' : 'Nadie estaba trabajando. ¡Asigna tareas antes de irte!'));
+        : enCampos.length ? '' : el('p', { class: 'muted' }, full.length ? 'No cupo nada más: el almacenamiento está lleno.' : working ? 'Tus aldeanos no lograron juntar nada: quizás se agotó lo que tenían cerca.' : 'Nadie estaba trabajando. ¡Asigna tareas antes de irte!'));
+      // pk-92: lo que juntaron y quedó en los campamentos (o va en carros y cintas) hasta que lo lleven al pueblo
+      if (enCampos.length) body.append(el('p', { class: 'small' }, 'Quedó en tus campamentos, carros y cintas (llega al pueblo con tus carromatos, carretas o cintas):'),
+        el('div', { class: 'reward' }, enCampos.map(k => UI.amount(k, rep.campos[k]))));
       if (full.length) body.append(el('p', { class: 'small warn-t' }, 'Lleno: ' + full.map(r => D.RES[r].name.toLowerCase()).join(', ') + '. Para guardar más mientras no estás, mejora: ' + D.bodegasTxt() + '.'));
       if (rep.depleted) body.append(el('p', { class: 'small muted' }, 'Tus aldeanos agotaron ' + rep.depleted + (rep.depleted === 1 ? ' árbol, veta o arbusto' : ' árboles, vetas o arbustos') + ' (vuelven a crecer con el tiempo).'));
       if (rep.explored > 0) body.append(el('p', { class: 'small' }, 'Tus exploradores revelaron ' + rep.explored + ' casillas del mapa.'));
