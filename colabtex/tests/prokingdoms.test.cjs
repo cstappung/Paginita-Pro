@@ -2320,3 +2320,17 @@ test('pk-94: la mina se guarda (mejoras, vetas, montacargas) y un minero sin pis
     assert.equal(Object.keys(b3.mina.asig).length, 35);
   } finally { for (const k in guarda) G[k] = guarda[k]; PK.Logi.campoAislado = ais0; }
 });
+
+test('pk-95: barrido de bugs visuales (mina sin franjas negras, panel al costado en horizontal, Obras en el celular)', () => {
+  const vm = JS('ui/mina.js'), css = fs.readFileSync(path.join(PKDIR, 'css', 'style.css'), 'utf8');
+  // el mundo de la mina nunca es más angosto que la pantalla
+  assert.match(vm, /if \(V\.k && V\.cv\) m = Math\.max\(m, V\.cv\.width \/ V\.k \/ 2 \+ 10\);/);
+  // el nombre del montacargas ya no va arriba a la izquierda (bajo la barra de la mina)
+  assert.doesNotMatch(vm, /fillText\(D\.MINA\.montacargas\[mont\]\.name, V\.x0 \+ 6, 6\)/);
+  // en horizontal el panel va al costado y nadie lo vuelve a limitar a 30vh
+  assert.match(css, /#minavista \.mv-panel \{ grid-column: 2; grid-row: 2; max-height: none;/);
+  assert.doesNotMatch(css, /#minavista \.mv-panel \{ max-height: 30vh;/);
+  // Obras en el celular: «Tus edificios» en dos líneas con el botón aparte
+  assert.match(JS('ui/reino.js'), /class: 'work-row wk-ed'/);
+  assert.match(css, /grid-template-areas: 'img nm lvl btn' 'img cs cs btn'/);
+});
