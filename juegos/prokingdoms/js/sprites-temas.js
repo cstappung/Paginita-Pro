@@ -9,19 +9,10 @@
 (function () {
   'use strict';
   const PK = window.PK, U = PK.U, S = PK.Sprites;
-  const { sc, mix, rgb, GOLD, GOLD2, GLINT, cilindro, sello, cara, dosAguas, colorDe } = S.pintar;
+  const { sc, mix, rgb, GOLD, GOLD2, GLINT, cilindro, sello, cara, dosAguas, colorDe, rect, suelo, motas, copa, tronco, bola } = S.pintar;
   const A = S.ASPDRAW, T = S.ASPTOP;
 
   // ---------- herramientas comunes ----------
-  const rect = (p, x, y, w, h, c) => { p.ctx.fillStyle = c; p.ctx.fillRect(Math.round(x), Math.round(y), w, h); };
-  const suelo = (p, x0, y0, x1, y1, mat, z) => p.fill([p.P(x0, y0, z || 0), p.P(x1, y0, z || 0), p.P(x1, y1, z || 0), p.P(x0, y1, z || 0)], mat, 1, 0);
-  // puntitos sueltos sobre el suelo (pasto, hojas, confeti, arena)
-  function motas(p, x0, y0, x1, y1, n, cols, seed, z) {
-    for (let i = 0; i < n; i++) {
-      const q = p.P(x0 + U.hash(i, 1, seed) * (x1 - x0), y0 + U.hash(i, 2, seed) * (y1 - y0), z || 0);
-      p.px(q[0], q[1], cols[Math.floor(U.hash(i, 3, seed) * cols.length)]);
-    }
-  }
   // una capa sobre la silueta (nieve, musgo, ceniza): los píxeles con aire justo arriba, de `grosor` de alto
   function capa(p, cols, grosor, seed) {
     const ctx = p.ctx, W = ctx.canvas.width, H = ctx.canvas.height, im = ctx.getImageData(0, 0, W, H), d = im.data;
@@ -58,28 +49,6 @@
         if (o.banderin) { rect(p, x - 1, y + 1, 3, 1, c); p.px(x, y + 2, c); } else { p.px(x, y + 1, c); if (o.grande) { p.px(x + 1, y + 1, c); p.px(x, y + 2, c); p.px(x + 1, y + 2, c); } }
       }
     }
-  }
-  // copa de árbol hecha de manchas redondas; cols va de lo oscuro a lo claro
-  function copa(p, x, y, z, r, cols, seed, o) {
-    o = o || {};
-    const c = p.P(x, y, z), R = Math.round(r), blobs = [];
-    const nb = o.manchas || 6;
-    for (let i = 0; i < nb; i++) blobs.push({ x: (U.hash(i, 1, seed) - 0.5) * R * 1.1, y: (U.hash(i, 2, seed) - 0.5) * R * 0.8, r: R * (0.48 + U.hash(i, 3, seed) * 0.3) });
-    blobs.push({ x: 0, y: 0, r: R * 0.7 });
-    for (let j = -R - 2; j <= R + 2; j++) for (let i = -R - 4; i <= R + 4; i++) {
-      let dentro = false, mejor = 9;
-      for (const b of blobs) { const dx = (i - b.x) / b.r, dy = (j - b.y) / (b.r * 0.86), d2 = dx * dx + dy * dy; if (d2 <= 1) { dentro = true; mejor = Math.min(mejor, dx * 0.5 + dy * 0.7); } }
-      if (!dentro) continue;
-      const l = U.clamp(0.55 - mejor * 0.55 - (j / R) * 0.25 + (U.hash(i, j, seed + 7) - 0.5) * 0.45, 0, 0.999);
-      p.px(c[0] + i, c[1] + j, cols[Math.floor(l * cols.length)]);
-    }
-    if (o.frutos) for (let k = 0; k < o.frutos.n; k++) { const i = Math.round((U.hash(k, 4, seed) - 0.5) * R * 1.5), j = Math.round((U.hash(k, 5, seed) - 0.3) * R * 1.1); p.px(c[0] + i, c[1] + j, o.frutos.c); if (o.frutos.c2) p.px(c[0] + i, c[1] + j - 1, o.frutos.c2); }
-    return c;
-  }
-  // tronco vertical de árbol (2-3 px) desde z0 hasta z1
-  function tronco(p, x, y, z0, z1, c1, c2) {
-    const a = p.P(x, y, z0), b = p.P(x, y, z1);
-    rect(p, a[0] - 1, b[1], 1, a[1] - b[1], c1 || '#5a3c22'); rect(p, a[0], b[1], 1, a[1] - b[1], c2 || '#3e2814'); rect(p, a[0] + 1, b[1] + 2, 1, a[1] - b[1] - 2, c2 || '#3e2814');
   }
   // carpa o torre redonda a franjas: pared de z0 a z1 y techo cónico de alto h (con vuelo y festón)
   function carpa(p, x, y, r, z0, z1, h, c1, c2, o) {
@@ -1005,17 +974,6 @@
   };
 
   // ===================== DECORACIONES =====================
-  // bola con luz desde arriba a la izquierda (cabezas, globos, perlas, frutos)
-  function bola(p, x, y, r, c, o) {
-    o = o || {};
-    for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
-      const d = i * i + j * j;
-      if (d > r * r + (o.suave ? r : 0)) continue;
-      const l = 1.12 - ((i + j) / (2 * r)) * 0.3 - (d / (r * r)) * 0.12;
-      p.px(x + i, y + j, rgb(sc(c, l)));
-    }
-    if (r >= 2) p.px(x - Math.round(r / 2), y - Math.round(r / 2), 'rgba(255,255,255,0.9)');
-  }
   // media luna (creciente) de radio r con la abertura a la derecha
   function creciente(p, x, y, r, c1, c2) {
     for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {

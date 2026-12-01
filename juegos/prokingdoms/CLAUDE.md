@@ -1068,3 +1068,14 @@ realmente cambia con el skin».
   `spr.hubR`, and `render.js` scales blade length (and width, and slows the spin) by it.
 - Contact sheet for checking skins: `S.building(type, 'p', lvl, 'tema:edificio')` at levels 1/16/20; the
   Aspectos window uses the same sprite through `S.buildingIcon`.
+
+### Decorations in the game's style (`pk-90`, owner: «los adornos… no se parecen al estilo del resto del juego»)
+
+- **Calzada Real decorations** (`calzada.js`, `Sp.calzadaDeco`) were flat front-facing 22×38 pixel sprites with a black
+  outline; now they are painted with the building painter (`S.pintar.painter`) on a 52 px tile canvas, no outline,
+  round shadow. Anchor `{ox: 26, oy: DTOP + 8}` is the tile centre; `Cz.collect` uses the sprite's own size. The
+  farol's lantern sits at z ≈ 27 (`Cz.luces` glows at `py - 28`). `Cz.icono` crops to the opaque box for the bar.
+- **Small decorations redrawn in `BDRAW`**: farol, banca, pozo, frutal, estandarte, hoguera, jardin (taller `BTOP`).
+  One-tile decorations get a round shadow sized to the object (`isoSprite(..., chica)` from `S.building` when
+  `def.deco && def.w === 1`) instead of the shadow of the whole lot.
+- `rect suelo motas copa tronco bola` moved from `sprites-temas.js` to `sprites.js` and are shared via `S.pintar`.
