@@ -556,7 +556,7 @@
       if (b.owner !== 'p' && !seen(b.cx, b.cy)) continue;
       const [px, py] = R.iso(b.x, b.y);
       if (px < vx0 - 200 || px > vx0 + vw + 200 || py < vy0 - 40 || py > vy0 + vh + 200) continue;
-      const spr = b.type === 'arbol' && b.done && PK.Arbol && b.owner === 'p' ? PK.Arbol.sprite(b) : b.def.porton ? Sp.porton(b.type, b.owner, b.owner === 'p' && g.state.def ? g.state.def.tier : 2, portonCuadro(b, g), b.asp) : Sp.building(b.type, b.owner, b.lvl, b.asp);
+      const spr = b.type === 'arbol' && b.done && PK.Arbol && b.owner === 'p' ? PK.Arbol.sprite(b) : b.def.porton ? Sp.porton(b.type, b.owner, b.owner === 'p' && g.state.def ? g.state.def.tier : 2, portonCuadro(b, g), b.asp) : Sp.building(b.type, b.owner, b.lvl, b.asp, b.esp);
       const x = Math.round(px - spr.ox), y = Math.round(py - spr.oy);
       if (!vis(x, y, spr.c.width, spr.c.height)) continue;
       const item = { d: b.x + b.y + (b.w + b.h) / 2, k: 'building', o: b, spr, x, y };
@@ -725,7 +725,7 @@
     if (g.placing && R.ghost) {
       const def = D.BUILD[g.placing.type], { x, y, ok } = R.ghost;
       for (let j = 0; j < def.h; j++) for (let i = 0; i < def.w; i++) diamondFill(ctx, x + i, y + j, ok ? 'rgba(80,220,90,0.28)' : 'rgba(230,60,50,0.35)');
-      const spr = Sp.building(g.placing.type, 'p', 1), [px, py] = R.iso(x, y);
+      const spr = Sp.building(g.placing.type, 'p', 1, null, g.placing.esp), [px, py] = R.iso(x, y);
       ctx.globalAlpha = ok ? 0.75 : 0.45;
       ctx.drawImage(spr.c, Math.round(px - spr.ox), Math.round(py - spr.oy));
       ctx.globalAlpha = 1;

@@ -131,14 +131,24 @@
   TIER_MAT[5] = Object.assign({}, TIER_MAT[3], { thatch: 'glaze', tile: 'glaze', slate: 'glaze' });
   TIER_MAT[6] = Object.assign({}, TIER_MAT[3], { thatch: 'verdigris', tile: 'verdigris', slate: 'verdigris', glaze: 'verdigris' });
   const GOLD = '#f0cc58', GOLD2 = '#c89a3c', GLINT = '#fff4c0';
-  function painter(ctx, ox, oy, tier) {
+  // pk-91: esp = en espejo. P refleja de izquierda a derecha alrededor de ox (cambiar x por y), pero la luz sigue
+  // viniendo del mismo lado del mundo: cada cara se aclara u oscurece según hacia dónde queda mirando (LUZ_ESP), y
+  // lo que se pinta píxel a píxel desde un punto (banderas, sellos, cilindros, letras) no se da vuelta.
+  const LUZ_ESP = { y: 0.7, x: 1 / 0.7, '-x': 0.86, '-y': 1 / 0.86 };
+  function painter(ctx, ox, oy, tier, esp) {
     tier = tier || 0;
-    const P = (x, y, z) => [Math.round(ox + (x - y) * 16), Math.round(oy + (x + y) * 8 - z)];
+    const P0 = (x, y, z) => [Math.round(ox + (x - y) * 16), Math.round(oy + (x + y) * 8 - z)];
+    const P = esp ? (x, y, z) => [Math.round(ox - (x - y) * 16), Math.round(oy + (x + y) * 8 - z)] : P0;
     const remap = TIER_MAT[tier];
     const info = { flags: 0, roofs: [] }; // lo que dibujó cada edificio, para los adornos genéricos
     function path(pts) { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.closePath(); }
-    function fill(pts, mat, light, skew) {
+    function fill(pts, mat, light, skew, dir) {
       if (typeof mat === 'string' && remap[mat]) mat = remap[mat];
+      if (esp) { // dir: hacia dónde mira la cara en el dibujo original; sin dir, se deduce de la inclinación
+        const d = dir || (skew > 0 ? 'y' : skew < 0 ? 'x' : null);
+        if (d && light !== undefined) light *= LUZ_ESP[d];
+        if (skew) skew = -skew;
+      }
       path(pts);
       if (Array.isArray(mat)) ctx.fillStyle = rgb(sc(mat, light));
       else if (mat[0] === '#' || mat.startsWith('rgb')) ctx.fillStyle = mat;
@@ -180,16 +190,16 @@
       const c0 = P(x0, y0, zb), c1 = P(x1, y0, zb), c2 = P(x1, y1, zb), c3 = P(x0, y1, zb);
       const R0 = P(r0[0], r0[1], zb + ht), R1 = P(r1[0], r1[1], zb + ht);
       if (axis === 'y') {
-        fill([c0, c1, R0], mat, 0.86, 0.5);
-        fill([c0, c3, R1, R0], mat, 1.0, -0.5);
-        fill([c3, c2, R1], mat, 1.1, 0.5);
-        fill([c1, c2, R1, R0], mat, 0.72, -0.5);
+        fill([c0, c1, R0], mat, 0.86, 0.5, '-y');
+        fill([c0, c3, R1, R0], mat, 1.0, -0.5, '-x');
+        fill([c3, c2, R1], mat, 1.1, 0.5, 'y');
+        fill([c1, c2, R1, R0], mat, 0.72, -0.5, 'x');
         line(c2, R1, 'rgba(0,0,0,0.25)');
       } else {
-        fill([c0, c1, R1, R0], mat, 0.86, 0.5);
-        fill([c3, c0, R0], mat, 1.0, -0.5);
-        fill([c3, c2, R1, R0], mat, 1.1, 0.5);
-        fill([c1, c2, R1], mat, 0.72, -0.5);
+        fill([c0, c1, R1, R0], mat, 0.86, 0.5, '-y');
+        fill([c3, c0, R0], mat, 1.0, -0.5, '-x');
+        fill([c3, c2, R1, R0], mat, 1.1, 0.5, 'y');
+        fill([c1, c2, R1], mat, 0.72, -0.5, 'x');
         line(c2, R1, 'rgba(0,0,0,0.25)');
       }
       line(R0, R1, 'rgba(255,240,210,0.35)');
@@ -218,10 +228,10 @@
     // Ventanas: desde el nivel 7 algunas tienen luz adentro y desde el 10, todas (más cálidas arriba).
     function win(b, side, u, z, wd, ht) {
       quad(b, side, u - wd / 2, u + wd / 2, z, z + ht, tier >= 4 ? GOLD2 : '#3a2616');
-      const lit = tier >= 3 || (tier >= 2 && U.hash(Math.round(u * 10), Math.round(z), side === 'L' ? 1 : 2) > 0.45);
+      const lit = tier >= 3 || (tier >= 2 && U.hash(Math.round(u * 10), Math.round(z), side === 'L' ? 1 : 2) > 0.45), izq = (side === 'L') !== !!esp;
       if (!lit) { quad(b, side, u - wd / 2 + 0.06, u + wd / 2 - 0.06, z + 1, z + ht - 1, '#16121a'); return; }
-      quad(b, side, u - wd / 2 + 0.06, u + wd / 2 - 0.06, z + 1, z + ht - 1, side === 'L' ? '#d8963c' : '#b87a30');
-      quad(b, side, u - wd / 2 + 0.06, u + wd / 2 - 0.06, z + Math.ceil(ht / 2), z + ht - 1, side === 'L' ? '#f6d070' : '#dcae54');
+      quad(b, side, u - wd / 2 + 0.06, u + wd / 2 - 0.06, z + 1, z + ht - 1, izq ? '#d8963c' : '#b87a30');
+      quad(b, side, u - wd / 2 + 0.06, u + wd / 2 - 0.06, z + Math.ceil(ht / 2), z + ht - 1, izq ? '#f6d070' : '#dcae54');
     }
     function timber(b, side, z0, z1, n) {
       const len = side === 'L' ? b.w : b.h, c = '#4a2f1c';
@@ -262,7 +272,7 @@
     function post(x, y, ht) { box(x, y, 0.14, 0.14, 0, ht, 'darkwood'); }
     // pk-50: pega un dibujo hecho aparte (estatuas, el dragón) con su punto de apoyo en P(x, y, z)
     function img(c, ax, ay, x, y, z) { const q = P(x, y, z); ctx.drawImage(c, Math.round(q[0] - ax), Math.round(q[1] - ay)); }
-    return { ctx, P, fill, px, line, box, roof, quad, door, win, timber, flag, post, wp, info, tier, img };
+    return { ctx, P, P0, esp: !!esp, fill, px, line, box, roof, quad, door, win, timber, flag, post, wp, info, tier, img };
   }
 
   // Adornos genéricos según el tramo de nivel: banderín en la cumbrera (si el edificio no tiene bandera) y, en las
@@ -337,7 +347,16 @@
     }
   }
   // Una cara vertical cualquiera (polígono en el plano y = cte o x = cte), dada en coordenadas de casilla
-  const cara = (p, pts, mat, luz) => p.fill(pts.map(a => p.P(a[0], a[1], a[2])), mat, luz === undefined ? 1 : luz, 0);
+  const cara = (p, pts, mat, luz) => p.fill(pts.map(a => p.P(a[0], a[1], a[2])), mat, luz === undefined ? 1 : luz, 0, p.esp ? haciaDonde(pts) : undefined);
+  // pk-91: hacia dónde mira una cara dada en casillas (para la luz del espejo): un techo, hacia arriba; una pared, al frente
+  function haciaDonde(pts) {
+    const [a, b, c] = pts, u = [b[0] - a[0], b[1] - a[1], (b[2] - a[2]) / 16], v = [c[0] - a[0], c[1] - a[1], (c[2] - a[2]) / 16];
+    let nx = u[1] * v[2] - u[2] * v[1], ny = u[2] * v[0] - u[0] * v[2];
+    const nz = u[0] * v[1] - u[1] * v[0], s = Math.abs(nz) > 1e-6 && Math.abs(nz) > 0.2 * Math.hypot(nx, ny) ? Math.sign(nz) : Math.sign(nx + ny) || 1;
+    nx *= s; ny *= s;
+    if (Math.abs(nx) < 1e-6 && Math.abs(ny) < 1e-6) return null;
+    return Math.abs(nx) > Math.abs(ny) ? (nx > 0 ? 'x' : '-x') : ny > 0 ? 'y' : '-y';
+  }
   // Techo a dos aguas con la cumbrera a lo largo de y y el hastial (triángulo de pared) mirando al frente (lado L).
   // Las aguas: la de la derecha se ve entera, la de la izquierda asoma. alero: cuánto sobresale. Devuelve la cumbrera.
   function dosAguas(p, b, zb, ht, techo, pared, o) {
@@ -1892,12 +1911,12 @@
 
   const BCACHE = {};
   // chica (pk-90): las decoraciones de una casilla llevan una sombra redonda a su medida, no la del lote entero
-  function isoSprite(w, h, top, flat, draw, tier, deco, chica) {
+  function isoSprite(w, h, top, flat, draw, tier, deco, chica, esp) {
     const MX = 10, cw = (w + h) * 16 + MX * 2, ch = (w + h) * 8 + top + 6;
     const c = mk(cw, ch), ctx = c.getContext('2d');
     ctx.imageSmoothingEnabled = false;
     const ox = h * 16 + MX, oy = top;
-    const p = painter(ctx, ox, oy, tier), meta = { smoke: [], hub: null };
+    const p = painter(ctx, ox, oy, tier, esp && w === h), meta = { smoke: [], hub: null };
     draw(p, meta);
     if (deco && !flat) adorn(p, w, h, deco, tier || 0);
     const im = ctx.getImageData(0, 0, cw, ch), d = im.data;
@@ -1906,9 +1925,9 @@
     if (!flat) {
       ctx.globalCompositeOperation = 'destination-over';
       ctx.fillStyle = 'rgba(8,14,4,0.34)';
-      if (chica) { const q = p.P(w / 2, h / 2, 0); ctx.beginPath(); ctx.ellipse(q[0] + 4, q[1] + 1, 11, 5, 0, 0, Math.PI * 2); ctx.fill(); }
-      else {
-        const s = [p.P(0.2, 0, 0), p.P(w + 0.45, -0.25, 0), p.P(w + 0.45, h + 0.15, 0), p.P(0.2, h + 0.1, 0)];
+      if (chica) { const q = p.P0(w / 2, h / 2, 0); ctx.beginPath(); ctx.ellipse(q[0] + 4, q[1] + 1, 11, 5, 0, 0, Math.PI * 2); ctx.fill(); }
+      else { // la sombra cae siempre al mismo lado, también en espejo (P0)
+        const s = [p.P0(0.2, 0, 0), p.P0(w + 0.45, -0.25, 0), p.P0(w + 0.45, h + 0.15, 0), p.P0(0.2, h + 0.1, 0)];
         ctx.beginPath(); ctx.moveTo(s[0][0] + 5, s[0][1]); for (let i = 1; i < 4; i++) ctx.lineTo(s[i][0] + 5, s[i][1]); ctx.closePath(); ctx.fill();
       }
       ctx.globalCompositeOperation = 'source-over';
@@ -1959,9 +1978,15 @@
     return o && o.b === type ? o : ASP_B[type] || null;
   };
   let techoAsp = null;
-  S.building = function (type, owner, lvl, ov) {
+  // pk-91: espejo. Solo dos posiciones: la normal y la reflejada de izquierda a derecha (las dos caras del frente
+  // cambian de lado, así que nunca se ve la espalda). Se redibuja con el pintor en espejo (painter esp), no se voltea
+  // la imagen: así la luz y la sombra siguen del lado de todo el pueblo. Solo en huellas cuadradas: ahí ox = ancho/2 y
+  // el reflejo cae exacto sobre las mismas casillas (mina, establo y portones ocupan un rectángulo y quedarían corridos).
+  S.espejable = type => { const d = D.BUILD[type]; return !!(d && d.w === d.h && !d.porton && type !== 'arbol'); };
+  S.building = function (type, owner, lvl, ov, esp) {
     if (D.BUILD[type] && D.BUILD[type].porton) { const st = PK.Game && PK.Game.state; return S.porton(type, owner, owner === 'p' && st && st.def ? st.def.tier : 2, 0, ov); }
-    const tier = S.tier(lvl || 1), asp = S.aspectoDe(type, owner, ov), key = type + '|' + owner + '|' + bkey(type, lvl) + (asp ? '|' + asp.id : '');
+    esp = !!esp && S.espejable(type);
+    const tier = S.tier(lvl || 1), asp = S.aspectoDe(type, owner, ov), key = type + '|' + owner + '|' + bkey(type, lvl) + (asp ? '|' + asp.id : '') + (esp ? '|e' : '');
     if (BCACHE[key]) return BCACHE[key];
     const def = D.BUILD[type], col = asp && asp.col ? asp.col : S.colorBanderas(owner);
     const mar = D.temaActivo === 'mar' && S.BDRAW_MAR[type];
@@ -1969,7 +1994,7 @@
     const propio = !mar && asp && S.ASPDRAW[asp.id], top = S.btop(type, lvl) + (propio ? S.ASPTOP[asp.id] || 0 : 0);
     techoAsp = asp && !propio ? asp.techo : null;
     const draw = propio || mar || BDRAW[type]; // en el mar, su propio dibujo (sprites-mar.js)
-    const spr = isoSprite(def.w, def.h, top, def.flat, (p, meta) => draw(p, col, meta, tier, lvl || 1), tier, col, !!def.deco && def.w === 1);
+    const spr = isoSprite(def.w, def.h, top, def.flat, (p, meta) => draw(p, col, meta, tier, lvl || 1), tier, col, !!def.deco && def.w === 1, esp);
     techoAsp = null;
     spr.pad = top - btopBase(type); // alto extra arriba (las barras se dibujan donde antes)
     return (BCACHE[key] = spr);
@@ -3196,10 +3221,11 @@
     return (ICONS[key] = c.toDataURL());
   };
 
-  S.buildingIcon = function (type, owner, lvl, ov) {
-    const asp = S.aspectoDe(type, owner || 'p', ov), key = 'b_' + type + (owner || 'p') + bkey(type, lvl) + (asp ? '|' + asp.id : '');
+  S.buildingIcon = function (type, owner, lvl, ov, esp) {
+    esp = !!esp && S.espejable(type);
+    const asp = S.aspectoDe(type, owner || 'p', ov), key = 'b_' + type + (owner || 'p') + bkey(type, lvl) + (asp ? '|' + asp.id : '') + (esp ? '|e' : '');
     if (ICONS[key]) return ICONS[key];
-    const spr = S.building(type, owner || 'p', lvl, ov);
+    const spr = S.building(type, owner || 'p', lvl, ov, esp);
     const size = 48, c = mk(size, size), ctx = c.getContext('2d');
     ctx.imageSmoothingEnabled = false;
     const s = Math.min(size / spr.c.width, size / spr.c.height);

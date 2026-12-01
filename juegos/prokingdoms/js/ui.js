@@ -743,10 +743,11 @@
       const def = D.BUILD[g.placing.type], gh = PK.Render.ghost, armed = g.placing.armed && gh, m = g.bById.get(g.placing.move);
       const cancel = () => { g.placing = null; PK.Render.ghost = null; UI.refreshPanel(true); };
       if (!m) { cancel(); return; }
-      panel.append(el('div', { class: 'p-head' }, el('img', { class: 'portrait', src: Sp.buildingIcon(m.type, 'p', m.lvl) }), el('div', null, el('h3', null, 'Mover: ' + def.name + ' · Nv ' + m.lvl),
+      panel.append(el('div', { class: 'p-head' }, el('img', { class: 'portrait', src: Sp.buildingIcon(m.type, 'p', m.lvl, m.asp, g.placing.esp) }), el('div', null, el('h3', null, 'Mover: ' + def.name + ' · Nv ' + m.lvl),
         el('p', { class: 'small' }, UI.hint('Clic en el lugar nuevo · Clic derecho o Esc para cancelar',
           armed ? (gh.ok ? 'Arrástralo con el dedo (o toca otro lugar) y toca ✓ para moverlo ahí.' : (G().placeText(G().placeWhy(m.type, gh.x, gh.y, m.id)) + ' Arrástralo a otro lugar.')) : 'Toca el lugar nuevo: primero verás cómo queda.')),
-        el('div', { class: 'row' }, armed && UI.isTouch() ? UI.btn('Mover aquí', () => PK.Input.placeGhost(), { cls: 'gold', disabled: !gh.ok }) : null, UI.btn('Cancelar', cancel, { small: true })),
+        el('div', { class: 'row' }, armed && UI.isTouch() ? UI.btn('Mover aquí', () => PK.Input.placeGhost(), { cls: 'gold', disabled: !gh.ok || (gh.x === m.x && gh.y === m.y && !!g.placing.esp === !!m.esp) }) : null,
+          Sp.espejable(m.type) ? UI.btn('⇋ Espejar (R)', () => PK.Input.espejar(), { small: true }) : null, UI.btn('Cancelar', cancel, { small: true })),
         el('div', { class: 'row' }, el('span', { class: 'small' }, 'Mudanza: '), UI.costEl(G().moveCost(m))),
         el('p', { class: 'small muted' }, 'Conserva el nivel, la mejora en curso, la cola y los trabajadores. Sus cintas quedan donde están.'))));
       return;
@@ -755,11 +756,12 @@
       const def = D.BUILD[g.placing.type], gh = PK.Render.ghost, armed = g.placing.armed && gh;
       const cancel = () => { g.placing = null; PK.Render.ghost = null; UI.refreshPanel(true); };
       // los botones van primero: en el celular el panel es bajo y quedaban fuera de la vista
-      panel.append(el('div', { class: 'p-head' }, el('img', { class: 'portrait', src: Sp.buildingIcon(g.placing.type) }), el('div', null, el('h3', null, 'Construir: ' + def.name),
+      panel.append(el('div', { class: 'p-head' }, el('img', { class: 'portrait', src: Sp.buildingIcon(g.placing.type, 'p', 1, null, g.placing.esp) }), el('div', null, el('h3', null, 'Construir: ' + def.name),
         el('p', { class: 'small' }, UI.hint('Clic para colocarlo en tu tierra explorada · Mayús para poner varios · Clic derecho o Esc para cancelar',
           armed ? (gh.ok ? 'Arrástralo con el dedo (o toca otro lugar) y toca ✓ para construirlo ahí.' : (G().placeText(G().placeWhy(g.placing.type, gh.x, gh.y)) + ' Arrástralo a otro lugar.')) : 'Toca dónde va: primero verás cómo queda.')),
         el('div', { class: 'row' }, armed && UI.isTouch() ? UI.btn('Construir aquí', () => PK.Input.placeGhost(), { cls: 'gold', disabled: !gh.ok }) : null,
           def.porton ? UI.btn('Girar (R)', () => PK.Input.girarPorton(), { small: true }) : null,
+          Sp.espejable(g.placing.type) ? UI.btn('⇋ Espejar (R)', () => PK.Input.espejar(), { small: true, title: 'Lo da vuelta de izquierda a derecha' }) : null,
           UI.btn('Otro edificio', () => UI.openBuild(), { small: true }), UI.btn('Cancelar', cancel, { small: true })),
         UI.costEl(G().buildCost(g.placing.type)),
         g.placing.type === 'house' ? el('div', { class: 'row small' },
@@ -1171,7 +1173,7 @@
   function buildingPanel(b) {
     const def = b.def, own = b.owner === 'p';
     const head = el('div', null, el('h3', null, def.name + (def.noUp ? '' : ' · Nv ' + b.lvl)), el('p', { class: 'small' }, own ? def.desc : 'Pertenece a ' + D.BOTS.find(x => x.id === b.owner).realm + '.'));
-    panel.append(el('div', { class: 'p-head' }, el('img', { class: 'portrait', src: Sp.buildingIcon(b.type, b.owner, b.lvl, b.asp) }), head));
+    panel.append(el('div', { class: 'p-head' }, el('img', { class: 'portrait', src: Sp.buildingIcon(b.type, b.owner, b.lvl, b.asp, b.esp) }), head));
     if (!own && G().ajenoEnTuTierra && G().ajenoEnTuTierra(b)) { // pk-55: echar de tu tierra lo de otro reino
       head.append(el('p', { class: 'small warn-t' }, 'Está dentro de tu tierra.'),
         el('div', { class: 'row' }, UI.btn(b.remote ? 'Sacar de mi tierra' : 'Mudar fuera de mi tierra', () => {
@@ -1342,9 +1344,11 @@
     else if (def.drop && !G().esBase(b)) act.append(el('p', { class: 'small' }, 'Acepta: ' + def.drop.map(r => D.RES[r].name.toLowerCase()).join(', ') + '.'));
     if (b.type === 'granary' || b.type === 'warehouse') act.append(el('p', { class: 'small muted' }, 'Capacidad total: comida ' + U.fmt(G().cap('food')) + ' · bienes ' + U.fmt(G().cap('wood')) + '.'));
     if (UI.aspectoFila) act.append(UI.aspectoFila(b)); // pk-36: su aspecto (ui/aspectos.js)
-    if (b.type !== 'tc') act.append(el('div', { class: 'row end' },
+    const espB = Sp.espejable(b.type) ? UI.btn('⇋ Espejar', () => PK.Input.espejarEdificio(b), { small: true, title: 'Lo da vuelta de izquierda a derecha, gratis (tecla R)' }) : ''; // pk-91
+    if (b.type !== 'tc') act.append(el('div', { class: 'row end' }, espB,
       G().canMove(b) ? UI.btn(el('span', null, 'Mover ', UI.costEl(G().moveCost(b))), () => PK.Input.startMoving(b), { small: true, title: 'Llévalo a otro lugar sin perder su nivel (tecla V)' }) : '',
       UI.btn('Demoler', () => UI.confirmDemolish(b), { small: true, cls: 'danger' })));
+    else if (espB) act.append(el('div', { class: 'row end' }, espB));
     panel.append(act);
   }
 

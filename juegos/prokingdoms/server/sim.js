@@ -379,9 +379,11 @@ function cleanAsp(m) {
   for (const t of Object.keys(m.b && typeof m.b === 'object' ? m.b : {}).slice(0, 100)) if (D.BUILD[t] && okId(m.b[t])) b[t] = String(m.b[t]).slice(0, 40);
   for (const k of Object.keys(m.o && typeof m.o === 'object' ? m.o : {}).slice(0, 300)) if (/^\d{1,3},\d{1,3}$/.test(k) && (m.o[k] === 'normal' || okId(m.o[k]))) o[k] = String(m.o[k]).slice(0, 40);
   const c = Array.isArray(m.c) && m.c.length === 3 ? m.c.map(v => clamp(Math.round(+v || 0), 0, 255)) : null;
-  return { v: String(m.v || '').slice(0, 20), b, o, c };
+  // pk-91: los edificios en espejo ('x,y'). Solo visual.
+  const e = Array.isArray(m.e) ? m.e.slice(0, 300).map(String).filter(k => /^\d{1,3},\d{1,3}$/.test(k)) : [];
+  return { v: String(m.v || '').slice(0, 20), b, o, c, e };
 }
-const aspPara = (o, av) => (o.asp && av[o.id] !== o.asp.v ? { av: o.asp.v, asp: { b: o.asp.b, o: o.asp.o, c: o.asp.c } } : {});
+const aspPara = (o, av) => (o.asp && av[o.id] !== o.asp.v ? { av: o.asp.v, asp: { b: o.asp.b, o: o.asp.o, c: o.asp.c, e: o.asp.e } } : {});
 
 function sanitizeSnap(s) {
   const res = {};

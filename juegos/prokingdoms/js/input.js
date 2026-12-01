@@ -233,7 +233,7 @@
   I.rectFantasma = function () {
     const g = G(), gh = R().ghost, r = R();
     if (!g.placing || !gh) return null;
-    const def = D.BUILD[g.placing.type], spr = PK.Sprites.building(g.placing.type, 'p', 1);
+    const def = D.BUILD[g.placing.type], spr = PK.Sprites.building(g.placing.type, 'p', 1, null, g.placing.esp);
     const pts = [[gh.x, gh.y], [gh.x + def.w, gh.y], [gh.x, gh.y + def.h], [gh.x + def.w, gh.y + def.h]].map(([a, b]) => { const [wx, wy] = r.iso(a, b); return r.worldToScreen(wx, wy); });
     const [px, py] = r.iso(gh.x, gh.y), a = r.worldToScreen(px - spr.ox, py - spr.oy), b = r.worldToScreen(px - spr.ox + spr.c.width, py - spr.oy + spr.c.height);
     pts.push(a, b);
@@ -290,6 +290,7 @@
     barra = U.el('div', { id: 'colocar' },
       b('✕', 'co-no', () => I.cancelarColocar(), 'Cancelar', 'colocar-no'),
       b('⟳', 'co-gira', () => I.girarPorton(), 'Girar', 'colocar-gira'),
+      b('⇋', 'co-gira co-esp', () => I.espejar(), 'Espejar (R)', 'colocar-espejo'),
       b('✓', 'co-ok', () => I.placeGhost(), 'Construir aquí', 'colocar-ok'),
       U.el('div', { class: 'co-txt' }));
     for (const ev of ['pointerdown', 'touchstart']) barra.addEventListener(ev, e => e.stopPropagation());
@@ -303,13 +304,14 @@
     if (!ver) { if (barra && barra.style.display !== 'none') barra.style.display = 'none'; barraKey = ''; return; }
     const bar = armarBarra(), rf = I.rectFantasma(), a = areaLibre();
     const def = D.BUILD[g.placing.type], why = gh.ok ? null : g.placeWhy(g.placing.type, gh.x, gh.y, g.placing.move);
-    const k = gh.x + ',' + gh.y + ',' + gh.ok + ',' + g.placing.type + ',' + Math.round(rf.x) + ',' + Math.round(rf.y) + ',' + Math.round(rf.w) + ',' + a.x0 + ',' + a.y1;
+    const k = gh.x + ',' + gh.y + ',' + gh.ok + ',' + g.placing.type + ',' + !!g.placing.esp + ',' + Math.round(rf.x) + ',' + Math.round(rf.y) + ',' + Math.round(rf.w) + ',' + a.x0 + ',' + a.y1;
     if (k === barraKey) return;
     barraKey = k;
     bar.style.display = '';
     bar.querySelector('.co-ok').disabled = !gh.ok;
     bar.querySelector('.co-ok').title = g.placing.move !== undefined ? 'Mover aquí' : 'Construir aquí';
     bar.querySelector('.co-gira').style.display = def.porton && g.placing.move === undefined ? '' : 'none';
+    bar.querySelector('.co-esp').style.display = PK.Sprites.espejable(g.placing.type) ? '' : 'none';
     const t = bar.querySelector('.co-txt');
     t.textContent = why ? g.placeText(why) : '';
     t.style.display = why ? '' : 'none';
@@ -625,13 +627,15 @@
     const g = G(), gh = R().ghost;
     if (!g.placing || !gh) return;
     if (g.placing.move !== undefined) { // mudanza: un solo lugar y listo
-      const m = g.bById.get(g.placing.move);
-      if (m && g.moveBuilding(m, gh.x, gh.y)) { g.placing = null; R().ghost = null; g.sel = { type: 'building', id: m.id }; }
+      const m = g.bById.get(g.placing.move), esp = !!g.placing.esp && PK.Sprites.espejable(m && m.type);
+      if (m && m.x === gh.x && m.y === gh.y && esp !== !!m.esp) { m.esp = esp || undefined; g.placing = null; R().ghost = null; g.sel = { type: 'building', id: m.id }; } // pk-91: solo lo dio vuelta
+      else if (m && g.moveBuilding(m, gh.x, gh.y)) { m.esp = esp || undefined; g.placing = null; R().ghost = null; g.sel = { type: 'building', id: m.id }; }
       else if (g.placing) g.placing.armed = false;
       PK.UI.refreshPanel(true);
       return;
     }
     const b = g.place(g.placing.type, gh.x, gh.y), barrio = g.placing.type === 'house' && (shift || !!g.state.flags.barrio);
+    if (b && g.placing.esp && PK.Sprites.espejable(b.type)) b.esp = true; // pk-91
     if (b && barrio) calles(g, b);
     if (b && !shift && !barrio) { g.placing = null; R().ghost = null; }
     else if (b && g.placing) { g.placing.armed = false; colocarInicial(b.x + b.w / 2, b.y + b.h / 2); }
@@ -657,7 +661,7 @@
     if (!g.canMove(b)) { if (b && g.MOVE_NO[b.type]) PK.UI.toast(g.MOVE_NO[b.type], 'warn'); return; }
     I.cancelTool();
     salirTerr();
-    g.placing = { type: b.type, armed: false, move: b.id };
+    g.placing = { type: b.type, armed: false, move: b.id, esp: !!b.esp };
     R().ghost = null;
     colocarInicial(b.x + b.w / 2, b.y + b.h / 2);
     PK.UI.refreshPanel(true);
@@ -804,6 +808,8 @@
     else if (k === 't') PK.Terr.toggle();
 
     else if (k === 'r' && g.placing && D.BUILD[g.placing.type].porton && g.placing.move === undefined) I.girarPorton(); // pk-43
+    else if (k === 'r' && g.placing && PK.Sprites.espejable(g.placing.type)) I.espejar(); // pk-91
+    else if (k === 'r' && !g.placing && PK.Logi.tool !== 'copiar' && g.sel && g.sel.type === 'building') I.espejarEdificio(g.bById.get(g.sel.id));
     else if (k === 'r' && PK.Logi.tool === 'copiar') I.girarCopia(); // pk-60
     else if (k === 'b') PK.Quests.openBook();
     else if (k === 'c') PK.UI.openBuild();
@@ -816,6 +822,20 @@
   }
 
   // pk-43: el Gran Portón se gira (dos tipos: granporton 4 × 2 y granportonv 2 × 4)
+  // pk-91: espejo (dos posiciones, nunca de espaldas). Al colocar o mover, cambia el fantasma; con un edificio
+  // elegido, lo da vuelta al tiro y gratis (es solo cómo se ve).
+  I.espejar = function () {
+    const g = G();
+    if (!g.placing || !PK.Sprites.espejable(g.placing.type)) return;
+    g.placing.esp = !g.placing.esp;
+    PK.UI.refreshPanel(true);
+  };
+  I.espejarEdificio = function (b) {
+    if (!b || b.owner !== 'p' || b.remote || !PK.Sprites.espejable(b.type)) return;
+    b.esp = b.esp ? undefined : true;
+    if (PK.Sfx) PK.Sfx.play('pick');
+    PK.UI.refreshPanel(true);
+  };
   I.girarPorton = function () {
     const g = G();
     if (!g.placing || !D.BUILD[g.placing.type].porton) return;

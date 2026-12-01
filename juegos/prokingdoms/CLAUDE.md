@@ -1079,3 +1079,16 @@ realmente cambia con el skin».
   One-tile decorations get a round shadow sized to the object (`isoSprite(..., chica)` from `S.building` when
   `def.deco && def.w === 1`) instead of the shadow of the whole lot.
 - `rect suelo motas copa tronco bola` moved from `sprites-temas.js` to `sprites.js` and are shared via `S.pintar`.
+
+## Espejo de edificios (`pk-91`, owner: «rotar estructuras… solo dos posiciones… que nunca den la espalda» → «con que se cambien en espejo está bien»)
+
+- `b.esp` (true/undefined) per building. Saved in `toJSON`/load, toggled from the building panel («⇋ Espejar», free and instant), with **R** on a selected building, and while placing or moving (R, the panel button, the touch bar's ⇋). A move starts with the building's own `esp`; «moving» to the same tile with the other `esp` just flips it (no cost).
+- Only **square footprints** (`S.espejable`: `w === h`, no portón, no Árbol). Mirroring happens around `ox`, which is the canvas centre only when `w === h`. Mina, establo and the portones would land on the wrong tiles. The portón already has its own «Girar».
+- The sprite is **redrawn** with `painter(…, esp)`, not flipped as an image. A flipped canvas put the bright wall on the right and the shadow on the left, against the rest of the village. In mirror mode:
+  - `P` swaps the screen x around `ox`.
+  - `fill` multiplies each face's light by `LUZ_ESP[dir]` and negates the texture skew. `dir` is given by `roof` or deduced from the skew (box/quad) or, for `cara`, from its 3D points (`haciaDonde`).
+  - The shadow uses `P0` (unmirrored).
+  - Anything painted pixel by pixel from one anchor (flags, `sello`, `cilindro`, text) stays as-is, so emblems never read backwards.
+  - New drawing helpers must go through `P`/`fill`, or accept that they don't flip.
+- Cache key suffix `|e` (BCACHE and icons). `smoke`/`hub` come out mirrored for free because they are `p.P` points.
+- Online: `fotoAsp` adds `e: ['x,y', …]` and `ponerAspO` sets `b.esp` on the neighbour's remote buildings. The server's `cleanAsp` keeps `e` (≤300 keys `\d,\d`). **Needs `firebase deploy --only functions`**: until then the old server drops `e` and neighbours simply see the normal orientation.

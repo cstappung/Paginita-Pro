@@ -2198,3 +2198,25 @@ test('pk-89: cada aspecto de edificio y de decoración del Pase tiene su propio 
   // los materiales de un aspecto no se cambian con el nivel: los alias no están en TIER_MAT
   assert.doesNotMatch(temas, /'(slate|thatch|plank|paving|stone|plaster|tile)'/, 'usa los alias (pizarra, paja, tabla…) para que el nivel no le cambie el material');
 });
+
+test('pk-91: espejo de edificios (dos posiciones, nunca de espaldas): se guarda, se sincroniza y solo en huellas cuadradas', () => {
+  // se guarda en la partida y se carga
+  const b = new PK.Building({ id: 999991, type: 'house', owner: 'p', x: 5, y: 5 });
+  b.esp = true;
+  assert.equal(JSON.parse(JSON.stringify(b)).esp, true);
+  b.esp = undefined;
+  assert.equal(JSON.parse(JSON.stringify(b)).esp, undefined, 'sin espejo no ocupa lugar en la partida');
+  assert.match(JS('game.js'), /esp: o\.esp \? true : undefined/);
+  // dibujo: se redibuja con el pintor en espejo (no se voltea la imagen) y solo si el edificio es cuadrado
+  const sp = JS('sprites.js');
+  assert.match(sp, /S\.espejable = type => \{ const d = D\.BUILD\[type\]; return !!\(d && d\.w === d\.h && !d\.porton && type !== 'arbol'\); \}/);
+  assert.match(sp, /painter\(ctx, ox, oy, tier, esp && w === h\)/);
+  assert.match(sp, /p\.P0\(0\.2, 0, 0\)/, 'la sombra cae siempre al mismo lado');
+  for (const t of ['mina', 'establo', 'granporton', 'granportonv']) assert.notEqual(D.BUILD[t].w, D.BUILD[t].h, t + ' no es cuadrado (no se espeja)');
+  assert.match(JS('render.js'), /Sp\.building\(b\.type, b\.owner, b\.lvl, b\.asp, b\.esp\)/);
+  // en línea: los vecinos lo ven (snap.asp.e) y el servidor lo deja pasar
+  assert.match(JS('net.js'), /if \(e\.length\) a\.e = e;/);
+  const sim = fs.readFileSync(path.join(PKDIR, 'server', 'sim.js'), 'utf8');
+  assert.match(sim, /return \{ v: String\(m\.v \|\| ''\)\.slice\(0, 20\), b, o, c, e \};/);
+  assert.match(sim, /asp: \{ b: o\.asp\.b, o: o\.asp\.o, c: o\.asp\.c, e: o\.asp\.e \}/);
+});
