@@ -13,8 +13,8 @@ const { execFileSync } = require('node:child_process');
 
 const PKDIR = path.join(__dirname, '..', '..', 'juegos', 'prokingdoms');
 const JS = f => fs.readFileSync(path.join(PKDIR, 'js', f), 'utf8');
-function carga(files) {
-  const win = {}, ctx = vm.createContext({ window: win, console, URLSearchParams, location: { search: '' }, performance: { now: () => Date.now() } });
+function carga(files, extra) {
+  const win = {}, ctx = vm.createContext(Object.assign({ window: win, console, URLSearchParams, location: { search: '' }, performance: { now: () => Date.now() } }, extra));
   for (const f of files) vm.runInContext(JS(f), ctx, { filename: f });
   const PK = win.PK;
   PK.D.setupRealms(-1, null);
@@ -2333,4 +2333,32 @@ test('pk-95: barrido de bugs visuales (mina sin franjas negras, panel al costado
   // Obras en el celular: «Tus edificios» en dos líneas con el botón aparte
   assert.match(JS('ui/reino.js'), /class: 'work-row wk-ed'/);
   assert.match(css, /grid-template-areas: 'img nm lvl btn' 'img cs cs btn'/);
+});
+
+test('pk-96: los colonos que esperan la marea no se «rescatan» a la isla de casa, y los varados vuelven', () => {
+  // el rescate de atrapados (entities.js) cuenta como casa también la isla de cada colonia
+  assert.match(JS('entities.js'), /b\.type !== 'tc' && b\.type !== 'colonia'/);
+  // al cargar el mar, A.init devuelve a los varados
+  const ar = JS('archipielago.js');
+  assert.match(ar, /territorio\(c\.isla\);\n    A\.repatriar\(\);/);
+  // A.repatriar con dos islas de mentira sobre el mapa de la tierra
+  const avisos = [], PA = carga(['util.js', 'data.js', 'world.js', 'archipielago.js'], { setTimeout: f => avisos.push(f) }), WA = PA.World, A = PA.Arch;
+  WA.islas = [{ x: 60, y: 60, r: 6 }, { x: 120, y: 120, r: 6 }];
+  WA.freeAround = (x0, y0, x1) => [x1 + 1, y0]; // al lado del edificio
+  const col = { id: 50, type: 'colonia', x: 119, y: 119, w: 2, h: 2, cx: 120, cy: 120 };
+  const varado = { id: 1, owner: 'p', kind: 'v', x: 61.5, y: 60.5, task: { t: 'gather', res: 'stone', base: 50, node: 7 }, mareaWait: true, path: [[1, 1]] };
+  const encasa = { id: 2, owner: 'p', kind: 'v', x: 59.5, y: 61.5, task: { t: 'gather', res: 'wood', base: 60, node: 3 } };
+  const enlacolonia = { id: 3, owner: 'p', kind: 'v', x: 121.5, y: 118.5, task: { t: 'farm', b: 50 } };
+  const tc = { id: 60, type: 'tc', x: 58, y: 58, w: 4, h: 4, cx: 60, cy: 60 };
+  let sucia = 0;
+  PA.Game = { units: [varado, encasa, enlacolonia], bById: new Map([[50, col], [60, tc]]), baseSucia: () => sucia++ };
+  assert.equal(A.repatriar(), 1);
+  assert.equal(A.islaDe(varado.x, varado.y), 1, 'volvió a la isla de su colonia');
+  assert.equal(varado.task.node, -1, 'busca un arrecife de su isla');
+  assert.ok(!varado.mareaWait && !varado.path.length);
+  assert.equal(encasa.x, 59.5, 'los de casa no se mueven');
+  assert.equal(enlacolonia.x, 121.5, 'los que ya están en su colonia tampoco');
+  assert.equal(sucia, 1);
+  assert.equal(avisos.length, 1, 'un aviso');
+  assert.equal(A.repatriar(), 0, 'una segunda pasada no hace nada');
 });
