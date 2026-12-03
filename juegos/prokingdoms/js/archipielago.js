@@ -46,6 +46,29 @@
     const w = st.auto.w;
     if (w.fibra === undefined) Object.assign(w, { fibra: 2, salitre: 1, especias: 0, ore: 0, marble: 0, gems: 0 });
     for (const c of st.colonias) if (c.ok) territorio(c.isla);
+    A.repatriar();
+  };
+  // pk-96: hasta pk-95 el rescate de aldeanos «atrapados» mandaba a la isla de casa a los colonos que esperaban la
+  // marea baja junto al arrecife (o su muelle con lugar). Quedaban ahí con el trabajo de su colonia, sin poder cruzar,
+  // y ocupando sus puestos: la colonia no juntaba nada. Al cargar, cada uno vuelve junto al edificio para el que trabaja.
+  A.repatriar = function () {
+    const g = G();
+    let n = 0;
+    for (const u of g.units) {
+      if (u.owner !== 'p' || u.kind !== 'v' || u.inside || !u.task) continue;
+      const id = u.task.base || u.task.b, b = id && g.bById.get(id);
+      if (!b) continue;
+      const ib = A.islaDe(b.cx, b.cy), iu = A.islaDe(u.x, u.y);
+      if (ib < 0 || iu < 0 || ib === iu) continue;
+      const p = W.freeAround(b.x, b.y, b.x + b.w - 1, b.y + b.h - 1, b.cx, b.cy);
+      if (!p || A.islaDe(p[0] + 0.5, p[1] + 0.5) !== ib) continue;
+      u.x = p[0] + 0.5; u.y = p[1] + 0.5; u.path = []; u.fails = 0; u.wait = 0; u.mareaWait = false; u.hugId = null;
+      u.stX = u.x; u.stY = u.y; u.stS = 0;
+      if (u.task.t === 'gather') u.task.node = -1;
+      n++;
+    }
+    if (n) { g.baseSucia(); setTimeout(() => toast(n + (n === 1 ? ' colono que había quedado en la isla equivocada volvió' : ' colonos que habían quedado en la isla equivocada volvieron') + ' a su colonia.', 'info'), 1500); }
+    return n;
   };
   function territorio(i) {
     const I = W.islas && W.islas[i];

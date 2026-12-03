@@ -1125,3 +1125,9 @@ realmente cambia con el skin».
 - **Lift name** was drawn at the world's top-left corner, under the mine's HTML bar; now it sits on the dirt strip left of the shaft.
 - **Obras › «Tus edificios» on phones** was one `nowrap` line: names cut to «T..», «Nv» over the costs, and with 5–6 materials (the mine) the button left the screen. Those rows have `wk-ed` and a two-line grid; `.work-row` is also the queue's class, so do not restyle the bare class.
 - Checked and fine: saves keep everything in `S` (only `b.mina` was missing, pk-94), offline report and cinematic, Posada/Hachero/Árbol/Galeón windows at every size, pearls for the Brújula exist on land from Era VIII (Templo Hundido).
+
+## Coral colonists sent home by the rescue (`pk-96`, owner's report: «bug con los corales… los aldeanos no cosechan nada», second realm)
+
+- **The stuck-villager rescue (`unstick` → `homeRegions`) only counted the regions around your TCs as home.** A colonist that stands still 6 s on a colony island (waiting for low tide at a reef, or with its dock full) was «rescued» to the home island: it kept the colony's task, could not cross water and held one of the colony's slots, so the colony stopped gathering. `homeRegions` now also takes the regions around each own `colonia` building.
+- **`PK.Arch.repatriar()`** (from `A.init`, sea only) puts back any villager whose `task.base`/`task.b` is on another island next to that building, with one toast. That heals saves stranded before pk-96.
+- Anything new that leaves a villager idle on purpose (like `mareaWait`, `fullWait`) must still be inside a home region, or `unstick` moves it.

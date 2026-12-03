@@ -476,7 +476,9 @@
     if (c && t >= c.t && t - c.t < 1) return c.set;
     const set = new Set(), small = new Set();
     for (const b of G().buildings) {
-      if (b.owner !== owner || b.type !== 'tc') continue;
+      // pk-96: en el mar, la isla de cada colonia también es casa. Sin esto, un colono que esperaba quieto junto al
+      // arrecife con la marea alta (o con su muelle lleno) se «rescataba» a los 6 s a la isla de casa, lejos de su muelle.
+      if (b.owner !== owner || (b.type !== 'tc' && b.type !== 'colonia')) continue;
       for (let y = b.y - 1; y <= b.y + b.h; y++) for (let x = b.x - 1; x <= b.x + b.w; x++) {
         if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) continue;
         const l = W.regionAt(x, y);
