@@ -73,7 +73,7 @@ test('diarios: la cuenta regresiva va a la medianoche de Chile',()=>{
  assert.equal(D.faltan(new Date('2026-10-23T20:00:00Z')),7*3600);
  assert.equal(D.reloj(7*3600+61),'07:01:01');
  assert.equal(D.enlace('sopa'),'https://paginita-pro.cl/juegos.html#solo/sopa');
- for(const [j,v] of [['sopa','sopa-3'],['sudoku','sudoku-5'],['electro','electro-5']]){
+ for(const [j,v] of [['sopa','sopa-3'],['sudoku','sudoku-6'],['electro','electro-5']]){
   const html=fs.readFileSync(raiz(`juegos/club/${j}/index.html`),'utf8');
   assert.match(html,/\.\.\/diario\.js\?v=diario-\d+/,j+' carga diario.js');
   assert.ok(html.indexOf('diario.js')<html.indexOf('game.js?v='),j+': diario.js antes que el juego');

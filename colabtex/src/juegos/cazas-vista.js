@@ -6,7 +6,9 @@
      riel (PC ancho) y como caja en el salón en pantallas angostas;
    - la ventana para **poner precio** a un n.º 1 del Solo Club;
    - la **entrada del buscado**: quien tiene precio sobre su récord lo ve
-     al entrar (una vez por sesión, y otra vez si le ponen uno nuevo);
+     al entrar (cada precio, dos veces como mucho y solo sus tres primeros
+     días: `VECES_MAX`, `VIEJO_MS`; la cuenta va en la cuenta, no en el
+     navegador);
    - el aviso del **cobro** para quien se lleva la recompensa, y los toasts
      de lo que vuelve;
    - los **avisos del chat general** (rieles.js los intercala), que se ven
@@ -34,9 +36,13 @@ const TOP = 5;
 /* La ruta del juego de una categoría (`#solo/<juego>`). */
 const RUTA = { tetrisclub: "tetris", typeraceclub: "typerace", boxheadclub: "boxhead", ajedrezclub: "ajedrez" };
 export const rutaDeCategoria = c => { const j = juegoDeCategoria(c); return j ? "#solo/" + (RUTA[j] || j) : "#"; };
-const CLAVE_RES = "jg.cz.res", CLAVE_BUSCADO = "jg.cz.buscado";
-const lee = (st, k) => { try { return st.getItem(k); } catch (e) { return null; } };
-const pon = (st, k, v) => { try { st.setItem(k, v); } catch (e) { /* opcional */ } };
+/* Los avisos grandes (el cartel del buscado, el del cobro, el anuncio de
+   arriba) salen como mucho `VECES_MAX` veces a cada cuenta, y nunca uno de
+   más de `VIEJO_MS`: el cartel del buscado salía en cada visita mientras
+   la cacería siguiera abierta, que puede ser semanas. Lo visto se cuenta en
+   la cuenta (`users/<uid>/avisosCaza`, fb-juegos.js), no en el navegador,
+   así que vale igual en el celular y en el PC. */
+const VECES_MAX = 2, VIEJO_MS = 3 * 24 * 3600 * 1000;
 const esPermiso = e => /permission/i.test(String(e && (e.code || e.message) || e));
 const reduce = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -72,6 +78,39 @@ export function crearCazas(ctx) {
   const { fb } = ctx;
   let d = null, eco = null, abiertas = [], muerto = false;
   const montados = new Set(), intentados = new Set();
+
+  /* ---------- cuántas veces vio cada aviso esta cuenta ----------
+     `vistos` = {<clave>: {n, at}} de `vistosDe`; se lee una vez por cuenta
+     y después se lleva aquí. `enVisita`: lo ya mostrado en esta pestaña,
+     que no se repite aunque la cuenta todavía permita otra vez. */
+  let vistos = {}, vistosDe = "", vistosPidiendo = "";
+  const enVisita = new Set();
+  function cargaVistos(u) {
+    if (vistosDe === u.uid) return true;
+    if (vistosPidiendo === u.uid) return false;
+    vistosPidiendo = u.uid;
+    const uid = u.uid;
+    fb.leerAvisosCaza(uid).then(v => v && typeof v === "object" ? v : {}, e => { console.warn("[cazas] avisos vistos", e && e.code); return {}; }).then(v => {
+      if (vistosPidiendo !== uid) return;
+      vistos = v; vistosDe = uid; vistosPidiendo = ""; enVisita.clear();
+      if (!muerto) revisa();
+    });
+    return false;
+  }
+  const vecesVisto = clave => { const v = vistos[clave]; return v && Number.isFinite(v.n) ? v.n : 0; };
+  const puedeVer = (clave, at, ahora) => Number.isFinite(at) && ahora - at < VIEJO_MS && !enVisita.has(clave) && vecesVisto(clave) < VECES_MAX;
+  /* Anota lo mostrado (`[clave, at, n?]`; `n` fija la cuenta, para lo que
+     sale una sola vez) y poda lo que ya pasó los tres días. */
+  function anotaVistos(u, lista) {
+    if (vistosDe !== u.uid) return;
+    const ahora = fb.ahora(), cambios = {};
+    for (const [clave, at, n] of lista) {
+      enVisita.add(clave);
+      vistos[clave] = cambios[clave] = { n: n || vecesVisto(clave) + 1, at };
+    }
+    for (const [k, v] of Object.entries(vistos)) if (!v || !(ahora - v.at < VIEJO_MS)) { delete vistos[k]; cambios[k] = null; }
+    fb.anotaAvisosCaza(u.uid, cambios).catch(e => console.warn("[cazas] no se pudo anotar el aviso visto", e && e.code));
+  }
 
   /* La foto de Google que dejó en una tabla de sala, para quien no tiene
      una en su perfil (lo mismo que hace el top de monedas). */
@@ -411,38 +450,41 @@ export function crearCazas(ctx) {
     if (!muerto && d && d.completo) pintaMontados();
     const u = ctx.usuario();
     if (muerto || !u || !d || !d.completo || !eco || (ctx.puedeMostrar && !ctx.puedeMostrar())) return;
+    if (!cargaVistos(u)) return;                     // hasta saber qué vio ya esta cuenta
     avisaResultados(u);
     avisaBuscado(u);
     anuncia(u);
   }
+  /* El cobro: el cartel, dos veces como mucho; los avisos chicos (lo que
+     vuelve, lo que otro cobró), una. Nada de más de tres días. */
   function avisaResultados(u) {
-    const ahora = fb.ahora(), k = CLAVE_RES + "." + u.uid;
-    let visto = Number(lee(localStorage, k));
-    if (!Number.isFinite(visto) || !visto) { visto = ahora - 2 * 24 * 3600 * 1000; pon(localStorage, k, String(visto)); }
-    const rs = resultadosDe(d, eco, u.uid, visto);
+    const ahora = fb.ahora();
+    const rs = resultadosDe(d, eco, u.uid, ahora - VIEJO_MS).filter(r => puedeVer("r-" + r.id, r.at, ahora));
     if (!rs.length) return;
-    pon(localStorage, k, String(Math.max(...rs.map(r => r.at))));
+    const anota = [];
     for (const r of rs) {
       const gane = r.w === u.uid && r.tipo !== "anulada" && r.tipo !== "recuperada";
-      if (gane && r.mio) { muestraCapa(capaCobro(r), nivelCaza(r.mio).n); continue; }
+      if (gane && r.mio) { anota.push(["r-" + r.id, r.at]); muestraCapa(capaCobro(r), nivelCaza(r.mio).n); continue; }
+      anota.push(["r-" + r.id, r.at, VECES_MAX]);
       if (!ctx.avisa) continue;
       if (r.tipo === "recuperada") ctx.avisa("↩️", "Recuperaste tu cacería", `Superaste tú mismo a ${nombreDe(r.q, r.c)} en ${nombreCategoria(r.c)}.`, r.mio);
       else if (r.tipo === "anulada") ctx.avisa("↩️", "Te volvió una cacería", `El récord de ${nombreDe(r.q, r.c)} en ${nombreCategoria(r.c)} ya no está en la tabla.`, r.mio);
       else if (r.tipo === "defendida") ctx.avisa("🛡️", `${nombreDe(r.q, r.c)} defendió su récord`, `Se llevó la mitad; la otra mitad te vuelve.`, r.mio);
       else if (r.tipo === "cobrada") ctx.avisa("🎯", `${nombreDe(r.w, r.c)} cobró tu cacería`, `Superó a ${nombreDe(r.q, r.c)} en ${nombreCategoria(r.c)}.`, 0);
     }
+    anotaVistos(u, anota);
   }
-  /* El buscado lo ve al entrar: una vez por sesión, y otra vez si le
-     ponen un precio nuevo. */
+  /* El buscado lo ve al entrar mientras tenga un precio que todavía no vio
+     dos veces y que no tenga más de tres días. El cartel muestra todo lo
+     que tiene encima, y cuenta como vista cada precio nuevo que trajo. */
   function avisaBuscado(u) {
     const mias = abiertas.filter(o => o.q === u.uid);
     if (!mias.length) return;
-    const firma = mias.flatMap(o => o.aportes.map(a => a.id)).sort().join(",");
-    const k = CLAVE_BUSCADO + "." + u.uid, previa = lee(sessionStorage, k);
-    if (previa === firma) return;
-    const nuevos = previa ? firma.split(",").filter(id => !previa.split(",").includes(id)).length : 1;
-    pon(sessionStorage, k, firma);
-    if (nuevos) muestraCapa(capaBuscado(mias, u), nivelCaza(mias.reduce((a, o) => a + o.pozo, 0)).n);
+    const ahora = fb.ahora();
+    const nuevos = mias.flatMap(o => o.aportes).filter(a => puedeVer("b-" + a.id, a.at, ahora));
+    if (!nuevos.length) return;
+    anotaVistos(u, nuevos.map(a => ["b-" + a.id, a.at]));
+    muestraCapa(capaBuscado(mias, u), nivelCaza(mias.reduce((a, o) => a + o.pozo, 0)).n);
   }
 
   /* ---------- los avisos del chat general ---------- */
@@ -473,22 +515,19 @@ export function crearCazas(ctx) {
 
   /* ---------- el anuncio de arriba ----------
      Una cacería de Gran para arriba (o su cobro) baja como cartel por la
-     parte de arriba de la pantalla, una vez por navegador y solo mientras
-     es reciente; la legendaria trae además un destello y lluvia de monedas.
+     parte de arriba de la pantalla, solo mientras es reciente y dos veces
+     por cuenta como mucho (`puedeVer`); la legendaria trae además un destello y lluvia de monedas.
      El que cobra ya tiene su pantalla, y el buscado la suya. */
-  const CLAVE_ANUNCIOS = "jg.cz.anuncios", ANUNCIO_FRESCO = 10 * 60 * 1000, ANUNCIO_MS = { 3: 6500, 4: 8500, 5: 14000 };
+  const ANUNCIO_FRESCO = 10 * 60 * 1000, ANUNCIO_MS = { 3: 6500, 4: 8500, 5: 14000 };
   let anuncio = null;
   const colaAnuncios = [];
   function anuncia(u) {
     if (capa) return;   // no encima de la pantalla del buscado o del cobro
     const ahora = fb.ahora();
-    let vistos;
-    try { vistos = JSON.parse(lee(localStorage, CLAVE_ANUNCIOS) || "[]"); } catch (e) { vistos = []; }
-    if (!Array.isArray(vistos)) vistos = [];
-    const nuevos = avisosCaza(d, eco, ahora).filter(a => a.nivel.n >= 3 && ahora - a.at < ANUNCIO_FRESCO && !vistos.includes(a.id) &&
+    const nuevos = avisosCaza(d, eco, ahora).filter(a => a.nivel.n >= 3 && ahora - a.at < ANUNCIO_FRESCO && puedeVer(a.id, a.at, ahora) &&
       !(a.tipo !== "pone" && a.uid === u.uid) && !(a.tipo === "pone" && a.q === u.uid));
     if (!nuevos.length) return;
-    pon(localStorage, CLAVE_ANUNCIOS, JSON.stringify(vistos.concat(nuevos.map(a => a.id)).slice(-60)));
+    anotaVistos(u, nuevos.map(a => [a.id, a.at]));
     colaAnuncios.push(...nuevos.sort((x, y) => y.p - x.p).slice(0, 3));
     if (!anuncio) siguienteAnuncio();
   }

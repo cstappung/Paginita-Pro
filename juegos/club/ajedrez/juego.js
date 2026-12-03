@@ -42,8 +42,75 @@
   const pref = Object.assign({ modo: 'bots', nivel: 1, color: 'azar', mudo: false, piezas: '' }, lee('ajedrezclub.pref', true) || {});
   try { const g = localStorage.getItem('jg.ajPiezas'); if (!pref.piezas && g) pref.piezas = g; } catch (_) { /* nada */ }
   if (!['cburnett', 'chessnut', 'fantasy', 'celtic'].includes(pref.piezas)) pref.piezas = 'cburnett';
-  const guardaDatos = () => guarda('ajedrezclub.datos', datos);
+  /* Junta en `a` lo de `b` (otra pestaña, la cuenta), quedándose con lo
+     mejor de cada cosa: nunca se pierde un puzle resuelto ni una marca.
+     Los intentos de `b` se rehacen con el motor antes de creerlos (los de
+     la cuenta los escribió esta misma cuenta, pero pueden ser de otra
+     versión de los puzles). Devuelve si `a` cambió. */
+  function mezclaDatos(a, b) {
+    if (!b || typeof b !== 'object') return false;
+    let cambio = false;
+    if (b.puz && typeof b.puz === 'object') for (const [id, v] of Object.entries(b.puz)) {
+      const i = POR_ID.get(id); if (i === undefined || !v || !v.r) continue;
+      const r = M.rehacePuzle(TODOS[i], v.r); if (r.error || !r.estrellas) continue;
+      const x = a.puz[id];
+      if (!x || !x.s || r.estrellas > x.s || (r.estrellas === x.s && r.ms < x.ms)) { a.puz[id] = { s: r.estrellas, ms: r.ms, r: v.r }; cambio = true; }
+    }
+    if (b.bots && typeof b.bots === 'object') for (const n of [1, 2, 3, 4]) {
+      const y = b.bots[n], x = a.bots[n]; if (!y || typeof y !== 'object') continue;
+      const ent = v => Number.isSafeInteger(v) && v > 0 ? v : 0;
+      if (ent(y.mejor) && (!x.mejor || ent(y.mejor) < x.mejor)) { x.mejor = ent(y.mejor); cambio = true; }
+      if (ent(y.ganadas) > x.ganadas) { x.ganadas = ent(y.ganadas); cambio = true; }
+      if (ent(y.jugadas) > x.jugadas) { x.jugadas = ent(y.jugadas); cambio = true; }
+    }
+    return cambio;
+  }
+  /* Antes de escribir se junta lo que ya hay guardado: otra pestaña con el
+     juego abierto desde antes escribía su copia vieja encima y borraba los
+     puzles resueltos aquí. */
+  const guardaDatos = () => {
+    mezclaDatos(datos, lee('ajedrezclub.datos'));
+    guarda('ajedrezclub.datos', datos);
+    subeNube();
+  };
   const guardaPref = () => guarda('ajedrezclub.pref', pref, true);
+
+  /* ---------- El progreso en la cuenta (Club.guardarPartida / pedirPartida) ----------
+     Solo con localStorage los puzles resueltos se perdían: si el
+     almacenamiento del sitio está lleno (los otros juegos guardan mucho)
+     `setItem` falla en silencio, Safari lo borra tras unos días sin
+     visitas, y otro dispositivo no lo tenía. Ahora el progreso también
+     vive en `users/<uid>/club/ajedrez` y se junta con lo de aquí al abrir
+     y al volver a la pestaña (`mezclaDatos`: siempre lo mejor de cada uno). */
+  const conCuenta = !!(Club && Club.guardarPartida && CUENTA !== 'invitado' && CUENTA !== 'local');
+  let nubeLeida = false, ultimaSubida = '', subidaPendiente = 0, pidiendoNube = false;
+  function subeNube() {
+    if (!conCuenta || !nubeLeida) return;            // sin leer la cuenta primero, se pisaría lo que tiene
+    clearTimeout(subidaPendiente);
+    subidaPendiente = setTimeout(() => {
+      const texto = JSON.stringify({ v: 1, puz: datos.puz, bots: datos.bots });
+      if (texto === ultimaSubida || texto.length >= 190000) return;
+      ultimaSubida = texto;
+      Club.guardarPartida(texto);
+    }, 400);
+  }
+  function pideNube() {
+    if (!conCuenta || !Club.pedirPartida || pidiendoNube) return;
+    pidiendoNube = true;
+    Club.pedirPartida((dato, error) => {
+      pidiendoNube = false;
+      if (error) return;                              // no se sabe qué hay: no se pisa nada
+      nubeLeida = true;
+      let nube = null;
+      try { nube = dato && typeof dato.d === 'string' ? JSON.parse(dato.d) : null; } catch (_) { nube = null; }
+      if (mezclaDatos(datos, nube)) { guarda('ajedrezclub.datos', datos); if (typeof pintaMenu === 'function') { pintaMenu(); pintaMarcador(); } }
+      // Si aquí había algo que la cuenta no tenía, se sube.
+      const enNube = { bots: { 1: {}, 2: {}, 3: {}, 4: {} }, puz: {} };
+      for (const n of [1, 2, 3, 4]) enNube.bots[n] = { mejor: 0, ganadas: 0, jugadas: 0 };
+      mezclaDatos(enNube, nube);
+      if (mezclaDatos(enNube, datos)) subeNube();
+    });
+  }
 
   /* ---------- Sonido (WebAudio; volumen.js lo gobierna) ---------- */
   const Son = (() => {
@@ -437,7 +504,8 @@
     const z = Z, s = M.uci(m), v = M.paso(z.pz, z.k, s);
     if (v === 'ilegal') return;
     if (v === 'mal') {
-      z.e.push([z.k, s]); z.ocupado = true;
+      if (z.e.length < 50) z.e.push([z.k, s]);        // el motor no acepta más de 50; con 3 ya es una estrella
+      z.ocupado = true;
       z.san.push(juegaVisual(m)); errorEn = M.A(m); pintaMarcas(); pintaJugadas();
       Son.error();
       aviso(`✗ No es esa (${z.e.length} ${z.e.length === 1 ? 'error' : 'errores'}). Prueba otra vez.`);
@@ -452,7 +520,7 @@
       }, 750);
       return;
     }
-    z.t.push(Math.max(0, Math.round(ahoraA() - z.desde))); z.j.push(s);
+    z.t.push(Math.min(3600000, Math.max(0, Math.round(ahoraA() - z.desde)))); z.j.push(s); // una jugada no pasa de una hora (motor: rehacePuzle)
     z.san.push(juegaVisual(m)); pintaJugadas();
     if (v === 'resuelto') return resuelvePuzle();
     z.k++; z.ocupado = true;
@@ -678,10 +746,17 @@
   $('btnComo').addEventListener('click', () => {
     const c = $('comoSeJuega'), abre = c.hidden; c.hidden = !abre; $('btnComo').setAttribute('aria-expanded', String(abre));
   });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) pintaMarcador(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { pintaMarcador(); pideNube(); } });
+  /* Otra pestaña guardó: se junta aquí para no escribir después una copia vieja. */
+  addEventListener('storage', e => {
+    if (e.key !== clave('ajedrezclub.datos')) return;
+    let otro = null; try { otro = JSON.parse(e.newValue || 'null'); } catch (_) { return; }
+    if (mezclaDatos(datos, otro)) { pintaMenu(); pintaMarcador(); }
+  });
 
   /* ---------- Arranque ---------- */
   colocaCasillas(); sincroniza(); pintaMarcas();
+  pideNube();
   const guardada = lee('ajedrezclub.partida');
   if (guardada && [1, 2, 3, 4].includes(guardada.nivel) && Array.isArray(guardada.movs)) {
     G = { nivel: guardada.nivel, color: guardada.color === 'n' ? 'n' : 'b', semilla: guardada.semilla | 0, j: guardada.j || [], t: guardada.t || [], w: guardada.w || 0, movs: guardada.movs, san: [], fin: null };

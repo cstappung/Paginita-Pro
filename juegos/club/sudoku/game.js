@@ -95,6 +95,7 @@
      Date.now): una extensión que ralentiza el juego truca uno solo y los
      separa. Van en la prueba (`a`, `w`); docs/antitrampas/sudoku.md. */
   let relA = 0, relW = 0, marcaW = Date.now();
+  const SALTO_RELOJ = 2000;                           // ms de diferencia en un solo paso: reposo, no trampa
   let terminada = false;                              // la partida ya acabó (ganada, perdida o ya hecha hoy)
   let vidas = VIDAS, combo = 0, mejorCombo = 0, puntos = 0; // marcador del Arcade
   let pistasUsadas = 0;                               // cuántas pistas se pidieron (Clásico)
@@ -103,6 +104,7 @@
   let generacion = 0;                                 // invalida una generación que llega tarde
   let records = lee("sudoku.records", {});            // mejores marcas locales por categoría
   let ultimaSubida = "";                              // lo último que se mandó a la cuenta (evita repetir)
+  let nubeLeida = false;                              // ¿ya se leyó (y mezcló) lo de la cuenta?
   /* La prueba de la partida (motor.js, `rehace`; docs/antitrampas/sudoku.md):
      qué sudoku es y cada cambio del tablero (o, en Arcade, cada número
      intentado) como [celda, valor, Δt]. `sombra` es el tablero tal como
@@ -127,7 +129,18 @@
   /** Lleva el reloj hasta este instante (el intervalo solo lo hace cada 250 ms). */
   function actualiza() {
     const ahora = performance.now(), ahoraW = Date.now();
-    if (corriendo && juego && !document.hidden) { ms += ahora - marca; relA += ahora - marca; relW += ahoraW - marcaW; }
+    if (corriendo && juego && !document.hidden) {
+      let dA = ahora - marca, dW = ahoraW - marcaW;
+      /* Un salto de un solo golpe entre los dos relojes (el intervalo corre
+         cada 250 ms) no es una extensión que frena el juego, que los separa
+         de a poco: es el computador que se durmió con la pestaña a la vista
+         (performance.now se detiene durmiendo en varios sistemas y Date.now
+         no) o la hora del sistema que se corrigió. Se cuenta el mayor de los
+         dos en los dos relojes: así nadie gana tiempo con eso, y al volver
+         del reposo la partida no se rechazaba como «velocidad alterada». */
+      if (Math.abs(dW - dA) > SALTO_RELOJ) dA = dW = Math.max(dA, dW, 0);
+      ms += dA; relA += dA; relW += dW;
+    }
     marca = ahora; marcaW = ahoraW;
   }
   /** Anota en la prueba lo que cambió en el tablero desde la última vez. */
@@ -739,14 +752,32 @@
     sonido.para();
     sonido.efecto(gana ? "victoria" : "derrota");
     if (juego.modo === "diario") {
-      const antes = racha.ult;
-      racha = M.registraDiaria(racha, juego.fecha);   // suma el día (si es nuevo) y actualiza la mejor
+      const antes = racha.ult, fecha = juego.fecha;
+      const pr = Club && !sinPrueba ? prueba() : null; // la prueba ahora: el jugador puede cambiar de modo mientras llega la cuenta
+      racha = M.registraDiaria(racha, fecha);         // suma el día (si es nuevo) y actualiza la mejor
       guarda("sudoku.racha", racha);
-      guarda("sudoku.diario", { fecha: juego.fecha, tab: aTexto(tab), notas, ms: tiempo });
+      guarda("sudoku.diario", { fecha, tab: aTexto(tab), notas, ms: tiempo });
       pintaRacha();
       if (racha.ult !== antes) {                      // solo la primera vez del día cuenta para el ranking
-        subeNube(true);
-        if (Club && !sinPrueba) Club.result({ categoria: "club-sudoku-racha", puntos: entero(cuentaRacha(racha), 1, 1000), tiempo }, prueba());
+        /* Antes de subir la racha y mandarla al ranking se vuelve a leer la
+           de la cuenta: esta pestaña pudo quedar abierta desde otro día, o
+           el diario de ayer se hizo en otro dispositivo, y la racha de aquí
+           estaba vieja (contaba hoy como el día 1). `mezclaRacha` la arregla
+           al llegar lo de la cuenta. Si la cuenta no contesta, se manda igual. */
+        let listo = false;
+        const manda = () => {
+          if (listo) return;
+          listo = true;
+          const n0 = cuentaRacha(racha);
+          racha = M.registraDiaria(racha, fecha);     // por si la de la cuenta era más vieja que hoy
+          guarda("sudoku.racha", racha); pintaRacha();
+          subeNube(true);
+          if (pr) Club.result({ categoria: "club-sudoku-racha", puntos: entero(cuentaRacha(racha), 1, 1000), tiempo }, pr);
+          if (cuentaRacha(racha) !== n0 && modo === "diario" && terminada && juego && juego.fecha === fecha && !$("final").hidden)
+            muestraFinal("diario", { tiempo });       // la racha de la pantalla final era la vieja
+        };
+        pideNube(manda);
+        setTimeout(manda, 6000);
       }
       muestraFinal("diario", { tiempo });
     } else if (juego.modo === "clasico") {
@@ -905,12 +936,34 @@
      completó más tarde, y la mejor racha es el máximo de las dos). */
   function subeNube(forzar) {
     if (!Club || !Club.guardarPartida) return;
+    /* Sin haber leído la cuenta, lo de aquí puede ser viejo y la pisaría
+       (al ocultar la pestaña, o si la lectura falló). Solo al terminar el
+       diario se sube igual (`forzar`, después de intentar leerla). */
+    if (!forzar && !nubeLeida) return;
     const texto = JSON.stringify({ v: 1, racha, diario: lee("sudoku.diario", null) });
     if (!forzar && texto === ultimaSubida) return;    // nada nuevo: no se escribe otra vez
     ultimaSubida = texto;
     Club.guardarPartida(texto);
   }
-  if (Club && Club.pedirPartida) Club.pedirPartida(dato => {
+  /* Pide lo de la cuenta y lo mezcla (`alNube`); `listo` se llama al
+     terminar, haya llegado o no. Se pide al abrir, al volver a la pestaña,
+     al cambiar el día y al completar el diario: una pestaña abierta desde
+     ayer no se enteraba del diario hecho en otro dispositivo. */
+  let pidiendoNube = false, esperanNube = [];
+  function pideNube(listo) {
+    if (listo) esperanNube.push(listo);
+    if (!Club || !Club.pedirPartida) { const l = esperanNube; esperanNube = []; l.forEach(f => f()); return; }
+    if (pidiendoNube) return;
+    pidiendoNube = true;
+    Club.pedirPartida((dato, error) => {
+      pidiendoNube = false;
+      try { alNube(dato, error); } catch (e) { console.warn("[sudoku] no se pudo mezclar la racha de la cuenta", e); }
+      const l = esperanNube; esperanNube = []; l.forEach(f => f());
+    });
+  }
+  function alNube(dato, error) {
+    if (error) return;                                // falló la lectura: no se sabe qué hay, no se pisa nada
+    nubeLeida = true;
     let nube = null;
     try { nube = dato && typeof dato.d === "string" ? JSON.parse(dato.d) : null; } catch (e) { nube = null; }
     const rNube = nube && typeof nube === "object" && "racha" in nube && typeof nube.racha === "object" ? nube.racha : nube; // compatible con una racha suelta
@@ -927,7 +980,8 @@
     if (JSON.stringify(junta) !== JSON.stringify(M.limpiaRacha(rNube)) || (dl && !adopta && dl.fecha === hoy)) subeNube(false);
     // Hecho hoy en otro dispositivo, o diario adoptado: se recarga si no se está a mitad de algo propio.
     if (modo === "diario" && juego && !terminada && (adopta || (cambio && racha.ult === juego.fecha))) cargaDiario();
-  });
+  }
+  pideNube();
 
   /* ---------- Reloj y relevo de día ----------
      El reloj solo corre con la pestaña a la vista. Cada medio minuto se
@@ -941,12 +995,15 @@
       guardaProgreso();
       if (modo === "diario") subeNube(false);
       sonido.para();
-    } else if (juego && !terminada) sonido.arranca(); // al volver, la música sigue
+    } else {
+      if (juego && !terminada) sonido.arranca();      // al volver, la música sigue
+      pideNube();                                     // y se mira si en otro dispositivo se avanzó
+    }
   });
   setInterval(() => {
     const f = M.diaChile();
     if (f === hoy) return;
-    hoy = f; pintaRacha();
+    hoy = f; pintaRacha(); pideNube();
     if (modo === "diario" && (terminada || tab.every((v, i) => v === juego?.pistas[i]))) cargaDiario();
   }, 30000);
 

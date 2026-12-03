@@ -1361,8 +1361,13 @@
     const def = D.NODES[n.kind], z = W.zoneOf(n);
     const workers = G().units.filter(u => u.task && u.task.t === 'gather' && u.task.node === n.id);
     const mine = workers.filter(u => u.owner === 'p').length;
-    const spr = n.kind === 'tree' ? Sp.trees[n.sp][n.v % Sp.trees[n.sp].length] : n.kind === 'berry' ? Sp.bush[0] : n.kind === 'deer' ? Sp.deer[0] : Sp.rocks[n.kind][2][0];
-    panel.append(el('div', { class: 'p-head' }, el('img', { class: 'portrait', src: spr.c.toDataURL() }),
+    /* pk-97 (owner: «en la isla del mar, los corales y las palmeras… si uno les hace click se queda pegado»): los
+       recursos del mar (palma, arrecife, almeja…) no están en Sp.rocks; el retrato lanzaba un error en cada
+       refresco del panel y la interfaz dejaba de responder. Se dibujan como en el mapa (Sp.nodoMar). */
+    const mar = def && def.mar && Sp.nodoMar;
+    const spr = mar ? (Sp.nodoMar(Object.assign({}, n, { dead: false }), true) || Sp.stump)
+      : n.kind === 'tree' ? Sp.trees[n.sp][n.v % Sp.trees[n.sp].length] : n.kind === 'berry' ? Sp.bush[0] : n.kind === 'deer' ? Sp.deer[0] : (Sp.rocks[n.kind] || Sp.rocks.stone)[2][0];
+    panel.append(el('div', { class: 'p-head' }, spr && spr.c ? el('img', { class: 'portrait', src: spr.c.toDataURL() }) : '',
       el('div', null, el('h3', null, def.name),
         el('p', { class: 'small' }, z ? (z.common ? 'Zona común: ' + z.name : z.name) : 'Tierra salvaje (de todos)'),
         el('div', { class: 'bar' }, el('div', { class: 'fill', style: { width: (n.amount / n.max) * 100 + '%' } }), el('span', null, n.dead ? 'Agotado' : U.fmt(n.amount) + ' / ' + U.fmt(n.max))),
@@ -1376,7 +1381,8 @@
         UI.btn('Plantar árboles', () => { G().sel = null; PK.Despeje.empezar('plantar'); }, { small: true })));
     }
     // pk-78: moverlo a otra casilla, pagando monedas del reino
-    if (PK.Despeje && PK.Despeje.movible(n) && !G().enMar()) panel.append(el('div', { class: 'row' },
+    // pk-97: en el mar no hay W.ORIG y `movible` fallaba: primero se mira que no sea el mar
+    if (PK.Despeje && !G().enMar() && PK.Despeje.movible(n)) panel.append(el('div', { class: 'row' },
       UI.btn('Mover (monedas)…', () => PK.Input.empezarMover([n]), { small: true, cls: 'gold', title: 'Llévalo a otra casilla: 1 moneda del reino cada ' + D.MOVER_RECURSO.cada + ' casillas' }),
       UI.btn('Mover varios…', () => { G().sel = null; PK.Input.abrirCaminos('mrecurso'); }, { small: true })));
     if (z && z.common) {

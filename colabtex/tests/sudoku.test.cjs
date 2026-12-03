@@ -165,9 +165,16 @@ test('la racha: hoy, ayer, día saltado y repetir el día',()=>{
 });
 
 test('mezclar la racha de dos dispositivos',()=>{
- const local={ult:'2026-10-03',n:3,mejor:3},nube={ult:'2026-10-02',n:8,mejor:12};
+ const local={ult:'2026-10-04',n:3,mejor:3},nube={ult:'2026-10-02',n:8,mejor:12};
  const m=M.mezclaRacha(local,nube);
- assert.equal(m.ult,'2026-10-03');assert.equal(m.n,3);assert.equal(m.mejor,12);
+ assert.equal(m.ult,'2026-10-04');assert.equal(m.n,3);assert.equal(m.mejor,12);
+ // El día siguiente al último de la otra copia: la racha sigue la de ella
+ // (este dispositivo tenía la racha vieja y contó hoy como el día 1).
+ const r=M.mezclaRacha({ult:'2026-10-03',n:1,mejor:1},nube);
+ assert.equal(r.ult,'2026-10-03');assert.equal(r.n,9);assert.equal(r.mejor,12);
+ assert.deepEqual(M.mezclaRacha(nube,{ult:'2026-10-03',n:1,mejor:1}),r);
+ // Ya mezclada, no vuelve a sumar.
+ assert.equal(M.mezclaRacha(r,nube).n,9);
  const m2=M.mezclaRacha(null,nube);
  assert.equal(m2.ult,'2026-10-02');assert.equal(m2.n,8);assert.equal(m2.mejor,12);
  assert.deepEqual(M.mezclaRacha(local,null),M.limpiaRacha(local));
