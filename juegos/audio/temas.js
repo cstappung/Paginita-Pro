@@ -41,6 +41,7 @@
  *   sobrecarga  Mi menor, 172 — drum'n'bass de consola.
  *   tormenta    Re menor, 152 — combate final con tambores y sierra doble.
  *   neon        La menor, 104 — synthwave, arpegio de sierra filtrada.
+ *   tetris-batalla  La menor, 168 — las batallas de Tetris (sala y Batalla ELO).
  *   pulso       Sol menor, 126 — techno con bombeo.
  *   cumbia      La menor, 100 — cumbia de 8 bits con güiro.
  *   laboratorio Sol menor, 140 — hip-hop de medio tiempo, estilo Schedule I.
@@ -472,6 +473,32 @@
         "R O R O R O R O R O R O R O R O", "k.h.s.h.k.h.s.hx", 16)
     },
     orden: "I A A B B A"
+  };
+
+  /* Batalla: el tema de las batallas de Tetris (la sala y la Batalla ELO del
+     Club). La menor a 168, en la misma armonía que suenan las limpiezas del
+     pozo (Am–F–C–G, fx.js), con bombo en negras que hunde todo (bombeo),
+     bajo de sierra en octavas que no para, arpegio de semicorcheas y una
+     sierra doble al frente. Las capas las sube el juego con la tensión: el
+     arpegio entra cuando la pila sube o la furia aprieta. */
+  T["tetris-batalla"] = {
+    bpm: 168, bombeo: .45,
+    lead: { onda: "saw", vol: .1, vib: .006, desafina: 9, filtro: 3400, eco: { fb: .24, mezcla: .2 } },
+    bajo: { onda: "saw", vol: .12, filtro: 820, q: 5 },
+    arp: { onda: "p12", vol: .05, oct: 5, paso: .03 }, bat: { vol: .4 },
+    secciones: {
+      I: sec("Am Am", "", "R . R . R . R . R O R O R O R O", "k...k...k.s.ssss", 2),
+      A: sec("Am F C G",
+        "E5*2 A5*2 C6*2 B5*2 A5*2 E5*2 A5*2 B5*2 C6*2 A5*2 F5*2 A5*2 C6*4 D6*2 C6*2 E6*2 D6*2 C6*2 G5*2 E5*2 G5*2 C6*2 D6*2 B5*4 G5*2 D5*2 G5*2 B5*2 D6*4",
+        "R O R O R O R O R O R O R O F O", "k.hhs.hkk.hhs.hs", 2),
+      B: sec("F G Am E",
+        "A5*2 C6*2 F6*4 E6*2 D6*2 C6*4 B5*2 D6*2 G6*4 F6*2 E6*2 D6*4 E6*2 C6*2 A5*2 C6*2 E6*2 A6*2 G6*2 E6*2 G#6*4 E6*4 B5*4 G#5*4",
+        "R O R O R O R O R O R O R O F O", "x.hhs.hkk.hhs.ss", 1),
+      C: sec("Am F C G",
+        "A5*8 G5*4 E5*4 F5*8 A5*4 C6*4 E6*8 D6*4 C6*4 B5*12 .*4",
+        "R . . . R . . . R . . . R . R .", "k.......s.......", 4)
+    },
+    orden: "I A A B B C A B B"
   };
 
   /* Pulso de datos: techno a 126. Bombo en negras que hunde todo lo demás

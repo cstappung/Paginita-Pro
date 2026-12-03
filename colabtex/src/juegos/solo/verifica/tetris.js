@@ -114,7 +114,7 @@ function antibot(r, k) {
   return null;
 }
 
-const modoDe = c => (/^club-tetris-(maraton|sprint|ultra|bots-(?:facil|medio|dificil))$/.exec(String(c || '')) || [])[1] || null;
+const modoDe = c => (/^club-tetris-(maraton|sprint|ultra|elo|bots-(?:facil|medio|dificil))$/.exec(String(c || '')) || [])[1] || null;
 /* VS Bots (juegos/club/tetris/vs.js): tú contra tres bots, y compite el
    tiempo en dejarlos fuera a los tres; `puntos` es fijo en 3. La partida
    dura como mucho lo que tarda el nivel en llegar al 20 y un poco más (los
@@ -140,10 +140,44 @@ function humano(r) {
   return null;
 }
 
+/* La Batalla ELO (`club-tetris-elo`, prueba `v:4`, vs.js): la fila es tu
+   ELO (`puntos`) y cuántas partidas llevas (`tiempo`), y se reescribe en
+   cada partida, suba o baje. La prueba dice la cuenta, cuántas partidas
+   llevabas (`j`) y tu ELO de antes (`r`); con eso `TV.rehace` empareja de
+   nuevo (la sal tiene que ser la de esa partida), juega a los bots y da el
+   puesto y el ELO nuevo, que tienen que ser los declarados. Un abandono
+   (`ab`) es el último puesto sin jugadas. Si la página trae tu fila, el
+   ELO de antes tiene que ser el suyo cuando la fila va justo detrás (con
+   partidas sin subir en medio no se puede saber: las reglas acotan cuánto
+   puede cambiar). El ELO de un abandono solo baja: no hay nada que
+   comprobar de cómo se jugó. */
+const ELO_TOPE_PASOS = 30 * 60 * 1000 / TM.PASO;
+async function verificaElo(dato, prueba, ctx) {
+  if (prueba.v !== TV.VERSION_ELO || prueba.m !== 'elo') return 'La prueba no es de esta versión del juego (recarga la página).';
+  if (prueba.u === 'invitado') return 'La Batalla ELO necesita una cuenta: el ELO de un invitado no se guarda.';
+  if (ctx && ctx.uid && prueba.u !== ctx.uid) return 'La prueba es de la partida de otra cuenta.';
+  const r = TV.rehace(prueba, ELO_TOPE_PASOS);
+  if (r.error) return r.error;
+  if (dato.puntos !== r.nuevo) return `El ELO de la partida es ${r.nuevo}, no ${dato.puntos}.`;
+  if (dato.tiempo !== prueba.j + 1) return 'El número de partidas no es el de la prueba.';
+  if (ctx && typeof ctx.filaEn === 'function') {
+    const fila = await Promise.resolve().then(() => ctx.filaEn(dato.categoria)).catch(() => undefined);
+    if (fila && fila.tiempo === prueba.j && fila.puntos !== prueba.r) return 'La partida no parte del ELO que tienes guardado.';
+  }
+  if (r.abandono) return null;
+  const motivo = humano(r) || antibot(r, prueba.k);
+  if (motivo) return motivo;
+  const T = r.pasos * TM.PASO, w = prueba.w;
+  if (Number.isFinite(w) && w > 0 && T < PARED_RAZON * w && w - T > PARED_MARGEN_MS)
+    return 'El reloj del juego iba mucho más lento que el real.';
+  return null;
+}
+
 export function verifica(dato, prueba, ctx) {
   const modo = modoDe(dato && dato.categoria);
   if (!modo) return 'La categoría no es de Tetris Club.';
   if (!prueba || typeof prueba !== 'object') return 'La partida llegó sin prueba.';
+  if (modo === 'elo') return verificaElo(dato, prueba, ctx);
   const bots = modo.startsWith('bots-') ? modo.slice(5) : null;
   /* VS Bots va por la versión 3 (cada bot con su personalidad); las pruebas
      `v:1` y `v:2` de los récords de antes se rehacen con los bots de
@@ -198,6 +232,11 @@ export function sospecha(categoria, fila) {
   const modo = modoDe(categoria);
   if (!modo || !fila) return null;
   const t = Number(fila.tiempo), p = Number(fila.puntos);
+  if (modo === 'elo') {
+    if (!(p >= TV.ELO_MIN && p <= TV.ELO_MAX)) return `Un ELO de ${p} no existe.`;
+    if (Math.abs(p - TV.ELO_INICIAL) > 80 * t) return `${p} de ELO en ${t} partidas: no se sube tan rápido.`;
+    return null;
+  }
   if (modo.startsWith('bots-')) {
     if (p !== TV.RIVALES) return `VS Bots vale ${TV.RIVALES} puntos, no ${p}.`;
     if (t < BOTS_MIN_MS[modo.slice(5)]) return `Ganarle a los bots en ${(t / 1000).toFixed(1)} s no se puede.`;

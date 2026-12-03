@@ -66,6 +66,9 @@ export function esTrampa(s) {
   /* PRO DEFENDER: un reino jugado sin la ronda 50 del anterior en la tabla. Se rechaza, pero
      puede ser un récord anterior que aún no subió: no es trampa. */
   if (/sin desbloquear/.test(m)) return false;
+  /* Batalla ELO de Tetris: una partida que no parte del ELO de la nube (otro
+     aparato jugó entre medio) o de un invitado. Se rechaza, pero no es trampa. */
+  if (/ELO que tienes guardado|necesita una cuenta/.test(m)) return false;
   return true;
 }
 

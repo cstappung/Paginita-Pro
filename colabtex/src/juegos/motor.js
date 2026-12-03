@@ -1122,6 +1122,12 @@ export function progreso(est, juego) {
   if (juego === "flip7" && est.puntos) return c(Math.max(0, ...Object.values(est.puntos)) / (est.meta || F7_META));
   /* En el cacho se van perdiendo dados: cuenta lo que ya no está en la mesa. */
   if (juego === "cacho" && est.inicial) return c(1 - (est.total || 0) / est.inicial);
+  /* Tetris: cada pozo que cae acelera la batalla de bloques (desde el 70 %,
+     así la música no espera al final para apurarse). */
+  if (juego === "tetris" && est.jugadores && est.vivos) {
+    const n = est.jugadores.length;
+    return n > 1 ? c(0.7 + 0.3 * (n - est.vivos.length) / (n - 1)) : 0;
+  }
   /* En el UNO cuenta lo cerca que está de quedarse sin cartas quien menos tiene. */
   if (juego === "uno" && est.cartas && est.etapa === "juego") {
     const q = (est.jugadores || []).map(j => j.uid).filter(u => !(est.fuera || {})[u] && !(est.elim || {})[u]);

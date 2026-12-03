@@ -1,8 +1,8 @@
 /* Tetris Club: el pozo en solitario, sobre el mismo motor que la sala
    multijugador (TetrisMotor). Cuatro modos: Maratón (hasta que no quepa),
-   Sprint (40 líneas contra el reloj), Ultra (dos minutos) y VS Bots (tú
-   contra tres bots, todos contra todos, en tres dificultades; compite el
-   tiempo en dejarlos fuera: TetrisVS, vs.js). */
+   Sprint (40 líneas contra el reloj), Ultra (dos minutos) y la Batalla ELO
+   (tú contra tres bots de tu nivel, todos contra todos; la tabla es el ELO
+   de cada uno, suba o baje: TetrisVS, vs.js, versión 4). */
 (() => {
   'use strict';
   const TM = window.TetrisMotor, FX = window.TetrisFX, TV = window.TetrisVS;
@@ -12,7 +12,11 @@
   /* La cuenta entra en la semilla de cada partida (TM.semillaDe): la
      prueba de un récord no le sirve a otra persona. */
   const CUENTA = new URLSearchParams(location.search).get('cuenta') || 'local';
-  const NOMBRE = { maraton: 'Maratón', sprint: 'Sprint', ultra: 'Ultra', bots: 'VS Bots' };
+  const NOMBRE = { maraton: 'Maratón', sprint: 'Sprint', ultra: 'Ultra', elo: 'Batalla ELO' };
+  /* ¿Se guarda en una cuenta? Solo dentro de Juegos y con sesión: el ELO de
+     un invitado (o de esta página abierta suelta) vive solo en el navegador. */
+  const PARAMS = new URLSearchParams(location.search);
+  const CONECTADO = window.parent !== window && PARAMS.get('invitado') !== '1' && CUENTA !== 'invitado' && CUENTA !== 'local';
   /* Los colores de los tres bots (miniatura, nombre y aviso de ataque). */
   const COLOR_BOT = ['#ff9f43', '#2fd3e8', '#ff4fa3'];
   /* El tuyo: tus misiles y la diana sobre tu objetivo. */
@@ -20,15 +24,23 @@
 
   let guardado = {};
   try { guardado = JSON.parse(localStorage.getItem(CLAVE) || '{}') || {}; } catch (_) { /* Storage es opcional. */ }
-  let modo = NOMBRE[guardado.modo] ? guardado.modo : 'maraton';
-  let dif = TV.DIFS.includes(guardado.dif) ? guardado.dif : 'facil';
+  /* El VS Bots de tres dificultades se reemplazó por la Batalla ELO. */
+  let modo = guardado.modo === 'bots' ? 'elo' : NOMBRE[guardado.modo] ? guardado.modo : 'maraton';
   let sonido = guardado.sonido !== false;
   const records = guardado.records || {};
-  const guarda = () => { try { localStorage.setItem(CLAVE, JSON.stringify({ modo, dif, sonido, records })); } catch (_) { /* nada */ } };
-  /* La tabla en juego: en VS Bots, una por dificultad. */
-  const tabla = () => modo === 'bots' ? `bots-${dif}` : modo;
-  /* En Sprint y en VS Bots compite el tiempo (menos es mejor). */
-  const porTiempo = () => modo === 'sprint' || modo === 'bots';
+  /* El ELO de esta cuenta en este navegador: `elo`, `j` (partidas jugadas,
+     lo que la tabla guarda como `tiempo`), los números para el panel y
+     `enCurso` = {j, elo} mientras se juega una batalla: si la página se
+     cierra o se recarga a medias, al volver cuenta como último puesto (si
+     no, recargar sería elegir otra vez la misma partida sabiendo las piezas). */
+  const ELO0 = () => ({ elo: TV.ELO_INICIAL, j: 0, mejor: TV.ELO_INICIAL, gano: 0, podios: 0, racha: 0, mejorRacha: 0, ult: [], enCurso: null });
+  let elo = Object.assign(ELO0(), guardado.elo && typeof guardado.elo === 'object' ? guardado.elo : {});
+  if (!Number.isSafeInteger(elo.elo) || !Number.isSafeInteger(elo.j)) elo = ELO0();
+  const guarda = () => { try { localStorage.setItem(CLAVE, JSON.stringify({ modo, sonido, records, elo })); } catch (_) { /* nada */ } };
+  const tabla = () => modo;
+  /* En Sprint compite el tiempo (menos es mejor). */
+  const porTiempo = () => modo === 'sprint';
+  const esElo = () => modo === 'elo';
 
   /* `g` graba la partida (TM.grabadora); `resto` es el tiempo real que
      aún no llega a un paso entero; `pared` mide, con el reloj del
@@ -59,15 +71,24 @@
 
   const reloj = ms => { const t = Math.max(0, ms) / 1000, f = porTiempo(); return `${Math.floor(t / 60)}:${(t % 60).toFixed(f ? 2 : 0).padStart(f ? 5 : 2, '0')}`; };
   const cat = () => `club-tetris-${tabla()}`;
-  const mejor = r => porTiempo() ? (r?.tiempo ? reloj(r.tiempo) : '—') : (r?.puntos ? String(r.puntos) : '—');
+  const mejor = r => esElo() ? String(elo.elo) : porTiempo() ? (r?.tiempo ? reloj(r.tiempo) : '—') : (r?.puntos ? String(r.puntos) : '—');
   function mejora(r) {
+    if (esElo()) return false;
     const a = records[tabla()];
     if (porTiempo()) return !a?.tiempo || r.tiempo < a.tiempo;
     return !a?.puntos || r.puntos > a.puntos;
   }
   window.addEventListener('club-record', e => {
     const d = e.detail; if (!d || d.categoria !== cat()) return;
+    if (d.categoria === 'club-tetris-elo') return eloDeNube(d);
     if (mejora(d)) { records[tabla()] = { puntos: d.puntos, tiempo: d.tiempo }; guarda(); pintaDatos(); }
+  });
+  /* La tabla del ELO llegó (con tu fila o sin ella): desde ahí se sabe de
+     qué ELO partes, y se puede jugar. */
+  window.addEventListener('club-tabla', e => {
+    const d = e.detail; if (!d || d.categoria !== 'club-tetris-elo') return;
+    if (d.propio) eloDeNube(d.propio);
+    nubeLista = true; revisaAbandono(); ponElo();
   });
 
   /* ---------- sonido ---------- */
@@ -80,13 +101,20 @@
         const c = new A(), m = c.createGain(), mu = c.createGain(), fx = c.createGain();
         m.gain.value = .6; mu.gain.value = .45; fx.gain.value = .75;
         mu.connect(m); fx.connect(m); m.connect(c.destination);
-        audio = { ctx: c, fx, rep: new window.Chip.Reproductor(c, mu, window.Temas.temas.neon), son: FX.crearSonido(c, fx) };
+        /* Dos temas: «Neón 84» para jugar solo y «Batalla de bloques» (168,
+           con bombeo) para la Batalla ELO. */
+        const T = window.Temas.temas;
+        audio = { ctx: c, fx, mu, tema: 'neon', reps: {}, son: FX.crearSonido(c, fx) };
+        audio.repDe = k => audio.reps[k] || (audio.reps[k] = new window.Chip.Reproductor(c, mu, T[k] || T.neon));
+        audio.rep = audio.repDe('neon');
       }
       if (audio?.ctx.state === 'suspended') audio.ctx.resume().catch(() => {});
     } catch (_) { audio = null; }
   }
   function musica() {
     if (!audio) return;
+    const quiere = esElo() ? 'tetris-batalla' : 'neon';
+    if (audio.tema !== quiere) { audio.rep.detener(); audio.tema = quiere; audio.rep = audio.repDe(quiere); fresco = true; sonando = false; }
     const r = audio.rep;
     if (!sonido || estado !== 'jugando' || audio.ctx.state !== 'running') {
       if (sonando || r.voces.size) r.detener();
@@ -95,7 +123,14 @@
     if (fresco) { r.reinicia(); fresco = false; }
     sonando = true;
     const alto = altura();
-    r.tempo = 1 + Math.min(.12, (s.nivel - 1) * .01) + (alto > 14 ? .06 : 0);
+    if (esElo() && g?.m) {
+      /* La batalla aprieta: el tempo sube con el nivel y la furia, y el
+         arpegio entra cuando la pila sube, te apuntan o la furia ya pega. */
+      const fu = g.m.furia(), ap = [1, 2, 3].filter(i => g.m.fuera[i] < 0 && g.m.objetivo[i] === 0).length;
+      r.tempo = 1 + Math.min(.1, (s.nivel - 1) * .008) + (fu > 100 ? .03 : 0) + (alto > 14 ? .05 : 0);
+      r.capas.arp = alto > 10 || ap >= 2 || fu > 100 ? 1 : 0;
+      r.capas.lead = alto > 16 ? .7 : 1;
+    } else r.tempo = 1 + Math.min(.12, (s.nivel - 1) * .01) + (alto > 14 ? .06 : 0);
     try { r.tick(.2); } catch (_) { /* el sonido nunca bloquea */ }
   }
   /* Los efectos suenan con el motor de fx.js (el pozo como instrumento),
@@ -117,14 +152,17 @@
 
   /* ---------- partida ---------- */
   function empieza() {
+    if (esElo() && !eloListo()) return;
     iniciaAudio();
     let sal = (Math.random() * 2 ** 32) >>> 0;
     try { sal = crypto.getRandomValues(new Uint32Array(1))[0]; } catch (_) { /* con Math.random basta */ }
     const alJugar = a => { if ((a === 'izq' || a === 'der') && s && s.p) efecto('mueve', s.p.x); };
-    /* VS Bots graba igual, pero con el mundo de cuatro pozos de vs.js. */
-    g = modo === 'bots' ? TV.grabadora({ cuenta: CUENTA, sal, dif, alJugar }) : TM.grabadora({ cuenta: CUENTA, sal, modo, alJugar });
+    /* La Batalla ELO graba igual, pero con el mundo de cuatro pozos de vs.js
+       y la sal que le toca a esta partida (sale de la cuenta y de `j`). */
+    g = esElo() ? TV.grabadora({ cuenta: CUENTA, elo: { j: elo.j, elo: elo.elo }, alJugar }) : TM.grabadora({ cuenta: CUENTA, sal, modo, alJugar });
     s = g.s;
-    rivalesFirma = ''; batallaFirma = ''; feed = [];
+    rivalesFirma = ''; batallaFirma = ''; feed = []; furiaVista = 100; $('sello').className = 'tt-sello-grande';
+    $('capaElo').hidden = true; avisoAbandono = '';
     fx = nuevosEfectos();
     pulsos = null;
     mando.suelta();
@@ -152,30 +190,25 @@
     estado = 'jugando'; fresco = true; ultimo = 0; resto = 0; pared = 0; paredAntes = 0;
     pulsos = TM.registroTeclas(performance.now());
     mando.suelta();
+    /* Desde el «¡YA!» la batalla cuenta: si no se termina, es el último puesto. */
+    if (esElo()) { elo.enCurso = { j: elo.j, elo: elo.elo }; guarda(); }
+    document.getElementById('tt').classList.add('en-batalla');
   }
   function termina(gano) {
     estado = 'fin';
     inmersivo(false);
     bloqueaModos(false);
     mando.suelta();
-    const bots = modo === 'bots';
-    const r = { puntos: bots ? TV.RIVALES : s.puntos, tiempo: Math.max(1, Math.round(s.tiempo)) };
-    const vale = modo === 'sprint' || bots ? gano : r.puntos >= 1;
+    document.getElementById('tt').classList.remove('en-batalla');
+    if (esElo()) return terminaElo(gano);
+    const r = { puntos: s.puntos, tiempo: Math.max(1, Math.round(s.tiempo)) };
+    const vale = modo === 'sprint' ? gano : r.puntos >= 1;
     const nuevo = vale && mejora(r);
     if (nuevo) { antesDelRecord = { tabla: tabla(), cat: cat(), r: records[tabla()] }; records[tabla()] = r; guarda(); }
     if (vale) window.Club?.result({ categoria: cat(), puntos: modo === 'sprint' ? SPRINT : r.puntos, tiempo: r.tiempo },
       g.prueba({ w: Math.round(pared), k: pulsos.texto() }));
     efecto(nuevo ? 'record' : 'fin');
-    pintaRivales();
-    if (bots) {
-      const caidos = TV.derrotados(g.m);
-      capa(gano ? '¡Ganaste!' : 'Fuera',
-        gano ? `Los tres bots (${TV.NOMBRE_DIF[dif]}) fuera en ${reloj(r.tiempo)}${nuevo ? ' · ¡récord!' : ''}`
-          : `Dejaste fuera a ${caidos} de ${TV.RIVALES} · ${reloj(r.tiempo)}`,
-        'Otra vez');
-      pintaDatos();
-      return;
-    }
+    $('capaElo').hidden = true;
     capa(
       modo === 'sprint' ? (gano ? '¡40 líneas!' : 'Se llenó') : modo === 'ultra' && gano ? '¡Tiempo!' : 'Se acabó',
       modo === 'sprint' ? (gano ? `En ${reloj(r.tiempo)}${nuevo ? ' · ¡récord!' : ''}` : `${s.lineas} de ${SPRINT} líneas`)
@@ -183,6 +216,110 @@
       'Otra vez');
     pintaDatos();
   }
+  /* ---------- la Batalla ELO ---------- */
+  /* Los rangos, para que el número cuente algo: cada 200 puntos uno nuevo. */
+  const RANGOS = [[0, 'Hierro', '⚙️'], [800, 'Bronce', '🥉'], [1000, 'Plata', '🥈'], [1200, 'Oro', '🥇'], [1400, 'Platino', '💠'],
+    [1600, 'Diamante', '💎'], [1800, 'Maestro', '🔮'], [2000, 'Gran Maestro', '👑'], [2200, 'Leyenda', '🌟']];
+  function rango(e) {
+    let i = 0;
+    while (i < RANGOS.length - 1 && e >= RANGOS[i + 1][0]) i++;
+    const sig = RANGOS[i + 1];
+    return { nombre: RANGOS[i][1], icono: RANGOS[i][2], sig: sig ? sig[1] : '', prog: sig ? (e - RANGOS[i][0]) / (sig[0] - RANGOS[i][0]) : 1, falta: sig ? sig[0] - e : 0 };
+  }
+  /* Con sesión no se juega hasta saber el ELO de la nube (otro aparato pudo
+     jugar más partidas); si la página no contesta en unos segundos, se
+     sigue con el de aquí. */
+  let nubeLista = !CONECTADO;
+  if (CONECTADO) setTimeout(() => { if (!nubeLista) { nubeLista = true; revisaAbandono(); ponElo(); } }, 5000);
+  const eloListo = () => nubeLista && !elo.enCurso;
+  /* La fila de la nube manda si va más adelante (más partidas) o si va
+     igual con otro ELO; si va atrás, lo de aquí todavía no subió. */
+  function eloDeNube(f) {
+    if (!f || !Number.isSafeInteger(f.puntos) || !Number.isSafeInteger(f.tiempo)) return;
+    if (f.tiempo > elo.j || f.tiempo === elo.j && f.puntos !== elo.elo) {
+      if (estado === 'jugando' || estado === 'cuenta' || estado === 'pausa') return;
+      if (elo.enCurso && elo.enCurso.j < f.tiempo) elo.enCurso = null;
+      elo.elo = f.puntos; elo.j = f.tiempo; elo.mejor = Math.max(elo.mejor, f.puntos);
+      guarda(); ponElo(); pintaDatos();
+    }
+  }
+  /* Lo que se manda a la página con cada batalla: la fila nueva y su prueba. */
+  function mandaElo(nuevo, prueba) {
+    if (!CONECTADO) return;
+    window.Club?.result({ categoria: 'club-tetris-elo', puntos: nuevo, tiempo: elo.j }, prueba);
+  }
+  function apunta(delta, lugar) {
+    elo.ult = [{ d: delta, l: lugar }].concat(elo.ult || []).slice(0, 10);
+    if (lugar === 1) { elo.gano++; elo.racha = Math.max(1, (elo.racha > 0 ? elo.racha : 0) + 1); }
+    else elo.racha = lugar <= 2 ? Math.max(0, elo.racha) : Math.min(-1, (elo.racha < 0 ? elo.racha : 0) - 1);
+    if (lugar <= 2) elo.podios++;
+    elo.mejorRacha = Math.max(elo.mejorRacha || 0, elo.racha);
+    elo.mejor = Math.max(elo.mejor, elo.elo);
+  }
+  /* Una batalla que quedó a medias (se cerró o recargó la página después del
+     «¡YA!»): último puesto, con su prueba de abandono. */
+  function revisaAbandono() {
+    const c = elo.enCurso;
+    if (!c || !nubeLista || estado === 'jugando' || estado === 'cuenta' || estado === 'pausa') return;
+    elo.enCurso = null;
+    if (c.j !== elo.j || c.elo !== elo.elo) { guarda(); return; }
+    const ab = TV.pruebaAbandono(CUENTA, c.j, c.elo);
+    elo.elo = ab.nuevo; elo.j = c.j + 1;
+    apunta(ab.delta, 4);
+    guarda();
+    mandaElo(ab.nuevo, ab.prueba);
+    avisoAbandono = `La batalla anterior quedó a medias: cuenta como 4.º puesto (${ab.delta} ELO).`;
+    ponElo();
+  }
+  let avisoAbandono = '';
+  function terminaElo(gano) {
+    const r = g.resultado(gano), antes = elo.elo;
+    elo.elo = r.nuevo; elo.j = g.m.emp.j + 1; elo.enCurso = null;
+    apunta(r.delta, r.lugar);
+    guarda();
+    mandaElo(r.nuevo, g.prueba({ w: Math.round(pared), k: pulsos.texto() }));
+    efecto(r.lugar === 1 ? 'record' : 'fin');
+    pintaRivales();
+    const ra = rango(antes), rn = rango(r.nuevo);
+    const lugarTxt = ['', '¡1.º! Ganaste', '2.º puesto', '3.º puesto', '4.º puesto'][r.lugar];
+    capa(r.lugar === 1 ? '¡Victoria!' : lugarTxt, `${r.lugar === 1 ? 'Los tres bots fuera' : `Quedaste ${r.lugar}.º de 4`} · ${reloj(Math.round(s.tiempo))} · ${s.lineas} líneas · ${g.m.enviadas[0]} enviadas`, 'Siguiente batalla');
+    const ce = $('capaElo');
+    ce.hidden = false;
+    ce.dataset.signo = r.delta > 0 ? 'mas' : r.delta < 0 ? 'menos' : '';
+    ce.innerHTML = `<span class="tt-capa-elo-n"><b data-elo>${antes}</b><em>${r.delta >= 0 ? '+' : ''}${r.delta}</em></span>` +
+      `<small>${rn.icono} ${rn.nombre}${rn.nombre !== ra.nombre ? (r.nuevo > antes ? ' · ¡subiste de rango!' : ' · bajaste de rango') : rn.sig ? ` · faltan ${rn.falta} para ${rn.sig}` : ''}</small>`;
+    /* El número cuenta hasta el nuevo ELO. */
+    const b = ce.querySelector('[data-elo]'), t0 = performance.now(), dura = 900;
+    const sube = t => { const k = Math.min(1, (t - t0) / dura); b.textContent = Math.round(antes + (r.nuevo - antes) * (1 - Math.pow(1 - k, 3))); if (k < 1 && !ce.hidden) requestAnimationFrame(sube); };
+    requestAnimationFrame(sube);
+    pintaDatos(); ponElo();
+  }
+  /* El panel de arriba: tu ELO, tu rango, tus números y la próxima batalla
+     (los rivales y lo que ganarías o perderías en cada puesto). Sale del
+     emparejamiento, que no cambia al recargar. */
+  let eloFirma = '';
+  function ponElo() {
+    const panel = $('eloPanel');
+    if (!esElo()) { panel.hidden = true; return; }
+    panel.hidden = false;
+    const emp = TV.emparejamiento(CUENTA, elo.j, elo.elo), ra = rango(elo.elo);
+    const f = [elo.elo, elo.j, nubeLista, !!elo.enCurso, avisoAbandono, estado === 'menu' || estado === 'fin'].join('|');
+    if (f === eloFirma) return; eloFirma = f;
+    $('eloYo').textContent = elo.elo;
+    $('eloRango').textContent = ra.nombre + (ra.sig ? ` · ${ra.falta} para ${ra.sig}` : '');
+    $('eloInsignia').textContent = ra.icono;
+    $('eloProg').style.width = Math.round(ra.prog * 100) + '%';
+    const racha = elo.racha > 1 ? ` · 🔥 racha de ${elo.racha}` : elo.racha < -1 ? ` · ❄ ${-elo.racha} sin podio` : '';
+    $('eloStats').textContent = elo.j ? `${elo.j} ${elo.j === 1 ? 'batalla' : 'batallas'} · ${elo.gano} ${elo.gano === 1 ? 'victoria' : 'victorias'} · máx. ${elo.mejor}${racha}` : 'Todos parten con 1000. Gana batallas para subir de rango.';
+    $('eloK').textContent = elo.j < 15 ? `· calibrando (${elo.j < 5 ? 'cuenta doble' : 'cuenta más'})` : '';
+    $('eloRivales').innerHTML = emp.bots.map((b, i) => `<div class="tt-elo-rival" style="--c:${COLOR_BOT[i]}"><b>${b.nombre}</b><span>${b.elo}</span><small>${b.rol}</small><em>${b.lema}</em></div>`).join('');
+    const lug = ['1.º', '2.º', '3.º', '4.º'];
+    $('eloPremios').innerHTML = emp.delta.map((d, i) => `<span class="${d > 0 ? 'mas' : d < 0 ? 'menos' : ''}"><small>${lug[i]}</small><b>${d >= 0 ? '+' : ''}${d}</b><i>${emp.nuevos[i]}</i></span>`).join('');
+    $('eloNota').textContent = avisoAbandono || (!nubeLista ? 'Cargando tu ELO de la cuenta…' : !CONECTADO ? 'Sin sesión, tu ELO se queda en este navegador y no entra en la clasificación.' :
+      'Recargar no cambia la batalla. Si la dejas a medias, cuenta como 4.º.');
+    $('jugar').disabled = (estado === 'menu' || estado === 'fin') && !eloListo();
+  }
+
   /* Si la página no acepta la partida, el récord local tampoco cuenta. */
   let antesDelRecord = null;
   window.addEventListener('club-rechazo', e => {
@@ -195,7 +332,7 @@
   });
   function capa(t, p, b) {
     $('capaT').innerHTML = `${t}<span>.</span>`.replace(/([.!])<span>\.<\/span>$/, '$1');
-    $('capaP').textContent = p; $('jugar').textContent = b; $('capa').hidden = false;
+    $('capaP').textContent = p; $('jugar').textContent = b; $('jugar').disabled = false; $('capa').hidden = false;
   }
   function pausa() {
     if (estado === 'cuenta') { estado = 'pausa'; porLargar = true; cartel.limpia(); mando.suelta(); inmersivo(false); capa('Pausa', `${nombreModo()} · aún no empieza`, 'Seguir'); }
@@ -207,8 +344,8 @@
      con los datos encima y los botones abajo; en pausa y al terminar vuelve
      el menú. En PC Club.celular() es falso y no cambia nada. */
   function inmersivo(v) { window.Club?.inmersivo?.(v); }
-  function bloqueaModos(b) { document.querySelectorAll('[data-modo],[data-dif]').forEach(x => { x.disabled = b; }); }
-  const nombreModo = () => modo === 'bots' ? `VS Bots ${TV.NOMBRE_DIF[dif]}` : NOMBRE[modo];
+  function bloqueaModos(b) { document.querySelectorAll('[data-modo]').forEach(x => { x.disabled = b; }); }
+  const nombreModo = () => NOMBRE[modo];
 
   function acciones(a) {
     if (a === 'pausa') return pausa();
@@ -293,26 +430,21 @@
     if (estado === 'jugando' || estado === 'pausa' || estado === 'cuenta') return;
     modo = b.dataset.modo; guarda(); ponModo();
   }));
-  document.querySelectorAll('[data-dif]').forEach(b => b.addEventListener('click', () => {
-    if (estado === 'jugando' || estado === 'pausa' || estado === 'cuenta') return;
-    dif = b.dataset.dif; guarda(); ponModo();
-  }));
   const LEMA = {
     sprint: 'Cuarenta líneas, lo más rápido que puedas.', ultra: 'Dos minutos: todos los puntos que quepan.',
     maraton: 'Completa filas. Que no llegue arriba.',
-    bots: { facil: 'Tres bots tranquilos, que se equivocan seguido. Lo que limpias le cae a tu objetivo.',
-      medio: 'Píxel caza al que va ganando, Turbo remata al que va perdiendo y Glitch no olvida quién le pegó. Elige a quién atacas.',
-      dificil: 'Los tres, rápidos y casi sin errores, cada uno con su cabeza. Sobrevive y déjalos fuera.' }
+    elo: 'Tú contra tres bots de tu nivel, todos contra todos. Lo que limpias le cae a tu objetivo; desde el minuto, la basura pega cada vez más fuerte.'
   };
   function ponModo() {
     document.querySelectorAll('[data-modo]').forEach(x => x.classList.toggle('activo', x.dataset.modo === modo));
-    document.querySelectorAll('[data-dif]').forEach(x => x.classList.toggle('activo', x.dataset.dif === dif));
-    const vs = modo === 'bots';
-    $('difs').hidden = !vs; $('rivales').hidden = !vs; $('tt').classList.toggle('vs', vs);
+    const vs = esElo();
+    $('rivales').hidden = !vs; $('tt').classList.toggle('vs', vs);
     $('batalla').hidden = true; pozo.parentElement.dataset.apuntan = 0;
     window.Club?.category(cat());
     s = null; g = null; estado = 'menu'; inmersivo(false); rivalesFirma = ''; batallaFirma = ''; feed = [];
-    capa(nombreModo(), vs ? `${LEMA.bots[dif]} Gana el último en pie; compite el tiempo.` : LEMA[modo], 'Jugar');
+    $('capaElo').hidden = true; $('jugar').disabled = false;
+    capa(nombreModo(), LEMA[modo], vs ? 'Batallar' : 'Jugar');
+    eloFirma = ''; ponElo();
     pintaDatos(); pinta(); pintaRivales();
   }
 
@@ -321,12 +453,15 @@
   let datosFirma = '';
   function pintaDatos() {
     const t = !s ? 0 : modo === 'ultra' ? ULTRA_MS - s.tiempo : s.tiempo;
-    const bots = modo === 'bots';
+    const bots = esElo();
     const enPie = bots ? (g?.m ? TV.RIVALES - TV.derrotados(g.m) : TV.RIVALES) : 0;
-    const f = [tabla(), s?.puntos, enPie, s?.lineas, s?.nivel, reloj(t), mejor(records[tabla()])].join('|');
+    const fu = bots && g?.m ? g.m.furia() : 100;
+    const f = [tabla(), s?.puntos, enPie, s?.lineas, s?.nivel, reloj(t), mejor(records[tabla()]), fu].join('|');
     if (f === datosFirma) return; datosFirma = f;
     $('etqA').textContent = bots ? 'Bots en pie' : 'Puntos';
     $('hudEtqA').textContent = bots ? 'Bots' : 'Pts';
+    document.querySelector('.tt-rec small').textContent = bots ? 'Tu ELO' : 'Récord';
+    $('hudFuria').textContent = '×' + (fu / 100).toLocaleString('es', { maximumFractionDigits: 1 });
     $('datoA').textContent = bots ? enPie : s ? s.puntos : 0;
     $('datoL').textContent = s ? (modo === 'sprint' ? `${s.lineas}/${SPRINT}` : s.lineas) : 0;
     $('datoN').textContent = s ? s.nivel : 1;
@@ -340,7 +475,7 @@
     $('hudR').textContent = $('record').textContent;
   }
   function pinta() {
-    if (s) fx.pinta(cx, s, modo === 'bots' ? { pendiente: s.fin ? 0 : TM.pendiente(s) } : undefined);
+    if (s) fx.pinta(cx, s, esElo() ? { pendiente: s.fin ? 0 : TM.pendiente(s) } : undefined);
     else { cx.fillStyle = '#0b0f1a'; cx.fillRect(0, 0, pozo.width, pozo.height); }
     fx.sacude(pozo);
     cxG.clearRect(0, 0, 100, 70);
@@ -375,11 +510,14 @@
      Lo único que sale de aquí es tu cambio de objetivo, que va como una
      acción más (`g.pide('apunta2')`, `'objetivo'`) y queda en la prueba. */
   let rivalesFirma = '', alertaT = 0, batallaFirma = '', feed = [];
-  const nombreBot = i => TV.NOMBRES[i - 1];
+  /* Los nombres, roles y ELO de los rivales salen del emparejamiento (en el
+     menú, el de la próxima batalla; jugando, el del mundo). */
+  const empVista = () => g?.m?.emp || (esElo() ? TV.emparejamiento(CUENTA, elo.j, elo.elo) : null);
+  const nombreBot = i => { const e = empVista(); return e ? e.bots[i - 1].nombre : TV.NOMBRES[i - 1]; };
   /* Cada bot es alguien (vs.js, PERSONAS): su rol, el porqué de su
      objetivo y su ánimo, que es lo que hace que no se sienta un «si pasa
      esto, haz aquello». Solo se lee: nada de aquí decide nada. */
-  const rolBot = i => TV.PERSONAS[i].rol;
+  const rolBot = i => { const e = empVista(); return e ? `${e.bots[i - 1].rol} · ${e.bots[i - 1].elo}` : TV.PERSONAS[i].rol; };
   const PORQUE = { debil: 'huele sangre', amenaza: 'frena al peligroso', lider: 'va por el líder', rencor: 'venganza',
     devuelve: 'devuelve el golpe', monton: 'se suma al ataque', corazonada: 'corazonada' };
   /* La cara del ánimo: lo que más pesa de estrés, enojo y confianza. */
@@ -398,9 +536,9 @@
   const teclaObjetivo = () => (TM.leeTeclas().objetivo || []).map(TM.nombreTecla).join(' / ') || '—';
   function pintaRivales() {
     const cont = $('rivales');
-    if (modo !== 'bots') return;
+    if (!esElo()) return;
     const m = g?.m;
-    const firma = [dif, m ? m.fuera.map(k => k < 0 ? 1 : 0).join('') : '---'].join('|');
+    const firma = [elo.j, elo.elo, !!m, m ? m.fuera.map(k => k < 0 ? 1 : 0).join('') : '---'].join('|');
     if (firma !== rivalesFirma) {
       rivalesFirma = firma;
       cont.innerHTML = [1, 2, 3].map(i => `<div class="tt-rival${m && m.fuera[i] >= 0 ? ' fuera' : ''}" data-i="${i}" style="--c:${COLOR_BOT[i - 1]}" title="Atacar a ${nombreBot(i)}">` +
@@ -413,7 +551,7 @@
       if (!el) continue;
       const p = m?.pozos[i], vivo = !!(m && m.fuera[i] < 0);
       TM.pintaResumen(el.querySelector('canvas').getContext('2d'), p ? TM.resumen(p) : '', { celda: 9, muerto: !!(m && m.fuera[i] >= 0) });
-      const txt = p ? `${p.lineas} lín · ${m.enviadas[i]} env` : TV.NOMBRE_DIF[dif];
+      const txt = p ? `${p.lineas} lín · ${m.enviadas[i]} env` : '';
       const d = el.querySelector('.dat');
       if (d.textContent !== txt) d.textContent = txt;
       const jugando = estado === 'jugando' || estado === 'pausa';
@@ -442,9 +580,14 @@
     const obj = m && m.fuera[0] < 0 ? m.objetivo[0] : -1;
     const ap = m ? [1, 2, 3].filter(i => m.fuera[i] < 0 && m.objetivo[i] === 0) : [];
     $('pozo').parentElement.dataset.apuntan = jugando && estado !== 'fin' ? ap.length : 0;
-    const f = [jugando, obj, ap.join(''), feed.map(x => x.id).join(','), m ? m.ko[0] : 0].join('|');
+    const vivos = m ? m.vivos().length : 0, fu = m ? m.furia() : 100;
+    const f = [jugando, obj, ap.join(''), feed.map(x => x.id).join(','), m ? m.ko[0] : 0, vivos, fu].join('|');
     if (f === batallaFirma) return; batallaFirma = f;
     $('batalla').hidden = !jugando;
+    $('batVivos').innerHTML = `<b>${vivos}</b> en pie`;
+    $('batFuria').innerHTML = fu > 100 ? `🔥 Furia <b>×${(fu / 100).toLocaleString('es', { maximumFractionDigits: 1 })}</b>` : '<span class="tt-calma">🔥 Furia en 1:00</span>';
+    $('batFuria').classList.toggle('arde', fu > 100);
+    $('tt').dataset.furia = fu >= 200 ? 3 : fu >= 150 ? 2 : fu > 100 ? 1 : 0;
     $('hudObj').textContent = obj > 0 ? nombreBot(obj) : '—';
     $('hudObj').style.color = obj > 0 ? COLOR_BOT[obj - 1] : '';
     $('batObj').innerHTML = obj > 0 ? `🎯 Atacas a ${chip(obj)} <small>cambia con ${teclaObjetivo()} o tocando un rival</small>` : '🎯 Sin objetivo';
@@ -497,7 +640,14 @@
     el.classList.remove('ve'); void el.offsetWidth; el.classList.add('ve');
     clearTimeout(alertaT); alertaT = setTimeout(() => el.classList.remove('ve'), ms || 1700);
   }
-  let alertaHasta = 0;
+  let alertaHasta = 0, furiaVista = 100, selloT = 0;
+  /* El sello grande en medio del pozo: K.O., la furia, el puesto final. */
+  function sello(txt, c, sub) {
+    const el = $('sello');
+    el.innerHTML = `<b style="--c:${c}">${txt}</b>${sub ? `<small>${sub}</small>` : ''}`;
+    el.className = 'tt-sello-grande'; void el.offsetWidth; el.className = 'tt-sello-grande ve';
+    clearTimeout(selloT); selloT = setTimeout(() => { el.className = 'tt-sello-grande'; }, 1500);
+  }
   function vsEventos() {
     const m = g.m;
     for (const c of m.cambios.splice(0)) {
@@ -523,10 +673,13 @@
     const kos = m.kos.splice(0), conKo = new Set(kos.map(k => k.a));
     for (const k of kos) {
       anotaFeed(`💀 ${chip(k.de)} deja fuera a ${chip(k.a)}`);
-      if (k.de === 0) { avisa(`¡KO a ${nombreBot(k.a)}!`, 'ko'); efecto('record'); }
-      else if (k.a !== 0) avisa(`¡${nombreBot(k.a)} fuera! KO de ${nombreBot(k.de)}`, 'ko');
+      if (k.de === 0) { sello('K.O.', COLOR_TU, `a ${nombreBot(k.a)}`); efecto('ko', true); }
+      else if (k.a !== 0) { avisa(`¡${nombreBot(k.a)} fuera! KO de ${nombreBot(k.de)}`, 'ko'); efecto('ko', false); }
     }
-    for (const i of m.caidas.splice(0)) if (i > 0 && !conKo.has(i)) { anotaFeed(`💀 ${chip(i)} se ahogó solo`); avisa(`¡${nombreBot(i)} fuera!`, 'ko'); efecto('nivel'); }
+    for (const i of m.caidas.splice(0)) if (i > 0 && !conKo.has(i)) { anotaFeed(`💀 ${chip(i)} se ahogó solo`); avisa(`¡${nombreBot(i)} fuera!`, 'ko'); efecto('ko', false); }
+    /* La furia sube: cartel, sirena y la escena se calienta. */
+    const fu = m.furia();
+    if (fu > furiaVista) { furiaVista = fu; sello(`FURIA ×${(fu / 100).toLocaleString('es', { maximumFractionDigits: 1 })}`, '#ff7a3d', fu === 120 ? 'la basura pega más fuerte' : ''); efecto('furia'); }
   }
 
   function bucle(t) {
@@ -553,10 +706,63 @@
     latido(dt);
     musica();
     pinta(); pintaDatos();
-    if (modo === 'bots' && estado !== 'menu') pintaRivales();
+    if (esElo() && estado !== 'menu') pintaRivales();
+    peligro();
   }
+
+  /* El borde del pozo late en rojo con la pila cerca del techo (y más con
+     basura en camino): `data-peligro` 0–3. */
+  function peligro() {
+    const a = estado === 'jugando' && s ? altura() : 0, pend = s && esElo() ? TM.pendiente(s) : 0;
+    const n = a >= 17 ? 3 : a >= 14 || a >= 11 && pend >= 4 ? 2 : a >= 11 ? 1 : 0;
+    const caja = pozo.parentElement;
+    if (caja.dataset.peligro !== String(n)) caja.dataset.peligro = n;
+  }
+
+  /* ---------- pantalla completa ----------
+     ⛶ (en el pie y en la barra del pozo) o la tecla F: pide pantalla
+     completa para el documento, que dentro de Juegos es el iframe (se crea
+     con `allow="fullscreen"`). Mientras dura, `html.tt-pleno` deja solo el
+     juego, a toda la altura. Donde el navegador no la tiene (iPhone) el
+     botón no aparece: ahí está el modo celular. Esc la cierra el navegador
+     sin pasarnos la tecla, así que salir de ella jugando pone la pausa. */
+  const docPc = document.documentElement;
+  const hayPc = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled) && !!(docPc.requestFullscreen || docPc.webkitRequestFullscreen);
+  const enPc = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  function alternaPc() {
+    try {
+      const f = enPc() ? (document.exitFullscreen || document.webkitExitFullscreen) : (docPc.requestFullscreen || docPc.webkitRequestFullscreen);
+      const r = f && f.call(enPc() ? document : docPc, { navigationUI: 'hide' });
+      if (r && r.catch) r.catch(() => {});
+    } catch (_) { /* el navegador no dejó: se sigue en ventana */ }
+  }
+  function pintaPc() {
+    const si = enPc();
+    docPc.classList.toggle('tt-pleno', si);
+    for (const b of document.querySelectorAll('.tt-pleno-btn')) {
+      b.hidden = !hayPc;
+      b.setAttribute('aria-pressed', String(si));
+      b.title = (si ? 'Salir de pantalla completa' : 'Pantalla completa') + ' (F)';
+      b.textContent = b.id === 'hudPleno' ? (si ? '🗗' : '⛶') : (si ? '🗗 Salir de pantalla completa' : '⛶ Pantalla completa');
+    }
+  }
+  for (const b of document.querySelectorAll('.tt-pleno-btn')) b.addEventListener('click', () => { b.blur(); alternaPc(); pozo.focus(); });
+  const alCambiarPc = () => { const antes = docPc.classList.contains('tt-pleno'); pintaPc(); if (antes && !enPc() && estado === 'jugando') pausa(); };
+  document.addEventListener('fullscreenchange', alCambiarPc);
+  document.addEventListener('webkitfullscreenchange', alCambiarPc);
+  document.addEventListener('keydown', e => {
+    if (e.code !== 'KeyF' || e.repeat || configurando || e.ctrlKey || e.metaKey || e.altKey || !hayPc) return;
+    if (e.target.closest?.('input,textarea,select')) return;
+    if (mando.accionDe('KeyF')) return;   // si alguien puso F en una acción, manda la acción
+    alternaPc();
+  });
+  pintaPc();
 
   $('sonido').textContent = sonido ? '🔊' : '🔈';
   ponModo();
+  /* Una batalla que quedó a medias se cobra al saber el ELO de la nube; para
+     eso el juego abre en la Batalla ELO. */
+  if (elo.enCurso && !esElo()) { modo = 'elo'; guarda(); ponModo(); }
+  revisaAbandono(); ponElo();
   requestAnimationFrame(bucle);
 })();

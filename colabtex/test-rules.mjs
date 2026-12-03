@@ -706,6 +706,22 @@ console.log("— Monedas: partidas del club y podios —");
   await denied("B no borra las pruebas de A", () => remove(ref(db, `soloPruebas/club-bbtan-rondas/${ua.uid}/partidaA0`)));
   await loginAs(A);
   await allowed("A borra su prueba que ya no respalda la fila", () => remove(ref(db, `soloPruebas/club-bbtan-rondas/${ua.uid}/partidaA0`)));
+  // la Batalla ELO de Tetris: la fila se reescribe en cada partida, suba o baje, pero de a poco
+  const E = "club-tetris-elo";
+  const filaElo = (puntos, tiempo, partida) => set(ref(db, `soloRanks/${E}/${ua.uid}`), { nombre: "A", puntos, tiempo, partida });
+  for (const k of ["eloA1", "eloA2", "eloA3", "eloA4", "eloA5"]) await prueba(E, k, {});
+  await denied("el ELO no arranca en 1500", () => filaElo(1500, 1, "eloA1"));
+  await allowed("A guarda su primer ELO", () => filaElo(1040, 1, "eloA1"));
+  await allowed("y lo baja en la partida siguiente", () => filaElo(995, 2, "eloA2"));
+  await denied("pero no reescribe la misma partida", () => filaElo(990, 2, "eloA3"));
+  await denied("ni vuelve a una partida anterior", () => filaElo(1000, 1, "eloA3"));
+  await denied("ni salta más de 100 por partida", () => filaElo(1200, 3, "eloA3"));
+  await denied("ni repite la prueba de la fila", () => filaElo(1000, 3, "eloA2"));
+  await allowed("dos partidas de una vez, hasta 200", () => filaElo(1150, 4, "eloA3"));
+  await denied("ni sale de 100–4000", () => filaElo(50, 5, "eloA4"));
+  await denied("el ELO no cobra podios", () => cobra("eloA3", { c: E, p: 1, q: "usuarioOtro1" }));
+  await allowed("A borra la prueba de su ELO anterior", () => remove(ref(db, `soloPruebas/${E}/${ua.uid}/eloA2`)));
+  await denied("pero no la de la fila de ahora", () => remove(ref(db, `soloPruebas/${E}/${ua.uid}/eloA3`)));
 }
 
 console.log("— PRODROP: re-roll —");

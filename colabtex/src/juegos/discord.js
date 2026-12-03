@@ -116,7 +116,7 @@ export function conRecord(filas, uid, dato) {
 
 const MODALIDADES = {
   easy: "Fácil", medium: "Medio", hard: "Difícil",
-  maraton: "Maratón", sprint: "Sprint (40 líneas)", ultra: "Ultra (2 min)", bots: "VS Bots",
+  maraton: "Maratón", sprint: "Sprint (40 líneas)", ultra: "Ultra (2 min)", bots: "VS Bots", elo: "Batalla ELO",
   classic: "Clásico", arcade: "Arcade", portals: "Portales", reloj: "Contrarreloj",
   espejo: "Espejo", laberinto: "Laberinto",
   10: "del 1 al 10", 20: "del 1 al 20", 30: "del 1 al 30", rondas: "ronda máxima",

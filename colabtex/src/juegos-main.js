@@ -2,7 +2,7 @@
    de que el SDK abra su primera conexión con la base. */
 import { crearMedidor, alDescargar, enMB } from "./consumo.js";
 import { crearSolo } from "./juegos/solo/club.js";
-import { esRachaClub, rachaClub, resultadoClub, mejorClub } from "./juegos/solo/club-datos.js";
+import { esRachaClub, rachaClub, resultadoClub, mejorClub, esEloClub } from "./juegos/solo/club-datos.js";
 import { VERIFICADORES, juegoDeCategoria, textoPrueba, pruebaGuardable, verificaClub, DE_INVITADO } from "./juegos/solo/verifica.js";
 import { crearFrontera } from "./juegos/frontera.js";
 import { crearAdmin } from "./juegos/admin.js";
@@ -2338,7 +2338,9 @@ const alResultadoClub = clave => (d, previa, prueba) => {
   if (clave === "prodefender") {
     const mas = monedasProdefender(d.categoria, d.puntos) - (previa ? monedasProdefender(d.categoria, previa.puntos) : 0);
     if (mas > 0) avisaMonedas("🛡️", `PRO DEFENDER · ronda ${d.puntos}`, "Una ronda más de tu récord en este reino", mas, "club");
-  } else marcaJugadaClub(clave);
+  /* Una Batalla ELO abandonada (se recargó a medias) cuenta en el ELO pero no
+     paga la partida: si pagara, empezar y recargar sería cobrar sin jugar. */
+  } else if (!(prueba && typeof prueba === "object" && prueba.ab)) marcaJugadaClub(clave);
   apuntaRepeticion(d, prueba);
   const antes = new Set(previa ? deMarca(clave, Object.assign({ categoria: d.categoria }, previa)) : []);
   for (const id of deMarca(clave, d)) if (!antes.has(id)) celebra(clave, id);
@@ -2352,6 +2354,10 @@ const alResultadoClub = clave => (d, previa, prueba) => {
    el puesto mejoró: repetir el segundo lugar con mejor tiempo no es
    noticia. El aviso nunca estorba al guardado. */
 async function guardaConPodio(categoria, uid, dato, anunciar = true) {
+  /* La Batalla ELO de Tetris se reescribe en cada partida, suba o baje: un
+     podio que se pierde y se recupera cada dos partidas no es noticia, no
+     paga y no va a la revisión de los administradores. */
+  if (esEloClub(categoria)) return fb.guardarSolo(categoria, uid, dato);
   const antes = await fb.leerSolo(categoria).catch(() => null);
   const res = await fb.guardarSolo(categoria, uid, dato);
   if (!antes || !res || !res.committed) return res;
@@ -2414,11 +2420,15 @@ async function guardaClub(categoria, uid, dato, prueba) {
         if (escrita) dato = Object.assign({}, dato, { puntos: Math.min(dato.puntos, (reg || prev).n) });
       }
     }
-    if (previa && (previa.puntos > dato.puntos || previa.puntos === dato.puntos && previa.tiempo <= dato.tiempo)) return { committed: false };
+    /* El ELO no guarda la mejor marca sino la última: solo se salta si la
+       fila ya va por esa partida o una posterior (otra pestaña la subió). */
+    if (esEloClub(categoria) ? previa && previa.tiempo >= dato.tiempo
+      : previa && (previa.puntos > dato.puntos || previa.puntos === dato.puntos && previa.tiempo <= dato.tiempo)) return { committed: false };
     await fb.guardarPruebaSolo(categoria, uid, dato.partida, VERIFICADORES[juego].PRUEBA, textoPrueba(pruebaGuardable(juego, prueba)) || "").catch(e => {
       if (!/permission/i.test(String(e && (e.code || e.message)))) throw e;
     });
-    if (VERIFICADORES[juego].UNA_PRUEBA) {
+    /* El ELO escribe una fila por partida: se queda solo la prueba de la última. */
+    if (VERIFICADORES[juego].UNA_PRUEBA || esEloClub(categoria)) {
       const res = await guardaConPodio(categoria, uid, dato);
       // la fila que quedó (la transacción la trae, se haya escrito o no)
       const fila = res && res.snapshot && typeof res.snapshot.val === "function" ? res.snapshot.val() : null;

@@ -1005,12 +1005,280 @@
   }
   /* ======== fin de la versión 3 ======== */
 
+  /* ======== Versión 4: la Batalla ELO (diciembre de 2026) ========
+
+     Reemplaza las tres dificultades fijas por un ELO. Todos parten con
+     1000; cada partida te empareja con tres bots de ELO parecido (uno algo
+     más débil, uno parejo y uno algo más fuerte, en orden al azar) y la
+     destreza de cada bot sale de su ELO: entre las anclas de `ANCLAS` se
+     interpola cada número del perfil (cuánto piensa, cuánto se equivoca,
+     cuánto mira la pieza siguiente…), así que un bot de 1300 juega un
+     poco mejor que uno de 1250. La personalidad (`PERSONAS_ELO`: las tres
+     de la versión 3 más la Muralla y el Caótico) y el nombre son al azar.
+
+     **El emparejamiento sale solo de la cuenta y de cuántas partidas llevas**
+     (`emparejamiento(cuenta, j, elo)`): recargar la página no cambia ni los
+     rivales ni lo que ganarías o perderías, y elegir otra sal no sirve,
+     porque el verificador la recalcula (`salElo`). Lo que se gana o se
+     pierde es el ELO de varios jugadores de toda la vida: contra cada bot,
+     lo que sacaste (1 si quedaste por encima, ½ si cayeron en el mismo
+     paso, 0 si debajo) menos lo que se esperaba (`esperado`, la curva
+     logística de 400 puntos, en milésimas enteras), todo por `K/3`. `K`
+     sale de tus partidas: 80 en las cinco primeras (el ELO de un nuevo se
+     acomoda rápido), 56 hasta la quince y 40 después.
+
+     Más rápida que la versión 3: el nivel sube cada 20 s (no 30) y desde el
+     minuto la basura pega más fuerte (`furia`: +20 % cada 20 s, hasta el
+     triple), como el «margin time» de los Tetris en línea. Así ninguna
+     batalla se eterniza.
+
+     Todo sigue entero y sembrado: la prueba `v:4` es la cuenta, `j`, el ELO
+     de antes (`r`) y tus jugadas, y `rehace` vuelve a jugar a los bots.
+     Cambiar cualquier número de aquí cambia el final de las pruebas `v:4`:
+     entonces toca una versión 5 y congelar esta. */
+  const ELO_INICIAL = 1000, ELO_MIN = 100, ELO_MAX = 4000;
+  const SUBE_CADA_ELO = 20000;
+  const FURIA_DESDE = 60000, FURIA_CADA = 20000, FURIA_PASO = 20, FURIA_TOPE = 300, ATAQUE_MAX_ELO = 16;
+  /* La destreza por ELO. 800 es el Fácil de la versión 3, 1200 el Medio y
+     1600 el Difícil; por debajo y por encima se sigue la tendencia. */
+  const ANCLAS = [
+    [400, { piensa: [110, 170], cada: [13, 21], rapido: [44, 9], mira: 0, ambicion: 1, umbral: 7, duda: 300, top: 5, torpe: 60,
+      desvio: 180, corrige: 300, sobregiro: 90, blando: 500, distrae: 80, criterio: 300, azar: 600 }],
+    [800, { piensa: [80, 130], cada: [10, 17], rapido: [36, 7], mira: 0, ambicion: 1, umbral: 8, duda: 220, top: 4, torpe: 30,
+      desvio: 130, corrige: 420, sobregiro: 70, blando: 350, distrae: 50, criterio: 500, azar: 400 }],
+    [1200, { piensa: [42, 72], cada: [6, 11], rapido: [17, 4], mira: 3, ambicion: 2, umbral: 10, duda: 110, top: 3, torpe: 6,
+      desvio: 80, corrige: 600, sobregiro: 45, blando: 120, distrae: 25, criterio: 800, azar: 150 }],
+    [1600, { piensa: [22, 38], cada: [4, 7], rapido: [9, 3], mira: 6, ambicion: 3, umbral: 12, duda: 30, top: 2, torpe: 0,
+      desvio: 28, corrige: 800, sobregiro: 25, blando: 0, distrae: 10, criterio: 1000, azar: 0 }],
+    [2000, { piensa: [15, 26], cada: [3, 5], rapido: [6, 2], mira: 8, ambicion: 3, umbral: 12, duda: 12, top: 2, torpe: 0,
+      desvio: 12, corrige: 900, sobregiro: 10, blando: 0, distrae: 4, criterio: 1000, azar: 0 }],
+    [2400, { piensa: [10, 18], cada: [2, 4], rapido: [4, 2], mira: 10, ambicion: 3, umbral: 13, duda: 4, top: 2, torpe: 0,
+      desvio: 5, corrige: 950, sobregiro: 4, blando: 0, distrae: 0, criterio: 1000, azar: 0 }]
+  ];
+  const mezclaEntera = (a, b, num, den) => a + Math.trunc((b - a) * num / den);
+  /* El perfil de un bot de ese ELO, interpolado entre las dos anclas que lo
+     rodean (enteros: `trunc`, nada de flotantes que cambien entre motores). */
+  function perfilElo(elo) {
+    const e = lim(elo | 0, ANCLAS[0][0], ANCLAS[ANCLAS.length - 1][0]);
+    let i = 0;
+    while (i < ANCLAS.length - 2 && e > ANCLAS[i + 1][0]) i++;
+    const [e0, a] = ANCLAS[i], [e1, b] = ANCLAS[i + 1], num = e - e0, den = e1 - e0;
+    const p = { guarda: e >= 1000 };
+    for (const k in a) p[k] = Array.isArray(a[k]) ? a[k].map((x, n) => mezclaEntera(x, b[k][n], num, den)) : mezclaEntera(a[k], b[k], num, den);
+    return p;
+  }
+  /* Las personalidades: las tres de la versión 3 y dos más. */
+  const PERSONAS_ELO = [PERSONAS[1], PERSONAS[2], PERSONAS[3],
+    { id: "muralla", rol: "Muralla", lema: "Primero aguanta; después devuelve todo.",
+      peso: { debil: 5, amenaza: 20, lider: 5, rencor: 25, devuelve: 45, monton: -20, sigue: 25 }, animo: { enojo: 15, cobardia: 10 },
+      corazon: 60, rabia: 100, piensa: [500, 900], sangre: 400, memoria: 40, impulso: 150,
+      ritmo: 1150, torpeza: 700, ambicion: -1, umbral: -2, metralla: 400 },
+    { id: "caos", rol: "Caótico", lema: "Nadie sabe a quién va a atacar. Ni él.",
+      peso: { debil: 20, amenaza: 15, lider: 15, rencor: 15, devuelve: 15, monton: 10, sigue: 0 }, animo: { enojo: 20, cobardia: 0 },
+      corazon: 400, rabia: 300, piensa: [150, 400], sangre: 900, memoria: 50, impulso: 700,
+      ritmo: 900, torpeza: 1200, ambicion: 0, umbral: 0, metralla: 500 }
+  ];
+  const NOMBRES_ELO = ["Píxel", "Turbo", "Glitch", "Byte", "Nova", "Vórtice", "Chispa", "Bloque", "Neón", "Kilo", "Rayo", "Eco",
+    "Zeta", "Tinta", "Mamba", "Orbe", "Fénix", "Cubo", "Delta", "Lince", "Plasma", "Sombra", "Quásar", "Trueno"];
+  /* La sal de la partida j de una cuenta: la misma siempre. */
+  const salElo = (cuenta, j) => TM.semillaDe("elo:" + String(cuenta), j >>> 0);
+  const kElo = j => j < 5 ? 80 : j < 15 ? 56 : 40;
+  /* Lo que se espera que saque un jugador contra otro con `d` puntos más
+     que él, en milésimas: la tabla se arma una vez y se redondea a entero,
+     así que el último bit de `Math.pow` no llega nunca a la cuenta. */
+  const ESPERADO = [];
+  for (let d = -800; d <= 800; d++) ESPERADO.push(Math.round(1000 / (1 + Math.pow(10, d / 400))));
+  const esperado = d => ESPERADO[lim(d | 0, -800, 800) + 800];
+  const limElo = x => lim(x, ELO_MIN, ELO_MAX);
+  /* Tu ELO después de sacar `s2` medios puntos (0 a 6) contra rivales que
+     esperaban `esp` milésimas de ti en total. */
+  function nuevoElo(elo, j, s2, esp) { return limElo(elo + Math.round(kElo(j) * (s2 * 500 - esp) / 3000)); }
+  /* Los tres rivales de la partida j con ese ELO, y lo que ganarías o
+     perderías en cada puesto (`delta[p - 1]`, 1.º a 4.º). */
+  function emparejamiento(cuenta, j, elo) {
+    elo = limElo(elo | 0); j = Math.max(0, j | 0);
+    const sal = salElo(cuenta, j), r = TM.rng((sal ^ 0x7f4a7c15) >>> 0);
+    const desv = [-entre(r, 40, 200), entre(r, -80, 80), entre(r, 40, 200)];
+    for (let i = desv.length - 1; i > 0; i--) { const k = Math.floor(r() * (i + 1)); [desv[i], desv[k]] = [desv[k], desv[i]]; }
+    const pers = PERSONAS_ELO.map((_, i) => i), noms = NOMBRES_ELO.map((_, i) => i);
+    const saca = l => l.splice(Math.floor(r() * l.length), 1)[0];
+    const bots = desv.map(d => {
+      const e = lim(elo + d, 300, 2800), persona = saca(pers), nombre = NOMBRES_ELO[saca(noms)];
+      return { elo: e, persona, nombre, rol: PERSONAS_ELO[persona].rol, lema: PERSONAS_ELO[persona].lema };
+    });
+    const esp = bots.reduce((t, b) => t + esperado(b.elo - elo), 0);
+    const nuevos = [6, 4, 2, 0].map(s2 => nuevoElo(elo, j, s2, esp));
+    return { cuenta: String(cuenta), j, elo, sal, bots, esp, k: kElo(j), nuevos, delta: nuevos.map(n => n - elo) };
+  }
+  /* Cuánto pega la basura (en %) a los `ms` de partida. */
+  const furia = ms => ms < FURIA_DESDE ? 100 : Math.min(FURIA_TOPE, 100 + FURIA_PASO * (1 + Math.floor((ms - FURIA_DESDE) / FURIA_CADA)));
+
+  /* La partida: como `mundo` de la versión 3, pero con un perfil por bot
+     (sale de su ELO), su personalidad al azar, el nivel cada 20 s y la
+     furia. */
+  function mundoElo(cuenta, j, elo) {
+    const emp = emparejamiento(cuenta, j, elo);
+    const base = TM.semillaDe(cuenta, emp.sal);
+    const pozos = [], bots = [null];
+    for (let i = 0; i <= RIVALES; i++) pozos.push(TM.crear({ semilla: semillaPozo(base, i), nivel: 1, subeCada: SUBE_CADA_ELO, soloTiempo: true }));
+    for (let i = 1; i <= RIVALES; i++) {
+      const rb = TM.rng((base ^ Math.imul(i, 0x27d4eb2d) ^ 0x6a09e667) >>> 0);
+      const b = { perfil: perfilElo(emp.bots[i - 1].elo), persona: PERSONAS_ELO[emp.bots[i - 1].persona], rng: rb, piezas: -1, plan: null, metas: [],
+        espera: 0, guardo: false, suave: false, susto: 0, arma: true, alto: 0, pozo: 0, repiensa: 0, estres: 0, enojo: 0, confianza: 500, motivo: "" };
+      b.pozo = rb() < 0.5 ? 0 : W - 1;
+      bots.push(b);
+    }
+    const rt = TM.rng((base ^ 0x3c6ef372) >>> 0);
+    const vivo = j2 => j2 >= 0 && m.fuera[j2] < 0 && !pozos[j2].fin;
+    const altoDe = j2 => alturaMax(pozos[j2].pozo);
+    function motivos(i, j2) {
+      const a = altoDe(j2), pend = TM.pendiente(pozos[j2]);
+      let monton = 0;
+      for (let k = 0; k <= RIVALES; k++) if (k !== i && k !== j2 && vivo(k) && m.objetivo[k] === j2) monton += 400;
+      return {
+        debil: lim(a * 50 + pend * 40 - 200, 0, 1000),
+        amenaza: lim(m.ritmo[j2] * 2, 0, 1000),
+        lider: lim(m.ko[j2] * 250 + m.enviadas[j2] * 4 + (12 - a) * 30, 0, 1000),
+        rencor: lim(m.rencor[i][j2], 0, 1000),
+        devuelve: m.objetivo[j2] === i ? 500 + lim(m.ritmo[j2], 0, 500) : 0,
+        monton: lim(monton, 0, 1000),
+        sigue: m.objetivo[i] === j2 ? 1000 : 0
+      };
+    }
+    function piensa(i) {
+      const b = bots[i], pe = b.persona, pf = b.perfil;
+      const w = Object.assign({}, pe.peso);
+      w.rencor += Math.trunc(b.enojo * pe.animo.enojo / 1000);
+      w.devuelve += Math.trunc(b.enojo * pe.animo.enojo / 1500);
+      w.amenaza -= Math.trunc(b.estres * pe.animo.cobardia / 1000);
+      const corazon = Math.trunc((pe.corazon + Math.trunc(b.enojo * pe.rabia / 1000)) * (1000 + pf.azar * 2) / 1000);
+      let mejor = -1, valor = -1e9, porque = "", frio = -1, valorFrio = -1e9;
+      for (let j2 = 0; j2 <= RIVALES; j2++) {
+        if (j2 === i || !vivo(j2)) continue;
+        const f = motivos(i, j2);
+        let u = 0, top = 0, cual = "sigue";
+        for (const k in w) {
+          const d = Math.trunc(w[k] * f[k] * pf.criterio / 100000);
+          u += d;
+          if (k !== "sigue" && d > top) { top = d; cual = k; }
+        }
+        if (u > valorFrio) { valorFrio = u; frio = j2; }
+        u += Math.floor(rt() * Math.max(1, corazon));
+        if (u > valor) { valor = u; mejor = j2; porque = cual; }
+      }
+      if (mejor !== frio) porque = "corazonada";
+      if (mejor < 0) return;
+      if (mejor !== m.objetivo[i]) { m.motivo[i] = porque; m.apunta(i, mejor); }
+      b.repiensa = entre(rt, pe.piensa[0], pe.piensa[1]);
+    }
+    function respira() {
+      for (let i = 1; i <= RIVALES; i++) {
+        const b = bots[i];
+        const t = lim((altoDe(i) - 5) * 75 + TM.pendiente(pozos[i]) * 45, 0, 1000);
+        b.estres += Math.trunc((t - b.estres) / 4);
+        b.enojo = Math.max(0, b.enojo - Math.trunc(b.enojo * 6 / 100) - 2);
+        b.confianza += Math.trunc((500 - b.confianza) / 10);
+        for (let j2 = 0; j2 <= RIVALES; j2++) m.rencor[i][j2] -= Math.trunc(m.rencor[i][j2] * b.persona.memoria / 1000) + (m.rencor[i][j2] > 0 ? 1 : 0);
+      }
+      for (let j2 = 0; j2 <= RIVALES; j2++) m.ritmo[j2] -= Math.trunc(m.ritmo[j2] / 10);
+    }
+    const m = {
+      pozos, bots, emp, k: 0, fuera: pozos.map(() => -1), enviadas: pozos.map(() => 0), ataques: [], caidas: [], cambios: [], kos: [],
+      objetivo: pozos.map(() => -1), desde: pozos.map(() => -FIRME_PASOS), golpe: pozos.map(() => -1), golpeK: pozos.map(() => -1),
+      ko: pozos.map(() => 0), verdugo: pozos.map(() => -1), motivo: pozos.map(() => ""),
+      rencor: pozos.map(() => pozos.map(() => 0)), ritmo: pozos.map(() => 0),
+      nombres: [""].concat(emp.bots.map(b => b.nombre)), roles: [""].concat(emp.bots.map(b => b.rol)), elos: [emp.elo].concat(emp.bots.map(b => b.elo)),
+      vivos: () => pozos.map((p, i) => i).filter(i => m.fuera[i] < 0),
+      /* La furia de ahora, en %: lo que multiplica cada ataque. */
+      furia: () => furia(m.k * PASO),
+      apunta(i, j2) {
+        if (!(j2 >= 0 && j2 <= RIVALES) || j2 === i || !vivo(j2) || m.objetivo[i] === j2) return false;
+        m.objetivo[i] = j2; m.desde[i] = m.k; m.cambios.push({ de: i, a: j2, motivo: i ? m.motivo[i] : "" });
+        return true;
+      },
+      cicla(i) {
+        for (let d = 1; d <= RIVALES; d++) {
+          const j2 = ((m.objetivo[i] < 0 ? i : m.objetivo[i]) + d) % (RIVALES + 1);
+          if (j2 !== i && vivo(j2)) return m.apunta(i, j2);
+        }
+        return false;
+      },
+      animo: i => i ? { estres: bots[i].estres, enojo: bots[i].enojo, confianza: bots[i].confianza } : null,
+      paso() {
+        for (let i = 1; i <= RIVALES; i++) if (m.fuera[i] < 0) pasoBot(bots[i], pozos[i]);
+        for (let i = 0; i <= RIVALES; i++) if (m.fuera[i] < 0) TM.avanza(pozos[i], PASO);
+        for (let i = 1; i <= RIVALES; i++) for (const e of pozos[i].eventos) if (e.e === "fija" && e.n >= 2) bots[i].confianza = Math.min(1000, bots[i].confianza + e.n * e.n * 12);
+        if (m.k % 100 === 99) respira();
+        for (let i = 0; i <= RIVALES; i++) {
+          if (!vivo(i)) continue;
+          const o = m.objetivo[i];
+          if (!vivo(o)) { if (i) piensa(i); else m.cicla(0); }
+          else if (i && --bots[i].repiensa <= 0) piensa(i);
+        }
+        const fu = furia(m.k * PASO);
+        for (let i = 0; i <= RIVALES; i++) {
+          const s = pozos[i];
+          if (s.salida <= 0) continue;
+          const n = Math.min(ATAQUE_MAX_ELO, Math.max(s.salida, Math.floor(s.salida * fu / 100)));
+          s.salida = 0;
+          if (s.fin) continue;
+          const a = m.objetivo[i];
+          if (!vivo(a)) continue;
+          TM.recibe(pozos[a], n);
+          m.enviadas[i] += n;
+          m.ritmo[i] += n * 100;
+          m.golpe[a] = i; m.golpeK[a] = m.k;
+          m.ataques.push({ de: i, a, n });
+          if (a > 0) {
+            const b = bots[a], pe = b.persona;
+            m.rencor[a][i] += Math.trunc(n * pe.sangre / 10);
+            b.enojo = Math.min(1000, b.enojo + Math.trunc(n * pe.sangre / 12));
+            b.confianza = Math.max(0, b.confianza - n * 25);
+            b.susto += entre(rt, 5, 18);
+            if (n >= 2 && m.k - m.desde[a] >= FIRME_PASOS) piensa(a);
+          }
+        }
+        for (let i = 0; i <= RIVALES; i++) {
+          if (i) pozos[i].eventos.length = 0;
+          if (m.fuera[i] < 0 && pozos[i].fin) {
+            m.fuera[i] = m.k; m.caidas.push(i);
+            const v = m.golpe[i];
+            if (v >= 0 && v !== i && m.k - m.golpeK[i] <= KO_PASOS) {
+              m.verdugo[i] = v; m.ko[v]++; m.kos.push({ de: v, a: i });
+              if (v > 0) bots[v].confianza = Math.min(1000, bots[v].confianza + 250);
+            }
+          }
+        }
+        m.k++;
+        return terminada(m);
+      }
+    };
+    m.apunta(0, 1);
+    for (let i = 1; i <= RIVALES; i++) piensa(i);
+    m.cambios.length = 0;
+    return m;
+  }
+  /* Cómo te fue contra los bots: medios puntos (2 por cada bot que cayó
+     antes que tú, 1 si cayó en el mismo paso), el puesto (1.º a 4.º) y el
+     ELO nuevo. Ganar es quedar por encima de los tres. */
+  function resultadoElo(m, gano) {
+    let s2 = 0;
+    for (let i = 1; i <= RIVALES; i++) {
+      const f = m.fuera[i], yo = m.fuera[0];
+      s2 += gano ? 2 : f >= 0 && (yo < 0 || f < yo) ? 2 : f >= 0 && f === yo ? 1 : 0;
+    }
+    const lugar = RIVALES + 1 - Math.floor(s2 / 2);
+    const nuevo = nuevoElo(m.emp.elo, m.emp.j, s2, m.emp.esp);
+    return { s2, lugar, nuevo, delta: nuevo - m.emp.elo };
+  }
+  /* ======== fin de la versión 4 ======== */
+
   /* Lo mismo que `TM.grabadora`, con el mundo entero: `pide(a)` deja una
      acción tuya para el próximo paso, `paso(blando)` la aplica, avanza los
      cuatro pozos y dice si terminó, `prueba(extra)` es lo que viaja con el
      resultado. Además de las del motor, las acciones de objetivo:
      «objetivo» (el siguiente vivo, O) y «apunta1–3» (P, Q, R). */
-  const PRUEBA_V = 3, VERSIONES = [1, 2, 3];
+  const PRUEBA_V = 3, VERSIONES = [1, 2, 3], VERSION_ELO = 4;
   const LETRA = { izq: "I", der: "D", gira: "G", contragira: "A", caer: "C", guarda: "H", objetivo: "O", apunta1: "P", apunta2: "Q", apunta3: "R" };
   const DE_LETRA = { I: "izq", D: "der", G: "gira", A: "contragira", C: "caer", H: "guarda", O: "objetivo", P: "apunta1", Q: "apunta2", R: "apunta3" };
   /* Aplica una acción de la persona al mundo: true si cambió algo. */
@@ -1021,9 +1289,12 @@
     if (a === "apunta1" || a === "apunta2" || a === "apunta3") return m.apunta(0, +a.slice(-1));
     return TM.accion(s, a);
   }
+  /* `op.elo` = {j, elo}: la Batalla ELO (versión 4), con la sal que le toca a
+     esa partida; si no, VS Bots de la versión 3 con `op.dif`. */
   function grabadora(op) {
-    const cuenta = String(op.cuenta || "local"), sal = op.sal >>> 0, dif = DIFS.includes(op.dif) ? op.dif : "facil";
-    const m = mundo(cuenta, sal, dif), s = m.pozos[0];
+    const cuenta = String(op.cuenta || "local"), elo = op.elo || null;
+    const sal = elo ? salElo(cuenta, elo.j) : op.sal >>> 0, dif = DIFS.includes(op.dif) ? op.dif : "facil";
+    const m = elo ? mundoElo(cuenta, elo.j, elo.elo) : mundo(cuenta, sal, dif), s = m.pozos[0];
     const cola = [];
     let anterior = 0, txt = "", blando = false;
     const anota = l => { txt += (m.k - anterior ? (m.k - anterior).toString(36) : "") + l; anterior = m.k; };
@@ -1041,8 +1312,20 @@
         s.blando = blando;
         return m.paso();
       },
-      prueba(extra) { return Object.assign({ v: PRUEBA_V, m: "bots", d: dif, u: cuenta, a: sal, n: m.k, e: txt }, extra || {}); }
+      prueba(extra) {
+        if (elo) return Object.assign({ v: VERSION_ELO, m: "elo", u: cuenta, j: m.emp.j, r: m.emp.elo, a: sal, n: m.k, e: txt }, extra || {});
+        return Object.assign({ v: PRUEBA_V, m: "bots", d: dif, u: cuenta, a: sal, n: m.k, e: txt }, extra || {});
+      },
+      /* Batalla ELO: el puesto y el ELO nuevo al terminar. */
+      resultado: gano => elo ? resultadoElo(m, gano) : null
     };
+  }
+  /* Una partida de la Batalla ELO que no se terminó (se recargó la página o
+     se cerró a medias): cuenta como el último puesto. Su prueba no trae
+     jugadas, solo lo que la empareja: nadie gana nada fingiendo perder. */
+  function pruebaAbandono(cuenta, j, elo) {
+    const emp = emparejamiento(cuenta, j, elo);
+    return { prueba: { v: VERSION_ELO, m: "elo", u: String(cuenta), j: emp.j, r: emp.elo, a: emp.sal, ab: 1 }, nuevo: emp.nuevos[3], delta: emp.delta[3], emp };
   }
   /* «3G12IC…» → [[paso, letra], …], con las letras de cada versión. */
   function leeJugadas(e, n, letras) {
@@ -1064,6 +1347,7 @@
      récords de antes (bots congelados), `v:3` los de ahora. Devuelve lo de
      `TM.rehace` más `derrotados`. */
   function rehace(p, tope) {
+    if (p && typeof p === "object" && p.v === VERSION_ELO) return rehaceElo(p, tope);
     if (!p || typeof p !== "object" || !VERSIONES.includes(p.v)) return { error: "La prueba no es de esta versión del juego." };
     if (p.m !== "bots" || !DIFS.includes(p.d)) return { error: "La prueba no dice la dificultad de los bots." };
     if (typeof p.u !== "string" || !p.u || p.u.length > 128 || !Number.isSafeInteger(p.a) || p.a < 0 || p.a > 0xffffffff)
@@ -1102,7 +1386,57 @@
     return { puntos: s.puntos, tiempo: s.tiempo, lineas: s.lineas, piezas: s.piezas, gano: fin.gano, pasos: n, fijas, jugadas: jug,
       derrotados: derrotados(m), enviadas: m.enviadas[0] };
   }
+  /* Rehace una Batalla ELO (`v:4`). La sal tiene que ser la que le toca a la
+     partida `j` de esa cuenta (si no, se podría elegir rivales). Una prueba
+     de abandono (`ab`) no se juega: es el último puesto. Devuelve lo de
+     `rehace` más el puesto, los medios puntos y el ELO nuevo. */
+  function rehaceElo(p, tope) {
+    if (p.m !== "elo") return { error: "La prueba no es de la Batalla ELO." };
+    if (typeof p.u !== "string" || !p.u || p.u.length > 128) return { error: "La prueba no trae su cuenta." };
+    if (!Number.isSafeInteger(p.j) || p.j < 0 || p.j > 1e6) return { error: "La prueba no dice cuántas partidas llevabas." };
+    if (!Number.isSafeInteger(p.r) || p.r < ELO_MIN || p.r > ELO_MAX) return { error: "La prueba no trae un ELO válido." };
+    if (p.a !== salElo(p.u, p.j)) return { error: "La semilla no es la que le toca a esta partida." };
+    if (p.ab === 1) {
+      const ab = pruebaAbandono(p.u, p.j, p.r);
+      return { abandono: true, gano: false, lugar: RIVALES + 1, s2: 0, nuevo: ab.nuevo, delta: ab.delta, pasos: 0, fijas: [], jugadas: [], tiempo: 0 };
+    }
+    const n = p.n;
+    if (!Number.isSafeInteger(n) || n < 1 || n > (tope || 180000)) return { error: "La duración de la partida no es válida." };
+    const jug = leeJugadas(p.e, n, "IDGACHBSOPQR");
+    if (!jug) return { error: "Las jugadas de la prueba no se pueden leer." };
+    const m = mundoElo(p.u, p.j, p.r), s = m.pozos[0];
+    const fijas = [];
+    let i = 0, blando = false, fin = null;
+    for (let k = 0; k < n; k++) {
+      for (; i < jug.length && jug[i][0] === k; i++) {
+        const l = jug[i][1];
+        if (l === "B" || l === "S") {
+          if ((l === "B") === blando) return { error: "La prueba trae un blando imposible." };
+          blando = l === "B";
+          continue;
+        }
+        const antes = s.piezas;
+        if (!actua(m, DE_LETRA[l])) return { error: "La prueba trae una jugada que no se puede hacer." };
+        if (s.piezas > antes) fijas.push(k);
+      }
+      s.blando = blando;
+      const ya = s.piezas;
+      fin = m.paso();
+      if (s.piezas > ya) fijas.push(k);
+      s.eventos.length = 0;
+      if (fin) {
+        if (k !== n - 1) return { error: "La partida sigue después de terminar." };
+        break;
+      }
+    }
+    if (!fin) return { error: "La partida de la prueba no termina." };
+    const r = resultadoElo(m, fin.gano);
+    return { puntos: s.puntos, tiempo: s.tiempo, lineas: s.lineas, piezas: s.piezas, gano: fin.gano, pasos: n, fijas, jugadas: jug,
+      derrotados: derrotados(m), enviadas: m.enviadas[0], lugar: r.lugar, s2: r.s2, nuevo: r.nuevo, delta: r.delta };
+  }
 
   return { RIVALES, SUBE_CADA, ATAQUE_MAX, DIFS, NOMBRE_DIF, NOMBRES, PERFIL, PERSONAS, PRUEBA_V, VERSIONES, mundo, mundoV1, mundoV2, terminada,
-    derrotados, grabadora, rehace, pasoBot, crearBot, decide, pasoBotV1, crearBotV1, decideV1, pasoBotV2, crearBotV2, decideV2, actua };
+    derrotados, grabadora, rehace, pasoBot, crearBot, decide, pasoBotV1, crearBotV1, decideV1, pasoBotV2, crearBotV2, decideV2, actua,
+    VERSION_ELO, ELO_INICIAL, ELO_MIN, ELO_MAX, SUBE_CADA_ELO, ATAQUE_MAX_ELO, PERSONAS_ELO, NOMBRES_ELO, ANCLAS,
+    perfilElo, salElo, kElo, esperado, nuevoElo, emparejamiento, furia, mundoElo, resultadoElo, rehaceElo, pruebaAbandono };
 });
