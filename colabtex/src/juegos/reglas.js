@@ -810,7 +810,8 @@ const REGLAS = {
       ["Cómo se juega", lista([
         "Todos reciben las <b>mismas piezas</b> en el mismo orden; cada uno juega en su propio pozo.",
         "<b>← →</b> mover · <b>↑ o X</b> girar · <b>Z</b> girar al revés · <b>↓</b> bajar rápido · <b>Espacio</b> soltar · <b>C o Mayús</b> guardar una pieza · <b>E o Tab</b> cambiar de objetivo. En el móvil, los botones de abajo.",
-        "Cada 30 segundos sube el nivel y las piezas caen más rápido."
+        "Cada <b>20 segundos</b> sube el nivel y las piezas caen más rápido.",
+        "Desde el <b>minuto</b> llega la <b>furia</b>: cada 20 s la basura que mandas pega un 20 % más (hasta el triple). Lo ves en la barra de arriba («🔥 Furia ×1,4»). Así ninguna sala se eterniza."
       ])],
       ["Basura", lista([
         "Las líneas que limpias mandan <b>basura</b> a tu <b>objetivo</b>: un doble manda 1, un triple 2 y un Tetris 4; los T-Spin, los combos y el <i>back-to-back</i> suman más, y una limpieza total manda 10.",
@@ -819,7 +820,8 @@ const REGLAS = {
         "La barra roja al lado de tu pozo es la basura que te espera. Limpiar líneas antes de que caiga la cancela."
       ])],
       ["El final", "Cuando una pieza ya no cabe, quedas fuera. El último que sigue apilando gana la sala."],
-      ["Sin rivales", "¿No hay nadie? En <b>Tetris Club</b>, el modo <b>VS Bots</b> es esta misma sala contra tres bots (Fácil, Medio o Difícil), con su propia clasificación por tiempo."],
+      ["Sin rivales", "¿No hay nadie? En <b>Tetris Club</b>, la <b>Batalla ELO</b> es esta misma sala contra tres bots de tu nivel, con un ELO que sube y baja en cada batalla."],
+      ["Pantalla completa", "<b>⛶</b> (en la barra del juego o en la cabecera de la sala) pone el pozo a toda la altura de la pantalla; <b>Esc</b> o <b>✕ Salir</b> vuelve."],
       ["Para practicar", "Tetris Club, en la portada, tiene Maratón, Sprint de 40 líneas y Ultra de dos minutos para jugar solo."]
     ]
   },
@@ -1059,24 +1061,29 @@ const REGLAS = {
     ]
   },
   tetrisclub: {
-    lema: "Tetris Club: para ti solo, en cuatro modos (uno contra bots).",
+    lema: "Tetris Club: para ti solo, en cuatro modos (uno contra bots, con ELO).",
     secciones: [
-      ["Cómo se juega", "<b>← →</b> mover · <b>↑ o X</b> girar · <b>Z</b> girar al revés · <b>↓</b> bajar rápido · <b>Espacio</b> soltar · <b>C</b> guardar · <b>E o Tab</b> cambiar de objetivo (VS Bots) · <b>P</b> pausa. Completa filas para limpiarlas."],
+      ["Cómo se juega", "<b>← →</b> mover · <b>↑ o X</b> girar · <b>Z</b> girar al revés · <b>↓</b> bajar rápido · <b>Espacio</b> soltar · <b>C</b> guardar · <b>E o Tab</b> cambiar de objetivo (Batalla ELO) · <b>P</b> pausa · <b>F</b> o <b>⛶</b> pantalla completa. Completa filas para limpiarlas."],
       ["Los modos", lista([
         "<b>Maratón</b>: hasta que el pozo se llene; el nivel sube cada 10 líneas.",
         "<b>Sprint</b>: 40 líneas lo más rápido posible. Cuenta el tiempo.",
         "<b>Ultra</b>: dos minutos para hacer tantos puntos como puedas.",
-        "<b>VS Bots</b>: tú contra tres bots, todos contra todos, como una sala de cuatro. Lo que limpias le cae a tu <b>objetivo</b> (la diana dorada): lo cambias tocando su pozo o con <b>E / Tab</b>. Cada bot también tiene el suyo, y lo ves debajo de su pozo («→ TÚ» en rojo si eres tú). Ganas cuando los tres quedan fuera; el nivel sube cada 30 segundos."
+        "<b>Batalla ELO</b>: tú contra tres bots, todos contra todos, como una sala de cuatro. Lo que limpias le cae a tu <b>objetivo</b> (la diana dorada): lo cambias tocando su pozo o con <b>E / Tab</b>. Cada bot también tiene el suyo, y lo ves debajo de su pozo («→ TÚ» en rojo si eres tú). El nivel sube cada 20 segundos y desde el minuto la <b>furia</b> hace que la basura pegue cada vez más fuerte."
+      ])],
+      ["El ELO", lista([
+        "Todos parten con <b>1000</b>. Cada batalla te empareja con tres bots de ELO parecido: uno algo más débil, uno parejo y uno algo más fuerte.",
+        "Antes de empezar ves a tus rivales y cuánto ganarías o perderías si quedas 1.º, 2.º, 3.º o 4.º. Contra cada bot cuenta si caíste antes o después que él, y lo que se esperaba según los ELO: ganarle a uno más fuerte da más.",
+        "Las primeras cinco batallas cuentan doble y hasta la quince cuentan más, para que tu ELO se acomode rápido a tu nivel.",
+        "<b>Recargar no cambia la batalla</b>: los rivales salen de tu cuenta y de cuántas batallas llevas. Si dejas una a medias (recargas o te vas después del «¡YA!»), cuenta como 4.º puesto.",
+        "Los rangos: Hierro, Bronce (800), Plata (1000), Oro (1200), Platino (1400), Diamante (1600), Maestro (1800), Gran Maestro (2000) y Leyenda (2200)."
       ])],
       ["Los bots", lista([
-        "Cada bot es alguien, como los fantasmas de Pac-Man: <b>Píxel, el Cazador</b>, va por el que va ganando y evita sumarse a quien ya atacan otros; <b>Turbo, el Carroñero</b>, huele sangre y remata al que está más alto, juega rápido y manda dobles y triples seguidos; <b>Glitch, el Rencoroso</b>, no olvida quién le pegó y devuelve el golpe, y cuanto más se enoja más rápido y más errático juega.",
+        "Cada bot tiene un nombre y una personalidad al azar: el <b>Cazador</b> va por el que va ganando y evita sumarse a quien ya atacan otros; el <b>Carroñero</b> huele sangre y remata al que está más alto, juega rápido y manda dobles y triples seguidos; el <b>Rencoroso</b> no olvida quién le pegó y devuelve el golpe, y cuanto más se enoja más rápido y más errático juega; la <b>Muralla</b> primero aguanta y después devuelve todo a quien la ataca; el <b>Caótico</b> ataca a quien se le ocurre.",
         "Tienen ánimo: el <b>estrés</b> sube con su pila, el <b>enojo</b> con cada golpe y la <b>confianza</b> con sus Tetris y sus KO. El ánimo cambia cuánto piensan, cuánto se equivocan, cuánto se arriesgan y a quién atacan. Lo ves en la carita junto a su nombre (🙂 😬 😰 😠 😡 😎), y debajo de su pozo, el porqué de su objetivo («huele sangre», «venganza», «va por el líder»…).",
         "Juegan como personas: con la pila baja dejan una columna libre para meter un <b>Tetris</b>, y cuando se ven apurados limpian lo que pueden. Se equivocan: se pasan una columna (a veces se dan cuenta y corrigen), giran de más, dudan y se asustan cuando les llega basura.",
-        "<b>Fácil</b>: lentos (menos de una pieza por segundo), se equivocan seguido, casi no arman Tetris y eligen objetivo casi al azar.",
-        "<b>Medio</b>: una pieza por segundo, usan la reserva, arman Tetris y ya se les nota la personalidad; fallan de vez en cuando.",
-        "<b>Difícil</b>: casi dos piezas por segundo, miran la pieza siguiente, casi no fallan y siguen su personalidad a fondo."
+        "Su destreza sale de su ELO: hacia 800 son lentos y se equivocan seguido; hacia 1200 usan la reserva y arman Tetris; hacia 1600 casi no fallan y miran la pieza siguiente; de 2000 para arriba juegan rapidísimo."
       ])],
-      ["Clasificación", "Maratón y Ultra se ordenan por puntos; Sprint por tiempo. VS Bots tiene una tabla por dificultad y compite el <b>tiempo</b> en dejar fuera a los tres bots: perder no cuenta."]
+      ["Clasificación", "Maratón y Ultra se ordenan por puntos; Sprint por tiempo. La Batalla ELO se ordena por el <b>ELO de cada uno, ahora</b>: sube y baja con cada batalla."]
     ]
   },
   sortem: {

@@ -93,10 +93,10 @@
     if(d.tipo!=='ranking'||!lista)return;
     lista.replaceChildren();const racha=/^club-(sopa|electro|integral|sudoku)-racha$/.test(categoria),minas=!racha&&(categoria.startsWith('club-minas-')||categoria.startsWith('club-sortem-')||categoria.startsWith('club-sopa-')||/^club-sudoku-(facil|medio|dificil|experto)$/.test(categoria)||/^club-tetris-(sprint|bots-(facil|medio|dificil))$/.test(categoria));
     const estrellas=categoria==='club-atasco-estrellas'||categoria==='club-ajedrez-puzles',reloj=/^club-ajedrez-bot[1-4]$/.test(categoria),metros=/^club-metrorush-(city)?distancia$/.test(categoria),jornada=categoria==='club-fanal-jornadas',ronda=categoria.startsWith('club-prodefender-'),nivel=categoria.startsWith('club-boxhead-');
-    const marca=f=>reloj?Math.floor(f.tiempo/60000)+':'+String(Math.floor(f.tiempo/1000)%60).padStart(2,'0')+'.'+String(Math.floor(f.tiempo/100)%10)+' de pensar':minas?(f.tiempo/1000).toFixed(2)+' s':racha?f.puntos+(f.puntos===1?' día':' días'):estrellas?f.puntos+' ★':metros?f.puntos+' m':jornada?'jornada '+f.puntos:ronda?'ronda '+f.puntos:nivel?'ronda '+f.puntos+(f.con?' 👥':''):f.puntos+' puntos';
+    const elo=categoria==='club-tetris-elo';const marca=f=>elo?f.puntos+' ELO · '+f.tiempo+(f.tiempo===1?' partida':' partidas'):reloj?Math.floor(f.tiempo/60000)+':'+String(Math.floor(f.tiempo/1000)%60).padStart(2,'0')+'.'+String(Math.floor(f.tiempo/100)%10)+' de pensar':minas?(f.tiempo/1000).toFixed(2)+' s':racha?f.puntos+(f.puntos===1?' día':' días'):estrellas?f.puntos+' ★':metros?f.puntos+' m':jornada?'jornada '+f.puntos:ronda?'ronda '+f.puntos:nivel?'ronda '+f.puntos+(f.con?' 👥':''):f.puntos+' puntos';
     for(const f of d.filas||[]){const li=document.createElement('li');li.textContent=(f.nombre||'Jugador')+(f.yo?' (tú)':'')+' · '+marca(f);lista.appendChild(li);}
-    estado.textContent=d.error?'No se pudo cargar el ranking en línea. Tu récord local se conserva.':d.filas?.length?'Cada modalidad tiene su propia clasificación.':'Todavía no hay récords. ¡Estrena esta clasificación!';
-    propio.textContent=d.propio?'Tu récord en la nube: '+marca(d.propio):'';
+    estado.textContent=d.error?'No se pudo cargar el ranking en línea. Tu récord local se conserva.':d.filas?.length?(elo?'El ELO de todos, suba o baje: se actualiza en cada batalla.':'Cada modalidad tiene su propia clasificación.'):'Todavía no hay récords. ¡Estrena esta clasificación!';
+    propio.textContent=d.propio?(elo?'Tu ELO en la nube: ':'Tu récord en la nube: ')+marca(d.propio):'';
     if(d.propio)window.dispatchEvent(new CustomEvent('club-record',{detail:{categoria, ...d.propio}}));
     /* `club-tabla`: lo que la tabla sabe de esta cuenta, también cuando no
        tiene fila (`propio` null). `club-record` solo sale con fila, y un

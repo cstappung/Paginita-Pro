@@ -912,7 +912,10 @@ export const watchCastigo = (uid, cb) =>
   onValue(ref(db, `users/${uid}/castigo`), s => cb(s.val()), () => cb(null));
 export function guardarSolo(categoria, uid, dato) {
   return runTransaction(ref(db, `soloRanks/${categoria}/${uid}`), previo => {
-    if (previo && (previo.puntos > dato.puntos || previo.puntos === dato.puntos && previo.tiempo <= dato.tiempo)) return;
+    /* La Batalla ELO de Tetris guarda la última fila, no la mejor: `tiempo`
+       son las partidas jugadas, y vale la que lleva más. */
+    if (categoria === "club-tetris-elo" ? previo && previo.tiempo >= dato.tiempo
+      : previo && (previo.puntos > dato.puntos || previo.puntos === dato.puntos && previo.tiempo <= dato.tiempo)) return;
     const fila = {nombre:dato.nombre, puntos:dato.puntos, tiempo:dato.tiempo, partida:dato.partida};
     // PRO HERO: canciones con alguna estrella dorada y con las cinco (juegos/hero.js)
     if (categoria === "club-hero-estrellas") { fila.h = dato.h | 0; fila.h5 = dato.h5 | 0; }

@@ -62,7 +62,7 @@ export function categoriaClub(juego, categoria) {
     : juego === 'metrorush'
     ? /^club-metrorush-(carrera|distancia|citydistancia|puro|sinmonedas|city|citypuro)$/.test(categoria)
     : juego === 'tetris'
-    ? /^club-tetris-(maraton|sprint|ultra|bots-(facil|medio|dificil))$/.test(categoria)
+    ? /^club-tetris-(maraton|sprint|ultra|elo|bots-(facil|medio|dificil))$/.test(categoria)
     // Pro BoxHead: el nivel más alto al que se llegó en una partida, una tabla por mapa.
     : juego === 'boxhead'
     ? /^club-boxhead-(patio|sotano|cruce|fortaleza|laberinto|planta|hangar|fabrica|apagon)$/.test(categoria)
@@ -77,6 +77,8 @@ export function resultadoClub(juego, dato) {
   if (dato.categoria === 'club-tetris-sprint' && dato.puntos !== 40) return null;
   /* Tetris VS Bots: compite el tiempo; los puntos son los tres bots fuera. */
   if (/^club-tetris-bots-/.test(dato.categoria) && dato.puntos !== 3) return null;
+  /* Batalla ELO: los puntos son el ELO (100 a 4000) y el tiempo, las partidas jugadas. */
+  if (dato.categoria === 'club-tetris-elo' && (dato.puntos < 100 || dato.puntos > 4000)) return null;
   if (juego === 'boxhead' && dato.puntos > 999) return null;
   /* Sopa libre: los puntos son las palabras de ese tamaño (6, 10 o 13) y
      compite el tiempo; la racha diaria son días, no más de dos años. */
@@ -142,7 +144,11 @@ export function resultadoClub(juego, dato) {
   if (dato.categoria === 'club-ajedrez-puzles' && dato.puntos > 600) return null;
   return {categoria:dato.categoria,puntos:dato.puntos,tiempo:dato.tiempo,partida:dato.partida};
 }
-export const mejorClub = (a,b) => !b || a.puntos > b.puntos || a.puntos === b.puntos && a.tiempo < b.tiempo;
+/* En la Batalla ELO de Tetris (`club-tetris-elo`) la fila no guarda la mejor
+   marca sino la última: el ELO baja también, y `tiempo` cuenta las partidas,
+   así que «mejor» es la que lleva más. */
+export const esEloClub = c => c === 'club-tetris-elo';
+export const mejorClub = (a,b) => !b || (esEloClub(a.categoria) ? a.tiempo > b.tiempo : a.puntos > b.puntos || a.puntos === b.puntos && a.tiempo < b.tiempo);
 
 /* Las rachas diarias (Sopa, Sudoku, Electrodle) no se creen al juego: el
    número sale del blob que escribe el propio usuario. La cuenta buena es

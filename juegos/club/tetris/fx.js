@@ -616,6 +616,23 @@
         [69, 64, 60, 57, 52].forEach((m, i) => tono({ t: t + i * 0.14, f: hz(m), f1: hz(m - 1), dur: 0.3, vol: 0.05, tipo: "sawtooth", det: i % 2 ? 12 : -12, corte: 2400, corte1: 300, eco: 0.4 }));
         tono({ t: t + 0.7, f: 60, f1: 25, glide: 0.8, dur: 0.9, vol: 0.22, dist: true });
       }),
+      /* Un K.O.: golpe grave distorsionado, latigazo de ruido y un acorde
+         de sierra que cae. Si el KO es tuyo, además sube una campana. */
+      ko: seguro(tuyo => {
+        const t = ahora();
+        tono({ t, f: 150, f1: 30, glide: 0.35, dur: 0.55, vol: 0.32, dist: true });
+        ruido({ t, dur: 0.35, vol: 0.09, tipo: "highpass", f: 1200, f1: 9000, eco: 0.3 });
+        [64, 60, 57].forEach((m, i) => tono({ t: t + 0.04 * i, f: hz(m), f1: hz(m - 12), glide: 0.5, dur: 0.6, vol: 0.04, tipo: "sawtooth", corte: 3000, corte1: 400, eco: 0.4 }));
+        if (tuyo) [0, 4, 7].forEach((k, i) => campana({ t: t + 0.18 + i * 0.06, f: hz(PENTA[k] + 24), r: 2, i: 2, dur: 0.6, vol: 0.05, eco: 0.5 }));
+      }),
+      /* La furia sube (la basura pega más fuerte): una sirena que asciende
+         sobre un ruido que se abre. */
+      furia: seguro(() => {
+        const t = ahora();
+        tono({ t, f: 220, f1: 880, glide: 0.7, dur: 0.75, vol: 0.05, tipo: "sawtooth", corte: 600, corte1: 5200, q: 4, eco: 0.35 });
+        tono({ t, f: 223, f1: 886, glide: 0.7, dur: 0.75, vol: 0.04, tipo: "square", corte: 500, corte1: 3800 });
+        ruido({ t, dur: 0.7, vol: 0.05, tipo: "bandpass", f: 400, f1: 6000, q: 1.2 });
+      }),
       record: seguro(() => {
         const t = ahora();
         [0, 2, 4, 5, 7, 9].forEach((k, i) => campana({ t: t + i * 0.07, f: hz(PENTA[k] + 12), r: 2, i: 2, dur: 0.5, vol: 0.05, pan: (i - 2.5) / 3, eco: 0.5 }));

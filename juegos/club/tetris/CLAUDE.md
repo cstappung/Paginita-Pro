@@ -14,7 +14,8 @@ each tab writes every 250 ms to a disposable node, as in Circuit Breakers.
 The last one standing wins. **Tetris Club** (`juegos/club/tetris/`) is
 the solo version on the same engine: Maratón, Sprint (40 lines; the
 result is `puntos: 40` plus the time, so the ranking orders it by time) and
-Ultra (two minutes), plus **VS Bots** (below). Its categories are
+Ultra (two minutes), plus the **Batalla ELO** (below; it replaced the
+three-difficulty VS Bots in December 2026). Its categories are
 `club-tetris-*` in `soloRanks`.
 
 **Tetris' look and sound live in `juegos/club/tetris/fx.js`** (UMD
@@ -162,3 +163,66 @@ Rules that keep it provable:
 - No logros for this mode on purpose: every game has exactly ten
   (`tests/logros.test.cjs`). Tests: `colabtex/tests/tetris-vs.test.cjs`.
 - The room's waiting screen and manual point to it («¿Sin rivales?…»).
+
+## Batalla ELO (`club-tetris-elo`, vs.js version 4, December 2026)
+
+Replaced VS Bots' three difficulties (their tables are hidden from `SOLO` in
+`ranks.js`, and their `v:1`–`v:3` proofs still verify: **v4 froze nothing,
+it only added**). Anti-cheat details: `docs/antitrampas/tetris.md`.
+
+- **The table row is the current ELO** (`puntos`, 100–4000) and the games
+  played (`tiempo`), rewritten every battle, up or down. Everything that
+  assumed "only a better mark is written" special-cases it: `mejorClub` /
+  `esEloClub` (club-datos.js: the newest row wins), `guardaClub` and
+  `fb.guardarSolo` (skip only when the row already has as many games),
+  `guardaConPodio` (no podium coins, no Discord, no admin review), the
+  `soloRanks` and `podios` rules, and one proof kept (the old one deleted).
+- **The pairing is a pure function of (account, games played, ELO)**:
+  `TV.emparejamiento` → three bots (one weaker, one even, one stronger, in
+  random order), random persona out of five (`PERSONAS_ELO`: v3's three plus
+  Muralla and Caótico) and name, and the ELO for each place. Reloading shows
+  the same battle; the verifier recomputes the salt (`salElo`). Do not add
+  anything random to it.
+- **Bot skill comes from its ELO**: `perfilElo` interpolates every field of
+  the profile between `ANCLAS` (800 = old Fácil, 1200 = Medio, 1600 =
+  Difícil), integers only. Measured with a bot as the player: a 1400 player
+  against 1000 bots wins ~90 %, a 700 one ~0 %; battles last ~75–110 s.
+- **ELO maths**: pairwise against each bot (1 if it fell before you, ½ same
+  step, 0 after) minus `esperado` (logistic on 400, a ‰ table rounded once,
+  so `Math.pow`'s last bit never matters), × K/3 with K = 80 / 56 / 40 by
+  games (5, 15). `resultadoElo` gives place, half-points and the new ELO.
+- **Faster** (asked for, "like Tetris online"): level every 20 s
+  (`SUBE_CADA_ELO`) and the **furia**, `TV.furia(ms)`: from 1:00 every attack
+  ×1.2, +0.2 every 20 s up to ×3 (`ATAQUE_MAX_ELO` 16). The **room uses the
+  same two** (`tetris.js`; its cap stays 12, the reducer's).
+- **Abandon = 4th place.** At «¡YA!» `game.js` stores `elo.enCurso`; if the
+  page dies, on return `revisaAbandono` sends a proof with `ab: 1`
+  (`TV.pruebaAbandono`). It waits for the cloud row (`club-tabla` for the elo
+  category, 5 s fallback) and opens the game in the ELO mode to get it. An
+  abandon does not pay the club play.
+- **Cloud vs local**: `eloDeNube` adopts the cloud row when it has more games
+  (or the same with another ELO); a row behind means local results are still
+  pending. «Batallar» stays disabled until the cloud answered. Guests and the
+  standalone page keep the ELO only in localStorage and send nothing.
+- Screen: the ELO panel (rank by 200 points: Hierro … Leyenda, stats, the
+  three rivals and the ELO per place) hides while playing; the battle bar
+  adds players standing and the furia; the big stamp (`#sello`, K.O. and
+  FURIA) and the red pit border with a high stack (`data-peligro`); the scene
+  heats with the furia (`#tt[data-furia]`). Sounds `ko` and `furia` in fx.js.
+  The room got the same (`.jg-tt-cartelazo` — **not** `.jg-tt-sello`, which is
+  the «🎯 Objetivo» tag and broke it when reused).
+- **Music**: «Batalla de bloques» (`tetris-batalla` in temas.js, A minor 168
+  with sidechain, the clears' chords). The Club plays it in the ELO mode
+  (arpeggio layer and tempo up with stack, aim and furia) and «Neón 84» solo;
+  the room has it in `CANCIONES` (`juegos: ["tetris"]`), and `progreso`
+  (motor.js) speeds it up as wells fall.
+
+## Pantalla completa
+
+**Club**: ⛶ in the footer and the phone HUD, or **F** (unless F is bound to an
+action): Fullscreen API on the iframe's document (`allow="fullscreen"`),
+`html.tt-pleno` lays the pit at full height; leaving it while playing pauses.
+Hidden where there is no element fullscreen (iPhone: the phone immersive mode
+covers it). **Room**: ⛶ in the game bar clicks the header's `#jgInm`
+(`html.jg-inm`), and juegos.html sizes the pit to `100dvh` there; before,
+the room's fullscreen kept the pit at 260 px, which read as "not working".

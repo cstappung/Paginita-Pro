@@ -230,3 +230,35 @@ los demás modos sobre las jugadas del jugador. Tope: 30 min de partida.
 `sospecha` (filas sin prueba): `puntos` distinto de 3, o un tiempo por
 debajo de 20 / 30 / 40 s (Fácil / Medio / Difícil). Pruebas:
 `colabtex/tests/tetris-vs.test.cjs`.
+
+## Batalla ELO (`club-tetris-elo`, prueba `v:4`, diciembre de 2026)
+
+Reemplaza a VS Bots (sus tablas y pruebas `v:1`–`v:3` se siguen verificando
+para auditar). La fila es **el ELO de ahora** (`puntos`, 100–4000) y las
+partidas jugadas (`tiempo`), y se reescribe en cada batalla, suba o baje.
+
+- **El emparejamiento no se elige.** La sal de la batalla `j` de una cuenta
+  es `TV.salElo(cuenta, j)`; los rivales, sus ELO y lo que se gana o pierde
+  en cada puesto salen de ahí y del ELO de antes (`TV.emparejamiento`). El
+  verificador exige esa sal: recargar o cambiar la sal no cambia los bots.
+- **Se rehace todo**: `TV.rehace` juega a los tres bots con su perfil (que
+  sale de su ELO) y da el puesto y el ELO nuevo, que tienen que ser los
+  declarados; `tiempo` tiene que ser `j + 1`. Después, las mismas capas que
+  el resto (`humano`, `antibot`, los dos relojes).
+- **Si la página trae tu fila** (`ctx.filaEn`) y va justo detrás (`tiempo ===
+  j`), el ELO de antes tiene que ser el suyo. Si otro aparato jugó entre
+  medio, se rechaza sin castigo (`castigo.js` no castiga «ELO que tienes
+  guardado»).
+- **Abandono** (`ab: 1`): una batalla que no terminó cuenta como 4.º puesto;
+  la prueba no trae jugadas, solo lo que la empareja, y el verificador solo
+  acepta el ELO del 4.º. No paga la jugada del club (`alResultadoClub`): si
+  pagara, empezar y recargar sería cobrar sin jugar.
+- **Las reglas** (`soloRanks`) dejan bajar la fila solo en esta categoría:
+  `tiempo` tiene que crecer (hasta 20 de una vez, por partidas que no
+  subieron), el ELO no puede moverse más de 100 por partida, la fila no
+  repite su `partida` y la primera parte de 1000 ± 100 × `tiempo`. Los
+  `podios` no se cobran en esta tabla (se perdería y recuperaría cada dos
+  partidas), y `guardaConPodio` no la anuncia ni la manda a revisión. Se
+  guarda una sola prueba (la de la fila de ahora): la anterior se borra.
+- Un invitado juega con su ELO en el navegador; su prueba se rechaza
+  («necesita una cuenta») y nunca se sube.

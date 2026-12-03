@@ -25,13 +25,18 @@
    ============================================================ */
 import TM from "../../../juegos/club/tetris/motor.js";
 import TFX from "../../../juegos/club/tetris/fx.js";
+import TV from "../../../juegos/club/tetris/vs.js";
 import { blancoTetris } from "./motor.js";
 import { salidaFx } from "./sonido.js";
 import * as fb from "../fb-juegos.js";
 
 const CELDA = 26;
 const VIVO_MS = 250;
-const SUBE_CADA = 30000;
+/* Más rápida que antes (era 30 s), como la Batalla ELO del Club: el nivel
+   sube cada 20 s y desde el minuto la basura pega más fuerte (`TV.furia`:
+   +20 % cada 20 s, hasta el triple), así ninguna sala se eterniza. El tope
+   de 12 líneas por ataque es el del reductor y sigue igual. */
+const SUBE_CADA = TV.SUBE_CADA_ELO;
 const MISIL_MS = 520;
 
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -46,7 +51,7 @@ export function crearTetris(ctx) {
      pozo es de su navegador, así que la cuenta también: nada viaja por la
      red. `largadaHasta` es el instante del «¡YA!»; 0 cuando ya se juega. */
   let largadaHasta = 0, cuentaVista = 0, cartel = null;
-  let vivos = {}, desVivo = null, visto = -1;
+  let vivos = {}, desVivo = null, visto = null;
   /* Mi objetivo ("" = aún sin elegir: el siguiente vivo) y quiénes me
      apuntaban en el último repintado (para avisar de los nuevos). */
   let miObj = "", apuntaban = null;
@@ -150,12 +155,12 @@ export function crearTetris(ctx) {
     raiz = document.createElement("div");
     raiz.className = "jg-tt";
     raiz.innerHTML = `
-      <div class="jg-barra"><span id="ttFase"></span><span class="jg-tt-ayuda"><span id="ttTeclasTxt"></span> <button type="button" id="ttTeclas" class="jg-btn-mini">⌨ Teclas</button></span></div>
+      <div class="jg-barra"><span id="ttFase"></span><span class="jg-tt-ayuda"><span id="ttTeclasTxt"></span> <button type="button" id="ttTeclas" class="jg-btn-mini">⌨ Teclas</button></span><button type="button" id="ttPleno" class="jg-btn-mini jg-tt-pleno" title="Pantalla completa: el pozo a toda la altura">⛶</button></div>
       <div id="ttMira" class="jg-tt-mira" hidden></div>
       <div class="jg-tablero jg-tt-sala">
         <div class="jg-tt-yo">
           <div class="jg-tt-lado"><small>Guardada</small><canvas id="ttGuarda" width="96" height="72"></canvas><div id="ttDatos" class="jg-tt-datos"></div></div>
-          <div class="jg-tt-pozo" id="ttPozoCaja"><div id="ttBasura" class="jg-tt-basura"></div><canvas id="ttPozo" width="${W * CELDA}" height="${HV * CELDA}"></canvas><div id="ttAviso" class="jg-tt-aviso"></div><div id="ttAlerta" class="jg-tt-alerta"></div></div>
+          <div class="jg-tt-pozo" id="ttPozoCaja"><div id="ttBasura" class="jg-tt-basura"></div><canvas id="ttPozo" width="${W * CELDA}" height="${HV * CELDA}"></canvas><div id="ttAviso" class="jg-tt-aviso"></div><div id="ttAlerta" class="jg-tt-alerta"></div><div id="ttSello" class="jg-tt-cartelazo"></div></div>
           <div class="jg-tt-lado"><small>Siguientes</small><canvas id="ttCola" width="96" height="300"></canvas></div>
         </div>
         <div id="ttRivales" class="jg-tt-rivales"></div>
@@ -169,6 +174,9 @@ export function crearTetris(ctx) {
     window.addEventListener("resize", alGirar);
     const pintaTeclas = () => { raiz.querySelector("#ttTeclasTxt").textContent = TM.textoTeclas(); };
     pintaTeclas(); ponMando();
+    /* ⛶: el modo inmersivo de la sala (el mismo botón de la cabecera), que
+       en Tetris agranda el pozo a toda la altura (juegos.html, html.jg-inm .jg-tt). */
+    raiz.querySelector("#ttPleno").addEventListener("click", e => { e.currentTarget.blur(); const b = document.getElementById("jgInm"); if (b) b.click(); });
     raiz.querySelector("#ttTeclas").addEventListener("click", () => {
       configurando = true; mando.suelta();
       TM.panelTeclas(document, t => { mando.recarga(t); pintaTeclas(); ponMando(t); }, () => { configurando = false; });
@@ -269,12 +277,12 @@ export function crearTetris(ctx) {
       }
       eventos();
       if (s.salida > 0) {
-        const n = Math.min(12, s.salida);
+        const n = Math.min(12, Math.max(s.salida, Math.floor(s.salida * TV.furia(s.tiempo) / 100)));
         s.salida = 0;
         const a = miObjetivo();
         if (a) { jugar({ t: "ataque", uid, a, n }).catch(() => {}); son("envia", n); misil(uid, a, n); }
       }
-      if (!s.fin) latido(dt);
+      if (!s.fin) { latido(dt); vigilaFuria(); }
       else avisaCaida();
       if (ahora - vivoT > VIVO_MS) {
         vivoT = ahora;
@@ -312,6 +320,25 @@ export function crearTetris(ctx) {
         else if (!seco) son("fija", Math.min(1, TFX.altura(s) / 20), e.bloq && e.bloq[0] && e.bloq[0][0]);
       }
     }
+  }
+  /* La furia sube (cada pozo la mide con su propio reloj, que arrancó a la
+     vez): un sello en el pozo y una sirena. */
+  let furiaVista = 100, selloT = 0;
+  function vigilaFuria() {
+    const fu = TV.furia(s.tiempo);
+    if (fu <= furiaVista) return;
+    furiaVista = fu;
+    sello(`FURIA ×${(fu / 100).toLocaleString("es", { maximumFractionDigits: 1 })}`, "#ff7a3d", fu === 120 ? "la basura pega más fuerte" : "");
+    son("furia");
+    pintaRivales();
+  }
+  /* El sello grande en medio del pozo: K.O., la furia. */
+  function sello(txt, c, sub) {
+    const el = raiz && raiz.querySelector("#ttSello");
+    if (!el) return;
+    el.innerHTML = `<b style="--c:${c}">${txt}</b>${sub ? `<small>${sub}</small>` : ""}`;
+    el.classList.remove("ve"); void el.offsetWidth; el.classList.add("ve");
+    clearTimeout(selloT); selloT = setTimeout(() => el.classList.remove("ve"), 1500);
   }
   /* Con la pila a cinco filas del techo late un corazón, y más deprisa si
      además viene basura en camino. */
@@ -402,6 +429,10 @@ export function crearTetris(ctx) {
     q.clearRect(0, 0, 96, 300);
     s.cola.slice(0, 5).forEach((t, i) => TFX.pintaPieza(q, TM, t, 48, 30 + i * 60, i ? 14 : 18));
     pon("ttBasura", `<i class="${pend >= 4 ? "carga peligro" : pend ? "carga" : ""}" style="height:${Math.min(100, pend * 100 / HV)}%"></i>`);
+    /* El borde del pozo late en rojo con la pila cerca del techo. */
+    const a = s.fin ? 0 : TFX.altura(s), pel = a >= 17 ? 3 : a >= 14 || a >= 11 && pend >= 4 ? 2 : a >= 11 ? 1 : 0;
+    const caja = raiz.querySelector("#ttPozoCaja");
+    if (caja && caja.dataset.peligro !== String(pel)) caja.dataset.peligro = pel;
     pon("ttDatos", `<p><small>Líneas</small><b>${s.lineas}</b></p><p><small>Puntos</small><b>${s.puntos}</b></p><p><small>Nivel</small><b>${s.nivel}</b></p>`);
   }
 
@@ -452,7 +483,11 @@ export function crearTetris(ctx) {
     if (yo) {
       const teclas = (TM.leeTeclas().objetivo || []).map(TM.nombreTecla).join(" / ");
       const chip = u => `<b class="jg-tt-chip" style="--c:${colorDe(u)}" translate="no">${esc(Nombre(u))}</b>`;
-      pon("ttMira", `<span>🎯 Atacas a ${obj ? chip(obj) : "—"} <small>${teclas ? "cambia con " + esc(teclas) + " o " : ""}tocando un rival</small></span>` +
+      const fu = s ? TV.furia(s.tiempo) : 100;
+      raiz.dataset.furia = fu >= 200 ? 3 : fu >= 150 ? 2 : fu > 100 ? 1 : 0;
+      pon("ttMira", `<span class="jg-tt-vivos"><b>${est.vivos.length}</b> en pie</span>` +
+        `<span class="jg-tt-furia${fu > 100 ? " arde" : ""}">${fu > 100 ? `🔥 Furia <b>×${(fu / 100).toLocaleString("es", { maximumFractionDigits: 1 })}</b>` : "🔥 Furia en 1:00"}</span>` +
+        `<span>🎯 Atacas a ${obj ? chip(obj) : "—"} <small>${teclas ? "cambia con " + esc(teclas) + " o " : ""}tocando un rival</small></span>` +
         `<span class="${meApuntan.length ? "peligro" : "calma"}">${meApuntan.length ? "👁 Te apunta" + (meApuntan.length > 1 ? "n " : " ") + meApuntan.map(chip).join(" ") : "👁 Nadie te apunta"}</span>`);
     }
   }
@@ -478,14 +513,17 @@ export function crearTetris(ctx) {
     else if (ctx.mirando || !jugador(uid)) f = "Mirando · " + est.vivos.length + " en pie";
     else if (est.fuera[uid]) f = "Fuera · quedan " + est.vivos.length;
     else f = "Quedan " + est.vivos.length + " en pie";
-    /* Mientras no llega nadie, el atajo al VS Bots de Tetris Club. */
-    pon("ttFase", esc(f) + (est.fase === "espera" ? ` · <a href="#solo/tetris">¿Sin rivales? Juega contra bots en Tetris Club</a>` : ""));
+    /* Mientras no llega nadie, el atajo a la Batalla ELO de Tetris Club. */
+    pon("ttFase", esc(f) + (est.fase === "espera" ? ` · <a href="#solo/tetris">¿Sin rivales? Batalla ELO contra bots en Tetris Club</a>` : ""));
     raiz.classList.toggle("mirando", !juego());
     alGirar();
     const n = est.hist.length ? est.hist[est.hist.length - 1].i : -1;
-    if (visto >= 0 && n > visto) {
+    /* La primera vez solo se toma nota (no se repite lo de antes de entrar). */
+    if (visto !== null && n > visto) {
       for (const e of est.hist) {
-        if (e.i <= visto || e.e !== "ataque") continue;
+        if (e.i <= visto) continue;
+        if (e.e === "cae" && e.uid !== uid) { sello("K.O.", colorDe(e.uid), `${Nombre(e.uid)} queda fuera`); son("ko", false); continue; }
+        if (e.e !== "ataque") continue;
         if (e.a === uid && e.uid !== uid) { avisaAtaque(e.uid, e.n); misil(e.uid, uid, e.n); }
         else if (e.uid !== uid) misil(e.uid, e.a, e.n);
       }
@@ -509,7 +547,7 @@ export function crearTetris(ctx) {
     window.removeEventListener("resize", alGirar);
     inmersivo(false);
     cancelAnimationFrame(raf);
-    clearTimeout(avisoT); clearTimeout(alertaT); clearInterval(fondoT);
+    clearTimeout(avisoT); clearTimeout(alertaT); clearTimeout(selloT); clearInterval(fondoT);
     document.removeEventListener("keydown", teclaAbajo);
     document.removeEventListener("keyup", teclaArriba);
     if (window.Mando && cfgMando) window.Mando.libera(cfgMando);

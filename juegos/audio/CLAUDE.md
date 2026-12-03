@@ -16,7 +16,7 @@ section lengths are whole bars, and that no note is silently dropped.
 `CANCIONES` in `sonido.js`). Every song in the house is in one repertoire,
 grouped by mood (`GRUPOS`): the games' own themes, plus six more written
 for the list — *Sobrecarga* (drum'n'bass) and *Tormenta* (boss fight) under
-Intensas, *Neón 84* (synthwave) and *Pulso de datos* (techno with sidechain
+Intensas (plus *Batalla de bloques*, Tetris' battle theme, `tetris-batalla`), *Neón 84* (synthwave) and *Pulso de datos* (techno with sidechain
 pump) under Electrónicas, *Turno de noche* (lo-fi with an 808, in the vein of
 Schedule I's soundtrack) and *Cumbia de la mesa* under Chill y fiesta. Those
 needed the chip to grow a low-pass filter, sidechain pump, detune, glide and

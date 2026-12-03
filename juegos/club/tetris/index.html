@@ -2,15 +2,15 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-<script src="../../../i18n.js?v=202612030103"></script>
+<script src="../../../i18n.js?v=202612031440"></script>
 <script src="../../audio/mando.js?v=mando-2"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0a0f1c">
   <title>Tetris Club — Apila.</title>
-  <link rel="stylesheet" href="style.css?v=club-9">
+  <link rel="stylesheet" href="style.css?v=club-10">
   <link rel="stylesheet" href="../conexion.css?v=club-2">
   <script src="../../audio/volumen.js?v=vol-1"></script>
-  <script src="../conexion.js?v=club-23"></script>
+  <script src="../conexion.js?v=club-25"></script>
 </head>
 <body>
   <div class="shell" id="tt">
@@ -23,18 +23,26 @@
         <button data-modo="maraton" class="activo"><b>Maratón</b><small>Hasta que no quepa nada</small></button>
         <button data-modo="sprint"><b>Sprint</b><small>40 líneas, contra el reloj</small></button>
         <button data-modo="ultra"><b>Ultra</b><small>Dos minutos, todos los puntos</small></button>
-        <button data-modo="bots"><b>VS Bots</b><small>Tú contra tres bots</small></button>
+        <button data-modo="elo"><b>Batalla ELO</b><small>Tres bots de tu nivel</small></button>
       </nav>
-      <nav class="tt-difs" id="difs" role="group" aria-label="Dificultad de los bots" hidden>
-        <span>Bots:</span>
-        <button data-dif="facil">🙂 Fácil</button>
-        <button data-dif="medio">😐 Medio</button>
-        <button data-dif="dificil">😈 Difícil</button>
-      </nav>
+      <section class="tt-elo" id="eloPanel" aria-label="Tu ELO y tus rivales" hidden>
+        <div class="tt-elo-yo">
+          <div class="tt-elo-insignia" id="eloInsignia" aria-hidden="true">🥉</div>
+          <div class="tt-elo-num"><small>Tu ELO</small><b id="eloYo">1000</b><span id="eloRango">Bronce</span></div>
+          <div class="tt-elo-barra" title="Hacia el siguiente rango"><i id="eloProg"></i></div>
+          <p class="tt-elo-stats" id="eloStats"></p>
+        </div>
+        <div class="tt-elo-match">
+          <h3>Tus rivales <small id="eloK"></small></h3>
+          <div class="tt-elo-rivales" id="eloRivales"></div>
+          <div class="tt-elo-premios" id="eloPremios"></div>
+          <p class="tt-elo-nota" id="eloNota"></p>
+        </div>
+      </section>
       <div class="layout tt-layout">
         <div class="tt-centro">
           <div class="tt-batalla" id="batalla" hidden>
-            <div class="tt-bat-fila"><span class="tt-bat-obj" id="batObj"></span><span class="tt-bat-ap" id="batAp"></span></div>
+            <div class="tt-bat-fila"><span class="tt-bat-vivos" id="batVivos"></span><span class="tt-bat-obj" id="batObj"></span><span class="tt-bat-furia" id="batFuria" title="Desde el minuto, la basura pega más fuerte cada 20 s"></span><span class="tt-bat-ap" id="batAp"></span></div>
             <div class="tt-feed" id="feed"></div>
           </div>
           <main class="tt-juego">
@@ -50,12 +58,14 @@
             </aside>
             <div class="tt-pozo">
               <canvas id="pozo" width="300" height="600" tabindex="0" aria-label="Pozo de Tetris"></canvas>
-              <div class="tt-hud" aria-hidden="true"><span><small id="hudEtqA">Pts</small><b id="hudA">0</b></span><span><small>Lín</small><b id="hudL">0</b></span><span><small>Niv</small><b id="hudN">1</b></span><span><small>⏱</small><b id="hudT">0:00</b></span><span class="tt-hud-rec"><small>Réc</small><b id="hudR">—</b></span><span class="tt-hud-obj"><small>🎯</small><b id="hudObj">—</b></span><button id="hudPausa" type="button" aria-label="Pausa">❚❚</button><span class="tt-hud-vol" data-volumen></span></div>
+              <div class="tt-hud" aria-hidden="true"><span><small id="hudEtqA">Pts</small><b id="hudA">0</b></span><span><small>Lín</small><b id="hudL">0</b></span><span><small>Niv</small><b id="hudN">1</b></span><span><small>⏱</small><b id="hudT">0:00</b></span><span class="tt-hud-rec"><small>Réc</small><b id="hudR">—</b></span><span class="tt-hud-obj"><small>🎯</small><b id="hudObj">—</b></span><span class="tt-hud-furia"><small>🔥</small><b id="hudFuria">×1</b></span><button id="hudPausa" type="button" aria-label="Pausa">❚❚</button><button id="hudPleno" class="tt-pleno-btn" type="button" aria-label="Pantalla completa" title="Pantalla completa (F)">⛶</button><span class="tt-hud-vol" data-volumen></span></div>
               <div id="aviso" class="tt-aviso"></div>
               <div id="alerta" class="tt-alerta" aria-live="polite"></div>
+              <div id="sello" class="tt-sello-grande" aria-hidden="true"></div>
               <div id="capa" class="tt-capa">
                 <h2 id="capaT">Apila<span>.</span></h2>
                 <p id="capaP">Completa filas. Que no llegue arriba.</p>
+                <div id="capaElo" class="tt-capa-elo" hidden></div>
                 <button id="jugar" type="button">Jugar</button>
                 <small>o pulsa <kbd>Espacio</kbd></small>
               </div>
@@ -65,7 +75,7 @@
           </main>
           <div class="tt-pie">
             <p class="tt-teclas"><span id="teclasTxt"></span></p>
-            <div class="tt-ctl"><button id="teclas" type="button">⌨ Configurar teclas</button><span data-volumen></span></div>
+            <div class="tt-ctl"><button id="teclas" type="button">⌨ Configurar teclas</button><button id="pleno" class="tt-pleno-btn" type="button" title="Pantalla completa (F)">⛶ Pantalla completa</button><span data-volumen></span></div>
           </div>
           <div class="tt-tactil"><button data-a="contragira">⟲</button><button data-a="izq">◀</button><button data-a="blando">▼</button><button data-a="der">▶</button><button data-a="gira">⟳</button><button data-a="caer">⤓</button><button data-a="guarda">⇄</button></div>
         </div>
@@ -73,7 +83,7 @@
       </div>
     </section>
   </div>
-  <script src="../../audio/chip.js?v=snake-audio-1"></script><script src="../../audio/temas.js?v=snake-audio-1"></script>
-  <script src="motor.js?v=club-7"></script><script src="vs.js?v=vs-3"></script><script src="fx.js?v=fx-4"></script><script src="game.js?v=club-11"></script>
+  <script src="../../audio/chip.js?v=snake-audio-1"></script><script src="../../audio/temas.js?v=tetris-batalla-1"></script>
+  <script src="motor.js?v=club-7"></script><script src="vs.js?v=vs-4"></script><script src="fx.js?v=fx-5"></script><script src="game.js?v=club-12"></script>
 </body>
 </html>
