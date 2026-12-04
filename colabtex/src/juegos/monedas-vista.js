@@ -9,7 +9,7 @@ import {
   RECORD, diaChile, rachaHoy, pagoDia, PAGO_DIA, TOPE_DIA, PAGO_CLUB, TOPE_CLUB_DIA, TOPE_BBTAN_DIA, PODIO
 } from "./monedas.js";
 import { MOTOR } from "./prodrop-cartas.js";
-import { TIENDA, PRECIO_TIENDA, HALLOWEEN, RAREZAS_HW, tiendaHalloweenAbierta } from "./tienda.js";
+import { TIENDA, PRECIO_TIENDA, HALLOWEEN, NAVIDAD, RAREZAS_HW, RAREZAS_NV, tiendaHalloweenAbierta, tiendaNavidadAbierta, leeRegalo } from "./tienda.js";
 import { marcoDe, fondoDe } from "./perfil-tarjeta.js";
 import { PREMIO_REFERIDO } from "./referidos.js";
 import { nombreHtml } from "./tintas.js";
@@ -92,7 +92,8 @@ function movimientosHtml(movs) {
     sobre: ["🃏", "Sobre de PRODROP"], graduar: ["⭐", "Graduaste una carta"], adopcion: ["🐣", "Adoptaste una mascota"],
     regalo: ["🎁", "Regalo de Mascotas"], comida: ["🍖", `Comida para tus mascotas${f.d ? ` ×${f.d}` : ""}`], pocion: ["🧪", "Poción para una mascota"],
     fondoMascota: ["🏞️", "Fondo para tus mascotas"], cajaRock: ["📦", f.n > 0 ? "Caja de rock repetida: te devolvió" : "Caja de Batalla de Rock"], caza: ["🎯", f.n < 0 ? "Fichaste un récord" : /^cobrada /.test(f.d) ? "Cobraste una cacería de récord" : "Te volvió una cacería de récord"], superChat: ["💬", "Super chat en el chat general"], pkPase: ["👑", "Pro Kingdoms · Pase del Reino"], plantilla: ["🏆", `Premio de desafío de plantilla${f.d ? ` · ${f.d}` : ""}`], mercado: ["🛒", `Compraste ${tipo[f.d] || "algo"} en el mercado`],
-    venta: ["💰", `Vendiste ${tipo[f.d] || "algo"} en el mercado`], tienda: ["🛍️", `${HALLOWEEN[f.d] ? "Tienda de Halloween" : "Tienda del perfil"} · ${TIENDA[f.d] === "marco" ? "marco" : "fondo"} «${((TIENDA[f.d] === "marco" ? marcoDe(f.d) : fondoDe(f.d)) || {}).n || f.d}»`]
+    venta: ["💰", `Vendiste ${tipo[f.d] || "algo"} en el mercado`], tienda: (g => g ? ["🎁", `Regalo de Navidad · ${TIENDA[g.id] === "marco" ? "marco" : "fondo"} «${((TIENDA[g.id] === "marco" ? marcoDe(g.id) : fondoDe(g.id)) || {}).n || g.id}»`]
+      : [NAVIDAD[f.d] ? "🎄" : "🛍️", `${HALLOWEEN[f.d] ? "Tienda de Halloween" : NAVIDAD[f.d] ? "Tienda de Navidad" : "Tienda del perfil"} · ${TIENDA[f.d] === "marco" ? "marco" : "fondo"} «${((TIENDA[f.d] === "marco" ? marcoDe(f.d) : fondoDe(f.d)) || {}).n || f.d}»`])(leeRegalo(f.d))
   }[f.c] || [MONEDA, f.c]);
   const cuando = at => new Date(at).toLocaleString("es-CL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   return `<ul class="jg-mo-movs">${filas.map(f => {
@@ -265,6 +266,7 @@ export function crearMonedas({ uid, datos, perfil, colorDe }) {
             <li><span>Sobre gratis</span><b>cada 6 horas</b></li>
             <li><span>Marco o fondo de la tienda del perfil</span><b>${formatoMonedas(PRECIO_TIENDA)} ${MONEDA}</b></li>
             ${tiendaHalloweenAbierta(Date.now()) ? `<li><span><a href="#tienda">Tienda de Halloween</a> · edición limitada</span><b>${formatoMonedas(Math.min(...Object.values(RAREZAS_HW).map(r => r.p)))} a ${formatoMonedas(Math.max(...Object.values(RAREZAS_HW).map(r => r.p)))} ${MONEDA}</b></li>` : ""}
+            ${tiendaNavidadAbierta(Date.now()) ? `<li><span><a href="#navidad">Tienda de Navidad</a> · edición limitada, también para regalar</span><b>${formatoMonedas(Math.min(...Object.values(RAREZAS_NV).map(r => r.p)))} a ${formatoMonedas(Math.max(...Object.values(RAREZAS_NV).map(r => r.p)))} ${MONEDA}</b></li>` : ""}
             <li><span>Cartas de otros en el mercado</span><b>el precio que pongan</b></li>
           </ul>
           <p>El top muestra las monedas que cada uno tiene ahora. Tu saldo nunca baja de cero: una compra que no alcanzas a pagar no vale (ni su sobre existe) hasta que ganes lo que falta. Lo que vendes en el mercado se suma a tu saldo.</p>

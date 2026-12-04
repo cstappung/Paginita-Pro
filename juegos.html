@@ -2,12 +2,12 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<script src="i18n.js?v=202612031440"></script>
+<script src="i18n.js?v=202612040026"></script>
 <script src="juegos/audio/mando.js?v=mando-2"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Juegos — Paginita Pro</title>
-<link rel="icon" type="image/png" sizes="32x32" href="marca/favicon-32.png" data-favicon="marca/favicon-32.png" data-favicon-hw="marca/favicon-halloween-32.png">
-<link rel="icon" type="image/png" sizes="64x64" href="marca/favicon-64.png" data-favicon="marca/favicon-64.png" data-favicon-hw="marca/favicon-halloween-64.png">
+<link rel="icon" type="image/png" sizes="32x32" href="marca/favicon-32.png" data-favicon="marca/favicon-32.png" data-favicon-hw="marca/favicon-halloween-32.png" data-favicon-nv="marca/favicon-navidad-32.png">
+<link rel="icon" type="image/png" sizes="64x64" href="marca/favicon-64.png" data-favicon="marca/favicon-64.png" data-favicon-hw="marca/favicon-halloween-64.png" data-favicon-nv="marca/favicon-navidad-64.png">
 <link rel="apple-touch-icon" href="marca/apple-touch-icon.png">
 <!-- Instalable como app (manifest.webmanifest): en Android y el PC con «Instalar», en el iPhone con «Agregar a inicio». Abre Juegos. -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -31,9 +31,18 @@ try { var t = localStorage.getItem("jg.tema");
   if (document.documentElement.dataset.halloween === "on")
     for (var l = document.querySelectorAll("link[data-favicon-hw]"), i = 0; i < l.length; i++) l[i].href = l[i].getAttribute("data-favicon-hw");
 })();
+/* El modo Navidad (juegos/navidad.js), del 1 de diciembre al 1 de enero,
+   igual que el de Halloween: repite `estadoNavidad` en una línea y la
+   prueba tests/navidad.test.cjs comprueba que digan lo mismo. */
+(function () { var f = /[?&]navidad=([01])/.exec(location.search), d = new Date(), m = d.getMonth(), g = "";
+  try { g = localStorage.getItem("jg.navidad") || ""; } catch (e) {}
+  if (f ? f[1] === "1" : m === 11 || (m === 0 && d.getDate() === 1)) document.documentElement.dataset.navidad = g === "no" ? "off" : "on";
+  if (document.documentElement.dataset.navidad === "on" && document.documentElement.dataset.halloween !== "on")
+    for (var l = document.querySelectorAll("link[data-favicon-nv]"), i = 0; i < l.length; i++) l[i].href = l[i].getAttribute("data-favicon-nv");
+})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Lilita+One&family=Caveat:wght@500;700&family=Bungee&family=Cinzel:wght@900&family=Anton&family=Creepster&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Lilita+One&family=Caveat:wght@500;700&family=Bungee&family=Cinzel:wght@900&family=Anton&family=Creepster&family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet">
 <style>
   /* ============================================================
      Juegos — la hoja de estilo de las seis piezas
@@ -64,7 +73,7 @@ try { var t = localStorage.getItem("jg.tema");
   /* El logo de Paginita Pro (marca/); el de Halloween se cambia por CSS. */
   .logo-img{display:block;flex:none;width:30px;height:30px;transition:transform .2s ease}
   .logo:hover .logo-img{transform:rotate(-8deg) scale(1.06)}
-  .logo-img.logo-hw{display:none}
+  .logo-img.logo-hw,.logo-img.logo-nv{display:none}
   .head-nav{display:flex;gap:16px;font-size:12.5px;color:#9fb5b2;margin-left:10px}
   .head-nav a{color:#9fb5b2}
   .head-nav a:hover{color:#fff;text-decoration:none}
@@ -4279,6 +4288,265 @@ html[data-tema=oscuro] .jg-ped-vop.on{background:#2a2142;border-color:#8b6cff}
 html[data-tema=oscuro] .jg-ped-nota,html[data-tema=oscuro] .jg-ped-op small{color:var(--os-tx3)}
 html[data-tema=oscuro] .jg-campo textarea{background:var(--os-sup2);border-color:var(--os-borde2);color:var(--os-tx)}
 /* ============================================================
+   Tienda de Navidad: las piezas de los marcos (marcos-animados.js) y de
+   los fondos (fondos-navidad.js) de edición limitada. La ventana y la
+   franja van en su bloque, «Tienda de Navidad: la ventana».
+   ============================================================ */
+.jg-av-ad .pd{transform-origin:50% 0;animation-name:jaPendulo}
+.jg-av-ad .cz{animation-name:jaCopo;animation-timing-function:linear}
+.jg-av-ad .lz{animation-name:jaFoco;animation-timing-function:steps(1,end)}
+.jg-av-ad .al{transform-origin:100% 40%;animation-name:jaAla}
+@keyframes jaPendulo{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(14deg)}}
+@keyframes jaCopo{0%{transform:translate(0,-7px);opacity:0}15%{opacity:1}50%{transform:translate(2px,3px)}85%{opacity:1}100%{transform:translate(-1px,13px);opacity:0}}
+@keyframes jaFoco{0%{opacity:1}50%{opacity:.22}}
+@keyframes jaAla{0%,100%{transform:rotate(0)}50%{transform:rotate(-9deg)}}
+
+/* El aura de los marcos de Navidad (la misma capa que los de Halloween). */
+.jg-marco-luces{--h1:#ef4444;--h2:#facc15;--h3:#22c55e}
+.jg-marco-gorro{--h1:#dc2626;--h2:#fff;--h3:#7f1d1d}
+.jg-marco-bastones{--h1:#dc2626;--h2:#fff;--h3:#16a34a}
+.jg-marco-acebo{--h1:#15803d;--h2:#fde68a;--h3:#b91c1c}
+.jg-marco-reno{--h1:#ef4444;--h2:#fbbf24;--h3:#5c3317}
+.jg-marco-globonieve{--h1:#7dd3fc;--h2:#fff;--h3:#1e40af}
+.jg-marco-trineo{--h1:#facc15;--h2:#60a5fa;--h3:#1e1b4b}
+.jg-marco-angel{--h1:#fde68a;--h2:#fff;--h3:#f59e0b}
+.jg-marco-envuelto{--h1:#dc2626;--h2:#facc15;--h3:#16a34a}
+.jg-marco-trineo::before,.jg-marco-angel::before,.jg-marco-envuelto::before{animation-duration:3s}
+/* El sello de edición: verde pino y oro, en lugar del morado de Halloween. */
+.jg-hw-sello.nv{background:linear-gradient(135deg,#0b3d24,#14532d 55%,#7f1d1d)}
+
+/* ---- Fondos de Navidad ---- */
+.jg-fanim-nv>*{position:absolute;display:block;pointer-events:none}
+.jg-fanim-nv svg{display:block;width:100%;height:100%;overflow:visible}
+/* La caja 4:1 donde el dibujo y lo que se mueve encima coinciden. */
+.jg-fanim-nv>.nvf-caja{left:50%;bottom:0;width:max(100cqw,248cqh);height:auto;aspect-ratio:4;transform:translateX(-50%);container-type:size}
+.nvf-caja>*{position:absolute;display:block}
+.nvf-caja>.nvf-dib{inset:0;width:100%;height:100%}
+.jg-fanim-nevada::before,.jg-fanim-boreal::before,.jg-fanim-polonorte::before,.jg-fanim-nochebuena::before,.jg-fanim-patinaje::before{inset:0 0 30%;background-image:radial-gradient(1px 1px at 8% 18%,#fff,transparent),radial-gradient(1px 1px at 24% 6%,#fff,transparent),radial-gradient(1.4px 1.4px at 46% 26%,#fff,transparent),radial-gradient(1px 1px at 63% 10%,#dbeafe,transparent),radial-gradient(1.2px 1.2px at 81% 30%,#fff,transparent),radial-gradient(1px 1px at 93% 8%,#fff,transparent),radial-gradient(1px 1px at 36% 44%,#fff,transparent),radial-gradient(1px 1px at 72% 48%,#fff,transparent);animation:nfTitila 4s ease-in-out infinite alternate}
+@keyframes nfTitila{to{opacity:.45}}
+/* La nieve: dos capas que caen (se mueven un azulejo entero y vuelven). */
+.nvf-nieve{--z:18cqh;left:-10%;top:calc(-1 * var(--z));width:120%;height:calc(100% + var(--z));background-image:radial-gradient(circle at 20% 30%,#fff 0 .9cqh,transparent 1.1cqh),radial-gradient(circle at 70% 60%,#fff 0 .6cqh,transparent .8cqh),radial-gradient(circle at 45% 85%,#ffffffcc 0 .7cqh,transparent .9cqh);background-size:var(--z) var(--z);opacity:.9;animation:nfNieva 3.6s linear infinite}
+.nvf-nieve.n2{--z:30cqh;opacity:.6;filter:blur(.15cqh);animation-duration:6.5s}
+@keyframes nfNieva{from{transform:translate(0,0)}to{transform:translate(calc(var(--z) * -.25),var(--z))}}
+.nvf-luna{width:var(--l,28cqh);height:var(--l,28cqh);border-radius:50%;background:radial-gradient(circle at 62% 38%,#0000000f 0 9%,transparent 10%),radial-gradient(circle at 38% 64%,#0000000c 0 7%,transparent 8%),radial-gradient(circle at 36% 34%,#fff,#f1f5f9 58%,#cbd5e1);box-shadow:0 0 5cqh 1cqh #e0f2fe55}
+.nvf-luna::after{content:"";position:absolute;inset:-50%;border-radius:50%;background:radial-gradient(circle,#e0f2fe40,transparent 62%);animation:hfRespira 6s ease-in-out infinite}
+.nvf-luna.l-nev{right:8%;top:8%}
+.nvf-luna.l-polo{--l:84cqh;right:9%;top:4%;background:radial-gradient(circle at 62% 38%,#0000000f 0 9%,transparent 10%),radial-gradient(circle at 38% 66%,#0000000d 0 7%,transparent 8%),radial-gradient(circle at 72% 70%,#0000000a 0 5%,transparent 6%),radial-gradient(circle at 38% 34%,#fffbeb,#fef3c7 55%,#fcd34d);box-shadow:0 0 8cqh 2cqh #fde68a66}
+.nvf-fugaz{left:58%;top:6%;width:24cqh;height:.5cqh;border-radius:1cqh;background:linear-gradient(90deg,transparent,#fff);opacity:0;transform:rotate(-22deg);animation:hfFugaz 7s ease-in infinite}
+/* El humo que sube de la chimenea. */
+.nvf-caja>.nvf-humo{width:3cqw;height:3cqw;transform:translate(-50%,-100%)}
+.nvf-humo>b{position:absolute;left:20%;bottom:0;width:60%;aspect-ratio:1;border-radius:50%;background:#e2e8f0;opacity:0;animation:nfHumo 4.2s ease-out infinite;animation-delay:var(--r,0s)}
+.nvf-humo>b:nth-child(2){animation-delay:calc(var(--r,0s) - 1.4s)}.nvf-humo>b:nth-child(3){animation-delay:calc(var(--r,0s) - 2.8s)}
+@keyframes nfHumo{0%{transform:translate(0,0) scale(.5);opacity:0}15%{opacity:.75}100%{transform:translate(2.4cqw,-7cqw) scale(2.4);opacity:0}}
+/* Las ventanas encendidas (un parpadeo de opacidad, solo a la vista). */
+.nvf-vent>*{animation:hfVentana 5s steps(1,end) infinite}
+.nvf-vent>:nth-child(2n){animation-delay:-2s;animation-duration:6.5s}.nvf-vent>:nth-child(3n){animation-delay:-3.4s}
+/* Un foco de colores: el brillo es una sombra quieta y lo que se anima es la opacidad. */
+.nvf-foco{width:calc(var(--k,1) * .9cqw);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,var(--c) 55%);box-shadow:0 0 calc(var(--k,1) * 1.2cqw) calc(var(--k,1) * .2cqw) var(--c);transform:translate(-50%,-50%);animation:nfFoco 1.6s steps(1,end) infinite;animation-delay:var(--r,0s)}
+@keyframes nfFoco{0%{opacity:1}50%{opacity:.3}}
+/* Junto a la chimenea. */
+.nvf-ladrillo{inset:0;background:linear-gradient(#0000 0 0) 0 0,repeating-linear-gradient(0deg,#2a0d05 0 .5cqh,transparent .5cqh 9cqh),repeating-linear-gradient(90deg,#2a0d0566 0 .5cqh,transparent .5cqh 18cqh);opacity:.55}
+.nvf-caja>.nvf-llama{width:5.4cqw;height:9cqw;transform:translate(-50%,-100%);transform-origin:50% 100%}
+.nvf-llama::before,.nvf-llama::after{content:"";position:absolute;left:0;right:0;bottom:0;height:100%;border-radius:50% 50% 30% 30%/70% 70% 30% 30%;background:radial-gradient(ellipse at 50% 90%,#fef9c3,#fde047 25%,#f97316 55%,#dc2626 80%,transparent 82%);animation:nfLlama .9s ease-in-out infinite alternate;transform-origin:50% 100%}
+.nvf-llama::after{left:25%;right:25%;height:55%;background:radial-gradient(ellipse at 50% 90%,#fff,#fef08a 50%,transparent 72%);animation-duration:.6s}
+.nvf-llama.b::before{animation-delay:-.4s}.nvf-llama.b{height:12cqw}.nvf-llama.c::before{animation-delay:-.7s;animation-duration:1.1s}
+@keyframes nfLlama{0%{transform:scale(1,1) skewX(0)}50%{transform:scale(.9,1.12) skewX(4deg)}100%{transform:scale(1.06,.9) skewX(-5deg)}}
+.nvf-caja>.nvf-chispa{width:.5cqw;aspect-ratio:1;border-radius:50%;background:#fde68a;box-shadow:0 0 .8cqw #f97316;opacity:0;animation:nfChispa 2.4s ease-out infinite;animation-delay:var(--r)}
+@keyframes nfChispa{0%{transform:translate(0,0);opacity:0}15%{opacity:1}100%{transform:translate(1.4cqw,-12cqw);opacity:0}}
+.nvf-caja>.nvf-resplandor{width:40cqw;aspect-ratio:1.6;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse,#fb923c66,transparent 65%);animation:nfRespira 2.2s ease-in-out infinite}
+.nvf-caja>.nvf-resplandor.b{width:56cqw;background:radial-gradient(ellipse,#fde04744,transparent 65%);animation-duration:3.4s}
+@keyframes nfRespira{50%{opacity:.55}}
+.nvf-caja>.nvf-calcetin{width:3.4cqw;aspect-ratio:2/3;transform-origin:50% 0;transform:translateX(-50%);animation:nfCalcetin 3s ease-in-out infinite;animation-delay:var(--r)}
+@keyframes nfCalcetin{0%,100%{transform:translateX(-50%) rotate(-5deg)}50%{transform:translateX(-50%) rotate(5deg)}}
+.nvf-caja>.nvf-vela{width:1.2cqw;height:2.4cqw;transform:translate(-50%,-100%);border-radius:50% 50% 40% 40%/70% 70% 30% 30%;background:radial-gradient(ellipse at 50% 80%,#fff,#fde047 45%,#f97316 75%,transparent 78%);box-shadow:0 0 2cqw #fde68a;transform-origin:50% 100%;animation:nfLlama .7s ease-in-out infinite alternate;animation-delay:var(--r)}
+.nvf-caja>.nvf-nieve-v{overflow:hidden}
+.nvf-nieve-v::before{content:"";position:absolute;left:0;right:0;top:-10cqw;height:calc(100% + 10cqw);background-image:radial-gradient(circle at 30% 30%,#fff 0 .35cqw,transparent .45cqw),radial-gradient(circle at 75% 70%,#fff 0 .25cqw,transparent .35cqw);background-size:5cqw 5cqw;animation:nfNievaV 3s linear infinite}
+@keyframes nfNievaV{to{transform:translate(-1cqw,5cqw)}}
+/* El taller. */
+.nvf-tablas{inset:0;background:repeating-linear-gradient(90deg,#00000026 0 .4cqh,transparent .4cqh 16cqh);opacity:.8}
+.nvf-lampara{top:0;width:10cqh;height:20cqh;transform-origin:50% 0;animation:nfCalcetinL 4s ease-in-out infinite;animation-delay:var(--r)}
+.nvf-lampara::after{content:"";position:absolute;left:50%;top:86%;width:44cqh;height:40cqh;transform:translateX(-50%);background:radial-gradient(ellipse at 50% 0,#fef3c766,transparent 65%)}
+@keyframes nfCalcetinL{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+.nvf-caja>.nvf-engranaje{width:calc(var(--s,1) * 7cqw);aspect-ratio:1;transform:translate(-50%,-50%)}
+.nvf-engranaje svg{animation:jgGira var(--d) linear infinite}
+.nvf-engranaje.r svg{animation-direction:reverse}
+.nvf-caja>.nvf-cinta{overflow:hidden}
+.nvf-cinta>b{position:absolute;left:0;bottom:0;width:200%;height:100%;display:flex;align-items:flex-end;justify-content:space-around;animation:nfCinta 9s linear infinite}
+.nvf-cinta>b>i{display:block;width:var(--w);aspect-ratio:14/15}
+@keyframes nfCinta{from{transform:translateX(-50%)}to{transform:translateX(0)}}
+.nvf-magia{left:var(--x);top:var(--y);width:2.4cqh;aspect-ratio:1;background:radial-gradient(circle,#fff 0 12%,transparent 14%),conic-gradient(from 45deg,transparent 0 22%,#fef08a 25%,transparent 28% 47%,#fef08a 50%,transparent 53% 72%,#fef08a 75%,transparent 78% 97%,#fef08a 100%);border-radius:50%;opacity:0;animation:nfMagia 2.6s ease-in-out infinite;animation-delay:var(--r)}
+@keyframes nfMagia{0%,100%{opacity:0;transform:scale(.3) rotate(0)}50%{opacity:1;transform:scale(1.4) rotate(90deg)}}
+/* La pista de hielo. */
+.nvf-cuerda{left:0;top:0;width:100%;height:30%}
+.nvf-focos{left:0;top:0;width:100%;height:30%}
+.nvf-focos>.nvf-foco{position:absolute;width:1.4cqh}
+.nvf-caja>.nvf-farola{width:6cqw;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,#fef3c7 0 12%,#fde68a66 30%,transparent 68%);animation:nfRespira 3s ease-in-out infinite}
+.nvf-caja>.nvf-pista{overflow:visible}
+.nvf-patina{position:absolute;left:0;width:4.6cqw;aspect-ratio:20/34;animation:nfPatina var(--d) linear infinite;animation-delay:var(--r);transform-origin:50% 100%}
+@keyframes nfPatina{0%{transform:translate(0,0) scaleX(1)}25%{transform:translate(18cqw,-2cqw) scaleX(1)}48%{transform:translate(74cqw,0) scaleX(1)}50%{transform:translate(74cqw,0) scaleX(-1)}75%{transform:translate(50cqw,1.2cqw) scaleX(-1)}98%{transform:translate(0,0) scaleX(-1)}100%{transform:translate(0,0) scaleX(1)}}
+/* La aurora del Polo Norte. */
+.nvf-aurora{left:-20%;top:-10%;width:140%;height:70%;background:linear-gradient(180deg,transparent,#34d39966 35%,#10b98199 55%,transparent),repeating-linear-gradient(90deg,#ffffff00 0 3cqh,#ffffff1a 3cqh 4cqh);-webkit-mask:radial-gradient(ellipse 45% 60% at 35% 55%,#000,transparent 75%);mask:radial-gradient(ellipse 45% 60% at 35% 55%,#000,transparent 75%);filter:blur(.4cqh);transform-origin:50% 0;animation:nfAurora 11s ease-in-out infinite}
+.nvf-aurora.a2{background:linear-gradient(180deg,transparent,#a78bfa55 40%,#22d3ee77 62%,transparent),repeating-linear-gradient(90deg,#ffffff00 0 2.4cqh,#ffffff14 2.4cqh 3.4cqh);-webkit-mask:radial-gradient(ellipse 40% 55% at 70% 50%,#000,transparent 75%);mask:radial-gradient(ellipse 40% 55% at 70% 50%,#000,transparent 75%);animation-duration:15s;animation-direction:reverse}
+.nvf-aurora.a3{top:4%;height:52%;background:linear-gradient(180deg,transparent,#f472b644 50%,transparent);animation-duration:19s}
+.nvf-aurora.tenue{opacity:.45}
+@keyframes nfAurora{0%,100%{transform:skewX(-14deg) translateX(-4%) scaleY(1)}50%{transform:skewX(12deg) translateX(5%) scaleY(1.18)}}
+.nvf-polar{left:22%;top:12%;width:6cqh;aspect-ratio:1;background:radial-gradient(circle,#fff 0 10%,transparent 14%),linear-gradient(0deg,transparent 46%,#fff 50%,transparent 54%),linear-gradient(90deg,transparent 46%,#fff 50%,transparent 54%);filter:drop-shadow(0 0 1cqh #bae6fd);animation:nfMagia 4s ease-in-out infinite}
+/* Vuelo de Nochebuena: el trineo cruza delante de la luna. */
+.nvf-trineo{left:0;top:16%;width:60cqh;aspect-ratio:4;animation:nfTrineo 13s linear infinite;animation-delay:-4s}
+.nvf-trineo::after{content:"";position:absolute;left:96%;top:30%;width:70cqh;height:3cqh;background:radial-gradient(circle,#fef9c3 0 22%,transparent 30%) 0 0/3.4cqh 100%;-webkit-mask:linear-gradient(90deg,#000,transparent);mask:linear-gradient(90deg,#000,transparent);opacity:.9}
+@keyframes nfTrineo{0%{transform:translate(calc(100cqw + 4cqh),10cqh) rotate(-6deg)}50%{transform:translate(42cqw,-2cqh) rotate(-3deg)}100%{transform:translate(-130cqh,6cqh) rotate(2deg)}}
+/* Nochebuena: el árbol con su estrella y sus luces. */
+.nvf-rayos{left:50%;top:-60%;width:150cqh;height:150cqh;margin-left:-75cqh;border-radius:50%;background:repeating-conic-gradient(#fde68a1c 0 7deg,transparent 7deg 20deg);-webkit-mask:radial-gradient(circle,#000 15%,transparent 65%);mask:radial-gradient(circle,#000 15%,transparent 65%);animation:jgGira 50s linear infinite}
+.nvf-caja>.nvf-estrella{width:6cqw;aspect-ratio:1;transform:translate(-50%,-50%);background:#facc15;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);animation:nfEstrella 2.4s ease-in-out infinite}
+.nvf-caja>.nvf-estrella::after{content:"";position:absolute;inset:20%;background:#fef9c3;clip-path:inherit}
+@keyframes nfEstrella{0%,100%{transform:translate(-50%,-50%) scale(1);filter:brightness(1)}50%{transform:translate(-50%,-50%) scale(1.15);filter:brightness(1.3)}}
+@media(prefers-reduced-motion:reduce){.jg-fanim-nv *,.jg-fanim-nv::before{animation:none!important}}
+
+/* ============================================================
+   Tienda de Navidad: la ventana (juegos/tienda-navidad.js). Es el
+   esqueleto `.jg-th-*` de la de Halloween con la piel `.jg-tn` encima;
+   regalar (`.jg-tn-dest`), el árbol (`.jg-tn-arbol`), el regalo por
+   abrir (`.jg-tn-sobre`) y la franja del salón (`.jg-tn-tira`). Todo lo
+   que se mueve es HTML con transform/opacity/filter.
+   ============================================================ */
+.jg-tn-capa{background:#020a14db}
+.jg-tn{color:#f0fdf4;background:radial-gradient(ellipse 70% 300px at 30% 0%,#14532d99,transparent 75%),radial-gradient(ellipse 60% 260px at 85% 0%,#7f1d1d88,transparent 75%),linear-gradient(180deg,#071b2b 0%,#06121f 60%,#040b14 100%);box-shadow:0 0 0 1px #fbbf2466,0 0 50px #dc262633,0 30px 80px #000c;scrollbar-color:#b91c1c #06121f}
+.tn-cielo{height:170px}
+.tn-aurora{position:absolute;left:-30%;top:-40px;width:160%;height:150px;background:linear-gradient(100deg,transparent 10%,#22c55e33 25%,#2dd4bf2e 40%,transparent 52%,#a3e63526 66%,transparent 80%);filter:blur(18px);animation:tnAurora 14s ease-in-out infinite alternate}
+@keyframes tnAurora{from{transform:translateX(-8%) skewY(-3deg)}to{transform:translateX(8%) skewY(3deg)}}
+.tn-copo{position:absolute;left:var(--x);top:-12px;width:7px;height:7px;border-radius:50%;background:#fff;opacity:.85;box-shadow:0 0 6px #fff;transform:scale(var(--s));animation:tnCae var(--t) linear var(--d) infinite}
+@keyframes tnCae{from{transform:translate(0,0) scale(var(--s))}50%{transform:translate(var(--v),85cqh) scale(var(--s))}to{transform:translate(0,190cqh) scale(var(--s));opacity:0}}
+.tn-guir{position:absolute;left:14px;right:14px;top:0;z-index:3;display:flex;justify-content:space-between;height:22px;pointer-events:none;background:radial-gradient(ellipse 50% 100% at 50% 0,transparent 62%,#14532d 64%,#14532d 72%,transparent 74%) 0 -6px/calc(100% / var(--n,10)) 22px repeat-x}
+.tn-guir>i{position:relative;width:8px;height:12px;margin-top:calc(4px + (var(--i) % 2) * 4px);border-radius:50% 50% 45% 45%;background:var(--c);box-shadow:0 0 8px 2px var(--c);animation:tnFoco 1.8s ease-in-out infinite;animation-delay:calc(var(--i) * -.36s)}
+.tn-guir>i::before{content:"";position:absolute;left:1px;right:1px;top:-3px;height:4px;border-radius:2px;background:#365314}
+@keyframes tnFoco{0%,100%{opacity:1;filter:brightness(1.25)}50%{opacity:.35;filter:brightness(.7)}}
+.jg-tn .jg-th-cab{padding-top:26px}
+.jg-tn .jg-th-sello{color:#fff;background:linear-gradient(90deg,#b91c1c,#ef4444,#facc15,#ef4444,#b91c1c);background-size:200% 100%;box-shadow:0 0 18px #ef444488}
+.jg-tn .jg-th-tit{font:700 clamp(34px,5vw,48px)/1 "Mountains of Christmas","Lilita One",system-ui,sans-serif;letter-spacing:.01em;color:#fde68a;text-shadow:0 0 18px #facc1588,0 3px 0 #991b1b,0 0 50px #22c55e55;animation:none}
+.jg-tn .jg-th-lema{color:#d1fae5}
+.jg-tn .jg-th-lema b{color:#fca5a5}
+.jg-tn .jg-th-reloj-t{color:#fde68a}
+.jg-tn .jg-th-reloj span{border-color:#ef444466;box-shadow:inset 0 -10px 20px #dc26261f}
+.jg-tn .jg-th-reloj b{text-shadow:0 0 10px #ef4444}
+.jg-tn .jg-th-reloj small{color:#a7f3d0}
+:is(.jg-tn,.jg-tn-sobre) .jg-th-comprar{color:#fff;background:linear-gradient(180deg,#f87171,#dc2626);box-shadow:0 6px 0 #7f1d1d,0 0 26px #ef444488;text-shadow:0 1px 0 #7f1d1d}
+:is(.jg-tn,.jg-tn-sobre) .jg-th-comprar:active:not(:disabled){box-shadow:0 2px 0 #7f1d1d}
+:is(.jg-tn,.jg-tn-sobre) .jg-th-comprar.seguro{color:#052e16;text-shadow:none;background:linear-gradient(180deg,#86efac,#22c55e);box-shadow:0 6px 0 #166534,0 0 26px #22c55e88}
+:is(.jg-tn,.jg-tn-sobre) .jg-th-comprar.poner{text-shadow:none;background:linear-gradient(180deg,#fde047,#eab308);color:#422006;box-shadow:0 6px 0 #854d0e,0 0 26px #facc1588}
+:is(.jg-tn,.jg-tn-sobre) .jg-th-comprar.hecho,:is(.jg-tn,.jg-tn-sobre) .jg-th-comprar.falta,:is(.jg-tn,.jg-tn-sobre) .jg-th-comprar:disabled{color:#d1fae5;text-shadow:none;background:#ffffff14;box-shadow:none}
+.jg-tn-sobre .jg-th-no,.jg-tn .jg-th-no,.jg-tn .jg-th-nota,.jg-tn .jg-th-it-q,.jg-tn .jg-th-tabs-n,.jg-tn .jg-th-pie{color:#a7f3d0}
+.jg-tn .jg-th-premio-txt,.jg-tn .jg-th-saldo,.jg-tn .jg-th-meta{color:#d1fae5}
+.jg-tn .jg-th-col-t span{color:#fde68a}
+.jg-tn .jg-th-col-barra>i{background:linear-gradient(90deg,#dc2626,#facc15,#22c55e);box-shadow:0 0 12px #facc1588}
+.jg-tn .jg-th-tabs button{color:#d1fae5}
+.jg-tn .jg-th-tabs button[aria-selected=true]{color:#fff;background:linear-gradient(180deg,#ef4444,#b91c1c);box-shadow:0 0 14px #ef444477}
+.jg-tn .jg-th-it.r-mitico::after,.jg-tn .jg-th-it.r-legendario::after{background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--rz) 26%,transparent),transparent 70%),#07192a}
+.jg-tn .jg-th-x:hover{background:#dc2626;color:#fff}
+.jg-tn .jg-th-probador{grid-template-columns:minmax(0,1fr)}
+.jg-tn .jg-th-metas{gap:6px}
+.jg-tn .jg-th-meta{flex-direction:column;gap:3px;padding:6px 4px;font-size:10.5px;line-height:1.25}
+/* Regalar */
+.jg-tn-regalar{position:relative;display:block;width:100%;margin-top:9px;padding:9px 12px;border-radius:12px;border:1.5px dashed #4ade80;background:repeating-linear-gradient(135deg,#16a34a1f 0 10px,transparent 10px 20px);color:#bbf7d0;font:700 14px/1.2 "IBM Plex Sans",system-ui,sans-serif;cursor:pointer;transition:background-color .15s,transform .1s}
+.jg-tn-regalar:hover{background-color:#16a34a33;transform:translateY(-1px)}
+.jg-tn-regalar-n{display:block;margin-top:5px;font-size:11.5px;text-align:center;color:#86efac}
+.jg-tn-dest{display:grid;gap:7px}
+.jg-tn-dest-t{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}
+.jg-tn-dest-t .jg-th-no{margin:0}
+.jg-tn-busca{width:100%;box-sizing:border-box;padding:8px 11px;border-radius:10px;border:1px solid #ffffff2e;background:#0006;color:#fff;font:14px "IBM Plex Sans",system-ui,sans-serif}
+.jg-tn-busca:focus{outline:2px solid #4ade80;outline-offset:1px}
+.jg-tn-dest-lista{display:grid;gap:4px;max-height:210px;overflow:auto;overscroll-behavior:contain;padding-right:2px}
+.jg-tn-per{display:flex;align-items:center;gap:9px;padding:5px 9px 5px 5px;border-radius:10px;border:1px solid #ffffff14;background:#ffffff08;color:#fff;font:inherit;text-align:left;cursor:pointer}
+.jg-tn-per:hover:not(:disabled){background:#16a34a2e;border-color:#4ade8088}
+.jg-tn-per b{flex:1;min-width:0;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jg-tn-per small{flex:0 0 auto;font-size:11.5px;color:#86efac}
+.jg-tn-per.ya{opacity:.45;cursor:default}
+.jg-tn-per.ya small{color:#d1fae5}
+.jg-tn-para{margin:0 0 8px;font-size:14px;color:#d1fae5}
+.jg-tn-para b{color:#fde68a}
+/* El árbol */
+.jg-tn-arbol{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:18px;align-items:center;padding:6px 4px 4px}
+.tn-arbol{position:relative;width:100%;aspect-ratio:200/230;filter:drop-shadow(0 12px 22px #0009)}
+.tn-arbol-svg{position:absolute;inset:0;width:100%;height:100%}
+.tn-adorno{position:absolute;width:13%;aspect-ratio:1;padding:0;border:0;border-radius:50%;transform:translate(-50%,-50%);display:grid;place-items:center;cursor:pointer;background:radial-gradient(circle at 35% 30%,#ffffff55,transparent 40%),#ffffff1c;box-shadow:inset 0 0 0 1.5px #ffffff40;font-size:clamp(13px,2.1vw,19px);transition:transform .15s}
+.tn-adorno::before{content:"";position:absolute;left:50%;top:-14%;width:24%;height:18%;margin-left:-12%;border-radius:2px;background:#d4d4d8}
+.tn-adorno>span{filter:grayscale(1) brightness(.75);opacity:.5}
+.tn-adorno:hover,.tn-adorno.sel{transform:translate(-50%,-50%) scale(1.18)}
+.tn-adorno.sel{box-shadow:inset 0 0 0 1.5px #ffffff40,0 0 0 2px #fff}
+.tn-adorno.on{background:radial-gradient(circle at 35% 30%,#ffffffaa,transparent 38%),var(--rz);box-shadow:0 0 14px 3px color-mix(in srgb,var(--rz) 70%,transparent)}
+.tn-adorno.on>span{filter:none;opacity:1}
+.tn-adorno.on::after{content:"";position:absolute;inset:-30%;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--rz) 55%,transparent),transparent 65%);animation:tnBrillaAd 2.4s ease-in-out infinite;animation-delay:calc(var(--i) * -.48s);pointer-events:none}
+@keyframes tnBrillaAd{0%,100%{opacity:.25;transform:scale(.85)}50%{opacity:1;transform:scale(1.1)}}
+.tn-adorno.r-raro{--rz:#3b82f6}.tn-adorno.r-epico{--rz:#a855f7}.tn-adorno.r-legendario{--rz:#f59e0b}.tn-adorno.r-mitico{--rz:#e11d48}
+.tn-estrella{position:absolute;left:50%;top:11.5%;z-index:1;font-style:normal;font-size:clamp(30px,4.8vw,44px);line-height:1;color:#57534e;transform:translate(-50%,-50%);text-shadow:0 0 0 #000}
+.tn-estrella.on{color:#facc15;text-shadow:0 0 16px #fde047,0 0 40px #facc15;animation:tnEstrella 2.6s ease-in-out infinite}
+@keyframes tnEstrella{50%{transform:translate(-50%,-50%) scale(1.15) rotate(8deg);filter:brightness(1.3)}}
+.tn-arbol-tx h3{margin:0 0 6px;font:700 30px/1 "Mountains of Christmas","Lilita One",system-ui,sans-serif;color:#fde68a}
+.tn-arbol-tx p{margin:0 0 10px;font-size:13px;line-height:1.5;color:#d1fae5}
+.tn-arbol-tx p b{color:#fff}
+.tn-arbol-cuenta{display:flex;align-items:baseline;gap:8px;margin:0 0 4px}
+.tn-arbol-cuenta b{font:400 40px/1 "Bungee",system-ui,sans-serif;color:#fde68a;text-shadow:0 0 14px #facc1588}
+.tn-arbol-cuenta span{font-size:13px;color:#a7f3d0}
+.tn-arbol-sub{font-weight:600;color:#86efac!important}
+.tn-cajas{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.tn-caja{position:relative;display:grid;justify-items:center;gap:3px;width:68px}
+.tn-caja>i{position:relative;display:grid;place-items:center;width:40px;height:34px;border-radius:5px;font-style:normal;font-size:16px;background:linear-gradient(90deg,transparent 42%,#fde68a 42% 58%,transparent 58%),var(--c);box-shadow:inset 0 -6px 0 #0003,0 4px 10px #0007}
+.tn-caja>i::before{content:"";position:absolute;left:-3px;right:-3px;top:-7px;height:9px;border-radius:3px;background:linear-gradient(90deg,transparent 42%,#fde68a 42% 58%,transparent 58%),var(--c);filter:brightness(1.12);box-shadow:0 2px 3px #0005}
+.tn-caja small{max-width:100%;font-size:10px;line-height:1.2;color:#d1fae5;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tn-caja.de small{color:#fde68a;font-weight:700}
+.tn-cajas-nada{font-size:12px;color:#a7f3d0}
+/* El regalo por abrir */
+.jg-tn-sobre{position:fixed;inset:0;z-index:82;display:grid;place-items:center;padding:16px;background:radial-gradient(circle,#14532dcc,#020a14f7 70%);backdrop-filter:blur(5px);animation:jgVela .3s ease-out}
+.jg-tn-sobre.fuera{animation:thSale .3s ease-in forwards}
+.tn-sobre-c{position:relative;display:grid;justify-items:center;gap:8px;text-align:center}
+.tn-sobre-de{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#86efac}
+.tn-sobre-quien{font:700 clamp(28px,6vw,40px)/1.05 "Mountains of Christmas","Lilita One",system-ui,sans-serif;color:#fde68a;text-shadow:0 0 18px #facc1577,0 3px 0 #991b1b}
+.tn-paquete{position:relative;width:170px;height:170px;margin:18px 0 4px;padding:0;border:0;background:none;cursor:pointer;animation:tnSacude 1.6s ease-in-out infinite}
+@keyframes tnSacude{0%,60%,100%{transform:rotate(0)}66%{transform:rotate(-6deg)}72%{transform:rotate(6deg)}78%{transform:rotate(-4deg)}84%{transform:rotate(3deg)}}
+.tn-paq-caja{position:absolute;left:12%;right:12%;bottom:0;height:68%;border-radius:8px;background:linear-gradient(90deg,transparent 43%,#facc15 43% 57%,transparent 57%),linear-gradient(160deg,#ef4444,#991b1b);box-shadow:inset 0 -14px 0 #0003,0 18px 40px #000a}
+.tn-paq-tapa{position:absolute;left:6%;right:6%;top:24%;height:18%;z-index:2;border-radius:7px;background:linear-gradient(90deg,transparent 43%,#facc15 43% 57%,transparent 57%),linear-gradient(160deg,#f87171,#b91c1c);box-shadow:0 6px 10px #0006;transition:transform .7s cubic-bezier(.3,1.4,.5,1),opacity .7s}
+.tn-paq-lazo{position:absolute;left:50%;top:3%;z-index:3;width:76px;height:44px;margin-left:-38px;background:radial-gradient(ellipse 34% 48% at 26% 60%,#fde047 60%,transparent 63%),radial-gradient(ellipse 34% 48% at 74% 60%,#fde047 60%,transparent 63%),radial-gradient(circle at 50% 80%,#eab308 18%,transparent 20%);filter:drop-shadow(0 3px 2px #0006);transition:transform .7s cubic-bezier(.3,1.4,.5,1),opacity .7s}
+.tn-paq-dentro{position:absolute;left:50%;top:50%;z-index:1;transform:translate(-50%,-30%) scale(.3);opacity:0;transition:transform .8s cubic-bezier(.2,1.5,.4,1) .15s,opacity .4s .15s}
+.tn-paq-dentro .jg-th-muestra{width:190px;height:110px}
+.tn-sobre-hint{font-size:13px;color:#a7f3d0;animation:hfRespira2 2s ease-in-out infinite}
+.tn-sobre-res{display:none;justify-items:center;gap:6px}
+.tn-sobre-res strong{font:700 30px/1.1 "Mountains of Christmas","Lilita One",system-ui,sans-serif;color:#fff}
+.tn-sobre-bts{display:grid;gap:4px;width:min(280px,80vw);margin-top:6px}
+.jg-tn-sobre.abierto .tn-paquete{animation:none;cursor:default}
+.jg-tn-sobre.abierto .tn-paq-tapa{transform:translate(70px,-150px) rotate(38deg);opacity:0}
+.jg-tn-sobre.abierto .tn-paq-lazo{transform:translate(-80px,-170px) rotate(-50deg);opacity:0}
+.jg-tn-sobre.abierto .tn-paq-caja{animation:tnCajaFuera .6s ease-in .2s forwards}
+@keyframes tnCajaFuera{to{transform:translateY(40px) scale(.7);opacity:0}}
+.jg-tn-sobre.abierto .tn-paq-dentro{transform:translate(-50%,-60%) scale(1);opacity:1}
+.jg-tn-sobre.abierto .tn-sobre-hint{display:none}
+.jg-tn-sobre.abierto .tn-sobre-res{display:grid;animation:thPop .5s cubic-bezier(.2,1.6,.4,1) .5s both}
+.tn-chispa{position:absolute;left:50%;top:50%;z-index:1;font-style:normal;font-size:26px;line-height:1;pointer-events:none;animation:thPieza 1.6s cubic-bezier(.1,.8,.3,1) calc(.25s + var(--t)) both}
+/* La fiesta de la compra o del regalo */
+.jg-tn-fiesta{background:radial-gradient(circle,#22c55e2e,transparent 60%)}
+.jg-tn-fiesta .jg-th-fiesta-c{background:#061a2bee;border-color:#facc15;box-shadow:0 0 60px #facc1588}
+.jg-tn-fiesta .jg-th-fiesta-c b{font:700 46px/1 "Mountains of Christmas","Lilita One",system-ui,sans-serif;color:#fde68a;text-shadow:0 0 16px #facc15,0 3px 0 #991b1b}
+.jg-tn-fiesta .jg-th-fiesta-c small{color:#d1fae5}
+.jg-tn-fiesta .jg-th-fiesta-c strong{text-shadow:0 0 12px #ef4444}
+/* La franja del salón */
+.jg-tn-tira{padding-top:20px;background:radial-gradient(ellipse 50% 140% at 12% 50%,#16653488,transparent 70%),radial-gradient(ellipse 40% 140% at 92% 50%,#991b1b77,transparent 70%),linear-gradient(100deg,#062018,#0b2a3c 55%,#3a0d0d);box-shadow:0 0 0 1px #facc1566,0 10px 30px #06201855}
+.jg-tn-tira::after{box-shadow:inset 0 0 0 2px #facc15,inset 0 0 34px #22c55e55}
+.jg-tn-tira .tn-guir{left:10px;right:10px}
+.jg-tn-tira .th-tira-tx small{color:#86efac}
+.jg-tn-tira .th-tira-tx b{font:700 34px/1 "Mountains of Christmas","Lilita One",system-ui,sans-serif;letter-spacing:0;color:#fde68a;text-shadow:0 0 14px #facc1588,0 3px 0 #991b1b}
+.jg-tn-tira .th-tira-tx span{color:#d1fae5}
+.jg-tn-tira .th-tira-btn{color:#fff;background:linear-gradient(180deg,#f87171,#dc2626);box-shadow:0 4px 0 #7f1d1d,0 0 20px #ef444488}
+.tn-tira-cielo .tn-copo{width:5px;height:5px}
+.jg-ped-hwir.nv{border-color:#dc2626;background:#fef2f2;color:#b91c1c}
+html[data-tema=oscuro] .jg-ped-hwir.nv{background:#450a0a;color:#fca5a5}
+.jg-ped-op.nv{box-shadow:inset 0 0 0 1.5px var(--rz,#dc2626)}
+@media (max-width:760px){
+  .jg-tn-arbol{grid-template-columns:1fr;justify-items:center}
+  .tn-arbol{max-width:280px}
+  .tn-adorno{font-size:16px}
+  .jg-tn-tira .th-tira-tx b{font-size:28px}
+}
+@media(prefers-reduced-motion:reduce){.jg-tn *,.jg-tn-tira *,.jg-tn-sobre *{animation:none!important}.tn-copo{display:none}}
+
+/* ============================================================
    Ajedrez
    ============================================================ */
 /* El tablero a la izquierda y la hoja de jugadas a la derecha; en
@@ -7259,6 +7527,181 @@ html[data-tema=oscuro] .jg-pkr-pill.ok{background:#12372a;color:#9be7bf}
 }
 
 /* ============================================================
+   Modo Navidad (juegos/navidad.js)
+
+   Del 1 de diciembre al 1 de enero, solo. Funciona como el modo
+   Halloween (el bloque siguiente): el <head> pone `data-navidad` en
+   <html> antes de pintar ("on", "off" si se apagó desde la cinta, nada
+   fuera de temporada), y toda regla de aquí exige el atributo o es una
+   pieza propia del modo (`.jg-nv*`, `.nv-*`): el 2 de enero la página
+   vuelve a ser la de siempre (tests/navidad.test.cjs lo comprueba).
+
+   Las dos capas (`.jg-nv-fondo` detrás, con la aurora, la luna y el
+   pueblo nevado; `.jg-nv` delante, con la nieve y el trineo) no reciben
+   toques y salen solo en las pantallas de menú. Va antes del bloque de
+   Halloween porque la prueba de aquel lee hasta el final de la hoja.
+   ============================================================ */
+html[data-navidad]{
+  --nv-luces:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 18'%3E%3Cpath d='M0 1.5Q24 8 48 1.5T96 1.5' fill='none' stroke='%23334155' stroke-width='1.2'/%3E%3Cg stroke='%23334155' stroke-width='.8'%3E%3Crect x='10.5' y='4' width='3' height='2.4' fill='%23475569'/%3E%3Crect x='34.5' y='4' width='3' height='2.4' fill='%23475569'/%3E%3Crect x='58.5' y='4' width='3' height='2.4' fill='%23475569'/%3E%3Crect x='82.5' y='4' width='3' height='2.4' fill='%23475569'/%3E%3C/g%3E%3Cellipse cx='12' cy='10.5' rx='3.4' ry='4.6' fill='%23ef4444'/%3E%3Cellipse cx='36' cy='10.5' rx='3.4' ry='4.6' fill='%23facc15'/%3E%3Cellipse cx='60' cy='10.5' rx='3.4' ry='4.6' fill='%2322c55e'/%3E%3Cellipse cx='84' cy='10.5' rx='3.4' ry='4.6' fill='%2338bdf8'/%3E%3Cg fill='%23fff' opacity='.7'%3E%3Ccircle cx='11' cy='9' r='1'/%3E%3Ccircle cx='35' cy='9' r='1'/%3E%3Ccircle cx='59' cy='9' r='1'/%3E%3Ccircle cx='83' cy='9' r='1'/%3E%3C/g%3E%3C/svg%3E");
+  --nv-acebo:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M92 8C78 10 66 18 60 30c6-2 10 0 12 4 2-5 7-7 12-5-3-5-2-10 3-12-4-2-5-6 5-9z' fill='%2316a34a'/%3E%3Cpath d='M92 8C88 22 80 34 68 40c2-6 0-10-4-12 5-2 7-7 5-12 5 3 10 2 12-3 2 4 6 5 11-5z' fill='%2315803d'/%3E%3Ccircle cx='62' cy='38' r='6' fill='%23dc2626'/%3E%3Ccircle cx='72' cy='44' r='5' fill='%23ef4444'/%3E%3Ccircle cx='56' cy='46' r='5' fill='%23b91c1c'/%3E%3Ccircle cx='60' cy='36' r='1.6' fill='%23fff' opacity='.8'/%3E%3C/svg%3E");
+  --nv-bola:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 60'%3E%3Cpath d='M10 0v40' stroke='%23b8860b' stroke-width='.8'/%3E%3Crect x='7.5' y='39' width='5' height='4' rx='1' fill='%23cbd5e1'/%3E%3Ccircle cx='10' cy='50' r='8' fill='%23dc2626'/%3E%3Cpath d='M2.5 48q7.5 4 15 0' stroke='%23facc15' stroke-width='1.6' fill='none'/%3E%3Ccircle cx='7' cy='46.5' r='2' fill='%23fff' opacity='.6'/%3E%3C/svg%3E")
+}
+html[data-navidad=on]{--jg-purple:#b91c1c}
+html[data-navidad=on] body{background:#eef5f9}
+html[data-navidad=on][data-tema=oscuro]{--os-fondo:#07121c}
+html[data-navidad=on][data-tema=oscuro] body{background:#07121c}
+/* ---- La cabecera: noche de pino y acebo, una guirnalda de luces
+   colgando que cambia de color, y el logo de Navidad ---- */
+html[data-navidad=on] .head{position:relative;background:linear-gradient(100deg,#0b3b24 0,#0f2d2a 48%,#5a1010 100%);border-bottom:1px solid #facc154d;box-shadow:0 1px 18px #dc262626}
+html[data-navidad=on] .head::before{content:"";position:absolute;right:0;top:0;width:54px;height:54px;background:var(--nv-acebo) no-repeat 0 0/contain;opacity:.55;pointer-events:none}
+html[data-navidad=on] .head::after{content:"";position:absolute;left:0;right:0;top:100%;height:18px;z-index:2;background:var(--nv-luces) repeat-x 0 0/96px 18px;pointer-events:none;filter:drop-shadow(0 0 3px #fde68a);animation:nvLuces 2.4s steps(1) infinite}
+@keyframes nvLuces{0%{filter:drop-shadow(0 0 3px #fde68a)}33%{filter:hue-rotate(110deg) drop-shadow(0 0 3px #fde68a)}66%{filter:hue-rotate(230deg) drop-shadow(0 0 3px #fde68a)}}
+html[data-navidad=on]:not([data-halloween=on]) .logo-img{display:none}
+html[data-navidad=on]:not([data-halloween=on]) .logo-img.logo-nv{display:block;filter:drop-shadow(0 0 6px #facc1599)}
+html[data-navidad=on] .head-nav a[href="juegos.html"]{text-shadow:0 0 12px #facc15}
+html[data-navidad=on] main{padding-top:36px}
+html[data-navidad=on] .tab.on{background:#fdecec;color:#b91c1c;box-shadow:inset 0 -2px 0 #dc2626}
+html[data-navidad=on] .btn,html[data-navidad=on] .jg-btn{background:linear-gradient(180deg,#dc2626,#b91c1c)}
+html[data-navidad=on] .btn:hover,html[data-navidad=on] .jg-btn:hover{background:linear-gradient(180deg,#c81e1e,#991b1b)}
+html[data-navidad=on] .btn2:hover{border-color:#15803d;color:#15803d}
+html[data-navidad=on] .jg-modos{background:color-mix(in srgb,#eef5f9 95%,transparent)}
+html[data-navidad=on] .jg-modos-sel{background:#e2ecf2}
+html[data-navidad=on] .jg-sal-intro .jg-eyebrow{color:#b91c1c}
+html[data-navidad=on] .jg-sal-intro .jg-eyebrow::before{content:"❄ "}
+html[data-navidad=on] .jg-sal-solo .jg-sal-tit h2::after{content:" ⛄";font-size:.8em}
+html[data-navidad=on] .jg-sal-multi .jg-sal-tit h2::after{content:" 🎁";font-size:.8em}
+html[data-navidad=on] .jg-lado-caja{box-shadow:0 6px 22px #0f2d4a12}
+html[data-navidad=on][data-tema=oscuro] .tab.on{background:#2a1416;color:#fca5a5}
+html[data-navidad=on][data-tema=oscuro] .btn2:hover{border-color:#4ade80;color:#86efac}
+html[data-navidad=on][data-tema=oscuro] .jg-modos{background:color-mix(in srgb,#08141f 95%,transparent)}
+html[data-navidad=on][data-tema=oscuro] .jg-modos-sel{background:#12212e}
+html[data-navidad=on][data-tema=oscuro] .jg-sal-intro .jg-eyebrow{color:#fca5a5}
+html[data-navidad=on][data-tema=oscuro] .jg-sal-intro h1{text-shadow:0 0 26px #facc1533}
+html[data-navidad=on][data-tema=oscuro] .jg-lado-caja{box-shadow:0 8px 26px #0006}
+@media(max-width:720px){
+  html[data-navidad=on]:is([data-vista]) .bar .tab.on{background:#fdecec;color:#b91c1c;box-shadow:none}
+  html[data-navidad=on][data-tema=oscuro]:is([data-vista]) .bar .tab.on{background:#dc262626;color:#fca5a5}
+  html[data-navidad=on] main{padding-top:30px}
+}
+
+/* ---- Las miniaturas: nieve acumulada encima, y en una de cada cuatro
+   una bola colgando que se mece ---- */
+html[data-navidad=on] .jg-mn::after{content:"";position:absolute;left:8px;right:8px;top:-9px;z-index:2;height:19px;background:radial-gradient(ellipse 13px 9px at 13px 11px,#fff 96%,#fff0) 0 0/26px 19px repeat-x,radial-gradient(ellipse 9px 7px at 9px 12px,#fff 96%,#fff0) 7px 0/37px 19px repeat-x,linear-gradient(#fff,#fff) 0 11px/100% 8px no-repeat;border-radius:0 0 10px 10px;filter:drop-shadow(0 2px 2px #0f2d4a40);pointer-events:none}
+html[data-navidad=on] .jg-mn:nth-child(4n+3)::before{content:"";position:absolute;top:0;left:62%;z-index:1;width:14px;height:42px;background:var(--nv-bola) no-repeat 50% 0/contain;transform-origin:50% 0;animation:nvMece 3.2s ease-in-out infinite;pointer-events:none}
+@keyframes nvMece{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+@media(hover:hover) and (pointer:fine){
+  html[data-navidad=on] .jg-mn:not(.sel):hover{border-color:#facc1599;box-shadow:0 14px 30px #facc152e,0 0 0 1px #facc1566}
+  html[data-navidad=on][data-tema=oscuro] .jg-mn:not(.sel):hover{box-shadow:0 14px 34px #facc1522,0 0 0 1px #facc1566}
+}
+/* ---- El banner de novedades: un ramito de acebo y un brillo dorado ---- */
+html[data-navidad=on] .jg-ban{box-shadow:0 14px 40px #0f2d4a26,0 0 0 1px #facc1540,0 0 34px #facc1526}
+html[data-navidad=on] .jg-ban::after{content:"";position:absolute;top:0;right:0;z-index:2;width:96px;height:96px;background:var(--nv-acebo) no-repeat 0 0/contain;pointer-events:none}
+@media(max-width:720px){html[data-navidad=on] .jg-ban::after{width:66px;height:66px}}
+
+/* ---- La cinta del salón, con la cuenta atrás ---- */
+.jg-nv-cinta{display:none}
+html[data-navidad] .jg-nv-cinta{position:relative;display:flex;align-items:center;gap:12px;margin:12px 0 2px;padding:15px 10px 9px 9px;border-radius:16px;background:radial-gradient(ellipse 40% 140% at 6% 50%,#16a34a55,transparent 70%),linear-gradient(100deg,#0b3b24,#0f2d3a 55%,#5a1010);border:1px solid #facc1559;color:#ecfdf5;box-shadow:0 8px 24px #0f2d4a33;overflow:hidden}
+html[data-navidad] .jg-nv-cinta::after{content:"";position:absolute;right:0;top:0;width:64px;height:64px;background:var(--nv-acebo) no-repeat 0 0/contain;opacity:.6;pointer-events:none}
+.nv-cinta-luces{position:absolute;left:10px;right:74px;top:3px;display:flex;justify-content:space-between;pointer-events:none}
+.nv-cinta-luces i{width:6px;height:8px;border-radius:50%;background:#ef4444;box-shadow:0 0 6px 1px #ef4444;animation:nvFoco 1.6s ease-in-out infinite;animation-delay:calc(var(--i) * -.32s)}
+.nv-cinta-luces i:nth-child(4n+2){background:#facc15;box-shadow:0 0 6px 1px #facc15}
+.nv-cinta-luces i:nth-child(4n+3){background:#22c55e;box-shadow:0 0 6px 1px #22c55e}
+.nv-cinta-luces i:nth-child(4n){background:#38bdf8;box-shadow:0 0 6px 1px #38bdf8}
+@keyframes nvFoco{50%{opacity:.25}}
+.jg-nv-regalo{position:relative;z-index:1;flex:0 0 auto;width:48px;height:48px;padding:0;border:0;background:none;cursor:pointer;border-radius:12px;animation:nvRegalo 3.4s ease-in-out infinite;transition:transform .15s cubic-bezier(.3,1.6,.5,1)}
+.jg-nv-regalo:hover{transform:scale(1.12)}.jg-nv-regalo:active{transform:scale(.94)}
+@keyframes nvRegalo{0%,80%,100%{rotate:0deg}84%{rotate:-9deg}88%{rotate:8deg}92%{rotate:-5deg}96%{rotate:3deg}}
+.jg-nv-regalo svg{display:block;width:100%;height:100%;overflow:visible}
+.jg-nv-regalo .nv-caja{fill:#dc2626}.jg-nv-regalo .nv-tapa{fill:#ef4444}.jg-nv-regalo .nv-cinta-r{fill:#facc15}.jg-nv-regalo .nv-lazo{fill:#fde047;stroke:#ca8a04;stroke-width:1}
+.jg-nv-txt{position:relative;z-index:1;flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.jg-nv-txt b{font:700 21px/1.1 'Mountains of Christmas','Lilita One',sans-serif;color:#fde68a;text-shadow:0 0 14px #facc1566,0 2px 0 #7f1d1d}
+.jg-nv-txt span{font-size:12.5px;color:#d1fae5}
+.jg-nv-cambia{position:relative;z-index:1;flex:0 0 auto;min-height:34px;margin-right:30px;padding:0 12px;border-radius:100px;border:1px solid #ffffff2e;background:#ffffff12;color:#ecfdf5;font:600 11.5px 'IBM Plex Sans',sans-serif;cursor:pointer}
+.jg-nv-cambia:hover{background:#ffffff24}
+.jg-nv-cambia .nv-no{display:none}
+html[data-navidad=off] .jg-nv-cinta{display:inline-flex;padding:0;border:0;background:none;box-shadow:none;margin:10px 0 0;overflow:visible}
+html[data-navidad=off] .jg-nv-cinta::after,html[data-navidad=off] .nv-cinta-luces,html[data-navidad=off] .jg-nv-regalo,html[data-navidad=off] .jg-nv-txt,html[data-navidad=off] .jg-nv-cambia .nv-si{display:none}
+html[data-navidad=off] .jg-nv-cambia .nv-no{display:inline}
+html[data-navidad=off] .jg-nv-cambia{margin:0;border-color:#dc262666;background:#dc26261a;color:#b91c1c}
+html[data-navidad=off][data-tema=oscuro] .jg-nv-cambia{color:#fca5a5}
+@media(max-width:420px){
+  html[data-navidad=on] .jg-nv-cinta{flex-wrap:wrap}
+  html[data-navidad=on] .jg-nv-txt{flex-basis:calc(100% - 62px)}
+  html[data-navidad=on] .jg-nv-cambia{margin-left:60px;min-height:30px}
+}
+
+/* ---- Las capas de decorado ---- */
+.jg-nv,.jg-nv-fondo{display:none}
+html[data-navidad=on]:is(:not([data-vista]),[data-vista=vestibulo],[data-vista=ranks],[data-vista=logros],[data-vista=monedas],[data-vista=perfil]):not(.jg-inm) :is(.jg-nv,.jg-nv-fondo){display:block}
+.jg-nv-fondo{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;contain:strict}
+html[data-navidad=on] .jg-nv-fondo{background:linear-gradient(180deg,#e9f3fa 0,#eef5f9 45%,#e1edf5 100%)}
+html[data-navidad=on][data-tema=oscuro] .jg-nv-fondo{background:radial-gradient(1000px 520px at 82% -10%,#0f766e55,#0f766e00 70%),radial-gradient(900px 420px at 10% 110%,#dc26261a,#dc262600 70%),linear-gradient(180deg,#06111b,#081826 60%,#0a1622)}
+.jg-nv{position:fixed;inset:0;z-index:14;pointer-events:none;overflow:hidden;contain:strict}
+/* La aurora boreal (solo de noche) y las estrellas. */
+.nv-aurora{position:absolute;inset:0 0 50%;display:none}
+html[data-tema=oscuro] .nv-aurora{display:block}
+.nv-aurora i{position:absolute;left:-20%;top:4vh;width:140%;height:28vh;background:linear-gradient(100deg,#22c55e00 8%,#22c55e33 24%,#2dd4bf2e 38%,#22c55e00 50%,#a3e63524 64%,#22c55e00 78%);filter:blur(28px);animation:nvAurora 22s ease-in-out infinite alternate}
+.nv-aurora i+i{top:12vh;height:20vh;opacity:.6;animation-duration:31s;animation-direction:alternate-reverse}
+@keyframes nvAurora{from{transform:translateX(-6%) skewY(-4deg)}to{transform:translateX(6%) skewY(3deg)}}
+.nv-cielo{position:absolute;inset:0 0 40%;display:none}
+html[data-tema=oscuro] .nv-cielo{display:block}
+.nv-cielo i{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;opacity:.6;animation:nvTitila var(--t) ease-in-out var(--r) infinite alternate}
+@keyframes nvTitila{to{opacity:.12}}
+.nv-luna{position:absolute;right:7vw;top:100px;width:clamp(60px,9vw,120px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 36% 34%,#ffffff,#e0f2fe 60%,#bae6fd);box-shadow:0 0 50px #e0f2fe88,0 0 120px #bae6fd44;opacity:.5}
+html[data-tema=oscuro] .nv-luna{opacity:.85}
+/* El pueblo nevado, contra el borde de abajo. */
+.nv-pueblo{position:absolute;left:0;right:0;bottom:0;width:100%;height:auto;aspect-ratio:1600/230;min-height:120px;color:#93c5fd}
+.nv-pueblo .nv-colina2{opacity:.25}
+.nv-pueblo .nv-sil{fill:#1e3a4f;opacity:.14}
+.nv-pueblo .nv-nevado{fill:#fff}
+.nv-pueblo .nv-ventanas{fill:#f59e0b;opacity:.5}
+.nv-pueblo .nv-adornos{fill:#1e293b;opacity:.6}
+html[data-tema=oscuro] .nv-pueblo{color:#12324a}
+html[data-tema=oscuro] .nv-pueblo .nv-colina2{opacity:.6}
+html[data-tema=oscuro] .nv-pueblo .nv-sil{fill:#04101a;opacity:.94}
+html[data-tema=oscuro] .nv-pueblo .nv-nevado{fill:#dbeafe;opacity:.92}
+html[data-tema=oscuro] .nv-pueblo .nv-ventanas{fill:#fde68a;opacity:.95;filter:drop-shadow(0 0 6px #f59e0b)}
+/* La nieve: copos de HTML que bajan meciéndose. */
+.nv-nieve{position:absolute;inset:0}
+.nv-copo{position:absolute;left:var(--x);top:0;width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 3px 1px #9cc3e0;opacity:.9;animation:nvCae var(--t) linear var(--r) infinite;will-change:transform}
+.nv-copo.grande{width:11px;height:11px;opacity:.75}
+html[data-tema=oscuro] .nv-copo{box-shadow:0 0 6px #fff}
+@keyframes nvCae{from{transform:translate3d(0,-3vh,0) scale(var(--s))}50%{transform:translate3d(var(--v),50vh,0) scale(var(--s))}to{transform:translate3d(0,104vh,0) scale(var(--s))}}
+/* El trineo de Santa: cruza el cielo de vez en cuando. */
+.nv-trineo{position:absolute;left:0;top:13vh;animation:nvVuela 42s linear -8s infinite}
+.nv-trineo-v{position:relative;width:190px;animation:nvOndea 3s ease-in-out infinite alternate}
+.nv-trineo svg{display:block;width:100%;overflow:visible}
+.nv-trineo .nv-sil,.nv-jojo .nv-sil{fill:#1e3a4f;stroke:#1e3a4f}
+.nv-trineo .nv-sil{opacity:.45}
+.nv-trineo .nv-nariz,.nv-jojo .nv-nariz{fill:#ef4444;filter:drop-shadow(0 0 4px #ef4444)}
+.nv-trineo .nv-gorro,.nv-jojo .nv-gorro{fill:#dc2626;stroke:none}
+.nv-estela{position:absolute;right:96%;top:62%;width:170px;height:4px;background:radial-gradient(circle,#facc15 0 30%,transparent 40%) 0 0/9px 100%;-webkit-mask:linear-gradient(90deg,transparent,#000);mask:linear-gradient(90deg,transparent,#000);opacity:.7}
+html[data-tema=oscuro] .nv-trineo .nv-sil{fill:#020a12;stroke:#020a12;opacity:.95;filter:drop-shadow(0 0 6px #bae6fd66)}
+html[data-tema=oscuro] .nv-estela{opacity:1}
+@keyframes nvVuela{0%{transform:translate(-30vw,4vh)}55%{transform:translate(118vw,-5vh)}100%{transform:translate(118vw,-5vh)}}
+@keyframes nvOndea{from{transform:translateY(-10px) rotate(-3deg)}to{transform:translateY(12px) rotate(2deg)}}
+@media(max-width:720px){
+  .nv-copo:nth-child(n+20){display:none}
+  .nv-trineo-v{width:130px}
+  .nv-luna{top:120px}
+  .nv-pueblo{height:150px;bottom:calc(64px + env(safe-area-inset-bottom))}
+}
+/* Santa cruzando la pantalla al tocar el regalo de la cinta. */
+.nv-jojo{position:fixed;left:0;top:30vh;z-index:94;width:260px;pointer-events:none;animation:nvJojo 3.2s cubic-bezier(.45,0,.4,1) forwards}
+.nv-jojo svg{display:block;width:100%;overflow:visible;filter:drop-shadow(0 8px 16px #0f2d4a55)}
+.nv-jojo .nv-sil{fill:#7c3f1d;stroke:#7c3f1d}
+.nv-jojo b{position:absolute;right:-50px;top:-30px;padding:6px 12px;border-radius:14px;background:#fff;color:#b91c1c;font:700 22px/1 'Mountains of Christmas','Lilita One',sans-serif;box-shadow:0 4px 14px #0004;white-space:nowrap}
+.nv-jojo i{position:absolute;left:10%;top:70%;width:10px;height:10px;background:#facc15;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:nvChispa 1.2s ease-out calc(var(--i) * .22s) infinite}
+@keyframes nvJojo{0%{transform:translate(-300px,30px) scale(.7) rotate(-6deg);opacity:0}12%{opacity:1}50%{transform:translate(45vw,-50px) scale(1.15) rotate(-3deg)}100%{transform:translate(115vw,-160px) scale(.9) rotate(-8deg)}}
+@keyframes nvChispa{from{transform:translate(0,0) scale(1);opacity:1}to{transform:translate(-90px,24px) scale(.2);opacity:0}}
+
+@media(prefers-reduced-motion:reduce){
+  html[data-navidad=on] .jg-nv{display:none!important}
+  .jg-nv-fondo *,.jg-nv-regalo,.nv-cinta-luces i{animation:none!important}
+  html[data-navidad=on] .head::after,html[data-navidad=on] .jg-mn::before{animation:none}
+}
+
+/* ============================================================
    Modo Halloween (juegos/halloween.js)
 
    Del 1 de octubre al 1 de noviembre, solo. El <head> pone
@@ -7477,7 +7920,7 @@ html[data-tema=oscuro] .hw-tela{background-image:var(--hw-tela-b);opacity:.28}
 <body>
 <div id="app">
   <header class="head">
-    <a class="logo" href="Inicio.dc.html"><img class="logo-img" src="marca/paginita-pro-128.png" alt="" width="30" height="30"><img class="logo-img logo-hw" src="marca/paginita-pro-halloween.svg" alt="" width="30" height="30"><b style="font-size:14px" translate="no">Paginita Pro</b></a>
+    <a class="logo" href="Inicio.dc.html"><img class="logo-img" src="marca/paginita-pro-128.png" alt="" width="30" height="30"><img class="logo-img logo-hw" src="marca/paginita-pro-halloween.svg" alt="" width="30" height="30"><img class="logo-img logo-nv" src="marca/paginita-pro-navidad.svg" alt="" width="30" height="30"><b style="font-size:14px" translate="no">Paginita Pro</b></a>
     <nav class="head-nav">
       <a href="colabtex.html">ColabTeX</a>
       <a href="colabdraw.html">ColabDraw</a>
@@ -7519,6 +7962,6 @@ html[data-tema=oscuro] .hw-tela{background-image:var(--hw-tela-b);opacity:.28}
     <div id="pantalla"></div>
   </main>
 </div>
-<script src="juegos-app.js?v=202612031440"></script>
+<script src="juegos-app.js?v=202612040026"></script>
 </body>
 </html>

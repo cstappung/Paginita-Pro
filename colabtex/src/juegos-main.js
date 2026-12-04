@@ -86,9 +86,10 @@ import { crearRanks, categoriaVigente } from "./juegos/ranks.js";
 import { LOGROS, detecta, deFila, deMarca } from "./juegos/logros.js";
 import { crearLogros } from "./juegos/logros-vista.js";
 import { monedasDe, formatoMonedas, valorLogro, registraDia, diaChile as diaMonedas, pagoDia, rachaHoy,
-  registraJugadaClub, PAGO_CLUB, topeClub, PODIO, topMonedas, economia, ultimosPodios, monedasProdefender, dropsRock, ganariaInvitado } from "./juegos/monedas.js";
-import { precioDe, tiendaHalloweenAbierta } from "./juegos/tienda.js";
+  registraJugadaClub, PAGO_CLUB, topeClub, PODIO, topMonedas, cuentasEconomia, economia, ultimosPodios, monedasProdefender, dropsRock, ganariaInvitado } from "./juegos/monedas.js";
+import { precioDe, tiendaHalloweenAbierta, tiendaNavidadAbierta } from "./juegos/tienda.js";
 import { tiraTiendaHtml, refrescaCuentas, abreTiendaHalloween, yaVistaHoy, tiendaAbierta, firmaYoTienda } from "./juegos/tienda-halloween.js";
+import { tiraTiendaNvHtml, refrescaCuentas as refrescaCuentasNv, abreTiendaNavidad, yaVistaHoy as yaVistaHoyNv, tiendaAbierta as tiendaNvAbierta, regalosSinAbrir } from "./juegos/tienda-navidad.js";
 import { abreEstrenos, tocaEstrenos, estrenosAbiertos } from "./juegos/estrenos.js";
 import { PRECIO_COFRE, abreCofre, esTaco, TACOS } from "./juegos/tacos.js";
 import { crearMonedas, topHtml, MONEDA } from "./juegos/monedas-vista.js";
@@ -124,6 +125,7 @@ const salaEnObra = k => (!PROBAR_OBRA && SALAS_EN_OBRA[k]) || null;
 import { indiceBusqueda, buscaJuegos } from "./juegos/buscador.js";
 import { escenaNovedad } from "./juegos/novedades-arte.js";
 import { montaHalloween, halloweenHtml } from "./juegos/halloween.js";
+import { montaNavidad, navidadHtml } from "./juegos/navidad.js";
 /* Solo en ESTA PC, para probar un juego de punta a punta: el arnés local de Mario Kart (juegos/mkw/herramientas/
    experiencia.mjs, el jugar.bat del proyecto) pone window.__JG_SOLO = ["mkw"] y el catálogo muestra solo ese juego
    (su sala y su «un jugador»). En el sitio publicado no existe: se ven todos. */
@@ -514,9 +516,10 @@ function aplicaPropio() {
   /* La franja de la tienda de Halloween se escribió con el salón, a veces
      antes de que llegara el perfil (y salía la foto de Google): se rehace
      aquí con la foto y el nombre del perfil. */
-  const tira = document.querySelector(".jg-th-tira");
-  if (tira) {
-    const h = tiraTiendaHtml(Object.assign({}, yoTienda() || {}));
+  for (const [sel, hace] of [[".jg-th-tira:not(.jg-tn-tira)", tiraTiendaHtml], [".jg-tn-tira", tiraTiendaNvHtml]]) {
+    const tira = document.querySelector(sel);
+    if (!tira) continue;
+    const h = hace(Object.assign({}, yoTienda() || {}));
     if (!h) tira.remove();
     else if (tira.getAttribute("data-yo") !== firmaYo()) tira.outerHTML = h;
   }
@@ -756,6 +759,7 @@ async function editaPerfil(pestana) {
     referidos: d && d.completo ? (referidosDe(d).de[b.uid] || []).length : null,
     onComprar: async id => { await fb.comprarTienda(b.uid, id, precioDe(id)); },
     onTiendaHw: () => abreTienda(),
+    onTiendaNv: () => abreTiendaNv(),
     onGuardar: async p => {
       /* El editor no conoce las cartas exhibidas (se eligen en PRODROP):
          sin esto, guardar el perfil las borraría. */
@@ -816,24 +820,77 @@ function abreTienda(elegido) {
     suena
   }, elegido);
 }
+/* La tienda de Navidad (juegos/tienda-navidad.js): lo mismo, más regalar
+   (necesita a quién: `conocidos`) y los regalos recibidos por abrir. */
+function abreTiendaNv(elegido) {
+  abreTiendaNavidad({
+    yo: yoTienda,
+    datos: cb => state.user ? datosPerfil(cb) : (() => {}),
+    saldo: d => d && d.completo && state.user ? monedasDe(state.user.uid, d).saldo : null,
+    perfil: () => (state.user && perfiles.get(state.user.uid)) || null,
+    conocidos: conocidosTienda,
+    comprar: async (clave, p) => { await fb.comprarTienda(state.user.uid, clave, p); },
+    equipar: async (tipo, id) => {
+      const uid = state.user.uid;
+      await fb.ponEnPerfil(uid, tipo, id);
+      perfiles.set(uid, Object.assign({}, perfiles.get(uid) || {}, { [tipo]: id }));
+      trasCambiarPerfil();
+    },
+    login: () => entrarConGoogle("", "tienda-nv"),
+    suena
+  }, elegido);
+}
+/* La gente a quien se puede regalar: todo el que sale en la economía, con
+   el apodo y la foto de su perfil si ya se escuchó (no se abre una escucha
+   por persona: con el nombre de las tablas basta para elegir). Memoria por
+   llegada de datos: la lista se pide en cada repintado. */
+let conocidosMem = null;
+function conocidosTienda(d) {
+  if (conocidosMem && conocidosMem.d === d) return conocidosMem.l;
+  const l = cuentasEconomia(d).map(x => {
+    const q = quien(x.uid, perfiles.get(x.uid) || null, null, { nombre: x.nombre, foto: x.foto, color: colorForUid(x.uid) }, colorForUid);
+    return { uid: x.uid, nombre: q.nombre === "Jugador" && !x.nombre ? "" : q.nombre, foto: q.foto, color: q.color };
+  });
+  conocidosMem = { d, l };
+  return l;
+}
+const tiendaDelante = () => tiendaAbierta() || tiendaNvAbierta();
 /* Se abre sola: con sesión, en el salón, una vez al día por aparato, y
-   solo si no hay otra ventana delante (la bienvenida, una ficha, el editor). */
+   solo si no hay otra ventana delante (la bienvenida, una ficha, el editor).
+   La de Navidad también cuando hay un regalo sin abrir, aunque hoy ya salió. */
 function quizaAbreTienda() {
+  if (tiendaNavidadAbierta(Date.now())) { quizaAbreTiendaNv(); return; }
   if (!tiendaHalloweenAbierta(Date.now()) || yaVistaHoy()) return;
   setTimeout(() => {
-    if (!state.user || state.vista !== "vestibulo" || tiendaAbierta() || yaVistaHoy()) return;
+    if (!state.user || state.vista !== "vestibulo" || tiendaDelante() || yaVistaHoy()) return;
     if (document.querySelector(".jg-modal-capa, .jg-bv") || salon.abiertaPara()) return;
     abreTienda();
   }, 1400);
+}
+function quizaAbreTiendaNv() {
+  const puede = () => state.user && state.vista === "vestibulo" && !tiendaDelante()
+    && !document.querySelector(".jg-modal-capa, .jg-bv") && !salon.abiertaPara();
+  if (!yaVistaHoyNv()) { setTimeout(() => { if (puede() && !yaVistaHoyNv()) abreTiendaNv(); }, 1400); return; }
+  /* Ya salió hoy: solo vuelve si llegó un regalo. Se mira una vez, con los
+     datos que el salón ya escucha. */
+  if (!state.user) return;
+  const uid = state.user.uid;
+  let off = null;
+  off = datosPerfil(d => {
+    if (!d || !d.completo) return;
+    setTimeout(() => { if (off) off(); }, 0);
+    if (regalosSinAbrir(uid, d).length) setTimeout(() => { if (puede()) abreTiendaNv("arbol"); }, 1400);
+  });
+  setTimeout(() => { if (off) off(); }, 20000);
 }
 /* Los estrenos (juegos/estrenos.js): la ventana de «mira lo nuevo», media
    para cada juego. Sale sola en el salón, con cuenta o de invitado, con las
    mismas condiciones que la tienda (nada más delante) y después de ella:
    si la tienda está en temporada y aún no salió hoy, hoy le toca a la tienda. */
 function quizaAbreEstrenos() {
-  if (!tocaEstrenos() || (tiendaHalloweenAbierta(Date.now()) && !yaVistaHoy())) return;
+  if (!tocaEstrenos() || (tiendaHalloweenAbierta(Date.now()) && !yaVistaHoy()) || (tiendaNavidadAbierta(Date.now()) && !yaVistaHoyNv())) return;
   setTimeout(() => {
-    if (state.vista !== "vestibulo" || estrenosAbiertos() || tiendaAbierta() || !tocaEstrenos() || castigoActivo()) return;
+    if (state.vista !== "vestibulo" || estrenosAbiertos() || tiendaDelante() || !tocaEstrenos() || castigoActivo()) return;
     if (document.querySelector(".jg-modal-capa, .jg-bv, .jg-fin-capa") || $("jgBienvenida") || salon.abiertaPara()) return;
     abreEstrenos({ ir, ficha: id => salon.abre(id), suena });
   }, 1600);
@@ -841,18 +898,24 @@ function quizaAbreEstrenos() {
 /* `#tienda` no es una vista: abre la ventana encima de lo que hubiera y
    la dirección vuelve a la ruta de antes (`hashPrevio`), para que la barra
    y la vista no se contradigan. */
-let hashPrevio = location.hash === "#tienda" ? "" : (location.hash || "");
+/* `#navidad` abre la de Navidad. `#tienda` (el enlace viejo de Inicio)
+   abre la que esté vendiendo: la de Navidad en diciembre. */
+const RUTAS_TIENDA = ["#tienda", "#navidad"];
+let hashPrevio = RUTAS_TIENDA.includes(location.hash) ? "" : (location.hash || "");
 function revisaRutaTienda() {
-  if ((location.hash || "") !== "#tienda") { hashPrevio = location.hash || ""; return false; }
+  const h = location.hash || "";
+  if (!RUTAS_TIENDA.includes(h)) { hashPrevio = h; return false; }
   try { history.replaceState(null, "", location.pathname + location.search + hashPrevio); } catch (e) { location.hash = hashPrevio; }
-  abreTienda();
+  if (h === "#navidad" || tiendaNavidadAbierta(Date.now())) abreTiendaNv(); else abreTienda();
   return true;
 }
 document.addEventListener("click", ev => {
   const b = ev.target.closest && ev.target.closest("[data-tienda-hw]");
-  if (b) { ev.preventDefault(); abreTienda(b.getAttribute("data-tienda-hw") || ""); }
+  if (b) { ev.preventDefault(); abreTienda(b.getAttribute("data-tienda-hw") || ""); return; }
+  const n = ev.target.closest && ev.target.closest("[data-tienda-nv]");
+  if (n) { ev.preventDefault(); abreTiendaNv(n.getAttribute("data-tienda-nv") || ""); }
 });
-setInterval(() => refrescaCuentas(), 30000);
+setInterval(() => { refrescaCuentas(); refrescaCuentasNv(); }, 30000);
 
 function pintaUsuario() {
   const u = state.user;
@@ -2907,7 +2970,9 @@ function armazon() {
         <h1>¿A qué jugamos${nombre ? `, <span translate="no">${escapeHtml(nombre)}</span>` : inv ? `<span data-con-nombre-inv${nomInv ? "" : " hidden"}>, <span data-nombre-inv translate="no">${escapeHtml(nomInv)}</span></span>` : ""}?</h1>
         <p>Juegos para ti solo, sin esperar a nadie, y juegos para jugar con otros en línea.</p>
         ${halloweenHtml()}
+        ${navidadHtml()}
         ${tiraTiendaHtml(Object.assign({}, yoTienda() || {}))}
+        ${tiraTiendaNvHtml(Object.assign({}, yoTienda() || {}))}
       </header>
       <nav class="jg-modos" aria-label="Qué juegos mostrar">
         <div class="jg-modos-sel" role="group" aria-label="Modo de juego">
@@ -4396,6 +4461,7 @@ function wireTema() {
 function wire() {
   wireTema();
   montaHalloween();
+  montaNavidad();   // después: el ícono de la pestaña lo deja Halloween en el de siempre fuera de su temporada
   wireInmersivo();
   /* El brillo del «+» de referidos y el titilar de la racha, quietos con la cabecera fuera de pantalla. */
   const cab = document.querySelector(".head");

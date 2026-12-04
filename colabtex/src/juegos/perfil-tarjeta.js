@@ -26,7 +26,7 @@
 import { tintaDe } from "./tintas.js";
 import { JUEGOS, ordenaRanks } from "./motor.js";
 import { LOGROS, SOLO_PREFIJO, reparto } from "./logros.js";
-import { TIENDA, HALLOWEEN, precioDe, tiendaHalloweenAbierta, coleccionHalloween, edicionesDe } from "./tienda.js";
+import { TIENDA, HALLOWEEN, NAVIDAD, precioDe, tiendaHalloweenAbierta, tiendaNavidadAbierta, coleccionHalloween, coleccionNavidad, regalosHechos, edicionesDe } from "./tienda.js";
 
 export const LARGO_BIO = 120;
 export const MAX_VITRINA = 6;
@@ -67,6 +67,17 @@ export const MARCOS = [
   { id: "caldero", n: "Caldero de bruja", anim: true, hw: true, req: { tienda: true } },
   { id: "parca", n: "La Parca", anim: true, hw: true, req: { tienda: true } },
   { id: "reycalabaza", n: "Rey Calabaza", anim: true, hw: true, req: { coleccion: 5 } },
+  /* La tienda de Navidad (tienda.js, `nv`): edición limitada que además se
+     regala, y tres premios que no se venden (coleccionar o regalar). */
+  { id: "luces", n: "Guirnalda de luces", anim: true, nv: true, req: { tienda: true } },
+  { id: "gorro", n: "Gorro de duende", anim: true, nv: true, req: { tienda: true } },
+  { id: "bastones", n: "Bastón de caramelo", anim: true, nv: true, req: { tienda: true } },
+  { id: "acebo", n: "Corona de acebo", anim: true, nv: true, req: { tienda: true } },
+  { id: "reno", n: "Reno de nariz roja", anim: true, nv: true, req: { tienda: true } },
+  { id: "globonieve", n: "Bola de nieve", anim: true, nv: true, req: { tienda: true } },
+  { id: "trineo", n: "Santa Claus", anim: true, nv: true, req: { tienda: true } },
+  { id: "angel", n: "Ángel de Navidad", anim: true, nv: true, req: { coleccion: 5, t: "nv" } },
+  { id: "envuelto", n: "Envuelto para regalo", anim: true, nv: true, req: { regalar: 2 } },
   /* Los de club: el premio del Desafío de plantilla de cada club del álbum
      de PRODROP (juegos/prodrop/retos.js). Se gana con cualquier premio
      cobrado de la plantilla `club-<club>` que la economía aceptó. */
@@ -122,7 +133,15 @@ export const FONDOS = [
   { id: "aquelarre", n: "Noche de brujas", oscuro: true, anim: true, hw: true, req: { tienda: true }, css: () => "radial-gradient(circle at 68% 42%, #c4b5fd33, transparent 40%), linear-gradient(180deg, #0d0221 0%, #2e0854 55%, #5b1d8f 100%)" },
   { id: "mansion", n: "Mansión embrujada", oscuro: true, anim: true, hw: true, req: { tienda: true }, css: () => "radial-gradient(ellipse at 30% 0%, #47557966, transparent 55%), linear-gradient(180deg, #05070f 0%, #141b2e 55%, #26324a 100%)" },
   { id: "lunasangre", n: "Luna de sangre", oscuro: true, anim: true, hw: true, req: { tienda: true }, css: () => "radial-gradient(circle at 70% 38%, #ff3b3b55, transparent 45%), linear-gradient(180deg, #120000 0%, #3d0404 55%, #6e0c0c 100%)" },
-  { id: "nocheeterna", n: "Noche eterna", oscuro: true, anim: true, hw: true, req: { coleccion: 11 }, css: () => "linear-gradient(180deg, #02010d 0%, #0d0838 50%, #1c0b4a 100%)" }
+  { id: "nocheeterna", n: "Noche eterna", oscuro: true, anim: true, hw: true, req: { coleccion: 11 }, css: () => "linear-gradient(180deg, #02010d 0%, #0d0838 50%, #1c0b4a 100%)" },
+  /* La tienda de Navidad: la escena va en `capaFondo` (fondos-navidad.js). */
+  { id: "nevada", n: "Pueblo nevado", oscuro: true, anim: true, nv: true, req: { tienda: true }, css: () => "radial-gradient(ellipse at 50% 110%, #dbeafe66, transparent 60%), linear-gradient(180deg, #0b1534 0%, #1e3a6e 60%, #4a6fa5 100%)" },
+  { id: "chimenea", n: "Junto a la chimenea", oscuro: true, anim: true, nv: true, req: { tienda: true }, css: () => "radial-gradient(ellipse at 50% 92%, #fb923caa, transparent 55%), linear-gradient(180deg, #3b1408 0%, #5c1d0c 55%, #2a0d05 100%)" },
+  { id: "taller", n: "Taller de los duendes", oscuro: true, anim: true, nv: true, req: { tienda: true }, css: () => "radial-gradient(ellipse at 30% 20%, #fde68a44, transparent 55%), linear-gradient(180deg, #2a1a10 0%, #4a2c17 55%, #6b3f1f 100%)" },
+  { id: "patinaje", n: "Pista de hielo", oscuro: true, anim: true, nv: true, req: { tienda: true }, css: () => "radial-gradient(ellipse at 50% 100%, #bae6fd88, transparent 55%), linear-gradient(180deg, #0c1a3a 0%, #23407a 55%, #7aa7d6 100%)" },
+  { id: "boreal", n: "Aurora del Polo Norte", oscuro: true, anim: true, nv: true, req: { tienda: true }, css: () => "radial-gradient(ellipse at 50% 0%, #10b98144, transparent 60%), linear-gradient(180deg, #020617 0%, #0b1f3a 55%, #12355b 100%)" },
+  { id: "polonorte", n: "Vuelo de Nochebuena", oscuro: true, anim: true, nv: true, req: { tienda: true }, css: () => "radial-gradient(circle at 64% 40%, #fef3c777, transparent 42%), linear-gradient(180deg, #050a24 0%, #14215a 55%, #2c3f86 100%)" },
+  { id: "nochebuena", n: "Nochebuena", oscuro: true, anim: true, nv: true, req: { coleccion: 13, t: "nv" }, css: () => "radial-gradient(ellipse at 50% 100%, #fbbf2444, transparent 60%), linear-gradient(180deg, #06051c 0%, #1a1046 55%, #3b1a3f 100%)" }
 ];
 
 const NOMBRES_EXTRA = { minas: "Mina Club", snake: "Snake Club", tetrisclub: "Tetris Club", boxheadclub: "Pro BoxHead", ajedrezclub: "Ajedrez Club", sortem: "sortEm", bbtan: "BBTAN", sopa: "Sopa de letras", electro: "Electrodle", integral: "Integrodle", frontera: "Frontera Batalla", sudoku: "Sudoku Arcade", fanal: "FANAL", atasco: "Atasco", aleteo: "ALETEO", dosmil: "2048", trigon: "Trigon", typeraceclub: "Type Race", protiles: "PRO TILES", pokelike: "Pokelike", metrorush: "Metro Rush", prodefender: "PRO DEFENDER", propac: "PRO PACMAN" };
@@ -310,7 +329,7 @@ function calculaEstadisticas(uid, d) {
     compras: (d.compras || d.tienda || {})[uid] || {},
     /* Los clubes cuyo Desafío de plantilla cobró (`desafios`, de la economía). */
     desafios: (d.desafios || {})[uid] || {},
-    /* El número de edición de cada cosa de Halloween que tiene (tienda.js). */
+    /* El número de edición de cada cosa de edición limitada que tiene (tienda.js). */
     ediciones: edicionesDe(uid, d.compras || d.tienda || {}),
     /* Sin todas las lecturas todavía, lo que se gana no se puede negar. */
     parcial: d.completo === false
@@ -331,10 +350,21 @@ export function requisito(item, est, ahora = Date.now()) {
   if (r.tienda) {
     if (est.compras && est.compras[item.id]) return { ok: true, falta: "" };
     if (HALLOWEEN[item.id] && !tiendaHalloweenAbierta(ahora)) return { ok: false, falta: "Edición limitada de Halloween: ya no se vende", agotado: true };
+    if (NAVIDAD[item.id] && !tiendaNavidadAbierta(ahora)) return { ok: false, falta: "Edición limitada de Navidad: ya no se vende", agotado: true };
     const p = precioDe(item.id);
     return { ok: false, falta: `${p.toLocaleString("es-CL")} monedas en la tienda`, tienda: true, precio: p };
   }
   if (r.desafio) return est.desafios && est.desafios[r.desafio] ? { ok: true, falta: "" } : { ok: false, falta: `Cobra el premio de las once graduadas con nota 8 o más del Desafío de plantilla del ${item.n}` };
+  if (r.regalar) {
+    const k = regalosHechos(est.compras);
+    if (k >= r.regalar) return { ok: true, falta: "" };
+    return { ok: false, falta: `Regala ${r.regalar} artículos de la tienda de Navidad (llevas ${k})`, agotado: !tiendaNavidadAbierta(ahora) };
+  }
+  if (r.coleccion && r.t === "nv") {
+    const k = coleccionNavidad(est.compras);
+    if (k >= r.coleccion) return { ok: true, falta: "" };
+    return { ok: false, falta: `Ten ${r.coleccion} artículos de la tienda de Navidad (llevas ${k})`, agotado: !tiendaNavidadAbierta(ahora) };
+  }
   if (r.coleccion) {
     const k = coleccionHalloween(est.compras);
     if (k >= r.coleccion) return { ok: true, falta: "" };

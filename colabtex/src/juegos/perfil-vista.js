@@ -14,12 +14,13 @@
  */
 import { exhibidasDe, miniCarta } from "./prodrop-cartas.js";
 import { estadisticas, marcoVisible, fondoVisible, vitrinaDe, nombreJuego, nombreCategoria, oscurece, marcoDe } from "./perfil-tarjeta.js";
-import { HALLOWEEN, PREMIOS_HALLOWEEN, RAREZAS_HW, rarezaHw } from "./tienda.js";
+import { HALLOWEEN, PREMIOS_HALLOWEEN, RAREZAS_HW, rarezaHw, NAVIDAD, PREMIOS_NAVIDAD, rarezaNv } from "./tienda.js";
 import { LOGROS } from "./logros.js";
 import { adorno, tieneAdorno } from "./marcos-animados.js";
 import { capaMascota } from "./perfil-mascota.js";
 import { nombreHtml } from "./tintas.js";
 import { ESCENAS_HW } from "./fondos-halloween.js";
+import { ESCENAS_NV } from "./fondos-navidad.js";
 
 const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, c =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -28,12 +29,13 @@ const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, c =>
    lee `--t` (el lado) y `--c` (el color de la persona). Los animados
    (campeones y tienda) son además un SVG encima (`adorno`). */
 const esHw = id => !!(HALLOWEEN[id] || PREMIOS_HALLOWEEN.some(p => p.id === id));
+const esNv = id => !!(NAVIDAD[id] || PREMIOS_NAVIDAD.some(p => p.id === id));
 export function avatarMarco(foto, nombre, color, marco, tam, uid) {
-  const id = marco || "anillo", anim = tieneAdorno(id), hw = esHw(id);
+  const id = marco || "anillo", anim = tieneAdorno(id), hw = esHw(id) || esNv(id);
   const dentro = foto
     ? `<img src="${esc(foto)}" alt="" referrerpolicy="no-referrer">`
     : `<i>${esc((nombre || "?").charAt(0).toUpperCase())}</i>`;
-  return `<span class="jg-av jg-marco-${esc(id)}${anim ? " jg-marco-anim" : ""}${hw ? " jg-marco-hw" : ""}" style="--c:${esc(color || "#0d9488")};--t:${tam}px"${uid ? ` data-perfil="${esc(uid)}" data-nombre="${esc(nombre || "")}"` : ""}>${dentro}${anim ? adorno(id) : ""}</span>`;
+  return `<span class="jg-av jg-marco-${esc(id)}${anim ? " jg-marco-anim" : ""}${hw ? " jg-marco-hw" : ""}${esNv(id) ? " jg-marco-nv" : ""}" style="--c:${esc(color || "#0d9488")};--t:${tam}px"${uid ? ` data-perfil="${esc(uid)}" data-nombre="${esc(nombre || "")}"` : ""}>${dentro}${anim ? adorno(id) : ""}</span>`;
 }
 
 /* La capa que se mueve de un fondo de la tienda (vacía si no es animado). */
@@ -41,24 +43,25 @@ export function avatarMarco(foto, nombre, color, marco, tam, uid) {
    perfil, comprobado contra lo que tiene ganado (sin datos todavía, se
    confía en lo guardado, como en `marcoVisible`). */
 export const marcoDeUid = (uid, perfil, datos) => marcoVisible(perfil, datos ? estadisticas(uid, datos) : null);
-/* Los de Halloween traen su escena (fondos-halloween.js); los demás, tres
-   <b> que el CSS de cada uno usa como quiere. */
-export const capaFondo = f => f && f.anim ? `<i class="jg-fanim jg-fanim-${esc(f.id)}${ESCENAS_HW[f.id] ? " jg-fanim-hw" : ""}" aria-hidden="true">${ESCENAS_HW[f.id] || "<b></b><b></b><b></b>"}</i>` : "";
+/* Los de Halloween y Navidad traen su escena (fondos-halloween.js,
+   fondos-navidad.js); los demás, tres <b> que el CSS de cada uno usa como
+   quiere. */
+export const capaFondo = f => f && f.anim ? `<i class="jg-fanim jg-fanim-${esc(f.id)}${ESCENAS_HW[f.id] ? " jg-fanim-hw" : ""}${ESCENAS_NV[f.id] ? " jg-fanim-nv" : ""}" aria-hidden="true">${ESCENAS_HW[f.id] || ESCENAS_NV[f.id] || "<b></b><b></b><b></b>"}</i>` : "";
 
-/* El sello de lo de Halloween que lleva puesto: qué es y su número de
-   edición («n.º 3/7»: fue la tercera cuenta en comprarlo, y lo tienen
+/* El sello de lo de edición limitada que lleva puesto: qué es y su número
+   de edición («n.º 3/7»: fue la tercera cuenta en conseguirlo, y lo tienen
    siete). `grande` es el de la portada del perfil, con la rareza. */
 export function sellosHw(marco, fondo, est, grande) {
   const items = [];
-  if (esHw(marco)) items.push(marcoDe(marco));
-  if (fondo && esHw(fondo.id)) items.push(fondo);
+  if (esHw(marco) || esNv(marco)) items.push(marcoDe(marco));
+  if (fondo && (esHw(fondo.id) || esNv(fondo.id))) items.push(fondo);
   if (!items.length) return "";
   return `<div class="jg-hw-sellos${grande ? " grande" : ""}">${items.map(it => {
-    const rz = rarezaHw(it.id) || "premio", e = est && est.ediciones && est.ediciones[it.id];
-    const tipo = rz === "premio" ? "Premio secreto" : RAREZAS_HW[rz].n;
-    return `<span class="jg-hw-sello r-${rz}" title="${esc(`${it.n} · ${tipo} · edición limitada de Halloween 2026${e && e.n ? ` · n.º ${e.n} de ${e.total}` : ""}`)}">` +
-      `<b>${rz === "premio" ? "🎁" : "🎃"} ${esc(it.n)}</b>${e && e.n ? `<em>n.º ${e.n}<small>/${e.total}</small></em>` : ""}` +
-      (grande ? `<small class="jg-hw-sello-s">${esc(tipo)} · Edición limitada Halloween 2026</small>` : "") + `</span>`;
+    const nv = esNv(it.id), rz = (nv ? rarezaNv(it.id) : rarezaHw(it.id)) || "premio", e = est && est.ediciones && est.ediciones[it.id];
+    const tipo = rz === "premio" ? "Premio secreto" : RAREZAS_HW[rz].n, ed = nv ? "Navidad 2026" : "Halloween 2026";
+    return `<span class="jg-hw-sello r-${rz}${nv ? " nv" : ""}" title="${esc(`${it.n} · ${tipo} · edición limitada de ${ed}${e && e.n ? ` · n.º ${e.n} de ${e.total}` : ""}`)}">` +
+      `<b>${rz === "premio" ? "🎁" : nv ? "🎄" : "🎃"} ${esc(it.n)}</b>${e && e.n ? `<em>n.º ${e.n}<small>/${e.total}</small></em>` : ""}` +
+      (grande ? `<small class="jg-hw-sello-s">${esc(tipo)} · Edición limitada ${ed}</small>` : "") + `</span>`;
   }).join("")}</div>`;
 }
 

@@ -517,6 +517,28 @@ wide screens: a hard hill edge with the orange glow behind it, and a
 `slice` crop that flattened the tree and the chimney, read as an orange
 line across the page.
 
+**Christmas mode** (`juegos/navidad.js`, CSS block «Modo Navidad» in
+juegos.html, `tests/navidad.test.cjs`) is the Halloween mode's twin: 1
+December to 1 January, `html[data-navidad]` = `on`/`off`/absent set by an
+inline `<head>` script that the test runs against `estadoNavidad` for
+every day of the year, `jg.navidad`, `?navidad=1/0`, and every rule of its
+block requires the attribute or is a `.jg-nv*`/`.nv-*` piece. The block
+sits **before** the Halloween one, because the Halloween test reads from
+its own header to the end of the stylesheet. What it does: pine-and-holly
+header with a hanging light garland on `.head::after` (one SVG, colours
+cycled with `hue-rotate` in `steps`), the Christmas logo and favicon
+(`marca/paginita-pro-navidad.svg`, `favicon-navidad-*.png`,
+`link[data-favicon-nv]`; Halloween wins if both were forced on, and
+`montaNavidad` runs after `montaHalloween` so the latter's reset does not
+undo it), snow drifts on the thumbnails (`.jg-mn::after`), a swinging
+bauble on every fourth card, holly on the banner, and the ribbon in
+`.jg-sal-intro` (countdown to Nochebuena, then to New Year; its 🎁 sends
+Santa's sleigh across, «¡Jo, jo, jo!»). Layers: `.jg-nv-fondo` (aurora and
+stars in dark theme, moon, snowy village with lit windows, static SVG) and
+`.jg-nv` (HTML snowflakes and a sleigh that crosses every ~40 s), on menu
+views only; reduced motion hides the front layer. The Christmas shop strip
+(`tiraTiendaNvHtml`) sits under the ribbon like the Halloween one.
+
 **Estrenos: the «look what is new» window** (`juegos/estrenos.js`, CSS block
 «Estrenos» in juegos.html, `tests/estrenos.test.cjs`). Half the window per
 game (today Pro Kingdoms and the Pro BoxHead update), each with a **real
@@ -529,7 +551,7 @@ Playwright and no HUD: Pro Kingdoms with `index.html?local&timelapse` after
 cropped around the fight. A replaced image needs a new `?v=`.
 It opens by itself in the lobby (`quizaAbreEstrenos` in juegos-main.js), for
 accounts and guests, when nothing else is in front, and it yields to the
-Halloween shop and to the phone welcome. `debeAbrirEstrenos` is the rule:
+Halloween and Christmas shops and to the phone welcome. `debeAbrirEstrenos` is the rule:
 until `ESTRENOS.hasta`, once a day per device, `VECES` (3) times in all, and
 never after «No mostrar más» (`jg.estrenos`). A new campaign replaces
 `ESTRENOS` whole with a new `id`, which shows it to everyone again.

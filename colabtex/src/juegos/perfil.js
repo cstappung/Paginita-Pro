@@ -32,7 +32,7 @@ export const COLORES = [
 
 import { MARCOS, FONDOS, LARGO_BIO, MAX_VITRINA, requisito, marcoDe, fondoDe, opcionesVitrina, limpiaPerfil } from "./perfil-tarjeta.js";
 import { avatarMarco, tarjetaHtml, capaFondo } from "./perfil-vista.js";
-import { PRECIO_TIENDA, precioDe, RAREZAS_HW, rarezaHw, tiendaHalloweenAbierta } from "./tienda.js";
+import { PRECIO_TIENDA, precioDe, RAREZAS_HW, rarezaHw, rarezaNv, tiendaHalloweenAbierta, tiendaNavidadAbierta } from "./tienda.js";
 import { juegoOculto } from "./ocultos.js";   // (BT3 es privado: ni su premio de campeón a quien no lo ve)
 import { capaMascota, opcionMascotaHtml } from "./perfil-mascota.js";
 import { fotoDe, pideFotos } from "./visor-mascota.js";
@@ -114,7 +114,7 @@ function avatar(foto, nombre, color) {
    opciones (la economía no llegó) la elegida se guarda tal como estaba.
    `referidos`: cuántos trajo (tintas.js desbloquea el color del nombre con
    ellos); null mientras no se sabe, y entonces solo se ofrece lo guardado. */
-export function abrePerfil({ base, perfil, est, uid, colorDe, pestana, onGuardar, onComprar, saldo, mascota: mp, referidos: nRef = null, onTiendaHw }) {
+export function abrePerfil({ base, perfil, est, uid, colorDe, pestana, onGuardar, onComprar, saldo, mascota: mp, referidos: nRef = null, onTiendaHw, onTiendaNv }) {
   const vieja = document.getElementById("jgPerfil");
   if (vieja) vieja.remove();
 
@@ -283,17 +283,19 @@ export function abrePerfil({ base, perfil, est, uid, colorDe, pestana, onGuardar
        ya tienes, primero). Un cerrado de la tienda no es un candado: es
        un botón de compra. */
     const op = (it, actual, attr, dentro) => {
-      const r = requisito(it, est), venta = !r.ok && r.tienda, rz = rarezaHw(it.id);
-      return `<button class="jg-ped-op${attr === "fondo" ? " fondo" : ""}${it.id === actual ? " on" : ""}${r.ok ? "" : " cerrado"}${venta ? " venta" : ""}${it.hw ? " hw" : ""}${rz ? " r-" + rz : ""}" data-${attr}="${it.id}" ${r.ok || venta ? "" : "aria-disabled=\"true\""} title="${esc(r.ok ? it.n : venta ? `Comprar «${it.n}» por ${miles(r.precio)} monedas` : "Se gana: " + r.falta)}">
-        ${dentro}<b>${esc(it.n)}</b>${r.ok ? (it.req && (it.req.tienda || it.req.coleccion) ? `<small class="jg-ped-tuyo">✓ ${it.req.coleccion ? "Ganado" : "Comprado"}</small>` : "") : venta ? `<small class="jg-ped-precio">${rz ? esc(RAREZAS_HW[rz].n) + " · " : ""}${MONEDA} ${miles(r.precio)} · tocar para comprar</small>` : `<small>🔒 ${esc(r.falta)}</small>`}</button>`;
+      const r = requisito(it, est), venta = !r.ok && r.tienda, rz = rarezaHw(it.id) || rarezaNv(it.id);
+      return `<button class="jg-ped-op${attr === "fondo" ? " fondo" : ""}${it.id === actual ? " on" : ""}${r.ok ? "" : " cerrado"}${venta ? " venta" : ""}${it.hw || it.nv ? " hw" : ""}${it.nv ? " nv" : ""}${rz ? " r-" + rz : ""}" data-${attr}="${it.id}" ${r.ok || venta ? "" : "aria-disabled=\"true\""} title="${esc(r.ok ? it.n : venta ? `Comprar «${it.n}» por ${miles(r.precio)} monedas` : "Se gana: " + r.falta)}">
+        ${dentro}<b>${esc(it.n)}</b>${r.ok ? (it.req && (it.req.tienda || it.req.coleccion || it.req.regalar) ? `<small class="jg-ped-tuyo">✓ ${it.req.coleccion || it.req.regalar ? "Ganado" : "Comprado"}</small>` : "") : venta ? `<small class="jg-ped-precio">${rz ? esc(RAREZAS_HW[rz].n) + " · " : ""}${MONEDA} ${miles(r.precio)} · tocar para comprar</small>` : `<small>🔒 ${esc(r.falta)}</small>`}</button>`;
     };
     /* Lo de Halloween que ya no se puede conseguir no se enseña: es de
        quien lo compró a tiempo. */
     const hw = l => l.filter(it => it.hw && !requisito(it, est).agotado);
+    const nv = l => l.filter(it => it.nv && !requisito(it, est).agotado);
     const grupos = (lista, actual, attr, dentro) => [
-      ["", lista.filter(it => !it.req || !(it.req.tienda || it.req.top || it.req.coleccion || it.req.desafio))],
+      ["", lista.filter(it => !it.req || !(it.req.tienda || it.req.top || it.req.coleccion || it.req.desafio || it.req.regalar))],
       [`🎃 Halloween · edición limitada${tiendaHalloweenAbierta(Date.now()) && onTiendaHw ? ` <button type="button" class="jg-ped-hwir" data-ir-tienda-hw>Ver la tienda →</button>` : ""}`, hw(lista)],
-      [`Tienda · ${MONEDA} ${miles(PRECIO_TIENDA)} cada uno`, lista.filter(it => it.req && it.req.tienda && !it.hw)],
+      [`🎄 Navidad · edición limitada${tiendaNavidadAbierta(Date.now()) && onTiendaNv ? ` <button type="button" class="jg-ped-hwir nv" data-ir-tienda-nv>Ver la tienda →</button>` : ""}`, nv(lista)],
+      [`Tienda · ${MONEDA} ${miles(PRECIO_TIENDA)} cada uno`, lista.filter(it => it.req && it.req.tienda && !it.hw && !it.nv)],
       /* Los de club no se anuncian: aparece solo el que ya ganaste. */
       ["⚽ Clubes · premio del Desafío de plantilla", lista.filter(it => it.req && it.req.desafio && (it.id === actual || requisito(it, est).ok))],
       ["Campeones · solo para el n.º 1 de cada juego", lista.filter(it => it.req && it.req.top && !juegoOculto(it.req.top)).sort((a, b) => requisito(b, est).ok - requisito(a, est).ok)]
@@ -368,8 +370,8 @@ export function abrePerfil({ base, perfil, est, uid, colorDe, pestana, onGuardar
     } finally { comprando = false; }
   }
   for (const r of [$("#pfMarcos"), $("#pfFondos")]) r.addEventListener("click", e => {
-    if (!e.target.closest("[data-ir-tienda-hw]")) return;
-    e.stopPropagation(); cierra(); onTiendaHw();
+    if (e.target.closest("[data-ir-tienda-hw]")) { e.stopPropagation(); cierra(); onTiendaHw(); return; }
+    if (e.target.closest("[data-ir-tienda-nv]")) { e.stopPropagation(); cierra(); onTiendaNv(); }
   }, true);
   $("#pfMarcos").onclick = e => {
     const b = e.target.closest("[data-marco]");

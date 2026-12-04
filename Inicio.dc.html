@@ -2,7 +2,7 @@
 <html>
 <head>
 <meta charset="utf-8">
-<script src="i18n.js?v=202612031440"></script>
+<script src="i18n.js?v=202612040026"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Paginita Pro</title>
 <link rel="icon" type="image/png" sizes="32x32" href="marca/favicon-32.png">
@@ -14,7 +14,7 @@
 <x-dc>
 <helmet>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=Creepster&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=Creepster&amp;family=Mountains+of+Christmas:wght@700&amp;display=swap" rel="stylesheet">
   <style>
     html,body{margin:0;padding:0}
     a{color:#7ab8ff;text-decoration:none}
@@ -36,6 +36,18 @@
     @keyframes ppSalta{0%,60%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-6px) rotate(-8deg)}45%{transform:translateY(0) rotate(4deg)}}
     @media (max-width:640px){.pp-hw{flex-wrap:wrap;padding:16px}.pp-hw-btn{width:100%;text-align:center}.pp-hw-tit{font-size:27px}}
     @media (prefers-reduced-motion:reduce){.pp-hw *,.pp-hw::after{animation:none!important}}
+    /* La tienda de Navidad (VENTA_NAVIDAD de tienda.js, repetida en
+       renderVals): la misma tarjeta con nieve y guirnalda. */
+    .pp-nv{background:radial-gradient(ellipse 40% 140% at 8% 50%,#16653499,transparent 70%),radial-gradient(ellipse 34% 140% at 94% 50%,#991b1b88,transparent 70%),linear-gradient(100deg,#062018,#0b2a3c 55%,#3a0d0d);box-shadow:0 0 0 1px #facc1577,0 10px 30px #00000066;padding-top:24px}
+    .pp-nv::after{box-shadow:inset 0 0 0 2px #facc15,inset 0 0 34px #22c55e55}
+    .pp-nv-copo{position:absolute;top:-10px;z-index:-1;width:5px;height:5px;border-radius:50%;background:#fff;box-shadow:0 0 5px #fff;animation:ppNieva 7s linear infinite}
+    .pp-nv-luces{position:absolute;left:12px;right:12px;top:4px;display:flex;justify-content:space-between;pointer-events:none}
+    .pp-nv-luces i{width:7px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 7px 2px var(--c);animation:ppFoco 1.8s ease-in-out infinite;animation-delay:var(--d)}
+    .pp-nv .pp-hw-tit{font-family:'Mountains of Christmas','IBM Plex Sans',sans-serif;font-weight:700;font-size:36px;letter-spacing:0;color:#fde68a;text-shadow:0 0 14px #facc1588,0 3px 0 #991b1b}
+    .pp-nv .pp-hw-btn{color:#fff;background:linear-gradient(180deg,#f87171,#dc2626);box-shadow:0 4px 0 #7f1d1d,0 0 20px #ef444488}
+    @keyframes ppNieva{to{transform:translateY(120px);opacity:.2}}
+    @keyframes ppFoco{50%{opacity:.3}}
+    @media (prefers-reduced-motion:reduce){.pp-nv *{animation:none!important}}
   </style>
 </helmet>
 <div style="min-height:100vh;background:#0d1117;color:#e6edf3;font-family:'IBM Plex Sans',sans-serif;display:flex;flex-direction:column" data-screen-label="Menu principal">
@@ -56,6 +68,18 @@
           <span style="font-size:11px;font-weight:700;letter-spacing:0.08em;color:#fdba74">EDICIÓN LIMITADA · SOLO HASTA EL 1 DE NOVIEMBRE</span>
           <span class="pp-hw-tit">Tienda de Halloween</span>
           <span style="font-size:13px;line-height:1.45;color:#e9d5ff">Marcos y fondos animados para tu perfil de Juegos que no volverán. Lo que compres es tuyo para siempre.</span>
+        </span>
+        <span class="pp-hw-btn">Ver la tienda →</span>
+      </a>
+    </sc-if>
+    <sc-if value="{{ tiendaNv }}" hint-placeholder-val="{{ true }}">
+      <a href="juegos.html#navidad" class="pp-hw pp-nv">
+        <span class="pp-nv-copo" style="left:6%;animation-delay:-1s;animation-duration:7s"></span><span class="pp-nv-copo" style="left:18%;animation-delay:-4s;animation-duration:9s"></span><span class="pp-nv-copo" style="left:31%;animation-delay:-2.5s;animation-duration:6.5s"></span><span class="pp-nv-copo" style="left:47%;animation-delay:-6s;animation-duration:8s"></span><span class="pp-nv-copo" style="left:59%;animation-delay:-0.5s;animation-duration:7.5s"></span><span class="pp-nv-copo" style="left:72%;animation-delay:-3s;animation-duration:9.5s"></span><span class="pp-nv-copo" style="left:85%;animation-delay:-5s;animation-duration:6s"></span><span class="pp-nv-copo" style="left:94%;animation-delay:-2s;animation-duration:8.5s"></span><span class="pp-nv-luces"><i style="--c:#ef4444;--d:-0.00s"></i><i style="--c:#facc15;--d:-0.36s"></i><i style="--c:#22c55e;--d:-0.72s"></i><i style="--c:#38bdf8;--d:-1.08s"></i><i style="--c:#e879f9;--d:-1.44s"></i><i style="--c:#ef4444;--d:-0.00s"></i><i style="--c:#facc15;--d:-0.36s"></i><i style="--c:#22c55e;--d:-0.72s"></i><i style="--c:#38bdf8;--d:-1.08s"></i><i style="--c:#e879f9;--d:-1.44s"></i><i style="--c:#ef4444;--d:-0.00s"></i><i style="--c:#facc15;--d:-0.36s"></i><i style="--c:#22c55e;--d:-0.72s"></i><i style="--c:#38bdf8;--d:-1.08s"></i><i style="--c:#e879f9;--d:-1.44s"></i><i style="--c:#ef4444;--d:-0.00s"></i><i style="--c:#facc15;--d:-0.36s"></i><i style="--c:#22c55e;--d:-0.72s"></i><i style="--c:#38bdf8;--d:-1.08s"></i><i style="--c:#e879f9;--d:-1.44s"></i><i style="--c:#ef4444;--d:-0.00s"></i><i style="--c:#facc15;--d:-0.36s"></i></span>
+        <span class="pp-hw-cal">🎄</span>
+        <span style="display:flex;flex-direction:column;gap:4px;flex:1;min-width:0">
+          <span style="font-size:11px;font-weight:700;letter-spacing:0.08em;color:#86efac">EDICIÓN LIMITADA · SOLO HASTA EL 25 DE DICIEMBRE · SE PUEDE REGALAR</span>
+          <span class="pp-hw-tit">Tienda de Navidad</span>
+          <span style="font-size:13px;line-height:1.45;color:#d1fae5">Marcos y fondos animados para tu perfil de Juegos, para ti o para regalarle a alguien. Lo que no se compre se derrite el 26.</span>
         </span>
         <span class="pp-hw-btn">Ver la tienda →</span>
       </a>
@@ -181,7 +205,7 @@
 <script type="text/x-dc" data-dc-script data-props="{&quot;showGhost&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Menú&quot;}}">
 class Component extends DCLogic {
   renderVals() {
-    return { showGhost: this.props.showGhost ?? true, tiendaHw: Date.now() < 1793588400000 };
+    return { showGhost: this.props.showGhost ?? true, tiendaHw: Date.now() < 1793588400000, tiendaNv: Date.now() >= 1796094000000 && Date.now() < 1798254000000 };
   }
 }
 </script>
