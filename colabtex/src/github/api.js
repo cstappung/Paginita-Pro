@@ -162,6 +162,26 @@ export async function accountFromToken(token, via) {
   return { token, via, login: me.login, name: me.name || me.login, avatar: me.avatar_url || "" };
 }
 
+/* Vincular GitHub a la cuenta del sitio es solo el camino para conseguir el
+   token: ColabTeX no necesita el vínculo. Cuando Firebase se niega a
+   vincular porque esa cuenta de GitHub, o su CORREO, ya pertenece a OTRA
+   cuenta del sitio (por ejemplo, otra cuenta de Google con el mismo
+   correo), el error trae igual la respuesta de GitHub con el token
+   (`returnIdpCredential`), y ese token sirve. `email-already-in-use`
+   faltaba aquí: con él el botón fallaba para quien tuviera dos cuentas. */
+const SIN_VINCULO = new Set([
+  "auth/credential-already-in-use",
+  "auth/account-exists-with-different-credential",
+  "auth/email-already-in-use"
+]);
+export function tokenDeError(e) {
+  if (!e || !SIN_VINCULO.has(e.code)) return null;
+  try {
+    const cred = GithubAuthProvider.credentialFromError(e);
+    return (cred && cred.accessToken) || null;
+  } catch (err) { return null; }
+}
+
 /* «Iniciar sesión con GitHub» a través de Firebase. */
 export async function tokenFromFirebase(auth) {
   const provider = new GithubAuthProvider();
@@ -175,12 +195,8 @@ export async function tokenFromFirebase(auth) {
     if (!cred || !cred.accessToken) throw new Error("GitHub no devolvió un token.");
     return cred.accessToken;
   } catch (e) {
-    /* Esa cuenta de GitHub ya está unida a OTRA cuenta del sitio: no se
-       puede vincular, pero el token de esta ventana sirve igual. */
-    if (e && (e.code === "auth/credential-already-in-use" || e.code === "auth/account-exists-with-different-credential")) {
-      const cred = GithubAuthProvider.credentialFromError(e);
-      if (cred && cred.accessToken) return cred.accessToken;
-    }
+    const rescatado = tokenDeError(e);
+    if (rescatado) return rescatado;
     if (e && e.code === "auth/provider-already-linked") {
       const res = await reauthenticateWithPopup(user, provider);
       return GithubAuthProvider.credentialFromResult(res).accessToken;

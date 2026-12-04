@@ -390,3 +390,16 @@ test('Motor: si la base desaparece (push --force), lo dice claro en vez de mezcl
   P2.ydoc.getMap('github').set('base', base);
   await assert.rejects(P2.git.pull(gh), e => e.code === 'BASE_GONE');
 });
+
+test('Cuenta: si Firebase no puede vincular GitHub, se usa igual el token que trae el error', () => {
+  const A = carga('src/github/api.js');
+  const conToken = code => ({ code, customData: { _tokenResponse: { providerId: 'github.com', oauthAccessToken: 'gho_tokenRescatado' } } });
+  // el correo de esa cuenta de GitHub ya es de OTRA cuenta del sitio (el error que se vio)
+  assert.equal(A.tokenDeError(conToken('auth/email-already-in-use')), 'gho_tokenRescatado');
+  assert.equal(A.tokenDeError(conToken('auth/credential-already-in-use')), 'gho_tokenRescatado');
+  assert.equal(A.tokenDeError(conToken('auth/account-exists-with-different-credential')), 'gho_tokenRescatado');
+  // otros errores no se tragan, y sin token tampoco
+  assert.equal(A.tokenDeError(conToken('auth/popup-closed-by-user')), null);
+  assert.equal(A.tokenDeError({ code: 'auth/email-already-in-use', customData: {} }), null);
+  assert.equal(A.tokenDeError(null), null);
+});
