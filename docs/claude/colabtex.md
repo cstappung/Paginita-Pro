@@ -130,7 +130,17 @@ Key modules in [colabtex/src/](colabtex/src/):
   edit that makes `\textcolor` compile — which `main.js` applies to the main
   file (Yjs or disk) the first time a colour is used, and `cssOfTexColor`,
   shared with the visual view.
-- `synctex.js` — source↔PDF sync.
+- `synctex.js` — source↔PDF sync (double-click in the PDF opens the file and
+  line). Two traps, both with the real engine output in
+  `tests/fixtures/synctex-include.synctex`:
+  - `Input:` lines are **not only in the header**: SyncTeX writes one when TeX
+    opens the file, so a chapter `\include`d/`\input` after page 1 is
+    declared inside `Content:`. Reading only the header dropped those tags and
+    the double-click landed on the `\input` line of `main.tex`.
+  - An included chapter's line box is tagged with the *parent's* `\include`
+    line, and so are its end kern/glue. When a box holds records of another
+    file, the box file's records don't compete in `inverse`, or a click on
+    the blank right of a line jumped to the main.
 - `visual.js` — the visual/rendered view (KaTeX for formulas, real sizes for
   headings). It only *decorates*: the document is never modified, so Yjs,
   saving and compiling never see it. `buildDecorations` collects every range

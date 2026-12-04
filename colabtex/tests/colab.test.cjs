@@ -87,3 +87,23 @@ test('Motor: el mapa de fuentes cubre T1 y TS1 sin cm-super', () => {
     assert.match(mapa, new RegExp('^' + f + ' LM\\S+ " encl', 'm'), f + ' debe apuntar a Latin Modern');
   assert.match(fs.readFileSync(path.join(__dirname, '../src/latex.js'), 'utf8'), /"texlive-revistas\.js"/);
 });
+
+/* SyncTeX real del motor (tests/fixtures/synctex-include.synctex): main.tex
+   con \input{cap1} en la página 1 y \include{capitulos/cap2} en la 2.
+   Coordenadas en puntos desde la esquina superior izquierda. */
+test('SyncTeX: el doble clic en un \\input o \\include lleva a ESE archivo, no al main', () => {
+  const { SyncTex } = carga('src/synctex.js');
+  const s = new SyncTex(fs.readFileSync(path.join(__dirname, 'fixtures/synctex-include.synctex'), 'utf8'));
+  // las líneas Input: que llegan después de «Content:» también cuentan
+  assert.ok([...s.tags.values()].includes('capitulos/cap2.tex'), 'cap2 se abre con la página 1 ya escrita');
+  const en = (pg, x, y) => { const h = s.inverse(pg, x, y); return h && `${h.file}:${h.line}`; };
+  assert.equal(en(1, 159, 132), 'main.tex:3', 'texto propio del main');
+  assert.equal(en(3, 167, 132), 'main.tex:9', 'texto del main después del \\include');
+  assert.equal(en(2, 160, 154), 'capitulos/cap2.tex:2', 'palabra del capítulo incluido');
+  assert.equal(en(2, 300, 132), 'capitulos/cap2.tex:1', 'título del capítulo incluido');
+  assert.equal(en(2, 470, 154), 'capitulos/cap2.tex:2', 'el blanco a la derecha de su renglón no manda al main');
+  assert.match(en(1, 160, 165), /^cap1\.tex:/, 'el \\input de la página 1');
+  // y al revés: del capítulo al PDF
+  const f = s.forward('capitulos/cap2.tex', 2);
+  assert.equal(f.page, 2);
+});

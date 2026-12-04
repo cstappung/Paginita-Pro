@@ -49,23 +49,32 @@ export class SyncTex {
     const lines = text.split("\n");
     let page = 0, inContent = false;
 
+    /* Las líneas «Input:» NO están solo en la cabecera: SyncTeX anota cada
+       archivo en el momento en que TeX lo abre, y un \include (que empieza
+       con \clearpage) o un \input después de la primera página se abre con
+       el contenido ya empezado. Leerlas solo antes de «Content:» dejaba
+       fuera casi todos los capítulos de una tesis, y el doble clic en el
+       PDF caía en la línea del \input del main. Por eso se juntan todas
+       primero, estén donde estén. */
+    for (const raw of lines) {
+      const inp = raw.match(/^Input:(\d+):(.*)$/);
+      if (!inp) continue;
+      let p = inp[2].trim();
+      // solo interesan los archivos del proyecto, no los de TeX Live
+      if (p.startsWith(projectDir)) {
+        p = p.slice(projectDir.length).replace(/^(\.\/)+/, "");
+        this.tags.set(+inp[1], p);
+      }
+    }
+
     for (const raw of lines) {
       if (!raw) continue;
 
       if (!inContent) {
-        const inp = raw.match(/^Input:(\d+):(.*)$/);
-        if (inp) {
-          let p = inp[2].trim();
-          // solo interesan los archivos del proyecto, no los de TeX Live
-          if (p.startsWith(projectDir)) {
-            p = p.slice(projectDir.length).replace(/^\.\//, "");
-            this.tags.set(+inp[1], p);
-          }
-          continue;
-        }
         if (raw.startsWith("Content:")) { inContent = true; }
         continue;
       }
+      if (raw.startsWith("Input:")) continue;
 
       const c = raw[0];
       if (c === "{" || c === "<") { page = parseInt(raw.slice(1), 10) || page; continue; }
@@ -172,6 +181,13 @@ export class SyncTex {
        primer registro del archivo incluido y gana por orden de aparición. */
     let cand = inBox.filter(r => r !== box);
     if (!cand.length) cand = box ? [box] : arr;
+    /* Y lo mismo con sus rellenos: el renglón de un capítulo incluido es una
+       caja anotada con la línea del \include en el padre, y su kern/glue
+       final también. Un clic en el blanco a la derecha del renglón quedaba
+       más cerca de ese relleno que de la última palabra, y llevaba al main.
+       Si dentro hay registros de OTRO archivo, los del archivo de la caja
+       no compiten. */
+    if (box && cand.some(r => r.file !== box.file)) cand = cand.filter(r => r.file !== box.file);
 
     let best = null, bestD = Infinity, bestArea = Infinity;
     for (const r of cand) {
