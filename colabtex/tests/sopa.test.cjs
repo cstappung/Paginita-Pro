@@ -75,10 +75,15 @@ test('la racha: sube con ayer, vuelve a 1 si se cortó y se ve 0 tras saltarse u
 });
 
 test('mezclar la racha del navegador con la de la cuenta',()=>{
- const local={ult:'2026-10-03',racha:3,mejor:3},nube={ult:'2026-10-02',racha:8,mejor:12};
- assert.deepEqual(M.mezclaRacha(local,nube),{ult:'2026-10-03',racha:3,mejor:12});
+ const local={ult:'2026-10-04',racha:3,mejor:3},nube={ult:'2026-10-02',racha:8,mejor:12};
+ assert.deepEqual(M.mezclaRacha(local,nube),{ult:'2026-10-04',racha:3,mejor:12});
  assert.deepEqual(M.mezclaRacha(null,nube),{ult:'2026-10-02',racha:8,mejor:12});
  assert.deepEqual(M.mezclaRacha(local,null),local);
+ // Un aparato con la copia vieja anotó hoy como el día 1, y la cuenta llevaba 8 hasta ayer: es la misma racha.
+ const vieja={ult:'2026-10-03',racha:1,mejor:1};
+ assert.deepEqual(M.mezclaRacha(vieja,nube),{ult:'2026-10-03',racha:9,mejor:12});
+ assert.deepEqual(M.mezclaRacha(nube,vieja),{ult:'2026-10-03',racha:9,mejor:12});
+ assert.deepEqual(M.mezclaRacha(M.mezclaRacha(vieja,nube),nube),{ult:'2026-10-03',racha:9,mejor:12});
 });
 
 test('las categorías del club y sus puntos',()=>{

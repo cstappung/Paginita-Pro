@@ -54,9 +54,29 @@
     b.innerHTML = `🔥 ${dias(n)}${racha.mejor ? ` <small>· mejor ${racha.mejor}</small>` : ""}`;
     b.classList.toggle("cero", !n);
   }
-  function subeRacha() { if (Club && Club.guardarPartida) Club.guardarPartida(JSON.stringify(racha)); }
-  /* Lo de la cuenta se mezcla con lo de aquí: manda quien completó más tarde. */
-  if (Club && Club.pedirPartida) Club.pedirPartida(dato => {
+  /* Lo de la cuenta se mezcla con lo de aquí (motor: mezclaRacha). Se lee
+     al abrir, al volver a la pestaña, al cambiar el día y, sobre todo,
+     antes de anotar la diaria terminada: una pestaña que quedó abierta (o
+     que no alcanzó a leer la cuenta) tenía la racha vieja, contaba el día
+     como el primero y la subía encima de la buena. Nada se sube antes de
+     haber leído la cuenta una vez, y una lectura fallida no es «la cuenta
+     está vacía». */
+  let nubeLeida = false, pidiendoNube = false, esperanNube = [];
+  function subeRacha() { if (Club && Club.guardarPartida && nubeLeida) Club.guardarPartida(JSON.stringify(racha)); }
+  function pideNube(listo) {
+    if (listo) esperanNube.push(listo);
+    if (!Club || !Club.pedirPartida) { const l = esperanNube; esperanNube = []; l.forEach(f => f()); return; }
+    if (pidiendoNube) return;
+    pidiendoNube = true;
+    Club.pedirPartida((dato, error) => {
+      pidiendoNube = false;
+      try { alNube(dato, error); } catch (e) { console.warn("[sopa] no se pudo mezclar la racha de la cuenta", e); }
+      const l = esperanNube; esperanNube = []; l.forEach(f => f());
+    });
+  }
+  function alNube(dato, error) {
+    if (error) return;                                  // falló la lectura: no se sabe qué hay, no se pisa nada
+    nubeLeida = true;
     let nube = null;
     try { nube = dato && typeof dato.d === "string" ? JSON.parse(dato.d) : null; } catch (e) { nube = null; }
     const junta = M.mezclaRacha(racha, nube), cambio = JSON.stringify(junta) !== JSON.stringify(racha);
@@ -65,7 +85,8 @@
     if (JSON.stringify(junta) !== JSON.stringify(M.limpiaRacha(nube))) subeRacha();
     // Completada hoy en otro dispositivo: se muestra resuelta.
     if (cambio && modo === "diaria" && sopa && sopa.fecha === racha.ult && !terminada) cargaDiaria();
-  });
+  }
+  pideNube();
 
   /* ---------- modos ---------- */
   function ponModo(m) {
@@ -194,17 +215,31 @@
     const tiempo = Math.max(1, Math.round(ms));
     const prueba = Object.assign({}, origen, { j: jugadas });
     if (modo === "diaria") {
-      const antes = racha.ult;
-      racha = M.registraDiaria(racha, sopa.fecha);
-      guarda("sopa.racha", racha); guarda("sopa.diaria", { fecha: sopa.fecha, enc: [...encontradas], ms: tiempo });
+      const fecha = sopa.fecha, antes = racha.ult, sinP = sinPrueba;
+      racha = M.registraDiaria(racha, fecha);
+      guarda("sopa.racha", racha); guarda("sopa.diaria", { fecha, enc: [...encontradas], ms: tiempo });
       pintaRacha();
+      const pinta = () => {
+        aviso(`<strong>¡Felicitaciones! 🎉</strong>Completaste la sopa del día en ${reloj(tiempo)}.<br>🔥 Racha: ${dias(racha.racha)} · mejor ${racha.mejor}. Vuelve mañana por la siguiente.` +
+          (sinP && Club ? "<br><small>Esta diaria se empezó con una versión anterior del juego: suma a tu racha, pero su tiempo no entra en la clasificación.</small>" : ""));
+        cierreDiario(fecha, tiempo);
+      };
+      pinta();
+      /* Antes de anotarla se vuelve a leer la cuenta (o se espera 6 s, sin
+         red): la racha que sube y la que va a la tabla salen de las dos
+         copias juntas, no de la de esta pestaña. */
       if (racha.ult !== antes) {
-        subeRacha();
-        if (Club && !sinPrueba) Club.result({ categoria: "club-sopa-racha", puntos: racha.racha, tiempo }, prueba);
+        let hecho = false;
+        const manda = () => {
+          if (hecho) return; hecho = true;
+          const vista = racha.racha;
+          racha = M.registraDiaria(racha, fecha); guarda("sopa.racha", racha); pintaRacha();
+          subeRacha();
+          if (Club && !sinP) Club.result({ categoria: "club-sopa-racha", puntos: racha.racha, tiempo }, prueba);
+          if (racha.racha !== vista) pinta();
+        };
+        pideNube(manda); setTimeout(manda, 6000);
       }
-      aviso(`<strong>¡Felicitaciones! 🎉</strong>Completaste la sopa del día en ${reloj(tiempo)}.<br>🔥 Racha: ${dias(racha.racha)} · mejor ${racha.mejor}. Vuelve mañana por la siguiente.` +
-        (sinPrueba && Club ? "<br><small>Esta diaria se empezó con una versión anterior del juego: suma a tu racha, pero su tiempo no entra en la clasificación.</small>" : ""));
-      cierreDiario(sopa.fecha, tiempo);
     } else {
       if (Club) Club.result({ categoria: `club-sopa-${sopa.dif}-${sopa.tam}`, puntos: sopa.palabras.length, tiempo }, prueba);
       aviso(`<strong>¡Felicitaciones! 🎉</strong>Encontraste las ${sopa.palabras.length} palabras en ${reloj(tiempo)}.<br><button type="button" class="boton primario" id="otra">Nueva sopa</button>`);
@@ -217,11 +252,11 @@
      diaria estaba terminada o sin empezar, llega la nueva. */
   setInterval(() => { actualiza(); if (corriendo) $("reloj").textContent = reloj(ms); }, 250);
   setInterval(guardaProgreso, 5000);
-  document.addEventListener("visibilitychange", () => { marca = performance.now(); if (document.hidden) guardaProgreso(); });
+  document.addEventListener("visibilitychange", () => { marca = performance.now(); if (document.hidden) guardaProgreso(); else pideNube(); });
   setInterval(() => {
     const f = M.diaChile();
     if (f === hoy) return;
-    hoy = f; pintaRacha();
+    hoy = f; pintaRacha(); pideNube();
     if (modo === "diaria" && (terminada || !encontradas.size)) cargaDiaria();
   }, 30000);
 

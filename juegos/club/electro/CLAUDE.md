@@ -50,6 +50,12 @@ Things that matter:
   `hist`, so `mezcla` (union by day and mode) is all a second device needs.
   It lives in `localStorage` under `Club.storageKey` and in
   `users/<uid>/club/electro` through `Club.guardarPartida`.
+- **Never upload before reading the account** (owner's report, Dec 2026):
+  `guardarPartida` replaces the whole blob, so a tab that uploaded on every try
+  before (or after a failed) read wiped the other device's days from the cloud,
+  and the streak came out cut. `sube()` waits for `nubeLeida`; the account is
+  read on load, on returning to the tab and on a new day, and `termina()` sends
+  its records after `pideNube` (or 6 s), from both copies merged.
 - **Ranking.** `club-electro-puntos` has `puntos` = the running total (it only
   grows, so every solved mode is a new record) and `tiempo` = total solving
   time; `club-electro-racha` is sent when the fourth mode of a day is solved.

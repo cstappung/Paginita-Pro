@@ -561,6 +561,8 @@
     const top = el('div', { class: 'mv-top' }), panel = el('div', { class: 'mv-panel' });
     const root = el('div', { id: 'minavista', role: 'dialog', 'aria-label': b.def.name }, top, el('div', { class: 'mv-campo' }, cv), panel);
     document.body.append(root);
+    /* pk-97: mientras se aprieta algo de las barras, no se rehacen (el clic llega al soltar, sobre el mismo botón) */
+    root.addEventListener('pointerdown', e => { if (V && !V.cv.contains(e.target)) V.apretado = true; }, true);
     V = {
       b, root, cv, ctx: cv.getContext('2d'), top, panel, scroll: 0, cx: 0, sel: 1, t: 0, dt: 0, fondos: {}, props: {}, part: [], k: 2, XW: 260, topKey: '', panelKey: '', drag: null, sonT: 0, luz: lienzo(10, 10),
       act: new Map(), listo: false, porPiso: {}, prev: {}, prod: {}, fiesta: {}, obra: {}, revela: {}, campana: {}, agua: {}, gasA: {}, vetaNueva: {}, ratas: [], murc: {}, txt: [], flash: [], temblor: 0,
@@ -573,6 +575,8 @@
     if (window.ResizeObserver) { V.ro = new ResizeObserver(() => medir()); V.ro.observe(cv.parentElement); }
     window.addEventListener('resize', medir);
     window.addEventListener('keydown', onKey);
+    window.addEventListener('pointerup', soltar, true);
+    window.addEventListener('pointercancel', soltar, true);
     cv.addEventListener('pointerdown', onDown);
     cv.addEventListener('pointermove', onMove);
     cv.addEventListener('pointerup', onUp);
@@ -599,8 +603,12 @@
     if (V.ro) V.ro.disconnect();
     window.removeEventListener('resize', medir);
     window.removeEventListener('keydown', onKey);
+    window.removeEventListener('pointerup', soltar, true);
+    window.removeEventListener('pointercancel', soltar, true);
     V = null;
   };
+  // el clic sale después del pointerup: se suelta en la vuelta siguiente para que llegue al botón de siempre
+  const soltar = () => { const v = V; if (v && v.apretado) setTimeout(() => { if (V === v) v.apretado = false; }, 0); };
   const onKey = e => {
     if (!V) return;
     if (e.key === 'Escape') UI.cerrarMina();
@@ -1520,21 +1528,36 @@
   }
 
   // ---------- Barra de arriba: montacargas y bodega ----------
+  /* pk-97 (owner: «la barra superior queda como parpadeando y no deja hacer click en volver»). La barra se rehacía
+     entera, botones incluidos, cada vez que cambiaba la bodega redondeada, y con los mineros trabajando eso es varias
+     veces por segundo: el botón que se apretaba ya no era el mismo al soltar, así que el clic nunca llegaba (solo
+     quedaba salir con Esc), y los números que cambiaban de ancho hacían saltar los botones de línea. Ahora la barra
+     se arma una vez; los datos cambian solo su texto y los botones se rehacen solo cuando cambia lo suyo, y nunca
+     con el dedo o el ratón apretado encima (`V.apretado`). */
   function pintarTop() {
     const v = V, b = v.b, Mi = M(), r = Mi.resumen(b), tot = PK.Libro.totalCampo(b), cap = PK.Libro.capCampo(b), s = Mi.montSig(b);
-    const key = [Math.round(r.total), Math.round(tot), cap, b.workers.length, Mi.puestos(b), b.mina.mont, b.mina.mano, s && s.why, Mi.aislada(b)].join('|');
-    if (key === v.topKey) return;
+    if (!v.topEl) {
+      const t = v.topEl = { nombre: el('b', { class: 'mv-nombre' }), mineros: el('b'), saca: el('b'), sube: el('span'), bodega: el('span', { class: 'mv-dato' }), btns: el('div', { class: 'row mv-btns' }) };
+      t.sacaDato = el('span', { class: 'mv-dato' }, 'Saca ', t.saca, t.sube);
+      v.top.innerHTML = '';
+      v.top.append(t.nombre, el('span', { class: 'mv-dato' }, 'Mineros ', t.mineros), t.sacaDato, t.bodega, t.btns);
+    }
+    const t = v.topEl, pon = (e, x) => { if (e.textContent !== x) e.textContent = x; }, clase = (e, c) => { if (e.className !== c) e.className = c; };
+    pon(t.nombre, b.def.name + ' · ' + Mi.pisos(b) + ' pisos');
+    pon(t.mineros, b.workers.length + '/' + Mi.puestos(b));
+    pon(t.saca, Math.round(Math.min(r.total, r.sube)) + '/min');
+    pon(t.sube, ' · sube hasta ' + r.sube + '/min' + (r.limita ? ' (el montacargas no da abasto)' : ''));
+    clase(t.sacaDato, 'mv-dato' + (r.limita ? ' warn-t' : ''));
+    pon(t.bodega, Mi.aislada(b) ? 'Ningún carromato llega: los mineros suben a pie al pueblo (la mitad)' : 'Bodega ' + U.fmt(Math.floor(tot)) + '/' + U.fmt(cap));
+    clase(t.bodega, 'mv-dato' + (tot >= cap - 1 ? ' warn-t' : ''));
+    const key = [s && s.m.name, s && s.why, s && JSON.stringify(s.m.cost), b.mina.mont, b.mina.mano].join('|');
+    if (key === v.topKey || v.apretado) return;
     v.topKey = key;
-    v.top.innerHTML = '';
-    v.top.append(
-      el('b', { class: 'mv-nombre' }, b.def.name + ' · ' + Mi.pisos(b) + ' pisos'),
-      el('span', { class: 'mv-dato' }, 'Mineros ', el('b', null, b.workers.length + '/' + Mi.puestos(b))),
-      el('span', { class: 'mv-dato' + (r.limita ? ' warn-t' : '') }, 'Saca ', el('b', null, Math.round(Math.min(r.total, r.sube)) + '/min'), ' · sube hasta ' + r.sube + '/min' + (r.limita ? ' (el montacargas no da abasto)' : '')),
-      el('span', { class: 'mv-dato' + (tot >= cap - 1 ? ' warn-t' : '') }, Mi.aislada(b) ? 'Ningún carromato llega: los mineros suben a pie al pueblo (la mitad)' : 'Bodega ' + U.fmt(Math.floor(tot)) + '/' + U.fmt(cap)),
-      el('div', { class: 'row mv-btns' },
-        s ? UI.btn(el('span', null, s.m.name + ' ', UI.costEl(s.m.cost)), () => { Mi.subirMontacargas(b); v.topKey = ''; }, { small: true, disabled: !!s.why, title: s.why || ('Sube ' + s.m.sube + ' por minuto') }) : null,
-        UI.btn(b.mina.mano ? 'Reparto: a mano' : 'Reparto: automático', () => { b.mina.mano = !b.mina.mano; v.topKey = ''; }, { small: true, title: 'Automático: el capataz de la mina pasa mineros al piso que más conviene cada 10 s' }),
-        UI.btn('Volver a la superficie', () => UI.cerrarMina(), { small: true, cls: 'gold' })));
+    t.btns.innerHTML = '';
+    t.btns.append(
+      s ? UI.btn(el('span', null, s.m.name + ' ', UI.costEl(s.m.cost)), () => { Mi.subirMontacargas(b); v.topKey = ''; }, { small: true, disabled: !!s.why, title: s.why || ('Sube ' + s.m.sube + ' por minuto') }) : '',
+      UI.btn(b.mina.mano ? 'Reparto: a mano' : 'Reparto: automático', () => { b.mina.mano = !b.mina.mano; v.topKey = ''; }, { small: true, title: 'Automático: el capataz de la mina pasa mineros al piso que más conviene cada 10 s' }),
+      UI.btn('Volver a la superficie', () => UI.cerrarMina(), { small: true, cls: 'gold' }));
   }
 
   // ---------- Panel del piso elegido ----------
@@ -1542,7 +1565,7 @@
     const v = V, b = v.b, Mi = M(), n = Math.min(v.sel, Mi.pisos(b)), p = Mi.piso(b, n), f = Mi.info(b, n), c = Mi.cuenta(b);
     const act = p.v[0], def = act ? Mi.veta(b, n, act.k) : null;
     const key = [n, c[n], p.v.length, act && act.k, act && Math.floor(act.q / Math.max(1, def.cant) * 50), Math.floor(p.fr / D.MINA.avanceCosto(n) * 20), JSON.stringify(p.m), b.workers.length, G().state.era].join('|');
-    if (key === v.panelKey) return;
+    if (key === v.panelKey || v.apretado) return;   // pk-97: no se rehace con un botón apretado (se perdía el clic)
     v.panelKey = key;
     const pel = [f.agua ? (p.m.bomba ? '💧 agua (con bomba)' : '💧 agua: rinde la mitad sin bomba') : null, f.gas ? (p.m.ventilacion ? '🌫 gas (ventilado)' : '🌫 gas: cerrado sin ventilación') : null].filter(Boolean);
     v.panel.innerHTML = '';
