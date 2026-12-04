@@ -31,7 +31,8 @@ and synthesised effects. Things that matter:
 - **Finishing a diario re-reads the account first** (owner's report: a game
   started on one device and finished on another, or later, lost the streak).
   `termina()` asks `pideNube` and registers/uploads/reports only after the
-  answer (or 6 s); a tab left open had an old streak and counted today as
+  answer (or 6 s; without an answer nothing is uploaded, the next good read
+  does it); a tab left open had an old streak and counted today as
   day 1 over the cloud's. `mezclaRacha` also joins two copies whose last days
   are consecutive (`max(n, otra.n + 1)`), and nothing is uploaded before the
   account was read once (`nubeLeida`). `pedirPartida` answers `cb(dato,

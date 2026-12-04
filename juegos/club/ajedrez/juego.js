@@ -42,6 +42,32 @@
   const pref = Object.assign({ modo: 'bots', nivel: 1, color: 'azar', mudo: false, piezas: '' }, lee('ajedrezclub.pref', true) || {});
   try { const g = localStorage.getItem('jg.ajPiezas'); if (!pref.piezas && g) pref.piezas = g; } catch (_) { /* nada */ }
   if (!['cburnett', 'chessnut', 'fantasy', 'celtic'].includes(pref.piezas)) pref.piezas = 'cburnett';
+  /* Un intento guardado, puesto en la forma que el verificador acepta: cada
+     paso entre 0 y una hora y a lo más 50 errores (motor: rehacePuzle). Antes
+     de eso un puzle dejado abierto más de una hora guardaba un paso más
+     largo, el verificador rechazaba la prueba de TODOS los puzles en cada
+     envío (y castigaba), y la tabla de puzles nunca se actualizaba. Con 50
+     errores las estrellas ya son 1, así que recortar los demás no regala
+     nada. Devuelve {s, ms, r} o null si ni así se puede rehacer. */
+  function arreglaIntento(i, r) {
+    if (!r || typeof r !== 'object') return null;
+    const r2 = Object.assign({}, r, {
+      e: Array.isArray(r.e) ? r.e.slice(0, 50) : r.e,
+      t: Array.isArray(r.t) ? r.t.map(t => Math.min(3600000, Math.max(0, Math.round(Number(t) || 0)))) : r.t
+    });
+    const res = M.rehacePuzle(TODOS[i], r2);
+    return res.error || !res.estrellas ? null : { s: res.estrellas, ms: res.ms, r: r2 };
+  }
+  {
+    let cambio = false;
+    for (const [id, v] of Object.entries(datos.puz)) {
+      const i = POR_ID.get(id); if (i === undefined || !v || !v.r) continue;
+      const f = arreglaIntento(i, v.r);
+      if (!f) { delete datos.puz[id]; cambio = true; }
+      else if (f.s !== v.s || f.ms !== v.ms || JSON.stringify(f.r) !== JSON.stringify(v.r)) { datos.puz[id] = f; cambio = true; }
+    }
+    if (cambio) guarda('ajedrezclub.datos', datos);
+  }
   /* Junta en `a` lo de `b` (otra pestaña, la cuenta), quedándose con lo
      mejor de cada cosa: nunca se pierde un puzle resuelto ni una marca.
      Los intentos de `b` se rehacen con el motor antes de creerlos (los de
@@ -52,9 +78,9 @@
     let cambio = false;
     if (b.puz && typeof b.puz === 'object') for (const [id, v] of Object.entries(b.puz)) {
       const i = POR_ID.get(id); if (i === undefined || !v || !v.r) continue;
-      const r = M.rehacePuzle(TODOS[i], v.r); if (r.error || !r.estrellas) continue;
+      const f = arreglaIntento(i, v.r); if (!f) continue;
       const x = a.puz[id];
-      if (!x || !x.s || r.estrellas > x.s || (r.estrellas === x.s && r.ms < x.ms)) { a.puz[id] = { s: r.estrellas, ms: r.ms, r: v.r }; cambio = true; }
+      if (!x || !x.s || f.s > x.s || (f.s === x.s && f.ms < x.ms)) { a.puz[id] = f; cambio = true; }
     }
     if (b.bots && typeof b.bots === 'object') for (const n of [1, 2, 3, 4]) {
       const y = b.bots[n], x = a.bots[n]; if (!y || typeof y !== 'object') continue;

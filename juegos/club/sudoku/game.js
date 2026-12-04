@@ -771,7 +771,7 @@
           const n0 = cuentaRacha(racha);
           racha = M.registraDiaria(racha, fecha);     // por si la de la cuenta era más vieja que hoy
           guarda("sudoku.racha", racha); pintaRacha();
-          subeNube(true);
+          subeNube(false);
           if (pr) Club.result({ categoria: "club-sudoku-racha", puntos: entero(cuentaRacha(racha), 1, 1000), tiempo }, pr);
           if (cuentaRacha(racha) !== n0 && modo === "diario" && terminada && juego && juego.fecha === fecha && !$("final").hidden)
             muestraFinal("diario", { tiempo });       // la racha de la pantalla final era la vieja
@@ -937,8 +937,9 @@
   function subeNube(forzar) {
     if (!Club || !Club.guardarPartida) return;
     /* Sin haber leído la cuenta, lo de aquí puede ser viejo y la pisaría
-       (al ocultar la pestaña, o si la lectura falló). Solo al terminar el
-       diario se sube igual (`forzar`, después de intentar leerla). */
+       (al ocultar la pestaña, al terminar el diario, o si la lectura falló):
+       entonces no se sube, y lo de aquí llega a la cuenta con la próxima
+       lectura que salga bien (alNube sube si aquí hay más). */
     if (!forzar && !nubeLeida) return;
     const texto = JSON.stringify({ v: 1, racha, diario: lee("sudoku.diario", null) });
     if (!forzar && texto === ultimaSubida) return;    // nada nuevo: no se escribe otra vez

@@ -57,7 +57,12 @@ account**: `{v, puz, bots}` of `ajedrezclub.datos` also goes to
 and is merged both ways on start and on returning to the tab (`mezclaDatos`:
 best attempt per puzzle, each re-checked with `M.rehacePuzle`; best time and
 max counts per bot). `guardaDatos` merges what another tab wrote before
-writing (owner's report: solved puzzles were lost). Keys:
+writing (owner's report: solved puzzles were lost). **Stored attempts are
+repaired on load** (`arreglaIntento`: each step clamped to 0…1 h, at most 50
+errors, then re-checked with `rehacePuzle`, dropped if it still fails): before
+Dec 2026 a puzzle left open over an hour stored a longer step, the
+verifier rejected the proof of *all* puzzles on every send (and punished it),
+so the puzzle table never updated. Keys:
 `ajedrezclub.datos` (best time per level, puzzle progress with the best
 attempt of each), `ajedrezclub.partida` (the bot game in progress, resumed
 on reload; the thinking time spent before reloading keeps counting via
