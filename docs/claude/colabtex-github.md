@@ -83,6 +83,10 @@ Read `docs/claude/colabtex.md` too (the document model it writes into).
   scope `repo`); needs the one-time console setup in
   `firebase/CONFIGURAR-FIREBASE.md` («Iniciar sesión con GitHub»). Without it
   Firebase says `auth/operation-not-allowed` and the panel offers a token.
+  The link itself is not needed, only the token: when Firebase refuses to link
+  (`credential-already-in-use`, `account-exists-with-different-credential`,
+  `email-already-in-use` = that GitHub email belongs to *another* site account)
+  the error still carries the GitHub token; `tokenDeError` takes it from there.
 
 ## Tests
 
