@@ -1308,3 +1308,37 @@ export const watchBetaTesters = cb =>
   onValue(ref(db, "betaTesters"), s => cb(s.val() || {}, null), e => cb({}, e));
 export const ponBeta = (uid, por) => set(ref(db, `betaTesters/${uid}`), { at: serverTimestamp(), por });
 export const quitaBeta = uid => remove(ref(db, `betaTesters/${uid}`));
+
+/* ---------- Basta: los temas más usados y los «hot topics» ----------
+   `bastaTemas/<clave>` = {t, n, c, at}: el tema tal como se escribió la
+   primera vez, cuántas salas lo usaron (`n`), un contador que se apaga solo
+   con el tiempo (`c`, vida media BASTA_VIDA: lo «hot» es lo de estos días) y
+   la última vez (`at`, hora del servidor). Lo suma la pantalla del jefe de
+   cada sala, una vez por tema, al empezar la ronda 1. La regla exige que `n`
+   suba de a uno y que `c` no suba más de uno; se lee solo con consulta
+   (`orderByChild` n o at, `limitToLast` ≤ 100). */
+export const BASTA_VIDA = 3 * 24 * 3600 * 1000;
+export function sumaTemaBasta(clave, texto) {
+  if (!clave) return Promise.resolve(false);
+  return runTransaction(ref(db, `bastaTemas/${clave}`), v => {
+    const t = ahora();
+    if (!v) return { t: texto, n: 1, c: 1, at: serverTimestamp() };
+    const c0 = Number(v.c) || 0, dt = Math.max(0, t - (Number(v.at) || t));
+    const c = Math.floor((c0 * Math.pow(0.5, dt / BASTA_VIDA) + 1) * 1000) / 1000;
+    return { t: typeof v.t === "string" && v.t ? v.t : texto, n: (Number(v.n) || 0) + 1, c: Math.min(c, c0 + 1), at: serverTimestamp() };
+  }, { applyLocally: false }).then(r => r.committed, () => false);
+}
+/* Las dos listas: `usados` (por `n`) y `hot` (por `c` apagado a hoy). */
+export async function temasBasta() {
+  const lee = async (k, n) => {
+    try { const s = await get(query(ref(db, "bastaTemas"), orderByChild(k), limitToLast(n))); return Object.values(s.val() || {}); }
+    catch (e) { return null; }
+  };
+  const [u, h] = await Promise.all([lee("n", 24), lee("at", 80)]);
+  const t = ahora();
+  const sano = l => (l || []).filter(x => x && typeof x.t === "string" && x.t.trim()).map(x => ({ t: x.t.slice(0, 30), n: Number(x.n) || 0, c: Number(x.c) || 0, at: Number(x.at) || 0 }));
+  const usados = sano(u).sort((a, b) => b.n - a.n).slice(0, 16);
+  const hot = sano(h).map(x => ({ ...x, fuego: x.c * Math.pow(0.5, Math.max(0, t - x.at) / BASTA_VIDA) }))
+    .filter(x => x.fuego >= 0.5).sort((a, b) => b.fuego - a.fuego).slice(0, 12);
+  return { usados, hot, error: u === null && h === null };
+}

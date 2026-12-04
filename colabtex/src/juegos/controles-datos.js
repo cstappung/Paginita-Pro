@@ -7,6 +7,7 @@ export const CONTROLES = {
   "ajedrezclub": {"movil":true,"pc":true,"pide":"","por":"escucha el puntero"},
   "aleteo": {"movil":true,"pc":true,"pide":"","por":"escucha toques"},
   "atasco": {"movil":true,"pc":true,"pide":"","por":"escucha toques"},
+  "basta": {"movil":true,"pc":true,"pide":"","por":"@controles: tactil teclado"},
   "bbtan": {"movil":true,"pc":true,"pide":"","por":"escucha el puntero"},
   "bots-bt3": {"movil":true,"pc":true,"pide":"","por":"@controles: tactil teclado"},
   "bots-clue": {"movil":true,"pc":true,"pide":"","por":"escucha clics"},

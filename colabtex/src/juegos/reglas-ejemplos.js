@@ -1,4 +1,4 @@
-import {cart, dados, tablero, orbes, reversi, cajas, paisaje, tiro, orbita, serpiente, tetris, isla, ajedrez, fanal, boxhead, haxball, bt3, mkw, atasco, metrorush, aleteo, dosmil, trigon, protiles, tulones, hero, defensa, memazo, pacman, pool, typerace} from './reglas-ilustraciones.js';
+import {cart, dados, tablero, orbes, reversi, cajas, paisaje, tiro, orbita, serpiente, tetris, isla, ajedrez, fanal, boxhead, haxball, bt3, mkw, atasco, metrorush, aleteo, dosmil, trigon, protiles, tulones, hero, defensa, memazo, pacman, pool, typerace, basta} from './reglas-ilustraciones.js';
 const p=(titulo,texto,imagen)=>({titulo,texto,imagen});
 const e=(id,titulo,...pasos)=>({id,titulo,pasos});
 const fichas=(titulo,...cs)=>cart([titulo,cs]);
@@ -292,6 +292,15 @@ pool:[e('efecto','Punto de golpe: seguir o retroceder',
  e('pista','La carrera',
   p('La pista','Cada corredor tiene su carril con su foto, que avanza con lo que lleva escrito. Al lado van sus palabras por minuto.',typerace(1)),
   p('Se acaba el tiempo','Con límite de tiempo todos se detienen a la vez. Si nadie llegó a la meta, gana quien más escribió bien.',typerace(2)))],
+ basta:[e('temas','Armar la lista de temas',
+  p('Proponer sin repetir','Según la sala, los temas los pone el anfitrión o cada uno propone los suyos. Todos ven la lista mientras se arma, así que nadie repite: un tema igual a otro, aunque cambie una tilde, no entra.',basta(0)),
+  p('Hot topics y más usados','Al lado aparecen los temas más jugados estos días en todas las salas y los más usados de siempre. Tocar uno lo agrega a la lista sin escribirlo.',basta(0))),
+ e('escribir','Escribir y gritar ¡Basta!',
+  p('La letra de la ronda','Gira la ruleta y sale la letra. Escribe una palabra por tema que empiece con ella; las que no cuadran se marcan en rojo y las buenas en verde.',basta(1)),
+  p('¡Basta!','Con todos los temas llenos se enciende el botón. Quien lo pulsa corta la ronda: a los demás les quedan unos segundos para terminar lo que tienen.',basta(1))),
+ e('revisar','Revisar y repartir puntos',
+  p('Objetar lo que no vale','Las respuestas salen tema por tema. Marca ✗ en la que no valga: con la mayoría de los demás, se anula.',basta(2)),
+  p('10, 5 y 20','Una respuesta única vale 10, una repetida 5 y una vacía o anulada 0. Con el puntaje clásico, si eres el único que contestó ese tema, son 20.',basta(2)))],
  memazo:[e('escribir','Hacer tu meme de la ronda',
   p('Elige una de tus tres plantillas','Cada ronda te tocan tres plantillas al azar, distintas a las de los demás. Toca la que te dé más ideas, o búscala si la sala usa plantillas reales o GIFs: puedes cambiar de una a otra sin perder lo escrito.',memazo(0)),
   p('Escribe y manda','Cada plantilla tiene de uno a cuatro textos. Escríbelos, mira cómo queda y pulsa ¡Listo! Mientras quede tiempo puedes corregirlo y volver a mandarlo.',memazo(1))),

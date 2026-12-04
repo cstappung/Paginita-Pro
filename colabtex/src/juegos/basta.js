@@ -1,0 +1,668 @@
+/* Basta — la pantalla. El reductor (`redBasta` en motor.js) decide todo;
+ * esta pantalla lo dibuja y escribe sola las jugadas del reloj.
+ * @controles: tactil teclado
+ * Notas para quien la toque (más en docs/claude/juegos/basta.md):
+ *
+ * - **Lo que se ve depende de la hora.** La ronda empieza con el `cierra`
+ *   de la etapa anterior, pero antes de escribir se enseñan los temas (ronda
+ *   1) o los puntos de la ronda anterior y después gira la letra: el plazo
+ *   del motor (`inicio`) ya cuenta ese rato. Un tic de 250 ms recalcula la
+ *   «vista» y solo repinta cuando cambia; el resto del tic es el reloj y la
+ *   ruleta.
+ * - **Las jugadas del reloj van en relevo** (`arranca`, `cierra`): la
+ *   pantalla del primer asiento que sigue en la sala la escribe en cuanto
+ *   toca y las demás esperan 1,8 s más por asiento. El reductor ignora las
+ *   que sobran. Igual que en Memazo.
+ * - **El formulario no se repinta al llegar jugadas.** Las respuestas viven
+ *   en `borrador` y se mandan solas: 2 s después de dejar de teclear, al
+ *   salir de un campo, al ver un ¡Basta! de otro y dos veces antes del
+ *   plazo (`AUTO_MS`). El `cierra` de la escritura espera
+ *   `BA_HOLGURA_ESCRIBIR` para que el último envío llegue antes.
+ * - **Los temas populares los suma el jefe**, una vez por sala
+ *   (`localStorage`), al empezar la ronda 1 (`fb.sumaTemaBasta`).
+ * - El límite honesto de siempre: las respuestas van firmadas al registro
+ *   mientras se escribe, así que quien abra las herramientas del navegador
+ *   puede leer las de los demás antes de tiempo.
+ */
+import {
+  BA_TEMAS_MODOS, BA_CIERRES, BA_JUECES, BA_PUNTAJES, BA_LETRAS, BA_BANCO, BA_CLASICOS, BA_MAX_TEMAS, BA_LARGO, BA_LARGO_TEMA,
+  BA_RULETA_MS, BA_INTRO_MS, BA_RESUMEN_MS, BA_HOLGURA_ESCRIBIR,
+  puntosRondaBasta, completasBasta, conLetraBasta, normaBasta, limpiaTemaBasta, claveTemaBasta, letrasBasta
+} from "./motor.js";
+import * as fb from "../fb-juegos.js";
+import { crearBarraVoz } from "./voz-barra.js";
+import { suena } from "./sonido.js";
+
+const esc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const RELEVO_MS = 1800, HOLGURA = 400, ENVIO_MS = 2000;
+const AUTO_MS = [2500, 300];
+const ETIQUETA = { unica: "Única", sola: "¡Nadie más!", repetida: "Repetida", vacia: "Vacía", letra: "Otra letra", rechazo: "Rechazada" };
+const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return s >= 60 ? Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") : s + " s"; };
+
+export function crearBasta(ctx) {
+  const { uid, pid, jugar, terminar, ahora, mirando } = ctx;
+  let host = null, muerto = false, est = null, p = null, antes = null;
+  let tic = null, tAuto = null, tEnvio = null, tFinal = [], hecho = "", hechoEn = 0;
+  let vistaVista = "", enviando = false, fallo = "", ruletaFija = "";
+  let borrador = { r: 0, x: [] }, enviado = "";
+  let populares = { estado: "", usados: [], hot: [] };
+  let verRonda = -1;
+  const firmas = {};
+  const voz = crearBarraVoz({ uid, pid, clave: "basta", nota: "Para conversar mientras revisan y al final.", nombre: u => nombreDe(u) });
+
+  /* ---------- montar ---------- */
+  function montar(donde) {
+    host = donde;
+    host.innerHTML = `
+      <div class="jg-basta">
+        <div class="jg-barra">
+          <div class="jg-fase" id="baFase"></div>
+          <div class="jg-grow"></div>
+          <div class="jg-ba-reloj" id="baReloj"></div>
+        </div>
+        <div id="baVoz"></div>
+        <div class="jg-ba-asientos" id="baAsientos"></div>
+        <div class="jg-ba-escena" id="baEscena"></div>
+        <div class="jg-pie" id="baPie"></div>
+      </div>`;
+    voz.montar(host.querySelector("#baVoz"));
+    host.addEventListener("click", alClic);
+    host.addEventListener("input", alEscribir);
+    host.addEventListener("keydown", alTecla);
+    host.addEventListener("focusout", alSalirCampo);
+    host.addEventListener("submit", alEnviarForm);
+    tic = setInterval(alTic, 250);
+  }
+
+  function destruir() {
+    muerto = true;
+    clearInterval(tic); clearTimeout(tAuto); clearTimeout(tEnvio); tFinal.forEach(clearTimeout);
+    voz.destruir();
+    if (host) {
+      host.removeEventListener("click", alClic); host.removeEventListener("input", alEscribir);
+      host.removeEventListener("keydown", alTecla); host.removeEventListener("focusout", alSalirCampo);
+      host.removeEventListener("submit", alEnviarForm);
+      host.innerHTML = "";
+    }
+    host = null;
+  }
+
+  /* ---------- ayudas ---------- */
+  const jugadorDe = u => (est && est.jugadores.find(x => x.uid === u)) || null;
+  const nombreDe = u => { const j = jugadorDe(u); return u === uid ? "Tú" : j ? j.nombre : "Alguien"; };
+  const colorDe = u => { const j = jugadorDe(u); return (j && j.color) || "#888"; };
+  const soy = () => !mirando && !!jugadorDe(uid) && !(est.fuera || {})[uid];
+  const soyJefe = () => soy() && est.jefe === uid;
+  const activos = () => est.jugadores.filter(j => !est.fuera[j.uid]).map(j => j.uid);
+  const listo = u => (est.listosYa || []).includes(u);
+
+  function set(id, firma, html, despues) {
+    if (firmas[id] === firma) return false;
+    firmas[id] = firma;
+    const el = host && host.querySelector("#" + id);
+    if (!el) return false;
+    el.innerHTML = html;
+    if (despues) despues(el);
+    return true;
+  }
+
+  function vista() {
+    if (!est) return "espera";
+    const t = ahora();
+    if (est.fase === "espera") return "espera";
+    if (est.fase === "fin") return "fin";
+    if (est.etapa === "arranque") return "arranque";
+    if (est.etapa === "temas") return "temas";
+    if (est.etapa === "escribir") {
+      if (est.r === 1 && t < est.desde + BA_INTRO_MS) return "intro";
+      if (est.r > 1 && t < est.desde + BA_RESUMEN_MS) return "resumen";
+      if (t < est.inicio) return "ruleta";
+      return "escribir";
+    }
+    return est.etapa;   // revisar | charla
+  }
+
+  /* ---------- piezas ---------- */
+  function asientos(v) {
+    const llenos = new Set(est.llenos || []), env = new Set(est.enviados || []);
+    const firma = [v, est.r, (est.basta || {}).uid, est.jefe, est.jugadores.map(j => j.uid + (est.fuera[j.uid] ? "x" : "") + (est.puntos[j.uid] || 0)
+      + (llenos.has(j.uid) ? "l" : env.has(j.uid) ? "e" : "") + (listo(j.uid) ? "k" : "")).join(",")].join("|");
+    set("baAsientos", firma, est.jugadores.map(j => {
+      let extra = "";
+      if (!est.fuera[j.uid]) {
+        if (v === "escribir") extra = listo(j.uid) ? `<i title="Terminó">🏁</i>` : llenos.has(j.uid) ? `<i title="Tiene todo lleno">✓</i>` : `<i class="esc" title="Escribiendo">✎</i>`;
+        else if (v === "revisar") extra = listo(j.uid) ? `<i title="Ya revisó">✓</i>` : `<i class="esc" title="Revisando">👀</i>`;
+        else if (v === "charla") extra = listo(j.uid) ? `<i title="Ya terminó de leer">✓</i>` : `<i class="esc" title="Leyendo">💬</i>`;
+        if (est.basta && est.basta.uid === j.uid && (v === "escribir" || v === "ruleta")) extra += `<i title="Gritó ¡Basta!">📣</i>`;
+      }
+      return `<span class="jg-ba-chip${est.fuera[j.uid] ? " fuera" : ""}${j.uid === uid ? " yo" : ""}" style="--c:${esc(j.color || "#888")}">
+        <span class="jg-ba-ava jg-con-marco">${ctx.avatar ? ctx.avatar(j, 26) : ""}</span>
+        <span class="jg-ba-nom" translate="no">${esc(j.uid === uid ? "Tú" : j.nombre || "?")}${j.uid === est.jefe ? " 👑" : ""}</span>
+        <b>${est.puntos[j.uid] || 0}</b>${extra}</span>`;
+    }).join(""));
+  }
+
+  function reglasChips() {
+    const a = est.aj;
+    const c = [`🔁 ${a.rondas} rondas`, a.tiempo ? `⏱ ${a.tiempo} s por ronda` : "⏱ Sin reloj", BA_CIERRES[a.cierre], `⚖️ ${BA_JUECES[a.juez]}`,
+      `🏅 ${BA_PUNTAJES[a.puntaje]}`, `🔤 ${BA_LETRAS[a.letras]}`, `💬 ${a.charla / 60 >= 1 ? a.charla / 60 + " min" : a.charla + " s"} de charla al final`];
+    return `<div class="jg-ba-reglas">${c.map(x => `<span>${esc(x)}</span>`).join("")}</div>`;
+  }
+
+  /* --- temas --- */
+  const enLista = t => (est.temas || []).some(x => normaBasta(x, true) === normaBasta(t, true));
+  const misPropuestas = () => (est.propuestas || {})[uid] || [];
+  function puedoAgregar() {
+    if (!soy()) return false;
+    if (est.aj.temas === "cada") return misPropuestas().length < est.aj.propias && (est.temas || []).length < BA_MAX_TEMAS * 2;
+    return soyJefe() && (est.temas || []).length < BA_MAX_TEMAS;
+  }
+  function dueno(t) {
+    if (est.aj.temas !== "cada") return "";
+    const n = normaBasta(t, true);
+    return Object.keys(est.propuestas || {}).find(u => est.propuestas[u].some(y => normaBasta(y, true) === n)) || "";
+  }
+  function cargaPopulares() {
+    if (populares.estado) return;
+    populares = { estado: "cargando", usados: [], hot: [] };
+    fb.temasBasta().then(r => { populares = { estado: r.error ? "error" : "listo", usados: r.usados, hot: r.hot }; },
+      () => { populares = { estado: "error", usados: [], hot: [] }; })
+      .then(() => { if (!muerto) pintaTemas(); });
+  }
+  /* Ideas del banco que no están en la lista (cambian con 🔀). */
+  let vueltaIdeas = 0;
+  function ideas() {
+    const pool = BA_BANCO.filter(t => !enLista(t));
+    const k = (vueltaIdeas * 7) % Math.max(1, pool.length);
+    return pool.slice(k).concat(pool.slice(0, k)).slice(0, 12);
+  }
+
+  function escenaTemas() {
+    const a = est.aj;
+    const modo = a.temas === "cada" ? `Cada uno propone ${a.propias} tema${a.propias > 1 ? "s" : ""}; todos ven la lista para no repetir.`
+      : a.temas === "anfitrion" ? "El anfitrión arma la lista de temas."
+      : a.temas === "azar" ? "Temas sorteados del banco. El anfitrión puede cambiarlos."
+      : "Los temas clásicos del Basta. El anfitrión puede cambiarlos.";
+    return `<div class="jg-ba-temas">
+      <div class="jg-ba-col">
+        <div class="jg-ba-tit">📝 Temas de la sala <small id="baCuenta"></small></div>
+        <div class="jg-ba-sub">${esc(BA_TEMAS_MODOS[a.temas])} · ${esc(modo)}</div>
+        <div class="jg-ba-lista" id="baLista"></div>
+        <form class="jg-ba-agrega" id="baAgrega" autocomplete="off">
+          <input id="baNuevo" maxlength="${BA_LARGO_TEMA}" placeholder="Escribe un tema (ej.: Cosas que hay en una mochila)" translate="no">
+          <button class="btn" type="submit">Agregar</button>
+        </form>
+        <div class="jg-ba-sub" id="baAyuda"></div>
+        <div class="jg-ba-jefe" id="baJefe"></div>
+        ${reglasChips()}
+      </div>
+      <div class="jg-ba-col">
+        <div id="baPopulares"></div>
+      </div>
+    </div>`;
+  }
+
+  function pintaTemas() {
+    if (!host || vistaVista !== "temas") return;
+    const a = est.aj, lista = est.temas || [];
+    const puedo = puedoAgregar();
+    const cuenta = host.querySelector("#baCuenta");
+    if (cuenta) cuenta.textContent = `(${lista.length}${a.temas === "cada" ? "" : "/" + BA_MAX_TEMAS})`;
+    set("baLista", JSON.stringify([lista, est.propuestas, est.jefe, uid]), lista.length ? lista.map(t => {
+      const d = dueno(t);
+      const quita = soy() && (a.temas === "cada" ? (d === uid || soyJefe()) : soyJefe());
+      return `<span class="jg-ba-tema"${d ? ` style="--c:${esc(colorDe(d))}" title="Lo propuso ${esc(nombreDe(d))}"` : ""}>${d ? `<i class="jg-ba-punto"></i>` : ""}<span translate="no">${esc(t)}</span>${quita ? `<button data-quita="${esc(t)}" title="Quitar">✕</button>` : ""}</span>`;
+    }).join("") : `<div class="jg-ba-vacio">${a.temas === "cada" ? "Todavía nadie propone. ¡Empieza tú!" : "La lista está vacía."}</div>`);
+    const form = host.querySelector("#baAgrega");
+    if (form) form.hidden = !puedo;
+    const ayuda = a.temas === "cada" ? (soy() ? (misPropuestas().length >= a.propias ? `✓ Ya propusiste tus ${a.propias}. Puedes quitar uno para cambiarlo.` : `${a.propias - misPropuestas().length === 1 ? "Te queda 1" : "Te quedan " + (a.propias - misPropuestas().length)} por proponer. Toca uno de la derecha o escríbelo.`) : "Los jugadores están proponiendo temas.")
+      : soyJefe() ? (lista.length >= BA_MAX_TEMAS ? `Máximo ${BA_MAX_TEMAS} temas.` : "Agrega, quita o toca sugerencias de la derecha. Con menos de 3 se completa con clásicos.")
+      : "El anfitrión está eligiendo los temas. Opina por el chat o la voz.";
+    const ay = host.querySelector("#baAyuda");
+    if (ay && ay.textContent !== ayuda) ay.textContent = ayuda;
+    set("baJefe", [soyJefe(), a.temas, lista.length].join("|"), soyJefe() ? `
+      ${a.temas !== "cada" ? `<button class="btn2" data-azar="1" title="Llenar con temas al azar del banco">🎲 Al azar</button><button class="btn2" data-clasicos="1">📚 Clásicos</button><button class="btn2" data-vaciar="1">🧹 Vaciar</button>` : ""}
+      <button class="btn jg-ba-empieza" data-empieza="1">▶ ¡Empezar a jugar!</button>` : "");
+    cargaPopulares();
+    const chip = (t, extra) => { const ya = enLista(t); return `<button class="jg-ba-sug${ya ? " ya" : ""}" data-sug="${esc(t)}"${!puedo || ya ? " disabled" : ""} translate="no">${esc(t)}${extra ? `<small>${esc(extra)}</small>` : ""}</button>`; };
+    const pop = populares;
+    const hot = pop.hot.length ? pop.hot.map(x => chip(x.t, "🔥")).join("") : `<div class="jg-ba-vacio">${pop.estado === "cargando" ? "Cargando…" : "Todavía nada caliente: los temas de estos días aparecerán aquí."}</div>`;
+    const usados = pop.usados.length ? pop.usados.map(x => chip(x.t, String(x.n))).join("") : `<div class="jg-ba-vacio">${pop.estado === "cargando" ? "Cargando…" : "Aún no hay historial. Mientras tanto, los clásicos:"}</div>${pop.estado !== "cargando" ? BA_CLASICOS.map(t => chip(t)).join("") : ""}`;
+    set("baPopulares", JSON.stringify([pop.estado, pop.hot.map(x => x.t), pop.usados.map(x => x.t), lista, puedo, vueltaIdeas]), `
+      <div class="jg-ba-tit">🔥 Hot topics <small>lo más jugado estos días</small></div><div class="jg-ba-sugs">${hot}</div>
+      <div class="jg-ba-tit">📈 Más usados <small>de todas las salas</small></div><div class="jg-ba-sugs">${usados}</div>
+      <div class="jg-ba-tit">💡 Ideas <button class="jg-ba-mini" data-ideas="1" title="Otras ideas">🔀</button></div><div class="jg-ba-sugs">${ideas().map(t => chip(t)).join("")}</div>`);
+  }
+
+  async function agregaTema(t) {
+    t = limpiaTemaBasta(t);
+    if (!t || !soy() || enLista(t)) { if (t && enLista(t)) suena("pierde", 1); return false; }
+    suena("clic");
+    try {
+      if (est.aj.temas === "cada") return await jugar({ t: "propone", uid, x: t, at: ahora() });
+      if (!soyJefe()) return false;
+      return await jugar({ t: "lista", uid, l: [...est.temas, t].slice(0, BA_MAX_TEMAS), at: ahora() });
+    } catch (e) { console.warn("[basta] tema", e); return false; }
+  }
+  async function quitaTema(t) {
+    if (!soy()) return;
+    try {
+      if (est.aj.temas === "cada") await jugar({ t: "retira", uid, x: t, at: ahora() });
+      else if (soyJefe()) await jugar({ t: "lista", uid, l: est.temas.filter(x => normaBasta(x, true) !== normaBasta(t, true)), at: ahora() });
+    } catch (e) { console.warn("[basta] quitar tema", e); }
+  }
+  function ponLista(l) {
+    if (!soyJefe()) return;
+    jugar({ t: "lista", uid, l: l.slice(0, BA_MAX_TEMAS), at: ahora() }).catch(e => console.warn("[basta] lista", e));
+  }
+
+  /* --- intro, resumen y ruleta --- */
+  function escenaIntro() {
+    return `<div class="jg-ba-intro">
+      <div class="jg-ba-tit grande">¡A jugar! Estos son los temas</div>
+      <div class="jg-ba-lista">${est.temas.map(t => `<span class="jg-ba-tema" translate="no">${esc(t)}</span>`).join("")}</div>
+      ${reglasChips()}
+    </div>`;
+  }
+  function escenaResumen() {
+    const h = est.historial[est.historial.length - 1];
+    if (!h) return `<div class="jg-ba-aviso grande">…</div>`;
+    const orden = Object.keys(h.suma).sort((a, b) => h.suma[b] - h.suma[a]);
+    const solas = [];
+    for (const u of orden) h.tabla[u].forEach((x, c) => { if (x.e === "sola") solas.push({ u, c }); });
+    return `<div class="jg-ba-resumen">
+      <div class="jg-ba-tit grande">Así quedó la ronda ${h.r} <span class="jg-ba-letra chica">${esc(h.letra)}</span></div>
+      <ol class="jg-ba-podio">${orden.map((u, i) => `<li style="--c:${esc(colorDe(u))}"><span>${i + 1}.</span><b translate="no">${esc(nombreDe(u))}</b><em>+${h.suma[u]}</em><small>${est.puntos[u] || 0} en total</small></li>`).join("")}</ol>
+      ${solas.length ? `<div class="jg-ba-sub">🌟 Nadie más lo pensó: ${solas.slice(0, 6).map(s => `<b translate="no">${esc(h.resp[s.u][s.c])}</b> (${esc(nombreDe(s.u))})`).join(", ")}</div>` : ""}
+      <div class="jg-ba-sub">Ahora viene la ronda ${est.r} de ${est.rondas}…</div>
+    </div>`;
+  }
+  function escenaRuleta() {
+    return `<div class="jg-ba-ruleta">
+      <div class="jg-ba-sub">Ronda ${est.r} de ${est.rondas} · la letra es…</div>
+      <div class="jg-ba-letra gira" id="baRuleta">?</div>
+    </div>`;
+  }
+  function giraRuleta() {
+    const el = host && host.querySelector("#baRuleta");
+    if (!el) return;
+    const fija = ahora() > est.inicio - 1300;
+    if (fija) {
+      if (ruletaFija !== est.r + est.letra) { ruletaFija = est.r + est.letra; el.textContent = est.letra; el.classList.remove("gira"); el.classList.add("cae"); suena("estalla", 4); }
+      return;
+    }
+    const ls = letrasBasta(Date.now() & 0xffff, est.aj.letras);
+    el.textContent = ls[0];
+    suena("clic");
+  }
+
+  /* --- escribir --- */
+  function preparaBorrador() {
+    if (borrador.r !== est.r) { borrador = { r: est.r, x: est.temas.map(() => "") }; enviado = ""; fallo = ""; }
+  }
+  function escenaEscribir() {
+    const campos = est.temas.map((t, c) => `<label class="jg-ba-campo">
+        <span translate="no">${esc(t)}</span>
+        <input data-c="${c}" maxlength="${BA_LARGO}" value="${esc(borrador.x[c] || "")}" autocomplete="off" autocapitalize="sentences" spellcheck="false" translate="no" placeholder="${esc(est.letra)}…">
+        <i class="jg-ba-marca"></i></label>`).join("");
+    return `<div class="jg-ba-escribir">
+      <div class="jg-ba-cabeza"><div class="jg-ba-letra" title="La letra de la ronda">${esc(est.letra)}</div>
+        <div><div class="jg-ba-tit">Ronda ${est.r} de ${est.rondas}</div><div class="jg-ba-sub">Una palabra por tema que empiece con <b>${esc(est.letra)}</b>. ${est.aj.cierre === "reloj" ? "Se cierra con el reloj o cuando todos terminen." : "Cuando tengas todo, ¡grita Basta!"}</div></div></div>
+      <div class="jg-ba-aviso-basta" id="baAvisoBasta"></div>
+      <div class="jg-ba-campos">${campos}</div>
+      <div class="jg-ba-acciones">
+        ${est.aj.cierre !== "reloj" ? `<button class="jg-ba-basta" id="baBasta">📣 ¡BASTA!</button>` : ""}
+        <button class="btn2" id="baTermine">🏁 Terminé</button>
+        <span class="jg-ba-estado" id="baEstado"></span>
+      </div>
+    </div>`;
+  }
+  function marcaCampos() {
+    if (!host) return;
+    for (const inp of host.querySelectorAll(".jg-ba-campos input")) {
+      const v = inp.value.trim(), lab = inp.closest(".jg-ba-campo");
+      lab.classList.toggle("ok", !!v && conLetraBasta(v, est.letra));
+      lab.classList.toggle("mal", !!v && !conLetraBasta(v, est.letra));
+    }
+  }
+  function estadoEscribir() {
+    const el = host && host.querySelector("#baEstado");
+    if (!el) return;
+    const llenas = completasBasta(borrador.x.map(s => s.trim()), est.letra);
+    const b = host.querySelector("#baBasta"), t = host.querySelector("#baTermine");
+    if (b) { b.disabled = !llenas || !!est.basta || enviando; b.title = llenas ? "Corta la ronda para todos" : "Llena todos los temas con la letra para poder gritarlo"; }
+    if (t) { t.disabled = listo(uid); t.textContent = listo(uid) ? "🏁 Esperando a los demás" : "🏁 Terminé"; }
+    const cambios = JSON.stringify(borrador.x.map(s => s.trim())) !== enviado;
+    const txt = fallo || (enviando ? "Guardando…" : !borrador.x.some(s => s.trim()) ? "" : cambios ? "✎ Sin guardar" : "✓ Guardado");
+    el.classList.toggle("mal", !!fallo);
+    if (el.textContent !== txt) el.textContent = txt;
+    const llenos = borrador.x.filter(s => s.trim() && conLetraBasta(s, est.letra)).length;
+    const tit = host.querySelector(".jg-ba-escribir .jg-ba-tit");
+    if (tit) { const s = `Ronda ${est.r} de ${est.rondas} · ${llenos}/${est.temas.length}`; if (tit.textContent !== s) tit.textContent = s; }
+  }
+  function avisoBasta() {
+    const b = est.basta;
+    set("baAvisoBasta", b ? b.uid + "|" + b.at : "", b ? `<div class="jg-ba-grito">📣 ${b.uid === uid ? "¡Gritaste BASTA! Se cierra en" : `¡<b translate="no">${esc(nombreDe(b.uid))}</b> dijo BASTA! Apúrate: se cierra en`} <span id="baCuenta2"></span></div>` : "");
+  }
+
+  async function manda(motivo) {
+    if (!soy() || !est || est.etapa !== "escribir" || borrador.r !== est.r) return false;
+    const x = borrador.x.map(s => s.trim().slice(0, BA_LARGO));
+    const j = JSON.stringify(x);
+    if (j === enviado && motivo !== "forzar") return true;
+    if (enviando) { clearTimeout(tEnvio); tEnvio = setTimeout(() => manda(), 600); return false; }
+    enviando = true; fallo = ""; estadoEscribir();
+    try {
+      if (await jugar({ t: "resp", uid, r: est.r, x, at: ahora() })) { enviado = j; return true; }
+      fallo = "No se pudo guardar. Prueba otra vez.";
+    } catch (e) {
+      console.warn("[basta] respuestas", e);
+      fallo = /permission/i.test(String(e && (e.code || e.message))) ? "La base rechazó las respuestas (¿reglas sin publicar?)." : "No se pudo guardar.";
+    } finally { enviando = false; if (!muerto) estadoEscribir(); }
+    return false;
+  }
+  function programaEnvioFinal() {
+    tFinal.forEach(clearTimeout); tFinal = [];
+    if (!soy() || !est || est.fase !== "jugando" || est.etapa !== "escribir" || !est.plazo) return;
+    const r = est.r, plazo = est.plazo;
+    for (const a of AUTO_MS) {
+      const falta = plazo - a - ahora();
+      if (falta < -a) continue;
+      tFinal.push(setTimeout(() => { if (!muerto && est && est.etapa === "escribir" && est.r === r) manda(); }, Math.max(0, falta)));
+    }
+  }
+
+  /* --- revisar --- */
+  function puedeObjetar(u, e) {
+    if (!soy() || u === uid || est.aj.juez === "libre" || e === "vacia" || e === "letra") return false;
+    if (est.aj.juez === "anfitrion") return uid === est.jefe || u === est.jefe;
+    return true;
+  }
+  function tablaVivo() {
+    return puntosRondaBasta({ temas: est.temas, letra: est.letra, resp: est.resp, obj: est.obj, vivos: activos(), juez: est.aj.juez, jefe: est.jefe, puntaje: est.aj.puntaje });
+  }
+  function celda(u, c, x, s, opciones) {
+    const objs = (((opciones.obj || {})[u] || {})[c] || []).filter(o => o !== u);
+    const mia = objs.includes(uid);
+    const boton = opciones.objetar && puedeObjetar(u, x.e)
+      ? `<button class="jg-ba-objeta${mia ? " mia" : ""}" data-obj="${esc(u)}" data-c="${c}" title="${mia ? "Retirar mi objeción" : "Esto no vale"}">✗${objs.length ? " " + objs.length : ""}</button>`
+      : objs.length && opciones.objetar ? `<span class="jg-ba-nobj" title="Objeciones">✗ ${objs.length}</span>` : "";
+    return `<li class="jg-ba-r ${x.e}" style="--c:${esc(colorDe(u))}">
+      <span class="jg-ba-quien" translate="no">${esc(nombreDe(u))}</span>
+      <span class="jg-ba-txt" translate="no">${s ? esc(s) : "—"}</span>
+      <span class="jg-ba-pts" title="${ETIQUETA[x.e]}">${x.p ? "+" + x.p : "0"}<small>${ETIQUETA[x.e]}</small></span>${boton}</li>`;
+  }
+  function tarjetas(temas, resp, tabla, vivos, opciones = {}) {
+    return `<div class="jg-ba-tarjetas">${temas.map((t, c) => `<section class="jg-ba-tarjeta">
+      <h4 translate="no">${esc(t)}</h4>
+      <ul>${vivos.filter(u => tabla[u]).map(u => celda(u, c, tabla[u][c], (resp[u] || [])[c] || "", opciones)).join("")}</ul>
+    </section>`).join("")}</div>`;
+  }
+  function escenaRevisar() {
+    const vivos = activos(), tabla = tablaVivo();
+    const suma = u => tabla[u].reduce((s, x) => s + x.p, 0);
+    const n = vivos.length, ya = vivos.filter(listo).length;
+    const juez = est.aj.juez === "libre" ? "Todo lo que empieza con la letra vale."
+      : est.aj.juez === "anfitrion" ? (soyJefe() ? "Tú decides: marca ✗ en lo que no valga." : "Decide el anfitrión (a sus respuestas las juzgan los demás).")
+      : "Marca ✗ en lo que no valga: se anula con la mayoría de los demás.";
+    return {
+      firma: JSON.stringify(["revisar", est.r, est.resp, est.obj, est.listosYa, est.fuera, est.jefe]),
+      html: `<div class="jg-ba-revisar">
+        <div class="jg-ba-cabeza"><div class="jg-ba-letra">${esc(est.letra)}</div>
+          <div><div class="jg-ba-tit">Revisemos la ronda ${est.r}${est.basta ? ` · 📣 ${est.basta.uid === uid ? "Tú gritaste" : esc(nombreDe(est.basta.uid)) + " gritó"} Basta` : ""}</div><div class="jg-ba-sub">${esc(juez)} Léanlas en voz alta, ¡para eso está la voz!</div></div></div>
+        <div class="jg-ba-sumas">${vivos.map(u => `<span style="--c:${esc(colorDe(u))}"><b translate="no">${esc(nombreDe(u))}</b> +${suma(u)}</span>`).join("")}</div>
+        ${tarjetas(est.temas, est.resp, tabla, vivos, { objetar: true, obj: est.obj })}
+        <div class="jg-ba-acciones">${soy() ? `<button class="btn" id="baListo"${listo(uid) ? " disabled" : ""}>${listo(uid) ? "✓ Listo, esperando…" : "✓ Ya revisé"}</button>` : ""}<span class="jg-ba-sub">${ya} de ${n} listos</span></div>
+      </div>`
+    };
+  }
+
+  /* --- charla y final --- */
+  function escenaGaleria(enCharla) {
+    const h = est.historial;
+    if (verRonda < 0 || verRonda >= h.length) verRonda = h.length - 1;
+    const d = enCharla ? est.decidido : { ganador: est.ganador, motivo: est.motivo };
+    const todos = est.jugadores.map(j => j.uid);
+    const orden = todos.slice().sort((a, b) => (est.puntos[b] || 0) - (est.puntos[a] || 0) || ((est.stats[b] || {}).unicas || 0) - ((est.stats[a] || {}).unicas || 0));
+    const sel = h[verRonda];
+    const destacadas = [];
+    for (const r of h) for (const u of Object.keys(r.tabla)) r.tabla[u].forEach((x, c) => { if (x.e === "sola") destacadas.push({ u, t: r.resp[u][c], tema: est.temas[c], l: r.letra }); });
+    const vivos = sel ? Object.keys(sel.tabla) : [];
+    const n = activos().length, ya = activos().filter(listo).length;
+    return {
+      firma: JSON.stringify(["gal", enCharla, h.length, verRonda, est.listosYa, d, est.fuera]),
+      html: `<div class="jg-ba-galeria">
+        ${enCharla ? `<div class="jg-ba-charla">💬 <b>Tiempo para conversar.</b> Lean las respuestas entre todos, discutan las polémicas y rían un rato. Entren a la voz si quieren hablar. <span id="baCharla"></span></div>` : ""}
+        <div class="jg-ba-tit grande">${d && d.motivo === "abandono" ? "Partida terminada por abandono" : d && d.ganador ? `🏆 ${d.ganador === uid ? "¡Ganaste!" : "Ganó " + esc(nombreDe(d.ganador))}` : "🤝 Empate"}</div>
+        <ol class="jg-ba-podio">${orden.map((u, i) => `<li class="${est.fuera[u] ? "fuera" : ""}" style="--c:${esc(colorDe(u))}"><span>${["🥇", "🥈", "🥉"][i] || i + 1 + "."}</span><b translate="no">${esc(nombreDe(u))}</b><em>${est.puntos[u] || 0}</em><small>${(est.stats[u] || {}).unicas || 0} únicas · ${(est.stats[u] || {}).bastas || 0} ¡Basta!</small></li>`).join("")}</ol>
+        ${destacadas.length ? `<div class="jg-ba-tit">🌟 Respuestas que nadie más pensó</div><div class="jg-ba-sugs">${destacadas.slice(0, 18).map(x => `<span class="jg-ba-sug ya" style="--c:${esc(colorDe(x.u))}" title="${esc(x.tema)} · ${esc(x.l)} · ${esc(nombreDe(x.u))}" translate="no">${esc(x.t)}<small>${esc(x.tema)}</small></span>`).join("")}</div>` : ""}
+        ${h.length ? `<div class="jg-ba-pestanas">${h.map((r, i) => `<button class="${i === verRonda ? "sel" : ""}" data-ronda="${i}">Ronda ${r.r} · <b>${esc(r.letra)}</b></button>`).join("")}</div>
+          ${sel ? tarjetas(est.temas, sel.resp, sel.tabla, vivos) : ""}` : `<div class="jg-ba-aviso">No se alcanzó a jugar ninguna ronda.</div>`}
+        ${enCharla && soy() ? `<div class="jg-ba-acciones"><button class="btn" id="baFinCharla"${listo(uid) ? " disabled" : ""}>${listo(uid) ? "✓ Esperando a los demás" : "✓ Ya leímos, terminar"}</button><span class="jg-ba-sub">${ya} de ${n} listos</span></div>` : ""}
+      </div>`
+    };
+  }
+
+  /* ---------- pintar ---------- */
+  function pinta() {
+    if (!host || !est) return;
+    const v = vista();
+    const cambioVista = v !== vistaVista;
+    vistaVista = v;
+    voz.actualizar(soy(), p && p.origen);
+    let fase;
+    if (v === "espera") fase = "Esperando a que entre la gente…";
+    else if (v === "arranque") fase = "Preparando la mesa…";
+    else if (v === "temas") fase = "Eligiendo los temas";
+    else if (v === "intro") fase = "¡Empieza el Basta!";
+    else if (v === "resumen") fase = `Fin de la ronda ${est.r - 1}`;
+    else if (v === "ruleta") fase = `Ronda ${est.r}: sorteando la letra…`;
+    else if (v === "escribir") fase = `Ronda ${est.r}: letra ${est.letra}`;
+    else if (v === "revisar") fase = `Revisando la ronda ${est.r}`;
+    else if (v === "charla") fase = "Tiempo para conversar";
+    else fase = est.motivo === "abandono" ? "Partida terminada por abandono" : est.ganador ? (est.ganador === uid ? "🏆 ¡Ganaste el Basta!" : "Ganó " + nombreDe(est.ganador)) : "Empate";
+    set("baFase", fase, `<span class="jg-ba-fase" translate="no">${esc(fase)}</span>`);
+    if (v !== "espera") asientos(v); else set("baAsientos", "espera", "");
+
+    let pieza;
+    if (v === "espera") pieza = { firma: "espera", html: `<div class="jg-ba-aviso grande">✋ Basta<br><small>Cuando entren todos se eligen los temas y empieza la primera ronda.</small></div>` };
+    else if (v === "arranque") pieza = { firma: "arranque", html: `<div class="jg-ba-aviso grande">📋 Repartiendo hojas…</div>` };
+    else if (v === "temas") pieza = { firma: "temas", html: escenaTemas() };
+    else if (v === "intro") pieza = { firma: "intro|" + est.temas.join(","), html: escenaIntro(), sonido: () => suena("reparte") };
+    else if (v === "resumen") pieza = { firma: "resumen|" + est.r, html: escenaResumen(), sonido: () => suena("cosecha") };
+    else if (v === "ruleta") pieza = { firma: "ruleta|" + est.r, html: escenaRuleta() };
+    else if (v === "escribir" && soy()) { preparaBorrador(); pieza = { firma: "escribir|" + est.r, html: escenaEscribir() }; }
+    else if (v === "escribir") pieza = { firma: "mira|" + est.r, html: `<div class="jg-ba-aviso grande"><span class="jg-ba-letra">${esc(est.letra)}</span><br>✍️ Están escribiendo…<br><small>Verás las respuestas cuando se revisen.</small></div>` };
+    else if (v === "revisar") pieza = escenaRevisar();
+    else pieza = escenaGaleria(v === "charla");
+    const cambio = set("baEscena", pieza.firma, pieza.html);
+    if (cambio) for (const k of ["baLista", "baJefe", "baPopulares", "baAvisoBasta"]) delete firmas[k];
+    if (cambio && pieza.sonido && antes !== null) pieza.sonido();
+    if (v === "temas") pintaTemas();
+    if (v === "escribir" && soy()) {
+      if (cambio) { marcaCampos(); const f = host.querySelector(".jg-ba-campos input"); if (f && cambioVista) f.focus({ preventScroll: true }); }
+      avisoBasta(); estadoEscribir();
+    }
+
+    let pie;
+    if (v === "espera") pie = "Pásale el enlace de la sala a tus amigos: de 2 a 12.";
+    else if (v === "temas") pie = "Los temas valen para toda la partida. Tocar una sugerencia la agrega a la lista.";
+    else if (v === "escribir" || v === "ruleta") pie = est.aj.puntaje === "clasico" ? "10 puntos por respuesta única, 5 si alguien más puso lo mismo y 20 si nadie más contestó ese tema." : "10 puntos por respuesta única y 5 si alguien más puso lo mismo.";
+    else if (v === "revisar") pie = "Las respuestas iguales (sin tildes ni artículos) cuentan como repetidas. Lo que no empieza con la letra no vale.";
+    else if (v === "charla" || v === "fin") pie = "Gana quien sumó más puntos; a igualdad, quien tuvo más respuestas únicas.";
+    else pie = "";
+    set("baPie", pie, `<span class="jg-nota">${esc(pie)}</span>`);
+    reloj();
+  }
+
+  function reloj() {
+    const el = host && host.querySelector("#baReloj");
+    if (!el || !est) return;
+    const v = vistaVista, t = ahora();
+    let s = "", urge = false;
+    if ((v === "temas" || v === "escribir" || v === "revisar" || v === "charla") && est.plazo) {
+      const q = est.plazo - t;
+      const sinReloj = v === "escribir" && !est.aj.tiempo && !est.basta;
+      s = sinReloj ? "⏱ sin reloj" : ({ temas: "📝 ", escribir: est.basta ? "📣 " : "✍️ ", revisar: "👀 ", charla: "💬 " }[v]) + mmss(q);
+      urge = !sinReloj && q <= 10000 && v !== "charla";
+    }
+    el.classList.toggle("urge", urge);
+    if (el.textContent !== s) el.textContent = s;
+    const c2 = host.querySelector("#baCuenta2");
+    if (c2) { const s2 = mmss(est.plazo - t); if (c2.textContent !== s2) c2.textContent = s2; }
+    const ch = host.querySelector("#baCharla");
+    if (ch) { const s3 = "Quedan " + mmss(est.plazo - t) + "."; if (ch.textContent !== s3) ch.textContent = s3; }
+  }
+
+  function alTic() {
+    if (!est || muerto) return;
+    const v = vista();
+    if (v !== vistaVista) pinta(); else reloj();
+    if (v === "ruleta") giraRuleta();
+  }
+
+  /* ---------- jugadas del reloj ---------- */
+  function claveEtapa() { return est.etapa === "arranque" ? "arranca" : [est.etapa, est.r].join("."); }
+  function programa() {
+    programaEnvioFinal();
+    clearTimeout(tAuto);
+    if (!soy() || !est || est.fase !== "jugando") return;
+    const slot = activos().indexOf(uid);
+    if (slot < 0) return;
+    let jug, cuando;
+    if (est.etapa === "arranque") { jug = { t: "arranca" }; cuando = 0; }
+    else if (["temas", "escribir", "revisar", "charla"].includes(est.etapa)) {
+      jug = { t: "cierra", r: est.r, e: est.etapa };
+      cuando = est.completa ? 0 : est.plazo + (est.etapa === "escribir" ? BA_HOLGURA_ESCRIBIR : HOLGURA);
+    } else return;
+    const clave = claveEtapa();
+    if (hecho === clave && Date.now() - hechoEn < 5000) return;
+    const espera = Math.max(0, cuando - ahora()) + slot * RELEVO_MS;
+    tAuto = setTimeout(async () => {
+      if (muerto || !est || est.fase !== "jugando" || claveEtapa() !== clave) return;
+      hecho = clave; hechoEn = Date.now();
+      try { await jugar({ ...jug, uid, at: ahora() }); } catch (e) { hecho = ""; }
+      if (!muerto) setTimeout(() => { if (!muerto) programa(); }, 5200);
+    }, espera);
+  }
+
+  /* Los temas de esta sala suman en los populares: los escribe el jefe, una vez. */
+  function cuentaTemas() {
+    if (!soy() || est.jefe !== uid || est.r < 1 || !est.temas.length) return;
+    const k = "basta.cuenta." + pid;
+    try { if (localStorage.getItem(k)) return; localStorage.setItem(k, "1"); } catch (e) { return; }
+    for (const t of est.temas) fb.sumaTemaBasta(claveTemaBasta(t), t).catch(() => {});
+  }
+
+  /* ---------- lo que hace la gente ---------- */
+  function alEscribir(ev) {
+    const inp = ev.target.closest && ev.target.closest(".jg-ba-campos input");
+    if (!inp || !est || vistaVista !== "escribir" || borrador.r !== est.r) return;
+    const c = Number(inp.getAttribute("data-c"));
+    borrador.x[c] = inp.value.slice(0, BA_LARGO);
+    marcaCampos();
+    estadoEscribir();
+    clearTimeout(tEnvio);
+    tEnvio = setTimeout(() => manda(), ENVIO_MS);
+  }
+  function alSalirCampo(ev) {
+    if (ev.target.closest && ev.target.closest(".jg-ba-campos input") && vistaVista === "escribir") { clearTimeout(tEnvio); manda(); }
+  }
+  function alTecla(ev) {
+    const inp = ev.target.closest && ev.target.closest(".jg-ba-campos input");
+    if (inp && ev.key === "Enter") {
+      ev.preventDefault();
+      const todos = [...host.querySelectorAll(".jg-ba-campos input")];
+      const i = todos.indexOf(inp);
+      if (todos[i + 1]) todos[i + 1].focus(); else { inp.blur(); host.querySelector("#baBasta")?.focus(); }
+    }
+  }
+
+  async function alClic(ev) {
+    if (!est) return;
+    const ronda = ev.target.closest("[data-ronda]");
+    if (ronda) { verRonda = Number(ronda.getAttribute("data-ronda")); pinta(); return; }
+    if (est.fase !== "jugando") return;
+    if (vistaVista === "temas") {
+      if (ev.target.closest("#baAgrega button")) {
+        ev.preventDefault();
+        const inp = host.querySelector("#baNuevo");
+        if (inp && await agregaTema(inp.value)) inp.value = "";
+        return;
+      }
+      const s = ev.target.closest("[data-sug]");
+      if (s && !s.disabled) { agregaTema(s.getAttribute("data-sug")); return; }
+      const q = ev.target.closest("[data-quita]");
+      if (q) { quitaTema(q.getAttribute("data-quita")); return; }
+      if (ev.target.closest("[data-ideas]")) { vueltaIdeas++; pintaTemas(); return; }
+      if (ev.target.closest("[data-azar]")) { ponLista(BA_BANCO.slice().sort(() => Math.random() - 0.5).slice(0, est.aj.cuantos)); suena("reparte"); return; }
+      if (ev.target.closest("[data-clasicos]")) { ponLista(BA_CLASICOS.slice(0, est.aj.cuantos)); return; }
+      if (ev.target.closest("[data-vaciar]")) { ponLista([]); return; }
+      if (ev.target.closest("[data-empieza]") && soyJefe()) {
+        ev.target.closest("[data-empieza]").disabled = true;
+        suena("entra");
+        jugar({ t: "empieza", uid, at: ahora() }).catch(e => console.warn("[basta] empezar", e));
+      }
+      return;
+    }
+    if (vistaVista === "escribir") {
+      if (ev.target.closest("#baBasta")) {
+        if (est.basta || !completasBasta(borrador.x.map(s => s.trim()), est.letra)) return;
+        clearTimeout(tEnvio);
+        const r = est.r;
+        if (await manda("forzar") && est.etapa === "escribir" && est.r === r) {
+          suena("explota");
+          jugar({ t: "basta", uid, r, at: ahora() }).catch(e => console.warn("[basta] basta", e));
+        }
+        return;
+      }
+      if (ev.target.closest("#baTermine") && !listo(uid)) {
+        clearTimeout(tEnvio);
+        const r = est.r;
+        await manda();
+        if (est.etapa === "escribir" && est.r === r) jugar({ t: "listo", uid, r, e: "escribir", at: ahora() }).catch(() => {});
+      }
+      return;
+    }
+    if (vistaVista === "revisar") {
+      const o = ev.target.closest("[data-obj]");
+      if (o) {
+        const u = o.getAttribute("data-obj"), c = Number(o.getAttribute("data-c"));
+        const mia = ((((est.obj || {})[u] || {})[c]) || []).includes(uid);
+        suena(mia ? "clic" : "golpe");
+        jugar(mia ? { t: "objeta", uid, r: est.r, u, c, no: true, at: ahora() } : { t: "objeta", uid, r: est.r, u, c, at: ahora() }).catch(e => console.warn("[basta] objeta", e));
+        return;
+      }
+      if (ev.target.closest("#baListo") && !listo(uid)) jugar({ t: "listo", uid, r: est.r, e: "revisar", at: ahora() }).catch(() => {});
+      return;
+    }
+    if (vistaVista === "charla" && ev.target.closest("#baFinCharla") && !listo(uid)) jugar({ t: "listo", uid, e: "charla", at: ahora() }).catch(() => {});
+  }
+
+  function actualizar(partida, estado) {
+    p = partida; est = estado;
+    if (antes && est.etapa === "escribir") {
+      if (est.basta && !antes.basta && est.basta.uid !== uid) { suena("explota"); manda(); }
+      const nuevos = (est.llenos || []).filter(u => !(antes.llenos || []).includes(u) && u !== uid).length;
+      if (nuevos) suena("ficha");
+    }
+    if (antes && est.etapa === "revisar" && antes.etapa === "revisar" && JSON.stringify(est.obj) !== JSON.stringify(antes.obj)) suena("madera");
+    if (antes && est.etapa === "temas" && (est.temas || []).length > (antes.temas || []).length) suena("ficha");
+    pinta();
+    antes = est;
+    programa();
+    cuentaTemas();
+    if (est.ganador !== null && est.ganador !== undefined && !(p.fin && p.fin.at)) terminar(est.ganador, est.motivo);
+  }
+
+  /* Enviar el formulario de temas con Intro. */
+  function alEnviarForm(ev) {
+    if (ev.target && ev.target.id === "baAgrega") {
+      ev.preventDefault();
+      const inp = host.querySelector("#baNuevo");
+      if (inp) agregaTema(inp.value).then(ok => { if (ok) inp.value = ""; });
+    }
+  }
+  return { montar, actualizar, destruir };
+}
