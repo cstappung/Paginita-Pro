@@ -153,7 +153,7 @@ function humano(r) {
    comprobar de cómo se jugó. */
 const ELO_TOPE_PASOS = 30 * 60 * 1000 / TM.PASO;
 async function verificaElo(dato, prueba, ctx) {
-  if (prueba.v !== TV.VERSION_ELO || prueba.m !== 'elo') return 'La prueba no es de esta versión del juego (recarga la página).';
+  if (!TV.VERSIONES_ELO.includes(prueba.v) || prueba.m !== 'elo') return 'La prueba no es de esta versión del juego (recarga la página).';
   if (prueba.u === 'invitado') return 'La Batalla ELO necesita una cuenta: el ELO de un invitado no se guarda.';
   if (ctx && ctx.uid && prueba.u !== ctx.uid) return 'La prueba es de la partida de otra cuenta.';
   const r = TV.rehace(prueba, ELO_TOPE_PASOS);
