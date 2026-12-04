@@ -347,7 +347,7 @@ html.tt-pleno .tt-centro{flex:1;min-height:0;display:flex;flex-direction:column}
 html.tt-pleno .tt-batalla{margin:0 auto 8px}
 html.tt-pleno .tt-juego{flex:1;min-height:0;align-items:center}
 html.tt-pleno .tt-pozo canvas{width:auto;height:calc(100dvh - 120px);max-width:calc((100vw - 420px) * 1)}
-html.tt-pleno #tt.vs .tt-pozo canvas{height:calc(100dvh - 190px)}
+html.tt-pleno #tt.vs .tt-pozo canvas{height:calc(100dvh - 205px)}
 html.tt-pleno .tt-lado{width:clamp(110px,11vw,160px)}
 html.tt-pleno .tt-rivales{width:clamp(100px,10vw,150px)}
 html.tt-pleno .tt-rival canvas{width:100%}
@@ -359,3 +359,15 @@ html.tt-pleno .tt-juego{align-items:flex-start}
 html.tt-pleno .tt-feed{min-height:0}
 html.tt-pleno .tt-rival canvas{width:auto;max-width:100%;height:calc((100dvh - 330px) / 3)}
 html.tt-pleno .tt-rival :is(.porque,.dat){display:none}
+/* La barra de batalla tiene alto fijo: antes el registro crecía de 0 a 3
+   líneas y la fila de arriba se partía en dos cuando los textos se alargaban
+   («Te apuntan X Y»), y todo el pozo de abajo saltaba con cada ataque. Ahora
+   una sola fila que recorta lo que no cabe y un registro de tres líneas
+   exactas, también en pantalla completa. */
+.tt-bat-fila{flex-wrap:nowrap;white-space:nowrap;overflow:hidden;height:24px}
+.tt-bat-fila>span{min-width:0;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
+.tt-bat-vivos,.tt-bat-furia{flex:none!important}
+.tt-feed,html.tt-pleno .tt-feed{display:block;height:calc(3 * 20px);min-height:0;overflow:hidden}
+.tt-feed p{height:20px;line-height:20px}
+.tt-feed .tt-chip,.tt-bat-fila .tt-chip{line-height:16px}
+@media(max-width:900px){.tt-bat-obj small{display:none}}
