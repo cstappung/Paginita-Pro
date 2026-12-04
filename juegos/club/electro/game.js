@@ -68,7 +68,13 @@
   /* ---------- estado ---------- */
   function asegurarHoy() { if (est.prog.fecha !== hoy) est.prog = { fecha: hoy, m: {} }; }
   const guardaLocal = () => guarda("electro.estado", est);
-  const sube = () => { if (Club && Club.guardarPartida) Club.guardarPartida(JSON.stringify(est)); };
+  /* La cuenta guarda la unión de los días (M.mezcla), pero `guardarPartida`
+     la reemplaza entera: subir antes de haberla leído (o tras una lectura
+     fallida) borraba de la nube los días jugados en otro aparato, y la
+     racha de ese otro aparato salía cortada. Nada se sube hasta haberla
+     leído una vez. */
+  let nubeLeida = false, pidiendoNube = false, esperanNube = [];
+  const sube = () => { if (Club && Club.guardarPartida && nubeLeida) Club.guardarPartida(JSON.stringify(est)); };
   const azar = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
   function nuevaPractica(m) { prac[m] = { obj: M.objetivoAlAzar(m, azar, prac[m] && prac[m].obj), i: [] }; return prac[m]; }
 
@@ -89,14 +95,31 @@
 
   /* Lo de la cuenta se mezcla con lo de aquí; si aquí había algo que la
      cuenta no tenía, se sube. */
-  if (Club && Club.pedirPartida) Club.pedirPartida(dato => {
+  /* Se lee al abrir, al volver a la pestaña, al cambiar el día y antes de
+     mandar un récord: una pestaña abierta desde ayer no sabe lo que se jugó
+     en otro aparato. */
+  function pideNube(listo) {
+    if (listo) esperanNube.push(listo);
+    if (!Club || !Club.pedirPartida) { const l = esperanNube; esperanNube = []; l.forEach(f => f()); return; }
+    if (pidiendoNube) return;
+    pidiendoNube = true;
+    Club.pedirPartida((dato, error) => {
+      pidiendoNube = false;
+      try { alNube(dato, error); } catch (e) { console.warn("[electro] no se pudo mezclar lo de la cuenta", e); }
+      const l = esperanNube; esperanNube = []; l.forEach(f => f());
+    });
+  }
+  function alNube(dato, error) {
+    if (error) return;                                  // falló la lectura: no se sabe qué hay, no se pisa nada
+    nubeLeida = true;
     let nube = null;
     try { nube = dato && typeof dato.d === "string" ? JSON.parse(dato.d) : null; } catch (e) { nube = null; }
     if (!nube) { if (Object.keys(est.hist).length) sube(); return; }
     const junta = M.mezcla(est, nube);
     if (JSON.stringify(junta) !== JSON.stringify(est)) { est = junta; guardaLocal(); pinta(); }
     if (JSON.stringify(junta) !== JSON.stringify(M.limpia(nube))) sube();
-  });
+  }
+  pideNube();
 
   /* ---------- intentar ----------
      `x` es un id (clásicos), un código de bandas, un número o cuatro
@@ -133,13 +156,23 @@
      intentado queda en `hist` y cada récord viaja con su prueba (M.prueba):
      los puntos, con todo el historial; la racha, con lo de hoy. */
   function termina(gano) {
-    const pr = est.prog.m[modo], completoAntes = M.diaCompleto(est, hoy);
-    est = M.registra(est, hoy, modo, pr.i, pr.ms, gano, pr);
+    const dia = hoy, pr = est.prog.m[modo], completoAntes = M.diaCompleto(est, dia);
+    est = M.registra(est, dia, modo, pr.i, pr.ms, gano, pr);
     if (!Club) return;
-    const t = M.total(est);
-    if (gano) Club.result({ categoria: "club-electro-puntos", puntos: t.puntos, tiempo: Math.min(TOPE_TIEMPO, Math.max(1, t.ms)) }, M.prueba(est, hoy));
-    if (!completoAntes && M.diaCompleto(est, hoy))
-      Club.result({ categoria: "club-electro-racha", puntos: M.racha(est, hoy), tiempo: Math.min(TOPE_TIEMPO, Math.max(1, M.tiempoDia(est, hoy))) }, M.prueba(est, hoy, true));
+    /* Los récords salen de lo de aquí junto con lo de la cuenta (o, sin
+       respuesta en 6 s, de lo de aquí): con solo lo de esta pestaña, los
+       días jugados en otro aparato faltaban y la racha se cortaba. */
+    let hecho = false;
+    const manda = () => {
+      if (hecho) return; hecho = true;
+      guardaLocal(); sube();
+      const t = M.total(est);
+      if (gano) Club.result({ categoria: "club-electro-puntos", puntos: t.puntos, tiempo: Math.min(TOPE_TIEMPO, Math.max(1, t.ms)) }, M.prueba(est, dia));
+      if (!completoAntes && M.diaCompleto(est, dia))
+        Club.result({ categoria: "club-electro-racha", puntos: M.racha(est, dia), tiempo: Math.min(TOPE_TIEMPO, Math.max(1, M.tiempoDia(est, dia))) }, M.prueba(est, dia, true));
+      pinta();
+    };
+    pideNube(manda); setTimeout(manda, 6000);
   }
 
   /* ---------- dibujo: fórmula ---------- */
@@ -570,8 +603,8 @@
     tic();
   }, 1000);
   setInterval(() => { if (tipo === "diario") guardaLocal(); }, 5000);
-  document.addEventListener("visibilitychange", () => { marca = performance.now(); if (document.hidden && tipo === "diario") guardaLocal(); });
-  setInterval(() => { if (M.diaChile() !== hoy) { animar = null; pinta(); } }, 30000);
+  document.addEventListener("visibilitychange", () => { marca = performance.now(); if (document.hidden) { if (tipo === "diario") guardaLocal(); } else pideNube(); });
+  setInterval(() => { if (M.diaChile() !== hoy) { animar = null; pinta(); pideNube(); } }, 30000);
 
   $("nota").textContent = Club && document.documentElement.classList.contains("club-integrado")
     ? "Tus puntos y tu racha se guardan en este navegador y en tu cuenta, así que te siguen a otros dispositivos."

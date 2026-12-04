@@ -191,11 +191,17 @@
     return { ult: hoy, racha, mejor: Math.max(r.mejor, racha) };
   }
   /* Dos copias (este navegador y la cuenta): manda la que completó más
-     tarde, y la mejor racha es la mayor de las dos. */
+     tarde, y la mejor racha es la mayor de las dos. Si la que completó más
+     tarde lo hizo justo el día siguiente al último de la otra, las dos son
+     la misma racha: un aparato con la copia vieja contó ese día como el
+     primero (la cuenta llevaba 8 hasta ayer, aquí se anotó hoy como 1) y
+     la racha se perdía. Entonces vale la de la otra más ese día. */
   function mezclaRacha(a, b) {
     a = limpiaRacha(a); b = limpiaRacha(b);
     const base = a.ult > b.ult || (a.ult === b.ult && a.racha >= b.racha) ? a : b;
-    return { ult: base.ult, racha: base.racha, mejor: Math.max(a.mejor, b.mejor, base.racha) };
+    const otra = base === a ? b : a;
+    const racha = otra.ult && otra.ult === diaAnterior(base.ult) ? Math.max(base.racha, otra.racha + 1) : base.racha;
+    return { ult: base.ult, racha, mejor: Math.max(a.mejor, b.mejor, racha) };
   }
 
   /* ---------- la prueba de la partida (docs/antitrampas/sopa.md) ----------

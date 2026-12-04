@@ -994,6 +994,16 @@ export async function publicaCaza(uid, x) {
   return k;
 }
 export const reclamaCaza = (id, uid) => set(ref(db, `cazas/g/${id}/${uid}`), { at: serverTimestamp() });
+/* Cuántas veces vio esta cuenta cada aviso grande de las cacerías (el
+   cartel del buscado, el del cobro, el anuncio de arriba):
+   `users/<uid>/avisosCaza/<clave>` = {n, at}, con `at` la hora del aviso
+   (para podar lo de más de tres días). En la cuenta y no en el navegador:
+   se ve lo mismo en el celular y en el PC. Va bajo users/<uid>, que solo
+   lee y escribe su dueño: no hizo falta tocar las reglas. */
+export const leerAvisosCaza = uid =>
+  get(ref(db, `${U}/${uid}/avisosCaza`)).then(s => s.val() || {});
+export const anotaAvisosCaza = (uid, cambios) =>
+  Object.keys(cambios).length ? update(ref(db, `${U}/${uid}/avisosCaza`), cambios) : Promise.resolve();
 
 export function watchSuperChats(desde, max, cb) {
   let v = null;

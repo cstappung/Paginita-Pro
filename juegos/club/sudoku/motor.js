@@ -693,11 +693,17 @@
     return conNombres(hoy, n, Math.max(r.mejor, n));
   }
   /* Dos copias (este navegador y la cuenta): manda la que completó más
-     tarde, y el récord es el mayor de los dos. */
+     tarde, y el récord es el mayor de los dos. Si la que completó más tarde
+     lo hizo justo el día siguiente al último de la otra, la racha sigue la
+     de la otra: un dispositivo con la racha vieja (una pestaña abierta desde
+     antes de ayer, o que no alcanzó a leer la cuenta) contaba ese día como
+     el primero y la racha volvía a 1 en los dos. */
   function mezclaRacha(a, b) {
     a = limpiaRacha(a); b = limpiaRacha(b);
     const base = a.ult > b.ult || (a.ult === b.ult && a.n >= b.n) ? a : b;
-    return conNombres(base.ult, base.n, Math.max(a.mejor, b.mejor, base.n));
+    const otra = base === a ? b : a;
+    const n = otra.ult && otra.ult === diaAnterior(base.ult) ? Math.max(base.n, otra.n + 1) : base.n;
+    return conNombres(base.ult, n, Math.max(a.mejor, b.mejor, n));
   }
 
   /* ================================================================
