@@ -16,7 +16,7 @@ runs client-side, and persistence for the collaborative tools lives in Firebase.
 - **CSV·Scope** (`CSV Oscilloscope.dc.html` + `scope-engine.js`) — offline oscilloscope for CSV captures.
 - **FiltroLab** (`Filtros.dc.html` + `filtros-engine.js`) — analog filter designer.
 - **AjusteLab** (`Ajustes.dc.html` + `ajuste-engine.js`) — curve fitting with uncertainties.
-- **ColabTeX** (`colabtex.html` + `colabtex-app.js`, source in `colabtex/src/`) — Overleaf-style collaborative LaTeX editor.
+- **ColabTeX** (`colabtex.html` + `colabtex-app.js`, source in `colabtex/src/`) — Overleaf-style collaborative LaTeX editor, with GitHub pull/push (`colabtex/src/github/`).
 - **ColabDraw** (`colabdraw.html` + `colabdraw-app.js`, source in `colabtex/src/draw/`) — Inkscape-style collaborative SVG editor.
 - **Informes** (`informes.html` + `informes-app.js`) — the shared bug tracker.
 - **Juegos** (`juegos.html` + `juegos-app.js`, source in `colabtex/src/juegos/`, iframe games in `juegos/`) — multiplayer room games, the Solo Club (single-player games with rankings), coins, logros, profiles, the Casino, PRODROP, Mascotas (3D pets, source in `colabtex/src/mascotas/`) and PRO HERO (`juegos/hero/`, Clone Hero–style, songs in Firebase Storage) and Pro Kingdoms (`juegos/prokingdoms/`).
@@ -43,6 +43,7 @@ before the first edit. Read only the docs the task needs.
 | FiltroLab, filtros | `docs/claude/filtrolab.md` |
 | AjusteLab, ajustes, regresión | `docs/claude/ajustelab.md` |
 | ColabTeX, editor LaTeX, compilar, PDF, BusyTeX, fuentes | `docs/claude/colabtex.md` |
+| ColabTeX ⇄ GitHub: repo, pull, push, commit, ramas, conflictos de mezcla | `docs/claude/colabtex-github.md` (+ `docs/claude/colabtex.md`) |
 | ColabDraw, dibujo, figuras, SVG | `colabtex/src/draw/CLAUDE.md` |
 | Informes, reportes, errores, ⚑ | `docs/claude/informes.md` |
 | Firebase rules, Storage, security, deploy, any new RTDB node | `docs/claude/firebase.md` |
