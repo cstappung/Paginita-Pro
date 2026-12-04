@@ -240,7 +240,7 @@
       if (estado === 'jugando' || estado === 'cuenta' || estado === 'pausa') return;
       if (elo.enCurso && elo.enCurso.j < f.tiempo) elo.enCurso = null;
       elo.elo = f.puntos; elo.j = f.tiempo; elo.mejor = Math.max(elo.mejor, f.puntos);
-      guarda(); ponElo(); pintaDatos();
+      guarda(); ponElo(); pintaDatos(); pintaSiguiente();
     }
   }
   /* Lo que se manda a la página con cada batalla: la fila nueva y su prueba. */
@@ -272,6 +272,34 @@
     ponElo();
   }
   let avisoAbandono = '';
+  /* Entre batallas: cuánto falta para que la siguiente empiece sola. */
+  const AUTO_MS = 8000;
+  let autoHasta = 0;
+  /* La próxima batalla en la capa del final: los rivales y lo que se gana o
+     pierde en cada puesto, y si arranca sola. Sale del mismo emparejamiento
+     que el panel (no cambia al recargar). */
+  function pintaSiguiente() {
+    const el = $('resSig');
+    if (!el) return;
+    const emp = TV.emparejamiento(CUENTA, elo.j, elo.elo), lug = ['1.º', '2.º', '3.º', '4.º'];
+    el.innerHTML = `<h4>Siguiente batalla</h4>` +
+      `<div class="tt-res-riv">${emp.bots.map((b, i) => `<span style="--c:${COLOR_BOT[i]}" title="${b.lema}"><b>${b.nombre}</b> ${b.elo}<small>${b.rol}</small></span>`).join('')}</div>` +
+      `<div class="tt-res-prem">${emp.delta.map((d, i) => `<span class="${d > 0 ? 'mas' : d < 0 ? 'menos' : ''}"><small>${lug[i]}</small><b>${d >= 0 ? '+' : '−'}${Math.abs(d)}</b></span>`).join('')}</div>` +
+      `<label class="tt-res-auto"><input type="checkbox" id="resAuto"${elo.auto !== false ? ' checked' : ''}> Empezar sola</label>`;
+    el.querySelector('#resAuto').addEventListener('change', e => {
+      elo.auto = e.target.checked; guarda();
+      autoHasta = elo.auto ? performance.now() + AUTO_MS : 0;
+    });
+  }
+  /* La cuenta regresiva entre batallas, en el botón. */
+  let autoVisto = -1;
+  function autoPaso(t) {
+    if (!autoHasta) { if (autoVisto !== -1) { autoVisto = -1; if (estado === 'fin' && esElo()) $('jugar').textContent = 'Siguiente batalla'; } return; }
+    if (estado !== 'fin' || !esElo() || document.hidden || configurando) { autoHasta = 0; return; }
+    const falta = Math.ceil((autoHasta - t) / 1000);
+    if (falta <= 0) { autoHasta = 0; autoVisto = -1; empieza(); return; }
+    if (falta !== autoVisto) { autoVisto = falta; $('jugar').textContent = `Siguiente batalla · ${falta}`; }
+  }
   function terminaElo(gano) {
     const r = g.resultado(gano), antes = elo.elo;
     elo.elo = r.nuevo; elo.j = g.m.emp.j + 1; elo.enCurso = null;
@@ -281,17 +309,35 @@
     efecto(r.lugar === 1 ? 'record' : 'fin');
     pintaRivales();
     const ra = rango(antes), rn = rango(r.nuevo);
-    const lugarTxt = ['', '¡1.º! Ganaste', '2.º puesto', '3.º puesto', '4.º puesto'][r.lugar];
-    capa(r.lugar === 1 ? '¡Victoria!' : lugarTxt, `${r.lugar === 1 ? 'Los tres bots fuera' : `Quedaste ${r.lugar}.º de 4`} · ${reloj(Math.round(s.tiempo))} · ${s.lineas} líneas · ${g.m.enviadas[0]} enviadas`, 'Siguiente batalla');
-    const ce = $('capaElo');
+    const lugarTxt = ['', '¡Victoria!', '2.º puesto', '3.º puesto', '4.º puesto'][r.lugar];
+    capa(lugarTxt, `${r.lugar === 1 ? 'Los tres bots fuera' : `Quedaste ${r.lugar}.º de 4`} · ${reloj(Math.round(s.tiempo))} · ${s.lineas} líneas · ${g.m.enviadas[0]} enviadas`, 'Siguiente batalla');
+    $('capa').classList.add('resultado');
+    const ce = $('capaElo'), emp = g.m.emp, dec = x => (x >= 0 ? '+' : '−') + Math.abs(x).toLocaleString('es', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
     ce.hidden = false;
     ce.dataset.signo = r.delta > 0 ? 'mas' : r.delta < 0 ? 'menos' : '';
-    ce.innerHTML = `<span class="tt-capa-elo-n"><b data-elo>${antes}</b><em>${r.delta >= 0 ? '+' : ''}${r.delta}</em></span>` +
-      `<small>${rn.icono} ${rn.nombre}${rn.nombre !== ra.nombre ? (r.nuevo > antes ? ' · ¡subiste de rango!' : ' · bajaste de rango') : rn.sig ? ` · faltan ${rn.falta} para ${rn.sig}` : ''}</small>`;
+    /* La cuenta, a la vista: contra cada bot, si quedaste arriba o abajo, lo
+       que se esperaba por los ELO y cuánto sumó o restó. La suma, redondeada,
+       es lo que cambió tu ELO. */
+    const fila = (b, i) => {
+      const x = r.porBot[i], txt = x.s2 === 2 ? 'cayó antes que tú' : x.s2 === 1 ? 'cayeron juntos' : r.lugar === 1 ? '' : 'te ganó';
+      return `<li class="${x.s2 === 2 ? 'gano' : x.s2 === 1 ? 'empate' : 'perdio'}"><i style="--c:${COLOR_BOT[i]}">${x.s2 === 2 ? '✔' : x.s2 === 1 ? '=' : '✘'}</i>` +
+        `<b>${b.nombre}</b><span>${b.elo}</span><em>${txt}</em><strong>${dec(x.aporte)}</strong></li>`;
+    };
+    const espTotal = emp.esp / 1000;
+    ce.innerHTML = `<div class="tt-res-elo"><b data-elo>${antes}</b><em>${r.delta >= 0 ? '+' : '−'}${Math.abs(r.delta)}</em></div>` +
+      `<small class="tt-res-rango">${rn.icono} ${rn.nombre}${rn.nombre !== ra.nombre ? (r.nuevo > antes ? ' · ¡subiste de rango!' : ' · bajaste de rango') : rn.sig ? ` · faltan ${rn.falta} para ${rn.sig}` : ''}</small>` +
+      `<span class="tt-res-barra"><i style="width:${Math.round(rn.prog * 100)}%"></i></span>` +
+      `<ul class="tt-res-cuenta">${emp.bots.map(fila).join('')}</ul>` +
+      `<p class="tt-res-nota">Se esperaba que les ganaras a ${espTotal.toLocaleString('es', { maximumFractionDigits: 1 })} de 3; les ganaste a ${(r.s2 / 2).toLocaleString('es')}. Cada rival vale hasta ±${(emp.k / 3).toLocaleString('es', { maximumFractionDigits: 1 })} (K ${emp.k}${emp.j < 15 ? ', calibrando' : ''}).</p>` +
+      `<div class="tt-res-sig" id="resSig"></div>`;
+    pintaSiguiente();
     /* El número cuenta hasta el nuevo ELO. */
     const b = ce.querySelector('[data-elo]'), t0 = performance.now(), dura = 900;
     const sube = t => { const k = Math.min(1, (t - t0) / dura); b.textContent = Math.round(antes + (r.nuevo - antes) * (1 - Math.pow(1 - k, 3))); if (k < 1 && !ce.hidden) requestAnimationFrame(sube); };
     requestAnimationFrame(sube);
+    /* Y la siguiente arranca sola si así lo quiere (se corta con cualquier
+       otra cosa: pausa, otra pestaña, cambiar de modo, la casilla). */
+    autoHasta = elo.auto !== false ? performance.now() + AUTO_MS : 0;
     pintaDatos(); ponElo();
   }
   /* El panel de arriba: tu ELO, tu rango, tus números y la próxima batalla
@@ -333,6 +379,7 @@
   function capa(t, p, b) {
     $('capaT').innerHTML = `${t}<span>.</span>`.replace(/([.!])<span>\.<\/span>$/, '$1');
     $('capaP').textContent = p; $('jugar').textContent = b; $('jugar').disabled = false; $('capa').hidden = false;
+    $('capa').classList.remove('resultado'); autoHasta = 0;
   }
   function pausa() {
     if (estado === 'cuenta') { estado = 'pausa'; porLargar = true; cartel.limpia(); mando.suelta(); inmersivo(false); capa('Pausa', `${nombreModo()} · aún no empieza`, 'Seguir'); }
@@ -686,6 +733,7 @@
     requestAnimationFrame(bucle);
     const dt = ultimo ? Math.min(100, t - ultimo) : 0; ultimo = t;
     if (estado === 'cuenta') cuentaPaso(t);
+    if (estado === 'fin') autoPaso(t);
     if (estado === 'jugando') {
       const ahora = Date.now();
       if (paredAntes) pared += Math.min(1000, Math.max(0, ahora - paredAntes));

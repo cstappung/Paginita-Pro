@@ -51,7 +51,18 @@ the last one sent (`datos.mandado`), because every send is a paid club play.
 row's proof (`Club.pedirPruebaPropia`) when the row has more stars than this
 browser (other device, cleared storage).
 
-**State.** `localStorage` only (per account via `Club.storageKey`):
+**State.** `localStorage` (per account via `Club.storageKey`) **and the
+account**: `{v, puz, bots}` of `ajedrezclub.datos` also goes to
+`users/<uid>/club/ajedrez` (`Club.guardarPartida`, debounced, no rule needed)
+and is merged both ways on start and on returning to the tab (`mezclaDatos`:
+best attempt per puzzle, each re-checked with `M.rehacePuzle`; best time and
+max counts per bot). `guardaDatos` merges what another tab wrote before
+writing (owner's report: solved puzzles were lost). **Stored attempts are
+repaired on load** (`arreglaIntento`: each step clamped to 0…1 h, at most 50
+errors, then re-checked with `rehacePuzle`, dropped if it still fails): before
+Dec 2026 a puzzle left open over an hour stored a longer step, the
+verifier rejected the proof of *all* puzzles on every send (and punished it),
+so the puzzle table never updated. Keys:
 `ajedrezclub.datos` (best time per level, puzzle progress with the best
 attempt of each), `ajedrezclub.partida` (the bot game in progress, resumed
 on reload; the thinking time spent before reloading keeps counting via
@@ -66,4 +77,4 @@ picker. Sounds are a small WebAudio synth behind `volumen.js`; `#sound-button`
 mutes them (`pref.mudo`). The `[hidden]{display:none!important}` rule
 matters: `.capa.fin` is `display:flex` and covered the board without it.
 `conexion.js` formats the side ranking (bot tables as m:ss.d of thinking,
-puzzles as ★), so it is loaded as `?v=club-24`.
+puzzles as ★, and `pedirPartida`'s error flag), so it is loaded as `?v=club-26`.

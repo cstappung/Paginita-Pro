@@ -39,7 +39,7 @@ places.
   `Club.result({categoria, puntos, tiempo}, prueba)`. `tiempo` must be an
   integer ms (`Math.round`). Use `Club.inmersivo(on)` for phone mode,
   `Mando.configura(...)` for controllers, and
-  `Club.guardarPartida`/`pedirPartida` if a game in progress travels across
+  `Club.guardarPartida`/`pedirPartida` (its callback gets `(dato, error)`: never treat a failed read as «no data») if a game in progress travels across
   devices.
 - Add a `CLAUDE.md` in the folder with the game's notes, and a row in the
   root docs map.

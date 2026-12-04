@@ -231,7 +231,7 @@ los demás modos sobre las jugadas del jugador. Tope: 30 min de partida.
 debajo de 20 / 30 / 40 s (Fácil / Medio / Difícil). Pruebas:
 `colabtex/tests/tetris-vs.test.cjs`.
 
-## Batalla ELO (`club-tetris-elo`, prueba `v:4`, diciembre de 2026)
+## Batalla ELO (`club-tetris-elo`, pruebas `v:4` y `v:5`, diciembre de 2026)
 
 Reemplaza a VS Bots (sus tablas y pruebas `v:1`–`v:3` se siguen verificando
 para auditar). La fila es **el ELO de ahora** (`puntos`, 100–4000) y las
@@ -241,6 +241,12 @@ partidas jugadas (`tiempo`), y se reescribe en cada batalla, suba o baje.
   es `TV.salElo(cuenta, j)`; los rivales, sus ELO y lo que se gana o pierde
   en cada puesto salen de ahí y del ELO de antes (`TV.emparejamiento`). El
   verificador exige esa sal: recargar o cambiar la sal no cambia los bots.
+- **Versiones**: `v:5` (la de ahora: bots más débiles a igual ELO, la
+  escalera llega a 3800) y `v:4` (congelada; se sigue aceptando porque un
+  resultado pendiente en `localStorage` puede ser de antes). El verificador
+  acepta cualquiera de `TV.VERSIONES_ELO`, y la versión elige los bots con
+  que se rehace: una prueba v4 leída como v5 no da lo mismo. Elegir la v4 no
+  conviene a nadie (sus bots son más fuertes a igual ELO).
 - **Se rehace todo**: `TV.rehace` juega a los tres bots con su perfil (que
   sale de su ELO) y da el puesto y el ELO nuevo, que tienen que ser los
   declarados; `tiempo` tiene que ser `j + 1`. Después, las mismas capas que

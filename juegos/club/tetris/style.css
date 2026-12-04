@@ -347,7 +347,7 @@ html.tt-pleno .tt-centro{flex:1;min-height:0;display:flex;flex-direction:column}
 html.tt-pleno .tt-batalla{margin:0 auto 8px}
 html.tt-pleno .tt-juego{flex:1;min-height:0;align-items:center}
 html.tt-pleno .tt-pozo canvas{width:auto;height:calc(100dvh - 120px);max-width:calc((100vw - 420px) * 1)}
-html.tt-pleno #tt.vs .tt-pozo canvas{height:calc(100dvh - 190px)}
+html.tt-pleno #tt.vs .tt-pozo canvas{height:calc(100dvh - 205px)}
 html.tt-pleno .tt-lado{width:clamp(110px,11vw,160px)}
 html.tt-pleno .tt-rivales{width:clamp(100px,10vw,150px)}
 html.tt-pleno .tt-rival canvas{width:100%}
@@ -359,3 +359,60 @@ html.tt-pleno .tt-juego{align-items:flex-start}
 html.tt-pleno .tt-feed{min-height:0}
 html.tt-pleno .tt-rival canvas{width:auto;max-width:100%;height:calc((100dvh - 330px) / 3)}
 html.tt-pleno .tt-rival :is(.porque,.dat){display:none}
+/* La barra de batalla tiene alto fijo: antes el registro crecía de 0 a 3
+   líneas y la fila de arriba se partía en dos cuando los textos se alargaban
+   («Te apuntan X Y»), y todo el pozo de abajo saltaba con cada ataque. Ahora
+   una sola fila que recorta lo que no cabe y un registro de tres líneas
+   exactas, también en pantalla completa. */
+.tt-bat-fila{flex-wrap:nowrap;white-space:nowrap;overflow:hidden;height:24px}
+.tt-bat-fila>span{min-width:0;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
+.tt-bat-vivos,.tt-bat-furia{flex:none!important}
+.tt-feed,html.tt-pleno .tt-feed{display:block;height:calc(3 * 20px);min-height:0;overflow:hidden}
+.tt-feed p{height:20px;line-height:20px}
+.tt-feed .tt-chip,.tt-bat-fila .tt-chip{line-height:16px}
+@media(max-width:900px){.tt-bat-obj small{display:none}}
+
+/* ---------- Entre batallas (game.js: terminaElo, pintaSiguiente) ----------
+   La capa del final de una Batalla ELO dentro del pozo (también a pantalla
+   completa): el ELO que cambió y por qué, contra cada bot; tu rango; y la
+   siguiente batalla con lo que se gana o pierde en cada puesto, que arranca
+   sola en unos segundos si «Empezar sola» está marcada. */
+.tt-capa.resultado{justify-content:flex-start;overflow-y:auto;gap:5px;padding:14px 12px 12px;background:#070b15f0}
+.tt-capa.resultado h2{font-size:28px}
+.tt-capa.resultado>p{font-size:11px}
+.tt-capa.resultado>small{display:none}
+.tt-capa.resultado .tt-capa-elo{width:100%;gap:4px;margin:2px 0}
+.tt-res-elo{display:flex;align-items:baseline;justify-content:center;gap:8px}
+.tt-res-elo b{font:900 38px/1 "IBM Plex Mono",ui-monospace,monospace;color:#fff;text-shadow:0 0 22px #b04ee8}
+.tt-res-elo em{font:900 24px "IBM Plex Mono",ui-monospace,monospace;font-style:normal;animation:ttEloSalta .6s cubic-bezier(.2,.9,.3,1.4)}
+.tt-capa-elo[data-signo=mas] .tt-res-elo em{color:#6dffa0;text-shadow:0 0 14px #46d160}
+.tt-capa-elo[data-signo=menos] .tt-res-elo em{color:#ff8a98;text-shadow:0 0 14px #ff4a5e}
+.tt-res-rango{font-size:12px;color:#e7b3ff}
+.tt-res-barra{display:block;width:80%;height:5px;margin:0 auto;border-radius:9px;background:#ffffff14;overflow:hidden}
+.tt-res-barra i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#b04ee8,#ff4fa3,#ffd23f)}
+.tt-res-cuenta{list-style:none;margin:6px 0 0;padding:0;width:100%;display:flex;flex-direction:column;gap:3px}
+.tt-res-cuenta li{display:grid;grid-template-columns:18px minmax(0,1fr) auto auto;gap:0 6px;align-items:center;padding:4px 7px;border-radius:8px;background:#ffffff08;font-size:12px;text-align:left}
+.tt-res-cuenta i{font-style:normal;font-weight:900;color:var(--c)}
+.tt-res-cuenta b{color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tt-res-cuenta span{font:700 11px "IBM Plex Mono",ui-monospace,monospace;color:var(--apagado)}
+.tt-res-cuenta em{grid-column:2/4;grid-row:2;font-size:10px;color:var(--apagado)}
+.tt-res-cuenta strong{grid-column:4;grid-row:1/3;font:900 14px "IBM Plex Mono",ui-monospace,monospace}
+.tt-res-cuenta .gano strong{color:#6dffa0}.tt-res-cuenta .perdio strong{color:#ff8a98}.tt-res-cuenta .empate strong{color:#ffe14d}
+.tt-res-nota{margin:2px 0 0!important;font-size:10px!important;line-height:1.35;color:var(--apagado)}
+.tt-res-sig{width:100%;margin-top:6px;padding-top:7px;border-top:1px dashed var(--borde)}
+.tt-res-sig h4{margin:0 0 5px;font:800 11px "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--acento)}
+.tt-res-riv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.tt-res-riv span{display:flex;flex-direction:column;padding:3px 4px;border-radius:7px;border:1px solid color-mix(in srgb,var(--c) 55%,transparent);font:700 11px "IBM Plex Mono",ui-monospace,monospace;color:#fff;min-width:0}
+.tt-res-riv b{color:var(--c);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tt-res-riv small{font:10px system-ui,sans-serif;color:var(--apagado)}
+.tt-res-prem{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:4px}
+.tt-res-prem span{display:flex;flex-direction:column;align-items:center;padding:2px;border-radius:7px;background:#ffffff08}
+.tt-res-prem small{font-size:9px;color:var(--apagado)}
+.tt-res-prem b{font:900 13px "IBM Plex Mono",ui-monospace,monospace}
+.tt-res-prem .mas b{color:#6dffa0}.tt-res-prem .menos b{color:#ff8a98}
+.tt-res-auto{display:inline-flex;align-items:center;gap:5px;margin-top:6px;font-size:11px;color:var(--apagado);cursor:pointer}
+.tt-res-auto input{accent-color:var(--acento)}
+.tt-capa.resultado button#jugar{margin-top:4px;min-width:210px}
+html.tt-pleno .tt-capa.resultado h2{font-size:36px}
+html.tt-pleno .tt-res-cuenta li{font-size:14px}
+html.tt-pleno .tt-res-nota{font-size:12px!important}

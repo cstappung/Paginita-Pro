@@ -30,6 +30,7 @@
     result(dato,prueba){const {prueba:p0,...resto}=dato||{};enviar({tipo:'resultado',...resto,partida:crypto.randomUUID(),prueba:prueba===undefined?p0:prueba});},
     // La partida a medias, en la cuenta (solo dentro de Juegos).
     guardarPartida(texto){enviar({tipo:'partida-guardar',d:texto||null,at:Date.now()});},
+    // cb(dato, error): error = true si la lectura falló (dato null no quiere decir «no hay nada»).
     pedirPartida(cb){if(!embebido){cb(null);return;}alPartida=cb;enviar({tipo:'partida-pedir'});},
     /* `pedirFantasma(cat, cb)`: cb(dato, motivo). dato = {nombre, puntos,
        tiempo, yo, d (la prueba como texto)} o null; motivo dice por qué no
@@ -82,7 +83,7 @@
     const d=e.data;
     if(d.tipo==='admin'){admin=!!d.admin;window.dispatchEvent(new CustomEvent('club-admin',{detail:{admin}}));return;}
     if(d.tipo==='tema'){document.documentElement.dataset.tema=d.oscuro?'oscuro':'claro';return;}
-    if(d.tipo==='partida'){const f=alPartida;alPartida=null;if(f)f(d.error?null:d.dato||null);return;}
+    if(d.tipo==='partida'){const f=alPartida;alPartida=null;if(f)f(d.error?null:d.dato||null,!!d.error);return;}
     if(d.tipo==='fantasma'){const l=alFantasma.get(d.categoria)||[];alFantasma.delete(d.categoria);for(const f of l)f(d.error?null:d.dato||null,d.error?'error':d.motivo||(d.dato?'':'vacia'));
       // nadie lo pidió: la página lo manda porque cambió el n.º 1 de la tabla (alguien batió el récord)
       if(!l.length&&!d.error)window.dispatchEvent(new CustomEvent('club-fantasma',{detail:{categoria:d.categoria,dato:d.dato||null,motivo:d.motivo||(d.dato?'':'vacia')}}));return;}

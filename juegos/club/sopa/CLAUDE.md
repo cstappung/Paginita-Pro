@@ -29,9 +29,18 @@ matter:
   account's `Club.storageKey`, and inside Juegos also in
   `users/<uid>/club/sopa` through `Club.guardarPartida`/`pedirPartida`, the
   same channel BBTAN saves its game in. `mezclaRacha` merges the two
-  copies: the one with the later `ult` wins, and `mejor` is the max of
-  both. So a streak follows the person to another device, and finishing
+  copies: the one with the later `ult` wins, `mejor` is the max of both,
+  and two copies on consecutive days join (`max(racha, otra.racha + 1)`).
+  So a streak follows the person to another device, and finishing
   today's puzzle elsewhere shows it solved here.
+- **The account is re-read before a finished daily is counted** (owner's
+  report, Dec 2026: the streak was lost when a daily was finished on another
+  device or later). `completa()` asks `pideNube` and uploads/sends the
+  `club-sopa-racha` result only after the answer (or 6 s); it is also read on
+  load, on returning to the tab and on a new Chile day. Nothing is uploaded
+  before one successful read (`nubeLeida`), and a failed read (`pedirPartida`'s
+  error flag) is not «the account is empty»: it used to overwrite the cloud
+  with a stale tab's day-1 streak.
 - **Ranking.** `club-sopa-racha` has `puntos` = the streak reached (the
   table keeps the best one) and `tiempo` = that day's time. The free tables
   are `club-sopa-(facil|medio|dificil)-(8|12|15)`, with `puntos` fixed to

@@ -1,4 +1,5 @@
-/* La Batalla ELO de Tetris Club (juegos/club/tetris/vs.js, versión 4):
+/* La Batalla ELO de Tetris Club (juegos/club/tetris/vs.js, versión 5; la 4
+   queda congelada y se sigue verificando):
    el emparejamiento no cambia al recargar, el ELO se mueve como se dice,
    la destreza de los bots sube con su ELO, y el verificador acepta una
    partida de verdad (y un abandono) y rechaza las tocadas. */
@@ -52,9 +53,42 @@ test('elo: la destreza de los bots sube con su ELO', () => {
     }
     antes = p;
   }
-  assert.deepEqual(TV.perfilElo(1200).piensa, [42, 72], '1200 es el Medio de antes');
-  assert.equal(TV.perfilElo(900).guarda, false);
-  assert.equal(TV.perfilElo(1000).guarda, true);
+  /* v5: la escalera es más larga. El Fácil de antes está en 1000, el Medio
+     en 2100 y el Difícil en 2600; en la v4 el Medio estaba en 1200. */
+  assert.deepEqual(TV.perfilElo(2100).piensa, [42, 72], '2100 es el Medio de antes');
+  assert.deepEqual(TV.perfilEloV4(1200).piensa, [42, 72], 'la v4 no cambia');
+  assert.equal(TV.perfilElo(1200).guarda, false);
+  assert.equal(TV.perfilElo(1300).guarda, true);
+  assert.equal(TV.perfilEloV4(900).guarda, false);
+  assert.equal(TV.perfilEloV4(1000).guarda, true);
+  /* Abajo apilan peor (pila < 0) y atacan menos coordinados (foco > 1000). */
+  assert.ok(TV.perfilElo(1000).pila < 0 && TV.perfilElo(1000).foco > 1000);
+  assert.equal(TV.perfilElo(3400).pila, 0); assert.equal(TV.perfilElo(3400).foco, 1000);
+  assert.equal(TV.perfilEloV4(1000).pila, undefined);
+  /* Nadie reacciona en menos de 200 ms (20 pasos de 10 ms). */
+  for (let e = 100; e <= 4000; e += 100) assert.ok(TV.perfilElo(e).piensa[0] >= 20, `piensa ≥ 200 ms en ${e}`);
+});
+
+test('elo: los bots de la v5 llegan hasta 3800 y los de la v4 hasta 2800', () => {
+  const v5 = TV.emparejamiento('alto', 3, 3900), v4 = TV.emparejamiento('alto', 3, 3900, 4);
+  assert.equal(v5.ver, 5); assert.equal(v4.ver, 4);
+  assert.ok(Math.max(...v5.bots.map(b => b.elo)) <= 3800 && Math.max(...v5.bots.map(b => b.elo)) > 2800);
+  assert.ok(Math.max(...v4.bots.map(b => b.elo)) <= 2800);
+});
+
+test('elo: las partidas de la v4 se siguen rehaciendo igual y el verificador las acepta', async () => {
+  const fx = require('./fixtures/tetris-elo-v4.json');
+  for (const { prueba, espera } of fx) {
+    assert.equal(prueba.v, 4);
+    const r = TV.rehace(prueba);
+    assert.ok(!r.error, r.error);
+    assert.equal(r.lugar, espera.lugar); assert.equal(r.nuevo, espera.nuevo); assert.equal(r.pasos, espera.pasos);
+    const dato = { categoria: 'club-tetris-elo', puntos: espera.nuevo, tiempo: prueba.j + 1, partida: 'fx' };
+    assert.equal(await VT.verifica(dato, prueba, { uid: prueba.u }), null);
+    /* La misma prueba leída como v5 no da lo mismo: otros bots. */
+    const r5 = TV.rehace({ ...prueba, v: 5 });
+    assert.ok(r5.error || r5.pasos !== espera.pasos || r5.nuevo !== espera.nuevo);
+  }
 });
 
 test('elo: la furia empieza al minuto y sube hasta el triple', () => {
@@ -87,7 +121,7 @@ test('elo: una batalla se rehace igual y el verificador la acepta', async () => 
   const { g, fin, k } = juega('cuenta-ver', 3, 1100);
   const res = g.resultado(fin.gano);
   const prueba = JSON.parse(JSON.stringify(g.prueba({ w: g.m.k * 10, k })));
-  assert.equal(prueba.v, 4); assert.equal(prueba.m, 'elo'); assert.equal(prueba.j, 3); assert.equal(prueba.r, 1100);
+  assert.equal(prueba.v, 5); assert.equal(prueba.m, 'elo'); assert.equal(prueba.j, 3); assert.equal(prueba.r, 1100);
   const r = TV.rehace(prueba);
   assert.ok(!r.error, r.error);
   assert.equal(r.lugar, res.lugar); assert.equal(r.nuevo, res.nuevo);

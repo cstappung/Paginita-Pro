@@ -2489,6 +2489,10 @@ async function guardaClub(categoria, uid, dato, prueba) {
       : previa && (previa.puntos > dato.puntos || previa.puntos === dato.puntos && previa.tiempo <= dato.tiempo)) return { committed: false };
     await fb.guardarPruebaSolo(categoria, uid, dato.partida, VERIFICADORES[juego].PRUEBA, textoPrueba(pruebaGuardable(juego, prueba)) || "").catch(e => {
       if (!/permission/i.test(String(e && (e.code || e.message)))) throw e;
+      /* Se sigue (un reintento de la misma partida ya la tiene escrita y la
+         regla no deja reescribirla), pero queda dicho: si la fila también se
+         rechaza, el aviso de «faltan publicar las reglas» viene de aquí. */
+      console.warn("[club] la prueba no se pudo escribir", categoria, dato.partida, e && (e.code || e.message));
     });
     /* El ELO escribe una fila por partida: se queda solo la prueba de la última. */
     if (VERIFICADORES[juego].UNA_PRUEBA || esEloClub(categoria)) {

@@ -164,7 +164,7 @@ Rules that keep it provable:
   (`tests/logros.test.cjs`). Tests: `colabtex/tests/tetris-vs.test.cjs`.
 - The room's waiting screen and manual point to it («¿Sin rivales?…»).
 
-## Batalla ELO (`club-tetris-elo`, vs.js version 4, December 2026)
+## Batalla ELO (`club-tetris-elo`, vs.js versions 4–5, December 2026)
 
 Replaced VS Bots' three difficulties (their tables are hidden from `SOLO` in
 `ranks.js`, and their `v:1`–`v:3` proofs still verify: **v4 froze nothing,
@@ -183,10 +183,25 @@ it only added**). Anti-cheat details: `docs/antitrampas/tetris.md`.
   Muralla and Caótico) and name, and the ELO for each place. Reloading shows
   the same battle; the verifier recomputes the salt (`salElo`). Do not add
   anything random to it.
-- **Bot skill comes from its ELO**: `perfilElo` interpolates every field of
-  the profile between `ANCLAS` (800 = old Fácil, 1200 = Medio, 1600 =
-  Difícil), integers only. Measured with a bot as the player: a 1400 player
-  against 1000 bots wins ~90 %, a 700 one ~0 %; battles last ~75–110 s.
+- **Bot skill comes from its ELO**: `perfilElo(elo, ver)` interpolates every
+  field of the profile between anchors, integers only. **Two frozen
+  ladders**: v4 (`ANCLAS`, 800 = old Fácil, 1200 = Medio, 1600 = Difícil,
+  bots up to 2800) and **v5** (`ANCLAS_V5`, the default since Dec 2026: 400 /
+  1000 / 1600 / 2100 / 2600 / 3000 / 3400, with 1000 = old Fácil, 2100 = Medio,
+  2600 = Difícil, bots up to 3800). v5 came from a real player stuck at ~1050
+  after 20 games who should reach ~2000: v4's ladder was too short. v5 also
+  adds two fields v4 lacks (so v4 replays unchanged): `pila` (−70 → 0, added to
+  the stack penalty: low bots leave holes and stack higher) and `foco` (1700 →
+  1000, ‰ on `repiensa`: low bots re-pick targets less often, so they gang up
+  far less). **Any change to bot decisions = a v6, with v4 and v5 frozen**
+  (`VERSIONES_ELO`, the verifier accepts every listed one; a pending result
+  in localStorage may still be v4). Fixture: `tests/fixtures/tetris-elo-v4.json`.
+- **Human-likeness, measured (scratchpad `analiza.cjs`, Dec 2026)**: v4 at
+  800–1050 had ≥2 bots on the human 39–52 % of the time (random is 26 %),
+  which read as "they organize". v5: 13–30 % at every ELO. No bot reacts
+  under 200 ms (`piensa[0] ≥ 20` steps, tested). ~0.9 PPS / ~10 APM at 2000,
+  ~1.5 PPS / ~21 APM at 2600 (good human club players, not superhuman). A v4
+  1050-level proxy breaks even around 1900–2000 in v5.
 - **ELO maths**: pairwise against each bot (1 if it fell before you, ½ same
   step, 0 after) minus `esperado` (logistic on 400, a ‰ table rounded once,
   so `Math.pow`'s last bit never matters), × K/3 with K = 80 / 56 / 40 by
@@ -204,6 +219,16 @@ it only added**). Anti-cheat details: `docs/antitrampas/tetris.md`.
   (or the same with another ELO); a row behind means local results are still
   pending. «Batallar» stays disabled until the cloud answered. Guests and the
   standalone page keep the ELO only in localStorage and send nothing.
+- **Between battles** (`terminaElo`, `pintaSiguiente`, `autoPaso`): the end
+  overlay (`#capa.resultado`, inside the pit, so it shows in fullscreen too)
+  counts the ELO up, shows the rank and bar, and **the account per bot**
+  (`resultadoElo().porBot`: fell before / with / after you, its ELO, its
+  contribution `K·(s−esp)/3`, one decimal; the rounded sum is the change),
+  expected vs actual wins and K; then the **next battle** (rivals and ±ELO
+  per place, from the same `emparejamiento`) with a countdown on the button:
+  it starts by itself after `AUTO_MS` (8 s) unless «Empezar sola» is
+  unchecked (`elo.auto`). The countdown stops on pause, hidden tab, key
+  configuration or mode change.
 - Screen: the ELO panel (rank by 200 points: Hierro … Leyenda, stats, the
   three rivals and the ELO per place) hides while playing; the battle bar
   adds players standing and the furia; the big stamp (`#sello`, K.O. and

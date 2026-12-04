@@ -330,7 +330,7 @@
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (W.inb(x + i, y + j) && W.bAt[W.idx(x + i, y + j)] >= 0) return 'pegada a un edificio';
     return null;
   };
-  Dz.movible = n => !!(n && !n.gone && !n.temp && !n.calzada && (n.id < W.ORIG.n.length || n.planta) && moverDestinoOk(n.x, n.y));
+  Dz.movible = n => !!(n && W.ORIG && !n.gone && !n.temp && !n.calzada && (n.id < W.ORIG.n.length || n.planta) && moverDestinoOk(n.x, n.y)); // sin W.ORIG (el mar) no hay nada que mover
   Dz.movibles = function (x0, y0, x1, y1) {
     const out = [];
     for (let y = Math.min(y0, y1); y <= Math.max(y0, y1); y++) for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) {

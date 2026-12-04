@@ -77,16 +77,26 @@ compares open bounties. `watchLogros` reads `cazas` whole (`NODOS_MONEDAS`
   cartel row, and its top banner takes the screen: a golden `jg-cz-velo`
   dims the page (click closes) while coins rain over everything. Coins of
   the rain need `position:absolute` or they line up as text.
+- **Every big notice is capped per account, not per browser** (owner's
+  rule): each one shows at most `VECES_MAX` (2) times to an account, at most
+  once per tab visit, and never once it is older than `VIEJO_MS` (3 days).
+  The count lives in `users/<uid>/avisosCaza/<clave>` = `{n, at}`
+  (`fb.leerAvisosCaza`/`anotaAvisosCaza`, owner-only node, **no rules
+  change**), read once per account before any notice shows, and entries past
+  3 days are pruned on each write. Keys: `b-<bounty id>` (wanted poster),
+  `r-<bounty id>` (payout), the notice id `cz-…`/`cg-…` (top banner). The
+  wanted poster used to show on every visit for as long as the bounty stayed
+  open, which can be weeks.
 - **Top banner** (`anuncia`): a bounty or a payout of Gran or more drops in
-  from the top of the screen, once per browser (`localStorage
-  jg.cz.anuncios`) and only while under 10 min old; legendaria adds a white
-  flash and a coin shower (`lluvia`). It waits while a poster is open.
-- **The wanted person sees a poster on entering** (`avisaBuscado`), a card that slams in with flash, shockwave and a coin
-  fountain from behind it: once per
-  session (`sessionStorage jg.cz.buscado.<uid>`), and again when a new bounty
-  lands on them. The winner sees «¡RECOMPENSA COBRADA!» (`avisaResultados`,
-  `localStorage jg.cz.res.<uid>`); refunds and «X cobró tu cacería» are coin
-  toasts. Only in menu views (`puedeMostrar`), never over a game or the
+  from the top of the screen, only while under 10 min old (and the cap
+  above); legendaria adds a white flash and a coin shower (`lluvia`). It
+  waits while a poster is open.
+- **The wanted person sees a poster on entering** (`avisaBuscado`), a card
+  that slams in with flash, shockwave and a coin fountain from behind it,
+  while some bounty on them has not been seen twice and is under 3 days old;
+  the poster shows everything on them and counts each fresh bounty as seen.
+  The winner sees «¡RECOMPENSA COBRADA!» (`avisaResultados`, same cap);
+  refunds and «X cobró tu cacería» are coin toasts, shown once. Only in menu views (`puedeMostrar`), never over a game or the
   castigo; `render()` calls `cazas.revisa()` to catch up.
 - **Auto-claim**: on every data arrival the tab claims what its row beats
   (`porReclamar`), and the publisher's tab claims refunds of vanished
