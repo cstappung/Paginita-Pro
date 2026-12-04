@@ -604,6 +604,17 @@ function pool() {
     chispas([[68, 40, 2.4, 1.5, 0], [68, 160, 2, 1.9, -.5], [68, 280, 2.4, 1.7, -.9]], "#d1fae5");
 }
 
+function topo() {
+  /* Tierra de madriguera, ojos que asoman de los agujeros y la llave del técnico. */
+  const hoyo = i => `<ellipse rx="6.4" ry="3.6" fill="#1a1006"/>` + an("pp", 2.6, `<circle cx="-1.8" cy="-.6" r="1.1" fill="#fef08a"/><circle cx="1.8" cy="-.6" r="1.1" fill="#fef08a"/>`, n1(-i * .55));
+  const llave = `<path d="M-7 1.4L3-1.4" stroke="#cbd5e1" stroke-width="2.4" stroke-linecap="round"/><path d="M3-1.4C3-4 6-5.4 8-4L6-2L7 0L9-1C9.6 1.6 7 3.4 4.4 2.4Z" fill="#cbd5e1" stroke="#475569" stroke-width=".6"/>`;
+  const rayo = `<path d="M1-6L-3 1H0L-1 6L3-1H0Z" fill="#fde047" stroke="#a16207" stroke-width=".6" stroke-linejoin="round"/>`;
+  return aro(60, "#5b3a1a", 17) + aro(51.5, "#2f1d0b", 2) + aro(68.5, "#1f9e74", 2.2) +
+    cada(5, (i, a) => en(60, a + 18, hoyo(i), a + 18)) +
+    en(67, 180, an("b", 1.8, llave)) + en(66, 0, an("hx", 1.4, rayo)) +
+    chispas([[68, 70, 2.2, 1.6, 0], [68, 250, 2.2, 1.9, -.6]], "#a7f3d0");
+}
+
 function monedas() {
   const moneda = (i) => an("v", 1.8, `<circle r="5.6" fill="#ffd84d" stroke="#8a6100" stroke-width="1"/><circle r="4" fill="none" stroke="#fff3b0" stroke-width=".6"/>` + tx("$", 6, "#8a6100"), n1(-i * .3));
   return aro(60, "#b8860b", 17) + aro(52.5, "#fff3b0", 1.4) + aro(67.5, "#6b4a00", 1.4) +
@@ -1181,7 +1192,7 @@ const DIBUJOS = {
   tcuadritos: cuadritos, treversi: reversi, tgato: gato, torbita: orbita, tcadena: cadena, tflip: flip, tcacho: cacho,
   tuno: uno, tcatan: catan, tpresidente: presidente, tspicy: spicy, tworms: worms, tyemas: yemas,
   tzombis: zombis, tclue: clue, tajedrez: ajedrez, tmonedas: monedas, tprodrop: prodrop, tsudoku: sudoku, tfanal: fanal, tboxhead: boxhead, thaxball: haxball, tbt3: bt3, ttulones: tulones, tatasco: atasco, taleteo: aleteo, tdosmil: dosmil,
-  tmetrorush: metrorush, ttrigon: trigon, tprotiles: protiles, thero: hero, tmemazo: memazo, tpool: pool,
+  tmetrorush: metrorush, ttrigon: trigon, tprotiles: protiles, thero: hero, tmemazo: memazo, tpool: pool, ttopo: topo,
   cometa, vortice, sakura, plasma, mariposas,
   calabazas, murcielagos, telarana, fantasmas, caldero, parca, reycalabaza,
   luces, gorro, bastones, acebo, reno, globonieve, trineo, angel, envuelto

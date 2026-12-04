@@ -506,6 +506,44 @@ const REGLAS = {
       ["Lo que no se ve", "La pantalla no dice quién falta por calificar, porque el que no califica es el autor. El registro de la partida sí lleva quién escribió cada meme: quien abra las herramientas del navegador lo puede ver. Es un juego entre amigos."]
     ]
   },
+  topo: {
+    lema: "Deducción social por rondas: de 4 a 10 en la Planta Ohm, con uno o dos topos entre los técnicos.",
+    secciones: [
+      ["Los papeles", lista([
+        "Al empezar, cada pantalla recibe una carta en secreto: <b>🔧 técnico</b> o <b>🕳️ topo</b>. Hay un topo; con siete o más, si la sala lo pidió, dos (y ni ellos saben quién es el otro).",
+        "Nadie reparte: las cartas se barajan con un candado de cada uno (póquer mental), así que ni quien abrió la sala sabe quién es el topo.",
+        "Cada técnico tiene tareas (2, 3 o 4, según la sala) en salas concretas, marcadas con ★ en el mapa. El topo también ve unas, pero solo para fingir."
+      ])],
+      ["Cómo gana cada uno", lista([
+        "<b>Los técnicos</b>: si se completan todas las tareas de la planta, o si expulsan a todos los topos.",
+        "<b>Los topos</b>: si igualan en número a los técnicos vivos, o si el <b>generador</b> se funde."
+      ])],
+      ["Una ronda", lista([
+        "Todos eligen a la vez y en secreto <b>a qué sala van</b>: la misma o una vecina (arriba, abajo, a los lados). Se empieza en el Comedor.",
+        "En la sala elegida, el técnico puede <b>hacer su tarea</b> (un minijuego corto) si tiene una ahí, o solo vigilar.",
+        "El topo puede <b>atacar</b> a alguien, <b>sabotear el generador</b>, fingir una tarea o nada. Además puede moverse por los <b>ductos 🕳</b> entre las cuatro esquinas.",
+        "Cuando todos han elegido se abre el informe: <b>cuántas personas hubo en cada sala y cuántas tareas se hicieron en cada una</b>. Nunca quién. La bitácora guarda esas cuentas ronda a ronda."
+      ])],
+      ["Atacar", lista([
+        "El topo elige a una persona. Cae si esa ronda está en la sala del topo <b>o en una vecina</b>; el cuerpo queda en la sala donde estaba ella.",
+        "Si no estaba al alcance, el ataque <b>falla</b> y todos ven que alguien la atacó y desde qué sala (pero no quién). Atacar al otro topo también falla, y nadie sabe por qué.",
+        "No se puede atacar en la primera ronda ni en la ronda que sigue a una muerte.",
+        "Quien cae se vuelve <b>fantasma 👻</b>: sigue haciendo una tarea pendiente por ronda desde cualquier sala, pero no vota ni habla en el chat."
+      ])],
+      ["El generador", lista([
+        "Desde la segunda ronda el topo puede sabotearlo (y luego debe esperar cuatro rondas para repetir).",
+        "Para repararlo tiene que haber <b>dos personas a la vez en el Generador</b> en alguna de las dos rondas siguientes. Si no, se funde y ganan los topos."
+      ])],
+      ["Reuniones y votos", lista([
+        "Hay reunión al acabar una ronda con un cuerpo, o si alguien pulsó <b>🚨 Reunión de emergencia</b> (una por persona y partida).",
+        "Se discute en el chat de la sala y cada vivo vota en secreto a alguien o <b>salta</b>. Solo se publica cuántos votos sacó cada uno.",
+        "Se expulsa a quien saque más votos que nadie y que «saltar». Un empate no expulsa.",
+        "Tras una expulsión se cuentan los topos que quedan (cada pantalla dice en secreto si es topo y solo se publica la suma): así se sabe si el expulsado era topo."
+      ])],
+      ["Deducir", "La gracia está en cruzar lo que dice cada uno con las cuentas: si dos dicen que estuvieron solos en una sala donde hubo una persona, uno miente. Si alguien dice que pasó de una esquina a la opuesta, solo pudo hacerlo por un ducto."],
+      ["Lo que no se ve, dicho", "Nadie puede comprobar a media partida que la jugada de otro respete las reglas, porque nadie la ve. Al acabar, cada pantalla revela su semilla y la partida se rehace entera: si alguien hizo trampa (moverse donde no podía, anotarse una tarea que no tenía, mentir en el censo o al responder un ataque), sale en rojo arriba del mapa. Quien recargue la página no pierde nada: su pantalla rehace lo que eligió a partir del registro."]
+    ]
+  },
   spicy: {
     lema: "Faroles picantes: de 2 a 6 jugadores, gana quien consiga dos trofeos.",
     secciones: [
