@@ -54,13 +54,30 @@ const PATINADOR = (c, bufanda) => svg("0 0 20 34", `<circle cx="10" cy="5" r="3.
   `<path d="M7 9C7 8 13 8 13 9L14 19H6Z" fill="${c}"/><path d="M7.4 9.6L14 11L17 9" stroke="${bufanda}" stroke-width="1.6" fill="none" stroke-linecap="round"/>` +
   `<path d="M7 10L2 15M13 10L18 13" stroke="${c}" stroke-width="2" stroke-linecap="round"/>` +
   `<path d="M8 19L6 26L3 30M12 19L14 25L17 28" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round" fill="none"/><path d="M1 31H7M15 29.4L20 27" stroke="#cbd5e1" stroke-width="1" stroke-linecap="round"/>`);
-const TRINEO_SIL = svg("0 0 120 30", `<g fill="#0b1026">` +
-  `<path d="M2 22H34C38 22 40 18 38 15" fill="none" stroke="#0b1026" stroke-width="1.6" stroke-linecap="round"/>` +
-  `<path d="M4 20V12C4 9 7 8 9 10L11 13H26C29 13 31 11 31 8H33C33 15 30 19 25 19H6Z"/>` +
-  `<circle cx="8" cy="5" r="5"/><path d="M15 13V7C15 4 18 3 20 4C22 3 24 5 23 7L22 13Z"/><circle cx="21" cy="1.6" r="2.6"/>` +
-  [44, 60, 76, 92].map(x => `<path transform="translate(${x} 10)" d="M-6 2C-6-1-3-2 1-2C5-2 7-1 7 1C7 3 5 4 1 4C-3 4-6 4-6 2ZM-5 3L-8 8M-3 4L-4 8M3 4L6 7M5 3L8 6M6 0L9-4C10-5 12-5 12-3L11-1ZM9-4L8-8M10-4L12-8M8-7L6-8M11.6-6.6L13.6-7" stroke="#0b1026" stroke-width="1" stroke-linecap="round"/>`).join("") +
-  `<path d="M31 10L38 12M38 12C44 10 52 10 92 9" fill="none" stroke="#0b1026" stroke-width=".7"/></g>` +
-  `<circle cx="104" cy="5.6" r="1.6" fill="#ef4444"/>`);
+/* El trineo de cerca (Vuelo de Nochebuena), en silueta contra la luna:
+   cada pieza es su propio SVG quieto y lo que se mueve es la caja HTML que
+   lo lleva. Las patas del reno son dos SVG más (`.pa`, estiradas; `.pb`,
+   recogidas) y lo que galopa es la caja que alterna cuál se ve. */
+const SIL = "#0b1026";
+const TRINEO = svg("0 -6 44 32", `<g fill="${SIL}">` +
+  `<path d="M1 23H34C38 23 40 19 38 16" fill="none" stroke="${SIL}" stroke-width="1.6" stroke-linecap="round"/><path d="M8 21V23M28 20V23" stroke="${SIL}" stroke-width="1.2"/>` +
+  `<path d="M3 21V12C3 9 6 8 8 10L10 13H27C30 13 32 11 32 8H34C34 15 31 20 26 20H5Z"/>` +
+  `<circle cx="8" cy="5" r="5.4"/><path d="M6 0L8-2.4L10 0Z"/>` +
+  `<path d="M14 13V7C14 4 17 3 19 4C21 3 23 5 22 7L21 13Z"/><circle cx="19.6" cy="1.4" r="2.6"/><path d="M17 0.6C17.4-3.4 21.4-4.6 23.6-2.4L25.6-1.2L23.4-.6L22 .4Z"/><circle cx="26" cy="-1" r="1.1"/>` +
+  `<path d="M19 6.6C21 9.6 22.4 10 24 9.4" fill="none" stroke="${SIL}" stroke-width="1.6" stroke-linecap="round"/></g>`);
+const BRAZO = svg("0 0 10 4", `<path d="M1 2H8" stroke="${SIL}" stroke-width="1.8" stroke-linecap="round"/><circle cx="8.6" cy="2" r="1.3" fill="${SIL}"/>`);
+const RENO = svg("0 -6 32 30", `<g fill="${SIL}">` +
+  `<path d="M5 10C5 7 9 6 15 6C20 6 23 7 23 10C23 13 20 14 15 14C9 14 5 13 5 10Z"/>` +
+  `<path d="M20 8L24 2C25 0 28 0 28.5 2L27.4 4.4L29.6 5.4C30.2 6.4 29.2 7.2 28 6.8L25.6 6.6L23 11Z"/><path d="M5.4 9L2 7.2L3.6 10.6Z"/></g>` +
+  `<path d="M25 1L23-4M24-1.6L21.4-3.2M26.6 .6L28-4.6M27.6-2.4L30.2-3.6M23-4L22.6-5.6M28-4.6L29.4-5.6" stroke="${SIL}" stroke-width=".9" stroke-linecap="round" fill="none"/>` +
+  `<path d="M22 8.6L23.6 12.6" stroke="#facc15" stroke-width="1.1"/><circle cx="23.8" cy="13" r=".9" fill="#facc15"/>`);
+const PATAS = d => svg("0 -6 32 30", `<g stroke="${SIL}" stroke-width="1.5" stroke-linecap="round" fill="none">${d.map(x => `<path d="${x}"/>`).join("")}</g>`);
+const PASO_A = PATAS(["M21 12L26 16L28.4 15.2", "M19.4 12.6L23.4 18", "M8 12L3 15L.8 14.2", "M9.6 12.6L6 18"]);
+const PASO_B = PATAS(["M21 12L22.4 16L20.4 19", "M19.4 13L19 17L17.4 19.4", "M8 12.4L9 16.4L11 19", "M9.6 13L11 17L12.6 19.4"]);
+/* Dónde va cada reno en el grupo del vuelo (% del grupo) y cómo se reparten
+   las riendas: del pescante del trineo al pecho de cada uno. */
+const RENOS = [[34, 24], [50, 18], [66, 12], [82, 6]];
+const RIENDAS = [[23, 52]].concat(RENOS.map(([x, y]) => [x + 9.6, y + 28]));
 
 /* ---- Pueblo nevado ---- */
 const PINO = (x, y, k, c = "#0f2a1d") => `<path transform="translate(${x} ${y}) scale(${k})" d="M0-22L-7-11H-4L-10-2H-5L-12 7H12L5-2H10L4-11H7Z" fill="${c}"/><path transform="translate(${x} ${y}) scale(${k})" d="M0-22L-3-16L0-17L3-16ZM-7-11L-3-10L-1-12M10-2L6-1L4-3M-12 7L-6 5L-3 7" fill="#f8fafc" stroke="#f8fafc" stroke-width=".8" stroke-linejoin="round"/>`;
@@ -126,17 +143,6 @@ const POLO = `<path d="M0 66L40 44L70 58L110 30L150 56L190 40L230 60L270 34L310 
   `<rect x="70" y="62" width="22" height="14" fill="#2a1a10"/><path d="M66 63L81 52L96 63Z" fill="#f8fafc"/><rect class="nvf-vent" x="76" y="66" width="6" height="5" fill="#fcd34d"/>` +
   PINO(20, 86, 1.3, "#0a1f17") + PINO(46, 90, 1, "#0a1f17") + PINO(140, 88, 1.2, "#0a1f17") + PINO(220, 86, 1.4, "#0a1f17") + PINO(372, 88, 1.3, "#0a1f17");
 
-/* ---- Vuelo de Nochebuena ---- */
-const ALDEA = `<path d="M0 70C90 64 180 68 260 64S360 62 400 66V100H0Z" fill="#c9d8ee"/>` +
-  `<g fill="#1a2140"><rect x="20" y="66" width="30" height="18"/><rect x="120" y="60" width="60" height="24"/><rect x="146" y="44" width="10" height="18"/><rect x="230" y="64" width="36" height="20"/><rect x="300" y="60" width="44" height="24"/><rect x="314" y="44" width="16" height="18"/></g>` +
-  `<g fill="#f8fafc"><path d="M16 67L35 55L54 67Z"/><path d="M114 61L150 40L186 61Z"/><path d="M226 65L248 52L270 65Z"/><path d="M296 61L322 46L348 61Z"/><path d="M312 45L322 38L332 45Z"/></g>` +
-  `<g class="nvf-vent" fill="#fcd34d"><rect x="27" y="71" width="6" height="5"/><rect x="38" y="71" width="6" height="5"/><rect x="128" y="66" width="8" height="7"/><rect x="146" y="66" width="8" height="7"/><rect x="164" y="66" width="8" height="7"/><rect x="146" y="74" width="8" height="10" fill="#f59e0b"/><rect x="238" y="70" width="7" height="6"/><rect x="252" y="70" width="7" height="6"/><rect x="308" y="66" width="8" height="8"/><rect x="328" y="66" width="8" height="8"/></g>` +
-  /* El poste del Polo Norte, a rayas, con su letrero. */
-  `<rect x="86" y="44" width="4" height="40" fill="#f8fafc"/><path d="M86 48L90 46M86 54L90 52M86 60L90 58M86 66L90 64M86 72L90 70M86 78L90 76" stroke="#dc2626" stroke-width="2.2"/><circle cx="88" cy="43" r="3" fill="#facc15"/>` +
-  `<rect x="90" y="52" width="20" height="6" rx="1" fill="#7c2d12"/>` +
-  `<path d="M0 84C90 78 200 84 300 80S380 80 400 82V100H0Z" fill="#eef4fb"/>` +
-  PINO(200, 86, 1.1) + PINO(286, 88, .9) + PINO(370, 88, 1.2) + PINO(6, 90, 1);
-
 /* ---- Nochebuena (el premio con los trece) ---- */
 const ARBOL = `<path d="M0 86C100 80 300 80 400 86V100H0Z" fill="#e2e8f0" opacity=".9"/>` +
   `<path d="M200 10L178 34H188L168 54H180L156 76H244L220 54H232L212 34H222Z" fill="#14532d" stroke="#052e16" stroke-width=".8"/>` +
@@ -178,8 +184,16 @@ export const ESCENAS_NV = {
   })(),
   boreal: `<i class="nvf-aurora"></i><i class="nvf-aurora a2"></i><i class="nvf-aurora a3"></i><i class="nvf-fugaz"></i><i class="nvf-polar"></i>` +
     caja(POLO) + `<i class="nvf-nieve n2"></i>`,
-  polonorte: `<i class="nvf-aurora a2 tenue"></i>` + luna("l-polo") + `<i class="nvf-trineo">${TRINEO_SIL}</i>` +
-    caja(ALDEA, humo(151, 40, -.8)) + nieve,
+  polonorte: `<i class="nvf-aurora a2 tenue"></i><i class="nvf-fugaz"></i>` + luna("l-vuelo") +
+    `<i class="nvf-nube"></i>` +
+    Array.from({ length: 6 }, (_, i) => `<i class="nvf-magia" style="--x:${8 + i * 15}%;--y:${8 + (i * 37) % 46}%;--r:-${(i * .7).toFixed(1)}s"></i>`).join("") +
+    `<i class="nvf-vuelo">` +
+      `<i class="nvf-estela">${Array.from({ length: 12 }, (_, i) => `<b style="--r:-${(i * .25).toFixed(2)}s;--y:${((i * 7) % 5 - 2) * .9}cqh;--k:${.6 + (i * 3 % 5) * .15}"></b>`).join("")}</i>` +
+      `<svg class="nvf-riendas" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M${RIENDAS.map(p => p.join(" ")).join("L")}" fill="none" stroke="#0b1026" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>` +
+      `<i class="nvf-trineo2">${TRINEO}<i class="nvf-brazo">${BRAZO}</i></i>` +
+      RENOS.map(([x, y], i) => `<i class="nvf-reno${i === 3 ? " rodolfo" : ""}" style="left:${x}%;top:${y}%;--r:-${(i * .17).toFixed(2)}s">${RENO}<i class="pa">${PASO_A}</i><i class="pb">${PASO_B}</i></i>`).join("") +
+    `</i>` +
+    `<i class="nvf-nube n2"></i>`,
   nochebuena: `<i class="nvf-rayos"></i>` + caja(ARBOL,
     `<i class="nvf-estrella" style="${en(200, 9)}"></i>` + FOCOS_ARBOL.map(([x, y], i) => foco(x, y, i, 1.1)).join("") +
     `<i class="nvf-resplandor b" style="${en(200, 84)}"></i>`) + nieve

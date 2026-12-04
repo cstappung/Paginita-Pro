@@ -1089,10 +1089,10 @@ function trineo() {
      Parca, se lleva puesto), y por fuera el trineo con sus cuatro renos —Rodolfo delante,
      con la nariz encendida— que da la vuelta entera dejando una estela de
      polvo de estrellas. Detrás, noche azul y un anillo de oro. */
-  const equipo = en(76, 0, `<g transform="rotate(-90) scale(1.5)">${TRINEO}</g>`, 90) +
-    [17, 32, 47, 62].map((a, i) => en(76, a, `<g transform="rotate(-90) scale(1.3)">${RENO_T(i === 3, n1(-i * .12))}</g>`, a + 90)).join("") +
-    `<path d="${arco(73, 4, 64)}" fill="none" stroke="#facc15" stroke-width=".6" opacity=".85"/>`;
-  const estela = Array.from({ length: 14 }, (_, i) => en(76 + (i % 3 - 1) * 2.6, -8 - i * 8, an("t", n1(.6 + (i % 3) * .25), i % 2 ? chispa(n1(3 - i * .15), "#fde68a") : `<circle r="${n1(1.5 - i * .07)}" fill="#fff"/>`, n1(-i * .09)))).join("");
+  const equipo = en(75, 0, `<g transform="rotate(-90) scale(1.3)">${TRINEO}</g>`, 90) +
+    [16, 29, 42, 55].map((a, i) => en(75, a, `<g transform="rotate(-90) scale(1.12)">${RENO_T(i === 3, n1(-i * .12))}</g>`, a + 90)).join("") +
+    `<path d="${arco(73, 4, 57)}" fill="none" stroke="#facc15" stroke-width=".6" opacity=".85"/>`;
+  const estela = Array.from({ length: 14 }, (_, i) => en(75 + (i % 3 - 1) * 2.6, -8 - i * 8, an("t", n1(.6 + (i % 3) * .25), i % 2 ? chispa(n1(3 - i * .15), "#fde68a") : `<circle r="${n1(1.5 - i * .07)}" fill="#fff"/>`, n1(-i * .09)))).join("");
   /* La barba: rizos grandes que siguen el arco de abajo, por fuera de la
      cara, y el bigote que se curva justo debajo de la nariz. */
   let rizos = "", rizos2 = "";

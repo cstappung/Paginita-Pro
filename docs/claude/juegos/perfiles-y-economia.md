@@ -266,6 +266,15 @@ holds; what is new:
   purchases and gifts («🎁 Regalo de Navidad · …»).
 - Name clash trap: `monedas.js` is concatenated with `motor.js` in tests,
   and `motor.js` already exports `jugadoresDe`, hence `cuentasEconomia`.
+- **Vuelo de Nochebuena (the Mítico background) must keep the sleigh on
+  screen.** A blind comparison with the Halloween set rated the first
+  version, a village with a small sleigh that crossed now and then, the
+  worst item of both sets. Now the team flies in silhouette in front of
+  the moon (`.nvf-vuelo`, sized in cqh like the moon so they always
+  overlap), and the clouds pass underneath. The reindeer's two leg poses
+  are separate SVGs inside HTML boxes (`.pa`/`.pb`), and the gallop
+  alternates the boxes, never anything inside the SVG. The cloud strips
+  move a whole number of tiles (`--t`) so the loop has no seam.
 
 **The ranking is written by each player about themselves.** `ranks/<juego>/<uid>`
 is the only row a browser may touch, so the table is the sum of what each one

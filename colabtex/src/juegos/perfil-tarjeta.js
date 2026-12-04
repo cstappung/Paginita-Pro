@@ -140,7 +140,7 @@ export const FONDOS = [
   { id: "taller", n: "Taller de los duendes", oscuro: true, anim: true, nv: true, req: { tienda: true }, css: () => "radial-gradient(ellipse at 30% 20%, #fde68a44, transparent 55%), linear-gradient(180deg, #2a1a10 0%, #4a2c17 55%, #6b3f1f 100%)" },
   { id: "patinaje", n: "Pista de hielo", oscuro: true, anim: true, nv: true, req: { tienda: true }, css: () => "radial-gradient(ellipse at 50% 100%, #bae6fd88, transparent 55%), linear-gradient(180deg, #0c1a3a 0%, #23407a 55%, #7aa7d6 100%)" },
   { id: "boreal", n: "Aurora del Polo Norte", oscuro: true, anim: true, nv: true, req: { tienda: true }, css: () => "radial-gradient(ellipse at 50% 0%, #10b98144, transparent 60%), linear-gradient(180deg, #020617 0%, #0b1f3a 55%, #12355b 100%)" },
-  { id: "polonorte", n: "Vuelo de Nochebuena", oscuro: true, anim: true, nv: true, req: { tienda: true }, css: () => "radial-gradient(circle at 64% 40%, #fef3c777, transparent 42%), linear-gradient(180deg, #050a24 0%, #14215a 55%, #2c3f86 100%)" },
+  { id: "polonorte", n: "Vuelo de Nochebuena", oscuro: true, anim: true, nv: true, req: { tienda: true }, css: () => "radial-gradient(circle at 62% 46%, #fef3c766, transparent 44%), linear-gradient(180deg, #050a24 0%, #14215a 55%, #2c3f86 100%)" },
   { id: "nochebuena", n: "Nochebuena", oscuro: true, anim: true, nv: true, req: { coleccion: 13, t: "nv" }, css: () => "radial-gradient(ellipse at 50% 100%, #fbbf2444, transparent 60%), linear-gradient(180deg, #06051c 0%, #1a1046 55%, #3b1a3f 100%)" }
 ];
 

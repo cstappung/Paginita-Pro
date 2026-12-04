@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<script src="i18n.js?v=202612040026"></script>
+<script src="i18n.js?v=202612040032"></script>
 <script src="juegos/audio/mando.js?v=mando-2"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Juegos — Paginita Pro</title>
@@ -4331,7 +4331,7 @@ html[data-tema=oscuro] .jg-campo textarea{background:var(--os-sup2);border-color
 .nvf-luna{width:var(--l,28cqh);height:var(--l,28cqh);border-radius:50%;background:radial-gradient(circle at 62% 38%,#0000000f 0 9%,transparent 10%),radial-gradient(circle at 38% 64%,#0000000c 0 7%,transparent 8%),radial-gradient(circle at 36% 34%,#fff,#f1f5f9 58%,#cbd5e1);box-shadow:0 0 5cqh 1cqh #e0f2fe55}
 .nvf-luna::after{content:"";position:absolute;inset:-50%;border-radius:50%;background:radial-gradient(circle,#e0f2fe40,transparent 62%);animation:hfRespira 6s ease-in-out infinite}
 .nvf-luna.l-nev{right:8%;top:8%}
-.nvf-luna.l-polo{--l:84cqh;right:9%;top:4%;background:radial-gradient(circle at 62% 38%,#0000000f 0 9%,transparent 10%),radial-gradient(circle at 38% 66%,#0000000d 0 7%,transparent 8%),radial-gradient(circle at 72% 70%,#0000000a 0 5%,transparent 6%),radial-gradient(circle at 38% 34%,#fffbeb,#fef3c7 55%,#fcd34d);box-shadow:0 0 8cqh 2cqh #fde68a66}
+.nvf-luna.l-vuelo{--l:96cqh;left:calc(62% - 48cqh);top:2cqh;background:radial-gradient(circle at 62% 38%,#0000000f 0 9%,transparent 10%),radial-gradient(circle at 38% 66%,#0000000d 0 7%,transparent 8%),radial-gradient(circle at 72% 70%,#0000000a 0 5%,transparent 6%),radial-gradient(circle at 38% 34%,#fffbeb,#fef3c7 55%,#fcd34d);box-shadow:0 0 8cqh 2cqh #fde68a66}
 .nvf-fugaz{left:58%;top:6%;width:24cqh;height:.5cqh;border-radius:1cqh;background:linear-gradient(90deg,transparent,#fff);opacity:0;transform:rotate(-22deg);animation:hfFugaz 7s ease-in infinite}
 /* El humo que sube de la chimenea. */
 .nvf-caja>.nvf-humo{width:3cqw;height:3cqw;transform:translate(-50%,-100%)}
@@ -4392,9 +4392,31 @@ html[data-tema=oscuro] .jg-campo textarea{background:var(--os-sup2);border-color
 @keyframes nfAurora{0%,100%{transform:skewX(-14deg) translateX(-4%) scaleY(1)}50%{transform:skewX(12deg) translateX(5%) scaleY(1.18)}}
 .nvf-polar{left:22%;top:12%;width:6cqh;aspect-ratio:1;background:radial-gradient(circle,#fff 0 10%,transparent 14%),linear-gradient(0deg,transparent 46%,#fff 50%,transparent 54%),linear-gradient(90deg,transparent 46%,#fff 50%,transparent 54%);filter:drop-shadow(0 0 1cqh #bae6fd);animation:nfMagia 4s ease-in-out infinite}
 /* Vuelo de Nochebuena: el trineo cruza delante de la luna. */
-.nvf-trineo{left:0;top:16%;width:60cqh;aspect-ratio:4;animation:nfTrineo 13s linear infinite;animation-delay:-4s}
-.nvf-trineo::after{content:"";position:absolute;left:96%;top:30%;width:70cqh;height:3cqh;background:radial-gradient(circle,#fef9c3 0 22%,transparent 30%) 0 0/3.4cqh 100%;-webkit-mask:linear-gradient(90deg,#000,transparent);mask:linear-gradient(90deg,#000,transparent);opacity:.9}
-@keyframes nfTrineo{0%{transform:translate(calc(100cqw + 4cqh),10cqh) rotate(-6deg)}50%{transform:translate(42cqw,-2cqh) rotate(-3deg)}100%{transform:translate(-130cqh,6cqh) rotate(2deg)}}
+/* Vuelo de Nochebuena: el trineo de cerca, en silueta contra la luna, sobre
+   un mar de nubes que pasa (el vuelo se queda; lo que corre es el cielo).
+   Las nubes se mueven un número entero de azulejos (--t) y vuelven. */
+.nvf-nube{--t:72cqh;left:0;bottom:-4%;width:calc(100% + 2 * var(--t));height:40%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 60' preserveAspectRatio='none'%3E%3Cpath d='M0 61V34C0 26 10 20 20 26C24 10 46 6 54 22C60 14 72 16 75 26C82 12 104 12 108 28C114 24 120 28 120 34V61Z' fill='%2326346c' stroke='%237586d0' stroke-width='1.4' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 0 100%/var(--t) 100% repeat-x;animation:nfNube 60s linear infinite}
+.nvf-nube.n2{--t:54cqh;bottom:-8%;height:30%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 60' preserveAspectRatio='none'%3E%3Cpath d='M0 61V38C0 30 8 26 16 30C20 18 38 14 44 28C50 22 60 24 62 32C70 20 90 18 96 32C104 26 120 28 120 38V61Z' fill='%234d5fa8' stroke='%23c7d2fe' stroke-width='1.4' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 0 100%/var(--t) 100% repeat-x;animation-duration:24s}
+@keyframes nfNube{to{transform:translateX(calc(-2 * var(--t)))}}
+.nvf-vuelo{left:calc(62% - 72cqh);top:28cqh;width:132cqh;height:30cqh;animation:nfVuela 12s ease-in-out infinite}
+@keyframes nfVuela{0%,100%{transform:translate(-4cqh,1cqh) rotate(-4deg)}25%{transform:translate(0,-3cqh) rotate(-2deg)}50%{transform:translate(5cqh,0) rotate(-3deg)}75%{transform:translate(0,2cqh) rotate(-5deg)}}
+.nvf-vuelo>*,.nvf-vuelo i{position:absolute;display:block}
+.nvf-vuelo>.nvf-riendas{inset:0;width:100%;height:100%}
+.nvf-trineo2{left:0;top:2%;width:30%;aspect-ratio:44/32}
+.nvf-brazo{left:45%;top:34%;width:22.7%;aspect-ratio:10/4;margin-top:-4.5%;transform-origin:8% 50%;animation:nfSaluda 1.4s ease-in-out infinite}
+@keyframes nfSaluda{0%,100%{transform:rotate(-70deg)}50%{transform:rotate(-28deg)}}
+.nvf-reno{width:14%;aspect-ratio:32/30;animation:nfGalope .56s ease-in-out infinite;animation-delay:var(--r)}
+.nvf-reno>svg,.nvf-reno>i{position:absolute;inset:0}
+.nvf-reno>.pa{animation:nfPaso .56s steps(1,end) infinite;animation-delay:var(--r)}
+.nvf-reno>.pb{animation:nfPaso .56s steps(1,end) infinite;animation-delay:calc(var(--r) - .28s)}
+@keyframes nfGalope{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-7%) rotate(3deg)}}
+@keyframes nfPaso{0%{opacity:1}50%{opacity:0}}
+.nvf-reno.rodolfo::after{content:"";position:absolute;left:92.5%;top:40%;width:7cqh;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,#fee2e2 0 12%,#ef4444 28%,#ef444466 48%,transparent 70%);animation:nfNariz 1.1s ease-in-out infinite}
+@keyframes nfNariz{50%{opacity:.6;transform:translate(-50%,-50%) scale(.7)}}
+.nvf-estela{left:-58%;top:66%;width:60%;height:10%}
+.nvf-estela::before{content:"";position:absolute;inset:35% 0;border-radius:2cqh;background:linear-gradient(90deg,transparent,#fde68a55 60%,#fef3c7aa);animation:nfRespira 1.6s ease-in-out infinite}
+.nvf-estela>b{position:absolute;right:0;top:50%;width:calc(var(--k) * 2.4cqh);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#fff 0 20%,#fde68a 45%,transparent 70%);opacity:0;animation:nfPolvo 3s linear infinite;animation-delay:var(--r)}
+@keyframes nfPolvo{0%{transform:translate(0,var(--y)) scale(1);opacity:0}8%{opacity:1}100%{transform:translate(-76cqh,calc(var(--y) * 3)) scale(.3);opacity:0}}
 /* Nochebuena: el árbol con su estrella y sus luces. */
 .nvf-rayos{left:50%;top:-60%;width:150cqh;height:150cqh;margin-left:-75cqh;border-radius:50%;background:repeating-conic-gradient(#fde68a1c 0 7deg,transparent 7deg 20deg);-webkit-mask:radial-gradient(circle,#000 15%,transparent 65%);mask:radial-gradient(circle,#000 15%,transparent 65%);animation:jgGira 50s linear infinite}
 .nvf-caja>.nvf-estrella{width:6cqw;aspect-ratio:1;transform:translate(-50%,-50%);background:#facc15;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);animation:nfEstrella 2.4s ease-in-out infinite}
@@ -7962,6 +7984,6 @@ html[data-tema=oscuro] .hw-tela{background-image:var(--hw-tela-b);opacity:.28}
     <div id="pantalla"></div>
   </main>
 </div>
-<script src="juegos-app.js?v=202612040026"></script>
+<script src="juegos-app.js?v=202612040032"></script>
 </body>
 </html>
