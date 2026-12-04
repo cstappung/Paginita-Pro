@@ -56,7 +56,7 @@ import PM from "../../../juegos/prodrop/motor.js";
 import PR from "../../../juegos/prodrop/retos.js";
 import MM from "../../../juegos/mascotas/motor.js";
 import { cajaRock, reembolsoRock, repetidaRock, claveRock, PRECIO_CAJA } from "./rock-datos.js";
-import { TIENDA, precioDe, aLaVenta } from "./tienda.js";
+import { TIENDA, precioDe, aLaVenta, leeRegalo } from "./tienda.js";
 import { compraValida } from "./pase-pk.js";
 import { PRECIO_COFRE, abreCofre, reembolsoDe } from "./tacos.js";
 import { CORTES } from "./cortes.js";
@@ -990,6 +990,17 @@ export function recorreEconomia(datos, hasta = Infinity, crudo = false) {
     } else if (e.t === "c") {
       /* Un marco o un fondo de la tienda: una vez por cuenta, a su precio,
          y lo de edición limitada solo mientras se vendía. */
+      const rg = leeRegalo(e.k);
+      if (rg) {
+        /* Un regalo de Navidad (`<artículo>-<uid>`): lo paga quien regala,
+           a su precio y mientras se vende, y es de quien lo recibe. A sí
+           mismo no vale, y si quien lo recibe ya lo tiene no se cobra: el
+           regalo no ocurre. Quien regala guarda la clave entera, que es lo
+           que cuentan el premio de regalar y el «regalo de…». */
+        if (rg.para === e.u || e.p !== precioDe(rg.id) || !aLaVenta(rg.id, e.at) || U(e.u).tienda[e.k] || U(rg.para).tienda[rg.id]) continue;
+        if (paga(e.u, e.p, "tienda", e.k)) { U(e.u).tienda[e.k] = e.at; U(rg.para).tienda[rg.id] = e.at; }
+        continue;
+      }
       if (!TIENDA[e.k] || e.p !== precioDe(e.k) || !aLaVenta(e.k, e.at) || U(e.u).tienda[e.k]) continue;
       if (paga(e.u, e.p, "tienda", e.k)) U(e.u).tienda[e.k] = e.at;
     } else if (e.t === "pk") {
@@ -1134,7 +1145,10 @@ export function proximoGratis(uid, datos, ahora) {
    **ahora** (el saldo, lo mismo que dice la cabecera de cada uno), de más
    a menos (el uid desempata, para que el orden no baile). El
    nombre y la foto salen de sus filas; la pantalla les superpone el perfil vivo. */
-export function topMonedas(datos) {
+/* Todas las cuentas que aparecen en la economía, con el nombre y la foto
+   de alguna tabla de sala si la hay. Lo usan el top de monedas y la tienda
+   de Navidad (a quién se le puede regalar). */
+export function cuentasEconomia(datos) {
   const d = datos || {}, nombres = {}, fotos = {};
   const mira = filas => { for (const [u, f] of Object.entries(filas || {})) {
     if (f && f.nombre && !nombres[u]) nombres[u] = f.nombre; else if (!(u in nombres)) nombres[u] = "";
@@ -1146,8 +1160,12 @@ export function topMonedas(datos) {
   for (const nodo of [d.diario, d.clubJugadas, d.podios, (d.cartas || {}).s, d.tienda, d.pkPase, d.ajustes, (d.mascotas || {}).a, (d.mascotas || {}).r, (d.rock || {}).c, d.superChat, (d.cazas || {}).b && Object.fromEntries(Object.values(d.cazas.b).map(b => [b && b.u, 1]).filter(([u]) => typeof u === "string")), d.casino, (d.referidos || {}).m, (d.referidos || {}).u]) for (const u of Object.keys(nodo || {})) if (!(u in nombres)) nombres[u] = "";
   /* Y quien solo sale en el cierre (todo lo suyo ya está archivado). */
   if (d.cierre) for (const u of Object.keys(economia(d).usuarios)) if (!(u in nombres)) nombres[u] = "";
-  return Object.keys(nombres)
-    .map(uid => Object.assign({ uid, nombre: nombres[uid], foto: fotos[uid] || "" }, monedasDe(uid, d)))
+  return Object.keys(nombres).map(uid => ({ uid, nombre: nombres[uid], foto: fotos[uid] || "" }));
+}
+export function topMonedas(datos) {
+  const d = datos || {};
+  return cuentasEconomia(d)
+    .map(x => Object.assign(x, monedasDe(x.uid, d)))
     .filter(x => x.saldo > 0)
     .sort((a, b) => b.saldo - a.saldo || b.total - a.total || a.uid.localeCompare(b.uid));
 }

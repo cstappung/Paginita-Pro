@@ -9,20 +9,21 @@ const sin=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8').replace(/^impor
 const carga=(fs_,exp)=>{const c={__PM:PM};vm.createContext(c);vm.runInContext('const PM=__PM;'+fs_.map(f=>sin('src/juegos/'+f+'.js')).join('\n')+';globalThis.__T={'+exp+'}',c);return c.__T;};
 /* Cada módulo es suyo en el bundle; concatenados, chocan nombres internos
    (`juegoDeCategoria`, `snake`), así que van en contextos separados. */
-const T=Object.assign(carga(['motor','logros','tienda','cortes','referidos','monedas'],'TIENDA,PRECIO_TIENDA,HALLOWEEN,RAREZAS_HW,VENTA_HALLOWEEN,PREMIOS_HALLOWEEN,precioDe,aLaVenta,edicion,edicionesDe,economia,monedasDe'),
+const T=Object.assign(carga(['motor','logros','tienda','cortes','referidos','monedas'],'TIENDA,PRECIO_TIENDA,HALLOWEEN,RAREZAS_HW,VENTA_HALLOWEEN,PREMIOS_HALLOWEEN,NAVIDAD,RAREZAS_NV,VENTA_NAVIDAD,PREMIOS_NAVIDAD,claveRegalo,leeRegalo,regalosHechos,regalosRecibidos,esLimitado,precioDe,aLaVenta,edicion,edicionesDe,economia,monedasDe,cuentasEconomia'),
  carga(['motor','logros','tienda','perfil-tarjeta'],'MARCOS,FONDOS,estadisticas,requisito,marcoVisible,fondoVisible,campeones,topDeCategoria,SOLO_PREFIJO,JUEGOS'),
  carga(['marcos-animados'],'MARCOS_ANIMADOS,adorno,tieneAdorno'),
- carga(['fondos-halloween'],'ESCENAS_HW'));
+ carga(['fondos-halloween'],'ESCENAS_HW'),
+ carga(['fondos-navidad'],'ESCENAS_NV'));
 
 /* BBTAN hasta la ronda 300: unas once mil monedas. */
 const rico={solo:{'club-bbtan-rondas':{a:{nombre:'Ana',puntos:300,tiempo:1}}}};
 const conTienda=(t,base=rico)=>Object.assign({},base,{tienda:t});
 
-test('la tienda: diez artículos de siempre a 5000, y los de Halloween a su rareza',()=>{
+test('la tienda: diez artículos de siempre a 5000, y los de temporada a su rareza',()=>{
  assert.equal(T.PRECIO_TIENDA,5000);
- const siempre=Object.entries(T.TIENDA).filter(([id])=>!T.HALLOWEEN[id]).map(([,t])=>t);
+ const siempre=Object.entries(T.TIENDA).filter(([id])=>!T.HALLOWEEN[id]&&!T.NAVIDAD[id]).map(([,t])=>t);
  assert.equal(siempre.filter(x=>x==='marco').length,5);assert.equal(siempre.filter(x=>x==='fondo').length,5);
- for(const [id,rz] of Object.entries(T.HALLOWEEN)){
+ for(const [id,rz] of [...Object.entries(T.HALLOWEEN),...Object.entries(T.NAVIDAD)]){
   assert.ok(T.TIENDA[id],id+' está en la tienda');assert.ok(T.RAREZAS_HW[rz],id+': rareza '+rz);
   assert.equal(T.precioDe(id),T.RAREZAS_HW[rz].p);
  }
@@ -192,9 +193,9 @@ test('Halloween: la regla de `tienda` dice los mismos precios y la misma hora de
  const reglas=JSON.parse(fs.readFileSync(path.join(__dirname,'..','..','firebase','database.rules.json'),'utf8'));
  const v=reglas.rules.tienda.$uid.$item['.validate'];
  assert.ok(v.includes('now >= '+V.desde+' && now < '+V.hasta),'la ventana de la regla es VENTA_HALLOWEEN');
- const grupos=[...v.matchAll(/\$item\.matches\(\/\^\(([a-z|]+)\)\$\/\) && newData\.child\('p'\)\.val\(\) === (\d+)/g)].map(m=>[m[1].split('|'),+m[2]]);
+ const grupos=[...v.matchAll(/\$item\.matches\(\/\^\(([a-z|]+)\)(\(-\[A-Za-z0-9\]\{20,40\}\)\?)?\$\/\) && newData\.child\('p'\)\.val\(\) === (\d+)/g)].map(m=>[m[1].split('|'),+m[3],!!m[2]]);
  const deRegla={};
- for(const [ids,p] of grupos)for(const id of ids)deRegla[id]=p;
+ for(const [ids,p,regalable] of grupos)for(const id of ids){deRegla[id]=p;assert.equal(regalable,!!T.NAVIDAD[id],id+': solo lo de Navidad admite la clave de regalo');}
  for(const id of Object.keys(T.TIENDA))assert.equal(deRegla[id],T.precioDe(id),'precio de '+id+' en la regla');
  assert.equal(Object.keys(deRegla).length,Object.keys(T.TIENDA).length,'la regla no vende nada más');
 });
@@ -215,4 +216,96 @@ test('Halloween: el número de edición es el orden de compra, y cuántos lo tie
  assert.deepEqual(ed('reycalabaza','a',p),{n:2,total:2});
  const e=T.edicionesDe('b',p);
  assert.deepEqual({...e.reycalabaza},{n:1,total:2});assert.equal(e[ids[0]].n,1);assert.ok(!e.nocheeterna);
+});
+
+/* ---------- La tienda de Navidad ---------- */
+const VN=T.VENTA_NAVIDAD, ENV=VN.desde+3600e3;
+const ANA='uidAnaAAAAAAAAAAAAAAAAAAAA', BETO='uidBetoBBBBBBBBBBBBBBBBBBB';
+const ricoNv={solo:{'club-bbtan-rondas':{[ANA]:{nombre:'Ana',puntos:600,tiempo:1},[BETO]:{nombre:'Beto',puntos:1,tiempo:1}}}};
+
+test('Navidad: trece artículos, se cobra a su precio y solo del 1 al 25 de diciembre',()=>{
+ assert.equal(Object.keys(T.NAVIDAD).length,13);
+ assert.equal(new Date(VN.desde).toISOString(),'2026-12-01T03:00:00.000Z','abre el 1 de diciembre a las 00:00 de Chile');
+ assert.equal(new Date(VN.hasta).toISOString(),'2026-12-26T03:00:00.000Z','cierra el 26 a las 00:00 de Chile');
+ const g=T.monedasDe(ANA,ricoNv).saldo;
+ let d=conTienda({[ANA]:{trineo:{at:ENV,p:10000}}},ricoNv);
+ assert.equal(T.monedasDe(ANA,d).saldo,g-10000);
+ d=conTienda({[ANA]:{trineo:{at:VN.hasta,p:10000}}},ricoNv);
+ assert.equal(T.monedasDe(ANA,d).saldo,g,'después del cierre no vale');
+ d=conTienda({[ANA]:{trineo:{at:ENV,p:5000}}},ricoNv);
+ assert.equal(T.monedasDe(ANA,d).saldo,g,'a otro precio no vale');
+ assert.ok(!T.aLaVenta('parca',ENV),'lo de Halloween no vuelve en Navidad');
+});
+
+test('Navidad: regalar cobra a quien regala y se lo da a quien recibe',()=>{
+ const k=T.claveRegalo('reno',BETO);
+ assert.deepEqual({...T.leeRegalo(k)},{id:'reno',para:BETO});
+ assert.equal(T.leeRegalo('parca-'+BETO),null,'lo de Halloween no se regala');
+ assert.equal(T.leeRegalo('reno'),null);assert.equal(T.leeRegalo('reno-corto'),null);
+ const ga=T.monedasDe(ANA,ricoNv).saldo,gb=T.monedasDe(BETO,ricoNv).saldo;
+ const d=conTienda({[ANA]:{[k]:{at:ENV,p:7500}}},ricoNv),e=T.economia(d);
+ assert.equal(T.monedasDe(ANA,d).saldo,ga-7500,'paga quien regala');
+ assert.equal(T.monedasDe(BETO,d).saldo,gb,'quien recibe no paga');
+ assert.ok(e.usuarios[BETO].tienda.reno,'Beto tiene el reno');
+ assert.ok(!e.usuarios[ANA].tienda.reno,'Ana no');assert.ok(e.usuarios[ANA].tienda[k],'Ana guarda la clave del regalo');
+ assert.deepEqual(Object.keys(T.regalosRecibidos(BETO,{[ANA]:e.usuarios[ANA].tienda})),['reno']);
+ assert.equal(T.regalosHechos(e.usuarios[ANA].tienda),1);
+});
+
+test('Navidad: un regalo que no vale no se cobra',()=>{
+ const ga=T.monedasDe(ANA,ricoNv).saldo,k=T.claveRegalo('reno',BETO);
+ const cobra=t=>T.monedasDe(ANA,conTienda(t,ricoNv)).saldo;
+ assert.equal(cobra({[ANA]:{[T.claveRegalo('reno',ANA)]:{at:ENV,p:7500}}}),ga,'a sí mismo no');
+ assert.equal(cobra({[ANA]:{[k]:{at:ENV,p:3000}}}),ga,'a otro precio no');
+ assert.equal(cobra({[ANA]:{[k]:{at:VN.hasta,p:7500}}}),ga,'cerrada no');
+ /* Beto ya lo tenía: el regalo de Ana no vale y no le cuesta nada. */
+ const ricoAmbos={solo:{'club-bbtan-rondas':{[ANA]:{nombre:'Ana',puntos:600,tiempo:1},[BETO]:{nombre:'Beto',puntos:600,tiempo:1}}}};
+ const d=conTienda({[BETO]:{reno:{at:ENV,p:7500}},[ANA]:{[k]:{at:ENV+10,p:7500}}},ricoAmbos);
+ assert.equal(T.monedasDe(ANA,d).saldo,T.monedasDe(ANA,ricoAmbos).saldo,'ya lo tenía');
+ /* Dos regalos del mismo a la misma persona: el segundo no vale. */
+ const otro='uidOtroCCCCCCCCCCCCCCCCCCC',ricoTres={solo:{'club-bbtan-rondas':Object.assign({},ricoAmbos.solo['club-bbtan-rondas'],{[otro]:{nombre:'O',puntos:600,tiempo:1}})}};
+ const d2=conTienda({[ANA]:{[k]:{at:ENV,p:7500}},[otro]:{[k]:{at:ENV+5,p:7500}}},ricoTres);
+ assert.equal(T.monedasDe(otro,d2).saldo,T.monedasDe(otro,ricoTres).saldo,'el segundo regalo del mismo artículo no vale');
+ /* Sin saldo, el regalo no llega y la cuenta se para como una compra. */
+ const pobre=conTienda({[BETO]:{[T.claveRegalo('trineo',ANA)]:{at:ENV,p:10000}}},ricoNv),e=T.economia(pobre);
+ assert.ok(!(e.usuarios[ANA]||{tienda:{}}).tienda.trineo,'no llega');
+});
+
+test('Navidad: los premios (Ángel con 5, Envuelto por regalar 2, Nochebuena con los 13)',()=>{
+ const angel=T.MARCOS.find(m=>m.id==='angel'),env=T.MARCOS.find(m=>m.id==='envuelto'),noche=T.FONDOS.find(f=>f.id==='nochebuena');
+ for(const p of T.PREMIOS_NAVIDAD){const l=p.tipo==='marco'?T.MARCOS:T.FONDOS;assert.ok(l.find(i=>i.id===p.id&&i.nv),p.id);assert.ok(!T.TIENDA[p.id],p.id+' no se vende');}
+ const ids=Object.keys(T.NAVIDAD),con=n=>T.estadisticas('a',{compras:{a:Object.fromEntries(ids.slice(0,n).map(id=>[id,ENV]))}});
+ assert.ok(!T.requisito(angel,con(4),ENV).ok);assert.ok(T.requisito(angel,con(5),ENV).ok);
+ assert.ok(!T.requisito(noche,con(12),ENV).ok);assert.ok(T.requisito(noche,con(13),ENV).ok);
+ assert.ok(T.requisito(angel,con(4),VN.hasta).agotado,'sin ganar, al cerrar desaparece');
+ const regala=n=>T.estadisticas('a',{compras:{a:Object.fromEntries(ids.slice(0,n).map(id=>[T.claveRegalo(id,BETO),ENV]))}});
+ assert.ok(!T.requisito(env,regala(1),ENV).ok);assert.ok(T.requisito(env,regala(2),ENV).ok);
+ assert.ok(!T.requisito(angel,regala(5),ENV).ok,'lo regalado cuenta para quien lo recibe, no para quien regala');
+ /* Lo de Halloween no cuenta para la colección de Navidad. */
+ assert.ok(!T.requisito(angel,T.estadisticas('a',{compras:{a:Object.fromEntries(Object.keys(T.HALLOWEEN).map(id=>[id,1]))}}),ENV).ok);
+ /* Ediciones: el premio de regalar se numera por la hora del segundo regalo. */
+ const c={a:{[T.claveRegalo('luces',BETO)]:ENV,[T.claveRegalo('gorro',BETO)]:ENV+50},b:{[T.claveRegalo('luces',ANA)]:ENV+1,[T.claveRegalo('reno',ANA)]:ENV+2}};
+ assert.deepEqual({...T.edicion('envuelto','b',c)},{n:1,total:2});
+ assert.ok(T.esLimitado('trineo')&&T.esLimitado('envuelto')&&!T.esLimitado('cometa'));
+});
+
+test('Navidad: cada artículo tiene su dibujo, su escena y un id que cabe en el perfil',()=>{
+ for(const f of T.FONDOS.filter(f=>f.nv)){
+  assert.ok(f.anim,f.id);assert.ok(T.ESCENAS_NV[f.id],'falta la escena de '+f.id);
+  assert.ok(!/undefined|NaN/.test(T.ESCENAS_NV[f.id]),f.id);
+ }
+ for(const id of Object.keys(T.ESCENAS_NV))assert.ok(T.FONDOS.some(f=>f.id===id&&f.nv),'escena sin fondo: '+id);
+ for(const x of [...T.MARCOS,...T.FONDOS].filter(x=>x.nv))assert.match(x.id,/^[a-z]{1,20}$/,x.id);
+ for(const m of T.MARCOS.filter(m=>m.nv))assert.ok(T.tieneAdorno(m.id),'falta el dibujo de '+m.id);
+});
+
+test('Navidad: la regla dice la misma ventana y prohíbe regalarse a sí mismo',()=>{
+ const reglas=JSON.parse(fs.readFileSync(path.join(__dirname,'..','..','firebase','database.rules.json'),'utf8'));
+ const v=reglas.rules.tienda.$uid.$item['.validate'];
+ assert.ok(v.includes('now >= '+VN.desde+' && now < '+VN.hasta+" && !$item.endsWith('-' + $uid)"),'la ventana de la regla es VENTA_NAVIDAD');
+});
+
+test('Navidad: a quién se le puede regalar sale de las cuentas de la economía',()=>{
+ const l=T.cuentasEconomia(conTienda({[BETO]:{luces:{at:ENV,p:3000}}},ricoNv));
+ assert.ok(l.some(x=>x.uid===ANA&&x.nombre==='Ana'));assert.ok(l.some(x=>x.uid===BETO));
 });

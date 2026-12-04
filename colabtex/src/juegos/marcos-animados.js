@@ -1,6 +1,6 @@
 /* Los marcos animados: los de campeón (uno por juego, para quien es el n.º 1
- * de cualquiera de sus tablas), los cinco de la tienda y los de la tienda
- * de Halloween (edición limitada).
+ * de cualquiera de sus tablas), los cinco de la tienda y los de las tiendas
+ * de Halloween y de Navidad (edición limitada).
  *
  * Cada uno es un SVG de 140×140 que se monta encima del avatar
  * (`<b class="jg-av-ad">`, inset −20 %): el centro es (70, 70) y la foto
@@ -892,6 +892,289 @@ function reycalabaza() {
     `<g transform="translate(70 18) scale(1.55)">${an("f", 1.8, corona)}</g>`;
 }
 
+/* ---------- La tienda de Navidad ----------
+   Siete marcos a la venta y dos premios: el Ángel (5 artículos) y
+   «Envuelto para regalo» (regalar 2). Como los de Halloween, cada uno se le
+   pone a la foto (el gorro, las astas con la collera de cascabeles, la bola
+   de cristal con su base, el trineo que da la vuelta entera) y lleva el
+   aura que gira detrás (`.jg-marco-nv`, CSS). Además de las clases de
+   arriba usan: .pd (péndulo colgado de arriba: campanas, la etiqueta),
+   .cz (copo que cae y se mece), .lz (foco que se enciende y se apaga; con
+   retrasos seguidos hace la guirnalda «que corre»), .al/.ar (ala izquierda y
+   derecha que baten desde el hombro). */
+
+/* Un copo de seis puntas, con sus ramitas. */
+const copo = (s, c = "#fff", w = .7) => `<g stroke="${c}" stroke-width="${w}" stroke-linecap="round" fill="none">` +
+  cada(6, (i, a) => `<path transform="rotate(${a})" d="M0 0V${n1(-s)}M0 ${n1(-s * .55)}l${n1(-s * .3)} ${n1(-s * .24)}M0 ${n1(-s * .55)}l${n1(s * .3)} ${n1(-s * .24)}"/>`) + `</g>`;
+/* Una bola del árbol, con su tapa dorada y el reflejo. */
+const bola = (c, r = 4, c2 = "#fde68a") => `<path d="M0 ${n1(-r - 2.6)}a1 1 0 1 1 .01 0" fill="none" stroke="#d4d4d8" stroke-width=".5"/>` +
+  `<rect x="${n1(-r * .32)}" y="${n1(-r - 1.8)}" width="${n1(r * .64)}" height="2" rx=".5" fill="#eab308" stroke="#92400e" stroke-width=".3"/>` +
+  `<circle r="${r}" fill="${c}"/><path d="M${-r} 0Q0 ${n1(r * .5)} ${r} 0" fill="none" stroke="${c2}" stroke-width="${n1(r * .22)}" opacity=".85"/>` +
+  `<ellipse cx="${n1(-r * .38)}" cy="${n1(-r * .38)}" rx="${n1(r * .3)}" ry="${n1(r * .2)}" fill="#fff" opacity=".7" transform="rotate(-35 ${n1(-r * .38)} ${n1(-r * .38)})"/>`;
+/* Un cascabel dorado: cuerpo, ranura y la bolita. */
+const cascabel = (k = 1) => `<g transform="scale(${k})"><circle r="3.4" fill="#facc15" stroke="#92400e" stroke-width=".5"/><path d="M-3.2 .4h6.4" stroke="#92400e" stroke-width=".5"/><path d="M-1.4 1.6h2.8" stroke="#713f12" stroke-width="1" stroke-linecap="round"/><circle cx="-1.2" cy="-1.3" r=".9" fill="#fff" opacity=".8"/></g>`;
+/* Una campana con su badajo. */
+const campana = (k = 1) => `<g transform="scale(${k})"><path d="M0-6.6v1.4" stroke="#92400e" stroke-width="1"/><path d="M-4.6 3.6C-4.6-.8-3.4-5.4 0-5.4S4.6-.8 4.6 3.6L5.6 4.8H-5.6Z" fill="#fbbf24" stroke="#92400e" stroke-width=".6"/>` +
+  `<path d="M-2.6 2.6C-2.6-.6-1.6-3.6 0-4" fill="none" stroke="#fef3c7" stroke-width=".9" stroke-linecap="round" opacity=".8"/><circle cy="5.6" r="1.4" fill="#b45309"/></g>`;
+/* La hoja de acebo, con la punta hacia −y. */
+const HOJA_AC = "M0 0C-1.5-1-3.2-1.6-2.6-3.2C-3.8-3.6-4-5-3.2-5.8C-4.2-6.6-3.6-8.2-2.4-8.2C-2-9.6-.8-10 0-11C.8-10 2-9.6 2.4-8.2C3.6-8.2 4.2-6.6 3.2-5.8C4-5 3.8-3.6 2.6-3.2C3.2-1.6 1.5-1 0 0Z";
+const acebo1 = (c, borde) => `<path d="${HOJA_AC}" fill="${c}" stroke="${borde}" stroke-width=".45"/><path d="M0-.5V-10" stroke="${borde}" stroke-width=".45"/>`;
+const bayas = (ret) => an("hx", 1.8, `<circle cx="-1.6" cy=".6" r="1.9" fill="#dc2626" stroke="#7f1d1d" stroke-width=".4"/><circle cx="1.7" cy=".8" r="1.9" fill="#ef4444" stroke="#7f1d1d" stroke-width=".4"/><circle cy="-1.6" r="1.9" fill="#b91c1c" stroke="#7f1d1d" stroke-width=".4"/><circle cx="-2.1" cy="0" r=".6" fill="#fff" opacity=".8"/><circle cx="-.5" cy="-2.2" r=".6" fill="#fff" opacity=".8"/>`, ret);
+/* Estrella de cinco puntas. */
+const estrella5 = (r, c, borde = "none", w = 0) => `<path d="${Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .42 : r; return (i ? "L" : "M") + n1(q * Math.cos(a)) + " " + n1(q * Math.sin(a)); }).join("")}Z" fill="${c}" stroke="${borde}" stroke-width="${w}" stroke-linejoin="round"/>`;
+/* Copos que caen alrededor (cz), repartidos por un arco. */
+const nevando = (n, r1, r2, c = "#fff", d = 3.2) => Array.from({ length: n }, (_, i) => {
+  const a = (i * 137.5) % 360, r = r1 + (i * 7.3) % (r2 - r1);
+  return en(r, a, an("cz", n1(d + (i % 4) * .55), i % 3 ? `<circle r="${n1(.8 + (i % 2) * .5)}" fill="${c}"/>` : copo(n1(2 + (i % 2)), c, .5), n1(-i * .43)));
+}).join("");
+const COLORES_LUZ = ["#ef4444", "#22c55e", "#facc15", "#3b82f6", "#ec4899"];
+
+function luces() {
+  /* La guirnalda de pino, la cuerda que cuelga entre ganchos y un foco en
+     cada caída; se encienden en fila, así que la luz «corre». */
+  const N = 14, pino = aro(60, "#14532d", 15) + aro(60, "#166534", 11, `stroke-dasharray="1.2 1.6"`) + aro(60, "#22c55e", 6, `stroke-dasharray=".6 2.4" opacity=".6"`) +
+    aro(53.4, "#052e16", 1.2) + aro(66.6, "#052e16", 1.2);
+  let cuerda = "";
+  for (let i = 0; i < N; i++) {
+    const a1 = i * 360 / N, a2 = (i + 1) * 360 / N, [x1, y1] = pt(61, a1), [x2, y2] = pt(61, a2), [cx, cy] = pt(70, (a1 + a2) / 2);
+    cuerda += `${i ? "" : `M${x1} ${y1}`}Q${cx} ${cy} ${x2} ${y2}`;
+  }
+  const foco = (c, ret) => `<rect x="-1.3" y="-1.6" width="2.6" height="2.6" rx=".5" fill="#14532d"/>` +
+    an("lz", 1.4, `<circle cy="5.2" r="5.6" fill="${c}" opacity=".35"/><path d="M0 1C-2.4 1.6-2.6 6.6 0 8.6C2.6 6.6 2.4 1.6 0 1Z" fill="${c}"/><ellipse cx="-.7" cy="3.6" rx=".6" ry="1.4" fill="#fff" opacity=".85"/>`, ret);
+  const focos = cada(N, (i, a) => en(65.4, a + 180 / N, foco(COLORES_LUZ[i % 5], n1(-i * .1)), a + 180 / N));
+  const ganchos = cada(N, (i, a) => en(61, a, `<circle r="1.3" fill="#facc15" stroke="#854d0e" stroke-width=".4"/>`));
+  return an("hx", 2.4, aro(60, "#fde047", 24, `opacity=".12"`)) + gira(60, pino) + aro(51, "#fef9c3", 1.4) +
+    `<path d="${cuerda}" fill="none" stroke="#1c1917" stroke-width="1"/>` + ganchos + focos +
+    chispas([[78, 30, 2, 1.6, 0], [80, 150, 1.6, 2, -.6], [78, 250, 2, 1.4, -1.1], [82, 320, 1.6, 1.8, -.3]], "#fef9c3");
+}
+
+function gorro() {
+  /* El gorro de duende: verde, con el puño de picos rojos y blancos sobre
+     el arco de arriba de la foto, la punta que se enrosca con un cascabel
+     que se mece, y dos orejas puntiagudas que asoman a los lados. */
+  const puno = (() => {
+    let d = "", d2 = "";
+    for (let i = 0; i <= 12; i++) {
+      const a = -66 + i * 11, [x, y] = pt(i % 2 ? 52 : 63, a);
+      d += `${i ? "L" : "M"}${x} ${y}`;
+    }
+    const [x1, y1] = pt(58, -66), [x2, y2] = pt(58, 66);
+    d2 = `M${pt(57.5, -66).join(" ")}${arco(57.5, -66, 66).replace(/^M[^A]+/, "")}`;
+    return `<path d="${d2}" fill="none" stroke="#dc2626" stroke-width="9"/><path d="${d2}" fill="none" stroke="#7f1d1d" stroke-width=".8" transform="translate(0 -4.4)"/><path d="M0 0" fill="#dc2626" stroke="#7f1d1d" stroke-width=".8"/>` +
+      `<path d="${d}" fill="none" stroke="#fff" stroke-width="3.4" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#dc2626" stroke-width="1.2" stroke-linejoin="round" stroke-dasharray="2 3"/>`;
+  })();
+  const [bx1, by1] = pt(58, -64), [bx2, by2] = pt(58, 64);
+  const tela = `<path d="M${bx1} ${n1(by1 - 6)}C${bx1 - 2} ${by1 - 34} 60 -30 90 -24C112 -20 126 -6 128 12C129 22 124 30 118 32C118 22 112 12 102 10C108 22 ${bx2 + 4} ${by2 - 24} ${bx2} ${n1(by2 - 6)}L${bx2} ${by2}A58 58 0 0 0 ${bx1} ${by1}Z" fill="#16a34a" stroke="#14532d" stroke-width="1"/>` +
+    `<path d="M${bx1 + 8} ${by1 - 16}C34 -6 60 -20 88 -18C106 -16 118 -6 122 8" fill="none" stroke="#4ade80" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>` +
+    `<path d="M50 -8C70 -8 92 -2 104 12" fill="none" stroke="#facc15" stroke-width="1.4" stroke-dasharray="3 3" opacity=".9"/>`;
+  const punta = `<g transform="translate(118 32)"><g class="pd" style="--d:1.8s"><path d="M0 0v3.6" stroke="#facc15" stroke-width="1"/><g transform="translate(0 8.4)">${cascabel(1.7)}</g></g></g>`;
+  const oreja = esp => `<g transform="scale(${esp} 1)"><path d="M0-8C-8-10-18-16-24-24C-22-12-16-2-2 6Z" fill="#fcd9b6" stroke="#b45309" stroke-width=".8"/><path d="M-3-4C-9-6-15-11-19-17C-17-9-12-3-3 2Z" fill="#f9a8d4" opacity=".7"/></g>`;
+  return aro(60, "#052e16", 20, `opacity=".55"`) + an("hx", 2.4, aro(60, "#22c55e", 20, `opacity=".26"`)) +
+    aro(51, "#bbf7d0", 1.6) + gira(14, aro(65, "#facc15", 1.6, `stroke-dasharray="1 5" stroke-linecap="round"`)) + aro(69.6, "#86efac", .8) +
+    gira(24, cada(6, (i, a) => en(72, a + 30, an("s", 6, copo(4, "#ecfccb", .8)))), true) +
+    nevando(12, 58, 88) +
+    `<g transform="translate(19 84) rotate(-8)">${an("b", 3, oreja(1))}</g><g transform="translate(121 84) rotate(8)">${an("b", 3, oreja(-1), -1.5)}</g>` +
+    tela + puno + punta +
+    chispas([[76, 210, 2, 1.6, 0], [78, 150, 1.6, 2.2, -.8], [74, 180, 1.8, 1.4, -.4]], "#fef9c3");
+}
+
+function bastones() {
+  /* El aro es un bastón de caramelo que gira (las franjas corren), con
+     dos bastones cruzados y un moño abajo, caramelos de menta que dan
+     vueltas y un hombre de jengibre que se asoma y saluda. */
+  const anillo = aro(60, "#fff", 12) + gira(4, aro(60, "#dc2626", 12, `stroke-dasharray="5 5"`) + aro(60, "#16a34a", 2.2, `stroke-dasharray="1.6 8.4" stroke-dashoffset="-6.8"`)) +
+    aro(54, "#991b1b", .8) + aro(66, "#991b1b", .8) + trazo(62.6, 300, 60, "#fff", 1.6, `opacity=".6" stroke-linecap="round"`);
+  const baston = rot => `<g transform="rotate(${rot})"><path d="M0 26V-14C0-22 12-22 12-14" fill="none" stroke="#7f1d1d" stroke-width="7.4" stroke-linecap="round"/>` +
+    `<path d="M0 26V-14C0-22 12-22 12-14" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>` +
+    `<path d="M0 26V-14C0-22 12-22 12-14" fill="none" stroke="#dc2626" stroke-width="6" stroke-dasharray="3.4 3.4"/>` +
+    `<path d="M-1.6 22V-13" stroke="#fff" stroke-width="1" opacity=".7"/></g>`;
+  const mono = `<path d="M0 0C-6-8-16-8-15-1C-14 5-5 3 0 0ZM0 0C6-8 16-8 15-1C14 5 5 3 0 0Z" fill="#16a34a" stroke="#14532d" stroke-width=".7"/>` +
+    `<path d="M-1 1L-7 12L-3 11L-2 14ZM1 1L7 12L3 11L2 14Z" fill="#15803d" stroke="#14532d" stroke-width=".5"/><circle r="3" fill="#22c55e" stroke="#14532d" stroke-width=".6"/>`;
+  const menta = `<circle r="5.4" fill="#fff" stroke="#e5e7eb" stroke-width=".4"/>` + an("s", 3, cada(6, (i, a) => `<path transform="rotate(${a})" d="M0 0L-1.8-5.1A5.4 5.4 0 0 1 1.8-5.1Z" fill="${i % 2 ? "#16a34a" : "#dc2626"}"/>`)) +
+    `<circle r="1.2" fill="#fff"/><path d="M-5.4 0l-2.6-2v4zM5.4 0l2.6-2v4z" fill="#fca5a5" opacity=".8"/>`;
+  const jengibre = `<g class="hop" style="--d:2.4s"><circle cy="-9" r="5" fill="#b45309" stroke="#78350f" stroke-width=".6"/><path d="M-3-3h6l6-2c2 0 2 3 0 3.4L5 0v6l3 7c.6 2-2 2.6-3 1L0 8l-5 6c-1 1.6-3.6 1-3-1l3-7V0L-9-1.6c-2-.4-2-3.4 0-3.4z" fill="#b45309" stroke="#78350f" stroke-width=".6"/>` +
+    `<circle cx="-1.8" cy="-10" r=".8" fill="#1c1917"/><circle cx="1.8" cy="-10" r=".8" fill="#1c1917"/><path d="M-2-7.6q2 1.6 4 0" stroke="#fff" stroke-width=".7" fill="none"/>` +
+    `<circle cy="0" r=".9" fill="#ef4444"/><circle cy="3" r=".9" fill="#22c55e"/><path d="M-8.6-3.4l1.4 1M8.6-3.4l-1.4 1M-6 12l1-1.4M6 12l-1-1.4" stroke="#fff" stroke-width=".7"/></g>`;
+  return an("hx", 2.2, aro(60, "#fda4af", 22, `opacity=".22"`)) + anillo + aro(51, "#fff", 1.6) +
+    gira(10, cada(4, (i, a) => en(74, a + 20, menta, a)), true) +
+    chispas([[78, 300, 1.8, 1.4, 0], [80, 60, 1.6, 1.8, -.5], [76, 110, 1.4, 1.2, -.9], [76, 250, 1.8, 1.6, -.2]], "#fff") +
+    `<g transform="translate(70 126)">${baston(-28)}${baston(28)}<g transform="translate(0 -6)">${an("l", 1.6, mono)}</g></g>` +
+    `<g transform="translate(18 28) rotate(-28)">${jengibre}</g>`;
+}
+
+function acebo() {
+  /* Una corona de acebo de verdad: dos capas de hojas, racimos de bayas,
+     un poco de nieve encima, un moño de terciopelo con las cintas que se
+     mecen y una campana dorada que suena (las ondas salen de ella). */
+  const hojas = cada(20, (i, a) => en(i % 2 ? 63 : 57, a, acebo1(i % 2 ? "#15803d" : "#166534", "#052e16"), a + (i % 2 ? 62 : -62))) +
+    cada(20, (i, a) => en(60, a + 9, acebo1(i % 3 ? "#22c55e" : "#4ade80", "#14532d"), a + 9 + (i % 2 ? 110 : -110)));
+  const racimos = cada(8, (i, a) => en(60, a + 22, bayas(n1(-i * .4)), 0));
+  const nieve = [300, 320, 340, 0, 20, 40, 60].map((a, i) => en(64 + (i % 2) * 2, a, `<ellipse rx="${3 + (i % 3)}" ry="1.6" fill="#f8fafc" opacity=".92"/>`, a)).join("");
+  const cinta = (s) => `<path d="M0 0C${2 * s} 6 ${s} 14 ${4 * s} 22L${7 * s} 20C${4 * s} 13 ${5 * s} 6 ${2 * s} 0Z" fill="#b91c1c" stroke="#7f1d1d" stroke-width=".6"/>`;
+  const mono = `<g class="b" style="--d:3.4s;transform-origin:50% 0">${cinta(-1)}${cinta(1)}</g>` +
+    `<path d="M0 0C-8-10-22-10-20 0C-18 8-6 5 0 0ZM0 0C8-10 22-10 20 0C18 8 6 5 0 0Z" fill="#dc2626" stroke="#7f1d1d" stroke-width=".8"/>` +
+    `<path d="M-3-2C-8-7-16-7-16-1M3-2C8-7 16-7 16-1" fill="none" stroke="#fca5a5" stroke-width="1.2" opacity=".75"/><ellipse rx="4" ry="4.4" fill="#b91c1c" stroke="#7f1d1d" stroke-width=".7"/>`;
+  const suena = `<g transform="translate(0 14)">${an("ex", 1.6, `<circle r="7" fill="none" stroke="#fde68a" stroke-width=".8"/>`)}${an("ex", 1.6, `<circle r="7" fill="none" stroke="#fde68a" stroke-width=".8"/>`, -.8)}</g>`;
+  return an("hx", 2.6, aro(60, "#22c55e", 24, `opacity=".18"`)) + aro(60, "#052e16", 16, `opacity=".7"`) + aro(51, "#bbf7d0", 1.2) +
+    hojas + racimos + nieve + nevando(10, 70, 90) +
+    chispas([[72, 60, 1.8, 1.6, 0], [70, 300, 1.6, 2, -.7], [74, 120, 1.4, 1.4, -.3]], "#fef9c3") +
+    `<g transform="translate(70 120)">${mono}${suena}<g transform="translate(0 5)"><g class="pd" style="--d:1.6s">${campana(1.5)}</g></g></g>`;
+}
+
+function reno() {
+  /* Las astas y las orejas sobre la foto, enredadas en lucecitas; abajo, la
+     collera de cuero con cascabeles que se mecen, y la nariz roja de
+     Rodolfo, que alumbra el aro cuando late. */
+  const asta = esp => `<g transform="scale(${esp} 1)"><path d="M0 0C-2-10-6-18-14-24M-6-14C-12-14-17-11-19-6M-10-19C-11-26-9-31-6-35M-14-24C-20-26-25-25-29-21" fill="none" stroke="#5c3317" stroke-width="5.2" stroke-linecap="round"/>` +
+    `<path d="M0 0C-2-10-6-18-14-24M-6-14C-12-14-17-11-19-6M-10-19C-11-26-9-31-6-35M-14-24C-20-26-25-25-29-21" fill="none" stroke="#a16207" stroke-width="3" stroke-linecap="round"/>` +
+    `<path d="M-1-2C-3-11-7-18-13-23" fill="none" stroke="#fde68a" stroke-width=".8" stroke-linecap="round" opacity=".6"/>` +
+    [[-4, -10, 0], [-13, -15, 1], [-9, -26, 2], [-21, -23, 3], [-17, -8, 4], [-7, -32, 0]].map(([x, y, c], i) => `<g transform="translate(${x} ${y})">${an("lz", 1.2, `<circle r="2.4" fill="${COLORES_LUZ[c]}" opacity=".4"/><circle r="1.2" fill="${COLORES_LUZ[c]}"/>`, n1(-i * .2))}</g>`).join("") + `</g>`;
+  const oreja = esp => `<g transform="scale(${esp} 1)"><path d="M0 0C-8-2-15 2-17 7C-10 9-4 6 0 0Z" fill="#8b5a2b" stroke="#3f2410" stroke-width=".7"/><path d="M-2 1C-7 0-12 3-13 6C-8 7-4 5-2 1Z" fill="#f9a8d4"/></g>`;
+  const collera = trazo(57, 118, 242, "#3f2410", 9, `stroke-linecap="round"`) + trazo(57, 118, 242, "#7c2d12", 6.4, `stroke-linecap="round"`) +
+    trazo(57, 118, 242, "#facc15", .8, `stroke-dasharray="1.4 2.4"`);
+  const cascabeles = [130, 150, 210, 230].map((a, i) => en(62, a, `<g class="pd" style="--d:${n1(1 + i * .13)}s"><path d="M0 0v2.4" stroke="#facc15" stroke-width=".8"/><g transform="translate(0 5.4)">${cascabel(1.15)}</g></g>`, 0)).join("");
+  const nariz = `${an("l", 1.4, `<circle r="12" fill="#ef4444" opacity=".28"/>`)}<circle r="6.6" fill="#dc2626" stroke="#7f1d1d" stroke-width=".7"/>` +
+    an("hx", 1.4, `<circle r="6.6" fill="#f87171"/>`) + `<ellipse cx="-2.2" cy="-2.2" rx="2" ry="1.3" fill="#fff" opacity=".85"/>`;
+  return an("hx", 1.4, aro(60, "#ef4444", 22, `opacity=".22"`)) + aro(60, "#2a1709", 18, `opacity=".6"`) + aro(51, "#fcd34d", 1.4) + aro(69.6, "#a16207", .9) +
+    nevando(16, 54, 88) + collera + cascabeles +
+    `<g transform="translate(48 30) rotate(-16) scale(1.45)">${asta(1)}</g><g transform="translate(92 30) rotate(16) scale(1.45)">${asta(-1)}</g>` +
+    `<g transform="translate(30 42) rotate(-24) scale(1.25)">${an("b", 4, oreja(1))}</g><g transform="translate(110 42) rotate(24) scale(1.25)">${an("b", 4, oreja(-1), -2)}</g>` +
+    `<g transform="translate(70 124)">${nariz}</g>` +
+    chispas([[78, 90, 1.8, 1.6, 0], [78, 270, 1.8, 1.4, -.6]], "#fef9c3");
+}
+
+function globonieve() {
+  /* La foto queda dentro de una bola de nieve: el cristal con sus
+     reflejos, la nieve que da vueltas dentro del vidrio (en dos
+     corrientes) y cae, un montículo abajo con dos pinos y la base de
+     madera con su placa dorada y una cinta roja. */
+  const vidrio = aro(61, "#bae6fd", 22, `opacity=".16"`) + aro(72, "#e0f2fe", 1.4, `opacity=".9"`) + aro(50.8, "#e0f2fe", 1.2, `opacity=".8"`) +
+    trazo(67, 290, 345, "#fff", 3, `stroke-linecap="round" opacity=".75"`) + trazo(67, 352, 362, "#fff", 3, `stroke-linecap="round" opacity=".75"`) +
+    trazo(56, 300, 330, "#fff", 1.6, `stroke-linecap="round" opacity=".55"`) + an("hx", 3, trazo(69, 40, 100, "#fff", 1.4, `stroke-linecap="round" opacity=".5"`));
+  const remolino = (n, r, k) => cada(n, (i, a) => en(r + (i % 3) * 3, a, i % 3 ? `<circle r="${n1(k + (i % 2) * .4)}" fill="#fff"/>` : copo(n1(2 + k), "#fff", .55)));
+  const pino = k => `<g transform="scale(${k})"><path d="M0-14L-6-4H-3L-8 3H-4L-9 9H9L4 3H8L3-4H6Z" fill="#166534" stroke="#052e16" stroke-width=".6"/><path d="M0-14L-3-8M-6-4L-2-4M-8 3L-3 3" stroke="#f8fafc" stroke-width="1.2" stroke-linecap="round"/><rect x="-1.4" y="9" width="2.8" height="3" fill="#78350f"/></g>`;
+  const base = `<path d="M-30 0H30L36 16H-36Z" fill="#7c2d12" stroke="#431407" stroke-width=".9"/><path d="M-30 0H30L31.6 4H-31.6Z" fill="#9a3412"/>` +
+    `<path d="M-36 16H36V20H-36Z" fill="#431407"/><rect x="-11" y="5" width="22" height="7" rx="1.4" fill="#facc15" stroke="#92400e" stroke-width=".6"/>` +
+    an("hx", 1.6, `<rect x="-11" y="5" width="22" height="7" rx="1.4" fill="#fef9c3" opacity=".7"/>`) + `<path d="M-6 8.5h12" stroke="#92400e" stroke-width=".8" stroke-dasharray="1.4 1"/>` +
+    `<path d="M-34 10C-20 13 20 13 34 10" fill="none" stroke="#dc2626" stroke-width="2.6"/><path d="M28 8l6 6-2 3-4-4z" fill="#b91c1c"/>`;
+  const monticulo = `<path d="M24 108C40 98 100 98 116 108C104 120 36 120 24 108Z" fill="#f8fafc" opacity=".95"/>`;
+  return an("hx", 3, aro(61, "#7dd3fc", 26, `opacity=".14"`)) + vidrio +
+    gira(7, remolino(12, 56, .9)) + gira(11, remolino(9, 63, .7), true) +
+    cada(10, (i, a) => en(56 + (i % 4) * 4, a + 18, an("cz", n1(2.6 + (i % 3) * .5), `<circle r=".9" fill="#fff"/>`, n1(-i * .37)))) +
+    monticulo + `<g transform="translate(34 104)">${pino(.9)}</g><g transform="translate(108 104)">${pino(.75)}</g>` +
+    `<g transform="translate(70 122)">${base}</g>` +
+    chispas([[78, 320, 2.2, 1.4, 0], [80, 40, 1.6, 1.9, -.6], [76, 70, 1.4, 1.2, -1]], "#fff");
+}
+
+/* El reno del trineo, mirando hacia +x (el sentido en que gira). */
+const RENO_T = (nariz, ret) => an("f", .5, `<path d="M-6 0C-6-3-3-4 1-4C5-4 7-3 7-1C7 1 5 2 1 2C-3 2-6 2-6 0Z" fill="#8b5a2b" stroke="#3f2410" stroke-width=".5"/>` +
+  `<path d="M-5 1L-8 5M-3 2L-4 6M3 2L6 5M5 1L8 4" stroke="#3f2410" stroke-width="1.1" stroke-linecap="round"/>` +
+  `<path d="M6-2L9-6C10-7 12-7 12-5L11-3Z" fill="#8b5a2b" stroke="#3f2410" stroke-width=".5"/>` +
+  `<path d="M9-6L8-10M8-9L6-10M10-6L12-10M11.6-8.6L13.6-9" stroke="#a16207" stroke-width=".7" stroke-linecap="round"/>` +
+  `<path d="M-6-1C-8-2-9-1-9 0" stroke="#f5f5f4" stroke-width="1" fill="none"/><path d="M-1-4C1-3 4-3 6-2" stroke="#dc2626" stroke-width="1.1" fill="none"/>` +
+  (nariz ? an("l", .9, `<circle cx="12.4" cy="-4.4" r="2.6" fill="#ef4444" opacity=".4"/>`) + `<circle cx="12.4" cy="-4.4" r="1.2" fill="#ef4444"/>` : `<circle cx="12.2" cy="-4.4" r=".7" fill="#1c1917"/>`), ret);
+const TRINEO = `<path d="M-14 4H10C14 4 15 0 13-2" fill="none" stroke="#facc15" stroke-width="1.2" stroke-linecap="round"/>` +
+  `<path d="M-12 3V-4C-12-7-10-8-8-6L-6-3H6C8-3 10-5 10-8L12-8C12-2 10 2 6 2H-10Z" fill="#b91c1c" stroke="#7f1d1d" stroke-width=".6"/>` +
+  `<path d="M-8-3H8" stroke="#facc15" stroke-width=".7"/>` +
+  `<circle cx="-11" cy="-10" r="4.6" fill="#92400e" stroke="#451a03" stroke-width=".5"/><path d="M-13-13l2 2 2-3" stroke="#fde68a" stroke-width=".6" fill="none"/>` +
+  `<rect x="-14" y="-12" width="3" height="3" fill="#22c55e"/><rect x="-10" y="-14" width="2.6" height="2.6" fill="#3b82f6"/>` +
+  `<path d="M-4-3V-9C-4-11-1-12 1-11C3-12 4-10 3-8L2-3Z" fill="#dc2626"/>` +
+  `<circle cx="1.6" cy="-12.6" r="2.4" fill="#fcd9b6"/><path d="M-.6-12C-.6-9 2-8 3.6-10.6C3-9 2-8.6 1-8.4" fill="#fff"/>` +
+  `<path d="M-.4-14C0-17 4-17 5-14.6L7-15.4" fill="#dc2626" stroke="#dc2626" stroke-width=".4"/><circle cx="7.4" cy="-15.4" r="1.1" fill="#fff"/><path d="M-.8-14H4.6" stroke="#fff" stroke-width="1.2"/>`;
+
+function trineo() {
+  /* El de mayor rareza: te conviertes en Santa, y se lee como una sola
+     silueta (como la capucha de la Parca). Arriba, el gorro rojo de
+     terciopelo con su vuelta de piel lisa y el pompón que se mece; abajo,
+     la barba blanca que cuelga por debajo del anillo, ondulada y con sus
+     mechones, y el bigote apoyado en el borde de la foto sin taparle la
+     cara. Alrededor da la vuelta un trineo grande con Rodolfo delante (la
+     nariz encendida) y una estela de polvo de estrellas; va por detrás del
+     gorro y de la barba, así que se pierde tras la cabeza de Santa y
+     vuelve a salir por el otro lado. */
+  const R = 75;
+  const equipo = en(R, 0, `<g transform="rotate(-90) scale(1.7)">${TRINEO}</g>`, 90) +
+    [[33, false], [61, true]].map(([a, nariz], i) => en(R + 1, a, `<g transform="rotate(-90) scale(1.5)">${RENO_T(nariz, n1(-i * .2))}</g>`, a + 90)).join("") +
+    `<path d="${arco(R - 3, 10, 56)}" fill="none" stroke="#facc15" stroke-width=".9"/>` +
+    [19, 28, 37, 46].map(a => en(R - 3, a, cascabel(.5))).join("");
+  const estela = Array.from({ length: 16 }, (_, i) => en(R + (i % 3 - 1) * 3, -9 - i * 6.5, an("t", n1(.6 + (i % 3) * .25), i % 2 ? chispa(n1(3.4 - i * .14), "#fde68a") : `<circle r="${n1(1.8 - i * .08)}" fill="#fff"/>`, n1(-i * .08)))).join("");
+  /* La barba: de patilla a patilla (75° a 285°), angosta en las patillas y
+     larga abajo, con el borde de afuera en rizos. */
+  const largo = a => 56 + 26 * Math.cos((a - 180) * Math.PI / 210) ** 2;
+  const borde = (dr, paso = 10) => {
+    let d = "";
+    for (let a = 75; a < 285; a += paso) {
+      const [x2, y2] = pt(largo(a + paso) + dr, a + paso), [cx, cy] = pt(largo(a + paso / 2) + dr + 5.5, a + paso / 2);
+      d += `Q${cx} ${cy} ${x2} ${y2}`;
+    }
+    const [x0, y0] = pt(largo(75) + dr, 75);
+    const [xa, ya] = pt(51.5, 285), [xb, yb] = pt(51.5, 75);
+    return `M${x0} ${y0}${d}L${xa} ${ya}A51.5 51.5 0 1 0 ${xb} ${yb}Z`;
+  };
+  const mechones = [120, 140, 160, 180, 200, 220, 240].map(a => {
+    const [x1, y1] = pt(56, a), [x2, y2] = pt(largo(a) - 2, a + (a < 180 ? 4 : a > 180 ? -4 : 0)), [cx, cy] = pt((56 + largo(a)) / 2, a + (a < 180 ? -5 : 5));
+    return `<path d="M${x1} ${y1}Q${cx} ${cy} ${x2} ${y2}"/>`;
+  }).join("");
+  const rizos = [100, 130, 155, 180, 205, 230, 260].map((a, i) => en(largo(a) - 3, a, an("f", n1(2.4 + i % 3 * .4), `<path d="M-2.6 1.2C-3.4-1.6-.4-3.2 1.6-1.8C3-.8 2.4 1.4.6 1.4" fill="none" stroke="#cbd5e1" stroke-width=".9" stroke-linecap="round"/>`, n1(-i * .3)), a)).join("");
+  const bigote = [1, -1].map(k => `<path transform="translate(70 0) scale(${k} 1)" d="M0 117C5 110 16 108 25 112C29 114 31 111 30 107C34 112 32 121 24 123C15 125 7 123 0 120Z" fill="#f8fafc" stroke="#94a3b8" stroke-width=".8"/>` +
+    `<path transform="translate(70 0) scale(${k} 1)" d="M3 117C9 113 17 112 23 115" fill="none" stroke="#cbd5e1" stroke-width=".9" stroke-linecap="round"/>`).join("");
+  const barba = `<path d="${borde(2.6)}" fill="#cbd5e1"/><path d="${borde(0)}" fill="#f8fafc" stroke="#94a3b8" stroke-width=".9" stroke-linejoin="round"/>` +
+    `<g fill="none" stroke="#e2e8f0" stroke-width="1.4" stroke-linecap="round">${mechones}</g>` + rizos + bigote;
+  /* El gorro: la copa de terciopelo cae hacia la derecha y la vuelta de
+     piel es una franja lisa y gruesa justo por fuera de la foto. */
+  const [bx1, by1] = pt(55, -72), [bx2, by2] = pt(55, 72);
+  const gorroS = `<path d="M${bx1} ${by1}C${bx1 + 2} ${by1 - 34} 52 -22 86 -20C112 -18 130 -4 134 18C136 30 132 42 126 48C122 36 116 26 106 20C110 32 ${bx2 + 2} ${by2 - 18} ${bx2} ${by2}A55 55 0 0 0 ${bx1} ${by1}Z" fill="#b91c1c" stroke="#7f1d1d" stroke-width="1.1"/>` +
+    `<path d="M${bx1 + 10} ${by1 - 12}C30 0 56 -12 86 -12C106 -10 122 0 128 18" fill="none" stroke="#f87171" stroke-width="2.6" stroke-linecap="round" opacity=".7"/>` +
+    `<path d="M66 -2C80 4 98 10 110 22" fill="none" stroke="#7f1d1d" stroke-width="2" stroke-linecap="round" opacity=".6"/>` +
+    trazo(57.5, -76, 76, "#94a3b8", 15.4, `stroke-linecap="round"`) + trazo(57.5, -76, 76, "#f8fafc", 13.4, `stroke-linecap="round"`) +
+    trazo(61, -70, 70, "#e2e8f0", 2.4, `stroke-linecap="round" stroke-dasharray="2 3.4"`) + trazo(54, -68, 68, "#e2e8f0", 1.6, `stroke-linecap="round" stroke-dasharray="1.4 3"`) +
+    `<g transform="translate(126 48)"><g class="pd" style="--d:2.6s"><path d="M0 0v5" stroke="#fff" stroke-width="2"/><circle cy="10.6" r="9" fill="#f8fafc" stroke="#cbd5e1" stroke-width=".8"/><circle cx="-3" cy="7.4" r="2.8" fill="#fff"/><circle cx="3" cy="13.6" r="2.2" fill="#e2e8f0"/></g></g>` +
+    en(58, -46, `<g transform="rotate(-28)">${acebo1("#15803d", "#14532d")}</g><g transform="rotate(34)">${acebo1("#16a34a", "#14532d")}</g>${bayas()}`) +
+    `<g transform="translate(40 2)">${an("t", 1.4, chispa(3.4, "#fef9c3"))}</g>`;
+  return an("hx", 2.2, aro(R, "#3b82f6", 26, `opacity=".16"`)) + aro(62, "#0b1437", 22, `opacity=".85"`) +
+    aro(51, "#facc15", 2) + aro(53.4, "#fde68a", .7, `stroke-dasharray="1 2.4"`) + aro(73, "#facc15", 1.4, `opacity=".9"`) +
+    gira(30, cada(16, (i, a) => en(62 + (i % 2) * 5, a, an("t", n1(1 + (i % 4) * .4), i % 4 ? `<circle r=".8" fill="#fff"/>` : chispa(2, "#fff"), n1(-i * .2))))) +
+    gira(14, equipo + estela) + barba + gorroS;
+}
+
+function angel() {
+  /* Alas de plumas que nacen detrás de la foto y baten despacio, una
+     aureola dorada que flota encima y rayos de luz. */
+  const ala = `<path d="M0 0C-10-14-28-22-46-18C-38-12-34-8-32-2C-40 0-44 4-46 10C-36 8-30 10-26 14C-32 18-34 24-34 30C-24 24-14 20-6 12Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width=".8"/>` +
+    `<path d="M-6 4C-14-6-26-12-40-14M-8 8C-16 4-26 2-38 6M-8 11C-14 12-22 16-28 24" fill="none" stroke="#e2e8f0" stroke-width="1.2"/>` +
+    `<path d="M-2 0C-10-10-22-16-34-17" fill="none" stroke="#fde68a" stroke-width=".9" opacity=".7"/>`;
+  const aureola = an("l", 2.4, `<ellipse rx="26" ry="8" fill="#fde047" opacity=".25"/>`) + `<ellipse rx="20" ry="5.4" fill="none" stroke="#facc15" stroke-width="3.4"/>` +
+    `<ellipse rx="20" ry="5.4" fill="none" stroke="#fef9c3" stroke-width="1.2"/>` + an("hx", 1.4, `<path d="M-14-3.6A20 5.4 0 0 1 14-3.6" fill="none" stroke="#fff" stroke-width="1.6"/>`);
+  const rayos = an("s", 30, cada(16, (i, a) => `<path transform="rotate(${a})" d="M-2 -52L0 -${i % 2 ? 80 : 92}L2 -52Z" fill="#fef3c7" opacity=".35"/>`));
+  return `<g transform="translate(70 70)">${rayos}</g>` + an("hx", 3, aro(60, "#fef3c7", 22, `opacity=".25"`)) +
+    `<g transform="translate(30 74)"><g class="al" style="--d:3s">${ala}</g></g><g transform="translate(110 74) scale(-1 1)"><g class="al" style="--d:3s">${ala}</g></g>` +
+    aro(51, "#fde68a", 2) + aro(55, "#fff", .8, `stroke-dasharray="1 3"`) +
+    nevando(10, 60, 86, "#fef9c3") +
+    chispas([[74, 20, 2.4, 1.4, 0], [74, 340, 2, 1.8, -.6], [80, 180, 2, 1.6, -.3], [72, 150, 1.6, 1.2, -1]], "#fff") +
+    `<g transform="translate(70 12)">${an("f", 2.6, aureola)}</g>`;
+}
+
+function envuelto() {
+  /* La foto envuelta para regalo: una cinta de raso roja da la vuelta,
+     sube y baja por fuera de la cara, un moño enorme arriba y una
+     etiqueta «Para ti» que cuelga y se mece; confeti alrededor. */
+  const cinta = aro(60, "#b91c1c", 13) + aro(60, "#ef4444", 9) + aro(54, "#facc15", 1) + aro(66, "#facc15", 1) +
+    gira(6, aro(60, "#fecaca", 2, `stroke-dasharray="2 14" opacity=".8"`));
+  const vertical = `<path d="M64 0H76V10H64ZM64 130H76V140H64Z" fill="#dc2626" stroke="#7f1d1d" stroke-width=".6"/><path d="M66 0V10M66 130V140" stroke="#fca5a5" stroke-width="1"/>`;
+  const lazo = `<path d="M0 0C-6-14-26-20-28-8C-30 2-12 4 0 0Z" fill="#dc2626" stroke="#7f1d1d" stroke-width=".9"/><path d="M0 0C6-14 26-20 28-8C30 2 12 4 0 0Z" fill="#dc2626" stroke="#7f1d1d" stroke-width=".9"/>` +
+    `<path d="M-4-2C-10-10-20-13-22-8M4-2C10-10 20-13 22-8" fill="none" stroke="#fca5a5" stroke-width="1.6" opacity=".8"/>` +
+    `<path d="M-2 2L-12 18L-7 17L-5 22ZM2 2L12 18L7 17L5 22Z" fill="#b91c1c" stroke="#7f1d1d" stroke-width=".6"/>` +
+    `<ellipse rx="5.4" ry="5" fill="#ef4444" stroke="#7f1d1d" stroke-width=".8"/><ellipse cx="-1.6" cy="-1.6" rx="1.8" ry="1.2" fill="#fff" opacity=".6"/>`;
+  const etiqueta = `<g class="pd" style="--d:2.4s"><path d="M0 0V8" stroke="#facc15" stroke-width=".8"/><g transform="translate(0 8) rotate(8)"><path d="M-12 4L-8 0H12V16H-12Z" fill="#fef3c7" stroke="#92400e" stroke-width=".7"/>` +
+    `<circle cx="-8" cy="4" r="1" fill="#92400e"/><text x="2" y="10.6" font-size="5.6" font-weight="800" font-family="system-ui,sans-serif" text-anchor="middle" fill="#b91c1c">Para ti</text></g></g>`;
+  const CONF = ["#facc15", "#22c55e", "#3b82f6", "#ec4899", "#fff"];
+  const confeti = cada(12, (i, a) => en(76 + (i % 3) * 5, a + 10, an("cz", n1(2.2 + (i % 4) * .4), `<rect x="-1.2" y="-.6" width="2.4" height="1.2" fill="${CONF[i % 5]}" transform="rotate(${i * 37})"/>`, n1(-i * .3))));
+  return an("hx", 2, aro(60, "#facc15", 24, `opacity=".2"`)) + vertical + cinta + aro(51, "#fff", 1.2) + confeti +
+    chispas([[80, 60, 2, 1.4, 0], [80, 300, 2, 1.8, -.7]], "#fef9c3") +
+    `<g transform="translate(116 110)">${etiqueta}</g>` +
+    `<g transform="translate(70 12)">${an("l", 2.2, lazo)}</g>`;
+}
+
 const DIBUJOS = {
   tsnake: snake, tminas: minas, ttetris: tetris, tsortem: sortem, tbbtan: bbtan, tsopa: sopa,
   telectro: electro, tintegral: integral, tfrontera: frontera, tpokemon: pokemon, tescondite: escondite, tcartas: cartas,
@@ -900,7 +1183,8 @@ const DIBUJOS = {
   tzombis: zombis, tclue: clue, tajedrez: ajedrez, tmonedas: monedas, tprodrop: prodrop, tsudoku: sudoku, tfanal: fanal, tboxhead: boxhead, thaxball: haxball, tbt3: bt3, ttulones: tulones, tatasco: atasco, taleteo: aleteo, tdosmil: dosmil,
   tmetrorush: metrorush, ttrigon: trigon, tprotiles: protiles, thero: hero, tmemazo: memazo, tpool: pool,
   cometa, vortice, sakura, plasma, mariposas,
-  calabazas, murcielagos, telarana, fantasmas, caldero, parca, reycalabaza
+  calabazas, murcielagos, telarana, fantasmas, caldero, parca, reycalabaza,
+  luces, gorro, bastones, acebo, reno, globonieve, trineo, angel, envuelto
 };
 
 /* Se dibuja una vez por marco y se guarda: las tablas repintan seguido. */

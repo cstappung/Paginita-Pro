@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Paginita Pro, versión Navidad: la misma moneda (aro punteado, P con
+       su sombra, el «play» y la chispa) en una noche de pino. La P es un
+       bastón de caramelo con gorro de Santa, el «play» una estrella
+       encendida y la chispa un copo de nieve. -->
+  <defs>
+    <radialGradient id="pino" cx="30%" cy="22%" r="85%">
+      <stop offset="0" stop-color="#2f8f57"/>
+      <stop offset=".45" stop-color="#145a34"/>
+      <stop offset="1" stop-color="#062414"/>
+    </radialGradient>
+    <pattern id="caramelo" patternUnits="userSpaceOnUse" width="96" height="96" patternTransform="rotate(-38)">
+      <rect width="96" height="96" fill="#fff7f7"/><rect width="46" height="96" fill="#e11d2e"/><rect x="46" width="8" height="96" fill="#fecaca"/>
+    </pattern>
+    <linearGradient id="sombraP" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".35"/><stop offset=".5" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#7f1d1d" stop-opacity=".35"/></linearGradient>
+    <linearGradient id="gorro" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f87171"/><stop offset=".55" stop-color="#dc2626"/><stop offset="1" stop-color="#991b1b"/></linearGradient>
+    <radialGradient id="dentro" cx="45%" cy="50%" r="70%">
+      <stop offset="0" stop-color="#1f7a46"/>
+      <stop offset=".7" stop-color="#0c3d23"/>
+      <stop offset="1" stop-color="#04180d"/>
+    </radialGradient>
+    <filter id="brillo" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="14" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <clipPath id="moneda"><circle cx="512" cy="512" r="492"/></clipPath>
+  </defs>
+  <circle cx="512" cy="512" r="492" fill="url(#pino)"/>
+  <g clip-path="url(#moneda)" opacity=".5" fill="#ffffff">
+    <circle cx="190" cy="250" r="7"/><circle cx="820" cy="300" r="9"/><circle cx="260" cy="820" r="7"/>
+    <circle cx="880" cy="560" r="6"/><circle cx="160" cy="560" r="6"/><circle cx="700" cy="180" r="5"/><circle cx="560" cy="880" r="6"/>
+  </g>
+  <circle cx="512" cy="512" r="443" fill="none" stroke="#facc15" stroke-opacity=".6" stroke-width="12"
+          stroke-linecap="round" stroke-dasharray="380 46 24 46 520 46 30 46 610 46 22 46 440 46"/>
+  <!-- la sombra de la P -->
+  <path transform="translate(16 22)" fill="#03140a" fill-opacity=".75" fill-rule="evenodd"
+        d="M383 241H533A204 204 0 0 1 533 649H445V766A56 56 0 0 1 333 766V291A50 50 0 0 1 383 241ZM445 353V537H533A92 92 0 0 0 533 353Z"/>
+  <!-- la P, de caramelo -->
+  <path fill="url(#caramelo)" fill-rule="evenodd"
+        d="M383 241H533A204 204 0 0 1 533 649H445V766A56 56 0 0 1 333 766V291A50 50 0 0 1 383 241ZM445 353V537H533A92 92 0 0 0 533 353Z"/>
+  <path fill="url(#sombraP)" fill-rule="evenodd"
+        d="M383 241H533A204 204 0 0 1 533 649H445V766A56 56 0 0 1 333 766V291A50 50 0 0 1 383 241ZM445 353V537H533A92 92 0 0 0 533 353Z"/>
+  <!-- el hueco y la estrella -->
+  <path d="M445 353V537H533A92 92 0 0 0 533 353Z" fill="url(#dentro)"/>
+  <path d="M520 382l15 31 34 5-25 24 6 34-30-16-30 16 6-34-25-24 34-5z" fill="#fde047" filter="url(#brillo)"/>
+  <!-- el gorro de Santa sobre la P -->
+  <path d="M342 254C352 160 450 108 560 116c56 4 92 34 112 70-34-14-70-8-92 18l-14 50z" fill="url(#gorro)"/>
+  <path d="M470 140c40-10 90-6 128 14" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="10" stroke-linecap="round"/>
+  <rect x="316" y="226" width="270" height="62" rx="31" fill="#fff"/>
+  <path d="M340 246h220" stroke="#e2e8f0" stroke-width="8" stroke-linecap="round" stroke-dasharray="2 22"/>
+  <circle cx="680" cy="196" r="38" fill="#fff"/><circle cx="668" cy="184" r="12" fill="#f1f5f9"/>
+  <!-- el copo de nieve, donde estaba la chispa -->
+  <g transform="translate(770 700)" fill="none" stroke="#ffffff" stroke-width="11" stroke-linecap="round" filter="url(#brillo)">
+    <path d="M0 0L0.0 -70.0"/><path d="M0.0 -32.0l-14.1 -14.1"/><path d="M0.0 -32.0l14.1 -14.1"/><path d="M0.0 -52.0l-9.9 -9.9"/><path d="M0.0 -52.0l9.9 -9.9"/><path d="M0 0L60.6 -35.0"/><path d="M27.7 -16.0l5.2 -19.3"/><path d="M27.7 -16.0l19.3 5.2"/><path d="M45.0 -26.0l3.6 -13.5"/><path d="M45.0 -26.0l13.5 3.6"/><path d="M0 0L60.6 35.0"/><path d="M27.7 16.0l19.3 -5.2"/><path d="M27.7 16.0l5.2 19.3"/><path d="M45.0 26.0l13.5 -3.6"/><path d="M45.0 26.0l3.6 13.5"/><path d="M0 0L0.0 70.0"/><path d="M0.0 32.0l14.1 14.1"/><path d="M0.0 32.0l-14.1 14.1"/><path d="M0.0 52.0l9.9 9.9"/><path d="M0.0 52.0l-9.9 9.9"/><path d="M0 0L-60.6 35.0"/><path d="M-27.7 16.0l-5.2 19.3"/><path d="M-27.7 16.0l-19.3 -5.2"/><path d="M-45.0 26.0l-3.6 13.5"/><path d="M-45.0 26.0l-13.5 -3.6"/><path d="M0 0L-60.6 -35.0"/><path d="M-27.7 -16.0l-19.3 5.2"/><path d="M-27.7 -16.0l-5.2 -19.3"/><path d="M-45.0 -26.0l-13.5 3.6"/><path d="M-45.0 -26.0l-3.6 -13.5"/>
+  </g>
+  <circle cx="696" cy="787" r="16" fill="#e0f2fe"/>
+</svg>

@@ -224,6 +224,58 @@ legendario 7 500, mítico 10 000; capped at 10 000 on purpose), on sale only ins
   other modules concatenated in tests (`RAREZAS` and `rarezaDe` were
   taken by `tacos.js`).
 
+**The Christmas shop: limited edition that can be gifted** (`tienda.js`
+for the catalogue, `juegos/tienda-navidad.js` for the window and the lobby
+strip, frames in `marcos-animados.js`, scenes in `juegos/fondos-navidad.js`,
+CSS blocks «Tienda de Navidad: las piezas…» and «…: la ventana» in
+juegos.html). Seven frames and six backgrounds (`nv: true`), same rarity
+prices (`RAREZAS_NV = RAREZAS_HW`), on sale inside `VENTA_NAVIDAD` (1–25
+December, closes 26 Dec 00:00 Chile). Everything the Halloween bullets say
+holds; what is new:
+
+- **Gifting without a new node.** A gift is a purchase under the giver
+  with the key `<item>-<recipient uid>` (`claveRegalo` / `leeRegalo`). The
+  rule accepts that suffix only for Christmas ids, refuses a key ending in
+  the writer's own uid, and checks the same price and window. `economia()`
+  charges the giver and writes the item into the recipient's `tienda`, so
+  the cierre snapshot needs no new field. A gift is ignored (and not
+  charged) if the recipient already owns it, if that same giver already
+  gave it, or if it is to oneself. `regalosRecibidos(uid, compras)` reads
+  who gave what.
+- **Three prizes**: Ángel de Navidad at 5 Christmas items (gifts received
+  count), «Envuelto para regalo» for **giving** 2 (`req: {regalar: 2}`,
+  `regalosHechos`), Nochebuena (background) at all 13. Editions of the
+  gifting prize are numbered by the time of the 2nd gift.
+- **The window** (`abreTiendaNavidad`) reuses the `.jg-th-*` skeleton with
+  the `.jg-tn` skin. «🎁 Regalárselo a alguien» opens a searchable list of
+  everyone the economy knows (`cuentasEconomia` in monedas.js plus the
+  profile nick when it was already heard, `conocidosTienda` in
+  juegos-main.js); people who already own it are greyed out. A 4th tab,
+  «🎄 Tu árbol», shows the collection as ornaments (HTML, lit when owned),
+  the star for all 13 and gift boxes given/received under it.
+- **Received gifts arrive wrapped**: the first time the window sees one
+  (`pendientesDe`), a box opens on click and offers «Ponérmelo ya». Opened
+  ids are remembered per device (`jg.tiendaNv.abiertos.<uid>`). The window
+  auto-opens once a day (`jg.tiendaNv.visto`) and **also** on a day it was
+  already seen if there is an unopened gift (`quizaAbreTiendaNv`, one read
+  of the data the lobby already holds). Estrenos yield to it like to
+  Halloween.
+- Routes: `#navidad` opens it; the old `#tienda` opens whichever shop is
+  selling. Inicio.dc.html has its own card (`tiendaNv` in `renderVals`,
+  the window repeated there). The coins page and the history know Christmas
+  purchases and gifts («🎁 Regalo de Navidad · …»).
+- Name clash trap: `monedas.js` is concatenated with `motor.js` in tests,
+  and `motor.js` already exports `jugadoresDe`, hence `cuentasEconomia`.
+- **Vuelo de Nochebuena (the Mítico background) must keep the sleigh on
+  screen.** A blind comparison with the Halloween set rated the first
+  version, a village with a small sleigh that crossed now and then, the
+  worst item of both sets. Now the team flies in silhouette in front of
+  the moon (`.nvf-vuelo`, sized in cqh like the moon so they always
+  overlap), and the clouds pass underneath. The reindeer's two leg poses
+  are separate SVGs inside HTML boxes (`.pa`/`.pb`), and the gallop
+  alternates the boxes, never anything inside the SVG. The cloud strips
+  move a whole number of tiles (`--t`) so the loop has no seam.
+
 **The ranking is written by each player about themselves.** `ranks/<juego>/<uid>`
 is the only row a browser may touch, so the table is the sum of what each one
 noted about itself. That has a price, said out loud on the page: whoever closes
