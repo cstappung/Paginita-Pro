@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<script src="i18n.js?v=202612040026"></script>
+<script src="i18n.js?v=202612040030"></script>
 <script src="juegos/audio/mando.js?v=mando-2"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Juegos — Paginita Pro</title>
@@ -2564,6 +2564,12 @@ html.jg-inm .jg-tt-rivales{flex-direction:column;flex-wrap:wrap;max-height:calc(
 html.jg-inm .jg-tt-rival canvas{width:auto;height:calc((100dvh - 330px) / 3);min-height:110px}
 html.jg-inm .jg-tt-hist{display:none}
 html.jg-inm .jg-tt-pleno{background:#ffffff14}
+/* La barra de la mira tiene alto fijo: con «Te apuntan X Y» se partía en dos
+   líneas y empujaba el pozo hacia abajo en cada cambio de objetivo. */
+.jg-tt .jg-tt-mira{flex-wrap:nowrap;white-space:nowrap;overflow:hidden;height:36px;box-sizing:border-box}
+.jg-tt .jg-tt-mira>span{min-width:0;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
+.jg-tt .jg-tt-mira>.jg-tt-vivos,.jg-tt .jg-tt-mira>.jg-tt-furia{flex:none}
+@media(max-width:900px){.jg-tt .jg-tt-mira small{display:none}}
 .jg-tt-hist{max-width:640px;margin:0 auto;padding:0 12px;font-size:12px;color:#adbdd1}.jg-tt-hist p{margin:2px 0}.jg-tt-hist p:first-child{color:#fff}
 /* Tetris: a quién atacas y quién te apunta (tetris.js, `pintaRivales`). Tu
    objetivo lleva una diana dorada y el sello «Objetivo»; quien te apunta se
@@ -7519,6 +7525,6 @@ html[data-tema=oscuro] .hw-tela{background-image:var(--hw-tela-b);opacity:.28}
     <div id="pantalla"></div>
   </main>
 </div>
-<script src="juegos-app.js?v=202612040026"></script>
+<script src="juegos-app.js?v=202612040030"></script>
 </body>
 </html>
