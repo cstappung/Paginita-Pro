@@ -1083,40 +1083,58 @@ const TRINEO = `<path d="M-14 4H10C14 4 15 0 13-2" fill="none" stroke="#facc15" 
   `<path d="M-.4-14C0-17 4-17 5-14.6L7-15.4" fill="#dc2626" stroke="#dc2626" stroke-width=".4"/><circle cx="7.4" cy="-15.4" r="1.1" fill="#fff"/><path d="M-.8-14H4.6" stroke="#fff" stroke-width="1.2"/>`;
 
 function trineo() {
-  /* El de mayor rareza: te conviertes en Santa. El gorro rojo de
-     terciopelo con su piel y su pompón, la barba y el bigote enormes que
-     rodean la foto por abajo sin tapar la cara (como la capucha de la
-     Parca, se lleva puesto), y por fuera el trineo con sus cuatro renos —Rodolfo delante,
-     con la nariz encendida— que da la vuelta entera dejando una estela de
-     polvo de estrellas. Detrás, noche azul y un anillo de oro. */
-  const equipo = en(75, 0, `<g transform="rotate(-90) scale(1.3)">${TRINEO}</g>`, 90) +
-    [16, 29, 42, 55].map((a, i) => en(75, a, `<g transform="rotate(-90) scale(1.12)">${RENO_T(i === 3, n1(-i * .12))}</g>`, a + 90)).join("") +
-    `<path d="${arco(73, 4, 57)}" fill="none" stroke="#facc15" stroke-width=".6" opacity=".85"/>`;
-  const estela = Array.from({ length: 14 }, (_, i) => en(75 + (i % 3 - 1) * 2.6, -8 - i * 8, an("t", n1(.6 + (i % 3) * .25), i % 2 ? chispa(n1(3 - i * .15), "#fde68a") : `<circle r="${n1(1.5 - i * .07)}" fill="#fff"/>`, n1(-i * .09)))).join("");
-  /* La barba: rizos grandes que siguen el arco de abajo, por fuera de la
-     cara, y el bigote que se curva justo debajo de la nariz. */
-  let rizos = "", rizos2 = "";
-  for (let i = 0; i <= 16; i++) {
-    const a = 108 + i * 9, [x, y] = pt(57 + (i % 2) * 3, a), [x2, y2] = pt(66, a + 4.5);
-    rizos += `<circle cx="${x}" cy="${y}" r="${n1(8 + (i % 3) * 1.2)}"/>`;
-    if (i < 16) rizos2 += `<circle cx="${x2}" cy="${y2}" r="${n1(6.4 + (i % 2) * 1.4)}"/>`;
-  }
-  const barba = `<g fill="#e2e8f0" stroke="#94a3b8" stroke-width=".8">${rizos2}</g><g fill="#f8fafc" stroke="#cbd5e1" stroke-width=".8">${rizos}</g>` +
-    `<path d="M46 132C54 140 86 140 94 132C88 144 52 144 46 132Z" fill="#f1f5f9" stroke="#cbd5e1" stroke-width=".8"/>` +
-    `<g fill="none" stroke="#cbd5e1" stroke-width=".9" stroke-linecap="round">${[118, 140, 162, 184, 206, 228].map(a => { const [x1, y1] = pt(54, a), [x2, y2] = pt(64, a + 3); return `<path d="M${x1} ${y1}Q${n1((x1 + x2) / 2 + 2)} ${n1((y1 + y2) / 2)} ${x2} ${y2}"/>`; }).join("")}</g>`;
-  let piel = "";
-  for (let i = 0; i <= 14; i++) { const [x, y] = pt(54, -70 + i * 10); piel += `<circle cx="${x}" cy="${y}" r="${n1(6.4 + (i % 3) * .9)}"/>`; }
-  const [bx1, by1] = pt(54, -70), [bx2, by2] = pt(54, 70);
-  const gorroS = `<path d="M${bx1} ${by1}C${bx1 + 2} ${by1 - 34} 52 -22 86 -20C112 -18 130 -4 134 18C136 30 132 42 126 48C122 36 116 26 106 20C110 32 ${bx2 + 2} ${by2 - 18} ${bx2} ${by2}A54 54 0 0 0 ${bx1} ${by1}Z" fill="#b91c1c" stroke="#7f1d1d" stroke-width="1.1"/>` +
+  /* El de mayor rareza: te conviertes en Santa, y se lee como una sola
+     silueta (como la capucha de la Parca). Arriba, el gorro rojo de
+     terciopelo con su vuelta de piel lisa y el pompón que se mece; abajo,
+     la barba blanca que cuelga por debajo del anillo, ondulada y con sus
+     mechones, y el bigote apoyado en el borde de la foto sin taparle la
+     cara. Alrededor da la vuelta un trineo grande con Rodolfo delante (la
+     nariz encendida) y una estela de polvo de estrellas; va por detrás del
+     gorro y de la barba, así que se pierde tras la cabeza de Santa y
+     vuelve a salir por el otro lado. */
+  const R = 75;
+  const equipo = en(R, 0, `<g transform="rotate(-90) scale(1.7)">${TRINEO}</g>`, 90) +
+    [[33, false], [61, true]].map(([a, nariz], i) => en(R + 1, a, `<g transform="rotate(-90) scale(1.5)">${RENO_T(nariz, n1(-i * .2))}</g>`, a + 90)).join("") +
+    `<path d="${arco(R - 3, 10, 56)}" fill="none" stroke="#facc15" stroke-width=".9"/>` +
+    [19, 28, 37, 46].map(a => en(R - 3, a, cascabel(.5))).join("");
+  const estela = Array.from({ length: 16 }, (_, i) => en(R + (i % 3 - 1) * 3, -9 - i * 6.5, an("t", n1(.6 + (i % 3) * .25), i % 2 ? chispa(n1(3.4 - i * .14), "#fde68a") : `<circle r="${n1(1.8 - i * .08)}" fill="#fff"/>`, n1(-i * .08)))).join("");
+  /* La barba: de patilla a patilla (75° a 285°), angosta en las patillas y
+     larga abajo, con el borde de afuera en rizos. */
+  const largo = a => 56 + 26 * Math.cos((a - 180) * Math.PI / 210) ** 2;
+  const borde = (dr, paso = 10) => {
+    let d = "";
+    for (let a = 75; a < 285; a += paso) {
+      const [x2, y2] = pt(largo(a + paso) + dr, a + paso), [cx, cy] = pt(largo(a + paso / 2) + dr + 5.5, a + paso / 2);
+      d += `Q${cx} ${cy} ${x2} ${y2}`;
+    }
+    const [x0, y0] = pt(largo(75) + dr, 75);
+    const [xa, ya] = pt(51.5, 285), [xb, yb] = pt(51.5, 75);
+    return `M${x0} ${y0}${d}L${xa} ${ya}A51.5 51.5 0 1 0 ${xb} ${yb}Z`;
+  };
+  const mechones = [120, 140, 160, 180, 200, 220, 240].map(a => {
+    const [x1, y1] = pt(56, a), [x2, y2] = pt(largo(a) - 2, a + (a < 180 ? 4 : a > 180 ? -4 : 0)), [cx, cy] = pt((56 + largo(a)) / 2, a + (a < 180 ? -5 : 5));
+    return `<path d="M${x1} ${y1}Q${cx} ${cy} ${x2} ${y2}"/>`;
+  }).join("");
+  const rizos = [100, 130, 155, 180, 205, 230, 260].map((a, i) => en(largo(a) - 3, a, an("f", n1(2.4 + i % 3 * .4), `<path d="M-2.6 1.2C-3.4-1.6-.4-3.2 1.6-1.8C3-.8 2.4 1.4.6 1.4" fill="none" stroke="#cbd5e1" stroke-width=".9" stroke-linecap="round"/>`, n1(-i * .3)), a)).join("");
+  const bigote = [1, -1].map(k => `<path transform="translate(70 0) scale(${k} 1)" d="M0 117C5 110 16 108 25 112C29 114 31 111 30 107C34 112 32 121 24 123C15 125 7 123 0 120Z" fill="#f8fafc" stroke="#94a3b8" stroke-width=".8"/>` +
+    `<path transform="translate(70 0) scale(${k} 1)" d="M3 117C9 113 17 112 23 115" fill="none" stroke="#cbd5e1" stroke-width=".9" stroke-linecap="round"/>`).join("");
+  const barba = `<path d="${borde(2.6)}" fill="#cbd5e1"/><path d="${borde(0)}" fill="#f8fafc" stroke="#94a3b8" stroke-width=".9" stroke-linejoin="round"/>` +
+    `<g fill="none" stroke="#e2e8f0" stroke-width="1.4" stroke-linecap="round">${mechones}</g>` + rizos + bigote;
+  /* El gorro: la copa de terciopelo cae hacia la derecha y la vuelta de
+     piel es una franja lisa y gruesa justo por fuera de la foto. */
+  const [bx1, by1] = pt(55, -72), [bx2, by2] = pt(55, 72);
+  const gorroS = `<path d="M${bx1} ${by1}C${bx1 + 2} ${by1 - 34} 52 -22 86 -20C112 -18 130 -4 134 18C136 30 132 42 126 48C122 36 116 26 106 20C110 32 ${bx2 + 2} ${by2 - 18} ${bx2} ${by2}A55 55 0 0 0 ${bx1} ${by1}Z" fill="#b91c1c" stroke="#7f1d1d" stroke-width="1.1"/>` +
     `<path d="M${bx1 + 10} ${by1 - 12}C30 0 56 -12 86 -12C106 -10 122 0 128 18" fill="none" stroke="#f87171" stroke-width="2.6" stroke-linecap="round" opacity=".7"/>` +
     `<path d="M66 -2C80 4 98 10 110 22" fill="none" stroke="#7f1d1d" stroke-width="2" stroke-linecap="round" opacity=".6"/>` +
-    `<g fill="#f8fafc" stroke="#cbd5e1" stroke-width=".7">${piel}</g>` +
+    trazo(57.5, -76, 76, "#94a3b8", 15.4, `stroke-linecap="round"`) + trazo(57.5, -76, 76, "#f8fafc", 13.4, `stroke-linecap="round"`) +
+    trazo(61, -70, 70, "#e2e8f0", 2.4, `stroke-linecap="round" stroke-dasharray="2 3.4"`) + trazo(54, -68, 68, "#e2e8f0", 1.6, `stroke-linecap="round" stroke-dasharray="1.4 3"`) +
     `<g transform="translate(126 48)"><g class="pd" style="--d:2.6s"><path d="M0 0v5" stroke="#fff" stroke-width="2"/><circle cy="10.6" r="9" fill="#f8fafc" stroke="#cbd5e1" stroke-width=".8"/><circle cx="-3" cy="7.4" r="2.8" fill="#fff"/><circle cx="3" cy="13.6" r="2.2" fill="#e2e8f0"/></g></g>` +
+    en(58, -46, `<g transform="rotate(-28)">${acebo1("#15803d", "#14532d")}</g><g transform="rotate(34)">${acebo1("#16a34a", "#14532d")}</g>${bayas()}`) +
     `<g transform="translate(40 2)">${an("t", 1.4, chispa(3.4, "#fef9c3"))}</g>`;
-  return an("hx", 2.2, aro(62, "#3b82f6", 26, `opacity=".22"`)) + aro(62, "#0b1437", 22, `opacity=".8"`) +
+  return an("hx", 2.2, aro(R, "#3b82f6", 26, `opacity=".16"`)) + aro(62, "#0b1437", 22, `opacity=".85"`) +
     aro(51, "#facc15", 2) + aro(53.4, "#fde68a", .7, `stroke-dasharray="1 2.4"`) + aro(73, "#facc15", 1.4, `opacity=".9"`) +
     gira(30, cada(16, (i, a) => en(62 + (i % 2) * 5, a, an("t", n1(1 + (i % 4) * .4), i % 4 ? `<circle r=".8" fill="#fff"/>` : chispa(2, "#fff"), n1(-i * .2))))) +
-    barba + gorroS + gira(10, equipo + estela);
+    gira(14, equipo + estela) + barba + gorroS;
 }
 
 function angel() {
