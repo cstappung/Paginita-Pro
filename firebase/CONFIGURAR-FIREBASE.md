@@ -1042,6 +1042,26 @@ Sin ese paso, en la app del iPhone Google responde `redirect_uri_mismatch`;
 Safari, Chrome y el PC no cambian (siguen con la ventana emergente). Para
 renovar la copia del ayudante: Actions → ese flujo → *Run workflow*.
 
+### «Iniciar sesión con GitHub» en ColabTeX (opcional, una vez)
+
+El botón **⎇ GitHub** del editor funciona sin esto: cada persona puede pegar
+un token personal. Este paso solo activa el botón «Iniciar sesión con
+GitHub», que es más cómodo. No toca reglas de la base.
+
+1. En GitHub: **Settings → Developer settings → OAuth Apps → New OAuth App**
+   (en tu cuenta, o en la organización si el sitio es de una).
+   - *Homepage URL*: `https://paginita-pro.cl`
+   - *Authorization callback URL*: `https://mi-pagina-pro.firebaseapp.com/__/auth/handler`
+   - Crear → copiar el **Client ID** y generar un **Client secret**.
+2. Consola de Firebase → **Authentication → Sign-in method → Agregar
+   proveedor → GitHub** → pegar Client ID y Client secret → **Habilitar**.
+3. Opcional: en la misma pantalla, **Settings → User account linking**
+   puede quedarse en «Link accounts that use the same email».
+
+Mientras no esté hecho, el botón responde «El inicio de sesión con GitHub no
+está activado en este sitio todavía» y el panel ofrece el token personal.
+La credencial nunca pasa por la base: queda en el navegador de cada persona.
+
 ## 4. Publicar en GitHub Pages
 
 Desde la carpeta del proyecto (el repo git ya está preparado):

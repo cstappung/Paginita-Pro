@@ -223,6 +223,9 @@ Key modules in [colabtex/src/](colabtex/src/):
   write by hand: both went raw into the panel's HTML and ran code in other
   people's browsers (verified). Ids go through `escapeHtml`/`CSS.escape` and a
   colour only passes `colorSeguro` if it *is* a colour.
+- `github/` — **⎇ GitHub**: link a cloud project to a repo and pull/commit/push
+  with each person's own account, three-way merge and conflict buttons in the
+  editor. Its own doc: `docs/claude/colabtex-github.md`.
 - `zip-import.js` — imports Overleaf `.zip` exports.
 - `zip-export.js` — the reverse, shared by both apps: the whole project in a
   `.zip`. Uses fflate, already a dependency for reading them. Entry paths are
@@ -291,11 +294,12 @@ roles, tokens, invites, doc snapshot/updates, assets, presence) is documented in
 Run from `colabtex/`:
 
 - `npm run test:colab` — Node only, under a second: log hints, `summarizeLog`,
-  completion/outline helpers, SVG export sanitizing, the EC/TS1 font map.
+  completion/outline helpers, SVG export sanitizing, the EC/TS1 font map,
+  and the GitHub merge/sync engine (`tests/colab-github.test.cjs`).
 - `npm run test:colab-navegador` — Playwright + the real BusyTeX engine
   (~8 min; `-- --rapido` ~3 min; `-- --solo=seguridad,dibujo,…`). Groups:
   `seguridad` (XSS in ColabDraw and comments), `dibujo`, `nube`, `local`,
-  `bateria`, `rapida` (⚡ vs normal, same result). Firebase, `y-rtdb` and
+  `bateria`, `rapida` (⚡ vs normal, same result), `github` (fake GitHub over HTTP). Firebase, `y-rtdb` and
   `fb-reports` are swapped for in-memory fakes (`tests/colab-navegador/
   imitaciones/`) by an esbuild plugin; local mode runs on OPFS with a stubbed
   `showDirectoryPicker`. The battery is `documentos.json` (59 real-world

@@ -315,6 +315,12 @@ const metaSubida = name => ({
 const sube = (pid, name, bytes) =>
   uploadBytes(sRef(storage, `projects/${pid}/assets/${name}`), bytes, metaSubida(name));
 
+/* Quien quiera enterarse de que un binario se escribió (github/sync.js:
+   un binario re-subido con el mismo tamaño no se ve en el índice). */
+const assetListeners = new Set();
+export function onAssetWrite(cb) { assetListeners.add(cb); return () => assetListeners.delete(cb); }
+const avisarAsset = (pid, name) => { for (const cb of assetListeners) { try { cb(pid, name); } catch (e) {} } };
+
 export async function uploadAsset(pid, name, bytes) {
   const key = encKey(name);
   try {
@@ -330,6 +336,7 @@ export async function uploadAsset(pid, name, bytes) {
     const b64 = b64FromBytes(new Uint8Array(bytes));
     await set(ref(db, `projects/${pid}/assetsIndex/${key}`), { name, size: bytes.byteLength, loc: "rtdb", b64 });
   }
+  avisarAsset(pid, name);
   touchProject(pid);
 }
 
@@ -378,6 +385,7 @@ export async function renameAsset(pid, asset, newName) {
     await set(ref(db, `projects/${pid}/assetsIndex/${newKey}`), Object.assign({}, node, { name: newName }));
   }
   await remove(ref(db, `projects/${pid}/assetsIndex/${asset.key}`));
+  avisarAsset(pid, newName);
   touchProject(pid);
 }
 

@@ -17,7 +17,7 @@ import { searchKeymap, highlightSelectionMatches } from "@codemirror/search";
 import { StreamLanguage, syntaxHighlighting, bracketMatching } from "@codemirror/language";
 import { stex } from "@codemirror/legacy-modes/mode/stex";
 
-import { watchAuth, loginGoogle, logout } from "./firebase.js";
+import { watchAuth, loginGoogle, logout, auth } from "./firebase.js";
 import * as fb from "./fb-api.js";
 import { RtdbProvider } from "./y-rtdb.js";
 import { colorForUid, colorLight, timeAgo, escapeHtml, minimalDiff } from "./util.js";
@@ -42,6 +42,9 @@ import { createFormatBar, xcolorPatch } from "./format.js";
 import { installErrorCapture } from "./reports.js";
 import { createReportWidget } from "./report-widget.js";
 import * as rep from "./fb-reports.js";
+import { createGitSync } from "./github/sync.js";
+import { createGitHubPanel } from "./github/panel.js";
+import { conflictView } from "./github/conflict-view.js";
 
 const $ = id => document.getElementById(id);
 const ROLE_LABEL = { owner: "Propietario", edit: "Puede editar", view: "Solo lectura" };
@@ -135,6 +138,8 @@ const state = {
   membersUnsub: null,
   assistant: null,       // panel de IA (creado en boot)
   bridge: null,          // puente con una carpeta del disco (botón «VS Code»)
+  git: null,             // sincronización con GitHub del proyecto abierto (github/sync.js)
+  ghPanel: null,         // panel «GitHub» (github/panel.js, creado en boot)
   lastCompile: null,     // {ok, errors[], warnings[]} para el asistente
   // ---- modo LOCAL (carpeta del disco, sin nube) ----
   mode: "cloud",         // "cloud" | "local"
@@ -318,6 +323,7 @@ async function openEditor(projectId, token) {
   $("btnImportZip").style.display = readOnly ? "none" : "";
   // el vínculo con ColabDraw solo tiene sentido en la nube
   $("btnLinkDraw").style.display = "";
+  $("btnGitHub").style.display = "";               // GitHub: solo en la nube
   $("btnReloadLocal").style.display = "none";
   $("btnCommentsToggle").style.display = "";   // comentarios: disponible en la nube
   paintAiMenu();
@@ -374,6 +380,9 @@ async function openEditor(projectId, token) {
     if (state.activeFile) mountEditor(state.activeFile);
     if (state.comments) state.comments.mount();   // comentarios (solo nube)
     refreshLinks();                                // figuras de ColabDraw
+    // GitHub: el vínculo vive en el documento, así que va después de sincronizar
+    state.git = createGitSync(gitIO());
+    if (state.ghPanel) state.ghPanel.attach(ydoc);
   });
   /* Si otra persona vincula o desvincula un proyecto, el árbol de todos
      tiene que enterarse: el vínculo viaja por el documento. */
@@ -417,6 +426,8 @@ function ensureViewerAndEngine() {
 function teardownEditor() {
   // el puente apunta al Y.Doc que estamos a punto de destruir
   if (state.bridge && state.bridge.running) state.bridge.stop();
+  if (state.ghPanel) state.ghPanel.detach();
+  state.git = null;
   if (state.comments) state.comments.unmount();
   if (state.membersUnsub) { state.membersUnsub(); state.membersUnsub = null; }
   if (state.preview) state.preview.close();
@@ -1155,6 +1166,55 @@ function mergeAssets() {
 }
 
 /* ============================================================
+   GITHUB (github/*.js): lo que el motor necesita del proyecto abierto
+   ============================================================ */
+function gitIO() {
+  const pid = state.project.id;
+  return {
+    ydoc: state.ydoc, yFiles: state.yFiles, yFolders: state.yFolders,
+    user: () => state.user && { uid: state.user.uid, name: state.user.name },
+    readOnly: () => state.role === "view",
+    assets: () => state.assets,
+    isLinked,
+    assetBytes,
+    async uploadAsset(path, bytes) {
+      await fb.uploadAsset(pid, path, bytes);
+      /* La caché es por clave+tamaño: un binario traído de GitHub con el
+         mismo tamaño que el de antes devolvería los bytes viejos. */
+      const k = fb.encKey(path) + ":";
+      for (const key of Array.from(state.assetCache.keys())) if (key.startsWith(k)) state.assetCache.delete(key);
+    },
+    deleteAsset: a => fb.deleteAsset(pid, a),
+    refreshAssets,
+    afterPull() {
+      renderFileTree();
+      // el archivo abierto pudo desaparecer (GitHub lo borró)
+      if (state.activeFile && !state.yFiles.get(state.activeFile)) {
+        const names = texFileNames();
+        state.activeFile = null;
+        const next = names.includes(resolveMainFile()) ? resolveMainFile() : names[0];
+        if (next) mountEditor(next);
+      }
+    }
+  };
+}
+
+function paintGitHubBadge(b) {
+  const el = $("ghBadge");
+  if (!el) return;
+  if (!b || b.linked) { el.style.display = "none"; return; }
+  const parts = [];
+  if (b.conflicts) parts.push("!" + b.conflicts);
+  if (b.behind) parts.push("↓");
+  if (b.changes) parts.push("↑" + b.changes);
+  el.textContent = parts.join(" ");
+  el.style.display = parts.length ? "" : "none";
+  el.style.background = b.conflicts ? "#e57373" : "";
+  $("btnGitHub").title = b.conflicts ? `GitHub: ${b.conflicts} conflicto(s) por resolver`
+    : `GitHub${b.behind ? " · hay cambios por traer" : ""}${b.changes ? ` · ${b.changes} cambio(s) sin subir` : ""}`;
+}
+
+/* ============================================================
    FIGURAS VINCULADAS (proyectos de ColabDraw)
    ============================================================ */
 
@@ -1357,6 +1417,7 @@ async function openLocalFolder(handle) {
   $("btnUploadFile").style.display = "";
   $("btnImportZip").style.display = "";
   $("btnLinkDraw").style.display = "none";         // vínculos: solo en la nube
+  $("btnGitHub").style.display = "none";           // GitHub: solo en la nube
   $("btnCommentsToggle").style.display = "none";   // comentarios: solo en la nube
   setSyncBadge("Local · en tu disco", "#7ee0c2");
   $("btnReloadLocal").style.display = "";
@@ -2039,6 +2100,7 @@ function mountEditor(fileName) {
     ...commonExtensions(),
     keymap.of([...colabKeymap, ...yUndoManagerKeymap, ...defaultKeymap, ...searchKeymap]),
     yCollab(ytext, state.provider.awareness, { undoManager }),
+    conflictView,                                  // <<<<<<< de un pull de GitHub: botones para elegir
     ...(state.comments ? [state.comments.editorExtension()] : []),
     EditorView.updateListener.of(u => {
       if (u.selectionSet || u.docChanged) {
@@ -2949,6 +3011,25 @@ function wireEvents() {
     openFile: name => { if (name && name !== state.activeFile) mountEditor(name); }
   });
   $("btnCommentsToggle").onclick = () => state.comments.toggle();
+
+  // GitHub: traer, subir y resolver conflictos (solo proyectos en la nube)
+  state.ghPanel = createGitHubPanel({
+    auth,
+    user: () => state.user,
+    project: () => state.project,
+    role: () => state.role,
+    git: () => state.git,
+    openFile: name => { if (name && state.yFiles && state.yFiles.get(name)) mountEditor(name); },
+    setBadge: paintGitHubBadge,
+    esc: escapeHtml,
+    timeAgo
+  });
+  $("btnGitHub").onclick = () => state.ghPanel.open();
+  /* Un binario re-subido con el mismo tamaño no se distingue por el
+     índice: se apunta como «sucio» para que el próximo push lo compare. */
+  fb.onAssetWrite((pid, name) => {
+    if (state.git && state.project && state.project.id === pid) state.git.markDirty(name);
+  });
 
   // arrastrar archivos y carpetas dentro del árbol
   state.dnd = createTreeDnD((from, to, isFolder) =>

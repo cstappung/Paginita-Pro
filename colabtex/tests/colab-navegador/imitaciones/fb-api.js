@@ -28,7 +28,9 @@ export async function duplicateProject(pid, { uid, userName }) { const s = P[pid
 export async function resolveToken() { return null; }
 export async function joinWithToken() {}
 export async function createInvite() { return "inv"; }
-export async function uploadAsset(pid, name, bytes) { A[pid][encKey(name)] = { name, size: bytes.byteLength, loc: "storage", bytes: new Uint8Array(bytes) }; window.dispatchEvent(new Event("fake-assets")); }
+const oyentes = new Set();
+export function onAssetWrite(cb) { oyentes.add(cb); return () => oyentes.delete(cb); }
+export async function uploadAsset(pid, name, bytes) { A[pid][encKey(name)] = { name, size: bytes.byteLength, loc: "storage", bytes: new Uint8Array(bytes) }; window.dispatchEvent(new Event("fake-assets")); oyentes.forEach(cb => cb(pid, name)); }
 const lst = pid => Object.entries(A[pid] || {}).map(([key, a]) => ({ key, name: a.name, size: a.size, loc: a.loc }));
 export async function listAssets(pid) { return lst(pid); }
 export function watchAssets(pid, cb) { const f = () => cb(lst(pid)); f(); window.addEventListener("fake-assets", f); return () => window.removeEventListener("fake-assets", f); }
