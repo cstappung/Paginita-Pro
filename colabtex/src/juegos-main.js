@@ -3101,6 +3101,11 @@ const porOmision = k => Object.fromEntries((OPCIONES[k] || []).map(o => [o.clave
    (juegos/prodrop/retos.js), que se abren dentro del abridor. */
 const ATAJO_RETOS = { ruta: "#cartas/retos", boton: "🏆 Desafío de plantilla" };
 const NOVEDADES = [
+  { id: "basta", color: "#e8553d", alta: "2026-12-04", titulo: "Basta",
+    gancho: "Una letra, tus temas y… ¡BASTA!", datos: [["2–12", "jugadores"], ["🔥", "hot topics"], ["🎙", "chat de voz"]],
+    lema: "El Bachillerato de siempre, en línea: sale una letra y todos llenan su hoja con un nombre, un animal, un país… o los temas que proponga la sala. Quien completa todo grita ¡Basta!, después se revisan las respuestas entre todos y al final queda un rato para leerlas y reírse, con chat de voz.",
+    ficha: "basta", juego: "basta", boton: "Jugar", reglas: ["basta"],
+    modo: "multi", jugadores: "2–12 jugadores", cuenta: true },
   { id: "futbol", color: "#1a8a3a", alta: "2026-10-23", titulo: "PRODROP · Fútbol",
     gancho: "Nuevo: el FIFA Pro World 11 del Mundial",
     lema: "Llegan las cartas FW11: el once del Mundial 2026, con Mbappé 97, Bellingham, Rodri y Messi 96, por tiempo limitado. Los clubes más grandes de España (ahora con el Atlético de Madrid y el AC Milan), Inglaterra, Francia, Alemania e Italia, y ahora también Argentina (nuevo), Estados Unidos (nuevo) y Arabia Saudita (nuevo), con Messi, Alexis y Cristiano. Y por tiempo limitado, Mbappé, MVP del Clásico, Harry Kane, Balón de Oro, y Cristiano, Balón de Oro All-Time. Y llegan las Leyendas: Pelé, Maradona, Zidane, R9, Figueroa y más.",

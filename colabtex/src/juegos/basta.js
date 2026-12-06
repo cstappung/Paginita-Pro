@@ -216,8 +216,8 @@ export function crearBasta(ctx) {
     }).join("") : `<div class="jg-ba-vacio">${a.temas === "cada" ? "Todavía nadie propone. ¡Empieza tú!" : "La lista está vacía."}</div>`);
     const form = host.querySelector("#baAgrega");
     if (form) form.hidden = !puedo;
-    const ayuda = a.temas === "cada" ? (soy() ? (misPropuestas().length >= a.propias ? `✓ Ya propusiste tus ${a.propias}. Puedes quitar uno para cambiarlo.` : `${a.propias - misPropuestas().length === 1 ? "Te queda 1" : "Te quedan " + (a.propias - misPropuestas().length)} por proponer. Toca uno de la derecha o escríbelo.`) : "Los jugadores están proponiendo temas.")
-      : soyJefe() ? (lista.length >= BA_MAX_TEMAS ? `Máximo ${BA_MAX_TEMAS} temas.` : "Agrega, quita o toca sugerencias de la derecha. Con menos de 3 se completa con clásicos.")
+    const ayuda = a.temas === "cada" ? (soy() ? (misPropuestas().length >= a.propias ? `✓ Ya propusiste tus ${a.propias}. Puedes quitar uno para cambiarlo.` : `${a.propias - misPropuestas().length === 1 ? "Te queda 1" : "Te quedan " + (a.propias - misPropuestas().length)} por proponer. Toca una sugerencia o escríbelo.`) : "Los jugadores están proponiendo temas.")
+      : soyJefe() ? (lista.length >= BA_MAX_TEMAS ? `Máximo ${BA_MAX_TEMAS} temas.` : "Agrega, quita o toca una sugerencia. Con menos de 3 se completa con clásicos.")
       : "El anfitrión está eligiendo los temas. Opina por el chat o la voz.";
     const ay = host.querySelector("#baAyuda");
     if (ay && ay.textContent !== ayuda) ay.textContent = ayuda;
@@ -306,13 +306,15 @@ export function crearBasta(ctx) {
         <span translate="no">${esc(t)}</span>
         <input data-c="${c}" maxlength="${BA_LARGO}" value="${esc(borrador.x[c] || "")}" autocomplete="off" autocapitalize="sentences" spellcheck="false" translate="no" placeholder="${esc(est.letra)}…">
         <i class="jg-ba-marca"></i></label>`).join("");
+    const yo = jugadorDe(uid);
     return `<div class="jg-ba-escribir">
+      <div class="jg-ba-membrete"><span>Nombre: <b translate="no">${esc((yo && yo.nombre) || "Yo")}</b></span><span>Letra: <b>${esc(est.letra)}</b></span><span>Hoja n.º <b>${est.r}</b></span></div>
       <div class="jg-ba-cabeza"><div class="jg-ba-letra" title="La letra de la ronda">${esc(est.letra)}</div>
         <div><div class="jg-ba-tit">Ronda ${est.r} de ${est.rondas}</div><div class="jg-ba-sub">Una palabra por tema que empiece con <b>${esc(est.letra)}</b>. ${est.aj.cierre === "reloj" ? "Se cierra con el reloj o cuando todos terminen." : "Cuando tengas todo, ¡grita Basta!"}</div></div></div>
       <div class="jg-ba-aviso-basta" id="baAvisoBasta"></div>
       <div class="jg-ba-campos">${campos}</div>
       <div class="jg-ba-acciones">
-        ${est.aj.cierre !== "reloj" ? `<button class="jg-ba-basta" id="baBasta">📣 ¡BASTA!</button>` : ""}
+        ${est.aj.cierre !== "reloj" ? `<button class="jg-ba-basta" id="baBasta"><span>¡BASTA!</span></button>` : ""}
         <button class="btn2" id="baTermine">🏁 Terminé</button>
         <span class="jg-ba-estado" id="baEstado"></span>
       </div>
@@ -391,7 +393,7 @@ export function crearBasta(ctx) {
     return `<li class="jg-ba-r ${x.e}" style="--c:${esc(colorDe(u))}">
       <span class="jg-ba-quien" translate="no">${esc(nombreDe(u))}</span>
       <span class="jg-ba-txt" translate="no">${s ? esc(s) : "—"}</span>
-      <span class="jg-ba-pts" title="${ETIQUETA[x.e]}">${x.p ? "+" + x.p : "0"}<small>${ETIQUETA[x.e]}</small></span>${boton}</li>`;
+      <span class="jg-ba-pts" title="${ETIQUETA[x.e]}"><b>${x.p}</b>${x.e === "unica" || x.e === "vacia" ? "" : `<small>${ETIQUETA[x.e]}</small>`}</span>${boton}</li>`;
   }
   function tarjetas(temas, resp, tabla, vivos, opciones = {}) {
     return `<div class="jg-ba-tarjetas">${temas.map((t, c) => `<section class="jg-ba-tarjeta">
