@@ -472,14 +472,19 @@ segundo y recibe la de los demás. Con seis en la sala son del orden de
 plan gratuito (10 GB al mes) alcanza para varias decenas de horas de partidas
 al mes; si se juega mucho conviene mirar el uso en la consola.
 
-### ⚠ El Topo pide publicar otra vez (2026-12-04)
+### ⚠ El Topo pide publicar otra vez (2026-12-04, y otra vez el 2026-12-06)
 
 `'topo'` tiene que estar en la lista del campo `juego` de `partidas` y en la
-de `logros`. No hay nodo nuevo: las opciones de la sala (`topos`, `tareas`)
-entran por `$otro`, la pública de cada jugador (`pk`) va en su ficha y toda
-la partida (reparto, jugadas cifradas, llaves, respuestas a ataques,
-semillas) va por `jugadas`. Sin publicar, la sala de El Topo no se puede
-crear. Pegar `firebase/database.rules.json` entero y **Publicar**.
+de `logros`. Desde el 2026-12-06, además, en la lista de juegos cuyo `at` de
+cada jugada tiene que ser la hora del servidor (±8 s): El Topo se juega en
+tiempo real y mide con esa hora las reuniones, la cuenta atrás del
+generador y la espera entre sabotajes. No hay nodo nuevo: las opciones de
+la sala (`topos`, `tareas`) entran por `$otro`, la pública de cada jugador
+(`pk`) va en su ficha, la partida (reparto, censos, muertes, reuniones,
+votos, reparaciones, semillas) va por `jugadas` y las posiciones van de
+navegador a navegador por el buzón WebRTC que ya usan Yemas y HaxBall
+(`vivo/<pid>/rtc`). Sin publicar, la sala de El Topo no se puede crear.
+Pegar `firebase/database.rules.json` entero y **Publicar**.
 
 ### ⚠ Pro Kingdoms sale de la beta: hay que subir la función (2026-11-11)
 

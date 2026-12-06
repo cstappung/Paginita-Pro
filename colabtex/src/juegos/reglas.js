@@ -539,41 +539,36 @@ const REGLAS = {
     ]
   },
   topo: {
-    lema: "Deducción social por rondas: de 4 a 10 en la Planta Ohm, con uno o dos topos entre los técnicos.",
+    lema: "Deducción social en tiempo real: de 4 a 10 recorren la Planta Madriguera a oscuras, con uno o dos topos entre los técnicos.",
     secciones: [
       ["Los papeles", lista([
-        "Al empezar, cada pantalla recibe una carta en secreto: <b>🔧 técnico</b> o <b>🕳️ topo</b>. Hay un topo; con siete o más, si la sala lo pidió, dos (y ni ellos saben quién es el otro).",
+        "Al empezar, cada pantalla recibe una carta en secreto: <b>🔧 técnico</b> o <b>🕳️ topo</b>. Hay un topo; con siete o más, si la sala lo pidió, dos. Ni los topos saben quién es el otro.",
         "Nadie reparte: las cartas se barajan con un candado de cada uno (póquer mental), así que ni quien abrió la sala sabe quién es el topo.",
-        "Cada técnico tiene tareas (2, 3 o 4, según la sala) en salas concretas, marcadas con ★ en el mapa. El topo también ve unas, pero solo para fingir."
+        "Cada uno tiene tareas (3, 5 o 7, según la sala) en estaciones del mapa, marcadas con una <b>!</b> amarilla y con flechas al borde de la pantalla. Las del topo son falsas: solo sirven para fingir."
+      ])],
+      ["Moverse y ver", lista([
+        "Se camina con <b>WASD</b> o las <b>flechas</b>; en el celular, con el joystick que aparece al tocar la mitad izquierda de la pantalla.",
+        "Tu linterna alumbra unas seis casillas a la redonda y <b>las paredes tapan la vista</b>: solo ves a quien tienes cerca y sin muro en medio. El topo ve un poco más lejos.",
+        "<b>E</b> (o Espacio) usa lo que tengas al lado: una tarea, el botón de emergencia, un panel. <b>M</b> abre el mapa con tus tareas."
       ])],
       ["Cómo gana cada uno", lista([
-        "<b>Los técnicos</b>: si se completan todas las tareas de la planta, o si expulsan a todos los topos.",
+        "<b>Los técnicos</b>: si se completan todas las tareas de la planta (la barra de arriba), o si expulsan a todos los topos.",
         "<b>Los topos</b>: si igualan en número a los técnicos vivos, o si el <b>generador</b> se funde."
       ])],
-      ["Una ronda", lista([
-        "Todos eligen a la vez y en secreto <b>a qué sala van</b>: la misma o una vecina (arriba, abajo, a los lados). Se empieza en el Comedor.",
-        "En la sala elegida, el técnico puede <b>hacer su tarea</b> (un minijuego corto) si tiene una ahí, o solo vigilar.",
-        "El topo puede <b>atacar</b> a alguien, <b>sabotear el generador</b>, fingir una tarea o nada. Además puede moverse por los <b>ductos 🕳</b> entre las cuatro esquinas.",
-        "Cuando todos han elegido se abre el informe: <b>cuántas personas hubo en cada sala y cuántas tareas se hicieron en cada una</b>. Nunca quién. La bitácora guarda esas cuentas ronda a ronda."
+      ["El topo", lista([
+        "<b>Atacar (Q)</b>: a alguien que tenga casi pegado y a la vista. Cae al momento y deja un cuerpo. Después hay que esperar unos 20 segundos para volver a atacar (y unos 12 al empezar y tras cada reunión).",
+        "Si ataca al otro topo, no cae: los dos acaban de descubrirse.",
+        "<b>Túneles 🕳</b>: con E se mete en una madriguera y con ◀ ▶ salta a otra de la misma red. Mientras está dentro no se le ve, pero quien lo vea entrar o salir lo sabrá.",
+        "<b>Sabotear (F)</b>: un <b>apagón</b> (los técnicos casi no ven hasta que alguien arregle el Cuadro eléctrico de la Subestación) o el <b>generador</b> (hay 40 segundos para que dos personas distintas sostengan los paneles del Generador y de la Torre; si no, ganan los topos). Tarda unos segundos en notarse y hay que esperar entre un sabotaje y otro."
       ])],
-      ["Atacar", lista([
-        "El topo elige a una persona. Cae si esa ronda está en la sala del topo <b>o en una vecina</b>; el cuerpo queda en la sala donde estaba ella.",
-        "Si no estaba al alcance, el ataque <b>falla</b> y todos ven que alguien la atacó y desde qué sala (pero no quién). Atacar al otro topo también falla, y nadie sabe por qué.",
-        "No se puede atacar en la primera ronda ni en la ronda que sigue a una muerte.",
-        "Quien cae se vuelve <b>fantasma 👻</b>: sigue haciendo una tarea pendiente por ronda desde cualquier sala, pero no vota ni habla en el chat."
-      ])],
-      ["El generador", lista([
-        "Desde la segunda ronda el topo puede sabotearlo (y luego debe esperar cuatro rondas para repetir).",
-        "Para repararlo tiene que haber <b>dos personas a la vez en el Generador</b> en alguna de las dos rondas siguientes. Si no, se funde y ganan los topos."
-      ])],
+      ["Caer", "Quien cae se vuelve <b>fantasma 👻</b>: atraviesa las paredes y lo ve todo. Un técnico fantasma puede seguir haciendo sus tareas (y suman) y un topo fantasma puede seguir saboteando, pero los fantasmas <b>no votan ni hablan</b> en el chat."],
       ["Reuniones y votos", lista([
-        "Hay reunión al acabar una ronda con un cuerpo, o si alguien pulsó <b>🚨 Reunión de emergencia</b> (una por persona y partida).",
-        "Se discute en el chat de la sala y cada vivo vota en secreto a alguien o <b>salta</b>. Solo se publica cuántos votos sacó cada uno.",
-        "Se expulsa a quien saque más votos que nadie y que «saltar». Un empate no expulsa.",
-        "Tras una expulsión se cuentan los topos que quedan (cada pantalla dice en secreto si es topo y solo se publica la suma): así se sabe si el expulsado era topo."
+        "Hay reunión cuando alguien <b>reporta un cuerpo (R)</b> que tenga cerca o pulsa el <b>botón de emergencia</b> del Comedor (uno por persona y partida, no durante el sabotaje del generador).",
+        "Todos vuelven a la mesa. Se habla en el chat de la sala; tras 15 segundos de discusión, cada vivo vota a alguien o <b>salta</b>. La votación termina cuando han votado todos o se acaba el tiempo.",
+        "Se expulsa a quien saque más votos que nadie y que «saltar». Un empate no expulsa. Los votos se ven: quién votó a quién.",
+        "La pantalla del expulsado revela su semilla, así que todos ven si era topo."
       ])],
-      ["Deducir", "La gracia está en cruzar lo que dice cada uno con las cuentas: si dos dicen que estuvieron solos en una sala donde hubo una persona, uno miente. Si alguien dice que pasó de una esquina a la opuesta, solo pudo hacerlo por un ducto."],
-      ["Lo que no se ve, dicho", "Nadie puede comprobar a media partida que la jugada de otro respete las reglas, porque nadie la ve. Al acabar, cada pantalla revela su semilla y la partida se rehace entera: si alguien hizo trampa (moverse donde no podía, anotarse una tarea que no tenía, mentir en el censo o al responder un ataque), sale en rojo arriba del mapa. Quien recargue la página no pierde nada: su pantalla rehace lo que eligió a partir del registro."]
+      ["Lo que no se ve, y lo que sí", "Las posiciones viajan de navegador a navegador. Un ataque va directo del topo a su víctima y es ella quien escribe que cayó, con el nombre de quien la atacó sellado; las tareas hechas y los sabotajes se suman en un <b>censo secreto</b> cada pocos segundos, del que solo se publica el total. Así nadie lee en la base quién es el topo. Lo que no se puede comprobar a media partida (que el ataque fuera de cerca, que la tarea se hiciera) se comprueba al acabar: cada pantalla revela su semilla, la partida se rehace entera y se señala a quien hizo trampa. La niebla es de la pantalla: quien abra las herramientas del navegador puede ver dónde está cada uno."]
     ]
   },
   spicy: {

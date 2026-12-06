@@ -340,11 +340,11 @@ const OPCIONES = {
     { clave: "charla", etiqueta: "Charla al final", por: 120, valores: BA_CHARLAS.map(v => ({ v, t: v < 60 ? v + " s" : v / 60 + " min para leer y comentar" })) }
   ],
   /* El Topo: cuántos topos (dos solo cuentan con siete o más: `toposTp`)
-     y cuántas tareas tiene cada técnico. */
+     y cuántas tareas (estaciones del mapa) tiene cada técnico. */
   topo: [
     { clave: "cupo", etiqueta: "Jugadores", por: 6, valores: cupos("topo") },
     { clave: "topos", etiqueta: "Topos", por: 1, valores: [{ v: 1, t: "Un topo" }, { v: 2, t: "Dos topos (con 7 o más)" }] },
-    { clave: "tareas", etiqueta: "Tareas por técnico", por: 3, valores: TP_TAREAS.map(v => ({ v, t: v + " tareas" + (v === 2 ? " (corta)" : v === 4 ? " (larga)" : "") })) }
+    { clave: "tareas", etiqueta: "Tareas por técnico", por: 5, valores: TP_TAREAS.map(v => ({ v, t: v + " tareas" + (v === 3 ? " (corta)" : v === 7 ? " (larga)" : "") })) }
   ],
   memazo: [
     { clave: "cupo", etiqueta: "Jugadores", por: 6, valores: cupos("memazo") },
@@ -4234,7 +4234,8 @@ const RAZONES = {
   tareas: "Se completaron todas las tareas de la planta.",
   limpio: "Expulsaron a todos los topos.",
   mayoria: "Los topos igualaron a los técnicos que quedaban.",
-  generador: "Nadie reparó el generador a tiempo y se fundió."
+  generador: "Nadie reparó el generador a tiempo y se fundió.",
+  eterna: "La partida duró demasiado y se cortó en tablas."
 };
 const razon = m => RAZONES[m] || "";
 const nombreDe = (est, uid) => {
@@ -4723,7 +4724,7 @@ const ESFERAS_BT3 = [
 function arteJuego(k) {
   if (k === "orbita") return '<div class="jg-art-orbit"><i></i><i></i><b>✦</b><span>✧</span></div>';
   if (k === "cartas") return '<img src="juegos/cartas/agua/agua_10.png" alt=""><img src="juegos/cartas/fuego/fuego_12.png" alt=""><img src="juegos/cartas/nieve/nieve_11.png" alt="">';
-  if (k === "topo") return '<div class="jg-art-tp">' + ["🖥️", "🧪", "🗼", "🧰", "☕", "⚡", "📦", "🔧", "🔌"].map((e, i) => '<i class="' + (i === 5 ? "alerta" : "") + '">' + e + (i === 4 ? "<s>3</s>" : i === 7 ? "<s>1</s>" : "") + '</i>').join("") + '<b>🕳️</b></div>';
+  if (k === "topo") return '<div class="jg-art-tp"><span class="luz"></span><b class="hoyo"></b><i class="mi m1"></i><i class="mi m2"></i><i class="mi m3"></i><em>!</em></div>';
   if (k === "typerace") return '<div class="jg-art-tr"><span class="txt"><b>rápido</b> <b>teclas</b> <i>car</i>rera</span><span class="pista"><i style="--a:.82">🏎</i><i style="--a:.55">🚗</i><i style="--a:.3">🚙</i></span><span class="ppm">128 ppm</span></div>';
   if (k === "pool") return '<div class="jg-art-pool"><span class="mesa"></span><span class="rack">' + [[1, 0], [11, 1], [8, 0], [3, 0], [14, 1], [6, 0]].map(([n, r], i) => '<i class="b' + n + (r ? " ray" : "") + '" style="--i:' + i + '"><b>' + (n > 8 ? n : n) + '</b></i>').join("") + '</span><i class="blanca"></i><span class="taco"></span></div>';
   if (k === "reversi") return '<div class="jg-art-rev">' + Array.from({ length: 16 }, (_, i) => '<i class="' + ([1, 4, 5, 10, 11, 14].includes(i) ? "negra" : [2, 6, 9, 13].includes(i) ? "blanca" : "") + '"></i>').join("") + '</div>';

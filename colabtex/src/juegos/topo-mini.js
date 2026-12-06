@@ -1,8 +1,8 @@
 /* ============================================================
    El Topo — los minijuegos de las tareas.
 
-   Cuatro tareas cortas (diez a veinte segundos), una por tipo de sala:
-   cables, interruptores, calibrar y secuencia. Son locales: no escriben
+   Cuatro tareas cortas (diez a veinte segundos): cables, interruptores,
+   calibrar y secuencia, más «mantener» para los paneles del generador. Son locales: no escriben
    nada ni deciden nada de la partida, solo dejan confirmar la jugada
    «hice la tarea» (el topo las juega igual para fingir). El azar es el
    del navegador, porque no hay nada que acordar con nadie.
@@ -20,7 +20,8 @@ export const TP_MINIS = {
   cables: { n: "Reconectar cables", d: "Une cada cable con el borne de su mismo color." },
   interruptores: { n: "Ajustar interruptores", d: "Deja los interruptores como marcan las luces de arriba." },
   calibrar: { n: "Calibrar la aguja", d: "Pulsa cuando la aguja pase por la zona verde. Tres veces." },
-  secuencia: { n: "Repetir la secuencia", d: "Mira qué luces se encienden y repítelas en el mismo orden." }
+  secuencia: { n: "Repetir la secuencia", d: "Mira qué luces se encienden y repítelas en el mismo orden." },
+  mantener: { n: "Sostener el panel", d: "Mantén pulsado hasta llenar la barra. Si sueltas, vuelve a cero." }
 };
 
 export function abreMini(tipo, op = {}) {
@@ -66,7 +67,7 @@ export function abreMini(tipo, op = {}) {
     caja.classList.remove("mal"); void caja.offsetWidth; caja.classList.add("mal");
     suena("golpe");
   };
-  const montar = { cables, interruptores, calibrar, secuencia }[tipo] || cables;
+  const montar = { cables, interruptores, calibrar, secuencia, mantener }[tipo] || cables;
   limpia = montar(zona, { exito, fallo, estado, vivo: () => vivo }) || limpia;
   caja.focus();
   return () => cierra(false);
@@ -193,4 +194,30 @@ function secuencia(zona, { exito, fallo, estado, vivo }) {
   };
   muestra();
   return () => { for (const t of temporizadores) clearTimeout(t); temporizadores.clear(); };
+}
+
+/* ---------- mantener (los paneles del generador) ---------- */
+function mantener(zona, { exito, vivo }) {
+  const DURA = 2600;
+  let t0 = 0, raf = 0, hecho = 0;
+  zona.innerHTML = `<div class="jg-tp-hold">
+    <div class="barra"><span></span></div>
+    <button class="jg-un-boton grande" data-h>Mantener</button>
+  </div>`;
+  const barra = zona.querySelector(".barra span"), b = zona.querySelector("[data-h]");
+  const paso = t => {
+    if (!vivo() || !t0) return;
+    hecho = Math.min(1, (t - t0) / DURA);
+    barra.style.width = (hecho * 100).toFixed(1) + "%";
+    if (hecho >= 1) { t0 = 0; exito(); return; }
+    raf = requestAnimationFrame(paso);
+  };
+  const baja = e => { e.preventDefault(); if (t0 || hecho >= 1) return; t0 = performance.now(); b.classList.add("on"); raf = requestAnimationFrame(paso); };
+  const sube = () => { if (hecho >= 1) return; t0 = 0; cancelAnimationFrame(raf); hecho = 0; barra.style.width = "0%"; b.classList.remove("on"); };
+  b.addEventListener("pointerdown", baja);
+  b.addEventListener("pointerup", sube); b.addEventListener("pointerleave", sube); b.addEventListener("pointercancel", sube);
+  const td = e => { if ((e.key === " " || e.key === "Enter") && !e.repeat) baja(e); };
+  const tu = e => { if (e.key === " " || e.key === "Enter") sube(); };
+  document.addEventListener("keydown", td); document.addEventListener("keyup", tu);
+  return () => { cancelAnimationFrame(raf); document.removeEventListener("keydown", td); document.removeEventListener("keyup", tu); };
 }
