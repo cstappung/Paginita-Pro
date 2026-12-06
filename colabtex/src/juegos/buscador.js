@@ -89,6 +89,7 @@ export const APODOS = {
   ajedrez: "chess jaque mate",
   typerace: "monkeytype monkey type typeracer mecanografia mecanografía escribir rapido rápido teclado palabras por minuto ppm wpm carrera tipeo",
   pool: "billar pool ocho bolas 8 ball bola ocho mesa taco lisas rayadas",
+  topo: "impostor among us traidor topo tareas sabotaje deduccion deducción mafia infiltrado",
   pokemon: "pokemon showdown combates equipos entrenador",
   boxhead: "box head zombis demonios disparos armas",
   haxball: "futbol soccer pelota arco goles",

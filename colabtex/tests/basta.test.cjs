@@ -214,7 +214,7 @@ test('Las opciones de la sala no se llaman `modo` y existen en las tablas',()=>{
 test('Las reglas conocen Basta y su nodo de temas populares',()=>{
  const reglas=fs.readFileSync(path.join(__dirname,'../../firebase/database.rules.json'),'utf8');
  assert.match(reglas,/newData\.val\(\) === 'basta'/);
- assert.match(reglas,/\|typerace\|basta\)\$\//);
+ assert.match(reglas,/\|basta\)\$\//);
  assert.match(reglas,/val\(\) !== 'basta'/,'jugadas/at');
  const r=JSON.parse(reglas).rules.bastaTemas;
  assert.ok(r&&r.$k,'bastaTemas');

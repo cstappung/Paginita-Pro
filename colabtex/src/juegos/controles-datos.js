@@ -58,6 +58,7 @@ export const CONTROLES = {
   "sudoku": {"movil":true,"pc":true,"pide":"","por":"escucha el puntero"},
   "tetris": {"movil":true,"pc":true,"pide":"","por":"escucha toques"},
   "tetrisclub": {"movil":true,"pc":true,"pide":"","por":"escucha toques"},
+  "topo": {"movil":true,"pc":true,"pide":"","por":"escucha clics"},
   "trigon": {"movil":true,"pc":true,"pide":"","por":"escucha toques"},
   "tulones": {"movil":false,"pc":true,"pide":"teclado y ratón","por":"@controles: raton teclado"},
   "tulonesclub": {"movil":false,"pc":true,"pide":"teclado y ratón","por":"@controles: raton teclado"},

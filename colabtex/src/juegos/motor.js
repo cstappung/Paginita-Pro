@@ -266,6 +266,14 @@ export const JUEGOS = {
     minimo: 2,
     cupo: 12,
     alta: "2026-12-04"
+  },
+  topo: {
+    nombre: "El Topo",
+    lema: "Repara la planta con tus tareas mientras un topo ataca y sabotea: nadie ve quién estuvo dónde, solo cuántos",
+    color: "#1f9e74",
+    minimo: 4,
+    cupo: 10,
+    alta: "2026-12-04"
   }
 };
 
@@ -1079,6 +1087,7 @@ export function reducir(p) {
   if (p.juego === "pool") return { ...base, ...redPool(p, js, listos) };
   if (p.juego === "typerace") return { ...base, ...redTyperace(p, js, listos) };
   if (p.juego === "basta") return { ...base, ...redBasta(p, js, listos) };
+  if (p.juego === "topo") return { ...base, ...redTopo(p, js, listos) };
   return base;
 }
 
@@ -1152,6 +1161,11 @@ export function progreso(est, juego) {
   }
   /* En Spicy, lo más avanzado entre el Fin del Mundo y los trofeos. */
   if (juego === "spicy" && est.limite) return c(Math.max(est.robos / est.limite, (3 - est.libres) / 3));
+  /* En El Topo, las tareas hechas o lo cerca que están los topos de igualar. */
+  if (juego === "topo" && est.total) {
+    const vivos = Object.keys(est.vivos || {}).filter(u => est.vivos[u] && !(est.fuera || {})[u]).length;
+    return c(Math.max(est.progreso / est.total, est.toposVivos ? 2 * est.toposVivos / Math.max(1, vivos) : 0));
+  }
   /* En Tetris, cuántos han caído ya. */
   if (juego === "tetris" && est.caidos) return c(est.caidos.length / Math.max(1, (est.jugadores || []).length - 1));
   /* En Yemas, lo cerca de la meta que está quien más bajas lleva. */
@@ -1363,7 +1377,7 @@ export function ganoEn(p, ganador, uid) {
   if (!ganador || !uid) return false;
   if (ganador === uid) return true;
   if (!String(ganador).startsWith("eq:") || !p) return false;
-  const eq = p.juego === "yemas" ? equiposYemas(p) : p.juego === "haxball" ? equiposHaxball(p) : p.juego === "pool" ? equiposPool(p) : p.juego === "boxhead" ? equiposBoxhead(p) : null;
+  const eq = p.juego === "yemas" ? equiposYemas(p) : p.juego === "haxball" ? equiposHaxball(p) : p.juego === "pool" ? equiposPool(p) : p.juego === "boxhead" ? equiposBoxhead(p) : p.juego === "topo" ? equiposTopo(p) : null;
   return !!eq && eq[uid] === ganador.slice(3);
 }
 
@@ -9062,4 +9076,577 @@ export function redBasta(p, js = jugadoresDe(p), listos = true) {
     resp: etapa === "revisar" ? resp : {}, obj: etapa === "revisar" ? obj : {}, basta,
     historial, puntos, stats, fuera, decidido, cierre, ganador, motivo
   };
+}
+
+/* ============================================================
+   El Topo — deducción social por rondas en la Planta Ohm
+
+   Nueve salas en una cuadrícula de 3×3. Los técnicos tienen tareas
+   secretas repartidas por la planta (cada una, un minijuego) y el topo
+   (uno, o dos con siete o más) ataca, sabotea el generador y miente.
+   Gana la planta si se completan todas las tareas o si no queda ningún
+   topo; ganan los topos si igualan a los técnicos vivos o si el
+   generador se funde.
+
+   **Nadie reparte y nadie arbitra**, como en el Presidente: los
+   papeles salen de un póquer mental (SRA, las mismas `mezclaPr` /
+   `quitaPr` / `abreManoPr` sobre el primo de 384 bits), con una carta
+   por asiento: las primeras `topos` son las del topo. Cada uno sabe
+   solo la suya.
+
+   **Lo que cada uno hace en una ronda no lo ve nadie, solo la suma.**
+   Es una agregación segura: cada participante sube un vector de
+   enteros mod 2³² (dónde está, si hizo tarea, a quién ataca…) sumado a
+   una máscara que sale de los secretos de Diffie-Hellman que comparte
+   con cada uno de los demás (`+` con los de asiento mayor, `−` con los
+   de menor). Al sumar los vectores de todos, las máscaras se anulan y
+   queda solo el total: **cuánta gente hubo en cada sala, cuántas tareas
+   se hicieron en cada una, a quién atacaron y dónde** — pero no quién.
+   Para que nadie elija viendo lo de los demás, cada vector sube primero
+   cifrado (`{t:"c", f, e}`, con una llave que sale de la semilla) y,
+   cuando todos han subido el suyo, cada pantalla manda la llave sola
+   (`{t:"v", f, ll}`). La votación de las reuniones es la misma
+   maquinaria con otro vector, así que el voto es secreto; y tras una
+   expulsión, un censo de un solo número (`¿soy topo?`) dice si quedan
+   topos, que es lo que confirma qué era el expulsado.
+
+   **Un ataque es una apuesta:** el topo elige a alguien y lo ataca en
+   la sala donde él está. Solo la pantalla de la víctima sabe dónde
+   estaba ella, así que es ella quien contesta (`{t:"cae", m}`): cae si
+   estaba allí y es técnico; si no estaba, o es el otro topo, el ataque
+   falla, y la mesa ve que falló pero no por qué.
+
+   La frontera honesta, como en el resto del sitio: el reductor no
+   puede comprobar que el vector de cada uno respete las reglas (eso
+   pide ver lo que nadie ve). Al acabar, todos revelan su semilla
+   (`{t:"s"}`) y `auditaTopo` rehace la partida entera: el reparto,
+   cada vector, cada movimiento, cada respuesta a un ataque y cada
+   censo, y señala a quien mintió.
+   ============================================================ */
+export const TP_SALAS = [
+  { id: "control", n: "Sala de Control", i: "🖥️", mini: "interruptores" },
+  { id: "lab", n: "Laboratorio", i: "🧪", mini: "secuencia" },
+  { id: "torre", n: "Torre de Enfriamiento", i: "🗼", mini: "calibrar" },
+  { id: "panol", n: "Pañol", i: "🧰", mini: "cables" },
+  { id: "comedor", n: "Comedor", i: "☕", mini: "" },
+  { id: "generador", n: "Generador", i: "⚡", mini: "calibrar" },
+  { id: "bodega", n: "Bodega", i: "📦", mini: "secuencia" },
+  { id: "taller", n: "Taller", i: "🔧", mini: "cables" },
+  { id: "subestacion", n: "Subestación", i: "🔌", mini: "interruptores" }
+];
+export const TP_R = 9, TP_COMEDOR = 4, TP_GEN = 5;
+/* Los ductos solo los usa el topo: unen las cuatro esquinas entre sí. */
+export const TP_DUCTOS = [0, 2, 6, 8];
+export const TP_TOPOS = [1, 2], TP_TAREAS = [2, 3, 4];
+export const vecinosTp = r => [r - 3, r + 3, r % 3 ? r - 1 : -1, r % 3 < 2 ? r + 1 : -1].filter(x => x >= 0 && x < TP_R);
+export const puedeIrTp = (de, a, topo) => Number.isInteger(a) && a >= 0 && a < TP_R &&
+  (a === de || vecinosTp(de).includes(a) || (!!topo && TP_DUCTOS.includes(de) && TP_DUCTOS.includes(a)));
+/* Los topos de la sala: dos solo si se pidió y hay siete o más. */
+/* El sabotaje del generador: hay que juntar a dos en el Generador en
+   alguna de las `TP_PLAZO` rondas siguientes o se funde. Se puede desde
+   la segunda ronda, sin otro en marcha y con `TP_RESPIRO` rondas desde
+   el anterior. Atacar no se puede en la primera ronda ni en la que
+   sigue a una muerte. */
+export const TP_PLAZO = 2, TP_RESPIRO = 4;
+/* El topo salta sobre su víctima si está en su sala o en una vecina
+   (los ductos no cuentan): el cuerpo queda donde estaba ella. */
+export const alcanceTp = (desde, a) => Number.isInteger(a) && (a === desde || vecinosTp(desde).includes(a));
+export const sabotajeTp = est => !!est && !est.critico && est.ronda >= 2 && est.ronda - est.ultimoCritico >= TP_RESPIRO;
+export const frioTp = est => !!est && (est.ronda === 1 || est.ultimaMuerte === est.ronda - 1);
+export const toposTp = (p, n) => n >= 7 && Number(p && p.topos) === 2 ? 2 : 1;
+export const tareasTp = p => TP_TAREAS.includes(Number(p && p.tareas)) ? Number(p.tareas) : 3;
+
+/* ---------- llaves ---------- */
+export const llaveTp = (sem, sal) => sha256hex("topo-l:" + sem + ":" + (sal || ""));
+export const pkTp = (sem, sal) => llavesPr(llaveTp(sem, sal), 1).pk;
+export const llaveRepTp = (llave, e) => sha256hex("topo-r:" + llave + ":" + e);
+export const llaveFaseTp = (llave, f) => sha256hex("topo-e:" + llave + ":" + f);
+/* Las tareas de cada uno: salas distintas, nunca el comedor. El topo
+   tiene las suyas también, para fingir. */
+export function misTareasTp(llave, T) {
+  const salas = [0, 1, 2, 3, 5, 6, 7, 8];
+  for (let i = salas.length - 1; i > 0; i--) {
+    const j = parseInt(sha256hex("topo-t:" + llave + ":" + i).slice(0, 8), 16) % (i + 1);
+    const t = salas[i]; salas[i] = salas[j]; salas[j] = t;
+  }
+  return salas.slice(0, T);
+}
+const tpPares = new Map();
+/* La clave que comparten el dueño de `llave` y el de la pública `pk`. */
+export function parTp(llave, pk) {
+  const c = llave + "|" + pk;
+  if (!tpPares.has(c)) { if (tpPares.size > 600) tpPares.clear(); tpPares.set(c, secretoPr(llave, pk, 1)); }
+  return tpPares.get(c);
+}
+
+/* ---------- vectores ---------- */
+/* Acción: ocupación (9), tareas por sala (9), tarea fantasma, sabotaje,
+   censo de topos, y un ataque por (víctima, sala). */
+export function formaTp(n) { return { O: 0, T: TP_R, F: 2 * TP_R, S: 2 * TP_R + 1, K: 2 * TP_R + 2, A: 2 * TP_R + 3, L: 2 * TP_R + 3 + n * TP_R }; }
+export const largoTp = (tipo, n) => tipo === "a" ? formaTp(n).L : tipo === "v" ? n + 1 : 1;
+function tpPalabras(clave, L) {
+  const w = [];
+  for (let i = 0; w.length < L; i++) {
+    const h = sha256hex(clave + ":" + i);
+    for (let j = 0; j < 64 && w.length < L; j += 8) w.push(parseInt(h.substr(j, 8), 16) >>> 0);
+  }
+  return w;
+}
+const tpHex = w => w.map(x => (x >>> 0).toString(16).padStart(8, "0")).join("");
+function tpDeHex(s, L) {
+  if (typeof s !== "string" || s.length !== 8 * L || !/^[0-9a-f]*$/.test(s)) return null;
+  const w = [];
+  for (let i = 0; i < L; i++) w.push(parseInt(s.substr(8 * i, 8), 16) >>> 0);
+  return w;
+}
+/* La máscara de `yo` en la fase `f`: la suma de las de todos es cero. */
+export function mascaraTp(llave, f, yo, pks, L) {
+  const m = new Array(L).fill(0);
+  for (const j in pks) {
+    const o = +j;
+    if (o === yo) continue;
+    const K = parTp(llave, pks[j]);
+    if (!K) continue;
+    const w = tpPalabras("topo-m:" + K + ":" + f, L);
+    for (let i = 0; i < L; i++) m[i] = (yo < o ? m[i] + w[i] : m[i] - w[i] + 4294967296) >>> 0;
+  }
+  return m;
+}
+/* Lo que sube a la base: el vector enmascarado, cifrado con la llave de la fase. */
+export function cierraTp(v, mascara, llF) {
+  const L = v.length, s = tpPalabras("topo-x:" + llF, L);
+  return tpHex(v.map((x, i) => (((x + mascara[i]) >>> 0) ^ s[i]) >>> 0));
+}
+const tpAbreMemo = new Map();
+export function abreTp(e, ll, L) {
+  const c = ll + e;
+  if (tpAbreMemo.has(c)) return tpAbreMemo.get(c);
+  const w = tpDeHex(e, L);
+  const v = w && /^[0-9a-f]{64}$/.test(String(ll)) ? (() => { const s = tpPalabras("topo-x:" + ll, L); return w.map((x, i) => (x ^ s[i]) >>> 0); })() : null;
+  if (tpAbreMemo.size > 2000) tpAbreMemo.clear();
+  tpAbreMemo.set(c, v);
+  return v;
+}
+/* El vector en claro de un participante: lo que subió menos su máscara. */
+export const claroTp = (x, mascara) => x.map((y, i) => (y - mascara[i] + 4294967296) >>> 0);
+/* Un total: lo que pase de 2³¹ es una resta tramposa y vale cero. */
+const tpVal = x => x >= 2147483648 ? 0 : x;
+
+/* La carta de papel de un asiento, con su llave de reparto. */
+const tpRolMemo = new Map();
+export function abreRolTp(R, llaveRep, asiento) {
+  if (!R || !R.mano) return null;
+  const c = R.mano.slice(0, 40) + llaveRep + asiento;
+  if (!tpRolMemo.has(c)) {
+    const id = (abreManoPr(R.mano, llaveRep, R.orden.length, R.orden.length, asiento) || [null])[0];
+    if (tpRolMemo.size > 400) tpRolMemo.clear();
+    tpRolMemo.set(c, id == null ? null : id < R.topos ? "topo" : "tecnico");
+  }
+  return tpRolMemo.get(c);
+}
+/* El papel de `uid` con su semilla (`{sem, sal}`); null si no hay mano todavía. */
+export function rolTp(est, uid, sec) {
+  const R = est && est.reparto;
+  if (!R || !R.mano || !sec) return null;
+  const a = R.orden.indexOf(uid);
+  if (a < 0) return null;
+  return abreRolTp(R, llaveRepTp(llaveTp(sec.sem, sec.sal), R.e), a);
+}
+
+const tpMemo = new WeakMap();
+export function redTopo(p, js = jugadoresDe(p), listos = true) {
+  const n = js.length, ids = js.map(j => j.uid), idx = {};
+  ids.forEach((u, i) => { idx[u] = i; });
+  const T = tareasTp(p);
+  const base = {
+    n, T, idx, topos: toposTp(p, n), fase: listos ? "jugando" : "espera", etapa: "reparto",
+    ronda: 0, epoca: 0, vivos: {}, muertos: {}, fuera: {}, debe: [], hist: [],
+    progreso: 0, total: 0, informes: [], votaciones: [], fases: [], critico: null, ultimoCritico: -9,
+    ultimaMuerte: -9, salenVivos: 0, muertasRonda: 0, tipo: "", L: 0, alarmas: {}, alarma: null, toposVivos: null, reparto: null, f: "",
+    part: [], cifrados: {}, llaves: {}, pendientes: [], cae: {}, semillas: {}, roles: {},
+    ganador: "", motivo: "", nombresEq: { topos: "Topo", tecnicos: "Técnico" }
+  };
+  for (const u of ids) base.vivos[u] = true;
+  if (!listos) return base;
+  const J = jugadasDe(p);
+  const clave = ids.join(",") + "#" + T + base.topos + "#" + J.length + "#" + (J.length ? J[J.length - 1].k : "");
+  const mk = p.jugadas && typeof p.jugadas === "object" ? p.jugadas : null;
+  const memo = mk && tpMemo.get(mk);
+  if (memo && memo.clave === clave) return memo.est;
+  const S = base;
+  const activos = () => ids.filter(u => !S.fuera[u]);
+  const vivosAct = () => activos().filter(u => S.vivos[u]);
+  const H = (e, x = {}) => S.hist.push({ i: S.hist.length, e, ronda: S.ronda, ...x });
+  const pk = u => (js[idx[u]] || {}).pk;
+
+  const nuevoReparto = () => {
+    const orden = activos(), m = orden.length;
+    S.reparto = { e: S.epoca, orden, topos: toposTp(p, m), paso: 0, x: barajaPr(m), mano: null };
+    S.topos = S.reparto.topos;
+    S.etapa = "reparto";
+    S.debe = orden.length ? [orden[0]] : [];
+  };
+  const abre = tipo => {
+    S.tipo = tipo;
+    S.part = tipo === "a" ? activos() : vivosAct();
+    S.f = tipo + S.ronda + "." + S.epoca;
+    S.L = largoTp(tipo, n);
+    S.cifrados = {}; S.llaves = {};
+    S.etapa = tipo === "a" ? "accion" : tipo === "v" ? "reunion" : "censo";
+    if (tipo === "a") S.alarma = null;
+    S.debe = S.part.slice();
+  };
+  const acaba = (ganador, motivo) => {
+    if (S.fase === "fin") return;
+    S.fase = "fin"; S.etapa = "fin"; S.ganador = ganador; S.motivo = motivo; S.debe = [];
+    H("fin", { ganador, motivo });
+  };
+  /* ¿Ganó alguien por número? Solo con un censo conocido. */
+  const mayoria = () => {
+    if (S.toposVivos === null) return false;
+    if (S.toposVivos <= 0) { acaba("eq:tecnicos", "limpio"); return true; }
+    if (S.toposVivos >= vivosAct().length - S.toposVivos) { acaba("eq:topos", "mayoria"); return true; }
+    return false;
+  };
+  const siguiente = () => { S.ronda++; H("ronda"); abre("a"); };
+  const trasRonda = () => {
+    if (mayoria()) return;
+    if (S.muertasRonda || S.alarma) {
+      H("reunion", { motivo: S.muertasRonda ? "cuerpo" : "alarma", uid: S.alarma || "" });
+      abre("v");
+    } else siguiente();
+  };
+  const resuelveAtaques = () => {
+    for (const a of S.ataques) {
+      if (S.fuera[a.uid]) continue;
+      if (!S.vivos[a.uid]) { if (S.muertos[a.uid] && S.muertos[a.uid].ronda === S.ronda) a.res = "muere"; continue; }
+      const c = S.cae[a.uid];
+      if (c && c.m === 1 && alcanceTp(a.r, c.r)) {
+        S.vivos[a.uid] = false;
+        S.muertos[a.uid] = { ronda: S.ronda, r: c.r, como: "atacado" };
+        S.muertasRonda++; S.ultimaMuerte = S.ronda;
+        a.res = "muere"; a.cuerpo = c.r;
+        H("muere", { uid: a.uid, r: c.r, desde: a.r });
+      } else if (a.res !== "muere") { a.res = "falla"; H("falla", { uid: a.uid, r: a.r }); }
+    }
+    S.pendientes = [];
+    trasRonda();
+  };
+
+  const resuelve = () => {
+    const tot = new Array(S.L).fill(0);
+    for (const u of S.part) {
+      const v = abreTp(S.cifrados[u], S.llaves[u], S.L);
+      for (let i = 0; i < S.L; i++) tot[i] = (tot[i] + v[i]) >>> 0;
+    }
+    S.fases.push({ f: S.f, tipo: S.tipo, ronda: S.ronda, part: S.part.slice(), L: S.L, e: { ...S.cifrados }, ll: { ...S.llaves }, vivos: { ...S.vivos } });
+    const t = tot.map(tpVal);
+    if (S.tipo === "a") {
+      const F = formaTp(n);
+      const inf = {
+        ronda: S.ronda, ocupa: t.slice(F.O, F.O + TP_R), tareas: t.slice(F.T, F.T + TP_R), fantasma: t[F.F],
+        sabotaje: false, topos: t[F.K], ataques: [], rara: false
+      };
+      S.informes.push(inf);
+      S.muertasRonda = 0;
+      inf.rara = inf.ocupa.reduce((a, b) => a + b, 0) !== vivosAct().length;
+      S.toposVivos = inf.topos;
+      H("informe", { n: S.informes.length - 1 });
+      if (mayoria()) return;
+      if (S.critico && S.ronda > S.critico.ronda) {
+        if (inf.ocupa[TP_GEN] >= 2) { S.critico = null; H("reparado"); }
+        else if (S.ronda >= S.critico.plazo) { acaba("eq:topos", "generador"); return; }
+      }
+      const hechas = inf.tareas.reduce((a, b) => a + b, 0) + inf.fantasma;
+      S.progreso = Math.min(S.total, S.progreso + hechas);
+      if (S.progreso >= S.total) { acaba("eq:tecnicos", "tareas"); return; }
+      const frio = frioTp(S);
+      const golpes = [];
+      for (let j = 0; j < n; j++) for (let r = 0; r < TP_R; r++) if (t[F.A + j * TP_R + r] > 0) golpes.push({ uid: ids[j], r });
+      if (golpes.length && frio) H("ilegal", { que: "ataque" });
+      else for (const g of golpes) if (!S.fuera[g.uid] && S.vivos[g.uid] && !inf.ataques.some(a => a.uid === g.uid && a.r === g.r)) inf.ataques.push({ ...g, res: "" });
+      if (t[F.S] > 0) {
+        if (sabotajeTp(S)) {
+          S.critico = { ronda: S.ronda, plazo: S.ronda + TP_PLAZO }; S.ultimoCritico = S.ronda; inf.sabotaje = true; H("sabotaje");
+        } else H("ilegal", { que: "sabotaje" });
+      }
+      S.ataques = inf.ataques;
+      S.cae = {};
+      S.pendientes = [...new Set(inf.ataques.map(a => a.uid))];
+      if (S.pendientes.length) { S.etapa = "ataque"; S.debe = S.pendientes.slice(); }
+      else trasRonda();
+      return;
+    }
+    if (S.tipo === "v") {
+      const cuenta = {};
+      let salta = t[n];
+      for (let j = 0; j < n; j++) {
+        if (!t[j]) continue;
+        if (S.vivos[ids[j]] && !S.fuera[ids[j]]) cuenta[ids[j]] = t[j]; else salta += t[j];
+      }
+      const max = Math.max(salta, ...Object.values(cuenta), 0);
+      const tope = Object.keys(cuenta).filter(u => cuenta[u] === max);
+      const exp = max > 0 && tope.length === 1 && salta < max ? tope[0] : "";
+      const V = { ronda: S.ronda, cuenta, salta, expulsado: exp, era: "" };
+      S.votaciones.push(V);
+      H("vota", { n: S.votaciones.length - 1, uid: exp });
+      if (exp) {
+        S.vivos[exp] = false;
+        S.muertos[exp] = { ronda: S.ronda, como: "expulsado" };
+        S.censoDe = { voto: S.votaciones.length - 1, antes: S.toposVivos, salen: S.salenVivos };
+        abre("k");
+      } else siguiente();
+      return;
+    }
+    /* El censo tras una expulsión. */
+    const antes = S.censoDe;
+    S.toposVivos = t[0];
+    if (antes && antes.salen === S.salenVivos && antes.antes !== null) {
+      const V = S.votaciones[antes.voto];
+      V.era = t[0] < antes.antes ? "topo" : "tecnico";
+      H("era", { uid: V.expulsado, era: V.era });
+    } else H("censo", { topos: t[0] });
+    S.censoDe = null;
+    if (mayoria()) return;
+    siguiente();
+  };
+
+  const sale = u => {
+    if (S.fuera[u] || idx[u] === undefined) return;
+    S.fuera[u] = true;
+    S.epoca++;
+    if (S.fase === "fin") return;
+    if (activos().length < 2) { acaba(activos()[0] || "", "abandono"); return; }
+    if (S.etapa === "reparto") { nuevoReparto(); return; }
+    if (S.etapa === "ataque") {
+      S.pendientes = S.pendientes.filter(x => x !== u);
+      S.debe = S.pendientes.slice();
+      if (!S.pendientes.length) resuelveAtaques();
+      return;
+    }
+    if (S.vivos[u]) {
+      /* Se fue alguien vivo: hasta el próximo censo no se sabe qué era. */
+      S.salenVivos++;
+      if (S.etapa !== "censo") S.toposVivos = null;
+    }
+    if ((S.etapa === "accion" || S.etapa === "reunion" || S.etapa === "censo") && S.part.includes(u)) abre(S.tipo);
+  };
+
+  H("empieza", { topos: S.topos });
+  nuevoReparto();
+  for (const j of J) {
+    const u = j.uid;
+    if (j.t === "s") {
+      if (!S.semillas[u] && idx[u] !== undefined && j.sem != null && pkTp(j.sem, j.sal || "") === pk(u)) S.semillas[u] = { sem: j.sem, sal: j.sal || "" };
+      continue;
+    }
+    if (j.t === "abandona") {
+      if (idx[u] === undefined || S.fuera[u]) continue;
+      H("abandona", { uid: u, expulsado: !!j.expulsado, vivo: !!S.vivos[u] });
+      sale(u);
+      continue;
+    }
+    if (S.fase === "fin" || idx[u] === undefined || S.fuera[u]) continue;
+    if (S.etapa === "reparto" && (j.t === "mezcla" || j.t === "quita")) {
+      const R = S.reparto, m = R.orden.length;
+      if (j.e !== R.e || typeof j.x !== "string" || j.x.length !== 64 * m) continue;
+      const paso = R.paso;
+      if ((paso < m ? "mezcla" : "quita") !== j.t || R.orden[paso % m] !== u) continue;
+      R.x = j.x; R.paso++;
+      if (R.paso < 2 * m) { S.debe = [R.orden[R.paso % m]]; continue; }
+      R.mano = R.x;
+      S.total = (m - R.topos) * T;
+      S.toposVivos = R.topos;
+      H("reparte");
+      siguiente();
+      continue;
+    }
+    if (j.t === "c" && j.f === S.f && (S.etapa === "accion" || S.etapa === "reunion" || S.etapa === "censo")) {
+      if (!S.part.includes(u) || S.cifrados[u] || typeof j.e !== "string" || j.e.length !== 8 * S.L || !/^[0-9a-f]*$/.test(j.e)) continue;
+      S.cifrados[u] = j.e;
+      S.debe = S.part.filter(x => !S.cifrados[x]);
+      if (!S.debe.length) S.debe = S.part.slice();
+      continue;
+    }
+    if (j.t === "v" && j.f === S.f && (S.etapa === "accion" || S.etapa === "reunion" || S.etapa === "censo")) {
+      if (S.part.some(x => !S.cifrados[x]) || S.llaves[u] || !S.cifrados[u] || !abreTp(S.cifrados[u], j.ll, S.L)) continue;
+      S.llaves[u] = j.ll;
+      S.debe = S.part.filter(x => !S.llaves[x]);
+      if (!S.debe.length) resuelve();
+      continue;
+    }
+    if (j.t === "cae" && S.etapa === "ataque" && j.f === S.f && S.pendientes.includes(u) && S.cae[u] === undefined) {
+      S.cae[u] = { m: j.m === 1 ? 1 : 0, r: Number.isInteger(j.r) && j.r >= 0 && j.r < TP_R ? j.r : -1 };
+      S.debe = S.pendientes.filter(x => S.cae[x] === undefined);
+      if (!S.debe.length) resuelveAtaques();
+      continue;
+    }
+    if (j.t === "alarma" && S.etapa === "accion" && j.f === S.f && S.vivos[u] && !S.alarmas[u] && !S.alarma) {
+      S.alarmas[u] = S.ronda; S.alarma = u;
+      H("alarma", { uid: u });
+      continue;
+    }
+  }
+  /* Los papeles, de quien ya reveló su semilla. */
+  if (S.reparto && S.reparto.mano) {
+    for (const u in S.semillas) {
+      const r = rolTp(S, u, S.semillas[u]);
+      if (r) S.roles[u] = r;
+    }
+  }
+  delete S.ataques; delete S.cae; delete S.censoDe;
+  if (mk) tpMemo.set(mk, { clave, est: S });
+  return S;
+}
+
+/* Para `ganoEn`: el equipo de cada uno, de los papeles ya revelados. */
+const tpEquiposMemo = new WeakMap();
+export function equiposTopo(p) {
+  if (!p) return {};
+  const k = p.jugadas || p;
+  if (tpEquiposMemo.has(k)) return tpEquiposMemo.get(k);
+  const est = redTopo(p, jugadoresDe(p), true), eq = {};
+  for (const u in est.roles) eq[u] = est.roles[u] === "topo" ? "topos" : "tecnicos";
+  if (typeof k === "object") tpEquiposMemo.set(k, eq);
+  return eq;
+}
+
+/* ---------- lo que arma cada pantalla ---------- */
+export function pksTp(js, part) {
+  const o = {};
+  for (const u of part) { const i = js.findIndex(x => x.uid === u); if (i >= 0) o[i] = js[i].pk; }
+  return o;
+}
+/* El vector en claro de una jugada. Acción: `{sala, tarea, fantasma,
+   ataque (índice de asiento o -1), sabotaje, topo}`; voto: el índice de
+   asiento, o `n` para saltar; censo: `{topo}`. */
+export function vectorTp(tipo, n, o) {
+  const v = new Array(largoTp(tipo, n)).fill(0);
+  if (tipo === "v") { v[Number.isInteger(o) && o >= 0 && o <= n ? o : n] = 1; return v; }
+  if (tipo === "k") { v[0] = o && o.topo ? 1 : 0; return v; }
+  const F = formaTp(n);
+  if (Number.isInteger(o.sala) && o.sala >= 0) {
+    v[F.O + o.sala] = 1;
+    if (o.tarea) v[F.T + o.sala] = 1;
+    if (o.topo) v[F.K] = 1;
+    if (o.sabotaje) v[F.S] = 1;
+    else if (Number.isInteger(o.ataque) && o.ataque >= 0 && o.ataque < n) v[F.A + o.ataque * TP_R + o.sala] = 1;
+  } else if (o.fantasma) v[F.F] = 1;
+  return v;
+}
+/* El texto cifrado de mi jugada en la fase abierta de `est`. */
+export function sellaTp(est, js, uid, sec, v) {
+  const ll = llaveTp(sec.sem, sec.sal || "");
+  const m = mascaraTp(ll, est.f, est.idx[uid], pksTp(js, est.part), est.L);
+  return cierraTp(v, m, llaveFaseTp(ll, est.f));
+}
+/* Mi propio vector en una fase, desde lo que subí y mi semilla. */
+export function miVectorTp(js, uid, sec, F) {
+  const ll = llaveTp(sec.sem, sec.sal || ""), i = js.findIndex(x => x.uid === uid);
+  const e = F.e[uid];
+  if (!e || i < 0) return null;
+  const x = abreTp(e, llaveFaseTp(ll, F.f), F.L);
+  return x && claroTp(x, mascaraTp(ll, F.f, i, pksTp(js, F.part), F.L));
+}
+/* Lo que hice en cada ronda: dónde estuve y qué tareas llevo hechas. */
+export function historiaTp(est, js, uid, sec) {
+  const n = js.length, Fm = formaTp(n), out = { sala: TP_COMEDOR, hechas: [], fantasma: 0, rondas: {}, actual: null };
+  const lee = F => {
+    const v = miVectorTp(js, uid, sec, F);
+    if (!v) return null;
+    if (F.tipo !== "a") return { voto: v.findIndex(x => x === 1) };
+    const sala = v.slice(Fm.O, Fm.O + TP_R).findIndex(x => x === 1);
+    const tarea = sala >= 0 && v[Fm.T + sala] === 1;
+    let ataque = -1;
+    for (let j = 0; j < n && ataque < 0; j++) if (v[Fm.A + j * TP_R + Math.max(0, sala)] === 1) ataque = j;
+    return { sala, tarea, fantasma: v[Fm.F] === 1, sabotaje: v[Fm.S] === 1, ataque };
+  };
+  for (const F of est.fases || []) {
+    if (!F.part.includes(uid) || F.tipo !== "a") continue;
+    const r = lee(F);
+    if (!r) continue;
+    out.rondas[F.ronda] = r;
+    if (r.sala >= 0) { out.sala = r.sala; if (r.tarea && !out.hechas.includes(r.sala)) out.hechas.push(r.sala); }
+    if (r.fantasma) out.fantasma++;
+  }
+  if (est.f && est.cifrados && est.cifrados[uid]) out.actual = lee({ f: est.f, tipo: est.tipo, part: est.part, L: est.L, e: est.cifrados });
+  return out;
+}
+
+/* ---------- la auditoría ---------- */
+export function auditaTopo(p, est) {
+  const js = jugadoresDe(p), n = js.length, ids = js.map(j => j.uid), idx = {};
+  ids.forEach((u, i) => { idx[u] = i; });
+  const out = [], malo = new Set();
+  const marca = (u, que) => { const k = u + ":" + que; if (!malo.has(k)) { malo.add(k); out.push({ uid: u, que }); } };
+  const ll = {};
+  for (const u in est.semillas) ll[u] = llaveTp(est.semillas[u].sem, est.semillas[u].sal);
+  for (const u of ids) if (!ll[u] && !est.fuera[u]) marca(u, "oculta");
+  const R = est.reparto;
+  if (!R || !R.mano) return out;
+  /* El reparto: cada mezcla y cada quita, con la llave de quien la hizo. */
+  const m = R.orden.length;
+  let prev = barajaPr(m);
+  for (const j of jugadasDe(p)) {
+    if ((j.t !== "mezcla" && j.t !== "quita") || j.e !== R.e) continue;
+    const u = j.uid, a = R.orden.indexOf(u);
+    if (ll[u] && a >= 0) {
+      const lr = llaveRepTp(ll[u], R.e);
+      const esp = j.t === "mezcla" ? mezclaPr(prev, lr, m) : quitaPr(prev, lr, m, m, a);
+      if (esp !== j.x) marca(u, "reparto");
+    }
+    prev = j.x;
+    if (prev === R.mano) break;
+  }
+  const roles = est.roles, Fm = formaTp(n), T = est.T;
+  const sala = {}, hechas = {}, fant = {}, tareas = {}, salaEn = {};
+  for (const u of ids) { sala[u] = TP_COMEDOR; hechas[u] = []; fant[u] = 0; if (ll[u]) tareas[u] = misTareasTp(ll[u], T); }
+  const muertaEn = new Set(Object.values(est.muertos).filter(x => x.como === "atacado").map(x => x.ronda));
+  for (const F of est.fases) {
+    const pks = pksTp(js, F.part);
+    salaEn[F.f] = {};
+    for (const u of F.part) {
+      if (!ll[u]) continue;
+      if (F.ll[u] !== llaveFaseTp(ll[u], F.f)) { marca(u, "vector"); continue; }
+      const x = abreTp(F.e[u], F.ll[u], F.L);
+      const v = x && claroTp(x, mascaraTp(ll[u], F.f, idx[u], pks, F.L));
+      if (!v || v.some(y => y > 1)) { marca(u, "vector"); continue; }
+      const vivo = !!F.vivos[u], topo = roles[u] === "topo";
+      const suma = (a, b) => v.slice(a, b).reduce((s, y) => s + y, 0);
+      if (F.tipo === "v") { if (suma(0, F.L) !== (vivo ? 1 : 0)) marca(u, "voto"); continue; }
+      if (F.tipo === "k") { if (v[0] !== (vivo && topo ? 1 : 0)) marca(u, "censo"); continue; }
+      if (v[Fm.K] !== (vivo && topo ? 1 : 0)) marca(u, "censo");
+      const r = v.slice(Fm.O, Fm.O + TP_R).findIndex(y => y === 1);
+      if (!vivo) {
+        if (suma(Fm.O, Fm.F) || v[Fm.S] || suma(Fm.A, Fm.L)) marca(u, "vector");
+        if (v[Fm.F]) { if (topo || hechas[u].length + fant[u] >= T) marca(u, "tarea"); fant[u]++; }
+        continue;
+      }
+      if (suma(Fm.O, Fm.O + TP_R) !== 1 || v[Fm.F]) { marca(u, "vector"); continue; }
+      if (!puedeIrTp(sala[u], r, topo)) marca(u, "movimiento");
+      sala[u] = r; salaEn[F.f][u] = r;
+      const t = suma(Fm.T, Fm.T + TP_R);
+      if (t) {
+        if (topo || t > 1 || v[Fm.T + r] !== 1 || !(tareas[u] || []).includes(r) || hechas[u].includes(r)) marca(u, "tarea");
+        else hechas[u].push(r);
+      }
+      const golpes = suma(Fm.A, Fm.L), sab = v[Fm.S];
+      if ((golpes || sab) && !topo) marca(u, "ataque");
+      else if (golpes + sab > 1) marca(u, "ataque");
+      else if (golpes) {
+        const k = v.slice(Fm.A).findIndex(y => y === 1), jv = Math.floor(k / TP_R), rv = k % TP_R;
+        if (rv !== r || jv === idx[u] || F.ronda === 1 || muertaEn.has(F.ronda - 1)) marca(u, "ataque");
+      }
+    }
+  }
+  /* Cada respuesta a un ataque, contra la sala donde estaba de verdad. */
+  for (const j of jugadasDe(p)) {
+    if (j.t !== "cae" || !ll[j.uid] || !salaEn[j.f]) continue;
+    const F = est.fases.find(x => x.f === j.f), inf = F && est.informes.find(x => x.ronda === F.ronda);
+    if (!inf) continue;
+    const donde = salaEn[j.f][j.uid];
+    const debe = roles[j.uid] === "tecnico" && inf.ataques.some(a => a.uid === j.uid && alcanceTp(a.r, donde)) ? 1 : 0;
+    if ((j.m === 1 ? 1 : 0) !== debe || (debe && j.r !== donde)) marca(j.uid, "cae");
+  }
+  return out;
 }
