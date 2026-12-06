@@ -480,6 +480,38 @@ const REGLAS = {
       ["Lo que no se ve", "Cada uno escribe en su navegador y manda su resultado: no hay un servidor que lo arbitre, así que es un juego entre amigos."]
     ]
   },
+  basta: {
+    lema: "El Bachillerato (Stop, Tutti Frutti) en línea: de 2 a 12 jugadores, gana quien sume más puntos.",
+    secciones: [
+      ["Los temas", lista([
+        "Quien abre la sala elige de dónde salen: los <b>clásicos</b> (Nombre, Apellido, Animal, País o ciudad…), <b>al azar</b> del banco de temas, los elige <b>el anfitrión</b> o <b>cada jugador propone</b> una cantidad fija.",
+        "Cuando cada uno propone, todos ven la lista mientras se arma y un tema repetido (sin contar tildes ni artículos) no entra. El anfitrión puede quitar cualquiera.",
+        "Al lado hay <b>🔥 hot topics</b> (lo más jugado estos días en todas las salas), los <b>📈 más usados</b> de siempre e ideas del banco: tocar uno lo agrega.",
+        "Se juega con entre 3 y 15 temas; si quedan menos de 3, se completan con clásicos. El anfitrión pulsa <b>¡Empezar!</b>, o se arranca solo cuando se acaba el tiempo de elegir (o, si cada uno propone, cuando todos completaron los suyos)."
+      ])],
+      ["Escribir", lista([
+        "Cada ronda sale una <b>letra</b> al azar, sin repetir. Escribe una palabra por tema que empiece con esa letra: «La Paz» vale para la L y para la P.",
+        "Las respuestas se guardan solas mientras escribes. Con todos los temas llenos puedes gritar <b>📣 ¡Basta!</b>: a los demás les quedan 10 segundos (o 3, según la sala). Si la sala va «solo con reloj», no hay ¡Basta!.",
+        "La ronda también se cierra al acabarse el tiempo de la sala, o cuando todos pulsaron <b>Terminé</b>. Sin reloj, el tope es de 10 minutos."
+      ])],
+      ["Revisar", lista([
+        "Después de cada ronda se ven todas las respuestas, tema por tema, con los puntos que llevarían. Es el momento de leerlas en voz alta.",
+        "Con <b>«vota la mayoría»</b> cada uno marca ✗ en lo que no vale, y una respuesta se anula si la objeta más de la mitad de los demás. Con <b>«decide el anfitrión»</b> basta su ✗ (a sus propias respuestas las juzgan los demás). <b>«Sin objeciones»</b>: vale todo lo que empiece con la letra.",
+        "La revisión termina cuando todos pulsan <b>Ya revisé</b> o se acaba su tiempo."
+      ])],
+      ["Puntos", lista([
+        "<b>10</b> por una respuesta que nadie más puso, <b>5</b> si otro puso la misma (sin contar tildes, mayúsculas ni artículos), <b>0</b> si está vacía, no empieza con la letra o la anularon.",
+        "Con el puntaje clásico, <b>20</b> si eres el único con una respuesta válida en ese tema. Con el simple, ese caso vale 10.",
+        "Gana quien más sume al final. A igualdad, quien tuvo más respuestas únicas; si también empatan, es empate."
+      ])],
+      ["La charla del final", lista([
+        "Tras la última ronda viene un rato para <b>leer todas las respuestas</b> ronda por ronda, ver las que nadie más pensó y comentarlas. El ganador ya se ve arriba.",
+        "Dura lo que eligió la sala (de 1 a 5 minutos) o hasta que todos pulsan <b>Ya leímos</b>. Después aparece el cartel final."
+      ])],
+      ["Chat de voz", "Arriba de la mesa está <b>🎙 Entrar a la voz</b>, el mismo chat de voz de Yemas: va de navegador a navegador y solo lo usan los jugadores de la sala. El micrófono entra abierto (se puede cambiar a «pulsar V»). Si dos redes no dejan conectar directo, ese nombre sale tachado."],
+      ["Lo que no se ve", "Las respuestas viajan al registro de la partida mientras se escribe: quien abra las herramientas del navegador podría leer las de los demás antes de tiempo. Es un juego entre amigos."]
+    ]
+  },
   memazo: {
     lema: "Memes con amigos: de 2 a 10 jugadores, gana quien saque más risas.",
     secciones: [
@@ -504,6 +536,39 @@ const REGLAS = {
         "Al final queda la galería con todos los memes de la partida."
       ])],
       ["Lo que no se ve", "La pantalla no dice quién falta por calificar, porque el que no califica es el autor. El registro de la partida sí lleva quién escribió cada meme: quien abra las herramientas del navegador lo puede ver. Es un juego entre amigos."]
+    ]
+  },
+  topo: {
+    lema: "Deducción social en tiempo real: de 4 a 10 recorren la Planta Madriguera a oscuras, con uno o dos topos entre los técnicos.",
+    secciones: [
+      ["Los papeles", lista([
+        "Al empezar, cada pantalla recibe una carta en secreto: <b>🔧 técnico</b> o <b>🕳️ topo</b>. Hay un topo; con siete o más, si la sala lo pidió, dos. Ni los topos saben quién es el otro.",
+        "Nadie reparte: las cartas se barajan con un candado de cada uno (póquer mental), así que ni quien abrió la sala sabe quién es el topo.",
+        "Cada uno tiene tareas (3, 5 o 7, según la sala) en estaciones del mapa, marcadas con una <b>!</b> amarilla y con flechas al borde de la pantalla. Las del topo son falsas: solo sirven para fingir."
+      ])],
+      ["Moverse y ver", lista([
+        "Se camina con <b>WASD</b> o las <b>flechas</b>; en el celular, con el joystick que aparece al tocar la mitad izquierda de la pantalla.",
+        "Tu linterna alumbra unas seis casillas a la redonda y <b>las paredes tapan la vista</b>: solo ves a quien tienes cerca y sin muro en medio. El topo ve un poco más lejos.",
+        "<b>E</b> (o Espacio) usa lo que tengas al lado: una tarea, el botón de emergencia, un panel. <b>M</b> abre el mapa con tus tareas."
+      ])],
+      ["Cómo gana cada uno", lista([
+        "<b>Los técnicos</b>: si se completan todas las tareas de la planta (la barra de arriba), o si expulsan a todos los topos.",
+        "<b>Los topos</b>: si igualan en número a los técnicos vivos, o si el <b>generador</b> se funde."
+      ])],
+      ["El topo", lista([
+        "<b>Atacar (Q)</b>: a alguien que tenga casi pegado y a la vista. Cae al momento y deja un cuerpo. Después hay que esperar unos 20 segundos para volver a atacar (y unos 12 al empezar y tras cada reunión).",
+        "Si ataca al otro topo, no cae: los dos acaban de descubrirse.",
+        "<b>Túneles 🕳</b>: con E se mete en una madriguera y con ◀ ▶ salta a otra de la misma red. Mientras está dentro no se le ve, pero quien lo vea entrar o salir lo sabrá.",
+        "<b>Sabotear (F)</b>: un <b>apagón</b> (los técnicos casi no ven hasta que alguien arregle el Cuadro eléctrico de la Subestación) o el <b>generador</b> (hay 40 segundos para que dos personas distintas sostengan los paneles del Generador y de la Torre; si no, ganan los topos). Tarda unos segundos en notarse y hay que esperar entre un sabotaje y otro."
+      ])],
+      ["Caer", "Quien cae se vuelve <b>fantasma 👻</b>: atraviesa las paredes y lo ve todo. Un técnico fantasma puede seguir haciendo sus tareas (y suman) y un topo fantasma puede seguir saboteando, pero los fantasmas <b>no votan ni hablan</b> en el chat."],
+      ["Reuniones y votos", lista([
+        "Hay reunión cuando alguien <b>reporta un cuerpo (R)</b> que tenga cerca o pulsa el <b>botón de emergencia</b> del Comedor (uno por persona y partida, no durante el sabotaje del generador).",
+        "Todos vuelven a la mesa. Se habla en el chat de la sala; tras 15 segundos de discusión, cada vivo vota a alguien o <b>salta</b>. La votación termina cuando han votado todos o se acaba el tiempo.",
+        "Se expulsa a quien saque más votos que nadie y que «saltar». Un empate no expulsa. Los votos se ven: quién votó a quién.",
+        "La pantalla del expulsado revela su semilla, así que todos ven si era topo."
+      ])],
+      ["Lo que no se ve, y lo que sí", "Las posiciones viajan de navegador a navegador. Un ataque va directo del topo a su víctima y es ella quien escribe que cayó, con el nombre de quien la atacó sellado; las tareas hechas y los sabotajes se suman en un <b>censo secreto</b> cada pocos segundos, del que solo se publica el total. Así nadie lee en la base quién es el topo. Lo que no se puede comprobar a media partida (que el ataque fuera de cerca, que la tarea se hiciera) se comprueba al acabar: cada pantalla revela su semilla, la partida se rehace entera y se señala a quien hizo trampa. La niebla es de la pantalla: quien abra las herramientas del navegador puede ver dónde está cada uno."]
     ]
   },
   spicy: {

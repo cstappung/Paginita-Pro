@@ -472,6 +472,20 @@ segundo y recibe la de los demás. Con seis en la sala son del orden de
 plan gratuito (10 GB al mes) alcanza para varias decenas de horas de partidas
 al mes; si se juega mucho conviene mirar el uso en la consola.
 
+### ⚠ El Topo pide publicar otra vez (2026-12-04, y otra vez el 2026-12-06)
+
+`'topo'` tiene que estar en la lista del campo `juego` de `partidas` y en la
+de `logros`. Desde el 2026-12-06, además, en la lista de juegos cuyo `at` de
+cada jugada tiene que ser la hora del servidor (±8 s): El Topo se juega en
+tiempo real y mide con esa hora las reuniones, la cuenta atrás del
+generador y la espera entre sabotajes. No hay nodo nuevo: las opciones de
+la sala (`topos`, `tareas`) entran por `$otro`, la pública de cada jugador
+(`pk`) va en su ficha, la partida (reparto, censos, muertes, reuniones,
+votos, reparaciones, semillas) va por `jugadas` y las posiciones van de
+navegador a navegador por el buzón WebRTC que ya usan Yemas y HaxBall
+(`vivo/<pid>/rtc`). Sin publicar, la sala de El Topo no se puede crear.
+Pegar `firebase/database.rules.json` entero y **Publicar**.
+
 ### ⚠ Pro Kingdoms sale de la beta: hay que subir la función (2026-11-11)
 
 Pro Kingdoms ya es de todos los que tienen cuenta. Dos pasos a mano:
@@ -858,6 +872,25 @@ la conocen.
 
 Si el panel dice que una cuenta parada frena el cierre, súmale lo que le
 falta en la pestaña **Monedas** y vuelve a prepararlo.
+
+### ⚠ Basta pide publicar otra vez (2026-12-04)
+
+`'basta'` tiene que estar en la lista del campo `juego`, en la de
+`jugadas/$n/at` (los plazos de cada etapa y el ¡Basta! se juzgan con esa
+hora) y en la de `logros`. Los ajustes de la sala (`temas`, `propias`,
+`cuantos`, `rondas`, `tiempo`, `cierre`, `juez`, `letras`, `puntaje`,
+`charla`) entran por `$otro`, y la partida va por `jugadas` (`arranca`,
+`lista`, `propone`, `retira`, `empieza`, `resp`, `basta`, `listo`, `objeta`,
+`cierra`). El chat de voz es el de Yemas (`vivo/<pid>/voz`), sin cambios.
+
+**Nodo nuevo, `bastaTemas`:** los temas más usados y los «hot topics»
+(`{t, n, c, at}` por tema). Se lee solo con consulta (`orderByChild` `n` o
+`at`, `limitToLast` ≤ 100) y cada escritura tiene que subir `n` en uno, no
+subir `c` más de uno y llevar la hora del servidor. Límite honesto: alguien
+con sesión y una consola puede inflar un tema de a uno, como pasa con el chat.
+Sin publicar, la sala de Basta no se puede crear y las listas de populares
+salen vacías (se ven los clásicos). Pegar `firebase/database.rules.json`
+entero y **Publicar**.
 
 ### ⚠ Type Race pide publicar otra vez (2026-10-27)
 

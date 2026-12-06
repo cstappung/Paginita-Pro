@@ -440,6 +440,31 @@ export const typerace=etapa=>{
  }
  return svg(nombre,c);
 };
+/* Basta: la lista de temas con sugerencias, la hoja de la ronda con su
+   letra y el ¡Basta!, y la revisión de un tema con una objeción. */
+export const basta=etapa=>{
+ const nombre=['La lista de temas de la sala y, al lado, hot topics para agregar','La hoja de la ronda: la letra P, cuatro temas llenos y el botón ¡Basta!','La revisión del tema Animal: una respuesta única, dos repetidas y una objetada'][etapa];
+ let c=`<rect x="0" y="0" width="480" height="250" rx="14" fill="#3a1410"/>`;
+ const chip=(x,y,t,f,s)=>rect(x,y,t.length*8.6+22,30,f,s,15)+txt(x+11,y+20,t,14,'#fff');
+ if(etapa===0){
+  c+=txt(24,36,'Temas de la sala',16,'#ffd7a8');
+  [['Nombre',0],['Animal',1],['Fruta',2],['Marca',0],['Equipo de fútbol',1]].forEach(([t,k],i)=>{c+=chip(24+(i%2)*112,50+Math.floor(i/2)*40,t,'#ffffff14',['#fbbf24','#60a5fa','#4ade80'][k]);});
+  c+=txt(272,36,'🔥 Hot topics',16,'#ffd7a8');
+  [['Excusas',0],['Golosina',0],['Chilenismo',0],['Videojuego',0]].forEach(([t],i)=>{c+=chip(272,50+i*40,t+' +','#e8553d33','#e8553d');});
+  c+=txt(240,232,'Tocar una sugerencia la agrega; lo repetido no entra',14,'#fbbf24','middle');
+ }else if(etapa===1){
+  c+=circle(62,64,38,'#e8553d','#fff')+txt(62,78,'P',40,'#fff','middle');
+  [['Nombre','Pía',1],['Animal','Puma',1],['País','Perú',1],['Color','Lila',0]].forEach(([t,r,ok],i)=>{const y=34+i*44;
+   c+=txt(126,y+20,t,14,'#ffd7a8')+rect(210,y,190,32,'#ffffff12',ok?'#4ade80':'#f87171',8)+txt(222,y+21,r,15,'#fff')+txt(412,y+21,ok?'✓':'✗',16,ok?'#4ade80':'#f87171');});
+  c+=rect(126,214,150,30,'#e8553d','#fbbf24',15)+txt(201,234,'📣 ¡BASTA!',15,'#fff','middle')+txt(290,234,'Corta la ronda: 10 s para el resto',12,'#ffd7a8');
+ }else{
+  c+=txt(24,36,'Animal · letra P',17,'#ffd7a8');
+  [['Ana','Puma','+10','#88caff',''],['Tú','Perro','+5','#ffc443',''],['Leo','Perro','+5','#9be37a',''],['Sol','Pikachu','0','#f9a8d4','✗ 2']].forEach(([n,r,pt,col,obj],i)=>{const y=50+i*44;
+   c+=circle(40,y+15,13,col,'#fff')+txt(40,y+20,n[0],13,'#17243b','middle')+txt(64,y+20,n,14,'#ffd7a8')+rect(120,y,190,30,obj?'#f8717122':'#ffffff12',obj?'#f87171':'#ffffff44',8)+txt(132,y+20,r,15,obj?'#f87171':'#fff')+txt(330,y+20,pt,16,'#fbbf24')+(obj?rect(380,y,64,30,'#f87171','#f87171',15)+txt(412,y+20,obj,14,'#fff','middle'):'');});
+  c+=txt(240,236,'Repetidas valen 5; la mayoría anuló «Pikachu»',13,'#fbbf24','middle');
+ }
+ return svg(nombre,c);
+};
 /* Memazo: elegir plantilla, escribir, calificar y la revelación. */
 export const memazo=etapa=>{
  const nombre=['Tres plantillas para elegir; la elegida queda marcada','La plantilla elegida con sus dos textos escritos','Un meme sin nombre y las cinco notas para calificarlo','Se revela el autor del meme y lo que sumó'][etapa];

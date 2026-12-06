@@ -671,7 +671,58 @@ function boxhead() {
     <g class="ep-halo"><text y="22" text-anchor="middle" font-family="Bungee,'Arial Black',Impact,sans-serif" font-size="38" fill="#f2c14e" stroke="#000" stroke-width="6" paint-order="stroke">×28</text></g></g>`);
 }
 
-const ESCENAS = { futbol, boxhead, memazo, prodefender, hero, mascotas, protiles, haxball, tulones, trigon, prodrop, fanal };
+/* ---------- Basta: la hoja que se llena sola ----------
+   Una hoja de cuaderno sobre la mesa: la letra B en un círculo de plumón,
+   las respuestas que aparecen escritas una por una (`ep-tinta`), los
+   puntos corregidos en rojo y, al final de cada vuelta, el timbre de
+   «¡BASTA!» que cae (`ep-timbre`). Letras que suben al fondo. */
+function basta() {
+  const u = ++cuenta, az = azar(91);
+  const MANO = `font-family="Caveat,'Segoe Print','Comic Sans MS',cursive" font-weight="700"`;
+  const LAPIZ = `font-family="'Patrick Hand',Caveat,'Comic Sans MS',cursive"`;
+  /* Letras sueltas que suben por detrás. */
+  let letras = "";
+  "ABCDEFGHIJLMNOPRSTUV".split("").forEach((l, i) => {
+    const x = r1(560 + az() * 620), y = r1(340 + az() * 70);
+    letras += `<g transform="translate(${x} ${y})"><text class="ep-sube" style="animation-delay:${r1(-az() * 4.5)}s;animation-duration:${r1(4 + az() * 3)}s" ${MANO} font-size="${r1(26 + az() * 30)}" fill="#ffd9cf" fill-opacity="${r1(.18 + az() * .3)}" text-anchor="middle">${l}</text></g>`;
+  });
+  /* La hoja: 400×330, con renglones, margen y perforaciones. */
+  let renglones = "";
+  for (let y = 76; y <= 316; y += 40) renglones += `<line x1="0" y1="${y}" x2="400" y2="${y}" stroke="#a9c8ec" stroke-width="1.6"/>`;
+  const filas = [["Nombre", "Bárbara", "10"], ["Animal", "Búho", "10"], ["País", "Brasil", "5"], ["Color", "Beige", "10"], ["Fruta", "Banana", "5"], ["Marca", "Bic", "20"]];
+  let resp = "";
+  filas.forEach(([t, r, p], i) => {
+    const y = 116 + i * 40, d = r1(.4 + i * .55);
+    resp += `<text x="68" y="${y - 6}" ${LAPIZ} font-size="19" fill="#77736b">${t}:</text>`;
+    resp += `<text class="ep-tinta" style="animation-delay:${d}s" x="158" y="${y - 4}" ${MANO} font-size="34" fill="#1e3a8a">${r}</text>`;
+    resp += `<g transform="translate(366 ${y - 15})"><g class="ep-tinta" style="animation-delay:${r1(d + .3)}s"><ellipse rx="${p.length > 1 ? 20 : 15}" ry="15" fill="none" stroke="#d6332a" stroke-width="2.6" transform="rotate(-8)"/><text y="9" ${MANO} font-size="26" fill="#d6332a" text-anchor="middle">${p}</text></g></g>`;
+  });
+  const agujeros = [60, 165, 270].map(y => `<circle cx="22" cy="${y}" r="9" fill="#5a1b10"/>`).join("");
+  const hoja = `<rect x="6" y="10" width="400" height="330" rx="4" fill="#000" opacity=".35"/>
+    <rect width="400" height="330" rx="4" fill="#fdfaf1"/>
+    ${renglones}
+    <line x1="50" y1="0" x2="50" y2="330" stroke="#f0a29a" stroke-width="1.6"/><line x1="55" y1="0" x2="55" y2="330" stroke="#f0a29a" stroke-width="1.6"/>
+    ${agujeros}
+    <text x="68" y="66" ${LAPIZ} font-size="18" fill="#77736b">Hoja de: <tspan ${MANO} font-size="28" fill="#1e3a8a">Ana</tspan></text>
+    <g transform="translate(340 40)"><ellipse rx="30" ry="27" fill="none" stroke="#d6332a" stroke-width="3.5" transform="rotate(-10)"/><text y="14" ${MANO} font-size="44" fill="#d6332a" text-anchor="middle">B</text></g>
+    ${resp}`;
+  /* El timbre: dos marcos y la palabra, en tinta roja. */
+  const timbre = `<g class="ep-timbre"><rect x="-120" y="-42" width="240" height="84" rx="8" fill="#fff2ee" fill-opacity=".15" stroke="#ff4a3a" stroke-width="7"/>
+    <rect x="-108" y="-31" width="216" height="62" rx="5" fill="none" stroke="#ff4a3a" stroke-width="3"/>
+    <text y="17" font-family="Anton,Impact,'Arial Black',sans-serif" font-size="50" letter-spacing="5" fill="#ff4a3a" text-anchor="middle">¡BASTA!</text></g>`;
+  /* Un lápiz apoyado. */
+  const lapiz = `<g transform="translate(1110 330) rotate(-38)"><rect x="-8" y="-120" width="16" height="190" rx="2" fill="#fbbf24"/><rect x="-8" y="-120" width="16" height="22" fill="#f472b6"/><rect x="-8" y="-98" width="16" height="7" fill="#9ca3af"/><path d="M-8 70 L0 96 L8 70Z" fill="#f5d0a9"/><path d="M-3 86 L0 96 L3 86Z" fill="#374151"/></g>`;
+  return SVG(`<defs>
+    <radialGradient id="ba${u}" cx=".74" cy=".45" r=".85"><stop offset="0" stop-color="#e8553d"/><stop offset=".55" stop-color="#8f2414"/><stop offset="1" stop-color="#2a0905"/></radialGradient>
+  </defs>
+  <rect width="1200" height="420" fill="url(#ba${u})"/>
+  ${letras}
+  <g transform="translate(700 52) rotate(-4)">${hoja}</g>
+  <g transform="translate(1010 318) rotate(-12)">${timbre}</g>
+  ${lapiz}`);
+}
+
+const ESCENAS = { basta, futbol, boxhead, memazo, prodefender, hero, mascotas, protiles, haxball, tulones, trigon, prodrop, fanal };
 
 /* La escena de una novedad, o "" si no tiene una propia (el banner pinta
    entonces un fondo del color del juego). */

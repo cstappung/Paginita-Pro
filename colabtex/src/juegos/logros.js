@@ -59,6 +59,8 @@ const ladoMax = Math.max(...Object.values(TAMANOS).map(t => t.lado));
 /* Memazo: mis memes de toda la partida, y quién sacó la mejor nota de una ronda ("" si empatan). */
 const mzMios = c => (c.est.historial || []).flatMap(h => h.memes).filter(m => m.uid === c.me);
 const mzMejor = h => { const o = h.memes.slice().sort((a, b) => b.total - a.total); return o[0] && o[0].total > 0 && (!o[1] || o[1].total < o[0].total) ? o[0].uid : ""; };
+/* Basta: las rondas ya puntuadas. */
+const baRondas = c => c.est.historial && c.est.historial[0] && c.est.historial[0].tabla ? c.est.historial : [];
 /* Pokémon: el resumen que el motor saca del registro de Showdown. */
 const pkDe = c => { const i = (c.est.lados || []).indexOf(c.me); return (i >= 0 && c.est.resumen && c.est.resumen[i]) || {}; };
 /* Pool: el bando de `me` (0 o 1) y las bolas que cada bando embolsó
@@ -115,6 +117,16 @@ const SALA = {
     { id: "viral", n: "Viral", d: "Gana una partida con 6 jugadores o más.", i: "📈", x: c => c.gano && c.n >= 6 },
     { id: "tomatazo", n: "Tomatazo", d: "Un meme tuyo recibe 🍅 de todos los demás (con 2 o más calificando).", i: "🍅", x: c => mzMios(c).some(m => { const v = Object.values(m.notas); return v.length >= 2 && v.every(x => x === 1); }) },
     { id: "justo", n: "Por una risa", d: "Gana por un solo punto.", i: "🤏", x: c => c.gano && margen(c.est.puntos || {}, c) === 1 }
+  ],
+  /* Basta: todo sale del historial de rondas (`tabla`: los puntos de cada
+     respuesta) y de `stats` (únicas, ¡Basta! que valieron). */
+  basta: [
+    { id: "llena", n: "Hoja completa", d: "Termina una ronda con todos los temas válidos.", i: "📋", x: c => baRondas(c).some(h => (h.tabla[c.me] || []).length && h.tabla[c.me].every(x => x.p > 0)) },
+    { id: "grito", n: "¡Basta!", d: "Grita ¡Basta! en una ronda.", i: "📣", x: c => baRondas(c).some(h => h.basta === c.me) },
+    { id: "nadie", n: "Nadie más", d: "Saca 20 puntos en un tema: la única respuesta válida de la mesa.", i: "🌟", x: c => baRondas(c).some(h => (h.tabla[c.me] || []).some(x => x.e === "sola")) },
+    { id: "cien", n: "Ronda de cien", d: "Suma 100 puntos o más en una sola ronda.", i: "💯", x: c => baRondas(c).some(h => (h.suma || {})[c.me] >= 100) },
+    { id: "original", n: "Cabeza original", d: "Termina una partida sin repetir ninguna respuesta (3 rondas o más).", i: "🧠", x: c => c.fin && baRondas(c).length >= 3 && baRondas(c).every(h => (h.tabla[c.me] || []).length && !h.tabla[c.me].some(x => x.e === "repetida")) },
+    { id: "mesa", n: "Mesa larga", d: "Gana una partida con 6 jugadores o más.", i: "👥", x: c => c.gano && c.n >= 6 }
   ],
   /* Type Race: todo sale de las metas (`est.metas`, con caracteres buenos,
      errores y milisegundos) y de los ajustes de la sala. */
@@ -277,6 +289,15 @@ const SALA = {
     { id: "dinastia", n: "Dinastía", d: "Sé Presidente tres rondas seguidas.", i: "🏛️", x: c => { let k = 0; for (const r of c.est.rondas || []) { k = (r.roles || {})[c.me] === "pres" ? k + 1 : 0; if (k >= 3) return true; } return false; } },
     { id: "mesa", n: "Mesa larga", d: "Juega una ronda con 7 o más en la mesa.", i: "🪑", x: c => (c.est.rondas || []).some(r => r.n >= 7 && (r.orden || []).includes(c.me)) },
     { id: "treinta", n: "Acumulador", d: "Suma 30 puntos en una mesa.", i: "📈", x: c => ((c.est.puntos || {})[c.me] || 0) >= 30 }
+  ],
+  /* El Topo: el papel solo se sabe al final (`est.roles`, de las semillas reveladas). */
+  topo: [
+    { id: "infiltrado", n: "Infiltrado", d: "Gana una partida siendo topo.", i: "🕳️", x: c => c.gano && (c.est.roles || {})[c.me] === "topo" },
+    { id: "apagon", n: "Apagón", d: "Gana como topo fundiendo el generador.", i: "⚡", x: c => c.gano && c.est.motivo === "generador" && (c.est.roles || {})[c.me] === "topo" },
+    { id: "reparador", n: "Reparador", d: "Arregla un sabotaje: las luces o un panel del generador.", i: "🔦", x: c => c.ev("reparado", h => h.uid === c.me || (h.uids || []).includes(c.me)) },
+    { id: "fantasma", n: "Desde el más allá", d: "Gana como técnico después de haber caído.", i: "👻", x: c => c.gano && (c.est.roles || {})[c.me] === "tecnico" && !!(c.est.muertos || {})[c.me] },
+    { id: "limpieza", n: "Limpieza total", d: "Gana como técnico expulsando a todos los topos.", i: "🧹", x: c => c.gano && c.est.motivo === "limpio" && (c.est.roles || {})[c.me] === "tecnico" },
+    { id: "multitud", n: "Planta llena", d: "Gana con 8 jugadores o más.", i: "🏭", x: c => c.gano && c.n >= 8 }
   ],
   spicy: [
     { id: "trofeo", n: "Picante", d: "Gana un trofeo.", i: "🌶️", x: c => c.ev("trofeo", h => h.uid === c.me) },

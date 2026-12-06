@@ -80,6 +80,7 @@ Room games (read `colabtex/src/juegos/CLAUDE.md` too):
 | Spicy | `docs/claude/juegos/spicy.md` |
 | Ajedrez | `docs/claude/juegos/ajedrez.md` |
 | Pool 8 (billar, 1 contra 1 y 2 contra 2, física, línea guía) | `docs/claude/juegos/pool.md` |
+| El Topo (estilo Among Us, impostor, tareas, mapa, tiempo real, sabotajes, topo) | `docs/claude/juegos/topo.md` |
 | Tetris (room and Tetris Club, Batalla ELO, ex VS Bots, furia, pantalla completa) | `juegos/club/tetris/CLAUDE.md` |
 | Circuit Breakers (worms) | `juegos/worms/CLAUDE.md` |
 | Yemas (shooter, zombis, voz) | `juegos/yemas/CLAUDE.md` |
@@ -91,6 +92,7 @@ Room games (read `colabtex/src/juegos/CLAUDE.md` too):
 | Pokémon (rooms, team editor) | `colabtex/src/juegos/pokemon/CLAUDE.md` |
 | Tulones en línea (room) | `juegos/club/tulones/CLAUDE.md` |
 | Memazo (memes, plantillas, estilo Make It Meme) | `docs/claude/juegos/memazo.md` |
+| Basta (Bachillerato, Stop, Tutti Frutti; temas, hot topics, chat de voz) | `docs/claude/juegos/basta.md` |
 | Type Race (mecanografía, Monkeytype, ppm, carrera de tipeo, práctica) | `juegos/typerace/CLAUDE.md` |
 | PRO HERO (guitarra, canciones, estrellas, modo batalla; club card and online room) | `juegos/hero/CLAUDE.md` |
 | Batalla de Rock (fondo 3D de PRO HERO, tu rockero, cajas de rock) | `juegos/hero/js/rock/CLAUDE.md` |

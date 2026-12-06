@@ -258,6 +258,22 @@ export const JUEGOS = {
     minimo: 1,   // con uno solo, el anfitrión aprieta «Empezar» y corre contra el reloj
     cupo: 10,
     alta: "2026-10-27"
+  },
+  basta: {
+    nombre: "Basta",
+    lema: "El Bachillerato de siempre: una letra, tus temas y a escribir rápido. ¡Basta! cuando completes todo, y después a revisar y comentar entre todos",
+    color: "#e8553d",
+    minimo: 2,
+    cupo: 12,
+    alta: "2026-12-04"
+  },
+  topo: {
+    nombre: "El Topo",
+    lema: "Recorre la planta a oscuras haciendo tus tareas mientras un topo ataca, se esconde en sus túneles y sabotea",
+    color: "#1f9e74",
+    minimo: 4,
+    cupo: 10,
+    alta: "2026-12-04"
   }
 };
 
@@ -1070,6 +1086,8 @@ export function reducir(p) {
   if (p.juego === "mkw") return { ...base, ...redMkw(p, js) };
   if (p.juego === "pool") return { ...base, ...redPool(p, js, listos) };
   if (p.juego === "typerace") return { ...base, ...redTyperace(p, js, listos) };
+  if (p.juego === "basta") return { ...base, ...redBasta(p, js, listos) };
+  if (p.juego === "topo") return { ...base, ...redTopo(p, js, listos) };
   return base;
 }
 
@@ -1143,6 +1161,11 @@ export function progreso(est, juego) {
   }
   /* En Spicy, lo más avanzado entre el Fin del Mundo y los trofeos. */
   if (juego === "spicy" && est.limite) return c(Math.max(est.robos / est.limite, (3 - est.libres) / 3));
+  /* En El Topo, las tareas hechas o lo cerca que están los topos de igualar. */
+  if (juego === "topo" && est.total) {
+    const vivos = Object.keys(est.vivos || {}).filter(u => est.vivos[u] && !(est.fuera || {})[u]).length;
+    return c(Math.max(est.progreso / est.total, est.toposVivos ? 2 * est.toposVivos / Math.max(1, vivos) : 0));
+  }
   /* En Tetris, cuántos han caído ya. */
   if (juego === "tetris" && est.caidos) return c(est.caidos.length / Math.max(1, (est.jugadores || []).length - 1));
   /* En Yemas, lo cerca de la meta que está quien más bajas lleva. */
@@ -1172,6 +1195,8 @@ export function progreso(est, juego) {
      pero al registro solo llegan las metas: cuántos ya terminaron). */
   if (juego === "typerace" && est.etapa) return c(est.etapa === "cierre" ? 0.9 : Object.keys(est.metas || {}).length / Math.max(1, (est.jugadores || []).length));
   if (juego === "memazo" && est.rondas) return c(((est.historial || []).length + (est.etapa === "votar" && est.total ? est.m / est.total : 0)) / est.rondas);
+  /* En Basta, las rondas ya puntuadas (y la charla del final, tranquila: 0). */
+  if (juego === "basta" && est.rondas && est.etapa !== "charla") return c(((est.historial || []).length + (est.etapa === "revisar" ? 0.5 : 0)) / est.rondas);
   if (juego === "cartas" && est.ganadas) return c(Math.max(0, ...Object.values(est.ganadas).map(g => g.length)) / 5);
   /* En el pool, cuántas de las quince bolas ya cayeron. */
   if (juego === "pool" && est.mesa) return c(1 - est.en / 15);
@@ -1352,7 +1377,7 @@ export function ganoEn(p, ganador, uid) {
   if (!ganador || !uid) return false;
   if (ganador === uid) return true;
   if (!String(ganador).startsWith("eq:") || !p) return false;
-  const eq = p.juego === "yemas" ? equiposYemas(p) : p.juego === "haxball" ? equiposHaxball(p) : p.juego === "pool" ? equiposPool(p) : p.juego === "boxhead" ? equiposBoxhead(p) : null;
+  const eq = p.juego === "yemas" ? equiposYemas(p) : p.juego === "haxball" ? equiposHaxball(p) : p.juego === "pool" ? equiposPool(p) : p.juego === "boxhead" ? equiposBoxhead(p) : p.juego === "topo" ? equiposTopo(p) : null;
   return !!eq && eq[uid] === ganador.slice(3);
 }
 
@@ -8708,4 +8733,832 @@ export function clasificaTyperace(metas, ids, fuera) {
     if (pa === 1) return B.c - A.c || A.e - B.e || A.n - B.n;
     return ids.indexOf(a) - ids.indexOf(b);
   });
+}
+
+/* ---------- Basta (Bachillerato, Stop, Tutti Frutti) ----------
+   Ver docs/claude/juegos/basta.md. Una letra por ronda y una lista de
+   temas; cada uno escribe una palabra por tema que empiece con la letra.
+   Quien completa todo puede gritar «¡Basta!» y a los demás les quedan unos
+   segundos. Después se revisan las respuestas entre todos (se pueden
+   objetar) y se reparten los puntos: 10 la respuesta única, 5 la
+   repetida, 0 la vacía o rechazada y, con el puntaje clásico, 20 si nadie
+   más contestó ese tema. Tras la última ronda viene la charla: un rato
+   para leer todas las respuestas y comentarlas (la voz de la sala sirve
+   para eso) antes del cartel final.
+
+   Etapas: arranque → temas → (escribir → revisar) × rondas → charla → fin.
+   Las jugadas (todas con `at`, que las reglas atan a la hora del servidor,
+   salvo `abandona`):
+   - `arranca` abre la etapa de temas (la escribe sola la pantalla del
+     primer asiento, como en Memazo).
+   - `lista {l:[...]}`: el jefe (el anfitrión, o el primero que queda si se
+     fue) reemplaza la lista base de temas. Vale en todos los modos menos
+     en «cada», donde la lista la forman las propuestas.
+   - `propone {x}` / `retira {x}` (modo «cada»): un tema propio más o
+     menos. Un tema que otro ya propuso (normalizado) no entra. El jefe
+     puede retirar el de cualquiera.
+   - `empieza`: el jefe cierra los temas y arranca la ronda 1.
+   - `resp {r, x:[...]}`: mis respuestas de la ronda; vale la última que
+     llega antes del cierre.
+   - `basta {r}`: solo si mis respuestas ya llenan todos los temas con la
+     letra; acorta el plazo a `BA_GRACIA[cierre]`.
+   - `listo {r, e}`: en «escribir» es «terminé», en «revisar» «ya revisé»
+     y en «charla» «ya leí». Cuando todos los que siguen lo dicen, la etapa
+     se cierra sin esperar al reloj.
+   - `objeta {r, u, c, no?}`: marco (o desmarco) como inválida la
+     respuesta del tema `c` de `u`. Con juez «mayoria» la rechaza la
+     mayoría de los demás; con «anfitrion» basta el jefe (a las del jefe
+     las juzga la mayoría); con «libre» no se objeta.
+   - `cierra {r, e}` cierra la etapa `e` al vencer su plazo (relevo de
+     pantallas, como en Memazo). */
+export const BA_TEMAS_MODOS = { clasicos: "Temas clásicos", anfitrion: "Los elige el anfitrión", cada: "Cada jugador propone", azar: "Al azar (del banco de temas)" };
+export const BA_PROPIAS = [1, 2, 3, 4];
+export const BA_CUANTOS = [5, 6, 8, 10, 12];
+export const BA_RONDAS = [3, 5, 7, 10];
+export const BA_TIEMPOS = [60, 90, 120, 180, 0];   // 0: sin reloj (solo ¡Basta! o «terminé», con tope BA_TOPE_MS)
+export const BA_CIERRES = { basta10: "¡Basta! y 10 s para el resto", basta3: "¡Basta! corta al tiro (3 s)", reloj: "Solo el reloj (sin ¡Basta!)" };
+export const BA_GRACIA = { basta10: 10000, basta3: 3000 };
+export const BA_JUECES = { mayoria: "Vota la mayoría", anfitrion: "Decide el anfitrión", libre: "Sin objeciones (todo vale)" };
+export const BA_LETRAS = { faciles: "Sin K, Ñ, Q, W, X, Y, Z", todas: "Todas (menos la Ñ)" };
+export const BA_PUNTAJES = { clasico: "Clásico: 20 · 10 · 5", simple: "Simple: 10 · 5" };
+export const BA_CHARLAS = [60, 120, 180, 300];
+export const BA_MIN_TEMAS = 3, BA_MAX_TEMAS = 15, BA_LARGO_TEMA = 30, BA_LARGO = 40;
+export const BA_TOPE_MS = 600000;      // una ronda sin reloj no dura más de 10 min
+export const BA_RULETA_MS = 3500;      // la letra girando antes de poder escribir
+export const BA_INTRO_MS = 4000;       // en la ronda 1, la lista final de temas
+export const BA_RESUMEN_MS = 8000;     // los puntos de la ronda anterior
+export const BA_HOLGURA_ESCRIBIR = 1500;
+const BA_TEMAS_MS = { clasicos: 60000, azar: 60000, anfitrion: 300000, cada: 180000 };
+/* Los clásicos, en orden: «Temas clásicos» toma los primeros `cuantos`. */
+export const BA_CLASICOS = ["Nombre", "Apellido", "Animal", "País o ciudad", "Fruta o verdura", "Color", "Cosa", "Comida",
+  "Marca", "Profesión", "Película o serie", "Famoso"];
+/* El banco de «Al azar» (y de las sugerencias cuando todavía no hay
+   temas populares en la base). */
+export const BA_BANCO = [...BA_CLASICOS, "Deporte", "Parte del cuerpo", "Instrumento musical", "Cantante o banda", "Canción",
+  "Personaje de ficción", "Superhéroe o villano", "Videojuego", "Pokémon", "Flor o planta", "Árbol", "Bebida", "Postre",
+  "Verbo", "Adjetivo", "Insulto cariñoso", "Excusa para llegar tarde", "Algo que se encuentra en la cocina", "Algo que da miedo",
+  "Algo redondo", "Algo que se lleva a la playa", "Ropa o accesorio", "Medio de transporte", "Mueble", "Herramienta",
+  "Juguete", "Enfermedad", "Elemento químico", "Capital", "Río, lago o mar", "Idioma", "Nacionalidad", "Dios o mito",
+  "Escritor", "Libro", "Dibujo animado", "Equipo de fútbol", "Futbolista", "Programa de TV", "App o página web",
+  "Palabra en inglés", "Cosa de la universidad", "Ramo o asignatura", "Lugar de la casa", "Cosa del baño", "Golosina",
+  "Nombre de mascota", "Cosa que se hace en vacaciones", "Signo o símbolo", "Emoji", "Comida chilena", "Chilenismo"];
+const BA_ARTICULOS = /^(el|la|los|las|un|una|unos|unas|lo)\s+/;
+/* Para comparar respuestas y temas: minúsculas, sin tildes ni signos, sin
+   espacios de más. `sinArt` además le saca el artículo del principio. */
+export function normaBasta(s, sinArt = false) {
+  let t = String(s == null ? "" : s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9ñ]+/g, " ").trim();
+  if (sinArt) t = t.replace(BA_ARTICULOS, "");
+  return t;
+}
+/* La clave de un tema en `bastaTemas/<clave>` (temas populares). */
+export const claveTemaBasta = s => normaBasta(s).replace(/ñ/g, "n").replace(/\s+/g, "-").slice(0, 40);
+/* Un tema tal como se guarda: una línea, recortado. "" si no vale. */
+export const limpiaTemaBasta = s => String(s == null ? "" : s).replace(/\s+/g, " ").trim().slice(0, BA_LARGO_TEMA);
+const baDe = (tabla, v, por) => tiene(tabla, v) ? v : por;
+const baNum = (lista, v, por) => lista.includes(Number(v)) ? Number(v) : por;
+export function ajustesBasta(p) {
+  p = p || {};
+  return {
+    temas: baDe(BA_TEMAS_MODOS, p.temas, "clasicos"), propias: baNum(BA_PROPIAS, p.propias, 2),
+    cuantos: baNum(BA_CUANTOS, p.cuantos, 8), rondas: baNum(BA_RONDAS, p.rondas, 5),
+    tiempo: BA_TIEMPOS.includes(Number(p.tiempo)) ? Number(p.tiempo) : 120,
+    cierre: baDe(BA_CIERRES, p.cierre, "basta10"), juez: baDe(BA_JUECES, p.juez, "mayoria"),
+    letras: baDe(BA_LETRAS, p.letras, "faciles"), puntaje: baDe(BA_PUNTAJES, p.puntaje, "clasico"),
+    charla: baNum(BA_CHARLAS, p.charla, 120)
+  };
+}
+const baSemilla = (s, k) => ((Number(s) >>> 0) ^ Math.imul(k + 7, 0x85EBCA6B)) >>> 0;
+/* Las letras de la partida, sin repetir, en el orden en que salen. */
+export function letrasBasta(semilla, letras = "faciles") {
+  const az = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+  const base = letras === "todas" ? az : az.filter(l => !"KQWXYZ".includes(l));
+  return mezcla(base, rng(baSemilla(semilla, 1)));
+}
+/* La lista base de temas antes de que el jefe la toque. */
+export function temasBaseBasta(p) {
+  const a = ajustesBasta(p);
+  if (a.temas === "clasicos") return BA_CLASICOS.slice(0, a.cuantos);
+  if (a.temas === "azar") return mezcla(BA_BANCO, rng(baSemilla(p && p.semilla, 2))).slice(0, a.cuantos);
+  return [];
+}
+/* Deja una lista usable: sin vacíos, sin repetidos (normalizados) y
+   entre BA_MIN_TEMAS y BA_MAX_TEMAS, completando con los clásicos. */
+export function cierraTemasBasta(lista) {
+  const out = [], vistos = new Set();
+  const mete = t => { const x = limpiaTemaBasta(t), n = normaBasta(x, true); if (x && n && !vistos.has(n) && out.length < BA_MAX_TEMAS) { vistos.add(n); out.push(x); } };
+  for (const t of lista || []) mete(t);
+  for (const t of BA_CLASICOS) { if (out.length >= BA_MIN_TEMAS) break; mete(t); }
+  return out;
+}
+const baLista = (x, n) => Array.from({ length: n }, (_, k) => {
+  const v = x && typeof x === "object" ? x[k] : "";
+  return typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, BA_LARGO) : "";
+});
+/* ¿La respuesta empieza con la letra? Con o sin artículo («La Paz» vale
+   para la L y para la P). */
+export function conLetraBasta(s, letra) {
+  const l = String(letra || "").toLowerCase();
+  if (!l) return false;
+  const a = normaBasta(s), b = normaBasta(s, true);
+  return (!!a && a[0] === l) || (!!b && b[0] === l);
+}
+/* ¿Mis respuestas llenan todos los temas con la letra? (lo que pide ¡Basta!) */
+export const completasBasta = (x, letra) => Array.isArray(x) && x.length > 0 && x.every(s => conLetraBasta(s, letra));
+/* El jefe de la sala: el anfitrión si sigue, si no el primero que queda. */
+export function jefeBasta(p, js, fuera = {}) {
+  const vivos = js.filter(j => !fuera[j.uid]).map(j => j.uid);
+  return vivos.includes(p && p.anfitrion) ? p.anfitrion : (vivos[0] || "");
+}
+/* Los puntos de una ronda. `resp` uid → respuestas, `obj` uid → tema →
+   [quienes objetan], `vivos` los que cuentan (los que se fueron no suman
+   ni hacen repetir a nadie). Devuelve por jugador y tema `{p, e}`, con
+   `e` = "vacia" | "letra" | "rechazo" | "unica" | "sola" | "repetida".
+   La usa el reductor al cerrar la revisión y la pantalla para adelantar
+   los puntos mientras se revisa. */
+export function puntosRondaBasta({ temas, letra, resp, obj, vivos, juez, jefe, puntaje }) {
+  const n = temas.length, out = {};
+  const objetores = (u, c) => ((obj[u] || {})[c] || []).filter(o => o !== u && vivos.includes(o));
+  const rechazada = (u, c) => {
+    if (juez === "libre") return false;
+    const o = objetores(u, c);
+    if (juez === "anfitrion" && u !== jefe) return o.includes(jefe);
+    const otros = vivos.filter(v => v !== u).length;
+    return otros > 0 && o.length * 2 > otros;
+  };
+  const estado = {};
+  for (const u of vivos) {
+    estado[u] = [];
+    const x = resp[u] || [];
+    for (let c = 0; c < n; c++) {
+      const s = x[c] || "";
+      estado[u][c] = !s ? "vacia" : !conLetraBasta(s, letra) ? "letra" : rechazada(u, c) ? "rechazo" : "ok";
+    }
+  }
+  for (const u of vivos) {
+    out[u] = [];
+    for (let c = 0; c < n; c++) {
+      const e = estado[u][c];
+      if (e !== "ok") { out[u][c] = { p: 0, e }; continue; }
+      const mia = normaBasta(resp[u][c], true);
+      const validosOtros = vivos.filter(v => v !== u && estado[v][c] === "ok");
+      const igual = validosOtros.some(v => normaBasta(resp[v][c], true) === mia);
+      if (igual) out[u][c] = { p: 5, e: "repetida" };
+      else if (!validosOtros.length && puntaje === "clasico" && vivos.length > 1) out[u][c] = { p: 20, e: "sola" };
+      else out[u][c] = { p: 10, e: "unica" };
+    }
+  }
+  return out;
+}
+
+export function redBasta(p, js = jugadoresDe(p), listos = true) {
+  const A = ajustesBasta(p), sem = Number(p.semilla) || 0;
+  const letras = letrasBasta(sem, A.letras);
+  const asiento = {};
+  js.forEach((j, i) => { asiento[j.uid] = i; });
+  const fuera = {}, puntos = {}, stats = {};
+  for (const j of js) { puntos[j.uid] = 0; stats[j.uid] = { unicas: 0, solas: 0, bastas: 0, llenas: 0, mejor: 0, rechazos: 0 }; }
+  const historial = [];
+  let etapa = "arranque", r = 0, desde = 0, inicio = 0, plazo = 0, completa = false;
+  let base = temasBaseBasta(p), propuestas = {}, temas = [], letra = "";
+  let resp = {}, basta = null, listosE = {}, obj = {}, ganador = null, motivo = "", cierre = 0, decidido = null;
+  const activos = () => js.filter(j => !fuera[j.uid]).map(j => j.uid);
+  const jefe = () => jefeBasta(p, js, fuera);
+  const hora = j => Number.isFinite(Number(j.at)) && Number(j.at) > 0 ? Number(j.at) : 0;
+  const listaTemas = () => A.temas === "cada"
+    ? js.filter(j => !fuera[j.uid]).flatMap(j => propuestas[j.uid] || [])
+    : base;
+  const llenos = () => activos().every(u => (propuestas[u] || []).length >= A.propias);
+  const falta = () => {
+    if (etapa === "temas") return A.temas === "cada" ? activos().filter(u => (propuestas[u] || []).length < A.propias) : [jefe()].filter(Boolean);
+    if (etapa === "escribir" || etapa === "revisar") return activos().filter(u => !listosE[u]);
+    if (etapa === "charla") return activos().filter(u => !listosE[u]);
+    return [];
+  };
+
+  function escribe(at, nr) {
+    r = nr; etapa = "escribir"; letra = letras[(r - 1) % letras.length];
+    resp = {}; basta = null; listosE = {}; obj = {}; desde = at; completa = false;
+    inicio = at + (r === 1 ? BA_INTRO_MS : BA_RESUMEN_MS) + BA_RULETA_MS;
+    plazo = inicio + (A.tiempo ? A.tiempo * 1000 : BA_TOPE_MS);
+  }
+  function abreTemas(at) {
+    etapa = "temas"; desde = at; plazo = at + BA_TEMAS_MS[A.temas]; completa = false;
+  }
+  function revisa(at) {
+    etapa = "revisar"; listosE = {}; desde = at; completa = false;
+    plazo = at + (A.juez === "libre" ? 15000 + 2000 * temas.length : Math.min(150000, 40000 + 6000 * temas.length));
+  }
+  function charla(at) {
+    etapa = "charla"; listosE = {}; desde = at; plazo = at + A.charla * 1000; completa = false;
+    const vivos = activos();
+    const orden = vivos.slice().sort((a, b) => puntos[b] - puntos[a] || stats[b].unicas - stats[a].unicas);
+    const a = orden[0], b = orden[1];
+    if (!a || !puntos[a] || (b && puntos[a] === puntos[b] && stats[a].unicas === stats[b].unicas)) decidido = { ganador: "", motivo: "empate" };
+    else decidido = { ganador: a, motivo: "puntos" };
+  }
+  function acaba(at) {
+    cierre = at;
+    ganador = decidido ? decidido.ganador : ""; motivo = decidido ? decidido.motivo : "empate";
+  }
+  function puntua(at) {
+    const vivos = activos();
+    const tabla = puntosRondaBasta({ temas, letra, resp, obj, vivos, juez: A.juez, jefe: jefe(), puntaje: A.puntaje });
+    const suma = {};
+    for (const u of vivos) {
+      suma[u] = tabla[u].reduce((s, x) => s + x.p, 0);
+      puntos[u] += suma[u];
+      const st = stats[u];
+      st.unicas += tabla[u].filter(x => x.e === "unica" || x.e === "sola").length;
+      st.solas += tabla[u].filter(x => x.e === "sola").length;
+      st.rechazos += tabla[u].filter(x => x.e === "rechazo").length;
+      if (tabla[u].every(x => x.p > 0)) st.llenas++;
+      if (suma[u] > st.mejor) st.mejor = suma[u];
+    }
+    if (basta && stats[basta.uid]) stats[basta.uid].bastas++;
+    const respuestas = {};
+    for (const u of vivos) respuestas[u] = resp[u] || temas.map(() => "");
+    historial.push({ r, letra, resp: respuestas, tabla, suma, basta: basta ? basta.uid : "" });
+  }
+  function avanza(at) {
+    completa = false;
+    if (etapa === "temas") { temas = cierraTemasBasta(listaTemas()); return escribe(at, 1); }
+    if (etapa === "escribir") return revisa(at);
+    if (etapa === "revisar") { puntua(at); return r >= A.rondas ? charla(at) : escribe(at, r + 1); }
+    if (etapa === "charla") return acaba(at);
+  }
+  function mira(at) {
+    if (ganador !== null) return;
+    if (etapa === "temas" && !(A.temas === "cada" && llenos())) return;
+    if ((etapa === "escribir" || etapa === "revisar" || etapa === "charla") && falta().length) return;
+    if (etapa === "arranque") return;
+    if (at) avanza(at); else completa = true;
+  }
+
+  for (const j of jugadasDe(p)) {
+    if (ganador !== null) break;
+    if (!(j.uid in asiento)) continue;
+    if (j.t === "abandona") {
+      if (fuera[j.uid]) continue;
+      fuera[j.uid] = true;
+      if (listos && etapa !== "arranque" && etapa !== "charla" && activos().length < 2) { ganador = activos()[0] || ""; motivo = "abandono"; break; }
+      if (etapa === "temas" && A.temas !== "cada") continue;
+      mira(0);
+      continue;
+    }
+    if (fuera[j.uid] || !listos) continue;
+    const at = hora(j);
+    if (!at) continue;
+    if (etapa === "arranque") { if (j.t === "arranca") abreTemas(at); continue; }
+    if (j.t === "cierra") {
+      if (j.e === etapa && (etapa === "temas" || etapa === "charla" || Number(j.r) === r) && (completa || at >= plazo)) avanza(at);
+      continue;
+    }
+    if (etapa === "temas") {
+      if (j.t === "empieza" && j.uid === jefe()) { avanza(at); continue; }
+      if (j.t === "lista" && A.temas !== "cada" && j.uid === jefe()) {
+        const l = [];
+        if (j.l && typeof j.l === "object") for (const v of Object.values(j.l)) { const x = limpiaTemaBasta(v); if (x && l.length < BA_MAX_TEMAS && !l.some(y => normaBasta(y, true) === normaBasta(x, true))) l.push(x); }
+        base = l;
+        continue;
+      }
+      if (A.temas === "cada" && (j.t === "propone" || j.t === "retira")) {
+        const x = limpiaTemaBasta(j.x), n = normaBasta(x, true);
+        if (!x || !n) continue;
+        if (j.t === "propone") {
+          const mias = propuestas[j.uid] || (propuestas[j.uid] = []);
+          const ya = activos().some(u => (propuestas[u] || []).some(y => normaBasta(y, true) === n));
+          if (ya || mias.length >= A.propias) continue;
+          mias.push(x);
+          mira(at);
+        } else {
+          const dueno = Object.keys(propuestas).find(u => (propuestas[u] || []).some(y => normaBasta(y, true) === n));
+          if (!dueno || (dueno !== j.uid && j.uid !== jefe())) continue;
+          propuestas[dueno] = propuestas[dueno].filter(y => normaBasta(y, true) !== n);
+        }
+      }
+      continue;
+    }
+    if (etapa === "escribir" && Number(j.r) === r) {
+      if (at < inicio - 1000) continue;
+      if (j.t === "resp") resp[j.uid] = baLista(j.x, temas.length);
+      else if (j.t === "basta") {
+        if (A.cierre === "reloj" || basta || !completasBasta(resp[j.uid], letra)) continue;
+        basta = { uid: j.uid, at };
+        plazo = Math.min(plazo, at + BA_GRACIA[A.cierre]);
+      } else if (j.t === "listo" && j.e === "escribir") { listosE[j.uid] = true; mira(at); }
+      continue;
+    }
+    if (etapa === "revisar" && Number(j.r) === r) {
+      if (j.t === "listo" && j.e === "revisar") { listosE[j.uid] = true; mira(at); }
+      else if (j.t === "objeta" && A.juez !== "libre" && (j.u in asiento) && j.u !== j.uid) {
+        const c = Math.floor(Number(j.c));
+        if (!(c >= 0 && c < temas.length)) continue;
+        if (A.juez === "anfitrion" && j.uid !== jefe() && j.u !== jefe()) continue;
+        const l = ((obj[j.u] || (obj[j.u] = {}))[c] || (obj[j.u][c] = []));
+        const i = l.indexOf(j.uid);
+        if (j.no) { if (i >= 0) l.splice(i, 1); } else if (i < 0) l.push(j.uid);
+      }
+      continue;
+    }
+    if (etapa === "charla" && j.t === "listo" && j.e === "charla") { listosE[j.uid] = true; mira(at); }
+  }
+  if (listos && ganador === null && etapa === "arranque" && activos().length < 2 && js.length >= 2) { ganador = activos()[0] || ""; motivo = "abandono"; }
+  const fin = ganador !== null;
+  const listaVista = etapa === "temas" || etapa === "arranque" ? listaTemas() : temas;
+  return {
+    fase: !listos ? "espera" : fin ? "fin" : "jugando", turno: "",
+    etapa: fin ? "fin" : etapa, r, letra, desde, inicio, plazo, completa, aj: A, rondas: A.rondas,
+    temas: listaVista, base, propuestas, jefe: jefe(),
+    debe: fin ? [] : falta(), listosYa: Object.keys(listosE),
+    enviados: etapa === "escribir" ? Object.keys(resp).filter(u => resp[u].some(s => s)) : [],
+    llenos: etapa === "escribir" ? Object.keys(resp).filter(u => completasBasta(resp[u], letra)) : [],
+    resp: etapa === "revisar" ? resp : {}, obj: etapa === "revisar" ? obj : {}, basta,
+    historial, puntos, stats, fuera, decidido, cierre, ganador, motivo
+  };
+}
+
+/* ============================================================
+   El Topo — deducción social en tiempo real en la Planta Madriguera
+
+   Un mapa que se recorre caminando (`topo-mapa.js`, `topo.js`): cada
+   uno mueve a su minero con el teclado o el joystick, ve hasta donde
+   llega su linterna y hace sus tareas en las estaciones de la planta
+   (cada una, un minijuego). Uno o dos topos atacan de cerca, viajan por
+   sus túneles, sabotean las luces o el generador y fingen tareas. Un
+   cuerpo se reporta; el botón de emergencia del Comedor llama a reunión;
+   en la reunión se habla en el chat de la sala y se vota (a la vista,
+   como en la mesa) a quién expulsar.
+
+   **El movimiento no pasa por aquí.** Las posiciones van de navegador a
+   navegador por la malla WebRTC de Yemas y HaxBall (`malla.js` +
+   `yemas-red.js`), doce veces por segundo. Al registro solo van las
+   jugadas que cambian la partida, y cada una lleva la hora del servidor
+   (`at`, que las reglas obligan a que sea la de verdad, ±8 s): las
+   reuniones, la cuenta atrás del generador y la espera entre sabotajes
+   se miden con esa hora y no con el reloj de nadie.
+
+   **Nadie reparte y nadie arbitra.** Los papeles salen de un póquer
+   mental (SRA, las `mezclaPr` / `quitaPr` / `abreManoPr` del Presidente)
+   con una carta por asiento: las primeras `topos` son las del topo.
+
+   **Lo que delataría al topo no se escribe con su nombre:**
+   - Un ataque viaja por el canal directo (cifrado) del topo a su
+     víctima, nunca por la base. Es la víctima quien escribe su propia
+     muerte, `{t:"muere", x, y, por}`, y `por` (el asiento de quien la
+     atacó) va sellado con su llave: nadie lo lee hasta el final.
+   - Las tareas hechas y los sabotajes pedidos salen de un **censo**
+     secreto cada `TP_T.censo` ms: cada uno sube `{t:"c", f, v}` con un
+     vector de cinco enteros mod 2³² (tareas hechas, si es topo vivo, si
+     es topo, si pide apagón, si pide sabotear el generador) sumado a una
+     máscara que sale de los secretos de Diffie-Hellman que comparte con
+     cada uno de los demás (`+` con los de asiento mayor, `−` con los de
+     menor). Al sumar los de todos, las máscaras se anulan y queda solo
+     el total: la barra de tareas, cuántos topos quedan y si alguien pidió
+     un sabotaje — pero no quién. Un censo durante el que alguien murió o
+     fue expulsado (`sucio`) no cuenta para ganar por número, porque cada
+     uno dijo si era topo vivo en un momento distinto.
+
+   La frontera honesta, como en el resto del sitio: el reductor no puede
+   comprobar que la víctima estuviera cerca de verdad, que la tarea se
+   hiciera ni que el censo de cada uno sea cierto. Al acabar, todos
+   revelan su semilla (`{t:"s"}`) y `auditaTopo` rehace el reparto, cada
+   censo y cada muerte (quién atacó, si era topo, si respetó la espera
+   entre ataques) y señala a quien mintió. Quien abre las herramientas
+   del navegador ve dónde está cada uno aunque haya una pared: la niebla
+   es de la pantalla.
+   ============================================================ */
+export const TP_TOPOS = [1, 2], TP_TAREAS = [3, 5, 7];
+/* Las estaciones de tarea del mapa (`TP_MAPA.estaciones` en topo-mapa.js
+   tiene que tener exactamente estas). */
+export const TP_ESTACIONES = 17;
+/* Los tiempos, en ms de reloj del servidor. */
+export const TP_T = {
+  censo: 5000,        // entre un censo y el siguiente
+  enfria: 22000,      // entre dos ataques del mismo topo
+  enfria0: 12000,     // desde que empieza un tramo hasta el primer ataque
+  charla: 15000,      // al principio de la reunión no se vota
+  reunion: 80000,     // lo que dura la reunión entera
+  expulsion: 7000,    // el cartel de quién se fue
+  gen: 40000,         // para reparar el generador
+  sabEspera: 30000,   // entre el fin de un sabotaje y el siguiente
+  inicio: 10000,      // sin sabotajes al empezar un tramo
+  boton: 15000        // sin botón de emergencia al empezar un tramo
+};
+/* Las claves de las jugadas se ordenan como texto y solo aguantan hasta
+   9999: antes de eso la partida se corta en tablas. */
+export const TP_MAX_JUGADAS = 9800;
+export const TP_L = 5;    // tareas, topo vivo, topo, pide apagón, pide generador
+export const toposTp = (p, n) => n >= 7 && Number(p && p.topos) === 2 ? 2 : 1;
+export const tareasTp = p => TP_TAREAS.includes(Number(p && p.tareas)) ? Number(p.tareas) : 5;
+
+/* ---------- llaves ---------- */
+export const llaveTp = (sem, sal) => sha256hex("topo-l:" + sem + ":" + (sal || ""));
+export const pkTp = (sem, sal) => llavesPr(llaveTp(sem, sal), 1).pk;
+export const llaveRepTp = (llave, e) => sha256hex("topo-r:" + llave + ":" + e);
+/* Las tareas de cada uno: estaciones distintas. El topo tiene las suyas
+   también, para fingir. */
+export function misTareasTp(llave, T) {
+  const est = Array.from({ length: TP_ESTACIONES }, (_, i) => i);
+  for (let i = est.length - 1; i > 0; i--) {
+    const j = parseInt(sha256hex("topo-t:" + llave + ":" + i).slice(0, 8), 16) % (i + 1);
+    const t = est[i]; est[i] = est[j]; est[j] = t;
+  }
+  return est.slice(0, T);
+}
+const tpPares = new Map();
+/* La clave que comparten el dueño de `llave` y el de la pública `pk`. */
+export function parTp(llave, pk) {
+  const c = llave + "|" + pk;
+  if (!tpPares.has(c)) { if (tpPares.size > 600) tpPares.clear(); tpPares.set(c, secretoPr(llave, pk, 1)); }
+  return tpPares.get(c);
+}
+
+/* ---------- el censo ---------- */
+function tpPalabras(clave, L) {
+  const w = [];
+  for (let i = 0; w.length < L; i++) {
+    const h = sha256hex(clave + ":" + i);
+    for (let j = 0; j < 64 && w.length < L; j += 8) w.push(parseInt(h.substr(j, 8), 16) >>> 0);
+  }
+  return w;
+}
+const tpHex = w => w.map(x => (x >>> 0).toString(16).padStart(8, "0")).join("");
+function tpDeHex(s, L) {
+  if (typeof s !== "string" || s.length !== 8 * L || !/^[0-9a-f]*$/.test(s)) return null;
+  const w = [];
+  for (let i = 0; i < L; i++) w.push(parseInt(s.substr(8 * i, 8), 16) >>> 0);
+  return w;
+}
+/* La máscara de `yo` en el censo `f`: la suma de las de todos es cero. */
+export function mascaraTp(llave, f, yo, pks, L = TP_L) {
+  const m = new Array(L).fill(0);
+  for (const j in pks) {
+    const o = +j;
+    if (o === yo) continue;
+    const K = parTp(llave, pks[j]);
+    if (!K) continue;
+    const w = tpPalabras("topo-m:" + K + ":" + f, L);
+    for (let i = 0; i < L; i++) m[i] = (yo < o ? m[i] + w[i] : m[i] - w[i] + 4294967296) >>> 0;
+  }
+  return m;
+}
+/* Las públicas de los que están en un censo, por asiento. */
+export function pksTp(js, part) {
+  const o = {};
+  for (const u of part) { const i = js.findIndex(x => x.uid === u); if (i >= 0) o[i] = js[i].pk; }
+  return o;
+}
+/* Lo que sube cada uno: `{tareas, vivo, topo, luces, gen}` más su máscara. */
+export const vectorTp = o => [Math.max(0, Math.floor(+o.tareas || 0)), o.vivo && o.topo ? 1 : 0, o.topo ? 1 : 0, o.luces ? 1 : 0, o.gen ? 1 : 0];
+export function censoTp(est, js, uid, sec, o) {
+  const C = est.censo, ll = llaveTp(sec.sem, sec.sal || "");
+  const m = mascaraTp(ll, C.f, est.idx[uid], pksTp(js, C.part));
+  return tpHex(vectorTp(o).map((x, i) => (x + m[i]) >>> 0));
+}
+/* El vector en claro de un participante, con su llave. */
+export function claroTp(llave, C, js, u) {
+  const w = tpDeHex(C.v[u], TP_L), i = js.findIndex(x => x.uid === u);
+  if (!w || i < 0) return null;
+  const m = mascaraTp(llave, C.f, i, pksTp(js, C.part));
+  return w.map((x, k) => (x - m[k] + 4294967296) >>> 0);
+}
+/* Un total: lo que pase de 2³¹ es una resta tramposa y vale cero. */
+const tpVal = x => x >= 2147483648 ? 0 : x;
+
+/* Quién atacó, sellado con la llave de la víctima. */
+const tpPorClave = llave => parseInt(sha256hex("topo-por:" + llave).slice(0, 8), 16) >>> 0;
+export const porTp = (llave, asiento) => (((asiento + 1) ^ tpPorClave(llave)) >>> 0).toString(16).padStart(8, "0");
+export function abrePorTp(llave, por) {
+  if (typeof por !== "string" || !/^[0-9a-f]{8}$/.test(por)) return -1;
+  return (((parseInt(por, 16) ^ tpPorClave(llave)) >>> 0) - 1);
+}
+
+/* La carta de papel de un asiento, con su llave de reparto. */
+const tpRolMemo = new Map();
+export function abreRolTp(R, llaveRep, asiento) {
+  if (!R || !R.mano) return null;
+  const c = R.mano.slice(0, 40) + llaveRep + asiento;
+  if (!tpRolMemo.has(c)) {
+    const id = (abreManoPr(R.mano, llaveRep, R.orden.length, R.orden.length, asiento) || [null])[0];
+    if (tpRolMemo.size > 400) tpRolMemo.clear();
+    tpRolMemo.set(c, id == null ? null : id < R.topos ? "topo" : "tecnico");
+  }
+  return tpRolMemo.get(c);
+}
+/* El papel de `uid` con su semilla (`{sem, sal}`); null si no hay mano todavía. */
+export function rolTp(est, uid, sec) {
+  const R = est && est.reparto;
+  if (!R || !R.mano || !sec) return null;
+  const a = R.orden.indexOf(uid);
+  if (a < 0) return null;
+  return abreRolTp(R, llaveRepTp(llaveTp(sec.sem, sec.sal), R.e), a);
+}
+
+const tpMemo = new WeakMap();
+export function redTopo(p, js = jugadoresDe(p), listos = true) {
+  const n = js.length, ids = js.map(j => j.uid), idx = {};
+  ids.forEach((u, i) => { idx[u] = i; });
+  const T = tareasTp(p);
+  const base = {
+    n, T, idx, topos: toposTp(p, n), fase: listos ? "jugando" : "espera", etapa: "reparto",
+    reloj: 0, epoca: 0, rondas: 0, vivos: {}, muertos: {}, fuera: {}, debe: [], hist: [],
+    progreso: 0, total: 0, toposVivos: null, censo: null, censos: [], cuerpos: [], tramo: null, tramos: [],
+    reunion: null, votaciones: [], expulsion: null, sabotaje: null, finSab: 0, botones: {},
+    reparto: null, semillas: {}, roles: {}, ganador: "", motivo: "",
+    nombresEq: { topos: "Topo", tecnicos: "Técnico" }
+  };
+  for (const u of ids) base.vivos[u] = true;
+  if (!listos) return base;
+  const J = jugadasDe(p);
+  const clave = ids.join(",") + "#" + T + base.topos + "#" + J.length + "#" + (J.length ? J[J.length - 1].k : "");
+  const mk = p.jugadas && typeof p.jugadas === "object" ? p.jugadas : null;
+  const memo = mk && tpMemo.get(mk);
+  if (memo && memo.clave === clave) return memo.est;
+  const S = base;
+  const activos = () => ids.filter(u => !S.fuera[u]);
+  const vivosAct = () => activos().filter(u => S.vivos[u]);
+  const H = (e, x = {}) => S.hist.push({ i: S.hist.length, e, t: S.reloj, ...x });
+  const pk = u => (js[idx[u]] || {}).pk;
+
+  const nuevoReparto = () => {
+    const orden = activos(), m = orden.length;
+    S.reparto = { e: S.epoca, orden, topos: toposTp(p, m), paso: 0, x: barajaPr(m), mano: null };
+    S.topos = S.reparto.topos;
+    S.etapa = "reparto";
+    S.debe = orden.length ? [orden[0]] : [];
+  };
+  const acaba = (ganador, motivo) => {
+    if (S.fase === "fin") return;
+    S.fase = "fin"; S.etapa = "fin"; S.ganador = ganador; S.motivo = motivo; S.debe = [];
+    S.reunion = null; S.expulsion = null; S.sabotaje = null;
+    H("fin", { ganador, motivo });
+  };
+  const abreCenso = t => {
+    S.censo = { r: S.rondas, f: "c" + S.rondas + "." + S.epoca, part: activos(), v: {}, desde: t, vivos: { ...S.vivos }, sucio: false };
+    S.rondas++;
+  };
+  const ensucia = () => { if (S.censo) S.censo.sucio = true; };
+  const empiezaTramo = t => {
+    S.etapa = "juego"; S.tramo = { desde: t, n: S.tramos.length }; S.tramos.push(t);
+    S.cuerpos = []; S.expulsion = null;
+    H("tramo");
+  };
+  const numeros = () => {
+    if (S.toposVivos === null) return false;
+    if (S.toposVivos <= 0) { acaba("eq:tecnicos", "limpio"); return true; }
+    if (S.toposVivos >= vivosAct().length - S.toposVivos) { acaba("eq:topos", "mayoria"); return true; }
+    return false;
+  };
+  const cierraReunion = t => {
+    const R = S.reunion, cuenta = {};
+    let salta = 0;
+    for (const u of vivosAct()) {
+      const a = R.votos[u];
+      if (a && S.vivos[a] && !S.fuera[a]) cuenta[a] = (cuenta[a] || 0) + 1; else salta++;
+    }
+    const max = Math.max(0, ...Object.values(cuenta));
+    const tope = Object.keys(cuenta).filter(u => cuenta[u] === max);
+    const exp = max > 0 && tope.length === 1 && salta < max ? tope[0] : "";
+    S.votaciones.push({ desde: R.desde, t, uid: R.uid, cuerpo: R.cuerpo, votos: { ...R.votos }, cuenta, salta, expulsado: exp });
+    H("votacion", { n: S.votaciones.length - 1, uid: exp });
+    if (exp) {
+      S.vivos[exp] = false;
+      S.muertos[exp] = { t, como: "expulsado" };
+      ensucia();
+    }
+    S.reunion = null; S.cuerpos = [];
+    S.etapa = "expulsion";
+    S.expulsion = { uid: exp, desde: t, hasta: t + TP_T.expulsion };
+  };
+  /* Lo que pasa solo con el tiempo, al llegar una jugada con una hora posterior. */
+  const avanza = t => {
+    for (let k = 0; k < 4 && S.fase !== "fin"; k++) {
+      if (S.etapa === "reunion" && t >= S.reunion.hasta) cierraReunion(S.reunion.hasta);
+      else if (S.etapa === "expulsion" && t >= S.expulsion.hasta) empiezaTramo(S.expulsion.hasta);
+      else if (S.etapa === "juego" && S.sabotaje && S.sabotaje.tipo === "gen" && t >= S.sabotaje.hasta) acaba("eq:topos", "generador");
+      else break;
+    }
+  };
+  const cierraCenso = t => {
+    const C = S.censo, tot = new Array(TP_L).fill(0);
+    for (const u of C.part) {
+      const w = tpDeHex(C.v[u], TP_L);
+      for (let i = 0; i < TP_L; i++) tot[i] = (tot[i] + w[i]) >>> 0;
+    }
+    const v = tot.map(tpVal);
+    S.censos.push({ f: C.f, part: C.part.slice(), v: { ...C.v }, vivos: C.vivos, desde: C.desde, t, sucio: C.sucio });
+    S.total = Math.max(0, (C.part.length - Math.min(v[2], C.part.length)) * T);
+    S.progreso = Math.min(S.total, v[0]);
+    if (!C.sucio) S.toposVivos = v[1];
+    abreCenso(t);
+    if (S.total && S.progreso >= S.total) { acaba("eq:tecnicos", "tareas"); return; }
+    if (!C.sucio && numeros()) return;
+    if (S.etapa === "juego" && !S.sabotaje && (v[3] || v[4]) &&
+        t - S.tramo.desde >= TP_T.inicio && t - S.finSab >= TP_T.sabEspera) {
+      const tipo = v[4] ? "gen" : "luces";
+      S.sabotaje = { tipo, desde: t, hasta: tipo === "gen" ? t + TP_T.gen : 0, paneles: {} };
+      H("sabotaje", { tipo });
+    }
+  };
+
+  const sale = u => {
+    if (S.fuera[u] || idx[u] === undefined) return;
+    S.fuera[u] = true;
+    S.epoca++;
+    if (S.fase === "fin") return;
+    if (activos().length < 2) { acaba(activos()[0] || "", "abandono"); return; }
+    if (S.etapa === "reparto") { nuevoReparto(); return; }
+    /* El censo abierto se rehace sin él: sus máscaras ya no se anularían. */
+    if (S.censo) { const r = S.censo.r, d = S.censo.desde; S.rondas = r; abreCenso(d); S.censo.sucio = true; }
+    if (S.etapa === "reunion") {
+      delete S.reunion.votos[u];
+      if (vivosAct().every(x => S.reunion.votos[x] !== undefined)) cierraReunion(S.reloj);
+    }
+  };
+
+  H("empieza", { topos: S.topos });
+  nuevoReparto();
+  for (const j of J) {
+    const u = j.uid;
+    if (j.t === "s") {
+      if (!S.semillas[u] && idx[u] !== undefined && j.sem != null && pkTp(j.sem, j.sal || "") === pk(u)) S.semillas[u] = { sem: j.sem, sal: j.sal || "" };
+      continue;
+    }
+    if (S.fase === "fin") continue;
+    if (Number.isFinite(j.at)) S.reloj = Math.max(S.reloj, j.at);
+    const t = S.reloj;
+    if (S.etapa !== "reparto") avanza(t);
+    if (S.fase === "fin") continue;
+    if (+j.k >= TP_MAX_JUGADAS) { acaba("", "eterna"); continue; }
+    if (j.t === "abandona") {
+      if (idx[u] === undefined || S.fuera[u]) continue;
+      H("abandona", { uid: u, expulsado: !!j.expulsado, vivo: !!S.vivos[u] });
+      sale(u);
+      continue;
+    }
+    if (idx[u] === undefined || S.fuera[u]) continue;
+    if (S.etapa === "reparto") {
+      if (j.t !== "mezcla" && j.t !== "quita") continue;
+      const R = S.reparto, m = R.orden.length;
+      if (j.e !== R.e || typeof j.x !== "string" || j.x.length !== 64 * m) continue;
+      const paso = R.paso;
+      if ((paso < m ? "mezcla" : "quita") !== j.t || R.orden[paso % m] !== u) continue;
+      R.x = j.x; R.paso++;
+      if (R.paso < 2 * m) { S.debe = [R.orden[R.paso % m]]; continue; }
+      R.mano = R.x;
+      S.toposVivos = R.topos;
+      S.total = (m - R.topos) * T;
+      S.debe = [];
+      H("reparte");
+      empiezaTramo(t);
+      abreCenso(t);
+      continue;
+    }
+    if (j.t === "c") {
+      const C = S.censo;
+      if (!C || j.f !== C.f || !C.part.includes(u) || C.v[u] || !tpDeHex(j.v, TP_L)) continue;
+      C.v[u] = j.v;
+      if (C.part.every(x => C.v[x])) cierraCenso(t);
+      continue;
+    }
+    if (j.t === "muere") {
+      if (S.etapa !== "juego" || !S.vivos[u]) continue;
+      const x = Number.isFinite(+j.x) ? +j.x : 0, y = Number.isFinite(+j.y) ? +j.y : 0;
+      S.vivos[u] = false;
+      S.muertos[u] = { t, x, y, como: "atacado", por: typeof j.por === "string" ? j.por.slice(0, 8) : "" };
+      S.cuerpos.push({ uid: u, x, y });
+      ensucia();
+      H("muere", { uid: u });
+      continue;
+    }
+    if (j.t === "reunion") {
+      if (S.etapa !== "juego" || !S.vivos[u]) continue;
+      const cuerpo = typeof j.cuerpo === "string" && j.cuerpo ? j.cuerpo : "";
+      if (cuerpo) { if (!S.cuerpos.some(c => c.uid === cuerpo)) continue; }
+      else if (S.botones[u] || (S.sabotaje && S.sabotaje.tipo === "gen") || t - S.tramo.desde < TP_T.boton) continue;
+      if (!cuerpo) S.botones[u] = true;
+      if (S.sabotaje) { S.sabotaje = null; S.finSab = t; }
+      S.etapa = "reunion";
+      S.reunion = { uid: u, cuerpo, desde: t, charla: t + TP_T.charla, hasta: t + TP_T.reunion, votos: {} };
+      H("reunion", { uid: u, cuerpo });
+      continue;
+    }
+    if (j.t === "vota") {
+      const R = S.reunion;
+      if (S.etapa !== "reunion" || !S.vivos[u] || R.votos[u] !== undefined || t < R.charla - 1500) continue;
+      const a = typeof j.a === "string" ? j.a : "";
+      if (a && (!S.vivos[a] || S.fuera[a] || idx[a] === undefined)) continue;
+      R.votos[u] = a;
+      H("vota", { uid: u });
+      if (vivosAct().every(x => R.votos[x] !== undefined)) cierraReunion(t);
+      continue;
+    }
+    if (j.t === "repara") {
+      const B = S.sabotaje;
+      if (S.etapa !== "juego" || !B || !S.vivos[u]) continue;
+      if (j.s === "luces" && B.tipo === "luces") {
+        S.sabotaje = null; S.finSab = t;
+        H("reparado", { tipo: "luces", uid: u });
+      } else if (j.s === "gen" && B.tipo === "gen" && (j.p === 0 || j.p === 1) && !B.paneles[j.p] && !Object.values(B.paneles).includes(u)) {
+        B.paneles[j.p] = u;
+        if (B.paneles[0] && B.paneles[1]) {
+          S.sabotaje = null; S.finSab = t;
+          H("reparado", { tipo: "gen", uid: u, uids: [B.paneles[0], B.paneles[1]] });
+        }
+      }
+      continue;
+    }
+  }
+  /* Los papeles, de quien ya reveló su semilla. */
+  if (S.reparto && S.reparto.mano) {
+    for (const u in S.semillas) {
+      const r = rolTp(S, u, S.semillas[u]);
+      if (r) S.roles[u] = r;
+    }
+  }
+  if (S.etapa === "reunion") S.debe = vivosAct().filter(u => S.reunion.votos[u] === undefined);
+  else if (S.etapa !== "reparto") S.debe = [];
+  if (mk) tpMemo.set(mk, { clave, est: S });
+  return S;
+}
+
+/* Para `ganoEn`: el equipo de cada uno, de los papeles ya revelados. */
+const tpEquiposMemo = new WeakMap();
+export function equiposTopo(p) {
+  if (!p) return {};
+  const k = p.jugadas || p;
+  if (tpEquiposMemo.has(k)) return tpEquiposMemo.get(k);
+  const est = redTopo(p, jugadoresDe(p), true), eq = {};
+  for (const u in est.roles) eq[u] = est.roles[u] === "topo" ? "topos" : "tecnicos";
+  if (typeof k === "object") tpEquiposMemo.set(k, eq);
+  return eq;
+}
+
+/* ---------- la auditoría ---------- */
+export function auditaTopo(p, est) {
+  const js = jugadoresDe(p), ids = js.map(j => j.uid);
+  const out = [], malo = new Set();
+  const marca = (u, que) => { const k = u + ":" + que; if (!malo.has(k)) { malo.add(k); out.push({ uid: u, que }); } };
+  const ll = {};
+  for (const u in est.semillas) ll[u] = llaveTp(est.semillas[u].sem, est.semillas[u].sal);
+  for (const u of ids) if (!ll[u] && !est.fuera[u]) marca(u, "oculta");
+  const R = est.reparto;
+  if (!R || !R.mano) return out;
+  /* El reparto: cada mezcla y cada quita, con la llave de quien la hizo. */
+  const m = R.orden.length;
+  let prev = barajaPr(m);
+  for (const j of jugadasDe(p)) {
+    if ((j.t !== "mezcla" && j.t !== "quita") || j.e !== R.e) continue;
+    const u = j.uid, a = R.orden.indexOf(u);
+    if (ll[u] && a >= 0) {
+      const lr = llaveRepTp(ll[u], R.e);
+      const esp = j.t === "mezcla" ? mezclaPr(prev, lr, m) : quitaPr(prev, lr, m, m, a);
+      if (esp !== j.x) marca(u, "reparto");
+    }
+    prev = j.x;
+    if (prev === R.mano) break;
+  }
+  const roles = est.roles, T = est.T;
+  const muertoAntes = (u, t) => !!est.muertos[u] && est.muertos[u].t <= t;
+  /* Cada censo, con la llave de cada uno. */
+  const antes = {};
+  for (const C of est.censos) {
+    for (const u of C.part) {
+      if (!ll[u] || !roles[u]) continue;
+      const v = claroTp(ll[u], C, js, u);
+      if (!v) { marca(u, "censo"); continue; }
+      const topo = roles[u] === "topo";
+      if (v[2] !== (topo ? 1 : 0) || v[1] > 1) marca(u, "censo");
+      else if (!topo && v[1]) marca(u, "censo");
+      else if (topo && C.vivos[u] && !muertoAntes(u, C.t) && !v[1]) marca(u, "censo");
+      else if (topo && !C.vivos[u] && v[1]) marca(u, "censo");
+      if (topo ? v[0] !== 0 : (v[0] > T || v[0] < (antes[u] || 0))) marca(u, "tarea");
+      antes[u] = v[0];
+      if (v[3] > 1 || v[4] > 1 || ((v[3] || v[4]) && !topo)) marca(u, "sabotaje");
+    }
+  }
+  /* Cada muerte: quién atacó, si era topo y si respetó la espera. */
+  const ataques = {};
+  for (const j of jugadasDe(p)) {
+    if (j.t !== "muere") continue;
+    const M = est.muertos[j.uid];
+    if (!M || M.como !== "atacado" || !ll[j.uid]) continue;
+    const a = abrePorTp(ll[j.uid], M.por), k = ids[a];
+    if (!k || k === j.uid) { marca(j.uid, "cae"); continue; }
+    if (!roles[k]) continue;
+    if (roles[k] !== "topo" || muertoAntes(k, M.t - 1)) { marca(k, "ataque"); continue; }
+    (ataques[k] = ataques[k] || []).push(M.t);
+  }
+  const holgura = 2500;
+  for (const k in ataques) {
+    let ult = -Infinity;
+    for (const t of ataques[k].sort((a, b) => a - b)) {
+      const tramo = Math.max(-Infinity, ...est.tramos.filter(x => x <= t));
+      const ok = t - tramo >= TP_T.enfria0 - holgura && (ult < tramo || t - ult >= TP_T.enfria - holgura);
+      if (!ok) marca(k, "espera");
+      ult = t;
+    }
+  }
+  return out;
 }
