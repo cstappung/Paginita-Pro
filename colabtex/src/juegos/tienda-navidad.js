@@ -151,6 +151,7 @@ const ARBOL = `<svg class="tn-arbol-svg" viewBox="0 0 200 230" aria-hidden="true
      yo(): {uid, nombre, foto, color} | null (null = invitado)
      datos(cb): se suscribe a los datos del perfil; devuelve con qué soltar
      saldo(d): las monedas de ahora (null mientras se cuentan)
+     cuenta(d): {parada, falta} de la economía (null mientras se cuenta)
      perfil(): el perfil guardado (para saber qué lleva puesto)
      conocidos(d): [{uid, nombre, foto, color}] a quién se le puede regalar
      comprar(clave, precio): Promise · equipar(tipo, id): Promise
@@ -191,11 +192,29 @@ export function abreTiendaNavidad(ctx, elegido) {
 
   /* ---- el estado que se ve ---- */
   const yo = () => ctx.yo() || yo0;
+  /* Lo escrito en `tienda/<yo>` tal cual, haya valido o no. */
+  const escrito = () => { const u = yo(); return (u && D && D.tienda && D.tienda[u.uid]) || {}; };
+  /* Lo comprado aquí que todavía no llegó en los datos. Una vez que llega,
+     manda la economía: si no lo aceptó, no es tuyo, aunque se haya escrito.
+     (Darlo por tuyo para siempre dejaba ponerse un marco que al recargar
+     desaparecía.) */
+  const aquiVivo = () => { const w = escrito(); return Object.fromEntries(Object.entries(aqui).filter(([k]) => !w[k])); };
+  /* ¿Está frenada mi cuenta? (un gasto anterior sin fondos: lo que compre
+     después no vale hasta que gane lo que falta). */
+  const cuenta = () => (D && ctx.cuenta ? ctx.cuenta(D) : null);
+  /* Escrito pero no aceptado por la economía. */
+  const sinValer = k => {
+    const u = yo();
+    if (!u || !D || !escrito()[k]) return false;
+    const c = (D.compras || D.tienda || {})[u.uid];
+    return !(c && c[k]);
+  };
+  const frenadaTxt = c => `Antes hubo un gasto que se quedó sin fondos, y hasta que ganes ${miles(Math.max(0, (c && c.falta) || 0))} monedas más, nada de lo que compres después cuenta (lo ves en la página de monedas).`;
   const est = () => {
     const u = yo();
     if (!u || !D) return null;
     const e = estadisticas(u.uid, D);
-    return Object.assign({}, e, { compras: Object.assign({}, e.compras, aqui) });
+    return Object.assign({}, e, { compras: Object.assign({}, e.compras, aquiVivo()) });
   };
   const tiene = (e, id) => {
     const it = itemDe(id);
@@ -206,10 +225,11 @@ export function abreTiendaNavidad(ctx, elegido) {
   const todas = () => {
     const c = Object.assign({}, (D && (D.compras || D.tienda)) || {}), u = yo();
     if (u) {
-      c[u.uid] = Object.assign({}, c[u.uid], aqui);
-      for (const k of Object.keys(aqui)) {
+      const vivo = aquiVivo();
+      c[u.uid] = Object.assign({}, c[u.uid], vivo);
+      for (const k of Object.keys(vivo)) {
         const r = leeRegalo(k);
-        if (r) c[r.para] = Object.assign({}, c[r.para], { [r.id]: c[r.para] && c[r.para][r.id] || aqui[k] });
+        if (r) c[r.para] = Object.assign({}, c[r.para], { [r.id]: c[r.para] && c[r.para][r.id] || vivo[k] });
       }
     }
     return c;
@@ -219,7 +239,8 @@ export function abreTiendaNavidad(ctx, elegido) {
     const s = ctx.saldo(D);
     if (s == null) return null;
     const base = estadisticas(yo().uid, D).compras || {};
-    return s - Object.keys(aqui).filter(k => !base[k]).reduce((t, k) => t + aqui[k].p, 0);
+    const vivo = aquiVivo();
+    return s - Object.keys(vivo).filter(k => !base[k]).reduce((t, k) => t + vivo[k].p, 0);
   };
   const cuantos = id => D ? edicion(id, "", todas()).total : null;
   const numero = id => yo() && D ? edicion(id, yo().uid, todas()).n : 0;
@@ -251,6 +272,7 @@ export function abreTiendaNavidad(ctx, elegido) {
     const pie = lleva ? `<span class="jg-th-it-p tuyo">✓ Puesto</span>`
       : mio ? `<span class="jg-th-it-p tuyo">✓ Tuyo</span>`
       : pr ? `<span class="jg-th-it-p">🎁 ${pr.por === "regalos" ? `Regala ${pr.n}` : `Con ${pr.n} artículos`}</span>`
+      : sinValer(it.id) ? `<span class="jg-th-it-p">⏳ Sin valer aún</span>`
       : `<span class="jg-th-it-p">${MONEDA} ${miles(precioDe(it.id))}</span>`;
     const t = cuantos(it.id), n = mio ? numero(it.id) : 0;
     const quien = t == null ? "" : mio && n ? `<small class="jg-th-it-q tuyo">Tu edición: n.º ${n}</small>`
@@ -308,11 +330,15 @@ export function abreTiendaNavidad(ctx, elegido) {
       else if (pr) {
         const k = pr.por === "regalos" ? regalosHechos(e && e.compras) : coleccionNavidad(e && e.compras);
         accion = `<div class="jg-th-premio-txt">🎁 No se vende: se gana ${pr.por === "regalos" ? `<b>regalando ${pr.n}</b> artículos de esta tienda a otras personas. Llevas <b>${k}</b>.` : `teniendo <b>${pr.n}</b> artículos de esta tienda (los regalados a ti cuentan). Llevas <b>${k}</b>.`}</div>`;
+      } else if (sinValer(sel)) {
+        const c = cuenta();
+        accion = `<div class="jg-th-premio-txt jg-tn-sinvaler">⏳ Tu compra de «${esc(it.n)}» está guardada, pero ${c && c.parada ? `todavía no vale. ${esc(frenadaTxt(c))} No hace falta volver a comprarla: cuando ganes lo que falta, vale sola y se cobra entonces.` : "todavía se está confirmando. Espera un momento."}</div>`;
       } else if (s == null) accion = `<button type="button" class="jg-th-comprar" disabled>Contando tus monedas…</button>`;
+      else if ((cuenta() || {}).parada) accion = `<button type="button" class="jg-th-comprar falta" disabled>Tu cuenta está frenada</button><p class="jg-th-nota">${esc(frenadaTxt(cuenta()))} Si compras ahora, no valdría.</p>`;
       else if (s < precio) accion = `<button type="button" class="jg-th-comprar falta" disabled>Te faltan ${MONEDA} ${miles(precio - s)}</button><p class="jg-th-nota">Juega en el salón, reclama tu recompensa diaria y vuelve: cierra en ${esc(quedaCorto(Date.now()))}. O pídeselo a alguien de regalo 😉</p>`;
       else if (paso === "confirma") accion = `<button type="button" class="jg-th-comprar seguro" data-th-si>Sí, comprar por ${MONEDA} ${miles(precio)}</button><button type="button" class="jg-th-no" data-th-no>No, todavía no</button><p class="jg-th-nota">Te quedarán ${MONEDA} ${miles(s - precio)}. Es para siempre.</p>`;
       else accion = `<button type="button" class="jg-th-comprar" data-th-comprar${ocupado ? " disabled" : ""}>${ocupado ? "Comprando…" : `Comprar por ${MONEDA} ${miles(precio)}`}</button>`;
-      if (!pr && abierto) {
+      if (!pr && abierto && !(cuenta() || {}).parada) {
         const k = regalosHechos(e && e.compras), env = premio("envuelto");
         regalar = `<button type="button" class="jg-tn-regalar" data-tn-regalar>🎁 Regalárselo a alguien</button>
           <small class="jg-tn-regalar-n">${k >= env.n ? "✓ Ya ganaste «Envuelto para regalo»" : `Regala ${env.n - k} más y ganas el marco «Envuelto para regalo»`}</small>`;
@@ -326,7 +352,7 @@ export function abreTiendaNavidad(ctx, elegido) {
       <div class="jg-th-ficha ${rz ? "r-" + rz : "r-premio"}">
         <span class="jg-th-it-rz">${rz ? esc(RAREZAS_NV[rz].n) : "Premio secreto"} · ${tipo}</span>
         <h3>${esc(it.n)}</h3>
-        ${paso.startsWith("regalo") ? "" : escasez(sel, mio)}
+        ${paso.startsWith("regalo") || sinValer(sel) ? "" : escasez(sel, mio)}
         ${accion}
         ${regalar}
         ${error ? `<p class="jg-th-err" role="alert">${esc(error)}</p>` : ""}
@@ -402,7 +428,7 @@ export function abreTiendaNavidad(ctx, elegido) {
     const e = est(), s = saldo();
     const t = D ? [...marcosNv(), ...fondosNv()].map(it => cuantos(it.id)).concat(PREMIOS_NAVIDAD.map(p => cuantos(p.id))) : null;
     const u = yo(), gl = paso === "regalo" ? gente().map(x => x.uid + x.nombre).join() : "";
-    const f = JSON.stringify([sel, pestana, paso, para, error, ocupado, s, u ? [u.nombre, u.color, String(u.foto || "").length, String(u.foto || "").slice(-24)] : null, e ? Object.keys(e.compras || {}).sort() : null, puesto("marco"), puesto("fondo"), t, gl, D && Object.keys((D.compras || D.tienda) || {}).length]);
+    const f = JSON.stringify([sel, pestana, paso, para, error, ocupado, s, u ? [u.nombre, u.color, String(u.foto || "").length, String(u.foto || "").slice(-24)] : null, e ? Object.keys(e.compras || {}).sort() : null, puesto("marco"), puesto("fondo"), t, gl, D && Object.keys((D.compras || D.tienda) || {}).length, cuenta(), Object.keys(escrito()).sort()]);
     if (!forzar && f === firma) return;
     firma = f;
     /* Si se está escribiendo en el buscador, se conserva el foco. */
@@ -496,6 +522,11 @@ export function abreTiendaNavidad(ctx, elegido) {
     if (s == null || s < precio) { paso = ""; pinta(); return; }
     if (destino && loTiene(destino, sel)) { error = "Esa persona ya lo tiene."; paso = "regalo"; para = ""; pinta(); return; }
     const id = sel, k = destino ? claveRegalo(id, destino) : id, e0 = est() || {};
+    /* Cada artículo se escribe una sola vez (la regla): una compra que no
+       valdría gasta esa vez, y una segunda siempre la rechaza Firebase. */
+    const c = cuenta();
+    if (c && c.parada) { error = "Tu cuenta está frenada: " + frenadaTxt(c); paso = ""; pinta(); return; }
+    if (escrito()[k]) { error = destino ? "Ya se lo regalaste." : "Esa compra ya está guardada: no se puede comprar dos veces."; paso = ""; pinta(); return; }
     const antesCol = coleccionNavidad(e0.compras), antesReg = regalosHechos(e0.compras);
     ocupado = true; error = ""; pinta();
     try {
