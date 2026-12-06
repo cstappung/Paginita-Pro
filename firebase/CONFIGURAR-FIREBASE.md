@@ -472,6 +472,15 @@ segundo y recibe la de los demás. Con seis en la sala son del orden de
 plan gratuito (10 GB al mes) alcanza para varias decenas de horas de partidas
 al mes; si se juega mucho conviene mirar el uso en la consola.
 
+### ⚠ El Topo pide publicar otra vez (2026-12-04)
+
+`'topo'` tiene que estar en la lista del campo `juego` de `partidas` y en la
+de `logros`. No hay nodo nuevo: las opciones de la sala (`topos`, `tareas`)
+entran por `$otro`, la pública de cada jugador (`pk`) va en su ficha y toda
+la partida (reparto, jugadas cifradas, llaves, respuestas a ataques,
+semillas) va por `jugadas`. Sin publicar, la sala de El Topo no se puede
+crear. Pegar `firebase/database.rules.json` entero y **Publicar**.
+
 ### ⚠ Pro Kingdoms sale de la beta: hay que subir la función (2026-11-11)
 
 Pro Kingdoms ya es de todos los que tienen cuenta. Dos pasos a mano:

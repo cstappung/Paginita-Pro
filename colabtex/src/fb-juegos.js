@@ -66,8 +66,7 @@ import {
 import {
   claveJugada, semillaAleatoria, salAleatoria, compromiso, LADO, cupoDe,
   cadenaCacho, CC_CADENA, sha256hex, arrUno, dhPublica, cadenaCatan, CT_CADENA,
-  cadenaPr, PR_CADENA, arrSp, cadenaPk, PK_CADENA
-} from "./juegos/motor.js";
+  cadenaPr, PR_CADENA, arrSp, cadenaPk, PK_CADENA, pkTp } from "./juegos/motor.js";
 import { sanea, saneaPartida, colorSano, fotoSana } from "./juegos/sano.js";
 
 const P = "partidas", MIAS = "misPartidas", R = "ranks";
@@ -140,7 +139,8 @@ const ficha = (q, orden, hmazo, extra) => Object.assign({
    clave pública de Diffie-Hellman (`pk`), la de los sobres. En Catan,
    la punta de la cadena de llaves con que se tiran los dados y se roba
    (`hcad`, ver `redCatan`): 800 hashes, que salen en milisegundos. En
-   el Presidente, la de las llaves de cada reparto (`redPresidente`). */
+   el Presidente, la de las llaves de cada reparto (`redPresidente`). En
+   El Topo, la pública de su llave (`pk`, ver `redTopo`). */
 async function secreto(pid, uid, juego) {
   const sem = semillaAleatoria(), sal = salAleatoria();
   /* Con `juego` y `at` en la misma escritura: una entrada de
@@ -154,6 +154,9 @@ async function secreto(pid, uid, juego) {
     : juego === "presidente" ? { hcad: cadenaPr(sem, sal)[PR_CADENA] }
     : juego === "spicy" ? { hcad: sha256hex(arrSp(sem, sal)) }
     : juego === "pokemon" ? { hcad: cadenaPk(sem, sal)[PK_CADENA] }
+    /* El Topo: la pública de Diffie-Hellman de su llave, con la que los
+       demás arman la máscara que comparten con él (`redTopo`). */
+    : juego === "topo" ? { pk: pkTp(sem, sal) }
     : {};
   return { sem, sal, h: await compromiso(sem, sal), extra };
 }

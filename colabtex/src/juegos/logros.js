@@ -278,6 +278,15 @@ const SALA = {
     { id: "mesa", n: "Mesa larga", d: "Juega una ronda con 7 o más en la mesa.", i: "🪑", x: c => (c.est.rondas || []).some(r => r.n >= 7 && (r.orden || []).includes(c.me)) },
     { id: "treinta", n: "Acumulador", d: "Suma 30 puntos en una mesa.", i: "📈", x: c => ((c.est.puntos || {})[c.me] || 0) >= 30 }
   ],
+  /* El Topo: el papel solo se sabe al final (`est.roles`, de las semillas reveladas). */
+  topo: [
+    { id: "infiltrado", n: "Infiltrado", d: "Gana una partida siendo topo.", i: "🕳️", x: c => c.gano && (c.est.roles || {})[c.me] === "topo" },
+    { id: "apagon", n: "Apagón", d: "Gana como topo fundiendo el generador.", i: "⚡", x: c => c.gano && c.est.motivo === "generador" && (c.est.roles || {})[c.me] === "topo" },
+    { id: "esquivo", n: "Esquivo", d: "Sobrevive a un ataque: te atacan y falla.", i: "💨", x: c => c.ev("falla", h => h.uid === c.me) },
+    { id: "fantasma", n: "Desde el más allá", d: "Gana como técnico después de haber caído.", i: "👻", x: c => c.gano && (c.est.roles || {})[c.me] === "tecnico" && !!(c.est.muertos || {})[c.me] },
+    { id: "limpieza", n: "Limpieza total", d: "Gana como técnico expulsando a todos los topos.", i: "🧹", x: c => c.gano && c.est.motivo === "limpio" && (c.est.roles || {})[c.me] === "tecnico" },
+    { id: "multitud", n: "Planta llena", d: "Gana con 8 jugadores o más.", i: "🏭", x: c => c.gano && c.n >= 8 }
+  ],
   spicy: [
     { id: "trofeo", n: "Picante", d: "Gana un trofeo.", i: "🌶️", x: c => c.ev("trofeo", h => h.uid === c.me) },
     { id: "trofeos", n: "Doble picante", d: "Gana por dos trofeos.", i: "🏆", x: c => c.gano && c.est.motivo === "trofeos" },
