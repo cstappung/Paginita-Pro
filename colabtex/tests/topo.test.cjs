@@ -1,10 +1,16 @@
+/* El Topo en tiempo real (motor.js `redTopo` / `auditaTopo`, topo-mapa.js).
+   Los robots no caminan: escriben lo que escribiría su pantalla, con un
+   reloj de servidor simulado que avanza un segundo por vuelta. */
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
 const code=fs.readFileSync('src/juegos/motor.js','utf8').replace(/\bexport\s+/g,'');
 const context={crypto:require('node:crypto').webcrypto,TextEncoder,setTimeout};vm.createContext(context);
-vm.runInContext(code+';Object.assign(this,{alcanceTp,sabotajeTp,frioTp,TP_R,TP_COMEDOR,TP_GEN,pkTp,llaveTp,llaveRepTp,llaveFaseTp,vecinosTp,puedeIrTp,claroTp,largoTp});',context);
-const {alcanceTp,sabotajeTp,frioTp,reducir,meToca,progreso,ganoEn,compromiso,pkTp,llaveTp,llaveRepTp,llaveFaseTp,mezclaPr,quitaPr,rolTp,historiaTp,vectorTp,sellaTp,misTareasTp,vecinosTp,puedeIrTp,auditaTopo,jugadoresDe,mascaraTp,pksTp,formaTp,TP_R,TP_COMEDOR,TP_GEN}=context;
+vm.runInContext(code+';Object.assign(this,{pkTp,llaveTp,llaveRepTp,porTp,abrePorTp,vectorTp,TP_T,TP_L,TP_ESTACIONES,TP_MAX_JUGADAS});',context);
+const {reducir,meToca,progreso,ganoEn,compromiso,pkTp,llaveTp,llaveRepTp,mezclaPr,quitaPr,rolTp,censoTp,mascaraTp,pksTp,porTp,abrePorTp,auditaTopo,jugadoresDe,TP_T,TP_L,TP_ESTACIONES}=context;
+const mapa=fs.readFileSync('src/juegos/topo-mapa.js','utf8').replace(/\bexport\s+/g,'');
+const cm={};vm.createContext(cm);vm.runInContext(mapa+';Object.assign(this,{TP_MAPA,TP_TILE,libreTp,pxTp,salaEnTp,mueveTp,seVeTp,vistaTp,salidaTp});',cm);
+const J=x=>JSON.parse(JSON.stringify(x));
 const nombres='abcdefghij'.split('');
 
 async function sala(nj,semilla,ops={}){
@@ -16,144 +22,207 @@ async function sala(nj,semilla,ops={}){
  }
  return {p,sec};
 }
-const mover=(p,j)=>{p.jugadas[String(Object.keys(p.jugadas).length).padStart(4,'0')]=j;return reducir(p)};
+let reloj=1e6;
+const mover=(p,j)=>{p.jugadas[String(Object.keys(p.jugadas).length).padStart(4,'0')]={at:reloj,...j};return reducir(p)};
 const azar=s=>{let x=s>>>0||1;return()=>((x=(x*1103515245+12345)>>>0)/4294967296);};
 
-/* Lo que mandaría la pantalla de `u` (con un jugador que elige al azar, pero bien). */
-function robot(p,est,u,s,r,trampa={}){
- if(est.fuera[u])return null;
- if(est.fase==='fin')return est.semillas[u]?null:{t:'s',uid:u,sem:s.sem,sal:s.sal};
- const js=jugadoresDe(p),ll=llaveTp(s.sem,s.sal);
- if(est.etapa==='reparto'){
-  const R=est.reparto,m=R.orden.length;
-  if(est.debe[0]!==u)return null;
-  const lr=llaveRepTp(ll,R.e);
-  return R.paso<m?{t:'mezcla',uid:u,e:R.e,x:mezclaPr(R.x,lr,m)}:{t:'quita',uid:u,e:R.e,x:quitaPr(R.x,lr,m,m,R.orden.indexOf(u))};
- }
- const rol=rolTp(est,u,s),h=historiaTp(est,js,u,s),vivo=est.vivos[u];
- if(est.etapa==='ataque'){
-  if(!est.pendientes.includes(u)||est.debe.indexOf(u)<0)return null;
-  const yo=h.rondas[est.ronda],inf=est.informes[est.informes.length-1];
-  const m=rol==='tecnico'&&inf.ataques.some(a=>a.uid===u&&alcanceTp(a.r,yo.sala))?1:0;
-  return {t:'cae',uid:u,f:est.f,m:trampa.vive===u?0:m,r:yo.sala};
- }
- if(!est.part.includes(u))return null;
- if(est.cifrados[u]){
-  if(est.part.some(x=>!est.cifrados[x])||est.llaves[u])return null;
-  return {t:'v',uid:u,f:est.f,ll:llaveFaseTp(ll,est.f)};
- }
- const n=js.length;
- let v;
- if(est.tipo==='k')v=vectorTp('k',n,{topo:vivo&&rol==='topo'});
- else if(est.tipo==='v'){
-  const vivos=js.map((j,i)=>[j.uid,i]).filter(([x])=>est.vivos[x]&&!est.fuera[x]&&x!==u);
-  v=vectorTp('v',n,r()<0.3?n:vivos[Math.floor(r()*vivos.length)][1]);
- } else if(!vivo){
-  const quedan=est.T-h.hechas.length-h.fantasma;
-  v=vectorTp('a',n,{sala:-1,fantasma:rol==='tecnico'&&quedan>0});
- } else {
-  const op=[h.sala,...vecinosTp(h.sala)];
-  const tareas=misTareasTp(ll,est.T).filter(x=>!h.hechas.includes(x));
-  if(rol==='tecnico'){
-   const camino=d=>{const vis={[h.sala]:null},q=[h.sala];while(q.length){const x=q.shift();if(x===d)break;for(const y of vecinosTp(x))if(!(y in vis)){vis[y]=x;q.push(y);}}let x=d;while(vis[x]!==h.sala&&vis[x]!=null)x=vis[x];return x===h.sala?h.sala:x;};
-   const meta=est.critico&&r()<0.9?camino(TP_GEN):op.find(x=>tareas.includes(x));
-   let sala=meta!==undefined?meta:op[Math.floor(r()*op.length)];
-   let tarea=meta!==undefined&&tareas.includes(meta);
-   if(trampa.tarea===u&&!tarea){tarea=true;}
-   v=vectorTp('a',n,{sala,tarea});
-  } else {
-   const sala=op[Math.floor(r()*op.length)];
-   const frio=frioTp(est);
-   const vivos=js.map((j,i)=>[j.uid,i]).filter(([x])=>est.vivos[x]&&!est.fuera[x]&&x!==u);
-   const sab=sabotajeTp(est)&&r()<0.15;
-   const ataque=!frio&&!sab&&r()<0.8?vivos[Math.floor(r()*vivos.length)][1]:-1;
-   v=vectorTp('a',n,{sala,topo:true,sabotaje:sab,ataque});
+/* Una vuelta de lo que mandaría cada pantalla. `T` guarda lo que cada robot sabe de sí. */
+function vuelta(p,est,sec,r,M,trampa){
+ const js=jugadoresDe(p),out=[];
+ const rol=u=>rolTp(est,u,sec[u]);
+ for(const u of Object.keys(sec)){
+  if(est.fuera[u])continue;
+  const s=sec[u],ll=llaveTp(s.sem,s.sal),yo=M[u]=M[u]||{tareas:0,ult:0,sab:''};
+  if(est.fase==='fin'){if(!est.semillas[u])out.push({t:'s',uid:u,sem:s.sem,sal:s.sal});continue;}
+  if(est.etapa==='reparto'){
+   if(est.debe[0]!==u)continue;
+   const R=est.reparto,m=R.orden.length,lr=llaveRepTp(ll,R.e);
+   out.push(R.paso<m?{t:'mezcla',uid:u,e:R.e,x:mezclaPr(R.x,lr,m)}:{t:'quita',uid:u,e:R.e,x:quitaPr(R.x,lr,m,m,R.orden.indexOf(u))});
+   return out;   // el reparto es de a uno
+  }
+  const papel=rol(u),vivo=est.vivos[u];
+  if(est.muertos[u]&&est.muertos[u].como==='expulsado'&&!est.semillas[u])out.push({t:'s',uid:u,sem:s.sem,sal:s.sal});
+  /* El censo. */
+  const C=est.censo;
+  if(C&&C.part.includes(u)&&!C.v[u]&&reloj>=C.desde+TP_T.censo){
+   const mentira=trampa.censo===u;
+   out.push({t:'c',uid:u,f:C.f,v:censoTp(est,js,u,s,{tareas:papel==='tecnico'?yo.tareas:(trampa.tareas===u?2:0),vivo,topo:mentira?false:papel==='topo',luces:yo.sab==='luces'||trampa.sab===u,gen:yo.sab==='gen'})});
+   yo.sab='';
+  }
+  if(est.etapa==='juego'){
+   if(papel==='tecnico'&&yo.tareas<est.T&&r()<0.05)yo.tareas++;
+   if(papel==='topo'&&!est.sabotaje&&(M.flojos||r()<0.02))yo.sab=M.flojos||r()<0.4?'gen':'luces';
+   /* Ataques: el topo elige a alguien; si es técnico, es la víctima quien escribe. */
+   const puede=reloj-est.tramo.desde>=TP_T.enfria0&&(yo.ult<est.tramo.desde||reloj-yo.ult>=TP_T.enfria);
+   if(vivo&&(papel==='topo'||trampa.mata===u)&&puede&&!M.flojos&&r()<0.12){
+    const blancos=Object.keys(sec).filter(x=>x!==u&&est.vivos[x]&&!est.fuera[x]);
+    const v=blancos[Math.floor(r()*blancos.length)];
+    if(v&&rol(v)==='tecnico'){
+     const lv=llaveTp(sec[v].sem,sec[v].sal);
+     out.push({t:'muere',uid:v,x:100,y:100,por:trampa.por===v?'zzzz':porTp(lv,est.idx[u])});
+     yo.ult=reloj;
+    }
+   }
+   if(vivo&&papel==='tecnico'&&est.cuerpos.length&&r()<0.3)out.push({t:'reunion',uid:u,cuerpo:est.cuerpos[0].uid});
+   if(vivo&&!M.flojos&&!est.botones[u]&&r()<0.004)out.push({t:'reunion',uid:u});
+   const B=est.sabotaje;
+   if(B&&vivo&&papel==='tecnico'&&r()<0.25){
+    if(B.tipo==='luces')out.push({t:'repara',uid:u,s:'luces'});
+    else{const libre=[0,1].find(i=>!B.paneles[i]);if(libre!=null&&!Object.values(B.paneles).includes(u)&&!M.flojos)out.push({t:'repara',uid:u,s:'gen',p:libre});}
+   }
+  }
+  if(est.etapa==='reunion'&&vivo&&est.reunion.votos[u]===undefined&&reloj>=est.reunion.charla&&r()<0.5){
+   const cand=Object.keys(sec).filter(x=>x!==u&&est.vivos[x]&&!est.fuera[x]);
+   /* Los técnicos aciertan algo más que el azar si alguien ha visto al topo. */
+   const topos=cand.filter(x=>rol(x)==='topo');
+   const a=r()<0.25?'':papel==='tecnico'&&topos.length&&r()<0.35?topos[0]:cand[Math.floor(r()*cand.length)];
+   out.push({t:'vota',uid:u,a});
   }
  }
- return {t:'c',uid:u,f:est.f,e:sellaTp(est,js,u,s,v)};
+ return out;
 }
 
-async function partida(nj,semilla,ops={},trampa={},abandona=null){
+async function partida(nj,semilla,ops={},trampa={},opc={}){
  const {p,sec}=await sala(nj,semilla,ops);
- const r=azar(semilla);let est=reducir(p),pasos=0;
- while(pasos++<4000){
-  if(abandona&&est.ronda===abandona.ronda&&!est.fuera[abandona.uid]&&est.fase!=='fin'){est=mover(p,{t:'abandona',uid:abandona.uid});continue;}
-  const orden=Object.keys(sec).sort(()=>r()-0.5);
-  let hubo=false;
-  for(const u of orden){const j=robot(p,est,u,sec[u],r,trampa);if(j){est=mover(p,j);hubo=true;}}
-  if(!hubo)break;
+ const r=azar(semilla),M={flojos:!!opc.flojos};
+ reloj=1e6;
+ let est=reducir(p);
+ for(let k=0;k<6000;k++){
+  if(opc.abandona&&!est.fuera[opc.abandona.uid]&&est.fase!=='fin'&&est.rondas>=opc.abandona.ronda){est=mover(p,{t:'abandona',uid:opc.abandona.uid});continue;}
+  const js=vuelta(p,est,sec,r,M,trampa);
+  for(const j of js)est=mover(p,j);
+  if(est.fase==='fin'&&Object.keys(sec).every(u=>est.fuera[u]||est.semillas[u]))break;
+  reloj+=1000;
  }
  return {p,sec,est};
 }
 
-test('el mapa: vecinos y ductos',()=>{
- assert.deepEqual([...vecinosTp(4)].sort().join(),'1,3,5,7');
- assert.deepEqual([...vecinosTp(0)].sort().join(),'1,3');
- assert.ok(puedeIrTp(0,8,true));assert.ok(!puedeIrTp(0,8,false));
- assert.ok(puedeIrTp(4,4,false));assert.ok(!puedeIrTp(0,4,false));
+test('el mapa: 17 estaciones alcanzables, salas y salidas libres',()=>{
+ const {TP_MAPA,libreTp,pxTp,salaEnTp,salidaTp}=cm;
+ assert.equal(TP_MAPA.estaciones.length,TP_ESTACIONES);
+ for(const e of TP_MAPA.estaciones){const q=pxTp(e);assert.ok(salaEnTp(q.x,q.y)>=0,e.n+' fuera de sala');}
+ for(const t of TP_MAPA.tuneles){const q=pxTp(t);assert.ok(libreTp(q.x,q.y),'túnel tapado');}
+ for(let n=4;n<=10;n++)for(let a=0;a<n;a++){const q=salidaTp(a,n);assert.ok(libreTp(q.x,q.y),'salida '+a+'/'+n);}
+ assert.equal(new Set(TP_MAPA.tuneles.map(t=>t.red)).size,3);
 });
 
-test('las máscaras se anulan al sumar',async()=>{
+test('las paredes frenan y tapan la vista; el fantasma las atraviesa',()=>{
+ const {mueveTp,seVeTp,TP_TILE,pxTp}=cm;
+ const c=pxTp({x:7,y:6});            // en la Sala de Control
+ const a=mueveTp(c.x,c.y,0,-8*TP_TILE);
+ assert.ok(a.y>TP_TILE,'atravesó la pared de arriba');
+ const f=mueveTp(c.x,c.y,0,-5*TP_TILE,true);
+ assert.ok(f.y<a.y);
+ /* De la Sala de Control al Laboratorio hay roca en medio (salvo el pasillo). */
+ assert.ok(!seVeTp(pxTp({x:7,y:8}).x,pxTp({x:7,y:8}).y,pxTp({x:23,y:8}).x,pxTp({x:23,y:8}).y,30*TP_TILE));
+ assert.ok(seVeTp(pxTp({x:3,y:3}).x,pxTp({x:3,y:3}).y,pxTp({x:8,y:3}).x,pxTp({x:8,y:3}).y,8*TP_TILE));
+});
+
+test('las máscaras del censo se anulan al sumar, y el sello de quién atacó vuelve',async()=>{
  const {p,sec}=await sala(5,3);
- const js=jugadoresDe(p),part=js.map(j=>j.uid),pks=pksTp(js,part),L=formaTp(5).L;
- const tot=new Array(L).fill(0);
- js.forEach((j,i)=>{const m=mascaraTp(llaveTp(sec[j.uid].sem,sec[j.uid].sal),'a1.0',i,pks,L);for(let k=0;k<L;k++)tot[k]=(tot[k]+m[k])>>>0;});
- assert.ok(tot.every(x=>x===0));
+ const js=jugadoresDe(p),part=js.map(j=>j.uid),pks=pksTp(js,part),tot=new Array(TP_L).fill(0);
+ part.forEach((u,i)=>{const m=mascaraTp(llaveTp(sec[u].sem,sec[u].sal),'c0.0',i,pks);m.forEach((x,k)=>{tot[k]=(tot[k]+x)>>>0;});});
+ assert.equal(tot.join(),'0,0,0,0,0');
+ const ll=llaveTp(1,'x');
+ for(const a of [0,3,9])assert.equal(abrePorTp(ll,porTp(ll,a)),a);
 });
 
 test('robots juegan partidas enteras y la auditoría sale limpia',async()=>{
- const motivos=new Set();
- for(let s=1;s<=14;s++){
-  const nj=4+(s%7),{p,est}=await partida(nj,s,{topos:2,tareas:2+(s%3)});
+ const motivos=new Set(),ganan=new Set();
+ for(let s=1;s<=12;s++){
+  const nj=4+(s%7),{p,est}=await partida(nj,s,{topos:2,tareas:[3,5,7][s%3]});
   assert.equal(est.fase,'fin','partida '+s+' sin acabar: '+est.etapa);
-  motivos.add(est.motivo);
-  assert.ok(['eq:topos','eq:tecnicos'].includes(est.ganador));
+  motivos.add(est.motivo);ganan.add(est.ganador);
+  assert.ok(['eq:topos','eq:tecnicos'].includes(est.ganador),est.ganador+' '+est.motivo);
   assert.equal(Object.keys(est.roles).length,nj,'faltan papeles');
-  const topos=Object.values(est.roles).filter(x=>x==='topo').length;
-  assert.equal(topos,nj>=7?2:1);
-  const mal=auditaTopo(p,est);
-  assert.deepEqual(JSON.parse(JSON.stringify(mal)),[],'auditoría de '+s);
+  assert.equal(Object.values(est.roles).filter(x=>x==='topo').length,nj>=7?2:1);
+  assert.deepEqual(J(auditaTopo(p,est)),[],'auditoría de '+s);
   const gan=Object.keys(est.roles).filter(u=>ganoEn(p,est.ganador,u));
   assert.ok(gan.length>0);
   for(const u of gan)assert.equal(est.roles[u],est.ganador==='eq:topos'?'topo':'tecnico');
-  assert.equal(progreso(est,'topo'),0);
+  assert.ok(est.censos.length>1);
  }
  assert.ok(motivos.size>=2,'siempre el mismo final: '+[...motivos]);
+ assert.equal(ganan.size,2,'siempre gana el mismo equipo');
 });
 
-test('meToca sigue a quien falta por mandar',async()=>{
- const {p,sec}=await sala(4,9);
- let est=reducir(p);
- assert.equal(est.etapa,'reparto');
- assert.ok(meToca(est,'a'));assert.ok(!meToca(est,'b'));
-});
-
-test('la auditoría pilla una tarea inventada y una víctima que no cae',async()=>{
- let pillada=false,vive=false;
- for(let s=20;s<40&&!(pillada&&vive);s++){
-  const {p,sec,est}=await partida(5,s,{},{tarea:'b',vive:'c'});
-  if(est.fase!=='fin')continue;
-  const mal=auditaTopo(p,est);
-  if(est.roles.b==='tecnico'&&mal.some(x=>x.uid==='b'&&x.que==='tarea'))pillada=true;
-  if(mal.some(x=>x.uid==='c'&&x.que==='cae'))vive=true;
+test('el generador sin reparar se funde y ganan los topos',async()=>{
+ for(let s=40;s<44;s++){
+  const {p,est}=await partida(5,s,{tareas:7},{},{flojos:true});
+  assert.equal(est.motivo,'generador');assert.equal(est.ganador,'eq:topos');
+  assert.deepEqual(J(auditaTopo(p,est)),[]);
  }
- assert.ok(pillada,'no pilló la tarea inventada');
- assert.ok(vive,'no pilló al que no quiso caer');
+});
+
+test('la auditoría pilla mentiras: censo, sabotaje, ataque de un técnico y un sello roto',async()=>{
+ const pillado={};
+ for(let s=100;s<130;s++){
+  for(const [que,tr] of [['censo',{censo:'a'}],['sabotaje',{sab:'b'}],['ataque',{mata:'c'}],['cae',{por:'d'}],['tarea',{tareas:'a'}]]){
+   if(pillado[que])continue;
+   const {p,est}=await partida(5,s,{},tr);
+   if(est.fase!=='fin')continue;
+   const f=auditaTopo(p,est),u=Object.values(tr)[0];
+   const rol=est.roles[u];
+   if(que==='censo'&&rol==='topo'&&f.some(x=>x.uid===u&&x.que==='censo'))pillado[que]=1;
+   if(que==='sabotaje'&&rol==='tecnico'&&f.some(x=>x.uid===u&&x.que==='sabotaje'))pillado[que]=1;
+   if(que==='ataque'&&rol==='tecnico'&&f.some(x=>x.uid===u&&x.que==='ataque'))pillado[que]=1;
+   if(que==='cae'&&est.muertos.d&&est.muertos.d.como==='atacado'&&f.some(x=>x.uid==='d'&&x.que==='cae'))pillado[que]=1;
+   if(que==='tarea'&&rol==='topo'&&f.some(x=>x.uid===u&&x.que==='tarea'))pillado[que]=1;
+  }
+ }
+ assert.deepEqual(Object.keys(pillado).sort(),['ataque','cae','censo','sabotaje','tarea']);
+});
+
+test('reunión: hay que esperar la charla, se cierra al votar todos y el expulsado deja de estar vivo',async()=>{
+ const {p,sec}=await sala(5,7);
+ reloj=1e6;
+ let est=reducir(p);
+ const r=azar(7),M={};
+ while(est.etapa==='reparto'){for(const j of vuelta(p,est,sec,r,M,{}))est=mover(p,j);}
+ assert.equal(est.etapa,'juego');
+ /* El botón no vale al empezar. */
+ est=mover(p,{t:'reunion',uid:'a'});
+ assert.equal(est.etapa,'juego');
+ reloj+=TP_T.boton;
+ est=mover(p,{t:'reunion',uid:'a'});
+ assert.equal(est.etapa,'reunion');
+ assert.ok(meToca(est,'b'));
+ est=mover(p,{t:'vota',uid:'b',a:'c'});
+ assert.equal(est.reunion.votos.b,undefined,'votó durante la charla');
+ reloj+=TP_T.charla;
+ for(const u of ['a','b','d'])est=mover(p,{t:'vota',uid:u,a:'c'});
+ est=mover(p,{t:'vota',uid:'c',a:''});
+ assert.equal(est.etapa,'reunion');
+ est=mover(p,{t:'vota',uid:'e',a:'a'});
+ assert.equal(est.etapa,'expulsion');
+ assert.equal(est.expulsion.uid,'c');
+ assert.ok(!est.vivos.c);
+ assert.equal(est.votaciones[0].cuenta.c,3);
+ /* Pasado el cartel, la próxima jugada abre un tramo nuevo; el botón de a ya está gastado. */
+ reloj+=TP_T.expulsion+TP_T.boton;
+ est=mover(p,{t:'reunion',uid:'a'});
+ assert.equal(est.etapa,'juego');
+ assert.equal(est.tramo.n,1);
 });
 
 test('quien se va a media partida no la rompe',async()=>{
- for(let s=50;s<56;s++){
-  const {p,est}=await partida(6,s,{},{},{uid:'d',ronda:2});
+ for(let s=50;s<55;s++){
+  const {p,est}=await partida(6,s,{},{},{abandona:{uid:'d',ronda:3}});
   assert.equal(est.fase,'fin');
-  assert.ok(est.fuera.d||est.ronda<2);
-  assert.deepEqual(JSON.parse(JSON.stringify(auditaTopo(p,est).filter(x=>x.que!=='oculta'))),[]);
+  assert.ok(est.fuera.d);
+  assert.deepEqual(J(auditaTopo(p,est).filter(x=>x.que!=='oculta')),[]);
  }
 });
 
 test('expulsar por votación de la sala cuenta como abandono',async()=>{
- const {p,sec}=await sala(5,77);
+ const {p}=await sala(5,77);
  let est=reducir(p);
  for(const u of ['a','c','d'])est=mover(p,{t:'voto',uid:u,contra:'b'});
  assert.ok(est.fuera.b);
  assert.equal(est.reparto.orden.length,4);
+});
+
+test('progreso sigue la barra de tareas',async()=>{
+ const {est}=await partida(6,5);
+ assert.equal(progreso(est,'topo'),0);
 });
