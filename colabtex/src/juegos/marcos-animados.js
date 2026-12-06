@@ -687,6 +687,17 @@ function memazo() {
     [0, 1, 2].map(i => en(60, 30 + i * 120, cara(i))).join("");
 }
 
+function basta() {
+  // Hojas de Bachillerato con su letra que orbitan, y un megáfono que grita ¡Basta! arriba.
+  const hoja = (l, c) => rect(13, 15, 1.4, "#fffdf3", `stroke="#7c2d12" stroke-width=".7"`) +
+    `<path d="M-4.6-3.2h9.2M-4.6 0h9.2M-4.6 3.2h6" stroke="#93c5fd" stroke-width=".6"/>` + tx(l, 9, c, `y="-.4"`);
+  const L = ["A", "B", "M", "P", "S", "C"], C = ["#e8553d", "#2563eb", "#16a34a"];
+  const grito = an("hop", 1.1, `<path d="M-6-3l7-4v14l-7-4z" fill="#e8553d" stroke="#7c2d12" stroke-width=".7"/><rect x="-9" y="-3" width="3.4" height="6" rx="1" fill="#fbbf24"/>` +
+    `<path d="M3-6q4 6 0 12M6-8q6 8 0 16" stroke="#fbbf24" stroke-width="1.2" fill="none" stroke-linecap="round"/>`);
+  return aro(60, "#7c2d12", 17) + aro(51, "#fbbf24", 1.4, `stroke-dasharray="2 3"`) + aro(69, "#fbbf24", 1.4, `stroke-dasharray="2 3"`) +
+    gira(18, cada(6, (i, a) => en(60, a, an("l", 1.8, hoja(L[i], C[i % 3]), n1(-i * .3)), a + 90))) + en(60, 0, grito);
+}
+
 /* ---------- Tienda de Halloween (edición limitada) ----------
    Seis marcos a la venta, por rareza, y el Rey Calabaza, que no se vende:
    se gana teniendo cinco artículos de la tienda de Halloween. No son un
@@ -1192,7 +1203,7 @@ const DIBUJOS = {
   tcuadritos: cuadritos, treversi: reversi, tgato: gato, torbita: orbita, tcadena: cadena, tflip: flip, tcacho: cacho,
   tuno: uno, tcatan: catan, tpresidente: presidente, tspicy: spicy, tworms: worms, tyemas: yemas,
   tzombis: zombis, tclue: clue, tajedrez: ajedrez, tmonedas: monedas, tprodrop: prodrop, tsudoku: sudoku, tfanal: fanal, tboxhead: boxhead, thaxball: haxball, tbt3: bt3, ttulones: tulones, tatasco: atasco, taleteo: aleteo, tdosmil: dosmil,
-  tmetrorush: metrorush, ttrigon: trigon, tprotiles: protiles, thero: hero, tmemazo: memazo, tpool: pool, ttopo: topo,
+  tmetrorush: metrorush, ttrigon: trigon, tprotiles: protiles, thero: hero, tmemazo: memazo, tbasta: basta, tpool: pool, ttopo: topo,
   cometa, vortice, sakura, plasma, mariposas,
   calabazas, murcielagos, telarana, fantasmas, caldero, parca, reycalabaza,
   luces, gorro, bastones, acebo, reno, globonieve, trineo, angel, envuelto

@@ -868,6 +868,25 @@ la conocen.
 Si el panel dice que una cuenta parada frena el cierre, súmale lo que le
 falta en la pestaña **Monedas** y vuelve a prepararlo.
 
+### ⚠ Basta pide publicar otra vez (2026-12-04)
+
+`'basta'` tiene que estar en la lista del campo `juego`, en la de
+`jugadas/$n/at` (los plazos de cada etapa y el ¡Basta! se juzgan con esa
+hora) y en la de `logros`. Los ajustes de la sala (`temas`, `propias`,
+`cuantos`, `rondas`, `tiempo`, `cierre`, `juez`, `letras`, `puntaje`,
+`charla`) entran por `$otro`, y la partida va por `jugadas` (`arranca`,
+`lista`, `propone`, `retira`, `empieza`, `resp`, `basta`, `listo`, `objeta`,
+`cierra`). El chat de voz es el de Yemas (`vivo/<pid>/voz`), sin cambios.
+
+**Nodo nuevo, `bastaTemas`:** los temas más usados y los «hot topics»
+(`{t, n, c, at}` por tema). Se lee solo con consulta (`orderByChild` `n` o
+`at`, `limitToLast` ≤ 100) y cada escritura tiene que subir `n` en uno, no
+subir `c` más de uno y llevar la hora del servidor. Límite honesto: alguien
+con sesión y una consola puede inflar un tema de a uno, como pasa con el chat.
+Sin publicar, la sala de Basta no se puede crear y las listas de populares
+salen vacías (se ven los clásicos). Pegar `firebase/database.rules.json`
+entero y **Publicar**.
+
 ### ⚠ Type Race pide publicar otra vez (2026-10-27)
 
 `'typerace'` tiene que estar en la lista del campo `juego`, en la de

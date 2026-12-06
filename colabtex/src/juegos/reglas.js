@@ -480,6 +480,38 @@ const REGLAS = {
       ["Lo que no se ve", "Cada uno escribe en su navegador y manda su resultado: no hay un servidor que lo arbitre, así que es un juego entre amigos."]
     ]
   },
+  basta: {
+    lema: "El Bachillerato (Stop, Tutti Frutti) en línea: de 2 a 12 jugadores, gana quien sume más puntos.",
+    secciones: [
+      ["Los temas", lista([
+        "Quien abre la sala elige de dónde salen: los <b>clásicos</b> (Nombre, Apellido, Animal, País o ciudad…), <b>al azar</b> del banco de temas, los elige <b>el anfitrión</b> o <b>cada jugador propone</b> una cantidad fija.",
+        "Cuando cada uno propone, todos ven la lista mientras se arma y un tema repetido (sin contar tildes ni artículos) no entra. El anfitrión puede quitar cualquiera.",
+        "Al lado hay <b>🔥 hot topics</b> (lo más jugado estos días en todas las salas), los <b>📈 más usados</b> de siempre e ideas del banco: tocar uno lo agrega.",
+        "Se juega con entre 3 y 15 temas; si quedan menos de 3, se completan con clásicos. El anfitrión pulsa <b>¡Empezar!</b>, o se arranca solo cuando se acaba el tiempo de elegir (o, si cada uno propone, cuando todos completaron los suyos)."
+      ])],
+      ["Escribir", lista([
+        "Cada ronda sale una <b>letra</b> al azar, sin repetir. Escribe una palabra por tema que empiece con esa letra: «La Paz» vale para la L y para la P.",
+        "Las respuestas se guardan solas mientras escribes. Con todos los temas llenos puedes gritar <b>📣 ¡Basta!</b>: a los demás les quedan 10 segundos (o 3, según la sala). Si la sala va «solo con reloj», no hay ¡Basta!.",
+        "La ronda también se cierra al acabarse el tiempo de la sala, o cuando todos pulsaron <b>Terminé</b>. Sin reloj, el tope es de 10 minutos."
+      ])],
+      ["Revisar", lista([
+        "Después de cada ronda se ven todas las respuestas, tema por tema, con los puntos que llevarían. Es el momento de leerlas en voz alta.",
+        "Con <b>«vota la mayoría»</b> cada uno marca ✗ en lo que no vale, y una respuesta se anula si la objeta más de la mitad de los demás. Con <b>«decide el anfitrión»</b> basta su ✗ (a sus propias respuestas las juzgan los demás). <b>«Sin objeciones»</b>: vale todo lo que empiece con la letra.",
+        "La revisión termina cuando todos pulsan <b>Ya revisé</b> o se acaba su tiempo."
+      ])],
+      ["Puntos", lista([
+        "<b>10</b> por una respuesta que nadie más puso, <b>5</b> si otro puso la misma (sin contar tildes, mayúsculas ni artículos), <b>0</b> si está vacía, no empieza con la letra o la anularon.",
+        "Con el puntaje clásico, <b>20</b> si eres el único con una respuesta válida en ese tema. Con el simple, ese caso vale 10.",
+        "Gana quien más sume al final. A igualdad, quien tuvo más respuestas únicas; si también empatan, es empate."
+      ])],
+      ["La charla del final", lista([
+        "Tras la última ronda viene un rato para <b>leer todas las respuestas</b> ronda por ronda, ver las que nadie más pensó y comentarlas. El ganador ya se ve arriba.",
+        "Dura lo que eligió la sala (de 1 a 5 minutos) o hasta que todos pulsan <b>Ya leímos</b>. Después aparece el cartel final."
+      ])],
+      ["Chat de voz", "Arriba de la mesa está <b>🎙 Entrar a la voz</b>, el mismo chat de voz de Yemas: va de navegador a navegador y solo lo usan los jugadores de la sala. El micrófono entra abierto (se puede cambiar a «pulsar V»). Si dos redes no dejan conectar directo, ese nombre sale tachado."],
+      ["Lo que no se ve", "Las respuestas viajan al registro de la partida mientras se escribe: quien abra las herramientas del navegador podría leer las de los demás antes de tiempo. Es un juego entre amigos."]
+    ]
+  },
   memazo: {
     lema: "Memes con amigos: de 2 a 10 jugadores, gana quien saque más risas.",
     secciones: [
