@@ -828,6 +828,7 @@ function abreTiendaNv(elegido) {
     datos: cb => state.user ? datosPerfil(cb) : (() => {}),
     saldo: d => d && d.completo && state.user ? monedasDe(state.user.uid, d).saldo : null,
     perfil: () => (state.user && perfiles.get(state.user.uid)) || null,
+    cuenta: d => d && d.completo && state.user ? (m => ({ parada: m.parada, falta: m.falta }))(monedasDe(state.user.uid, d)) : null,
     conocidos: conocidosTienda,
     comprar: async (clave, p) => { await fb.comprarTienda(state.user.uid, clave, p); },
     equipar: async (tipo, id) => {

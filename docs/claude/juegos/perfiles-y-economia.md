@@ -266,6 +266,16 @@ holds; what is new:
   purchases and gifts («🎁 Regalo de Navidad · …»).
 - Name clash trap: `monedas.js` is concatenated with `motor.js` in tests,
   and `motor.js` already exports `jugadoresDe`, hence `cuentasEconomia`.
+- **«Tuyo» comes from the economy, not from the click.** The window keeps
+  what was bought in this session (`aqui`) only until the purchase arrives
+  in the data. Before that, a purchase the economy then refused (account
+  *parada*) showed as owned and could be worn, then vanished on reload; a
+  second purchase always fails with `PERMISSION_DENIED`, because each item
+  is written once. Now a written-but-refused item says why and how much
+  is missing (`ctx.cuenta` → `{parada, falta}` from `monedasDe`). It
+  counts by itself once that is earned, so the window never offers to buy
+  it again. A parada account cannot buy or gift: that write would never
+  count.
 - **Vuelo de Nochebuena (the Mítico background) must keep the sleigh on
   screen.** A blind comparison with the Halloween set rated the first
   version, a village with a small sleigh that crossed now and then, the
