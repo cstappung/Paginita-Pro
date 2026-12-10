@@ -146,6 +146,146 @@
       }
     },
 
+    "viajes": {
+      "$tid": {
+        ".read": "auth != null && data.child('acceso').child(auth.uid).exists()",
+        ".write": "auth != null && ((!data.exists() && newData.child('acceso').child(auth.uid).child('rol').val() === 'owner') || (!newData.exists() && data.child('acceso').child(auth.uid).child('rol').val() === 'owner'))",
+        ".validate": "newData.hasChildren(['meta', 'acceso'])",
+        "meta": {
+          ".write": "auth != null && newData.exists() && data.parent().child('acceso').child(auth.uid).exists()",
+          ".validate": "newData.hasChildren(['nombre', 'moneda'])",
+          "nombre": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 80" },
+          "emoji": { ".validate": "newData.isString() && newData.val().length <= 16" },
+          "moneda": { ".validate": "newData.isString() && newData.val().matches(/^[A-Z]{3}$/)" },
+          "desde": { ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)" },
+          "hasta": { ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)" },
+          "nota": { ".validate": "newData.isString() && newData.val().length <= 500" },
+          "presupuesto": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 1000000000000000" },
+          "simplificar": { ".validate": "newData.isBoolean()" },
+          "archivado": { ".validate": "newData.isBoolean()" },
+          "token": { ".validate": "newData.isString() && newData.val().length <= 40" },
+          "creado": { ".validate": "newData.isNumber()" },
+          "creadoPor": { ".validate": "newData.isString() && newData.val().length <= 128" },
+          "$otro": { ".validate": false }
+        },
+        "acceso": {
+          "$uid": {
+            ".write": "auth != null && ((auth.uid === $uid && !data.exists() && newData.child('rol').val() === 'miembro' && newData.child('via').isString() && root.child('viajesTokens').child(newData.child('via').val()).child('tid').val() === $tid) || (auth.uid === $uid && !newData.exists()) || (auth.uid !== $uid && data.exists() && data.parent().child(auth.uid).child('rol').val() === 'owner'))",
+            ".validate": "newData.hasChildren(['rol']) && (newData.child('rol').val() === 'owner' || newData.child('rol').val() === 'miembro')",
+            "rol": { ".validate": "newData.isString()" },
+            "via": { ".validate": "newData.isString() && newData.val().length <= 40" },
+            "at": { ".validate": "newData.isNumber()" },
+            "$otro": { ".validate": false }
+          }
+        },
+        "personas": {
+          "$pid": {
+            ".write": "auth != null && data.parent().parent().child('acceso').child(auth.uid).exists() && (!newData.exists() || newData.child('uid').val() === data.child('uid').val() || (!data.child('uid').exists() && newData.child('uid').val() === auth.uid) || (!newData.child('uid').exists() && (data.child('uid').val() === auth.uid || data.parent().parent().child('acceso').child(auth.uid).child('rol').val() === 'owner')))",
+            ".validate": "newData.hasChildren(['nombre'])",
+            "nombre": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 60" },
+            "uid": { ".validate": "newData.isString() && newData.val().length <= 128" },
+            "color": { ".validate": "newData.isString() && newData.val().matches(/^#[0-9a-fA-F]{6}$/)" },
+            "pago": { ".validate": "newData.isString() && newData.val().length <= 300" },
+            "at": { ".validate": "newData.isNumber()" },
+            "$otro": { ".validate": false }
+          }
+        },
+        "gastos": {
+          "$gid": {
+            ".write": "auth != null && data.parent().parent().child('acceso').child(auth.uid).exists()",
+            ".validate": "newData.hasChildren(['tipo', 'desc', 'total', 'moneda', 'tasa', 'fecha', 'pagan', 'deben', 'por', 'at'])",
+            "tipo": { ".validate": "newData.val() === 'gasto' || newData.val() === 'pago'" },
+            "desc": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 120" },
+            "cat": { ".validate": "newData.isString() && newData.val().length <= 20" },
+            "total": { ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() < 1000000000000000 && newData.val() % 1 === 0" },
+            "moneda": { ".validate": "newData.isString() && newData.val().matches(/^[A-Z]{3}$/)" },
+            "tasa": { ".validate": "newData.isNumber() && newData.val() > 0" },
+            "fecha": { ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)" },
+            "pagan": { "$p": { ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() % 1 === 0" } },
+            "deben": { "$p": { ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() % 1 === 0" } },
+            "modo": { ".validate": "newData.isString() && newData.val().length <= 12" },
+            "entrada": { ".validate": "newData.isString() && newData.val().length <= 8000" },
+            "nota": { ".validate": "newData.isString() && newData.val().length <= 1000" },
+            "recibo": { ".validate": "newData.isBoolean()" },
+            "por": { ".validate": "newData.isString() && newData.val().length <= 128" },
+            "at": { ".validate": "newData.isNumber()" },
+            "editadoPor": { ".validate": "newData.isString() && newData.val().length <= 128" },
+            "editado": { ".validate": "newData.isNumber()" },
+            "$otro": { ".validate": false }
+          }
+        },
+        "comentarios": {
+          "$gid": {
+            ".write": "auth != null && !newData.exists() && data.parent().parent().child('acceso').child(auth.uid).exists()",
+            "$cid": {
+              ".write": "auth != null && root.child('viajes').child($tid).child('acceso').child(auth.uid).exists() && ((!data.exists() && newData.child('uid').val() === auth.uid) || (data.exists() && !newData.exists() && (data.child('uid').val() === auth.uid || root.child('viajes').child($tid).child('acceso').child(auth.uid).child('rol').val() === 'owner')))",
+              ".validate": "newData.hasChildren(['uid', 'texto', 'at'])",
+              "uid": { ".validate": "newData.val() === auth.uid" },
+              "nombre": { ".validate": "newData.isString() && newData.val().length <= 60" },
+              "texto": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 1000" },
+              "at": { ".validate": "newData.isNumber()" },
+              "$otro": { ".validate": false }
+            }
+          }
+        },
+        "actividad": {
+          "$aid": {
+            ".write": "auth != null && !data.exists() && data.parent().parent().child('acceso').child(auth.uid).exists()",
+            ".validate": "newData.hasChildren(['uid', 'texto', 'at'])",
+            "uid": { ".validate": "newData.val() === auth.uid" },
+            "nombre": { ".validate": "newData.isString() && newData.val().length <= 60" },
+            "texto": { ".validate": "newData.isString() && newData.val().length <= 300" },
+            "tipo": { ".validate": "newData.isString() && newData.val().length <= 20" },
+            "gid": { ".validate": "newData.isString() && newData.val().length <= 40" },
+            "at": { ".validate": "newData.isNumber()" },
+            "$otro": { ".validate": false }
+          }
+        },
+        "tasas": {
+          "$mon": {
+            ".write": "auth != null && data.parent().parent().child('acceso').child(auth.uid).exists()",
+            ".validate": "$mon.matches(/^[A-Z]{3}$/) && newData.isNumber() && newData.val() > 0"
+          }
+        },
+        "$otro": { ".validate": false }
+      }
+    },
+
+    "viajesTokens": {
+      "$token": {
+        ".read": "auth != null",
+        ".write": "auth != null && ((!data.exists() && newData.exists() && root.child('viajes').child(newData.child('tid').val()).child('acceso').child(auth.uid).exists()) || (data.exists() && !newData.exists() && (root.child('viajes').child(data.child('tid').val()).child('acceso').child(auth.uid).exists() || !root.child('viajes').child(data.child('tid').val()).exists())))",
+        ".validate": "newData.hasChildren(['tid', 'at']) && $token.length >= 16 && $token.length <= 40",
+        "tid": { ".validate": "newData.isString() && newData.val().length <= 40" },
+        "nombre": { ".validate": "newData.isString() && newData.val().length <= 80" },
+        "emoji": { ".validate": "newData.isString() && newData.val().length <= 16" },
+        "por": { ".validate": "newData.isString() && newData.val().length <= 60" },
+        "at": { ".validate": "newData.isNumber()" },
+        "$otro": { ".validate": false }
+      }
+    },
+
+    "misViajes": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$tid": {
+          ".write": "auth != null && (auth.uid === $uid || (!newData.exists() && root.child('viajes').child($tid).child('acceso').child(auth.uid).child('rol').val() === 'owner'))",
+          ".validate": "newData.isNumber()"
+        }
+      }
+    },
+
+    "viajesRecibos": {
+      "$tid": {
+        ".read": "auth != null && root.child('viajes').child($tid).child('acceso').child(auth.uid).exists()",
+        ".write": "auth != null && !newData.exists() && (root.child('viajes').child($tid).child('acceso').child(auth.uid).child('rol').val() === 'owner' || !root.child('viajes').child($tid).exists())",
+        "$gid": {
+          ".write": "auth != null && root.child('viajes').child($tid).child('acceso').child(auth.uid).exists()",
+          ".validate": "newData.isString() && newData.val().length <= 600000 && newData.val().beginsWith('data:image/')"
+        }
+      }
+    },
+
     "partidas": {
       ".read": "auth != null && query.orderByChild === 'estado' && query.equalTo === 'esperando'",
       ".indexOn": ["estado"],

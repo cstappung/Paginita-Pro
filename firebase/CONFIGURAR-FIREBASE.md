@@ -321,6 +321,23 @@ Qué garantizan estas reglas:
 - Un enlace solo da `edit` o `view`, nunca `owner`.
 - `users/<uid>` es privado salvo `users/<uid>/perfil`.
 
+### ⚠ Viajes pide publicar otra vez (2026-12-10)
+
+La app **Viajes** (`viajes.html`, dividir gastos de un viaje) usa cuatro nodos
+nuevos: `viajes`, `viajesTokens`, `misViajes` y `viajesRecibos`. Hasta que
+vuelvas a pegar y publicar `database.rules.json`, la página abre con un aviso
+amarillo que lo dice y no se puede crear ningún viaje. Lo que garantizan:
+
+- un viaje solo lo leen y escriben quienes están en `viajes/<id>/acceso`;
+- se entra únicamente con un enlace vigente de ESE viaje (`viajesTokens`), y
+  siempre como `miembro`, nunca como administrador;
+- una persona del viaje solo se puede vincular a la cuenta de quien lo hace,
+  y no a una que ya tiene dueño;
+- los gastos tienen forma fija (montos enteros, moneda de 3 letras, sin campos
+  extra), los comentarios y la actividad van firmados con el `uid` de quien
+  escribe y la actividad no se puede reescribir;
+- borrar el viaje o sacar a alguien es solo de los administradores.
+
 ### ⚠ Si vienes de una versión anterior: los informes
 
 La página **Informes** (errores recogidos, fallos y sugerencias) usa dos nodos

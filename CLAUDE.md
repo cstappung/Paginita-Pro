@@ -19,9 +19,10 @@ runs client-side, and persistence for the collaborative tools lives in Firebase.
 - **ColabTeX** (`colabtex.html` + `colabtex-app.js`, source in `colabtex/src/`) — Overleaf-style collaborative LaTeX editor, with GitHub pull/push (`colabtex/src/github/`).
 - **ColabDraw** (`colabdraw.html` + `colabdraw-app.js`, source in `colabtex/src/draw/`) — Inkscape-style collaborative SVG editor.
 - **Informes** (`informes.html` + `informes-app.js`) — the shared bug tracker.
+- **Viajes** (`viajes.html` + `viajes-app.js`, source in `colabtex/src/viajes/`) — Splitwise-style trip expense splitting: currencies, invite links, simplified debts.
 - **Juegos** (`juegos.html` + `juegos-app.js`, source in `colabtex/src/juegos/`, iframe games in `juegos/`) — multiplayer room games, the Solo Club (single-player games with rankings), coins, logros, profiles, the Casino, PRODROP, Mascotas (3D pets, source in `colabtex/src/mascotas/`) and PRO HERO (`juegos/hero/`, Clone Hero–style, songs in Firebase Storage) and Pro Kingdoms (`juegos/prokingdoms/`).
 
-ColabTeX, ColabDraw, FiltroLab, AjusteLab, Juegos and Informes are authored in
+ColabTeX, ColabDraw, FiltroLab, AjusteLab, Juegos, Informes and Viajes are authored in
 **Spanish** — UI text, comments and identifiers alike. **CSV·Scope is the
 exception: it is in English**, and its own comments follow. Match whichever app
 you are editing rather than the repo as a whole.
@@ -46,6 +47,7 @@ before the first edit. Read only the docs the task needs.
 | ColabTeX ⇄ GitHub: repo, pull, push, commit, ramas, conflictos de mezcla | `docs/claude/colabtex-github.md` (+ `docs/claude/colabtex.md`) |
 | ColabDraw, dibujo, figuras, SVG | `colabtex/src/draw/CLAUDE.md` |
 | Informes, reportes, errores, ⚑ | `docs/claude/informes.md` |
+| Viajes, dividir gastos, Splitwise, saldos, monedas, tipo de cambio | `docs/claude/viajes.md` |
 | Firebase rules, Storage, security, deploy, any new RTDB node | `docs/claude/firebase.md` |
 | Idiomas, traducción, i18n | `docs/claude/i18n.md` |
 | **Any Juegos work** (rooms, a new game, a game screen) | `colabtex/src/juegos/CLAUDE.md` (always), plus the game's doc below |
@@ -159,7 +161,7 @@ npm start            # static preview server at http://localhost:8123
 - `npm run build` runs esbuild several times (IIFE bundles of `src/main.js` →
   `../colabtex-app.js`, `src/draw-main.js` → `../colabdraw-app.js`,
   `src/reports-main.js` → `../informes-app.js`, `src/juegos-main.js` →
-  `../juegos-app.js`, `src/draw/math-engine.js` →
+  `../juegos-app.js`, `src/viajes-main.js` → `../viajes-app.js`, `src/draw/math-engine.js` →
   `../colabdraw-math.js` via `build:math`, the Mascotas game
   `src/mascotas/main.tsx` → `../juegos/mascotas/app.js` + `app.css` via
   `build:mascotas` (React + three.js, TSX), plus the
