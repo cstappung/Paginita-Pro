@@ -56,7 +56,7 @@ import PM from "../../../juegos/prodrop/motor.js";
 import PR from "../../../juegos/prodrop/retos.js";
 import MM from "../../../juegos/mascotas/motor.js";
 import { cajaRock, reembolsoRock, repetidaRock, claveRock, PRECIO_CAJA } from "./rock-datos.js";
-import { TIENDA, precioDe, aLaVenta, leeRegalo } from "./tienda.js";
+import { TIENDA, NAVIDAD, precioDe, aLaVenta, leeRegalo } from "./tienda.js";
 import { compraValida } from "./pase-pk.js";
 import { PRECIO_COFRE, abreCofre, reembolsoDe } from "./tacos.js";
 import { CORTES } from "./cortes.js";
@@ -720,7 +720,16 @@ export function recorreEconomia(datos, hasta = Infinity, crudo = false) {
   }
   const T0 = desde;
   for (const r of Object.values(rondas)) r.valida = !!(base && r.at <= T0 && base.rondas[r.u + "~" + r.k]);
-  const evs = ev.filter(e => e.at > T0 && e.at <= hasta);
+  /* Las compras de Navidad de antes del cierre que el cierre no trae: las
+     cerró una pestaña con un juegos-app.js de antes de la tienda de Navidad
+     (diciembre de 2026), que no conocía esos artículos ni los regalos, y
+     así quedaron escritas, sin cobrar y sin valer para siempre. Se rehacen
+     igual que si fueran nuevas, a su hora: valen si el código de hoy las
+     acepta (precio, ventana, regalo repetido o a sí mismo). Con el código
+     de hoy un cierre siempre las trae, así que esto no cambia nada más. */
+  const perdida = e => e.t === "c" && base && e.at <= T0 && (NAVIDAD[e.k] || leeRegalo(e.k))
+    && !((base.usuarios[e.u] || {}).tienda || {})[e.k];
+  const evs = ev.filter(e => (e.at > T0 || perdida(e)) && e.at <= hasta);
   evs.sort((a, b) => a.at - b.at || ORDEN[a.t] - ORDEN[b.t] || ((a.id || a.k) < (b.id || b.k) ? -1 : (a.id || a.k) > (b.id || b.k) ? 1 : 0) || (a.i || 0) - (b.i || 0) || (a.t === "cg" && a.k !== b.k ? (a.k < b.k ? -1 : 1) : 0));
 
   const st = estadoInicial(base), paradaDesde = {};
