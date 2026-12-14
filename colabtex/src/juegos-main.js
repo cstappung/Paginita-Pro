@@ -604,6 +604,9 @@ function cierraSiToca() {
     if (!datosP || !datosP.completo || !state.user || state.admin !== true) return;
     // sin conexión (o recién vuelta) los datos pueden ser viejos: se reintenta con la próxima lectura
     if (dormida || !fb.alDia()) { cierreIntentado = false; return; }
+    /* Solo cierra el código de hoy: uno viejo no conoce lo que se agregó
+       después (la tienda de Navidad), lo rechaza y el cierre lo congela así. */
+    if (!(await codigoAlDia())) { console.warn("[cierre] esta pestaña tiene una versión vieja de Juegos; no cierra"); return; }
     const c = hacerCierre(datosP, fb.ahora() - MARGEN_CIERRE);
     if (c.nada || !c.archivar.length) return;
     const dif = verificaCierre(datosP, c);
@@ -2661,6 +2664,24 @@ function revisaVersion(min) {
 /* El sello de esta pestaña, si es de la página publicada: desde el
    servidor local (otro sello, más nuevo) exigirlo taparía a todo el sitio. */
 const VER_PUBLICA = SELLO.test(VER) && !/^(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(location.hostname) ? VER : "";
+/* ¿Corre esta pestaña el juegos-app.js que está publicado ahora? Lo pide
+   quien va a escribir un cierre de la economía: ese cierre es lo que el
+   código de la pestaña aceptó, y queda así para siempre. En diciembre de
+   2026 una pestaña abierta desde antes de la tienda de Navidad cerró sin
+   conocerla, y las compras y regalos de Navidad de antes de ese cierre
+   quedaron escritos sin valer (monedas.js, `perdida`, los rehace). Se lee
+   juegos.html sin caché y se compara su sello. Desde el servidor local
+   (sin sello publicado) no se comprueba; si no se puede leer, no está al
+   día: mejor no cerrar que cerrar con código viejo. */
+async function codigoAlDia() {
+  if (!VER_PUBLICA) return true;
+  try {
+    const r = await fetch(`juegos.html?al-dia=${Date.now()}`, { cache: "no-store" });
+    if (!r.ok) return false;
+    const m = /juegos-app\.js\?v=([0-9]{12})/.exec(await r.text());
+    return !!m && m[1] <= VER_PUBLICA;
+  } catch (e) { return false; }
+}
 
 function pintaTopeConsumo(e) {
   if (document.getElementById("jgTopeDatos")) return;
@@ -2868,7 +2889,7 @@ function armazon() {
       return;
     }
     h.innerHTML = "";
-    adminVista = crearAdmin({ uid: state.user.uid, fb, datos: datosPerfil, ahora: fb.ahora, ver: VER_PUBLICA,
+    adminVista = crearAdmin({ uid: state.user.uid, fb, datos: datosPerfil, ahora: fb.ahora, ver: VER_PUBLICA, codigoAlDia,
       nombre: u => (datosP && nombreEnDatos(u, datosP)) || "",
       amigos: { lista: listaAmigosBt3, cambia: cambiaAmigoBt3 } });   // la lista del disco privado (bt3-amigos.js)
     adminVista.montar(h);
