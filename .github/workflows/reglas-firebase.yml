@@ -1,0 +1,115 @@
+name: Publicar reglas de Firebase
+# Publica las reglas de Realtime Database (firebase/database.rules.json) y
+# de Storage (firebase/storage.rules) cuando llegan a main, para que ya no
+# haya que pegarlas a mano en la consola. Antes de publicar las valida dos
+# veces: la prueba de reglas completa (colabtex/test-rules.mjs) en los
+# emuladores, y un «ensayo» (--dry-run) contra el proyecto real, que compila
+# las dos reglas en los servidores de Firebase sin cambiar nada.
+#
+# En un pull request que toque las reglas solo corre la validación: la
+# publicación necesita el secreto, y solo la hace un push a main.
+#
+# Secreto: FIREBASE_SERVICE_ACCOUNT, el JSON completo de la clave de una
+# cuenta de servicio del proyecto mi-pagina-pro con los roles «Administrador
+# de Firebase» y «Consumidor de Service Usage». Pasos en
+# firebase/CONFIGURAR-FIREBASE.md §6. Sin el secreto, el flujo valida y
+# avisa, pero no falla ni publica.
+#
+# Las Cloud Functions (functions/) y el CORS de Storage (cors.json) NO se
+# publican aquí: siguen a mano.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'firebase/database.rules.json'
+      - 'firebase/storage.rules'
+      - 'firebase.json'
+      - '.github/workflows/reglas-firebase.yml'
+  pull_request:
+    paths:
+      - 'firebase/database.rules.json'
+      - 'firebase/storage.rules'
+      - 'firebase.json'
+      - 'colabtex/test-rules.mjs'
+      - '.github/workflows/reglas-firebase.yml'
+permissions:
+  contents: read
+# Dos merges seguidos no publican a la vez; el segundo espera al primero
+# (no lo cancela: una publicación a medias deja Database y Storage
+# desparejados).
+concurrency:
+  group: reglas-firebase-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  PROYECTO: mi-pagina-pro
+  FIREBASE_TOOLS: firebase-tools@13
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: colabtex/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci --prefix colabtex
+      - name: Las reglas de Database son JSON válido
+        run: node -e "JSON.parse(require('fs').readFileSync('firebase/database.rules.json','utf8'))"
+      - name: Prueba de todas las operaciones contra las reglas (emuladores)
+        # El proyecto del emulador tiene que ser mi-pagina-pro: la página se
+        # conecta a mi-pagina-pro-default-rtdb, y con otro nombre el emulador
+        # le aplicaría reglas abiertas y la prueba fallaría en falso. El
+        # emulador de Storage arranca solo para compilar storage.rules; ante
+        # un error de sintaxis no se detiene, solo avisa con
+        # «… in …/storage.rules:<línea>», así que ese aviso hace fallar el paso.
+        run: |
+          set -o pipefail
+          npm run build:rules-test --prefix colabtex
+          npx --yes "$FIREBASE_TOOLS" emulators:exec --only auth,database,storage --project "$PROYECTO" \
+            "cd colabtex && FIREBASE_EMU=1 node .rules-run.mjs" 2>&1 | tee "$RUNNER_TEMP/emuladores.log"
+          if grep -E 'storage\.rules:[0-9]+' "$RUNNER_TEMP/emuladores.log"; then
+            echo "::error file=firebase/storage.rules::storage.rules no compila (ver el aviso de arriba)"
+            exit 1
+          fi
+
+  publicar:
+    needs: validar
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Preparar la clave de la cuenta de servicio
+        id: clave
+        env:
+          CLAVE: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$CLAVE" ]; then
+            echo "::warning title=Reglas sin publicar::Falta el secreto FIREBASE_SERVICE_ACCOUNT (firebase/CONFIGURAR-FIREBASE.md §6). Las reglas están validadas pero hay que publicarlas a mano en la consola."
+            echo "hay=0" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          archivo="$RUNNER_TEMP/cuenta-servicio.json"
+          printf '%s' "$CLAVE" > "$archivo"
+          chmod 600 "$archivo"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$archivo" >> "$GITHUB_ENV"
+          echo "hay=1" >> "$GITHUB_OUTPUT"
+      - name: Ensayo en el proyecto real (compila las reglas sin publicar)
+        if: steps.clave.outputs.hay == '1'
+        run: npx --yes "$FIREBASE_TOOLS" deploy --only database,storage --project "$PROYECTO" --non-interactive --dry-run
+      - name: Publicar las reglas de Database y Storage
+        if: steps.clave.outputs.hay == '1'
+        run: npx --yes "$FIREBASE_TOOLS" deploy --only database,storage --project "$PROYECTO" --non-interactive --message "GitHub ${GITHUB_SHA::7}"
+      - name: Borrar la clave
+        if: always()
+        run: rm -f "$RUNNER_TEMP/cuenta-servicio.json"

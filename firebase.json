@@ -2,6 +2,9 @@
   "database": {
     "rules": "firebase/database.rules.json"
   },
+  "storage": {
+    "rules": "firebase/storage.rules"
+  },
   "functions": [
     {
       "source": "functions",
@@ -13,6 +16,7 @@
   "emulators": {
     "auth": { "port": 9099 },
     "database": { "port": 9000 },
+    "storage": { "port": 9199 },
     "functions": { "port": 5001 },
     "ui": { "enabled": false }
   }
