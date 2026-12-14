@@ -631,6 +631,18 @@ So an admin **closes** the history:
   hand. A cached old bundle does not know the cierre and shows balances
   without the archived history: the owner accepted that the first cierre
   comes ~3 h after the deploy and fixes stopped accounts by hand.
+- **A cierre is only written by the published code** (`codigoAlDia` in
+  juegos-main.js: reads `juegos.html` with no cache and compares the
+  `juegos-app.js?v=` stamp; the auto cierre and the panel's both check).
+  A cierre freezes what the tab's code accepted. In December 2026 an admin
+  tab opened before the Christmas shop closed without knowing it: Christmas
+  purchases and gifts before `T` stayed written, uncharged and worthless,
+  and the window said «se está confirmando» forever (a second purchase is
+  `PERMISSION_DENIED`). `recorreEconomia` replays those (`perdida`: a
+  Christmas `tienda` record at or before `T` that the cierre lacks) at
+  their own time, with today's checks. Admin tabs on code from before
+  this check can still close: after deploying, raise `juegosVersion/min`
+  so the ones that know that switch reload.
 - **A cierre is only computed with a live connection** (`fb.alDia()`,
   connected for ≥ 15 s). A dormant or offline tab holds stale data, and a
   cierre computed on it, written once the connection returns, would leave

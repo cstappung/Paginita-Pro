@@ -156,3 +156,25 @@ test('un cierre de una versión que no se conoce no rompe nada', () => {
   const d = historia();
   assert.deepEqual(saldos(Object.assign({}, d, { cierre: { v: 2, T: T0, d: 'x' } })), saldos(d));
 });
+
+test('las compras y regalos de Navidad que un cierre hecho con código viejo dejó fuera vuelven a valer', () => {
+  const N1 = 'cuentaNavidadAAAAAAAAAAA1', N2 = 'cuentaNavidadBBBBBBBBBBB2', D = Date.UTC(2026, 11, 5);
+  const d = historia();
+  d.ajustes = Object.assign({}, d.ajustes, { [P]: { 'aj-000000009': { n: 900, m: 'x', por: 'adm', at: 2 } }, [N1]: { 'aj-00000nv01': { n: 60000, m: 'x', por: 'adm', at: 1 } }, [N2]: { 'aj-00000nv02': { n: 100, m: 'x', por: 'adm', at: 1 } } });
+  d.tienda = { [N1]: { bastones: { at: D + 1 * H, p: 5000 }, ['reno-' + N2]: { at: D + 2 * H, p: 7500 }, ['luces-' + N2]: { at: D + 3 * H, p: 999 } } };
+  // la pestaña vieja no conocía nada de Navidad: cerró como si no existiera
+  const c = X.hacerCierre(Object.assign({}, d, { tienda: {} }), D + 10 * H);
+  assert.ok(!c.nada && c.T > D + 3 * H);
+  const vivo = aplica(d, c), e = X.economia(vivo);
+  assert.deepEqual(Object.keys(e.usuarios[N1].tienda).sort(), ['bastones', 'reno-' + N2], 'la compra y el regalo valen; el de precio falso no');
+  assert.ok(e.usuarios[N2].tienda.reno, 'quien recibe el regalo lo tiene');
+  assert.equal(X.monedasDe(N1, vivo).saldo, 60000 - 5000 - 7500, 'y se cobran');
+  assert.equal(X.monedasDe(N1, vivo).saldo, X.monedasDe(N1, d).saldo, 'igual que sin cierre');
+  // un cierre con el código de hoy las trae y ya no hay nada que rehacer
+  const c2 = X.hacerCierre(vivo, D + 30 * H);
+  assert.ok(!c2.nada);
+  assert.deepEqual(X.verificaCierre(vivo, c2), []);
+  const v2 = aplica(vivo, c2);
+  assert.deepEqual(X.economia(v2).usuarios[N1].tienda, e.usuarios[N1].tienda);
+  assert.equal(X.monedasDe(N1, v2).saldo, X.monedasDe(N1, vivo).saldo);
+});

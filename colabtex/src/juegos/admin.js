@@ -469,6 +469,9 @@ export function crearAdmin(ctx) {
     const c = prep && prep.c;
     if (!c || c.nada || prep.dif.length) return;
     if (!fb.alDia()) { aviso = "Se perdió la conexión con la base: vuelve a preparar el cierre."; prep = null; pinta(); return; }
+    /* Un cierre congela lo que el código de esta pestaña aceptó: con uno
+       viejo, lo que se agregó después (la tienda de Navidad) se pierde. */
+    if (ctx.codigoAlDia && !(await ctx.codigoAlDia())) { aviso = "Esta pestaña tiene una versión vieja de Juegos (o no se pudo comprobar): recárgala y vuelve a preparar el cierre."; prep = null; pinta(); return; }
     if (!confirm(`¿Cerrar la economía hasta ${fecha(c.T)} y pasar ${c.archivar.length} registros al archivo?`)) return;
     escribiendo = { hechas: 0, total: c.archivar.length * 2 + 1 }; pinta();
     try {
