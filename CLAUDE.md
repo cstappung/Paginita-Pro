@@ -219,10 +219,11 @@ must be bundled first): steps in `docs/claude/firebase.md`.
 
 ## Site-wide rules (details in the linked docs)
 
-- **Firebase rules and Storage CORS are not deployed by pushing.** After
-  editing `firebase/database.rules.json` or `storage.rules` they must be
-  re-published by hand in the console. Every new node is written assuming a
-  stranger with a console. Full model and invariants: `docs/claude/firebase.md`.
+- **Firebase rules are not deployed by Pages.** `database.rules.json` and
+  `storage.rules` are published by the workflow `reglas-firebase.yml` when
+  they reach `main` (only if the repo secret is set, and only after
+  `test-rules.mjs` passes); Storage CORS and Cloud Functions stay manual.
+  Every new node is written assuming a stranger with a console. Full model and invariants: `docs/claude/firebase.md`.
 - **i18n** (`i18n.js`, every page): anything that paints what a person wrote
   carries `translate="no"`; never compare against a UI string you wrote
   earlier (it may be translated by then); a new page needs the `i18n.js`

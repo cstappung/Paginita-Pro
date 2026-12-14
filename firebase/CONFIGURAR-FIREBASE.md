@@ -4,9 +4,11 @@ Pasos en la [consola de Firebase](https://console.firebase.google.com/project/mi
 (una sola vez). El inicio de sesión con Google ya está habilitado.
 
 > **IMPORTANTE:** cada vez que cambie un archivo de reglas en esta carpeta
-> (`database.rules.json` o `storage.rules`) hay que volver a pegarlo y
-> **Publicar** en la consola — el deploy en GitHub Pages NO actualiza las
-> reglas de Firebase.
+> (`database.rules.json` o `storage.rules`) hay que publicarlo otra vez.
+> Con el secreto del §6 lo hace solo el flujo «Publicar reglas de Firebase»
+> al llegar a `main`; sin él, hay que pegarlo y **Publicar** en la consola
+> — el deploy en GitHub Pages NO actualiza las reglas de Firebase. El CORS
+> (§2b) y la función de Pro Kingdoms (§5) siguen siendo a mano.
 
 ## 0. Seguridad: lo que hay que hacer antes de abrir el sitio a más gente
 
@@ -1236,3 +1238,39 @@ Probarla sin tocar la base real, con los emuladores:
 firebase emulators:start --only auth,database,functions --project mi-pagina-pro
 cd functions && npm run prueba
 ```
+
+## 6. Publicar las reglas solas desde GitHub (una vez)
+
+El flujo `.github/workflows/reglas-firebase.yml` («Publicar reglas de
+Firebase» en la pestaña Actions) publica `database.rules.json` y
+`storage.rules` cada vez que llegan cambiados a `main`. Antes corre la prueba
+completa de reglas y un ensayo en Firebase; si algo falla, no publica nada.
+Para entrar a Firebase necesita una llave guardada en GitHub:
+
+1. Abre las [cuentas de servicio de Google Cloud](https://console.cloud.google.com/iam-admin/serviceaccounts?project=mi-pagina-pro)
+   con la misma cuenta de Google con la que entras a Firebase, y pulsa
+   **Crear cuenta de servicio**.
+2. Nombre: `github-reglas`. Pulsa **Crear y continuar**.
+3. En «Otorga a esta cuenta de servicio acceso al proyecto» agrega dos
+   roles: **Administrador de Firebase** (Firebase Admin) y **Consumidor de
+   Service Usage** (Service Usage Consumer). Pulsa **Continuar** y **Listo**.
+4. En la lista, entra a `github-reglas@…` → pestaña **Claves** → **Agregar
+   clave** → **Crear clave nueva** → **JSON** → **Crear**. Se descarga un
+   archivo `.json`: es la llave, no la compartas.
+   (Si Google dice que la creación de claves está deshabilitada por una
+   política de la organización, hay que desactivar la política
+   `iam.disableServiceAccountKeyCreation` del proyecto.)
+5. En GitHub, abre [Settings → Secrets and variables → Actions](https://github.com/cstappung/Paginita-Pro/settings/secrets/actions)
+   del repositorio (hace falta ser administradora del repo) y pulsa **New
+   repository secret**. Nombre: `FIREBASE_SERVICE_ACCOUNT`. En «Secret»
+   pega el contenido **completo** del archivo (ábrelo con el Bloc de notas,
+   selecciona todo y copia). Pulsa **Add secret**.
+6. Borra el archivo `.json` del computador (y de la papelera).
+7. Pruébalo: pestaña **Actions** → «Publicar reglas de Firebase» → **Run
+   workflow** sobre `main`. Si termina en verde, las reglas de la consola ya
+   son las de `main` (en Database → Reglas → historial aparece la versión
+   nueva).
+
+Sin el secreto el flujo igual valida las reglas, pero termina con un aviso
+amarillo «Reglas sin publicar» y hay que publicarlas a mano como siempre.
+Para cortarlo, borra el secreto en GitHub o la clave en Google Cloud.

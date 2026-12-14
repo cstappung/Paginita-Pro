@@ -411,7 +411,7 @@ console.log("— PRODROP: desafíos de plantilla —");
   await denied("una plantilla con diez casillas no", () => set(ref(db, `plantillas/s/club-realmadrid/${ua.uid}`), { at: serverTimestamp(), c: once.slice(0, 10) }));
   await allowed("con su formación (`f`)", () => set(ref(db, `plantillas/s/club-realmadrid/${ua.uid}`), { at: serverTimestamp(), c: once, f: "4231" }));
   await denied("pero no una formación que no es un número", () => set(ref(db, `plantillas/s/club-realmadrid/${ua.uid}`), { at: serverTimestamp(), c: once, f: "<b>" }));
-  await denied("ni con una clave de plantilla inventada", () => set(ref(db, `plantillas/s/club-real.madrid/${ua.uid}`), { at: serverTimestamp(), c: once }));
+  await denied("ni con una clave de plantilla inventada", () => set(ref(db, `plantillas/s/club-real_madrid/${ua.uid}`), { at: serverTimestamp(), c: once }));
   // un premio con sus sobres (`pres`: el prefijo de cada uno) en un solo update, como fb.cobrarPlantilla
   const premio = (id, pres, p = 0) => {
     const ks = pres.map(pre => pre + push(ref(db, `cartas/s/${ua.uid}`)).key);
