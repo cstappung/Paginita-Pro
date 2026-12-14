@@ -158,13 +158,27 @@ Gameplay is untouched here too.
 
 **A game in progress is saved per account** (`guarda`/`cargaPartida` in
 `game.js`). At the start of every round from round 2 the board is written to
-`localStorage` and sent with `Club.guardarPartida` to the parent, which
-stores `{d, at}` at `users/<uid>/club/bbtan` (`fb.guardarPartidaClub`). That
-node is the user's own, so **no rules change was needed**. On load the local
-copy restores first; then `Club.pedirPartida` asks for the cloud one, which
-wins if it is newer and nothing has been shot yet. A finished or restarted
-game writes `d: null` (a tombstone with its `at`), so a stale copy on another
-device does not come back. It resumes at the start of the saved round.
+`localStorage` and sent to the parent, which stores `{d, at, w}` at
+`users/<uid>/club/bbtan` (owner-only node, **no rules change**). A finished or
+restarted game writes no `d` (a tombstone). It resumes at the start of the
+saved round.
+
+**Versions, not clocks, decide between devices** (Dec 2026, games were lost
+going phone ⇄ PC). Each tab signs what it uploads (`w` = `YO`) and keeps
+`base` = the cloud version `{at, w}` it continues (also stored in the local
+copy as `nb`). Writes go through `Club.guardarPartida(txt, {at, w, base,
+listo})` → `fb.guardarPartidaClubSi`, a transaction that only writes if the
+cloud still holds `base` or one of this tab's own writes. Otherwise it does
+not write. It answers with what is there and the game adopts it
+(`adoptaNube`): a game is restored («Partida de tu otro dispositivo»), and a
+tombstone closes the stale copy. Mid-shot the adoption waits for the next
+round start (`nubeEspera`). On load and on returning to the tab
+(`revisaNube`: visibility, focus, bfcache) the cloud is read and a version
+other than `base` is adopted. A local copy without `nb` (pre-versions) still
+decides by date once. Two traps that caused the bug: the old rule «cloud
+wins only if newer and nothing shot yet» let a tab left open, or a quick
+first tap, overwrite the other device's game. And a save of 200 KB or more
+used to be written as `null`, which is a tombstone; now it is skipped.
 
 **Guest destacado.** Playable without an account; a guest's score is saved
 if they sign in afterwards, and the game adopts what it left under the

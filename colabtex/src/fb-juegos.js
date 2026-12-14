@@ -760,6 +760,22 @@ export const nuevoIdEquipo = () => push(ref(db, "x")).key;
 export const guardarPartidaClub = (uid, juego, d, at) =>
   set(ref(db, `${U}/${uid}/club/${juego}`), { d: d || null, at: Number.isFinite(at) ? at : Date.now() });
 
+/* La versión con condición (BBTAN): cada pestaña firma lo que escribe con
+   `w` y solo escribe si en la nube sigue la versión que ella continúa
+   (`base` = {at, w}) o una suya. Si otro dispositivo guardó después, no se
+   pisa: vuelve `{ok: false, dato}` con lo que hay, y el juego lo adopta.
+   Antes una pestaña vieja (el compu que quedó abierto en la ronda 10) pisaba
+   la ronda 40 que se había jugado en el celular. `forzar` escribe igual
+   (la partida de invitado recién adoptada). */
+const mismaVersion = (a, b) => !!a && !!b && a.at === b.at && (a.w || "") === (b.w || "");
+export async function guardarPartidaClubSi(uid, juego, d, at, w, base, forzar) {
+  const nueva = { at: Number.isFinite(at) ? at : Date.now(), w: String(w || "").slice(0, 40) };
+  if (d) nueva.d = d;
+  const res = await runTransaction(ref(db, `${U}/${uid}/club/${juego}`), actual =>
+    forzar || !actual || (actual.w && actual.w === nueva.w) || mismaVersion(actual, base) ? nueva : undefined);
+  return res.committed ? { ok: true } : { ok: false, dato: res.snapshot.val() || null };
+}
+
 export function watchPerfil(uid, cb) {
   return onValue(ref(db, `${U}/${uid}/perfil`), s => cb(sanea(s.val(), true), null),
                  err => cb(null, err));

@@ -15,7 +15,7 @@
   /* El fantasma (Metro Rush, modos «Fantasma»): la mejor carrera de una tabla
      con su prueba, que pide el juego y lee la página (el juego no toca
      Firebase). Varias esperas por categoría, por si se pide dos veces. */
-  const alFantasma=new Map(),alPropia=new Map();
+  const alFantasma=new Map(),alPropia=new Map(),alEscrita=new Map();let escrituras=0;
   const enviar=d=>{if(embebido)parent.postMessage({canal:'club-child',...d},location.origin);};
   /* `result(dato, prueba)`: la prueba es lo que el verificador de cada juego
      necesita para rehacer la partida (docs/antitrampas.md). Si la página
@@ -28,8 +28,14 @@
     deInvitado(key){if(!deinvitado)return null;const k=key+'.cuenta.invitado';try{const v=localStorage.getItem(k);if(v!==null)localStorage.removeItem(k);return v;}catch(e){return null;}},
     category(key){categoria=key;enviar({tipo:'categoria',categoria:key});if(lista)lista.replaceChildren();if(estado)estado.textContent=invitado?AVISO_INVITADO:key==='zen'?'Zen es libre: conserva tu récord local, sin clasificación competitiva.':'Clasificación por modalidad · cargando…';},
     result(dato,prueba){const {prueba:p0,...resto}=dato||{};enviar({tipo:'resultado',...resto,partida:crypto.randomUUID(),prueba:prueba===undefined?p0:prueba});},
-    // La partida a medias, en la cuenta (solo dentro de Juegos).
-    guardarPartida(texto){enviar({tipo:'partida-guardar',d:texto||null,at:Date.now()});},
+    /* La partida a medias, en la cuenta (solo dentro de Juegos). Con `op`
+       ({at, w, base, forzar, listo}) la escritura es condicionada: solo se
+       hace si en la nube sigue la versión `base` ({at, w}) o una firmada con
+       `w`; `listo({ok, dato, error})` dice si se escribió y, si no, qué hay. */
+    guardarPartida(texto,op){
+      if(!op){enviar({tipo:'partida-guardar',d:texto||null,at:Date.now()});return;}
+      const id=++escrituras;if(typeof op.listo==='function'){if(embebido)alEscrita.set(id,op.listo);else{op.listo({error:true});return;}}
+      enviar({tipo:'partida-guardar',cond:true,id,d:texto||null,at:Number.isFinite(op.at)?op.at:Date.now(),w:op.w||'',base:op.base||null,forzar:!!op.forzar});},
     // cb(dato, error): error = true si la lectura falló (dato null no quiere decir «no hay nada»).
     pedirPartida(cb){if(!embebido){cb(null);return;}alPartida=cb;enviar({tipo:'partida-pedir'});},
     /* `pedirFantasma(cat, cb)`: cb(dato, motivo). dato = {nombre, puntos,
@@ -83,6 +89,7 @@
     const d=e.data;
     if(d.tipo==='admin'){admin=!!d.admin;window.dispatchEvent(new CustomEvent('club-admin',{detail:{admin}}));return;}
     if(d.tipo==='tema'){document.documentElement.dataset.tema=d.oscuro?'oscuro':'claro';return;}
+    if(d.tipo==='partida-escrita'){const f=alEscrita.get(d.id);alEscrita.delete(d.id);if(f)f({ok:!!d.ok,dato:d.dato||null,error:!!d.error});return;}
     if(d.tipo==='partida'){const f=alPartida;alPartida=null;if(f)f(d.error?null:d.dato||null,!!d.error);return;}
     if(d.tipo==='fantasma'){const l=alFantasma.get(d.categoria)||[];alFantasma.delete(d.categoria);for(const f of l)f(d.error?null:d.dato||null,d.error?'error':d.motivo||(d.dato?'':'vacia'));
       // nadie lo pidió: la página lo manda porque cambió el n.º 1 de la tabla (alguien batió el récord)
