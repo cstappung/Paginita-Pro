@@ -11,12 +11,21 @@ Read before touching `firebase/database.rules.json`, `storage.rules`, or adding 
   44 s). **Re-running it never works**: the deployment ID is the commit SHA,
   the timeout leaves it cancelled, and every re-run of that SHA dies in
   seconds with «Deployment cancelled». It needs a new commit on `main`.
-- **Firebase security rules and Storage CORS are NOT deployed by pushing to
-  Pages** — they must be published in the Firebase/GCloud console manually. Full
-  one-time setup (RTDB rules, Storage rules, CORS, authorized login domains) is
-  in [firebase/CONFIGURAR-FIREBASE.md](firebase/CONFIGURAR-FIREBASE.md). After
-  editing `firebase/database.rules.json` or `storage.rules`, re-publish them
-  there.
+- **Firebase rules are published by `.github/workflows/reglas-firebase.yml`**
+  when `database.rules.json`, `storage.rules` or `firebase.json` change on
+  `main` (`firebase deploy --only database,storage`), after the full
+  `test-rules.mjs` run in the emulators and a server-side `--dry-run`. It needs
+  the repo secret `FIREBASE_SERVICE_ACCOUNT` (CONFIGURAR-FIREBASE.md §6);
+  without it the job only validates and warns «Reglas sin publicar», and they
+  go by hand in the console as before. On a PR touching the rules only the
+  validation runs. **Storage CORS is still manual** (§2b), and so is every
+  other one-time setup in [firebase/CONFIGURAR-FIREBASE.md](firebase/CONFIGURAR-FIREBASE.md).
+- **`test-rules.mjs` must pass before any publish**, so keep it green: a red
+  test blocks every rules change. Its emulator project must be
+  `mi-pagina-pro` (with another id the client's namespace gets open rules and
+  dozens of «debía denegarse» fail falsely). The storage emulator does not
+  stop on a syntax error, it only prints `… storage.rules:<line>`; the
+  workflow greps that.
 - **The only server code is `functions/`** (Cloud Function `prokingdoms`,
   Blaze plan). It is deployed by hand (`firebase deploy --only functions`,
   CONFIGURAR-FIREBASE.md §5), never by a push. It writes `prokingdoms/` with
