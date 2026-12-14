@@ -20,7 +20,7 @@ name: Publicar reglas de Firebase
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, claude/project-thread-irm4pl]
     paths:
       - 'firebase/database.rules.json'
       - 'firebase/storage.rules'
@@ -81,7 +81,7 @@ jobs:
 
   publicar:
     needs: validar
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/project-thread-irm4pl') && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
