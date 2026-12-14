@@ -247,11 +247,11 @@ const OPCIONES = {
       valores: ["Corta", "Normal", "Larga"].map((t, i) => ({ v: i,
         t: `${t} (${YM_LARGOS.todos[i]} / ${YM_LARGOS.equipos[i]} bajas, ${YM_LARGOS.bandera[i]} 🚩)`, c: t })) },
     { clave: "mapa", etiqueta: "Mapa", por: "nacht", si: o => o.variante === "zombis",
-      valores: Object.keys(YM_MAPAS).map(v => ({ v, t: YM_MAPAS[v] })) }
+      valores: Object.keys(YM_MAPAS).map(v => ({ v, t: YM_MAPAS[v], c: { nacht: "Nacht", kino: "Kino", nuketown: "Nuketown", riese: "Der Riese", pueblo: "Pueblo" }[v] })) }
   ],
   /* Gato: la variante, no `modo` (las reglas lo restringen). */
   gato: [{ clave: "variante", etiqueta: "Modo", por: "clasico",
-    valores: Object.keys(GT_VARIANTES).map(v => ({ v, t: GT_VARIANTES[v] })) }],
+    valores: Object.keys(GT_VARIANTES).map(v => ({ v, t: GT_VARIANTES[v], c: { clasico: "Clásico", super: "Super Gato" }[v] })) }],
   clue: [{ clave: "cupo", etiqueta: "Detectives", por: 4, valores: cupos("clue") }],
   /* Boxhead: el cupo es cuántos caben; la partida arranca con los que
      hayan entrado (en cooperativo, incluso uno solo), y cuántos son
@@ -268,7 +268,7 @@ const OPCIONES = {
       valores: BX_METAS.map(n => ({ v: n, t: n + " bajas (" + 2 * n + " por equipos)", c: String(n) })) },
     /* Un mutador cambia una regla de la sala (Fase 3.5); 0 es ninguno (el vestíbulo lee "" como 0). */
     { clave: "mut", etiqueta: "Mutador", por: 0, avanzada: true,
-      valores: [{ v: 0, t: "Ninguno" }, ...Object.keys(BX_MUTADORES).map(v => ({ v, t: BX_MUTADORES[v] }))] }
+      valores: [{ v: 0, t: "Ninguno" }, ...Object.keys(BX_MUTADORES).map(v => ({ v, t: BX_MUTADORES[v], c: { sangre: "Sangre", cristal: "Cristal", veloz: "Veloz", municion: "Munición", blindados: "Blindados" }[v] }))] }
   ],
   /* PRO HERO: solo cuántos caben; la canción se elige dentro de la sala. */
   hero: [{ clave: "cupo", etiqueta: "Jugadores", por: 4, valores: cupos("hero") }],
@@ -424,6 +424,50 @@ const RAPIDAS = {
     { id: "rapido", ico: "⚡", nombre: "Rápido", desc: "Turnos de 30 s, 3 rondas", ops: { tiempo: 30, rondas: 3, acumula: 0 } },
     { id: "normal", ico: "🩲", nombre: "Normal", desc: "Turnos de 45 s, sin fin", ops: { tiempo: 45, rondas: 0, acumula: 0 } },
     { id: "aguante", ico: "⏳", nombre: "Aguante", desc: "El tiempo se acumula", ops: { tiempo: 45, rondas: 0, acumula: 1 } }
+  ],
+  /* Un juego de una sola perilla (UNO, Flip 7) recibe igual sus rápidas:
+     el botón dice el nombre de la versión y la tarjeta qué la hace
+     distinta, que es lo que no sabe quien nunca la jugó. */
+  uno: [
+    { id: "clasico", ico: "🃏", nombre: "Clásico", desc: "El de la caja, de siempre", ops: { modo: "clasico" } },
+    { id: "nomercy", ico: "💀", nombre: "No Mercy", desc: "+10, ruleta y fuera con 25", ops: { modo: "nomercy" } },
+    { id: "nomercyx", ico: "☠️", nombre: "No Mercy+", desc: "No Mercy con la expansión", ops: { modo: "nomercyx" } },
+    { id: "allwild", ico: "🌈", nombre: "All Wild", desc: "Todas las cartas son comodín", ops: { modo: "allwild" } },
+    { id: "liar", ico: "🤥", nombre: "Liar's", desc: "Boca abajo: se vale mentir", ops: { modo: "liar" } }
+  ],
+  /* El Topo: lo que cambia el ritmo son las tareas. Los dos topos no van
+     en ninguna: solo valen con siete o más, y con menos `sana` las
+     devolvería a uno y la rápida no saldría marcada nunca. */
+  topo: [
+    { id: "rapida", ico: "⚡", nombre: "Rápida", desc: "3 tareas por técnico", ops: { tareas: 3 } },
+    { id: "normal", ico: "🔧", nombre: "Normal", desc: "5 tareas por técnico", ops: { tareas: 5 } },
+    { id: "larga", ico: "🕵️", nombre: "Larga", desc: "7 tareas: más tiempo al topo", ops: { tareas: 7 } }
+  ],
+  flip7: [
+    { id: "normal", ico: "🎴", nombre: "Normal", desc: "La caja de 94 cartas", ops: { modo: "normal" } },
+    { id: "venganza", ico: "😈", nombre: "Vengeance", desc: "Robos, cambios y cartas negativas", ops: { modo: "venganza" } },
+    { id: "super", ico: "🔥", nombre: "Super Vengeance", desc: "Vengeance con los 14 y más cartas", ops: { modo: "super" } }
+  ],
+  yemas: [
+    { id: "todos", ico: "🔫", nombre: "Todos contra todos", desc: "El primero a 15 bajas", ops: { variante: "todos", largo: 1 } },
+    { id: "equipos", ico: "🤝", nombre: "Equipos", desc: "Dos equipos, a 30 bajas", ops: { variante: "equipos", largo: 1 } },
+    { id: "bandera", ico: "🚩", nombre: "Bandera", desc: "Captura 3 banderas", ops: { variante: "bandera", largo: 1 } },
+    { id: "zombis", ico: "🧟", nombre: "Zombis", desc: "Juntos contra las oleadas", ops: { variante: "zombis" } }
+  ],
+  /* Boxhead: el mapa queda libre (es gusto, no estilo de juego). */
+  boxhead: [
+    { id: "coop", ico: "🤝", nombre: "Cooperativo", desc: "Juntos contra la horda", ops: { variante: "coop", mut: 0 } },
+    { id: "versus", ico: "⚔️", nombre: "Versus", desc: "Todos contra todos, a 10 bajas", ops: { variante: "versus", meta: 10, mut: 0 } },
+    { id: "infectado", ico: "🦠", nombre: "Infectado", desc: "Quien cae se contagia; aguanta 3 min", ops: { variante: "infectado", mut: 0 } },
+    { id: "jefes", ico: "👹", nombre: "Jefes", desc: "Un jefe por nivel, en equipo", ops: { variante: "jefes", mut: 0 } }
+  ],
+  /* Pokémon: 22 formatos en una lista; las rápidas son los cuatro que
+     piden casi todos. */
+  pokemon: [
+    { id: "ou", ico: "🏆", nombre: "Competitivo", desc: "Gen 9 OU, con tu equipo", ops: { formato: "gen9ou" } },
+    { id: "azar", ico: "🎲", nombre: "Al azar", desc: "Random Battle: equipo sorteado", ops: { formato: "gen9randombattle" } },
+    { id: "libre", ico: "🕊️", nombre: "Libre", desc: "Sin reglas de tier", ops: { formato: "gen9customgame" } },
+    { id: "lc", ico: "🐣", nombre: "Little Cup", desc: "Solo Pokémon bebés, nivel 5", ops: { formato: "gen9lc" } }
   ]
 };
 

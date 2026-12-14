@@ -318,7 +318,11 @@ still sends its value, which the engine ignores, and a value that stops applying
 (`sana`). `avanzada` folds it into «Más ajustes». `RAPIDAS[juego]` are the quick setups on top: they set only the keys
 they name (never `cupo`), the one matching the current values is marked, otherwise «✎ Personalizada». The choice is
 stored per game in `localStorage` `jg.ops.<juego>`, so the next room starts like the last. Tests read `OPCIONES` as
-text from `juegos-main.js` (basta, mkw): keep the table there.
+text from `juegos-main.js` (basta, mkw, `rapidas`): keep the table there. `tests/rapidas.test.cjs` checks that every
+quick setup names real keys and values, never `cupo`, and comes out marked once picked (a value another option's `si`
+can veto, like El Topo's second topo, must stay out of a preset), and that no row falls back to a `<select>` unless it
+has too many values for buttons (`ajedrez/ritmo`, `boxhead/mapa`, `pokemon/formato`): give a new row its short `c`.
+Games whose only option is `cupo` (Tetris, Presidente, Spicy, Clue, PRO HERO, BT3) cannot have presets.
 
 ## More detail: `salon-detalle.md`
 
