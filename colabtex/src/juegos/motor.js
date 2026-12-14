@@ -8776,8 +8776,12 @@ export const BA_PROPIAS = [1, 2, 3, 4];
 export const BA_CUANTOS = [5, 6, 8, 10, 12];
 export const BA_RONDAS = [3, 5, 7, 10];
 export const BA_TIEMPOS = [60, 90, 120, 180, 0];   // 0: sin reloj (solo ¡Basta! o «terminé», con tope BA_TOPE_MS)
-export const BA_CIERRES = { basta10: "¡Basta! y 10 s para el resto", basta3: "¡Basta! corta al tiro (3 s)", reloj: "Solo el reloj (sin ¡Basta!)" };
-export const BA_GRACIA = { basta10: 10000, basta3: 3000 };
+/* `basta0` corta en el acto: el plazo queda en el ¡Basta! mismo y lo único
+   que se espera es `BA_HOLGURA_ESCRIBIR`, para que llegue la hoja que cada
+   pantalla manda sola al ver el grito. Es el de siempre al abrir una sala
+   (la dueña: «que no existan esos 10 segundos»). */
+export const BA_CIERRES = { basta0: "¡Basta! corta al instante", basta3: "¡Basta! y 3 s para el resto", basta10: "¡Basta! y 10 s para el resto", reloj: "Solo el reloj (sin ¡Basta!)" };
+export const BA_GRACIA = { basta0: 0, basta3: 3000, basta10: 10000 };
 export const BA_JUECES = { mayoria: "Vota la mayoría", anfitrion: "Decide el anfitrión", libre: "Sin objeciones (todo vale)" };
 export const BA_LETRAS = { faciles: "Sin K, Ñ, Q, W, X, Y, Z", todas: "Todas (menos la Ñ)" };
 export const BA_PUNTAJES = { clasico: "Clásico: 20 · 10 · 5", simple: "Simple: 10 · 5" };
@@ -8823,7 +8827,7 @@ export function ajustesBasta(p) {
     temas: baDe(BA_TEMAS_MODOS, p.temas, "clasicos"), propias: baNum(BA_PROPIAS, p.propias, 2),
     cuantos: baNum(BA_CUANTOS, p.cuantos, 8), rondas: baNum(BA_RONDAS, p.rondas, 5),
     tiempo: BA_TIEMPOS.includes(Number(p.tiempo)) ? Number(p.tiempo) : 120,
-    cierre: baDe(BA_CIERRES, p.cierre, "basta10"), juez: baDe(BA_JUECES, p.juez, "mayoria"),
+    cierre: baDe(BA_CIERRES, p.cierre, "basta0"), juez: baDe(BA_JUECES, p.juez, "mayoria"),
     letras: baDe(BA_LETRAS, p.letras, "faciles"), puntaje: baDe(BA_PUNTAJES, p.puntaje, "clasico"),
     charla: baNum(BA_CHARLAS, p.charla, 120)
   };

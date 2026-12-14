@@ -164,6 +164,11 @@ const cupoMin = k => Math.max(2, JUEGOS[k].minimo);
 const cupos = k => Array.from({ length: JUEGOS[k].cupo - cupoMin(k) + 1 },
   (_, i) => ({ v: cupoMin(k) + i, t: cupoMin(k) + i + " jugadores" }));
 
+/* Cada opción: `{clave, etiqueta, por, valores:[{v, t, c?, si?}], si?, avanzada?, ayuda?, oculta?}`.
+   El salón (`salon.js`, «las opciones de la sala») elige el control: `c`
+   es el texto corto de su botón y `t` el largo (título, Discord); `si(ops)`
+   esconde la opción —o un valor— cuando no afecta a lo ya elegido;
+   `avanzada` la pliega en «Más ajustes». */
 const OPCIONES = {
   /* En el ajedrez lo único que se elige es el color de quien abre; «al
      azar» lo decide la semilla de la sala, que nadie controla. */
@@ -176,7 +181,7 @@ const OPCIONES = {
   cuadritos: [
     { clave: "cupo", etiqueta: "Jugadores", valores: cupos("cuadritos") },
     { clave: "lado", etiqueta: "Tablero", por: TAMANOS.mediano.lado,
-      valores: Object.keys(TAMANOS).map(k => ({ v: TAMANOS[k].lado, t: etiquetaTamano(k) })) }
+      valores: Object.keys(TAMANOS).map(k => ({ v: TAMANOS[k].lado, t: etiquetaTamano(k), c: TAMANOS[k].nombre })) }
   ],
   worms: [
     { clave: "cupo", etiqueta: "Cuadrillas", valores: cupos("worms") },
@@ -184,7 +189,7 @@ const OPCIONES = {
       { v: "substation", t: "Valle del reactor" }, { v: "alpine", t: "Cordillera Boreal" },
       { v: "desert", t: "Desierto de cobre" }, { v: "tidal", t: "Puerto de tormenta" }] },
     { clave: "escuadra", etiqueta: "Robots por cuadrilla", por: 4,
-      valores: [2, 3, 4, 6].map(n => ({ v: n, t: n + " robots" })) },
+      valores: [2, 3, 4, 6].map(n => ({ v: n, t: n + " robots", c: String(n) })) },
     { clave: "tiempo", etiqueta: "Tiempo por turno", por: 45,
       valores: [30, 45, 60].map(n => ({ v: n, t: n + " s" })) }
   ],
@@ -206,11 +211,11 @@ const OPCIONES = {
   uno: [
     { clave: "cupo", etiqueta: "Jugadores", valores: cupos("uno") },
     { clave: "modo", etiqueta: "Versión", por: "clasico",
-      valores: Object.keys(MODOS_UNO).map(v => ({ v, t: MODOS_UNO[v] })) }
+      valores: Object.keys(MODOS_UNO).map(v => ({ v, t: MODOS_UNO[v], c: v === "nomercyx" ? "No Mercy+" : MODOS_UNO[v] })) }
   ],
   /* Catan: de 2 a 6 (con 5 o 6 entra sola la ampliación: isla grande y
      fase especial de construcción), y cada expansión o variante en su
-     propio desplegable. Los campos no son `modo` a propósito: `modo` está
+     propio control. Los campos no son `modo` a propósito: `modo` está
      en la lista blanca de las reglas, y estos van por `$otro`. El
      primer valor de cada lista es el de siempre, que es el que queda
      elegido — `por: 0` se leería como «sin valor por omisión». */
@@ -218,10 +223,10 @@ const OPCIONES = {
     { clave: "cupo", etiqueta: "Jugadores", por: 4, valores: cupos("catan") },
     { clave: "exp", etiqueta: "Expansión", por: "base",
       valores: Object.keys(CT_EXPANSIONES).map(v => ({ v, t: CT_EXPANSIONES[v] })) },
-    { clave: "baraja", etiqueta: "Dados", valores: [{ v: 0, t: "Dos dados" }, { v: 1, t: "Baraja de eventos" }] },
-    { clave: "amable", etiqueta: "Ladrón", valores: [{ v: 0, t: "Normal" }, { v: 1, t: "Amistoso" }] },
-    { clave: "puerto", etiqueta: "Puertos", valores: [{ v: 0, t: "Normales" }, { v: 1, t: "Maestro del puerto" }] },
-    { clave: "largo", etiqueta: "Partida", valores: [{ v: 0, t: "Estándar" }, { v: -2, t: "Corta (−2 puntos)" }, { v: 2, t: "Larga (+2 puntos)" }] }
+    { clave: "baraja", etiqueta: "Dados", avanzada: true, valores: [{ v: 0, t: "Dos dados" }, { v: 1, t: "Baraja de eventos", c: "Baraja" }] },
+    { clave: "amable", etiqueta: "Ladrón", avanzada: true, valores: [{ v: 0, t: "Normal" }, { v: 1, t: "Amistoso" }] },
+    { clave: "puerto", etiqueta: "Puertos", avanzada: true, valores: [{ v: 0, t: "Normales" }, { v: 1, t: "Maestro del puerto", c: "Maestro" }] },
+    { clave: "largo", etiqueta: "Partida", valores: [{ v: 0, t: "Estándar" }, { v: -2, t: "Corta (−2 puntos)", c: "Corta" }, { v: 2, t: "Larga (+2 puntos)", c: "Larga" }] }
   ],
   /* En el Presidente el cupo es cuántos se sientan a la mesa a la vez:
      la sala admite a más, que esperan a que alguien se levante. */
@@ -233,15 +238,15 @@ const OPCIONES = {
   yemas: [
     { clave: "cupo", etiqueta: "Jugadores", por: 4, valores: cupos("yemas") },
     { clave: "variante", etiqueta: "Modo", por: "todos",
-      valores: Object.keys(YM_VARIANTES).map(v => ({ v, t: YM_VARIANTES[v] })) },
-    /* La meta depende del modo (bajas, bajas del equipo o banderas), y un
-       desplegable no puede cambiar sus opciones según otro: se elige el
-       largo y el motor lo traduce con `YM_LARGOS`. */
-    { clave: "largo", etiqueta: "Partida", por: 1,
+      valores: Object.keys(YM_VARIANTES).map(v => ({ v, t: YM_VARIANTES[v], c: { todos: "Todos", equipos: "Equipos", bandera: "Bandera", zombis: "Zombis" }[v] })) },
+    /* La meta depende del modo (bajas, bajas del equipo o banderas): se
+       elige el largo y el motor lo traduce con `YM_LARGOS`; la ayuda lo
+       dice en números. En zombis no hay meta. */
+    { clave: "largo", etiqueta: "Partida", por: 1, si: o => o.variante !== "zombis",
+      ayuda: o => { const n = (YM_LARGOS[o.variante] || YM_LARGOS.todos)[o.largo]; return o.variante === "bandera" ? `Gana quien capture ${n} ${n === 1 ? "bandera" : "banderas"}.` : o.variante === "equipos" ? `Gana el equipo que llegue a ${n} bajas.` : `Gana quien llegue a ${n} bajas.`; },
       valores: ["Corta", "Normal", "Larga"].map((t, i) => ({ v: i,
-        t: `${t} (${YM_LARGOS.todos[i]} / ${YM_LARGOS.equipos[i]} bajas, ${YM_LARGOS.bandera[i]} 🚩)` })) },
-    /* El mapa solo cuenta en zombis; en las otras variantes se ignora. */
-    { clave: "mapa", etiqueta: "Mapa (zombis)", por: "nacht",
+        t: `${t} (${YM_LARGOS.todos[i]} / ${YM_LARGOS.equipos[i]} bajas, ${YM_LARGOS.bandera[i]} 🚩)`, c: t })) },
+    { clave: "mapa", etiqueta: "Mapa", por: "nacht", si: o => o.variante === "zombis",
       valores: Object.keys(YM_MAPAS).map(v => ({ v, t: YM_MAPAS[v] })) }
   ],
   /* Gato: la variante, no `modo` (las reglas lo restringen). */
@@ -254,24 +259,23 @@ const OPCIONES = {
   boxhead: [
     { clave: "cupo", etiqueta: "Jugadores", por: 4, valores: cupos("boxhead") },
     { clave: "variante", etiqueta: "Modo", por: "coop",
-      valores: Object.keys(BX_VARIANTES).map(v => ({ v, t: BX_VARIANTES[v] })) },
+      valores: Object.keys(BX_VARIANTES).map(v => ({ v, t: BX_VARIANTES[v], c: { coop: "Coop", versus: "Versus", equipos: "Equipos", infectado: "Infectado", jefes: "Jefes" }[v] })) },
     { clave: "mapa", etiqueta: "Mapa", por: "patio",
       valores: Object.keys(BX_MAPAS).map(v => ({ v, t: BX_MAPAS[v] })) },
     /* La meta solo cuenta en versus: bajas para ganar (por equipos, el doble, para el equipo). */
-    { clave: "meta", etiqueta: "Bajas para ganar (versus)", por: BX_METAS[1],
-      valores: BX_METAS.map(n => ({ v: n, t: n + " bajas (" + 2 * n + " por equipos)" })) },
+    { clave: "meta", etiqueta: "Bajas para ganar", por: BX_METAS[1], si: o => o.variante === "versus" || o.variante === "equipos",
+      ayuda: o => o.variante === "equipos" ? `Por equipos se cuenta el doble: ${2 * o.meta} bajas para el equipo.` : "",
+      valores: BX_METAS.map(n => ({ v: n, t: n + " bajas (" + 2 * n + " por equipos)", c: String(n) })) },
     /* Un mutador cambia una regla de la sala (Fase 3.5); 0 es ninguno (el vestíbulo lee "" como 0). */
-    { clave: "mut", etiqueta: "Mutador", por: 0,
+    { clave: "mut", etiqueta: "Mutador", por: 0, avanzada: true,
       valores: [{ v: 0, t: "Ninguno" }, ...Object.keys(BX_MUTADORES).map(v => ({ v, t: BX_MUTADORES[v] }))] }
   ],
-  /* Tulones: `tiempo` son los segundos de cada turno y `rondas` 0 es sin fin
-     (gana el último en pie). Ninguno es `modo`. */
   /* PRO HERO: solo cuántos caben; la canción se elige dentro de la sala. */
   hero: [{ clave: "cupo", etiqueta: "Jugadores", por: 4, valores: cupos("hero") }],
   /* BT3: el formato es el cupo. Dos es un duelo; más es un torneo de eliminación directa (redTorneoBt3), que
      el organizador empieza cuando están todos. */
   bt3: [{ clave: "cupo", etiqueta: "Formato", por: 2, valores: [
-    { v: 2, t: "Duelo (1 contra 1)" }, { v: 4, t: "Torneo, hasta 4" }, { v: 8, t: "Torneo, hasta 8" }] }],
+    { v: 2, t: "Duelo (1 contra 1)", c: "Duelo" }, { v: 4, t: "Torneo, hasta 4", c: "Torneo de 4" }, { v: 8, t: "Torneo, hasta 8", c: "Torneo de 8" }] }],
   /* Mario Kart Wii: SOLO el modo de la sala (pedido del dueño, 2026-10-19: «al abrir sala, no cuántas personas: los
      modos»): copa o playlist (redMkw: MKW_MODOS), sin el Wi-Fi del juego. Caben 4 (cada piloto es un jugador de
      verdad en todas las consolas; la CPU completa los 12). Se guarda como `estilo` (las reglas de Firebase reservan
@@ -279,37 +283,37 @@ const OPCIONES = {
      El cupo no se pregunta (el dueño, 2026-10-20: «por defecto es para el número máximo de jugadores»): toda sala
      nace con el máximo (oculta: la ficha no la muestra, pero va al crearla; sin ella cupoDe la dejaba en 2). */
   mkw: [{ clave: "cupo", etiqueta: "Pilotos", por: JUEGOS.mkw.cupo, oculta: true, valores: [{ v: JUEGOS.mkw.cupo, t: JUEGOS.mkw.cupo + " pilotos" }] },
-    { clave: "estilo", etiqueta: "Modo", por: "copa", valores: [
-      { v: "copa", t: "Modo copa (una copa del juego, 4 carreras con puntos)" }, { v: "playlist", t: "Modo playlist (una lista de pistas, con sugerencias)" }] }],
+    { clave: "estilo", etiqueta: "Modo", por: "copa", ayuda: o => o.estilo === "copa" ? "Una copa del juego: 4 carreras con puntos." : "Una lista de pistas, con sugerencias.", valores: [
+      { v: "copa", t: "Modo copa (una copa del juego, 4 carreras con puntos)", c: "Copa" }, { v: "playlist", t: "Modo playlist (una lista de pistas, con sugerencias)", c: "Playlist" }] }],
   /* HaxBall: cuántos caben, a cuántos goles y en qué cancha. Los equipos se
      eligen en el vestíbulo de la sala y el anfitrión arranca desde dos. */
   haxball: [
     { clave: "cupo", etiqueta: "Jugadores", por: 8, valores: cupos("haxball") },
     { clave: "meta", etiqueta: "Goles para ganar", por: HB_METAS[1],
-      valores: HB_METAS.map(n => ({ v: n, t: n + " goles" })) },
+      valores: HB_METAS.map(n => ({ v: n, t: n + " goles", c: String(n) })) },
     { clave: "mapa", etiqueta: "Cancha", por: "clasica",
       valores: Object.keys(HB_CANCHAS).map(v => ({ v, t: HB_CANCHAS[v] })) },
     /* Minutos de juego; al acabarse gana quien va arriba y, empatados, gol de oro. */
     { clave: "tiempo", etiqueta: "Tiempo límite", por: 0,
       valores: HB_TIEMPOS.map(v => ({ v, t: v ? v + " min" : "Sin límite" })) },
-    { clave: "sprint", etiqueta: "Sprint (Shift)", por: 1, valores: [{ v: 1, t: "Activado" }, { v: 0, t: "Desactivado" }] }
+    { clave: "sprint", etiqueta: "Sprint (Shift)", por: 1, avanzada: true, valores: [{ v: 1, t: "Activado" }, { v: 0, t: "Desactivado" }] }
   ],
+  /* Tulones: `tiempo` son los segundos de cada turno y `rondas` 0 es sin fin
+     (gana el último en pie). Ninguno es `modo`. */
   tulones: [
     { clave: "cupo", etiqueta: "Jugadores", por: 4, valores: cupos("tulones") },
     { clave: "tiempo", etiqueta: "Turno", por: 45, valores: TL_TIEMPOS.map(v => ({ v, t: v + " s" })) },
     { clave: "rondas", etiqueta: "Rondas", valores: TL_RONDAS.map(v => ({ v, t: v ? String(v) : "Sin fin" })) },
     /* Cada ronda nueva suma un segundo por cada otro jugador en pie. */
-    { clave: "acumula", etiqueta: "Tiempo", valores: [{ v: 0, t: "Fijo" }, { v: 1, t: "Se acumula cada ronda" }] }
+    { clave: "acumula", etiqueta: "Tiempo", valores: [{ v: 0, t: "Fijo" }, { v: 1, t: "Se acumula cada ronda", c: "Se acumula" }] }
   ],
-  /* Memazo: de dónde salen las plantillas (`fuente`, no `modo`), cuántas
-     rondas y cuánto se tiene para escribir cada meme. */
   /* Pool 8: uno contra uno (`cupo` 2) o dos contra dos (`cupo` 4). En
      parejas el anfitrión juega con quien entre en el puesto elegido; en
      uno contra uno `pareja` no se usa. `guia` es la línea de puntería. */
   pool: [
     { clave: "cupo", etiqueta: "Formato", valores: [{ v: 2, t: "1 contra 1" }, { v: 4, t: "2 contra 2" }] },
-    { clave: "guia", etiqueta: "Línea guía", valores: [{ v: 1, t: "Con línea guía" }, { v: 0, t: "Sin línea guía" }] },
-    { clave: "pareja", etiqueta: "Mi compañero (solo 2 contra 2)", valores: [{ v: 1, t: "El primero que entre" }, { v: 2, t: "El segundo que entre" }, { v: 3, t: "El tercero que entre" }] }
+    { clave: "guia", etiqueta: "Línea guía", valores: [{ v: 1, t: "Con línea guía", c: "Con línea" }, { v: 0, t: "Sin línea guía", c: "Sin línea" }] },
+    { clave: "pareja", etiqueta: "Mi compañero", si: o => Number(o.cupo) === 4, valores: [{ v: 1, t: "El primero que entre", c: "El 1.º" }, { v: 2, t: "El segundo que entre", c: "El 2.º" }, { v: 3, t: "El tercero que entre", c: "El 3.º" }] }
   ],
   /* Type Race: lo mismo que se elige en la práctica, más cómo se acaba.
      Ninguna clave es `modo`. El libre siempre va con reloj
@@ -317,45 +321,110 @@ const OPCIONES = {
   typerace: [
     { clave: "cupo", etiqueta: "Corredores", por: 4, valores: cupos("typerace") },
     { clave: "idioma", etiqueta: "Idioma", por: "es", valores: [{ v: "es", t: "Español" }, { v: "en", t: "English" }] },
-    { clave: "acentos", etiqueta: "Tildes (español)", por: 1, valores: [{ v: 1, t: "Con tildes" }, { v: 0, t: "Sin tildes" }] },
-    { clave: "texto", etiqueta: "Texto", por: "palabras", valores: Object.keys(TR_TEXTOS).map(v => ({ v, t: TR_TEXTOS[v] })) },
-    { clave: "largo", etiqueta: "Largo", por: 50, valores: TR_LARGOS.map(v => ({ v, t: v ? v + " palabras" : "Libre (hasta el tiempo)" })) },
-    { clave: "final", etiqueta: "Final", por: "todos", valores: Object.keys(TR_FINALES).map(v => ({ v, t: TR_FINALES[v] })) },
-    { clave: "tiempo", etiqueta: "Límite de tiempo", por: 120, valores: TR_TIEMPOS.map(v => ({ v, t: v < 60 ? v + " s" : v / 60 + " min" })) }
+    { clave: "acentos", etiqueta: "Tildes", por: 1, si: o => o.idioma === "es", valores: [{ v: 1, t: "Con tildes" }, { v: 0, t: "Sin tildes" }] },
+    { clave: "texto", etiqueta: "Texto", por: "palabras", valores: Object.keys(TR_TEXTOS).map(v => ({ v, t: TR_TEXTOS[v], c: { palabras: "Palabras", frases: "Frases", cuentos: "Cuentos" }[v] })) },
+    { clave: "largo", etiqueta: "Largo", por: 50, valores: TR_LARGOS.map(v => ({ v, t: v ? v + " palabras" : "Libre (hasta el tiempo)", c: v ? String(v) : "Libre" })) },
+    { clave: "final", etiqueta: "Final", por: "todos", si: o => Number(o.largo) !== 0,
+      valores: Object.keys(TR_FINALES).map(v => ({ v, t: TR_FINALES[v], c: { todos: "Todos llegan", primero: "Al primero", tiempo: "Con tiempo" }[v] })) },
+    { clave: "tiempo", etiqueta: "Límite de tiempo", por: 120, si: o => o.final === "tiempo" || Number(o.largo) === 0,
+      valores: TR_TIEMPOS.map(v => ({ v, t: v < 60 ? v + " s" : v / 60 + " min" })) }
   ],
-  /* Basta: muchas perillas a propósito (la dueña: «hartas configuraciones»).
-     Ninguna clave es `modo`; `temas` dice de dónde salen los temas y
-     `propias`/`cuantos` solo cuentan en su modo. */
+  /* Basta: muchas perillas a propósito (la dueña: «hartas configuraciones»),
+     pero con configuraciones rápidas arriba y lo menos usado plegado.
+     Ninguna clave es `modo`; `propias` solo se ve si cada uno propone y
+     `cuantos` con clásicos o al azar. Sin reloj no se ofrece «Solo el reloj». */
   basta: [
     { clave: "cupo", etiqueta: "Jugadores", por: 6, valores: cupos("basta") },
-    { clave: "temas", etiqueta: "Temas", por: "clasicos", valores: Object.keys(BA_TEMAS_MODOS).map(v => ({ v, t: BA_TEMAS_MODOS[v] })) },
-    { clave: "propias", etiqueta: "Temas por jugador (si cada uno propone)", por: 2, valores: BA_PROPIAS.map(v => ({ v, t: v + (v > 1 ? " temas" : " tema") })) },
-    { clave: "cuantos", etiqueta: "Cuántos temas (clásicos o al azar)", por: 8, valores: BA_CUANTOS.map(v => ({ v, t: v + " temas" })) },
-    { clave: "rondas", etiqueta: "Rondas (letras)", por: 5, valores: BA_RONDAS.map(v => ({ v, t: v + " rondas" })) },
-    { clave: "tiempo", etiqueta: "Tiempo por ronda", por: 120, valores: BA_TIEMPOS.map(v => ({ v, t: v ? (v < 120 ? v + " s" : v / 60 + " min") : "Sin reloj" })) },
-    { clave: "cierre", etiqueta: "Cómo se corta", por: "basta10", valores: Object.keys(BA_CIERRES).map(v => ({ v, t: BA_CIERRES[v] })) },
-    { clave: "juez", etiqueta: "Quién revisa", por: "mayoria", valores: Object.keys(BA_JUECES).map(v => ({ v, t: BA_JUECES[v] })) },
-    { clave: "puntaje", etiqueta: "Puntaje", por: "clasico", valores: Object.keys(BA_PUNTAJES).map(v => ({ v, t: BA_PUNTAJES[v] })) },
-    { clave: "letras", etiqueta: "Letras", por: "faciles", valores: Object.keys(BA_LETRAS).map(v => ({ v, t: BA_LETRAS[v] })) },
-    { clave: "charla", etiqueta: "Charla al final", por: 120, valores: BA_CHARLAS.map(v => ({ v, t: v < 60 ? v + " s" : v / 60 + " min para leer y comentar" })) }
+    { clave: "temas", etiqueta: "Temas", por: "clasicos",
+      ayuda: o => ({ clasicos: "Nombre, Animal, País o ciudad…: los de siempre. El anfitrión puede cambiarlos.", anfitrion: "El anfitrión arma la lista antes de empezar.", cada: "Cada jugador propone los suyos y todos ven la lista.", azar: "Sorteados del banco de temas. El anfitrión puede cambiarlos." })[o.temas],
+      valores: Object.keys(BA_TEMAS_MODOS).map(v => ({ v, t: BA_TEMAS_MODOS[v], c: { clasicos: "Clásicos", anfitrion: "Anfitrión", cada: "Cada uno", azar: "Al azar" }[v] })) },
+    { clave: "propias", etiqueta: "Temas por jugador", por: 2, si: o => o.temas === "cada", valores: BA_PROPIAS.map(v => ({ v, t: v + (v > 1 ? " temas" : " tema"), c: String(v) })) },
+    { clave: "cuantos", etiqueta: "Cuántos temas", por: 8, si: o => o.temas === "clasicos" || o.temas === "azar", valores: BA_CUANTOS.map(v => ({ v, t: v + " temas", c: String(v) })) },
+    { clave: "rondas", etiqueta: "Rondas (letras)", por: 5, valores: BA_RONDAS.map(v => ({ v, t: v + " rondas", c: String(v) })) },
+    { clave: "tiempo", etiqueta: "Tiempo por ronda", por: 120, valores: BA_TIEMPOS.map(v => ({ v, t: v ? (v < 120 ? v + " s" : v / 60 + " min") : "Sin reloj", c: v ? (v % 60 ? (v / 60 | 0) + ":" + String(v % 60).padStart(2, "0") : v / 60 + " min") : "Sin reloj" })) },
+    { clave: "cierre", etiqueta: "Al gritar ¡Basta!", por: "basta0",
+      ayuda: o => ({ basta0: "Quien llena todo grita ¡Basta! y la ronda se corta en el acto.", basta3: "Al gritar ¡Basta!, los demás tienen 3 segundos.", basta10: "Al gritar ¡Basta!, los demás tienen 10 segundos.", reloj: "Sin ¡Basta!: la ronda dura lo que marque el reloj (o hasta que todos terminen)." })[o.cierre],
+      valores: Object.keys(BA_CIERRES).map(v => ({ v, t: BA_CIERRES[v], c: { basta0: "Al instante", basta3: "+3 s", basta10: "+10 s", reloj: "Solo reloj" }[v], si: v === "reloj" ? (o => Number(o.tiempo) !== 0) : undefined })) },
+    { clave: "juez", etiqueta: "Quién revisa", por: "mayoria", avanzada: true, valores: Object.keys(BA_JUECES).map(v => ({ v, t: BA_JUECES[v], c: { mayoria: "La mayoría", anfitrion: "El anfitrión", libre: "Todo vale" }[v] })) },
+    { clave: "puntaje", etiqueta: "Puntaje", por: "clasico", avanzada: true, valores: Object.keys(BA_PUNTAJES).map(v => ({ v, t: BA_PUNTAJES[v], c: { clasico: "Clásico 20·10·5", simple: "Simple 10·5" }[v] })) },
+    { clave: "letras", etiqueta: "Letras", por: "faciles", avanzada: true, ayuda: o => o.letras === "faciles" ? "Sin K, Ñ, Q, W, X, Y ni Z." : "Todo el abecedario menos la Ñ.",
+      valores: Object.keys(BA_LETRAS).map(v => ({ v, t: BA_LETRAS[v], c: { faciles: "Sin las difíciles", todas: "Todas" }[v] })) },
+    { clave: "charla", etiqueta: "Charla al final", por: 120, avanzada: true, valores: BA_CHARLAS.map(v => ({ v, t: v < 60 ? v + " s" : v / 60 + " min para leer y comentar", c: v / 60 + " min" })) }
   ],
   /* El Topo: cuántos topos (dos solo cuentan con siete o más: `toposTp`)
      y cuántas tareas (estaciones del mapa) tiene cada técnico. */
   topo: [
     { clave: "cupo", etiqueta: "Jugadores", por: 6, valores: cupos("topo") },
-    { clave: "topos", etiqueta: "Topos", por: 1, valores: [{ v: 1, t: "Un topo" }, { v: 2, t: "Dos topos (con 7 o más)" }] },
-    { clave: "tareas", etiqueta: "Tareas por técnico", por: 5, valores: TP_TAREAS.map(v => ({ v, t: v + " tareas" + (v === 3 ? " (corta)" : v === 7 ? " (larga)" : "") })) }
+    { clave: "topos", etiqueta: "Topos", por: 1, valores: [{ v: 1, t: "Un topo", c: "Uno" }, { v: 2, t: "Dos topos (con 7 o más)", c: "Dos", si: o => Number(o.cupo) >= 7 }] },
+    { clave: "tareas", etiqueta: "Tareas por técnico", por: 5, valores: TP_TAREAS.map(v => ({ v, t: v + " tareas" + (v === 3 ? " (corta)" : v === 7 ? " (larga)" : ""), c: String(v) })) }
   ],
+  /* Memazo: de dónde salen las plantillas (`fuente`, no `modo`), cuántas
+     rondas y cuánto se tiene para escribir cada meme. */
   memazo: [
     { clave: "cupo", etiqueta: "Jugadores", por: 6, valores: cupos("memazo") },
-    { clave: "fuente", etiqueta: "Plantillas", por: "reales", valores: Object.keys(MZ_FUENTES).map(v => ({ v, t: MZ_FUENTES[v] })) },
-    { clave: "rondas", etiqueta: "Rondas", por: 3, valores: MZ_RONDAS.map(v => ({ v, t: v + " rondas" })) },
+    { clave: "fuente", etiqueta: "Plantillas", por: "reales", valores: Object.keys(MZ_FUENTES).map(v => ({ v, t: MZ_FUENTES[v], c: { reales: "Reales", gif: "GIFs", dibujos: "Dibujos" }[v] })) },
+    { clave: "rondas", etiqueta: "Rondas", por: 3, valores: MZ_RONDAS.map(v => ({ v, t: v + " rondas", c: String(v) })) },
     { clave: "tiempo", etiqueta: "Para escribir", por: 90, valores: MZ_TIEMPOS.map(v => ({ v, t: v + " s" })) }
   ],
   /* El formato decide qué equipos valen (el validador de Showdown); se
      guarda como `formato` y no como `modo`, que las reglas restringen. */
   pokemon: [{ clave: "formato", etiqueta: "Formato", por: PK_FORMATO_POR,
     valores: Object.entries(PK_FORMATOS).map(([v, t]) => ({ v, t })) }]
+};
+
+/* Configuraciones rápidas: arriba de las opciones, para no tener que tocar
+   cada perilla. Solo fijan lo que nombran (nunca el cupo: cuánta gente
+   viene no es un estilo de juego); si lo elegido coincide con una, sale
+   marcada, y si no, «Personalizada». */
+const RAPIDAS = {
+  basta: [
+    { id: "clasico", ico: "✋", nombre: "Clásico", desc: "8 temas de siempre, 5 rondas de 2 min",
+      ops: { temas: "clasicos", cuantos: 8, rondas: 5, tiempo: 120, cierre: "basta0", juez: "mayoria", puntaje: "clasico", letras: "faciles", charla: 120 } },
+    { id: "rapido", ico: "⚡", nombre: "Rápido", desc: "6 temas, 3 rondas de 1 min",
+      ops: { temas: "clasicos", cuantos: 6, rondas: 3, tiempo: 60, cierre: "basta0", juez: "mayoria", puntaje: "clasico", letras: "faciles", charla: 60 } },
+    { id: "creativo", ico: "🎨", nombre: "Creativo", desc: "Cada uno propone 2 temas",
+      ops: { temas: "cada", propias: 2, rondas: 5, tiempo: 120, cierre: "basta0", juez: "mayoria", puntaje: "clasico", letras: "faciles", charla: 180 } },
+    { id: "desafio", ico: "🔥", nombre: "Desafío", desc: "10 temas al azar, todas las letras",
+      ops: { temas: "azar", cuantos: 10, rondas: 7, tiempo: 90, cierre: "basta0", juez: "mayoria", puntaje: "clasico", letras: "todas", charla: 120 } }
+  ],
+  ajedrez: [
+    { id: "bala", ico: "⚡", nombre: "Bala", desc: "1 minuto por lado", ops: { ritmo: "1+0" } },
+    { id: "blitz", ico: "🔥", nombre: "Blitz", desc: "3 min + 2 s por jugada", ops: { ritmo: "3+2" } },
+    { id: "rapida", ico: "⏱", nombre: "Rápida", desc: "10 minutos por lado", ops: { ritmo: "10+0" } },
+    { id: "libre", ico: "☕", nombre: "Sin reloj", desc: "Con calma, sin tiempo", ops: { ritmo: "libre" } }
+  ],
+  worms: [
+    { id: "escaramuza", ico: "⚡", nombre: "Escaramuza", desc: "2 robots, turnos de 30 s", ops: { escuadra: 2, tiempo: 30 } },
+    { id: "estandar", ico: "💥", nombre: "Estándar", desc: "4 robots, turnos de 45 s", ops: { escuadra: 4, tiempo: 45 } },
+    { id: "guerra", ico: "☢️", nombre: "Guerra total", desc: "6 robots, turnos de 60 s", ops: { escuadra: 6, tiempo: 60 } }
+  ],
+  catan: [
+    { id: "clasico", ico: "⬢", nombre: "Clásico", desc: "Las reglas de la caja", ops: { exp: "base", baraja: 0, amable: 0, puerto: 0, largo: 0 } },
+    { id: "amistoso", ico: "🤝", nombre: "Amistoso", desc: "Baraja de eventos, ladrón amable", ops: { exp: "base", baraja: 1, amable: 1, puerto: 0, largo: 0 } },
+    { id: "corto", ico: "⚡", nombre: "Partida corta", desc: "Se gana con 2 puntos menos", ops: { exp: "base", baraja: 0, amable: 0, puerto: 0, largo: -2 } },
+    { id: "mar", ico: "⛵", nombre: "Navegantes", desc: "Islas, barcos y piratas", ops: { exp: "mar", baraja: 0, amable: 0, puerto: 0, largo: 0 } }
+  ],
+  haxball: [
+    { id: "rapido", ico: "⚡", nombre: "Rápido", desc: "A 3 goles o 3 minutos", ops: { meta: 3, tiempo: 3 } },
+    { id: "clasico", ico: "⚽", nombre: "Clásico", desc: "A 5 goles, sin límite", ops: { meta: 5, tiempo: 0 } },
+    { id: "largo", ico: "🏆", nombre: "Partidazo", desc: "A 7 goles o 10 minutos", ops: { meta: 7, tiempo: 10 } }
+  ],
+  typerace: [
+    { id: "sprint", ico: "⚡", nombre: "Sprint", desc: "25 palabras, gana el primero", ops: { texto: "palabras", largo: 25, final: "primero" } },
+    { id: "clasica", ico: "⌨", nombre: "Clásica", desc: "50 palabras, llegan todos", ops: { texto: "palabras", largo: 50, final: "todos" } },
+    { id: "frases", ico: "💬", nombre: "Refranes", desc: "Frases con puntuación", ops: { texto: "frases", largo: 50, final: "todos" } },
+    { id: "reloj", ico: "⏱", nombre: "Contrarreloj", desc: "1 minuto: quien escribe más", ops: { largo: 0, final: "tiempo", tiempo: 60 } }
+  ],
+  memazo: [
+    { id: "rapido", ico: "⚡", nombre: "Rápido", desc: "3 rondas de 60 s", ops: { rondas: 3, tiempo: 60 } },
+    { id: "normal", ico: "🖼️", nombre: "Normal", desc: "3 rondas de 90 s", ops: { rondas: 3, tiempo: 90 } },
+    { id: "largo", ico: "🎬", nombre: "Larga", desc: "5 rondas de 2 min", ops: { rondas: 5, tiempo: 120 } }
+  ],
+  tulones: [
+    { id: "rapido", ico: "⚡", nombre: "Rápido", desc: "Turnos de 30 s, 3 rondas", ops: { tiempo: 30, rondas: 3, acumula: 0 } },
+    { id: "normal", ico: "🩲", nombre: "Normal", desc: "Turnos de 45 s, sin fin", ops: { tiempo: 45, rondas: 0, acumula: 0 } },
+    { id: "aguante", ico: "⏳", nombre: "Aguante", desc: "El tiempo se acumula", ops: { tiempo: 45, rondas: 0, acumula: 1 } }
+  ]
 };
 
 /* La pestaña del manual que abre cada sala: la de su variante. */
@@ -2184,8 +2253,9 @@ async function crear(juego, extra) {
    «No Mercy» y no «nomercy». */
 function salaParaDiscord(pid, juego, extra, u) {
   const j = JUEGOS[juego] || {};
-  const opciones = (OPCIONES[juego] || []).filter(o => o.clave !== "cupo").map(o => {
-    const v = extra && extra[o.clave] !== undefined ? extra[o.clave] : (o.por || o.valores[0].v);
+  const todo = Object.assign(porOmision(juego), extra || {});
+  const opciones = (OPCIONES[juego] || []).filter(o => o.clave !== "cupo" && (!o.si || o.si(todo))).map(o => {
+    const v = todo[o.clave];
     const hit = o.valores.find(x => x.v === v);
     return hit ? [o.etiqueta, hit.t] : null;
   }).filter(Boolean);
@@ -3119,7 +3189,7 @@ function armazon() {
    Lo primero del vestíbulo es lo que llegó último, para que quien vuelve
    al salón lo vea sin recorrer el catálogo; justo debajo, la tira de los
    últimos drops de PRODROP. */
-const porOmision = k => Object.fromEntries((OPCIONES[k] || []).map(o => [o.clave, o.por || o.valores[0].v]));
+const porOmision = k => Object.fromEntries((OPCIONES[k] || []).map(o => [o.clave, o.por != null ? o.por : o.valores[0].v]));
 
 /* Lo que se destaca a mano: no siempre lo nuevo es un juego de sala
    (PRODROP es una tienda, Mascotas una crianza), así que la lista se
@@ -3706,6 +3776,7 @@ const salon = crearSalon({
   invitado: () => state.invitado,
   esNuevo: id => nuevosVes.has(id),
   opciones: k => OPCIONES[k] || [],
+  rapidas: k => RAPIDAS[k] || [],
   salasDe: k => salasAbiertas().filter(s => s.juego === k).sort((x, y) => (x.at || 0) - (y.at || 0))
     .map(s => Object.assign({}, s, { nombre: nombreVivo(s.anfitrion, s.nombre) })),
   podioDe: podioHtml,

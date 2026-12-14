@@ -56,15 +56,14 @@ export function crearBasta(ctx) {
     host = donde;
     host.innerHTML = `
       <div class="jg-basta">
-        <div class="jg-barra">
-          <div class="jg-fase" id="baFase"></div>
-          <div class="jg-grow"></div>
+        <div class="jg-ba-cab">
+          <div id="baFase"></div>
+          <div class="jg-ba-asientos" id="baAsientos"></div>
           <div class="jg-ba-reloj" id="baReloj"></div>
         </div>
         <div id="baVoz"></div>
-        <div class="jg-ba-asientos" id="baAsientos"></div>
         <div class="jg-ba-escena" id="baEscena"></div>
-        <div class="jg-pie" id="baPie"></div>
+        <div class="jg-ba-pie" id="baPie"></div>
       </div>`;
     voz.montar(host.querySelector("#baVoz"));
     host.addEventListener("click", alClic);
@@ -301,24 +300,32 @@ export function crearBasta(ctx) {
   function preparaBorrador() {
     if (borrador.r !== est.r) { borrador = { r: est.r, x: est.temas.map(() => "") }; enviado = ""; fallo = ""; }
   }
+  /* La hoja (`.jg-ba-papel`) y, al lado, lo que no se puede perder de
+     vista mientras se escribe o se revisa (`.jg-ba-lado`): la letra, el
+     reloj y el botón. En el escritorio el lado se queda quieto al bajar
+     por la hoja; en el celular es una barra pegada abajo, al alcance del
+     pulgar. */
+  const papel = (html, clase = "") => `<div class="jg-ba-papel${clase ? " " + clase : ""}">${html}</div>`;
   function escenaEscribir() {
     const campos = est.temas.map((t, c) => `<label class="jg-ba-campo">
-        <span translate="no">${esc(t)}</span>
+        <span translate="no" title="${esc(t)}">${esc(t)}</span>
         <input data-c="${c}" maxlength="${BA_LARGO}" value="${esc(borrador.x[c] || "")}" autocomplete="off" autocapitalize="sentences" spellcheck="false" translate="no" placeholder="${esc(est.letra)}…">
         <i class="jg-ba-marca"></i></label>`).join("");
-    const yo = jugadorDe(uid);
-    return `<div class="jg-ba-escribir">
-      <div class="jg-ba-membrete"><span>Nombre: <b translate="no">${esc((yo && yo.nombre) || "Yo")}</b></span><span>Letra: <b>${esc(est.letra)}</b></span><span>Hoja n.º <b>${est.r}</b></span></div>
-      <div class="jg-ba-cabeza"><div class="jg-ba-letra" title="La letra de la ronda">${esc(est.letra)}</div>
-        <div><div class="jg-ba-tit">Ronda ${est.r} de ${est.rondas}</div><div class="jg-ba-sub">Una palabra por tema que empiece con <b>${esc(est.letra)}</b>. ${est.aj.cierre === "reloj" ? "Se cierra con el reloj o cuando todos terminen." : "Cuando tengas todo, ¡grita Basta!"}</div></div></div>
+    const yo = jugadorDe(uid), conBasta = est.aj.cierre !== "reloj";
+    return `<div class="jg-ba-dos">${papel(`<div class="jg-ba-escribir">
+      <div class="jg-ba-membrete"><span>Nombre: <b translate="no">${esc((yo && yo.nombre) || "Yo")}</b></span><span>Letra: <b>${esc(est.letra)}</b></span><span>Hoja n.º <b>${est.r}</b> de ${est.rondas}</span></div>
+      <div class="jg-ba-sub">Una palabra por tema que empiece con <b>${esc(est.letra)}</b>. ${conBasta ? (est.aj.cierre === "basta0" ? "Cuando tengas todo, ¡grita Basta! y la ronda se corta para todos." : "Cuando tengas todo, ¡grita Basta!") : "Se cierra con el reloj o cuando todos terminen."}</div>
       <div class="jg-ba-aviso-basta" id="baAvisoBasta"></div>
       <div class="jg-ba-campos">${campos}</div>
-      <div class="jg-ba-acciones">
-        ${est.aj.cierre !== "reloj" ? `<button class="jg-ba-basta" id="baBasta"><span>¡BASTA!</span></button>` : ""}
-        <button class="btn2" id="baTermine">🏁 Terminé</button>
-        <span class="jg-ba-estado" id="baEstado"></span>
-      </div>
-    </div>`;
+    </div>`, "limpio")}
+    <aside class="jg-ba-lado">
+      <div class="jg-ba-letra grande" title="La letra de la ronda">${esc(est.letra)}</div>
+      <div class="jg-ba-lado-reloj" id="baReloj2"></div>
+      <div class="jg-ba-prog" id="baProg"><span><b>0</b>/${est.temas.length}</span><i><i></i></i></div>
+      ${conBasta ? `<button class="jg-ba-basta" id="baBasta"><span>¡BASTA!</span></button>` : ""}
+      <button class="btn2" id="baTermine">🏁 Terminé</button>
+      <span class="jg-ba-estado" id="baEstado"></span>
+    </aside></div>`;
   }
   function marcaCampos() {
     if (!host) return;
@@ -333,19 +340,28 @@ export function crearBasta(ctx) {
     if (!el) return;
     const llenas = completasBasta(borrador.x.map(s => s.trim()), est.letra);
     const b = host.querySelector("#baBasta"), t = host.querySelector("#baTermine");
-    if (b) { b.disabled = !llenas || !!est.basta || enviando; b.title = llenas ? "Corta la ronda para todos" : "Llena todos los temas con la letra para poder gritarlo"; }
-    if (t) { t.disabled = listo(uid); t.textContent = listo(uid) ? "🏁 Esperando a los demás" : "🏁 Terminé"; }
+    const cerrada = !!est.plazo && ahora() >= est.plazo;
+    if (b) { b.disabled = cerrada || !llenas || !!est.basta || enviando; b.title = llenas ? "Corta la ronda para todos" : "Llena todos los temas con la letra para poder gritarlo"; }
+    if (t) { t.disabled = cerrada || listo(uid); t.textContent = listo(uid) ? "🏁 Esperando a los demás" : "🏁 Terminé"; }
     const cambios = JSON.stringify(borrador.x.map(s => s.trim())) !== enviado;
-    const txt = fallo || (enviando ? "Guardando…" : !borrador.x.some(s => s.trim()) ? "" : cambios ? "✎ Sin guardar" : "✓ Guardado");
+    const txt = fallo || (enviando ? "Guardando…" : cerrada ? "✋ ¡Lápices abajo!" : !borrador.x.some(s => s.trim()) ? "" : cambios ? "✎ Sin guardar" : "✓ Guardado");
     el.classList.toggle("mal", !!fallo);
     if (el.textContent !== txt) el.textContent = txt;
     const llenos = borrador.x.filter(s => s.trim() && conLetraBasta(s, est.letra)).length;
-    const tit = host.querySelector(".jg-ba-escribir .jg-ba-tit");
-    if (tit) { const s = `Ronda ${est.r} de ${est.rondas} · ${llenos}/${est.temas.length}`; if (tit.textContent !== s) tit.textContent = s; }
+    const prog = host.querySelector("#baProg");
+    if (prog) {
+      const b = prog.querySelector("b"), i = prog.querySelector("i i");
+      if (b.textContent !== String(llenos)) b.textContent = llenos;
+      i.style.width = (100 * llenos / Math.max(1, est.temas.length)) + "%";
+      prog.classList.toggle("lleno", llenos === est.temas.length);
+    }
   }
   function avisoBasta() {
     const b = est.basta;
-    set("baAvisoBasta", b ? b.uid + "|" + b.at : "", b ? `<div class="jg-ba-grito">📣 ${b.uid === uid ? "¡Gritaste BASTA! Se cierra en" : `¡<b translate="no">${esc(nombreDe(b.uid))}</b> dijo BASTA! Apúrate: se cierra en`} <span id="baCuenta2"></span></div>` : "");
+    const yaNo = est.aj.cierre === "basta0";
+    set("baAvisoBasta", b ? b.uid + "|" + b.at : "", b ? `<div class="jg-ba-grito">📣 ${b.uid === uid
+      ? (yaNo ? "¡Gritaste BASTA! Lápices abajo." : "¡Gritaste BASTA! Se cierra en")
+      : yaNo ? `¡<b translate="no">${esc(nombreDe(b.uid))}</b> dijo BASTA! Lápices abajo.` : `¡<b translate="no">${esc(nombreDe(b.uid))}</b> dijo BASTA! Apúrate: se cierra en`}${yaNo ? "" : ` <span id="baCuenta2"></span>`}</div>` : "");
   }
 
   async function manda(motivo) {
@@ -408,15 +424,22 @@ export function crearBasta(ctx) {
     const juez = est.aj.juez === "libre" ? "Todo lo que empieza con la letra vale."
       : est.aj.juez === "anfitrion" ? (soyJefe() ? "Tú decides: marca ✗ en lo que no valga." : "Decide el anfitrión (a sus respuestas las juzgan los demás).")
       : "Marca ✗ en lo que no valga: se anula con la mayoría de los demás.";
+    const sumas = vivos.slice().sort((a, b) => suma(b) - suma(a)).map(u => `<span style="--c:${esc(colorDe(u))}"><b translate="no">${esc(nombreDe(u))}</b> +${suma(u)}</span>`).join("");
     return {
       firma: JSON.stringify(["revisar", est.r, est.resp, est.obj, est.listosYa, est.fuera, est.jefe]),
-      html: `<div class="jg-ba-revisar">
-        <div class="jg-ba-cabeza"><div class="jg-ba-letra">${esc(est.letra)}</div>
-          <div><div class="jg-ba-tit">Revisemos la ronda ${est.r}${est.basta ? ` · 📣 ${est.basta.uid === uid ? "Tú gritaste" : esc(nombreDe(est.basta.uid)) + " gritó"} Basta` : ""}</div><div class="jg-ba-sub">${esc(juez)} Léanlas en voz alta, ¡para eso está la voz!</div></div></div>
-        <div class="jg-ba-sumas">${vivos.map(u => `<span style="--c:${esc(colorDe(u))}"><b translate="no">${esc(nombreDe(u))}</b> +${suma(u)}</span>`).join("")}</div>
+      html: `<div class="jg-ba-dos">${papel(`<div class="jg-ba-revisar">
+        <div class="jg-ba-tit">Revisemos la ronda ${est.r} <span class="jg-ba-letra chica">${esc(est.letra)}</span>${est.basta ? `<small>📣 ${est.basta.uid === uid ? "Tú gritaste" : esc(nombreDe(est.basta.uid)) + " gritó"} ¡Basta!</small>` : ""}</div>
+        <div class="jg-ba-sub">${esc(juez)} Léanlas en voz alta, ¡para eso está la voz!</div>
+        <div class="jg-ba-sumas solo-movil">${sumas}</div>
         ${tarjetas(est.temas, est.resp, tabla, vivos, { objetar: true, obj: est.obj })}
-        <div class="jg-ba-acciones">${soy() ? `<button class="btn" id="baListo"${listo(uid) ? " disabled" : ""}>${listo(uid) ? "✓ Listo, esperando…" : "✓ Ya revisé"}</button>` : ""}<span class="jg-ba-sub">${ya} de ${n} listos</span></div>
-      </div>`
+      </div>`)}
+      <aside class="jg-ba-lado">
+        <div class="jg-ba-letra grande">${esc(est.letra)}</div>
+        <div class="jg-ba-lado-reloj" id="baReloj2"></div>
+        <div class="jg-ba-sumas en-lado">${sumas}</div>
+        ${soy() ? `<button class="btn" id="baListo"${listo(uid) ? " disabled" : ""}>${listo(uid) ? "✓ Listo, esperando…" : "✓ Ya revisé"}</button>` : ""}
+        <span class="jg-ba-estado">${ya} de ${n} listos</span>
+      </aside></div>`
     };
   }
 
@@ -434,7 +457,7 @@ export function crearBasta(ctx) {
     const n = activos().length, ya = activos().filter(listo).length;
     return {
       firma: JSON.stringify(["gal", enCharla, h.length, verRonda, est.listosYa, d, est.fuera]),
-      html: `<div class="jg-ba-galeria">
+      html: papel(`<div class="jg-ba-galeria">
         ${enCharla ? `<div class="jg-ba-charla">💬 <b>Tiempo para conversar.</b> Lean las respuestas entre todos, discutan las polémicas y rían un rato. Entren a la voz si quieren hablar. <span id="baCharla"></span></div>` : ""}
         <div class="jg-ba-tit grande">${d && d.motivo === "abandono" ? "Partida terminada por abandono" : d && d.ganador ? `🏆 ${d.ganador === uid ? "¡Ganaste!" : "Ganó " + esc(nombreDe(d.ganador))}` : "🤝 Empate"}</div>
         <ol class="jg-ba-podio">${orden.map((u, i) => `<li class="${est.fuera[u] ? "fuera" : ""}" style="--c:${esc(colorDe(u))}"><span>${["🥇", "🥈", "🥉"][i] || i + 1 + "."}</span><b translate="no">${esc(nombreDe(u))}</b><em>${est.puntos[u] || 0}</em><small>${(est.stats[u] || {}).unicas || 0} únicas · ${(est.stats[u] || {}).bastas || 0} ¡Basta!</small></li>`).join("")}</ol>
@@ -442,7 +465,7 @@ export function crearBasta(ctx) {
         ${h.length ? `<div class="jg-ba-pestanas">${h.map((r, i) => `<button class="${i === verRonda ? "sel" : ""}" data-ronda="${i}">Ronda ${r.r} · <b>${esc(r.letra)}</b></button>`).join("")}</div>
           ${sel ? tarjetas(est.temas, sel.resp, sel.tabla, vivos) : ""}` : `<div class="jg-ba-aviso">No se alcanzó a jugar ninguna ronda.</div>`}
         ${enCharla && soy() ? `<div class="jg-ba-acciones"><button class="btn" id="baFinCharla"${listo(uid) ? " disabled" : ""}>${listo(uid) ? "✓ Esperando a los demás" : "✓ Ya leímos, terminar"}</button><span class="jg-ba-sub">${ya} de ${n} listos</span></div>` : ""}
-      </div>`
+      </div>`)
     };
   }
 
@@ -465,17 +488,18 @@ export function crearBasta(ctx) {
     else if (v === "charla") fase = "Tiempo para conversar";
     else fase = est.motivo === "abandono" ? "Partida terminada por abandono" : est.ganador ? (est.ganador === uid ? "🏆 ¡Ganaste el Basta!" : "Ganó " + nombreDe(est.ganador)) : "Empate";
     set("baFase", fase, `<span class="jg-ba-fase" translate="no">${esc(fase)}</span>`);
+    host.querySelector(".jg-basta").dataset.vista = v;
     if (v !== "espera") asientos(v); else set("baAsientos", "espera", "");
 
     let pieza;
-    if (v === "espera") pieza = { firma: "espera", html: `<div class="jg-ba-aviso grande">✋ Basta<br><small>Cuando entren todos se eligen los temas y empieza la primera ronda.</small></div>` };
-    else if (v === "arranque") pieza = { firma: "arranque", html: `<div class="jg-ba-aviso grande">📋 Repartiendo hojas…</div>` };
-    else if (v === "temas") pieza = { firma: "temas", html: escenaTemas() };
-    else if (v === "intro") pieza = { firma: "intro|" + est.temas.join(","), html: escenaIntro(), sonido: () => suena("reparte") };
-    else if (v === "resumen") pieza = { firma: "resumen|" + est.r, html: escenaResumen(), sonido: () => suena("cosecha") };
-    else if (v === "ruleta") pieza = { firma: "ruleta|" + est.r, html: escenaRuleta() };
+    if (v === "espera") pieza = { firma: "espera", html: papel(`<div class="jg-ba-aviso grande">✋ Basta<br><small>Cuando entren todos se eligen los temas y empieza la primera ronda.</small></div>`, "centro") };
+    else if (v === "arranque") pieza = { firma: "arranque", html: papel(`<div class="jg-ba-aviso grande">📋 Repartiendo hojas…</div>`, "centro") };
+    else if (v === "temas") pieza = { firma: "temas", html: papel(escenaTemas()) };
+    else if (v === "intro") pieza = { firma: "intro|" + est.temas.join(","), html: papel(escenaIntro(), "centro"), sonido: () => suena("reparte") };
+    else if (v === "resumen") pieza = { firma: "resumen|" + est.r, html: papel(escenaResumen(), "centro"), sonido: () => suena("cosecha") };
+    else if (v === "ruleta") pieza = { firma: "ruleta|" + est.r, html: papel(escenaRuleta(), "centro") };
     else if (v === "escribir" && soy()) { preparaBorrador(); pieza = { firma: "escribir|" + est.r, html: escenaEscribir() }; }
-    else if (v === "escribir") pieza = { firma: "mira|" + est.r, html: `<div class="jg-ba-aviso grande"><span class="jg-ba-letra">${esc(est.letra)}</span><br>✍️ Están escribiendo…<br><small>Verás las respuestas cuando se revisen.</small></div>` };
+    else if (v === "escribir") pieza = { firma: "mira|" + est.r, html: papel(`<div class="jg-ba-aviso grande"><span class="jg-ba-letra">${esc(est.letra)}</span><br>✍️ Están escribiendo…<br><small>Verás las respuestas cuando se revisen.</small></div>`, "centro") };
     else if (v === "revisar") pieza = escenaRevisar();
     else pieza = escenaGaleria(v === "charla");
     const cambio = set("baEscena", pieza.firma, pieza.html);
@@ -494,7 +518,7 @@ export function crearBasta(ctx) {
     else if (v === "revisar") pie = "Las respuestas iguales (sin tildes ni artículos) cuentan como repetidas. Lo que no empieza con la letra no vale.";
     else if (v === "charla" || v === "fin") pie = "Gana quien sumó más puntos; a igualdad, quien tuvo más respuestas únicas.";
     else pie = "";
-    set("baPie", pie, `<span class="jg-nota">${esc(pie)}</span>`);
+    set("baPie", pie, pie ? `<span>💡 ${esc(pie)}</span>` : "");
     reloj();
   }
 
@@ -506,20 +530,67 @@ export function crearBasta(ctx) {
     if ((v === "temas" || v === "escribir" || v === "revisar" || v === "charla") && est.plazo) {
       const q = est.plazo - t;
       const sinReloj = v === "escribir" && !est.aj.tiempo && !est.basta;
-      s = sinReloj ? "⏱ sin reloj" : ({ temas: "📝 ", escribir: est.basta ? "📣 " : "✍️ ", revisar: "👀 ", charla: "💬 " }[v]) + mmss(q);
-      urge = !sinReloj && q <= 10000 && v !== "charla";
+      s = sinReloj ? "⏱ sin reloj" : v === "escribir" && q <= 0 ? (est.basta ? "📣 ¡Basta!" : "✋ ¡Tiempo!")
+        : ({ temas: "📝 ", escribir: est.basta ? "📣 " : "✍️ ", revisar: "👀 ", charla: "💬 " }[v]) + mmss(q);
+      urge = !sinReloj && q <= 10000 && q > 0 && v !== "charla";
     }
     el.classList.toggle("urge", urge);
     if (el.textContent !== s) el.textContent = s;
+    const r2 = host.querySelector("#baReloj2");
+    if (r2) { r2.classList.toggle("urge", urge); const s2 = s.replace(/^\S+ /, ""); if (r2.textContent !== s2) r2.textContent = s2; }
+    /* Vencido el plazo (el reloj o un ¡Basta! al instante), la hoja se
+       cierra: lo que se escribiera ya no llegaría antes del `cierra`. */
+    if (v === "escribir" && est.plazo && t >= est.plazo) {
+      const hoja = host.querySelector(".jg-ba-escribir");
+      if (hoja && !hoja.classList.contains("cerrada")) {
+        hoja.classList.add("cerrada");
+        for (const inp of hoja.querySelectorAll("input")) inp.readOnly = true;
+        for (const b of host.querySelectorAll("#baBasta, #baTermine")) b.disabled = true;
+        const est2 = host.querySelector("#baEstado");
+        if (est2) est2.textContent = "✋ ¡Lápices abajo!";
+      }
+    }
     const c2 = host.querySelector("#baCuenta2");
     if (c2) { const s2 = mmss(est.plazo - t); if (c2.textContent !== s2) c2.textContent = s2; }
     const ch = host.querySelector("#baCharla");
     if (ch) { const s3 = "Quedan " + mmss(est.plazo - t) + "."; if (ch.textContent !== s3) ch.textContent = s3; }
   }
 
+  /* En pantalla completa la hoja ocupa todo el alto: los renglones de los
+     campos crecen hasta llenarla (entre 34 y 58 px). Se mide contra el alto
+     de la ventana y no contra la hoja, que crece con los renglones: medir la
+     hoja los haría crecer sin fin. */
+  let renglonFirma = "";
+  function ajustaRenglones() {
+    const campos = host && host.querySelector(".jg-ba-campos"), mesa = host && host.querySelector(".jg-basta");
+    if (!mesa) return;
+    if (!campos || !document.documentElement.classList.contains("jg-inm")) {
+      if (renglonFirma) { mesa.style.removeProperty("--ba-r"); mesa.style.removeProperty("--ba-cols"); renglonFirma = ""; }
+      return;
+    }
+    const caja = campos.closest("#pantalla") || document.scrollingElement;
+    const ancho = campos.clientWidth, n = est.temas.length;
+    const arriba = campos.getBoundingClientRect().top - caja.getBoundingClientRect().top + caja.scrollTop;
+    const libre = caja.clientHeight - arriba - 84;
+    /* Las menos columnas que dejen renglones cómodos (≥ 44 px): campos
+       anchos y letra grande; si no alcanza, las más que quepan. */
+    const tope = Math.max(1, Math.min(4, Math.floor((ancho + 30) / 270), n));
+    const alto = c => Math.floor(libre / (2 * Math.ceil(n / c)));
+    let cols = tope;
+    for (let c = 1; c <= tope; c++) if (alto(c) >= 44) { cols = c; break; }
+    if (cols === 1 && tope > 1 && n > 4) cols = 2;
+    const r = Math.max(34, Math.min(60, alto(cols)));
+    const firma = cols + "|" + r;
+    if (firma === renglonFirma) return;
+    renglonFirma = firma;
+    mesa.style.setProperty("--ba-r", r + "px");
+    mesa.style.setProperty("--ba-cols", String(cols));
+  }
+
   function alTic() {
     if (!est || muerto) return;
     const v = vista();
+    if (v === "escribir") ajustaRenglones(); else if (renglonFirma) ajustaRenglones();
     if (v !== vistaVista) pinta(); else reloj();
     if (v === "ruleta") giraRuleta();
   }

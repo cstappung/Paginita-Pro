@@ -24,7 +24,7 @@ test('caben 12 como en Mario Kart en línea (cada piloto es un jugador de verdad
  // la opción va oculta (sin ella cupoDe la dejaba en 2 y el tercero no podía entrar) y la ficha no dibuja las ocultas
  const opciones=fs.readFileSync(raiz('src/juegos-main.js'),'utf8').match(/^  mkw: \[([\s\S]*?)\]\s*\}\],?$/m);
  assert.ok(opciones&&/clave: "cupo", etiqueta: "Pilotos", por: JUEGOS\.mkw\.cupo, oculta: true, valores: \[\{ v: JUEGOS\.mkw\.cupo,/.test(opciones[1]),'la opción Pilotos, oculta, con el máximo');
- assert.match(fs.readFileSync(raiz('src/juegos/salon.js'),'utf8'),/ctx\.opciones\(e\.id\)\.filter\(o => !o\.oculta\)/,'la ficha no pregunta las opciones ocultas');
+ assert.match(fs.readFileSync(raiz('src/juegos/salon.js'),'utf8'),/ctx\.opciones\((?:e\.)?id\)\.filter\(o => !o\.oculta\)/,'la ficha no pregunta las opciones ocultas');
  assert.equal(M.cupoDe({juego:'mkw',cupo:4}),4);
 });
 
