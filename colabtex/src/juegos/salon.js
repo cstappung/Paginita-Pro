@@ -77,7 +77,7 @@ const insignia = e => e.modo === "multi"
 
 export function crearSalon(ctx) {
   let capa = null, ficha = null, actual = null, origen = null, cerrando = 0;
-  const elegidas = new Map();   // juego → opciones elegidas en su ficha (dura la visita)
+  const elegidas = new Map();   // juego → opciones elegidas (y guardadas en localStorage: ver `opsActuales`)
   const movil = () => matchMedia("(max-width: 720px)").matches;
 
   /* ---------- la miniatura ---------- */
@@ -193,7 +193,8 @@ export function crearSalon(ctx) {
     /* Tocar el fondo cierra (solo existe en el móvil). */
     capa.addEventListener("click", ev => { if (ev.target === capa) cierra(); });
     ficha.addEventListener("click", alClic);
-    ficha.addEventListener("change", ev => { if (ev.target.matches("select[data-op]")) recuerda(); });
+    ficha.addEventListener("change", ev => { if (actual && ev.target.matches("select[data-sel]")) cambiaOp(ev.target.dataset.sel, ev.target.value); });
+    ficha.addEventListener("toggle", ev => { if (ev.target.matches && ev.target.matches(".jg-op-mas")) masAbierto = ev.target.open; }, true);
     arrastre();
   }
 
@@ -215,7 +216,7 @@ export function crearSalon(ctx) {
 
   /* El foco no sale de la hoja mientras es modal. */
   function atrapa(ev) {
-    const f = [...ficha.querySelectorAll("button:not([disabled]), a[href], select, [tabindex]:not([tabindex='-1'])")].filter(x => x.offsetParent !== null);
+    const f = [...ficha.querySelectorAll("button:not([disabled]), a[href], select, summary, [tabindex]:not([tabindex='-1'])")].filter(x => x.offsetParent !== null);
     if (!f.length) return;
     const a = f[0], z = f[f.length - 1];
     if (ev.shiftKey && (document.activeElement === a || document.activeElement === ficha)) { ev.preventDefault(); z.focus(); }
@@ -248,32 +249,151 @@ export function crearSalon(ctx) {
     ficha.addEventListener("pointercancel", fin);
   }
 
-  function recuerda() {
-    if (!actual || actual.modo !== "multi") return;
-    elegidas.set(actual.id, leeOps());
+  /* ---------- las opciones de la sala ----------
+     Cada juego describe las suyas en `OPCIONES` (juegos-main.js) y aquí
+     se pintan con el control que les queda mejor: botones segmentados si
+     son pocas y cortas, un − n + para la gente, un desplegable si son
+     muchas. Lo que se elige vive en `ops` (todas las claves, también las
+     que no se ven) y se guarda por juego en `localStorage`, así que la
+     próxima sala sale como la última. Encima van las configuraciones
+     rápidas (`ctx.rapidas`) y debajo, plegado, lo menos usado.
+     - `o.si(ops)`: la opción solo se muestra si aplica a lo ya elegido
+       (el mapa de zombis solo en zombis). Escondida sigue mandando su
+       valor, que el motor ignora.
+     - `valor.si(ops)`: igual, para un valor suelto; si el elegido deja de
+       valer, pasa al primero que sí.
+     - `o.avanzada`: va dentro de «Más ajustes». `o.ayuda(ops)`: una línea
+       bajo el control. `valor.c`: el texto corto del botón (`t` queda de
+       título y es el que lee Discord). */
+  const GUARDA = id => "jg.ops." + id;
+  const opsDe = id => ctx.opciones(id).filter(o => !o.oculta);
+  const porDe = o => o.por != null ? o.por : o.valores[0].v;
+  const mismo = (a, b) => String(a) === String(b);
+  const vale = (x, ops) => !x.si || x.si(ops);
+  const visible = (o, ops) => !o.si || o.si(ops);
+  /* Deja `ops` en valores que existen y aplican, en el orden de la tabla
+     (una opción puede depender de la anterior). */
+  function sana(id, ops) {
+    const out = {};
+    for (const o of opsDe(id)) {
+      let v = ops[o.clave];
+      let hit = o.valores.find(x => mismo(x.v, v));
+      if (!hit) hit = o.valores.find(x => mismo(x.v, porDe(o))) || o.valores[0];
+      out[o.clave] = hit.v;
+    }
+    for (const o of opsDe(id)) {
+      const hit = o.valores.find(x => mismo(x.v, out[o.clave]));
+      if (!vale(hit, out)) out[o.clave] = (o.valores.find(x => vale(x, out)) || o.valores[0]).v;
+    }
+    return out;
+  }
+  function opsActuales(id) {
+    if (!elegidas.has(id)) {
+      let guardadas = {};
+      try { guardadas = JSON.parse(localStorage.getItem(GUARDA(id)) || "{}") || {}; } catch (err) { guardadas = {}; }
+      elegidas.set(id, sana(id, guardadas));
+    }
+    return elegidas.get(id);
+  }
+  function ponOps(id, ops) {
+    const limpias = sana(id, ops);
+    elegidas.set(id, limpias);
+    try { localStorage.setItem(GUARDA(id), JSON.stringify(limpias)); } catch (err) { /* sin almacenamiento: dura la visita */ }
+    return limpias;
   }
   function leeOps() {
-    const o = {};
-    for (const s of ficha.querySelectorAll("select[data-op]")) {
-      /* Casi todo es un número, pero hay nombres (el mapa de worms): un
-         `Number("alpine")` escribiría NaN y la base rechazaría la sala. */
-      const n = Number(s.value);
-      o[s.dataset.op] = Number.isFinite(n) ? n : s.value;
+    return actual && actual.modo === "multi" ? Object.assign({}, opsActuales(actual.id)) : {};
+  }
+  const rapidasDe = id => (ctx.rapidas && ctx.rapidas(id)) || [];
+  const rapidaEn = (id, ops) => rapidasDe(id).find(r => Object.keys(r.ops).every(k => mismo(r.ops[k], ops[k])));
+  const corto = x => x.c || x.t;
+
+  function control(o, ops) {
+    const v = ops[o.clave], vals = o.valores.filter(x => vale(x, ops));
+    const tipo = o.control || (o.clave === "cupo" && vals.length > 4 && vals.every(x => typeof x.v === "number") ? "pasos"
+      : vals.length <= 4 && vals.every(x => corto(x).length <= 18) ? "seg"
+      : vals.length <= 6 && vals.every(x => corto(x).length <= 11) ? "seg" : "lista");
+    const nom = esc(o.etiqueta);
+    if (tipo === "pasos") {
+      const i = vals.findIndex(x => mismo(x.v, v)), x = vals[i];
+      const [n, ...resto] = String(x.t).split(" ");
+      return `<div class="jg-op-pasos" role="group" aria-label="${nom}">
+        <button type="button" data-k="${esc(o.clave)}" data-paso="-1" aria-label="Menos"${i <= 0 ? " disabled" : ""}>−</button>
+        <output aria-live="polite"><b>${esc(n)}</b> ${esc(resto.join(" "))}</output>
+        <button type="button" data-k="${esc(o.clave)}" data-paso="1" aria-label="Más"${i >= vals.length - 1 ? " disabled" : ""}>+</button></div>`;
     }
-    return o;
+    if (tipo === "seg") {
+      return `<div class="jg-op-seg${vals.length > 4 ? " muchos" : ""}" role="radiogroup" aria-label="${nom}">${vals.map(x => {
+        const on = mismo(x.v, v);
+        return `<button type="button" role="radio" aria-checked="${on}" class="${on ? "on" : ""}" data-k="${esc(o.clave)}" data-v="${esc(x.v)}"${x.c ? ` title="${esc(x.t)}"` : ""}>${esc(corto(x))}</button>`;
+      }).join("")}</div>`;
+    }
+    return `<select data-sel="${esc(o.clave)}" aria-label="${nom}">${vals.map(x =>
+      `<option value="${esc(x.v)}"${mismo(x.v, v) ? " selected" : ""}>${esc(x.t)}</option>`).join("")}</select>`;
+  }
+  function fila(o, ops) {
+    const ayuda = o.ayuda ? o.ayuda(ops) : "";
+    return `<div class="jg-op" data-fila="${esc(o.clave)}"><span class="jg-op-et">${esc(o.etiqueta)}</span>${control(o, ops)}${ayuda ? `<small class="jg-op-ayuda">${esc(ayuda)}</small>` : ""}</div>`;
   }
 
   /* Las opciones de la sala, ya desplegadas: en la ficha hay sitio, y
      plegarlas otra vez detrás de un «Opciones» sería un paso de más. */
+  let masAbierto = false;
   function opcionesHtml(e) {
-    const ops = ctx.opciones(e.id).filter(o => !o.oculta);   // (oculta: va al crear la sala, sin preguntar: el cupo de Mario Kart)
-    if (!ops.length) return "";
-    const antes = elegidas.get(e.id) || {};
-    return `<div class="jg-hoja-ops"><h3>Opciones de la sala</h3>${ops.map(o => {
-      const def = antes[o.clave] != null ? antes[o.clave] : (o.por || o.valores[0].v);
-      return `<label><span>${esc(o.etiqueta)}</span><select data-op="${esc(o.clave)}">${o.valores.map(v =>
-        `<option value="${esc(v.v)}"${String(v.v) === String(def) ? " selected" : ""}>${esc(v.t)}</option>`).join("")}</select></label>`;
-    }).join("")}</div>`;
+    const todas = opsDe(e.id);
+    if (!todas.length) return "";
+    const ops = opsActuales(e.id);
+    const vis = todas.filter(o => visible(o, ops));
+    const base = vis.filter(o => !o.avanzada), mas = vis.filter(o => o.avanzada);
+    const rap = rapidasDe(e.id), elegida = rapidaEn(e.id, ops);
+    const resumen = mas.map(o => { const x = o.valores.find(y => mismo(y.v, ops[o.clave])); return x ? corto(x) : ""; }).filter(Boolean).join(" · ");
+    return `<div class="jg-hoja-ops" data-ops>
+      <h3>Configura la sala${rap.length && !elegida ? '<span class="jg-op-propia">✎ Personalizada</span>' : ""}</h3>
+      ${rap.length ? `<div class="jg-op-rapidas" role="radiogroup" aria-label="Configuraciones rápidas">${rap.map(r => {
+        const on = elegida === r;
+        return `<button type="button" role="radio" aria-checked="${on}" class="jg-op-rap${on ? " on" : ""}" data-rap="${esc(r.id)}"><i aria-hidden="true">${esc(r.ico)}</i><b>${esc(r.nombre)}</b><small>${esc(r.desc)}</small></button>`;
+      }).join("")}</div>` : ""}
+      ${base.map(o => fila(o, ops)).join("")}
+      ${mas.length ? `<details class="jg-op-mas"${masAbierto ? " open" : ""}><summary><span>Más ajustes</span><small>${esc(resumen)}</small></summary>${mas.map(o => fila(o, ops)).join("")}</details>` : ""}
+    </div>`;
+  }
+  /* Repinta solo el bloque de opciones y devuelve el foco al mismo control. */
+  function repintaOps() {
+    const el = ficha && ficha.querySelector("[data-ops]");
+    if (!el || !actual) return;
+    const a = document.activeElement, sel = a && el.contains(a)
+      ? (a.dataset.rap ? `[data-rap="${a.dataset.rap}"]` : a.dataset.paso ? `[data-k="${a.dataset.k}"][data-paso="${a.dataset.paso}"]`
+        : a.dataset.v != null ? `[data-k="${a.dataset.k}"][data-v="${a.dataset.v}"]` : a.dataset.sel ? `[data-sel="${a.dataset.sel}"]` : a.tagName === "SUMMARY" ? ".jg-op-mas>summary" : "") : "";
+    const det = el.querySelector(".jg-op-mas");
+    if (det) masAbierto = det.open;
+    el.outerHTML = opcionesHtml(actual);
+    const nuevo = sel && ficha.querySelector("[data-ops] " + sel);
+    if (nuevo) { try { nuevo.focus({ preventScroll: true }); } catch (err) { nuevo.focus(); } }
+  }
+  function cambiaOp(k, v) {
+    const id = actual.id, o = opsDe(id).find(x => x.clave === k);
+    if (!o) return;
+    const hit = o.valores.find(x => mismo(x.v, v));
+    if (!hit) return;
+    ponOps(id, Object.assign({}, opsActuales(id), { [k]: hit.v }));
+    repintaOps();
+  }
+  function alClicOps(b) {
+    const id = actual.id;
+    if (b.dataset.rap) {
+      const r = rapidasDe(id).find(x => x.id === b.dataset.rap);
+      if (r) { ponOps(id, Object.assign({}, opsActuales(id), r.ops)); repintaOps(); }
+      return true;
+    }
+    if (b.dataset.paso) {
+      const k = b.dataset.k, o = opsDe(id).find(x => x.clave === k), ops = opsActuales(id);
+      const vals = o.valores.filter(x => vale(x, ops)), i = vals.findIndex(x => mismo(x.v, ops[k]));
+      const x = vals[Math.max(0, Math.min(vals.length - 1, i + Number(b.dataset.paso)))];
+      if (x) cambiaOp(k, x.v);
+      return true;
+    }
+    if (b.dataset.k && b.dataset.v != null) { cambiaOp(b.dataset.k, b.dataset.v); return true; }
+    return false;
   }
 
   /* Las salas que esperan de este juego: unirse a una es la forma más
@@ -357,6 +477,8 @@ export function crearSalon(ctx) {
   }
 
   function alClic(ev) {
+    const o = actual && ev.target.closest("[data-ops] button");
+    if (o && !o.disabled && alClicOps(o)) return;
     const b = ev.target.closest("[data-f]");
     if (!b || !actual) return;
     const e = actual, f = b.dataset.f;
@@ -366,7 +488,7 @@ export function crearSalon(ctx) {
     if (f === "login") { ctx.login(e.id); return; }
     if (f === "unirse") { cierra(false); ctx.entrarSala(b.dataset.pid); return; }
     if ((f === "sala" || f === "unirse") && enObra(e)) return;   // («trabajando para usted»: la ficha ya no los muestra)
-    if (f === "sala") { recuerda(); const o = leeOps(); cierra(false); ctx.crearSala(e.id, o); return; }
+    if (f === "sala") { const o = leeOps(); cierra(false); ctx.crearSala(e.id, o); return; }
     /* «Jugar» es un enlace: navega solo. La ficha se cierra para que al
        volver al salón no siga abierta encima. */
     if (f === "juega") cierra(false);
@@ -388,7 +510,6 @@ export function crearSalon(ctx) {
     if (!e) return;
     if (!capa) construye();
     clearTimeout(cerrando);
-    if (actual && actual.modo === "multi") recuerda();
     actual = e;
     origen = desde || origen;
     ficha.style.setProperty("--c", e.color);

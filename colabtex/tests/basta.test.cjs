@@ -39,7 +39,7 @@ function partida(n,extra,cada){
 
 test('Basta está en JUEGOS con ajustes por omisión sanos',()=>{
  assert.equal(JUEGOS.basta.minimo,2);assert.equal(JUEGOS.basta.cupo,12);
- const a=ajustesBasta({});assert.equal(a.temas,'clasicos');assert.equal(a.cierre,'basta10');assert.equal(a.juez,'mayoria');
+ const a=ajustesBasta({});assert.equal(a.temas,'clasicos');assert.equal(a.cierre,'basta0');assert.equal(ajustesBasta({cierre:'basta10'}).cierre,'basta10');assert.equal(a.juez,'mayoria');
  assert.equal(ajustesBasta({temas:'raro',tiempo:7}).tiempo,120);
 });
 
@@ -115,6 +115,17 @@ test('Las objeciones del registro cuentan al cerrar la revisión, y se pueden re
  assert.equal(est.etapa,'escribir');assert.equal(est.r,2);
  const h=est.historial[0];
  assert.equal(h.tabla.b[0].e,'rechazo');assert.equal(h.tabla.b[1].p,10,'retirada');assert.equal(h.tabla.b[2].p,10,'objetarse a sí mismo no cuenta');
+});
+
+test('¡Basta! al instante: el plazo es el grito y vale la hoja que llega antes del cierre',()=>{
+ const p=sala(2,{cierre:'basta0'});let est=reducir(p);
+ est=pon(p,{t:'arranca',uid:'a',at:tic()});est=pon(p,{t:'empieza',uid:'a',at:tic()});aEscribir(p,est);
+ est=pon(p,{t:'resp',uid:'a',r:1,x:resp(est,'a'),at:tic()});
+ const at=tic();est=pon(p,{t:'basta',uid:'a',r:1,at});
+ assert.equal(BA_GRACIA.basta0,0);assert.equal(est.plazo,at,'sin segundos de gracia');
+ est=pon(p,{t:'resp',uid:'b',r:1,x:resp(est,'b'),at:tic(300)});
+ est=pon(p,{t:'cierra',uid:'b',r:1,e:'escribir',at:tic(1500)});assert.equal(est.etapa,'revisar');
+ assert.ok(est.resp.b.every(x=>x),'la hoja que mandó al ver el grito cuenta');
 });
 
 test('¡Basta! solo vale con todo lleno y acorta el plazo',()=>{
@@ -205,7 +216,7 @@ test('meToca y progreso',()=>{
 
 test('Las opciones de la sala no se llaman `modo` y existen en las tablas',()=>{
  const main=fs.readFileSync(path.join(__dirname,'../src/juegos-main.js'),'utf8');
- const bloque=main.slice(main.indexOf('  basta: ['),main.indexOf('],',main.indexOf('  basta: [')));
+ const bloque=main.slice(main.indexOf('  basta: ['),main.indexOf('\n  ],',main.indexOf('  basta: [')));
  assert.ok(bloque.length>50,'OPCIONES.basta');
  assert.doesNotMatch(bloque,/clave: "modo"/);
  for(const k of ['temas','propias','cuantos','rondas','tiempo','cierre','juez','letras','puntaje','charla'])assert.match(bloque,new RegExp('clave: "'+k+'"'));

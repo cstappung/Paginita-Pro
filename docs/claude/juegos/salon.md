@@ -70,8 +70,7 @@ the rooms column (open rooms, top coins, your games) are never hidden.
   bottom, where the thumb is — and a non-modal panel on the right above
   that, starting at 76 px so the header and the mode bar stay usable;
   clicking another card swaps it. It carries the game's open rooms
-  («Unirme» to the oldest), the room options (the old `<details>` in each
-  card; remembered per game for the visit), the hall of fame
+  («Unirme» to the oldest), the room options (see «Room options» below), the hall of fame
   (`podioHtml`, from the `ranks` `leerPopularidad()` already brought), 📖
   Reglas (in the variant chosen), 📋 Equipos for Pokémon, and «Abrir sala e
   invitar». The capa ignores taps while it closes (230 ms), or the invisible
@@ -307,6 +306,19 @@ A multiplayer game whose rooms are broken can be closed without removing it: lis
 a «▶ Jugar solo» button; `crear()`/`entrar()` refuse it, its open rooms are left out of the lobby, and a room reached by
 a link shows only the notice (`pintaPartida`, without mounting the game). `?salasObra=0` keeps them open for testing.
 Removing the game's line reopens everything.
+
+## Room options in the ficha (`OPCIONES` + `RAPIDAS`, `salon.js`)
+
+Each game's options are rows of `OPCIONES` in `juegos-main.js` (`{clave, etiqueta, por, valores:[{v, t, c?, si?}],
+si?, avanzada?, ayuda?, oculta?}`); `salon.js` picks the control: segmented buttons when the values are few and short
+(`c` is the button text, `t` the long one Discord and the title use), a − n + stepper for a numeric `cupo` with more
+than four values, a `<select>` otherwise. `si(ops)` hides an option — or one value — that does not affect what is
+already chosen (Yemas' map only in zombies, Basta's «Temas por jugador» only when each one proposes); a hidden option
+still sends its value, which the engine ignores, and a value that stops applying falls back to the first valid one
+(`sana`). `avanzada` folds it into «Más ajustes». `RAPIDAS[juego]` are the quick setups on top: they set only the keys
+they name (never `cupo`), the one matching the current values is marked, otherwise «✎ Personalizada». The choice is
+stored per game in `localStorage` `jg.ops.<juego>`, so the next room starts like the last. Tests read `OPCIONES` as
+text from `juegos-main.js` (basta, mkw): keep the table there.
 
 ## More detail: `salon-detalle.md`
 
