@@ -142,6 +142,18 @@ added to. Then the docs it names.
 - Write rules and traps in a few lines ("X must Y, because Z broke"). Long
   stories of how a bug was found belong in the commit message or a code
   comment.
+- **Docs have a size budget**, because every chat pays for what it loads: a
+  folder `CLAUDE.md` loads by itself whenever a file of that folder is read.
+  Budgets: this file 18 KB, a folder `CLAUDE.md` 20 KB, a `docs/claude/` doc
+  25 KB. `npm run build` warns when one is over (`npm run docs:tamano` alone).
+  Over budget, **move** (never delete) whole sections to the companion file
+  next to it — `CLAUDE-DETALLE.md` beside a `CLAUDE.md`, `<doc>-detalle.md`
+  beside a `docs/claude/` doc — and keep its title in the doc's «More detail»
+  list. Companion files have no budget, are never auto-loaded and are never
+  Read whole: `grep -n` the topic, then Read that part with `offset`/`limit`.
+- **A delivery is not a section.** Notes titled by version or by request
+  («Phase 3.2», «`pk-95`», «§236», «owner's tweaks, second round») go to the
+  companion file; the main doc keeps only the rule it left, under its topic.
 
 ## Commands
 
@@ -181,7 +193,7 @@ npm start            # static preview server at http://localhost:8123
   are generated and not hand-edited.
 - `colabdraw-math.js` is **not** in `PAGES` and no page has a `<script>` tag for
   it: it is loaded on demand by `draw/latex.js`, which appends the *page's* own
-  `?v=…` (see the "formulas" section of `colabtex/src/draw/CLAUDE.md`). It is a build artifact all the
+  `?v=…` (see the `latex.js` part of `colabtex/src/draw/CLAUDE-DETALLE.md`). It is a build artifact all the
   same and must be committed like the other bundles.
 - Previewing goes **through the server**, never by opening the file: double-click
   `Iniciar ColabTeX.cmd` (it starts `server/static.js` and opens
@@ -201,23 +213,9 @@ npm start            # static preview server at http://localhost:8123
 
 ### Security-rules test (Firebase emulator)
 
-`colabtex/test-rules.mjs` exercises **every** DB operation against the Realtime
-Database security rules using the Firebase emulators (ports in `firebase.json`:
-auth 9099, database 9000). `src/firebase.js` connects to the emulator only when
-`FIREBASE_EMU` is set and running under Node. Run this after changing
-`firebase/database.rules.json`.
-
-It **cannot be run directly** any more: `package.json` says
-`"type": "commonjs"`, so Node reads `src/*.js` as CommonJS and an `.mjs` file
-importing named exports out of them fails before the first line runs. Bundle it
-first — relative imports get inlined, packages stay external (a plain ESM bundle
-trips over `faye-websocket`'s dynamic `require`):
-
-```
-firebase emulators:start --only auth,database --project mi-pagina-pro
-cd colabtex && npm run build:rules-test
-FIREBASE_EMU=1 node .rules-run.mjs          # PowerShell: $env:FIREBASE_EMU=1; node .rules-run.mjs
-```
+`colabtex/test-rules.mjs` checks every DB operation against the rules. Run it
+after changing `firebase/database.rules.json`; it cannot be run directly (it
+must be bundled first): steps in `docs/claude/firebase.md`.
 
 ## Site-wide rules (details in the linked docs)
 
