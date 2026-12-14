@@ -202,7 +202,23 @@ export function crearSolo({juego,usuario,guardar,watch,volver,alResultado,partid
        declara así; la página lo escribe una vez en logros/ (la regla no deja
        reescribirlo) y lo celebra. Como invitado no se guarda nada. */
     if(d.tipo==='logro'){if(logro&&!invitado&&juego==='metrorush'&&d.id==='fan')logro(d.id);return;}
-    if(d.tipo==='partida-guardar'){if(partida)partida.guardar(typeof d.d==='string'&&d.d.length<200000?d.d:null,d.at).catch(()=>{});return;}
+    /* Una partida demasiado grande no se escribe: antes se mandaba como null,
+       que es una lápida, y el otro dispositivo daba la partida por terminada.
+       `cond` (BBTAN): escritura condicionada a la versión que la pestaña
+       continúa; la respuesta (`partida-escrita`) trae lo que hay si otro
+       dispositivo guardó después (fb.guardarPartidaClubSi). */
+    if(d.tipo==='partida-guardar'){
+      const escrita=r=>{if(d.cond)enviar({tipo:'partida-escrita',id:d.id,...r});};
+      if(!partida){escrita({error:true});return;}
+      if(typeof d.d==='string'&&d.d.length>=200000){escrita({error:true});return;}
+      const txt=typeof d.d==='string'?d.d:null;
+      if(d.cond&&partida.guardarSi){
+        const b=d.base&&Number.isFinite(d.base.at)?{at:d.base.at,w:typeof d.base.w==='string'?d.base.w:''}:null;
+        partida.guardarSi(txt,d.at,typeof d.w==='string'?d.w:'',b,!!d.forzar).then(r=>escrita({ok:!!r.ok,dato:r.dato||null}),()=>escrita({error:true}));
+        return;
+      }
+      partida.guardar(txt,d.at).then(()=>escrita({ok:true}),()=>escrita({error:true}));return;
+    }
     if(d.tipo==='categoria'){
       if(categoriaClub(juego,d.categoria))escuchar(d.categoria);
       else if(juego==='snake'&&d.categoria==='zen'){if(off)off();off=null;categoria='zen';}
@@ -265,7 +281,7 @@ export function crearSolo({juego,usuario,guardar,watch,volver,alResultado,partid
     /* Pro BoxHead no vive en juegos/club/: es el mismo marco de la sala, que con
        ?club=1 carga conexion.js y muestra la tabla en su menú (y no manda su alto:
        ocupa todo el marco). */
-    frame.src=(juego==='boxhead'?'juegos/boxhead/index.html?club=1&v=club-79':'juegos/club/'+juego+'/index.html?v=club-79')+'&embed=1&cuenta='+encodeURIComponent(cuenta)+(invitado?'&invitado=1':'')+(!invitado&&deInvitado?'&deinvitado=1':'');
+    frame.src=(juego==='boxhead'?'juegos/boxhead/index.html?club=1&v=club-80':'juegos/club/'+juego+'/index.html?v=club-80')+'&embed=1&cuenta='+encodeURIComponent(cuenta)+(invitado?'&invitado=1':'')+(!invitado&&deInvitado?'&deinvitado=1':'');
     host.appendChild(frame);
   }
   function destruir(){muerto=true;document.documentElement.classList.remove('jg-club-inm','jg-club-pleno');temaObserver?.disconnect();if(off)off();window.removeEventListener('message',mensaje);for(const [el,valor]of ocultos)el.style.display=valor;frame?.remove();host.innerHTML='';ambientar('');}

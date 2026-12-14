@@ -2776,7 +2776,8 @@ function armazon() {
     if (!u) evento("jg_invitado_abre", { juego });
     individual = crearSolo({ juego, usuario: u, guardar: guardaClub, reportaSospecha: sospechaClub, watch: fb.watchSolo, volver: () => ir(""), nombreDe: nombreVivo,
       alInvitado: !u && deInv ? (d, mejoro) => { evento("jg_invitado_partida", { juego, categoria: d.categoria, mejoro: mejoro ? 1 : 0 }); if (mejoro) ofreceGuardar(juego, d); } : undefined, deInvitado: !!u && deInv && vinoDeInvitado(),
-      partida: u ? { leer: () => fb.leerPartidaClub(u.uid, juego), guardar: (d, at) => fb.guardarPartidaClub(u.uid, juego, d, at) } : null,
+      partida: u ? { leer: () => fb.leerPartidaClub(u.uid, juego), guardar: (d, at) => fb.guardarPartidaClub(u.uid, juego, d, at),
+        guardarSi: (d, at, w, base, forzar) => fb.guardarPartidaClubSi(u.uid, juego, d, at, w, base, forzar) } : null,
       /* El fantasma de Metro Rush: la tabla de la categoría y la prueba de su n.º 1, por clave (solo/club.js). */
       fantasma: u ? { leerTabla: cat => fb.leerSolo(cat), leerPrueba: (cat, uid, p) => fb.leerPruebaSolo(cat, uid, p) } : null,
       /* Un logro que el juego detecta en vivo (Metro Rush: «Cazafantasmas»): una vez, como los de sala. */

@@ -122,7 +122,7 @@
   let E, ang = M.ANG_INICIAL, acumulado = 0;
   let pointerDown = false, toastTime = 0, time = 0, lastFrame = 0, uiDirty = true, aimPoints = [], aimDirty = true;
   let hintSeen = false, clearCelebrated = false, clearTime = 0;
-  let characterX = W / 2, throwKick = 0, sombraX = W / 2, disparoDesdeCarga = false;
+  let characterX = W / 2, throwKick = 0, sombraX = W / 2;
   // Tiempo jugado sin pausas, para desempatar en la clasificación.
   let activo = 0, reportada = false;
   /* Una partida que viene de una versión sin prueba (o cuya partida guardada
@@ -268,7 +268,7 @@
     // El instante va a la prueba: tiempo jugado, el mismo que se reporta.
     if (!M.dispara(E, ang, Math.round(activo * 1000), EV, textoGesto(ev))) return;
     sincroniza(); guardaTiro();
-    BBTANAudio.unlock(); tocando = true; disparoDesdeCarga = true; acumulado = 0; shotTime = 0; shotRealTime = 0; hintSeen = true; uiDirty = true;
+    BBTANAudio.unlock(); tocando = true; acumulado = 0; shotTime = 0; shotRealTime = 0; hintSeen = true; uiDirty = true;
     canvas.focus({preventScroll:true}); BBTANAudio.launch();
   }
   // El motor ya cerró el tiro (todas volvieron, se recogieron o pasó el tope).
@@ -635,26 +635,91 @@
 
      Al lanzar (y al recoger) se reescribe, solo en el navegador, con el tiro
      pendiente: si se recarga a media jugada ese tiro se juega igual, de una
-     vez, en vez de volver al principio de la ronda a probar otro ángulo. */
+     vez, en vez de volver al principio de la ronda a probar otro ángulo.
+
+     Varios dispositivos: cada pestaña firma lo que sube (`YO`) y recuerda
+     qué versión de la nube continúa (`base` = {at, w}, guardada también en
+     la copia local como `nb`). Solo escribe si en la nube sigue esa versión
+     (o una suya); si otro dispositivo guardó después, no la pisa: adopta la
+     de la nube (`adoptaNube`). La fecha de cada aparato no decide nada (sus
+     relojes no coinciden); solo cuenta qué versión es. Al volver a la
+     pestaña se vuelve a mirar la nube (`revisaNube`). */
   const PARTIDA = Club && Club.storageKey ? Club.storageKey('bbtan-partida-v1') : 'bbtan-partida-v1';
-  let fotoRonda = null;
+  const YO = (() => { try { return crypto.getRandomValues(new Uint32Array(2)).reduce((a, n) => a + n.toString(36), ''); } catch { return Math.random().toString(36).slice(2); } })();
+  let fotoRonda = null, base = null, nubeEspera = null, nubeLista = false;
+  const version = x => x && Number.isFinite(+x.at) ? { at: +x.at, w: typeof x.w === 'string' ? x.w : '' } : null;
+  const mismaVersion = (a, b) => !!a && !!b && a.at === b.at && a.w === b.w;
   function foto() { return { v: 2, at: Date.now(), e: M.exporta(E), ang, activo, clearCelebrated, sp: sinPrueba ? 1 : 0 }; }
+  const escribeLocal = d => { try { localStorage.setItem(PARTIDA, JSON.stringify({ ...d, nb: base })); } catch {} };
+  function sube(txt, at, forzar) {
+    if (!Club || !Club.guardarPartida) return;
+    try {
+      Club.guardarPartida(txt, { at, w: YO, base, forzar, listo: r => {
+        if (r.ok) confirma({ at, w: YO });
+        else if (r.dato) adoptaNube(r.dato);
+      } });
+    } catch {}
+  }
+  // La nube ya tiene lo que subió esta pestaña: es la versión que se continúa.
+  function confirma(v) {
+    if (base && base.w === YO && base.at > v.at) return;
+    base = v;
+    try { const l = JSON.parse(localStorage.getItem(PARTIDA) || 'null'); if (l && typeof l === 'object') { l.nb = base; localStorage.setItem(PARTIDA, JSON.stringify(l)); } } catch {}
+  }
   function guarda() {
     if (round < 2 || state === 'over') return;
+    // Llegó otra partida de la nube a medio tiro: se toma ahora, en vez de pisarla.
+    if (nubeEspera) { const n = nubeEspera; nubeEspera = null; if (adoptaNube(n)) return; }
     fotoRonda = foto();
-    const txt = JSON.stringify(fotoRonda);
-    try { localStorage.setItem(PARTIDA, txt); } catch {}
-    try { Club && Club.guardarPartida && Club.guardarPartida(txt); } catch {}
+    escribeLocal(fotoRonda);
+    sube(JSON.stringify(fotoRonda), fotoRonda.at, false);
   }
   function guardaTiro() {
     if (!fotoRonda || fotoRonda.e.round !== E.round || !E.tiros.length) return;
-    try { localStorage.setItem(PARTIDA, JSON.stringify({ ...fotoRonda, at: Date.now(), p: E.tiros[E.tiros.length - 1].slice(), ph: E.gestos[E.gestos.length - 1] })); } catch {}
+    escribeLocal({ ...fotoRonda, at: Date.now(), p: E.tiros[E.tiros.length - 1].slice(), ph: E.gestos[E.gestos.length - 1] });
   }
   function borraPartida() {
-    fotoRonda = null;
+    fotoRonda = null; nubeEspera = null;
     try { localStorage.removeItem(PARTIDA); } catch {}
-    try { Club && Club.guardarPartida && Club.guardarPartida(null); } catch {}
+    sube(null, Date.now(), false);
   }
+  /* Lo que hay en la nube es de otro dispositivo y más nuevo que lo que esta
+     pestaña continúa: se juega eso. Una partida se restaura; una lápida
+     (terminó o se reinició allá) cierra la copia vieja de aquí. A medio tiro
+     se espera al final de la ronda (`guarda`). Devuelve si cambió la partida
+     que se juega aquí. */
+  function adoptaNube(dato) {
+    const v = version(dato); if (!v) return false;
+    if (state === 'shoot' || state === 'descend') { nubeEspera = dato; return true; }
+    const nube = lee(dato.d);
+    if (nube) {
+      base = v;
+      if (!restaura(nube, true)) return false;
+      if (fotoRonda) escribeLocal(fotoRonda);
+      return true;
+    }
+    if (dato.d != null) return false;
+    base = v;
+    if (!fotoRonda || state === 'over') return false;
+    fotoRonda = null; try { localStorage.removeItem(PARTIDA); } catch {}
+    reset(); toast('Esta partida ya terminó en otro dispositivo', 4);
+    return true;
+  }
+  // Al volver a la pestaña (o a la ventana) se mira si otro dispositivo siguió jugando.
+  let revisadaEn = 0;
+  function revisaNube() {
+    if (!nubeLista || !Club || !Club.pedirPartida || performance.now() - revisadaEn < 3000) return;
+    revisadaEn = performance.now();
+    Club.pedirPartida((dato, error) => {
+      if (error || !dato) return;
+      const v = version(dato);
+      if (!v || v.w === YO || mismaVersion(v, base)) return;
+      adoptaNube(dato);
+    });
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) revisaNube(); });
+  window.addEventListener('focus', revisaNube);
+  window.addEventListener('pageshow', e => { if (e.persisted) revisaNube(); });
   const fin = v => Number.isFinite(+v);
   // La de la versión 1 (antes de la prueba): se puede terminar, sin reportar.
   function valida1(d) {
@@ -671,7 +736,7 @@
     e.idSeq = Math.max(d.idSeq | 0, ...e.blocks.map(b => b.id + 1));
     return e;
   }
-  function restaura(d) {
+  function restaura(d, deOtro) {
     const sp = d.v !== 2 || !!d.sp;
     let e = d.v === 2 ? M.importa(d.e, sp) : legado(d);
     if (!e) return false;
@@ -691,7 +756,7 @@
     characterX = sombraX = launchX; hintSeen = true; $('overlay').hidden = true; $('pause').disabled = false;
     paleta(); aimDirty = true; uiDirty = true;
     if (state === 'over') { fotoRonda = null; gameOver(); return true; }
-    updateUI(); toast(sinPrueba ? `Partida recuperada · ronda ${round} · sin clasificación` : `Partida recuperada · ronda ${round}`);
+    updateUI(); toast((deOtro ? `Partida de tu otro dispositivo · ronda ${round}` : `Partida recuperada · ronda ${round}`) + (sinPrueba ? ' · sin clasificación' : ''), deOtro ? 4 : 2);
     // Con el tiro pendiente ya jugado empieza otra ronda: se guarda como tal.
     if (pendiente) guarda(); else fotoRonda = foto();
     const prox = Math.ceil((round + 1) / 50) * 50; if (prox - round <= 5) BBTANAudio.prepara(prox);
@@ -705,17 +770,23 @@
     if (previa) { try { localStorage.setItem(PARTIDA, JSON.stringify(previa)); } catch {} }
     let local = null;
     try { local = lee(localStorage.getItem(PARTIDA)); } catch {}
+    // La versión de la nube que continúa esta copia (sin `nb`: una copia de antes de las versiones).
+    if (local && !previa) base = version(local.nb);
     if (local && !restaura(local)) { try { localStorage.removeItem(PARTIDA); } catch {} local = null; }
-    if (previa && local && fotoRonda) { try { Club.guardarPartida && Club.guardarPartida(JSON.stringify(fotoRonda)); } catch {} }
-    const localAt = local ? local.at : 0;
-    if (!Club || !Club.pedirPartida) return;
-    Club.pedirPartida(dato => {
-      // Si la partida local terminó al cargar (su tiro pendiente perdía), la
-      // lápida que esa misma derrota mandó a la nube no es otra partida.
-      if (disparoDesdeCarga || state === 'over' || !dato || !(dato.at > localAt)) return;
-      const nube = lee(dato.d);
-      if (nube) { if (restaura(nube)) try { localStorage.setItem(PARTIDA, dato.d); } catch {} }
-      else if (dato.d == null && local) { try { localStorage.removeItem(PARTIDA); } catch {} reset(); }
+    // La de invitado se sube a la cuenta tal cual: es lo que acaba de jugar.
+    if (previa && local && fotoRonda) { sube(JSON.stringify(fotoRonda), fotoRonda.at, true); nubeLista = true; return; }
+    const antigua = !!local && !('nb' in local), localAt = local ? +local.at || 0 : 0;
+    if (!Club || !Club.pedirPartida) { nubeLista = true; return; }
+    Club.pedirPartida((dato, error) => {
+      nubeLista = true;
+      if (error || !dato) return;
+      const v = version(dato);
+      // Lo que esta pestaña ya subió (la lápida de una derrota al cargar) o la versión que ya continúa.
+      if (!v || v.w === YO || mismaVersion(v, base)) return;
+      // Copia local de antes de las versiones: decide la fecha, como antes, y
+      // desde ahí se sigue la versión de la nube.
+      if (antigua && !(v.at > localAt)) { confirma(v); return; }
+      adoptaNube(dato);
     });
   }
   // Lo que el descenso pone detrás de los bloques: grietas (piso 2), ojos
