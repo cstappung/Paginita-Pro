@@ -219,10 +219,16 @@ must be bundled first): steps in `docs/claude/firebase.md`.
 
 ## Site-wide rules (details in the linked docs)
 
-- **Firebase rules are not deployed by Pages.** `database.rules.json` and
-  `storage.rules` are published by the workflow `reglas-firebase.yml` when
-  they reach `main` (only if the repo secret is set, and only after
-  `test-rules.mjs` passes); Storage CORS and Cloud Functions stay manual.
+- **Firebase rules publish themselves; never ask the owner to paste them.**
+  Merging a change to `database.rules.json`, `storage.rules` or
+  `firebase.json` into `main` runs `.github/workflows/reglas-firebase.yml`:
+  `test-rules.mjs` in the emulators, a `--dry-run` on the real project, then
+  `firebase deploy --only database,storage` with the secret
+  `FIREBASE_SERVICE_ACCOUNT` (set, and verified working 2026-12-14). To
+  republish without a change: Actions → «Publicar reglas de Firebase» → Run
+  workflow on `main`. After a merge that touches rules, check that run is
+  green instead of listing «publicar reglas» as a manual step; if it is red,
+  the rules were NOT published. Storage CORS and Cloud Functions stay manual.
   Every new node is written assuming a stranger with a console. Full model and invariants: `docs/claude/firebase.md`.
 - **i18n** (`i18n.js`, every page): anything that paints what a person wrote
   carries `translate="no"`; never compare against a UI string you wrote
