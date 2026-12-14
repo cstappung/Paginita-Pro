@@ -86,3 +86,23 @@ October 2026 pass settled, and must not regress:
   `clueElenco` and `discord/` are readable by anyone signed in.
 
 `tests/seguridad.test.cjs` checks the sanitiser and pins those rule shapes.
+
+## Security-rules test (Firebase emulator)
+
+`colabtex/test-rules.mjs` exercises **every** DB operation against the Realtime
+Database security rules using the Firebase emulators (ports in `firebase.json`:
+auth 9099, database 9000). `src/firebase.js` connects to the emulator only when
+`FIREBASE_EMU` is set and running under Node. Run this after changing
+`firebase/database.rules.json`.
+
+It **cannot be run directly** any more: `package.json` says
+`"type": "commonjs"`, so Node reads `src/*.js` as CommonJS and an `.mjs` file
+importing named exports out of them fails before the first line runs. Bundle it
+first — relative imports get inlined, packages stay external (a plain ESM bundle
+trips over `faye-websocket`'s dynamic `require`):
+
+```
+firebase emulators:start --only auth,database --project mi-pagina-pro
+cd colabtex && npm run build:rules-test
+FIREBASE_EMU=1 node .rules-run.mjs          # PowerShell: $env:FIREBASE_EMU=1; node .rules-run.mjs
+```
