@@ -9145,6 +9145,7 @@ export const TP_T = {
   reunion: 80000,     // lo que dura la reunión entera
   expulsion: 7000,    // el cartel de quién se fue
   gen: 40000,         // para reparar el generador
+  derrumbe: 25000,    // lo que tarda en despejarse sola una puerta derrumbada
   sabEspera: 30000,   // entre el fin de un sabotaje y el siguiente
   inicio: 10000,      // sin sabotajes al empezar un tramo
   boton: 15000        // sin botón de emergencia al empezar un tramo
@@ -9167,7 +9168,9 @@ export const confirmaTp = p => !(p && (p.confirmar === 0 || p.confirmar === "0" 
 /* Las claves de las jugadas se ordenan como texto y solo aguantan hasta
    9999: antes de eso la partida se corta en tablas. */
 export const TP_MAX_JUGADAS = 9800;
-export const TP_L = 5;    // tareas, topo vivo, topo, pide apagón, pide generador
+/* El vector del censo: tareas, topo vivo, topo, pide apagón, pide
+   generador, pide derrumbe (puerta + 1) y pide cortar la radio. */
+export const TP_L = 7;
 export const toposTp = (p, n) => n >= 7 && Number(p && p.topos) === 2 ? 2 : 1;
 /* Las salas de antes del rediseño pedían 3, 5 o 7: siguen valiendo (de 3 a 8). */
 export const tareasTp = p => { const n = Number(p && p.tareas); return Number.isInteger(n) && n >= 3 && n <= 8 ? n : 6; };
@@ -9253,8 +9256,10 @@ export function pksTp(js, part) {
   for (const u of part) { const i = js.findIndex(x => x.uid === u); if (i >= 0) o[i] = js[i].pk; }
   return o;
 }
-/* Lo que sube cada uno: `{tareas, vivo, topo, luces, gen}` más su máscara. */
-export const vectorTp = o => [Math.max(0, Math.floor(+o.tareas || 0)), o.vivo && o.topo ? 1 : 0, o.topo ? 1 : 0, o.luces ? 1 : 0, o.gen ? 1 : 0];
+/* Lo que sube cada uno: `{tareas, vivo, topo, luces, gen, derrumbe, radio}`
+   más su máscara. `derrumbe` es la puerta pedida + 1 (0: ninguna). */
+export const vectorTp = o => [Math.max(0, Math.floor(+o.tareas || 0)), o.vivo && o.topo ? 1 : 0, o.topo ? 1 : 0, o.luces ? 1 : 0, o.gen ? 1 : 0,
+  Math.max(0, Math.min(64, Math.floor(+o.derrumbe || 0))), o.radio ? 1 : 0];
 export function censoTp(est, js, uid, sec, o) {
   const C = est.censo, ll = llaveTp(sec.sem, sec.sal || "");
   const m = mascaraTp(ll, C.f, est.idx[uid], pksTp(js, C.part));
@@ -9381,6 +9386,10 @@ export function redTopo(p, js = jugadoresDe(p), listos = true) {
       if (S.etapa === "reunion" && t >= S.reunion.hasta) cierraReunion(S.reunion.hasta);
       else if (S.etapa === "expulsion" && t >= S.expulsion.hasta) empiezaTramo(S.expulsion.hasta);
       else if (S.etapa === "juego" && S.sabotaje && S.sabotaje.tipo === "gen" && t >= S.sabotaje.hasta) acaba("eq:topos", "generador");
+      else if (S.etapa === "juego" && S.sabotaje && S.sabotaje.tipo === "derrumbe" && t >= S.sabotaje.hasta) {
+        S.finSab = S.sabotaje.hasta; S.sabotaje = null;
+        H("reparado", { tipo: "derrumbe", uid: "" });
+      }
       else break;
     }
   };
@@ -9398,10 +9407,13 @@ export function redTopo(p, js = jugadoresDe(p), listos = true) {
     abreCenso(t);
     if (S.total && S.progreso >= S.total) { acaba("eq:tecnicos", "tareas"); return; }
     if (!C.sucio && numeros()) return;
-    if (S.etapa === "juego" && !S.sabotaje && (v[3] || v[4]) &&
+    if (S.etapa === "juego" && !S.sabotaje && (v[3] || v[4] || v[5] || v[6]) &&
         t - S.tramo.desde >= S.tt.inicio && t - S.finSab >= S.tt.sabEspera) {
-      const tipo = v[4] ? "gen" : "luces";
-      S.sabotaje = { tipo, desde: t, hasta: tipo === "gen" ? t + S.tt.gen : 0, paneles: {} };
+      /* Si dos topos piden cosas distintas a la vez, gana el más grave. */
+      const tipo = v[4] ? "gen" : v[3] ? "luces" : v[6] ? "radio" : "derrumbe";
+      S.sabotaje = { tipo, desde: t, hasta: tipo === "gen" ? t + S.tt.gen : tipo === "derrumbe" ? t + S.tt.derrumbe : 0, paneles: {} };
+      /* La puerta: la pedida (si los dos topos piden, la suma; la pantalla la reduce al número de puertas). */
+      if (tipo === "derrumbe") S.sabotaje.puerta = v[5] - 1;
       H("sabotaje", { tipo });
     }
   };
@@ -9501,9 +9513,9 @@ export function redTopo(p, js = jugadoresDe(p), listos = true) {
     if (j.t === "repara") {
       const B = S.sabotaje;
       if (S.etapa !== "juego" || !B || !S.vivos[u]) continue;
-      if (j.s === "luces" && B.tipo === "luces") {
+      if ((j.s === "luces" && B.tipo === "luces") || (j.s === "radio" && B.tipo === "radio") || (j.s === "derrumbe" && B.tipo === "derrumbe")) {
         S.sabotaje = null; S.finSab = t;
-        H("reparado", { tipo: "luces", uid: u });
+        H("reparado", { tipo: B.tipo, uid: u });
       } else if (j.s === "gen" && B.tipo === "gen" && (j.p === 0 || j.p === 1) && !B.paneles[j.p] && !Object.values(B.paneles).includes(u)) {
         B.paneles[j.p] = u;
         if (B.paneles[0] && B.paneles[1]) {
@@ -9579,7 +9591,7 @@ export function auditaTopo(p, est) {
       else if (topo && !C.vivos[u] && v[1]) marca(u, "censo");
       if (topo ? v[0] !== 0 : (v[0] > T || v[0] < (antes[u] || 0))) marca(u, "tarea");
       antes[u] = v[0];
-      if (v[3] > 1 || v[4] > 1 || ((v[3] || v[4]) && !topo)) marca(u, "sabotaje");
+      if (v[3] > 1 || v[4] > 1 || v[6] > 1 || v[5] > 64 || ((v[3] || v[4] || v[5] || v[6]) && !topo)) marca(u, "sabotaje");
     }
   }
   /* Cada muerte: quién atacó, si era topo y si respetó la espera. */

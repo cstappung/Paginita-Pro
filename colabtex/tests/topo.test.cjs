@@ -123,7 +123,7 @@ test('las máscaras del censo se anulan al sumar, y el sello de quién atacó vu
  const {p,sec}=await sala(5,3);
  const js=jugadoresDe(p),part=js.map(j=>j.uid),pks=pksTp(js,part),tot=new Array(TP_L).fill(0);
  part.forEach((u,i)=>{const m=mascaraTp(llaveTp(sec[u].sem,sec[u].sal),'c0.0',i,pks);m.forEach((x,k)=>{tot[k]=(tot[k]+x)>>>0;});});
- assert.equal(tot.join(),'0,0,0,0,0');
+ assert.ok(tot.length===TP_L&&tot.every(x=>x===0),tot.join());
  const ll=llaveTp(1,'x');
  for(const a of [0,3,9])assert.equal(abrePorTp(ll,porTp(ll,a)),a);
 });
