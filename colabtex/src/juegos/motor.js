@@ -9135,7 +9135,7 @@ export function redBasta(p, js = jugadoresDe(p), listos = true) {
 export const TP_TOPOS = [1, 2], TP_TAREAS = [3, 5, 7];
 /* Las estaciones de tarea del mapa (`TP_MAPA.estaciones` en topo-mapa.js
    tiene que tener exactamente estas). */
-export const TP_ESTACIONES = 17;
+export const TP_ESTACIONES = 22;
 /* Los tiempos, en ms de reloj del servidor. */
 export const TP_T = {
   censo: 5000,        // entre un censo y el siguiente
