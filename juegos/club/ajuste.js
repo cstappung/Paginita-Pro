@@ -51,7 +51,8 @@
     var n = e.med.length, a = n > 1 ? e.med[n - 2] : null, b = e.med[n - 1];
     /* El zoom no movió el alto: el juego crece con el ancho. Se pasa a angostarlo. */
     /* Si todo escalara, el alto cambiaría h·Δz/z; si cambió menos de un tercio de eso, casi todo crece con el ancho. */
-    if (e.modo === 'zoom' && a && Math.abs(b[0] - a[0]) >= 0.04 && Math.abs(b[1] - a[1]) < Math.max(6, 0.35 * m.h * Math.abs(b[0] - a[0]) / Math.max(0.01, b[0]))) {
+    /* (Y solo si angostar sirve de algo: en un celular el mínimo es casi todo el ancho.) */
+    if (e.modo === 'zoom' && a && lim.anchoLleno - lim.anchoMin > 0.2 * lim.anchoLleno && Math.abs(b[0] - a[0]) >= 0.04 && Math.abs(b[1] - a[1]) < Math.max(6, 0.35 * m.h * Math.abs(b[0] - a[0]) / Math.max(0.01, b[0]))) {
       if (m.s >= -2) return { fin: true };
       e.modo = 'ancho'; e.med = []; e.pasos++;
       var w = lim.anchoLleno * Math.max(0.2, (m.h + m.s) / Math.max(1, m.h));
