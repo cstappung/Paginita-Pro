@@ -235,3 +235,84 @@ export function lienzoDeCapas(codigos) {
   }
   return debajo;
 }
+
+/* Vuelve a dibujar en `canvas` (800×600) las capas `codigos`: todas menos la
+   última aparecen enteras y la última se dibuja trazo a trazo en `ms`, como
+   si alguien la estuviera haciendo. Los trazos terminados se pintan una
+   vez en una capa aparte (el balde es caro), y en cada cuadro solo se
+   repinta el trazo a medias. Devuelve con qué pararlo. */
+export function reproduceGarabato(canvas, codigos, ms = 2200) {
+  const g = canvas.getContext("2d");
+  const fondo = lienzoDeCapas(codigos.slice(0, -1));
+  const trazos = visibles(decodificaTrazos(codigos[codigos.length - 1] || "") || []);
+  const largo = t => Math.max(1, t.h === "p" || t.h === "e" ? t.p.length / 2 : 6);
+  const total = trazos.reduce((s, t) => s + largo(t), 0);
+  const capa = lienzoNuevo(canvas.ownerDocument), gc = capa.getContext("2d");
+  const tmp = lienzoNuevo(canvas.ownerDocument), gt = tmp.getContext("2d");
+  let hechos = 0, raf = 0, t0 = 0, parado = false;
+  function cuadro(ts) {
+    if (parado) return;
+    if (!t0) t0 = ts;
+    const meta = Math.min(1, (ts - t0) / ms) * total;
+    let acum = 0;
+    for (let i = 0; i < hechos; i++) acum += largo(trazos[i]);
+    while (hechos < trazos.length && acum + largo(trazos[hechos]) <= meta) {
+      pintaTrazo(gc, trazos[hechos], fondo);
+      acum += largo(trazos[hechos]); hechos++;
+    }
+    g.fillStyle = "#fff"; g.fillRect(0, 0, GB_ANCHO, GB_ALTO);
+    g.drawImage(fondo, 0, 0);
+    const t = trazos[hechos];
+    if (t && (t.h === "p" || t.h === "e")) {
+      const n = Math.max(1, Math.floor(meta - acum));
+      gt.clearRect(0, 0, GB_ANCHO, GB_ALTO); gt.drawImage(capa, 0, 0);
+      pintaTrazo(gt, { ...t, p: t.p.slice(0, n * 2) }, fondo);
+      g.drawImage(tmp, 0, 0);
+    } else g.drawImage(capa, 0, 0);
+    if (hechos < trazos.length) raf = requestAnimationFrame(cuadro);
+  }
+  if (!trazos.length) { g.fillStyle = "#fff"; g.fillRect(0, 0, GB_ANCHO, GB_ALTO); g.drawImage(fondo, 0, 0); }
+  else raf = requestAnimationFrame(cuadro);
+  return () => { parado = true; cancelAnimationFrame(raf); };
+}
+
+/* Un cuaderno entero en una sola imagen vertical (para guardarlo): cada
+   entrada es `{quien, color, texto}` o `{quien, color, imagen}` (una data
+   URL de 800×600). Devuelve una promesa con la data URL del PNG. */
+export async function laminaCuaderno(titulo, entradas, { ancho = 900 } = {}) {
+  const doc = document, pad = 40, dibW = ancho - pad * 2, dibH = dibW * 3 / 4;
+  const imgs = await Promise.all(entradas.map(e => e.imagen ? new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = e.imagen; }) : null));
+  const cv = doc.createElement("canvas"), g = cv.getContext("2d");
+  const fuente = "700 36px Caveat, 'Segoe Print', 'Comic Sans MS', cursive";
+  g.font = fuente;
+  const lineas = t => {
+    const palabras = String(t).split(" "), out = [];
+    let l = "";
+    for (const w of palabras) { const p = l ? l + " " + w : w; if (g.measureText(p).width > dibW - 40 && l) { out.push(l); l = w; } else l = p; }
+    if (l) out.push(l);
+    return out;
+  };
+  const altos = entradas.map((e, i) => 34 + (imgs[i] ? dibH : e.texto ? 22 + lineas(e.texto).length * 42 : 50) + 24);
+  cv.width = ancho; cv.height = 110 + altos.reduce((s, h) => s + h, 0) + 50;
+  g.fillStyle = "#fff1f5"; g.fillRect(0, 0, cv.width, cv.height);
+  g.fillStyle = "#7a1d64"; g.font = "700 46px Caveat, 'Segoe Print', cursive"; g.fillText(titulo, pad, 70);
+  let y = 110;
+  entradas.forEach((e, i) => {
+    g.font = "600 20px 'IBM Plex Sans', Arial, sans-serif"; g.fillStyle = e.color || "#555"; g.fillText(e.quien, pad, y + 22);
+    y += 34;
+    if (imgs[i]) {
+      g.fillStyle = "#fff"; g.fillRect(pad, y, dibW, dibH); g.drawImage(imgs[i], pad, y, dibW, dibH);
+      g.strokeStyle = "#f3c4d4"; g.lineWidth = 3; g.strokeRect(pad, y, dibW, dibH);
+      y += dibH;
+    } else if (e.texto) {
+      const ls = lineas(e.texto), h = 22 + ls.length * 42;
+      g.fillStyle = "#fff"; g.strokeStyle = "#f3c4d4"; g.lineWidth = 3;
+      g.beginPath(); g.roundRect ? g.roundRect(pad, y, dibW, h, 16) : g.rect(pad, y, dibW, h); g.fill(); g.stroke();
+      g.font = fuente; g.fillStyle = "#1e3a8a"; ls.forEach((l, k) => g.fillText(l, pad + 20, y + 46 + k * 42));
+      y += h;
+    } else { g.font = "italic 20px 'IBM Plex Sans', Arial, sans-serif"; g.fillStyle = "#999"; g.fillText("(en blanco)", pad, y + 30); y += 50; }
+    y += 24;
+  });
+  g.font = "600 16px 'IBM Plex Sans', Arial, sans-serif"; g.fillStyle = "#c07fa4"; g.fillText("Teléfono Garabato · Paginita Pro", pad, cv.height - 22);
+  return cv.toDataURL("image/png");
+}

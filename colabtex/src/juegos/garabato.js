@@ -22,10 +22,10 @@
  */
 import {
   GB_VARIANTES, GB_FRASES, GB_LARGO, GB_LARGO_CUENTO, GB_DIB_MAX, GB_MIRAR_MS,
-  albumGarabato, esDibujoGarabato, revelaAlbumGarabato, GB_INTRO_MS, GB_ENTRADA_MS, GB_CUADRO_MS
+  albumGarabato, esDibujoGarabato, revelaAlbumGarabato, GB_INTRO_MS, GB_ENTRADA_MS, GB_CUADRO_MS, GB_VOTO_MS, jugadasDe
 } from "./motor.js";
 import { crearLienzo } from "./garabato-lienzo.js";
-import { imagenGarabato } from "./garabato-trazos.js";
+import { imagenGarabato, reproduceGarabato, laminaCuaderno } from "./garabato-trazos.js";
 import { suena } from "./sonido.js";
 
 const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, c =>
@@ -35,6 +35,11 @@ const AUTO_MS = [2500, 300];
 const HOLGURA_PASO = 1500, HOLGURA = 400;
 const PELI_MS = 220;   // cada cuadro de la animación al reproducirla
 const VERBO = { escribe: "Escribir", dibuja: "Dibujar", adivina: "Adivinar", copia: "Copiar de memoria", capa: "Agregar al dibujo", cuadro: "Dibujar el cuadro" };
+/* Las reacciones que se pueden lanzar mientras se abre un cuaderno. Van al
+   registro como `reac {a, e}` (el reductor no las mira) y cada pantalla las
+   hace volar al verlas llegar. */
+const REACCIONES = ["😂", "😍", "😮", "🔥", "💀", "👏"];
+const REAC_CADA_MS = 900, REAC_TOPE = 40;
 const ICONO = { escribe: "✍️", dibuja: "🖍️", adivina: "🤔", copia: "🧠", capa: "🧩", cuadro: "🎞️" };
 
 export function crearGarabato(ctx) {
@@ -47,7 +52,10 @@ export function crearGarabato(ctx) {
      último que se mandó (para no mandarlo dos veces). */
   let trabajo = { clave: "", lienzo: null, texto: "", enviado: "", enviando: false, fallo: "" };
   let votando = false, verAlbum = 0, peli = { urls: [], i: 0 };
-  let hiloVisto = "";
+  let hiloVisto = "", parar = null;
+  /* Reacciones: la última jugada ya vista (para hacer volar solo las nuevas)
+     y cuántas lancé yo en este cuaderno. */
+  let reacVista = null, reacMia = { a: -1, n: 0, t: 0 };
 
   function montar(donde) {
     host = donde;
@@ -57,7 +65,9 @@ export function crearGarabato(ctx) {
           <div class="jg-fase" id="gbFase"></div>
           <div class="jg-grow"></div>
           <div class="jg-gb-reloj" id="gbReloj"></div>
+          <div class="jg-gb-tiempo" id="gbTiempo"><i></i></div>
         </div>
+        <div class="jg-gb-vuelan" id="gbVuelan" aria-hidden="true"></div>
         <div class="jg-gb-asientos" id="gbAsientos"></div>
         <div class="jg-gb-escena" id="gbEscena"></div>
         <div class="jg-pie" id="gbPie"></div>
@@ -71,6 +81,7 @@ export function crearGarabato(ctx) {
 
   function destruir() {
     muerto = true;
+    if (parar) parar();
     clearInterval(tic); clearInterval(tPeli); clearTimeout(tAuto); tEnvio.forEach(clearTimeout);
     if (trabajo.lienzo) trabajo.lienzo.destruir();
     if (host) { host.removeEventListener("click", alClic); host.removeEventListener("input", alEscribir); host.removeEventListener("keydown", alTecla); host.innerHTML = ""; }
@@ -212,7 +223,12 @@ export function crearGarabato(ctx) {
     el.classList.toggle("mal", !!trabajo.fallo);
     el.textContent = trabajo.fallo ? trabajo.fallo
       : !ya ? (j ? "" : esDibujoGarabato(est.tipo) ? "Dibuja algo primero." : "Escribe algo primero.")
-      : JSON.stringify(j) === trabajo.enviado ? "✓ Enviado. Puedes seguir y actualizarlo mientras quede tiempo." : "Tienes cambios sin enviar.";
+      : JSON.stringify(j) === trabajo.enviado ? `✓ Enviado. ${faltanTexto()} Puedes seguir y actualizarlo mientras quede tiempo.` : "Tienes cambios sin enviar.";
+  }
+
+  function faltanTexto() {
+    const f = (est.debe || []).filter(u => u !== uid).map(nombreDe);
+    return !f.length ? "Ya terminaron todos." : f.length === 1 ? `Falta ${f[0]}.` : `Faltan ${f.slice(0, -1).join(", ")} y ${f[f.length - 1]}.`;
   }
 
   async function manda(solo) {
@@ -238,6 +254,7 @@ export function crearGarabato(ctx) {
     const quien = `<span class="jg-gb-quien" style="--c:${esc(j.color || "#888")}"><span class="jg-con-marco">${ctx.avatar ? ctx.avatar(j, 22) : ""}</span><b translate="no">${esc(nombreDe(e.uid))}</b>${numero ? `<small>${VERBO[e.t] ? VERBO[e.t].toLowerCase() : ""}</small>` : ""}</span>`;
     let cuerpo;
     if (e.vacio) cuerpo = `<div class="jg-gb-nada">${esDibujoGarabato(e.t) ? "No dibujó nada" : "No escribió nada"}</div>`;
+    else if (e.d && nueva) cuerpo = `<canvas class="jg-gb-dib jg-gb-replay" width="800" height="600" data-al="${al.a}" data-i="${i}" aria-label="Dibujo de ${esc(nombreDe(e.uid))}"></canvas>`;
     else if (e.d) {
       const url = imagenDe(al, i);
       cuerpo = `<img class="jg-gb-dib" src="${url}" alt="Dibujo de ${esc(nombreDe(e.uid))}">${final ? `<a class="jg-gb-baja" href="${url}" download="garabato.png" title="Guardar el dibujo">⬇</a>` : ""}`;
@@ -276,7 +293,7 @@ export function crearGarabato(ctx) {
     let cuerpo, cab;
     if (v === "obra") {
       cab = `<div class="jg-gb-cab"><span>🖼️ <b>La galería</b>: elige la mejor obra maestra</span></div>`;
-      cuerpo = `<div class="jg-gb-galeria">${est.albumes.slice(0, hasta).map(al => `<figure>${al.frase ? `<figcaption translate="no">«${esc(al.frase)}»</figcaption>` : ""}${entradaHtml(al, 0, { votable: puedo || !!miVoto, mio: miVoto ? miVoto.w === al.a : null })}</figure>`).join("")}</div>`;
+      cuerpo = `<div class="jg-gb-galeria">${est.albumes.slice(0, hasta).map((al, k) => `<figure>${al.frase ? `<figcaption translate="no">«${esc(al.frase)}»</figcaption>` : ""}${entradaHtml(al, 0, { votable: puedo || !!miVoto, mio: miVoto ? miVoto.w === al.a : null, nueva: k === hasta - 1 && !visto })}</figure>`).join("")}</div>`;
     } else {
       const al = est.albumes[est.a];
       cab = cabeAlbum(al) + `<div class="jg-gb-cuenta">Cuaderno ${est.a + 1} de ${est.vitrinas}</div>`;
@@ -288,10 +305,17 @@ export function crearGarabato(ctx) {
     else if (!soy()) abajo = `<div class="jg-gb-aviso">Los jugadores están eligiendo su favorito.</div>`;
     else if (miVoto) abajo = `<div class="jg-gb-aviso">${miVoto.i < 0 ? "Pasaste en este cuaderno." : "❤ Ya elegiste tu favorito."} Esperando a los demás…</div>`;
     else abajo = `<div class="jg-gb-aviso">Toca ❤ en tu parte favorita${v === "obra" ? "" : " de este cuaderno"} (no vale lo tuyo). <button class="jg-gb-mini" data-voto="pasa">Paso</button></div>`;
+    const reac = `<div class="jg-gb-reac" role="group" aria-label="Reaccionar">${REACCIONES.map(e => `<button type="button" data-reac="${e}" title="Reaccionar ${e}">${e}</button>`).join("")}</div>`;
     return {
       firma: ["album", est.a, hasta, visto, miVoto ? miVoto.w + "." + miVoto.i : "", ya, voy, soy(), votando].join("|"),
-      html: `<div class="jg-gb-vitrina">${cab}${cuerpo}${abajo}<div class="jg-gb-faltan">${visto ? `${ya} de ${voy} ya eligieron` : `${hasta} de ${entradasVitrina()}`}</div></div>`,
+      html: `<div class="jg-gb-vitrina">${cab}${cuerpo}${reac}${abajo}<div class="jg-gb-faltan">${visto ? `${ya} de ${voy} ya eligieron` : `${hasta} de ${entradasVitrina()}`}</div></div>`,
       despues: el => {
+        const c = el.querySelector(".jg-gb-replay");
+        if (c) {
+          const al = est.albumes[Number(c.dataset.al)], i = Number(c.dataset.i), e = al.entradas[i];
+          const capas = e.t === "capa" ? al.entradas.slice(1, i + 1).filter(x => x.d && !x.vacio).map(x => x.d) : [e.d];
+          parar = reproduceGarabato(c, capas, est.variante === "animacion" ? 650 : 2200);
+        }
         const h = el.querySelector("#gbHilo");
         if (h && hiloVisto !== est.a + "." + hasta) { hiloVisto = est.a + "." + hasta; h.scrollTop = h.scrollHeight; }
       },
@@ -309,7 +333,7 @@ export function crearGarabato(ctx) {
     let ver = "";
     if (est.variante === "obra") ver = `<div class="jg-gb-galeria">${albumes.map(a => `<figure>${a.frase ? `<figcaption translate="no">«${esc(a.frase)}»</figcaption>` : ""}${entradaHtml(a, 0, { final: true })}</figure>`).join("")}</div>`;
     else if (al) ver = `<div class="jg-gb-tabs">${albumes.map((a, i) => `<button class="jg-gb-tab${i === verAlbum ? " sel" : ""}" data-ver="${i}" translate="no">${esc(nombreDe(a.uid))}</button>`).join("")}</div>
-      ${cabeAlbum(al)}${est.variante === "animacion" ? peliHtml(al, al.entradas.length) : ""}
+      <div class="jg-gb-cab-fila">${cabeAlbum(al)}<button class="jg-gb-mini" data-lamina="${verAlbum}" title="Guardar el cuaderno entero como imagen">⬇ Guardar el cuaderno</button></div>${est.variante === "animacion" ? peliHtml(al, al.entradas.length) : ""}
       <div class="jg-gb-hilo abierto${est.variante === "animacion" ? " cuadros" : ""}">${al.entradas.map((e, i) => entradaHtml(al, i, { final: true })).join("")}</div>`;
     return {
       firma: ["fin", verAlbum, albumes.length, est.ganador].join("|"),
@@ -318,6 +342,42 @@ export function crearGarabato(ctx) {
         ${albumes.length ? `<div class="jg-gb-cuenta">📚 Los cuadernos de la partida</div>${ver}` : `<div class="jg-gb-aviso">La partida terminó antes de llenar los cuadernos.</div>`}
       </div>`
     };
+  }
+
+  /* El cuaderno que pasa: de quién lo recibo y a quién le paso el mío. */
+  function pasaHtml() {
+    const i = miAsiento(), N = n();
+    const de = i >= 0 ? est.jugadores[(i - 1 + N) % N] : null, a = i >= 0 ? est.jugadores[(i + 1) % N] : null;
+    const cara = (j, t) => j ? `<span class="jg-gb-pasa-quien" style="--c:${esc(j.color || "#888")}"><span class="jg-con-marco">${ctx.avatar ? ctx.avatar(j, 44) : ""}</span><b translate="no">${esc(nombreDe(j.uid))}</b><small>${t}</small></span>` : "";
+    return `<div class="jg-gb-pasa">
+      ${de ? `<div class="jg-gb-pasa-fila">${cara(de, "te pasa su cuaderno")}<div class="jg-gb-cuaderno">📒</div>${cara(jugadorDe(uid), "")}</div>` : `<div class="jg-gb-cuaderno">📒</div>`}
+      <b>¡Pasa el cuaderno!</b>
+      <span>Paso ${est.k + 1} de ${est.pasos}: ${ICONO[est.tipo]} ${VERBO[est.tipo].toLowerCase()}${a && de ? ` · el tuyo se lo llevó <b translate="no">${esc(nombreDe(a.uid))}</b>` : ""}</span>
+    </div>`;
+  }
+
+  /* Hace volar una reacción sobre la escena. */
+  function vuela(e, quien) {
+    const capa = host && host.querySelector("#gbVuelan");
+    if (!capa || !REACCIONES.includes(e)) return;
+    const el = document.createElement("span");
+    el.className = "jg-gb-vuela";
+    el.style.left = (8 + Math.random() * 84) + "%";
+    el.style.setProperty("--dx", Math.round(Math.random() * 60 - 30) + "px");
+    el.innerHTML = `${e}<small translate="no">${esc(quien)}</small>`;
+    capa.appendChild(el);
+    setTimeout(() => el.remove(), 2600);
+    while (capa.children.length > 24) capa.firstChild.remove();
+  }
+  function miraReacciones() {
+    const js = jugadasDe(p);
+    const ult = js.length ? js[js.length - 1].k : "";
+    if (reacVista === null) { reacVista = ult; return; }
+    for (const j of js) {
+      if (j.k <= reacVista || j.t !== "reac") continue;
+      if (est.etapa === "album" && Number(j.a) === est.a) vuela(j.e, nombreDe(j.uid));
+    }
+    reacVista = ult;
   }
 
   /* ---------- pintar ---------- */
@@ -351,9 +411,12 @@ export function crearGarabato(ctx) {
 
     let pieza;
     const varDe = GB_VARIANTES[est.variante] || GB_VARIANTES.clasico;
-    if (v === "espera") pieza = { firma: "espera", html: `<div class="jg-gb-portada"><div class="jg-gb-logo">✏️ Teléfono <b>Garabato</b></div><small>Cuando entren todos (3 o más) empieza la ronda.</small></div>` };
+    if (v === "espera") pieza = { firma: "espera|" + est.jugadores.length, html: `<div class="jg-gb-portada"><div class="jg-gb-logo">✏️ Teléfono <b>Garabato</b></div>
+      <div class="jg-gb-modo"><span>${varDe.ico}</span><div><b>${esc(varDe.n)}</b><p>${esc(varDe.d)}</p></div></div>
+      <div class="jg-gb-sillas">${est.jugadores.map(j => `<span class="jg-con-marco" title="${esc(j.nombre)}">${ctx.avatar ? ctx.avatar(j, 34) : ""}</span>`).join("")}${Array.from({ length: Math.max(0, 3 - est.jugadores.length) }, () => `<i>?</i>`).join("")}</div>
+      <small>${est.jugadores.length < 3 ? `Faltan ${3 - est.jugadores.length} para empezar (de 3 a 12).` : "Cuando quien abrió la sala pulse Empezar, cada uno abre su cuaderno."}</small></div>` };
     else if (v === "arranque") pieza = { firma: "arranque", html: `<div class="jg-gb-portada"><div class="jg-gb-logo">${varDe.ico} ${esc(varDe.n)}</div><p>${esc(varDe.d)}</p><small>Repartiendo cuadernos…</small></div>`, sonido: () => suena("reparte") };
-    else if (v === "pasa") pieza = { firma: "pasa|" + est.k, html: `<div class="jg-gb-pasa"><div class="jg-gb-cuaderno">📒</div><b>¡Pasa el cuaderno!</b><span>Paso ${est.k + 1} de ${est.pasos}: ${ICONO[est.tipo]} ${VERBO[est.tipo].toLowerCase()}</span></div>`, sonido: () => suena("reparte") };
+    else if (v === "pasa") pieza = { firma: "pasa|" + est.k, html: pasaHtml(), sonido: () => suena("reparte") };
     else if (v === "mirar" && soy()) {
       const al = miAlbum(), prev = anterior(al), img = prev ? imagenDe(al, est.k - 1) : "";
       pieza = { firma: "mirar|" + est.k, html: `<div class="jg-gb-mirar"><b>🧠 Memoriza este dibujo: en unos segundos desaparece</b>${img ? `<img class="jg-gb-modelo grande" src="${img}" alt="El dibujo que hay que copiar">` : `<div class="jg-gb-nada">No dibujaron nada: tendrás que inventar.</div>`}<div class="jg-gb-barra-mirar" style="animation-duration:${Math.max(0, est.inicio + GB_MIRAR_MS - ahora())}ms"></div></div>` };
@@ -368,6 +431,7 @@ export function crearGarabato(ctx) {
     } else if (v === "paso" || v === "mirar") pieza = { firma: "mira|" + est.k, html: `<div class="jg-gb-portada"><div class="jg-gb-logo">${ICONO[est.tipo]} ${esc(VERBO[est.tipo])}</div><small>Paso ${est.k + 1} de ${est.pasos}. Verás todo cuando se abran los cuadernos.</small></div>` };
     else if (v === "album") pieza = vitrina();
     else pieza = final();
+    if (firmas.gbEscena !== pieza.firma && parar) { parar(); parar = null; }
     const cambio = set("gbEscena", pieza.firma, pieza.html, pieza.despues);
     if (cambio && pieza.sonido && antes !== null && sonoVista !== pieza.firma) { sonoVista = pieza.firma; pieza.sonido(); }
     if (v === "paso" && soy()) estadoEnvio();
@@ -396,6 +460,15 @@ export function crearGarabato(ctx) {
       el.classList.toggle("urge", q <= 5);
     }
     if (el.textContent !== s) el.textContent = s;
+    const barra = host.querySelector("#gbTiempo");
+    if (barra) {
+      let f = -1;
+      if ((v === "paso" || v === "mirar") && est.plazo > est.inicio) f = (est.plazo - ahora()) / (est.plazo - est.inicio);
+      else if (v === "album" && todoVisto()) f = (est.plazo - ahora()) / GB_VOTO_MS;
+      barra.classList.toggle("on", f >= 0);
+      barra.firstElementChild.style.transform = `scaleX(${Math.max(0, Math.min(1, f))})`;
+      barra.classList.toggle("urge", f >= 0 && f < .15);
+    }
   }
 
   function alTic() {
@@ -457,7 +530,20 @@ export function crearGarabato(ctx) {
     if (!est) return;
     const tab = ev.target.closest("[data-ver]");
     if (tab && est.fase === "fin") { verAlbum = Number(tab.getAttribute("data-ver")) || 0; peli.i = 0; suena("clic"); pinta(); return; }
+    const lam = ev.target.closest("[data-lamina]");
+    if (lam && est.fase === "fin") { guardaCuaderno(Number(lam.getAttribute("data-lamina")) || 0, lam); return; }
     if (est.fase !== "jugando") return;
+    const re = ev.target.closest("[data-reac]");
+    if (re && vistaVista === "album" && soy()) {
+      const t = Date.now();
+      if (reacMia.a !== est.a) reacMia = { a: est.a, n: 0, t: 0 };
+      if (t - reacMia.t < REAC_CADA_MS || reacMia.n >= REAC_TOPE) return;
+      reacMia.t = t; reacMia.n++;
+      const e = re.getAttribute("data-reac");
+      re.classList.remove("pum"); void re.offsetWidth; re.classList.add("pum");
+      try { await jugar({ t: "reac", uid, a: est.a, e, at: ahora() }); } catch (er) { /* una reacción perdida no importa */ }
+      return;
+    }
     if (ev.target.closest("#gbListo") && vistaVista === "paso") { await manda(false); return; }
     if (ev.target.closest("[data-idea]") && vistaVista === "paso") {
       const ta = host.querySelector("#gbTexto");
@@ -479,8 +565,28 @@ export function crearGarabato(ctx) {
     }
   }
 
+  /* Guarda el cuaderno `i` del final como una sola imagen. */
+  async function guardaCuaderno(i, boton) {
+    const al = est.albumes.filter(a => a.entradas.length)[i];
+    if (!al) return;
+    boton.disabled = true;
+    try {
+      const entradas = al.entradas.map((e, k) => {
+        const j = jugadorDe(e.uid) || {};
+        return { quien: (j.nombre || "?") + " · " + (VERBO[e.t] || "").toLowerCase(), color: j.color, texto: e.vacio ? "" : e.x, imagen: e.vacio ? "" : e.d ? imagenDe(al, k) : "" };
+      });
+      if (al.frase) entradas.unshift({ quien: "Frase del juego", color: "#7a1d64", texto: al.frase });
+      const url = await laminaCuaderno("El cuaderno de " + ((jugadorDe(al.uid) || {}).nombre || "?"), entradas);
+      const a = document.createElement("a");
+      a.href = url; a.download = "cuaderno-garabato.png";
+      document.body.appendChild(a); a.click(); a.remove();
+    } catch (e) { console.warn("[garabato] no se pudo guardar el cuaderno", e); }
+    finally { boton.disabled = false; }
+  }
+
   function actualizar(partida, estado) {
     p = partida; est = estado;
+    miraReacciones();
     if (antes && est.etapa === "paso" && antes.etapa === "paso" && est.k === antes.k) {
       const nuevos = (est.listosYa || []).filter(u => !(antes.listosYa || []).includes(u) && u !== uid).length;
       if (nuevos) suena("ficha");

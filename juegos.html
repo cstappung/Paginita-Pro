@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<script src="i18n.js?v=202612150502"></script>
+<script src="i18n.js?v=202612150519"></script>
 <script src="juegos/audio/mando.js?v=mando-2"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Juegos — Paginita Pro</title>
@@ -2089,6 +2089,40 @@ html.jg-inm .jg-tp2-escena,.jg-tp2-escena:fullscreen{height:100vh;height:100dvh;
 html.jg-inm .jg-garabato{min-height:calc(100dvh - 72px)}
 html.jg-inm .jg-gb-hoja{max-height:calc(100dvh - 300px)}
 html.jg-inm .jg-gb-hoja:has(canvas){max-width:calc((100dvh - 300px) * 4 / 3)}
+/* Barra de tiempo, reacciones que vuelan, el cuaderno que pasa de mano y la sala de espera. */
+.jg-garabato{position:relative}
+.jg-gb-tiempo{position:absolute;left:10px;right:10px;bottom:0;height:4px;border-radius:4px;background:transparent;overflow:hidden;pointer-events:none}
+.jg-garabato .jg-barra{position:relative}
+.jg-gb-tiempo i{display:block;height:100%;width:100%;transform-origin:left;transform:scaleX(0);background:linear-gradient(90deg,var(--gb-acento),var(--gb-acento2));border-radius:4px;transition:transform .25s linear}
+.jg-gb-tiempo.on{background:var(--gb-borde)}
+.jg-gb-tiempo.urge i{background:#e11d48}
+.jg-gb-vuelan{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:5;border-radius:14px}
+.jg-gb-vuela{position:absolute;bottom:40px;display:flex;flex-direction:column;align-items:center;font-size:34px;line-height:1;animation:jgGbVuela 2.5s ease-out forwards;filter:drop-shadow(0 3px 4px #0003)}
+.jg-gb-vuela small{font:600 11px system-ui,sans-serif;color:var(--gb-tinta);background:var(--gb-papel);border-radius:999px;padding:1px 7px;margin-top:2px;white-space:nowrap}
+@keyframes jgGbVuela{0%{transform:translate(0,20px) scale(.4);opacity:0}15%{transform:translate(0,0) scale(1.15);opacity:1}100%{transform:translate(var(--dx),-260px) scale(.9);opacity:0}}
+.jg-gb-reac{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
+.jg-gb-reac button{font-size:22px;line-height:1;width:44px;height:40px;border-radius:999px;border:1.5px solid var(--gb-borde);background:var(--gb-papel);cursor:pointer;transition:transform .12s}
+.jg-gb-reac button:hover{transform:translateY(-2px) scale(1.08)}
+.jg-gb-reac button.pum{animation:jgGbPum .35s ease-out}
+@keyframes jgGbPum{40%{transform:scale(1.35)}}
+.jg-gb-replay{display:block;width:100%;height:auto;aspect-ratio:4/3;background:#fff;border:2px solid var(--gb-borde);border-radius:10px}
+.jg-gb-pasa>span b{font:inherit;font-weight:700;color:var(--gb-tinta)}
+.jg-gb-pasa-fila{display:flex;align-items:flex-start;justify-content:center;gap:14px;flex-wrap:wrap}
+.jg-gb-pasa .jg-gb-pasa-quien{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:80px;color:var(--gb-tinta)}
+.jg-gb-pasa .jg-gb-pasa-quien b{font:700 15px system-ui,sans-serif;color:var(--c,var(--gb-tinta))}
+.jg-gb-pasa .jg-gb-pasa-quien small{font-size:12px;color:var(--gb-suave)}
+.jg-gb-pasa-fila .jg-gb-cuaderno{margin-top:-4px;animation:jgGbViaja 1.4s ease-in-out infinite}
+@keyframes jgGbViaja{0%{transform:translateX(-26px) rotate(-8deg)}50%{transform:translateX(26px) rotate(8deg)}100%{transform:translateX(-26px) rotate(-8deg)}}
+.jg-gb-modo{display:flex;align-items:center;gap:12px;max-width:440px;text-align:left;background:var(--gb-mesa);border:1.5px solid var(--gb-borde);border-radius:12px;padding:10px 14px}
+.jg-gb-modo>span{font-size:34px}
+.jg-gb-modo b{font-size:16px}
+.jg-gb-modo p{margin:2px 0 0;font-size:13px;color:var(--gb-suave)}
+.jg-gb-sillas{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:460px}
+.jg-gb-sillas>span{animation:jgGbSilla .4s ease-out backwards}
+.jg-gb-sillas i{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;border:2px dashed var(--gb-borde);color:var(--gb-suave);font-style:normal;font-weight:700}
+@keyframes jgGbSilla{from{transform:scale(.3);opacity:0}}
+.jg-gb-cab-fila{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+@media (prefers-reduced-motion:reduce){.jg-gb-vuela,.jg-gb-reac button.pum,.jg-gb-pasa-fila .jg-gb-cuaderno,.jg-gb-sillas>span{animation:none}.jg-gb-vuela{opacity:0}}
 @media (prefers-reduced-motion:reduce){.jg-gb-cuaderno,.jg-gb-entrada,.jg-gb-chip i.esc{animation:none}}
 
 /* ---------- Memazo ----------
@@ -8796,6 +8830,6 @@ html[data-tema=oscuro] .hw-tela{background-image:var(--hw-tela-b);opacity:.28}
     <div id="pantalla"></div>
   </main>
 </div>
-<script src="juegos-app.js?v=202612150502"></script>
+<script src="juegos-app.js?v=202612150519"></script>
 </body>
 </html>
