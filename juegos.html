@@ -1882,10 +1882,22 @@ html.jg-inm .jg-tp2-escena,.jg-tp2-escena:fullscreen{height:100vh;height:100dvh;
 .jg-tp2-sab{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
 .jg-tp2-sab .btn{display:flex;flex-direction:column;gap:4px;text-align:left;padding:12px;height:auto}
 .jg-tp2-sab small{font-weight:400;opacity:.85;font-size:12px}
+/* Escenas de intro y final: el lienzo lo dibuja elenco.escena (topo-personajes.js). */
+.jg-tp2-capa:has(.jg-tp2-cine){padding:0;background:#0a0705}
+.jg-tp2-cine{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;cursor:pointer;animation:jg-tp-entra .35s ease-out;overflow:hidden}
+.jg-tp2-cine canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.jg-tp2-cine .txt{position:relative;padding:18px 22px 20px;text-align:center;background:linear-gradient(transparent,#0a0705e6 40%)}
+.jg-tp2-cine h2{margin:0 0 6px;font-size:clamp(30px,6vw,56px);font-weight:900;letter-spacing:.04em;text-transform:uppercase;color:var(--tp-ok);text-shadow:0 3px 0 #0008,0 0 30px #4cc38a55;animation:jg-tp-golpe .6s .25s cubic-bezier(.2,1.6,.4,1) both}
+.jg-tp2-cine.topo h2{color:#e277c4;text-shadow:0 3px 0 #0008,0 0 30px #b04a8f88}
+.jg-tp2-cine.fin h2{color:var(--tp-lamp);text-shadow:0 3px 0 #0008,0 0 30px #ffc86166}
+.jg-tp2-cine.fin.topo h2{color:#e277c4}
+.jg-tp2-cine p{margin:0 auto;max-width:560px;font-size:16px;color:#f3ece2}
+.jg-tp2-cine small{display:block;margin-top:8px;color:#a99a84;font-size:12px}
 .jg-tp2-intro{text-align:center;padding:24px 28px;border-radius:18px;background:#0b2a20f0;border:2px solid #2dd4a0;box-shadow:0 20px 60px #000c;max-width:min(520px,100%);animation:jg-tp-entra .35s ease-out}
 .jg-tp2-intro.topo,.jg-tp2-intro.muerte{background:#3a1210f0;border-color:#ff6b5c}
 .jg-tp2-intro.expulsion{background:#141b24f0;border-color:#ffffff44}
 .jg-tp2-intro .g{font-size:54px}
+.jg-tp2-intro .g .jg-tp2-ico{width:54px;height:54px}
 .jg-tp2-intro h2{margin:6px 0;font-size:28px}
 .jg-tp2-intro .era{font-size:18px;font-weight:800}
 @keyframes jg-tp-entra{from{transform:scale(.94);opacity:0}}
