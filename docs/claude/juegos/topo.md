@@ -2,6 +2,8 @@
 
 Screen: `colabtex/src/juegos/topo.js`. Map, collisions and line of sight (pure): `colabtex/src/juegos/topo-mapa.js`. Minigames: `colabtex/src/juegos/topo-mini.js`. Reducer (`redTopo`, `auditaTopo`, `equiposTopo` and the `*Tp` helpers): the end of `colabtex/src/juegos/motor.js`. Room game of Juegos for 4–10 players. The shared architecture (move log, `reducir`, rooms, fin cartel, votes, sound) is in `colabtex/src/juegos/CLAUDE.md`. Tests: `colabtex/tests/topo.test.cjs`.
 
+**Redesign in progress (Dec 2026):** the contract between the three teams is `topo-rediseno.md`; read it before touching El Topo.
+
 **What it is.** A real-time social-deduction game in the Among Us family, on
 a walkable top-down map: the Planta Madriguera (`TP_MAPA`, 54×40 tiles of
 `TP_TILE` px). It has nine rooms in a 3×3 grid around the Comedor and its
