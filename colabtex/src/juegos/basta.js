@@ -18,6 +18,9 @@
  *   salir de un campo, al ver un ¡Basta! de otro y dos veces antes del
  *   plazo (`AUTO_MS`). El `cierra` de la escritura espera
  *   `BA_HOLGURA_ESCRIBIR` para que el último envío llegue antes.
+ * - **La revisión va tema por tema**, el mismo para todos (`est.tema`): el
+ *   «listo» y el `cierra` llevan `c`, el tema, y el reductor ignora los de
+ *   un tema que ya pasó. El relevo del `cierra` se programa por tema.
  * - **Los temas populares los suma el jefe**, una vez por sala
  *   (`localStorage`), al empezar la ronda 1 (`fb.sumaTemaBasta`).
  * - El límite honesto de siempre: las respuestas van firmadas al registro
@@ -411,34 +414,47 @@ export function crearBasta(ctx) {
       <span class="jg-ba-txt" translate="no">${s ? esc(s) : "—"}</span>
       <span class="jg-ba-pts" title="${ETIQUETA[x.e]}"><b>${x.p}</b>${x.e === "unica" || x.e === "vacia" ? "" : `<small>${ETIQUETA[x.e]}</small>`}</span>${boton}</li>`;
   }
-  function tarjetas(temas, resp, tabla, vivos, opciones = {}) {
-    return `<div class="jg-ba-tarjetas">${temas.map((t, c) => `<section class="jg-ba-tarjeta">
+  function tarjeta(t, c, resp, tabla, vivos, opciones = {}) {
+    return `<section class="jg-ba-tarjeta">
       <h4 translate="no">${esc(t)}</h4>
       <ul>${vivos.filter(u => tabla[u]).map(u => celda(u, c, tabla[u][c], (resp[u] || [])[c] || "", opciones)).join("")}</ul>
-    </section>`).join("")}</div>`;
+    </section>`;
   }
+  function tarjetas(temas, resp, tabla, vivos, opciones = {}) {
+    return `<div class="jg-ba-tarjetas">${temas.map((t, c) => tarjeta(t, c, resp, tabla, vivos, opciones)).join("")}</div>`;
+  }
+  /* La revisión va tema por tema y todos ven el mismo (`est.tema`, del
+     reductor): el tema pasa cuando todos marcan «listo» o vence su plazo.
+     Las sumas solo cuentan los temas ya mostrados, para no adelantar nada. */
   function escenaRevisar() {
-    const vivos = activos(), tabla = tablaVivo();
-    const suma = u => tabla[u].reduce((s, x) => s + x.p, 0);
+    const vivos = activos(), tabla = tablaVivo(), c = est.tema || 0, nt = est.temas.length;
+    const ultimo = c >= nt - 1;
+    const suma = u => tabla[u].slice(0, c + 1).reduce((s, x) => s + x.p, 0);
     const n = vivos.length, ya = vivos.filter(listo).length;
     const juez = est.aj.juez === "libre" ? "Todo lo que empieza con la letra vale."
       : est.aj.juez === "anfitrion" ? (soyJefe() ? "Tú decides: marca ✗ en lo que no valga." : "Decide el anfitrión (a sus respuestas las juzgan los demás).")
       : "Marca ✗ en lo que no valga: se anula con la mayoría de los demás.";
     const sumas = vivos.slice().sort((a, b) => suma(b) - suma(a)).map(u => `<span style="--c:${esc(colorDe(u))}"><b translate="no">${esc(nombreDe(u))}</b> +${suma(u)}</span>`).join("");
+    const pasos = est.temas.map((t, i) => `<li class="${i < c ? "hecho" : i === c ? "ahora" : ""}" title="${esc(t)}" translate="no">${i < c ? "✓ " : ""}${esc(t)}</li>`).join("");
+    const boton = listo(uid) ? "✓ Listo, esperando…" : ultimo ? "✓ Terminar revisión" : "✓ Siguiente tema";
     return {
-      firma: JSON.stringify(["revisar", est.r, est.resp, est.obj, est.listosYa, est.fuera, est.jefe]),
+      firma: JSON.stringify(["revisar", est.r, c, est.resp, est.obj, est.listosYa, est.fuera, est.jefe]),
       html: `<div class="jg-ba-dos">${papel(`<div class="jg-ba-revisar">
         <div class="jg-ba-tit">Revisemos la ronda ${est.r} <span class="jg-ba-letra chica">${esc(est.letra)}</span>${est.basta ? `<small>📣 ${est.basta.uid === uid ? "Tú gritaste" : esc(nombreDe(est.basta.uid)) + " gritó"} ¡Basta!</small>` : ""}</div>
         <div class="jg-ba-sub">${esc(juez)} Léanlas en voz alta, ¡para eso está la voz!</div>
+        <ol class="jg-ba-pasos" aria-label="Temas">${pasos}</ol>
         <div class="jg-ba-sumas solo-movil">${sumas}</div>
-        ${tarjetas(est.temas, est.resp, tabla, vivos, { objetar: true, obj: est.obj })}
+        <div class="jg-ba-uno" data-tema="${c}">
+          <div class="jg-ba-cual">Tema ${c + 1} de ${nt}</div>
+          ${tarjeta(est.temas[c], c, est.resp, tabla, vivos, { objetar: true, obj: est.obj })}
+        </div>
       </div>`)}
       <aside class="jg-ba-lado">
         <div class="jg-ba-letra grande">${esc(est.letra)}</div>
         <div class="jg-ba-lado-reloj" id="baReloj2"></div>
         <div class="jg-ba-sumas en-lado">${sumas}</div>
-        ${soy() ? `<button class="btn" id="baListo"${listo(uid) ? " disabled" : ""}>${listo(uid) ? "✓ Listo, esperando…" : "✓ Ya revisé"}</button>` : ""}
-        <span class="jg-ba-estado">${ya} de ${n} listos</span>
+        ${soy() ? `<button class="btn" id="baListo"${listo(uid) ? " disabled" : ""}>${boton}</button>` : ""}
+        <span class="jg-ba-estado">${ya} de ${n} listos con «${esc(est.temas[c])}»</span>
       </aside></div>`
     };
   }
@@ -484,7 +500,7 @@ export function crearBasta(ctx) {
     else if (v === "resumen") fase = `Fin de la ronda ${est.r - 1}`;
     else if (v === "ruleta") fase = `Ronda ${est.r}: sorteando la letra…`;
     else if (v === "escribir") fase = `Ronda ${est.r}: letra ${est.letra}`;
-    else if (v === "revisar") fase = `Revisando la ronda ${est.r}`;
+    else if (v === "revisar") fase = `Revisando la ronda ${est.r}: tema ${(est.tema || 0) + 1} de ${est.temas.length}`;
     else if (v === "charla") fase = "Tiempo para conversar";
     else fase = est.motivo === "abandono" ? "Partida terminada por abandono" : est.ganador ? (est.ganador === uid ? "🏆 ¡Ganaste el Basta!" : "Ganó " + nombreDe(est.ganador)) : "Empate";
     set("baFase", fase, `<span class="jg-ba-fase" translate="no">${esc(fase)}</span>`);
@@ -529,7 +545,7 @@ export function crearBasta(ctx) {
     let s = "", urge = false;
     if ((v === "temas" || v === "escribir" || v === "revisar" || v === "charla") && est.plazo) {
       const q = est.plazo - t;
-      const sinReloj = v === "escribir" && !est.aj.tiempo && !est.basta;
+      const sinReloj = (v === "escribir" && !est.aj.tiempo && !est.basta) || (v === "revisar" && !est.aj.revision);
       s = sinReloj ? "⏱ sin reloj" : v === "escribir" && q <= 0 ? (est.basta ? "📣 ¡Basta!" : "✋ ¡Tiempo!")
         : ({ temas: "📝 ", escribir: est.basta ? "📣 " : "✍️ ", revisar: "👀 ", charla: "💬 " }[v]) + mmss(q);
       urge = !sinReloj && q <= 10000 && q > 0 && v !== "charla";
@@ -596,7 +612,7 @@ export function crearBasta(ctx) {
   }
 
   /* ---------- jugadas del reloj ---------- */
-  function claveEtapa() { return est.etapa === "arranque" ? "arranca" : [est.etapa, est.r].join("."); }
+  function claveEtapa() { return est.etapa === "arranque" ? "arranca" : [est.etapa, est.r, est.etapa === "revisar" ? est.tema : ""].join("."); }
   function programa() {
     programaEnvioFinal();
     clearTimeout(tAuto);
@@ -607,6 +623,7 @@ export function crearBasta(ctx) {
     if (est.etapa === "arranque") { jug = { t: "arranca" }; cuando = 0; }
     else if (["temas", "escribir", "revisar", "charla"].includes(est.etapa)) {
       jug = { t: "cierra", r: est.r, e: est.etapa };
+      if (est.etapa === "revisar") jug.c = est.tema;
       cuando = est.completa ? 0 : est.plazo + (est.etapa === "escribir" ? BA_HOLGURA_ESCRIBIR : HOLGURA);
     } else return;
     const clave = claveEtapa();
@@ -707,7 +724,7 @@ export function crearBasta(ctx) {
         jugar(mia ? { t: "objeta", uid, r: est.r, u, c, no: true, at: ahora() } : { t: "objeta", uid, r: est.r, u, c, at: ahora() }).catch(e => console.warn("[basta] objeta", e));
         return;
       }
-      if (ev.target.closest("#baListo") && !listo(uid)) jugar({ t: "listo", uid, r: est.r, e: "revisar", at: ahora() }).catch(() => {});
+      if (ev.target.closest("#baListo") && !listo(uid)) jugar({ t: "listo", uid, r: est.r, e: "revisar", c: est.tema, at: ahora() }).catch(() => {});
       return;
     }
     if (vistaVista === "charla" && ev.target.closest("#baFinCharla") && !listo(uid)) jugar({ t: "listo", uid, e: "charla", at: ahora() }).catch(() => {});
@@ -720,7 +737,10 @@ export function crearBasta(ctx) {
       const nuevos = (est.llenos || []).filter(u => !(antes.llenos || []).includes(u) && u !== uid).length;
       if (nuevos) suena("ficha");
     }
-    if (antes && est.etapa === "revisar" && antes.etapa === "revisar" && JSON.stringify(est.obj) !== JSON.stringify(antes.obj)) suena("madera");
+    if (antes && est.etapa === "revisar" && antes.etapa === "revisar") {
+      if (est.tema !== antes.tema || est.r !== antes.r) suena("ficha");
+      else if (JSON.stringify(est.obj) !== JSON.stringify(antes.obj)) suena("madera");
+    }
     if (antes && est.etapa === "temas" && (est.temas || []).length > (antes.temas || []).length) suena("ficha");
     pinta();
     antes = est;

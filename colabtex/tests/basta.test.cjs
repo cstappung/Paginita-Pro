@@ -17,6 +17,8 @@ const tic=(ms=1000)=>(reloj+=ms);
 const pon=(p,j)=>{p.jugadas[String(Object.keys(p.jugadas).length).padStart(4,'0')]=j;return reducir(p);};
 /* Respuestas que empiezan con la letra: `u` + tema, para que sean únicas. */
 const resp=(est,u,rep=false)=>est.temas.map((t,c)=>est.letra+(rep?'aaa'+c:u+c));
+/* La revisión va tema por tema: todos marcan «listo» con cada tema hasta que se acaba. */
+const revisaTodo=(p,est,us)=>{const r=est.r;let v=0;while(est.etapa==='revisar'&&est.r===r&&v++<40){const c=est.tema;for(const u of us)est=pon(p,{t:'listo',uid:u,r,e:'revisar',c,at:tic()});}return est;};
 const aEscribir=(p,est)=>{tic(Math.max(0,est.inicio-reloj)+10);return est;};
 
 function partida(n,extra,cada){
@@ -30,7 +32,7 @@ function partida(n,extra,cada){
  while(est.fase==='jugando'&&v++<500){
   if(est.etapa==='escribir'){aEscribir(p,est);for(const u of est.jugadores.map(j=>j.uid))est=pon(p,{t:'resp',uid:u,r:est.r,x:resp(est,u,u==='b'||u==='c'),at:tic()});
    est=pon(p,{t:'basta',uid:'a',r:est.r,at:tic()});assert.ok(est.basta);tic(BA_GRACIA.basta10+10);est=pon(p,{t:'cierra',uid:'b',r:est.r,e:'escribir',at:tic()});continue;}
-  if(est.etapa==='revisar'){for(const u of est.jugadores.map(j=>j.uid))est=pon(p,{t:'listo',uid:u,r:est.r,e:'revisar',at:tic()});continue;}
+  if(est.etapa==='revisar'){est=revisaTodo(p,est,est.jugadores.map(j=>j.uid));continue;}
   if(est.etapa==='charla'){assert.ok(est.decidido);for(const u of est.jugadores.map(j=>j.uid))est=pon(p,{t:'listo',uid:u,e:'charla',at:tic()});continue;}
   assert.fail('etapa '+est.etapa);
  }
@@ -105,13 +107,18 @@ test('Las objeciones del registro cuentan al cerrar la revisión, y se pueden re
  for(const u of ['a','b','c'])est=pon(p,{t:'resp',uid:u,r:1,x:[est.letra+u+'x',est.letra+u+'y',est.letra+u+'z'],at:tic()});
  tic(130000);est=pon(p,{t:'cierra',uid:'c',r:1,e:'escribir',at:tic()});
  assert.equal(est.etapa,'revisar');
+ assert.equal(est.tema,0);
  est=pon(p,{t:'objeta',uid:'a',r:1,u:'b',c:0,at:tic()});
  est=pon(p,{t:'objeta',uid:'c',r:1,u:'b',c:0,at:tic()});
+ est=pon(p,{t:'objeta',uid:'a',r:1,u:'b',c:1,at:tic()});assert.deepEqual(est.obj.b[1],undefined,'solo se objeta el tema que se revisa');
+ for(const u of ['a','b','c'])est=pon(p,{t:'listo',uid:u,r:1,e:'revisar',c:0,at:tic()});
+ assert.equal(est.tema,1);
  est=pon(p,{t:'objeta',uid:'a',r:1,u:'b',c:1,at:tic()});
  est=pon(p,{t:'objeta',uid:'c',r:1,u:'b',c:1,at:tic()});
  est=pon(p,{t:'objeta',uid:'c',r:1,u:'b',c:1,no:true,at:tic()});
+ for(const u of ['a','b','c'])est=pon(p,{t:'listo',uid:u,r:1,e:'revisar',c:1,at:tic()});
  est=pon(p,{t:'objeta',uid:'b',r:1,u:'b',c:2,at:tic()});
- for(const u of ['a','b','c'])est=pon(p,{t:'listo',uid:u,r:1,e:'revisar',at:tic()});
+ for(const u of ['a','b','c'])est=pon(p,{t:'listo',uid:u,r:1,e:'revisar',c:2,at:tic()});
  assert.equal(est.etapa,'escribir');assert.equal(est.r,2);
  const h=est.historial[0];
  assert.equal(h.tabla.b[0].e,'rechazo');assert.equal(h.tabla.b[1].p,10,'retirada');assert.equal(h.tabla.b[2].p,10,'objetarse a sí mismo no cuenta');
@@ -189,7 +196,7 @@ test('Abandono: con uno solo gana; en la charla ya no cambia el ganador',()=>{
  est=pon(p,{t:'arranca',uid:'a',at:tic()});est=pon(p,{t:'empieza',uid:'a',at:tic()});
  for(let r=1;r<=3;r++){aEscribir(p,est);est=pon(p,{t:'resp',uid:'b',r,x:resp(est,'b'),at:tic()});
   for(const u of ['a','b'])est=pon(p,{t:'listo',uid:u,r,e:'escribir',at:tic()});
-  for(const u of ['a','b'])est=pon(p,{t:'listo',uid:u,r,e:'revisar',at:tic()});}
+  est=revisaTodo(p,est,['a','b']);}
  assert.equal(est.etapa,'charla');assert.equal(est.decidido.ganador,'b');
  est=pon(p,{t:'abandona',uid:'b'});assert.equal(est.fase,'jugando');
  est=pon(p,{t:'listo',uid:'a',e:'charla',at:tic()});
@@ -210,7 +217,7 @@ test('meToca y progreso',()=>{
  est=pon(p,{t:'empieza',uid:'a',at:tic()});
  assert.ok(meToca(est,'b'));assert.equal(progreso(est,'basta'),0);
  aEscribir(p,est);for(const u of ['a','b'])est=pon(p,{t:'listo',uid:u,r:1,e:'escribir',at:tic()});
- for(const u of ['a','b'])est=pon(p,{t:'listo',uid:u,r:1,e:'revisar',at:tic()});
+ est=revisaTodo(p,est,['a','b']);
  assert.ok(progreso(est,'basta')>0.3);
 });
 
@@ -230,4 +237,40 @@ test('Las reglas conocen Basta y su nodo de temas populares',()=>{
  const r=JSON.parse(reglas).rules.bastaTemas;
  assert.ok(r&&r.$k,'bastaTemas');
  assert.match(r['.read'],/limitToLast <= 100/);
+});
+
+test('Revisión tema por tema: pasa cuando todos votan o vence el tiempo del tema',()=>{
+ const p=sala(3,{revision:20});let est=reducir(p);
+ assert.equal(ajustesBasta({}).revision,30);assert.equal(ajustesBasta({revision:7}).revision,30);assert.equal(ajustesBasta({revision:0}).revision,0);
+ est=pon(p,{t:'arranca',uid:'a',at:tic()});est=pon(p,{t:'empieza',uid:'a',at:tic()});aEscribir(p,est);
+ for(const u of ['a','b','c'])est=pon(p,{t:'listo',uid:u,r:1,e:'escribir',at:tic()});
+ assert.equal(est.etapa,'revisar');assert.equal(est.tema,0);
+ const n=est.temas.length;
+ // dos votan: todavía no
+ est=pon(p,{t:'listo',uid:'a',r:1,e:'revisar',c:0,at:tic()});est=pon(p,{t:'listo',uid:'b',r:1,e:'revisar',c:0,at:tic()});
+ assert.equal(est.tema,0);
+ // un cierra antes de tiempo no vale
+ est=pon(p,{t:'cierra',uid:'a',r:1,e:'revisar',c:0,at:tic()});assert.equal(est.tema,0);
+ est=pon(p,{t:'listo',uid:'c',r:1,e:'revisar',c:0,at:tic()});
+ assert.equal(est.tema,1,'todos votaron');assert.deepEqual([...est.listosYa],[]);
+ // un «listo» atrasado del tema 0 no cuenta para el 1
+ est=pon(p,{t:'listo',uid:'a',r:1,e:'revisar',c:0,at:tic()});assert.deepEqual([...est.listosYa],[]);
+ // vence el plazo del tema: el cierra de ese tema pasa al siguiente; un relevo atrasado no salta otro
+ assert.equal(est.plazo-est.desde,20000);
+ tic(20500);const at=tic();
+ est=pon(p,{t:'cierra',uid:'a',r:1,e:'revisar',c:1,at});assert.equal(est.tema,2);
+ est=pon(p,{t:'cierra',uid:'b',r:1,e:'revisar',c:1,at:tic(1800)});assert.equal(est.tema,2,'relevo atrasado ignorado');
+ est=revisaTodo(p,est,['a','b','c']);
+ assert.equal(est.etapa,'escribir');assert.equal(est.r,2);assert.equal(est.historial.length,1);
+ assert.equal(est.historial[0].tabla.a.length,n);
+});
+
+test('Revisión sin límite: espera a que todos voten (con tope de seguridad)',()=>{
+ const p=sala(2,{revision:0});let est=reducir(p);
+ est=pon(p,{t:'arranca',uid:'a',at:tic()});est=pon(p,{t:'empieza',uid:'a',at:tic()});aEscribir(p,est);
+ for(const u of ['a','b'])est=pon(p,{t:'listo',uid:u,r:1,e:'escribir',at:tic()});
+ assert.equal(est.etapa,'revisar');
+ tic(120000);est=pon(p,{t:'cierra',uid:'a',r:1,e:'revisar',c:0,at:tic()});assert.equal(est.tema,0,'dos minutos no bastan');
+ for(const u of ['a','b'])est=pon(p,{t:'listo',uid:u,r:1,e:'revisar',c:0,at:tic()});
+ assert.equal(est.tema,1);
 });

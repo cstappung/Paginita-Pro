@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<script src="i18n.js?v=202612152339"></script>
+<script src="i18n.js?v=202612152353"></script>
 <script src="juegos/audio/mando.js?v=mando-2"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Juegos — Paginita Pro</title>
@@ -2468,6 +2468,18 @@ html.jg-inm .jg-gb-escena>*,html.jg-inm .jg-gb-entrada{scroll-margin-top:124px}
 .jg-ba-charla{background:#d9f7c9;color:#1e4d12}
 .jg-ba-grito:before,.jg-ba-charla:before{content:"";position:absolute;top:-9px;left:50%;width:84px;height:20px;margin-left:-42px;background:#ffffff8c;border:1px solid #0000000d;transform:rotate(2deg)}
 /* Revisar: fichas corregidas con lápiz rojo */
+/* Revisar de a un tema: la fila de temas (hecho ✓, el de ahora encerrado en rojo) y una sola ficha grande que entra al cambiar */
+.jg-ba-pasos{list-style:none;display:flex;flex-wrap:wrap;gap:4px 6px;margin:8px 0 4px;padding:0}
+.jg-ba-pasos li{font:400 16px/1.2 'Patrick Hand',Caveat,cursive;color:var(--ba-lapiz);padding:2px 8px;border-radius:12px;opacity:.6;max-width:14em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jg-ba-pasos li.hecho{opacity:.85;color:var(--ba-ok)}
+.jg-ba-pasos li.ahora{opacity:1;color:var(--ba-rojo);font-weight:700;box-shadow:inset 0 0 0 2px var(--ba-rojo);border-radius:46% 54% 50% 50%/60% 45% 55% 40%}
+.jg-ba-uno{max-width:620px;margin:10px auto 6px;animation:jgBaEntra .45s cubic-bezier(.2,.8,.3,1.2)}
+.jg-ba-cual{text-align:center;font:400 17px 'Patrick Hand',Caveat,cursive;color:var(--ba-lapiz);margin-bottom:12px}
+.jg-ba-uno .jg-ba-tarjeta{transform:rotate(-.5deg);padding:10px 16px 16px}
+.jg-ba-uno .jg-ba-tarjeta h4{font-size:34px;text-align:center}
+.jg-ba-uno .jg-ba-txt{font-size:30px}
+@keyframes jgBaEntra{from{opacity:0;transform:translateX(40px) rotate(3deg)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.jg-ba-uno{animation:none}}
 .jg-ba-tarjetas{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:22px 18px;padding-top:6px}
 .jg-ba-tarjeta{position:relative;padding:8px 12px 12px;border-radius:2px;background:linear-gradient(var(--ba-tarjeta) 0 40px,transparent 40px),repeating-linear-gradient(var(--ba-tarjeta) 0 37px,var(--ba-linea) 37px 38px);box-shadow:0 1px 2px #0000002a,0 8px 14px -6px #00000033;transform:rotate(-.7deg)}
 .jg-ba-tarjeta:nth-child(3n+2){transform:rotate(.6deg)}.jg-ba-tarjeta:nth-child(3n){transform:rotate(-.2deg)}
@@ -8663,9 +8675,6 @@ html.jg-anio-abierto :is(.rp-fab,.jg-cg-fab,.jg-cg,.jg-cg-fondo,.jg-riel){displa
 .jg-lz-tiza.lista{background:#ff4f8b;box-shadow:0 0 0 2px #ff4f8b33}
 .jg-lz-acc{display:flex;gap:6px}
 .jg-lz-acc .btn2{min-width:40px}
-.jg-lz-inf[hidden]{display:none!important}
-html .jg-lz .btn2.jg-lz-inf{font-size:18px;font-weight:700}
-html .jg-lz .btn2.jg-lz-inf.activo{background:#e83e7c;border-color:#e83e7c;color:#fff;box-shadow:0 0 0 3px #e83e7c33}
 .jg-lz-marco{position:relative;flex:1;min-height:0;border-radius:14px;overflow:hidden;background:#d9d4cb;background-image:radial-gradient(#0000000d 1px,transparent 1px);background-size:14px 14px;box-shadow:inset 0 0 0 1px #0001}
 .jg-lz-marco canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair;outline:none}
 .jg-lz-marco canvas:focus-visible{box-shadow:inset 0 0 0 3px #6d3fd4}
@@ -9187,6 +9196,6 @@ html[data-tema=oscuro] .hw-tela{background-image:var(--hw-tela-b);opacity:.28}
     <div id="pantalla"></div>
   </main>
 </div>
-<script src="juegos-app.js?v=202612152339"></script>
+<script src="juegos-app.js?v=202612152353"></script>
 </body>
 </html>
