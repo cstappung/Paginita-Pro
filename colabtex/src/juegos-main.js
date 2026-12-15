@@ -115,6 +115,7 @@ import { suena, silenciar, silenciado, ambientar, ajustarMusica, activarAudio } 
 import { montaReproductor } from "./juegos/reproductor.js";
 import { createReportWidget } from "./report-widget.js";
 import { crearRieles } from "./juegos/rieles.js";
+import { crearMas } from "./juegos/mas-movil.js";
 import { crearCazas } from "./juegos/cazas-vista.js";
 import { repDe, entradaRep, mejoraRep } from "./juegos/rieles-datos.js";
 import { anunciaSala, anunciaPodio, puestoSolo, conRecord, ordenSolo } from "./juegos/discord.js";
@@ -2462,6 +2463,8 @@ function render() {
 }
 const VISTAS_RIEL = new Set(["vestibulo", "ranks", "logros", "monedas", "perfil"]);
 let rieles = null;
+let mas = null;
+const MOVIL = window.matchMedia("(max-width: 720px)");   // el corte de la barra de abajo en juegos.html
 /* Las cacerías de récords (juegos/cazas-vista.js): se crean con la sesión. */
 let cazas = null;
 function enciendeCazas() {
@@ -2525,6 +2528,8 @@ function pintaTabs() {
   $("tabLogros").classList.toggle("on", state.vista === "logros");
   $("tabMonedas").classList.toggle("on", state.vista === "monedas");
   $("tabCasino").classList.toggle("on", state.vista === "casino");
+  // En el celular esas cuatro viven en «Más» (mas-movil.js): la pestaña se enciende por ellas.
+  $("tabMas").classList.toggle("on", ["logros", "casino", "cartas", "mercado"].includes(state.vista));
   /* Como invitado se ven todas, con candado: tocarlas lleva a la puerta
      que explica qué hay detrás, que es la mejor razón para la cuenta. */
   for (const id of ["tabRanks", "tabLogros", "tabMonedas", "tabCasino", "tabCartas", "tabMascotas", "tabMercado"]) {
@@ -4703,15 +4708,25 @@ function wire() {
       return !!(e && e.superChats[k]);
     },
     alDatos: fn => datosPerfil(fn),
-    avisosCaza: () => cazas ? cazas.avisos() : []
+    avisosCaza: () => cazas ? cazas.avisos() : [],
+    alSinLeer: n => { if (mas) mas.sinLeer(n); },
+    alBurbuja: () => { if (!mas || !MOVIL.matches) return false; mas.abre(true); return true; }
   });
-  createReportWidget({
+  const informes = createReportWidget({
     app: "juegos", ver: VER, urlInformes: "informes.html",
     getUser: () => state.user,
     enviar: async (r, u) => {
       const rep = await import("./fb-reports.js");
       return rep.sendFeedback(r, { uid: u.uid, userName: u.name });
     }
+  });
+  /* El celular junta el chat y el ⚑ en «Más» (y en la burbuja, fuera de
+     las vistas de menú), para que nada flote sobre las tarjetas. */
+  mas = crearMas({
+    secciones: ["tabLogros", "tabCasino", "tabCartas", "tabMercado"],
+    abreChat: () => rieles && rieles.abre(true),
+    abreInforme: tipo => informes.abrir(tipo),
+    urlInformes: "informes.html"
   });
   /* BT3 aparece solo para los amigos de la lista del disco privado: se pregunta al cambiar la sesión, y el
      salón se repinta cuando llega la respuesta (bt3-amigos.js). */
