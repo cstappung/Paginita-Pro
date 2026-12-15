@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<script src="i18n.js?v=202612150531"></script>
+<script src="i18n.js?v=202612150554"></script>
 <script src="juegos/audio/mando.js?v=mando-2"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Juegos — Paginita Pro</title>
@@ -4068,6 +4068,10 @@ html.jg-inm .jg-quienes{flex-wrap:nowrap;overflow-x:auto;min-width:0;scrollbar-w
 html.jg-inm .jg-quien-chip{padding:4px 10px;flex-shrink:0}
 html.jg-inm .jg-inm-btn{background:#211a30;color:#fff;border-color:#211a30}
 html.jg-inm .jg-partida-layout{display:block;flex:1;padding:10px 12px 24px;margin:0}
+/* Ajuste a la pantalla (colabtex/src/juegos/ajuste-pantalla.js): con max-width (juegos que crecen con el ancho) el juego va centrado */
+html.jg-inm #jgHost.jg-ajustado{margin-inline:auto}
+/* Un juego en marco (colabtex/src/juegos/ajuste-pantalla.js, MARCOS) llega hasta el borde de abajo: sin el hueco para la burbuja del chat */
+html.jg-inm .jg-partida-layout:has(#jgHost[data-marco]){padding-bottom:0!important}
 html.jg-inm .jg-partida-layout>.jg-chat{position:fixed;left:calc(12px + env(safe-area-inset-left));bottom:calc(12px + env(safe-area-inset-bottom));top:auto;z-index:7;width:min(360px,calc(100vw - 24px));height:auto;margin:0;background:none;border:0;border-radius:0;box-shadow:none;overflow:visible;pointer-events:none;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
 html.jg-inm .jg-chat>header,html.jg-inm .jg-chat-lista .vacio{display:none}
 html.jg-inm .jg-partida-layout .jg-chat-lista{display:flex;flex-direction:column;justify-content:flex-end;gap:3px;width:100%;min-height:0;max-height:34vh;overflow:hidden;padding:0;flex:none}
@@ -4091,6 +4095,8 @@ html.jg-inm .jg-chat.abierto .jg-chat-abre{display:none}
 /* En un teléfono el título se quedaba en una letra («U», «F»): el juego
    ya está a la vista, y ese sitio lo aprovechan los jugadores. */
 @media(max-width:480px){html.jg-inm #jgTitulo{display:none}}
+/* Celular apaisado: la barra de arriba más fina, que cada píxel de alto es del juego */
+@media(max-height:500px){html.jg-inm .jg-cab{padding-top:calc(3px + env(safe-area-inset-top));padding-bottom:3px}html.jg-inm .jg-cab .btn2{height:28px}html.jg-inm .jg-quien-chip{padding:2px 8px}html.jg-inm .jg-partida-layout{padding-top:4px}}
 html[data-tema=oscuro].jg-inm #pantalla{background:var(--os-fondo)}
 html[data-tema=oscuro].jg-inm .jg-cab{background:color-mix(in srgb,var(--os-fondo) 84%,transparent);border-color:var(--os-borde)}
 html[data-tema=oscuro].jg-inm .jg-inm-btn{background:#ebe7f5;color:#1b1626;border-color:#ebe7f5}
@@ -8915,6 +8921,6 @@ html[data-tema=oscuro] .hw-tela{background-image:var(--hw-tela-b);opacity:.28}
     <div id="pantalla"></div>
   </main>
 </div>
-<script src="juegos-app.js?v=202612150531"></script>
+<script src="juegos-app.js?v=202612150554"></script>
 </body>
 </html>
