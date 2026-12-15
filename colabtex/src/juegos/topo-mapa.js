@@ -92,6 +92,9 @@ export function mueveTp(x, y, dx, dy, fantasma = false, cerradas = null) {
   if (fantasma) {
     return { x: Math.max(r, Math.min(M.w * TP_TILE - r, x + dx)), y: Math.max(r, Math.min(M.h * TP_TILE - r, y + dy)) };
   }
+  /* Quien ya estaba dentro de una puerta cuando se derrumbó puede salir:
+     para él no cuenta ninguna cerrada (si no, quedaría clavado). */
+  if (cerradas && cerradas.size && choca(x, y, r, cerradas) && !choca(x, y, r)) cerradas = null;
   const pasos = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 6));
   for (let k = 0; k < pasos; k++) {
     const sx = dx / pasos, sy = dy / pasos;
@@ -100,41 +103,48 @@ export function mueveTp(x, y, dx, dy, fantasma = false, cerradas = null) {
   }
   return { x, y };
 }
-export const libreTp = (x, y) => !choca(x, y, TP_RADIO);
+export const libreTp = (x, y, cerradas) => !choca(x, y, TP_RADIO, cerradas);
+
+/* ---------- derrumbes ---------- */
+/* Las puertas de derrumbe con su centro en px, para `cercanoTp` (picar). */
+export const TP_PUERTAS = (M.puertas || []).map(pt => ({ id: pt.id, x: (pt.x + pt.w / 2) * TP_TILE, y: (pt.y + pt.h / 2) * TP_TILE }));
+/* El id de la puerta de derrumbe en el punto (x, y) en px, o null. */
+export const puertaTp = (x, y) => PUERTA.get(Math.floor(y / TP_TILE) * M.w + Math.floor(x / TP_TILE)) || null;
 
 /* ---------- la vista ---------- */
 const PASO_VISTA = 4;
 /* Hasta dónde llega un rayo desde (x, y) en la dirección `a` antes de una pared. */
-function rayo(x, y, a, R) {
+function rayo(x, y, a, R, cerradas) {
   const cx = Math.cos(a), cy = Math.sin(a);
   let d = 0;
   while (d < R) {
     const n = d + PASO_VISTA;
-    if (paredEn(x + cx * n, y + cy * n)) {
+    if (paredEn(x + cx * n, y + cy * n, cerradas)) {
       /* Afinar dentro del último paso para que el borde no tiemble. */
       let lo = d, hi = n;
-      for (let k = 0; k < 3; k++) { const m = (lo + hi) / 2; if (paredEn(x + cx * m, y + cy * m)) hi = m; else lo = m; }
+      for (let k = 0; k < 3; k++) { const m = (lo + hi) / 2; if (paredEn(x + cx * m, y + cy * m, cerradas)) hi = m; else lo = m; }
       return lo + 3;   // un poco dentro de la pared, para verla
     }
     d = n;
   }
   return R;
 }
-/* El polígono de lo que se ve desde (x, y) con radio R: una lista de [x, y]. */
-export function vistaTp(x, y, R, rayos = 240) {
+/* El polígono de lo que se ve desde (x, y) con radio R: una lista de [x, y].
+   Un derrumbe cerrado (`cerradas`, opcional) tapa la vista como la roca. */
+export function vistaTp(x, y, R, rayos = 240, cerradas = null) {
   const out = new Array(rayos);
   for (let k = 0; k < rayos; k++) {
-    const a = (k / rayos) * Math.PI * 2, d = rayo(x, y, a, R);
+    const a = (k / rayos) * Math.PI * 2, d = rayo(x, y, a, R, cerradas);
     out[k] = [x + Math.cos(a) * d, y + Math.sin(a) * d];
   }
   return out;
 }
-/* ¿Se ve el punto b desde a, a menos de R y sin pared en medio? */
-export function seVeTp(ax, ay, bx, by, R) {
+/* ¿Se ve el punto b desde a, a menos de R y sin pared (ni derrumbe cerrado) en medio? */
+export function seVeTp(ax, ay, bx, by, R, cerradas = null) {
   const d = Math.hypot(bx - ax, by - ay);
   if (d > R) return false;
   const n = Math.ceil(d / 6);
-  for (let k = 1; k < n; k++) if (paredEn(ax + (bx - ax) * k / n, ay + (by - ay) * k / n)) return false;
+  for (let k = 1; k < n; k++) if (paredEn(ax + (bx - ax) * k / n, ay + (by - ay) * k / n, cerradas)) return false;
   return true;
 }
 

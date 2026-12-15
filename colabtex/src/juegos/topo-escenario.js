@@ -63,23 +63,42 @@ export function crearEscenario(planta, { dpr = 1 } = {}) {
     return out;
   })();
 
+  /* [i, j, color, esSala] de cada casilla de suelo. */
+  const losetas = (() => {
+    const out = [];
+    for (let j = 0; j < M.h; j++) for (let i = 0; i < M.w; i++) {
+      const c = (M.rejilla[j] || "")[i] || "#";
+      if (c === "#") continue;
+      const s = (c === "." || c === "~") && M.salas.find(s => i >= s.x && i < s.x + s.w && j >= s.y && j < s.y + s.h);
+      out.push([i, j, s ? s.color : c === "~" ? "#3a2c1f" : "#2a2a2e", !!s && c === "."]);
+    }
+    return out;
+  })();
+
   function suelo(g, t, info) {
     g.fillStyle = "#14110e";
     g.fillRect(-T * 2, -T * 2, (M.w + 4) * T, (M.h + 4) * T);
     /* Vetas de roca. */
     g.fillStyle = "#1b1712";
     for (let j = 0; j < M.h; j += 3) for (let i = (j % 2) * 2; i < M.w; i += 5) g.fillRect(i * T + 6, j * T + 10, T * 1.4, 3);
-    g.fillStyle = "#2a2a2e";
-    for (const [x, y, w, h] of pasillos) g.fillRect(x * T, y * T, w * T, h * T);
-    for (const s of M.salas) { g.fillStyle = s.color; g.fillRect(s.x * T, s.y * T, s.w * T, s.h * T); }
+    /* El suelo casilla por casilla: la rejilla manda (esquinas romas, pilares, la galería). */
+    for (const [i, j, c] of losetas) { g.fillStyle = c; g.fillRect(i * T, j * T, T, T); }
     /* Baldosas. */
     g.strokeStyle = "rgba(255,255,255,0.045)"; g.lineWidth = 1;
     g.beginPath();
-    for (const s of M.salas) {
-      for (let i = 1; i < s.w; i++) { g.moveTo((s.x + i) * T, s.y * T); g.lineTo((s.x + i) * T, (s.y + s.h) * T); }
-      for (let j = 1; j < s.h; j++) { g.moveTo(s.x * T, (s.y + j) * T); g.lineTo((s.x + s.w) * T, (s.y + j) * T); }
-    }
+    for (const [i, j, , sala] of losetas) if (sala) { g.moveTo(i * T, j * T); g.lineTo((i + 1) * T, j * T); g.moveTo(i * T, j * T); g.lineTo(i * T, (j + 1) * T); }
     g.stroke();
+    /* Rieles de la galería. */
+    for (const m of M.objetos) if (m.tipo === "rieles") {
+      g.fillStyle = "#4a3a2a"; for (let y = m.y * T; y < (m.y + m.h) * T; y += 12) g.fillRect(m.x * T, y, m.w * T, 5);
+      g.fillStyle = "#8a8f94"; g.fillRect(m.x * T + 4, m.y * T, 3, m.h * T); g.fillRect((m.x + m.w) * T - 7, m.y * T, 3, m.h * T);
+    }
+    /* Derrumbes: abiertos, una franja de aviso; cerrados, un montón de rocas. */
+    for (const pt of M.puertas || []) {
+      const cerrada = info.cerradas && info.cerradas.has(pt.id);
+      g.fillStyle = cerrada ? "#4a3b2c" : "rgba(229,72,77,0.22)";
+      g.fillRect(pt.x * T, pt.y * T, pt.w * T, pt.h * T);
+    }
     /* Franjas amarillas de los pasillos. */
     g.fillStyle = "rgba(245,195,80,0.18)";
     for (const [x, y, w, h] of pasillos) {
@@ -150,6 +169,7 @@ export function crearEscenario(planta, { dpr = 1 } = {}) {
     const dentro = (x0, y0, x1, y1) => !vista || (x1 >= vista.x0 && x0 <= vista.x1 && y1 >= vista.y0 && y0 <= vista.y1);
     const ordenables = [];
     for (const m of M.objetos) {
+      if (!m.alto) continue;   // lo plano (rieles) va en el suelo
       if (!dentro(m.x * T, m.y * T, (m.x + m.w) * T, (m.y + m.h) * T)) continue;
       ordenables.push({ y: (m.y + m.h) * T, pinta: g => objeto(g, m) });
     }
@@ -174,8 +194,7 @@ export function crearEscenario(planta, { dpr = 1 } = {}) {
     const k = canvas.width / (M.w * T), c = canvas.getContext("2d");
     c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = "rgba(6,10,14,0.92)"; c.fillRect(0, 0, canvas.width, canvas.height);
     c.setTransform(k, 0, 0, k, 0, 0);
-    c.fillStyle = "#2a3a44"; for (const [x, y, ww, hh] of pasillos) c.fillRect(x * T, y * T, ww * T, hh * T);
-    for (const s of M.salas) { c.fillStyle = "#30505e"; c.fillRect(s.x * T, s.y * T, s.w * T, s.h * T); }
+    for (const [i, j, , sala] of losetas) { c.fillStyle = sala ? "#30505e" : "#2a3a44"; c.fillRect(i * T, j * T, T + 0.5, T + 0.5); }
     c.textAlign = "center"; c.textBaseline = "middle"; c.font = "700 34px " + TP_LETRA; c.fillStyle = "rgba(255,255,255,0.75)";
     for (const s of M.salas) c.fillText(s.n, (s.x + s.w / 2) * T, (s.y + s.h / 2) * T);
     for (const i of pendientes) { const p0 = pxTp(M.estaciones[i]); c.fillStyle = "#f5c350"; c.beginPath(); c.arc(p0.x, p0.y, 14, 0, Math.PI * 2); c.fill(); }
