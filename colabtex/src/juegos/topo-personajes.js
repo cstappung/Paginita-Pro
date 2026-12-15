@@ -749,7 +749,22 @@ export function crearElenco({ dpr = 1 } = {}) {
     return d;
   }
   /* Una escena para la intro o el final; la pantalla la llama en cada cuadro. */
-  const escena = (g, w, h, ms, op) => pintaEscena(api, g, w, h, ms, op);
+  /* Las escenas dibujan pocos mineros muy grandes: en vectores, cuadro a
+     cuadro (un atlas a esa escala pesaría decenas de MB y se vería borroso). */
+  const vivo = {
+    pinta(g, m, t) {
+      const anim = TP_ANIM[m.anim] ? m.anim : "quieto", A = TP_ANIM[anim];
+      const dir = TP_DIRS.includes(m.dir) ? m.dir : "s", d = dir === "o" ? "e" : dir;
+      const i = cuadro(anim, m.desde, t), f = A.bucle ? i / A.cuadros : (A.cuadros > 1 ? i / (A.cuadros - 1) : 1);
+      g.save(); g.translate(m.x, m.y);
+      if (m.alfa != null) g.globalAlpha *= m.alfa;
+      if (!["cuerpo", "tunel", "baja", "sube", "cae"].includes(anim)) { g.fillStyle = "rgba(0,0,0,0.38)"; g.beginPath(); g.ellipse(0, 0, 12, 4.2, 0, 0, TAU); g.fill(); }
+      if (dir === "o") g.scale(-1, 1);
+      dibuja(g, (m.color || 0) % TP_COLORES.length, d, poseTp(anim, d, f), TP_SOMBREROS[m.sombrero] ? m.sombrero : "casco");
+      g.restore();
+    }
+  };
+  const escena = (g, w, h, ms, op) => pintaEscena(vivo, g, w, h, ms, op);
   const api = { pinta, nombre, retrato, escena, prepara, alto: ALTO, dpr, cuadro };
   return api;
 }
@@ -800,7 +815,7 @@ function pintaEscena(E, g, w, h, ms, op = {}) {
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, w, h);
   const s = Math.min(w / 360, h / 200);
-  const piso = h * 0.78;
+  const piso = Math.min(h * 0.78, h / 2 + 80 * s);   // en un lienzo alto (celular) la escena queda al medio
   /* Fondo: roca, y un foco cálido (o morado para el topo). */
   const esTopo = op.tipo === "topo" || (op.tipo === "fin" && op.topos);
   const fondo = g.createLinearGradient(0, 0, 0, h); fondo.addColorStop(0, P.roca); fondo.addColorStop(1, P.roca2);
