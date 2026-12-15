@@ -397,6 +397,7 @@ test('personajes: pinta copia del atlas (no traza cada cuadro) y el retrato mide
  assert.equal(E.cuadro('camina',0,c.TP_ANIM.camina.ms),0,'camina da la vuelta');
  for(const cara of ['normal','susto','fantasma']){const r=E.retrato(7,cara);assert.equal(r.width,128);assert.equal(r.height,128);}
  assert.ok(E.alto>=48&&E.alto<=60);
+ const d0=cuenta.draw;E.nombre(g,{x:1,y:1,anim:'quieto',nombre:'Ana',yo:true});assert.equal(cuenta.draw,d0+1,'nombre pinta solo la etiqueta');
 });
 
 /* Sabotajes nuevos (Jugabilidad): derrumbe y radio viajan en el censo. */

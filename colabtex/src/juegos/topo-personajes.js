@@ -711,11 +711,21 @@ export function crearElenco({ dpr = 1 } = {}) {
       g.drawImage(T.c, i * T.w, 0, T.w, T.h, x0, y0, CW, CH);
       g.scale(-1, 1); g.translate(-m.x * 2, 0);
     } else g.drawImage(T.c, i * T.w, 0, T.w, T.h, x0, y0, CW, CH);
-    if (m.nombre && anim !== "tunel" && anim !== "cuerpo") {
-      const e = etiqueta(m.nombre, !!m.yo);
-      const sube = anim === "gana" ? 8 : anim === "fantasma" ? 8 : 0;
-      g.drawImage(e.c, m.x - e.w / 2, m.y - ALTO - 14 - e.h / 2 - sube, e.w, e.h);
-    }
+    if (m.nombre) pintaNombre(g, m, anim);
+    g.restore();
+  };
+  function pintaNombre(g, m, anim) {
+    if (!m.nombre || anim === "tunel" || anim === "cuerpo") return;
+    const e = etiqueta(m.nombre, !!m.yo);
+    const sube = anim === "gana" ? 8 : anim === "fantasma" ? 8 : 0;
+    g.drawImage(e.c, m.x - e.w / 2, m.y - ALTO - 14 - e.h / 2 - sube, e.w, e.h);
+  }
+  /* Solo la etiqueta, para pintarla después del techo (que no la tape una
+     pared): se llama `pinta` con `nombre: ""` y luego `nombre(g, m)`. */
+  const nombre = (g, m) => {
+    ajusta(g);
+    g.save(); if (m.alfa != null) g.globalAlpha *= m.alfa;
+    pintaNombre(g, m, TP_ANIM[m.anim] ? m.anim : "quieto");
     g.restore();
   };
 
@@ -740,7 +750,7 @@ export function crearElenco({ dpr = 1 } = {}) {
   }
   /* Una escena para la intro o el final; la pantalla la llama en cada cuadro. */
   const escena = (g, w, h, ms, op) => pintaEscena(api, g, w, h, ms, op);
-  const api = { pinta, retrato, escena, prepara, alto: ALTO, dpr, cuadro };
+  const api = { pinta, nombre, retrato, escena, prepara, alto: ALTO, dpr, cuadro };
   return api;
 }
 
