@@ -23,7 +23,7 @@ test('cada juego de un jugador tiene adónde ir, manual y fecha',()=>{
   /* Una pantalla de Juegos (`sitio`, los desafíos de plantilla) no tiene
      manual: su ayuda está dentro, y lleva a una ruta que leerRuta conoce. */
   if(s.tipo==='sitio'){
-   assert.ok(!s.reglas);assert.match(s.ruta,/^#(cartas\/retos|prokingdoms)$/);assert.ok(S.COLOR_SOLO[s.id],s.id+' sin color');
+   assert.ok(!s.reglas);assert.match(s.ruta,/^#(cartas\/retos|prokingdoms|lienzo)$/);assert.ok(S.COLOR_SOLO[s.id],s.id+' sin color');
    assert.ok(main.includes('h === "'+s.ruta.slice(1)+'"')||main.includes('h === "cartas" || h === "'+s.ruta.slice(1)+'"'),s.id+': leerRuta no conoce '+s.ruta);
    assert.ok(fs.existsSync('../'+s.codigo),s.id+': no existe '+s.codigo);
    continue;
@@ -104,11 +104,11 @@ test('«Nuevo» marca los cuatro últimos de las dos últimas semanas, sin empat
  assert.deepEqual([...S.nuevos([{id:'x',alta:'mal'}],hoy)],[]);
 });
 
-test('el invitado juega todo lo de un jugador menos PRO HERO, Tenkaichi 3, los desafíos de plantilla y Pro Kingdoms',()=>{
+test('el invitado juega todo lo de un jugador menos PRO HERO, Tenkaichi 3, los desafíos de plantilla, Pro Kingdoms y el Lienzo',()=>{
  const {multi,solos}=S.entradasSalon(J);
  for(const m of multi){assert.equal(S.bloqueado(m,true),true);assert.equal(S.bloqueado(m,false),false);}
  const cerrados=solos.filter(s=>S.bloqueado(s,true)).map(s=>s.id).sort();
- assert.deepEqual([...cerrados],['bots-bt3','desafios','heroclub','prokingdoms']);
+ assert.deepEqual([...cerrados],['bots-bt3','desafios','heroclub','lienzo','prokingdoms']);
  assert.deepEqual([...S.CON_CUENTA_SOLO].sort(),[...cerrados],'la lista y lo que se ve con candado son lo mismo');
  assert.deepEqual([...S.DESTACADOS_INVITADO],['bbtan','aleteo','fanal','trigon']);
  for(const d of S.DESTACADOS_INVITADO)assert.ok(solos.some(s=>s.id===d&&s.ruta==='#solo/'+d),'el destacado tiene su ruta: '+d);
@@ -159,10 +159,10 @@ test('una novedad lleva las etiquetas del juego al que lleva',()=>{
 
 /* Las novedades del banner son las que eligió la dueña del sitio, en su
    orden, y cada una tiene adónde llevar con su botón grande. */
-test('las novedades: las dieciséis elegidas, en su orden, con su botón',()=>{
+test('las novedades: las diecisiete elegidas, en su orden, con su botón',()=>{
  const nov=main.slice(main.indexOf('const NOVEDADES'),main.indexOf('];',main.indexOf('const NOVEDADES')));
  const ids=[...nov.matchAll(/^  \{ id: "(\w+)"/mg)].map(m=>m[1]);
- assert.deepEqual(ids,['anio','garabato','topo','basta','futbol','boxhead','memazo','prodefender','hero','mascotas','protiles','haxball','tulones','trigon','prodrop','fanal']);
+ assert.deepEqual(ids,['anio','lienzo','garabato','topo','basta','futbol','boxhead','memazo','prodefender','hero','mascotas','protiles','haxball','tulones','trigon','prodrop','fanal']);
  for(const m of nov.split(/^  \{ id: /m).slice(1)) assert.match(m,/ruta: "#|ficha: "\w+"/,'sin adónde ir: '+m.slice(0,20));
  assert.ok(!nov.includes('sala: {'),'el banner no abre salas de un toque');
 });
@@ -173,7 +173,7 @@ test('las novedades: las dieciséis elegidas, en su orden, con su botón',()=>{
 test('las escenas de las novedades',()=>{
  const c={};vm.createContext(c);
  vm.runInContext(sin('src/juegos/novedades-arte.js')+'\n;globalThis.__E={escenaNovedad,tieneEscena};',c);
- for(const id of ['anio','garabato','topo','basta','futbol','boxhead','memazo','prodefender','hero','mascotas','protiles','haxball','tulones','trigon','prodrop','fanal']){
+ for(const id of ['anio','lienzo','garabato','topo','basta','futbol','boxhead','memazo','prodefender','hero','mascotas','protiles','haxball','tulones','trigon','prodrop','fanal']){
   assert.ok(c.__E.tieneEscena(id),id+' sin escena');
   for(const serie1 of [false,true]){
    const h=c.__E.escenaNovedad(id,{serie1});

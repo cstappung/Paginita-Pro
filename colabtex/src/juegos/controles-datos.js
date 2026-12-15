@@ -37,6 +37,7 @@ export const CONTROLES = {
   "hero": {"movil":true,"pc":true,"pide":"","por":"@controles: tactil teclado"},
   "heroclub": {"movil":true,"pc":true,"pide":"","por":"@controles: tactil teclado"},
   "integral": {"movil":true,"pc":true,"pide":"","por":"escucha toques"},
+  "lienzo": {"movil":true,"pc":true,"pide":"","por":"escucha el puntero"},
   "mascotas": {"movil":true,"pc":true,"pide":"","por":"@controles: tactil raton"},
   "memazo": {"movil":true,"pc":true,"pide":"","por":"escucha el puntero"},
   "metrorush": {"movil":true,"pc":true,"pide":"","por":"escucha toques"},
