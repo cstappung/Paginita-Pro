@@ -110,10 +110,12 @@ const ESTRELLAS = Array.from({ length: 26 }, (_, i) => {
 }).join("");
 
 function fondoHtml() {
-  return `<div class="nv-aurora"><i></i><i></i></div><div class="nv-cielo">${ESTRELLAS}</div><div class="nv-luna"></div>${PUEBLO}`;
+  /* El trineo vuela en la capa de atrás: delante pasaba por encima de las
+     pestañas y los títulos. */
+  return `<div class="nv-aurora"><i></i><i></i></div><div class="nv-cielo">${ESTRELLAS}</div><div class="nv-luna"></div><div class="nv-trineo"><div class="nv-trineo-v">${TRINEO}<i class="nv-estela"></i></div></div>${PUEBLO}`;
 }
 function frenteHtml() {
-  return `<div class="nv-nieve">${COPOS}</div><div class="nv-trineo"><div class="nv-trineo-v">${TRINEO}<i class="nv-estela"></i></div></div>`;
+  return `<div class="nv-nieve">${COPOS}</div>`;
 }
 
 /* El regalo de la cinta: se toca y pasa Santa en su trineo, «¡Jo, jo, jo!». */
