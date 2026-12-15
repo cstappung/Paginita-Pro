@@ -304,7 +304,7 @@ esc.capas(vista, t, info) → {
 //  vista = { x0, y0, x1, y1 } en px de mundo (solo pinta lo visible)
 //  info  = { apagon, cerradas: Set, pendientes: [idx estación], topo: bool,
 //            tunel: idx de madriguera o -1, sabotaje: est.sabotaje }
-esc.minimapa(canvas, { yo: { x, y, color }, pendientes, sabotaje, vistas: Set de salas })
+esc.minimapa(canvas, { yo: { x, y, color }, pendientes, sabotaje, vistas: Set de salas, cerradas })
 ```
 
 La pantalla junta `ordenables` del escenario con un `{ y, pinta }` por
@@ -390,3 +390,8 @@ de 4): `{x, y, d, dr, a, m, g, tn, tr}`. Ojo: la clave `y` de tipo
   10 salidas; nuevos `radio` y `vigilancia` (Sala de Control). Minis con
   las 10 claves de §6 (las nuevas caen a «cables» hasta que existan).
   `TP_ESTACIONES = 22` llega en el PR de Mapa (commit de Jugabilidad).
+- 15 dic 2026 · mapa: escenario pintado. Suelo, paredes y luces fijas se
+  hornean en trozos de 12 casillas a la escala exacta del lienzo (copiar
+  sin reescalar es lo que lo hace barato); los objetos, como recortes;
+  lo animado encima. `info.cerradas` pinta los derrumbes y `apagon`
+  oscurece y apaga lámparas. La pantalla debe pasar `cerradas`.
