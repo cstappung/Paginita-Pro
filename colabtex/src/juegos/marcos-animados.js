@@ -698,6 +698,16 @@ function basta() {
     gira(18, cada(6, (i, a) => en(60, a, an("l", 1.8, hoja(L[i], C[i % 3]), n1(-i * .3)), a + 90))) + en(60, 0, grito);
 }
 
+function garabato() {
+  // Crayones de colores que orbitan como rayos de sol y corazones que saltan entre ellos.
+  const crayon = c => `<rect x="-2.6" y="-9" width="5.2" height="15" rx="1" fill="${c}" stroke="#2b0a1f" stroke-width=".6"/><path d="M-2.6 6L0 10.5L2.6 6Z" fill="${c}" stroke="#2b0a1f" stroke-width=".6"/><rect x="-2.6" y="-5" width="5.2" height="2" fill="#0003"/>`;
+  const cora = i => an("hop", 1.2, `<path d="M0 3.6C-5.4 0-4.2-4.4-1.4-4.2C-.4-4.1 0-3.2 0-2.6C0-3.2.4-4.1 1.4-4.2C4.2-4.4 5.4 0 0 3.6Z" fill="#ff5d8f" stroke="#fff" stroke-width=".6"/>`, n1(-i * .35));
+  const C = ["#e53935", "#fb8c00", "#fdd835", "#43a047", "#1e88e5", "#8e24aa", "#ff5d8f", "#4dd0e1"];
+  return aro(60, "#5b1340", 18) + aro(51, "#ff5d8f", 1.4, `stroke-dasharray="1 4" stroke-linecap="round"`) + aro(69, "#ffd1e1", 1.4, `stroke-dasharray="6 3"`) +
+    gira(20, cada(8, (i, a) => en(60, a, crayon(C[i]), a + 90))) +
+    [0, 1, 2].map(i => en(60, 60 + i * 120, cora(i))).join("");
+}
+
 /* ---------- Tienda de Halloween (edición limitada) ----------
    Seis marcos a la venta, por rareza, y el Rey Calabaza, que no se vende:
    se gana teniendo cinco artículos de la tienda de Halloween. No son un
@@ -1203,7 +1213,7 @@ const DIBUJOS = {
   tcuadritos: cuadritos, treversi: reversi, tgato: gato, torbita: orbita, tcadena: cadena, tflip: flip, tcacho: cacho,
   tuno: uno, tcatan: catan, tpresidente: presidente, tspicy: spicy, tworms: worms, tyemas: yemas,
   tzombis: zombis, tclue: clue, tajedrez: ajedrez, tmonedas: monedas, tprodrop: prodrop, tsudoku: sudoku, tfanal: fanal, tboxhead: boxhead, thaxball: haxball, tbt3: bt3, ttulones: tulones, tatasco: atasco, taleteo: aleteo, tdosmil: dosmil,
-  tmetrorush: metrorush, ttrigon: trigon, tprotiles: protiles, thero: hero, tmemazo: memazo, tbasta: basta, tpool: pool, ttopo: topo,
+  tmetrorush: metrorush, ttrigon: trigon, tprotiles: protiles, thero: hero, tmemazo: memazo, tbasta: basta, tgarabato: garabato, tpool: pool, ttopo: topo,
   cometa, vortice, sakura, plasma, mariposas,
   calabazas, murcielagos, telarana, fantasmas, caldero, parca, reycalabaza,
   luces, gorro, bastones, acebo, reno, globonieve, trineo, angel, envuelto

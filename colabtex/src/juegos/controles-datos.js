@@ -31,6 +31,7 @@ export const CONTROLES = {
   "fanal": {"movil":true,"pc":true,"pide":"","por":"escucha toques"},
   "flip7": {"movil":true,"pc":true,"pide":"","por":"escucha clics"},
   "frontera": {"movil":true,"pc":true,"pide":"","por":"escucha clics"},
+  "garabato": {"movil":true,"pc":true,"pide":"","por":"escucha toques"},
   "gato": {"movil":true,"pc":true,"pide":"","por":"escucha clics"},
   "haxball": {"movil":true,"pc":true,"pide":"","por":"@controles: tactil teclado"},
   "hero": {"movil":true,"pc":true,"pide":"","por":"@controles: tactil teclado"},
