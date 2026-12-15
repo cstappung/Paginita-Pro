@@ -5,9 +5,9 @@ Screen: `colabtex/src/juegos/topo.js`. Map data: `topo-planta.js`; collisions an
 **Redesign in progress (Dec 2026):** the contract between the three teams is `topo-rediseno.md`; read it before touching El Topo.
 
 **What it is.** A real-time social-deduction game in the Among Us family, on
-a walkable top-down map: the Planta Madriguera (`TP_MAPA`, 54×40 tiles of
-`TP_TILE` px). It has nine rooms in a 3×3 grid around the Comedor and its
-emergency button, 17 task stations, three tunnel networks for the topo, the
+a walkable top-down map: the Planta Madriguera (`TP_PLANTA`, 64×46 tiles of
+`TP_TILE` px). It has twelve rooms with loops, bottlenecks and dead ends
+around the Comedor and its emergency button, 22 task stations, three tunnel networks for the topo, the
 light panel and the two generator panels. Each player walks with WASD, the
 arrows or a touch joystick, and sees only a visibility polygon (`vistaTp`,
 ray-marched on the tile grid; furniture blocks movement but not sight).
