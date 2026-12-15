@@ -872,6 +872,50 @@ console.log("— Salón: chat general y repeticiones del día —");
   await allowed("A lee las mejores del día", () => new Promise((res, rej) => { const off = fj.watchRepeticiones("club-minas-medium", (f, err) => { off(); err ? rej(err) : res(f); }); }));
 }
 
+console.log("— El Lienzo: cinco píxeles cada cinco minutos —");
+{
+  const { serverTimestamp } = await import("firebase/database");
+  const { escritura } = await import("./src/juegos/lienzo/datos.js");
+  const comoDueno = (ruta, v) => fetch(`http://127.0.0.1:9000/${ruta}.json?ns=mi-pagina-pro-default-rtdb`,
+    { method: v === null ? "DELETE" : "PUT", headers: { Authorization: "Bearer owner" }, body: v === null ? undefined : JSON.stringify(v) });
+  const ua = await loginAs(A);
+  await comoDueno(`lienzoCupo/${ua.uid}`, null);
+  const pinta = (x, y, c, s) => update(ref(db), escritura(ua.uid, x, y, c, s, serverTimestamp()));
+  for (let s = 0; s < 5; s++) await allowed(`A pinta su píxel ${s + 1} de 5`, () => pinta(10 + s, 20, 5, s));
+  await denied("el sexto antes de cinco minutos, no", () => pinta(15, 20, 5, 0));
+  await denied("ni con una tiza que no existe", () => pinta(15, 20, 5, 5));
+  await denied("ni sin gastar tiza", () => update(ref(db), { "lienzo/15_20": { c: 5, t: serverTimestamp() } }));
+  await denied("ni dos píxeles con la misma tiza", () => update(ref(db), Object.assign(escritura(ua.uid, 30, 30, 1, 0, serverTimestamp()), { "lienzo/31_30": { c: 1, t: serverTimestamp() } })));
+  /* Que pasen los cinco minutos: la tiza vieja se echa atrás a mano. */
+  await comoDueno(`lienzoCupo/${ua.uid}/0`, { k: "10_20", t: Date.now() - 301000 });
+  await allowed("pasados cinco minutos, la tiza vuelve", () => pinta(15, 20, 3, 0));
+  await comoDueno(`lienzoCupo/${ua.uid}/1`, { k: "11_20", t: Date.now() - 301000 });
+  await denied("fuera del lienzo, no", () => pinta(500, 0, 3, 1));
+  await denied("ni con un color que no está", () => pinta(1, 1, 16, 1));
+  await denied("ni con medio color", () => pinta(1, 1, 2.5, 1));
+  await denied("ni con la hora inventada", () => update(ref(db), { "lienzo/1_1": { c: 2, t: 1 }, [`lienzoQuien/1_1`]: ua.uid, [`lienzoCupo/${ua.uid}/1`]: { k: "1_1", t: serverTimestamp() } }));
+  await denied("ni firmado por otro", () => update(ref(db), Object.assign(escritura(ua.uid, 1, 1, 2, 1, serverTimestamp()), { "lienzoQuien/1_1": "otro" })));
+  await denied("ni se borra un píxel", () => remove(ref(db, "lienzo/10_20")));
+  await allowed("A lee lo pintado desde una hora", () => get(query(ref(db, "lienzo"), orderByChild("t"), startAt(Date.now() - 60000))));
+  await allowed("y sus tizas", () => get(ref(db, `lienzoCupo/${ua.uid}`)));
+  const ub = await loginAs(B);
+  ok("B ve quién pintó un píxel", (await get(ref(db, "lienzoQuien/12_20"))).val() === ua.uid);
+  await denied("pero no las tizas de A", () => get(ref(db, `lienzoCupo/${ua.uid}`)));
+  await denied("ni gasta las tizas de A", () => update(ref(db), escritura(ua.uid, 40, 40, 1, 2, serverTimestamp())));
+  await denied("ni firma como suyo un píxel de A sin pintarlo", () => set(ref(db, "lienzoQuien/12_20"), ub.uid));
+  await comoDueno(`lienzoCupo/${ub.uid}`, null);
+  await allowed("B pinta encima de A", () => update(ref(db), escritura(ub.uid, 12, 20, 9, 0, serverTimestamp())));
+  ok("y queda como suyo", (await get(ref(db, "lienzoQuien/12_20"))).val() === ub.uid);
+  await comoDueno(`vetados/${ub.uid}`, { at: Date.now() });
+  await denied("un vetado no pinta", () => update(ref(db), escritura(ub.uid, 13, 20, 9, 1, serverTimestamp())));
+  await comoDueno(`vetados/${ub.uid}`, null);
+  await comoDueno(`admins/${ub.uid}`, true);
+  await allowed("un admin borra un dibujo sin tizas (lo pinta de blanco)", () => update(ref(db), escritura(ub.uid, 11, 20, 0, null, serverTimestamp())));
+  await comoDueno(`admins/${ub.uid}`, null);
+  await signOut(auth);
+  await denied("sin sesión no se lee el lienzo", () => get(ref(db, "lienzo/10_20")));
+}
+
 console.log("— Administración: revisiones, auditoría, ajustes y suspensiones —");
 {
   const { serverTimestamp } = await import("firebase/database");

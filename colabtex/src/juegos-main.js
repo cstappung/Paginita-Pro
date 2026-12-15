@@ -118,6 +118,8 @@ import { suena, silenciar, silenciado, ambientar, ajustarMusica, activarAudio } 
 import { montaReproductor } from "./juegos/reproductor.js";
 import { createReportWidget } from "./report-widget.js";
 import { crearRieles } from "./juegos/rieles.js";
+import { crearLienzo } from "./juegos/lienzo/vista.js";
+import { crearMini } from "./juegos/lienzo/mini.js";
 import { crearMas } from "./juegos/mas-movil.js";
 import { crearCazas } from "./juegos/cazas-vista.js";
 import { repDe, entradaRep, mejoraRep } from "./juegos/rieles-datos.js";
@@ -549,6 +551,7 @@ let monedasVista = null, casinoVista = null;
 let prodropVista = null;
 let mascotasVista = null;
 let proKingdomsVista = null;
+let lienzoVista = null;
 let mercadoVista = null;
 let adminVista = null;
 let individual = null;
@@ -2107,6 +2110,7 @@ function leerRuta() {
   if (h === "cartas" || h === "cartas/retos") return { vista: "cartas", pid: "", uid: h === "cartas" ? "" : h.slice(7) };
   if (h === "mascotas") return { vista: "mascotas", pid: "" };
   if (h === "prokingdoms") return { vista: "prokingdoms", pid: "" };
+  if (h === "lienzo") return { vista: "lienzo", pid: "" };
   // `#mercado/futbol`: PRODROP con el filtro de la colección Fútbol (lo abren los desafíos de plantilla)
   const mk = h.match(/^mercado(?:\/(prodrop|futbol|mascotas|rock))?$/);
   if (mk) return { vista: "mercado", pid: "", uid: mk[1] || "" };
@@ -2476,6 +2480,7 @@ function render() {
   else if (state.vista === "casino" && casinoVista) casinoVista.ir(state.perfilUid);
   if (state.vista === "vestibulo") pintaVestibulo();
   else if (state.vista === "partida" && state.user) pintaPartida();
+  portadaLienzo();
   pintaTabs();
   /* Los rieles (repeticiones y chat general) solo en las vistas de menú:
      en una partida, un juego del club o los sobres, la pantalla es del
@@ -2538,6 +2543,7 @@ function desmontaVista() {
   if (prodropVista) { prodropVista.destruir(); prodropVista = null; }
   if (mascotasVista) { mascotasVista.destruir(); mascotasVista = null; }
   if (proKingdomsVista) { proKingdomsVista.destruir(); proKingdomsVista = null; }
+  if (lienzoVista) { lienzoVista.destruir(); lienzoVista = null; }
   if (mercadoVista) { mercadoVista.destruir(); mercadoVista = null; }
   if (adminVista) { adminVista.destruir(); adminVista = null; }
   if (paginaPerfil) { paginaPerfil.destruir(); paginaPerfil = null; }
@@ -2867,7 +2873,7 @@ function armazon() {
   document.documentElement.classList.toggle("jg-mascotas", state.vista === "mascotas" && !motivo);
   /* Pro Kingdoms también: su iframe trae su barra, con «← Juegos» y el volumen. */
   document.documentElement.classList.toggle("jg-prokingdoms", state.vista === "prokingdoms" && !motivo);
-  h.closest("main").classList.toggle("jg-ancho", !motivo && (state.vista === "partida" || state.vista.startsWith("solo-")));
+  h.closest("main").classList.toggle("jg-ancho", !motivo && (state.vista === "partida" || state.vista === "lienzo" || state.vista.startsWith("solo-")));
   if (motivo) { h.innerHTML = puertaHtml(motivo); return; }
   const u = state.user;
   if (state.vista === "solo-hero") {
@@ -3023,6 +3029,16 @@ function armazon() {
       /* Los reportes del juego (🐞): ¿es admin? decide quién descarga y borra. */
       esAdmin: () => (state.admin === null || state.admin === undefined ? fb.esAdminJuegos(yoPk) : Promise.resolve(!!state.admin)) });
     proKingdomsVista.montar(h);
+    return;
+  }
+  if (state.vista === "lienzo") {
+    /* El Lienzo (juegos/lienzo/): el r/place del salón. */
+    h.innerHTML = "";
+    lienzoVista = crearLienzo({ fb, usuario: () => state.user ? { uid: state.user.uid, name: state.user.name } : null,
+      esAdmin: () => (state.admin === null || state.admin === undefined ? fb.esAdminJuegos(state.user.uid) : !!state.admin),
+      nombre: u => { const p = mezcla({ nombre: (datosP && nombreEnDatos(u, datosP)) || (state.user && u === state.user.uid ? state.user.name : "") }, perfilDe(u)); return (p && p.nombre) || "Jugador"; },
+      volver: () => ir(""), suena, silenciado, silenciar: v => { silenciar(v); pintaSonido(); } });
+    lienzoVista.montar(h);
     return;
   }
   if (state.vista === "admin") {
@@ -3295,6 +3311,10 @@ const porOmision = k => Object.fromEntries((OPCIONES[k] || []).map(o => [o.clave
    (juegos/prodrop/retos.js), que se abren dentro del abridor. */
 const ATAJO_RETOS = { ruta: "#cartas/retos", boton: "🏆 Desafío de plantilla" };
 const NOVEDADES = [
+  { id: "lienzo", color: "#ff4f8b", alta: "2026-12-15", titulo: "Lienzo",
+    gancho: "Un lienzo para todo el salón", datos: [["500×500", "píxeles"], ["5", "cada 5 minutos"], ["16", "colores"]],
+    lema: "Un lienzo gigante que pintamos entre todos, píxel a píxel: cada uno pone 5 cada 5 minutos. Dibuja algo tuyo, ponte de acuerdo con otros para un mural o defiende tu rincón. Toca cualquier píxel para ver quién lo pintó, y míralo crecer en vivo desde el salón.",
+    ruta: "#lienzo", boton: "Pintar", juego: "lienzo", modo: "multi", jugadores: "Todo el salón", cuenta: true },
   { id: "garabato", color: "#ff5d8f", alta: "2026-12-15", titulo: "Teléfono Garabato",
     gancho: "Escribe, dibuja, adivina… y mira cómo se descompone", datos: [["3–12", "jugadores"], ["10", "modalidades"], ["❤", "al mejor garabato"]],
     lema: "El teléfono descompuesto con dibujos: escribe una frase, dibuja la que te llega y adivina el garabato del otro. Al final se abren los cuadernos y se ve cómo «un gato astronauta» terminó siendo otra cosa. Diez modalidades: a ciegas, de memoria, entre todos, animación, cuento encadenado, obra maestra y más.",
@@ -3992,6 +4012,7 @@ function pintaTusJuegos() {
     ? "Tus favoritos y lo último que jugaste."
     : "Lo último que jugaste. Toca ☆ Favorito en la ficha de un juego para dejarlo siempre aquí.";
   ul.innerHTML = fila.map((x, i) => salon.mini(x.e, { invitado: inv, fav: x.fav, cuando: lista[i].cuando })).join("");
+  portadaLienzo();
 }
 
 /* ---------- pintado: el vestíbulo ---------- */
@@ -4128,6 +4149,28 @@ function pintaVestibulo() {
      «no hay nada» apilados empujaban el catálogo una pantalla abajo. */
   for (const [id, n] of [["vesSalas", abiertas.length], ["vesMias", state.mias.length], ["vesEnCurso", vivas.length]])
     $(id).closest(".jg-lado-caja").classList.toggle("vacia", !n);
+  portadaLienzo();
+}
+
+/* La portada del Lienzo en el salón es el lienzo de verdad, en vivo
+   (juegos/lienzo/mini.js), encima de su dibujo: así se ve en el menú
+   principal también donde no hay riel (el celular, un portátil). Cada
+   tarjeta repintada trae un canvas nuevo; los que ya no están se apagan. */
+const minisLienzo = new Map();
+function portadaLienzo() {
+  for (const [c, m] of minisLienzo) if (!c.isConnected || state.vista !== "vestibulo") { m.apaga(); minisLienzo.delete(c); }
+  if (!state.user || state.vista !== "vestibulo") return;
+  for (const arte of document.querySelectorAll('.jg-mn[data-id="lienzo"] .jg-mn-arte, .jg-tj[data-id="lienzo"] .jg-mn-arte')) {
+    if (arte.querySelector("canvas.jg-lz-vivo")) continue;
+    const c = document.createElement("canvas");
+    c.className = "jg-lz-vivo";
+    c.setAttribute("aria-hidden", "true");
+    const svg = arte.querySelector("svg");
+    if (svg) svg.after(c); else arte.prepend(c);
+    const m = crearMini(fb, c);
+    m.enciende();
+    minisLienzo.set(c, m);
+  }
 }
 
 function avisoReglas(err) {

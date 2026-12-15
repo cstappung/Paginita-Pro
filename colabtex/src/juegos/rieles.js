@@ -32,8 +32,10 @@ import { avatarMarco } from "./perfil-vista.js";
 import { mezcla } from "./perfil.js";
 import { verificaClub } from "./solo/verifica.js";
 import { crearRepro } from "./repeticion.js";
+import { crearMini } from "./lienzo/mini.js";
+import { portadaSolo } from "./portadas-solo.js";
 import {
-  alineacionDelDia, etiquetaDia, PAUSA_FINAL_MS, formatoMarca,
+  alineacionDelDia, POR_DIA, etiquetaDia, PAUSA_FINAL_MS, formatoMarca,
   CHAT_VENTANA_MS, CHAT_LARGO, CHAT_MAX, CHAT_VIEJO_MS, chatVisibles, esperaChat, limpiaChat, sinLeer,
   SUPER_CHAT, SUPER_MAX_MS, nivelSuper, quedaSuper
 } from "./rieles-datos.js";
@@ -107,17 +109,35 @@ export function crearRieles(ctx) {
 
   document.body.append(izq, chat, fondo, fab);
 
+  /* ---------- el Lienzo ----------
+     Arriba del riel, en el hueco de una de las repeticiones: el Lienzo
+     del salón en vivo (juegos/lienzo/). Tocarlo lo abre. Sin sesión, su
+     portada y la invitación a entrar (la base no se lee sin cuenta). */
+  const lz = document.createElement("article");
+  lz.className = "jg-rp jg-rp-lz";
+  lz.style.flexGrow = "1";
+  lz.innerHTML = `<div class="jg-rp-cab"><a href="#lienzo" title="Abrir el Lienzo"><b>🎨 Lienzo</b><span>en vivo · pinta 5 cada 5 min</span></a></div>
+    <a class="jg-rp-lienzo jg-lz-mini" href="#lienzo" aria-label="Abrir el Lienzo del salón"><canvas aria-hidden="true"></canvas><span class="jg-lz-mini-portada">${portadaSolo("lienzo")}</span><span class="jg-lz-mini-ir">Pintar →</span></a>`;
+  const lzMini = crearMini(fb, lz.querySelector("canvas"));
+  function enciendeLienzo(si) {
+    const con = si && !!ctx.usuario();
+    lz.classList.toggle("sin-sesion", !ctx.usuario());
+    if (con) lzMini.enciende(); else lzMini.apaga();
+  }
+
   /* ---------- las repeticiones ----------
      Los cuatro juegos de hoy. La lista se rehace sola al cambiar el día
      (o si la popularidad que llegó reordena la alineación). */
   let tarjetas = [], firmaLinea = "";
   function armaLinea() {
-    const reps = alineacionDelDia(ctx.dia(), ctx.popular ? ctx.popular() : null);
+    /* Una menos que antes: el Lienzo ocupa el primer hueco. */
+    const reps = alineacionDelDia(ctx.dia(), ctx.popular ? ctx.popular() : null, POR_DIA - 1);
     const firma = reps.map(r => r.cat).join(",");
     if (firma === firmaLinea) return false;
     for (const t of tarjetas) { if (t.off) t.off(); t.gen++; }
     firmaLinea = firma;
     lista.innerHTML = "";
+    lista.appendChild(lz);
     tarjetas = reps.map(tarjeta);
     return true;
   }
@@ -298,10 +318,12 @@ export function crearRieles(ctx) {
       t.el.classList.add("cargando");
       t.off = fb.watchRepeticiones(t.rep.cat, (filas, error) => { elige(t, filas, error); });
     }
+    enciendeLienzo(true);
     arranca();
   }
   function suelta() {
     for (const t of tarjetas) { if (t.off) { t.off(); t.off = null; } t.gen++; }
+    enciendeLienzo(false);
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
   }
 

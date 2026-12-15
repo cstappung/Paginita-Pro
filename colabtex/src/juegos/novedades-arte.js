@@ -796,7 +796,52 @@ function topo() {
     <g class="ep-flota"><circle cx="-14" cy="-2" r="5" fill="#ff4fb8"/><circle cx="14" cy="-2" r="5" fill="#ff4fb8"/><circle cx="-14" cy="-2" r="10" fill="#ff4fb8" opacity=".18"/><circle cx="14" cy="-2" r="10" fill="#ff4fb8" opacity=".18"/></g></g>`);
 }
 
-const ESCENAS = { garabato, topo, basta, futbol, boxhead, memazo, prodefender, hero, mascotas, protiles, haxball, tulones, trigon, prodrop, fanal };
+/* El Lienzo: un mural de píxeles a medio pintar, en perspectiva leve,
+   con los píxeles que van cayendo (titilan al aparecer) y tres marcas de
+   colores de gente pintando a la vez. */
+function lienzo() {
+  const u = ++cuenta, az = azar(73);
+  const P = ["#ffffff", "#e4e4e4", "#888888", "#222222", "#ffa7d1", "#e50000", "#e59500", "#a06a42", "#e5d900", "#94e044", "#02be01", "#00d3dd", "#0083c7", "#0000ea", "#cf6ee4", "#820080"];
+  const dib = [
+    "................................",
+    "..55.55.........3333......cccc..",
+    ".5555555.......388883....c0000c.",
+    ".5555555......38388383..c0c00c0c",
+    "..55555.......38888883..c000000c",
+    "...555........38388383..c0c00c0c",
+    "....5..........383383....c0cc0c.",
+    "...............388883.....cccc..",
+    "................3333............",
+    "................................",
+    "eeeeeeeeeeeeeeeeeeeeeeeeeeeeee..",
+    "555555555555555555555555555.....",
+    "6666666666666666666666666.......",
+    "8888888888888888888888..........",
+    "aaaaaaaaaaaaaaaaaaa.............",
+    "ccccccccccccccc.................",
+    "ffffffffffff....................",
+    "................................"
+  ];
+  const T = 19, x0 = 580, y0 = 40;
+  let px = "";
+  dib.forEach((f, j) => [...f].forEach((ch, i) => {
+    if (ch === ".") return;
+    const late = az() < 0.08 ? ` class="ep-titila" style="animation-delay:${r1(-az() * 4)}s"` : "";
+    px += `<rect${late} x="${x0 + i * T}" y="${y0 + j * T}" width="${T}" height="${T}" fill="${P[parseInt(ch, 16)]}"/>`;
+  }));
+  const marca = (i, j, c, d) => `<g class="ep-flota" style="animation-delay:${d}s"><rect x="${x0 + i * T}" y="${y0 + j * T}" width="${T}" height="${T}" fill="${c}"/>
+    <rect x="${x0 + i * T - 3}" y="${y0 + j * T - 3}" width="${T + 6}" height="${T + 6}" fill="none" stroke="#000" stroke-width="2.5"/><rect x="${x0 + i * T - 6}" y="${y0 + j * T - 6}" width="${T + 12}" height="${T + 12}" fill="none" stroke="#fff" stroke-width="2.5"/></g>`;
+  return SVG(`<defs>
+    <radialGradient id="lz${u}" cx=".72" cy=".45" r=".9"><stop offset="0" stop-color="#ff4f8b"/><stop offset=".55" stop-color="#6b1f5a"/><stop offset="1" stop-color="#1a0b26"/></radialGradient>
+  </defs>
+  <rect width="1200" height="420" fill="url(#lz${u})"/>
+  <rect x="${x0 - 10}" y="${y0 - 10}" width="${32 * T + 20}" height="${18 * T + 20}" rx="8" fill="#000" opacity=".3" transform="translate(8 10)"/>
+  <rect x="${x0 - 10}" y="${y0 - 10}" width="${32 * T + 20}" height="${18 * T + 20}" rx="8" fill="#f4f1ea"/>
+  <g shape-rendering="crispEdges">${px}</g>
+  ${marca(28, 11, "#e50000", 0)}${marca(21, 14, "#02be01", -1.3)}${marca(14, 16, "#0083c7", -0.6)}`);
+}
+
+const ESCENAS = { lienzo, garabato, topo, basta, futbol, boxhead, memazo, prodefender, hero, mascotas, protiles, haxball, tulones, trigon, prodrop, fanal };
 
 /* La escena de una novedad, o "" si no tiene una propia (el banner pinta
    entonces un fondo del color del juego). */

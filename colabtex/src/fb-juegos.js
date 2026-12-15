@@ -1380,3 +1380,26 @@ export async function temasBasta() {
     .filter(x => x.fuego >= 0.5).sort((a, b) => b.fuego - a.fuego).slice(0, 12);
   return { usados, hot, error: u === null && h === null };
 }
+
+/* ---------- el Lienzo (juegos/lienzo/) ----------
+   `lienzo/<x>_<y> = {c, t}`: se baja solo lo pintado desde `desde` (la
+   hora de la copia guardada en el navegador), con la consulta por `t`,
+   y sigue escuchando lo que se pinte después. */
+export function watchLienzo(desde, alPixel, alError) {
+  const q = query(ref(db, "lienzo"), orderByChild("t"), startAt(Math.max(0, desde || 0)));
+  const f = s => alPixel(s.key, s.val());
+  const e = err => { if (alError) alError(err); };
+  const off1 = onChildAdded(q, f, e), off2 = onChildChanged(q, f, e);
+  return () => { off1(); off2(); };
+}
+/* `rutas` sale de `escritura` (lienzo/datos.js), con serverTimestamp(). */
+export const pintaLienzo = rutas => update(ref(db), rutas);
+export const marcaServidor = () => serverTimestamp();
+export async function leerTizasLienzo(uid) {
+  return (await get(ref(db, `lienzoCupo/${uid}`))).val() || {};
+}
+/* Quién pintó un píxel y cuándo (al tocarlo). */
+export async function leerPixelLienzo(k) {
+  const [p, q] = await Promise.all([get(ref(db, `lienzo/${k}`)), get(ref(db, `lienzoQuien/${k}`)).catch(() => null)]);
+  return { pixel: p.val(), uid: q ? q.val() : null };
+}

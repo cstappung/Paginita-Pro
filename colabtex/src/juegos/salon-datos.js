@@ -58,6 +58,13 @@ export const SOLOS = [
     lema: "Funda un reino en pixel art: tus aldeanos recolectan y construyen solos, tú decides qué levantar, qué investigar y cuándo pasar de era. Sigue creciendo mientras no estás.",
     nota: "Un reino por cuenta, en un mundo compartido con los demás jugadores. Las monedas del reino no son las de Juegos. ¿Encontraste un error o tienes una idea? El botón «🐞 Reportes» de la barra del juego.",
     modos: ["Construcción y eras", "Misiones y racha diaria", "Mercado, gremio y diplomacia", "Avance mientras no juegas"] },
+  /* El Lienzo (juegos/lienzo/): un r/place de 500×500 que pinta todo el
+     salón, cinco píxeles cada cinco minutos. No es del club: no puntúa. */
+  { id: "lienzo", tipo: "sitio", nombre: "Lienzo", genero: "Arte colectivo", icono: "🎨", alta: "2026-12-15",
+    ruta: "#lienzo", codigo: "colabtex/src/juegos/lienzo", ranking: false,
+    lema: "Un lienzo de 500 × 500 píxeles que pinta todo el salón: cada uno pone 5 píxeles cada 5 minutos. Dibuja solo, ponte de acuerdo con otros o defiende tu rincón.",
+    nota: "Cinco píxeles cada cinco minutos, cada uno con su propia espera. Toca un píxel para ver quién lo pintó. El lienzo también se ve en vivo en el salón.",
+    modos: ["16 colores", "5 píxeles cada 5 min", "Zum y pantalla completa", "Quién pintó cada píxel"] },
   { id: "minas", tipo: "club", nombre: "Mina Club", genero: "Estrategia", icono: "✦", alta: "2026-09-20",
     ruta: "#solo/minas", reglas: "minas", popular: "club-minas", ranking: true,
     lema: "Buscaminas en tres dificultades, con variante táctica y música que crece contigo.",
@@ -251,7 +258,7 @@ export function entradasSalon(juegos, orden = Object.keys(juegos), { beta = fals
 
 /* El acento de cada juego del club, el mismo de su portada. */
 export const COLOR_SOLO = {
-  desafios: "#3ccf6e", prokingdoms: "#e8b84a",
+  desafios: "#3ccf6e", prokingdoms: "#e8b84a", lienzo: "#ff4f8b",
   minas: "#f6bc64", snake: "#58f5c0", tetrisclub: "#2fd3e8", sortem: "#00f5ff", bbtan: "#c4f568",
   sopa: "#ffb070", electro: "#fbbf24", integral: "#2c5aa8", sudoku: "#ff2fb4", fanal: "#d9a85b", atasco: "#e8322f", aleteo: "#3fb6f5", dosmil: "#edc22e", trigon: "#f6d23c", typeraceclub: "#e2b714", ajedrezclub: "#e3b44f", boxheadclub: "#c9733a", protiles: "#ff5a36", pokelike: "#e3350d", metrorush: "#ff6a3d", tulonesclub: "#63b8ee", heroclub: "#ffb21e", prodefender: "#ffcf4d", propac: "#ffe14d", frontera: "#fb923c"
 };
@@ -291,9 +298,10 @@ export const DESTACADOS_INVITADO = ["bbtan", "aleteo", "fanal", "trigon"];
 /* Lo de un jugador que sigue pidiendo cuenta al invitado, por id del
    salón: PRO HERO (sus canciones viven en Storage y sus estrellas en la
    cuenta, por decisión de la dueña), Tenkaichi 3 (el disco es privado) y
-   Pro Kingdoms (un reino por cuenta, en el servidor).
+   Pro Kingdoms (un reino por cuenta, en el servidor) y el Lienzo (cada
+   píxel va firmado por su cuenta).
    Todo lo demás de un jugador se juega sin cuenta y sin guardar nada. */
-export const CON_CUENTA_SOLO = ["heroclub", "bots-bt3", "desafios", "prokingdoms"];
+export const CON_CUENTA_SOLO = ["heroclub", "bots-bt3", "desafios", "prokingdoms", "lienzo"];
 /* Lo que está a prueba (`beta: true`) nunca es del invitado: ni siquiera lo ve. */
 export const libreParaInvitado = id => SOLOS.some(s => s.id === id && !s.beta) && !CON_CUENTA_SOLO.includes(id);
 /* Lo mismo para una ruta `#solo/<juego>` (la del Tetris es `tetris`, la
@@ -386,6 +394,7 @@ export const MOTIVO_CUENTA = {
   mascotas: { t: "Mascotas necesita una cuenta", d: "Tus mascotas, su ropa y sus muebles viven en tu cuenta, y se pagan con las monedas que ganas jugando. Inicia sesión y adopta la primera: es gratis." },
   casino: { t: "El casino juega con tus monedas", d: "Las apuestas se pagan con las monedas que ganas jugando y los premios vuelven a tu cuenta. Inicia sesión para subirte al avión o hacer saltar al pingüino." },
   prokingdoms: { t: "Pro Kingdoms necesita una cuenta", d: "Tu reino va por cuenta y vive en un mundo compartido con los demás jugadores. Inicia sesión con Google y entras a fundarlo." },
+  lienzo: { t: "El Lienzo se pinta con cuenta", d: "Cada píxel queda firmado por quien lo pintó, y la espera de cinco minutos va por cuenta. Inicia sesión con Google y pon tus primeros cinco." },
   perfil: { t: "Los perfiles son de quien tiene cuenta", d: "Inicia sesión para ver el perfil de los demás y armar el tuyo: foto, marco, fondo y vitrina." }
 };
 
