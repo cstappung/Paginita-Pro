@@ -227,3 +227,44 @@ test('progreso sigue la barra de tareas',async()=>{
  const {est}=await partida(6,5);
  assert.equal(progreso(est,'topo'),0);
 });
+
+/* ---------- Personajes (topo-personajes.js) ----------
+   Sin navegador: un lienzo de mentira que acepta cualquier trazo y cuenta los drawImage. */
+function cargaElenco(){
+ const src=(fs.readFileSync('src/juegos/topo-estilo.js','utf8')+'\n'+fs.readFileSync('src/juegos/topo-personajes.js','utf8').replace(/^import [\s\S]*?;$/m,'const P=TP_PALETA;')).replace(/\bexport\s+/g,'');
+ const cuenta={draw:0,lienzos:[]};
+ const ctx2d=()=>{const base={getTransform:()=>({a:2.5,b:0}),measureText:()=>({width:30}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}}),drawImage(){cuenta.draw++;},setLineDash(){}};
+  return new Proxy(base,{get:(o,k)=>k in o?o[k]:(typeof k==='string'&&/^[a-z]/.test(k)&&!['fillStyle','strokeStyle','lineWidth','globalAlpha','font','textAlign','textBaseline','lineCap','lineJoin','shadowColor','shadowBlur','globalCompositeOperation','lineDashOffset'].includes(k)?()=>{}:o[k]),set:(o,k,v)=>{o[k]=v;return true;}});};
+ const lienzo=()=>{const c={width:0,height:0,getContext:()=>ctx2d(),style:{}};cuenta.lienzos.push(c);return c;};
+ const c={document:{createElement:lienzo},setTimeout:()=>{},Math,Object,Map,Set,parseInt,Number,String,Array};vm.createContext(c);
+ vm.runInContext(src+';Object.assign(this,{TP_ANIM,TP_DIRS,poseTp,crearElenco,TP_COLORES,TP_DISTINTIVOS});',c);
+ return {c,cuenta,ctx2d};
+}
+test('personajes: cada animación tiene cuadros en las 4 direcciones y poses con números',()=>{
+ const {c}=cargaElenco();
+ assert.deepEqual([...c.TP_DIRS].sort(),['e','n','o','s']);
+ for(const [a,A] of Object.entries(c.TP_ANIM)){
+  assert.ok(A.cuadros>=1&&A.ms>=0,a);
+  for(const d of c.TP_DIRS) for(let i=0;i<A.cuadros;i++){
+   const p=c.poseTp(a,d,i/A.cuadros);
+   for(const k of ['by','sq','inc','pa','pq','oa','hundir','tumbado']) assert.ok(Number.isFinite(p[k]),a+' '+d+' '+k);
+  }
+ }
+ for(const a of ['quieto','camina','usa','ataca','cae','cuerpo','fantasma','baja','sube','boton','gana','pierde']) assert.ok(c.TP_ANIM[a],a);
+ assert.equal(c.TP_ANIM.ataca.ms,500);assert.equal(c.TP_ANIM.cae.ms,700);assert.equal(c.TP_ANIM.baja.ms,450);
+ assert.equal(c.TP_DISTINTIVOS.length,c.TP_COLORES.length);
+});
+test('personajes: pinta copia del atlas (no traza cada cuadro) y el retrato mide 128×128',()=>{
+ const {c,cuenta,ctx2d}=cargaElenco();
+ const E=c.crearElenco({dpr:2});const g=ctx2d();
+ for(const a of Object.keys(c.TP_ANIM)) for(const d of c.TP_DIRS) E.pinta(g,{x:100,y:100,dir:d,anim:a,desde:0,color:3,nombre:'Ana',yo:true},250);
+ const tiras=cuenta.lienzos.length;
+ const antes=cuenta.draw;
+ for(let t=0;t<2000;t+=16) E.pinta(g,{x:100,y:100,dir:'o',anim:'camina',desde:0,color:3,nombre:'Ana',yo:true},t);
+ assert.equal(cuenta.lienzos.length,tiras,'caminar no arma lienzos nuevos');
+ assert.ok(cuenta.draw-antes>=125,'cada cuadro es un drawImage');
+ assert.equal(E.cuadro('cae',0,10000),c.TP_ANIM.cae.cuadros-1,'cae se queda en el último cuadro');
+ assert.equal(E.cuadro('camina',0,c.TP_ANIM.camina.ms),0,'camina da la vuelta');
+ for(const cara of ['normal','susto','fantasma']){const r=E.retrato(7,cara);assert.equal(r.width,128);assert.equal(r.height,128);}
+ assert.ok(E.alto>=48&&E.alto<=60);
+});

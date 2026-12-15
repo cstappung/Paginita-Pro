@@ -282,9 +282,19 @@ elenco.pinta(g, m, t);                 // g ya está en coordenadas de mundo
 //        color,           // índice 0..9
 //        nombre, yo,      // etiqueta; `yo` la resalta
 //        alfa, sombrero } // opcionales
-elenco.retrato(color, cara) → HTMLCanvasElement   // 128×128, cara: "normal"|"susto"|"fantasma"
-elenco.alto                                        // px de mundo, para la cámara
+elenco.retrato(color, cara) → HTMLCanvasElement   // 128×128, fondo transparente, un lienzo nuevo por llamada
+//  cara: "normal"|"susto"|"fantasma"|"topo"|"triste"|"feliz"
+elenco.alto                                        // px de mundo (54), para la cámara
+elenco.prepara([colores])        // opcional: arma el atlas en ratos libres (llamar al repartir)
+elenco.escena(g, w, h, ms, op)   // intro y final dibujados en un lienzo; op =
+//  { tipo: "tecnico"|"topo", yo: color, otros: [colores] }  o
+//  { tipo: "fin", ganan: [colores], pierden: [colores], topos: bool }
 ```
+
+- `TP_ANIM.tunel` es un bucle (montículo que avanza); `cae` termina en el
+  mismo dibujo que `cuerpo`. `poseTp(anim, dir, f)` es pura y la usan los tests.
+- Lo que el atlas **no** trae y se pinta en vivo: sombra, aro de `yo` y nombre.
+  La sombra de `cuerpo` va corrida a la izquierda (queda tendido hacia allá).
 
 **Mapa → Jugabilidad** (`topo-escenario.js`):
 
@@ -379,3 +389,11 @@ de 4): `{x, y, d, dr, a, m, g, tn, tr}`. Ojo: la clave `y` de tipo
   formato nuevo (rejilla generada). El botón de emergencia va en
   `ordenables` justo tras la mesa sobre la que está. `TP_RADIO` sigue en
   11 hasta que Mapa y Jugabilidad lo suban a 12 juntos.
+- 15 dic 2026 · personajes: mineros nuevos en `topo-personajes.js` (4
+  direcciones, todas las animaciones de `TP_ANIM`, atlas perezoso que se
+  rehace si la cámara acerca, distintivos, pelo por asiento). Agregados a la
+  interfaz: `prepara`, `escena` (intro «Eres TÉCNICO/TOPO» y final) y caras
+  `topo|triste|feliz`. Portada: `juegos/topo/portada.webp` (se regenera con
+  `node tests/topo-banco/portada.mjs`), solo CSS `.jg-art-tp`. Pedido a
+  Jugabilidad: mandar `dr` de 4 direcciones y `a` por la red, montar
+  `escena` en la intro y el fin, y llamar `prepara` al repartir.

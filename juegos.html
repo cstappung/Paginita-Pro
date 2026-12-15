@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<script src="i18n.js?v=202612150451"></script>
+<script src="i18n.js?v=202612150508"></script>
 <script src="juegos/audio/mando.js?v=mando-2"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Juegos — Paginita Pro</title>
@@ -1812,15 +1812,14 @@ try { var t = localStorage.getItem("jg.tema");
    cuelga de <body> (position:fixed, z-index 75: encima de jg-modal-capa
    y debajo del manual). */
 .jg-portada-topo{background:radial-gradient(ellipse at center,#2a3a2c,#07090c 75%)}
-.jg-art-tp{position:relative;width:132px;height:86px;border-radius:12px;overflow:hidden;background:#14110e;box-shadow:0 8px 20px #0009,inset 0 0 0 1px #f5c35033}
-.jg-art-tp .luz{position:absolute;left:18px;top:8px;width:84px;height:70px;border-radius:50%;background:radial-gradient(circle,#3a2f2a 0 45%,#3a2f2a55 70%,transparent 72%)}
-.jg-art-tp .hoyo{position:absolute;right:14px;bottom:12px;width:24px;height:14px;border-radius:50%;background:#050302;box-shadow:0 0 0 4px #3b2a1a}
-.jg-art-tp .mi{position:absolute;width:20px;height:18px;border-radius:9px;background:var(--c);box-shadow:inset -3px -3px 0 #0003}
-.jg-art-tp .mi::before{content:"";position:absolute;left:1px;right:1px;top:-6px;height:9px;border-radius:10px 10px 2px 2px;background:#f5c350}
-.jg-art-tp .mi::after{content:"";position:absolute;right:3px;top:1px;width:11px;height:10px;border-radius:50%;background:radial-gradient(circle at 38% 50%,#1a1a1a 0 1.2px,transparent 1.7px),radial-gradient(circle at 72% 50%,#1a1a1a 0 1.2px,transparent 1.7px),#f1c9a5}
-.jg-art-tp .m1{--c:#e5484d;left:34px;top:34px}.jg-art-tp .m2{--c:#3e8ef7;left:66px;top:26px}.jg-art-tp .m3{--c:#30c46c;left:58px;top:52px;animation:jg-tp-paso 1.4s ease-in-out infinite}
-.jg-art-tp em{position:absolute;left:100px;top:16px;font:900 18px system-ui,sans-serif;color:#f5c350;font-style:normal;animation:jg-tp-flota 1.2s ease-in-out infinite}
-@keyframes jg-tp-paso{50%{transform:translate(10px,-4px)}}
+.jg-art-tp{position:relative;width:132px;height:86px;border-radius:12px;overflow:hidden;background:#1b1612 url("juegos/topo/portada.webp") center/cover no-repeat;box-shadow:0 8px 20px #0009,inset 0 0 0 1px #ffc86133}
+/* La portada es una imagen pintada con los mineros del juego (tests/topo-banco/portada.mjs); los span solo la animan. */
+.jg-art-tp .luz{position:absolute;left:24px;top:6px;width:68px;height:62px;border-radius:50%;background:radial-gradient(circle,#ffc86140,#ffc86100 70%);mix-blend-mode:screen;animation:jg-tp-luz 3.2s steps(1,end) infinite}
+.jg-art-tp .hoyo{position:absolute;left:92px;top:36px;width:24px;height:16px;border-radius:50%;background:radial-gradient(circle,#ff7ad966,#ff7ad900 70%);animation:jg-tp-ojos 2.4s ease-in-out infinite}
+.jg-art-tp .mi{display:none}
+.jg-art-tp em{position:absolute;left:100px;top:6px;font:900 16px system-ui,sans-serif;color:#ffc861;font-style:normal;text-shadow:0 1px 0 #0d0a08,0 0 6px #0008;animation:jg-tp-flota 1.2s ease-in-out infinite}
+@keyframes jg-tp-luz{0%,100%{opacity:1}42%{opacity:.55}46%{opacity:1}71%{opacity:.75}}
+@keyframes jg-tp-ojos{50%{opacity:.25}}
 @keyframes jg-tp-flota{50%{transform:translateY(-4px)}}
 .jg-tp2{color:#e9eef2}
 .jg-tp2-escena{position:relative;height:min(78vh,720px);min-height:380px;border-radius:14px;overflow:hidden;background:#07090c;outline:none;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -1949,7 +1948,7 @@ html.jg-inm .jg-tp2-escena,.jg-tp2-escena:fullscreen{height:100vh;height:100dvh;
 .jg-tp-hold .barra span{display:block;height:100%;width:0;background:linear-gradient(90deg,#f5c350,#ff8b3e)}
 .jg-tp-hold button{touch-action:none;user-select:none;-webkit-user-select:none}
 .jg-tp-hold button.on{background:#f5c350;color:#2a1d05}
-@media (prefers-reduced-motion:reduce){.jg-tp2-pill.alerta,.jg-art-tp .m3,.jg-art-tp em,.jg-tp2-intro{animation:none}}
+@media (prefers-reduced-motion:reduce){.jg-tp2-pill.alerta,.jg-art-tp .luz,.jg-art-tp .hoyo,.jg-art-tp em,.jg-tp2-intro{animation:none}}
 /* ---------- Memazo ----------
    El escenario es un plató de concurso morado en los dos temas (es arte,
    como el paño de Flip 7). Los memes miden en `cqw`: el texto se ajusta
@@ -8652,6 +8651,6 @@ html[data-tema=oscuro] .hw-tela{background-image:var(--hw-tela-b);opacity:.28}
     <div id="pantalla"></div>
   </main>
 </div>
-<script src="juegos-app.js?v=202612150451"></script>
+<script src="juegos-app.js?v=202612150508"></script>
 </body>
 </html>
