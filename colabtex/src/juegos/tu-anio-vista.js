@@ -32,30 +32,32 @@ const TONOS = {
   personalidad: ["#3d0a4f", "#ff2fb4", "#7cf7ff"], final: ["#140a2e", "#7b2ff7", "#f107a3"]
 };
 
+/* Cada palabra entra por su cuenta (desenfoque → nítido, de abajo). */
+const palabras = t => String(t).split(" ").map((w, i) => `<span class="jg-an-w" style="--w:${i}">${esc(w)}</span>`).join(" ");
 const cuenta = (n, extra = "") => `<b class="jg-an-num" data-cuenta="${Math.round(n)}">${formato(quieto() ? n : 0)}</b>${extra}`;
 
 function laminaHtml(l, r) {
   switch (l.tipo) {
     case "portada":
       return `<div class="jg-an-c jg-an-portada">
-        <p class="jg-an-sobre">Paginita Pro presenta</p>
+        <p class="jg-an-sobre">${palabras("Paginita Pro presenta")}</p>
         <h1 class="jg-an-anio" aria-label="${l.anio}">${String(l.anio).split("").map((c, i) => `<span style="--i:${i}">${c}</span>`).join("")}</h1>
-        <h2>Tu año en Paginita</h2>
+        <h2>${palabras("Tu año en Paginita")}</h2>
         <p class="jg-an-hola">Hola, ${nom(l.nombre)}. ${r.vacio ? "Todavía no hay mucho que contar: juega unas partidas y vuelve antes de que termine el año." : "Esto fue lo que jugaste este año."}</p>
         ${r.vacio ? `<button class="jg-an-boton" data-an="jugar">Ir a jugar</button>` : `<button class="jg-an-boton jg-an-empezar" data-an="empezar">▶ Empezar</button><small class="jg-an-pista">Con sonido 🔊 · toca a los lados para avanzar</small>`}
       </div>`;
     case "partidas":
       return `<div class="jg-an-c">
-        <p class="jg-an-sobre">Este año jugaste</p>
+        <p class="jg-an-sobre">${palabras("Este año jugaste")}</p>
         <p class="jg-an-gigante">${cuenta(l.total)}</p>
-        <h2>partidas</h2>
+        <h2>${palabras("partidas")}</h2>
         <p class="jg-an-sub">${l.sala ? `<b>${formato(l.sala)}</b> en salas con otras personas` : ""}${l.sala && l.club ? " y " : ""}${l.club ? `<b>${formato(l.club)}</b> en el Solo Club` : ""}.</p>
         ${l.pct >= 50 ? `<p class="jg-an-sello">Estás en el <b>${Math.max(1, 100 - l.pct)}%</b> que más jugó</p>` : `<p class="jg-an-sello">Más que el <b>${l.pct}%</b> de los jugadores</p>`}
       </div>`;
     case "favorito": {
       const max = l.top[0].n || 1;
       return `<div class="jg-an-c" style="--jc:${esc(l.juego.color)}">
-        <p class="jg-an-sobre">Tu juego del año</p>
+        <p class="jg-an-sobre">${palabras("Tu juego del año")}</p>
         <div class="jg-an-icono">${esc(l.juego.icono)}</div>
         <h2 class="jg-an-juego">${nom(l.juego.nombre)}</h2>
         <p class="jg-an-sub"><b>${formato(l.juego.n)}</b> partidas · el ${l.pctFav}% de todo lo que jugaste</p>
@@ -64,21 +66,21 @@ function laminaHtml(l, r) {
     }
     case "variedad":
       return `<div class="jg-an-c">
-        <p class="jg-an-sobre">No te quedaste en uno solo</p>
+        <p class="jg-an-sobre">${palabras("No te quedaste en uno solo")}</p>
         <p class="jg-an-gigante">${cuenta(l.n)}</p>
-        <h2>juegos distintos</h2>
+        <h2>${palabras("juegos distintos")}</h2>
         ${l.generos > 1 ? `<p class="jg-an-sub">de <b>${l.generos}</b> géneros: ${l.n >= 10 ? "eres de los que prueban todo." : "y todavía te quedan muchos por descubrir."}</p>` : ""}
       </div>`;
     case "victorias":
       return `<div class="jg-an-c">
-        <p class="jg-an-sobre">Contra otras personas</p>
+        <p class="jg-an-sobre">${palabras("Contra otras personas")}</p>
         <p class="jg-an-gigante">${cuenta(l.ganadas)}</p>
-        <h2>victorias</h2>
+        <h2>${palabras("victorias")}</h2>
         <div class="jg-an-anillo" style="--p:${l.tasa}"><b>${l.tasa}%</b><small>de ${formato(l.jugadas)} partidas</small></div>
       </div>`;
     case "marca":
       return `<div class="jg-an-c" style="--jc:${esc(l.color)}">
-        <p class="jg-an-sobre">Tu mejor marca</p>
+        <p class="jg-an-sobre">${palabras("Tu mejor marca")}</p>
         <div class="jg-an-medalla m${l.puesto <= 3 ? l.puesto : 0}">${l.puesto <= 3 ? ["🥇", "🥈", "🥉"][l.puesto - 1] : "🏅"}</div>
         <h2 class="jg-an-juego jg-an-tabla">${esc(l.nombre)}</h2>
         <p class="jg-an-valor">${esc(l.valor)}</p>
@@ -87,39 +89,39 @@ function laminaHtml(l, r) {
       </div>`;
     case "logros":
       return `<div class="jg-an-c">
-        <p class="jg-an-sobre">Desbloqueaste</p>
+        <p class="jg-an-sobre">${palabras("Desbloqueaste")}</p>
         <p class="jg-an-gigante">${cuenta(l.n)}</p>
-        <h2>logros</h2>
+        <h2>${palabras("logros")}</h2>
         <p class="jg-an-sub">de los ${formato(l.de)} que hay en Paginita</p>
         ${l.raro ? `<div class="jg-an-raro"><span>${esc(l.raro.i)}</span><div><small>El más raro · ${esc(l.raro.juego)}</small><b>${esc(l.raro.n)}</b><em>Solo el ${l.raro.pct}% lo tiene</em></div></div>` : ""}
       </div>`;
     case "monedas":
       return `<div class="jg-an-c">
-        <p class="jg-an-sobre">Este año ganaste</p>
+        <p class="jg-an-sobre">${palabras("Este año ganaste")}</p>
         <div class="jg-an-lluvia" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i style="--x:${(i * 37) % 100};--d:${(i * 0.37) % 2.2}s;--s:${0.7 + (i % 4) * 0.2}">${MONEDA}</i>`).join("")}</div>
         <p class="jg-an-gigante">${cuenta(l.ganadas)}</p>
-        <h2>monedas ${MONEDA}</h2>
+        <h2>${palabras("monedas")} ${MONEDA}</h2>
         ${l.fuente ? `<p class="jg-an-sub">Sobre todo ${esc(l.fuente)}.</p>` : ""}
         <p class="jg-an-sello">Hoy tienes <b>${formato(l.saldo)}</b>${l.casino ? ` · ${formato(l.casino)} rondas en el casino` : ""}</p>
       </div>`;
     case "constancia":
       return `<div class="jg-an-c">
-        <p class="jg-an-sobre">Volviste</p>
+        <p class="jg-an-sobre">${palabras("Volviste")}</p>
         <p class="jg-an-gigante">${cuenta(l.dias)}</p>
-        <h2>días</h2>
+        <h2>${palabras("días")}</h2>
         <p class="jg-an-sub">a buscar tu recompensa diaria</p>
         ${l.mejor > 1 ? `<p class="jg-an-sello">🔥 Tu mejor racha: <b>${l.mejor}</b> días seguidos</p>` : ""}
       </div>`;
     case "personalidad":
       return `<div class="jg-an-c">
-        <p class="jg-an-sobre">Tu personalidad gamer ${r.anio}</p>
+        <p class="jg-an-sobre">${palabras("Tu personalidad gamer")} <span class="jg-an-w" style="--w:3">${r.anio}</span></p>
         <div class="jg-an-icono jg-an-icono-xl">${l.i}</div>
         <h2 class="jg-an-juego">${esc(l.t)}</h2>
         <p class="jg-an-sub">${esc(l.d)}</p>
       </div>`;
     case "final":
       return `<div class="jg-an-c jg-an-final">
-        <p class="jg-an-sobre">Así fue tu ${r.anio}</p>
+        <p class="jg-an-sobre">${palabras("Así fue tu")} <span class="jg-an-w" style="--w:3">${r.anio}</span></p>
         <div class="jg-an-tarjeta"><img alt="Tu resumen del año en una imagen" data-an-img></div>
         <div class="jg-an-acciones">
           <button class="jg-an-boton" data-an="compartir">Compartir</button>
@@ -130,6 +132,37 @@ function laminaHtml(l, r) {
       </div>`;
   }
   return "";
+}
+
+/* El fondo de cada lámina: capas de HTML que solo se mueven con
+   transform/opacity. Todas comparten los rayos y las chispas que suben;
+   cada tipo suma su escena. */
+const rango = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join("");
+function fondoHtml(l) {
+  const chispas = rango(18, i => `<i style="--x:${(i * 41 + 7) % 100};--d:${-((i * 0.83) % 7).toFixed(2)}s;--t:${6 + (i % 5)}s;--s:${0.5 + (i % 4) * 0.3}"></i>`);
+  const base = `<div class="jg-an-rayos"></div><div class="jg-an-chispas">${chispas}</div>`;
+  const fuegos = n => rango(n, i => `<div class="jg-an-fuego" style="--x:${[18, 78, 50, 30, 68][i % 5]};--y:${[22, 18, 12, 30, 34][i % 5]};--d:${(i * 0.9).toFixed(1)}s;--h:${[0, 140, 280, 60, 200][i % 5]}deg">${rango(14, k => `<b style="--k:${k}"></b>`)}</div>`);
+  switch (l.tipo) {
+    case "portada": case "final":
+      return base + fuegos(5);
+    case "partidas":
+      return base + `<div class="jg-an-piso"><div></div></div>`;
+    case "favorito": case "personalidad":
+      return base + `<div class="jg-an-halo"></div><div class="jg-an-ondas"><i></i><i></i><i></i></div>`;
+    case "variedad":
+      return base + `<div class="jg-an-fichas">${rango(12, i => `<i style="--x:${(i * 29 + 5) % 92};--d:${-(i * 1.1).toFixed(1)}s;--t:${9 + (i % 4) * 2}s;--r:${(i * 47) % 40 - 20}deg"></i>`)}</div>`;
+    case "victorias":
+      return base + `<div class="jg-an-cintas">${rango(10, i => `<i style="--x:${(i * 13 + 4) % 100};--d:${-(i * 0.7).toFixed(1)}s;--c:${["#ffd23f", "#fff", "#ff3d68"][i % 3]}"></i>`)}</div>`;
+    case "marca":
+      return base + `<div class="jg-an-focos"><i></i><i></i></div>`;
+    case "logros":
+      return base + `<div class="jg-an-fugaces">${rango(4, i => `<i style="--y:${10 + i * 17};--d:${(i * 1.7).toFixed(1)}s"></i>`)}</div>`;
+    case "monedas":
+      return base + `<div class="jg-an-halo dorado"></div>`;
+    case "constancia":
+      return base + `<div class="jg-an-sol"></div><div class="jg-an-brasas">${rango(16, i => `<i style="--x:${(i * 37 + 3) % 100};--d:${-((i * 0.61) % 5).toFixed(2)}s;--t:${3 + (i % 4)}s"></i>`)}</div>`;
+  }
+  return base;
 }
 
 /* La imagen para compartir: 1080×1920, el formato de una historia. */
@@ -218,7 +251,7 @@ export function abreTuAnio(ctx) {
   capa.setAttribute("role", "dialog");
   capa.setAttribute("aria-modal", "true");
   capa.setAttribute("aria-label", "Tu año en Paginita");
-  capa.innerHTML = `<div class="jg-an-fondo" aria-hidden="true"><i class="o1"></i><i class="o2"></i><i class="o3"></i><b></b></div>
+  capa.innerHTML = `<div class="jg-an-fondo" aria-hidden="true"><i class="o1"></i><i class="o2"></i><i class="o3"></i><b></b></div><div class="jg-an-deco" aria-hidden="true"></div>
     <div class="jg-an-barras" aria-hidden="true"></div>
     <header class="jg-an-cab">
       <span class="jg-an-marca">Paginita Pro · <b>Tu año</b></span>
@@ -251,14 +284,27 @@ export function abreTuAnio(ctx) {
   cederMusica(true);
   const suena = () => { const p = audio.play(); if (p && p.catch) p.catch(() => {}); };
 
-  let espera = 0, r = null, i = 0, t0 = 0, acum = 0, pausa = false, empezado = false, raf = 0, retenido = 0, offDatos = null, imgUrl = "", blob = null, cerrado = false;
+  let atras = false, espera = 0, r = null, i = 0, t0 = 0, acum = 0, pausa = false, empezado = false, raf = 0, retenido = 0, offDatos = null, imgUrl = "", blob = null, cerrado = false;
 
   function pinta() {
     const l = r.laminas[i];
     const [a, b, c] = TONOS[l.tipo] || TONOS.portada;
     capa.style.setProperty("--a", a); capa.style.setProperty("--b", b); capa.style.setProperty("--c", c);
     capa.dataset.tipo = l.tipo;
-    esc_.innerHTML = `<section class="jg-an-lam" data-tipo="${l.tipo}">${laminaHtml(l, r)}</section>${CON_CONFETI.has(l.tipo) || (l.tipo === "marca" && l.puesto === 1) ? confeti() : ""}`;
+    const deco = $(".jg-an-deco");
+    if (deco.dataset.tipo !== l.tipo) { deco.dataset.tipo = l.tipo; deco.innerHTML = fondoHtml(l); }
+    /* La lámina que se va se queda un momento encima, alejándose. */
+    const vieja = esc_.querySelector(".jg-an-lam");
+    if (vieja && !quieto()) {
+      const fantasma = vieja.cloneNode(true);
+      fantasma.classList.add("sale"); fantasma.setAttribute("aria-hidden", "true");
+      if (atras) fantasma.classList.add("atras");
+      const caja = Object.assign(document.createElement("div"), { className: "jg-an-esc-sale" });
+      caja.appendChild(fantasma);
+      esc_.insertAdjacentElement("afterend", caja);
+      setTimeout(() => caja.remove(), 450);
+    }
+    esc_.innerHTML = `<section class="jg-an-lam${atras ? " atras" : ""}" data-tipo="${l.tipo}">${laminaHtml(l, r)}</section>${CON_CONFETI.has(l.tipo) || (l.tipo === "marca" && l.puesto === 1) ? confeti() : ""}`;
     barras.innerHTML = r.laminas.map((_, k) => `<i class="${k < i ? "ya" : ""}"><b style="${k === i ? "" : `transform:scaleX(${k < i ? 1 : 0})`}"></b></i>`).join("");
     if (!quieto()) cuentaNumeros();
     if (l.tipo === "final") preparaImagen();
@@ -271,6 +317,7 @@ export function abreTuAnio(ctx) {
       const k = Math.min(1, (ahora - ini) / 1300), e = 1 - Math.pow(1 - k, 3);
       for (const el of els) el.textContent = formato(+el.dataset.cuenta * e);
       if (k < 1 && !cerrado) requestAnimationFrame(paso);
+      else for (const el of els) { const g = el.closest(".jg-an-gigante"); if (g) g.classList.add("listo"); }
     };
     requestAnimationFrame(paso);
   }
@@ -291,7 +338,7 @@ export function abreTuAnio(ctx) {
     if (!r) return;
     k = Math.max(0, Math.min(r.laminas.length - 1, k));
     if (k === i && esc_.firstChild && esc_.firstChild.classList && esc_.firstChild.classList.contains("jg-an-lam")) { acum = 0; return; }
-    i = k; acum = 0; pinta();
+    atras = k < i; i = k; acum = 0; pinta();
   }
   function empezar() {
     empezado = true; suena(); ve(1);
@@ -373,8 +420,8 @@ export function abreTuAnio(ctx) {
     r = { anio: new Date(ctx.ahora()).getFullYear(), vacio: true, laminas: [{ tipo: "portada", anio: 0, nombre: "" }] };
     r.laminas[0].anio = r.anio;
     esc_.innerHTML = `<section class="jg-an-lam" data-tipo="portada"><div class="jg-an-c jg-an-portada">
-      <p class="jg-an-sobre">Paginita Pro presenta</p><h1 class="jg-an-anio">${String(r.anio).split("").map((c, k) => `<span style="--i:${k}">${c}</span>`).join("")}</h1>
-      <h2>Tu año en Paginita</h2><p class="jg-an-hola">Inicia sesión para ver tus partidas, tu juego del año, tus logros y tus monedas.</p>
+      <p class="jg-an-sobre">${palabras("Paginita Pro presenta")}</p><h1 class="jg-an-anio">${String(r.anio).split("").map((c, k) => `<span style="--i:${k}">${c}</span>`).join("")}</h1>
+      <h2>${palabras("Tu año en Paginita")}</h2><p class="jg-an-hola">Inicia sesión para ver tus partidas, tu juego del año, tus logros y tus monedas.</p>
       <button class="jg-an-boton" data-an="entrar">Iniciar sesión</button></div></section>`;
     capa.dataset.tipo = "portada";
     capa.addEventListener("click", e => { if (e.target.closest('[data-an="entrar"]')) { cerrar(false); ctx.entrar && ctx.entrar(); } });

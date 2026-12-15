@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<script src="i18n.js?v=202612151829"></script>
+<script src="i18n.js?v=202612151841"></script>
 <script src="juegos/audio/mando.js?v=mando-2"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Juegos — Paginita Pro</title>
@@ -8567,6 +8567,77 @@ html.jg-anio-abierto :is(.rp-fab,.jg-cg-fab,.jg-cg,.jg-cg-fondo,.jg-riel){displa
 .jg-an-acciones .jg-an-boton{min-height:46px;font-size:18px;padding:0 20px}
 .jg-an-gracias{margin:14px 0 0;opacity:.8;font-size:15px}
 .jg-an.retenido .jg-an-c>*{opacity:.92}
+/* Fondos por lámina (fondoHtml): rayos, chispas y la escena de cada una */
+.jg-an-deco{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0;animation:jgAnDeco .7s ease-out}
+@keyframes jgAnDeco{from{opacity:0;transform:scale(1.08)}}
+.jg-an-rayos{position:absolute;left:50%;top:46%;width:220vmax;height:220vmax;margin:-110vmax 0 0 -110vmax;opacity:.11;will-change:transform;
+  background:repeating-conic-gradient(from 0deg,#fff 0 5deg,transparent 5deg 18deg);animation:jgAnGiro 60s linear infinite;
+  -webkit-mask:radial-gradient(circle,#000 0,transparent 42%);mask:radial-gradient(circle,#000 0,transparent 42%)}
+@keyframes jgAnGiro{to{transform:rotate(360deg)}}
+.jg-an-chispas i{position:absolute;bottom:-20px;left:calc(var(--x)*1%);width:8px;height:8px;border-radius:50%;background:#fff;opacity:0;
+  box-shadow:0 0 12px 3px var(--c);animation:jgAnSubeChispa var(--t) linear infinite;animation-delay:var(--d)}
+@keyframes jgAnSubeChispa{0%{opacity:0;transform:translateY(0) scale(var(--s))}15%{opacity:.9}100%{opacity:0;transform:translate(30px,-105vh) scale(var(--s))}}
+.jg-an-fuego{position:absolute;left:calc(var(--x)*1%);top:calc(var(--y)*1%);width:0;height:0;filter:hue-rotate(var(--h))}
+.jg-an-fuego b{position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:var(--c);box-shadow:0 0 10px 2px var(--c);opacity:0;
+  transform:rotate(calc(var(--k)*25.7deg)) translateY(0);animation:jgAnEstalla 3.2s cubic-bezier(.1,.7,.3,1) infinite;animation-delay:var(--d)}
+.jg-an-fuego b:nth-child(odd){background:#fff}
+@keyframes jgAnEstalla{0%{opacity:1;transform:rotate(calc(var(--k)*25.7deg)) translateY(0) scale(1.4)}55%{opacity:.9}100%{opacity:0;transform:rotate(calc(var(--k)*25.7deg)) translateY(-16vmin) scale(.3)}}
+.jg-an-piso{position:absolute;left:-50%;right:-50%;bottom:0;height:55%;perspective:300px;overflow:hidden;
+  -webkit-mask:linear-gradient(transparent,#000 60%);mask:linear-gradient(transparent,#000 60%)}
+.jg-an-piso div{position:absolute;inset:-100% 0 0;transform-origin:50% 100%;transform:rotateX(62deg);will-change:transform;
+  background-image:linear-gradient(rgba(255,255,255,.5) 2px,transparent 2px),linear-gradient(90deg,rgba(255,255,255,.5) 2px,transparent 2px);background-size:60px 60px;
+  animation:jgAnPiso 1.6s linear infinite}
+@keyframes jgAnPiso{to{transform:rotateX(62deg) translateY(60px)}}
+.jg-an-halo{position:absolute;left:50%;top:38%;width:90vmin;height:90vmin;margin:-45vmin 0 0 -45vmin;border-radius:50%;opacity:.5;
+  background:conic-gradient(from 0deg,var(--b),var(--c),#fff,var(--b),var(--c),var(--b));filter:blur(40px);animation:jgAnGiro 14s linear infinite;will-change:transform}
+.jg-an-halo.dorado{background:conic-gradient(#ffb703,#fff1a8,#ff8c00,#fff1a8,#ffb703);opacity:.4}
+.jg-an-ondas i{position:absolute;left:50%;top:38%;width:40vmin;height:40vmin;margin:-20vmin 0 0 -20vmin;border-radius:50%;border:2px solid rgba(255,255,255,.6);opacity:0;
+  animation:jgAnOnda 3.6s ease-out infinite}
+.jg-an-ondas i:nth-child(2){animation-delay:1.2s}.jg-an-ondas i:nth-child(3){animation-delay:2.4s}
+@keyframes jgAnOnda{0%{opacity:.8;transform:scale(.4)}100%{opacity:0;transform:scale(2.6)}}
+.jg-an-fichas i{position:absolute;bottom:-90px;left:calc(var(--x)*1%);width:58px;height:58px;border-radius:14px;opacity:0;
+  background:linear-gradient(135deg,rgba(255,255,255,.45),rgba(255,255,255,.08));border:1px solid rgba(255,255,255,.5);
+  animation:jgAnFicha var(--t) linear infinite;animation-delay:var(--d)}
+.jg-an-fichas i:nth-child(3n){border-radius:50%;width:40px;height:40px}
+.jg-an-fichas i:nth-child(4n){width:34px;height:34px;transform:rotate(45deg)}
+@keyframes jgAnFicha{0%{opacity:0;transform:translateY(0) rotate(var(--r))}12%{opacity:.7}100%{opacity:0;transform:translateY(-115vh) rotate(calc(var(--r) + 220deg))}}
+.jg-an-cintas i{position:absolute;top:-40vh;left:calc(var(--x)*1%);width:14px;height:40vh;border-radius:7px;opacity:.35;
+  background:linear-gradient(transparent,var(--c));animation:jgAnCinta 2.6s linear infinite;animation-delay:var(--d)}
+@keyframes jgAnCinta{to{transform:translateY(150vh)}}
+.jg-an-focos i{position:absolute;bottom:-10%;width:30vmax;height:140vh;transform-origin:50% 100%;opacity:.35;
+  background:linear-gradient(to top,rgba(255,255,255,.9),transparent 85%);-webkit-mask:linear-gradient(90deg,transparent,#000 40%,#000 60%,transparent);mask:linear-gradient(90deg,transparent,#000 40%,#000 60%,transparent);
+  animation:jgAnFoco 5s ease-in-out infinite alternate}
+.jg-an-focos i:first-child{left:5%}.jg-an-focos i:last-child{right:5%;animation-delay:-2.5s;animation-direction:alternate-reverse}
+@keyframes jgAnFoco{from{transform:rotate(-24deg)}to{transform:rotate(24deg)}}
+.jg-an-fugaces i{position:absolute;left:110%;top:calc(var(--y)*1%);width:180px;height:2px;border-radius:2px;opacity:0;
+  background:linear-gradient(90deg,#fff,transparent);transform:rotate(-20deg);animation:jgAnFugaz 6s ease-in infinite;animation-delay:var(--d)}
+@keyframes jgAnFugaz{0%{opacity:0;transform:rotate(-20deg) translateX(0)}5%{opacity:1}30%,100%{opacity:0;transform:rotate(-20deg) translateX(-140vw)}}
+.jg-an-sol{position:absolute;left:50%;bottom:-40vmin;width:90vmin;height:90vmin;margin-left:-45vmin;border-radius:50%;opacity:.55;
+  background:radial-gradient(circle,#fff 0,var(--c) 30%,transparent 68%);animation:jgAnSol 4s ease-in-out infinite alternate}
+@keyframes jgAnSol{to{transform:translateY(-4vmin) scale(1.06);opacity:.75}}
+.jg-an-brasas i{position:absolute;bottom:0;left:calc(var(--x)*1%);width:6px;height:6px;border-radius:50%;background:#ffd166;box-shadow:0 0 10px 3px #ff7b00;opacity:0;
+  animation:jgAnBrasa var(--t) ease-out infinite;animation-delay:var(--d)}
+@keyframes jgAnBrasa{0%{opacity:0;transform:translate(0,0)}10%{opacity:1}100%{opacity:0;transform:translate(-40px,-60vh)}}
+/* Los textos: palabra a palabra, cifras con brillo y salto */
+.jg-an-w{display:inline-block;animation:jgAnPalabra .7s cubic-bezier(.2,.9,.3,1.3) both;animation-delay:calc(var(--w)*.09s + .15s)}
+@keyframes jgAnPalabra{from{opacity:0;transform:translateY(.7em) rotate(6deg);filter:blur(8px)}}
+.jg-an h2 .jg-an-w{animation-delay:calc(var(--w)*.1s + .55s)}
+.jg-an-gigante{position:relative;animation:jgAnGolpe .8s cubic-bezier(.2,1.6,.4,1) .25s both!important}
+@keyframes jgAnGolpe{from{opacity:0;transform:scale(.3) rotate(-6deg);filter:blur(14px)}}
+.jg-an-gigante.listo{animation:jgAnLatidoNum .5s cubic-bezier(.3,1.8,.5,1) both,jgAnRespira 2.6s ease-in-out .5s infinite alternate!important}
+@keyframes jgAnLatidoNum{50%{transform:scale(1.12)}}
+@keyframes jgAnRespira{to{transform:scale(1.04)}}
+.jg-an-sello{animation:jgAnPop .6s cubic-bezier(.2,1.8,.4,1) both!important;animation-delay:1.1s!important}
+@keyframes jgAnPop{from{opacity:0;transform:scale(.4)}}
+.jg-an-juego{animation:jgAnJuego .9s cubic-bezier(.2,1.5,.4,1) .45s both!important}
+@keyframes jgAnJuego{from{opacity:0;transform:scale(2.2);filter:blur(12px)}}
+.jg-an-anio span{text-shadow:none;filter:drop-shadow(0 0 22px rgba(255,180,80,.55))}
+.jg-an-esc-sale{position:absolute;inset:0;z-index:2;display:grid;place-items:center;pointer-events:none;padding:110px 20px 24px}
+.jg-an-lam.sale{animation:jgAnSaleL .42s ease-in forwards}
+.jg-an-lam.sale *{animation:none!important}
+@keyframes jgAnSaleL{to{opacity:0;transform:translateX(-12%) scale(.9);filter:blur(6px)}}
+.jg-an-lam.sale.atras{animation-name:jgAnSaleR}
+@keyframes jgAnSaleR{to{opacity:0;transform:translateX(12%) scale(.9);filter:blur(6px)}}
 @media (max-width:520px){.jg-an-ctl input[type=range]{width:64px}.jg-an-marca{font-size:13px}.jg-an-ctl button{width:36px;height:36px}}
 @media (max-height:620px){.jg-an-anio{font-size:min(30vw,110px)}.jg-an-gigante{font-size:min(24vw,96px)}.jg-an-top li:nth-child(n+4){display:none}.jg-an-hola{margin:8px auto 12px}}
 @media (max-height:500px) and (orientation:landscape){
@@ -9043,6 +9114,6 @@ html[data-tema=oscuro] .hw-tela{background-image:var(--hw-tela-b);opacity:.28}
     <div id="pantalla"></div>
   </main>
 </div>
-<script src="juegos-app.js?v=202612151829"></script>
+<script src="juegos-app.js?v=202612151841"></script>
 </body>
 </html>
