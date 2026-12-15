@@ -75,6 +75,15 @@ the rooms column (open rooms, top coins, your games) are never hidden.
   Reglas (in the variant chosen), 📋 Equipos for Pokémon, and «Abrir sala e
   invitar». The capa ignores taps while it closes (230 ms), or the invisible
   backdrop swallowed the next card's tap.
+**«Tus juegos»** (`juegos/tus-juegos.js`, pure, `tests/tus-juegos.test.cjs`; `mini` in salon.js) is a small
+sliding row above «Para jugar solo»: ⭐ favourites (newest first), then recently played, max 12, hidden when empty
+and never hidden by a mode. ⭐ is a toggle next to the ficha's title. A solo tile plays on tap (it is the ▶ link);
+a multiplayer or locked tile opens the ficha. Covers are still (`animation-name:none`). Played = a `SOLOS` route or
+`url` opened (`idDeRuta`: hashchange + a capture click on non-hash links) or a room where you are a player. Data
+`{fav, rec}` of `{id: ms}`, always through `limpia`: with an account `users/<uid>/tusJuegos` (owner node, no rule
+change, written by transaction, watched live); as guest `localStorage` `jg.tusJuegos`, merged into the account on
+login and then removed from the device. A new `SOLOS` row needs a unique `ruta`/`url` (the test checks).
+
 **For a guest «Para jugar solo» is a grid, not a carousel** (`.jg-sal-inv`
 on `.jg-sal`, the same rules as `data-modo=solo`, arrows and «Ver todos»
 hidden): in a sideways row the solo games looked few next to the
