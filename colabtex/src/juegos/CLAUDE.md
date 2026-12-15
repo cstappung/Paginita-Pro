@@ -222,7 +222,7 @@ taller than a laptop or a landscape phone. `crearAjuste` (wired in
 `ponInmersivo`/`montaJuego`) scales `#jgHost` with the shared engine
 `juegos/club/ajuste.js` (`zoom`, or `max-width` for games that grow with their
 width) until it fits; it restarts on resize and only shrinks when the game
-repaints. `SIN_AJUSTE` games size themselves (tetris, basta, topo, mkw, bt3);
+repaints. `SIN_AJUSTE` games size themselves (tetris, basta, topo, garabato, mkw, bt3);
 `MARCOS` (iframe games) are not scaled: their frame is stretched to the
 bottom of the window instead. A new game that sizes itself for `jg-inm`
 must join `SIN_AJUSTE`; a new iframe game, `MARCOS`. Tested by
