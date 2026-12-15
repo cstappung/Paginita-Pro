@@ -116,6 +116,10 @@ look, and this game must keep its own.
 
 ## Screen notes
 
+- `topo-escenario.js` bakes the static plant into 12-tile chunks at the
+  canvas's exact scale and blits them unscaled (scaled `drawImage` of the
+  chunks tripled the frame cost); a zoom change rebakes. Keep it that way.
+
 - One canvas (scene) plus a fog canvas composited with `destination-out`.
   The DOM HUD is split into zones (`data-z`: tareas, alerta, lugar, rol,
   toast, botones, capa, final) and repainted by signature at most every
