@@ -39,6 +39,7 @@ import { guiaTp } from "./topo-guia.js";
 import { ico } from "./topo-iconos.js";
 import { crearEscenario } from "./topo-escenario.js";
 import { suena } from "./sonido.js";
+import { crearReunion } from "./topo-reunion.js";
 
 const LATIDO_MS = 400;
 const ENVIO_MAX = 12000;
@@ -80,7 +81,7 @@ export function crearTopo(ctx) {
   let sec = null, secPedido = false, secListo = false, secOk = null;
   let histPrev = -1, primera = true, tramposos = [], audFirma = "", ocultaRol = false, verMapa = false;
   let tramoN = -1, rolVisto = "", introHasta = 0, muerteVista = false, muerteTxt = "", muerteHasta = 0;
-  let cierraMini = null, tareaAbierta = -1, voto = null, pidoSab = "", pidoSabF = "", ultAtaque = 0, avisoSab = 0;
+  let cierraMini = null, tareaAbierta = -1, pidoSab = "", pidoSabF = "", ultAtaque = 0, avisoSab = 0;
   let ancho = 0, alto = 0, dpr = 1, esc0 = 1, ultHud = 0;
   const yo = { x: 0, y: 0, d: 1, dr: "s", m: 0, tun: -1, fase: 0, colocado: false, anim: "quieto", desde: 0, uno: "", unoHasta: 0 };
   const cam = { x: 0, y: 0, listo: false };
@@ -325,6 +326,20 @@ export function crearTopo(ctx) {
       <div class="jg-tp2-final" data-z="final"></div>
     </div>`;
     escena = $(".jg-tp2-escena");
+    reunion = crearReunion({
+      uid, pid, host: escena, ahora, mirando: !!ctx.mirando,
+      get elenco() { return elenco || (elenco = crearElenco({ dpr })); },
+      nombre: Nombre, asiento: u => asiento(u),
+      salaDe: (x, y) => (Number.isFinite(x) && TP_MAPA.salas[salaEnTp(x, y)] || {}).n || "un pasillo",
+      manda,
+      puedeVotar: () => !!(juego() && vivo() && est && est.etapa === "reunion" && est.reunion && est.reunion.votos[uid] === undefined),
+      puedeHablar: () => !!(juego() && vivo()),
+      vivo: u => !!(est && est.vivos[u] && !est.fuera[u]),
+      jugador: () => jugador(uid),
+      confirma: confirmaTp,
+      /* La sirena y la ficha ya suenan con el registro (sonido()); aquí no se repiten. */
+      sonido: () => {}
+    });
     lienzo = $(".jg-tp2-lienzo"); g = lienzo.getContext("2d");
     niebla = document.createElement("canvas"); gn = niebla.getContext("2d");
     mini = $(".jg-tp2-minimapa");
@@ -355,6 +370,7 @@ export function crearTopo(ctx) {
     for (const t of temporizadores) { if (t && t.ro) t.ro.disconnect(); else clearTimeout(t); }
     temporizadores.clear();
     if (cierraMini) { cierraMini(); cierraMini = null; }
+    if (reunion) { reunion.destruir(); reunion = null; }
     document.removeEventListener("keydown", alTecla);
     document.removeEventListener("keyup", alSoltar);
     document.removeEventListener("visibilitychange", alVolver);
@@ -670,13 +686,6 @@ export function crearTopo(ctx) {
     if (b.dataset.mapa != null) { verMapa = !verMapa; firmas.botones = ""; return; }
     if (b.dataset.tunel) { cambiaTunel(+b.dataset.tunel); return; }
     if (b.dataset.ocultarol != null) { ocultaRol = !ocultaRol; firmas.rol = ""; return; }
-    if (b.dataset.voto != null) { voto = b.dataset.voto; firmas.capa = ""; pintaCapa(); return; }
-    if (b.dataset.votar != null) {
-      if (voto == null || !est.reunion || est.reunion.votos[uid] !== undefined) return;
-      manda({ t: "vota", uid, a: voto });
-      suena("ficha");
-      return;
-    }
   }
 
   /* ---------- el cuadro ---------- */
@@ -721,7 +730,7 @@ export function crearTopo(ctx) {
      `topo-personajes.js` (equipo Personajes); aquí se juntan y se ordenan
      por la y de los pies, para que quien está más abajo tape a quien está
      detrás. */
-  let elenco = null, escenario = null;
+  let elenco = null, escenario = null, reunion = null;
   const caidas = new Map();        // uid → cuándo vi su cuerpo por primera vez (para `cae`)
   function camara() {
     const W = TP_MAPA.w * TP_TILE, Hm = TP_MAPA.h * TP_TILE;
@@ -1174,49 +1183,8 @@ export function crearTopo(ctx) {
         <p>${topo ? `Ataca sin que te vean (Q), escóndete en los túneles y sabotea (F). Finge tareas. ${est.topos > 1 ? "Hay otro topo, pero no sabes quién es." : ""}` : "Haz tus tareas (las ! amarillas), vigila a los demás y reporta cualquier cuerpo."}</p></div>`;
     }
     if (muerteHasta > ms) return `<div class="jg-tp2-intro muerte"><div class="g">💀</div><h2>Caíste</h2><p>${esc(muerteTxt)} Ahora eres un fantasma: puedes seguir haciendo tus tareas, pero no hables en el chat.</p></div>`;
-    if (est.etapa === "reunion") return reunionHtml();
-    if (est.etapa === "expulsion") return expulsionHtml();
     return "";
   }
-  function reunionHtml() {
-    const R = est.reunion, t = ahora(), charla = R.charla - t, queda = R.hasta - t;
-    const yoVoto = R.votos[uid];
-    const puedo = juego() && vivo() && yoVoto === undefined && charla <= 0;
-    const tarj = est.jugadores.map(j => {
-      const u = j.uid, muertoJ = !est.vivos[u] || est.fuera[u];
-      const sel = voto === u, ya = R.votos[u] !== undefined;
-      return `<button class="jg-tp2-cand ${muertoJ ? "muerto" : ""} ${sel ? "sel" : ""}" ${muertoJ || !puedo ? "disabled" : ""} data-voto="${esc(u)}" style="--c:${color(u)}">
-        ${ctx.avatar ? `<span class="ava">${ctx.avatar(j, 34)}</span>` : ""}<span class="nom" translate="no">${esc(u === uid ? "Tú" : j.nombre || "?")}</span>
-        ${u === R.uid ? `<i title="Llamó a la reunión">📣</i>` : ""}${muertoJ ? "<i>💀</i>" : ya ? `<i title="Ya votó">✓</i>` : ""}</button>`;
-    }).join("");
-    const titulo = R.cuerpo ? `💀 Cuerpo encontrado: <span translate="no">${esc(Nombre(R.cuerpo))}</span>` : "🚨 Reunión de emergencia";
-    const reloj0 = charla > 0 ? `Discusión · se vota en ${reloj(charla)} s` : `Votación · ${reloj(queda)} s`;
-    return `<div class="jg-tp2-dialogo reunion"><h3>${titulo}</h3>
-      <p class="tenue">Llamó <span translate="no">${esc(Nombre(R.uid))}</span>. Hablen en el chat de la sala. <b>${esc(reloj0)}</b></p>
-      <div class="jg-tp2-cands">${tarj}</div>
-      ${juego() && vivo() ? (yoVoto !== undefined ? `<p>Votaste${yoVoto ? " a <b translate=\"no\">" + esc(Nombre(yoVoto)) + "</b>" : " saltar"}. Esperando a los demás…</p>`
-        : `<div class="jg-tp2-votar"><button class="btn2 ${voto === "" ? "sel" : ""}" data-voto="" ${puedo ? "" : "disabled"}>⏭ Saltar</button>
-           <button class="btn" data-votar ${puedo && voto != null ? "" : "disabled"}>Votar${voto ? " a " + esc(Nombre(voto)) : voto === "" ? " saltar" : ""}</button></div>`)
-        : `<p class="tenue">${ctx.mirando ? "Estás mirando." : "Los fantasmas no votan ni hablan."}</p>`}
-    </div>`;
-  }
-  function expulsionHtml() {
-    const V = est.votaciones[est.votaciones.length - 1];
-    if (!V) return "";
-    const filas = Object.keys(V.cuenta).sort((a, b) => V.cuenta[b] - V.cuenta[a]).map(u => {
-      const quienes = Object.keys(V.votos).filter(x => V.votos[x] === u);
-      return `<li><b translate="no" style="color:${color(u)}">${esc(Nombre(u))}</b> ${quienes.map(x => `<i class="chip" style="--c:${color(x)}" title="${esc(Nombre(x))}"></i>`).join("")}</li>`;
-    }).join("");
-    let res;
-    if (!V.expulsado) res = `<h2>No se expulsó a nadie</h2><p>${V.salta >= Math.max(0, ...Object.values(V.cuenta)) ? "Ganó saltar." : "Hubo empate."}</p>`;
-    else {
-      const rol = est.roles[V.expulsado], espera = Date.now() - (expVista || Date.now()) > 5000;
-      res = `<h2>${V.expulsado === uid ? "Te expulsaron" : `Expulsaron a <span translate="no">${esc(nombre(V.expulsado))}</span>`}</h2>
-        <p class="era">${!confirmaTp(p) ? "La sala no confirma expulsiones: se sabrá al final." : rol === "topo" ? "Era un topo." : rol === "tecnico" ? "No era el topo." : espera ? "No reveló su papel." : "…"}</p>`;
-    }
-    return `<div class="jg-tp2-intro expulsion">${res}<ul class="jg-tp2-tally">${filas}${V.salta ? `<li>⏭ Saltar / sin votar: ${V.salta}</li>` : ""}</ul></div>`;
-  }
-  let expVista = 0;
 
   /* ---------- el final ---------- */
   function pintaFinal() {
@@ -1296,7 +1264,6 @@ export function crearTopo(ctx) {
     tramoN = n;
     otros.clear();
     if (cierraMini) { cierraMini(); cierraMini = null; }
-    voto = null; expVista = 0;
     if (!juego() && !ctx.mirando) return;
     const a = asiento(uid) ?? 0, s = salidaTp(a, est.jugadores.length);
     yo.x = s.x; yo.y = s.y; yo.tun = -1; yo.colocado = true; yo.d = s.x < pxTp(TP_MAPA.boton).x ? 1 : -1;
@@ -1316,12 +1283,12 @@ export function crearTopo(ctx) {
     if (est.etapa === "juego" || est.etapa === "expulsion" || est.etapa === "reunion") nuevoTramo();
     if (n0(est) && miRol() && rolVisto !== miRol()) { rolVisto = miRol(); if (est.tramo && est.tramo.n === 0 && !introHasta) introHasta = Date.now() + 3800; firmas.rol = ""; }
     if (est.etapa === "reunion" && cierraMini) { cierraMini(); cierraMini = null; }
-    if (est.etapa === "reunion") { yo.tun = -1; if (est.reunion.votos[uid] !== undefined) voto = null; }
-    if (est.etapa === "expulsion" && !expVista) expVista = Date.now();
+    if (est.etapa === "reunion") yo.tun = -1;
     if (est.etapa !== "juego") cierraCapa();
     if (!vivo() && juego()) yo.tun = -1;
     if (est.fase === "jugando" && est.etapa !== "reparto") arrancaDirecto();
     if (partida.fin && !parado) { paraDirecto(); if (juego() || esJugador(uid)) fb.borraYemasVivo(pid); }
+    try { reunion && reunion.actualiza(est, partida); } catch (e) { console.warn("[topo] reunión", e); }
     automatismos();
     audita();
     if (est.fase === "fin") cierre();
