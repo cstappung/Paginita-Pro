@@ -1901,6 +1901,18 @@ html.jg-inm .jg-tp2-escena,.jg-tp2-escena:fullscreen{height:100vh;height:100dvh;
 .jg-tp2-dialogo.alerta h3{color:#ffb3ad}
 .jg-tp2-dialogo.topo{border-color:#b04a8f99}
 .jg-tp2-si-no{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.jg-tp2-puertas{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin:12px 0}
+.jg-tp2-barra.estatica{background:repeating-linear-gradient(90deg,#ffffff14 0 3px,#0008 3px 7px);animation:jg-tp-estatica .25s steps(2) infinite}
+@keyframes jg-tp-estatica{50%{background-position:3px 0}}
+.jg-tp2-camaras{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;padding:12px;background:#0a0705d9}
+.jg-tp2-camaras .marco{width:min(860px,100%);max-height:100%;overflow:auto;background:#15100c;border:2px solid #5f6b73;border-radius:16px;padding:10px 12px 12px;box-shadow:0 20px 60px #000c}
+.jg-tp2-camaras .cab{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.jg-tp2-camaras .cab b{flex:1}
+.jg-tp2-camaras .rec{color:#e5484d;font:800 11px system-ui,sans-serif;letter-spacing:.06em;animation:jg-tp-alarma 1s steps(2) infinite;background:none!important;box-shadow:none!important}
+.jg-tp2-camaras .monitores{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.jg-tp2-camaras figure{margin:0;position:relative;border-radius:10px;overflow:hidden;border:2px solid #0d0a08;box-shadow:inset 0 0 0 1px #4cc38a33}
+.jg-tp2-camaras canvas{display:block;width:100%;aspect-ratio:16/10}
+.jg-tp2-camaras figcaption{position:absolute;left:6px;bottom:5px;font:700 11px system-ui,sans-serif;color:#bfeed6;text-shadow:0 1px 2px #000;background:#0008;padding:1px 6px;border-radius:5px}
 .jg-tp2-si-no .btn.rojo{background:var(--tp-pel);border-color:var(--tp-pel);color:#fff}
 .jg-tp2-cands{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin:12px 0}
 .jg-tp2-cand{position:relative;display:flex;align-items:center;gap:8px;padding:8px;border-radius:10px;border:2px solid #ffffff1f;border-left:6px solid var(--c);background:#0006;color:inherit;cursor:pointer;text-align:left;font:inherit}

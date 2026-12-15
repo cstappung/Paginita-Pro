@@ -27,7 +27,10 @@ const P = {
   oculto: '<path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.2 6.3C3.6 8 2 12 2 12s3.6 7 10 7a9.8 9.8 0 0 0 4.4-1"/>',
   casco: '<path d="M4 16a8 8 0 0 1 16 0"/><path d="M2.5 16h19v2.5h-19zM12 8V5M9 9l-1-3M15 9l1-3"/>',
   fantasma: '<path d="M5 21V11a7 7 0 0 1 14 0v10l-2.4-2-2.3 2-2.3-2-2.3 2-2.3-2z"/><circle cx="9.5" cy="11" r=".9" fill="currentColor"/><circle cx="14.5" cy="11" r=".9" fill="currentColor"/>',
-  ok: '<path d="M4 12.5l5 5L20 6.5"/>'
+  ok: '<path d="M4 12.5l5 5L20 6.5"/>',
+  radio: '<rect x="3" y="9" width="18" height="12" rx="2"/><path d="M7 9 17 3"/><circle cx="15" cy="15" r="3"/><path d="M6 13h3M6 16h3"/>',
+  derrumbe: '<path d="M3 21h18"/><path d="M5 21l2-5 4-1 2 3 3-2 3 5"/><circle cx="9" cy="9" r="2"/><circle cx="15" cy="7" r="1.5"/><path d="M12 3v2M18 11l1 1"/>',
+  camara: '<path d="M3 8h12v9H3z"/><path d="M15 11l6-3v9l-6-3"/><circle cx="6.5" cy="11" r="1" fill="currentColor"/>'
 };
 export const TP_ICONOS = Object.keys(P);
 export const ico = (n, clase = "") =>

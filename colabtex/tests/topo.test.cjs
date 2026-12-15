@@ -398,3 +398,47 @@ test('personajes: pinta copia del atlas (no traza cada cuadro) y el retrato mide
  for(const cara of ['normal','susto','fantasma']){const r=E.retrato(7,cara);assert.equal(r.width,128);assert.equal(r.height,128);}
  assert.ok(E.alto>=48&&E.alto<=60);
 });
+
+/* Sabotajes nuevos (Jugabilidad): derrumbe y radio viajan en el censo. */
+async function hastaJuego(nj,semilla){
+ const {p,sec}=await sala(nj,semilla);
+ reloj=2e6;let est=reducir(p);const r=azar(semilla),M={flojos:true};
+ for(let k=0;k<400&&est.etapa==='reparto';k++){for(const j of vuelta(p,est,sec,r,M,{}))est=mover(p,j);reloj+=500;}
+ return {p,sec,est};
+}
+function censoCon(p,est,sec,pide){
+ const js=jugadoresDe(p),C=est.censo;
+ for(const u of C.part){const s=sec[u],rol=rolTp(est,u,s);est=mover(p,{t:'c',uid:u,f:C.f,v:censoTp(est,js,u,s,{tareas:0,vivo:!!est.vivos[u],topo:rol==='topo',...(rol==='topo'||pide.todos?pide.o:{})})});}
+ return est;
+}
+test('sabotajes nuevos: derrumbe (se despeja solo o picando) y radio (se arregla)',async()=>{
+ const {p,sec}=await hastaJuego(5,41);
+ let est=reducir(p);
+ assert.equal(est.etapa,'juego');
+ reloj+=TP_T.inicio+TP_T.censo;
+ est=censoCon(p,est,sec,{o:{derrumbe:3}});
+ assert.equal(est.sabotaje&&est.sabotaje.tipo,'derrumbe'); assert.equal(est.sabotaje.puerta,2);
+ const hasta=est.sabotaje.hasta;
+ reloj=hasta+10; est=censoCon(p,est,sec,{o:{}});
+ assert.equal(est.sabotaje,null,'el derrumbe se despeja solo');
+ reloj+=TP_T.sabEspera+TP_T.censo; est=censoCon(p,est,sec,{o:{radio:true}});
+ assert.equal(est.sabotaje&&est.sabotaje.tipo,'radio');
+ const tec=Object.keys(sec).find(u=>rolTp(est,u,sec[u])==='tecnico');
+ est=mover(p,{t:'repara',uid:tec,s:'luces'}); assert.equal(est.sabotaje.tipo,'radio','arreglar otra cosa no sirve');
+ est=mover(p,{t:'repara',uid:tec,s:'radio'}); assert.equal(est.sabotaje,null);
+ reloj+=TP_T.sabEspera+TP_T.censo; est=censoCon(p,est,sec,{o:{derrumbe:1}});
+ est=mover(p,{t:'repara',uid:tec,s:'derrumbe'}); assert.equal(est.sabotaje,null,'picando se despeja');
+});
+test('la auditoría pilla a un técnico que pide un derrumbe o cortar la radio',async()=>{
+ for(const o of [{derrumbe:2},{radio:true}]){
+  const {p,sec}=await hastaJuego(5,43);
+  let est=reducir(p);
+  reloj+=TP_T.inicio+TP_T.censo;
+  est=censoCon(p,est,sec,{o,todos:true});
+  for(const u of Object.keys(sec))est=mover(p,{t:'abandona',uid:u});
+  for(const u of Object.keys(sec))est=mover(p,{t:'s',uid:u,sem:sec[u].sem,sal:sec[u].sal});
+  const f=auditaTopo(p,est);
+  const tecs=Object.keys(sec).filter(u=>est.roles[u]==='tecnico');
+  assert.ok(tecs.length&&tecs.every(u=>f.some(x=>x.uid===u&&x.que==='sabotaje')),JSON.stringify(f));
+ }
+});
