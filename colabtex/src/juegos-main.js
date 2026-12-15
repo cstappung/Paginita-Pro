@@ -85,7 +85,8 @@ import { crearClue } from "./juegos/clue.js";
 import { abreReglas, tieneReglas } from "./juegos/reglas.js";
 import { portadaSolo } from "./juegos/portadas-solo.js";
 import { crearRanks, categoriaVigente } from "./juegos/ranks.js";
-import { LOGROS, detecta, deFila, deMarca } from "./juegos/logros.js";
+import { LOGROS, detecta, deFila, deMarca, SOLO_PREFIJO } from "./juegos/logros.js";
+import { podioSolo, miMarcaSolo, miFilaMulti } from "./juegos/ficha-datos.js";
 import { crearLogros } from "./juegos/logros-vista.js";
 import { monedasDe, formatoMonedas, valorLogro, registraDia, diaChile as diaMonedas, pagoDia, rachaHoy,
   registraJugadaClub, PAGO_CLUB, topeClub, PODIO, topMonedas, cuentasEconomia, economia, ultimosPodios, monedasProdefender, dropsRock, ganariaInvitado } from "./juegos/monedas.js";
@@ -495,7 +496,8 @@ const state = {
   cargando: false,
   enCurso: [],            // partidas empezadas que se pueden mirar
   popular: leePopular(),  // juego → cuánto se ha jugado (ordena el catálogo)
-  tablas: {}              // ranks/<juego>/<uid>, leído con la popularidad
+  tablas: {},             // ranks/<juego>/<uid>, leído con la popularidad
+  soloTablas: {}          // soloRanks/<cat>/<uid> reducido ({nombre, puntos, tiempo}): el podio de la ficha de un juego del club
 };
 
 /* El orden del catálogo es el de la última visita mientras llega el de
@@ -2136,8 +2138,9 @@ function engancharVestibulo() {
   });
   /* Sin reglas publicadas este nodo falla; no es motivo para tapar el
      vestíbulo con el aviso: la lista simplemente sale vacía. */
-  fb.leerPopularidad().then(({ n, ranks }) => {
+  fb.leerPopularidad().then(({ n, ranks, solo }) => {
     state.tablas = ranks;
+    state.soloTablas = solo || {};
     const cambio = JSON.stringify(n) !== JSON.stringify(state.popular);
     state.popular = n;
     try { localStorage.setItem("jg.popular", JSON.stringify(n)); } catch (e) {}
@@ -3801,17 +3804,53 @@ function salasAbiertas() {
 
 /* El podio de un juego, en su ficha: es la razón para abrir una sala de
    ese juego y no de otro. Sale de las filas que ya trajo la lectura de
-   popularidad, así que no cuesta otra consulta. */
-function podioHtml(k) {
-  if (!state.user) return "";
-  const orden = ordenaRanks(Object.entries(state.tablas[k] || {}).map(([uid, f]) => Object.assign({ uid }, f)));
-  if (!orden.length) return "";
-  const nombre = f => mezcla(f, perfilDe(f.uid)).nombre || "Jugador";
-  const cara = f => { const q = mezcla(f, perfilDe(f.uid)); return avatarMarco(q.foto, q.nombre, q.color || colorForUid(f.uid), marcoDeUid(f.uid), 20); };
-  const yo = orden.findIndex(f => f.uid === state.user.uid);
-  return `<a class="jg-of-podio" href="#ranks" data-rk="${escapeHtml(k)}"><span class="jg-of-podio-t">Salón de la fama <b>ver todo →</b></span><ol>${orden.slice(0, 3).map((f, i) =>
-    `<li class="${f.uid === state.user.uid ? "yo" : ""}"><i>${i + 1}</i>${cara(f)}<span translate="no">${escapeHtml(nombre(f))}</span><b>${f.puntos || 0}</b></li>`).join("")}</ol>` +
-    `<small>${yo < 0 ? "Aún no estás en la tabla de este juego." : yo < 3 ? "Estás en el podio. Defiéndelo." : `Vas #${yo + 1} de ${orden.length}.`}</small></a>`;
+   popularidad, así que no cuesta otra consulta: `ranks/<juego>` para los
+   multijugador y, para los del club, su tabla de `soloRanks` con más gente
+   (`podioSolo`). Debajo, tu marca: tu puesto y tu número, o la invitación a
+   entrar en la tabla. Un podio de verdad (2.º · 1.º · 3.º, en escalones),
+   porque una lista de tres renglones se leía como una nota al pie. */
+const prefijoSolo = id => SOLO_PREFIJO[id] || SOLO_PREFIJO[String(id).replace(/club$/, "")] || "";
+function podioHtml(e) {
+  if (!state.user || !e || e.modo === "bots" || e.ranking === false || e.tipo === "sitio") return "";
+  const yo = state.user.uid, fuera = uid => fb.estaVetado(uid);
+  let top = [], total = 0, titulo = "Salón de la fama", valor, mio = null, enlace = "";
+  if (e.modo === "multi") {
+    const orden = ordenaRanks(Object.entries(state.tablas[e.id] || {}).filter(([uid]) => !fuera(uid)).map(([uid, f]) => Object.assign({ uid }, f)));
+    top = orden.slice(0, 3); total = orden.length;
+    valor = f => `${(f.puntos || 0).toLocaleString("es-CL")} pts`;
+    const m = miFilaMulti(orden, yo);
+    if (m) mio = { pos: m.pos, total: m.total, marca: valor(m.fila), extra: `${m.fila.ganadas || 0} ${m.fila.ganadas === 1 ? "ganada" : "ganadas"} de ${m.fila.jugadas || 0}${m.fila.mejorRacha > 1 ? ` · racha de ${m.fila.mejorRacha}` : ""}` };
+    enlace = `<a class="jg-fp-ver" href="#ranks" data-rk="${escapeHtml(e.id)}">Ver la tabla →</a>`;
+  } else {
+    const pre = prefijoSolo(e.id);
+    if (!pre) return "";
+    const p = podioSolo(state.soloTablas, pre, yo, fuera);
+    if (p) {
+      top = p.top; total = p.total;
+      valor = f => valorMarca(p.cat, f);
+      const modo = nombreCategoria(p.cat).split(" · ").slice(1).join(" · ");
+      if (modo) titulo += ` · ${modo}`;
+    }
+    const m = miMarcaSolo(state.soloTablas, pre, yo, fuera);
+    if (m) mio = { pos: m.pos, total: m.total, marca: valorMarca(m.cat, m.fila), extra: (p && m.cat === p.cat) ? "" : nombreCategoria(m.cat).split(" · ").slice(1).join(" · ") };
+  }
+  const nombre = f => mezcla(f, perfilDe(f.uid)).nombre || f.nombre || "Jugador";
+  const cara = (f, t) => { const q = mezcla(f, perfilDe(f.uid)); return avatarMarco(q.foto, q.nombre || f.nombre, q.color || colorForUid(f.uid), marcoDeUid(f.uid), t); };
+  /* Los escalones van 2.º · 1.º · 3.º; con menos de tres, el hueco queda
+     como un escalón vacío («libre»), que también invita. */
+  const escalon = i => {
+    const f = top[i];
+    if (!f) return `<li class="p${i + 1} libre"><span class="jg-fp-cara"><i>?</i></span><span class="jg-fp-n">Libre</span><span class="jg-fp-pie"><b>${i + 1}</b></span></li>`;
+    return `<li class="p${i + 1}${f.uid === yo ? " yo" : ""}"><span class="jg-fp-cara">${cara(f, i === 0 ? 46 : 38)}${i === 0 ? '<span class="jg-fp-corona" aria-hidden="true">👑</span>' : ""}</span>` +
+      `<span class="jg-fp-n" translate="no">${escapeHtml(nombre(f))}</span><span class="jg-fp-v">${escapeHtml(valor(f))}</span><span class="jg-fp-pie"><b>${i + 1}</b></span></li>`;
+  };
+  const podio = top.length
+    ? `<ol class="jg-fp-podio" aria-label="Los tres primeros">${[1, 0, 2].map(escalon).join("")}</ol>`
+    : `<p class="jg-fp-vacio">Nadie ha entrado aún en esta tabla: el primer puesto está libre.</p>`;
+  const tu = mio
+    ? `<div class="jg-fp-tu${mio.pos <= 3 ? " podio" : ""}"><span class="jg-fp-tu-pos">#${mio.pos}</span><span class="jg-fp-tu-t"><b>Tu mejor marca: ${escapeHtml(mio.marca)}</b><small>${mio.pos <= 3 ? "Estás en el podio. Defiéndelo." : `Vas #${mio.pos} de ${mio.total}.`}${mio.extra ? ` · ${escapeHtml(mio.extra)}` : ""}</small></span></div>`
+    : `<div class="jg-fp-tu nada"><span class="jg-fp-tu-pos">–</span><span class="jg-fp-tu-t"><b>Aún no tienes marca aquí</b><small>${e.modo === "multi" ? "Juega una sala y entras en la tabla." : "Juega una partida y entras en la tabla."}</small></span></div>`;
+  return `<section class="jg-fp" aria-label="${escapeHtml(titulo)}"><header><span>🏆 ${escapeHtml(titulo)}</span>${enlace}</header>${podio}${tu}</section>`;
 }
 
 const salon = crearSalon({
@@ -3824,6 +3863,8 @@ const salon = crearSalon({
   salasDe: k => salasAbiertas().filter(s => s.juego === k).sort((x, y) => (x.at || 0) - (y.at || 0))
     .map(s => Object.assign({}, s, { nombre: nombreVivo(s.anfitrion, s.nombre) })),
   podioDe: podioHtml,
+  /* Todas las entradas del salón, ya por popularidad: de ahí salen los «parecidos» de la ficha. */
+  todas: () => [...entradasVes.solos, ...entradasVes.multi],
   /* Desde la ficha, el manual abre en la versión elegida en sus opciones:
      es la que se va a jugar. */
   reglas: (e, ops) => e.modo === "multi" ? abreReglas(e.id, { modo: modoReglas(e.id, ops), nombre: e.nombre }) : abreReglas(e.reglas),
@@ -4731,7 +4772,7 @@ function wire() {
       apagaCazas();
       state.base = null;
       state.invitado = true;
-      state.salas = []; state.mias = []; state.enCurso = []; state.tablas = {};
+      state.salas = []; state.mias = []; state.enCurso = []; state.tablas = {}; state.soloTablas = {};
       soltarPartida();
       for (const f of [offSalas, offMias, offReloj, offEnCurso, offCastigo, offSuspension, offSerie1, offBeta]) { if (f) { try { f(); } catch (e) {} } }
       offSalas = offMias = offReloj = offEnCurso = offCastigo = offSuspension = offSerie1 = offBeta = null;

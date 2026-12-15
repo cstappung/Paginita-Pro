@@ -36,6 +36,7 @@
  */
 import { portadaSolo } from "./portadas-solo.js";
 import { bloqueado, practicaDe, SALAS_EN_BETA } from "./salon-datos.js";
+import { parecidos } from "./ficha-datos.js";
 
 const esc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -452,12 +453,14 @@ export function crearSalon(ctx) {
         (p && !bloqueado(Object.assign({ modo: "bots" }, p), true) ? `<p class="jg-hoja-nota">¿Quieres probar antes? <a href="${esc(p.ruta || p.url)}">${p.tipo === "club" ? "Juega solo contra bots o resuelve puzles, sin cuenta" : "Practica solo contra bots, sin cuenta"} →</a></p>` : "");
       pie = `${reglas}<button class="btn jg-hoja-ya" type="button" data-f="login">Iniciar sesión y jugar</button>`;
     } else if (e.modo === "multi") {
-      medio = salasHtml(e) + opcionesHtml(e) + `<div class="jg-hoja-podio" data-podio></div>` +
+      /* El podio va antes que las opciones: es la razón para abrir una sala de este juego y no de otro. */
+      medio = salasHtml(e) + `<div class="jg-hoja-podio" data-podio hidden></div>` + opcionesHtml(e) +
         (p ? `<p class="jg-hoja-nota">¿Quieres probar antes? <a href="${esc(p.ruta || p.url)}">${p.tipo === "club" ? "Juega solo contra bots o resuelve puzles" : "Practica solo contra bots"} →</a></p>` : "");
       pie = `${reglas}${e.id === "pokemon" ? '<button class="btn2" type="button" data-f="equipos" title="Mis equipos">📋 Equipos</button>' : ""}
         <button class="btn jg-hoja-ya" type="button" data-f="sala">Abrir sala e invitar <span aria-hidden="true">→</span></button>`;
     } else {
       medio = `<ul class="jg-hoja-modos" aria-label="Qué trae">${(e.modos || []).map(m => `<li>${esc(m)}</li>`).join("")}</ul>` +
+        (inv ? "" : `<div class="jg-hoja-podio" data-podio hidden></div>`) +
         `<p class="jg-hoja-nota">${inv
           ? (e.modo === "bots" ? "Práctica contra la máquina: no se guarda ni puntúa, con o sin cuenta." : "Modo invitado: juegas igual, pero tu récord no se guarda ni entra en la clasificación. <button type=\"button\" class=\"jg-enlace-btn\" data-f=\"login\">Iniciar sesión</button>")
           : (e.nota ? esc(e.nota) : e.modo === "bots" ? "Práctica contra la máquina: no puntúa en la clasificación." : e.diario ? "Un reto nuevo cada día, igual para todos. Tu racha y tus récords quedan en tu cuenta." : "Cada modalidad tiene su clasificación. Tus récords quedan en tu cuenta.")}</p>`;
@@ -472,8 +475,24 @@ export function crearSalon(ctx) {
         <h2 id="jgFichaT">${esc(e.nombre)}</h2>
         <p class="jg-hoja-lema">${esc(e.lema)}</p>
         ${medio}
+        ${parecidosHtml(e)}
       </div>
       <footer class="jg-hoja-pie">${pie}</footer>`;
+  }
+
+  /* «Si te gusta X, prueba…»: tres juegos parecidos (ficha-datos.js), como
+     miniaturas pequeñas. Tocar una cambia la ficha a ese juego, con la
+     misma animación que desde el catálogo. Al invitado no se le ofrece lo
+     que le pediría cuenta. */
+  function parecidosHtml(e) {
+    const inv = ctx.invitado();
+    const l = ctx.todas ? parecidos(e, ctx.todas(), { n: 3, puede: x => !bloqueado(x, inv) && !enObra(x) }) : [];
+    if (!l.length) return "";
+    return `<section class="jg-hoja-par" aria-label="Juegos parecidos"><h3>Si te gusta <span translate="no">${esc(e.nombre)}</span>, prueba</h3><div>${l.map(x => {
+      const ins = insignia(x);
+      return `<button class="jg-hoja-par-j" type="button" data-f="otro" data-id="${esc(x.id)}" style="--c:${esc(x.color)}" aria-label="${esc(x.nombre)}. ${esc(ins.largo)}. Ver detalles">
+        ${arte(x)}<b translate="no">${esc(x.nombre)}</b><small><span class="m-${x.modo}">${ins.ico}</span>${esc(x.genero || ins.corto)}</small></button>`;
+    }).join("")}</div></section>`;
   }
 
   function alClic(ev) {
@@ -483,6 +502,7 @@ export function crearSalon(ctx) {
     if (!b || !actual) return;
     const e = actual, f = b.dataset.f;
     if (f === "cierra") { cierra(); return; }
+    if (f === "otro") { abre(b.dataset.id, b); return; }
     if (f === "reglas") { ctx.reglas(e, e.modo === "multi" ? leeOps() : {}); return; }
     if (f === "equipos") { ctx.equipos(leeOps()); return; }
     if (f === "login") { ctx.login(e.id); return; }
@@ -503,12 +523,86 @@ export function crearSalon(ctx) {
     }
   }
 
+  /* ---------- la tarjeta que crece hasta ser la ficha ----------
+     Al tocar una tarjeta, su portada sale de donde está y se estira hasta
+     ocupar el sitio de la ficha (el panel de la derecha en el escritorio,
+     la hoja de abajo en el celular); al cerrar, vuelve a encogerse en su
+     tarjeta. Es un «fantasma» (`.jg-hoja-fantasma`): una copia de la
+     portada en un marco fijo que se anima de un rectángulo al otro
+     mientras la ficha de verdad espera invisible (`.crece`). Se anima el
+     tamaño y no una escala, porque las portadas se redibujan según su
+     ancho (container queries) y escaladas se veían estiradas. Sin
+     movimiento reducido, sin `animate` o con la tarjeta fuera de la
+     pantalla, la ficha entra como siempre. */
+  const quieto = () => matchMedia("(prefers-reduced-motion: reduce)").matches || typeof document.body.animate !== "function";
+  function midePieza(desde) {
+    const pieza = desde && desde.closest && desde.closest(".jg-mn, .jg-hoja-par-j");
+    if (!pieza || quieto()) return null;
+    const arteP = pieza.querySelector(".jg-mn-arte");
+    const r = pieza.getBoundingClientRect();
+    if (!arteP || !r.width || r.bottom < 0 || r.top > innerHeight) return null;
+    return { pieza, r, alto: arteP.getBoundingClientRect().height, arte: arteP.cloneNode(true), radio: getComputedStyle(pieza).borderRadius };
+  }
+  let fantasma = null;
+  function fantasmaDe(m, c) {
+    if (fantasma) { fantasma.getAnimations().forEach(a => a.cancel()); fantasma.remove(); }
+    const g = document.createElement("div");
+    g.className = "jg-hoja-fantasma";
+    g.setAttribute("aria-hidden", "true");
+    g.style.setProperty("--c", c);
+    m.arte.classList.remove("dormida");
+    m.arte.classList.add("jg-hoja-fantasma-arte");
+    g.appendChild(m.arte);
+    document.body.appendChild(g);
+    return (fantasma = g);
+  }
+  const caja = r => ({ left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
+  function crece(m, id) {
+    capa.classList.add("crece");   // primero: con ella la ficha está en su sitio final (sin el desliz de entrada) y se puede medir
+    const b = ficha.getBoundingClientRect(), artF = ficha.querySelector(".jg-hoja-arte");
+    const altoF = artF ? artF.getBoundingClientRect().height : b.height * .4;
+    const g = fantasmaDe(m, ficha.style.getPropertyValue("--c"));
+    const radioF = getComputedStyle(ficha).borderRadius;
+    const t = { duration: 340, easing: "cubic-bezier(.2,.8,.25,1)", fill: "both" };
+    const a = g.animate([Object.assign(caja(m.r), { borderRadius: m.radio }), Object.assign(caja(b), { borderRadius: radioF })], t);
+    g.firstChild.animate([{ height: m.alto + "px" }, { height: altoF + "px" }], t);
+    const fin = () => {
+      if (fantasma === g) { g.remove(); fantasma = null; }
+      if (actual && actual.id === id && capa.classList.contains("crece")) {
+        capa.classList.remove("crece");
+        /* El cuerpo de la ficha aparece cuando la portada ya llegó. */
+        capa.classList.add("revela");
+        setTimeout(() => capa && capa.classList.remove("revela"), 320);
+      }
+    };
+    a.finished.then(fin, fin);
+  }
+  function encoge(e) {
+    if (!e || !ficha || quieto()) return;
+    /* La misma tarjeta puede estar dos veces (el carrusel y «Tus juegos»): la que se ve. */
+    const pieza = [...document.querySelectorAll(`.jg-mn[data-id="${CSS.escape(e.id)}"]`)].find(x => x.offsetParent !== null);
+    if (!pieza) return;
+    const r = pieza.getBoundingClientRect(), artF = ficha.querySelector(".jg-hoja-arte"), arteP = pieza.querySelector(".jg-mn-arte");
+    if (!artF || !arteP || !r.width || r.bottom < 0 || r.top > innerHeight) return;
+    const b = ficha.getBoundingClientRect();
+    const g = fantasmaDe({ arte: arteP.cloneNode(true) }, ficha.style.getPropertyValue("--c"));
+    capa.classList.add("crece");
+    const t = { duration: 260, easing: "cubic-bezier(.4,0,.2,1)", fill: "both" };
+    const a = g.animate([Object.assign(caja(b), { borderRadius: getComputedStyle(ficha).borderRadius }), Object.assign(caja(r), { borderRadius: getComputedStyle(pieza).borderRadius })], t);
+    g.firstChild.animate([{ height: artF.getBoundingClientRect().height + "px" }, { height: arteP.getBoundingClientRect().height + "px" }], t);
+    const fin = () => { if (fantasma === g) { g.remove(); fantasma = null; } if (!actual) capa.classList.remove("crece"); };
+    a.finished.then(fin, fin);
+  }
+
   /* Abre (o cambia) la ficha del juego `id`. `desde` es el botón que la
      abrió: al cerrar, el foco vuelve ahí. */
   function abre(id, desde) {
     const e = ctx.entrada(id);
     if (!e) return;
     if (!capa) construye();
+    /* La tarjeta (o la miniatura de «parecidos») de la que sale: se mide
+       antes de repintar, porque la de «parecidos» vive dentro de la ficha. */
+    const morf = midePieza(desde);
     clearTimeout(cerrando);
     actual = e;
     origen = desde || origen;
@@ -528,7 +622,9 @@ export function crearSalon(ctx) {
     /* Recién mostrada, la clase espera un cuadro para que la entrada se
        anime; si se estaba cerrando (230 ms), vuelve en el acto: sin eso
        quedaba visible la capa y la hoja fuera de la pantalla. */
-    if (nueva) requestAnimationFrame(() => { if (actual) capa.classList.add("abierta"); });
+    capa.classList.remove("crece");
+    if (morf) { capa.classList.add("abierta"); crece(morf, e.id); }
+    else if (nueva) requestAnimationFrame(() => { if (actual) capa.classList.add("abierta"); });
     else capa.classList.add("abierta");
     marca(id);
     /* El foco entra en la ficha para que el teclado y el lector de
@@ -546,6 +642,7 @@ export function crearSalon(ctx) {
     capa.classList.add("cerrando");
     document.documentElement.classList.remove("jg-hoja-modal", "jg-hoja-abierta");
     const volver = origen;
+    encoge(actual);
     actual = null; origen = null;
     marca("");
     clearTimeout(cerrando);
@@ -564,7 +661,7 @@ export function crearSalon(ctx) {
     const s = ficha.querySelector(".jg-hoja-salas");
     if (s) { const html = salasHtml(actual).trim(); if (ficha.dataset.salas !== html) { ficha.dataset.salas = html; s.outerHTML = html; } }
     const p = ficha.querySelector("[data-podio]");
-    if (p) { const html = ctx.podioDe ? ctx.podioDe(actual.id) : ""; if (p.innerHTML !== html) p.innerHTML = html; p.hidden = !html; }
+    if (p) { const html = ctx.podioDe ? ctx.podioDe(actual) : ""; if (p.innerHTML !== html) p.innerHTML = html; p.hidden = !html; }
   }
 
   /* Se llama al salir del vestíbulo: la ficha cuelga de <body> y, si no,

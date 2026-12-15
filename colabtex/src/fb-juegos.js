@@ -319,8 +319,19 @@ export async function leerPopularidad() {
     }
   }
   /* Las filas ya están aquí, así que van también: con ellas el
-     vestíbulo pinta el podio del juego destacado sin otra lectura. */
-  return { n, ranks: saneaRanks(r.val()) };
+     vestíbulo pinta el podio del juego destacado sin otra lectura. Las
+     del club, reducidas a lo que pinta la ficha (nombre y marca): el
+     podio y «tu mejor marca» de los juegos de un jugador. */
+  const solo = {};
+  for (const [cat, filas] of Object.entries((s && s.val()) || {})) {
+    if (!/^club-/.test(cat) || !filas || typeof filas !== "object") continue;
+    const t = solo[cat] = {};
+    for (const [uid, f] of Object.entries(filas)) {
+      if (!f || typeof f !== "object" || vetadosSet.has(uid)) continue;
+      t[uid] = { nombre: String(f.nombre || "").slice(0, 40), puntos: +f.puntos || 0, tiempo: +f.tiempo || 0 };
+    }
+  }
+  return { n, ranks: saneaRanks(r.val()), solo };
 }
 
 /* La clasificación general: todas las filas de todos los juegos, que es
