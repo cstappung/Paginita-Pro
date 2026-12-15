@@ -722,7 +722,43 @@ function basta() {
   ${lapiz}`);
 }
 
-const ESCENAS = { basta, futbol, boxhead, memazo, prodefender, hero, mascotas, protiles, haxball, tulones, trigon, prodrop, fanal };
+
+/* Teléfono Garabato: tres hojas en cadena (frase → dibujo → frase rara),
+   unidas por flechas, que se van escribiendo y dibujando; crayones que
+   flotan y garabatos que titilan detrás. */
+function garabato() {
+  const u = ++cuenta, az = azar(57);
+  const MANO = `font-family="Caveat,'Segoe Print','Comic Sans MS',cursive" font-weight="700"`;
+  let fondo = "";
+  for (let i = 0; i < 26; i++) {
+    const x = r1(520 + az() * 680), y = r1(20 + az() * 380), r = r1(6 + az() * 14);
+    fondo += `<g transform="translate(${x} ${y})"><path class="ep-titila" style="animation-delay:${r1(-az() * 4)}s" d="M${-r} 0q${r1(r / 2)} ${-r} ${r} 0t${r} 0" fill="none" stroke="#ffd1e1" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/></g>`;
+  }
+  const hoja = (x, y, rot, cuerpo, d) => `<g transform="translate(${x} ${y}) rotate(${rot})"><rect x="6" y="8" width="170" height="210" rx="6" fill="#000" opacity=".3"/>
+    <rect width="170" height="210" rx="6" fill="#fffdf7"/><rect width="170" height="26" rx="6" fill="#ffe3ec"/><circle cx="85" cy="13" r="5" fill="#ff5d8f"/>
+    <g class="ep-tinta" style="animation-delay:${d}s">${cuerpo}</g></g>`;
+  const t1 = `<text x="85" y="104" ${MANO} font-size="30" fill="#1e3a8a" text-anchor="middle">Un gato</text><text x="85" y="140" ${MANO} font-size="30" fill="#1e3a8a" text-anchor="middle">astronauta</text>`;
+  const gato = `<circle cx="85" cy="118" r="54" fill="#dff3ff" stroke="#1f2937" stroke-width="4"/>
+    <path d="M62 106l-4-26 20 14M108 106l4-26-20 14" fill="#fb8c00" stroke="#1f2937" stroke-width="4" stroke-linejoin="round"/>
+    <circle cx="85" cy="126" r="30" fill="#fb8c00" stroke="#1f2937" stroke-width="4"/>
+    <circle cx="74" cy="120" r="4.5" fill="#1f2937"/><circle cx="96" cy="120" r="4.5" fill="#1f2937"/><path d="M81 131l4 4 4-4Z" fill="#e11d48"/>
+    <path d="M64 132h-18M64 138l-16 5M106 132h18M106 138l16 5" stroke="#1f2937" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M44 84q41-30 82 0" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".8"/><path d="M146 66l8-8M150 82h10" stroke="#ff5d8f" stroke-width="4" stroke-linecap="round"/>`;
+  const t3 = `<text x="85" y="96" ${MANO} font-size="26" fill="#1e3a8a" text-anchor="middle">¿Un pescado</text><text x="85" y="128" ${MANO} font-size="26" fill="#1e3a8a" text-anchor="middle">en una</text><text x="85" y="160" ${MANO} font-size="26" fill="#1e3a8a" text-anchor="middle">pecera?</text>`;
+  const flecha = (x, y) => `<g transform="translate(${x} ${y})"><path class="ep-titila" d="M0 0q22-18 44 0" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="7 7" stroke-linecap="round"/><path d="M36-8l10 8-12 4" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g>`;
+  const crayon = (x, y, c, rot, d) => `<g transform="translate(${x} ${y}) rotate(${rot})"><g class="ep-flota" style="animation-delay:${d}s"><rect x="-9" y="-60" width="18" height="100" rx="3" fill="${c}"/><rect x="-9" y="-40" width="18" height="10" fill="#0003"/><path d="M-9 40L0 62L9 40Z" fill="${c}"/></g></g>`;
+  return SVG(`<defs>
+    <radialGradient id="gb${u}" cx=".72" cy=".45" r=".9"><stop offset="0" stop-color="#ff5d8f"/><stop offset=".55" stop-color="#7a1d64"/><stop offset="1" stop-color="#1f0a2e"/></radialGradient>
+  </defs>
+  <rect width="1200" height="420" fill="url(#gb${u})"/>
+  ${fondo}
+  ${hoja(600, 110, -6, t1, 0)}${flecha(785, 170)}
+  ${hoja(830, 90, 3, gato, 1.4)}${flecha(1012, 160)}
+  ${hoja(1030, 120, 7, t3, 2.8)}
+  ${crayon(570, 340, "#fdd835", -30, 0)}${crayon(1160, 60, "#4dd0e1", 25, -1.2)}${crayon(990, 380, "#7cb342", 70, -.6)}`);
+}
+
+const ESCENAS = { garabato, basta, futbol, boxhead, memazo, prodefender, hero, mascotas, protiles, haxball, tulones, trigon, prodrop, fanal };
 
 /* La escena de una novedad, o "" si no tiene una propia (el banner pinta
    entonces un fondo del color del juego). */

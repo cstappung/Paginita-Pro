@@ -274,6 +274,14 @@ export const JUEGOS = {
     minimo: 4,
     cupo: 10,
     alta: "2026-12-04"
+  },
+  garabato: {
+    nombre: "Teléfono Garabato",
+    lema: "El teléfono descompuesto con dibujos: escribe una frase, dibuja la que te llega, adivina el garabato del otro y mira al final cómo se descompuso todo",
+    color: "#ff5d8f",
+    minimo: 3,   // con dos, cada cuaderno pasa por una sola mano ajena: no se descompone nada
+    cupo: 12,
+    alta: "2026-12-15"
   }
 };
 
@@ -1088,6 +1096,7 @@ export function reducir(p) {
   if (p.juego === "typerace") return { ...base, ...redTyperace(p, js, listos) };
   if (p.juego === "basta") return { ...base, ...redBasta(p, js, listos) };
   if (p.juego === "topo") return { ...base, ...redTopo(p, js, listos) };
+  if (p.juego === "garabato") return { ...base, ...redGarabato(p, js, listos) };
   return base;
 }
 
@@ -1197,6 +1206,8 @@ export function progreso(est, juego) {
   if (juego === "memazo" && est.rondas) return c(((est.historial || []).length + (est.etapa === "votar" && est.total ? est.m / est.total : 0)) / est.rondas);
   /* En Basta, las rondas ya puntuadas (y la charla del final, tranquila: 0). */
   if (juego === "basta" && est.rondas && est.etapa !== "charla") return c(((est.historial || []).length + (est.etapa === "revisar" ? 0.5 : 0)) / est.rondas);
+  /* En Teléfono Garabato, los pasos hechos y los cuadernos ya abiertos. */
+  if (juego === "garabato" && est.pasos) return c((est.etapa === "album" ? est.pasos + est.a : est.k) / (est.pasos + (est.vitrinas || 0)));
   if (juego === "cartas" && est.ganadas) return c(Math.max(0, ...Object.values(est.ganadas).map(g => g.length)) / 5);
   /* En el pool, cuántas de las quince bolas ya cayeron. */
   if (juego === "pool" && est.mesa) return c(1 - est.en / 15);
@@ -9565,4 +9576,253 @@ export function auditaTopo(p, est) {
     }
   }
   return out;
+}
+
+/* ---------- Teléfono Garabato ----------
+   El teléfono descompuesto, pero con dibujos: cada uno abre un cuaderno
+   (su «álbum») con una frase, y el cuaderno da la vuelta a la mesa. Quien
+   lo recibe dibuja lo que dice la frase; el siguiente ve solo ese dibujo
+   y escribe qué cree que es; el siguiente dibuja eso… Al final se abren
+   los cuadernos uno por uno, se ve cómo se descompuso la idea, y cada uno
+   le da un ❤ a su parte favorita de cada cuaderno. Gana quien junta más.
+
+   Hay un paso por jugador (`pasos` = cuántos se sentaron), así que cada
+   cuaderno pasa una vez por cada mano. En el paso `k` el asiento `i`
+   trabaja en el cuaderno `(i - k) mod n` (`albumGarabato`): el de la
+   izquierda le pasa el suyo. Qué se hace en cada paso lo dice la
+   variante (`tipoPasoGarabato`): escribir, dibujar, adivinar, copiar de
+   memoria, agregar una capa o dibujar el cuadro siguiente.
+
+   Las jugadas:
+   - `arranca {at}` abre el primer paso (la escribe sola la pantalla del
+     primer asiento, en relevo, como en Memazo).
+   - `paso {k, x | d, at}`: lo de cada uno en el paso `k`. `x` es texto
+     (escribir, adivinar), `d` es un dibujo codificado
+     (`garabato-trazos.js`: solo letras, cifras, `-` y `_`). Vale la
+     última que llegue antes de que se cierre el paso: se puede corregir.
+   - `corazon {a, w, i, at}`: en la vitrina `a`, un ❤ a la entrada `i` del
+     cuaderno `w` (en todas las variantes `w === a`, salvo en la obra
+     maestra, que tiene una sola vitrina con todos). `i = -1` es «paso».
+     Vale el primero de cada uno, nunca a lo propio, y no antes de que la
+     vitrina haya enseñado todo (`revelaAlbumGarabato`).
+   - `cierra {e, k | a, at}`: cierra el paso o la vitrina por reloj (o
+     porque ya no falta nadie tras un `abandona`).
+   Igual que en Memazo, la hora de la jugada que cierra una etapa abre la
+   siguiente, y por eso todas llevan `at` (las reglas la atan a la hora
+   del servidor). Los dibujos viajan en el registro y cualquiera puede
+   verlos con las herramientas del navegador antes de tiempo: es un juego
+   de risa entre amigos, no de apuestas. */
+export const GB_VARIANTES = {
+  clasico: { n: "Clásico", ico: "✏️", r: "Escribe, dibuja, adivina…", d: "Escribe una frase, dibuja la que te llega, adivina el dibujo… y así hasta el final." },
+  frase: { n: "Frase sorpresa", ico: "🎁", r: "La primera frase la pone el juego", d: "La primera frase la pone el juego: todos empiezan dibujando." },
+  alreves: { n: "Al revés", ico: "🔄", r: "Se empieza con un dibujo libre", d: "Se empieza con un dibujo libre; el siguiente adivina qué es." },
+  ciegas: { n: "A ciegas", ico: "🙈", r: "No ves tus trazos al dibujar", d: "Como el clásico, pero mientras dibujas no ves tus trazos." },
+  memoria: { n: "De memoria", ico: "🧠", r: "Copia el dibujo sin verlo", d: "Miras el dibujo del anterior unos segundos y lo copias sin verlo." },
+  capas: { n: "Entre todos", ico: "🧩", r: "Cada uno agrega algo encima", d: "Cada uno agrega algo encima del dibujo que le llega." },
+  animacion: { n: "Animación", ico: "🎞️", r: "Un cuadro cada uno: una película", d: "Cada uno dibuja el cuadro siguiente: al final se ve como una película." },
+  cuento: { n: "Cuento encadenado", ico: "📜", r: "Solo frases: un cuento a ciegas", d: "Solo frases: cada uno sigue el cuento viendo solo la línea anterior." },
+  obra: { n: "Obra maestra", ico: "🖼️", r: "Un dibujo, el doble de tiempo", d: "Un solo dibujo con el doble de tiempo; después se vota el mejor." },
+  relampago: { n: "Relámpago", ico: "⚡", r: "25 s para dibujar, 15 para escribir", d: "El clásico con muy poco tiempo: 25 s para dibujar y 15 para escribir." }
+};
+export const GB_TIEMPOS = [45, 60, 90, 120, 180];
+export const GB_ESCRIBIR_S = 40;          // para escribir o adivinar
+export const GB_CUENTO_S = 60;            // cada línea del cuento
+export const GB_RELAMPAGO = { dibujo: 25, texto: 15 };
+export const GB_INTRO_MS = 4000;          // «Repartiendo cuadernos»
+export const GB_PASA_MS = 2500;           // el cuaderno pasa a la mano siguiente
+export const GB_MIRAR_MS = 8000;          // De memoria: lo que se ve el dibujo antes de copiarlo
+export const GB_ENTRADA_MS = 3000;        // cada entrada de un cuaderno al abrirlo
+export const GB_CUADRO_MS = 900;          // cada cuadro de una animación al abrirla
+export const GB_VOTO_MS = 20000;          // para dar el ❤ cuando ya se vio todo
+export const GB_LARGO = 100, GB_LARGO_CUENTO = 180;
+export const GB_DIB_MAX = 48000;          // caracteres de un dibujo codificado (la «tinta»)
+export const varianteGarabato = p => tiene(GB_VARIANTES, p && p.variante) ? p.variante : "clasico";
+export const tiempoGarabato = p => GB_TIEMPOS.includes(Number(p && p.tiempo)) ? Number(p.tiempo) : 90;
+export const esDibujoGarabato = t => t === "dibuja" || t === "copia" || t === "capa" || t === "cuadro";
+/* Las variantes cuya primera frase la pone el juego. */
+export const fraseDadaGarabato = v => v === "frase" || v === "memoria" || v === "obra";
+
+export function tipoPasoGarabato(v, k) {
+  if (v === "cuento") return "escribe";
+  if (v === "animacion") return "cuadro";
+  if (v === "obra") return "dibuja";
+  if (v === "memoria") return k === 0 ? "dibuja" : "copia";
+  if (v === "capas") return k === 0 ? "escribe" : "capa";
+  const dibujando = v === "frase" || v === "alreves";
+  if (k === 0) return dibujando ? "dibuja" : "escribe";
+  return (k % 2 === 1) === dibujando ? "adivina" : "dibuja";
+}
+export const albumGarabato = (i, k, n) => (((i - k) % n) + n) % n;
+export const pasosGarabato = (v, n) => v === "obra" ? 1 : n;
+
+/* Cuánto dura un paso de ese tipo (sin el rato en que el cuaderno pasa de mano). */
+export function duracionGarabato(v, tiempo, tipo) {
+  const dibujo = esDibujoGarabato(tipo);
+  if (v === "relampago") return (dibujo ? GB_RELAMPAGO.dibujo : GB_RELAMPAGO.texto) * 1000;
+  if (!dibujo) return (v === "cuento" ? GB_CUENTO_S : GB_ESCRIBIR_S) * 1000;
+  if (v === "obra") return Math.min(300, tiempo * 2) * 1000;
+  return tiempo * 1000 + (tipo === "copia" ? GB_MIRAR_MS : 0);
+}
+/* Cuánto tarda una vitrina en enseñar todo, y cuánto dura entera. */
+export function revelaAlbumGarabato(v, entradas) {
+  return GB_INTRO_MS / 2 + entradas * (v === "animacion" ? GB_CUADRO_MS : v === "obra" ? GB_ENTRADA_MS * 0.7 : GB_ENTRADA_MS);
+}
+export const duracionAlbumGarabato = (v, entradas) => revelaAlbumGarabato(v, entradas) + GB_VOTO_MS;
+
+export function textoGarabato(x, largo = GB_LARGO) {
+  if (typeof x !== "string") return null;
+  const t = x.replace(/\s+/g, " ").trim().slice(0, largo);
+  return t || null;
+}
+export const dibujoValidoGarabato = d => typeof d === "string" && d.length > 0 && d.length <= GB_DIB_MAX && /^[A-Za-z0-9_-]+$/.test(d);
+
+/* Las frases que pone el juego (Frase sorpresa, De memoria, Obra maestra,
+   y el 🎲 «dame una idea» al escribir). Cosas que se pueden dibujar y
+   que se descomponen bien. */
+export const GB_FRASES = [
+  "Un perro paseando a su dueño", "Una vaca en la playa", "El sol con lentes de sol", "Un pingüino en el desierto",
+  "Una pizza con piernas", "Un gato astronauta", "Un dinosaurio en bicicleta", "Una abuela haciendo skate",
+  "Un pulpo tocando batería", "Un fantasma con resfrío", "Una sirena en la micro", "Un robot regando plantas",
+  "Un elefante en un ascensor", "Una tortuga ganando una carrera", "Un vampiro en el dentista", "Un pez en una pecera dentro de otra pecera",
+  "Un caracol con turbo", "Un cactus que quiere un abrazo", "Un unicornio atrapado en el taco", "Una empanada volando",
+  "Un completo gigante", "Un huaso bailando cueca", "Un cóndor sobre la cordillera", "Una sopaipilla bajo la lluvia",
+  "Un oso polar con calor", "Un mago sacando un conejo de un zapato", "Un caballero peleando con un dragón chico", "Una banana resbalando con una persona",
+  "Un árbol con calcetines", "Un volcán estornudando", "Un tiburón vegetariano", "Una nube llorando arcoíris",
+  "Un rey sin corona", "Una jirafa con bufanda", "Un perro que se cree gato", "Un payaso triste en el trabajo",
+  "Un pirata con miedo al agua", "Una gallina cruzando la calle", "Un hámster en el gimnasio", "Una momia en la lavandería",
+  "Un extraterrestre pidiendo direcciones", "Un panda haciendo yoga", "Un zombi en una cita", "Un mono comiendo una manzana",
+  "Una bruja en scooter", "Un ninja en la feria", "Un chef persiguiendo un pollo", "Una estrella de mar con bronceado",
+  "Un lápiz dibujando otro lápiz", "Un sapo con corona", "Un ratón asustando a un elefante", "Una ballena en una piscina",
+  "Un caballo en patines", "Una manzana mordida por un gusano", "Un bombero rescatando a un gato", "Un abuelo jugando videojuegos",
+  "Un globo escapando", "Una casa con patas de gallina", "Un cocodrilo en el dentista", "Un hombre de nieve derritiéndose",
+  "Un cohete hecho de queso", "Una llama escupiendo", "Una hormiga cargando una hamburguesa", "Un faro en medio del desierto",
+  "Un futbolista metiendo un autogol", "Un búho trasnochado", "Un pato con paraguas", "Un camello con tres jorobas",
+  "Un mosquito gigante", "Una araña tejiendo un chaleco", "Un barco en una tina", "Un tren pasando por la cocina",
+  "Una vela de cumpleaños apagándose", "Un DJ en una granja", "Un científico loco", "Un helado derritiéndose al sol",
+  "Una lechuza leyendo el diario", "Un cerdo volando", "Una ardilla robando una nuez", "Un rinoceronte en tutú",
+  "Un surfista en una ola gigante", "Un gato tirando cosas de la mesa", "Una fiesta de cumpleaños de un fantasma", "Un taxi lleno de pingüinos",
+  "Un caballero sin caballo", "Una flor regando a una persona", "Un detective buscando sus lentes", "Una tormenta dentro de una taza",
+  "Un perro con corbata en una reunión", "Un camarón haciendo pesas", "Una bicicleta para cinco", "Un mapache revisando la basura",
+  "Una sandía explotando", "Un koala dormido en el trabajo", "Un espantapájaros asustado", "Una guitarra en llamas",
+  "Un ovni abduciendo una vaca", "Una langosta con guantes de box", "Un pastel de tres pisos cayéndose", "El Viejito Pascuero de vacaciones"
+];
+export function fraseGarabato(semilla, a, vuelta = 0) {
+  const b = mezcla(GB_FRASES.map((_, i) => i), rng(((Number(semilla) >>> 0) ^ 0x6b1d5a3f) >>> 0));
+  return GB_FRASES[b[(a + vuelta * 7) % b.length]];
+}
+
+export function redGarabato(p, js = jugadoresDe(p), listos = true) {
+  const n = js.length, asiento = {};
+  js.forEach((j, i) => { asiento[j.uid] = i; });
+  const v = varianteGarabato(p), tiempo = tiempoGarabato(p), sem = Number(p.semilla) || 0;
+  const pasos = pasosGarabato(v, n), nVitrinas = v === "obra" ? (n ? 1 : 0) : n;
+  const albumes = js.map((j, a) => ({ a, uid: j.uid, frase: fraseDadaGarabato(v) ? fraseGarabato(sem, a) : "", entradas: [], votos: {} }));
+  const fuera = {}, corazones = {};
+  for (const j of js) corazones[j.uid] = 0;
+  let etapa = "arranque", k = 0, a = 0, desde = 0, inicio = 0, plazo = 0, completa = false;
+  let envios = {}, votos = {}, ganador = null, motivo = "", cierre = 0;
+  const activos = () => js.filter(j => !fuera[j.uid]).map(j => j.uid);
+  const falta = () => etapa === "paso" ? activos().filter(u => !envios[u])
+    : etapa === "album" ? activos().filter(u => !(u in votos)) : [];
+  const hora = j => Number.isFinite(Number(j.at)) && Number(j.at) > 0 ? Number(j.at) : 0;
+  const entradasVitrina = () => v === "obra" ? albumes.length : pasos;
+
+  function abrePaso(at, nk) {
+    k = nk; etapa = "paso"; envios = {}; desde = at;
+    inicio = at + (k === 0 ? GB_INTRO_MS : GB_PASA_MS);
+    plazo = inicio + duracionGarabato(v, tiempo, tipoPasoGarabato(v, k));
+  }
+  function abreVitrina(at, na) {
+    a = na; etapa = "album"; votos = {}; desde = at; inicio = at;
+    plazo = at + duracionAlbumGarabato(v, entradasVitrina());
+  }
+  function acaba(at) {
+    cierre = at;
+    const orden = activos().sort((x, y) => corazones[y] - corazones[x]);
+    const g = orden[0], s = orden[1];
+    if (!g || !corazones[g] || (s && corazones[s] === corazones[g])) { ganador = ""; motivo = "empate"; }
+    else { ganador = g; motivo = "votos"; }
+  }
+  function avanza(at) {
+    completa = false;
+    if (etapa === "paso") {
+      const tipo = tipoPasoGarabato(v, k);
+      js.forEach((j, i) => {
+        const e = envios[j.uid];
+        albumes[albumGarabato(i, k, n)].entradas.push(e ? { uid: j.uid, k, t: tipo, ...e } : { uid: j.uid, k, t: tipo, vacio: true });
+      });
+      if (k + 1 < pasos) return abrePaso(at, k + 1);
+      return nVitrinas ? abreVitrina(at, 0) : acaba(at);
+    }
+    for (const u in votos) {
+      const o = votos[u];
+      if (o.i < 0) continue;
+      const e = albumes[o.w].entradas[o.i];
+      corazones[e.uid] = (corazones[e.uid] || 0) + 1;
+      const al = albumes[o.w];
+      al.votos[o.i] = (al.votos[o.i] || 0) + 1;
+    }
+    if (a + 1 < nVitrinas) abreVitrina(at, a + 1);
+    else acaba(at);
+  }
+  function mira(at) {
+    if (ganador !== null || (etapa !== "paso" && etapa !== "album")) return;
+    if (falta().length) return;
+    if (at) avanza(at); else completa = true;
+  }
+
+  for (const j of jugadasDe(p)) {
+    if (ganador !== null) break;
+    if (!(j.uid in asiento)) continue;
+    if (j.t === "abandona") {
+      if (fuera[j.uid]) continue;
+      fuera[j.uid] = true;
+      if (listos && etapa !== "arranque" && activos().length < 2) { ganador = activos()[0] || ""; motivo = "abandono"; break; }
+      mira(0);
+      continue;
+    }
+    if (fuera[j.uid] || !listos) continue;
+    const at = hora(j);
+    if (!at) continue;
+    if (etapa === "arranque") {
+      if (j.t === "arranca") abrePaso(at, 0);
+      continue;
+    }
+    if (j.t === "cierra") {
+      const igual = etapa === "paso" ? j.e === "paso" && Number(j.k) === k : j.e === "album" && Number(j.a) === a;
+      if (igual && (completa || at >= plazo)) avanza(at);
+      continue;
+    }
+    if (etapa === "paso" && j.t === "paso" && Number(j.k) === k) {
+      const tipo = tipoPasoGarabato(v, k);
+      if (esDibujoGarabato(tipo)) {
+        if (!dibujoValidoGarabato(j.d)) continue;
+        envios[j.uid] = { d: j.d };
+      } else {
+        const x = textoGarabato(j.x, v === "cuento" ? GB_LARGO_CUENTO : GB_LARGO);
+        if (!x) continue;
+        envios[j.uid] = { x };
+      }
+      mira(at);
+    } else if (etapa === "album" && j.t === "corazon" && Number(j.a) === a && !(j.uid in votos)) {
+      if (at < desde + revelaAlbumGarabato(v, entradasVitrina())) continue;
+      const i = Math.floor(Number(j.i)), w = v === "obra" ? Math.floor(Number(j.w)) : a;
+      if (i !== -1) {
+        const al = albumes[w], e = al && al.entradas[i];
+        if (!e || e.vacio || e.uid === j.uid) continue;
+      }
+      votos[j.uid] = { w, i };
+      mira(at);
+    }
+  }
+  if (listos && ganador === null && etapa === "arranque" && activos().length < 2 && js.length >= 2) { ganador = activos()[0] || ""; motivo = "abandono"; }
+  const fin = ganador !== null;
+  return {
+    fase: !listos ? "espera" : fin ? "fin" : "jugando", turno: "",
+    etapa: fin ? "fin" : etapa, variante: v, tiempo, k, pasos, tipo: etapa === "paso" && !fin ? tipoPasoGarabato(v, k) : "",
+    a, vitrinas: nVitrinas, desde, inicio, plazo, completa,
+    debe: fin ? [] : falta(), listosYa: etapa === "paso" ? Object.keys(envios) : etapa === "album" ? Object.keys(votos) : [],
+    votos: etapa === "album" && !fin ? votos : {},
+    albumes, corazones, fuera, cierre, ganador, motivo
+  };
 }
