@@ -512,6 +512,69 @@ const REGLAS = {
       ["Lo que no se ve", "Las respuestas viajan al registro de la partida mientras se escribe: quien abra las herramientas del navegador podría leer las de los demás antes de tiempo. Es un juego entre amigos."]
     ]
   },
+  garabato: {
+    lema: "El teléfono descompuesto con dibujos: de 3 a 12 jugadores.",
+    secciones: [
+      ["Los cuadernos", lista([
+        "Cada jugador tiene un <b>cuaderno</b>. En cada paso todos trabajan a la vez, cada uno en un cuaderno distinto, y al terminar el paso los cuadernos <b>pasan a la mano siguiente</b>.",
+        "Hay tantos pasos como jugadores, así que cada cuaderno pasa una vez por cada uno. En cada paso solo ves <b>lo último</b> del cuaderno que te llega, nunca lo anterior.",
+        "Quien abre la sala elige la <b>modalidad</b> y el tiempo para dibujar (45 s a 3 min). Escribir y adivinar tienen 40 s."
+      ])],
+      ["Dibujar", lista([
+        "Tienes lápiz, goma, balde, línea, rectángulos y elipses (vacíos o llenos), cinco grosores, 24 colores y uno a elección. Se puede deshacer y rehacer (Ctrl+Z, Ctrl+Y).",
+        "La barra de <b>tinta</b> baja con cada trazo: un dibujo tiene un límite de tamaño. Si se acaba, deshaz algo para seguir.",
+        "Pulsa <b>¡Listo!</b> cuando termines; puedes seguir y <b>actualizarlo</b> mientras quede tiempo. Si se acaba el reloj, <b>se manda solo</b> lo que tengas. Cuando todos terminaron, el cuaderno pasa sin esperar al reloj."
+      ])],
+      ["Abrir los cuadernos", lista([
+        "Al final los cuadernos se abren <b>de uno en uno</b>: se va destapando cada entrada, desde la primera frase hasta la última.",
+        "Cuando se ve todo, cada uno le da <b>❤</b> a su parte favorita de ese cuaderno (no vale la propia) o pasa. Hay 20 segundos.",
+        "Cada ❤ es un punto para quien hizo esa parte. <b>Gana quien junta más</b>; si hay empate arriba, es empate."
+      ])],
+      ["Lo que no se ve", "Los dibujos viajan en el registro de la partida: quien abra las herramientas del navegador podría verlos antes de tiempo. Es un juego de risa entre amigos, no de apuestas. Al final puedes guardar cualquier dibujo con ⬇."]
+    ],
+    modos: {
+      clasico: {
+        nombre: "Clásico",
+        secciones: [["Cómo va", "El primer paso es <b>escribir</b> una frase. Después se turnan <b>dibujar</b> la frase que llega y <b>adivinar</b> el dibujo que llega, hasta que cada cuaderno pasó por todos."]]
+      },
+      frase: {
+        nombre: "Frase sorpresa",
+        secciones: [["Cómo va", "La primera frase de cada cuaderno la pone el juego, distinta para cada uno: todos empiezan <b>dibujando</b>. Después se alternan adivinar y dibujar."]]
+      },
+      alreves: {
+        nombre: "Al revés",
+        secciones: [["Cómo va", "Se empieza con un <b>dibujo libre</b>, lo que quieras. El siguiente adivina qué es, el otro dibuja esa respuesta, y así."]]
+      },
+      ciegas: {
+        nombre: "A ciegas",
+        secciones: [["Cómo va", "Igual que el clásico, pero mientras dibujas <b>no ves tus trazos</b>: solo el cursor. Lo vas a ver recién cuando se abra el cuaderno."]]
+      },
+      memoria: {
+        nombre: "De memoria",
+        secciones: [["Cómo va", lista(["El primero dibuja una frase que pone el juego. Cada uno de los siguientes ve el dibujo anterior <b>8 segundos</b>, desaparece, y tiene que <b>copiarlo de memoria</b>.", "No hay frases en el camino: al final se ve cómo el dibujo se fue transformando."])]]
+      },
+      capas: {
+        nombre: "Entre todos",
+        secciones: [["Cómo va", lista(["El primero escribe un <b>tema</b>. Desde ahí, cada uno recibe el dibujo como va y le <b>agrega algo encima</b>. Lo de los demás no se puede borrar: la goma solo borra lo tuyo.", "El cuaderno termina siendo un dibujo hecho entre todos, y al abrirlo se ve cómo fue creciendo."])]]
+      },
+      animacion: {
+        nombre: "Animación",
+        secciones: [["Cómo va", lista(["Cada uno dibuja <b>un cuadro</b> de una película. Debajo se ve tenue el cuadro anterior (papel cebolla) para seguir el movimiento.", "Al abrir el cuaderno los cuadros se reproducen en bucle, como una animación."])]]
+      },
+      cuento: {
+        nombre: "Cuento encadenado",
+        secciones: [["Cómo va", "No se dibuja: cada uno escribe <b>una línea</b> de un cuento viendo <b>solo la línea anterior</b>. Al final se lee el cuento entero."]]
+      },
+      obra: {
+        nombre: "Obra maestra",
+        secciones: [["Cómo va", lista(["Un solo paso: cada uno dibuja una frase que pone el juego, con <b>el doble de tiempo</b>.", "Después todas las obras salen juntas en una galería y cada uno le da ❤ a la mejor (no vale la propia)."])]]
+      },
+      relampago: {
+        nombre: "Relámpago",
+        secciones: [["Cómo va", "El clásico a toda velocidad: <b>25 segundos</b> para dibujar y <b>15</b> para escribir o adivinar."]]
+      }
+    }
+  },
   memazo: {
     lema: "Memes con amigos: de 2 a 10 jugadores, gana quien saque más risas.",
     secciones: [

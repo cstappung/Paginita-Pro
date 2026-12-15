@@ -44,7 +44,7 @@ import { leeReto, enlaceReto, superaReto, textoReto } from "./juegos/reto.js";
 import { watchAuth, loginGoogle, logout, AVISO_RECAPTCHA, evento, esCuentaNueva, conRedireccion, resultadoLogin } from "./firebase.js";
 import * as fb from "./fb-juegos.js";
 import { escapeHtml, timeAgo, colorForUid } from "./util.js";
-import { AJ_RITMOS, JUEGOS, TR_TEXTOS, TR_LARGOS, TR_FINALES, TR_TIEMPOS, reducir, jugadasDe, acumula, cupoDe, minimoDe, TAMANOS, etiquetaTamano, meToca, progreso, CR_MALLAS, mayoriaExpulsion, MODOS_F7, MODOS_UNO, CT_EXPANSIONES, YM_VARIANTES, YM_LARGOS, YM_MAPAS, mapaYemas, varianteYemas, ganoEn, ordenaRanks, BX_VARIANTES, BX_METAS, BX_MAPAS, BX_MUTADORES, varianteBoxhead, mapaBoxhead, rondaBoxhead, HB_METAS, HB_CANCHAS, HB_TIEMPOS, equiposHaxball, GT_VARIANTES, TL_TIEMPOS, TL_RONDAS, MZ_TIEMPOS, MZ_RONDAS, MZ_FUENTES, BA_TEMAS_MODOS, BA_PROPIAS, BA_CUANTOS, BA_RONDAS, BA_TIEMPOS, BA_CIERRES, BA_JUECES, BA_LETRAS, BA_PUNTAJES, BA_CHARLAS, salaInactiva, ultimaActividad, INACTIVA_MS, TP_TAREAS, TP_ENFRIAS, TP_VOTACIONES, TP_VISTAS } from "./juegos/motor.js";
+import { AJ_RITMOS, JUEGOS, TR_TEXTOS, TR_LARGOS, TR_FINALES, TR_TIEMPOS, reducir, jugadasDe, acumula, cupoDe, minimoDe, TAMANOS, etiquetaTamano, meToca, progreso, CR_MALLAS, mayoriaExpulsion, MODOS_F7, MODOS_UNO, CT_EXPANSIONES, YM_VARIANTES, YM_LARGOS, YM_MAPAS, mapaYemas, varianteYemas, ganoEn, ordenaRanks, BX_VARIANTES, BX_METAS, BX_MAPAS, BX_MUTADORES, varianteBoxhead, mapaBoxhead, rondaBoxhead, HB_METAS, HB_CANCHAS, HB_TIEMPOS, equiposHaxball, GT_VARIANTES, TL_TIEMPOS, TL_RONDAS, MZ_TIEMPOS, MZ_RONDAS, MZ_FUENTES, BA_TEMAS_MODOS, BA_PROPIAS, BA_CUANTOS, BA_RONDAS, BA_TIEMPOS, BA_CIERRES, BA_JUECES, BA_LETRAS, BA_PUNTAJES, BA_CHARLAS, salaInactiva, ultimaActividad, INACTIVA_MS, TP_TAREAS, TP_ENFRIAS, TP_VOTACIONES, TP_VISTAS, GB_VARIANTES, GB_TIEMPOS } from "./juegos/motor.js";
 import { crearEscondite } from "./juegos/escondite.js";
 import { crearCartas } from "./juegos/cartas.js";
 import { crearCuadritos } from "./juegos/cuadritos.js";
@@ -72,6 +72,7 @@ import { crearMemazo } from "./juegos/memazo.js";
 import { crearTyperace } from "./juegos/typerace.js";
 import { crearBasta } from "./juegos/basta.js";
 import { crearTopo } from "./juegos/topo.js";
+import { crearGarabato } from "./juegos/garabato.js";
 import { memeHtml } from "./juegos/memazo-plantillas.js";
 import { crearHaxball } from "./juegos/haxball.js";
 import { crearBt3, crearBt3Solo, alPedirSalaBt3 } from "./juegos/bt3.js";
@@ -145,10 +146,10 @@ const FABRICAS = {
   cuadritos: crearCuadritos, reversi: crearReversi, worms: crearWorms,
   cadena: crearCadena, flip7: crearFlip7, cacho: crearCacho, uno: crearUno, catan: crearCatan,
   presidente: crearPresidente, spicy: crearSpicy, tetris: crearTetris, yemas: crearYemas, clue: crearClue,
-  ajedrez: crearAjedrez, pokemon: crearPokemon, boxhead: crearBoxhead, gato: crearGato, tulones: crearTulones, hero: crearHeroSala, haxball: crearHaxball, bt3: crearBt3, memazo: crearMemazo, mkw: crearMkw, pool: crearPool, typerace: crearTyperace, topo: crearTopo, basta: crearBasta
+  ajedrez: crearAjedrez, pokemon: crearPokemon, boxhead: crearBoxhead, gato: crearGato, tulones: crearTulones, hero: crearHeroSala, haxball: crearHaxball, bt3: crearBt3, memazo: crearMemazo, mkw: crearMkw, pool: crearPool, typerace: crearTyperace, topo: crearTopo, basta: crearBasta, garabato: crearGarabato
 };
 
-const ICONO = { basta: "✋", orbita: "✦", escondite: "🔍", cartas: "🔥", cuadritos: "▦", reversi: "⚫", worms: "💥", cadena: "⚛", flip7: "🃏", cacho: "🎲", uno: "🟥", catan: "⬢", presidente: "👑", spicy: "🌶", tetris: "▤", yemas: "🥚", clue: "🕵️", ajedrez: "♞", pokemon: "◓", boxhead: "▣", gato: "#", tulones: "🩲", hero: "🎸", haxball: "⚽", bt3: "🐉", memazo: "🖼️", mkw: "🏁", pool: "🎱", typerace: "⌨" , topo: "🕳️" };
+const ICONO = { basta: "✋", orbita: "✦", escondite: "🔍", cartas: "🔥", cuadritos: "▦", reversi: "⚫", worms: "💥", cadena: "⚛", flip7: "🃏", cacho: "🎲", uno: "🟥", catan: "⬢", presidente: "👑", spicy: "🌶", tetris: "▤", yemas: "🥚", clue: "🕵️", ajedrez: "♞", pokemon: "◓", boxhead: "▣", gato: "#", tulones: "🩲", hero: "🎸", haxball: "⚽", bt3: "🐉", memazo: "🖼️", mkw: "🏁", pool: "🎱", typerace: "⌨" , topo: "🕳️", garabato: "✏️" };
 /* Los clubes de un jugador, con sus claves de la clasificación y los
    mismos signos que llevan en su tarjeta del vestíbulo. */
 const ICONO_TODOS = { ...ICONO, mascotas: "🐣", prokingdoms: "👑", general: "★", minas: "✦", snake: "ϟ", tetrisclub: "▤", sortem: "↔", bbtan: "●", sopa: "🔤", electro: "⚡", integral: "∫", frontera: "🏰", sudoku: "🔢", fanal: "🪔", atasco: "🚗", aleteo: "🐦", dosmil: "🟨", trigon: "🔺", typeraceclub: "⌨️", boxheadclub: "🧟", ajedrezclub: "♞", protiles: "🎹", pokelike: "◓", metrorush: "🚇", tulones: "🩲", hero: "🎸", prodefender: "🛡️", propac: "🟡", yzombis: "🧟" };
@@ -365,6 +366,13 @@ const OPCIONES = {
     { clave: "confirmar", etiqueta: "Confirmar expulsiones", por: 1, avanzada: true, valores: [{ v: 1, t: "Se dice si el expulsado era topo", c: "Sí" }, { v: 0, t: "No se dice hasta el final", c: "No" }] },
     { clave: "vista", etiqueta: "Vista de los técnicos", por: "normal", avanzada: true, valores: TP_VISTAS.map(v => ({ v, t: { corta: "Corta: la linterna alumbra poco", normal: "Normal", larga: "Larga: se ve más lejos" }[v], c: { corta: "Corta", normal: "Normal", larga: "Larga" }[v] })) }
   ],
+  /* Teléfono Garabato: la modalidad (`variante`, no `modo`) y cuánto hay
+     para dibujar (escribir y adivinar tienen su tiempo fijo). */
+  garabato: [
+    { clave: "cupo", etiqueta: "Jugadores", por: 8, valores: cupos("garabato") },
+    { clave: "variante", etiqueta: "Modalidad", por: "clasico", valores: Object.keys(GB_VARIANTES).map(v => ({ v, t: GB_VARIANTES[v].ico + " " + GB_VARIANTES[v].n, c: GB_VARIANTES[v].n })) },
+    { clave: "tiempo", etiqueta: "Para dibujar", por: 90, valores: GB_TIEMPOS.map(v => ({ v, t: v < 60 ? v + " s" : v % 60 ? v + " s" : v / 60 + " min", c: v + " s" })) }
+  ],
   /* Memazo: de dónde salen las plantillas (`fuente`, no `modo`), cuántas
      rondas y cuánto se tiene para escribir cada meme. */
   memazo: [
@@ -422,6 +430,9 @@ const RAPIDAS = {
     { id: "frases", ico: "💬", nombre: "Refranes", desc: "Frases con puntuación", ops: { texto: "frases", largo: 50, final: "todos" } },
     { id: "reloj", ico: "⏱", nombre: "Contrarreloj", desc: "1 minuto: quien escribe más", ops: { largo: 0, final: "tiempo", tiempo: 60 } }
   ],
+  /* Teléfono Garabato: una rápida por modalidad, que es lo que la gente
+     viene a elegir (el tiempo para dibujar queda en las opciones). */
+  garabato: Object.keys(GB_VARIANTES).map(v => ({ id: v, ico: GB_VARIANTES[v].ico, nombre: GB_VARIANTES[v].n, desc: GB_VARIANTES[v].r, ops: { variante: v } })),
   memazo: [
     { id: "rapido", ico: "⚡", nombre: "Rápido", desc: "3 rondas de 60 s", ops: { rondas: 3, tiempo: 60 } },
     { id: "normal", ico: "🖼️", nombre: "Normal", desc: "3 rondas de 90 s", ops: { rondas: 3, tiempo: 90 } },
@@ -484,6 +495,7 @@ const modoReglas = (juego, o) => juego === "cacho" ? (Number(o.sicil) || 0)
   : juego === "yemas" ? (o.variante || "todos")
   : juego === "boxhead" ? (o.variante || "coop")
   : juego === "gato" ? (o.variante === "super" ? "super" : "clasico")
+  : juego === "garabato" ? (GB_VARIANTES[o.variante] ? o.variante : "clasico")
   : juego === "bt3" ? (Number(o.cupo) > 2 ? "torneo" : "duelo") : o.modo;
 
 const state = {
@@ -3282,6 +3294,11 @@ const porOmision = k => Object.fromEntries((OPCIONES[k] || []).map(o => [o.clave
    (juegos/prodrop/retos.js), que se abren dentro del abridor. */
 const ATAJO_RETOS = { ruta: "#cartas/retos", boton: "🏆 Desafío de plantilla" };
 const NOVEDADES = [
+  { id: "garabato", color: "#ff5d8f", alta: "2026-12-15", titulo: "Teléfono Garabato",
+    gancho: "Escribe, dibuja, adivina… y mira cómo se descompone", datos: [["3–12", "jugadores"], ["10", "modalidades"], ["❤", "al mejor garabato"]],
+    lema: "El teléfono descompuesto con dibujos: escribe una frase, dibuja la que te llega y adivina el garabato del otro. Al final se abren los cuadernos y se ve cómo «un gato astronauta» terminó siendo otra cosa. Diez modalidades: a ciegas, de memoria, entre todos, animación, cuento encadenado, obra maestra y más.",
+    ficha: "garabato", juego: "garabato", boton: "Jugar", reglas: ["garabato"],
+    modo: "multi", jugadores: "3–12 jugadores", cuenta: true },
   { id: "basta", color: "#e8553d", alta: "2026-12-04", titulo: "Basta",
     gancho: "Una letra, tus temas y… ¡BASTA!", datos: [["2–12", "jugadores"], ["🔥", "hot topics"], ["🎙", "chat de voz"]],
     lema: "El Bachillerato de siempre, en línea: sale una letra y todos llenan su hoja con un nombre, un animal, un país… o los temas que proponga la sala. Quien completa todo grita ¡Basta!, después se revisan las respuestas entre todos y al final queda un rato para leerlas y reírse, con chat de voz.",
@@ -4361,7 +4378,7 @@ const FANFARRIA = { gano: "victoria", perdi: "derrota", empate: "empate", mirand
    En cartas es el choque entero (`CHOQUE`, 2,6 s): la ronda que gana
    el trío se enseña igual que las demás. Worms no pone fanfarria — el
    marco tiene su propio audio y su propio final. */
-const PAUSA_FIN = { cuadritos: 1400, reversi: 1500, orbita: 1300, cartas: 2800, escondite: 1700, worms: 2500, cadena: 800, flip7: 1000, cacho: 900, uno: 1000, catan: 1300, presidente: 1200, spicy: 1200, tetris: 1500, yemas: 1500, clue: 1800, ajedrez: 1300, pokemon: 1500, boxhead: 1500, haxball: 1500, bt3: 1200, mkw: 1200, gato: 1200, tulones: 1800, hero: 1500, memazo: 1200, pool: 1600, typerace: 1300, topo: 1500, basta: 900 };
+const PAUSA_FIN = { cuadritos: 1400, reversi: 1500, orbita: 1300, cartas: 2800, escondite: 1700, worms: 2500, cadena: 800, flip7: 1000, cacho: 900, uno: 1000, catan: 1300, presidente: 1200, spicy: 1200, tetris: 1500, yemas: 1500, clue: 1800, ajedrez: 1300, pokemon: 1500, boxhead: 1500, haxball: 1500, bt3: 1200, mkw: 1200, gato: 1200, tulones: 1800, hero: 1500, memazo: 1200, pool: 1600, typerace: 1300, topo: 1500, basta: 900, garabato: 900 };
 
 function pintaFin(p, est) {
   const caja = $("jgFin");
@@ -5038,6 +5055,7 @@ function arteJuego(k) {
   if (k === "yemas") return '<div class="jg-art-ym"><i></i><i></i><i></i><b></b><em>YEMAS</em></div>';
   if (k === "gato") return '<div class="jg-art-gt"><svg viewBox="0 0 120 120" aria-hidden="true"><path d="M42 12 Q40 60 43 108 M79 11 Q81 62 78 109 M12 41 Q60 39 108 42 M11 79 Q62 81 109 78"/><path class="x" d="M18 18 L35 34 M35 17 L18 35 M86 86 L103 103 M103 85 L86 103"/><circle class="o" cx="61" cy="60" r="11"/><circle class="o" cx="96" cy="25" r="10"/><path class="r" d="M14 14 Q60 61 106 106"/></svg><em>GATO</em></div>';
   if (k === "basta") return '<div class="jg-art-ba"><span class="hoja">' + [["Nombre", "Bárbara"], ["Animal", "Búho"], ["País", "Brasil"], ["Color", "Beige"]].map(([t, r]) => '<i><s>' + t + '</s><b>' + r + '</b></i>').join("") + '</span><b class="letra">B</b><em>¡BASTA!</em></div>';
+  if (k === "garabato") return '<div class="jg-art-gb"><span class="hoja h1"><i>Un gato astronauta</i></span><span class="hoja h2"><svg viewBox="0 0 120 90" aria-hidden="true"><path d="M30 70q30-48 60 0M44 52l-8-18 16 10M76 52l8-18-16 10" fill="none" stroke="#222" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="50" cy="60" r="4"/><circle cx="70" cy="60" r="4"/><path d="M20 26l6 6M98 20l-6 8M104 52h-8" stroke="#ff5d8f" stroke-width="4" stroke-linecap="round"/></svg></span><span class="hoja h3"><i>¿Un murciélago en un iglú?</i></span><em>✏️</em></div>';
   if (k === "memazo") return '<div class="jg-art-mz">' + memeHtml("sino", ["Jugar solo", "Hacer memes con amigos"]) + '<em>MOMAZO :v</em></div>';
   if (k === "tulones") return '<div class="jg-art-tl">' + portadaSolo("tulones") + '<em>TULONES</em></div>';
   if (k === "hero") return '<div class="jg-art-tl">' + portadaSolo("hero") + '<em>EN LÍNEA</em></div>';
