@@ -544,29 +544,29 @@ const REGLAS = {
       ["Los papeles", lista([
         "Al empezar, cada pantalla recibe una carta en secreto: <b>🔧 técnico</b> o <b>🕳️ topo</b>. Hay un topo; con siete o más, si la sala lo pidió, dos. Ni los topos saben quién es el otro.",
         "Nadie reparte: las cartas se barajan con un candado de cada uno (póquer mental), así que ni quien abrió la sala sabe quién es el topo.",
-        "Cada uno tiene tareas (3, 5 o 7, según la sala) en estaciones del mapa, marcadas con una <b>!</b> amarilla y con flechas al borde de la pantalla. Las del topo son falsas: solo sirven para fingir."
+        "Cada uno tiene tareas (4, 6 u 8, según la sala) en estaciones del mapa, marcadas con una <b>!</b> amarilla; una flecha alrededor de tu minero y la tarjeta de arriba te dicen cuál queda más cerca y a cuántos metros. Hay tareas <b>cortas</b>, una <b>común</b> que tienen todos y tareas <b>largas</b> de dos pasos en salas distintas. Cada tarea es un minijuego (cables, válvulas, la vagoneta, la caldera…). Las del topo son falsas: solo sirven para fingir."
       ])],
       ["Moverse y ver", lista([
         "Se camina con <b>WASD</b> o las <b>flechas</b>; en el celular, con el joystick que aparece al tocar la mitad izquierda de la pantalla.",
-        "Tu linterna alumbra unas seis casillas a la redonda y <b>las paredes tapan la vista</b>: solo ves a quien tienes cerca y sin muro en medio. El topo ve un poco más lejos.",
-        "<b>E</b> (o Espacio) usa lo que tengas al lado: una tarea, el botón de emergencia, un panel. <b>M</b> abre el mapa con tus tareas."
+        "Tu linterna alumbra unas seis casillas a la redonda (la sala puede darte más o menos vista) y <b>las paredes tapan la vista</b>: solo ves a quien tienes cerca y sin muro en medio. Lo que ya recorriste queda en penumbra, sin la gente. El topo ve un poco más lejos.",
+        "<b>E</b> (o Espacio) usa lo que tengas al lado: una tarea, el botón de emergencia, un panel. <b>M</b> abre el mapa con tus tareas.", "En la sala de <b>Monitores de cámaras</b> puedes mirar las cuatro cámaras de la planta. Mientras alguien mira, las cámaras encienden una luz roja que todos ven."
       ])],
       ["Cómo gana cada uno", lista([
         "<b>Los técnicos</b>: si se completan todas las tareas de la planta (la barra de arriba), o si expulsan a todos los topos.",
         "<b>Los topos</b>: si igualan en número a los técnicos vivos, o si el <b>generador</b> se funde."
       ])],
       ["El topo", lista([
-        "<b>Atacar (Q)</b>: a alguien que tenga casi pegado y a la vista. Cae al momento y deja un cuerpo. Después hay que esperar unos 20 segundos para volver a atacar (y unos 12 al empezar y tras cada reunión).",
+        "<b>Atacar (Q)</b>: a alguien que tenga casi pegado y a la vista. Cae al momento y deja un cuerpo. Después hay que esperar para volver a atacar (15, 22 o 30 segundos, según la sala; y unos 12 al empezar y tras cada reunión).",
         "Si ataca al otro topo, no cae: los dos acaban de descubrirse.",
         "<b>Túneles 🕳</b>: con E se mete en una madriguera y con ◀ ▶ salta a otra de la misma red. Mientras está dentro no se le ve, pero quien lo vea entrar o salir lo sabrá.",
-        "<b>Sabotear (F)</b>: un <b>apagón</b> (los técnicos casi no ven hasta que alguien arregle el Cuadro eléctrico de la Subestación) o el <b>generador</b> (hay 40 segundos para que dos personas distintas sostengan los paneles del Generador y de la Torre; si no, ganan los topos). Tarda unos segundos en notarse y hay que esperar entre un sabotaje y otro."
+        "<b>Sabotear (F)</b>, uno a la vez: un <b>apagón</b> (los técnicos casi no ven hasta que alguien arregle el cuadro eléctrico); el <b>generador</b> (hay 40 segundos para que dos personas distintas sostengan sus dos paneles; si no, ganan los topos); <b>cortar la radio</b> (nadie ve su lista de tareas ni la barra hasta que alguien la recalibre); o un <b>derrumbe</b> que tapa una puerta durante 25 segundos (o hasta que alguien la despeje a pico). Tarda unos segundos en notarse y hay que esperar entre un sabotaje y otro."
       ])],
       ["Caer", "Quien cae se vuelve <b>fantasma 👻</b>: atraviesa las paredes y lo ve todo. Un técnico fantasma puede seguir haciendo sus tareas (y suman) y un topo fantasma puede seguir saboteando, pero los fantasmas <b>no votan ni hablan</b> en el chat."],
       ["Reuniones y votos", lista([
         "Hay reunión cuando alguien <b>reporta un cuerpo (R)</b> que tenga cerca o pulsa el <b>botón de emergencia</b> del Comedor (uno por persona y partida, no durante el sabotaje del generador).",
-        "Todos vuelven a la mesa. Se habla en el chat de la sala; tras 15 segundos de discusión, cada vivo vota a alguien o <b>salta</b>. La votación termina cuando han votado todos o se acaba el tiempo.",
-        "Se expulsa a quien saque más votos que nadie y que «saltar». Un empate no expulsa. Los votos se ven: quién votó a quién.",
-        "La pantalla del expulsado revela su semilla, así que todos ven si era topo."
+        "Todos vuelven a la mesa: se ven los retratos de todos, quién llamó, dónde estaba el cuerpo y quién cayó desde la última reunión. Se habla por escrito (y, si quieren, por voz); tras 15 segundos de discusión, cada vivo vota a alguien o <b>salta</b> (30, 60 o 90 segundos, según la sala). Al votar, tu retrato dice «votó» pero no a quién. La votación termina cuando han votado todos o se acaba el tiempo.",
+        "Se expulsa a quien saque más votos que nadie y que «saltar». Un empate no expulsa. En el recuento cada voto cae como una ficha del color de quien votó.",
+        "El expulsado baja en el ascensor de carga. Si la sala confirma expulsiones (lo normal), su pantalla revela su semilla y todos ven si era topo; si no, se sabe al final."
       ])],
       ["Lo que no se ve, y lo que sí", "Las posiciones viajan de navegador a navegador. Un ataque va directo del topo a su víctima y es ella quien escribe que cayó, con el nombre de quien la atacó sellado; las tareas hechas y los sabotajes se suman en un <b>censo secreto</b> cada pocos segundos, del que solo se publica el total. Así nadie lee en la base quién es el topo. Lo que no se puede comprobar a media partida (que el ataque fuera de cerca, que la tarea se hiciera) se comprueba al acabar: cada pantalla revela su semilla, la partida se rehace entera y se señala a quien hizo trampa. La niebla es de la pantalla: quien abra las herramientas del navegador puede ver dónde está cada uno."]
     ]

@@ -270,6 +270,8 @@ otro equipo necesita un cambio ahí, se lo pide (§10).
 | `topo.js` | Jugabilidad | pantalla: bucle, entrada, cámara, niebla, red, HUD |
 | `topo-mini.js` | Jugabilidad | minijuegos |
 | `topo-reunion.js` (nuevo) | Jugabilidad | pantalla de reunión y expulsión |
+| `topo-iconos.js`, `topo-guia.js` (nuevos) | Jugabilidad | iconos SVG del HUD; ruta más corta a cada meta (brújula) |
+| sección `topo` de `reglas.js` | Jugabilidad | el manual del juego |
 | `motor.js` (bloque `TP_*`, `redTopo`, `auditaTopo`) | Jugabilidad | reglas |
 | CSS `.jg-tp2-*` en `juegos.html` | Jugabilidad | HUD (con la paleta de `topo-estilo.js`) |
 | CSS `.jg-art-tp` en `juegos.html` | Personajes | portada |
@@ -414,3 +416,10 @@ de 4): `{x, y, d, dr, a, m, g, tn, tr}`. Ojo: la clave `y` de tipo
   sin reescalar es lo que lo hace barato); los objetos, como recortes;
   lo animado encima. `info.cerradas` pinta los derrumbes y `apagon`
   oscurece y apaga lámparas. La pantalla debe pasar `cerradas`.
+- 15 dic 2026 · jugabilidad: `TP_ESTACIONES = 22` (autorizado por el plan).
+  Censo de 7 (`radio`, `derrumbe` = puerta+1), `S.tt` con las opciones
+  `enfria`/`votacion`/`confirmar`/`vista`, tareas 4/6/8 por `tipo`. La
+  pantalla manda `dr`, `a` y `cm`; pasa `cerradas` a `capas`/`minimapa`
+  y `vistas` al minimapa; etiquetas con `elenco.nombre` tras el techo;
+  `prepara` al repartir; `escena` en la intro y el final. Zoom fijo por
+  forma de pantalla (no rehornea). Reunión en `topo-reunion.js`.

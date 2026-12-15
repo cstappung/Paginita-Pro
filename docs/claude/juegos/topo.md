@@ -25,8 +25,9 @@ look, and this game must keep its own.
 
 - **Positions never touch RTDB.** They go over the room's WebRTC mesh
   (`malla.js` + `crearDirecto` from `yemas-red.js`, the same mesh Yemas
-  uses). `mandaEstado` sends `{x, y, d, m, g, tn, tr}` at most every
-  `ENVIO_RED_MS`. `leeOtros` smooths what arrives. A peer without a direct
+  uses). `mandaEstado` sends `{x, y, d, dr, a, m, g, tn, cm, tr}` at most
+  every `ENVIO_RED_MS` (`dr` 4-way facing, `a` current `TP_ANIM`, `cm` =
+  watching the cameras). `leeOtros` smooths what arrives. A peer without a direct
   channel shows up in `.jg-tp2-red`.
 - **Mesh messages use `y` as the type key** (`y:"mata"`, `"cae"`,
   `"nocae"`). So a coordinate can never be called `y` in them: the attack
@@ -48,7 +49,10 @@ look, and this game must keep its own.
   `rolTp(est, uid, secreto)` gives each player their role.
 - **The census** (`{t:"c", f, v}`) runs every `TP_T.censo` (5 s), written by
   each participant's tab. The vector `vectorTp` is
-  `[tasks done, topo alive, is topo, wants lights out, wants generator]`.
+  `[tasks done, topo alive, is topo, lights, generator, derrumbe door+1,
+  radio]` (`TP_L` = 7; changing it breaks open games, so press «Exigir esta
+  versión»). Sabotage priority when several are wanted: gen > luces > radio
+  > derrumbe.
   It is masked mod 2^32 with pairwise DH words (`mascaraTp`, `pksTp`), so
   only the sum is public. That sum drives the task bar
   (`progreso/total`), the number-based win and the start of a sabotage.
@@ -67,7 +71,8 @@ look, and this game must keep its own.
 
 ## Rules of play (engine)
 
-- **Timings** live in `TP_T`:
+- **Timings** live in `TP_T`, but the reducer reads `S.tt = tiemposTp(p)`
+  (room options `enfria` 15/22/30 s and `votacion` 30/60/90 s change it):
   - the first kill needs `enfria0` (12 s) into the tramo, then `enfria`
     (22 s) between kills;
   - the button opens after `boton` (15 s), and each player has one press
@@ -77,7 +82,11 @@ look, and this game must keep its own.
   - the expulsion card lasts `expulsion` (7 s);
   - a sabotage can start only `inicio` after the tramo starts, and
     `sabEspera` after the last one ended;
-  - the generator gives `gen` (40 s).
+  - the generator gives `gen` (40 s); a `derrumbe` lasts `derrumbe` (25 s).
+- **Tasks.** `misTareasTp(llave, T, estaciones)` gives the common station
+  to all, long pairs (`larga`/`paso`; 1 pair if T≥4, 2 if T≥8) and short
+  ones; `antesTp` locks a step 2 until its step 1 is done. `T` is 4/6/8
+  (`tareasTp`, default 6).
 - **Meetings.** `{t:"reunion", uid, cuerpo?}` with a body, or with the
   button. Not with the button during a generator sabotage. A meeting
   cancels any sabotage and clears the bodies. Votes `{t:"vota", uid, a}`
@@ -90,7 +99,12 @@ look, and this game must keep its own.
   light panel (minigame `interruptores`). `gen` needs two **different**
   players to hold panel 0 (Generador) and panel 1 (Torre). Each one writes
   `{t:"repara", s:"gen", p}` after the `mantener` minigame (2.6 s of
-  holding). Otherwise it melts and the topos win.
+  holding). Otherwise it melts and the topos win. `radio` hides every
+  technician's task list and bar until `{t:"repara", s:"radio"}` at
+  `TP_MAPA.radio` (`calibrar`). `derrumbe` closes door `puertas[puerta]`
+  (blocks walking and sight via the `cerradas` Set) until it times out in
+  `avanza` or someone digs it (`{t:"repara", s:"derrumbe"}`, `mantener`).
+  The audit flags a technician census asking for any sabotage.
 - **Win reasons** (`RAZONES` in `juegos-main.js`):
   - `tareas`: the bar is full;
   - `limpio`: no topo left;
@@ -120,7 +134,14 @@ look, and this game must keep its own.
   canvas's exact scale and blits them unscaled (scaled `drawImage` of the
   chunks tripled the frame cost); a zoom change rebakes. Keep it that way.
 
-- One canvas (scene) plus a fog canvas composited with `destination-out`.
+- Meeting and expulsion are a full-scene layer from `topo-reunion.js`
+  (portraits, room chat `chat/<pid>` filtered to the meeting, optional
+  voice, falling vote chips, lift). Intro and end are `elenco.escena`
+  drawn every frame on a canvas inside `.jg-tp2-capa`; a click skips.
+- Camera zoom is fixed per screen shape (rounded to 1/8) on purpose: the
+  painted plant rebakes on every zoom change.
+- One canvas (scene) plus a fog canvas composited with `destination-out`;
+  a 1/8-scale memory canvas keeps visited areas in penumbra.
   The DOM HUD is split into zones (`data-z`: tareas, alerta, lugar, rol,
   toast, botones, capa, final) and repainted by signature at most every
   120 ms.
@@ -136,7 +157,8 @@ look, and this game must keep its own.
   mesh but send nothing.
 - Keys are captured only while `juego()`, and never in form fields:
   E/Space use, Q attack, R report, F sabotage, M map, A/D or ◀▶ to change
-  holes inside a tunnel.
+  holes inside a tunnel. Minigames capture their own keys first
+  (`topo-mini.js`, capture phase).
 
 ## Testing
 
