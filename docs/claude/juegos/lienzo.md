@@ -32,10 +32,17 @@ the Lienzo card of the salón rail. Asked for by the owner on 2026-12-15:
   in (as a query by `t`, `.indexOn: t`); never deleted, only repainted.
 - `lienzoCupo/<uid>/<0..4> = {k, t}` — the five tizas. A tiza is rewritten
   only if its old `t` is ≥ 300 000 ms old. Owner-read only.
-- `lienzoQuien/<x>_<y> = uid` — who painted it, read by key on tap.
+- `lienzoQuien/<x>_<y> = {u, h}` — who painted it and the key of its
+  history line, read by key on tap.
+- `lienzoHistoria/<pushId> = {k, c, t, u}` — **every pixel ever painted**
+  (owner's ask, 2026-12-15: to watch the evolution or go back to a moment
+  later). Write-once, never deleted, not read while painting. It exists
+  from the first deploy on purpose: what is painted before a log exists is
+  lost. Rebuild any moment by replaying it in key (= time) order.
 - **A pixel write must be one multi-path update** (`escritura`): the pixel
-  with `t == now`, its `lienzoQuien` and one tiza with `k == $k` and
-  `t == now`. The pixel rule checks the five tizas by name (five ORs: rules
+  with `t == now`, its `lienzoQuien`, its history line (same `k`, `c`,
+  `t == now`, named by `lienzoQuien/h`) and one tiza with `k == $k` and
+  `t == now`. A pixel without its line is refused. The pixel rule checks the five tizas by name (five ORs: rules
   cannot loop), so `CUPO` cannot change without editing the rule. Admins
   paint without tizas (moderation: paint over in white); vetados and
   suspended accounts cannot paint. `test-rules.mjs` covers all of it.
@@ -52,5 +59,5 @@ whole original query on return. Bump the key's version if the format changes.
 
 ## Not done (ideas left for later)
 
-No timelapse / history, no admin rectangle eraser, no per-pixel author on
+No timelapse / history screen yet (the data is there: `lienzoHistoria`), no admin rectangle eraser, no per-pixel author on
 the cached copy (it is read on tap).

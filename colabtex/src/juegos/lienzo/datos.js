@@ -108,12 +108,16 @@ export function leePixel(k, v) {
   return { i: p.i, c: v.c, t: v.t };
 }
 
-/* La escritura de un píxel con la tiza `s`: las tres rutas juntas, como
-   las pide la regla (el píxel, quién lo pintó y la tiza gastada a la
-   misma hora). `marca` es el serverTimestamp() de Firebase. */
-export function escritura(uid, x, y, c, s, marca) {
+/* La escritura de un píxel con la tiza `s`: las rutas juntas, como las
+   pide la regla: el píxel, quién lo pintó, su línea en el historial (`h`,
+   una clave de push, que queda anotada en `lienzoQuien`) y la tiza gastada,
+   todo a la misma hora. `marca` es el serverTimestamp() de Firebase.
+   El historial (`lienzoHistoria`) no lo lee nadie al pintar: es para ver
+   después la evolución del lienzo o volver a un momento. */
+export const RE_HISTORIA = /^[-_A-Za-z0-9]{8,24}$/;
+export function escritura(uid, x, y, c, s, marca, h) {
   const k = clave(x, y);
-  const out = { [`lienzo/${k}`]: { c, t: marca }, [`lienzoQuien/${k}`]: uid };
+  const out = { [`lienzo/${k}`]: { c, t: marca }, [`lienzoQuien/${k}`]: { u: uid, h }, [`lienzoHistoria/${h}`]: { k, c, t: marca, u: uid } };
   if (s !== null && s !== undefined) out[`lienzoCupo/${uid}/${s}`] = { k, t: marca };
   return out;
 }

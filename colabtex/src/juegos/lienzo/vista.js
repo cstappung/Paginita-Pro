@@ -169,7 +169,7 @@ export function crearLienzo(ctx) {
     if (s !== null) cupo[s] = { k: clave(x, y), t: fb.ahora() };
     pintaTizas();
     try {
-      await fb.pintaLienzo(escritura(u.uid, x, y, c, s, fb.marcaServidor()));
+      await fb.pintaLienzo(escritura(u.uid, x, y, c, s, fb.marcaServidor(), fb.claveHistoriaLienzo()));
       ctx.suena("pone");
       pintaInfo(true);
     } catch (e) {

@@ -1394,6 +1394,8 @@ export function watchLienzo(desde, alPixel, alError) {
 }
 /* `rutas` sale de `escritura` (lienzo/datos.js), con serverTimestamp(). */
 export const pintaLienzo = rutas => update(ref(db), rutas);
+/* La clave de la línea del historial de un píxel nuevo (sin escribir nada). */
+export const claveHistoriaLienzo = () => push(ref(db, "lienzoHistoria")).key;
 export const marcaServidor = () => serverTimestamp();
 export async function leerTizasLienzo(uid) {
   return (await get(ref(db, `lienzoCupo/${uid}`))).val() || {};
@@ -1401,5 +1403,6 @@ export async function leerTizasLienzo(uid) {
 /* Quién pintó un píxel y cuándo (al tocarlo). */
 export async function leerPixelLienzo(k) {
   const [p, q] = await Promise.all([get(ref(db, `lienzo/${k}`)), get(ref(db, `lienzoQuien/${k}`)).catch(() => null)]);
-  return { pixel: p.val(), uid: q ? q.val() : null };
+  const v = q ? q.val() : null;
+  return { pixel: p.val(), uid: v && typeof v === "object" ? v.u : v };
 }

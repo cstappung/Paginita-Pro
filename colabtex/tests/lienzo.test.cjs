@@ -39,8 +39,11 @@ test('las claves son las de la regla',()=>{
 
 test('la escritura junta píxel, firma y tiza',()=>{
  const m={'.sv':'timestamp'};
- assert.deepEqual(L.escritura('u1',3,4,7,2,m),{'lienzo/3_4':{c:7,t:m},'lienzoQuien/3_4':'u1','lienzoCupo/u1/2':{k:'3_4',t:m}});
- assert.deepEqual(Object.keys(L.escritura('u1',3,4,7,null,m)),['lienzo/3_4','lienzoQuien/3_4'],'el admin no gasta tiza');
+ assert.deepEqual(L.escritura('u1',3,4,7,2,m,'-Nabc12345'),{'lienzo/3_4':{c:7,t:m},'lienzoQuien/3_4':{u:'u1',h:'-Nabc12345'},'lienzoHistoria/-Nabc12345':{k:'3_4',c:7,t:m,u:'u1'},'lienzoCupo/u1/2':{k:'3_4',t:m}});
+ assert.deepEqual(Object.keys(L.escritura('u1',3,4,7,null,m,'-Nabc12345')),['lienzo/3_4','lienzoQuien/3_4','lienzoHistoria/-Nabc12345'],'el admin no gasta tiza, pero sí deja historial');
+ const reglas=JSON.parse(fs.readFileSync('../firebase/database.rules.json','utf8')).rules;
+ assert.match(reglas.lienzo.$k['.validate'],/lienzoHistoria/,'no se pinta sin dejar historial');
+ assert.match(reglas.lienzoHistoria.$h['.write'],/!data\.exists\(\)/,'el historial no se reescribe');
  assert.deepEqual(L.leePixel('3_4',{c:7,t:5}),{i:2003,c:7,t:5});
  assert.equal(L.leePixel('3_4',{c:16,t:5}),null);
  assert.equal(L.leePixel('3_4',{c:2}),null);
