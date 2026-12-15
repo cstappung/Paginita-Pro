@@ -358,7 +358,13 @@ Santa's sleigh across, «¡Jo, jo, jo!»). Layers: `.jg-nv-fondo` (aurora and
 stars in dark theme, moon, snowy village with lit windows, static SVG) and
 `.jg-nv` (HTML snowflakes and a sleigh that crosses every ~40 s), on menu
 views only; reduced motion hides the front layer. The Christmas shop strip
-(`tiraTiendaNvHtml`) sits under the ribbon like the Halloween one.
+(`tiraTiendaNvHtml`) sits under the ribbon like the Halloween one. Dec 2026 polish: nothing festive may sit on top of text or
+buttons (the header holly over «Iniciar sesión», the banner holly over the
+art's title, the sleigh over the tabs, the garland over the rails'
+headings were all seen), so the sleigh flies in the back layer, the rails
+start at 88 px, the banner holly sits top-left, and on a phone the village
+is short and faint (it stays behind the text). Also: a short light garland
+under each section title and candy-cane ▶ buttons on the cards.
 
 **Estrenos: the «look what is new» window** (`juegos/estrenos.js`, CSS block
 «Estrenos» in juegos.html, `tests/estrenos.test.cjs`). Half the window per
