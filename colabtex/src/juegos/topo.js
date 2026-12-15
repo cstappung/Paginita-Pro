@@ -32,6 +32,10 @@ import {
   TP_MAPA, TP_TILE, TP_RADIO, TP_VEL, TP_ALCANCE, TP_VISTA, mueveTp, vistaTp, seVeTp, salidaTp, pxTp, salaEnTp, cercanoTp
 } from "./topo-mapa.js";
 import { abreMini } from "./topo-mini.js";
+import { TP_PLANTA } from "./topo-planta.js";
+import { TP_COLORES, TP_NOMBRE_COLOR } from "./topo-estilo.js";
+import { crearElenco } from "./topo-personajes.js";
+import { crearEscenario } from "./topo-escenario.js";
 import { suena } from "./sonido.js";
 
 const LATIDO_MS = 400;
@@ -39,8 +43,7 @@ const ENVIO_MAX = 12000;
 const REENVIO_MS = 6000;
 const ESPERA_SEMILLAS = 12000;
 const ENVIO_RED_MS = 80;     // ~12 estados por segundo
-const COLORES = ["#e5484d", "#3e8ef7", "#30c46c", "#f5d90a", "#ff8b3e", "#a46cf0", "#22c1c3", "#ff6fae", "#e8edf2", "#9a6b4b"];
-const NOMBRE_COLOR = ["rojo", "azul", "verde", "amarillo", "naranja", "morado", "turquesa", "rosa", "blanco", "café"];
+const COLORES = TP_COLORES, NOMBRE_COLOR = TP_NOMBRE_COLOR;
 
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const QUE = {
@@ -609,22 +612,12 @@ export function crearTopo(ctx) {
     pinta(t);
   }
 
-  /* ---------- pintar la planta ---------- */
-  const caras = (() => {
-    /* Las caras de pared que miran al sur (la roca encima del suelo): se
-       pintan como un muro con algo de altura. */
-    const out = [], { w, h } = TP_MAPA;
-    const suelo = (i, j) => { const s = TP_MAPA.salas.some(r => i >= r.x && i < r.x + r.w && j >= r.y && j < r.y + r.h); return s || TP_MAPA.pasillos.some(([x, y, ww, hh]) => i >= x && i < x + ww && j >= y && j < y + hh); };
-    for (let j = 1; j < h; j++) {
-      let ini = -1;
-      for (let i = 0; i <= w; i++) {
-        const es = i < w && suelo(i, j) && !suelo(i, j - 1);
-        if (es && ini < 0) ini = i;
-        if (!es && ini >= 0) { out.push([ini, j, i - ini]); ini = -1; }
-      }
-    }
-    return out;
-  })();
+  /* ---------- pintar ----------
+     La planta la pinta `topo-escenario.js` (equipo Mapa) y los mineros
+     `topo-personajes.js` (equipo Personajes); aquí se juntan y se ordenan
+     por la y de los pies, para que quien está más abajo tape a quien está
+     detrás. */
+  let elenco = null, escenario = null;
   function camara() {
     const W = TP_MAPA.w * TP_TILE, Hm = TP_MAPA.h * TP_TILE;
     /* Quien mira (o la partida ya acabada) ve la planta entera. */
@@ -641,8 +634,7 @@ export function crearTopo(ctx) {
     g.fillStyle = "#07090c";
     g.fillRect(0, 0, lienzo.width, lienzo.height);
     g.setTransform(C.s, 0, 0, C.s, C.ox, C.oy);
-    pintaPlanta(t);
-    pintaGente(t);
+    pintaMundo(t, C);
     const R = radioVista();
     if (!veTodo() && est.etapa !== "reparto") pintaNiebla(C, R);
     g.setTransform(1, 0, 0, 1, 0, 0);
@@ -655,179 +647,42 @@ export function crearTopo(ctx) {
     if (rol === "topo") return TP_VISTA.topo;
     return est.sabotaje && est.sabotaje.tipo === "luces" ? TP_VISTA.apagon : TP_VISTA.tecnico;
   };
-  function pintaPlanta(t) {
-    const T = TP_TILE, M = TP_MAPA;
-    g.fillStyle = "#14110e";
-    g.fillRect(-T * 2, -T * 2, (M.w + 4) * T, (M.h + 4) * T);
-    /* Vetas de roca. */
-    g.fillStyle = "#1b1712";
-    for (let j = 0; j < M.h; j += 3) for (let i = (j % 2) * 2; i < M.w; i += 5) g.fillRect(i * T + 6, j * T + 10, T * 1.4, 3);
-    g.fillStyle = "#2a2a2e";
-    for (const [x, y, w, h] of M.pasillos) g.fillRect(x * T, y * T, w * T, h * T);
-    for (const s of M.salas) { g.fillStyle = s.piso; g.fillRect(s.x * T, s.y * T, s.w * T, s.h * T); }
-    /* Baldosas. */
-    g.strokeStyle = "rgba(255,255,255,0.045)"; g.lineWidth = 1;
-    g.beginPath();
-    for (const s of M.salas) {
-      for (let i = 1; i < s.w; i++) { g.moveTo((s.x + i) * T, s.y * T); g.lineTo((s.x + i) * T, (s.y + s.h) * T); }
-      for (let j = 1; j < s.h; j++) { g.moveTo(s.x * T, (s.y + j) * T); g.lineTo((s.x + s.w) * T, (s.y + j) * T); }
-    }
-    g.stroke();
-    /* Franjas amarillas de los pasillos. */
-    g.fillStyle = "rgba(245,195,80,0.18)";
-    for (const [x, y, w, h] of M.pasillos) {
-      if (w >= h) { g.fillRect(x * T, (y + h / 2) * T - 1.5, w * T, 3); } else { g.fillRect((x + w / 2) * T - 1.5, y * T, 3, h * T); }
-    }
-    /* Muros. */
-    for (const [i, j, w] of caras) {
-      g.fillStyle = "#3a332b"; g.fillRect(i * T, j * T - 10, w * T, 10);
-      g.fillStyle = "#4b4237"; g.fillRect(i * T, j * T - 12, w * T, 3);
-      g.fillStyle = "rgba(0,0,0,0.25)"; g.fillRect(i * T, j * T, w * T, 5);
-    }
-    /* Nombres de las salas. */
-    g.textAlign = "center"; g.textBaseline = "middle";
-    g.font = "700 15px system-ui, sans-serif";
-    for (const s of M.salas) { g.fillStyle = "rgba(255,255,255,0.13)"; g.fillText(s.n.toUpperCase(), (s.x + s.w / 2) * T, (s.y + s.h - 0.8) * T); }
-    for (const m of M.muebles) pintaMueble(m);
-    /* Túneles. */
-    M.tuneles.forEach((tn, i) => {
-      const c = pxTp(tn);
-      g.fillStyle = "#3b2a1a"; g.beginPath(); g.ellipse(c.x, c.y, 15, 10, 0, 0, Math.PI * 2); g.fill();
-      g.fillStyle = "#050302"; g.beginPath(); g.ellipse(c.x, c.y + 1, 10, 6, 0, 0, Math.PI * 2); g.fill();
-      if (miRol() === "topo" && vivo()) { g.strokeStyle = yo.tun === i ? "#f5c350" : "rgba(245,195,80,0.35)"; g.lineWidth = 2; g.beginPath(); g.ellipse(c.x, c.y, 18, 13, 0, 0, Math.PI * 2); g.stroke(); }
+  function pintaMundo(t, C) {
+    if (!elenco) elenco = crearElenco({ dpr });
+    if (!escenario) escenario = crearEscenario(TP_PLANTA, { dpr });
+    const vista = { x0: -C.ox / C.s, y0: -C.oy / C.s, x1: (lienzo.width - C.ox) / C.s, y1: (lienzo.height - C.oy) / C.s };
+    const capas = escenario.capas(vista, t, {
+      apagon: !!(est.sabotaje && est.sabotaje.tipo === "luces"), cerradas: null,
+      pendientes: juego() ? pendientes() : [], topo: miRol() === "topo" && vivo(), tunel: yo.tun, sabotaje: est.sabotaje
     });
-    /* Estaciones. */
-    const pend = new Set(pendientes());
-    M.estaciones.forEach((e, i) => {
-      const c = pxTp(e), mia = pend.has(i) && juego();
-      g.fillStyle = "#1c2a33"; g.strokeStyle = mia ? "#f5c350" : "#4a6170"; g.lineWidth = mia ? 2.5 : 1.5;
-      g.beginPath(); g.roundRect(c.x - 11, c.y - 9, 22, 18, 4); g.fill(); g.stroke();
-      g.fillStyle = mia ? "#f5c350" : "#7fd1b9"; g.fillRect(c.x - 7, c.y - 5, 14, 6);
-      if (mia) {
-        const b = Math.sin(t / 220 + i) * 2;
-        g.fillStyle = "#f5c350"; g.font = "900 16px system-ui, sans-serif";
-        g.fillText("!", c.x, c.y - 20 + b);
-      }
-    });
-    /* El botón de emergencia. */
-    const b = pxTp(M.boton);
-    g.fillStyle = "#5a0e0e"; g.beginPath(); g.arc(b.x, b.y, 13, 0, Math.PI * 2); g.fill();
-    g.fillStyle = "#e5484d"; g.beginPath(); g.arc(b.x, b.y - 2, 10, 0, Math.PI * 2); g.fill();
-    g.fillStyle = "rgba(255,255,255,0.4)"; g.beginPath(); g.arc(b.x - 3, b.y - 5, 3, 0, Math.PI * 2); g.fill();
-    /* Puntos de sabotaje. */
-    const B = est.sabotaje, pulso = 0.5 + 0.5 * Math.sin(t / 160);
-    const marca = (o, activo, ico) => {
-      const c = pxTp(o);
-      g.fillStyle = "#26222a"; g.strokeStyle = activo ? `rgba(255,90,80,${0.5 + pulso / 2})` : "#5c5160"; g.lineWidth = activo ? 3 : 1.5;
-      g.beginPath(); g.roundRect(c.x - 10, c.y - 12, 20, 24, 3); g.fill(); g.stroke();
-      g.font = "13px system-ui, sans-serif"; g.fillStyle = "#fff"; g.fillText(ico, c.x, c.y);
-      if (activo) { g.strokeStyle = `rgba(255,90,80,${0.6 * (1 - pulso)})`; g.lineWidth = 2; g.beginPath(); g.arc(c.x, c.y, 18 + pulso * 16, 0, Math.PI * 2); g.stroke(); }
-    };
-    marca(M.luces, B && B.tipo === "luces", "💡");
-    M.paneles.forEach((pn, i) => marca(pn, B && B.tipo === "gen" && !B.paneles[i], "⚡"));
+    capas.suelo(g);
+    const lista = capas.ordenables.slice();
+    for (const m of gente()) lista.push({ y: m.y, pinta: gg => elenco.pinta(gg, m, t) });
+    lista.sort((a, b) => a.y - b.y);
+    for (const o of lista) o.pinta(g);
+    capas.techo(g);
   }
-  function pintaMueble(m) {
-    const T = TP_TILE, x = m.x * T, y = m.y * T, w = m.w * T, h = m.h * T;
-    const caja = (f, b) => { g.fillStyle = f; g.strokeStyle = b; g.lineWidth = 2; g.beginPath(); g.roundRect(x, y, w, h, 5); g.fill(); g.stroke(); };
-    if (m.t === "mesa") { caja("#6b4a32", "#3d2a1c"); g.fillStyle = "rgba(255,255,255,0.06)"; g.fillRect(x + 6, y + 6, w - 12, 4); }
-    else if (m.t === "banco") caja("#4e3826", "#2d2016");
-    else if (m.t === "tanque") { g.fillStyle = "#3d5a66"; g.strokeStyle = "#22343c"; g.lineWidth = 3; g.beginPath(); g.arc(x + w / 2, y + h / 2, w / 2, 0, Math.PI * 2); g.fill(); g.stroke(); g.fillStyle = "#7fb3c4"; g.beginPath(); g.arc(x + w / 2 - 8, y + h / 2 - 8, 6, 0, Math.PI * 2); g.fill(); }
-    else if (m.t === "maquina") { caja("#5b4a1e", "#2f260f"); g.fillStyle = "#f5c350"; for (let k = 0; k < 4; k++) g.fillRect(x + 10 + k * 26, y + h / 2 - 4, 16, 8); }
-    else if (m.t === "caja") { caja("#7a5a32", "#4a361d"); g.strokeStyle = "#4a361d"; g.beginPath(); g.moveTo(x, y); g.lineTo(x + w, y + h); g.moveTo(x + w, y); g.lineTo(x, y + h); g.stroke(); }
-    else if (m.t === "transformador") { caja("#3e4a5c", "#1f2633"); g.fillStyle = "#f5d90a"; g.beginPath(); g.moveTo(x + w / 2 - 6, y + 8); g.lineTo(x + w / 2 + 2, y + 8); g.lineTo(x + w / 2 - 2, y + h / 2); g.lineTo(x + w / 2 + 6, y + h / 2); g.lineTo(x + w / 2 - 6, y + h - 6); g.fill(); }
-    else caja(m.t === "estante" ? "#4a4038" : "#38434a", "#1f2529");
-  }
-
-  /* El minero: un obrero de overol del color de su asiento, con cara,
-     botas y casco con linterna. Mira hacia `d` (1 derecha, -1 izquierda). */
-  const PIEL = ["#f1c9a5", "#d9a679", "#b07a4f", "#8a5a3b", "#f5d6b8", "#c58c5c"];
-  function minero(x, y, col, d, fase, op = {}) {
-    g.save();
-    g.translate(x, y);
-    const piel = PIEL[(op.k || 0) % PIEL.length];
-    if (op.fantasma) g.globalAlpha = 0.45;
-    if (op.cuerpo) {
-      /* Tendido de lado, con el casco rodado a un costado. */
-      g.fillStyle = "rgba(0,0,0,0.35)"; g.beginPath(); g.ellipse(0, 6, 20, 7, 0, 0, Math.PI * 2); g.fill();
-      g.fillStyle = "#2a2a30"; g.fillRect(-20, 0, 7, 5); g.fillRect(-20, 6, 7, 5);
-      g.fillStyle = col; g.strokeStyle = "rgba(0,0,0,0.55)"; g.lineWidth = 2;
-      g.beginPath(); g.roundRect(-14, -3, 22, 15, 5); g.fill(); g.stroke();
-      g.fillStyle = piel; g.beginPath(); g.arc(13, 4, 6.5, 0, Math.PI * 2); g.fill(); g.stroke();
-      g.strokeStyle = "#1a1a1a"; g.lineWidth = 1.4;
-      g.beginPath(); g.moveTo(12, 1); g.lineTo(15, 4); g.moveTo(15, 1); g.lineTo(12, 4); g.stroke();
-      g.fillStyle = "#f5c350"; g.save(); g.translate(22, -6); g.rotate(0.9);
-      g.beginPath(); g.arc(0, 0, 6, Math.PI, 0); g.closePath(); g.fill(); g.restore();
-      g.restore();
-      return;
-    }
-    const pierna = op.mueve ? Math.sin(fase) * 3 : 0;
-    if (!op.fantasma) { g.fillStyle = "rgba(0,0,0,0.35)"; g.beginPath(); g.ellipse(0, 15, 11, 4, 0, 0, Math.PI * 2); g.fill(); }
-    g.scale(d, 1);
-    if (op.fantasma) {
-      g.fillStyle = col; g.beginPath(); g.moveTo(-9, 4);
-      for (let k = 0; k <= 4; k++) g.lineTo(-9 + k * 4.5, 13 + (k % 2 ? -3 : 1) + Math.sin(performance.now() / 200 + k) * 1.2);
-      g.lineTo(9, 4); g.closePath(); g.fill();
-    } else {
-      /* Botas. */
-      g.fillStyle = "#2a2a30";
-      g.beginPath(); g.roundRect(-7, 8 + pierna, 6, 7, 2); g.fill();
-      g.beginPath(); g.roundRect(1, 8 - pierna, 6, 7, 2); g.fill();
-    }
-    /* Overol: el color de quien juega, con tirantes y bolsillo. */
-    g.fillStyle = col; g.strokeStyle = "rgba(0,0,0,0.5)"; g.lineWidth = 1.8;
-    g.beginPath(); g.roundRect(-9, -3, 18, 13, 4); g.fill(); g.stroke();
-    g.strokeStyle = "rgba(0,0,0,0.35)"; g.lineWidth = 1.5;
-    g.beginPath(); g.moveTo(-5, -3); g.lineTo(-5, 3); g.moveTo(5, -3); g.lineTo(5, 3); g.stroke();
-    g.fillStyle = "rgba(255,255,255,0.22)"; g.fillRect(-4, 3, 8, 4);
-    /* Brazo con el pico al hombro. */
-    g.strokeStyle = "#6b4a2b"; g.lineWidth = 2.2;
-    g.beginPath(); g.moveTo(9, 6); g.lineTo(14, -10); g.stroke();
-    g.strokeStyle = "#9aa4ad"; g.lineWidth = 2.4;
-    g.beginPath(); g.moveTo(9, -11); g.quadraticCurveTo(14, -14, 19, -9); g.stroke();
-    g.fillStyle = piel; g.beginPath(); g.arc(9.5, 5, 2.6, 0, Math.PI * 2); g.fill();
-    /* Cabeza. */
-    g.fillStyle = piel; g.strokeStyle = "rgba(0,0,0,0.45)"; g.lineWidth = 1.5;
-    g.beginPath(); g.arc(0, -10, 7.5, 0, Math.PI * 2); g.fill(); g.stroke();
-    g.fillStyle = "#1a1a1a";
-    g.beginPath(); g.arc(2.2, -10, 1.3, 0, Math.PI * 2); g.arc(5.6, -10, 1.3, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = "rgba(0,0,0,0.55)"; g.lineWidth = 1.1;
-    g.beginPath(); g.arc(4, -7.6, 1.8, 0.2, Math.PI - 0.2); g.stroke();
-    /* Casco con linterna. */
-    g.fillStyle = "#f5c350"; g.strokeStyle = "#8a6a1c"; g.lineWidth = 1.5;
-    g.beginPath(); g.arc(0, -13, 8.5, Math.PI, 0); g.closePath(); g.fill(); g.stroke();
-    g.fillRect(-10, -14, 20, 2.6);
-    g.fillStyle = "#fff8d0"; g.beginPath(); g.arc(6.5, -17, 2.6, 0, Math.PI * 2); g.fill();
-    g.restore();
-    if (op.nombre) {
-      g.font = "700 11px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "bottom";
-      g.lineWidth = 3; g.strokeStyle = "rgba(0,0,0,0.75)"; g.strokeText(op.nombre, x, y - 26);
-      g.fillStyle = op.rojo ? "#ff6b5c" : "#fff"; g.fillText(op.nombre, x, y - 26);
-    }
-  }
-  function pintaGente(t) {
-    if (est.etapa === "reparto") return;
-    const R = radioVista(), todo = veTodo();
+  /* Los mineros que se ven ahora, como los describe el contrato de `topo-personajes.js`. */
+  function gente() {
+    if (est.etapa === "reparto") return [];
+    const R = radioVista(), todo = veTodo(), out = [];
     for (const c of cuerpos()) {
-      if (todo || seVeTp(yo.x, yo.y, c.x, c.y, R)) minero(c.x, c.y, color(c.uid), 1, 0, { cuerpo: true, k: asiento(c.uid) });
+      if (todo || seVeTp(yo.x, yo.y, c.x, c.y, R)) out.push({ x: c.x, y: c.y, dir: "e", anim: "cuerpo", desde: 0, color: asiento(c.uid) });
     }
-    const lista = [];
+    const persona = (u, x, y, d, m, fan, tn) => ({
+      x, y, dir: d < 0 ? "o" : "e", anim: tn ? "tunel" : fan ? "fantasma" : m ? "camina" : "quieto", desde: 0,
+      color: asiento(u), yo: u === uid, nombre: tn ? "" : u === uid ? "Tú" : (jugador(u) || {}).nombre || "?"
+    });
     for (const [u, o] of otros) {
       if (!esJugador(u)) continue;
       const fan = o.g || !est.vivos[u];
       if (fan && !todo) continue;
       if (o.tn && !(todo || (miRol() === "topo" && vivo()))) continue;
       if (!todo && !seVeTp(yo.x, yo.y, o.x, o.y, R)) continue;
-      lista.push({ u, x: o.x, y: o.y, d: o.d, f: o.fase || 0, m: o.m, fan, tn: o.tn });
+      out.push(persona(u, o.x, o.y, o.d, o.m, fan, o.tn));
     }
-    if (!ctx.mirando && esJugador(uid) && !est.fuera[uid] && yo.colocado) lista.push({ u: uid, x: yo.x, y: yo.y, d: yo.d, f: yo.fase, m: yo.m, fan: !vivo(), tn: yo.tun >= 0 });
-    lista.sort((a, b) => a.y - b.y);
-    for (const q of lista) {
-      if (q.tn) {
-        g.save(); g.globalAlpha = 0.6; g.fillStyle = color(q.u); g.beginPath(); g.arc(q.x, q.y, 6, 0, Math.PI * 2); g.fill(); g.restore();
-        continue;
-      }
-      minero(q.x, q.y, color(q.u), q.d, q.f, { k: asiento(q.u), fantasma: q.fan, mueve: q.m, nombre: q.u === uid ? "Tú" : (jugador(q.u) || {}).nombre || "?" });
-    }
+    if (!ctx.mirando && esJugador(uid) && !est.fuera[uid] && yo.colocado) out.push(persona(uid, yo.x, yo.y, yo.d, yo.m, !vivo(), yo.tun >= 0));
+    return out;
   }
   function pintaNiebla(C, R) {
     const W = niebla.width, Hh = niebla.height;
@@ -870,21 +725,13 @@ export function crearTopo(ctx) {
   }
   function pintaMinimapa() {
     if (mini.hidden) mini.hidden = false;
-    const T = TP_TILE, M = TP_MAPA, w = Math.min(ancho - 24, 560), h = w * M.h / M.w;
+    const M = TP_PLANTA, w = Math.min(ancho - 24, 560), h = w * M.h / M.w;
     if (mini.width !== Math.round(w * dpr)) { mini.width = Math.round(w * dpr); mini.height = Math.round(h * dpr); mini.style.width = w + "px"; mini.style.height = h + "px"; }
-    const k = mini.width / (M.w * T), c = mini.getContext("2d");
-    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = "rgba(6,10,14,0.92)"; c.fillRect(0, 0, mini.width, mini.height);
-    c.setTransform(k, 0, 0, k, 0, 0);
-    c.fillStyle = "#2a3a44"; for (const [x, y, ww, hh] of M.pasillos) c.fillRect(x * T, y * T, ww * T, hh * T);
-    for (const s of M.salas) { c.fillStyle = "#30505e"; c.fillRect(s.x * T, s.y * T, s.w * T, s.h * T); }
-    c.textAlign = "center"; c.textBaseline = "middle"; c.font = `700 ${Math.round(34)}px system-ui, sans-serif`; c.fillStyle = "rgba(255,255,255,0.75)";
-    for (const s of M.salas) c.fillText(s.n, (s.x + s.w / 2) * T, (s.y + s.h / 2) * T);
-    for (const i of pendientes()) { const p0 = pxTp(M.estaciones[i]); c.fillStyle = "#f5c350"; c.beginPath(); c.arc(p0.x, p0.y, 14, 0, Math.PI * 2); c.fill(); }
-    const B = est.sabotaje;
-    const rojo = o => { const p0 = pxTp(o); c.fillStyle = "#ff5a50"; c.beginPath(); c.arc(p0.x, p0.y, 18, 0, Math.PI * 2); c.fill(); };
-    if (B && B.tipo === "luces") rojo(M.luces);
-    if (B && B.tipo === "gen") M.paneles.forEach((pn, i) => { if (!B.paneles[i]) rojo(pn); });
-    if (juego() && yo.colocado) { c.fillStyle = color(uid); c.strokeStyle = "#fff"; c.lineWidth = 8; c.beginPath(); c.arc(yo.x, yo.y, 22, 0, Math.PI * 2); c.fill(); c.stroke(); }
+    if (!escenario) return;
+    escenario.minimapa(mini, {
+      yo: juego() && yo.colocado ? { x: yo.x, y: yo.y, color: color(uid) } : null,
+      pendientes: pendientes(), sabotaje: est.sabotaje
+    });
   }
 
   /* ---------- el HUD ---------- */
@@ -928,7 +775,7 @@ export function crearTopo(ctx) {
   function pintaLugar() {
     if (!juego() || !yo.colocado || est.etapa !== "juego") { pon("lugar", ""); return; }
     const s = TP_MAPA.salas[salaEnTp(yo.x, yo.y)];
-    pon("lugar", yo.tun >= 0 ? "🕳️ En el túnel" : esc(s ? s.i + " " + s.n : "Pasillo"));
+    pon("lugar", yo.tun >= 0 ? "🕳️ En el túnel" : esc(s ? s.icono + " " + s.n : "Pasillo"));
   }
   function pintaBotones() {
     if (!juego() || est.etapa !== "juego") { pon("botones", verMapa ? "" : ""); return; }

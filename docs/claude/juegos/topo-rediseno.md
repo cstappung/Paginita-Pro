@@ -1,6 +1,6 @@
 # El Topo — rediseño completo (contrato entre equipos)
 
-Estado: **propuesta, esperando el visto bueno de Pía** (15 dic 2026).
+Estado: **aprobado por Pía el 15 dic 2026**; esqueleto listo en `claude/topo-rediseno`.
 Lo leen los tres equipos (personajes y animaciones, mapa, jugabilidad)
 **antes de su primer cambio** y cada vez que otro equipo avise que lo
 cambió. Las notas técnicas del juego actual siguen en `topo.md`: lo que
@@ -297,8 +297,9 @@ esc.capas(vista, t, info) → {
   luces: [{ x, y, r, color }]    // para la niebla y el apagón
 }
 //  vista = { x0, y0, x1, y1 } en px de mundo (solo pinta lo visible)
-//  info  = { apagon, cerradas: Set, pendientes: [idx estación], topo: bool }
-esc.minimapa(canvas, { yo, pendientes, sabotaje, vistas: Set de salas })
+//  info  = { apagon, cerradas: Set, pendientes: [idx estación], topo: bool,
+//            tunel: idx de madriguera o -1, sabotaje: est.sabotaje }
+esc.minimapa(canvas, { yo: { x, y, color }, pendientes, sabotaje, vistas: Set de salas })
 ```
 
 La pantalla junta `ordenables` del escenario con un `{ y, pinta }` por
@@ -372,3 +373,9 @@ de 4): `{x, y, d, dr, a, m, g, tn, tr}`. Ojo: la clave `y` de tipo
 ## Bitácora
 
 - 15 dic 2026 · plan: documento creado; espera aprobación de Pía.
+- 15 dic 2026 · plan: Pía aprobó el plan completo (con sabotajes nuevos y cámaras).
+- 15 dic 2026 · esqueleto: archivos de §8 creados con el dibujo de antes
+  detrás de las interfaces; `topo-planta.js` es la planta vieja en el
+  formato nuevo (rejilla generada). El botón de emergencia va en
+  `ordenables` justo tras la mesa sobre la que está. `TP_RADIO` sigue en
+  11 hasta que Mapa y Jugabilidad lo suban a 12 juntos.

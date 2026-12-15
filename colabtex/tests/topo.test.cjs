@@ -8,7 +8,8 @@ const code=fs.readFileSync('src/juegos/motor.js','utf8').replace(/\bexport\s+/g,
 const context={crypto:require('node:crypto').webcrypto,TextEncoder,setTimeout};vm.createContext(context);
 vm.runInContext(code+';Object.assign(this,{pkTp,llaveTp,llaveRepTp,porTp,abrePorTp,vectorTp,TP_T,TP_L,TP_ESTACIONES,TP_MAX_JUGADAS});',context);
 const {reducir,meToca,progreso,ganoEn,compromiso,pkTp,llaveTp,llaveRepTp,mezclaPr,quitaPr,rolTp,censoTp,mascaraTp,pksTp,porTp,abrePorTp,auditaTopo,jugadoresDe,TP_T,TP_L,TP_ESTACIONES}=context;
-const mapa=fs.readFileSync('src/juegos/topo-mapa.js','utf8').replace(/\bexport\s+/g,'');
+/* La planta (datos) va antes de la geometría que la lee; el import se quita. */
+const mapa=(fs.readFileSync('src/juegos/topo-planta.js','utf8')+'\n'+fs.readFileSync('src/juegos/topo-mapa.js','utf8').replace(/^import .*$/m,'')).replace(/\bexport\s+/g,'');
 const cm={};vm.createContext(cm);vm.runInContext(mapa+';Object.assign(this,{TP_MAPA,TP_TILE,libreTp,pxTp,salaEnTp,mueveTp,seVeTp,vistaTp,salidaTp});',cm);
 const J=x=>JSON.parse(JSON.stringify(x));
 const nombres='abcdefghij'.split('');
