@@ -132,8 +132,15 @@ Rush's ghost) and Frontera plays with the `INVITADO` user.
   `localStorage` only), with the guest's chosen name.
 **On a phone the tabs are a bottom bar** in the menu views (`html[data-vista]`,
 set by `render()`): icon plus a short label (`.tab-c`, «Ranking»), fixed above
-the safe area, with the ⚑ report button lifted above it. In a room or a club
-game they are hidden — those screens have their own «volver».
+the safe area. In a room or a club game they are hidden — those screens
+have their own «volver». **Five tabs, not eight, and nothing floats over
+the cards** (`juegos/mas-movil.js`): Logros, Casino, Sobres and Mercado
+hide from the bar (CSS) and go into the «Más» sheet with the general chat
+and the ⚑ (the bubble and the ⚑ used to cover the ▶ of the right-hand
+cards). The sheet clones each hidden `#tab…` icon and calls its `click()`.
+Outside the menu views the chat bubble is the only floating button and
+opens the same sheet without sections (`alBurbuja` in rieles.js). PC is
+unchanged. `tests/mas-movil.test.cjs`.
 
 **On a phone the header is two rows** (≤ 600 px): logo and buttons on top,
 the site sections (scrolling sideways) and the 🌐 language selector below.
