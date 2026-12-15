@@ -40,6 +40,16 @@ const VERBO = { escribe: "Escribir", dibuja: "Dibujar", adivina: "Adivinar", cop
    hace volar al verlas llegar. */
 const REACCIONES = ["😂", "😍", "😮", "🔥", "💀", "👏"];
 const REAC_CADA_MS = 900, REAC_TOPE = 40;
+const CORA = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.4-4.5-9.3-9C1.3 8 3.5 4.5 7 4.5c2 0 3.6 1.1 5 2.9 1.4-1.8 3-2.9 5-2.9 3.5 0 5.7 3.5 4.3 7-1.9 4.5-9.3 9-9.3 9z" fill="currentColor"/></svg>`;
+/* Sube la vista hasta `el` si quedó fuera (arriba, o muy abajo). */
+function alaVista(el, donde = "start") {
+  if (!el || !el.getBoundingClientRect) return;
+  const r = el.getBoundingClientRect(), alto = window.innerHeight || 800;
+  if (r.top >= 0 && r.top < alto * .35 && donde === "start") return;
+  if (donde !== "start" && r.top >= 60 && r.bottom <= alto) return;
+  const suave = !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  try { el.scrollIntoView({ block: donde, behavior: suave ? "smooth" : "auto" }); } catch (e) { el.scrollIntoView(); }
+}
 const ICONO = { escribe: "✍️", dibuja: "🖍️", adivina: "🤔", copia: "🧠", capa: "🧩", cuadro: "🎞️" };
 
 export function crearGarabato(ctx) {
@@ -52,7 +62,7 @@ export function crearGarabato(ctx) {
      último que se mandó (para no mandarlo dos veces). */
   let trabajo = { clave: "", lienzo: null, texto: "", enviado: "", enviando: false, fallo: "" };
   let votando = false, verAlbum = 0, peli = { urls: [], i: 0 };
-  let hiloVisto = "", parar = null;
+  let hiloVisto = "", parar = null, ticVisto = -1, fiestaVista = false;
   /* Reacciones: la última jugada ya vista (para hacer volar solo las nuevas)
      y cuántas lancé yo en este cuaderno. */
   let reacVista = null, reacMia = { a: -1, n: 0, t: 0 };
@@ -156,8 +166,9 @@ export function crearGarabato(ctx) {
     }
     if (tipo === "adivina") {
       const img = prev ? imagenDe(al, k - 1) : "";
+      const de = prev ? jugadorDe(prev.uid) : null;
       return `<b>¿Qué es esto?</b> Escribe lo que crees que dibujaron.
-        ${img ? `<img class="jg-gb-modelo" src="${img}" alt="El dibujo que te llegó">` : nada("No dibujaron nada: inventa una frase.")}`;
+        ${img ? `<figure class="jg-gb-modelo-fig"><img class="jg-gb-modelo" src="${img}" alt="El dibujo que te llegó">${de ? `<figcaption style="--c:${esc(de.color || "#888")}"><span class="jg-con-marco">${ctx.avatar ? ctx.avatar(de, 20) : ""}</span>Lo dibujó <b translate="no">${esc(nombreDe(de.uid))}</b>${est.variante === "ciegas" ? " a ciegas 🙈" : ""}</figcaption>` : ""}</figure>` : nada("No dibujaron nada: inventa una frase.")}`;
     }
     if (tipo === "dibuja") {
       if (k === 0 && al.frase) return `<b>${v === "obra" ? "Tu obra maestra" : "Dibuja esto"}:</b>${cita(al.frase)}`;
@@ -251,17 +262,17 @@ export function crearGarabato(ctx) {
   function entradaHtml(al, i, { votable = false, mio = null, final = false, numero = true, nueva = false } = {}) {
     const e = al.entradas[i];
     const j = jugadorDe(e.uid) || { color: "#888" };
-    const quien = `<span class="jg-gb-quien" style="--c:${esc(j.color || "#888")}"><span class="jg-con-marco">${ctx.avatar ? ctx.avatar(j, 22) : ""}</span><b translate="no">${esc(nombreDe(e.uid))}</b>${numero ? `<small>${VERBO[e.t] ? VERBO[e.t].toLowerCase() : ""}</small>` : ""}</span>`;
+    const quien = `<span class="jg-gb-quien" style="--c:${esc(j.color || "#888")}"><span class="jg-con-marco">${ctx.avatar ? ctx.avatar(j, 22) : ""}</span><b translate="no">${esc(nombreDe(e.uid))}</b>${numero ? `<small>${VERBO[e.t] ? VERBO[e.t].toLowerCase() : ""}${est.variante === "ciegas" && e.d ? " · 🙈 a ciegas" : ""}</small>` : ""}</span>`;
     let cuerpo;
     if (e.vacio) cuerpo = `<div class="jg-gb-nada">${esDibujoGarabato(e.t) ? "No dibujó nada" : "No escribió nada"}</div>`;
     else if (e.d && nueva) cuerpo = `<canvas class="jg-gb-dib jg-gb-replay" width="800" height="600" data-al="${al.a}" data-i="${i}" aria-label="Dibujo de ${esc(nombreDe(e.uid))}"></canvas>`;
     else if (e.d) {
       const url = imagenDe(al, i);
       cuerpo = `<img class="jg-gb-dib" src="${url}" alt="Dibujo de ${esc(nombreDe(e.uid))}">${final ? `<a class="jg-gb-baja" href="${url}" download="garabato.png" title="Guardar el dibujo">⬇</a>` : ""}`;
-    } else cuerpo = `<div class="jg-gb-burbuja" translate="no">${esc(e.x)}</div>`;
+    } else cuerpo = nueva ? `<div class="jg-gb-burbuja tipea" translate="no" data-x="${esc(e.x)}"><span></span><i class="jg-gb-cursor"></i></div>` : `<div class="jg-gb-burbuja" translate="no">${esc(e.x)}</div>`;
     const votos = (al.votos || {})[i] || 0;
     const corazon = votable && !e.vacio && e.uid !== uid
-      ? `<button class="jg-gb-cora${mio ? " sel" : ""}" data-voto="${al.a}.${i}" title="Mi favorito" ${mio !== null && !mio ? "disabled" : ""}>❤</button>` : "";
+      ? `<button class="jg-gb-cora${mio ? " sel" : ""}" data-voto="${al.a}.${i}" title="Mi favorito" aria-label="Mi favorito" ${mio !== null && !mio ? "disabled" : ""}>${CORA}</button>` : "";
     return `<div class="jg-gb-entrada ${e.d ? "es-dib" : "es-txt"}${e.uid === uid ? " mia" : ""}${nueva ? " nueva" : ""}">${quien}<div class="jg-gb-cuerpo">${cuerpo}${corazon}${final && votos ? `<span class="jg-gb-votos">❤ ${votos}</span>` : ""}</div></div>`;
   }
 
@@ -298,7 +309,8 @@ export function crearGarabato(ctx) {
       const al = est.albumes[est.a];
       cab = cabeAlbum(al) + `<div class="jg-gb-cuenta">Cuaderno ${est.a + 1} de ${est.vitrinas}</div>`;
       const lista = al.entradas.slice(0, hasta).map((e, i) => entradaHtml(al, i, { votable: puedo || !!miVoto, mio: miVoto ? miVoto.i === i : null, nueva: i === hasta - 1 && !visto })).join("");
-      cuerpo = (v === "animacion" ? peliHtml(al, hasta) : "") + `<div class="jg-gb-hilo${v === "animacion" ? " cuadros" : ""}" id="gbHilo">${lista}</div>`;
+      const tapa = hasta === 0 ? `<div class="jg-gb-tapa" style="--c:${esc((jugadorDe(al.uid) || {}).color || "#888")}"><span class="jg-gb-tapa-cuad">📒</span><b>${al.uid === uid ? "Tu cuaderno" : `El cuaderno de <span translate="no">${esc(nombreDe(al.uid))}</span>`}</b><small>Se abre en un momento…</small></div>` : "";
+      cuerpo = tapa + (v === "animacion" ? peliHtml(al, hasta) : "") + `<div class="jg-gb-hilo${v === "animacion" ? " cuadros" : ""}" id="gbHilo">${lista}</div>`;
     }
     let abajo;
     if (!visto) abajo = `<div class="jg-gb-aviso">Mirando… cuando se vea todo podrás darle ❤ a tu favorito.</div>`;
@@ -306,7 +318,9 @@ export function crearGarabato(ctx) {
     else if (miVoto) abajo = `<div class="jg-gb-aviso">${miVoto.i < 0 ? "Pasaste en este cuaderno." : "❤ Ya elegiste tu favorito."} Esperando a los demás…</div>`;
     else abajo = `<div class="jg-gb-aviso">Toca ❤ en tu parte favorita${v === "obra" ? "" : " de este cuaderno"} (no vale lo tuyo). <button class="jg-gb-mini" data-voto="pasa">Paso</button></div>`;
     const reac = `<div class="jg-gb-reac" role="group" aria-label="Reaccionar">${REACCIONES.map(e => `<button type="button" data-reac="${e}" title="Reaccionar ${e}">${e}</button>`).join("")}</div>`;
+    const ultima = v === "obra" ? (est.albumes[hasta - 1] || {}).entradas?.[0] : est.albumes[est.a].entradas[hasta - 1];
     return {
+      sonido: visto ? null : () => suena(hasta === 0 ? "cubilete" : ultima && ultima.d ? "lanza" : "carta"),
       firma: ["album", est.a, hasta, visto, miVoto ? miVoto.w + "." + miVoto.i : "", ya, voy, soy(), votando].join("|"),
       html: `<div class="jg-gb-vitrina">${cab}${cuerpo}${reac}${abajo}<div class="jg-gb-faltan">${visto ? `${ya} de ${voy} ya eligieron` : `${hasta} de ${entradasVitrina()}`}</div></div>`,
       despues: el => {
@@ -316,17 +330,61 @@ export function crearGarabato(ctx) {
           const capas = e.t === "capa" ? al.entradas.slice(1, i + 1).filter(x => x.d && !x.vacio).map(x => x.d) : [e.d];
           parar = reproduceGarabato(c, capas, est.variante === "animacion" ? 650 : 2200);
         }
-        const h = el.querySelector("#gbHilo");
-        if (h && hiloVisto !== est.a + "." + hasta) { hiloVisto = est.a + "." + hasta; h.scrollTop = h.scrollHeight; }
+        const tb = el.querySelector(".jg-gb-burbuja.tipea");
+        if (tb) parar = tipea(tb);
+        if (hiloVisto !== est.a + "." + hasta) {
+          const primera = hiloVisto.split(".")[0] !== String(est.a);
+          hiloVisto = est.a + "." + hasta;
+          const nueva = el.querySelector(".jg-gb-entrada.nueva");
+          if (primera) alaVista(el.firstElementChild);
+          else if (nueva) alaVista(nueva, "nearest");
+        }
       },
-      sonido: () => suena(hasta <= 1 ? "reparte" : "clic")
     };
   }
 
+  /* Lo más querido de la partida: la entrada (de un tipo) con más ❤. */
+  function masQuerida(cond) {
+    let mejor = null;
+    for (const al of est.albumes) al.entradas.forEach((e, i) => {
+      const v = (al.votos || {})[i] || 0;
+      if (v > 0 && !e.vacio && cond(e) && (!mejor || v > mejor.v)) mejor = { al, i, e, v };
+    });
+    return mejor;
+  }
+  /* El cuaderno cuya frase más cambió entre la primera y la última. */
+  function masDescompuesta() {
+    if (!["clasico", "frase", "alreves", "ciegas", "relampago"].includes(est.variante)) return null;
+    const palabras = t => new Set(String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/[^a-zñ0-9]+/).filter(w => w.length > 2));
+    let mejor = null;
+    for (const al of est.albumes) {
+      const textos = al.entradas.filter(e => e.x && !e.vacio).map(e => e.x);
+      const ini = al.frase || textos[0], fin = textos[textos.length - 1];
+      if (!ini || !fin || ini === fin || textos.length < (al.frase ? 1 : 2)) continue;
+      const A = palabras(ini), B = palabras(fin);
+      const comun = [...A].filter(w => B.has(w)).length, union = new Set([...A, ...B]).size || 1;
+      const d = 1 - comun / union;
+      if (!mejor || d > mejor.d) mejor = { al, ini, fin, d };
+    }
+    return mejor;
+  }
+  function premiosHtml() {
+    const out = [];
+    const dib = masQuerida(e => !!e.d), txt = masQuerida(e => !!e.x), des = masDescompuesta();
+    const quien = u => `<b translate="no">${esc(nombreDe(u))}</b>`;
+    if (dib) out.push(`<div class="jg-gb-premio"><i>🖼️</i><span>Dibujo más querido</span><img src="${imagenDe(dib.al, dib.i)}" alt=""><small>${quien(dib.e.uid)} · ❤ ${dib.v}</small></div>`);
+    if (txt) out.push(`<div class="jg-gb-premio"><i>✍️</i><span>Frase más querida</span><q translate="no">${esc(txt.e.x)}</q><small>${quien(txt.e.uid)} · ❤ ${txt.v}</small></div>`);
+    if (des) out.push(`<div class="jg-gb-premio"><i>🌀</i><span>La que más se descompuso</span><q translate="no">${esc(des.ini)}</q><em>↓</em><q translate="no">${esc(des.fin)}</q></div>`);
+    return out.length ? `<div class="jg-gb-premios">${out.join("")}</div>` : "";
+  }
+
   function final() {
-    const orden = est.jugadores.slice().sort((x, y) => (est.corazones[y.uid] || 0) - (est.corazones[x.uid] || 0));
-    const podio = orden.slice(0, 3).map((j, i) => `<div class="jg-gb-podio-p p${i + 1}" style="--c:${esc(j.color || "#888")}">
-      <span class="jg-con-marco">${ctx.avatar ? ctx.avatar(j, i ? 40 : 54) : ""}</span><b translate="no">${esc(nombreDe(j.uid))}</b><span>❤ ${est.corazones[j.uid] || 0}</span><i>${i + 1}</i></div>`).join("");
+    const cor = u => est.corazones[u] || 0;
+    const orden = est.jugadores.slice().sort((x, y) => cor(y.uid) - cor(x.uid));
+    /* Con empate se comparte el lugar: 1, 1, 3… */
+    const lugar = j => 1 + orden.filter(o => cor(o.uid) > cor(j.uid)).length;
+    const podio = orden.slice(0, 3).map(j => { const l = lugar(j); return `<div class="jg-gb-podio-p p${l}" style="--c:${esc(j.color || "#888")}">
+      <span class="jg-con-marco">${ctx.avatar ? ctx.avatar(j, l === 1 ? 54 : 40) : ""}</span><b translate="no">${esc(nombreDe(j.uid))}</b><span>❤ ${cor(j.uid)}</span><i>${l}</i></div>`; }).join("");
     const albumes = est.albumes.filter(al => al.entradas.length);
     if (verAlbum >= albumes.length) verAlbum = 0;
     const al = albumes[verAlbum];
@@ -335,13 +393,50 @@ export function crearGarabato(ctx) {
     else if (al) ver = `<div class="jg-gb-tabs">${albumes.map((a, i) => `<button class="jg-gb-tab${i === verAlbum ? " sel" : ""}" data-ver="${i}" translate="no">${esc(nombreDe(a.uid))}</button>`).join("")}</div>
       <div class="jg-gb-cab-fila">${cabeAlbum(al)}<button class="jg-gb-mini" data-lamina="${verAlbum}" title="Guardar el cuaderno entero como imagen">⬇ Guardar el cuaderno</button></div>${est.variante === "animacion" ? peliHtml(al, al.entradas.length) : ""}
       <div class="jg-gb-hilo abierto${est.variante === "animacion" ? " cuadros" : ""}">${al.entradas.map((e, i) => entradaHtml(al, i, { final: true })).join("")}</div>`;
+    const hayCor = orden.some(j => cor(j.uid));
+    const g = est.ganador ? jugadorDe(est.ganador) : null;
+    const suya = g ? masQuerida(e => e.uid === g.uid) : null;
+    const empatados = !g && hayCor ? orden.filter(j => lugar(j) === 1) : [];
+    let cabeza = "";
+    if (est.motivo === "abandono") cabeza = `<div class="jg-gb-aviso">La partida terminó porque se fue demasiada gente.</div>`;
+    else if (g) cabeza = `<div class="jg-gb-gana" style="--c:${esc(g.color || "#888")}"><span class="jg-con-marco">${ctx.avatar ? ctx.avatar(g, 64) : ""}</span>
+        <div><small>${g.uid === uid ? "¡Ganaste!" : "Gana la partida"}</small><b translate="no">${esc(nombreDe(g.uid))}</b><span>con ❤ ${cor(g.uid)}</span></div>
+        ${suya ? (suya.e.d ? `<img src="${imagenDe(suya.al, suya.i)}" alt="Su parte más querida" title="Su parte más querida">` : `<q translate="no" title="Su parte más querida">${esc(suya.e.x)}</q>`) : ""}</div>`;
+    else if (empatados.length) cabeza = `<div class="jg-gb-gana empate"><div><small>Empate</small><b translate="no">${empatados.map(j => esc(nombreDe(j.uid))).join(" y ")}</b><span>con ❤ ${cor(empatados[0].uid)} cada uno</span></div></div>`;
     return {
       firma: ["fin", verAlbum, albumes.length, est.ganador].join("|"),
       html: `<div class="jg-gb-final">
-        ${est.motivo === "abandono" || !orden.some(j => est.corazones[j.uid]) ? "" : `<div class="jg-gb-podio">${podio}</div>`}
+        ${cabeza}
+        ${est.motivo === "abandono" || !hayCor ? "" : `<div class="jg-gb-podio">${podio}</div>`}
+        ${est.motivo === "abandono" ? "" : premiosHtml()}
         ${albumes.length ? `<div class="jg-gb-cuenta">📚 Los cuadernos de la partida</div>${ver}` : `<div class="jg-gb-aviso">La partida terminó antes de llenar los cuadernos.</div>`}
-      </div>`
+      </div>`,
+      despues: el => {
+        if (fiestaVista) return;
+        fiestaVista = true;
+        alaVista(el.firstElementChild);
+        if (est.motivo !== "abandono" && hayCor) { confeti(); suena(g && g.uid === uid ? "gana" : "capta", 5); }
+      }
     };
+  }
+
+  /* Confeti de papelitos sobre la mesa. */
+  function confeti() {
+    const capa = host && host.querySelector("#gbVuelan");
+    if (!capa || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+    const colores = ["#ff5d8f", "#ffd166", "#06d6a0", "#118ab2", "#8e24aa", "#ff8a3d"];
+    for (let i = 0; i < 70; i++) {
+      const c = document.createElement("i");
+      c.className = "jg-gb-confeti";
+      c.style.left = Math.random() * 100 + "%";
+      c.style.background = colores[i % colores.length];
+      c.style.setProperty("--d", (Math.random() * 720 - 360) + "deg");
+      c.style.setProperty("--x", (Math.random() * 120 - 60) + "px");
+      c.style.animationDelay = Math.random() * .8 + "s";
+      c.style.animationDuration = 2.2 + Math.random() * 1.6 + "s";
+      capa.appendChild(c);
+      setTimeout(() => c.remove(), 5000);
+    }
   }
 
   /* El cuaderno que pasa: de quién lo recibo y a quién le paso el mío. */
@@ -368,6 +463,21 @@ export function crearGarabato(ctx) {
     capa.appendChild(el);
     setTimeout(() => el.remove(), 2600);
     while (capa.children.length > 24) capa.firstChild.remove();
+  }
+  /* Escribe el texto de una burbuja letra a letra; devuelve cómo pararlo. */
+  function tipea(b) {
+    const x = b.getAttribute("data-x") || "", sp = b.querySelector("span");
+    const fin = () => { sp.textContent = x; b.classList.remove("tipea"); };
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) { fin(); return () => {}; }
+    const cada = Math.max(18, Math.min(55, 1400 / Math.max(1, x.length)));
+    let i = 0, vivo = true;
+    const t = setInterval(() => {
+      if (!vivo) return;
+      i = Math.min(x.length, i + 1);
+      sp.textContent = x.slice(0, i);
+      if (i >= x.length) { clearInterval(t); fin(); }
+    }, cada);
+    return () => { vivo = false; clearInterval(t); fin(); };
   }
   function miraReacciones() {
     const js = jugadasDe(p);
@@ -419,14 +529,15 @@ export function crearGarabato(ctx) {
     else if (v === "pasa") pieza = { firma: "pasa|" + est.k, html: pasaHtml(), sonido: () => suena("reparte") };
     else if (v === "mirar" && soy()) {
       const al = miAlbum(), prev = anterior(al), img = prev ? imagenDe(al, est.k - 1) : "";
-      pieza = { firma: "mirar|" + est.k, html: `<div class="jg-gb-mirar"><b>🧠 Memoriza este dibujo: en unos segundos desaparece</b>${img ? `<img class="jg-gb-modelo grande" src="${img}" alt="El dibujo que hay que copiar">` : `<div class="jg-gb-nada">No dibujaron nada: tendrás que inventar.</div>`}<div class="jg-gb-barra-mirar" style="animation-duration:${Math.max(0, est.inicio + GB_MIRAR_MS - ahora())}ms"></div></div>` };
+      pieza = { firma: "mirar|" + est.k, html: `<div class="jg-gb-mirar"><b>🧠 Memoriza este dibujo: en unos segundos desaparece</b>${img ? `<img class="jg-gb-modelo grande" src="${img}" alt="El dibujo que hay que copiar">` : `<div class="jg-gb-nada">No dibujaron nada: tendrás que inventar.</div>`}<div class="jg-gb-barra-mirar" style="animation-duration:${Math.max(0, est.inicio + GB_MIRAR_MS - ahora())}ms"></div></div>`, despues: el => alaVista(el.firstElementChild) };
     } else if ((v === "paso" || v === "mirar") && soy()) {
       preparaTrabajo();
       pieza = { firma: "paso|" + est.k, html: pasoHtml(), despues: el => {
         const sitio = el.querySelector("#gbSitio");
         if (sitio && trabajo.lienzo) sitio.appendChild(trabajo.lienzo.el);
         const ta = el.querySelector("#gbTexto");
-        if (ta && !matchMedia("(pointer: coarse)").matches) ta.focus();
+        if (ta && !matchMedia("(pointer: coarse)").matches) ta.focus({ preventScroll: true });
+        alaVista(el.firstElementChild);
       }, sonido: () => suena("entra") };
     } else if (v === "paso" || v === "mirar") pieza = { firma: "mira|" + est.k, html: `<div class="jg-gb-portada"><div class="jg-gb-logo">${ICONO[est.tipo]} ${esc(VERBO[est.tipo])}</div><small>Paso ${est.k + 1} de ${est.pasos}. Verás todo cuando se abran los cuadernos.</small></div>` };
     else if (v === "album") pieza = vitrina();
@@ -454,6 +565,7 @@ export function crearGarabato(ctx) {
       const q = Math.max(0, Math.ceil((est.plazo - ahora()) / 1000));
       s = (esDibujoGarabato(est.tipo) ? "🖍️ " : "✍️ ") + q + " s";
       el.classList.toggle("urge", q <= 10);
+      if (q <= 5 && q > 0 && q !== ticVisto && v === "paso" && soy() && !(est.listosYa || []).includes(uid)) { ticVisto = q; suena("clic"); }
     } else if (v === "album" && todoVisto() && est.plazo) {
       const q = Math.max(0, Math.ceil((est.plazo - ahora()) / 1000));
       s = "❤ " + q + " s";

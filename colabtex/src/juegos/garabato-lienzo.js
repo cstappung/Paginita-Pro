@@ -18,13 +18,29 @@
  */
 import { GB_ANCHO, GB_ALTO, GB_PALETA, codificaTrazos, visibles, pintaTrazo, pintaCapa, lienzoNuevo, lienzoDeCapas } from "./garabato-trazos.js";
 
+/* Iconos propios, todos del mismo trazo, en vez de emojis sueltos. */
+const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const ICO = {
+  p: svg('<path d="M4 20l1.2-4.8L15.5 4.9a2 2 0 0 1 2.8 0l.8.8a2 2 0 0 1 0 2.8L8.8 18.8z"/><path d="M4 20l1.2-4.8 3.6 3.6z" class="punta"/>'),
+  e: svg('<path d="M9 20h11"/><path d="M4.6 14.6l9.2-9.2a2 2 0 0 1 2.8 0l2.9 2.9a2 2 0 0 1 0 2.8L12 18.6a2 2 0 0 1-1.4.6H8.4a2 2 0 0 1-1.4-.6l-2.4-2.4a1.4 1.4 0 0 1 0-1.6z"/><path d="M8.5 10.7l5.8 5.8"/>'),
+  f: svg('<path d="M4.5 10.5L11 4l7 7-6.5 6.5a2 2 0 0 1-2.8 0l-4.2-4.2a2 2 0 0 1 0-2.8z"/><path d="M4.5 11.5h13"/><path d="M20 14.5c.9 1.4 1.5 2.4 1.5 3.2a1.5 1.5 0 0 1-3 0c0-.8.6-1.8 1.5-3.2z" class="punta"/>'),
+  g: svg('<path d="M14.5 4.5l5 5"/><path d="M17 3a2.1 2.1 0 0 1 3 3l-2 2-3-3z" class="punta"/><path d="M15.5 8.5L7 17l-3 1 1-3 8.5-8.5"/>'),
+  l: svg('<path d="M5 19L19 5"/><circle cx="5" cy="19" r="1.6" class="punta"/><circle cx="19" cy="5" r="1.6" class="punta"/>'),
+  r: svg('<rect x="4" y="6" width="16" height="12" rx="1.5"/>'),
+  R: svg('<rect x="4" y="6" width="16" height="12" rx="1.5" class="punta"/>'),
+  o: svg('<ellipse cx="12" cy="12" rx="8.5" ry="6.5"/>'),
+  O: svg('<ellipse cx="12" cy="12" rx="8.5" ry="6.5" class="punta"/>'),
+  deshacer: svg('<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>'),
+  rehacer: svg('<path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>'),
+  borrar: svg('<path d="M4 7h16"/><path d="M9.5 7V4.5h5V7"/><path d="M6.5 7l1 12.5h9l1-12.5"/><path d="M10 11v5M14 11v5"/>')
+};
 const HERR = [
-  { h: "p", ico: "✏️", n: "Lápiz (B)" }, { h: "e", ico: "🧽", n: "Goma (E)" }, { h: "f", ico: "🪣", n: "Balde (F)" },
-  { h: "l", ico: "╱", n: "Línea (L)" }, { h: "r", ico: "▭", n: "Rectángulo" }, { h: "R", ico: "▬", n: "Rectángulo lleno" },
-  { h: "o", ico: "◯", n: "Elipse" }, { h: "O", ico: "⬤", n: "Elipse llena" }
+  { h: "p", n: "Lápiz (B)" }, { h: "e", n: "Goma (E)" }, { h: "f", n: "Balde (F)" }, { h: "g", n: "Gotero: toma un color del dibujo (I)" },
+  { h: "l", n: "Línea (L)" }, { h: "r", n: "Rectángulo (R)" }, { h: "R", n: "Rectángulo lleno" },
+  { h: "o", n: "Elipse (O)" }, { h: "O", n: "Elipse llena" }
 ];
 const GROSORES = [3, 6, 12, 22, 40];
-const TECLAS = { b: "p", e: "e", f: "f", l: "l" };
+const TECLAS = { b: "p", e: "e", f: "f", l: "l", i: "g", r: "r", o: "o" };
 
 /* `debajo`: códigos de capas fijas (Entre todos). `cebolla`: el cuadro
    anterior de la animación, tenue. `ciego`: no se ven los trazos.
@@ -35,19 +51,19 @@ export function crearLienzo({ debajo = [], cebolla = null, ciego = false, tinta 
   el.className = "jg-gb-editor" + (ciego ? " ciego" : "");
   el.innerHTML = `
     <div class="jg-gb-herr" role="toolbar" aria-label="Herramientas">
-      ${HERR.map(t => `<button type="button" class="jg-gb-h" data-h="${t.h}" title="${t.n}" aria-label="${t.n}">${t.ico}</button>`).join("")}
+      ${HERR.map(t => `<button type="button" class="jg-gb-h" data-h="${t.h}" title="${t.n}" aria-label="${t.n}">${ICO[t.h]}</button>`).join("")}
       <span class="jg-gb-sep"></span>
       ${GROSORES.map(w => `<button type="button" class="jg-gb-w" data-w="${w}" title="Grosor ${w}" aria-label="Grosor ${w}"><i style="--w:${Math.min(22, 2 + w * .55)}px"></i></button>`).join("")}
       <span class="jg-gb-sep"></span>
-      <button type="button" class="jg-gb-h" data-acc="deshacer" title="Deshacer (Ctrl+Z)" aria-label="Deshacer">↶</button>
-      <button type="button" class="jg-gb-h" data-acc="rehacer" title="Rehacer (Ctrl+Y)" aria-label="Rehacer">↷</button>
-      <button type="button" class="jg-gb-h" data-acc="borrar" title="Borrar todo" aria-label="Borrar todo">🗑️</button>
+      <button type="button" class="jg-gb-h" data-acc="deshacer" title="Deshacer (Ctrl+Z)" aria-label="Deshacer">${ICO.deshacer}</button>
+      <button type="button" class="jg-gb-h" data-acc="rehacer" title="Rehacer (Ctrl+Y)" aria-label="Rehacer">${ICO.rehacer}</button>
+      <button type="button" class="jg-gb-h" data-acc="borrar" title="Borrar todo" aria-label="Borrar todo">${ICO.borrar}</button>
     </div>
     <div class="jg-gb-hoja"><canvas width="${GB_ANCHO}" height="${GB_ALTO}"></canvas>${ciego ? `<div class="jg-gb-ciego-aviso">🙈 A ciegas: tus trazos no se ven</div>` : ""}</div>
     <div class="jg-gb-colores">
       ${GB_PALETA.map(c => `<button type="button" class="jg-gb-c" data-c="${c}" style="--c:${c}" title="${c}" aria-label="Color ${c}"></button>`).join("")}
       <label class="jg-gb-otro" title="Otro color"><input type="color" value="#ff5d8f" aria-label="Otro color"><span>🎨</span></label>
-      <div class="jg-gb-tinta" title="Tinta que queda"><i></i></div>
+      <div class="jg-gb-tinta-caja"><small>Tinta</small><div class="jg-gb-tinta" title="Tinta que queda"><i></i></div></div>
     </div>`;
   const vista = el.querySelector("canvas"), gv = vista.getContext("2d");
   const fondo = lienzoNuevo(), gf = fondo.getContext("2d");
@@ -72,6 +88,7 @@ export function crearLienzo({ debajo = [], cebolla = null, ciego = false, tinta 
     el.querySelector("[data-acc=deshacer]").disabled = !trazos.length;
     el.querySelector("[data-acc=rehacer]").disabled = !deshechos.length;
     el.style.setProperty("--gb-color", color);
+    el.querySelector(".jg-gb-otro").classList.toggle("sel", !GB_PALETA.includes(color));
   }
   function codigo() {
     if (codigoCache === null) codigoCache = codificaTrazos(visibles(trazos));
@@ -100,8 +117,11 @@ export function crearLienzo({ debajo = [], cebolla = null, ciego = false, tinta 
       }
     }
     if (cursor) {
+      /* El cursor muestra el grosor y el color con que se va a pintar. */
+      const r = herr === "f" || herr === "g" ? 6 : Math.max(3, grosor / 2);
       gv.save();
-      gv.beginPath(); gv.arc(cursor[0], cursor[1], Math.max(3, grosor / 2), 0, Math.PI * 2);
+      gv.beginPath(); gv.arc(cursor[0], cursor[1], r, 0, Math.PI * 2);
+      if (herr !== "g" && herr !== "e") { gv.globalAlpha = .35; gv.fillStyle = color; gv.fill(); gv.globalAlpha = 1; }
       gv.strokeStyle = "rgba(0,0,0,.55)"; gv.lineWidth = 1.5; gv.stroke();
       gv.strokeStyle = "rgba(255,255,255,.8)"; gv.lineWidth = .8; gv.stroke();
       gv.restore();
@@ -134,11 +154,20 @@ export function crearLienzo({ debajo = [], cebolla = null, ciego = false, tinta 
     return [Math.max(0, Math.min(GB_ANCHO, Math.round((ev.clientX - r.left) / r.width * GB_ANCHO))),
       Math.max(0, Math.min(GB_ALTO, Math.round((ev.clientY - r.top) / r.height * GB_ALTO)))];
   };
+  /* El gotero lee el color de lo que se ve (a ciegas, solo lo de abajo). */
+  function tomaColor(x, y) {
+    const c = cursor; cursor = null; compone();
+    const d = gv.getImageData(Math.min(GB_ANCHO - 1, x), Math.min(GB_ALTO - 1, y), 1, 1).data;
+    color = "#" + [d[0], d[1], d[2]].map(v => v.toString(16).padStart(2, "0")).join("");
+    herr = "p"; cursor = c; compone(); marcaBotones();
+    const inp = el.querySelector("input[type=color]"); if (inp) inp.value = color;
+  }
   function abajo(ev) {
     if (bloqueado || (ev.button !== undefined && ev.button > 0)) return;
     ev.preventDefault();
     const [x, y] = punto(ev);
     if (herr === "f") { agrega({ h: "f", c: color, w: 1, p: [x, y] }); compone(); return; }
+    if (herr === "g") { tomaColor(x, y); return; }
     try { vista.setPointerCapture(ev.pointerId); } catch (e) {}
     actual = { h: herr, c: herr === "e" ? "#000000" : color, w: herr === "R" || herr === "O" ? 1 : grosor, p: [x, y] };
     if (herr !== "p" && herr !== "e") actual.p.push(x, y);
