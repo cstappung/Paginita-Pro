@@ -45,6 +45,41 @@ const ARTE = {
     <g class="a-late" transform="translate(340 62)"><path d="M-20 -26 H20 V-6 A20 20 0 0 1 -20 -6 Z" fill="url(#c${u})"/><path d="M-20 -20 H-30 A10 10 0 0 0 -20 -2 M20 -20 H30 A10 10 0 0 1 20 -2" fill="none" stroke="#ffcf33" stroke-width="4"/>
       <rect x="-5" y="12" width="10" height="10" fill="#ffcf33"/><rect x="-15" y="22" width="30" height="7" rx="2" fill="#b8860b"/></g>`;
   },
+  /* El Lienzo: un mural de píxeles a medio pintar (un corazón, una
+     carita, franjas de colores) y la marca del píxel que se va a poner. */
+  lienzo: u => {
+    const P = ["#ffffff", "#e4e4e4", "#888888", "#222222", "#ffa7d1", "#e50000", "#e59500", "#a06a42", "#e5d900", "#94e044", "#02be01", "#00d3dd", "#0083c7", "#0000ea", "#cf6ee4", "#820080"];
+    const dib = [
+      "..........................",
+      "..55.55.......3333........",
+      ".5555555.....388883.......",
+      ".5555555....38388383......",
+      "..55555.....38888883......",
+      "...555......38388383......",
+      "....5........383383........",
+      ".............388883.......",
+      "..............3333........",
+      "..........................",
+      "ccccccccccccccccccccccc...",
+      "66666666666666666666......",
+      "888888888888888888........",
+      "aaaaaaaaaaaaaaa...........",
+      "cccccccccccc..............",
+      "eeeeeeeee.................",
+      ".........................."
+    ];
+    const T = 15, x0 = 5, y0 = 22;
+    let px = "";
+    dib.forEach((f, j) => [...f].forEach((ch, i) => {
+      if (ch === ".") return;
+      px += `<rect x="${x0 + i * T}" y="${y0 + j * T}" width="${T}" height="${T}" fill="${P[parseInt(ch, 16)]}"/>`;
+    }));
+    return `<rect width="400" height="300" fill="#f4f1ea"/>
+    <g shape-rendering="crispEdges">${px}</g>
+    <g stroke="#000" stroke-opacity=".06">${Array.from({ length: 27 }, (_, i) => `<path d="M${x0 + i * T} 0V300"/>`).join("")}${Array.from({ length: 20 }, (_, j) => `<path d="M0 ${y0 + j * T - 15}H400"/>`).join("")}</g>
+    <g class="a-late" transform="translate(${x0 + 16 * T} ${y0 + 13 * T})"><rect width="${T}" height="${T}" fill="#0083c7"/><rect x="-3" y="-3" width="${T + 6}" height="${T + 6}" fill="none" stroke="#000" stroke-width="2"/><rect x="-6" y="-6" width="${T + 12}" height="${T + 12}" fill="none" stroke="#fff" stroke-width="2"/></g>
+    <g transform="translate(330 232) rotate(-35)"><rect x="-7" y="-58" width="14" height="78" rx="3" fill="#ff4f8b"/><rect x="-7" y="-58" width="14" height="14" fill="#7a1d4a"/><path d="M-7 20L0 38L7 20Z" fill="#f5d0a9"/><path d="M-2.5 31L0 38L2.5 31Z" fill="#0083c7"/></g>`;
+  },
   /* Pro Kingdoms: una isla isométrica al atardecer con el castillo,
      dos casas, un árbol y la corona del reino. Pixel art: bordes duros. */
   prokingdoms: u => {

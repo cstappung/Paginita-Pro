@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<script src="i18n.js?v=202612150613"></script>
+<script src="i18n.js?v=202612151851"></script>
 <script src="juegos/audio/mando.js?v=mando-2"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Juegos — Paginita Pro</title>
@@ -7112,7 +7112,7 @@ html[data-tema=oscuro] .jg-mas-ic-chat{background:var(--jg-purple,#6d3fd4)}
   html:is([data-vista=vestibulo],[data-vista=ranks],[data-vista=logros],[data-vista=monedas],[data-vista=perfil],[data-vista=cartas],[data-vista=mascotas],[data-vista=mercado],[data-vista=casino]) .bar :is(#tabLogros,#tabCasino,#tabCartas,#tabMercado){display:none}
   html:is([data-vista=vestibulo],[data-vista=ranks],[data-vista=logros],[data-vista=monedas],[data-vista=perfil],[data-vista=cartas],[data-vista=mascotas],[data-vista=mercado],[data-vista=casino]) .bar .jg-tab-mas{display:flex}
   html:is([data-vista=vestibulo],[data-vista=ranks],[data-vista=logros],[data-vista=monedas],[data-vista=perfil],[data-vista=cartas],[data-vista=mascotas],[data-vista=mercado],[data-vista=casino]) :is(.rp-fab,.jg-cg-fab){display:none!important}
-  html:is([data-vista=partida],[data-vista=solo]) .bar{display:none}
+  html:is([data-vista=partida],[data-vista=solo],[data-vista=lienzo]) .bar{display:none}
 }
 
 /* ---- La barra de un juego del club en el móvil: una fila que se
@@ -8458,6 +8458,77 @@ html[data-tema=oscuro] .jg-pkr-pill.ok{background:#12372a;color:#9be7bf}
   .jg-cs *{animation:none!important}
 }
 
+/* ---------- El Lienzo (colabtex/src/juegos/lienzo/) ----------
+   La pantalla `#lienzo`, su tarjeta en el riel del salón y su portada viva. */
+.jg-lz{display:flex;flex-direction:column;gap:10px;height:calc(100vh - 215px);height:calc(100dvh - 215px);min-height:420px}
+.jg-lz-cab{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.jg-lz-tit{flex:1;min-width:180px}
+.jg-lz-tit h1{margin:0;font-size:22px;line-height:1.1}
+.jg-lz-tit small{color:var(--jg-muted,#6b6679);font-size:12.5px}
+.jg-lz-tizas{display:flex;align-items:center;gap:5px;font-size:13px}
+.jg-lz-tizas b{margin-left:4px;font-weight:600;white-space:nowrap}
+.jg-lz-tiza{width:14px;height:14px;border-radius:4px;background:conic-gradient(#ff4f8b calc(var(--p,0)*360deg),#e6e0f2 0);box-shadow:inset 0 0 0 1px #0002}
+.jg-lz-tiza.lista{background:#ff4f8b;box-shadow:0 0 0 2px #ff4f8b33}
+.jg-lz-acc{display:flex;gap:6px}
+.jg-lz-acc .btn2{min-width:40px}
+.jg-lz-marco{position:relative;flex:1;min-height:0;border-radius:14px;overflow:hidden;background:#d9d4cb;background-image:radial-gradient(#0000000d 1px,transparent 1px);background-size:14px 14px;box-shadow:inset 0 0 0 1px #0001}
+.jg-lz-marco canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair;outline:none}
+.jg-lz-marco canvas:focus-visible{box-shadow:inset 0 0 0 3px #6d3fd4}
+.jg-lz-zum{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:4px}
+.jg-lz-zum button{width:36px;height:36px;border:0;border-radius:10px;background:#fffffff0;color:#1d1830;font-size:18px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px #0002}
+.jg-lz-zum button:hover{background:#fff}
+.jg-lz-msg{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);margin:0;max-width:calc(100% - 24px);padding:8px 14px;border-radius:12px;background:#1d1830e6;color:#fff;font-size:13px;text-align:center}
+.jg-lz-pie{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px 14px}
+.jg-lz-info{margin:0;font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jg-lz-ayuda{color:var(--jg-muted,#6b6679)}
+.jg-lz-paleta{display:grid;grid-template-columns:repeat(16,26px);gap:4px}
+.jg-lz-paleta button{width:26px;height:26px;padding:0;border-radius:7px;border:0;background:var(--c);box-shadow:inset 0 0 0 1px #0003;cursor:pointer}
+.jg-lz-paleta button[aria-checked=true]{box-shadow:inset 0 0 0 1px #0003,0 0 0 2px #fff,0 0 0 4px #1d1830;transform:scale(1.08)}
+html .jg-lz .btn.jg-lz-pintar{min-width:150px;background:#e83e7c;background-image:none;border-color:#e83e7c;color:#fff;box-shadow:0 4px 14px #e83e7c44}
+html .jg-lz .btn.jg-lz-pintar:hover:not(:disabled){background:#d02f6b}
+.jg-lz-pintar:disabled{opacity:.6}
+@media(max-width:1100px){.jg-lz-pie{grid-template-columns:minmax(0,1fr) auto}.jg-lz-info{grid-column:1/-1}}
+@media(max-width:720px){
+  .jg-lz{height:calc(100dvh - 128px);gap:8px;min-height:380px}
+  .jg-lz-tit small{display:none}
+  .jg-lz-tit h1{font-size:18px}
+  .jg-lz-cab{gap:8px;flex-wrap:wrap}
+  .jg-lz-volver{font-size:0;padding-left:12px;padding-right:12px}
+  .jg-lz-volver::before{content:"←";font-size:18px}
+  .jg-lz-tit{min-width:0}
+  .jg-lz-acc .btn2{min-width:38px;padding-left:8px;padding-right:8px}
+  .jg-lz-tizas{order:5;width:100%}
+  html[data-vista=lienzo] .jg-cg-fab{display:none!important}
+  .jg-lz-pie{grid-template-columns:1fr;gap:8px}
+  .jg-lz-paleta{grid-template-columns:repeat(8,1fr)}
+  .jg-lz-paleta button{width:auto;height:30px}
+  .jg-lz-pintar{width:100%}
+  .jg-lz-info{white-space:normal;font-size:12.5px}
+}
+/* Pantalla completa: la del navegador o, donde no la hay, la clase `pleno`. */
+.jg-lz.pleno{position:fixed;inset:0;z-index:200;height:auto;min-height:0;padding:12px max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:var(--jg-bg,#f6f4fa)}
+.jg-lz.pleno .jg-lz-volver{display:none}
+html.jg-lz-pleno{overflow:hidden}
+html.jg-lz-pleno :is(.jg-cg-fab,.jg-cg,.jg-cg-fondo,.rp-fab){display:none!important}
+/* En el riel: cuadrado, centrado en su hueco. */
+.jg-rp-lz .jg-lz-mini{display:block;container-type:size;cursor:pointer}
+.jg-lz-mini canvas,.jg-lz-mini .jg-lz-mini-portada{position:absolute;inset:0;margin:auto;width:min(100cqw,100cqh);height:min(100cqw,100cqh);border-radius:10px;image-rendering:pixelated;box-shadow:0 0 0 1px #0001,0 6px 18px #0000001a;background:#fff}
+.jg-lz-mini .jg-lz-mini-portada{display:none;overflow:hidden}
+.jg-lz-mini .jg-lz-mini-portada svg{width:100%;height:100%;display:block}
+.jg-rp-lz.sin-sesion .jg-lz-mini canvas{display:none}
+.jg-rp-lz.sin-sesion .jg-lz-mini-portada{display:block}
+.jg-lz-mini-ir{position:absolute;right:calc(50% - min(50cqw,50cqh) + 8px);bottom:calc(50% - min(50cqw,50cqh) + 8px);padding:4px 10px;border-radius:999px;background:#ff4f8b;color:#fff;font-size:12px;font-weight:700;opacity:0;transition:opacity .15s}
+.jg-lz-mini:is(:hover,:focus-visible) .jg-lz-mini-ir{opacity:1}
+/* La portada del salón: el lienzo de verdad sobre el dibujo, recortado a 4:3. */
+.jg-mn-arte>canvas.jg-lz-vivo{position:absolute;left:0;top:50%;width:100%;aspect-ratio:1;height:auto;transform:translateY(-50%);image-rendering:pixelated;background:#fff}
+html[data-tema=oscuro] .jg-lz-tit small,html[data-tema=oscuro] .jg-lz-ayuda{color:var(--os-tx3)}
+html[data-tema=oscuro] .jg-lz-marco{background-color:#1b1824;background-image:radial-gradient(#ffffff10 1px,transparent 1px);box-shadow:inset 0 0 0 1px var(--os-borde)}
+html[data-tema=oscuro] .jg-lz-tiza{background:conic-gradient(#ff4f8b calc(var(--p,0)*360deg),var(--os-sup3) 0)}
+html[data-tema=oscuro] .jg-lz-tiza.lista{background:#ff4f8b}
+html[data-tema=oscuro] .jg-lz-zum button{background:var(--os-sup2);color:var(--os-tx)}
+html[data-tema=oscuro] .jg-lz-paleta button[aria-checked=true]{box-shadow:inset 0 0 0 1px #0003,0 0 0 2px var(--os-fondo),0 0 0 4px #fff}
+html[data-tema=oscuro] .jg-lz.pleno{background:var(--os-fondo)}
+
 /* ============================================================
    Modo Navidad (juegos/navidad.js)
 
@@ -8921,6 +8992,6 @@ html[data-tema=oscuro] .hw-tela{background-image:var(--hw-tela-b);opacity:.28}
     <div id="pantalla"></div>
   </main>
 </div>
-<script src="juegos-app.js?v=202612150613"></script>
+<script src="juegos-app.js?v=202612151851"></script>
 </body>
 </html>

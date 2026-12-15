@@ -490,6 +490,52 @@
       }
     },
 
+    "lienzo": {
+      ".read": "auth != null",
+      ".indexOn": ["t"],
+      "$k": {
+        ".write": "auth != null && newData.exists() && !root.child('vetados').child(auth.uid).exists() && (!root.child('suspensiones').child(auth.uid).exists() || root.child('suspensiones').child(auth.uid).child('hasta').val() <= now) && (root.child('admins').child(auth.uid).val() === true || (newData.parent().parent().child('lienzoCupo').child(auth.uid).child('0').child('k').val() === $k && newData.parent().parent().child('lienzoCupo').child(auth.uid).child('0').child('t').val() === now) || (newData.parent().parent().child('lienzoCupo').child(auth.uid).child('1').child('k').val() === $k && newData.parent().parent().child('lienzoCupo').child(auth.uid).child('1').child('t').val() === now) || (newData.parent().parent().child('lienzoCupo').child(auth.uid).child('2').child('k').val() === $k && newData.parent().parent().child('lienzoCupo').child(auth.uid).child('2').child('t').val() === now) || (newData.parent().parent().child('lienzoCupo').child(auth.uid).child('3').child('k').val() === $k && newData.parent().parent().child('lienzoCupo').child(auth.uid).child('3').child('t').val() === now) || (newData.parent().parent().child('lienzoCupo').child(auth.uid).child('4').child('k').val() === $k && newData.parent().parent().child('lienzoCupo').child(auth.uid).child('4').child('t').val() === now))",
+        ".validate": "$k.matches(/^(0|[1-9][0-9]?|[1-4][0-9][0-9])_(0|[1-9][0-9]?|[1-4][0-9][0-9])$/) && newData.hasChildren(['c', 't']) && newData.parent().parent().child('lienzoQuien').child($k).child('h').isString() && newData.parent().parent().child('lienzoHistoria').child(newData.parent().parent().child('lienzoQuien').child($k).child('h').val()).child('k').val() === $k && newData.parent().parent().child('lienzoHistoria').child(newData.parent().parent().child('lienzoQuien').child($k).child('h').val()).child('t').val() === now && newData.parent().parent().child('lienzoHistoria').child(newData.parent().parent().child('lienzoQuien').child($k).child('h').val()).child('c').val() === newData.child('c').val()",
+        "c": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 15 && newData.val() % 1 === 0" },
+        "t": { ".validate": "newData.val() === now" },
+        "$otro": { ".validate": false }
+      }
+    },
+    "lienzoQuien": {
+      "$k": {
+        ".read": "auth != null",
+        ".write": "auth != null && newData.child('u').val() === auth.uid && newData.parent().parent().child('lienzo').child($k).child('t').val() === now",
+        ".validate": "newData.hasChildren(['u', 'h'])",
+        "u": { ".validate": "newData.isString()" },
+        "h": { ".validate": "newData.isString() && newData.val().matches(/^[-_A-Za-z0-9]{8,24}$/)" },
+        "$otro": { ".validate": false }
+      }
+    },
+    "lienzoHistoria": {
+      ".read": "auth != null",
+      ".indexOn": ["t"],
+      "$h": {
+        ".write": "auth != null && !data.exists() && newData.exists() && newData.child('u').val() === auth.uid && newData.child('k').isString() && newData.parent().parent().child('lienzo').child(newData.child('k').val()).child('t').val() === now && newData.parent().parent().child('lienzoQuien').child(newData.child('k').val()).child('h').val() === $h",
+        ".validate": "$h.matches(/^[-_A-Za-z0-9]{8,24}$/) && newData.hasChildren(['k', 'c', 't', 'u'])",
+        "k": { ".validate": "newData.isString() && newData.val().matches(/^(0|[1-9][0-9]?|[1-4][0-9][0-9])_(0|[1-9][0-9]?|[1-4][0-9][0-9])$/)" },
+        "c": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 15 && newData.val() % 1 === 0" },
+        "t": { ".validate": "newData.val() === now" },
+        "u": { ".validate": "newData.isString()" },
+        "$otro": { ".validate": false }
+      }
+    },
+    "lienzoCupo": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$s": {
+          ".write": "auth != null && auth.uid === $uid && newData.exists() && (!data.exists() || data.child('t').val() <= now - 300000)",
+          ".validate": "$s.matches(/^[0-4]$/) && newData.hasChildren(['k', 't'])",
+          "k": { ".validate": "newData.isString() && newData.val().matches(/^(0|[1-9][0-9]?|[1-4][0-9][0-9])_(0|[1-9][0-9]?|[1-4][0-9][0-9])$/)" },
+          "t": { ".validate": "newData.val() === now" },
+          "$otro": { ".validate": false }
+        }
+      }
+    },
     "discord": {
       ".read": "auth != null",
       ".write": false
