@@ -101,6 +101,22 @@ a multiplayer or locked tile opens the ficha. Covers are still (`animation-name:
 `{fav, rec}` of `{id: ms}`, always through `limpia`: with an account `users/<uid>/tusJuegos` (owner node, no rule
 change, written by transaction, watched live); as guest `localStorage` `jg.tusJuegos`, merged into the account on
 login and then removed from the device. A new `SOLOS` row needs a unique `ruta`/`url` (the test checks).
+- **The ficha grows out of its card** (`midePieza`/`crece`/`encoge` in
+  `salon.js`): a fixed `.jg-hoja-fantasma` holding a copy of the cover is
+  animated (left/top/width/height, never `scale`: covers reflow by width and
+  scaled ones looked stretched) from the card to the ficha, which waits
+  invisible under `.crece`; on close it shrinks back into the visible card.
+  No morph with reduced motion or a card off screen. `abre` always drops
+  `.crece` first, or a skipped morph left the ficha invisible.
+- **The ficha's podium and «tu mejor marca»** (`podioHtml` in
+  `juegos-main.js`, pure part `juegos/ficha-datos.js`, `tests/ficha.test.cjs`):
+  rooms read `ranks/<juego>`; club games read the `soloRanks` table with most
+  people (`podioSolo`), which `leerPopularidad` now also returns trimmed
+  (`solo`, kept in `state.soloTablas`): no extra read. Your mark is your best
+  position across that game's tables (`miMarcaSolo`). Guests get neither.
+  Then **«Si te gusta X, prueba»** (`parecidos`): three entries by genre, then
+  mode, then popularity, never the same game, its bots practice, a screen
+  (`tipo: "sitio"`), «trabajando para usted» or, for a guest, anything locked.
 
 **For a guest «Para jugar solo» is a grid, not a carousel** (`.jg-sal-inv`
 on `.jg-sal`, the same rules as `data-modo=solo`, arrows and «Ver todos»

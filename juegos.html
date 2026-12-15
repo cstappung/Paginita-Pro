@@ -6643,6 +6643,60 @@ a.jg-hoja-ya{color:#fff!important}
 .jg-hoja-alt svg{width:15px;height:15px}
 .jg-hoja-alt:hover{text-decoration:underline}
 
+/* ---- La ficha con vida: la tarjeta que crece, el podio, tu marca y los parecidos (salon.js) ---- */
+/* Mientras la portada vuela (`.crece`) la ficha ya está en su sitio final, pero invisible. */
+.jg-hoja-capa.crece .jg-hoja{visibility:hidden;transition:none!important;transform:none!important}
+.jg-hoja-fantasma{position:fixed;z-index:66;overflow:hidden;background:#fff;box-shadow:0 24px 70px #2a1e4440;pointer-events:none;will-change:left,top,width,height}
+.jg-hoja-fantasma>.jg-hoja-fantasma-arte{width:100%;aspect-ratio:auto;border-radius:0}
+.jg-hoja-capa.revela :is(.jg-hoja-cuerpo,.jg-hoja-pie){animation:jgFpEntra .28s cubic-bezier(.2,.8,.3,1) both}
+@keyframes jgFpEntra{from{opacity:0;transform:translateY(8px)}}
+/* El podio: 2.º · 1.º · 3.º en escalones, con el color del juego. */
+.jg-fp{display:grid;gap:10px;padding:12px 12px 10px;border-radius:18px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 16%,#fff),#fbfaff 70%);border:1px solid color-mix(in srgb,var(--c) 28%,#ece8f3)}
+.jg-fp>header{display:flex;align-items:center;justify-content:space-between;gap:8px;font:700 10.5px 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--jg-muted)}
+.jg-fp>header>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jg-fp-ver{flex:none;font:600 12px 'IBM Plex Sans',sans-serif;letter-spacing:0;text-transform:none;color:var(--jg-purple)!important;text-decoration:none!important}
+.jg-fp-ver:hover{text-decoration:underline!important}
+.jg-fp-podio{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:6px}
+.jg-fp-podio li{display:grid;justify-items:center;gap:2px;min-width:0;text-align:center;animation:jgFpSube .5s cubic-bezier(.2,.9,.3,1.2) both}
+.jg-fp-podio li.p1{animation-delay:.08s}.jg-fp-podio li.p2{animation-delay:.16s}.jg-fp-podio li.p3{animation-delay:.22s}
+@keyframes jgFpSube{from{opacity:0;transform:translateY(14px)}}
+.jg-fp-cara{position:relative;display:grid;place-items:center;margin-bottom:2px}
+.jg-fp-cara>i{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;color:#a39cb5;border:2px dashed #d6d0e2}
+.jg-fp-corona{position:absolute;top:-13px;left:50%;transform:translateX(-50%) rotate(-8deg);font-size:16px;filter:drop-shadow(0 2px 2px #0003)}
+.jg-fp-n{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;font-weight:700;color:var(--jg-ink)}
+.jg-fp-v{font:600 11px 'IBM Plex Mono',monospace;color:#5f5a70;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.jg-fp-pie{width:100%;display:grid;place-items:center;margin-top:4px;border-radius:10px 10px 4px 4px;color:#fff;font:800 18px 'IBM Plex Sans',sans-serif;text-shadow:0 1px 2px #0004}
+.jg-fp-podio .p1 .jg-fp-pie{height:52px;background:linear-gradient(180deg,#f5d36b,#c9951c)}
+.jg-fp-podio .p2 .jg-fp-pie{height:36px;background:linear-gradient(180deg,#e4e8ef,#98a1af)}
+.jg-fp-podio .p3 .jg-fp-pie{height:26px;background:linear-gradient(180deg,#eab288,#a8612d)}
+.jg-fp-podio li.libre .jg-fp-pie{background:#ece8f3;color:#a39cb5;text-shadow:none}
+.jg-fp-podio li.libre .jg-fp-n{color:#a39cb5;font-weight:600}
+.jg-fp-podio li.yo .jg-fp-n{color:var(--jg-purple)}
+.jg-fp-podio li.yo .jg-fp-pie{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--jg-purple)}
+.jg-fp-vacio{margin:0;padding:6px 2px;font-size:12.5px;color:var(--jg-muted)}
+.jg-fp-tu{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:#fff;border:1px solid #ece8f3}
+.jg-fp-tu-pos{flex:none;min-width:38px;height:38px;padding:0 6px;border-radius:11px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 22%,#fff);color:var(--jg-ink);font:800 14px 'IBM Plex Mono',monospace}
+.jg-fp-tu.podio .jg-fp-tu-pos{background:linear-gradient(135deg,#f5d36b,#c9951c);color:#3d2a00}
+.jg-fp-tu.nada .jg-fp-tu-pos{background:#f2eef9;color:#a39cb5}
+.jg-fp-tu-t{display:grid;min-width:0}
+.jg-fp-tu-t b{font-size:13px;color:var(--jg-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jg-fp-tu-t small{font-size:11.5px;color:var(--jg-muted)}
+/* «Si te gusta X, prueba»: tres miniaturas pequeñas. */
+.jg-hoja-par{display:grid;gap:8px}
+.jg-hoja-par h3{margin:0;font:700 10.5px 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--jg-muted)}
+.jg-hoja-par>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.jg-hoja-par-j{display:grid;gap:2px;min-width:0;padding:0 0 8px;border-radius:12px;overflow:hidden;text-align:left;background:#fff;border:1px solid #e5e0ee;cursor:pointer;font:inherit;color:var(--jg-ink);transition:transform .18s cubic-bezier(.2,.8,.3,1),box-shadow .18s,border-color .18s}
+.jg-hoja-par-j:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--c) 55%,#e5e0ee);box-shadow:0 8px 20px #2a1e4422}
+.jg-hoja-par-j:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+.jg-hoja-par-j .jg-mn-arte{border-radius:0;margin-bottom:4px}
+.jg-hoja-par-j .jg-mn-sp{padding:6px 7px 8px}
+.jg-hoja-par-j b{padding:0 8px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jg-hoja-par-j small{display:flex;align-items:center;gap:4px;padding:0 8px;font-size:10.5px;color:var(--jg-muted);overflow:hidden;white-space:nowrap}
+.jg-hoja-par-j small>span{display:inline-grid;flex:none}
+.jg-hoja-par-j small svg{width:12px;height:12px}
+.jg-hoja-par-j small .m-solo{color:var(--m-solo)}.jg-hoja-par-j small .m-multi{color:var(--m-multi)}
+@media (prefers-reduced-motion:reduce){.jg-fp-podio li,.jg-hoja-capa.revela :is(.jg-hoja-cuerpo,.jg-hoja-pie){animation:none}.jg-hoja-par-j{transition:none}}
+
 /* ---- La puerta: lo que ve el invitado en una pantalla con cuenta ---- */
 .jg-puerta{max-width:520px;margin:28px auto;padding:32px 24px;border-radius:22px;background:#fff;border:1px solid #e4dfeb;text-align:center;display:grid;justify-items:center;gap:10px}
 .jg-puerta-ico{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:var(--m-multi-bg);color:#fff;box-shadow:0 10px 30px #7042df44}
@@ -6926,6 +6980,20 @@ html[data-tema=oscuro] .jg-hoja-ops select{background:var(--os-sup);border-color
 html[data-tema=oscuro] .jg-hoja-modos li{background:color-mix(in srgb,var(--c) 16%,var(--os-sup2));border-color:color-mix(in srgb,var(--c) 34%,var(--os-borde));color:var(--os-tx)}
 html[data-tema=oscuro] .jg-hoja-cuenta{background:#221a38;border-color:#3b2d63}
 html[data-tema=oscuro] .jg-hoja-obra{background:#2a2410;border-color:#6b5a1c}
+html[data-tema=oscuro] .jg-hoja-fantasma{background:var(--os-sup)}
+html[data-tema=oscuro] .jg-fp{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 18%,var(--os-sup2)),var(--os-sup2) 70%);border-color:color-mix(in srgb,var(--c) 30%,var(--os-borde))}
+html[data-tema=oscuro] :is(.jg-fp-n,.jg-fp-tu-t b){color:var(--os-tx)}
+html[data-tema=oscuro] .jg-fp-v{color:var(--os-tx2)}
+html[data-tema=oscuro] :is(.jg-fp-tu-t small,.jg-fp-vacio,.jg-fp>header,.jg-hoja-par h3){color:var(--os-tx3)}
+html[data-tema=oscuro] .jg-fp-ver{color:#c4b1ff!important}
+html[data-tema=oscuro] .jg-fp-podio li.yo .jg-fp-n{color:#c4b1ff}
+html[data-tema=oscuro] .jg-fp-podio li.yo .jg-fp-pie{box-shadow:0 0 0 2px var(--os-sup2),0 0 0 4px #a98bff}
+html[data-tema=oscuro] .jg-fp-podio li.libre .jg-fp-pie,html[data-tema=oscuro] .jg-fp-tu.nada .jg-fp-tu-pos{background:var(--os-sup3);color:var(--os-tx3)}
+html[data-tema=oscuro] .jg-fp-cara>i{border-color:var(--os-borde2);color:var(--os-tx3)}
+html[data-tema=oscuro] .jg-fp-tu{background:var(--os-sup);border-color:var(--os-borde)}
+html[data-tema=oscuro] .jg-fp-tu-pos{background:color-mix(in srgb,var(--c) 26%,var(--os-sup2));color:var(--os-tx)}
+html[data-tema=oscuro] .jg-hoja-par-j{background:var(--os-sup2);border-color:var(--os-borde);color:var(--os-tx)}
+html[data-tema=oscuro] .jg-hoja-par-j:hover{border-color:color-mix(in srgb,var(--c) 55%,var(--os-borde));box-shadow:0 8px 20px #0008}
 html[data-tema=oscuro] .jg-puerta{background:var(--os-sup);border-color:var(--os-borde)}
 html[data-tema=oscuro] .jg-bv{background:radial-gradient(ellipse at top,#2a1f4a,#141019 62%)}
 html[data-tema=oscuro] .jg-bv-paso>p,html[data-tema=oscuro] .jg-invg-txt p{color:var(--os-tx2)}
