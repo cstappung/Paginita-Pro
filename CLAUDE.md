@@ -247,6 +247,12 @@ runtime via React. `support.js` is **generated** from an external `dc-runtime`
 project ("do not edit" — rebuild there); treat it as a vendored runtime.
 Plain `.html` files (`colabtex.html`, `index.html`) are ordinary pages.
 
+`Inicio.dc.html` (the landing): Juegos is the big card on top; its
+thumbnails are `juegos/portadas/*.svg`, written from `portadas-solo.js` by
+`scripts/build-portadas-inicio.js` on every build (keep its `IDS` in step
+with the page). The game count is «más de 50» on purpose, so it does not go
+stale. The i18n selector is moved to the header by CSS (`.i18n-flota`).
+
 `ColabTeX.dc.html` at the root is **dead** — a landing page from the very first
 ColabTeX commit, never touched since, linked from nowhere and absent from
 `stamp-version.js`'s `PAGES`. The live editor is `colabtex.html`; edit that one.
