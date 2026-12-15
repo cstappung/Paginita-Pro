@@ -929,6 +929,14 @@ export const exigeVersion = v => set(ref(db, "juegosVersion/min"), v);
 export const ponCastigo = uid => set(ref(db, `users/${uid}/castigo`), { at: serverTimestamp() });
 export const watchCastigo = (uid, cb) =>
   onValue(ref(db, `users/${uid}/castigo`), s => cb(s.val()), () => cb(null));
+/* «Tus juegos» del salón (juegos/tus-juegos.js): lo último jugado y los
+   favoritos ⭐, en `users/<uid>/tusJuegos`. Nodo del dueño, chico (24 + 12
+   entradas como mucho), sin reglas nuevas. Transacción: dos pestañas que
+   anotan a la vez no se borran lo suyo. */
+export const watchTusJuegos = (uid, cb) =>
+  onValue(ref(db, `users/${uid}/tusJuegos`), s => cb(s.val()), () => cb(null));
+export const cambiaTusJuegos = (uid, f) =>
+  runTransaction(ref(db, `users/${uid}/tusJuegos`), v => f(v || {}), { applyLocally: true });
 export function guardarSolo(categoria, uid, dato) {
   return runTransaction(ref(db, `soloRanks/${categoria}/${uid}`), previo => {
     /* La Batalla ELO de Tetris guarda la última fila, no la mejor: `tiempo`

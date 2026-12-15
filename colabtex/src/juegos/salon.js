@@ -124,6 +124,25 @@ export function crearSalon(ctx) {
       </article>`;
   }
 
+  /* ---------- «Tus juegos»: la miniatura chica ----------
+     La fila de arriba del salón (juegos/tus-juegos.js) es un atajo, así
+     que su miniatura hace lo más corto: un juego de un jugador **se juega
+     al tocarla** (es el enlace del ▶, el mismo que la tarjeta grande) y un
+     multijugador, o lo que pide cuenta, **abre su ficha**, porque abrir
+     una sala nunca ocurre de un toque. `f.fav`: lleva ⭐; `f.cuando`: «hace
+     2 h». La portada va quieta (`.jg-tj` apaga sus animaciones). */
+  function mini(e, f = {}) {
+    const bloq = bloqueado(e, f.invitado) || !!enObra(e);
+    const juega = e.modo !== "multi" && !bloq;
+    const sub = f.fav ? "★ Favorito" : f.cuando || (e.modo === "multi" ? "Multijugador" : "1 jugador");
+    const etiqueta = `${e.nombre}.${f.fav ? " Favorito." : ""}${f.cuando ? " Jugado " + f.cuando + "." : ""} ${juega ? "Jugar ya" : "Ver detalles"}`;
+    const dentro = `${arte(e).replace("jg-mn-arte", "jg-mn-arte jg-tj-arte")}${juega ? `<span class="jg-tj-ya" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M5 3.2v9.6c0 .5.6.8 1 .5l7.2-4.8a.6.6 0 0 0 0-1L6 2.7c-.4-.3-1 0-1 .5z" fill="currentColor"/></svg></span>` : ""}${f.fav ? '<span class="jg-tj-estrella" aria-hidden="true">★</span>' : ""}
+          <span class="jg-tj-txt"><b>${esc(e.nombre)}</b><small>${esc(sub)}</small></span>`;
+    return `<li class="jg-tj${f.fav ? " fav" : ""}${bloq ? " bloq" : ""}" data-id="${esc(e.id)}" data-modo="${e.modo}" style="--c:${esc(e.color)}">${juega
+      ? `<a class="jg-tj-abre" href="${esc(e.ruta || e.url)}" aria-label="${esc(etiqueta)}">${dentro}</a>`
+      : `<button class="jg-tj-abre" type="button" data-tj-ficha aria-haspopup="dialog" aria-label="${esc(etiqueta)}">${dentro}</button>`}</li>`;
+  }
+
   /* ---------- tocar ---------- */
 
   /* Un solo escuchador por raíz: las tarjetas se repintan enteras y no
@@ -469,11 +488,23 @@ export function crearSalon(ctx) {
       ${arte(e).replace("jg-mn-arte", "jg-mn-arte jg-hoja-arte")}
       <div class="jg-hoja-cuerpo">
         <div class="jg-hoja-chips">${chips}</div>
-        <h2 id="jgFichaT">${esc(e.nombre)}</h2>
+        <div class="jg-hoja-titulo"><h2 id="jgFichaT">${esc(e.nombre)}</h2>${favHtml(e)}</div>
         <p class="jg-hoja-lema">${esc(e.lema)}</p>
         ${medio}
       </div>
       <footer class="jg-hoja-pie">${pie}</footer>`;
+  }
+
+  /* ⭐ en la ficha: lo marcado sube a «Tus juegos». Es un interruptor
+     (`aria-pressed`), y el texto dice lo que es, no lo que hará. */
+  function favHtml(e) {
+    if (!ctx.esFavorito) return "";
+    const si = ctx.esFavorito(e.id);
+    return `<button class="jg-hoja-fav${si ? " on" : ""}" type="button" data-f="fav" aria-pressed="${si}" title="${si ? "Quitar de tus favoritos" : "Agregar a tus favoritos: sale arriba, en «Tus juegos»"}"><span aria-hidden="true">${si ? "★" : "☆"}</span> Favorito</button>`;
+  }
+  function pintaFav() {
+    const b = ficha && ficha.querySelector(".jg-hoja-fav");
+    if (b && actual) b.outerHTML = favHtml(actual);
   }
 
   function alClic(ev) {
@@ -483,6 +514,7 @@ export function crearSalon(ctx) {
     if (!b || !actual) return;
     const e = actual, f = b.dataset.f;
     if (f === "cierra") { cierra(); return; }
+    if (f === "fav") { ctx.alternaFavorito(e.id); pintaFav(); const n = ficha.querySelector(".jg-hoja-fav"); if (n) n.focus({ preventScroll: true }); return; }
     if (f === "reglas") { ctx.reglas(e, e.modo === "multi" ? leeOps() : {}); return; }
     if (f === "equipos") { ctx.equipos(leeOps()); return; }
     if (f === "login") { ctx.login(e.id); return; }
@@ -574,5 +606,5 @@ export function crearSalon(ctx) {
     if (capa) { clearTimeout(cerrando); capa.remove(); capa = null; ficha = null; }
   }
 
-  return { tarjeta, enganchar, abre, cierra, refresca, destruir, abiertaPara: () => actual ? actual.id : "" };
+  return { tarjeta, mini, pintaFav, enganchar, abre, cierra, refresca, destruir, abiertaPara: () => actual ? actual.id : "" };
 }

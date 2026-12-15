@@ -6167,7 +6167,7 @@ html[data-tema=oscuro] .jg-drop-quien:hover>b{color:#fff}
 :root{--m-solo:#e59a00;--m-solo-bg:#ffcf5c;--m-solo-tx:#3d2a00;--m-multi:#7042df;--m-multi-bg:#7042df;--m-multi-tx:#fff}
 
 /* ---- La rejilla del salón: una columna en el móvil ---- */
-.jg-sal{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"nov" "intro" "modos" "avisos" "solo" "lado" "multi" "tops" "tira" "tiram" "tirar";align-items:start}
+.jg-sal{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"nov" "intro" "modos" "avisos" "tuyos" "solo" "lado" "multi" "tops" "tira" "tiram" "tirar";align-items:start}
 .jg-sal-intro{grid-area:intro;margin-bottom:10px}
 .jg-sal-intro h1{font-size:26px;letter-spacing:-.8px;margin:8px 0 4px;line-height:1.1;color:var(--jg-ink)}
 .jg-sal-intro p{margin:0;font-size:13px;color:var(--jg-muted);line-height:1.5}
@@ -6175,6 +6175,7 @@ html[data-tema=oscuro] .jg-drop-quien:hover>b{color:#fff}
 .jg-sal-avisos{grid-area:avisos;min-width:0}
 .jg-sal .jg-ban{grid-area:nov}
 .jg-sal .jg-tops{grid-area:tops}
+.jg-sal-tuyos{grid-area:tuyos}.jg-sal-tuyos[hidden]{display:none}
 .jg-sal-solo{grid-area:solo}.jg-sal-multi{grid-area:multi}
 .jg-sal .jg-ves-lado{grid-area:lado}
 .jg-sal .jg-tira{grid-area:tira;margin:8px 0 0}
@@ -6282,6 +6283,45 @@ html[data-tema=oscuro] .jg-drop-quien:hover>b{color:#fff}
 .jg-sal-ico svg{width:19px;height:19px}
 .jg-sal-ico.m-solo{background:var(--m-solo-bg);color:var(--m-solo-tx)}
 .jg-sal-ico.m-multi{background:var(--m-multi-bg);color:var(--m-multi-tx)}
+.jg-sal-ico.m-tuyos{background:#ffe9a8;color:#b36b00;font-size:19px;line-height:1}
+
+/* ---- «Tus juegos» (salon.js `mini`, juegos/tus-juegos.js) ----
+   Una fila chica que se desliza, arriba del salón: favoritos ⭐ y lo
+   último jugado. Las portadas van quietas: es una fila que siempre está a
+   la vista y cada portada animada recompone la página entera. */
+.jg-sal-tuyos{margin-bottom:20px}
+.jg-tj-fila{display:flex;gap:10px;margin:0 -16px;padding:2px 16px 8px;list-style:none;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding:0 16px;scrollbar-width:none}
+.jg-tj-fila::-webkit-scrollbar{display:none}
+.jg-tj{flex:0 0 118px;min-width:0;scroll-snap-align:start}
+.jg-tj *,.jg-tj *::before,.jg-tj *::after{animation-name:none!important}
+.jg-tj-abre{position:relative;display:block;width:100%;padding:0;margin:0;container-type:inline-size;border:1px solid #e5e0ee;border-radius:14px;background:#fff;color:inherit;font:inherit;text-align:left;text-decoration:none!important;cursor:pointer;box-shadow:0 1px 2px #2a1e440a;-webkit-tap-highlight-color:transparent;transition:transform .2s cubic-bezier(.2,.8,.3,1),box-shadow .2s,border-color .2s}
+.jg-tj-abre:focus-visible{outline:3px solid var(--c);outline-offset:3px}
+.jg-tj .jg-tj-arte{border-radius:13px 13px 0 0}
+.jg-tj .jg-mn-sp{padding:8px}
+.jg-tj .jg-mn-sp>strong{display:none}
+.jg-tj.bloq .jg-tj-arte{filter:grayscale(.8) brightness(.55)}
+.jg-tj-ya{position:absolute;right:6px;top:calc(75cqw - 34px);display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#ffc93c;color:#3d2a00;box-shadow:0 3px 8px #0005}
+.jg-tj-ya svg{width:13px;height:13px;margin-left:2px}
+.jg-tj-estrella{position:absolute;left:6px;top:6px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#fff;color:#e59a00;font-size:14px;line-height:1;box-shadow:0 2px 6px #0004}
+.jg-tj-txt{display:block;padding:7px 9px 9px}
+.jg-tj-txt b{display:block;font:600 13px/1.25 'IBM Plex Sans',sans-serif;color:var(--jg-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jg-tj-txt small{display:block;margin-top:2px;font-size:11.5px;color:var(--jg-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jg-tj.fav .jg-tj-txt small{color:#9a6200;font-weight:600}
+@media(hover:hover) and (pointer:fine){.jg-tj-abre:hover{transform:translateY(-2px);box-shadow:0 10px 22px #2a1e4422;border-color:color-mix(in srgb,var(--c) 45%,#e5e0ee)}}
+@media(min-width:721px){
+  .jg-tj-fila{margin:0;padding:2px 4px 10px;scroll-padding:0 4px;scrollbar-width:thin;scrollbar-color:#cfc6e3 transparent}
+  .jg-tj{flex-basis:136px}
+}
+@media(prefers-reduced-motion:reduce){.jg-tj-abre,.jg-tj-abre:hover{transition:none;transform:none}}
+/* ⭐ en la ficha, junto al nombre: un interruptor. */
+.jg-hoja-titulo{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.jg-hoja-titulo h2{min-width:0}
+.jg-hoja-fav{flex:none;display:inline-flex;align-items:center;gap:5px;height:36px;padding:0 12px 0 10px;border:1px solid #e1dcea;border-radius:100px;background:#fff;color:#5c566c;font:600 12.5px 'IBM Plex Sans',sans-serif;cursor:pointer;white-space:nowrap}
+.jg-hoja-fav span{font-size:17px;line-height:1;color:#a49eb2}
+.jg-hoja-fav.on{background:#fff4d1;border-color:#f3c75a;color:#7a4b00}
+.jg-hoja-fav.on span{color:#e59a00}
+.jg-hoja-fav:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+@media(pointer:coarse){.jg-hoja-fav{height:40px}}
 .jg-sal-rapida{flex-shrink:0;max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .jg-sal-rapida small{font-weight:500;opacity:.75;margin-left:4px}
 .jg-sal-rapida[hidden]{display:none}
@@ -6749,9 +6789,9 @@ html[data-tema=oscuro] .jg-mas-ic-chat{background:var(--jg-purple,#6d3fd4)}
   /* La columna baja hasta el final (tops y tira incluidos). Chrome sujeta
      un `sticky` a la rejilla entera, no a su área: cuando acababa en
      «Multijugador», al bajar se quedaba pegada encima de los drops. */
-  .jg-sal{grid-template-columns:minmax(0,1fr) 320px;column-gap:28px;grid-template-areas:"nov nov" "intro intro" "modos modos" "avisos avisos" "solo lado" "multi lado" "tops lado" "tira lado" "tiram lado" "tirar lado";grid-template-rows:auto auto auto auto auto auto auto auto auto 1fr}
-  .jg-sal[data-modo=solo]{grid-template-areas:"nov nov" "intro intro" "modos modos" "avisos avisos" "solo lado" "tops lado" "tira lado" "tiram lado" "tirar lado";grid-template-rows:auto auto auto auto auto auto auto auto 1fr}
-  .jg-sal[data-modo=multi]{grid-template-areas:"nov nov" "intro intro" "modos modos" "avisos avisos" "multi lado" "tops lado" "tira lado" "tiram lado" "tirar lado";grid-template-rows:auto auto auto auto auto auto auto auto 1fr}
+  .jg-sal{grid-template-columns:minmax(0,1fr) 320px;column-gap:28px;grid-template-areas:"nov nov" "intro intro" "modos modos" "avisos avisos" "tuyos lado" "solo lado" "multi lado" "tops lado" "tira lado" "tiram lado" "tirar lado";grid-template-rows:auto auto auto auto auto auto auto auto auto auto 1fr}
+  .jg-sal[data-modo=solo]{grid-template-areas:"nov nov" "intro intro" "modos modos" "avisos avisos" "tuyos lado" "solo lado" "tops lado" "tira lado" "tiram lado" "tirar lado";grid-template-rows:auto auto auto auto auto auto auto auto auto 1fr}
+  .jg-sal[data-modo=multi]{grid-template-areas:"nov nov" "intro intro" "modos modos" "avisos avisos" "tuyos lado" "multi lado" "tops lado" "tira lado" "tiram lado" "tirar lado";grid-template-rows:auto auto auto auto auto auto auto auto auto 1fr}
   .jg-sal .jg-ves-lado{top:76px;max-height:calc(100vh - 96px)}
   .jg-modos-sel{flex:0 1 560px}
   .jg-modos{justify-content:space-between}
@@ -6788,6 +6828,13 @@ html[data-tema=oscuro] .jg-invitado-aviso{background:#2a2312;border-color:#4d3d1
 html[data-tema=oscuro] .jg-invitado-aviso button,html[data-tema=oscuro] .jg-sal-ver,html[data-tema=oscuro] .jg-enlace-btn,html[data-tema=oscuro] .jg-hoja-alt,html[data-tema=oscuro] .jg-hoja-nota a{color:#c4b1ff}
 html[data-tema=oscuro] .jg-sal-intro .jg-eyebrow{color:#c4b1ff}
 html[data-tema=oscuro] .jg-mn{background:var(--os-sup);border-color:var(--os-borde);box-shadow:none}
+html[data-tema=oscuro] .jg-tj-abre{background:var(--os-sup);border-color:var(--os-borde);box-shadow:none}
+html[data-tema=oscuro] .jg-tj-estrella{background:var(--os-sup2)}
+html[data-tema=oscuro] .jg-tj.fav .jg-tj-txt small{color:#f3c75a}
+html[data-tema=oscuro] .jg-sal-ico.m-tuyos{background:#3a2c0b;color:#f3c75a}
+html[data-tema=oscuro] .jg-hoja-fav{background:var(--os-sup2);border-color:var(--os-borde2);color:var(--os-tx2)}
+html[data-tema=oscuro] .jg-hoja-fav.on{background:#3a2c0b;border-color:#8a6416;color:#f8d77a}
+@media(hover:hover) and (pointer:fine){html[data-tema=oscuro] .jg-tj-abre:hover{box-shadow:0 10px 22px #0009;border-color:color-mix(in srgb,var(--c) 45%,var(--os-borde))}}
 html[data-tema=oscuro] .jg-mn.nuevo{border-color:#1f5e37}
 html[data-tema=oscuro] .jg-mn-ya{box-shadow:0 6px 16px #0008,0 0 0 3px var(--os-sup)}
 html[data-tema=oscuro] .jg-mn.bloq .jg-mn-nombre{color:var(--os-tx3)}

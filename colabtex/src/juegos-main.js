@@ -120,6 +120,7 @@ import { crearCazas } from "./juegos/cazas-vista.js";
 import { repDe, entradaRep, mejoraRep } from "./juegos/rieles-datos.js";
 import { anunciaSala, anunciaPodio, puestoSolo, conRecord, ordenSolo } from "./juegos/discord.js";
 import { crearSalon, ICONO_SOLO, ICONO_MULTI, CANDADO, plataformas } from "./juegos/salon.js";
+import { limpia as limpiaTusJuegos, anotaJugado, alternaFavorito, esFavorito, junta as juntaTusJuegos, filaTusJuegos, idDeRuta, GUARDA_TUS_JUEGOS } from "./juegos/tus-juegos.js";
 import { SOLOS, entradasSalon, nuevos, diasDesde, modoSalon, esClaveInvitado, UID_INVITADO, MOTIVO_CUENTA, enMovil, enPc, juegoDeNovedad, rutaLibre, DESTACADOS_INVITADO, COLOR_SOLO, bloqueado, limpiaNombreInvitado, sugiereNombreInvitado, NOMBRE_INVITADO_MAX, novedadPideCuenta, ordenaNovedades, ordenaEntradas, SALAS_EN_OBRA } from "./juegos/salon-datos.js";
 /* Las salas «trabajando para usted» (SALAS_EN_OBRA). `?salasObra=0` en la
    dirección las deja abrir igual, para probarlas mientras se arreglan. */
@@ -2206,6 +2207,9 @@ function engancharPartida(pid) {
       proximo = Math.max(proximo, jugadasDe(p).length);
       cuidaLaSala(p);
       anotar(p);
+      /* «Tus juegos»: una vez por sala, y solo si se juega en ella (mirar
+         una partida ajena no la vuelve tuya). */
+      if (tjPid !== pid && state.user && p.jugadores && p.jugadores[state.user.uid] && JUEGOS[p.juego]) { tjPid = pid; anotaJugadoTJ(p.juego); }
       revisaLogros(p, state.estado);
       const hechas = jugadasDe(p).length;
       if (hechas !== jugadasVistas) { jugadasVistas = hechas; ultimoCambio = Date.now(); }
@@ -3158,6 +3162,13 @@ function armazon() {
         ${inv ? `<p class="jg-invitado-aviso" role="note"><span class="jg-invitado-ico" aria-hidden="true">${ICONO_SOLO}</span><span><b>Estás como invitado<span data-con-nombre-inv${nomInv ? "" : " hidden"}> (<span data-nombre-inv translate="no">${escapeHtml(nomInv)}</span>, <button type="button" class="jg-enlace-btn" data-nombre-cambia>cambiar</button>)</span>.</b> Sin cuenta juegas a todo lo de un jugador menos PRO HERO, pero tus puntajes no se guardan. Lo multijugador necesita cuenta.</span><button type="button" data-login>Iniciar sesión</button></p><p class="jg-recaptcha">${AVISO_RECAPTCHA}</p>` : ""}
         <div id="vesAviso"></div>
       </div>
+      <section class="jg-sal-sec jg-sal-tuyos" id="vesTuyosSec" aria-labelledby="vesTuyosT" hidden>
+        <header class="jg-sal-tit">
+          <span class="jg-sal-ico m-tuyos" aria-hidden="true">★</span>
+          <div><h2 id="vesTuyosT">Tus juegos</h2><p id="vesTuyosP"></p></div>
+        </header>
+        <ul class="jg-tj-fila" id="vesTuyos"></ul>
+      </section>
       <section class="jg-sal-sec jg-sal-solo" aria-labelledby="vesSoloT">
         <header class="jg-sal-tit">
           <span class="jg-sal-ico m-solo" aria-hidden="true">${ICONO_SOLO}</span>
@@ -3230,6 +3241,11 @@ function armazon() {
   vigilaDropsMascotas(h);
   vigilaDropsRock(h);
   salon.enganchar($("vesSalon"));
+  tjFirma = "";
+  $("vesTuyos").addEventListener("click", ev => {
+    const b = ev.target.closest("[data-tj-ficha]");
+    if (b) salon.abre(b.closest(".jg-tj").dataset.id, b);
+  });
   /* Volvió al salón después de jugar: buen momento para ofrecer la app. */
   setTimeout(() => { if (state.vista === "vestibulo") ofreceInstalar(); }, 1500);
 }
@@ -3836,8 +3852,71 @@ const salon = crearSalon({
   login: id => entrarConGoogle(id),
   crearSala: (k, ops) => crear(k, Object.assign(porOmision(k), ops)),
   enObra: k => salaEnObra(k),
-  entrarSala: pid => entrar(pid)
+  entrarSala: pid => entrar(pid),
+  esFavorito: id => esFavorito(tusJuegos, id),
+  alternaFavorito: id => {
+    const si = !esFavorito(tusJuegos, id);
+    cambiaTusJuegos(v => alternaFavorito(v, id, fb.ahora(), si));
+    evento("jg_favorito", { juego: id, si: si ? 1 : 0 });
+  }
 });
+
+/* ---------- «Tus juegos» (juegos/tus-juegos.js) ----------
+   La fila de arriba del salón: los favoritos ⭐ y lo último jugado. Con
+   cuenta, en `users/<uid>/tusJuegos` (en vivo: otro aparato marca una
+   estrella y aquí aparece); como invitado, en este aparato. Lo jugado como
+   invitado pasa a la cuenta al iniciar sesión y se borra del aparato, para
+   que quien use el mismo computador después no lo vea. */
+const tjDelAparato = () => { try { return limpiaTusJuegos(JSON.parse(localStorage.getItem(GUARDA_TUS_JUEGOS) || "{}")); } catch (e) { return limpiaTusJuegos({}); } };
+let tusJuegos = tjDelAparato(), offTusJuegos = null, tjUid = "", tjPid = "", tjFirma = "";
+function cambiaTusJuegos(f) {
+  tusJuegos = f(tusJuegos);
+  if (state.user && tjUid === state.user.uid) fb.cambiaTusJuegos(tjUid, v => f(limpiaTusJuegos(v))).catch(e => console.warn("[juegos] tus juegos", e));
+  else { try { localStorage.setItem(GUARDA_TUS_JUEGOS, JSON.stringify(tusJuegos)); } catch (e) { /* sin almacenamiento: dura la visita */ } }
+  pintaTusJuegos();
+}
+function anotaJugadoTJ(id) { if (id) cambiaTusJuegos(v => anotaJugado(v, id, fb.ahora())); }
+function anotaRutaTJ(ruta) { anotaJugadoTJ(idDeRuta(ruta, SOLOS)); }
+function enganchaTusJuegos(uid) {
+  sueltaTusJuegos();
+  tjUid = uid;
+  const local = tjDelAparato();
+  if (Object.keys(local.fav).length || Object.keys(local.rec).length) {
+    tusJuegos = local;
+    fb.cambiaTusJuegos(uid, v => juntaTusJuegos(v, local))
+      .then(() => { try { localStorage.removeItem(GUARDA_TUS_JUEGOS); } catch (e) { /* nada */ } })
+      .catch(e => console.warn("[juegos] tus juegos", e));
+  } else tusJuegos = limpiaTusJuegos({});
+  offTusJuegos = fb.watchTusJuegos(uid, v => {
+    if (tjUid !== uid) return;
+    tusJuegos = limpiaTusJuegos(v);
+    pintaTusJuegos();
+    salon.pintaFav();
+  });
+}
+function sueltaTusJuegos() {
+  if (offTusJuegos) { try { offTusJuegos(); } catch (e) { /* ya estaba */ } }
+  offTusJuegos = null; tjUid = ""; tjPid = "";
+  tusJuegos = tjDelAparato();
+  pintaTusJuegos();
+  salon.pintaFav();
+}
+function pintaTusJuegos() {
+  const sec = $("vesTuyosSec"), ul = $("vesTuyos");
+  if (!sec || !ul || !entradasVes) return;
+  const fila = filaTusJuegos(tusJuegos, [...entradasVes.solos, ...entradasVes.multi]);
+  const inv = state.invitado;
+  const lista = fila.map(x => ({ id: x.e.id, fav: x.fav, cuando: x.fav ? "" : haceCuanto(x.at) }));
+  const firma = JSON.stringify([inv, lista]);
+  if (firma === tjFirma) return;
+  tjFirma = firma;
+  sec.hidden = !fila.length;
+  const favs = fila.filter(x => x.fav).length;
+  $("vesTuyosP").textContent = favs
+    ? "Tus favoritos y lo último que jugaste."
+    : "Lo último que jugaste. Toca ☆ Favorito en la ficha de un juego para dejarlo siempre aquí.";
+  ul.innerHTML = fila.map((x, i) => salon.mini(x.e, { invitado: inv, fav: x.fav, cuando: lista[i].cuando })).join("");
+}
 
 /* ---------- pintado: el vestíbulo ---------- */
 let vesFirma = "";
@@ -3886,6 +3965,7 @@ function pintaVestibulo() {
     $("vesElige").innerHTML = entradasVes.multi.map(e => salon.tarjeta(e, marcas(e))).join("");
     if (foco) { const b = document.querySelector(`#vesSalon .jg-mn[data-id="${foco.dataset.id}"] .jg-mn-abre`); if (b) b.focus({ preventScroll: true }); }
   }
+  pintaTusJuegos();
   $("vesNSolo").textContent = entradasVes.solos.length;
   $("vesNMulti").textContent = entradasVes.multi.length;
   $("vesNTodos").textContent = entradasVes.solos.length + entradasVes.multi.length;
@@ -4680,6 +4760,15 @@ function wire() {
   $("userMonedas").onclick = () => ir("#monedas");
   montaReferidos();
   window.addEventListener("hashchange", aplicaRuta);
+  /* «Tus juegos»: lo que se abre por su ruta (`#solo/…`) y las prácticas
+     con página propia, que se abren con un enlace y no cambian el hash. */
+  window.addEventListener("hashchange", () => anotaRutaTJ(location.hash));
+  anotaRutaTJ(location.hash);
+  document.addEventListener("click", ev => {
+    const a = ev.target.closest && ev.target.closest("a[href]");
+    const h = a && a.getAttribute("href");
+    if (h && !h.startsWith("#")) anotaRutaTJ(h);
+  }, true);
 }
 
 (function boot() {
@@ -4755,6 +4844,7 @@ function wire() {
       fijaVeRock(false);
       state.admin = false;
       revisaCastigo({ uid: null, cuenta: 0, suspension: null });
+      sueltaTusJuegos();
       if (offConsumo) { try { offConsumo(); } catch (e) {} offConsumo = null; }
       medidor.ponCuenta(null); apuntadoConsumo = 0;
       if (offMonedas) { offMonedas(); offMonedas = null; datosMonedas = null; }
@@ -4793,6 +4883,7 @@ function wire() {
     if (offCastigo) { try { offCastigo(); } catch (e) {} }
     revisaCastigo({ uid: user.uid, cuenta: 0 });
     offCastigo = fb.watchCastigo(user.uid, v => revisaCastigo({ cuenta: hastaDeCuenta(v) }));
+    enganchaTusJuegos(user.uid);
     /* La suspensión que puso un administrador (admin.js): la misma capa
        de «WASTED», con el tiempo que él eligió. Un nodo chico, casi
        siempre vacío. */
