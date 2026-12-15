@@ -44,7 +44,7 @@ import { leeReto, enlaceReto, superaReto, textoReto } from "./juegos/reto.js";
 import { watchAuth, loginGoogle, logout, AVISO_RECAPTCHA, evento, esCuentaNueva, conRedireccion, resultadoLogin } from "./firebase.js";
 import * as fb from "./fb-juegos.js";
 import { escapeHtml, timeAgo, colorForUid } from "./util.js";
-import { AJ_RITMOS, JUEGOS, TR_TEXTOS, TR_LARGOS, TR_FINALES, TR_TIEMPOS, reducir, jugadasDe, acumula, cupoDe, minimoDe, TAMANOS, etiquetaTamano, meToca, progreso, CR_MALLAS, mayoriaExpulsion, MODOS_F7, MODOS_UNO, CT_EXPANSIONES, YM_VARIANTES, YM_LARGOS, YM_MAPAS, mapaYemas, varianteYemas, ganoEn, ordenaRanks, BX_VARIANTES, BX_METAS, BX_MAPAS, BX_MUTADORES, varianteBoxhead, mapaBoxhead, rondaBoxhead, HB_METAS, HB_CANCHAS, HB_TIEMPOS, equiposHaxball, GT_VARIANTES, TL_TIEMPOS, TL_RONDAS, MZ_TIEMPOS, MZ_RONDAS, MZ_FUENTES, BA_TEMAS_MODOS, BA_PROPIAS, BA_CUANTOS, BA_RONDAS, BA_TIEMPOS, BA_CIERRES, BA_JUECES, BA_LETRAS, BA_PUNTAJES, BA_CHARLAS, salaInactiva, ultimaActividad, INACTIVA_MS, TP_TAREAS, TP_ENFRIAS, TP_VOTACIONES, TP_VISTAS, GB_VARIANTES, GB_TIEMPOS } from "./juegos/motor.js";
+import { AJ_RITMOS, JUEGOS, TR_TEXTOS, TR_LARGOS, TR_FINALES, TR_TIEMPOS, reducir, jugadasDe, acumula, cupoDe, minimoDe, TAMANOS, etiquetaTamano, meToca, progreso, CR_MALLAS, mayoriaExpulsion, MODOS_F7, MODOS_UNO, CT_EXPANSIONES, YM_VARIANTES, YM_LARGOS, YM_MAPAS, mapaYemas, varianteYemas, ganoEn, ordenaRanks, BX_VARIANTES, BX_METAS, BX_MAPAS, BX_MUTADORES, varianteBoxhead, mapaBoxhead, rondaBoxhead, HB_METAS, HB_CANCHAS, HB_TIEMPOS, equiposHaxball, GT_VARIANTES, TL_TIEMPOS, TL_RONDAS, MZ_TIEMPOS, MZ_RONDAS, MZ_FUENTES, BA_TEMAS_MODOS, BA_PROPIAS, BA_CUANTOS, BA_RONDAS, BA_TIEMPOS, BA_CIERRES, BA_JUECES, BA_LETRAS, BA_PUNTAJES, BA_CHARLAS, BA_REVISIONES, salaInactiva, ultimaActividad, INACTIVA_MS, TP_TAREAS, TP_ENFRIAS, TP_VOTACIONES, TP_VISTAS, GB_VARIANTES, GB_TIEMPOS } from "./juegos/motor.js";
 import { crearEscondite } from "./juegos/escondite.js";
 import { crearCartas } from "./juegos/cartas.js";
 import { crearCuadritos } from "./juegos/cuadritos.js";
@@ -354,6 +354,9 @@ const OPCIONES = {
     { clave: "cierre", etiqueta: "Al gritar ¡Basta!", por: "basta0",
       ayuda: o => ({ basta0: "Quien llena todo grita ¡Basta! y la ronda se corta en el acto.", basta3: "Al gritar ¡Basta!, los demás tienen 3 segundos.", basta10: "Al gritar ¡Basta!, los demás tienen 10 segundos.", reloj: "Sin ¡Basta!: la ronda dura lo que marque el reloj (o hasta que todos terminen)." })[o.cierre],
       valores: Object.keys(BA_CIERRES).map(v => ({ v, t: BA_CIERRES[v], c: { basta0: "Al instante", basta3: "+3 s", basta10: "+10 s", reloj: "Solo reloj" }[v], si: v === "reloj" ? (o => Number(o.tiempo) !== 0) : undefined })) },
+    { clave: "revision", etiqueta: "Tiempo por tema al revisar", por: 30,
+      ayuda: o => Number(o.revision) === 0 ? "Los temas se revisan de a uno y se pasa al siguiente cuando todos votan." : "Los temas se revisan de a uno: se pasa al siguiente cuando todos votan o se acaba el tiempo.",
+      valores: BA_REVISIONES.map(v => ({ v, t: v ? v + " s por tema" : "Sin límite (hasta que todos voten)", c: v ? v + " s" : "Sin límite" })) },
     { clave: "juez", etiqueta: "Quién revisa", por: "mayoria", avanzada: true, valores: Object.keys(BA_JUECES).map(v => ({ v, t: BA_JUECES[v], c: { mayoria: "La mayoría", anfitrion: "El anfitrión", libre: "Todo vale" }[v] })) },
     { clave: "puntaje", etiqueta: "Puntaje", por: "clasico", avanzada: true, valores: Object.keys(BA_PUNTAJES).map(v => ({ v, t: BA_PUNTAJES[v], c: { clasico: "Clásico 20·10·5", simple: "Simple 10·5" }[v] })) },
     { clave: "letras", etiqueta: "Letras", por: "faciles", avanzada: true, ayuda: o => o.letras === "faciles" ? "Sin K, Ñ, Q, W, X, Y ni Z." : "Todo el abecedario menos la Ñ.",
@@ -399,13 +402,13 @@ const OPCIONES = {
 const RAPIDAS = {
   basta: [
     { id: "clasico", ico: "✋", nombre: "Clásico", desc: "8 temas de siempre, 5 rondas de 2 min",
-      ops: { temas: "clasicos", cuantos: 8, rondas: 5, tiempo: 120, cierre: "basta0", juez: "mayoria", puntaje: "clasico", letras: "faciles", charla: 120 } },
+      ops: { temas: "clasicos", cuantos: 8, rondas: 5, tiempo: 120, cierre: "basta0", revision: 30, juez: "mayoria", puntaje: "clasico", letras: "faciles", charla: 120 } },
     { id: "rapido", ico: "⚡", nombre: "Rápido", desc: "6 temas, 3 rondas de 1 min",
-      ops: { temas: "clasicos", cuantos: 6, rondas: 3, tiempo: 60, cierre: "basta0", juez: "mayoria", puntaje: "clasico", letras: "faciles", charla: 60 } },
+      ops: { temas: "clasicos", cuantos: 6, rondas: 3, tiempo: 60, cierre: "basta0", revision: 20, juez: "mayoria", puntaje: "clasico", letras: "faciles", charla: 60 } },
     { id: "creativo", ico: "🎨", nombre: "Creativo", desc: "Cada uno propone 2 temas",
-      ops: { temas: "cada", propias: 2, rondas: 5, tiempo: 120, cierre: "basta0", juez: "mayoria", puntaje: "clasico", letras: "faciles", charla: 180 } },
+      ops: { temas: "cada", propias: 2, rondas: 5, tiempo: 120, cierre: "basta0", revision: 30, juez: "mayoria", puntaje: "clasico", letras: "faciles", charla: 180 } },
     { id: "desafio", ico: "🔥", nombre: "Desafío", desc: "10 temas al azar, todas las letras",
-      ops: { temas: "azar", cuantos: 10, rondas: 7, tiempo: 90, cierre: "basta0", juez: "mayoria", puntaje: "clasico", letras: "todas", charla: 120 } }
+      ops: { temas: "azar", cuantos: 10, rondas: 7, tiempo: 90, cierre: "basta0", revision: 30, juez: "mayoria", puntaje: "clasico", letras: "todas", charla: 120 } }
   ],
   ajedrez: [
     { id: "bala", ico: "⚡", nombre: "Bala", desc: "1 minuto por lado", ops: { ritmo: "1+0" } },

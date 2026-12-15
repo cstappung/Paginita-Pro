@@ -8773,15 +8773,18 @@ export function clasificaTyperace(metas, ids, fuera) {
      llega antes del cierre.
    - `basta {r}`: solo si mis respuestas ya llenan todos los temas con la
      letra; acorta el plazo a `BA_GRACIA[cierre]`.
-   - `listo {r, e}`: en «escribir» es «terminé», en «revisar» «ya revisé»
-     y en «charla» «ya leí». Cuando todos los que siguen lo dicen, la etapa
-     se cierra sin esperar al reloj.
+   - `listo {r, e, c?}`: en «escribir» es «terminé», en «revisar» «listo
+     con el tema `c`» y en «charla» «ya leí». Cuando todos los que siguen lo
+     dicen, la etapa (en «revisar», el tema) se cierra sin esperar al reloj.
+   - La revisión va **tema por tema** (`tema`, igual para todos): cada tema
+     tiene su plazo (`revision` s, o `BA_TOPE_MS` sin límite); al cerrarse
+     se pasa al siguiente y, tras el último, se puntúa la ronda.
    - `objeta {r, u, c, no?}`: marco (o desmarco) como inválida la
-     respuesta del tema `c` de `u`. Con juez «mayoria» la rechaza la
+     respuesta del tema `c` de `u` (solo el tema que se está revisando). Con juez «mayoria» la rechaza la
      mayoría de los demás; con «anfitrion» basta el jefe (a las del jefe
      las juzga la mayoría); con «libre» no se objeta.
-   - `cierra {r, e}` cierra la etapa `e` al vencer su plazo (relevo de
-     pantallas, como en Memazo). */
+   - `cierra {r, e, c?}` cierra la etapa `e` (en «revisar», el tema `c`)
+     al vencer su plazo (relevo de pantallas, como en Memazo). */
 export const BA_TEMAS_MODOS = { clasicos: "Temas clásicos", anfitrion: "Los elige el anfitrión", cada: "Cada jugador propone", azar: "Al azar (del banco de temas)" };
 export const BA_PROPIAS = [1, 2, 3, 4];
 export const BA_CUANTOS = [5, 6, 8, 10, 12];
@@ -8797,6 +8800,11 @@ export const BA_JUECES = { mayoria: "Vota la mayoría", anfitrion: "Decide el an
 export const BA_LETRAS = { faciles: "Sin K, Ñ, Q, W, X, Y, Z", todas: "Todas (menos la Ñ)" };
 export const BA_PUNTAJES = { clasico: "Clásico: 20 · 10 · 5", simple: "Simple: 10 · 5" };
 export const BA_CHARLAS = [60, 120, 180, 300];
+/* La revisión va tema por tema, igual para todos: se pasa al siguiente
+   cuando todos marcan «listo» con ese tema o se acaba su tiempo. 0 es «sin
+   límite», con el tope de `BA_TOPE_MS` por tema para que una pestaña
+   dormida no deje la sala colgada para siempre. */
+export const BA_REVISIONES = [15, 20, 30, 45, 60, 0];
 export const BA_MIN_TEMAS = 3, BA_MAX_TEMAS = 15, BA_LARGO_TEMA = 30, BA_LARGO = 40;
 export const BA_TOPE_MS = 600000;      // una ronda sin reloj no dura más de 10 min
 export const BA_RULETA_MS = 3500;      // la letra girando antes de poder escribir
@@ -8840,7 +8848,8 @@ export function ajustesBasta(p) {
     tiempo: BA_TIEMPOS.includes(Number(p.tiempo)) ? Number(p.tiempo) : 120,
     cierre: baDe(BA_CIERRES, p.cierre, "basta0"), juez: baDe(BA_JUECES, p.juez, "mayoria"),
     letras: baDe(BA_LETRAS, p.letras, "faciles"), puntaje: baDe(BA_PUNTAJES, p.puntaje, "clasico"),
-    charla: baNum(BA_CHARLAS, p.charla, 120)
+    charla: baNum(BA_CHARLAS, p.charla, 120),
+    revision: BA_REVISIONES.includes(Number(p.revision)) ? Number(p.revision) : 30
   };
 }
 const baSemilla = (s, k) => ((Number(s) >>> 0) ^ Math.imul(k + 7, 0x85EBCA6B)) >>> 0;
@@ -8934,7 +8943,7 @@ export function redBasta(p, js = jugadoresDe(p), listos = true) {
   const fuera = {}, puntos = {}, stats = {};
   for (const j of js) { puntos[j.uid] = 0; stats[j.uid] = { unicas: 0, solas: 0, bastas: 0, llenas: 0, mejor: 0, rechazos: 0 }; }
   const historial = [];
-  let etapa = "arranque", r = 0, desde = 0, inicio = 0, plazo = 0, completa = false;
+  let etapa = "arranque", r = 0, desde = 0, inicio = 0, plazo = 0, completa = false, tema = 0;
   let base = temasBaseBasta(p), propuestas = {}, temas = [], letra = "";
   let resp = {}, basta = null, listosE = {}, obj = {}, ganador = null, motivo = "", cierre = 0, decidido = null;
   const activos = () => js.filter(j => !fuera[j.uid]).map(j => j.uid);
@@ -8960,9 +8969,10 @@ export function redBasta(p, js = jugadoresDe(p), listos = true) {
   function abreTemas(at) {
     etapa = "temas"; desde = at; plazo = at + BA_TEMAS_MS[A.temas]; completa = false;
   }
-  function revisa(at) {
-    etapa = "revisar"; listosE = {}; desde = at; completa = false;
-    plazo = at + (A.juez === "libre" ? 15000 + 2000 * temas.length : Math.min(150000, 40000 + 6000 * temas.length));
+  function revisa(at) { etapa = "revisar"; abreTema(at, 0); }
+  function abreTema(at, c) {
+    tema = c; listosE = {}; desde = at; completa = false;
+    plazo = at + (A.revision ? A.revision * 1000 : BA_TOPE_MS);
   }
   function charla(at) {
     etapa = "charla"; listosE = {}; desde = at; plazo = at + A.charla * 1000; completa = false;
@@ -8999,7 +9009,9 @@ export function redBasta(p, js = jugadoresDe(p), listos = true) {
     completa = false;
     if (etapa === "temas") { temas = cierraTemasBasta(listaTemas()); return escribe(at, 1); }
     if (etapa === "escribir") return revisa(at);
-    if (etapa === "revisar") { puntua(at); return r >= A.rondas ? charla(at) : escribe(at, r + 1); }
+    if (etapa === "revisar") {
+      if (tema < temas.length - 1) return abreTema(at, tema + 1);
+      puntua(at); return r >= A.rondas ? charla(at) : escribe(at, r + 1); }
     if (etapa === "charla") return acaba(at);
   }
   function mira(at) {
@@ -9026,7 +9038,7 @@ export function redBasta(p, js = jugadoresDe(p), listos = true) {
     if (!at) continue;
     if (etapa === "arranque") { if (j.t === "arranca") abreTemas(at); continue; }
     if (j.t === "cierra") {
-      if (j.e === etapa && (etapa === "temas" || etapa === "charla" || Number(j.r) === r) && (completa || at >= plazo)) avanza(at);
+      if (j.e === etapa && (etapa === "temas" || etapa === "charla" || Number(j.r) === r) && (etapa !== "revisar" || j.c == null || Number(j.c) === tema) && (completa || at >= plazo)) avanza(at);
       continue;
     }
     if (etapa === "temas") {
@@ -9065,10 +9077,11 @@ export function redBasta(p, js = jugadoresDe(p), listos = true) {
       continue;
     }
     if (etapa === "revisar" && Number(j.r) === r) {
-      if (j.t === "listo" && j.e === "revisar") { listosE[j.uid] = true; mira(at); }
+      /* Un «listo» o una objeción que llega cuando ya se pasó a otro tema no cuenta. */
+      if (j.t === "listo" && j.e === "revisar") { if (j.c == null || Number(j.c) === tema) { listosE[j.uid] = true; mira(at); } }
       else if (j.t === "objeta" && A.juez !== "libre" && (j.u in asiento) && j.u !== j.uid) {
         const c = Math.floor(Number(j.c));
-        if (!(c >= 0 && c < temas.length)) continue;
+        if (c !== tema) continue;
         if (A.juez === "anfitrion" && j.uid !== jefe() && j.u !== jefe()) continue;
         const l = ((obj[j.u] || (obj[j.u] = {}))[c] || (obj[j.u][c] = []));
         const i = l.indexOf(j.uid);
@@ -9083,7 +9096,7 @@ export function redBasta(p, js = jugadoresDe(p), listos = true) {
   const listaVista = etapa === "temas" || etapa === "arranque" ? listaTemas() : temas;
   return {
     fase: !listos ? "espera" : fin ? "fin" : "jugando", turno: "",
-    etapa: fin ? "fin" : etapa, r, letra, desde, inicio, plazo, completa, aj: A, rondas: A.rondas,
+    etapa: fin ? "fin" : etapa, r, letra, desde, inicio, plazo, completa, aj: A, rondas: A.rondas, tema: etapa === "revisar" ? tema : 0,
     temas: listaVista, base, propuestas, jefe: jefe(),
     debe: fin ? [] : falta(), listosYa: Object.keys(listosE),
     enviados: etapa === "escribir" ? Object.keys(resp).filter(u => resp[u].some(s => s)) : [],
