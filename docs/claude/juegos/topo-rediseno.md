@@ -315,7 +315,7 @@ esc.capas(vista, t, info) → {
 //  vista = { x0, y0, x1, y1 } en px de mundo (solo pinta lo visible)
 //  info  = { apagon, cerradas: Set, pendientes: [idx estación], topo: bool,
 //            tunel: idx de madriguera o -1, sabotaje: est.sabotaje }
-esc.minimapa(canvas, { yo: { x, y, color }, pendientes, sabotaje, vistas: Set de salas })
+esc.minimapa(canvas, { yo: { x, y, color }, pendientes, sabotaje, vistas: Set de salas, cerradas })
 ```
 
 La pantalla junta `ordenables` del escenario con un `{ y, pinta }` por
@@ -409,3 +409,8 @@ de 4): `{x, y, d, dr, a, m, g, tn, tr}`. Ojo: la clave `y` de tipo
   `node tests/topo-banco/portada.mjs`), solo CSS `.jg-art-tp`. Pedido a
   Jugabilidad: mandar `dr` de 4 direcciones y `a` por la red, montar
   `escena` en la intro y el fin, y llamar `prepara` al repartir.
+- 15 dic 2026 · mapa: escenario pintado. Suelo, paredes y luces fijas se
+  hornean en trozos de 12 casillas a la escala exacta del lienzo (copiar
+  sin reescalar es lo que lo hace barato); los objetos, como recortes;
+  lo animado encima. `info.cerradas` pinta los derrumbes y `apagon`
+  oscurece y apaga lámparas. La pantalla debe pasar `cerradas`.
