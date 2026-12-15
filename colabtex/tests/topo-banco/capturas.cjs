@@ -1,5 +1,5 @@
 const {chromium,devices}=require('playwright');
-const O='/tmp/topocap/';
+const O='/tmp/topocap/';require('fs').mkdirSync(O,{recursive:true});
 async function corre(b,pref,opt,seed){
  const pg=await b.newPage(opt);
  await pg.goto('http://localhost:8790/index.html?n=7&s='+seed);
@@ -9,8 +9,8 @@ async function corre(b,pref,opt,seed){
  await pg.waitForTimeout(3800);await pg.screenshot({path:O+pref+'2-comedor.png'});
  await pg.click('.jg-tp2-escena',{position:{x:5,y:200}}).catch(()=>{});
  await pg.keyboard.press('m');await pg.waitForTimeout(300);await pg.screenshot({path:O+pref+'3-mapa.png'});await pg.keyboard.press('m');
- // caminar al norte por el pasillo
- await pg.evaluate(()=>{__yo.x=26.5*32;__yo.y=12.5*32;});
+ // caminar al norte por el pasillo del Comedor al Laboratorio (planta nueva)
+ await pg.evaluate(()=>{__yo.x=28*32;__yo.y=13.6*32;});
  await pg.keyboard.down('w');await pg.waitForTimeout(900);await pg.keyboard.up('w');await pg.waitForTimeout(200);
  await pg.screenshot({path:O+pref+'4-laboratorio.png'});
  // estación
