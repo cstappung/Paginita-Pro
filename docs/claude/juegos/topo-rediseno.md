@@ -290,6 +290,7 @@ elenco.pinta(g, m, t);                 // g ya está en coordenadas de mundo
 elenco.retrato(color, cara) → HTMLCanvasElement   // 128×128, fondo transparente, un lienzo nuevo por llamada
 //  cara: "normal"|"susto"|"fantasma"|"topo"|"triste"|"feliz"
 elenco.alto                                        // px de mundo (54), para la cámara
+elenco.nombre(g, m)              // solo la etiqueta: pintarla tras `techo` (y `pinta` con nombre: "")
 elenco.prepara([colores])        // opcional: arma el atlas en ratos libres (llamar al repartir)
 elenco.escena(g, w, h, ms, op)   // intro y final dibujados en un lienzo; op =
 //  { tipo: "tecnico"|"topo", yo: color, otros: [colores] }  o
