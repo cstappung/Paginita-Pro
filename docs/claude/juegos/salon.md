@@ -21,6 +21,13 @@ item by the whole grid, not by its area, so when the column ended at
 the section that does not apply (`data-modo` on `.jg-sal`); *Novedades* and
 the rooms column (open rooms, top coins, your games) are never hidden.
 
+- **The entrance stays short** (Dec 2026: the first game sat over a screen
+  down on PC). The banner is ~300 px (its `datos` figures are hidden), the
+  season ribbon and its shop strip render as one piece (`.jg-nv-junto`: the
+  ribbon is a thin top strip, no countdown), the guest notice is one thin
+  line under the mode bar (login lives in the bar), and the reCAPTCHA notice
+  sits under the guest box's Google button (it must stay on the login path,
+  see `firebase.js`). Don't add another full-width card above the games.
 - **The search** (`buscadorHtml`/`enganchaBuscador` in `juegos-main.js`,
   ranking in `juegos/buscador.js`, pure, `tests/buscador.test.cjs`) lives in
   the sticky mode bar: a field with a «/» shortcut on PC, a 🔍 that unfolds

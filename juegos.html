@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<script src="i18n.js?v=202612142215"></script>
+<script src="i18n.js?v=202612150354"></script>
 <script src="juegos/audio/mando.js?v=mando-2"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Juegos — Paginita Pro</title>
@@ -5064,30 +5064,33 @@ html[data-tema=oscuro] .jg-aj-punto-t{border-color:#ffffff66}
    con el texto encima, a la izquierda, sobre un velo oscuro (`:after`).
    La escena tiene su motivo a la derecha, así que el velo solo tapa
    ambiente. */
-.jg-ban-c{flex:0 0 100%;min-width:0;position:relative;display:flex;align-items:center;min-height:400px;color:#fff;background:#0b0716;overflow:hidden}
+.jg-ban-c{flex:0 0 100%;min-width:0;position:relative;display:flex;align-items:center;min-height:300px;color:#fff;background:#0b0716;overflow:hidden}
 .jg-ban-escena{position:absolute;inset:0;z-index:0;overflow:hidden}
 .jg-ban-escena>.ep-svg,.jg-ban-escena>.ep-gen{position:absolute;inset:0;width:100%;height:100%;display:block}
 .jg-ban-c:after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
   background:linear-gradient(90deg,#090512 0,#090512f2 24%,#090512b0 40%,#09051200 60%),linear-gradient(0deg,#090512aa,#09051200 30%)}
 .jg-ban-c:before{content:"";position:absolute;inset:0 auto 0 0;width:5px;background:var(--c);z-index:2}
-.jg-ban-cuerpo{position:relative;z-index:1;display:flex;flex-direction:column;justify-content:center;gap:10px;width:min(560px,54%);padding:34px 20px 60px 40px}
+.jg-ban-cuerpo{position:relative;z-index:1;display:flex;flex-direction:column;justify-content:center;gap:8px;width:min(640px,58%);padding:22px 20px 46px 40px}
 .jg-ban-meta{display:flex;align-items:center;flex-wrap:wrap;gap:7px;font-size:12px;color:#c9bde8}
 .jg-ban-meta .jg-mn-plat{box-shadow:0 1px 4px #0004}
 /* La frase gancho, el nombre como un logo (cada juego con su letra, más
    abajo) y tres datos grandes en lugar del párrafo de antes. */
 .jg-ban-gancho{margin:4px 0 -4px!important;font:700 13px/1.3 'IBM Plex Sans',sans-serif!important;letter-spacing:.16em;text-transform:uppercase;color:color-mix(in srgb,var(--c) 62%,#fff)!important;text-shadow:0 0 18px color-mix(in srgb,var(--c) 60%,transparent)}
-.jg-ban-cuerpo h2.jg-ban-logo{margin:0;font:400 clamp(40px,5.2vw,68px)/.95 Bungee,'Arial Black',Impact,sans-serif;letter-spacing:.01em;color:#fff;text-shadow:0 4px 0 color-mix(in srgb,var(--c) 55%,#000),0 0 34px color-mix(in srgb,var(--c) 70%,transparent)}
+.jg-ban-cuerpo h2.jg-ban-logo{margin:0;font:400 clamp(32px,3.6vw,48px)/.95 Bungee,'Arial Black',Impact,sans-serif;letter-spacing:.01em;color:#fff;text-shadow:0 4px 0 color-mix(in srgb,var(--c) 55%,#000),0 0 34px color-mix(in srgb,var(--c) 70%,transparent)}
 .jg-ban-logo span{display:block;margin-top:6px;font:700 italic .32em/1 'IBM Plex Sans',sans-serif;letter-spacing:.08em;text-transform:uppercase;text-shadow:none;color:color-mix(in srgb,var(--c) 55%,#fff)}
-.jg-ban-datos{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 0;padding:0;list-style:none}
-.jg-ban-datos li{display:flex;flex-direction:column;justify-content:center;min-width:74px;padding:7px 12px 8px;border-radius:12px;background:#ffffff1c;border:1px solid #ffffff22}
-.jg-ban-datos b{font:400 21px/1.05 Bungee,'Arial Black',Impact,sans-serif;color:#fff;text-shadow:0 0 14px color-mix(in srgb,var(--c) 70%,transparent)}
+/* Las cifras (`datos`) ya no se muestran: con ellas el carrusel medía
+   400 px y los juegos quedaban bajo la primera pantalla; el lema ya las
+   cuenta (dic 2026). Se dejan en el HTML por si vuelven. */
+.jg-ban-datos{display:none!important;flex-wrap:wrap;gap:8px;margin:4px 0 0;padding:0;list-style:none}
+.jg-ban-datos li{display:flex;flex-direction:column;justify-content:center;min-width:74px;padding:5px 11px 6px;border-radius:12px;background:#ffffff1c;border:1px solid #ffffff22}
+.jg-ban-datos b{font:400 18px/1.05 Bungee,'Arial Black',Impact,sans-serif;color:#fff;text-shadow:0 0 14px color-mix(in srgb,var(--c) 70%,transparent)}
 .jg-ban-datos span{margin-top:3px;font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#cfc4ea}
 .jg-ban-cuerpo p{margin:0;max-width:52ch;font-size:14px;line-height:1.55;color:#e4dcf6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 1px 8px #0008}
-.jg-ban-cuerpo .jg-nov-pie{align-items:center;gap:12px;margin-top:12px}
+.jg-ban-cuerpo .jg-nov-pie{align-items:center;gap:12px;margin-top:6px}
 /* El botón grande de jugar: una píldora del color del juego, con el ▶ en
    un círculo y un latido que llama sin moverse de sitio. El texto va en
    `--tinta` (oscuro sobre los colores claros, `tintaSobre`). */
-.jg-ban-jugar{position:relative;display:inline-flex;align-items:center;gap:12px;height:60px;padding:0 36px 0 8px;border:0;border-radius:100px;
+.jg-ban-jugar{position:relative;display:inline-flex;align-items:center;gap:12px;height:54px;padding:0 32px 0 6px;border:0;border-radius:100px;
   background:linear-gradient(180deg,color-mix(in srgb,var(--c) 78%,#fff),var(--c) 55%,color-mix(in srgb,var(--c) 82%,#000));color:var(--tinta,#fff);
   font:800 20px/1 'IBM Plex Sans',system-ui,sans-serif;letter-spacing:.01em;text-decoration:none;white-space:nowrap;cursor:pointer;
   box-shadow:inset 0 1px 0 #ffffff55,0 10px 30px color-mix(in srgb,var(--c) 55%,transparent),0 3px 0 color-mix(in srgb,var(--c) 55%,#000);
@@ -5136,11 +5139,13 @@ html[data-tema=oscuro] .jg-aj-punto-t{border-color:#ffffff66}
   /* La escena es la franja de arriba y el texto sigue debajo, sobre el
      fondo oscuro en que se funde. */
   .jg-ban-c{display:block;min-height:0}
-  .jg-ban-escena{inset:0 0 auto;height:250px}
-  .jg-ban-c:after{background:linear-gradient(180deg,#09051200 0,#09051200 130px,#090512 248px)}
+  /* Más baja que antes (250 → 170 px de escena, sin las cifras): el
+     carrusel solo llenaba la primera pantalla del celular (dic 2026). */
+  .jg-ban-escena{inset:0 0 auto;height:170px}
+  .jg-ban-c:after{background:linear-gradient(180deg,#09051200 0,#09051200 80px,#090512 168px)}
   .jg-ban-c:before{inset:0 0 auto;width:auto;height:4px}
-  .jg-ban-cuerpo{width:auto;gap:8px;padding:206px 16px 46px}
-  .jg-ban-cuerpo h2.jg-ban-logo{font-size:40px}
+  .jg-ban-cuerpo{width:auto;gap:6px;padding:132px 16px 44px}
+  .jg-ban-cuerpo h2.jg-ban-logo{font-size:34px}
   .jg-ban-cuerpo p{font-size:12.5px}
   .jg-ban-gancho{font-size:11.5px!important}
   .jg-ban-datos{gap:6px}
@@ -5150,13 +5155,13 @@ html[data-tema=oscuro] .jg-aj-punto-t{border-color:#ffffff66}
   /* El texto centrado en todo el botón y el ▶ fijo a la izquierda; sin
      `min-width:0`, «Iniciar sesión y jugar» lo empujaba fuera de la
      diapositiva y asomaba en la siguiente. */
-  .jg-ban-jugar{flex:1;min-width:0;justify-content:center;height:54px;padding:0 14px 0 54px;font-size:18px}
+  .jg-ban-jugar{flex:1;min-width:0;justify-content:center;height:50px;padding:0 14px 0 52px;font-size:18px}
   .jg-ban-c.bloq .jg-ban-jugar{font-size:16px}
-  .jg-ban-jugar-ico{position:absolute;left:7px;top:7px;width:40px;height:40px}
+  .jg-ban-jugar-ico{position:absolute;left:6px;top:6px;width:38px;height:38px}
   .jg-ban-jugar>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
-  .jg-ban-cuerpo .jg-nov-pie .btn2{width:54px;height:54px}
+  .jg-ban-cuerpo .jg-nov-pie .btn2{width:50px;height:50px}
   .jg-ban-pie{left:16px;bottom:14px}
-  .jg-ban-flecha{top:82px;width:34px;height:34px;margin-top:-17px;font-size:19px}
+  .jg-ban-flecha{top:62px;width:34px;height:34px;margin-top:-17px;font-size:19px}
   .jg-ban-flecha.ant{left:8px}.jg-ban-flecha.sig{right:8px}
 }
 @media(prefers-reduced-motion:reduce){.jg-ban-pista,.jg-ban-puntos button,.jg-ban-puntos i,.jg-ban-jugar{transition:none}.jg-ban-jugar:after{animation:none}}
@@ -6264,10 +6269,12 @@ html[data-tema=oscuro] .jg-drop-quien:hover>b{color:#fff}
   .jg-bus-lista{left:16px;right:16px;width:auto;top:calc(100% + 2px);max-height:min(48vh,440px)}
 }
 
-/* ---- El aviso del invitado: claro, pero discreto ---- */
-.jg-invitado-aviso{display:flex;align-items:center;gap:10px;margin:0 0 16px;padding:10px 12px;border-radius:14px;background:#fff8e6;border:1px solid #f1dca8;color:#5f4610;font-size:12.5px;line-height:1.45}
-.jg-invitado-ico{flex:0 0 30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--m-solo-bg);color:var(--m-solo-tx)}
-.jg-invitado-ico svg{width:16px;height:16px}
+/* ---- El aviso del invitado: una línea fina bajo la barra de modo ----
+   Antes era una caja amarilla de tres o cinco líneas, y «Iniciar sesión»
+   ya está en la barra. Sube 8 px para leerse como parte de los filtros. */
+.jg-invitado-aviso{display:flex;align-items:center;gap:7px;margin:-8px 0 14px;padding:0 2px;background:none;border:0;color:#7a5a12;font-size:12px;line-height:1.4}
+.jg-invitado-ico{flex:0 0 18px;height:18px;border-radius:50%;display:grid;place-items:center;background:var(--m-solo-bg);color:var(--m-solo-tx)}
+.jg-invitado-ico svg{width:11px;height:11px}
 .jg-invitado-aviso>span:nth-child(2){flex:1;min-width:0}
 .jg-invitado-aviso button{flex-shrink:0;border:0;background:none;padding:8px 4px;font:700 12.5px 'IBM Plex Sans',sans-serif;color:var(--jg-purple);cursor:pointer;white-space:nowrap}
 .jg-invitado-aviso button:hover{text-decoration:underline}
@@ -6630,6 +6637,9 @@ html:has(#jgNomInv) .rp-fab{display:none!important}
 .jg-lado-cuenta>ul li{padding-left:22px;position:relative;line-height:1.45}
 .jg-lado-cuenta>ul li:before{content:"✓";position:absolute;left:0;color:#16a34a;font-weight:800}
 .jg-lado-cuenta>.btn{display:flex;align-items:center;justify-content:center;margin:0 18px;width:calc(100% - 36px)}
+/* El aviso de reCAPTCHA va al pie de esta caja, bajo su botón de entrar
+   (firebase.js lo exige en el camino de cada inicio de sesión). */
+.jg-lado-cuenta>p.jg-recaptcha{margin:10px 18px 0;font-size:10.5px;line-height:1.45;color:var(--jg-muted)}
 
 /* ---- Novedades dentro del salón ---- */
 .jg-nov-candado svg,.jg-nov-pie .jg-nov-candado svg{width:14px;height:14px;vertical-align:-2px}
@@ -6744,7 +6754,7 @@ html[data-tema=oscuro] .jg-bus-ico{background:color-mix(in srgb,var(--c) 20%,var
 html[data-tema=oscuro] .jg-bus-txt b{color:var(--os-tx)}
 html[data-tema=oscuro] .jg-bus-txt small,html[data-tema=oscuro] .jg-bus-nada{color:var(--os-tx3)}
 html[data-tema=oscuro] .jg-bus-r.bloq b,html[data-tema=oscuro] .jg-bus-candado{color:var(--os-tx3)}
-html[data-tema=oscuro] .jg-invitado-aviso{background:#2a2312;border-color:#4d3d17;color:#f1dfae}
+html[data-tema=oscuro] .jg-invitado-aviso{color:#e9d49a}
 html[data-tema=oscuro] .jg-invitado-aviso button,html[data-tema=oscuro] .jg-sal-ver,html[data-tema=oscuro] .jg-enlace-btn,html[data-tema=oscuro] .jg-hoja-alt,html[data-tema=oscuro] .jg-hoja-nota a{color:#c4b1ff}
 html[data-tema=oscuro] .jg-sal-intro .jg-eyebrow{color:#c4b1ff}
 html[data-tema=oscuro] .jg-mn{background:var(--os-sup);border-color:var(--os-borde);box-shadow:none}
@@ -8073,7 +8083,21 @@ html[data-navidad=off] .jg-nv-cinta::after,html[data-navidad=off] .nv-cinta-luce
 html[data-navidad=off] .jg-nv-cambia .nv-no{display:inline}
 html[data-navidad=off] .jg-nv-cambia{margin:0;border-color:#dc262666;background:#dc26261a;color:#b91c1c}
 html[data-navidad=off][data-tema=oscuro] .jg-nv-cambia{color:#fca5a5}
+/* La cinta y la tienda de Navidad juntas (`.jg-nv-junto`, juegos-main.js):
+   la cinta queda como una franja fina encima de la tienda, con el regalo y
+   «Apagar decoración»; la cuenta regresiva ya la trae la tienda. Con la
+   decoración apagada la cinta vuelve a ser el botón suelto de siempre. */
+.jg-nv-junto{margin:12px 0 0}
+html[data-navidad=on] .jg-nv-junto>.jg-nv-cinta{margin:0;padding:3px 10px 3px 8px;gap:8px;border-radius:18px 18px 0 0;border-bottom:0;box-shadow:none;background:linear-gradient(100deg,#0b3b24,#0f2d3a 55%,#5a1010)}
+html[data-navidad=on] .jg-nv-junto>.jg-nv-cinta::after,html[data-navidad=on] .jg-nv-junto .nv-cinta-luces,html[data-navidad=on] .jg-nv-junto .jg-nv-txt>span{display:none}
+html[data-navidad=on] .jg-nv-junto .jg-nv-regalo{width:28px;height:28px}
+html[data-navidad=on] .jg-nv-junto .jg-nv-txt b{font-size:16px}
+html[data-navidad=on] .jg-nv-junto .jg-nv-cambia{flex-basis:auto;margin:0;min-height:26px;font-size:11px}
+html[data-navidad=on] .jg-nv-junto>.jg-tn-tira{margin-top:0;border-radius:0 0 18px 18px}
+html[data-navidad=off] .jg-nv-junto>.jg-tn-tira{margin-top:10px}
 @media(max-width:420px){
+  html[data-navidad=on] .jg-nv-junto>.jg-nv-cinta{flex-wrap:nowrap}
+  html[data-navidad=on] .jg-nv-junto .jg-nv-txt{flex-basis:auto}
   html[data-navidad=on] .jg-nv-cinta{flex-wrap:wrap}
   html[data-navidad=on] .jg-nv-txt{flex-basis:calc(100% - 62px)}
   html[data-navidad=on] .jg-nv-cambia{margin-left:60px;min-height:30px}
@@ -8412,6 +8436,6 @@ html[data-tema=oscuro] .hw-tela{background-image:var(--hw-tela-b);opacity:.28}
     <div id="pantalla"></div>
   </main>
 </div>
-<script src="juegos-app.js?v=202612142215"></script>
+<script src="juegos-app.js?v=202612150354"></script>
 </body>
 </html>

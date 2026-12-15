@@ -3125,6 +3125,14 @@ function armazon() {
      Chrome no la sujeta a su área de la rejilla sino a la rejilla entera.
      En el móvil cae entre el carrusel de un jugador y el catálogo
      multijugador, donde se busca una sala. */
+  /* La cinta de la temporada y la tienda de Navidad van en una sola pieza
+     (`.jg-nv-junto`): la cinta queda como la franja de arriba de la tienda,
+     con el regalo y «Apagar decoración». Eran dos tarjetas seguidas que
+     empujaban los juegos casi una pantalla hacia abajo (dic 2026). */
+  const navidadJunta = () => {
+    const cinta = navidadHtml(), tienda = tiraTiendaNvHtml(Object.assign({}, yoTienda() || {}));
+    return cinta && tienda ? `<div class="jg-nv-junto">${cinta}${tienda}</div>` : cinta + tienda;
+  };
   const inv = state.invitado;
   const nombre = u ? String(u.name || "").split(" ")[0] : "";
   const nomInv = inv ? nombreInvitado() : "";
@@ -3136,9 +3144,8 @@ function armazon() {
         <h1>¿A qué jugamos${nombre ? `, <span translate="no">${escapeHtml(nombre)}</span>` : inv ? `<span data-con-nombre-inv${nomInv ? "" : " hidden"}>, <span data-nombre-inv translate="no">${escapeHtml(nomInv)}</span></span>` : ""}?</h1>
         <p>Juegos para ti solo, sin esperar a nadie, y juegos para jugar con otros en línea.</p>
         ${halloweenHtml()}
-        ${navidadHtml()}
         ${tiraTiendaHtml(Object.assign({}, yoTienda() || {}))}
-        ${tiraTiendaNvHtml(Object.assign({}, yoTienda() || {}))}
+        ${navidadJunta()}
       </header>
       <nav class="jg-modos" aria-label="Qué juegos mostrar">
         <div class="jg-modos-sel" role="group" aria-label="Modo de juego">
@@ -3150,7 +3157,7 @@ function armazon() {
         ${inv ? '<button class="btn jg-modos-entrar" type="button" data-login><span class="mo-l">Iniciar sesión</span><span class="mo-c">Acceder</span></button>' : ""}
       </nav>
       <div class="jg-sal-avisos">
-        ${inv ? `<p class="jg-invitado-aviso" role="note"><span class="jg-invitado-ico" aria-hidden="true">${ICONO_SOLO}</span><span><b>Estás como invitado<span data-con-nombre-inv${nomInv ? "" : " hidden"}> (<span data-nombre-inv translate="no">${escapeHtml(nomInv)}</span>, <button type="button" class="jg-enlace-btn" data-nombre-cambia>cambiar</button>)</span>.</b> Sin cuenta juegas a todo lo de un jugador menos PRO HERO, pero tus puntajes no se guardan. Lo multijugador necesita cuenta.</span><button type="button" data-login>Iniciar sesión</button></p><p class="jg-recaptcha">${AVISO_RECAPTCHA}</p>` : ""}
+        ${inv ? `<p class="jg-invitado-aviso" role="note"><span class="jg-invitado-ico" aria-hidden="true">${ICONO_SOLO}</span><span><b>Estás como invitado<span data-con-nombre-inv${nomInv ? "" : " hidden"}> (<span data-nombre-inv translate="no">${escapeHtml(nomInv)}</span>, <button type="button" class="jg-enlace-btn" data-nombre-cambia>cambiar</button>)</span>:</b> tus puntajes no se guardan y lo multijugador necesita cuenta.</span></p>` : ""}
         <div id="vesAviso"></div>
       </div>
       <section class="jg-sal-sec jg-sal-solo" aria-labelledby="vesSoloT">
@@ -3168,6 +3175,7 @@ function armazon() {
           <p>Con tu cuenta de Google:</p>
           <ul><li>Abres salas y entras a las de tus amigos</li><li>Sumas en la clasificación, logros y monedas</li><li>Tus récords del club quedan guardados</li></ul>
           <button class="btn" type="button" data-login>Iniciar sesión con Google</button>
+          <p class="jg-recaptcha">${AVISO_RECAPTCHA}</p>
         </section>` : `
         <section class="jg-lado-caja">
           <header><span class="jg-vivo" aria-hidden="true"></span><h2>Salas abiertas</h2><span class="jg-lado-n" id="vesCuenta">0</span></header>
