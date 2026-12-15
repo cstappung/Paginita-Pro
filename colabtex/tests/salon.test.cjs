@@ -8,7 +8,7 @@ const sin=f=>fs.readFileSync(f,'utf8').replace(/^import [\s\S]*?;$/mg,'').replac
 const ctx={crypto:require('node:crypto').webcrypto};vm.createContext(ctx);
 vm.runInContext(sin('src/juegos/motor.js')+'\n;globalThis.__J=JUEGOS;',ctx);
 vm.runInContext(sin('src/juegos/controles-datos.js'),ctx);
-vm.runInContext(sin('src/juegos/salon-datos.js')+'\n;globalThis.__S={SOLOS,GENERO,practicaDe,diasDesde,nuevos,cupoTexto,entradasSalon,bloqueado,modoSalon,esClaveInvitado,MOTIVO_CUENTA,rutaLibre,COLOR_SOLO,CONTROLES,enMovil,enPc,pideEnVez,juegoDeNovedad,DESTACADOS_INVITADO,CON_CUENTA_SOLO,limpiaNombreInvitado,sugiereNombreInvitado,NOMBRE_INVITADO_MAX};',ctx);
+vm.runInContext(sin('src/juegos/salon-datos.js')+'\n;globalThis.__S={SOLOS,GENERO,practicaDe,diasDesde,nuevos,cupoTexto,entradasSalon,bloqueado,modoSalon,esClaveInvitado,MOTIVO_CUENTA,rutaLibre,COLOR_SOLO,CONTROLES,enMovil,enPc,pideEnVez,juegoDeNovedad,DESTACADOS_INVITADO,CON_CUENTA_SOLO,limpiaNombreInvitado,sugiereNombreInvitado,NOMBRE_INVITADO_MAX,anchasSalon};',ctx);
 const S=ctx.__S,J=ctx.__J;
 const main=fs.readFileSync('src/juegos-main.js','utf8');
 const reglas=fs.readFileSync('src/juegos/reglas.js','utf8');
@@ -196,4 +196,25 @@ test('el nombre del invitado: limpio, corto y con uno sugerido',()=>{
  assert.equal(S.limpiaNombreInvitado('x'.repeat(50)).length,S.NOMBRE_INVITADO_MAX);
  assert.equal(Array.from(S.limpiaNombreInvitado('😀'.repeat(30))).length,S.NOMBRE_INVITADO_MAX,'cuenta caracteres, no mitades de emoji');
  for(const r of [0,0.5,0.999999,1]){const n=S.sugiereNombreInvitado(()=>r);assert.match(n,/^\S+ \d{2}$/,n);assert.equal(S.limpiaNombreInvitado(n),n);}
+});
+
+/* La renovación de las tarjetas (dic 2026): una ancha por grupo y solo los
+   sellos que distinguen. */
+test('una tarjeta ancha por grupo: el primero de un jugador, el primer duelo y el primero en grupo',()=>{
+ const e=S.entradasSalon(J,Object.keys(J));
+ const a=S.anchasSalon(e.solos,e.multi);
+ assert.ok(a.has(e.solos[0].id));
+ assert.ok(a.has(e.multi.find(x=>!x.grupo).id));
+ assert.ok(a.has(e.multi.find(x=>x.grupo).id));
+ assert.equal(a.size,3);
+ assert.equal(S.anchasSalon([],[]).size,0);
+});
+test('la tarjeta ya no repite «1 jugador», «Celular · PC» ni «🏆 Ranking»',()=>{
+ const sal=fs.readFileSync('src/juegos/salon.js','utf8');
+ const t=sal.slice(sal.indexOf('function tarjeta('),sal.indexOf('/* ---------- tocar'));
+ assert.ok(!t.includes('plataformas(e)'),'la píldora completa volvió a la tarjeta');
+ assert.ok(!t.includes('🏆 Ranking'));
+ assert.match(t,/e\.modo === "solo"\s*\? \(e\.diario \?/,'en los de un jugador solo «Reto diario»');
+ assert.match(sal,/Solo PC/);
+ assert.match(main,/ancha: anchas\.has\(e\.id\)/);
 });

@@ -335,6 +335,19 @@ export function sugiereNombreInvitado(azar = Math.random) {
 export const novedadPideCuenta = n => !!n.cuenta || !(n.ruta && n.ruta.startsWith("#solo/") && rutaLibre(n.ruta.slice(6)));
 const idSoloPc = id => !!id && enPc(id) && !enMovil(id);
 export const soloPc = e => !e.movil && !!e.pc;
+/* Las tarjetas anchas del salón: el destacado de cada grupo, el primero que
+   se ve en él (las listas ya vienen por popularidad, y al invitado con sus
+   destacados delante). Uno en «Para jugar solo», uno en los duelos y uno en
+   los de grupo, así cada filtro de multijugador conserva el suyo. Solo uno
+   por grupo: si todas destacan, ninguna destaca. */
+export function anchasSalon(solos = [], multi = []) {
+  const ids = new Set();
+  if (solos[0]) ids.add(solos[0].id);
+  const duelo = multi.find(e => !e.grupo), grupo = multi.find(e => e.grupo);
+  if (duelo) ids.add(duelo.id);
+  if (grupo) ids.add(grupo.id);
+  return ids;
+}
 const ordenEstable = (lista, peso) => lista.map((x, i) => ({ x, i, p: peso(x) })).sort((a, b) => a.p - b.p || a.i - b.i).map(o => o.x);
 export function ordenaNovedades(lista, { invitado = false, celular = false } = {}) {
   return ordenEstable(lista, n => (invitado && novedadPideCuenta(n) ? 2 : 0) + (celular && idSoloPc(juegoDeNovedad(n)) ? 1 : 0));

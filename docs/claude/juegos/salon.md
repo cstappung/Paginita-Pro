@@ -52,6 +52,17 @@ the rooms column (open rooms, top coins, your games) are never hidden.
   two people and «2–10 jugadores» in violet — colour never on its own. The
   card and its cover are size containers: `75cqw` is the cover's height
   (where the ▶ sits) and container queries scale the fixed-px art.
+- **Stamps only where they tell games apart** (Dec 2026): the cover no
+  longer repeats «1 jugador», «Celular · PC» or «🏆 Ranking» (the section
+  says it). It keeps the multiplayer cupo, «Contra bots», «📅 Reto diario»
+  and `selloPlataforma` («Solo PC»), stacked in `.jg-mn-sellos`; the
+  aria-label still says everything. The ficha and Novedades keep the full
+  `plataformas` pill. Hover lifts 6 px, a one-shot shine crosses the cover
+  (`::after`, transform only) and the game's `lema` rises (`.jg-mn-frase`;
+  not on locked cards). **Wide card** (`.ancha`, `anchasSalon` in
+  salon-datos.js): the first solo, the first duel and the first group game
+  span two columns with the lema always visible; the grids are `row dense`
+  so it leaves no hole.
 - **Card states**: *nuevo* (green tag; `nuevos()` = the four most recent
   `alta`s of the last 14 days, so the tag cannot spread to half the shop),
   *más jugado* (gold, a star only on narrow cards), *seleccionada* (`.sel`,

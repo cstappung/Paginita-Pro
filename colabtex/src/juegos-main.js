@@ -119,7 +119,7 @@ import { crearCazas } from "./juegos/cazas-vista.js";
 import { repDe, entradaRep, mejoraRep } from "./juegos/rieles-datos.js";
 import { anunciaSala, anunciaPodio, puestoSolo, conRecord, ordenSolo } from "./juegos/discord.js";
 import { crearSalon, ICONO_SOLO, ICONO_MULTI, CANDADO, plataformas } from "./juegos/salon.js";
-import { SOLOS, entradasSalon, nuevos, diasDesde, modoSalon, esClaveInvitado, UID_INVITADO, MOTIVO_CUENTA, enMovil, enPc, juegoDeNovedad, rutaLibre, DESTACADOS_INVITADO, COLOR_SOLO, bloqueado, limpiaNombreInvitado, sugiereNombreInvitado, NOMBRE_INVITADO_MAX, novedadPideCuenta, ordenaNovedades, ordenaEntradas, SALAS_EN_OBRA } from "./juegos/salon-datos.js";
+import { SOLOS, entradasSalon, nuevos, diasDesde, modoSalon, esClaveInvitado, UID_INVITADO, MOTIVO_CUENTA, enMovil, enPc, juegoDeNovedad, rutaLibre, DESTACADOS_INVITADO, COLOR_SOLO, bloqueado, limpiaNombreInvitado, sugiereNombreInvitado, NOMBRE_INVITADO_MAX, novedadPideCuenta, ordenaNovedades, ordenaEntradas, anchasSalon, SALAS_EN_OBRA } from "./juegos/salon-datos.js";
 /* Las salas «trabajando para usted» (SALAS_EN_OBRA). `?salasObra=0` en la
    dirección las deja abrir igual, para probarlas mientras se arreglan. */
 const PROBAR_OBRA = /[?&]salasObra=0(&|$)/.test(location.search);
@@ -3870,7 +3870,8 @@ function pintaVestibulo() {
   /* «Más jugado» solo con datos de popularidad de verdad: sin ellos el
      primero es el primero de la tabla y la etiqueta mentiría. */
   const top = Object.keys(state.popular).length ? orden[0] : "";
-  const marcas = e => ({ invitado: inv, nuevo: nuevosVes.has(e.id), top: e.id === top, salas: porJuego[e.id] || 0 });
+  const anchas = anchasSalon(entradasVes.solos, entradasVes.multi);
+  const marcas = e => ({ invitado: inv, nuevo: nuevosVes.has(e.id), top: e.id === top, salas: porJuego[e.id] || 0, ancha: anchas.has(e.id) });
   const firma = JSON.stringify([inv, [...nuevosVes], top, porJuego, entradasVes.solos.map(e => e.id), entradasVes.multi.map(e => e.id)]);
   if (firma !== vesFirma || !$("vesElige").firstElementChild) {
     vesFirma = firma;
