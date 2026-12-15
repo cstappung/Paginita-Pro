@@ -34,6 +34,9 @@ export function crearLienzo(ctx) {
   let raiz = null, canvas = null, g = null, offDatos = null, sigue = true;
   let vista = null, sel = null, color = (() => { try { const c = Number(localStorage.getItem(COLOR_GUARDADO)); return c >= 0 && c < PALETA.length ? c : 3; } catch (e) { return 3; } })();
   let cupo = null, cupoError = null, enviando = false, tic = 0, sucio = true, raf = 0, infoGen = 0, admin = false;
+  // Un admin pinta con el límite de todos; el botón ∞ (solo admins) lo quita
+  // mientras dure la visita. Nunca queda guardado: al volver, límite normal.
+  let sinLimite = false;
   const punteros = new Map();
   let gesto = null;
 
@@ -46,6 +49,7 @@ export function crearLienzo(ctx) {
         <div class="jg-lz-tit"><h1>🎨 Lienzo</h1><small>500 × 500 píxeles · cada uno pinta 5 cada 5 minutos</small></div>
         <div class="jg-lz-tizas" aria-live="polite"></div>
         <div class="jg-lz-acc">
+          <button class="btn2 jg-lz-inf" type="button" hidden aria-pressed="false" title="Admin: pintar sin límite">∞</button>
           <button class="btn2 jg-lz-son" type="button"></button>
           <button class="btn2 jg-lz-pleno" type="button" aria-label="Pantalla completa" title="Pantalla completa">⛶</button>
         </div>
@@ -72,6 +76,7 @@ export function crearLienzo(ctx) {
 
     raiz.querySelector(".jg-lz-volver").onclick = () => { salPleno(); ctx.volver(); };
     raiz.querySelector(".jg-lz-pleno").onclick = alternaPleno;
+    raiz.querySelector(".jg-lz-inf").onclick = () => { if (!admin) return; sinLimite = !sinLimite; mensaje(sinLimite ? "Modo sin límite: tus píxeles no gastan tiza." : "Vuelves a 5 píxeles cada 5 minutos.", 2500); pintaTizas(); };
     const son = raiz.querySelector(".jg-lz-son");
     const pintaSon = () => { const m = ctx.silenciado(); son.textContent = m ? "🔇" : "🔊"; son.setAttribute("aria-label", m ? "Activar el sonido" : "Silenciar"); son.title = son.getAttribute("aria-label"); };
     son.onclick = () => { ctx.silenciar(!ctx.silenciado()); pintaSon(); };
@@ -101,7 +106,7 @@ export function crearLienzo(ctx) {
       else mensaje("");
     });
     leeTizas();
-    Promise.resolve(ctx.esAdmin ? ctx.esAdmin() : false).then(a => { admin = !!a; pintaTizas(); }, () => {});
+    Promise.resolve(ctx.esAdmin ? ctx.esAdmin() : false).then(a => { admin = !!a; raiz && (raiz.querySelector(".jg-lz-inf").hidden = !admin); pintaTizas(); }, () => {});
     tic = setInterval(pintaTizas, 1000);
     const bucle = () => { if (!sigue) return; raf = requestAnimationFrame(bucle); if (sucio) dibuja(); };
     raf = requestAnimationFrame(bucle);
@@ -128,8 +133,12 @@ export function crearLienzo(ctx) {
       return;
     }
     delete btn.dataset.login;
-    if (admin) {
-      caja.innerHTML = `<span class="jg-lz-tiza"></span><b>Admin: sin límite</b>`;
+    const inf = raiz.querySelector(".jg-lz-inf");
+    inf.setAttribute("aria-pressed", String(admin && sinLimite));
+    inf.classList.toggle("activo", admin && sinLimite);
+    inf.setAttribute("aria-label", admin && sinLimite ? "Pintando sin límite. Pulsa para volver a 5 cada 5 minutos" : "Pintar sin límite (solo administradores)");
+    if (admin && sinLimite) {
+      caja.innerHTML = `<span class="jg-lz-tiza lista"></span><b>Sin límite</b>`;
       btn.disabled = enviando || !sel;
       btn.textContent = sel ? "Pintar" : "Elige un píxel";
       return;
@@ -159,8 +168,9 @@ export function crearLienzo(ctx) {
     if ("login" in btn.dataset) return;   // el botón de iniciar sesión (data-login) lo atiende la página
     const u = ctx.usuario();
     if (!u || !sel || enviando || !cupo) return;
-    const s = admin ? null : eligeTiza(cupo, fb.ahora());
-    if (!admin && s < 0) { pintaTizas(); return; }
+    const libre = admin && sinLimite;
+    const s = libre ? null : eligeTiza(cupo, fb.ahora());
+    if (!libre && s < 0) { pintaTizas(); return; }
     const { x, y } = sel, i = y * LADO + x, c = color;
     enviando = true;
     pintaTizas();

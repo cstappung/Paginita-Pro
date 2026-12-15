@@ -44,7 +44,9 @@ the Lienzo card of the salón rail. Asked for by the owner on 2026-12-15:
   `t == now`, named by `lienzoQuien/h`) and one tiza with `k == $k` and
   `t == now`. A pixel without its line is refused. The pixel rule checks the five tizas by name (five ORs: rules
   cannot loop), so `CUPO` cannot change without editing the rule. Admins
-  paint without tizas (moderation: paint over in white); vetados and
+  may paint without tizas (moderation: paint over in white), but the client
+  only does so while their ∞ button (`.jg-lz-inf`, admins only, never saved:
+  off on every visit) is on; by default they spend tizas like everyone; vetados and
   suspended accounts cannot paint. `test-rules.mjs` covers all of it.
 
 ## Download (the 90 MB/day cap matters)

@@ -82,3 +82,11 @@ test('el Lienzo está en el salón, el buscador, la ruta y el riel',()=>{
  assert.match(fs.readFileSync('src/juegos/buscador.js','utf8'),/ lienzo: "/);
  assert.match(fs.readFileSync('src/juegos/portadas-solo.js','utf8'),/ lienzo: u =>/);
 });
+
+test('un admin pinta con el límite de todos salvo que pulse ∞',()=>{
+ const v=fs.readFileSync('src/juegos/lienzo/vista.js','utf8');
+ assert.match(v,/let sinLimite = false;/,'el modo sin límite empieza apagado');
+ assert.doesNotMatch(v,/sinLimite[^\n]*localStorage/,'y no se guarda entre visitas');
+ assert.match(v,/const libre = admin && sinLimite;\n\s*const s = libre \? null : eligeTiza/,'solo sin tiza con el ∞ encendido');
+ assert.match(v,/class="btn2 jg-lz-inf" type="button" hidden/,'el botón ∞ nace oculto (solo admins lo ven)');
+});
