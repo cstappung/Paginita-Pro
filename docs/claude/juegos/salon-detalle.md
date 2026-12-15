@@ -48,7 +48,8 @@ Detail moved out of `docs/claude/juegos/salon.md` so it is only read on demand. 
   the place: gold with a breathing aura for 1.º, plain silver and copper for
   2.º and 3.º.
 
-- **The «Celular · PC» tags** sit in one white pill under the mode badge
+- **The «Celular · PC» tags** (since Dec 2026 the lobby card shows only the
+  exception, «Solo PC», via `selloPlataforma`; the pill below is Novedades') sit in one white pill under the mode badge
   (`plataformas` in `salon.js`): «Celular» in sky blue (a colour no other
   mark uses) for games played with a finger, «PC» in slate for games played
   with keyboard or mouse, i.e. every game today. The ficha says it as a

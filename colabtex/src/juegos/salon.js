@@ -61,6 +61,16 @@ export function plataformas(e) {
     (e.movil ? `<i class="cel">${ICONO_MOVIL}Celular</i>` : "") +
     (e.pc ? `<i class="pc">${ICONO_PC}PC</i>` : "") + "</span>";
 }
+/* El sello de dónde se juega en la tarjeta del salón: solo cuando dice algo.
+   Casi todos se juegan en el celular y en el PC, y la píldora «Celular · PC»
+   repetida en cada tarjeta no distinguía nada; ahora la tarjeta solo avisa
+   la excepción («Solo PC», o «Solo celular» si algún día hay uno). La ficha y
+   las novedades siguen diciéndolo siempre (`plataformas`, `dondeSeJuega`). */
+export function selloPlataforma(e) {
+  if (e.pc && !e.movil) return `<span class="jg-mn-plat solo-pc">${ICONO_PC}Solo PC</span>`;
+  if (e.movil && !e.pc) return `<span class="jg-mn-plat solo-cel">${ICONO_MOVIL}Solo celular</span>`;
+  return "";
+}
 /* Lo mismo en una frase, para lectores de pantalla y la ficha. */
 export const dondeSeJuega = e => e.movil && e.pc ? "Se juega en el celular y en el PC"
   : e.movil ? "Se juega en el celular" : e.pc ? "Solo en PC" : "";
@@ -85,8 +95,8 @@ export function crearSalon(ctx) {
   /* El arte de la portada: los multijugador y las prácticas usan el de su
      juego (`arteJuego` en juegos-main.js); los del club, su escena en SVG
      con el nombre escrito encima en su tipografía. */
-  function arte(e, pista = "") {
-    const p = pista ? `<span class="jg-mn-pista">${esc(pista)}</span>` : "";
+  function arte(e, pista = "", lema = "") {
+    const p = pista || lema ? `<span class="jg-mn-pista">${lema ? `<span class="jg-mn-frase">${lema}</span>` : ""}${pista ? `<b>${esc(pista)}</b>` : ""}</span>` : "";
     if (e.modo === "multi") return `<span class="jg-mn-arte jg-portada jg-portada-${e.id}" aria-hidden="true">${ctx.arteMulti(e.id)}${p}</span>`;
     if (e.modo === "bots") return `<span class="jg-mn-arte jg-portada jg-portada-${e.juego}" aria-hidden="true">${ctx.arteMulti(e.juego)}${p}</span>`;
     /* Los del club llevan su escena ilustrada (portadas-solo.js) debajo
@@ -102,22 +112,36 @@ export function crearSalon(ctx) {
   const salasBeta = e => !!(e && e.modo === "multi" && SALAS_EN_BETA[e.id]);
 
   /* `f` son las marcas de este momento: nuevo, más jugado, salas que
-     esperan, invitado. La tarjeta no guarda estado: se repinta entera. */
+     esperan, invitado, ancha (el destacado de su grupo). La tarjeta no
+     guarda estado: se repinta entera.
+     Los sellos de la portada solo dicen lo que distingue a ESTE juego: el
+     cupo de un multijugador, «Contra bots», «Reto diario», «Solo PC». Los que
+     llevaban todas («1 jugador» en el carrusel de un jugador, «Celular · PC»,
+     «🏆 Ranking») ya los dice la sección y no se leían (dic 2026). El lector
+     de pantalla sigue oyendo todo en la etiqueta. */
   function tarjeta(e, f = {}) {
     const bloq = bloqueado(e, f.invitado), ins = insignia(e), obra = enObra(e);
     const meta = e.modo === "multi"
       ? `<span>${esc(e.genero)}</span>${f.salas ? `<span class="jg-mn-vivo"><i aria-hidden="true"></i>${f.salas} ${f.salas === 1 ? "sala" : "salas"}</span>` : `<span>${e.grupo ? "En grupo" : "Duelo"}</span>`}`
-      : `<span>${esc(e.genero)}</span><span>${e.modo === "bots" || e.ranking === false ? "Sin ranking" : e.diario ? "📅 Reto diario" : "🏆 Ranking"}</span>`;
-    const clases = ["jg-mn", obra ? "obra" : "", f.nuevo ? "nuevo" : "", bloq ? "bloq" : "", f.top ? "top" : "", actual && actual.id === e.id ? "sel" : ""].filter(Boolean).join(" ");
-    const etiqueta = `${e.nombre}. ${ins.largo}.${e.movil || e.pc ? " " + dondeSeJuega(e) + "." : ""}${obra ? " Trabajando para usted." : ""}${e.beta ? " Beta cerrada." : salasBeta(e) ? " Beta." : ""}${bloq ? " Requiere cuenta." : ""}${f.nuevo ? " Nuevo." : ""} Ver detalles`;
+      : `<span>${esc(e.genero)}</span>${e.modo !== "bots" && e.ranking === false ? "<span>Sin ranking</span>" : ""}`;
+    const clases = ["jg-mn", obra ? "obra" : "", f.nuevo ? "nuevo" : "", bloq ? "bloq" : "", f.top ? "top" : "", f.ancha ? "ancha" : "", actual && actual.id === e.id ? "sel" : ""].filter(Boolean).join(" ");
+    const etiqueta = `${e.nombre}. ${ins.largo}.${e.movil || e.pc ? " " + dondeSeJuega(e) + "." : ""}${e.modo === "solo" && e.diario ? " Reto diario." : ""}${obra ? " Trabajando para usted." : ""}${e.beta ? " Beta cerrada." : salasBeta(e) ? " Beta." : ""}${bloq ? " Requiere cuenta." : ""}${f.nuevo ? " Nuevo." : ""} Ver detalles`;
+    /* Arriba a la izquierda, apilados: el modo si dice algo y luego la excepción de plataforma. */
+    const modo = e.modo === "solo"
+      ? (e.diario ? '<span class="jg-mn-modo m-diario">📅 Reto diario</span>' : "")
+      : `<span class="jg-mn-modo m-${e.modo}">${ins.ico}${esc(ins.corto)}${ins.pal ? `<span class="jg-mn-pal">${ins.pal}</span>` : ""}</span>`;
+    const sellos = modo + selloPlataforma(e);
+    /* Al pasar el ratón: la frase del juego sobre la portada, y en los
+       multijugador lo que pasa al tocar. La ancha la lleva siempre a la vista. */
+    const lema = esc(typeof e.lema === "function" ? e.lema() : e.lema || "");
+    const pista = obra ? "🚧 Trabajando para usted" : !bloq && e.modo === "multi" ? "Ver opciones y abrir sala →" : "";
     return `
       <article class="${clases}" data-id="${esc(e.id)}" data-modo="${e.modo}" data-movil="${e.movil ? 1 : 0}" data-grupo="${e.modo === "multi" ? (e.grupo ? "grupo" : "duelo") : ""}" style="--c:${esc(e.color)}">
         <button class="jg-mn-abre" type="button" aria-haspopup="dialog" aria-expanded="${!!(actual && actual.id === e.id)}" aria-label="${esc(etiqueta)}">
-          ${arte(e, obra ? "🚧 Trabajando para usted" : !bloq && e.modo === "multi" ? "Ver opciones y abrir sala →" : "")}
-          <span class="jg-mn-txt"><b class="jg-mn-nombre">${esc(e.nombre)}</b><span class="jg-mn-meta">${meta}</span></span>
+          ${arte(e, pista, f.ancha || bloq ? "" : lema)}
+          <span class="jg-mn-txt"><b class="jg-mn-nombre">${esc(e.nombre)}</b><span class="jg-mn-meta">${meta}</span>${f.ancha && lema ? `<span class="jg-mn-lema">${lema}</span>` : ""}</span>
         </button>
-        <span class="jg-mn-modo m-${e.modo}" aria-hidden="true">${ins.ico}${esc(ins.corto)}${ins.pal ? `<span class="jg-mn-pal">${ins.pal}</span>` : ""}</span>
-        ${plataformas(e)}
+        ${sellos ? `<span class="jg-mn-sellos" aria-hidden="true">${sellos}</span>` : ""}
         ${obra ? '<span class="jg-mn-etq obra" aria-hidden="true">🚧 Trabajando para usted</span>' : e.beta || salasBeta(e) ? '<span class="jg-mn-etq beta" aria-hidden="true">🧪 Beta</span>' : f.nuevo ? '<span class="jg-mn-etq" aria-hidden="true">Nuevo</span>' : f.top ? '<span class="jg-mn-etq top" aria-hidden="true">★<span> Más jugado</span></span>' : ""}
         ${bloq ? `<span class="jg-mn-candado" aria-hidden="true">${CANDADO}<b>Requiere cuenta</b></span>` : ""}
         ${e.modo !== "multi" && !bloq ? `<a class="jg-mn-ya" href="${esc(e.ruta || e.url)}" aria-label="Jugar ya a ${esc(e.nombre)}" title="Jugar ya"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6c0 .5.6.8 1 .5l7.2-4.8a.6.6 0 0 0 0-1L6 2.7c-.4-.3-1 0-1 .5z" fill="currentColor"/></svg></a>` : ""}
