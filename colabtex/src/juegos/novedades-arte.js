@@ -796,6 +796,47 @@ function topo() {
     <g class="ep-flota"><circle cx="-14" cy="-2" r="5" fill="#ff4fb8"/><circle cx="14" cy="-2" r="5" fill="#ff4fb8"/><circle cx="-14" cy="-2" r="10" fill="#ff4fb8" opacity=".18"/><circle cx="14" cy="-2" r="10" fill="#ff4fb8" opacity=".18"/></g></g>`);
 }
 
+/* Tu año en Paginita: un cielo de fin de año con fuegos, el año grande y
+   tres «historias» flotando con lo que trae el resumen (juego del año,
+   partidas, logros). Todo lo animado va envuelto en un <g> que lo ubica. */
+function anio() {
+  const u = ++cuenta, az = azar(73);
+  let chispas = "";
+  for (let i = 0; i < 30; i++) {
+    const x = r1(560 + az() * 640), y = r1(20 + az() * 380), r = r1(1.2 + az() * 2.6);
+    chispas += `<circle class="ep-titila" cx="${x}" cy="${y}" r="${r}" fill="${["#ffd76a", "#ff7ac1", "#7cf7ff", "#fff"][i % 4]}" style="animation-delay:${r1(-az() * 4)}s;animation-duration:${r1(2 + az() * 3)}s"/>`;
+  }
+  const fuego = (x, y, c, d) => {
+    let rayos = "";
+    for (let k = 0; k < 12; k++) {
+      const a = k * Math.PI / 6, x2 = r1(Math.cos(a) * 46), y2 = r1(Math.sin(a) * 46), x1 = r1(Math.cos(a) * 14), y1 = r1(Math.sin(a) * 14);
+      rayos += `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${c}" stroke-width="4" stroke-linecap="round"/><circle cx="${x2}" cy="${y2}" r="3.5" fill="#fff"/>`;
+    }
+    return `<g transform="translate(${x} ${y})"><g class="ep-titila" style="animation-delay:${d}s;animation-duration:2.6s">${rayos}</g></g>`;
+  };
+  const historia = (x, y, rot, c1, c2, arriba, grande, abajo, d) => `<g transform="translate(${x} ${y}) rotate(${rot})"><g class="ep-flota" style="animation-delay:${d}s">
+    <rect x="6" y="10" width="132" height="226" rx="18" fill="#000" opacity=".35"/>
+    <rect width="132" height="226" rx="18" fill="url(#an${u}${c1})"/>
+    <rect x="12" y="12" width="108" height="5" rx="2.5" fill="#fff" opacity=".45"/><rect x="12" y="12" width="${c2}" height="5" rx="2.5" fill="#fff"/>
+    <text x="66" y="70" font-family="'Lilita One',system-ui,sans-serif" font-size="15" fill="#fff" opacity=".85" text-anchor="middle">${arriba}</text>
+    <text x="66" y="132" font-family="Bungee,'Lilita One',system-ui,sans-serif" font-size="${grande.length > 4 ? 30 : 44}" fill="#fff" text-anchor="middle">${grande}</text>
+    <text x="66" y="168" font-family="'Lilita One',system-ui,sans-serif" font-size="17" fill="#ffe9a8" text-anchor="middle">${abajo}</text></g></g>`;
+  return SVG(`<defs>
+    <linearGradient id="an${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#140a2e"/><stop offset=".55" stop-color="#4b1678"/><stop offset="1" stop-color="#b8126f"/></linearGradient>
+    <linearGradient id="an${u}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6a3d"/><stop offset="1" stop-color="#ff2fb4"/></linearGradient>
+    <linearGradient id="an${u}b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#21d4fd"/><stop offset="1" stop-color="#b721ff"/></linearGradient>
+    <linearGradient id="an${u}c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2de1a7"/><stop offset="1" stop-color="#0b6b8f"/></linearGradient>
+    <linearGradient id="an${u}t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6c9"/><stop offset="1" stop-color="#ff9d3d"/></linearGradient>
+  </defs>
+  <rect width="1200" height="420" fill="url(#an${u})"/>
+  ${chispas}
+  ${fuego(640, 80, "#ffd76a", 0)}${fuego(1130, 70, "#7cf7ff", -1.1)}${fuego(1040, 360, "#ff7ac1", -.5)}
+  <text x="890" y="250" font-family="Bungee,'Lilita One',system-ui,sans-serif" font-size="190" fill="url(#an${u}t)" text-anchor="middle" opacity=".22">2026</text>
+  ${historia(660, 150, -8, "a", 70, "Tu juego del año", "BBTAN", "312 partidas", 0)}
+  ${historia(820, 110, 2, "b", 40, "Jugaste", "1.204", "partidas", -1.3)}
+  ${historia(980, 140, 9, "c", 95, "Desbloqueaste", "48", "logros", -.7)}`);
+}
+
 /* El Lienzo: un mural de píxeles a medio pintar, en perspectiva leve,
    con los píxeles que van cayendo (titilan al aparecer) y tres marcas de
    colores de gente pintando a la vez. */
@@ -841,7 +882,7 @@ function lienzo() {
   ${marca(28, 11, "#e50000", 0)}${marca(21, 14, "#02be01", -1.3)}${marca(14, 16, "#0083c7", -0.6)}`);
 }
 
-const ESCENAS = { lienzo, garabato, topo, basta, futbol, boxhead, memazo, prodefender, hero, mascotas, protiles, haxball, tulones, trigon, prodrop, fanal };
+const ESCENAS = { anio, lienzo, garabato, topo, basta, futbol, boxhead, memazo, prodefender, hero, mascotas, protiles, haxball, tulones, trigon, prodrop, fanal };
 
 /* La escena de una novedad, o "" si no tiene una propia (el banner pinta
    entonces un fondo del color del juego). */

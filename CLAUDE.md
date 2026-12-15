@@ -59,6 +59,7 @@ before the first edit. Read only the docs the task needs.
 | Panel de administración | `docs/claude/juegos/admin.md` |
 | PRODROP, sobres, cartas coleccionables, mercado, fútbol, plantilla, desafíos de plantilla (retos semanales, álbum de clubes) | `juegos/prodrop/CLAUDE.md` |
 | Mascotas, crianza, mascota del perfil, regalos, comida, poción, Pueblo (plaza, vecinos, visitas, cariños) | `juegos/mascotas/CLAUDE.md` |
+| Tu año en Paginita, resumen anual, Wrapped, rewind, `#anio` | `docs/claude/juegos/tu-anio.md` |
 | Lienzo (r/place, píxeles, pintar entre todos, 5 cada 5 min) | `docs/claude/juegos/lienzo.md` |
 | Mercado (comprar, vender, intercambiar cartas y mascotas), visor 3D | `docs/claude/juegos/mercado.md` |
 | Cacerías de récords, «Fichado», fichar, mercenarios, poner precio a un récord, recompensas por superar un n.º 1 | `docs/claude/juegos/cazas.md` |
