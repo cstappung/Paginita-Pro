@@ -27,7 +27,7 @@
 import * as fb from "../fb-juegos.js";
 import { crearMalla } from "./malla.js";
 import { crearDirecto, OK_MS } from "./yemas-red.js";
-import { TP_T, llaveTp, pkTp, llaveRepTp, misTareasTp, mezclaPr, quitaPr, rolTp, censoTp, porTp, auditaTopo } from "./motor.js";
+import { TP_T, llaveTp, pkTp, llaveRepTp, misTareasTp, antesTp, confirmaTp, mezclaPr, quitaPr, rolTp, censoTp, porTp, auditaTopo } from "./motor.js";
 import {
   TP_MAPA, TP_TILE, TP_RADIO, TP_VEL, TP_ALCANCE, TP_VISTA, mueveTp, vistaTp, seVeTp, salidaTp, pxTp, salaEnTp, cercanoTp
 } from "./topo-mapa.js";
@@ -173,6 +173,7 @@ export function crearTopo(ctx) {
   }
 
   /* ---------- quién es quién ---------- */
+  const TT = () => (est && est.tt) || TP_T;
   const jugador = u => (est && est.jugadores.find(x => x.uid === u)) || null;
   const nombre = u => u === uid ? "tú" : ((jugador(u) || {}).nombre || "alguien");
   const Nombre = u => { const s = nombre(u); return s.charAt(0).toUpperCase() + s.slice(1); };
@@ -215,7 +216,7 @@ export function crearTopo(ctx) {
     if (!l || !est) return [];
     const k = l + est.T;
     /* Solo las estaciones que la planta tiene: si el motor y la planta no cuadran, mejor menos tareas que romper. */
-    if (!tareasMemo || tareasMemo.k !== k) tareasMemo = { k, v: misTareasTp(l, est.T).filter(i => !!TP_MAPA.estaciones[i]) };
+    if (!tareasMemo || tareasMemo.k !== k) tareasMemo = { k, v: misTareasTp(l, est.T, TP_MAPA.estaciones).filter(i => !!TP_MAPA.estaciones[i]) };
     return tareasMemo.v;
   };
 
@@ -226,7 +227,9 @@ export function crearTopo(ctx) {
     try { const a = JSON.parse(localStorage.getItem(claveHechas()) || "[]"); if (Array.isArray(a)) a.forEach(x => Number.isInteger(x) && hechas.add(x)); } catch {}
   }
   function guardaHechas() { try { localStorage.setItem(claveHechas(), JSON.stringify([...hechas])); } catch {} }
-  const pendientes = () => misTareas().filter(i => !hechas.has(i));
+  /* El paso 2 de una tarea larga espera a que esté hecho su paso 1. */
+  const bloqueada = i => { const a = antesTp(i, TP_MAPA.estaciones); return a >= 0 && misTareas().includes(a) && !hechas.has(a); };
+  const pendientes = () => misTareas().filter(i => !hechas.has(i) && !bloqueada(i));
   const reales = () => miRol() === "tecnico" ? misTareas().filter(i => hechas.has(i)).length : 0;
 
   /* ---------- envío ---------- */
@@ -269,7 +272,8 @@ export function crearTopo(ctx) {
       return;
     }
     /* Si me expulsaron, mi papel ya no es secreto: lo revelo para que se sepa qué era. */
-    if (est.muertos[uid] && est.muertos[uid].como === "expulsado" && !est.semillas[uid]) automata("s", { t: "s", uid, sem: s.sem, sal: s.sal });
+    /* Con «confirmar expulsiones» apagado, el papel queda en secreto hasta el final. */
+    if (est.muertos[uid] && est.muertos[uid].como === "expulsado" && !est.semillas[uid] && confirmaTp(p)) automata("s", { t: "s", uid, sem: s.sem, sal: s.sal });
     const C = est.censo, rol = miRol();
     if (C && rol && C.part.includes(uid) && !C.v[uid] && ahora() >= C.desde + TP_T.censo + (asiento(uid) || 0) * 140) {
       const o = { tareas: reales(), vivo: vivo(), topo: rol === "topo", luces: pidoSab === "luces", gen: pidoSab === "gen" };
@@ -466,13 +470,13 @@ export function crearTopo(ctx) {
   }
   const enfriaFalta = () => {
     if (!est || !est.tramo) return 0;
-    const t = ahora(), base = Math.max(est.tramo.desde + TP_T.enfria0, ultAtaque ? ultAtaque + TP_T.enfria : 0);
+    const t = ahora(), base = Math.max(est.tramo.desde + TT().enfria0, ultAtaque ? ultAtaque + TT().enfria : 0);
     return Math.max(0, base - t);
   };
   const sabFalta = () => {
     if (!est || !est.tramo) return 0;
     const t = ahora();
-    return Math.max(0, est.tramo.desde + TP_T.inicio - t, est.finSab + TP_T.sabEspera - t);
+    return Math.max(0, est.tramo.desde + TT().inicio - t, est.finSab + TT().sabEspera - t);
   };
 
   function accion(que, extra) {
@@ -493,7 +497,7 @@ export function crearTopo(ctx) {
     if (o.tipo === "boton") {
       if (est.botones[uid]) { toast("Ya usaste tu reunión de emergencia."); return; }
       if (est.sabotaje && est.sabotaje.tipo === "gen") { toast("Con el generador saboteado no se puede llamar a reunión."); return; }
-      const falta = est.tramo.desde + TP_T.boton - ahora();
+      const falta = est.tramo.desde + TT().boton - ahora();
       if (falta > 0) { toast("El botón se activa en " + Math.ceil(falta / 1000) + " s."); return; }
       abreConfirmaBoton();
       return;
@@ -507,7 +511,10 @@ export function crearTopo(ctx) {
         alAcabar: () => {
           cierraMini = null; tareaAbierta = -1;
           if (!hechas.has(o.i)) { hechas.add(o.i); guardaHechas(); }
-          if (miRol() === "tecnico") toast("✔ Tarea hecha: " + E.n);
+          /* Si era el paso 1 de una larga, decir adónde llevarla. */
+          const sig2 = misTareas().find(i => antesTp(i, TP_MAPA.estaciones) === o.i && !hechas.has(i));
+          if (sig2 != null) toast("Paso 1 listo. Ahora: " + ((salaDe(TP_MAPA.estaciones[sig2]) || {}).n || "Pasillo") + " · " + TP_MAPA.estaciones[sig2].n);
+          else if (miRol() === "tecnico") toast("Tarea hecha: " + E.n);
           firmas.tareas = "";
         },
         alCerrar: () => { cierraMini = null; tareaAbierta = -1; }
@@ -596,7 +603,7 @@ export function crearTopo(ctx) {
     abreDialogo("sabotaje", `<div class="jg-tp2-dialogo topo"><h3>${ico("sabotaje")} Sabotear</h3>
       <p class="tenue">Tarda unos segundos en notarse: viaja escondido en el siguiente censo.</p>
       <div class="jg-tp2-sab"><button class="btn" data-sab="luces">${ico("foco")}<b>Apagón</b><small>Los técnicos casi no ven hasta que alguien arregle el ${esc(TP_MAPA.luces.n)}.</small></button>
-      <button class="btn" data-sab="gen">${ico("rayo")}<b>Generador</b><small>${TP_T.gen / 1000} s para que dos personas sostengan los dos paneles, o ganan los topos.</small></button></div>
+      <button class="btn" data-sab="gen">${ico("rayo")}<b>Generador</b><small>${TT().gen / 1000} s para que dos personas sostengan los dos paneles, o ganan los topos.</small></button></div>
       <button class="btn2" data-cierra>Cancelar</button></div>`);
   }
   function abreConfirmaBoton() {
@@ -917,8 +924,9 @@ export function crearTopo(ctx) {
     const sig = enJuego ? siguiente(t) : null;
     const topo = rol === "topo";
     const lista = juego() && rol ? misTareas().map(i => {
-      const E = TP_MAPA.estaciones[i], S = salaDe(E), ok = hechas.has(i);
-      return `<li class="${ok ? "ok" : ""}">${ok ? ico("ok") : "<i class=\"pend\"></i>"}<span>${esc(S ? S.n : "Pasillo")} · ${esc(E.n)}</span>${ok ? "" : `<em data-d="${i}"></em>`}</li>`;
+      const E = TP_MAPA.estaciones[i], S = salaDe(E), ok = hechas.has(i), bq = !ok && bloqueada(i);
+      const marca = E.tipo === "comun" ? `<b class="tipo">común</b>` : E.tipo === "larga" ? `<b class="tipo">${E.paso === 2 ? "2/2" : "1/2"}</b>` : "";
+      return `<li class="${ok ? "ok" : bq ? "espera" : ""}">${ok ? ico("ok") : `<i class="pend"></i>`}<span>${esc(S ? S.n : "Pasillo")} · ${esc(E.n)}</span>${marca}${ok || bq ? "" : `<em data-d="${i}"></em>`}</li>`;
     }).join("") : "";
     let sigHtml = "";
     if (sig) {
@@ -1054,7 +1062,7 @@ export function crearTopo(ctx) {
     else {
       const rol = est.roles[V.expulsado], espera = Date.now() - (expVista || Date.now()) > 5000;
       res = `<h2>${V.expulsado === uid ? "Te expulsaron" : `Expulsaron a <span translate="no">${esc(nombre(V.expulsado))}</span>`}</h2>
-        <p class="era">${rol === "topo" ? "🕳️ Era un topo." : rol === "tecnico" ? "🔧 No era el topo." : espera ? "No reveló su papel." : "…"}</p>`;
+        <p class="era">${!confirmaTp(p) ? "La sala no confirma expulsiones: se sabrá al final." : rol === "topo" ? "Era un topo." : rol === "tecnico" ? "No era el topo." : espera ? "No reveló su papel." : "…"}</p>`;
     }
     return `<div class="jg-tp2-intro expulsion">${res}<ul class="jg-tp2-tally">${filas}${V.salta ? `<li>⏭ Saltar / sin votar: ${V.salta}</li>` : ""}</ul></div>`;
   }

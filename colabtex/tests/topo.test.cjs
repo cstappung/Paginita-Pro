@@ -246,3 +246,30 @@ test('guía: toda estación tiene camino desde la mesa, y el rumbo cae en suelo'
  assert.equal(c.hx,e.x); assert.equal(c.hy,e.y);
  assert.equal(guiaTp(s.x,s.y,[null])[0],null);
 });
+
+/* Tareas de tres clases y tiempos de sala (motor.js, Jugabilidad). */
+const cj={crypto:require('node:crypto').webcrypto,TextEncoder,setTimeout};vm.createContext(cj);
+vm.runInContext(code+';Object.assign(this,{misTareasTp,antesTp,tiemposTp,tareasTp,confirmaTp,TP_T});',cj);
+test('tareas: común para todos, largas en orden y completas, y el resto cortas', () => {
+ const {misTareasTp,antesTp}=cj;
+ const tipos=[{tipo:'comun'},{tipo:'larga',larga:0,paso:1},{tipo:'larga',larga:0,paso:2},{tipo:'larga',larga:1,paso:2},{tipo:'larga',larga:1,paso:1},
+  ...Array.from({length:12},()=>({tipo:'corta'}))];
+ for(const T of [4,6,8]) for(let k=0;k<20;k++){
+  const l=misTareasTp('llave'+k,T,tipos);
+  assert.equal(l.length,T); assert.equal(new Set(l).size,T);
+  assert.ok(l.includes(0),'la común');
+  const largas=l.filter(i=>tipos[i].tipo==='larga');
+  assert.equal(largas.length,T>=8?4:2);
+  for(const i of largas){const a=antesTp(i,tipos); if(a>=0) assert.ok(l.includes(a),'falta el paso 1 de '+i);}
+ }
+ assert.equal(antesTp(2,tipos),1); assert.equal(antesTp(3,tipos),4); assert.equal(antesTp(1,tipos),-1); assert.equal(antesTp(5,tipos),-1);
+ /* Sin clases, como antes del rediseño: mismo reparto que la versión vieja. */
+ assert.deepEqual(J(misTareasTp('x',5)), J(misTareasTp('x',5,Array.from({length:22},()=>({})))));
+});
+test('opciones de sala: tareas, espera entre ataques, votación y confirmar', () => {
+ const {tiemposTp,tareasTp,confirmaTp,TP_T}=cj;
+ assert.equal(tareasTp({}),6); assert.equal(tareasTp({tareas:5}),5); assert.equal(tareasTp({tareas:8}),8); assert.equal(tareasTp({tareas:20}),6);
+ assert.equal(tiemposTp({}).enfria,TP_T.enfria); assert.equal(tiemposTp({enfria:15}).enfria,15000); assert.equal(tiemposTp({enfria:99}).enfria,TP_T.enfria);
+ assert.equal(tiemposTp({votacion:30}).reunion,TP_T.charla+30000);
+ assert.equal(confirmaTp({}),true); assert.equal(confirmaTp({confirmar:0}),false);
+});

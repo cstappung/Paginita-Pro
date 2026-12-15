@@ -9132,7 +9132,7 @@ export function redBasta(p, js = jugadoresDe(p), listos = true) {
    del navegador ve dónde está cada uno aunque haya una pared: la niebla
    es de la pantalla.
    ============================================================ */
-export const TP_TOPOS = [1, 2], TP_TAREAS = [3, 5, 7];
+export const TP_TOPOS = [1, 2], TP_TAREAS = [4, 6, 8];
 /* Las estaciones de tarea del mapa (`TP_MAPA.estaciones` en topo-mapa.js
    tiene que tener exactamente estas). */
 export const TP_ESTACIONES = 22;
@@ -9149,26 +9149,66 @@ export const TP_T = {
   inicio: 10000,      // sin sabotajes al empezar un tramo
   boton: 15000        // sin botón de emergencia al empezar un tramo
 };
+/* Opciones de sala que cambian los tiempos (contrato §6): la espera entre
+   ataques y lo que dura la votación (la charla va aparte, antes). */
+export const TP_ENFRIAS = [15, 22, 30], TP_VOTACIONES = [30, 60, 90];
+export const TP_VISTAS = ["corta", "normal", "larga"];
+/* Los tiempos de una partida: los de `TP_T` con lo que eligió la sala. */
+export function tiemposTp(p) {
+  const e = Number(p && p.enfria), v = Number(p && p.votacion);
+  return {
+    ...TP_T,
+    enfria: TP_ENFRIAS.includes(e) ? e * 1000 : TP_T.enfria,
+    reunion: TP_VOTACIONES.includes(v) ? TP_T.charla + v * 1000 : TP_T.reunion
+  };
+}
+/* ¿Se dice qué era quien sale expulsado? (opción «confirmar expulsiones», sí por omisión). */
+export const confirmaTp = p => !(p && (p.confirmar === 0 || p.confirmar === "0" || p.confirmar === false));
 /* Las claves de las jugadas se ordenan como texto y solo aguantan hasta
    9999: antes de eso la partida se corta en tablas. */
 export const TP_MAX_JUGADAS = 9800;
 export const TP_L = 5;    // tareas, topo vivo, topo, pide apagón, pide generador
 export const toposTp = (p, n) => n >= 7 && Number(p && p.topos) === 2 ? 2 : 1;
-export const tareasTp = p => TP_TAREAS.includes(Number(p && p.tareas)) ? Number(p.tareas) : 5;
+/* Las salas de antes del rediseño pedían 3, 5 o 7: siguen valiendo (de 3 a 8). */
+export const tareasTp = p => { const n = Number(p && p.tareas); return Number.isInteger(n) && n >= 3 && n <= 8 ? n : 6; };
 
 /* ---------- llaves ---------- */
 export const llaveTp = (sem, sal) => sha256hex("topo-l:" + sem + ":" + (sal || ""));
 export const pkTp = (sem, sal) => llavesPr(llaveTp(sem, sal), 1).pk;
 export const llaveRepTp = (llave, e) => sha256hex("topo-r:" + llave + ":" + e);
-/* Las tareas de cada uno: estaciones distintas. El topo tiene las suyas
-   también, para fingir. */
-export function misTareasTp(llave, T) {
-  const est = Array.from({ length: TP_ESTACIONES }, (_, i) => i);
-  for (let i = est.length - 1; i > 0; i--) {
-    const j = parseInt(sha256hex("topo-t:" + llave + ":" + i).slice(0, 8), 16) % (i + 1);
-    const t = est[i]; est[i] = est[j]; est[j] = t;
-  }
-  return est.slice(0, T);
+/* Las tareas de cada uno: `T` estaciones distintas. El topo tiene las
+   suyas también, para fingir. Con `tipos` (las estaciones de la planta,
+   `{tipo, larga, paso}`) se arman de tres clases (contrato §6):
+   - **comunes**: todos tienen la misma (fichar en el reloj del Comedor);
+   - **largas**: dos estaciones, paso 1 y paso 2, en salas distintas;
+     cuentan como dos tareas y el paso 2 solo se hace después del 1. Una
+     larga con 4–7 tareas, dos con 8;
+   - **cortas**: el resto, al azar.
+   El azar sale de la llave, así cada uno sabe las suyas y nadie más.
+   Sin `tipos` (o si la planta no marca clases), todas cortas. */
+export function misTareasTp(llave, T, tipos = null) {
+  const n = tipos && tipos.length ? tipos.length : TP_ESTACIONES;
+  const azar = (k, i) => parseInt(sha256hex("topo-t:" + llave + ":" + k + i).slice(0, 8), 16);
+  const baraja = (a, k) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = azar(k, i) % (i + 1); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+  const todas = Array.from({ length: n }, (_, i) => i);
+  const tipo = i => (tipos && tipos[i] && tipos[i].tipo) || "corta";
+  if (!tipos || todas.every(i => tipo(i) === "corta")) return baraja(todas, "").slice(0, T);
+  const out = [];
+  for (const i of todas) if (tipo(i) === "comun" && out.length < T) out.push(i);
+  /* Las largas, por su número: [paso 1, paso 2] si están las dos. */
+  const largas = {};
+  for (const i of todas) if (tipo(i) === "larga") { const k = tipos[i].larga | 0; (largas[k] = largas[k] || [])[tipos[i].paso === 2 ? 1 : 0] = i; }
+  const pares = baraja(Object.keys(largas).filter(k => largas[k][0] != null && largas[k][1] != null).sort(), "l");
+  const quiero = T >= 8 ? 2 : T >= 4 ? 1 : 0;
+  for (const k of pares.slice(0, quiero)) if (out.length + 2 <= T) out.push(largas[k][0], largas[k][1]);
+  for (const i of baraja(todas.filter(i => tipo(i) === "corta"), "c")) { if (out.length >= T) break; out.push(i); }
+  return out;
+}
+/* El paso 1 que hay que hacer antes de la estación `i`, si es un paso 2 de una larga (o -1). */
+export function antesTp(i, tipos) {
+  const e = tipos && tipos[i];
+  if (!e || e.tipo !== "larga" || e.paso !== 2) return -1;
+  return tipos.findIndex(x => x && x.tipo === "larga" && (x.larga | 0) === (e.larga | 0) && x.paso !== 2);
 }
 const tpPares = new Map();
 /* La clave que comparten el dueño de `llave` y el de la pública `pk`. */
@@ -9265,7 +9305,7 @@ export function redTopo(p, js = jugadoresDe(p), listos = true) {
   ids.forEach((u, i) => { idx[u] = i; });
   const T = tareasTp(p);
   const base = {
-    n, T, idx, topos: toposTp(p, n), fase: listos ? "jugando" : "espera", etapa: "reparto",
+    n, T, idx, topos: toposTp(p, n), tt: tiemposTp(p), fase: listos ? "jugando" : "espera", etapa: "reparto",
     reloj: 0, epoca: 0, rondas: 0, vivos: {}, muertos: {}, fuera: {}, debe: [], hist: [],
     progreso: 0, total: 0, toposVivos: null, censo: null, censos: [], cuerpos: [], tramo: null, tramos: [],
     reunion: null, votaciones: [], expulsion: null, sabotaje: null, finSab: 0, botones: {},
@@ -9275,7 +9315,7 @@ export function redTopo(p, js = jugadoresDe(p), listos = true) {
   for (const u of ids) base.vivos[u] = true;
   if (!listos) return base;
   const J = jugadasDe(p);
-  const clave = ids.join(",") + "#" + T + base.topos + "#" + J.length + "#" + (J.length ? J[J.length - 1].k : "");
+  const clave = ids.join(",") + "#" + T + base.topos + "#" + base.tt.enfria + "," + base.tt.reunion + "#" + J.length + "#" + (J.length ? J[J.length - 1].k : "");
   const mk = p.jugadas && typeof p.jugadas === "object" ? p.jugadas : null;
   const memo = mk && tpMemo.get(mk);
   if (memo && memo.clave === clave) return memo.est;
@@ -9333,7 +9373,7 @@ export function redTopo(p, js = jugadoresDe(p), listos = true) {
     }
     S.reunion = null; S.cuerpos = [];
     S.etapa = "expulsion";
-    S.expulsion = { uid: exp, desde: t, hasta: t + TP_T.expulsion };
+    S.expulsion = { uid: exp, desde: t, hasta: t + S.tt.expulsion };
   };
   /* Lo que pasa solo con el tiempo, al llegar una jugada con una hora posterior. */
   const avanza = t => {
@@ -9359,9 +9399,9 @@ export function redTopo(p, js = jugadoresDe(p), listos = true) {
     if (S.total && S.progreso >= S.total) { acaba("eq:tecnicos", "tareas"); return; }
     if (!C.sucio && numeros()) return;
     if (S.etapa === "juego" && !S.sabotaje && (v[3] || v[4]) &&
-        t - S.tramo.desde >= TP_T.inicio && t - S.finSab >= TP_T.sabEspera) {
+        t - S.tramo.desde >= S.tt.inicio && t - S.finSab >= S.tt.sabEspera) {
       const tipo = v[4] ? "gen" : "luces";
-      S.sabotaje = { tipo, desde: t, hasta: tipo === "gen" ? t + TP_T.gen : 0, paneles: {} };
+      S.sabotaje = { tipo, desde: t, hasta: tipo === "gen" ? t + S.tt.gen : 0, paneles: {} };
       H("sabotaje", { tipo });
     }
   };
@@ -9440,11 +9480,11 @@ export function redTopo(p, js = jugadoresDe(p), listos = true) {
       if (S.etapa !== "juego" || !S.vivos[u]) continue;
       const cuerpo = typeof j.cuerpo === "string" && j.cuerpo ? j.cuerpo : "";
       if (cuerpo) { if (!S.cuerpos.some(c => c.uid === cuerpo)) continue; }
-      else if (S.botones[u] || (S.sabotaje && S.sabotaje.tipo === "gen") || t - S.tramo.desde < TP_T.boton) continue;
+      else if (S.botones[u] || (S.sabotaje && S.sabotaje.tipo === "gen") || t - S.tramo.desde < S.tt.boton) continue;
       if (!cuerpo) S.botones[u] = true;
       if (S.sabotaje) { S.sabotaje = null; S.finSab = t; }
       S.etapa = "reunion";
-      S.reunion = { uid: u, cuerpo, desde: t, charla: t + TP_T.charla, hasta: t + TP_T.reunion, votos: {} };
+      S.reunion = { uid: u, cuerpo, desde: t, charla: t + S.tt.charla, hasta: t + S.tt.reunion, votos: {} };
       H("reunion", { uid: u, cuerpo });
       continue;
     }
@@ -9559,7 +9599,8 @@ export function auditaTopo(p, est) {
     let ult = -Infinity;
     for (const t of ataques[k].sort((a, b) => a - b)) {
       const tramo = Math.max(-Infinity, ...est.tramos.filter(x => x <= t));
-      const ok = t - tramo >= TP_T.enfria0 - holgura && (ult < tramo || t - ult >= TP_T.enfria - holgura);
+      const TT = est.tt || TP_T;
+      const ok = t - tramo >= TT.enfria0 - holgura && (ult < tramo || t - ult >= TT.enfria - holgura);
       if (!ok) marca(k, "espera");
       ult = t;
     }
