@@ -44,7 +44,7 @@ import { leeReto, enlaceReto, superaReto, textoReto } from "./juegos/reto.js";
 import { watchAuth, loginGoogle, logout, AVISO_RECAPTCHA, evento, esCuentaNueva, conRedireccion, resultadoLogin } from "./firebase.js";
 import * as fb from "./fb-juegos.js";
 import { escapeHtml, timeAgo, colorForUid } from "./util.js";
-import { AJ_RITMOS, JUEGOS, TR_TEXTOS, TR_LARGOS, TR_FINALES, TR_TIEMPOS, reducir, jugadasDe, acumula, cupoDe, minimoDe, TAMANOS, etiquetaTamano, meToca, progreso, CR_MALLAS, mayoriaExpulsion, MODOS_F7, MODOS_UNO, CT_EXPANSIONES, YM_VARIANTES, YM_LARGOS, YM_MAPAS, mapaYemas, varianteYemas, ganoEn, ordenaRanks, BX_VARIANTES, BX_METAS, BX_MAPAS, BX_MUTADORES, varianteBoxhead, mapaBoxhead, rondaBoxhead, HB_METAS, HB_CANCHAS, HB_TIEMPOS, equiposHaxball, GT_VARIANTES, TL_TIEMPOS, TL_RONDAS, MZ_TIEMPOS, MZ_RONDAS, MZ_FUENTES, BA_TEMAS_MODOS, BA_PROPIAS, BA_CUANTOS, BA_RONDAS, BA_TIEMPOS, BA_CIERRES, BA_JUECES, BA_LETRAS, BA_PUNTAJES, BA_CHARLAS, salaInactiva, ultimaActividad, INACTIVA_MS, TP_TAREAS, GB_VARIANTES, GB_TIEMPOS } from "./juegos/motor.js";
+import { AJ_RITMOS, JUEGOS, TR_TEXTOS, TR_LARGOS, TR_FINALES, TR_TIEMPOS, reducir, jugadasDe, acumula, cupoDe, minimoDe, TAMANOS, etiquetaTamano, meToca, progreso, CR_MALLAS, mayoriaExpulsion, MODOS_F7, MODOS_UNO, CT_EXPANSIONES, YM_VARIANTES, YM_LARGOS, YM_MAPAS, mapaYemas, varianteYemas, ganoEn, ordenaRanks, BX_VARIANTES, BX_METAS, BX_MAPAS, BX_MUTADORES, varianteBoxhead, mapaBoxhead, rondaBoxhead, HB_METAS, HB_CANCHAS, HB_TIEMPOS, equiposHaxball, GT_VARIANTES, TL_TIEMPOS, TL_RONDAS, MZ_TIEMPOS, MZ_RONDAS, MZ_FUENTES, BA_TEMAS_MODOS, BA_PROPIAS, BA_CUANTOS, BA_RONDAS, BA_TIEMPOS, BA_CIERRES, BA_JUECES, BA_LETRAS, BA_PUNTAJES, BA_CHARLAS, salaInactiva, ultimaActividad, INACTIVA_MS, TP_TAREAS, TP_ENFRIAS, TP_VOTACIONES, TP_VISTAS, GB_VARIANTES, GB_TIEMPOS } from "./juegos/motor.js";
 import { crearEscondite } from "./juegos/escondite.js";
 import { crearCartas } from "./juegos/cartas.js";
 import { crearCuadritos } from "./juegos/cuadritos.js";
@@ -361,7 +361,11 @@ const OPCIONES = {
   topo: [
     { clave: "cupo", etiqueta: "Jugadores", por: 6, valores: cupos("topo") },
     { clave: "topos", etiqueta: "Topos", por: 1, valores: [{ v: 1, t: "Un topo", c: "Uno" }, { v: 2, t: "Dos topos (con 7 o más)", c: "Dos", si: o => Number(o.cupo) >= 7 }] },
-    { clave: "tareas", etiqueta: "Tareas por técnico", por: 5, valores: TP_TAREAS.map(v => ({ v, t: v + " tareas" + (v === 3 ? " (corta)" : v === 7 ? " (larga)" : ""), c: String(v) })) }
+    { clave: "tareas", etiqueta: "Tareas por técnico", por: 6, valores: TP_TAREAS.map(v => ({ v, t: v + " tareas" + (v === 4 ? " (corta)" : v === 8 ? " (larga)" : ""), c: String(v) })) },
+    { clave: "enfria", etiqueta: "Espera entre ataques", por: 22, avanzada: true, valores: TP_ENFRIAS.map(v => ({ v, t: v + " s entre ataques del topo", c: v + " s" })) },
+    { clave: "votacion", etiqueta: "Tiempo para votar", por: 60, avanzada: true, valores: TP_VOTACIONES.map(v => ({ v, t: v + " s de votación (tras 15 s de charla)", c: v + " s" })) },
+    { clave: "confirmar", etiqueta: "Confirmar expulsiones", por: 1, avanzada: true, valores: [{ v: 1, t: "Se dice si el expulsado era topo", c: "Sí" }, { v: 0, t: "No se dice hasta el final", c: "No" }] },
+    { clave: "vista", etiqueta: "Vista de los técnicos", por: "normal", avanzada: true, valores: TP_VISTAS.map(v => ({ v, t: { corta: "Corta: la linterna alumbra poco", normal: "Normal", larga: "Larga: se ve más lejos" }[v], c: { corta: "Corta", normal: "Normal", larga: "Larga" }[v] })) }
   ],
   /* Teléfono Garabato: la modalidad (`variante`, no `modo`) y cuánto hay
      para dibujar (escribir y adivinar tienen su tiempo fijo). */
@@ -454,9 +458,9 @@ const RAPIDAS = {
      en ninguna: solo valen con siete o más, y con menos `sana` las
      devolvería a uno y la rápida no saldría marcada nunca. */
   topo: [
-    { id: "rapida", ico: "⚡", nombre: "Rápida", desc: "3 tareas por técnico", ops: { tareas: 3 } },
-    { id: "normal", ico: "🔧", nombre: "Normal", desc: "5 tareas por técnico", ops: { tareas: 5 } },
-    { id: "larga", ico: "🕵️", nombre: "Larga", desc: "7 tareas: más tiempo al topo", ops: { tareas: 7 } }
+    { id: "rapida", ico: "⚡", nombre: "Rápida", desc: "4 tareas por técnico", ops: { tareas: 4 } },
+    { id: "normal", ico: "🔧", nombre: "Normal", desc: "6 tareas por técnico", ops: { tareas: 6 } },
+    { id: "larga", ico: "🕵️", nombre: "Larga", desc: "8 tareas: más tiempo al topo", ops: { tareas: 8 } }
   ],
   flip7: [
     { id: "normal", ico: "🎴", nombre: "Normal", desc: "La caja de 94 cartas", ops: { modo: "normal" } },
@@ -3296,6 +3300,11 @@ const NOVEDADES = [
     lema: "El teléfono descompuesto con dibujos: escribe una frase, dibuja la que te llega y adivina el garabato del otro. Al final se abren los cuadernos y se ve cómo «un gato astronauta» terminó siendo otra cosa. Diez modalidades: a ciegas, de memoria, entre todos, animación, cuento encadenado, obra maestra y más.",
     ficha: "garabato", juego: "garabato", boton: "Jugar", reglas: ["garabato"],
     modo: "multi", jugadores: "3–12 jugadores", cuenta: true },
+  { id: "topo", color: "#ffc861", alta: "2026-12-15", titulo: "El Topo, renovado",
+    gancho: "Una planta minera nueva, y uno de ustedes es el topo", datos: [["4–10", "jugadores"], ["10", "minijuegos"], ["4", "sabotajes"]],
+    lema: "El Topo se rehízo entero: una planta bajo tierra más grande, con salas que se reconocen al primer vistazo, mineros animados que caminan, pican y caen, diez minijuegos, derrumbes y radio cortada para sabotear, cámaras en la Sala de Control y una reunión con los retratos de todos. Los técnicos arreglan la planta; el topo, escondido entre ellos, la hunde.",
+    ficha: "topo", juego: "topo", boton: "Jugar", reglas: ["topo"],
+    modo: "multi", jugadores: "4–10 jugadores", cuenta: true },
   { id: "basta", color: "#e8553d", alta: "2026-12-04", titulo: "Basta",
     gancho: "Una letra, tus temas y… ¡BASTA!", datos: [["2–12", "jugadores"], ["🔥", "hot topics"], ["🎙", "chat de voz"]],
     lema: "El Bachillerato de siempre, en línea: sale una letra y todos llenan su hoja con un nombre, un animal, un país… o los temas que proponga la sala. Quien completa todo grita ¡Basta!, después se revisan las respuestas entre todos y al final queda un rato para leerlas y reírse, con chat de voz.",

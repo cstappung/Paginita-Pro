@@ -8,8 +8,9 @@ const code=fs.readFileSync('src/juegos/motor.js','utf8').replace(/\bexport\s+/g,
 const context={crypto:require('node:crypto').webcrypto,TextEncoder,setTimeout};vm.createContext(context);
 vm.runInContext(code+';Object.assign(this,{pkTp,llaveTp,llaveRepTp,porTp,abrePorTp,vectorTp,TP_T,TP_L,TP_ESTACIONES,TP_MAX_JUGADAS});',context);
 const {reducir,meToca,progreso,ganoEn,compromiso,pkTp,llaveTp,llaveRepTp,mezclaPr,quitaPr,rolTp,censoTp,mascaraTp,pksTp,porTp,abrePorTp,auditaTopo,jugadoresDe,TP_T,TP_L,TP_ESTACIONES}=context;
-const mapa=fs.readFileSync('src/juegos/topo-mapa.js','utf8').replace(/\bexport\s+/g,'');
-const cm={};vm.createContext(cm);vm.runInContext(mapa+';Object.assign(this,{TP_MAPA,TP_TILE,libreTp,pxTp,salaEnTp,mueveTp,seVeTp,vistaTp,salidaTp});',cm);
+/* La planta (datos) va antes de la geometría que la lee; el import se quita. */
+const mapa=(fs.readFileSync('src/juegos/topo-planta.js','utf8')+'\n'+fs.readFileSync('src/juegos/topo-mapa.js','utf8').replace(/^import .*$/m,'')).replace(/\bexport\s+/g,'');
+const cm={};vm.createContext(cm);vm.runInContext(mapa+';Object.assign(this,{TP_MAPA,TP_TILE,TP_RADIO,TP_ALCANCE,TP_PUERTAS,libreTp,pxTp,salaEnTp,sueloTp,mueveTp,seVeTp,vistaTp,salidaTp,puertaTp});',cm);
 const J=x=>JSON.parse(JSON.stringify(x));
 const nombres='abcdefghij'.split('');
 
@@ -97,13 +98,97 @@ async function partida(nj,semilla,ops={},trampa={},opc={}){
  return {p,sec,est};
 }
 
-test('el mapa: 17 estaciones alcanzables, salas y salidas libres',()=>{
- const {TP_MAPA,libreTp,pxTp,salaEnTp,salidaTp}=cm;
- assert.equal(TP_MAPA.estaciones.length,TP_ESTACIONES);
- for(const e of TP_MAPA.estaciones){const q=pxTp(e);assert.ok(salaEnTp(q.x,q.y)>=0,e.n+' fuera de sala');}
- for(const t of TP_MAPA.tuneles){const q=pxTp(t);assert.ok(libreTp(q.x,q.y),'túnel tapado');}
+test('el mapa: estaciones en su sala, salidas y madrigueras libres',()=>{
+ const {TP_MAPA:M,libreTp,pxTp,salaEnTp,salidaTp}=cm;
+ assert.equal(M.estaciones.length,TP_ESTACIONES);
+ M.estaciones.forEach((e,i)=>{const q=pxTp(e);const k=salaEnTp(q.x,q.y);assert.ok(k>=0,e.n+' fuera de sala');
+  assert.equal(M.salas[k].id,e.sala,e.n+' no está en '+e.sala);assert.equal(e.id,'e'+i);});
+ for(const t of M.tuneles){const q=pxTp(t);assert.ok(libreTp(q.x,q.y),'túnel tapado');}
  for(let n=4;n<=10;n++)for(let a=0;a<n;a++){const q=salidaTp(a,n);assert.ok(libreTp(q.x,q.y),'salida '+a+'/'+n);}
- assert.equal(new Set(TP_MAPA.tuneles.map(t=>t.red)).size,3);
+ assert.equal(new Set(M.salidas.map(s=>s.x+','+s.y)).size,10);
+ assert.equal(new Set(M.tuneles.map(t=>t.red)).size,3);
+ for(let r=0;r<3;r++)assert.equal(M.tuneles.filter(t=>t.red===r).length,3);
+ assert.equal(M.rejilla.length,M.h);for(const f of M.rejilla)assert.equal(f.length,M.w);
+ assert.ok(M.salas.length>=11&&M.salas.length<=12);
+});
+
+test('el mapa: tareas cortas, una común y tres largas de dos pasos en salas distintas',()=>{
+ const {TP_MAPA:M}=cm;
+ assert.equal(M.estaciones.filter(e=>e.tipo==='comun').length,1);
+ assert.ok(M.estaciones.every(e=>['corta','comun','larga'].includes(e.tipo)));
+ for(let l=0;l<3;l++){const p=M.estaciones.filter(e=>e.tipo==='larga'&&e.larga===l).sort((a,b)=>a.paso-b.paso);
+  assert.equal(p.map(e=>e.paso).join(),'1,2','larga '+l);assert.notEqual(p[0].sala,p[1].sala);}
+ const minis=['cables','interruptores','calibrar','secuencia','mantener','vagoneta','dinamita','microscopio','caldera','valvula'];
+ for(const e of M.estaciones)assert.ok(minis.includes(e.mini),e.n+': '+e.mini);
+ /* Repartidas: ninguna sala tiene más de 3. */
+ const por={};for(const e of M.estaciones)por[e.sala]=(por[e.sala]||0)+1;
+ assert.ok(Object.values(por).every(n=>n<=3),JSON.stringify(por));
+});
+
+/* Casillas que alcanza caminando un minero desde el primer puesto de salida
+   (BFS de centro a centro de casilla, con el choque de verdad). */
+function alcanzables(cerradas){
+ const {TP_MAPA:M,TP_TILE:T,mueveTp,salidaTp,libreTp}=cm;
+ const vis=new Uint8Array(M.w*M.h),cola=[];
+ const s=salidaTp(0,10);const i0=Math.floor(s.x/T),j0=Math.floor(s.y/T);vis[j0*M.w+i0]=1;cola.push([i0,j0]);
+ while(cola.length){const [i,j]=cola.shift();
+  for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){const a=i+di,b=j+dj;if(a<0||b<0||a>=M.w||b>=M.h||vis[b*M.w+a])continue;
+   const x=(i+.5)*T,y=(j+.5)*T,q=mueveTp(x,y,di*T,dj*T,false,cerradas);
+   if(Math.floor(q.x/T)===a&&Math.floor(q.y/T)===b){vis[b*M.w+a]=1;cola.push([a,b]);}}}
+ return vis;
+}
+function alcanza(vis,p,r){const {TP_MAPA:M,TP_TILE:T}=cm;
+ for(let j=0;j<M.h;j++)for(let i=0;i<M.w;i++)if(vis[j*M.w+i]&&Math.hypot((i+.5)*T-p.x*T,(j+.5)*T-p.y*T)<=r)return true;return false;}
+
+test('el mapa: todo se alcanza caminando, y sigue así con cualquier derrumbe cerrado',()=>{
+ const {TP_MAPA:M,TP_ALCANCE:A,TP_TILE:T,pxTp,salaEnTp}=cm;
+ const puntos=[...M.estaciones.map(e=>[e.n,e,A.usar]),['botón',M.boton,A.boton],['luces',M.luces,A.usar],['radio',M.radio,A.usar],
+  ['vigilancia',M.vigilancia,A.usar],...M.paneles.map(p=>[p.n,p,A.usar]),...M.tuneles.map((t,i)=>['madriguera '+i,t,A.usar])];
+ for(const cerr of [null,...M.puertas.map(p=>new Set([p.id]))]){
+  const vis=alcanzables(cerr),nom=cerr?[...cerr][0]:'nada';
+  for(const [n,p,r] of puntos)assert.ok(alcanza(vis,p,r),n+' inalcanzable con '+nom+' cerrada');
+  /* Ninguna sala queda aislada. */
+  for(let k=0;k<M.salas.length;k++){let ok=false;
+   for(let j=0;j<M.h&&!ok;j++)for(let i=0;i<M.w;i++)if(vis[j*M.w+i]&&salaEnTp((i+.5)*T,(j+.5)*T)===k){ok=true;break;}
+   assert.ok(ok,M.salas[k].n+' aislada con '+nom+' cerrada');}
+ }
+});
+
+test('el mapa: cada sala tiene dos salidas, y hay cuellos de botella y rincones',()=>{
+ const {TP_MAPA:M,TP_TILE:T,salaEnTp,sueloTp}=cm;
+ /* Puertas de cada sala: tramos de pasillo pegados a ella. */
+ const sale=k=>{const vis=new Set();let n=0;
+  for(let j=0;j<M.h;j++)for(let i=0;i<M.w;i++){if(salaEnTp((i+.5)*T,(j+.5)*T)!==k)continue;
+   for(const [a,b] of [[i+1,j],[i-1,j],[i,j+1],[i,j-1]]){if(!sueloTp(a,b)||salaEnTp((a+.5)*T,(b+.5)*T)===k||vis.has(a+','+b))continue;
+    n++;const pila=[[a,b]];vis.add(a+','+b);   // un tramo de borde: sus vecinas de pasillo pegadas a la sala cuentan juntas
+    while(pila.length){const [c,d]=pila.pop();for(const [e,f] of [[c+1,d],[c-1,d],[c,d+1],[c,d-1]]){
+     if(vis.has(e+','+f)||!sueloTp(e,f)||salaEnTp((e+.5)*T,(f+.5)*T)===k)continue;
+     const pegada=[[e+1,f],[e-1,f],[e,f+1],[e,f-1]].some(([g,h])=>salaEnTp((g+.5)*T,(h+.5)*T)===k);
+     if(pegada){vis.add(e+','+f);pila.push([e,f]);}}}}}
+  return n;};
+ M.salas.forEach((s,k)=>assert.ok(sale(k)>=2,s.n+' tiene '+sale(k)+' salida(s)'));
+ /* Cuellos: casillas de pasillo con roca a ambos lados (de una casilla de ancho). */
+ const cuello=(i,j)=>(!sueloTp(i-1,j)&&!sueloTp(i+1,j))||(!sueloTp(i,j-1)&&!sueloTp(i,j+1));
+ let n=0;for(let j=0;j<M.h;j++)for(let i=0;i<M.w;i++)if(M.rejilla[j][i]===','&&cuello(i,j))n++;
+ assert.ok(n>=3*2,'pocos cuellos de botella');
+ /* Rincones: casillas de pasillo con una sola vecina de suelo. */
+ let r=0;for(let j=0;j<M.h;j++)for(let i=0;i<M.w;i++)if(M.rejilla[j][i]===','&&[[1,0],[-1,0],[0,1],[0,-1]].filter(([a,b])=>sueloTp(i+a,j+b)).length===1)r++;
+ assert.ok(r>=2,'faltan rincones sin salida');
+ assert.ok(M.puertas.length>=4&&M.puertas.length<=6);
+ assert.ok(M.camaras.length>=3);
+});
+
+test('un derrumbe cerrado frena y tapa la vista; quien quedó dentro puede salir',()=>{
+ const {TP_MAPA:M,TP_TILE:T,TP_PUERTAS,mueveTp,seVeTp,puertaTp}=cm;
+ const d=M.puertas[0],c=TP_PUERTAS[0],cerr=new Set([d.id]);
+ assert.equal(puertaTp(c.x,c.y),d.id);
+ /* d0 va de norte a sur: dos casillas arriba y abajo de ella. */
+ const a={x:c.x,y:c.y-2*T},b={x:c.x,y:c.y+2*T};
+ assert.ok(seVeTp(a.x,a.y,b.x,b.y,10*T));
+ assert.ok(!seVeTp(a.x,a.y,b.x,b.y,10*T,cerr));
+ const q=mueveTp(a.x,a.y,0,4*T,false,cerr);assert.ok(q.y<c.y-T/2,'atravesó el derrumbe');
+ const libre=mueveTp(a.x,a.y,0,4*T);assert.ok(libre.y>c.y);
+ const sale=mueveTp(c.x,c.y,0,2*T,false,cerr);assert.ok(sale.y>c.y+T,'quedó clavado en el derrumbe');
 });
 
 test('las paredes frenan y tapan la vista; el fantasma las atraviesa',()=>{
@@ -122,7 +207,7 @@ test('las máscaras del censo se anulan al sumar, y el sello de quién atacó vu
  const {p,sec}=await sala(5,3);
  const js=jugadoresDe(p),part=js.map(j=>j.uid),pks=pksTp(js,part),tot=new Array(TP_L).fill(0);
  part.forEach((u,i)=>{const m=mascaraTp(llaveTp(sec[u].sem,sec[u].sal),'c0.0',i,pks);m.forEach((x,k)=>{tot[k]=(tot[k]+x)>>>0;});});
- assert.equal(tot.join(),'0,0,0,0,0');
+ assert.ok(tot.length===TP_L&&tot.every(x=>x===0),tot.join());
  const ll=llaveTp(1,'x');
  for(const a of [0,3,9])assert.equal(abrePorTp(ll,porTp(ll,a)),a);
 });
@@ -225,4 +310,136 @@ test('expulsar por votación de la sala cuenta como abandono',async()=>{
 test('progreso sigue la barra de tareas',async()=>{
  const {est}=await partida(6,5);
  assert.equal(progreso(est,'topo'),0);
+});
+
+/* La guía (topo-guia.js, Jugabilidad): metros por camino y rumbo por los pasillos. */
+const guiaSrc=(fs.readFileSync('src/juegos/topo-planta.js','utf8')+'\n'+fs.readFileSync('src/juegos/topo-mapa.js','utf8')+'\n'+fs.readFileSync('src/juegos/topo-guia.js','utf8')).replace(/^import .*$/mg,'').replace(/\bexport\s+/g,'');
+const cg={};vm.createContext(cg);vm.runInContext(guiaSrc+';Object.assign(this,{TP_MAPA,TP_TILE,pxTp,sueloTp,salidaTp,guiaTp});',cg);
+test('guía: toda estación tiene camino desde la mesa, y el rumbo cae en suelo', () => {
+ const {TP_MAPA,TP_TILE,pxTp,sueloTp,salidaTp,guiaTp}=cg;
+ const s=salidaTp(0,7), metas=TP_MAPA.estaciones.map(pxTp);
+ const r=guiaTp(s.x,s.y,metas);
+ r.forEach((m,i)=>{
+  assert.ok(m,'sin camino a la estación '+i);
+  const recta=Math.hypot(metas[i].x-s.x,metas[i].y-s.y)/TP_TILE;
+  assert.ok(m.d+2>=recta,'el camino no puede ser más corto que la recta ('+i+')');
+  if(m.d>3) assert.ok(sueloTp(Math.floor(m.hx/TP_TILE),Math.floor(m.hy/TP_TILE)),'rumbo en roca ('+i+')');
+ });
+ /* Junto a la meta, el rumbo es la meta misma. */
+ const e=metas[0], c=guiaTp(e.x,e.y+TP_TILE,[e])[0];
+ assert.equal(c.hx,e.x); assert.equal(c.hy,e.y);
+ assert.equal(guiaTp(s.x,s.y,[null])[0],null);
+});
+
+/* Tareas de tres clases y tiempos de sala (motor.js, Jugabilidad). */
+const cj={crypto:require('node:crypto').webcrypto,TextEncoder,setTimeout};vm.createContext(cj);
+vm.runInContext(code+';Object.assign(this,{misTareasTp,antesTp,tiemposTp,tareasTp,confirmaTp,TP_T});',cj);
+test('tareas: común para todos, largas en orden y completas, y el resto cortas', () => {
+ const {misTareasTp,antesTp}=cj;
+ const tipos=[{tipo:'comun'},{tipo:'larga',larga:0,paso:1},{tipo:'larga',larga:0,paso:2},{tipo:'larga',larga:1,paso:2},{tipo:'larga',larga:1,paso:1},
+  ...Array.from({length:12},()=>({tipo:'corta'}))];
+ for(const T of [4,6,8]) for(let k=0;k<20;k++){
+  const l=misTareasTp('llave'+k,T,tipos);
+  assert.equal(l.length,T); assert.equal(new Set(l).size,T);
+  assert.ok(l.includes(0),'la común');
+  const largas=l.filter(i=>tipos[i].tipo==='larga');
+  assert.equal(largas.length,T>=8?4:2);
+  for(const i of largas){const a=antesTp(i,tipos); if(a>=0) assert.ok(l.includes(a),'falta el paso 1 de '+i);}
+ }
+ assert.equal(antesTp(2,tipos),1); assert.equal(antesTp(3,tipos),4); assert.equal(antesTp(1,tipos),-1); assert.equal(antesTp(5,tipos),-1);
+ /* Sin clases, como antes del rediseño: mismo reparto que la versión vieja. */
+ assert.deepEqual(J(misTareasTp('x',5)), J(misTareasTp('x',5,Array.from({length:22},()=>({})))));
+});
+test('opciones de sala: tareas, espera entre ataques, votación y confirmar', () => {
+ const {tiemposTp,tareasTp,confirmaTp,TP_T}=cj;
+ assert.equal(tareasTp({}),6); assert.equal(tareasTp({tareas:5}),5); assert.equal(tareasTp({tareas:8}),8); assert.equal(tareasTp({tareas:20}),6);
+ assert.equal(tiemposTp({}).enfria,TP_T.enfria); assert.equal(tiemposTp({enfria:15}).enfria,15000); assert.equal(tiemposTp({enfria:99}).enfria,TP_T.enfria);
+ assert.equal(tiemposTp({votacion:30}).reunion,TP_T.charla+30000);
+ assert.equal(confirmaTp({}),true); assert.equal(confirmaTp({confirmar:0}),false);
+});
+
+/* ---------- Personajes (topo-personajes.js) ----------
+   Sin navegador: un lienzo de mentira que acepta cualquier trazo y cuenta los drawImage. */
+function cargaElenco(){
+ const src=(fs.readFileSync('src/juegos/topo-estilo.js','utf8')+'\n'+fs.readFileSync('src/juegos/topo-personajes.js','utf8').replace(/^import [\s\S]*?;$/m,'const P=TP_PALETA;')).replace(/\bexport\s+/g,'');
+ const cuenta={draw:0,lienzos:[]};
+ const ctx2d=()=>{const base={getTransform:()=>({a:2.5,b:0}),measureText:()=>({width:30}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}}),drawImage(){cuenta.draw++;},setLineDash(){}};
+  return new Proxy(base,{get:(o,k)=>k in o?o[k]:(typeof k==='string'&&/^[a-z]/.test(k)&&!['fillStyle','strokeStyle','lineWidth','globalAlpha','font','textAlign','textBaseline','lineCap','lineJoin','shadowColor','shadowBlur','globalCompositeOperation','lineDashOffset'].includes(k)?()=>{}:o[k]),set:(o,k,v)=>{o[k]=v;return true;}});};
+ const lienzo=()=>{const c={width:0,height:0,getContext:()=>ctx2d(),style:{}};cuenta.lienzos.push(c);return c;};
+ const c={document:{createElement:lienzo},setTimeout:()=>{},Math,Object,Map,Set,parseInt,Number,String,Array};vm.createContext(c);
+ vm.runInContext(src+';Object.assign(this,{TP_ANIM,TP_DIRS,poseTp,crearElenco,TP_COLORES,TP_DISTINTIVOS});',c);
+ return {c,cuenta,ctx2d};
+}
+test('personajes: cada animación tiene cuadros en las 4 direcciones y poses con números',()=>{
+ const {c}=cargaElenco();
+ assert.deepEqual([...c.TP_DIRS].sort(),['e','n','o','s']);
+ for(const [a,A] of Object.entries(c.TP_ANIM)){
+  assert.ok(A.cuadros>=1&&A.ms>=0,a);
+  for(const d of c.TP_DIRS) for(let i=0;i<A.cuadros;i++){
+   const p=c.poseTp(a,d,i/A.cuadros);
+   for(const k of ['by','sq','inc','pa','pq','oa','hundir','tumbado']) assert.ok(Number.isFinite(p[k]),a+' '+d+' '+k);
+  }
+ }
+ for(const a of ['quieto','camina','usa','ataca','cae','cuerpo','fantasma','baja','sube','boton','gana','pierde']) assert.ok(c.TP_ANIM[a],a);
+ assert.equal(c.TP_ANIM.ataca.ms,500);assert.equal(c.TP_ANIM.cae.ms,700);assert.equal(c.TP_ANIM.baja.ms,450);
+ assert.equal(c.TP_DISTINTIVOS.length,c.TP_COLORES.length);
+});
+test('personajes: pinta copia del atlas (no traza cada cuadro) y el retrato mide 128×128',()=>{
+ const {c,cuenta,ctx2d}=cargaElenco();
+ const E=c.crearElenco({dpr:2});const g=ctx2d();
+ for(const a of Object.keys(c.TP_ANIM)) for(const d of c.TP_DIRS) E.pinta(g,{x:100,y:100,dir:d,anim:a,desde:0,color:3,nombre:'Ana',yo:true},250);
+ const tiras=cuenta.lienzos.length;
+ const antes=cuenta.draw;
+ for(let t=0;t<2000;t+=16) E.pinta(g,{x:100,y:100,dir:'o',anim:'camina',desde:0,color:3,nombre:'Ana',yo:true},t);
+ assert.equal(cuenta.lienzos.length,tiras,'caminar no arma lienzos nuevos');
+ assert.ok(cuenta.draw-antes>=125,'cada cuadro es un drawImage');
+ assert.equal(E.cuadro('cae',0,10000),c.TP_ANIM.cae.cuadros-1,'cae se queda en el último cuadro');
+ assert.equal(E.cuadro('camina',0,c.TP_ANIM.camina.ms),0,'camina da la vuelta');
+ for(const cara of ['normal','susto','fantasma']){const r=E.retrato(7,cara);assert.equal(r.width,128);assert.equal(r.height,128);}
+ assert.ok(E.alto>=48&&E.alto<=60);
+ const d0=cuenta.draw;E.nombre(g,{x:1,y:1,anim:'quieto',nombre:'Ana',yo:true});assert.equal(cuenta.draw,d0+1,'nombre pinta solo la etiqueta');
+});
+
+/* Sabotajes nuevos (Jugabilidad): derrumbe y radio viajan en el censo. */
+async function hastaJuego(nj,semilla){
+ const {p,sec}=await sala(nj,semilla);
+ reloj=2e6;let est=reducir(p);const r=azar(semilla),M={flojos:true};
+ for(let k=0;k<400&&est.etapa==='reparto';k++){for(const j of vuelta(p,est,sec,r,M,{}))est=mover(p,j);reloj+=500;}
+ return {p,sec,est};
+}
+function censoCon(p,est,sec,pide){
+ const js=jugadoresDe(p),C=est.censo;
+ for(const u of C.part){const s=sec[u],rol=rolTp(est,u,s);est=mover(p,{t:'c',uid:u,f:C.f,v:censoTp(est,js,u,s,{tareas:0,vivo:!!est.vivos[u],topo:rol==='topo',...(rol==='topo'||pide.todos?pide.o:{})})});}
+ return est;
+}
+test('sabotajes nuevos: derrumbe (se despeja solo o picando) y radio (se arregla)',async()=>{
+ const {p,sec}=await hastaJuego(5,41);
+ let est=reducir(p);
+ assert.equal(est.etapa,'juego');
+ reloj+=TP_T.inicio+TP_T.censo;
+ est=censoCon(p,est,sec,{o:{derrumbe:3}});
+ assert.equal(est.sabotaje&&est.sabotaje.tipo,'derrumbe'); assert.equal(est.sabotaje.puerta,2);
+ const hasta=est.sabotaje.hasta;
+ reloj=hasta+10; est=censoCon(p,est,sec,{o:{}});
+ assert.equal(est.sabotaje,null,'el derrumbe se despeja solo');
+ reloj+=TP_T.sabEspera+TP_T.censo; est=censoCon(p,est,sec,{o:{radio:true}});
+ assert.equal(est.sabotaje&&est.sabotaje.tipo,'radio');
+ const tec=Object.keys(sec).find(u=>rolTp(est,u,sec[u])==='tecnico');
+ est=mover(p,{t:'repara',uid:tec,s:'luces'}); assert.equal(est.sabotaje.tipo,'radio','arreglar otra cosa no sirve');
+ est=mover(p,{t:'repara',uid:tec,s:'radio'}); assert.equal(est.sabotaje,null);
+ reloj+=TP_T.sabEspera+TP_T.censo; est=censoCon(p,est,sec,{o:{derrumbe:1}});
+ est=mover(p,{t:'repara',uid:tec,s:'derrumbe'}); assert.equal(est.sabotaje,null,'picando se despeja');
+});
+test('la auditoría pilla a un técnico que pide un derrumbe o cortar la radio',async()=>{
+ for(const o of [{derrumbe:2},{radio:true}]){
+  const {p,sec}=await hastaJuego(5,43);
+  let est=reducir(p);
+  reloj+=TP_T.inicio+TP_T.censo;
+  est=censoCon(p,est,sec,{o,todos:true});
+  for(const u of Object.keys(sec))est=mover(p,{t:'abandona',uid:u});
+  for(const u of Object.keys(sec))est=mover(p,{t:'s',uid:u,sem:sec[u].sem,sal:sec[u].sal});
+  const f=auditaTopo(p,est);
+  const tecs=Object.keys(sec).filter(u=>est.roles[u]==='tecnico');
+  assert.ok(tecs.length&&tecs.every(u=>f.some(x=>x.uid===u&&x.que==='sabotaje')),JSON.stringify(f));
+ }
 });

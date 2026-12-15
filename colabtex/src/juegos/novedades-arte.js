@@ -758,7 +758,45 @@ function garabato() {
   ${crayon(570, 340, "#fdd835", -30, 0)}${crayon(1160, 60, "#4dd0e1", 25, -1.2)}${crayon(990, 380, "#7cb342", 70, -.6)}`);
 }
 
-const ESCENAS = { garabato, basta, futbol, boxhead, memazo, prodefender, hero, mascotas, protiles, haxball, tulones, trigon, prodrop, fanal };
+/* El Topo renovado: una galería de mina con vigas, dos mineros con la
+   lámpara del casco encendida y, en una madriguera del suelo, unos ojos
+   que miran: el topo. */
+function topo() {
+  const u = ++cuenta, az = azar(61);
+  let polvo = "";
+  for (let i = 0; i < 22; i++) {
+    polvo += `<circle class="ep-titila" cx="${r1(560 + az() * 620)}" cy="${r1(40 + az() * 330)}" r="${r1(1 + az() * 2.4)}" fill="#ffc861" fill-opacity=".55" style="animation-delay:${r1(-az() * 4)}s;animation-duration:${r1(2.5 + az() * 3)}s"/>`;
+  }
+  const viga = x => `<rect x="${x}" y="70" width="26" height="300" fill="#7a5a3c" stroke="#0d0a08" stroke-width="4"/><rect x="${x + 6}" y="70" width="6" height="300" fill="#fff" opacity=".08"/>`;
+  /* Un minero: overol del color dado, casco con lámpara y pico al hombro. Pies en (0,0). */
+  const minero = (x, y, col, d, esp) => `<g transform="translate(${x} ${y}) scale(${esp ? -1.7 : 1.7} 1.7)">
+    <ellipse cx="0" cy="2" rx="16" ry="5" fill="#000" opacity=".4"/>
+    <rect x="-10" y="-14" width="8" height="14" rx="3" fill="#2a2a30"/><rect x="2" y="-14" width="8" height="14" rx="3" fill="#2a2a30"/>
+    <rect x="-14" y="-40" width="28" height="30" rx="7" fill="${col}" stroke="#0d0a08" stroke-width="2.5"/>
+    <path d="M-7 -40v10M7 -40v10" stroke="#0d0a08" stroke-opacity=".4" stroke-width="2.5"/>
+    <path d="M14 -24L22 -58" stroke="#6b4a2b" stroke-width="3.5" stroke-linecap="round"/><path d="M12 -60q10 -6 20 4" fill="none" stroke="#9aa4ad" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="0" cy="-52" r="12" fill="#e9b98f" stroke="#0d0a08" stroke-width="2.5"/>
+    <circle cx="4" cy="-52" r="1.8" fill="#1a1a1a"/><circle cx="9" cy="-52" r="1.8" fill="#1a1a1a"/><path d="M4 -46q3 2.5 6 0" fill="none" stroke="#1a1a1a" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M-14 -56a14 14 0 0 1 28 0Z" fill="#ffc861" stroke="#8a6a1c" stroke-width="2.5"/><rect x="-16" y="-58" width="32" height="5" rx="2" fill="#ffc861" stroke="#8a6a1c" stroke-width="2"/>
+    <circle cx="10" cy="-64" r="4" fill="#fff8d0"/></g>`;
+  const cono = (x, y, d) => `<path class="ep-titila" d="M${x} ${y}L${x + d * 260} ${y - 70}L${x + d * 260} ${y + 90}Z" fill="url(#tpl${u})" style="animation-duration:5s"/>`;
+  return SVG(`<defs>
+    <radialGradient id="tpf${u}" cx=".74" cy=".55" r=".85"><stop offset="0" stop-color="#4a3626"/><stop offset=".6" stop-color="#241a12"/><stop offset="1" stop-color="#0d0a08"/></radialGradient>
+    <linearGradient id="tpl${u}" x1="0" x2="1"><stop offset="0" stop-color="#ffc861" stop-opacity=".55"/><stop offset="1" stop-color="#ffc861" stop-opacity="0"/></linearGradient>
+  </defs>
+  <rect width="1200" height="420" fill="url(#tpf${u})"/>
+  <path d="M560 420V150q0-90 90-90h460q90 0 90 90v270Z" fill="#5a4532" opacity=".45"/>
+  <path d="M600 312h600M600 330h600" stroke="#5f6b73" stroke-width="6"/>
+  ${[620, 780, 1080].map(viga).join("")}<rect x="600" y="58" width="600" height="26" fill="#7a5a3c" stroke="#0d0a08" stroke-width="4"/>
+  ${polvo}
+  ${cono(748, 223, 1)}${cono(1063, 228, -1)}
+  ${minero(730, 332, "#3e8ef7", 1, false)}
+  ${minero(1080, 337, "#30c46c", -1, true)}
+  <g transform="translate(905 345)"><ellipse rx="70" ry="22" fill="#3b2a1a"/><ellipse cy="3" rx="50" ry="14" fill="#050302"/>
+    <g class="ep-flota"><circle cx="-14" cy="-2" r="5" fill="#ff4fb8"/><circle cx="14" cy="-2" r="5" fill="#ff4fb8"/><circle cx="-14" cy="-2" r="10" fill="#ff4fb8" opacity=".18"/><circle cx="14" cy="-2" r="10" fill="#ff4fb8" opacity=".18"/></g></g>`);
+}
+
+const ESCENAS = { garabato, topo, basta, futbol, boxhead, memazo, prodefender, hero, mascotas, protiles, haxball, tulones, trigon, prodrop, fanal };
 
 /* La escena de una novedad, o "" si no tiene una propia (el banner pinta
    entonces un fondo del color del juego). */
