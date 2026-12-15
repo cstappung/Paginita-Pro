@@ -10,7 +10,7 @@ vm.runInContext(code+';Object.assign(this,{pkTp,llaveTp,llaveRepTp,porTp,abrePor
 const {reducir,meToca,progreso,ganoEn,compromiso,pkTp,llaveTp,llaveRepTp,mezclaPr,quitaPr,rolTp,censoTp,mascaraTp,pksTp,porTp,abrePorTp,auditaTopo,jugadoresDe,TP_T,TP_L,TP_ESTACIONES}=context;
 /* La planta (datos) va antes de la geometría que la lee; el import se quita. */
 const mapa=(fs.readFileSync('src/juegos/topo-planta.js','utf8')+'\n'+fs.readFileSync('src/juegos/topo-mapa.js','utf8').replace(/^import .*$/m,'')).replace(/\bexport\s+/g,'');
-const cm={};vm.createContext(cm);vm.runInContext(mapa+';Object.assign(this,{TP_MAPA,TP_TILE,libreTp,pxTp,salaEnTp,mueveTp,seVeTp,vistaTp,salidaTp});',cm);
+const cm={};vm.createContext(cm);vm.runInContext(mapa+';Object.assign(this,{TP_MAPA,TP_TILE,TP_RADIO,TP_ALCANCE,TP_PUERTAS,libreTp,pxTp,salaEnTp,sueloTp,mueveTp,seVeTp,vistaTp,salidaTp,puertaTp});',cm);
 const J=x=>JSON.parse(JSON.stringify(x));
 const nombres='abcdefghij'.split('');
 
@@ -98,13 +98,97 @@ async function partida(nj,semilla,ops={},trampa={},opc={}){
  return {p,sec,est};
 }
 
-test('el mapa: 17 estaciones alcanzables, salas y salidas libres',()=>{
- const {TP_MAPA,libreTp,pxTp,salaEnTp,salidaTp}=cm;
- assert.equal(TP_MAPA.estaciones.length,TP_ESTACIONES);
- for(const e of TP_MAPA.estaciones){const q=pxTp(e);assert.ok(salaEnTp(q.x,q.y)>=0,e.n+' fuera de sala');}
- for(const t of TP_MAPA.tuneles){const q=pxTp(t);assert.ok(libreTp(q.x,q.y),'túnel tapado');}
+test('el mapa: estaciones en su sala, salidas y madrigueras libres',()=>{
+ const {TP_MAPA:M,libreTp,pxTp,salaEnTp,salidaTp}=cm;
+ assert.equal(M.estaciones.length,TP_ESTACIONES);
+ M.estaciones.forEach((e,i)=>{const q=pxTp(e);const k=salaEnTp(q.x,q.y);assert.ok(k>=0,e.n+' fuera de sala');
+  assert.equal(M.salas[k].id,e.sala,e.n+' no está en '+e.sala);assert.equal(e.id,'e'+i);});
+ for(const t of M.tuneles){const q=pxTp(t);assert.ok(libreTp(q.x,q.y),'túnel tapado');}
  for(let n=4;n<=10;n++)for(let a=0;a<n;a++){const q=salidaTp(a,n);assert.ok(libreTp(q.x,q.y),'salida '+a+'/'+n);}
- assert.equal(new Set(TP_MAPA.tuneles.map(t=>t.red)).size,3);
+ assert.equal(new Set(M.salidas.map(s=>s.x+','+s.y)).size,10);
+ assert.equal(new Set(M.tuneles.map(t=>t.red)).size,3);
+ for(let r=0;r<3;r++)assert.equal(M.tuneles.filter(t=>t.red===r).length,3);
+ assert.equal(M.rejilla.length,M.h);for(const f of M.rejilla)assert.equal(f.length,M.w);
+ assert.ok(M.salas.length>=11&&M.salas.length<=12);
+});
+
+test('el mapa: tareas cortas, una común y tres largas de dos pasos en salas distintas',()=>{
+ const {TP_MAPA:M}=cm;
+ assert.equal(M.estaciones.filter(e=>e.tipo==='comun').length,1);
+ assert.ok(M.estaciones.every(e=>['corta','comun','larga'].includes(e.tipo)));
+ for(let l=0;l<3;l++){const p=M.estaciones.filter(e=>e.tipo==='larga'&&e.larga===l).sort((a,b)=>a.paso-b.paso);
+  assert.equal(p.map(e=>e.paso).join(),'1,2','larga '+l);assert.notEqual(p[0].sala,p[1].sala);}
+ const minis=['cables','interruptores','calibrar','secuencia','mantener','vagoneta','dinamita','microscopio','caldera','valvula'];
+ for(const e of M.estaciones)assert.ok(minis.includes(e.mini),e.n+': '+e.mini);
+ /* Repartidas: ninguna sala tiene más de 3. */
+ const por={};for(const e of M.estaciones)por[e.sala]=(por[e.sala]||0)+1;
+ assert.ok(Object.values(por).every(n=>n<=3),JSON.stringify(por));
+});
+
+/* Casillas que alcanza caminando un minero desde el primer puesto de salida
+   (BFS de centro a centro de casilla, con el choque de verdad). */
+function alcanzables(cerradas){
+ const {TP_MAPA:M,TP_TILE:T,mueveTp,salidaTp,libreTp}=cm;
+ const vis=new Uint8Array(M.w*M.h),cola=[];
+ const s=salidaTp(0,10);const i0=Math.floor(s.x/T),j0=Math.floor(s.y/T);vis[j0*M.w+i0]=1;cola.push([i0,j0]);
+ while(cola.length){const [i,j]=cola.shift();
+  for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){const a=i+di,b=j+dj;if(a<0||b<0||a>=M.w||b>=M.h||vis[b*M.w+a])continue;
+   const x=(i+.5)*T,y=(j+.5)*T,q=mueveTp(x,y,di*T,dj*T,false,cerradas);
+   if(Math.floor(q.x/T)===a&&Math.floor(q.y/T)===b){vis[b*M.w+a]=1;cola.push([a,b]);}}}
+ return vis;
+}
+function alcanza(vis,p,r){const {TP_MAPA:M,TP_TILE:T}=cm;
+ for(let j=0;j<M.h;j++)for(let i=0;i<M.w;i++)if(vis[j*M.w+i]&&Math.hypot((i+.5)*T-p.x*T,(j+.5)*T-p.y*T)<=r)return true;return false;}
+
+test('el mapa: todo se alcanza caminando, y sigue así con cualquier derrumbe cerrado',()=>{
+ const {TP_MAPA:M,TP_ALCANCE:A,TP_TILE:T,pxTp,salaEnTp}=cm;
+ const puntos=[...M.estaciones.map(e=>[e.n,e,A.usar]),['botón',M.boton,A.boton],['luces',M.luces,A.usar],['radio',M.radio,A.usar],
+  ['vigilancia',M.vigilancia,A.usar],...M.paneles.map(p=>[p.n,p,A.usar]),...M.tuneles.map((t,i)=>['madriguera '+i,t,A.usar])];
+ for(const cerr of [null,...M.puertas.map(p=>new Set([p.id]))]){
+  const vis=alcanzables(cerr),nom=cerr?[...cerr][0]:'nada';
+  for(const [n,p,r] of puntos)assert.ok(alcanza(vis,p,r),n+' inalcanzable con '+nom+' cerrada');
+  /* Ninguna sala queda aislada. */
+  for(let k=0;k<M.salas.length;k++){let ok=false;
+   for(let j=0;j<M.h&&!ok;j++)for(let i=0;i<M.w;i++)if(vis[j*M.w+i]&&salaEnTp((i+.5)*T,(j+.5)*T)===k){ok=true;break;}
+   assert.ok(ok,M.salas[k].n+' aislada con '+nom+' cerrada');}
+ }
+});
+
+test('el mapa: cada sala tiene dos salidas, y hay cuellos de botella y rincones',()=>{
+ const {TP_MAPA:M,TP_TILE:T,salaEnTp,sueloTp}=cm;
+ /* Puertas de cada sala: tramos de pasillo pegados a ella. */
+ const sale=k=>{const vis=new Set();let n=0;
+  for(let j=0;j<M.h;j++)for(let i=0;i<M.w;i++){if(salaEnTp((i+.5)*T,(j+.5)*T)!==k)continue;
+   for(const [a,b] of [[i+1,j],[i-1,j],[i,j+1],[i,j-1]]){if(!sueloTp(a,b)||salaEnTp((a+.5)*T,(b+.5)*T)===k||vis.has(a+','+b))continue;
+    n++;const pila=[[a,b]];vis.add(a+','+b);   // un tramo de borde: sus vecinas de pasillo pegadas a la sala cuentan juntas
+    while(pila.length){const [c,d]=pila.pop();for(const [e,f] of [[c+1,d],[c-1,d],[c,d+1],[c,d-1]]){
+     if(vis.has(e+','+f)||!sueloTp(e,f)||salaEnTp((e+.5)*T,(f+.5)*T)===k)continue;
+     const pegada=[[e+1,f],[e-1,f],[e,f+1],[e,f-1]].some(([g,h])=>salaEnTp((g+.5)*T,(h+.5)*T)===k);
+     if(pegada){vis.add(e+','+f);pila.push([e,f]);}}}}}
+  return n;};
+ M.salas.forEach((s,k)=>assert.ok(sale(k)>=2,s.n+' tiene '+sale(k)+' salida(s)'));
+ /* Cuellos: casillas de pasillo con roca a ambos lados (de una casilla de ancho). */
+ const cuello=(i,j)=>(!sueloTp(i-1,j)&&!sueloTp(i+1,j))||(!sueloTp(i,j-1)&&!sueloTp(i,j+1));
+ let n=0;for(let j=0;j<M.h;j++)for(let i=0;i<M.w;i++)if(M.rejilla[j][i]===','&&cuello(i,j))n++;
+ assert.ok(n>=3*2,'pocos cuellos de botella');
+ /* Rincones: casillas de pasillo con una sola vecina de suelo. */
+ let r=0;for(let j=0;j<M.h;j++)for(let i=0;i<M.w;i++)if(M.rejilla[j][i]===','&&[[1,0],[-1,0],[0,1],[0,-1]].filter(([a,b])=>sueloTp(i+a,j+b)).length===1)r++;
+ assert.ok(r>=2,'faltan rincones sin salida');
+ assert.ok(M.puertas.length>=4&&M.puertas.length<=6);
+ assert.ok(M.camaras.length>=3);
+});
+
+test('un derrumbe cerrado frena y tapa la vista; quien quedó dentro puede salir',()=>{
+ const {TP_MAPA:M,TP_TILE:T,TP_PUERTAS,mueveTp,seVeTp,puertaTp}=cm;
+ const d=M.puertas[0],c=TP_PUERTAS[0],cerr=new Set([d.id]);
+ assert.equal(puertaTp(c.x,c.y),d.id);
+ /* d0 va de norte a sur: dos casillas arriba y abajo de ella. */
+ const a={x:c.x,y:c.y-2*T},b={x:c.x,y:c.y+2*T};
+ assert.ok(seVeTp(a.x,a.y,b.x,b.y,10*T));
+ assert.ok(!seVeTp(a.x,a.y,b.x,b.y,10*T,cerr));
+ const q=mueveTp(a.x,a.y,0,4*T,false,cerr);assert.ok(q.y<c.y-T/2,'atravesó el derrumbe');
+ const libre=mueveTp(a.x,a.y,0,4*T);assert.ok(libre.y>c.y);
+ const sale=mueveTp(c.x,c.y,0,2*T,false,cerr);assert.ok(sale.y>c.y+T,'quedó clavado en el derrumbe');
 });
 
 test('las paredes frenan y tapan la vista; el fantasma las atraviesa',()=>{

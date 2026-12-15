@@ -142,8 +142,9 @@ export const TP_PLANTA = {
   // x, y, w, h en casillas; `solido` corta el paso; `alto` en casillas
   // para el y-sort y la cara frontal; `tipo` dice cómo lo pinta escenario.
   objetos: [{ tipo, x, y, w, h, solido: true, alto: 1.5, sala }],
-  estaciones: [{ id, n, mini, x, y, sala, mira: "s"|"n"|"e"|"o" }],
-  boton: { x, y }, luces: { n, x, y },
+  estaciones: [{ id, n, mini, tipo: "corta"|"comun"|"larga", larga, paso, x, y, sala, mira: "s"|"n"|"e"|"o" }],
+  boton: { x, y }, luces: { n, x, y },      // apagón: se repara en luces
+  radio: { n, x, y }, vigilancia: { n, x, y }, // radio cortada; mirar cámaras
   paneles: [{ n, x, y }, { n, x, y }],      // generador: dos personas
   tuneles: [{ x, y, red }],
   puertas: [{ id, x, y, w, h }],            // derrumbes
@@ -158,8 +159,12 @@ export const TP_PLANTA = {
 - `topo-mapa.js` sigue siendo **la geometría pura** y conserva sus
   nombres y firmas (`mueveTp`, `vistaTp`, `seVeTp`, `salidaTp`, `pxTp`,
   `salaEnTp`, `cercanoTp`, `libreTp`, `sueloTp`), ahora leyendo
-  `TP_PLANTA`. Se agrega `puertaCerradaTp(id)` vía un `Set` que pasa la
-  pantalla: `mueveTp(x, y, dx, dy, fantasma, cerradas)`.
+  `TP_PLANTA`. Los derrumbes cerrados son un `Set` de ids que pasa la
+  pantalla: `mueveTp(x, y, dx, dy, fantasma, cerradas)`,
+  `vistaTp(x, y, R, rayos, cerradas)`, `seVeTp(ax, ay, bx, by, R, cerradas)`,
+  `libreTp(x, y, cerradas)`. Quien estaba dentro de la puerta al cerrarse
+  puede salir. `TP_PUERTAS` (centros en px, para `cercanoTp` al picar) y
+  `puertaTp(x, y)` → id o null.
 - `TP_MAPA` queda como alias de `TP_PLANTA` mientras se migra.
 - El número de estaciones lo fija Jugabilidad (`TP_ESTACIONES` en
   `motor.js`); Mapa pone exactamente esas, y el test lo comprueba.
@@ -389,6 +394,12 @@ de 4): `{x, y, d, dr, a, m, g, tn, tr}`. Ojo: la clave `y` de tipo
   formato nuevo (rejilla generada). El botón de emergencia va en
   `ordenables` justo tras la mesa sobre la que está. `TP_RADIO` sigue en
   11 hasta que Mapa y Jugabilidad lo suban a 12 juntos.
+- 15 dic 2026 · mapa: planta nueva 64×46 con 12 salas, 22 estaciones
+  (15 cortas, 1 común «Reloj de fichar», 3 largas de 2 pasos; `tipo`,
+  `larga`, `paso` pedidos por Jugabilidad), 5 derrumbes d0–d4, 4 cámaras,
+  10 salidas; nuevos `radio` y `vigilancia` (Sala de Control). Minis con
+  las 10 claves de §6 (las nuevas caen a «cables» hasta que existan).
+  `TP_ESTACIONES = 22` llega en el PR de Mapa (commit de Jugabilidad).
 - 15 dic 2026 · personajes: mineros nuevos en `topo-personajes.js` (4
   direcciones, todas las animaciones de `TP_ANIM`, atlas perezoso que se
   rehace si la cámara acerca, distintivos, pelo por asiento). Agregados a la
