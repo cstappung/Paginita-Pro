@@ -227,3 +227,22 @@ test('progreso sigue la barra de tareas',async()=>{
  const {est}=await partida(6,5);
  assert.equal(progreso(est,'topo'),0);
 });
+
+/* La guía (topo-guia.js, Jugabilidad): metros por camino y rumbo por los pasillos. */
+const guiaSrc=(fs.readFileSync('src/juegos/topo-planta.js','utf8')+'\n'+fs.readFileSync('src/juegos/topo-mapa.js','utf8')+'\n'+fs.readFileSync('src/juegos/topo-guia.js','utf8')).replace(/^import .*$/mg,'').replace(/\bexport\s+/g,'');
+const cg={};vm.createContext(cg);vm.runInContext(guiaSrc+';Object.assign(this,{TP_MAPA,TP_TILE,pxTp,sueloTp,salidaTp,guiaTp});',cg);
+test('guía: toda estación tiene camino desde la mesa, y el rumbo cae en suelo', () => {
+ const {TP_MAPA,TP_TILE,pxTp,sueloTp,salidaTp,guiaTp}=cg;
+ const s=salidaTp(0,7), metas=TP_MAPA.estaciones.map(pxTp);
+ const r=guiaTp(s.x,s.y,metas);
+ r.forEach((m,i)=>{
+  assert.ok(m,'sin camino a la estación '+i);
+  const recta=Math.hypot(metas[i].x-s.x,metas[i].y-s.y)/TP_TILE;
+  assert.ok(m.d+2>=recta,'el camino no puede ser más corto que la recta ('+i+')');
+  if(m.d>3) assert.ok(sueloTp(Math.floor(m.hx/TP_TILE),Math.floor(m.hy/TP_TILE)),'rumbo en roca ('+i+')');
+ });
+ /* Junto a la meta, el rumbo es la meta misma. */
+ const e=metas[0], c=guiaTp(e.x,e.y+TP_TILE,[e])[0];
+ assert.equal(c.hx,e.x); assert.equal(c.hy,e.y);
+ assert.equal(guiaTp(s.x,s.y,[null])[0],null);
+});
