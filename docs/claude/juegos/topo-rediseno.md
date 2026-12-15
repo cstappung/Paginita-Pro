@@ -270,6 +270,8 @@ otro equipo necesita un cambio ahí, se lo pide (§10).
 | `topo.js` | Jugabilidad | pantalla: bucle, entrada, cámara, niebla, red, HUD |
 | `topo-mini.js` | Jugabilidad | minijuegos |
 | `topo-reunion.js` (nuevo) | Jugabilidad | pantalla de reunión y expulsión |
+| `topo-iconos.js`, `topo-guia.js` (nuevos) | Jugabilidad | iconos SVG del HUD; ruta más corta a cada meta (brújula) |
+| sección `topo` de `reglas.js` | Jugabilidad | el manual del juego |
 | `motor.js` (bloque `TP_*`, `redTopo`, `auditaTopo`) | Jugabilidad | reglas |
 | CSS `.jg-tp2-*` en `juegos.html` | Jugabilidad | HUD (con la paleta de `topo-estilo.js`) |
 | CSS `.jg-art-tp` en `juegos.html` | Personajes | portada |
@@ -287,9 +289,20 @@ elenco.pinta(g, m, t);                 // g ya está en coordenadas de mundo
 //        color,           // índice 0..9
 //        nombre, yo,      // etiqueta; `yo` la resalta
 //        alfa, sombrero } // opcionales
-elenco.retrato(color, cara) → HTMLCanvasElement   // 128×128, cara: "normal"|"susto"|"fantasma"
-elenco.alto                                        // px de mundo, para la cámara
+elenco.retrato(color, cara) → HTMLCanvasElement   // 128×128, fondo transparente, un lienzo nuevo por llamada
+//  cara: "normal"|"susto"|"fantasma"|"topo"|"triste"|"feliz"
+elenco.alto                                        // px de mundo (54), para la cámara
+elenco.nombre(g, m)              // solo la etiqueta: pintarla tras `techo` (y `pinta` con nombre: "")
+elenco.prepara([colores])        // opcional: arma el atlas en ratos libres (llamar al repartir)
+elenco.escena(g, w, h, ms, op)   // intro y final dibujados en un lienzo; op =
+//  { tipo: "tecnico"|"topo", yo: color, otros: [colores] }  o
+//  { tipo: "fin", ganan: [colores], pierden: [colores], topos: bool }
 ```
+
+- `TP_ANIM.tunel` es un bucle (montículo que avanza); `cae` termina en el
+  mismo dibujo que `cuerpo`. `poseTp(anim, dir, f)` es pura y la usan los tests.
+- Lo que el atlas **no** trae y se pinta en vivo: sombra, aro de `yo` y nombre.
+  La sombra de `cuerpo` va corrida a la izquierda (queda tendido hacia allá).
 
 **Mapa → Jugabilidad** (`topo-escenario.js`):
 
@@ -390,8 +403,23 @@ de 4): `{x, y, d, dr, a, m, g, tn, tr}`. Ojo: la clave `y` de tipo
   10 salidas; nuevos `radio` y `vigilancia` (Sala de Control). Minis con
   las 10 claves de §6 (las nuevas caen a «cables» hasta que existan).
   `TP_ESTACIONES = 22` llega en el PR de Mapa (commit de Jugabilidad).
+- 15 dic 2026 · personajes: mineros nuevos en `topo-personajes.js` (4
+  direcciones, todas las animaciones de `TP_ANIM`, atlas perezoso que se
+  rehace si la cámara acerca, distintivos, pelo por asiento). Agregados a la
+  interfaz: `prepara`, `escena` (intro «Eres TÉCNICO/TOPO» y final) y caras
+  `topo|triste|feliz`. Portada: `juegos/topo/portada.webp` (se regenera con
+  `node tests/topo-banco/portada.mjs`), solo CSS `.jg-art-tp`. Pedido a
+  Jugabilidad: mandar `dr` de 4 direcciones y `a` por la red, montar
+  `escena` en la intro y el fin, y llamar `prepara` al repartir.
 - 15 dic 2026 · mapa: escenario pintado. Suelo, paredes y luces fijas se
   hornean en trozos de 12 casillas a la escala exacta del lienzo (copiar
   sin reescalar es lo que lo hace barato); los objetos, como recortes;
   lo animado encima. `info.cerradas` pinta los derrumbes y `apagon`
   oscurece y apaga lámparas. La pantalla debe pasar `cerradas`.
+- 15 dic 2026 · jugabilidad: `TP_ESTACIONES = 22` (autorizado por el plan).
+  Censo de 7 (`radio`, `derrumbe` = puerta+1), `S.tt` con las opciones
+  `enfria`/`votacion`/`confirmar`/`vista`, tareas 4/6/8 por `tipo`. La
+  pantalla manda `dr`, `a` y `cm`; pasa `cerradas` a `capas`/`minimapa`
+  y `vistas` al minimapa; etiquetas con `elenco.nombre` tras el techo;
+  `prepara` al repartir; `escena` en la intro y el final. Zoom fijo por
+  forma de pantalla (no rehornea). Reunión en `topo-reunion.js`.

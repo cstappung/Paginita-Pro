@@ -21,7 +21,7 @@ async function robots(){
   if(H.est!==est)return;
   mete(R.paso<m?{t:'mezcla',uid:u,e:R.e,x:await mezclaPr(R.x,lr,m)}:{t:'quita',uid:u,e:R.e,x:await quitaPr(R.x,lr,m,m,R.orden.indexOf(u))});return;}
  const C=est.censo;
- if(C)for(const u of C.part){if(u===YO||C.v[u]||Date.now()<C.desde+TP_T.censo)continue;const s=H.sec[u];const rol=await rolTp(est,u,s);const v=await censoTp(est,jugadoresDe(H.p),u,s,{tareas:0,vivo:!!est.vivos[u],topo:rol==='topo',luces:rol==='topo'&&window.SAB==='luces',gen:rol==='topo'&&window.SAB==='gen'});if(H.est.censo&&H.est.censo.f===C.f&&!H.est.censo.v[u])mete({t:'c',uid:u,f:C.f,v});}
+ if(C)for(const u of C.part){if(u===YO||C.v[u]||Date.now()<C.desde+TP_T.censo)continue;const s=H.sec[u];const rol=await rolTp(est,u,s);const v=await censoTp(est,jugadoresDe(H.p),u,s,{tareas:0,vivo:!!est.vivos[u],topo:rol==='topo',luces:rol==='topo'&&window.SAB==='luces',gen:rol==='topo'&&window.SAB==='gen',radio:rol==='topo'&&window.SAB==='radio',derrumbe:rol==='topo'&&/^derrumbe:/.test(window.SAB||'')?+window.SAB.slice(9)+1:0});if(H.est.censo&&H.est.censo.f===C.f&&!H.est.censo.v[u])mete({t:'c',uid:u,f:C.f,v});}
  if(!window.POS&&est.tramo){window.POS={};const js=jugadoresDe(H.p);js.forEach((j,i)=>{if(j.uid!==YO){const q=salidaTp(i,js.length);window.POS[j.uid]={x:q.x,y:q.y,d:1,m:0,g:0,tn:0};}});}
 }
 window.TP_MAPA=TP_MAPA;window.rolDe=async u=>rolTp(H.est,u,H.sec[u]);inicio();

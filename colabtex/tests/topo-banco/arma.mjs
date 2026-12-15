@@ -6,7 +6,7 @@
      (cd /tmp/topo-banco && python3 -m http.server 8790) &
      node tests/topo-banco/capturas.cjs      # deja PNG en /tmp/topocap/
    En la página: ?n=7 jugadores, ?s=semilla (s=4 te hace topo, s=5 técnico).
-   window.H.mete({...}) escribe una jugada; window.SAB='luces'|'gen' hace
+   window.H.mete({...}) escribe una jugada; window.SAB='luces'|'gen'|'radio'|'derrumbe:<n>' hace
    que el topo robot pida ese sabotaje; window.POS mueve a los demás. */
 import * as esb from "esbuild";
 import fs from "node:fs";
