@@ -95,7 +95,7 @@ Detail moved out of `docs/claude/juegos/salon.md` so it is only read on demand. 
 
 *Novedades* is still a hand-written list (`NOVEDADES` in `juegos-main.js`),
 because what is new is not always a room game (Mascotas, PRODROP). Today it
-holds **twelve slides in the owner's order** — PRODROP · Fútbol (the football pack, scene `futbol`), Pro BoxHead, Momazo :v, PRO DEFENDER, PRO HERO, Mascotas, PRO TILES,
+holds the owner's slides in her order (`salon.test.cjs` pins the list; «Tu 2026 en Paginita», `anio`, leads it only during its season, see `tu-anio.md`) — PRODROP · Fútbol (the football pack, scene `futbol`), Pro BoxHead, Momazo :v, PRO DEFENDER, PRO HERO, Mascotas, PRO TILES,
 HaxBall, TULONES (one slide for the local and the online game), Trigon,
 PRODROP, FANAL — pinned by `salon.test.cjs`. The order is not by date: the
 «★ Lo último» seal goes to the newest `alta` (`selloNovedad`), «Nuevo» to

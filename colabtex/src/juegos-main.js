@@ -112,7 +112,9 @@ import { crearMercado } from "./juegos/mercado.js";
 import { mejoresDrops, miniCarta, cifras as cifrasCartas, MOTOR, rankingColeccion, fijaSerie1, veSerie1 } from "./juegos/prodrop-cartas.js";
 import { mezcla, abrePerfil, esFotoGoogle } from "./juegos/perfil.js";
 import { abreMini, cierraMini, miniAbierta, crearPaginaPerfil, avatarMarco, quien } from "./juegos/perfil-vista.js";
-import { estadisticas, nombreCategoria, marcoVisible, valorMarca } from "./juegos/perfil-tarjeta.js";
+import { estadisticas, nombreCategoria, marcoVisible, valorMarca, nombreJuego } from "./juegos/perfil-tarjeta.js";
+import { abreTuAnio } from "./juegos/tu-anio-vista.js";
+import { enTemporada as anioEnTemporada } from "./juegos/tu-anio.js";
 import { fotoSana, colorSano } from "./juegos/sano.js";
 import { suena, silenciar, silenciado, ambientar, ajustarMusica, activarAudio } from "./juegos/sonido.js";
 import { montaReproductor } from "./juegos/reproductor.js";
@@ -124,7 +126,7 @@ import { repDe, entradaRep, mejoraRep } from "./juegos/rieles-datos.js";
 import { anunciaSala, anunciaPodio, puestoSolo, conRecord, ordenSolo } from "./juegos/discord.js";
 import { crearSalon, ICONO_SOLO, ICONO_MULTI, CANDADO, plataformas } from "./juegos/salon.js";
 import { limpia as limpiaTusJuegos, anotaJugado, alternaFavorito, esFavorito, junta as juntaTusJuegos, filaTusJuegos, idDeRuta, GUARDA_TUS_JUEGOS } from "./juegos/tus-juegos.js";
-import { SOLOS, entradasSalon, nuevos, diasDesde, modoSalon, esClaveInvitado, UID_INVITADO, MOTIVO_CUENTA, enMovil, enPc, juegoDeNovedad, rutaLibre, DESTACADOS_INVITADO, COLOR_SOLO, bloqueado, limpiaNombreInvitado, sugiereNombreInvitado, NOMBRE_INVITADO_MAX, novedadPideCuenta, ordenaNovedades, ordenaEntradas, anchasSalon, SALAS_EN_OBRA } from "./juegos/salon-datos.js";
+import { SOLOS, entradasSalon, nuevos, diasDesde, modoSalon, esClaveInvitado, UID_INVITADO, MOTIVO_CUENTA, enMovil, enPc, juegoDeNovedad, rutaLibre, DESTACADOS_INVITADO, COLOR_SOLO, GENERO, bloqueado, limpiaNombreInvitado, sugiereNombreInvitado, NOMBRE_INVITADO_MAX, novedadPideCuenta, ordenaNovedades, ordenaEntradas, anchasSalon, SALAS_EN_OBRA } from "./juegos/salon-datos.js";
 /* Las salas «trabajando para usted» (SALAS_EN_OBRA). `?salasObra=0` en la
    dirección las deja abrir igual, para probarlas mientras se arreglan. */
 const PROBAR_OBRA = /[?&]salasObra=0(&|$)/.test(location.search);
@@ -1071,6 +1073,46 @@ function revisaRutaTienda() {
   try { history.replaceState(null, "", location.pathname + location.search + hashPrevio); } catch (e) { location.hash = hashPrevio; }
   if (h === "#navidad" || tiendaNavidadAbierta(Date.now())) abreTiendaNv(); else abreTienda();
   return true;
+}
+/* «Tu año en Paginita» (juegos/tu-anio-vista.js): `#anio` abre el cuento
+   sobre la vista en que se estaba, como la tienda, y la dirección vuelve a
+   la ruta de antes. Espera a saber si hay sesión (`sesionResuelta`): sin
+   ella, la portada pide iniciarla. */
+let sesionResuelta = false, cierraAnio = null;
+function revisaRutaAnio() {
+  if ((location.hash || "") !== "#anio") return false;
+  if (!sesionResuelta) return true;
+  const previo = hashPrevio === "#anio" ? "" : hashPrevio;
+  try { history.replaceState(null, "", location.pathname + location.search + previo); } catch (e) { location.hash = previo; }
+  abreAnio();
+  return true;
+}
+/* Lo que se sabe de un juego para el resumen: nombre, género, color e
+   icono, sea de sala (`JUEGOS`) o del club (`SOLOS`, cuyas claves a veces
+   llevan «club»: `hero` en clubJugadas es `heroclub` en el salón). */
+function infoJuegoAnio(j) {
+  const s = SOLOS.find(x => x.id === j) || SOLOS.find(x => x.id === j + "club");
+  const r = JUEGOS[j];
+  return {
+    nombre: r ? r.nombre : (s ? s.nombre : nombreJuego(j)),
+    genero: GENERO[j] || (s && s.genero) || "",
+    color: (r && r.color) || COLOR_SOLO[j] || (s && COLOR_SOLO[s.id]) || "#f6bc64",
+    icono: ICONO_TODOS[j] || (s && s.icono) || "🎮"
+  };
+}
+function abreAnio() {
+  if (cierraAnio) return;
+  const u = state.user;
+  cierraAnio = abreTuAnio({
+    uid: u ? u.uid : "", invitado: !u, ahora: () => fb.ahora(),
+    datos: cb => u ? datosPerfil(cb) : (() => {}),
+    perfil: uid => perfilDe(uid) || (u && uid === u.uid ? { nombre: u.name, foto: u.photo, color: u.color } : null),
+    colorDe: colorForUid, est: d => estadisticas(u.uid, d), mon: d => monedasDe(u.uid, d),
+    info: infoJuegoAnio, categoria: nombreCategoria,
+    entrar: () => entrarConGoogle("", "anio"),
+    alCerrar: () => { cierraAnio = null; }
+  });
+  evento("jg_anio_abre", { invitado: u ? 0 : 1 });
 }
 document.addEventListener("click", ev => {
   const b = ev.target.closest && ev.target.closest("[data-tienda-hw]");
@@ -2124,6 +2166,7 @@ function ir(hash) {
 }
 
 function aplicaRuta() {
+  if (revisaRutaAnio()) return;
   if (revisaRutaTienda()) return;
   const r = leerRuta();
   cierraMini();
@@ -3295,6 +3338,10 @@ const porOmision = k => Object.fromEntries((OPCIONES[k] || []).map(o => [o.clave
    (juegos/prodrop/retos.js), que se abren dentro del abridor. */
 const ATAJO_RETOS = { ruta: "#cartas/retos", boton: "🏆 Desafío de plantilla" };
 const NOVEDADES = [
+  { id: "anio", color: "#ff4fa3", alta: "2026-12-15", titulo: "Tu 2026 en Paginita",
+    gancho: "Tu año, contado como una historia", datos: [["🎮", "tu juego del año"], ["🏆", "tus récords"], ["♪", "con música"]],
+    lema: "Las partidas que jugaste, tu juego del año, tu mejor marca, tus logros, tus monedas y tu personalidad gamer, en un resumen animado con música. Al final te llevas una imagen para compartir. Hasta el 31 de enero.",
+    ruta: "#anio", boton: "Ver mi año", cuenta: true },
   { id: "garabato", color: "#ff5d8f", alta: "2026-12-15", titulo: "Teléfono Garabato",
     gancho: "Escribe, dibuja, adivina… y mira cómo se descompone", datos: [["3–12", "jugadores"], ["10", "modalidades"], ["❤", "al mejor garabato"]],
     lema: "El teléfono descompuesto con dibujos: escribe una frase, dibuja la que te llega y adivina el garabato del otro. Al final se abren los cuadernos y se ve cómo «un gato astronauta» terminó siendo otra cosa. Diez modalidades: a ciegas, de memoria, entre todos, animación, cuento encadenado, obra maestra y más.",
@@ -3370,7 +3417,7 @@ const NOVEDADES = [
    amigos del disco (bt3Visible, bt3-amigos.js). Al invitado y en el
    celular, primero lo que se puede jugar ahí (`ordenaNovedades`). */
 let VISIBLES = NOVEDADES;
-const filtraNovedades = () => { VISIBLES = ordenaNovedades(NOVEDADES.filter(n => n.id !== "bt3" || bt3Visible()).filter(n => n.id !== "mkw" || bt3Visible()).filter(n => !SOLO_LOCAL || SOLO_LOCAL.has(n.id)), { invitado: state.invitado, celular: enCelular() }); };
+const filtraNovedades = () => { VISIBLES = ordenaNovedades(NOVEDADES.filter(n => n.id !== "anio" || anioEnTemporada(Date.now())).filter(n => n.id !== "bt3" || bt3Visible()).filter(n => n.id !== "mkw" || bt3Visible()).filter(n => !SOLO_LOCAL || SOLO_LOCAL.has(n.id)), { invitado: state.invitado, celular: enCelular() }); };
 /* El sello de cada diapositiva: «★ Lo último» para la más reciente,
    «Nuevo» para lo de las dos últimas semanas y «Destacado» para el resto
    (PRODROP no es nuevo, pero está porque se quiere que se vea). */
@@ -4952,7 +4999,8 @@ function wire() {
       /* Una ficha abierta (se salió de la cuenta con ella delante) se
          repinta en su versión de invitado. */
       if (salon.abiertaPara()) salon.abre(salon.abiertaPara());
-      if (!revisaRutaTienda()) { abreBienvenida(); quizaAbreEstrenos(); }
+      sesionResuelta = true;
+      if (!revisaRutaAnio() && !revisaRutaTienda()) { abreBienvenida(); quizaAbreEstrenos(); }
       return;
     }
     /* Con cuenta la bienvenida ya no hace falta, en este aparato tampoco
@@ -5037,7 +5085,8 @@ function wire() {
     subeDeInvitado(state.user);
     /* La tienda de Halloween: pedida por el enlace (`#tienda`) o, al
        entrar al salón, sola una vez al día. */
-    if (!revisaRutaTienda() && !reabrir) { quizaAbreTienda(); quizaAbreEstrenos(); }
+    sesionResuelta = true;
+    if (!revisaRutaAnio() && !revisaRutaTienda() && !reabrir) { quizaAbreTienda(); quizaAbreEstrenos(); }
   });
 })();
 
