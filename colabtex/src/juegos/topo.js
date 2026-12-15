@@ -1098,7 +1098,7 @@ export function crearTopo(ctx) {
         : (topo ? "Finge: " : "") + ((salaDe(TP_MAPA.estaciones[sig.i]) || {}).n || "Pasillo") + " · " + TP_MAPA.estaciones[sig.i].n;
       sigHtml = `<div class="jg-tp2-sig ${sig.sab ? "sab" : ""}"><i class="jg-tp2-rumbo" data-rumbo>${ico("flecha")}</i><span>${esc(txt)}</span><em data-sigd></em></div>`;
     } else if (enJuego && !topo && misTareas().length && !pendientes().length) sigHtml = `<div class="jg-tp2-sig listo">${ico("ok")}<span>Hiciste todas tus tareas</span></div>`;
-    const abierta = firmas.listaAbierta ?? (typeof innerWidth === "number" && innerWidth > 700);
+    const abierta = firmas.listaAbierta ?? (typeof innerWidth === "number" && innerWidth > 700 && innerHeight > 500);
     pon("tareas", `<div class="jg-tp2-card${est.sabotaje && est.sabotaje.tipo === "luces" ? " oscura" : ""}">
       <div class="jg-tp2-planta" title="Tareas de toda la planta (se actualiza cada pocos segundos)"><span class="etq">Planta</span><div class="jg-tp2-barra"><span style="width:${pct}%"></span></div><b>${pct}%</b></div>
       ${sigHtml}

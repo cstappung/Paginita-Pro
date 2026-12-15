@@ -1,6 +1,6 @@
 # El Topo — rediseño completo (contrato entre equipos)
 
-Estado: **aprobado por Pía el 15 dic 2026**; esqueleto listo en `claude/topo-rediseno`.
+Estado: **terminado y en main desde el 15 dic 2026**. Queda como el mapa de los módulos de El Topo: quién es dueño de qué archivo (§8) y las reglas de estilo (§3), que siguen valiendo.
 Lo leen los tres equipos (personajes y animaciones, mapa, jugabilidad)
 **antes de su primer cambio** y cada vez que otro equipo avise que lo
 cambió. Las notas técnicas del juego actual siguen en `topo.md`: lo que
@@ -423,3 +423,4 @@ de 4): `{x, y, d, dr, a, m, g, tn, tr}`. Ojo: la clave `y` de tipo
   y `vistas` al minimapa; etiquetas con `elenco.nombre` tras el techo;
   `prepara` al repartir; `escena` en la intro y el final. Zoom fijo por
   forma de pantalla (no rehornea). Reunión en `topo-reunion.js`.
+- 15 dic 2026 · integración: los tres equipos juntos en `claude/topo-rediseno`, main integrado (Teléfono Garabato), novedad «El Topo, renovado» con su escena en el banner, HUD compacto para celular de lado (`max-height:500px`, la lista empieza plegada).

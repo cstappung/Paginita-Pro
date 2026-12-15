@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<script src="i18n.js?v=202612150545"></script>
+<script src="i18n.js?v=202612150610"></script>
 <script src="juegos/audio/mando.js?v=mando-2"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Juegos — Paginita Pro</title>
@@ -2058,6 +2058,18 @@ html.jg-inm .jg-tp2-escena,.jg-tp2-escena:fullscreen{height:100vh;height:100dvh;
   .jg-tp2-acc.chico{width:46px;height:46px}
   .jg-tp2-lista:not([open]) ul{display:none}
   .jg-tp2-toast{top:auto;bottom:110px}
+}
+/* Celular de lado (poca altura): la lista empieza plegada y los botones achican, para que el mapa no quede tapado. */
+@media (max-height:500px) and (orientation:landscape){
+  .jg-tp2-tareas{flex:0 1 260px}
+  .jg-tp2-card{padding:6px 8px}
+  .jg-tp2-sig{margin-top:4px;padding:3px 6px;font-size:12px}
+  .jg-tp2-lista:not([open]) ul{display:none}
+  .jg-tp2-botones{right:8px;bottom:8px;gap:6px}
+  .jg-tp2-acc{width:52px;height:52px}.jg-tp2-acc .jg-tp2-ico{width:22px;height:22px}
+  .jg-tp2-acc.grande{width:66px;height:66px}.jg-tp2-acc.grande .jg-tp2-ico{width:26px;height:26px}
+  .jg-tp2-acc.chico{width:42px;height:42px}
+  .jg-tp2-acc small{font-size:9px}
 }
 .jg-tp-mini-b{flex:none;border:1px solid #ffffff2a;background:#0004;color:var(--tp-tinta);border-radius:8px;padding:4px 9px;font:600 12px system-ui,sans-serif;cursor:pointer}
 .jg-tp-mini-b:hover{background:#ffffff14}
@@ -9120,6 +9132,6 @@ html[data-tema=oscuro] .hw-tela{background-image:var(--hw-tela-b);opacity:.28}
     <div id="pantalla"></div>
   </main>
 </div>
-<script src="juegos-app.js?v=202612150545"></script>
+<script src="juegos-app.js?v=202612150610"></script>
 </body>
 </html>
