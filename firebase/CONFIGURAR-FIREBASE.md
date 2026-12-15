@@ -491,6 +491,16 @@ segundo y recibe la de los demás. Con seis en la sala son del orden de
 plan gratuito (10 GB al mes) alcanza para varias decenas de horas de partidas
 al mes; si se juega mucho conviene mirar el uso en la consola.
 
+### ⚠ Teléfono Garabato pide publicar otra vez (2026-12-15)
+
+`'garabato'` entra en la lista del campo `juego`, en la de `logros` y en la de
+`jugadas/$n/at` (los plazos de cada paso y de cada cuaderno se juzgan con la
+hora del servidor). No hay nodo nuevo: frases, dibujos (texto codificado, en
+`d`), corazones y cierres van por `jugadas` (`arranca`, `paso`, `corazon`,
+`cierra`), y la modalidad y el tiempo entran como `variante` y `tiempo` por
+`$otro`. Se publican solas al fusionar en `main` (workflow «Publicar reglas de
+Firebase»); sin eso, la sala no se puede crear.
+
 ### ⚠ El Topo pide publicar otra vez (2026-12-04, y otra vez el 2026-12-06)
 
 `'topo'` tiene que estar en la lista del campo `juego` de `partidas` y en la
