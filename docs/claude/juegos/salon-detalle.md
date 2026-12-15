@@ -392,3 +392,32 @@ limited shop sells, whether or not the decoration is on; its countdown is
 refreshed every 30 s by `refrescaCuentas`, never by repainting the salón.
 The shop window itself opens on entry once a day. Details in
 `docs/claude/juegos/perfiles-y-economia.md`.
+
+## Avatar frames are still in the salón
+
+**Avatar frames are still in the salón, the general chat and the replays
+rail** (rule after the Halloween reduced-motion block in juegos.html):
+every `.jg-av`, animated name (`.jg-nm`, which animates its text-shadow) and
+legendary PRODROP card (`.jg-pdc`) inside `.jg-sal`, `.jg-cg-lista` or
+`.jg-riel` has its animations paused (the SVG adorno and the
+`::before`/`::after` of the CSS frames), and so has the turning ring of the
+1.º in «Últimos tops»; they run while the pointer is over their row or tile
+(`.jg-drop`, `.jg-top`, `.jg-cg-msg`, `.jg-rp`, `li`, `a`).
+Measured with this stylesheet: 4 moving frames on screen kept the main
+thread 25 % busy, 12 → 41 %, 30 → 92 % at 26 fps; the three drop strips
+(24 tiles each, mostly the heavy box openers, who wear animated frames)
+froze the page at the bottom. The rock photos themselves cost nothing once
+painted (their one-time cost is in the worker). A new list of avatars in the
+lobby is covered by the rule; one outside `.jg-sal`, `.jg-cg-lista` and
+`.jg-riel` needs adding to it.
+
+## Count the GPU layers too
+
+**Count the GPU layers too: what is still is `animation-name:none`, not
+paused.** A paused animation keeps its composited layer, and Chrome syncs
+every layer on every frame («Commit», «Layerize»). The lobby had **926
+layers** (the 13 banner scenes, the paused avatar frames, the sleeping
+cards); now ~160. So the still frames and names, `.jg-mn.dormida`,
+`.jg-fuera-vista` and the banner slides that are not `.on` all set
+`animation-name:none`; their loops restart from zero when they come back.
+Count with CDP `LayerTree.enable` (and `LayerTree.compositingReasons`).

@@ -250,22 +250,6 @@ is the same: it runs on every Firebase read, and rewriting reloaded the 24
 card photos and made i18n.js rescan the text each time (the Mascotas and
 Rock strips have their own `firma`).
 
-**Avatar frames are still in the salón, the general chat and the replays
-rail** (rule after the Halloween reduced-motion block in juegos.html):
-every `.jg-av`, animated name (`.jg-nm`, which animates its text-shadow) and
-legendary PRODROP card (`.jg-pdc`) inside `.jg-sal`, `.jg-cg-lista` or
-`.jg-riel` has its animations paused (the SVG adorno and the
-`::before`/`::after` of the CSS frames), and so has the turning ring of the
-1.º in «Últimos tops»; they run while the pointer is over their row or tile
-(`.jg-drop`, `.jg-top`, `.jg-cg-msg`, `.jg-rp`, `li`, `a`).
-Measured with this stylesheet: 4 moving frames on screen kept the main
-thread 25 % busy, 12 → 41 %, 30 → 92 % at 26 fps; the three drop strips
-(24 tiles each, mostly the heavy box openers, who wear animated frames)
-froze the page at the bottom. The rock photos themselves cost nothing once
-painted (their one-time cost is in the worker). A new list of avatars in the
-lobby is covered by the rule; one outside `.jg-sal`, `.jg-cg-lista` and
-`.jg-riel` needs adding to it.
-
 **Any animation Chrome cannot run on the GPU re-layers the whole page
 every frame, on screen or not.** In October 2026 this was measured against
 the exported database on the emulator: the lobby kept the main thread at
@@ -315,15 +299,6 @@ there next.
 To check, filter `document.getAnimations()` to `playState === "running"` on
 the lobby. Anything running that is not transform, opacity or filter on HTML
 costs every frame.
-
-**Count the GPU layers too: what is still is `animation-name:none`, not
-paused.** A paused animation keeps its composited layer, and Chrome syncs
-every layer on every frame («Commit», «Layerize»). The lobby had **926
-layers** (the 13 banner scenes, the paused avatar frames, the sleeping
-cards); now ~160. So the still frames and names, `.jg-mn.dormida`,
-`.jg-fuera-vista` and the banner slides that are not `.on` all set
-`animation-name:none`; their loops restart from zero when they come back.
-Count with CDP `LayerTree.enable` (and `LayerTree.compositingReasons`).
 
 **The banner paints only the slide on show and its neighbours**
 (`.cerca`, set in `enganchaBanner`; on a jump with the dots, every slide in
@@ -378,4 +353,4 @@ Games whose only option is `cupo` (Tetris, Presidente, Spicy, Clue, PRO HERO, BT
 
 These parts were moved to `salon-detalle.md` next to this file so this doc stays short to read. Never Read it whole: `grep -n` a word from the list, then Read just that part with `offset`/`limit` (`grep -n "^#" salon-detalle.md` lists every section). New delivery notes and long explanations go there; this file keeps only what every edit needs.
 
-Sections: The banner · Últimos drops legendarios · Mascotas · Últimos drops legendarios · Batalla de Rock · Últimos tops · The «Celular · PC» tags · The club covers keep clear of what the card puts… · Two class names were already taken · The mobile welcome · What a newcomer sees first can be played right t… · «Lo que te estás perdiendo» · «Reta a un amigo» · Install as an app · The guest name can become the nickname · Login in the iPhone home-screen app · A destacado's score is saved if the guest signs… · The half-played game follows too · The guest funnel is measured · The pool and the daily lineup · A replay is the anti-cheat proof, not a video · Each scene is drawn like its game · BBTAN is the one replay that is not fully real t… · `repeticiones/<cat>/<uid>` · What is replayed is verified first · Super chats · Cacerías de récords · Halloween mode · Christmas mode · Estrenos: the «look what is new» window · The Halloween shop strip
+Sections: Avatar frames are still in the salón · Count the GPU layers too · The banner · Últimos drops legendarios · Mascotas · Últimos drops legendarios · Batalla de Rock · Últimos tops · The «Celular · PC» tags · The club covers keep clear of what the card puts… · Two class names were already taken · The mobile welcome · What a newcomer sees first can be played right t… · «Lo que te estás perdiendo» · «Reta a un amigo» · Install as an app · The guest name can become the nickname · Login in the iPhone home-screen app · A destacado's score is saved if the guest signs… · The half-played game follows too · The guest funnel is measured · The pool and the daily lineup · A replay is the anti-cheat proof, not a video · Each scene is drawn like its game · BBTAN is the one replay that is not fully real t… · `repeticiones/<cat>/<uid>` · What is replayed is verified first · Super chats · Cacerías de récords · Halloween mode · Christmas mode · Estrenos: the «look what is new» window · The Halloween shop strip
