@@ -215,6 +215,19 @@ hash and the server resends **whole** any node that changed (the web SDK
 has no per-range hashes), which is why this only pays off with small
 nodes.
 
+## Fullscreen fits the screen (`juegos/ajuste-pantalla.js`)
+
+The room's ⛶ (`html.jg-inm`) paints the game as usual, so most tables were
+taller than a laptop or a landscape phone. `crearAjuste` (wired in
+`ponInmersivo`/`montaJuego`) scales `#jgHost` with the shared engine
+`juegos/club/ajuste.js` (`zoom`, or `max-width` for games that grow with their
+width) until it fits; it restarts on resize and only shrinks when the game
+repaints. `SIN_AJUSTE` games size themselves (tetris, basta, topo, garabato, mkw, bt3);
+`MARCOS` (iframe games) are not scaled: their frame is stretched to the
+bottom of the window instead. A new game that sizes itself for `jg-inm`
+must join `SIN_AJUSTE`; a new iframe game, `MARCOS`. Tested by
+`tests/ajuste.test.cjs`.
+
 ## Every game can be muted and turned down (a rule, not a nicety)
 
 **Every game must offer both a mute and a volume control that are visible

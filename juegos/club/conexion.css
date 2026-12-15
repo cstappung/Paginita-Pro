@@ -22,3 +22,14 @@
 /* El control de volumen común (juegos/audio/volumen.js) cuando el juego no le dejó sitio. */
 .club-vol-flota{position:fixed;right:10px;bottom:10px;z-index:50;color:#e8ecf4}.club-vol-flota .vj-ctl{background:rgba(16,18,28,.78);border-color:rgba(255,255,255,.18);backdrop-filter:blur(6px)}
 .scorebar .vj-ctl{flex-shrink:0}
+/* La pantalla completa común (conexion.js, «Pantalla completa común»): el ⛶ y el juego solo, escalado a la ventana (la clasificación se esconde; lo demás del lateral queda, que a veces son los modos). */
+.club-pleno-btn{flex-shrink:0;width:34px;height:34px;border-radius:10px;border:1px solid var(--line,#e4dfeb);background:#fff;color:var(--ink,#283449);font:600 17px/1 system-ui,sans-serif;cursor:pointer;display:inline-grid;place-items:center;padding:0}
+.club-pleno-btn:hover{filter:brightness(.95)}
+.club-pleno-flota{position:fixed;top:8px;right:8px;z-index:60;background:rgba(16,18,28,.72);color:#fff;border-color:rgba(255,255,255,.2);backdrop-filter:blur(6px)}
+[data-tema=oscuro] .club-pleno-btn:not(.club-pleno-flota){background:#222638;color:#e5e9f2;border-color:#34354b}
+html.club-pleno{background:#f5f4fa;overflow:auto}html.club-pleno[data-tema=oscuro]{background:#14131d}
+html.club-pleno body{min-height:0;background:transparent}
+html.club-pleno .club-ranking,html.club-pleno .club-volver,html.club-pleno .i18n-flota{display:none!important}
+html.club-pleno :is(.site-shell,.shell){padding:calc(6px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left))!important;margin:0 auto!important}
+html.club-pleno :is(.game-layout,.layout):has(>aside):not(:has(>aside>:not(.club-ranking))){grid-template-columns:minmax(0,1fr)!important}
+html.club-pleno :is(.game-layout,.layout)>aside:not(:has(>:not(.club-ranking))){display:none}

@@ -59,10 +59,49 @@
        abre contenido en pruebas que no guarda nada (PRO DEFENDER, reinos 6–10):
        no es una barrera de seguridad. Al saberse sale `club-admin`. */
     esAdmin(){return admin;},
+    /* `pleno(on)`: la pantalla completa común (abajo). Sin argumento, dice si está puesta. */
+    pleno(on){if(on!==undefined)ponPleno(on);return pleno;},
     inmersivo(on){quiere=!!on;const v=quiere&&window.Club.celular();
       for(const el of document.querySelectorAll('.i18n-flota'))el.style.visibility=v?'hidden':'';
       if(document.documentElement.classList.contains('club-inm')===v)return v;document.documentElement.classList.toggle('club-inm',v);enviar({tipo:'inmersivo',v});return v;}
   });
+  /* Pantalla completa común (CLAUDE.md, «Pantalla completa común»): el ⛶ que
+     pone esta hoja en los juegos que no traen uno propio. Pide la API de
+     pantalla completa para el documento del marco (el iframe tiene
+     allow=fullscreen) y, además, avisa a la página para que el marco ocupe la
+     ventana entera sin la cabecera del sitio: en el iPhone, sin API para un
+     elemento, eso es toda la pantalla completa. Dentro, `html.club-pleno`
+     esconde la clasificación lateral y escala el juego con `zoom` hasta que
+     su alto sea el de la ventana (crece en un monitor grande, achica con el
+     celular apaisado), como el ajuste de las salas
+     (colabtex/src/juegos/ajuste-pantalla.js). */
+  const PLENO_PROPIO=/\/(tetris|metrorush|protiles|prodefender|snake|tulones|boxhead|hero)\//;
+  let pleno=false,plenoApi=false,plenoBtn=null,zPropio=false,zMotor=null;
+  const pantallaApi=()=>document.fullscreenElement||document.webkitFullscreenElement||null;
+  const zShell=()=>document.querySelector('.site-shell,.shell');
+  /* El motor del ajuste (../ajuste.js, el mismo de las salas) se carga aparte, junto a esta hoja. */
+  if(embebido&&!PLENO_PROPIO.test(location.pathname)&&!window.AjustePantalla){try{const yo=document.currentScript&&document.currentScript.src;if(yo){const sc=document.createElement('script');sc.src=new URL('ajuste.js'+(new URL(yo).search||''),yo).href;document.head.appendChild(sc);}}catch(e){}}
+  /* Lo que sobra bajo el juego: el borde de abajo de su caja, no scrollHeight (que nunca baja del alto de la ventana). */
+  const zSobra=()=>{const sh=zShell();if(!sh)return 0;const d=document.documentElement,abajo=sh.getBoundingClientRect().bottom+scrollY;return Math.min(innerHeight-abajo,d.scrollHeight>innerHeight?innerHeight-d.scrollHeight:Infinity);};
+  function zCrea(){if(zMotor||!window.AjustePantalla)return zMotor;const A=window.AjustePantalla;
+    zMotor=A.crear({medir:()=>({s:zSobra(),h:(zShell()||document.body).getBoundingClientRect().height}),
+      aplicar(modo,x){const sh=zShell();if(!sh)return;sh.style.zoom=modo==='zoom'&&Math.abs(x-1)>=.005?String(x):'';sh.style.maxWidth=modo==='ancho'?x+'px':'';},
+      limites:()=>({zMax:A.zoomMaximo(innerWidth),anchoLleno:innerWidth,anchoMin:A.anchoMinimo(innerWidth)}),
+      avisa(){zPropio=true;dispatchEvent(new Event('resize'));zPropio=false;}});return zMotor;}
+  /* Un juego que se mide solo en pantalla completa pone <html data-pleno-ajuste="no"> (FANAL). */
+  function zAjusta(){const m=zCrea();if(!m)return;if(pleno&&document.documentElement.dataset.plenoAjuste!=='no')m.empieza();else m.para();}
+  function pintaPleno(){if(!plenoBtn)return;plenoBtn.textContent=pleno?'✕':'⛶';plenoBtn.title=pleno?'Salir de la pantalla completa (Esc)':'Pantalla completa';plenoBtn.setAttribute('aria-pressed',String(pleno));}
+  function ponPleno(on){on=!!on;if(on===pleno)return;pleno=on;
+    document.documentElement.classList.toggle('club-pleno',on);enviar({tipo:'pleno',v:on});
+    if(on){const el=document.documentElement,pide=el.requestFullscreen||el.webkitRequestFullscreen;
+      if(pide&&!pantallaApi()){try{const r=pide.call(el,{navigationUI:'hide'});if(r&&r.then)r.then(()=>{plenoApi=true;},()=>{});else plenoApi=true;}catch(e){}}}
+    else{const sal=document.exitFullscreen||document.webkitExitFullscreen;if(pantallaApi()&&sal){try{const r=sal.call(document);if(r&&r.catch)r.catch(()=>{});}catch(e){}}plenoApi=false;}
+    pintaPleno();zAjusta();}
+  const alCambiarApi=()=>{if(plenoApi&&!pantallaApi())ponPleno(false);};
+  document.addEventListener('fullscreenchange',alCambiarApi);document.addEventListener('webkitfullscreenchange',alCambiarApi);
+  /* Sin la API (iPhone) Esc no existe; con teclado, Esc sale. La API ya sale sola con Esc. */
+  document.addEventListener('keydown',e=>{if(pleno&&!plenoApi&&e.key==='Escape')ponPleno(false);});
+  addEventListener('resize',()=>{if(pleno&&!zPropio)zAjusta();});
   /* Girar el teléfono a horizontal sale del modo; volver a vertical lo recupera. */
   addEventListener('resize',()=>{if(quiere)window.Club.inmersivo(true);});
   document.addEventListener('DOMContentLoaded',()=>{
@@ -81,6 +120,14 @@
     if(embebido){const sonido=document.getElementById('sound-button');if(sonido)shell.querySelector('.scorebar')?.appendChild(sonido);}
     // Volumen y silencio (../../audio/volumen.js): si el juego no le dio un sitio, junto al marcador o flotando en una esquina.
     if(window.VolumenJuego&&!document.querySelector('.vj-ctl')){const barra=shell.querySelector('.scorebar');if(barra)VolumenJuego.control(barra);else{const f=document.createElement('div');f.className='club-vol-flota';document.body.appendChild(f);VolumenJuego.control(f);}}
+    /* El ⛶ común: junto al marcador o en la esquina de arriba. tabindex -1 y sin
+       foco al pulsar: sortEm usa Espacio y un botón enfocado lo convertía en ⛶. */
+    if(embebido&&!PLENO_PROPIO.test(location.pathname)){
+      plenoBtn=document.createElement('button');plenoBtn.type='button';plenoBtn.className='club-pleno-btn';plenoBtn.tabIndex=-1;
+      plenoBtn.addEventListener('mousedown',e=>e.preventDefault());plenoBtn.onclick=()=>{ponPleno(!pleno);plenoBtn.blur();};pintaPleno();
+      const barra=shell.querySelector('.scorebar');if(barra)barra.appendChild(plenoBtn);else{plenoBtn.classList.add('club-pleno-flota');document.body.appendChild(plenoBtn);}}
+    /* El juego cambió de alto (otra pantalla, un menú): se vuelve a escalar. */
+    if(window.ResizeObserver){let t=0;new ResizeObserver(()=>{if(!pleno)return;clearTimeout(t);t=setTimeout(()=>{const m=zCrea();if(m&&pleno&&!m.ocupado()&&document.documentElement.dataset.plenoAjuste!=='no')m.corrige();},200);}).observe(shell);}
     let alto=0;const medir=()=>{const nuevo=Math.ceil(shell.getBoundingClientRect().bottom+32);if(nuevo!==alto){alto=nuevo;enviar({tipo:'alto',alto});}};
     new ResizeObserver(medir).observe(shell);medir();
   });
