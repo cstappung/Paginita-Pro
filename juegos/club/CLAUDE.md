@@ -119,3 +119,22 @@ anywhere; FANAL ◀ ▶ left and ✦ right; PRO PACMAN `⚡ ◀ ▲ ▼ ▶ ◎`
 anywhere. Only the screen changes: the controls
 send the same actions as the keyboard, so proofs, `mando.js` and the
 generated `controles-datos.js` are unaffected.
+
+## Pantalla completa común (⛶ de `conexion.js`)
+
+Every Club game without its own fullscreen gets a ⛶ from `conexion.js`: in
+the `.scorebar` or floating top-right (`.club-pleno-btn`, `tabindex=-1` and no
+focus on click, because sortEm's Space toggled a focused button). Games with
+their own (`PLENO_PROPIO`: tetris, metrorush, protiles, prodefender, snake,
+tulones, boxhead, hero) are skipped — a new game with its own ⛶ must join
+that regex. `Club.pleno(on)` asks the Fullscreen API for the frame's document
+**and** posts `{tipo:'pleno'}`, so `solo/club.js` adds `jg-club-pleno` (frame
+fills the window, site chrome hidden): on an iPhone that is the whole
+fullscreen. Inside, `html.club-pleno` hides the ranking and
+`juegos/club/ajuste.js` (loaded by `conexion.js`, shared with the rooms'
+fullscreen) scales `.shell` until it fits the height: `zoom` first (grows up
+to 1.6× only where the game still sees ≥ 900 px, shrinks to 0.5×), and
+`max-width` when zoom does not move the height (a game that grows with its
+width, like Atasco's level grid). A game that lays itself out for fullscreen
+sets `<html data-pleno-ajuste="no">` and styles `html.club-pleno` (FANAL).
+Bump `conexion.js?v=club-N` in **every** club `index.html` when it changes.

@@ -112,3 +112,11 @@ These parts were moved to `CLAUDE-DETALLE.md` next to this file to keep the cont
 - The counter «✦ luces» is the twist made visible
 - The light is layered and pixel art too
 - The music keeps the clock
+
+## Pantalla completa del Club (⛶ común)
+
+FANAL sets `<html data-pleno-ajuste="no">`: the common ⛶ (`conexion.js`) does
+not zoom it. Instead `html.club-pleno:not(.club-inm)` in `estilo.css` reuses
+the phone-mode idea: scorebar on top, the 3:4 canvas at the full remaining
+height (`(100dvh - 92px) * .75`), and with a finger (`pointer:coarse`) the
+`.tactil` strip floats at the bottom on both sides of the narrow canvas.

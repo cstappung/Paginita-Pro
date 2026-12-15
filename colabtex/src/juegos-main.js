@@ -74,6 +74,7 @@ import { crearBasta } from "./juegos/basta.js";
 import { crearTopo } from "./juegos/topo.js";
 import { memeHtml } from "./juegos/memazo-plantillas.js";
 import { crearHaxball } from "./juegos/haxball.js";
+import { crearAjuste } from "./juegos/ajuste-pantalla.js";
 import { crearBt3, crearBt3Solo, alPedirSalaBt3 } from "./juegos/bt3.js";
 import { crearMkw, crearMkwSolo, pistasMkw, fantasmaMkw } from "./juegos/mkw.js";
 import { bt3Visible, revisaBt3, alCambiarBt3, listaAmigosBt3, cambiaAmigoBt3 } from "./juegos/bt3-amigos.js";
@@ -4320,6 +4321,7 @@ function montaJuego(p) {
   modulo.montar($("jgHost"));
   pidMontado = state.pid;
   mirandoMontado = !soyJugador();
+  if (enInmersivo()) reajusta();
 }
 
 function desmontaJuego() {
@@ -4649,6 +4651,20 @@ function pintaChat() {
    debajo de la muesca. */
 let inmPantalla = false;
 const enInmersivo = () => document.documentElement.classList.contains("jg-inm");
+/* El ajuste a la pantalla (juegos/ajuste-pantalla.js): en pantalla completa
+   achica el ancho del juego hasta que quepa en el alto. Se rehace cuando
+   el #jgHost cambia (la vista de la sala se repinta entera). */
+let ajuste = null, ajusteHost = null;
+function reajusta() {
+  const host = $("jgHost"), pan = $("pantalla");
+  if (ajuste && ajusteHost !== host) { ajuste.destruir(); ajuste = null; }
+  if (!host || !pan) return;
+  if (!ajuste) {
+    ajusteHost = host;
+    ajuste = crearAjuste({ host, pantalla: pan, activo: () => enInmersivo() && state.vista === "partida", juego: () => (state.partida && state.partida.juego) || "" });
+  }
+  ajuste.reinicia();
+}
 const pantallaDelNavegador = () => document.fullscreenElement || document.webkitFullscreenElement || null;
 function ponInmersivo(si) {
   const raiz = document.documentElement;
@@ -4676,6 +4692,7 @@ function ponInmersivo(si) {
   /* Los juegos que miden su mesa (Flip 7, UNO, Catan) lo hacen al
      cambiar el tamaño de la ventana. */
   window.dispatchEvent(new Event("resize"));
+  reajusta();
 }
 function pintaInmersivo() {
   const b = $("jgInm");
