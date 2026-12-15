@@ -21,6 +21,13 @@ item by the whole grid, not by its area, so when the column ended at
 the section that does not apply (`data-modo` on `.jg-sal`); *Novedades* and
 the rooms column (open rooms, top coins, your games) are never hidden.
 
+- **The entrance stays short** (Dec 2026: the first game sat over a screen
+  down on PC). The banner is ~300 px (its `datos` figures are hidden), the
+  season ribbon and its shop strip render as one piece (`.jg-nv-junto`: the
+  ribbon is a thin top strip, no countdown), the guest notice is one thin
+  line under the mode bar (login lives in the bar), and the reCAPTCHA notice
+  sits under the guest box's Google button (it must stay on the login path,
+  see `firebase.js`). Don't add another full-width card above the games.
 - **The search** (`buscadorHtml`/`enganchaBuscador` in `juegos-main.js`,
   ranking in `juegos/buscador.js`, pure, `tests/buscador.test.cjs`) lives in
   the sticky mode bar: a field with a «/» shortcut on PC, a 🔍 that unfolds
@@ -52,6 +59,17 @@ the rooms column (open rooms, top coins, your games) are never hidden.
   two people and «2–10 jugadores» in violet — colour never on its own. The
   card and its cover are size containers: `75cqw` is the cover's height
   (where the ▶ sits) and container queries scale the fixed-px art.
+- **Stamps only where they tell games apart** (Dec 2026): the cover no
+  longer repeats «1 jugador», «Celular · PC» or «🏆 Ranking» (the section
+  says it). It keeps the multiplayer cupo, «Contra bots», «📅 Reto diario»
+  and `selloPlataforma` («Solo PC»), stacked in `.jg-mn-sellos`; the
+  aria-label still says everything. The ficha and Novedades keep the full
+  `plataformas` pill. Hover lifts 6 px, a one-shot shine crosses the cover
+  (`::after`, transform only) and the game's `lema` rises (`.jg-mn-frase`;
+  not on locked cards). **Wide card** (`.ancha`, `anchasSalon` in
+  salon-datos.js): the first solo, the first duel and the first group game
+  span two columns with the lema always visible; the grids are `row dense`
+  so it leaves no hole.
 - **Card states**: *nuevo* (green tag; `nuevos()` = the four most recent
   `alta`s of the last 14 days, so the tag cannot spread to half the shop),
   *más jugado* (gold, a star only on narrow cards), *seleccionada* (`.sel`,
@@ -75,6 +93,31 @@ the rooms column (open rooms, top coins, your games) are never hidden.
   Reglas (in the variant chosen), 📋 Equipos for Pokémon, and «Abrir sala e
   invitar». The capa ignores taps while it closes (230 ms), or the invisible
   backdrop swallowed the next card's tap.
+**«Tus juegos»** (`juegos/tus-juegos.js`, pure, `tests/tus-juegos.test.cjs`; `mini` in salon.js) is a small
+sliding row above «Para jugar solo»: ⭐ favourites (newest first), then recently played, max 12, hidden when empty
+and never hidden by a mode. ⭐ is a toggle next to the ficha's title. A solo tile plays on tap (it is the ▶ link);
+a multiplayer or locked tile opens the ficha. Covers are still (`animation-name:none`). Played = a `SOLOS` route or
+`url` opened (`idDeRuta`: hashchange + a capture click on non-hash links) or a room where you are a player. Data
+`{fav, rec}` of `{id: ms}`, always through `limpia`: with an account `users/<uid>/tusJuegos` (owner node, no rule
+change, written by transaction, watched live); as guest `localStorage` `jg.tusJuegos`, merged into the account on
+login and then removed from the device. A new `SOLOS` row needs a unique `ruta`/`url` (the test checks).
+- **The ficha grows out of its card** (`midePieza`/`crece`/`encoge` in
+  `salon.js`): a fixed `.jg-hoja-fantasma` holding a copy of the cover is
+  animated (left/top/width/height, never `scale`: covers reflow by width and
+  scaled ones looked stretched) from the card to the ficha, which waits
+  invisible under `.crece`; on close it shrinks back into the visible card.
+  No morph with reduced motion or a card off screen. `abre` always drops
+  `.crece` first, or a skipped morph left the ficha invisible.
+- **The ficha's podium and «tu mejor marca»** (`podioHtml` in
+  `juegos-main.js`, pure part `juegos/ficha-datos.js`, `tests/ficha.test.cjs`):
+  rooms read `ranks/<juego>`; club games read the `soloRanks` table with most
+  people (`podioSolo`), which `leerPopularidad` now also returns trimmed
+  (`solo`, kept in `state.soloTablas`): no extra read. Your mark is your best
+  position across that game's tables (`miMarcaSolo`). Guests get neither.
+  Then **«Si te gusta X, prueba»** (`parecidos`): three entries by genre, then
+  mode, then popularity, never the same game, its bots practice, a screen
+  (`tipo: "sitio"`), «trabajando para usted» or, for a guest, anything locked.
+
 **For a guest «Para jugar solo» is a grid, not a carousel** (`.jg-sal-inv`
 on `.jg-sal`, the same rules as `data-modo=solo`, arrows and «Ver todos»
 hidden): in a sideways row the solo games looked few next to the
@@ -132,8 +175,15 @@ Rush's ghost) and Frontera plays with the `INVITADO` user.
   `localStorage` only), with the guest's chosen name.
 **On a phone the tabs are a bottom bar** in the menu views (`html[data-vista]`,
 set by `render()`): icon plus a short label (`.tab-c`, «Ranking»), fixed above
-the safe area, with the ⚑ report button lifted above it. In a room or a club
-game they are hidden — those screens have their own «volver».
+the safe area. In a room or a club game they are hidden — those screens
+have their own «volver». **Five tabs, not eight, and nothing floats over
+the cards** (`juegos/mas-movil.js`): Logros, Casino, Sobres and Mercado
+hide from the bar (CSS) and go into the «Más» sheet with the general chat
+and the ⚑ (the bubble and the ⚑ used to cover the ▶ of the right-hand
+cards). The sheet clones each hidden `#tab…` icon and calls its `click()`.
+Outside the menu views the chat bubble is the only floating button and
+opens the same sheet without sections (`alBurbuja` in rieles.js). PC is
+unchanged. `tests/mas-movil.test.cjs`.
 
 **On a phone the header is two rows** (≤ 600 px): logo and buttons on top,
 the site sections (scrolling sideways) and the 🌐 language selector below.
@@ -200,22 +250,6 @@ is the same: it runs on every Firebase read, and rewriting reloaded the 24
 card photos and made i18n.js rescan the text each time (the Mascotas and
 Rock strips have their own `firma`).
 
-**Avatar frames are still in the salón, the general chat and the replays
-rail** (rule after the Halloween reduced-motion block in juegos.html):
-every `.jg-av`, animated name (`.jg-nm`, which animates its text-shadow) and
-legendary PRODROP card (`.jg-pdc`) inside `.jg-sal`, `.jg-cg-lista` or
-`.jg-riel` has its animations paused (the SVG adorno and the
-`::before`/`::after` of the CSS frames), and so has the turning ring of the
-1.º in «Últimos tops»; they run while the pointer is over their row or tile
-(`.jg-drop`, `.jg-top`, `.jg-cg-msg`, `.jg-rp`, `li`, `a`).
-Measured with this stylesheet: 4 moving frames on screen kept the main
-thread 25 % busy, 12 → 41 %, 30 → 92 % at 26 fps; the three drop strips
-(24 tiles each, mostly the heavy box openers, who wear animated frames)
-froze the page at the bottom. The rock photos themselves cost nothing once
-painted (their one-time cost is in the worker). A new list of avatars in the
-lobby is covered by the rule; one outside `.jg-sal`, `.jg-cg-lista` and
-`.jg-riel` needs adding to it.
-
 **Any animation Chrome cannot run on the GPU re-layers the whole page
 every frame, on screen or not.** In October 2026 this was measured against
 the exported database on the emulator: the lobby kept the main thread at
@@ -265,15 +299,6 @@ there next.
 To check, filter `document.getAnimations()` to `playState === "running"` on
 the lobby. Anything running that is not transform, opacity or filter on HTML
 costs every frame.
-
-**Count the GPU layers too: what is still is `animation-name:none`, not
-paused.** A paused animation keeps its composited layer, and Chrome syncs
-every layer on every frame («Commit», «Layerize»). The lobby had **926
-layers** (the 13 banner scenes, the paused avatar frames, the sleeping
-cards); now ~160. So the still frames and names, `.jg-mn.dormida`,
-`.jg-fuera-vista` and the banner slides that are not `.on` all set
-`animation-name:none`; their loops restart from zero when they come back.
-Count with CDP `LayerTree.enable` (and `LayerTree.compositingReasons`).
 
 **The banner paints only the slide on show and its neighbours**
 (`.cerca`, set in `enganchaBanner`; on a jump with the dots, every slide in
@@ -328,4 +353,4 @@ Games whose only option is `cupo` (Tetris, Presidente, Spicy, Clue, PRO HERO, BT
 
 These parts were moved to `salon-detalle.md` next to this file so this doc stays short to read. Never Read it whole: `grep -n` a word from the list, then Read just that part with `offset`/`limit` (`grep -n "^#" salon-detalle.md` lists every section). New delivery notes and long explanations go there; this file keeps only what every edit needs.
 
-Sections: The banner · Últimos drops legendarios · Mascotas · Últimos drops legendarios · Batalla de Rock · Últimos tops · The «Celular · PC» tags · The club covers keep clear of what the card puts… · Two class names were already taken · The mobile welcome · What a newcomer sees first can be played right t… · «Lo que te estás perdiendo» · «Reta a un amigo» · Install as an app · The guest name can become the nickname · Login in the iPhone home-screen app · A destacado's score is saved if the guest signs… · The half-played game follows too · The guest funnel is measured · The pool and the daily lineup · A replay is the anti-cheat proof, not a video · Each scene is drawn like its game · BBTAN is the one replay that is not fully real t… · `repeticiones/<cat>/<uid>` · What is replayed is verified first · Super chats · Cacerías de récords · Halloween mode · Christmas mode · Estrenos: the «look what is new» window · The Halloween shop strip
+Sections: Avatar frames are still in the salón · Count the GPU layers too · The banner · Últimos drops legendarios · Mascotas · Últimos drops legendarios · Batalla de Rock · Últimos tops · The «Celular · PC» tags · The club covers keep clear of what the card puts… · Two class names were already taken · The mobile welcome · What a newcomer sees first can be played right t… · «Lo que te estás perdiendo» · «Reta a un amigo» · Install as an app · The guest name can become the nickname · Login in the iPhone home-screen app · A destacado's score is saved if the guest signs… · The half-played game follows too · The guest funnel is measured · The pool and the daily lineup · A replay is the anti-cheat proof, not a video · Each scene is drawn like its game · BBTAN is the one replay that is not fully real t… · `repeticiones/<cat>/<uid>` · What is replayed is verified first · Super chats · Cacerías de récords · Halloween mode · Christmas mode · Estrenos: the «look what is new» window · The Halloween shop strip

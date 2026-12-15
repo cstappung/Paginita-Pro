@@ -85,7 +85,8 @@ import { crearClue } from "./juegos/clue.js";
 import { abreReglas, tieneReglas } from "./juegos/reglas.js";
 import { portadaSolo } from "./juegos/portadas-solo.js";
 import { crearRanks, categoriaVigente } from "./juegos/ranks.js";
-import { LOGROS, detecta, deFila, deMarca } from "./juegos/logros.js";
+import { LOGROS, detecta, deFila, deMarca, SOLO_PREFIJO } from "./juegos/logros.js";
+import { podioSolo, miMarcaSolo, miFilaMulti } from "./juegos/ficha-datos.js";
 import { crearLogros } from "./juegos/logros-vista.js";
 import { monedasDe, formatoMonedas, valorLogro, registraDia, diaChile as diaMonedas, pagoDia, rachaHoy,
   registraJugadaClub, PAGO_CLUB, topeClub, PODIO, topMonedas, cuentasEconomia, economia, ultimosPodios, monedasProdefender, dropsRock, ganariaInvitado } from "./juegos/monedas.js";
@@ -115,11 +116,13 @@ import { suena, silenciar, silenciado, ambientar, ajustarMusica, activarAudio } 
 import { montaReproductor } from "./juegos/reproductor.js";
 import { createReportWidget } from "./report-widget.js";
 import { crearRieles } from "./juegos/rieles.js";
+import { crearMas } from "./juegos/mas-movil.js";
 import { crearCazas } from "./juegos/cazas-vista.js";
 import { repDe, entradaRep, mejoraRep } from "./juegos/rieles-datos.js";
 import { anunciaSala, anunciaPodio, puestoSolo, conRecord, ordenSolo } from "./juegos/discord.js";
 import { crearSalon, ICONO_SOLO, ICONO_MULTI, CANDADO, plataformas } from "./juegos/salon.js";
-import { SOLOS, entradasSalon, nuevos, diasDesde, modoSalon, esClaveInvitado, UID_INVITADO, MOTIVO_CUENTA, enMovil, enPc, juegoDeNovedad, rutaLibre, DESTACADOS_INVITADO, COLOR_SOLO, bloqueado, limpiaNombreInvitado, sugiereNombreInvitado, NOMBRE_INVITADO_MAX, novedadPideCuenta, ordenaNovedades, ordenaEntradas, SALAS_EN_OBRA } from "./juegos/salon-datos.js";
+import { limpia as limpiaTusJuegos, anotaJugado, alternaFavorito, esFavorito, junta as juntaTusJuegos, filaTusJuegos, idDeRuta, GUARDA_TUS_JUEGOS } from "./juegos/tus-juegos.js";
+import { SOLOS, entradasSalon, nuevos, diasDesde, modoSalon, esClaveInvitado, UID_INVITADO, MOTIVO_CUENTA, enMovil, enPc, juegoDeNovedad, rutaLibre, DESTACADOS_INVITADO, COLOR_SOLO, bloqueado, limpiaNombreInvitado, sugiereNombreInvitado, NOMBRE_INVITADO_MAX, novedadPideCuenta, ordenaNovedades, ordenaEntradas, anchasSalon, SALAS_EN_OBRA } from "./juegos/salon-datos.js";
 /* Las salas «trabajando para usted» (SALAS_EN_OBRA). `?salasObra=0` en la
    dirección las deja abrir igual, para probarlas mientras se arreglan. */
 const PROBAR_OBRA = /[?&]salasObra=0(&|$)/.test(location.search);
@@ -495,7 +498,8 @@ const state = {
   cargando: false,
   enCurso: [],            // partidas empezadas que se pueden mirar
   popular: leePopular(),  // juego → cuánto se ha jugado (ordena el catálogo)
-  tablas: {}              // ranks/<juego>/<uid>, leído con la popularidad
+  tablas: {},             // ranks/<juego>/<uid>, leído con la popularidad
+  soloTablas: {}          // soloRanks/<cat>/<uid> reducido ({nombre, puntos, tiempo}): el podio de la ficha de un juego del club
 };
 
 /* El orden del catálogo es el de la última visita mientras llega el de
@@ -2136,8 +2140,9 @@ function engancharVestibulo() {
   });
   /* Sin reglas publicadas este nodo falla; no es motivo para tapar el
      vestíbulo con el aviso: la lista simplemente sale vacía. */
-  fb.leerPopularidad().then(({ n, ranks }) => {
+  fb.leerPopularidad().then(({ n, ranks, solo }) => {
     state.tablas = ranks;
+    state.soloTablas = solo || {};
     const cambio = JSON.stringify(n) !== JSON.stringify(state.popular);
     state.popular = n;
     try { localStorage.setItem("jg.popular", JSON.stringify(n)); } catch (e) {}
@@ -2205,6 +2210,9 @@ function engancharPartida(pid) {
       proximo = Math.max(proximo, jugadasDe(p).length);
       cuidaLaSala(p);
       anotar(p);
+      /* «Tus juegos»: una vez por sala, y solo si se juega en ella (mirar
+         una partida ajena no la vuelve tuya). */
+      if (tjPid !== pid && state.user && p.jugadores && p.jugadores[state.user.uid] && JUEGOS[p.juego]) { tjPid = pid; anotaJugadoTJ(p.juego); }
       revisaLogros(p, state.estado);
       const hechas = jugadasDe(p).length;
       if (hechas !== jugadasVistas) { jugadasVistas = hechas; ultimoCambio = Date.now(); }
@@ -2462,6 +2470,8 @@ function render() {
 }
 const VISTAS_RIEL = new Set(["vestibulo", "ranks", "logros", "monedas", "perfil"]);
 let rieles = null;
+let mas = null;
+const MOVIL = window.matchMedia("(max-width: 720px)");   // el corte de la barra de abajo en juegos.html
 /* Las cacerías de récords (juegos/cazas-vista.js): se crean con la sesión. */
 let cazas = null;
 function enciendeCazas() {
@@ -2525,6 +2535,8 @@ function pintaTabs() {
   $("tabLogros").classList.toggle("on", state.vista === "logros");
   $("tabMonedas").classList.toggle("on", state.vista === "monedas");
   $("tabCasino").classList.toggle("on", state.vista === "casino");
+  // En el celular esas cuatro viven en «Más» (mas-movil.js): la pestaña se enciende por ellas.
+  $("tabMas").classList.toggle("on", ["logros", "casino", "cartas", "mercado"].includes(state.vista));
   /* Como invitado se ven todas, con candado: tocarlas lleva a la puerta
      que explica qué hay detrás, que es la mejor razón para la cuenta. */
   for (const id of ["tabRanks", "tabLogros", "tabMonedas", "tabCasino", "tabCartas", "tabMascotas", "tabMercado"]) {
@@ -3125,6 +3137,14 @@ function armazon() {
      Chrome no la sujeta a su área de la rejilla sino a la rejilla entera.
      En el móvil cae entre el carrusel de un jugador y el catálogo
      multijugador, donde se busca una sala. */
+  /* La cinta de la temporada y la tienda de Navidad van en una sola pieza
+     (`.jg-nv-junto`): la cinta queda como la franja de arriba de la tienda,
+     con el regalo y «Apagar decoración». Eran dos tarjetas seguidas que
+     empujaban los juegos casi una pantalla hacia abajo (dic 2026). */
+  const navidadJunta = () => {
+    const cinta = navidadHtml(), tienda = tiraTiendaNvHtml(Object.assign({}, yoTienda() || {}));
+    return cinta && tienda ? `<div class="jg-nv-junto">${cinta}${tienda}</div>` : cinta + tienda;
+  };
   const inv = state.invitado;
   const nombre = u ? String(u.name || "").split(" ")[0] : "";
   const nomInv = inv ? nombreInvitado() : "";
@@ -3136,9 +3156,8 @@ function armazon() {
         <h1>¿A qué jugamos${nombre ? `, <span translate="no">${escapeHtml(nombre)}</span>` : inv ? `<span data-con-nombre-inv${nomInv ? "" : " hidden"}>, <span data-nombre-inv translate="no">${escapeHtml(nomInv)}</span></span>` : ""}?</h1>
         <p>Juegos para ti solo, sin esperar a nadie, y juegos para jugar con otros en línea.</p>
         ${halloweenHtml()}
-        ${navidadHtml()}
         ${tiraTiendaHtml(Object.assign({}, yoTienda() || {}))}
-        ${tiraTiendaNvHtml(Object.assign({}, yoTienda() || {}))}
+        ${navidadJunta()}
       </header>
       <nav class="jg-modos" aria-label="Qué juegos mostrar">
         <div class="jg-modos-sel" role="group" aria-label="Modo de juego">
@@ -3150,9 +3169,16 @@ function armazon() {
         ${inv ? '<button class="btn jg-modos-entrar" type="button" data-login><span class="mo-l">Iniciar sesión</span><span class="mo-c">Acceder</span></button>' : ""}
       </nav>
       <div class="jg-sal-avisos">
-        ${inv ? `<p class="jg-invitado-aviso" role="note"><span class="jg-invitado-ico" aria-hidden="true">${ICONO_SOLO}</span><span><b>Estás como invitado<span data-con-nombre-inv${nomInv ? "" : " hidden"}> (<span data-nombre-inv translate="no">${escapeHtml(nomInv)}</span>, <button type="button" class="jg-enlace-btn" data-nombre-cambia>cambiar</button>)</span>.</b> Sin cuenta juegas a todo lo de un jugador menos PRO HERO, pero tus puntajes no se guardan. Lo multijugador necesita cuenta.</span><button type="button" data-login>Iniciar sesión</button></p><p class="jg-recaptcha">${AVISO_RECAPTCHA}</p>` : ""}
+        ${inv ? `<p class="jg-invitado-aviso" role="note"><span class="jg-invitado-ico" aria-hidden="true">${ICONO_SOLO}</span><span><b>Estás como invitado<span data-con-nombre-inv${nomInv ? "" : " hidden"}> (<span data-nombre-inv translate="no">${escapeHtml(nomInv)}</span>, <button type="button" class="jg-enlace-btn" data-nombre-cambia>cambiar</button>)</span>:</b> tus puntajes no se guardan y lo multijugador necesita cuenta.</span></p>` : ""}
         <div id="vesAviso"></div>
       </div>
+      <section class="jg-sal-sec jg-sal-tuyos" id="vesTuyosSec" aria-labelledby="vesTuyosT" hidden>
+        <header class="jg-sal-tit">
+          <span class="jg-sal-ico m-tuyos" aria-hidden="true">★</span>
+          <div><h2 id="vesTuyosT">Tus juegos</h2><p id="vesTuyosP"></p></div>
+        </header>
+        <ul class="jg-tj-fila" id="vesTuyos"></ul>
+      </section>
       <section class="jg-sal-sec jg-sal-solo" aria-labelledby="vesSoloT">
         <header class="jg-sal-tit">
           <span class="jg-sal-ico m-solo" aria-hidden="true">${ICONO_SOLO}</span>
@@ -3168,6 +3194,7 @@ function armazon() {
           <p>Con tu cuenta de Google:</p>
           <ul><li>Abres salas y entras a las de tus amigos</li><li>Sumas en la clasificación, logros y monedas</li><li>Tus récords del club quedan guardados</li></ul>
           <button class="btn" type="button" data-login>Iniciar sesión con Google</button>
+          <p class="jg-recaptcha">${AVISO_RECAPTCHA}</p>
         </section>` : `
         <section class="jg-lado-caja">
           <header><span class="jg-vivo" aria-hidden="true"></span><h2>Salas abiertas</h2><span class="jg-lado-n" id="vesCuenta">0</span></header>
@@ -3225,6 +3252,11 @@ function armazon() {
   vigilaDropsMascotas(h);
   vigilaDropsRock(h);
   salon.enganchar($("vesSalon"));
+  tjFirma = "";
+  $("vesTuyos").addEventListener("click", ev => {
+    const b = ev.target.closest("[data-tj-ficha]");
+    if (b) salon.abre(b.closest(".jg-tj").dataset.id, b);
+  });
   /* Volvió al salón después de jugar: buen momento para ofrecer la app. */
   setTimeout(() => { if (state.vista === "vestibulo") ofreceInstalar(); }, 1500);
 }
@@ -3801,17 +3833,53 @@ function salasAbiertas() {
 
 /* El podio de un juego, en su ficha: es la razón para abrir una sala de
    ese juego y no de otro. Sale de las filas que ya trajo la lectura de
-   popularidad, así que no cuesta otra consulta. */
-function podioHtml(k) {
-  if (!state.user) return "";
-  const orden = ordenaRanks(Object.entries(state.tablas[k] || {}).map(([uid, f]) => Object.assign({ uid }, f)));
-  if (!orden.length) return "";
-  const nombre = f => mezcla(f, perfilDe(f.uid)).nombre || "Jugador";
-  const cara = f => { const q = mezcla(f, perfilDe(f.uid)); return avatarMarco(q.foto, q.nombre, q.color || colorForUid(f.uid), marcoDeUid(f.uid), 20); };
-  const yo = orden.findIndex(f => f.uid === state.user.uid);
-  return `<a class="jg-of-podio" href="#ranks" data-rk="${escapeHtml(k)}"><span class="jg-of-podio-t">Salón de la fama <b>ver todo →</b></span><ol>${orden.slice(0, 3).map((f, i) =>
-    `<li class="${f.uid === state.user.uid ? "yo" : ""}"><i>${i + 1}</i>${cara(f)}<span translate="no">${escapeHtml(nombre(f))}</span><b>${f.puntos || 0}</b></li>`).join("")}</ol>` +
-    `<small>${yo < 0 ? "Aún no estás en la tabla de este juego." : yo < 3 ? "Estás en el podio. Defiéndelo." : `Vas #${yo + 1} de ${orden.length}.`}</small></a>`;
+   popularidad, así que no cuesta otra consulta: `ranks/<juego>` para los
+   multijugador y, para los del club, su tabla de `soloRanks` con más gente
+   (`podioSolo`). Debajo, tu marca: tu puesto y tu número, o la invitación a
+   entrar en la tabla. Un podio de verdad (2.º · 1.º · 3.º, en escalones),
+   porque una lista de tres renglones se leía como una nota al pie. */
+const prefijoSolo = id => SOLO_PREFIJO[id] || SOLO_PREFIJO[String(id).replace(/club$/, "")] || "";
+function podioHtml(e) {
+  if (!state.user || !e || e.modo === "bots" || e.ranking === false || e.tipo === "sitio") return "";
+  const yo = state.user.uid, fuera = uid => fb.estaVetado(uid);
+  let top = [], total = 0, titulo = "Salón de la fama", valor, mio = null, enlace = "";
+  if (e.modo === "multi") {
+    const orden = ordenaRanks(Object.entries(state.tablas[e.id] || {}).filter(([uid]) => !fuera(uid)).map(([uid, f]) => Object.assign({ uid }, f)));
+    top = orden.slice(0, 3); total = orden.length;
+    valor = f => `${(f.puntos || 0).toLocaleString("es-CL")} pts`;
+    const m = miFilaMulti(orden, yo);
+    if (m) mio = { pos: m.pos, total: m.total, marca: valor(m.fila), extra: `${m.fila.ganadas || 0} ${m.fila.ganadas === 1 ? "ganada" : "ganadas"} de ${m.fila.jugadas || 0}${m.fila.mejorRacha > 1 ? ` · racha de ${m.fila.mejorRacha}` : ""}` };
+    enlace = `<a class="jg-fp-ver" href="#ranks" data-rk="${escapeHtml(e.id)}">Ver la tabla →</a>`;
+  } else {
+    const pre = prefijoSolo(e.id);
+    if (!pre) return "";
+    const p = podioSolo(state.soloTablas, pre, yo, fuera);
+    if (p) {
+      top = p.top; total = p.total;
+      valor = f => valorMarca(p.cat, f);
+      const modo = nombreCategoria(p.cat).split(" · ").slice(1).join(" · ");
+      if (modo) titulo += ` · ${modo}`;
+    }
+    const m = miMarcaSolo(state.soloTablas, pre, yo, fuera);
+    if (m) mio = { pos: m.pos, total: m.total, marca: valorMarca(m.cat, m.fila), extra: (p && m.cat === p.cat) ? "" : nombreCategoria(m.cat).split(" · ").slice(1).join(" · ") };
+  }
+  const nombre = f => mezcla(f, perfilDe(f.uid)).nombre || f.nombre || "Jugador";
+  const cara = (f, t) => { const q = mezcla(f, perfilDe(f.uid)); return avatarMarco(q.foto, q.nombre || f.nombre, q.color || colorForUid(f.uid), marcoDeUid(f.uid), t); };
+  /* Los escalones van 2.º · 1.º · 3.º; con menos de tres, el hueco queda
+     como un escalón vacío («libre»), que también invita. */
+  const escalon = i => {
+    const f = top[i];
+    if (!f) return `<li class="p${i + 1} libre"><span class="jg-fp-cara"><i>?</i></span><span class="jg-fp-n">Libre</span><span class="jg-fp-pie"><b>${i + 1}</b></span></li>`;
+    return `<li class="p${i + 1}${f.uid === yo ? " yo" : ""}"><span class="jg-fp-cara">${cara(f, i === 0 ? 46 : 38)}${i === 0 ? '<span class="jg-fp-corona" aria-hidden="true">👑</span>' : ""}</span>` +
+      `<span class="jg-fp-n" translate="no">${escapeHtml(nombre(f))}</span><span class="jg-fp-v">${escapeHtml(valor(f))}</span><span class="jg-fp-pie"><b>${i + 1}</b></span></li>`;
+  };
+  const podio = top.length
+    ? `<ol class="jg-fp-podio" aria-label="Los tres primeros">${[1, 0, 2].map(escalon).join("")}</ol>`
+    : `<p class="jg-fp-vacio">Nadie ha entrado aún en esta tabla: el primer puesto está libre.</p>`;
+  const tu = mio
+    ? `<div class="jg-fp-tu${mio.pos <= 3 ? " podio" : ""}"><span class="jg-fp-tu-pos">#${mio.pos}</span><span class="jg-fp-tu-t"><b>Tu mejor marca: ${escapeHtml(mio.marca)}</b><small>${mio.pos <= 3 ? "Estás en el podio. Defiéndelo." : `Vas #${mio.pos} de ${mio.total}.`}${mio.extra ? ` · ${escapeHtml(mio.extra)}` : ""}</small></span></div>`
+    : `<div class="jg-fp-tu nada"><span class="jg-fp-tu-pos">–</span><span class="jg-fp-tu-t"><b>Aún no tienes marca aquí</b><small>${e.modo === "multi" ? "Juega una sala y entras en la tabla." : "Juega una partida y entras en la tabla."}</small></span></div>`;
+  return `<section class="jg-fp" aria-label="${escapeHtml(titulo)}"><header><span>🏆 ${escapeHtml(titulo)}</span>${enlace}</header>${podio}${tu}</section>`;
 }
 
 const salon = crearSalon({
@@ -3824,6 +3892,8 @@ const salon = crearSalon({
   salasDe: k => salasAbiertas().filter(s => s.juego === k).sort((x, y) => (x.at || 0) - (y.at || 0))
     .map(s => Object.assign({}, s, { nombre: nombreVivo(s.anfitrion, s.nombre) })),
   podioDe: podioHtml,
+  /* Todas las entradas del salón, ya por popularidad: de ahí salen los «parecidos» de la ficha. */
+  todas: () => [...entradasVes.solos, ...entradasVes.multi],
   /* Desde la ficha, el manual abre en la versión elegida en sus opciones:
      es la que se va a jugar. */
   reglas: (e, ops) => e.modo === "multi" ? abreReglas(e.id, { modo: modoReglas(e.id, ops), nombre: e.nombre }) : abreReglas(e.reglas),
@@ -3831,8 +3901,71 @@ const salon = crearSalon({
   login: id => entrarConGoogle(id),
   crearSala: (k, ops) => crear(k, Object.assign(porOmision(k), ops)),
   enObra: k => salaEnObra(k),
-  entrarSala: pid => entrar(pid)
+  entrarSala: pid => entrar(pid),
+  esFavorito: id => esFavorito(tusJuegos, id),
+  alternaFavorito: id => {
+    const si = !esFavorito(tusJuegos, id);
+    cambiaTusJuegos(v => alternaFavorito(v, id, fb.ahora(), si));
+    evento("jg_favorito", { juego: id, si: si ? 1 : 0 });
+  }
 });
+
+/* ---------- «Tus juegos» (juegos/tus-juegos.js) ----------
+   La fila de arriba del salón: los favoritos ⭐ y lo último jugado. Con
+   cuenta, en `users/<uid>/tusJuegos` (en vivo: otro aparato marca una
+   estrella y aquí aparece); como invitado, en este aparato. Lo jugado como
+   invitado pasa a la cuenta al iniciar sesión y se borra del aparato, para
+   que quien use el mismo computador después no lo vea. */
+const tjDelAparato = () => { try { return limpiaTusJuegos(JSON.parse(localStorage.getItem(GUARDA_TUS_JUEGOS) || "{}")); } catch (e) { return limpiaTusJuegos({}); } };
+let tusJuegos = tjDelAparato(), offTusJuegos = null, tjUid = "", tjPid = "", tjFirma = "";
+function cambiaTusJuegos(f) {
+  tusJuegos = f(tusJuegos);
+  if (state.user && tjUid === state.user.uid) fb.cambiaTusJuegos(tjUid, v => f(limpiaTusJuegos(v))).catch(e => console.warn("[juegos] tus juegos", e));
+  else { try { localStorage.setItem(GUARDA_TUS_JUEGOS, JSON.stringify(tusJuegos)); } catch (e) { /* sin almacenamiento: dura la visita */ } }
+  pintaTusJuegos();
+}
+function anotaJugadoTJ(id) { if (id) cambiaTusJuegos(v => anotaJugado(v, id, fb.ahora())); }
+function anotaRutaTJ(ruta) { anotaJugadoTJ(idDeRuta(ruta, SOLOS)); }
+function enganchaTusJuegos(uid) {
+  sueltaTusJuegos();
+  tjUid = uid;
+  const local = tjDelAparato();
+  if (Object.keys(local.fav).length || Object.keys(local.rec).length) {
+    tusJuegos = local;
+    fb.cambiaTusJuegos(uid, v => juntaTusJuegos(v, local))
+      .then(() => { try { localStorage.removeItem(GUARDA_TUS_JUEGOS); } catch (e) { /* nada */ } })
+      .catch(e => console.warn("[juegos] tus juegos", e));
+  } else tusJuegos = limpiaTusJuegos({});
+  offTusJuegos = fb.watchTusJuegos(uid, v => {
+    if (tjUid !== uid) return;
+    tusJuegos = limpiaTusJuegos(v);
+    pintaTusJuegos();
+    salon.pintaFav();
+  });
+}
+function sueltaTusJuegos() {
+  if (offTusJuegos) { try { offTusJuegos(); } catch (e) { /* ya estaba */ } }
+  offTusJuegos = null; tjUid = ""; tjPid = "";
+  tusJuegos = tjDelAparato();
+  pintaTusJuegos();
+  salon.pintaFav();
+}
+function pintaTusJuegos() {
+  const sec = $("vesTuyosSec"), ul = $("vesTuyos");
+  if (!sec || !ul || !entradasVes) return;
+  const fila = filaTusJuegos(tusJuegos, [...entradasVes.solos, ...entradasVes.multi]);
+  const inv = state.invitado;
+  const lista = fila.map(x => ({ id: x.e.id, fav: x.fav, cuando: x.fav ? "" : haceCuanto(x.at) }));
+  const firma = JSON.stringify([inv, lista]);
+  if (firma === tjFirma) return;
+  tjFirma = firma;
+  sec.hidden = !fila.length;
+  const favs = fila.filter(x => x.fav).length;
+  $("vesTuyosP").textContent = favs
+    ? "Tus favoritos y lo último que jugaste."
+    : "Lo último que jugaste. Toca ☆ Favorito en la ficha de un juego para dejarlo siempre aquí.";
+  ul.innerHTML = fila.map((x, i) => salon.mini(x.e, { invitado: inv, fav: x.fav, cuando: lista[i].cuando })).join("");
+}
 
 /* ---------- pintado: el vestíbulo ---------- */
 let vesFirma = "";
@@ -3870,7 +4003,8 @@ function pintaVestibulo() {
   /* «Más jugado» solo con datos de popularidad de verdad: sin ellos el
      primero es el primero de la tabla y la etiqueta mentiría. */
   const top = Object.keys(state.popular).length ? orden[0] : "";
-  const marcas = e => ({ invitado: inv, nuevo: nuevosVes.has(e.id), top: e.id === top, salas: porJuego[e.id] || 0 });
+  const anchas = anchasSalon(entradasVes.solos, entradasVes.multi);
+  const marcas = e => ({ invitado: inv, nuevo: nuevosVes.has(e.id), top: e.id === top, salas: porJuego[e.id] || 0, ancha: anchas.has(e.id) });
   const firma = JSON.stringify([inv, [...nuevosVes], top, porJuego, entradasVes.solos.map(e => e.id), entradasVes.multi.map(e => e.id)]);
   if (firma !== vesFirma || !$("vesElige").firstElementChild) {
     vesFirma = firma;
@@ -3881,6 +4015,7 @@ function pintaVestibulo() {
     $("vesElige").innerHTML = entradasVes.multi.map(e => salon.tarjeta(e, marcas(e))).join("");
     if (foco) { const b = document.querySelector(`#vesSalon .jg-mn[data-id="${foco.dataset.id}"] .jg-mn-abre`); if (b) b.focus({ preventScroll: true }); }
   }
+  pintaTusJuegos();
   $("vesNSolo").textContent = entradasVes.solos.length;
   $("vesNMulti").textContent = entradasVes.multi.length;
   $("vesNTodos").textContent = entradasVes.solos.length + entradasVes.multi.length;
@@ -4675,6 +4810,15 @@ function wire() {
   $("userMonedas").onclick = () => ir("#monedas");
   montaReferidos();
   window.addEventListener("hashchange", aplicaRuta);
+  /* «Tus juegos»: lo que se abre por su ruta (`#solo/…`) y las prácticas
+     con página propia, que se abren con un enlace y no cambian el hash. */
+  window.addEventListener("hashchange", () => anotaRutaTJ(location.hash));
+  anotaRutaTJ(location.hash);
+  document.addEventListener("click", ev => {
+    const a = ev.target.closest && ev.target.closest("a[href]");
+    const h = a && a.getAttribute("href");
+    if (h && !h.startsWith("#")) anotaRutaTJ(h);
+  }, true);
 }
 
 (function boot() {
@@ -4703,15 +4847,25 @@ function wire() {
       return !!(e && e.superChats[k]);
     },
     alDatos: fn => datosPerfil(fn),
-    avisosCaza: () => cazas ? cazas.avisos() : []
+    avisosCaza: () => cazas ? cazas.avisos() : [],
+    alSinLeer: n => { if (mas) mas.sinLeer(n); },
+    alBurbuja: () => { if (!mas || !MOVIL.matches) return false; mas.abre(true); return true; }
   });
-  createReportWidget({
+  const informes = createReportWidget({
     app: "juegos", ver: VER, urlInformes: "informes.html",
     getUser: () => state.user,
     enviar: async (r, u) => {
       const rep = await import("./fb-reports.js");
       return rep.sendFeedback(r, { uid: u.uid, userName: u.name });
     }
+  });
+  /* El celular junta el chat y el ⚑ en «Más» (y en la burbuja, fuera de
+     las vistas de menú), para que nada flote sobre las tarjetas. */
+  mas = crearMas({
+    secciones: ["tabLogros", "tabCasino", "tabCartas", "tabMercado"],
+    abreChat: () => rieles && rieles.abre(true),
+    abreInforme: tipo => informes.abrir(tipo),
+    urlInformes: "informes.html"
   });
   /* BT3 aparece solo para los amigos de la lista del disco privado: se pregunta al cambiar la sesión, y el
      salón se repinta cuando llega la respuesta (bt3-amigos.js). */
@@ -4731,7 +4885,7 @@ function wire() {
       apagaCazas();
       state.base = null;
       state.invitado = true;
-      state.salas = []; state.mias = []; state.enCurso = []; state.tablas = {};
+      state.salas = []; state.mias = []; state.enCurso = []; state.tablas = {}; state.soloTablas = {};
       soltarPartida();
       for (const f of [offSalas, offMias, offReloj, offEnCurso, offCastigo, offSuspension, offSerie1, offBeta]) { if (f) { try { f(); } catch (e) {} } }
       offSalas = offMias = offReloj = offEnCurso = offCastigo = offSuspension = offSerie1 = offBeta = null;
@@ -4740,6 +4894,7 @@ function wire() {
       fijaVeRock(false);
       state.admin = false;
       revisaCastigo({ uid: null, cuenta: 0, suspension: null });
+      sueltaTusJuegos();
       if (offConsumo) { try { offConsumo(); } catch (e) {} offConsumo = null; }
       medidor.ponCuenta(null); apuntadoConsumo = 0;
       if (offMonedas) { offMonedas(); offMonedas = null; datosMonedas = null; }
@@ -4778,6 +4933,7 @@ function wire() {
     if (offCastigo) { try { offCastigo(); } catch (e) {} }
     revisaCastigo({ uid: user.uid, cuenta: 0 });
     offCastigo = fb.watchCastigo(user.uid, v => revisaCastigo({ cuenta: hastaDeCuenta(v) }));
+    enganchaTusJuegos(user.uid);
     /* La suspensión que puso un administrador (admin.js): la misma capa
        de «WASTED», con el tiempo que él eligió. Un nodo chico, casi
        siempre vacío. */

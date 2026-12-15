@@ -51,7 +51,7 @@ before the first edit. Read only the docs the task needs.
 | Firebase rules, Storage, security, deploy, any new RTDB node | `docs/claude/firebase.md` |
 | Idiomas, traducción, i18n | `docs/claude/i18n.md` |
 | **Any Juegos work** (rooms, a new game, a game screen) | `colabtex/src/juegos/CLAUDE.md` (always), plus the game's doc below |
-| Salón / lobby, portada, fichas, invitado, rieles, chat general, novedades, modo Halloween, modo Navidad | `docs/claude/juegos/salon.md` |
+| Salón / lobby, portada, fichas, invitado, rieles, chat general, novedades, «Tus juegos» (favoritos ⭐, recientes), modo Halloween, modo Navidad | `docs/claude/juegos/salon.md` |
 | Perfiles, marcos, fondos, tienda, tienda de Halloween y de Navidad (edición limitada, regalos), clasificación/ranking, logros, monedas, recompensa diaria, referidos, códigos, color del nombre, cierre de la economía, archivo, descarga de la base | `docs/claude/juegos/perfiles-y-economia.md` |
 | Música, canciones, reproductor ♪, YouTube, volumen, mandos/controles | `juegos/audio/CLAUDE.md` |
 | Solo Club in general, antitrampas, castigo, modo celular | `juegos/club/CLAUDE.md` |
@@ -246,6 +246,12 @@ attributes like `style-hover`, `data-screen-label`) rendered by `support.js` at
 runtime via React. `support.js` is **generated** from an external `dc-runtime`
 project ("do not edit" — rebuild there); treat it as a vendored runtime.
 Plain `.html` files (`colabtex.html`, `index.html`) are ordinary pages.
+
+`Inicio.dc.html` (the landing): Juegos is the big card on top; its
+thumbnails are `juegos/portadas/*.svg`, written from `portadas-solo.js` by
+`scripts/build-portadas-inicio.js` on every build (keep its `IDS` in step
+with the page). The game count is «más de 50» on purpose, so it does not go
+stale. The i18n selector is moved to the header by CSS (`.i18n-flota`).
 
 `ColabTeX.dc.html` at the root is **dead** — a landing page from the very first
 ColabTeX commit, never touched since, linked from nowhere and absent from

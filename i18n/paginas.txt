@@ -373,4 +373,18 @@ Cuatro juegos por turnos con la misma cuenta: esconder a alguien en un paisaje, 
 Dos jugadores · Clasificación || Multiplayer · Leaderboard || Multigiocatore · Classifica
 Nueva aplicación || New application || Nuova applicazione
 Paginita Pro · entorno local || Paginita Pro · local environment || Paginita Pro · ambiente locale
+Juegos y herramientas en tu navegador || Games and tools in your browser || Giochi e strumenti nel tuo browser
+MÁS DE 50 JUEGOS · CON AMIGOS O A SOLAS || OVER 50 GAMES · WITH FRIENDS OR SOLO || OLTRE 50 GIOCHI · CON GLI AMICI O DA SOLO
+Salas para jugar con tus amigos, de UNO y Catan a Mario Kart, y el Solo Club con ranking y reto diario. Gana monedas, desbloquea logros y viste tu perfil en la tienda. || Rooms to play with your friends, from UNO and Catan to Mario Kart, and the Solo Club with rankings and a daily challenge. Earn coins, unlock achievements and dress up your profile in the shop. || Stanze per giocare con i tuoi amici, da UNO e Catan a Mario Kart, e il Solo Club con classifiche e sfida del giorno. Guadagna monete, sblocca trofei e personalizza il tuo profilo nel negozio.
+👥 Salas en línea || 👥 Online rooms || 👥 Stanze online
+🏆 Ranking || 🏆 Rankings || 🏆 Classifiche
+🪙 Monedas y tienda || 🪙 Coins and shop || 🪙 Monete e negozio
+Entrar a Juegos → || Go to Games → || Vai ai Giochi →
+Herramientas || Tools || Strumenti
+NUEVO || NEW || NUOVO
+Para medir, calcular, escribir y dibujar, solo o en equipo. || To measure, calculate, write and draw, alone or as a team. || Per misurare, calcolare, scrivere e disegnare, da soli o in gruppo.
+SIN CUENTA || NO ACCOUNT || SENZA ACCOUNT
+EN EQUIPO || TEAMWORK || IN GRUPPO
+Paginita Pro · todo funciona en tu navegador || Paginita Pro · everything runs in your browser || Paginita Pro · tutto funziona nel tuo browser
+¿Algo no funciona? Cuéntanos → || Something not working? Tell us → || Qualcosa non va? Faccelo sapere →
 Idioma || Language || Lingua

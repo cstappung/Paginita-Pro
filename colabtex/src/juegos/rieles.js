@@ -400,6 +400,8 @@ export function crearRieles(ctx) {
     fabN.hidden = !n;
     fabN.textContent = n > 9 ? "9+" : String(n);
     fab.setAttribute("aria-label", n ? `Abrir el chat general (${n} sin leer)` : "Abrir el chat general");
+    // El «Más» del celular lleva la misma cuenta (mas-movil.js).
+    if (ctx.alSinLeer) ctx.alSinLeer(n);
   }
 
   /* El botón dice cuánto falta para poder escribir otra vez: la regla no
@@ -507,7 +509,10 @@ export function crearRieles(ctx) {
       if (!window.matchMedia("(pointer: coarse)").matches) setTimeout(() => chatCampo.focus(), 60);
     } else if (chat.contains(document.activeElement)) fab.focus();
   }
-  fab.onclick = () => abre(!abierto);
+  /* En el celular la burbuja es el único botón flotante: junta el chat y
+     el ⚑ de informes, así que primero ofrece los dos (`ctx.alBurbuja`,
+     que devuelve true si se encargó). */
+  fab.onclick = () => { if (!abierto && ctx.alBurbuja && ctx.alBurbuja()) return; abre(!abierto); };
   fondo.onclick = () => abre(false);
   chat.querySelector(".jg-cg-cierra").onclick = () => abre(false);
   const tecla = ev => {

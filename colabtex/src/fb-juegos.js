@@ -319,8 +319,19 @@ export async function leerPopularidad() {
     }
   }
   /* Las filas ya están aquí, así que van también: con ellas el
-     vestíbulo pinta el podio del juego destacado sin otra lectura. */
-  return { n, ranks: saneaRanks(r.val()) };
+     vestíbulo pinta el podio del juego destacado sin otra lectura. Las
+     del club, reducidas a lo que pinta la ficha (nombre y marca): el
+     podio y «tu mejor marca» de los juegos de un jugador. */
+  const solo = {};
+  for (const [cat, filas] of Object.entries((s && s.val()) || {})) {
+    if (!/^club-/.test(cat) || !filas || typeof filas !== "object") continue;
+    const t = solo[cat] = {};
+    for (const [uid, f] of Object.entries(filas)) {
+      if (!f || typeof f !== "object" || vetadosSet.has(uid)) continue;
+      t[uid] = { nombre: String(f.nombre || "").slice(0, 40), puntos: +f.puntos || 0, tiempo: +f.tiempo || 0 };
+    }
+  }
+  return { n, ranks: saneaRanks(r.val()), solo };
 }
 
 /* La clasificación general: todas las filas de todos los juegos, que es
@@ -929,6 +940,14 @@ export const exigeVersion = v => set(ref(db, "juegosVersion/min"), v);
 export const ponCastigo = uid => set(ref(db, `users/${uid}/castigo`), { at: serverTimestamp() });
 export const watchCastigo = (uid, cb) =>
   onValue(ref(db, `users/${uid}/castigo`), s => cb(s.val()), () => cb(null));
+/* «Tus juegos» del salón (juegos/tus-juegos.js): lo último jugado y los
+   favoritos ⭐, en `users/<uid>/tusJuegos`. Nodo del dueño, chico (24 + 12
+   entradas como mucho), sin reglas nuevas. Transacción: dos pestañas que
+   anotan a la vez no se borran lo suyo. */
+export const watchTusJuegos = (uid, cb) =>
+  onValue(ref(db, `users/${uid}/tusJuegos`), s => cb(s.val()), () => cb(null));
+export const cambiaTusJuegos = (uid, f) =>
+  runTransaction(ref(db, `users/${uid}/tusJuegos`), v => f(v || {}), { applyLocally: true });
 export function guardarSolo(categoria, uid, dato) {
   return runTransaction(ref(db, `soloRanks/${categoria}/${uid}`), previo => {
     /* La Batalla ELO de Tetris guarda la última fila, no la mejor: `tiempo`
