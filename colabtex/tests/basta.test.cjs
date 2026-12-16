@@ -116,6 +116,15 @@ test('Las objeciones del registro cuentan al cerrar la revisión, y se pueden re
  est=pon(p,{t:'objeta',uid:'a',r:1,u:'b',c:1,at:tic()});
  est=pon(p,{t:'objeta',uid:'c',r:1,u:'b',c:1,at:tic()});
  est=pon(p,{t:'objeta',uid:'c',r:1,u:'b',c:1,no:true,at:tic()});
+ /* ✓ a la vista: un ✓ borra el ✗ del mismo jugador y al revés; no cambia puntos por sí solo. */
+ est=pon(p,{t:'aprueba',uid:'a',r:1,u:'b',c:1,at:tic()});
+ assert.deepEqual([...est.ok.b[1]],['a']);assert.deepEqual([...est.obj.b[1]],[],'el ✓ de a borró su ✗');
+ est=pon(p,{t:'objeta',uid:'a',r:1,u:'b',c:1,at:tic()});
+ assert.deepEqual([...est.ok.b[1]],[]);assert.deepEqual([...est.obj.b[1]],['a']);
+ est=pon(p,{t:'aprueba',uid:'a',r:1,u:'b',c:1,at:tic()});
+ est=pon(p,{t:'aprueba',uid:'c',r:1,u:'b',c:1,at:tic()});
+ est=pon(p,{t:'aprueba',uid:'b',r:1,u:'b',c:1,at:tic()});assert.deepEqual([...est.ok.b[1]],['a','c'],'votarse a sí mismo no cuenta');
+ est=pon(p,{t:'aprueba',uid:'c',r:1,u:'b',c:1,no:true,at:tic()});assert.deepEqual([...est.ok.b[1]],['a'],'se retira');
  for(const u of ['a','b','c'])est=pon(p,{t:'listo',uid:u,r:1,e:'revisar',c:1,at:tic()});
  est=pon(p,{t:'objeta',uid:'b',r:1,u:'b',c:2,at:tic()});
  for(const u of ['a','b','c'])est=pon(p,{t:'listo',uid:u,r:1,e:'revisar',c:2,at:tic()});

@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<script src="i18n.js?v=202612152353"></script>
+<script src="i18n.js?v=202612160411"></script>
 <script src="juegos/audio/mando.js?v=mando-2"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Juegos — Paginita Pro</title>
@@ -2473,13 +2473,15 @@ html.jg-inm .jg-gb-escena>*,html.jg-inm .jg-gb-entrada{scroll-margin-top:124px}
 .jg-ba-pasos li{font:400 16px/1.2 'Patrick Hand',Caveat,cursive;color:var(--ba-lapiz);padding:2px 8px;border-radius:12px;opacity:.6;max-width:14em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .jg-ba-pasos li.hecho{opacity:.85;color:var(--ba-ok)}
 .jg-ba-pasos li.ahora{opacity:1;color:var(--ba-rojo);font-weight:700;box-shadow:inset 0 0 0 2px var(--ba-rojo);border-radius:46% 54% 50% 50%/60% 45% 55% 40%}
-.jg-ba-uno{max-width:620px;margin:10px auto 6px;animation:jgBaEntra .45s cubic-bezier(.2,.8,.3,1.2)}
+/* Solo entra deslizándose al cambiar de tema (`.entra`): un voto o un «listo» repinta sin moverla */
+.jg-ba-uno{max-width:680px;margin:10px auto 6px}
+.jg-ba-uno.entra{animation:jgBaEntraFicha .45s cubic-bezier(.2,.8,.3,1.2)}
 .jg-ba-cual{text-align:center;font:400 17px 'Patrick Hand',Caveat,cursive;color:var(--ba-lapiz);margin-bottom:12px}
 .jg-ba-uno .jg-ba-tarjeta{transform:rotate(-.5deg);padding:10px 16px 16px}
 .jg-ba-uno .jg-ba-tarjeta h4{font-size:34px;text-align:center}
 .jg-ba-uno .jg-ba-txt{font-size:30px}
-@keyframes jgBaEntra{from{opacity:0;transform:translateX(40px) rotate(3deg)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.jg-ba-uno{animation:none}}
+@keyframes jgBaEntraFicha{from{opacity:0;transform:translateX(40px) rotate(3deg)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.jg-ba-uno.entra{animation:none}}
 .jg-ba-tarjetas{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:22px 18px;padding-top:6px}
 .jg-ba-tarjeta{position:relative;padding:8px 12px 12px;border-radius:2px;background:linear-gradient(var(--ba-tarjeta) 0 40px,transparent 40px),repeating-linear-gradient(var(--ba-tarjeta) 0 37px,var(--ba-linea) 37px 38px);box-shadow:0 1px 2px #0000002a,0 8px 14px -6px #00000033;transform:rotate(-.7deg)}
 .jg-ba-tarjeta:nth-child(3n+2){transform:rotate(.6deg)}.jg-ba-tarjeta:nth-child(3n){transform:rotate(-.2deg)}
@@ -2499,6 +2501,23 @@ html.jg-inm .jg-gb-escena>*,html.jg-inm .jg-gb-entrada{scroll-margin-top:124px}
 .jg-ba-r.vacia .jg-ba-txt{color:var(--ba-lapiz);opacity:.5}
 .jg-ba-r.letra .jg-ba-txt,.jg-ba-r.rechazo .jg-ba-txt{color:var(--ba-lapiz);text-decoration:line-through var(--ba-rojo) 2.5px}
 .jg-ba-r.vacia .jg-ba-pts b,.jg-ba-r.letra .jg-ba-pts b,.jg-ba-r.rechazo .jg-ba-pts b{opacity:.75}
+/* Votos a la vista: cada fila de la revisión lleva debajo un ✓ verde o ✗ roja por jugador, y a la derecha mis dos botones */
+.jg-ba-r.con-votos{grid-template-columns:minmax(64px,.55fr) minmax(0,1.45fr) 58px auto;grid-template-areas:"quien txt pts voto" ". votos votos votos";row-gap:0;padding:4px 2px 6px;border-bottom:1px dashed color-mix(in srgb,var(--ba-lapiz) 25%,transparent)}
+.jg-ba-r.con-votos:last-child{border-bottom:0}
+.jg-ba-r.con-votos>.jg-ba-quien{grid-area:quien}.jg-ba-r.con-votos>.jg-ba-txt{grid-area:txt}.jg-ba-r.con-votos>.jg-ba-pts{grid-area:pts}.jg-ba-r.con-votos>.jg-ba-voto{grid-area:voto}.jg-ba-r.con-votos>.jg-ba-votos{grid-area:votos}
+.jg-ba-r.con-votos>.jg-ba-pts small{white-space:normal;text-align:center}
+.jg-ba-voto{display:flex;gap:4px}
+.jg-ba-voto button{width:40px;height:38px;display:grid;place-items:center;padding:0;border:2px solid transparent;background:transparent;cursor:pointer;font:700 28px/1 Caveat,cursive;opacity:.45;border-radius:48% 52% 45% 55%/55% 45% 53% 47%;transition:opacity .12s}
+.jg-ba-voto button.si{color:var(--ba-ok)}.jg-ba-voto button.no{color:var(--ba-rojo)}
+.jg-ba-voto button:hover{opacity:.9}
+.jg-ba-voto button.mia{opacity:1;border-color:currentColor;background:color-mix(in srgb,currentColor 12%,transparent)}
+.jg-ba-votos{display:flex;flex-wrap:wrap;gap:3px 6px;min-height:24px;align-items:center}
+.jg-ba-v{display:inline-flex;align-items:center;gap:3px;padding:0 7px 0 4px;border-radius:12px;font:400 15px/22px 'Patrick Hand',Caveat,cursive;color:var(--ba-lapiz);white-space:nowrap}
+.jg-ba-v i{font:700 19px/1 Caveat,cursive;font-style:normal;width:14px;text-align:center}
+.jg-ba-v span:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--c);margin-right:4px;vertical-align:middle}
+.jg-ba-v.si{color:var(--ba-ok);background:color-mix(in srgb,var(--ba-ok) 13%,transparent)}
+.jg-ba-v.no{color:var(--ba-rojo);background:color-mix(in srgb,var(--ba-rojo) 13%,transparent)}
+.jg-ba-v.nada{opacity:.55}.jg-ba-v.nada i{display:none}
 .jg-ba-objeta{white-space:nowrap;border:0;background:transparent;color:var(--ba-rojo);padding:0 6px;cursor:pointer;font:700 24px/1 Caveat,cursive;opacity:.4;border-radius:50%}
 .jg-ba-objeta:hover{opacity:1}.jg-ba-objeta.mia{opacity:1;border:2px solid var(--ba-rojo);border-radius:48% 52% 45% 55%/55% 45% 53% 47%;transform:rotate(-8deg)}
 .jg-ba-nobj{color:var(--ba-rojo);font:700 20px Caveat,cursive}
@@ -2544,6 +2563,15 @@ html.jg-inm .jg-ba-dos{grid-template-columns:minmax(0,1fr) 260px}
   .jg-ba-sumas.solo-movil{display:flex}
   .jg-ba-aviso.grande{font-size:32px;padding:50px 6px}
   .jg-ba-tarjetas{grid-template-columns:minmax(0,1fr)}
+  /* Revisión en el celular: nombre, puntos y botones arriba; la respuesta con todo el ancho; los votos abajo */
+  .jg-ba-uno .jg-ba-tarjeta{padding:8px 8px 12px}
+  .jg-ba-uno .jg-ba-tarjeta h4{font-size:28px}
+  .jg-ba-uno .jg-ba-txt{font-size:26px}
+  .jg-ba-r:not(.con-votos){grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"quien pts" "txt txt";row-gap:0;padding:3px 2px 5px}
+  .jg-ba-r:not(.con-votos)>.jg-ba-quien{grid-area:quien}.jg-ba-r:not(.con-votos)>.jg-ba-txt{grid-area:txt;padding:0 2px}.jg-ba-r:not(.con-votos)>.jg-ba-pts{grid-area:pts;flex-direction:row;gap:4px}
+  .jg-ba-r.con-votos{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"quien pts voto" "txt txt txt" "votos votos votos";column-gap:4px}
+  .jg-ba-r.con-votos>.jg-ba-pts{flex-direction:row;gap:4px}
+  .jg-ba-r.con-votos>.jg-ba-txt{padding:0 2px 2px}
   .jg-ba-campos{grid-template-columns:minmax(0,1fr)}
   .jg-ba-agrega .btn{padding:6px 12px}
   .jg-ba-ruleta .jg-ba-letra{width:130px;height:122px;font-size:100px}
@@ -9199,6 +9227,6 @@ html[data-tema=oscuro] .hw-tela{background-image:var(--hw-tela-b);opacity:.28}
     <div id="pantalla"></div>
   </main>
 </div>
-<script src="juegos-app.js?v=202612152353"></script>
+<script src="juegos-app.js?v=202612160411"></script>
 </body>
 </html>

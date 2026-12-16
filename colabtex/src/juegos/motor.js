@@ -8783,6 +8783,8 @@ export function clasificaTyperace(metas, ids, fuera) {
      respuesta del tema `c` de `u` (solo el tema que se está revisando). Con juez «mayoria» la rechaza la
      mayoría de los demás; con «anfitrion» basta el jefe (a las del jefe
      las juzga la mayoría); con «libre» no se objeta.
+   - `aprueba {r, u, c, no?}`: lo mismo con ✓ («vale»). No cambia puntos,
+     solo se muestra; un ✓ borra el ✗ del mismo jugador y al revés.
    - `cierra {r, e, c?}` cierra la etapa `e` (en «revisar», el tema `c`)
      al vencer su plazo (relevo de pantallas, como en Memazo). */
 export const BA_TEMAS_MODOS = { clasicos: "Temas clásicos", anfitrion: "Los elige el anfitrión", cada: "Cada jugador propone", azar: "Al azar (del banco de temas)" };
@@ -8945,7 +8947,7 @@ export function redBasta(p, js = jugadoresDe(p), listos = true) {
   const historial = [];
   let etapa = "arranque", r = 0, desde = 0, inicio = 0, plazo = 0, completa = false, tema = 0;
   let base = temasBaseBasta(p), propuestas = {}, temas = [], letra = "";
-  let resp = {}, basta = null, listosE = {}, obj = {}, ganador = null, motivo = "", cierre = 0, decidido = null;
+  let resp = {}, basta = null, listosE = {}, obj = {}, ok = {}, ganador = null, motivo = "", cierre = 0, decidido = null;
   const activos = () => js.filter(j => !fuera[j.uid]).map(j => j.uid);
   const jefe = () => jefeBasta(p, js, fuera);
   const hora = j => Number.isFinite(Number(j.at)) && Number(j.at) > 0 ? Number(j.at) : 0;
@@ -8962,7 +8964,7 @@ export function redBasta(p, js = jugadoresDe(p), listos = true) {
 
   function escribe(at, nr) {
     r = nr; etapa = "escribir"; letra = letras[(r - 1) % letras.length];
-    resp = {}; basta = null; listosE = {}; obj = {}; desde = at; completa = false;
+    resp = {}; basta = null; listosE = {}; obj = {}; ok = {}; desde = at; completa = false;
     inicio = at + (r === 1 ? BA_INTRO_MS : BA_RESUMEN_MS) + BA_RULETA_MS;
     plazo = inicio + (A.tiempo ? A.tiempo * 1000 : BA_TOPE_MS);
   }
@@ -9079,13 +9081,17 @@ export function redBasta(p, js = jugadoresDe(p), listos = true) {
     if (etapa === "revisar" && Number(j.r) === r) {
       /* Un «listo» o una objeción que llega cuando ya se pasó a otro tema no cuenta. */
       if (j.t === "listo" && j.e === "revisar") { if (j.c == null || Number(j.c) === tema) { listosE[j.uid] = true; mira(at); } }
-      else if (j.t === "objeta" && A.juez !== "libre" && (j.u in asiento) && j.u !== j.uid) {
+      else if ((j.t === "objeta" || j.t === "aprueba") && A.juez !== "libre" && (j.u in asiento) && j.u !== j.uid) {
         const c = Math.floor(Number(j.c));
         if (c !== tema) continue;
         if (A.juez === "anfitrion" && j.uid !== jefe() && j.u !== jefe()) continue;
-        const l = ((obj[j.u] || (obj[j.u] = {}))[c] || (obj[j.u][c] = []));
+        /* Cada uno tiene un solo voto por respuesta: ✓ (`ok`) o ✗ (`obj`);
+           marcar uno borra el otro. Solo ✗ cambia los puntos. */
+        const lista = m => ((m[j.u] || (m[j.u] = {}))[c] || (m[j.u][c] = []));
+        const l = lista(j.t === "objeta" ? obj : ok), otra = lista(j.t === "objeta" ? ok : obj);
         const i = l.indexOf(j.uid);
-        if (j.no) { if (i >= 0) l.splice(i, 1); } else if (i < 0) l.push(j.uid);
+        if (j.no) { if (i >= 0) l.splice(i, 1); }
+        else { if (i < 0) l.push(j.uid); const k = otra.indexOf(j.uid); if (k >= 0) otra.splice(k, 1); }
       }
       continue;
     }
@@ -9101,7 +9107,7 @@ export function redBasta(p, js = jugadoresDe(p), listos = true) {
     debe: fin ? [] : falta(), listosYa: Object.keys(listosE),
     enviados: etapa === "escribir" ? Object.keys(resp).filter(u => resp[u].some(s => s)) : [],
     llenos: etapa === "escribir" ? Object.keys(resp).filter(u => completasBasta(resp[u], letra)) : [],
-    resp: etapa === "revisar" ? resp : {}, obj: etapa === "revisar" ? obj : {}, basta,
+    resp: etapa === "revisar" ? resp : {}, obj: etapa === "revisar" ? obj : {}, ok: etapa === "revisar" ? ok : {}, basta,
     historial, puntos, stats, fuera, decidido, cierre, ganador, motivo
   };
 }
