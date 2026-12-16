@@ -679,7 +679,7 @@ test('reinos 12-15: los enemigos se endurecen desde la ronda 30 (la Necrópolis 
 });
 
 test('versión 5: los bufos de estructuras distintas se suman, los del mismo tipo no; la 4 sigue con el mejor',()=>{
- assert.equal(P.VERSION,7);assert.deepEqual(P.VERSIONES,[4,5,6,7]);
+ assert.equal(P.VERSION,8);assert.deepEqual(P.VERSIONES,[4,5,6,7,8]);
  const rod=PD.TOWERS.pararrayos;let pRod=-1,nRod=0;rod.paths.forEach((pa,i)=>pa.ups.forEach((u,n)=>{if(pRod<0&&/Carga Est/.test(u.name)){pRod=i;nRod=n+1;}}));
  assert.ok(pRod>=0,'el Pararrayos tiene un bufo de velocidad');
  const arma=ve=>{const g=new PD.Game(0,null,1,ve);g.money=1e9;

@@ -418,6 +418,9 @@
       // rondas 61–100: ~84k vidas perdidas → ~34k.
       v6: { torres: ['espinas', 'vigia', 'voltaico', 'prisma', 'totem', 'acido', 'balista', 'obelisco', 'campanario', 'crono'] },
       v7: { torres: ['espinas', 'vigia', 'voltaico', 'prisma', 'totem', 'acido', 'balista', 'obelisco', 'campanario', 'crono', 'telar', 'yunque', 'pilon'] },
+      // v8 (dueño: «está demasiado difícil, habilita todas las torres nuevas de la cuarta era»):
+      // + Pagoda de Jade, Ruleta del Payaso, Grimorio Viviente y Satélite Orbital.
+      v8: { torres: ['espinas', 'vigia', 'voltaico', 'prisma', 'totem', 'acido', 'balista', 'obelisco', 'campanario', 'jade', 'ruleta', 'grimorio', 'satelite', 'crono', 'telar', 'yunque', 'pilon'] },
       heroes: 'cuarta', eventos: ['lunaSangre', 'muertos', 'oro', 'meteoros'], eventosTarde: ['titanes', 'elite', 'runas', 'vital', 'furia', 'portales', 'terremoto'], poder: 'pausa',
       boss: 'aion',
       pool: [['brote', 1, 1], ['veloz', 2, 1], ['robusto', 3, 1], ['cuerda', 4, 1.3], ['alado', 5, 1], ['escudero', 7, 1], ['ecoTiempo', 8, 1.3],
@@ -554,7 +557,8 @@
   // Desde la 6 también `L.v6` (encima de `v5`, si lo hay): p. ej. las torres de los reinos
   // 18–20, cambiadas sin tocar las partidas ni las pruebas de la 5.
   // Desde la 7, `L.v7` (las tres defensas nuevas de los reinos 18–20), encima de las otras.
-  const CAPAS = [5, 6, 7];
+  // Desde la 8, `L.v8` (Tiempo vende las cinco defensas de la cuarta era).
+  const CAPAS = [5, 6, 7, 8];
   PD.nivel = function (li, ve) {
     const L = PD.LEVELS[li];
     const usa = CAPAS.filter(v => ve >= v && L['v' + v]);

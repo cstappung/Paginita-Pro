@@ -218,3 +218,4 @@ These parts were moved to `CLAUDE-DETALLE.md` next to this file to keep the cont
 - Engine version 5 (Oct 29): stacked buffs and slow, huge bosses
 - Engine version 6 (Nov 17 2026): slower bosses, new towers in kingdoms 18–20
 - Engine version 7 (Nov 17 2026): three new towers for kingdoms 18–20
+- Engine version 8 (Dec 16 2026): Tiempo sells all five fourth-era towers
