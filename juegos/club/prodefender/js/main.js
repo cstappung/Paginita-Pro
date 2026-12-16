@@ -48,7 +48,8 @@
     dragonJade: '🐉', granEscape: '🎩', escrito: '📖', orbital: '🛰', detener: '⏳' };
   const DTYPE = { phys: 'Físico', explosive: 'Explosivo', ice: 'Hielo', elec: 'Eléctrico', fire: 'Fuego', arcane: 'Arcano', poison: 'Ácido', steam: 'Vapor' };
   // las propias del reino, más las tres de la versión 7 donde se venden (`nueva7`)
-  const realmTowers = li => PD.towersFor(li).filter(id => (PD.TOWERS[id].realm === li || PD.TOWERS[id].nueva7) && !PD.TOWERS[id].hero);
+  // y, desde la versión 8, las de la cuarta era (reinos 16–20) que vende un reino que no es el suyo (Tiempo)
+  const realmTowers = li => PD.towersFor(li).filter(id => (PD.TOWERS[id].realm === li || PD.TOWERS[id].nueva7 || (PD.LEVELS[li].era === 4 && PD.TOWERS[id].realm >= 15)) && !PD.TOWERS[id].hero);
   // La tienda: las torres (con las teclas de HOTKEYS) y, aparte, el héroe del reino (tecla H).
   const PINCHOS = '@pinchos';   // en ui.placing: tirar pinchos en vez de colocar una torre
   const PODER = '@poder';       // en ui.placing: apuntar el Poder del Reino (tercera era)

@@ -3630,6 +3630,6 @@
   }
 
   // la versión del motor de las partidas nuevas (prueba.js: VERSION)
-  PD.MOTOR_VE = 7;
+  PD.MOTOR_VE = 8;
   PD.Game = Game;
 })();

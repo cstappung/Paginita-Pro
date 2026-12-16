@@ -397,3 +397,17 @@ as new there; `realm` 19/18/17 only keeps the card's «de reino» count right).
 - Old games are untouched: every new rule runs only with the new towers, `amp4` adds 0
   without `telaHasta`, and `webDps`/`zapDmg` in `DANIOS` are absent on old towers.
   Checked: scripted v5 and v6 games hash identically on the v6 and v7 engines.
+
+## Engine version 8 (Dec 16 2026): Tiempo sells all five fourth-era towers
+
+Owner: «está demasiado difícil, propongo empezar habilitando todas las torres nuevas de la
+cuarta era». `L.v8` in levels.js (`CAPAS` now `[5, 6, 7, 8]`) adds Pagoda de Jade, Ruleta del
+Payaso, Grimorio Viviente and Satélite Orbital to El Corazón del Tiempo (it already had the
+Cronotorre). Only the shop list changes; `realmTowers` in main.js shows on the card every
+fourth-era tower (`realm` ≥ 15) a fourth-era kingdom sells. `VERSIONES = [4, 5, 6, 7, 8]`, tags
+`pd-16`. v6 and v7 runs replay identically (scripted 12-round games in kingdoms 16, 18, 19, 20
+hashed equal on the old and new engine); a v7 run in progress keeps its old shop.
+Measured with a legal Grabadora player (real gold and lives, proof verified): on v7 a strong
+player stalls at round 9–11 (Sombras at 9, the Portaescudos Horde at 10); the owner's own
+record is round 21.
+
