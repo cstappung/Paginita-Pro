@@ -403,16 +403,33 @@ export function crearBasta(ctx) {
   function tablaVivo() {
     return puntosRondaBasta({ temas: est.temas, letra: est.letra, resp: est.resp, obj: est.obj, vivos: activos(), juez: est.aj.juez, jefe: est.jefe, puntaje: est.aj.puntaje });
   }
+  /* Quiénes votan la respuesta de `u`: los demás activos; con «decide el
+     anfitrión», solo el jefe (y a las del jefe, todos los demás). */
+  function votantes(u) {
+    if (est.aj.juez === "libre") return [];
+    const otros = activos().filter(o => o !== u);
+    return est.aj.juez === "anfitrion" && u !== est.jefe ? otros.filter(o => o === est.jefe) : otros;
+  }
+  const corto = u => { const n = String(nombreDe(u) || "").trim().split(/\s+/)[0] || "?"; return n.length > 9 ? n.slice(0, 8) + "…" : n; };
+  /* Cada respuesta muestra el voto de cada uno, a la vista de todos:
+     ✓ verde, ✗ roja, o el nombre tenue si todavía no vota. */
   function celda(u, c, x, s, opciones) {
     const objs = (((opciones.obj || {})[u] || {})[c] || []).filter(o => o !== u);
-    const mia = objs.includes(uid);
-    const boton = opciones.objetar && puedeObjetar(u, x.e)
-      ? `<button class="jg-ba-objeta${mia ? " mia" : ""}" data-obj="${esc(u)}" data-c="${c}" title="${mia ? "Retirar mi objeción" : "Esto no vale"}">✗${objs.length ? " " + objs.length : ""}</button>`
-      : objs.length && opciones.objetar ? `<span class="jg-ba-nobj" title="Objeciones">✗ ${objs.length}</span>` : "";
-    return `<li class="jg-ba-r ${x.e}" style="--c:${esc(colorDe(u))}">
-      <span class="jg-ba-quien" translate="no">${esc(nombreDe(u))}</span>
+    const oks = (((opciones.ok || {})[u] || {})[c] || []).filter(o => o !== u);
+    const votan = opciones.objetar && x.e !== "vacia" && x.e !== "letra" ? votantes(u) : [];
+    const puedo = votan.length && puedeObjetar(u, x.e);
+    const miNo = objs.includes(uid), miSi = oks.includes(uid);
+    const botones = puedo
+      ? `<span class="jg-ba-voto"><button class="si${miSi ? " mia" : ""}" data-voto="si" data-u="${esc(u)}" data-c="${c}" title="${miSi ? "Quitar mi ✓" : "Vale"}" aria-pressed="${miSi}">✓</button><button class="no${miNo ? " mia" : ""}" data-voto="no" data-u="${esc(u)}" data-c="${c}" title="${miNo ? "Quitar mi ✗" : "No vale"}" aria-pressed="${miNo}">✗</button></span>`
+      : "";
+    const votos = votan.length ? `<span class="jg-ba-votos">${votan.map(o => {
+      const v = objs.includes(o) ? "no" : oks.includes(o) ? "si" : "";
+      return `<span class="jg-ba-v ${v || "nada"}" style="--c:${esc(colorDe(o))}" title="${esc(nombreDe(o))}: ${v === "no" ? "no vale" : v === "si" ? "vale" : "todavía no vota"}"><i>${v === "no" ? "✗" : v === "si" ? "✓" : ""}</i><span translate="no">${o === uid ? "Tú" : esc(corto(o))}</span></span>`;
+    }).join("")}</span>` : opciones.objetar ? `<span class="jg-ba-votos vacio"></span>` : "";
+    return `<li class="jg-ba-r ${x.e}${opciones.objetar ? " con-votos" : ""}" style="--c:${esc(colorDe(u))}">
+      <span class="jg-ba-quien" translate="no">${u === uid ? "Tú" : esc(nombreDe(u))}</span>
       <span class="jg-ba-txt" translate="no">${s ? esc(s) : "—"}</span>
-      <span class="jg-ba-pts" title="${ETIQUETA[x.e]}"><b>${x.p}</b>${x.e === "unica" || x.e === "vacia" ? "" : `<small>${ETIQUETA[x.e]}</small>`}</span>${boton}</li>`;
+      <span class="jg-ba-pts" title="${ETIQUETA[x.e]}"><b>${x.p}</b>${x.e === "unica" || x.e === "vacia" ? "" : `<small>${ETIQUETA[x.e]}</small>`}</span>${botones}${votos}</li>`;
   }
   function tarjeta(t, c, resp, tabla, vivos, opciones = {}) {
     return `<section class="jg-ba-tarjeta">
@@ -426,27 +443,32 @@ export function crearBasta(ctx) {
   /* La revisión va tema por tema y todos ven el mismo (`est.tema`, del
      reductor): el tema pasa cuando todos marcan «listo» o vence su plazo.
      Las sumas solo cuentan los temas ya mostrados, para no adelantar nada. */
+  let temaEntrado = "";
   function escenaRevisar() {
     const vivos = activos(), tabla = tablaVivo(), c = est.tema || 0, nt = est.temas.length;
     const ultimo = c >= nt - 1;
     const suma = u => tabla[u].slice(0, c + 1).reduce((s, x) => s + x.p, 0);
     const n = vivos.length, ya = vivos.filter(listo).length;
     const juez = est.aj.juez === "libre" ? "Todo lo que empieza con la letra vale."
-      : est.aj.juez === "anfitrion" ? (soyJefe() ? "Tú decides: marca ✗ en lo que no valga." : "Decide el anfitrión (a sus respuestas las juzgan los demás).")
-      : "Marca ✗ en lo que no valga: se anula con la mayoría de los demás.";
+      : est.aj.juez === "anfitrion" ? (soyJefe() ? "Tú decides: marca ✓ si vale o ✗ si no." : "Decide el anfitrión (a sus respuestas las juzgan los demás). Todos ven lo que marca.")
+      : "Marca ✓ si vale o ✗ si no: todos ven lo que votó cada uno, y se anula con la mayoría de ✗.";
     const sumas = vivos.slice().sort((a, b) => suma(b) - suma(a)).map(u => `<span style="--c:${esc(colorDe(u))}"><b translate="no">${esc(nombreDe(u))}</b> +${suma(u)}</span>`).join("");
     const pasos = est.temas.map((t, i) => `<li class="${i < c ? "hecho" : i === c ? "ahora" : ""}" title="${esc(t)}" translate="no">${i < c ? "✓ " : ""}${esc(t)}</li>`).join("");
     const boton = listo(uid) ? "✓ Listo, esperando…" : ultimo ? "✓ Terminar revisión" : "✓ Siguiente tema";
+    /* La ficha entra deslizándose solo al cambiar de tema: los votos y los
+       «listo» repintan la escena y no deben hacerla saltar otra vez. */
+    const clave = est.r + "|" + c, entra = clave !== temaEntrado;
+    temaEntrado = clave;
     return {
-      firma: JSON.stringify(["revisar", est.r, c, est.resp, est.obj, est.listosYa, est.fuera, est.jefe]),
+      firma: JSON.stringify(["revisar", est.r, c, est.resp, est.obj, est.ok, est.listosYa, est.fuera, est.jefe]),
       html: `<div class="jg-ba-dos">${papel(`<div class="jg-ba-revisar">
         <div class="jg-ba-tit">Revisemos la ronda ${est.r} <span class="jg-ba-letra chica">${esc(est.letra)}</span>${est.basta ? `<small>📣 ${est.basta.uid === uid ? "Tú gritaste" : esc(nombreDe(est.basta.uid)) + " gritó"} ¡Basta!</small>` : ""}</div>
         <div class="jg-ba-sub">${esc(juez)} Léanlas en voz alta, ¡para eso está la voz!</div>
         <ol class="jg-ba-pasos" aria-label="Temas">${pasos}</ol>
         <div class="jg-ba-sumas solo-movil">${sumas}</div>
-        <div class="jg-ba-uno" data-tema="${c}">
+        <div class="jg-ba-uno${entra ? " entra" : ""}" data-tema="${c}">
           <div class="jg-ba-cual">Tema ${c + 1} de ${nt}</div>
-          ${tarjeta(est.temas[c], c, est.resp, tabla, vivos, { objetar: true, obj: est.obj })}
+          ${tarjeta(est.temas[c], c, est.resp, tabla, vivos, { objetar: true, obj: est.obj, ok: est.ok })}
         </div>
       </div>`)}
       <aside class="jg-ba-lado">
@@ -716,12 +738,13 @@ export function crearBasta(ctx) {
       return;
     }
     if (vistaVista === "revisar") {
-      const o = ev.target.closest("[data-obj]");
+      const o = ev.target.closest("[data-voto]");
       if (o) {
-        const u = o.getAttribute("data-obj"), c = Number(o.getAttribute("data-c"));
-        const mia = ((((est.obj || {})[u] || {})[c]) || []).includes(uid);
-        suena(mia ? "clic" : "golpe");
-        jugar(mia ? { t: "objeta", uid, r: est.r, u, c, no: true, at: ahora() } : { t: "objeta", uid, r: est.r, u, c, at: ahora() }).catch(e => console.warn("[basta] objeta", e));
+        const u = o.getAttribute("data-u"), c = Number(o.getAttribute("data-c"));
+        const t = o.getAttribute("data-voto") === "no" ? "objeta" : "aprueba";
+        const mia = ((((est[t === "objeta" ? "obj" : "ok"] || {})[u] || {})[c]) || []).includes(uid);
+        suena(mia ? "clic" : t === "objeta" ? "golpe" : "ficha");
+        jugar(mia ? { t, uid, r: est.r, u, c, no: true, at: ahora() } : { t, uid, r: est.r, u, c, at: ahora() }).catch(e => console.warn("[basta] voto", e));
         return;
       }
       if (ev.target.closest("#baListo") && !listo(uid)) jugar({ t: "listo", uid, r: est.r, e: "revisar", c: est.tema, at: ahora() }).catch(() => {});

@@ -497,6 +497,7 @@ const REGLAS = {
       ["Revisar", lista([
         "Después de cada ronda se ven todas las respuestas, tema por tema, con los puntos que llevarían. Es el momento de leerlas en voz alta.",
         "Con <b>«vota la mayoría»</b> cada uno marca ✗ en lo que no vale, y una respuesta se anula si la objeta más de la mitad de los demás. Con <b>«decide el anfitrión»</b> basta su ✗ (a sus propias respuestas las juzgan los demás). <b>«Sin objeciones»</b>: vale todo lo que empiece con la letra.",
+        "Cada uno marca <b>✓ verde</b> (vale) o <b>✗ roja</b> (no vale) en cada respuesta, y bajo ella todos ven lo que votó cada jugador. Solo las ✗ cuentan para anularla.",
         "La revisión termina cuando todos pulsan <b>Ya revisé</b> o se acaba su tiempo."
       ])],
       ["Puntos", lista([
