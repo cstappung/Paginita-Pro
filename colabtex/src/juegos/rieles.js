@@ -116,7 +116,7 @@ export function crearRieles(ctx) {
   const lz = document.createElement("article");
   lz.className = "jg-rp jg-rp-lz";
   lz.style.flexGrow = "1";
-  lz.innerHTML = `<div class="jg-rp-cab"><a href="#lienzo" title="Abrir el Lienzo"><b>🎨 Lienzo</b><span>en vivo · pinta 5 cada 5 min</span></a></div>
+  lz.innerHTML = `<div class="jg-rp-cab"><a href="#lienzo" title="Abrir el Lienzo"><b>🎨 Lienzo</b><span>en vivo · pinta 5 por minuto</span></a></div>
     <a class="jg-rp-lienzo jg-lz-mini" href="#lienzo" aria-label="Abrir el Lienzo del salón"><canvas aria-hidden="true"></canvas><span class="jg-lz-mini-portada">${portadaSolo("lienzo")}</span><span class="jg-lz-mini-ir">Pintar →</span></a>`;
   const lzMini = crearMini(fb, lz.querySelector("canvas"));
   function enciendeLienzo(si) {

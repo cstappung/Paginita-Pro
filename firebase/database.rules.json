@@ -528,7 +528,7 @@
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
         "$s": {
-          ".write": "auth != null && auth.uid === $uid && newData.exists() && (!data.exists() || data.child('t').val() <= now - 300000)",
+          ".write": "auth != null && auth.uid === $uid && newData.exists() && (!data.exists() || data.child('t').val() <= now - 60000)",
           ".validate": "$s.matches(/^[0-4]$/) && newData.hasChildren(['k', 't'])",
           "k": { ".validate": "newData.isString() && newData.val().matches(/^(0|[1-9][0-9]?|[1-4][0-9][0-9])_(0|[1-9][0-9]?|[1-4][0-9][0-9])$/)" },
           "t": { ".validate": "newData.val() === now" },

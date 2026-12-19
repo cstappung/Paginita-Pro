@@ -59,12 +59,12 @@ export const SOLOS = [
     nota: "Un reino por cuenta, en un mundo compartido con los demás jugadores. Las monedas del reino no son las de Juegos. ¿Encontraste un error o tienes una idea? El botón «🐞 Reportes» de la barra del juego.",
     modos: ["Construcción y eras", "Misiones y racha diaria", "Mercado, gremio y diplomacia", "Avance mientras no juegas"] },
   /* El Lienzo (juegos/lienzo/): un r/place de 500×500 que pinta todo el
-     salón, cinco píxeles cada cinco minutos. No es del club: no puntúa. */
+     salón, cinco píxeles por minuto. No es del club: no puntúa. */
   { id: "lienzo", tipo: "sitio", nombre: "Lienzo", genero: "Arte colectivo", icono: "🎨", alta: "2026-12-15",
     ruta: "#lienzo", codigo: "colabtex/src/juegos/lienzo", ranking: false,
-    lema: "Un lienzo de 500 × 500 píxeles que pinta todo el salón: cada uno pone 5 píxeles cada 5 minutos. Dibuja solo, ponte de acuerdo con otros o defiende tu rincón.",
-    nota: "Cinco píxeles cada cinco minutos, cada uno con su propia espera. Toca un píxel para ver quién lo pintó. El lienzo también se ve en vivo en el salón.",
-    modos: ["16 colores", "5 píxeles cada 5 min", "Zum y pantalla completa", "Quién pintó cada píxel"] },
+    lema: "Un lienzo de 500 × 500 píxeles que pinta todo el salón: cada uno pone 5 píxeles por minuto. Dibuja solo, ponte de acuerdo con otros o defiende tu rincón.",
+    nota: "Cinco píxeles por minuto, cada uno con su propia espera. Toca un píxel para ver quién lo pintó. El lienzo también se ve en vivo en el salón.",
+    modos: ["16 colores", "5 píxeles por minuto", "Zum y pantalla completa", "Quién pintó cada píxel"] },
   { id: "minas", tipo: "club", nombre: "Mina Club", genero: "Estrategia", icono: "✦", alta: "2026-09-20",
     ruta: "#solo/minas", reglas: "minas", popular: "club-minas", ranking: true,
     lema: "Buscaminas en tres dificultades, con variante táctica y música que crece contigo.",
@@ -394,7 +394,7 @@ export const MOTIVO_CUENTA = {
   mascotas: { t: "Mascotas necesita una cuenta", d: "Tus mascotas, su ropa y sus muebles viven en tu cuenta, y se pagan con las monedas que ganas jugando. Inicia sesión y adopta la primera: es gratis." },
   casino: { t: "El casino juega con tus monedas", d: "Las apuestas se pagan con las monedas que ganas jugando y los premios vuelven a tu cuenta. Inicia sesión para subirte al avión o hacer saltar al pingüino." },
   prokingdoms: { t: "Pro Kingdoms necesita una cuenta", d: "Tu reino va por cuenta y vive en un mundo compartido con los demás jugadores. Inicia sesión con Google y entras a fundarlo." },
-  lienzo: { t: "El Lienzo se pinta con cuenta", d: "Cada píxel queda firmado por quien lo pintó, y la espera de cinco minutos va por cuenta. Inicia sesión con Google y pon tus primeros cinco." },
+  lienzo: { t: "El Lienzo se pinta con cuenta", d: "Cada píxel queda firmado por quien lo pintó, y la espera de un minuto va por cuenta. Inicia sesión con Google y pon tus primeros cinco." },
   perfil: { t: "Los perfiles son de quien tiene cuenta", d: "Inicia sesión para ver el perfil de los demás y armar el tuyo: foto, marco, fondo y vitrina." }
 };
 

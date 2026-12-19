@@ -13,7 +13,7 @@
 import { escapeHtml } from "../../util.js";
 import {
   LADO, PALETA, NOMBRES, clave, eligeTiza, tizas, falta, reloj, escritura,
-  pixelEn, zum, encuadra, vistaEntera
+  pixelEn, zum, encuadra, vistaEntera, VENTANA_MS
 } from "./datos.js";
 import { almacenLienzo, crearImagen } from "./almacen.js";
 
@@ -46,7 +46,7 @@ export function crearLienzo(ctx) {
     raiz.innerHTML = `
       <header class="jg-lz-cab">
         <button class="btn2 jg-lz-volver" type="button" aria-label="Volver al salón">← Salón</button>
-        <div class="jg-lz-tit"><h1>🎨 Lienzo</h1><small>500 × 500 píxeles · cada uno pinta 5 cada 5 minutos</small></div>
+        <div class="jg-lz-tit"><h1>🎨 Lienzo</h1><small>500 × 500 píxeles · cada uno pinta 5 por minuto</small></div>
         <div class="jg-lz-tizas" aria-live="polite"></div>
         <div class="jg-lz-acc">
           <button class="btn2 jg-lz-inf" type="button" hidden aria-pressed="false" title="Admin: pintar sin límite">∞</button>
@@ -76,7 +76,7 @@ export function crearLienzo(ctx) {
 
     raiz.querySelector(".jg-lz-volver").onclick = () => { salPleno(); ctx.volver(); };
     raiz.querySelector(".jg-lz-pleno").onclick = alternaPleno;
-    raiz.querySelector(".jg-lz-inf").onclick = () => { if (!admin) return; sinLimite = !sinLimite; mensaje(sinLimite ? "Modo sin límite: tus píxeles no gastan tiza." : "Vuelves a 5 píxeles cada 5 minutos.", 2500); pintaTizas(); };
+    raiz.querySelector(".jg-lz-inf").onclick = () => { if (!admin) return; sinLimite = !sinLimite; mensaje(sinLimite ? "Modo sin límite: tus píxeles no gastan tiza." : "Vuelves a 5 píxeles por minuto.", 2500); pintaTizas(); };
     const son = raiz.querySelector(".jg-lz-son");
     const pintaSon = () => { const m = ctx.silenciado(); son.textContent = m ? "🔇" : "🔊"; son.setAttribute("aria-label", m ? "Activar el sonido" : "Silenciar"); son.title = son.getAttribute("aria-label"); };
     son.onclick = () => { ctx.silenciar(!ctx.silenciado()); pintaSon(); };
@@ -136,7 +136,7 @@ export function crearLienzo(ctx) {
     const inf = raiz.querySelector(".jg-lz-inf");
     inf.setAttribute("aria-pressed", String(admin && sinLimite));
     inf.classList.toggle("activo", admin && sinLimite);
-    inf.setAttribute("aria-label", admin && sinLimite ? "Pintando sin límite. Pulsa para volver a 5 cada 5 minutos" : "Pintar sin límite (solo administradores)");
+    inf.setAttribute("aria-label", admin && sinLimite ? "Pintando sin límite. Pulsa para volver a 5 por minuto" : "Pintar sin límite (solo administradores)");
     if (admin && sinLimite) {
       caja.innerHTML = `<span class="jg-lz-tiza lista"></span><b>Sin límite</b>`;
       btn.disabled = enviando || !sel;
@@ -147,7 +147,7 @@ export function crearLienzo(ctx) {
     const ahora = fb.ahora(), ts = tizas(cupo, ahora), n = ts.filter(t => t.libre).length;
     const espera = falta(cupo, ahora);
     caja.innerHTML = ts.slice().sort((a, b) => a.lista - b.lista).map(t => {
-      const p = t.libre ? 1 : 1 - Math.min(1, (t.lista - ahora) / (5 * 60 * 1000));
+      const p = t.libre ? 1 : 1 - Math.min(1, (t.lista - ahora) / VENTANA_MS);
       return `<span class="jg-lz-tiza${t.libre ? " lista" : ""}" style="--p:${p.toFixed(3)}" aria-hidden="true"></span>`;
     }).join("") + `<b>${n ? `${n} de 5 listos` : `Próximo en ${reloj(espera)}`}</b>`;
     caja.setAttribute("aria-label", n ? `Te quedan ${n} píxeles` : `El próximo píxel en ${reloj(espera)}`);

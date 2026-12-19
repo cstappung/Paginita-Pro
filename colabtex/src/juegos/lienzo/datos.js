@@ -3,7 +3,7 @@
 
    Un lienzo de LADO × LADO píxeles que pinta todo el salón. Cada persona
    tiene CUPO «tizas»: cada una pinta un píxel y vuelve a estar lista
-   VENTANA_MS después (cinco cada cinco minutos, contadas una por una).
+   VENTANA_MS después (cinco cada minuto, contadas una por una).
    La regla de Firebase (`lienzo`, `lienzoCupo`, `lienzoQuien`) exige lo
    mismo, así que esto solo evita intentar lo que la base rechazaría.
 
@@ -14,7 +14,7 @@
 
 export const LADO = 500;
 export const CUPO = 5;
-export const VENTANA_MS = 5 * 60 * 1000;
+export const VENTANA_MS = 60 * 1000;
 
 /* Dieciséis colores (cuatro bits por píxel en la copia guardada). El 0 es
    el blanco del lienzo vacío. */
