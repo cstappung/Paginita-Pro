@@ -12,6 +12,7 @@ const PAGES = [
   { html: "informes.html", bundle: "informes-app.js" },
   { html: "juegos.html", bundle: "juegos-app.js" },
   { html: "viajes.html", bundle: "viajes-app.js" },
+  { html: "radar.html", bundle: "radar-app.js" },
   /* Mascotas: su paquete (build:mascotas) y la hoja que esbuild saca al
      lado. `css` sella también el <link>, que se rompe igual con la caché. */
   { html: "juegos/mascotas/index.html", bundle: "app.js", css: "app.css" },
@@ -65,7 +66,7 @@ for (const page of PAGES) {
    todas las páginas, también en las de los juegos que viven en un iframe,
    con la ruta relativa que les toque. */
 const I18N_PAGINAS = [
-  "Inicio.dc.html", "index.html", "colabtex.html", "colabdraw.html", "informes.html", "viajes.html",
+  "Inicio.dc.html", "index.html", "colabtex.html", "colabdraw.html", "informes.html", "viajes.html", "radar.html",
   "juegos.html", "CSV Oscilloscope.dc.html", "Filtros.dc.html", "Ajustes.dc.html",
   ...["juegos", "juegos/club"].flatMap((d) =>
     fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })

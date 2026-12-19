@@ -20,9 +20,10 @@ runs client-side, and persistence for the collaborative tools lives in Firebase.
 - **ColabDraw** (`colabdraw.html` + `colabdraw-app.js`, source in `colabtex/src/draw/`) — Inkscape-style collaborative SVG editor.
 - **Informes** (`informes.html` + `informes-app.js`) — the shared bug tracker.
 - **Viajes** (`viajes.html` + `viajes-app.js`, source in `colabtex/src/viajes/`) — Splitwise-style trip expense splitting: currencies, invite links, simplified debts.
+- **Radar Inmobiliario** (`radar.html` + `radar-app.js`, source in `colabtex/src/radar/`, Python engine in `radar/motor/`) — investment map of Santiago listings; data in Firebase Storage, refreshed in the background by `.github/workflows/radar-datos.yml`.
 - **Juegos** (`juegos.html` + `juegos-app.js`, source in `colabtex/src/juegos/`, iframe games in `juegos/`) — multiplayer room games, the Solo Club (single-player games with rankings), coins, logros, profiles, the Casino, PRODROP, Mascotas (3D pets, source in `colabtex/src/mascotas/`) and PRO HERO (`juegos/hero/`, Clone Hero–style, songs in Firebase Storage) and Pro Kingdoms (`juegos/prokingdoms/`).
 
-ColabTeX, ColabDraw, FiltroLab, AjusteLab, Juegos, Informes and Viajes are authored in
+ColabTeX, ColabDraw, FiltroLab, AjusteLab, Juegos, Informes, Viajes and Radar are authored in
 **Spanish** — UI text, comments and identifiers alike. **CSV·Scope is the
 exception: it is in English**, and its own comments follow. Match whichever app
 you are editing rather than the repo as a whole.
@@ -48,6 +49,7 @@ before the first edit. Read only the docs the task needs.
 | ColabDraw, dibujo, figuras, SVG | `colabtex/src/draw/CLAUDE.md` |
 | Informes, reportes, errores, ⚑ | `docs/claude/informes.md` |
 | Viajes, dividir gastos, Splitwise, saldos, monedas, tipo de cambio | `docs/claude/viajes.md` |
+| Radar Inmobiliario, propiedades, avisos, portales, rentabilidad, mapa de calor | `docs/claude/radar.md` |
 | Firebase rules, Storage, security, deploy, any new RTDB node | `docs/claude/firebase.md` |
 | Idiomas, traducción, i18n | `docs/claude/i18n.md` |
 | **Any Juegos work** (rooms, a new game, a game screen) | `colabtex/src/juegos/CLAUDE.md` (always), plus the game's doc below |

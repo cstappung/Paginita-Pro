@@ -1,0 +1,9 @@
+/* Radar en Paginita: la actualización y las alertas existen (actualizar.js, nube.js); las fotos de los avisos no */
+.estatico #dataset-badge { display: none !important; }
+.badge.foto { background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
+.comuna-label span { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; font: 600 12px Inter, system-ui, sans-serif; color: #2b2a26; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 4px #fff; }
+[data-base="minimal"] .comuna-label span { color: #f0efec; text-shadow: 0 0 3px #111, 0 0 3px #111, 0 0 4px #111; }
+.zoom-labels .comuna-label { display: none; }
+@media (max-width: 820px) { .badge.foto { font-size: 10px; } }
+.estatico .lp-calles i { background: linear-gradient(90deg, #f3f1ea 45%, #f7cf7a 45% 55%, #f3f1ea 55%); }
+.estatico .lp-minimal i { background: linear-gradient(90deg, #1d1f21 45%, #8a6330 45% 55%, #1d1f21 55%); }

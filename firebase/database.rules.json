@@ -275,6 +275,59 @@
       }
     },
 
+    "radar": {
+      "estado": {
+        ".read": "auth != null"
+      },
+      "pedido": {
+        ".read": "auth != null",
+        ".write": "auth != null && newData.exists() && (!data.exists() || !data.child('at').isNumber() || data.child('at').val() < now - 600000)",
+        ".validate": "newData.hasChildren(['uid', 'at'])",
+        "uid": { ".validate": "newData.val() === auth.uid" },
+        "at": { ".validate": "newData.val() === now" },
+        "$otro": { ".validate": false }
+      }
+    },
+    "radarUsuarios": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        "favs": {
+          "$k": {
+            ".validate": "$k.length <= 300 && newData.hasChildren(['id'])",
+            "id": { ".validate": "newData.isString() && newData.val().length <= 200" },
+            "at": { ".validate": "newData.isNumber() && newData.val() <= now" },
+            "desde": { ".validate": "newData.isString() && newData.val().length <= 10" },
+            "nota": { ".validate": "newData.isString() && newData.val().length <= 2000" },
+            "estado": { ".validate": "newData.val() === 'interesa' || newData.val() === 'visitar' || newData.val() === 'visitada' || newData.val() === 'descartada'" },
+            "precio": { ".validate": "newData.isNumber()" },
+            "mon": { ".validate": "newData.val() === 'UF' || newData.val() === 'CLP'" },
+            "$otro": { ".validate": false }
+          }
+        },
+        "alertas": {
+          "$aid": {
+            ".validate": "$aid.length <= 40 && newData.hasChildren(['nombre', 'filtros'])",
+            "nombre": { ".validate": "newData.isString() && newData.val().length <= 80" },
+            "filtros": { ".validate": "newData.isString() && newData.val().length <= 8000" },
+            "desde": { ".validate": "newData.isString() && newData.val().length <= 10" },
+            "news": { ".validate": "newData.isBoolean()" },
+            "drops": { ".validate": "newData.isBoolean()" },
+            "at": { ".validate": "newData.isNumber() && newData.val() <= now" },
+            "$otro": { ".validate": false }
+          }
+        },
+        "leidos": {
+          "$k": { ".validate": "$k.length <= 400 && newData.val() === true" }
+        },
+        "leidoHasta": { ".validate": "newData.isString() && newData.val().length <= 10" },
+        "recientes": {
+          "$k": { ".validate": "$k.length <= 300 && newData.isNumber()" }
+        },
+        "filtros": { ".validate": "newData.isString() && newData.val().length <= 8000" },
+        "$otro": { ".validate": false }
+      }
+    },
     "viajesRecibos": {
       "$tid": {
         ".read": "auth != null && root.child('viajes').child($tid).child('acceso').child(auth.uid).exists()",
