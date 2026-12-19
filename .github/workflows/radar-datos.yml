@@ -1,0 +1,62 @@
+name: Radar — actualizar datos
+# Actualiza los avisos del Radar Inmobiliario (radar.html) en segundo plano:
+# lee los 4 portales con el motor de la app original (radar/motor/), recalcula
+# precios de mercado y rentabilidad, y sube los datos a Firebase Storage
+# (radar/datos/<version>/). Todo lo explica radar/motor/nube.py.
+#
+# Corre cada 30 minutos, pero casi siempre solo mira Firebase y termina en
+# segundos: actualiza de verdad una vez al día (desde las 9:00 UTC) y cuando
+# alguien pulsa «Pedir actualización» en la página, con 6 h de pausa entre
+# una y otra para no cargar a los portales. «Run workflow» la fuerza ya.
+#
+# Secreto: FIREBASE_SERVICE_ACCOUNT, el mismo de reglas-firebase.yml (la
+# cuenta de servicio escribe radar/estado en la base y radar/ en Storage, que
+# las reglas cierran a la web).
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+    inputs:
+      forzar:
+        description: 'Actualizar ya, sin esperar la pausa de 6 horas'
+        type: boolean
+        default: true
+permissions:
+  contents: read
+# Nunca dos a la vez: la segunda espera (y casi siempre termina al ver que la
+# primera ya actualizó).
+concurrency:
+  group: radar-datos
+  cancel-in-progress: false
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    defaults:
+      run:
+        working-directory: radar/motor
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: radar/motor
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      # Primero solo mira Firebase (unos segundos); el motor se instala si toca.
+      - name: ¿Toca actualizar?
+        id: revisar
+        if: github.event_name != 'workflow_dispatch' || !inputs.forzar
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          pip install --quiet firebase-admin
+          python nube.py --revisar
+      - name: Dependencias
+        if: steps.revisar.outputs.toca != '' || (github.event_name == 'workflow_dispatch' && inputs.forzar)
+        run: pip install -r requirements.txt firebase-admin
+      - name: Actualizar
+        if: steps.revisar.outputs.toca != '' || (github.event_name == 'workflow_dispatch' && inputs.forzar)
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          PYTHONUNBUFFERED: '1'
+        run: python nube.py ${{ (github.event_name == 'workflow_dispatch' && inputs.forzar) && '--forzar' || '' }}

@@ -1077,6 +1077,31 @@ console.log("— Administración: revisiones, auditoría, ajustes y suspensiones
   await denied("ni se pone en la Serie 01", () => s1(ua.uid, {}));
 }
 
+console.log("— Radar Inmobiliario: estado, pedidos y lo de cada cuenta —");
+{
+  const { serverTimestamp } = await import("firebase/database");
+  const ua = await loginAs(A);
+  await allowed("se lee el estado del Radar", () => get(ref(db, "radar/estado")));
+  await denied("pero nadie lo escribe desde la web", () => set(ref(db, "radar/estado/version"), "20990101-0000"));
+  await denied("ni la raíz del Radar", () => get(ref(db, "radar")));
+  await allowed("A pide una actualización", () => set(ref(db, "radar/pedido"), { uid: ua.uid, at: serverTimestamp() }));
+  await denied("y no la vuelve a pedir enseguida", () => set(ref(db, "radar/pedido"), { uid: ua.uid, at: serverTimestamp() }));
+  await denied("ni la borra", () => remove(ref(db, "radar/pedido")));
+  await denied("el pedido lleva la hora del servidor", () => set(ref(db, "radar/pedido"), { uid: ua.uid, at: Date.now() - 3600000 }));
+  await allowed("A sigue una propiedad", () => set(ref(db, `radarUsuarios/${ua.uid}/favs/toctoc%3A123`), { id: "toctoc:123", at: serverTimestamp(), desde: "2026-12-19" }));
+  await allowed("y le pone una nota", () => set(ref(db, `radarUsuarios/${ua.uid}/favs/toctoc%3A123/nota`), "Llamar el lunes"));
+  await denied("la nota no es eterna", () => set(ref(db, `radarUsuarios/${ua.uid}/favs/toctoc%3A123/nota`), "x".repeat(2001)));
+  await denied("ni hay nota sin propiedad", () => set(ref(db, `radarUsuarios/${ua.uid}/favs/otra/nota`), "hola"));
+  await allowed("A guarda una alerta", () => set(ref(db, `radarUsuarios/${ua.uid}/alertas/a1`), { nombre: "Ñuñoa", filtros: "{}", desde: "2026-12-19", news: true, drops: true, at: serverTimestamp() }));
+  await denied("con campos de más, no", () => set(ref(db, `radarUsuarios/${ua.uid}/alertas/a2`), { nombre: "x", filtros: "{}", raro: 1 }));
+  await allowed("y marca novedades como leídas", () => update(ref(db, `radarUsuarios/${ua.uid}`), { "leidos/0%7Crebaja": true, leidoHasta: "2026-12-19" }));
+  const ub = await loginAs(B);
+  await denied("B no lee lo de A", () => get(ref(db, `radarUsuarios/${ua.uid}`)));
+  await denied("ni le escribe", () => set(ref(db, `radarUsuarios/${ua.uid}/favs/x`), { id: "x" }));
+  await denied("ni pide a nombre de A", () => set(ref(db, "radar/pedido"), { uid: ua.uid, at: serverTimestamp() }));
+  await allowed("B lee lo suyo", () => get(ref(db, `radarUsuarios/${ub.uid}`)));
+}
+
 await signOut(auth);
 await denied("sin sesión no se lee el informe", () => get(ref(db, "errors")));
 await denied("sin sesión no se escribe nada", () => set(ref(db, "feedback/x"), { tipo: "bug", titulo: "x", uid: "x" }));

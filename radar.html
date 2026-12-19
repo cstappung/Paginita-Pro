@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<script src="i18n.js?v=202612192306"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Radar Inmobiliario — Paginita Pro</title>
+<link rel="icon" type="image/png" sizes="32x32" href="marca/favicon-32.png">
+<link rel="icon" type="image/png" sizes="64x64" href="marca/favicon-64.png">
+<link rel="apple-touch-icon" href="marca/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="radar/leaflet.css">
+<link rel="stylesheet" href="radar/app.css">
+<link rel="stylesheet" href="radar/estatico.css">
+<link rel="stylesheet" href="radar/radar.css">
+</head>
+<body>
+  <header class="topbar">
+    <button id="btn-filters" class="btn btn-icon only-narrow" title="Filtros" aria-label="Mostrar filtros">
+      <svg viewBox="0 0 24 24" width="18" height="18"><path d="M3 5h18v2H3zm4 6h10v2H7zm3 6h4v2h-4z" fill="currentColor"/></svg>
+    </button>
+    <a class="brand" href="Inicio.dc.html" title="Volver a Paginita Pro">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--accent)"/><path d="M16 6l9 8v12h-6v-7h-6v7H7V14z" fill="#fff"/></svg>
+      <div>
+        <div class="brand-name">Radar Inmobiliario</div>
+        <div class="brand-sub">Gran Santiago · análisis de precios e inversión</div>
+      </div>
+    </a>
+    <div class="top-center">
+      <div class="search">
+        <svg viewBox="0 0 24 24" width="16" height="16"><path d="M10 4a6 6 0 104.47 10l4.77 4.76 1.41-1.41-4.76-4.77A6 6 0 0010 4zm0 2a4 4 0 110 8 4 4 0 010-8z" fill="currentColor"/></svg>
+        <input id="search" type="search" placeholder="Buscar dirección, barrio, título…" autocomplete="off" />
+      </div>
+    </div>
+    <div class="top-right">
+      <button id="scrape-pill" class="scrape-pill" hidden title="Ver progreso de la actualización">
+        <span class="sp-dot"></span><span id="scrape-pill-text">Actualizando…</span>
+        <span class="sp-bar"><i id="scrape-pill-bar"></i></span>
+      </button>
+      <button id="health-badge" class="badge demo" data-open-datos hidden></button>
+      <button class="badge foto" id="radar-foto" data-open-datos title="Cuándo se actualizaron los avisos">—</button>
+      <span id="dataset-badge" class="badge" title="">—</span>
+      <span id="uf-badge" class="uf-badge" title="Valor UF del día">UF —</span>
+      <button id="btn-datos" class="btn btn-primary" title="Descargar avisos nuevos de los portales">
+        <svg viewBox="0 0 24 24" width="16" height="16"><path d="M17.65 6.35A7.95 7.95 0 0012 4a8 8 0 108 8h-2a6 6 0 11-1.76-4.24L13 11h7V4z" fill="currentColor"/></svg>
+        <span class="hide-sm">Actualizar datos</span>
+      </button>
+      <button id="btn-notas" class="btn btn-icon" title="Mis propiedades: las que sigues, con tus notas" aria-label="Mis propiedades">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg>
+      </button>
+      <button id="btn-alertas" class="btn btn-icon bell" title="Alertas y novedades" aria-label="Alertas y novedades">
+        <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 22a2.2 2.2 0 002.2-2H9.8A2.2 2.2 0 0012 22zm7-6v-5a7 7 0 00-5.5-6.8V3.5a1.5 1.5 0 00-3 0v.7A7 7 0 005 11v5l-2 2v1h18v-1z" fill="currentColor"/></svg>
+        <span id="alert-count" class="bell-n" hidden></span>
+      </button>
+      <button id="btn-help" class="btn btn-icon" title="Cómo usar" aria-label="Ayuda">?</button>
+      <button id="btn-theme" class="btn btn-icon" title="Cambiar tema" aria-label="Cambiar tema">
+        <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 3a9 9 0 109 9c0-.5 0-1-.1-1.4A5.5 5.5 0 0113.4 3.1 9 9 0 0012 3z" fill="currentColor"/></svg>
+      </button>
+      <span data-i18n-selector></span>
+      <div class="rd-cuenta" id="rd-cuenta" hidden>
+        <img id="rd-cuenta-foto" alt="" referrerpolicy="no-referrer" hidden>
+        <span id="rd-cuenta-nombre" translate="no"></span>
+        <button class="link" id="rd-salir">Salir</button>
+      </div>
+      <button id="btn-panel" class="btn btn-icon only-mid" title="Resumen y oportunidades" aria-label="Mostrar panel de resultados">
+        <svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 4h16v16H4zm2 2v12h6V6zm8 0v3h4V6zm0 5v3h4v-3zm0 5v2h4v-2z" fill="currentColor"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div id="demo-banner" class="demo-banner" hidden>
+    Estás viendo <b>datos de demostración (sintéticos)</b>. No los uses para decidir inversiones.
+    <button class="link" data-open-datos>Cargar datos reales →</button>
+  </div>
+
+  <div id="gone-banner" class="demo-banner" hidden>
+    <span id="gone-text"></span>
+    <button class="link" id="gone-remove">Quitar de favoritos</button>
+    <button class="link" id="gone-close">Entendido</button>
+  </div>
+
+  <main class="layout">
+    <!-- ============ FILTROS ============ -->
+    <aside class="sidebar" id="filters">
+      <div class="side-head">
+        <h2>Filtros</h2>
+        <button id="btn-reset" class="link">Restablecer</button>
+      </div>
+
+      <div class="f-block">
+        <div class="seg seg-lg" id="f-op">
+          <button data-v="venta" class="on">Comprar</button>
+          <button data-v="arriendo">Arrendar</button>
+        </div>
+      </div>
+      <label class="quick-opp"><input type="checkbox" id="f-opp" />
+        <span><b>Solo oportunidades destacadas</b><small>12% o más bajo su valor de mercado</small></span></label>
+      <label class="quick-new" id="f-new-box"><input type="checkbox" id="f-new" />
+        <span><b>Solo avisos nuevos</b><small>de las últimas actualizaciones · <span id="f-new-count">—</span></small></span></label>
+
+      <details class="f-group" open>
+        <summary>Ubicación y precio <span class="f-badge" data-g="basic"></span></summary>
+        <div class="f-block">
+          <label class="f-label">Comunas <span class="muted" id="f-comunas-count"></span></label>
+          <div class="combo" id="f-comunas">
+            <input type="text" placeholder="Buscar comuna…" class="combo-search" />
+            <div class="combo-actions"><button class="link" data-all>Todas</button><button class="link" data-none>Ninguna</button></div>
+            <div class="combo-list"></div>
+          </div>
+        </div>
+        <div class="f-block">
+          <label class="f-label">Ubicación del aviso</label>
+          <select id="f-loc">
+            <option value="">Todas</option>
+            <option value="exacta">Solo exacta</option>
+            <option value="aprox">Solo aproximada o desconocida</option>
+          </select>
+        </div>
+        <div class="f-block">
+          <label class="f-label">Precio <span class="muted" id="f-price-unit">(UF)</span></label>
+          <div class="range2" data-key="price"><input type="number" placeholder="desde" /><span>–</span><input type="number" placeholder="hasta" /></div>
+        </div>
+        <div class="f-block two">
+          <div>
+            <label class="f-label">Dormitorios</label>
+            <div class="chips small" id="f-dorms">
+              <button data-v="1" class="chip">1</button><button data-v="2" class="chip">2</button>
+              <button data-v="3" class="chip">3</button><button data-v="4" class="chip">4+</button>
+            </div>
+          </div>
+          <div>
+            <label class="f-label">Baños</label>
+            <div class="chips small" id="f-baths">
+              <button data-v="1" class="chip">1</button><button data-v="2" class="chip">2</button>
+              <button data-v="3" class="chip">3+</button>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <details class="f-group">
+        <summary>Características <span class="f-badge" data-g="props"></span></summary>
+        <div class="f-block">
+          <label class="f-label">Superficie útil (m²)</label>
+          <div class="range2" data-key="area"><input type="number" placeholder="desde" /><span>–</span><input type="number" placeholder="hasta" /></div>
+        </div>
+        <div class="f-block">
+          <label class="f-label">Precio por m² <span class="muted" id="f-ufm2-unit">(UF/m²)</span></label>
+          <div class="range2" data-key="ufm2"><input type="number" step="any" placeholder="desde" /><span>–</span><input type="number" step="any" placeholder="hasta" /></div>
+        </div>
+        <div class="f-block">
+          <label class="f-label">Antigüedad máxima <span class="muted" id="f-age-val">cualquiera</span></label>
+          <input type="range" id="f-age" min="0" max="60" step="1" value="60" />
+        </div>
+        <div class="f-block">
+          <label class="f-label">Distancia al metro</label>
+          <select id="f-metro">
+            <option value="0">Cualquiera</option>
+            <option value="400">Hasta 400 m (~5 min a pie)</option>
+            <option value="800">Hasta 800 m (~10 min)</option>
+            <option value="1200">Hasta 1,2 km (~15 min)</option>
+            <option value="2000">Hasta 2 km</option>
+          </select>
+        </div>
+        <div class="f-block col">
+          <label class="check"><input type="checkbox" id="f-parking" /> Con estacionamiento</label>
+          <label class="check"><input type="checkbox" id="f-storage" /> Con bodega</label>
+        </div>
+        <div class="f-block">
+          <label class="f-label">Tipo de propiedad</label>
+          <div class="chips" id="f-tipo"></div>
+        </div>
+        <div class="f-block">
+          <label class="f-label">Estado</label>
+          <div class="chips" id="f-estado">
+            <button data-v="usado" class="chip on">Usado</button>
+            <button data-v="proyecto" class="chip on">Proyecto nuevo</button>
+          </div>
+        </div>
+        <div class="f-block">
+          <label class="f-label">Publicado</label>
+          <select id="f-pub">
+            <option value="0">Cualquier fecha</option>
+            <option value="7">Últimos 7 días</option>
+            <option value="30">Últimos 30 días</option>
+            <option value="90">Últimos 3 meses</option>
+            <option value="180">Últimos 6 meses</option>
+            <option value="-90">Hace más de 3 meses (más negociable)</option>
+          </select>
+        </div>
+        <div class="f-block" id="f-fuente-block">
+          <label class="f-label">Portal</label>
+          <div class="chips" id="f-fuente"></div>
+        </div>
+      </details>
+
+      <details class="f-group">
+        <summary>Seguridad y riesgos <span class="f-badge" data-g="ent"></span></summary>
+        <div class="f-block">
+          <label class="f-label">Seguridad de la zona</label>
+          <select id="f-seg">
+            <option value="0">Cualquiera</option>
+            <option value="18">Ocultar las muy poco seguras</option>
+            <option value="30">Intermedia o mejor</option>
+            <option value="50">Bastante segura o mejor</option>
+            <option value="70">Solo las más seguras</option>
+          </select>
+        </div>
+        <div class="f-block">
+          <label class="f-label">Riesgos naturales</label>
+          <select id="f-risk">
+            <option value="3">Mostrar todo</option>
+            <option value="2">Ocultar áreas de riesgo oficiales</option>
+            <option value="1">Ocultar también las señaladas por estudios</option>
+          </select>
+          <div class="note" style="margin-top:6px">Los avisos sin ubicación exacta no se pueden evaluar y se siguen mostrando.</div>
+        </div>
+        <div class="f-block col">
+          <label class="check"><input type="checkbox" id="f-futmetro" /> A 800 m o menos de una estación futura</label>
+        </div>
+      </details>
+
+      <details class="f-group">
+        <summary>Criterios de inversión <span class="f-badge" data-g="inv"></span></summary>
+        <div class="f-block">
+          <label class="f-label">Descuento vs valor de mercado <span class="muted" id="f-disc-val">cualquiera</span></label>
+          <input type="range" id="f-disc" min="-40" max="0" step="1" value="0" />
+        </div>
+        <div class="f-block" id="f-yield-block">
+          <label class="f-label">Rentabilidad bruta mínima <span class="muted" id="f-yield-val">cualquiera</span></label>
+          <input type="range" id="f-yield" min="0" max="10" step="0.25" value="0" />
+        </div>
+        <div class="f-block">
+          <label class="f-label">Puntaje mínimo <span class="muted" id="f-score-val">0</span></label>
+          <input type="range" id="f-score" min="0" max="90" step="5" value="0" />
+        </div>
+        <div class="f-block col">
+          <label class="check" id="f-paid-block"><input type="checkbox" id="f-paid" /> Bajo lo realmente pagado (SII)</label>
+          <label class="check"><input type="checkbox" id="f-drop" /> Solo con rebaja de precio</label>
+          <label class="check"><input type="checkbox" id="f-fav" /> Solo mis favoritos</label>
+          <label class="check"><input type="checkbox" id="f-outliers" checked /> Ocultar avisos con datos dudosos</label>
+        </div>
+      </details>
+
+      <div id="f-zone" class="zone-chip" hidden>
+        <span>Filtrando por zona del mapa</span><button class="link" id="f-zone-clear">quitar</button>
+      </div>
+      <div class="side-foot">
+        <button id="btn-crear-alerta" class="btn full" style="margin-bottom:8px">🔔 Crear alerta con estos filtros</button>
+        <button id="btn-export" class="btn btn-ghost full">Exportar resultados (CSV)</button>
+      </div>
+    </aside>
+
+    <!-- ============ MAPA ============ -->
+    <section class="map-wrap">
+      <div id="map"></div>
+      <div class="map-top">
+        <div class="lens-bar" id="m-lens">
+          <span class="lens-q">¿Qué quieres ver?</span>
+          <button data-v="yield"><b>Rentabilidad</b><small>dónde conviene arrendar</small></button>
+          <button data-v="opp"><b>Oportunidades</b><small>precio vs valor real</small></button>
+          <button data-v="price"><b>Precio por m²</b><small>barato vs caro</small></button>
+          <button data-v="seg"><b>Seguridad</b><small>delitos registrados</small></button>
+        </div>
+        <div class="map-row2">
+          <div class="map-hint" id="map-hint"></div>
+          <div class="map-opts">
+            <div class="seg seg-sm" id="m-view" title="Forma de mostrar los datos">
+              <button data-v="heat">Calor</button><button data-v="hex">Celdas</button><button data-v="points">Puntos</button>
+            </div>
+            <div class="seg seg-sm" id="m-size" title="Nivel de detalle">
+              <button data-v="350">Fino</button><button data-v="600">Medio</button><button data-v="1000">Amplio</button>
+            </div>
+            <button class="btn btn-map" id="m-pins" title="Mostrar las mejores oportunidades visibles"><span class="star">★</span> <span id="m-pins-label">Top oportunidades</span></button>
+            <button class="btn btn-map" id="m-zone">Filtrar por zona</button>
+          </div>
+        </div>
+      </div>
+      <button class="btn layers-btn" id="btn-layers" title="Tipo de mapa y lugares cercanos">
+        <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 2 1 8l11 6 11-6-11-6zm0 15.5L3.2 12.7 1 13.9 12 20l11-6.1-2.2-1.2L12 17.5z" fill="currentColor"/></svg>
+        Capas
+      </button>
+      <div class="layers-panel" id="layers-panel" hidden>
+        <div class="lp-title">Tipo de mapa</div>
+        <div class="lp-bases" id="lp-base"></div>
+        <div class="lp-title">Transporte público</div>
+        <label class="lp-poi"><input type="checkbox" id="lp-buses" />
+          <span class="lp-ic">🚌</span><span>Recorridos de buses <small class="muted">(más grueso = más recorridos)</small></span>
+          <span class="cnt" id="lp-bus-status"></span></label>
+        <label class="lp-poi"><input type="checkbox" id="lp-fmetro" />
+          <span class="lp-ic">🚧</span><span>Metro y tren futuros</span><span class="cnt" id="lp-fmetro-n"></span></label>
+        <div class="lp-title">Riesgos naturales</div>
+        <label class="lp-poi"><input type="checkbox" id="lp-riesgos" />
+          <span class="lp-ic">⚠️</span><span>Zonas de riesgo <small class="muted">(morado oficial, azul según estudios)</small></span>
+          <span class="cnt" id="lp-riesgos-n"></span></label>
+        <div class="lp-title">Lugares de referencia</div>
+        <div class="lp-pois" id="lp-pois"></div>
+        <div class="lp-title">Intensidad del mapa de calor</div>
+        <input type="range" id="lp-alpha" min="0.2" max="0.9" step="0.05" />
+        <div class="lp-src muted" id="lp-src">Lugares: © OpenStreetMap</div>
+      </div>
+      <div class="map-legend" id="legend"></div>
+      <div class="map-count" id="map-count"></div>
+      <div class="loading" id="loading"><div class="spinner"></div><span>Cargando avisos…</span></div>
+      <div class="onboard" id="onboard" hidden>
+        <h3>Cómo leer el mapa</h3>
+        <ol>
+          <li><b>Elige qué ver</b> en la barra de arriba: <b>Oportunidades</b> (propiedades baratas para lo que valen), <b>Rentabilidad</b> (arriendo vs precio), <b>Precio por m²</b> o <b>Seguridad</b>.</li>
+          <li><span class="sw" style="background:#4cb35a"></span><b>Verde = conviene</b> · <span class="sw" style="background:#f2e58f"></span>normal · <span class="sw" style="background:#e8653f"></span><b>rojo = no conviene</b>. Pasa el mouse sobre una zona para ver su detalle.</li>
+          <li>Los pines <span class="pin-mini">1</span> marcan las <b>mejores oportunidades</b> de lo que estás viendo. Acércate a un barrio y se actualizan. Clic para ver la ficha.</li>
+          <li>En <b>Capas</b> puedes ver las zonas de riesgo natural y las futuras estaciones de metro.</li>
+          <li>Afina con los filtros de la izquierda (comuna, precio, seguridad, riesgos).</li>
+        </ol>
+        <button class="btn btn-primary" id="onboard-ok">Entendido, ver el mapa</button>
+      </div>
+    </section>
+
+    <!-- ============ PANEL DERECHO ============ -->
+    <aside class="panel" id="panel">
+      <nav class="tabs" id="tabs">
+        <button data-tab="resumen" class="on">Resumen</button>
+        <button data-tab="opps">Oportunidades</button>
+        <button data-tab="comunas">Comunas</button>
+        <button data-tab="modelo">Metodología</button>
+      </nav>
+      <div class="tab-body">
+        <section data-pane="resumen" class="pane on" id="pane-resumen"></section>
+        <section data-pane="opps" class="pane" id="pane-opps"></section>
+        <section data-pane="comunas" class="pane" id="pane-comunas"></section>
+        <section data-pane="modelo" class="pane" id="pane-modelo"></section>
+      </div>
+      <div class="drawer" id="drawer" hidden></div>
+    </aside>
+  </main>
+
+  <!-- ============ MODAL DATOS ============ -->
+  <div class="modal" id="modal-datos" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>Datos de los portales</h2>
+        <button class="btn btn-icon" data-close aria-label="Cerrar">✕</button>
+      </div>
+      <div class="modal-body" id="datos-body"></div>
+    </div>
+  </div>
+
+  <!-- ============ MODAL MIS PROPIEDADES ============ -->
+  <div class="modal" id="modal-notas" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>Mis propiedades</h2>
+        <button class="btn btn-icon" data-close aria-label="Cerrar">✕</button>
+      </div>
+      <div class="modal-body" id="notas-body"></div>
+    </div>
+  </div>
+
+  <!-- ============ MODAL ALERTAS ============ -->
+  <div class="modal" id="modal-alertas" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>Alertas</h2>
+        <button class="btn btn-icon" data-close aria-label="Cerrar">✕</button>
+      </div>
+      <div class="modal-body" id="alertas-body"></div>
+    </div>
+  </div>
+
+  <div class="scrim" id="scrim" hidden></div>
+  <div class="tooltip" id="tooltip" hidden></div>
+  <div class="toast" id="toast" hidden></div>
+
+  <!-- ============ PUERTA: sesión y primeros datos ============ -->
+  <div class="rd-puerta" id="rd-puerta">
+    <div class="rd-puerta-card" id="rd-puerta-login" hidden>
+      <svg viewBox="0 0 32 32" width="48" height="48" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--accent)"/><path d="M16 6l9 8v12h-6v-7h-6v7H7V14z" fill="#fff"/></svg>
+      <h1>Radar Inmobiliario</h1>
+      <p>Oportunidades de inversión en el Gran Santiago: precio de mercado estimado, rentabilidad, seguridad y riesgos de miles de avisos de cuatro portales, en un mapa.</p>
+      <p>Entra con tu cuenta de Google para verlo y para guardar las propiedades que quieras seguir, con tus notas y alertas.</p>
+      <button class="btn btn-primary" id="rd-login">Entrar con Google</button>
+      <p class="note">Es una herramienta de uso personal: estimaciones con precios de oferta, no tasaciones.</p>
+      <a class="link" href="Inicio.dc.html">← Volver a Paginita Pro</a>
+    </div>
+    <div class="rd-puerta-card" id="rd-puerta-espera" hidden>
+      <h1>Todavía no hay datos publicados</h1>
+      <p>Los avisos los sube un proceso automático. Si es la primera vez, puedes pedir que corra ahora: tarda alrededor de una hora y esta página se abrirá sola cuando termine.</p>
+      <button class="btn btn-primary" id="rd-pedir-primera">Pedir actualización</button>
+    </div>
+    <div class="rd-puerta-card" id="rd-puerta-error" hidden>
+      <h1>No se pudo leer el Radar</h1>
+      <p id="rd-error-txt" class="note"></p>
+      <p>Recarga la página en un momento. Si sigue igual, cuéntalo con el botón ⚑.</p>
+    </div>
+    <div class="spinner" id="rd-puerta-cargando"></div>
+  </div>
+
+  <script src="radar-app.js?v=202612192306"></script>
+</body>
+</html>

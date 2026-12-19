@@ -68,6 +68,14 @@ service firebase.storage {
                             && !request.resource.contentType.matches('(?i).*(html|javascript|ecmascript).*');
       allow delete: if request.auth != null && archivo == request.auth.uid + '.rkg';
     }
+    // Radar Inmobiliario (radar.html): los avisos analizados, ~34 MB en JSON con gzip, una carpeta por versión
+    // (radar/datos/<version>/). Los lee quien tenga sesión; los escribe solo el proceso automático
+    // (.github/workflows/radar-datos.yml, con la cuenta de servicio, que no pasa por estas reglas). radar/privado/
+    // (la base de la app) y radar/semilla/ (el paquete original, subido a mano en la consola) quedan cerrados abajo.
+    match /radar/datos/{allPaths=**} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
     match /{allPaths=**} {
       allow read, write: if false;
     }

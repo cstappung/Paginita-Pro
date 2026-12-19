@@ -1,0 +1,90 @@
+# Radar Inmobiliario — notes for Claude
+
+`radar.html` + `radar-app.js`, entry `colabtex/src/radar-main.js`, source in
+`colabtex/src/radar/`, styles in `radar/*.css`, the Python engine in
+`radar/motor/`, the background job `.github/workflows/radar-datos.yml`.
+Spanish. Investment screening of Gran Santiago listings (4 portals) on a
+Leaflet map. Imported in December 2026 from the owner's standalone app
+(FastAPI + SQLite + vanilla JS); its own docs are `radar/motor/README.md`
+(methodology, sources, scrapers) — grep it, don't read it whole.
+
+## How it is wired
+
+- **The UI is the original app's frontend, almost untouched**
+  (`radar/*.js` except the files below). It still calls `fetch("/api/…")`;
+  `estatico.js` intercepts that: listings, fichas and map layers come from
+  Storage, and everything per-account goes to `nube.js`. Keep that seam:
+  editing the original modules to call Firebase directly makes future
+  updates from the owner's app impossible to merge.
+- Own files: `estatico.js` (the original export shim: vector base map from
+  OSM + ficha/comparables computed in the browser), `nube.js` (favs, notes,
+  alerts), `eventos.js` (pure: alert novelties, tested), `fb-radar.js`
+  (RTDB + Storage, node shapes in its header), `actualizar.js` (replaces
+  the original `datos.js`: status, «Pedir actualización»), `notas.js`
+  («Mis propiedades»), `leaflet-global.js` (sets `window.L`; must be the
+  first import because `estatico.js`/`map.js` use `L` at load).
+- `main.js` exports `iniciar()`; `radar-main.js` calls it after login and
+  once `radar/estado/version` exists (the gate `#rd-puerta` covers both).
+- **Data lives in Storage, not in the repo** (the repo is public and the
+  listings belong to the portals): `radar/datos/<version>/<name>.json`,
+  uploaded gzip with `Content-Encoding: gzip` (~8 MB per visit instead of
+  34). Cached in the browser's Cache API per version (`leerArchivo`).
+  `radar/privado/estado.tar.gz` is the engine's state (SQLite with price
+  history, entorno sources, base map); `radar/semilla/*.zip` is the
+  original package, uploaded once by hand in the console, used only when
+  there is no state yet. Rules: only `radar/datos/**` is readable (signed
+  in); nothing is writable from the web.
+- **Alerts have no server**: `eventos.js` derives novelties from the data
+  (`first_seen` after the alert's `desde` day → «nuevo»; a ≥1% drop in
+  `fichas.historial` after that day → «rebaja»; favourites: drops after
+  they were saved). Read state is `leidos/<clave>` + `leidoHasta`. The
+  original «Antiguos que pasan a cumplir» was dropped (needs snapshots).
+- RTDB keys of listing ids go through `clave()` (ids may contain `.`).
+
+## Background update (`radar/motor/nube.py`)
+
+Cron every 30 min (`7,37 * * * *`); step 1 is `nube.py --revisar` with only
+`firebase-admin` installed, and the engine is installed only if it says
+`toca`. It runs when someone requested (`radar/pedido.at` > last start) and
+6 h passed, or once a day from 09:00 UTC; 2 h after a failure. «Run
+workflow» forces it. A run: download state → `entorno.refresh()` →
+`scheduler.run_now()` (the original daily payload: 4 portals, all comunas,
+robots.txt, polite delays — never speed it up or make it per-visitor) →
+`exportar.build(solo_datos=True)` → upload new version → write
+`radar/estado` (`fase`, `mensaje`, `avance`, `version`, `portales`,
+`ultimas`) → upload state → delete old versions (keeps 2). Progress is
+written every minute. `decidir()` is pure and tested
+(`radar/motor/tests/test_nube.py`).
+
+- Engine changes vs the original: `exportar.build(solo_datos=)`, and
+  `server.py` mounts `web/` only if it exists (there is no `web/` here).
+  `tests/test_exportar.py` lost the full-page test for the same reason.
+- Python tests: `cd radar/motor && python -m unittest discover tests`
+  (needs `requirements.txt`; they try mindicador.cl and fall back offline).
+- Unknown until the first real run: whether the portals answer requests
+  from GitHub's runners. `radar/estado/portales[x].ok === false` shows a ⚠
+  in the page; `scrapers/base.py` never evades blocks or captchas.
+
+## Rules and tests
+
+- RTDB: `radar/estado` read-only (service account writes), `radar/pedido`
+  `{uid, at: now}` at most every 10 min, `radarUsuarios/<uid>` owner-only
+  with validated `favs`, `alertas`, `leidos`, `leidoHasta`. Covered in
+  `test-rules.mjs` (section «Radar Inmobiliario»).
+- `tests/radar.test.cjs` (in `test:juegos`): eventos, claves, cooldown and
+  the wiring (page ids, build line, stamp, rules, workflow).
+- Screenshots without Firebase: bundle `radar-main.js` with an esbuild
+  plugin that swaps `firebase.js`, `fb-reports.js` and `fb-radar.js` for
+  fakes, and serve `datos/*.json` from a local export
+  (`run.py exportar --web` with `RADAR_DATA` pointing at the seed's `data/`).
+
+## Must not regress
+
+- Listings are the portals' content: the page is `noindex`, needs a
+  session, never shows `seller` or contacts (`exportar.SKIP`,
+  `no_contact`), and keeps the «estimaciones, no tasaciones» notes and the
+  OSM attribution.
+- What sellers wrote (titles, addresses) and the user's notes carry
+  `translate="no"`.
+- `support.js`-style global CSS: `radar/app.css` styles `body`, `.btn`…
+  globally, which is why the Radar is its own page and never embedded.
