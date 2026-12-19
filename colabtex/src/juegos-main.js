@@ -3362,7 +3362,7 @@ const NOVEDADES = [
     lema: "Las partidas que jugaste, tu juego del año, tu mejor marca, tus logros, tus monedas y tu personalidad gamer, en un resumen animado con música. Al final te llevas una imagen para compartir. Hasta el 31 de enero.",
     ruta: "#anio", boton: "Ver mi año", cuenta: true },
   { id: "lienzo", color: "#ff4f8b", alta: "2026-12-15", titulo: "Lienzo",
-    gancho: "Un lienzo para todo el salón", datos: [["500×500", "píxeles"], ["5", "por minuto"], ["32", "colores"]],
+    gancho: "Un lienzo para todo el salón", datos: [["500×500", "píxeles"], ["5", "por minuto"], ["48", "colores"]],
     lema: "Un lienzo gigante que pintamos entre todos, píxel a píxel: cada uno pone 5 por minuto. Dibuja algo tuyo, ponte de acuerdo con otros para un mural o defiende tu rincón. Toca cualquier píxel para ver quién lo pintó, y míralo crecer en vivo desde el salón.",
     ruta: "#lienzo", boton: "Pintar", juego: "lienzo", modo: "multi", jugadores: "Todo el salón", cuenta: true },
   { id: "garabato", color: "#ff5d8f", alta: "2026-12-15", titulo: "Teléfono Garabato",

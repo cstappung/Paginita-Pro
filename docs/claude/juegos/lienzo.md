@@ -7,7 +7,7 @@ the Lienzo card of the salón rail. Asked for by the owner on 2026-12-15:
 ## Pieces
 
 - `lienzo/datos.js` — pure (Node-testable, `tests/lienzo.test.cjs`): `LADO`
-  500, `CUPO` 5, `VENTANA_MS` 1 min (was 5 min until 19 dic 2026, Pía asked for 5 per minute), the 32-colour `PALETA` (16 until 19 dic 2026: those first 16 never move or change, since the base stores the index; new ones only append; the rules say `c <= 31` in `lienzo` and `lienzoHistoria`; `ORDEN` is only the on-screen order) (index 0 is the
+  500, `CUPO` 5, `VENTANA_MS` 1 min (was 5 min until 19 dic 2026, Pía asked for 5 per minute), the 48-colour `PALETA` (16 until 19 dic 2026: existing entries never move or change, since the base stores the index; new ones only append; the rules say `c <= 47` in `lienzo` and `lienzoHistoria`; `ORDEN` is only the on-screen order) (index 0 is the
   blank white), keys `x_y`, tizas, the cache packing, `escritura`, zoom maths.
 - `lienzo/almacen.js` — **one in-memory copy per tab**, shared by the screen,
   the rail card and the salón cover. Subscribing starts the listener.
