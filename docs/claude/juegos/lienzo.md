@@ -7,7 +7,7 @@ the Lienzo card of the salón rail. Asked for by the owner on 2026-12-15:
 ## Pieces
 
 - `lienzo/datos.js` — pure (Node-testable, `tests/lienzo.test.cjs`): `LADO`
-  500, `CUPO` 5, `VENTANA_MS` 1 min (was 5 min until 19 dic 2026, Pía asked for 5 per minute), the 16-colour `PALETA` (index 0 is the
+  500, `CUPO` 5, `VENTANA_MS` 1 min (was 5 min until 19 dic 2026, Pía asked for 5 per minute), the 48-colour `PALETA` (16 until 19 dic 2026: existing entries never move or change, since the base stores the index; new ones only append; the rules say `c <= 47` in `lienzo` and `lienzoHistoria`; `ORDEN` is only the on-screen order) (index 0 is the
   blank white), keys `x_y`, tizas, the cache packing, `escritura`, zoom maths.
 - `lienzo/almacen.js` — **one in-memory copy per tab**, shared by the screen,
   the rail card and the salón cover. Subscribing starts the listener.
@@ -52,8 +52,8 @@ the Lienzo card of the salón rail. Asked for by the owner on 2026-12-15:
 ## Download (the 90 MB/day cap matters)
 
 The whole canvas is ≤ 250 000 small entries (~9 MB if every pixel were
-painted). So the tab keeps a copy in `localStorage` `jg.lienzo.v1` (4 bits per
-pixel, ~167 KB) plus the newest `t` seen, and only asks for pixels painted
+painted). So the tab keeps a copy in `localStorage` `jg.lienzo.v2` (one byte per
+pixel, ~333 KB; the old 4-bit `v1` from the 16-colour days is removed) plus the newest `t` seen, and only asks for pixels painted
 since then (`watchLienzo`, `startAt(t - 1)`). The listener is dropped a
 minute after the last viewer leaves or the tab hides, and resumes from the
 newest `t`: left on, `fb.desconecta` (sleeping tab) made the server resend the

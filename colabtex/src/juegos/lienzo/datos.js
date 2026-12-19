@@ -16,19 +16,43 @@ export const LADO = 500;
 export const CUPO = 5;
 export const VENTANA_MS = 60 * 1000;
 
-/* Dieciséis colores (cuatro bits por píxel en la copia guardada). El 0 es
-   el blanco del lienzo vacío. */
+/* Cuarenta y ocho colores. Los dieciséis primeros son los del principio y
+   no se mueven nunca: el índice es lo que guarda la base, así que cambiar
+   uno repintaría lo ya pintado. Los nuevos van siempre al final. El 0 es
+   el blanco del lienzo vacío. ORDEN es solo cómo se ven en la paleta
+   (por tono, tres filas de dieciséis). */
 export const PALETA = [
   "#ffffff", "#e4e4e4", "#888888", "#222222",
   "#ffa7d1", "#e50000", "#e59500", "#a06a42",
   "#e5d900", "#94e044", "#02be01", "#00d3dd",
-  "#0083c7", "#0000ea", "#cf6ee4", "#820080"
+  "#0083c7", "#0000ea", "#cf6ee4", "#820080",
+  "#6d001a", "#ff4500", "#fff8b8", "#6d482f",
+  "#ffb470", "#fa8072", "#808000", "#00602c",
+  "#00756f", "#9ce1ff", "#1e2a6b", "#6a5cff",
+  "#e4abff", "#ff3881", "#de107f", "#515252",
+  "#ffe0c4", "#c68642", "#8d5524", "#e8d3a8",
+  "#c9a227", "#6b8e23", "#a8f0c8", "#40e0d0",
+  "#4682b4", "#8a9bb0", "#ffe0ec", "#5c2a4f",
+  "#b5442b", "#ffbf00", "#000000", "#c08081"
 ];
 export const NOMBRES = [
   "Blanco", "Gris claro", "Gris", "Negro",
   "Rosado", "Rojo", "Naranjo", "Café",
   "Amarillo", "Verde limón", "Verde", "Celeste",
-  "Azul", "Azul marino", "Lila", "Morado"
+  "Azul", "Azul marino", "Lila", "Morado",
+  "Burdeo", "Bermellón", "Crema", "Chocolate",
+  "Durazno", "Salmón", "Oliva", "Verde oscuro",
+  "Verde azulado", "Cielo", "Azul noche", "Índigo",
+  "Lavanda", "Fucsia", "Magenta", "Gris oscuro",
+  "Piel clara", "Canela", "Piel oscura", "Arena",
+  "Mostaza", "Pasto", "Menta", "Turquesa",
+  "Azul acero", "Gris azulado", "Rosa pálido", "Ciruela",
+  "Ladrillo", "Ámbar", "Negro puro", "Rosa viejo"
+];
+export const ORDEN = [
+  0, 1, 41, 2, 31, 3, 46, 35, 32, 20, 33, 7, 34, 19, 18, 36,
+  16, 44, 5, 17, 21, 6, 45, 8, 22, 37, 9, 10, 23, 38, 24, 39,
+  11, 25, 40, 12, 13, 26, 27, 28, 14, 15, 43, 30, 29, 4, 42, 47
 ];
 
 /* La misma expresión que la regla: 0 a 499 sin ceros a la izquierda. */
@@ -74,8 +98,9 @@ export function reloj(ms) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
-/* La copia del lienzo que se guarda en el navegador: dos píxeles por
-   byte, en base64 (≈167 KB para los 250 000). Con ella, volver al salón
+/* La copia del lienzo que se guarda en el navegador: un byte por píxel
+   (los 48 colores no caben en cuatro bits), en base64 (≈333 KB para los
+   250 000). Con ella, volver al salón
    solo baja los píxeles pintados desde `t` (la consulta por hora). */
 const b64 = {
   de: s => typeof atob === "function" ? Uint8Array.from(atob(s), ch => ch.charCodeAt(0)) : new Uint8Array(Buffer.from(s, "base64")),
@@ -87,18 +112,15 @@ const b64 = {
   }
 };
 export function empaqueta(colores) {
-  const n = colores.length, bytes = new Uint8Array(Math.ceil(n / 2));
-  for (let i = 0; i < n; i += 2) bytes[i >> 1] = (colores[i] & 15) << 4 | (i + 1 < n ? colores[i + 1] & 15 : 0);
-  return b64.a(bytes);
+  return b64.a(colores instanceof Uint8Array ? colores : Uint8Array.from(colores));
 }
 export function desempaqueta(texto, n = LADO * LADO) {
   if (typeof texto !== "string" || !texto) return null;
   let bytes;
   try { bytes = b64.de(texto); } catch (e) { return null; }
-  if (bytes.length !== Math.ceil(n / 2)) return null;
-  const out = new Uint8Array(n);
-  for (let i = 0; i < n; i++) out[i] = i & 1 ? bytes[i >> 1] & 15 : bytes[i >> 1] >> 4;
-  return out;
+  if (bytes.length !== n) return null;
+  for (let i = 0; i < n; i++) if (bytes[i] >= PALETA.length) return null;
+  return bytes;
 }
 
 /* Un píxel que llegó de la base, si es válido: {i, c, t}. */
