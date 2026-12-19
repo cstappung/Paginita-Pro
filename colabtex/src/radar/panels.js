@@ -3,6 +3,7 @@ import { histogram, hbars } from "./charts.js";
 import { setComunas, setLoc, applyFilters } from "./filters.js";
 import { fitTo, flyToLatLng, LENSES, currentLensKey } from "./map.js";
 import { hexKey } from "./hex.js";
+import { renderMio, initMio } from "./mio.js";
 import { chips, evolutionCard } from "./entorno.js";
 import {
   stats, median, isNum, esc, fmt0, fmt1, fmt2, fmtUF, fmtCLP, fmtCLPc, fmtPct, fmtPctSigned,
@@ -16,6 +17,7 @@ let comunaSort = { key: "med", dir: -1 };
 
 export function initPanels(openDetail) {
   openDetailFn = openDetail;
+  initMio(openDetail);
   document.querySelectorAll("#tabs button").forEach((b) => {
     b.onclick = () => {
       document.querySelectorAll("#tabs button").forEach((x) => x.classList.toggle("on", x === b));
@@ -27,7 +29,8 @@ export function initPanels(openDetail) {
 }
 
 export function renderPanels() {
-  const tab = state.tab || "resumen";
+  const tab = state.tab || "mio";
+  if (tab === "mio") renderMio();
   if (tab === "resumen") renderResumen();
   if (tab === "opps") renderOpps();
   if (tab === "comunas") renderComunas();
@@ -180,7 +183,7 @@ function oppCard(l) {
   const discCls = (l.disc ?? 0) < 0 ? "disc-neg" : "disc-pos";
   const fav = state.favs.has(l.id) ? "★ " : "";
   return `<div class="opp" data-id="${esc(l.id)}">
-    <div class="opp-img" style="${l.img ? `background-image:url('${esc(l.img)}')` : ""}"></div>
+    <div class="opp-img" style="${l.img ? `background-image:url('${esc(l.img)}'),var(--rd-sin-foto)` : ""}"></div>
     <div style="min-width:0">
       <div class="opp-title" translate="no">${fav}${esc(l.title || "Aviso")}</div>
       <div class="opp-sub">${esc([l.barrio, l.comuna].filter(Boolean).join(" · "))}${l.proj ? " · Proyecto" : ""} · <span class="src-tag">${esc(srcLabel(l.src))}${l.also ? " +" + l.also.length : ""}</span></div>

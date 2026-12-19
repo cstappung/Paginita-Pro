@@ -40,6 +40,17 @@ Leaflet map. Imported in December 2026 from the owner's standalone app
   they were saved). Read state is `leidos/<clave>` + `leidoHasta`. The
   original «Antiguos que pasan a cumplir» was dropped (needs snapshots).
 - RTDB keys of listing ids go through `clave()` (ids may contain `.`).
+- **«Mi espacio»** (`mio.js`, first tab, default): Comprar/Arrendar cards,
+  current search + save, saved searches with unread novelties, favourites
+  grouped by `estado` (interesa/visitar/visitada/descartada, also chips in
+  the ficha) with «bajó X% desde que la guardaste» (vs `precio`/`mon`
+  stored when saved), «Vistas hace poco» (`recientes`, max 12). Filters
+  follow the account (`filtros`, JSON, saved 1.5 s after the last change
+  through `window.RADAR_FILTROS`; applied before `iniciar()`).
+- **Photos** are hotlinked from the portals (`img` is exported; only
+  `seller`/`demo` are in `SKIP`), with `referrer` off and a house icon
+  (`--rd-sin-foto`) under them when they fail. The cloud container blocks
+  those hosts, so screenshots there always show the icon.
 
 ## Background update (`radar/motor/nube.py`)
 
@@ -69,7 +80,8 @@ written every minute. `decidir()` is pure and tested
 
 - RTDB: `radar/estado` read-only (service account writes), `radar/pedido`
   `{uid, at: now}` at most every 10 min, `radarUsuarios/<uid>` owner-only
-  with validated `favs`, `alertas`, `leidos`, `leidoHasta`. Covered in
+  with validated `favs` (+ `estado`, `precio`, `mon`), `alertas`, `leidos`,
+  `leidoHasta`, `recientes`, `filtros`. Covered in
   `test-rules.mjs` (section «Radar Inmobiliario»).
 - `tests/radar.test.cjs` (in `test:juegos`): eventos, claves, cooldown and
   the wiring (page ids, build line, stamp, rules, workflow).
@@ -82,6 +94,7 @@ written every minute. `decidir()` is pure and tested
 
 - Listings are the portals' content: the page is `noindex`, needs a
   session, never shows `seller` or contacts (`exportar.SKIP`,
+  photos are linked, never copied to Storage,
   `no_contact`), and keeps the «estimaciones, no tasaciones» notes and the
   OSM attribution.
 - What sellers wrote (titles, addresses) and the user's notes carry

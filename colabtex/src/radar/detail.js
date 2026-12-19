@@ -1,5 +1,6 @@
-import { state, toggleFav, ppm2, fairPpm2 } from "./state.js";
-import { notaDe, guardarNota } from "./nube.js";
+import { state, toggleFav, ppm2, fairPpm2, emit } from "./state.js";
+import { notaDe, guardarNota, favDe, ponerEstado } from "./nube.js";
+import { ESTADOS } from "./mio.js";
 import { flyTo, clearHighlight, fmtDist } from "./map.js";
 import { POI_CATS } from "./poilayer.js";
 import { entornoHTML } from "./entorno.js";
@@ -64,12 +65,13 @@ function render(d) {
       </button>
       ${l.url ? `<a class="btn btn-primary" href="${esc(l.url)}" target="_blank" rel="noopener">Ver en ${esc(srcLabel(l.src))} ↗</a>` : ""}
     </div>
-    <div class="d-hero" style="${l.img ? `background-image:url('${esc(l.img)}')` : ""}">
+    <div class="d-hero" style="${l.img ? `background-image:url('${esc(l.img)}'),var(--rd-sin-foto)` : ""}">
       ${labTxt ? `<span class="pill ${labCls}">${esc(labTxt)}</span>` : ""}
     </div>
     <div class="d-body">
       <h2 class="d-title" translate="no">${esc(l.title || "Aviso")}</h2>
       <div class="rd-nota" id="d-nota-box" ${fav ? "" : "hidden"}>
+        <div class="rd-estado" id="d-estado">${ESTADOS.map(([k, t]) => `<button class="chip" data-estado="${k}">${t}</button>`).join("")}</div>
         <label for="d-nota">Mi nota <small class="muted">· solo la ves tú</small></label>
         <textarea id="d-nota" maxlength="2000" rows="2" translate="no" placeholder="Por ejemplo: llamar el lunes, preguntar por los gastos comunes…"></textarea>
         <small class="muted" id="d-nota-est"></small>
@@ -173,7 +175,19 @@ function render(d) {
     toast(state.favs.has(l.id) ? "Guardado en tus favoritos: lo sigues desde «Mis propiedades»" : "Quitado de favoritos");
     el.querySelector("#d-nota-box").hidden = !state.favs.has(l.id);
     refreshFavFilter();
+    setTimeout(() => { pintarEstado(); emit("map"); }, 400);      // «Mi espacio» se pone al día
   };
+  // en qué va la persona con esta propiedad (se ve agrupado en «Mi espacio»)
+  const pintarEstado = () => {
+    const e = favDe(l.id)?.estado || "interesa";
+    el.querySelectorAll("#d-estado [data-estado]").forEach((b) => b.classList.toggle("on", b.dataset.estado === e));
+  };
+  pintarEstado();
+  el.querySelectorAll("#d-estado [data-estado]").forEach((b) => (b.onclick = async () => {
+    await ponerEstado(l.id, b.dataset.estado);
+    pintarEstado();
+    emit("map");
+  }));
   // nota personal del favorito (nube.js la guarda en la cuenta)
   const nota = el.querySelector("#d-nota"), est = el.querySelector("#d-nota-est");
   nota.value = notaDe(l.id);

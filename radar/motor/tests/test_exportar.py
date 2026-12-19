@@ -22,7 +22,7 @@ class ColumnaTest(unittest.TestCase):
         self.assertEqual(exportar._line(geom, 1e-5), [-3340000, -7060000, -1000, 0, 0, 1000])
 
     def test_no_publica_fotos_ni_quien_vende(self):
-        self.assertLessEqual({"img", "seller"}, exportar.SKIP)
+        self.assertIn("seller", exportar.SKIP)
         for t in ("Depto +56 9 1234 5678", "Depto 912345678", "Depto ana.p@corredora.cl"):
             self.assertEqual(exportar.no_contact(t), "Depto")
         for t in ("Casa 140 m2 UF 9.500", "Av. Macul 2990, depto 1204", "$ 912.345.678"):

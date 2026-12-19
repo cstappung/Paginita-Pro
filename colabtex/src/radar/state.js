@@ -29,6 +29,8 @@ export const DEFAULT_FILTERS = () => ({
   riskMax: 3,           // nivel de riesgo natural máximo: 3 todos | 2 sin áreas oficiales | 1 sin estudios
   onlyPaid: false,      // bajo lo pagado según el SII
   futMetro: false,      // a 800 m o menos de una estación futura
+  gcMax: 0,             // gastos comunes máximos en CLP (0 = cualquiera); Paginita
+  amob: false,          // solo amoblados; Paginita
   zone: null,           // {size, keys:[...]}
   q: "",
 });
@@ -54,6 +56,7 @@ export function saveFilters() {
   const { zone, q, ...rest } = state.filters;
   store("ri.filters", rest);
   store("ri.map2", state.map);
+  if (window.RADAR_FILTROS) window.RADAR_FILTROS(rest);      // Paginita: también en la cuenta (nube.js)
 }
 export function toggleFav(id) {
   state.favs.has(id) ? state.favs.delete(id) : state.favs.add(id);

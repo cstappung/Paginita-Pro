@@ -13,7 +13,7 @@ export function updateBadges() {
   const set = (r) => r && (r[0] != null || r[1] != null);
   const groups = {
     basic: [!!f.comunas, set(f.price), f.dorms.length > 0, f.baths.length > 0, !!f.loc],
-    props: [set(f.area), set(f.ufm2), f.ageMax < 60, f.metroMax > 0, f.parking, f.storage, !!f.tipos,
+    props: [set(f.area), set(f.ufm2), f.ageMax < 60, f.metroMax > 0, f.parking, f.storage, !!f.tipos, f.gcMax > 0, !!f.amob,
       f.estado.length < 2, f.pub !== 0, !!f.fuentes],
     ent: [f.segMin > 0, f.riskMax < 3, f.futMetro],
     inv: [f.discMax < 0, f.yieldMin > 0, f.scoreMin > 0, f.onlyDrop, f.onlyFav, f.onlyPaid && f.op === "venta"],
@@ -63,6 +63,8 @@ export function applyFilters(f = state.filters, commit = true) {
     if (f.riskMax < 3 && l.risk != null && l.risk > f.riskMax) return false;
     if (f.onlyPaid && f.op === "venta" && !(l.paid != null && l.paid <= 0)) return false;
     if (f.futMetro && !(l.fmetro_m != null && l.fmetro_m <= 800)) return false;
+    if (f.gcMax > 0 && l.gc != null && l.gc > f.gcMax) return false;      // sin el dato no se oculta
+    if (f.amob && !l.amob) return false;
     if (f.pub > 0 && !(l.dom != null && l.dom <= f.pub)) return false;
     if (f.pub < 0 && !(l.dom != null && l.dom >= -f.pub)) return false;
     if (f.discMax < 0 && !(l.disc != null && l.disc * 100 <= f.discMax)) return false;
@@ -172,7 +174,7 @@ function bindRange2(key) {
   const [a, b] = el.querySelectorAll("input");
   a.value = state.filters[key][0] ?? "";
   b.value = state.filters[key][1] ?? "";
-  const upd = () => { state.filters[key] = [a.value === "" ? null : +a.value, b.value === "" ? null : +b.value]; changed(); };
+  const upd = () => { state.filters[key] = [a.value === "" ? null : +a.value, b.value === "" ? null : +b.value]; if (key === "price") renderPresu(); changed(); };
   a.oninput = upd; b.oninput = upd;
 }
 
@@ -190,8 +192,29 @@ function bindCheck(id, key) {
   el.onchange = () => { state.filters[key] = el.checked; changed(); };
 }
 
+/* Presupuesto en un toque (Paginita): tramos típicos de compra en UF y de arriendo en pesos */
+const PRESU = {
+  venta: [["Hasta 2.500 UF", null, 2500], ["2.500–4.000", 2500, 4000], ["4.000–6.000", 4000, 6000], ["6.000–9.000", 6000, 9000], ["Más de 9.000", 9000, null]],
+  arriendo: [["Hasta $450 mil", null, 450000], ["$450–650 mil", 450000, 650000], ["$650–900 mil", 650000, 900000], ["$900 mil–1,3 MM", 900000, 1300000], ["Más de $1,3 MM", 1300000, null]],
+};
+function renderPresu() {
+  const el = $("#f-presu");
+  if (!el) return;
+  const f = state.filters;
+  el.innerHTML = PRESU[f.op].map(([t, a, b], i) =>
+    `<button class="chip ${f.price[0] == a && f.price[1] == b ? "on" : ""}" data-i="${i}">${t}</button>`).join("");
+  el.querySelectorAll("button").forEach((x) => (x.onclick = () => {
+    const [, a, b] = PRESU[f.op][+x.dataset.i];
+    f.price = x.classList.contains("on") ? [null, null] : [a, b];
+    bindRange2("price");
+    renderPresu();
+    changed();
+  }));
+}
+
 function updateUnits() {
   const venta = state.filters.op === "venta";
+  renderPresu();
   $("#f-price-unit").textContent = venta ? "(UF)" : "(CLP mensual)";
   $("#f-ufm2-unit").textContent = venta ? "(UF/m²)" : "(CLP/m² mensual)";
   $("#f-yield-block").style.display = venta ? "" : "none";
@@ -229,6 +252,10 @@ export function initFilters() {
   bindCheck("#f-new", "onlyNew");
   bindCheck("#f-paid", "onlyPaid");
   bindCheck("#f-futmetro", "futMetro");
+  bindCheck("#f-amob", "amob");
+  const gc = $("#f-gc");
+  gc.value = String(f.gcMax || 0);
+  gc.onchange = () => { f.gcMax = +gc.value; changed(); };
   for (const [id, key] of [["#f-seg", "segMin"], ["#f-risk", "riskMax"]]) {
     const sel = $(id);
     sel.value = String(f[key]);

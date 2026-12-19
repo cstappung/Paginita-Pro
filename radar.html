@@ -2,9 +2,11 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<script src="i18n.js?v=202612192313"></script>
+<script src="i18n.js?v=202612192338"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
+<!-- las fotos vienen de los portales: sin referrer, como al abrirlas sueltas -->
+<meta name="referrer" content="no-referrer">
 <title>Radar Inmobiliario — Paginita Pro</title>
 <link rel="icon" type="image/png" sizes="32x32" href="marca/favicon-32.png">
 <link rel="icon" type="image/png" sizes="64x64" href="marca/favicon-64.png">
@@ -121,6 +123,7 @@
         <div class="f-block">
           <label class="f-label">Precio <span class="muted" id="f-price-unit">(UF)</span></label>
           <div class="range2" data-key="price"><input type="number" placeholder="desde" /><span>–</span><input type="number" placeholder="hasta" /></div>
+          <div class="chips rd-presu" id="f-presu"></div>
         </div>
         <div class="f-block two">
           <div>
@@ -164,9 +167,21 @@
             <option value="2000">Hasta 2 km</option>
           </select>
         </div>
+        <div class="f-block">
+          <label class="f-label">Gastos comunes</label>
+          <select id="f-gc">
+            <option value="0">Cualquiera</option>
+            <option value="60000">Hasta $60 mil</option>
+            <option value="100000">Hasta $100 mil</option>
+            <option value="150000">Hasta $150 mil</option>
+            <option value="220000">Hasta $220 mil</option>
+          </select>
+          <div class="note" style="margin-top:6px">Los avisos que no dicen sus gastos comunes se siguen mostrando.</div>
+        </div>
         <div class="f-block col">
           <label class="check"><input type="checkbox" id="f-parking" /> Con estacionamiento</label>
           <label class="check"><input type="checkbox" id="f-storage" /> Con bodega</label>
+          <label class="check"><input type="checkbox" id="f-amob" /> Amoblado</label>
         </div>
         <div class="f-block">
           <label class="f-label">Tipo de propiedad</label>
@@ -248,7 +263,7 @@
         <span>Filtrando por zona del mapa</span><button class="link" id="f-zone-clear">quitar</button>
       </div>
       <div class="side-foot">
-        <button id="btn-crear-alerta" class="btn full" style="margin-bottom:8px">🔔 Crear alerta con estos filtros</button>
+        <button id="btn-crear-alerta" class="btn btn-primary full" style="margin-bottom:8px">★ Guardar esta búsqueda</button>
         <button id="btn-export" class="btn btn-ghost full">Exportar resultados (CSV)</button>
       </div>
     </aside>
@@ -320,13 +335,15 @@
     <!-- ============ PANEL DERECHO ============ -->
     <aside class="panel" id="panel">
       <nav class="tabs" id="tabs">
-        <button data-tab="resumen" class="on">Resumen</button>
+        <button data-tab="mio" class="on">Mi espacio</button>
+        <button data-tab="resumen">Resumen</button>
         <button data-tab="opps">Oportunidades</button>
         <button data-tab="comunas">Comunas</button>
         <button data-tab="modelo">Metodología</button>
       </nav>
       <div class="tab-body">
-        <section data-pane="resumen" class="pane on" id="pane-resumen"></section>
+        <section data-pane="mio" class="pane on" id="pane-mio"></section>
+        <section data-pane="resumen" class="pane" id="pane-resumen"></section>
         <section data-pane="opps" class="pane" id="pane-opps"></section>
         <section data-pane="comunas" class="pane" id="pane-comunas"></section>
         <section data-pane="modelo" class="pane" id="pane-modelo"></section>
@@ -361,7 +378,7 @@
   <div class="modal" id="modal-alertas" hidden>
     <div class="modal-card">
       <div class="modal-head">
-        <h2>Alertas</h2>
+        <h2>Mis búsquedas y alertas</h2>
         <button class="btn btn-icon" data-close aria-label="Cerrar">✕</button>
       </div>
       <div class="modal-body" id="alertas-body"></div>
@@ -396,6 +413,6 @@
     <div class="spinner" id="rd-puerta-cargando"></div>
   </div>
 
-  <script src="radar-app.js?v=202612192313"></script>
+  <script src="radar-app.js?v=202612192338"></script>
 </body>
 </html>

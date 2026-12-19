@@ -73,6 +73,8 @@ export function describe(f0) {
   if (f.baths.length) parts.push(`${[...f.baths].sort().map((d) => (d === 3 ? "3+" : d)).join("/")} baños`);
   if (f.parking) parts.push("con estacionamiento");
   if (f.storage) parts.push("con bodega");
+  if (f.amob) parts.push("amoblado");
+  if (f.gcMax > 0) parts.push(`gastos comunes hasta $${num(f.gcMax)}`);
   if (f.ageMax < 60) parts.push(`hasta ${f.ageMax} años`);
   if (f.metroMax > 0) parts.push(`metro a ${num(f.metroMax)} m o menos`);
   if (f.futMetro) parts.push("cerca de una estación futura");
@@ -117,11 +119,11 @@ async function refresh(creating = false) {
 function formHTML() {
   const n = count(state.filters);
   return `<div class="al-form">
-    <b>Nueva alerta con los filtros que tienes puestos</b>
+    <b>Guardar la búsqueda que tienes puesta</b>
     <div class="al-desc">${esc(describe(watchable(state.filters)))}</div>
     <div class="al-row"><input id="al-name" type="text" maxlength="80" placeholder="Nombre, por ejemplo: Depto en Ñuñoa cerca del metro" />
-      <button class="btn btn-primary" id="al-save">Guardar alerta</button></div>
-    <small class="muted">Hoy cumplen ${fmt0(n)} avisos; solo se avisará de lo que cambie desde ahora.
+      <button class="btn btn-primary" id="al-save">Guardar búsqueda</button></div>
+    <small class="muted">Hoy cumplen ${fmt0(n)} avisos. Queda en «Mi espacio» y te avisaremos en la campana de lo nuevo y de las rebajas.
       ${n > BROAD ? "<b>Es muy amplia:</b> conviene afinar los filtros para no recibir demasiadas novedades." : ""}</small>
   </div>`;
 }
@@ -150,7 +152,7 @@ function eventHTML(e) {
   const same = e.prev && e.prev_cur === e.cur;
   const name = e.alert_id === 0 ? "★ Favorito" : data.alerts.find((a) => a.id === e.alert_id)?.name || "";
   return `<div class="opp al-ev ${e.read ? "" : "unread"}" data-ev="${e.id}">
-    <div class="opp-img" style="${l.img ? `background-image:url('${esc(l.img)}')` : ""}"></div>
+    <div class="opp-img" style="${l.img ? `background-image:url('${esc(l.img)}'),var(--rd-sin-foto)` : ""}"></div>
     <div style="min-width:0">
       <div class="opp-title" translate="no">${esc(l.title || "Aviso")}</div>
       <div class="opp-sub">${esc([l.barrio, l.comuna].filter(Boolean).join(" · "))} · <span class="src-tag">${esc(srcLabel(l.src))}</span></div>
@@ -183,7 +185,7 @@ function render(creating = false) {
   const ids = new Set(events.map((e) => e.alert_id));
   const canAsk = "Notification" in window && Notification.permission === "default";
   body().innerHTML = `
-    ${creating || !alerts.length ? formHTML() : `<button class="btn" id="al-new">+ Nueva alerta con los filtros actuales</button>`}
+    ${creating || !alerts.length ? formHTML() : `<button class="btn" id="al-new">+ Guardar la búsqueda actual</button>`}
     ${alerts.length ? "" : `<div class="al-presets"><span class="muted">O empieza con una lista:</span>
       ${PRESETS.map((p, i) => `<button class="chip" data-preset="${i}">${esc(p.name)} (${fmt0(count(p.filters))})</button>`).join("")}</div>`}
     ${alerts.map(alertHTML).join("")}

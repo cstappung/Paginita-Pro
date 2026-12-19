@@ -1,3 +1,4 @@
+import { anotarReciente } from "./nube.js";
 import { state, onChange, emit, ppm2, saveFilters, toggleFav, syncFavs } from "./state.js";
 import { initFilters, applyFilters } from "./filters.js";
 import { initMap, renderMap, setTiles, invalidateSize } from "./map.js";
@@ -137,7 +138,7 @@ $("#btn-panel").onclick = () => togglePane("panel");
 scrim.onclick = () => { togglePane("filters", false); togglePane("panel", false); };
 const narrowPanel = matchMedia("(max-width: 1180px)");
 /** En pantallas medianas el panel derecho es desplegable: se abre al ver una ficha */
-export const showDetail = (id) => { if (narrowPanel.matches) togglePane("panel", true); openDetail(id); };
+export const showDetail = (id) => { if (narrowPanel.matches) togglePane("panel", true); anotarReciente(id); openDetail(id); };
 
 // ---------------- init (lo llama radar-main.js cuando hay sesión y datos publicados)
 let iniciada = false;

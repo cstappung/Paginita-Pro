@@ -17,7 +17,8 @@ import "./radar/estatico.js";
 import { watchAuth, loginGoogle, logout, resultadoLogin } from "./firebase.js";
 import * as fb from "./radar/fb-radar.js";
 import * as nube from "./radar/nube.js";
-import { state } from "./radar/state.js";
+import { state, DEFAULT_FILTERS } from "./radar/state.js";
+import { ponerNombre } from "./radar/mio.js";
 import { iniciar } from "./radar/main.js";
 import { alCambiar, ponerUid, ponerVersionVista } from "./radar/actualizar.js";
 import { abrirNotas } from "./radar/notas.js";
@@ -57,12 +58,17 @@ async function arrancar() {
   arrancada = true;
   verPuerta(null);
   await cargarVersion(estado.version);
-  const mio = await fb.leerMio(user.uid).catch(() => ({ favs: {}, alertas: {}, leidos: {}, leidoHasta: "" }));
+  const mio = await fb.leerMio(user.uid).catch(() => ({ favs: {}, alertas: {}, leidos: {}, leidoHasta: "", recientes: {}, filtros: "" }));
   nube.ponerCuenta(user.uid, mio);
   ponerUid(user.uid);
   state.favs = new Set(nube.favIds());
   store("ri.favs", [...state.favs]);
   store("ri.favsSynced", true);
+  // los filtros siguen a la cuenta: en otro computador o en el celular parte donde quedó
+  const f = nube.filtrosGuardados();
+  if (f) state.filters = { ...DEFAULT_FILTERS(), ...f, zone: null, q: "" };
+  window.RADAR_FILTROS = nube.guardarFiltrosCuenta;
+  ponerNombre(user.displayName);
   await iniciar();
 }
 

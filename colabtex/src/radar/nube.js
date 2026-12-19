@@ -12,7 +12,7 @@ import { state, DEFAULT_FILTERS } from "./state.js";
 import { applyFilters } from "./filters.js";
 
 let uid = null;
-let mio = { favs: {}, alertas: {}, leidos: {}, leidoHasta: "" };
+let mio = { favs: {}, alertas: {}, leidos: {}, leidoHasta: "", recientes: {}, filtros: "" };
 let version = null;
 let historial = null;
 
@@ -42,8 +42,11 @@ async function favs({ add = [], remove = [] }) {
   for (const id of add) {
     if (!favIds().includes(id)) {
       const desde = hoy();
-      mio.favs[clave(id)] = { id, desde };
-      await fb.guardarFav(uid, id, desde);
+      const l = state.byId.get(id);
+      const extra = { estado: "interesa" };
+      if (l && l.cur && (l.cur === "UF" ? l.price_uf : l.price_clp) > 0) Object.assign(extra, { precio: l.cur === "UF" ? l.price_uf : l.price_clp, mon: l.cur });
+      mio.favs[clave(id)] = { id, desde, ...extra };
+      await fb.guardarFav(uid, id, desde, extra);
     }
   }
   for (const id of remove) {
@@ -53,18 +56,49 @@ async function favs({ add = [], remove = [] }) {
   return { favs: favIds() };
 }
 
+export const favDe = (id) => Object.values(mio.favs).find((f) => f.id === id) || null;
+export const misFavs = () => Object.values(mio.favs);
+export async function ponerEstado(id, estado) {
+  const f = favDe(id);
+  if (!f) return;
+  f.estado = estado;
+  await fb.guardarEstadoFav(uid, id, estado);
+}
+
+/* ---------- vistas hace poco ---------- */
+const MAX_RECIENTES = 12;
+export const recientes = () => Object.entries(mio.recientes || {}).sort((a, b) => b[1] - a[1]).map(([k]) => desclave(k));
+export function anotarReciente(id) {
+  if (!uid) return;
+  const r = { ...(mio.recientes || {}), [clave(id)]: Date.now() };
+  mio.recientes = Object.fromEntries(Object.entries(r).sort((a, b) => b[1] - a[1]).slice(0, MAX_RECIENTES));
+  fb.guardarRecientes(uid, mio.recientes).catch(() => {});
+}
+
+/* ---------- los filtros siguen a la persona (otro computador, el celular) ---------- */
+export const filtrosGuardados = () => { try { return mio.filtros ? JSON.parse(mio.filtros) : null; } catch { return null; } };
+let tFiltros = 0;
+export function guardarFiltrosCuenta(f) {
+  if (!uid) return;
+  const json = JSON.stringify(f);
+  if (json === mio.filtros) return;
+  mio.filtros = json;
+  clearTimeout(tFiltros);
+  tFiltros = setTimeout(() => fb.guardarFiltros(uid, json).catch(() => {}), 1500);
+}
+
 /* ---------- alertas ---------- */
 const watchable = (f) => ({ ...DEFAULT_FILTERS(), ...f, onlyFav: false, onlyNew: false });
 const parse = (s) => { try { return JSON.parse(s); } catch { return {}; } };
 
 /** Aviso vigente para un id guardado (puede haberse fusionado con el mismo inmueble en otro portal) */
-function vigente(id) {
+export function vigente(id) {
   if (state.byId.has(id)) return state.byId.get(id);
   for (const l of state.all) if ((l.also || []).some((a) => a.id === id)) return l;
   return null;
 }
 
-async function alertas() {
+export async function alertas() {
   if (!historial) {
     try { historial = (await leer("fichas")).historial || {}; } catch { historial = {}; }
   }

@@ -10,7 +10,12 @@
      radar/pedido        {uid, at}: alguien pidió una actualización. Lo
                          escribe cualquiera con sesión, como mucho cada 10 min
      radarUsuarios/<uid>/
-       favs/<clave>      {id, at, desde, nota?}   las propiedades que sigue
+       favs/<clave>      {id, at, desde, nota?, estado?, precio?, mon?}
+                         las propiedades que sigue: estado = interesa |
+                         visitar | visitada | descartada; precio/mon = el
+                         precio al guardarla (para decir cuánto bajó)
+       recientes/<clave> at                       las últimas que abrió (≤ 12)
+       filtros           JSON de sus filtros: lo siguen a otro equipo
        alertas/<aid>     {nombre, filtros (JSON), desde, news, drops, at}
        leidos/<clave>    true                     novedades ya vistas
        leidoHasta        "AAAA-MM-DD"             todo lo anterior, leído
@@ -40,10 +45,19 @@ export function pedirActualizacion(uid) {
 export async function leerMio(uid) {
   const s = await get(u(uid));
   const v = s.val() || {};
-  return { favs: v.favs || {}, alertas: v.alertas || {}, leidos: v.leidos || {}, leidoHasta: v.leidoHasta || "" };
+  return { favs: v.favs || {}, alertas: v.alertas || {}, leidos: v.leidos || {}, leidoHasta: v.leidoHasta || "", recientes: v.recientes || {}, filtros: v.filtros || "" };
 }
-export function guardarFav(uid, id, desde) {
-  return set(u(uid, `favs/${clave(id)}`), { id, at: serverTimestamp(), desde });
+export function guardarFav(uid, id, desde, extra = {}) {
+  return set(u(uid, `favs/${clave(id)}`), { id, at: serverTimestamp(), desde, ...extra });
+}
+export function guardarEstadoFav(uid, id, estado) {
+  return set(u(uid, `favs/${clave(id)}/estado`), estado || null);
+}
+export function guardarRecientes(uid, recientes) {
+  return set(u(uid, "recientes"), recientes);
+}
+export function guardarFiltros(uid, json) {
+  return set(u(uid, "filtros"), json.slice(0, 8000));
 }
 export function quitarFav(uid, id) {
   return remove(u(uid, `favs/${clave(id)}`));

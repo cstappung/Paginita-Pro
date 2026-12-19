@@ -299,6 +299,9 @@
             "at": { ".validate": "newData.isNumber() && newData.val() <= now" },
             "desde": { ".validate": "newData.isString() && newData.val().length <= 10" },
             "nota": { ".validate": "newData.isString() && newData.val().length <= 2000" },
+            "estado": { ".validate": "newData.val() === 'interesa' || newData.val() === 'visitar' || newData.val() === 'visitada' || newData.val() === 'descartada'" },
+            "precio": { ".validate": "newData.isNumber()" },
+            "mon": { ".validate": "newData.val() === 'UF' || newData.val() === 'CLP'" },
             "$otro": { ".validate": false }
           }
         },
@@ -318,6 +321,10 @@
           "$k": { ".validate": "$k.length <= 400 && newData.val() === true" }
         },
         "leidoHasta": { ".validate": "newData.isString() && newData.val().length <= 10" },
+        "recientes": {
+          "$k": { ".validate": "$k.length <= 300 && newData.isNumber()" }
+        },
+        "filtros": { ".validate": "newData.isString() && newData.val().length <= 8000" },
         "$otro": { ".validate": false }
       }
     },
