@@ -7,7 +7,7 @@ the Lienzo card of the salón rail. Asked for by the owner on 2026-12-15:
 ## Pieces
 
 - `lienzo/datos.js` — pure (Node-testable, `tests/lienzo.test.cjs`): `LADO`
-  500, `CUPO` 5, `VENTANA_MS` 5 min, the 16-colour `PALETA` (index 0 is the
+  500, `CUPO` 5, `VENTANA_MS` 1 min (was 5 min until 19 dic 2026, Pía asked for 5 per minute), the 16-colour `PALETA` (index 0 is the
   blank white), keys `x_y`, tizas, the cache packing, `escritura`, zoom maths.
 - `lienzo/almacen.js` — **one in-memory copy per tab**, shared by the screen,
   the rail card and the salón cover. Subscribing starts the listener.
@@ -31,7 +31,7 @@ the Lienzo card of the salón rail. Asked for by the owner on 2026-12-15:
   the database from turning numeric keys into an array. Read by anyone signed
   in (as a query by `t`, `.indexOn: t`); never deleted, only repainted.
 - `lienzoCupo/<uid>/<0..4> = {k, t}` — the five tizas. A tiza is rewritten
-  only if its old `t` is ≥ 300 000 ms old. Owner-read only.
+  only if its old `t` is ≥ 60 000 ms old (`VENTANA_MS`; the rule repeats the number). Owner-read only.
 - `lienzoQuien/<x>_<y> = {u, h}` — who painted it and the key of its
   history line, read by key on tap.
 - `lienzoHistoria/<pushId> = {k, c, t, u}` — **every pixel ever painted**

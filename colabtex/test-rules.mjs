@@ -872,7 +872,7 @@ console.log("— Salón: chat general y repeticiones del día —");
   await allowed("A lee las mejores del día", () => new Promise((res, rej) => { const off = fj.watchRepeticiones("club-minas-medium", (f, err) => { off(); err ? rej(err) : res(f); }); }));
 }
 
-console.log("— El Lienzo: cinco píxeles cada cinco minutos —");
+console.log("— El Lienzo: cinco píxeles por minuto —");
 {
   const { serverTimestamp } = await import("firebase/database");
   const { escritura } = await import("./src/juegos/lienzo/datos.js");
@@ -884,14 +884,14 @@ console.log("— El Lienzo: cinco píxeles cada cinco minutos —");
   const esc = (u, x, y, c, s) => escritura(u, x, y, c, s, serverTimestamp(), hk());
   const pinta = (x, y, c, s) => update(ref(db), esc(ua.uid, x, y, c, s));
   for (let s = 0; s < 5; s++) await allowed(`A pinta su píxel ${s + 1} de 5`, () => pinta(10 + s, 20, 5, s));
-  await denied("el sexto antes de cinco minutos, no", () => pinta(15, 20, 5, 0));
+  await denied("el sexto antes de un minuto, no", () => pinta(15, 20, 5, 0));
   await denied("ni con una tiza que no existe", () => pinta(15, 20, 5, 5));
   await denied("ni sin gastar tiza", () => update(ref(db), { "lienzo/15_20": { c: 5, t: serverTimestamp() } }));
   await denied("ni dos píxeles con la misma tiza", () => update(ref(db), Object.assign(esc(ua.uid, 30, 30, 1, 0), { "lienzo/31_30": { c: 1, t: serverTimestamp() } })));
-  /* Que pasen los cinco minutos: la tiza vieja se echa atrás a mano. */
-  await comoDueno(`lienzoCupo/${ua.uid}/0`, { k: "10_20", t: Date.now() - 301000 });
-  await allowed("pasados cinco minutos, la tiza vuelve", () => pinta(15, 20, 3, 0));
-  await comoDueno(`lienzoCupo/${ua.uid}/1`, { k: "11_20", t: Date.now() - 301000 });
+  /* Que pase el minuto: la tiza vieja se echa atrás a mano. */
+  await comoDueno(`lienzoCupo/${ua.uid}/0`, { k: "10_20", t: Date.now() - 61000 });
+  await allowed("pasado un minuto, la tiza vuelve", () => pinta(15, 20, 3, 0));
+  await comoDueno(`lienzoCupo/${ua.uid}/1`, { k: "11_20", t: Date.now() - 61000 });
   await denied("fuera del lienzo, no", () => pinta(500, 0, 3, 1));
   await denied("ni con un color que no está", () => pinta(1, 1, 16, 1));
   await denied("ni con medio color", () => pinta(1, 1, 2.5, 1));
@@ -899,7 +899,7 @@ console.log("— El Lienzo: cinco píxeles cada cinco minutos —");
   await denied("ni firmado por otro", () => { const e = esc(ua.uid, 1, 1, 2, 1); e["lienzoQuien/1_1"].u = "otro"; return update(ref(db), e); });
   await denied("ni se borra un píxel", () => remove(ref(db, "lienzo/10_20")));
   /* El historial: cada píxel deja su línea, que no se reescribe ni se borra. */
-  await comoDueno(`lienzoCupo/${ua.uid}/2`, { k: "12_20", t: Date.now() - 301000 });
+  await comoDueno(`lienzoCupo/${ua.uid}/2`, { k: "12_20", t: Date.now() - 61000 });
   await denied("sin su línea en el historial no se pinta", () => { const e = esc(ua.uid, 50, 50, 4, 2); for (const r of Object.keys(e)) if (r.startsWith("lienzoHistoria/")) delete e[r]; return update(ref(db), e); });
   await denied("ni con la línea de otro color", () => { const e = esc(ua.uid, 50, 50, 4, 2); for (const r of Object.keys(e)) if (r.startsWith("lienzoHistoria/")) e[r].c = 5; return update(ref(db), e); });
   await denied("ni una línea suelta sin píxel", () => set(ref(db, `lienzoHistoria/${hk()}`), { k: "50_50", c: 4, t: serverTimestamp(), u: ua.uid }));

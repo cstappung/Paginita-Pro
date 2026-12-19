@@ -1,4 +1,4 @@
-/* El Lienzo (juegos/lienzo/datos.js): las tizas (cinco cada cinco minutos),
+/* El Lienzo (juegos/lienzo/datos.js): las tizas (cinco por minuto),
    la copia guardada en el navegador, las claves que acepta la regla, la
    escritura de un píxel y el zum. Y que la regla de Firebase pida lo mismo. */
 const {test}=require('node:test'),assert=require('node:assert/strict'),esbuild=require('esbuild'),fs=require('node:fs');
@@ -6,7 +6,7 @@ const carga=entry=>{const mod={exports:{}};new Function('module','exports','requ
 const L=carga('src/juegos/lienzo/datos.js');
 const MIN=60000;
 
-test('cinco tizas, cada una vuelve a los cinco minutos',()=>{
+test('cinco tizas, cada una vuelve al minuto',()=>{
  const t0=1e12;
  assert.equal(L.libres({},t0),5);
  assert.equal(L.falta({},t0),0);
@@ -14,10 +14,10 @@ test('cinco tizas, cada una vuelve a los cinco minutos',()=>{
  for(let k=0;k<5;k++){const s=L.eligeTiza(cupo,t0+k*1000);assert.ok(s>=0);cupo[s]={k:'1_1',t:t0+k*1000};}
  assert.equal(L.libres(cupo,t0+5000),0);
  assert.equal(L.eligeTiza(cupo,t0+5000),-1);
- assert.ok(L.falta(cupo,t0+5000)>4*MIN,'la primera vuelve a los cinco minutos');
- assert.equal(L.libres(cupo,t0+5*MIN+2000),1,'vuelve solo la primera (con el margen)');
- assert.equal(L.libres(cupo,t0+5*MIN+6000),5);
- assert.equal(L.libres(cupo,t0+5*MIN,0),1,'sin margen, justo a los cinco minutos');
+ assert.ok(L.falta(cupo,t0+5000)>50000,'la primera vuelve al minuto');
+ assert.equal(L.libres(cupo,t0+MIN+2000),1,'vuelve solo la primera (con el margen)');
+ assert.equal(L.libres(cupo,t0+MIN+6000),5);
+ assert.equal(L.libres(cupo,t0+MIN,0),1,'sin margen, justo al minuto');
  assert.equal(L.reloj(65000),'1:05');
 });
 
@@ -30,8 +30,8 @@ test('las claves son las de la regla',()=>{
  assert.equal(L.claveDe(207*500+10),'10_207');
  assert.equal(L.PALETA.length,16,'cuatro bits por píxel');
  assert.match(reglas.lienzo.$k.c['.validate'],/<= 15/);
- assert.match(reglas.lienzoCupo.$uid.$s['.write'],/now - 300000/,'la regla espera cinco minutos');
- assert.equal(L.VENTANA_MS,300000);assert.equal(L.CUPO,5);
+ assert.match(reglas.lienzoCupo.$uid.$s['.write'],/now - 60000\)/,'la regla espera un minuto');
+ assert.equal(L.VENTANA_MS,60000);assert.equal(L.CUPO,5);
  const w=reglas.lienzo.$k['.write'];
  for(let s=0;s<5;s++)assert.ok(w.includes(`child('${s}').child('k').val() === $k`),'la regla conoce la tiza '+s);
  assert.ok(!w.includes("child('5')"));
