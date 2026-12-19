@@ -15,15 +15,11 @@ import { state, emit, saveFilters, DEFAULT_FILTERS } from "./state.js";
 import { applyFilters, initFilters } from "./filters.js";
 import { describe } from "./alertas.js";
 import * as nube from "./nube.js";
+import { abrirNotas } from "./notas.js";
 import { esc, fmt0, fmtUF, fmtCLPc, fmtPct, srcLabel } from "./util.js";
 
-export const ESTADOS = [
-  ["interesa", "Me interesa"],
-  ["visitar", "Por visitar"],
-  ["visitada", "Visitada"],
-  ["descartada", "Descartada"],
-];
-const NOMBRE_ESTADO = Object.fromEntries(ESTADOS);
+import { ESTADOS, NOMBRE_ESTADO } from "./estados.js";
+export { ESTADOS };
 
 let abrir = () => {};
 let nombre = "";
@@ -86,7 +82,7 @@ export function renderMio() {
     </div>
 
     <div class="card">
-      <div class="card-head"><h3>Tus propiedades</h3><span class="muted">${fmt0(favs.length)} guardadas</span></div>
+      <div class="card-head"><h3>Tus propiedades</h3>${favs.length ? `<button class="link" id="mio-todas">Ver todas y comparar (${fmt0(favs.length)})</button>` : ""}</div>
       ${favs.length ? `
         <div class="mio-estados">${ESTADOS.map(([k, t]) =>
           `<button class="chip ${k === verEstado ? "on" : ""}" data-estado="${k}">${t} <span class="mio-cuenta">${porEstado[k].length}</span></button>`).join("")}</div>
@@ -107,6 +103,8 @@ export function renderMio() {
     if (state.filters.op === b.dataset.op) return;
     document.querySelector(`#f-op button[data-v="${b.dataset.op}"]`)?.click();
   }));
+  const todas = el.querySelector("#mio-todas");
+  if (todas) todas.onclick = () => abrirNotas();
   el.querySelector("#mio-limpiar").onclick = () => aplicar({ op: state.filters.op });
   el.querySelector("#mio-filtros").onclick = () => {
     const b = document.getElementById("btn-filters");
@@ -135,12 +133,7 @@ function propHTML({ id, f, l }) {
       <div class="opp-sub">El portal la retiró. ${f?.nota ? `Tu nota: <span translate="no">${esc(f.nota.slice(0, 90))}</span>` : ""}</div></div>
       ${selectEstado(id, f)}</div>`;
   }
-  const ahora = f?.mon ? precioEn(l, f.mon) : 0;
-  let cambio = "";
-  if (f?.precio && ahora > 0 && Math.abs(ahora / f.precio - 1) >= 0.005) {
-    const d = ahora / f.precio - 1;
-    cambio = `<span class="pill ${d < 0 ? "good" : "warn"}">${d < 0 ? "Bajó" : "Subió"} ${fmtPct(Math.abs(d), 1)} desde que la guardaste</span>`;
-  }
+  const cambio = cambioHTML(f, l);
   return `<div class="mio-prop" data-id="${esc(l.id)}">
     <div class="opp-img" style="${foto(l)}"></div>
     <div style="min-width:0">
@@ -153,7 +146,19 @@ function propHTML({ id, f, l }) {
   </div>`;
 }
 
-function selectEstado(id, f) {
+/** Cuánto cambió el precio desde que se guardó (null si no hay dato o casi no cambió) */
+export function cambioPrecio(f, l) {
+  const ahora = f?.mon && l ? precioEn(l, f.mon) : 0;
+  if (!f?.precio || !(ahora > 0)) return null;
+  const d = ahora / f.precio - 1;
+  return Math.abs(d) >= 0.005 ? d : null;
+}
+export function cambioHTML(f, l) {
+  const d = cambioPrecio(f, l);
+  return d == null ? "" : `<span class="pill ${d < 0 ? "good" : "warn"}">${d < 0 ? "Bajó" : "Subió"} ${fmtPct(Math.abs(d), 1)} desde que la guardaste</span>`;
+}
+
+export function selectEstado(id, f) {
   const e = f?.estado || "interesa";
   return `<select class="mio-sel" data-id="${esc(id)}" title="¿En qué vas con esta propiedad?">
     ${ESTADOS.map(([k, t]) => `<option value="${k}" ${k === e ? "selected" : ""}>${t}</option>`).join("")}</select>`;

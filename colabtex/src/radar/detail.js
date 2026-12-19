@@ -1,6 +1,7 @@
 import { state, toggleFav, ppm2, fairPpm2, emit } from "./state.js";
 import { notaDe, guardarNota, favDe, ponerEstado } from "./nube.js";
-import { ESTADOS } from "./mio.js";
+import { ESTADOS } from "./estados.js";
+import { enComparar, alternar, abrirComparador } from "./comparar.js";
 import { flyTo, clearHighlight, fmtDist } from "./map.js";
 import { POI_CATS } from "./poilayer.js";
 import { entornoHTML } from "./entorno.js";
@@ -10,6 +11,8 @@ import {
 } from "./util.js";
 
 const drawer = () => document.getElementById("drawer");
+let pintarCmpActual = null;           // el botón «⇄ Comparar» de la ficha abierta sigue a la barra y al comparador
+document.addEventListener("rd-comparar", () => pintarCmpActual?.());
 const LABELS = {
   oportunidad: ["Oportunidad destacada", "below"], "bajo mercado": ["Bajo mercado", "below"],
   "en mercado": ["En precio de mercado", ""], "sobre mercado": ["Sobre mercado", "above"],
@@ -63,6 +66,7 @@ function render(d) {
       <button class="btn btn-icon fav-btn ${fav ? "on" : ""}" id="d-fav" title="Guardar en favoritos">
         <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg>
       </button>
+      <button class="btn rd-cmp-btn ${enComparar(l.id) ? "on" : ""}" id="d-cmp" title="Comparar con otras (hasta 6)">${enComparar(l.id) ? "✓ Comparando" : "⇄ Comparar"}</button>
       ${l.url ? `<a class="btn btn-primary" href="${esc(l.url)}" target="_blank" rel="noopener">Ver en ${esc(srcLabel(l.src))} ↗</a>` : ""}
     </div>
     <div class="d-hero" style="${l.img ? `background-image:url('${esc(l.img)}'),var(--rd-sin-foto)` : ""}">
@@ -76,6 +80,7 @@ function render(d) {
         <textarea id="d-nota" maxlength="2000" rows="2" translate="no" placeholder="Por ejemplo: llamar el lunes, preguntar por los gastos comunes…"></textarea>
         <small class="muted" id="d-nota-est"></small>
       </div>
+      ${state.favs.size && !state.favs.has(l.id) ? `<button class="rd-cmp-favs" id="d-cmp-favs">⇄ Compárala con tus propiedades guardadas</button>` : ""}
       <div class="d-sub" translate="no">${esc([l.addr, l.barrio, l.comuna].filter(Boolean).join(" · "))}
         ${l.proj ? ' · <span class="pill">Proyecto · precio "desde"</span>' : ""}${l.demo ? ' · <span class="pill warn">DEMO</span>' : ""}</div>
       ${l.stale ? `<div class="health-box"><b>Sin confirmar.</b> No se ha vuelto a ver en el portal desde el ${fmtDate(l.confirmed)}: revisa que siga publicado antes de contar con él.</div>` : ""}
@@ -177,6 +182,12 @@ function render(d) {
     refreshFavFilter();
     setTimeout(() => { pintarEstado(); emit("map"); }, 400);      // «Mi espacio» se pone al día
   };
+  // comparar (comparar.js): agregar/quitar, o compararla de una con las favoritas
+  const bCmp = el.querySelector("#d-cmp");
+  const pintarCmp = pintarCmpActual = () => { bCmp.classList.toggle("on", enComparar(l.id)); bCmp.textContent = enComparar(l.id) ? "✓ Comparando" : "⇄ Comparar"; };
+  bCmp.onclick = () => { alternar(l.id); pintarCmp(); };
+  const bFavs = el.querySelector("#d-cmp-favs");
+  if (bFavs) bFavs.onclick = () => { if (!enComparar(l.id)) alternar(l.id); abrirComparador(); };
   // en qué va la persona con esta propiedad (se ve agrupado en «Mi espacio»)
   const pintarEstado = () => {
     const e = favDe(l.id)?.estado || "interesa";

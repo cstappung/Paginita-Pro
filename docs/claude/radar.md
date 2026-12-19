@@ -47,6 +47,15 @@ Leaflet map. Imported in December 2026 from the owner's standalone app
   stored when saved), «Vistas hace poco» (`recientes`, max 12). Filters
   follow the account (`filtros`, JSON, saved 1.5 s after the last change
   through `window.RADAR_FILTROS`; applied before `iniciar()`).
+- **«Mis propiedades»** (`notas.js`, ☆ in the top bar and «Ver todas y
+  comparar» in Mi espacio): card grid with photo, estado, nota, price
+  change, sort, and «Comparar» checkboxes. **Comparar** (`comparar.js`):
+  up to 6 (`MAX_COMPARAR`), list in localStorage `ri.comparar` (not the
+  account), floating bar `#rd-cmp-barra`, modal `#modal-cmp` built in JS
+  with green «best of the row»; the ficha has «⇄ Comparar» and, for a
+  non-saved listing, «Compárala con tus propiedades guardadas». Changes
+  broadcast the DOM event `rd-comparar`. `ESTADOS` lives in `estados.js`
+  (no import cycle: mio ⇄ notas import each other).
 - **Photos** are hotlinked from the portals (`img` is exported; only
   `seller`/`demo` are in `SKIP`), with `referrer` off and a house icon
   (`--rd-sin-foto`) under them when they fail. The cloud container blocks

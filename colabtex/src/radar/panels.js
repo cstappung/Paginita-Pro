@@ -4,6 +4,7 @@ import { setComunas, setLoc, applyFilters } from "./filters.js";
 import { fitTo, flyToLatLng, LENSES, currentLensKey } from "./map.js";
 import { hexKey } from "./hex.js";
 import { renderMio, initMio } from "./mio.js";
+import { initComparar } from "./comparar.js";
 import { chips, evolutionCard } from "./entorno.js";
 import {
   stats, median, isNum, esc, fmt0, fmt1, fmt2, fmtUF, fmtCLP, fmtCLPc, fmtPct, fmtPctSigned,
@@ -18,6 +19,7 @@ let comunaSort = { key: "med", dir: -1 };
 export function initPanels(openDetail) {
   openDetailFn = openDetail;
   initMio(openDetail);
+  initComparar(openDetail);
   document.querySelectorAll("#tabs button").forEach((b) => {
     b.onclick = () => {
       document.querySelectorAll("#tabs button").forEach((x) => x.classList.toggle("on", x === b));
