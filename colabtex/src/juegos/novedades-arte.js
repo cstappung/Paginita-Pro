@@ -882,38 +882,7 @@ function lienzo() {
   ${marca(28, 11, "#e50000", 0)}${marca(21, 14, "#02be01", -1.3)}${marca(14, 16, "#0083c7", -0.6)}`);
 }
 
-/* Radar Inmobiliario: un plano de calles con su mapa de calor, el barrido
-   del radar y casas marcadas que flotan (la mejor, con su puntaje). */
-function radar() {
-  const u = ++cuenta, az = azar(41);
-  const CX = 900, CY = 215;
-  let calles = "";
-  for (let i = 0; i < 14; i++) {
-    const x = 560 + i * 48 + r1(az() * 10), y = 10 + i * 32 + r1(az() * 8);
-    calles += `<path d="M${x} 0 L${r1(x + 40 + az() * 30)} 420" stroke="#2c4566" stroke-width="${i % 4 ? 3 : 7}"/>`;
-    calles += `<path d="M500 ${y} L1200 ${r1(y - 30 - az() * 20)}" stroke="#2c4566" stroke-width="${i % 5 ? 3 : 7}"/>`;
-  }
-  const calor = [[760, 150, 90, "#2fbf2f"], [980, 300, 110, "#f2e58f"], [1080, 120, 80, "#e8653f"], [860, 320, 70, "#4cb35a"], [700, 300, 60, "#f2e58f"]]
-    .map(([x, y, r, c]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" opacity=".32" filter="url(#rdb${u})"/>`).join("");
-  const casa = (x, y, c, n, d) => `<g class="ep-flota" style="animation-delay:${d}s">
-    <path d="M${x} ${y + 34} l-18 -22 a24 24 0 1 1 36 0 z" fill="${c}" stroke="#fff" stroke-width="3"/>
-    <path d="M${x - 10} ${y + 2} l10 -9 10 9 v11 h-20 z" fill="#fff"/>
-    ${n ? `<g><rect x="${x + 16}" y="${y - 34}" width="44" height="26" rx="13" fill="#fff"/><text x="${x + 38}" y="${y - 16}" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="16" font-weight="700" fill="${c}">${n}</text></g>` : ""}</g>`;
-  return SVG(`<defs>
-    <radialGradient id="rdf${u}" cx=".75" cy=".5" r=".8"><stop offset="0" stop-color="#1d3d66"/><stop offset="1" stop-color="#0a1424"/></radialGradient>
-    <filter id="rdb${u}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="28"/></filter>
-    <linearGradient id="rdh${u}" x1="0" x2="1"><stop offset="0" stop-color="#60a5fa" stop-opacity="0"/><stop offset="1" stop-color="#60a5fa" stop-opacity=".55"/></linearGradient>
-  </defs>
-  <rect width="1200" height="420" fill="url(#rdf${u})"/>
-  <g opacity=".9">${calles}</g>
-  ${calor}
-  <g fill="none" stroke="#60a5fa" stroke-opacity=".35" stroke-width="2"><circle cx="${CX}" cy="${CY}" r="80"/><circle cx="${CX}" cy="${CY}" r="160"/><circle cx="${CX}" cy="${CY}" r="240"/></g>
-  <g class="ep-patea" style="transform-origin:${CX}px ${CY}px"><path d="M${CX} ${CY} L${CX + 260} ${CY} A260 260 0 0 0 ${r1(CX + 260 * Math.cos(-0.6))} ${r1(CY + 260 * Math.sin(-0.6))} Z" fill="url(#rdh${u})"/></g>
-  ${casa(780, 140, "#0ca30c", 99, 0)}${casa(1010, 270, "#2a78d6", 0, -0.8)}${casa(860, 280, "#0ca30c", 0, -1.6)}${casa(1100, 160, "#d03b3a", 0, -0.4)}
-  ${estrellas(az, 12, 0, 520, 0, 420, "#9cc3f5")}`);
-}
-
-const ESCENAS = { radar, anio, lienzo, garabato, topo, basta, futbol, boxhead, memazo, prodefender, hero, mascotas, protiles, haxball, tulones, trigon, prodrop, fanal };
+const ESCENAS = { anio, lienzo, garabato, topo, basta, futbol, boxhead, memazo, prodefender, hero, mascotas, protiles, haxball, tulones, trigon, prodrop, fanal };
 
 /* La escena de una novedad, o "" si no tiene una propia (el banner pinta
    entonces un fondo del color del juego). */

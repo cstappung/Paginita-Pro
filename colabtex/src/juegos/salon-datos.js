@@ -340,8 +340,7 @@ export function sugiereNombreInvitado(azar = Math.random) {
    popularidad en el catálogo). Con cuenta y en el PC no cambia nada. Antes
    la primera diapositiva que veía un invitado en el teléfono era Pro
    BoxHead: multijugador, solo PC y con «Iniciar sesión y jugar». */
-/* `externa`: otra aplicación del sitio (el Radar) que pide su propia sesión al abrirla. */
-export const novedadPideCuenta = n => !n.externa && (!!n.cuenta || !(n.ruta && n.ruta.startsWith("#solo/") && rutaLibre(n.ruta.slice(6))));
+export const novedadPideCuenta = n => !!n.cuenta || !(n.ruta && n.ruta.startsWith("#solo/") && rutaLibre(n.ruta.slice(6)));
 const idSoloPc = id => !!id && enPc(id) && !enMovil(id);
 export const soloPc = e => !e.movil && !!e.pc;
 /* Las tarjetas anchas del salón: el destacado de cada grupo, el primero que
