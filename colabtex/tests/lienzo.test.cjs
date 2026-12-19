@@ -28,8 +28,12 @@ test('las claves son las de la regla',()=>{
  for(const [x,y] of [[0,0],[499,499],[10,207],[100,9]]){const k=L.clave(x,y);assert.ok(L.RE_CLAVE.test(k));assert.deepEqual(L.deClave(k),{x,y,i:y*500+x});}
  for(const k of ['500_0','01_1','-1_2','1_1_1','a_b','','1e2_3'])assert.equal(L.deClave(k),null,k);
  assert.equal(L.claveDe(207*500+10),'10_207');
- assert.equal(L.PALETA.length,16,'cuatro bits por píxel');
- assert.match(reglas.lienzo.$k.c['.validate'],/<= 15/);
+ assert.equal(L.PALETA.length,32);
+ assert.match(reglas.lienzo.$k.c['.validate'],/<= 31 /);
+ assert.match(reglas.lienzoHistoria.$h.c['.validate'],/<= 31 /);
+ assert.deepEqual(L.PALETA.slice(0,16),['#ffffff','#e4e4e4','#888888','#222222','#ffa7d1','#e50000','#e59500','#a06a42','#e5d900','#94e044','#02be01','#00d3dd','#0083c7','#0000ea','#cf6ee4','#820080'],'los 16 de siempre no se mueven: lo pintado se ve igual');
+ assert.deepEqual([...L.ORDEN].sort((a,b)=>a-b),[...Array(32).keys()],'la paleta muestra los 32, una vez cada uno');
+ assert.equal(new Set(L.PALETA).size,32);assert.equal(L.NOMBRES.length,32);
  assert.match(reglas.lienzoCupo.$uid.$s['.write'],/now - 60000\)/,'la regla espera un minuto');
  assert.equal(L.VENTANA_MS,60000);assert.equal(L.CUPO,5);
  const w=reglas.lienzo.$k['.write'];
@@ -45,17 +49,19 @@ test('la escritura junta píxel, firma y tiza',()=>{
  assert.match(reglas.lienzo.$k['.validate'],/lienzoHistoria/,'no se pinta sin dejar historial');
  assert.match(reglas.lienzoHistoria.$h['.write'],/!data\.exists\(\)/,'el historial no se reescribe');
  assert.deepEqual(L.leePixel('3_4',{c:7,t:5}),{i:2003,c:7,t:5});
- assert.equal(L.leePixel('3_4',{c:16,t:5}),null);
+ assert.equal(L.leePixel('3_4',{c:32,t:5}),null);assert.deepEqual(L.leePixel('3_4',{c:31,t:5}),{i:2003,c:31,t:5});
  assert.equal(L.leePixel('3_4',{c:2}),null);
  assert.equal(L.leePixel('x',{c:2,t:1}),null);
 });
 
 test('la copia guardada ida y vuelta',()=>{
  const c=new Uint8Array(500*500);
- for(let i=0;i<c.length;i+=997)c[i]=i%16;
- c[c.length-1]=15;
+ for(let i=0;i<c.length;i+=997)c[i]=i%32;
+ c[c.length-1]=31;
  const t=L.empaqueta(c);
- assert.ok(t.length<170000,'menos de 170 KB');
+ assert.ok(t.length<340000,'menos de 340 KB');
+ const malo=c.slice();malo[5]=32;assert.equal(L.desempaqueta(L.empaqueta(malo)),null,'un color que no existe invalida la copia');
+ assert.equal(L.desempaqueta(L.empaqueta(new Uint8Array(125000))),null,'la copia de 16 colores (medio byte) no se lee');
  assert.deepEqual(L.desempaqueta(t),c);
  assert.equal(L.desempaqueta('basura'),null);
  assert.equal(L.desempaqueta(''),null);

@@ -64,7 +64,7 @@ export const SOLOS = [
     ruta: "#lienzo", codigo: "colabtex/src/juegos/lienzo", ranking: false,
     lema: "Un lienzo de 500 × 500 píxeles que pinta todo el salón: cada uno pone 5 píxeles por minuto. Dibuja solo, ponte de acuerdo con otros o defiende tu rincón.",
     nota: "Cinco píxeles por minuto, cada uno con su propia espera. Toca un píxel para ver quién lo pintó. El lienzo también se ve en vivo en el salón.",
-    modos: ["16 colores", "5 píxeles por minuto", "Zum y pantalla completa", "Quién pintó cada píxel"] },
+    modos: ["32 colores", "5 píxeles por minuto", "Zum y pantalla completa", "Quién pintó cada píxel"] },
   { id: "minas", tipo: "club", nombre: "Mina Club", genero: "Estrategia", icono: "✦", alta: "2026-09-20",
     ruta: "#solo/minas", reglas: "minas", popular: "club-minas", ranking: true,
     lema: "Buscaminas en tres dificultades, con variante táctica y música que crece contigo.",

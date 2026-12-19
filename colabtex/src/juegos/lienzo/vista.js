@@ -12,7 +12,7 @@
    silenciar(v)} */
 import { escapeHtml } from "../../util.js";
 import {
-  LADO, PALETA, NOMBRES, clave, eligeTiza, tizas, falta, reloj, escritura,
+  LADO, PALETA, NOMBRES, ORDEN, clave, eligeTiza, tizas, falta, reloj, escritura,
   pixelEn, zum, encuadra, vistaEntera, VENTANA_MS
 } from "./datos.js";
 import { almacenLienzo, crearImagen } from "./almacen.js";
@@ -66,7 +66,7 @@ export function crearLienzo(ctx) {
       <footer class="jg-lz-pie">
         <p class="jg-lz-info" translate="no"></p>
         <div class="jg-lz-paleta" role="radiogroup" aria-label="Color">
-          ${PALETA.map((c, i) => `<button type="button" role="radio" data-c="${i}" style="--c:${c}" aria-label="${NOMBRES[i]}" title="${NOMBRES[i]}"></button>`).join("")}
+          ${ORDEN.map(i => [PALETA[i], i]).map(([c, i]) => `<button type="button" role="radio" data-c="${i}" style="--c:${c}" aria-label="${NOMBRES[i]}" title="${NOMBRES[i]}"></button>`).join("")}
         </div>
         <button class="btn jg-lz-pintar" type="button">Pintar</button>
       </footer>`;

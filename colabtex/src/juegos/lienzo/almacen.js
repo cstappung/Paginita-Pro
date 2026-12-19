@@ -4,7 +4,8 @@
    verlo en el salón no baja nada otra vez.
 
    **Qué se baja.** Los 250 000 píxeles se guardan en el navegador
-   (`localStorage` `jg.lienzo.v1`, cuatro bits por píxel, ≈167 KB) junto
+   (`localStorage` `jg.lienzo.v2`, un byte por píxel, ≈333 KB; la `v1`
+   de cuatro bits, de cuando había 16 colores, se borra y se baja entero) junto
    con la hora del último que llegó. Al volver solo se piden los pintados
    desde esa hora (`watchLienzo`, consulta por `t`): una visita de todos
    los días baja unos pocos kilobytes, y la primera, lo pintado hasta hoy.
@@ -15,7 +16,8 @@
    reenviara entera la consulta del principio. */
 import { LADO, empaqueta, desempaqueta, leePixel } from "./datos.js";
 
-const CLAVE = "jg.lienzo.v1";
+const CLAVE = "jg.lienzo.v2";
+try { localStorage.removeItem("jg.lienzo.v1"); } catch (e) { /* sin almacenamiento */ }
 const GUARDA_MS = 4000, DESCANSO_MS = 60 * 1000;
 
 let unico = null;
