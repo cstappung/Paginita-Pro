@@ -141,6 +141,8 @@ class PoliteSession:
         self.should_stop = should_stop or (lambda: False)
         self.requests_made = 0
         self._tl = threading.local()
+        # reintentos máximos por sitio (netloc): 1 para un portal que en la corrida anterior nos bloqueó
+        self.reintentos: dict[str, int] = {}
 
     def _host(self, url: str) -> tuple[str, _Host]:
         p = urlparse(url)
@@ -208,6 +210,7 @@ class PoliteSession:
         y el ritmo. Si el sitio pide verificación NO se intenta pasarla."""
         if self.should_stop():
             raise StopRequested()
+        retries = min(retries, self.reintentos.get(urlparse(url).netloc, retries))
         hops = 0
         attempt = 0
         while True:
@@ -320,6 +323,13 @@ class BaseScraper:
     """Interfaz para agregar nuevas fuentes (TocToc, Yapo, ChilePropiedades, etc.)."""
 
     source: str = "base"
+    base: str = ""           # dirección del sitio (https://…), para reconocer su host
+    # True si la última search() leyó el listado ENTERO (sin tope ni corte): lo que no apareció ya no
+    # está publicado. Solo lo marcan los portales que pueden saberlo con certeza.
+    ultima_completa: bool = False
+    # True si inspect() sin verify ni fichas opcionales no consulta al portal (solo ubica la dirección
+    # en OpenStreetMap): el pipeline puede hacerlo en otro hilo sin frenar la lectura del portal
+    ficha_sin_portal: bool = False
     # True si el listado ya trae coordenadas y la ficha solo agrega detalles secundarios
     details_optional: bool = False
     # False si la fuente no distingue proyectos nuevos (se omite el segmento "proyectos")
@@ -334,6 +344,8 @@ class BaseScraper:
 
     def search(self, operation: str, ptype: str, comuna_slug: str, max_pages: int,
                on_page: Any = None, segment: str = "todas") -> Iterator[Listing]:
+        """Avisos de la búsqueda. Tras cada página llama on_page(url=, page=, new=, total=); si
+        devuelve False no se pide la página siguiente (la diaria corta al toparse con conocidos)."""
         raise NotImplementedError
 
     def inspect(self, listing: dict[str, Any], verify: bool = False) -> tuple[str, dict[str, Any]]:

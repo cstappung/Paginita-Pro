@@ -31,11 +31,15 @@ def set_config(enabled: bool, hour: int) -> dict[str, Any]:
 
 
 def payload() -> dict[str, Any]:
-    """Pasada liviana por todas las comunas: novedades, cambios de precio y avisos dados de baja."""
+    """Pasada liviana por todas las comunas: novedades, cambios de precio y avisos dados de baja.
+    Evita consultas que no traen nada (ver el encabezado de pipeline.py): corta al toparse con avisos
+    conocidos, revisa cada 4 días las búsquedas quietas, da de baja por ausencia los listados leídos
+    enteros (por eso basta comprobar 100 avisos uno a uno por portal) y ubica en otro hilo."""
     return dict(comunas=[c.slug for c in COMUNAS], operaciones=["venta", "arriendo"],
                 tipos=["departamento", "casa"], segmentos=["usadas"], max_pages=1,
                 source=["toctoc", "yapo", "portalinmobiliario", "chilepropiedades"], fetch_details=True, max_details=1500,
-                skip_hours=18, verify=400, auto=True)
+                skip_hours=18, verify=100, auto=True,
+                parar_en_conocidos=True, quietas_dias=4, baja_por_ausencia=True, geo_aparte=True)
 
 
 def last_slot(now: datetime, hour: int) -> datetime:
