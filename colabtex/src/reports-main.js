@@ -10,7 +10,8 @@
    el informe mientras una tercera reporta algo tienen que verlo
    aparecer, igual que en el resto del sitio.
    ============================================================ */
-import { watchAuth, loginGoogle, logout } from "./firebase.js";
+import { watchAuth, logout } from "./firebase.js";
+import { iniciarSesion, esCancelado } from "./inicio-sesion.js";
 import * as rep from "./fb-reports.js";
 import { escapeHtml, timeAgo, colorForUid } from "./util.js";
 import { APPS, TIPOS, aMarkdown, aJson, descargar, nombreArchivo } from "./reports.js";
@@ -197,7 +198,8 @@ function exportar(formato) {
 
 /* ---------- arranque ---------- */
 function wire() {
-  $("btnLogin").onclick = () => loginGoogle().catch(e => {
+  $("btnLogin").onclick = () => iniciarSesion().catch(e => {
+    if (esCancelado(e)) return;
     $("loginError").textContent = "No se pudo iniciar sesión: " + (e.code || e.message);
   });
   $("btnLogout").onclick = () => logout();

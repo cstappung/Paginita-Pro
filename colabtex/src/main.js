@@ -17,7 +17,8 @@ import { searchKeymap, highlightSelectionMatches } from "@codemirror/search";
 import { StreamLanguage, syntaxHighlighting, bracketMatching } from "@codemirror/language";
 import { stex } from "@codemirror/legacy-modes/mode/stex";
 
-import { watchAuth, loginGoogle, logout, auth } from "./firebase.js";
+import { watchAuth, logout, auth } from "./firebase.js";
+import { iniciarSesion, esCancelado } from "./inicio-sesion.js";
 import * as fb from "./fb-api.js";
 import { RtdbProvider } from "./y-rtdb.js";
 import { colorForUid, colorLight, timeAgo, escapeHtml, minimalDiff } from "./util.js";
@@ -188,9 +189,10 @@ function showLogin() {
 async function doLogin() {
   $("loginError").textContent = "";
   try {
-    await loginGoogle();
+    await iniciarSesion();
     // watchAuth se encarga del resto
   } catch (e) {
+    if (esCancelado(e)) return;
     $("loginError").textContent = "No se pudo iniciar sesión: " + (e.code || e.message);
   }
 }
@@ -2831,7 +2833,7 @@ async function invite() {
   const mail = div.querySelector('[data-act="mail"]');
   if (mail) mail.onclick = () => {
     const subject = encodeURIComponent(`Invitación a colaborar: ${state.project.title}`);
-    const body = encodeURIComponent(`Hola,\n\n${state.user.name} te ha invitado a colaborar en el proyecto "${state.project.title}" en ColabTeX.\n\nAbre este enlace para unirte (inicia sesión con Google):\n${link}\n`);
+    const body = encodeURIComponent(`Hola,\n\n${state.user.name} te ha invitado a colaborar en el proyecto "${state.project.title}" en ColabTeX.\n\nAbre este enlace para unirte (inicia sesión con tu cuenta):\n${link}\n`);
     window.open(`mailto:${email}?subject=${subject}&body=${body}`);
   };
   list.prepend(div);

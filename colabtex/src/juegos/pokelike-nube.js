@@ -8,7 +8,8 @@
    Pokédex de la cuenta no es un récord (no paga ni entra en la
    clasificación), así que vive aquí en vez de en un cartero de la página.
    Si algún día da monedas o logros, se muda a un cartero. */
-import { db, watchAuth, loginGoogle, logout } from "../firebase.js";
+import { db, watchAuth, logout } from "../firebase.js";
+import { iniciarSesion } from "../inicio-sesion.js";
 import { ref, get, runTransaction } from "firebase/database";
 
 const api = {
@@ -20,7 +21,7 @@ const api = {
     try { nick = (await get(ref(db, `users/${u.uid}/perfil/nick`))).val(); } catch (_) { /* sin perfil o sin permiso */ }
     cb({ uid: u.uid, nombre: (typeof nick === "string" && nick.trim()) || u.displayName || "tu cuenta", nick: typeof nick === "string" ? nick.trim() : null });
   }),
-  entrar: () => loginGoogle().catch(err => console.warn("Pokelike: no se pudo iniciar sesión", err)),
+  entrar: () => iniciarSesion().catch(err => console.warn("Pokelike: no se pudo iniciar sesión", err)),
   salir: () => logout(),
   /* Junta la copia local con la de la cuenta en una transacción, así dos
      dispositivos a la vez no se pisan. Si la cuenta ya tiene todo, no escribe. */
