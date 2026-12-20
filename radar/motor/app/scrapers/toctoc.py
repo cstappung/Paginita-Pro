@@ -128,6 +128,7 @@ def parse_description(text: str | None, now: datetime) -> tuple[dict[str, Any], 
 class TocTocScraper(BaseScraper):
     source = "toctoc"
     details_optional = True
+    base = BASE
 
     def __init__(self, session):
         super().__init__(session)
@@ -155,6 +156,8 @@ class TocTocScraper(BaseScraper):
         url = self.search_url(operation, ptype, comuna_slug)
         cached = url in self._page_cache
         results, total = self._results(url)
+        # el bloque trae todo lo que hay si el portal informa a lo más esos avisos (hasta 260)
+        self.ultima_completa = not cached and total is not None and len(results) >= total
         comuna = COMUNAS_BY_SLUG.get(comuna_slug)
         now = datetime.now(timezone.utc)
         n = 0

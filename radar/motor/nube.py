@@ -10,6 +10,8 @@ Una actualización:
      original de la app, con su carpeta data/), o parte de cero;
   2. corre la actualización diaria de la app original (scheduler.payload(): los 4 portales, todas las comunas,
      respetando robots.txt y las pausas entre pedidos) y refresca las fuentes públicas vencidas;
+     Después junta la foto más nueva que subió el ayudante de la casa (radar/ayudante/: Portal Inmobiliario
+     y Yapo, que rechazan a los servidores) desde radar/aportes/;
   3. exporta los avisos analizados (exportar.build(solo_datos=True)) y los sube comprimidos a
      radar/datos/<version>/; luego cambia radar/estado/version, y así todos los navegadores ven los nuevos;
   4. guarda el estado nuevo y borra las versiones viejas.
@@ -35,7 +37,7 @@ import tempfile
 import threading
 import time
 import zipfile
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 log = logging.getLogger("radar.nube")
@@ -181,6 +183,169 @@ def borrar_viejas(bucket, actual: str) -> None:
                 b.delete()
 
 
+# ---------------------------------------------------------------- aportes del ayudante de la casa
+# Portal Inmobiliario y Yapo rechazan a los servidores (GitHub incluido) pero no a una casa: radar/ayudante/ corre
+# en una máquina de la casa de la dueña y sube una foto de sus avisos de esos dos portales a radar/aportes/. Su
+# clave solo puede crear archivos, así que lo que llega se valida entero antes de tocar la base: solo esos dos
+# portales, columnas conocidas, tipos simples, enlaces a los propios portales.
+APORTES = "radar/aportes/"
+APORTE_FUENTES = {"portalinmobiliario": ("https://www.portalinmobiliario.com/", "https://portalinmobiliario.com/"),
+                  "yapo": ("https://www.yapo.cl/", "https://yapo.cl/")}
+APORTE_VIGENTE_H = 36           # más viejo que esto ya no cuenta como «el portal está al día»
+APORTE_MAX_BYTES = 80 * 1024 * 1024
+APORTE_TEXTO = {"id", "source", "ext_id", "url", "title", "operation", "ptype", "comuna", "barrio", "address",
+                "price_currency", "orientation", "seller", "image", "published_text", "published_est", "first_seen",
+                "last_seen", "detail_fetched_at", "extra", "checked_at", "inactive_at", "inactive_reason"}
+APORTE_NUMERO = {"is_project", "lat", "lng", "price_value", "area_util", "area_total", "area_terraza", "dorms",
+                 "baths", "parking", "storage", "age_years", "gastos_comunes_clp", "floor", "portal_discount_pct",
+                 "active"}
+APORTE_ESTADO = ("active", "inactive_at", "inactive_reason", "checked_at")   # se copian aunque vengan vacíos
+
+
+def aviso_valido(a) -> dict | None:
+    """El aviso limpio, o None si algo no calza (se descarta solo ese aviso)."""
+    if not isinstance(a, dict):
+        return None
+    fuente = a.get("source")
+    if fuente not in APORTE_FUENTES or not isinstance(a.get("id"), str) or not a["id"].startswith(fuente + ":"):
+        return None
+    if a.get("operation") not in ("venta", "arriendo") or not isinstance(a.get("ptype"), str):
+        return None
+    limpio = {}
+    for k, v in a.items():
+        if v is None:
+            limpio[k] = None
+        elif k in APORTE_TEXTO:
+            if not isinstance(v, str) or len(v) > (20000 if k == "extra" else 2000):
+                return None
+            limpio[k] = v
+        elif k in APORTE_NUMERO:
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or v != v or abs(v) > 1e12:
+                return None
+            limpio[k] = v
+        # el resto (is_demo, columnas desconocidas) se ignora
+    if limpio.get("url") and not limpio["url"].startswith(APORTE_FUENTES[fuente]):
+        return None
+    if limpio.get("image") and not limpio["image"].startswith("https://"):
+        limpio["image"] = None
+    if not limpio.get("last_seen"):
+        return None
+    limpio["is_demo"] = 0
+    if limpio.get("active") == 1:                # vigente: no puede quedar marcado como dado de baja
+        limpio["inactive_at"] = limpio["inactive_reason"] = None
+    return limpio
+
+
+def juntar_aporte(conn, datos: dict) -> dict:
+    """Mete la foto del ayudante en la base. Un aviso que ya está se actualiza solo con información más nueva
+    (visto o comprobado después); la primera vez que se vio queda la más antigua; el historial de precios se suma.
+    Devuelve {"avisos", "nuevos", "actualizados", "descartados"}."""
+    if not isinstance(datos, dict) or datos.get("formato") != 1 or not isinstance(datos.get("avisos"), list):
+        raise ValueError("El aporte no tiene el formato esperado")
+    cols_db = {r[1] for r in conn.execute("PRAGMA table_info(listings)")}
+    cuenta = {"avisos": 0, "nuevos": 0, "actualizados": 0, "descartados": 0}
+    validos = set()
+    for crudo in datos["avisos"]:
+        a = aviso_valido(crudo)
+        if a is None:
+            cuenta["descartados"] += 1
+            continue
+        a = {k: v for k, v in a.items() if k in cols_db}
+        cuenta["avisos"] += 1
+        validos.add(a["id"])
+        prev = conn.execute("SELECT first_seen, last_seen, checked_at FROM listings WHERE id=?", (a["id"],)).fetchone()
+        if prev is None:
+            cols = list(a)
+            conn.execute(f"INSERT INTO listings({','.join(cols)}) VALUES({','.join('?' * len(cols))})",
+                         [a[c] for c in cols])
+            cuenta["nuevos"] += 1
+            continue
+        p_first, p_last, p_checked = prev[0], prev[1], prev[2]
+        mas_nuevo = a["last_seen"] > (p_last or "") or (a.get("checked_at") or "") > (p_checked or "")
+        if not mas_nuevo:
+            continue
+        cambios = {k: v for k, v in a.items() if k != "id" and (v is not None or k in APORTE_ESTADO)}
+        if p_first and (not a.get("first_seen") or p_first < a["first_seen"]):
+            cambios["first_seen"] = p_first
+        if (p_last or "") > a["last_seen"]:
+            cambios["last_seen"] = p_last
+        conn.execute(f"UPDATE listings SET {','.join(f'{k}=?' for k in cambios)} WHERE id=?",
+                     list(cambios.values()) + [a["id"]])
+        cuenta["actualizados"] += 1
+    for h in datos.get("historial") or []:
+        if (isinstance(h, list) and len(h) == 4 and h[0] in validos and isinstance(h[1], str)
+                and isinstance(h[2], (int, float)) and not isinstance(h[2], bool) and (h[3] is None or isinstance(h[3], str))):
+            conn.execute("INSERT OR IGNORE INTO price_history(listing_id, seen_at, price_value, price_currency) "
+                         "VALUES(?,?,?,?)", h)
+    conn.commit()
+    return cuenta
+
+
+def aporte_reciente(bucket) -> tuple[dict | None, object | None]:
+    """La foto más nueva de radar/aportes/ (y su blob). Borra las anteriores y los archivos de prueba."""
+    blobs = list(bucket.list_blobs(prefix=APORTES))
+    fotos = sorted((b for b in blobs if b.name.endswith(".json.gz")), key=lambda b: b.name)
+    ultima = fotos[-1] if fotos else None
+    for b in blobs:
+        if b is not ultima:
+            try:
+                b.delete()
+            except Exception as exc:  # noqa: BLE001
+                log.warning("No se pudo borrar %s: %s", b.name, exc)
+    if ultima is None or (ultima.size or 0) > APORTE_MAX_BYTES:
+        return None, None
+    crudo = ultima.download_as_bytes()
+    try:
+        crudo = gzip.decompress(crudo)       # sin Content-Encoding llega tal cual se subió
+    except OSError:
+        pass
+    if len(crudo) > 6 * APORTE_MAX_BYTES:
+        return None, None
+    return json.loads(crudo.decode("utf-8")), ultima
+
+
+def aporte_al_dia(datos: dict | None, ahora: datetime) -> dict:
+    """{fuente: estado} de los portales que el ayudante leyó bien hace menos de APORTE_VIGENTE_H horas."""
+    if not datos:
+        return {}
+    try:
+        gen = datetime.fromisoformat(str(datos.get("generado")))
+    except ValueError:
+        return {}
+    if gen.tzinfo is None or ahora - gen > timedelta(hours=APORTE_VIGENTE_H):
+        return {}
+    return {f: s for f, s in (datos.get("fuentes") or {}).items()
+            if f in APORTE_FUENTES and isinstance(s, dict) and s.get("status") not in ("error", "blocked", None)}
+
+
+def juntar_aportes(bucket, db_path: Path) -> dict:
+    """Junta la foto más nueva si no se había juntado ya. Devuelve los portales que el ayudante tiene al día."""
+    import sqlite3
+    try:
+        datos, blob = aporte_reciente(bucket)
+    except Exception as exc:  # noqa: BLE001 - un aporte malo no debe tumbar la actualización
+        log.warning("No se pudo leer el aporte del ayudante: %s", exc)
+        return {}
+    if datos is None:
+        return {}
+    conn = sqlite3.connect(str(db_path), timeout=30)
+    try:
+        fila = conn.execute("SELECT value FROM meta WHERE key='aporte_juntado'").fetchone()
+        if fila and json.loads(fila[0]) == blob.name:
+            log.info("El aporte %s ya estaba en la base", blob.name)
+        else:
+            cuenta = juntar_aporte(conn, datos)
+            conn.execute("INSERT OR REPLACE INTO meta(key, value) VALUES('aporte_juntado', ?)", (json.dumps(blob.name),))
+            conn.commit()
+            log.info("Aporte del ayudante %s: %s", blob.name, cuenta)
+    except Exception as exc:  # noqa: BLE001
+        log.warning("No se pudo juntar el aporte del ayudante: %s", exc)
+        return {}
+    finally:
+        conn.close()
+    return aporte_al_dia(datos, datetime.now(timezone.utc))
+
+
 # ---------------------------------------------------------------- la corrida
 def admins_de_la_base() -> set[str]:
     try:
@@ -231,6 +396,11 @@ def actualizar(est: Estado, bucket, data: Path) -> None:
     contadores = res.get("counters") or {}
     fuentes = res.get("sources") or {}
 
+    est.poner("publicando", "Juntando lo que leyó el ayudante de la casa", 0.91)
+    al_dia = juntar_aportes(bucket, data / "inmuebles.db")
+    from app import analysis
+    analysis.invalidate()                      # lo calculado al cerrar la lectura no tiene lo recién juntado
+
     est.poner("publicando", "Calculando precios de mercado y publicando", 0.92)
     with tempfile.TemporaryDirectory() as tmp:
         exportar.build(out=Path(tmp), solo_datos=True)
@@ -244,6 +414,8 @@ def actualizar(est: Estado, bucket, data: Path) -> None:
     for f in PORTALES:
         s = fuentes.get(f) or {}
         portales[f] = {"avisos": int(por_fuente.get(f, 0)), "ok": s.get("status") not in ("error", "blocked")}
+        if f in al_dia:                        # lo leyó bien el ayudante de la casa (radar/ayudante/)
+            portales[f].update(ok=True, casa=True)
     est.cerrar(True, version=version, generado=meta.get("generated_at"), avisos=(meta.get("counts") or {}).get("total"),
                portales=portales, nuevos=int(contadores.get("nuevos", 0)), mensaje="Lista", avance=1)
     subir_estado(bucket, data)
