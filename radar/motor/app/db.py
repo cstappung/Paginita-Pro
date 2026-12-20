@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Iterable
 
 from .config import DB_PATH
@@ -132,6 +132,21 @@ CREATE TABLE IF NOT EXISTS favorites (
     cur        TEXT
 );
 
+-- qué trajo cada búsqueda en cada corrida (para medir cuáles rinden y ajustar la diaria)
+CREATE TABLE IF NOT EXISTS scrape_log (
+    run_id      INTEGER,
+    at          TEXT,
+    source      TEXT, comuna TEXT, operation TEXT, ptype TEXT, segment TEXT,
+    paginas     INTEGER,
+    avisos      INTEGER,
+    nuevos      INTEGER,
+    por_pagina  TEXT,                            -- JSON: nuevos de cada página, en orden
+    total_portal INTEGER,
+    segundos    REAL,
+    fin         TEXT                             -- completa | conocidos | tope | falla | quieta
+);
+CREATE INDEX IF NOT EXISTS ix_scrape_log_at ON scrape_log(at);
+
 CREATE TABLE IF NOT EXISTS scrape_runs (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     started_at TEXT,
@@ -189,6 +204,8 @@ def init_db() -> None:
         _add_column(conn, "listings", "inactive_at", "TEXT")       # cuándo se detectó la baja
         _add_column(conn, "listings", "inactive_reason", "TEXT")
         _add_column(conn, "scrape_combos", "status", "TEXT")       # ok | parcial (NULL = ok, anterior)
+        # veces seguidas que el aviso faltó en un listado leído entero (a la segunda se da de baja)
+        _add_column(conn, "listings", "ausencias", "INTEGER DEFAULT 0")
         # sin "www." cada ficha de Portal Inmobiliario costaba una redirección extra
         conn.execute("UPDATE listings SET url=REPLACE(url, 'https://portalinmobiliario.com/', "
                      "'https://www.portalinmobiliario.com/') WHERE source='portalinmobiliario' "
@@ -258,6 +275,7 @@ def upsert_listing(conn: sqlite3.Connection, data: dict[str, Any]) -> str:
         # volvió a aparecer en el portal: deja de estar dado de baja
         conn.execute("UPDATE listings SET inactive_at=NULL, inactive_reason=NULL "
                      "WHERE id=? AND inactive_at IS NOT NULL", (data["id"],))
+        conn.execute("UPDATE listings SET ausencias=0 WHERE id=? AND ausencias>0", (data["id"],))
 
     if data.get("price_value") is not None and status in ("new", "price_change"):
         conn.execute(
@@ -369,6 +387,65 @@ def save_combo(conn: sqlite3.Connection, source: str, comuna: str, operation: st
         "last_at=excluded.last_at, pages=excluded.pages, avisos=excluded.avisos, nuevos=excluded.nuevos, status=excluded.status, "
         "total_portal=COALESCE(excluded.total_portal, scrape_combos.total_portal)",
         (source, comuna, operation, ptype, segment, now_iso(), pages, avisos, nuevos, total_portal, status))
+
+
+def known_ids(ids: list[str]) -> set[str]:
+    """Cuáles de estos avisos ya están en la base (activos o no)."""
+    out: set[str] = set()
+    with session() as conn:
+        for i in range(0, len(ids), 500):
+            chunk = ids[i:i + 500]
+            out |= {r[0] for r in conn.execute(
+                f"SELECT id FROM listings WHERE id IN ({','.join('?' * len(chunk))})", chunk)}
+    return out
+
+
+def busquedas_con_movimiento(source: str, desde: str, minimo: int = 2) -> set[tuple[str, str, str]]:
+    """(comuna, operación, tipo) de esta fuente con al menos `minimo` avisos nuevos (sin proyectos)
+    desde `desde`. Las que no están son "quietas": la diaria las revisa cada pocos días."""
+    with session() as conn:
+        return {(r[0], r[1], r[2]) for r in conn.execute(
+            "SELECT comuna, operation, ptype FROM listings WHERE source=? AND is_demo=0 AND is_project=0 "
+            "AND first_seen>=? GROUP BY comuna, operation, ptype HAVING COUNT(*)>=?", (source, desde, minimo))}
+
+
+def registrar_ausencias(conn: sqlite3.Connection, source: str, comuna: str, operation: str, ptype: str,
+                        project: bool, vistos: list[str], max_frac: float = 0.5) -> list[str] | None:
+    """Tras leer un listado ENTERO: los avisos activos de esa búsqueda que no aparecieron suman una
+    ausencia; a la segunda seguida se dan de baja. Devuelve los dados de baja, o None si faltan
+    demasiados (más de `max_frac`): eso huele a cambio del portal y no se toca nada."""
+    rows = conn.execute(
+        "SELECT id, COALESCE(ausencias, 0) a FROM listings WHERE active=1 AND is_demo=0 AND source=? AND comuna=? "
+        "AND operation=? AND ptype=? AND is_project=?",
+        (source, comuna, operation, ptype, int(project))).fetchall()
+    visto = set(vistos)
+    faltan = [r for r in rows if r["id"] not in visto]
+    if len(faltan) > 5 and len(faltan) > max_frac * len(rows):
+        return None
+    bajas = []
+    for r in faltan:
+        if r["a"] + 1 >= 2:
+            mark_inactive(conn, r["id"], "no aparece en el listado completo del portal")
+            conn.execute("UPDATE listings SET ausencias=0 WHERE id=?", (r["id"],))
+            bajas.append(r["id"])
+        else:
+            conn.execute("UPDATE listings SET ausencias=? WHERE id=?", (r["a"] + 1, r["id"]))
+    return bajas
+
+
+def save_log(conn: sqlite3.Connection, run_id: int | None, source: str, comuna: str, operation: str, ptype: str,
+             segment: str, paginas: int, avisos: int, nuevos: int, por_pagina: list[int],
+             total_portal: int | None, segundos: float, fin: str) -> None:
+    conn.execute("INSERT INTO scrape_log(run_id, at, source, comuna, operation, ptype, segment, paginas, avisos, "
+                 "nuevos, por_pagina, total_portal, segundos, fin) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                 (run_id, now_iso(), source, comuna, operation, ptype, segment, paginas, avisos, nuevos,
+                  json.dumps(por_pagina), total_portal, round(segundos, 1), fin))
+
+
+def prune_log(days: int = 90) -> None:
+    with session() as conn:
+        conn.execute("DELETE FROM scrape_log WHERE at < ?",
+                     ((datetime.now(timezone.utc) - timedelta(days=days)).isoformat(),))
 
 
 def all_combos() -> list[dict[str, Any]]:

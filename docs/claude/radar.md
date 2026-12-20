@@ -80,6 +80,19 @@ robots.txt, polite delays — never speed it up or make it per-visitor) →
 written every minute. `decidir()` is pure and tested
 (`radar/motor/tests/test_nube.py`).
 
+- **The daily payload avoids useless requests** (Dec 2026, measured: ChilePropiedades was 42 of
+  48 min). Options of `run_scrape`, all off by default so the original app's manual runs keep
+  their behaviour: `parar_en_conocidos` (stop paging once half a page was already in the base;
+  lists of ≤ `LISTADO_CHICO` = 40 are read whole anyway), `quietas_dias=4` (searches with < 2
+  `first_seen` in 14 days are skipped if checked < 4 days ago), `baja_por_ausencia` (only when the
+  scraper sets `ultima_completa`: CP reached its total, TocToc's block holds the portal's total;
+  2nd absence in a row → inactive, column `listings.ausencias`; > 50 % missing → touch nothing),
+  `geo_aparte` (CP's `ficha_sin_portal`: Nominatim in its own thread `_ColaGeo`, deduped, joined
+  before analysis), `verify` 400 → 100. A source whose `source_health` was `bloqueado` gets one
+  try (`max_failed=1`, `http.reintentos[host]=1`). `on_page` returning `False` stops paging in
+  every scraper. Every search is logged in `scrape_log` (pages, `por_pagina` new per page, `fin`:
+  completa | conocidos | tope | falla | quieta; pruned at 90 days) and the GitHub log shows
+  «página N → X avisos, Y nuevos»: use them to re-tune. Tests: `tests/test_diaria.py`.
 - Engine changes vs the original: `exportar.build(solo_datos=)`, and
   `server.py` mounts `web/` only if it exists (there is no `web/` here).
   `tests/test_exportar.py` lost the full-page test for the same reason.

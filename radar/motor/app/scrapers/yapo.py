@@ -101,6 +101,7 @@ def _money(v: Any) -> float | None:
 
 class YapoScraper(BaseScraper):
     source = "yapo"
+    base = BASE
     details_optional = True   # el listado ya trae coordenadas
     supports_projects = False
     # La ficha trae el mismo objeto que el listado: si un aviso no trae coordenadas en el
@@ -143,8 +144,8 @@ class YapoScraper(BaseScraper):
                 seen.add(lst.ext_id)
                 new += 1
                 yield lst
-            if on_page:
-                on_page(url=url, page=page - 1, new=new, total=total)
+            if on_page and on_page(url=url, page=page - 1, new=new, total=total) is False:
+                break
             if new == 0 or (total_pages is not None and page >= total_pages):
                 break
 
