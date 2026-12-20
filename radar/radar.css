@@ -166,3 +166,13 @@ button.badge.foto { border: 0; cursor: pointer; font: inherit; font-size: 11px; 
   .cmp-tabla th[scope="row"], .cmp-tabla thead th:first-child { min-width: 92px; width: 92px; font-size: 11.5px; }
   .rd-cmp-barra { bottom: 12px; gap: 8px; }
 }
+
+/* puerta «Todavía no hay datos»: un admin sube el zip original */
+.rd-semilla { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.rd-semilla h2 { font-size: 15px; margin: 0; }
+.rd-semilla h2 small { font-weight: 400; color: var(--ink-3); }
+.rd-semilla p { font-size: 13px; }
+.rd-semilla label.btn { align-self: flex-start; cursor: pointer; }
+.rd-semilla .rd-off { pointer-events: none; opacity: .5; }
+.rd-semilla-barra { height: 8px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
+.rd-semilla-barra i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
