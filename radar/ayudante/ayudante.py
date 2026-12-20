@@ -17,7 +17,8 @@ Uso:  ayudante.py            se queda corriendo (lo lanza systemd) y actualiza c
       ayudante.py --probar   prueba si los portales responden a esta conexión y si la clave sube archivos
       ayudante.py --estado   muestra la última corrida
 Variables (las pone el servicio): RADAR_AYUDANTE_DIR (datos; /var/lib/radar-ayudante), RADAR_AYUDANTE_CLAVE
-(clave.json), RADAR_AYUDANTE_HORA (hora de Chile, 0-23), RADAR_BUCKET.
+(clave.json), RADAR_AYUDANTE_HORA (hora de Chile, 0-23), RADAR_AYUDANTE_FUENTES (yapo,portalinmobiliario),
+RADAR_AYUDANTE_RED (ipv4 | auto), RADAR_ESPERA (segundos de espera por página, 90), RADAR_BUCKET.
 """
 from __future__ import annotations
 
@@ -49,7 +50,18 @@ CLAVE = Path(os.environ.get("RADAR_AYUDANTE_CLAVE") or "/etc/radar-ayudante/clav
 BUCKET = os.environ.get("RADAR_BUCKET") or "mi-pagina-pro.firebasestorage.app"
 HORA = int(os.environ.get("RADAR_AYUDANTE_HORA") or 2)
 APORTES = "radar/aportes/"
-FUENTES = ["portalinmobiliario", "yapo"]
+FUENTES = [f.strip() for f in (os.environ.get("RADAR_AYUDANTE_FUENTES") or "portalinmobiliario,yapo").split(",")
+           if f.strip() in ("portalinmobiliario", "yapo")] or ["portalinmobiliario", "yapo"]
+# Por defecto sale solo por IPv4, como un computador de la casa: en una máquina con IPv6 Python lo prefiere, y por
+# esa vía Yapo se quedaba sin responder y Portal Inmobiliario pedía verificación (curl, que elige la vía que
+# responde, sí llegaba). RADAR_AYUDANTE_RED=auto deja que el sistema elija.
+RED = (os.environ.get("RADAR_AYUDANTE_RED") or "ipv4").lower()
+
+
+def solo_ipv4() -> None:
+    if RED == "ipv4":
+        import urllib3.util.connection as conexion
+        conexion.HAS_IPV6 = False          # requests/urllib3 piden al sistema solo direcciones IPv4
 REINTENTO_H = 3          # tras una corrida fallida
 REVISAR_CADA_S = 600     # cada cuánto mira si toca
 FORMATO = 1
@@ -97,6 +109,8 @@ def guardar_estado(**cambios) -> dict:
 def cargar_motor():
     """El motor (radar/motor/app) viaja junto a este archivo en el zip (motor/app) o se usa el del repo."""
     os.environ["RADAR_DATA"] = str(DATA)       # antes de importar: config.py lo lee al cargarse
+    solo_ipv4()
+    os.environ.setdefault("RADAR_ESPERA", "90")  # Yapo puede tardar más de 25 s en responder (scrapers/base.py)
     DATA.mkdir(parents=True, exist_ok=True)
     for cand in (AQUI / "motor", AQUI.parent / "motor"):
         if (cand / "app").is_dir():
@@ -165,14 +179,18 @@ def probar() -> int:
     _, pipeline, _ = cargar_motor()
     from app.scrapers import SCRAPERS, PoliteSession
     http = PoliteSession()
+    print(f"Saliendo a internet por: {'solo IPv4' if RED == 'ipv4' else 'lo que elija el sistema'}")
     bien = True
     for f in FUENTES:
         sc = SCRAPERS[f]
         url = sc.search_url("venta", "departamento", "nunoa", 0 if f == "portalinmobiliario" else 1)
-        pag = http.fetch(url, retries=1)
+        t0 = time.monotonic()
+        pag = http.fetch(url, retries=2)
+        seg = time.monotonic() - t0
         ok = pag.status == "ok"
         bien &= ok
-        print(f"{'✔' if ok else '✘'} {f}: {'responde normal' if ok else 'NO responde normal (' + pag.status + ')'}")
+        print(f"{'✔' if ok else '✘'} {f}: {'responde normal' if ok else 'NO responde normal (' + pag.status + ')'}"
+              f" · tardó {seg:.0f} s")
     try:
         subir(f"{APORTES}prueba-{int(time.time())}.txt", b"prueba del ayudante", "text/plain")
         print("✔ La clave puede subir archivos al Radar")

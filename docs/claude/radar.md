@@ -101,6 +101,10 @@ the VM was off, retry after 3 h; `toca()` is pure and tested), keeps its
 own SQLite, and uploads a **full snapshot** of both portals' rows +
 price history to `radar/aportes/<utc>.json.gz`.
 
+- It forces IPv4 (`RADAR_AYUDANTE_RED`, urllib3 `HAS_IPV6=False`) and waits
+  90 s per page (`RADAR_ESPERA`, read by `scrapers/base.py`): on the VM,
+  Python preferred IPv6 and Yapo timed out at 25 s while curl got a 200.
+  The same engine read both portals fine from the owner's Windows PC.
 - Its key is a GCP service account with only `storage.objectCreator`,
   conditioned to `radar/aportes/` (steps in `LEEME.txt`): it cannot read,
   overwrite or delete. Storage rules do not apply to it.

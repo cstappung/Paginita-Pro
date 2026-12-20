@@ -3,6 +3,7 @@ limita la tasa de peticiones, reintenta con backoff) y modelo de aviso normaliza
 from __future__ import annotations
 
 import logging
+import os
 import random
 import re
 import threading
@@ -29,6 +30,9 @@ class SourceBlocked(Exception):
     """El sitio rechaza las consultas o pide verificación: se deja de consultar en esta corrida."""
 
 
+# Segundos que se espera la respuesta de una página. El ayudante de la casa (radar/ayudante/) lo sube con
+# RADAR_ESPERA: desde ahí Yapo responde bien pero a veces tarda más de 25 s en mandar la página.
+ESPERA_LECTURA = float(os.environ.get("RADAR_ESPERA") or 25)
 MAX_BLOCKED = 3                                          # bloqueos seguidos antes de desistir
 GONE_MARKERS = ("redirectedFromVip", "addeletedid")      # así redirigen los avisos terminados
 WALL_MARKERS = ("account-verification", "captcha")       # muros de verificación: no se eluden
@@ -135,7 +139,7 @@ class PoliteSession:
         key, h = self._host(url)
         if h.robots is None:
             try:
-                r = h.session.get(key + "/robots.txt", timeout=15)
+                r = h.session.get(key + "/robots.txt", timeout=(15, ESPERA_LECTURA))
                 h.robots = RobotsRules(r.text if r.ok else "")
             except requests.RequestException:
                 h.robots = RobotsRules("")
@@ -196,7 +200,7 @@ class PoliteSession:
                 raise SourceBlocked(urlparse(url).netloc)
             self._wait(h)
             try:
-                r = h.session.get(url, timeout=25, allow_redirects=False)
+                r = h.session.get(url, timeout=(15, ESPERA_LECTURA), allow_redirects=False)
             except requests.RequestException as exc:
                 log.warning("Error de red (%s) en %s", exc, url)
                 attempt += 1
