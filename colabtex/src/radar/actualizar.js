@@ -146,7 +146,7 @@ function pintar() {
   else estadoHtml = `<p>La última terminó el ${esc(hora(estado.fin || estado.inicio))}.</p>`;
 
   const portales = Object.entries(estado?.portales || {}).map(([k, p]) =>
-    `<tr><td>${esc(FUENTES[k] || k)}</td><td class="num">${fmt0(p?.avisos || 0)}</td><td>${p?.ok === false ? `<span class="pill warn">No respondió</span>` : "Bien"}</td></tr>`).join("");
+    `<tr><td>${esc(FUENTES[k] || k)}</td><td class="num">${fmt0(p?.avisos || 0)}</td><td>${p?.ok === false ? `<span class="pill warn">No respondió</span>` : p?.casa ? "Bien (vía ayudante)" : "Bien"}</td></tr>`).join("");
   const ultimas = (estado?.ultimas || []).slice(-8).reverse().map((c) =>
     `<tr><td>${esc(hora(c.inicio))}</td><td>${c.motivo === "pedido" ? "Pedida" : c.motivo === "manual" ? "A mano" : "Diaria"}</td>
       <td>${c.ok ? "Bien" : `<span class="pill warn">Falló</span>`}</td><td class="num">${c.nuevos != null ? fmt0(c.nuevos) : "—"}</td></tr>`).join("");

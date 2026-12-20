@@ -1,0 +1,70 @@
+#!/bin/bash
+# Atajos del Ayudante del Radar (lo instala instalar.sh en /usr/local/bin/radar-ayudante).
+set -euo pipefail
+PY=/opt/radar-ayudante/venv/bin/python
+PROG=/opt/radar-ayudante/programa/ayudante.py
+CLAVE=/etc/radar-ayudante/clave.json
+AJUSTES=/etc/radar-ayudante/ajustes.env
+
+como_ayudante() {
+  sudo -u radar-ayudante env RADAR_AYUDANTE_DIR=/var/lib/radar-ayudante RADAR_AYUDANTE_CLAVE="$CLAVE" \
+    $(grep -s '^RADAR_' "$AJUSTES" || true) "$PY" "$PROG" "$@"
+}
+root() { [ "$(id -u)" = 0 ] || { echo "Usa sudo: sudo radar-ayudante $*"; exit 1; }; }
+
+case "${1:-}" in
+  clave)
+    root clave
+    if [ -n "${2:-}" ]; then
+      # sudo radar-ayudante clave ~/Downloads/clave.json  (el archivo bajado de Cloud Shell)
+      [ -f "$2" ] || { echo "No encuentro el archivo $2"; exit 1; }
+      cp "$2" "$CLAVE"
+    else
+      echo "Se abrirá un editor vacío. Pega ahí TODO el contenido de clave.json (empieza con { y termina con })."
+      echo "Luego guarda con Ctrl+O, Enter, y sal con Ctrl+X."
+      read -r -p "Pulsa Enter para seguir... " _
+      nano "$CLAVE"
+    fi
+    chown root:radar-ayudante "$CLAVE"; chmod 640 "$CLAVE"
+    if "$PY" -c "import json,sys; d=json.load(open(sys.argv[1])); assert d.get('type')=='service_account'" "$CLAVE" 2>/dev/null; then
+      echo "✔ Clave guardada."; systemctl restart radar-ayudante
+      [ -n "${2:-}" ] && echo "  Ya puedes borrar el archivo original:  rm $2"
+    else
+      echo "✘ Eso no parece una clave de cuenta de servicio. Repite el paso 3 del LEEME."; exit 1
+    fi ;;
+  probar)  root probar; como_ayudante --probar ;;
+  ahora)
+    root ahora
+    echo "Actualizando ya (puede tardar una hora o más). Puedes cerrar con Ctrl+C sin problema."
+    systemctl stop radar-ayudante
+    trap 'systemctl start radar-ayudante' EXIT
+    como_ayudante --ahora ;;
+  estado)
+    root estado
+    systemctl is-active --quiet radar-ayudante && echo "✔ El ayudante está funcionando" || echo "✘ El ayudante está detenido (sudo systemctl start radar-ayudante)"
+    como_ayudante --estado ;;
+  registro) root registro; journalctl -u radar-ayudante -n "${2:-60}" --no-pager ;;
+  hora)
+    root hora
+    [[ "${2:-}" =~ ^([01]?[0-9]|2[0-3])$ ]] || { echo "Uso: sudo radar-ayudante hora 3   (de 0 a 23, hora de Chile)"; exit 1; }
+    touch "$AJUSTES"; sed -i '/^RADAR_AYUDANTE_HORA=/d' "$AJUSTES"; echo "RADAR_AYUDANTE_HORA=$2" >> "$AJUSTES"
+    systemctl restart radar-ayudante
+    echo "✔ Actualizará a diario desde las $2:00 (hora de Chile)." ;;
+  red)
+    root red
+    [[ "${2:-}" =~ ^(ipv4|auto)$ ]] || { echo "Uso: sudo radar-ayudante red ipv4   (o auto, para que elija el sistema)"; exit 1; }
+    touch "$AJUSTES"; sed -i '/^RADAR_AYUDANTE_RED=/d' "$AJUSTES"; echo "RADAR_AYUDANTE_RED=$2" >> "$AJUSTES"
+    systemctl restart radar-ayudante; echo "✔ Listo: red $2." ;;
+  *)
+    cat <<'AYUDA'
+Ayudante del Radar. Atajos (siempre con sudo):
+  sudo radar-ayudante clave ARCHIVO   poner o cambiar la clave (o sin ARCHIVO, para pegarla)
+  sudo radar-ayudante probar     ver si los portales responden y si la clave sirve
+  sudo radar-ayudante estado     cómo le fue la última vez
+  sudo radar-ayudante ahora      actualizar ya, sin esperar la hora
+  sudo radar-ayudante registro   ver lo último que hizo, en detalle
+  sudo radar-ayudante hora 3     cambiar la hora diaria (hora de Chile)
+  sudo radar-ayudante red auto   salir por IPv4 e IPv6 (por defecto solo IPv4)
+AYUDA
+    ;;
+esac
