@@ -52,7 +52,70 @@ export function alCambiar(nuevoEstado, nuevoPedido) {
 const enCurso = () => estado && EN_CURSO.has(estado.fase) && Date.now() - (estado.inicio || 0) < 7 * 3600e3;
 const pendiente = () => pedido && pedido.at && !enCurso() && (!estado?.inicio || pedido.at > estado.inicio);
 
+/* ---------- el avance, paso a paso (puerta «Todavía no hay datos» y ventana de datos) ---------- */
+const PASOS = [
+  ["turno", "Esperando turno", "El proceso automático revisa cada media hora si hay una actualización pedida."],
+  ["motor", "Instalando el motor", "Prepara el programa que lee los portales (un par de minutos)."],
+  ["preparando", "Preparando", "Baja tu zip o los datos guardados."],
+  ["actualizando", "Leyendo los portales", "Portal Inmobiliario, TocToc, Yapo y ChilePropiedades, comuna por comuna, con pausas para no sobrecargarlos."],
+  ["publicando", "Calculando y publicando", "Precios de mercado, rentabilidad y el mapa."],
+];
+/** «00:16» si es hoy, si no «20 dic, 00:16» */
+const horaC = (ms) => new Date(ms).toDateString() === new Date().toDateString()
+  ? new Date(ms).toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", hour12: false }) : hora(ms);
+const min = (ms) => { const m = Math.max(0, Math.round(ms / 60000)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min`; };
+/** Próxima revisión del proceso automático (cron 7 y 37 de cada hora; GitHub suele atrasarse unos minutos) */
+function proximaRevision(ahora) {
+  const d = new Date(ahora);
+  const m = d.getUTCMinutes();
+  const sig = m < 7 ? 7 : m < 37 ? 37 : 67;
+  d.setUTCMinutes(sig, 0, 0);
+  return d.getTime();
+}
+/** En qué paso va: índice en PASOS, o -1 si no hay nada pedido ni en curso */
+function pasoActual(ahora = Date.now()) {
+  if (enCurso()) return Math.max(2, PASOS.findIndex(([k]) => k === estado.fase));
+  if (pendiente()) return estado?.turno && estado.turno >= pedido.at - 60000 && ahora - estado.turno < 30 * 60000 ? 1 : 0;
+  return -1;
+}
+export function progresoHTML() {
+  const ahora = Date.now();
+  const i = pasoActual(ahora);
+  if (i < 0) {
+    if (estado?.fase === "error") return `<div class="rd-prog"><p><span class="pill warn">La última actualización falló</span> ${esc(estado.mensaje || "")}</p></div>`;
+    return "";
+  }
+  const curso = enCurso();
+  const av = curso ? Math.max(0.01, estado.avance || 0) : 0;
+  const pasado = curso ? ahora - (estado.inicio || ahora) : 0;
+  const resta = curso && av > 0.08 && av < 0.99 ? pasado * (1 - av) / av : null;
+  let detalle;
+  if (i === 0) {
+    const prox = proximaPosible(estado, ahora);
+    detalle = prox > ahora
+      ? `Pedida a las ${esc(horaC(pedido.at))}. Hay una pausa de 6 horas entre actualizaciones: podrá partir después de las ${esc(horaC(prox))}.`
+      : `Pedida a las ${esc(horaC(pedido.at))}. La próxima revisión es cerca de las ${esc(horaC(proximaRevision(ahora)))} (a veces se atrasa unos minutos).`;
+  } else if (i === 1) detalle = `Partió hace ${min(ahora - estado.turno)}.`;
+  else detalle = `${esc(estado.mensaje || "")}${estado.tareas?.[1] ? ` · ${fmt0(estado.tareas[0])} de ${fmt0(estado.tareas[1])} búsquedas` : ""}.
+    Partió hace ${min(pasado)}${resta != null ? ` · quedan unos ${min(resta)}` : ""}.`;
+  return `<div class="rd-prog">
+    <ol class="rd-pasos">${PASOS.map(([k, t, d], j) => `<li class="${j < i ? "hecho" : j === i ? "ahora" : ""}"><i>${j < i ? "✓" : j + 1}</i>
+      <div><b>${t}</b>${j === i ? `<small>${d}</small>` : ""}</div></li>`).join("")}</ol>
+    ${curso ? `<div class="rd-prog-barra"><i style="width:${Math.round(av * 100)}%"></i></div><div class="rd-prog-pct">${Math.round(av * 100)}%</div>` : ""}
+    <p class="note">${detalle} Puedes cerrar esta página: la actualización sigue sola y, al terminar, el Radar se abre con los datos.</p>
+  </div>`;
+}
+function pintarPuerta() {
+  const el = $("#rd-progreso");
+  if (!el) return;
+  el.innerHTML = progresoHTML();
+  const b = $("#rd-pedir-primera");
+  if (b) b.hidden = pasoActual() >= 0;
+}
+setInterval(() => { pintarPuerta(); if (!$("#modal-datos")?.hidden) pintar(); }, 30000);   // «hace X min»
+
 function pintar() {
+  pintarPuerta();
   // la píldora de arriba
   const pill = $("#scrape-pill");
   if (pill) {
@@ -78,7 +141,7 @@ function pintar() {
 
   let estadoHtml;
   if (!estado) estadoHtml = `<p>Todavía no se ha publicado ninguna actualización.</p>`;
-  else if (enCurso()) estadoHtml = `<p><span class="pill good">En curso</span> Partió a las ${esc(hora(estado.inicio))}: ${esc(estado.mensaje || "actualizando")}. Suele tardar alrededor de una hora; puedes cerrar esta ventana y seguir usando el mapa.</p>`;
+  else if (enCurso()) estadoHtml = progresoHTML();
   else if (estado.fase === "error") estadoHtml = `<p><span class="pill warn">La última falló</span> ${esc(estado.mensaje || "")}. Se siguen mostrando los datos anteriores.</p>`;
   else estadoHtml = `<p>La última terminó el ${esc(hora(estado.fin || estado.inicio))}.</p>`;
 
@@ -93,7 +156,7 @@ function pintar() {
       <p class="rd-resumen"><b>${estado?.generado ? `Datos del ${esc(dia(estado.generado))}` : "Sin datos todavía"}</b>
         ${estado?.avisos ? ` · ${fmt0(estado.avisos)} avisos de Portal Inmobiliario, TocToc, Yapo y ChilePropiedades` : ""}</p>
       ${estadoHtml}
-      ${pendiente() ? `<p><span class="pill">Pedida</span> ${esc(hora(pedido.at))}. ${espera ? `Partirá después de las ${esc(hora(prox))} (hay una pausa de 6 horas entre actualizaciones, para no sobrecargar a los portales).` : "Partirá en los próximos 30 minutos."}</p>` : ""}
+      ${pendiente() ? progresoHTML() : ""}
       <button class="btn btn-primary" id="rd-pedir" ${puede ? "" : "disabled"}>Pedir actualización</button>
       <p class="note">Los datos se actualizan solos todos los días a las 6 de la mañana. Cualquiera con cuenta puede pedir una
         actualización extra: la hace un proceso automático en segundo plano y, al terminar, todos ven los datos nuevos.
