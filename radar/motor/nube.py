@@ -192,9 +192,11 @@ def admins_de_la_base() -> set[str]:
 
 
 def actualizar(est: Estado, bucket, data: Path) -> None:
-    est.poner("preparando", "Preparando", 0.02)
+    est.poner("preparando", "Bajando los datos guardados", 0.02)
     origen = bajar_estado(bucket, data, admins_de_la_base())
     log.info("Estado de partida: %s", origen)
+    est.poner("preparando", {"guardado": "Partiendo de los datos guardados", "vacío": "Partiendo de cero (no hay zip ni datos guardados)"}
+              .get(origen, "Partiendo de tu zip"), 0.03)
 
     os.environ["RADAR_DATA"] = str(data)       # antes de importar la app: config.py lo lee al cargarse
     sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -217,7 +219,8 @@ def actualizar(est: Estado, bucket, data: Path) -> None:
             hechos, total = s.get("done_tasks") or 0, s.get("total_tasks") or 0
             avance = 0.05 + 0.85 * (hechos / total if total else 0)
             c = s.get("counters") or {}
-            est.poner("actualizando", f"Leyendo los portales: {c.get('avisos', 0)} avisos, {c.get('nuevos', 0)} nuevos", avance)
+            est.poner("actualizando", f"Leyendo los portales: {c.get('avisos', 0)} avisos, {c.get('nuevos', 0)} nuevos", avance,
+                      tareas=[hechos, total])
 
     hilo = threading.Thread(target=informar, daemon=True)
     hilo.start()
@@ -267,6 +270,13 @@ def main() -> None:
             with open(salida, "a", encoding="utf-8") as f:
                 f.write(f"toca={motivo or ''}\n")
         log.info("¿Toca actualizar? %s", motivo or "no")
+        if motivo:
+            # La página muestra «Partió: instalando el motor» mientras se instala (un par de minutos).
+            # Campo aparte: tocar fase/inicio aquí haría que la corrida de verdad creyera que ya hay una en curso.
+            try:
+                ref.update({"turno": ahora_ms()})
+            except Exception as exc:  # noqa: BLE001
+                log.warning("No se pudo avisar el turno: %s", exc)
         return
     if not motivo:
         log.info("No toca actualizar todavía")
