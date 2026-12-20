@@ -71,10 +71,19 @@ service firebase.storage {
     // Radar Inmobiliario (radar.html): los avisos analizados, ~34 MB en JSON con gzip, una carpeta por versión
     // (radar/datos/<version>/). Los lee quien tenga sesión; los escribe solo el proceso automático
     // (.github/workflows/radar-datos.yml, con la cuenta de servicio, que no pasa por estas reglas). radar/privado/
-    // (la base de la app) y radar/semilla/ (el paquete original, subido a mano en la consola) quedan cerrados abajo.
+    // (la base de la app) quedan cerrados abajo; radar/semilla/ lo sube un admin desde radar.html.
     match /radar/datos/{allPaths=**} {
       allow read: if request.auth != null;
       allow write: if false;
+    }
+    // Radar: el paquete original (zip con data/) para la primera actualización. Cada cuenta escribe solo
+    // radar/semilla/<su uid>/semilla.zip y nadie lo lee desde la web; el proceso automático (radar/motor/nube.py)
+    // usa únicamente los de quienes figuran en admins/<uid> de la base, que estas reglas no pueden consultar.
+    match /radar/semilla/{uid}/semilla.zip {
+      allow create, update: if request.auth != null && request.auth.uid == uid
+                            && request.resource.size < 150 * 1024 * 1024
+                            && request.resource.contentType.matches('(?i)application/(zip|x-zip-compressed|octet-stream)');
+      allow delete: if request.auth != null && request.auth.uid == uid;
     }
     match /{allPaths=**} {
       allow read, write: if false;

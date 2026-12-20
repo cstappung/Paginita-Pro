@@ -54,7 +54,7 @@ async function recargarDatos() {
 
 async function arrancar() {
   if (arrancada) return;
-  if (!estado?.version) { verPuerta("rd-puerta-espera"); return; }
+  if (!estado?.version) { verPuerta("rd-puerta-espera"); prepararSemilla(); return; }
   arrancada = true;
   verPuerta(null);
   await cargarVersion(estado.version);
@@ -103,6 +103,36 @@ $("rd-pedir-primera").onclick = async () => {
   catch (e) { $("rd-pedir-primera").textContent = "No se pudo pedir"; }
 };
 $("btn-notas").onclick = () => abrirNotas();
+
+/* Admins: subir el zip original desde la puerta «Todavía no hay datos» (fb-radar.subirSemilla) */
+let semillaLista = false;
+async function prepararSemilla() {
+  if (semillaLista) return;
+  semillaLista = true;
+  if (!user || !(await fb.esAdmin(user.uid))) return;
+  $("rd-semilla").hidden = false;
+  const txt = $("rd-semilla-txt"), barra = $("rd-semilla-barra"), elegir = $("rd-semilla-elegir");
+  $("rd-semilla-archivo").onchange = (e) => {
+    const f = e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    if (!/\.zip$/i.test(f.name)) { txt.textContent = "Tiene que ser un archivo .zip."; return; }
+    elegir.classList.add("rd-off");
+    barra.hidden = false;
+    txt.textContent = `Subiendo ${f.name} (${(f.size / 1048576).toFixed(1).replace(".", ",")} MB)…`;
+    const t = fb.subirSemilla(user.uid, f, (a) => { barra.firstElementChild.style.width = `${Math.round(a * 100)}%`; });
+    t.then(async () => {
+      try { await fb.pedirActualizacion(user.uid); } catch { /* pedida hace menos de 10 min: igual sirve */ }
+      txt.textContent = "Listo: el zip quedó guardado y la primera actualización está pedida. Parte en menos de media hora y tarda alrededor de una hora; esta página se abrirá sola cuando termine.";
+      $("rd-pedir-primera").textContent = "Pedida ✓";
+      $("rd-pedir-primera").disabled = true;
+    }, (err) => {
+      elegir.classList.remove("rd-off");
+      barra.hidden = true;
+      txt.textContent = "No se pudo subir: " + (err.code || err.message || err);
+    });
+  };
+}
 
 resultadoLogin().catch(() => {});
 watchAuth((u) => {

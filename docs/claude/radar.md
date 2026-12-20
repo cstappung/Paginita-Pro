@@ -30,10 +30,14 @@ Leaflet map. Imported in December 2026 from the owner's standalone app
   uploaded gzip with `Content-Encoding: gzip` (~8 MB per visit instead of
   34). Cached in the browser's Cache API per version (`leerArchivo`).
   `radar/privado/estado.tar.gz` is the engine's state (SQLite with price
-  history, entorno sources, base map); `radar/semilla/*.zip` is the
-  original package, uploaded once by hand in the console, used only when
-  there is no state yet. Rules: only `radar/datos/**` is readable (signed
-  in); nothing is writable from the web.
+  history, entorno sources, base map); the seed is the
+  original package: `radar/semilla/*.zip` (console) or
+  `radar/semilla/<uid>/semilla.zip`, uploaded by an admin from the
+  «Todavía no hay datos» gate (it then writes `radar/pedido`). Anyone signed
+  in may write their own folder (Storage rules cannot read `admins/`), so
+  `nube.semilla_valida` only accepts uids in `admins/`. A seed newer than
+  the saved state wins (first run may have started from zero). Rules: only
+  `radar/datos/**` is readable (signed in).
 - **Alerts have no server**: `eventos.js` derives novelties from the data
   (`first_seen` after the alert's `desde` day → «nuevo»; a ≥1% drop in
   `fichas.historial` after that day → «rebaja»; favourites: drops after

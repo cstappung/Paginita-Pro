@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from nube import decidir  # noqa: E402
+from nube import decidir, semilla_valida  # noqa: E402
 
 H = 3600_000
 
@@ -52,6 +52,81 @@ class Decidir(unittest.TestCase):
     def test_tras_una_falla_se_reintenta_a_las_2_horas(self):
         est = {"fase": "error", "inicio": ms(self.ahora) - 3 * H}
         self.assertEqual(decidir(est, {"at": ms(self.ahora)}, self.ahora), "pedido")
+
+
+class Semilla(unittest.TestCase):
+    def test_la_subida_en_la_consola_vale(self):
+        self.assertTrue(semilla_valida("radar/semilla/Radar.zip", set()))
+
+    def test_la_de_un_admin_vale(self):
+        self.assertTrue(semilla_valida("radar/semilla/abc/semilla.zip", {"abc"}))
+
+    def test_la_de_cualquier_otra_cuenta_no(self):
+        self.assertFalse(semilla_valida("radar/semilla/xyz/semilla.zip", {"abc"}))
+
+    def test_solo_zip_y_solo_en_su_carpeta(self):
+        self.assertFalse(semilla_valida("radar/semilla/abc/otra/semilla.zip", {"abc"}))
+        self.assertFalse(semilla_valida("radar/semilla/notas.txt", set()))
+        self.assertFalse(semilla_valida("radar/datos/v1/x.zip", set()))
+
+
+class _Blob:
+    def __init__(self, name, data, updated):
+        self.name, self.data, self.updated = name, data, updated
+
+    def download_as_bytes(self):
+        return self.data
+
+
+class _Bucket:
+    def __init__(self, blobs):
+        self.blobs = {b.name: b for b in blobs}
+
+    def get_blob(self, name):
+        return self.blobs.get(name)
+
+    def list_blobs(self, prefix=""):
+        return [b for n, b in self.blobs.items() if n.startswith(prefix)]
+
+
+class BajarEstado(unittest.TestCase):
+    """Lo guardado gana, salvo una semilla de un admin subida después."""
+
+    def _zip(self):
+        import io, zipfile
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            z.writestr("Radar/data/avisos.db", b"semilla")
+        return buf.getvalue()
+
+    def _tar(self):
+        import io, tarfile
+        buf = io.BytesIO()
+        with tarfile.open(fileobj=buf, mode="w:gz") as t:
+            info = tarfile.TarInfo("avisos.db"); info.size = 7
+            t.addfile(info, io.BytesIO(b"guarda!"))
+        return buf.getvalue()
+
+    def _correr(self, t_estado, t_semilla):
+        import tempfile
+        from nube import ESTADO_BLOB, bajar_estado
+        blobs = [_Blob("radar/semilla/abc/semilla.zip", self._zip(), t_semilla)]
+        if t_estado:
+            blobs.append(_Blob(ESTADO_BLOB, self._tar(), t_estado))
+        with tempfile.TemporaryDirectory() as tmp:
+            origen = bajar_estado(_Bucket(blobs), Path(tmp) / "data", {"abc"})
+            return origen, (Path(tmp) / "data" / "avisos.db").read_bytes()
+
+    def test_sin_estado_usa_la_semilla(self):
+        self.assertEqual(self._correr(None, datetime(2026, 12, 20, tzinfo=timezone.utc))[1], b"semilla")
+
+    def test_estado_mas_nuevo_gana(self):
+        o, d = self._correr(datetime(2026, 12, 21, tzinfo=timezone.utc), datetime(2026, 12, 20, tzinfo=timezone.utc))
+        self.assertEqual((o, d), ("guardado", b"guarda!"))
+
+    def test_semilla_subida_despues_gana(self):
+        o, d = self._correr(datetime(2026, 12, 20, tzinfo=timezone.utc), datetime(2026, 12, 21, tzinfo=timezone.utc))
+        self.assertEqual(d, b"semilla")
 
 
 if __name__ == "__main__":

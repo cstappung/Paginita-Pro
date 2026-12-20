@@ -20,13 +20,17 @@
        leidos/<clave>    true                     novedades ya vistas
        leidoHasta        "AAAA-MM-DD"             todo lo anterior, leído
 
+   Storage radar/semilla/<uid>/semilla.zip: el zip original de la app (con
+   data/), lo sube un admin desde la puerta de radar.html; nube.py lo usa
+   solo si no hay estado guardado y <uid> está en admins/.
+
    Los avisos NO están en la base: son ~34 MB que viven en Storage,
    en radar/datos/<version>/<nombre>.json (subidos con gzip). Solo se
    leen con sesión; nadie los escribe desde la web.
    ============================================================ */
 import { db, storage } from "../firebase.js";
 import { ref, get, set, update, remove, onValue, push, serverTimestamp } from "firebase/database";
-import { ref as sRef, getBytes } from "firebase/storage";
+import { ref as sRef, getBytes, uploadBytesResumable } from "firebase/storage";
 import { clave } from "./eventos.js";
 
 const u = (uid, resto = "") => ref(db, `radarUsuarios/${uid}${resto ? "/" + resto : ""}`);
@@ -39,6 +43,16 @@ export function escucharPedido(cb) {
 }
 export function pedirActualizacion(uid) {
   return set(ref(db, "radar/pedido"), { uid, at: serverTimestamp() });
+}
+
+/* ---------- admins: subir el paquete original (la «semilla») ---------- */
+export const esAdmin = (uid) => get(ref(db, `admins/${uid}`)).then((s) => s.val() === true, () => false);
+/** Sube el zip a radar/semilla/<uid>/semilla.zip (reglas: solo su carpeta; nube.py usa solo los de admins).
+ *  onAvance(0..1). Devuelve la tarea de subida (se puede cancelar). */
+export function subirSemilla(uid, archivo, onAvance) {
+  const t = uploadBytesResumable(sRef(storage, `radar/semilla/${uid}/semilla.zip`), archivo, { contentType: "application/zip" });
+  t.on("state_changed", (s) => onAvance?.(s.totalBytes ? s.bytesTransferred / s.totalBytes : 0));
+  return t;
 }
 
 /* ---------- lo de cada cuenta ---------- */

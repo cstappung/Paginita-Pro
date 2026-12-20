@@ -111,16 +111,28 @@ class Estado:
 
 
 # ---------------------------------------------------------------- estado guardado
-def bajar_estado(bucket, data: Path) -> str:
+def semilla_valida(nombre: str, admins: set[str]) -> bool:
+    """Un zip sirve de semilla si se subió en la consola (radar/semilla/x.zip) o lo subió un admin desde
+    radar.html (radar/semilla/<uid>/semilla.zip, con <uid> en admins/): las reglas de Storage dejan que
+    cualquiera con sesión escriba en su carpeta, así que el resto se ignora."""
+    if not nombre.startswith(SEMILLA) or not nombre.lower().endswith(".zip"):
+        return False
+    partes = nombre[len(SEMILLA):].split("/")
+    return len(partes) == 1 or (len(partes) == 2 and partes[0] in admins)
+
+
+def bajar_estado(bucket, data: Path, admins: set[str] = frozenset()) -> str:
     data.mkdir(parents=True, exist_ok=True)
-    blob = bucket.blob(ESTADO_BLOB)
-    if blob.exists():
+    zips = [b for b in bucket.list_blobs(prefix=SEMILLA) if semilla_valida(b.name, admins)]
+    z = max(zips, key=lambda b: b.updated) if zips else None
+    blob = bucket.get_blob(ESTADO_BLOB)
+    # Lo guardado gana, salvo que un admin haya subido una semilla después (p. ej. la primera corrida
+    # partió de cero antes de que alcanzara a subir su zip): entonces se parte de nuevo desde la semilla.
+    if blob is not None and (z is None or z.updated <= blob.updated):
         with tarfile.open(fileobj=io.BytesIO(blob.download_as_bytes()), mode="r:gz") as t:
             t.extractall(data, filter="data")
         return "guardado"
-    zips = [b for b in bucket.list_blobs(prefix=SEMILLA) if b.name.lower().endswith(".zip")]
-    if zips:
-        z = max(zips, key=lambda b: b.updated)
+    if z is not None:
         with zipfile.ZipFile(io.BytesIO(z.download_as_bytes())) as zf:
             for info in zf.infolist():
                 partes = Path(info.filename).parts
@@ -170,9 +182,18 @@ def borrar_viejas(bucket, actual: str) -> None:
 
 
 # ---------------------------------------------------------------- la corrida
+def admins_de_la_base() -> set[str]:
+    try:
+        from firebase_admin import db
+        return {uid for uid, v in (db.reference("admins").get() or {}).items() if v is True}
+    except Exception as exc:  # noqa: BLE001 - sin la lista solo cuentan las semillas subidas en la consola
+        log.warning("No se pudo leer admins/: %s", exc)
+        return set()
+
+
 def actualizar(est: Estado, bucket, data: Path) -> None:
     est.poner("preparando", "Preparando", 0.02)
-    origen = bajar_estado(bucket, data)
+    origen = bajar_estado(bucket, data, admins_de_la_base())
     log.info("Estado de partida: %s", origen)
 
     os.environ["RADAR_DATA"] = str(data)       # antes de importar la app: config.py lo lee al cargarse
