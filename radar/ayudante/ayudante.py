@@ -1,0 +1,241 @@
+"""Ayudante del Radar: lee Portal Inmobiliario y Yapo desde una conexión de hogar y sube lo que encuentra.
+
+Esos dos portales rechazan a los servidores (GitHub, Google Cloud...) pero responden normal a una casa. Este
+programa corre en una máquina de la casa (pensado para Debian 11 con systemd, ver instalar.sh y LEEME.txt):
+
+  * una vez al día (por defecto a las 02:00 de Chile; si la máquina estaba apagada, apenas vuelve) corre la
+    misma actualización diaria del motor (radar/motor, scheduler.payload()) pero solo con esos dos portales,
+    respetando robots.txt y las pausas entre pedidos, y sin saltarse ninguna verificación;
+  * sube una foto completa de sus avisos de esos dos portales a Storage: radar/aportes/<fecha>.json.gz;
+  * la actualización de GitHub (radar/motor/nube.py) junta la foto más nueva con la base antes de publicar.
+
+La clave es de una cuenta de servicio que SOLO puede crear archivos (no leer, ni borrar, ni sobrescribir),
+idealmente limitada a radar/aportes/ (ver LEEME.txt). No puede tocar los datos publicados ni la base.
+
+Uso:  ayudante.py            se queda corriendo (lo lanza systemd) y actualiza cuando toca
+      ayudante.py --ahora    actualiza ya y sube
+      ayudante.py --probar   prueba si los portales responden a esta conexión y si la clave sube archivos
+      ayudante.py --estado   muestra la última corrida
+Variables (las pone el servicio): RADAR_AYUDANTE_DIR (datos; /var/lib/radar-ayudante), RADAR_AYUDANTE_CLAVE
+(clave.json), RADAR_AYUDANTE_HORA (hora de Chile, 0-23), RADAR_BUCKET.
+"""
+from __future__ import annotations
+
+import argparse
+import gzip
+import json
+import logging
+import os
+import sqlite3
+import sys
+import tempfile
+import time
+import warnings
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+try:
+    from zoneinfo import ZoneInfo
+    CHILE = ZoneInfo("America/Santiago")
+except Exception:  # noqa: BLE001 - sin tzdata se usa la hora de la máquina
+    CHILE = None
+
+warnings.filterwarnings("ignore", category=FutureWarning)   # avisos de Google por usar Python 3.9 (Debian 11)
+log = logging.getLogger("radar.ayudante")
+
+AQUI = Path(__file__).resolve().parent
+BASE = Path(os.environ.get("RADAR_AYUDANTE_DIR") or "/var/lib/radar-ayudante")
+CLAVE = Path(os.environ.get("RADAR_AYUDANTE_CLAVE") or "/etc/radar-ayudante/clave.json")
+BUCKET = os.environ.get("RADAR_BUCKET") or "mi-pagina-pro.firebasestorage.app"
+HORA = int(os.environ.get("RADAR_AYUDANTE_HORA") or 2)
+APORTES = "radar/aportes/"
+FUENTES = ["portalinmobiliario", "yapo"]
+REINTENTO_H = 3          # tras una corrida fallida
+REVISAR_CADA_S = 600     # cada cuánto mira si toca
+FORMATO = 1
+
+DATA = BASE / "data"
+ESTADO = BASE / "estado.json"
+
+
+# ---------------------------------------------------------------- cuándo toca (puro: lo prueba test_ayudante)
+def ultimo_turno(ahora: datetime, hora: int) -> datetime:
+    t = ahora.replace(hour=hora, minute=0, second=0, microsecond=0)
+    return t if t <= ahora else t - timedelta(days=1)
+
+
+def toca(ahora: datetime, hora: int, estado: dict) -> bool:
+    """Toca si desde el último turno (hora fija, hora de Chile) no hubo una corrida buena, y si la última
+    fallida fue hace más de REINTENTO_H horas. Si la máquina estuvo apagada, toca apenas vuelve."""
+    ok, intento = estado.get("ultimo_ok"), estado.get("ultimo_intento")
+    if ok and datetime.fromisoformat(ok) >= ultimo_turno(ahora, hora):
+        return False
+    return not intento or ahora - datetime.fromisoformat(intento) >= timedelta(hours=REINTENTO_H)
+
+
+def ahora_chile() -> datetime:
+    return datetime.now(CHILE) if CHILE else datetime.now().astimezone()
+
+
+def leer_estado() -> dict:
+    try:
+        return json.loads(ESTADO.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def guardar_estado(**cambios) -> dict:
+    est = {**leer_estado(), **cambios}
+    BASE.mkdir(parents=True, exist_ok=True)
+    tmp = ESTADO.with_suffix(".tmp")
+    tmp.write_text(json.dumps(est, ensure_ascii=False, indent=1), encoding="utf-8")
+    tmp.replace(ESTADO)
+    return est
+
+
+# ---------------------------------------------------------------- el motor
+def cargar_motor():
+    """El motor (radar/motor/app) viaja junto a este archivo en el zip (motor/app) o se usa el del repo."""
+    os.environ["RADAR_DATA"] = str(DATA)       # antes de importar: config.py lo lee al cargarse
+    DATA.mkdir(parents=True, exist_ok=True)
+    for cand in (AQUI / "motor", AQUI.parent / "motor"):
+        if (cand / "app").is_dir():
+            sys.path.insert(0, str(cand))
+            break
+    from app import db, pipeline, scheduler
+    db.init_db()
+    return db, pipeline, scheduler
+
+
+def foto(db_path: Path, generado: str, fuentes_estado: dict) -> dict:
+    """Todos los avisos de los dos portales (vigentes y dados de baja) con su historial de precios."""
+    conn = sqlite3.connect(str(db_path))
+    conn.row_factory = sqlite3.Row
+    try:
+        marcas = ",".join("?" * len(FUENTES))
+        avisos = [dict(r) for r in conn.execute(f"SELECT * FROM listings WHERE source IN ({marcas}) AND is_demo=0",
+                                                FUENTES)]
+        historial = [list(r) for r in conn.execute(
+            "SELECT h.listing_id, h.seen_at, h.price_value, h.price_currency FROM price_history h "
+            f"JOIN listings l ON l.id = h.listing_id WHERE l.source IN ({marcas}) AND l.is_demo=0", FUENTES)]
+    finally:
+        conn.close()
+    return {"formato": FORMATO, "generado": generado, "fuentes": fuentes_estado,
+            "avisos": avisos, "historial": historial}
+
+
+def conectar_bucket():
+    from google.cloud import storage
+    return storage.Client.from_service_account_json(str(CLAVE)).bucket(BUCKET)
+
+
+def subir(nombre: str, cuerpo: bytes, tipo: str) -> None:
+    blob = conectar_bucket().blob(nombre)
+    blob.upload_from_string(cuerpo, content_type=tipo)
+
+
+def corrida() -> dict:
+    db, pipeline, scheduler = cargar_motor()
+    inicio = ahora_chile().isoformat(timespec="seconds")
+    guardar_estado(ultimo_intento=inicio, fase="leyendo")
+    log.info("Inicia la lectura de %s", ", ".join(FUENTES))
+    res = pipeline.run_scrape(**{**scheduler.payload(), "source": FUENTES})
+    fuentes = {f: {"status": (res.get("sources") or {}).get(f, {}).get("status"),
+                   "avisos": (res.get("sources") or {}).get(f, {}).get("avisos", 0),
+                   "nuevos": (res.get("sources") or {}).get(f, {}).get("nuevos", 0)} for f in FUENTES}
+    log.info("Lectura terminada (%s): %s", res.get("status"), fuentes)
+    if all(f["status"] in ("blocked", "error") for f in fuentes.values()):
+        guardar_estado(fase="error", fuentes=fuentes,
+                       mensaje="Los dos portales rechazaron la lectura; se reintenta en unas horas")
+        raise RuntimeError("Los dos portales rechazaron la lectura")
+
+    generado = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    datos = foto(Path(os.environ["RADAR_DATA"]) / "inmuebles.db", generado, fuentes)
+    cuerpo = gzip.compress(json.dumps(datos, ensure_ascii=False, separators=(",", ":")).encode("utf-8"), 6)
+    nombre = f"{APORTES}{datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S')}.json.gz"
+    subir(nombre, cuerpo, "application/gzip")
+    log.info("Subido %s: %d avisos, %.1f MB", nombre, len(datos["avisos"]), len(cuerpo) / 1e6)
+    return guardar_estado(ultimo_ok=inicio, fase="listo", fuentes=fuentes, subido=nombre,
+                          avisos=len(datos["avisos"]), mensaje="")
+
+
+# ---------------------------------------------------------------- comandos
+def probar() -> int:
+    """Una lectura de cada portal (la misma que hace el motor) y una subida de prueba. Sin evadir nada."""
+    _, pipeline, _ = cargar_motor()
+    from app.scrapers import SCRAPERS, PoliteSession
+    http = PoliteSession()
+    bien = True
+    for f in FUENTES:
+        sc = SCRAPERS[f]
+        url = sc.search_url("venta", "departamento", "nunoa", 0 if f == "portalinmobiliario" else 1)
+        pag = http.fetch(url, retries=1)
+        ok = pag.status == "ok"
+        bien &= ok
+        print(f"{'✔' if ok else '✘'} {f}: {'responde normal' if ok else 'NO responde normal (' + pag.status + ')'}")
+    try:
+        subir(f"{APORTES}prueba-{int(time.time())}.txt", b"prueba del ayudante", "text/plain")
+        print("✔ La clave puede subir archivos al Radar")
+    except Exception as exc:  # noqa: BLE001
+        bien = False
+        print(f"✘ La clave NO pudo subir: {type(exc).__name__}: {str(exc)[:200]}")
+    print("Todo listo." if bien else "Hay algo que revisar (ver LEEME.txt, «Si algo falla»).")
+    return 0 if bien else 1
+
+
+def mostrar_estado() -> int:
+    est = leer_estado()
+    if not est:
+        print("Todavía no ha corrido.")
+        return 0
+    for k in ("fase", "ultimo_ok", "ultimo_intento", "subido", "avisos", "fuentes", "mensaje"):
+        if est.get(k) not in (None, ""):
+            print(f"{k}: {est[k]}")
+    return 0
+
+
+def vigilar() -> None:
+    """Lo que corre systemd: mira cada 10 minutos si toca. Si el programa se cae, systemd lo vuelve a lanzar;
+    si la máquina se apaga a la mitad, al volver toca de nuevo (no hubo corrida buena desde el turno)."""
+    log.info("Ayudante del Radar en marcha: actualiza a diario desde las %02d:00 (Chile)", HORA)
+    avisado = False
+    while True:
+        try:
+            if not CLAVE.is_file():
+                if not avisado:
+                    log.warning("Falta la clave (%s): se espera a que la pongas con «sudo radar-ayudante clave»", CLAVE)
+                    avisado = True
+            elif toca(ahora_chile(), HORA, leer_estado()):
+                corrida()
+        except Exception as exc:  # noqa: BLE001 - se reintenta en REINTENTO_H horas
+            log.exception("La corrida falló")
+            guardar_estado(fase="error", mensaje=f"{type(exc).__name__}: {exc}"[:300])
+        time.sleep(REVISAR_CADA_S)
+
+
+def main() -> int:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", datefmt="%Y-%m-%d %H:%M:%S")
+    p = argparse.ArgumentParser(description="Ayudante del Radar Inmobiliario")
+    g = p.add_mutually_exclusive_group()
+    g.add_argument("--ahora", action="store_true", help="Actualizar ya y subir")
+    g.add_argument("--probar", action="store_true", help="Probar los portales y la clave")
+    g.add_argument("--estado", action="store_true", help="Ver la última corrida")
+    a = p.parse_args()
+    if a.estado:
+        return mostrar_estado()
+    if a.probar:
+        return probar()
+    if a.ahora:
+        try:
+            corrida()
+        except Exception as exc:  # noqa: BLE001
+            log.error("No se pudo: %s", exc)
+            return 1
+        print("Listo: lo subido aparecerá en el Radar con su próxima actualización.")
+        return 0
+    vigilar()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

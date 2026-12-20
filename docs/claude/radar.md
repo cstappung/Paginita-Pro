@@ -85,9 +85,37 @@ written every minute. `decidir()` is pure and tested
   `tests/test_exportar.py` lost the full-page test for the same reason.
 - Python tests: `cd radar/motor && python -m unittest discover tests`
   (needs `requirements.txt`; they try mindicador.cl and fall back offline).
-- Unknown until the first real run: whether the portals answer requests
-  from GitHub's runners. `radar/estado/portales[x].ok === false` shows a ⚠
-  in the page; `scrapers/base.py` never evades blocks or captchas.
+- Portal Inmobiliario (account-verification) and Yapo (Cloudflare 403)
+  refuse **any** datacenter IP — GitHub and other clouds alike, tested
+  2026-12-20 — but answer a home connection. `scrapers/base.py` never
+  evades blocks or captchas, and no proxies/disguises: that was ruled out.
+  `radar/estado/portales[x].ok === false` shows a ⚠ in the page.
+
+## Ayudante de la casa (`radar/ayudante/`)
+
+The owner's always-on Debian 11 VM at home reads those two portals and
+feeds the Radar. `ayudante.py` (systemd service, Python 3.9: keep the
+engine 3.9-compatible) runs the daily `scheduler.payload()` with
+`source=[portalinmobiliario, yapo]` once a day (02:00 Chile, catch-up if
+the VM was off, retry after 3 h; `toca()` is pure and tested), keeps its
+own SQLite, and uploads a **full snapshot** of both portals' rows +
+price history to `radar/aportes/<utc>.json.gz`.
+
+- Its key is a GCP service account with only `storage.objectCreator`,
+  conditioned to `radar/aportes/` (steps in `LEEME.txt`): it cannot read,
+  overwrite or delete. Storage rules do not apply to it.
+- `nube.py` `juntar_aportes()` runs after `scheduler.run_now()` and before
+  the export: newest snapshot only (older ones and `prueba-*` are deleted),
+  once (`meta.aporte_juntado`), every row through `aviso_valido()` (only
+  those two sources, known columns, plain types, URLs on the portal's own
+  domain). A row only overwrites with newer `last_seen`/`checked_at`; the
+  oldest `first_seen` wins. Then `analysis.invalidate()` (it caches 20 s).
+  A snapshot under 36 h old marks `portales[x]` `ok: true, casa: true`
+  («Bien (vía ayudante)» in the page).
+- The zip for the VM: `python radar/ayudante/armar_zip.py out.zip`
+  (bundles `radar/motor/app`). Rebuild it after engine changes; the owner
+  reinstalls with `sudo bash instalar.sh` (key and data are kept).
+- Tests: `radar/motor/tests/test_aportes.py`.
 
 ## Rules and tests
 

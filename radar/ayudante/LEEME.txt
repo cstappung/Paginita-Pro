@@ -1,0 +1,98 @@
+AYUDANTE DEL RADAR — instalación en tu máquina de la casa (Debian 11)
+======================================================================
+
+Qué hace: una vez al día (de madrugada) lee Portal Inmobiliario y Yapo desde tu
+casa, igual que lo hace el Radar, con pausas y sin saltarse ninguna verificación,
+y sube lo que encontró. La actualización del Radar lo junta con lo demás y lo
+publica en la página. Arranca solo cuando se prende la máquina y se reinicia
+solo si se cae. Si la máquina estuvo apagada a esa hora, lo hace apenas vuelve.
+
+Son 4 pasos. Los pasos 1 y 2 se hacen una sola vez.
+
+
+PASO 1 — Copiar el zip a la máquina y descomprimirlo
+----------------------------------------------------
+Copia ayudante-radar.zip a la máquina (por ejemplo a tu carpeta personal) y,
+en su terminal, escribe:
+
+    sudo apt-get install -y unzip
+    unzip ayudante-radar.zip
+    cd ayudante-radar
+
+
+PASO 2 — Instalar
+-----------------
+    sudo bash instalar.sh
+
+Tarda unos minutos. Al final dice «✔ Instalado».
+
+
+PASO 3 — Crear la clave y ponerla en la máquina
+-----------------------------------------------
+La clave deja que la máquina SUBA archivos a una sola carpeta del Radar
+(radar/aportes). No puede leer, borrar ni cambiar nada más.
+
+a) En tu computador, abre este enlace con tu cuenta de Google de Firebase:
+       https://console.cloud.google.com/?cloudshell=true&project=mi-pagina-pro
+   Abajo se abre una terminal negra («Cloud Shell»). Si pide autorizar, acepta.
+
+b) Pega este bloque completo en esa terminal y pulsa Enter:
+
+P=mi-pagina-pro; B=mi-pagina-pro.firebasestorage.app; SA=radar-ayudante@$P.iam.gserviceaccount.com
+gcloud config set project $P
+gcloud iam service-accounts create radar-ayudante --display-name="Radar: ayudante de la casa"
+gcloud storage buckets add-iam-policy-binding gs://$B --member=serviceAccount:$SA --role=roles/storage.objectCreator --condition="title=solo-aportes,expression=resource.name.startsWith(\"projects/_/buckets/$B/objects/radar/aportes/\")" || gcloud storage buckets add-iam-policy-binding gs://$B --member=serviceAccount:$SA --role=roles/storage.objectCreator --condition=None
+gcloud iam service-accounts keys create clave.json --iam-account=$SA
+cat clave.json; rm clave.json
+
+   Al final aparece un texto largo que empieza con { y termina con }.
+   Esa es la clave: selecciónala entera y cópiala. (Si una línea dice que
+   algo «already exists», no importa.)
+
+c) En la terminal de la máquina de la casa escribe:
+
+    sudo radar-ayudante clave
+
+   Se abre un editor vacío: pega la clave, guarda con Ctrl+O y Enter, y sal
+   con Ctrl+X. Debe decir «✔ Clave guardada».
+
+   Guarda la clave solo ahí: no la mandes por correo ni la subas a ningún lado.
+
+
+PASO 4 — Probar
+---------------
+    sudo radar-ayudante probar
+
+Debe mostrar tres ✔ (Portal Inmobiliario, Yapo y la clave). Listo: desde ahora
+funciona solo. Si quieres que haga la primera lectura ya, sin esperar a la
+madrugada:
+
+    sudo radar-ayudante ahora
+
+(La primera vez puede tardar una o dos horas, porque lee todas las fichas.)
+
+
+ATAJOS (siempre con sudo)
+-------------------------
+    sudo radar-ayudante estado     cómo le fue la última vez
+    sudo radar-ayudante registro   lo último que hizo, en detalle
+    sudo radar-ayudante ahora      actualizar ya
+    sudo radar-ayudante hora 3     cambiar la hora diaria (hora de Chile; parte en las 2)
+
+
+SI ALGO FALLA
+-------------
+- «✘ portalinmobiliario/yapo: NO responde normal»: el portal está rechazando a
+  tu conexión. El ayudante no intenta saltarse eso; vuelve a intentar en 3 horas.
+  Si sigue así varios días, avísale a Claude con lo que dice
+  «sudo radar-ayudante registro».
+- «✘ La clave NO pudo subir»: repite el paso 3 (puedes crear otra clave; el
+  bloque se puede pegar de nuevo sin problema).
+- Para actualizar el ayudante con un zip nuevo: descomprímelo y corre otra vez
+  «sudo bash instalar.sh». La clave y lo ya leído se conservan.
+- Para desinstalarlo:
+    sudo systemctl disable --now radar-ayudante
+    sudo rm -rf /opt/radar-ayudante /etc/radar-ayudante /var/lib/radar-ayudante \
+        /etc/systemd/system/radar-ayudante.service /usr/local/bin/radar-ayudante
+    sudo userdel radar-ayudante
+  y en Cloud Shell:  gcloud iam service-accounts delete radar-ayudante@mi-pagina-pro.iam.gserviceaccount.com
