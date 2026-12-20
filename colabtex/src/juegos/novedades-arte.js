@@ -882,7 +882,57 @@ function lienzo() {
   ${marca(28, 11, "#e50000", 0)}${marca(21, 14, "#02be01", -1.3)}${marca(14, 16, "#0083c7", -0.6)}`);
 }
 
-const ESCENAS = { anio, lienzo, garabato, topo, basta, futbol, boxhead, memazo, prodefender, hero, mascotas, protiles, haxball, tulones, trigon, prodrop, fanal };
+/* ---------- Electrodle renovado: el tablero de Conexiones y una bobina de Tesla ---------- */
+function electro() {
+  const u = ++cuenta, az = azar(41);
+  /* Pistas de cobre de fondo, con pulsos que titilan. */
+  let pistas = "", pulsos = "";
+  for (let i = 0; i < 9; i++) {
+    const y = 30 + i * 44, x = r1(az() * 300);
+    pistas += `<path d="M${x} ${y}H${r1(x + 160 + az() * 200)}l26 26H1200" fill="none" stroke="#1e3b5c" stroke-width="3"/>`;
+    pulsos += `<circle class="ep-titila" cx="${r1(x + 80 + az() * 300)}" cy="${y}" r="4" fill="#5ee7ff" style="animation-delay:${r1(-az() * 3)}s"/>`;
+  }
+  /* El tablero: dos grupos ya hallados (amarillo y verde) y ocho fichas. */
+  const FICHAS = [["Volta", 0], ["Rosa", 0], ["Pikachu", 1], ["Jaula", 0], ["Bobina", 1], ["Voltio", 0], ["Rojo", 1], ["Tesla", 0]];
+  const X0 = 640, Y0 = 70, W = 104, H = 62, G = 10;
+  const barra = (fila, color, t, sub) => `<rect x="${X0}" y="${Y0 + fila * (H + G)}" width="${4 * W + 3 * G}" height="${H}" rx="12" fill="${color}"/>` +
+    `<text x="${X0 + 2 * W + 1.5 * G}" y="${Y0 + fila * (H + G) + 27}" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="15" fill="#1d1d1d" letter-spacing="1">${t}</text>` +
+    `<text x="${X0 + 2 * W + 1.5 * G}" y="${Y0 + fila * (H + G) + 47}" text-anchor="middle" font-family="system-ui,sans-serif" font-size="13" fill="#1d1d1d">${sub}</text>`;
+  let tablero = barra(0, "#f9df6d", "PREFIJOS DEL SI", "Kilo · Mega · Nano · Pico") + barra(1, "#a0c35a", "FORMAS DE ONDA", "Senoidal · Cuadrada · Pulso · Escalón");
+  FICHAS.forEach(([t, sel], i) => {
+    const x = X0 + (i % 4) * (W + G), y = Y0 + (2 + Math.floor(i / 4)) * (H + G);
+    tablero += `<rect x="${x}" y="${y}" width="${W}" height="${H}" rx="12" fill="${sel ? "url(#es" + u + ")" : "url(#ef" + u + ")"}" stroke="${sel ? "#c27200" : "#2f4a72"}" stroke-width="1.5"/>` +
+      [0, 1, 2, 3].map(k => `<rect x="${x + 18 + k * 20}" y="${y - 5}" width="8" height="5" fill="#9aa9b9"/><rect x="${x + 18 + k * 20}" y="${y + H}" width="8" height="5" fill="#9aa9b9"/>`).join("") +
+      `<text x="${x + W / 2}" y="${y + H / 2 + 5}" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="15" fill="${sel ? "#1a1204" : "#eaf6ff"}">${t}</text>`;
+  });
+  /* La bobina de Tesla, con arcos que saltan. */
+  const CX = 1125, TOP = 120;
+  let arcos = "";
+  [[-70, -60], [60, -80], [-90, 10], [75, 20]].forEach(([dx, dy], i) => {
+    let d = `M${CX} ${TOP}`, x = CX, y = TOP;
+    for (let k = 1; k <= 5; k++) { x = CX + dx * k / 5 + (az() - 0.5) * 18; y = TOP + dy * k / 5 + (az() - 0.5) * 18; d += `L${r1(x)} ${r1(y)}`; }
+    arcos += `<path class="ep-disparo" style="animation-delay:${r1(-i * 0.7)}s" d="${d}" fill="none" stroke="#d8f6ff" stroke-width="3" stroke-linejoin="round" filter="url(#eb${u})"/>`;
+  });
+  return SVG(`<defs>
+    <linearGradient id="ec${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#06101f"/><stop offset="1" stop-color="#0b1d33"/></linearGradient>
+    <linearGradient id="ef${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a2743"/><stop offset="1" stop-color="#111b30"/></linearGradient>
+    <linearGradient id="es${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffcb5a"/><stop offset="1" stop-color="#f29a00"/></linearGradient>
+    <linearGradient id="ek${u}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7a4419"/><stop offset=".5" stop-color="#e0995a"/><stop offset="1" stop-color="#7a4419"/></linearGradient>
+    <radialGradient id="eh${u}"><stop offset="0" stop-color="#7fe9ff" stop-opacity=".55"/><stop offset="1" stop-color="#7fe9ff" stop-opacity="0"/></radialGradient>
+    <filter id="eb${u}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.6"/></filter>
+  </defs>
+  <rect width="1200" height="420" fill="url(#ec${u})"/>
+  ${pistas}${pulsos}
+  <circle class="ep-halo" cx="${CX}" cy="${TOP}" r="110" fill="url(#eh${u})"/>
+  ${tablero}
+  <rect x="${CX - 16}" y="${TOP + 16}" width="32" height="230" fill="url(#ek${u})"/>
+  ${Array.from({ length: 22 }, (_, i) => `<line x1="${CX - 16}" y1="${TOP + 24 + i * 10}" x2="${CX + 16}" y2="${TOP + 24 + i * 10}" stroke="#5a2f10" stroke-width="1"/>`).join("")}
+  <ellipse cx="${CX}" cy="${TOP}" rx="46" ry="16" fill="#c9d3de" stroke="#7d8a99" stroke-width="2"/>
+  <rect x="${CX - 40}" y="${TOP + 244}" width="80" height="26" rx="4" fill="#1b2a40"/>
+  ${arcos}`);
+}
+
+const ESCENAS = { electro, anio, lienzo, garabato, topo, basta, futbol, boxhead, memazo, prodefender, hero, mascotas, protiles, haxball, tulones, trigon, prodrop, fanal };
 
 /* La escena de una novedad, o "" si no tiene una propia (el banner pinta
    entonces un fondo del color del juego). */

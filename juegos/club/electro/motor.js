@@ -127,14 +127,50 @@
     }
     return p;
   }
-  function objetivoDelDia(modo, fecha) {
-    if (MODO[modo].reto) return "s" + hash(`electro:${modo}:${fecha}`);
+  /* La renovación (diciembre de 2026): desde este día los clásicos dan
+     vueltas por el catálogo ampliado contando de nuevo desde aquí (la
+     primera vuelta deja al final lo que salió el último mes), Conexiones
+     sale del banco nuevo (`GRUPOS2`) y Circuito trae topologías y una
+     pregunta más (`circuitoDe2`). Todo lo anterior sale como siempre.
+     Si esto se publica después de esta fecha, hay que correrla: un día
+     ya jugado con la versión vieja no puede cambiar de objetivo. */
+  const RENOVACION = "2026-12-22";
+  const vueltas2 = new Map();
+  function vuelta2(modo, n, ids) {
+    const k = `${modo}:${n}:${ids.length}`;
+    if (vueltas2.has(k)) return vueltas2.get(k);
+    let p = baraja(ids, mulberry32(hash(`electro2:${modo}:${n}`)));
+    if (n === 0) {
+      /* Lo del último mes de antes, al final de la primera vuelta. */
+      const r0 = numeroDia(RENOVACION), recientes = new Set();
+      for (let d = 1; d <= 30; d++) recientes.add(objetivoViejo(modo, deNumero(r0 - d)));
+      p = p.filter(id => !recientes.has(id)).concat(p.filter(id => recientes.has(id)));
+    } else {
+      const prev = vuelta2(modo, n - 1, ids);
+      if (p[0] === prev[prev.length - 1]) [p[0], p[1]] = [p[1], p[0]];
+    }
+    vueltas2.set(k, p);
+    if (vueltas2.size > 64) vueltas2.delete(vueltas2.keys().next().value);
+    return p;
+  }
+  function objetivoViejo(modo, fecha) {
     const ids = objetivosEn(modo, fecha), N = ids.length, d = numeroDia(fecha);
     return vuelta(modo, Math.floor(d / N), ids)[((d % N) + N) % N];
   }
+  function objetivoDelDia(modo, fecha) {
+    const nueva = fecha >= RENOVACION, k = numeroDia(fecha) - numeroDia(RENOVACION);
+    if (MODO[modo].reto) {
+      if (nueva && modo === "conx") return "d" + k;
+      if (nueva && modo === "circ") return "t" + hash(`electro:${modo}:${fecha}`);
+      return "s" + hash(`electro:${modo}:${fecha}`);
+    }
+    if (!nueva) return objetivoViejo(modo, fecha);
+    const ids = objetivosEn(modo, fecha), N = ids.length;
+    return vuelta2(modo, Math.floor(k / N), ids)[k % N];
+  }
   /* La práctica: al azar, pero distinto del anterior. */
   function objetivoAlAzar(modo, rng, distinto) {
-    if (MODO[modo].reto) return "s" + Math.floor(rng() * 4294967296);
+    if (MODO[modo].reto) return (modo === "conx" ? "r" : modo === "circ" ? "t" : "s") + Math.floor(rng() * 4294967296);
     const ids = MODO[modo].objetivos.map(x => x.id).filter(id => id !== distinto);
     return ids[Math.floor(rng() * ids.length)];
   }
@@ -226,8 +262,13 @@
   function reto(modo, obj) {
     const k = modo + obj;
     if (!cache.has(k)) {
-      const sem = +String(obj).slice(1) >>> 0;
-      cache.set(k, modo === "band" ? X.bandasDe(sem) : modo === "circ" ? X.circuitoDe(sem) : X.conexionesDe(sem));
+      /* «s»: la primera era; «t», «d» y «r»: la renovación (Circuito,
+         Conexiones del día k y Conexiones de práctica). */
+      const o = String(obj), era = o[0], sem = +o.slice(1) >>> 0;
+      cache.set(k, modo === "band" ? X.bandasDe(sem)
+        : modo === "circ" ? (era === "t" ? X.circuitoDe2(sem) : X.circuitoDe(sem))
+        : era === "d" ? X.conexionesDelDia(sem, d => deNumero(numeroDia(RENOVACION) + d))
+        : era === "r" ? X.conexionesAlAzar(sem) : X.conexionesDe(sem));
       if (cache.size > 64) cache.delete(cache.keys().next().value);
     }
     return cache.get(k);
@@ -310,6 +351,17 @@
     if (!f.t.every(x => Array.isArray(x) && x.length === 2 && x.every(Number.isFinite))) return null;
     return { t: f.t.map(([dt, a]) => [entero(dt, TOPE_DT), entero(a, 100000)]), u: entero(f.u, 100000), mc: entero(f.mc, 100000) };
   }
+  const cuadra = new Map();
+  /* ¿Lo intentado termina el reto de ese día justo como dice lo guardado? */
+  function retoCuadra(m, f, i, g) {
+    const k = m + f + g + i.join("|");
+    if (!cuadra.has(k)) {
+      const ob = objetivoDelDia(m, f), e = estado(m, ob, i);
+      cuadra.set(k, e.fin && e.gano === !!g && !estado(m, ob, i.slice(0, -1)).fin);
+      if (cuadra.size > 4000) cuadra.delete(cuadra.keys().next().value);
+    }
+    return cuadra.get(k);
+  }
   function limpia(e) {
     const r = vacio();
     if (!e || typeof e !== "object") return r;
@@ -326,8 +378,12 @@
           const i = v[4];
           if (Array.isArray(i) && i.length === n && i.every(x => valida(m, x))) {
             ok[m].push(i.slice());
-            const f = limpiaForma(v[5], n);
-            if (f) ok[m].push(f);
+            const fo = limpiaForma(v[5], n);
+            if (fo) ok[m].push(fo);
+            /* Desde la renovación, un desafío jugado con la versión vieja
+               en caché no acierta el reto nuevo de ese día: no se guarda,
+               porque dejaría al verificador rechazando todo el historial. */
+            if (MODO[m].reto && f >= RENOVACION && !retoCuadra(m, f, i, g)) delete ok[m];
           }
         }
       }
@@ -493,7 +549,7 @@
     objetivosEn, codificaIntentos, decodificaIntentos, prueba, VENTANA, limpiaForma,
     MODOS, MODO, IDS_MODOS, DIARIOS, CLASICOS, numeroElectrodle, item, reto, valida, estado, puntos, X, mulberry32, hash, baraja,
     diaChile, faltaParaManana, numeroDia, diaAnterior, esFecha,
-    objetivoDelDia, objetivoAlAzar, compara, esVariable, clave, variables, destapadas, ZOOM, vista, pistas,
+    objetivoDelDia, objetivoAlAzar, RENOVACION, compara, esVariable, clave, variables, destapadas, ZOOM, vista, pistas,
     puntosDe, normaliza, sugerencias,
     vacio, limpia, mezcla, registra, hecho, diaCompleto, total, racha, mejorRacha, tiempoDia, resumen
   };
