@@ -54,7 +54,7 @@ modo: `0` no jugado, `[ms, "lo intentado", "dt.a,dt.a,…", u, mc]` (la forma
 solo en los últimos 30 días, `M.VENTANA`; `u`/`mc` solo si no son cero), o
 `[ms, intentos, ganó]` para lo guardado antes de que existiera la prueba. Lo intentado va compacto: en los
 clásicos, el índice de la ficha en su lista en base 64 (un carácter mientras la
-lista no pase de 64); en Bandas, los cuatro caracteres de cada código; en
+lista no pase de 64; Componente pasó de 64 en la renovación de dic. 2026 y usa dos); en Bandas, los cuatro caracteres de cada código; en
 Conexiones, cuatro cifras hex por intento; en Circuito, números separados por
 `;`. Codificar y decodificar están en el motor, que comparten juego y
 verificador.

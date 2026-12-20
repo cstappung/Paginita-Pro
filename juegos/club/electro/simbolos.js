@@ -33,6 +33,14 @@
     C(62, 40, 22) + L(52, 27, 52, 53) + (conBase ? L(5, 40, 52, 40) : "") +
     L(52, 34, 72, 22) + L(72, 22, 72, 4) + F(52, 46, 70, 57) + L(72, 58, 72, 76);
 
+  /* Un diodo chico sobre el tramo (x1,y1)→(x2,y2), centrado en (cx,cy) y
+     conduciendo en ese sentido. */
+  function diodoEn(cx, cy, x1, y1, x2, y2) {
+    const l = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / l, uy = (y2 - y1) / l, nx = -uy, ny = ux, k = 7;
+    const q = (a, b) => `${r(cx + a * ux + b * nx)} ${r(cy + a * uy + b * ny)}`;
+    return `<path d="M${q(k, 0)}L${q(-k, k)}L${q(-k, -k)}Z" fill="currentColor"/>` + P(`M${q(k, k)}L${q(k, -k)}`);
+  }
+
   const S = {
     resistencia: { foco: [58, 40], svg: patas(30, 90) + P(ZIGZAG) },
     potenciometro: { foco: [60, 50], svg: patas(30, 90) + P(ZIGZAG) + F(60, 78, 60, 54) },
@@ -82,7 +90,36 @@
     termopar: { foco: [70, 52], svg: L(10, 16, 70, 52) + `<path d="M10 70L70 52" stroke-width="5"/>` + PUNTO(70, 52) + L(70, 52, 110, 52) },
     triodo: { foco: [60, 40], svg: C(60, 40, 30) + L(48, 22, 72, 22) + L(60, 22, 60, 2) + `<path d="M40 40L80 40" stroke-dasharray="4 4"/>` +
       L(5, 40, 30, 40) + P("M46 62L46 58L74 58") + L(60, 58, 60, 78) },
-    antena: { foco: [60, 26], svg: L(60, 78, 60, 30) + P("M60 30L38 8L82 8Z") }
+    antena: { foco: [60, 26], svg: L(60, 78, 60, 30) + P("M60 30L38 8L82 8Z") },
+    /* ---- la renovación (22-12-2026): solo componentes nuevos. Dibujar
+       uno que ya existía cambiaría los objetivos de Símbolo de los días
+       pasados. ---- */
+    puenterect: { foco: [38, 22], svg: P("M60 4L104 40L60 76L16 40Z") + diodoEn(38, 22, 16, 40, 60, 4) + diodoEn(82, 22, 104, 40, 60, 4) +
+      diodoEn(38, 58, 60, 76, 16, 40) + diodoEn(82, 58, 60, 76, 104, 40) + L(4, 40, 16, 40) + L(104, 40, 116, 40) + PUNTO(60, 4) + PUNTO(60, 76) },
+    varicap: { foco: [62, 40], svg: patas(48, 70) + P(diodo) + L(64, 28, 64, 52) + L(70, 28, 70, 52) },
+    tunel: { foco: [64, 40], svg: patas(48, 64) + P(diodo) + P("M58 28L64 28L64 52L58 52") },
+    ledrgb: { foco: [40, 24], svg: L(5, 16, 34, 16) + L(5, 40, 34, 40) + L(5, 64, 34, 64) +
+      P("M34 10L34 22L46 16Z") + L(46, 10, 46, 22) + P("M34 34L34 46L46 40Z") + L(46, 34, 46, 46) + P("M34 58L34 70L46 64Z") + L(46, 58, 46, 70) +
+      L(46, 16, 70, 16) + L(46, 40, 70, 40) + L(46, 64, 70, 64) + L(70, 16, 70, 64) + L(70, 40, 115, 40) + PUNTO(70, 40) },
+    display7: { foco: [60, 22], svg: RECT(30, 4, 60, 72) +
+      `<path d="M46 14L74 14M78 18L76 36M74 44L72 62M68 66L40 66M38 62L40 44M42 36L44 18M44 40L72 40" stroke-width="5" stroke-linecap="round"/>` + C(82, 66, 2.5) },
+    ujt: { foco: [56, 40], svg: L(56, 18, 56, 62) + L(56, 24, 86, 24) + L(86, 24, 86, 4) + L(56, 56, 86, 56) + L(86, 56, 86, 76) + F(10, 54, 54, 40) },
+    tvs: { foco: [60, 40], svg: patas(40, 80) + P("M40 28L40 52L58 40Z") + P("M80 28L80 52L62 40Z") + P("M54 24L60 28L60 52L66 56") },
+    solenoide: { foco: [50, 30], svg: L(5, 60, 28, 60) + L(92, 60, 115, 60) +
+      P("M28 60a8 8 0 0 1 16 0a8 8 0 0 1 16 0a8 8 0 0 1 16 0a8 8 0 0 1 16 0") + RECT(22, 34, 76, 8) + L(98, 38, 112, 38) },
+    zumbador: { foco: [60, 44], svg: P("M36 56L84 56A24 24 0 0 0 36 56Z") + L(48, 56, 48, 78) + L(72, 56, 72, 78) + L(8, 78, 48, 78) + L(72, 78, 112, 78) },
+    reed: { foco: [56, 40], svg: patas(30, 90) + `<ellipse cx="60" cy="40" rx="32" ry="16"/>` + L(30, 40, 62, 40) + L(58, 46, 90, 46) },
+    dinamo: { foco: [42, 34], svg: patas(40, 80) + C(60, 40, 20) + T(60, 47, "G", 20) + T(88, 30, "+", 12) },
+    alternador: { foco: [42, 34], svg: patas(40, 80) + C(60, 40, 20) + T(60, 35, "G", 14) + P("M50 50q5 -7 10 0t10 0") },
+    trimpot: { foco: [60, 54], svg: patas(30, 90) + P(ZIGZAG) + L(60, 70, 60, 50) + L(50, 70, 70, 70) },
+    memristor: { foco: [56, 40], svg: patas(30, 90) + RECT(30, 30, 60, 20) + P("M36 40L36 34L46 34L46 46L56 46L56 34L66 34L66 46L76 46L76 40") +
+      `<rect x="82" y="30" width="8" height="20" fill="currentColor"/>` },
+    ampolleta: { foco: [52, 32], svg: patas(40, 80) + C(60, 40, 20) + L(46, 26, 74, 54) + L(74, 26, 46, 54) },
+    neon: { foco: [54, 40], svg: L(5, 40, 40, 40) + L(80, 40, 115, 40) + C(60, 40, 22) + L(40, 40, 54, 40) + L(54, 30, 54, 50) + L(66, 30, 66, 50) +
+      L(66, 40, 80, 40) + PUNTO(70, 56) },
+    shunt: { foco: [48, 40], svg: L(5, 40, 30, 40) + L(90, 40, 115, 40) + RECT(30, 30, 60, 20) + L(42, 50, 42, 76) + L(78, 50, 78, 76) },
+    galga: { foco: [50, 40], svg: L(5, 70, 30, 70) + L(90, 70, 115, 70) +
+      P("M30 70L30 14L40 14L40 66L50 66L50 14L60 14L60 66L70 66L70 14L80 14L80 66L90 66L90 70") }
   };
 
   return { SIMBOLOS: S, ANCHO: 120, ALTO: 80 };
