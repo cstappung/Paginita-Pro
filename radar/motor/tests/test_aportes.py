@@ -146,5 +146,25 @@ class Toca(unittest.TestCase):
         self.assertTrue(ayudante.toca(self.t(20, 5, 1), 2, est))
 
 
+class Descanso(unittest.TestCase):
+    def test_portal_descansa_tras_pedir_verificacion(self):
+        t = datetime(2026, 12, 20, 2, tzinfo=timezone(timedelta(hours=-3)))
+        est = {"portal_bloqueado": t.isoformat()}
+        self.assertEqual(ayudante.fuentes_de_hoy(t + timedelta(hours=24), est), ["yapo"])
+        self.assertIn("portalinmobiliario", ayudante.fuentes_de_hoy(t + timedelta(hours=48), est))
+        self.assertIn("portalinmobiliario", ayudante.fuentes_de_hoy(t, {}))
+
+
+class Pausas(unittest.TestCase):
+    def test_pausa_propia_del_sitio(self):
+        from unittest import mock
+        from app.scrapers import base
+        pausas = base.leer_pausas("www.portalinmobiliario.com=4-7,malo")
+        self.assertEqual(pausas, {"www.portalinmobiliario.com": (4.0, 7.0)})
+        with mock.patch.object(base, "PAUSAS", pausas):
+            s = base.PoliteSession()
+            self.assertEqual(s._host("https://www.portalinmobiliario.com/x")[1].pausa, (4.0, 7.0))
+            self.assertIsNone(s._host("https://www.yapo.cl/x")[1].pausa)
+
 if __name__ == "__main__":
     unittest.main()

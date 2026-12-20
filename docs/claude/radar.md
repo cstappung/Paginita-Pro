@@ -104,7 +104,12 @@ price history to `radar/aportes/<utc>.json.gz`.
 - It forces IPv4 (`RADAR_AYUDANTE_RED`, urllib3 `HAS_IPV6=False`) and waits
   90 s per page (`RADAR_ESPERA`, read by `scrapers/base.py`): on the VM,
   Python preferred IPv6 and Yapo timed out at 25 s while curl got a 200.
-  The same engine read both portals fine from the owner's Windows PC.
+  IPv6 turned out not to exist there; Yapo answers from home in ~1 s.
+- Portal Inmobiliario flagged the home IP (`captcha/wall/web-risk-verification`,
+  also in the browser) after ~5,600 requests in 2 h on Dec 2. So the
+  ayudante reads it gently: `RADAR_PAUSAS` (per-site 4–7 s in
+  `scrapers/base.py`), ≤600 fichas/day, and after a wall it rests 44 h
+  (`fuentes_de_hoy`). Never try to pass the wall.
 - Its key is a GCP service account with only `storage.objectCreator`,
   conditioned to `radar/aportes/` (steps in `LEEME.txt`): it cannot read,
   overwrite or delete. Storage rules do not apply to it.

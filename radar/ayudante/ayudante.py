@@ -62,6 +62,9 @@ def solo_ipv4() -> None:
     if RED == "ipv4":
         import urllib3.util.connection as conexion
         conexion.HAS_IPV6 = False          # requests/urllib3 piden al sistema solo direcciones IPv4
+PAUSA_PORTAL = "www.portalinmobiliario.com=4-7"
+FICHAS_POR_DIA = int(os.environ.get("RADAR_AYUDANTE_FICHAS") or 600)
+DESCANSO_PORTAL_H = 44   # si Portal Inmobiliario pidió verificación, no se le vuelve a pedir nada hasta pasado esto
 REINTENTO_H = 3          # tras una corrida fallida
 REVISAR_CADA_S = 600     # cada cuánto mira si toca
 FORMATO = 1
@@ -83,6 +86,14 @@ def toca(ahora: datetime, hora: int, estado: dict) -> bool:
     if ok and datetime.fromisoformat(ok) >= ultimo_turno(ahora, hora):
         return False
     return not intento or ahora - datetime.fromisoformat(intento) >= timedelta(hours=REINTENTO_H)
+
+
+def fuentes_de_hoy(ahora: datetime, estado: dict) -> list:
+    """FUENTES, sin Portal Inmobiliario si pidió verificación hace menos de DESCANSO_PORTAL_H horas."""
+    bloq = estado.get("portal_bloqueado")
+    if bloq and ahora - datetime.fromisoformat(bloq) < timedelta(hours=DESCANSO_PORTAL_H):
+        return [f for f in FUENTES if f != "portalinmobiliario"]
+    return list(FUENTES)
 
 
 def ahora_chile() -> datetime:
@@ -110,7 +121,10 @@ def cargar_motor():
     """El motor (radar/motor/app) viaja junto a este archivo en el zip (motor/app) o se usa el del repo."""
     os.environ["RADAR_DATA"] = str(DATA)       # antes de importar: config.py lo lee al cargarse
     solo_ipv4()
-    os.environ.setdefault("RADAR_ESPERA", "90")  # Yapo puede tardar más de 25 s en responder (scrapers/base.py)
+    os.environ.setdefault("RADAR_ESPERA", "90")  # Yapo a veces tarda más de 25 s en responder (scrapers/base.py)
+    # Portal Inmobiliario marca la dirección de la casa si se le pide rápido (el 20 dic pedía verificación tras
+    # una corrida de ~5.600 pedidos en 2 h): aquí va a una página cada 4-7 s y con menos fichas por día.
+    os.environ.setdefault("RADAR_PAUSAS", PAUSA_PORTAL)
     DATA.mkdir(parents=True, exist_ok=True)
     for cand in (AQUI / "motor", AQUI.parent / "motor"):
         if (cand / "app").is_dir():
@@ -150,18 +164,26 @@ def subir(nombre: str, cuerpo: bytes, tipo: str) -> None:
 
 def corrida() -> dict:
     db, pipeline, scheduler = cargar_motor()
-    inicio = ahora_chile().isoformat(timespec="seconds")
-    guardar_estado(ultimo_intento=inicio, fase="leyendo")
-    log.info("Inicia la lectura de %s", ", ".join(FUENTES))
-    res = pipeline.run_scrape(**{**scheduler.payload(), "source": FUENTES})
+    ahora = ahora_chile()
+    inicio = ahora.isoformat(timespec="seconds")
+    previo = guardar_estado(ultimo_intento=inicio, fase="leyendo")
+    hoy = fuentes_de_hoy(ahora, previo)
+    if not hoy:
+        guardar_estado(ultimo_ok=inicio, fase="listo", mensaje="Portal Inmobiliario descansa hoy (pidió verificación)")
+        return leer_estado()
+    log.info("Inicia la lectura de %s", ", ".join(hoy))
+    res = pipeline.run_scrape(**{**scheduler.payload(), "source": hoy, "max_details": FICHAS_POR_DIA})
     fuentes = {f: {"status": (res.get("sources") or {}).get(f, {}).get("status"),
                    "avisos": (res.get("sources") or {}).get(f, {}).get("avisos", 0),
-                   "nuevos": (res.get("sources") or {}).get(f, {}).get("nuevos", 0)} for f in FUENTES}
+                   "nuevos": (res.get("sources") or {}).get(f, {}).get("nuevos", 0)} for f in hoy}
+    if (fuentes.get("portalinmobiliario") or {}).get("status") == "blocked":
+        log.warning("Portal Inmobiliario pidió verificación: descansa %d h (no se intenta pasarla)", DESCANSO_PORTAL_H)
+        guardar_estado(portal_bloqueado=inicio)
     log.info("Lectura terminada (%s): %s", res.get("status"), fuentes)
     if all(f["status"] in ("blocked", "error") for f in fuentes.values()):
         guardar_estado(fase="error", fuentes=fuentes,
-                       mensaje="Los dos portales rechazaron la lectura; se reintenta en unas horas")
-        raise RuntimeError("Los dos portales rechazaron la lectura")
+                       mensaje="Los portales rechazaron la lectura; se reintenta en unas horas")
+        raise RuntimeError("Los portales rechazaron la lectura")
 
     generado = datetime.now(timezone.utc).isoformat(timespec="seconds")
     datos = foto(Path(os.environ["RADAR_DATA"]) / "inmuebles.db", generado, fuentes)

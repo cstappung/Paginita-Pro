@@ -33,6 +33,21 @@ class SourceBlocked(Exception):
 # Segundos que se espera la respuesta de una página. El ayudante de la casa (radar/ayudante/) lo sube con
 # RADAR_ESPERA: desde ahí Yapo responde bien pero a veces tarda más de 25 s en mandar la página.
 ESPERA_LECTURA = float(os.environ.get("RADAR_ESPERA") or 25)
+# Pausa mínima propia de un sitio, más larga que la general: RADAR_PAUSAS="www.portalinmobiliario.com=4-7"
+# (el ayudante de la casa la usa para leer Portal Inmobiliario con más calma).
+def leer_pausas(texto: str) -> dict[str, tuple[float, float]]:
+    out = {}
+    for par in texto.split(","):
+        try:
+            sitio, rango = par.strip().split("=")
+            lo, hi = (float(x) for x in rango.split("-"))
+            out[sitio.strip()] = (lo, max(lo, hi))
+        except ValueError:
+            pass
+    return out
+
+
+PAUSAS = leer_pausas(os.environ.get("RADAR_PAUSAS") or "")
 MAX_BLOCKED = 3                                          # bloqueos seguidos antes de desistir
 GONE_MARKERS = ("redirectedFromVip", "addeletedid")      # así redirigen los avisos terminados
 WALL_MARKERS = ("account-verification", "captcha")       # muros de verificación: no se eluden
@@ -108,6 +123,7 @@ class _Host:
         self.robots: RobotsRules | None = None
         self.blocked = 0     # respuestas de bloqueo seguidas
         self.penalty = 1.0   # se alarga el intervalo si el sitio responde 403/429
+        self.pausa: tuple[float, float] | None = None   # PAUSAS del sitio, si tiene
 
 
 class PoliteSession:
@@ -133,6 +149,7 @@ class PoliteSession:
             h = self._hosts.get(key)
             if h is None:
                 h = self._hosts[key] = _Host()
+                h.pausa = PAUSAS.get(p.netloc)
         return key, h
 
     def _robots_for(self, url: str) -> RobotsRules:
@@ -153,6 +170,8 @@ class PoliteSession:
     def _wait(self, h: _Host) -> None:
         with h.lock:
             lo, hi = self.min_delay, self.max_delay
+            if h.pausa:
+                lo, hi = max(lo, h.pausa[0]), max(hi, h.pausa[1])
             cd = h.robots.crawl_delay if h.robots else None
             if cd:  # respetar el Crawl-delay del sitio
                 lo, hi = max(lo, cd), max(hi, cd * 1.25)
