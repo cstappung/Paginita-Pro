@@ -13,7 +13,8 @@
    dibujos y montaje del lienzo. El editor de verdad vive en draw/.
    ============================================================ */
 import * as Y from "yjs";
-import { watchAuth, loginGoogle, logout } from "./firebase.js";
+import { watchAuth, logout } from "./firebase.js";
+import { iniciarSesion, esCancelado } from "./inicio-sesion.js";
 import * as fb from "./fb-api.js";
 import { RtdbProvider } from "./y-rtdb.js";
 import { colorForUid, timeAgo, escapeHtml } from "./util.js";
@@ -96,8 +97,8 @@ function showLogin() {
 
 async function doLogin() {
   $("loginError").textContent = "";
-  try { await loginGoogle(); }
-  catch (e) { $("loginError").textContent = "No se pudo iniciar sesión: " + (e.code || e.message); }
+  try { await iniciarSesion(); }
+  catch (e) { if (esCancelado(e)) return; $("loginError").textContent = "No se pudo iniciar sesión: " + (e.code || e.message); }
 }
 
 /* ================================================ panel de proyectos */

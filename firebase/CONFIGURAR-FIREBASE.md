@@ -1124,6 +1124,32 @@ Mientras no esté hecho, el botón responde «El inicio de sesión con GitHub no
 está activado en este sitio todavía» y el panel ofrece el token personal.
 La credencial nunca pasa por la base: queda en el navegador de cada persona.
 
+### Más formas de entrar: correo y GitHub (una vez)
+
+El cuadro «Iniciar sesión» (`colabtex/src/inicio-sesion.js`) ofrece Google,
+GitHub y correo con contraseña. Mientras una forma no esté
+activada aquí, su botón responde «todavía no está activado» y nada más se
+rompe. **No cambies** *Authentication → Settings → User account linking*:
+debe quedar en «Link accounts that use the same email» (una cuenta por
+correo), que es lo que hace que el mismo correo llegue a la misma cuenta.
+
+**Correo y contraseña.** Consola de Firebase → **Authentication → Sign-in
+method → Add new provider → Email/Password** → activar el primer
+interruptor (no hace falta «Email link») → *Save*. Recomendado: en
+**Authentication → Templates** poner el idioma de las plantillas en
+*Spanish*, para que el correo de «¿Olvidaste tu contraseña?» llegue en
+castellano.
+
+**GitHub.** Si ColabTeX ya conectaba GitHub con «Iniciar sesión con
+GitHub», el proveedor ya está activo y no hay nada que hacer. Si no:
+1. GitHub → **Settings → Developer settings → OAuth Apps → New OAuth App**.
+   Homepage: `https://paginita-pro.cl`. Callback:
+   `https://mi-pagina-pro.firebaseapp.com/__/auth/handler`.
+2. *Generate a new client secret*, y en Firebase → **Sign-in method → GitHub**
+   pegar Client ID y secreto → *Save*.
+GitHub admite una sola URL de vuelta, así que en la app del iPhone (que
+vuelve por paginita-pro.cl) el botón de GitHub no aparece.
+
 ## 4. Publicar en GitHub Pages
 
 Desde la carpeta del proyecto (el repo git ya está preparado):
