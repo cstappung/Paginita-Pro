@@ -1124,10 +1124,10 @@ Mientras no esté hecho, el botón responde «El inicio de sesión con GitHub no
 está activado en este sitio todavía» y el panel ofrece el token personal.
 La credencial nunca pasa por la base: queda en el navegador de cada persona.
 
-### Más formas de entrar: correo, Microsoft y GitHub (una vez)
+### Más formas de entrar: correo y GitHub (una vez)
 
 El cuadro «Iniciar sesión» (`colabtex/src/inicio-sesion.js`) ofrece Google,
-Microsoft, GitHub y correo con contraseña. Mientras una forma no esté
+GitHub y correo con contraseña. Mientras una forma no esté
 activada aquí, su botón responde «todavía no está activado» y nada más se
 rompe. **No cambies** *Authentication → Settings → User account linking*:
 debe quedar en «Link accounts that use the same email» (una cuenta por
@@ -1139,20 +1139,6 @@ interruptor (no hace falta «Email link») → *Save*. Recomendado: en
 **Authentication → Templates** poner el idioma de las plantillas en
 *Spanish*, para que el correo de «¿Olvidaste tu contraseña?» llegue en
 castellano.
-
-**Microsoft (Outlook, Hotmail, cuentas del trabajo).**
-1. [Azure Portal → App registrations](https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade)
-   → *New registration*. Nombre: «Paginita Pro». Tipo de cuenta:
-   **«Accounts in any organizational directory and personal Microsoft
-   accounts»**. Redirect URI, tipo *Web*:
-   `https://mi-pagina-pro.firebaseapp.com/__/auth/handler` → *Register*.
-2. En la app creada → **Authentication → Add URI**:
-   `https://paginita-pro.cl/__/auth/handler` (la app del iPhone) → *Save*.
-3. **Certificates & secrets → New client secret** (24 meses) → copiar el
-   *Value* (solo se ve una vez).
-4. Consola de Firebase → **Sign-in method → Add new provider → Microsoft**
-   → pegar *Application (client) ID* (de la pestaña *Overview*) y el secreto
-   → *Save*. El secreto vence: anotar la fecha para renovarlo.
 
 **GitHub.** Si ColabTeX ya conectaba GitHub con «Iniciar sesión con
 GitHub», el proveedor ya está activo y no hay nada que hacer. Si no:

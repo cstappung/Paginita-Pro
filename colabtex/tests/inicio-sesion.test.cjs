@@ -1,4 +1,4 @@
-/* Iniciar sesión con Google, Microsoft, GitHub o correo (src/inicio-sesion*.js):
+/* Iniciar sesión con Google, GitHub o correo (src/inicio-sesion*.js):
    los textos, la revisión del formulario y que cada página use el cuadro. */
 const {test}=require('node:test'),assert=require('node:assert/strict'),esbuild=require('esbuild');
 const fs=require('node:fs'),path=require('node:path');
@@ -6,9 +6,10 @@ const carga=f=>{const code=esbuild.buildSync({entryPoints:[f],bundle:true,format
 const D=carga('src/inicio-sesion-datos.js');
 const lee=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 
-test('las cuatro formas, en el orden de los botones',()=>{
- assert.deepEqual(D.METODOS.map(m=>m.id),['google','microsoft','github','correo']);
- assert.equal(D.metodoDeProveedor('microsoft.com'),'microsoft');
+test('las tres formas, en el orden de los botones',()=>{
+ assert.deepEqual(D.METODOS.map(m=>m.id),['google','github','correo']);
+ assert.equal(D.metodoDeProveedor('github.com'),'github');
+ assert.ok(!D.METODOS.some(m=>m.id==='microsoft'),'Microsoft se sacó a pedido de la dueña');
  assert.equal(D.nombreMetodo('github'),'GitHub');
 });
 
@@ -34,13 +35,13 @@ test('el mismo correo lleva a la misma cuenta: los textos dicen cómo',()=>{
  assert.match(D.textoError({code:'auth/invalid-credential'},'correo'),/Olvidaste/);
  assert.match(D.textoError({code:'auth/wrong-password'},'correo'),/Google/);
  assert.match(D.textoError({code:'auth/email-already-in-use'},'correo'),/Olvidaste/);
- // GitHub/Microsoft con un correo que ya tiene cuenta: entrar como antes y unir.
+ // GitHub con un correo que ya tiene cuenta: entrar como antes y unir.
  const e={code:'auth/account-exists-with-different-credential'};
- assert.match(D.textoError(e,'microsoft'),/unir Microsoft/);
- assert.ok(D.pideUnir(e,'github')&&D.pideUnir(e,'microsoft'));
+ assert.match(D.textoError(e,'github'),/unir GitHub/);
+ assert.ok(D.pideUnir(e,'github'));
  assert.ok(!D.pideUnir(e,'google')&&!D.pideUnir({code:'auth/popup-blocked'},'github'));
  // Una forma sin activar en la consola no rompe: lo dice.
- assert.match(D.textoError({code:'auth/operation-not-allowed'},'microsoft'),/Microsoft todavía no está activado/);
+ assert.match(D.textoError({code:'auth/operation-not-allowed'},'github'),/GitHub todavía no está activado/);
  assert.match(D.textoError({code:'auth/raro'},'google'),/auth\/raro/);
 });
 
@@ -50,7 +51,7 @@ test('cada página entra por el cuadro, no por loginGoogle',()=>{
   assert.match(s,/iniciarSesion\(\)/,f);
   assert.doesNotMatch(s,/loginGoogle/,f+' ya no llama a loginGoogle');
  }
- // La vuelta de la redirección del iPhone se recoge con la versión que conoce las cuatro formas.
+ // La vuelta de la redirección del iPhone se recoge con la versión que conoce las tres formas.
  for(const f of ['src/juegos-main.js','src/viajes-main.js','src/radar-main.js'])
   assert.match(lee(f),/resultadoLogin[^\n]*from "\.\/inicio-sesion\.js"|from "\.\/inicio-sesion\.js";/,f);
  // Los botones ya no prometen solo Google.
@@ -60,9 +61,8 @@ test('cada página entra por el cuadro, no por loginGoogle',()=>{
 
 test('el cuadro: los proveedores y el nombre antes de que la página lo vea',()=>{
  const s=lee('src/inicio-sesion.js');
- assert.match(s,/new OAuthProvider\("microsoft\.com"\)/);
  assert.match(s,/new GithubAuthProvider\(\)/);
  assert.match(s,/beforeAuthStateChanged\(auth/);
- assert.match(s,/linkWithPopup\(user, proveedor\(metodo\)\)/,'unir con un clic, no con la credencial (Microsoft no lo admite)');
+ assert.match(s,/linkWithPopup\(user, proveedor\(metodo\)\)/,'unir con un clic');
  assert.match(s,/signInWithRedirect\(auth, proveedor\(metodo\)\)/,'la app del iPhone va por redirección');
 });

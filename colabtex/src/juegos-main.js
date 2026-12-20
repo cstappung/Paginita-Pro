@@ -1333,7 +1333,7 @@ function avisaPerdido(clave, d, mejoro) {
     <span class="jg-invg-ico" aria-hidden="true">${g.monedas ? MONEDA : "🎮"}</span>
     <div class="jg-invg-txt"><small>${escapeHtml(nombreSolo(clave))} · ${escapeHtml(valorMarca(d.categoria, d))}</small>
       <b id="jgInvGuardaT">¡Buena partida, <span translate="no">${escapeHtml(nombre)}</span>!</b>
-      <p>${g.monedas ? `Con una cuenta, en esta visita ya llevarías ${MONEDA} <strong>${g.monedas.toLocaleString("es-CL")}</strong>${logros.length ? ` y ${logros.length === 1 ? "el logro" : "los logros"} <strong>${logros.slice(0, 3).map(escapeHtml).join("</strong>, <strong>")}</strong>${logros.length > 3 ? ` y ${logros.length - 3} más` : ""}` : ""}. ` : ""}Como invitado no se guarda: crea tu cuenta (gratis, con Google, Microsoft, GitHub o tu correo) y empiezas a sumar desde la próxima partida.</p></div>
+      <p>${g.monedas ? `Con una cuenta, en esta visita ya llevarías ${MONEDA} <strong>${g.monedas.toLocaleString("es-CL")}</strong>${logros.length ? ` y ${logros.length === 1 ? "el logro" : "los logros"} <strong>${logros.slice(0, 3).map(escapeHtml).join("</strong>, <strong>")}</strong>${logros.length > 3 ? ` y ${logros.length - 3} más` : ""}` : ""}. ` : ""}Como invitado no se guarda: crea tu cuenta (gratis, con Google, GitHub o tu correo) y empiezas a sumar desde la próxima partida.</p></div>
     <div class="jg-invg-btns"><button class="btn" type="button" data-login data-origen="perdiste">Crear cuenta gratis</button><button class="btn2" type="button" data-reto-de="${escapeHtml(clave)}">📣 Retar</button></div>
   </div>`;
   for (const b of c.querySelectorAll("[data-cierra]")) b.onclick = () => { evento("jg_perdiste_cierra", { juego: clave }); quitaOfreceGuardar(); };
@@ -1567,7 +1567,7 @@ function abreBienvenida() {
         <button class="btn2" type="button" data-bv="salon">Ver todos los juegos</button>
         <button class="jg-bv-inv" type="button" data-bv="entrar">Ya tengo cuenta · Iniciar sesión</button>
       </div>
-      <p class="jg-bv-nota">Como invitado no se guarda nada. Con una cuenta (de Google, Microsoft, GitHub o con tu correo; se crea en el mismo paso) guardas récords, logros y monedas, y juegas en línea con tus amigos.</p>
+      <p class="jg-bv-nota">Como invitado no se guarda nada. Con una cuenta (de Google, GitHub o con tu correo; se crea en el mismo paso) guardas récords, logros y monedas, y juegas en línea con tus amigos.</p>
       <p class="jg-bv-nota jg-recaptcha">${AVISO_RECAPTCHA}</p>
     </section>
   </div>`;

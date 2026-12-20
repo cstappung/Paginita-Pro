@@ -45,15 +45,14 @@ Read before touching `firebase/database.rules.json`, `storage.rules`, or adding 
   no session. `tests/enganche.test.cjs` pins the pieces.
 
 - **Sign-in is the `iniciarSesion()` box (`src/inicio-sesion.js`), never
-  `loginGoogle()` from a page**: Google, Microsoft, GitHub and email +
-  password. It resolves like `signInWithPopup` (+ `.metodo`) and closing it
+  `loginGoogle()` from a page**: Google, GitHub and email + password
+  (Microsoft was built and dropped at the owner's request, 2026-12-20). It resolves like `signInWithPopup` (+ `.metodo`) and closing it
   rejects with `auth/popup-closed-by-user` (`esCancelado`). The console must
   stay on «one account per email»: that is what makes the same email reach
   the same uid. A Google account that tries a password is sent to «¿Olvidaste
   tu contraseña?», whose link adds a password to that same account; GitHub
-  or Microsoft on an existing email gets `account-exists-…`, and after
-  signing in the old way the box offers `linkWithPopup` (Microsoft cannot
-  link from a saved credential). A new email account's name is put on the
+  on an existing email gets `account-exists-…`, and after
+  signing in the old way the box offers `linkWithPopup`. A new email account's name is put on the
   user in `beforeAuthStateChanged`, so no page sees «Usuario». GitHub is
   hidden in the iPhone app (one callback URL only). Console steps:
   CONFIGURAR-FIREBASE.md §3. `tests/inicio-sesion.test.cjs` pins it.

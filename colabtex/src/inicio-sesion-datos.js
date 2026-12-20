@@ -8,7 +8,6 @@
    `method` y el que guarda la vuelta de una redirección. */
 export const METODOS = [
   { id: "google", nombre: "Google", proveedor: "google.com" },
-  { id: "microsoft", nombre: "Microsoft", proveedor: "microsoft.com" },
   { id: "github", nombre: "GitHub", proveedor: "github.com" },
   { id: "correo", nombre: "correo", proveedor: "password" }
 ];
@@ -45,12 +44,12 @@ export function textoError(e, metodo) {
     case "auth/credential-already-in-use":
       return `Ya tienes una cuenta con ese correo, creada con otra forma de entrar. Entra como lo hiciste antes (por ejemplo, con Google) y te ofrecemos unir ${n} a esa misma cuenta.`;
     case "auth/email-already-in-use":
-      return "Ese correo ya tiene cuenta. Si la creaste con Google, Microsoft o GitHub, entra con ese botón; si prefieres usar contraseña, pulsa «¿Olvidaste tu contraseña?» y te mandamos un enlace para crearla.";
+      return "Ese correo ya tiene cuenta. Si la creaste con Google o GitHub, entra con ese botón; si prefieres usar contraseña, pulsa «¿Olvidaste tu contraseña?» y te mandamos un enlace para crearla.";
     case "auth/invalid-credential":
     case "auth/wrong-password":
     case "auth/user-not-found":
     case "auth/invalid-login-credentials":
-      return "Correo o contraseña incorrectos. Si antes entraste con Google, Microsoft o GitHub, usa ese botón, o crea una contraseña con «¿Olvidaste tu contraseña?».";
+      return "Correo o contraseña incorrectos. Si antes entraste con Google o GitHub, usa ese botón, o crea una contraseña con «¿Olvidaste tu contraseña?».";
     case "auth/invalid-email":
       return "Ese correo no parece válido.";
     case "auth/weak-password":
@@ -75,9 +74,9 @@ export function textoError(e, metodo) {
 }
 
 /* ¿Este error deja algo pendiente de unir? Con «una cuenta por correo»
-   (lo que trae Firebase), entrar con GitHub o Microsoft usando el correo
+   (lo que trae Firebase), entrar con GitHub usando el correo
    de una cuenta que ya existe falla así; la salida es entrar con la forma
-   de antes y unir la nueva con un clic (linkWithPopup: Microsoft no
+   de antes y unir la nueva con un clic (linkWithPopup: Microsoft, si vuelve, no
    admite unir con la credencial guardada). */
 export const pideUnir = (e, metodo) => metodo !== "google" && metodo !== "correo" &&
   /account-exists-with-different-credential/.test((e && e.code) || "");
