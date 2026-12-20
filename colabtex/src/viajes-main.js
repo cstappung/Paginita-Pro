@@ -10,7 +10,8 @@
    la base en viajes/fb-viajes.js, las pantallas en viajes/vistas.js y
    las ventanas en viajes/formularios.js.
    ============================================================ */
-import { watchAuth, loginGoogle, logout, resultadoLogin } from "./firebase.js";
+import { watchAuth, logout } from "./firebase.js";
+import { iniciarSesion, esCancelado, resultadoLogin } from "./inicio-sesion.js";
 import * as fb from "./viajes/fb-viajes.js";
 import * as M from "./viajes/monedas.js";
 import { S, alPintar, render, leerRuta, modelo } from "./viajes/estado.js";
@@ -139,10 +140,11 @@ function alCambiarRuta() {
 }
 
 (function boot() {
-  $("btnLogin").onclick = () => loginGoogle().catch(e => {
+  $("btnLogin").onclick = () => iniciarSesion().catch(e => {
+    if (esCancelado(e)) return;
     $("loginError").textContent = "No se pudo iniciar sesión: " + (e.code || e.message);
   });
-  resultadoLogin().catch(e => { $("loginError").textContent = "No se pudo iniciar sesión: " + (e.code || e.message); });
+  resultadoLogin().catch(e => { $("loginError").textContent = e.message || e.code; });
   $("btnLogout").onclick = () => logout();
   window.addEventListener("hashchange", alCambiarRuta);
   S.ruta = leerRuta();

@@ -384,7 +384,7 @@ export const esClaveInvitado = k => typeof k === "string" && (
 /* Las vistas que un invitado no puede ver y por qué: el texto del
    aviso que las sustituye. Todas leen o escriben en la base de datos. */
 export const MOTIVO_CUENTA = {
-  solo: { t: "Este juego necesita una cuenta", d: "Sin iniciar sesión puedes jugar a todos los demás juegos de un jugador. Este guarda tu avance en tu cuenta: inicia sesión con Google y se abre, con tus récords, logros y monedas guardados." },
+  solo: { t: "Este juego necesita una cuenta", d: "Sin iniciar sesión puedes jugar a todos los demás juegos de un jugador. Este guarda tu avance en tu cuenta: inicia sesión y se abre, con tus récords, logros y monedas guardados." },
   partida: { t: "Te invitaron a una partida", d: "Las partidas en línea son entre cuentas: así cada jugada queda firmada por quien la hizo. Inicia sesión y entras directo a esta sala." },
   ranks: { t: "La clasificación es para quien tiene cuenta", d: "Cada fila es una persona con sus victorias, y como invitado tus partidas no se guardan. Inicia sesión y empieza a sumar." },
   logros: { t: "Los logros se ganan con cuenta", d: "Se guardan en tu perfil y se ven en tu página pública. Como invitado juegas igual, pero no quedan registrados." },
@@ -393,8 +393,8 @@ export const MOTIVO_CUENTA = {
   mercado: { t: "El mercado es entre cuentas", d: "Aquí se compran, se venden y se intercambian cartas de PRODROP, mascotas y sus cosas, con las monedas que ganas jugando. Inicia sesión para entrar." },
   mascotas: { t: "Mascotas necesita una cuenta", d: "Tus mascotas, su ropa y sus muebles viven en tu cuenta, y se pagan con las monedas que ganas jugando. Inicia sesión y adopta la primera: es gratis." },
   casino: { t: "El casino juega con tus monedas", d: "Las apuestas se pagan con las monedas que ganas jugando y los premios vuelven a tu cuenta. Inicia sesión para subirte al avión o hacer saltar al pingüino." },
-  prokingdoms: { t: "Pro Kingdoms necesita una cuenta", d: "Tu reino va por cuenta y vive en un mundo compartido con los demás jugadores. Inicia sesión con Google y entras a fundarlo." },
-  lienzo: { t: "El Lienzo se pinta con cuenta", d: "Cada píxel queda firmado por quien lo pintó, y la espera de un minuto va por cuenta. Inicia sesión con Google y pon tus primeros cinco." },
+  prokingdoms: { t: "Pro Kingdoms necesita una cuenta", d: "Tu reino va por cuenta y vive en un mundo compartido con los demás jugadores. Inicia sesión y entras a fundarlo." },
+  lienzo: { t: "El Lienzo se pinta con cuenta", d: "Cada píxel queda firmado por quien lo pintó, y la espera de un minuto va por cuenta. Inicia sesión y pon tus primeros cinco." },
   perfil: { t: "Los perfiles son de quien tiene cuenta", d: "Inicia sesión para ver el perfil de los demás y armar el tuyo: foto, marco, fondo y vitrina." }
 };
 
