@@ -350,6 +350,8 @@ def juntar_aportes(bucket, db_path: Path) -> dict:
             conn.execute("INSERT OR REPLACE INTO meta(key, value) VALUES('aporte_juntado', ?)", (json.dumps(blob.name),))
             conn.commit()
             log.info("Aporte del ayudante %s: %s", blob.name, cuenta)
+            log.info("Cómo le respondieron los portales al ayudante: %s", json.dumps(
+                {"fuentes": datos.get("fuentes"), **(datos.get("informe") or {})}, ensure_ascii=False)[:6000])
     except Exception as exc:  # noqa: BLE001
         log.warning("No se pudo juntar el aporte del ayudante: %s", exc)
         return {}

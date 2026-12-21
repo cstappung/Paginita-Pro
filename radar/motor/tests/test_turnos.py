@@ -163,6 +163,28 @@ class TurnosTest(DBTest):
             db.upsert_listing(c, Listing(source=source, ext_id=ext, operation="venta", ptype="departamento",
                                          **{**base, **kw}).to_row())
 
+    def test_sondeo_dice_si_hay_tope_y_si_los_dormitorios_filtran(self):
+        ids = list(range(1000, 1480))                                      # 10 páginas
+        p = Portal({(*VD, "providencia", ""): ids, (*VD, "providencia", "2-dormitorios"): ids[:100]}, tope=7)
+        s = turnos.sondear("portalinmobiliario", p)
+        self.assertEqual((s["estado"], s["total"], s["paginas"], len(p.pedidas)), ("ok", 480, 10, 4))
+        self.assertEqual([(x["pagina"], x["avisos"]) for x in s["pruebas"]], [(5, 48), (10, 0)])
+        self.assertTrue(s["corte"]["filtra"])
+        self.assertEqual(self.activos(), set())                            # no guarda nada
+        p.avisos[(*VD, "providencia", "2-dormitorios")] = ids
+        self.assertFalse(turnos.sondear("portalinmobiliario", p)["corte"]["filtra"])
+
+    def test_sondeo_se_detiene_con_el_primer_muro(self):
+        for muro, pedidas in ((0, 1), (1, 2), (3, 4)):
+            p = Portal({(*VD, "providencia", ""): list(range(1000, 1480))}, muro_en=muro)
+            self.assertEqual(turnos.sondear("portalinmobiliario", p)["estado"], "blocked")
+            self.assertEqual(len(p.pedidas), pedidas)
+
+    def test_topes_para_el_informe(self):
+        self.leer(Portal({(*VD, "providencia", ""): list(range(1000, 1480))}, tope=2), 8)
+        t = turnos.topes("portalinmobiliario")
+        self.assertIn({"busqueda": "providencia · venta · departamento", "total": 480, "paginas": 2}, t)
+
 
 class UbicarTest(DBTest):
     aviso = TurnosTest.aviso

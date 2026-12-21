@@ -229,6 +229,47 @@ def avance(source: str) -> dict[str, int]:
     return {"tiene": tiene, "total": tot[0] or 0, "busquedas": tot[1], "leidas": tot[2] or 0}
 
 
+def topes(source: str) -> list[dict[str, Any]]:
+    """Las búsquedas que el portal no dejó leer enteras y las divisiones que no filtraron (para el informe)."""
+    preparar(source)
+    with db.session() as c:
+        return [{"busqueda": " · ".join(x for x in clave(r) if x), "total": r["total"],
+                 **({"no_filtra": True} if r["descartada"] else {"paginas": r["tope"]})}
+                for r in c.execute("SELECT * FROM turnos WHERE source=? AND (tope IS NOT NULL OR descartada=1) "
+                                   "ORDER BY orden LIMIT 40", (source,))]
+
+
+def sondear(source: str, http: PoliteSession | None = None, comuna: str = "providencia") -> dict[str, Any]:
+    """Prueba corta (a lo más cuatro páginas) de lo que la lectura por turnos supone de un portal: que responde, hasta
+    qué página deja llegar y si las divisiones filtran. No guarda avisos. Se detiene con el primer rechazo.
+    Devuelve {"estado", "total", "paginas", "pruebas": [{"pagina", "estado", "avisos", "repetidos"}], "corte"}."""
+    sc = SCRAPERS[source](http or PoliteSession())
+    estado, avisos, total = sc.pagina("venta", "departamento", comuna, 0)
+    res: dict[str, Any] = {"estado": estado, "total": total, "pruebas": [], "corte": None,
+                           "paginas": -(-total // sc.page_size) if total else None}
+    if estado != "ok" or not avisos or not total:
+        if estado == "ok":
+            res["estado"] = "ilegible"
+        return res
+    primeros = {a.ext_id for a in avisos}
+    ultima = res["paginas"] - 1
+    for page in sorted({ultima // 2, ultima} - {0}):
+        estado, avisos, _ = sc.pagina("venta", "departamento", comuna, page)
+        res["pruebas"].append({"pagina": page + 1, "estado": estado, "avisos": len(avisos),
+                               "repetidos": sum(a.ext_id in primeros for a in avisos)})
+        if estado == "blocked":
+            res["estado"] = estado
+            return res
+    if sc.cortes:
+        corte = sc.cortes[1]
+        estado, avisos, parte = sc.pagina("venta", "departamento", comuna, 0, corte)
+        res["corte"] = {"nombre": corte, "estado": estado, "total": parte, "avisos": len(avisos),
+                        "filtra": bool(estado == "ok" and avisos and parte and parte < SIN_FILTRO * total)}
+        if estado == "blocked":
+            res["estado"] = estado
+    return res
+
+
 # ---------------------------------------------------------------- pocas fichas: solo las que prometen
 def fichas_prometedoras(source: str, limite: int, http: PoliteSession | None = None) -> dict[str, Any]:
     """Baja la ficha (ubicación exacta, antigüedad, gastos comunes) solo de los avisos que se ven más convenientes y

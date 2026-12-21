@@ -142,7 +142,7 @@ def cargar_motor():
     return db, pipeline, scheduler
 
 
-def foto(db_path: Path, generado: str, fuentes_estado: dict) -> dict:
+def foto(db_path: Path, generado: str, fuentes_estado: dict, informe: dict | None = None) -> dict:
     """Todos los avisos de los dos portales (vigentes y dados de baja) con su historial de precios."""
     conn = sqlite3.connect(str(db_path))
     conn.row_factory = sqlite3.Row
@@ -156,7 +156,7 @@ def foto(db_path: Path, generado: str, fuentes_estado: dict) -> dict:
     finally:
         conn.close()
     return {"formato": FORMATO, "generado": generado, "fuentes": fuentes_estado,
-            "avisos": avisos, "historial": historial}
+            "informe": informe or {}, "avisos": avisos, "historial": historial}
 
 
 def conectar_bucket():
@@ -214,27 +214,62 @@ def corrida() -> dict:
         raise RuntimeError("Los portales rechazaron la lectura")
 
     generado = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    datos = foto(Path(os.environ["RADAR_DATA"]) / "inmuebles.db", generado, fuentes)
+    from app import turnos
+    avance = {f: turnos.avance(f) for f in FUENTES}
+    # cómo respondieron los portales: nube.py lo escribe en el registro de la actualización, y así se puede revisar
+    # sin entrar a esta máquina (solo cuentas: nada de la casa ni de la clave)
+    informe = {"avance": avance, "topes": turnos.topes("portalinmobiliario"), "sondeo": leer_estado().get("sondeo")}
+    datos = foto(Path(os.environ["RADAR_DATA"]) / "inmuebles.db", generado, fuentes, informe)
     cuerpo = gzip.compress(json.dumps(datos, ensure_ascii=False, separators=(",", ":")).encode("utf-8"), 6)
     nombre = f"{APORTES}{datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S')}.json.gz"
     subir(nombre, cuerpo, "application/gzip")
     log.info("Subido %s: %d avisos, %.1f MB", nombre, len(datos["avisos"]), len(cuerpo) / 1e6)
-    from app import turnos
     return guardar_estado(ultimo_ok=inicio, fase="listo", fuentes=fuentes, subido=nombre,
-                          avisos=len(datos["avisos"]), mensaje="", avance={f: turnos.avance(f) for f in FUENTES})
+                          avisos=len(datos["avisos"]), mensaje="", avance=avance)
 
 
 # ---------------------------------------------------------------- comandos
+def contar_sondeo(s: dict) -> list:
+    """El resultado de turnos.sondear en frases, para pegárselas a Claude."""
+    if s["estado"] != "ok" and not s["pruebas"] and not s["corte"]:
+        return [f"✘ portalinmobiliario: NO responde normal ({s['estado']})"]
+    out = [f"✔ portalinmobiliario: responde normal · dice tener {s['total']} avisos ({s['paginas']} páginas) en la búsqueda de prueba"]
+    for p in s["pruebas"]:
+        bien = p["estado"] == "ok" and p["avisos"] > p["repetidos"]
+        out.append(f"{'✔' if bien else '•'} página {p['pagina']}: "
+                   + (f"{p['avisos']} avisos, {p['repetidos']} repetidos de la primera" if p["estado"] == "ok" else p["estado"]))
+    c = s["corte"]
+    if c:
+        out.append(f"{'✔' if c['filtra'] else '•'} dividir por dormitorios ({c['nombre']}): "
+                   + (f"{c['total']} avisos, {'sí filtra' if c['filtra'] else 'NO filtra'}" if c["estado"] == "ok" else c["estado"]))
+    if s["estado"] == "blocked":
+        out.append("✘ portalinmobiliario pidió verificación durante la prueba: descansa y no se insiste")
+    return out
+
+
 def probar() -> int:
-    """Una lectura de cada portal (la misma que hace el motor) y una subida de prueba. Sin evadir nada."""
+    """Pocas lecturas de cada portal (las mismas que hace el motor) y una subida de prueba. Sin evadir nada: si Portal
+    Inmobiliario está descansando porque pidió verificación, no se le pide nada."""
     _, pipeline, _ = cargar_motor()
     from app.scrapers import SCRAPERS, PoliteSession
     http = PoliteSession()
     print(f"Saliendo a internet por: {'solo IPv4' if RED == 'ipv4' else 'lo que elija el sistema'}")
     bien = True
-    for f in FUENTES:
+    ahora, est = ahora_chile(), leer_estado()
+    if "portalinmobiliario" not in fuentes_de_hoy(ahora, est):
+        hasta = datetime.fromisoformat(est["portal_bloqueado"]) + timedelta(hours=DESCANSO_PORTAL_H)
+        print(f"• portalinmobiliario: descansa hasta el {hasta:%d-%m a las %H:%M} (pidió verificación). Repite esta prueba después.")
+    else:
+        from app import turnos
+        print("  Probando Portal Inmobiliario (un minuto)…")
+        s = turnos.sondear("portalinmobiliario", http)
+        cuando = ahora.isoformat(timespec="seconds")
+        guardar_estado(sondeo={"cuando": cuando, **s}, **({"portal_bloqueado": cuando} if s["estado"] == "blocked" else {}))
+        bien &= s["estado"] == "ok"
+        print("\n".join(contar_sondeo(s)))
+    for f in ("yapo",):
         sc = SCRAPERS[f]
-        url = sc.search_url("venta", "departamento", "nunoa", 0 if f == "portalinmobiliario" else 1)
+        url = sc.search_url("venta", "departamento", "nunoa", 1)
         t0 = time.monotonic()
         pag = http.fetch(url, retries=2)
         seg = time.monotonic() - t0

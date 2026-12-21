@@ -139,6 +139,11 @@ by turns. Portal Inmobiliario: **only** by turns (300 pages) + 60 fichas.
   (`db.conservar_extra`, also in `juntar_aporte`): overwriting it lost the
   ficha and turned approximate points into exact ones.
 
+- **What the portals answered, without access to the VM**: `radar-ayudante
+  probar` runs `turnos.sondear()` (≤ 4 pages: first, middle, last, one
+  bedroom split; skipped while the portal rests) for the owner to paste,
+  and every snapshot carries `informe` (`avance`, `topes`, last `sondeo`),
+  which `nube.py` writes to the Actions log («Cómo le respondieron…»).
 - It forces IPv4 (`RADAR_AYUDANTE_RED`, urllib3 `HAS_IPV6=False`) and waits
   90 s per page (`RADAR_ESPERA`, read by `scrapers/base.py`): on the VM,
   Python preferred IPv6 and Yapo timed out at 25 s while curl got a 200.

@@ -154,6 +154,33 @@ class Descanso(unittest.TestCase):
         self.assertIn("portalinmobiliario", ayudante.fuentes_de_hoy(t + timedelta(hours=48), est))
         self.assertIn("portalinmobiliario", ayudante.fuentes_de_hoy(t, {}))
 
+    def test_probar_no_molesta_al_portal_mientras_descansa(self):
+        import contextlib
+        import io
+        from types import SimpleNamespace
+        from unittest import mock
+        from app import scrapers, turnos
+        http = SimpleNamespace(fetch=lambda url, retries=3: SimpleNamespace(status="ok"))
+        guardado = {}
+        muro = {"estado": "blocked", "total": None, "paginas": None, "pruebas": [], "corte": None}
+
+        def correr(est):
+            salida = io.StringIO()
+            with mock.patch.multiple(ayudante, cargar_motor=lambda: (None, None, None), subir=lambda *a: None,
+                                     leer_estado=lambda: est, guardar_estado=lambda **k: guardado.update(k)), \
+                    mock.patch.object(scrapers, "PoliteSession", lambda: http), \
+                    mock.patch.object(turnos, "sondear", return_value=muro) as sondear, contextlib.redirect_stdout(salida):
+                ayudante.probar()
+            return sondear.call_count, salida.getvalue()
+
+        n, texto = correr({"portal_bloqueado": ayudante.ahora_chile().isoformat()})
+        self.assertEqual((n, guardado), (0, {}))
+        self.assertIn("descansa hasta", texto)
+        n, texto = correr({})
+        self.assertEqual(n, 1)
+        self.assertIn("NO responde normal (blocked)", texto)
+        self.assertIn("portal_bloqueado", guardado)                        # y desde ahí descansa
+
 
 class Pausas(unittest.TestCase):
     def test_pausa_propia_del_sitio(self):

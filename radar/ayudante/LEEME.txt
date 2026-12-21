@@ -74,7 +74,9 @@ PASO 4 — Probar
 ---------------
     sudo radar-ayudante probar
 
-Debe mostrar tres ✔ (Portal Inmobiliario, Yapo y la clave). Yapo a veces tarda medio minuto o más
+Debe decir que Portal Inmobiliario y Yapo responden normal y que la clave puede subir. Además prueba
+hasta qué página deja llegar Portal Inmobiliario: copia todo lo que muestre y pégaselo a Claude. Si
+dice que Portal Inmobiliario «descansa», repite la prueba después de la hora que indica. Yapo a veces tarda medio minuto o más
 en responder; el ayudante lo espera hasta minuto y medio. Listo: desde ahora
 funciona solo. Si quieres que haga la primera lectura ya, sin esperar a la
 madrugada:
