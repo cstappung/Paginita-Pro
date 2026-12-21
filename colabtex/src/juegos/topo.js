@@ -570,10 +570,10 @@ export function crearTopo(ctx) {
     }
     if (o.tipo === "camaras") { abreCamaras(); return; }
     const REPARA = {
-      luces: ["interruptores", TP_MAPA.luces.n, { s: "luces" }],
+      luces: ["linternas", TP_MAPA.luces.n, { s: "luces" }],
       panel: ["mantener", o.i != null && TP_MAPA.paneles[o.i] ? TP_MAPA.paneles[o.i].n : "", { s: "gen", p: o.i }],
-      radio: ["calibrar", "Sintonizar la " + (RADIO.n || "radio").toLowerCase(), { s: "radio" }],
-      derrumbe: ["mantener", "Picar el derrumbe", { s: "derrumbe" }]
+      radio: ["zumbido", "Sintonizar la " + (RADIO.n || "radio").toLowerCase(), { s: "radio" }],
+      derrumbe: ["cavar", "Abrir el derrumbe", { s: "derrumbe" }]
     }[o.tipo];
     if (REPARA) {
       teclas.clear();

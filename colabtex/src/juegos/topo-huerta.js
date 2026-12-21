@@ -21,7 +21,7 @@ import { H, hojaSuelta, mata } from "./topo-cueva.js";
 export const MARGEN = 46;
 const M = H.madera, MC = H.maderaCla, MO = H.maderaOsc;
 const caja = (x, y, w, h, r = 4) => g => { g.beginPath(); g.roundRect(x, y, w, h, r); };
-const llena = (g, c, w = 0) => { g.fillStyle = c; g.fill(); if (w) trazo(g, w); };
+export const llena = (g, c, w = 0) => { g.fillStyle = c; g.fill(); if (w) trazo(g, w); };
 const sombraDe = (g, x, y, w, h) => { g.fillStyle = "rgba(66,16,84,0.34)"; ovalo(g, x + w / 2 + 3, y + h - 1, w / 2 + 7, Math.max(6, h * 0.42), Math.round(x), 0.04, 14); g.fill(); };
 /* Un bloque de madera en 3/4: tapa de tablas y frente con vetas. */
 function bloque(g, x, y, w, h, a, s, c = M, tapa = MC, r = 6) {
@@ -35,28 +35,28 @@ export function hongo(g, x, y, r, al, c, s, inc = 0) {
   pieza(g, gg => poli(gg, [[-r, -al + r * 0.2], [-r * 0.86, -al - r * 0.44], [-r * 0.3, -al - r * 0.84], [r * 0.3, -al - r * 0.84], [r * 0.86, -al - r * 0.44], [r, -al + r * 0.2], [0, -al + r * 0.36]], s, 0.4), { c, sombra: tono(c, -0.3), dx: 2, dy: 1.8, w: 1.9, dentro: gg => { gg.fillStyle = "#fff4e2"; for (const [a, b, q] of [[-0.45, -0.3, 0.2], [0.2, -0.5, 0.22], [0.62, -0.12, 0.15]]) { ovalo(gg, a * r, -al + b * r, q * r, q * r * 0.8, s, 0.08, 7); gg.fill(); } } });
   g.restore();
 }
-function vasija(g, x, y, r, al, c, s, boca = 0.7) {
+export function vasija(g, x, y, r, al, c, s, boca = 0.7) {
   pieza(g, gg => poli(gg, [[x - r * boca, y - al], [x - r, y - al * 0.62], [x - r * 0.92, y - al * 0.24], [x - r * 0.6, y], [x + r * 0.6, y], [x + r * 0.92, y - al * 0.24], [x + r, y - al * 0.62], [x + r * boca, y - al]], s, 0.4), { c, sombra: tono(c, -0.28), dx: 3, dy: 1.6, w: 2, luz: gg => { gg.beginPath(); gg.moveTo(x - r * 0.62, y - al * 0.66); gg.quadraticCurveTo(x - r * 0.7, y - al * 0.42, x - r * 0.52, y - al * 0.24); trazo(gg, 2.4, "rgba(255,255,255,.55)"); } });
   ovalo(g, x, y - al, r * boca + 1.6, r * boca * 0.36 + 1, s, 0.03, 10); llena(g, tono(c, 0.2), 1.9); ovalo(g, x, y - al, r * boca - 1.4, r * boca * 0.2 + 0.6, s, 0.03, 10); llena(g, tono(c, -0.62));
 }
 /* Un frasco de vidrio: `dentro(g)` pinta el contenido, ya recortado. */
-function frasco(g, x, y, r, al, s, dentro, tapa = MC) {
+export function frasco(g, x, y, r, al, s, dentro, tapa = MC) {
   const f = gg => poli(gg, [[x - r * 0.72, y - al], [x - r, y - al * 0.82], [x - r, y - al * 0.12], [x - r * 0.8, y], [x + r * 0.8, y], [x + r, y - al * 0.12], [x + r, y - al * 0.82], [x + r * 0.72, y - al]], s, 0.3);
   pieza(g, f, { c: "#cfeef2", w: 0, dentro });
   f(g); g.save(); g.clip(); g.fillStyle = "rgba(255,255,255,.22)"; g.fillRect(x + r * 0.45, y - al, r, al); g.beginPath(); g.moveTo(x - r * 0.62, y - al * 0.78); g.lineTo(x - r * 0.62, y - al * 0.3); trazo(g, Math.max(2, r * 0.16), "rgba(255,255,255,.75)"); g.restore(); f(g); trazo(g, 2.1);
   if (tapa) pieza(g, caja(x - r * 0.8, y - al - r * 0.34 - 2, r * 1.6, r * 0.34 + 4, 3), { c: tapa, sombra: tono(tapa, -0.3), dy: 2, w: 1.9 });
 }
-function hoja(g, x, y, l, a, c, s = 0) { g.save(); g.translate(x, y); g.rotate(a); pieza(g, gg => { gg.beginPath(); gg.moveTo(0, 0); gg.quadraticCurveTo(l * 0.4, -l * 0.42, l, 0); gg.quadraticCurveTo(l * 0.4, l * 0.36, 0, 0); }, { c, sombra: tono(c, -0.26), dy: -l * 0.1, w: 1.7, dentro: gg => { gg.beginPath(); gg.moveTo(0, 0); gg.lineTo(l * 0.86, 0); for (const k of [0.3, 0.55]) { gg.moveTo(l * k, 0); gg.lineTo(l * (k + 0.16), -l * 0.14); gg.moveTo(l * k, 0); gg.lineTo(l * (k + 0.16), l * 0.13); } trazo(gg, 1, tono(c, -0.4)); } }); g.restore(); }
-function saco(g, x, y, r, s, c = "#e6bd83", mancha = null) {
+export function hoja(g, x, y, l, a, c, s = 0) { g.save(); g.translate(x, y); g.rotate(a); pieza(g, gg => { gg.beginPath(); gg.moveTo(0, 0); gg.quadraticCurveTo(l * 0.4, -l * 0.42, l, 0); gg.quadraticCurveTo(l * 0.4, l * 0.36, 0, 0); }, { c, sombra: tono(c, -0.26), dy: -l * 0.1, w: 1.7, dentro: gg => { gg.beginPath(); gg.moveTo(0, 0); gg.lineTo(l * 0.86, 0); for (const k of [0.3, 0.55]) { gg.moveTo(l * k, 0); gg.lineTo(l * (k + 0.16), -l * 0.14); gg.moveTo(l * k, 0); gg.lineTo(l * (k + 0.16), l * 0.13); } trazo(gg, 1, tono(c, -0.4)); } }); g.restore(); }
+export function saco(g, x, y, r, s, c = "#e6bd83", mancha = null) {
   pieza(g, gg => poli(gg, [[x - r * 0.4, y - r * 1.62], [x - r * 0.28, y - r * 1.3], [x - r * 0.9, y - r * 0.8], [x - r, y - r * 0.1], [x - r * 0.5, y + 1], [x + r * 0.5, y + 1], [x + r, y - r * 0.1], [x + r * 0.9, y - r * 0.8], [x + r * 0.28, y - r * 1.3], [x + r * 0.44, y - r * 1.62], [x, y - r * 1.5]], s, 0.6), { c, sombra: tono(c, -0.24), dx: 4, dy: 2, w: 2.1, dentro: gg => { if (mancha) { gg.fillStyle = mancha; ovalo(gg, x, y - r * 0.55, r * 0.4, r * 0.36, s, 0.08, 9); gg.fill(); } gg.beginPath(); gg.moveTo(x - r * 0.7, y - r * 0.2); gg.quadraticCurveTo(x - r * 0.5, y - r * 0.5, x - r * 0.62, y - r * 0.8); trazo(gg, 1.2, tono(c, -0.36)); } });
   g.beginPath(); g.moveTo(x - r * 0.36, y - r * 1.28); g.quadraticCurveTo(x, y - r * 1.16, x + r * 0.36, y - r * 1.28); trazo(g, 3.6); g.beginPath(); g.moveTo(x - r * 0.36, y - r * 1.28); g.quadraticCurveTo(x, y - r * 1.16, x + r * 0.36, y - r * 1.28); trazo(g, 1.6, "#ff6a5f");
 }
-function bellota(g, x, y, r, s, a = 0) { g.save(); g.translate(x, y); g.rotate(a); pieza(g, gg => poli(gg, [[-r * 0.8, -r * 0.4], [r * 0.8, -r * 0.4], [r * 0.7, r * 0.5], [0, r * 1.25], [-r * 0.7, r * 0.5]], s, 0.2), { c: "#d98d45", sombra: "#ac6230", dx: 1.6, w: 1.5 }); pieza(g, gg => poli(gg, [[-r, -r * 0.3], [-r * 0.8, -r * 0.9], [0, -r * 1.2], [r * 0.8, -r * 0.9], [r, -r * 0.3], [0, -r * 0.1]], s, 0.2), { c: "#8a5636", w: 1.5 }); g.restore(); }
-function humo(g, x, y, t, n, alto, col = "255,250,240", k = 1) { for (let i = 0; i < n; i++) { const f = (t / 2300 + i / n) % 1; g.fillStyle = `rgba(${col},${0.5 * Math.sin(f * Math.PI)})`; ovalo(g, x + Math.sin(f * 5 + i * 2) * 7 * k, y - f * alto, (3 + f * 8) * k, (2.6 + f * 6) * k, i, 0.12, 8); g.fill(); } }
-function chispa(g, x, y, r, col) { g.beginPath(); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, q = i % 2 ? r * 0.32 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); llena(g, col, 1.2); }
+export function bellota(g, x, y, r, s, a = 0) { g.save(); g.translate(x, y); g.rotate(a); pieza(g, gg => poli(gg, [[-r * 0.8, -r * 0.4], [r * 0.8, -r * 0.4], [r * 0.7, r * 0.5], [0, r * 1.25], [-r * 0.7, r * 0.5]], s, 0.2), { c: "#d98d45", sombra: "#ac6230", dx: 1.6, w: 1.5 }); pieza(g, gg => poli(gg, [[-r, -r * 0.3], [-r * 0.8, -r * 0.9], [0, -r * 1.2], [r * 0.8, -r * 0.9], [r, -r * 0.3], [0, -r * 0.1]], s, 0.2), { c: "#8a5636", w: 1.5 }); g.restore(); }
+export function humo(g, x, y, t, n, alto, col = "255,250,240", k = 1) { for (let i = 0; i < n; i++) { const f = (t / 2300 + i / n) % 1; g.fillStyle = `rgba(${col},${0.5 * Math.sin(f * Math.PI)})`; ovalo(g, x + Math.sin(f * 5 + i * 2) * 7 * k, y - f * alto, (3 + f * 8) * k, (2.6 + f * 6) * k, i, 0.12, 8); g.fill(); } }
+export function chispa(g, x, y, r, col) { g.beginPath(); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, q = i % 2 ? r * 0.32 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); llena(g, col, 1.2); }
 export function luciernaga(g, x, y, t, k = 0, r = 2.4) { const b = 0.55 + 0.45 * Math.sin(t / 230 + k * 2); g.fillStyle = `rgba(255,236,120,${0.3 * b})`; g.beginPath(); g.arc(x, y, r * 3.4, 0, TAU); g.fill(); g.fillStyle = "#fff7b0"; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); trazo(g, 1); g.fillStyle = "rgba(255,255,255,.85)"; g.beginPath(); g.ellipse(x - 1.6, y - r, 2.4, 1.2, -0.6 + Math.sin(t / 30) * 0.4, 0, TAU); g.ellipse(x + 1.6, y - r, 2.4, 1.2, 0.6 - Math.sin(t / 30) * 0.4, 0, TAU); g.fill(); }
 /* Dos ojos que miran, parpadean y dan vida a lo que sea. */
-function ojos(g, x, y, sep, r, t, k = 0, mira = null) { const p = (t + k * 770) % 3700 < 130 ? 0.12 : 1, m = mira == null ? Math.sin(t / 1300 + k) * r * 0.35 : mira; for (const e of [-1, 1]) { g.save(); g.translate(x + e * sep, y); g.scale(1, p); ovalo(g, 0, 0, r, r * 1.16, 3, 0.03, 10); llena(g, "#fff", 1.6); g.fillStyle = TINTA; g.beginPath(); g.arc(m, r * 0.12, r * 0.5, 0, TAU); g.fill(); g.fillStyle = "#fff"; g.beginPath(); g.arc(m + r * 0.2, -r * 0.14, r * 0.18, 0, TAU); g.fill(); g.restore(); } }
+export function ojos(g, x, y, sep, r, t, k = 0, mira = null) { const p = (t + k * 770) % 3700 < 130 ? 0.12 : 1, m = mira == null ? Math.sin(t / 1300 + k) * r * 0.35 : mira; for (const e of [-1, 1]) { g.save(); g.translate(x + e * sep, y); g.scale(1, p); ovalo(g, 0, 0, r, r * 1.16, 3, 0.03, 10); llena(g, "#fff", 1.6); g.fillStyle = TINTA; g.beginPath(); g.arc(m, r * 0.12, r * 0.5, 0, TAU); g.fill(); g.fillStyle = "#fff"; g.beginPath(); g.arc(m + r * 0.2, -r * 0.14, r * 0.18, 0, TAU); g.fill(); g.restore(); } }
 
 /* ============================================================
    Los muebles.
