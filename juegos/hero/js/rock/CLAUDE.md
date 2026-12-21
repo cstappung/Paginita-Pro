@@ -18,7 +18,7 @@ account». See also `juegos/hero/CLAUDE.md`,
 - `escenario.js` (`creaEscenario`: the «PATIO BASH» festival stage, LED wall,
   lamps, sky, fair) and `publico.js` (`creaPublico`: the crowd). `escena.js`
   builds both and passes what they need; they import only three.
-- `cuerpo.js` (`fundeCuerpo`: welds torso, arms and legs into one skin),
+- `cuerpo.js` (`fundeCuerpo` blends hips and legs, `coseHombros` sews the arms),
   `mano.js` (`creaMano`: palm and five fingers as one skin, and the nails),
   `tela.js` (the fabric shader) and `objetos.js` (shoes, buckles, guitar
   hardware). **Every module `escena.js` imports goes in the import maps of
@@ -100,7 +100,7 @@ account». See also `juegos/hero/CLAUDE.md`,
 - Every box piece has a picture (default rocker wearing it, framed with
   `ED_FOCUS` + `MINI_ZOOM`), shot **in a worker** (photographer mode of
   `rock-trabajador.js`); fallback `miniProcesa`, one every 3 frames.
-- Cached in localStorage under `claveMini(v)` (`rock-mini-8:<id>`): **bump the
+- Cached in localStorage under `claveMini(v)` (`rock-mini-9:<id>`): **bump the
   number when the rocker's look changes**.
 - Outside the game: `colabtex/src/juegos/rock-fotos.js`, fallback
   `rock-visor.html`.
@@ -115,9 +115,20 @@ account». See also `juegos/hero/CLAUDE.md`,
   `shY` are tuned together so the top line is monotonic where torso meets arm
   (`herramientas/mide.cjs` prints it): a thicker arm or lower `shY` shows a knob.
   `torsoW`'s neck weight starts at 0.575 to match and falls off with `|x|`.
-  The chest→arm weight (`u`) spreads over the whole deltoid (0.175 of `s`);
-  the outline goes inside at the welds (`olw` negative): a line there drew the
-  seam between arm and torso.
+- **Arm and torso are sewn, not overlapped** (`coseHombros`): one closed mesh,
+  cut and stitched with the arm away from the body (`COSE`). As two meshes that
+  only met at rest, raising or crossing the arm opened black holes. Traps:
+  shoulder weights are a function of **position** (`pesosHombro`), equal on
+  both sides of the seam; never give `torsoW` or the arm a weight of its own
+  there. `HuesoMedio` (bones `B_MED`, after the fingers) turns half as much as
+  the arm by itself: animations do not touch it, and rigid shoulder pieces
+  (the `cromo` pads) hang from it. Changing the arm radius means changing
+  `radBrazo`, which the mesh and the distance field share.
+- `meta.cose` (1 at the shoulder seam → 0) pulls the outline inside (`olw`),
+  turns off cloth folds (`tela.js`, `vPc`) and stops `caeTela`: any new
+  effect that moves clothes or draws on them must fade with it.
+- A body takes ~0.5 s to build, so `cuerpoDe` keeps the last 6; the copy is
+  shared, never edit it.
 - Clavicles and sternal notch are bumps in `feat()`; their height `yc` must
   move with the shoulder rows.
 - The head is scaled (`head.scale` 0.9, before `root.scale`; hair collision
@@ -137,7 +148,7 @@ account». See also `juegos/hero/CLAUDE.md`,
   neck: `neck` −0.005, half-width 0.034. The choker tilts down slightly in front
   (`yA`); its charm takes the z of its own height (the neck flares below it).
   The guitar strap goes over the baby collar (`conCuello`).
-- **Welds** (`fundeCuerpo`): near a joint every vertex moves to the smooth
+- **Hip welds** (`fundeCuerpo`): near a joint every vertex moves to the smooth
   union of both tubes and takes that union's normal; skin weights are blended
   too. It returns `radioCadera(y, a)`, the real hip surface: belts, chains and
   skirts rest on it (`banda(...)`), never on a fixed radius.
