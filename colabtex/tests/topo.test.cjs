@@ -118,8 +118,6 @@ test('el mapa: tareas cortas, una común y tres largas de dos pasos en salas dis
  assert.ok(M.estaciones.every(e=>['corta','comun','larga'].includes(e.tipo)));
  for(let l=0;l<3;l++){const p=M.estaciones.filter(e=>e.tipo==='larga'&&e.larga===l).sort((a,b)=>a.paso-b.paso);
   assert.equal(p.map(e=>e.paso).join(),'1,2','larga '+l);assert.notEqual(p[0].sala,p[1].sala);}
- const minis=['cables','interruptores','calibrar','secuencia','mantener','vagoneta','dinamita','microscopio','caldera','valvula'];
- for(const e of M.estaciones)assert.ok(minis.includes(e.mini),e.n+': '+e.mini);
  /* Repartidas: ninguna sala tiene más de 3. */
  const por={};for(const e of M.estaciones)por[e.sala]=(por[e.sala]||0)+1;
  assert.ok(Object.values(por).every(n=>n<=3),JSON.stringify(por));
@@ -358,46 +356,113 @@ test('opciones de sala: tareas, espera entre ataques, votación y confirmar', ()
  assert.equal(confirmaTp({}),true); assert.equal(confirmaTp({confirmar:0}),false);
 });
 
-/* ---------- Personajes (topo-personajes.js) ----------
-   Sin navegador: un lienzo de mentira que acepta cualquier trazo y cuenta los drawImage. */
-function cargaElenco(){
- const src=(fs.readFileSync('src/juegos/topo-estilo.js','utf8')+'\n'+fs.readFileSync('src/juegos/topo-mano.js','utf8')+'\n'+fs.readFileSync('src/juegos/topo-personajes.js','utf8').replace(/^import [^;]*;$/gm,'').replace(/^/,'const P=TP_PALETA;\n')).replace(/\bexport\s+/g,'');
- const cuenta={draw:0,lienzos:[]};
- const ctx2d=()=>{const base={getTransform:()=>({a:2.5,b:0}),measureText:()=>({width:30}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}}),drawImage(){cuenta.draw++;},setLineDash(){}};
-  return new Proxy(base,{get:(o,k)=>k in o?o[k]:(typeof k==='string'&&/^[a-z]/.test(k)&&!['fillStyle','strokeStyle','lineWidth','globalAlpha','font','textAlign','textBaseline','lineCap','lineJoin','shadowColor','shadowBlur','globalCompositeOperation','lineDashOffset'].includes(k)?()=>{}:o[k]),set:(o,k,v)=>{o[k]=v;return true;}});};
- const lienzo=()=>{const c={width:0,height:0,getContext:()=>ctx2d(),style:{}};cuenta.lienzos.push(c);return c;};
- const c={document:{createElement:lienzo},setTimeout:()=>{},Math,Object,Map,Set,parseInt,Number,String,Array};vm.createContext(c);
- vm.runInContext(src+';Object.assign(this,{TP_ANIM,TP_DIRS,poseTp,crearElenco,TP_COLORES,TP_DISTINTIVOS});',c);
- return {c,cuenta,ctx2d};
+/* ---------- Dibujo: personajes, escenas y misiones ----------
+   Sin navegador: los módulos se copian a una carpeta «module» (aquí el
+   paquete es commonjs) y se les da un lienzo de mentira que acepta cualquier
+   trazo, cuenta los drawImage y reclama si le llega un número que no es número. */
+const cuenta={draw:0,lienzos:0,malos:[]};
+const PROPIEDADES=['fillStyle','strokeStyle','lineWidth','globalAlpha','font','textAlign','textBaseline','lineCap','lineJoin','shadowColor','shadowBlur','globalCompositeOperation','lineDashOffset','filter','imageSmoothingEnabled'];
+function ctx2d(){
+ const o={getTransform:()=>({a:2.5,b:0,c:0,d:2.5,e:0,f:0}),measureText:()=>({width:30}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}}),createPattern:()=>({setTransform(){}}),
+  getImageData:(x,y,w,h)=>({data:new Uint8ClampedArray(w*h*4),width:w,height:h}),createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4),width:w,height:h}),drawImage(){cuenta.draw++;}};
+ return new Proxy(o,{get:(q,k)=>k in q||PROPIEDADES.includes(k)||typeof k!=='string'?q[k]:(...a)=>{if(a.some(v=>typeof v==='number'&&!Number.isFinite(v)))cuenta.malos.push(k+'('+a.join()+')');},set:(q,k,v)=>{q[k]=v;return true;}});
 }
-test('personajes: cada animación tiene cuadros en las 4 direcciones y poses con números',()=>{
- const {c}=cargaElenco();
+let dibujo;
+function cargaDibujo(){
+ return dibujo=dibujo||(async()=>{
+  const os=require('node:os'),path=require('node:path'),{pathToFileURL}=require('node:url');
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'topo-'));
+  fs.writeFileSync(path.join(dir,'package.json'),'{"type":"module"}');
+  for(const f of fs.readdirSync('src/juegos'))if(/^topo-.*\.js$/.test(f))fs.copyFileSync('src/juegos/'+f,path.join(dir,f));
+  global.document={createElement:()=>{cuenta.lienzos++;const g=ctx2d();return {width:0,height:0,style:{},getContext:()=>g};}};
+  global.Path2D=global.Path2D||class{moveTo(){}lineTo(){}closePath(){}arc(){}ellipse(){}rect(){}quadraticCurveTo(){}bezierCurveTo(){}addPath(){}};
+  const trae=f=>import(pathToFileURL(path.join(dir,f)).href);
+  const r={...await trae('topo-estilo.js'),...await trae('topo-personajes.js'),...await trae('topo-escenas.js'),...await trae('topo-mini-juegos.js')};
+  fs.rmSync(dir,{recursive:true});
+  return r;
+ })();
+}
+test('personajes: cada animación tiene poses con números en las 4 direcciones',async()=>{
+ const c=await cargaDibujo();
  assert.deepEqual([...c.TP_DIRS].sort(),['e','n','o','s']);
+ const campos=Object.keys(c.poseTp('quieto','s',0));assert.ok(campos.length>20);
  for(const [a,A] of Object.entries(c.TP_ANIM)){
-  assert.ok(A.cuadros>=1&&A.ms>=0,a);
-  for(const d of c.TP_DIRS) for(let i=0;i<A.cuadros;i++){
-   const p=c.poseTp(a,d,i/A.cuadros);
-   for(const k of ['by','sq','inc','pa','pq','oa','hundir','tumbado']) assert.ok(Number.isFinite(p[k]),a+' '+d+' '+k);
-  }
+  assert.ok(A.cuadros>=1&&A.ms>0,a);
+  for(const d of c.TP_DIRS)for(let i=0;i<=A.cuadros;i++){const p=c.poseTp(a,d,i/A.cuadros);for(const k of campos)assert.ok(Number.isFinite(p[k]),a+' '+d+' '+k);}
  }
- for(const a of ['quieto','camina','usa','ataca','cae','cuerpo','fantasma','baja','sube','boton','gana','pierde']) assert.ok(c.TP_ANIM[a],a);
- assert.equal(c.TP_ANIM.ataca.ms,500);assert.equal(c.TP_ANIM.cae.ms,700);assert.equal(c.TP_ANIM.baja.ms,450);
- assert.equal(c.TP_DISTINTIVOS.length,c.TP_COLORES.length);
+ for(const a of ['quieto','camina','usa','ataca','cae','cuerpo','fantasma','baja','sube','tunel','boton','gana','pierde',...c.TP_GESTOS])assert.ok(c.TP_ANIM[a],a);
+ /* Una especie por color: el color solo no basta para reconocer a alguien. */
+ assert.equal(c.TP_ESPECIES.length,c.TP_COLORES.length);assert.equal(new Set(c.TP_ESPECIES.map(e=>e.som)).size,c.TP_COLORES.length);
 });
-test('personajes: pinta copia del atlas (no traza cada cuadro) y el retrato mide 128×128',()=>{
- const {c,cuenta,ctx2d}=cargaElenco();
- const E=c.crearElenco({dpr:2});const g=ctx2d();
- for(const a of Object.keys(c.TP_ANIM)) for(const d of c.TP_DIRS) E.pinta(g,{x:100,y:100,dir:d,anim:a,desde:0,color:3,nombre:'Ana',yo:true},250);
- const tiras=cuenta.lienzos.length;
- const antes=cuenta.draw;
- for(let t=0;t<2000;t+=16) E.pinta(g,{x:100,y:100,dir:'o',anim:'camina',desde:0,color:3,nombre:'Ana',yo:true},t);
- assert.equal(cuenta.lienzos.length,tiras,'caminar no arma lienzos nuevos');
- assert.ok(cuenta.draw-antes>=125,'cada cuadro es un drawImage');
+test('personajes: se redibujan pocas veces por segundo sobre el mismo lienzo, y los retratos miden 256×256',async()=>{
+ const c=await cargaDibujo();cuenta.malos.length=0;
+ const E=c.crearElenco({dpr:2}),g=ctx2d();
+ for(let k=0;k<c.TP_COLORES.length;k++)for(const a of Object.keys(c.TP_ANIM))for(const d of c.TP_DIRS)E.pinta(g,{x:100,y:100,dir:d,anim:a,desde:0,color:k,nombre:'Ana',yo:true},250);
+ const yo={x:100,y:100,dir:'o',anim:'camina',desde:0,color:3,nombre:'Ana',yo:true};
+ E.pinta(g,yo,0);const lienzos=cuenta.lienzos,antes=cuenta.draw;
+ for(let t=0;t<2000;t+=16)E.pinta(g,yo,t);
+ assert.equal(cuenta.lienzos,lienzos,'caminar no arma lienzos nuevos');
+ assert.ok(cuenta.draw-antes>=125,'cada cuadro copia su lienzo');
  assert.equal(E.cuadro('cae',0,10000),c.TP_ANIM.cae.cuadros-1,'cae se queda en el último cuadro');
  assert.equal(E.cuadro('camina',0,c.TP_ANIM.camina.ms),0,'camina da la vuelta');
- for(const cara of ['normal','susto','fantasma']){const r=E.retrato(7,cara);assert.equal(r.width,128);assert.equal(r.height,128);}
- assert.ok(E.alto>=48&&E.alto<=60);
+ for(const cara of ['normal','susto','fantasma','topo','triste','feliz','enojo']){const r=E.retrato(7,cara);assert.equal(r.width,256);assert.equal(r.height,256);}
  const d0=cuenta.draw;E.nombre(g,{x:1,y:1,anim:'quieto',nombre:'Ana',yo:true});assert.equal(cuenta.draw,d0+1,'nombre pinta solo la etiqueta');
+ assert.deepEqual(cuenta.malos.slice(0,3),[]);
+});
+test('escenas: reparto, ataque, expulsión y final se dibujan de principio a fin',async()=>{
+ const c=await cargaDibujo();cuenta.malos.length=0;
+ const E=c.crearElenco({dpr:1}),g=ctx2d(),otros=[1,2,4,5,6,7,8,9];
+ const pasa=(ms,op)=>{for(let t=0;t<=ms+500;t+=130)E.escena(g,900,500,t,op);};
+ const T=c.TP_ESCENA_MS;
+ pasa(T.tecnico,{tipo:'tecnico',yo:0,otros});pasa(T.topo,{tipo:'topo',yo:3});
+ pasa(T.muerte,{tipo:"muerte",yo:3,por:2});pasa(T.muerte,{tipo:"muerte",yo:3});
+ for(const rol of ['topo','tecnico',''])pasa(T.expulsa,{tipo:'expulsa',yo:3,rol,otros});
+ pasa(T.expulsa,{tipo:'nadie',otros});
+ for(const topos of [true,false])pasa(T.fin,{tipo:'fin',ganan:[1,2],pierden:[0,4,5],topos});
+ assert.deepEqual(cuenta.malos.slice(0,3),[]);
+});
+
+/* ---------- Misiones ----------
+   Un robot juega cada una siguiendo su `guia()` (la mano perfecta) y tiene
+   que llegar a `exito()`: ninguna puede quedar sin salida. */
+function juegaMision(def,semilla,tope){
+ const r=azar(semilla),p={x:240,y:186,on:false,dentro:false},g=ctx2d();let ok=false,t=0,espera=0;
+ const M={W:480,H:300,p,eje:{},az:(a,b)=>a+r()*(b-a),baraja(a){const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;},
+  son(){},dice(){},fallo(){},chispas(){},letra(){},exito(){ok=true;},get acabada(){return ok;}};
+ const azarDeAntes=Math.random;Math.random=r;
+ try{
+  def.fondo(g);const J=def.crea(M),dt=1/60;
+  const aprieta=()=>{if(!p.on){p.on=true;J.toca&&J.toca(p.x,p.y);}},afloja=()=>{if(p.on){p.on=false;J.suelta&&J.suelta(p.x,p.y);}};
+  while(!ok&&t<tope){
+   t+=dt*1000;espera-=dt;for(const k in M.eje)M.eje[k]=false;
+   const o=J.guia();
+   if(!o)afloja();
+   else if(o.eje){M.eje[o.eje]=true;aprieta();}
+   else if(o.flecha){if(espera<=0){J.flecha(o.flecha);espera=.14;}}
+   else{
+    let llega=true;
+    if(o.x!=null){p.dentro=true;const d=Math.hypot(o.x-p.x,o.y-p.y),v=750*dt;if(d>v){p.x+=(o.x-p.x)/d*v;p.y+=(o.y-p.y)/d*v;llega=d<8;}else{p.x=o.x;p.y=o.y;}J.mueve&&J.mueve(p.x,p.y);}
+    if(o.clic){if(p.on)afloja();else if(llega&&espera<=0){aprieta();espera=.15;}}
+    else if(llega)o.on?aprieta():afloja();
+   }
+   if(!ok){J.paso&&J.paso(dt,t);J.pinta(g,t);}
+  }
+ }finally{Math.random=azarDeAntes;}
+ return ok?t:Infinity;
+}
+test('misiones: cada estación y cada reparación tiene la suya, y ninguna se repite',async()=>{
+ const {TP_MINIS}=await cargaDibujo();
+ const usadas=cm.TP_MAPA.estaciones.map(e=>e.mini);
+ for(const k of usadas)assert.ok(TP_MINIS[k],'falta la misión '+k);
+ assert.equal(new Set(usadas).size,usadas.length,'una misión distinta por estación');
+ const src=fs.readFileSync('src/juegos/topo.js','utf8'),i=src.indexOf('const REPARA = {'),rep=[...src.slice(i,src.indexOf('}[o.tipo]',i)).matchAll(/\["([a-z]+)"/g)].map(m=>m[1]);
+ assert.equal(rep.length,4);for(const k of rep)assert.ok(TP_MINIS[k],'falta la reparación '+k);
+ for(const [k,m] of Object.entries(TP_MINIS))assert.ok(m.n&&m.d,k+' sin nombre o instrucciones');
+});
+test('misiones: una mano perfecta termina todas en menos de 8 segundos',async()=>{
+ const {TP_MINIS}=await cargaDibujo();cuenta.malos.length=0;
+ for(const [k,def] of Object.entries(TP_MINIS))for(let s=1;s<=6;s++){const ms=juegaMision(def,s*31,8000);assert.ok(ms<8000,k+' no se termina (semilla '+s+')');}
+ assert.deepEqual(cuenta.malos.slice(0,3),[]);
 });
 
 /* Sabotajes nuevos (Jugabilidad): derrumbe y radio viajan en el censo. */

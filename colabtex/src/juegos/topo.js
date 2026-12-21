@@ -193,7 +193,7 @@ export function crearTopo(ctx) {
   const centroSala = re => { const S = (TP_MAPA.salas || []).find(x => re.test(x.n || "")) || TP_MAPA.salas[0]; return { x: S.x + S.w / 2, y: S.y + S.h / 2 }; };
   const RADIO = TP_MAPA.radio || { n: "Radio", ...centroSala(/control/i) };
   const VIGILA = TP_MAPA.vigilancia || { n: "Monitores", ...centroSala(/control/i) };
-  /* Con la radio cortada, los técnicos no ven su lista ni la barra. */
+  /* Con la radio cortada, los champis no ven su lista ni la barra. */
   const sinRadio = () => !!(est && est.etapa === "juego" && est.sabotaje && est.sabotaje.tipo === "radio" && miRol() !== "topo");
   const jugador = u => (est && est.jugadores.find(x => x.uid === u)) || null;
   const nombre = u => u === uid ? "tú" : ((jugador(u) || {}).nombre || "alguien");
@@ -1230,7 +1230,7 @@ export function crearTopo(ctx) {
     } else {
       const gan = est.ganador === "eq:topos" ? "topo" : "tecnico";
       const ganan = [], pierden = [];
-      /* Un papel que aún no se revela cuenta como técnico (son mayoría); al llegar la semilla se corrige solo. */
+      /* Un papel que aún no se revela cuenta como champi (son mayoría); al llegar la semilla se corrige solo. */
       for (const j of est.jugadores) ((est.roles[j.uid] || "tecnico") === gan ? ganan : pierden).push(col(j.uid));
       op = { tipo: "fin", ganan, pierden, topos: gan === "topo" }; desde = finCine - TP_ESCENA_MS.fin;
     }
