@@ -9,11 +9,11 @@ export const TELA = { algodon: 1, jean: 2, cuero: 3, cueroPant: 4, sastre: 5, el
 /* [pliegues en metros, brillo de la tela] */
 const CUANTO = { solapa: [0, 0.35], algodon: [0.0026, 0.1], mangaLarga: [0.0026, 0.1], jean: [0.0021, 0.12], cuero: [0.0017, 0.95], cueroPant: [0.0015, 0.9], sastre: [0.0013, 0.16], elastica: [0.0007, 0.3], tartan: [0.0019, 0.08], media: [0, 0.22], falda: [0, 0.1], corset: [0, 0.4], short: [0.001, 0.12], peto: [0.0005, 0.12] };
 
-const VERT = `attribute float parte;
-varying vec3 vPr; varying vec2 vPu; varying float vPp;
+const VERT = `attribute vec2 parte;
+varying vec3 vPr; varying vec2 vPu; varying float vPp, vPc;
 `;
 const FRAG = /* glsl */`
-varying vec3 vPr; varying vec2 vPu; varying float vPp;
+varying vec3 vPr; varying vec2 vPu; varying float vPp, vPc;
 uniform vec4 uTela; uniform vec3 uTelaC2;
 float tgs(float x, float m, float s) { x = (x - m) / s; return exp(-0.5 * x * x); }
 float th1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -133,6 +133,7 @@ void tela(inout vec3 c, float clp) {
   } else if (tipo == 9.0) {   // falda: pretina y ruedo cosido (las tablas son de verdad)
     float t = vPu.y; ln = max(ln, tln((t - 0.13) * 0.3, 0.0014)); pu = max(pu, tpun((t - 0.945) * 0.3, vPu.x)); ln = max(ln, tln((t - 0.965) * 0.3, 0.0012) * 0.5); if (uTela.w > 0.0) { float q = fract(vPu.x * uTela.w), k = smoothstep(0.16, 0.3, t); c *= 1.0 - 0.34 * k * smoothstep(0.72, 0.98, q) - 0.12 * k * (1.0 - smoothstep(0.0, 0.3, q)); c *= 1.0 + 0.1 * k * tgs(q, 0.62, 0.12); } c = mix(c, osc, pu * 0.5 * det);
   } else if (tipo == 8.0) { if (pier) ln = max(ln, tln((3.14159265 - abs(a)) * 0.06, 0.0012) * 0.5); }
+  float hom = 1.0 - smoothstep(0.1, 0.7, vPc); h *= hom; ln *= hom;   // en la costura del hombro cambia de torso a manga: ahí la tela va lisa
   c = mix(c, osc, ln * 0.75);
   tAlto = h * mix(0.35, 1.0, det);
   tSomb = clamp(-h / max(uTela.y, 0.0006), 0.0, 1.0) * step(1e-5, uTela.y);
@@ -142,7 +143,7 @@ void tela(inout vec3 c, float clp) {
 /* se encadena después del toon (y del busto): `tipo` de TELA, `c2` el color base del escocés */
 export function telaShader(sh, U, conRecorte) {
   Object.assign(sh.uniforms, U);
-  sh.vertexShader = VERT + 'uniform float uTelaY;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvPr = vec3(position.x, position.y - uTelaY, position.z); vPu = uv; vPp = parte;');
+  sh.vertexShader = VERT + 'uniform float uTelaY;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvPr = vec3(position.x, position.y - uTelaY, position.z); vPu = uv; vPp = parte.x; vPc = parte.y;');
   sh.fragmentShader = FRAG + sh.fragmentShader
     .replace('#include <color_fragment>', `#include <color_fragment>\n  tela(diffuseColor.rgb, ${conRecorte ? 'vClp' : '10.0'});`)
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
