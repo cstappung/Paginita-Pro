@@ -28,9 +28,9 @@
  *   puede leer las de los demás antes de tiempo.
  */
 import {
-  BA_TEMAS_MODOS, BA_CIERRES, BA_JUECES, BA_PUNTAJES, BA_LETRAS, BA_BANCO, BA_CLASICOS, BA_MAX_TEMAS, BA_LARGO, BA_LARGO_TEMA,
+  BA_TEMAS_MODOS, BA_CIERRES, BA_JUECES, BA_PUNTAJES, BA_LETRAS, BA_MEJOR, BA_BANCO, BA_CLASICOS, BA_MAX_TEMAS, BA_LARGO, BA_LARGO_TEMA,
   BA_RULETA_MS, BA_INTRO_MS, BA_RESUMEN_MS, BA_HOLGURA_ESCRIBIR,
-  puntosRondaBasta, completasBasta, conLetraBasta, normaBasta, limpiaTemaBasta, claveTemaBasta, letrasBasta
+  puntosRondaBasta, votantesBasta, completasBasta, conLetraBasta, normaBasta, limpiaTemaBasta, claveTemaBasta, letrasBasta
 } from "./motor.js";
 import * as fb from "../fb-juegos.js";
 import { crearBarraVoz } from "./voz-barra.js";
@@ -148,7 +148,7 @@ export function crearBasta(ctx) {
   function reglasChips() {
     const a = est.aj;
     const c = [`🔁 ${a.rondas} rondas`, a.tiempo ? `⏱ ${a.tiempo} s por ronda` : "⏱ Sin reloj", BA_CIERRES[a.cierre], `⚖️ ${BA_JUECES[a.juez]}`,
-      `🏅 ${BA_PUNTAJES[a.puntaje]}`, `🔤 ${BA_LETRAS[a.letras]}`, `💬 ${a.charla / 60 >= 1 ? a.charla / 60 + " min" : a.charla + " s"} de charla al final`];
+      `🏅 ${BA_PUNTAJES[a.puntaje]}`, ...(a.mejor === "si" ? ["⭐ Voto a la mejor respuesta (+1)"] : []), `🔤 ${BA_LETRAS[a.letras]}`, `💬 ${a.charla / 60 >= 1 ? a.charla / 60 + " min" : a.charla + " s"} de charla al final`];
     return `<div class="jg-ba-reglas">${c.map(x => `<span>${esc(x)}</span>`).join("")}</div>`;
   }
 
@@ -267,16 +267,87 @@ export function crearBasta(ctx) {
       ${reglasChips()}
     </div>`;
   }
+  /* --- la evolución: planilla ronda a ronda y gráfico de puntos acumulados --- */
+  /* Puntos acumulados de cada uno tras cada ronda (0 al empezar). */
+  function acumulados(h) {
+    const ac = {};
+    for (const j of est.jugadores) { let t = 0; ac[j.uid] = [0, ...h.map(r => (t += (r.suma || {})[j.uid] || 0))]; }
+    return ac;
+  }
+  /* Posición de cada uno tras la ronda `i` (1 = primero), a igualdad la misma. */
+  function puestos(ac, i, us) {
+    const out = {};
+    for (const u of us) out[u] = 1 + us.filter(v => ac[v][i] > ac[u][i]).length;
+    return out;
+  }
+  /* El gráfico de puestos: una línea por jugador que sube o baja de puesto
+     ronda a ronda (con los acumulados, todas subían juntas y no se leía
+     quién adelantaba a quién). El nombre va al final de su línea. */
+  function grafico(h, us) {
+    if (!h.length || us.length < 2) return "";
+    const ac = acumulados(h), n = h.length, k = us.length;
+    const orden = i => us.slice().sort((a, b) => ac[b][i] - ac[a][i] || us.indexOf(a) - us.indexOf(b));
+    const pos = {};
+    for (const u of us) pos[u] = [];
+    for (let i = 1; i <= n; i++) orden(i).forEach((u, j) => { pos[u][i] = j; });
+    const W = 360, fila = 26, H = fila * (k - 1) + 44, iz = 26, de = 96;
+    const x = i => n === 1 ? (iz + W - de) / 2 : iz + (W - iz - de) * (i - 1) / (n - 1), y = j => 12 + fila * j;
+    const nums = Array.from({ length: k }, (_, j) => `<text x="4" y="${y(j) + 4}">${j + 1}.</text>`).join("");
+    const ejes = h.map((r, i) => `<text class="l" x="${x(i + 1)}" y="${H - 2}" text-anchor="middle">${esc(r.letra)}</text>`).join("");
+    const lineas = us.map(u => {
+      const pts = pos[u].map((j, i) => i ? x(i) + "," + y(j) : "").filter(Boolean).join(" ");
+      return `<g style="--c:${esc(colorDe(u))}"${u === uid ? ' class="yo"' : ""}><polyline points="${pts}"/>${pos[u].map((j, i) => i ? `<circle cx="${x(i)}" cy="${y(j)}" r="4"><title>${esc(nombreDe(u))}: ${ac[u][i]} tras la ${esc(h[i - 1].letra)}</title></circle>` : "").join("")}<text class="n" x="${x(n) + 10}" y="${y(pos[u][n]) + 5}" translate="no">${esc(corto(u))}</text></g>`;
+    }).join("");
+    return `<svg class="jg-ba-graf" viewBox="0 0 ${W} ${H}" role="img" aria-label="Puesto de cada uno ronda a ronda">${nums}${ejes}${lineas}</svg>`;
+  }
+  /* La planilla: una fila por jugador, una columna por ronda (lo que sacó en
+     ella) y el total; la última ronda va resaltada y la flecha dice cuántos
+     puestos subió o bajó con ella. */
+  function planilla(h, us, opciones = {}) {
+    const ac = acumulados(h), n = h.length;
+    const ahora = puestos(ac, n, us), antes = n > 1 ? puestos(ac, n - 1, us) : null;
+    const orden = us.slice().sort((a, b) => ahora[a] - ahora[b] || (est.stats[b] || {}).unicas - (est.stats[a] || {}).unicas);
+    const mejorRonda = h.map(r => Math.max(0, ...us.map(u => (r.suma || {})[u] || 0)));
+    return `<table class="jg-ba-planilla${opciones.final ? " final" : ""}">
+      <thead><tr><th></th><th></th>${h.map((r, i) => `<th class="${i === n - 1 && !opciones.final ? "ultima" : ""}"><span class="jg-ba-letra mini">${esc(r.letra)}</span></th>`).join("")}<th>Total</th></tr></thead>
+      <tbody>${orden.map(u => {
+        const d = antes ? antes[u] - ahora[u] : 0;
+        const flecha = d > 0 ? `<i class="sube" title="Subió ${d}">▲${d > 1 ? d : ""}</i>` : d < 0 ? `<i class="baja" title="Bajó ${-d}">▼${d < -1 ? -d : ""}</i>` : "";
+        return `<tr class="${est.fuera[u] ? "fuera" : ""}${u === uid ? " yo" : ""}" style="--c:${esc(colorDe(u))}">
+          <td class="pos">${ahora[u]}.</td><td class="nom" translate="no">${esc(nombreDe(u))}${flecha}</td>
+          ${h.map((r, i) => { const v = (r.suma || {})[u]; return `<td class="${i === n - 1 && !opciones.final ? "ultima" : ""}${v && v === mejorRonda[i] ? " top" : ""}">${v == null ? "–" : (i === n - 1 && !opciones.final ? "+" : "") + v}</td>`; }).join("")}
+          <td class="tot">${ac[u][n]}</td></tr>`;
+      }).join("")}</tbody></table>`;
+  }
+  /* Lo memorable de una ronda: las que nadie más pensó y la más votada. */
+  function destacadasRonda(h) {
+    const solas = [], estrellas = [];
+    for (const u of Object.keys(h.tabla)) h.tabla[u].forEach((x, c) => {
+      if (x.e === "sola") solas.push({ u, c });
+      if (x.m) estrellas.push({ u, c, m: x.m });
+    });
+    estrellas.sort((a, b) => b.m - a.m);
+    return { solas, estrellas };
+  }
   function escenaResumen() {
     const h = est.historial[est.historial.length - 1];
     if (!h) return `<div class="jg-ba-aviso grande">…</div>`;
-    const orden = Object.keys(h.suma).sort((a, b) => h.suma[b] - h.suma[a]);
-    const solas = [];
-    for (const u of orden) h.tabla[u].forEach((x, c) => { if (x.e === "sola") solas.push({ u, c }); });
+    const us = est.jugadores.map(j => j.uid).filter(u => u in (h.suma || {}) || (est.puntos[u] || 0) > 0);
+    const { solas, estrellas } = destacadasRonda(h);
+    const lider = us.slice().sort((a, b) => (est.puntos[b] || 0) - (est.puntos[a] || 0))[0];
+    const top = Object.keys(h.suma).sort((a, b) => h.suma[b] - h.suma[a])[0];
+    const notas = [];
+    if (top && h.suma[top]) notas.push(`🔥 La mejor ronda: <b translate="no">${esc(nombreDe(top))}</b> con +${h.suma[top]}`);
+    if (h.basta) notas.push(`📣 <b translate="no">${esc(nombreDe(h.basta))}</b> gritó ¡Basta!`);
+    if (estrellas.length) notas.push(`⭐ La favorita: <b translate="no">${esc(h.resp[estrellas[0].u][estrellas[0].c])}</b> (${esc(nombreDe(estrellas[0].u))}, ${estrellas[0].m} ${estrellas[0].m > 1 ? "votos" : "voto"})`);
+    if (solas.length) notas.push(`🌟 Nadie más lo pensó: ${solas.slice(0, 4).map(x => `<b translate="no">${esc(h.resp[x.u][x.c])}</b> (${esc(nombreDe(x.u))})`).join(", ")}`);
     return `<div class="jg-ba-resumen">
-      <div class="jg-ba-tit grande">Así quedó la ronda ${h.r} <span class="jg-ba-letra chica">${esc(h.letra)}</span></div>
-      <ol class="jg-ba-podio">${orden.map((u, i) => `<li style="--c:${esc(colorDe(u))}"><span>${i + 1}.</span><b translate="no">${esc(nombreDe(u))}</b><em>+${h.suma[u]}</em><small>${est.puntos[u] || 0} en total</small></li>`).join("")}</ol>
-      ${solas.length ? `<div class="jg-ba-sub">🌟 Nadie más lo pensó: ${solas.slice(0, 6).map(s => `<b translate="no">${esc(h.resp[s.u][s.c])}</b> (${esc(nombreDe(s.u))})`).join(", ")}</div>` : ""}
+      <div class="jg-ba-tit grande">Así va después de la ronda ${h.r} <span class="jg-ba-letra chica">${esc(h.letra)}</span></div>
+      <div class="jg-ba-evolucion">
+        ${planilla(est.historial, us)}
+        <figure>${grafico(est.historial, us)}<figcaption>El puesto de cada uno, ronda a ronda${lider && est.puntos[lider] ? ` · va ganando <b translate="no">${esc(nombreDe(lider))}</b>` : ""}</figcaption></figure>
+      </div>
+      ${notas.length ? `<ul class="jg-ba-notas">${notas.map(n => `<li>${n}</li>`).join("")}</ul>` : ""}
       <div class="jg-ba-sub">Ahora viene la ronda ${est.r} de ${est.rondas}…</div>
     </div>`;
   }
@@ -401,15 +472,14 @@ export function crearBasta(ctx) {
     return true;
   }
   function tablaVivo() {
-    return puntosRondaBasta({ temas: est.temas, letra: est.letra, resp: est.resp, obj: est.obj, vivos: activos(), juez: est.aj.juez, jefe: est.jefe, puntaje: est.aj.puntaje });
+    return puntosRondaBasta({ temas: est.temas, letra: est.letra, resp: est.resp, obj: est.obj, vivos: activos(), juez: est.aj.juez, jefe: est.jefe, puntaje: est.aj.puntaje, mejores: est.mejores });
   }
   /* Quiénes votan la respuesta de `u`: los demás activos; con «decide el
      anfitrión», solo el jefe (y a las del jefe, todos los demás). */
-  function votantes(u) {
-    if (est.aj.juez === "libre") return [];
-    const otros = activos().filter(o => o !== u);
-    return est.aj.juez === "anfitrion" && u !== est.jefe ? otros.filter(o => o === est.jefe) : otros;
-  }
+  const votantes = u => votantesBasta(u, activos(), est.aj.juez, est.jefe);
+  /* Con el puntaje proporcional todos parten con ✓: solo se ve y se marca
+     el ✗ de quien se lo quitó. */
+  const proporcional = () => est.aj.puntaje === "proporcional";
   const corto = u => { const n = String(nombreDe(u) || "").trim().split(/\s+/)[0] || "?"; return n.length > 9 ? n.slice(0, 8) + "…" : n; };
   /* Cada respuesta muestra el voto de cada uno, a la vista de todos:
      ✓ verde, ✗ roja, o el nombre tenue si todavía no vota. */
@@ -418,18 +488,23 @@ export function crearBasta(ctx) {
     const oks = (((opciones.ok || {})[u] || {})[c] || []).filter(o => o !== u);
     const votan = opciones.objetar && x.e !== "vacia" && x.e !== "letra" ? votantes(u) : [];
     const puedo = votan.length && puedeObjetar(u, x.e);
-    const miNo = objs.includes(uid), miSi = oks.includes(uid);
+    const prop = proporcional();
+    const miNo = objs.includes(uid), miSi = prop ? !miNo : oks.includes(uid);
+    const miEstrella = opciones.mejor && est.mejores && est.mejores[uid] && est.mejores[uid].u === u && est.mejores[uid].c === c;
+    const estrella = opciones.mejor && est.aj.mejor === "si" && soy() && u !== uid && (x.e === "unica" || x.e === "sola" || x.e === "repetida")
+      ? `<button class="jg-ba-estrella${miEstrella ? " mia" : ""}" data-mejor="${esc(u)}" data-c="${c}" title="${miEstrella ? "Quitar mi voto a la mejor" : "Votar como la mejor respuesta de la ronda (+1)"}" aria-pressed="${!!miEstrella}">⭐</button>` : "";
     const botones = puedo
-      ? `<span class="jg-ba-voto"><button class="si${miSi ? " mia" : ""}" data-voto="si" data-u="${esc(u)}" data-c="${c}" title="${miSi ? "Quitar mi ✓" : "Vale"}" aria-pressed="${miSi}">✓</button><button class="no${miNo ? " mia" : ""}" data-voto="no" data-u="${esc(u)}" data-c="${c}" title="${miNo ? "Quitar mi ✗" : "No vale"}" aria-pressed="${miNo}">✗</button></span>`
+      ? `<button class="si${miSi ? " mia" : ""}" data-voto="si" data-u="${esc(u)}" data-c="${c}" title="${prop ? (miNo ? "Devolver mi ✓" : "Tiene tu ✓") : miSi ? "Quitar mi ✓" : "Vale"}" aria-pressed="${miSi}">✓</button><button class="no${miNo ? " mia" : ""}" data-voto="no" data-u="${esc(u)}" data-c="${c}" title="${miNo ? (prop ? "Devolver mi ✓" : "Quitar mi ✗") : prop ? "Quitar mi ✓" : "No vale"}" aria-pressed="${miNo}">✗</button>`
       : "";
+    const acciones = estrella || botones ? `<span class="jg-ba-voto">${estrella}${botones}</span>` : "";
     const votos = votan.length ? `<span class="jg-ba-votos">${votan.map(o => {
-      const v = objs.includes(o) ? "no" : oks.includes(o) ? "si" : "";
+      const v = objs.includes(o) ? "no" : prop || oks.includes(o) ? "si" : "";
       return `<span class="jg-ba-v ${v || "nada"}" style="--c:${esc(colorDe(o))}" title="${esc(nombreDe(o))}: ${v === "no" ? "no vale" : v === "si" ? "vale" : "todavía no vota"}"><i>${v === "no" ? "✗" : v === "si" ? "✓" : ""}</i><span translate="no">${o === uid ? "Tú" : esc(corto(o))}</span></span>`;
     }).join("")}</span>` : opciones.objetar ? `<span class="jg-ba-votos vacio"></span>` : "";
     return `<li class="jg-ba-r ${x.e}${opciones.objetar ? " con-votos" : ""}" style="--c:${esc(colorDe(u))}">
       <span class="jg-ba-quien" translate="no">${u === uid ? "Tú" : esc(nombreDe(u))}</span>
       <span class="jg-ba-txt" translate="no">${s ? esc(s) : "—"}</span>
-      <span class="jg-ba-pts" title="${ETIQUETA[x.e]}"><b>${x.p}</b>${x.e === "unica" || x.e === "vacia" ? "" : `<small>${ETIQUETA[x.e]}</small>`}</span>${botones}${votos}</li>`;
+      <span class="jg-ba-pts" title="${ETIQUETA[x.e]}${x.de ? ` · ${x.si} de ${x.de} ✓` : ""}"><b>${x.p}</b>${x.e === "unica" || x.e === "vacia" ? "" : `<small>${ETIQUETA[x.e]}</small>`}${x.de && x.e !== "rechazo" ? `<small class="fr">${x.si}/${x.de} ✓</small>` : ""}${x.m ? `<small class="est">+${x.m} ⭐</small>` : ""}</span>${acciones}${votos}</li>`;
   }
   function tarjeta(t, c, resp, tabla, vivos, opciones = {}) {
     return `<section class="jg-ba-tarjeta">
@@ -449,7 +524,10 @@ export function crearBasta(ctx) {
     const ultimo = c >= nt - 1;
     const suma = u => tabla[u].slice(0, c + 1).reduce((s, x) => s + x.p, 0);
     const n = vivos.length, ya = vivos.filter(listo).length;
-    const juez = est.aj.juez === "libre" ? "Todo lo que empieza con la letra vale."
+    const miMejor = est.aj.mejor === "si" && soy() ? (est.mejores || {})[uid] : null;
+    const estrellaLado = est.aj.mejor === "si" && soy() ? `<span class="jg-ba-mi-estrella">${miMejor ? `⭐ Tu favorita: <b translate="no">${esc((est.resp[miMejor.u] || [])[miMejor.c] || "")}</b>` : "⭐ Aún no votas la mejor de la ronda"}</span>` : "";
+    const juez = proporcional() && est.aj.juez !== "libre" ? (est.aj.juez === "anfitrion" && !soyJefe() ? "Decide el anfitrión: todas parten con su ✓ y vale menos si lo quita." : "Todas parten con ✓ de todos. Toca ✗ para quitar tu ✓: cada ✓ que falta le resta puntos.")
+      : est.aj.juez === "libre" ? "Todo lo que empieza con la letra vale."
       : est.aj.juez === "anfitrion" ? (soyJefe() ? "Tú decides: marca ✓ si vale o ✗ si no." : "Decide el anfitrión (a sus respuestas las juzgan los demás). Todos ven lo que marca.")
       : "Marca ✓ si vale o ✗ si no: todos ven lo que votó cada uno, y se anula con la mayoría de ✗.";
     const sumas = vivos.slice().sort((a, b) => suma(b) - suma(a)).map(u => `<span style="--c:${esc(colorDe(u))}"><b translate="no">${esc(nombreDe(u))}</b> +${suma(u)}</span>`).join("");
@@ -460,7 +538,7 @@ export function crearBasta(ctx) {
     const clave = est.r + "|" + c, entra = clave !== temaEntrado;
     temaEntrado = clave;
     return {
-      firma: JSON.stringify(["revisar", est.r, c, est.resp, est.obj, est.ok, est.listosYa, est.fuera, est.jefe]),
+      firma: JSON.stringify(["revisar", est.r, c, est.resp, est.obj, est.ok, est.mejores, est.listosYa, est.fuera, est.jefe]),
       html: `<div class="jg-ba-dos">${papel(`<div class="jg-ba-revisar">
         <div class="jg-ba-tit">Revisemos la ronda ${est.r} <span class="jg-ba-letra chica">${esc(est.letra)}</span>${est.basta ? `<small>📣 ${est.basta.uid === uid ? "Tú gritaste" : esc(nombreDe(est.basta.uid)) + " gritó"} ¡Basta!</small>` : ""}</div>
         <div class="jg-ba-sub">${esc(juez)} Léanlas en voz alta, ¡para eso está la voz!</div>
@@ -468,13 +546,14 @@ export function crearBasta(ctx) {
         <div class="jg-ba-sumas solo-movil">${sumas}</div>
         <div class="jg-ba-uno${entra ? " entra" : ""}" data-tema="${c}">
           <div class="jg-ba-cual">Tema ${c + 1} de ${nt}</div>
-          ${tarjeta(est.temas[c], c, est.resp, tabla, vivos, { objetar: true, obj: est.obj, ok: est.ok })}
+          ${tarjeta(est.temas[c], c, est.resp, tabla, vivos, { objetar: true, obj: est.obj, ok: est.ok, mejor: true })}
         </div>
       </div>`)}
       <aside class="jg-ba-lado">
         <div class="jg-ba-letra grande">${esc(est.letra)}</div>
         <div class="jg-ba-lado-reloj" id="baReloj2"></div>
         <div class="jg-ba-sumas en-lado">${sumas}</div>
+        ${estrellaLado}
         ${soy() ? `<button class="btn" id="baListo"${listo(uid) ? " disabled" : ""}>${boton}</button>` : ""}
         <span class="jg-ba-estado">${ya} de ${n} listos con «${esc(est.temas[c])}»</span>
       </aside></div>`
@@ -482,6 +561,46 @@ export function crearBasta(ctx) {
   }
 
   /* --- charla y final --- */
+  /* El podio: tres escalones (2.º, 1.º, 3.º) con su foto, y los premios. */
+  function podio(orden, d) {
+    const top = orden.slice(0, 3);
+    const esc3 = [top[1], top[0], top[2]];
+    const jug = u => est.jugadores.find(j => j.uid === u) || { uid: u };
+    const escalon = (u, k) => {
+      if (!u) return `<div class="jg-ba-escalon vacio"></div>`;
+      const i = orden.indexOf(u), st = est.stats[u] || {};
+      const gana = d && d.ganador === u;
+      return `<div class="jg-ba-escalon p${i + 1}${est.fuera[u] ? " fuera" : ""}" style="--c:${esc(colorDe(u))}">
+        ${gana ? `<span class="corona">👑</span>` : ""}
+        <span class="jg-ba-ava jg-con-marco">${ctx.avatar ? ctx.avatar(jug(u), i === 0 ? 64 : 50) : ""}</span>
+        <b translate="no">${esc(nombreDe(u))}</b>
+        <em>${est.puntos[u] || 0}<small> pts</small></em>
+        <div class="bloque"><span>${["🥇", "🥈", "🥉"][i]}</span><small>${st.unicas || 0} únicas${st.estrellas ? ` · ${st.estrellas} ⭐` : ""}</small></div>
+      </div>`;
+    };
+    return `<div class="jg-ba-podio3">${esc3.map(escalon).join("")}</div>`;
+  }
+  function premios(us) {
+    const h = est.historial, out = [];
+    const max = (f, min = 1) => { const v = Math.max(0, ...us.map(f)); return v >= min ? { v, quien: us.filter(u => f(u) === v) } : null; };
+    const st = u => est.stats[u] || {};
+    const pone = (ico, tit, m, txt) => { if (m && m.quien.length <= 2) out.push(`<li><span>${ico}</span><b>${tit}</b><em translate="no">${m.quien.map(u => esc(nombreDe(u))).join(" y ")}</em><small>${txt(m.v)}</small></li>`); };
+    pone("🌟", "La más original", max(u => st(u).solas || 0), v => v + (v > 1 ? " respuestas" : " respuesta") + " que nadie más pensó");
+    pone("⭐", "Favorita del público", max(u => st(u).estrellas || 0), v => v + (v > 1 ? " votos" : " voto") + " a la mejor");
+    pone("📣", "La más rápida", max(u => st(u).bastas || 0), v => v + (v > 1 ? " veces" : " vez") + " gritó ¡Basta!");
+    let mr = null;
+    h.forEach(r => us.forEach(u => { const v = (r.suma || {})[u] || 0; if (!mr || v > mr.v) mr = { v, u, l: r.letra }; }));
+    if (mr && mr.v) out.push(`<li><span>🔥</span><b>Mejor ronda</b><em translate="no">${esc(nombreDe(mr.u))}</em><small>+${mr.v} con la ${esc(mr.l)}</small></li>`);
+    const remonta = (() => {
+      if (h.length < 2) return null;
+      const ac = acumulados(h);
+      let m = null;
+      for (const u of us) { const peor = Math.max(...h.map((_, i) => puestos(ac, i + 1, us)[u])), fin = puestos(ac, h.length, us)[u], d = peor - fin; if (d > 0 && (!m || d > m.d)) m = { u, d }; }
+      return m;
+    })();
+    if (remonta && remonta.d >= 2) out.push(`<li><span>🚀</span><b>La remontada</b><em translate="no">${esc(nombreDe(remonta.u))}</em><small>subió ${remonta.d} puestos</small></li>`);
+    return out.length ? `<ul class="jg-ba-premios">${out.join("")}</ul>` : "";
+  }
   function escenaGaleria(enCharla) {
     const h = est.historial;
     if (verRonda < 0 || verRonda >= h.length) verRonda = h.length - 1;
@@ -490,16 +609,21 @@ export function crearBasta(ctx) {
     const orden = todos.slice().sort((a, b) => (est.puntos[b] || 0) - (est.puntos[a] || 0) || ((est.stats[b] || {}).unicas || 0) - ((est.stats[a] || {}).unicas || 0));
     const sel = h[verRonda];
     const destacadas = [];
-    for (const r of h) for (const u of Object.keys(r.tabla)) r.tabla[u].forEach((x, c) => { if (x.e === "sola") destacadas.push({ u, t: r.resp[u][c], tema: est.temas[c], l: r.letra }); });
+    for (const r of h) for (const u of Object.keys(r.tabla)) r.tabla[u].forEach((x, c) => { if (x.e === "sola" || x.m) destacadas.push({ u, t: r.resp[u][c], tema: est.temas[c], l: r.letra, m: x.m || 0, sola: x.e === "sola" }); });
+    destacadas.sort((a, b) => b.m - a.m);
     const vivos = sel ? Object.keys(sel.tabla) : [];
     const n = activos().length, ya = activos().filter(listo).length;
+    const resto = orden.slice(3);
     return {
       firma: JSON.stringify(["gal", enCharla, h.length, verRonda, est.listosYa, d, est.fuera]),
       html: papel(`<div class="jg-ba-galeria">
         ${enCharla ? `<div class="jg-ba-charla">💬 <b>Tiempo para conversar.</b> Lean las respuestas entre todos, discutan las polémicas y rían un rato. Entren a la voz si quieren hablar. <span id="baCharla"></span></div>` : ""}
         <div class="jg-ba-tit grande">${d && d.motivo === "abandono" ? "Partida terminada por abandono" : d && d.ganador ? `🏆 ${d.ganador === uid ? "¡Ganaste!" : "Ganó " + esc(nombreDe(d.ganador))}` : "🤝 Empate"}</div>
-        <ol class="jg-ba-podio">${orden.map((u, i) => `<li class="${est.fuera[u] ? "fuera" : ""}" style="--c:${esc(colorDe(u))}"><span>${["🥇", "🥈", "🥉"][i] || i + 1 + "."}</span><b translate="no">${esc(nombreDe(u))}</b><em>${est.puntos[u] || 0}</em><small>${(est.stats[u] || {}).unicas || 0} únicas · ${(est.stats[u] || {}).bastas || 0} ¡Basta!</small></li>`).join("")}</ol>
-        ${destacadas.length ? `<div class="jg-ba-tit">🌟 Respuestas que nadie más pensó</div><div class="jg-ba-sugs">${destacadas.slice(0, 18).map(x => `<span class="jg-ba-sug ya" style="--c:${esc(colorDe(x.u))}" title="${esc(x.tema)} · ${esc(x.l)} · ${esc(nombreDe(x.u))}" translate="no">${esc(x.t)}<small>${esc(x.tema)}</small></span>`).join("")}</div>` : ""}
+        ${podio(orden, d)}
+        ${resto.length ? `<ol class="jg-ba-podio" start="4">${resto.map((u, i) => `<li class="${est.fuera[u] ? "fuera" : ""}" style="--c:${esc(colorDe(u))}"><span>${i + 4}.</span><b translate="no">${esc(nombreDe(u))}</b><em>${est.puntos[u] || 0}</em><small>${(est.stats[u] || {}).unicas || 0} únicas · ${(est.stats[u] || {}).bastas || 0} ¡Basta!</small></li>`).join("")}</ol>` : ""}
+        ${premios(todos)}
+        ${h.length ? `<div class="jg-ba-tit">📈 Ronda a ronda</div><div class="jg-ba-evolucion">${planilla(h, todos, { final: true })}<figure>${grafico(h, todos)}<figcaption>El puesto de cada uno, ronda a ronda</figcaption></figure></div>` : ""}
+        ${destacadas.length ? `<div class="jg-ba-tit">🌟 Respuestas para recordar</div><div class="jg-ba-sugs">${destacadas.slice(0, 18).map(x => `<span class="jg-ba-sug ya" style="--c:${esc(colorDe(x.u))}" title="${esc(x.tema)} · ${esc(x.l)} · ${esc(nombreDe(x.u))}" translate="no">${x.m ? "⭐".repeat(Math.min(3, x.m)) + " " : ""}${esc(x.t)}<small>${esc(x.tema)}</small></span>`).join("")}</div>` : ""}
         ${h.length ? `<div class="jg-ba-pestanas">${h.map((r, i) => `<button class="${i === verRonda ? "sel" : ""}" data-ronda="${i}">Ronda ${r.r} · <b>${esc(r.letra)}</b></button>`).join("")}</div>
           ${sel ? tarjetas(est.temas, sel.resp, sel.tabla, vivos) : ""}` : `<div class="jg-ba-aviso">No se alcanzó a jugar ninguna ronda.</div>`}
         ${enCharla && soy() ? `<div class="jg-ba-acciones"><button class="btn" id="baFinCharla"${listo(uid) ? " disabled" : ""}>${listo(uid) ? "✓ Esperando a los demás" : "✓ Ya leímos, terminar"}</button><span class="jg-ba-sub">${ya} de ${n} listos</span></div>` : ""}
@@ -552,7 +676,8 @@ export function crearBasta(ctx) {
     let pie;
     if (v === "espera") pie = "Pásale el enlace de la sala a tus amigos: de 2 a 12.";
     else if (v === "temas") pie = "Los temas valen para toda la partida. Tocar una sugerencia la agrega a la lista.";
-    else if (v === "escribir" || v === "ruleta") pie = est.aj.puntaje === "clasico" ? "10 puntos por respuesta única, 5 si alguien más puso lo mismo y 20 si nadie más contestó ese tema." : "10 puntos por respuesta única y 5 si alguien más puso lo mismo.";
+    else if ((v === "escribir" || v === "ruleta") && est.aj.puntaje === "proporcional") pie = "Única 10, repetida 5 y 20 si nadie más contestó ese tema, multiplicado por la parte de ✓ que te dejen al revisar (4 de 5 ✓ en una única son 8)." + (est.aj.mejor === "si" ? " La mejor respuesta de la ronda suma 1 por cada voto." : "");
+    else if (v === "escribir" || v === "ruleta") pie = (est.aj.puntaje === "clasico" ? "10 puntos por respuesta única, 5 si alguien más puso lo mismo y 20 si nadie más contestó ese tema." : "10 puntos por respuesta única y 5 si alguien más puso lo mismo.") + (est.aj.mejor === "si" ? " La mejor respuesta de la ronda suma 1 por cada voto." : "");
     else if (v === "revisar") pie = "Las respuestas iguales (sin tildes ni artículos) cuentan como repetidas. Lo que no empieza con la letra no vale.";
     else if (v === "charla" || v === "fin") pie = "Gana quien sumó más puntos; a igualdad, quien tuvo más respuestas únicas.";
     else pie = "";
@@ -738,7 +863,25 @@ export function crearBasta(ctx) {
       return;
     }
     if (vistaVista === "revisar") {
+      const m = ev.target.closest("[data-mejor]");
+      if (m) {
+        const u = m.getAttribute("data-mejor"), c = Number(m.getAttribute("data-c"));
+        const mi = (est.mejores || {})[uid], quita = mi && mi.u === u && mi.c === c;
+        suena(quita ? "clic" : "ficha");
+        jugar({ t: "mejor", uid, r: est.r, u, c, ...(quita ? { no: true } : {}), at: ahora() }).catch(e => console.warn("[basta] mejor", e));
+        return;
+      }
       const o = ev.target.closest("[data-voto]");
+      if (o && proporcional()) {
+        /* Todos parten con ✓: el ✗ quita el mío y el ✓ lo devuelve. */
+        const u = o.getAttribute("data-u"), c = Number(o.getAttribute("data-c"));
+        const quitado = ((((est.obj || {})[u] || {})[c]) || []).includes(uid);
+        const quiero = o.getAttribute("data-voto") === "no" ? !quitado : false;
+        if (quiero === quitado) return;
+        suena(quiero ? "golpe" : "ficha");
+        jugar(quiero ? { t: "objeta", uid, r: est.r, u, c, at: ahora() } : { t: "objeta", uid, r: est.r, u, c, no: true, at: ahora() }).catch(e => console.warn("[basta] voto", e));
+        return;
+      }
       if (o) {
         const u = o.getAttribute("data-u"), c = Number(o.getAttribute("data-c"));
         const t = o.getAttribute("data-voto") === "no" ? "objeta" : "aprueba";
