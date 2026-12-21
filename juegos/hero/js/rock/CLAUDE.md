@@ -90,7 +90,7 @@ account». See also `juegos/hero/CLAUDE.md`,
 - Every box piece has a picture (default rocker wearing it, framed with
   `ED_FOCUS` + `MINI_ZOOM`), shot **in a worker** (photographer mode of
   `rock-trabajador.js`); fallback `miniProcesa`, one every 3 frames.
-- Cached in localStorage under `claveMini(v)` (`rock-mini-7:<id>`): **bump the
+- Cached in localStorage under `claveMini(v)` (`rock-mini-8:<id>`): **bump the
   number when the rocker's look changes**.
 - Outside the game: `colabtex/src/juegos/rock-fotos.js`, fallback
   `rock-visor.html`.
