@@ -29,7 +29,7 @@
    Las escenas (intro, muerte, expulsión, final) están en topo-escenas.js.
    ============================================================ */
 import { TP_PALETA as P, TP_COLORES, TP_LETRA } from "./topo-estilo.js";
-import { TINTA, azarMano, curva, ovalo, poli } from "./topo-mano.js";
+import { TINTA, TAU, azarMano, curva, lerp, lim, ovalo, pieza, poli, rebota, suave, tono, trazo } from "./topo-mano.js";
 import { pintaEscena } from "./topo-escenas.js";
 
 /* Las animaciones: cuánto dura cada una (ms) y si se repite. `cuadros`
@@ -62,18 +62,6 @@ const CW = 136, CH = 132, AX = 68, AY = 106;
 const ALTO = 62;              // de los pies a la copa del sombrero, para la cámara
 const CADENCIA = 40;          // ms entre dos dibujos del mismo acetato
 
-/* ---------- números y colores ---------- */
-const TAU = Math.PI * 2;
-const hexRgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
-const rgbHex = c => "#" + c.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
-function mezcla(a, b, k) { const A = hexRgb(a), B = hexRgb(b); return rgbHex(A.map((v, i) => v + (B[i] - v) * k)); }
-/* k > 0 aclara hacia crema; k < 0 oscurece hacia un morado (sombra de caricatura, no gris). */
-const tono = (h, k) => k >= 0 ? mezcla(h, "#fff4dc", k) : mezcla(h, "#3a1450", -k);
-const lerp = (a, b, k) => a + (b - a) * k;
-const lim = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
-const suave = k => k * k * (3 - 2 * k);
-/* Llega, se pasa y vuelve: para lo que cae o aparece. */
-const rebota = k => k <= 0 ? 0 : k >= 1 ? 1 : 1 - Math.pow(2, -9 * k) * Math.cos(k * TAU * 1.35);
 /* Una curva por puntos: llave(f, [0, a], [.3, b], …). El tercer dato elige cómo se llega. */
 function llave(f, ...pp) {
   if (f <= pp[0][0]) return pp[0][1];
@@ -283,29 +271,6 @@ export const TP_ESPECIES = [
 ];
 const CREMA = "#fdf1dc", CREMA_S = "#e6c79e", LAM = "#e9cfa6";
 
-/* ---------- una pieza de celuloide ----------
-   Relleno, sombra plana en media luna, brillo, lo que va pintado adentro y
-   la tinta, un poco más gruesa abajo a la derecha (como un pincel). */
-function pieza(g, traza, o) {
-  traza(g); g.fillStyle = o.c; g.fill();
-  if (o.sombra || o.luz || o.dentro) {
-    g.save(); g.clip();
-    if (o.sombra) {
-      g.fillStyle = o.sombra; g.fillRect(-200, -200, 400, 400);
-      g.save(); g.translate(-(o.dx || 0), -(o.dy || 0)); traza(g); g.fillStyle = o.c; g.fill(); g.restore();
-    }
-    if (o.dentro) o.dentro(g);
-    if (o.luz) o.luz(g);
-    g.restore();
-  }
-  const w = o.w == null ? 2.1 : o.w;
-  if (!w) return;
-  g.lineJoin = g.lineCap = "round"; g.strokeStyle = TINTA; g.lineWidth = w;
-  if (o.sombra || o.luz || o.dentro) traza(g);
-  g.stroke();
-  if (w > 1.6) { g.save(); g.translate(0.45, 0.6); traza(g); g.lineWidth = w * 0.78; g.stroke(); g.restore(); }
-}
-const trazo = (g, w = 1.4, col = TINTA) => { g.lineJoin = g.lineCap = "round"; g.lineWidth = w; g.strokeStyle = col; g.stroke(); };
 const brilloSom = (x0, y0, xc, yc, x1, y1, w = 3.2) => g => { g.strokeStyle = "rgba(255,255,255,0.72)"; g.lineCap = "round"; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(xc, yc, x1, y1); g.stroke(); g.beginPath(); g.moveTo(x1 + 3.6, y1 - 0.8); g.lineTo(x1 + 4.8, y1 - 1); g.stroke(); };
 function lunares(g, L, col, s) { g.fillStyle = col; L.forEach(([x, y, r, q = 0.86], i) => { ovalo(g, x, y, r, r * q, s + i * 13, 0.1, 7); g.fill(); }); }
 

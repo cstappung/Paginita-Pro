@@ -17,6 +17,48 @@
 export const TINTA = "#2a1736";
 const VUELTA = Math.PI * 2;
 
+/* ---------- números y colores que usan todos los dibujos del Topo ---------- */
+export const TAU = VUELTA;
+export const lerp = (a, b, k) => a + (b - a) * k;
+export const lim = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+export const suave = k => { k = lim(k); return k * k * (3 - 2 * k); };
+/* Llega, se pasa y vuelve: para lo que cae o aparece. */
+export const rebota = k => k <= 0 ? 0 : k >= 1 ? 1 : 1 - Math.pow(2, -9 * k) * Math.cos(k * TAU * 1.35);
+const hexRgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+const rgbHex = c => "#" + c.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
+export function mezcla(a, b, k) { const A = hexRgb(a), B = hexRgb(b); return rgbHex(A.map((v, i) => v + (B[i] - v) * k)); }
+/* k > 0 aclara hacia crema; k < 0 oscurece hacia un morado (sombra de caricatura, no gris). */
+export const tono = (h, k) => k >= 0 ? mezcla(h, "#fff4dc", k) : mezcla(h, "#3a1450", -k);
+export const alfa = (h, a) => { const c = hexRgb(h); return `rgba(${c[0]},${c[1]},${c[2]},${a})`; };
+
+/* ---------- una pieza de celuloide ----------
+   `traza(g)` arma el camino. Relleno, sombra plana en media luna (la forma
+   corrida `dx`, `dy`), brillo, lo que va pintado `dentro` y la tinta, un
+   poco más gruesa abajo a la derecha (como un pincel). */
+export function pieza(g, traza, o) {
+  traza(g); g.fillStyle = o.c; g.fill();
+  if (o.sombra || o.luz || o.dentro) {
+    g.save(); g.clip();
+    if (o.sombra) {
+      g.fillStyle = o.sombra; g.fillRect(-9e3, -9e3, 18e3, 18e3);
+      g.save(); g.translate(-(o.dx || 0), -(o.dy || 0)); traza(g); g.fillStyle = o.c; g.fill(); g.restore();
+    }
+    if (o.dentro) o.dentro(g);
+    if (o.luz) o.luz(g);
+    g.restore();
+  }
+  const w = o.w == null ? 2.1 : o.w;
+  if (!w) return;
+  g.lineJoin = g.lineCap = "round"; g.strokeStyle = TINTA; g.lineWidth = w;
+  if (o.sombra || o.luz || o.dentro) traza(g);
+  g.stroke();
+  if (w > 1.6) { g.save(); g.translate(0.45, 0.6); traza(g); g.lineWidth = w * 0.78; g.stroke(); g.restore(); }
+}
+/* Pasa la tinta por el camino que ya está armado. */
+export const trazo = (g, w = 1.4, col = TINTA) => { g.lineJoin = g.lineCap = "round"; g.lineWidth = w; g.strokeStyle = col; g.stroke(); };
+/* Un cordón: la línea `l()` en tinta gruesa y encima en su color. */
+export function cordon(g, l, w, col, borde = 3) { l(); trazo(g, w + borde); l(); trazo(g, w, col); }
+
 /* Un número entre 0 y 1 a partir de enteros (siempre el mismo para los mismos). */
 export function azarMano(a, b = 0, c = 0) {
   let h = (a * 374761393 + b * 668265263 + c * 1442695041) | 0;

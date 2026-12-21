@@ -16,15 +16,9 @@
    `E` = { vivo, topoReal, estallido, sombra, colores } lo pone el elenco.
    Todo se dibuja en un escenario de 480 de ancho con el piso en y = 0.
    ============================================================ */
-import { TINTA, azarMano, ovalo, poli, curva } from "./topo-mano.js";
+import { TINTA, TAU, azarMano, curva, lerp, lim, ovalo, poli, rebota, suave, trazo } from "./topo-mano.js";
 
-const TAU = Math.PI * 2;
-const lim = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
-const suave = k => { k = lim(k); return k * k * (3 - 2 * k); };
-const lerp = (a, b, k) => a + (b - a) * k;
-const rebota = k => k <= 0 ? 0 : k >= 1 ? 1 : 1 - Math.pow(2, -9 * k) * Math.cos(k * TAU * 1.35);
 const tramo = (ms, a, b) => lim((ms - a) / (b - a));
-const trazo = (g, w, col = TINTA) => { g.lineJoin = g.lineCap = "round"; g.lineWidth = w; g.strokeStyle = col; g.stroke(); };
 const llena = (g, col, w = 3) => { g.fillStyle = col; g.fill(); if (w) trazo(g, w); };
 
 /* Cuánto dura cada una (ms): la pantalla usa estos números. */
@@ -93,7 +87,6 @@ function rayos(g, ms, n, r0, r1, col, giro = 0.00016) { g.fillStyle = col; for (
 /* Líneas de velocidad desde los bordes hacia el centro, como en una viñeta. */
 function vineta(g, ms, col, r0) { const s = Math.floor(ms / 70); g.fillStyle = col; for (let i = 0; i < 46; i++) { const a = (i + azarMano(s, i)) / 46 * TAU, r = r0 * (0.9 + azarMano(s, i, 2) * 0.5), d = 0.012 + azarMano(s, i, 3) * 0.03; g.beginPath(); g.moveTo(Math.cos(a) * r, Math.sin(a) * r * 0.75); g.lineTo(Math.cos(a - d) * 900, Math.sin(a - d) * 900); g.lineTo(Math.cos(a + d) * 900, Math.sin(a + d) * 900); g.closePath(); g.fill(); } }
 function confeti(g, ms, X, A) { for (let i = 0; i < 60; i++) { const f = (ms / (2600 + i * 31) + azarMano(i, 1)) % 1, x = (azarMano(i, 2) - 0.5) * 2 * X + Math.sin(f * 9 + i) * 16, y = -A + f * (A + 20); g.save(); g.translate(x, y); g.rotate(f * 9 + i); g.scale(1, Math.cos(f * 20 + i)); g.fillStyle = ["#ff5f7e", "#ffd84f", "#5fe0c8", "#7fa8ff", "#ff9d4a", "#c58bff"][i % 6]; g.beginPath(); if (i % 3) g.roundRect(-4, -2.6, 8, 5.2, 1.6); else g.arc(0, 0, 3.4, 0, TAU); g.fill(); trazo(g, 1.2); g.restore(); } }
-
 
 /* El círculo negro que se abre o se cierra, como en los dibujos antiguos. k: 0 cerrado, 1 abierto. */
 function iris(g, w, h, x, y, k, col = "#160824") {

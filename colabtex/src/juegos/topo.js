@@ -33,7 +33,8 @@ import {
 } from "./topo-mapa.js";
 import { abreMini } from "./topo-mini.js";
 import { TP_PLANTA } from "./topo-planta.js";
-import { TP_COLORES, TP_NOMBRE_COLOR, TP_PALETA } from "./topo-estilo.js";
+import { TP_COLORES, TP_LETRA, TP_NOMBRE_COLOR, TP_PALETA } from "./topo-estilo.js";
+import { TINTA } from "./topo-mano.js";
 import { crearElenco, TP_ANIM } from "./topo-personajes.js";
 import { guiaTp } from "./topo-guia.js";
 import { ico } from "./topo-iconos.js";
@@ -52,7 +53,7 @@ const VISTA_H = { w: 17, h: 10 }, VISTA_V = { w: 10, h: 15 };
 /* Opción de sala «vista de técnicos»: cuánto alcanza la linterna. */
 const VISTA_K = { corta: 0.8, normal: 1, larga: 1.25 };
 const GUIA_MS = 250;         // cada cuánto se rehace el camino a las tareas
-const RECUERDO = 8;          // px de mundo por píxel del recuerdo de la niebla
+const RECUERDO = 6;          // px de mundo por píxel del recuerdo de la niebla
 /* ¿Pantalla táctil? Entonces los botones no dicen la tecla. */
 const TACTIL = () => typeof matchMedia === "function" && matchMedia("(pointer:coarse)").matches;
 
@@ -76,7 +77,7 @@ const ES_CAMPO = el => !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAR
 export function crearTopo(ctx) {
   const { uid, pid, jugar, terminar, secreto } = ctx;
   const ahora = () => (ctx.ahora ? ctx.ahora() : Date.now());
-  let host = null, escena = null, lienzo = null, g = null, niebla = null, gn = null, mini = null;
+  let host = null, escena = null, lienzo = null, g = null, niebla = null, gn = null, velo = null, gv = null, mini = null;
   let muerto = false, p = null, est = null, raf = 0, ultCuadro = 0, latido = 0, relojFin = 0, finVisto = 0, avisadoListo = false;
   let sec = null, secPedido = false, secListo = false, secOk = null;
   let histPrev = -1, primera = true, tramposos = [], audFirma = "", ocultaRol = false, verMapa = false;
@@ -342,6 +343,7 @@ export function crearTopo(ctx) {
     });
     lienzo = $(".jg-tp2-lienzo"); g = lienzo.getContext("2d");
     niebla = document.createElement("canvas"); gn = niebla.getContext("2d");
+    velo = document.createElement("canvas"); gv = velo.getContext("2d");
     mini = $(".jg-tp2-minimapa");
     host.addEventListener("click", alClic);
     /* Recordar si la lista de tareas está plegada: el HUD se rehace al cambiar una tarea. */
@@ -385,7 +387,8 @@ export function crearTopo(ctx) {
     dpr = Math.min(2, window.devicePixelRatio || 1);
     ancho = Math.max(1, escena.clientWidth); alto = Math.max(1, escena.clientHeight);
     lienzo.width = Math.round(ancho * dpr); lienzo.height = Math.round(alto * dpr);
-    niebla.width = lienzo.width; niebla.height = lienzo.height;
+    /* A un tercio: más barata y con el borde blando. */
+    niebla.width = velo.width = Math.ceil(lienzo.width / 3); niebla.height = velo.height = Math.ceil(lienzo.height / 3);
     /* Unas 22 × 14 casillas a la vista, más o menos según la forma de la pantalla. */
     esc0 = Math.max(0.55, Math.min(2.4, Math.sqrt((ancho * alto) / (22 * 14 * TP_TILE * TP_TILE))));
     firmas.botones = "";
@@ -758,7 +761,7 @@ export function crearTopo(ctx) {
   function pinta(t) {
     const C = camara();
     g.setTransform(1, 0, 0, 1, 0, 0);
-    g.fillStyle = "#07090c";
+    g.fillStyle = "#3a1c38";
     g.fillRect(0, 0, lienzo.width, lienzo.height);
     g.setTransform(C.s, 0, 0, C.s, C.ox, C.oy);
     pintaMundo(t, C);
@@ -766,7 +769,6 @@ export function crearTopo(ctx) {
     if (!veTodo() && est.etapa !== "reparto") pintaNiebla(C, R);
     g.setTransform(C.s, 0, 0, C.s, C.ox, C.oy);
     pintaFaros(t);
-    pintaLucesCamara(t);
     g.setTransform(1, 0, 0, 1, 0, 0);
     pintaBrujula(C, t);
     if (t - ultHud > 120) { ultHud = t; pintaHud(t); }
@@ -783,7 +785,7 @@ export function crearTopo(ctx) {
     const vista = { x0: -C.ox / C.s, y0: -C.oy / C.s, x1: (lienzo.width - C.ox) / C.s, y1: (lienzo.height - C.oy) / C.s };
     const capas = escenario.capas(vista, t, {
       apagon: !!(est.sabotaje && est.sabotaje.tipo === "luces"), cerradas: cerradas(),
-      pendientes: juego() ? pendientes() : [], topo: miRol() === "topo" && vivo(), tunel: yo.tun, sabotaje: est.sabotaje
+      pendientes: juego() ? pendientes() : [], topo: miRol() === "topo" && vivo(), tunel: yo.tun, sabotaje: est.sabotaje, miran: !!alguienMira(), yo: yo.colocado ? yo : null
     });
     capas.suelo(g);
     const lista = capas.ordenables.slice();
@@ -824,7 +826,7 @@ export function crearTopo(ctx) {
     if (!ctx.mirando && esJugador(uid) && !est.fuera[uid] && yo.colocado) out.push(persona(uid, yo.x, yo.y, yo.dr, yo.anim, yo.desde));
     return out;
   }
-  /* La niebla: negro donde nunca estuviste, penumbra donde ya miraste
+  /* La niebla: morado cerrado donde nunca estuviste, penumbra donde ya miraste
      (el recuerdo: paredes y suelo apagados, sin personas) y luz con borde
      suave en lo que ves ahora (el polígono de `vistaTp`). El recuerdo es
      un lienzo chico del tamaño de la planta (un píxel cada `RECUERDO` px
@@ -842,41 +844,52 @@ export function crearTopo(ctx) {
     const sv = salaEnTp(yo.x, yo.y);
     if (sv >= 0) salasVistas.add(sv);
     gr0.setTransform(1 / RECUERDO, 0, 0, 1 / RECUERDO, 0, 0);
-    gr0.fillStyle = "#fff";
-    gr0.beginPath();
-    poli.forEach(([x, y], i) => i ? gr0.lineTo(x, y) : gr0.moveTo(x, y));
-    gr0.closePath(); gr0.fill();
+    barreVista(gr0, poli);
+  }
+  /* La vista llega hasta la pared; la cara de la pared queda más arriba. El
+     polígono se barre hacia arriba `SUBE` px para que esa cara también se vea,
+     y se engorda un poco para mostrar el borde de pasto. */
+  const SUBE = 58, TINTE = "36,14,56";
+  function barreVista(c, poli) {
+    c.fillStyle = c.strokeStyle = "#000"; c.lineJoin = "round"; c.lineWidth = 20;
+    c.beginPath(); poli.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.stroke();
+    for (let d = 0; d <= SUBE; d += 14.5) {
+      c.beginPath(); poli.forEach(([x, y], i) => i ? c.lineTo(x, y - d) : c.moveTo(x, y - d)); c.closePath(); c.fill();
+    }
   }
   function pintaNiebla(C, R) {
-    const W = niebla.width, Hh = niebla.height, t = performance.now();
+    const W = niebla.width, Hh = niebla.height, t = performance.now(), n = W / lienzo.width;
     const apagon = !!(est.sabotaje && est.sabotaje.tipo === "luces");
     gn.setTransform(1, 0, 0, 1, 0, 0);
     gn.globalCompositeOperation = "source-over";
     gn.globalAlpha = 1;
-    gn.fillStyle = "rgba(4,3,2,0.97)";
+    gn.clearRect(0, 0, W, Hh);
+    gn.fillStyle = `rgba(${TINTE},0.9)`;
     gn.fillRect(0, 0, W, Hh);
     if (yo.colocado) {
       const poli = vistaTp(yo.x, yo.y, R, 200, cerradas());
       if (yo.tun < 0) anotaRecuerdo(poli, t);
       gn.globalCompositeOperation = "destination-out";
+      gn.setTransform(C.s * n, 0, 0, C.s * n, C.ox * n, C.oy * n);
       if (recuerdo) {
-        gn.globalAlpha = apagon ? 0.18 : 0.42;
+        gn.globalAlpha = apagon ? 0.14 : 0.4;
         gn.imageSmoothingEnabled = true;
-        gn.setTransform(C.s * RECUERDO, 0, 0, C.s * RECUERDO, C.ox, C.oy);
-        gn.drawImage(recuerdo, 0, 0);
+        gn.drawImage(recuerdo, 0, 0, recuerdo.width * RECUERDO, recuerdo.height * RECUERDO);
         gn.globalAlpha = 1;
       }
-      gn.setTransform(C.s, 0, 0, C.s, C.ox, C.oy);
-      const gr = gn.createRadialGradient(yo.x, yo.y, R * 0.3, yo.x, yo.y, R);
-      gr.addColorStop(0, "rgba(0,0,0,1)"); gr.addColorStop(0.7, "rgba(0,0,0,0.95)"); gr.addColorStop(1, "rgba(0,0,0,0.45)");
-      gn.fillStyle = gr;
-      gn.beginPath();
-      poli.forEach(([x, y], i) => i ? gn.lineTo(x, y) : gn.moveTo(x, y));
-      gn.closePath(); gn.fill();
+      /* Lo que se ve ahora se arma aparte (`velo`) y se recorta con tres anillos planos, como luz de caricatura. */
+      gv.setTransform(1, 0, 0, 1, 0, 0); gv.globalCompositeOperation = "source-over"; gv.clearRect(0, 0, W, Hh);
+      gv.setTransform(C.s * n, 0, 0, C.s * n, C.ox * n, C.oy * n);
+      barreVista(gv, poli);
+      const Q = R * (1 + 0.008 * Math.sin(t / 260)) + 14, gr = gv.createRadialGradient(yo.x, yo.y - 14, 0, yo.x, yo.y - 14, Q);
+      for (const [k, a] of [[0, 1], [0.66, 1], [0.69, 0.86], [0.83, 0.86], [0.86, 0.66], [0.97, 0.66], [1, 0]]) gr.addColorStop(k, `rgba(0,0,0,${a})`);
+      gv.globalCompositeOperation = "destination-in"; gv.fillStyle = gr; gv.fillRect(-C.ox / C.s, -C.oy / C.s, W / (C.s * n), Hh / (C.s * n));
+      gn.setTransform(1, 0, 0, 1, 0, 0); gn.drawImage(velo, 0, 0);
       gn.globalCompositeOperation = "source-over";
     }
     g.setTransform(1, 0, 0, 1, 0, 0);
-    g.drawImage(niebla, 0, 0);
+    g.imageSmoothingEnabled = true;
+    g.drawImage(niebla, 0, 0, lienzo.width, lienzo.height);
   }
 
   /* El camino a cada meta, rehecho cada `GUIA_MS`: metros y punto de rumbo. */
@@ -901,47 +914,26 @@ export function crearTopo(ctx) {
   /* La siguiente: un sabotaje primero; si no, la tarea más cercana por camino. */
   const siguiente = t => { const R = rutas(t); return R.find(m => m.sab) || R.filter(m => m.tarea).sort((a, b) => a.d - b.d)[0] || null; };
 
-  /* Los faros: cada estación pendiente late en color lámpara encima de la
-     niebla, así se encuentra aunque esté lejos o a oscuras. */
+  /* Los faros: un globito con «!» sobre cada estación pendiente, encima de
+     la niebla, así se encuentra aunque esté lejos o a oscuras. */
   function pintaFaros(t) {
     if (veTodo() && !fantasmaYo()) return;
-    const R = rutas(t), lat = 0.5 + 0.5 * Math.sin(t / 260);
-    for (const m of R) {
-      const r = (m.sab ? 15 : 11) + lat * 5;
-      g.save();
-      g.globalAlpha = 0.35 + 0.4 * lat;
-      const gr = g.createRadialGradient(m.x, m.y, 0, m.x, m.y, r * 2.2);
-      gr.addColorStop(0, m.c); gr.addColorStop(1, "rgba(0,0,0,0)");
-      g.fillStyle = gr;
-      g.beginPath(); g.arc(m.x, m.y, r * 2.2, 0, Math.PI * 2); g.fill();
-      g.globalAlpha = 0.95;
-      g.strokeStyle = m.c; g.lineWidth = 2.5;
-      g.beginPath(); g.arc(m.x, m.y, r, 0, Math.PI * 2); g.stroke();
-      g.fillStyle = m.c; g.font = "900 15px " + "system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
-      g.fillText("!", m.x, m.y + 1);
+    const sig = siguiente(t);
+    for (const m of rutas(t)) {
+      const es = m === sig || m.sab, b = Math.abs(Math.sin(t / (m.sab ? 170 : 330) + m.x)), k = (es ? 1.12 : 0.86) * (1 + b * 0.05);
+      g.save(); g.translate(m.x, m.y - 62 - b * 7); g.scale(k, k * (1 + (1 - b) * 0.04)); g.rotate(Math.sin(t / 420 + m.x) * 0.08);
+      g.beginPath(); g.moveTo(0, 21); g.quadraticCurveTo(-3, 15, -8, 13); g.bezierCurveTo(-19, 9, -18, -14, 0, -15); g.bezierCurveTo(18, -14, 19, 9, 8, 13); g.quadraticCurveTo(3, 15, 0, 21); g.closePath();
+      g.fillStyle = "rgba(20,6,34,.45)"; g.save(); g.translate(2, 3); g.fill(); g.restore();
+      g.fillStyle = m.c; g.fill(); g.lineJoin = "round"; g.lineWidth = 3; g.strokeStyle = TINTA; g.stroke();
+      g.beginPath(); g.arc(-7, -6, 3, 0, Math.PI * 2); g.fillStyle = "rgba(255,255,255,.7)"; g.fill();
+      g.font = "900 20px " + TP_LETRA; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = m.sab ? "#fff" : TINTA; g.fillText("!", 0, 1);
       g.restore();
     }
   }
 
-  /* La luz de cada cámara: roja y parpadeando mientras alguien mira los
-     monitores (así el topo sabe que lo pueden estar viendo). Solo se ve
-     si la cámara está a la vista. */
+  /* El ojo de cada cámara se pone rojo mientras alguien mira los monitores
+     (lo pinta el escenario): así el topo sabe que lo pueden estar viendo. */
   const alguienMira = () => camaras || [...otros.values()].some(o => o.cm);
-  function pintaLucesCamara(t) {
-    const L = TP_MAPA.camaras || [];
-    if (!L.length || est.etapa !== "juego") return;
-    const on = alguienMira(), R = radioVista(), todo = veTodo();
-    for (const c of L) {
-      const q = pxTp(c);
-      if (!todo && !seVeTp(yo.x, yo.y, q.x, q.y, R, cerradas())) continue;
-      const lat = on ? 0.55 + 0.45 * Math.sin(t / 140) : 0;
-      g.save();
-      if (on) { const gr = g.createRadialGradient(q.x, q.y, 0, q.x, q.y, 16); gr.addColorStop(0, `rgba(229,72,77,${0.55 * lat})`); gr.addColorStop(1, "rgba(229,72,77,0)"); g.fillStyle = gr; g.beginPath(); g.arc(q.x, q.y, 16, 0, Math.PI * 2); g.fill(); }
-      g.fillStyle = on ? PAL.peligro : "#3a2f25"; g.strokeStyle = PAL.borde; g.lineWidth = 1.5;
-      g.beginPath(); g.arc(q.x, q.y, 3.6, 0, Math.PI * 2); g.fill(); g.stroke();
-      g.restore();
-    }
-  }
 
   /* ---------- las cámaras (Sala de Control) ----------
      Una capa con un monitor por cámara de la planta: cada uno pinta la
@@ -1009,7 +1001,7 @@ export function crearTopo(ctx) {
     for (let y = (t / 30) % 4; y < cv.height; y += 4) gc.fillRect(0, y, cv.width, 1);
   }
 
-  /* La brújula: alrededor de tu minero, una flecha por meta que no está a
+  /* La brújula: alrededor de tu personaje, una flecha por meta que no está a
      la vista, apuntando por el camino (no en línea recta). La siguiente
      lleva sus metros. Queda lejos de las esquinas, donde están los botones. */
   function pintaBrujula(C, t) {
@@ -1017,26 +1009,27 @@ export function crearTopo(ctx) {
     const R = rutas(t), sig = siguiente(t);
     if (!R.length) return;
     const W = lienzo.width, Hh = lienzo.height, m0 = 40 * dpr;
-    const px = yo.x * C.s + C.ox, py = yo.y * C.s + C.oy;
-    const radio = Math.min(W, Hh) * 0.3;
+    const px = yo.x * C.s + C.ox, py = (yo.y - 26) * C.s + C.oy;
+    const radio = Math.min(W, Hh) * 0.31;
     for (const m of R) {
       const sx = m.x * C.s + C.ox, sy = m.y * C.s + C.oy;
       if (sx > m0 && sx < W - m0 && sy > m0 && sy < Hh - m0 && m.d < 9) continue;
       const a = Math.atan2(m.hy * C.s + C.oy - py, m.hx * C.s + C.ox - px);
-      const es = m === sig, k = (es ? 1.25 : 0.85) * dpr;
+      const es = m === sig, k = (es ? 1.35 : 0.8) * dpr, q = radio + (es ? Math.sin(t / 200) * 5 * dpr : 0);
       g.save();
-      g.translate(px + Math.cos(a) * radio, py + Math.sin(a) * radio);
-      g.globalAlpha = es ? 0.95 : 0.55;
+      g.translate(px + Math.cos(a) * q, py + Math.sin(a) * q);
+      g.globalAlpha = es ? 1 : 0.62;
       g.save(); g.rotate(a);
-      g.fillStyle = m.c; g.strokeStyle = PAL.borde; g.lineWidth = 2 * dpr; g.lineJoin = "round";
-      g.beginPath(); g.moveTo(13 * k, 0); g.lineTo(-6 * k, -9 * k); g.lineTo(-2 * k, 0); g.lineTo(-6 * k, 9 * k); g.closePath();
-      g.stroke(); g.fill();
+      /* Una hoja con punta. */
+      g.beginPath(); g.moveTo(15 * k, 0); g.quadraticCurveTo(2 * k, -12 * k, -9 * k, -8 * k); g.quadraticCurveTo(-4 * k, 0, -9 * k, 8 * k); g.quadraticCurveTo(2 * k, 12 * k, 15 * k, 0); g.closePath();
+      g.lineJoin = "round"; g.lineWidth = 5 * dpr; g.strokeStyle = TINTA; g.stroke(); g.fillStyle = m.c; g.fill();
+      g.beginPath(); g.moveTo(-5 * k, 0); g.lineTo(9 * k, 0); g.lineWidth = 1.6 * dpr; g.strokeStyle = "rgba(42,23,54,.45)"; g.stroke();
       g.restore();
       if (es && Number.isFinite(m.d)) {
-        const tx = -Math.cos(a) * 20 * dpr, ty = -Math.sin(a) * 20 * dpr;
-        g.font = `800 ${12 * dpr}px system-ui, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
-        g.lineWidth = 3 * dpr; g.strokeStyle = "rgba(0,0,0,0.8)"; g.strokeText(m.d + " m", tx, ty);
-        g.fillStyle = PAL.texto; g.fillText(m.d + " m", tx, ty);
+        const tx = -Math.cos(a) * 26 * dpr, ty = -Math.sin(a) * 24 * dpr;
+        g.font = `900 ${14 * dpr}px ${TP_LETRA}`; g.textAlign = "center"; g.textBaseline = "middle";
+        g.lineJoin = "round"; g.lineWidth = 5 * dpr; g.strokeStyle = TINTA; g.strokeText(m.d + " m", tx, ty);
+        g.fillStyle = "#fff6e2"; g.fillText(m.d + " m", tx, ty);
       }
       g.restore();
     }
