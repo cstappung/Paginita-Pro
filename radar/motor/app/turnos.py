@@ -1,0 +1,268 @@
+"""Lectura por turnos: recorre los listados ENTEROS de un portal de a unas pocas páginas por día.
+
+La diaria (scheduler.payload) solo mira las primeras páginas de cada búsqueda. Para tener el portal completo sin
+cargarlo, aquí cada día se leen `paginas` páginas y al siguiente se sigue donde quedó: una vuelta a Portal
+Inmobiliario (~95.000 avisos, 48 por página) son ~2.000 páginas, una semana a 300 por día. La usa el ayudante de
+la casa (radar/ayudante/). NO se piden las fichas: fue eso (5.500 en dos horas), y no los listados, lo que hizo que
+el portal marcara la conexión. Sin ficha no hay coordenadas; las pone después ubicar.py con la dirección.
+
+Tabla `turnos`: una fila por búsqueda (comuna × operación × tipo, y `corte` si hubo que dividirla) con la página
+donde sigue. El orden: primero la que quedó a medias, luego las nunca leídas (comunas en el orden de config.py) y
+después las que hace más tiempo no se leen. Una búsqueda recién leída descansa `descanso_dias`.
+
+- Leída hasta el final: lo que no apareció en la vuelta suma una ausencia (db.registrar_ausencias; dos = baja).
+- El portal no deja pasar de cierta página (página vacía o repetida antes del total): queda `tope` y, si el scraper
+  tiene `cortes` (Portal Inmobiliario: por dormitorios), se agregan esas partes como búsquedas propias. Una parte
+  que informa tantos avisos como la búsqueda completa no filtró nada: se descarta sola.
+- Si el portal pide verificación se termina en el acto, con UNA consulta. No se intenta pasarla.
+"""
+from __future__ import annotations
+
+import logging
+from datetime import datetime, timedelta, timezone
+from typing import Any, Callable
+
+from . import db
+from .config import COMUNAS, COMUNAS_BY_SLUG
+from .pipeline import OWNER, AlreadyRunning
+from .scrapers import SCRAPERS, PoliteSession, SourceBlocked, StopRequested
+
+log = logging.getLogger(__name__)
+
+MAX_FALLOS = 3            # páginas ilegibles seguidas antes de dejarlo para otro día
+VUELTA_VIEJA_DIAS = 10    # una vuelta a medias más vieja que esto se empieza de nuevo
+PAGINAS_CON_CORTES = 5    # de una búsqueda ya dividida, la completa solo se mira por encima
+SIN_FILTRO = 0.97         # una parte con más de esto del total no filtró nada
+
+TABLA = """CREATE TABLE IF NOT EXISTS turnos (
+    source TEXT NOT NULL, comuna TEXT NOT NULL, operation TEXT NOT NULL, ptype TEXT NOT NULL,
+    corte  TEXT NOT NULL DEFAULT '',
+    orden  INTEGER DEFAULT 0,
+    pagina INTEGER DEFAULT 0,            -- próxima página (0 = la primera)
+    desde  TEXT,                         -- cuándo empezó la vuelta en curso (NULL = no hay)
+    total  INTEGER,                      -- avisos que informa el portal
+    leidos INTEGER DEFAULT 0,            -- en la vuelta en curso o, si no hay, en la última
+    tope   INTEGER,                      -- páginas que dejó ver el portal, si no llegó al final
+    cerrada_at TEXT,                     -- última vuelta terminada
+    descartada INTEGER DEFAULT 0,        -- parte que no filtra: no se vuelve a pedir
+    PRIMARY KEY (source, comuna, operation, ptype, corte))"""
+
+
+def preparar(source: str, operaciones: tuple[str, ...] = ("venta", "arriendo"),
+             tipos: tuple[str, ...] = ("departamento", "casa")) -> None:
+    with db.session() as c:
+        c.execute(TABLA)
+        # lo visto en la vuelta en curso de cada búsqueda: así se nota si el portal repite la última página
+        c.execute("CREATE TABLE IF NOT EXISTS turnos_vistos (turno TEXT, id TEXT, PRIMARY KEY (turno, id))")
+        filas = [(source, com.slug, op, t) for com in COMUNAS for op in operaciones for t in tipos]
+        c.executemany("INSERT INTO turnos(source, comuna, operation, ptype, orden) VALUES(?,?,?,?,?) "
+                      "ON CONFLICT(source, comuna, operation, ptype, corte) DO UPDATE SET orden=excluded.orden", [(*f, i * 10) for i, f in enumerate(filas)])
+
+
+def siguiente(source: str, ahora: datetime, descanso_dias: float, saltar: set[tuple]) -> dict[str, Any] | None:
+    antes = (ahora - timedelta(days=descanso_dias)).isoformat()
+    with db.session() as c:
+        for r in c.execute("SELECT * FROM turnos WHERE source=? AND descartada=0 AND (desde IS NOT NULL OR "
+                           "cerrada_at IS NULL OR cerrada_at < ?) ORDER BY desde IS NULL, desde, "
+                           "COALESCE(cerrada_at, ''), orden", (source, antes)):
+            if clave(r) not in saltar:
+                return dict(r)
+    return None
+
+
+def clave(t: Any) -> tuple[str, str, str, str]:
+    return t["comuna"], t["operation"], t["ptype"], t["corte"]
+
+
+def _turno(source: str, t: Any) -> str:
+    return "|".join((source, *clave(t)))
+
+
+def _poner(source: str, t: dict[str, Any], **campos: Any) -> None:
+    t.update(campos)
+    with db.session() as c:
+        c.execute(f"UPDATE turnos SET {','.join(f'{k}=?' for k in campos)} WHERE source=? AND comuna=? AND operation=? "
+                  "AND ptype=? AND corte=?", [*campos.values(), source, *clave(t)])
+
+
+def leer(source: str, paginas: int, http: PoliteSession | None = None, descanso_dias: float = 5,
+         parar: Callable[[], bool] | None = None) -> dict[str, Any]:
+    """Lee hasta `paginas` páginas siguiendo los turnos. Devuelve status (done | blocked | error | stopped), paginas,
+    avisos, nuevos, bajas y mensaje, con los nombres que usa el pipeline."""
+    db.init_db()
+    preparar(source)
+    if not db.acquire_lock(OWNER):
+        raise AlreadyRunning("Ya hay una actualización en curso")
+    http = http or PoliteSession(should_stop=parar)
+    res: dict[str, Any] = {"status": "done", "paginas": 0, "avisos": 0, "nuevos": 0, "bajas": 0, "mensaje": ""}
+    try:
+        _leer(SCRAPERS[source](http), source, paginas, descanso_dias, res)
+    except SourceBlocked:
+        res.update(status="blocked", mensaje="el portal pidió verificación")
+    except StopRequested:
+        res["status"] = "stopped"
+    finally:
+        db.release_lock(OWNER)
+    log.info("%s por turnos (%s): %d páginas, %d avisos, %d nuevos, %d bajas%s", source, res["status"], res["paginas"],
+             res["avisos"], res["nuevos"], res["bajas"], f" · {res['mensaje']}" if res["mensaje"] else "")
+    return res
+
+
+def _leer(scraper: Any, source: str, paginas: int, descanso_dias: float, res: dict[str, Any]) -> None:
+    fallos = 0
+    saltar: set[tuple] = set()          # las que fallaron hoy
+    while res["paginas"] < paginas:
+        ahora = datetime.now(timezone.utc)
+        t = siguiente(source, ahora, descanso_dias, saltar)
+        if t is None:
+            res["mensaje"] = "todo al día"
+            return
+        if not t["desde"] or t["desde"] < (ahora - timedelta(days=VUELTA_VIEJA_DIAS)).isoformat():
+            _poner(source, t, desde=db.now_iso(), pagina=0, leidos=0)
+            with db.session() as c:
+                c.execute("DELETE FROM turnos_vistos WHERE turno=?", (_turno(source, t),))
+        db.acquire_lock(OWNER)          # renueva el candado
+        page = t["pagina"]
+        estado, avisos, total = scraper.pagina(t["operation"], t["ptype"], t["comuna"], page, t["corte"])
+        res["paginas"] += 1
+        if estado == "blocked":
+            raise SourceBlocked(source)
+        nombre = " · ".join(x for x in (source, t["operation"], t["ptype"], t["corte"], t["comuna"]) if x)
+        # sin avisos y sin total no se sabe qué pasó, salvo que sea una página de más (ahí es el tope del portal)
+        ilegible = estado == "error" or (estado == "ok" and not avisos and total is None and page == 0)
+        if ilegible:
+            fallos += 1
+            log.warning("%s: página %d ilegible", nombre, page + 1)
+            saltar.add(clave(t))
+            if fallos >= MAX_FALLOS:
+                res.update(status="error", mensaje="el portal no entrega los listados como se espera")
+                return
+            continue
+        fallos = 0
+        if t["corte"] and page == 0 and (estado != "ok" or not avisos or _no_filtra(source, t, total)):
+            vacia = estado == "ok" and total == 0
+            _poner(source, t, desde=None, cerrada_at=db.now_iso(), total=total, leidos=0, descartada=int(not vacia))
+            log.info("%s: %s", nombre, "sin avisos" if vacia else "esa división no filtra; no se usa más")
+            continue
+        total = total if total is not None else t["total"]
+        repetidos, nuevos = _guardar(source, t, avisos)
+        res["avisos"] += len(avisos)
+        res["nuevos"] += nuevos
+        leidos = t["leidos"] + len(avisos) - repetidos
+        log.info("%s: página %d → %d avisos, %d nuevos (de %s)", nombre, page + 1, len(avisos), nuevos, total)
+        agotada = not avisos or (page > 0 and repetidos == len(avisos))     # vacía, o el portal repite la última
+        if (total is not None and (page + 1) * scraper.page_size >= total) or (total is None and agotada):
+            res["bajas"] += _cerrar(source, t, total, leidos, completa=total is not None)
+        elif agotada:
+            _poner(source, t, desde=None, pagina=0, leidos=leidos, total=total, cerrada_at=db.now_iso(), tope=page)
+            log.info("%s: el portal solo deja ver %d páginas de %d avisos", nombre, page, total)
+            if scraper.cortes and not t["corte"]:
+                _dividir(source, t, scraper.cortes)
+        elif t["tope"] and not t["corte"] and page + 1 >= PAGINAS_CON_CORTES and _tiene_cortes(source, t):
+            _poner(source, t, desde=None, pagina=0, leidos=leidos, total=total, cerrada_at=db.now_iso())
+        else:
+            _poner(source, t, pagina=page + 1, leidos=leidos, total=total)
+
+
+def _guardar(source: str, t: dict[str, Any], avisos: list[Any]) -> tuple[int, int]:
+    """Guarda una página. Devuelve (ya vistos en esta vuelta, nuevos en la base)."""
+    ts = db.now_iso()
+    nuevos = repetidos = 0
+    with db.session() as c:
+        turno = _turno(source, t)
+        for a in avisos:
+            fila = a.to_row()
+            fila["last_seen"] = ts
+            repetidos += c.execute("INSERT OR IGNORE INTO turnos_vistos VALUES(?,?)", (turno, fila["id"])).rowcount == 0
+            nuevos += db.upsert_listing(c, fila) == "new"
+        if nuevos:
+            db.put_meta(c, "scrape_started_at", ts)
+    return repetidos, nuevos
+
+
+def _cerrar(source: str, t: dict[str, Any], total: int | None, leidos: int, completa: bool) -> int:
+    """La vuelta llegó al final. Devuelve cuántos avisos se dieron de baja por no aparecer."""
+    bajas = 0
+    if completa and not t["corte"]:
+        nombre = COMUNAS_BY_SLUG[t["comuna"]].nombre
+        with db.session() as c:
+            vistos = [r[0] for r in c.execute(
+                "SELECT id FROM listings WHERE source=? AND comuna=? AND operation=? AND ptype=? AND last_seen>=?",
+                (source, nombre, t["operation"], t["ptype"], t["desde"]))]
+            fuera = db.registrar_ausencias(c, source, nombre, t["operation"], t["ptype"], False, vistos)
+        if fuera is None:
+            log.info("%s %s: faltan demasiados avisos; no se da de baja ninguno", source, clave(t))
+        bajas = len(fuera or ())
+    # llegó al final: si antes había un tope, ya no
+    _poner(source, t, desde=None, pagina=0, leidos=leidos, total=total, cerrada_at=db.now_iso(), tope=None)
+    return bajas
+
+
+def _dividir(source: str, t: dict[str, Any], cortes: tuple[str, ...]) -> None:
+    with db.session() as c:
+        c.executemany("INSERT OR IGNORE INTO turnos(source, comuna, operation, ptype, corte, orden) VALUES(?,?,?,?,?,?)",
+                      [(source, t["comuna"], t["operation"], t["ptype"], x, (t["orden"] or 0) + i)
+                       for i, x in enumerate(cortes, 1)])
+
+
+def _no_filtra(source: str, t: dict[str, Any], total: int | None) -> bool:
+    with db.session() as c:
+        r = c.execute("SELECT total FROM turnos WHERE source=? AND comuna=? AND operation=? AND ptype=? AND corte=''",
+                      (source, t["comuna"], t["operation"], t["ptype"])).fetchone()
+    return total is None or bool(r and r[0] and total >= SIN_FILTRO * r[0])
+
+
+def _tiene_cortes(source: str, t: dict[str, Any]) -> bool:
+    with db.session() as c:
+        return c.execute("SELECT 1 FROM turnos WHERE source=? AND comuna=? AND operation=? AND ptype=? AND corte<>'' "
+                         "AND descartada=0 AND cerrada_at IS NOT NULL LIMIT 1",
+                         (source, t["comuna"], t["operation"], t["ptype"])).fetchone() is not None
+
+
+def avance(source: str) -> dict[str, int]:
+    """Cuánto del portal hay en la base: {"tiene", "total", "busquedas", "leidas"}."""
+    preparar(source)
+    with db.session() as c:
+        tot = c.execute("SELECT SUM(total), COUNT(*), SUM(cerrada_at IS NOT NULL) FROM turnos WHERE source=? AND corte=''",
+                        (source,)).fetchone()
+        tiene = c.execute("SELECT COUNT(*) FROM listings WHERE source=? AND active=1 AND is_demo=0", (source,)).fetchone()[0]
+    return {"tiene": tiene, "total": tot[0] or 0, "busquedas": tot[1], "leidas": tot[2] or 0}
+
+
+# ---------------------------------------------------------------- pocas fichas: solo las que prometen
+def fichas_prometedoras(source: str, limite: int, http: PoliteSession | None = None) -> dict[str, Any]:
+    """Baja la ficha (ubicación exacta, antigüedad, gastos comunes) solo de los avisos que se ven más convenientes y
+    aún no la tienen."""
+    from . import analysis
+    res: dict[str, Any] = {"status": "done", "fichas": 0, "bajas": 0}
+    if limite <= 0:
+        return res
+    recs = [r for r in analysis.get_analysis("real")["_recs"].values()
+            if r["src"] == source and not r["detail"] and r.get("score") is not None and not r["proj"]]
+    recs.sort(key=lambda r: (r["op"] != "venta", -r["score"]))
+    ids = [r["id"] for r in recs[:limite]]
+    scraper = SCRAPERS[source](http or PoliteSession())
+    fallos = 0
+    try:
+        for lid in ids:
+            with db.session() as c:
+                fila = dict(c.execute("SELECT * FROM listings WHERE id=?", (lid,)).fetchone())
+            estado, campos = scraper.inspect(fila)
+            fallos = fallos + 1 if estado == "unknown" else 0
+            if fallos >= MAX_FALLOS or scraper.http.bloqueado(fila["url"]):       # con el primer muro se deja
+                res["status"] = "blocked"
+                break
+            with db.session() as c:
+                if estado == "gone":
+                    db.mark_inactive(c, lid, "ya no está publicado")
+                    res["bajas"] += 1
+                elif estado == "alive":
+                    db.update_listing_fields(c, lid, campos)
+                    db.mark_checked(c, lid)
+                    res["fichas"] += 1
+    except SourceBlocked:
+        res["status"] = "blocked"
+    analysis.invalidate()
+    log.info("%s: %d fichas de los avisos más convenientes, %d ya no estaban (%s)", source, res["fichas"], res["bajas"],
+             res["status"])
+    return res

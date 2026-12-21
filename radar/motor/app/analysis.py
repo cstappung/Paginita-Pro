@@ -180,8 +180,9 @@ def _normalize(rows: list[dict[str, Any]], uf: float, history: dict[str, list]) 
             "drop": drop, "last_change": last_change, "_prev": prev, "portal_disc": r.get("portal_discount_pct"),
             "amob": amoblado, "amen": amen, "demo": bool(r.get("is_demo")),
             "detail": bool(r.get("detail_fetched_at")),
-            # ubicación aproximada (geocodificada solo a nivel de calle)
-            "aprox": ((extra.get("geo") or {}).get("precision") == "calle"),
+            # ubicación aproximada: solo se supo la calle o el barrio (geocode.py, ubicar.py)
+            "aprox": (extra.get("geo") or {}).get("precision") in ("calle", "barrio"),
+            "ubic": "barrio" if (extra.get("geo") or {}).get("precision") == "barrio" else None,
         }
         # sin ubicación exacta no sirve de referencia de precios (pero sí puede ser una oportunidad)
         rec["exact"] = rec["lat"] is not None and not rec["aprox"]
@@ -662,7 +663,7 @@ def _score(r: dict[str, Any]) -> None:
     if r.get("extrap"):
         conf *= 0.6
     if r.get("aprox"):
-        conf *= 0.75         # ubicación geocodificada solo a nivel de calle
+        conf *= 0.65 if r.get("ubic") == "barrio" else 0.75      # ubicada solo a nivel de barrio o de calle
     if r.get("stale"):
         conf *= 0.7          # hace semanas que no se confirma que siga publicado
     if (r.get("comps_n") or 0) < 3 and not nowhere:
@@ -717,7 +718,7 @@ def _serialize(r: dict[str, Any]) -> dict[str, Any]:
         "conf": _round(r.get("conf"), 2), "demo": r["demo"], "detail": r["detail"],
         "model_uf_m2": _round(r.get("model_uf_m2"), 4), "comps_n": r.get("comps_n"),
         "extrap": bool(r.get("extrap")), "suspect": bool(r.get("suspect")),
-        "also": r.get("also"), "new": bool(r.get("new")), "aprox": bool(r.get("aprox")),
+        "also": r.get("also"), "new": bool(r.get("new")), "aprox": bool(r.get("aprox")), "ubic": r.get("ubic"),
         "exact": r["exact"], "comps_com": r.get("comps_com"),
         "confirmed": r["confirmed"], "stale": r["stale"],
         "metro_m": _round(r.get("metro_m"), 0), "metro_n": r.get("metro_n"),

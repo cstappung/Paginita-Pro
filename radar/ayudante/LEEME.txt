@@ -2,8 +2,10 @@ AYUDANTE DEL RADAR — instalación en tu máquina de la casa (Debian 11)
 ======================================================================
 
 Qué hace: una vez al día (de madrugada) lee Portal Inmobiliario y Yapo desde tu
-casa, igual que tu app del Radar, con pausas y sin saltarse ninguna
-verificación, y sube lo que encontró. La actualización del Radar lo junta con lo demás y lo
+casa, con pausas y sin saltarse ninguna verificación, y sube lo que encontró.
+De a poco: cada noche lee unas 300 páginas de resultados de Portal Inmobiliario
+y unas 400 de Yapo, y a la noche siguiente sigue donde quedó. Así recorre los
+dos portales enteros más o menos cada semana, sin apurarlos. La actualización del Radar lo junta con lo demás y lo
 publica en la página. Arranca solo cuando se prende la máquina y se reinicia
 solo si se cae. Si la máquina estuvo apagada a esa hora, lo hace apenas vuelve.
 
@@ -79,7 +81,7 @@ madrugada:
 
     sudo radar-ayudante ahora
 
-(Puede tardar una o dos horas. Puedes cerrar la terminal con Ctrl+C: el ayudante
+(Tarda dos o tres horas, porque va lento a propósito. Puedes cerrar la terminal con Ctrl+C: el ayudante
 sigue solo de todos modos cada madrugada.)
 
 

@@ -35,7 +35,7 @@ case "${1:-}" in
   probar)  root probar; como_ayudante --probar ;;
   ahora)
     root ahora
-    echo "Actualizando ya (puede tardar una hora o más). Puedes cerrar con Ctrl+C sin problema."
+    echo "Actualizando ya (tarda dos o tres horas: va lento a propósito). Puedes cerrar con Ctrl+C sin problema."
     systemctl stop radar-ayudante
     trap 'systemctl start radar-ayudante' EXIT
     como_ayudante --ahora ;;

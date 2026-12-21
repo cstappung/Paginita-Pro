@@ -236,6 +236,19 @@ def set_meta(key: str, value: Any) -> None:
 
 
 # ---------------------------------------------------------------- listings
+def conservar_extra(previo: Any, nuevo: dict[str, Any], trae_punto: bool) -> dict[str, Any]:
+    """Un listado no trae lo que se supo por otra vía (la ficha, o de dónde salió la ubicación): al volver a ver
+    el aviso no debe borrarse. Sin `geo`, un punto aproximado pasaría por exacto."""
+    try:
+        previo = json.loads(previo) if isinstance(previo, str) else previo
+    except ValueError:
+        previo = None
+    if not isinstance(previo, dict):
+        return nuevo
+    guarda = {k: previo[k] for k in ("ficha",) + (() if trae_punto else ("geo",)) if k in previo and k not in nuevo}
+    return {**nuevo, **guarda}
+
+
 def upsert_listing(conn: sqlite3.Connection, data: dict[str, Any]) -> str:
     """Inserta o actualiza un aviso. Registra cambios de precio en price_history.
 
@@ -243,9 +256,11 @@ def upsert_listing(conn: sqlite3.Connection, data: dict[str, Any]) -> str:
     """
     ts = data.get("last_seen") or now_iso()
     row = conn.execute(
-        "SELECT price_value, price_currency, first_seen FROM listings WHERE id=?", (data["id"],)
+        "SELECT price_value, price_currency, first_seen, extra FROM listings WHERE id=?", (data["id"],)
     ).fetchone()
 
+    if isinstance(data.get("extra"), dict):
+        data = {**data, "extra": conservar_extra(row["extra"] if row else None, data["extra"], data.get("lat") is not None)}
     if isinstance(data.get("extra"), (dict, list)):
         data = {**data, "extra": json.dumps(data["extra"], ensure_ascii=False)}
 

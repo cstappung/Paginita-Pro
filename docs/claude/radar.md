@@ -74,6 +74,7 @@ Cron every 30 min (`7,37 * * * *`); step 1 is `nube.py --revisar` with only
 workflow» forces it. A run: download state → `entorno.refresh()` →
 `scheduler.run_now()` (the original daily payload: 4 portals, all comunas,
 robots.txt, polite delays — never speed it up or make it per-visitor) →
+`juntar_aportes()` → `ubicar.ubicar()` →
 `exportar.build(solo_datos=True)` → upload new version → write
 `radar/estado` (`fase`, `mensaje`, `avance`, `version`, `portales`,
 `ultimas`) → upload state → delete old versions (keeps 2). Progress is
@@ -107,12 +108,36 @@ written every minute. `decidir()` is pure and tested
 ## Ayudante de la casa (`radar/ayudante/`)
 
 The owner's always-on Debian 11 VM at home reads those two portals and
-feeds the Radar. `ayudante.py` (systemd service, Python 3.9: keep the
-engine 3.9-compatible) runs the daily `scheduler.payload()` with
-`source=[portalinmobiliario, yapo]` once a day (02:00 Chile, catch-up if
-the VM was off, retry after 3 h; `toca()` is pure and tested), keeps its
-own SQLite, and uploads a **full snapshot** of both portals' rows +
-price history to `radar/aportes/<utc>.json.gz`.
+feeds the Radar. `ayudante.py` (systemd service, Python 3.9 and SQLite
+3.34: keep the engine compatible, e.g. `ON CONFLICT` needs its target)
+runs once a day (02:00 Chile, catch-up if the VM was off, retry after 3 h;
+`toca()` is pure and tested), keeps its own SQLite, and uploads a **full
+snapshot** of both portals' rows + price history to
+`radar/aportes/<utc>.json.gz`. Yapo: `scheduler.payload()` plus 400 pages
+by turns. Portal Inmobiliario: **only** by turns (300 pages) + 60 fichas.
+
+- **By turns (`app/turnos.py`)**: reads whole listings a few pages a day and
+  resumes where it stopped (table `turnos`; ~2,000 pages = all of Portal
+  Inmobiliario in a week). Read to the end → `registrar_ausencias`. If the
+  portal stops before its own total (empty or repeated page) the search
+  gets `tope` and is split by bedrooms (`scraper.cortes`); a split that
+  reports the whole total did not filter and is dropped by itself. The
+  bedroom URLs come from pages indexed by search engines and the paging
+  limit is a guess: neither has been checked against the live portal.
+- **Never go back to one ficha per listing**: on Dec 2 it was 5,559 fichas
+  and 42 listing pages that got the home IP flagged.
+  `fichas_prometedoras()` only opens the best-scored ones.
+- **Location without ficha (`app/ubicar.py`, runs in the cloud)**: twin ad
+  in another portal → same street and number → OpenStreetMap (600 new
+  queries per run) → street → barrio. Written as `extra.geo` with
+  `por: "ubicar"`, retried every run, never downgraded, never used to
+  locate others. `precision` calle/barrio = `aprox` (out of the price
+  model; `ubic: "barrio"` changes the text). Measured hiding 5,000 known
+  points: 30 % twin (88 % within 200 m), 11 % same address, 14 % street,
+  36 % barrio (median 600 m), 9 % nothing.
+- `extra` is **merged** when a listing is seen again
+  (`db.conservar_extra`, also in `juntar_aporte`): overwriting it lost the
+  ficha and turned approximate points into exact ones.
 
 - It forces IPv4 (`RADAR_AYUDANTE_RED`, urllib3 `HAS_IPV6=False`) and waits
   90 s per page (`RADAR_ESPERA`, read by `scrapers/base.py`): on the VM,
@@ -120,8 +145,8 @@ price history to `radar/aportes/<utc>.json.gz`.
   IPv6 turned out not to exist there; Yapo answers from home in ~1 s.
 - Portal Inmobiliario flagged the home IP (`captcha/wall/web-risk-verification`,
   also in the browser) after ~5,600 requests in 2 h on Dec 2. So the
-  ayudante reads it gently: `RADAR_PAUSAS` (per-site 4–7 s in
-  `scrapers/base.py`), ≤600 fichas/day, and after a wall it rests 44 h
+  ayudante reads it gently: `RADAR_PAUSAS` (per-site 10–20 s in
+  `scrapers/base.py`, Yapo 3–6 s), stops at the first wall and rests 44 h
   (`fuentes_de_hoy`). Never try to pass the wall.
 - Its key is a GCP service account with only `storage.objectCreator`,
   conditioned to `radar/aportes/` (steps in `LEEME.txt`): it cannot read,
@@ -137,7 +162,9 @@ price history to `radar/aportes/<utc>.json.gz`.
 - The zip for the VM: `python radar/ayudante/armar_zip.py out.zip`
   (bundles `radar/motor/app`). Rebuild it after engine changes; the owner
   reinstalls with `sudo bash instalar.sh` (key and data are kept).
-- Tests: `radar/motor/tests/test_aportes.py`.
+- With both portals complete the page carries ~4× the listings: tried with
+  132,000, `datos/` was 19.5 MB gzip, 5 s to load and ~550 MB of memory.
+- Tests: `radar/motor/tests/test_aportes.py`, `test_turnos.py`.
 
 ## Rules and tests
 
