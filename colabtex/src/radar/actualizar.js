@@ -202,7 +202,7 @@ function seccionMarcador() {
         <li>Para la ubicación exacta de uno que te interese, abre su ficha y pulsa el marcador ahí.</li>
       </ol>
       <p class="note">El botón solo toma lo que ya está en tu pantalla: no navega solo ni se salta las verificaciones del portal. Funciona en el navegador del computador, no en el celular.
-        Lo enviado aparece en el mapa en menos de media hora, sin esperar la actualización diaria.
+        Lo enviado aparece en el mapa en la próxima revisión automática, normalmente dentro de unas horas.
         ${pi?.navegador ? `Último envío juntado: ${esc(hora(pi.navegador))}.` : ""}</p>
       ${enviados.length ? `<ul class="rd-enviados">${enviados.map((x) => `<li>${esc(horaC(x.at))} · ${esc(x.texto)}</li>`).join("")}</ul>` : ""}
     </div>`;

@@ -6,7 +6,8 @@
    solo mensajes de portalinmobiliario.com, solo de una admin (nube.py
    además ignora las carpetas de quien no esté en admins/), y lo recibido
    se sube comprimido a radar/navegador/<uid>/<ms>.json.gz. El proceso
-   automático lo junta en menos de media hora (corrida «envío»).
+   automático lo junta en su próxima revisión (corrida «envío»): el
+   cron dice cada 30 min, pero GitHub lo corre cada 3 a 10 horas.
 
    `resumirEnvio` es puro (lo prueba tests/radar.test.cjs): solo cuenta
    para avisar; el lector de verdad es radar/motor/navegador.py.
@@ -75,7 +76,7 @@ export function escucharEnvios({ listo, uid, subir, alRecibir }) {
     try {
       const { bytes } = await gzip(json);
       await subir(uid(), `${Date.now()}.json.gz`, bytes);
-      const texto = `✓ Enviado al Radar: ${textoEnvio(r)}. Aparecerá en el mapa en menos de media hora.`;
+      const texto = `✓ Enviado al Radar: ${textoEnvio(r)}. Aparecerá en el mapa en las próximas horas.`;
       responder(e, { radarRecibido: 1, texto });
       alRecibir?.(texto, r);
     } catch (err) {

@@ -7,9 +7,8 @@ navegar solo ni pedir nada más al portal, y radar.html lo sube a Storage radar/
 nube.py lo junta aquí con el mismo lector de tarjetas del motor (scrapers/portalinmobiliario.py), así que si el
 portal cambia su página se arregla en Python sin reinstalar el marcador.
 
-- Una página de búsqueda trae ~48 tarjetas («polycard») sin coordenadas: se ubican por la dirección de la tarjeta
-  en OpenStreetMap (geocode.py, 1 por segundo y con caché), como ChilePropiedades. Si la página trae puntos del
-  mapa (vista de mapa), se usan esos.
+- Una página de búsqueda trae ~48 tarjetas («polycard») sin coordenadas: el punto se lo pone después
+  app/ubicar.py, igual que a las del ayudante. Si la página trae puntos del mapa, se usan esos.
 - Una ficha (/MLC-…-_JM) trae la ubicación exacta y los detalles: completa un aviso que ya esté en la base.
 
 Python 3.9 como el resto del motor. Las funciones de lectura son puras y las prueba tests/test_navegador.py.
@@ -27,7 +26,6 @@ log = logging.getLogger("radar.navegador")
 
 FORMATO = 1
 MAX_HTML = 12 * 1024 * 1024
-UBICAR_POR_CORRIDA = 400          # direcciones nuevas a OpenStreetMap por corrida (~7 min a 1 por segundo)
 HOST = re.compile(r"^([a-z0-9-]+\.)*portalinmobiliario\.com$")
 FICHA = re.compile(r"/(MLC)-?(\d{6,14})")
 EN_RM = (-34.2, -32.9, -71.2, -70.2)
@@ -104,14 +102,14 @@ def avisos_del_listado(html: str, ruta: dict, visto: str) -> list:
     return filas
 
 
-def datos_de_ficha(html: str) -> dict:
+def datos_de_ficha(html: str, extra: Any = None) -> dict:
     """Ubicación exacta y detalles de una ficha (los mismos que lee el motor)."""
     from app.scrapers.portalinmobiliario import PortalInmobiliarioScraper
 
     s = PortalInmobiliarioScraper(None)
     if s.page_state(html, {}) == "gone":
         return {"_baja": True}
-    return s.parse_detail(html, {"extra": None}) or {}
+    return s.parse_detail(html, {"extra": extra}) or {}
 
 
 def leer_envio(crudo: bytes) -> dict:
@@ -130,71 +128,34 @@ def leer_envio(crudo: bytes) -> dict:
 
 
 def juntar_envio(conn, envio: dict, visto: str) -> dict:
-    """Mete un envío en la base. Devuelve {"tipo", "avisos", "nuevos", "fichas", "ids"} ("ids": a ubicar)."""
+    """Mete un envío en la base. Devuelve {"tipo", "avisos", "nuevos", "fichas"}. Lo que la
+    base ya vio después de `visto` (por el ayudante, por ejemplo) no se pisa."""
     from app import db
 
-    cuenta = {"tipo": None, "avisos": 0, "nuevos": 0, "fichas": 0, "ids": []}
+    cuenta = {"tipo": None, "avisos": 0, "nuevos": 0, "fichas": 0}
     ruta = leer_ruta(envio["url"])
     if ruta is None:
         raise ValueError("no es una página de Portal Inmobiliario que el Radar entienda")
     cuenta["tipo"] = ruta["tipo"]
     if ruta["tipo"] == "listado":
         for fila in avisos_del_listado(envio["html"], ruta, visto):
+            cuenta["avisos"] += 1
+            prev = conn.execute("SELECT last_seen FROM listings WHERE id=?", (fila["id"],)).fetchone()
+            if prev and (prev[0] or "") > visto:
+                continue
             if db.upsert_listing(conn, fila) == "new":
                 cuenta["nuevos"] += 1
-            cuenta["avisos"] += 1
-            if fila.get("lat") is None:
-                cuenta["ids"].append(fila["id"])
         return cuenta
     lid = "portalinmobiliario:" + ruta["ext_id"]
-    if conn.execute("SELECT 1 FROM listings WHERE id=?", (lid,)).fetchone() is None:
+    prev = conn.execute("SELECT extra FROM listings WHERE id=?", (lid,)).fetchone()
+    if prev is None:
         return cuenta                              # la ficha sola no trae precio: sirve para completar uno conocido
-    campos = datos_de_ficha(envio["html"])
+    campos = datos_de_ficha(envio["html"], prev[0])
     if campos.pop("_baja", False):
         db.mark_inactive(conn, lid, "ya no está publicado")
     else:
-        if campos.get("lat") is not None:
-            prev = conn.execute("SELECT extra FROM listings WHERE id=?", (lid,)).fetchone()[0]
-            try:
-                extra = json.loads(prev) if prev else {}
-            except ValueError:
-                extra = {}
-            extra = {**(extra or {}), **(campos.get("extra") or {})}
-            extra["geo"] = {"fuente": "Portal Inmobiliario (ficha)", "precision": "exacta"}
-            campos["extra"] = extra
         db.update_listing_fields(conn, lid, campos)
         db.mark_checked(conn, lid)
     cuenta["fichas"] = 1
     conn.commit()
     return cuenta
-
-
-def ubicar(ids: list, limite: int = UBICAR_POR_CORRIDA) -> int:
-    """Ubica por su dirección (OpenStreetMap) los avisos recién llegados sin punto. Devuelve cuántos ubicó."""
-    from app import db, geocode
-
-    if not ids:
-        return 0
-    hechos = consultas = 0
-    with db.session() as conn:
-        filas = [dict(r) for r in conn.execute(
-            f"SELECT id, address, comuna, extra FROM listings WHERE lat IS NULL AND id IN ({','.join('?' * len(ids))})",
-            ids)]
-    for f in filas:
-        if consultas >= limite:
-            break
-        if not f.get("address") or not f.get("comuna"):
-            continue
-        consultas += 1
-        g = geocode.geocode(f["address"], f["comuna"])
-        if not g:
-            continue
-        try:
-            extra = json.loads(f["extra"]) if f.get("extra") else {}
-        except ValueError:
-            extra = {}
-        extra["geo"] = {"fuente": "OpenStreetMap", "precision": g[2], "direccion": f["address"]}
-        with db.session() as conn:
-            db.update_listing_fields(conn, f["id"], {"lat": g[0], "lng": g[1], "extra": extra})
-        hechos += 1
-    return hechos

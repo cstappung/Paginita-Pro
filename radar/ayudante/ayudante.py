@@ -3,9 +3,12 @@
 Esos dos portales rechazan a los servidores (GitHub, Google Cloud...) pero responden normal a una casa. Este
 programa corre en una máquina de la casa (pensado para Debian 11 con systemd, ver instalar.sh y LEEME.txt):
 
-  * una vez al día (por defecto a las 02:00 de Chile; si la máquina estaba apagada, apenas vuelve) corre la
-    misma actualización diaria del motor (radar/motor, scheduler.payload()) pero solo con esos dos portales,
-    respetando robots.txt y las pausas entre pedidos, y sin saltarse ninguna verificación;
+  * una vez al día (por defecto a las 02:00 de Chile; si la máquina estaba apagada, apenas vuelve) lee, respetando
+    robots.txt y las pausas entre pedidos y sin saltarse ninguna verificación:
+      - Yapo: las novedades de cada búsqueda (la diaria del motor, scheduler.payload()) y PAGINAS_YAPO páginas más
+        por turnos (radar/motor/app/turnos.py), hasta tenerlo entero;
+      - Portal Inmobiliario: PAGINAS_PORTAL páginas de sus listados por turnos (el portal entero en una semana) y
+        solo FICHAS_POR_DIA fichas, las de los avisos más convenientes. Los demás los ubica la nube (ubicar.py);
   * sube una foto completa de sus avisos de esos dos portales a Storage: radar/aportes/<fecha>.json.gz;
   * la actualización de GitHub (radar/motor/nube.py) junta la foto más nueva con la base antes de publicar.
 
@@ -18,6 +21,8 @@ Uso:  ayudante.py            se queda corriendo (lo lanza systemd) y actualiza c
       ayudante.py --estado   muestra la última corrida
 Variables (las pone el servicio): RADAR_AYUDANTE_DIR (datos; /var/lib/radar-ayudante), RADAR_AYUDANTE_CLAVE
 (clave.json), RADAR_AYUDANTE_HORA (hora de Chile, 0-23), RADAR_AYUDANTE_FUENTES (yapo,portalinmobiliario),
+RADAR_AYUDANTE_PAGINAS (de Portal Inmobiliario por día, 300), RADAR_AYUDANTE_PAGINAS_YAPO (400),
+RADAR_AYUDANTE_FICHAS (de Portal Inmobiliario por día, 60),
 RADAR_AYUDANTE_RED (ipv4 | auto), RADAR_ESPERA (segundos de espera por página, 90), RADAR_BUCKET.
 """
 from __future__ import annotations
@@ -62,8 +67,10 @@ def solo_ipv4() -> None:
     if RED == "ipv4":
         import urllib3.util.connection as conexion
         conexion.HAS_IPV6 = False          # requests/urllib3 piden al sistema solo direcciones IPv4
-PAUSA_PORTAL = "www.portalinmobiliario.com=4-7"
-FICHAS_POR_DIA = int(os.environ.get("RADAR_AYUDANTE_FICHAS") or 600)
+PAUSAS = "www.portalinmobiliario.com=10-20,www.yapo.cl=3-6"
+PAGINAS_PORTAL = int(os.environ.get("RADAR_AYUDANTE_PAGINAS") or 300)
+PAGINAS_YAPO = int(os.environ.get("RADAR_AYUDANTE_PAGINAS_YAPO") or 400)
+FICHAS_POR_DIA = int(os.environ.get("RADAR_AYUDANTE_FICHAS") or 60)
 DESCANSO_PORTAL_H = 44   # si Portal Inmobiliario pidió verificación, no se le vuelve a pedir nada hasta pasado esto
 REINTENTO_H = 3          # tras una corrida fallida
 REVISAR_CADA_S = 600     # cada cuánto mira si toca
@@ -123,8 +130,8 @@ def cargar_motor():
     solo_ipv4()
     os.environ.setdefault("RADAR_ESPERA", "90")  # Yapo a veces tarda más de 25 s en responder (scrapers/base.py)
     # Portal Inmobiliario marca la dirección de la casa si se le pide rápido (el 20 dic pedía verificación tras
-    # una corrida de ~5.600 pedidos en 2 h): aquí va a una página cada 4-7 s y con menos fichas por día.
-    os.environ.setdefault("RADAR_PAUSAS", PAUSA_PORTAL)
+    # una corrida de ~5.600 pedidos en 2 h): aquí van ~360 pedidos en hora y media.
+    os.environ.setdefault("RADAR_PAUSAS", PAUSAS)
     DATA.mkdir(parents=True, exist_ok=True)
     for cand in (AQUI / "motor", AQUI.parent / "motor"):
         if (cand / "app").is_dir():
@@ -135,7 +142,7 @@ def cargar_motor():
     return db, pipeline, scheduler
 
 
-def foto(db_path: Path, generado: str, fuentes_estado: dict) -> dict:
+def foto(db_path: Path, generado: str, fuentes_estado: dict, informe: dict | None = None) -> dict:
     """Todos los avisos de los dos portales (vigentes y dados de baja) con su historial de precios."""
     conn = sqlite3.connect(str(db_path))
     conn.row_factory = sqlite3.Row
@@ -149,7 +156,7 @@ def foto(db_path: Path, generado: str, fuentes_estado: dict) -> dict:
     finally:
         conn.close()
     return {"formato": FORMATO, "generado": generado, "fuentes": fuentes_estado,
-            "avisos": avisos, "historial": historial}
+            "informe": informe or {}, "avisos": avisos, "historial": historial}
 
 
 def conectar_bucket():
@@ -162,6 +169,30 @@ def subir(nombre: str, cuerpo: bytes, tipo: str) -> None:
     blob.upload_from_string(cuerpo, content_type=tipo)
 
 
+def leer_yapo(pipeline, scheduler) -> dict:
+    """Las novedades de cada búsqueda y después más páginas por turnos, hasta tener el portal entero."""
+    from app import turnos
+    res = (pipeline.run_scrape(**{**scheduler.payload(), "source": ["yapo"]}).get("sources") or {}).get("yapo") or {}
+    out = {k: res.get(k) or 0 for k in ("avisos", "nuevos")}
+    if res.get("status") != "done":
+        return {"status": res.get("status"), **out}
+    mas = turnos.leer("yapo", PAGINAS_YAPO)
+    # si falla recién en los turnos, las novedades ya se leyeron: el portal está al día igual
+    return {"status": "done", "avisos": out["avisos"] + mas["avisos"], "nuevos": out["nuevos"] + mas["nuevos"],
+            "turnos": mas["status"], "paginas": mas["paginas"]}
+
+
+def leer_portal() -> dict:
+    from app import turnos
+    res = turnos.leer("portalinmobiliario", PAGINAS_PORTAL)
+    if res["status"] == "done":
+        fichas = turnos.fichas_prometedoras("portalinmobiliario", FICHAS_POR_DIA)
+        res["fichas"] = fichas["fichas"]
+        if fichas["status"] == "blocked":
+            res["status"] = "blocked"
+    return {k: v for k, v in res.items() if v != ""}
+
+
 def corrida() -> dict:
     db, pipeline, scheduler = cargar_motor()
     ahora = ahora_chile()
@@ -172,40 +203,73 @@ def corrida() -> dict:
         guardar_estado(ultimo_ok=inicio, fase="listo", mensaje="Portal Inmobiliario descansa hoy (pidió verificación)")
         return leer_estado()
     log.info("Inicia la lectura de %s", ", ".join(hoy))
-    res = pipeline.run_scrape(**{**scheduler.payload(), "source": hoy, "max_details": FICHAS_POR_DIA})
-    fuentes = {f: {"status": (res.get("sources") or {}).get(f, {}).get("status"),
-                   "avisos": (res.get("sources") or {}).get(f, {}).get("avisos", 0),
-                   "nuevos": (res.get("sources") or {}).get(f, {}).get("nuevos", 0)} for f in hoy}
+    fuentes = {f: (leer_yapo(pipeline, scheduler) if f == "yapo" else leer_portal()) for f in hoy}
     if (fuentes.get("portalinmobiliario") or {}).get("status") == "blocked":
         log.warning("Portal Inmobiliario pidió verificación: descansa %d h (no se intenta pasarla)", DESCANSO_PORTAL_H)
         guardar_estado(portal_bloqueado=inicio)
-    log.info("Lectura terminada (%s): %s", res.get("status"), fuentes)
+    log.info("Lectura terminada: %s", fuentes)
     if all(f["status"] in ("blocked", "error") for f in fuentes.values()):
         guardar_estado(fase="error", fuentes=fuentes,
                        mensaje="Los portales rechazaron la lectura; se reintenta en unas horas")
         raise RuntimeError("Los portales rechazaron la lectura")
 
     generado = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    datos = foto(Path(os.environ["RADAR_DATA"]) / "inmuebles.db", generado, fuentes)
+    from app import turnos
+    avance = {f: turnos.avance(f) for f in FUENTES}
+    # cómo respondieron los portales: nube.py lo escribe en el registro de la actualización, y así se puede revisar
+    # sin entrar a esta máquina (solo cuentas: nada de la casa ni de la clave)
+    informe = {"avance": avance, "topes": turnos.topes("portalinmobiliario"), "sondeo": leer_estado().get("sondeo")}
+    datos = foto(Path(os.environ["RADAR_DATA"]) / "inmuebles.db", generado, fuentes, informe)
     cuerpo = gzip.compress(json.dumps(datos, ensure_ascii=False, separators=(",", ":")).encode("utf-8"), 6)
     nombre = f"{APORTES}{datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S')}.json.gz"
     subir(nombre, cuerpo, "application/gzip")
     log.info("Subido %s: %d avisos, %.1f MB", nombre, len(datos["avisos"]), len(cuerpo) / 1e6)
     return guardar_estado(ultimo_ok=inicio, fase="listo", fuentes=fuentes, subido=nombre,
-                          avisos=len(datos["avisos"]), mensaje="")
+                          avisos=len(datos["avisos"]), mensaje="", avance=avance)
 
 
 # ---------------------------------------------------------------- comandos
+def contar_sondeo(s: dict) -> list:
+    """El resultado de turnos.sondear en frases, para pegárselas a Claude."""
+    if s["estado"] != "ok" and not s["pruebas"] and not s["corte"]:
+        return [f"✘ portalinmobiliario: NO responde normal ({s['estado']})"]
+    out = [f"✔ portalinmobiliario: responde normal · dice tener {s['total']} avisos ({s['paginas']} páginas) en la búsqueda de prueba"]
+    for p in s["pruebas"]:
+        bien = p["estado"] == "ok" and p["avisos"] > p["repetidos"]
+        out.append(f"{'✔' if bien else '•'} página {p['pagina']}: "
+                   + (f"{p['avisos']} avisos, {p['repetidos']} repetidos de la primera" if p["estado"] == "ok" else p["estado"]))
+    c = s["corte"]
+    if c:
+        out.append(f"{'✔' if c['filtra'] else '•'} dividir por dormitorios ({c['nombre']}): "
+                   + (f"{c['total']} avisos, {'sí filtra' if c['filtra'] else 'NO filtra'}" if c["estado"] == "ok" else c["estado"]))
+    if s["estado"] == "blocked":
+        out.append("✘ portalinmobiliario pidió verificación durante la prueba: descansa y no se insiste")
+    return out
+
+
 def probar() -> int:
-    """Una lectura de cada portal (la misma que hace el motor) y una subida de prueba. Sin evadir nada."""
+    """Pocas lecturas de cada portal (las mismas que hace el motor) y una subida de prueba. Sin evadir nada: si Portal
+    Inmobiliario está descansando porque pidió verificación, no se le pide nada."""
     _, pipeline, _ = cargar_motor()
     from app.scrapers import SCRAPERS, PoliteSession
     http = PoliteSession()
     print(f"Saliendo a internet por: {'solo IPv4' if RED == 'ipv4' else 'lo que elija el sistema'}")
     bien = True
-    for f in FUENTES:
+    ahora, est = ahora_chile(), leer_estado()
+    if "portalinmobiliario" not in fuentes_de_hoy(ahora, est):
+        hasta = datetime.fromisoformat(est["portal_bloqueado"]) + timedelta(hours=DESCANSO_PORTAL_H)
+        print(f"• portalinmobiliario: descansa hasta el {hasta:%d-%m a las %H:%M} (pidió verificación). Repite esta prueba después.")
+    else:
+        from app import turnos
+        print("  Probando Portal Inmobiliario (un minuto)…")
+        s = turnos.sondear("portalinmobiliario", http)
+        cuando = ahora.isoformat(timespec="seconds")
+        guardar_estado(sondeo={"cuando": cuando, **s}, **({"portal_bloqueado": cuando} if s["estado"] == "blocked" else {}))
+        bien &= s["estado"] == "ok"
+        print("\n".join(contar_sondeo(s)))
+    for f in ("yapo",):
         sc = SCRAPERS[f]
-        url = sc.search_url("venta", "departamento", "nunoa", 0 if f == "portalinmobiliario" else 1)
+        url = sc.search_url("venta", "departamento", "nunoa", 1)
         t0 = time.monotonic()
         pag = http.fetch(url, retries=2)
         seg = time.monotonic() - t0
@@ -231,6 +295,8 @@ def mostrar_estado() -> int:
     for k in ("fase", "ultimo_ok", "ultimo_intento", "subido", "avisos", "fuentes", "mensaje"):
         if est.get(k) not in (None, ""):
             print(f"{k}: {est[k]}")
+    for f, a in (est.get("avance") or {}).items():
+        print(f"{f}: {a['tiene']} avisos de unos {a['total']} ({a['leidas']} de {a['busquedas']} búsquedas leídas enteras)")
     return 0
 
 

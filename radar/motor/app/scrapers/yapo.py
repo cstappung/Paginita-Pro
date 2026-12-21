@@ -102,6 +102,7 @@ def _money(v: Any) -> float | None:
 class YapoScraper(BaseScraper):
     source = "yapo"
     base = BASE
+    page_size = PAGE_SIZE
     details_optional = True   # el listado ya trae coordenadas
     supports_projects = False
     # La ficha trae el mismo objeto que el listado: si un aviso no trae coordenadas en el
@@ -115,6 +116,27 @@ class YapoScraper(BaseScraper):
             return None
         # ".N" es la forma canónica de paginar; "?page=N" redirige y gasta otra petición
         return f"{BASE}/{cat}{f'.{page}' if page > 1 else ''}/region-metropolitana-{comuna_slug}"
+
+    def _leer(self, html: str, operation: str, ptype: str, comuna_nombre: str | None, now: datetime
+              ) -> tuple[list[Listing], int | None, int | None]:
+        """Avisos de una página, total de avisos y total de páginas que informa el portal."""
+        payload = rsc_payload(html)
+        m = PAGINATION_RE.search(payload)
+        avisos = (self._parse(ad, operation, ptype, comuna_nombre, now) for ad in iter_ads(payload))
+        return ([a for a in avisos if a is not None], int(m.group(1)) if m else None, int(m.group(4)) if m else None)
+
+    def pagina(self, operation: str, ptype: str, comuna_slug: str, page: int, corte: str = ""
+               ) -> tuple[str, list[Listing], int | None]:
+        url = self.search_url(operation, ptype, comuna_slug, page + 1)
+        if not url:
+            return "error", [], None
+        p = self.http.fetch(url)
+        if p.status != "ok":
+            return p.status, [], None
+        comuna = COMUNAS_BY_SLUG.get(comuna_slug)
+        avisos, total, _ = self._leer(p.text, operation, ptype, comuna.nombre if comuna else None,
+                                      datetime.now(timezone.utc))
+        return "ok", avisos, total
 
     def search(self, operation: str, ptype: str, comuna_slug: str, max_pages: int,
                on_page: Any = None, segment: str = "todas") -> Iterator[Listing]:
@@ -132,14 +154,10 @@ class YapoScraper(BaseScraper):
             html = self.http.get(url)
             if not html:
                 break
-            payload = rsc_payload(html)
-            m = PAGINATION_RE.search(payload)
-            total = int(m.group(1)) if m else None
-            total_pages = int(m.group(4)) if m else None
+            avisos, total, total_pages = self._leer(html, operation, ptype, comuna.nombre if comuna else None, now)
             new = 0
-            for ad in iter_ads(payload):
-                lst = self._parse(ad, operation, ptype, comuna.nombre if comuna else None, now)
-                if lst is None or lst.ext_id in seen:
+            for lst in avisos:
+                if lst.ext_id in seen:
                     continue
                 seen.add(lst.ext_id)
                 new += 1

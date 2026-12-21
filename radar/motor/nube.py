@@ -53,6 +53,7 @@ DATOS = "radar/datos/"
 ESPERA_H = 6            # entre una actualización y la siguiente (lo mismo dice radar.html)
 HORA_DIARIA_UTC = 9
 GUARDAR_VERSIONES = 2   # la actual y la anterior (quien tenga la página abierta sigue leyendo la suya)
+UBICAR_POR_CORRIDA = 600  # direcciones nuevas a OpenStreetMap por corrida (~11 min a 1 por segundo)
 ULTIMAS = 12            # corridas que se recuerdan en radar/estado/ultimas
 PORTALES = ["portalinmobiliario", "toctoc", "yapo", "chilepropiedades"]
 NAVEGADOR = "radar/navegador/"
@@ -252,6 +253,15 @@ def aviso_valido(a) -> dict | None:
     return limpio
 
 
+def _extra(previo: str | None, nuevo: str | None, trae_punto: bool) -> str:
+    from app.db import conservar_extra
+    try:
+        n = json.loads(nuevo) if nuevo else {}
+    except ValueError:
+        n = {}
+    return json.dumps(conservar_extra(previo, n if isinstance(n, dict) else {}, trae_punto), ensure_ascii=False)
+
+
 def juntar_aporte(conn, datos: dict) -> dict:
     """Mete la foto del ayudante en la base. Un aviso que ya está se actualiza solo con información más nueva
     (visto o comprobado después); la primera vez que se vio queda la más antigua; el historial de precios se suma.
@@ -269,7 +279,7 @@ def juntar_aporte(conn, datos: dict) -> dict:
         a = {k: v for k, v in a.items() if k in cols_db}
         cuenta["avisos"] += 1
         validos.add(a["id"])
-        prev = conn.execute("SELECT first_seen, last_seen, checked_at FROM listings WHERE id=?", (a["id"],)).fetchone()
+        prev = conn.execute("SELECT first_seen, last_seen, checked_at, extra FROM listings WHERE id=?", (a["id"],)).fetchone()
         if prev is None:
             cols = list(a)
             conn.execute(f"INSERT INTO listings({','.join(cols)}) VALUES({','.join('?' * len(cols))})",
@@ -285,6 +295,8 @@ def juntar_aporte(conn, datos: dict) -> dict:
             cambios["first_seen"] = p_first
         if (p_last or "") > a["last_seen"]:
             cambios["last_seen"] = p_last
+        if "extra" in cambios or a.get("lat") is not None:   # no perder que un punto es estimado (ubicar.py)
+            cambios["extra"] = _extra(prev[3], a.get("extra"), a.get("lat") is not None)
         conn.execute(f"UPDATE listings SET {','.join(f'{k}=?' for k in cambios)} WHERE id=?",
                      list(cambios.values()) + [a["id"]])
         cuenta["actualizados"] += 1
@@ -354,6 +366,8 @@ def juntar_aportes(bucket, db_path: Path) -> dict:
             conn.execute("INSERT OR REPLACE INTO meta(key, value) VALUES('aporte_juntado', ?)", (json.dumps(blob.name),))
             conn.commit()
             log.info("Aporte del ayudante %s: %s", blob.name, cuenta)
+            log.info("Cómo le respondieron los portales al ayudante: %s", json.dumps(
+                {"fuentes": datos.get("fuentes"), **(datos.get("informe") or {})}, ensure_ascii=False)[:6000])
     except Exception as exc:  # noqa: BLE001
         log.warning("No se pudo juntar el aporte del ayudante: %s", exc)
         return {}
@@ -380,19 +394,21 @@ def envios_pendientes(bucket, admins: set[str]) -> list:
         return []
 
 
-def juntar_envios(bucket, db_path: Path, admins: set[str]) -> dict:
-    """Junta todas las páginas enviadas (las más viejas primero) y las borra. Luego ubica los avisos sin punto.
-    Devuelve {"envios", "avisos", "nuevos", "fichas", "ubicados", "descartados"}."""
+def juntar_envios(bucket, db_path: Path, admins: set[str]) -> tuple[dict, list]:
+    """Junta todas las páginas enviadas, las más viejas primero (el punto se lo pone después app/ubicar.py).
+    Devuelve ({"envios", "avisos", "nuevos", "fichas", "descartados"}, archivos ya revisados): se borran recién
+    cuando la base nueva quedó guardada, para no perderlas si la corrida falla antes."""
     import sqlite3
     import navegador
 
-    cuenta = {"envios": 0, "avisos": 0, "nuevos": 0, "fichas": 0, "ubicados": 0, "descartados": 0}
+    cuenta = {"envios": 0, "avisos": 0, "nuevos": 0, "fichas": 0, "descartados": 0}
+    if not admins:                             # no se pudo leer admins/: que esperen, no que se descarten
+        return cuenta, []
     try:
         blobs = sorted(bucket.list_blobs(prefix=NAVEGADOR), key=lambda b: b.name.rsplit("/", 1)[-1])
     except Exception as exc:  # noqa: BLE001
         log.warning("No se pudo mirar radar/navegador/: %s", exc)
-        return cuenta
-    por_ubicar: list[str] = []
+        return cuenta, []
     for b in blobs:
         try:
             if not envio_valido(b.name, admins) or (b.size or 0) > navegador.MAX_HTML:
@@ -411,19 +427,11 @@ def juntar_envios(bucket, db_path: Path, admins: set[str]) -> dict:
             cuenta["envios"] += 1
             for k in ("avisos", "nuevos", "fichas"):
                 cuenta[k] += c[k]
-            por_ubicar += c["ids"]
             log.info("Envío %s (%s): %s avisos, %s nuevos", b.name, envio["url"][:120], c["avisos"], c["nuevos"])
         except Exception as exc:  # noqa: BLE001 - una página rara no debe tumbar la corrida (ni repetirse)
             cuenta["descartados"] += 1
             log.warning("Envío %s descartado: %s", b.name, exc)
-        finally:
-            try:
-                b.delete()
-            except Exception:  # noqa: BLE001
-                pass
-    if por_ubicar:
-        cuenta["ubicados"] = navegador.ubicar(list(dict.fromkeys(por_ubicar)))
-    return cuenta
+    return cuenta, blobs
 
 
 # ---------------------------------------------------------------- la corrida
@@ -485,11 +493,16 @@ def actualizar(est: Estado, bucket, data: Path) -> None:
 
     est.poner("publicando", "Juntando lo que leyó el ayudante de la casa", 0.91)
     al_dia = juntar_aportes(bucket, data / "inmuebles.db")
-    est.poner("publicando", "Juntando las páginas enviadas desde el navegador y ubicándolas en el mapa", 0.91)
-    env = juntar_envios(bucket, data / "inmuebles.db", admins)
-    if env["envios"]:
+    est.poner("publicando", "Juntando las páginas enviadas desde el navegador", 0.912)
+    env, juntados = juntar_envios(bucket, data / "inmuebles.db", admins)
+    if juntados:
         log.info("Enviado desde el navegador: %s", env)
-    from app import analysis
+    est.poner("publicando", "Ubicando en el mapa los avisos que vinieron sin punto", 0.915)
+    from app import analysis, ubicar
+    try:
+        ubicar.ubicar(UBICAR_POR_CORRIDA)
+    except Exception as exc:  # noqa: BLE001 - sin punto se publican igual («sin ubicación exacta»)
+        log.warning("No se pudieron ubicar los avisos sin punto: %s", exc)
     analysis.invalidate()                      # lo calculado al cerrar la lectura no tiene lo recién juntado
 
     est.poner("publicando", "Calculando precios de mercado y publicando", 0.92)
@@ -517,6 +530,11 @@ def actualizar(est: Estado, bucket, data: Path) -> None:
     est.cerrar(True, version=version, generado=meta.get("generated_at"), avisos=(meta.get("counts") or {}).get("total"),
                portales=portales, nuevos=nuevos, mensaje="Lista", avance=1)
     subir_estado(bucket, data)
+    for b in juntados:
+        try:
+            b.delete()
+        except Exception as exc:  # noqa: BLE001 - si queda, la próxima corrida lo vuelve a juntar sin duplicar
+            log.warning("No se pudo borrar %s: %s", b.name, exc)
     borrar_viejas(bucket, version)
 
 

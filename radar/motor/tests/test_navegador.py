@@ -10,7 +10,8 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import navegador  # noqa: E402
-from app import db, geocode  # noqa: E402
+import nube  # noqa: E402
+from app import db, geocode, ubicar  # noqa: E402
 from nube import envio_valido, juntar_envios  # noqa: E402
 
 VISTO = "2026-12-21T06:00:00+00:00"
@@ -79,7 +80,7 @@ class Leer(unittest.TestCase):
                 navegador.leer_envio(json.dumps(malo).encode())
 
 
-class Juntar(unittest.TestCase):
+class Base(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         p = mock.patch.object(db, "DB_PATH", Path(self.tmp.name) / "t.db")
@@ -96,9 +97,11 @@ class Juntar(unittest.TestCase):
         with db.session() as conn:
             return dict(conn.execute("SELECT * FROM listings WHERE id=?", (f"portalinmobiliario:MLC{1000000 + i}",)).fetchone())
 
+
+class Juntar(Base):
     def test_busqueda_y_luego_ficha(self):
         c = self.juntar(URL, pagina(tarjeta(1), tarjeta(2)))
-        self.assertEqual((c["tipo"], c["avisos"], c["nuevos"], len(c["ids"])), ("listado", 2, 2, 2))
+        self.assertEqual((c["tipo"], c["avisos"], c["nuevos"]), ("listado", 2, 2))
         # otra vez, con un precio nuevo: no es nuevo y queda en el historial
         c = self.juntar(URL, pagina(tarjeta(1, precio=4800)), "2026-12-22T06:00:00+00:00")
         self.assertEqual((c["avisos"], c["nuevos"]), (1, 0))
@@ -109,7 +112,7 @@ class Juntar(unittest.TestCase):
         self.assertEqual(c["fichas"], 1)
         f = self.fila(1)
         self.assertEqual((f["lat"], f["lng"], f["age_years"], f["price_value"]), (-33.42, -70.6, 8, 4800))
-        self.assertEqual(json.loads(f["extra"])["geo"]["precision"], "exacta")
+        self.assertNotIn("geo", json.loads(f["extra"]))       # el punto es el del portal, no uno estimado
         # la ficha de uno que no está en la base no inventa un aviso sin precio
         self.assertEqual(self.juntar("https://www.portalinmobiliario.com/MLC-1000055-x-_JM", ficha)["fichas"], 0)
 
@@ -123,14 +126,28 @@ class Juntar(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.juntar("https://otro.cl/venta/departamento/providencia-metropolitana", pagina(tarjeta(1)))
 
-    def test_ubicar_por_direccion(self):
-        c = self.juntar(URL, pagina(tarjeta(4), tarjeta(5, lugar="Pocuro, Providencia")))
-        with mock.patch.object(geocode, "geocode", side_effect=lambda calle, comuna: (-33.43, -70.61, "calle") if "2500" in calle else None) as g:
-            self.assertEqual(navegador.ubicar(c["ids"]), 1)
-        self.assertEqual(g.call_count, 2)
+    def test_se_ubican_como_los_del_ayudante_y_no_pierden_lo_sabido(self):
+        self.juntar(URL, pagina(tarjeta(4)))
+        with mock.patch.object(geocode, "geocode", return_value=(-33.43, -70.61, "calle")), \
+                mock.patch.object(ubicar, "get_uf", return_value={"valor": 40000}):
+            self.assertEqual(ubicar.ubicar()["osm"], 1)
+        # volver a mandarlo no borra que el punto es estimado (pasaría por exacto)
+        self.juntar(URL, pagina(tarjeta(4, precio=4900)), "2026-12-22T06:00:00+00:00")
         f = self.fila(4)
-        self.assertEqual((f["lat"], json.loads(f["extra"])["geo"]["precision"]), (-33.43, "calle"))
-        self.assertIsNone(self.fila(5)["lat"])
+        self.assertEqual((f["lat"], f["price_value"], json.loads(f["extra"])["geo"]["precision"]), (-33.43, 4900, "calle"))
+        # una ficha sin punto suma detalles y tampoco lo borra; con punto, lo reemplaza
+        u = "https://www.portalinmobiliario.com/MLC-1000004-x-_JM"
+        self.juntar(u, '"status":"active" "id":"Mascotas","text":"Sí"')
+        e = json.loads(self.fila(4)["extra"])
+        self.assertEqual((e["geo"]["precision"], e["ficha"]["Mascotas"]), ("calle", "Sí"))
+        self.juntar(u, '"status":"active" "latitude":"-33.42","longitude":"-70.60"')
+        f = self.fila(4)
+        self.assertEqual((f["lat"], "geo" in json.loads(f["extra"])), (-33.42, False))
+
+    def test_no_pisa_algo_visto_despues(self):
+        self.juntar(URL, pagina(tarjeta(6, precio=4500)), "2026-12-22T06:00:00+00:00")
+        self.juntar(URL, pagina(tarjeta(6, precio=5000)), VISTO)
+        self.assertEqual((self.fila(6)["price_value"], self.fila(6)["last_seen"]), (4500, "2026-12-22T06:00:00+00:00"))
 
 
 class Blob:
@@ -144,20 +161,68 @@ class Blob:
         self.borrado = True
 
 
-class JuntarDesdeStorage(Juntar):
-    def test_junta_las_de_admins_y_borra_todas(self):
+class JuntarDesdeStorage(Base):
+    def test_junta_solo_las_de_admins(self):
         env = lambda html: gzip.compress(json.dumps({"formato": 1, "url": URL, "html": html}).encode())
         blobs = [Blob("radar/navegador/adm/1797746400000.json.gz", env(pagina(tarjeta(1), tarjeta(2)))),
                  Blob("radar/navegador/adm/1797746500000.json.gz", b"basura"),
                  Blob("radar/navegador/extrano/1797746400000.json.gz", env(pagina(tarjeta(9))))]
         bucket = mock.Mock(list_blobs=lambda prefix: blobs)
-        with mock.patch.object(geocode, "geocode", return_value=(-33.43, -70.61, "exacta")):
-            c = juntar_envios(bucket, db.DB_PATH, {"adm"})
-        self.assertEqual((c["envios"], c["avisos"], c["nuevos"], c["ubicados"], c["descartados"]), (1, 2, 2, 2, 2))
-        self.assertTrue(all(b.borrado for b in blobs))
+        # sin la lista de admins no se toca nada: esperan a la próxima corrida
+        self.assertEqual(juntar_envios(bucket, db.DB_PATH, set())[1], [])
+        c, revisados = juntar_envios(bucket, db.DB_PATH, {"adm"})
+        self.assertEqual((c["envios"], c["avisos"], c["nuevos"], c["descartados"]), (1, 2, 2, 2))
+        # se borran al final de la corrida (actualizar), con la base ya guardada
+        self.assertEqual(len(revisados), 3)
+        self.assertFalse(any(b.borrado for b in blobs))
         self.assertEqual(self.fila(1)["first_seen"], "2026-12-20T06:00:00+00:00")
         with db.session() as conn:
             self.assertIsNone(conn.execute("SELECT 1 FROM listings WHERE id='portalinmobiliario:MLC1000009'").fetchone())
+
+
+class CorridaEnvio(Base):
+    """nube.actualizar con motivo «envio»: no lee portales y borra lo enviado solo si todo quedó guardado."""
+
+    def correr(self, falla=False):
+        blob = Blob("radar/navegador/adm/1797746400000.json.gz",
+                    gzip.compress(json.dumps({"formato": 1, "url": URL, "html": pagina(tarjeta(1))}).encode()))
+        bucket = mock.Mock(list_blobs=lambda prefix: [blob] if prefix == nube.NAVEGADOR else [])
+        ref = mock.Mock()
+        est = nube.Estado(ref, {"portales": {"portalinmobiliario": {"ok": False}, "yapo": {"ok": True}}}, "envio")
+
+        def exportar_falso(out, solo_datos):
+            (out / "datos").mkdir()
+            (out / "datos" / "meta.json").write_text('{"counts": {"total": 1, "por_fuente": {"portalinmobiliario": 1}}}')
+
+        from app import entorno, exportar, pois, scheduler
+        data = Path(self.tmp.name)
+        with mock.patch.object(db, "DB_PATH", data / "inmuebles.db"), \
+                mock.patch.object(nube, "admins_de_la_base", return_value={"adm"}), \
+                mock.patch.object(nube, "bajar_estado", return_value="guardado"), \
+                mock.patch.object(nube, "subir_datos", return_value=1), mock.patch.object(nube, "borrar_viejas"), \
+                mock.patch.object(nube, "subir_estado", side_effect=RuntimeError("x") if falla else None), \
+                mock.patch.object(exportar, "build", side_effect=exportar_falso), \
+                mock.patch.object(pois, "ensure_loaded"), mock.patch.object(geocode, "geocode", return_value=None), \
+                mock.patch.object(ubicar, "get_uf", return_value={"valor": 40000}), \
+                mock.patch.object(entorno, "refresh") as fuentes, mock.patch.object(scheduler, "run_now") as leer, \
+                mock.patch.dict("os.environ"):
+            try:
+                nube.actualizar(est, bucket, data)
+            except RuntimeError:
+                self.assertTrue(falla)
+        fuentes.assert_not_called()
+        leer.assert_not_called()
+        return blob, [c.args[0] for c in ref.update.call_args_list]
+
+    def test_completa(self):
+        blob, escrito = self.correr()
+        self.assertTrue(blob.borrado)
+        self.assertFalse(any("lectura" in e for e in escrito))          # no gasta la pausa de 6 h
+        fin = escrito[-1]
+        self.assertEqual((fin["fase"], fin["ultimas"][-1]["nuevos"], fin["portales"]["portalinmobiliario"]["ok"]), ("listo", 1, True))
+
+    def test_si_falla_no_se_pierde_lo_enviado(self):
+        self.assertFalse(self.correr(falla=True)[0].borrado)
 
 
 class Carpeta(unittest.TestCase):
