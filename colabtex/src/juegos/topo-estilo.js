@@ -28,4 +28,4 @@ export const TP_DISTINTIVOS = ["estrella", "rayo", "gota", "sol", "llama", "luna
 /* Tonos de piel, por asiento. */
 export const TP_PIEL = ["#f1c9a5", "#d9a679", "#b07a4f", "#8a5a3b", "#f5d6b8", "#c58c5c"];
 /* La letra del HUD y de las etiquetas del lienzo. */
-export const TP_LETRA = "system-ui, sans-serif";
+export const TP_LETRA = "'Grandstander', 'Baloo 2', system-ui, sans-serif";
