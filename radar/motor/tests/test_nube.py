@@ -53,6 +53,34 @@ class Decidir(unittest.TestCase):
         est = {"fase": "error", "inicio": ms(self.ahora) - 3 * H}
         self.assertEqual(decidir(est, {"at": ms(self.ahora)}, self.ahora), "pedido")
 
+    # «Enviar al Radar»: páginas enviadas desde el navegador (navegador.py)
+    def test_envio_corre_a_los_20_minutos_sin_esperar_las_6_horas(self):
+        est = {"fase": "listo", "inicio": ms(self.ahora) - 2 * H, "lectura": ms(self.ahora) - 2 * H}
+        self.assertEqual(decidir(est, None, self.ahora, envios=True), "envio")
+        self.assertIsNone(decidir(est, None, self.ahora, envios=False))
+        recien = {**est, "inicio": ms(self.ahora) - 10 * 60_000}
+        self.assertIsNone(decidir(recien, None, self.ahora, envios=True))
+        self.assertIsNone(decidir({**est, "fase": "publicando"}, None, self.ahora, envios=True))
+
+    def test_un_envio_no_corre_la_pausa_ni_la_diaria(self):
+        # la última que leyó portales fue ayer: aunque hubo un envío hace 1 h, hoy toca la diaria
+        est = {"fase": "listo", "motivo": "envio", "inicio": ms(self.ahora) - H,
+               "lectura": ms(self.ahora.replace(day=19, hour=9))}
+        self.assertEqual(decidir(est, None, self.ahora), "diaria")
+        # y un pedido posterior a la última lectura (de hace 7 h) cuenta aunque el envío sea más nuevo
+        est = {"fase": "listo", "inicio": ms(self.ahora) - H, "lectura": ms(self.ahora.replace(hour=8))}
+        self.assertEqual(decidir(est, {"at": ms(self.ahora) - 2 * H}, self.ahora), "pedido")
+
+    def test_la_diaria_va_antes_que_un_envio(self):
+        ayer = {"fase": "listo", "inicio": ms(self.ahora.replace(day=19, hour=9))}
+        self.assertEqual(decidir(ayer, None, self.ahora, envios=True), "diaria")
+
+    def test_si_falla_un_envio_no_se_adelanta_una_lectura(self):
+        est = {"fase": "error", "motivo": "envio", "inicio": ms(self.ahora) - 3 * H, "lectura": ms(self.ahora) - 4 * H}
+        self.assertIsNone(decidir(est, {"at": ms(self.ahora)}, self.ahora))
+        self.assertEqual(decidir(est, None, self.ahora, envios=True), "envio")
+        self.assertIsNone(decidir({**est, "inicio": ms(self.ahora) - H}, None, self.ahora, envios=True))
+
 
 class Semilla(unittest.TestCase):
     def test_la_subida_en_la_consola_vale(self):
