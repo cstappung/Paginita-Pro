@@ -103,8 +103,8 @@ room ids (`comedor`, `lab`, `generador`…): they travel in saved games.
   `callada` in full-screen scenes) and the play song resumes where it was.
 - Made with ElevenLabs (originals in `fuente/elevenlabs/`): meeting song,
   moles' ending, click, attack ×2, death, bell, gavel, worm, party, fire.
-  **On a free plan, so the credit in `reglas.js` and in the song's
-  description stays.** Everything else is synthesised by those scripts.
+  **On a free plan: the credit naming «Eleven Music» in `reglas.js` and in
+  the song's description is required, and commercial use is not covered.** Everything else is synthesised by those scripts.
 
 ## Testing it
 

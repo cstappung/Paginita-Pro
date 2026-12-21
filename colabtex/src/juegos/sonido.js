@@ -480,7 +480,7 @@ export const CANCIONES = [
   { id: "midnight", nombre: "Midnight Pulse", grupo: "De los juegos", desc: "Escondite · grabación", url: "juegos/audio/escondite-midnight-pulse.mp3", vol: 1, juegos: ["escondite"] },
   { id: "poker", nombre: "Poker Night", grupo: "De los juegos", desc: "Zane Little · Flip 7, Cacho, UNO, Presidente, Spicy y el Casino", url: POKER.url, fin: POKER.fin, vol: 0.65, juegos: ["flip7", "cacho", "uno", "presidente", "spicy", "casino"] },
   { id: "topo", nombre: "La Huerta de Abajo", grupo: "De los juegos", desc: "El Topo · silbido de puntillas, Re menor con swing", url: "juegos/topo/audio/partida.mp3", bucle: 82.75862, vol: 0.62, juegos: ["topo"] },
-  { id: "topo-reunion", nombre: "¿Quién fue?", grupo: "De los juegos", desc: "El Topo · la reunión, hecha con ElevenLabs", url: "juegos/topo/audio/reunion.mp3", bucle: 41.37678, vol: 0.6 },
+  { id: "topo-reunion", nombre: "¿Quién fue?", grupo: "De los juegos", desc: "El Topo · la reunión, creada en colaboración con ElevenLabs (Eleven Music)", url: "juegos/topo/audio/reunion.mp3", bucle: 41.37678, vol: 0.6 },
   { id: "topo-peligro", nombre: "¡Se apagan las luciérnagas!", grupo: "De los juegos", desc: "El Topo · a correr, 152", url: "juegos/topo/audio/peligro.mp3", bucle: 25.26315, vol: 0.55 },
   { id: "sobrecarga", nombre: "Sobrecarga", grupo: "Intensas", desc: "Drum'n'bass de consola · 172 · Yemas", chip: "sobrecarga", juegos: ["yemas"] },
   { id: "tormenta", nombre: "Tormenta", grupo: "Intensas", desc: "Combate final · tambores y sierra", chip: "tormenta" },
