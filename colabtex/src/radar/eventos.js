@@ -80,7 +80,8 @@ export function calcularEventos({ alertas = [], favs = [], historial = {}, leido
 /** Cuándo se puede pedir otra actualización (ms desde 1970) según la última corrida. */
 export const ESPERA_ENTRE_CORRIDAS = 6 * 3600 * 1000;
 export function proximaPosible(estado, ahora = Date.now()) {
-  const ini = estado && +estado.inicio;
+  // `lectura`: la última que leyó portales (las de «envío» solo juntan lo del navegador y no cuentan)
+  const ini = estado && +(estado.lectura || estado.inicio);
   if (!ini) return ahora;
   return Math.max(ahora, ini + ESPERA_ENTRE_CORRIDAS);
 }

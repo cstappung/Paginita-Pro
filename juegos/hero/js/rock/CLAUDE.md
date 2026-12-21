@@ -15,6 +15,14 @@ account». See also `juegos/hero/CLAUDE.md`,
   scene, the page bundle and `tests/rock.test.cjs`.
 - `escena.js` — the scene as a module, singleton; API is `rock` at the end.
   Editor DOM/CSS injected at load (`CAPA`, `ROCK_CSS`).
+- `escenario.js` (`creaEscenario`: the «PATIO BASH» festival stage, LED wall,
+  lamps, sky, fair) and `publico.js` (`creaPublico`: the crowd). `escena.js`
+  builds both and passes what they need; they import only three.
+- `cuerpo.js` (`fundeCuerpo`: welds torso, arms and legs into one skin),
+  `mano.js` (`creaMano`: palm and five fingers as one skin, and the nails),
+  `tela.js` (the fabric shader) and `objetos.js` (shoes, buckles, guitar
+  hardware). **Every module `escena.js` imports goes in the import maps of
+  `index.html` and `rock-visor.html`** (a test checks it).
 - `../sitio/rock.js` (frame glue), `../ui/rockero.js` («Tu rockero»).
 - Three.js **0.160.0** vendored in `juegos/hero/vendor/three-0.160.0/`,
   imported by relative path (workers have no import map); the addons were
@@ -24,7 +32,7 @@ account». See also `juegos/hero/CLAUDE.md`,
   falls back to the page. The editor always runs in the page. In the worker
   (`EN_TRABAJADOR`): no DOM, size/dpr arrive in `TAM`, the loop is a timer
   (worker rAF stalls in headless Chromium).
-  **After editing `escena.js`/`catalogo.js`, run `npm run build:rock`.**
+  **After editing any scene module, run `npm run build:rock`.**
 - `canvas.rock-lienzo` is styled in `css/style.css`, not the scene's CSS.
 
 ## Money (all derived)
@@ -72,7 +80,7 @@ account». See also `juegos/hero/CLAUDE.md`,
   off. A chart solo forces the 'solo' section.
 - The guitarist strums with the real notes: `pulso({golpes})` `{l, a, d}`;
   without them (editor, demo) the old riff loop plays.
-- The crowd (`Crowd`, instanced) reacts to `humor` (recent accuracy).
+- The crowd (`publico.js`, instanced) reacts to `humor` (recent accuracy).
 - Solo: rocker centre stage, `hype('racha'|'falla'|'solo')`. Battle: you
   left, rival right; momentum = score difference. Rooms of 3–8: the rest are
   built light (`LIVIANO`: no outlines, no shadows).
@@ -84,13 +92,15 @@ account». See also `juegos/hero/CLAUDE.md`,
 - Lights follow the song (`MUS`, `analizaMusica`); each pulse sends the song
   second as `seg`, **never `t`** (worker messages use `t` for their type).
 - Framing: single player puts the rocker in the left third (`SOLO_CORRE`).
+  Titles go where the highway is not (`zonaTitulo`: right side solo, the gap
+  between highways in a battle of two), split and shrunk by `cabe`.
 
 ## Thumbnails (`MINI`, `miniHaz`, `FOTOGRAFO`)
 
 - Every box piece has a picture (default rocker wearing it, framed with
   `ED_FOCUS` + `MINI_ZOOM`), shot **in a worker** (photographer mode of
   `rock-trabajador.js`); fallback `miniProcesa`, one every 3 frames.
-- Cached in localStorage under `claveMini(v)` (`rock-mini-7:<id>`): **bump the
+- Cached in localStorage under `claveMini(v)` (`rock-mini-8:<id>`): **bump the
   number when the rocker's look changes**.
 - Outside the game: `colabtex/src/juegos/rock-fotos.js`, fallback
   `rock-visor.html`.
@@ -106,7 +116,8 @@ account». See also `juegos/hero/CLAUDE.md`,
   (`herramientas/mide.cjs` prints it): a thicker arm or lower `shY` shows a knob.
   `torsoW`'s neck weight starts at 0.575 to match and falls off with `|x|`.
   The chest→arm weight (`u`) spreads over the whole deltoid (0.175 of `s`);
-  the arm outline fades at the cap (`olw`).
+  the outline goes inside at the welds (`olw` negative): a line there drew the
+  seam between arm and torso.
 - Clavicles and sternal notch are bumps in `feat()`; their height `yc` must
   move with the shoulder rows.
 - The head is scaled (`head.scale` 0.9, before `root.scale`; hair collision
@@ -117,15 +128,33 @@ account». See also `juegos/hero/CLAUDE.md`,
   edges of tank/crop straps came out as staircases on the sparse neck rows.
   The female arm joint sits inside the torso (`shX` 0.86, small
   cap `cH`) so the shoulder silhouette is the torso's, not a ball on the arm.
-  Female shoulder normals (arm cap and trapezius) are blended toward a common
-  centre at the end of `buildBodySrc`: two meshes meeting there showed a
-  shading crease. Clothes get a soft highlight on each bust (`bustHi`):
-  multiplying a dark tone is invisible on black.
+  The female chest is **lit as a smooth torso** (`vPla` in
+  `bustShade`): with two-tone shading a side lamp or Star Power left a round
+  blotch on each side. Every skirt has shorts under it (`CALZA`) because
+  cameras go low.
   The crop's straps run over the middle of the trapezius (|x| 0.088–0.106):
   hugging the neck they made it a straight column between two bands. Female
   neck: `neck` −0.005, half-width 0.034. The choker tilts down slightly in front
   (`yA`); its charm takes the z of its own height (the neck flares below it).
   The guitar strap goes over the baby collar (`conCuello`).
+- **Welds** (`fundeCuerpo`): near a joint every vertex moves to the smooth
+  union of both tubes and takes that union's normal; skin weights are blended
+  too. It returns `radioCadera(y, a)`, the real hip surface: belts, chains and
+  skirts rest on it (`banda(...)`), never on a fixed radius.
+- The bust is one curve per side in `feat()`-space, long above and short
+  below, a touch outward; no round ball and no hard crease (owner's request).
+- **Fabric** (`tela.js`): folds, stitches, pockets and zips are drawn in the
+  shader on rest position (`vPr`), so they cost no triangles. One program,
+  the garment in `uTela.x` (`TELA`); folds must be continuous functions of the
+  angle (`sin`/`cos` of `a`, never `a` alone) or a line shows at the back.
+  A top with `cae` is tucked in under belts and skirts.
+- **Metal and lacquer**: `pulido(color)` (buckles, guitar metal, chains) and
+  `laca(color)` (guitar bodies). Not `metalMat`, which is for Synyster.
+- Long trousers (`larga`) hide the boot shaft: its laces, elastic and tab are
+  skipped or they poke through.
+- **Millimetre details go in the layer `FINO`** (`mesh(..., { fino: true })`,
+  third argument of `Batch.build`): levels 2 and 3 do not draw it. They cast no
+  shadow. A new camera that must show them needs `layers.enable(FINO)`.
 - Things placed on the shoulder ask `topY(x)` (strap, studs).
 - Skin uses `GRAD_SOFT` (smooth ramp); clothes `GRAD_ROPA`; thin brown
   outline (`CONTORNO`).
@@ -153,7 +182,38 @@ account». See also `juegos/hero/CLAUDE.md`,
 - Legendary shaders live in `LEG_GLSL`; the aura is dim (×1.2) so bloom does
   not white out hair and face.
 
+- Shadows are tinted, not grey (`TONOS`: skin reddish, clothes violet, hair
+  neutral). `LUSTRE_GLSL` (cloth sheen) lifts near-black colours by
+  **scaling** them: a `max()` with a fixed colour turned brown hair blue.
+- Coloured rim (`BORDE`): the two show colours cut the rocker out from the
+  stage. Keep its threshold high (0.62): lower, a thigh raised toward the camera
+  turned pink from side to side. Low in thumbnails, where the piece's colour is what matters.
+
+## The stage (`escenario.js`)
+
+- The LED wall is painted **once per frame** into a 320×120 target
+  (`ESC.pinta(renderer)`, before `composer.render`); wall, floor reflection,
+  stage front, drum riser and side screens read that texture. Six visuals
+  (`VISUALES`, changed by section in `compas`) plus lightning on Star Power.
+- Lamps are not lights: beams and flares are meshes. Real lights stay at the
+  old count (hemi, key, two spots, fx, crowd); one more costs every material.
+- Haze is one instanced mesh that fades near the camera (loose sprites cut
+  the picture in straight lines).
+- Textures with text wait for Bangers (the `<link>` first, then
+  `fonts.load`), or they stay in Impact for good.
+- The crowd leaves gaps where low cameras stand; the far crowd is one
+  instanced silhouette mesh. Moving a camera there means checking the gaps.
+- The band: singer Max (battle), drummer Nova, bassist Bruno (`traeBajista`,
+  only solo and level ≤ 1, so weak computers do not pay for him).
+- A canvas texture that changes size must be `dispose()`d (`ovTex` in
+  `layout`), or the new drawing lands on a piece of the old one.
+- `grade` ends with a small FXAA (`uPx`), off at level 3.
+
 ## Animation (`animGuitar`, `applyPose`)
+
+- `inercia(dt)`: head, torso and guitar follow their pose with springs
+  (`RESORTE`), clamped so the head never folds back. New pose channels that
+  should feel heavy go in that table.
 
 - Standing height is `PARADO` (hipDrop −0.072); at 0 it was a squat.
 - Groove has three styles (`st.gr`), all from `K.beat`. Body tempo is capped
@@ -167,8 +227,15 @@ account». See also `juegos/hero/CLAUDE.md`,
   The fretting hand's wrist sits below and behind the neck (`FRET_W`), palm up
   (`HAND_G[0]`), pose `traste` (fingers arch onto the board, thumb behind the
   neck); a third value in a `HAND_POSES` entry is the last phalanx (thumb:
-  its turn toward the palm). The palm tube must close to a point (`cz`): a
-  tiny hole showed the outline as a dark speck on the knuckles.
+  its turn toward the palm; above ~0.95 its web tears from the palm).
+- **Hands** (`mano.js`): the palm is the end of the arm tube, each finger is
+  its own tube, and both are projected onto the same smooth union. Bone
+  weights come from **one function of position** (`pesos`) for palm and
+  fingers alike, or the seams open when the fist closes. Near a seam the
+  outline hides (`costura` → negative `olw`), or it draws a ring round every
+  finger. All ten nails are one skinned mesh. Moving the palm or the thumb
+  means checking the plectrum, the drumsticks and the mic, which hang from
+  the hand at fixed points.
 - `victory` moves the guitar with `gpx/gpy/gpz`, not by rotating it.
 
 ## Traps

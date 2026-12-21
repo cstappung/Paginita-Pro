@@ -85,6 +85,15 @@ service firebase.storage {
                             && request.resource.contentType.matches('(?i)application/(zip|x-zip-compressed|octet-stream)');
       allow delete: if request.auth != null && request.auth.uid == uid;
     }
+    // Radar: páginas de Portal Inmobiliario que una persona envía con el marcador «Enviar al Radar»
+    // (radar.html → radar/navegador/<su uid>/<ms>.json.gz). Nadie las lee desde la web; nube.py las junta solo
+    // si <uid> está en admins/ y luego las borra (radar/motor/navegador.py).
+    match /radar/navegador/{uid}/{archivo} {
+      allow create: if request.auth != null && request.auth.uid == uid
+                    && archivo.matches('[0-9]{13}[.]json[.]gz')
+                    && request.resource.size < 13 * 1024 * 1024
+                    && request.resource.contentType == 'application/gzip';
+    }
     match /{allPaths=**} {
       allow read, write: if false;
     }

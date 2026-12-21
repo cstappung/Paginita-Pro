@@ -318,3 +318,57 @@ test('el worker del fondo recibe cada pulso como pulso (con el segundo de la can
     for (const [k, d] of Object.entries(antes)) { if (d) Object.defineProperty(G, k, d); else delete G[k]; }
   }
 });
+
+test('el escenario: cada plano que se sortea existe y los módulos de la escena están en los dos mapas', () => {
+  const fs = require('node:fs'), dir = path.join(__dirname, '../../juegos/hero');
+  const s = fs.readFileSync(path.join(dir, 'js/rock/escena.js'), 'utf8');
+  const bloque = (a) => { const i = s.indexOf(a); assert.ok(i > 0, a); return s.slice(i, s.indexOf('\n};', i)); };
+  const extra = (() => { const i = s.indexOf('Object.assign(SHOTS, {'); return s.slice(i, s.indexOf('\n});', i)); })();
+  const planos = new Set([...(bloque('const SHOTS = {') + extra).matchAll(/^ {2}(\w+): (?:u|\(u, r\)) =>/gm)].map((m) => m[1]));
+  const usados = [...bloque('const SHOT_SETS = {').matchAll(/'(\w+)'/g)].map((m) => m[1]);
+  assert.ok(usados.length > 20);
+  for (const n of [...usados, ...[...s.matchAll(/this\.cut\('(\w+)'/g)].map((m) => m[1])]) assert.ok(planos.has(n), `plano «${n}»`);
+  for (const f of ['index.html', 'rock-visor.html']) {
+    const html = fs.readFileSync(path.join(dir, f), 'utf8');
+    for (const [, m] of s.matchAll(/from '\.\/(\w+\.js)'/g)) assert.ok(html.includes(`./js/rock/${m}?v=`), `${m} en ${f}`);
+  }
+});
+
+test('la ropa: cada prenda pide una tela que existe, y los zapatos y guitarras salen sanos y livianos', async () => {
+  const fs = require('node:fs'), { pathToFileURL } = require('node:url'), dir = path.join(__dirname, '../../juegos/hero/js/rock');
+  const s = fs.readFileSync(path.join(dir, 'escena.js'), 'utf8'), t = fs.readFileSync(path.join(dir, 'tela.js'), 'utf8');
+  const telas = new Set([...t.slice(t.indexOf('export const TELA'), t.indexOf('};')).matchAll(/(\w+): \d+/g)].map((m) => m[1]));
+  const usadas = [...s.matchAll(/tela: '(\w+)'/g)].map((m) => m[1]);
+  assert.ok(telas.size > 10 && usadas.length > 10);
+  for (const x of usadas) assert.ok(telas.has(x), `tela «${x}»`);
+  const O = await import(pathToFileURL(path.join(dir, 'objetos.js')).href);
+  const sana = (partes, tope, que) => {
+    let n = 0;
+    for (const k in partes) if (partes[k]) { const g = partes[k]; n += (g.index ? g.index.count : g.attributes.position.count) / 3; assert.ok(g.attributes.position.array.every(Number.isFinite), `${que}: ${k}`); }
+    assert.ok(n > 100 && n < tope, `${que}: ${n} triángulos`);
+  };
+  for (const [kind, tipo] of [['boot', 'boot'], ['boot', 'chelsea'], ['sneaker', 'sneaker'], ['sneaker', 'hightops'], ['platform', 'platform'], ['platform', 'tallboots']]) for (const lado of [1, -1]) sana(O.zapato(kind, tipo, lado), 14000, tipo);
+  sana(O.mastil((f) => 0.9 - 0.9 * (1 - 2 ** (-f / 12)), 'punto'), 6000, 'mástil');
+});
+
+test('las manos: la palma y los dedos caen en la misma piel, y cada punto sabe a qué huesos sigue', async () => {
+  const { pathToFileURL } = require('node:url');
+  const { creaMano } = await import(pathToFileURL(path.join(__dirname, '../../juegos/hero/js/rock/mano.js')).href);
+  for (const lado of [1, -1]) for (const fem of [false, true]) {
+    const m = creaMano(lado, 1, fem);
+    assert.equal(m.D.length, 5);
+    const revisa = (p, k, que) => {
+      const f = m.funde(...p, k), peso = f.w.mano + f.w.dedos.reduce((a, d) => a + d[2], 0);
+      assert.ok([...f.p, ...f.n, f.costura].every(Number.isFinite), que);
+      assert.ok(Math.abs(peso - 1) < 0.02, `${que}: los pesos suman ${peso}`);
+      assert.ok(Math.hypot(...f.p.map((v, i) => v - p[i])) < 0.03, `${que}: el punto se fue lejos`);
+    };
+    for (let k = 0; k < 5; k++) {
+      const filas = m.filas(k);
+      for (let i = 1; i < filas.length; i++) assert.ok(filas[i] > filas[i - 1], `dedo ${k}: filas en orden`);
+      for (const d of filas) for (let a = 0; a < 6; a++) revisa(m.punto(k, d, a * Math.PI / 3), k, `dedo ${k}`);
+      const u = m.una(k); assert.ok(u.pos.every(Number.isFinite) && Math.max(...u.idx) < u.pos.length / 3, `uña ${k}`);
+    }
+    for (let y = 0; y > -0.09; y -= 0.01) for (let a = 0; a < 8; a++) { const [x, z] = m.borde(y, Math.sin(a * Math.PI / 4), Math.cos(a * Math.PI / 4)); revisa([x, y, z], -1, 'palma'); }
+  }
+});
