@@ -12,8 +12,12 @@
       dice «votó» pero no a quién.
    3. **Recuento**: al cerrarse, cada voto cae como una ficha del color de
       quien votó sobre el retrato votado (o sobre «Saltar»).
-   4. **Expulsión**: el minero baja en el ascensor de carga; la opción
-      «confirmar expulsiones» dice o no si era topo.
+   4. **Expulsión**: la Lombriz Ascensor se traga a quien salió (escena
+      `expulsa`; `nadie` si hubo empate). La opción «confirmar
+      expulsiones» decide si la escena muestra lo que era.
+
+   Lo que alguien escribe en el chat sale también como un globo sobre su
+   retrato durante unos segundos.
 
    Todo lo que decide la reunión sigue en `redTopo` (motor.js): esto solo
    pinta y manda `{t:"vota"}`. El chat es el de la sala (`chat/<pid>`),
@@ -32,8 +36,9 @@ import { ico } from "./topo-iconos.js";
 
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const LLAMADO_MS = 2000;     // el cartel del llamado
-const FICHA_MS = 260;        // entre ficha y ficha del recuento
-const ASCENSOR_MS = 3200;    // desde que se cierra la votación hasta que baja el ascensor
+const FICHA_MS = 150;        // entre ficha y ficha del recuento
+const ESCENA_MS = 2000;      // desde que se cierra la votación hasta que empieza la escena (TP_T.expulsion = 7 s)
+const GLOBO_MS = 6000;       // lo que dura el globo de un mensaje sobre el retrato
 
 export function crearReunion(op) {
   const { uid, pid, host, ahora } = op;
@@ -71,7 +76,7 @@ export function crearReunion(op) {
         </div>
         <footer class="pie"></footer>
       </div>
-      <div class="jg-tp2-reu-ascensor" hidden></div>`;
+      <div class="jg-tp2-reu-escena" hidden></div>`;
     host.appendChild(capa);
     capa.addEventListener("click", alClic);
     capa.querySelector("form.escribe").addEventListener("submit", alEscribir);
@@ -114,14 +119,14 @@ export function crearReunion(op) {
     if (!capa || !est) return;
     const t = Date.now();
     const enReu = est.etapa === "reunion", enExp = est.etapa === "expulsion";
-    const que = enReu ? (t < llamadoHasta ? "llamado" : "mesa") : enExp ? (recuentoDesde && t - recuentoDesde > ASCENSOR_MS ? "ascensor" : "recuento") : "";
-    const L = capa.querySelector(".jg-tp2-reu-llamado"), M = capa.querySelector(".jg-tp2-reu-mesa"), A = capa.querySelector(".jg-tp2-reu-ascensor");
+    const que = enReu ? (t < llamadoHasta ? "llamado" : "mesa") : enExp ? (recuentoDesde && t - recuentoDesde > ESCENA_MS ? "escena" : "recuento") : "";
+    const L = capa.querySelector(".jg-tp2-reu-llamado"), M = capa.querySelector(".jg-tp2-reu-mesa"), A = capa.querySelector(".jg-tp2-reu-escena");
     if (que !== vista) {
       vista = que; firmaMesa = "";
-      L.hidden = que !== "llamado"; M.hidden = !(que === "mesa" || que === "recuento"); A.hidden = que !== "ascensor";
+      L.hidden = que !== "llamado"; M.hidden = !(que === "mesa" || que === "recuento"); A.hidden = que !== "escena";
       capa.dataset.vista = que;
       if (que === "llamado") L.innerHTML = llamadoHtml();
-      if (que === "ascensor") A.innerHTML = ascensorHtml();
+      if (que === "escena") { A.innerHTML = escenaHtml(); escenaDesde = Date.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(cuadro); }
     }
     if (que === "mesa" || que === "recuento") pintaMesa(que === "recuento");
     pintaChat();
@@ -167,14 +172,17 @@ export function crearReunion(op) {
     const cuenta = {};
     if (V) for (const u in V.votos) { const a = V.votos[u] || ""; (cuenta[a] = cuenta[a] || []).push(u); }
     let orden = 0;
+    const globo = {};
+    if (!recuento) for (const m of chat) if (Number.isFinite(m.at) && ahora() - m.at < GLOBO_MS && m.at >= (R ? R.desde : 0)) globo[m.uid] = m.t;
     const fichas = a => (cuenta[a] || []).map(x => `<i class="ficha" style="--c:${color(x)};--d:${(orden++) * FICHA_MS}ms" title="${esc(op.nombre(x))}"></i>`).join("");
     const tarj = est.jugadores.map(j => {
       const u = j.uid, fuera = !!est.fuera[u], m = est.muertos[u], exp = !!(V && V.expulsado === u);
-      /* En el recuento el expulsado aún no es fantasma: baja en el ascensor después. */
+      /* En el recuento el expulsado aún no es fantasma: se lo traga la lombriz después. */
       const vivoJ = (est.vivos[u] || exp) && !fuera;
       const cara = !vivoJ ? "fantasma" : exp ? "triste" : u === cuerpo ? "susto" : "normal";
       const sel = voto === u, ya = votos[u] !== undefined;
       return `<button class="ret ${vivoJ ? "" : "muerto"} ${sel ? "sel" : ""} ${exp ? "exp" : ""} ${u === uid ? "yo" : ""}" data-voto="${esc(u)}" ${!vivoJ || !puedo || u === uid ? "disabled" : ""} style="--c:${color(u)}">
+        ${globo[u] && vivoJ ? `<span class="globo" translate="no">${esc(String(globo[u]).slice(0, 60))}</span>` : ""}
         <span class="foto">${img(u, cara)}</span>
         <span class="nom" translate="no">${esc(u === uid ? "Tú" : j.nombre || "?")}</span>
         <span class="marcas">${u === quien ? `<em class="llamo" title="Llamó a la reunión">${ico("sirena")}</em>` : ""}${!vivoJ ? `<em title="${fuera ? "Se fue" : m && m.como === "expulsado" ? "Expulsado" : "Cayó"}">${ico("fantasma")}</em>` : ""}${!recuento && ya && vivoJ ? `<em class="voto" title="Ya votó">votó</em>` : ""}</span>
@@ -183,7 +191,7 @@ export function crearReunion(op) {
     }).join("");
     const salta = recuento ? `<div class="salta">${ico("flecha")} Saltar / sin votar <span class="fichas">${fichas("")}</span></div>` : "";
     let pie;
-    if (recuento) pie = `<p class="res">${V.expulsado ? `Sale <b translate="no">${esc(op.nombre(V.expulsado))}</b> en el ascensor…` : "Nadie sale: " + (V.salta >= Math.max(0, ...Object.values(V.cuenta)) ? "ganó saltar." : "hubo empate.")}</p>`;
+    if (recuento) pie = `<p class="res">${V.expulsado ? `Sale <b translate="no">${esc(op.nombre(V.expulsado))}</b> de la huerta…` : "Nadie sale: " + (V.salta >= Math.max(0, ...Object.values(V.cuenta)) ? "ganó saltar." : "hubo empate.")}</p>`;
     else if (!op.puedeVotar() && !(op.vivo(uid) && yaVote)) pie = `<p class="tenue">${op.mirando ? "Estás mirando la reunión." : "Los fantasmas no votan ni hablan."}</p>`;
     else if (yaVote) pie = `<p>Votaste${votos[uid] ? ` a <b translate="no">${esc(op.nombre(votos[uid]))}</b>` : " saltar"}. Esperando a los demás…</p>`;
     else pie = `<div class="votar"><button class="btn2 ${voto === "" ? "sel" : ""}" data-voto="" ${puedo ? "" : "disabled"}>Saltar</button>
@@ -217,26 +225,33 @@ export function crearReunion(op) {
     capa.querySelector(".charla").classList.toggle("muda", !puede);
   }
 
-  function ascensorHtml() {
+  /* ---------- la escena de la expulsión ---------- */
+  let escenaDesde = 0, raf = 0;
+  const eraDe = u => { const rol = est.roles[u]; return !op.confirma(p) ? null : rol === "topo" || rol === "tecnico" ? rol : ""; };
+  function textoEra(u) {
+    const era = eraDe(u);
+    return era === null ? "La sala no confirma expulsiones: se sabrá al final." : era === "topo" ? "¡Era un topo!" : era === "tecnico" ? "No era el topo." : "Revisando su sombrero…";
+  }
+  function escenaHtml() {
     const V = est.votaciones[est.votaciones.length - 1];
     if (!V) return "";
-    if (!V.expulsado) return `<div class="nadie"><h2>Nadie sale en el ascensor</h2><p>${V.salta >= Math.max(0, ...Object.values(V.cuenta)) ? "Ganó saltar." : "Hubo empate."}</p></div>`;
-    const u = V.expulsado, rol = est.roles[u], conf = op.confirma(p);
-    const era = !conf ? "La sala no confirma expulsiones: se sabrá al final."
-      : rol === "topo" ? "Era un topo." : rol === "tecnico" ? "No era el topo." : "Revisando su casco…";
-    return `<div class="pozo"><div class="jaula" style="--c:${color(u)}"><span class="foto">${img(u, rol === "topo" && conf ? "topo" : "triste")}</span><i class="reja"></i></div><div class="cable"></div></div>
-      <div class="texto"><h2>${u === uid ? "Te expulsaron" : `<span translate="no">${esc(op.nombre(u))}</span> baja en el ascensor`}</h2>
-      <p class="era ${conf && rol === "topo" ? "topo" : ""}" data-era>${esc(era)}</p></div>`;
+    const u = V.expulsado;
+    return `<canvas></canvas><div class="txt">${u ? `<h2>${u === uid ? "Te tragó la lombriz" : `Chao, <span translate="no">${esc(op.nombre(u))}</span>`}</h2><p class="era" data-era></p>`
+      : `<h2>Nadie sale</h2><p class="era">${V.salta >= Math.max(0, ...Object.values(V.cuenta)) ? "Ganó saltar." : "Hubo empate."}</p>`}</div>`;
   }
-
-  /* El texto de «era / no era» puede llegar tarde (la semilla del expulsado viaja después). */
-  function refrescaEra() {
-    if (!capa || vista !== "ascensor") return;
-    const V = est.votaciones[est.votaciones.length - 1], el = capa.querySelector("[data-era]");
-    if (!V || !V.expulsado || !el || !op.confirma(p)) return;
-    const rol = est.roles[V.expulsado];
-    const txt = rol === "topo" ? "Era un topo." : rol === "tecnico" ? "No era el topo." : "Revisando su casco…";
-    if (el.textContent !== txt) { el.textContent = txt; el.classList.toggle("topo", rol === "topo"); }
+  function cuadro() {
+    if (!capa || vista !== "escena" || muerto) return;
+    raf = requestAnimationFrame(cuadro);
+    const cv = capa.querySelector(".jg-tp2-reu-escena canvas"), V = est.votaciones[est.votaciones.length - 1];
+    if (!cv || !V || !op.elenco) return;
+    const d = Math.min(2, window.devicePixelRatio || 1), w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d), ms = Date.now() - escenaDesde, u = V.expulsado;
+    if (!w || !h) return;
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    const otros = est.jugadores.filter(j => j.uid !== u && est.vivos[j.uid] && !est.fuera[j.uid]).map(j => op.asiento(j.uid) ?? 0);
+    try { op.elenco.escena(cv.getContext("2d"), w, h, ms, u ? { tipo: "expulsa", yo: op.asiento(u) ?? 0, rol: eraDe(u) || null, otros } : { tipo: "nadie", otros }); } catch (e) { console.warn("[topo] escena", e); }
+    /* Lo que era se dice cuando la escena ya lo mostró. La semilla del expulsado puede llegar tarde. */
+    const el = capa.querySelector("[data-era]");
+    if (el && ms > 2100) { const txt = textoEra(u); if (el.textContent !== txt) { el.textContent = txt; el.classList.toggle("topo", eraDe(u) === "topo"); } }
   }
 
   let relojPinta = 0;
@@ -252,11 +267,11 @@ export function crearReunion(op) {
         if (n !== reuN) { reuN = n; voto = null; llamadoHasta = Date.now() + LLAMADO_MS; recuentoDesde = 0; op.sonido("sirena"); }
         if (est.reunion.votos[uid] !== undefined) voto = null;
       } else if (!recuentoDesde) { recuentoDesde = Date.now(); reuN = est.votaciones.length; }
-      if (!relojPinta) relojPinta = setInterval(() => { if (!muerto && est) { pinta(); refrescaEra(); } }, 250);
-      pinta(); refrescaEra();
+      if (!relojPinta) relojPinta = setInterval(() => { if (!muerto && est) pinta(); }, 250);
+      pinta();
     },
     /* ¿Está tapando la escena? (para no pintar diálogos encima). */
     activa: () => !!capa,
-    destruir() { muerto = true; clearInterval(relojPinta); cierra(); }
+    destruir() { muerto = true; clearInterval(relojPinta); cancelAnimationFrame(raf); cierra(); }
   };
 }

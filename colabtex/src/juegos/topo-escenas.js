@@ -143,7 +143,7 @@ export function pintaEscena(E, g, w, h, ms, op) {
     if (m.anim !== "cuerpo" && m.anim !== "cae") { ovalo(g, 1.5, 1, 15, 4.6, 3, 0.04, 10); g.fill(); }
     E.vivo(g, { dir: "s", anim: "quieto", desde: 0, ...m, x: x / z, y: y / z }, ms, "e" + id); g.restore();
   };
-  const F = { tecnico, topo, muerte, expulsa, fin }[op.tipo] || tecnico;
+  const F = { tecnico, topo, muerte, expulsa, nadie, fin }[op.tipo] || tecnico;
   F({ E, g, w, h, s, piso, X, A, ms, op, esc, quien });
   g.restore();
 }
@@ -257,6 +257,22 @@ function expulsa({ E, g, w, h, s, piso, X, A, ms, op, esc, quien }) {
     if (rev && ms > 2050) { const c = tramo(ms, 2050, 2900); quienPlano(E, g, op.yo, 40 + c * 62, -90 - Math.sin(c * Math.PI) * 60 + c * 80, 1.7, c * TAU, ms); }
     /* El sombrero queda arriba, y un «burp». */
     if (ms > 3500 && ms < 4500) { const f = tramo(ms, 3500, 3750); g.save(); g.translate(76, -Math.max(20, alto) - 34); g.scale(rebota(f), rebota(f)); g.rotate(0.12); ovalo(g, 0, 0, 40, 21, 3, 0.05, 14); llena(g, "#fff6e2", 3.4); g.font = "900 19px 'Grandstander','Baloo 2',system-ui,sans-serif"; g.textAlign = "center"; g.fillStyle = TINTA; g.fillText("¡Burp!", 0, 7); g.restore(); }
+  });
+  iris(g, w, h, w / 2, piso - 50 * s, tramo(ms, 0, 350));
+}
+
+/* Nadie sale: la lombriz se asoma, mira a los dos lados y se devuelve con hambre. */
+function nadie({ g, w, h, s, piso, X, A, ms, op, esc, quien }) {
+  fondo(g, w, h, s, piso, "noche");
+  esc(() => {
+    esporas(g, ms, 14, X, A, "#e6c8ff");
+    (op.otros || []).slice(0, 8).forEach((c, i) => { const e = i % 2 ? 1 : -1, k = Math.floor(i / 2), x = e * (104 + k * 38); quien("o" + i, x, -8 + (k % 2) * 8, 1.4, { color: c, dir: ms < 1000 || (ms > 1500 && ms < 3000) ? (e < 0 ? "e" : "o") : "s", anim: ms > 3500 ? "gana" : ms > 700 && ms < 1500 && !k ? "boton" : "quieto", desde: ms > 3500 ? 3500 + i * 60 : ms > 700 && ms < 1500 && !k ? 700 : 0 }); });
+    const kh = rebota(tramo(ms, 350, 750)) * (1 - tramo(ms, 4200, 4550)), alto = -120 + rebota(tramo(ms, 700, 1300)) * 196 - suave(tramo(ms, 3150, 3900)) * 200;
+    hoyo(g, 62, false, kh);
+    g.save(); g.beginPath(); g.rect(-400, -600, 800, 606); g.ellipse(0, 5, 62, 15, 0, 0, Math.PI); g.clip();
+    if (kh > 0.3 && ms > 700) { const mira = ms > 1400 && ms < 3150 ? Math.sin((ms - 1400) / 1750 * TAU) : 0; g.translate(mira * 9, 0); g.rotate(mira * 0.09); lombriz(g, ms, alto, 0, -1, ms > 2700); }
+    g.restore(); hoyo(g, 62, true, kh);
+    if (ms > 2500 && ms < 3500) { const f = rebota(tramo(ms, 2500, 2750)); g.save(); g.translate(82, -Math.max(20, alto) - 44); g.scale(f, f); g.rotate(0.1); ovalo(g, 0, 0, 52, 22, 3, 0.05, 14); llena(g, "#fff6e2", 3.4); g.font = "900 17px 'Grandstander','Baloo 2',system-ui,sans-serif"; g.textAlign = "center"; g.fillStyle = TINTA; g.fillText("¿Y mi cena?", 0, 6); g.restore(); }
   });
   iris(g, w, h, w / 2, piso - 50 * s, tramo(ms, 0, 350));
 }
