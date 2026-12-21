@@ -183,6 +183,45 @@ function muestra(a, k, t, { i, vol = 1, vel = 1 } = {}) {
   return true;
 }
 
+/* Una tira: muchos efectos grabados en un solo mp3 y un mapa que dice dónde
+   empieza cada uno (El Topo, `topo-sonido.js`). Una descarga en vez de
+   cincuenta. Se pide con `cargaTira` al abrir el juego; mientras no llega,
+   `tocaTira` responde false y quien llama cae al sintetizado. */
+const tiras = {};
+export function cargaTira(url) {
+  try {
+    if (tiras[url] !== undefined || typeof fetch !== "function") return;
+    const a = contexto();
+    if (!a) return;
+    tiras[url] = null;
+    fetch(url).then(r => { if (!r.ok) throw new Error(url); return r.arrayBuffer(); })
+      .then(b => new Promise((ok, mal) => a.decodeAudioData(b, ok, mal)))
+      .then(b => { tiras[url] = b; })
+      .catch(() => { delete tiras[url]; });
+  } catch (e) {}
+}
+/* Toca un trozo [desde, cuánto]. Con `bucle`, se repite y devuelve
+   `{ vol(v), para() }` para subirlo, bajarlo y callarlo; sin él, true. */
+export function tocaTira(url, [desde, dura], { vol = 1, vel = 1, pan = 0, en = 0, bucle = false } = {}) {
+  try {
+    const a = fx(), b = tiras[url];
+    if (!a || !b) return false;
+    const s = a.createBufferSource(), g = a.createGain(), t = a.currentTime + en;
+    s.buffer = b; s.playbackRate.value = vel; g.gain.value = bucle ? 0 : vol;
+    let sale = g;
+    if (pan && a.createStereoPanner) { sale = a.createStereoPanner(); sale.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(sale); }
+    s.connect(g); sale.connect(busFx);
+    if (!bucle) { s.start(t, desde, dura); return true; }
+    s.loop = true; s.loopStart = desde; s.loopEnd = desde + dura;
+    s.start(t, desde + Math.random() * dura);
+    g.gain.setTargetAtTime(vol, t, 0.5);
+    return {
+      vol(v) { try { g.gain.setTargetAtTime(v, a.currentTime, 0.35); } catch (e) {} },
+      para() { try { g.gain.setTargetAtTime(0, a.currentTime, 0.12); s.stop(a.currentTime + 0.7); } catch (e) {} }
+    };
+  } catch (e) { return false; }
+}
+
 /* El repertorio. Los nombres dicen qué pasó, no cómo suena: así se
    puede cambiar el timbre de «gana» sin tocar ningún juego. */
 const REPERTORIO = {
@@ -440,6 +479,9 @@ export const CANCIONES = [
   { id: "worms-combate", nombre: "Al ataque", grupo: "De los juegos", desc: "Circuit Breakers · combate", chip: "worms-combate" },
   { id: "midnight", nombre: "Midnight Pulse", grupo: "De los juegos", desc: "Escondite · grabación", url: "juegos/audio/escondite-midnight-pulse.mp3", vol: 1, juegos: ["escondite"] },
   { id: "poker", nombre: "Poker Night", grupo: "De los juegos", desc: "Zane Little · Flip 7, Cacho, UNO, Presidente, Spicy y el Casino", url: POKER.url, fin: POKER.fin, vol: 0.65, juegos: ["flip7", "cacho", "uno", "presidente", "spicy", "casino"] },
+  { id: "topo", nombre: "La Huerta de Abajo", grupo: "De los juegos", desc: "El Topo · silbido de puntillas, Re menor con swing", url: "juegos/topo/audio/partida.mp3", bucle: 82.75862, vol: 0.62, juegos: ["topo"] },
+  { id: "topo-reunion", nombre: "¿Quién fue?", grupo: "De los juegos", desc: "El Topo · la reunión, creada en colaboración con ElevenLabs (Eleven Music)", url: "juegos/topo/audio/reunion.mp3", bucle: 41.37678, vol: 0.6 },
+  { id: "topo-peligro", nombre: "¡Se apagan las luciérnagas!", grupo: "De los juegos", desc: "El Topo · a correr, 152", url: "juegos/topo/audio/peligro.mp3", bucle: 25.26315, vol: 0.55 },
   { id: "sobrecarga", nombre: "Sobrecarga", grupo: "Intensas", desc: "Drum'n'bass de consola · 172 · Yemas", chip: "sobrecarga", juegos: ["yemas"] },
   { id: "tormenta", nombre: "Tormenta", grupo: "Intensas", desc: "Combate final · tambores y sierra", chip: "tormenta" },
   { id: "tetris-batalla", nombre: "Batalla de bloques", grupo: "Intensas", desc: "Tetris · La menor a 168, bombo que bombea", chip: "tetris-batalla", juegos: ["tetris"] },
@@ -473,6 +515,50 @@ const POR_JUEGO = {};
 for (const c of CANCIONES) for (const j of c.juegos || []) POR_JUEGO[j] = c.id;
 export const MODOS_LISTA = { repite: "Repetir", lista: "En orden", mezcla: "Aleatorio" };
 const MIN_LISTA = 75;   // segundos antes de pasar a la siguiente en lista/mezcla
+
+/* Un juego puede tener más de un tema y pedir otro según lo que pasa
+   (`variarMusica`): «callada» es silencio, para que una cortina suene sola. */
+const VARIANTES = { topo: { reunion: "topo-reunion", peligro: "topo-peligro", callada: "" } };
+let variante = "";
+/* Las canciones con `bucle` (segundos que dura la vuelta) no van por <audio>:
+   su `loop` deja un hueco en la costura y un tema con pulso lo delata. Se
+   decodifican y las repite Web Audio con `loopStart`/`loopEnd`. El archivo
+   trae 0,12 s de más a cada lado (COLCHON), así el relleno que agrega el mp3
+   no cae nunca dentro de la vuelta. Al cambiar se cruzan, y `lazoPos`
+   recuerda dónde iba cada una: tras una reunión el tema sigue donde estaba. */
+const COLCHON = 0.12;
+const bucles = {}, lazoPos = {};
+let lazo = null;
+function sueltaLazo() {
+  if (!lazo) return;
+  const { id, src, g, reloj, t0, dura, a } = lazo;
+  clearInterval(reloj);
+  lazoPos[id] = (a.currentTime - t0) % dura;
+  try { g.gain.setTargetAtTime(0, a.currentTime, 0.12); src.stop(a.currentTime + 0.8); } catch (_) {}
+  lazo = null;
+}
+function tocaLazo(c) {
+  const a = contexto();
+  if (!a || (lazo && lazo.id === c.id)) return;
+  const b = bucles[c.id];
+  if (b === undefined) {
+    bucles[c.id] = null;
+    fetch(c.url).then(r => { if (!r.ok) throw new Error(c.url); return r.arrayBuffer(); })
+      .then(x => new Promise((ok, mal) => a.decodeAudioData(x, ok, mal)))
+      .then(x => { bucles[c.id] = x; if (sonando === c.id) sincronizaMusica(); })
+      .catch(() => { delete bucles[c.id]; });
+    return;
+  }
+  if (!b) return;
+  if (!bus) { bus = a.createGain(); bus.connect(a.destination); }
+  bus.gain.value = volumen * GANANCIA;
+  const src = a.createBufferSource(), g = a.createGain(), pos = lazoPos[c.id] || 0;
+  src.buffer = b; src.loop = true; src.loopStart = COLCHON; src.loopEnd = COLCHON + c.bucle;
+  g.gain.value = 0; g.gain.setTargetAtTime(c.vol / GANANCIA, a.currentTime, 0.12);
+  src.connect(g); g.connect(bus);
+  src.start(a.currentTime, COLCHON + pos);
+  lazo = { id: c.id, src, g, a, dura: c.bucle, t0: a.currentTime - pos, reloj: setInterval(() => { if (a.currentTime - inicio >= Math.max(MIN_LISTA, c.bucle)) vuelta(); }, 1000) };
+}
 
 const pistas = {};
 let juego = "", sonando = "", timer = null, desbloqueado = false, rep = null;
@@ -540,7 +626,14 @@ const PROPIAS = new Set(["worms", "hero"]);
 /** `null` = esta pantalla trae su propia música; "" = ninguna en particular. */
 export function ambientar(j) {
   const siguiente = j === null || PROPIAS.has(j) ? null : (j || "");
-  if (juego !== siguiente) { juego = siguiente; ajuste = { tempo: 1, capas: null }; }
+  if (juego !== siguiente) { juego = siguiente; variante = ""; ajuste = { tempo: 1, capas: null }; }
+  sincronizaMusica();
+}
+/** El otro tema del mismo juego («reunion», «peligro»…); "" vuelve al suyo.
+    Si la persona eligió una canción, manda la suya. */
+export function variarMusica(v) {
+  if (variante === (v || "")) return;
+  variante = v || "";
   sincronizaMusica();
 }
 /** Lo que el juego sabe y la música no: lo rápido que va y cuánto falta.
@@ -562,6 +655,7 @@ function aplicaAjuste() {
 }
 export function activarAudio() { const antes = desbloqueado; desbloqueado = true; if (!antes) sincronizaMusica(); }
 function detenerMusica(olvida) {
+  sueltaLazo();
   for (const p of Object.values(pistas)) p.pause();
   clearInterval(timer); timer = null;
   if (rep) {
@@ -573,6 +667,8 @@ function detenerMusica(olvida) {
 function queSuena() {
   if (juego === null) return "";
   if (eleccion !== "auto") return eleccion;
+  const v = VARIANTES[juego];
+  if (v && variante in v) return v[variante];
   return POR_JUEGO[juego] || "";
 }
 /** Al acabar una vuelta: en lista o mezcla, la siguiente. */
@@ -593,6 +689,7 @@ function sincronizaMusica(reinicia) {
   avisa();
   if (!sonando || !musicaOn || cedida || !desbloqueado || document.hidden) { detenerMusica(false); return; }
   const c = POR_ID[sonando];
+  if (c.bucle) { try { tocaLazo(c); } catch (_) {} return; }
   if (c.url) {
     try {
       let p = pistas[sonando];

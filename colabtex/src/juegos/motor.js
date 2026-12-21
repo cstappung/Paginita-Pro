@@ -269,7 +269,7 @@ export const JUEGOS = {
   },
   topo: {
     nombre: "El Topo",
-    lema: "Recorre la planta a oscuras haciendo tus tareas mientras un topo ataca, se esconde en sus túneles y sabotea",
+    lema: "Recorre la huerta a oscuras haciendo tus tareas mientras un topo ataca, se esconde en sus túneles y sabotea",
     color: "#1f9e74",
     minimo: 4,
     cupo: 10,
@@ -9113,7 +9113,7 @@ export function redBasta(p, js = jugadoresDe(p), listos = true) {
 }
 
 /* ============================================================
-   El Topo — deducción social en tiempo real en la Planta Madriguera
+   El Topo — deducción social en tiempo real en la Huerta de Abajo
 
    Un mapa que se recorre caminando (`topo-mapa.js`, `topo.js`): cada
    uno mueve a su minero con el teclado o el joystick, ve hasta donde
@@ -9345,7 +9345,7 @@ export function redTopo(p, js = jugadoresDe(p), listos = true) {
     progreso: 0, total: 0, toposVivos: null, censo: null, censos: [], cuerpos: [], tramo: null, tramos: [],
     reunion: null, votaciones: [], expulsion: null, sabotaje: null, finSab: 0, botones: {},
     reparto: null, semillas: {}, roles: {}, ganador: "", motivo: "",
-    nombresEq: { topos: "Topo", tecnicos: "Técnico" }
+    nombresEq: { topos: "Topo", tecnicos: "Champi" }
   };
   for (const u of ids) base.vivos[u] = true;
   if (!listos) return base;
