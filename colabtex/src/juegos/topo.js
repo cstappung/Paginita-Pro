@@ -63,8 +63,8 @@ const QUE = {
   espera: "atacó sin respetar la espera entre ataques", cae: "mintió sobre quién lo atacó"
 };
 const MOTIVO = {
-  tareas: "Se completaron todas las tareas de la planta.",
-  limpio: "No queda ningún topo en la planta.",
+  tareas: "Se completaron todas las tareas de la huerta.",
+  limpio: "No queda ningún topo en la huerta.",
   mayoria: "Los topos igualaron a los técnicos que quedaban.",
   generador: "Nadie reparó el generador a tiempo: se fundió.",
   abandono: "Los demás se fueron.",
@@ -308,7 +308,7 @@ export function crearTopo(ctx) {
     cargaHechas();
     host.innerHTML = `<div class="jg-tp2">
       <p class="jg-yemas-aviso jg-yemas-red jg-tp2-red" role="status" hidden></p>
-      <div class="jg-tp2-escena" tabindex="0" aria-label="La planta: muévete con WASD o las flechas">
+      <div class="jg-tp2-escena" tabindex="0" aria-label="La huerta: muévete con WASD o las flechas">
         <canvas class="jg-tp2-lienzo"></canvas>
         <div class="jg-tp2-hud">
           <div class="jg-tp2-arriba">
@@ -666,7 +666,7 @@ export function crearTopo(ctx) {
   }
   function abreConfirmaBoton() {
     abreDialogo("boton", `<div class="jg-tp2-dialogo alerta"><h3>${ico("sirena")} ¿Llamar a reunión?</h3>
-      <p>Todos vuelven al Comedor a discutir y votar. <b>Solo tienes una por partida.</b></p>
+      <p>Todos vuelven a la Gran Sopa a discutir y votar. <b>Solo tienes una por partida.</b></p>
       <div class="jg-tp2-si-no"><button class="btn rojo" data-llama>Llamar a reunión</button><button class="btn2" data-cierra>Todavía no</button></div></div>`);
   }
   function cierraCapa() {
@@ -954,7 +954,7 @@ export function crearTopo(ctx) {
     teclas.clear();
     const capa = document.createElement("div");
     capa.className = "jg-tp2-camaras";
-    capa.innerHTML = `<div class="marco"><div class="cab">${ico("camara")}<b>Cámaras de la planta</b><span class="rec">● EN VIVO</span><button class="btn2" data-cierra-cam>Salir</button></div>
+    capa.innerHTML = `<div class="marco"><div class="cab">${ico("camara")}<b>Ojos de la Raíz Vigía</b><span class="rec">● EN VIVO</span><button class="btn2" data-cierra-cam>Salir</button></div>
       <div class="monitores">${TP_MAPA.camaras.map((c, i) => `<figure><canvas data-cam="${i}"></canvas><figcaption>${esc(c.n)}</figcaption></figure>`).join("")}</div></div>`;
     escena.appendChild(capa);
     const lienzos = [...capa.querySelectorAll("canvas")];
@@ -1072,7 +1072,7 @@ export function crearTopo(ctx) {
     const rol = miRol(), enJuego = juego() && est.etapa === "juego" && !!rol;
     if (sinRadio()) {
       const sig = enJuego && vivo() ? siguiente(t) : null;
-      pon("tareas", `<div class="jg-tp2-card sinradio"><div class="jg-tp2-planta"><span class="etq">Planta</span><div class="jg-tp2-barra estatica"></div><b>??</b></div>
+      pon("tareas", `<div class="jg-tp2-card sinradio"><div class="jg-tp2-planta"><span class="etq">Huerta</span><div class="jg-tp2-barra estatica"></div><b>??</b></div>
         <div class="jg-tp2-sig sab">${sig ? `<i class="jg-tp2-rumbo" data-rumbo>${ico("flecha")}</i>` : ico("radio")}<span>Sin radio: no ves tus tareas</span>${sig ? "<em data-sigd></em>" : ""}</div></div>`);
       const z = zona("tareas");
       if (z && sig) {
@@ -1100,7 +1100,7 @@ export function crearTopo(ctx) {
     } else if (enJuego && !topo && misTareas().length && !pendientes().length) sigHtml = `<div class="jg-tp2-sig listo">${ico("ok")}<span>Hiciste todas tus tareas</span></div>`;
     const abierta = firmas.listaAbierta ?? (typeof innerWidth === "number" && innerWidth > 700 && innerHeight > 500);
     pon("tareas", `<div class="jg-tp2-card${est.sabotaje && est.sabotaje.tipo === "luces" ? " oscura" : ""}">
-      <div class="jg-tp2-planta" title="Tareas de toda la planta (se actualiza cada pocos segundos)"><span class="etq">Planta</span><div class="jg-tp2-barra"><span style="width:${pct}%"></span></div><b>${pct}%</b></div>
+      <div class="jg-tp2-planta" title="Tareas de toda la huerta (se actualiza cada pocos segundos)"><span class="etq">Huerta</span><div class="jg-tp2-barra"><span style="width:${pct}%"></span></div><b>${pct}%</b></div>
       ${sigHtml}
       ${lista ? `<details class="jg-tp2-lista" ${abierta ? "open" : ""}><summary>${topo ? "Tareas para fingir" : "Tus tareas"} <small>${misTareas().filter(i => hechas.has(i)).length}/${misTareas().length}</small></summary><ul>${lista}</ul></details>` : ""}
     </div>`);
@@ -1131,7 +1131,7 @@ export function crearTopo(ctx) {
     const B = est && est.etapa === "juego" ? est.sabotaje : null;
     if (!B) { pon("alerta", pidoSab && juego() ? `<div class="jg-tp2-pill topo">${ico("sabotaje")}Sabotaje en camino…</div>` : ""); return; }
     if (B.tipo === "luces") pon("alerta", `<div class="jg-tp2-pill alerta">${ico("foco")}Apagón · arreglen el ${esc(TP_MAPA.luces.n)}</div>`);
-    else if (B.tipo === "radio") pon("alerta", `<div class="jg-tp2-pill alerta">${ico("radio")}Radio cortada · arréglenla en la Sala de Control</div>`);
+    else if (B.tipo === "radio") pon("alerta", `<div class="jg-tp2-pill alerta">${ico("radio")}Radio cortada · arréglenla en la Raíz Vigía</div>`);
     else if (B.tipo === "derrumbe") {
       const s = Math.max(0, Math.ceil((B.hasta - ahora()) / 1000));
       pon("alerta", `<div class="jg-tp2-pill alerta">${ico("derrumbe")}Derrumbe ${esc(nombrePuerta(puertaDe(B)))} · <b class="seg">${s} s</b></div>`);
@@ -1255,7 +1255,7 @@ export function crearTopo(ctx) {
       automatismos();
       /* Un sabotaje pedido que el censo no aceptó (aún no se podía, o hubo reunión). */
       if (pidoSab && (est.sabotaje || (pidoSabF && est.censos.length && est.censos[est.censos.length - 1].f === pidoSabF))) {
-        if (!est.sabotaje) toast("La planta no se dejó sabotear todavía.");
+        if (!est.sabotaje) toast("La huerta no se dejó sabotear todavía.");
         pidoSab = ""; pidoSabF = "";
       }
       if (est.sabotaje && est.sabotaje.tipo === "gen" && est.etapa === "juego" && !document.hidden && Date.now() - avisoSab > 1800) { avisoSab = Date.now(); suena("turno"); }

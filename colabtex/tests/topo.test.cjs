@@ -361,7 +361,7 @@ test('opciones de sala: tareas, espera entre ataques, votación y confirmar', ()
 /* ---------- Personajes (topo-personajes.js) ----------
    Sin navegador: un lienzo de mentira que acepta cualquier trazo y cuenta los drawImage. */
 function cargaElenco(){
- const src=(fs.readFileSync('src/juegos/topo-estilo.js','utf8')+'\n'+fs.readFileSync('src/juegos/topo-personajes.js','utf8').replace(/^import [\s\S]*?;$/m,'const P=TP_PALETA;')).replace(/\bexport\s+/g,'');
+ const src=(fs.readFileSync('src/juegos/topo-estilo.js','utf8')+'\n'+fs.readFileSync('src/juegos/topo-mano.js','utf8')+'\n'+fs.readFileSync('src/juegos/topo-personajes.js','utf8').replace(/^import [^;]*;$/gm,'').replace(/^/,'const P=TP_PALETA;\n')).replace(/\bexport\s+/g,'');
  const cuenta={draw:0,lienzos:[]};
  const ctx2d=()=>{const base={getTransform:()=>({a:2.5,b:0}),measureText:()=>({width:30}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}}),drawImage(){cuenta.draw++;},setLineDash(){}};
   return new Proxy(base,{get:(o,k)=>k in o?o[k]:(typeof k==='string'&&/^[a-z]/.test(k)&&!['fillStyle','strokeStyle','lineWidth','globalAlpha','font','textAlign','textBaseline','lineCap','lineJoin','shadowColor','shadowBlur','globalCompositeOperation','lineDashOffset'].includes(k)?()=>{}:o[k]),set:(o,k,v)=>{o[k]=v;return true;}});};

@@ -33,6 +33,8 @@
    ============================================================ */
 import { TP_TILE, pxTp } from "./topo-mapa.js";
 import { TP_LETRA, TP_PALETA as P } from "./topo-estilo.js";
+import { TINTA, granoPapel, linea, tinta, ovalo } from "./topo-mano.js";
+import { H, PISO_HUERTA, pisoHuerta, pasilloHuerta, rocaHuerta, caraHuerta, bordeHuerta, DIBUJO_HUERTA, animaHuerta, linterna, rabanito, aparatoH, hoyo, adornosHuerta } from "./topo-huerta.js";
 
 const T = TP_TILE;
 const TROZO = 12;            // casillas por lado de cada trozo horneado
@@ -49,8 +51,8 @@ const azar = (i, j, s = 0) => { let h = (i * 374761393 + j * 668265263 + s * 214
 const lienzo = (w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
 
 /* Los suelos: el color base de cada piso, al que se mezcla el tinte de la sala. */
-const PISO = { baldosa: "#5b6466", madera: P.tabla, metal: "#4a535a", tierra: P.tierra };
-const PASILLO = "#3a342d";
+const PISO = PISO_HUERTA;
+const PASILLO = H.camino;
 
 export function crearEscenario(planta, { dpr = 1 } = {}) {
   const M = planta;
@@ -63,7 +65,7 @@ export function crearEscenario(planta, { dpr = 1 } = {}) {
     salaIdx[j * M.w + i] = M.salas.findIndex(s => i >= s.x && i < s.x + s.w && j >= s.y && j < s.y + s.h);
   }
   const salaDe = (i, j) => (i < 0 || j < 0 || i >= M.w || j >= M.h) ? -1 : salaIdx[j * M.w + i];
-  const colorSuelo = M.salas.map(s => mezcla(PISO[s.piso] || PISO.baldosa, s.color || P.roca2, 0.35));
+  const colorSuelo = M.salas.map(s => mezcla(PISO[s.piso] || PISO.tierra, s.color || P.roca2, 0.18));
 
   /* Lámparas del techo: una rejilla holgada dentro de cada sala, solo sobre suelo. */
   const lamparas = [];
@@ -78,7 +80,7 @@ export function crearEscenario(planta, { dpr = 1 } = {}) {
   /* Las vigas de la galería: cada cuatro filas, de pared a pared. */
   const vigas = [];
   M.salas.forEach((s, k) => {
-    if (s.piso !== "tierra") return;
+    if (s.id !== "galeria") return;
     for (let j = s.y + 2; j < s.y + s.h - 1; j += 4) {
       let i0 = -1;
       for (let i = s.x; i <= s.x + s.w; i++) {
@@ -89,144 +91,73 @@ export function crearEscenario(planta, { dpr = 1 } = {}) {
     }
   });
 
+  /* Casillas donde un adorno del suelo no queda tapado: sin mueble, sin tarea, lejos del letrero. */
+  const ocupada = new Uint8Array(M.w * M.h);
+  const marca = (x, y, w, h) => { for (let j = Math.floor(y); j < Math.ceil(y + h); j++) for (let i = Math.floor(x); i < Math.ceil(x + w); i++) if (i >= 0 && j >= 0 && i < M.w && j < M.h) ocupada[j * M.w + i] = 1; };
+  for (const m of M.objetos) marca(m.x - 0.6, m.y - (m.alto || 0) * 0.6 - 0.3, m.w + 1.2, m.h + (m.alto || 0) * 0.6 + 1);
+  for (const e of [...M.estaciones, M.luces, M.radio, M.vigilancia, ...(M.paneles || []), ...M.tuneles, ...(M.camaras || [])]) if (e) marca(e.x - 1, e.y - 1, 2, 2);
+  for (const sl of M.salas) marca(sl.x + sl.w / 2 - 3, sl.y + sl.h - 1.3, 6, 1.3);
+  const libreAdorno = (i, j) => celda(i, j) === "." && !ocupada[j * M.w + i];
+
   /* ================= el horneado de los trozos ================= */
   function pintaLoseta(g, i, j) {
     const c = celda(i, j), k = salaDe(i, j), x = i * T, y = j * T;
-    if (k >= 0) {
-      const s = M.salas[k], base = colorSuelo[k], r = azar(i, j);
-      g.fillStyle = base; g.fillRect(x, y, T, T);
-      if (s.piso === "baldosa") {
-        g.fillStyle = (i + j) % 2 ? "rgba(255,255,255,0.035)" : "rgba(0,0,0,0.05)"; g.fillRect(x, y, T, T);
-        g.fillStyle = "rgba(0,0,0,0.22)"; g.fillRect(x, y, T, 1.5); g.fillRect(x, y, 1.5, T);
-        g.fillStyle = "rgba(255,255,255,0.06)"; g.fillRect(x + 1.5, y + 1.5, T - 3, 1);
-        if (r < 0.12) { g.fillStyle = "rgba(0,0,0,0.12)"; g.beginPath(); g.arc(x + 8 + r * 120, y + 10 + r * 60, 3 + r * 10, 0, 7); g.fill(); }
-      } else if (s.piso === "madera") {
-        for (let b = 0; b < 4; b++) {
-          const yy = y + b * T / 4, off = (azar(j * 4 + b, 7) * T) | 0;
-          g.fillStyle = `rgba(0,0,0,${0.03 + azar(i, j * 4 + b) * 0.08})`; g.fillRect(x, yy, T, T / 4);
-          g.fillStyle = "rgba(0,0,0,0.28)"; g.fillRect(x, yy, T, 1);
-          if ((i * T + off) % (T * 3) < T) g.fillRect(x + ((i * T + off) % T), yy, 1.2, T / 4);
-          g.fillStyle = "rgba(255,230,190,0.05)"; g.fillRect(x, yy + 1, T, 1);
-        }
-      } else if (s.piso === "metal") {
-        g.fillStyle = "rgba(0,0,0,0.25)"; g.fillRect(x, y, T, 1.2); g.fillRect(x, y, 1.2, T);
-        g.fillStyle = "rgba(255,255,255,0.07)"; g.fillRect(x + 1.2, y + 1.2, T - 2.4, 1);
-        /* Chapa de diamantes. */
-        g.fillStyle = "rgba(255,255,255,0.06)";
-        for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) {
-          const cx = x + 4 + a * 8 + (b % 2) * 4, cy = y + 4 + b * 8;
-          g.save(); g.translate(cx, cy); g.rotate((a + b) % 2 ? 0.8 : -0.8); g.fillRect(-2.5, -0.8, 5, 1.6); g.restore();
-        }
-        g.fillStyle = "rgba(0,0,0,0.35)";
-        for (const [a, b] of [[3, 3], [T - 3, 3], [3, T - 3], [T - 3, T - 3]]) { g.beginPath(); g.arc(x + a, y + b, 1.2, 0, 7); g.fill(); }
-      } else {
-        /* Tierra: manchas y piedritas. */
-        for (let n = 0; n < 5; n++) {
-          const a = azar(i, j, n), b = azar(j, i, n + 9);
-          g.fillStyle = n % 2 ? "rgba(0,0,0,0.13)" : "rgba(255,220,170,0.06)";
-          g.beginPath(); g.ellipse(x + a * T, y + b * T, 3 + a * 6, 2 + b * 4, a * 3, 0, 7); g.fill();
-        }
-        if (r < 0.35) { g.fillStyle = tono(P.tierra, 0.25); g.beginPath(); g.ellipse(x + 6 + r * 50, y + 20, 2.6, 1.8, 0, 0, 7); g.fill(); g.fillStyle = "rgba(0,0,0,0.35)"; g.fillRect(x + 4 + r * 50, y + 21.5, 5, 1); }
-      }
-      return;
-    }
-    /* Pasillo, puerta de derrumbe o tierra fuera de sala: concreto. */
-    g.fillStyle = c === "~" ? P.tierra : PASILLO; g.fillRect(x, y, T, T);
-    g.fillStyle = `rgba(0,0,0,${0.04 + azar(i, j) * 0.07})`; g.fillRect(x, y, T, T);
-    if ((i + j) % 2 === 0) { g.fillStyle = "rgba(0,0,0,0.18)"; g.fillRect(x, y, T, 1); g.fillRect(x, y, 1, T); }
-    /* Bordes amarillos junto a la pared. */
-    g.fillStyle = tono(P.lampara, -0.25, 0.55);
-    if (!suelo0(i - 1, j)) g.fillRect(x + 3, y, 2.5, T);
-    if (!suelo0(i + 1, j)) g.fillRect(x + T - 5.5, y, 2.5, T);
-    if (!suelo0(i, j - 1)) g.fillRect(x, y + 3, T, 2.5);
-    if (!suelo0(i, j + 1)) g.fillRect(x, y + T - 5.5, T, 2.5);
+    if (k >= 0) { pisoHuerta(g, M.salas[k].piso, i, j, x, y, T, colorSuelo[k]); return; }
+    /* Pasillo: camino de tierra apisonada; «~» es tierra suelta. */
+    if (c === "~") { pisoHuerta(g, "tierra", i, j, x, y, T, PISO.tierra); return; }
+    pasilloHuerta(g, i, j, x, y, T, suelo0);
     if (c === "D") {
-      /* Puerta de derrumbe: franjas de peligro y la viga de entibado. */
+      /* Puerta de derrumbe: un arco de ramitas atadas, cruzado en el suelo. */
       g.save(); g.beginPath(); g.rect(x, y, T, T); g.clip();
-      g.fillStyle = tono(P.lampara, -0.15, 0.35);
-      for (let d = -T; d < T * 2; d += 10) { g.beginPath(); g.moveTo(x + d, y); g.lineTo(x + d + 5, y); g.lineTo(x + d + 5 - T, y + T); g.lineTo(x + d - T, y + T); g.fill(); }
+      g.strokeStyle = "rgba(110,70,38,0.55)"; g.lineWidth = 2.4; g.lineCap = "round";
+      for (let d = -T; d < T * 2; d += 11) { linea(g, x + d, y, x + d - T, y + T, i * 31 + j + d, 0.1); g.stroke(); }
       g.restore();
     }
   }
-  function pintaRoca(g, i, j) {
-    const x = i * T, y = j * T;
-    g.fillStyle = P.roca; g.fillRect(x, y, T, T);
-    for (let n = 0; n < 3; n++) {
-      const a = azar(i, j, n + 3), b = azar(j, i, n + 5);
-      if (a < 0.45) { g.fillStyle = n % 2 ? "rgba(255,240,220,0.025)" : "rgba(0,0,0,0.25)"; g.beginPath(); g.ellipse(x + a * 2 * T, y + b * T, 5 + b * 7, 3 + a * 4, a * 4, 0, 7); g.fill(); }
-    }
-  }
-  /* La pared que mira al sur: una cara de piedra con remate y la sombra en el suelo. */
+  function pintaRoca(g, i, j) { rocaHuerta(g, i, j, i * T, j * T, T); }
+  /* La pared que mira al sur: un corte de tierra con pasto arriba. */
   function pintaCara(g, i, j) {
-    const x = i * T, y = j * T, top = y + T - CARA;
-    const k = salaDe(i, j + 1), metal = k >= 0 && M.salas[k].piso === "metal", tierra = k >= 0 && M.salas[k].piso === "tierra";
-    const base = tierra ? tono(P.tierra, -0.35) : metal ? tono(P.metal, -0.45) : P.roca2;
-    const gr = g.createLinearGradient(0, top, 0, y + T);
-    gr.addColorStop(0, tono(base.startsWith("#") ? base : P.roca2, 0.1)); gr.addColorStop(1, base.startsWith("#") ? base : P.roca2);
-    g.fillStyle = base; g.fillRect(x, top, T, CARA);
-    g.fillStyle = "rgba(255,240,220,0.05)"; g.fillRect(x, top, T, CARA * 0.45);
-    if (metal) {
-      g.fillStyle = "rgba(0,0,0,0.3)"; g.fillRect(x + T - 1.5, top, 1.5, CARA);
-      g.fillStyle = "rgba(255,255,255,0.06)"; g.fillRect(x, top + CARA * 0.5, T, 1.2);
-      g.fillStyle = "rgba(0,0,0,0.35)"; for (const yy of [top + 4, y + T - 5]) for (const xx of [x + 4, x + T - 5]) { g.beginPath(); g.arc(xx, yy, 1.2, 0, 7); g.fill(); }
-    } else {
-      /* Bloques de piedra con junta. */
-      g.fillStyle = "rgba(0,0,0,0.35)";
-      const filas = 3, hb = CARA / filas;
-      for (let f = 0; f < filas; f++) {
-        g.fillRect(x, top + f * hb, T, 1);
-        const off = (f + i) % 2 ? T / 2 : 0;
-        g.fillRect(x + off, top + f * hb, 1.2, hb);
-      }
-      g.fillStyle = "rgba(255,240,220,0.05)";
-      for (let f = 0; f < filas; f++) g.fillRect(x, top + f * hb + 1, T, 1);
-    }
-    /* Remate de arriba y pie oscuro. */
-    g.fillStyle = tono(P.roca2, 0.22); g.fillRect(x, top - 2.5, T, 3);
-    g.fillStyle = P.borde; g.fillRect(x, top - 3.5, T, 1.2); g.fillRect(x, y + T - 1.5, T, 1.5);
-    /* Sombra sobre el suelo de abajo. */
-    const sg = g.createLinearGradient(0, y + T, 0, y + T + 12);
-    sg.addColorStop(0, "rgba(0,0,0,0.45)"); sg.addColorStop(1, "rgba(0,0,0,0)");
-    g.fillStyle = sg; g.fillRect(x, y + T, T, 12);
+    const k = salaDe(i, j + 1);
+    caraHuerta(g, i, j, i * T, j * T, T, CARA, k >= 0 ? M.salas[k].piso : "tierra", k >= 0 ? M.salas[k].id : "");
   }
-  /* Bordes de la roca junto al suelo (los lados y el sur): un remate fino. */
-  function pintaBordes(g, i, j) {
-    const x = i * T, y = j * T;
-    g.fillStyle = tono(P.roca2, 0.15);
-    if (suelo0(i, j - 1)) { g.fillRect(x, y, T, 4); g.fillStyle = P.borde; g.fillRect(x, y + 4, T, 1.5); g.fillStyle = tono(P.roca2, 0.15); }
-    if (suelo0(i - 1, j)) { g.fillRect(x, y, 3, T); }
-    if (suelo0(i + 1, j)) { g.fillRect(x + T - 3, y, 3, T); }
-    g.fillStyle = "rgba(0,0,0,0.3)";
-    if (suelo0(i - 1, j)) g.fillRect(x - 4, y + (suelo0(i - 1, j - 1) ? 0 : T), 4, suelo0(i - 1, j - 1) ? T : 0);
-    if (suelo0(i + 1, j)) g.fillRect(x + T, y, 4, T);
-  }
+  function pintaBordes(g, i, j) { bordeHuerta(g, i * T, j * T, T, suelo0(i, j - 1), suelo0(i - 1, j), suelo0(i + 1, j)); }
   function pintaDecorados(g, x0, y0, x1, y1) {
     /* Rieles de la galería. */
     for (const m of M.objetos) if (m.tipo === "rieles") {
       const ax = m.x * T, ay = m.y * T, w = m.w * T, h = m.h * T;
       if (ax > x1 || ax + w < x0 || ay > y1 || ay + h < y0) continue;
-      for (let yy = ay + 4; yy < ay + h; yy += 11) { g.fillStyle = tono(P.tabla, -0.35); g.fillRect(ax - 3, yy, w + 6, 5); g.fillStyle = "rgba(0,0,0,0.3)"; g.fillRect(ax - 3, yy + 4, w + 6, 1); }
-      for (const xx of [ax + 5, ax + w - 8]) { g.fillStyle = P.borde; g.fillRect(xx - 0.5, ay, 4, h); g.fillStyle = tono(P.metal, 0.35); g.fillRect(xx, ay, 3, h); g.fillStyle = "rgba(255,255,255,0.35)"; g.fillRect(xx, ay, 1, h); }
+      /* Durmientes de palitos y dos rieles de raíz. */
+      for (let yy = ay + 4; yy < ay + h; yy += 11) { g.fillStyle = H.madera; g.beginPath(); g.roundRect(ax - 3, yy, w + 6, 5, 2); g.fill(); tinta(g, 1.1, 0.7); }
+      for (const xx of [ax + 5, ax + w - 8]) { g.strokeStyle = TINTA; g.lineWidth = 5; linea(g, xx + 1.5, ay, xx + 1.5, ay + h, xx, 0.01); g.stroke(); g.strokeStyle = H.tierraCla; g.lineWidth = 3; g.stroke(); }
     }
     /* Marcas en el suelo de algunas salas. */
-    const zona = (x, y, w, h) => {
-      g.save(); g.beginPath(); g.rect(x, y, w, h); g.rect(x + 5, y + 5, w - 10, h - 10); g.clip("evenodd");
-      g.fillStyle = P.borde; g.fillRect(x, y, w, h);
-      g.fillStyle = tono(P.lampara, -0.1, 0.75);
-      for (let d = -h; d < w + h; d += 12) { g.beginPath(); g.moveTo(x + d, y); g.lineTo(x + d + 6, y); g.lineTo(x + d + 6 - h, y + h); g.lineTo(x + d - h, y + h); g.fill(); }
-      g.restore();
+    /* Cositas sueltas en el suelo de cada sala (hojas, migas, hongitos…). */
+    for (const sl of M.salas) {
+      if ((sl.x + sl.w) * T < x0 - T || sl.x * T > x1 + T || (sl.y + sl.h) * T < y0 - T || sl.y * T > y1 + T) continue;
+      adornosHuerta(g, sl, T, libreAdorno);
+    }
+    /* Un anillo de piedritas alrededor de lo que zumba o se mueve. */
+    const zona = (x, y, w, h, sem) => {
+      const n = Math.round((w + h) / 9);
+      for (let q = 0; q < n; q++) {
+        const f = q / n, an = f * Math.PI * 2;
+        const px = x + w / 2 + Math.cos(an) * (w / 2 + 2), py = y + h / 2 + Math.sin(an) * (h / 2 + 2);
+        ovalo(g, px, py, 4.2, 3, sem + q, 0.2, 7); g.fillStyle = q % 3 ? "#c9bca0" : "#a59f8a"; g.fill(); tinta(g, 0.9, 0.7);
+      }
     };
     for (const m of M.objetos) {
-      if (["generador", "transformador", "jaula", "trituradora"].includes(m.tipo)) zona(m.x * T - 10, m.y * T - 10, m.w * T + 20, m.h * T + 20);
+      if (["generador", "transformador", "jaula", "trituradora"].includes(m.tipo)) zona(m.x * T - 10, m.y * T - 10, m.w * T + 20, m.h * T + 20, m.x * 7 + m.y);
       if (m.tipo === "mesa") {
-        /* Alfombra bajo la mesa del Comedor. */
+        /* Una alfombra tejida de hojas bajo la mesa de La Gran Sopa. */
         const ax = m.x * T - 26, ay = m.y * T - 40, w = m.w * T + 52, h = m.h * T + 80;
-        g.fillStyle = tono(P.peligro, -0.55, 0.55); g.beginPath(); g.roundRect(ax, ay, w, h, 10); g.fill();
-        g.strokeStyle = tono(P.lampara, -0.3, 0.45); g.lineWidth = 2; g.beginPath(); g.roundRect(ax + 6, ay + 6, w - 12, h - 12, 7); g.stroke();
+        ovalo(g, ax + w / 2, ay + h / 2, w / 2, h / 2, 41, 0.03, 18); g.fillStyle = "#4e8a34"; g.fill(); tinta(g, 2.2);
+        ovalo(g, ax + w / 2, ay + h / 2, w / 2 - 10, h / 2 - 10, 42, 0.03, 18); g.strokeStyle = "#8fcf5a"; g.lineWidth = 2.5; g.setLineDash([9, 6]); g.stroke(); g.setLineDash([]);
       }
       if (m.tipo === "camilla") {
+        /* Charquito de barro con burbujas pintadas. */
         const c = { x: (m.x + m.w + 1.6) * T, y: (m.y + m.h / 2) * T };
-        g.fillStyle = "rgba(255,255,255,0.08)"; g.fillRect(c.x - 9, c.y - 3, 18, 6); g.fillRect(c.x - 3, c.y - 9, 6, 18);
+        ovalo(g, c.x, c.y, 14, 8, 43, 0.12, 10); g.fillStyle = "#5a3a22"; g.fill(); tinta(g, 1.2, 0.6);
+        g.fillStyle = "rgba(255,230,200,0.3)"; g.beginPath(); g.arc(c.x - 4, c.y - 2, 2, 0, 7); g.arc(c.x + 5, c.y + 1, 1.4, 0, 7); g.fill();
       }
     }
     /* El nombre de cada sala, pintado en el suelo como un letrero de plantilla. */
@@ -234,9 +165,13 @@ export function crearEscenario(planta, { dpr = 1 } = {}) {
     for (const s of M.salas) {
       const cx = (s.x + s.w / 2) * T, cy = (s.y + s.h - 0.75) * T;
       if (cx < x0 - 300 || cx > x1 + 300 || cy < y0 - 40 || cy > y1 + 40) continue;
-      g.font = "900 14px " + TP_LETRA;
-      g.fillStyle = "rgba(0,0,0,0.3)"; g.fillText(s.n.toUpperCase().split("").join(" "), cx + 1, cy + 1);
-      g.fillStyle = "rgba(255,240,220,0.16)"; g.fillText(s.n.toUpperCase().split("").join(" "), cx, cy);
+      /* Un letrero de tabla clavado en el suelo, con letra de tiza. */
+      g.font = "900 13px " + TP_LETRA;
+      const ancho = g.measureText(s.n).width + 22;
+      g.fillStyle = "rgba(25,10,0,0.3)"; g.beginPath(); g.roundRect(cx - ancho / 2 + 3, cy - 9, ancho, 20, 5); g.fill();
+      g.fillStyle = H.madera; g.beginPath(); g.roundRect(cx - ancho / 2, cy - 12, ancho, 20, 5); g.fill(); tinta(g, 1.8);
+      g.fillStyle = "rgba(255,255,255,0.18)"; g.fillRect(cx - ancho / 2 + 5, cy - 10, ancho - 10, 1.5);
+      g.fillStyle = H.crema; g.fillText(s.n, cx, cy - 1.5);
     }
   }
   function pintaCharcosDeLuz(g, x0, y0, x1, y1) {
@@ -254,11 +189,15 @@ export function crearEscenario(planta, { dpr = 1 } = {}) {
     const c = lienzo(L * k, L * k), g = c.getContext("2d");
     g.setTransform(k, 0, 0, k, -x0 * k, -y0 * k);
     const i0 = ci * TROZO - 1, j0 = cj * TROZO - 1, i1 = i0 + TROZO + 2, j1 = j0 + TROZO + 2;
+    g.fillStyle = H.tierraOsc; g.fillRect(x0 - T, y0 - T, L + 2 * T, L + 2 * T);   // sin costuras entre casillas
     for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) suelo0(i, j) ? pintaLoseta(g, i, j) : pintaRoca(g, i, j);
     pintaDecorados(g, x0, y0, x0 + L, y0 + L);
     pintaCharcosDeLuz(g, x0, y0, x0 + L, y0 + L);
     for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) if (!suelo0(i, j)) pintaBordes(g, i, j);
     for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) if (!suelo0(i, j) && suelo0(i, j + 1)) pintaCara(g, i, j);
+    /* Grano de papel encima de todo: le quita lo «de computador». */
+    const gp = granoPapel(lienzo);
+    if (gp) { g.save(); g.globalCompositeOperation = "multiply"; g.globalAlpha = 0.55; g.fillStyle = g.createPattern(gp, "repeat"); g.fillRect(x0, y0, L, L); g.restore(); }
     return c;
   }
   const trozos = new Map();   // "ci,cj" → { c, k, uso }
@@ -515,7 +454,7 @@ export function crearEscenario(planta, { dpr = 1 } = {}) {
     const bx = x - 14, by = y - a - 48, bw = w + 28, bh = h + a + 62;
     const c = lienzo(bw * k, bh * k), g = c.getContext("2d");
     g.setTransform(k, 0, 0, k, -bx * k, -by * k);
-    (DIBUJO[m.tipo] || ((gg, ...q) => caja(gg, ...q, tono(P.metal, -0.1), tono(P.metal, -0.4))))(g, x, y, w, h, a);
+    (DIBUJO_HUERTA[m.tipo] || DIBUJO[m.tipo] || ((gg, ...q) => caja(gg, ...q, tono(P.metal, -0.1), tono(P.metal, -0.4))))(g, x, y, w, h, a);
     const nuevo = { c, k, bx, by, bw, bh };
     recortes.set(m, nuevo);
     return nuevo;
@@ -594,7 +533,7 @@ export function crearEscenario(planta, { dpr = 1 } = {}) {
       g.drawImage(r.c, Math.round(tm.e + (r.bx + dx) * r.k), Math.round(tm.f + r.by * r.k));
       g.restore();
     } else g.drawImage(r.c, r.bx + dx, r.by, r.bw, r.bh);
-    anima(g, m, t, info);
+    animaHuerta(g, m, t, info, T, ALTO);
   }
 
   /* ================= lo vivo ================= */
@@ -603,9 +542,7 @@ export function crearEscenario(planta, { dpr = 1 } = {}) {
     const c = pxTp(o), lado = o.mira === "e" || o.mira === "o";
     const w = lado ? 14 : 24, h = lado ? 22 : 12, a = lado ? 18 : 22;
     const x = c.x - w / 2 + (o.mira === "o" ? 10 : o.mira === "e" ? -10 : 0), y = c.y - h - (lado ? -6 : 8);
-    caja(g, x, y, w, h, a, tono(cuerpo, 0.1), cuerpo, 3);
-    g.fillStyle = P.borde; g.fillRect(x + 3, y + h - a + 3, w - 6, a - 8);
-    g.fillStyle = pantalla; g.fillRect(x + 4, y + h - a + 4, w - 8, a - 10);
+    aparatoH(g, c.x, x, y, w, h, a, cuerpo, pantalla, Math.round(c.x + c.y));
     if (icono) icono(g, x + w / 2, y + h - a / 2 - 1);
     return { x: c.x, y: y - a };
   }
@@ -622,8 +559,8 @@ export function crearEscenario(planta, { dpr = 1 } = {}) {
     g.fillStyle = "rgba(255,255,255,0.6)"; g.beginPath(); g.moveTo(c.x, yy - 5); g.lineTo(c.x + 2.5, yy - 1); g.lineTo(c.x, yy); g.closePath(); g.fill();
   }
   function estacion(g, e, i, mia, t, info) {
-    const pant = info.apagon ? tono(P.maquina, -0.6) : mia ? tono(P.lampara, -0.05, 0.85 + 0.15 * Math.sin(t / 200 + i)) : tono(P.maquina, 0.1, 0.8);
-    const tope = aparato(g, e, tono(P.metal, -0.35), pant, null);
+    const pant = info.apagon ? "#3b3524" : mia ? `rgba(255,224,102,${0.85 + 0.15 * Math.sin(t / 200 + i)})` : "#7fb84e";
+    const tope = aparato(g, e, H.maderaOsc, pant, null);
     if (mia) aviso(g, pxTp(e), tope.y, P.lampara, t, i);
   }
   function sabotajeVivo(o, B, tipo, idx) {
@@ -633,23 +570,12 @@ export function crearEscenario(planta, { dpr = 1 } = {}) {
   }
   function boton(g, t) {
     const b = pxTp(M.boton), sobre = M.objetos.find(m => M.boton.x >= m.x && M.boton.x <= m.x + m.w && M.boton.y >= m.y && M.boton.y <= m.y + m.h);
-    const lift = sobre ? (sobre.alto || 0) * ALTO : 0, y = b.y - lift;
-    g.fillStyle = tono(P.metal, -0.4); g.beginPath(); g.ellipse(b.x, y + 3, 15, 8, 0, 0, 7); g.fill(); borde(g);
-    g.fillStyle = tono(P.metal, -0.2); g.fillRect(b.x - 15, y - 3, 30, 6); g.beginPath(); g.ellipse(b.x, y - 3, 15, 8, 0, 0, 7); g.fill(); borde(g);
-    g.fillStyle = tono(P.peligro, -0.45); g.beginPath(); g.ellipse(b.x, y - 5, 11, 6, 0, 0, 7); g.fill();
-    const gr = g.createRadialGradient(b.x - 3, y - 11, 1, b.x, y - 7, 11);
-    gr.addColorStop(0, tono(P.peligro, 0.5)); gr.addColorStop(1, P.peligro);
-    g.fillStyle = gr; g.beginPath(); g.ellipse(b.x, y - 7, 10, 8, 0, Math.PI, 0); g.ellipse(b.x, y - 6, 10, 4, 0, 0, Math.PI); g.fill(); borde(g, 1.5);
-    g.fillStyle = "rgba(255,255,255,0.55)"; g.beginPath(); g.ellipse(b.x - 4, y - 11, 3, 1.8, -0.4, 0, 7); g.fill();
-    const p = 0.5 + 0.5 * Math.sin(t / 400);
-    g.fillStyle = tono(P.peligro, 0.2, 0.08 + 0.1 * p); g.beginPath(); g.ellipse(b.x, y - 4, 22 + p * 4, 13 + p * 2, 0, 0, 7); g.fill();
+    const lift = sobre ? (sobre.alto || 0) * ALTO : 0;
+    rabanito(g, b.x, b.y - lift, t);
   }
   function madriguera(g, tn, i, t, info) {
     const c = pxTp(tn);
-    g.fillStyle = tono(P.tierra, -0.1); g.beginPath(); g.ellipse(c.x, c.y + 1, 18, 11, 0, 0, 7); g.fill();
-    for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2 + i; g.fillStyle = tono(P.tierra, k % 2 ? 0.12 : -0.25); g.beginPath(); g.ellipse(c.x + Math.cos(a) * 16, c.y + Math.sin(a) * 9 + 1, 4, 3, 0, 0, 7); g.fill(); }
-    g.fillStyle = "#050302"; g.beginPath(); g.ellipse(c.x, c.y + 1, 10, 6, 0, 0, 7); g.fill();
-    g.fillStyle = "rgba(0,0,0,0.5)"; g.beginPath(); g.ellipse(c.x, c.y + 2, 7, 4, 0, 0, 7); g.fill();
+    hoyo(g, c.x, c.y, i);
     if (info.topo) {
       const p = 0.5 + 0.5 * Math.sin(t / 300 + i);
       g.strokeStyle = info.tunel === i ? P.lampara : tono(P.topo, 0.2, 0.45 + 0.35 * p); g.lineWidth = info.tunel === i ? 3 : 2;
@@ -672,15 +598,17 @@ export function crearEscenario(planta, { dpr = 1 } = {}) {
     g.strokeStyle = tono(P.tabla, -0.1); g.lineWidth = 4;
     g.beginPath(); g.moveTo(x - 4, y + 4); g.lineTo(x + w * 0.45, y - 6); g.moveTo(x + w * 0.55, y - 2); g.lineTo(x + w + 4, y + 6); g.stroke();
   }
+  /* Una cámara: un ojo en un tallo, como de caracol, que mira a los lados y parpadea en rojo. */
   function camara(g, cam, t) {
-    const c = pxTp(cam);
-    g.fillStyle = "rgba(0,0,0,0.3)"; g.beginPath(); g.ellipse(c.x, c.y + 2, 6, 3, 0, 0, 7); g.fill();
-    g.fillStyle = tono(P.metal, -0.2); g.fillRect(c.x - 1.5, c.y - 30, 3, 31);
-    g.fillStyle = tono(P.metal, -0.4); g.beginPath(); g.roundRect(c.x - 8, c.y - 38, 16, 9, 2); g.fill(); borde(g, 1.5);
-    g.fillStyle = P.borde; g.beginPath(); g.arc(c.x + 6, c.y - 33.5, 3, 0, 7); g.fill();
-    const on = Math.floor(t / 700) % 2 === 0;
-    g.fillStyle = on ? P.peligro : tono(P.peligro, -0.6); g.beginPath(); g.arc(c.x - 4, c.y - 34, 1.8, 0, 7); g.fill();
-    if (on) { g.fillStyle = tono(P.peligro, 0, 0.3); g.beginPath(); g.arc(c.x - 4, c.y - 34, 6, 0, 7); g.fill(); }
+    const c = pxTp(cam), mira = Math.sin(t / 1400 + c.x) * 2.5, on = Math.floor(t / 700) % 2 === 0;
+    g.fillStyle = "rgba(25,10,0,0.3)"; g.beginPath(); g.ellipse(c.x, c.y + 2, 6, 3, 0, 0, 7); g.fill();
+    g.lineCap = "round"; g.strokeStyle = TINTA; g.lineWidth = 5.5;
+    g.beginPath(); g.moveTo(c.x, c.y); g.quadraticCurveTo(c.x - 5, c.y - 16, c.x + mira * 0.5, c.y - 28); g.stroke();
+    g.strokeStyle = "#8fcf5a"; g.lineWidth = 3; g.stroke();
+    ovalo(g, c.x + mira * 0.5, c.y - 33, 7, 6.5, Math.round(c.x), 0.05, 9); g.fillStyle = H.crema; g.fill(); tinta(g, 1.6);
+    g.fillStyle = on ? P.peligro : "#5a2030"; g.beginPath(); g.arc(c.x + mira, c.y - 33, 2.8, 0, 7); g.fill();
+    g.fillStyle = "#fff"; g.beginPath(); g.arc(c.x + mira - 1, c.y - 34, 0.9, 0, 7); g.fill();
+    if (on) { g.fillStyle = tono(P.peligro, 0, 0.25); g.beginPath(); g.arc(c.x + mira, c.y - 33, 8, 0, 7); g.fill(); }
   }
 
   /* ================= las capas ================= */
@@ -705,10 +633,10 @@ export function crearEscenario(planta, { dpr = 1 } = {}) {
     });
     /* Los puntos de reparación y de vigilancia. */
     const puntos = [
-      [M.luces, "luces", 0, tono(P.metal, -0.45), (g, x, y) => rayo(g, x, y)],
-      [M.radio, "radio", 0, tono(P.metal, -0.45), antena],
-      [M.vigilancia, "", 0, tono(P.metal, -0.45), ojo],
-      ...(M.paneles || []).map((pn, i) => [pn, "gen", i, tono(P.lampara, -0.5), (g, x, y) => rayo(g, x, y, P.texto)])
+      [M.luces, "luces", 0, "#7a4f2c", (g, x, y) => rayo(g, x, y)],
+      [M.radio, "radio", 0, "#7a4f2c", antena],
+      [M.vigilancia, "", 0, "#7a4f2c", ojo],
+      ...(M.paneles || []).map((pn, i) => [pn, "gen", i, "#9a7a30", (g, x, y) => rayo(g, x, y, P.texto)])
     ];
     for (const [o, tipo, idx, cuerpo, ico] of puntos) {
       if (!o) continue;
@@ -716,7 +644,7 @@ export function crearEscenario(planta, { dpr = 1 } = {}) {
       if (!dentro(c.x - T, c.y - T * 2, c.x + T, c.y + T)) continue;
       const vivo = tipo && sabotajeVivo(o, B, tipo, idx);
       ordenables.push({ y: c.y - 2, pinta: g => {
-        const pant = vivo ? tono(P.peligro, 0, 0.6 + 0.4 * Math.sin(t / 120)) : tono(P.maquina, -0.2);
+        const pant = vivo ? tono(P.peligro, 0, 0.6 + 0.4 * Math.sin(t / 120)) : "#3f6a2a";
         const tope = aparato(g, { ...o, mira: o.mira || "s" }, cuerpo, pant, ico);
         if (vivo) aviso(g, c, tope.y, P.peligro, t);
       } });
@@ -736,7 +664,7 @@ export function crearEscenario(planta, { dpr = 1 } = {}) {
       const ci0 = Math.max(0, Math.floor(V.x0 / L)), cj0 = Math.max(0, Math.floor(V.y0 / L));
       const ci1 = Math.min(Math.ceil(M.w / TROZO) - 1, Math.floor(V.x1 / L)), cj1 = Math.min(Math.ceil(M.h / TROZO) - 1, Math.floor(V.y1 / L));
       /* Fuera de la planta (márgenes): roca lisa. Dentro, los trozos la traen. */
-      g.fillStyle = P.roca;
+      g.fillStyle = H.tierraOsc;
       if (V.x0 < 0) g.fillRect(V.x0 - 4, V.y0 - 4, -V.x0 + 4, V.y1 - V.y0 + 8);
       if (V.y0 < 0) g.fillRect(V.x0 - 4, V.y0 - 4, V.x1 - V.x0 + 8, -V.y0 + 4);
       if (V.x1 > M.w * T) g.fillRect(M.w * T, V.y0 - 4, V.x1 - M.w * T + 4, V.y1 - V.y0 + 8);
@@ -766,24 +694,17 @@ export function crearEscenario(planta, { dpr = 1 } = {}) {
       /* Vigas de la galería. */
       for (const v of vigas) {
         if (!dentro(v.x0, v.y - 40, v.x1, v.y + 10)) continue;
-        const y = v.y - 34;
-        g.fillStyle = "rgba(0,0,0,0.25)"; g.fillRect(v.x0, v.y + 4, v.x1 - v.x0, 5);
-        g.fillStyle = tono(P.tabla, -0.2); g.fillRect(v.x0 - 4, y, v.x1 - v.x0 + 8, 9); g.beginPath(); g.rect(v.x0 - 4, y, v.x1 - v.x0 + 8, 9); borde(g);
-        g.fillStyle = "rgba(255,255,255,0.12)"; g.fillRect(v.x0 - 2, y + 1.5, v.x1 - v.x0 + 4, 1.5);
+        /* Una raíz gruesa que cruza el techo del Lombricario. */
+        const y = v.y - 30;
+        g.fillStyle = "rgba(25,10,0,0.2)"; g.fillRect(v.x0, v.y + 4, v.x1 - v.x0, 5);
+        g.lineCap = "round"; g.strokeStyle = TINTA; g.lineWidth = 11; linea(g, v.x0 - 4, y, v.x1 + 4, y + 3, Math.round(v.y), 0.06); g.stroke();
+        g.strokeStyle = H.tierraCla; g.lineWidth = 7; g.stroke();
+        g.strokeStyle = "rgba(255,230,190,0.35)"; g.lineWidth = 1.5; linea(g, v.x0, y - 2, v.x1, y + 1, Math.round(v.y) + 1, 0.06); g.stroke();
       }
       /* Lámparas colgadas, con su halo. Con apagón se apagan y queda la luz de emergencia. */
       for (const l of lamparas) {
         if (!dentro(l.x - 40, l.y - 80, l.x + 40, l.y + 10)) continue;
-        const y = l.y - 92, on = !info.apagon;
-        g.strokeStyle = P.borde; g.lineWidth = 1.2; g.beginPath(); g.moveTo(l.x, y - 30); g.lineTo(l.x, y - 6); g.stroke();
-        if (on) {
-          g.save(); g.globalCompositeOperation = "lighter";
-          const gr = g.createRadialGradient(l.x, y + 2, 0, l.x, y + 2, 34);
-          gr.addColorStop(0, rgb(hex(l.color), 0.35)); gr.addColorStop(1, rgb(hex(l.color), 0));
-          g.fillStyle = gr; g.fillRect(l.x - 34, y - 32, 68, 68); g.restore();
-        }
-        g.fillStyle = on ? tono(l.color, 0.4) : tono(P.metal, -0.5); g.beginPath(); g.arc(l.x, y + 1, 4, 0, Math.PI); g.fill();
-        g.fillStyle = l.tierra ? tono(P.metal, -0.3) : tono(P.maquina, -0.35); g.beginPath(); g.moveTo(l.x - 9, y + 1); g.lineTo(l.x - 4, y - 7); g.lineTo(l.x + 4, y - 7); g.lineTo(l.x + 9, y + 1); g.closePath(); g.fill(); borde(g, 1.2);
+        linterna(g, l.x, l.y, l.color, !info.apagon, t, Math.round(l.x + l.y));
       }
       if (info.apagon) {
         g.fillStyle = "rgba(4,4,10,0.55)"; g.fillRect(V.x0 - 4, V.y0 - 4, V.x1 - V.x0 + 8, V.y1 - V.y0 + 8);
