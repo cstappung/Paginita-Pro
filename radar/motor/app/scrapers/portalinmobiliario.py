@@ -94,17 +94,35 @@ SPEC_MAP = {
 class PortalInmobiliarioScraper(BaseScraper):
     source = "portalinmobiliario"
     base = BASE
+    page_size = PAGE_SIZE
+    cortes = ("1-dormitorio", "2-dormitorios", "3-dormitorios", "4-dormitorios", "5-dormitorios")
 
     @staticmethod
     def search_url(operation: str, ptype: str, comuna_slug: str, page: int,
-                   segment: str = "todas") -> str:
+                   segment: str = "todas", corte: str = "") -> str:
         seg = SEGMENTS.get(segment, "")
-        url = f"{BASE}/{operation}/{ptype}/" + (f"{seg}/" if seg else "") + f"{comuna_slug}-metropolitana"
+        url = (f"{BASE}/{operation}/{ptype}/" + (f"{seg}/" if seg else "") + (f"{corte}/" if corte else "")
+               + f"{comuna_slug}-metropolitana")
         if page > 0:
             url += f"/_Desde_{page * PAGE_SIZE + 1}"
         return url
 
     # ------------------------------------------------------------ listados
+    def _leer(self, html: str, operation: str, ptype: str, comuna_nombre: str | None
+              ) -> tuple[list[Listing], int | None]:
+        """Los avisos de una página de búsqueda y el total que informa el portal."""
+        m = re.search(r"([\d.]+)\s+resultados", html)
+        cards = (self._parse_card(c, operation, ptype, comuna_nombre) for c in _iter_json_objects(html, '"polycard":'))
+        return [c for c in cards if c is not None], int(m.group(1).replace(".", "")) if m else None
+
+    def pagina(self, operation: str, ptype: str, comuna_slug: str, page: int, corte: str = ""
+               ) -> tuple[str, list[Listing], int | None]:
+        p = self.http.fetch(self.search_url(operation, ptype, comuna_slug, page, corte=corte))
+        if p.status != "ok":
+            return p.status, [], None
+        comuna = COMUNAS_BY_SLUG.get(comuna_slug)
+        return ("ok", *self._leer(p.text, operation, ptype, comuna.nombre if comuna else None))
+
     def search(self, operation: str, ptype: str, comuna_slug: str, max_pages: int,
                on_page: Any = None, segment: str = "todas") -> Iterator[Listing]:
         seen: set[str] = set()
@@ -114,14 +132,10 @@ class PortalInmobiliarioScraper(BaseScraper):
             html = self.http.get(url)
             if not html:
                 break
-            total = None
-            m = re.search(r"([\d.]+)\s+resultados", html)
-            if m:
-                total = int(m.group(1).replace(".", ""))
+            avisos, total = self._leer(html, operation, ptype, comuna.nombre if comuna else None)
             new = 0
-            for card in _iter_json_objects(html, '"polycard":'):
-                lst = self._parse_card(card, operation, ptype, comuna.nombre if comuna else None)
-                if lst is None or lst.ext_id in seen:
+            for lst in avisos:
+                if lst.ext_id in seen:
                     continue
                 if segment == "proyectos":
                     lst.is_project = True
@@ -256,12 +270,15 @@ class PortalInmobiliarioScraper(BaseScraper):
             out["published_text"] = pm.group(0)
             out["published_est"] = _published_from_text(pm.group(0), now)
 
-        if extra:
-            prev = listing.get("extra")
-            if isinstance(prev, str):
-                try:
-                    prev = json.loads(prev)
-                except ValueError:
-                    prev = {}
-            out["extra"] = {**(prev or {}), "ficha": extra}
+        prev = listing.get("extra")
+        if isinstance(prev, str):
+            try:
+                prev = json.loads(prev)
+            except ValueError:
+                prev = {}
+        prev = dict(prev or {})
+        # con el punto de la ficha, la ubicación deja de ser la estimada por ubicar.py
+        tenia_estimada = "lat" in out and prev.pop("geo", None) is not None
+        if extra or tenia_estimada:
+            out["extra"] = {**prev, **({"ficha": extra} if extra else {})}
         return out
