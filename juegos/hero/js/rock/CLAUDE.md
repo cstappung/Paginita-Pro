@@ -19,6 +19,7 @@ account». See also `juegos/hero/CLAUDE.md`,
   lamps, sky, fair) and `publico.js` (`creaPublico`: the crowd). `escena.js`
   builds both and passes what they need; they import only three.
 - `cuerpo.js` (`fundeCuerpo`: welds torso, arms and legs into one skin),
+  `mano.js` (`creaMano`: palm and five fingers as one skin, and the nails),
   `tela.js` (the fabric shader) and `objetos.js` (shoes, buckles, guitar
   hardware). **Every module `escena.js` imports goes in the import maps of
   `index.html` and `rock-visor.html`** (a test checks it).
@@ -226,8 +227,15 @@ account». See also `juegos/hero/CLAUDE.md`,
   The fretting hand's wrist sits below and behind the neck (`FRET_W`), palm up
   (`HAND_G[0]`), pose `traste` (fingers arch onto the board, thumb behind the
   neck); a third value in a `HAND_POSES` entry is the last phalanx (thumb:
-  its turn toward the palm). The palm tube must close to a point (`cz`): a
-  tiny hole showed the outline as a dark speck on the knuckles.
+  its turn toward the palm; above ~0.95 its web tears from the palm).
+- **Hands** (`mano.js`): the palm is the end of the arm tube, each finger is
+  its own tube, and both are projected onto the same smooth union. Bone
+  weights come from **one function of position** (`pesos`) for palm and
+  fingers alike, or the seams open when the fist closes. Near a seam the
+  outline hides (`costura` → negative `olw`), or it draws a ring round every
+  finger. All ten nails are one skinned mesh. Moving the palm or the thumb
+  means checking the plectrum, the drumsticks and the mic, which hang from
+  the hand at fixed points.
 - `victory` moves the guitar with `gpx/gpy/gpz`, not by rotating it.
 
 ## Traps

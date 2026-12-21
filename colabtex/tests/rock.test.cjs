@@ -350,3 +350,25 @@ test('la ropa: cada prenda pide una tela que existe, y los zapatos y guitarras s
   for (const [kind, tipo] of [['boot', 'boot'], ['boot', 'chelsea'], ['sneaker', 'sneaker'], ['sneaker', 'hightops'], ['platform', 'platform'], ['platform', 'tallboots']]) for (const lado of [1, -1]) sana(O.zapato(kind, tipo, lado), 14000, tipo);
   sana(O.mastil((f) => 0.9 - 0.9 * (1 - 2 ** (-f / 12)), 'punto'), 6000, 'mástil');
 });
+
+test('las manos: la palma y los dedos caen en la misma piel, y cada punto sabe a qué huesos sigue', async () => {
+  const { pathToFileURL } = require('node:url');
+  const { creaMano } = await import(pathToFileURL(path.join(__dirname, '../../juegos/hero/js/rock/mano.js')).href);
+  for (const lado of [1, -1]) for (const fem of [false, true]) {
+    const m = creaMano(lado, 1, fem);
+    assert.equal(m.D.length, 5);
+    const revisa = (p, k, que) => {
+      const f = m.funde(...p, k), peso = f.w.mano + f.w.dedos.reduce((a, d) => a + d[2], 0);
+      assert.ok([...f.p, ...f.n, f.costura].every(Number.isFinite), que);
+      assert.ok(Math.abs(peso - 1) < 0.02, `${que}: los pesos suman ${peso}`);
+      assert.ok(Math.hypot(...f.p.map((v, i) => v - p[i])) < 0.03, `${que}: el punto se fue lejos`);
+    };
+    for (let k = 0; k < 5; k++) {
+      const filas = m.filas(k);
+      for (let i = 1; i < filas.length; i++) assert.ok(filas[i] > filas[i - 1], `dedo ${k}: filas en orden`);
+      for (const d of filas) for (let a = 0; a < 6; a++) revisa(m.punto(k, d, a * Math.PI / 3), k, `dedo ${k}`);
+      const u = m.una(k); assert.ok(u.pos.every(Number.isFinite) && Math.max(...u.idx) < u.pos.length / 3, `uña ${k}`);
+    }
+    for (let y = 0; y > -0.09; y -= 0.01) for (let a = 0; a < 8; a++) { const [x, z] = m.borde(y, Math.sin(a * Math.PI / 4), Math.cos(a * Math.PI / 4)); revisa([x, y, z], -1, 'palma'); }
+  }
+});
