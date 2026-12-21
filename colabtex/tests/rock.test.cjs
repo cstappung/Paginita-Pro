@@ -414,3 +414,36 @@ test('los movimientos: el guion solo pide los que existen, ninguno deja la pose 
     assert.ok(g.pos.every(Number.isFinite) && poses.has(g.pose), g.nombre); if (n % 200 && n % 200 !== 150) assert.notEqual(g.nombre, ult); ult = g.nombre; }
   assert.deepEqual([...vistos].sort(), [...GESTOS_CANTANTE].sort());
 });
+
+test('los hombros: el brazo y el torso quedan cosidos, sin bordes abiertos en ninguna pose', async () => {
+  const { pathToFileURL } = require('node:url'), raiz = path.join(__dirname, '../../juegos/hero');
+  const THREE = await import(pathToFileURL(path.join(raiz, 'vendor/three-0.160.0/three.module.min.js')).href);
+  const { coseHombros } = await import(pathToFileURL(path.join(raiz, 'js/rock/cuerpo.js')).href);
+  // un cuerpo de prueba: un torso ovalado que se angosta hacia el cuello y dos brazos colgando, medio metidos en él
+  for (const [ancho, radio, sale] of [[0.214, 0.056, 0.9], [0.305, 0.06, 0.95], [0.18, 0.04, 0.88]]) {
+    const P = [], UV = [], SI = [], SW = [], parte = [], idx = [], meta = [];
+    const malla = (filas, cols, fn) => { const b = meta.length; for (let i = 0; i < filas; i++) for (let j = 0; j <= cols; j++) { const { p, w, m } = fn(i, j); P.push(...p); UV.push(j / cols, i / filas); SI.push(w, 0, 0, 0); SW.push(1, 0, 0, 0); parte.push(m.part); meta.push(m); } for (let i = 0; i < filas - 1; i++) for (let j = 0; j < cols; j++) { const a = b + i * (cols + 1) + j, c = a + cols + 1; idx.push(a, a + 1, c, a + 1, c + 1, c); } };
+    const anchoEn = (y) => Math.max(0.002, y < 0.5 ? ancho : ancho * Math.sqrt(Math.max(0, 1 - ((y - 0.5) / 0.09) ** 2)));
+    const radioEn = (s) => Math.max(0.002, s < 0 ? radio : radio * Math.sqrt(Math.max(0, 1 - (s / 0.045) ** 2)));
+    malla(80, 64, (i, j) => { const y = i / 79 * 0.59, a = Math.PI + (j % 64) / 64 * Math.PI * 2, w = anchoEn(y); return { p: [Math.sin(a) * w, y, Math.cos(a) * w * 0.55], w: 2, m: { part: 0, s: y, a, x: Math.sin(a) * w, w } }; });
+    for (const i of [0, 1]) malla(66, 30, (r, j) => { const s = -0.6 + r / 65 * 0.645, a = Math.PI + (j % 30) / 30 * Math.PI * 2; return { p: [(i ? -1 : 1) * ancho * sale + Math.sin(a) * radioEn(s), 0.5 + s, Math.cos(a) * radioEn(s)], w: i ? 8 : 6, m: { part: 1 + i, s, a } }; });
+    const g = new THREE.BufferGeometry();
+    for (const [n, A, z] of [['position', P, 3], ['uv', UV, 2], ['skinWeight', SW, 4], ['parte', parte, 1]]) g.setAttribute(n, new THREE.Float32BufferAttribute(A, z));
+    g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4)); g.setIndex(idx); g.computeVertexNormals();
+    const huesos = (i) => ({ medio: 48 + i, brazo: i ? 8 : 6 });
+    const { meta: M, costura } = coseHombros(g, meta, {
+      ySp: 0, torsoAt: (y) => [y, anchoEn(y), 0.55, 0.55, 0], pwY: () => 1, feat: () => 0, kHombro: 0.045, sigue: [0.085, 0.1], pecho: 2, huesos,
+      pierna: () => ({ x: 0, y: -1, s0: 0, s1: 0, z: () => 0, rad: () => 0.01 }), brazo: (i) => ({ x: (i ? -1 : 1) * ancho * sale, y: 0.5, s0: -0.6, s1: 0.045, z: () => 0, rad: radioEn }),
+    });
+    for (const c of costura) assert.ok(c.sueltas === 0 && Math.abs(c.giroT - 2 * Math.PI) < 1e-6 && Math.abs(c.giroB - 2 * Math.PI) < 1e-6, `cada orilla da una vuelta entera: ${JSON.stringify(c)}`);
+    const A = g.attributes, n = A.position.count; assert.equal(n, M.length);
+    for (const k in A) assert.ok(A[k].array.every(Number.isFinite), k);
+    // cada arista tiene su triángulo del otro lado (menos las puntas abiertas de los tubos de prueba), y lo que está en el mismo lugar sigue a los mismos huesos
+    const lugar = (v) => [0, 1, 2].map((c) => Math.round(A.position.getComponent(v, c) * 1e5)).join('|'), en = Array.from({ length: n }, (_, v) => lugar(v)), I = g.index.array, ari = new Set(), pesos = new Map();
+    const deQuien = (v) => { const w = {}; for (let q = 0; q < 4; q++) if (A.skinWeight.getComponent(v, q) > 0) w[A.skinIndex.getComponent(v, q)] = A.skinWeight.getComponent(v, q); return w; };
+    for (let v = 0; v < n; v++) { const w = deQuien(v), o = pesos.get(en[v]); assert.ok(Math.abs(Object.values(w).reduce((a, b) => a + b, 0) - 1) < 1e-4, 'los pesos suman 1'); if (!o) { pesos.set(en[v], w); continue; } for (const b of new Set([...Object.keys(w), ...Object.keys(o)])) assert.ok(Math.abs((w[b] || 0) - (o[b] || 0)) < 0.02, 'la costura se abriría al mover el brazo'); }
+    for (let q = 0; q < I.length; q++) ari.add(en[I[q]] + '>' + en[I[q % 3 === 2 ? q - 2 : q + 1]]);
+    let abiertas = 0; for (let q = 0; q < I.length; q++) { const a = I[q], b = I[q % 3 === 2 ? q - 2 : q + 1]; if (en[a] === en[b] || ari.has(en[b] + '>' + en[a])) continue; const punta = (v) => (M[v].part ? M[v].s < -0.59 : M[v].s < 0.01 || M[v].s > 0.585); if (!punta(a) || !punta(b)) abiertas++; }
+    assert.equal(abiertas, 0, `aristas abiertas con ancho ${ancho}`);
+  }
+});

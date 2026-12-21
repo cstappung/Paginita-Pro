@@ -27,7 +27,7 @@ import {
 } from './catalogo.js';
 import { creaEscenario } from './escenario.js';
 import { creaPublico } from './publico.js';
-import { fundeCuerpo, pesoCadera } from './cuerpo.js';
+import { fundeCuerpo, coseHombros, pesoCadera } from './cuerpo.js';
 import { telaShader, telaU } from './tela.js';
 import { creaMano } from './mano.js';
 import { aplica, gestoCantante } from './movimientos.js';
@@ -1087,7 +1087,7 @@ const PARADO = -0.072, LEG_MAX = 0.955;
    medio tiempo (`d` = 2) o a un cuarto cuando el pulso pasa de ~165 por minuto, y los movimientos se estiran. */
 const RITMO = { r: 1, d: 1, prev: 0 };
 
-const B_HIPS = 0, B_SPINE = 1, B_CHEST = 2, B_NECK = 3, B_HEAD = 4, B_JAW = 5, B_UA = [6, 8], B_FA = [7, 9], B_TH = [10, 12], B_SH = [11, 13], B_FTW = [14, 31], B_HAND = [15, 32];   // torsión del antebrazo + mano + 5 dedos × 3 falanges por lado
+const B_HIPS = 0, B_SPINE = 1, B_CHEST = 2, B_NECK = 3, B_HEAD = 4, B_JAW = 5, B_UA = [6, 8], B_FA = [7, 9], B_TH = [10, 12], B_SH = [11, 13], B_FTW = [14, 31], B_HAND = [15, 32], B_MED = [48, 49];   // torsión del antebrazo + mano + 5 dedos × 3 falanges por lado
 const L_UP = 0.33, L_FO = 0.31, L_TH = 0.5, L_SH = 0.47;
 /* cabeceo: baja acelerando hasta el golpe (en el pulso) y sube suave; ph = fase 0..1 */
 const nodCurve = (ph, a = 0.6) => ph < a ? 1 - smooth(ph / a) : ((ph - a) / (1 - a)) ** 2;
@@ -1166,21 +1166,18 @@ function shellGeo(src, pred, inflate = 0.005, any = false, clip = null) {
   o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   o.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); o.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); o.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
   if (C) o.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  if (g.attributes.parte) o.setAttribute('parte', new THREE.Float32BufferAttribute(meta.map(m => m.part), 1));
+  if (g.attributes.parte) o.setAttribute('parte', new THREE.Float32BufferAttribute(meta.flatMap(m => [m.part, m.cose || 0]), 2));   // y qué tan cerca está de la costura del hombro
   if (OW) o.setAttribute('olw', new THREE.Float32BufferAttribute(ow, 1));
   if (clip) o.setAttribute('clp', new THREE.Float32BufferAttribute(cl, 1));
   o.setIndex(idx); return { geo: o, meta };
 }
 
 /* ---------- cuerpo base (una sola malla continua: torso + brazos + piernas) ---------- */
-function torsoW(y, x, nkL = 0, sw = 0.28, fem = 0) {
+function torsoW(y, x, nkL = 0) {   // el hombro lo reparte después coseHombros
   const h = 1 - smooth(clamp((y + 0.02) / 0.12, 0, 1)), c = smooth(clamp((y - 0.24) / 0.14, 0, 1));
   const nk = smooth(clamp((y - 0.575) / 0.05, 0, 1)) * (1 - smooth(clamp((Math.abs(x) - 0.06) / 0.07, 0, 1))), hd = smooth(clamp((y - 0.66 - nkL) / 0.05, 0, 1));
   let W = [[B_HIPS, h], [B_SPINE, (1 - h) * (1 - c)], [B_CHEST, c * (1 - nk)], [B_NECK, nk * (1 - hd)], [B_HEAD, nk * hd]];
   if (y < 0.01) { const c2 = pesoCadera(x, y + 0.08); W = W.map(([i, w]) => [i, w * c2.cadera]); W.push([B_TH[0], c2.muslo[0]], [B_TH[1], c2.muslo[1]]); }   // la misma cuenta que las piernas: van juntas en la junta
-  // hombro: la parte alta y lateral del torso sigue en parte al brazo (sin pliegue entre el deltoides y el trapecio)
-  const sh = 0.42 * smooth(clamp((Math.abs(x) - sw * 0.5) / (sw * 0.4), 0, 1)) * smooth(clamp((y - 0.34) / 0.12, 0, 1)) * (1 - nk) * (1 - 0.97 * fem * smooth(clamp((y - 0.5) / 0.07, 0, 1)));   // mujer: el borde alto del hombro sigue menos al brazo (al subirlo salía un cuerno de piel)
-  if (sh > 0) { W = W.map(([i, w]) => [i, w * (1 - sh)]); W.push([x > 0 ? B_UA[0] : B_UA[1], sh]); }
   return W;
 }
 /* busto femenino: una sola curva que baja larga desde la clavícula y se cierra corta abajo (de perfil, una gota y no
@@ -1238,7 +1235,7 @@ function bustMat(base, sp, bust) {   // ropa: copia del material con el pliegue 
 function caeTela(sg, src, ySp, k) {
   const P = sg.geo.attributes.position, N = sg.geo.attributes.normal, mov = new Float32Array(P.count), B = BUST, yb = B.y - 0.012;
   for (let v = 0; v < P.count; v++) {
-    const m = sg.meta[v]; if (m.part !== 0) continue;
+    const m = sg.meta[v]; if (m.part !== 0 || m.cose) continue;   // junto al hombro manda la costura: movida, la tela se daba vuelta con el brazo en alto
     const x = P.getX(v), y = P.getY(v) - ySp, z = P.getZ(v), ax = Math.abs(x); if (z < 0.02 || y < 0.2 || y > 0.55 || ax > 0.15) continue;
     const inf = z - src.frenteZ(Math.min(ax, m.w * 0.96), y);
     const puente = yy => src.frenteZ(Math.min(Math.max(ax, B.x), m.w * 0.96), yy) - (ax < B.x ? 0.01 * (1 - (ax / B.x) ** 2) * (2 - k) : 0);   // de un lado al otro, apenas hundida al medio
@@ -1248,7 +1245,7 @@ function caeTela(sg, src, ySp, k) {
   }
   const O = sg.geo.attributes.olw; if (O) for (let v = 0; v < P.count; v++) { const y = P.getY(v) - ySp; if (sg.meta[v].part === 0 && P.getZ(v) > 0.02 && y > 0.28 && y < 0.5) O.setX(v, O.getX(v) * lerp(-0.4, 1, smooth(clamp((Math.abs(P.getX(v)) - 0.05) / 0.05, 0, 1)))); }   // en el pliegue del medio la línea asomaba como una mancha
   const V0 = N.array.slice(); sg.geo.computeVertexNormals();
-  for (let v = 0; v < P.count; v++) { const y = P.getY(v) - ySp, dentro = sg.meta[v].part === 0 && P.getZ(v) > 0.02 && Math.abs(P.getX(v)) < 0.14 && y > 0.17 && y < 0.54; if (!dentro) N.setXYZ(v, V0[v * 3], V0[v * 3 + 1], V0[v * 3 + 2]); }
+  for (let v = 0; v < P.count; v++) { const y = P.getY(v) - ySp, dentro = sg.meta[v].part === 0 && !sg.meta[v].cose && P.getZ(v) > 0.02 && Math.abs(P.getX(v)) < 0.14 && y > 0.17 && y < 0.54; if (!dentro) N.setXYZ(v, V0[v * 3], V0[v * 3 + 1], V0[v * 3 + 2]); }
   return sg;
 }
 const _telC = new Map();
@@ -1302,7 +1299,7 @@ function buildBodySrc(fem, b, hipRest) {
     const [y, w, kf, kb, zo] = rows[i]; const a = Math.PI + j / NT * Math.PI * 2, sa = Math.sin(a), ca = Math.cos(a);
     const pw = pwY(y), x = w * Math.sign(sa) * Math.pow(Math.abs(sa), pw);
     const z = w * (ca > 0 ? kf : kb) * Math.sign(ca) * Math.pow(Math.abs(ca), pw) + feat(x, y, ca) * Math.min(1, w / 0.08) + zo;
-    GB.vert(x, ySp + y, z, j / NT, (y + 0.2) / 0.95, torsoW(y, x, nkL, sw, fem ? 1 : 0), { part: 0, s: y, a: wrapA(a), x, w });
+    GB.vert(x, ySp + y, z, j / NT, (y + 0.2) / 0.95, torsoW(y, x, nkL), { part: 0, s: y, a: wrapA(a), x, w });
   });
   const torsoAt = y => { let i = 0; while (i < rows.length - 2 && rows[i + 1][0] < y) i++; const A = rows[i], B2 = rows[i + 1], t = clamp((y - A[0]) / (B2[0] - A[0] || 1), 0, 1); return A.map((v, k) => lerp(v, B2[k], t)); };
   const frontZ = y => { const [, w, kf, , zo] = torsoAt(y); return w * kf + feat(0, y, 1) + zo; };
@@ -1311,15 +1308,18 @@ function buildBodySrc(fem, b, hipRest) {
   const cH = fem ? 0.024 : 0.05, armK = [[cH, fem ? 0.006 : 0.003], [cH * 0.9, fem ? 0.018 : 0.03], [cH * 0.7, fem ? 0.026 : 0.047], [cH * 0.4, fem ? 0.033 : 0.055], [0, fem ? 0.038 : 0.059], /* mujer: cúpula más cónica, sigue la pendiente del trapecio (redonda salía como un lóbulo aparte con muesca) */ [-0.06, fem ? 0.042 : 0.06], [-0.12, fem ? 0.042 : 0.056], [-0.2, fem ? 0.039 : 0.05], [-0.27, fem ? 0.0365 : 0.0445], [-0.31, fem ? 0.0355 : 0.0415], [-0.35, fem ? 0.0385 : 0.0445], [-0.41, fem ? 0.0425 : 0.051], [-0.48, fem ? 0.039 : 0.047], [-0.56, fem ? 0.032 : 0.0385], [-0.615, fem ? 0.0275 : 0.0315], [-0.645, fem ? 0.0275 : 0.03], [-0.675, fem ? 0.0335 : 0.035], [-0.71, fem ? 0.0355 : 0.037], [-0.733, fem ? 0.0345 : 0.036], [-0.746, 0.03], [-0.754, 0.018], [-0.758, 0.003]];
   const aRows = crRows(armK.slice().reverse(), 0.01), ak = b.arm ?? 1, fk = fem ? 0.88 : 0.93;
   const hs = fk, hand = [], NB = 30;
+  // deltoides (afuera), bíceps (adelante), tríceps (atrás), la masa del antebrazo (afuera, bajo el codo) y la punta del codo
+  const radBrazo = (side, s, r0, sa, ca) => {
+    const af = Math.max(0, side * sa), mus = (fem ? 0.45 : 1) * (0.05 * gauss(s, -0.06, 0.05) * af + 0.12 * gauss(s, -0.19, 0.05) * Math.max(0, ca) + 0.09 * gauss(s, -0.14, 0.055) * Math.max(0, -ca) + 0.1 * gauss(s, -0.4, 0.05) * af) + 0.09 * gauss(s, -0.335, 0.016) * Math.max(0, -ca) ** 3;
+    return Math.max(0.0005, r0 * fk * (1 + mus + (ak - 1) * (gauss(s, -0.1, 0.09) + 0.7 * gauss(s, -0.43, 0.06))));
+  };
   for (let i = 0; i < 2; i++) {
     const side = i === 0 ? 1 : -1, Sx = side * sw * (b.shX ?? 0.95), Sy = ySp + 0.5 + (b.shY ?? 0);
     const mano = creaMano(side, hs, fem);
     GB.grid(aRows.length, NB, (r, j) => {
       const [s0, r0] = aRows[r]; const s = s0 < -0.62 ? -0.62 + (s0 + 0.62) * hs : s0;
       const a = Math.PI + j / NB * Math.PI * 2, sa = Math.sin(a), ca = Math.cos(a);
-      // deltoides (afuera), bíceps (adelante), tríceps (atrás), la masa del antebrazo (afuera, bajo el codo) y la punta del codo
-      const af = Math.max(0, side * sa), mus = (fem ? 0.45 : 1) * (0.05 * gauss(s, -0.06, 0.05) * af + 0.12 * gauss(s, -0.19, 0.05) * Math.max(0, ca) + 0.09 * gauss(s, -0.14, 0.055) * Math.max(0, -ca) + 0.1 * gauss(s, -0.4, 0.05) * af) + 0.09 * gauss(s, -0.335, 0.016) * Math.max(0, -ca) ** 3;
-      const rad = Math.max(0.0005, r0 * fk * (1 + mus + (ak - 1) * (gauss(s, -0.1, 0.09) + 0.7 * gauss(s, -0.43, 0.06))));
+      const rad = radBrazo(side, s, r0, sa, ca);
       // la palma la da mano.js: el tubo llega redondo a la muñeca y ahí toma su forma
       const k = smooth(clamp((-0.6 - s0) / 0.05, 0, 1)), fx = 1 - 0.12 * gauss(s0, -0.635, 0.016), cz = clamp((s0 + 0.758) / 0.012, 0.02, 1), nud = 0.003 * gauss(s0, -0.612, 0.008) * gauss(ca * rad / fk, -0.02, 0.009) * Math.max(0, side * sa);   // el hueso de la muñeca
       const [mx, mz] = k > 0 ? mano.borde(s + L_UP + L_FO, side * sa, ca) : [0, 0];
@@ -1360,16 +1360,11 @@ function buildBodySrc(fem, b, hipRest) {
   const out = GB.build();
   {   // una sola piel: caderas y hombros (cuerpo.js)
     const enTabla = (R, s) => { let i = 0; while (i < R.length - 2 && R[i + 1][0] < s) i++; const t = clamp((s - R[i][0]) / (R[i + 1][0] - R[i][0] || 1), 0, 1); return lerp(R[i][1], R[i + 1][1], t); };
-    const SI = out.geo.attributes.skinIndex, SW = out.geo.attributes.skinWeight;
-    const pesoHombro = (v, i, t, k, esTorso) => {
-      const W = new Map(); for (let q = 0; q < 4; q++) { const b2 = SI.getComponent(v, q), w = SW.getComponent(v, q); if (w > 0) W.set(b2, (W.get(b2) || 0) + w * (1 - k)); }
-      const put = (b2, w) => { if (w > 0) W.set(b2, (W.get(b2) || 0) + w * k); };
-      put(B_UA[i], t); if (esTorso) { let suma = 0; const o = []; for (let q = 0; q < 4; q++) { const b2 = SI.getComponent(v, q), w = SW.getComponent(v, q); if (b2 !== B_UA[i] && w > 0) { o.push([b2, w]); suma += w; } } for (const [b2, w] of o) put(b2, (1 - t) * w / (suma || 1)); } else put(B_CHEST, 1 - t);
-      const L = [...W].sort((p, q) => q[1] - p[1]).slice(0, 4), tot = L.reduce((q, w) => q + w[1], 0) || 1; for (let q = 0; q < 4; q++) { SI.setComponent(v, q, L[q]?.[0] ?? 0); SW.setComponent(v, q, (L[q]?.[1] ?? 0) / tot); }
-    };
-    out.radioCadera = fundeCuerpo(out.geo, out.meta, { pesoHombro, ySp, torsoAt, pwY, sw, feat: (x, y, dz) => feat(x, y, dz) * Math.min(1, torsoAt(clamp(y, -0.17, 0.74))[1] / 0.08), kHombro: fem ? 0.042 : 0.05, wHombro: 1,
+    const C = { ySp, torsoAt, pwY, sw, feat: (x, y, dz) => feat(x, y, dz) * Math.min(1, torsoAt(clamp(y, -0.17, 0.74))[1] / 0.08), kHombro: fem ? 0.042 : 0.05, sigue: [0.085, 0.1], pecho: B_CHEST, huesos: i => ({ medio: B_MED[i], brazo: B_UA[i] }),
       pierna: i => ({ x: (i ? -1 : 1) * hip * 0.56, y: hipRest - 0.02, s0: -0.98, s1: 0.1, z: s => piernaZ(s, 0), rad: s => enTabla(lRows, s) * (fem ? lerp(1, 0.92, smooth(clamp((-s - 0.25) / 0.35, 0, 1))) : 1) }),
-      brazo: i => ({ x: (i ? -1 : 1) * sw * (b.shX ?? 0.95), y: ySp + 0.5 + (b.shY ?? 0), s0: -0.6, s1: cH, z: s => 0.006 * gauss(s, -0.14, 0.05), rad: s => enTabla(aRows, s) * fk }) }).radioCadera;
+      brazo: i => ({ x: (i ? -1 : 1) * sw * (b.shX ?? 0.95), y: ySp + 0.5 + (b.shY ?? 0), s0: -0.6, s1: cH, kz: 0.92, dx: s => (i ? -1 : 1) * 0.004 * gauss(s, -0.01, 0.05), z: s => 0.006 * gauss(s, -0.14, 0.05), rad: (s, a) => radBrazo(i ? -1 : 1, s, enTabla(aRows, s), Math.sin(a), Math.cos(a)) }) };
+    out.radioCadera = fundeCuerpo(out.geo, out.meta, C).radioCadera;
+    const K2 = coseHombros(out.geo, out.meta, C); out.meta = K2.meta; out.costura = K2.costura;
   }
   {   // una sola piel: la palma y los dedos (mano.js)
     const P = out.geo.attributes.position, N = out.geo.attributes.normal, SI = out.geo.attributes.skinIndex, SW = out.geo.attributes.skinWeight;
@@ -1385,12 +1380,20 @@ function buildBodySrc(fem, b, hipRest) {
     });
   }
   // grosor del contorno por vértice: más fino en manos y dedos
-  const junta = (m, v) => { const y = out.geo.attributes.position.getY(v) - ySp, x = Math.abs(out.geo.attributes.position.getX(v)); return m.part === 0 ? (y < 0 ? smooth(clamp((y + 0.1) / 0.05, 0, 1)) : 1 - 1.5 * smooth(clamp((x - sw * 0.55) / (sw * 0.25), 0, 1)) * smooth(clamp((y - 0.38) / 0.06, 0, 1))) : m.part === 3 || m.part === 4 ? lerp(1, smooth(clamp((x - hip * 0.5) / 0.05, 0, 1)), smooth(clamp((m.s + 0.2) / 0.08, 0, 1))) : 1; };   // donde se juntan dos tubos el contorno dibujaba la costura: ahí el grosor es negativo (la línea queda adentro)
-  out.geo.setAttribute('olw', new THREE.Float32BufferAttribute(out.meta.map((m, v) => junta(m, v) * (m.part >= 5 ? lerp(0.3, -0.3, m.costura || 0) : (m.part === 1 || m.part === 2) ? lerp(1, lerp(0.36, -0.3, m.costura || 0), smooth(clamp((-0.58 - m.s) / 0.08, 0, 1))) * lerp(1, lerp(-0.5, lerp(0.35, -0.2, smooth(clamp((m.s + 0.02) / 0.02, 0, 1))), smooth(clamp((m.part === 1 ? 1 : -1) * Math.sin(m.a) * 1.2, 0, 1))), smooth(clamp((m.s + 0.15) / 0.09, 0, 1))) : 1)), 1));   // en la mujer el contorno del brazo se apaga al entrar al hombro (sin costura), salvo por el lado de afuera: ahí sigue la silueta del trapecio sin cortarse
+  const junta = (m, v) => { const y = out.geo.attributes.position.getY(v) - ySp, x = Math.abs(out.geo.attributes.position.getX(v)); return m.part === 0 ? smooth(clamp((y + 0.1) / 0.05, 0, 1)) : m.part === 3 || m.part === 4 ? lerp(1, smooth(clamp((x - hip * 0.5) / 0.05, 0, 1)), smooth(clamp((m.s + 0.2) / 0.08, 0, 1))) : 1; };   // donde se juntan dos tubos el contorno dibujaba la costura: ahí el grosor es negativo (la línea queda adentro)
+  out.geo.setAttribute('olw', new THREE.Float32BufferAttribute(out.meta.map((m, v) => lerp(1, -0.4, m.cose || 0) * junta(m, v) * (m.part >= 5 ? lerp(0.3, -0.3, m.costura || 0) : (m.part === 1 || m.part === 2) ? lerp(1, lerp(0.36, -0.3, m.costura || 0), smooth(clamp((-0.58 - m.s) / 0.08, 0, 1))) : 1)), 1));
   // punto de la superficie del torso a la altura y y el ángulo a (misma forma que la malla)
   const surfAt = (y, a) => { const [, w, kf, kb, zo] = torsoAt(y), pw = pwY(y), sa = Math.sin(a), ca = Math.cos(a), x = w * Math.sign(sa) * Math.pow(Math.abs(sa), pw); return [x, w * (ca > 0 ? kf : kb) * Math.sign(ca) * Math.pow(Math.abs(ca), pw) + feat(x, y, ca) * Math.min(1, w / 0.08) + zo]; };
   const frenteZ = (x, y) => { const [, w, kf, , zo] = torsoAt(y), q = Math.min(1, (Math.abs(x) / w) ** (1 / pwY(y))); return w * kf * Math.pow(Math.sqrt(1 - q * q), pwY(y)) + feat(x, y, 1) * Math.min(1, w / 0.08) + zo; };   // el frente del torso en (x, y)
   return { ...out, torsoAt, frontZ, backZ, surfAt, frenteZ, hand };
+}
+
+/* los cuerpos ya armados (los últimos): coser los hombros cuesta, y las fotos de las piezas usan siempre el mismo. Nadie los cambia */
+const _cuerpos = new Map();
+function cuerpoDe(fem, b, hipRest) {
+  const k = JSON.stringify([fem, b, hipRest]); let c = _cuerpos.get(k); if (c) return c;
+  if (_cuerpos.size >= 6) _cuerpos.delete(_cuerpos.keys().next().value);
+  _cuerpos.set(k, c = buildBodySrc(fem, b, hipRest)); return c;
 }
 
 /* ---------- cabeza esculpida (nariz, labios, pómulos, mandíbula móvil) ---------- */
@@ -2047,7 +2050,7 @@ const TOPS = {
   // legendarios (leg = [efecto, color, brillo, escala])
   infernal: c => { const P = TOPS.leather(c); P[0].leg = ['lava', c.color ?? 0x1a0c08, vivo(c.accent, 0xff5a10), 9]; P[2].leg = ['lava', c.color ?? 0x1a0c08, 0xff5a10, 12]; return P; },
   /* armadura: peto más grueso en el pecho, hombreras y brazales (el relieve sale de inflar la cáscara) */
-  cromo: c => [{ pred: m => inT(m, -0.07, 0.62) || inA(m, 0.09, -0.6), inf: m => m.part === 0 ? 0.011 + 0.013 * smooth(clamp((m.s - 0.29) / 0.06, 0, 1)) * (1 - smooth(clamp((m.s - 0.57) / 0.04, 0, 1))) : 0.01 + 0.024 * smooth(clamp((m.s + 0.17) / 0.07, 0, 1)) + 0.011 * smooth(clamp((-0.36 - m.s) / 0.04, 0, 1)), color: c.color, leg: ['armor', c.color ?? 0x8a92a6, vivo(c.accent, 0xffffff), 5] }],
+  cromo: c => [{ pred: m => inT(m, -0.07, 0.62) || inA(m, 0.09, -0.6), inf: m => m.part === 0 ? 0.011 + 0.013 * smooth(clamp((m.s - 0.29) / 0.06, 0, 1)) * (1 - smooth(clamp((m.s - 0.57) / 0.04, 0, 1))) : 0.01 + 0.014 * smooth(clamp((m.s + 0.17) / 0.07, 0, 1)) + 0.011 * smooth(clamp((-0.36 - m.s) / 0.04, 0, 1)), color: c.color, leg: ['armor', c.color ?? 0x8a92a6, vivo(c.accent, 0xffffff), 5] }],
   diamante: c => { const P = TOPS.corset({ color: 0xffffff }); P[0].leg = ['glitter', c.color ?? 0xc8c0f0, vivo(c.accent, 0xffffff), 1]; return P; },
   holoTop: c => { const P = TOPS.crop(c); P[0].leg = ['holo', c.color ?? 0xe8e0ff, vivo(c.accent, 0xffffff), 5]; return P; },
   neonTank: c => { const P = TOPS.tank(c); P[0].leg = ['neon', c.color ?? 0x0c0a16, vivo(c.accent, 0x3affd0), 5]; return P; },
@@ -2228,6 +2231,12 @@ function decalGeo(src, S) {
   return g;
 }
 
+/* el hueso ayudante del hombro: está donde el brazo y gira la mitad que él (cuerpo.js). Se acomoda solo cada vez que se
+   calculan las matrices, así que nadie tiene que acordarse de moverlo */
+class HuesoMedio extends THREE.Bone {
+  constructor(brazo) { super(); this.brazo = brazo; this.position.copy(brazo.position); }
+  updateMatrix() { if (this.brazo) this.quaternion.identity().slerp(this.brazo.quaternion, 0.5); super.updateMatrix(); }
+}
 class Rocker {
   constructor(cfg, kind = 'guitar') {
     const antes = CONTORNO; CONTORNO = true;
@@ -2253,7 +2262,7 @@ class Rocker {
     const ua = [], fa = [], th = [], sh = [];
     for (const s of [1, -1]) { const u = bone(chestB, s * sw * (b.shX ?? 0.95), 0.2 + (b.shY ?? 0), 0); ua.push(u); fa.push(bone(u, 0, -L_UP, 0)); const t = bone(hips, s * hip * 0.56, -0.02, 0); th.push(t); sh.push(bone(t, 0, -L_TH, 0)); }
     // manos: hueso de muñeca + 3 falanges por dedo (posiciones de reposo sacadas de la malla base)
-    const src = this.src = buildBodySrc(fem, b, this.hipRest);
+    const src = this.src = cuerpoDe(fem, b, this.hipRest);
     const handB = [], fingB = [], twB = [];
     for (let i = 0; i < 2; i++) {
       const H = src.hand[i], tw = bone(fa[i], 0, -L_FO, 0), hb = bone(tw, 0, 0, 0); twB.push(tw); handB.push(hb); const fl = [];
@@ -2265,7 +2274,7 @@ class Rocker {
     const torso = this.torso = new THREE.Group(); torso.position.y = -0.3; chestB.add(torso);   // espacio "torso" clásico (hombros en y=0.5)
     const face = this.face = new THREE.Group(); face.position.y = 0.135; head.add(face);
     root.updateMatrixWorld(true);
-    this.skel = new THREE.Skeleton([hips, spine, chestB, neck, head, jaw, ua[0], fa[0], ua[1], fa[1], th[0], sh[0], th[1], sh[1], ...[0, 1].flatMap(i => [twB[i], handB[i], ...fingB[i].flat()])]); this._I = new THREE.Matrix4();
+    this.skel = new THREE.Skeleton([hips, spine, chestB, neck, head, jaw, ua[0], fa[0], ua[1], fa[1], th[0], sh[0], th[1], sh[1], ...[0, 1].flatMap(i => [twB[i], handB[i], ...fingB[i].flat()]), ...ua.map(u => { const m = new HuesoMedio(u); chestB.add(m); m.updateMatrixWorld(true); return m; })]); this._I = new THREE.Matrix4();
     const faceBind = face.getWorldPosition(V());
 
     this.auraQ = [];   // auras legendarias: se crean al final, cuando todos los huesos están enlazados
@@ -2541,7 +2550,7 @@ class Rocker {
       const GB = new GeoB(), PF = [[-1, -0.006], [-1, 0.0035], [-0.8, 0.0058], [0, 0.0064], [0.8, 0.0058], [1, 0.0035], [1, -0.012]], NC = 72, R0 = [], RA = [];
       for (let j = 0; j <= NC; j++) { const a = (j / NC * 2 - 1) * Math.PI, [p, c, q] = [-1, 0, 1].map(q => src.radioCadera(yEn(a) + q * medio, a)); R0.push((p + q) / 4 + c / 2 + sobre); RA.push((q - p) / 2); }   // RA: cuánto se inclina la banda (sigue a la cintura: derecha quedaba un hueco arriba)
       const cin = (a, o, y = 0) => { const q = (wrapA(a) / Math.PI + 1) / 2 * NC, j = Math.min(NC - 1, Math.floor(q)), rd = lerp(R0[j], R0[j + 1], q - j) + o; return V(Math.sin(a) * rd, yEn(a) + 0.06 + y, Math.cos(a) * rd); };   // en el espacio de la cadera
-      GB.grid(PF.length, NC, (r, j) => { const a = (j / NC * 2 - 1) * Math.PI, q = PF[r], rd = R0[j] + RA[j] * q[0] * 0.85 + q[1], x = Math.sin(a) * rd, z = Math.cos(a) * rd, y = yEn(a) + q[0] * medio; GB.vert(x, ySp + y, z, j / NC, r / (PF.length - 1), torsoW(y, x, 0, sw), { t: 0, part: 0 }); });
+      GB.grid(PF.length, NC, (r, j) => { const a = (j / NC * 2 - 1) * Math.PI, q = PF[r], rd = R0[j] + RA[j] * q[0] * 0.85 + q[1], x = Math.sin(a) * rd, z = Math.cos(a) * rd, y = yEn(a) + q[0] * medio; GB.vert(x, ySp + y, z, j / NC, r / (PF.length - 1), torsoW(y, x), { t: 0, part: 0 }); });
       this.skin(GB.build().geo, mat, 0.004);
       return { cin };
     };
@@ -2581,7 +2590,7 @@ class Rocker {
         ancho[j] = Math.max(NP ? ancho[j] : ancho[j] * 0.988, src.radioCadera(Math.max(sS, -0.12), a) + 0.012 + 0.008 * smooth(clamp(t / 0.2, 0, 1)));
         const tabla = NP ? (q < 0.8 ? q / 0.8 : (1 - q) / 0.2) - 0.5 : 0.35 * Math.sin(a * 5 + 1) * t, rad = ancho[j] + SK.flare * f + tabla * (NP ? 0.026 * f + 0.003 * smooth(clamp((t - 0.12) / 0.1, 0, 1)) : 0.012), x = Math.sin(a) * rad, z = Math.cos(a) * rad;
         const wt = 0.8 * smooth(clamp((-0.04 - sS) / 0.24, 0, 1)), pl = smooth(clamp(0.5 + x / 0.16, 0, 1)), W = new Map();
-        for (const [bi, bw] of torsoW(sS, x, 0, sw)) W.set(bi, (W.get(bi) || 0) + bw * (1 - wt));
+        for (const [bi, bw] of torsoW(sS, x)) W.set(bi, (W.get(bi) || 0) + bw * (1 - wt));
         W.set(B_TH[0], (W.get(B_TH[0]) || 0) + wt * pl); W.set(B_TH[1], (W.get(B_TH[1]) || 0) + wt * (1 - pl));
         GB.vert(x, this.hipRest + 0.06 + sS, z, j / NC, t, [...W], { t, part: 0 });
       });
@@ -2602,10 +2611,10 @@ class Rocker {
         const e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, n)); mesh(torso, G('tacha', () => new THREE.LatheGeometry([[0.0078, 0], [0.0072, 0.0022], [0.0048, 0.006], [0, 0.017]].map(q => new THREE.Vector2(...q)), 10)), M.metal, { pos: p.toArray(), rot: [e.x, e.y, e.z], outline: 0 });
       }
     }
-    if (tt === 'cromo') {   // hombreras cromadas con púas (siguen al brazo)
+    if (tt === 'cromo') {   // hombreras cromadas con púas (siguen la mitad del brazo: enteras, con el brazo en alto quedaban en la axila)
       const pM = legMat('chrome', cfg.top.color ?? 0x8a92a6, 0xffffff, { scale: 12 }), spM = legMat('chrome', 0xd8dce6, 0x9ae8ff, { scale: 30, side: THREE.FrontSide });
       for (let i = 0; i < 2; i++) {
-        const s = i ? -1 : 1, pg = new THREE.Group(); pg.position.set(s * 0.012, 0.012, 0); pg.rotation.z = -s * 0.42; ua[i].add(pg);
+        const s = i ? -1 : 1, pg = new THREE.Group(); pg.position.set(s * 0.02, 0.024, 0); pg.rotation.z = -s * 0.5; pg.scale.setScalar(1.08); this.skel.bones[B_MED[i]].add(pg);
         mesh(pg, G('pauld', () => new THREE.SphereGeometry(0.085, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.5).scale(1, 0.62, 1.08)), pM, { outline: 0.004 });
         mesh(pg, G('pauld2', () => new THREE.SphereGeometry(0.07, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.5).scale(1, 0.62, 1.08)), pM, { pos: [s * 0.012, -0.03, 0], outline: 0.003 });
         for (let k = 0; k < 3; k++) mesh(pg, G('pspike', () => new THREE.ConeGeometry(0.012, 0.05, 6)), spM, { pos: [0, 0.05, (k - 1) * 0.04], rot: [(k - 1) * 0.35, 0, 0], outline: 0.002 });
