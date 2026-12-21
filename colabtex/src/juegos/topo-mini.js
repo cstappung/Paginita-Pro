@@ -19,7 +19,7 @@
    que se juegan con un solo botón (`boton: true`) usan Espacio directo, y
    ◀ ▶ les llegan por `M.eje`.
    ============================================================ */
-import { suena } from "./sonido.js";
+import { sonMini, sonTp } from "./topo-sonido.js";
 import { TAU, azarMano, lim, pieza, poli, rebota, trazo } from "./topo-mano.js";
 import { TP_MINIS, rotulo } from "./topo-mini-juegos.js";
 
@@ -66,13 +66,13 @@ export function abreMini(tipo, op = {}) {
     W: MINI_W, H: MINI_H, p, eje: { izq: false, der: false, sube: false, baja: false, ok: false },
     az: (a, b) => a + Math.random() * (b - a),
     baraja(a) { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; },
-    son: (n, v) => suena(n, v),
+    son: sonMini,
     dice(txt) { if (!acabada && estado.textContent !== txt) { estado.textContent = txt; estado.className = "jg-tp-mini-estado"; } },
     fallo(txt) {
       if (acabada) return;
       estado.textContent = txt; estado.className = "jg-tp-mini-estado mal";
       if (!quieto) sacude = 1;
-      suena("golpe");
+      sonTp("fallo");
     },
     chispas(x, y, n = 10, cols = COLORES, v = 150) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, q = v * (0.4 + Math.random() * 0.8); motas.push({ x, y, vx: Math.cos(a) * q, vy: Math.sin(a) * q - v * 0.4, r: 2.5 + Math.random() * 3.5, c: cols[i % cols.length], t: 0, d: 0.5 + Math.random() * 0.4, f: i % 3 }); } },
     letra(x, y, txt, col = "#ffe27a", n = 22) { letras.push({ x, y, txt, col, n, t: 0 }); },
@@ -81,7 +81,7 @@ export function abreMini(tipo, op = {}) {
       acabada = performance.now(); p.on = false;
       estado.textContent = "¡Tarea completa!"; estado.className = "jg-tp-mini-estado bien"; hoja.classList.add("ok");
       for (let i = 0; i < 5; i++) M.chispas(MINI_W * (0.14 + i * 0.18), MINI_H * 0.62, 9, COLORES, 210);
-      suena("hito", 3);
+      sonTp("exito");
       setTimeout(() => cierra(true), FINAL_MS);
     },
     get acabada() { return acabada > 0; }

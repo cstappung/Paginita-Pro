@@ -521,3 +521,50 @@ test('cada clase jg-tp2 de la pantalla tiene su CSS en juegos.html', () => {
  const faltan=usadas.filter(c=>!new RegExp('\\.'+c+'(?![a-z0-9-])').test(css));
  assert.deepEqual(faltan,[],'clases sin CSS: '+faltan.join(', '));
 });
+
+/* ---------- el sonido ---------- */
+const lee=f=>fs.readFileSync(f,'utf8');
+const mapaSon=()=>vm.runInNewContext('('+lee('src/juegos/topo-sonidos.js').split('TP_SONIDOS = ')[1].replace(/;\s*$/,'')+')');
+const MINIS_SON=/M\.son\("(\w+)"/g;
+function moduloSon(tocados){
+ const c={document:{hidden:false},Math,Number,Map,Set,cargaTira(){},tocaTira:(u,trozo,op)=>{tocados.push([trozo,op]);return op.bucle?{vol(){},para(){}}:true},suena(){},variarMusica:v=>{c.tema=v}};
+ vm.createContext(c);
+ vm.runInContext(lee('src/juegos/topo-sonidos.js').replace(/\bexport\s+/g,'')+'\n'+lee('src/juegos/topo-sonido.js').replace(/^import .*$/gm,'').replace(/\bexport\s+/g,'')+';Object.assign(this,{TP_SONIDOS,TP_GUION,SUPLENTE,AL_EMPEZAR,sonTp,sonMini,apuntador,crearOidoTp,musicaTp});',c);
+ return c;
+}
+test('sonido: todo lo que el juego pide existe en la tira, y la tira no se pisa',()=>{
+ const S=mapaSon(),c=moduloSon([]),pide=new Set();
+ for(const f of ['topo.js','topo-mini.js'])for(const m of lee('src/juegos/'+f).matchAll(/sonTp\("(\w+)"/g))pide.add(m[1]);
+ for(const m of lee('src/juegos/topo-reunion.js').matchAll(/op\.sonido\("(\w+)"/g))pide.add(m[1]);
+ for(const G of Object.values(c.TP_GUION))for(const [,n] of G)pide.add(n);
+ for(const n of Object.values(c.AL_EMPEZAR))pide.add(n);
+ for(const m of lee('src/juegos/topo-mini-juegos.js').matchAll(MINIS_SON))if(!['capta','hito','ficha'].includes(m[1]))pide.add(m[1]);
+ for(const n of pide)assert.ok(S[n],'falta el sonido '+n);
+ let fin=0;
+ for(const [n,L] of Object.entries(S))for(const [a,d] of L){assert.ok(a>=fin,n+' se pisa con el anterior');assert.ok(d>0.05);fin=a+d;}
+ for(const f of ['efectos','partida','reunion','peligro'])assert.ok(fs.statSync('../juegos/topo/audio/'+f+'.mp3').size>1e5,f);
+});
+test('sonido: a los demás solo se les oye si están pintados, y más bajo cuanto más lejos',()=>{
+ const T=[],c=moduloSon(T),o=c.crearOidoTp({}),yo={x:0,y:0},p=x=>({x,y:0,color:3,anim:'camina',desde:0});
+ for(let t=0;t<2300;t+=50)o.oye([],yo,t);
+ assert.equal(T.length,0);
+ for(let t=0;t<2300;t+=50)o.oye([p(60)],yo,t);
+ const cerca=T.splice(0);assert.ok(cerca.length>=8&&cerca.length<=11,cerca.length+' pasos en 2,3 s');
+ for(let t=0;t<2300;t+=50)o.oye([p(240)],yo,t);
+ assert.ok(T[0][1].vol<cerca[0][1].vol/3);T.length=0;
+ for(let t=0;t<2300;t+=50)o.oye([p(900)],yo,t);
+ assert.equal(T.length,0);
+ for(let t=0;t<2300;t+=50)o.oye([{...p(60),anim:'tunel'}],yo,t);
+ assert.equal(T.length,0,'bajo tierra no se oye');
+});
+test('sonido: el guion de cada escena suena una vez y en orden; la música sigue a la partida',()=>{
+ const T=[],c=moduloSon(T),a=c.apuntador();
+ for(const k of Object.keys(c.TP_GUION)){T.length=0;for(let ms=0;ms<7000;ms+=16)a(k,ms);assert.equal(T.length,c.TP_GUION[k].length,k);}
+ T.length=0;a('expulsa',6000,'tarde');assert.equal(T.length,0,'lo que ya pasó no suena de golpe');
+ const e=(x)=>{c.musicaTp(x);return c.tema};
+ assert.equal(e({fase:'jugando',etapa:'juego'}),'');
+ assert.equal(e({fase:'jugando',etapa:'juego',sabotaje:{tipo:'gen'}}),'peligro');
+ assert.equal(e({fase:'jugando',etapa:'juego',sabotaje:{tipo:'luces'}}),'');
+ assert.equal(e({fase:'jugando',etapa:'reunion'}),'reunion');
+ assert.equal(e({fase:'fin'}),'callada');
+});

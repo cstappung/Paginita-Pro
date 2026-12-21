@@ -104,11 +104,11 @@ export function crearReunion(op) {
   function alClic(e) {
     const b = e.target.closest("button");
     if (!b || !capa.contains(b)) return;
-    if (b.dataset.voto != null) { if (!op.puedeVotar()) return; voto = b.dataset.voto; firmaMesa = ""; pinta(); return; }
+    if (b.dataset.voto != null) { if (!op.puedeVotar()) return; voto = b.dataset.voto; op.sonido("clic"); firmaMesa = ""; pinta(); return; }
     if (b.dataset.votar != null) {
       if (voto == null || !op.puedeVotar()) return;
       op.manda({ t: "vota", uid, a: voto });
-      op.sonido("ficha");
+      op.sonido("voto");
       return;
     }
   }
@@ -151,6 +151,7 @@ export function crearReunion(op) {
     return Object.keys(est.muertos).filter(u => est.muertos[u].como === "atacado" && est.muertos[u].t >= desde && est.muertos[u].t <= hasta);
   }
 
+  let ultTic = 0;
   function pintaMesa(recuento) {
     const M = capa.querySelector(".jg-tp2-reu-mesa");
     const R = est.reunion, V = recuento ? est.votaciones[est.votaciones.length - 1] : null;
@@ -158,6 +159,10 @@ export function crearReunion(op) {
     const t = ahora();
     const charla = R ? R.charla - t : 0, queda = R ? R.hasta - t : 0, total = R ? R.hasta - R.desde : 1;
     const votos = R ? R.votos : V.votos, quien = R ? R.uid : V.uid, cuerpo = R ? R.cuerpo : V.cuerpo;
+    /* Los últimos cinco segundos para votar se oyen, más seguidos al final. */
+    const seg = reloj(queda);
+    if (!recuento && charla <= 0 && seg <= 5 && seg > 0 && seg !== ultTic) op.sonido("tic", { vol: 1.6 - seg * 0.12, vel: 1 + (5 - seg) * 0.06 });
+    ultTic = seg;
     const puedo = !recuento && op.puedeVotar() && charla <= 0;
     const yaVote = votos[uid] !== undefined;
     /* La cabecera y el reloj. */
@@ -227,6 +232,7 @@ export function crearReunion(op) {
 
   /* ---------- la escena de la expulsión ---------- */
   let escenaDesde = 0, raf = 0;
+  const apunta = op.apuntador ? op.apuntador() : () => {};
   const eraDe = u => { const rol = est.roles[u]; return !op.confirma(p) ? null : rol === "topo" || rol === "tecnico" ? rol : ""; };
   function textoEra(u) {
     const era = eraDe(u);
@@ -248,6 +254,7 @@ export function crearReunion(op) {
     if (!w || !h) return;
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     const otros = est.jugadores.filter(j => j.uid !== u && est.vivos[j.uid] && !est.fuera[j.uid]).map(j => op.asiento(j.uid) ?? 0);
+    apunta(u ? "expulsa" : "nadie", ms, "x" + escenaDesde);
     try { op.elenco.escena(cv.getContext("2d"), w, h, ms, u ? { tipo: "expulsa", yo: op.asiento(u) ?? 0, rol: eraDe(u) || null, otros } : { tipo: "nadie", otros }); } catch (e) { console.warn("[topo] escena", e); }
     /* Lo que era se dice cuando la escena ya lo mostró. La semilla del expulsado puede llegar tarde. */
     const el = capa.querySelector("[data-era]");
@@ -264,7 +271,7 @@ export function crearReunion(op) {
       abre();
       if (est.etapa === "reunion") {
         const n = est.votaciones.length;
-        if (n !== reuN) { reuN = n; voto = null; llamadoHasta = Date.now() + LLAMADO_MS; recuentoDesde = 0; op.sonido("sirena"); }
+        if (n !== reuN) { reuN = n; voto = null; llamadoHasta = Date.now() + LLAMADO_MS; recuentoDesde = 0; op.sonido("campana"); }
         if (est.reunion.votos[uid] !== undefined) voto = null;
       } else if (!recuentoDesde) { recuentoDesde = Date.now(); reuN = est.votaciones.length; }
       if (!relojPinta) relojPinta = setInterval(() => { if (!muerto && est) pinta(); }, 250);

@@ -12,6 +12,15 @@ that adjustment whenever the theme changes, so one game's hurry never leaks
 into the next. `tests/temas.test.cjs` checks every theme compiles, that its
 section lengths are whole bars, and that no note is silently dropped.
 
+**Recorded loops and strips** (`sonido.js`). A song with `bucle: seconds` in
+`CANCIONES` loops inside Web Audio (`loopStart/loopEnd`), because `<audio
+loop>` leaves a gap; its mp3 carries 0.12 s of the loop's own tail and head on
+each side (`COLCHON`), which hides the encoder's padding. `VARIANTES` gives a
+game several songs and `variarMusica(name)` crossfades between them, resuming
+the main one where it was. `cargaTira`/`tocaTira` play slices of one mp3
+through the effects bus, so mute and «Efectos» apply. First user: El Topo
+(`docs/claude/juegos/topo-rediseno.md`).
+
 **The header's ♪ button is a player, not a mute** (`reproductor.js` over
 `CANCIONES` in `sonido.js`). Every song in the house is in one repertoire,
 grouped by mood (`GRUPOS`): the games' own themes, plus six more written

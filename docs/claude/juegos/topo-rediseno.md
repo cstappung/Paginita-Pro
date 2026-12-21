@@ -51,6 +51,8 @@ room ids (`comedor`, `lab`, `generador`…): they travel in saved games.
 | `topo-mini.js` | their frame: canvas, pointer, keyboard hand, success |
 | `topo-reunion.js` | meeting, votes, expulsion |
 | `topo-guia.js`, `topo-iconos.js` | shortest route; HUD icons |
+| `topo-sonido.js` | what sounds and when (see Sound) |
+| `topo-sonidos.js` | generated: where each effect sits in the strip |
 | `topo.js` | screen: loop, input, camera, fog, network, HUD |
 
 ## Characters
@@ -83,6 +85,26 @@ room ids (`comedor`, `lab`, `generador`…): they travel in saved games.
 - Never punish with an exit: a mistake costs time only.
 - `guia()` says what a perfect hand would do now. The test plays every
   mission with it (≤ 8 s, six seeds); a new mission without it cannot pass.
+
+## Sound
+
+- `juegos/topo/audio/efectos.mp3` is **one strip** with every effect;
+  `topo-sonidos.js` says where each one starts. Both are written by
+  `python3 efectos.py` in `juegos/topo/audio/fuente/`: never edit them by hand,
+  and rerun it after touching a take. `lazo.py` writes the three songs.
+- Use `sonTp(name, {vol, en, tono})`. Until the strip has loaded (or if it
+  fails) it plays the old synth name from `SUPLENTE`: a new effect needs one.
+- **Hearing must never tell what the eye cannot.** `crearOidoTp().oye` gets
+  the same list the canvas draws (`gente()`); never pass it the raw network
+  positions, or the ears give the mole away behind a wall.
+- Scenes are cued by `TP_GUION` (ms, name). Move a beat in
+  `topo-escenas.js` and move its cue here too.
+- Music: `musicaTp(state)` picks the variant (play, `reunion`, `peligro`,
+  `callada` in full-screen scenes) and the play song resumes where it was.
+- Made with ElevenLabs (originals in `fuente/elevenlabs/`): meeting song,
+  moles' ending, click, attack ×2, death, bell, gavel, worm, party, fire.
+  **On a free plan, so the credit in `reglas.js` and in the song's
+  description stays.** Everything else is synthesised by those scripts.
 
 ## Testing it
 

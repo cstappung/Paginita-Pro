@@ -40,7 +40,7 @@ import { crearElenco, TP_ANIM, TP_GESTOS } from "./topo-personajes.js";
 import { guiaTp } from "./topo-guia.js";
 import { ico } from "./topo-iconos.js";
 import { crearEscenario } from "./topo-escenario.js";
-import { suena } from "./sonido.js";
+import { apuntador, cargaSonTp, crearOidoTp, musicaTp, sonTp } from "./topo-sonido.js";
 import { crearReunion } from "./topo-reunion.js";
 
 const LATIDO_MS = 400;
@@ -328,6 +328,7 @@ export function crearTopo(ctx) {
       <div class="jg-tp2-final" data-z="final"></div>
     </div>`;
     escena = $(".jg-tp2-escena");
+    cargaSonTp();
     reunion = crearReunion({
       uid, pid, host: escena, ahora, mirando: !!ctx.mirando,
       get elenco() { return elenco || (elenco = crearElenco({ dpr })); },
@@ -339,8 +340,8 @@ export function crearTopo(ctx) {
       vivo: u => !!(est && est.vivos[u] && !est.fuera[u]),
       jugador: () => jugador(uid),
       confirma: confirmaTp,
-      /* La sirena y la ficha ya suenan con el registro (sonido()); aquí no se repiten. */
-      sonido: () => {}
+      sonido: (n, o) => { if (!document.hidden) sonTp(n, o); },
+      apuntador
     });
     lienzo = $(".jg-tp2-lienzo"); g = lienzo.getContext("2d");
     niebla = document.createElement("canvas"); gn = niebla.getContext("2d");
@@ -374,6 +375,7 @@ export function crearTopo(ctx) {
     temporizadores.clear();
     if (cierraMini) { cierraMini(); cierraMini = null; }
     if (reunion) { reunion.destruir(); reunion = null; }
+    oido.calla(); musicaTp(null);
     document.removeEventListener("keydown", alTecla);
     document.removeEventListener("keyup", alSoltar);
     document.removeEventListener("visibilitychange", alVolver);
@@ -425,7 +427,7 @@ export function crearTopo(ctx) {
   function gesto(n) {
     if (!juego() || est.etapa !== "juego" || !vivo() || yo.tun >= 0 || cierraMini) return;
     verGestos = false; firmas.botones = "";
-    animUna(n); suena(n === "llora" ? "pierde" : n === "acusa" ? "golpe" : "salta");
+    animUna(n); sonTp(n);
   }
   function alSoltar(e) { teclas.delete(e.key.toLowerCase()); }
   function sueltaTodo() { teclas.clear(); joy.id = null; pintaJoy(); }
@@ -545,9 +547,9 @@ export function crearTopo(ctx) {
     else if (que === "sabotear" && r.sabotear) sabotea(extra);
   }
   function usa(o) {
-    if (o.tipo === "salir") { yo.tun = -1; animUna("sube"); suena("salta"); return; }
+    if (o.tipo === "salir") { yo.tun = -1; animUna("sube"); sonTp("tunelSale"); return; }
     if (o.tipo === "tunel") {
-      const t = pxTp(TP_MAPA.tuneles[o.i]); yo.tun = o.i; yo.x = t.x; yo.y = t.y; animUna("baja"); suena("cae");
+      const t = pxTp(TP_MAPA.tuneles[o.i]); yo.tun = o.i; yo.x = t.x; yo.y = t.y; animUna("baja"); sonTp("tunelBaja");
       toast(TACTIL() ? "En el túnel: ◀ ▶ para cambiar de madriguera." : "En el túnel: ◀ ▶ (A/D) para cambiar de madriguera, E para salir."); return;
     }
     if (o.tipo === "boton") {
@@ -600,7 +602,7 @@ export function crearTopo(ctx) {
     yo.tun = misma[k];
     const t = pxTp(TP_MAPA.tuneles[yo.tun]);
     yo.x = t.x; yo.y = t.y;
-    suena("clic");
+    sonTp("tunelCambia");
   }
 
   /* ---------- atacar ---------- */
@@ -615,7 +617,7 @@ export function crearTopo(ctx) {
     ultAtaque = ahora();
     if (o) { yo.x = o.x; yo.y = o.y; }
     animUna("ataca");
-    suena("revienta");
+    sonTp("ataque");
   }
   function recibeAtaque(u, d) {
     if (!juego() || est.etapa !== "juego" || !vivo() || muerteVista) return;
@@ -631,7 +633,6 @@ export function crearTopo(ctx) {
     yo.tun = -1;
     if (cierraMini) { cierraMini(); cierraMini = null; }
     malla.envia({ y: "cae", n: d.n.slice(0, 12) }, [u]);
-    suena("pierde");
     automata("muere", { t: "muere", uid, x: Math.round(yo.x), y: Math.round(yo.y), por: porTp(ll, asiento(u)) });
   }
   function respuestaAtaque(u, d) {
@@ -691,6 +692,7 @@ export function crearTopo(ctx) {
     if (ev.target.closest(".jg-tp2-cine")) { introHasta = 0; finCine = 0; muerteHasta = 0; firmas.capa = ""; pintaCapa(); escena?.focus({ preventScroll: true }); return; }
     const b = ev.target.closest("button");
     if (!b || !host.contains(b)) return;
+    if (!b.dataset.acc && !b.dataset.gesto && !b.dataset.tunel) sonTp("clic");
     if (b.dataset.acc) { accion(b.dataset.acc); escena?.focus({ preventScroll: true }); return; }
     if (b.dataset.sab === "derrumbe") { abrePuertas(); return; }
     if (b.dataset.sab) { cierraCapa(); sabotea(b.dataset.sab); return; }
@@ -727,6 +729,9 @@ export function crearTopo(ctx) {
     mandaEstado(t);
     pinta(t);
     pintaCine();
+    const cine = finCine > Date.now() ? "fin" : est.etapa === "reunion" || est.etapa === "expulsion" ? "reunion" : introHasta > Date.now() || muerteHasta > Date.now() ? "escena" : "";
+    musicaTp(est);
+    oido.ambiente(yo, est.fase !== "jugando" || !yo.colocado || cine === "fin" ? 0 : cine ? 0.3 : 1, t);
   }
 
   /* Qué animación muestra mi champi ahora: la de una vez si hay, si no la que toca. */
@@ -749,6 +754,8 @@ export function crearTopo(ctx) {
      detrás. */
   let elenco = null, escenario = null, reunion = null;
   const caidas = new Map();        // uid → cuándo vi su cuerpo por primera vez (para `cae`)
+  const lugar = id => { const s = TP_MAPA.salas.find(x => x.id === id); return s ? [pxTp({ x: s.x + s.w / 2, y: s.y + s.h / 2 })] : []; };
+  const oido = crearOidoTp({ ambAgua: lugar("torre"), ambFuego: lugar("comedor") }), apunta = apuntador();
   function camara() {
     const W = TP_MAPA.w * TP_TILE, Hm = TP_MAPA.h * TP_TILE;
     /* Quien mira (o la partida ya acabada) ve la planta entera. */
@@ -802,7 +809,9 @@ export function crearTopo(ctx) {
     capas.suelo(g);
     const lista = capas.ordenables.slice();
     /* Las etiquetas van después del techo, para que una pared de más abajo no las tape. */
-    const gt = gente(), conNombre = elenco.nombre ? gt.filter(m => m.nombre) : [];
+    const gt = gente();
+    if (est.fase === "jugando" && est.etapa === "juego" && !document.hidden) oido.oye(gt, yo, t);
+    const conNombre = elenco.nombre ? gt.filter(m => m.nombre) : [];
     for (const m of gt) lista.push({ y: m.y, pinta: gg => elenco.pinta(gg, elenco.nombre && m.nombre ? { ...m, nombre: "" } : m, t) });
     lista.sort((a, b) => a.y - b.y);
     for (const o of lista) o.pinta(g);
@@ -1228,15 +1237,18 @@ export function crearTopo(ctx) {
       const topo = miRol() === "topo";
       op = { tipo: topo ? "topo" : "tecnico", yo: col(uid), otros: topo ? [] : est.jugadores.filter(j => j.uid !== uid).map(j => col(j.uid)) };
     } else {
+      /* La auditoría del final puede trabar la pantalla cerca de un segundo: la escena parte en su primer cuadro, no antes, o se come el principio (y su música). */
+      if (finPorPintar) { finPorPintar = false; finCine = ms + TP_ESCENA_MS.fin; }
       const gan = est.ganador === "eq:topos" ? "topo" : "tecnico";
       const ganan = [], pierden = [];
       /* Un papel que aún no se revela cuenta como champi (son mayoría); al llegar la semilla se corrige solo. */
       for (const j of est.jugadores) ((est.roles[j.uid] || "tecnico") === gan ? ganan : pierden).push(col(j.uid));
       op = { tipo: "fin", ganan, pierden, topos: gan === "topo" }; desde = finCine - TP_ESCENA_MS.fin;
     }
+    apunta(cine === "fin" ? (op.topos ? "finTopos" : "finChampis") : op.tipo, ms - desde, cine + Math.round(desde / 1000));
     try { elenco.escena(el.getContext("2d"), w, h, Math.max(0, ms - desde), op); } catch (e) { console.warn("[topo] escena", e); }
   }
-  let finCine = 0, finCineVisto = false, preparado = "";
+  let finCine = 0, finCineVisto = false, finPorPintar = false, preparado = "";
 
   /* ---------- el final ---------- */
   function pintaFinal() {
@@ -1265,7 +1277,7 @@ export function crearTopo(ctx) {
         if (!est.sabotaje) toast("La huerta no se dejó sabotear todavía.");
         pidoSab = ""; pidoSabF = "";
       }
-      if (est.sabotaje && est.sabotaje.tipo === "gen" && est.etapa === "juego" && !document.hidden && Date.now() - avisoSab > 1800) { avisoSab = Date.now(); suena("turno"); }
+      if (est.sabotaje && est.sabotaje.tipo === "gen" && est.etapa === "juego" && !document.hidden && Date.now() - avisoSab > (est.sabotaje.hasta - ahora() < 12000 ? 1000 : 2000)) { avisoSab = Date.now(); sonTp("alarma"); }
     }
     else if (est.fase === "fin") cierre();
   }
@@ -1301,12 +1313,18 @@ export function crearTopo(ctx) {
     }, 60);
   }
 
+  const SAB_SON = { luces: "apagon", gen: "apagon", radio: "radio", derrumbe: "derrumbe" };
   function sonido(nuevos) {
     if (!nuevos.length || document.hidden) return;
     const hay = e => nuevos.find(x => x.e === e);
     if (hay("fin")) return;
-    for (const [e, s] of [["reunion", "entra"], ["sabotaje", "explota"], ["votacion", "golpe"], ["reparado", "hito"], ["vota", "ficha"], ["reparte", "reparte"], ["tramo", "turno"]])
-      if (hay(e)) { suena(s); return; }
+    /* La campana de la reunión y mi propio voto los toca `topo-reunion.js`. */
+    if (hay("reunion")) return;
+    if (hay("sabotaje")) { sonTp(SAB_SON[est.sabotaje && est.sabotaje.tipo] || "apagon"); return; }
+    if (hay("votacion")) { sonTp("mazo"); return; }
+    if (hay("reparado")) { sonTp("reparado"); return; }
+    if (nuevos.some(x => x.e === "vota" && x.uid !== uid)) { sonTp("otroVoto"); return; }
+    if (hay("reparte")) for (let i = 0; i < 4; i++) sonTp("carta", { en: i * 0.09, vel: 0.9 + i * 0.07 });
   }
 
   /* Al empezar cada tramo (el primero, y tras cada reunión) todos vuelven a la mesa. */
@@ -1331,7 +1349,7 @@ export function crearTopo(ctx) {
     const nuevos = primera ? [] : est.hist.filter(e => e.i > histPrev).slice(-16);
     histPrev = ult;
     if (!primera) sonido(nuevos);
-    if (est.fase === "fin" && !finCineVisto) { finCineVisto = true; if (!primera) finCine = Date.now() + TP_ESCENA_MS.fin; }
+    if (est.fase === "fin" && !finCineVisto) { finCineVisto = true; if (!primera) { finCine = Date.now() + TP_ESCENA_MS.fin; finPorPintar = true; } }
     if (est.fase !== "fin") finCineVisto = false;
     /* Los champis de esta sala se arman en los ratos libres mientras se reparte. */
     const clave = est.jugadores.map(j => asiento(j.uid)).join();

@@ -3377,7 +3377,7 @@ const NOVEDADES = [
     modo: "multi", jugadores: "3–12 jugadores", cuenta: true },
   { id: "topo", color: "#7cc552", alta: "2026-12-21", titulo: "El Topo: La Huerta de Abajo",
     gancho: "Diez champis, una huerta y un topo disfrazado", datos: [["4–10", "jugadores"], ["23", "minijuegos"], ["10", "champis distintos"]],
-    lema: "El Topo ahora es una caricatura: diez champis de especies distintas cuidan una huerta bajo tierra pintada a mano, y uno de ellos es un topo metido en un disfraz. Veintitrés minijuegos nuevos (revolver la sopa, atrapar luciérnagas, despertar a la lombriz…), gestos para saludar, bailar o acusar, y escenas animadas para el reparto, los ataques y las expulsiones. Descubran quién no es un hongo antes de que se los coma a todos.",
+    lema: "El Topo ahora es una caricatura: diez champis de especies distintas cuidan una huerta bajo tierra pintada a mano, y uno de ellos es un topo metido en un disfraz. Veintitrés minijuegos nuevos (revolver la sopa, atrapar luciérnagas, despertar a la lombriz…), gestos para saludar, bailar o acusar, y escenas animadas para el reparto, los ataques y las expulsiones. Con música propia que cambia en las reuniones y los sabotajes, y sonido en cada paso. Descubran quién no es un hongo antes de que se los coma a todos.",
     ficha: "topo", juego: "topo", boton: "Jugar", reglas: ["topo"],
     modo: "multi", jugadores: "4–10 jugadores", cuenta: true },
   { id: "basta", color: "#e8553d", alta: "2026-12-04", titulo: "Basta",
