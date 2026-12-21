@@ -134,7 +134,7 @@ function hoyo(g, r, delante, k = 1) {
    ============================================================ */
 export function pintaEscena(E, g, w, h, ms, op) {
   /* En un lienzo alto (celular) la escena sube, para que el texto de abajo no la tape. */
-  const s = Math.min(w / 400, h / 330), piso = Math.min(h * 0.66, h / 2 + 96 * s), X = w / 2 / s, A = piso / s;
+  const s = Math.min(w / 400, h / 330), piso = Math.min(h * (/fin|expulsa/.test(op.tipo) ? 0.75 : 0.66), h / 2 + 96 * s), X = w / 2 / s, A = piso / s;
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
   const esc = f => { g.save(); g.translate(w / 2, piso); g.scale(s, s); f(); g.restore(); };
   /* Un personaje: los pies en (x, y) del escenario, `z` de grande. `id` separa sus resortes. */

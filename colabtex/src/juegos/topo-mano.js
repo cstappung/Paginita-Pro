@@ -166,18 +166,6 @@ export function pinta(g, traza, { relleno, sombra = null, dx = 0, dy = 0, brillo
   if (borde) tinta(g, borde, alfa);
 }
 
-/* Unas rayitas de achurado, como sombra hecha con lápiz. */
-export function achura(g, x, y, w, h, s = 0, col = "rgba(42,23,54,0.22)", paso = 5) {
-  g.strokeStyle = col; g.lineWidth = 1; g.lineCap = "round";
-  g.beginPath();
-  for (let d = 0; d < w + h; d += paso) {
-    const j = (azarMano(s, d, 4) - 0.5) * 2;
-    g.moveTo(x + Math.min(d, w) + j, y + Math.max(0, d - w));
-    g.lineTo(x + Math.max(0, d - h), y + Math.min(d, h) + j);
-  }
-  g.stroke();
-}
-
 /* Grano de papel: un mosaico de manchitas que se pinta encima de lo
    horneado en «multiply» para que nada se vea liso de computador. */
 let grano = null;

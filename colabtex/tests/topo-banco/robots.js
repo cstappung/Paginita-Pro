@@ -30,7 +30,7 @@ export function crearRobots(H, YO, mete) {
     if (b.quieto > 0) { b.quieto -= dt; q.m = 0; if (b.quieto <= 0 && b.usa != null) { b.usa = null; if (b.rol !== "topo") b.hechas++; } if (b.gesto && T > b.gesto) { b.gesto = 0; q.a = "quieto"; } if (b.usa == null && !b.gesto) q.a = yaCae ? "fantasma" : "quieto"; return; }
     /* ¿Hay algo que arreglar? */
     const S = est.sabotaje;
-    if (S && b.rol !== "topo" && !yaCae && b.arregla !== S.desde && Math.random() < 0.02) { b.arregla = S.desde; const L = S.tipo === "gen" ? TP_MAPA.paneles.map((p, i) => ({ ...p, r: { s: "gen", p: i } })) : S.tipo === "luces" ? [{ ...TP_MAPA.luces, r: { s: "luces" } }] : S.tipo === "radio" ? [{ x: 6, y: 7, r: { s: "radio" } }] : []; const m = L.length && L.sort((a, c) => lejos(pxTp(a), q) - lejos(pxTp(c), q))[0]; if (m) b.meta = { ...pxTp(m), repara: m.r }; }
+    if (S && b.rol !== "topo" && !yaCae && b.arregla !== S.desde && Math.random() < (S.tipo === "gen" ? 0.2 : 0.02)) { b.arregla = S.desde; const L = S.tipo === "gen" ? TP_MAPA.paneles.map((p, i) => ({ ...p, r: { s: "gen", p: i } })) : S.tipo === "luces" ? [{ ...TP_MAPA.luces, r: { s: "luces" } }] : S.tipo === "radio" ? [{ x: 6, y: 7, r: { s: "radio" } }] : []; const m = L.length && (S.tipo === "gen" ? L[S.paneles[0] ? 1 : S.paneles[1] ? 0 : u.charCodeAt(0) % 2] : L[0]); if (m) b.meta = { ...pxTp(m), repara: m.r }; }
     if (!b.meta) {
       let i = b.cola.find(k => { const a = antesTp(k, TP_MAPA.estaciones); return a < 0 || !b.cola.includes(a); });
       if (i == null) i = Math.floor(Math.random() * TP_MAPA.estaciones.length);
@@ -53,8 +53,12 @@ export function crearRobots(H, YO, mete) {
     const T = Date.now(), est = H.est, V = vivos().filter(x => x !== u);
     if (T - ultMuerte < TP_T.enfria + 6000 || b.quieto > 0 && b.usa == null) return;
     const presa = V.map(x => [x, donde(x)]).filter(([, o]) => o && lejos(o, q) < 46 && !o.tn).map(x => x[0])[0];
-    if (!presa) { const c = V.map(x => [x, donde(x)]).filter(([, o]) => o && lejos(o, q) < VISTA && seVeTp(q.x, q.y, o.x, o.y, VISTA)); if (c.length === 1 && !b.usa) b.meta = { x: c[0][1].x, y: c[0][1].y, i: -1 }; return; }
-    if (V.some(x => x !== presa && donde(x) && seVeTp(q.x, q.y, donde(x).x, donde(x).y, VISTA))) return;
+    if (!presa) { const c = V.map(x => [x, donde(x)]).filter(([, o]) => o && lejos(o, q) < VISTA && seVeTp(q.x, q.y, o.x, o.y, VISTA)); if (c.length === 1 && !b.usa) b.meta = { x: c[0][1].x, y: c[0][1].y, i: -1 };
+      else if (T > (b.cazaT || 0)) { b.cazaT = T + 5000; const o = donde(uno(V)); if (o && b.usa == null) b.meta = { x: o.x, y: o.y, i: -1 }; }
+      return; }
+    /* Con testigos espera; con uno solo, a veces se arriesga. */
+    const ven = V.filter(x => x !== presa && donde(x) && seVeTp(q.x, q.y, donde(x).x, donde(x).y, VISTA)).length;
+    if (ven > 1 || (ven && Math.random() < 0.985)) return;
     ultMuerte = T; const o = donde(presa); q.x = o.x; q.y = o.y; q.a = "ataca"; b.quieto = 0.9; b.gesto = T + 850; b.usa = null; b.meta = null;
     if (presa === YO) window.MALLA.alDatos(u, { y: "mata", n: "r" + T.toString(36), px: Math.round(q.x), py: Math.round(q.y), tr: est.tramo.n });
     else cae(presa, u);
@@ -84,7 +88,7 @@ export function crearRobots(H, YO, mete) {
     for (const u of V.slice().sort(() => Math.random() - 0.5).slice(0, 5)) {
       const b = B[u], v = Object.keys(b.vio).filter(x => H.est.vivos[x]).sort((x, y) => b.vio[y].t - b.vio[x].t)[0];
       if (b.rol === "topo") di(u, uno(["Yo estaba haciendo mis tareas", "¿Alguien vio a " + (nombre(uno(vivos().filter(x => x !== u))) || "alguien") + "?", "Sospechoso todo esto…"]));
-      else if (v && Math.random() < 0.75) di(u, (v === YO ? "Vi a Pía" : "Vi a " + nombre(v)) + " en " + b.vio[v].s); else di(u, uno(["Yo no vi nada", "Estaba solo, qué miedo", "Yo digo saltar", "¿Quién no ha hablado?"]));
+      else if (v && Math.random() < 0.75) di(u, (v === YO ? "A ti te vi" : "Vi a " + nombre(v)) + " en " + b.vio[v].s); else di(u, uno(["Yo no vi nada", "Estaba solo, qué miedo", "Yo digo saltar", "¿Quién no ha hablado?"]));
     }
     for (const u of V) votoT[u] = R.charla + az(1500, 12000);
   }

@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<script src="i18n.js?v=202612212111"></script>
+<script src="i18n.js?v=202612212129"></script>
 <script src="juegos/audio/mando.js?v=mando-2"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Juegos — Paginita Pro</title>
@@ -1967,6 +1967,7 @@ html.jg-inm .jg-tp2-escena,.jg-tp2-escena:fullscreen{height:100vh;height:100dvh;
 .jg-tp2-reu .retratos{min-height:0;overflow:auto;display:flex;flex-wrap:wrap;gap:22px 16px;justify-content:center;align-content:safe center;padding:40px 6px 10px}
 .jg-tp2-reu .ret{width:min(158px,calc(25% - 14px))}
 .jg-tp2-reu .retratos:has(.ret:nth-child(9)) .ret{width:min(140px,calc(20% - 14px))}
+.jg-tp2-reu .voz .jg-voz{margin:0;font-family:inherit;background:#ffeec4;border:0}
 .jg-tp2-reu .voz:empty,.jg-tp2-reu .voz>[hidden]{display:none}
 .jg-tp2-reu .ret{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 6px 7px;border-radius:20px;border:3.5px solid var(--tp-tinta);background:linear-gradient(color-mix(in srgb,var(--c) 42%,#fff4dc) 0 62%,#fff4dc 62.5%);color:inherit;font:inherit;cursor:pointer;box-shadow:0 5px 0 var(--tp-tinta);transition:transform .12s,box-shadow .12s}
 .jg-tp2-reu .ret:nth-child(odd){transform:rotate(-1.1deg)}.jg-tp2-reu .ret:nth-child(3n){transform:rotate(1.3deg)}
@@ -2036,22 +2037,30 @@ html.jg-inm .jg-tp2-escena,.jg-tp2-escena:fullscreen{height:100vh;height:100dvh;
   .jg-tp2-reu-mesa .titulo>.jg-tp2-ico{width:34px;height:34px;padding:5px}
   .jg-tp2-reu .reloj{min-width:86px;padding:3px 8px 10px}
   .jg-tp2-reu .reloj b{font-size:20px}
-  .jg-tp2-reu-mesa .cuerpo{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,34%);gap:9px}
+  .jg-tp2-reu-mesa .cuerpo{grid-template-columns:1fr;grid-template-rows:minmax(0,auto) minmax(124px,1fr);gap:18px}
   .jg-tp2-reu-mesa.recuento .cuerpo{grid-template-rows:minmax(0,1fr)}
   .jg-tp2-reu .charla{padding:7px;gap:5px}
   .jg-tp2-reu .jg-voz-nota{display:none}
   .jg-tp2-reu .retratos{gap:17px 8px;padding:38px 2px 6px}
   .jg-tp2-reu .ret,.jg-tp2-reu .retratos:has(.ret:nth-child(9)) .ret{width:calc(25% - 6px)}
   .jg-tp2-reu .ret .globo{max-width:112px;font-size:11px;padding:3px 7px}
-  .jg-tp2-reu .voz>*{padding:0!important;background:none!important;border:0!important}
-  .jg-tp2 .jg-tp2-reu .voz button{min-height:30px;padding:2px 11px;font-size:12.5px}
+  /* La voz se asoma sobre el borde de la charla, para no quitarle alto. */
+  .jg-tp2-reu .charla{position:relative;overflow:visible;padding-top:12px}
+  .jg-tp2-reu .voz{position:absolute;right:10px;top:-19px;z-index:2;max-width:calc(100% - 20px);overflow:hidden;padding-bottom:4px}
+  .jg-tp2-reu .voz .jg-voz{flex-wrap:nowrap;margin:0;padding:0;background:none;border:0}
+  .jg-tp2 .jg-tp2-reu .voz button{min-height:28px;padding:1px 11px;font-size:12px}
   .jg-tp2-reu .ret{padding:2px 4px 5px;border-width:3px;border-radius:16px}
   .jg-tp2-reu .ret .foto{margin-top:-14px}
   .jg-tp2-reu .ret .nom{font-size:13px}
   .jg-tp2-reu .marcas em{min-width:22px;height:22px;border-width:2.5px;font-size:10.5px}
   .jg-tp2-reu-mesa .votar .btn,.jg-tp2-reu-mesa .votar .btn2{min-width:0;flex:1}
   .jg-tp2-reu-mesa .votar{width:100%}
-  .jg-tp2-dialogo{padding:14px 15px 17px}
+  .jg-tp2-dialogo{padding:12px 13px 15px;font-size:13.5px}
+  .jg-tp2-dialogo h3{font-size:19px}
+  .jg-tp2-sab{gap:11px 9px;margin:9px 0 12px}
+  .jg-tp2-sab small{font-size:11.5px;line-height:1.22}
+  .jg-tp2-sab .btn{padding:8px 10px 9px}
+  .jg-tp2-sab .btn .jg-tp2-ico{width:24px;height:24px}
   .jg-tp2-cine p{font-size:14.5px}
 }
 @media (max-height:500px) and (orientation:landscape){
@@ -2089,7 +2098,7 @@ html.jg-inm .jg-tp2-escena,.jg-tp2-escena:fullscreen{height:100vh;height:100dvh;
   .jg-tp2-acc{width:62px;height:62px}.jg-tp2-acc .jg-tp2-ico{width:25px;height:25px}
   .jg-tp2-acc.grande{width:84px;height:84px}.jg-tp2-acc.grande .jg-tp2-ico{width:33px;height:33px}
   .jg-tp2-acc.chico{width:48px;height:48px}.jg-tp2-acc.chico .jg-tp2-ico{width:21px;height:21px}
-  .jg-tp2-gestos .bandeja{left:auto;right:-70px;transform:none;animation:none}
+  .jg-tp2-gestos .bandeja{left:auto;right:-140px;bottom:calc(100% + 108px);transform:none;animation:none}
   .jg-tp2-lista:not([open]) ul{display:none}
   .jg-tp2-toast{top:auto;bottom:122px}
 }
@@ -9400,6 +9409,6 @@ html[data-tema=oscuro] .hw-tela{background-image:var(--hw-tela-b);opacity:.28}
     <div id="pantalla"></div>
   </main>
 </div>
-<script src="juegos-app.js?v=202612212111"></script>
+<script src="juegos-app.js?v=202612212129"></script>
 </body>
 </html>

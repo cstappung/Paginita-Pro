@@ -741,7 +741,8 @@ export function crearElenco({ dpr = 1 } = {}) {
     g.save(); if (m.alfa != null) g.globalAlpha *= m.alfa;
     sombra(g, m, anim, t);
     const a = acetato(k, esc), firma = anim + (m.dir || "") + (m.desde || 0);
-    if (t - a.t >= CADENCIA || t < a.t || firma !== a.firma) {
+    /* A cada uno le toca su turno: si todos se redibujaran en el mismo cuadro, ese cuadro se atrasaría. */
+    if (Math.floor(t / CADENCIA + k * 0.37) !== Math.floor(a.t / CADENCIA + k * 0.37) || firma !== a.firma) {
       a.t = t; a.firma = firma;
       a.g.setTransform(1, 0, 0, 1, 0, 0); a.g.clearRect(0, 0, a.c.width, a.c.height); a.g.setTransform(esc, 0, 0, esc, AX * esc, AY * esc);
       vivo(a.g, m, t, esc < 1.2 ? "c" : "");

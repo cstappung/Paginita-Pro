@@ -656,7 +656,7 @@ export function crearTopo(ctx) {
   function abreDialogo(que, html) {
     const capa = $('[data-z="capa"]');
     if (!capa) return;
-    teclas.clear();
+    teclas.clear(); verGestos = false; firmas.botones = "";
     capa.hidden = false;
     capa.dataset.que = que;
     capa.innerHTML = html;

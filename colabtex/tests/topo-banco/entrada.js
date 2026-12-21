@@ -3,7 +3,7 @@ import {reducir,compromiso,pkTp,llaveTp,llaveRepTp,mezclaPr,quitaPr,rolTp,censoT
 import {crearRobots} from "./robots.js";
 import {salidaTp,TP_TILE,TP_MAPA} from "../../src/juegos/topo-mapa.js";
 const N=+(new URLSearchParams(location.search).get('n')||7), YO='a';
-const nom=['Pía','Tomás','Cata','Benja','Sofi','Nico','Vale','Mati','Isi','Lu'];
+const nom=['Lila','Tomás','Cata','Benja','Sofi','Nico','Vale','Mati','Isi','Lu'];
 const H=window.H={p:null,est:null,sec:{},mod:null};
 async function inicio(){
  const p={juego:'topo',estado:'jugando',cupo:10,semilla:+(new URLSearchParams(location.search).get('s')||5),jugadores:{},jugadas:{},tareas:5,topos:1};
