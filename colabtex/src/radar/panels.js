@@ -199,7 +199,7 @@ function oppCard(l) {
         <span class="${discCls}">${fmtPctSigned(l.disc)} vs mercado</span>
         ${v && l.gy ? `<span>Rent. ${fmtPct(l.gy, 1)}</span>` : ""}
         ${chips(l)}
-        ${l.exact ? "" : `<span class="pill loose" title="${l.aprox ? "Solo se ubicó la calle" : "Solo se sabe la comuna"}: la comparación con el mercado es menos precisa">📍 ${l.aprox ? "Ubicación aproximada" : "Sin ubicación exacta"}</span>`}
+        ${l.exact ? "" : `<span class="pill loose" title="${l.ubic === "barrio" ? "Solo se sabe el barrio" : l.aprox ? "Solo se ubicó la calle" : "Solo se sabe la comuna"}: la comparación con el mercado es menos precisa">📍 ${l.aprox ? "Ubicación aproximada" : "Sin ubicación exacta"}</span>`}
         ${l.stale ? `<span class="pill warn" title="No se ha vuelto a ver en el portal desde ${esc(l.confirmed)}">Sin confirmar</span>` : ""}
         ${l.drop != null && l.drop < -0.005 ? `<span class="pill good">↓ ${fmtPct(-l.drop, 0)}</span>` : ""}
       </div>
@@ -330,7 +330,7 @@ function renderModelo() {
         avisos vecinos, que captura el efecto del micro-barrio (metro, parques, calle). El ajuste se atenúa cuando hay pocos vecinos.</p>
         <p><b>Descuento</b> = precio publicado ÷ valor estimado − 1. Una <b>oportunidad destacada</b> requiere ≥12% de descuento, al menos
         1 desviación robusta bajo el mercado del segmento y suficientes comparables cercanos.</p>
-        <p><b>Sin ubicación exacta</b> (solo la calle o solo la comuna): no se usan como referencia de precios, ni en el mapa de calor, ni en las
+        <p><b>Sin ubicación exacta</b> (solo la calle, solo el barrio o solo la comuna): no se usan como referencia de precios, ni en el mapa de calor, ni en las
         zonas. Sí se valoran: si solo se sabe la comuna se comparan con los parecidos de toda la comuna, con menos confianza y pidiendo ≥18% de
         descuento para destacarlos. Como su puntaje es menor, el top 15 les reserva hasta 3 cupos.</p>
         <p><b>Arriendo estimado</b>: se aplica el modelo de arriendos (mismos atributos + ajuste espacial) a cada propiedad en venta.
