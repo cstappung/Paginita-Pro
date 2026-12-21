@@ -256,8 +256,8 @@ account». See also `juegos/hero/CLAUDE.md`,
   shifts what is running (a victory used to vanish there). Hands have a top
   speed (`va`, the drummer's `tgt`) and the elbow a top turn (`giraCodo`),
   because the IK flips sides when the hand crosses the shoulder–pole line.
-- Drummer: elbow poles sit low and forward, so a crossing arm passes in front
-  of the chest; with a gap over 0.42 s a stick twirls (`palos`).
+- Drummer: elbow poles sit out and forward (low, the crossing arm sank into
+  the chest; check it from the front); with a gap over 0.42 s a stick twirls (`palos`).
 
 ## Traps
 

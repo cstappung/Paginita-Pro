@@ -2786,7 +2786,7 @@ class Rocker {
        adelante, a la altura del hombro). El puño en alto del guitarrista lleva el codo afuera y adelante, más
        bajo que la mano (con el de la púa salía un ala de pollo: el brazo de lado y el antebrazo de pie) */
     if (kind === 'singer') { this.poleMk[0].position.set(sw + 0.5, 0.05, -0.3); this.poleMk[1].position.set(-sw - 0.4, -0.25, -0.12); }
-    if (kind === 'drummer') this.poleMk.forEach((o, i) => o.position.set((i ? -1 : 1) * (sw + 0.3), -0.6, 0.35));   // codos abajo y adelante: al cruzar el brazo, el codo no atraviesa el pecho ni salta de lado
+    if (kind === 'drummer') this.poleMk.forEach((o, i) => o.position.set((i ? -1 : 1) * (sw + 0.6), 0.05, 0.45));   // codos afuera y adelante: al cruzar el brazo, el codo no atraviesa el pecho ni salta de lado
     this.poleRest = this.poleMk.map(o => o.position.clone());
     this.poleAlto = V(-sw - 0.5, 0.35, 0.55);
 
