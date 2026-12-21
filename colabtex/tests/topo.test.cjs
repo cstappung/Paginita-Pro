@@ -443,3 +443,16 @@ test('la auditoría pilla a un técnico que pide un derrumbe o cortar la radio',
   assert.ok(tecs.length&&tecs.every(u=>f.some(x=>x.uid===u&&x.que==='sabotaje')),JSON.stringify(f));
  }
 });
+
+/* El 15 dic 2026 una mezcla con main se quedó con el juegos.html viejo y
+   borró el CSS del HUD, los minijuegos y la reunión: la pantalla parecía
+   rota (íconos gigantes, sin tarjetas ni botones). Cada clase `jg-tp2-*`
+   que pintan los módulos del Topo debe tener su regla en juegos.html. */
+test('cada clase jg-tp2 de la pantalla tiene su CSS en juegos.html', () => {
+ const dir='src/juegos/',js=fs.readdirSync(dir).filter(f=>/^topo.*\.js$/.test(f)).map(f=>fs.readFileSync(dir+f,'utf8')).join('\n');
+ const html=fs.readFileSync('../juegos.html','utf8'),css=html.slice(html.indexOf('<style>'),html.indexOf('</style>'));
+ const sinRegla=new Set(['jg-tp2-final','jg-tp2-red']);   // ganchos para querySelector; los pinta otra clase
+ const usadas=[...new Set(js.match(/jg-tp2-[a-z0-9-]*[a-z0-9]/g))].filter(c=>!sinRegla.has(c));
+ const faltan=usadas.filter(c=>!new RegExp('\\.'+c+'(?![a-z0-9-])').test(css));
+ assert.deepEqual(faltan,[],'clases sin CSS: '+faltan.join(', '));
+});

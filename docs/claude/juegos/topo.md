@@ -130,6 +130,7 @@ look, and this game must keep its own.
 
 ## Screen notes
 
+- **All the El Topo CSS lives in one block of `juegos.html`** (`/* ---------- El Topo ----------` up to Garabato). A merge that took main's `juegos.html` (9f66780) silently swapped it for the pre-redesign block: giant icons, no task or meeting cards, a game that looked broken. When merging, resolve only the `?v=` stamps; `topo.test.cjs` now fails if a `jg-tp2-*` class used by `topo*.js` has no rule.
 - `topo-escenario.js` bakes the static plant into 12-tile chunks at the
   canvas's exact scale and blits them unscaled (scaled `drawImage` of the
   chunks tripled the frame cost); a zoom change rebakes. Keep it that way.
