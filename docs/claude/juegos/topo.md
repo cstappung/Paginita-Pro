@@ -1,13 +1,13 @@
 # El Topo — notes for Claude
 
-Screen: `colabtex/src/juegos/topo.js`. Map data: `topo-planta.js`; collisions and line of sight (pure): `topo-mapa.js`; drawing of the plant: `topo-escenario.js`; miners: `topo-personajes.js`; palette: `topo-estilo.js` (all in `colabtex/src/juegos/`). Minigames: `colabtex/src/juegos/topo-mini.js`. Reducer (`redTopo`, `auditaTopo`, `equiposTopo` and the `*Tp` helpers): the end of `colabtex/src/juegos/motor.js`. Room game of Juegos for 4–10 players. The shared architecture (move log, `reducir`, rooms, fin cartel, votes, sound) is in `colabtex/src/juegos/CLAUDE.md`. Tests: `colabtex/tests/topo.test.cjs`.
+Screen: `colabtex/src/juegos/topo.js`. Map data: `topo-planta.js`; collisions and line of sight (pure): `topo-mapa.js`; all the drawing files and the minigames are listed in `topo-rediseno.md`. Reducer (`redTopo`, `auditaTopo`, `equiposTopo` and the `*Tp` helpers): the end of `colabtex/src/juegos/motor.js`. Room game of Juegos for 4–10 players. The shared architecture (move log, `reducir`, rooms, fin cartel, votes, sound) is in `colabtex/src/juegos/CLAUDE.md`. Tests: `colabtex/tests/topo.test.cjs`.
 
-**Module map:** `topo-rediseno.md` (the Dec 2026 redesign) says which file owns what (§8) and the art rules (§3); read it before touching El Topo.
+**Module map:** `topo-rediseno.md` says what each file is, the art rules (hand-drawn champis in a garden), the visible words and how missions work; read it before touching El Topo. Below, «technician» is the role key `tecnico`, which players see as **champi**, and «generator» is the frasco de luciérnagas.
 
 **What it is.** A real-time social-deduction game in the Among Us family, on
-a walkable top-down map: the Planta Madriguera (`TP_PLANTA`, 64×46 tiles of
+a walkable top-down map: La Huerta de Abajo (`TP_PLANTA`, 64×46 tiles of
 `TP_TILE` px). It has twelve rooms with loops, bottlenecks and dead ends
-around the Comedor and its emergency button, 22 task stations, three tunnel networks for the topo, the
+around La Gran Sopa (`comedor`) and its emergency button, 22 task stations, three tunnel networks for the topo, the
 light panel and the two generator panels. Each player walks with WASD, the
 arrows or a touch joystick, and sees only a visibility polygon (`vistaTp`,
 ray-marched on the tile grid; furniture blocks movement but not sight).
@@ -16,10 +16,9 @@ if the host picks it, attacks, hides in tunnels, sabotages and fakes tasks.
 (It was a turn-based, count-only game until 2026-12-06. The user wanted a
 walkable map, so it was rewritten with the same game id `topo`.)
 
-**The character is a miner in overalls with a face, a helmet lamp and a
-pickaxe** (`minero()` in `topo.js`), as is the cover art (`.jg-art-tp`). Do
-not draw a visor, a backpack or a bean-shaped body: that is another game's
-look, and this game must keep its own.
+**The characters are mushrooms**, one species per colour, and the topo is a
+mole in a mushroom suit. Do not draw a visor, a backpack or a bean-shaped
+body: that is another game's look, and this game must keep its own.
 
 ## What travels where
 
@@ -96,14 +95,14 @@ look, and this game must keep its own.
   everyone back to `salidaTp(seat)` around the table.
 - **Sabotage.** `luces` shrinks the technicians' sight to
   `TP_VISTA.apagon` until someone writes `{t:"repara", s:"luces"}` at the
-  light panel (minigame `interruptores`). `gen` needs two **different**
-  players to hold panel 0 (Generador) and panel 1 (Torre). Each one writes
+  light panel (minigame `linternas`). `gen` needs two **different**
+  players to hold panel 0 (Frasco) and panel 1 (Pozo). Each one writes
   `{t:"repara", s:"gen", p}` after the `mantener` minigame (2.6 s of
   holding). Otherwise it melts and the topos win. `radio` hides every
   technician's task list and bar until `{t:"repara", s:"radio"}` at
-  `TP_MAPA.radio` (`calibrar`). `derrumbe` closes door `puertas[puerta]`
+  `TP_MAPA.radio` (`zumbido`). `derrumbe` closes door `puertas[puerta]`
   (blocks walking and sight via the `cerradas` Set) until it times out in
-  `avanza` or someone digs it (`{t:"repara", s:"derrumbe"}`, `mantener`).
+  `avanza` or someone digs it (`{t:"repara", s:"derrumbe"}`, `cavar`).
   The audit flags a technician census asking for any sabotage.
 - **Win reasons** (`RAZONES` in `juegos-main.js`):
   - `tareas`: the bar is full;
@@ -130,14 +129,16 @@ look, and this game must keep its own.
 
 ## Screen notes
 
+- **All the El Topo CSS lives in one block of `juegos.html`** (`/* ---------- El Topo ----------` up to Garabato). A merge that took main's `juegos.html` (9f66780) silently swapped it for the pre-redesign block: giant icons, no task or meeting cards, a game that looked broken. When merging, resolve only the `?v=` stamps; `topo.test.cjs` now fails if a `jg-tp2-*` class used by `topo*.js` has no rule.
 - `topo-escenario.js` bakes the static plant into 12-tile chunks at the
   canvas's exact scale and blits them unscaled (scaled `drawImage` of the
   chunks tripled the frame cost); a zoom change rebakes. Keep it that way.
 
 - Meeting and expulsion are a full-scene layer from `topo-reunion.js`
   (portraits, room chat `chat/<pid>` filtered to the meeting, optional
-  voice, falling vote chips, lift). Intro and end are `elenco.escena`
-  drawn every frame on a canvas inside `.jg-tp2-capa`; a click skips.
+  voice, falling vote chips, speech bubbles, then the worm scene). Intro,
+  attack and end are `elenco.escena` drawn every frame on a canvas inside
+  `.jg-tp2-capa`; a click skips.
 - Camera zoom is fixed per screen shape (rounded to 1/8) on purpose: the
   painted plant rebakes on every zoom change.
 - One canvas (scene) plus a fog canvas composited with `destination-out`;
@@ -156,7 +157,7 @@ look, and this game must keep its own.
 - Spectators and ghosts see the whole map (`veTodo`). Spectators join the
   mesh but send nothing.
 - Keys are captured only while `juego()`, and never in form fields:
-  E/Space use, Q attack, R report, F sabotage, M map, A/D or ◀▶ to change
+  E/Space use, Q attack, R report, F sabotage, M map, G and 1–4 gestures, A/D or ◀▶ to change
   holes inside a tunnel. Minigames capture their own keys first
   (`topo-mini.js`, capture phase).
 
@@ -174,6 +175,5 @@ look, and this game must keep its own.
 - meeting timing, someone leaving mid-game, and a room vote-out counted as
   abandono.
 
-A browser check needs mocks for `fb-juegos.js`, `malla.js` and `yemas-red.js`
-(esbuild `onResolve`), with robots writing the log and placing their
-positions in the mocked `directo.mapa`.
+Drawing and missions are tested there too, and the browser bench plays whole
+games against robots: see `topo-rediseno.md`.

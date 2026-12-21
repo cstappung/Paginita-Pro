@@ -605,7 +605,7 @@ function pool() {
 }
 
 function topo() {
-  /* Tierra de madriguera, ojos que asoman de los agujeros y la llave del técnico. */
+  /* Tierra de madriguera, ojos que asoman de los agujeros y la llave de quien repara. */
   const hoyo = i => `<ellipse rx="6.4" ry="3.6" fill="#1a1006"/>` + an("pp", 2.6, `<circle cx="-1.8" cy="-.6" r="1.1" fill="#fef08a"/><circle cx="1.8" cy="-.6" r="1.1" fill="#fef08a"/>`, n1(-i * .55));
   const llave = `<path d="M-7 1.4L3-1.4" stroke="#cbd5e1" stroke-width="2.4" stroke-linecap="round"/><path d="M3-1.4C3-4 6-5.4 8-4L6-2L7 0L9-1C9.6 1.6 7 3.4 4.4 2.4Z" fill="#cbd5e1" stroke="#475569" stroke-width=".6"/>`;
   const rayo = `<path d="M1-6L-3 1H0L-1 6L3-1H0Z" fill="#fde047" stroke="#a16207" stroke-width=".6" stroke-linejoin="round"/>`;
