@@ -3738,6 +3738,8 @@ const SHOTS = {
    el escenario y el contraluz (desde atrás, el rockero en silueta contra la gente) */
 Object.assign(SHOTS, {
   foso: (u, r) => { const b = SIDEOF(r.who).root.position; return { p: V(b.x + r.s * (1.5 - u * 0.22), SY + 0.66, 3.55), l: V(b.x, SY + 1.2, b.z), f: 48, hh: 0.9, roll: r.s * 0.05 }; },
+  // el ganador de la batalla, más abajo en el cuadro: arriba va su nombre
+  gana: (u, r) => { const R2 = SIDEOF(r.who), h = headPos(R2), b = R2.root.position; return { p: V(b.x + r.s * 0.5, SY + 0.8, b.z + 3.1 - u * 0.05), l: V(h.x, SY + 2.35, h.z), f: 50, hh: 0.6, roll: r.s * 0.03 }; },
   vuelo: (u, r) => { const k = smooth(clamp(u / 6.5, 0, 1)); return { p: V(r.s * lerp(5, 0.6, k), lerp(3.1, SY + 1.9, k) + Math.sin(k * Math.PI) * 1.5, lerp(18.5, 6.6, k)), l: V(0, SY + lerp(1.8, 1.25, k), 0), f: 48, hh: 0.3, roll: r.s * 0.06 * Math.sin(k * Math.PI) }; },
   contraluz: (u, r) => { const b = SIDEOF(r.who).root.position; return { p: V(b.x + r.s * (1.0 - u * 0.06), SY + 0.55, b.z - 2.5), l: V(b.x - r.s * 0.1, SY + 1.5, b.z + 3), f: 54, hh: 0.6 }; },
 });
@@ -3764,7 +3766,7 @@ const director = {
     if (kind === 'attacker') this.cut('close', { s: 1, who });
     else if (kind === 'faceoff') this.cut(R() < 0.6 ? 'faceoff' : 'side', { s: 1, who });
     else if (kind === 'target') this.cut(R() < 0.5 ? 'close' : 'hero', { s: 1, who });
-    else if (kind === 'winner') this.cut('hero', { s: 1, who });
+    else if (kind === 'winner') this.cut(SOLO() ? 'hero' : 'gana', { s: 1, who });
     this.until = clock.t + dur;
   },
   onBar(bar, sec) {
@@ -3828,7 +3830,41 @@ function drawOverlay(dt) {
   if (!tOn) return bOn;
   overlayTitle(g, W, H, T); return true;
 }
+/* de fondo, el centro de la pantalla es de la autopista: los títulos van en el hueco libre (solo, a la derecha del
+   todo; en la batalla de dos, entre las dos autopistas). `cabe` parte el texto en dos líneas si así queda más
+   grande y lo achica hasta que entre. */
+function cabe(g, text, x, y, ancho, size, fill, rot, sc = 1, alpha = 1) {
+  g.font = `${size}px Bangers, Impact, sans-serif`;
+  const P = text.split(' ');
+  let L = [text], m = g.measureText(text).width;
+  for (let i = 1; i < P.length; i++) { const d = [P.slice(0, i).join(' '), P.slice(i).join(' ')], k = Math.max(...d.map(q => g.measureText(q).width)); if (m > ancho && k < m) { m = k; L = d; } }
+  const s = size * Math.min(1, ancho / m), paso = s * 0.98;
+  L.forEach((q, i) => comic(g, q, x, y + (i - (L.length - 1) / 2) * paso, s, fill, rot, sc, 'center', alpha));
+  return L.length * paso;
+}
+const zonaTitulo = (W, H) => !fondo() || W / H < 1.4 ? null : SOLO() ? { x: W * 0.845, a: W * 0.26 } : EXTRAS.length ? null : { x: W * 0.5, a: W * 0.165 };
+function tituloEnZona(g, W, H, T, Z) {
+  const age = clock.t - T.t0, U = H / 1080, entra = k => smooth(clamp((age - k) / 0.45, 0, 1)), golpe = k => { const q = age - k; return q < 0 ? 0 : q < 0.18 ? lerp(2.2, 1, q / 0.18) : 1; };
+  const dura = { vs: 5, solo: 5, fin: 9, call: 1.8, ko: 11 }[T.type]; if (!(age <= dura)) { titles.cur = null; return; }
+  const sale = T.type === 'fin' ? clamp((9 - age) / 2, 0, 1) : T.type === 'ko' ? 1 : clamp((dura - age) / 0.45, 0, 1), der = SOLO() ? 1 : 0;
+  if (T.type === 'vs') {
+    cabe(g, T.a.name.toUpperCase(), Z.x - (1 - entra(0)) * W * 0.3, H * 0.2, Z.a, 84 * U, T.a.ui, -0.06, 1, entra(0) * sale);
+    if (age > 0.7) comic(g, 'VS', Z.x, H * 0.35, 120 * U, '#ffd23a', -0.1, golpe(0.7), 'center', sale);
+    cabe(g, T.b.name.toUpperCase(), Z.x + (1 - entra(0.25)) * W * 0.3, H * 0.5, Z.a, 84 * U, T.b.ui, -0.06, 1, entra(0.25) * sale);
+  } else if (T.type === 'solo') {
+    comic(g, 'EN EL ESCENARIO', Z.x, H * 0.13, 40 * U, '#ffffff', -0.05, 1, 'center', clamp(age - 0.6, 0, 1) * sale);
+    cabe(g, T.a.name.toUpperCase(), Z.x + (1 - entra(0)) * W * 0.4, H * 0.27, Z.a, 130 * U, T.a.ui, -0.06, 1, sale);
+  } else if (T.type === 'call') cabe(g, T.text, Z.x, H * (der ? 0.26 : 0.24), Z.a, 130 * U, T.color, -0.07, golpe(0) + age * 0.04, sale);
+  else if (T.type === 'fin') {
+    const h = cabe(g, T.text, Z.x, H * 0.25, Z.a, 150 * U, '#ffd23a', -0.07, golpe(0), sale);
+    if (age > 1) cabe(g, T.w.name.toUpperCase(), Z.x, H * 0.25 + h / 2 + 90 * U, Z.a, 90 * U, T.w.ui, -0.05, entra(1), sale);
+  } else if (T.type === 'ko') {
+    if (age < 3.5) cabe(g, '¡K.O.!', Z.x, H * 0.24, Z.a, 200 * U, '#ffd23a', -0.08, golpe(0), clamp((3.5 - age) * 2, 0, 1));
+    if (age > 3) { comic(g, '¡GANA', Z.x, H * 0.14, 64 * U, '#ffffff', -0.05, entra(3)); cabe(g, T.w.name.toUpperCase() + '!', Z.x, H * 0.28, Z.a, 120 * U, T.w.ui, -0.05, entra(3)); }
+  }
+}
 function overlayTitle(g, W, H, T) {
+  const Z = zonaTitulo(W, H); if (Z) return tituloEnZona(g, W, H, T, Z);
   const age = clock.t - T.t0, U = H / 1080;
   if (T.type === 'vs') {
     if (age > 5) { titles.cur = null; return; }
@@ -4609,7 +4645,8 @@ function layout() {
   renderer.setPixelRatio(pr); renderer.setSize(W, H, false); composer.setPixelRatio(pr); composer.setSize(W, H);
   if (fondo() && CAL.nivel < 3) grade.uniforms.uPx.value.set(1 / (W * pr), 1 / (H * pr)); else grade.uniforms.uPx.value.set(0, 0);
   camera.aspect = W / H; camera.updateProjectionMatrix(); edViewOffset(W, H);
-  ovCanvas.width = Math.round(W * pr); ovCanvas.height = Math.round(H * pr); ovKey = '';
+  // al cambiar de tamaño, la textura se suelta: three la reserva una vez y lo nuevo se pintaba sobre un pedazo de la vieja
+  const ow = Math.round(W * pr), oh = Math.round(H * pr); if (ovCanvas.width !== ow || ovCanvas.height !== oh) { ovCanvas.width = ow; ovCanvas.height = oh; ovTex.dispose(); ovTex.needsUpdate = true; } ovKey = '';
 }
 if (!EN_TRABAJADOR) {
   addEventListener('resize', () => { if (montada) layout(); });

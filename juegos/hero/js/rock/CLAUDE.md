@@ -15,6 +15,10 @@ account». See also `juegos/hero/CLAUDE.md`,
   scene, the page bundle and `tests/rock.test.cjs`.
 - `escena.js` — the scene as a module, singleton; API is `rock` at the end.
   Editor DOM/CSS injected at load (`CAPA`, `ROCK_CSS`).
+- `escenario.js` (`creaEscenario`: the «PATIO BASH» festival stage, LED wall,
+  lamps, sky, fair) and `publico.js` (`creaPublico`: the crowd). `escena.js`
+  builds both and passes what they need; they import only three. They are in
+  the import maps of `index.html` and `rock-visor.html`.
 - `../sitio/rock.js` (frame glue), `../ui/rockero.js` («Tu rockero»).
 - Three.js **0.160.0** vendored in `juegos/hero/vendor/three-0.160.0/`,
   imported by relative path (workers have no import map); the addons were
@@ -24,7 +28,7 @@ account». See also `juegos/hero/CLAUDE.md`,
   falls back to the page. The editor always runs in the page. In the worker
   (`EN_TRABAJADOR`): no DOM, size/dpr arrive in `TAM`, the loop is a timer
   (worker rAF stalls in headless Chromium).
-  **After editing `escena.js`/`catalogo.js`, run `npm run build:rock`.**
+  **After editing any scene module, run `npm run build:rock`.**
 - `canvas.rock-lienzo` is styled in `css/style.css`, not the scene's CSS.
 
 ## Money (all derived)
@@ -72,7 +76,7 @@ account». See also `juegos/hero/CLAUDE.md`,
   off. A chart solo forces the 'solo' section.
 - The guitarist strums with the real notes: `pulso({golpes})` `{l, a, d}`;
   without them (editor, demo) the old riff loop plays.
-- The crowd (`Crowd`, instanced) reacts to `humor` (recent accuracy).
+- The crowd (`publico.js`, instanced) reacts to `humor` (recent accuracy).
 - Solo: rocker centre stage, `hype('racha'|'falla'|'solo')`. Battle: you
   left, rival right; momentum = score difference. Rooms of 3–8: the rest are
   built light (`LIVIANO`: no outlines, no shadows).
@@ -84,6 +88,8 @@ account». See also `juegos/hero/CLAUDE.md`,
 - Lights follow the song (`MUS`, `analizaMusica`); each pulse sends the song
   second as `seg`, **never `t`** (worker messages use `t` for their type).
 - Framing: single player puts the rocker in the left third (`SOLO_CORRE`).
+  Titles go where the highway is not (`zonaTitulo`: right side solo, the gap
+  between highways in a battle of two), split and shrunk by `cabe`.
 
 ## Thumbnails (`MINI`, `miniHaz`, `FOTOGRAFO`)
 
@@ -119,8 +125,10 @@ account». See also `juegos/hero/CLAUDE.md`,
   cap `cH`) so the shoulder silhouette is the torso's, not a ball on the arm.
   Female shoulder normals (arm cap and trapezius) are blended toward a common
   centre at the end of `buildBodySrc`: two meshes meeting there showed a
-  shading crease. Clothes get a soft highlight on each bust (`bustHi`):
-  multiplying a dark tone is invisible on black.
+  shading crease. The female chest is **lit as a smooth torso** (`vPla` in
+  `bustShade`): with two-tone shading a side lamp or Star Power left a round
+  blotch on each side. Every skirt has shorts under it (`CALZA`) because
+  cameras go low.
   The crop's straps run over the middle of the trapezius (|x| 0.088–0.106):
   hugging the neck they made it a straight column between two bands. Female
   neck: `neck` −0.005, half-width 0.034. The choker tilts down slightly in front
@@ -153,7 +161,37 @@ account». See also `juegos/hero/CLAUDE.md`,
 - Legendary shaders live in `LEG_GLSL`; the aura is dim (×1.2) so bloom does
   not white out hair and face.
 
+- Shadows are tinted, not grey (`TONOS`: skin reddish, clothes violet, hair
+  neutral). `LUSTRE_GLSL` (cloth sheen) lifts near-black colours by
+  **scaling** them: a `max()` with a fixed colour turned brown hair blue.
+- Coloured rim (`BORDE`): the two show colours cut the rocker out from the
+  stage. Low in thumbnails, where the piece's colour is what matters.
+
+## The stage (`escenario.js`)
+
+- The LED wall is painted **once per frame** into a 320×120 target
+  (`ESC.pinta(renderer)`, before `composer.render`); wall, floor reflection,
+  stage front, drum riser and side screens read that texture. Six visuals
+  (`VISUALES`, changed by section in `compas`) plus lightning on Star Power.
+- Lamps are not lights: beams and flares are meshes. Real lights stay at the
+  old count (hemi, key, two spots, fx, crowd); one more costs every material.
+- Haze is one instanced mesh that fades near the camera (loose sprites cut
+  the picture in straight lines).
+- Textures with text wait for Bangers (the `<link>` first, then
+  `fonts.load`), or they stay in Impact for good.
+- The crowd leaves gaps where low cameras stand; the far crowd is one
+  instanced silhouette mesh. Moving a camera there means checking the gaps.
+- The band: singer Max (battle), drummer Nova, bassist Bruno (`traeBajista`,
+  only solo and level ≤ 1, so weak computers do not pay for him).
+- A canvas texture that changes size must be `dispose()`d (`ovTex` in
+  `layout`), or the new drawing lands on a piece of the old one.
+- `grade` ends with a small FXAA (`uPx`), off at level 3.
+
 ## Animation (`animGuitar`, `applyPose`)
+
+- `inercia(dt)`: head, torso and guitar follow their pose with springs
+  (`RESORTE`), clamped so the head never folds back. New pose channels that
+  should feel heavy go in that table.
 
 - Standing height is `PARADO` (hipDrop −0.072); at 0 it was a squat.
 - Groove has three styles (`st.gr`), all from `K.beat`. Body tempo is capped

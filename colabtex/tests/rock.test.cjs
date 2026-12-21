@@ -318,3 +318,18 @@ test('el worker del fondo recibe cada pulso como pulso (con el segundo de la can
     for (const [k, d] of Object.entries(antes)) { if (d) Object.defineProperty(G, k, d); else delete G[k]; }
   }
 });
+
+test('el escenario: cada plano que se sortea existe y los módulos de la escena están en los dos mapas', () => {
+  const fs = require('node:fs'), dir = path.join(__dirname, '../../juegos/hero');
+  const s = fs.readFileSync(path.join(dir, 'js/rock/escena.js'), 'utf8');
+  const bloque = (a) => { const i = s.indexOf(a); assert.ok(i > 0, a); return s.slice(i, s.indexOf('\n};', i)); };
+  const extra = (() => { const i = s.indexOf('Object.assign(SHOTS, {'); return s.slice(i, s.indexOf('\n});', i)); })();
+  const planos = new Set([...(bloque('const SHOTS = {') + extra).matchAll(/^ {2}(\w+): (?:u|\(u, r\)) =>/gm)].map((m) => m[1]));
+  const usados = [...bloque('const SHOT_SETS = {').matchAll(/'(\w+)'/g)].map((m) => m[1]);
+  assert.ok(usados.length > 20);
+  for (const n of [...usados, ...[...s.matchAll(/this\.cut\('(\w+)'/g)].map((m) => m[1])]) assert.ok(planos.has(n), `plano «${n}»`);
+  for (const f of ['index.html', 'rock-visor.html']) {
+    const html = fs.readFileSync(path.join(dir, f), 'utf8');
+    for (const [, m] of s.matchAll(/from '\.\/(\w+\.js)'/g)) assert.ok(html.includes(`./js/rock/${m}?v=`), `${m} en ${f}`);
+  }
+});
