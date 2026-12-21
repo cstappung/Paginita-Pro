@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-<script src="../../../i18n.js?v=202612192313"></script>
+<script src="../../../i18n.js?v=202612200622"></script>
 <script src="../../audio/mando.js?v=mando-2"></script>
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Electrodle</title>
@@ -320,9 +320,45 @@
     .filas-banda li{background:#0e1628;border-color:#2c3d60}
     .paleta button{background:#0e1628;border-color:#2c3d60}
     .banda-tabs button{background:#0e1628;border-color:#2c3d60}
-    .ficha{background:linear-gradient(#1a2743,#111b30);border:1px solid #2f4a72;color:#eaf6ff;box-shadow:inset 0 1px 0 #ffffff1a}
-    .ficha.sel{background:linear-gradient(#ffcb5a,#f29a00);color:#1a1204;border-color:#c27200;box-shadow:0 0 14px #ffb02077}
-    .conx-grupo{box-shadow:inset 0 2px 0 #ffffff55,0 0 14px #0006}
+    /* Conexiones: cada ficha es un chip con sus patitas arriba y abajo. */
+    .conx-grid{gap:12px 8px;padding:6px 0}
+    .ficha{position:relative;overflow:visible;border-radius:10px;background:linear-gradient(160deg,#22324f,#111b30 55%,#0c1424);border:1px solid #33507a;color:#eaf6ff;
+      box-shadow:inset 0 1px 0 #ffffff22,inset 0 -2px 0 #00000066,0 4px 10px #0008;transition:transform .14s,box-shadow .2s,background .2s}
+    .ficha::before,.ficha::after{content:"";position:absolute;left:16%;right:16%;height:5px;pointer-events:none;
+      background:repeating-linear-gradient(90deg,#a9b7c8 0 6px,transparent 6px 12px);opacity:.75}
+    .ficha::before{top:-5px;border-radius:2px 2px 0 0}.ficha::after{bottom:-5px;border-radius:0 0 2px 2px}
+    .ficha span{position:relative;display:block}
+    .ficha span::before{content:"";position:absolute;left:-2px;top:-12px;width:6px;height:6px;border-radius:50%;background:#33507a;box-shadow:inset 0 1px 1px #000}
+    .ficha:hover{transform:translateY(-2px);box-shadow:inset 0 1px 0 #ffffff22,0 0 0 1px #22d3ee88,0 0 16px #22d3ee44,0 6px 14px #0009}
+    .ficha.sel{background:linear-gradient(160deg,#ffe08a,#ffb020 50%,#d98200);color:#1a1204;border-color:#c27200;transform:translateY(-3px);
+      box-shadow:inset 0 1px 0 #ffffff88,0 0 0 2px #ffb02066,0 0 18px #ffb02099,0 8px 16px #0009}
+    .ficha.sel::before,.ficha.sel::after{background:repeating-linear-gradient(90deg,#ffe7a8 0 6px,transparent 6px 12px);opacity:1}
+    .ficha.sel span::before{background:#7a4a00}
+    .ficha.recien{animation:chip-pulsa .28s ease-out}
+    @keyframes chip-pulsa{0%{transform:scale(.92)}60%{transform:translateY(-3px) scale(1.05)}100%{transform:translateY(-3px)}}
+    .conx-grid.fallo{animation:sacude .42s ease-in-out}
+    @keyframes sacude{0%,100%{transform:none}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+    /* Los grupos hallados: barras de neón con su nivel. */
+    .conx-grupo{position:relative;overflow:hidden;border-radius:12px;box-shadow:inset 0 2px 0 #ffffff66,inset 0 -3px 0 #00000033,0 0 18px var(--brillo,#0006);animation:grupo-entra .45s cubic-bezier(.2,.9,.3,1.3)}
+    .conx-grupo::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#ffffff55 45%,transparent 60%);transform:translateX(-100%);animation:barrido 1.1s .15s ease-out}
+    .conx-grupo.n1{background:linear-gradient(#ffe98a,#f2cc3e);--brillo:#f9df6d66}.conx-grupo.n2{background:linear-gradient(#b9db6e,#86ad3e);--brillo:#a0c35a66}
+    .conx-grupo.n3{background:linear-gradient(#c6d6f7,#91aee6);--brillo:#b0c4ef66}.conx-grupo.n4{background:linear-gradient(#d29ade,#a465b2);--brillo:#ba81c566}
+    .conx-grupo .nivel{position:absolute;top:7px;left:10px;font:700 10px var(--mono);font-style:normal;letter-spacing:.12em;text-transform:uppercase;color:#1d1d1dbb;padding:2px 7px;border-radius:999px;background:#ffffff55}
+    @keyframes grupo-entra{from{opacity:0;transform:scale(.94) translateY(8px)}to{opacity:1;transform:none}}
+    @keyframes barrido{to{transform:translateX(100%)}}
+    .conx-pie .errores{display:inline-flex;align-items:center;gap:8px;font:700 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:#8fa6c6}
+    .leds{display:inline-flex;gap:6px}
+    .leds i{width:12px;height:12px;border-radius:50%;background:#2a3550;box-shadow:inset 0 1px 2px #000}
+    .leds i.vivo{background:radial-gradient(circle at 40% 35%,#c4ffd9,#22c55e 60%);box-shadow:0 0 8px #22c55e}
+    .leds i.gastado{background:radial-gradient(circle at 40% 35%,#ff9b93,#7a1d18 70%);box-shadow:none;opacity:.8}
+    .conx~.aviso{text-align:center;font-size:14px;color:#ffd88a;text-shadow:0 0 10px #ffb02066}
+    .conx-escala{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:10px 0 6px;font:11px var(--mono);letter-spacing:.08em;color:#8fa6c6;text-transform:uppercase}
+    .conx-escala span{display:inline-flex;align-items:center;gap:5px}
+    .conx-escala span::before{content:"";width:10px;height:10px;border-radius:3px;background:#f9df6d}
+    .conx-escala span:not(:last-child)::after{content:"→";margin-left:6px;color:#4f6585}
+    .conx-escala .n2::before{background:#a0c35a}.conx-escala .n3::before{background:#b0c4ef}.conx-escala .n4::before{background:#ba81c5}
+    @media (max-width:520px){.conx-escala{gap:4px 12px}.conx-escala span:not(:last-child)::after{display:none}}
+    @media (prefers-reduced-motion:reduce){.ficha.recien,.conx-grid.fallo,.conx-grupo,.conx-grupo::after{animation:none}.conx-grupo::after{display:none}}
     /* Lo de ayer y los otros juegos, como el pie de LoLdle. */
     .ayer{text-align:center;font-size:16px;color:#c7d5ea;margin:18px 0 4px}
     .ayer b{color:#ffd88a;text-shadow:0 0 10px #ffb02066}
@@ -403,12 +439,12 @@
     </div>
   </div>
   <dialog id="dialogo" class="dialogo" aria-labelledby="dialogoT"></dialog>
-  <script src="datos.js?v=electro-4"></script>
-  <script src="simbolos.js?v=electro-4"></script>
-  <script src="retos.js?v=electro-4"></script>
-  <script src="motor.js?v=electro-4"></script>
+  <script src="datos.js?v=electro-5"></script>
+  <script src="simbolos.js?v=electro-5"></script>
+  <script src="retos.js?v=electro-5"></script>
+  <script src="motor.js?v=electro-5"></script>
   <script src="../diario.js?v=diario-1"></script>
-  <script src="game.js?v=electro-6"></script>
+  <script src="game.js?v=electro-7"></script>
   <script src="escena.js?v=electro-4"></script>
 </body>
 </html>

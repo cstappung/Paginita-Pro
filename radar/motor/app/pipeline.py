@@ -4,16 +4,28 @@ completa fichas de detalle y expone el progreso para la interfaz.
 Optimización: cada fuente (portal) corre en su propio hilo. El límite de velocidad es
 por sitio (ver PoliteSession), así que TocToc, Yapo y Portal Inmobiliario avanzan en
 paralelo y la corrida dura lo que tarde la fuente más lenta, no la suma de todas.
+
+La diaria (scheduler.payload) además evita consultas que no traen nada, sin pedir más rápido:
+- `parar_en_conocidos`: deja de pasar páginas cuando la mitad de una ya estaba en la base;
+- `quietas_dias`: las búsquedas con menos de 2 avisos nuevos en 14 días se revisan cada esos días;
+- `baja_por_ausencia`: si se leyó el listado entero, lo que no aparece suma una ausencia (a la
+  segunda, baja) y la comprobación uno a uno queda para las búsquedas grandes;
+- `geo_aparte`: las ubicaciones en OpenStreetMap van en su propio hilo (es otro sitio);
+- un portal que en la corrida anterior quedó bloqueado se prueba con una sola consulta.
+Cada búsqueda queda anotada en scrape_log (páginas, nuevos por página, por qué terminó).
 """
 from __future__ import annotations
 
 import logging
 import os
+import queue
 import threading
+import time
 import uuid
 from collections import deque
 from datetime import datetime, timedelta, timezone
 from typing import Any
+from urllib.parse import urlparse
 
 from . import db, health
 from .config import COMUNAS_BY_SLUG
@@ -25,11 +37,15 @@ log = logging.getLogger(__name__)
 _DB_WRITE = threading.Lock()
 
 COUNTER_KEYS = ("paginas", "avisos", "nuevos", "nuevos_geo", "cambios_precio",
-                "fichas", "fichas_pendientes", "requests", "omitidos", "verificados", "bajas")
+                "fichas", "fichas_pendientes", "requests", "omitidos", "verificados", "bajas",
+                "quietas", "cortadas", "ausentes")
 
 OWNER = f"{os.getpid()}-{uuid.uuid4().hex[:8]}"   # identifica a este proceso en el candado
 MAX_FAILED = 4      # combinaciones o fichas fallidas seguidas antes de dejar en paz a un portal
 MAX_BACKLOG = 300   # fichas atrasadas por corrida
+LISTADO_CHICO = 40  # con parar_en_conocidos, los listados de hasta estos avisos se leen enteros igual
+                    # (así sirven para la baja por ausencia)
+QUIETAS_VENTANA_DIAS = 14
 
 
 class AlreadyRunning(RuntimeError):
@@ -55,6 +71,9 @@ class ScrapeState:
         self.done_tasks = 0
         self.sources: dict[str, dict[str, Any]] = {}
         self.logs: deque[str] = deque(maxlen=300)
+        self.run_id: int | None = None
+        self.opts: dict[str, Any] = {}
+        self.geo: _ColaGeo | None = None
 
     def log(self, msg: str) -> None:
         ts = datetime.now().strftime("%H:%M:%S")
@@ -102,6 +121,10 @@ def run_scrape(
     verify: int = 0,
     verify_days: float = 5,
     auto: bool = False,
+    parar_en_conocidos: bool = False,
+    quietas_dias: float = 0,
+    baja_por_ausencia: bool = False,
+    geo_aparte: bool = False,
     state: ScrapeState = STATE,
 ) -> dict[str, Any]:
     """Ejecuta un scraping completo (bloqueante), asegurando que haya uno solo a la vez."""
@@ -109,9 +132,11 @@ def run_scrape(
     if not db.acquire_lock(OWNER):
         raise AlreadyRunning("Ya hay una actualización en curso")
     try:
+        opts = dict(parar_en_conocidos=parar_en_conocidos, quietas_dias=quietas_dias,
+                    baja_por_ausencia=baja_por_ausencia, geo_aparte=geo_aparte)
         return _run(comunas, operaciones, tipos, segmentos, max_pages, fetch_details, optional_details,
                     detail_ttl_days, max_details, min_delay, max_delay, source, skip_hours,
-                    verify, verify_days, auto, state)
+                    verify, verify_days, auto, state, opts)
     except BaseException:
         state.status, state.finished_at = "error", db.now_iso()
         raise
@@ -122,7 +147,8 @@ def run_scrape(
 def _run(comunas: list[str], operaciones: list[str], tipos: list[str], segmentos: list[str] | None,
          max_pages: int, fetch_details: bool, optional_details: bool, detail_ttl_days: int,
          max_details: int | None, min_delay: float, max_delay: float, source: str | list[str],
-         skip_hours: float, verify: int, verify_days: float, auto: bool, state: ScrapeState) -> dict[str, Any]:
+         skip_hours: float, verify: int, verify_days: float, auto: bool, state: ScrapeState,
+         opts: dict[str, Any] | None = None) -> dict[str, Any]:
     """Por cada combinación comuna × operación × tipo × segmento descarga los listados y
     luego las fichas de detalle pendientes de esa combinación, para que el mapa se
     vaya poblando de forma pareja aunque la corrida se detenga a la mitad.
@@ -141,13 +167,20 @@ def _run(comunas: list[str], operaciones: list[str], tipos: list[str], segmentos
     params = dict(comunas=comunas, operaciones=operaciones, tipos=tipos, segmentos=segmentos,
                   max_pages=max_pages, fetch_details=fetch_details, optional_details=optional_details,
                   detail_ttl_days=detail_ttl_days, max_details=max_details, fuentes=fuentes,
-                  min_delay=min_delay, skip_hours=skip_hours, verify=verify, auto=auto)
+                  min_delay=min_delay, skip_hours=skip_hours, verify=verify, auto=auto,
+                  **{k: v for k, v in (opts or {}).items() if v})
     state.reset()
+    state.opts = dict(opts or {})
     state.stop_event.clear()
     state.status, state.params = "running", params
     state.started_at = db.now_iso()
     state.phase = "scrapeando"
     run_id = db.start_run(params, state.started_at)
+    state.run_id = run_id
+    try:
+        db.prune_log()
+    except Exception:
+        log.exception("No se pudo podar scrape_log")
 
     http = PoliteSession(min_delay=min_delay, max_delay=max_delay,
                          should_stop=state.stop_event.is_set)
@@ -162,38 +195,61 @@ def _run(comunas: list[str], operaciones: list[str], tipos: list[str], segmentos
         state.sources[f] = {"label": SOURCE_LABELS.get(f, f), "status": "running", "done": 0,
                             "total": len(plan[f]), "avisos": 0, "nuevos": 0, "fichas": 0,
                             "omitidos": 0, "verificados": 0, "bajas": 0, "current": "",
+                            "quietas": 0, "cortadas": 0, "ausentes": 0, "paginas": 0,
                             "combos_ok": 0, "combos_mal": 0, "con_m2": 0, "con_geo": 0, "mensaje": ""}
     state.total_tasks = sum(len(v) for v in plan.values())
     errors: list[str] = []
     stopped = threading.Event()
 
     skip_before = (datetime.now(timezone.utc) - timedelta(hours=skip_hours)).isoformat() if skip_hours else None
+    ahora = datetime.now(timezone.utc)
+    quietas_dias = (opts or {}).get("quietas_dias") or 0
+    quieta_antes = (ahora - timedelta(days=quietas_dias)).isoformat() if quietas_dias else None
+    if fetch_details and (opts or {}).get("geo_aparte"):
+        state.geo = _ColaGeo(state)
 
     def worker(fuente: str) -> None:
         scraper = SCRAPERS[fuente](http)
         scraper.fetch_optional = optional_details
         src = state.sources[fuente]
         failed = 0
+        # un portal que la vez anterior nos bloqueó se prueba con una sola consulta, sin reintentos
+        max_failed = MAX_FAILED
+        if ((db.get_meta("source_health") or {}).get(fuente) or {}).get("nivel") == "bloqueado":
+            max_failed = 1
+            if scraper.base:
+                http.reintentos[urlparse(scraper.base).netloc] = 1
+            state.log(f"{src['label']}: en la corrida anterior estaba bloqueado; se prueba con una sola consulta")
+        con_movimiento = (db.busquedas_con_movimiento(
+            fuente, (ahora - timedelta(days=QUIETAS_VENTANA_DIAS)).isoformat()) if quieta_antes else set())
         try:
             for comuna_slug, op, tipo, seg in plan[fuente]:
-                if skip_before:
-                    prev = db.get_combo(fuente, comuna_slug, op, tipo, seg)
-                    want = 1 if seg == "proyectos" else max_pages
-                    if (prev and prev["last_at"] >= skip_before and (prev["pages"] or 0) >= want
-                            and prev["status"] != "parcial"):
-                        state.add(fuente, "omitidos")
-                        if fetch_details and scraper.has_details:
-                            pend = db.pending_details(fuente, _nombre(comuna_slug), op, tipo, seg == "proyectos")
-                            _run_details(state, http, scraper, fuente, _label(src, comuna_slug, op, tipo, seg),
-                                         pend, details_budget, budget_lock)
-                        with state.lock:
-                            state.done_tasks += 1
-                            src["done"] += 1
-                        continue
+                prev = db.get_combo(fuente, comuna_slug, op, tipo, seg) if (skip_before or quieta_antes) else None
+                want = 1 if seg == "proyectos" else max_pages
+                al_dia = bool(prev and (prev["pages"] or 0) >= want and prev["status"] != "parcial")
+                reciente = bool(skip_before and al_dia and prev["last_at"] >= skip_before)
+                # búsqueda quieta (casi nunca trae nuevos) revisada hace menos de quietas_dias: se salta
+                quieta = bool(not reciente and quieta_antes and al_dia and seg != "proyectos"
+                              and prev["last_at"] >= quieta_antes
+                              and (_nombre(comuna_slug), op, tipo) not in con_movimiento)
+                if reciente or quieta:
+                    state.add(fuente, "quietas" if quieta else "omitidos")
+                    if quieta:
+                        with _DB_WRITE, db.session() as conn:
+                            db.save_log(conn, state.run_id, fuente, comuna_slug, op, tipo, seg, 0, 0, 0, [],
+                                        prev["total_portal"], 0, "quieta")
+                    if fetch_details and scraper.has_details:
+                        pend = db.pending_details(fuente, _nombre(comuna_slug), op, tipo, seg == "proyectos")
+                        _run_details(state, http, scraper, fuente, _label(src, comuna_slug, op, tipo, seg),
+                                     pend, details_budget, budget_lock)
+                    with state.lock:
+                        state.done_tasks += 1
+                        src["done"] += 1
+                    continue
                 ok = _run_combo(state, http, scraper, fuente, comuna_slug, op, tipo, seg, max_pages,
                                 fetch_details, optional_details, cutoff, details_budget, budget_lock)
                 failed = 0 if ok else failed + 1
-                if failed >= MAX_FAILED:
+                if failed >= max_failed:
                     raise SourceBlocked(f"{failed} búsquedas seguidas sin respuesta válida")
                 with state.lock:
                     state.done_tasks += 1
@@ -207,6 +263,9 @@ def _run(comunas: list[str], operaciones: list[str], tipos: list[str], segmentos
             if verify:
                 _verify(state, http, scraper, fuente, verify, verify_days, [_nombre(c) for c in comunas])
             src["status"] = "done"
+            if src["quietas"] or src["cortadas"] or src["ausentes"]:
+                state.log(f"{src['label']}: {src['quietas']} búsquedas quietas saltadas, {src['cortadas']} cortadas al "
+                          f"toparse con avisos conocidos, {src['ausentes']} bajas por no aparecer en el listado completo")
             if src["omitidos"]:
                 state.log(f"{src['label']}: {src['omitidos']} combinaciones omitidas (ya actualizadas hace menos de {skip_hours:g} h)")
         except StopRequested:
@@ -251,6 +310,8 @@ def _run(comunas: list[str], operaciones: list[str], tipos: list[str], segmentos
     ref.start()
     for t in threads:
         t.join()
+    if state.geo is not None:
+        state.geo.cerrar()          # las ubicaciones que queden, antes de dar la corrida por terminada
     finished.set()
 
     status = "stopped" if stopped.is_set() or state.stop_event.is_set() else (
@@ -305,20 +366,38 @@ def _run_combo(state: ScrapeState, http: PoliteSession, scraper: Any, fuente: st
     batch_ts = db.now_iso()
 
     portal_total: list[int | None] = [None]
+    parar = bool(state.opts.get("parar_en_conocidos"))
+    por_pagina: list[int] = []     # avisos que no estaban en la base, página por página
+    marca = [0]                    # dónde empieza en `rows` la página actual
+    corte: list[str | None] = [None]
+    t0 = time.monotonic()
 
-    def on_page(url: str, page: int, new: int, total: int | None) -> None:
+    def on_page(url: str, page: int, new: int, total: int | None) -> bool:
         state.add(fuente, "paginas")
         if total:
             portal_total[0] = total
         state.counters["requests"] = http.requests_made
-        state.log(f"{label}: página {page + 1} → {new} avisos"
+        ids_pag = [r["id"] for r in rows[marca[0]:]]
+        marca[0] = len(rows)
+        nuevos = len(ids_pag) - len(db.known_ids(ids_pag)) if ids_pag else 0
+        por_pagina.append(nuevos)
+        state.log(f"{label}: página {page + 1} → {new} avisos, {nuevos} nuevos"
                   + (f" (de {total:,} en el portal)".replace(",", ".") if total else ""))
+        # la diaria corta cuando la mitad de la página ya se conocía (los portales ordenan de más
+        # nuevo a más viejo; un aviso destacado conocido arriba no basta para cortar). Los listados
+        # chicos se leen enteros igual: así sirven para dar de baja por ausencia.
+        if (parar and ids_pag and (len(ids_pag) - nuevos) * 2 >= len(ids_pag)
+                and not (total is not None and total <= LISTADO_CHICO)):
+            corte[0] = "conocidos"
+            return False
+        return True
 
     # 1) listados: se descargan primero y luego se escriben en una transacción corta,
     #    para no bloquear la base mientras se espera la red
     pages = 1 if seg == "proyectos" else max_pages
-    rows = []
+    rows: list[dict[str, Any]] = []
     interrupted: Exception | None = None
+    scraper.ultima_completa = False
     http.begin()
     try:
         for lst in scraper.search(op, tipo, comuna_slug, pages, on_page=on_page, segment=seg):
@@ -332,6 +411,12 @@ def _run_combo(state: ScrapeState, http: PoliteSession, scraper: Any, fuente: st
     # cero avisos solo es creíble si el portal no informa otra cosa y antes tampoco había
     complete = (interrupted is None and not http.failures
                 and bool(rows or not (portal_total[0] or (prev and prev["avisos"]))))
+    # el scraper solo marca ultima_completa si llegó al final (un corte por conocidos no lo es)
+    entero = complete and bool(scraper.ultima_completa)
+    if entero:
+        corte[0] = None
+    fin = "completa" if entero else corte[0] or ("tope" if complete else "falla")
+    ausentes: list[str] | None = []
     with _DB_WRITE, db.session() as conn:
         ids: list[str] = []
         n_new = 0
@@ -353,6 +438,17 @@ def _run_combo(state: ScrapeState, http: PoliteSession, scraper: Any, fuente: st
             avisos = len(rows) if rows or complete else (prev["avisos"] if prev else 0) or 0
             db.save_combo(conn, fuente, comuna_slug, op, tipo, seg, pages, avisos, n_new, portal_total[0],
                           "ok" if complete else "parcial")
+            db.save_log(conn, state.run_id, fuente, comuna_slug, op, tipo, seg, len(por_pagina), len(rows), n_new,
+                        por_pagina, portal_total[0], time.monotonic() - t0, fin)
+        if entero and state.opts.get("baja_por_ausencia"):
+            ausentes = db.registrar_ausencias(conn, fuente, _nombre(comuna_slug), op, tipo, seg == "proyectos", ids)
+    if ausentes is None:
+        state.log(f"{label}: faltan demasiados avisos en el listado completo; no se da de baja ninguno")
+    elif ausentes:
+        state.add(fuente, "ausentes", len(ausentes))
+        state.add(fuente, "bajas", len(ausentes))
+    if corte[0]:
+        state.add(fuente, "cortadas")
     state.add(fuente, "avisos", len(rows))
     with state.lock:
         src["con_m2"] += sum(1 for r in rows if r.get("area_util") or r.get("area_total"))
@@ -403,11 +499,17 @@ def _inspect_one(state: ScrapeState, scraper: Any, fuente: str, row: dict[str, A
 
 def _run_details(state: ScrapeState, http: PoliteSession, scraper: Any, fuente: str, label: str,
                  pending: list[dict[str, Any]], budget: dict[str, float], budget_lock: threading.Lock) -> None:
+    geo = state.geo if (state.geo is not None and scraper.ficha_sin_portal and not scraper.fetch_optional) else None
+    if geo is not None:
+        pending = geo.sin_repetir(pending)      # las fichas atrasadas pueden ser las que aún esperan en la cola
     with budget_lock:
         take = int(min(len(pending), budget["left"]))
         budget["left"] -= take
     pending = pending[:take]
     if not pending:
+        return
+    if geo is not None:
+        geo.poner(scraper, fuente, label, pending)     # no consulta al portal: va en su propio hilo
         return
     src = state.sources[fuente]
     state.add(fuente, "fichas_pendientes", len(pending))
@@ -423,6 +525,63 @@ def _run_details(state: ScrapeState, http: PoliteSession, scraper: Any, fuente: 
         if unknown >= MAX_FAILED:
             raise SourceBlocked(f"{unknown} fichas seguidas sin respuesta válida")
     state.log(f"{label}: {done} fichas de detalle procesadas")
+
+
+class _ColaGeo:
+    """Hilo propio para las fichas que no consultan al portal (ChilePropiedades: solo ubicar la dirección
+    en OpenStreetMap, que tiene su propio límite de 1 por segundo en geocode.py). Así el portal sigue
+    leyendo listados mientras se ubican los avisos, en vez de esperar uno a uno."""
+
+    def __init__(self, state: ScrapeState) -> None:
+        self.state = state
+        self.q: queue.Queue = queue.Queue()
+        self.vistos: set[str] = set()
+        self.lock = threading.Lock()
+        self.hilo = threading.Thread(target=self._correr, daemon=True, name="geo")
+        self.hilo.start()
+
+    def sin_repetir(self, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        with self.lock:
+            return [r for r in rows if r["id"] not in self.vistos]
+
+    def poner(self, scraper: Any, fuente: str, label: str, rows: list[dict[str, Any]]) -> None:
+        with self.lock:
+            self.vistos.update(r["id"] for r in rows)
+        self.state.add(fuente, "fichas_pendientes", len(rows))
+        self.q.put((scraper, fuente, label, rows))
+
+    def cerrar(self) -> None:
+        self.q.put(None)
+        self.hilo.join()
+
+    def _correr(self) -> None:
+        state, rendido = self.state, False
+        while True:
+            item = self.q.get()
+            if item is None:
+                return
+            scraper, fuente, label, rows = item
+            if rendido or state.stop_event.is_set():
+                continue
+            done = unknown = 0
+            try:
+                for row in rows:
+                    status = _inspect_one(state, scraper, fuente, row, verify=False)
+                    unknown = unknown + 1 if status == "unknown" else 0
+                    if status in ("alive", "partial"):
+                        state.add(fuente, "fichas")
+                        done += 1
+                    if unknown >= MAX_FAILED:
+                        state.log(f"{label}: las ubicaciones no están respondiendo; se dejan para la próxima corrida")
+                        rendido = True
+                        break
+            except StopRequested:
+                rendido = True
+            except Exception:  # una falla aquí no debe dejar colgada la corrida
+                log.exception("Fallo ubicando avisos de %s", fuente)
+                rendido = True
+            if done:
+                state.log(f"{label}: {done} avisos ubicados")
 
 
 def _verify(state: ScrapeState, http: PoliteSession, scraper: Any, fuente: str, limit: int,

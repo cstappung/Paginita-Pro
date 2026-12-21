@@ -1272,8 +1272,8 @@ const REGLAS = {
       ])],
       ["Los tres desafíos", lista([
         "<b>Bandas</b>: una resistencia oculta de la serie E12. Eliges el color de sus cuatro bandas (dos cifras, multiplicador y tolerancia). Cada banda se marca verde si el color va ahí, amarillo si está en otra banda y gris si no está; la flecha dice si el valor real es mayor o menor. Tienes 6 intentos.",
-        "<b>Circuito</b>: un circuito de resistencias con su fuente. Calculas lo que se pide (la corriente, la resistencia equivalente o un voltaje) en la unidad indicada. Verde es a menos de 1,5 %, amarillo a menos de 10 %, y la flecha dice hacia dónde está. Tienes 6 intentos y al final ves la solución paso a paso.",
-        "<b>Conexiones</b>: 16 fichas que forman cuatro grupos de cuatro (unidades, compuertas, colores…), de fácil a retorcido. Eliges cuatro y envías; si tres de ellas son de un mismo grupo te avisa. A la cuarta equivocación se acaba."
+        "<b>Circuito</b>: un circuito de resistencias con su fuente. Calculas lo que se pide (la corriente, la resistencia equivalente, un voltaje o la potencia que entrega la fuente) en la unidad indicada. Verde es a menos de 1,5 %, amarillo a menos de 10 %, y la flecha dice hacia dónde está. Tienes 6 intentos y al final ves la solución paso a paso.",
+        "<b>Conexiones</b>: 16 fichas que forman cuatro grupos de cuatro, de fácil (amarillo) a retorcido (morado), sacados de más de sesenta temas: unidades, compuertas, Pokémon eléctricos, palabras que van después de «foto»… Ojo con las trampas: Volta y Voltio no van juntos. Eliges cuatro y envías; si tres de ellas son de un mismo grupo te avisa. A la cuarta equivocación se acaba."
       ])],
       ["Los colores", lista([
         "<b>Verde</b>: igual al correcto.",

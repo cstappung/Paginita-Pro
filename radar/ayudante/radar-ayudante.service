@@ -1,0 +1,28 @@
+# Ayudante del Radar: lo instala instalar.sh en /etc/systemd/system/.
+# Arranca solo al prender la máquina y, si el programa se cae, systemd lo vuelve a lanzar al minuto.
+[Unit]
+Description=Ayudante del Radar Inmobiliario (Portal Inmobiliario y Yapo)
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+User=radar-ayudante
+Group=radar-ayudante
+Environment=RADAR_AYUDANTE_DIR=/var/lib/radar-ayudante
+Environment=RADAR_AYUDANTE_CLAVE=/etc/radar-ayudante/clave.json
+Environment=PYTHONUNBUFFERED=1
+EnvironmentFile=-/etc/radar-ayudante/ajustes.env
+ExecStart=/opt/radar-ayudante/venv/bin/python /opt/radar-ayudante/programa/ayudante.py
+Restart=always
+RestartSec=60
+Nice=10
+# Encerrado: solo escribe en su carpeta de datos y no puede volverse administrador
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/radar-ayudante
+
+[Install]
+WantedBy=multi-user.target

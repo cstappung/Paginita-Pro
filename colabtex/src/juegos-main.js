@@ -41,7 +41,8 @@ import { esTrampa, castiga, revisaCastigo, castigoActivo, configuraCastigo, hast
       la partida terminada no infla el marcador.
    ============================================================ */
 import { leeReto, enlaceReto, superaReto, textoReto } from "./juegos/reto.js";
-import { watchAuth, loginGoogle, logout, AVISO_RECAPTCHA, evento, esCuentaNueva, conRedireccion, resultadoLogin } from "./firebase.js";
+import { watchAuth, logout, AVISO_RECAPTCHA, evento, esCuentaNueva, conRedireccion } from "./firebase.js";
+import { iniciarSesion, esCancelado, resultadoLogin } from "./inicio-sesion.js";
 import * as fb from "./fb-juegos.js";
 import { escapeHtml, timeAgo, colorForUid } from "./util.js";
 import { AJ_RITMOS, JUEGOS, TR_TEXTOS, TR_LARGOS, TR_FINALES, TR_TIEMPOS, reducir, jugadasDe, acumula, cupoDe, minimoDe, TAMANOS, etiquetaTamano, meToca, progreso, CR_MALLAS, mayoriaExpulsion, MODOS_F7, MODOS_UNO, CT_EXPANSIONES, YM_VARIANTES, YM_LARGOS, YM_MAPAS, mapaYemas, varianteYemas, ganoEn, ordenaRanks, BX_VARIANTES, BX_METAS, BX_MAPAS, BX_MUTADORES, varianteBoxhead, mapaBoxhead, rondaBoxhead, HB_METAS, HB_CANCHAS, HB_TIEMPOS, equiposHaxball, GT_VARIANTES, TL_TIEMPOS, TL_RONDAS, MZ_TIEMPOS, MZ_RONDAS, MZ_FUENTES, BA_TEMAS_MODOS, BA_PROPIAS, BA_CUANTOS, BA_RONDAS, BA_TIEMPOS, BA_CIERRES, BA_JUECES, BA_LETRAS, BA_PUNTAJES, BA_CHARLAS, BA_REVISIONES, salaInactiva, ultimaActividad, INACTIVA_MS, TP_TAREAS, TP_ENFRIAS, TP_VOTACIONES, TP_VISTAS, GB_VARIANTES, GB_TIEMPOS } from "./juegos/motor.js";
@@ -1332,7 +1333,7 @@ function avisaPerdido(clave, d, mejoro) {
     <span class="jg-invg-ico" aria-hidden="true">${g.monedas ? MONEDA : "🎮"}</span>
     <div class="jg-invg-txt"><small>${escapeHtml(nombreSolo(clave))} · ${escapeHtml(valorMarca(d.categoria, d))}</small>
       <b id="jgInvGuardaT">¡Buena partida, <span translate="no">${escapeHtml(nombre)}</span>!</b>
-      <p>${g.monedas ? `Con una cuenta, en esta visita ya llevarías ${MONEDA} <strong>${g.monedas.toLocaleString("es-CL")}</strong>${logros.length ? ` y ${logros.length === 1 ? "el logro" : "los logros"} <strong>${logros.slice(0, 3).map(escapeHtml).join("</strong>, <strong>")}</strong>${logros.length > 3 ? ` y ${logros.length - 3} más` : ""}` : ""}. ` : ""}Como invitado no se guarda: crea tu cuenta (gratis, con Google) y empiezas a sumar desde la próxima partida.</p></div>
+      <p>${g.monedas ? `Con una cuenta, en esta visita ya llevarías ${MONEDA} <strong>${g.monedas.toLocaleString("es-CL")}</strong>${logros.length ? ` y ${logros.length === 1 ? "el logro" : "los logros"} <strong>${logros.slice(0, 3).map(escapeHtml).join("</strong>, <strong>")}</strong>${logros.length > 3 ? ` y ${logros.length - 3} más` : ""}` : ""}. ` : ""}Como invitado no se guarda: crea tu cuenta (gratis, con Google, GitHub o tu correo) y empiezas a sumar desde la próxima partida.</p></div>
     <div class="jg-invg-btns"><button class="btn" type="button" data-login data-origen="perdiste">Crear cuenta gratis</button><button class="btn2" type="button" data-reto-de="${escapeHtml(clave)}">📣 Retar</button></div>
   </div>`;
   for (const b of c.querySelectorAll("[data-cierra]")) b.onclick = () => { evento("jg_perdiste_cierra", { juego: clave }); quitaOfreceGuardar(); };
@@ -1566,7 +1567,7 @@ function abreBienvenida() {
         <button class="btn2" type="button" data-bv="salon">Ver todos los juegos</button>
         <button class="jg-bv-inv" type="button" data-bv="entrar">Ya tengo cuenta · Iniciar sesión</button>
       </div>
-      <p class="jg-bv-nota">Como invitado no se guarda nada. Con tu cuenta de Google (se crea en el mismo paso) guardas récords, logros y monedas, y juegas en línea con tus amigos.</p>
+      <p class="jg-bv-nota">Como invitado no se guarda nada. Con una cuenta (de Google, GitHub o con tu correo; se crea en el mismo paso) guardas récords, logros y monedas, y juegas en línea con tus amigos.</p>
       <p class="jg-bv-nota jg-recaptcha">${AVISO_RECAPTCHA}</p>
     </section>
   </div>`;
@@ -1615,12 +1616,12 @@ function recogeLoginRedirigido() {
   try { v = JSON.parse(sessionStorage.getItem(CLAVE_LOGIN_VUELTA) || "null"); sessionStorage.removeItem(CLAVE_LOGIN_VUELTA); } catch (e) { v = null; }
   if (v && typeof v.juego === "string") trasLogin = v.juego;
   resultadoLogin().then(r => {
-    if (r) evento(esCuentaNueva(r) ? "sign_up" : "login", { method: "google", origen: v && typeof v.origen === "string" ? v.origen : "otro", app: 1 });
+    if (r) evento(esCuentaNueva(r) ? "sign_up" : "login", { method: r.metodo || "google", origen: v && typeof v.origen === "string" ? v.origen : "otro", app: 1 });
     if (r && esCuentaNueva(r)) ofreceApodo(r.user);
   }, e => {
     trasLogin = "";
     console.warn("[juegos] el inicio de sesión no volvió bien", e);
-    alert("No se pudo iniciar sesión: " + ((e && e.code) || (e && e.message) || e));
+    alert((e && e.message) || ("No se pudo iniciar sesión: " + ((e && e.code) || e)));
   });
 }
 /* Una cuenta recién creada en una pestaña que jugó como invitado con un
@@ -1665,17 +1666,17 @@ async function entrarConGoogle(juego, origen) {
   evento("jg_login_pide", { origen: desde });
   if (conRedireccion) { try { sessionStorage.setItem(CLAVE_LOGIN_VUELTA, JSON.stringify({ juego: trasLogin, origen: desde })); } catch (e) { /* sin almacenamiento: vuelve al salón */ } }
   try {
-    const r = await loginGoogle();
-    evento(esCuentaNueva(r) ? "sign_up" : "login", { method: "google", origen: desde });
+    const r = await iniciarSesion();
+    evento(esCuentaNueva(r) ? "sign_up" : "login", { method: r.metodo || "google", origen: desde });
     if (esCuentaNueva(r)) ofreceApodo(r.user);
   }
   catch (e) {
     trasLogin = "";
     const cod = (e && e.code) || "";
-    /* Cerrar la ventana de Google es cambiar de idea, no un error. */
-    if (/popup-closed-by-user|cancelled-popup-request/.test(cod)) { evento("jg_login_cancela", { origen: desde }); return; }
-    alert("No se pudo iniciar sesión: " + (cod || (e && e.message) || e) +
-      (/popup-blocked/.test(cod) ? "\nEl navegador bloqueó la ventana de Google: permite las ventanas emergentes de este sitio." : ""));
+    /* Cerrar el cuadro o la ventana del proveedor es cambiar de idea, no un error
+       (los demás errores los explica el propio cuadro). */
+    if (esCancelado(e)) { evento("jg_login_cancela", { origen: desde }); return; }
+    alert("No se pudo iniciar sesión: " + (cod || (e && e.message) || e));
   }
 }
 
@@ -1687,7 +1688,7 @@ function puertaHtml(m) {
     <h2 id="jgPuertaT">${escapeHtml(m.t)}</h2>
     <p>${escapeHtml(m.d)}</p>
     <div class="jg-puerta-btns">
-      <button class="btn" type="button" data-login>Iniciar sesión con Google</button>
+      <button class="btn" type="button" data-login>Iniciar sesión</button>
       <a class="btn2" href="#">Volver al salón</a>
     </div>
     <p class="jg-puerta-nota">Sin cuenta puedes jugar, como invitado, a todos los juegos de un jugador menos PRO HERO.</p>
@@ -3272,7 +3273,7 @@ function armazon() {
           <header><span class="jg-sal-ico m-multi" aria-hidden="true">${ICONO_MULTI}</span><h2>Juega con otros</h2></header>
           <p>Con tu cuenta de Google:</p>
           <ul><li>Abres salas y entras a las de tus amigos</li><li>Sumas en la clasificación, logros y monedas</li><li>Tus récords del club quedan guardados</li></ul>
-          <button class="btn" type="button" data-login>Iniciar sesión con Google</button>
+          <button class="btn" type="button" data-login>Iniciar sesión</button>
           <p class="jg-recaptcha">${AVISO_RECAPTCHA}</p>
         </section>` : `
         <section class="jg-lado-caja">
@@ -3361,6 +3362,10 @@ const NOVEDADES = [
     gancho: "Tu año, contado como una historia", datos: [["🎮", "tu juego del año"], ["🏆", "tus récords"], ["♪", "con música"]],
     lema: "Las partidas que jugaste, tu juego del año, tu mejor marca, tus logros, tus monedas y tu personalidad gamer, en un resumen animado con música. Al final te llevas una imagen para compartir. Hasta el 31 de enero.",
     ruta: "#anio", boton: "Ver mi año", cuenta: true },
+  { id: "electro", color: "#ffb020", alta: "2026-12-22", titulo: "Electrodle, renovado",
+    gancho: "El diario eléctrico, con mucho más para adivinar", datos: [["83", "componentes"], ["84", "fórmulas"], ["65", "grupos de Conexiones"]],
+    lema: "Electrodle se renovó: el doble de componentes, fórmulas y símbolos, una Conexiones distinta cada día con 65 grupos y fichas trampa (¿Volta o Voltio?), y circuitos nuevos que también preguntan la potencia. Tu racha y tus puntos siguen intactos.",
+    ruta: "#solo/electro", boton: "Jugar", reglas: ["electro"], modo: "solo" },
   { id: "lienzo", color: "#ff4f8b", alta: "2026-12-15", titulo: "Lienzo",
     gancho: "Un lienzo para todo el salón", datos: [["500×500", "píxeles"], ["5", "por minuto"], ["48", "colores"]],
     lema: "Un lienzo gigante que pintamos entre todos, píxel a píxel: cada uno pone 5 por minuto. Dibuja algo tuyo, ponte de acuerdo con otros para un mural o defiende tu rincón. Toca cualquier píxel para ver quién lo pintó, y míralo crecer en vivo desde el salón.",

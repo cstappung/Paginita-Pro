@@ -5,7 +5,7 @@ Solo Club game of Juegos. Shared club rules (anti-cheat proof, castigo, modo cel
 **Electrodle (`juegos/club/electro/`) is a Solo Club game too**, a daily
 guessing game in the vein of Pokedle/Wordle on electrical things, on the same
 `conexion.js` protocol: plain files, no build (`?v=electro-N` on its four
-scripts). `datos.js` holds the three catalogues (43 components, 48 people, 46
+scripts). `datos.js` holds the three catalogues (83 components, 60 people, 84
 formulas, each with an `alias` list for search: «condensador», «termocupla»),
 `simbolos.js` hand-drawn schematic symbols in a 120 x 80 box, and `motor.js`
 (UMD `ElectroMotor`, tested by `tests/electro.test.cjs`) everything pure.
@@ -73,3 +73,29 @@ moves the targets of past days and would reject everyone's history (a test
 pins the target fingerprint). Days after `CORTE` (2026-10-12) must carry
 their tries, so move `CORTE` if this ships later than a week after
 2026-10-05.
+
+**The renovation (`M.RENOVACION`, 2026-12-22).** From that day: the classic
+modes cycle through the whole enlarged catalogue with passes counted from
+that day (`vuelta2`; the first pass puts last month's targets at the end),
+Conexiones comes from `GRUPOS2` (65 groups) and Circuito from `circuitoDe2`
+(+`doble`, `ramas`, the power question `P`, more values). Days before it
+are untouched: a test pins both the targets and the retos of the 82 days
+before. Rules that matter:
+- **Target prefixes** say the era: `s` = first era, `t` = Circuito 2,
+  `d<k>` = Conexiones of day k since the renovation, `r<seed>` = Conexiones
+  practice. `M.reto` dispatches on them.
+- **In `GRUPOS2` a tile may sit in two groups** (that is the trap: Volta /
+  Voltio, Rosa among colours). The answer stays unique because a tile on the
+  board belongs to exactly one of the day's four groups; one in two of them
+  is not dealt. Lists must be complete against the other groups' tiles;
+  categories that overlap in meaning but not in list go in `choca`. Same
+  level never meets. The test checks 1500 days.
+- Groups of a day are chosen in order from day 0 and memoized
+  (`gruposDelDia`): a level never repeats yesterday's group.
+- **`limpia` drops a challenge played with the stale cached version** on a
+  day after the renovation (its tries do not finish that day's reto as
+  saved), otherwise the verifier would reject the whole history.
+- Components passed 64, so classic tries encode with two base-64 chars.
+- If this ships after `RENOVACION`, move the date (and the test's `82`)
+  before merging: a day already played can never change target. New
+  symbols only for new components (drawing an old one moves Símbolo's past).

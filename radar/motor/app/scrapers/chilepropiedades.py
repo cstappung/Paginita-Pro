@@ -59,6 +59,8 @@ class ChilePropiedadesScraper(BaseScraper):
     source = "chilepropiedades"
     details_optional = True     # la ficha solo agrega datos secundarios
     supports_projects = False
+    ficha_sin_portal = True     # sin fichas opcionales, inspect() solo ubica la dirección en OpenStreetMap
+    base = BASE
 
     @staticmethod
     def search_url(operation: str, ptype: str, comuna_slug: str, page: int) -> str:
@@ -70,6 +72,7 @@ class ChilePropiedadesScraper(BaseScraper):
             return
         comuna = COMUNAS_BY_SLUG.get(comuna_slug)
         seen: set[str] = set()
+        self.ultima_completa = False
         # 10 avisos por página (vs 48 de Portal Inmobiliario): se piden más páginas
         pages = max(1, max_pages * 4)
         for page in range(pages):
@@ -89,9 +92,14 @@ class ChilePropiedadesScraper(BaseScraper):
                 seen.add(lst.ext_id)
                 new += 1
                 yield lst
-            if on_page:
-                on_page(url=url, page=page, new=new, total=total)
-            if new == 0 or (total is not None and (page + 1) * PAGE_SIZE >= total):
+            # entero: el portal ya no tiene más (llegamos a su total, o la página vino sin tarjetas)
+            entero = len(parts) < 3 or (total is not None and (page + 1) * PAGE_SIZE >= total)
+            if on_page and on_page(url=url, page=page, new=new, total=total) is False:
+                break
+            if entero:
+                self.ultima_completa = True
+                break
+            if new == 0:
                 break
 
     def _parse(self, ext_id: str, card: str, operation: str, ptype: str,

@@ -54,22 +54,31 @@ test('cada símbolo es de un componente y su foco cae dentro del dibujo',()=>{
 });
 
 test('el objetivo del día es el mismo para todos y no se repite en una vuelta',()=>{
+ const fd=d=>new Date(d*864e5).toISOString().slice(0,10);
  for(const m of M.MODOS.filter(x=>!x.reto)){
   assert.equal(M.objetivoDelDia(m.id,'2026-10-01'),M.objetivoDelDia(m.id,'2026-10-01'));
-  const N=m.objetivos.length,inicio=M.numeroDia('2026-01-01'),vistos=[];
-  // Una vuelta completa, desde su primer día, trae a todos una vez.
+  /* Antes de la renovación: el catálogo de entonces (sin las fichas con
+     `desde`), en vueltas contadas desde 1970. */
+  const viejos=m.objetivos.filter(x=>!x.desde),N=viejos.length,inicio=M.numeroDia('2026-01-01'),vistos=[];
   const desde=Math.ceil(inicio/N)*N;
-  for(let d=desde;d<desde+N;d++)vistos.push(M.objetivoDelDia(m.id,new Date(d*864e5).toISOString().slice(0,10)));
+  for(let d=desde;d<desde+N;d++)vistos.push(M.objetivoDelDia(m.id,fd(d)));
   assert.equal(new Set(vistos).size,N,m.id);
-  // Nunca el mismo dos días seguidos, tampoco al cambiar de vuelta.
-  for(let d=inicio;d<inicio+3*N;d++){
-   const f=new Date(d*864e5).toISOString().slice(0,10),g=new Date((d+1)*864e5).toISOString().slice(0,10);
-   assert.notEqual(M.objetivoDelDia(m.id,f),M.objetivoDelDia(m.id,g),m.id+' '+f);
+  for(let d=inicio;d<M.numeroDia(M.RENOVACION)+3*m.objetivos.length;d++)
+   assert.notEqual(M.objetivoDelDia(m.id,fd(d)),M.objetivoDelDia(m.id,fd(d+1)),m.id+' '+fd(d));
+  /* Desde la renovación: vueltas por el catálogo entero, contadas desde
+     ese día, y la primera no repite lo del último mes de antes. */
+  const r0=M.numeroDia(M.RENOVACION),N2=m.objetivos.length;
+  for(let v=0;v<3;v++){
+   const l=[];for(let d=r0+v*N2;d<r0+(v+1)*N2;d++)l.push(M.objetivoDelDia(m.id,fd(d)));
+   assert.equal(new Set(l).size,N2,m.id+' vuelta '+v);
   }
-  for(let d=0;d<50;d++)assert.ok(m.objetivos.some(x=>x.id===M.objetivoDelDia(m.id,new Date((inicio+d)*864e5).toISOString().slice(0,10))));
+  const mes=new Set();for(let d=1;d<=30;d++)mes.add(M.objetivoDelDia(m.id,fd(r0-d)));
+  for(let d=0;d<N2-mes.size;d++)assert.ok(!mes.has(M.objetivoDelDia(m.id,fd(r0+d))),m.id+' repite el último mes '+fd(r0+d));
  }
  // El Símbolo solo sale de los que tienen dibujo.
  assert.ok(M.MODO.simb.objetivos.every(c=>S.SIMBOLOS[c.id]));
+ // Y la renovación agrandó los catálogos.
+ assert.ok(D.COMPONENTES.length>=80&&D.FORMULAS.length>=80&&M.MODO.simb.objetivos.length>=50);
 });
 
 test('la fecha es la de Santiago y falta lo justo para medianoche',()=>{
@@ -232,6 +241,69 @@ test('conexiones: banco sin fichas repetidas, un grupo por nivel y solución ún
  assert.equal(X.evaluaConexiones(c,mal).mejor,3);
  let e=X.estadoConexiones(c,[k(c.grupos[0]),mal]);assert.deepEqual(e.hallados,[0]);assert.equal(e.errores,1);assert.ok(!e.gano&&!e.perdio);
  e=X.estadoConexiones(c,c.grupos.map(k));assert.ok(e.gano);
+});
+
+test('renovación: Conexiones del banco nuevo, con trampas pero solución única',()=>{
+ const G=X.GRUPOS2,norm=M.normaliza;
+ assert.equal(new Set(G.map(g=>g.id)).size,G.length);
+ for(const n of [1,2,3,4])assert.ok(G.filter(g=>g.nivel===n).length>=12,'nivel '+n);
+ for(const g of G){
+  assert.ok(g.f.length>=4,g.id);assert.equal(new Set(g.f.map(norm)).size,g.f.length,g.id);
+  for(const c of g.choca||[])assert.ok(G.some(h=>h.id===c),c);
+ }
+ const revisa=(c,que)=>{
+  assert.deepEqual(c.grupos.map(g=>g.nivel),[1,2,3,4],que);
+  assert.equal(new Set(c.fichas.map(norm)).size,16,que);
+  const llenos=c.grupos.map(g=>G.find(h=>h.id===g.id));
+  /* Cada ficha del tablero está en uno solo de los cuatro grupos (en su lista entera). */
+  for(const f of c.fichas)assert.equal(llenos.filter(g=>g.f.some(x=>norm(x)===norm(f))).length,1,que+' '+f);
+  for(const a of llenos)for(const b of llenos)assert.ok(!(a.choca||[]).includes(b.id),que+' chocan '+a.id+' '+b.id);
+ };
+ let antes=null;const vistos=new Set();
+ for(let k=0;k<1500;k++){
+  const c=X.conexionesDelDia(k);revisa(c,'día '+k);
+  if(antes)for(const g of c.grupos)assert.ok(!antes.includes(g.id),'el mismo grupo dos días seguidos: '+g.id+' día '+k);
+  antes=c.grupos.map(g=>g.id);
+  if(k<60)c.grupos.forEach(g=>vistos.add(g.id));
+ }
+ assert.ok(vistos.size>=50,'en dos meses salen casi todos los grupos: '+vistos.size);
+ for(let s=1;s<300;s++)revisa(X.conexionesAlAzar(s*7919),'práctica '+s);
+ /* Hay trampas: alguna ficha del banco está en dos grupos. */
+ const todas=G.flatMap(g=>g.f.map(norm));assert.ok(todas.length>new Set(todas).size);
+});
+
+test('renovación: Circuito con dos topologías más y la potencia',()=>{
+ const vistos=new Set();
+ for(let s=1;s<800;s++){
+  const c=X.circuitoDe2(s*104729),req=X.TOPOLOGIAS2[c.topo].req(c.R);vistos.add(c.topo+c.pide);
+  assert.ok(Number.isFinite(c.resp)&&c.resp>0,c.topo);
+  assert.ok(c.pasos.every(p=>!/NaN|undefined/.test(p)));
+  if(c.pide==='P')assert.ok(Math.abs(c.resp*(c.unidad==='W'?1000:1)-c.V*c.V/req*1000)<1e-6);
+  if(c.pide==='V')assert.ok(c.resp<c.V);
+  if(c.pide==='I')assert.ok(Math.abs(c.resp-c.V/req*1000)<1e-9);
+ }
+ for(const t of ['doble','ramas'])for(const p of ['I','Req','V','P'])assert.ok(vistos.has(t+p),t+p);
+ assert.equal(X.TOPOLOGIAS2.ramas.req([1000,1000,1000,1000]),1000);
+ assert.equal(X.TOPOLOGIAS2.doble.req([100,1000,1000,100]),700);
+});
+
+test('renovación: el motor usa lo nuevo desde esa fecha y lo viejo antes',()=>{
+ const r=M.RENOVACION,antes=M.diaAnterior(r);
+ assert.equal(M.objetivoDelDia('conx',r),'d0');assert.match(M.objetivoDelDia('circ',r),/^t\d+$/);
+ assert.match(M.objetivoDelDia('conx',antes),/^s\d+$/);assert.match(M.objetivoDelDia('circ',antes),/^s\d+$/);
+ const c=M.reto('conx','d0');assert.deepEqual(c,X.conexionesDelDia(0));
+ const ix=n=>c.fichas.indexOf(n),k=g=>X.claveIntento(g.f.map(ix));
+ const st=M.estado('conx','d0',c.grupos.map(k));assert.ok(st.fin&&st.gano&&st.fallos===0);
+ assert.ok(X.GRUPOS2.some(g=>g.id===M.reto('conx',M.objetivoAlAzar('conx',M.mulberry32(3))).grupos[0].id));
+ /* Un desafío de la versión vieja (en caché) en un día nuevo no acierta: limpia lo bota. */
+ const vieja=X.conexionesDe(+M.objetivoDelDia('conx',antes).slice(1)>>>0);
+ const iv=vieja.grupos.map(g=>X.claveIntento(g.f.map(n=>vieja.fichas.indexOf(n))));
+ const e={hist:{[r]:{conx:[100,4,9000,1,iv],comp:[90,2,100,1]},[antes]:{conx:[100,4,9000,1,iv]}}};
+ const l=M.limpia(e);
+ assert.ok(!l.hist[r].conx&&l.hist[r].comp,'el reto viejo en un día nuevo se bota');
+ assert.ok(l.hist[antes].conx,'antes de la renovación no se toca');
+ const bien=M.limpia({hist:{[r]:{conx:[100,4,9000,1,c.grupos.map(k)]}}});
+ assert.ok(bien.hist[r].conx,'el reto nuevo bien jugado queda');
 });
 
 test('los desafíos en el motor: estado, puntos y lo guardado',()=>{

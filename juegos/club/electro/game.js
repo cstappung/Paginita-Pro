@@ -324,14 +324,20 @@
     const rv = (x, y1, y2, [n, v]) => { const m = (y1 + y2) / 2, s = m - 24;
       return L(x, y1, x, s) + `<path d="M${x} ${s}l-8 4l16 8l-16 8l16 8l-16 8l16 8l-8 4"/>` + L(x, s + 48, x, y2) + T(x - 14, m - 2, n, "end", "rn") + T(x - 14, m + 13, v, "end", "rv"); };
     const marcaV = (x, et) => T(x + 14, 72, "+", "start", "pol") + T(x + 14, 106, et, "start", "pide") + T(x + 14, 142, "−", "start", "pol");
-    let d = `<circle cx="50" cy="100" r="17"/>` + T(50, 95, "+", "middle", "pol") + T(50, 113, "−", "middle", "pol") + T(26, 104, `${c.V} V`, "end", "rv") +
+    let d = `<circle cx="50" cy="100" r="17"/>` + T(50, 95, "+", "middle", "pol") + T(50, 113, "−", "middle", "pol") + T(26, 104, `${String(c.V).replace(".", ",")} V`, "end", "rv") +
       L(50, 40, 50, 83) + L(50, 117, 50, 160) + L(50, 160, 330, 160);
     if (c.topo === "serie") d += L(50, 40, 90, 40) + rh(90, 170, 40, R[0]) + L(170, 40, 190, 40) + rh(190, 270, 40, R[1]) + L(270, 40, 330, 40) + rv(330, 40, 160, R[2]);
     else if (c.topo === "paralelo") d += L(50, 40, 330, 40) + rv(170, 40, 160, R[0]) + rv(250, 40, 160, R[1]) + rv(330, 40, 160, R[2]) + P(170, 40) + P(170, 160) + P(250, 40) + P(250, 160);
     else if (c.topo === "escalera") d += L(50, 40, 75, 40) + rh(75, 155, 40, R[0]) + L(155, 40, 205, 40) + rv(185, 40, 160, R[1]) + rh(205, 285, 40, R[2]) + L(285, 40, 330, 40) + rv(330, 40, 160, R[3]) + P(185, 40) + P(185, 160);
+    else if (c.topo === "doble") d += L(50, 40, 60, 40) + rh(60, 138, 40, R[0]) + rh(138, 216, 40, R[3]) + L(216, 40, 330, 40) +
+      rv(262, 40, 160, R[1]) + rv(330, 40, 160, R[2]) + P(262, 40) + P(262, 160);
+    /* Dos ramas de dos resistencias: cada una mitad arriba y mitad abajo. */
+    else if (c.topo === "ramas") d += L(50, 40, 330, 40) + rv(210, 40, 100, R[0]) + rv(210, 100, 160, R[1]) + rv(330, 40, 100, R[2]) + rv(330, 100, 160, R[3]) + P(210, 40) + P(210, 160);
     else d += L(50, 40, 90, 40) + rh(90, 170, 40, R[0]) + L(170, 40, 330, 40) + rv(250, 40, 160, R[1]) + rv(330, 40, 160, R[2]) + P(250, 40) + P(250, 160);
     if (c.pide === "I") d += `<path d="M64 76L64 50" class="flecha-i"/><path d="M64 46l-5 9h10z" class="punta"/>` + T(70, 82, "I = ?", "start", "pide");
     else if (c.pide === "Req") d += T(26, 140, "Req = ?", "end", "pide");
+    else if (c.pide === "P") d += T(26, 140, "P = ?", "end", "pide");
+    else if (c.topo === "ramas") d += T(344, 112, "+", "start", "pol") + T(344, 134, c.et + " = ?", "start", "pide") + T(344, 156, "−", "start", "pol");
     else if (c.topo === "serie") d += T(196, 90, "+", "middle", "pol") + T(230, 94, "V₂ = ?", "middle", "pide") + T(264, 90, "−", "middle", "pol");
     /* En serie-paralelo, R2 y R3 comparten nodos: V₂ se marca en R3, donde hay espacio. */
     else d += marcaV(330, c.et + " = ?");
@@ -353,7 +359,8 @@
       `<ol class="pasos">${c.pasos.map(p => `<li>${esc(p)}</li>`).join("")}</ol>`);
   }
 
-  const grupoHTML = (gr, revelado) => `<div class="conx-grupo n${gr.nivel}${revelado ? " revelado" : ""}"><b>${esc(gr.t)}</b><span>${gr.f.map(esc).join(" · ")}</span></div>`;
+  const NIVELES = ["", "Fácil", "Medio", "Difícil", "Retorcido"];
+  const grupoHTML = (gr, revelado) => `<div class="conx-grupo n${gr.nivel}${revelado ? " revelado" : ""}"><i class="nivel">${NIVELES[gr.nivel]}</i><b>${esc(gr.t)}</b><span>${gr.f.map(esc).join(" · ")}</span></div>`;
   function conexionesHTML(g) {
     const c = M.reto("conx", g.obj), hall = g.hallados || M.estado("conx", g.obj, g.i).hallados;
     if (conx.obj !== g.obj) conx = { obj: g.obj, orden: [...Array(16).keys()], sel: new Set() };
@@ -363,11 +370,15 @@
     const resto = conx.orden.filter(i => !usadas.has(c.fichas[i]));
     for (const i of [...conx.sel]) if (usadas.has(c.fichas[i])) conx.sel.delete(i);
     const quedan = X.MAX_ERRORES - g.fallos;
-    const tablero = g.fin ? "" : `<div class="conx-grid">${resto.map(i => `<button type="button" class="ficha${conx.sel.has(i) ? " sel" : ""}" data-ficha="${i}" aria-pressed="${conx.sel.has(i)}">${esc(c.fichas[i])}</button>`).join("")}</div>
-      <div class="conx-pie"><span class="errores" aria-label="Te quedan ${plural(quedan, "error", "errores")}">Errores: ${"●".repeat(quedan)}${"○".repeat(X.MAX_ERRORES - quedan)}</span>
+    /* Un intento fallido sacude el tablero (el aviso dura un pintado). */
+    const fallo = /^(No es|¡A una)/.test(aviso) ? " fallo" : "";
+    const leds = Array.from({ length: X.MAX_ERRORES }, (_, k) => `<i class="${k < quedan ? "vivo" : "gastado"}"></i>`).join("");
+    const tablero = g.fin ? "" : `<div class="conx-grid${fallo}">${resto.map(i => `<button type="button" class="ficha${conx.sel.has(i) ? " sel" : ""}${conx.recien === i ? " recien" : ""}" data-ficha="${i}" aria-pressed="${conx.sel.has(i)}"><span>${esc(c.fichas[i])}</span></button>`).join("")}</div>
+      <div class="conx-pie"><span class="errores" role="img" aria-label="Te quedan ${plural(quedan, "error", "errores")}">Errores <span class="leds" aria-hidden="true">${leds}</span></span>
       <button type="button" class="boton" data-accion="mezclar">Mezclar</button><button type="button" class="boton" data-accion="limpiar"${conx.sel.size ? "" : " disabled"}>Deseleccionar</button>
       <button type="button" class="boton primario" data-accion="enviar"${conx.sel.size === 4 ? "" : " disabled"}>Enviar</button></div>`;
-    return `<div class="conx">${filas.join("")}${tablero}</div><p class="aviso" role="status">${esc(aviso)}</p>`;
+    const escala = `<p class="conx-escala" aria-hidden="true">${[1, 2, 3, 4].map(n => `<span class="n${n}">${NIVELES[n]}</span>`).join("")}</p>`;
+    return `<div class="conx">${filas.join("")}${tablero}</div><p class="aviso" role="status">${esc(aviso)}</p>${g.fin ? "" : escala}`;
   }
   function finConexiones(g) {
     return finHTML("conx", g, g.gano ? `${tipo === "practica" ? "¡Bien!" : "¡Los cuatro grupos!"}` : "Se acabaron los errores", g.gano ? "" : `<p>Arriba quedaron los grupos que faltaban.</p>`);
@@ -483,8 +494,9 @@
     /* Conexiones: hasta cuatro fichas marcadas. */
     for (const b of document.querySelectorAll("#panel [data-ficha]")) b.onclick = () => {
       const i = +b.dataset.ficha;
-      if (conx.sel.has(i)) conx.sel.delete(i); else if (conx.sel.size < 4) conx.sel.add(i);
+      if (conx.sel.has(i)) conx.sel.delete(i); else if (conx.sel.size < 4) { conx.sel.add(i); conx.recien = i; }
       pinta();
+      conx.recien = -1;
     };
     /* Circuito: un número. Se guarda tal cual lo lee leeNumero, así que
        «3,9» y «3.90» son el mismo intento. */

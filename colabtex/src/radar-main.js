@@ -14,7 +14,8 @@
    ============================================================ */
 import "./radar/leaflet-global.js";
 import "./radar/estatico.js";
-import { watchAuth, loginGoogle, logout, resultadoLogin } from "./firebase.js";
+import { watchAuth, logout } from "./firebase.js";
+import { iniciarSesion, esCancelado, resultadoLogin } from "./inicio-sesion.js";
 import * as fb from "./radar/fb-radar.js";
 import * as nube from "./radar/nube.js";
 import { state, DEFAULT_FILTERS } from "./radar/state.js";
@@ -94,7 +95,7 @@ function pintarCuenta() {
 
 $("rd-login").onclick = async () => {
   $("rd-login").disabled = true;
-  try { await loginGoogle(); } catch (e) { if (!/popup-closed|cancelled/.test(e.code || "")) alert("No se pudo iniciar sesión: " + (e.message || e)); }
+  try { await iniciarSesion(); } catch (e) { if (!esCancelado(e)) alert("No se pudo iniciar sesión: " + (e.message || e)); }
   $("rd-login").disabled = false;
 };
 $("rd-salir").onclick = () => logout().then(() => location.reload());

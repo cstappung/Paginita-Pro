@@ -93,6 +93,7 @@ SPEC_MAP = {
 
 class PortalInmobiliarioScraper(BaseScraper):
     source = "portalinmobiliario"
+    base = BASE
 
     @staticmethod
     def search_url(operation: str, ptype: str, comuna_slug: str, page: int,
@@ -127,8 +128,8 @@ class PortalInmobiliarioScraper(BaseScraper):
                 seen.add(lst.ext_id)
                 new += 1
                 yield lst
-            if on_page:
-                on_page(url=url, page=page, new=new, total=total)
+            if on_page and on_page(url=url, page=page, new=new, total=total) is False:
+                break
             if new == 0 or (total is not None and (page + 1) * PAGE_SIZE >= total):
                 break
 

@@ -191,8 +191,10 @@ test('Electrodle: prueba manipulada: seguir después de acertar, repetir, intent
  const d=datoPuntos(BASE.e);
  const toca=(fn,re)=>{const p=copia(BASE.p);fn(p);rechaza(d,p,re);};
  const k=BASE.p.m.indexOf('comp'),fila=BASE.p.d.findIndex(x=>x[k+1]&&x[k+1][1].length>1);
- toca(p=>{p.d[fila][k+1][1]+=p.d[fila][k+1][1][0];},/sigue después|repite/);
- toca(p=>{const s=p.d[fila][k+1][1];p.d[fila][k+1][1]=s[0]+s;},/repite/);
+ /* Cada intento de Componente ocupa uno o dos caracteres (dos desde que la lista pasó de 64). */
+ const w=M.MODO.comp.lista.length<=64?1:2;
+ toca(p=>{p.d[fila][k+1][1]+=p.d[fila][k+1][1].slice(0,w);},/sigue después|repite/);
+ toca(p=>{const s=p.d[fila][k+1][1];p.d[fila][k+1][1]=s.slice(0,w)+s;},/repite/);
  toca(p=>{p.d[fila][k+1][1]='~~';},/no se puede leer/);
  toca(p=>{p.d[fila][k+1][0]=-5;},/no se puede leer/);
  toca(p=>{p.d[fila].push(0);},/no se puede leer/);
@@ -236,6 +238,15 @@ test('Electrodle: los objetivos de los días ya jugados no se mueven',()=>{
  let s='';
  for(let k=0;k<500;k++){const f=masDias('2026-10-01',k);for(const m of M.IDS_MODOS)s+=M.objetivoDelDia(m,f)+',';}
  assert.equal(M.hash(s),HUELLA,'huella de los objetivos: '+M.hash(s));
+ /* La renovación (M.RENOVACION) no tocó nada de antes: ni el objetivo de
+    cada día ni el reto que sale de él. Estas dos huellas son las del motor
+    de antes de la renovación sobre esos mismos días. */
+ const previos=M.numeroDia(M.RENOVACION)-M.numeroDia("2026-10-01");
+ let o='',r='';
+ for(let k=0;k<previos;k++){const f=masDias('2026-10-01',k);for(const m of M.IDS_MODOS)o+=M.objetivoDelDia(m,f)+',';for(const m of ['band','circ','conx'])r+=JSON.stringify(M.reto(m,M.objetivoDelDia(m,f)));}
+ assert.equal(previos,82);
+ assert.equal(M.hash(o),3005862591,'objetivos de antes de la renovación');
+ assert.equal(M.hash(r),2247645259,'retos de antes de la renovación');
  /* Y `desde` deja los días anteriores como estaban. */
  const L=M.MODO.comp.objetivos,antes=M.objetivoDelDia('comp','2027-01-01');
  L.push({...L[0],id:'nuevo-de-prueba',desde:'2027-06-01'});
@@ -278,4 +289,4 @@ test('Electrodle: humanos con ruido pasan: muy rápidos, con mando, y la forma s
  const conForma=p.d.filter(f=>f.slice(1).some(c=>c&&c.length>=3)).length;
  assert.ok(conForma<=M.VENTANA&&conForma>0,'días con forma: '+conForma);
 });
-const HUELLA=490529170;   // la de motor.js antes de `desde`: no movió nada
+const HUELLA=3654144642;   // con la renovación; los días de antes los fijan las dos de arriba

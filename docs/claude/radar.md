@@ -80,14 +80,64 @@ robots.txt, polite delays — never speed it up or make it per-visitor) →
 written every minute. `decidir()` is pure and tested
 (`radar/motor/tests/test_nube.py`).
 
+- **The daily payload avoids useless requests** (Dec 2026, measured: ChilePropiedades was 42 of
+  48 min). Options of `run_scrape`, all off by default so the original app's manual runs keep
+  their behaviour: `parar_en_conocidos` (stop paging once half a page was already in the base;
+  lists of ≤ `LISTADO_CHICO` = 40 are read whole anyway), `quietas_dias=4` (searches with < 2
+  `first_seen` in 14 days are skipped if checked < 4 days ago), `baja_por_ausencia` (only when the
+  scraper sets `ultima_completa`: CP reached its total, TocToc's block holds the portal's total;
+  2nd absence in a row → inactive, column `listings.ausencias`; > 50 % missing → touch nothing),
+  `geo_aparte` (CP's `ficha_sin_portal`: Nominatim in its own thread `_ColaGeo`, deduped, joined
+  before analysis), `verify` 400 → 100. A source whose `source_health` was `bloqueado` gets one
+  try (`max_failed=1`, `http.reintentos[host]=1`). `on_page` returning `False` stops paging in
+  every scraper. Every search is logged in `scrape_log` (pages, `por_pagina` new per page, `fin`:
+  completa | conocidos | tope | falla | quieta; pruned at 90 days) and the GitHub log shows
+  «página N → X avisos, Y nuevos»: use them to re-tune. Tests: `tests/test_diaria.py`.
 - Engine changes vs the original: `exportar.build(solo_datos=)`, and
   `server.py` mounts `web/` only if it exists (there is no `web/` here).
   `tests/test_exportar.py` lost the full-page test for the same reason.
 - Python tests: `cd radar/motor && python -m unittest discover tests`
   (needs `requirements.txt`; they try mindicador.cl and fall back offline).
-- Unknown until the first real run: whether the portals answer requests
-  from GitHub's runners. `radar/estado/portales[x].ok === false` shows a ⚠
-  in the page; `scrapers/base.py` never evades blocks or captchas.
+- Portal Inmobiliario (account-verification) and Yapo (Cloudflare 403)
+  refuse **any** datacenter IP — GitHub and other clouds alike, tested
+  2026-12-20 — but answer a home connection. `scrapers/base.py` never
+  evades blocks or captchas, and no proxies/disguises: that was ruled out.
+  `radar/estado/portales[x].ok === false` shows a ⚠ in the page.
+
+## Ayudante de la casa (`radar/ayudante/`)
+
+The owner's always-on Debian 11 VM at home reads those two portals and
+feeds the Radar. `ayudante.py` (systemd service, Python 3.9: keep the
+engine 3.9-compatible) runs the daily `scheduler.payload()` with
+`source=[portalinmobiliario, yapo]` once a day (02:00 Chile, catch-up if
+the VM was off, retry after 3 h; `toca()` is pure and tested), keeps its
+own SQLite, and uploads a **full snapshot** of both portals' rows +
+price history to `radar/aportes/<utc>.json.gz`.
+
+- It forces IPv4 (`RADAR_AYUDANTE_RED`, urllib3 `HAS_IPV6=False`) and waits
+  90 s per page (`RADAR_ESPERA`, read by `scrapers/base.py`): on the VM,
+  Python preferred IPv6 and Yapo timed out at 25 s while curl got a 200.
+  IPv6 turned out not to exist there; Yapo answers from home in ~1 s.
+- Portal Inmobiliario flagged the home IP (`captcha/wall/web-risk-verification`,
+  also in the browser) after ~5,600 requests in 2 h on Dec 2. So the
+  ayudante reads it gently: `RADAR_PAUSAS` (per-site 4–7 s in
+  `scrapers/base.py`), ≤600 fichas/day, and after a wall it rests 44 h
+  (`fuentes_de_hoy`). Never try to pass the wall.
+- Its key is a GCP service account with only `storage.objectCreator`,
+  conditioned to `radar/aportes/` (steps in `LEEME.txt`): it cannot read,
+  overwrite or delete. Storage rules do not apply to it.
+- `nube.py` `juntar_aportes()` runs after `scheduler.run_now()` and before
+  the export: newest snapshot only (older ones and `prueba-*` are deleted),
+  once (`meta.aporte_juntado`), every row through `aviso_valido()` (only
+  those two sources, known columns, plain types, URLs on the portal's own
+  domain). A row only overwrites with newer `last_seen`/`checked_at`; the
+  oldest `first_seen` wins. Then `analysis.invalidate()` (it caches 20 s).
+  A snapshot under 36 h old marks `portales[x]` `ok: true, casa: true`
+  («Bien (vía ayudante)» in the page).
+- The zip for the VM: `python radar/ayudante/armar_zip.py out.zip`
+  (bundles `radar/motor/app`). Rebuild it after engine changes; the owner
+  reinstalls with `sudo bash instalar.sh` (key and data are kept).
+- Tests: `radar/motor/tests/test_aportes.py`.
 
 ## Rules and tests
 

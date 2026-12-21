@@ -3,6 +3,7 @@ limita la tasa de peticiones, reintenta con backoff) y modelo de aviso normaliza
 from __future__ import annotations
 
 import logging
+import os
 import random
 import re
 import threading
@@ -29,6 +30,24 @@ class SourceBlocked(Exception):
     """El sitio rechaza las consultas o pide verificación: se deja de consultar en esta corrida."""
 
 
+# Segundos que se espera la respuesta de una página. El ayudante de la casa (radar/ayudante/) lo sube con
+# RADAR_ESPERA: desde ahí Yapo responde bien pero a veces tarda más de 25 s en mandar la página.
+ESPERA_LECTURA = float(os.environ.get("RADAR_ESPERA") or 25)
+# Pausa mínima propia de un sitio, más larga que la general: RADAR_PAUSAS="www.portalinmobiliario.com=4-7"
+# (el ayudante de la casa la usa para leer Portal Inmobiliario con más calma).
+def leer_pausas(texto: str) -> dict[str, tuple[float, float]]:
+    out = {}
+    for par in texto.split(","):
+        try:
+            sitio, rango = par.strip().split("=")
+            lo, hi = (float(x) for x in rango.split("-"))
+            out[sitio.strip()] = (lo, max(lo, hi))
+        except ValueError:
+            pass
+    return out
+
+
+PAUSAS = leer_pausas(os.environ.get("RADAR_PAUSAS") or "")
 MAX_BLOCKED = 3                                          # bloqueos seguidos antes de desistir
 GONE_MARKERS = ("redirectedFromVip", "addeletedid")      # así redirigen los avisos terminados
 WALL_MARKERS = ("account-verification", "captcha")       # muros de verificación: no se eluden
@@ -104,6 +123,7 @@ class _Host:
         self.robots: RobotsRules | None = None
         self.blocked = 0     # respuestas de bloqueo seguidas
         self.penalty = 1.0   # se alarga el intervalo si el sitio responde 403/429
+        self.pausa: tuple[float, float] | None = None   # PAUSAS del sitio, si tiene
 
 
 class PoliteSession:
@@ -121,6 +141,8 @@ class PoliteSession:
         self.should_stop = should_stop or (lambda: False)
         self.requests_made = 0
         self._tl = threading.local()
+        # reintentos máximos por sitio (netloc): 1 para un portal que en la corrida anterior nos bloqueó
+        self.reintentos: dict[str, int] = {}
 
     def _host(self, url: str) -> tuple[str, _Host]:
         p = urlparse(url)
@@ -129,13 +151,14 @@ class PoliteSession:
             h = self._hosts.get(key)
             if h is None:
                 h = self._hosts[key] = _Host()
+                h.pausa = PAUSAS.get(p.netloc)
         return key, h
 
     def _robots_for(self, url: str) -> RobotsRules:
         key, h = self._host(url)
         if h.robots is None:
             try:
-                r = h.session.get(key + "/robots.txt", timeout=15)
+                r = h.session.get(key + "/robots.txt", timeout=(15, ESPERA_LECTURA))
                 h.robots = RobotsRules(r.text if r.ok else "")
             except requests.RequestException:
                 h.robots = RobotsRules("")
@@ -149,6 +172,8 @@ class PoliteSession:
     def _wait(self, h: _Host) -> None:
         with h.lock:
             lo, hi = self.min_delay, self.max_delay
+            if h.pausa:
+                lo, hi = max(lo, h.pausa[0]), max(hi, h.pausa[1])
             cd = h.robots.crawl_delay if h.robots else None
             if cd:  # respetar el Crawl-delay del sitio
                 lo, hi = max(lo, cd), max(hi, cd * 1.25)
@@ -185,6 +210,7 @@ class PoliteSession:
         y el ritmo. Si el sitio pide verificación NO se intenta pasarla."""
         if self.should_stop():
             raise StopRequested()
+        retries = min(retries, self.reintentos.get(urlparse(url).netloc, retries))
         hops = 0
         attempt = 0
         while True:
@@ -196,7 +222,7 @@ class PoliteSession:
                 raise SourceBlocked(urlparse(url).netloc)
             self._wait(h)
             try:
-                r = h.session.get(url, timeout=25, allow_redirects=False)
+                r = h.session.get(url, timeout=(15, ESPERA_LECTURA), allow_redirects=False)
             except requests.RequestException as exc:
                 log.warning("Error de red (%s) en %s", exc, url)
                 attempt += 1
@@ -297,6 +323,13 @@ class BaseScraper:
     """Interfaz para agregar nuevas fuentes (TocToc, Yapo, ChilePropiedades, etc.)."""
 
     source: str = "base"
+    base: str = ""           # dirección del sitio (https://…), para reconocer su host
+    # True si la última search() leyó el listado ENTERO (sin tope ni corte): lo que no apareció ya no
+    # está publicado. Solo lo marcan los portales que pueden saberlo con certeza.
+    ultima_completa: bool = False
+    # True si inspect() sin verify ni fichas opcionales no consulta al portal (solo ubica la dirección
+    # en OpenStreetMap): el pipeline puede hacerlo en otro hilo sin frenar la lectura del portal
+    ficha_sin_portal: bool = False
     # True si el listado ya trae coordenadas y la ficha solo agrega detalles secundarios
     details_optional: bool = False
     # False si la fuente no distingue proyectos nuevos (se omite el segmento "proyectos")
@@ -311,6 +344,8 @@ class BaseScraper:
 
     def search(self, operation: str, ptype: str, comuna_slug: str, max_pages: int,
                on_page: Any = None, segment: str = "todas") -> Iterator[Listing]:
+        """Avisos de la búsqueda. Tras cada página llama on_page(url=, page=, new=, total=); si
+        devuelve False no se pide la página siguiente (la diaria corta al toparse con conocidos)."""
         raise NotImplementedError
 
     def inspect(self, listing: dict[str, Any], verify: bool = False) -> tuple[str, dict[str, Any]]:
