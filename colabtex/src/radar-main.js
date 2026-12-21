@@ -21,16 +21,17 @@ import * as nube from "./radar/nube.js";
 import { state, DEFAULT_FILTERS } from "./radar/state.js";
 import { ponerNombre } from "./radar/mio.js";
 import { iniciar } from "./radar/main.js";
-import { alCambiar, ponerUid, ponerVersionVista } from "./radar/actualizar.js";
+import { alCambiar, ponerUid, ponerVersionVista, ponerAdmin, anotarEnvio } from "./radar/actualizar.js";
+import { escucharEnvios } from "./radar/envios.js";
 import { abrirNotas } from "./radar/notas.js";
-import { store } from "./radar/util.js";
+import { store, toast } from "./radar/util.js";
 import { createReportWidget } from "./report-widget.js";
 import * as rep from "./fb-reports.js";
 
 const $ = (id) => document.getElementById(id);
 const VER = (document.currentScript && document.currentScript.src.split("?v=")[1]) || "";
 
-let user = null, estado = null, pedido = null, offEstado = null, offPedido = null, versionCargada = null, arrancada = false;
+let user = null, soyAdmin = null, estado = null, pedido = null, offEstado = null, offPedido = null, versionCargada = null, arrancada = false;
 
 function verPuerta(que) {
   for (const id of ["rd-puerta-login", "rd-puerta-espera", "rd-puerta-error"]) $(id).hidden = id !== que;
@@ -141,10 +142,23 @@ watchAuth((u) => {
   user = u;
   pintarCuenta();
   if (!u) { verPuerta("rd-puerta-login"); return; }
+  fb.esAdmin(u.uid).then((v) => { soyAdmin = v; ponerAdmin(v); });
   if (!offEstado) escuchar();
 });
 
 window.RADAR_RECARGAR = recargarDatos;
+
+/* El marcador «Enviar al Radar» (radar/marcador.js) abre esta página en la
+   ventana «radarEnvio» y le pasa lo que hay en la página de Portal
+   Inmobiliario que la persona está mirando (radar/envios.js). */
+escucharEnvios({
+  listo: () => (!user ? { espera: "Inicia sesión en la pestaña del Radar que se abrió; el envío sigue solo después." }
+    : soyAdmin === null ? undefined
+      : soyAdmin ? true : "Solo las cuentas administradoras pueden enviar avisos al Radar."),
+  uid: () => user.uid,
+  subir: fb.subirEnvio,
+  alRecibir: (texto) => { anotarEnvio(texto); toast(texto, 8000); }
+});
 
 /* Botón de reportes (⚑), como en el resto del sitio. */
 try {

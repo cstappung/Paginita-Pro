@@ -171,6 +171,32 @@ by turns. Portal Inmobiliario: **only** by turns (300 pages) + 60 fichas.
   132,000, `datos/` was 19.5 MB gzip, 5 s to load and ~550 MB of memory.
 - Tests: `radar/motor/tests/test_aportes.py`, `test_turnos.py`.
 
+## «Enviar al Radar» (Portal Inmobiliario from a person's browser)
+
+Since Dec 20 2026 the portal walls the home VM too, so admins send pages they are viewing themselves.
+- `colabtex/src/radar/marcador.js`: the bookmarklet (`marcador` is turned into text by `toString()`, so
+  it must stay self-contained, ES5-ish). It only reads the page already open: inline `<script>`s with
+  `"polycard"`/`"latitude"`/`item_status_message` plus «N resultados» and «Publicado hace…». **Never make
+  it navigate, page through results, fetch fichas or touch the portal's verification** — that would be
+  the automated reading the portal refuses. Parsing lives in Python so a portal change needs no reinstall.
+- Handshake by `postMessage` with origin checks on both sides: `radarHola` → `radarListo` (or
+  `radarEspera` while signing in, `radarError` if not admin) → envío → `radarRecibido`.
+- `envios.js` (receiver in `radar-main.js`, `resumirEnvio` pure/tested) gzips and uploads to Storage
+  `radar/navegador/<uid>/<ms>.json.gz` (rule: own folder, that name, gzip, < 13 MB, nobody reads).
+- The install section is in «Actualizar datos», admins only (`ponerAdmin`).
+- `radar/motor/navegador.py` reads it with the engine's `_parse_card`/`parse_detail`: a search page
+  upserts its cards (comuna from the URL or the card), a ficha only completes a listing already in the
+  base (no price in it) or marks it inactive. Cards have no coordinates:
+  `app/ubicar.py` places them like the ayudante's; map-view points are used if the page has them.
+  `juntar_envios` never overwrites something seen later, and the files are deleted only after the new
+  state is saved (a failed run must not lose them).
+- `nube.py`: `envios_pendientes` (admins only) makes `decidir` return **`"envio"`** ≥20 min after the
+  last run (GitHub really fires the cron every 3–10 h, measured Dec 20–21: do not promise minutes): no portal is read, only aportes + envíos, geocoding, export. The 6 h pause and the daily
+  count from `radar/estado/lectura` (last run that read portals), not `inicio`; the page uses the same
+  (`proximaPosible`, `pendiente`). `portales.portalinmobiliario.navegador` = last merged envío (ok for 3 days).
+- Tests: `tests/test_navegador.py`, `test_nube.py` (envío cases), `radar.test.cjs` (bookmarklet run in a
+  fake DOM, rules).
+
 ## Rules and tests
 
 - RTDB: `radar/estado` read-only (service account writes), `radar/pedido`

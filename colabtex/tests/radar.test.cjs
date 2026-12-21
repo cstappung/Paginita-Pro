@@ -70,3 +70,72 @@ test('las piezas del Radar están en su lugar', () => {
   assert.match(flujo, /python nube\.py --revisar/);
   assert.match(flujo, /secrets\.FIREBASE_SERVICE_ACCOUNT/);
 });
+
+/* ---------- «Enviar al Radar»: marcador (src/radar/marcador.js) y recepción (src/radar/envios.js) ---------- */
+const EV = carga('src/radar/envios.js');
+const MK = carga('src/radar/marcador.js');
+const tarjeta = id => `"polycard":{"metadata":{"id":"${id}","url":"portalinmobiliario.com/${id}"},"components":[]}`;
+
+test('envío: cuenta las tarjetas de una búsqueda y reconoce una ficha', () => {
+  const html = [tarjeta('MLC1'), tarjeta('MLC2'), tarjeta('MLC1')].join(',');
+  const r = EV.resumirEnvio({ url: 'https://www.portalinmobiliario.com/venta/departamento/propiedades-usadas/providencia-metropolitana/_Desde_49', html });
+  assert.deepEqual(r, { tipo: 'listado', avisos: 2, op: 'venta', ptype: 'departamento', lugar: 'Providencia' });
+  assert.equal(EV.textoEnvio(r), '2 avisos de departamentos en venta en Providencia');
+  const f = EV.resumirEnvio({ url: 'https://www.portalinmobiliario.com/MLC-1597384948-depto-_JM', html: '"latitude":"-33.4"' });
+  assert.equal(f.tipo, 'ficha');
+  // de otro sitio, o una página que no es búsqueda ni ficha: nada
+  assert.equal(EV.resumirEnvio({ url: 'https://www.portalinmobiliario.com.evil.cl/venta/casa/nunoa-metropolitana', html }).tipo, null);
+  assert.equal(EV.resumirEnvio({ url: 'https://www.portalinmobiliario.com/ayuda', html }).tipo, null);
+  assert.equal(EV.resumirEnvio({ url: 'http://www.portalinmobiliario.com/venta/casa/nunoa-metropolitana', html }).tipo, null);
+  assert.ok(EV.ORIGEN_PORTAL.test('https://www.portalinmobiliario.com'));
+  assert.ok(!EV.ORIGEN_PORTAL.test('https://portalinmobiliario.com.evil.cl'));
+});
+
+test('el marcador es autónomo: toma los datos de la página y se los pasa solo a la ventana del Radar', () => {
+  const href = MK.enlaceMarcador('https://paginita.test/radar.html');
+  assert.match(href, /^javascript:/);
+  const codigo = decodeURIComponent(href.slice('javascript:'.length));
+  const scripts = [{ textContent: `window.__S={${tarjeta('MLC7')}}` }, { textContent: 'otra cosa' }];
+  const enviados = [], oyentes = [];
+  const radar = { postMessage: (m, o) => enviados.push([m, o]) };
+  let abierta = null, intervalo = null;
+  const body = { innerText: '1.234 resultados\nPublicado hace 3 días', appendChild() {} };
+  const fake = {
+    location: { hostname: 'www.portalinmobiliario.com', href: 'https://www.portalinmobiliario.com/venta/casa/nunoa-metropolitana' },
+    document: { title: 'Casas', body, querySelectorAll: () => scripts, getElementById: () => null,
+      createElement: () => ({ style: {}, remove() {} }) },
+    window: { open: (u, n) => { abierta = [u, n]; return radar; }, addEventListener: (t, f) => oyentes.push(f), removeEventListener() {} },
+    alert: () => { throw new Error('no debía alertar'); },
+    setInterval: f => { intervalo = f; return 1; }, clearInterval() {}, setTimeout: () => 1, clearTimeout() {}
+  };
+  new Function(...Object.keys(fake), codigo)(...Object.values(fake));
+  assert.deepEqual(abierta, ['https://paginita.test/radar.html#enviar', 'radarEnvio']);
+  intervalo();
+  assert.deepEqual(enviados[0], [{ radarHola: 1 }, 'https://paginita.test']);
+  // un mensaje de otro origen u otra ventana no dispara el envío
+  oyentes[0]({ origin: 'https://otro.test', source: radar, data: { radarListo: 1 } });
+  oyentes[0]({ origin: 'https://paginita.test', source: {}, data: { radarListo: 1 } });
+  assert.equal(enviados.length, 1);
+  oyentes[0]({ origin: 'https://paginita.test', source: radar, data: { radarListo: 1 } });
+  const [envio, origen] = enviados[1];
+  assert.equal(origen, 'https://paginita.test');
+  assert.equal(envio.url, fake.location.href);
+  assert.match(envio.html, /"polycard":\{"metadata":\{"id":"MLC7"/);
+  assert.doesNotMatch(envio.html, /otra cosa/);
+  assert.match(envio.html, /1\.234 resultados/);
+  assert.equal(EV.resumirEnvio(envio).avisos, 1);
+});
+
+test('la pausa de 6 h se cuenta desde la última que leyó portales, no desde una de «envío»', () => {
+  const ahora = Date.UTC(2026, 11, 21, 12);
+  const est = { inicio: ahora - 3600e3, lectura: ahora - 7 * 3600e3 };
+  assert.equal(E.proximaPosible(est, ahora), ahora);
+  assert.equal(E.proximaPosible({ inicio: ahora - 3600e3 }, ahora), ahora + 5 * 3600e3);
+});
+
+test('reglas: solo la propia carpeta de envíos, archivos comprimidos y con tope', () => {
+  const r = lee('firebase/storage.rules');
+  assert.match(r, /match \/radar\/navegador\/\{uid\}\/\{archivo\} \{\s*allow create: if request\.auth != null && request\.auth\.uid == uid/);
+  assert.match(r, /request\.resource\.size < 13 \* 1024 \* 1024/);
+  assert.doesNotMatch(r.split('match /radar/navegador/')[1].split('}')[0] + r.split('match /radar/navegador/')[1].split('match ')[0], /allow read/);
+});
