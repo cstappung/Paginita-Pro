@@ -373,6 +373,48 @@ test('las manos: la palma y los dedos caen en la misma piel, y cada punto sabe a
   }
 });
 
+test('los movimientos: el guion solo pide los que existen, ninguno deja la pose torcida y nada aparece de golpe', async () => {
+  const { pathToFileURL } = require('node:url'), fs = require('node:fs'), dir = path.join(__dirname, '../../juegos/hero/js/rock');
+  const s = fs.readFileSync(path.join(dir, 'escena.js'), 'utf8');
+  const { MOVIMIENTOS, GESTOS_CANTANTE, aplica, gestoCantante } = await import(pathToFileURL(path.join(dir, 'movimientos.js')).href);
+  // los nombres: la tabla de duraciones, los que se piden sueltos y los que se sortean
+  const lin = (a, fin) => { const i = s.indexOf(a); assert.ok(i > 0, a); return s.slice(i, s.indexOf(fin, i)); };
+  const dur = [...lin('const DUR_MOV = {', '};').matchAll(/(\w+): /g)].map((m) => m[1]);
+  const guion = lin('const libre = r =>', '\n  },').replace(/\/\/.*$/gm, '');
+  const sorteo = [...guion.matchAll(/[{,\s](\w+): /g)].map((m) => m[1]).filter((k) => !['none', 'dir', 'amp'].includes(k));
+  const sueltos = [...guion.matchAll(/hace\(r, (?:[^,()]*\? )?'(\w+)'(?: : '(\w+)')?/g)].flatMap((m) => [m[1], m[2]]).filter(Boolean);
+  assert.ok(dur.length > 25 && sorteo.length > 25 && sueltos.length > 1);
+  for (const k of [...dur, ...sorteo, ...sueltos, ...[...s.matchAll(/addMove\('(\w+)'/g)].map((m) => m[1])]) assert.ok(MOVIMIENTOS[k], `movimiento «${k}»`);
+  for (const k of [...sorteo, ...sueltos]) assert.ok(dur.includes(k), `duración de «${k}»`);
+  // la pose de partida, leída de la escena
+  const POSE0 = new Function(`const PARADO = -0.072; return ${lin('const POSE0 = {', '};').replace('const POSE0 = ', '')}}`)();
+  const poses = new Set([...lin('const HAND_POSES = {', '\n};').matchAll(/^\s*(\w+): /gm)].map((m) => m[1]));
+  for (const k in MOVIMIENTOS) for (const dir_ of [1, -1]) {
+    const d = 2.2, base = (t) => ({ t, gb: t * 2, gbp: (t * 2) % 1, hacia: 1, ritmo: 1 });
+    let antes = null;
+    for (let t = 0; t <= d + 0.05; t += 1 / 60) {
+      const p = { ...POSE0 }; aplica(p, [{ type: k, t0: 0, dur: d, dir: dir_, amp: 0.4 }], t, base(t));
+      for (const c in p) {
+        assert.ok(c in POSE0, `«${k}» usa el canal ${c}, que no existe`);
+        if (typeof p[c] === 'number') assert.ok(Number.isFinite(p[c]), `${k}.${c} en ${t}`);
+        if (/^mano|^codo/.test(c) && p[c]) assert.ok(p[c].length === 3 && p[c].every((v) => Number.isFinite(v) && Math.abs(v) < 2.5), `${k}.${c}`);
+        if (/^hand/.test(c) && p[c]) assert.ok(poses.has(p[c]), `${k}: mano «${p[c]}»`);
+      }
+      if (antes) for (const c of ['lean', 'torsoYaw', 'torsoRoll', 'gx', 'gy', 'gz', 'lift', 'ovS', 'ovF']) if (typeof p[c] === 'number') assert.ok(Math.abs(p[c] - antes[c]) < 0.45, `${k}.${c} salta en ${t.toFixed(2)}`);
+      antes = p;
+      if (t === 0 || t > d) for (const c in p) if (typeof p[c] === 'number' && c !== 'yaw') assert.ok(Math.abs(p[c] - POSE0[c]) < 1e-6, `${k}.${c} no vuelve a su sitio`);
+    }
+    // interrumpido a la mitad: se apaga, no desaparece
+    const w = (t) => { const p = { ...POSE0 }; aplica(p, [{ type: k, t0: 0, dur: d, dir: dir_, amp: 0.4, corta: 1 }], t, base(t)); return p; };
+    for (const c in POSE0) if (typeof POSE0[c] === 'number' && c !== 'yaw') assert.ok(Math.abs(w(1.5)[c] - POSE0[c]) < 1e-6, `${k}.${c} sigue tras cortarlo`);
+  }
+  // el cantante: todos sus gestos salen alguna vez y ninguno dos veces seguidas
+  const vistos = new Set(); let ult = null;
+  for (let n = 0; n < 400; n++) { const g = gestoCantante({ ...POSE0 }, { gb: (n % 200) * 8 + 3, gbp: 0.4, canta: n % 200 < 150, I: n < 200 ? 0.6 : 1, final: false }); vistos.add(g.nombre);
+    assert.ok(g.pos.every(Number.isFinite) && poses.has(g.pose), g.nombre); if (n % 200 && n % 200 !== 150) assert.notEqual(g.nombre, ult); ult = g.nombre; }
+  assert.deepEqual([...vistos].sort(), [...GESTOS_CANTANTE].sort());
+});
+
 test('los hombros: el brazo y el torso quedan cosidos, sin bordes abiertos en ninguna pose', async () => {
   const { pathToFileURL } = require('node:url'), raiz = path.join(__dirname, '../../juegos/hero');
   const THREE = await import(pathToFileURL(path.join(raiz, 'vendor/three-0.160.0/three.module.min.js')).href);

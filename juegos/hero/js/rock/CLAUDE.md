@@ -23,6 +23,8 @@ account». See also `juegos/hero/CLAUDE.md`,
   `tela.js` (the fabric shader) and `objetos.js` (shoes, buckles, guitar
   hardware). **Every module `escena.js` imports goes in the import maps of
   `index.html` and `rock-visor.html`** (a test checks it).
+- `movimientos.js` — **pure**: every move of the guitarists (`MOVIMIENTOS`,
+  37) and the singer's gestures. See Animation.
 - `../sitio/rock.js` (frame glue), `../ui/rockero.js` («Tu rockero»).
 - Three.js **0.160.0** vendored in `juegos/hero/vendor/three-0.160.0/`,
   imported by relative path (workers have no import map); the addons were
@@ -247,7 +249,26 @@ account». See also `juegos/hero/CLAUDE.md`,
   finger. All ten nails are one skinned mesh. Moving the palm or the thumb
   means checking the plectrum, the drumsticks and the mic, which hang from
   the hand at fixed points.
-- `victory` moves the guitar with `gpx/gpy/gpz`, not by rotating it.
+- **Moves** (`movimientos.js`): each one is `{ent, sal, f(p, c)}` and only adds
+  to the pose channels of `POSE0`; it never touches bones. A new move also needs
+  its length in `DUR_MOV` and a place in the director (`battle.onBar`, or
+  `hype` for streaks); the test checks names, channels and that it returns to
+  rest. The director does not repeat any of the last three.
+  - A free hand is asked for with `ovS`/`ovF` (S = plectrum, F = fretting) plus
+    `manoS`/`manoF` in torso space (shoulders at y 0.5, x > 0 = the rocker's
+    left) and, if needed, the elbow direction `codoS`/`codoF`.
+  - Raising the neck goes through `mastil(p, k)`: rotating the guitar alone puts
+    the neck across the face.
+  - `rod` = knees that really touch the floor, `sienta` = sits on the heels,
+    `pegado` = feet follow the body (spins), `pitL/R` = toe up or down.
+  - A kick must open to the side: straight at the camera it cannot be read.
+- **Nothing may teleport.** Interrupt with `cortaMoves(mt)` (fades), never
+  `clearMoves()` during a song; when the scene song loops, `correMoves(d)`
+  shifts what is running (a victory used to vanish there). Hands have a top
+  speed (`va`, the drummer's `tgt`) and the elbow a top turn (`giraCodo`),
+  because the IK flips sides when the hand crosses the shoulder–pole line.
+- Drummer: elbow poles sit out and forward (low, the crossing arm sank into
+  the chest; check it from the front); with a gap over 0.42 s a stick twirls (`palos`).
 
 ## Traps
 
