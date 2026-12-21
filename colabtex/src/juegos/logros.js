@@ -304,11 +304,11 @@ const SALA = {
   /* El Topo: el papel solo se sabe al final (`est.roles`, de las semillas reveladas). */
   topo: [
     { id: "infiltrado", n: "Infiltrado", d: "Gana una partida siendo topo.", i: "🕳️", x: c => c.gano && (c.est.roles || {})[c.me] === "topo" },
-    { id: "apagon", n: "Apagón", d: "Gana como topo fundiendo el generador.", i: "⚡", x: c => c.gano && c.est.motivo === "generador" && (c.est.roles || {})[c.me] === "topo" },
-    { id: "reparador", n: "Reparador", d: "Arregla un sabotaje: las luces o un panel del generador.", i: "🔦", x: c => c.ev("reparado", h => h.uid === c.me || (h.uids || []).includes(c.me)) },
-    { id: "fantasma", n: "Desde el más allá", d: "Gana como técnico después de haber caído.", i: "👻", x: c => c.gano && (c.est.roles || {})[c.me] === "tecnico" && !!(c.est.muertos || {})[c.me] },
-    { id: "limpieza", n: "Limpieza total", d: "Gana como técnico expulsando a todos los topos.", i: "🧹", x: c => c.gano && c.est.motivo === "limpio" && (c.est.roles || {})[c.me] === "tecnico" },
-    { id: "multitud", n: "Planta llena", d: "Gana con 8 jugadores o más.", i: "🏭", x: c => c.gano && c.n >= 8 }
+    { id: "apagon", n: "Apagón", d: "Gana como topo apagando el frasco de luciérnagas.", i: "⚡", x: c => c.gano && c.est.motivo === "generador" && (c.est.roles || {})[c.me] === "topo" },
+    { id: "reparador", n: "Reparador", d: "Arregla un sabotaje: las luces o el frasco de luciérnagas.", i: "🔦", x: c => c.ev("reparado", h => h.uid === c.me || (h.uids || []).includes(c.me)) },
+    { id: "fantasma", n: "Desde el más allá", d: "Gana como champi después de haber caído.", i: "👻", x: c => c.gano && (c.est.roles || {})[c.me] === "tecnico" && !!(c.est.muertos || {})[c.me] },
+    { id: "limpieza", n: "Limpieza total", d: "Gana como champi expulsando a todos los topos.", i: "🧹", x: c => c.gano && c.est.motivo === "limpio" && (c.est.roles || {})[c.me] === "tecnico" },
+    { id: "multitud", n: "Huerta llena", d: "Gana con 8 jugadores o más.", i: "🍄", x: c => c.gano && c.n >= 8 }
   ],
   spicy: [
     { id: "trofeo", n: "Picante", d: "Gana un trofeo.", i: "🌶️", x: c => c.ev("trofeo", h => h.uid === c.me) },

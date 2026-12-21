@@ -365,15 +365,15 @@ const OPCIONES = {
     { clave: "charla", etiqueta: "Charla al final", por: 120, avanzada: true, valores: BA_CHARLAS.map(v => ({ v, t: v < 60 ? v + " s" : v / 60 + " min para leer y comentar", c: v / 60 + " min" })) }
   ],
   /* El Topo: cuántos topos (dos solo cuentan con siete o más: `toposTp`)
-     y cuántas tareas (estaciones del mapa) tiene cada técnico. */
+     y cuántas tareas (estaciones del mapa) tiene cada champi. */
   topo: [
     { clave: "cupo", etiqueta: "Jugadores", por: 6, valores: cupos("topo") },
     { clave: "topos", etiqueta: "Topos", por: 1, valores: [{ v: 1, t: "Un topo", c: "Uno" }, { v: 2, t: "Dos topos (con 7 o más)", c: "Dos", si: o => Number(o.cupo) >= 7 }] },
-    { clave: "tareas", etiqueta: "Tareas por técnico", por: 6, valores: TP_TAREAS.map(v => ({ v, t: v + " tareas" + (v === 4 ? " (corta)" : v === 8 ? " (larga)" : ""), c: String(v) })) },
+    { clave: "tareas", etiqueta: "Tareas por champi", por: 6, valores: TP_TAREAS.map(v => ({ v, t: v + " tareas" + (v === 4 ? " (corta)" : v === 8 ? " (larga)" : ""), c: String(v) })) },
     { clave: "enfria", etiqueta: "Espera entre ataques", por: 22, avanzada: true, valores: TP_ENFRIAS.map(v => ({ v, t: v + " s entre ataques del topo", c: v + " s" })) },
     { clave: "votacion", etiqueta: "Tiempo para votar", por: 60, avanzada: true, valores: TP_VOTACIONES.map(v => ({ v, t: v + " s de votación (tras 15 s de charla)", c: v + " s" })) },
     { clave: "confirmar", etiqueta: "Confirmar expulsiones", por: 1, avanzada: true, valores: [{ v: 1, t: "Se dice si el expulsado era topo", c: "Sí" }, { v: 0, t: "No se dice hasta el final", c: "No" }] },
-    { clave: "vista", etiqueta: "Vista de los técnicos", por: "normal", avanzada: true, valores: TP_VISTAS.map(v => ({ v, t: { corta: "Corta: la linterna alumbra poco", normal: "Normal", larga: "Larga: se ve más lejos" }[v], c: { corta: "Corta", normal: "Normal", larga: "Larga" }[v] })) }
+    { clave: "vista", etiqueta: "Vista de los champis", por: "normal", avanzada: true, valores: TP_VISTAS.map(v => ({ v, t: { corta: "Corta: la linterna alumbra poco", normal: "Normal", larga: "Larga: se ve más lejos" }[v], c: { corta: "Corta", normal: "Normal", larga: "Larga" }[v] })) }
   ],
   /* Teléfono Garabato: la modalidad (`variante`, no `modo`) y cuánto hay
      para dibujar (escribir y adivinar tienen su tiempo fijo). */
@@ -466,8 +466,8 @@ const RAPIDAS = {
      en ninguna: solo valen con siete o más, y con menos `sana` las
      devolvería a uno y la rápida no saldría marcada nunca. */
   topo: [
-    { id: "rapida", ico: "⚡", nombre: "Rápida", desc: "4 tareas por técnico", ops: { tareas: 4 } },
-    { id: "normal", ico: "🔧", nombre: "Normal", desc: "6 tareas por técnico", ops: { tareas: 6 } },
+    { id: "rapida", ico: "⚡", nombre: "Rápida", desc: "4 tareas por champi", ops: { tareas: 4 } },
+    { id: "normal", ico: "🍄", nombre: "Normal", desc: "6 tareas por champi", ops: { tareas: 6 } },
     { id: "larga", ico: "🕵️", nombre: "Larga", desc: "8 tareas: más tiempo al topo", ops: { tareas: 8 } }
   ],
   flip7: [
@@ -3375,9 +3375,9 @@ const NOVEDADES = [
     lema: "El teléfono descompuesto con dibujos: escribe una frase, dibuja la que te llega y adivina el garabato del otro. Al final se abren los cuadernos y se ve cómo «un gato astronauta» terminó siendo otra cosa. Diez modalidades: a ciegas, de memoria, entre todos, animación, cuento encadenado, obra maestra y más.",
     ficha: "garabato", juego: "garabato", boton: "Jugar", reglas: ["garabato"],
     modo: "multi", jugadores: "3–12 jugadores", cuenta: true },
-  { id: "topo", color: "#ffc861", alta: "2026-12-15", titulo: "El Topo, renovado",
-    gancho: "Una planta minera nueva, y uno de ustedes es el topo", datos: [["4–10", "jugadores"], ["10", "minijuegos"], ["4", "sabotajes"]],
-    lema: "El Topo se rehízo entero: una planta bajo tierra más grande, con salas que se reconocen al primer vistazo, mineros animados que caminan, pican y caen, diez minijuegos, derrumbes y radio cortada para sabotear, cámaras en la Sala de Control y una reunión con los retratos de todos. Los técnicos arreglan la planta; el topo, escondido entre ellos, la hunde.",
+  { id: "topo", color: "#7cc552", alta: "2026-12-21", titulo: "El Topo: La Huerta de Abajo",
+    gancho: "Diez champis, una huerta y un topo disfrazado", datos: [["4–10", "jugadores"], ["23", "minijuegos"], ["10", "champis distintos"]],
+    lema: "El Topo ahora es una caricatura: diez champis de especies distintas cuidan una huerta bajo tierra pintada a mano, y uno de ellos es un topo metido en un disfraz. Veintitrés minijuegos nuevos (revolver la sopa, atrapar luciérnagas, despertar a la lombriz…), gestos para saludar, bailar o acusar, y escenas animadas para el reparto, los ataques y las expulsiones. Con música propia que cambia en las reuniones y los sabotajes, y sonido en cada paso. Descubran quién no es un hongo antes de que se los coma a todos.",
     ficha: "topo", juego: "topo", boton: "Jugar", reglas: ["topo"],
     modo: "multi", jugadores: "4–10 jugadores", cuenta: true },
   { id: "basta", color: "#e8553d", alta: "2026-12-04", titulo: "Basta",
@@ -4630,10 +4630,10 @@ const RAZONES = {
   rendicion: "El rival se rindió.",
   tiempo: "Al rival se le acabó el tiempo.",
   tiempomaterial: "Se acabó un reloj, pero el otro no tenía con qué dar mate: tablas.",
-  tareas: "Se completaron todas las tareas de la planta.",
+  tareas: "Se completaron todas las tareas de la huerta.",
   limpio: "Expulsaron a todos los topos.",
-  mayoria: "Los topos igualaron a los técnicos que quedaban.",
-  generador: "Nadie reparó el generador a tiempo y se fundió.",
+  mayoria: "Los topos igualaron a los champis que quedaban.",
+  generador: "Nadie bombeó luz a tiempo y el frasco se apagó.",
   eterna: "La partida duró demasiado y se cortó en tablas."
 };
 const razon = m => RAZONES[m] || "";
