@@ -24,13 +24,17 @@
    data/), lo sube un admin desde la puerta de radar.html; nube.py lo usa
    solo si no hay estado guardado y <uid> está en admins/.
 
+   Storage radar/navegador/<uid>/<ms>.json.gz: una página de Portal
+   Inmobiliario que una admin mandó con el marcador «Enviar al Radar»
+   (envios.js); nube.py la junta y la borra (radar/motor/navegador.py).
+
    Los avisos NO están en la base: son ~34 MB que viven en Storage,
    en radar/datos/<version>/<nombre>.json (subidos con gzip). Solo se
    leen con sesión; nadie los escribe desde la web.
    ============================================================ */
 import { db, storage } from "../firebase.js";
 import { ref, get, set, update, remove, onValue, push, serverTimestamp } from "firebase/database";
-import { ref as sRef, getBytes, uploadBytesResumable } from "firebase/storage";
+import { ref as sRef, getBytes, uploadBytes, uploadBytesResumable } from "firebase/storage";
 import { clave } from "./eventos.js";
 
 const u = (uid, resto = "") => ref(db, `radarUsuarios/${uid}${resto ? "/" + resto : ""}`);
@@ -53,6 +57,11 @@ export function subirSemilla(uid, archivo, onAvance) {
   const t = uploadBytesResumable(sRef(storage, `radar/semilla/${uid}/semilla.zip`), archivo, { contentType: "application/zip" });
   t.on("state_changed", (s) => onAvance?.(s.totalBytes ? s.bytesTransferred / s.totalBytes : 0));
   return t;
+}
+
+/** Una página enviada con el marcador (envios.js): radar/navegador/<uid>/<ms>.json.gz */
+export function subirEnvio(uid, nombre, bytes) {
+  return uploadBytes(sRef(storage, `radar/navegador/${uid}/${nombre}`), bytes, { contentType: "application/gzip" });
 }
 
 /* ---------- lo de cada cuenta ---------- */
