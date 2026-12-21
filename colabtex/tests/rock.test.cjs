@@ -333,3 +333,20 @@ test('el escenario: cada plano que se sortea existe y los módulos de la escena 
     for (const [, m] of s.matchAll(/from '\.\/(\w+\.js)'/g)) assert.ok(html.includes(`./js/rock/${m}?v=`), `${m} en ${f}`);
   }
 });
+
+test('la ropa: cada prenda pide una tela que existe, y los zapatos y guitarras salen sanos y livianos', async () => {
+  const fs = require('node:fs'), { pathToFileURL } = require('node:url'), dir = path.join(__dirname, '../../juegos/hero/js/rock');
+  const s = fs.readFileSync(path.join(dir, 'escena.js'), 'utf8'), t = fs.readFileSync(path.join(dir, 'tela.js'), 'utf8');
+  const telas = new Set([...t.slice(t.indexOf('export const TELA'), t.indexOf('};')).matchAll(/(\w+): \d+/g)].map((m) => m[1]));
+  const usadas = [...s.matchAll(/tela: '(\w+)'/g)].map((m) => m[1]);
+  assert.ok(telas.size > 10 && usadas.length > 10);
+  for (const x of usadas) assert.ok(telas.has(x), `tela «${x}»`);
+  const O = await import(pathToFileURL(path.join(dir, 'objetos.js')).href);
+  const sana = (partes, tope, que) => {
+    let n = 0;
+    for (const k in partes) if (partes[k]) { const g = partes[k]; n += (g.index ? g.index.count : g.attributes.position.count) / 3; assert.ok(g.attributes.position.array.every(Number.isFinite), `${que}: ${k}`); }
+    assert.ok(n > 100 && n < tope, `${que}: ${n} triángulos`);
+  };
+  for (const [kind, tipo] of [['boot', 'boot'], ['boot', 'chelsea'], ['sneaker', 'sneaker'], ['sneaker', 'hightops'], ['platform', 'platform'], ['platform', 'tallboots']]) for (const lado of [1, -1]) sana(O.zapato(kind, tipo, lado), 14000, tipo);
+  sana(O.mastil((f) => 0.9 - 0.9 * (1 - 2 ** (-f / 12)), 'punto'), 6000, 'mástil');
+});

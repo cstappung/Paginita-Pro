@@ -17,8 +17,11 @@ account». See also `juegos/hero/CLAUDE.md`,
   Editor DOM/CSS injected at load (`CAPA`, `ROCK_CSS`).
 - `escenario.js` (`creaEscenario`: the «PATIO BASH» festival stage, LED wall,
   lamps, sky, fair) and `publico.js` (`creaPublico`: the crowd). `escena.js`
-  builds both and passes what they need; they import only three. They are in
-  the import maps of `index.html` and `rock-visor.html`.
+  builds both and passes what they need; they import only three.
+- `cuerpo.js` (`fundeCuerpo`: welds torso, arms and legs into one skin),
+  `tela.js` (the fabric shader) and `objetos.js` (shoes, buckles, guitar
+  hardware). **Every module `escena.js` imports goes in the import maps of
+  `index.html` and `rock-visor.html`** (a test checks it).
 - `../sitio/rock.js` (frame glue), `../ui/rockero.js` («Tu rockero»).
 - Three.js **0.160.0** vendored in `juegos/hero/vendor/three-0.160.0/`,
   imported by relative path (workers have no import map); the addons were
@@ -112,7 +115,8 @@ account». See also `juegos/hero/CLAUDE.md`,
   (`herramientas/mide.cjs` prints it): a thicker arm or lower `shY` shows a knob.
   `torsoW`'s neck weight starts at 0.575 to match and falls off with `|x|`.
   The chest→arm weight (`u`) spreads over the whole deltoid (0.175 of `s`);
-  the arm outline fades at the cap (`olw`).
+  the outline goes inside at the welds (`olw` negative): a line there drew the
+  seam between arm and torso.
 - Clavicles and sternal notch are bumps in `feat()`; their height `yc` must
   move with the shoulder rows.
 - The head is scaled (`head.scale` 0.9, before `root.scale`; hair collision
@@ -123,9 +127,7 @@ account». See also `juegos/hero/CLAUDE.md`,
   edges of tank/crop straps came out as staircases on the sparse neck rows.
   The female arm joint sits inside the torso (`shX` 0.86, small
   cap `cH`) so the shoulder silhouette is the torso's, not a ball on the arm.
-  Female shoulder normals (arm cap and trapezius) are blended toward a common
-  centre at the end of `buildBodySrc`: two meshes meeting there showed a
-  shading crease. The female chest is **lit as a smooth torso** (`vPla` in
+  The female chest is **lit as a smooth torso** (`vPla` in
   `bustShade`): with two-tone shading a side lamp or Star Power left a round
   blotch on each side. Every skirt has shorts under it (`CALZA`) because
   cameras go low.
@@ -134,6 +136,24 @@ account». See also `juegos/hero/CLAUDE.md`,
   neck: `neck` −0.005, half-width 0.034. The choker tilts down slightly in front
   (`yA`); its charm takes the z of its own height (the neck flares below it).
   The guitar strap goes over the baby collar (`conCuello`).
+- **Welds** (`fundeCuerpo`): near a joint every vertex moves to the smooth
+  union of both tubes and takes that union's normal; skin weights are blended
+  too. It returns `radioCadera(y, a)`, the real hip surface: belts, chains and
+  skirts rest on it (`banda(...)`), never on a fixed radius.
+- The bust is one curve per side in `feat()`-space, long above and short
+  below, a touch outward; no round ball and no hard crease (owner's request).
+- **Fabric** (`tela.js`): folds, stitches, pockets and zips are drawn in the
+  shader on rest position (`vPr`), so they cost no triangles. One program,
+  the garment in `uTela.x` (`TELA`); folds must be continuous functions of the
+  angle (`sin`/`cos` of `a`, never `a` alone) or a line shows at the back.
+  A top with `cae` is tucked in under belts and skirts.
+- **Metal and lacquer**: `pulido(color)` (buckles, guitar metal, chains) and
+  `laca(color)` (guitar bodies). Not `metalMat`, which is for Synyster.
+- Long trousers (`larga`) hide the boot shaft: its laces, elastic and tab are
+  skipped or they poke through.
+- **Millimetre details go in the layer `FINO`** (`mesh(..., { fino: true })`,
+  third argument of `Batch.build`): levels 2 and 3 do not draw it. They cast no
+  shadow. A new camera that must show them needs `layers.enable(FINO)`.
 - Things placed on the shoulder ask `topY(x)` (strap, studs).
 - Skin uses `GRAD_SOFT` (smooth ramp); clothes `GRAD_ROPA`; thin brown
   outline (`CONTORNO`).
@@ -165,7 +185,8 @@ account». See also `juegos/hero/CLAUDE.md`,
   neutral). `LUSTRE_GLSL` (cloth sheen) lifts near-black colours by
   **scaling** them: a `max()` with a fixed colour turned brown hair blue.
 - Coloured rim (`BORDE`): the two show colours cut the rocker out from the
-  stage. Low in thumbnails, where the piece's colour is what matters.
+  stage. Keep its threshold high (0.62): lower, a thigh raised toward the camera
+  turned pink from side to side. Low in thumbnails, where the piece's colour is what matters.
 
 ## The stage (`escenario.js`)
 
