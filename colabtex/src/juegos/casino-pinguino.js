@@ -6,23 +6,26 @@
    Cada salto es una marca `s/<i>` con la hora del servidor, y esa hora
    decide si el témpano aguanta (casino-motor.js): nada está decidido antes
    de saltar. El salto se anima en cuanto se aprieta el botón y el pingüino
-   tambalea en el aire si la respuesta tarda, para que la red no se note. */
+   tambalea en el aire si la respuesta tarda, para que la red no se note.
+
+   La escena es de casino3d/hielo.js o, en la versión simple, un lienzo; las
+   dos avisan con sus sonidos («aterriza», «cruje») lo que ya se vio, y con
+   eso cambia el número grande. */
 import { PINGUINO, multPinguino, resuelvePinguino, APUESTA_MIN, pagoDe, formatoPago } from "./casino-motor.js";
 import { formatoMonedas } from "./monedas.js";
-import { MONEDA, pintaMoneda } from "./monedas-vista.js";
+import { MONEDA } from "./monedas-vista.js";
+import { lee, guarda, marcador, htmlApuesta, htmlLado, htmlReglas } from "./casino-comun.js";
 
-const lee = (k, def) => { try { const v = localStorage.getItem(k); return v === null ? def : v; } catch (e) { return def; } };
-const guarda = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (e) {} };
 const SALTO = 0.5;   // s que dura el vuelo de un témpano al siguiente
 
 export function montarPinguino(h, api) {
-  const { uid, suena, formatoMult } = api;
+  const { uid, suena, formatoMult, tres } = api;
   let dif = Math.max(0, Math.min(PINGUINO.length - 1, Math.round(+lee("jg.casino.pinguino.d", 1)) || 0));
   const raiz = document.createElement("div");
   raiz.className = "jg-cs-juego jg-cs-pg";
   raiz.innerHTML = `
-    <div class="jg-cs-escena">
-      <canvas aria-label="El pingüino sobre el hielo"></canvas>
+    <div class="jg-cs-escena" data-escena>
+      ${tres ? "" : `<canvas aria-label="El pingüino sobre el hielo"></canvas>`}
       <div class="jg-cs-hud" data-hud></div>
     </div>
     <div class="jg-cs-panel">
@@ -33,15 +36,7 @@ export function montarPinguino(h, api) {
       </div>
       <div class="jg-cs-fila">
         <label class="jg-cs-lbl">Apuesta <small data-tope></small></label>
-        <div class="jg-cs-monto">
-          <button type="button" data-paso="-1" aria-label="Menos">−</button>
-          <span>${MONEDA}<input type="number" inputmode="numeric" min="${APUESTA_MIN}" step="1" data-p></span>
-          <button type="button" data-paso="1" aria-label="Más">+</button>
-        </div>
-        <div class="jg-cs-chips">
-          <button type="button" data-x="min">Mín</button><button type="button" data-x="0.5">½</button>
-          <button type="button" data-x="2">2×</button><button type="button" data-x="max">Máx</button>
-        </div>
+        ${htmlApuesta()}
       </div>
       <div class="jg-cs-acciones">
         <button type="button" class="jg-cs-boton" data-jugar></button>
@@ -50,15 +45,14 @@ export function montarPinguino(h, api) {
       </div>
       <p class="jg-cs-msg" data-msg role="status"></p>
     </div>
-    <aside class="jg-cs-caja jg-cs-lado"><h3>Grandes premios</h3><div data-feed></div></aside>
-    <details class="jg-cs-reglas"><summary>Cómo funciona</summary>
+    ${htmlLado}
+    ${htmlReglas(`
       <p>Elige la dificultad y apuesta. Con cada «Saltar», el pingüino salta al témpano siguiente: si aguanta, el multiplicador sube; si se rompe, el pingüino cae al agua y pierdes la apuesta. «Plantarse» cobra la apuesta por el multiplicador del témpano donde estás. Llegar al último cobra solo.</p>
       <p>${PINGUINO.map(x => `${x.nombre}: se rompe 1 de cada ${Math.round(1 / x.cae)}, ${x.n} témpanos, apuesta de ${APUESTA_MIN} a ${formatoMonedas(x.max)}`).join(". ")}.</p>
-      <p>El multiplicador de cada témpano es justo menos un 3 %: plantarse donde sea devuelve en promedio 97 de cada 100 monedas. Ningún témpano está decidido antes de saltar: lo sortea la hora exacta en que el servidor recibe el salto.</p>
-    </details>`;
+      <p>El multiplicador de cada témpano es justo menos un 3 %: plantarse donde sea devuelve en promedio 97 de cada 100 monedas. Ningún témpano está decidido antes de saltar: lo sortea la hora exacta en que el servidor recibe el salto.</p>`)}`;
   h.appendChild(raiz);
   const $ = s => raiz.querySelector(s);
-  const lienzo = $("canvas"), g = lienzo.getContext("2d");
+  const escenaEl = $("[data-escena]"), marca = marcador(escenaEl);
   const inP = $("[data-p]"), bJugar = $("[data-jugar]"), bSaltar = $("[data-saltar]"), bPlantar = $("[data-plantar]"), msg = $("[data-msg]");
   inP.value = String(Math.round(+lee("jg.casino.pinguino.p", 50)) || 50);
 
@@ -95,8 +89,8 @@ export function montarPinguino(h, api) {
       const { k, at } = await api.apostar("p", p, dif);
       suena("ficha");
       activa = { k, r: { j: "p", p, d: dif, at, s: {} }, n: 0 };
-      ultimo = null;
-      escena.coloca(0, dif);
+      ultimo = null; visto = 0; caido = false;
+      escena.coloca(0, dif); pintaMarca();
     } catch (e) {
       ponMsg(e && e.message && !/PERMISSION/i.test(e.message) ? e.message : "No se pudo apostar. Si recién se estrenó el casino, faltan las reglas de la base.", "mal");
       suena("pierde");
@@ -117,7 +111,7 @@ export function montarPinguino(h, api) {
       if (res.estado === "perdida") { ro.fin = { tipo: "cae" }; escena.aterriza(false); }
       else {
         ro.n = res.n; escena.aterriza(true);
-        if (res.estado === "cobrada") { ro.fin = { tipo: "cobro", mult: res.mult, pago: res.pago }; api.cobrado(ro.k, res.pago); setTimeout(() => escena.celebra(res.pago), 350); }
+        if (res.estado === "cobrada") { ro.fin = { tipo: "cobro", mult: res.mult, pago: res.pago }; api.cobrado(ro.k, res.pago); setTimeout(() => vivo && celebra(ro), 700); }
       }
     } catch (e) {
       console.warn("[casino] salto", e);
@@ -137,7 +131,7 @@ export function montarPinguino(h, api) {
       const res = resuelvePinguino(uid, ro.k, ro.r);
       ro.fin = { tipo: "cobro", mult: res.mult, pago: res.pago };
       api.cobrado(ro.k, res.pago);
-      escena.celebra(res.pago);
+      celebra(ro);
       setTimeout(() => cierra(ro), 2000);
     } catch (e) {
       console.warn("[casino] plantarse", e);
@@ -148,14 +142,41 @@ export function montarPinguino(h, api) {
   function cierra(ro) {
     if (activa !== ro) return;
     activa = null; ultimo = ro;
-    pinta(); pintaFeed();
+    pinta(); pintaMarca(); pintaFeed();
   }
   function pintaFeed() { api.pintaFeed($("[data-feed]"), 6); }
 
   /* ---------- la escena ---------- */
-  const escena = (() => {
+  /* Lo que ya se vio: el témpano pisado y si cayó. */
+  let visto = 0, caido = false;
+  const suenaEscena = (que, v) => {
+    suena(que, v);
+    if (que === "aterriza") { visto = v; pintaMarca(); }
+    else if (que === "cruje") setTimeout(() => { if (!vivo) return; caido = true; pintaMarca(); }, 420);
+  };
+  function pintaMarca() {
+    const ro = activa || ultimo;
+    if (!ro) marca("", "Elige dificultad y apuesta", "oro");
+    else if (caido) marca("¡Al agua!", "", "mal");
+    else if (ro.fin && ro.fin.tipo === "cobro") marca(formatoMult(ro.fin.mult), "Cobraste " + formatoPago(ro.fin.pago), "bien");
+    else marca(formatoMult(multPinguino(ro.r.d, visto)), visto ? "" : "Salta al primer témpano", visto >= 5 ? "alto" : "oro");
+  }
+  function celebra(ro) {
+    escena.celebra(ro.fin.pago); pintaMarca();
+    api.celebra({ neto: Math.round((ro.fin.pago - ro.r.p) * 100) / 100, mult: ro.fin.mult, titulo: ro.n >= PINGUINO[ro.r.d].n ? "¡Cruzó todo el hielo!" : "", escena: escenaEl });
+  }
+  const escena = tres ? escena3D() : escena2D();
+  function escena3D() {
+    const etq = PINGUINO.map((x, i) => Array.from({ length: x.n }, (_, k) => formatoMult(multPinguino(i, k + 1))));
+    const e = tres.mod.escenaHielo({ d: PINGUINO[dif].cae, n: PINGUINO[dif].n, etiquetas: etq[dif], suena: suenaEscena, reduce: api.reduce });
+    e.raton = tres.mundo.raton; tres.mundo.pon(e, escenaEl);
+    const pon = (n, d) => e.coloca(n, PINGUINO[d].cae, PINGUINO[d].n, etq[d], !!activa);
+    return { coloca: pon, dificultad: d => pon(0, d), salta: e.salta, aterriza: e.aterriza, vuelve: e.vuelve, celebra: e.celebra, destruir: () => tres.mundo.quita() };
+  }
+  function escena2D() {
+    const lienzo = $("canvas"), g = lienzo.getContext("2d");
     let W = 0, H = 0, dpr = 1, cam = 0, raf = 0, prev = performance.now();
-    let d = dif, n = 0, mov = null, rompe = null, fiesta = null, parts = [], flotan = [], anillos = [], burbujas = [], aplasta = 0;
+    let d = dif, n = 0, mov = null, rompe = null, fiesta = null, parts = [], anillos = [], burbujas = [], aplasta = 0;
     const lejos = Array.from({ length: 9 }, (_, i) => ({ x: i * 0.31 + Math.random() * 0.1, h: 0.4 + Math.random() * 0.6, w: 0.18 + Math.random() * 0.14 }));
     const copos = Array.from({ length: 60 }, () => ({ x: Math.random(), y: Math.random(), v: 0.02 + Math.random() * 0.05, r: 0.6 + Math.random() * 1.6, f: Math.random() * 6.3 }));
     /* Lo que se ve igual en cada cuadro va dibujado una vez en lienzos
@@ -274,10 +295,10 @@ export function montarPinguino(h, api) {
         const c = cielo.getContext("2d");
         c.setTransform(dpr, 0, 0, dpr, 0, 0);
         const ci = c.createLinearGradient(0, 0, 0, agua());
-        ci.addColorStop(0, "#1a3a7a"); ci.addColorStop(0.55, "#5aa3e0"); ci.addColorStop(1, "#cfeeff");
+        ci.addColorStop(0, "#120f33"); ci.addColorStop(0.6, "#2b3f7d"); ci.addColorStop(1, "#c77f86");
         c.fillStyle = ci; c.fillRect(0, 0, W, agua() + 2);
         const mar = c.createLinearGradient(0, agua(), 0, H);
-        mar.addColorStop(0, "#2a7cc2"); mar.addColorStop(1, "#0a2f5c");
+        mar.addColorStop(0, "#255a86"); mar.addColorStop(1, "#0a1f3d");
         c.fillStyle = mar; c.fillRect(0, agua(), W, H - agua());
       }
       g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(cielo, 0, 0); g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -298,7 +319,7 @@ export function montarPinguino(h, api) {
       }
       g.globalAlpha = 1;
       // el mar (su degradado va en `cielo`, debajo de los icebergs lejanos)
-      g.fillStyle = "#2a7cc2"; g.fillRect(0, agua(), W, 2);
+      g.fillStyle = "#255a86"; g.fillRect(0, agua(), W, 2);
       g.strokeStyle = "#ffffff26"; g.lineWidth = 2;
       for (let k = 0; k < 5; k++) {
         const y = agua() + 14 + k * (H - agua()) / 5;
@@ -334,8 +355,8 @@ export function montarPinguino(h, api) {
         sq = u < 0.12 ? 0.6 * (1 - u / 0.12) : -0.35 * Math.sin(u * Math.PI);
         if (u >= 1) {
           if (mov.ok === null) { ang = Math.sin(t * 18) * 0.18; aletas = 0.6 + 0.4 * Math.sin(t * 22); }   // tambalea mientras llega la respuesta
-          else if (mov.ok) { n = mov.desde + 1; mov = null; aplasta = 0.8; suena("aterriza", n); nieve(tx(n) - cam + W * 0, agua(), 14); }
-          else if (!rompe) { rompe = { i: mov.desde + 1, t0: t }; suena("cruje"); }
+          else if (mov.ok) { n = mov.desde + 1; mov = null; aplasta = 0.8; suenaEscena("aterriza", n); nieve(tx(n) - cam + W * 0, agua(), 14); }
+          else if (!rompe) { rompe = { i: mov.desde + 1, t0: t }; suenaEscena("cruje"); }
         }
       }
       if (rompe) {
@@ -416,24 +437,6 @@ export function montarPinguino(h, api) {
       burbujas = burbujas.filter(b => (b.t += dt) < 1.2);
       for (const b of burbujas) { g.globalAlpha = 0.7 * (1 - b.t / 1.2); g.strokeStyle = "#e6f7ff"; g.lineWidth = 1.2; g.beginPath(); g.arc(b.x - cam + Math.sin(b.t * 9) * 3, b.y - b.t * 40, b.r, 0, 6.29); g.stroke(); }
       g.globalAlpha = 1;
-      flotan = flotan.filter(f => (f.t += dt) < 2);
-      for (const f of flotan) {
-        g.globalAlpha = Math.min(1, 2 * (2 - f.t)); g.font = "800 28px system-ui, sans-serif"; g.textAlign = "center";
-        g.fillStyle = "#ffd54a"; g.shadowColor = "#0008"; g.shadowBlur = 8; const fx = f.x - cam - 14, fy = f.y - f.t * 50; g.fillText(f.txt, fx, fy); g.shadowBlur = 0; pintaMoneda(g, fx + g.measureText(f.txt).width / 2 + 17, fy - 10, 12);
-      }
-      g.globalAlpha = 1;
-      // el multiplicador de ahora, arriba
-      const ro = activa || ultimo;
-      if (ro) {
-        const m = ro.fin && ro.fin.tipo === "cobro" ? ro.fin.mult : multPinguino(d, n);
-        const caido = ro.fin && ro.fin.tipo === "cae" && rompe && t - rompe.t0 > 0.4;
-        g.textAlign = "center"; g.textBaseline = "middle"; g.font = `800 ${Math.min(52, W / 9)}px system-ui, sans-serif`;
-        g.fillStyle = caido ? "#ff4d6d" : ro.fin && ro.fin.tipo === "cobro" ? "#33e07a" : "#ffffff"; g.shadowColor = "#06204a"; g.shadowBlur = 14;
-        g.fillText(caido ? "¡AL AGUA!" : formatoMult(m), W / 2, H * 0.12); g.shadowBlur = 0;
-      } else {
-        g.textAlign = "center"; g.textBaseline = "middle"; g.font = `800 ${Math.min(34, W / 13)}px system-ui, sans-serif`;
-        g.fillStyle = "#ffffff"; g.shadowColor = "#06204a"; g.shadowBlur = 12; g.fillText("Elige dificultad y apuesta", W / 2, H * 0.12); g.shadowBlur = 0;
-      }
     }
     raf = requestAnimationFrame(cuadro);
     return {
@@ -445,13 +448,12 @@ export function montarPinguino(h, api) {
       celebra(pago) {
         fiesta = { t0: performance.now() / 1000 };
         const x = tx(n) - cam, y = agua() - 70 * esc();
-        flotan.push({ x: tx(n), y, t: 0, txt: "+" + formatoPago(pago) });
         for (let i = 0; i < 40; i++) { const a = -Math.PI * (0.1 + 0.8 * Math.random()), v = 120 + Math.random() * 220; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, vida: 1 + Math.random() * 0.8, r: 3 + Math.random() * 3, c: ["#ffd54a", "#f5b819", "#fff2a8"][i % 3], g: 420, moneda: true }); }
         suena("cobra", pago >= 2000 ? 5 : pago >= 500 ? 4 : 2);
       },
       destruir() { cancelAnimationFrame(raf); if (obs) obs.disconnect(); else window.removeEventListener("resize", mide); }
     };
-  })();
+  }
 
   /* ---------- los controles ---------- */
   bJugar.onclick = () => { if (!activa) jugar(); };
@@ -460,7 +462,7 @@ export function montarPinguino(h, api) {
   raiz.querySelector("[data-difs]").onclick = e => {
     const b = e.target.closest("[data-d]");
     if (!b || activa) return;
-    dif = +b.dataset.d; guarda("jg.casino.pinguino.d", dif); ultimo = null;
+    dif = +b.dataset.d; guarda("jg.casino.pinguino.d", dif); ultimo = null; visto = 0; caido = false; pintaMarca();
     escena.dificultad(dif); inP.value = String(apuesta()); suena("clic"); pinta();
   };
   raiz.querySelector(".jg-cs-panel").addEventListener("click", e => {
@@ -484,7 +486,7 @@ export function montarPinguino(h, api) {
   document.addEventListener("keydown", tecla);
   inP.value = String(apuesta());
   escena.coloca(0, dif);
-  pinta();
+  pinta(); pintaMarca();
 
   return {
     /* Al llegar los datos: los premios y, una vez, retomar una partida que
@@ -499,8 +501,8 @@ export function montarPinguino(h, api) {
       if (!r || !rs[r.k]) return;
       const x = rs[r.k];
       activa = { k: r.k, r: { j: "p", p: x.p, d: x.d, at: x.at, s: Object.assign({}, x.s || {}) }, n: r.n };
-      dif = x.d;
-      escena.coloca(r.n, x.d);
+      dif = x.d; visto = r.n;
+      escena.coloca(r.n, x.d); pintaMarca();
       ponMsg(`Retomaste tu partida: vas en el témpano ${r.n}.`, "info");
       pinta();
     },

@@ -66,6 +66,7 @@
     PK.Life.reset();
     PK.Quests.init(S);
     if (PK.Arch) PK.Arch.init(S); // colonias, comercio y marea del archipiélago
+    if (PK.Oceano) PK.Oceano.init(S); // carta náutica, rutas, buceo y reliquias (pk-102)
     if (PK.Armada) PK.Armada.init(S); // la armada del archipiélago (pk-29): asaltos, jefes del mar
   };
 
@@ -322,8 +323,8 @@
   const mareaPesca = () => (G.enMar() ? 0.75 + 0.5 * D.marea(G.ahora()) : 1);
   G.farmRate = function (owner, b, u) {
     if (owner !== 'p') return D.FARM_RATE;
-    if (b && b.def.farmRes) return G.SALINAS_RATE * G.aguaMuelle(b) * (1 + (G.bst(b).farm || 0)) * dropMult(u) * G.globalMult();
-    if (b && b.type === 'muelle') return mareaPesca() * G.MUELLE_RATE * G.aguaMuelle(b) * (1 + (G.bst(b).farm || 0)) * (1 + vb('muelle')) * (1 + G.cerca(b)) * dropMult(u) * G.globalMult() * (1 + ley('food')) * vr('food');
+    if (b && b.def.farmRes) return (b.def.farmRate ? b.def.farmRate * (1 + vb('gatherP') + vb('g_' + b.def.farmRes)) : G.SALINAS_RATE * G.aguaMuelle(b)) * (1 + (G.bst(b).farm || 0)) * dropMult(u) * G.globalMult(); // farmRate: los edificios de cada isla (pk-102)
+    if (b && b.type === 'muelle') return mareaPesca() * G.MUELLE_RATE * G.aguaMuelle(b) * (1 + (G.bst(b).farm || 0)) * (1 + vb('muelle')) * (1 + hp('pesca', b)) * (1 + G.cerca(b)) * dropMult(u) * G.globalMult() * (1 + ley('food')) * vr('food');
     return D.FARM_RATE * (1 + G.cerca(b)) * (1 + 0.15 * G.lvl('harvest')) * (1 + (b ? G.bst(b).farm || 0 : 0)) * dropMult(u) * G.globalMult() * lm('farm') * (1 + ley('food')) * vr('food', 'farm', (b ? comarca(b.cx, b.cy, 'food', true) : 0) + fortB('food', true));
   };
   // Bonos por cercanía (V5, D.CERCANIA en datos-vida.js): un edificio rinde más con un vecino de cierto tipo. Se
@@ -357,7 +358,7 @@
   };
   G.buildMult = owner => (owner === 'p' ? (1 + 0.2 * G.lvl('architecture')) * wish('build') * (1 + vb('build')) : 1);
   const PROD_TECH = { planks: 'saws', blocks: 'saws', books: 'saws', ingots: 'furnaces', tools: 'furnaces', steel: 'furnaces', machinery: 'furnaces' };
-  G.prodMult = (recipe, b) => (1 + 0.2 * G.lvl(PROD_TECH[recipe])) * (1 + (b ? G.bst(b).prod || 0 : 0)) * (1 + maravBonus()) * (1 + (b ? G.cerca(b) : 0)) * (1 + best('sanctum', 'shrineProd')) * wish('craft') * (1 + G.perkAll('craftP')) * eclipse() * G.fiestaMult() * (b && PK.Heroes ? 1 + PK.Heroes.prodEn(b) : 1) * lm('craft') * (PK.Vida && S && S.animo ? PK.Vida.animoMult() : 1) * Math.max(0.5, 1 + vb('c_' + recipe) + (recipe === 'planks' && b && vb('aguaPlanks') && G.junAgua(b) ? vb('aguaPlanks') : 0));
+  G.prodMult = (recipe, b) => (1 + 0.2 * G.lvl(PROD_TECH[recipe])) * (1 + (b ? G.bst(b).prod || 0 : 0)) * (1 + maravBonus()) * (1 + (b ? G.cerca(b) : 0)) * (1 + best('sanctum', 'shrineProd')) * wish('craft') * (1 + G.perkAll('craftP')) * eclipse() * G.fiestaMult() * (b && PK.Heroes ? (1 + PK.Heroes.prodEn(b)) * (1 + hp('taller', b)) : 1) * lm('craft') * (PK.Vida && S && S.animo ? PK.Vida.animoMult() : 1) * Math.max(0.5, 1 + vb('c_' + recipe) + (recipe === 'planks' && b && vb('aguaPlanks') && G.junAgua(b) ? vb('aguaPlanks') : 0));
   // ¿El edificio está a 4 casillas o menos del agua? (Molino de agua del árbol)
   G.junAgua = b => { const wd = W.waterDist; if (!wd) return false; for (let j = 0; j < b.h; j++) for (let i = 0; i < b.w; i++) if (W.inb(b.x + i, b.y + j) && wd[W.idx(b.x + i, b.y + j)] <= 4) return true; return false; };
   G.researchMult = () => (1 + best('library', 'research') + best('observatory', 'research') + mine('university').slice(0, 2).reduce((s, b) => s + G.bst(b).research, 0) + G.perkAll('researchP') + hp('research')) * eclipse() * lm('research');
@@ -1481,6 +1482,7 @@
   // ignorar: el id del edificio que se está mudando (sus propias casillas cuentan como libres)
   G.placeWhy = function (type, x, y, ignorar) {
     const def = D.BUILD[type];
+    if (def.isla && PK.Arch && (W.islas[PK.Arch.islaDe(x + def.w / 2, y + def.h / 2)] || {}).k !== def.isla) return 'isla'; // pk-102: cada isla tiene su edificio
     for (let j = 0; j < def.h; j++) for (let i = 0; i < def.w; i++) {
       const tx = x + i, ty = y + j;
       if (!W.inb(tx, ty)) return 'fuera';
@@ -1590,6 +1592,7 @@
     agua: 'No se puede construir sobre el agua.',
     ocupado: 'Ahí hay algo (árboles, rocas, un edificio, una cinta o una muralla): busca un lugar despejado.',
     fuera: 'Eso queda fuera del mapa.',
+    isla: 'Ese edificio es propio de otra isla: su descripción dice de cuál.',
     encierra: 'Así encerrarías a tu pueblo: deja al menos una casilla de paso.',
     sinAgua: 'El muelle va pegado al agua: ponlo en la orilla de un lago o río.',
     fortaleza: 'Ahí hay una fortaleza: no se construye pegado a sus muros.',
@@ -1900,6 +1903,7 @@
     if (tierra && PK.Despeje) PK.Despeje.tick(dt);
     if (!tierra && PK.Arch) PK.Arch.tick(dt);
     if (!tierra && PK.Armada) PK.Armada.tick(dt);
+    if (!tierra && PK.Oceano) PK.Oceano.tick(dt);
   };
   // Árboles frutales (V5): un poco de comida sin aldeanos, en vivo y sin conexión
   let frutT = 0, frutN = 0;

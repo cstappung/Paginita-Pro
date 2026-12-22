@@ -243,7 +243,9 @@
 
   const CORTEZA = [[54, 36, 22], [82, 56, 34], [112, 78, 48], [146, 106, 66]];
   const CORTEZA_VIEJA = [[46, 34, 26], [72, 54, 40], [98, 78, 58], [128, 106, 82]];
-  const colorDe = id => (id === 'reino' ? (PK.Sprites && PK.Sprites.colorBanderas ? PK.Sprites.colorBanderas('p') : D.PLAYER_COLOR || [200, 60, 60]) : (A.COLORES[id] || A.COLORES.blanco)[1]);
+  // de quién es el árbol que se dibuja: el de un vecino trae el color de sus banderas en a.col (pk-101)
+  let colReino = null;
+  const colorDe = id => (id === 'reino' ? colReino || (PK.Sprites && PK.Sprites.colorBanderas ? PK.Sprites.colorBanderas('p') : D.PLAYER_COLOR || [200, 60, 60]) : (A.COLORES[id] || A.COLORES.blanco)[1]);
 
   // una rama o el tronco: cada píxel según su lado (la luz viene de arriba a la izquierda)
   function palo(b, x0, y0, x1, y1, w0, w1, pal, sem) {
@@ -328,6 +330,7 @@
   // Dibuja el árbol entero en un lienzo (sin caché). o: { a, f, est, noche }
   A.dibujar = function (o) {
     const a = o.a, f = o.f || 0, d = Math.min(A.MAX, a.d), s = A.escalaDe(d), e = esqueleto(a.sem), luces = [];
+    colReino = a.col || null;
     const hid = A.hojasDe(a, o.est), H0 = A.HOJAS[hid], ex = a.extras || {};
     const fondo = new Buf(), arbol = new Buf(), encima = new Buf();
     const sw = d >= 6 ? [0, 1, 0, -1][f % 4] : 0;
@@ -410,6 +413,7 @@
     if (ex.faroles && d >= 19) for (const sx of [-1, 1]) { const x = GX + sx * 32, y = GY + 10 - (sx > 0 ? 4 : 0); encima.rect(x, y - 14, 1, 14, [40, 34, 30]); encima.rect(x - 2, y - 18, 5, 1, [40, 34, 30]); encima.rect(x - 2, y - 17, 5, 3, [40, 34, 30]); encima.rect(x - 1, y - 17, 3, 2, [255, 200, 90]); luces.push([x, y - 16, 16, [255, 200, 110]]); }
     if (ex.cerco && d >= 11) cerco(true, encima);
     fondo.sobre(arbol); fondo.sobre(encima);
+    colReino = null;
     return { buf: fondo, luces, s, e };
   };
 
@@ -436,7 +440,7 @@
     return url;
   };
   const CACHE = new Map();
-  A.clave = (a, f, est) => [Math.min(A.MAX, a.d), A.hojasDe(a, est), a.suelo, Object.keys(a.extras || {}).sort().join('.'), JSON.stringify(A.adornosVivos(a)), a.sem, f, PK.Sprites && PK.Sprites.colorBanderas ? String(PK.Sprites.colorBanderas('p')) : ''].join('|');
+  A.clave = (a, f, est) => [Math.min(A.MAX, a.d), A.hojasDe(a, est), a.suelo, Object.keys(a.extras || {}).sort().join('.'), JSON.stringify(A.adornosVivos(a)), a.sem, f, a.col ? String(a.col) : PK.Sprites && PK.Sprites.colorBanderas ? String(PK.Sprites.colorBanderas('p')) : ''].join('|');
   A.cuadro = function (a, f, est) {
     const k = A.clave(a, f, est);
     if (CACHE.has(k)) { const v = CACHE.get(k); CACHE.delete(k); CACHE.set(k, v); return v; }
@@ -450,13 +454,13 @@
     for (let i = 0; i < mask.length; i++) { const v = r.buf.d[i * 4 + 3]; mask[i] = v > 140 ? 1 : 0; if (techo < 0 && v > 40) techo = Math.floor(i / CW); }
     const spr = { c, ox: OX, oy: TOP, mask, smoke: [], tier: 0, pad: 0, luces: r.luces, arbol: true, _techo: Math.max(0, techo) };
     CACHE.set(k, spr);
-    while (CACHE.size > 24) CACHE.delete(CACHE.keys().next().value);
+    while (CACHE.size > 48) CACHE.delete(CACHE.keys().next().value);
     return spr;
   };
   const estAhora = () => (PK.Vida && PK.Vida.estacion ? PK.Vida.estacion() : 1);
   // el sprite del mapa (render.js): 4 cuadros de balanceo, uno cada 0,45 s
   A.sprite = function (b) {
-    const a = A.st();
+    const a = b && b.owner !== 'p' ? b.arb : A.st();
     if (!a) return null;
     return A.cuadro(a, Math.floor(performance.now() / 450) % 4, estAhora());
   };
@@ -470,7 +474,10 @@
   };
   // de noche: faroles, cristales, frascos, la casita y las luciérnagas (render.js, pasada de luces)
   A.luces = function (ctx, vis, gl, noche, t) {
-    const b = A.edificio();
+    lucesDe(A.edificio(), ctx, vis, gl, noche, t);
+    for (const b of G().buildings) if (b.type === 'arbol' && b.arb && b.owner !== 'p' && PK.World.fog[PK.World.idx(Math.floor(b.cx), Math.floor(b.cy))]) lucesDe(b, ctx, vis, gl, noche, t); // pk-101: los de los vecinos
+  };
+  function lucesDe(b, ctx, vis, gl, noche, t) {
     if (!b || !b.done) return;
     const spr = A.sprite(b);
     if (!spr) return;
@@ -480,7 +487,7 @@
       ctx.globalAlpha = noche * (0.65 + 0.35 * Math.sin(t * 3 + x));
       ctx.drawImage(gl, x0 + x - r, y0 + y - r, r * 2, r * 2);
     }
-    const a = A.st();
+    const a = b.owner !== 'p' ? b.arb : A.st();
     if (a && a.extras && a.extras.luciernagas && a.d >= 25) {
       ctx.globalAlpha = noche;
       for (let i = 0; i < 14; i++) {
@@ -491,6 +498,23 @@
       }
     }
     ctx.globalAlpha = 1;
+  }
+  // ---------- El árbol que ven los vecinos (pk-101) ----------
+  // Lo que viaja (js/vecinos.js): solo lo que hace falta para dibujarlo. Llega de otro jugador, así que `ajeno` deja
+  // solo lo que existe en las tablas (con `propio`: un nombre como 'constructor' no puede pasar por una clave).
+  A.foto = function () {
+    const a = A.st(), b = A.edificio();
+    if (!a || !b) return null;
+    return { x: b.x, y: b.y, l: b.done ? 1 : 0, d: Math.min(A.MAX, a.d), s: a.sem, n: a.nombre || '', h: a.hojas, u: a.suelo, e: Object.keys(a.extras || {}), a: A.adornosVivos(a).map(q => (q ? [q[0], q[1]] : 0)) };
+  };
+  const propio = (t, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(t, k);
+  A.ajeno = function (o, col) {
+    const d = U.clamp(Math.floor(+o.d || 0), 0, A.MAX), extras = {};
+    for (const k of Array.isArray(o.e) ? o.e : []) if (propio(A.EXTRAS, k)) extras[k] = 1;
+    return {
+      d, sem: Math.floor(+o.s || 0) | 0, nombre: String(o.n || '').slice(0, 28), hojas: propio(A.HOJAS, o.h) ? o.h : 'verde', suelo: propio(A.SUELOS, o.u) ? o.u : 'pasto', extras,
+      adornos: (Array.isArray(o.a) ? o.a.slice(0, A.huecos(d)) : []).map(q => (Array.isArray(q) && propio(A.ADORNOS, q[0]) && propio(A.COLORES, q[1]) ? [q[0], q[1]] : null)), col: col || null,
+    };
   };
   // gotas de agua y chispas verdes sobre el árbol del mapa al regar
   A.efectoRiego = function () {

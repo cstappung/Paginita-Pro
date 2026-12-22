@@ -10,19 +10,11 @@ Detail moved out of `docs/claude/juegos/salon.md` so it is only read on demand. 
   that only counts while nobody is looking closely: mouse over, focus
   inside, hidden tab, the ⏸ button, an open ficha and reduced motion all
   hold it; the active dot fills with the time left. Swipe on touch; a drag
-  is never a click. **Each slide is a full-width animated scene**
-  (`juegos/novedades-arte.js`, one SVG of 1200×420 per game with
-  `xMaxYMid slice`) with the text over a dark veil on the left. The
-  scene's subject must stay between x ≈ 600 and 1180: on PC the veil
-  covers the left, on a phone the scene is the top strip and the slice
-  shows only the right half. PRODROP's scene is HTML (its cards are
-  photos). Only the visible slide (`.on`) animates; its text enters in a
-  cascade (not again when the loop snaps back: `.ya`). An animated piece
-  (`ep-*`) must never carry an SVG `transform` itself (wrap it in a `<g>`):
-  the CSS animation replaces it — `salon.test.cjs` checks it. Each game's
-  PRO DEFENDER's attackers walk the path with `ep-marcha`, whose keyframes
-  are the vertices of `PD_CAMINO` (percentages = cumulative length): change
-  one, change both. Each game's
+  is never a click. **Each slide is a wide photo of a 3D
+  model** (`fotoBanner`, see `salon-portadas.md`) with the text on the left
+  over a veil of the photo's colour (`--velo`). Only the visible slide
+  (`.on`) moves (a slow zoom); its text enters in a cascade (not again when
+  the loop snaps back: `.ya`). Each game's
   name is a logo in its own font (Bungee, Lilita One, Cinzel; Google Fonts
   link in juegos.html), with a hook line (`gancho`) and three big facts
   (`datos`) under the lema.
@@ -340,32 +332,45 @@ wide screens: a hard hill edge with the orange glow behind it, and a
 line across the page.
 
 **Christmas mode** (`juegos/navidad.js`, CSS block «Modo Navidad» in
-juegos.html, `tests/navidad.test.cjs`) is the Halloween mode's twin: 1
+juegos.html, `tests/navidad.test.cjs`) works like the Halloween mode: 1
 December to 1 January, `html[data-navidad]` = `on`/`off`/absent set by an
 inline `<head>` script that the test runs against `estadoNavidad` for
 every day of the year, `jg.navidad`, `?navidad=1/0`, and every rule of its
 block requires the attribute or is a `.jg-nv*`/`.nv-*` piece. The block
 sits **before** the Halloween one, because the Halloween test reads from
-its own header to the end of the stylesheet. What it does: pine-and-holly
-header with a hanging light garland on `.head::after` (one SVG, colours
-cycled with `hue-rotate` in `steps`), the Christmas logo and favicon
-(`marca/paginita-pro-navidad.svg`, `favicon-navidad-*.png`,
-`link[data-favicon-nv]`; Halloween wins if both were forced on, and
-`montaNavidad` runs after `montaHalloween` so the latter's reset does not
-undo it), snow drifts on the thumbnails (`.jg-mn::after`), a swinging
-bauble on every fourth card, holly on the banner, and the ribbon in
-`.jg-sal-intro` (countdown to Nochebuena, then to New Year; its 🎁 sends
-Santa's sleigh across, «¡Jo, jo, jo!»). Layers: `.jg-nv-fondo` (aurora and
-stars in dark theme, moon, snowy village with lit windows, static SVG) and
-`.jg-nv` (HTML snowflakes and a sleigh that crosses every ~40 s), on menu
-views only; reduced motion hides the front layer. The Christmas shop strip
-(`tiraTiendaNvHtml`) sits under the ribbon like the Halloween one. Dec 2026 polish: nothing festive may sit on top of text or
-buttons (the header holly over «Iniciar sesión», the banner holly over the
-art's title, the sleigh over the tabs, the garland over the rails'
-headings were all seen), so the sleigh flies in the back layer, the rails
-start at 88 px, the banner holly sits top-left, and on a phone the village
-is short and faint (it stays behind the text). Also: a short light garland
-under each section title and candy-cane ▶ buttons on the cards.
+its own header to the end of the stylesheet. `montaNavidad` runs after
+`montaHalloween` so the latter's reset does not undo the favicon.
+
+- **Every ornament is a photo of a 3D figure** (owner, Dec 2026: the flat
+  SVG version looked cheap): `juegos/navidad/*.webp`, transparent, made with
+  `npm run navidad3d -- [ids] [--borrador] [--salida=dir]` from
+  `colabtex/portadas3d/navidad/` (`escenas.js` has one function per piece,
+  sizes at 2× in `PIEZAS`). `npm run build` does not render them: commit the
+  webp. They download only with the mode on, and only one valley per theme.
+- **Pieces**: garland on `.head::before` (two bows per 360 px tile, seamless
+  because the camera is orthographic and the tile is modelled three times),
+  its lights on `::after`; sleigh crossing the header behind the buttons
+  (`.nv-ruta`, inserted by JS); snow on the top edge of each card and of the
+  banner (the edge sits at the middle of the photo); a bow on the banner's
+  corner (`.jg-ban` is `overflow:visible` in this mode, `.jg-ban-vista`
+  clips); a hat on the section circles; ▶ as a bauble; the little shop over
+  the strip (`.jg-nv-junto::before`); the gift that sends Santa across.
+- **The header is `z-index:21` with `isolation`**: the garland goes behind
+  its text (`z-index:-1`), and the header must stay above the rails and the
+  mode bar (20) and below every modal (40+).
+- **The valley is always as wide as the window**, so the cabin and the tree
+  stay at the sides; a haze of the sky's colour covers the middle
+  (`.nv-valle::after`), because loose text sits there. Nothing festive may
+  sit on top of text or buttons.
+- **Few moving things, on purpose**: 4 snow layers (tiles moved by
+  `transform`, not one element per flake), the lights (opacity), the sleigh
+  and the aurora. It went from 55 running animations to 7 and half the main
+  thread. In front of the content only two narrow side strips have snow.
+- After 25 December the shop is closed and `.jg-nv-cinta` shows alone, with
+  the countdown to New Year. The shop strip's own colours are in the «Tienda
+  de Navidad» block, since it also shows with the decoration off.
+- `Inicio.dc.html` wears the same garland and night valley (`navidad` in
+  its `renderVals`, the same rule and the same `jg.navidad`).
 
 **Estrenos: the «look what is new» window** (`juegos/estrenos.js`, CSS block
 «Estrenos» in juegos.html, `tests/estrenos.test.cjs`). Half the window per
@@ -421,3 +426,20 @@ cards); now ~160. So the still frames and names, `.jg-mn.dormida`,
 `.jg-fuera-vista` and the banner slides that are not `.on` all set
 `animation-name:none`; their loops restart from zero when they come back.
 Count with CDP `LayerTree.enable` (and `LayerTree.compositingReasons`).
+
+## Room options in the ficha (`OPCIONES` + `RAPIDAS`, `salon.js`)
+
+Each game's options are rows of `OPCIONES` in `juegos-main.js` (`{clave, etiqueta, por, valores:[{v, t, c?, si?}],
+si?, avanzada?, ayuda?, oculta?, enRapidas?}`); `salon.js` picks the control: segmented buttons when the values are few and short
+(`c` is the button text, `t` the long one Discord and the title use), a − n + stepper for a numeric `cupo` with more
+than four values, a `<select>` otherwise. `si(ops)` hides an option — or one value — that does not affect what is
+already chosen (Yemas' map only in zombies, Basta's «Temas por jugador» only when each one proposes); a hidden option
+still sends its value, which the engine ignores, and a value that stops applying falls back to the first valid one
+(`sana`). `avanzada` folds it into «Más ajustes». `RAPIDAS[juego]` are the quick setups on top: they set only the keys
+they name (never `cupo`), the one matching the current values is marked, otherwise «✎ Personalizada». The choice is
+stored per game in `localStorage` `jg.ops.<juego>`, so the next room starts like the last. Tests read `OPCIONES` as
+text from `juegos-main.js` (basta, mkw, `rapidas`): keep the table there. `tests/rapidas.test.cjs` checks that every
+quick setup names real keys and values, never `cupo`, and comes out marked once picked (a value another option's `si`
+can veto, like El Topo's second topo, must stay out of a preset), and that no row falls back to a `<select>` unless it
+has too many values for buttons (`ajedrez/ritmo`, `boxhead/mapa`, `pokemon/formato`): give a new row its short `c`.
+Games whose only option is `cupo` (Tetris, Presidente, Spicy, Clue, PRO HERO, BT3) cannot have presets.

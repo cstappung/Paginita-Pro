@@ -1,23 +1,26 @@
 # Antitrampas de PRO TILES
 
-Nueve tablas, una por canción y una para la mezcla:
+Catorce tablas, una por canción y una para la mezcla:
 
 - `club-protiles-<id>` (`cristal`, `medianoche`, `calle`, `verano`, `neon`,
-  `latido`, `estrellas`, `despegue`) y `club-protiles-mezcla`: `puntos` es
+  `latido`, `estrellas`, `despegue`, y los niveles nuevos `marea`,
+  `altiplano`, `derrape`, `pixel`, `vertigo`) y `club-protiles-mezcla`: `puntos` es
   el puntaje de la partida (1 por nota más el bono de las fichas largas
   completadas) y `tiempo` lo que duró en tiempo de juego (pasos de 4 ms ×
   4). Tope 1 000 000.
 
 ## La prueba
 
-`{v: 3, m, s, u, g, n, a, w, x?}` (se aceptan `v: 1`, `v: 2` y `v: 3`):
+`{v: 4, m, s, u, g, n, a, w, x?}` (se aceptan de `v: 1` a `v: 4`):
 
-- `v`: la versión del motor. **3** (la que se juega): las canciones de
+- `v`: la versión del motor. **4** (la que se juega): suma los cinco
+  niveles nuevos, con fichas dobles (dos carriles a la vez, en cualquier
+  orden); las ocho clásicas quedan igual que en la 3. **3**: las canciones de
   Pixabay transcritas a piano (`SONGS`), con el escape de la 2. **2**: las
   canciones compuestas sobre el ritmo de cada género (`SONGS_V2`) y la
   ficha que se escapa al salir más de la mitad de su largo por abajo. **1**:
   las canciones del estreno (`SONGS_V1`) y el escape a 0,15 filas. La 1 y
-  la 2 quedan solo para rehacer las pruebas ya guardadas o pendientes.
+  la 2 quedan (como la 3) solo para rehacer las pruebas ya guardadas o pendientes.
 
 - `m`: el modo (el id de la canción o `mezcla`); tiene que ser el de la tabla.
 - `s`: la semilla (32 bits). `u`: la cuenta. Las dos juntas deciden los

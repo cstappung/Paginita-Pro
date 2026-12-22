@@ -120,11 +120,34 @@ it only added**). Anti-cheat details: `docs/antitrampas/tetris.md`.
   (`TV.pruebaAbandono`). It waits for the cloud row (`club-tabla` for the elo
   category, 5 s fallback) and opens the game in the ELO mode to get it. An
   abandon does not pay the club play.
+## La mesa: tamaños, posiciones y el editor (`mesa.js`)
+
+**Everything on the club's play screen is placed by `mesa.js`**, also when the
+player customised nothing: `auto(W, H)` picks sizes for the room there is,
+and «🎛 Acomodar pantalla» replaces it with the player's own arrangement
+(move, resize, hide, lay flat, 1–5 next pieces). Rules:
+
+- `html.tt-mesa` = active (≥ 560 px wide and not `club-inm`). Without it the
+  old CSS columns rule and there is no editor. Blocks are `absolute` with
+  `transform: scale` and a **fixed base size**: style them under
+  `html.tt-mesa` at that size, never per screen size.
+- Saved per account in this browser (`tetris-club-mesa`), one arrangement for
+  the ELO battle and one for the other modes, in **units of the table's
+  height from its centre**, so it carries over to any window. `coloca`
+  clamps to the edges and shrinks everything until blocks that were apart do
+  not touch; overlaps the player made are kept.
+- In a window the frame grows with its content, so the height comes from
+  `window.top.innerHeight`, never from the frame's own.
+- The well is drawn in 300 × 600 units with a scaled context; `nitidez` in
+  fx.js gives sharp sprites. Do not read `pozo.width` as a logical size.
+- Purely visual: nothing reaches the game, `pulsos` or the proof. Opening the
+  editor pauses. Test: `tests/tetris-mesa.test.cjs`.
+
 ## Pantalla completa
 
 **Club**: ⛶ in the footer and the phone HUD, or **F** (unless F is bound to an
 action): Fullscreen API on the iframe's document (`allow="fullscreen"`),
-`html.tt-pleno` lays the pit at full height; leaving it while playing pauses.
+`html.tt-pleno` leaves only the game (mesa.js fills the height); leaving it while playing pauses.
 Hidden where there is no element fullscreen (iPhone: the phone immersive mode
 covers it). **Room**: ⛶ in the game bar clicks the header's `#jgInm`
 (`html.jg-inm`), and juegos.html sizes the pit to `100dvh` there; before,

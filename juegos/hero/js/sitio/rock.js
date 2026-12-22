@@ -25,10 +25,10 @@ export function cargaEscena() {
 // monta(host), desmonta(), enVivo({yo, rival, otros, alto, alDemasiado}) → promesa (cuando el escenario está listo),
 // pulso(d), musica(d), carga(q), poder(q, on), ataque(q), hype(k, t, c), fin(g, t).
 let fondo = null;
+const puedeTrabajador = () => typeof OffscreenCanvas !== 'undefined' && typeof Worker !== 'undefined' && 'transferControlToOffscreen' in HTMLCanvasElement.prototype;
 export function cargaFondo() {
   if (fondo) return fondo;
-  const puede = typeof OffscreenCanvas !== 'undefined' && typeof Worker !== 'undefined' && 'transferControlToOffscreen' in HTMLCanvasElement.prototype;
-  fondo = (puede ? fondoEnTrabajador() : Promise.reject(new Error('sin OffscreenCanvas')))
+  fondo = (puedeTrabajador() ? fondoEnTrabajador() : Promise.reject(new Error('sin OffscreenCanvas')))
     .catch((err) => {
       console.warn('[hero] Batalla de Rock va en la página:', err?.message || err);
       return cargaEscena();
@@ -40,6 +40,15 @@ export function cargaFondo() {
   return fondo;
 }
 
+// Por adelantado, mientras se elige la canción: el worker baja la escena, la arma y compila con tu rockero. Solo si va
+// en un worker: en la página trabaría el menú. Una vez por visita; `enVivo` después encuentra casi todo hecho.
+let adelantado = false;
+export function adelantaFondo(d) {
+  if (adelantado || fondo || !rockSitio.admin || !puedeTrabajador() || navigator.connection?.saveData) return;
+  adelantado = true;
+  cargaFondo().then((r) => r.prepara?.(d), () => {});
+}
+
 function fondoEnTrabajador() {
   return new Promise((ok, mal) => {
     // el paquete del worker lleva la misma versión que este módulo (?v=hero-N del mapa de index.html)
@@ -47,7 +56,7 @@ function fondoEnTrabajador() {
     const canvas = document.createElement('canvas');
     canvas.className = 'rock-lienzo';
     const off = canvas.transferControlToOffscreen();
-    let listo = false, demasiado = null, preparado = null;
+    let listo = false, demasiado = null, preparado = null, vuelta = 0;
     const tam = () => w.postMessage({ t: 'tam', w: canvas.clientWidth || innerWidth, h: canvas.clientHeight || innerHeight, dpr: devicePixelRatio || 1 });
     const falla = (err) => {
       if (listo) return console.warn('[hero] worker de Batalla de Rock', err);
@@ -59,9 +68,10 @@ function fondoEnTrabajador() {
     const api = {
       monta(host) { host.append(canvas); tam(); w.postMessage({ t: 'monta' }); },
       desmonta() { w.postMessage({ t: 'desmonta' }); canvas.remove(); },
+      prepara({ yo, alto = false }) { w.postMessage({ t: 'prepara', yo, alto }); },
       enVivo({ yo, rival = null, otros = [], alto = false, alDemasiado = null }) {
         demasiado = alDemasiado;
-        w.postMessage({ t: 'vivo', yo, rival, otros, alto });
+        w.postMessage({ t: 'vivo', n: ++vuelta, yo, rival, otros, alto });
         return new Promise((fin) => { preparado = fin; });
       },
       // `t` es el tipo del mensaje y va al final: un campo del pulso con ese nombre no lo puede pisar (le pasó al
@@ -79,7 +89,7 @@ function fondoEnTrabajador() {
       if (d.t === 'listo') { listo = true; clearTimeout(espera); ok(api); }
       else if (d.t === 'error') falla(new Error(d.m));
       else if (d.t === 'demasiado') demasiado?.();
-      else if (d.t === 'preparado') { preparado?.(); preparado = null; }
+      else if (d.t === 'preparado' && d.n === vuelta) { preparado?.(); preparado = null; }
     };
     w.onerror = (e) => falla(e.error || new Error(e.message || 'error en el worker'));
     w.postMessage({ t: 'lienzo', canvas: off, w: innerWidth, h: innerHeight, dpr: devicePixelRatio || 1 }, [off]);

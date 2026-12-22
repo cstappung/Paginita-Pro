@@ -2,11 +2,11 @@
    El Topo — la guía hacia las tareas (equipo Jugabilidad).
 
    Puro (sin DOM): lo prueba Node. Una búsqueda en anchura sobre la
-   rejilla de la planta desde la casilla del minero da, para cada meta,
+   rejilla de la planta desde la casilla del champi da, para cada meta,
    cuántos metros de camino faltan (una casilla = un metro) y hacia dónde
    apuntar: no la línea recta, que atraviesa paredes, sino un punto unas
    casillas más allá por el camino de verdad. Así la flecha de la lista y
-   la brújula alrededor del minero llevan por los pasillos.
+   la brújula alrededor del champi llevan por los pasillos.
    ============================================================ */
 import { TP_PLANTA } from "./topo-planta.js";
 import { TP_TILE, sueloTp } from "./topo-mapa.js";
@@ -16,7 +16,7 @@ const VECINOS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 /* Desde (x, y) en px, hacia cada meta `{x, y}` en px (o null).
    Devuelve, por meta, `{ d, hx, hy }` (metros de camino y el punto en px
    hacia el que apuntar) o null si no hay camino. `mira`: cuántas casillas
-   por delante del minero se toma el punto de rumbo. */
+   por delante del champi se toma el punto de rumbo. */
 export function guiaTp(x, y, metas, cerradas = null, mira = 3) {
   const W = TP_PLANTA.w, H = TP_PLANTA.h, N = W * H;
   const dist = new Int16Array(N).fill(-1), padre = new Int32Array(N).fill(-1), cola = new Int32Array(N);

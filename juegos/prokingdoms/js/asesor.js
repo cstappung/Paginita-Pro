@@ -226,7 +226,7 @@
     },
     () => {
       const H = PK.Heroes, h = H && H.libres().find(x => x.gobierna == null && G().buildings.some(b => H.puedeGobernar(x, b) && !H.gobernanteDe(b)));
-      return h && { id: 'gobernar', prioridad: 28, texto: h.nombre + ' está en casa sin gobernar nada (' + H.CLASES[h.clase].pasTxt + ').', acciones: [{ label: 'Asignar', fn: cerrarY(() => H.open('heroes', h.id)) }] };
+      return h && { id: 'gobernar', prioridad: 28, texto: h.nombre + ' está en casa sin gobernar nada (' + H.gobierno(h.clase).pasTxt + ').', acciones: [{ label: 'Asignar', fn: cerrarY(() => H.open('heroes', h.id)) }] };
     },
     // recompensas sin reclamar
     () => {

@@ -142,6 +142,7 @@
       const ya = ((S().jefesMar || {})[target.jefeMar] || {}).n;
       return { name: J.name, enemy: J.enemy, power: J.power, loot: Object.assign({}, ya ? J.rep : J.loot), travel: Math.round(J.travel * Exp.velViaje()), jefe: target.jefeMar };
     }
+    if (target.guarida) return PK.Oceano ? PK.Oceano.guaridaPv(target.guarida) : null; // pk-102: una guarida de la carta náutica
     // el lugar de un capítulo de la campaña (campana.js, H5)
     if (target.cap) {
       const C = PK.Campana, c = C && C.cap(target.cap), l = c && C.lugar(target.cap);
@@ -177,6 +178,7 @@
       if (j.vuelve > Date.now()) return J.name + ' vuelve en ' + U.fmtTime((j.vuelve - Date.now()) / 1000) + '.';
       if (st.exp.runs.some(r => r.jefeMar === target.jefeMar)) return 'Tu flota ya va hacia ' + J.name + '.';
     }
+    if (target.guarida) { const w = PK.Oceano.guaridaPorQueNo(target.guarida); if (w) return w; }
     if (target.cap) {
       const C = PK.Campana;
       if (!C || !C.abierto(target.cap) || !C.lugar(target.cap)) return 'Ese capítulo no está abierto.';
@@ -215,11 +217,12 @@
     // el mar (pk-29): con tormenta la flota tarda más y llega con las velas rotas (D.tormenta, del reloj real)
     const temp = D.temaActivo === 'mar' && D.tormenta && D.tormenta();
     if (temp) pv.travel = Math.round(pv.travel * D.TORMENTA.viaje);
-    const run = { id: st.exp.rid++, heroe: heroe ? heroe.id : undefined, poi: target.poi, camp: target.camp, cap: target.cap, floor: target.floor, jefeMar: target.jefeMar, tormenta: temp ? 1 : undefined, mission: target.mission ? st.exp.board.list.find(o => o.uid === target.mission) : null, name: pv.name, enemy: pv.enemy, need: pv.power, power: Math.round(Exp.powerVs(units, pv.enemy, heroe && heroe.id)), heal: Exp.heal(units), units: Object.assign({}, units), loot: pv.loot, phase: 'go', arrive: Date.now() + pv.travel * 1000, travel: pv.travel };
+    const run = { id: st.exp.rid++, heroe: heroe ? heroe.id : undefined, poi: target.poi, camp: target.camp, cap: target.cap, floor: target.floor, jefeMar: target.jefeMar, guarida: target.guarida, tormenta: temp ? 1 : undefined, mission: target.mission ? st.exp.board.list.find(o => o.uid === target.mission) : null, name: pv.name, enemy: pv.enemy, need: pv.power, power: Math.round(Exp.powerVs(units, pv.enemy, heroe && heroe.id)), heal: Exp.heal(units), units: Object.assign({}, units), loot: pv.loot, phase: 'go', arrive: Date.now() + pv.travel * 1000, travel: pv.travel };
     if (run.mission) { st.exp.board.list.splice(st.exp.board.list.indexOf(run.mission), 1); st.exp.board.tomados = (st.exp.board.tomados || 0) + 1; }
-    else run.target = { poi: target.poi, floor: target.floor, camp: target.camp, cap: target.cap, jefeMar: target.jefeMar }; // para «Repetir» (C7)
+    else run.target = { poi: target.poi, floor: target.floor, camp: target.camp, cap: target.cap, jefeMar: target.jefeMar, guarida: target.guarida }; // para «Repetir» (C7)
     if (temp) run.power = Math.round(run.power * D.TORMENTA.fuerza);
     if (target.jefeMar) { run.jefe = target.jefeMar; run.nivel = D.JEFES_MAR[target.jefeMar].nivel; }
+    else if (target.guarida) run.nivel = D.GUARIDAS[target.guarida].nivel;
     else if (D.temaActivo === 'mar') run.nivel = U.clamp(0.1 + 0.08 * (st.era - 2), 0, 0.45);
     if (form) { run.form = form; st.formaciones = st.formaciones || {}; st.formaciones.ult = form; }
     st.exp.runs.push(run);
@@ -302,6 +305,7 @@
       j.n++; j.vuelve = ahora + J.descanso * 1000;
       G().stat('jefe_' + r.jefeMar, 1);
     }
+    if (r.guarida && PK.Oceano) PK.Oceano.finGuarida(r, ahora);
     if (r.asalto && PK.Armada) PK.Armada.finAsalto(r);
     if (r.camp !== undefined && r.won) {
       const p = W.pois[r.camp], ps = p && G().poiState(p);

@@ -62,3 +62,29 @@ test('los efectos no lanzan nunca y respetan el silencio',()=>{
  assert.ok(st.osc>20);
  c.silenciar(true);const n=st.osc;c.suena('victoria');assert.equal(st.osc,n);
 });
+
+/* Las canciones con `bucle` van por Web Audio: una sola fuente a la vez, en
+   vuelta exacta, y al volver de la variante siguen donde iban. */
+test('El Topo: bucle sin costura y variantes que retoman',async()=>{
+ const fuentes=[];let t=0;
+ const nodo=()=>({gain:{value:0,setTargetAtTime(v){this.value=v}},connect(){}});
+ class AudioContext{constructor(){this.state='running';this.destination={}}get currentTime(){return t}createGain(){return nodo()}
+  createBufferSource(){const s={connect(){},start(q,pos){s.pos=pos;s.viva=true},stop(){s.viva=false}};fuentes.push(s);return s}
+  decodeAudioData(b,ok){ok(b)}}
+ const pedidas=[];
+ const {c}=carga({window:{AudioContext}});
+ c.fetch=u=>{pedidas.push(u);return Promise.resolve({ok:true,arrayBuffer:()=>Promise.resolve({u})})};c.Promise=Promise;
+ const espera=()=>new Promise(r=>setImmediate(r));
+ const vivas=()=>fuentes.filter(f=>f.viva).map(f=>f.buffer.u.split('/').pop());
+ c.activarAudio();c.ambientar('topo');await espera();await espera();
+ assert.deepEqual(vivas(),['partida.mp3']);
+ assert.ok(Math.abs(fuentes[0].loopEnd-fuentes[0].loopStart-82.75862)<1e-6);
+ c.ambientar('topo');assert.equal(fuentes.length,1,'repintar la sala no la reinicia');
+ t=30;c.variarMusica('reunion');await espera();await espera();assert.deepEqual(vivas(),['reunion.mp3']);
+ t=50;c.variarMusica('');assert.deepEqual(vivas(),['partida.mp3']);assert.ok(Math.abs(fuentes[2].pos-30.12)<1e-6);
+ c.variarMusica('callada');assert.deepEqual(vivas(),[]);
+ c.variarMusica('');c.configurarMusica(false);assert.deepEqual(vivas(),[]);
+ c.configurarMusica(true);assert.deepEqual(vivas(),['partida.mp3']);
+ c.variarMusica('peligro');c.ambientar('');assert.deepEqual(vivas(),[]);
+ assert.equal(pedidas.length,3);
+});

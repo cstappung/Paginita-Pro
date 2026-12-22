@@ -51,6 +51,7 @@
     malvarosa: { id: 'malvarosa', nombre: 'Reina Pirata Malvarosa', kind: 'pirata', hp: 1, dps: 0.75, alcance: 5, vel: 1.3, dispara: 'bala', spr: 'malvarosa', escala: 1.6, jefe: true, barco: true },
     lamento: { id: 'lamento', nombre: 'El Lamento', kind: 'fantasma', hp: 1.0, dps: 0.7, alcance: 5, vel: 1, dispara: 'sombra', spr: 'lamento', escala: 1.7, jefe: true, barco: true },
     kraken: { id: 'kraken', nombre: 'El Kraken de la Bruma', kind: 'marino', hp: 1.2, dps: 0.7, alcance: 2.4, vel: 0.35, aplasta: 1.6, spr: 'kraken', escala: 1.8, jefe: true, mar: true },
+    rey: { id: 'rey', nombre: 'El Rey Ahogado', kind: 'fantasma', hp: 1.4, dps: 0.85, alcance: 3.4, vel: 0.5, aplasta: 1.4, spr: 'reyAhogado', escala: 1.8, jefe: true, mar: true }, // pk-102, Era VII
   });
   Object.assign(B.CONSEJO, {
     pirata: 'Piratas: sus abordadores van por tus cañones. Infantería de marina al frente y que las fragatas hagan el resto.',
@@ -62,6 +63,7 @@
     malvarosa: 'Malvarosa manda abordadores contra tus cañones cada 14 s: infantería de marina adelante. Cuando grite «¡Andanada!», «Dispersarse».',
     lamento: 'El Lamento se mete en la bruma: mientras está adentro solo le entran los abordajes (infantería) y los brulotes. Que los brulotes vayan por su escolta y la infantería por él. Un Faro en tu isla acorta la bruma.',
     kraken: 'El Kraken agarra tus barcos con tentáculos: córtalos uno por uno y después «Al jefe». Mientras quede un tentáculo, el cuerpo casi no siente nada.',
+    rey: 'El Rey Ahogado levanta olas: cuando grite «¡Ola!», «Dispersarse». Cada tanto llama a su corte: infantería contra los ahogados y brulotes contra los barcos. Con la marea baja su corona se debilita y le entra un 25% más.',
   });
 
   // ---------- Al armar la batalla ----------
@@ -85,6 +87,9 @@
       J.max = J.hp = J.hp * 0.75;
       for (let i = 0; i < 4; i++) ponerTentaculo(b, J, i);
       b.jefeMult = () => (b.suyos.some(x => x.tentaculo && !x.muerto) ? 0.2 : 1);
+    } else if (J.st.id === 'rey') {
+      const m = D.mareaBaja(r.arrive || G().ahora()) ? 1.25 : 1; // la marea de cuando llegó la flota: lo mismo mirando o sin mirar
+      b.jefeMult = () => m;
     }
   };
   function ponerTentaculo(b, J, i) {
@@ -128,6 +133,22 @@
       t.a = 11;
       for (const f of mios) if (B.H.cerca(f, J) < 6) f.lento = Math.max(f.lento || 0, 2.5);
       B.H.grito(b, '¡Tinta!'); B.H.fxJefe(b, 'maldicion', J);
+    }
+  };
+
+  B.ext.jefePaso.rey = function (b, J, t, mios, suyos, dt) {
+    if (J.muerto) return;
+    if (t.c <= 0) { // su corte: dos ahogados y, cuando le queda menos de la mitad, también un barco espectral
+      t.c = 17;
+      const corte = [['ahogado', 1, 0.04], ['ahogado', 1, 0.04]].concat(J.hp < J.max * 0.5 ? [['espectral', 0, 0.06]] : []);
+      corte.forEach(([id, k, p], i) => { const w = B.H.figura('e', id, B.ENEMIGOS.fantasma[k], J.pow * p, 0, J.u - 1.2, 0, 'fantasma'); w.v = U.clamp(J.v + [-2, 2, 0][i], 1, B.H.LV - 1); b.suyos.push(w); });
+      B.H.grito(b, '¡A mí, mi corte!'); B.H.fxJefe(b, 'revive', J);
+    }
+    if (t.a <= 0) { // la ola: una franja que cruza el agua donde están los tuyos
+      t.a = 12;
+      const o = mios[Math.floor(Math.random() * mios.length)];
+      for (let k = 0; k < 4; k++) b.peligros.push({ u: o.u, v: ((k + 0.5) / 4) * B.H.LV, r: 1.2, t: 2.2, dur: 2.2, dmg: J.pow * B.H.DPSK * 0.5, tipo: 'meteoro' });
+      B.H.grito(b, '¡Ola!');
     }
   };
 
@@ -221,6 +242,17 @@
     r(0, 19, 30, 2, 'rgba(230,245,255,0.5)'); r(2, 18, 26, 1, 'rgba(40,20,60,0.4)');
     return c;
   }
+  function reyAhogado(fr) { // medio cuerpo fuera del agua, corona, barba de algas y tridente
+    const c = mk(32, 32), x = c.getContext('2d'), r = pintor(x), P = '#7aa89a', P2 = '#4a7468', A = '#3a6a3a', O = '#e8c050', s = fr ? 1 : 0;
+    r(6, 14 + s, 18, 13, '#2a5a6a'); r(6, 14 + s, 18, 2, '#3a7a8a'); r(6, 24 + s, 18, 2, '#1a3a4a'); r(13, 16 + s, 4, 9, '#c8a040');
+    r(3, 15 + s, 4, 9, P); r(3, 15 + s, 1, 9, P2); r(23, 15 - s, 4, 8, P); r(26, 15 - s, 1, 8, P2);
+    r(10, 6 + s, 10, 9, P); r(10, 13 + s, 10, 2, P2); r(12, 8 + s, 2, 2, '#e8ff90'); r(16, 8 + s, 2, 2, '#e8ff90');
+    for (let k = 0; k < 5; k++) r(10 + k * 2, 11 + s, 2, 5 + ((k + s) % 3), k % 2 ? A : '#4a8a4a');
+    r(9, 3 + s, 12, 3, O); for (const k of [9, 12, 15, 18]) { r(k, s, 2, 3, O); } r(14, 4 + s, 2, 1, '#e04050');
+    r(28, 3 - s, 1, 24, O); r(26, 3 - s, 1, 5, O); r(30, 3 - s, 1, 5, O); r(26, 7 - s, 5, 1, O);
+    r(0, 27, 32, 2, 'rgba(230,245,255,0.5)'); r(3, 26, 26, 1, 'rgba(40,100,120,0.5)');
+    return c;
+  }
   function tentaculoK(fr) {
     const c = mk(14, 24), x = c.getContext('2d'), r = pintor(x), T = '#8a4a9a', T2 = '#5a2a6a', V = '#e8a0d8';
     r(2, 21, 10, 2, 'rgba(230,245,255,0.5)');
@@ -258,7 +290,7 @@
     espectral: fr => barco({ L: 26, H: 24, mastiles: 2, vela: 8, velas: [150, 220, 180], casco: [70, 96, 84], bandera: '#2a4a3a' }, fr),
     malvarosa: fr => barco({ L: 32, H: 28, mastiles: 2, vela: 10, velas: [232, 120, 170], franja: [255, 200, 220], bandera: '#101014', calavera: true, canones: 5, casco: [80, 40, 50] }, fr),
     lamento: fr => barco({ L: 34, H: 30, mastiles: 3, vela: 9, velas: [140, 210, 170], franja: [90, 160, 130], casco: [56, 80, 70], calavera: true }, fr),
-    cangrejo, tiburon, serpiente, ahogado, kraken, tentaculoK, bateria,
+    cangrejo, tiburon, serpiente, ahogado, kraken, tentaculoK, reyAhogado, bateria,
   };
   // { c, ax, ay } como los dibujos de batalla.js; ax en el medio y ay en la línea del agua
   Ar.dibujo = function (tipo, flip, fr, fantasma) {
@@ -322,7 +354,8 @@
       const adentro = r.phase === 'battle' || r.phase === 'fin', go = r.phase === 'go' || adentro, ms = Math.max(1, r.travel * 1000);
       const f = adentro ? 1 : go ? 1 - (r.arrive - now) / ms : (r.back - now) / ms;
       if (f <= 0.02) continue;
-      const a = (r.id * 2.399) % 6.283, L = 30, tx = px0 + Math.cos(a) * L, ty = py0 + Math.sin(a) * L, k = U.clamp(f, 0, 1);
+      const a = (r.id * 2.399) % 6.283, L = 30, dest = r.guarida && PK.Oceano && PK.Oceano.lugarGuarida(r.guarida); // pk-102: a una guarida va derecho
+      const tx = dest ? dest.x : px0 + Math.cos(a) * L, ty = dest ? dest.y : py0 + Math.sin(a) * L, k = U.clamp(f, 0, 1);
       const x = px0 + (tx - px0) * k, y = py0 + (ty - py0) * k;
       if (!seen(x, y)) continue;
       const tipo = MEJOR.find(t => (r.units || {})[t] > 0) || 'balandra', [sx] = R.iso(tx, ty), [ox] = R.iso(px0, py0);
