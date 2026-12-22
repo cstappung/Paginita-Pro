@@ -3,8 +3,7 @@
 La cámara está a un fondo de pieza por delante del vidrio: así la pared del fondo
 sale a la mitad de tamaño y materiales.js puede devolverle la profundidad
 (uv = p.xy/(1+z)). Atlas 4×4 en raíz cuadrada, la fila 0 arriba."""
-import os; os.environ['OPENCV_IO_ENABLE_OPENEXR'] = '1'
-import bpy, sys, math, random, tempfile, numpy as np, cv2
+import bpy, os, sys, math, random, tempfile, numpy as np, cv2
 TEX = os.path.abspath(sys.argv[1]); SPP = int(sys.argv[2]) if len(sys.argv) > 2 else 64; W, H, D = 3.2, 2.5, 3.1; R = random.Random(11)
 def limpia():
     bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene; S.render.engine = 'CYCLES'; S.cycles.samples = SPP; S.cycles.use_denoising = True; S.cycles.max_bounces = 5
@@ -47,8 +46,8 @@ def persona(x, y, ropa, piel=(.42, .24, .16), g=0., brazo=.2, sentado=False, pel
         else: e((s*.085, 0, .95), (s*.10, .02, .08), .075)
         bz = brazo if s > 0 else .08; e((s*.21, 0, 1.36+z0), (s*(.25+bz*.2), -bz*.5, 1.10+z0), .05); e((s*(.25+bz*.2), -bz*.5, 1.10+z0), (s*.17, -bz*1.5, 1.02+z0+bz*.6), .042)
     o.data.materials.append(mat(ropa, .85)); o.location = (x, y, 0); o.rotation_euler = (0, 0, g); bola(x, y, 1.60+z0, .10, mat(piel, .5), (.86, .95, 1.15)); bola(x, y+.02*math.cos(g), 1.64+z0, .108, mat(pelo, .5), (.92, .98, 1.02)); cil(x, y, 1.44+z0, .045, .1, mat(piel, .5))
-def casco(pared, piso='madera', cp=(.30, .20, .13), techo=(.5, .48, .45), tp='revoque'):
-    m = mat(pared, .8, tex=tp, esc=.5); g = .1
+def casco(pared, piso='madera', cp=(.30, .20, .13), techo=(.5, .48, .45), tp=None):
+    m = mat(pared, .8, tex=tp, esc=.5) if tp else mat(pared, .8); g = .1
     caja(0, D+g/2, 0, W+.4, g, H, m, 0); caja(-W/2-g/2, D/2, 0, g, D, H, m, 0); caja(W/2+g/2, D/2, 0, g, D, H, m, 0); caja(0, D/2, H, W+.4, D, g, mat(techo, .9), 0); caja(0, D/2, -g, W+.4, D, g, mat(cp, .35, tex=piso, esc=.6), 0)
     for x, y, w, d in ((0, D-.01, W, .02), (-W/2+.01, D/2, .02, D), (W/2-.01, D/2, .02, D)): caja(x, y, 0, w, d, .09, mat((.55, .5, .44), .5), .004)
 def lamp(x=0, y=1.6, c=CA, p=60, tipo='colg'):
@@ -115,8 +114,10 @@ def p12():
 def p13(): casco((.40, .44, .48), 'loseta', (.25, .25, .27), tp='chapa'); [(caja(-1.1+i*.73, 2.6, 0, .66, .8, 2.1, mat((.03, .03, .035), .35), .01), [caja(-1.1+i*.73, 2.19, .15+j*.17, .56, .02, .11, mat((.06, .06, .07), .3)) for j in range(11)], [caja(-1.1+i*.73+R.uniform(-.22, .22), 2.175, .19+j*.17, .02, .01, .02, mat(R.choice([(.1, 1, .4), (.1, .6, 1), (1, .5, .1)]), e=12), 0) for j in range(11) for _ in range(3)]) for i in range(4)]; lamp(0, 1.3, FR, 32, 'tubo')
 def p14(): casco((.58, .46, .30)); lamp(0, 1.8, CA, 60); mesa(0, 1.8, 1.5, .9); [silla(x, y, (.2, .3, .3), g) for x, y, g in ((-.4, 1.2, math.pi), (.4, 1.2, math.pi), (-.4, 2.45, 0), (.4, 2.45, 0))]; persona(-.4, 2.4, (.5, .4, .1), sentado=True); persona(.4, 2.4, (.35, .06, .12), sentado=True); [cil(x, y, .74, .10, .02, mat((.85, .84, .8), .2)) for x, y in ((-.4, 2.05), (.4, 2.05), (-.4, 1.55), (.4, 1.55))]; cil(0, 1.8, .74, .14, .12, mat((.5, .5, .5), .2, 1)); cuadro(-.8, 1.3, .5, .7, (.08, .1, .2)); cuadro(.8, 1.3, .6, .45, (.25, .2, .05)); caja(0, D-.2, 0, 1.0, .36, .8, mat((.2, .11, .07), .4, tex='madera'))
 def p15(): casco((.44, .30, .34), 'loseta', (.3, .28, .3)); tele(0, D-.1, 1.0, 1.5, (1, .35, .55)); lamp(-.9, 1.4, (.5, .4, 1), 25); [caja(-.9+i*.6, 1.9, .0, .5, .5, .42, mat((.08, .3, .3), .9), .05) for i in range(4)]; persona(-.35, 1.9, (.05, .05, .06), g=math.pi, sentado=True); persona(.3, 1.6, (.6, .55, .5), g=math.pi, brazo=.45); planta(1.3, 2.7, 1.3)
+def lee(f):   # el OpenCV de pip no abre EXR: se lee con Blender. BGR y de arriba abajo
+    i = bpy.data.images.load(f); w, h = i.size; a = np.empty(w*h*4, np.float32); i.pixels.foreach_get(a); return a.reshape(h, w, 4)[::-1, :, 2::-1].copy()
 L = 512; A = np.zeros((L*4, L*4, 3), np.float32); SOLO = [int(q) for q in sys.argv[3].split(',')] if len(sys.argv) > 3 else range(16)
 for i in SOLO:
-    S = limpia(); globals()[f'p{i}'](); f = f'{tempfile.gettempdir()}/cuarto{i}.exr'; S.render.filepath = f; bpy.ops.render.render(write_still=True); a = cv2.resize(cv2.imread(f, cv2.IMREAD_UNCHANGED)[..., :3], (L, L), interpolation=cv2.INTER_AREA)
+    S = limpia(); globals()[f'p{i}'](); f = f'{tempfile.gettempdir()}/cuarto{i}.exr'; S.render.filepath = f; bpy.ops.render.render(write_still=True); a = cv2.resize(lee(f), (L, L), interpolation=cv2.INTER_AREA)
     l = a.mean(2); a *= .19/max(l.mean(), .02) if i not in (2, 10, 13) else .11/max(l.mean(), .02); a = a/(1+np.maximum(a.max(2, keepdims=True)-.6, 0)*.5); y, x = (i//4)*L, (i % 4)*L; A[y:y+L, x:x+L] = a; print('cuarto', i, flush=True)
 cv2.imwrite(f'{TEX}/cuartos.webp', (np.sqrt(np.clip(A, 0, 1))*255+.5).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 82]); print(os.path.getsize(f'{TEX}/cuartos.webp')/1e3, 'KB')

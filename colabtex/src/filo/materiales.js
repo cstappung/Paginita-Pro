@@ -11,6 +11,7 @@ export const CAPAS = ['techo', 'loseta', 'hormigon', 'tabla', 'revoque', 'ladril
 const METAL = [0, 0, 0, 0, 0, 0, 0, 0, .12, .2, .7, .7, 0, 0];
 
 export const crea = () => ({
+  uTren: f(0), uFarol: f(new THREE.Vector4()), uPaso: f(0), uCada: f(0), uLargo: f(0), // el tren: ver mundo.js
   uT: f(0), tPiel: f(null), tRel: f(null), tRuido: f(null), tCuartos: f(null), tLetrero: f(null), tCalco: f(null),
   tRef: f(null), uRef: f(0), uPlano: f(0), uRes: f(new THREE.Vector2(1, 1)), uCal: f(2), uMetal: f(METAL),
   // dos destellos vivos (chispas, balas, tajo): posición + alcance, color
@@ -30,15 +31,16 @@ vec2 gota(vec2 p){vec2 c=floor(p);float h=azar(c),t=fract(uT*1.5+h),e=floor(uT*1
 `;
 
 const V_PARED = /* glsl */`
+uniform float uPaso,uCada;
 in vec2 uv1;in vec4 tinte;in vec4 tangente;
 out vec3 vW,vN,vTn;out vec2 vU,vL;out vec3 vTi;flat out int vC;
-void main(){vW=position;vN=normal;vTn=tangente.xyz;vU=uv*ESCALA;vL=uv1;vTi=tinte.rgb*(255./127.);vC=int(tinte.a*255.+.5);gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`;
+void main(){vW=position;vW.z+=uPaso-float(gl_InstanceID)*uCada;vN=normal;vTn=tangente.xyz;vU=uv*ESCALA;vL=uv1;vTi=tinte.rgb*(255./127.);vC=int(tinte.a*255.+.5);gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`;
 const F_PARED = /* glsl */`
 precision highp sampler2DArray;
 in vec3 vW,vN,vTn;in vec2 vU,vL;in vec3 vTi;flat in int vC;out vec4 sale;
 uniform sampler2DArray tPiel,tRel;uniform sampler2D tRuido,tLuz,tDir,tRef,tCalco,tLetrero;uniform samplerCube tCubo;
 uniform float uT,uRef,uPlano,uMetal[14];uniform vec2 uRes;uniform int uCal;uniform vec4 uDesP[2];uniform vec3 uDesC[2];
-uniform vec3 uLc[5],uLu[5],uLv[5],uLk[5];uniform vec4 uLe[5];
+uniform vec3 uLc[5],uLu[5],uLv[5],uLk[5];uniform vec4 uLe[5];uniform vec4 uFarol;uniform float uTren;
 ${NIEBLA}${GOTA}
 float ggx(vec3 n,vec3 v,vec3 l,float r){vec3 h=normalize(v+l);float a=r*r,a2=a*a,nh=max(dot(n,h),0.),nl=max(dot(n,l),0.),nv=max(dot(n,v),.02),d=nh*nh*(a2-1.)+1.,k=a*.5;return a2/(3.1416*d*d)*nl/(4.*(nl*(1.-k)+k)*(nv*(1.-k)+k));}
 void main(){
@@ -55,14 +57,15 @@ void main(){
  c*=mix(.78,1.14,m1.r)*mix(1.,mix(.74,1.06,m2.g),pie*.7);
  vec2 nx=(r.xy*2.-1.)*1.15;float ru=r.z;
  // --- agua: charcos donde el piso es bajo, película en lo demás, hilos que corren por los muros
- float ch=arriba*smoothstep(.50,.64,texture(tRuido,vW.xz*.043+.13).b*.86+(.62-r.w)*.55+m2.b*.12);
+ float ch=arriba*smoothstep(.43,.55,texture(tRuido,vW.xz*.043+.13).b*.86+(.62-r.w)*.55+m2.b*.12);
+ float agua=arriba*step(vTi.r+vTi.g+vTi.b,.02);if(agua>.5){c=vec3(.018,.026,.030);ch=1.;}
  float hilo=0.;
 #ifndef CALCO
  if(uCal>0&&pie>.5&&lej<22.){vec2 g=vec2(mu.x*1.9,mu.y*.42+uT*.33*(.6+azar(vec2(floor(mu.x*1.9*16.),3.))));vec4 h=texture(tRuido,g);hilo=smoothstep(.56,.78,h.g)*smoothstep(22.,9.,lej);nx+=vec2(h.g-.5,h.b-.5)*hilo*.5;}
 #endif
  float moja=max(arriba*.62,pie*(.22+.4*smoothstep(.5,.8,m1.g)+hilo*.4));
- c*=mix(1.,.50,moja*(1.-metal)*smoothstep(.1,.5,ru));ru=mix(ru,ru*.42,moja);
- nx*=1.-.45*arriba*moja;nx=mix(nx,vec2(0.),ch);ru=mix(ru,.035,ch);c*=mix(1.,.55,ch);
+ c*=mix(1.,.50,moja*(1.-metal)*smoothstep(.1,.5,ru));ru=mix(ru,ru*mix(.42,.28,arriba),moja);
+ nx*=1.-.45*arriba*moja;nx=mix(nx,vec2(0.),ch);if(agua>.5)nx=(texture(tRuido,vW.xz*.23+vec2(uT*.05,uT*.02)).rb-texture(tRuido,vW.xz*.31-vec2(uT*.03,uT*.06)).br)*.22;ru=mix(ru,.035,ch);c*=mix(1.,.55,ch);
  vec2 on=vec2(0.);
  if(arriba>.5&&lej<18.){on=(gota(vW.xz*2.7)+gota(vW.zx*3.9+7.3))*smoothstep(18.,8.,lej);nx+=on*mix(.10,.55,ch);}
  vec3 N=normalize(Ng+T*nx.x+B*nx.y);
@@ -81,8 +84,10 @@ void main(){
  if(uRef>.001&&arriba>.5&&abs(vW.y-uPlano)<.04){vec2 su=gl_FragCoord.xy/uRes;vec2 dz=(viewMatrix*vec4(N-Ng,0.)).xy;su.y=1.-su.y;vec3 es=textureLod(tRef,su+vec2(dz.x,-dz.y)*.16,ru*7.).rgb;am=mix(am,es,uRef);}
  else if(uCal==0&&arriba>.5){ // sin espejo: se busca a mano qué letrero cercano cae en el reflejo
   for(int i=0;i<5;i++){vec3 n=cross(uLu[i],uLv[i]);float den=dot(R,n);float t=dot(uLc[i]-vW,n)/(abs(den)<.001?.001:den);if(t<.1||t>40.)continue;vec3 h=vW+R*t-uLc[i];vec2 e=vec2(dot(h,uLu[i])/dot(uLu[i],uLu[i]),dot(h,uLv[i])/dot(uLv[i],uLv[i]));float s=.03+ru*1.1*t/max(length(uLu[i]),.6);vec2 b=smoothstep(vec2(1.+s),vec2(1.-s*.5),abs(e));if(b.x*b.y<=0.)continue;vec2 cu=clamp(e*.5+.5,.01,.99);if(den>0.)cu.x=1.-cu.x;vec3 k=textureLod(tLetrero,mix(uLe[i].xy,uLe[i].zw,cu),2.+ru*6.).rgb;am=mix(am,k*k*uLk[i]*4.,b.x*b.y);}}
- esp+=am*Fe*mix(1.,1.7,ch);
+ esp+=am*Fe*mix(1.+arriba*.4,2.3,ch);
  for(int i=0;i<2;i++){vec3 l=uDesP[i].xyz-vW;float d=length(l);if(d<uDesP[i].w){l/=d;float k=1.-d/uDesP[i].w;k*=k/(1.+d*d*.35);float nl=max(dot(N,l),0.);dif+=uDesC[i]*k*nl;esp+=uDesC[i]*k*ggx(N,V,l,max(ru,.12))*(F0+.05);}}
+ // sobre el tren: los postes de la vía pasan y su luz barre el techo. uFarol: x izquierda, x derecha, alto, corrimiento
+ if(uTren>.5)for(int i=0;i<2;i++){float dz=mod(vW.z-uFarol.w+20.,20.)-10.;vec3 l=vec3((i==0?uFarol.x:uFarol.y)-vW.x,uFarol.z-vW.y,-dz);float d2=dot(l,l);l/=sqrt(d2);vec3 k=vec3(.80,.88,1.)*26./(3.+d2)*(.25+.75*l.y)*smoothstep(10.,6.,abs(dz));dif+=k*max(dot(N,l),0.);esp+=k*ggx(N,V,l,max(ru,.10))*(F0+.05)*2.;}
  vec3 o=c*dif+esp;
 #ifdef CALCO
  sale=vec4(niebla(o,vW),ca.a);
@@ -123,20 +128,20 @@ uniform sampler2D tLetrero;uniform float uT;
 ${NIEBLA}
 void main(){
  vec3 ti=vTi*(127./40.);vec2 w=vU;
- if(vC>0){float a=dot(vW,normalize(vTn))*(vC==1?1.:-1.)-uT*5.,b=abs(w.y-.5)*2.,g=a*1.15+b*.32,an=max(fwidth(g),.02);float s=fract(g),o=smoothstep(.0,an,s)*smoothstep(.42+an,.42,s)*(.25+.75*smoothstep(.35,.0,abs(fract((a-uT*4.)*.11)-.5)));sale=vec4(niebla(ti*(.05+o*2.6),vW),1.);return;}float pant=step(.6867,w.y);vec2 gg=w*vec2(560.,700.);float lej=clamp(1.-max(fwidth(gg.x),fwidth(gg.y))*1.7,0.,1.)*pant;
+ if(vC==1||vC==2){float a=dot(vW,normalize(vTn))*(vC==1?1.:-1.)-uT*5.,b=abs(w.y-.5)*2.,g=a*1.15+b*.32,an=max(fwidth(g),.02);float s=fract(g),o=smoothstep(.0,an,s)*smoothstep(.42+an,.42,s)*(.25+.75*smoothstep(.35,.0,abs(fract((a-uT*4.)*.11)-.5)));sale=vec4(niebla(ti*(.05+o*2.6),vW),1.);return;}float pant=step(.6867,w.y);vec2 gg=w*vec2(560.,700.);float lej=clamp(1.-max(fwidth(gg.x),fwidth(gg.y))*1.7,0.,1.)*pant;
  float salto=step(.987,azar(vec2(floor(uT*9.),4.)));w.x+=pant*salto*(azar(vec2(floor(w.y*110.),floor(uT*9.)))-.5)*.012;
- vec3 im=texture(tLetrero,mix(w,(floor(gg)+.5)/vec2(560.,700.),lej*.6)).rgb;im*=im;vec2 q=fract(gg)-.5;float pun=smoothstep(.62,.28,length(q));
+ vec3 im=texture(tLetrero,mix(w,(floor(gg)+.5)/vec2(560.,700.),lej*.6)).rgb;im*=im;if(vC==3&&(max(im.r,max(im.g,im.b))<.03||length(vW-cameraPosition)<.8+2.4*fract(sin(dot(gl_FragCoord.xy,vec2(12.9,78.2)))*43758.5)))discard;vec2 q=fract(gg)-.5;float pun=smoothstep(.62,.28,length(q));
  float bar=1.+.35*pant*smoothstep(.05,.0,abs(fract(w.y*6.-uT*.23)-.5));im*=mix(1.,pun*1.65+.05,lej)*bar;
  // de vez en cuando un tubo falla
- vec2 zona=floor(vW.xz*.21);float par=1.-(1.-pant)*step(.86,azar(zona+3.))*step(.74,azar(vec2(floor(uT*13.),zona.x)))*.8*step(dot(ti,vec3(1.)),3.6);
+ float par=1.-(1.-pant)*step(.88,vL.x)*step(.74,azar(vec2(floor(uT*13.),vL.x*91.)))*.75*step(dot(ti,vec3(1.)),3.6);
  vec3 V=normalize(cameraPosition-vW);im*=mix(1.,.55+.45*abs(dot(V,normalize(vN))),pant);
  sale=vec4(niebla(im*ti*mix(4.6,1.75,pant)*par,vW),1.);
 }`;
 
 /* torres: cada caja decide sus ventanas por ruido; las cercanas muestran la pieza */
 const V_TORRE = /* glsl */`
-in vec4 iA;in vec4 iB;out vec3 vW,vN;out vec3 vP;flat out vec4 vA,vB;
-void main(){vec3 p=position*iB.xyz;p.y-=iB.y*.5;vW=p+iA.xyz;vN=normal;vP=p;vA=iA;vB=iB;gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`;
+in vec4 iA;in vec4 iB;out vec3 vW,vN;out vec3 vP;flat out vec4 vA,vB;uniform float uPaso,uLargo;
+void main(){vec3 p=position*iB.xyz,a=iA.xyz;p.y-=iB.y*.5;vB=iB;if(iB.w>1.)vB.w-=1.;else if(uLargo>0.){float o=cameraPosition.z-uLargo*.74;a.z=mod(a.z+uPaso-o,uLargo)+o;}vW=p+a;vN=normal;vP=p;vA=iA;gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`;
 const F_TORRE = /* glsl */`
 precision highp sampler2DArray;
 in vec3 vW,vN,vP;flat in vec4 vA,vB;out vec4 sale;

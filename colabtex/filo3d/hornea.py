@@ -51,8 +51,11 @@ def hornea(k):
     pared, dest, cuarto = mate('pared'), mate('dest', dest=True), mate('cuarto', 1.6)
     J = dict(p=M.g['pbr']['p']+M.g['fino']['p'], c=M.g['pbr']['c']+M.g['fino']['c'], k=M.g['pbr']['k']+M.g['fino']['k'])
     ob = objeto('este', J, dest, lu['pbr']+lu['fino']); objeto('cuartos', M.g['cuarto'], cuarto)
-    for j in (k-1, k+1):
-        if 0 <= j < len(MS): objeto('vecino', MS[j].g['pbr'], pared); objeto('cvecino', MS[j].g['cuarto'], cuarto)
+    # la vía del tren pasa de largo: no se alumbran ella y los vagones; ella sí con sus propias repeticiones
+    cerca = [] if M.via else [j for j in (k-1, k+1) if 0 <= j < len(MS) and not MS[j].via]
+    for j in cerca:
+        objeto('vecino', MS[j].g['pbr'], pared)
+        objeto('cvecino', MS[j].g['cuarto'], cuarto)
     # torres de alrededor: tapan cielo y devuelven un resto de luz de ventanas
     P = np.array(J['p']); lo, hi = P.min(0)-40, P.max(0)+40; tv, tf = [], []
     for x, up, z, w, h, d, *_ in V['torres']:
@@ -60,7 +63,9 @@ def hornea(k):
             i = len(tv); tv += [B((x+a*w/2, y, z+e*d/2)) for y in (up-h, up) for a, e in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; tf += [(i, i+1, i+5, i+4), (i+1, i+2, i+6, i+5), (i+2, i+3, i+7, i+6), (i+3, i, i+4, i+7), (i+4, i+5, i+6, i+7)]
     if tv:
         me = bpy.data.meshes.new('t'); me.from_pydata(tv, [], tf); m = bpy.data.materials.new('torre'); m.use_nodes = True; b = next(x for x in m.node_tree.nodes if x.type == 'BSDF_PRINCIPLED'); b.inputs['Base Color'].default_value = (.07, .07, .08, 1); b.inputs['Emission Color'].default_value = (.5, .30, .28, 1); b.inputs['Emission Strength'].default_value = .07; me.materials.append(m); S.collection.objects.link(bpy.data.objects.new('t', me))
-    LU = [q for j in (k-1, k, k+1) if 0 <= j < len(MS) for q in MS[j].luces if lo[0]+20 < q['p'][0] < hi[0]-20 and lo[2]+20 < q['p'][2] < hi[2]-20]
+    LU = [q for j in cerca+[k] for q in MS[j].luces]
+    if M.via: LU += [dict(q, p=[q['p'][0], q['p'][1], q['p'][2]+d]) for q in M.luces for d in (-M.via, M.via)]
+    LU = [q for q in LU if lo[0]+20 < q['p'][0] < hi[0]-20 and lo[2]+20 < q['p'][2] < hi[2]-20]
     for q in LU:
         d = bpy.data.lights.new('l', 'AREA'); d.shape = 'RECTANGLE'; n = q['n']; d.energy = 11*q['pot']; d.color = q['c']; eje = q.get('eje')
         N_ = mathutils.Vector(B(n)); X_ = mathutils.Vector(B([1 if i == eje else 0 for i in range(3)])) if eje is not None else mathutils.Vector(B((n[2], 0, -n[0]) if abs(n[1]) < .5 else (1, 0, 0))); X_.normalize(); Z_ = -N_
@@ -112,8 +117,8 @@ def columnas(k):
         t = np.array(G['c'])[::4]; out.append(np.clip(np.rint(t*(85 if g == 'cuarto' else 40 if g == 'luz' else 127)), 0, 255).astype(np.uint8).T.tobytes()); out.append(np.array(G['k'][::4], np.uint8).tobytes())
     return info, b''.join(out)
 S, D = [], b''
-for k in range(len(MS)): i, b = columnas(k); i['b'] = [len(D), len(b)]; D += b; S.append(i)
+for k in range(len(MS)): i, b = columnas(k); i['b'] = [len(D), len(b)]; i['via'] = MS[k].via; D += b; S.append(i)
 z = zlib.compress(D, 9); open(f'{SAL}/{ID}.bin', 'wb').write(z)
 r3 = lambda q: [round(float(v), 3) for v in q]
-json.dump(dict(id=ID, sectores=S, torres=[[round(float(v), 2) for v in t] for t in V['torres']], halos=[r3(h) for h in V['halos']], vapor=[r3(h) for h in V['vapor']], **{k: [r3(h) for h in V[k]] for k in ('fans', 'ropa', 'chorros', 'palomas')}, corona=V['corona'], ruta=[r3(q) for q in V['ruta']], luces=[q for M in MS for q in M.luces]), open(f'{SAL}/{ID}.json', 'w'), separators=(',', ':'))
+json.dump(dict(id=ID, sectores=S, torres=[[round(float(v), 2) for v in t] for t in V['torres']], halos=[r3(h) for h in V['halos']], vapor=[r3(h) for h in V['vapor']], **{k: [r3(h) for h in V[k]] for k in ('fans', 'ropa', 'chorros', 'palomas')}, corona=V['corona'], tren=T0.get('tren'), ruta=[r3(q) for q in V['ruta']], luces=[q for M in MS for q in M.luces]), open(f'{SAL}/{ID}.json', 'w'), separators=(',', ':'))
 print('cuadros', [sum(i['n'].values()) for i in S], 'malla', round(len(D)/1e6, 2), '→', round(len(z)/1e6, 2), 'MB;  json', round(os.path.getsize(f'{SAL}/{ID}.json')/1e3), 'KB')
