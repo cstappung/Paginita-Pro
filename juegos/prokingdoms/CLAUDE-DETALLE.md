@@ -948,3 +948,30 @@ realmente cambia con el skin».
 - **Casa de comercio:** amounts 10 / 100 / 1.000 / 10.000 / Todo (`flags.cmCant`) and barter (`A.trueque`, pays `sell` of the value once). Prices are fixed, `sell` ≤ 0.85 < `buy`, so no loop gives value (tested for every pair). It lists `D.COMERCIO_MAR`: a new sea resource only needs a price there.
 - **Mariscal's mix:** `cs.mezcla = { troop: % }` or null (the old even split). Each troop stops at its share of the garrison (`C.metaTropa`, largest remainder); one that cannot be paid is waited for, never filled with another. Only troops trainable today count.
 - **Toll of the Calzada Real** (`D.PEAJE`, `cobraPeaje` in `sim.js`): each realm picks a rate (`POST /api/autopista { peaje }`, stored in the Calzada doc as `p`, travels with `apv`). The client counts tolled tiles its **carromatos** step on (`Cz.paso`, live only) and sends them as a numbered batch in the sync; the server charges, keeps fractions (`p.pjR`), caps payer and owner per day and answers `peaje`. A repeated batch number is not charged again. The owner gets it in one `peaje` inbox item every 10 min. «No pagan peaje» makes those tiles count as plain ground (`Cz.esquiva` in `L.factor`). **Needs `firebase deploy --only functions`**; an old server sends no `p` and the section says so. `D.PROTO` did not change. Test: `tools/peaje-test.js`.
+
+## Things that move: animated buildings, belts, wind (`pk-99`, owner: «mejoras visuales a ciertos objetos… mejorar las animaciones… las cintas se sienten un poco vagas»)
+
+- **Animated buildings (`sprites.js`).** The painter has `p.f` (frame), `p.gira` (0..1 of the loop) and `p.on` (false
+  in an idle workshop: fire out, machines stopped); reading any of them marks the sprite `vivo`. `p.flag` waves by
+  itself, Pase skins included. `meta.cuadros` changes the 8 frames (pond: 24). `conCuadros` stores `spr.hacer(f, on)`,
+  which repaints the building in another frame, so a drawing must be **deterministic** (`U.hash`, never
+  `Math.random` or the clock) or everything flickers. The motion must close: use `p.gira * 2π × integer`.
+- `S.cuadro(spr, on, f)` builds one frame per call while `S.presCuadros` lasts (render.js refills it: 1 every 2 frames,
+  5 on phones), then keeps a base with the pixels that never change plus one small patch per frame; null = not ready,
+  draw `spr.c`. Everything hangs from the sprite, so it dies with its `BCACHE` entry. Icons, ghosts, sites and the
+  mirror use `spr.c` (frame 0, working). `render.js` `vivo()` draws it; `trabaja(b)` decides `on`.
+- Helpers for drawings: `llama`, `horno` (oven mouth on a wall), `aguaRedonda`, `chorros`, `brilla`; `ruedaR` and
+  `engranajeL` take `gira`; `cilindro` has `tapa: 'nada'` (a hoop).
+- Redrawn: warehouse, smelter, forge, steelworks, scriptorium, observatory, faro, fuente, estanque, estatua, farm (green
+  sprouts without a farmer), hoguera, wishwell. `BTOP` grew with them.
+- **Belts (`sprites-cintas.js`)**: everything is generated at double resolution (`k: 2`) from a height field
+  (`relieve`), with straight and curved paths (`recorrido`). `S.cintaPunto(ent, sal, q)` is the only source of the path:
+  packets follow it, so change it there and both stay together. 8 phases (`S.CINTA_FASES`), tread speed tied to the
+  level's speed; a jammed belt stops and blinks red. Packets are `S.cintaItem(res)` (a drawing per resource, a crate in
+  its colour for the rest); below zoom 1 they are squares. `drawBelts` runs **after the building aprons**, which used
+  to cover the belt ends.
+- **`ambiente.js` (`PK.Ambiente`)**: wind (rows sheared by height, 8 frames × 2 strengths per sprite in a WeakMap; the
+  gust is a wave over the map), the tree that falls when its node runs out (`items` with `pinta`, left out of
+  `R.drawn`), the bounce of a finished or upgraded building (`salto`), wavelets, cloud shadows and flocks. Drawing only.
+  All off with `PK.menosMov`; clouds and birds also with `flags.sinClima`.
+- Cost measured (phone size, CPU ×4, 5 belt loops and 14 buildings): 8.1 ms per draw against 7.9 before.

@@ -1647,7 +1647,7 @@ test('pk-67: paquetes (de 16 desde pk-74), varias cintas desde un mismo edificio
     // el menú de cintas y el dibujo
     for (const h of ['cnodo', 'csubir', 'cgirar', 'cquitar', 'cmolde']) assert.ok(Ci.HERR_PIEZA[h] && Ci.HERR[h], h);
     assert.ok(Ci.HERR.cinta && Ci.HERR.paso && Ci.HERR.copiar);
-    assert.match(JS('sprites.js'), /S\.beltBoca = function \(d, entrada, n\)/);
+    assert.match(JS('sprites-cintas.js'), /S\.beltBoca = function \(d, entrada, n\)/);
     assert.match(JS('render.js'), /R\.modoCintas = function/);
     assert.match(JS('render.js'), /PK\.Cintas\.bocas\(R, Sp, seen\)/);
     assert.match(JS('ui.js'), /'cintas', \(g, st\) =>|cintas: \(g, st\) =>/);
@@ -2471,4 +2471,26 @@ test('pk-98: el Mariscal recluta la mezcla elegida y respeta los porcentajes', (
 test('pk-98: el peaje de la Calzada Real en el servidor (tools/peaje-test.js)', () => {
   const out = execFileSync(process.execPath, [path.join(PKDIR, 'tools', 'peaje-test.js')], { encoding: 'utf8' });
   assert.match(out, /Todo en orden/);
+});
+
+// ---------- pk-99: mejoras visuales ----------
+test('pk-99: las cintas se dibujan en sprites-cintas.js y los módulos nuevos se cargan en orden', () => {
+  const html = fs.readFileSync(path.join(PKDIR, 'index.html'), 'utf8'), pos = f => html.indexOf('js/' + f + '?v=');
+  assert.ok(pos('sprites-cintas.js') > pos('sprites.js'), 'sprites-cintas.js usa S.mk y compañía de sprites.js');
+  assert.ok(pos('ambiente.js') > 0 && pos('ambiente.js') < pos('render.js'), 'render.js toma PK.Ambiente al cargar');
+  const sc = JS('sprites-cintas.js');
+  for (const f of ['belt', 'beltCruce', 'beltNodo', 'beltRampa', 'beltPuente', 'beltBoca', 'cintaItem', 'cintaPunto']) {
+    assert.match(sc, new RegExp('S\\.' + f + ' = '), f + ' está en sprites-cintas.js');
+    assert.doesNotMatch(JS('sprites.js'), new RegExp('S\\.' + f + ' = '), f + ' no quedó repetida en sprites.js');
+  }
+});
+test('pk-99: lo que se mueve respeta «menos movimiento» y el clima apagado, y no toca la partida', () => {
+  const a = JS('ambiente.js');
+  for (const f of ['viento', 'arbol', 'salto', 'sombras', 'aves']) {
+    const cuerpo = a.split('A.' + f + ' = function')[1].split('\n  };')[0];
+    assert.match(cuerpo, /PK\.menosMov/, f + ' se apaga con «menos movimiento»');
+  }
+  for (const f of ['sombras', 'aves']) assert.match(a.split('A.' + f + ' = function')[1].split('\n  };')[0], /sinClima/, f + ' se apaga con el clima');
+  assert.doesNotMatch(a, /Math\.random\(\)[^\n]*state|\.state\.[a-z]+ = /, 'solo dibujo');
+  assert.match(JS('render.js'), /R\.drawn = flats\.concat\(list\.filter\(it => !it\.pinta\)\)/, 'un árbol cayendo no se puede tocar');
 });

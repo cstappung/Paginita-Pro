@@ -940,31 +940,37 @@
   // Llamado desde render.js (capa del suelo): piezas, rampas, ítems. El tablero del paso elevado va en la lista
   // ordenada (Ci.elevados) para que lo que pasa por debajo quede debajo.
   // pk-60 (C3): lo que no cambia entre cuadros se arma una vez por rearmar: posición en pantalla, qué sprite (por
-  // fase de la animación) y, por carril, los tres puntos por donde pasan sus ítems. Con 1.000 piezas de nivel V el
-  // dibujo bajaba los cuadros a la mitad en un celular: armaba la clave del sprite y arreglos nuevos por pieza e ítem.
+  // fase de la animación) y, por carril, por dónde pasan sus ítems. Con 1.000 piezas de nivel V el dibujo bajaba los
+  // cuadros a la mitad en un celular: armaba la clave del sprite y arreglos nuevos por pieza e ítem.
+  // pk-99: los dibujos están en sprites-cintas.js. Las piezas van de atrás hacia adelante (tienen altura). En dos
+  // pasadas: primero todas las bandas y después, casilla por casilla, los paquetes y la parte alta de la pieza (la
+  // máquina de un nodo, el puente de un cruce), que tapa lo que va por dentro.
   let dib = [], dibArmado = -1, bocasL = [];
+  const FASES = () => PK.Sprites.CINTA_FASES;
   function armarDib(R, Sp) {
     dibArmado = armado; dib = []; bocasL = [];
     const t = red().t;
     for (const ks in t) {
       const k = +ks, pz = t[ks], [x, y] = xyOf(k), [px, py] = R.iso(x, y), cs = porK.get(k) || [];
       let elegir;
-      if (pz.p === 'k') elegir = f => Sp.beltCruce(pz.d % 2, f, pz.n);
+      if (pz.p === 'k') { const d2 = cs[1] ? cs[1].d : -1; elegir = f => Sp.beltCruce(pz.d, f, pz.n, d2); }
       else if (NODO[pz.p]) { // C2: bandas hacia cada lado conectado
         const c = cs[0];
-        let mask = 1 << pz.d;
-        if (c) { for (const o of c.outs) mask |= 1 << o.d; for (const e of c.ent) mask |= 1 << OPP(e.d); if (c.src) mask |= 1 << OPP(c.inD); }
-        elegir = f => Sp.beltNodo(pz.p, mask, pz.d, f, pz.n);
-      } else if (pz.p === 'e' || pz.p === 'x') elegir = f => Sp.beltRampa(Ci.NOM_DIR[pz.d], pz.p === 'e', f, pz.n);
+        let mask = 1 << pz.d, ents = 0;
+        if (c) { for (const o of c.outs) mask |= 1 << o.d; for (const e of c.ent) ents |= 1 << OPP(e.d); if (c.src) ents |= 1 << OPP(c.inD); }
+        mask |= ents;
+        elegir = f => Sp.beltNodo(pz.p, mask, pz.d, f, pz.n, ents);
+      } else if (pz.p === 'e' || pz.p === 'x') elegir = f => Sp.beltRampa(pz.d, pz.p === 'e', f, pz.n);
       else {
         const c = cs[0], inD = c && c.inD !== undefined ? c.inD : pz.d;
-        elegir = f => Sp.belt(Ci.NOM_DIR[OPP(inD)], Ci.NOM_DIR[pz.d], f, pz.n);
+        elegir = f => Sp.belt(OPP(inD), pz.d, f, pz.n);
       }
-      dib.push({ k, x, y, px, py, cs, elegir, spr: [null, null, null, null] });
+      dib.push({ k, x, y, px, py, cs, p: pz.p, n: pz.n, elegir, spr: [] });
     }
+    dib.sort((a, b) => a.x + a.y - b.x - b.y);
     for (const c of carriles) {
-      const [x, y] = xyOf(c.k), d = c.d < 0 ? 0 : c.d, inD = c.inD !== undefined ? c.inD : d;
-      c.pts = [x + 0.5 - DIRS[inD][0] * 0.5, y + 0.5 - DIRS[inD][1] * 0.5, x + 0.5, y + 0.5, x + 0.5 + DIRS[d][0] * 0.5, y + 0.5 + DIRS[d][1] * 0.5];
+      const [x, y] = xyOf(c.k), d = c.d < 0 ? 0 : c.d;
+      c.x = x; c.y = y; c.dS = d; c.dE = OPP(c.inD !== undefined ? c.inD : d); // por qué lado sale y por cuál entra
       const [px, py] = R.iso(x, y);
       c.px = px; c.py = py;
       // pk-67: las bocas (tolva donde entrega, compuerta donde saca), con la profundidad para ordenarlas con el edificio
@@ -976,6 +982,12 @@
       if (c.src) boca(c.src, OPP(c.inD), false);
     }
   }
+  // La fase de la banda de cada nivel: las flechas avanzan a la misma velocidad que los paquetes.
+  const fases = [0, 0, 0, 0, 0, 0];
+  function ponerFases(ahora) {
+    const F = FASES(), nc = PK.Sprites.CINTA_NC, k = K();
+    for (let n = 1; n <= 5; n++) { const t = (ahora / 1000) * NIV(n).vel * k * nc; fases[n] = Math.floor((t - Math.floor(t)) * F); }
+  }
   // pk-67: las bocas, como ítems del dibujo ordenado por profundidad
   Ci.bocas = function (R, Sp, seen) {
     const st = S(), out = [];
@@ -985,63 +997,84 @@
     for (const e of bocasL) {
       if (!seen(e.x, e.y)) continue;
       const spr = Sp.beltBoca(e.bd, e.ent, e.n);
-      out.push({ d: e.d, k: 'puente', o: { k: e.k }, spr, x: Math.round(e.px - spr.ox), y: Math.round(e.py - spr.oy) });
+      out.push({ d: e.d, k: 'puente', o: { k: e.k }, spr, x: e.px - spr.ox, y: e.py - spr.oy });
     }
     return out;
   };
   Ci.dibujar = function (ctx, vis, R, Sp) {
-    const st = S();
-    if (Object.keys(AJ).length) dibujarAjenas(ctx, vis, R, Sp);
+    const st = S(), ahora = performance.now();
+    preparaItems(ctx, R);
+    ponerFases(ahora);
+    if (Object.keys(AJ).length) dibujarAjenas(ctx, vis, R, Sp, ahora);
     if (!st || !st.logi || !st.logi.red) return;
     rearmarSiHace();
     if (dibArmado !== armado) armarDib(R, Sp);
-    const ahora = performance.now(), fase = Math.floor(ahora / 110) % 4, parpadeo = Math.floor(ahora / 400) % 2;
+    const parpadeo = Math.floor(ahora / 400) % 2;
+    let n = 0;
+    ctx.imageSmoothingEnabled = suave;
     for (const e of dib) {
-      if (!vis(e.px - 16, e.py, 32, 16) || !W.fog[e.k]) continue;
-      const spr = e.spr[fase] || (e.spr[fase] = e.elegir(fase));
-      ctx.drawImage(spr.c, e.px - 16, e.py - (spr.oy || 0));
-      if (parpadeo && e.cs.some(c => c.atasco)) { ctx.fillStyle = 'rgba(230,60,40,0.45)'; diamante(ctx, R, e.x, e.y); }
+      if (!vis(e.px - 18, e.py - 16, 36, 34) || !W.fog[e.k]) continue;
+      let traba = false;
+      for (const c of e.cs) if (c.atasco) traba = true;
+      const f = traba ? 0 : fases[e.n], spr = e.spr[f] || (e.spr[f] = e.elegir(f)); // atascada: la banda se detiene
+      ctx.drawImage(spr.c, e.px - 16, e.py - spr.oy, spr.w, spr.h);
+      e.cima = spr.cima; e.traba = traba;
+      vistas[n++] = e;
+    }
+    ctx.imageSmoothingEnabled = false;
+    if (parpadeo || Ci.verFlujo) for (let i = 0; i < n; i++) {
+      const e = vistas[i];
+      if (parpadeo && e.traba) { ctx.fillStyle = 'rgba(230,60,40,0.45)'; diamante(ctx, R, e.x, e.y); }
       if (Ci.verFlujo) { ctx.fillStyle = colorFlujo(e.cs); diamante(ctx, R, e.x, e.y); } // C2: «Ver flujo»
     }
-    // ítems: de la entrada al centro y del centro a la salida (así doblan en las curvas); se descarta el carril entero
-    // si su casilla no se ve, y no se crean arreglos por ítem
-    const off = W.H * 16;
-    let nI = 0;
-    for (const c of carriles) {
-      const it = itemsDe(c);
-      if (!it || !it.length || c.pz.p === 'e' || !c.pts) continue;
-      if (!vis(c.px - 20, c.py - 16, 40, 34) || !W.fog[c.k]) continue;
-      const p = c.pts, alto = c.pz.p === 'x';
-      for (let i = 0; i < it.length; i++) {
-        const q = it[i][1], f = q < 0 ? 0 : q > 1 ? 1 : q;
-        let tx, ty;
-        if (f < 0.5) { tx = p[0] + (p[2] - p[0]) * f * 2; ty = p[1] + (p[3] - p[1]) * f * 2; }
-        else { tx = p[2] + (p[4] - p[2]) * (f - 0.5) * 2; ty = p[3] + (p[5] - p[3]) * (f - 0.5) * 2; }
-        const px = (tx - ty) * 16 + off, py = (tx + ty) * 8; // lo mismo que R.iso, sin crear un arreglo
-        if (nI >= bufX.length) { const nx = new Float32Array(bufX.length * 2), ny = new Float32Array(bufX.length * 2); nx.set(bufX); ny.set(bufY); bufX = nx; bufY = ny; }
-        bufX[nI] = Math.round(px); bufY[nI] = Math.round(py - (alto ? Math.max(0, 1 - q * 2) * D.CINTA.alto : 0)); bufR[nI] = it[i][0]; nI++;
-      }
+    ctx.imageSmoothingEnabled = suave;
+    for (let i = 0; i < n; i++) {
+      const e = vistas[i], c = e.cs[0], sc = e.cima;
+      if (e.p === 'e' || !c) continue; // lo del paso elevado, en Ci.elevados
+      if (e.p === 'k') { if (e.cs[1]) itemsCarril(ctx, Sp, e.cs[1], 'tunel'); cima(ctx, e, sc); itemsCarril(ctx, Sp, c, 'puente'); }
+      else if (sc) { itemsCarril(ctx, Sp, c, 'atras'); cima(ctx, e, sc); itemsCarril(ctx, Sp, c, 'delante'); }
+      else itemsCarril(ctx, Sp, c, e.p === 'x' ? 'baja' : '');
     }
-    pintarItems(ctx, Sp, nI);
+    ctx.imageSmoothingEnabled = false;
+    vistas.length = n;
   };
-  // todos los ítems en dos pasadas (el fondo oscuro y un trazo por recurso): con miles de ítems, dos fillRect y dos
-  // fillStyle por ítem eran casi la mitad del dibujo de la red
-  function pintarItems(ctx, Sp, nI) {
-    if (!nI) return;
-    ctx.fillStyle = 'rgba(20,14,10,0.9)'; ctx.beginPath();
-    for (let i = 0; i < nI; i++) ctx.rect(bufX[i] - 3, bufY[i] - 5, 6, 5);
-    ctx.fill();
-    const grupos = new Map();
-    for (let i = 0; i < nI; i++) { const g = grupos.get(bufR[i]); if (g) g.push(i); else grupos.set(bufR[i], [i]); }
-    for (const [r, idx] of grupos) {
-      ctx.fillStyle = COL[r] || (COL[r] = Sp.rgb(Sp.CARRY[r] || [200, 200, 200])); ctx.beginPath();
-      for (const i of idx) ctx.rect(bufX[i] - 2, bufY[i] - 4, 4, 3);
-      ctx.fill();
+  const vistas = [];
+  function cima(ctx, e, s) { ctx.drawImage(s.c, e.px - 16, e.py - s.oy, s.w, s.h); }
+  // Los paquetes de un carril. modo: '' plano; 'baja' la rampa de salida; 'puente'/'tunel' los dos de un cruce;
+  // 'atras'/'delante' los de un nodo que quedan detrás o delante de su máquina (los de adentro no se ven).
+  const pt = [0, 0];
+  function itemsCarril(ctx, Sp, c, modo) {
+    const it = itemsDe(c);
+    if (!it || !it.length) return;
+    const A = Sp.CINTA_ALTO, nodo = modo === 'atras' || modo === 'delante', off = W.H * 16;
+    for (let i = it.length - 1; i >= 0; i--) {
+      const q = U.clamp(it[i][1], 0, 1);
+      if (nodo) {
+        const m = Sp.nodoMedio + 0.06, dentro = Math.abs(q - 0.5) < m;
+        if (dentro) continue;
+        const l = q < 0.5 ? c.dE : c.dS; // el lado de la casilla en que está
+        if ((l >= 2) !== (modo === 'atras')) continue;
+      }
+      if (modo === 'tunel' && Math.abs(q - 0.5) < 0.3) continue;
+      Sp.cintaPunto(c.dE, c.dS, q, pt);
+      const tx = c.x + pt[0], ty = c.y + pt[1], h = modo === 'baja' ? A + (1 - q) * D.CINTA.alto : modo === 'puente' ? Sp.cruceAlto(q) : A;
+      item(ctx, Sp, it[i][0], (tx - ty) * 16 + off, (tx + ty) * 8 - h);
     }
-    bufR.length = 0;
   }
-  let bufX = new Float32Array(256), bufY = new Float32Array(256);
-  const bufR = [];
+  // Un paquete apoyado en (px, py) del mundo. Va al píxel de la pantalla, no al del mundo: a zoom 2 o 3 avanza parejo en
+  // vez de saltar de a 2 o 3 píxeles. Lejos (zoom < 1) es un cuadrito de su color: no se distingue y cuesta menos.
+  let suave = false, esc = 1, lejos = false;
+  function preparaItems(ctx, R) { esc = R.scale(); suave = esc < 2; lejos = R.cam.z < 1; }
+  const COL = {};
+  function item(ctx, Sp, r, px, py) {
+    if (lejos) {
+      ctx.fillStyle = 'rgba(20,14,10,0.9)'; ctx.fillRect(Math.round(px) - 3, Math.round(py) - 5, 6, 5);
+      ctx.fillStyle = COL[r] || (COL[r] = Sp.rgb(Sp.CARRY[r] || [200, 200, 200])); ctx.fillRect(Math.round(px) - 2, Math.round(py) - 4, 4, 3);
+      return;
+    }
+    const s = Sp.cintaItem(r);
+    ctx.drawImage(s.c, Math.round((px - s.ax) * esc) / esc, Math.round((py - s.ay) * esc) / esc, s.w, s.h);
+  }
   // «Ver flujo» (C2): gris vacía, verde corre con lugar, amarillo a tope (llena porque adelante se llevan menos, o casi al
   // máximo de su nivel: es normal), rojo solo lo que hay que arreglar: atascada o frenada por una pieza de menos nivel.
   Ci.verFlujo = false;
@@ -1057,12 +1090,6 @@
     const a = R.iso(x, y), b = R.iso(x + 1, y), c = R.iso(x + 1, y + 1), d = R.iso(x, y + 1);
     ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.closePath(); ctx.fill();
   }
-  const COL = {};
-  function item(ctx, Sp, r, px, py) {
-    const col = COL[r] || (COL[r] = Sp.rgb(Sp.CARRY[r] || [200, 200, 200])), x = Math.round(px), y = Math.round(py);
-    ctx.fillStyle = 'rgba(20,14,10,0.9)'; ctx.fillRect(x - 3, y - 5, 6, 5);
-    ctx.fillStyle = col; ctx.fillRect(x - 2, y - 4, 4, 3);
-  }
   // El tablero de los pasos elevados, como ítems ordenados por profundidad (con lo que viaja arriba).
   Ci.elevados = function (R, Sp, seen) {
     const st = S(), out = [];
@@ -1075,20 +1102,27 @@
       for (let i = 1; i < n; i++) {
         const x = x0 + DIRS[d][0] * i, y = y0 + DIRS[d][1] * i;
         if (!seen(x, y)) continue;
-        const spr = Sp.beltPuente(d % 2, c.pz.n), [px, py] = R.iso(x, y);
-        const lo = i - 0.5, hi = i === n - 1 ? n + 1 : i + 0.5, its = itemsDe(c).filter(([, q]) => q >= lo && q < hi);
-        out.push({ d: x + y + 0.9, k: 'puente', o: { k: c.k }, spr, x: Math.round(px - 16), y: Math.round(py - D.CINTA.alto), after: ctx2 => {
-          for (const [r, q] of its) { const tx = x0 + 0.5 + DIRS[d][0] * q, ty = y0 + 0.5 + DIRS[d][1] * q, [ix, iy] = R.iso(tx, ty); item(ctx2, Sp, r, ix, iy - D.CINTA.alto); }
-        } });
+        const spr = Sp.beltPuente(d, c.atasco ? 0 : fases[c.pz.n], c.pz.n), [px, py] = R.iso(x, y);
+        out.push({ d: x + y + 0.9, k: 'puente', o: { k: c.k }, spr, x: px - 16, y: py - spr.oy, after: ctx2 => itemsPaso(ctx2, Sp, c, x0, y0, i, i + 1) });
       }
       // lo que sube por la rampa de entrada
       const [px0, py0] = R.iso(x0, y0);
-      if (seen(x0, y0)) out.push({ d: x0 + y0 + 0.9, k: 'puente', o: { k: c.k }, spr: { c: vacio() }, x: px0, y: py0, after: ctx2 => {
-        for (const [r, q] of itemsDe(c)) { if (q >= 0.5) continue; const [ix, iy] = R.iso(x0 + 0.5 + DIRS[d][0] * q, y0 + 0.5 + DIRS[d][1] * q); item(ctx2, Sp, r, ix, iy - Math.max(0, q) * 2 * D.CINTA.alto); }
-      } });
+      if (seen(x0, y0)) out.push({ d: x0 + y0 + 0.9, k: 'puente', o: { k: c.k }, spr: { c: vacio() }, x: px0, y: py0, after: ctx2 => itemsPaso(ctx2, Sp, c, x0, y0, 0, 1) });
     }
     return out;
   };
+  // los paquetes de un paso elevado entre q0 y q1 (casillas desde el borde de su rampa de entrada)
+  function itemsPaso(ctx, Sp, c, x0, y0, q0, q1) {
+    const d = DIRS[c.pz.d], off = W.H * 16, it = itemsDe(c);
+    ctx.imageSmoothingEnabled = suave;
+    for (let i = it.length - 1; i >= 0; i--) {
+      const q = Math.max(0, it[i][1]);
+      if (q < q0 || (q >= q1 && !(q1 >= c.len && q <= c.len))) continue;
+      const tx = x0 + 0.5 + d[0] * (q - 0.5), ty = y0 + 0.5 + d[1] * (q - 0.5);
+      item(ctx, Sp, it[i][0], (tx - ty) * 16 + off, (tx + ty) * 8 - Sp.CINTA_ALTO - Math.min(1, q) * D.CINTA.alto);
+    }
+    ctx.imageSmoothingEnabled = false;
+  }
   // ---------- Cintas de los vecinos (pk-80, pedido del dueño: «que las cintas las pueda ver todo el mundo») ----------
   // Ci.foto() arma lo que va al servidor: cada pieza [k, p, d, n, x] (x: la entrada de una cinta, las bandas de un nodo
   // o el largo de un paso elevado) y aparte lo que corre por cada una (`cf`, un carácter por pieza: el recurso en base
@@ -1126,44 +1160,49 @@
       const [k, p, d, n, xx] = r;
       if (!(k >= 0 && k < W.W * W.H) || !PZ_OK[p]) continue;
       const [x, y] = xyOf(k);
-      a.piezas.push({ k, x, y, p, d: d & 3, n: U.clamp(n | 0, 1, 5), xx: xx | 0, spr: [null, null, null, null] });
+      a.piezas.push({ k, x, y, p, d: d & 3, n: U.clamp(n | 0, 1, 5), xx: xx | 0, spr: [] });
     }
+    a.piezas.forEach((pz, i) => { pz.i = i; }); // su lugar en `cf`; se dibujan de atrás hacia adelante
+    a.piezas.sort((p, q) => p.x + p.y - q.x - q.y);
   };
   Ci.quitarAjenas = slot => { delete AJ[slot]; };
   function sprAjena(pz, f, Sp) {
-    if (pz.p === 'k') return Sp.beltCruce(pz.d % 2, f, pz.n);
+    if (pz.p === 'k') return Sp.beltCruce(pz.d, f, pz.n);
     if (NODO[pz.p]) return Sp.beltNodo(pz.p, pz.xx || 1 << pz.d, pz.d, f, pz.n);
-    if (pz.p === 'e' || pz.p === 'x') return Sp.beltRampa(Ci.NOM_DIR[pz.d], pz.p === 'e', f, pz.n);
-    return Sp.belt(Ci.NOM_DIR[OPP(pz.xx & 3)], Ci.NOM_DIR[pz.d], f, pz.n);
+    if (pz.p === 'e' || pz.p === 'x') return Sp.beltRampa(pz.d, pz.p === 'e', f, pz.n);
+    return Sp.belt(OPP(pz.xx & 3), pz.d, f, pz.n);
   }
-  function dibujarAjenas(ctx, vis, R, Sp) {
-    const ahora = performance.now(), fase = Math.floor(ahora / 110) % 4, off = W.H * 16;
-    let nI = 0;
+  function dibujarAjenas(ctx, vis, R, Sp, ahora) {
+    const off = W.H * 16;
+    ctx.imageSmoothingEnabled = suave;
     for (const slot in AJ) {
-      const a = AJ[slot], mueve = a.online;
-      a.piezas.forEach((pz, i) => {
-        if (!W.fog[pz.k]) return;
+      const a = AJ[slot], mueve = a.online, ver = [];
+      for (const pz of a.piezas) {
+        if (!W.fog[pz.k]) continue;
         if (pz.px === undefined) { const q = R.iso(pz.x, pz.y); pz.px = q[0]; pz.py = q[1]; }
-        if (!vis(pz.px - 16, pz.py - 8, 32, 26)) return;
-        const f = mueve ? fase : 0, spr = pz.spr[f] || (pz.spr[f] = sprAjena(pz, f, Sp));
-        ctx.drawImage(spr.c, pz.px - 16, pz.py - (spr.oy || 0));
+        if (!vis(pz.px - 18, pz.py - 16, 36, 34)) continue;
+        const f = mueve ? fases[pz.n] : 0, spr = pz.spr[f] || (pz.spr[f] = sprAjena(pz, f, Sp));
+        ctx.drawImage(spr.c, pz.px - 16, pz.py - spr.oy, spr.w, spr.h);
+        pz.cima = spr.cima; ver.push(pz);
+      }
+      for (const pz of ver) {
+        if (pz.cima) cima(ctx, pz, pz.cima);
         // lo que corre: dos paquetes por casilla a la velocidad de su nivel (solo con el dueño conectado)
-        const ch = mueve ? a.cf[i] : '.';
-        if (!ch || ch === '.' || pz.p === 'e') return;
+        const ch = mueve ? a.cf[pz.i] : '.';
+        if (!ch || ch === '.' || pz.p === 'e') continue;
         const r = D.RES_ORDER[parseInt(ch, 36)];
-        if (!r) return;
-        const inD = pz.p === 'c' ? pz.xx & 3 : pz.d, v = Math.min(2, NIV(pz.n).rate * JUNTOS), alto = pz.p === 'x';
-        for (let j = 0; j < 2; j++) {
+        if (!r) continue;
+        const ent = pz.p === 'c' ? OPP(pz.xx & 3) : OPP(pz.d), v = Math.min(2, NIV(pz.n).rate * JUNTOS);
+        for (let j = 1; j >= 0; j--) {
           const q = ((ahora / 1000) * v + j * 0.5 + (pz.k % 7) * 0.13) % 1;
-          let tx, ty;
-          if (q < 0.5) { tx = pz.x + 0.5 - DIRS[inD][0] * (0.5 - q); ty = pz.y + 0.5 - DIRS[inD][1] * (0.5 - q); }
-          else { tx = pz.x + 0.5 + DIRS[pz.d][0] * (q - 0.5); ty = pz.y + 0.5 + DIRS[pz.d][1] * (q - 0.5); }
-          if (nI >= bufX.length) { const nx = new Float32Array(bufX.length * 2), ny = new Float32Array(bufX.length * 2); nx.set(bufX); ny.set(bufY); bufX = nx; bufY = ny; }
-          bufX[nI] = Math.round((tx - ty) * 16 + off); bufY[nI] = Math.round((tx + ty) * 8 - (alto ? Math.max(0, 1 - q * 2) * D.CINTA.alto : 0)); bufR[nI] = r; nI++;
+          if (NODO[pz.p] && Math.abs(q - 0.5) < Sp.nodoMedio + 0.06) continue;
+          Sp.cintaPunto(ent, pz.d, q, pt);
+          const tx = pz.x + pt[0], ty = pz.y + pt[1], h = pz.p === 'x' ? Sp.CINTA_ALTO + (1 - q) * D.CINTA.alto : pz.p === 'k' ? Sp.cruceAlto(q) : Sp.CINTA_ALTO;
+          item(ctx, Sp, r, (tx - ty) * 16 + off, (tx + ty) * 8 - h);
         }
-      });
+      }
     }
-    pintarItems(ctx, Sp, nI);
+    ctx.imageSmoothingEnabled = false;
   }
   // los tableros de los pasos elevados ajenos (ordenados por profundidad como los tuyos)
   function elevadosAjenos(R, Sp, seen, out) {
@@ -1173,8 +1212,8 @@
       for (let i = 1; i < n; i++) {
         const x = pz.x + DIRS[pz.d][0] * i, y = pz.y + DIRS[pz.d][1] * i;
         if (!seen(x, y)) continue;
-        const spr = Sp.beltPuente(pz.d % 2, pz.n), [px, py] = R.iso(x, y);
-        out.push({ d: x + y + 0.9, k: 'puente', o: { ajena: +slot }, spr, x: Math.round(px - 16), y: Math.round(py - D.CINTA.alto) });
+        const spr = Sp.beltPuente(pz.d, AJ[slot].online ? fases[pz.n] : 0, pz.n), [px, py] = R.iso(x, y);
+        out.push({ d: x + y + 0.9, k: 'puente', o: { ajena: +slot }, spr, x: px - 16, y: py - spr.oy });
       }
     }
   }

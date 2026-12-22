@@ -136,6 +136,9 @@ This file keeps only the rules and traps, in a few lines under their topic. A de
 ## Villagers, buildings and the map
 
 - **Buildings build themselves** (`G.updateBuildings`); placing is from Construir (key C).
+- **Drawings that move** (`pk-99`): in a `BDRAW` entry (or Pase skin) use `p.f`/`p.gira` (frame) and `p.on` (workshop
+  working); `S.cuadro` caches the frames. Never `Math.random`/`performance.now` in a drawing. Belts are drawn in
+  `sprites-cintas.js`; wind, falling trees, clouds and birds in `ambiente.js`, all off with `PK.menosMov`.
 - **Touch placing** (`pk-49`, `input.js`): the ghost appears at once in the free spot nearest the middle of the
   visible map (`areaLibre`: without topbar, panel, menu or the guide's dialog); a drag that starts on it moves it
   (`rectFantasma`, auto-pan near the edges), elsewhere pans; tapping elsewhere moves it, tapping it builds. ✓ ✕ ⟳
@@ -212,6 +215,7 @@ These parts were moved to `CLAUDE-DETALLE.md` next to this file to keep the cont
 - Plan «Hacha y Pico» (`PLAN-HACHA-Y-PICO.md`)
 - Reasons to come back (`pk-88`, owner: «que los motive a volver… visualmente at…
 - Buildings that look like their name, and Pase skins that change the building (…
+- Things that move: animated buildings, belts, wind (`pk-99`)
 - Espejo de edificios (`pk-91`, owner: «rotar estructuras… solo dos posiciones……
 - Players' reports, Dec 1 (`pk-92`)
 - The open sea from Era IX (`pk-93`, owner: «que ya en la era 9 sea posible empe…
