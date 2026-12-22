@@ -126,11 +126,11 @@ Solo Club games (read `juegos/club/CLAUDE.md` too):
 | Frontera Batalla | `docs/claude/juegos/frontera.md` |
 | Tulones (hot-seat) | `juegos/club/tulones/CLAUDE.md` |
 | Pokelike (roguelike Pokémon, en construcción) | `juegos/club/pokelike/CLAUDE.md` |
-| PRO DEFENDER (tower defense, reinos, rondas, monedas por ronda, segunda, tercera y cuarta era, pactos, eventos, eventos de titanes, poder del reino, héroes a elección, mundos vivos) | `juegos/club/prodefender/CLAUDE.md` |
+| PRO DEFENDER (tower defense, reinos, monedas por ronda, segunda, tercera y cuarta era, pactos, eventos, eventos de titanes, poder del reino, héroes a elección, mundos vivos) | `juegos/club/prodefender/CLAUDE.md` |
 | PRO PACMAN (pacman, laberinto, fantasmas, racha, turbo, pulso) | `juegos/club/propac/CLAUDE.md` |
-| FILO (espada y carreras, Nimbo, estilo Ghostrunner; en construcción) | `juegos/club/filo/CLAUDE.md` |
+| FILO (espada, Nimbo; en obra) | `juegos/club/filo/CLAUDE.md` |
 | Snake Club 3D (id `snaketd`: saltos, islas, Locura) | `juegos/club/snaketd/CLAUDE.md` |
-| Ajedrez Club (ajedrez solo, contra bots, 4 dificultades, puzles de mate, estrellas) | `juegos/club/ajedrez/CLAUDE.md` |
+| Ajedrez Club (ajedrez solo, contra bots, puzles de mate) | `juegos/club/ajedrez/CLAUDE.md` |
 
 Snake and Gato have no doc yet; read their code.
 

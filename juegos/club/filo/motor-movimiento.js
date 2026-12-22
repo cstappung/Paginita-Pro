@@ -30,6 +30,7 @@
     lento: 0.22, lentoMax: 0.9, lentoCarga: 0.6, lentoAcel: 2.6,
     // cuerpo
     r: 0.36, alto: 1.75, bajo: 0.8, escalon: 0.46, trepa: 1.35, trepaV: 7.2, roza: 0.22,
+    zancada: 2.8,                              // metros entre pisada y pisada
   };
 
   // ---- seno de tabla: serie de Taylor en el primer octavo, el resto por simetría
@@ -91,6 +92,7 @@
     e.coy = 0; e.coyMuro = false; e.buf = 0;
     e.dash = 0; e.dashC = 0; e.dashAire = true; e.dashV = 0; e.dx = e.dy = e.dz = 0;
     e.lento = 0; e.lentoQ = tope(e); e.impBuf = 0;
+    e.zanc = 0; e.pie = 1;                     // avance de la zancada (0–1) y pie que toca
     e.trepa = 0; e.trepY = 0; e.tvx = e.tvz = 0;
     e.antSalta = e.antImpulso = e.reloj > 0;    // al revivir, lo que ya venía apretado no cuenta
     e.giro = e.giro | 0; e.alza = e.alza | 0;
@@ -365,6 +367,14 @@
       if (e.desl && !antes) e.desl = false;
       if (!e.muro && e.dash <= 0 && e.sepa <= 0 && e.trepa <= 0 && !en.desliza && largo(ax, az) > 0.1) pegaMuro(e, en, wx, wz);
     }
+    pisa(e, dt);
+  }
+  // Pisadas: mandan el sonido y el balanceo de la cámara, siempre a la par.
+  function pisa(e, dt) {
+    if (!(e.muro || (e.suelo && !e.desl))) { e.zanc = 0.5; return; }
+    const v = largo(e.vx, e.vz); if (v < 1) return;
+    e.zanc += v * dt / K.zancada;
+    if (e.zanc >= 1) { e.zanc -= 1; e.pie = -e.pie; e.ev.push(['pie', e.pie]); }
   }
   function acerca(e, tx, tz, a) {
     const dx = tx - e.vx, dz = tz - e.vz, m = largo(dx, dz);
