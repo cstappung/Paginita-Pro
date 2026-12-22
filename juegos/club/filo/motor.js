@@ -1,0 +1,109 @@
+/* Motor de FILO: coordina el paso, los puntos, la muerte y la meta.
+   Puro: sin DOM, sin azar, sin reloj. Lo usan la pantalla y el verificador
+   antitrampas, así que la misma entrada tiene que dar el mismo resultado en
+   cualquier navegador: aquí y en motor-*.js están prohibidos Math.sin, cos,
+   tan, atan2, hypot, pow, exp, log y random (lo revisa tests/filo.test.cjs).
+   Correr y saltar están en motor-movimiento.js; la espada y los enemigos, en
+   motor-combate.js. El contrato entre los tres está en CLAUDE.md. */
+(function (raiz, f) {
+  if (typeof module === 'object' && module.exports) module.exports = f(require('./motor-movimiento.js'), require('./motor-combate.js'));
+  else raiz.FiloMotor = f(raiz.FiloMovimiento, raiz.FiloCombate);
+})(typeof self !== 'undefined' ? self : this, function (mov, comb) {
+  'use strict';
+  /* Sube cuando cambia el resultado de una carrera ya grabada. */
+  const VERSION = 1;
+  const PASOS_S = 120, DT = 1 / PASOS_S;
+  const MUERTE = 38;        // pasos entre morir y volver a correr (0,32 s)
+  const FRENO = 0.08;       // cuánto corre el mundo durante est.congela
+
+  // ---------- entrada ----------
+  const BOTONES = ['salta', 'desliza', 'impulso', 'tajo', 'poder'];
+  const eje = v => { v = Math.round((+v || 0) * 8); return v > 8 ? 8 : v < -8 ? -8 : v; };
+  /* Deja la entrada en los valores que se pueden grabar. La pantalla y la
+     repetición pasan por aquí: el motor nunca ve otra cosa. */
+  function limpia(e) {
+    let al = Math.round(+e.alza || 0); al = al > 1010 ? 1010 : al < -1010 ? -1010 : al;
+    return { ax: eje(e.ax) / 8, az: eje(e.az) / 8, giro: Math.round(+e.giro || 0) & 4095, alza: al,
+      salta: !!e.salta, desliza: !!e.desliza, impulso: !!e.impulso, tajo: !!e.tajo, poder: !!e.poder };
+  }
+  const quieta = e => !e.ax && !e.az && !e.salta && !e.desliza && !e.impulso && !e.tajo && !e.poder;
+
+  // ---------- partida ----------
+  function crea(trazado, opciones) {
+    const est = { trazado, cajas: trazado.cajas, op: opciones || {}, ev: [],
+      pasos: 0, reloj: 0, t: 0, partio: false, fin: 0, punto: -1, muertes: 0, muerto: 0, herida: '', congela: 0 };
+    nace(est); comb.inicia(est, trazado);
+    return est;
+  }
+  function nace(est) {
+    const p = est.punto < 0 ? est.trazado.inicio : est.trazado.puntos[est.punto];
+    est.x = est.xa = p.x; est.y = est.ya = p.y; est.z = est.za = p.z;
+    est.giro = (p.giro || 0) & 4095; est.alza = 0;
+    est.muerto = 0; est.herida = ''; est.congela = 0;
+    mov.inicia(est);
+  }
+  /* Vuelve al último punto de control. */
+  function revive(est) { nace(est); comb.revive(est); est.ev.push(['revive']); }
+
+  function paso(est, entrada) {
+    est.ev.length = 0;
+    est.xa = est.x; est.ya = est.y; est.za = est.z;
+    if (est.fin) return est;
+    const e = limpia(entrada);
+    // El reloj parte con la primera tecla: mirar antes de salir no cuesta tiempo.
+    if (!est.partio) { if (quieta(e)) { est.giro = e.giro; est.alza = e.alza; return est; } est.partio = true; }
+    est.pasos++; est.reloj++; est.t = est.reloj / PASOS_S;
+    if (est.muerto) { if (--est.muerto === 0) revive(est); return est; }
+    est.giro = e.giro; est.alza = e.alza;
+    let dt = mov.escala(est, e);
+    if (est.congela > 0) { est.congela--; dt *= FRENO; }
+    mov.mueve(est, e, dt);
+    comb.combate(est, e, dt);
+    if (est.y < est.trazado.fondo) est.herida = 'caida';
+    if (est.herida) {
+      const c = est.herida; est.herida = '';
+      if (!est.op.inmune || c === 'caida') { est.muerto = MUERTE; est.muertes++; est.ev.push(['muere', c]); return est; }
+    }
+    puntos(est);
+    return est;
+  }
+
+  function puntos(est) {
+    const T = est.trazado;
+    if (est.suelo) for (let i = T.puntos.length - 1; i > est.punto; i--) {
+      const p = T.puntos[i], x = est.x - p.x, z = est.z - p.z, y = est.y - p.y;
+      if (x * x + z * z < p.r * p.r && y > -1 && y < 2) {
+        est.punto = i;
+        comb.guarda(est);
+        est.ev.push(['punto', i]);
+        break;
+      }
+    }
+    const m = T.meta;
+    if (est.x > m.x0 && est.x < m.x1 && est.z > m.z0 && est.z < m.z1 && est.y > m.y0 - 0.1 && est.y < m.y1) {
+      if (m.limpia && est.malos.some(q => q.vivo)) return;
+      est.fin = est.t; est.ev.push(['fin', est.t]);
+    }
+  }
+  /* El tiempo oficial, en milisegundos enteros. */
+  const tiempo = est => Math.round(est.reloj * 1000 / PASOS_S);
+
+  // ---------- formato del nivel ----------
+  /* Lista de errores de un trazado; vacía si está bien. */
+  function revisa(T) {
+    const mal = [], num = (o, ks, q) => { for (const k of ks) if (!o || !Number.isFinite(o[k])) mal.push(q + ': falta ' + k); };
+    if (!/^[a-z]+[0-9]*$/.test(T.id || '')) mal.push('id');
+    if (!T.nombre) mal.push('nombre');
+    if (!Number.isFinite(T.fondo)) mal.push('fondo');
+    (T.cajas || []).forEach((c, i) => { for (let k = 0; k < 3; k++) if (!(c[k] < c[k + 3])) mal.push('caja ' + i + ': esquinas al revés'); });
+    if (!T.cajas || !T.cajas.length) mal.push('sin cajas');
+    num(T.inicio, ['x', 'y', 'z', 'giro'], 'inicio');
+    (T.puntos || (mal.push('puntos'), [])).forEach((p, i) => num(p, ['x', 'y', 'z', 'r', 'giro'], 'punto ' + i));
+    (T.malos || (mal.push('malos'), [])).forEach((m, i) => { num(m, ['x', 'y', 'z', 'giro'], 'malo ' + i); if (!m.tipo) mal.push('malo ' + i + ': tipo'); });
+    num(T.meta, ['x0', 'y0', 'z0', 'x1', 'y1', 'z1'], 'meta');
+    const md = T.medallas; if (!Array.isArray(md) || md.length !== 3 || !(md[0] < md[1] && md[1] < md[2])) mal.push('medallas: [oro, plata, bronce] en segundos, de menor a mayor');
+    return mal;
+  }
+
+  return Object.freeze({ VERSION, PASOS_S, DT, K: mov.K, seno: mov.seno, coseno: mov.coseno, BOTONES, limpia, crea, paso, revive, tiempo, revisa });
+});

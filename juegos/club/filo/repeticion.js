@@ -7,6 +7,9 @@
    Puro y UMD: lo usan la pantalla (`src/filo/carrera.js`), el verificador
    (`src/juegos/solo/verifica/filo.js`) y los tests.
 
+   `limpia` da lo mismo que `motor.limpia` (lo comprueba filo-pagina.test.cjs),
+   con una diferencia: la mirada cambia solo en los pasos pares.
+
    Regla de oro: al motor se le pasa SIEMPRE lo que devuelve `limpia` (o la
    grabadora), nunca lo que leyó el control. Es lo que cabe en la prueba. */
 (function (raiz, fabrica) {
@@ -19,7 +22,7 @@
      (unos 230 por segundo jugando con mouse). Una primera pasada con muchas
      caídas cabe; más que eso no es una marca. */
   const MAX_PASOS = 13 * 60 * PASOS_SEG;
-  const VUELTA = 4096, ALZA = 1024;      // ángulos enteros: una vuelta, y un cuarto para arriba o abajo
+  const VUELTA = 4096, ALZA = 1010;      // los topes de motor.limpia: una vuelta, y casi un cuarto arriba o abajo
   const BOTONES = ['salta', 'desliza', 'impulso', 'tajo', 'poder'];
   const LETRAS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
   const VALOR = new Int8Array(128).fill(-1);
@@ -119,7 +122,7 @@
 
   /* Vuelve a correr `n` pasos. `cada(est, i, entrada)` mira cada paso (y puede
      devolver `false` para cortar). Devuelve `{est, fin, error}`: `fin` es
-     cuántos pasos llevaba la carrera al llegar a la meta (0 si no llegó). */
+     en qué paso de la grabación llegó a la meta (0 si no llegó). */
   function rehace(motor, trazado, opciones, texto, n, cada) {
     const L = lee(texto), est = motor.crea(trazado, opciones || {});
     let fin = 0;
@@ -127,7 +130,7 @@
       const e = L.paso();
       if (L.error) return { est, fin, error: L.error };
       motor.paso(est, e);
-      if (!fin && est.ev.some(v => v[0] === 'fin')) fin = i + 1;
+      if (est.fin) fin = i + 1;
       if (cada && cada(est, i, e) === false) break;
       if (fin) break;
     }

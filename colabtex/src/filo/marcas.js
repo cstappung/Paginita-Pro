@@ -12,17 +12,20 @@ const lee = k => { try { return JSON.parse(localStorage.getItem(clave(k)) || "nu
 const guarda = (k, v) => { try { localStorage.setItem(clave(k), JSON.stringify(v)); return true; } catch (e) { return false; } };
 const msBueno = v => Number.isSafeInteger(v) && v > 0 && v < 36e5;
 
-export function creaMarcas() {
+/* Una sola para todo el juego: la usan el menú, la carrera y la silueta. */
+let unica = null;
+export const marcas = () => unica || (unica = creaMarcas());
+
+function creaMarcas() {
   let m = limpia(lee("filo.marcas"));
   const oyentes = new Set();
   const avisa = () => { for (const f of oyentes) f(); };
 
   function limpia(v) {
     const r = {};
-    for (const n of NIVELES_FILO) {
-      const x = v && v[n.id];
-      if (!x || typeof x !== "object") continue;
-      r[n.id] = { ms: msBueno(x.ms) ? x.ms : 0, p: Array.isArray(x.p) ? x.p.filter(msBueno).slice(0, 40) : [], hecho: !!x.hecho || msBueno(x.ms) };
+    for (const [id, x] of Object.entries(v || {})) {
+      if (!/^[a-z]+[0-9]*$/.test(id) || !x || typeof x !== "object") continue;
+      r[id] = { ms: msBueno(x.ms) ? x.ms : 0, p: Array.isArray(x.p) ? x.p.filter(msBueno).slice(0, 40) : [], hecho: !!x.hecho || msBueno(x.ms) };
     }
     return r;
   }
@@ -57,7 +60,7 @@ export function creaMarcas() {
   return {
     de: id => m[id] || { ms: 0, p: [], hecho: false },
     /* El primero siempre; los demás, al terminar el anterior (en cualquier modo). */
-    abierto(id) { const i = NIVELES_FILO.findIndex(n => n.id === id); return i === 0 || (i > 0 && !!(m[NIVELES_FILO[i - 1].id] || {}).hecho); },
+    abierto(id) { const i = NIVELES_FILO.findIndex(n => n.id === id); return i <= 0 || !!(m[NIVELES_FILO[i - 1].id] || {}).hecho; },
     /* Anota una llegada. Devuelve {record, antes}. */
     anota(id, ms, puntos, tranquilo) {
       const x = m[id] || (m[id] = { ms: 0, p: [], hecho: false }), antes = x.ms;

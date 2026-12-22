@@ -1,62 +1,63 @@
-/* La carrera contra el reloj de FILO: graba la entrada, lleva el tiempo
-   oficial y, al llegar a la meta, manda el resultado con su prueba.
+/* La carrera contra el reloj de FILO: graba la entrada, lleva los relojes y,
+   al llegar a la meta, manda el resultado con su prueba.
 
-   `main.js` la usa así, en cada paso del motor:
+   `main.js` la usa en cada paso del motor:
 
-       const e = carrera.paso(control.lee());   // limpia y graba
-       motor.paso(est, e);                      // SIEMPRE con lo que devuelve
+       motor.paso(est, carrera.paso(control.lee()));   // SIEMPRE con lo que devuelve
+       for (const ev of est.ev) carrera.evento(ev, est);
 
-   El tiempo oficial son los pasos desde `reinicia()` hasta el suceso `fin`,
-   divididos por 120: es lo mismo que cuenta el verificador. Morir no lo
-   detiene; pausar sí. */
+   El tiempo oficial es el del motor (`motor.tiempo(est)`), que parte con la
+   primera tecla. La grabación parte en ese mismo paso: mirar antes de salir
+   no se graba, porque no cambia nada de la carrera. */
+import motor from "../../../juegos/club/filo/motor.js";
 import R from "../../../juegos/club/filo/repeticion.js";
 import { categoriaFilo, medallaFilo, nivelFilo } from "../juegos/solo/filo-niveles.js";
+import { marcas } from "./marcas.js";
 
 /* Lo que cabe en una prueba (verifica.js: PRUEBA_MAX), con aire. */
 const TEXTO_MAX = 198000;
+const quieta = e => !e.ax && !e.az && !R.BOTONES.some(b => e[b]);
 
-export function crea({ nivel, version, opciones, tranquilo, marcas, cuenta }) {
-  const id = typeof nivel === "string" ? nivel : nivel.id, g = R.graba();
-  const club = typeof window !== "undefined" ? window.Club : null;
-  const de = cuenta || (typeof location !== "undefined" && new URLSearchParams(location.search).get("cuenta")) || "local";
+export function crea({ nivel, opciones }) {
+  const g = R.graba(), info = nivelFilo(nivel), club = typeof window !== "undefined" ? window.Club : null;
+  const cuenta = (typeof location !== "undefined" && new URLSearchParams(location.search).get("cuenta")) || "local";
   const o = opciones && opciones.poder ? { poder: opciones.poder } : {};
-  let puntos = [], cortes = 0, muertes = 0, devueltas = 0, cerrada = false;
-  let t0 = 0, a = 0, w = 0, pa = 0, pw = 0, corre = false;   // relojes: desde el inicio, y lo jugado sin pausas en cada uno
-  const ahora = () => performance.now();
-  const suma = () => { if (corre) { const x = ahora(), y = Date.now(); a += x - pa; w += y - pw; pa = x; pw = y; } };
+  let puntos, cortes, devueltas, partio, cerrada, t0, a, w, pa, pw, corre = false;   // a y w: lo jugado sin pausas en cada reloj
+  const suma = () => { if (corre) { const x = performance.now(), y = Date.now(); a += x - pa; w += y - pw; pa = x; pw = y; } };
+  const parte = () => { a = w = 0; t0 = Date.now(); pa = performance.now(); pw = t0; };
+  const reinicia = () => { g.reinicia(); puntos = []; cortes = devueltas = 0; partio = cerrada = false; parte(); corre = true; };
+  const arma = () => { const n = g.n, j = g.texto(); return { v: motor.VERSION, l: nivel, o, u: cuenta, n, j, k: R.sello(cuenta, nivel, n, j), r: Date.now() - t0, a: Math.round(a), w: Math.round(w) }; };
+  reinicia();
 
   return {
-    get pasos() { return g.n; },
-    get ms() { return R.msDe(g.n); },
-    get datos() { return { puntos, cortes, muertes, devueltas }; },
-    reinicia() {
-      g.reinicia(); puntos = []; cortes = muertes = devueltas = 0; cerrada = false;
-      a = w = 0; t0 = Date.now(); pa = ahora(); pw = Date.now(); corre = true;
+    reinicia,
+    pausa(si) { if (si) { suma(); corre = false; } else if (!corre) { pa = performance.now(); pw = Date.now(); corre = true; } },
+    paso(e) {
+      if (!partio) { if (quieta(motor.limpia(e))) return motor.limpia(e); partio = true; parte(); }
+      return g.paso(e);
     },
-    pausa(si) { if (si) { suma(); corre = false; } else if (!corre) { pa = ahora(); pw = Date.now(); corre = true; } },
-    paso: e => g.paso(e),
     /* Los sucesos del paso, para el resumen y los tiempos parciales. */
-    evento(ev) {
+    evento(ev, est) {
       if (ev[0] === "corta") cortes++;
-      else if (ev[0] === "muere") muertes++;
       else if (ev[0] === "devuelve") devueltas++;
-      else if (ev[0] === "punto") puntos.push(R.msDe(g.n));
+      else if (ev[0] === "punto") puntos.push(motor.tiempo(est));
     },
-    /* En el paso del suceso `fin`. Manda el resultado (si corresponde) y
-       devuelve lo que muestra la pantalla de llegada. */
-    fin() {
+    /* En el paso del suceso `fin`. Manda el resultado, si corresponde, y
+       devuelve lo que muestra la pantalla de llegada. No compiten el modo
+       tranquilo, las pruebas de desarrollo (`inmune`) ni una carrera tan larga
+       que su grabación no cabe; igual abren el nivel siguiente. */
+    fin(est) {
       if (cerrada) return null;
       cerrada = true; suma(); corre = false;
-      const n = g.n, ms = R.msDe(n), j = g.texto(), larga = n > R.MAX_PASOS || j.length > TEXTO_MAX;
-      const m = marcas ? marcas.anota(id, ms, puntos, tranquilo || larga) : { record: false, antes: 0 };
-      const v = version, prueba = { v, l: id, o, u: de, n, j, k: R.sello(de, id, n, j), r: Date.now() - t0, a: Math.round(a), w: Math.round(w) };
-      if (!tranquilo && !larga) {
-        if (m.record && marcas) marcas.guardaGrabacion(id, { v, l: id, o, n, ms, j });
-        if (club && club.result) club.result({ categoria: categoriaFilo(id), puntos: 1, tiempo: ms }, prueba);
-      }
-      return { nivel: nivelFilo(id), ms, medalla: tranquilo ? "" : medallaFilo(id, ms), record: m.record, antes: m.antes,
-        cortes, muertes, devueltas, puntos, tranquilo: !!tranquilo, larga };
+      const ms = motor.tiempo(est), prueba = arma(), larga = prueba.n > R.MAX_PASOS || prueba.j.length > TEXTO_MAX;
+      const tranquilo = !!est.op.tranquilo, compite = !tranquilo && !larga && !est.op.inmune;
+      const m = est.op.inmune ? { record: false, antes: 0 } : marcas().anota(nivel, ms, puntos, !compite);
+      if (compite && m.record) marcas().guardaGrabacion(nivel, { v: prueba.v, l: nivel, o, n: prueba.n, ms, j: prueba.j });
+      if (compite && info && club && club.result) club.result({ categoria: categoriaFilo(nivel), puntos: 1, tiempo: ms }, prueba);
+      return { ms, medalla: compite ? medallaFilo(nivel, ms) : "", record: m.record, antes: m.antes,
+        cortes, devueltas, muertes: est.muertes, puntos: puntos.slice(), tranquilo, larga };
     },
-    prueba() { const n = g.n, j = g.texto(); return { v: version, l: id, o, u: de, n, j, k: R.sello(de, id, n, j), r: Date.now() - t0, a: Math.round(a), w: Math.round(w) }; }
+    /* Para los tests y para mirar una carrera a medias. */
+    prueba: arma
   };
 }

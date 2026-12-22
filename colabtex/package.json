@@ -21,7 +21,12 @@
     "start": "node server/static.js",
     "build:rules-test": "esbuild test-rules.mjs --bundle --platform=node --format=esm --packages=external --outfile=.rules-run.mjs",
     "build:walkout": "esbuild src/prodrop/walkout3d.js --bundle --minify --format=esm --target=es2020 --legal-comments=none --outfile=../juegos/prodrop/walkout3d.js",
+<<<<<<< HEAD
     "build:casino": "esbuild src/casino3d/indice.js --bundle --minify --format=esm --target=es2020 --legal-comments=none --outfile=../juegos/casino/casino3d.js",
+=======
+    "build:filo": "esbuild src/filo/main.js --bundle --minify --format=esm --target=es2022 --legal-comments=none --outfile=../juegos/club/filo/filo.js",
+    "test:filo": "node --test tests/filo*.test.cjs",
+>>>>>>> 0eeb3e11cdc0af6c9af54413092f7a19fa3913df
     "build:rock": "esbuild ../juegos/hero/js/rock/trabajador.js --bundle --minify --format=esm --target=es2022 --legal-comments=none --outfile=../juegos/hero/rock-trabajador.js",
     "build:mascotas": "esbuild src/mascotas/main.tsx --bundle --minify --format=iife --target=es2020 --jsx=automatic --legal-comments=none --define:import.meta.env.DEV=false --define:import.meta.env.PROD=true --define:import.meta.env.VITE_DEMO=false --define:import.meta.env.BASE_URL='\"./\"' --define:process.env.NODE_ENV='\"production\"' --outfile=../juegos/mascotas/app.js"
   },

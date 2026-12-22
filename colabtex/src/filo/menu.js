@@ -4,14 +4,14 @@
    No sabe nada del motor ni de la escena. Pide las cosas por
    `ctx.accion(que, valor)`:
 
-     'juega' (id del nivel) · 'sigue' · 'reinicia' · 'pausa' · 'portada' ·
-     'nivel' (se eligió otro en la portada) · 'ajuste' ({clave: valor})
+     'juega' (id del nivel) · 'sigue' · 'reinicia' · 'portada' ·
+     'ajuste' ({clave: valor})
 
    y `main.js` contesta mostrando la pantalla que toque. Los colores dicen lo
    mismo que en la ciudad: ámbar, desde donde se salta (la acción principal);
    cian, donde se cae (tu marca, la llegada); magenta, Centella y el peligro. */
-import { NIVELES_FILO, MEDALLAS_FILO, categoriaFilo, medallaFilo, nivelFilo, relojFilo } from "../juegos/solo/filo-niveles.js";
-import { creaMarcas } from "./marcas.js";
+import { MEDALLAS_FILO, categoriaFilo, nivelFilo, relojFilo } from "../juegos/solo/filo-niveles.js";
+import { marcas as lasMarcas } from "./marcas.js";
 
 const NOMBRE_MEDALLA = { oro: "Oro", plata: "Plata", bronce: "Bronce" };
 const CONSEJOS = [
@@ -29,19 +29,25 @@ const CONTROLES = [
   ["Deslizarte", "C", "B", "Desliza hacia abajo"],
   ["Cortar", "Clic", "Gatillo derecho", "Toca"],
   ["Impulso", "Clic derecho", "Gatillo izquierdo", "Mantén y suelta"],
-  ["Poder", "E", "Y", "Botón del poder"],
+  ["Poder", "Q", "Y", "Botón del poder"],
   ["Volver a empezar", "R", "Arriba en la cruceta", "Pausa y «De nuevo»"]
 ];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const moneda = (m, texto) => `<span class="fi-med ${m || "no"}"${texto ? "" : ' aria-hidden="true"'}><i></i>${texto ? `<span>${texto}</span>` : ""}</span>`;
 
 export function crea(ctx) {
-  const host = ctx.host || document.getElementById("filo") || document.body;
-  const marcas = ctx.marcas || (ctx.marcas = creaMarcas());
+  const host = ctx.caja, marcas = lasMarcas();
+  /* Los niveles que se ofrecen, con lo que de ellos sabe el sitio. Uno que
+     todavía no está en filo-niveles.js (o el de prueba, si es el único) se
+     muestra igual, con las medallas de su trazado. */
+  const ofrece = ctx.niveles.filter(n => !n.oculto), NIVELES = (ofrece.length ? ofrece : ctx.niveles).map((t, i) => nivelFilo(t.id) ||
+    { id: t.id, n: i + 1, sector: "Los Techos", nombre: t.nombre, medallas: { oro: t.medallas[0] * 1000, plata: t.medallas[1] * 1000, bronce: t.medallas[2] * 1000 } });
+  const info = id => NIVELES.find(n => n.id === id) || NIVELES[0];
+  const medalla = (n, ms) => ms ? MEDALLAS_FILO.find(k => ms <= n.medallas[k]) || "" : "";
   const aj = () => ctx.ajustes || {};
   const pide = (que, v) => { if (ctx.accion) ctx.accion(que, v); };
-  const tactil = typeof matchMedia === "function" && matchMedia("(pointer:coarse)").matches;
-  let pantalla = "", encima = "", elegido = primero(), dato = null, consejo = 0;
+  const tactil = !!ctx.tactil;
+  let pantalla = "", encima = "", elegido = primero(), dato = null, consejo = 0, llegada = "";
 
   const raiz = document.createElement("div");
   raiz.className = "fi-menu"; raiz.hidden = true;
@@ -53,7 +59,7 @@ export function crea(ctx) {
         <div class="fi-niveles" role="radiogroup" aria-label="Nivel"></div>
         <div class="fi-fila"><button type="button" class="fi-b fi-ir" data-a="juega">Correr</button><button type="button" class="fi-b" data-a="tranquilo" aria-pressed="false">Modo tranquilo</button></div>
         <p class="fi-nota" data-t="tranquilo" hidden>El tiempo va más lento y perdona más. No entra en la clasificación.</p>
-        <nav class="fi-fila fi-pie"><button type="button" class="fi-t" data-a="controles">Controles</button><button type="button" class="fi-t" data-a="ajustes">Ajustes</button><button type="button" class="fi-t" data-a="pleno">Pantalla completa</button><button type="button" class="fi-t" data-a="salir">Volver a Juegos</button></nav>
+        <nav class="fi-fila fi-pie"><button type="button" class="fi-t" data-a="controles">Controles</button><button type="button" class="fi-t" data-a="ajustes">Ajustes</button><button type="button" class="fi-t" data-a="pleno">Pantalla completa</button><button type="button" class="fi-t" data-a="salir">Volver a Juegos</button><span data-volumen></span></nav>
       </div>
       <aside class="fi-der"><div class="fi-ficha"></div><div class="fi-tabla"></div></aside>
     </section>
@@ -61,6 +67,13 @@ export function crea(ctx) {
       <p class="fi-donde"></p><h2></h2>
       <div class="fi-barra" role="progressbar" aria-label="Cargando" aria-valuemin="0" aria-valuemax="100"><i></i></div>
       <p class="fi-paso" aria-live="polite"></p><p class="fi-consejo"></p>
+    </section>
+    <section class="fi-pan fi-lista" data-pan="lista" hidden>
+      <p class="fi-donde"></p><h2></h2><button type="button" class="fi-b fi-ir" data-a="sigue">${tactil ? "Toca para correr" : "Haz clic para correr"}</button>
+    </section>
+    <section class="fi-pan fi-falla" data-pan="falla" hidden>
+      <h2>No se pudo cargar el nivel</h2><p>Revisa tu conexión y vuelve a intentarlo.</p>
+      <div class="fi-fila"><button type="button" class="fi-b fi-ir" data-a="recarga">Intentar de nuevo</button><button type="button" class="fi-b" data-a="salir">Volver a Juegos</button></div><p class="fi-nota" translate="no"></p>
     </section>
     <section class="fi-pan fi-pausa" data-pan="pausa" hidden>
       <h2>Pausa</h2>
@@ -83,28 +96,28 @@ export function crea(ctx) {
     <section class="fi-pan fi-caja" data-pan="controles" role="dialog" aria-label="Controles" hidden>
       <div class="fi-tapa"><h2>Controles</h2><button type="button" class="fi-t" data-a="cierra">Listo</button></div>
       <table class="fi-ctl"><thead><tr><th scope="col"></th><th scope="col">Computador</th><th scope="col">Mando</th><th scope="col">Celular</th></tr></thead>
-      <tbody>${CONTROLES.map(f => `<tr><th scope="row">${f[0]}</th><td>${f[1].includes(" ") && f[1].length < 9 && !/^Clic/.test(f[1]) ? f[1].split(" ").map(k => `<kbd>${k}</kbd>`).join("") : /^(C|E|R|Espacio)$/.test(f[1]) ? `<kbd>${f[1]}</kbd>` : f[1]}</td><td>${f[2]}</td><td>${f[3]}</td></tr>`).join("")}</tbody></table>
+      <tbody>${CONTROLES.map(f => `<tr><th scope="row">${f[0]}</th><td>${f[1].includes(" ") && f[1].length < 9 && !/^Clic/.test(f[1]) ? f[1].split(" ").map(k => `<kbd>${k}</kbd>`).join("") : /^(C|Q|R|Espacio)$/.test(f[1]) ? `<kbd>${f[1]}</kbd>` : f[1]}</td><td>${f[2]}</td><td>${f[3]}</td></tr>`).join("")}</tbody></table>
       <p class="fi-nota">En la pantalla gigante de un edificio también se corre: salta hacia ella sin soltar el avance.</p>
     </section>`;
   host.appendChild(raiz);
   const $ = (s, el = raiz) => el.querySelector(s), pan = k => $(`[data-pan=${k}]`);
 
   function primero() {
-    const n = NIVELES_FILO.filter(x => marcas.abierto(x.id));
-    return (n.find(x => !marcas.de(x.id).hecho) || n[n.length - 1] || NIVELES_FILO[0]).id;
+    const n = NIVELES.filter(x => marcas.abierto(x.id));
+    return (n.find(x => !marcas.de(x.id).hecho) || n[n.length - 1] || NIVELES[0]).id;
   }
 
   /* ---------- portada ---------- */
   function pintaNiveles() {
-    $(".fi-niveles").innerHTML = NIVELES_FILO.map(n => {
-      const m = marcas.de(n.id), si = marcas.abierto(n.id), med = m.ms ? medallaFilo(n.id, m.ms) : "";
+    $(".fi-niveles").innerHTML = NIVELES.map(n => {
+      const m = marcas.de(n.id), si = marcas.abierto(n.id), med = medalla(n, m.ms);
       return `<button type="button" role="radio" class="fi-niv" data-nivel="${n.id}" aria-checked="${n.id === elegido}" tabindex="${n.id === elegido ? 0 : -1}"${si ? "" : " disabled"}>
         <span class="fi-num" translate="no">${n.n}</span><span class="fi-nom"><b>${esc(n.nombre)}</b><small>${si ? (m.ms ? `Tu marca: <span translate="no">${relojFilo(m.ms)}</span>` : m.hecho ? "Terminado en modo tranquilo" : "Sin correr todavía") : "Termina el anterior para abrirlo"}</small></span>
         ${si ? moneda(med) : '<svg class="fi-can" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 0 1 8 0v2m-9 0h10v7H3z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>'}</button>`;
     }).join("");
   }
   function pintaFicha() {
-    const n = nivelFilo(elegido), m = marcas.de(elegido);
+    const n = info(elegido), m = marcas.de(elegido);
     $(".fi-ficha").innerHTML = `<p class="fi-donde">${esc(n.sector)}</p><h2>${esc(n.nombre)}</h2>
       <ul class="fi-metas">${metas(n, m.ms)}</ul>`;
   }
@@ -119,7 +132,7 @@ export function crea(ctx) {
     if (!marcas.abierto(id)) return;
     const cambio = id !== elegido; elegido = id;
     pintaNiveles(); pintaFicha();
-    if (cambio) { if (window.Club) window.Club.category(categoriaFilo(id)); pide("nivel", id); }
+    if (cambio) { if (window.Club) window.Club.category(categoriaFilo(id)); }
     if (foco) { const b = $(`[data-nivel=${id}]`); if (b) b.focus(); }
   }
   const pintaTranquilo = () => { const v = !!aj().tranquilo; $("[data-a=tranquilo]").setAttribute("aria-pressed", String(v)); $("[data-t=tranquilo]").hidden = !v; };
@@ -145,8 +158,8 @@ export function crea(ctx) {
   });
 
   /* ---------- llegada ---------- */
-  function pintaFin(r) {
-    const n = r.nivel || nivelFilo(elegido), sig = NIVELES_FILO[NIVELES_FILO.indexOf(n) + 1], p = pan("fin");
+  function pintaFin(d) {
+    const r = d.resultado || { ms: d.ms || 0 }, n = info(d.trazado ? d.trazado.id : elegido), sig = NIVELES[NIVELES.indexOf(n) + 1], p = pan("fin");
     p.dataset.medalla = r.medalla || "";
     $(".fi-donde", p).textContent = r.medalla ? `${n.nombre} · ${NOMBRE_MEDALLA[r.medalla]}` : `${n.nombre} · Terminado`;
     $(".fi-tiempo", p).textContent = relojFilo(r.ms);
@@ -180,10 +193,12 @@ export function crea(ctx) {
   }
   function muestra(cual, d) {
     pantalla = cual; encima = ""; dato = d || null;
-    if (cual === "portada") { if (dato && dato.nivel) elegido = dato.nivel.id || dato.nivel; if (!marcas.abierto(elegido)) elegido = primero(); pintaNiveles(); pintaFicha(); pintaTranquilo(); tabla(); }
-    if (cual === "carga") { const n = nivelFilo((dato && dato.nivel && (dato.nivel.id || dato.nivel)) || elegido); $(".fi-carga .fi-donde").textContent = n.sector; $(".fi-carga h2").textContent = n.nombre; $(".fi-consejo").textContent = CONSEJOS[consejo++ % CONSEJOS.length]; carga(0, ""); }
+    if (cual === "portada") { if (llegada) { elegido = llegada; llegada = ""; } if (!marcas.abierto(elegido)) elegido = primero(); pintaNiveles(); pintaFicha(); pintaTranquilo(); tabla(); if (window.VolumenJuego) window.VolumenJuego.control($(".fi-portada [data-volumen]")); }
+    if (cual === "carga") { const n = info(dato && dato.trazado ? dato.trazado.id : elegido); $(".fi-carga .fi-donde").textContent = n.sector; $(".fi-carga h2").textContent = n.nombre; $(".fi-consejo").textContent = CONSEJOS[consejo++ % CONSEJOS.length]; carga(0, ""); }
     if (cual === "pausa" && window.VolumenJuego) window.VolumenJuego.control($(".fi-pausa .fi-vol"));
-    if (cual === "fin") pintaFin(dato);
+    if (cual === "lista") { const n = info(dato && dato.trazado ? dato.trazado.id : elegido); $(".fi-lista .fi-donde").textContent = n.sector; $(".fi-lista h2").textContent = n.nombre; }
+    if (cual === "falla") $(".fi-falla .fi-nota").textContent = (dato && dato.error) || "";
+    if (cual === "fin") { llegada = dato.trazado ? dato.trazado.id : ""; pintaFin(dato); }
     ve(); foco();
   }
   function carga(f, texto) {
@@ -211,6 +226,7 @@ export function crea(ctx) {
     else if (a === "ajustes" || a === "controles") abre(a);
     else if (a === "cierra") cierra();
     else if (a === "pleno") pleno();
+    else if (a === "recarga") location.reload();
     else if (a === "salir") { const v = document.querySelector(".club-volver"); if (v) v.click(); else location.href = "../../../juegos.html"; }
     else if (a) pide(a);
   });
@@ -222,7 +238,7 @@ export function crea(ctx) {
     if (e.code === "Escape") { if (cierra()) { e.preventDefault(); e.stopPropagation(); } else if (pantalla === "pausa") { e.stopPropagation(); pide("sigue"); } return; }
     if (encima || /^(INPUT|SELECT)$/.test((e.target && e.target.tagName) || "")) { e.stopPropagation(); return; }
     if (n && /^Arrow(Up|Down)$/.test(e.code)) {
-      const l = NIVELES_FILO.filter(x => marcas.abierto(x.id)), i = l.findIndex(x => x.id === n) + (e.code === "ArrowUp" ? -1 : 1);
+      const l = NIVELES.filter(x => marcas.abierto(x.id)), i = l.findIndex(x => x.id === n) + (e.code === "ArrowUp" ? -1 : 1);
       if (l[i]) elige(l[i].id, true); e.preventDefault();
     } else if (/^Arrow/.test(e.code)) {
       const l = [...pan(pantalla).querySelectorAll("button:not([disabled]):not([hidden])")].filter(b => b.tabIndex >= 0), i = l.indexOf(document.activeElement);

@@ -1,0 +1,115 @@
+# FILO — notes for Claude
+
+Solo Club game (id `filo`, letters only; route `#solo/filo`): first-person
+running and sword, one hit kills. Night megacity **Nimbo**, always raining;
+you are **Centella**; the goal is **La Corona**, the white ring that makes the
+clouds. Shared club rules: `juegos/club/CLAUDE.md`. Code and UI in Spanish.
+
+Built by several threads on branch `claude/filo` (never PR to `main`; it goes
+there once, when Pía asks). **This file is the contract** from the moment the
+branch exists; art rules, limits per quality and the traps already seen are in
+`/mnt/project-files/espadas-plan/contrato-hilos.md`.
+
+`J` = `juegos/club/filo/`, `S` = `colabtex/src/filo/`.
+
+| Owner | Files |
+|---|---|
+| Base | `J/motor.js`, `J/index.html`, `J/niveles/{indice,prueba.trazado}.js`, `S/main.js`, this file, `package.json`, `tests/filo.test.cjs` |
+| Movimiento | `J/motor-movimiento.js`, `S/{control,camara}.js`, `J/niveles/*.trazado.js` (+ its line in `indice.js`), `tests/filo-movimiento.test.cjs` |
+| Ciudad | `colabtex/filo3d/`, `S/{mundo,materiales,salida}.js`, `J/niveles/*.{bin,json,webp}`, `J/tex/` |
+| Combate | `J/motor-combate.js`, `S/{espada,enemigos,cortes}.js`, `tests/filo-combate.test.cjs` |
+| Sonido | `S/sonido.js`, `J/audio/` |
+| Página | `S/{menu,marcador,carrera,fantasma}.js`, `J/{estilo.css,repeticion.js}`, verifier, registrations |
+
+A file that starts with «PROVISORIO de la Base» is a stand-in so the game
+runs: its owner **replaces the whole file**. On a merge conflict in it, the
+owner's version wins.
+
+`npm run build:filo` → `J/filo.js` (ESM, everything inside, levels too). It is
+in `.gitignore` on this branch so teams do not clash; Unión removes that line
+when going to `main`. `npm run test:filo` runs `tests/filo*.test.cjs`.
+Open `http://localhost:8123/juegos/club/filo/index.html?nivel=<id>&c=baja|media|alta&dpr=1&inmune`.
+
+## Engine (pure, runs in Node, 120 steps/s)
+
+- No `Math.sin/cos/tan/atan2/hypot/pow/exp/log/random`, no clock: the last
+  decimal differs between browsers and the replay drifts. `Math.sqrt` is exact.
+  A test reads `motor*.js` looking for them.
+- `motor.crea(trazado, opciones) → est`, `motor.paso(est, entrada)`,
+  `motor.revive(est)`, `motor.tiempo(est)` (official time, integer ms),
+  `motor.limpia(entrada)` (quantises; `paso` applies it, it is idempotent),
+  `motor.revisa(trazado) → [errors]`, `VERSION` (raise it when the same input
+  gives another result).
+- `entrada = {ax, az (−1..1 in eighths), giro (0–4095), alza (±1010, same
+  unit), salta, desliza, impulso, tajo, poder}`. **Buttons are «held»**; the
+  engine finds the edge. Forward is −z with giro 0, giro grows to the left
+  (= three's `rotation.y`), y up, metres.
+- Order in `paso`: `dt = mov.escala(est, e)` → `mov.mueve(est, e, dt)` →
+  `comb.combate(est, e, dt)` → void, death, checkpoints, goal.
+- **`est.ev` holds only this step's events** and `paso` empties it on entry.
+  `[name, …data]`: `salto, saltoMuro, muro, cae(v), desliza, impulso, lento,
+  tajo(n), corta(i,n), devuelve(x,y,z), dispara(i), chispa(x,y,z), avisa(i,tipo),
+  bloquea(i,x,y,z), salta(i), cargado, poder(name), muere(cause), revive,
+  punto(i), fin(t)`. Add freely, never rename.
+- `est` from Base: `x,y,z`, `xa,ya,za` (position one step ago, to interpolate),
+  `giro, alza, reloj` (steps), `t` (s), `partio, fin, punto` (−1 = start),
+  `muertes, muerto` (steps left), `trazado, cajas, op`.
+- **The clock starts with the first key**, not on load, and never stops: slow
+  motion, deaths and the hit freeze all cost real time, so steps = wall time.
+- To kill the player set `est.herida = 'bala'`; `paso` clears it, emits
+  `muere` and revives 38 steps later. To freeze on a hit set
+  `est.congela = 6` (steps at 8 % speed). Nobody else stops the engine.
+- `motor-movimiento.js`: `K, DT, seno(a), coseno(a), inicia(est)` (birth and
+  revival), `escala, mueve`. Leaves `vx,vy,vz,h,suelo,desl,muro(−1/0/1),nx,nz,
+  dash,dashC,lento,lentoQ,dx,dy,dz`.
+- `motor-combate.js`: `inicia(est, trazado)` (new race), `combate`,
+  `guarda(est)` (checkpoint: the fallen stay fallen), `revive(est)`. Leaves
+  `malos[] {tipo,x,y,z,giro,vivo,ve,ap(0–1),estado}`, `balas[] {x,y,z,vx,vy,vz,
+  mia}`, `tajoN`, `poder (0–1)`.
+
+## Level (`J/niveles/<id>.trazado.js`, CommonJS, line in `indice.js`)
+
+`{id, nombre, cajas:[[x0,y0,z0,x1,y1,z1,{muro,papel}?]], malos:[{tipo,x,y,z,
+giro}], inicio:{x,y,z,giro}, puntos:[{x,y,z,r,giro}], meta:{x0..z1, limpia?},
+fondo, medallas:[oro,plata,bronce]}`. `papel`: `pantalla | fachada | ducto |
+piso`. `meta.limpia` asks for every enemy down. `oculto: true` = not offered in
+the menu (`prueba`). Seconds in `medallas`. Checkpoints only advance and need
+feet on the ground. **Ciudad dresses it without moving a box.**
+
+## Screen (`S/main.js` calls everyone)
+
+- Each module: `crea(ctx)` → any of `listo` (promise), `reinicia(est)`,
+  `evento(ev, est)`, `cuadro(est, dt, a)`, `calidad(c)`, `ajusta(ajustes)`,
+  `calienta(si)`, `suelta()` (dispose). They **only read** `est`.
+- `a` (0–1) is the fraction between the last two steps: draw the position as
+  `xa + (x − xa)·a`. `dt` is screen time in seconds; for things of the world
+  multiply by the slow motion yourself (`est.lento`, `est.congela`).
+- `calienta(true)`: put on screen, in view, **everything that may appear later**
+  (bullets, cut halves, sparks, trails); one frame is painted while loading so
+  shaders compile and textures upload then. `calienta(false)` hides it.
+  Nothing may be created during a race.
+- `ctx = {THREE, escena, camara, render, lienzo, caja, motor, nivel, trazado,
+  ajustes, calidad, tactil, url(path), accion, estado(), carga(0–1, text),
+  mira() → {giro, alza}, mundo}`. `ctx.url('tex/x.webp')` is relative to `J` and
+  carries the cache stamp. `ctx.mira()` is the live look, for the camera: the
+  engine's `giro` is up to one step late. `ctx.mundo` is what `mundo.crea`
+  returned (share materials there); enemies and sword are created after
+  `mundo.listo`.
+- `control`: `lee() → entrada` once per step, `mira()`, `toma()` (lock the
+  mouse / show the buttons), `deja()`.
+- `salida`: `pinta(est)`, `mide(w, h)`. Pixel ratio and canvas size are set by
+  main. `sonido` is created **once** with `{ajustes, url}` and survives level
+  changes (`nivel(trazado)`), plus `despierta()`.
+- `menu` is created once: `muestra('carga'|'portada'|'pausa'|'fin'|'falla',
+  datos)`, `esconde()`, `carga(0–1, text)`. `marcador`: `ve(bool)`.
+  `carrera.crea({nivel, trazado, opciones, tranquilo})` → `reinicia(),
+  paso(entrada) → the entrada the engine must get, pausa(bool), fin(est)`.
+- `ctx.accion`: `juega (nivel?) | sigue | pausa | reinicia | portada | nivel
+  (id) | ajuste ({k: v}) | calidad (baja|media|alta|auto)`.
+- Order: control → engine → camara → mundo → enemigos → cortes → espada →
+  sonido → marcador → fantasma → salida.
+- With `calidad: 'auto'`, main drops one level when the median frame of 120 is
+  over 21 ms.
+- `window.__filo`: `para = true` stops the loop; `avanza(n, est => entrada)`
+  runs n steps, paints once and returns `{dibujos, triangulos, programas}`.
+  Use it for screenshots and for the limits: the cloud has no GPU.

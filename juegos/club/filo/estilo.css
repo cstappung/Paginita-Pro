@@ -1,0 +1,13 @@
+/* PROVISORIO de la Base (dueño: Página): marcador, menú y botones del dedo. */
+[hidden]{display:none!important}
+body{margin:0;background:#0b0f1a;color:#eef2f8;font:15px/1.45 system-ui,sans-serif}
+#filo .marcador{position:absolute;inset:0;pointer-events:none;font-variant-numeric:tabular-nums}
+.marcador>*{position:absolute}.marcador .mira{left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:#fffd}
+.marcador strong{left:22px;top:14px;font-size:26px}.marcador span{left:22px;top:50px;color:#c3cddd}
+.marcador em{left:50%;bottom:30px;width:120px;height:4px;margin-left:-60px;background:#ffffff2b}.marcador u{display:block;height:100%;background:#8fd0ff;transform-origin:left}
+#filo .menu{position:absolute;inset:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:10px;padding:5vw;background:#05070ccc;overflow:auto}
+.menu h1{margin:0;font-size:clamp(30px,6vw,64px);line-height:1}.menu p{margin:0;max-width:52ch}
+.menu button{font:600 16px system-ui;color:#eef2f8;background:#ffffff1a;border:1px solid #ffffff38;border-radius:6px;padding:11px 18px;min-height:46px;cursor:pointer}
+#filo .tactil{position:absolute;inset:0;touch-action:none}
+.tactil b{position:absolute;width:72px;height:72px;border-radius:50%;border:2px solid #fff6;background:#ffffff1c;display:grid;place-items:center;font-size:12px}.tactil .tp{right:14px;top:14px;width:46px;height:46px}
+.falla{position:absolute;inset:0;margin:auto;height:max-content;padding:5vw;text-align:center}
