@@ -8657,7 +8657,9 @@ html[data-tema=oscuro] .jg-pkr-pill.ok{background:#12372a;color:#9be7bf}
 .jg-cs-marcador[data-tono=bien]{--m:#2fd07a}.jg-cs-marcador[data-tono=bien] b{color:#c9ffdf}
 .jg-cs-marcador[data-tono=mal]{--m:#ff3b30}.jg-cs-marcador[data-tono=mal] b{color:#ffd0c9}
 .jg-cs-hist{position:absolute;z-index:3;top:10px;left:10px;right:10px;display:flex;gap:5px;overflow:hidden;pointer-events:none;mask-image:linear-gradient(90deg,#000 80%,transparent);-webkit-mask-image:linear-gradient(90deg,#000 80%,transparent)}
-.jg-cs-hist span{flex:none;padding:3px 9px;border-radius:8px;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;background:#12060ac4;animation:jgCsEntra .35s ease both}
+.jg-cs-hist span{flex:none;padding:3px 9px;border-radius:8px;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;background:#12060ac4}
+/* Solo entra la nueva: la lista se rehace entera y todas parpadeaban. */
+.jg-cs-hist span:first-child{animation:jgCsEntra .35s ease both}
 .jg-cs-hist .ok{color:var(--cs-bien)}.jg-cs-hist .medio{color:#ffd98a}.jg-cs-hist .mal{color:#ff9d92}
 .jg-cs-hud{position:absolute;z-index:3;top:10px;left:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
 .jg-cs-hud span{padding:4px 11px;border-radius:8px;background:#0c1830c4;font-size:13px;font-weight:600;color:#eaf6ff;font-variant-numeric:tabular-nums}
