@@ -32,6 +32,8 @@ export function ayuda(haz, con) {
     chimenea: "Salta de una pared a la otra para subir",
     escudo: "El escudo tapa el frente: deslízate o ve por el lado",
     impulso: `${b.impulso}: sales disparado hacia donde miras`,
+    parte: con === "dedo" ? "Toca la pantalla para partir" : "",
+    poder: con === "dedo" ? "Toca Estocada y atraviesa a quienes tengas al frente" : `${con === "mando" ? "Y" : "Q"}: atraviesa a quienes tengas al frente`,
     ventila: "Entra al ventilador: te lanza hacia arriba",
     caida: "Déjate caer: desde arriba también se corta",
     portico: `Pórtico: ${b.desliza[0].toLowerCase() + b.desliza.slice(1)} o hazte a un lado`,
@@ -61,7 +63,7 @@ export function crea(ctx) {
   const aro = $(".fi-mira .i"), mira = $(".fi-mira"), flechas = [...d.querySelectorAll(".fi-peligro i")], racha = $(".fi-racha"), parcial = $(".fi-parcial");
   const poder = $(".fi-poder"), poderI = $(".fi-poder i"), cae = $(".fi-cae"), guia = $(".fi-ayuda"), caeT = $(".fi-cae span"), vel = $(".fi-vel b");
   let mejor = [], n = 0, cuando = -9, velV = 0, previo = {}, turno = 0;
-  const G = T.guia || []; let nuevo = false, dada = null, hasta = 0, tramo = -1, caidas = 0, mira1 = 0;
+  const G = T.guia || [], PARTE = { haz: "parte" }, PODER = { haz: "poder" }; let nuevo = false, dada = null, hasta = 0, tramo = -1, caidas = 0, mira1 = 0;
   const manos = () => ctx.tactil ? "dedo" : globalThis.Mando && Mando.conectado && Mando.conectado() ? "mando" : "tecla";
   /* La ayuda que toca donde está: la primera vez, todas; si no, solo la del
      tramo donde te caes, que se busca un poco antes de llegar. */
@@ -87,7 +89,8 @@ export function crea(ctx) {
       n = est.t - cuando < RACHA_S ? n + 1 : 1; cuando = est.t;
       if (n > 1) { racha.textContent = "×" + n; racha.classList.add("va"); lanza(racha); }
       mira.classList.add("da"); lanza(mira);
-    } else if (q === "devuelve") { racha.textContent = "Devuelta"; racha.classList.add("va"); lanza(racha); }
+    } else if (q === "cargado") { if (nuevo) { dada = PODER; hasta = est.t + 3; guia.textContent = ayuda("poder", manos()); } }
+    else if (q === "devuelve") { racha.textContent = "Devuelta"; racha.classList.add("va"); lanza(racha); }
     else if (q === "muere") { n = 0; caidas = tramo === est.punto ? caidas + 1 : 1; tramo = est.punto; dada = null; caeT.textContent = CAUSA[ev[1]] || ""; cae.classList.add("va"); lanza(cae); racha.classList.remove("va"); }
     else if (q === "punto") {
       caidas = 0;
@@ -105,7 +108,8 @@ export function crea(ctx) {
     pon("m", proxima(ms), k => { meta.className = "fi-med " + (k || "no"); metaT.textContent = k ? `${NOMBRE[k]} ${relojFilo(metas[k])}` : "Sin medalla"; });
     let vivos = 0; for (const m of est.malos) if (m.vivo) vivos++;
     if (++mira1 % 6 === 0) {
-      const g = est.muerto ? null : busca(est);
+      /* En el celular nada se mueve hasta el primer toque: hay que decirlo siempre. */
+      const g = est.muerto ? null : ctx.tactil && !est.partio ? PARTE : dada === PODER && est.t < hasta ? PODER : busca(est);
       if (g && g !== dada) { dada = g; hasta = est.t + 2.6; guia.textContent = ayuda(g.haz, manos()); }
       pon("g", !!dada && (g === dada || est.t < hasta), x => { guia.classList.toggle("va", x); });
     }
@@ -132,8 +136,9 @@ export function crea(ctx) {
     velV += (Math.sqrt(est.vx * est.vx + est.vz * est.vz) * 3.6 - velV) * Math.min(1, dt * 12);
     pon("v", Math.round(velV), x => { vel.textContent = x; });
   }
-  reinicia();
-  return { reinicia, evento, cuadro, ve(si) { d.hidden = !si; }, suelta() { d.remove(); },
+  const ajusta = () => d.classList.toggle("fi-botones", !!(ctx.tactil && ctx.ajustes && ctx.ajustes.botones));
+  ajusta(); reinicia();
+  return { ajusta, reinicia, evento, cuadro, ve(si) { d.hidden = !si; }, suelta() { d.remove(); },
     /* Antes de la primera carrera se pintan una vez los avisos, para que el navegador ya los tenga compuestos. */
     calienta(si) { d.classList.toggle("fi-calienta", !!si); } };
 }

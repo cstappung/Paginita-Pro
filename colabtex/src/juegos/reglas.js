@@ -1693,7 +1693,7 @@ const REGLAS = {
       ["Modo tranquilo", "El tiempo va más lento y el juego perdona más. Sirve para aprender y también abre el nivel siguiente, pero sus tiempos no entran en la clasificación ni dan medallas."],
       ["Controles", lista([
         "Computador: WASD para correr, mouse para mirar, Espacio salta, C se desliza, clic corta, clic derecho o E da el impulso, Q usa el poder, R empieza de nuevo y P o Esc pausa.",
-        "Celular: corres sin tocar nada. Arrastra el dedo para mirar, deslízalo rápido hacia arriba para saltar y hacia abajo para deslizarte, toca para cortar, y mantén y suelta para el impulso. En el borde izquierdo, arrastra de lado para correrte y hacia abajo para frenar.",
+        "Celular: corres sin tocar nada. Arrastra el dedo para mirar, deslízalo rápido hacia arriba para saltar y hacia abajo para deslizarte, toca para cortar, y mantén y suelta para el impulso. Cuando el poder se carga, aparece su botón a la derecha. En el borde izquierdo, arrastra de lado para correrte y hacia abajo para frenar.",
         "Mando: palancas para correr y mirar, A salta, B se desliza, gatillo derecho corta, gatillo izquierdo da el impulso e Y usa el poder.",
         "Si te mareas, apaga en Ajustes el balanceo, la inclinación y la estela."
       ])],
