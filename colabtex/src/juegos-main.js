@@ -3575,7 +3575,7 @@ function enganchaNovedades(h) {
   for (const b of h.querySelectorAll("[data-nov-ficha]")) b.onclick = () => salon.abre(b.dataset.novFicha, b);
   for (const b of h.querySelectorAll("[data-nov-reglas]")) {
     const n = de(b.getAttribute("data-nov-reglas")), [k, modo] = n.reglas;
-    b.onclick = () => abreReglas(k, modo ? { modo, nombre: JUEGOS[k] ? JUEGOS[k].nombre : n.titulo } : undefined);
+    b.onclick = () => abreReglas(k, { modo, nombre: JUEGOS[k] ? JUEGOS[k].nombre : modo ? n.titulo : undefined });
   }
 }
 

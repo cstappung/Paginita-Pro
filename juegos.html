@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<script src="i18n.js?v=202612220054"></script>
+<script src="i18n.js?v=202612220100"></script>
 <script src="juegos/audio/mando.js?v=mando-2"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Juegos — Paginita Pro</title>
@@ -2327,7 +2327,7 @@ html.jg-inm .jg-tp2-escena,.jg-tp2-escena:fullscreen{height:100vh;height:100dvh;
 .jg-gb-carta small{font-size:13px;font-weight:600;color:var(--gb-suave)}
 .jg-gb-carta.n2 small{color:var(--gb-acento-t)}
 .jg-gb-carta b{font:700 34px/1 Caveat,'Segoe Print',cursive}
-.jg-gb-mesa-vivo{display:grid;grid-template-columns:minmax(0,max(300px,calc((100dvh - 250px)*4/3))) minmax(280px,360px);justify-content:center;gap:14px;align-items:stretch}
+.jg-gb-mesa-vivo{display:grid;grid-template-columns:minmax(0,max(300px,calc((100dvh - 250px)*4/3))) clamp(270px,24cqw,360px);justify-content:center;gap:14px;align-items:stretch}
 .jg-gb-mesa-vivo>.jg-gb-lamina{width:100%;max-width:max(300px,calc((100dvh - 250px)*4/3));justify-self:center}
 .jg-gb-lado{display:flex;flex-direction:column;gap:10px;min-height:0;padding:14px;border-radius:8px;background:var(--gb-papel);box-shadow:var(--gb-sombra);contain:size}
 .jg-gb-palabra{display:grid;gap:4px;justify-items:center;text-align:center}
@@ -9807,6 +9807,6 @@ html[data-tema=oscuro] .hw-tela{background-image:var(--hw-tela-b);opacity:.28}
     <div id="pantalla"></div>
   </main>
 </div>
-<script src="juegos-app.js?v=202612220054"></script>
+<script src="juegos-app.js?v=202612220100"></script>
 </body>
 </html>

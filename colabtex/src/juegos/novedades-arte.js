@@ -730,7 +730,7 @@ function garabato() {
   const u = ++cuenta;
   const MANO = `font-family="Caveat,'Segoe Print','Comic Sans MS',cursive" font-weight="700"`;
   const tinta = `fill="none" stroke="#16202e" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"`;
-  const estrella = (x, y, k, d) => `<path class="ep-titila" style="animation-delay:${d}s" transform="translate(${x} ${y}) scale(${k})" d="M0-14L4-4 14-3 6 4 9 14 0 8-9 14-6 4-14-3-4-4Z" fill="#ffd23f"/>`;
+  const estrella = (x, y, k, d) => `<g transform="translate(${x} ${y}) scale(${k})"><path class="ep-titila" style="animation-delay:${d}s" d="M0-14L4-4 14-3 6 4 9 14 0 8-9 14-6 4-14-3-4-4Z" fill="#ffd23f"/></g>`;
   const gato = `<rect width="330" height="248" rx="5" fill="#fff"/><path d="M14 226q74-20 150-6t152-10" fill="none" stroke="#7b5cff" stroke-width="16" stroke-linecap="round" opacity=".28"/>
     <circle cx="165" cy="112" r="88" fill="#e3f3ff" stroke="#4aa3ff" stroke-width="6"/>
     <path d="M112 92l-6-46 38 22M218 92l6-46-38 22" fill="#f7a440" stroke="#16202e" stroke-width="6" stroke-linejoin="round"/>

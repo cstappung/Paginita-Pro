@@ -492,10 +492,10 @@ export const memazo=etapa=>{
 };
 /* Dibuja Pro: la cadena de un cuaderno. 0 escribir la frase, 1 dibujarla,
    2 adivinar el dibujo, 3 abrir el cuaderno y darle ❤ a la mejor parte;
-   4 un turno En vivo, con las respuestas al lado. */
+   4 un turno En vivo, con las respuestas al lado; 5 las tres palabras. */
 export const garabato=etapa=>{
- const nombre=['Una hoja con la frase «Un gato astronauta» recién escrita','El lienzo con el gato astronauta a medio dibujar y la paleta de colores','El dibujo que llegó y, debajo, la respuesta «¿Un búho en una pecera?»','El cuaderno abierto: la frase, el dibujo y la respuesta, con un corazón en el dibujo','Un turno en vivo: el dibujo a medio hacer y, al lado, la palabra en rayas y lo que va escribiendo la mesa'][etapa];
- const gato=(x,y,k=1)=>circle(x,y,34*k,'#dff3ff','#1f2937')+`<path d="M${x-20*k} ${y+14*k}q${20*k} ${-28*k} ${40*k} 0Z" fill="#fb8c00" stroke="#1f2937" stroke-width="2"/>`+line(x-14*k,y-2*k,x-18*k,y-18*k,'#1f2937',3)+line(x+14*k,y-2*k,x+18*k,y-18*k,'#1f2937',3);
+ const nombre=['Una hoja con la frase «Un gato astronauta» recién escrita','El lienzo con el gato astronauta a medio dibujar y la paleta de colores','El dibujo que llegó y, debajo, la respuesta «¿Un búho en una pecera?»','El cuaderno abierto: la frase, el dibujo y la respuesta, con un corazón en el dibujo','Un turno en vivo: el dibujo a medio hacer y, al lado, la palabra en rayas y lo que va escribiendo la mesa','Tres tarjetas con palabras para elegir: fácil, media y difícil'][etapa];
+ const gato=(x,y,k=1)=>`<g transform="translate(${x} ${y}) scale(${k})"><circle r="36" fill="#e3f3ff" stroke="#4aa3ff" stroke-width="3"/><path d="M-20-6l-3-18 15 9M20-6l3-18-15 9" fill="#fb8c00" stroke="#1f2937" stroke-width="2.5" stroke-linejoin="round"/><ellipse cy="5" rx="24" ry="20" fill="#fb8c00" stroke="#1f2937" stroke-width="2.5"/><circle cx="-9" cy="1" r="2.8" fill="#1f2937"/><circle cx="9" cy="1" r="2.8" fill="#1f2937"/><path d="M-6 11q3 4 6 0q3 4 6 0M-15 8l-14-2M15 8l14-2" fill="none" stroke="#1f2937" stroke-width="2" stroke-linecap="round"/></g>`;
  let c=`<rect x="0" y="0" width="480" height="250" rx="14" fill="#1f727a"/>`;
  if(etapa===0){
   c+=rect(90,40,300,150,'#fffdf7','#d6dee5',10)+txt(240,100,'Un gato astronauta',26,'#1e3a8a','middle')+line(130,118,350,118,'#bcd7f5',2);
@@ -513,6 +513,10 @@ export const garabato=etapa=>{
   c+=rect(180,46,140,110,'#ffffff','#d6dee5',8)+gato(250,100,.9)+circle(306,148,15,'#ff5d8f','#fff')+txt(306,154,'❤',15,'#fff','middle');
   c+=rect(336,46,130,40,'#fffdf7','#ffffff55',10)+txt(401,72,'¿Un búho…?',13,'#1e3a8a','middle');
   c+=txt(240,196,'Cada ❤ es un punto para quien la hizo',16,'#fbbf24','middle')+txt(240,224,'Gana quien junta más corazones',14,'#d9f3f5','middle');
+ }else if(etapa===5){
+  c+=txt(240,56,'Te toca dibujar',24,'#ffffff','middle');
+  [['Fácil','gato','#5b6878'],['Media','astronauta','#5b6878'],['Difícil · +10','gravedad','#c81e42']].forEach(([n,w,col],i)=>{c+=rect(26+i*146,86,136,96,'#ffffff',i===1?'#ffd23f':'#d6dee5',8)+txt(94+i*146,114,n,13,col,'middle')+txt(94+i*146,150,w,21,'#1e3a8a','middle');});
+  c+=txt(240,216,'Eliges una y los demás no la ven',15,'#d9f3f5','middle');
  }else{
   c+=rect(24,26,240,180,'#ffffff','#d6dee5',8)+gato(144,112,1.3)+txt(144,232,'Dibuja Ana',14,'#d9f3f5','middle');
   c+=rect(280,26,180,180,'#fffdf7','#d6dee5',8)+[0,1,2,3].map(i=>line(322+i*26,66,340+i*26,66,'#16202e',3)).join('')+txt(357,61,'A',17,'#c81e42','middle');
