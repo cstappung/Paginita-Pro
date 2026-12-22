@@ -1,10 +1,11 @@
-/* Las portadas del salón: una escena en 3D por juego, que copia cómo se ve
-   ese juego por dentro y lo muestra jugándose unos segundos. Las escenas
+/* Las portadas del salón: una escena por juego, con modelos 3D entintados
+   como dibujo animado, que copia cómo se ve ese juego por dentro y lo
+   muestra jugándose unos segundos. Las escenas
    viven en `colabtex/portadas3d/` y se graban con `npm run portadas -- <id>`
    (ver docs/claude/juegos/salon-portadas.md); el sitio solo carga el
    resultado, `juegos/portadas/3d/<id>.webp` (la foto) y `.webm`/`.mp4` (el
    video). Aquí se pinta siempre la foto; `portadas-video.js` le pone el
-   video encima a las que se ven, y lo encuentra por su `data-v`. */
+   video encima a la que se señala, y lo encuentra por su `data-v`. */
 import { FOTOS } from "./portadas-3d-datos.js";
 
 /* Las novedades que usan la escena de otra portada. */
