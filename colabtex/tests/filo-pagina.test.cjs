@@ -62,7 +62,7 @@ test('y rechaza cada trampa', async () => {
   await mal(dato, { ...prueba, o: { tranquilo: true } }, /opciones/); await mal(dato, { ...prueba, o: { inmune: true } }, /opciones/);
   await mal(dato, { ...prueba, r: dato.tiempo * .5 }, /reloj/); await mal(dato, { ...prueba, w: prueba.a * 2 }, /./);
   await mal(dato, { ...prueba, a: dato.tiempo * .5, w: dato.tiempo * .5 }, /más rápido/);
-  await mal(dato, sella({ ...prueba, j: prueba.j.slice(0, -8) }), /./); await mal(dato, sella({ ...prueba, j: prueba.j + 'AAAA' }), /./);
+  await mal(dato, sella({ ...prueba, j: prueba.j.slice(0, prueba.j.length >> 1) }), /./); await mal(dato, sella({ ...prueba, j: prueba.j + 'AAAA' }), /./);
   await mal(dato, sella({ ...prueba, j: '' }), /no llega/); await mal(dato, sella({ ...prueba, j: '{{{{' }), /./);
 });
 test('sospecha: ni en línea recta, ni con un tiempo que no es de pasos', () => {

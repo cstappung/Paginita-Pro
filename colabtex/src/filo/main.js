@@ -145,7 +145,7 @@ function cuadro(t) {
   if (M) { cuadroDe(dt, estado === 'juega' ? acc / DT : 1); vigila(ms); }
 }
 
-const menus = menu.crea({ caja, ajustes, tactil: TACTIL, url, accion, niveles: NIVELES });
+const menus = menu.crea({ caja, ajustes, tactil: TACTIL, url, accion, niveles: NIVELES, suena: n => oido.toca?.(n) });
 addEventListener('resize', tamano); document.addEventListener('fullscreenchange', tamano);
 document.addEventListener('visibilitychange', () => { if (document.hidden) accion('pausa'); });
 /* Gancho de pruebas y capturas: avanza el juego sin reloj ni pantalla. */

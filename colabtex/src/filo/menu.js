@@ -49,6 +49,7 @@ export function crea(ctx) {
   const medalla = (n, ms) => ms ? MEDALLAS_FILO.find(k => ms <= n.medallas[k]) || "" : "";
   const aj = () => ctx.ajustes || {};
   const pide = (que, v) => { if (ctx.accion) ctx.accion(que, v); };
+  const suena = n => { if (ctx.suena) ctx.suena(n); };
   const tactil = !!ctx.tactil;
   let pantalla = "", encima = "", elegido = primero(), dato = null, consejo = 0, llegada = "";
 
@@ -207,7 +208,7 @@ export function crea(ctx) {
     if (cual === "pausa" && window.VolumenJuego) window.VolumenJuego.control($(".fi-pausa .fi-vol"));
     if (cual === "lista") { const n = info(dato && dato.trazado ? dato.trazado.id : elegido); $(".fi-lista .fi-donde").textContent = n.sector; $(".fi-lista h2").textContent = n.nombre; }
     if (cual === "falla") $(".fi-falla .fi-nota").textContent = (dato && dato.error) || "";
-    if (cual === "fin") { llegada = dato.trazado ? dato.trazado.id : ""; pintaFin(dato); }
+    if (cual === "fin") { llegada = dato.trazado ? dato.trazado.id : ""; pintaFin(dato); if (dato.resultado && dato.resultado.medalla) suena("medalla"); }
     ve(); pan(cual).scrollTop = 0; foco();
   }
   function carga(f, texto) {
@@ -226,6 +227,7 @@ export function crea(ctx) {
 
   raiz.addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
+    suena("elige");
     if (b.dataset.cal) { for (const x of b.parentNode.children) x.setAttribute("aria-pressed", String(x === b)); pide("ajuste", { calidad: b.dataset.cal }); return; }
     const a = b.dataset.a;
     if (!a && b.dataset.nivel) { elige(b.dataset.nivel, true); return; }
@@ -240,6 +242,8 @@ export function crea(ctx) {
     else if (a) pide(a);
   });
   raiz.addEventListener("dblclick", e => { const b = e.target.closest("[data-nivel]"); if (b && !b.dataset.a) pide("juega", elegido); });
+  let sobre = null;
+  raiz.addEventListener("pointerover", e => { const b = e.target.closest("button:not(:disabled)"); if (b !== sobre) { sobre = b; if (b && e.pointerType === "mouse") suena("pasa"); } });
   /* Las teclas del menú no llegan al juego: `R` u `Espacio` en la pausa no deben saltar. */
   addEventListener("keydown", e => {
     if (raiz.hidden) return;
