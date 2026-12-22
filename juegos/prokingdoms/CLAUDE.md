@@ -58,10 +58,11 @@ This file keeps only the rules and traps, in a few lines under their topic. A de
 - **Balance changes:** run the autopilot before and after (`?dev&piloto[=N]` or `?timelapse`, `pkPiloto.resumen()`).
   Pace target (`pk-34`): Era II ~10 min, IV ~2 h, V 4–6 h. The pilot must learn any new mechanic first, and its
   `paso()` swallows exceptions (`console.error('piloto', …)`).
-- **The Cloud Function is deployed by hand** (`firebase deploy --only functions`); Pages publishes on merge. Bump
+- **The Cloud Function deploys itself on merge** (`funciones-firebase.yml`), minutes after Pages. Bump
   **`D.PROTO`** whenever both sides must agree (map, routes, limits, new building or unit types: `cleanBuildings`
   drops unknown types). Another PROTO gets 426 and the loading screen offers «Jugar sin conexión».
-- **World resets:** bump `D.MUNDO_VER` (server wipes all but the suspicion log) and `D.SAVE_V` (saves), update
+- **World resets:** bump `D.MUNDO_VER` (server wipes all but the suspicion log; the merge will not deploy it, the
+  owner runs the workflow ticking `reiniciar_mundo`) and `D.SAVE_V` (saves), update
   `D.NOVEDADES`. A map change needs `D.MAPV` and the POI fixture regenerated (`tests/fixtures/prokingdoms-pois.json`,
   snippet at the top of the test). POI ids are their index in `W.pois`: without a reset, new POIs go at the end with
   their own rng.
