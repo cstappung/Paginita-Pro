@@ -35,7 +35,7 @@ const REINOS = ['prado', 'dunas', 'glaciar', 'caldera', 'vacio', 'pantano', 'cum
   'necropolis', 'esporas', 'espejos', 'archipielago', 'noche', 'jade', 'circo', 'biblioteca', 'estelar', 'tiempo',
   'navidad', 'neon', 'dulce', 'estaciones', 'cartucho'];
 const PRIMER_MUNDO = 20;   // los mundos vivos (quinta era) solo piden la ronda 50 del Prado (data/quinta.js: `pide`)
-const RUTA = 'juegos/club/prodefender/js/verificador.js?v=pd-17';
+const RUTA = 'juegos/club/prodefender/js/verificador.js?v=pd-18';
 const DESBLOQUEO = 50;   // levels.js: PD.UNLOCK_ROUND
 
 /* La prueba tal como se guarda (v: 2). El juego manda la de siempre (v: 1,

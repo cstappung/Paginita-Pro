@@ -60,8 +60,8 @@ step has its own colour (`d.color`/`d.accent`: tanks blue → red → black/gree
 balloons light blue → red → green → purple) and more spikes and skulls with
 `rank`, so they read at a glance. Since big armoured types cost more than
 `enemyThreat` says, `PD.lateEase` trims the budget from round 52 (half at 82),
-and a non-boss leak takes at most 60 % of the kingdom's lives (`leak`): one
-lost Titán used to be 90 lives, i.e. the end of the game.
+and a non-boss leak takes at most 60 % of the kingdom's lives (`leak`; 35 % in
+kingdoms 16–20 since engine 9, `fugaMax`): one lost Titán used to be 90 lives.
 
 ## Heroes (`towers.js`, after the 22 towers)
 
@@ -123,7 +123,10 @@ Bump **together** whenever the engine, the data or the step rules change:
 `VERSION` in `prueba.js`, every `?v=pd-N` in `index.html`, the `importScripts`
 in `verificador.js` and `RUTA` in `colabtex/src/juegos/solo/verifica/prodefender.js`
 (then `npm run build`). `tests/prodefender.test.cjs` checks that the page and the
-worker load the same `?v=`. A proof from another `ve` is rejected as «otra
+worker load the same `?v=`. **Rebalancing a kingdom goes in a layer** (`L.v9`, `CAPAS` in
+levels.js), never over the old numbers: runs and proofs of versions 4–8 still replay with
+theirs. A layer may set `lives`, `vidaTarde` (`inicio` = enemy life before `desde`), `flota`,
+`fugaMax`, `atacantes` (`{type: [debut round, weight]}` over `pool`) and `torres`. A proof from another `ve` is rejected as «otra
 versión» (cache, not cheating: no castigo).
 
 ## Saving records to the cloud (keep the download low)
@@ -235,3 +238,4 @@ These parts were moved to `CLAUDE-DETALLE.md` next to this file to keep the cont
 - Engine version 6 (Nov 17 2026): slower bosses, new towers in kingdoms 18–20
 - Engine version 7 (Nov 17 2026): three new towers for kingdoms 18–20
 - Engine version 8 (Dec 16 2026): Tiempo sells all five fourth-era towers
+- Engine version 9 (Dec 22 2026): kingdoms 16–20 made winnable; how people win, and how to measure
