@@ -51,11 +51,13 @@ export function crea({ nivel, opciones }) {
       cerrada = true; suma(); corre = false;
       const ms = motor.tiempo(est), prueba = arma(), larga = prueba.n > R.MAX_PASOS || prueba.j.length > TEXTO_MAX;
       const tranquilo = !!est.op.tranquilo, compite = !tranquilo && !larga && !est.op.inmune;
+      const previos = marcas().de(nivel).p.slice();
       const m = est.op.inmune ? { record: false, antes: 0 } : marcas().anota(nivel, ms, puntos, !compite);
       if (compite && m.record) marcas().guardaGrabacion(nivel, { v: prueba.v, l: nivel, o, n: prueba.n, ms, j: prueba.j });
       if (compite && info && club && club.result) club.result({ categoria: categoriaFilo(nivel), puntos: 1, tiempo: ms }, prueba);
       return { ms, medalla: compite ? medallaFilo(nivel, ms) : "", record: m.record, antes: m.antes,
-        cortes, devueltas, muertes: est.muertes, puntos: puntos.slice(), tranquilo, larga };
+        cortes, devueltas, muertes: est.muertes, puntos: puntos.slice(), previos, tranquilo, larga,
+        quedan: est.malos.filter(q => q.vivo).length, malos: est.malos.length };
     },
     /* Para los tests y para mirar una carrera a medias. */
     prueba: arma

@@ -1,3 +1,5 @@
+import { nivelDeCategoriaFilo } from "./filo-niveles.js";
+
 /* Categorías nuevas: las puntuaciones antiguas siguen en su archivo. */
 export function categoriaClub(juego, categoria) {
   return typeof categoria === 'string' && (juego === 'minas'

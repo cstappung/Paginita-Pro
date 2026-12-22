@@ -28,9 +28,12 @@ const CONTROLES = [
   ["Saltar", "Espacio", "A", "Desliza hacia arriba"],
   ["Deslizarte", "C", "B", "Desliza hacia abajo"],
   ["Cortar", "Clic", "Gatillo derecho", "Toca"],
-  ["Impulso", "Clic derecho", "Gatillo izquierdo", "Mantén y suelta"],
-  ["Poder", "Q", "Y", "Botón del poder"],
-  ["Volver a empezar", "R", "Arriba en la cruceta", "Pausa y «De nuevo»"]
+  ["Impulso", "Clic derecho o E", "Gatillo izquierdo", "Mantén y suelta"],
+  ["Correrte de lado", "", "", "Arrastra en el borde izquierdo"],
+  ["Frenar", "", "", "En el borde izquierdo, hacia abajo"],
+  ["Poder", "Q", "Y", ""],
+  ["De nuevo", "R", "", ""],
+  ["Pausa", "P", "Start", "❚❚"]
 ];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const moneda = (m, texto) => `<span class="fi-med ${m || "no"}"${texto ? "" : ' aria-hidden="true"'}><i></i>${texto ? `<span>${texto}</span>` : ""}</span>`;
@@ -58,6 +61,7 @@ export function crea(ctx) {
         <p class="fi-lema">Cruza los techos de Nimbo. Un golpe y se acaba, para ellos y para ti.</p>
         <div class="fi-niveles" role="radiogroup" aria-label="Nivel"></div>
         <div class="fi-fila"><button type="button" class="fi-b fi-ir" data-a="juega">Correr</button><button type="button" class="fi-b" data-a="tranquilo" aria-pressed="false">Modo tranquilo</button></div>
+        <p class="fi-nota fi-gira">Gira el teléfono: acostado se ve mucho más ciudad.</p>
         <p class="fi-nota" data-t="tranquilo" hidden>El tiempo va más lento y perdona más. No entra en la clasificación.</p>
         <nav class="fi-fila fi-pie"><button type="button" class="fi-t" data-a="controles">Controles</button><button type="button" class="fi-t" data-a="ajustes">Ajustes</button><button type="button" class="fi-t" data-a="pleno">Pantalla completa</button><button type="button" class="fi-t" data-a="salir">Volver a Juegos</button><span data-volumen></span></nav>
       </div>
@@ -86,6 +90,7 @@ export function crea(ctx) {
       <p class="fi-dif"></p>
       <ul class="fi-metas"></ul>
       <dl class="fi-datos"></dl>
+      <ol class="fi-tramos" aria-label="Diferencia con tu récord en cada punto" hidden></ol>
       <p class="fi-aviso" role="status" hidden></p>
       <div class="fi-fila"><button type="button" class="fi-b fi-ir" data-a="siguiente">Siguiente nivel</button><button type="button" class="fi-b" data-a="reinicia">Otra vez</button><button type="button" class="fi-b" data-a="portada">Elegir nivel</button></div>
     </section>
@@ -96,8 +101,8 @@ export function crea(ctx) {
     <section class="fi-pan fi-caja" data-pan="controles" role="dialog" aria-label="Controles" hidden>
       <div class="fi-tapa"><h2>Controles</h2><button type="button" class="fi-t" data-a="cierra">Listo</button></div>
       <table class="fi-ctl"><thead><tr><th scope="col"></th><th scope="col">Computador</th><th scope="col">Mando</th><th scope="col">Celular</th></tr></thead>
-      <tbody>${CONTROLES.map(f => `<tr><th scope="row">${f[0]}</th><td>${f[1].includes(" ") && f[1].length < 9 && !/^Clic/.test(f[1]) ? f[1].split(" ").map(k => `<kbd>${k}</kbd>`).join("") : /^(C|Q|R|Espacio)$/.test(f[1]) ? `<kbd>${f[1]}</kbd>` : f[1]}</td><td>${f[2]}</td><td>${f[3]}</td></tr>`).join("")}</tbody></table>
-      <p class="fi-nota">En la pantalla gigante de un edificio también se corre: salta hacia ella sin soltar el avance.</p>
+      <tbody>${CONTROLES.filter(f => tactil ? f[3] : f[1]).map(f => `<tr><th scope="row">${f[0]}</th><td>${f[1].includes(" ") && f[1].length < 9 && !/^Clic/.test(f[1]) ? f[1].split(" ").map(k => `<kbd>${k}</kbd>`).join("") : /^(C|Q|R|P|Espacio)$/.test(f[1]) ? `<kbd>${f[1]}</kbd>` : f[1]}</td><td>${f[2]}</td><td>${f[3]}</td></tr>`).join("")}</tbody></table>
+      <p class="fi-nota">${tactil ? "En el aire, mantén el dedo para frenar el tiempo y suéltalo para salir disparado." : "En el aire, mantén el impulso para frenar el tiempo y suéltalo para salir disparado."}</p>
     </section>`;
   host.appendChild(raiz);
   const $ = (s, el = raiz) => el.querySelector(s), pan = k => $(`[data-pan=${k}]`);
@@ -139,14 +144,14 @@ export function crea(ctx) {
 
   /* ---------- ajustes ---------- */
   const DESLIZA = [["sens", "Sensibilidad al mirar", .2, 3, .05, v => v.toFixed(2).replace(".", ",")], ["musica", "Música", 0, 1, .05, v => Math.round(v * 100) + " %"]];
-  const TICA = [["invertir", "Invertir arriba y abajo al mirar"], ["balanceo", "Balanceo de la cámara al correr"], ["inclinacion", "Inclinar la cámara en los muros"], ["estela", "Estela de velocidad"], ["silueta", "Correr junto a tu mejor carrera"]];
+  const TICA = [["invertir", "Invertir arriba y abajo al mirar"], ["balanceo", "Balanceo de la cámara al correr"], ["inclinacion", "Inclinar la cámara en los muros"], ["estela", "Estela de velocidad"], ["silueta", "Correr junto a tu mejor carrera"], ...(tactil ? [["botones", "Botones en pantalla"]] : [])];
   function pintaAjustes() {
     const a = aj();
     $(".fi-ajustes").innerHTML = `
       <div class="fi-aj"><span>Volumen general</span><div data-volumen></div></div>
       ${DESLIZA.map(([k, t, min, max, st, f]) => { const v = Number.isFinite(a[k]) ? a[k] : k === "sens" ? 1 : .7; return `<label class="fi-aj"><span>${t}</span><input type="range" data-aj="${k}" min="${min}" max="${max}" step="${st}" value="${v}"><output translate="no">${f(v)}</output></label>`; }).join("")}
       <div class="fi-aj"><span id="fiCal">Calidad de imagen</span><div class="fi-seg" role="group" aria-labelledby="fiCal">${[["auto", "Automática"], ["alta", "Alta"], ["media", "Media"], ["baja", "Baja"]].map(([v, t]) => `<button type="button" data-cal="${v}" aria-pressed="${(a.calidad || "auto") === v}">${t}</button>`).join("")}</div></div>
-      ${TICA.map(([k, t]) => `<label class="fi-aj fi-tic"><input type="checkbox" data-aj="${k}"${a[k] === undefined ? (k === "invertir" ? "" : " checked") : a[k] ? " checked" : ""}><span>${t}</span></label>`).join("")}
+      ${TICA.map(([k, t]) => `<label class="fi-aj fi-tic"><input type="checkbox" data-aj="${k}"${a[k] === undefined ? (k === "invertir" || k === "botones" ? "" : " checked") : a[k] ? " checked" : ""}><span>${t}</span></label>`).join("")}
       <p class="fi-nota">Si te mareas, apaga el balanceo, la inclinación y la estela.</p>`;
     if (window.VolumenJuego) window.VolumenJuego.control($(".fi-ajustes [data-volumen]"));
   }
@@ -165,12 +170,16 @@ export function crea(ctx) {
     $(".fi-tiempo", p).textContent = relojFilo(r.ms);
     const falta = [...MEDALLAS_FILO].reverse().find(k => r.ms > n.medallas[k]);
     $(".fi-dif", p).innerHTML = r.tranquilo ? "En modo tranquilo el tiempo no compite, pero abre el nivel siguiente."
-      : r.record && r.antes ? `Récord tuyo por <b translate="no">${dif(r.antes - r.ms)}</b>` : r.record ? "Tu primera marca en este nivel"
+      : r.record && r.antes ? `Récord tuyo por <b translate="no">${dif(r.antes - r.ms)}</b>` : r.record ? "Tu primera marca en este nivel" : r.ms === r.antes ? "Igualaste tu récord"
       : `A <b translate="no">${dif(r.ms - r.antes)}</b> de tu récord`;
     $(".fi-dif", p).classList.toggle("si", !!r.record);
     $(".fi-metas", p).innerHTML = r.tranquilo ? "" : metas(n, r.ms);
-    $(".fi-datos", p).innerHTML = [["Cortes", r.cortes], ["Balas devueltas", r.devueltas], ["Caídas", r.muertes], ...(falta && !r.tranquilo ? [[`Te faltó para ${NOMBRE_MEDALLA[falta].toLowerCase()}`, dif(r.ms - n.medallas[falta])]] : [])]
+    $(".fi-datos", p).innerHTML = [["Cortes", r.malos ? `${r.malos - r.quedan} de ${r.malos}` : r.cortes], ["Balas devueltas", r.devueltas], ["Caídas", r.muertes], ...(falta && !r.tranquilo ? [[`Te faltó para ${NOMBRE_MEDALLA[falta].toLowerCase()}`, dif(r.ms - n.medallas[falta])]] : [])]
       .map(([k, v]) => `<div><dt>${k}</dt><dd translate="no">${v || 0}</dd></div>`).join("");
+    /* Dónde ganaste o perdiste tiempo contra tu récord anterior. */
+    const tr = $(".fi-tramos", p), ps = [...(r.puntos || []), r.ms], pr = r.previos && r.previos.length ? [...r.previos, r.antes] : [];
+    tr.hidden = r.tranquilo || !r.antes || pr.length !== ps.length;
+    tr.innerHTML = tr.hidden ? "" : ps.map((v, i) => { const x = v - (i ? ps[i - 1] : 0) - (pr[i] - (i ? pr[i - 1] : 0)); const u = Math.abs(x) < 5; return `<li class="${u ? "" : x < 0 ? "bien" : "mal"}"><span>${i === ps.length - 1 ? "Meta" : "Tramo " + (i + 1)}</span><b translate="no">${(u ? "" : x < 0 ? "−" : "+") + (Math.abs(x) / 1000).toFixed(2).replace(".", ",")}</b></li>`; }).join("");
     avisa(r.larga ? "Fue una carrera muy larga y su tiempo no entra en la clasificación. El nivel queda terminado." : "");
     const b = $("[data-a=siguiente]", p), hay = !!sig && marcas.abierto(sig.id);
     b.hidden = !hay; $("[data-a=reinicia]", p).classList.toggle("fi-ir", !hay);

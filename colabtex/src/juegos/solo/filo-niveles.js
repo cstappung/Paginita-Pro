@@ -8,7 +8,7 @@
    (`juegos/club/filo/niveles/<id>.trazado.js`) lleva los mismos números en
    segundos; `tests/filo-pagina.test.cjs` comprueba que coincidan. */
 export const NIVELES_FILO = [
-  { id: "techos1", n: 1, sector: "Los Techos", nombre: "Primera lluvia", medallas: { oro: 60000, plata: 80000, bronce: 120000 } },
+  { id: "techos1", n: 1, sector: "Los Techos", nombre: "Nunca pares", medallas: { oro: 52000, plata: 66000, bronce: 90000 } },
   { id: "techos2", n: 2, sector: "Los Techos", nombre: "Pantallas", medallas: { oro: 75000, plata: 100000, bronce: 150000 } },
   { id: "techos3", n: 3, sector: "Los Techos", nombre: "El tren elevado", medallas: { oro: 90000, plata: 120000, bronce: 180000 } }
 ];
