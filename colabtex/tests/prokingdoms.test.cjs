@@ -2473,8 +2473,8 @@ test('pk-98: el peaje de la Calzada Real en el servidor (tools/peaje-test.js)', 
   assert.match(out, /Todo en orden/);
 });
 
-// ---------- pk-99: mejoras visuales ----------
-test('pk-99: las cintas se dibujan en sprites-cintas.js y los módulos nuevos se cargan en orden', () => {
+// ---------- pk-100: mejoras visuales ----------
+test('pk-100: las cintas se dibujan en sprites-cintas.js y los módulos nuevos se cargan en orden', () => {
   const html = fs.readFileSync(path.join(PKDIR, 'index.html'), 'utf8'), pos = f => html.indexOf('js/' + f + '?v=');
   assert.ok(pos('sprites-cintas.js') > pos('sprites.js'), 'sprites-cintas.js usa S.mk y compañía de sprites.js');
   assert.ok(pos('ambiente.js') > 0 && pos('ambiente.js') < pos('render.js'), 'render.js toma PK.Ambiente al cargar');
@@ -2484,7 +2484,7 @@ test('pk-99: las cintas se dibujan en sprites-cintas.js y los módulos nuevos se
     assert.doesNotMatch(JS('sprites.js'), new RegExp('S\\.' + f + ' = '), f + ' no quedó repetida en sprites.js');
   }
 });
-test('pk-99: lo que se mueve respeta «menos movimiento» y el clima apagado, y no toca la partida', () => {
+test('pk-100: lo que se mueve respeta «menos movimiento» y el clima apagado, y no toca la partida', () => {
   const a = JS('ambiente.js');
   for (const f of ['viento', 'arbol', 'salto', 'sombras', 'aves']) {
     const cuerpo = a.split('A.' + f + ' = function')[1].split('\n  };')[0];

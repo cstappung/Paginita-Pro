@@ -5,7 +5,7 @@
   const PK = window.PK, U = PK.U, D = PK.D;
   const S = (PK.Sprites = {});
 
-  let paraLeer = false; // los cuadros de un edificio se leen píxel a píxel: fuera de la tarjeta gráfica (pk-99)
+  let paraLeer = false; // los cuadros de un edificio se leen píxel a píxel: fuera de la tarjeta gráfica (pk-100)
   function mk(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; if (paraLeer) c.getContext('2d', { willReadFrequently: true }); return c; }
   S.mk = mk;
   const sc = (c, f) => [c[0] * f, c[1] * f, c[2] * f];
@@ -136,7 +136,7 @@
   // viniendo del mismo lado del mundo: cada cara se aclara u oscurece según hacia dónde queda mirando (LUZ_ESP), y
   // lo que se pinta píxel a píxel desde un punto (banderas, sellos, cilindros, letras) no se da vuelta.
   const LUZ_ESP = { y: 0.7, x: 1 / 0.7, '-x': 0.86, '-y': 1 / 0.86 };
-  // pk-99: los edificios se mueven. Un dibujo de BDRAW (o un aspecto del Pase) que use `p.f` (el cuadro, de 0 a
+  // pk-100: los edificios se mueven. Un dibujo de BDRAW (o un aspecto del Pase) que use `p.f` (el cuadro, de 0 a
   // meta.cuadros − 1) o `p.gira` (0..1, lo mismo en fracción de vuelta) se pinta una vez por cuadro (S.cuadro). `p.on`
   // es falso en un taller sin trabajar: apaga el fuego y detiene las máquinas; las banderas siguen flameando.
   const CUADROS = 8;
@@ -259,7 +259,7 @@
       line(p, [p[0], top], '#3a2a1a');
       if (tier >= 2) { ctx.fillStyle = tier >= 4 ? GOLD : '#8a7a68'; ctx.fillRect(p[0] - 1, top - 1, 3, 1); ctx.fillRect(p[0], top - 2, 1, 1); }
       animUsa = true;
-      const fase = (animF / animN) * Math.PI * 2 + (x * 3 + y * 5); // pk-99: flamea (cada bandera a su compás)
+      const fase = (animF / animN) * Math.PI * 2 + (x * 3 + y * 5); // pk-100: flamea (cada bandera a su compás)
       if (tier >= 3) { // pendón colgado de un travesaño: se mece, más abajo que arriba
         const fw = tier >= 4 ? 7 : 6, fh = tier >= 5 ? 15 : 11, x0 = p[0] + 1, y0 = top + 1;
         ctx.fillStyle = '#3a2a1a'; ctx.fillRect(x0 - 1, y0, fw + 2, 1); // travesaño
@@ -458,7 +458,7 @@
     }
     if (r >= 2) p.px(x - Math.round(r / 2), y - Math.round(r / 2), 'rgba(255,255,255,0.9)');
   }
-  // ---------- Lo que se mueve (pk-99) ----------
+  // ---------- Lo que se mueve (pk-100) ----------
   // Llama: apoyada en (x, y) de la pantalla, de alto h y medio ancho w. Cambia de forma con el cuadro.
   const LLAMA = ['#fff6c0', '#ffd848', '#f8902c', '#dc4a1c'];
   function llama(p, x, y, w, h, k) {
@@ -580,7 +580,7 @@
       p.box(0.9, 0.95, 0.32, 1.55, 3, 7, 'bark', 'bark', 'bark');
       p.box(0.9, 2.5, 0.32, 0.06, 3, 7, 'logend', 'logend', 'logend');
       p.box(0.8, 1.6, 0.08, 0.08, 1, 17, 'darkwood'); p.box(1.3, 1.6, 0.08, 0.08, 1, 17, 'darkwood');
-      const sz = p.on ? 1.8 * Math.sin(p.gira * Math.PI * 2) : 0; // pk-99: el bastidor sube y baja
+      const sz = p.on ? 1.8 * Math.sin(p.gira * Math.PI * 2) : 0; // pk-100: el bastidor sube y baja
       p.line(p.P(0.84, 1.64, 14 + sz), p.P(1.34, 1.64, 14 + sz), '#3a2414'); p.line(p.P(0.84, 1.64, 10 + sz), p.P(1.34, 1.64, 10 + sz), '#3a2414');
       p.line(p.P(1.06, 1.64, 5 + sz), p.P(1.06, 1.64, 14 + sz), '#d8dce6'); p.line(p.P(1.08, 1.64, 5 + sz), p.P(1.08, 1.64, 14 + sz), '#9aa0aa');
       for (const [x, y] of [[b.x + b.w - 0.08, b.y + b.h - 0.08], [b.x + 0.02, b.y + b.h - 0.08], [b.x + b.w - 0.08, b.y + 0.02]]) p.post(x, y, 15);
@@ -904,7 +904,7 @@
       p.box(1.78, 1.0, 0.2, 0.2, 0, 3, 'plaster', 'plaster', 'plaster');
       m.hub = p.P(1.0, 1.85, 21);
     },
-    // pk-99: trigal tupido que ondea con el viento, con un sendero al medio, un espantapájaros y fardos. Sin granjero, el
+    // pk-100: trigal tupido que ondea con el viento, con un sendero al medio, un espantapájaros y fardos. Sin granjero, el
     // campo queda recién sembrado, en brotes verdes.
     farm(p) {
       p.fill([p.P(0.05, 0.05, 0), p.P(2.95, 0.05, 0), p.P(2.95, 2.95, 0), p.P(0.05, 2.95, 0)], 'soil', 1, 0.5);
@@ -1014,7 +1014,7 @@
       p.box(2.25, 2.6, 0.32, 0.32, 0, 5, 'darkwood', 'darkwood', 'logend');
       p.box(2.6, 2.15, 0.32, 0.32, 5, 10, 'darkwood', 'darkwood', 'logend');
     },
-    // pk-99: la fuente mágica, redonda, con el cristal que sube y baja, su resplandor y las monedas del fondo
+    // pk-100: la fuente mágica, redonda, con el cristal que sube y baja, su resplandor y las monedas del fondo
     wishwell(p) {
       const M = [226, 222, 212];
       p.box(0.05, 0.05, 1.9, 1.9, 0, 1, 'paving', 'paving', 'paving');
@@ -1045,7 +1045,7 @@
       p.box(0, 2.8, 3, 0.2, 0, 4, 'stone', 'stone', 'stone');
       p.box(2.8, 0.45, 0.2, 2.35, 0, 4, 'stone', 'stone', 'stone');
     },
-    // pk-99: torre redonda con una cúpula de cobre que se abre en una ranura, el gran telescopio de latón asomando y una
+    // pk-100: torre redonda con una cúpula de cobre que se abre en una ranura, el gran telescopio de latón asomando y una
     // esfera armilar en la terraza.
     observatory(p, col, m, tier) {
       const PI = tier >= 3 ? [226, 222, 210] : [156, 150, 138], CO = tier >= 4 ? [218, 172, 66] : tier >= 1 ? [78, 146, 128] : [170, 104, 62];
@@ -1153,7 +1153,7 @@
       const k = p.P(2.55, 1.75, 10); if (p.on) for (let i = 0; i < 6; i++) { const q = (p.gira + 0.02 * i) % 1, a = -0.35 - i * 0.48; if (q < 0.55) p.px(k[0] + Math.cos(a) * q * 16, k[1] + Math.sin(a) * q * 13 + q * q * 12, q < 0.25 ? '#fff0a0' : '#ffa030'); }
       p.flag(2.85, 2.7, 0, col, 20);
     },
-    // pk-99: un faro de verdad: torre que se afina, franjas de azulejo, balcón con baranda y la linterna de cristal con el
+    // pk-100: un faro de verdad: torre que se afina, franjas de azulejo, balcón con baranda y la linterna de cristal con el
     // haz dando vueltas.
     faro(p, col, m, tier) {
       const B = [232, 230, 222], A = [44, 108, 146];
@@ -1256,7 +1256,7 @@
       const r = p.roof(b.x, b.y, b.w, b.h, 20, 15, 'tile', 0.5, 0.25, 'y');
       p.flag(r[3][0], r[3][1], 35, pur, 12);
     },
-    // pk-99: alto horno de piedra con zunchos de hierro, boca al rojo, el canal por donde corre el metal hasta los moldes,
+    // pk-100: alto horno de piedra con zunchos de hierro, boca al rojo, el canal por donde corre el metal hasta los moldes,
     // el fuelle en su cobertizo y el montón de mineral.
     smelter(p, col, m, tier) {
       p.box(0, 0, 3, 3, 0, 1, 'stone', 'stone', 'paving');
@@ -1291,7 +1291,7 @@
       if (tier >= 1) for (let k = 0; k < 3; k++) p.box(1.75 + (k % 2) * 0.26, 2.62, 0.2, 0.3, 1 + (k >> 1) * 2.4, 3 + (k >> 1) * 2.4, [176, 182, 196], [130, 136, 150], [220, 226, 238]);
       p.flag(2.8, 0.35, 13, col, 13);
     },
-    // pk-99: herrería abierta: fogón de piedra con campana, el yunque con la pieza al rojo y el martillo golpeando, barril
+    // pk-100: herrería abierta: fogón de piedra con campana, el yunque con la pieza al rojo y el martillo golpeando, barril
     // de temple y armas colgadas.
     forge(p, col, m, tier) {
       p.box(0, 0, 2, 2, 0, 1, 'stone', 'stone', 'paving');
@@ -1321,7 +1321,7 @@
       if (tier >= 1) { p.box(0.2, 1.55, 0.5, 0.14, 1, 3, 'darkwood', 'darkwood', 'darkwood'); for (let i = 0; i < 3; i++) { const a = p.P(0.28 + i * 0.16, 1.62, 3); p.line(a, [a[0], a[1] - 8], '#7a5030'); p.line([a[0], a[1] - 8], [a[0], a[1] - 11], '#d0d4de'); } }
       p.flag(1.82, 1.16, 17, col, 11);
     },
-    // pk-99: galpón de carga. Techo a dos aguas, portón abierto con la mercadería adentro, un aparejo que sube y baja un
+    // pk-100: galpón de carga. Techo a dos aguas, portón abierto con la mercadería adentro, un aparejo que sube y baja un
     // cajón desde el altillo, y el patio lleno: cajones, barriles y sacos.
     warehouse(p, col, m, tier) {
       p.box(0, 0, 3, 3, 0, 2, 'stone', 'stone', 'paving');
@@ -1420,7 +1420,7 @@
         const c = p.P(rx, ry, alto + 4), ctx = p.ctx;
         ctx.strokeStyle = tier >= 2 ? '#8a8e96' : '#3a2a1c'; ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.arc(c[0], c[1], 5, 0, Math.PI * 2); ctx.stroke();
-        const gi = p.gira * Math.PI / 2, gx = Math.cos(gi) * 5, gy = Math.sin(gi) * 5; // pk-99: gira
+        const gi = p.gira * Math.PI / 2, gx = Math.cos(gi) * 5, gy = Math.sin(gi) * 5; // pk-100: gira
         ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(c[0] - gx, c[1] - gy); ctx.lineTo(c[0] + gx, c[1] + gy); ctx.moveTo(c[0] + gy, c[1] - gx); ctx.lineTo(c[0] - gy, c[1] + gx); ctx.stroke();
         const t = p.P(2.3, 1.9, 9);
         p.line([c[0] + 4, c[1] + 2], t, '#2a2420');
@@ -1466,7 +1466,7 @@
       p.box(1.55, 1.5, 0.35, 0.25, 0, 3, '#7a6a4a', '#5a4a34', '#9a8a64');
       p.flag(1.0, 1.0, 34, col, 9);
     },
-    // pk-99: casa de los copistas: planta baja de piedra, el piso alto con un ventanal de arco iluminado donde trabaja un
+    // pk-100: casa de los copistas: planta baja de piedra, el piso alto con un ventanal de arco iluminado donde trabaja un
     // escriba, pergaminos secándose en una cuerda, el letrero de la pluma y libros en la entrada.
     scriptorium(p, col, m, tier) {
       p.box(0, 0, 2, 2, 0, 2, 'stone', 'stone', 'paving');
@@ -1509,7 +1509,7 @@
       const c = p.P(0.72, 0.57, 58);
       p.line(c, [c[0], c[1] - 7], '#e8c050'); p.line([c[0] - 2, c[1] - 5], [c[0] + 2, c[1] - 5], '#e8c050');
     },
-    // pk-99: acería: nave de ladrillo con ventanal, dos chimeneas zunchadas y, al frente, el convertidor que vuelca acero
+    // pk-100: acería: nave de ladrillo con ventanal, dos chimeneas zunchadas y, al frente, el convertidor que vuelca acero
     // líquido en la cuchara.
     steelworks(p, col, m, tier) {
       const LAD = [148, 78, 58], HI = [88, 94, 108];
@@ -1727,7 +1727,7 @@
       const c = p.P(0.5, 0.5, 0);
       for (let a = 0; a < 10; a++) { const t = (a / 10) * Math.PI * 2 + 0.3; if (Math.sin(t) > 0.2) continue; rect(p, c[0] + Math.cos(t) * 11 - 2, c[1] + Math.sin(t) * 5.5 - 3, 4, 3, a % 2 ? '#8a8a90' : '#a8a8ac'); }
       for (const [dx, d] of [[-7, 2], [7, -2], [-3, 1], [4, -1], [0, 0]]) { p.line([c[0] + dx, c[1] + 1], [c[0] + d, c[1] - 12], '#4a2e18'); p.line([c[0] + dx + 1, c[1] + 1], [c[0] + d + 1, c[1] - 12], '#6a4428'); }
-      llama(p, c[0] - 3, c[1] - 2, 3.5, 13, 1); llama(p, c[0] + 3, c[1] - 2, 3.5, 12, 4); llama(p, c[0], c[1] - 1, 5, 20, 0); // pk-99: arde de verdad
+      llama(p, c[0] - 3, c[1] - 2, 3.5, 13, 1); llama(p, c[0] + 3, c[1] - 2, 3.5, 12, 4); llama(p, c[0], c[1] - 1, 5, 20, 0); // pk-100: arde de verdad
       for (let a = 0; a < 10; a++) { const t = (a / 10) * Math.PI * 2 + 0.3; if (Math.sin(t) <= 0.2) continue; rect(p, c[0] + Math.cos(t) * 11 - 2, c[1] + Math.sin(t) * 5.5 - 3, 4, 3, a % 2 ? '#7a7a80' : '#9a9aa0'); }
       p.box(0.7, 0.12, 0.2, 0.42, 0, 4, 'bark', 'logend', 'bark');
     },
@@ -1743,7 +1743,7 @@
       const c = p.P(1.5, 1.5, 44);
       for (const [x, y, k] of [[-8, 8, '#e04038'], [9, 6, '#f4c846'], [1, 12, '#508cfa'], [-2, -4, '#f68cba'], [5, -9, '#f4c846']]) { p.px(c[0] + x, c[1] + y, k); p.px(c[0] + x, c[1] + y + 1, k); p.px(c[0] + x + 1, c[1] + y, k); }
     },
-    // pk-99: fuente redonda de tres platos, con chorros que caen y ondas en el agua
+    // pk-100: fuente redonda de tres platos, con chorros que caen y ondas en el agua
     fuente(p) {
       const M = [222, 218, 206], G2 = [160, 154, 142];
       cilindro(p, 1, 1, 0.86, 0, 2, [150, 144, 132], { tapaMat: [172, 166, 152] });
@@ -1781,7 +1781,7 @@
       const c = p.P(1, 1, 0);
       for (let a = 0; a < 16; a++) { const t = (a / 16) * Math.PI * 2; p.px(c[0] + Math.cos(t) * 8, c[1] + Math.sin(t) * 4, '#8a7a64'); }
     },
-    // pk-99: estanque de orilla irregular con piedras y juncos, nenúfares y dos carpas que dan vueltas
+    // pk-100: estanque de orilla irregular con piedras y juncos, nenúfares y dos carpas que dan vueltas
     estanque(p, col, m) {
       m.cuadros = 24;
       const c = p.P(1, 1, 0), giro = p.gira * Math.PI * 2, orilla = a => 1 + 0.07 * Math.sin(a * 3 + 1) + 0.05 * Math.sin(a * 5);
@@ -1800,7 +1800,7 @@
       for (let k = 0; k < 17; k++) { const a = (k / 17) * Math.PI * 2 + 0.2, r = 1.5 + U.hash(k, 3, 5) * 2, R = orilla(a) * 1.02; if (U.hash(k, 9, 2) < 0.25) continue; bola(p, Math.round(c[0] + Math.cos(a) * 26 * R), Math.round(c[1] + Math.sin(a) * 13 * R - r + 1), Math.round(r), sc([154, 150, 142], 0.85 + U.hash(k, 1, 7) * 0.3)); }
       for (const [x, y, h] of [[-23, 1, 9], [-21, 3, 11], [-19, 2, 8], [21, -5, 8], [23, -3, 10]]) { const o = Math.round(Math.sin(giro + x * 0.4)); p.line([c[0] + x, c[1] + y], [c[0] + x + o, c[1] + y - h], '#4e8232'); rect(p, c[0] + x + o, c[1] + y - h - 2, 1, 3, '#7a4c28'); }
     },
-    // pk-99: el fundador, de bronce, con capa, corona y la espada apoyada en el pedestal
+    // pk-100: el fundador, de bronce, con capa, corona y la espada apoyada en el pedestal
     estatua(p, col) {
       p.box(0.12, 0.12, 0.76, 0.76, 0, 2, 'stone', 'stone', 'paving'); p.box(0.2, 0.2, 0.6, 0.6, 2, 9, 'marbleS', 'marbleS', 'marbleS'); p.box(0.15, 0.15, 0.7, 0.7, 9, 11, 'stone', 'stone', 'paving');
       const L = { x: 0.2, y: 0.2, w: 0.6, h: 0.6 }; p.quad(L, 'L', 0.14, 0.46, 4, 7, '#c89a3c'); p.quad(L, 'L', 0.18, 0.42, 5, 6, '#7a5a24');
@@ -2170,7 +2170,7 @@
     }
     return withMask({ c, ox, oy, smoke: meta.smoke, hub: meta.hub, hubR: meta.hubR, tier: tier || 0, vivo, cuadros: meta.cuadros || CUADROS });
   }
-  // ---------- Edificios en movimiento (pk-99) ----------
+  // ---------- Edificios en movimiento (pk-100) ----------
   // spr.hacer(f, on) vuelve a pintar el edificio en otro cuadro. S.cuadro junta los cuadros de a uno (cada vista gasta de
   // S.presCuadros, que render.js repone) y, cuando los tiene, guarda una base con lo que no cambia y un parche chico por
   // cuadro: repetir el edificio entero 8 veces ocupaba 8 veces la memoria. Devuelve null mientras no está listo.
@@ -2269,7 +2269,7 @@
       techoAsp = asp && !propio ? asp.techo : null;
       try { return isoSprite(def.w, def.h, top, def.flat, (p, meta) => draw(p, col, meta, tier, lvl || 1), tier, col, !!def.deco && def.w === 1, esp); } finally { techoAsp = null; }
     };
-    const spr = conCuadros(hacer(), hacer); // pk-99: cada cuadro se pinta igual, con otro p.f
+    const spr = conCuadros(hacer(), hacer); // pk-100: cada cuadro se pinta igual, con otro p.f
     spr.pad = top - btopBase(type); // alto extra arriba (las barras se dibujan donde antes)
     return (BCACHE[key] = spr);
   };
@@ -3631,7 +3631,7 @@
   };
 
   // Las cintas transportadoras (S.belt, S.beltCruce, S.beltNodo, S.beltRampa, S.beltPuente, S.beltBoca, S.cintaItem)
-  // se dibujan en sprites-cintas.js (pk-99).
+  // se dibujan en sprites-cintas.js (pk-100).
 
   S.TERRAIN_MM = [[86, 124, 48], [52, 78, 32], [124, 100, 64], [194, 174, 120], [36, 76, 116]];
   S.NODE_MM = { tree: [30, 58, 26], berry: [150, 60, 90], deer: [170, 120, 70], stone: [170, 168, 160], gold: [240, 200, 70], ore: [180, 90, 60], marble: [240, 240, 232], gems: [90, 170, 230] };

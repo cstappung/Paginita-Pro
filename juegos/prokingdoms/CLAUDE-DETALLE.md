@@ -949,7 +949,7 @@ realmente cambia con el skin».
 - **Mariscal's mix:** `cs.mezcla = { troop: % }` or null (the old even split). Each troop stops at its share of the garrison (`C.metaTropa`, largest remainder); one that cannot be paid is waited for, never filled with another. Only troops trainable today count.
 - **Toll of the Calzada Real** (`D.PEAJE`, `cobraPeaje` in `sim.js`): each realm picks a rate (`POST /api/autopista { peaje }`, stored in the Calzada doc as `p`, travels with `apv`). The client counts tolled tiles its **carromatos** step on (`Cz.paso`, live only) and sends them as a numbered batch in the sync; the server charges, keeps fractions (`p.pjR`), caps payer and owner per day and answers `peaje`. A repeated batch number is not charged again. The owner gets it in one `peaje` inbox item every 10 min. «No pagan peaje» makes those tiles count as plain ground (`Cz.esquiva` in `L.factor`). **Needs `firebase deploy --only functions`**; an old server sends no `p` and the section says so. `D.PROTO` did not change. Test: `tools/peaje-test.js`.
 
-## Things that move: animated buildings, belts, wind (`pk-99`, owner: «mejoras visuales a ciertos objetos… mejorar las animaciones… las cintas se sienten un poco vagas»)
+## Things that move: animated buildings, belts, wind (`pk-100`, owner: «mejoras visuales a ciertos objetos… mejorar las animaciones… las cintas se sienten un poco vagas»)
 
 - **Animated buildings (`sprites.js`).** The painter has `p.f` (frame), `p.gira` (0..1 of the loop) and `p.on` (false
   in an idle workshop: fire out, machines stopped); reading any of them marks the sprite `vivo`. `p.flag` waves by

@@ -1,4 +1,4 @@
-// El mapa se mueve (pk-99): viento en los árboles y arbustos, el árbol que cae al terminar de talarlo, el saltito de una
+// El mapa se mueve (pk-100): viento en los árboles y arbustos, el árbol que cae al terminar de talarlo, el saltito de una
 // obra que se termina o sube de nivel, olitas en el agua, sombras de nubes y bandadas de pájaros.
 // Solo dibujo: nada de esto cambia números del juego ni se guarda. Todo se apaga con «menos movimiento»
 // (PK.menosMov); las nubes y los pájaros, también con el clima apagado (flags.sinClima). Lo llama render.js.

@@ -1,4 +1,4 @@
-// Dibujo de las cintas transportadoras (pk-99, pedido del dueño: «se sienten un poco vagas»). Antes eran una franja
+// Dibujo de las cintas transportadoras (pk-100, pedido del dueño: «se sienten un poco vagas»). Antes eran una franja
 // plana pintada en el suelo con cuadraditos de color encima. Ahora cada pieza tiene volumen (faldón, rieles y banda),
 // flechas que avanzan hacia donde corre, curvas redondas y paquetes que se reconocen.
 //

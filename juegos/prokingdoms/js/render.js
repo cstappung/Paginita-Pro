@@ -428,7 +428,7 @@
   R.draw = function (dt) {
     const ctx = R.ctx, cv = R.cv, s = R.scale(), g = G();
     frameNo++;
-    Sp.presCuadros = frameNo % (MOBILE ? 5 : 2) ? 0 : 1; // cuadros de edificio nuevos por cuadro (pk-99)
+    Sp.presCuadros = frameNo % (MOBILE ? 5 : 2) ? 0 : 1; // cuadros de edificio nuevos por cuadro (pk-100)
     vPres = MOBILE ? 2 : 10; // figuras de aldeano nuevas por cuadro (T4)
     sparkT += dt; smokeT += dt;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -500,11 +500,11 @@
         let shx = 0; // sacudida al recibir un golpe
         if (n.shk > 0) { n.shk -= dt; shx = Math.round(Math.sin(n.shk * 70) * (n.kind === 'tree' ? 1.3 : 0.8)); }
         const planta = n.kind === 'tree' || n.kind === 'berry';
-        if (n.kind === 'tree') Am.arbol(n, spr, px, py); // pk-99: al agotarse, cae
+        if (n.kind === 'tree') Am.arbol(n, spr, px, py); // pk-100: al agotarse, cae
         list.push({ d: n.x + n.y + 1, k: 'node', o: n, spr, im: planta && !n.dead ? Am.viento(n, spr, R.cam.z) : null, x: Math.round(px - spr.ax) + shx, y: Math.round(py - spr.ay) });
       }
     }
-    Am.items(list); // los árboles que están cayendo (pk-99)
+    Am.items(list); // los árboles que están cayendo (pk-100)
     // puntos de interés
     for (const p of W.pois) {
       const [px, py] = R.iso(p.x, p.y);
@@ -612,7 +612,7 @@
 
     // capa plana: granjas y marcas de selección
     for (const [a, ax, ay] of aprons) ctx.drawImage(a.c, ax, ay);
-    drawBelts(ctx, vis); // pk-99: después del suelo de los edificios, que tapaba las puntas de las cintas
+    drawBelts(ctx, vis); // pk-100: después del suelo de los edificios, que tapaba las puntas de las cintas
     flats.sort((a, b) => a.d - b.d);
     const mc = R.modoCintas(); // pk-67: trazando o editando cintas, lo demás se ve transparente y las cintas, encima
     if (mc) ctx.globalAlpha = TRANSP.building;
@@ -1054,7 +1054,7 @@
     }
     return spr._techo;
   }
-  // pk-99: edificios y lugares en movimiento (banderas, fuego, agua, máquinas; ver S.cuadro). Con «menos movimiento», o
+  // pk-100: edificios y lugares en movimiento (banderas, fuego, agua, máquinas; ver S.cuadro). Con «menos movimiento», o
   // mientras se preparan los cuadros, el dibujo quieto.
   const trabaja = b => (b.def.recipe ? b.status === 'Produciendo' : b.type === 'farm' ? b.farmer !== null : true);
   function vivo(ctx, spr, x, y, on, id) {

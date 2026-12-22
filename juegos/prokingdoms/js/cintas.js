@@ -942,7 +942,7 @@
   // pk-60 (C3): lo que no cambia entre cuadros se arma una vez por rearmar: posición en pantalla, qué sprite (por
   // fase de la animación) y, por carril, por dónde pasan sus ítems. Con 1.000 piezas de nivel V el dibujo bajaba los
   // cuadros a la mitad en un celular: armaba la clave del sprite y arreglos nuevos por pieza e ítem.
-  // pk-99: los dibujos están en sprites-cintas.js. Las piezas van de atrás hacia adelante (tienen altura). En dos
+  // pk-100: los dibujos están en sprites-cintas.js. Las piezas van de atrás hacia adelante (tienen altura). En dos
   // pasadas: primero todas las bandas y después, casilla por casilla, los paquetes y la parte alta de la pieza (la
   // máquina de un nodo, el puente de un cruce), que tapa lo que va por dentro.
   let dib = [], dibArmado = -1, bocasL = [];
