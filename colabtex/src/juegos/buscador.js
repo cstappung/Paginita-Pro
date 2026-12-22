@@ -64,6 +64,7 @@ export const APODOS = {
   tulonesclub: "tulones escalar trepar torre fisica calzoncillos pudu",
   heroclub: "guitar hero clone hero guitarra bajo bateria musica canciones",
   prodefender: "tower defense torres defensa bloons td estrategia reinos oleadas",
+  snaketd: "snake 3d culebra serpiente viborita gusano saltos saltar isla islas locura meteoros",
   propac: "pacman pac-man laberinto fantasmas arcade neon puntos comecocos",
   desafios: "plantilla once futbol prodrop cartas reto semanal mejor plantilla album clubes 4-3-3 equipo alineacion",
   frontera: "pokemon batalla torre palacio fabrica esmeralda",

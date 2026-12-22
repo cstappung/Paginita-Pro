@@ -54,6 +54,7 @@ export const CONTROLES = {
   "protiles": {"movil":true,"pc":true,"pide":"","por":"escucha toques"},
   "reversi": {"movil":true,"pc":true,"pide":"","por":"escucha clics"},
   "snake": {"movil":true,"pc":true,"pide":"","por":"escucha toques"},
+  "snaketd": {"movil":true,"pc":true,"pide":"","por":"escucha toques"},
   "sopa": {"movil":true,"pc":true,"pide":"","por":"escucha el puntero"},
   "sortem": {"movil":false,"pc":true,"pide":"teclado","por":"@controles: teclado"},
   "spicy": {"movil":true,"pc":true,"pide":"","por":"escucha clics"},

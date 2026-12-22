@@ -53,6 +53,9 @@ export function categoriaClub(juego, categoria) {
     // PRO PACMAN: una sola tabla, el puntaje de la partida.
     : juego === 'propac'
     ? categoria === 'club-propac-puntos'
+    // Snake Club 3D: el puntaje, una tabla por modo y tamaño de isla.
+    : juego === 'snaketd'
+    ? /^club-snaketd-(isla|locura)-(chico|mediano|grande)$/.test(categoria)
     // Ajedrez Club: una tabla por nivel del bot (por tiempo) y la de los puzles (estrellas).
     : juego === 'ajedrez'
     ? /^club-ajedrez-(bot[1-4]|puzles)$/.test(categoria)
@@ -137,6 +140,8 @@ export function resultadoClub(juego, dato) {
   if (juego === 'prodefender' && dato.puntos > 100) return null;
   /* PRO PACMAN: el puntaje, con el tope de su verificador (10 000 000). */
   if (juego === 'propac' && dato.puntos > 10000000) return null;
+  /* Snake Club 3D: el puntaje, con el tope de su verificador (1 000 000). */
+  if (juego === 'snaketd' && dato.puntos > 1000000) return null;
   /* Ajedrez Club: contra el bot compite el tiempo (puntos = 1 fijo); los
      puzles son estrellas, tres por puzle (hoy 60 puzles, 180; 600 deja
      sitio para más sin aceptar números absurdos). */
