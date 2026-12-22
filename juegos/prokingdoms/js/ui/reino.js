@@ -462,7 +462,6 @@
       if (!st.logi.rutas.length) body.append(el('p', { class: 'small muted' }, 'Todavía no tienes rutas. Un carromato lleva lo de un campamento a una bodega del pueblo; una carreta une un taller con una bodega (o con otro taller). Cargan en el origen, llevan al destino y vuelven.'));
       UI.rutaNueva(body);
 
-      if (PK.Calzada && PK.Calzada.peajeEl && !(g.enMar && g.enMar())) body.append(PK.Calzada.peajeEl()); // pk-98
       body.append(el('h3', null, 'Cómo se mueven las cosas'), el('ul', { class: 'info' },
         el('li', null, 'Cada taller tiene un depósito de entrada y uno de salida. Solo produce con lo que tiene adentro.'),
         el('li', null, 'Si está a 3 casillas o menos de un Almacén o del Centro Urbano, se abastece solo, pero despacio.'),
