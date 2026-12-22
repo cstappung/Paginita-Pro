@@ -71,11 +71,9 @@ import { crearBoxhead } from "./juegos/boxhead.js";
 import { crearTulones } from "./juegos/tulones.js";
 import { crearMemazo } from "./juegos/memazo.js";
 import { crearTyperace } from "./juegos/typerace.js";
-import { portadaSala as portadaTyperace } from "./juegos/typerace-arte.js";
 import { crearBasta } from "./juegos/basta.js";
 import { crearTopo } from "./juegos/topo.js";
 import { crearGarabato } from "./juegos/garabato.js";
-import { memeHtml } from "./juegos/memazo-plantillas.js";
 import { crearHaxball } from "./juegos/haxball.js";
 import { crearAjuste } from "./juegos/ajuste-pantalla.js";
 import { crearBt3, crearBt3Solo, alPedirSalaBt3 } from "./juegos/bt3.js";
@@ -87,7 +85,7 @@ import { fotoRock, pideFotosRock } from "./juegos/rock-fotos.js";
 import { crearHeroSala } from "./juegos/hero-sala.js";
 import { crearClue } from "./juegos/clue.js";
 import { abreReglas, tieneReglas } from "./juegos/reglas.js";
-import { portadaSolo } from "./juegos/portadas-solo.js";
+import { fotoPortada, fotoBanner } from "./juegos/portadas-3d.js";
 import { crearRanks, categoriaVigente } from "./juegos/ranks.js";
 import { LOGROS, detecta, deFila, deMarca, SOLO_PREFIJO } from "./juegos/logros.js";
 import { podioSolo, miMarcaSolo, miFilaMulti } from "./juegos/ficha-datos.js";
@@ -136,7 +134,6 @@ import { SOLOS, entradasSalon, nuevos, diasDesde, modoSalon, esClaveInvitado, UI
 const PROBAR_OBRA = /[?&]salasObra=0(&|$)/.test(location.search);
 const salaEnObra = k => (!PROBAR_OBRA && SALAS_EN_OBRA[k]) || null;
 import { indiceBusqueda, buscaJuegos } from "./juegos/buscador.js";
-import { escenaNovedad } from "./juegos/novedades-arte.js";
 import { montaHalloween, halloweenHtml } from "./juegos/halloween.js";
 import { montaNavidad, navidadHtml } from "./juegos/navidad.js";
 import { montaPaisaje, luzDeBase, saludoDe } from "./juegos/paisaje-salon.js";
@@ -1564,7 +1561,7 @@ function abreBienvenida() {
   const tarjetas = DESTACADOS_INVITADO.map(id => {
     const e = SOLOS.find(x => x.id === id);
     return e ? `<a class="jg-bv-juego" href="${e.ruta}" data-bv-juego style="--c:${COLOR_SOLO[id] || "#f6bc64"}">
-      <span class="jg-bv-portada" aria-hidden="true">${portadaSolo(id)}<i class="jg-bv-play">${PLAY}</i></span>
+      <span class="jg-bv-portada" aria-hidden="true">${fotoPortada(id, { ya: true })}<i class="jg-bv-play">${PLAY}</i></span>
       <b>${escapeHtml(e.nombre)}</b><small>${escapeHtml(e.genero)}</small></a>` : "";
   }).join("");
   const libres = SOLOS.filter(x => !bloqueado(Object.assign({ modo: x.tipo === "bots" ? "bots" : "solo" }, x), true)).length;
@@ -3477,11 +3474,11 @@ function selloNovedad(n, lista) {
   if (n === ultima) return "★ Lo último";
   return diasDesde(n.alta, fb.ahora()) <= 14 ? "Nuevo" : "Destacado";
 }
-/* La escena de cada diapositiva: una ilustración animada a todo el ancho
-   (`novedades-arte.js`). Una novedad sin escena propia se queda con un
-   fondo del color de su juego. */
-const escenaDe = n => escenaNovedad(n.id, { serie1: n.id === "prodrop" && veSerie1() }) ||
-  `<div class="ep-gen" style="background:radial-gradient(circle at 75% 40%,${n.color},#0b0716 70%)"></div>`;
+/* La escena de cada diapositiva: la foto ancha de su maqueta
+   (`portadas-3d.js`). Una novedad sin foto se queda con un fondo del color
+   de su juego. */
+const escenaDe = (n, ya) => fotoBanner(n.id, ya) ||
+  { velo: "#0b0716", html: `<div class="ep-gen" style="background:radial-gradient(circle at 75% 40%,${n.color},#0b0716 70%)"></div>` };
 
 /* El texto del botón grande sobre el color del juego: oscuro sobre los
    colores claros (el amarillo de PRO HERO o de Trigon), blanco sobre el
@@ -3527,9 +3524,10 @@ function novedadesHtml() {
       ? `<button class="jg-ban-jugar" type="button" data-login>${ico(CANDADO)}<span>Iniciar sesión y jugar</span></button>`
       : n.ficha ? `<button class="jg-ban-jugar" type="button" data-nov-ficha="${n.ficha}">${ico(PLAY)}<span>${escapeHtml(n.boton)}</span></button>`
       : `<a class="jg-ban-jugar" href="${n.ruta}">${ico(PLAY)}<span>${escapeHtml(n.boton)}</span></a>`;
+    const escena = escenaDe(n, i === 0 && !copia);
     return `
-          <article class="jg-ban-c${cuenta ? " bloq" : ""}" data-ep="${n.id}" style="--c:${n.color};--tinta:${tintaSobre(n.color)}" ${copia ? 'aria-hidden="true" inert' : `role="group" aria-roledescription="diapositiva" aria-label="${i + 1} de ${N}: ${escapeHtml(n.titulo)}"`}>
-            <div class="jg-ban-escena" aria-hidden="true">${escenaDe(n)}</div>
+          <article class="jg-ban-c${cuenta ? " bloq" : ""}" data-ep="${n.id}" style="--c:${n.color};--tinta:${tintaSobre(n.color)};--velo:${escena.velo}" ${copia ? 'aria-hidden="true" inert' : `role="group" aria-roledescription="diapositiva" aria-label="${i + 1} de ${N}: ${escapeHtml(n.titulo)}"`}>
+            <div class="jg-ban-escena" aria-hidden="true">${escena.html}</div>
             <div class="jg-ban-cuerpo">
               <div class="jg-ban-meta"><span class="jg-nov-sello">${selloNovedad(n, VISIBLES)}</span>${insignia}</div>
               ${n.gancho ? `<p class="jg-ban-gancho">${escapeHtml(n.gancho)}</p>` : ""}
@@ -4009,7 +4007,7 @@ function podioHtml(e) {
 }
 
 const salon = crearSalon({
-  arteMulti: k => arteJuego(k),
+  arteSala: k => arteSala(k),
   entrada: entradaVes,
   invitado: () => state.invitado,
   esNuevo: id => nuevosVes.has(id),
@@ -4231,21 +4229,20 @@ function pintaVestibulo() {
   portadaLienzo();
 }
 
-/* La portada del Lienzo en el salón es el lienzo de verdad, en vivo
-   (juegos/lienzo/mini.js), encima de su dibujo: así se ve en el menú
-   principal también donde no hay riel (el celular, un portátil). Cada
-   tarjeta repintada trae un canvas nuevo; los que ya no están se apagan. */
+/* «Tus juegos» muestra el lienzo de verdad, en vivo (juegos/lienzo/mini.js),
+   encima de su foto; la tarjeta del catálogo lleva la foto, como todas. Cada
+   repintado trae un canvas nuevo; los que ya no están se apagan. */
 const minisLienzo = new Map();
 function portadaLienzo() {
   for (const [c, m] of minisLienzo) if (!c.isConnected || state.vista !== "vestibulo") { m.apaga(); minisLienzo.delete(c); }
   if (!state.user || state.vista !== "vestibulo") return;
-  for (const arte of document.querySelectorAll('.jg-mn[data-id="lienzo"] .jg-mn-arte, .jg-tj[data-id="lienzo"] .jg-mn-arte')) {
+  for (const arte of document.querySelectorAll('.jg-tj[data-id="lienzo"] .jg-mn-arte')) {
     if (arte.querySelector("canvas.jg-lz-vivo")) continue;
     const c = document.createElement("canvas");
     c.className = "jg-lz-vivo";
     c.setAttribute("aria-hidden", "true");
-    const svg = arte.querySelector("svg");
-    if (svg) svg.after(c); else arte.prepend(c);
+    const foto = arte.querySelector("img");
+    if (foto) foto.after(c); else arte.prepend(c);
     const m = crearMini(fb, c);
     m.enciende();
     minisLienzo.set(c, m);
@@ -5184,73 +5181,12 @@ const ESFERAS_BT3 = [
   [[10, 10, 2.2], ...Array.from({ length: 6 }, (_, i) => [10 + 4.7 * Math.cos(i * Math.PI / 3), 10 + 4.7 * Math.sin(i * Math.PI / 3), 2.1])]
 ].map((ps, k) => `<i style="--k:${k}"><svg viewBox="0 0 20 20" aria-hidden="true">${ps.map(([x, y, r]) => ESTRELLA_BT3(x, y, r)).join("")}</svg></i>`).join("");
 
-function arteJuego(k) {
-  if (k === "orbita") return '<div class="jg-art-orbit"><i></i><i></i><b>✦</b><span>✧</span></div>';
-  if (k === "cartas") return '<img src="juegos/cartas/agua/agua_10.png" alt=""><img src="juegos/cartas/fuego/fuego_12.png" alt=""><img src="juegos/cartas/nieve/nieve_11.png" alt="">';
-  if (k === "topo") return '<div class="jg-art-tp"><span class="luz"></span><b class="hoyo"></b><i class="mi m1"></i><i class="mi m2"></i><i class="mi m3"></i><em>!</em></div>';
-  if (k === "typerace") return portadaTyperace();
-  if (k === "pool") return '<div class="jg-art-pool"><span class="mesa"></span><span class="rack">' + [[1, 0], [11, 1], [8, 0], [3, 0], [14, 1], [6, 0]].map(([n, r], i) => '<i class="b' + n + (r ? " ray" : "") + '" style="--i:' + i + '"><b>' + (n > 8 ? n : n) + '</b></i>').join("") + '</span><i class="blanca"></i><span class="taco"></span></div>';
-  if (k === "reversi") return '<div class="jg-art-rev">' + Array.from({ length: 16 }, (_, i) => '<i class="' + ([1, 4, 5, 10, 11, 14].includes(i) ? "negra" : [2, 6, 9, 13].includes(i) ? "blanca" : "") + '"></i>').join("") + '</div>';
-  if (k === "worms") return '<div class="jg-art-worms"><i></i><i></i><i></i><b>💥</b><span>CIRCUIT BREAKERS</span></div>';
-  if (k === "cadena") return '<div class="jg-art-cr">' + Array.from({ length: 12 }, (_, i) => '<i class="o' + [1, 0, 2, 1, 3, 0, 1, 2, 0, 3, 2, 1][i] + " c" + (i % 4) + '"></i>').join("") + '</div>';
-  if (k === "flip7") return '<div class="jg-art-f7">' + [[7, "#e8a317"], [3, "#3fa7d6"], [12, "#d64545"]].map(([n, c]) => '<i style="--t:' + c + '">' + n + '</i>').join("") + '<b>FLIP 7</b></div>';
-  if (k === "cacho") return '<div class="jg-art-cc"><b></b>' + [5, 1, 3].map(n => '<i class="c' + n + '">' + "<s></s>".repeat(n) + '</i>').join("") + '</div>';
-  if (k === "uno") return '<div class="jg-art-uno">' + [["7", "#d72600"], ["⊘", "#0956bf"], ["+2", "#379711"], ["+4", "#222"]].map(([n, c]) => '<i style="--t:' + c + '"><span>' + n + '</span></i>').join("") + '<b>UNO</b></div>';
-  if (k === "catan") return arteCatan();
-  if (k === "presidente") return '<div class="jg-art-pr"><b>👑</b>' + [["2", "♠", "#1d1d1d"], ["A", "♥", "#c62828"], ["K", "♦", "#c62828"], ["3", "♣", "#1d1d1d"]].map(([r, p, c]) => '<i style="--t:' + c + '"><span>' + r + '</span><s>' + p + '</s></i>').join("") + '<em>PRESIDENTE</em></div>';
-  if (k === "spicy") return '<div class="jg-art-sp"><b>🌶</b>' + [["7", "#e2412b", "🌶"], ["3", "#5dac3a", "🍃"], ["9", "#6b4a2b", "⚫"]].map(([n, c, e]) => '<i style="--t:' + c + '"><span>' + n + '</span><s>' + e + '</s></i>').join("") + '<em>SPICY</em></div>';
-  if (k === "tetris") return '<div class="jg-art-tt">' + ["....ll", "t..zll", "ttzzoo", "itsjoo", "issjjj"].map(f => [...f].map(c => '<i class="' + (c === "." ? "" : "p-" + c) + '"></i>').join("")).join("") + '<em>TETRIS</em></div>';
-  if (k === "yemas") return '<div class="jg-art-ym"><i></i><i></i><i></i><b></b><em>YEMAS</em></div>';
-  if (k === "gato") return '<div class="jg-art-gt"><svg viewBox="0 0 120 120" aria-hidden="true"><path d="M42 12 Q40 60 43 108 M79 11 Q81 62 78 109 M12 41 Q60 39 108 42 M11 79 Q62 81 109 78"/><path class="x" d="M18 18 L35 34 M35 17 L18 35 M86 86 L103 103 M103 85 L86 103"/><circle class="o" cx="61" cy="60" r="11"/><circle class="o" cx="96" cy="25" r="10"/><path class="r" d="M14 14 Q60 61 106 106"/></svg><em>GATO</em></div>';
-  if (k === "basta") return '<div class="jg-art-ba"><span class="hoja">' + [["Nombre", "Bárbara"], ["Animal", "Búho"], ["País", "Brasil"], ["Color", "Beige"]].map(([t, r]) => '<i><s>' + t + '</s><b>' + r + '</b></i>').join("") + '</span><b class="letra">B</b><em>¡BASTA!</em></div>';
-  if (k === "garabato") return '<div class="jg-art-gb"><span class="hoja"><svg viewBox="0 0 120 90" aria-hidden="true"><path d="M8 79q26-7 52-2t52-3" fill="none" stroke="#7b5cff" stroke-width="7" stroke-linecap="round" opacity=".35"/><circle cx="60" cy="42" r="33" fill="#e3f3ff" stroke="#4aa3ff" stroke-width="3.5"/><path d="M41 36l-3-16 14 8M79 36l3-16-14 8" fill="#f7a440" stroke="#16202e" stroke-width="3" stroke-linejoin="round"/><ellipse cx="60" cy="46" rx="22" ry="19" fill="#f7a440" stroke="#16202e" stroke-width="3"/><circle cx="52" cy="43" r="2.7"/><circle cx="68" cy="43" r="2.7"/><path d="M54 52q3 4 6 0q3 4 6 0M35 48l-11-2M85 48l11-2" fill="none" stroke="#16202e" stroke-width="2.4" stroke-linecap="round"/><path d="M14 14l2.4 5 5.4.7-4 3.7 1 5.4-4.8-2.6-4.8 2.6 1-5.4-4-3.7 5.4-.7zM104 10l1.8 3.7 4 .6-3 2.8.8 4-3.6-2-3.6 2 .8-4-3-2.8 4-.6z" fill="#ffd23f"/></svg></span><span class="dice">¿Un gato?</span><span class="dice b">¡Astronauta!</span><span class="jg-gb-logo" translate="no"><i>Dibuja</i><b>PRO</b></span></div>';
-  if (k === "memazo") return '<div class="jg-art-mz">' + memeHtml("sino", ["Jugar solo", "Hacer memes con amigos"]) + '<em>MOMAZO :v</em></div>';
-  if (k === "tulones") return '<div class="jg-art-tl">' + portadaSolo("tulones") + '<em>TULONES</em></div>';
-  if (k === "hero") return '<div class="jg-art-tl">' + portadaSolo("hero") + '<em>EN LÍNEA</em></div>';
+/* Las dos salas ocultas no tienen foto 3D: su portada sigue siendo CSS. */
+function arteSala(k) {
   /* Mario Kart Wii: una bandera a cuadros que flamea y el nombre en letras nuestras (nada del arte del juego). */
   if (k === "mkw") return `<div class="jg-art-mkw"><s></s><em><small>Retro Rewind</small><strong>Mario Kart Wii</strong></em></div>`;
   if (k === "bt3") return `<div class="jg-art-bt3"><s></s><b>Z</b><u>${ESFERAS_BT3}</u><em><small>Budokai</small><strong>TENKAICHI 3</strong></em></div>`;
-  if (k === "haxball") return '<div class="jg-art-hx"><i></i><i></i><i></i><i></i><b></b><s></s><u></u><em>HAXBALL</em></div>';
-  if (k === "boxhead") return '<div class="jg-art-bx"><i></i><i></i><i></i><b></b><s></s><em>PRO BOXHEAD</em></div>';
-  if (k === "clue") return '<div class="jg-art-cl"><i></i><i></i><i></i><b>✉</b><s>🔍</s><em>CLUE</em></div>';
-  if (k === "pokemon") return '<div class="jg-art-pk"><i></i><b></b><img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/6.gif" alt=""><img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/back/9.gif" alt=""><em>POKÉMON</em></div>';
-  if (k === "ajedrez") return '<div class="jg-art-aj">' + ["r", "Q", "n", "K", "p"].map(x => '<svg viewBox="0 0 100 100" aria-hidden="true">' + piezaSvg(x) + '</svg>').join("") + '</div>';
-  if (k === "cuadritos") return '<div class="jg-art-dots">' + Array.from({ length: 9 }, (_, i) => '<i class="' + (i % 3 === 0 ? "llena" : "") + '"></i>').join("") + '</div>';
-  return '<div class="jg-art-land"><i></i><i></i><i></i><b>⌖</b><span>ENCUENTRA LO INVISIBLE</span></div>';
-}
-/* La portada de Catan: siete hexágonos con su terreno, una ficha roja,
-   un poblado, una ciudad y un camino, y un barquito que se mece en el
-   mar. Es SVG a mano y no los símbolos del tablero, que solo existen
-   dentro de la partida. */
-function arteCatan() {
-  const R = 25, w = R * Math.sqrt(3) / 2;
-  const hex = (cx, cy, fill) => `<polygon points="${[[0, -R], [w, -R / 2], [w, R / 2], [0, R], [-w, R / 2], [-w, -R / 2]]
-    .map(([x, y]) => (cx + x).toFixed(1) + "," + (cy + y).toFixed(1)).join(" ")}" fill="${fill}" stroke="#00000030" stroke-width="1.2"/>`;
-  const arbol = (x, y) => `<path d="M${x} ${y - 9}l6 9h-3l4 6h-14l4-6h-3z" fill="#1f6a31"/>`;
-  const pico = (x, y) => `<path d="M${x - 10} ${y + 6}l10-15 10 15z" fill="#6e7885"/><path d="M${x - 3.5} ${y - 3}l3.5-6 3.5 6-2-1-1.5 1.5-1.5-1.5z" fill="#fff"/>`;
-  const oveja = (x, y) => `<g fill="#fff"><circle cx="${x - 3}" cy="${y}" r="3.6"/><circle cx="${x + 1}" cy="${y - 2}" r="3.8"/><circle cx="${x + 3}" cy="${y + 1}" r="3.4"/></g><circle cx="${x + 7}" cy="${y - 2}" r="2.2" fill="#333"/>`;
-  const celdas = [
-    [0, 0, "#f0cf5e", ""], [2 * w, 0, "#3f8f45", arbol(2 * w, 2)], [-2 * w, 0, "#d9804a", `<rect x="${(-2 * w - 8).toFixed(1)}" y="-4" width="16" height="7" rx="1" fill="#a9481f"/>`],
-    [w, -1.5 * R, "#9fd66b", oveja(w, -1.5 * R)], [-w, -1.5 * R, "#a7afb9", pico(-w, -1.5 * R)],
-    [w, 1.5 * R, "#a7afb9", pico(w, 1.5 * R)], [-w, 1.5 * R, "#3f8f45", arbol(-w, 1.5 * R + 2)]
-  ];
-  /* El mar y el barco van en su propio SVG, dentro de un elemento HTML que
-     es el que se mueve: animados dentro del dibujo, obligaban a repintarlo
-     y a recomponer el salón entero en cada cuadro. Los tres SVG comparten
-     el `viewBox` y se apilan, así que el dibujo es el mismo. */
-  const capa = (clase, d) => `<i class="${clase}"><svg viewBox="-78 -70 156 140">${d}</svg></i>`;
-  return `<span class="jg-art-ct" aria-hidden="true">
-    ${capa("jg-art-ct-ola", '<path d="M-78 58 q9 -6 18 0 t18 0 t18 0 t18 0 t18 0 t18 0 t18 0 t18 0 t18 0" fill="none" stroke="#ffffff55" stroke-width="2"/>')}
-    <svg viewBox="-78 -70 156 140">
-    ${celdas.map(([x, y, c, d]) => hex(x, y, c) + d).join("")}
-    <circle cx="0" cy="2" r="9.5" fill="#f7ecd0" stroke="#b08f5a" stroke-width="1.2"/><text x="0" y="6" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-weight="800" font-size="11" fill="#c0392b">8</text>
-    <line x1="${(w * 0.2).toFixed(1)}" y1="${(-R * 0.9).toFixed(1)}" x2="${(w * 0.85).toFixed(1)}" y2="${(-R * 0.58).toFixed(1)}" stroke="#1d1a17" stroke-width="6.5" stroke-linecap="round"/>
-    <line x1="${(w * 0.2).toFixed(1)}" y1="${(-R * 0.9).toFixed(1)}" x2="${(w * 0.85).toFixed(1)}" y2="${(-R * 0.58).toFixed(1)}" stroke="#d8412f" stroke-width="4" stroke-linecap="round"/>
-    <path d="M-6 -${R + 6} v-7 l6 -6 6 6 v7z" fill="#d8412f" stroke="#1d1a17" stroke-width="1.3" class="jg-art-ct-casa"/>
-    <path d="M${(-w - 9).toFixed(1)} ${R / 2 + 9} v-9 l5 -6 5 6 v3 h9 v6z" fill="#2f6fd6" stroke="#1d1a17" stroke-width="1.3" class="jg-art-ct-casa b"/>
-    </svg>
-    ${capa("jg-art-ct-barco", '<path d="M50 40 h22 l-4 7 h-14z" fill="#8a5a2c"/><path d="M61 40 v-16" stroke="#3b220f" stroke-width="1.5"/><path d="M62 25 l8 13 h-8z" fill="#f3efe3"/>')}
-  </span><b class="jg-art-ct-t">CATAN</b>`;
+  return "";
 }
 
 let pidiendoRevancha = false;

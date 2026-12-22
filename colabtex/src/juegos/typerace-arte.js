@@ -1,8 +1,6 @@
 /* Type Race — el dibujo de sus portadas en SVG: la misma tecla con ruedas y
    el mismo desierto que pinta `juegos/typerace/pista.js` en su lienzo, para
-   la tarjeta de la sala, la del Solo Club y el banner de Novedades. Puro
-   (sin DOM). Lo que se mueve lleva clases: `tr-bota` (el auto) y `tr-raya`
-   (la demarcación); quién las anima y cuándo lo dice juegos.html. */
+   las ilustraciones de sus reglas (reglas-ilustraciones.js). Puro (sin DOM). */
 
 /* Una tecla mirando a la derecha, con el piso en y = 0. `k` es su orden (para
    que no reboten todas a la vez). */
@@ -49,11 +47,3 @@ export function letrero(x, y, e, hecha, falta) {
 }
 /* El escudo de ruta con el lugar. */
 export const escudo = (x, y, e, n, col = "#f3b51b", tinta = "#231c2c") => `<g transform="translate(${x} ${y}) scale(${e})"><path d="M43 3C54 9 66 10 78 7c6 13 8 25 5 40-4 22-20 37-40 46C23 84 7 69 3 47 0 32 2 20 8 7c12 3 24 2 35-4z" fill="#fff"/><path d="M43 8c11 5 22 7 32 5 4 11 6 22 3 33-4 20-17 33-35 41C25 79 12 66 8 46 5 35 7 24 11 13c10 2 21 0 32-5z" fill="${col}"/><text x="41" y="60" text-anchor="middle" font-family="Overpass,Arial,sans-serif" font-size="46" font-weight="900" fill="${tinta}">${n}º</text></g>`;
-
-let nPortada = 0;
-/* La tarjeta de la sala: cuatro teclas peleando el puesto. */
-export function portadaSala() {
-  const u = "s" + (++nPortada);
-  return `<svg class="jg-art-tr" viewBox="0 0 400 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${paisajeNorte(u, 0, 400, 220, 148, 250)}
-    ${teclaAuto(92, 172, 0.72, { ...AUTOS.shift, k: 1, corona: "4" })}${teclaAuto(186, 180, 0.8, { ...AUTOS.enter, k: 2, corona: "3" })}${teclaAuto(322, 176, 0.8, { ...AUTOS.tab, k: 3, corona: "1" })}${teclaAuto(258, 212, 1, { ...AUTOS.esc, k: 4, llama: true, corona: "2" })}</svg>`;
-}

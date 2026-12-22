@@ -167,25 +167,25 @@ test('las novedades: las veinte elegidas, en su orden, con su botón',()=>{
  assert.ok(!nov.includes('sala: {'),'el banner no abre salas de un toque');
 });
 
-/* Cada novedad tiene su escena animada, sin huecos ni números rotos, y
-   ningún elemento que se anima lleva su propio `transform` (la animación
-   CSS lo pisaría y la pieza saltaría al origen). */
-test('las escenas de las novedades',()=>{
+/* Las fotos 3D (portadas-3d.js): todo lo que sale en el salón tiene la suya,
+   cada novedad su escena ancha, y los datos corresponden a los archivos que
+   hay (si no, un navegador se queda con la foto vieja en caché). */
+test('cada juego y cada novedad tiene su foto',()=>{
  const c={};vm.createContext(c);
- vm.runInContext(sin('src/juegos/typerace-arte.js')+'\n'+sin('src/juegos/novedades-arte.js')+'\n;globalThis.__E={escenaNovedad,tieneEscena};',c);
- for(const id of ['typerace','anio','electro','tetris','garabato','lienzo','topo','basta','futbol','boxhead','memazo','prodefender','hero','mascotas','protiles','haxball','tulones','trigon','prodrop','fanal']){
-  assert.ok(c.__E.tieneEscena(id),id+' sin escena');
-  for(const serie1 of [false,true]){
-   const h=c.__E.escenaNovedad(id,{serie1});
-   assert.ok(h.length>500,id);
-   assert.ok(!/undefined|NaN/.test(h),id+': undefined o NaN');
-   assert.ok(!/<[^>]*class="ep-[^"]*"[^>]*\stransform="/.test(h)&&!/<[^>]*\stransform="[^"]*"[^>]*class="ep-/.test(h),id+': una pieza animada con transform propio');
-  }
- }
- assert.equal(c.__E.escenaNovedad('no-existe'),'');
- /* los id de los degradados no se repiten entre dos pintados */
- const a=c.__E.escenaNovedad('hero'),b=c.__E.escenaNovedad('hero');
- assert.notEqual(a.match(/id="(\w+)"/)[1],b.match(/id="(\w+)"/)[1]);
+ vm.runInContext(sin('src/juegos/portadas-3d-datos.js')+'\n'+sin('src/juegos/portadas-3d.js')+'\n;globalThis.__P={FOTOS,fotoPortada,fotoBanner};',c);
+ const P=c.__P,ocultos=['bt3','mkw'];
+ for(const s of S.SOLOS){const id=s.tipo==='bots'?s.juego:s.id;if(!ocultos.includes(id)) assert.match(P.fotoPortada(id),/^<img class="jg-foto3d" src="juegos\/portadas\/3d\//,s.id+' sin foto');}
+ for(const id of Object.keys(J)) if(!ocultos.includes(id)) assert.ok(P.fotoPortada(id),id+' sin foto');
+ for(const id of ocultos) assert.equal(P.fotoPortada(id),'','un juego oculto no se publica');
+ const nov=main.slice(main.indexOf('const NOVEDADES'),main.indexOf('];',main.indexOf('const NOVEDADES')));
+ for(const [,id] of nov.matchAll(/^  \{ id: "(\w+)"/mg)){const b=P.fotoBanner(id);assert.ok(b,id+' sin escena ancha');assert.match(b.velo,/^#[0-9a-f]{6}$/);}
+ assert.equal(P.fotoBanner('no-existe'),null);
+ const dir='../juegos/portadas/3d/',huella=f=>require('node:crypto').createHash('sha1').update(fs.readFileSync(dir+f)).digest('hex').slice(0,6);
+ const hay=fs.readdirSync(dir).filter(f=>f.endsWith('.webp'));
+ assert.deepEqual(hay.map(f=>f.slice(0,-5)).sort(),Object.keys(P.FOTOS).sort());
+ for(const f of hay) assert.equal(P.FOTOS[f.slice(0,-5)].h,huella(f),f+': corre `npm run portadas -- --datos`');
+ const inicio=fs.readFileSync('../Inicio.dc.html','utf8');
+ for(const [,f] of inicio.matchAll(/juegos\/portadas\/3d\/([\w-]+\.webp)/g)) assert.ok(hay.includes(f),f);
 });
 
 test('el nombre del invitado: limpio, corto y con uno sugerido',()=>{

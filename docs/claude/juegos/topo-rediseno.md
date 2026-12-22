@@ -114,5 +114,5 @@ room ids (`comedor`, `lab`, `generador`…): they travel in saved games.
   serve the folder, `?n=7&s=5`. Add **`&juego=1`** to play a whole game
   against robots that walk, work, kill, sabotage, talk and vote
   (`robots.js`). With `n=7`, seeds 4, 10, 11, 14, 23 make you the topo.
-- Cover: `node tests/topo-banco/portada.mjs` → `juegos/topo/portada.webp`.
+- Cover: the scene `topo` in `portadas3d/` (`salon-portadas.md`).
 - Frame cost: median under 8 ms on the bench at 1366×768 with 8 on screen.
