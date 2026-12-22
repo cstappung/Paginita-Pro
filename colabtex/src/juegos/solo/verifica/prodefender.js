@@ -1,8 +1,8 @@
 /* Verificador antitrampas de PRO DEFENDER (ver docs/antitrampas.md y
    docs/antitrampas/prodefender.md).
 
-   Quince tablas, una por reino (los de la segunda y la tercera era desde
-   el día en que se abren, levels.js `abre`): `club-prodefender-<reino>`, puntos = la
+   Veinticinco tablas, una por reino (desde la segunda era, a partir
+   del día en que se abre cada uno, levels.js `abre`): `club-prodefender-<reino>`, puntos = la
    ronda más alta superada en una partida (1–100), tiempo = los ms de juego
    que llevaba esa partida al superarla (los pasos del motor / 60).
 
@@ -30,9 +30,11 @@ export const PRUEBA = 1;
    las bajaban todas. */
 export const UNA_PRUEBA = true;
 
-const CATEGORIA = /^club-prodefender-(prado|dunas|glaciar|caldera|vacio|pantano|cumbres|fosa|engranajes|eclipse|necropolis|esporas|espejos|archipielago|noche|jade|circo|biblioteca|estelar|tiempo)$/;
+const CATEGORIA = /^club-prodefender-(prado|dunas|glaciar|caldera|vacio|pantano|cumbres|fosa|engranajes|eclipse|necropolis|esporas|espejos|archipielago|noche|jade|circo|biblioteca|estelar|tiempo|navidad|neon|dulce|estaciones|cartucho)$/;
 const REINOS = ['prado', 'dunas', 'glaciar', 'caldera', 'vacio', 'pantano', 'cumbres', 'fosa', 'engranajes', 'eclipse',
-  'necropolis', 'esporas', 'espejos', 'archipielago', 'noche', 'jade', 'circo', 'biblioteca', 'estelar', 'tiempo'];
+  'necropolis', 'esporas', 'espejos', 'archipielago', 'noche', 'jade', 'circo', 'biblioteca', 'estelar', 'tiempo',
+  'navidad', 'neon', 'dulce', 'estaciones', 'cartucho'];
+const PRIMER_MUNDO = 20;   // los mundos vivos (quinta era) solo piden la ronda 50 del Prado (data/quinta.js: `pide`)
 const RUTA = 'juegos/club/prodefender/js/verificador.js?v=pd-17';
 const DESBLOQUEO = 50;   // levels.js: PD.UNLOCK_ROUND
 
@@ -40,7 +42,8 @@ const DESBLOQUEO = 50;   // levels.js: PD.UNLOCK_ROUND
    cada jugada un arreglo [paso, código, …], prueba.js) y la página la guarda
    compacta: todas las jugadas en un solo texto, cada una con una letra por
    código (A colocar, B mejorar, C vender, D objetivo, E ronda, F recargar,
-   G pinchos; la tercera era suma H pacto e I Poder del Reino) seguida de sus números en base 36 separados por comas. El paso
+   G pinchos; la tercera era suma H pacto e I Poder del Reino,
+   y la quinta J tocar el mundo) seguida de sus números en base 36 separados por comas. El paso
    va como lo que avanzó desde la jugada anterior del mismo tramo (tras una
    recarga el tramo nuevo empieza en 0), que casi siempre son dos o tres
    letras en vez de seis cifras.
@@ -48,7 +51,7 @@ const DESBLOQUEO = 50;   // levels.js: PD.UNLOCK_ROUND
    Pesa menos de la mitad y `expande` la devuelve exacta a la v: 1 antes de
    rehacerla. El juego y su trabajador no cambian: un iframe o un
    trabajador viejo en caché nunca ven la v: 2 (no hay castigo por caché). */
-const LETRAS = 'ABCDEFGHI';
+const LETRAS = 'ABCDEFGHIJ';
 function aTexto(p) {
   let base = 0, t = '';
   for (const j of p.j) {
@@ -72,7 +75,7 @@ export function compacta(p) {
 export function expande(p) {
   if (!p || typeof p !== 'object' || p.v !== 2) return p;
   if (typeof p.j !== 'string') return null;
-  const partes = p.j.match(/[A-I][-0-9a-z,]*/g) || [];
+  const partes = p.j.match(/[A-J][-0-9a-z,]*/g) || [];
   if (partes.join('').length !== p.j.length) return null;
   const j = [];
   let base = 0;
@@ -122,14 +125,14 @@ export async function verifica(dato, prueba, ctx = {}) {
   prueba = expande(prueba);   // la guardada viene compacta (v: 2)
   if (!prueba || typeof prueba !== 'object' || prueba.v !== 1 || !Array.isArray(prueba.j)) return 'La prueba de PRO DEFENDER no tiene la forma esperada.';
   if (prueba.r !== REINOS.indexOf(m[1])) return 'La prueba es de otro reino.';
-  // Cada reino se desbloquea llegando a la ronda 50 del anterior. La página lo comprueba con tu
+  // Cada reino se desbloquea llegando a la ronda 50 del anterior (los mundos vivos, a la del Prado). La página lo comprueba con tu
   // fila de la tabla anterior (`ctx.filaEn`; sin ella, en las auditorías, no se mira). Este
   // rechazo no castiga (castigo.js: «sin desbloquear»): puede ser un récord anterior sin subir.
-  const li = prueba.r;
+  const li = prueba.r, pide = li >= PRIMER_MUNDO ? 0 : li - 1;
   if (li > 0 && typeof ctx.filaEn === 'function') {
     let f;
-    try { f = await ctx.filaEn('club-prodefender-' + REINOS[li - 1]); } catch (e) { return 'No se pudo comprobar el reino anterior.'; }
-    if (!f || !(f.puntos >= DESBLOQUEO)) return `Reino sin desbloquear: primero llega a la ronda ${DESBLOQUEO} del reino anterior.`;
+    try { f = await ctx.filaEn('club-prodefender-' + REINOS[pide]); } catch (e) { return 'No se pudo comprobar el reino anterior.'; }
+    if (!f || !(f.puntos >= DESBLOQUEO)) return `Reino sin desbloquear: primero llega a la ronda ${DESBLOQUEO} ${li >= PRIMER_MUNDO ? 'del Prado Esmeralda' : 'del reino anterior'}.`;
   }
   const { r, motivo } = await rehaz(prueba, ctx.uid);
   if (motivo) return motivo;
