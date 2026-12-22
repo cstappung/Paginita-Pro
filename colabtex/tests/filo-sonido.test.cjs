@@ -2,6 +2,7 @@
 const { test } = require('node:test'), assert = require('node:assert'), path = require('path'), fs = require('fs');
 const RAIZ = path.join(__dirname, '../..'), J = path.join(RAIZ, 'juegos/club/filo');
 const TIRA = JSON.parse(fs.readFileSync(path.join(J, 'audio/efectos.json')));
+const CANCIONES = JSON.parse(fs.readFileSync(path.join(J, 'audio/canciones.json')));
 const motor = require(path.join(J, 'motor.js')), Robot = require(path.join(J, 'robot.js')), NIVELES = require(path.join(J, 'niveles/indice.js'));
 
 const paquete = require('esbuild').buildSync({ entryPoints: [path.join(__dirname, '../src/filo/sonido.js')], bundle: true, write: false, format: 'cjs' }).outputFiles[0].text;
@@ -17,12 +18,12 @@ function parlante() {
     createBufferSource: () => nodo({ playbackRate: par(1), start() { tocado.push(this); }, stop() { this.parado = true; } }) };
   return { A, tocado };
 }
-async function arma() {
+async function arma(nivel = { id: 'techos1' }) {
   const { A, tocado } = parlante();
   globalThis.OfflineAudioContext = class { createBuffer(...a) { return A.createBuffer(...a); } decodeAudioData(b, si) { const x = A.createBuffer(1, 8000 * 70, 8000); x.getChannelData(0)[800] = .9; x.archivo = b; si(x); } };
   globalThis.fetch = async u => ({ ok: true, arrayBuffer: async () => u });
   const s = mod.exports.crea({ ajustes: {}, url: r => r, contexto: A, azar: () => .5 });
-  await s.listo; s.despierta(); s.nivel({ id: 'techos1' }); await new Promise(r => setTimeout(r, 5)); s.cambia('juega');
+  await s.listo; s.despierta(); s.nivel(nivel); await new Promise(r => setTimeout(r, 5)); s.cambia('juega');
   return { s, A, tocado };
 }
 const quieto = () => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, giro: 0, suelo: true, muro: 0, cajas: [], balas: [], malos: [{ x: 1, y: 0, z: -3, tipo: 'vigia' }] });
@@ -35,8 +36,8 @@ test('ningún suceso del motor queda mudo', async () => {
   for (const n of nombres) { const antes = tocado.length; s.evento([n, ...(DATOS[n] || [])], quieto()); assert.ok(tocado.length > antes, `«${n}» no tocó nada`); s.evento(['revive'], quieto()); for (const t of tocado) t.onended?.(); }
 });
 
-test('la música son tres capas del mismo largo, en fase, y siguen a la carrera', async () => {
-  const { s, tocado } = await arma();
+test('la música son tres capas en fase y siguen a la carrera', async () => {
+  const { s, tocado } = await arma({ id: 'x', cancion: 'nunca-pares' });
   const capas = tocado.filter(t => /nunca-pares/.test(t.buffer.archivo)); assert.equal(capas.length, 3);
   assert.equal(new Set(capas.map(c => c.loopEnd)).size, 1);
   const est = quieto(); s.cuadro(est, .016); assert.deepEqual(s.mira().capas, [1, 0, 0]);
@@ -44,6 +45,18 @@ test('la música son tres capas del mismo largo, en fase, y siguen a la carrera'
   for (let i = 0; i < 3; i++) s.evento(['corta', 0, i], est); s.cuadro(est, .016); assert.ok(s.mira().capas[2] > .9);
   for (const e of [['lento'], ['impulso'], ['muere', 'bala'], ['revive']]) { s.evento(e, est); s.cuadro(est, .016); assert.ok(capas.every(c => c.playbackRate.value === 1), 'la música cambió de tono en ' + e[0]); }
   s.cambia('pausa'); s.cuadro(est, .016); assert.deepEqual(s.mira().capas, [.5, 0, 0]);
+});
+
+/* El nivel 1 lleva una grabación completa: su parte tranquila y la de correr se turnan, nunca suenan juntas. */
+test('la canción del nivel 1 se turna entre su parte tranquila y la completa', async () => {
+  const { s, tocado } = await arma(), capas = tocado.filter(t => /katana-boom-bap/.test(t.buffer.archivo)); assert.equal(capas.length, 3);
+  for (const C of Object.values(CANCIONES).filter(c => c.capas)) for (const l of C.capas) { const v = l / Math.min(...C.capas); assert.ok(Math.abs(v - Math.round(v)) < 1e-4, 'una capa se descalza al dar la vuelta'); }
+  const est = quieto(); s.cuadro(est, .016); assert.deepEqual(s.mira().capas, [1, 0, 0]);
+  est.vz = -10.5; for (let i = 0; i < 30; i++) s.cuadro(est, .016); assert.ok(s.mira().capas[1] > .8 && s.mira().capas[0] < .05);
+  for (let i = 0; i < 3; i++) s.evento(['corta', 0, i], est); s.cuadro(est, .016); assert.ok(s.mira().capas[1] > .95 && s.mira().capas[2] > .9);
+  s.cambia('pausa'); s.cuadro(est, .016); assert.deepEqual(s.mira().capas, [.5, 0, 0]);
+  s.cambia('portada'); const antes = tocado.length; s.cambia('juega'); assert.equal(tocado.length, antes + 3); assert.ok(capas.every(c => c.parado), 'la carrera no partió la canción desde el comienzo');
+  s.cambia('pausa'); s.cambia('juega'); s.evento(['muere', 'bala'], est); s.reinicia(); assert.equal(tocado.filter(t => /katana/.test(t.buffer.archivo)).length, 6, 'la pausa o la muerte no reinician la canción');
 });
 
 test('una carrera completa del robot suena sin valores rotos', async () => {
@@ -54,6 +67,6 @@ test('una carrera completa del robot suena sin valores rotos', async () => {
 
 test('el sonido de un nivel pesa menos de 3 MB y no falta ningún archivo', () => {
   const peso = n => fs.statSync(path.join(J, 'audio', n + '.mp3')).size, comun = ['efectos', 'lluvia', 'techo', 'ciudad'].reduce((a, n) => a + peso(n), 0);
-  for (const c of Object.keys(JSON.parse(fs.readFileSync(path.join(J, 'audio/canciones.json'))))) assert.ok(comun + ['base', 'bateria', 'furia'].reduce((a, k) => a + peso(c + '-' + k), 0) < 3 * 1024 * 1024, c);
+  for (const c of Object.keys(CANCIONES)) assert.ok(comun + ['base', 'bateria', 'furia'].reduce((a, k) => a + peso(c + '-' + k), 0) < 3 * 1024 * 1024, c);
   assert.ok(Object.keys(TIRA).length > 50);
 });

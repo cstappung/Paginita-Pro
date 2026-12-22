@@ -311,3 +311,60 @@ def caida(largo=1.6, f0=190, f1=32):
     n = int(largo * SR)
     u = np.arange(n) / n
     return bordes(satura(seno(f0 * (f1 / f0) ** (u ** .5), n) * (1 - u) ** 1.4, 1.6), .002, .05)
+
+
+# ---------- sonidos de samurái ----------
+def taiko(f=78, largo=.9, golpe=1.0, seco=.0):
+    """Tambor grande de cuero. `golpe` = cuánto palo se oye; `seco` = 1 lo apaga con la mano."""
+    n = int(largo * SR)
+    t = np.arange(n) / SR
+    baja = 1 + .35 * np.exp(-t / .018) + .05 * np.exp(-t / .12)
+    k = 1 - .65 * seco
+    y = sum(g * np.sin(2 * np.pi * np.cumsum(f * r * baja) / SR) * np.exp(-t / (d * k))
+            for r, g, d in ((1, 1, .26), (1.59, .55, .13), (2.14, .38, .09), (2.65, .25, .06), (3.5, .16, .04)))
+    piel = filtro(ruido(n), 950, .9, 'banda') * np.exp(-t / .012) * 2.2 + filtro(ruido(n), 320, .8, 'banda') * np.exp(-t / .035) * 1.6
+    return bordes(satura(y * .8 + piel * golpe, 1.6), .0006, .04)
+
+
+def madera(f=880, largo=.12):
+    """Dos palos que chocan (hyoshigi), sin brillo."""
+    n = int(largo * SR)
+    t = np.arange(n) / SR
+    y = sum(g * np.sin(2 * np.pi * f * r * t) * np.exp(-t / d) for r, g, d in ((1, 1, .018), (1.51, .5, .012), (2.47, .25, .007)))
+    return bordes(y + filtro(ruido(n), 1400, .8, 'banda') * np.exp(-t / .003), .0004, .02)
+
+
+@njit(cache=True, fastmath=True)
+def _cuerda(x, largo_, apaga, brillo, roza):
+    n = x.size
+    y = np.zeros(n)
+    L = int(largo_)
+    fr = largo_ - L
+    v = 0.0
+    for i in range(n):
+        s = x[i]
+        if i > L + 1:
+            r = y[i - L] * (1 - fr) + y[i - L - 1] * fr
+            v += brillo * (r - v)
+            # la cuerda roza el mástil al subir: de ahí el zumbido del shamisen
+            s += apaga * (v if v < roza else roza + (v - roza) * .55)
+        y[i] = s
+    return y
+
+
+def shamisen(f, largo=.7, fuerza=1.0, brillo=.55, apaga=.988):
+    """Cuerda pulsada con púa grande sobre una caja de cuero: ataque de tambor y zumbido corto."""
+    n = int(largo * SR)
+    # el filtro del lazo atrasa (1-b)/b muestras: se descuenta para que quede afinada
+    L = SR / float(f) - (1 - brillo) / brillo
+    p = np.zeros(n)
+    m = int(SR / float(f))
+    p[:m] = filtro(rng.uniform(-1, 1, m), 3200, .6)
+    c = int(m * .13) + 1                          # pulsada cerca del puente
+    p[c:] -= .8 * p[:-c].copy()
+    y = _cuerda(p, L, apaga, brillo, .22)
+    t = np.arange(n) / SR
+    caja_ = filtro(y, 420, 1.1, 'banda') * .8 + filtro(y, 900, 1.3, 'banda') * .7 + y * .5
+    pua = filtro(ruido(n), 700, 1, 'banda') * np.exp(-t / .009) * 1.5
+    y = filtro(caja_, 70, .7, 'alto') + pua * .5
+    return bordes(y / (np.abs(y).max() + 1e-9) * fuerza, .0005, .06)
