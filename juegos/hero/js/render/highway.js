@@ -4,7 +4,7 @@
 import { FRET_COLORS, OPEN_COLOR, SP_COLOR, DRUM_COLORS4, DRUM_COLORS5, KICK_COLOR } from '../core/constants.js';
 import { HIT, MISSED, DROPPED, SKIPPED } from '../core/engine.js';
 import {
-  gemSprite, openSprite, drumSprite, kickSprite, glowSprite, sparkSprite, flameTongue, neckTexture,
+  gemSprite, openSprite, drumSprite, kickSprite, glowSprite, sparkSprite, flameTongue, neckTexture, popupSprite,
   GEM_W, GEM_H, shade, lighten,
 } from './sprites.js';
 import { PODERES as PODERES_BT, MAX_PODERES as MAX_PODERES_BT, REPARA as REPARA_BT } from '../game/batalla.js';
@@ -209,7 +209,7 @@ export class HighwayRenderer {
     const lanes = drums ? [...Array(e.track.lanes).keys()] : [0, 1, 2, 3, 4];
     const falso = {
       engine: fe, fxQueue: [], label: p.label, color: p.color, keyLabels: p.keyLabels,
-      popups: [{ text: '¡STAR POWER!', t: t0, color: SP_COLOR, big: true }, { text: 'x', t: t0, color: '#ffd34d' }],
+      popups: [{ text: '¡STAR POWER!', t: t0, color: SP_COLOR, big: true }, { text: 'Star Power listo', t: t0, color: SP_COLOR }],
     };
     for (const [k, sp] of [[0, true], [1, false]]) {
       const now = t0 + k * 0.05;
@@ -1699,6 +1699,11 @@ export class HighwayRenderer {
     this._soloYPopups(ctx, view, p, now, G, scale, font);
   }
 
+  _popup(ctx, pp, font) {
+    const dpr = ctx.getTransform().a || 1;
+    return popupSprite(pp.text, pp.color || '#fff', font, dpr, this.alto);
+  }
+
   // El cartel del solo y los mensajes emergentes, iguales en los dos marcadores
   _soloYPopups(ctx, view, p, now, G, scale, font) {
     const e = p.engine;
@@ -1729,19 +1734,11 @@ export class HighwayRenderer {
       const age = now - pp.t;
       const a = age < 0.12 ? age / 0.12 : age > 1.3 ? 1 - (age - 1.3) / 0.4 : 1;
       const sc = age < 0.12 ? 0.4 + (age / 0.12) * 0.9 : age < 0.3 ? 1.3 - ((age - 0.12) / 0.18) * 0.3 : 1;
+      // el texto con su brillo está dibujado una sola vez (popupSprite): cada cuadro solo se copia y se estira
+      const spr = this._popup(ctx, pp, font(800, pp.big ? 40 : 30));
+      const w = (spr.width / spr.dpr) * sc, hh = (spr.height / spr.dpr) * sc;
       ctx.globalAlpha = Math.max(0, a);
-      ctx.font = font(800, (pp.big ? 40 : 30) * sc);
-      ctx.textAlign = 'center';
-      ctx.shadowColor = pp.color || '#fff';
-      ctx.shadowBlur = this.alto ? 0 : 18;
-      ctx.fillStyle = pp.color || '#fff';
-      ctx.fillText(pp.text, cx, popY + k * 40 * scale - age * 10);
-      ctx.shadowColor = 'rgba(0,0,0,0.9)';
-      ctx.shadowBlur = this.alto ? 0 : 4;
-      ctx.fillStyle = '#fff';
-      ctx.globalAlpha = Math.max(0, a) * 0.35;
-      ctx.fillText(pp.text, cx, popY + k * 40 * scale - age * 10);
-      ctx.shadowBlur = 0;
+      ctx.drawImage(spr, cx - w / 2, popY + k * 40 * scale - age * 10 - spr.base * sc, w, hh);
     });
     ctx.globalAlpha = 1;
   }

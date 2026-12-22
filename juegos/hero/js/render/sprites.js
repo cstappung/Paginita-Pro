@@ -455,6 +455,38 @@ export function neckTexture(style) {
 }
 
 // Chispa (punto brillante con halo)
+// Mensaje emergente («¡Racha de 100 notas!») con su brillo de color y su relieve blanco. Las sombras difuminadas sobre
+// texto son de lo más caro que hay en un lienzo, y antes se repetían en cada cuadro con el tamaño cambiando. `base` es
+// la altura de la línea del texto dentro del sprite, en px CSS. El difuminado va en píxeles del lienzo, como en la pista.
+const POPUPS = new Map();
+export function popupSprite(text, color, font, dpr, alto) {
+  const key = `${text}|${color}|${font}|${dpr}|${alto ? 1 : 0}`;
+  const hecho = POPUPS.get(key);
+  if (hecho) return hecho;
+  const px = Number(/(\d+)px/.exec(font)[1]), borde = 22;
+  const [c, ctx] = canvas(1, 1);
+  ctx.font = font;
+  c.width = Math.ceil(ctx.measureText(text).width * dpr) + borde * 2;
+  c.height = Math.ceil(px * 1.35 * dpr) + borde * 2;
+  c.dpr = dpr;
+  c.base = px + borde / dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.font = font;
+  ctx.textAlign = 'center';
+  const x = c.width / 2 / dpr;
+  for (const [relleno, sombra, blur, a] of [[color, color, 18, 1], ['#fff', 'rgba(0,0,0,0.9)', 4, 0.35]]) {
+    ctx.globalAlpha = a;
+    ctx.shadowColor = sombra;
+    ctx.shadowBlur = alto ? 0 : blur;
+    ctx.fillStyle = relleno;
+    ctx.fillText(text, x, c.base);
+  }
+  // los textos cambian (el bono de cada solo): se guardan los últimos
+  if (POPUPS.size >= 24) POPUPS.delete(POPUPS.keys().next().value);
+  POPUPS.set(key, c);
+  return c;
+}
+
 export function sparkSprite(color) {
   const key = `spark:${color}`;
   if (cache.has(key)) return cache.get(key);

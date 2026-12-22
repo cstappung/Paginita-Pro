@@ -360,11 +360,25 @@ const grade = new ShaderPass({
 composer.addPass(grade);
 composer.addPass(new OutputPass());
 
-/* overlay 2D (títulos y barras de cine) dibujado dentro del lienzo WebGL para que salga en la grabación */
-const ovCanvas = nuevoLienzo(); const ovCtx = ovCanvas.getContext('2d');
-const ovTex = new THREE.CanvasTexture(ovCanvas); ovTex.colorSpace = THREE.SRGBColorSpace;
-const ovScene = new THREE.Scene(), ovCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-ovScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: ovTex, transparent: true, depthTest: false, toneMapped: false })));
+/* títulos y barras de cine, encima de la escena y dentro del lienzo WebGL (para que salgan en la grabación). Cada texto
+   se dibuja **una vez** en su propia textura (`letrero`) y después solo se mueve, gira y crece como un rectángulo. Antes
+   se redibujaba y se subía el lienzo entero en cada cuadro mientras hubiera un título: era el tirón de los textos.
+   La cámara va en píxeles, con el origen arriba a la izquierda como en un lienzo 2D. */
+const OV = { W: 2, H: 2, n: 0, m: [], tx: new Map(), g: nuevoLienzo().getContext('2d') };
+const ovScene = new THREE.Scene(), ovCam = new THREE.OrthographicCamera(0, 1, 0, -1, -1, 1), OV_G = new THREE.PlaneGeometry(1, 1);
+const ovBarras = [0, 1].map(() => { const m = new THREE.Mesh(OV_G, new THREE.MeshBasicMaterial({ color: 0x000000, depthTest: false, toneMapped: false })); m.visible = false; ovScene.add(m); return m; });
+function letrero(text, size, fill) {
+  const px = Math.max(4, Math.round(size)), k = px + '|' + fill + '|' + text; let t = OV.tx.get(k);
+  if (t) { OV.tx.delete(k); OV.tx.set(k, t); return t; }   // al final de la fila: se sueltan los que llevan más sin usarse
+  const font = `${px}px Bangers, Impact, sans-serif`; OV.g.font = font;
+  const c = nuevoLienzo(Math.ceil(OV.g.measureText(text).width + px * 0.5), Math.ceil(px * 1.7)), g = c.getContext('2d');
+  g.translate(c.width / 2, c.height / 2); g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  g.lineWidth = px * 0.16; g.strokeStyle = '#000'; g.strokeText(text, px * 0.06, px * 0.07); g.strokeText(text, 0, 0); g.fillStyle = fill; g.fillText(text, 0, 0);
+  t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.userData = { w: c.width, h: c.height };
+  OV.tx.set(k, t);
+  if (OV.tx.size > 16) { const [k0, t0] = OV.tx.entries().next().value; OV.tx.delete(k0); t0.dispose(); }
+  return t;
+}
 
 /* ---------- materiales toon + contorno ---------- */
 const GRAD = (() => { const d = new Uint8Array([62, 128, 196, 255]); const t = new THREE.DataTexture(d, 4, 1, THREE.RedFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; })();
@@ -3365,13 +3379,13 @@ class Bolt {
 class Pyro {
   constructor(x) {
     this.x = x; this.t0 = -9; this.dur = 0; this.spr = [];
-    for (let i = 0; i < 18; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: TX.flame, color: 0xffffff, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 })); s.position.set(x, SY, 2.85); scene.add(s); this.spr.push({ s, ph: i / 18 }); }
+    for (let i = 0; i < 18; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: TX.flame, color: 0xffffff, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 })); s.position.set(x, SY, 2.85); s.visible = false; scene.add(s); this.spr.push({ s, ph: i / 18 }); }
   }
   fire(dur = 1.2) { this.t0 = clock.t; this.dur = dur; }
   update(t) {
     const age = t - this.t0, on = age < this.dur ? 1 : Math.max(0, 1 - (age - this.dur) / 0.4);
     for (const f of this.spr) {
-      if (on <= 0) { f.s.material.opacity = 0; continue; }
+      f.s.visible = on > 0; if (on <= 0) continue;   // apagadas no se dibujan (eran 72 dibujos en cada cuadro)
       const a = ((t * 2.6 + f.ph) % 1); f.s.position.set(this.x + Math.sin(f.ph * 40 + t * 9) * 0.12 * a, SY + 0.2 + a * 3.2, 2.85 + Math.cos(f.ph * 31) * 0.1 * a);
       f.s.scale.setScalar((0.55 + a * 1.1) * (1 - a * 0.35)); f.s.material.opacity = (1 - a) * on;
       f.s.material.color.setRGB(1.6, lerp(1.4, 0.45, a), lerp(0.8, 0.1, a));
@@ -3557,7 +3571,10 @@ function setRocker(k, cfg) {
   if (rockers[k]) { rockers[k].dispose(); delete rockers[k]; }
   return k;
 }
-const singer = new Rocker(BAND.singer, 'singer'); singer.place(0, SY, 1.15, 0); scene.add(singer.root);
+/* el cantante se arma la primera vez que sale (en el modo de un jugador no sale nunca, y armarlo eran ~150 mallas y sus
+   materiales en la pantalla de carga); lo mismo el rival: `PR()` no se llama con un solo jugador */
+let singer = null;
+const elCantante = () => { if (!singer) { singer = new Rocker(BAND.singer, 'singer'); singer.place(0, SY, 1.15, 0); scene.add(singer.root); } return singer; };
 const drummer = new Rocker(BAND.drummer, 'drummer'); drummer.place(0, SY + 0.3, -2.85, 0); scene.add(drummer.root);
 /* el bajista del modo de un jugador: liviano (sin contornos ni sombra) y solo si el equipo va holgado (`ponCalidad`) */
 let bajista = null;
@@ -3691,16 +3708,17 @@ const battle = {
     this.t0 = clock.t; this.winner = OPT.win === 'rand' ? (R() < 0.5 ? 0 : 1) : +OPT.win;
     this.mom = 0; this.momT = 0; this.seqs = []; this.ko = false; this.lastBar = -1; this.ei = 0; this.visPtr = 0;
     for (const k in rockers) rockers[k].root.visible = false;
-    const L = PL(), Rk = PR(), ex = EX(); L.root.visible = true; Rk.root.visible = !SOLO();
+    const L = PL(), Rk = SOLO() ? null : PR(), ex = EX(); L.root.visible = true; if (Rk) Rk.root.visible = true;
     if (SOLO()) L.place(0, SY, 0.95, 0);
     else if (!ex.length) { L.place(-3.4, SY, 0.72, 0.3); Rk.place(3.4, SY, 0.72, -0.3); }
     else puestosSala(2 + ex.length).forEach(([x, z, yaw], i) => { const r = rockerDe(i); r.root.visible = true; r.place(x, SY, z, yaw); r.side = x < 0 ? 0 : 1; r.opp = null; });
-    L.side = 0; Rk.side = 1; L.opp = Rk; Rk.opp = L;
+    L.side = 0; L.opp = Rk; if (Rk) { Rk.side = 1; Rk.opp = L; }
     // cuánto se pasea cada uno por el escenario (metros): en una sala de más están hombro con hombro
-    for (const r of [L, Rk, ...ex]) r.vagar = ex.length ? 0.12 : 0.45;
+    for (const r of [L, Rk, ...ex]) if (r) r.vagar = ex.length ? 0.12 : 0.45;
     // con más de dos, el cantante deja el centro libre
-    singer.root.visible = S.micSet.visible = !SOLO() && !ex.length; drummer.root.visible = true;
-    for (const r of [L, Rk, singer, drummer, ...ex]) { r.clearMoves(); r.st.riffPtr = 0; r.st.conf = 0; r.st.descanso = false; r.st.real = false; r.st.golpes = []; r.st.ultGolpe = -9; if (r.handPtr) r.handPtr = [0, 0]; if (r.gtr) r.gtr.spAura.visible = false; }
+    const canta = !SOLO() && !ex.length; if (canta) elCantante();
+    S.micSet.visible = canta; if (singer) singer.root.visible = canta; drummer.root.visible = true;
+    for (const r of [L, Rk, singer, drummer, ...ex]) if (r) { r.clearMoves(); r.st.riffPtr = 0; r.st.conf = 0; r.st.descanso = false; r.st.real = false; r.st.golpes = []; r.st.ultGolpe = -9; if (r.handPtr) r.handPtr = [0, 0]; if (r.gtr) r.gtr.spAura.visible = false; }
     if (bajista) { bajista.root.visible = conBajo(); if (SOLO()) { bajista.place(BAJO_SITIO[0], SY, BAJO_SITIO[1], BAJO_SITIO[2]); bajista.clearMoves(); Object.assign(bajista.st, { riffPtr: 0, conf: 0.35, descanso: false }); } }
     // ataques: al principio domina el que acabará perdiendo, luego remontada (en vivo los dispara la partida)
     const events = []; const n = ATTACK_BARS.length; let last = '';
@@ -3718,7 +3736,7 @@ const battle = {
   /* la canción volvió atrás (repetición del bucle o el retroceso tras la pausa): los punteros, de cero */
   rewound(d) {
     this.lastBar = -1; this.visPtr = 0;
-    for (const r of [PL(), PR(), singer, drummer, ...(bajista ? [bajista] : []), ...EX()]) { r.st.riffPtr = 0; if (r.handPtr) r.handPtr = [0, 0]; r.correMoves(d); }
+    for (const r of [...enEscena(), singer, drummer, bajista]) if (r) { r.st.riffPtr = 0; if (r.handPtr) r.handPtr = [0, 0]; r.correMoves(d); }
     this.seqs = [];
   },
   attack(from, kind) {
@@ -3809,8 +3827,8 @@ const battle = {
     this.seqs = this.seqs.filter(s => mt - s.t0 < 4);
     for (const r of enEscena()) { const m = r.moves.find(q => q.type === 'deslizada' && mt >= q.t0 && mt < q.t0 + q.dur * 0.42); if (m) for (const L of r.legs) parts.emit(r.root.localToWorld(V(L.side * 0.2, 0.05, 0.02)), 2, { color: 0xffc060, color2: 0xffffff, speed: 1.4, dir: V(0, 0.9, -1.2), life: 0.5, size: 0.04, grav: -5 }); }
     this.mom = damp(this.mom, this.momT, 1.2, dt);
-    const L = PL(), Rk = PR();
-    L.st.conf = this.mom; Rk.st.conf = -this.mom;
+    const L = PL(), Rk = SOLO() ? null : PR();
+    L.st.conf = this.mom; if (Rk) Rk.st.conf = -this.mom;
     // en una sala de más: cada uno según su puesto en la tabla
     if (VIVO.confs && !SOLO()) enEscena().forEach((r, i) => { r.st.conf = damp(r.st.conf, VIVO.confs[i] ?? 0, 1.2, dt); });
     // KO (en vivo, cuando PRO HERO lo pide al terminar la canción)
@@ -3885,7 +3903,7 @@ const SHOTS = {
   hero: (u, r) => { const R2 = SIDEOF(r.who); const h = headPos(R2), b = R2.root.position; const s = SIDEOF(r.who).side === 0 ? 1 : -1; return { p: V(b.x + s * 0.95, SY + 0.72, b.z + 1.9 - u * 0.04), l: V(h.x - s * 0.08, h.y - 0.22, h.z), f: 50, hh: 0.7, roll: s * 0.05 }; },
   over: (u, r) => { const b = SIDEOF(r.who).root.position; const s = SIDEOF(r.who).side === 0 ? 1 : -1; return { p: V(b.x - s * 1.4, SY + 2.5, b.z - 2.3 + u * 0.08), l: V(b.x + s * 2.2, SY + 0.4, b.z + 9), f: 58, hh: 0.6 }; },
   guitar: (u, r) => { const R2 = SIDEOF(r.who); const g = R2.gtr.g.localToWorld(V(0.28, 0, 0)); const f = R2.root.localToWorld(V(0, 0, 1)).sub(R2.root.position); return { p: g.clone().addScaledVector(f, 0.85 - u * 0.03).add(V(0, 0.2, 0)), l: R2.gtr.g.localToWorld(V(0.3 + Math.sin(u * 0.4) * 0.15, 0, 0)), f: 34, hh: 0.5 }; },
-  singer: u => { const h = headPos(singer); return { p: V(0.95 - u * 0.05, SY + 0.5, h.z + 1.9), l: V(h.x, h.y - 0.2, h.z), f: 46, hh: 0.7 }; },
+  singer: u => { const h = headPos(elCantante()); return { p: V(0.95 - u * 0.05, SY + 0.5, h.z + 1.9), l: V(h.x, h.y - 0.2, h.z), f: 46, hh: 0.7 }; },
   drums: u => { const h = headPos(drummer); return { p: V(-1.7 + u * 0.08, SY + 1.9, -0.6), l: V(h.x, h.y - 0.45, h.z), f: 50, hh: 0.5 }; },
   faceoff: u => ({ p: V(Math.sin(u * 0.3) * 0.4, SY + 0.95, 4.3 - u * 0.12), l: V(0, SY + 1.35, 0.6), f: 60, hh: 0.5 }),
   side: (u, r) => { const s = r.who === 0 ? -1 : 1; return { p: V(s * 7.6, SY + 1.45, 1.4 + u * 0.05), l: V(0, SY + 1.3, 0.7), f: 40, hh: 0.5 }; },
@@ -3969,24 +3987,24 @@ const titles = {
   fin(text, w) { this.cur = { type: 'fin', t0: clock.t, text, w: ROCKERS[w] }; },
 };
 let barsK = 0;
-function comic(g, text, x, y, size, fill, rot = 0, sc = 1, align = 'center', alpha = 1) {
-  g.save(); g.globalAlpha = clamp(alpha, 0, 1); g.translate(x, y); g.rotate(rot); g.scale(sc, sc);
-  g.font = `${size}px Bangers, Impact, sans-serif`; g.textAlign = align; g.textBaseline = 'middle'; g.lineJoin = 'round';
-  g.lineWidth = size * 0.16; g.strokeStyle = '#000'; g.strokeText(text, size * 0.06, size * 0.07); g.strokeText(text, 0, 0);
-  g.fillStyle = fill; g.fillText(text, 0, 0); g.restore();
+/* pone un texto en este cuadro: el próximo rectángulo libre con su letrero */
+function comic(g, text, x, y, size, fill, rot = 0, sc = 1, alpha = 1) {
+  if (alpha <= 0.003 || sc <= 0.003 || !text) return;
+  const t = letrero(text, size, fill); let m = OV.m[OV.n++];
+  if (!m) { m = new THREE.Mesh(OV_G, new THREE.MeshBasicMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false, toneMapped: false })); m.renderOrder = OV.n; OV.m.push(m); ovScene.add(m); }
+  m.visible = true; m.material.map = t; m.material.opacity = Math.min(1, alpha);
+  m.position.set(x, -y, 0); m.rotation.z = -rot; m.scale.set(t.userData.w * sc, t.userData.h * sc, 1);
 }
-let ovKey = '';
-/* devuelve si hay algo que mostrar; el lienzo solo se redibuja y se sube a la GPU cuando cambia (barras quietas = cero trabajo) */
+/* arma los títulos de este cuadro; devuelve si hay algo que mostrar */
 function drawOverlay(dt) {
-  const g = ovCtx, W = ovCanvas.width, H = ovCanvas.height;
+  const { W, H } = OV;
   barsK = damp(barsK, OPT.bars && !ED.open ? 1 : 0, 5, dt || 0.016);
-  const T = titles.cur, tOn = !!T && OPT.titles && !ED.open, bOn = barsK > 0.002;
-  const key = tOn ? 'T' + clock.t : bOn ? W + 'x' + H + ':' + Math.round(barsK * 2000) : '';
-  if (key === ovKey) return key !== '';
-  ovKey = key; g.clearRect(0, 0, W, H); ovTex.needsUpdate = true;
-  if (bOn) { g.fillStyle = '#000'; const bh = H * 0.11 * barsK; g.fillRect(0, 0, W, bh); g.fillRect(0, H - bh, W, bh); }
-  if (!tOn) return bOn;
-  overlayTitle(g, W, H, T); return true;
+  const T = titles.cur, bOn = barsK > 0.002, bh = H * 0.11 * barsK;
+  ovBarras.forEach((m, i) => { m.visible = bOn; m.position.set(W / 2, -(i ? H - bh / 2 : bh / 2), 0); m.scale.set(W, Math.max(bh, 1e-3), 1); });
+  OV.n = 0;
+  if (T && OPT.titles && !ED.open) overlayTitle(OV.g, W, H, T);
+  for (let i = OV.n; i < OV.m.length; i++) OV.m[i].visible = false;
+  return bOn || OV.n > 0;
 }
 /* de fondo, el centro de la pantalla es de la autopista: los títulos van en el hueco libre (solo, a la derecha del
    todo; en la batalla de dos, entre las dos autopistas). `cabe` parte el texto en dos líneas si así queda más
@@ -3997,7 +4015,7 @@ function cabe(g, text, x, y, ancho, size, fill, rot, sc = 1, alpha = 1) {
   let L = [text], m = g.measureText(text).width;
   for (let i = 1; i < P.length; i++) { const d = [P.slice(0, i).join(' '), P.slice(i).join(' ')], k = Math.max(...d.map(q => g.measureText(q).width)); if (m > ancho && k < m) { m = k; L = d; } }
   const s = size * Math.min(1, ancho / m), paso = s * 0.98;
-  L.forEach((q, i) => comic(g, q, x, y + (i - (L.length - 1) / 2) * paso, s, fill, rot, sc, 'center', alpha));
+  L.forEach((q, i) => comic(g, q, x, y + (i - (L.length - 1) / 2) * paso, s, fill, rot, sc, alpha));
   return L.length * paso;
 }
 const zonaTitulo = (W, H) => !fondo() || W / H < 1.4 ? null : SOLO() ? { x: W * 0.845, a: W * 0.26 } : EXTRAS.length ? null : { x: W * 0.5, a: W * 0.165 };
@@ -4007,10 +4025,10 @@ function tituloEnZona(g, W, H, T, Z) {
   const sale = T.type === 'fin' ? clamp((9 - age) / 2, 0, 1) : T.type === 'ko' ? 1 : clamp((dura - age) / 0.45, 0, 1), der = SOLO() ? 1 : 0;
   if (T.type === 'vs') {
     cabe(g, T.a.name.toUpperCase(), Z.x - (1 - entra(0)) * W * 0.3, H * 0.2, Z.a, 84 * U, T.a.ui, -0.06, 1, entra(0) * sale);
-    if (age > 0.7) comic(g, 'VS', Z.x, H * 0.35, 120 * U, '#ffd23a', -0.1, golpe(0.7), 'center', sale);
+    if (age > 0.7) comic(g, 'VS', Z.x, H * 0.35, 120 * U, '#ffd23a', -0.1, golpe(0.7), sale);
     cabe(g, T.b.name.toUpperCase(), Z.x + (1 - entra(0.25)) * W * 0.3, H * 0.5, Z.a, 84 * U, T.b.ui, -0.06, 1, entra(0.25) * sale);
   } else if (T.type === 'solo') {
-    comic(g, 'EN EL ESCENARIO', Z.x, H * 0.13, 40 * U, '#ffffff', -0.05, 1, 'center', clamp(age - 0.6, 0, 1) * sale);
+    comic(g, 'EN EL ESCENARIO', Z.x, H * 0.13, 40 * U, '#ffffff', -0.05, 1, clamp(age - 0.6, 0, 1) * sale);
     cabe(g, T.a.name.toUpperCase(), Z.x + (1 - entra(0)) * W * 0.4, H * 0.27, Z.a, 130 * U, T.a.ui, -0.06, 1, sale);
   } else if (T.type === 'call') cabe(g, T.text, Z.x, H * (der ? 0.26 : 0.24), Z.a, 130 * U, T.color, -0.07, golpe(0) + age * 0.04, sale);
   else if (T.type === 'fin') {
@@ -4030,26 +4048,26 @@ function overlayTitle(g, W, H, T) {
     const vsS = age < 0.7 ? 0 : 1 + 2.5 * Math.max(0, 1 - (age - 0.7) / 0.18);
     comic(g, T.a.name.toUpperCase(), lerp(-W * 0.3, W * 0.27, inA) - out * W * 0.5, H * 0.48, 120 * U, T.a.ui, -0.06);
     comic(g, T.b.name.toUpperCase(), lerp(W * 1.3, W * 0.73, inB) + out * W * 0.5, H * 0.6, 120 * U, T.b.ui, -0.06);
-    if (vsS > 0) comic(g, 'VS', W / 2, H * 0.54, 190 * U, '#ffd23a', -0.1, vsS, 'center', 1 - out);
-    comic(g, 'BATALLA EN EL PATIO', W / 2, H * 0.2, 54 * U, '#ffffff', 0, 1, 'center', clamp(age - 1, 0, 1) * (1 - out));
+    if (vsS > 0) comic(g, 'VS', W / 2, H * 0.54, 190 * U, '#ffd23a', -0.1, vsS, 1 - out);
+    comic(g, 'BATALLA EN EL PATIO', W / 2, H * 0.2, 54 * U, '#ffffff', 0, 1, clamp(age - 1, 0, 1) * (1 - out));
   } else if (T.type === 'solo') {
     if (age > 5) { titles.cur = null; return; }
     const out = age > 4.4 ? smooth((age - 4.4) / 0.6) : 0, inA = smooth(clamp(age / 0.5, 0, 1));
     comic(g, T.a.name.toUpperCase(), lerp(-W * 0.3, W / 2, inA) - out * W * 0.6, H * 0.5, 130 * U, T.a.ui, -0.06);
-    comic(g, 'EN EL ESCENARIO', W / 2, H * 0.22, 54 * U, '#ffffff', 0, 1, 'center', clamp(age - 0.6, 0, 1) * (1 - out));
+    comic(g, 'EN EL ESCENARIO', W / 2, H * 0.22, 54 * U, '#ffffff', 0, 1, clamp(age - 0.6, 0, 1) * (1 - out));
   } else if (T.type === 'fin') {
     if (age > 9) { titles.cur = null; return; }
     const sc = age < 0.2 ? lerp(3, 1, age / 0.2) : 1;
-    comic(g, T.text, W / 2, H * 0.36, 170 * U, '#ffd23a', -0.07, sc, 'center', age > 7 ? 1 - (age - 7) / 2 : 1);
-    if (age > 1) { const k = smooth(clamp((age - 1) / 0.5, 0, 1)); comic(g, T.w.name.toUpperCase(), W / 2, H * 0.52, 110 * U, T.w.ui, -0.05, k, 'center', age > 7 ? 1 - (age - 7) / 2 : 1); }
+    comic(g, T.text, W / 2, H * 0.36, 170 * U, '#ffd23a', -0.07, sc, age > 7 ? 1 - (age - 7) / 2 : 1);
+    if (age > 1) { const k = smooth(clamp((age - 1) / 0.5, 0, 1)); comic(g, T.w.name.toUpperCase(), W / 2, H * 0.52, 110 * U, T.w.ui, -0.05, k, age > 7 ? 1 - (age - 7) / 2 : 1); }
   } else if (T.type === 'call') {
     if (age > 1.8) { titles.cur = null; return; }
     const sc = age < 0.15 ? lerp(2.4, 1, age / 0.15) : 1 + (age - 0.15) * 0.06, a = age > 1.4 ? 1 - (age - 1.4) / 0.4 : 1;
-    comic(g, T.text, W / 2, H * 0.27, 130 * U, T.color, -0.07, sc, 'center', a);
+    comic(g, T.text, W / 2, H * 0.27, 130 * U, T.color, -0.07, sc, a);
   } else if (T.type === 'ko') {
     if (age > 11) { titles.cur = null; return; }
     const sc = age < 0.2 ? lerp(3, 1, age / 0.2) : 1;
-    if (age < 3.5) comic(g, '¡K.O.!', W / 2, H * 0.42, 260 * U, '#ffd23a', -0.08, sc, 'center', age > 3 ? 1 - (age - 3) * 2 : 1);
+    if (age < 3.5) comic(g, '¡K.O.!', W / 2, H * 0.42, 260 * U, '#ffd23a', -0.08, sc, age > 3 ? 1 - (age - 3) * 2 : 1);
     if (age > 3) { const k = smooth(clamp((age - 3) / 0.5, 0, 1)); comic(g, '¡GANA', W / 2, H * 0.3, 90 * U, '#ffffff', -0.05, k); comic(g, T.w.name.toUpperCase() + '!', W / 2, H * 0.44, 150 * U, T.w.ui, -0.05, k); }
   }
 }
@@ -4304,7 +4322,7 @@ function edOpen(look) {
   ED.L = look ? sanitizeLook(look) : defaultLook('f');
   ED.saved = JSON.stringify(ED.L);
   Object.assign(ED, { tab: 'cuerpo', view: 'cuerpo', yaw: 0.35, zoom: 1, mt0: 0, snap: true, prev: null });
-  for (const k in rockers) rockers[k].root.visible = false; if (bajista) bajista.root.visible = false; singer.root.visible = drummer.root.visible = S.micSet.visible = false;
+  for (const k in rockers) rockers[k].root.visible = false; if (bajista) bajista.root.visible = false; if (singer) singer.root.visible = false; drummer.root.visible = S.micSet.visible = false;
   // la cámara del editor queda donde empieza el público: alguien justo delante tapaba al rockero
   for (const m of crowd.all) m.visible = false;
   titles.cur = null; confetti.stop();
@@ -4318,7 +4336,7 @@ function edClose() {
 function edShut() {
   boxClose(true); clearTimeout(ED.tm); ED.open = false; if (ED.rk) { ED.rk.dispose(); ED.rk = null; }
   $('#editor').classList.add('off'); $('#edViews').classList.add('off'); $('#boxUI').className = '';
-  singer.root.visible = drummer.root.visible = S.micSet.visible = true; for (const m of crowd.all) m.visible = true; layout();
+  elCantante().root.visible = drummer.root.visible = S.micSet.visible = true; for (const m of crowd.all) m.visible = true; layout();
 }
 $('#edClose').onclick = edClose;
 /* cámara del editor: órbita alrededor del personaje (arrastrar para girar, rueda para acercar) */
@@ -4721,7 +4739,7 @@ function step(dt) {
   kickPulse = Math.max(0, kickPulse - dt * 7); crashPulse = Math.max(0, crashPulse - dt * 2.2); fxLight = Math.max(0, fxLight - dt * 2.5);
   for (const c of S.cym) c.rotation.x = damp(c.rotation.x, c.userData.r0, 6, dt);
   S.kick.scale.setScalar(1 + kickPulse * 0.02);
-  const act = ed ? (ED.rk ? [ED.rk] : []) : SOLO() ? [PL(), drummer, ...(conBajo() ? [bajista] : [])] : [PL(), PR(), singer, drummer, ...EX()];
+  const act = ed ? (ED.rk ? [ED.rk] : []) : SOLO() ? [PL(), drummer, ...(conBajo() ? [bajista] : [])] : [PL(), PR(), elCantante(), drummer, ...EX()];
   for (const r of act) r.st.I = damp(r.st.I, ed ? 0.62 : MUS.hay ? lerp(0.55, 1, MUS.f) : secI, 2, dt);
   if (!ed) fuegoPaso(dt, sec, bar);
   const F = ed ? 0 : FUEGO.f;
@@ -4746,7 +4764,7 @@ function step(dt) {
   HAZE_C.set(0x8a86b0).lerp(ESC.LED.uC1.value, 0.22 + 0.2 * kc);
   HAZE.material.uniforms.uX.value += dt * (1 + F); HAZE.material.uniforms.uOp.value = 1 + 0.5 * F + 0.3 * kickPulse * F;
   S.cans.forEach((c, j) => {
-    const tg = ed && ED.rk ? ED.rk.root.position : SOLO() || c.tgt === 'p1' ? PL().root.position : c.tgt === 'p2' ? PR().root.position : singer.root.position;
+    const tg = ed && ED.rk ? ED.rk.root.position : SOLO() || c.tgt === 'p1' ? PL().root.position : c.tgt === 'p2' ? PR().root.position : elCantante().root.position;
     _lm.set(tg.x + Math.sin(t * 0.7 + c.g.position.x) * 0.4, tg.y + 1.1, tg.z + Math.cos(t * 0.6 + c.g.position.x) * 0.3);
     if (kc > 0) { const sp = t * (0.45 + 0.8 * F) + j * 1.9; _lm2.set(Math.sin(sp) * 8, SY + 0.4 + Math.abs(Math.sin(sp * 0.7 + j)) * 2.2, 7 + Math.cos(sp * 0.8) * 5); _lm.lerp(_lm2, kc * (j % 3 === 1 ? 0.55 : 0.85)); }
     c.g.lookAt(_lm);
@@ -4803,8 +4821,7 @@ function layout() {
   renderer.setPixelRatio(pr); renderer.setSize(W, H, false); composer.setPixelRatio(pr); composer.setSize(W, H);
   if (fondo() && CAL.nivel < 3) grade.uniforms.uPx.value.set(1 / (W * pr), 1 / (H * pr)); else grade.uniforms.uPx.value.set(0, 0);
   camera.aspect = W / H; camera.updateProjectionMatrix(); edViewOffset(W, H);
-  // al cambiar de tamaño, la textura se suelta: three la reserva una vez y lo nuevo se pintaba sobre un pedazo de la vieja
-  const ow = Math.round(W * pr), oh = Math.round(H * pr); if (ovCanvas.width !== ow || ovCanvas.height !== oh) { ovCanvas.width = ow; ovCanvas.height = oh; ovTex.dispose(); ovTex.needsUpdate = true; } ovKey = '';
+  OV.W = Math.round(W * pr); OV.H = Math.round(H * pr); ovCam.right = OV.W; ovCam.bottom = -OV.H; ovCam.updateProjectionMatrix();
 }
 if (!EN_TRABAJADOR) {
   addEventListener('resize', () => { if (montada) layout(); });
@@ -4832,7 +4849,7 @@ const NIVELES = [
 ];
 /* `externo`: el intervalo entre cuadros lo mide el juego y llega con cada pulso (en el worker, su propio
    requestAnimationFrame no dice nada de cómo va el hilo del juego) */
-const CAL = { nivel: 0, min: 0, ema: 1 / 60, malo: 0, bueno: 0, acum: 0, cuadros: 0, peor: 0, largos: 0, prueba: 0, inocente: false, alDemasiado: null, externo: false };
+const CAL = { nivel: 0, min: 0, ema: 1 / 60, malo: 0, bueno: 0, acum: 0, cuadros: 0, peor: 0, largos: 0, prueba: 0, inocente: false, alDemasiado: null, externo: false, fallas: [0, 0, 0, 0] };
 const fondo = () => VIVO.on && !ED.open;
 function ponCalidad() {
   const f = fondo(), N = NIVELES[CAL.nivel];
@@ -4862,10 +4879,13 @@ function regula(real) {
   if (CAL.ema > 1 / 48) { CAL.malo += real; CAL.bueno = 0; } else if (CAL.ema < 1 / 57) { CAL.bueno += real; CAL.malo = 0; } else CAL.malo = CAL.bueno = 0;
   if (CAL.malo > 1.5) {
     CAL.malo = 0;
-    if (CAL.nivel < NIVELES.length - 1) { CAL.nivel++; ponCalidad(); }
+    if (CAL.nivel < NIVELES.length - 1) { CAL.fallas[CAL.nivel]++; CAL.nivel++; ponCalidad(); }
     else if (CAL.ema > 1 / 36 && !CAL.inocente && ++CAL.peor >= 3) { CAL.peor = 0; CAL.prueba = 3; CAL.ema = 1 / 40; }
   }
-  if (CAL.bueno > 12 && CAL.nivel > CAL.min) { CAL.bueno = 0; CAL.nivel--; ponCalidad(); }
+  /* cada nivel que ya no aguantó se vuelve a probar más tarde (12 s, 36, 108) y a la tercera no se prueba más: subir y
+     volver a bajar cada 14 s era un tirón a cada rato en los equipos justos */
+  const f = CAL.fallas[CAL.nivel - 1] || 0;
+  if (CAL.nivel > CAL.min && f < 3 && CAL.bueno > 12 * 3 ** f) { CAL.bueno = 0; CAL.nivel--; ponCalidad(); }
 }
 
 let montada = false, raf = 0, CB = {};
@@ -4878,6 +4898,7 @@ function frame() {
   if (!montada) return;
   raf = pideCuadro(frame);
   const now = performance.now() / 1000, real = now - last; last = now;
+  if (ESTRENO.n) return;   // se está preparando: un cuadro aquí obligaba a compilar todo de golpe
   if (EN_TRABAJADOR ? TAM.oculto : document.hidden) return;
   if (fondo()) {
     if (!CAL.externo) regula(real);
@@ -4898,6 +4919,37 @@ function frame() {
   step(dt); render(dt);
 }
 const arranca = () => { last = performance.now() / 1000; if (!raf) raf = pideCuadro(frame); };
+
+/* EL ESTRENO — shaders, texturas y sombras se preparan en la pantalla de carga (o antes, `rock.prepara`) y no en la
+   canción. Dos cosas que importan:
+   - three arma cada shader según **a dónde se dibuja** (el color de salida es otro en la pantalla que en la textura del
+     postproceso). Se compila con el destino de verdad puesto; sin eso se compilaba todo dos veces: una que no se usaba
+     nunca y otra de a uno, con el escenario detenido.
+   - compilar no basta: lo que está escondido hasta que pasa algo (los rayos, el aura azul, el confeti, los láseres, el
+     fuego) se **dibuja** una vez, porque la primera vez que se dibuja también se paga. Un efecto nuevo va en `ocultos`. */
+const ESTRENO = { n: 0, vez: 0 };
+const lookDe = yo => { if (yo?.look) return sanitizeLook(yo.look); const L = defaultLook('m'); if (yo?.nombre) L.name = String(yo.nombre).slice(0, 24); return L; };
+async function compila() {
+  renderer.setRenderTarget(composer.renderTarget1);
+  let p; try { p = renderer.compileAsync(scene, camera); } finally { renderer.setRenderTarget(null); }
+  await Promise.race([p, sleep(15000)]);
+}
+async function estrena() {
+  ESTRENO.n++;
+  try {
+    await compila();
+    if (!VIVO.on || !VPW) return;
+    step(1 / 30);
+    const ocultos = [bolt.core.m, bolt.glow.m, cielo.core.m, cielo.glow.m, confetti.m, lasers.g, celus.pts, smoke.s[0].sp, ...pyros.map(p => p.spr[0].s), ...enEscena().map(r => r.gtr.spAura)].filter(o => !o.visible), lejos = [];
+    for (const o of ocultos) { o.visible = true; o.traverse(m => { if (m.frustumCulled) { m.frustumCulled = false; lejos.push(m); } }); }
+    if (!CAL.min) bloom.enabled = true;   // el nivel 0 lo usa: si no, subir de nivel daba un tirón
+    renderer.shadowMap.needsUpdate = true; render(1 / 30);
+    for (const o of ocultos) o.visible = false; for (const m of lejos) m.frustumCulled = true;
+    bloom.enabled = !fondo() || NIVELES[CAL.nivel].bloom;
+    await sleep(0);
+    renderer.shadowMap.needsUpdate = true; step(1 / 30); render(1 / 30);
+  } catch (err) { console.warn('[rock] estreno', err); } finally { ESTRENO.n--; last = performance.now() / 1000; }
+}
 
 export const rock = {
   canvas,
@@ -4952,12 +5004,18 @@ export const rock = {
     edOpen(look ? lookPosible(sanitizeLook(look), INV.own.filter(v => v.copia && !v.venta)) : null);
   },
   cierraEditor() { if (ED.open) edShut(); },
+  /* por adelantado, mientras se elige la canción: lo mismo que `enVivo` con tu rockero solo, sin mostrarlo. Al elegirla,
+     casi todo está hecho. Si `enVivo` llega antes de que termine, manda él (`ESTRENO.vez`). */
+  async prepara({ yo, alto = false } = {}) {
+    if (VIVO.on || ED.open || montada) return;
+    const vez = ESTRENO.vez + 1;
+    try { await this.enVivo({ yo, alto }); } finally { if (ESTRENO.vez === vez && !montada) VIVO.on = false; }
+  },
   /* una canción: `yo` y (en batalla) `rival` son rockeros {look, nombre}; sin rival, toca solo */
   async enVivo({ yo, rival = null, otros = [], alto = false, alDemasiado = null }) {
     if (ED.open) edShut();
-    const L = yo?.look ? sanitizeLook(yo.look) : defaultLook('m');
-    if (!yo?.look && yo?.nombre) L.name = String(yo.nombre).slice(0, 24);
-    OPT.L = setRocker('yo', L);
+    ESTRENO.vez++;
+    OPT.L = setRocker('yo', lookDe(yo));
     VIVO.solo = !rival;
     if (rival) {
       const k = 'u_' + String(rival.uid || 'rival').replace(/[^\w-]/g, '').slice(0, 40);
@@ -4980,14 +5038,7 @@ export const rock = {
     if (VIVO.solo && !alto) traeBajista();
     battle.start(); ponCalidad();
     { const n = k => ({ nombre: ROCKERS[k].name, color: ROCKERS[k].ui }); ESC.nombres(rival ? [n(OPT.L), n(OPT.Rr)] : [n(OPT.L), n(OPT.L)]); ESC.logo(7); }
-    /* shaders, texturas y sombras se estrenan ahora, en la pantalla de carga, y no en la canción: lo que está
-       escondido hasta que pasa algo (los rayos, el aura azul, el confeti) se muestra mientras se compila.
-       PRO HERO espera esta promesa antes de empezar la canción. */
-    const ocultos = [bolt.core.m, bolt.glow.m, cielo.core.m, cielo.glow.m, confetti.m, lasers.g, celus.pts, ...enEscena().map(r => r.gtr.spAura)].filter(o => !o.visible);
-    for (const o of ocultos) o.visible = true;
-    try { if (renderer.compileAsync) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera); } catch (err) { console.warn('[rock] compilar', err); }
-    for (const o of ocultos) o.visible = false;
-    try { for (let i = 0; i < 3; i++) { renderer.shadowMap.needsUpdate = true; step(1 / 30); render(1 / 30); await sleep(0); } } catch (err) { console.warn('[rock] precalentar', err); }
+    await estrena();
   },
   /* el nivel de calidad del fondo (0 el mejor), por si alguien quiere mirarlo */
   get nivel() { return CAL.nivel; },
@@ -5027,5 +5078,5 @@ export const rock = {
   /* fin de la canción: en batalla el ganador (0 tú, 1 el rival, 2… otro de la sala); solo, el título */
   fin(ganador = 0, texto = '') { if (!VIVO.on) return; VIVO.fin = texto || null; VIVO.ko = rockerDe(ganador | 0) ? ganador | 0 : 0; },
 };
-globalThis.__rock = { rock, Rocker, makeGuitar, miniEscena, CAL, TAM, MINI, FOTOGRAFO, get montada() { return montada; }, get raf() { return raf; }, battle, director, ED, BOX, VIVO, MUS, FUEGO, ROCKERS, rockers, scene, camera, renderer, composer, NIVELES, HAND_POSES, banda: () => [singer, drummer], bajista: () => bajista, step, render };
+globalThis.__rock = { rock, Rocker, makeGuitar, miniEscena, CAL, TAM, MINI, FOTOGRAFO, get montada() { return montada; }, get raf() { return raf; }, battle, director, ED, BOX, VIVO, MUS, FUEGO, ROCKERS, rockers, scene, camera, renderer, composer, NIVELES, HAND_POSES, banda: () => [elCantante(), drummer], bajista: () => bajista, step, render };
 $('#loading')?.remove();

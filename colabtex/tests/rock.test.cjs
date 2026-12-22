@@ -314,9 +314,30 @@ test('el worker del fondo recibe cada pulso como pulso (con el segundo de la can
     assert.equal(p.seg, 5.25); assert.deepEqual(p.fuego, [0.7]); assert.equal(p.beats, 12); assert.deepEqual(p.golpes, [[0, 1, 0, 0]]);
     rock.musica({ fps: 60, n: 1 });
     assert.equal(enviados[enviados.length - 1].t, 'musica');
+    // reiniciar rápido: el «preparado» de la vuelta anterior no da por lista a la nueva
+    let lista = false;
+    rock.enVivo({ yo: {} });
+    const n1 = enviados[enviados.length - 1].n;
+    rock.enVivo({ yo: {} }).then(() => { lista = true; });
+    const n2 = enviados[enviados.length - 1].n;
+    assert.notEqual(n1, n2);
+    trabajador.onmessage({ data: { t: 'preparado', n: n1 } }); await new Promise((ok) => setTimeout(ok, 0));
+    assert.equal(lista, false);
+    trabajador.onmessage({ data: { t: 'preparado', n: n2 } }); await new Promise((ok) => setTimeout(ok, 0));
+    assert.equal(lista, true);
   } finally {
     for (const [k, d] of Object.entries(antes)) { if (d) Object.defineProperty(G, k, d); else delete G[k]; }
   }
+});
+
+test('el escenario se compila para donde se dibuja y los textos no se redibujan en cada cuadro', () => {
+  const s = require('node:fs').readFileSync(path.join(__dirname, '../../juegos/hero/js/rock/escena.js'), 'utf8');
+  // three arma cada shader según el destino: sin el del postproceso puesto, todo se compilaba dos veces
+  assert.equal([...s.matchAll(/renderer\.compile(Async)?\(/g)].length, 1, 'se compila solo desde compila()');
+  assert.match(s, /renderer\.setRenderTarget\(composer\.renderTarget1\);\s*let p; try \{ p = renderer\.compileAsync/);
+  const i = s.indexOf('function drawOverlay('), fin = s.indexOf('let VPW = 0', i);
+  assert.ok(i > 0 && fin > i);
+  assert.doesNotMatch(s.slice(i, fin), /strokeText|fillText|needsUpdate/);
 });
 
 test('el escenario: cada plano que se sortea existe y los módulos de la escena están en los dos mapas', () => {
