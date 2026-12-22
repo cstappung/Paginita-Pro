@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<script src="i18n.js?v=202612220940"></script>
+<script src="i18n.js?v=202612220946"></script>
 <script src="juegos/audio/mando.js?v=mando-2"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Juegos — Paginita Pro</title>
@@ -8908,6 +8908,8 @@ html.jg-cs-fija{overflow:hidden}
   .jg-cs-volver span{display:none}.jg-cs-volver{padding:0 13px;font-size:20px}
   .jg-cs-der{gap:6px}
   .jg-cs-cab>.jg-cs-der{display:contents}
+  /* Corte de renglón: título y saldo arriba, sonido y gráficos abajo. */
+  .jg-cs-cab::before{content:"";order:2;flex-basis:100%;margin-bottom:-8px}
   .jg-cs-son{order:3;flex:1}.jg-cs-son input{flex:1;width:60px;min-width:0}.jg-cs-graf{order:4}.jg-cs-plena-b{order:5}
   .jg-cs-hero{height:clamp(400px,64dvh,600px)}
   .jg-cs-hero-txt{padding:50px 14px 14px}.jg-cs-hero-txt p{font-size:14.5px}
@@ -9665,6 +9667,6 @@ html[data-tema=oscuro] .hw-tela{background-image:var(--hw-tela-b);opacity:.28}
     <div id="pantalla"></div>
   </main>
 </div>
-<script src="juegos-app.js?v=202612220940"></script>
+<script src="juegos-app.js?v=202612220946"></script>
 </body>
 </html>

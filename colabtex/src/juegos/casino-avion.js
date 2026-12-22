@@ -156,7 +156,7 @@ export function montarAvion(h, api) {
   function pintaHist() {
     const e = api.economia();
     if (!e) return;
-    const l = api.mias().filter(r => r.j === "a" && r.estado !== "vuela").slice(0, 16);
+    const l = api.mias().filter(r => r.j === "a" && r.estado !== "vuela" && !(activa && r.k === activa.k)).slice(0, 16);
     const el = $("[data-hist]"), h = l.map(r => r.estado === "cobrada"
       ? `<span class="ok" title="Te retiraste: +${formatoPago(r.pago - r.p)}">${formatoMult(r.mult)}</span>`
       : `<span class="${r.choque >= 2 ? "medio" : "mal"}" title="Se estrelló">${r.choque ? formatoMult(r.choque) : "—"}</span>`).join("");
