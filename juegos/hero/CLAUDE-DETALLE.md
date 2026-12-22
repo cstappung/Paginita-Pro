@@ -91,6 +91,10 @@ the neck was ~40 % of every frame, and the first Star Power bolt stalled.
   with every effect (bolt, SP on/off, flames, sparks, popups) using a copy
   of the engine (`Object.create`), then clears. A new effect in the renderer
   should get an event there too, or it will hitch the first time it shows.
+- **Popups** («¡Racha de 100 notas!») are drawn once with their glow
+  (`popupSprite`) and copied each frame: blurred text shadows with a changing
+  size are among the most expensive things in a canvas. No `shadowBlur` on
+  anything new that is redrawn every frame.
 - **Alto rendimiento** (`settings.altoRendimiento`, in Ajustes › Juego and in
   the room): canvas at `ESCALA_ALTO` (0.75) CSS px with no HiDPI, every
   other neck line without smoothing, no `shadowBlur`, ⅓ of the sparks, one

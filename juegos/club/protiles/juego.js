@@ -3,12 +3,16 @@
    aquí se dibuja, suena el piano y se lleva la cuenta. La prueba de una
    partida es la semilla y el tick de cada nota tocada (y de cada ficha
    larga soltada); verifica/protiles.js la rehace con el mismo motor.
-   Hay una tabla por canción y otra para la mezcla de las ocho
-   (`club-protiles-<id>` / `club-protiles-mezcla`). */
+   Hay una tabla por canción y otra para la mezcla de las ocho clásicas
+   (`club-protiles-<id>` / `club-protiles-mezcla`).
+   Los cinco niveles nuevos (M.NUEVAS) suenan con su pista de verdad
+   (pistas/<id>.mp3, por semicorcheas: así sigue a la pantalla cuando
+   acelera, sin cambiar de tono) y se dibujan sobre su escenario
+   (escenas.js). */
 (() => {
 'use strict';
-const M = window.ProTilesMotor, Club = window.Club;
-const { SONGS, DIFF, STAR_AT, level, TICK_MS } = M;
+const M = window.ProTilesMotor, Club = window.Club, ESCENAS = window.ProTilesEscenas || {};
+const { SONGS, NUEVAS, TODAS, DIFF, STAR_AT, level, TICK_MS } = M;
 /* Las teclas de los carriles son configurables (⚙ Ajustes): se guardan como
    `KeyboardEvent.code`, así que no dependen del idioma del teclado. */
 const TECLAS_BASE = ['KeyD', 'KeyF', 'KeyJ', 'KeyK'];
@@ -37,7 +41,7 @@ const C = {};
 // rgba de un #RRGGBB: el brillo, las ondas y los destellos siguen al acento de la paleta.
 const rgba = (hex, a) => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${a})`;
 const CAT = modo => 'club-protiles-' + modo;
-const NOMBRE = modo => modo === 'mezcla' ? 'Mezcla infinita' : (SONGS.find(S => S.id === modo) || {}).name || modo;
+const NOMBRE = modo => modo === 'mezcla' ? 'Mezcla infinita' : (TODAS.find(S => S.id === modo) || {}).name || modo;
 
 /* ---------- Utilidades ---------- */
 const $ = id => document.getElementById(id);
@@ -207,8 +211,130 @@ function drum(kind, t, vel) {
   else if (kind === 'h') noise(t, 'highpass', 8000, .7, .045 * vel, .04);
   else if (kind === 'o') noise(t, 'highpass', 7000, .7, .04 * vel, .22);
 }
-const sfxFail = () => { if (!AC) return; silenceAll(.15); const t = AC.currentTime + .02; [36, 37, 43, 44].forEach(m => playNote(m, t, .35, 1.4)); };
-const sfxStar = lv => { if (!AC) return; const t = AC.currentTime; (lv >= 7 ? [84, 88, 91, 96, 100] : lv >= 4 ? [86, 89, 93, 98] : [88, 91, 96]).forEach((m, i) => playNote(m, t + i * .05, .08, .9)); };
+
+/* ---------- Niveles nuevos: la pista y el instrumento de la melodía ----------
+   La pista es un mp3 cuyo compás 0 empieza 200 ms después de un chasquido
+   inaudible de tan corto: cada navegador agrega un silencio distinto al
+   decodificar un mp3, y el chasquido dice exactamente dónde empieza.
+   Suena cortada en semicorcheas (`grano`): si la pantalla va más rápido,
+   cada grano dura menos y el siguiente entra antes, buscando ±6 ms el punto
+   donde las dos ondas calzan (así no hay chasquidos ni cambia el tono). */
+const VOZ = '1', MARCA = .2, CRUCE = .006;
+const MUESTRAS = { kalimba: { midi: 66.987, g: .95 }, zampona: { midi: 69, g: .5 }, cencerro: { midi: 72, g: .6 }, coro: { midi: 72, g: .48 } };
+const voces = {};
+let pistaG = null, eco = null, ecoG = null, pista = null;     // pista: la del nivel nuevo que se juega
+const decodifica = b => new Promise((res, rej) => AC.decodeAudioData(b, res, rej));
+const baja = url => fetch(url).then(q => { if (!q.ok) throw new Error(q.status); return q.arrayBuffer(); }).then(decodifica);
+function preparaEco(S) {
+  if (!AC) return;
+  if (!pistaG) {
+    pistaG = AC.createGain(); pistaG.connect(master);
+    eco = AC.createDelay(1); const fb = AC.createGain(); fb.gain.value = .27;
+    ecoG = AC.createGain(); ecoG.gain.value = .2;
+    eco.connect(fb); fb.connect(eco); eco.connect(ecoG); ecoG.connect(master);
+  }
+  pistaG.gain.cancelScheduledValues(0); pistaG.gain.setValueAtTime(.8, AC.currentTime);
+  eco.delayTime.value = Math.min(.9, 45 / S.bpm);              // corchea con puntillo
+}
+function cargaNivel(S) {
+  if (!ensureAudio()) return;
+  preparaEco(S);
+  if (MUESTRAS[S.voz] && !voces[S.voz]) {
+    voces[S.voz] = { buf: null };
+    baja('pistas/' + S.voz + '.wav?v=' + VOZ).then(b => { voces[S.voz].buf = b; }).catch(() => { delete voces[S.voz]; });
+  }
+  if (pista && pista.id === S.id && pista.estado !== 'falla') { pista.ult = null; return; }
+  const P = pista = { id: S.id, estado: 'carga', buf: null, ult: null, desde: performance.now() };
+  baja('pistas/' + S.id + '.mp3?v=' + VOZ).then(buf => {
+    const sr = buf.sampleRate, a = buf.getChannelData(0), b = buf.numberOfChannels > 1 ? buf.getChannelData(1) : a;
+    let k = 0, m = 0;
+    for (let i = 0, n = Math.min(a.length, Math.round(sr * .19)); i < n; i++) if (Math.abs(a[i]) > m) { m = Math.abs(a[i]); k = i; }
+    P.t0 = k / sr + MARCA; P.L = 15 / S.bpm;                    // una semicorchea de la pista
+    // Copia chica en mono (÷4) para buscar dónde calzan las ondas.
+    P.sr = sr / 4; P.mono = new Float32Array(Math.floor(a.length / 4));
+    for (let i = 0; i < P.mono.length; i++) { const j = i * 4; P.mono[i] = a[j] + a[j + 1] + a[j + 2] + a[j + 3] + b[j] + b[j + 1] + b[j + 2] + b[j + 3]; }
+    // ¿Empieza un golpe en esta semicorchea? Entonces no se mueve: manda el ataque.
+    const n = Math.floor((buf.duration - P.t0) / P.L), e = (t, d) => { let q = 0; for (let i = Math.max(0, Math.round(t * P.sr)), z = Math.min(P.mono.length, i + Math.round(d * P.sr)); i < z; i++) q += P.mono[i] * P.mono[i]; return q; };
+    P.golpe = new Uint8Array(n); for (let i = 0; i < n; i++) { const t = P.t0 + i * P.L; P.golpe[i] = e(t - .002, .02) > 2.2 * e(t - .026, .02) + 1e-4 ? 1 : 0; }
+    P.buf = buf; P.estado = 'lista';
+  }).catch(() => { P.estado = 'falla'; });
+}
+// Los niveles nuevos esperan su pista (hasta 8 s; después, el piano de respaldo).
+const esperaPista = E => !!(E.tiles[0].S.nueva && AC && pista && pista.id === E.tiles[0].S.id && pista.estado === 'carga' && performance.now() - pista.desde < 8000);
+function buscaCalce(P, base, natural) {
+  const D = P.mono, n = Math.round(.008 * P.sr), d = Math.round(.006 * P.sr), b = Math.round(base * P.sr) - (n >> 1), a = Math.round(natural * P.sr) - (n >> 1);
+  if (a < 0 || b - d < 0 || a + n > D.length || b + d + n > D.length) return base;
+  let mejor = 0, bs = -Infinity;
+  for (let k = -d; k <= d; k++) {
+    let xy = 0, yy = 1e-9;
+    for (let i = 0; i < n; i += 2) { const y = D[b + k + i]; xy += D[a + i] * y; yy += y * y; }
+    const v = xy / Math.sqrt(yy) * (1 - .15 * Math.abs(k) / d);
+    if (v > bs) { bs = v; mejor = k; }
+  }
+  return base + mejor / P.sr;
+}
+function grano(e, estimado, dur) {
+  const P = pista, u = P.ult, tasa = e.key ? Math.pow(2, e.key / 12) : 1, base = P.t0 + e.grano * P.L;
+  let t = estimado, off = base;
+  if (u && Math.abs(e.row - u.row - .5) < 1e-6) {
+    // El reloj de la pantalla tiembla unos ms: el grano sigue al anterior y se corrige de a poco.
+    const sigue = u.t + u.dur, er = estimado - sigue;
+    t = Math.abs(er) > .07 ? estimado : sigue + clamp(er * .12, -.002, .002);
+    const natural = u.off + (t - u.t) * u.tasa;
+    if (e.grano === u.grano + 1 && Math.abs(natural - base) < .0008) off = natural;
+    else if (!P.golpe[e.grano]) off = buscaCalce(P, base, natural);
+  }
+  t = Math.max(t, AC.currentTime + CRUCE);
+  const src = AC.createBufferSource(), g = AC.createGain();
+  src.buffer = P.buf; src.playbackRate.value = tasa;
+  g.gain.setValueAtTime(0, t - CRUCE); g.gain.linearRampToValueAtTime(1, t);
+  g.gain.setValueAtTime(1, t + dur - CRUCE); g.gain.linearRampToValueAtTime(0, t + dur);
+  src.connect(g); g.connect(pistaG);
+  src.start(t - CRUCE, Math.max(0, off - CRUCE * tasa)); src.stop(t + dur + .01);
+  P.ult = { row: e.row, grano: e.grano, t, dur, off, tasa };
+}
+// El disco que se frena: así termina una partida en los niveles nuevos.
+function frenaDisco() {
+  const P = pista, u = P && P.ult;
+  if (!AC || !u || P.estado !== 'lista') return;
+  const t = AC.currentTime, src = AC.createBufferSource(), g = AC.createGain();
+  pistaG.gain.setValueAtTime(0, t);
+  src.buffer = P.buf; src.playbackRate.setValueAtTime(u.tasa, t); src.playbackRate.linearRampToValueAtTime(.05, t + .75);
+  g.gain.setValueAtTime(.8, t); g.gain.linearRampToValueAtTime(0, t + .8);
+  src.connect(g); g.connect(master); src.start(t, Math.max(0, u.off + (t - u.t) * u.tasa)); src.stop(t + .85);
+  P.ult = null;
+}
+const callaPista = () => { if (AC && pistaG) { pistaG.gain.setTargetAtTime(0, AC.currentTime, .03); if (pista) pista.ult = null; } };
+const abrePista = () => { if (AC && pistaG) { pistaG.gain.cancelScheduledValues(0); pistaG.gain.setTargetAtTime(.8, AC.currentTime, .02); } };
+// La nota que toca la persona, con el instrumento del nivel.
+function tocaVoz(S, midi, vel, dur) {
+  if (!AC) return null;
+  const t = AC.currentTime, g = AC.createGain();
+  let src;
+  if (S.voz === 'chip') {
+    // Dos ondas cuadradas apenas desafinadas y un saltito al empezar, como en una consola de 8 bits.
+    const f = 440 * Math.pow(2, (midi - 69) / 12), os = [[1, .16], [1.006, .1], [2, .035]].map(([m, a]) => {
+      const o = AC.createOscillator(), og = AC.createGain(); o.type = 'square';
+      o.frequency.setValueAtTime(f * m * 1.5, t); o.frequency.setValueAtTime(f * m, t + .022);
+      og.gain.value = a; o.connect(og); og.connect(g); o.start(t); return o;
+    });
+    src = { stop: x => os.forEach(o => { try { o.stop(x); } catch (e) { /* ya parado */ } }) };
+    g.gain.setValueAtTime(vel, t); g.gain.setTargetAtTime(vel * .55, t + .03, .12);
+    if (dur == null) os.forEach(o => o.stop(t + 6));
+  } else {
+    const m = MUESTRAS[S.voz], v = voces[S.voz];
+    if (!m || !v || !v.buf) return playNote(midi, 0, vel, dur);
+    src = AC.createBufferSource(); src.buffer = v.buf; src.playbackRate.value = Math.pow(2, (midi - m.midi) / 12);
+    g.gain.value = vel * m.g; src.connect(g); src.start(t);
+  }
+  g.connect(bus); if (eco) g.connect(eco);
+  const n = { g, src }; voices.add(n);
+  if (src.addEventListener) src.onended = () => voices.delete(n); else setTimeout(() => voices.delete(n), 6500);
+  if (dur != null) releaseVoice(n, t + dur, .09);
+  return n;
+}
+const sfxFail = () => { if (!AC) return; silenceAll(.15); if (G && G.esc) frenaDisco(); const t = AC.currentTime + .02; [36, 37, 43, 44].forEach(m => playNote(m, t, .35, 1.4)); };
+const sfxStar = lv => { if (!AC) return; const t = AC.currentTime; (lv >= 7 ? [84, 88, 91, 96, 100] : lv >= 4 ? [86, 89, 93, 98] : [88, 91, 96]).forEach((m, i) => playNote(m + ((G && G.E.tiles[0].S.raiz) || 0), t + i * .05, .08, .9)); };
 const sfxClick = () => { if (AC) playNote(96, 0, .05, .25); };
 
 /* =========================================================
@@ -248,7 +374,8 @@ function rr(x, y, w, h, r) {
    PARTIDA
    ========================================================= */
 let G = null, screen = 'menu', tocado = false;
-const FX = { ripples: [], texts: [] };
+const FX = { ripples: [], texts: [], chispas: [] };
+const quieto = matchMedia('(prefers-reduced-motion: reduce)');
 const keyDown = [0, 0, 0, 0], laneFlash = [0, 0, 0, 0];
 // En pantalla se dibuja `vp` (la posición del motor más lo que va del paso
 // en curso, o la animación del fallo); los toques se miden contra E.pos.
@@ -262,16 +389,21 @@ const inmersivo = v => { if (Club && Club.inmersivo) Club.inmersivo(v); };
 function startGame(modo) {
   const E = M.nueva(modo, semillaNueva(), CUENTA);
   G = { E, modo, vp: 0, acc: 0, lv: 0, countdown: 0, paused: false, failT: 0, failFrom: 0, failTo: 0, wrong: null,
-    why: '', acciones: [], fiable: true, t0: 0, w0: 0, pP: 0, pW: 0, pausaP: 0, pausaW: 0, enviado: false, frame: 0 };
-  FX.ripples.length = FX.texts.length = 0;
+    why: '', acciones: [], fiable: true, t0: 0, w0: 0, pP: 0, pW: 0, pausaP: 0, pausaW: 0, enviado: false, frame: 0,
+    esc: null, arr: 'brk', energia: .2, tEsc: 0, destello: 0 };
+  FX.ripples.length = FX.texts.length = FX.chispas.length = 0;
+  const S = E.tiles[0].S, first = KEYS[E.tiles[0].lane];
+  if (S.nueva) { G.esc = ESCENAS[S.id] || null; cargaNivel(S); }
+  pintaPaleta(G.esc ? G.esc.tema : TEMAS[save.tema]);
   elige(modo);
   show('game');
   layout();
-  const S = E.tiles[0].S, first = KEYS[E.tiles[0].lane];
   $('iKick').textContent = E.kind === 'song' ? `${S.genre} · ${S.bpm} BPM` : 'Mezcla infinita';
-  $('iTitle').textContent = E.kind === 'song' ? S.name : 'Todas, sin fin';
-  $('iComp').textContent = E.kind === 'song' ? 'Adaptada a piano · no termina nunca' : 'Empieza con ' + S.name;
-  $('iHow').innerHTML = mode === 'kb' ? `Pulsa <kbd>${first}</kbd> para empezar` : 'Toca la ficha de color para empezar';
+  $('iTitle').textContent = E.kind === 'song' ? S.name : 'Clásicas, sin fin';
+  $('iComp').textContent = S.nueva ? 'Nivel nuevo · con fichas dobles · no termina nunca' : E.kind === 'song' ? 'Adaptada a piano · no termina nunca' : 'Empieza con ' + S.name;
+  G.comoEmpezar = mode === 'kb' ? `Pulsa <kbd>${first}</kbd> para empezar` : 'Toca la ficha de color para empezar';
+  G.espera = esperaPista(E);
+  $('iHow').innerHTML = G.espera ? 'Cargando la música…' : G.comoEmpezar;
   $('intro').classList.remove('gone');
   $('count').textContent = '';
   $('hstars').innerHTML = starsHTML(0);
@@ -284,7 +416,9 @@ function startGame(modo) {
 function tryHit(lane, y, src) {
   const g = G;
   if (!g || g.E.over || g.paused || g.countdown > 0) return;
-  const E = g.E, t = E.tiles[E.next]; if (!t) return;
+  const E = g.E; if (!E.tiles[E.next]) return;
+  if (!E.started && esperaPista(E)) return;
+  const t = M.apunta(E, lane);
   const bot = tileBotL(t), top = bot - t.len * rowH;
   if (src.type === 'touch') {
     if (lane === t.lane && y >= top - rowH * .25 && y <= bot + rowH * .35) { hit(t, src, y); return; }
@@ -310,7 +444,7 @@ function hit(t, src, y) {
     const target = y == null ? bot : clamp(y, top0 + rowH * M.HOLD_MIN, bot);
     dc = clamp(Math.round((target - top0) / rowH * 100), M.HOLD_MIN * 100, t.len * 100);
   }
-  const tick = E.t, r = M.golpe(E, dc);
+  const tick = E.t, r = M.golpe(E, dc, t.lane);
   if (!r) return;
   if (!empezo) { g.t0 = performance.now(); g.w0 = Date.now(); $('intro').classList.add('gone'); }
   g.acciones.push(dc == null ? { t: tick, l: t.lane } : { t: tick, l: t.lane, dc });
@@ -319,11 +453,16 @@ function hit(t, src, y) {
   const cx = (t.lane + .5) * laneW;
   const cy = y == null ? clamp(bot - Math.min(t.len, 1) * rowH / 2, 20, H - 20) : y;
   const sec = t.len / E.speed, v = .56 / Math.sqrt(t.midis.length);
-  const vs = t.midis.map((m, i) => playNote(m, 0, i ? v * .6 : v, t.hold ? null : Math.max(.3, sec) + .12));
+  const vs = t.midis.map((m, i) => t.S.nueva ? tocaVoz(t.S, m, t.doble ? v * .8 : v, t.hold ? null : Math.max(.22, sec) + .1)
+    : playNote(m, 0, i ? v * .6 : v, t.hold ? null : Math.max(.3, sec) + .12));
   if (t.hold) { t.state = 2; t.voices = vs; t.src = src.id; t.target = top0 + dc / 100 * rowH; }
   else { t.state = 1; t.t = 0; }
   laneFlash[t.lane] = 1;
   FX.ripples.push({ x: cx, y: cy, t: 0 });
+  if (g.esc && !quieto.matches) {
+    const col = g.esc.chispa[t.lane], n = t.doble ? 11 : 7;
+    for (let i = 0; i < n; i++) { const a = -Math.PI * (.1 + .8 * Math.random()), f = 90 + Math.random() * 210; FX.chispas.push({ x: cx + (Math.random() - .5) * laneW * .7, y: cy, vx: Math.cos(a) * f, vy: Math.sin(a) * f, r: 2 + Math.random() * 3, col, t: 0 }); }
+  }
   revisaNivel();
   updHUD();
 }
@@ -393,20 +532,43 @@ function schedule(g) {
   while (E.evq.length) {
     const e = E.evq[0];
     const dt = (e.row - 1 - g.vp) / E.speed;     // 1 = la línea de pulso, una fila sobre el borde
-    if (dt > .12) break;
+    if (dt > (e.grano != null ? .2 : .12)) break;
     E.evq.shift();
+    if (e.arr) { g.arrT = { arr: e.arr, row: e.row }; continue; }
     if (dt < -.06) continue;
-    const t = now + Math.max(0, dt);
+    const t = now + Math.max(0, dt), conPista = pista && pista.estado === 'lista' && pista.id === E.tiles[0].S.id;
+    if (e.grano != null) { if (conPista && e.grano < pista.golpe.length) grano(e, now + dt, .5 / E.speed); continue; }
+    if (e.resp && conPista) continue;
     if (e.perc) drum(e.perc, t, e.pv);
     else { const v = e.vel / Math.sqrt(e.notes.length); e.notes.forEach(m => playNote(m, t, v, e.len / E.speed)); }
   }
+}
+// Lo que el escenario necesita saber de la canción: la sección, el pulso y la energía.
+const ENERGIA = { brk: .16, low: .5, mid: .7, high: 1 };
+function sigueEscena(g, dt) {
+  if (g.arrT && g.vp >= g.arrT.row - 1) { if (g.arrT.arr === 'high' && g.arr !== 'high') g.destello = 1; g.arr = g.arrT.arr; g.arrT = null; }
+  const E = g.E, corre = E.started && !E.over && !g.paused && !(g.countdown > 0);
+  g.energia += (ENERGIA[g.arr] - g.energia) * Math.min(1, dt * 3);
+  g.destello = Math.max(0, g.destello - dt * 2.2);
+  if (!quieto.matches && !g.paused) g.tEsc += dt * (E.over ? .15 : corre ? E.speed / E.tiles[0].S.tps : .6);
+}
+function pintaEscena(g) {
+  const fase = ((g.vp / 2) % 1 + 1) % 1, vivo = g.E.started && !quieto.matches;
+  ctx.save();
+  g.esc.pinta(ctx, W, H, { t: g.tEsc, fase: vivo ? fase : 0, pulso: vivo && !g.E.over ? Math.exp(-4.2 * fase) : 0, energia: g.energia, nivel: g.lv });
+  ctx.restore();
+  if (g.destello > 0 && !quieto.matches) { ctx.fillStyle = `rgba(255,255,255,${g.destello * g.destello * .3})`; ctx.fillRect(0, 0, W, H); }
 }
 function envejece(arr, dt) { for (let i = arr.length - 1; i >= 0; i--) { arr[i].t += dt; if (arr[i].t > .7) arr.splice(i, 1); } }
 function update(dt) {
   envejece(FX.ripples, dt); envejece(FX.texts, dt);
   for (let i = 0; i < 4; i++) laneFlash[i] = Math.max(0, laneFlash[i] - dt * 4);
+  for (const c of FX.chispas) { c.x += c.vx * dt; c.y += c.vy * dt; c.vy += 620 * dt; }
+  envejece(FX.chispas, dt);
   const g = G; if (!g) return;
   const E = g.E;
+  if (g.esc) sigueEscena(g, dt);
+  if (g.espera && !esperaPista(E)) { g.espera = false; $('iHow').innerHTML = g.comoEmpezar; }
   if (g.wrong) g.wrong.t += dt;
   if (g.paused) return;
   if (E.over) { g.failT += dt; g.vp = lerp(g.failFrom, g.failTo, easeOut(Math.min(1, g.failT / .45))); return; }
@@ -434,7 +596,8 @@ function render(dt) {
   const g = G;
   if (!g || !W) return;
   const E = g.E;
-  ctx.fillStyle = C.paper; ctx.fillRect(0, 0, W, H);
+  if (g.esc) pintaEscena(g);
+  else { ctx.fillStyle = C.paper; ctx.fillRect(0, 0, W, H); }
   ctx.fillStyle = C.bar;                                       // líneas de compás
   for (let i = E.barRows.length - 1; i >= 0; i--) {
     const y = H - (E.barRows[i] - g.vp) * rowH;
@@ -452,6 +615,14 @@ function render(dt) {
     for (let i = 0; i < 4; i++) { ctx.fillStyle = keyDown[i] ? C.coral : C.tecla; ctx.fillText(KEYS[i], (i + .5) * laneW, H - 16); }
   }
   const adt = g.paused ? 0 : dt;
+  // Las dobles van unidas: se ve de lejos que son dos dedos.
+  if (g.esc) for (let i = E.next; i + 1 < E.tiles.length; i++) {
+    const t = E.tiles[i], u = E.tiles[i + 1], bot = tileBot(t);
+    if (bot < 0) break;
+    if (!t.doble || t.s !== u.s || t.state || u.state || bot - rowH * t.len > H) continue;
+    const y = bot - t.len * rowH / 2, x0 = (Math.min(t.lane, u.lane) + .5) * laneW, x1 = (Math.max(t.lane, u.lane) + .5) * laneW;
+    ctx.globalAlpha = .85; ctx.fillStyle = C.coral; ctx.fillRect(x0, y - 4, x1 - x0, 8); ctx.globalAlpha = .28; ctx.fillRect(x0, y - 9, x1 - x0, 18); ctx.globalAlpha = 1;
+  }
   for (let i = Math.max(0, E.next - 16); i < E.tiles.length; i++) {
     const t = E.tiles[i], bot = tileBot(t);
     if (bot - t.len * rowH > H) continue;
@@ -469,6 +640,12 @@ function render(dt) {
     ctx.strokeStyle = rgba(C.coral, (1 - k) * .9); ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(r.x, r.y, 8 + easeOut(k) * laneW * .5, 0, 6.283); ctx.stroke();
   }
+  for (const c of FX.chispas) {
+    ctx.globalAlpha = Math.max(0, 1 - c.t / .7); ctx.fillStyle = c.col;
+    if (g.esc && g.esc.cuadrada) ctx.fillRect(c.x - c.r, c.y - c.r, c.r * 2, c.r * 2);
+    else { ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, 6.283); ctx.fill(); }
+  }
+  ctx.globalAlpha = 1;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '700 18px Sora, system-ui, sans-serif';
   for (const tx of FX.texts) {
     const k = tx.t / .7; ctx.globalAlpha = Math.max(0, 1 - k * k); ctx.fillStyle = C.coral;
@@ -483,11 +660,14 @@ function drawTile(t, bot, i) {
   const R = Math.min(7, h / 3);
   if (t.state === 0 || t.state === 2) {
     const start = i === 0 && !g.E.started;
-    rr(x, y, w, h, R); ctx.fillStyle = start ? C.coral : C.ficha; ctx.fill();
-    ctx.fillStyle = rgba(C.sobre, .09); ctx.fillRect(x + R, y + 1.5, w - R * 2, 1.2);
+    if (g.esc && !start) { ctx.save(); g.esc.ficha(ctx, x, y, w, h, R, t.lane); ctx.restore(); }
+    else {
+      rr(x, y, w, h, R); ctx.fillStyle = start ? C.coral : C.ficha; ctx.fill();
+      ctx.fillStyle = rgba(C.sobre, .09); ctx.fillRect(x + R, y + 1.5, w - R * 2, 1.2);
+    }
     if (t.hold) {
-      ctx.fillStyle = rgba(C.coral, .55); ctx.fillRect(cx - .75, y + 16, 1.5, Math.max(0, h - 40));
-      ctx.beginPath(); ctx.arc(cx, y + h - 18, 4.5, 0, 6.283); ctx.fillStyle = start ? C.sobre : C.coral; ctx.fill();
+      ctx.fillStyle = g.esc ? rgba(C.sobre, .6) : rgba(C.coral, .55); ctx.fillRect(cx - .75, y + 16, 1.5, Math.max(0, h - 40));
+      ctx.beginPath(); ctx.arc(cx, y + h - 18, 4.5, 0, 6.283); ctx.fillStyle = start || g.esc ? C.sobre : C.coral; ctx.fill();
       if (t.state === 2) {
         const fh = clamp(y + h - t.target, 20, h - 4);
         const gr = ctx.createLinearGradient(0, y + h - fh, 0, y + h);
@@ -505,13 +685,13 @@ function drawTile(t, bot, i) {
       ctx.font = '700 15px Sora, system-ui, sans-serif'; ctx.fillText('Iniciar', cx, y + h / 2 - (mode === 'kb' ? 7 : 0));
       if (mode === 'kb') { ctx.font = '600 11px Inter, system-ui, sans-serif'; ctx.fillStyle = rgba(C.acTxt, .8); ctx.fillText('tecla ' + KEYS[t.lane], cx, y + h / 2 + 11); }
     } else if (mode === 'kb' && t.state === 0 && h > 26) {
-      ctx.fillStyle = rgba(C.sobre, .32); ctx.font = '600 11px Inter, system-ui, sans-serif';
+      ctx.fillStyle = rgba(C.sobre, g.esc ? .75 : .32); ctx.font = '600 11px Inter, system-ui, sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(KEYS[t.lane], cx, y + h / 2);
     }
   } else if (t.state === 1) {
     const k = Math.min(1, t.t / .16), s = Math.sin(k * Math.PI) * 3;
     rr(x + s, y + s, w - s * 2, h - s * 2, R); ctx.fillStyle = C.ghost; ctx.fill();
-    if (k < 1) { ctx.globalAlpha = 1 - k; ctx.fillStyle = C.ficha; ctx.fill(); ctx.globalAlpha = 1; }
+    if (k < 1) { ctx.globalAlpha = 1 - k; ctx.fillStyle = g.esc ? g.esc.chispa[t.lane] : C.ficha; ctx.fill(); ctx.globalAlpha = 1; }
   } else if (t.state === 3) {
     rr(x, y, w, h, R); ctx.fillStyle = C.red; ctx.globalAlpha = .55 + .45 * Math.cos(t.t * 18); ctx.fill(); ctx.globalAlpha = 1;
   }
@@ -562,19 +742,19 @@ function pauseGame() {
   if (G.E.hold) soltar();
   G.paused = true; keyDown.fill(0);
   if (G.E.started) { G.pausaP = performance.now(); G.pausaW = Date.now(); }
-  silenceAll(.3);
+  silenceAll(.3); callaPista();
   $('pKick').textContent = NOMBRE(G.modo);
   show('pause');
   $('pResume').focus({ preventScroll: true });
 }
 function resumeGame() {
   if (!G || !G.paused) return;
-  show('game'); G.paused = false;
+  show('game'); G.paused = false; abrePista();
   if (G.E.started) { G.pP += performance.now() - G.pausaP; G.pW += Date.now() - G.pausaW; G.countdown = 3; }
   cv.focus({ preventScroll: true });
 }
 const restart = () => startGame(G.modo);
-function toMenu() { G = null; keyDown.fill(0); silenceAll(.4); buildMenu(); show('menu'); }
+function toMenu() { G = null; keyDown.fill(0); silenceAll(.4); callaPista(); pintaPaleta(TEMAS[save.tema]); buildMenu(); show('menu'); }
 function show(name) {
   screen = name;
   // Los ajustes se abren encima del menú o de la pausa (con el juego detrás).
@@ -598,7 +778,33 @@ function cover(S, i) {
   return `<span class="cover" style="background:${hues[i % hues.length]}">${notes.slice(0, 6).map((n, k) =>
     `<i style="left:${6 + k * 6.4}px;height:${10 + (n.idx - lo) / Math.max(1, hi - lo) * 26}px;${k === 2 ? 'background:var(--pt-coral)' : ''}"></i>`).join('')}</span>`;
 }
+/* Los niveles nuevos, en tarjetas grandes: la carátula es su propio escenario. */
+function buildNuevas() {
+  const ol = $('nuevas'); ol.innerHTML = '';
+  NUEVAS.forEach((S, i) => {
+    const b = save.best[S.id] || 0, e = ESCENAS[S.id], li = document.createElement('li');
+    li.innerHTML = `<button type="button" class="nivel" style="animation-delay:${i * .05}s;--tono:${e ? e.tema.ficha : 'var(--pt-coral)'};--papel:${e ? e.tema.paper : 'var(--pt-ficha)'}"><canvas aria-hidden="true"></canvas>
+      <span class="arriba"><span class="chip">Nuevo</span>${b ? `<span class="stars">${starsHTML(level(b))}</span>` : ''}</span>
+      <span class="abajo"><b translate="no"></b><small>${S.genre} <span class="dots">${[1, 2, 3, 4].map(k => `<i class="${k <= S.diff ? 'on' : ''}"></i>`).join('')}</span></small><small translate="no">${b ? 'Récord ' + b : S.bpm + ' BPM'}</small></span></button>`;
+    li.querySelector('b').textContent = S.name;
+    const btn = li.querySelector('button');
+    btn.setAttribute('aria-label', `${S.name}, ${S.genre}, ${DIFF[S.diff]}, nivel nuevo`);
+    btn.onclick = () => { unlockAudio(); sfxClick(); startGame(S.id); };
+    ol.appendChild(li);
+    if (e) requestAnimationFrame(() => pintaCaratula(li.querySelector('canvas'), e, i));
+  });
+}
+function pintaCaratula(c, e, i) {
+  const w = c.clientWidth, h = c.clientHeight, d = Math.min(2, window.devicePixelRatio || 1);
+  if (!w || !h) return;
+  c.width = w * d; c.height = h * d;
+  const x = c.getContext('2d'), alto = Math.max(h, w * 1.25); x.scale(d, d);
+  x.save(); x.translate(0, -Math.max(0, alto - h) * .3); e.pinta(x, w, alto, { t: 7 + i * 3, fase: 0, pulso: .7, energia: 1, nivel: 0 }); x.restore();
+  const a = w / 5, f = Math.min(a * 1.35, h * .3);             // unas fichas cayendo a la derecha
+  [[3.8, .27], [2.75, .42], [3.8, .62]].forEach(([k, y], n) => { x.save(); e.ficha(x, k * a, h * y, a * .82, f * (n === 1 ? 1 : .8), 5, n + 1); x.restore(); });
+}
 function buildMenu() {
+  buildNuevas();
   const ol = $('songs'); ol.innerHTML = '';
   SONGS.forEach((S, i) => {
     const b = save.best[S.id] || 0;
@@ -613,7 +819,7 @@ function buildMenu() {
     btn.onclick = () => { unlockAudio(); sfxClick(); startGame(S.id); };
     ol.appendChild(li);
   });
-  $('maraRec').textContent = save.mara ? `Récord ${save.mara} · Las 8 canciones encadenadas` : 'Las 8 canciones encadenadas como una sesión de DJ';
+  $('maraRec').textContent = save.mara ? `Récord ${save.mara} · Las 8 clásicas encadenadas` : 'Las 8 clásicas encadenadas como una sesión de DJ';
   setMode(mode, true);
 }
 function setMode(m, silent) {
@@ -626,7 +832,7 @@ function setMode(m, silent) {
    en el selector de al lado (cambiarla vuelve a leer la tabla). */
 let tabla = M.MODOS.includes(save.tabla) ? save.tabla : 'mezcla';
 const sel = $('selTabla');
-for (const m of M.MODOS) { const o = document.createElement('option'); o.value = m; o.textContent = m === 'mezcla' ? 'Todas, sin fin (mezcla)' : NOMBRE(m); o.setAttribute('translate', 'no'); sel.appendChild(o); }
+for (const m of M.MODOS) { const o = document.createElement('option'); o.value = m; o.textContent = m === 'mezcla' ? 'Clásicas, sin fin (mezcla)' : NOMBRE(m); o.setAttribute('translate', 'no'); sel.appendChild(o); }
 function elige(modo) {
   if (!M.MODOS.includes(modo)) return;
   sel.value = modo;
@@ -751,12 +957,15 @@ document.addEventListener('webkitfullscreenchange', pintaPantallaCompleta);
 /* ---------- ⚙ Ajustes: teclas de los carriles y paleta ---------- */
 let ajustesDesde = 'menu', esperando = -1;
 const kbds = () => [0, 1, 2, 3].map(i => `<kbd translate="no">${KEYS[i]}</kbd>`).join(' ');
-function aplicaTema(id) {
-  const T = TEMAS[id] || TEMAS.clasico;
-  save.tema = TEMAS[id] ? id : 'clasico';
+// Pone una paleta en la caja: la elegida o, mientras se juega un nivel nuevo, la suya.
+function pintaPaleta(T) {
   Object.assign(C, T);
   for (const k of ['bg', 'paper', 'card', 'ink', 'ink2', 'mut', 'line', 'coral', 'coral2', 'red', 'ficha', 'sobre', 'velo', 'acTxt'])
     app.style.setProperty('--pt-' + k, T[k]);
+}
+function aplicaTema(id) {
+  save.tema = TEMAS[id] ? id : 'clasico';
+  if (!(G && G.esc)) pintaPaleta(TEMAS[save.tema]);
   app.dataset.tema = save.tema;
   pintaAjustes();
 }
@@ -827,11 +1036,11 @@ window.__protiles = {
 /* ---------- Arranque ---------- */
 const tactil = matchMedia('(pointer:coarse)').matches;
 $('nota').innerHTML = (tactil
-  ? 'Toca las fichas negras de abajo hacia arriba; mantén las largas. '
-  : 'Teclas <span id="notaTeclas"></span> (o clic) para tocar, cámbialas en ⚙ Ajustes; mantén las largas; <kbd>Esc</kbd> pausa; <kbd>1</kbd>–<kbd>8</kbd> eligen canción en el menú. ') +
+  ? 'Toca las fichas de abajo hacia arriba; mantén las largas. '
+  : 'Teclas <span id="notaTeclas"></span> (o clic) para tocar, cámbialas en ⚙ Ajustes; mantén las largas; <kbd>Esc</kbd> pausa; <kbd>1</kbd>–<kbd>8</kbd> eligen una clásica en el menú. ') +
   'Un error termina la partida. ' +
   (document.documentElement.classList.contains('club-integrado')
-    ? 'Cada canción tiene su propio top, y la mezcla el suyo.'
+    ? 'Cada nivel tiene su propio top, y la mezcla el suyo.'
     : 'Tus récords viven en este navegador; juega desde Juegos para entrar en la clasificación.');
 
 aplicaTema(save.tema);

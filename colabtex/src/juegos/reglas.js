@@ -453,29 +453,48 @@ const REGLAS = {
     }
   },
   typerace: {
-    lema: "Carrera de mecanografía, como Monkeytype: de 1 a 10 corredores con el mismo texto.",
+    lema: "Carrera de mecanografía por Chile, de 1 a 10 corredores con el mismo texto.",
     secciones: [
-      ["El texto", lista([
-        "Todos escriben <b>el mismo texto</b>. Quien abre la sala elige el <b>idioma</b> (español o inglés), si el español va <b>con o sin tildes</b>, y de qué está hecho: <b>palabras al azar</b> (como Monkeytype), <b>frases y refranes</b> o <b>cuentos</b> cortos.",
-        "El <b>largo</b> es de 10, 25, 50, 100 o 200 palabras, o <b>libre</b>: un texto que no se acaba, y entonces manda el reloj.",
-        "Sin tildes, «canción» se escribe «cancion»; la ñ se queda, porque es una letra."
+      ["La carrera", lista([
+        "Cada uno maneja una <b>tecla con ruedas</b>. Todos escriben <b>el mismo texto</b> y cada letra buena mueve la tuya: quien termina primero cruza la meta primero.",
+        "Una luz verde da la partida. El <b>escudo</b> de arriba a la derecha dice tu puesto en vivo y el letrero verde, el de todos. Cuando pasas a alguien o te pasan, sale un aviso.",
+        "Una carrera única va de punta a punta de Chile; en una copa, cada etapa es una zona distinta, siempre hacia el sur."
       ])],
       ["Escribir", lista([
-        "Tras la cuenta atrás de 3 segundos, escribe. Cada letra bien puesta se pinta; la que no, en rojo.",
-        "El <b>espacio</b> cierra la palabra, esté bien o mal, y pasa a la siguiente. Una palabra mal escrita queda subrayada y se puede volver a ella con <b>borrar</b> (las bien escritas ya no se tocan).",
-        "La última palabra se cierra sola en cuanto queda bien: no hace falta espacio al final."
+        "El <b>espacio</b> cierra la palabra. Si quedó mal, <b>la escribes de nuevo</b> desde el principio: apretar teclas al azar no te hace avanzar.",
+        "Mientras no la cierres puedes corregir con <b>borrar</b>.",
+        "La última palabra se cierra sola en cuanto queda bien.",
+        "Sin tildes, «canción» se escribe «cancion»; la ñ se queda, porque es una letra."
       ])],
-      ["La pista", "Arriba corre un carril por corredor, con su foto: avanza con lo que lleva escrito y dice sus <b>ppm</b> (palabras por minuto, de cinco letras cada una, contando solo las palabras bien escritas)."],
-      ["Cómo se acaba", lista([
-        "<b>Hasta que todos terminen</b>: cada uno corre hasta el final y gana quien llegó primero.",
-        "<b>Termina el primero y se acaba</b>: en cuanto alguien termina el texto, los demás quedan donde iban.",
-        "<b>Con límite de tiempo</b> (de 15 s a 3 min): al sonar el reloj todos se detienen. Gana quien llegó a la meta antes, o si nadie llegó, quien más escribió bien (a igualdad, con menos errores)."
+      ["Los turbos", lista([
+        "Las palabras en amarillo con un rayo son de <b>turbo</b>. Si escribes una <b>sin ningún error</b> te ahorras palabras del final de tu texto (quedan tachadas).",
+        "Quien va <b>primero</b> ahorra 1 palabra; quien va <b>al medio</b>, 2; el <b>último</b>, 3. Así nadie queda fuera de carrera antes de tiempo.",
+        "Los turbos no cambian tus ppm: la velocidad se mide solo con lo que escribiste."
       ])],
-      ["Solo", "Con un solo corredor, el anfitrión pulsa <b>Empezar</b> y corre contra el reloj: sirve para entrenar y no cuenta para la clasificación de la sala. Para eso está la <b>práctica</b> de la portada (Type Race, en el Solo Club)."],
-      ["La clasificación (solo)", lista([
-        "En el juego individual clasifican las <b>palabras al azar en inglés</b> con 10, 25, 50, 100 o 200 palabras: hay <b>una tabla por largo</b> y la de 50 es la estándar. Las demás combinaciones se practican y guardan tu récord en este navegador, pero no entran a una tabla.",
-        "Se ordena por <b>ppm</b> (palabras por minuto) y, a igualdad, por el menor tiempo. Hace falta una <b>precisión</b> de al menos 75 %.",
-        "Cada carrera viaja con su registro, la rehace el verificador y se rechaza si no cuadra (eventos sintéticos, relojes alterados, más de ~330 ppm)."
+      ["La copa", lista([
+        "Se corre <b>una sola carrera</b> o una copa de <b>3 o 5 etapas</b>. En la copa cada puesto da puntos: 10 al primero, y después 8, 6, 5, 4, 3, 2 y 1.",
+        "Llegar <b>sin un solo error</b> suma 2 puntos más. Quien no alcanza a llegar cuando se acaba el margen se lleva 1.",
+        "Entre etapas se ve la tabla general y quién subió o bajó. La siguiente parte cuando todos pulsan el botón, o sola a los 14 segundos.",
+        "Gana quien junta más puntos; si empatan, quien ganó más etapas y, si siguen iguales, quien llegó mejor en la última."
+      ])],
+      ["Cómo se acaba una carrera", lista([
+        "<b>Llega el primero y quedan 30 segundos</b>: el resto tiene ese margen para llegar.",
+        "<b>Hasta que todos lleguen</b>, <b>llega el primero y se acaba</b>, o <b>con límite de tiempo</b> (de 15 s a 3 min): en estas dos últimas, a quien no llegó se le ordena por lo que avanzó.",
+        "En el <b>contrarreloj</b> el texto no se acaba: gana quien llega más lejos."
+      ])],
+      ["Para elegir en la sala", lista([
+        "El <b>idioma</b> (español o inglés), con o sin tildes, y el <b>texto</b>: palabras al azar, postales de Chile, refranes o cuentos. Frases, postales y cuentos nunca se cortan a la mitad, así que el largo es aproximado.",
+        "Con un solo corredor el anfitrión pulsa <b>Empezar</b> y entrena; no cuenta para la clasificación de la sala."
+      ])],
+      ["Un jugador: el Viaje", lista([
+        "En el Solo Club, <b>quince paradas</b> de Arica al estrecho de Magallanes. En cada una escribes su postal contra tres animales.",
+        "Llegar 1.º da <b>3 estrellas</b>; 2.º, dos; 3.º, una. Con una estrella se abre la parada siguiente.",
+        "Hay tres niveles, <b>Paseo, Ruta y Carrera</b>, con estrellas aparte. Tu avance queda guardado en tu cuenta."
+      ])],
+      ["Un jugador: libre y clasificatoria", lista([
+        "La <b>carrera libre</b> usa los ajustes que quieras: los rivales corren cerca de tu promedio reciente y tu <b>fantasma</b> repite tu mejor carrera.",
+        "La <b>clasificatoria</b> es con palabras al azar en inglés, sin turbos: hay <b>una tabla</b> para 10, 25, 50, 100 y 200 palabras. Se ordena por <b>ppm</b> (palabras por minuto, de cinco letras cada una) y, a igualdad, por el menor tiempo. Hace falta una <b>precisión</b> de al menos 75 %.",
+        "Cada carrera viaja con su registro, se rehace para comprobarla y se rechaza si no cuadra."
       ])],
       ["Lo que no se ve", "Cada uno escribe en su navegador y manda su resultado: no hay un servidor que lo arbitre, así que es un juego entre amigos."]
     ]
@@ -486,27 +505,29 @@ const REGLAS = {
       ["Los temas", lista([
         "Quien abre la sala elige de dónde salen: los <b>clásicos</b> (Nombre, Apellido, Animal, País o ciudad…), <b>al azar</b> del banco de temas, los elige <b>el anfitrión</b> o <b>cada jugador propone</b> una cantidad fija.",
         "Cuando cada uno propone, todos ven la lista mientras se arma y un tema repetido (sin contar tildes ni artículos) no entra. El anfitrión puede quitar cualquiera.",
-        "Al lado hay <b>🔥 hot topics</b> (lo más jugado estos días en todas las salas), los <b>📈 más usados</b> de siempre e ideas del banco: tocar uno lo agrega.",
+        "Escribe un tema en la <b>nota vacía</b>, o toca una de las sugerencias de abajo: <b>💡 ideas</b>, <b>🔥 de moda</b> (lo más jugado estos días en todas las salas) o <b>📈 más usados</b>.",
         "Se juega con entre 3 y 15 temas; si quedan menos de 3, se completan con clásicos. El anfitrión pulsa <b>¡Empezar!</b>, o se arranca solo cuando se acaba el tiempo de elegir (o, si cada uno propone, cuando todos completaron los suyos)."
       ])],
       ["Escribir", lista([
         "Cada ronda sale una <b>letra</b> al azar, sin repetir. Escribe una palabra por tema que empiece con esa letra: «La Paz» vale para la L y para la P.",
-        "Las respuestas se guardan solas mientras escribes. Con todos los temas llenos puedes gritar <b>📣 ¡Basta!</b>: a los demás les quedan 10 segundos (o 3, según la sala). Si la sala va «solo con reloj», no hay ¡Basta!.",
+        "Las respuestas se guardan solas mientras escribes. Con todos los temas llenos puedes gritar <b>📣 ¡Basta!</b>: la ronda se corta en el acto (o a los demás les quedan 3 o 10 segundos, según la sala). Si la sala va «solo con reloj», no hay ¡Basta!.",
         "La ronda también se cierra al acabarse el tiempo de la sala, o cuando todos pulsaron <b>Terminé</b>. Sin reloj, el tope es de 10 minutos."
       ])],
       ["Revisar", lista([
         "Después de cada ronda se ven todas las respuestas, tema por tema, con los puntos que llevarían. Es el momento de leerlas en voz alta.",
         "Con <b>«vota la mayoría»</b> cada uno marca ✗ en lo que no vale, y una respuesta se anula si la objeta más de la mitad de los demás. Con <b>«decide el anfitrión»</b> basta su ✗ (a sus propias respuestas las juzgan los demás). <b>«Sin objeciones»</b>: vale todo lo que empiece con la letra.",
         "Cada uno marca <b>✓ verde</b> (vale) o <b>✗ roja</b> (no vale) en cada respuesta, y bajo ella todos ven lo que votó cada jugador. Solo las ✗ cuentan para anularla.",
-        "La revisión termina cuando todos pulsan <b>Ya revisé</b> o se acaba su tiempo."
+        "Se pasa al tema siguiente cuando todos pulsan <b>Siguiente tema</b> o se acaba su tiempo.",
+        "Si la sala lo activó, cada uno da una <b>⭐</b> por ronda a la mejor respuesta de otro: suma 1 punto. Votar otra la cambia de lugar."
       ])],
       ["Puntos", lista([
         "<b>10</b> por una respuesta que nadie más puso, <b>5</b> si otro puso la misma (sin contar tildes, mayúsculas ni artículos), <b>0</b> si está vacía, no empieza con la letra o la anularon.",
         "Con el puntaje clásico, <b>20</b> si eres el único con una respuesta válida en ese tema. Con el simple, ese caso vale 10.",
+        "Con el puntaje <b>por votos</b>, todas parten con el ✓ de todos y quien no está de acuerdo quita el suyo con ✗. La respuesta vale lo de siempre por la parte de ✓ que le quede: una única con 4 de 5 ✓ vale 8. Solo queda en 0 si se los quitan todos.",
         "Gana quien más sume al final. A igualdad, quien tuvo más respuestas únicas; si también empatan, es empate."
       ])],
       ["La charla del final", lista([
-        "Tras la última ronda viene un rato para <b>leer todas las respuestas</b> ronda por ronda, ver las que nadie más pensó y comentarlas. El ganador ya se ve arriba.",
+        "Tras la última ronda aparece el <b>podio</b> con sus premios y cómo fue cada ronda, y viene un rato para <b>leer todas las respuestas</b> ronda por ronda, ver las que nadie más pensó y comentarlas.",
         "Dura lo que eligió la sala (de 1 a 5 minutos) o hasta que todos pulsan <b>Ya leímos</b>. Después aparece el cartel final."
       ])],
       ["Chat de voz", "Arriba de la mesa está <b>🎙 Entrar a la voz</b>, el mismo chat de voz de Yemas: va de navegador a navegador y solo lo usan los jugadores de la sala. El micrófono entra abierto (se puede cambiar a «pulsar V»). Si dos redes no dejan conectar directo, ese nombre sale tachado."],
@@ -514,29 +535,52 @@ const REGLAS = {
     ]
   },
   garabato: {
-    lema: "El teléfono descompuesto con dibujos: de 3 a 12 jugadores.",
+    lema: "Dibujar y adivinar entre amigos: de 3 a 12 jugadores y quince modalidades.",
     secciones: [
-      ["Los cuadernos", lista([
-        "Cada jugador tiene un <b>cuaderno</b>. En cada paso todos trabajan a la vez, cada uno en un cuaderno distinto, y al terminar el paso los cuadernos <b>pasan a la mano siguiente</b>.",
-        "Hay tantos pasos como jugadores, así que cada cuaderno pasa una vez por cada uno. En cada paso solo ves <b>lo último</b> del cuaderno que te llega, nunca lo anterior.",
+      ["Dos formas de jugar", lista([
+        "<b>Con cuadernos</b>: cada jugador tiene uno. En cada paso todos trabajan a la vez, cada uno en un cuaderno distinto, y al terminar los cuadernos <b>pasan a la mano siguiente</b>. Solo ves <b>lo último</b> del que te llega, nunca lo anterior.",
+        "<b>En vivo</b>: por turnos, uno dibuja a la vista de todos y los demás escriben qué es.",
         "Quien abre la sala elige la <b>modalidad</b> y el tiempo para dibujar (45 s a 3 min). Escribir y adivinar tienen 40 s."
       ])],
-      ["Dibujar", lista([
-        "Tienes lápiz, goma, balde, línea, rectángulos y elipses (vacíos o llenos), cinco grosores, 24 colores y uno a elección. Se puede deshacer y rehacer (Ctrl+Z, Ctrl+Y).",
-        "La barra de <b>tinta</b> baja con cada trazo: un dibujo tiene un límite de tamaño. Si se acaba, deshaz algo para seguir.",
-        "Pulsa <b>¡Listo!</b> cuando termines; puedes seguir y <b>actualizarlo</b> mientras quede tiempo. Si se acaba el reloj, <b>se manda solo</b> lo que tengas. Cuando todos terminaron, el cuaderno pasa sin esperar al reloj."
+      ["El taller de dibujo", lista([
+        "<b>Pinceles</b>: lápiz, pluma, marcador, crayón, aerosol y neón. <b>Figuras</b>: línea, flecha, rectángulo, elipse, triángulo, estrella y corazón, vacías o llenas. Además goma, balde, gotero y simetría.",
+        "24 colores, cinco tonos de cada uno y uno a elección. El grosor se cambia con la barra o con la rueda del ratón sobre la hoja.",
+        "En el celular, <b>dos dedos</b> acercan y mueven la hoja. En el computador cada herramienta tiene su tecla (sale al dejar el puntero encima); Ctrl+Z deshace y Ctrl+Y rehace.",
+        "Un dibujo tiene un límite de <b>tinta</b>: la barra aparece cuando queda poca. Si se acaba, deshaz algo para seguir.",
+        "Pulsa <b>¡Listo!</b> cuando termines; puedes seguir y <b>actualizarlo</b> mientras quede tiempo. Si se acaba el reloj, <b>se manda solo</b> lo que tengas. Cuando todos terminaron, el cuaderno pasa sin esperar."
       ])],
       ["Abrir los cuadernos", lista([
-        "Al final los cuadernos se abren <b>de uno en uno</b>: se va destapando cada entrada, desde la primera frase hasta la última.",
+        "Al final los cuadernos se abren <b>de uno en uno</b>: cada dibujo se vuelve a dibujar solo y cada frase se escribe letra por letra. Si más de la mitad pulsa <b>Mostrar todo ya</b>, se ve entero de inmediato.",
         "Cuando se ve todo, cada uno le da <b>❤</b> a su parte favorita de ese cuaderno (no vale la propia) o pasa. Hay 20 segundos.",
         "Cada ❤ es un punto para quien hizo esa parte. <b>Gana quien junta más</b>; si hay empate arriba, es empate."
       ])],
-      ["Lo que no se ve", "Los dibujos viajan en el registro de la partida: quien abra las herramientas del navegador podría verlos antes de tiempo. Es un juego de risa entre amigos, no de apuestas. Al final puedes guardar cualquier dibujo con ⬇."]
+      ["Guardar y compartir", "En la pantalla final, <b>Compartir animado</b> crea un GIF del cuaderno, con los dibujos haciéndose, y <b>Guardar como imagen</b> lo deja en una lámina. Cada dibujo suelto se baja con ⬇."],
+      ["Lo que no se ve", "Los dibujos y las palabras viajan en el registro de la partida: quien abra las herramientas del navegador podría verlos antes de tiempo. Es un juego de risa entre amigos, no de apuestas."]
     ],
     modos: {
       clasico: {
         nombre: "Clásico",
         secciones: [["Cómo va", "El primer paso es <b>escribir</b> una frase. Después se turnan <b>dibujar</b> la frase que llega y <b>adivinar</b> el dibujo que llega, hasta que cada cuaderno pasó por todos."]]
+      },
+      vivo: {
+        nombre: "En vivo",
+        secciones: [["Cómo va", lista(["Por turnos, uno elige entre tres palabras (fácil, media o difícil) y la dibuja. Los demás ven aparecer el dibujo y <b>escriben qué es</b> cuantas veces quieran.", "La palabra sale en rayas y se van destapando algunas letras. Las tildes y las mayúsculas no importan, y si te falta muy poco el juego te avisa: <b>¡casi!</b>", "El turno termina cuando acertaron todos o se acaba el tiempo."])], ["Los puntos", lista(["Quien acierta gana de 40 a 100 puntos, más mientras más rápido. El primero suma 15 extra y el segundo 8. Con una palabra difícil, 10 más.", "Quien dibuja gana el <b>promedio</b> de lo que sacó la mesa: conviene que se entienda para todos.", "Cada uno dibuja las veces que eligió la sala (1 a 3). Gana quien suma más."])]]
+      },
+      retratos: {
+        nombre: "Retratos",
+        secciones: [["Cómo va", lista(["A cada uno le toca <b>dibujar a otro jugador</b> de la mesa, con el doble de tiempo.", "Después todos los retratos salen juntos en una galería y cada uno le da ❤ al mejor (no vale el propio)."])]]
+      },
+      linea: {
+        nombre: "De un trazo",
+        secciones: [["Cómo va", "El clásico, pero cada dibujo se hace de <b>una sola línea</b>: si levantas el lápiz, se acabó. Puedes deshacer y empezar otra vez."]]
+      },
+      tres: {
+        nombre: "Tres colores",
+        secciones: [["Cómo va", "El clásico, pero en cada dibujo te tocan <b>tres colores al azar</b> y nada más."]]
+      },
+      espejo: {
+        nombre: "Espejo",
+        secciones: [["Cómo va", "El clásico, pero la hoja es un <b>espejo</b>: lo que dibujas de un lado aparece también en el otro."]]
       },
       frase: {
         nombre: "Frase sorpresa",
@@ -603,36 +647,38 @@ const REGLAS = {
     ]
   },
   topo: {
-    lema: "Deducción social en tiempo real: de 4 a 10 recorren la Planta Madriguera a oscuras, con uno o dos topos entre los técnicos.",
+    lema: "Deducción social en tiempo real: de 4 a 10 champis cuidan la Huerta de Abajo a oscuras, con uno o dos topos disfrazados entre ellos.",
     secciones: [
       ["Los papeles", lista([
-        "Al empezar, cada pantalla recibe una carta en secreto: <b>🔧 técnico</b> o <b>🕳️ topo</b>. Hay un topo; con siete o más, si la sala lo pidió, dos. Ni los topos saben quién es el otro.",
+        "Al empezar, cada pantalla recibe una carta en secreto: <b>🍄 champi</b> o <b>🕳️ topo</b>. Hay un topo; con siete o más, si la sala lo pidió, dos. Ni los topos saben quién es el otro.",
         "Nadie reparte: las cartas se barajan con un candado de cada uno (póquer mental), así que ni quien abrió la sala sabe quién es el topo.",
-        "Cada uno tiene tareas (4, 6 u 8, según la sala) en estaciones del mapa, marcadas con una <b>!</b> amarilla; una flecha alrededor de tu minero y la tarjeta de arriba te dicen cuál queda más cerca y a cuántos metros. Hay tareas <b>cortas</b>, una <b>común</b> que tienen todos y tareas <b>largas</b> de dos pasos en salas distintas. Cada tarea es un minijuego (cables, válvulas, la vagoneta, la caldera…). Las del topo son falsas: solo sirven para fingir."
+        "Cada uno tiene tareas (4, 6 u 8, según la sala) en estaciones del mapa, marcadas con una <b>!</b> amarilla; una flecha alrededor de tu champi y la tarjeta de arriba te dicen cuál queda más cerca y a cuántos metros. Hay tareas <b>cortas</b>, una <b>común</b> que tienen todos y tareas <b>largas</b> de dos pasos en salas distintas. Cada estación tiene su propio minijuego (conectar raíces, revolver la sopa, atrapar luciérnagas, coser la mochila…): se juegan con el dedo, el ratón o las flechas y Espacio. Las del topo son falsas: solo sirven para fingir.",
+        "Cada color es un champi de otra especie (matamoscas, gorro de mago, morilla…), para reconocerse también por la silueta. Con <b>1–4</b> (o el botón Gestos) saludas, bailas, acusas o lloras; no cambia nada del juego."
       ])],
       ["Moverse y ver", lista([
         "Se camina con <b>WASD</b> o las <b>flechas</b>; en el celular, con el joystick que aparece al tocar la mitad izquierda de la pantalla.",
         "Tu linterna alumbra unas seis casillas a la redonda (la sala puede darte más o menos vista) y <b>las paredes tapan la vista</b>: solo ves a quien tienes cerca y sin muro en medio. Lo que ya recorriste queda en penumbra, sin la gente. El topo ve un poco más lejos.",
-        "<b>E</b> (o Espacio) usa lo que tengas al lado: una tarea, el botón de emergencia, un panel. <b>M</b> abre el mapa con tus tareas.", "En la sala de <b>Monitores de cámaras</b> puedes mirar las cuatro cámaras de la planta. Mientras alguien mira, las cámaras encienden una luz roja que todos ven."
+        "<b>E</b> (o Espacio) usa lo que tengas al lado: una tarea, el botón de emergencia, un panel. <b>M</b> abre el mapa con tus tareas.", "En la <b>Raíz Vigía</b> puedes mirar las cuatro cámaras de la huerta. Mientras alguien mira, las cámaras encienden una luz roja que todos ven."
       ])],
       ["Cómo gana cada uno", lista([
-        "<b>Los técnicos</b>: si se completan todas las tareas de la planta (la barra de arriba), o si expulsan a todos los topos.",
-        "<b>Los topos</b>: si igualan en número a los técnicos vivos, o si el <b>generador</b> se funde."
+        "<b>Los champis</b>: si se completan todas las tareas de la huerta (la barra de arriba), o si expulsan a todos los topos.",
+        "<b>Los topos</b>: si igualan en número a los champis vivos, o si el <b>frasco de luciérnagas</b> se apaga."
       ])],
       ["El topo", lista([
         "<b>Atacar (Q)</b>: a alguien que tenga casi pegado y a la vista. Cae al momento y deja un cuerpo. Después hay que esperar para volver a atacar (15, 22 o 30 segundos, según la sala; y unos 12 al empezar y tras cada reunión).",
         "Si ataca al otro topo, no cae: los dos acaban de descubrirse.",
         "<b>Túneles 🕳</b>: con E se mete en una madriguera y con ◀ ▶ salta a otra de la misma red. Mientras está dentro no se le ve, pero quien lo vea entrar o salir lo sabrá.",
-        "<b>Sabotear (F)</b>, uno a la vez: un <b>apagón</b> (los técnicos casi no ven hasta que alguien arregle el cuadro eléctrico); el <b>generador</b> (hay 40 segundos para que dos personas distintas sostengan sus dos paneles; si no, ganan los topos); <b>cortar la radio</b> (nadie ve su lista de tareas ni la barra hasta que alguien la recalibre); o un <b>derrumbe</b> que tapa una puerta durante 25 segundos (o hasta que alguien la despeje a pico). Tarda unos segundos en notarse y hay que esperar entre un sabotaje y otro."
+        "<b>Sabotear (F)</b>, uno a la vez: un <b>apagón</b> (los champis casi no ven hasta que alguien arregle el interruptor de las luciérnagas); <b>apagar el frasco</b> (hay 40 segundos para que dos personas distintas bombeen luz a la vez, una en el Frasco y otra en el Pozo; si no, ganan los topos); <b>cortar la radio</b> (nadie ve su lista de tareas ni la barra hasta que alguien la sintonice); o un <b>derrumbe</b> que tapa una puerta durante 25 segundos (o hasta que alguien la abra cavando). Tarda unos segundos en notarse y hay que esperar entre un sabotaje y otro."
       ])],
-      ["Caer", "Quien cae se vuelve <b>fantasma 👻</b>: atraviesa las paredes y lo ve todo. Un técnico fantasma puede seguir haciendo sus tareas (y suman) y un topo fantasma puede seguir saboteando, pero los fantasmas <b>no votan ni hablan</b> en el chat."],
+      ["Caer", "Quien cae se vuelve <b>fantasma 👻</b>: atraviesa las paredes y lo ve todo. Un champi fantasma puede seguir haciendo sus tareas (y suman) y un topo fantasma puede seguir saboteando, pero los fantasmas <b>no votan ni hablan</b> en el chat."],
       ["Reuniones y votos", lista([
-        "Hay reunión cuando alguien <b>reporta un cuerpo (R)</b> que tenga cerca o pulsa el <b>botón de emergencia</b> del Comedor (uno por persona y partida, no durante el sabotaje del generador).",
+        "Hay reunión cuando alguien <b>reporta un cuerpo (R)</b> que tenga cerca o pulsa el <b>botón de emergencia</b> de La Gran Sopa (uno por persona y partida, no mientras se apaga el frasco).",
         "Todos vuelven a la mesa: se ven los retratos de todos, quién llamó, dónde estaba el cuerpo y quién cayó desde la última reunión. Se habla por escrito (y, si quieren, por voz); tras 15 segundos de discusión, cada vivo vota a alguien o <b>salta</b> (30, 60 o 90 segundos, según la sala). Al votar, tu retrato dice «votó» pero no a quién. La votación termina cuando han votado todos o se acaba el tiempo.",
         "Se expulsa a quien saque más votos que nadie y que «saltar». Un empate no expulsa. En el recuento cada voto cae como una ficha del color de quien votó.",
-        "El expulsado baja en el ascensor de carga. Si la sala confirma expulsiones (lo normal), su pantalla revela su semilla y todos ven si era topo; si no, se sabe al final."
+        "Al expulsado se lo traga la Lombriz Ascensor. Si la sala confirma expulsiones (lo normal), su pantalla revela su semilla y todos ven si era topo; si no, se sabe al final."
       ])],
-      ["Lo que no se ve, y lo que sí", "Las posiciones viajan de navegador a navegador. Un ataque va directo del topo a su víctima y es ella quien escribe que cayó, con el nombre de quien la atacó sellado; las tareas hechas y los sabotajes se suman en un <b>censo secreto</b> cada pocos segundos, del que solo se publica el total. Así nadie lee en la base quién es el topo. Lo que no se puede comprobar a media partida (que el ataque fuera de cerca, que la tarea se hiciera) se comprueba al acabar: cada pantalla revela su semilla, la partida se rehace entera y se señala a quien hizo trampa. La niebla es de la pantalla: quien abra las herramientas del navegador puede ver dónde está cada uno."]
+      ["Lo que no se ve, y lo que sí", "Las posiciones viajan de navegador a navegador. Un ataque va directo del topo a su víctima y es ella quien escribe que cayó, con el nombre de quien la atacó sellado; las tareas hechas y los sabotajes se suman en un <b>censo secreto</b> cada pocos segundos, del que solo se publica el total. Así nadie lee en la base quién es el topo. Lo que no se puede comprobar a media partida (que el ataque fuera de cerca, que la tarea se hiciera) se comprueba al acabar: cada pantalla revela su semilla, la partida se rehace entera y se señala a quien hizo trampa. La niebla es de la pantalla: quien abra las herramientas del navegador puede ver dónde está cada uno."],
+      ["El sonido", "Se oye lo que se ve: los pasos, los túneles y los gestos de quien tienes delante, más bajito cuanto más lejos. <b>Lo que pasa en la oscuridad no suena</b>, así que nadie delata al topo por el oído. Al apagarse el frasco la alarma se acelera en los últimos segundos. 🔊 lo silencia todo y ♪ cambia o apaga la música. La música de la reunión y la del final de los topos se crearon en colaboración con ElevenLabs (Eleven Music), y varios efectos también son de ElevenLabs (elevenlabs.io)."]
     ]
   },
   spicy: {
@@ -1199,6 +1245,7 @@ const REGLAS = {
         "<b>Ultra</b>: dos minutos para hacer tantos puntos como puedas.",
         "<b>Batalla ELO</b>: tú contra tres bots, todos contra todos, como una sala de cuatro. Lo que limpias le cae a tu <b>objetivo</b> (la diana dorada): lo cambias tocando su pozo o con <b>E / Tab</b>. Cada bot también tiene el suyo, y lo ves debajo de su pozo («→ TÚ» en rojo si eres tú). El nivel sube cada 20 segundos y desde el minuto la <b>furia</b> hace que la basura pegue cada vez más fuerte."
       ])],
+      ["Tu pantalla", "Con <b>🎛 Acomodar pantalla</b> (debajo del pozo) mueves y agrandas cada bloque: el pozo, la guardada, las siguientes, los datos y, en la Batalla ELO, los rivales y la barra. También puedes esconderlos o ponerlos a lo ancho. Hay una pantalla para la Batalla ELO y otra para los demás modos, y se guardan en este navegador."],
       ["El ELO", lista([
         "Todos parten con <b>1000</b>. Cada batalla te empareja con tres bots de ELO parecido: uno algo más débil, uno parejo y uno algo más fuerte.",
         "Antes de empezar ves a tus rivales y cuánto ganarías o perderías si quedas 1.º, 2.º, 3.º o 4.º. Contra cada bot cuenta si caíste antes o después que él, y lo que se esperaba según los ELO: ganarle a uno más fuerte da más.",
@@ -1579,10 +1626,49 @@ const REGLAS = {
       ["Clasificación", "Una tabla de <b>Puntos</b> (a igualdad, la partida más corta). Cada partida se rehace con su semilla y sus jugadas antes de guardarse, así que solo cuenta lo que de verdad se jugó."]
     ]
   },
+  /* Snake Club 3D (juegos/club/snaketd/): lo que dice aquí tiene que
+     coincidir con motor.js (PERFIL, PTS, CRECE, RAREZAS…) y juego.js
+     (controles). */
+  snaketd: {
+    lema: "Snake Club 3D: la serpiente de siempre, en islas flotantes donde se puede saltar.",
+    secciones: [
+      ["Cómo se juega", "La serpiente avanza sola, siempre a la misma velocidad. Cada fruta te alarga y suma puntos. Se acaba si te muerdes, si chocas con un bloque o un árbol, si caes al agua o si te sales de la isla."],
+      ["Saltar", lista([
+        "Un salto pasa por encima de dos casillas y cae en la tercera. Sirve para cruzar tu propio cuerpo o hasta tres casillas de agua, y para subir a un bloque.",
+        "Mientras saltas, tu cuerpo queda arqueado: también puedes pasar <b>por debajo</b> del arco.",
+        "Para subir un escalón hay que saltar justo antes; bajar no cuesta nada. Los árboles no se pueden saltar.",
+        "El <b>trampolín</b> te lanza altísimo apenas lo pisas, y un <b>portal</b> te lleva a su pareja."
+      ])],
+      ["Los puntos", lista([
+        "Una fruta vale 10; si flota en el aire (se alcanza saltando), 25. Suma 5 por cada piso de altura de la plataforma.",
+        "Cada 5 frutas aparece una <b>dorada</b> que vale 50 y dura 10 segundos.",
+        "<b>Estilo</b>: cada vez que pasas por encima o por debajo de un cuerpo llenas una luz, hasta cinco. Al comer la fruta siguiente, cada luz vale 5 puntos más y se apagan todas."
+      ])],
+      ["Los dos modos", lista([
+        "🏝️ <b>Isla</b>: saltos, agua, plataformas, trampolines y portales, sin sorpresas.",
+        "🌀 <b>Locura</b>: lo mismo, y cada 4 frutas pasa algo raro durante unos segundos. Además, cada 3 frutas aparece un poder: ✂️ tijeras (te cortan por la mitad), ✨ puntos dobles u 🛡️ escudo (te salva de un choque con un cuerpo o de un meteoro)."
+      ])],
+      ["Las rarezas de Locura", lista([
+        "🌙 <b>Gravedad lunar</b>: los saltos llegan mucho más alto y lejos.",
+        "👻 <b>Fantasma</b>: atraviesas tu propio cuerpo.",
+        "🍬 <b>Festín</b>: la isla se llena de caramelos de 5 puntos.",
+        "🌋 <b>Terremoto</b>: los bloques marcados suben o bajan.",
+        "☄️ <b>Meteoros</b>: aléjate de los círculos rojos. Si te dan en la cabeza se acaba; si te dan en el cuerpo, lo cortan. Dejan estrellas de 15 puntos.",
+        "🐍 <b>Rival</b>: otra serpiente va por tu fruta. No sabe saltar: si la encierras revienta, paga 50 y deja estrellas."
+      ])],
+      ["Las tres islas", "<b>Chico</b> (Jardín, 15 × 15): creces 2 por fruta. <b>Mediano</b> (Templo, 21 × 21): creces 3. <b>Grande</b> (Polo, 29 × 29): creces 4. La velocidad es la misma en las tres."],
+      ["Controles", lista([
+        "Teclado: flechas o WASD para girar, Espacio para saltar, C cambia la cámara, P o Esc pausa.",
+        "Celular: desliza el dedo para girar y toca la pantalla para saltar, o usa los botones de abajo.",
+        "🎥 Hay dos cámaras: desde arriba y detrás de la cabeza. En la de atrás, izquierda y derecha giran respecto de la serpiente y ▲ salta."
+      ])],
+      ["Clasificación y monedas", "Una tabla para cada modo y tamaño, seis en total, por puntos (a igualdad, la partida más corta). Tu récord en cada una paga 1 moneda por cada 50 puntos. Cada partida se rehace con su semilla y sus jugadas antes de guardarse, así que solo cuenta lo que de verdad se jugó."]
+    ]
+  },
   /* PRO TILES (juegos/club/protiles/): lo que dice aquí tiene que coincidir
      con motor.js (fichas, escape, largas, velocidad) y juego.js (controles). */
   protiles: {
-    lema: "PRO TILES: toca las fichas negras al ritmo de ocho canciones adaptadas a piano que nunca terminan. Un error y se acaba.",
+    lema: "PRO TILES: toca las fichas al ritmo de trece canciones que nunca terminan: ocho clásicas a piano y cinco niveles nuevos con música propia. Un error y se acaba.",
     secciones: [
       ["Cómo se juega", "La pantalla tiene <b>cuatro carriles</b> y las fichas negras bajan por ellos. Tócalas en orden, de abajo hacia arriba: cada ficha es una nota de la melodía y suena con piano de cola. La primera, en coral, empieza la canción."],
       ["Lo que termina la partida", lista([
@@ -1590,17 +1676,18 @@ const REGLAS = {
         "Tocar un carril donde no hay ficha (con el dedo, tocar una ficha ya tocada o una de más arriba no cuenta como error)."
       ])],
       ["Fichas largas", "Las fichas largas (con un punto coral) se <b>mantienen</b>: con el teclado, hasta que pasan enteras; con el dedo, hasta la altura donde las tocaste. Si la completas (al menos un 80 %), suma un bono: +1 por una de 3 filas, +2 por una de 4, +4 por una de 6."],
+      ["Niveles nuevos", "<b>Marea</b> (afro house, con kalimba), <b>Altiplano</b> (folclor electrónico, con zampoña), <b>Derrape</b> (phonk, con cencerro), <b>Píxel</b> (chiptune) y <b>Vértigo</b> (drum and bass, con coro). La música suena completa y tú tocas la melodía que le falta, sobre un escenario que se mueve con el ritmo y cambia a medida que ganas estrellas. Traen <b>fichas dobles</b>: dos fichas unidas por una barra, una en cada carril. Hay que tocar las dos, en cualquier orden, y cada una suma 1. Dejar una sin tocar termina la partida."],
       ["Puntos y estrellas", "Cada nota suma 1, más el bono de las largas. Con 100, 250 y 450 puntos ganas tres estrellas; con 700, 1 000 y 1 400, tres coronas; con 2 000, el <b>mundo</b>. La pantalla acelera sin parar, así que cada punto cuesta más que el anterior."],
-      ["Canciones", "Ocho canciones de verdad, una por género (música libre de Pixabay), transcritas y adaptadas a piano: chill pop (<b>Cristal</b>), lo-fi (<b>Medianoche</b>, la más tranquila), reggaetón (<b>Calle</b>), tropical house (<b>Verano</b>), synthwave (<b>Neón</b>), disco (<b>Latido</b>), K-pop (<b>Estrellas</b>) y EDM (<b>Despegue</b>, la más rápida). Cada ficha es una nota de su melodía, con su ritmo: el dembow del reggaetón, los acordes picados del chill pop, las octavas del disco. Se tocan enteras (intro, estrofa, estribillo) y después vuelven a empezar sin fin, igual para todos; cada dos vueltas el estribillo sube un tono. La <b>mezcla infinita</b> encadena el estribillo y la estrofa de las ocho, como una sesión de DJ, y el tempo se adapta a cada una."],
+      ["Clásicas a piano", "Ocho canciones de verdad, una por género (música libre de Pixabay), transcritas y adaptadas a piano: chill pop (<b>Cristal</b>), lo-fi (<b>Medianoche</b>, la más tranquila), reggaetón (<b>Calle</b>), tropical house (<b>Verano</b>), synthwave (<b>Neón</b>), disco (<b>Latido</b>), K-pop (<b>Estrellas</b>) y EDM (<b>Despegue</b>, la más rápida). Cada ficha es una nota de su melodía, con su ritmo: el dembow del reggaetón, los acordes picados del chill pop, las octavas del disco. Se tocan enteras (intro, estrofa, estribillo) y después vuelven a empezar sin fin, igual para todos; cada dos vueltas el estribillo sube un tono. La <b>mezcla infinita</b> encadena el estribillo y la estrofa de las ocho, como una sesión de DJ, y el tempo se adapta a cada una."],
       ["Controles", lista([
         "Táctil o ratón: toca las fichas.",
         "Teclado: D, F, J y K son los cuatro carriles (se cambian en ⚙ Ajustes). Esc o P pausa; tras la pausa hay una cuenta de 3.",
-        "⚙ Ajustes (en el menú y en la pausa): elige otra tecla para cada carril y una de cinco paletas de colores (Clásico, Medianoche, Menta, Atardecer y Neón). Se recuerdan en este navegador.",
+        "⚙ Ajustes (en el menú y en la pausa): elige otra tecla para cada carril y una de cinco paletas de colores (Clásico, Medianoche, Menta, Atardecer y Neón) para el menú y las clásicas; cada nivel nuevo trae la suya. Se recuerdan en este navegador.",
         "⛶ (junto al sonido, o en la pausa): pantalla completa, donde el navegador la permite.",
-        "En el menú, 1 a 8 eligen canción.",
+        "En el menú, 1 a 8 eligen una clásica.",
         "Mando: ← y ↓ de la cruceta, A y B son los cuatro carriles; Start pausa."
       ])],
-      ["Clasificación", "Hay <b>un top por canción</b> y otro para la <b>mezcla</b> de las ocho: nueve tablas, por puntos (a igualdad, la partida más corta). Cada partida se rehace nota por nota con su semilla antes de guardarse, así que solo cuenta lo que de verdad se tocó."]
+      ["Clasificación", "Hay <b>un top por canción</b> y otro para la <b>mezcla</b> de las ocho clásicas: catorce tablas, por puntos (a igualdad, la partida más corta). Cada partida se rehace nota por nota con su semilla antes de guardarse, así que solo cuenta lo que de verdad se tocó."]
     ]
   },
   /* Pokelike (juegos/club/pokelike/): lo que dice aquí tiene que coincidir
@@ -1673,7 +1760,7 @@ const REGLAS = {
      coincidir con js/engine.js y js/data/ (reinos, rondas, torres) y con
      monedasProdefender en monedas.js. */
   prodefender: {
-    lema: "PRO DEFENDER: un tower defense de veinte reinos con cien rondas cada uno. Coloca defensores junto al camino y que no pase nadie.",
+    lema: "PRO DEFENDER: un tower defense de veinte reinos y cinco mundos vivos, con cien rondas cada uno. Coloca defensores junto al camino y que no pase nadie.",
     secciones: [
       ["Cómo se juega", "Los atacantes recorren el camino de un extremo al otro, y cada uno que llega te quita vidas. Elige un defensor de la tienda, colócalo junto al camino (no encima, ni pegado a otro) y pulsa <b>▶ Ronda</b>. Al perder todas las vidas la partida se acaba."],
       ["Oro y mejoras", "Cada atacante eliminado da oro, y cada ronda superada da un bono. Con ese oro compras defensores y los mejoras: cada uno tiene <b>dos caminos de cuatro mejoras</b>, pero solo uno puede pasar del nivel 2. Vender devuelve el 75 % de lo invertido."],
@@ -1683,13 +1770,14 @@ const REGLAS = {
         "La <b>Segunda Era</b> suma cinco reinos más (Pantano Sombrío, Cumbres Tormentosas, Fosa Abisal, Ciudadela de Engranajes y Trono del Eclipse), que se abren a todos <b>uno por día</b>, sin tener que pasar por los anteriores. Cada uno vende menos defensas clásicas y trae una nueva y su héroe.",
         "La <b>Tercera Era</b> (Necrópolis Olvidada, Jardín de Esporas, Laberinto de Espejos, Archipiélago Celeste y La Noche Eterna) es la más difícil y también se abre un reino por día. Trae reglas propias: <b>pactos</b> al empezar y cada diez rondas (eliges uno de tres, con una ventaja y una carga para toda la partida, o ninguno), <b>eventos</b> en una ronda de cada cinco (Luna de Sangre, Apagón, Lluvia de Estrellas…, anunciados en la vista previa), el <b>Poder del Reino</b>, que se carga eliminando enemigos y se lanza donde quieras (tecla V), y el <b>héroe a elección</b> entre los diez.",
         "La <b>Cuarta Era</b> (Templo de Jade, Circo de las Sombras, Biblioteca Infinita, Cinturón Estelar y El Corazón del Tiempo) se abre un reino por día desde el 1 de noviembre. Tiene pactos, eventos y Poder del Reino como la Tercera, pero el héroe se elige entre <b>cinco héroes nuevos</b>, cada reino trae una <b>defensa nueva</b> y un <b>jefe</b> con habilidades nunca vistas, y desde la ronda 60 llegan los <b>eventos de titanes</b>, más seguidos y con más enemigos grandes.",
+        "Los <b>Mundos Vivos</b> (Expreso de Navidad, Ciudad Neón, Reino de Caramelo, Valle de las Cuatro Estaciones y El Cartucho Perdido) se abren <b>uno por semana</b> desde el 22 de diciembre, y solo piden haber llegado a la ronda 50 del Prado. En ellos el mapa se mueve y <b>se toca</b>: el tren que cruza el camino, los regalos que caen, los puentes que se cambian, el chocolate, el Gran Árbol que trae cada estación y los bloques sorpresa. Cada mundo tiene su música, su defensa nueva, su héroe y su jefe.",
         "Hay jefes en las rondas 25, 50, 75 y 100, y rondas especiales cada diez.",
         "Si pierdes, puedes reintentar la ronda desde su comienzo hasta tres veces por partida."
       ])],
       ["Atacantes", "Algunos exigen preparar algo antes: los <b>camuflados</b> solo los ven las torres con detección, los <b>voladores</b> esquivan morteros y minas, y el <b>blindaje</b> resta daño a cada golpe. La vista previa de arriba dice qué viene en la ronda siguiente; el Almanaque, el resto."],
-      ["Monedas y clasificación", "Cada reino tiene su clasificación: tu récord es la ronda más alta que superaste. Cada ronda nueva de ese récord paga <b>20 monedas por el número del reino</b>, una sola vez: 20 en el Prado, 40 en las Dunas, 60 en el Glaciar, 80 en la Caldera y 100 en el Vacío, así que llegar a la ronda 100 son 2 000, 4 000, 6 000, 8 000 y 10 000. Los quince reinos de la Segunda, la Tercera y la Cuarta Era pagan como el Vacío: 100 por ronda, 10 000 cada uno. Si tu récord era la 60 y llegas a la 70, cobras solo esas diez rondas. Antes de pagar, Juegos vuelve a jugar tu partida para comprobarla."],
+      ["Monedas y clasificación", "Cada reino tiene su clasificación: tu récord es la ronda más alta que superaste. Cada ronda nueva de ese récord paga <b>20 monedas por el número del reino</b>, una sola vez: 20 en el Prado, 40 en las Dunas, 60 en el Glaciar, 80 en la Caldera y 100 en el Vacío, así que llegar a la ronda 100 son 2 000, 4 000, 6 000, 8 000 y 10 000. Los demás reinos y los Mundos Vivos pagan como el Vacío: 100 por ronda, 10 000 cada uno. Si tu récord era la 60 y llegas a la 70, cobras solo esas diez rondas. Antes de pagar, Juegos vuelve a jugar tu partida para comprobarla."],
       ["Controles", lista([
-        "Clic en un defensor de la tienda y luego en el mapa para colocarlo (con Shift, varios seguidos). Clic sobre una torre para ver sus mejoras.",
+        "Clic en un defensor de la tienda y luego en el mapa para colocarlo (con Shift, varios seguidos). Clic sobre una torre para ver sus mejoras. En los Mundos Vivos, un clic (o un toque) en lo que brilla del mapa lo activa.",
         "Teclado: Espacio empieza la ronda, F cambia la velocidad, P pausa, M silencia. 1-9, 0, - y = eligen defensor; Z y X mejoran cada camino; Supr vende y Tab cambia el objetivo. En la Tercera y la Cuarta Era, H elige héroe y V apunta el Poder del Reino.",
         "La partida se guarda sola entre rondas: puedes salir y seguir después."
       ])]
@@ -1836,7 +1924,7 @@ const REGLAS = {
   }
 };
 
-const NOMBRES_SOLO = { minas: "Mina Club", snake: "Snake Club", tetrisclub: "Tetris Club", boxheadclub: "Pro BoxHead", ajedrezclub: "Ajedrez Club", sortem: "sortEm", bbtan: "BBTAN", sopa: "Sopa de letras", electro: "Electrodle", integral: "Integrodle", frontera: "Frontera Batalla", sudoku: "Sudoku Arcade", fanal: "FANAL", atasco: "Atasco", aleteo: "ALETEO", dosmil: "2048", trigon: "Trigon", typeraceclub: "Type Race", protiles: "PRO TILES", pokelike: "Pokelike", metrorush: "Metro Rush", tulones: "Tulones", hero: "PRO HERO", prodefender: "PRO DEFENDER", propac: "PRO PACMAN" };
+const NOMBRES_SOLO = { minas: "Mina Club", snake: "Snake Club", snaketd: "Snake Club 3D", tetrisclub: "Tetris Club", boxheadclub: "Pro BoxHead", ajedrezclub: "Ajedrez Club", sortem: "sortEm", bbtan: "BBTAN", sopa: "Sopa de letras", electro: "Electrodle", integral: "Integrodle", frontera: "Frontera Batalla", sudoku: "Sudoku Arcade", fanal: "FANAL", atasco: "Atasco", aleteo: "ALETEO", dosmil: "2048", trigon: "Trigon", typeraceclub: "Type Race", protiles: "PRO TILES", pokelike: "Pokelike", metrorush: "Metro Rush", tulones: "Tulones", hero: "PRO HERO", prodefender: "PRO DEFENDER", propac: "PRO PACMAN" };
 
 export const tieneReglas = juego => Object.prototype.hasOwnProperty.call(REGLAS, juego);
 

@@ -78,7 +78,7 @@ Ver `docs/claude/juegos/crear-un-juego.md` (juego de sala). Lugares tocados:
 `motor.js`, `juegos-main.js`, `salon-datos.js`, `buscador.js`, `logros.js`
 (`SALA.pool`), `monedas.js` (`NIVEL.pool`, `PESO.pool`), `perfil-tarjeta.js` y
 `marcos-animados.js` (marco `tpool`), `reglas*.js`, `sonido.js`, `juegos.html`
-(`.jg-pool`, `.jg-pl-*`, portada `.jg-art-pool`) y
+(`.jg-pool`, `.jg-pl-*`) y
 `firebase/database.rules.json` (**hay que republicar las reglas a mano**, ver
 `firebase/CONFIGURAR-FIREBASE.md`).
 

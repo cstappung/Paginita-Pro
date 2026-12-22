@@ -69,6 +69,17 @@ function snake() {
     gira(6, cuerpo) + en(66, 135, an("l", 1.1, manzana));
 }
 
+/* Snake Club 3D: la serpiente da la vuelta a saltos sobre el aro de agua. */
+function snaketd() {
+  const isla = cada(4, (i, a) => en(57, a * 1, `<ellipse rx="8" ry="4" fill="#5cb85c" stroke="#2f6f3a" stroke-width=".8"/><circle cy="-2.4" r="1.6" fill="#ff5a5f"/>`, a + 90));
+  const pasos = 26, piezas = Array.from({ length: pasos }, (_, i) => {
+    const a = i * 7.2, alto = 60 + 6.5 * Math.abs(Math.sin(i / pasos * Math.PI * 2)), r = 3 + 2.2 * i / pasos;
+    return en(alto, a, `<circle r="${r.toFixed(1)}" fill="${i % 4 < 2 ? "#a4ea4c" : "#7ccb2c"}"/>`);
+  }).join("");
+  const cabeza = en(60.5, pasos * 7.2 + 2, `<circle r="6.4" fill="#b9f562" stroke="#3f7d1e" stroke-width="1"/><circle cx="2.4" cy="-2.8" r="1.9" fill="#fff"/><circle cx="2.4" cy="2.8" r="1.9" fill="#fff"/><circle cx="3.1" cy="-2.8" r="1" fill="#142139"/><circle cx="3.1" cy="2.8" r="1" fill="#142139"/>`, pasos * 7.2 + 2);
+  return aro(56, "#2f9be0", 5) + aro(56, "#8fdcff", 1.4, `stroke-dasharray="5 7"`) + isla + gira(5, piezas + cabeza) + chispas([[66, 40, 3, 1.6, 0], [66, 160, 2.4, 2, .5], [66, 280, 3, 1.8, 1]], "#e8fbff");
+}
+
 function minas() {
   const num = ["", "1", "", "2", "", "", "3", "", "1", "", "2", "", "", "1", "", ""];
   const col = { 1: "#2563eb", 2: "#16a34a", 3: "#dc2626" };
@@ -605,7 +616,7 @@ function pool() {
 }
 
 function topo() {
-  /* Tierra de madriguera, ojos que asoman de los agujeros y la llave del técnico. */
+  /* Tierra de madriguera, ojos que asoman de los agujeros y la llave de quien repara. */
   const hoyo = i => `<ellipse rx="6.4" ry="3.6" fill="#1a1006"/>` + an("pp", 2.6, `<circle cx="-1.8" cy="-.6" r="1.1" fill="#fef08a"/><circle cx="1.8" cy="-.6" r="1.1" fill="#fef08a"/>`, n1(-i * .55));
   const llave = `<path d="M-7 1.4L3-1.4" stroke="#cbd5e1" stroke-width="2.4" stroke-linecap="round"/><path d="M3-1.4C3-4 6-5.4 8-4L6-2L7 0L9-1C9.6 1.6 7 3.4 4.4 2.4Z" fill="#cbd5e1" stroke="#475569" stroke-width=".6"/>`;
   const rayo = `<path d="M1-6L-3 1H0L-1 6L3-1H0Z" fill="#fde047" stroke="#a16207" stroke-width=".6" stroke-linejoin="round"/>`;
@@ -1208,7 +1219,7 @@ function envuelto() {
 }
 
 const DIBUJOS = {
-  tsnake: snake, tminas: minas, ttetris: tetris, tsortem: sortem, tbbtan: bbtan, tsopa: sopa,
+  tsnake: snake, tsnaketd: snaketd, tminas: minas, ttetris: tetris, tsortem: sortem, tbbtan: bbtan, tsopa: sopa,
   telectro: electro, tintegral: integral, tfrontera: frontera, tpokemon: pokemon, tescondite: escondite, tcartas: cartas,
   tcuadritos: cuadritos, treversi: reversi, tgato: gato, torbita: orbita, tcadena: cadena, tflip: flip, tcacho: cacho,
   tuno: uno, tcatan: catan, tpresidente: presidente, tspicy: spicy, tworms: worms, tyemas: yemas,

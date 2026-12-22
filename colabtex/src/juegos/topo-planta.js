@@ -1,5 +1,6 @@
 /* ============================================================
-   El Topo — la Planta Madriguera en datos (equipo Mapa).
+   El Topo — la Huerta de Abajo en datos (antes «Planta Madriguera»; los nombres
+   cambiaron en dic 2026 con el estilo caricatura, el trazado no).
 
    Puro: sin DOM ni dibujo. El formato es el contrato de
    `docs/claude/juegos/topo-rediseno.md` §5; la geometría que lo lee está
@@ -83,18 +84,18 @@ export const TP_PLANTA = {
      `piso` y `luz`, para el escenario nuevo; `ancla`, el objeto que la
      identifica de lejos. */
   salas: [
-    { id: "control", n: "Sala de Control", icono: "🖥️", x: 3, y: 3, w: 12, h: 8, piso: "metal", color: "#1d3b4f", luz: "#9fd8ff", ancla: "pantallas" },
-    { id: "lab", n: "Laboratorio", icono: "🧪", x: 19, y: 2, w: 14, h: 9, piso: "baldosa", color: "#25404a", luz: "#c9f2ff", ancla: "probetas" },
-    { id: "torre", n: "Torre de Enfriamiento", icono: "🗼", x: 37, y: 2, w: 12, h: 11, piso: "metal", color: "#1f3f45", luz: "#bfe9ff", ancla: "torre" },
-    { id: "ascensor", n: "Ascensor de Carga", icono: "🛗", x: 54, y: 3, w: 7, h: 8, piso: "metal", color: "#33343a", luz: "#ffc861", ancla: "jaula" },
-    { id: "enfermeria", n: "Enfermería", icono: "🩹", x: 3, y: 16, w: 10, h: 9, piso: "baldosa", color: "#2c3e3c", luz: "#e9fff6", ancla: "camilla" },
-    { id: "comedor", n: "Comedor", icono: "☕", x: 23, y: 16, w: 17, h: 12, piso: "madera", color: "#3a2f2a", luz: "#ffc861", ancla: "mesa" },
-    { id: "generador", n: "Generador", icono: "⚡", x: 47, y: 15, w: 14, h: 11, piso: "metal", color: "#3d3520", luz: "#ffb347", ancla: "generador" },
-    { id: "bodega", n: "Bodega", icono: "📦", x: 2, y: 31, w: 12, h: 12, piso: "madera", color: "#33302a", luz: "#ffc861", ancla: "estanteria" },
-    { id: "panol", n: "Pañol", icono: "🧰", x: 17, y: 32, w: 8, h: 7, piso: "madera", color: "#3b3424", luz: "#ffc861", ancla: "panel-herramientas" },
-    { id: "taller", n: "Taller", icono: "🔧", x: 28, y: 32, w: 12, h: 10, piso: "metal", color: "#2e3434", luz: "#ffd27a", ancla: "trituradora" },
-    { id: "subestacion", n: "Subestación", icono: "🔌", x: 43, y: 31, w: 9, h: 9, piso: "metal", color: "#26314a", luz: "#a8c4ff", ancla: "transformador" },
-    { id: "galeria", n: "Galería de la Mina", icono: "⛏️", x: 54, y: 28, w: 9, h: 17, piso: "tierra", color: "#3a2c1f", luz: "#ff9f40", ancla: "vagoneta" }
+    { id: "control", n: "Raíz Vigía", icono: "👁️", x: 3, y: 3, w: 12, h: 8, piso: "tierra", color: "#4a3a24", luz: "#d8f5a8", ancla: "pantallas" },
+    { id: "lab", n: "Invernadero de Hongos", icono: "🍄", x: 19, y: 2, w: 14, h: 9, piso: "musgo", color: "#2f4a26", luz: "#d4ffb0", ancla: "probetas" },
+    { id: "torre", n: "Pozo de Riego", icono: "💧", x: 37, y: 2, w: 12, h: 11, piso: "piedra", color: "#2c4650", luz: "#bfe9ff", ancla: "torre" },
+    { id: "ascensor", n: "Ascensor de Lombriz", icono: "🪱", x: 54, y: 3, w: 7, h: 8, piso: "tierra", color: "#4a2f33", luz: "#ffd0e0", ancla: "jaula" },
+    { id: "enfermeria", n: "Spa de Barro", icono: "🛁", x: 3, y: 16, w: 10, h: 9, piso: "barro", color: "#4a3526", luz: "#ffe2b8", ancla: "camilla" },
+    { id: "comedor", n: "La Gran Sopa", icono: "🍲", x: 23, y: 16, w: 17, h: 12, piso: "tablas", color: "#4a3326", luz: "#ffc861", ancla: "mesa" },
+    { id: "generador", n: "Frasco de Luciérnagas", icono: "✨", x: 47, y: 15, w: 14, h: 11, piso: "piedra", color: "#4a4426", luz: "#fff0a0", ancla: "generador" },
+    { id: "bodega", n: "Despensa de Semillas", icono: "🌰", x: 2, y: 31, w: 12, h: 12, piso: "tablas", color: "#45382a", luz: "#ffd98a", ancla: "estanteria" },
+    { id: "panol", n: "Cobertizo de Palitas", icono: "🧺", x: 17, y: 32, w: 8, h: 7, piso: "tablas", color: "#45392a", luz: "#ffd27a", ancla: "panel-herramientas" },
+    { id: "taller", n: "La Compostera", icono: "♻️", x: 28, y: 32, w: 12, h: 10, piso: "tierra", color: "#3d3a22", luz: "#e8ffb0", ancla: "trituradora" },
+    { id: "subestacion", n: "Raíces que Zumban", icono: "⚡", x: 43, y: 31, w: 9, h: 9, piso: "musgo", color: "#35304a", luz: "#d8c8ff", ancla: "transformador" },
+    { id: "galeria", n: "El Lombricario", icono: "🐛", x: 54, y: 28, w: 9, h: 17, piso: "tierra", color: "#3a2c1f", luz: "#ffb060", ancla: "vagoneta" }
   ],
   /* `solido` corta el paso (nunca la vista); `alto` en casillas, para el
      orden y la cara frontal. `tipo` dice cómo lo pinta el escenario. */
@@ -149,41 +150,41 @@ export const TP_PLANTA = {
   /* 22 estaciones: 15 cortas, 1 común y 3 largas de dos pasos.
      `mira` es hacia dónde da su cara (la pared está del otro lado). */
   estaciones: [
-    { id: "e0", n: "Panel de mando", mini: "interruptores", tipo: "corta", x: 12, y: 6.8, sala: "control", mira: "s" },
-    { id: "e1", n: "Archivo de cintas", mini: "secuencia", tipo: "corta", x: 10.2, y: 3.8, sala: "control", mira: "s" },
-    { id: "e2", n: "Centrífuga", mini: "calibrar", tipo: "corta", x: 23.6, y: 2.8, sala: "lab", mira: "s" },
-    { id: "e3", n: "Tomar muestras", mini: "secuencia", tipo: "larga", larga: 0, paso: 1, x: 27.4, y: 2.8, sala: "lab", mira: "s" },
-    { id: "e4", n: "Válvula de presión", mini: "valvula", tipo: "corta", x: 45.8, y: 2.8, sala: "torre", mira: "s" },
-    { id: "e5", n: "Bomba de agua", mini: "cables", tipo: "corta", x: 48.4, y: 8.6, sala: "torre", mira: "o" },
-    { id: "e6", n: "Freno del ascensor", mini: "calibrar", tipo: "corta", x: 60.4, y: 7.6, sala: "ascensor", mira: "o" },
-    { id: "e7", n: "Microscopio", mini: "microscopio", tipo: "larga", larga: 0, paso: 2, x: 7, y: 16.8, sala: "enfermeria", mira: "s" },
-    { id: "e8", n: "Reloj de fichar", mini: "secuencia", tipo: "comun", x: 26, y: 16.8, sala: "comedor", mira: "s" },
-    { id: "e9", n: "Cafetera", mini: "valvula", tipo: "corta", x: 35.8, y: 17.2, sala: "comedor", mira: "s" },
-    { id: "e10", n: "Caldera", mini: "caldera", tipo: "corta", x: 59.6, y: 16, sala: "generador", mira: "s" },
-    { id: "e11", n: "Disyuntores", mini: "interruptores", tipo: "corta", x: 60.4, y: 22, sala: "generador", mira: "o" },
-    { id: "e12", n: "Inventario", mini: "secuencia", tipo: "corta", x: 7.2, y: 31.8, sala: "bodega", mira: "s" },
-    { id: "e13", n: "Montacargas", mini: "mantener", tipo: "corta", x: 13.4, y: 32.8, sala: "bodega", mira: "o" },
-    { id: "e14", n: "Cargadores de lámparas", mini: "interruptores", tipo: "corta", x: 24.4, y: 33.8, sala: "panol", mira: "o" },
-    { id: "e15", n: "Vale de explosivos", mini: "secuencia", tipo: "larga", larga: 2, paso: 1, x: 17.6, y: 36.2, sala: "panol", mira: "e" },
-    { id: "e16", n: "Soldadora", mini: "cables", tipo: "corta", x: 28.6, y: 39.6, sala: "taller", mira: "e" },
-    { id: "e17", n: "Trituradora", mini: "calibrar", tipo: "larga", larga: 1, paso: 2, x: 39.4, y: 34, sala: "taller", mira: "o" },
-    { id: "e18", n: "Bobinas del transformador", mini: "cables", tipo: "corta", x: 44, y: 31.8, sala: "subestacion", mira: "s" },
-    { id: "e19", n: "Medidores", mini: "calibrar", tipo: "corta", x: 51.4, y: 37.4, sala: "subestacion", mira: "o" },
-    { id: "e20", n: "Vagoneta de mineral", mini: "vagoneta", tipo: "larga", larga: 1, paso: 1, x: 57, y: 29.6, sala: "galeria", mira: "s" },
-    { id: "e21", n: "Frente de voladura", mini: "dinamita", tipo: "larga", larga: 2, paso: 2, x: 57.2, y: 42.6, sala: "galeria", mira: "s" }
+    { id: "e0", n: "Tablero de ramitas", mini: "raices", tipo: "corta", x: 12, y: 6.8, sala: "control", mira: "s" },
+    { id: "e1", n: "Archivo de hojas secas", mini: "hojas", tipo: "corta", x: 10.2, y: 3.8, sala: "control", mira: "s" },
+    { id: "e2", n: "Regar esporas", mini: "regar", tipo: "corta", x: 23.6, y: 2.8, sala: "lab", mira: "s" },
+    { id: "e3", n: "Recoger hongos", mini: "cosecha", tipo: "larga", larga: 0, paso: 1, x: 27.4, y: 2.8, sala: "lab", mira: "s" },
+    { id: "e4", n: "Llave del pozo", mini: "pozo", tipo: "corta", x: 45.8, y: 2.8, sala: "torre", mira: "s" },
+    { id: "e5", n: "Bomba de riego", mini: "mangueras", tipo: "corta", x: 48.4, y: 8.6, sala: "torre", mira: "o" },
+    { id: "e6", n: "Frenar la lombriz", mini: "lombriz", tipo: "corta", x: 60.4, y: 7.6, sala: "ascensor", mira: "o" },
+    { id: "e7", n: "Lupa de barro", mini: "lupa", tipo: "larga", larga: 0, paso: 2, x: 7, y: 16.8, sala: "enfermeria", mira: "s" },
+    { id: "e8", n: "Revolver la sopa", mini: "sopa", tipo: "comun", x: 26, y: 16.8, sala: "comedor", mira: "s" },
+    { id: "e9", n: "Tetera de raíz", mini: "tetera", tipo: "corta", x: 35.8, y: 17.2, sala: "comedor", mira: "s" },
+    { id: "e10", n: "Dar de comer a las luciérnagas", mini: "luciernagas", tipo: "corta", x: 59.6, y: 16, sala: "generador", mira: "s" },
+    { id: "e11", n: "Coro de hongos", mini: "coro", tipo: "corta", x: 60.4, y: 22, sala: "generador", mira: "o" },
+    { id: "e12", n: "Contar semillas", mini: "semillas", tipo: "corta", x: 7.2, y: 31.8, sala: "bodega", mira: "s" },
+    { id: "e13", n: "Carretilla de semillas", mini: "sacos", tipo: "corta", x: 13.4, y: 32.8, sala: "bodega", mira: "o" },
+    { id: "e14", n: "Linternas de luciérnaga", mini: "linternas", tipo: "corta", x: 24.4, y: 33.8, sala: "panol", mira: "o" },
+    { id: "e15", n: "Vainas que revientan", mini: "vainas", tipo: "larga", larga: 2, paso: 1, x: 17.6, y: 36.2, sala: "panol", mira: "e" },
+    { id: "e16", n: "Remendar sacos", mini: "coser", tipo: "corta", x: 28.6, y: 39.6, sala: "taller", mira: "e" },
+    { id: "e17", n: "Moler cáscaras", mini: "moler", tipo: "larga", larga: 1, paso: 2, x: 39.4, y: 34, sala: "taller", mira: "o" },
+    { id: "e18", n: "Desenredar raíces", mini: "desenredar", tipo: "corta", x: 44, y: 31.8, sala: "subestacion", mira: "s" },
+    { id: "e19", n: "Medir el zumbido", mini: "zumbido", tipo: "corta", x: 51.4, y: 37.4, sala: "subestacion", mira: "o" },
+    { id: "e20", n: "Carrito de nuez", mini: "carrito", tipo: "larga", larga: 1, paso: 1, x: 57, y: 29.6, sala: "galeria", mira: "s" },
+    { id: "e21", n: "Cavar túnel nuevo", mini: "cavar", tipo: "larga", larga: 2, paso: 2, x: 57.2, y: 42.6, sala: "galeria", mira: "s" }
   ],
   /* Encima de la mesa del Comedor. */
   boton: { x: 31, y: 21.3 },
   /* Sabotaje de apagón: se repara aquí. */
-  luces: { n: "Cuadro eléctrico", x: 51.4, y: 32, sala: "subestacion" },
+  luces: { n: "Interruptor de las luciérnagas", x: 51.4, y: 32, sala: "subestacion" },
   /* Sabotaje de radio cortada: se repara aquí. */
-  radio: { n: "Radio de la planta", x: 3.8, y: 9.6, sala: "control" },
+  radio: { n: "Radio de raíz", x: 3.8, y: 9.6, sala: "control" },
   /* Desde aquí se miran las `camaras` (Sala de Control). */
-  vigilancia: { n: "Monitores de cámaras", x: 7, y: 8.4, sala: "control" },
+  vigilancia: { n: "Ojos de la Raíz Vigía", x: 7, y: 8.4, sala: "control" },
   /* El generador: hacen falta dos personas, una en cada panel. */
   paneles: [
-    { n: "Panel del Generador", x: 52.2, y: 19.6, sala: "generador" },
-    { n: "Panel de la Torre", x: 37.8, y: 5.6, sala: "torre" }
+    { n: "Tapa del Frasco", x: 52.2, y: 19.6, sala: "generador" },
+    { n: "Rueda del Pozo", x: 37.8, y: 5.6, sala: "torre" }
   ],
   /* Las madrigueras del topo: se viaja entre las de la misma red.
      0 oeste, 1 este, 2 centro (dos de sus bocas están en los rincones). */
@@ -216,9 +217,9 @@ export const TP_PLANTA = {
   ],
   /* Lo que se ve desde la Sala de Control. `radio` en casillas. */
   camaras: [
-    { n: "Pasillo del Laboratorio", x: 29, y: 13.5, radio: 4.5 },
-    { n: "Pasillo del Generador", x: 44, y: 22.5, radio: 5 },
-    { n: "Pasillo de la Bodega", x: 15.5, y: 35.5, radio: 4.5 },
-    { n: "Entrada de la Galería", x: 57.5, y: 27.5, radio: 5 }
+    { n: "Pasillo del Invernadero", x: 29, y: 13.5, radio: 4.5 },
+    { n: "Pasillo del Frasco", x: 44, y: 22.5, radio: 5 },
+    { n: "Pasillo de la Despensa", x: 15.5, y: 35.5, radio: 4.5 },
+    { n: "Entrada del Lombricario", x: 57.5, y: 27.5, radio: 5 }
   ]
 };

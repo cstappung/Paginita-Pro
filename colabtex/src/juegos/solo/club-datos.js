@@ -39,7 +39,7 @@ export function categoriaClub(juego, categoria) {
     ? /^club-typerace-en-(10|25|50|100|200)$/.test(categoria)
     // PRO TILES: un top por canción y otro para la mezcla de las ocho.
     : juego === 'protiles'
-    ? /^club-protiles-(cristal|medianoche|calle|verano|neon|latido|estrellas|despegue|mezcla)$/.test(categoria)
+    ? /^club-protiles-(cristal|medianoche|calle|verano|neon|latido|estrellas|despegue|marea|altiplano|derrape|pixel|vertigo|mezcla)$/.test(categoria)
     // Pokelike: el puntaje de la run y las especies distintas atrapadas en ella.
     : juego === 'pokelike'
     ? /^club-pokelike-(puntos|pokedex)$/.test(categoria)
@@ -53,12 +53,15 @@ export function categoriaClub(juego, categoria) {
     // PRO PACMAN: una sola tabla, el puntaje de la partida.
     : juego === 'propac'
     ? categoria === 'club-propac-puntos'
+    // Snake Club 3D: el puntaje, una tabla por modo y tamaño de isla.
+    : juego === 'snaketd'
+    ? /^club-snaketd-(isla|locura)-(chico|mediano|grande)$/.test(categoria)
     // Ajedrez Club: una tabla por nivel del bot (por tiempo) y la de los puzles (estrellas).
     : juego === 'ajedrez'
     ? /^club-ajedrez-(bot[1-4]|puzles)$/.test(categoria)
-    // PRO DEFENDER: la ronda récord de cada uno de los veinte reinos.
+    // PRO DEFENDER: la ronda récord de cada uno de los veinticinco reinos.
     : juego === 'prodefender'
-    ? /^club-prodefender-(prado|dunas|glaciar|caldera|vacio|pantano|cumbres|fosa|engranajes|eclipse|necropolis|esporas|espejos|archipielago|noche|jade|circo|biblioteca|estelar|tiempo)$/.test(categoria)
+    ? /^club-prodefender-(prado|dunas|glaciar|caldera|vacio|pantano|cumbres|fosa|engranajes|eclipse|necropolis|esporas|espejos|archipielago|noche|jade|circo|biblioteca|estelar|tiempo|navidad|neon|dulce|estaciones|cartucho)$/.test(categoria)
     : juego === 'metrorush'
     ? /^club-metrorush-(carrera|distancia|citydistancia|puro|sinmonedas|city|citypuro)$/.test(categoria)
     : juego === 'tetris'
@@ -137,6 +140,8 @@ export function resultadoClub(juego, dato) {
   if (juego === 'prodefender' && dato.puntos > 100) return null;
   /* PRO PACMAN: el puntaje, con el tope de su verificador (10 000 000). */
   if (juego === 'propac' && dato.puntos > 10000000) return null;
+  /* Snake Club 3D: el puntaje, con el tope de su verificador (1 000 000). */
+  if (juego === 'snaketd' && dato.puntos > 1000000) return null;
   /* Ajedrez Club: contra el bot compite el tiempo (puntos = 1 fijo); los
      puzles son estrellas, tres por puzle (hoy 60 puzles, 180; 600 deja
      sitio para más sin aceptar números absurdos). */

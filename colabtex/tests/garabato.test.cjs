@@ -3,12 +3,13 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const code=fs.readFileSync('src/juegos/motor.js','utf8').replace(/\bexport\s+/g,'');
 const context={crypto:require('node:crypto').webcrypto};vm.createContext(context);
-vm.runInContext(code+';Object.assign(this,{GB_VARIANTES,GB_DIB_MAX,GB_FRASES,JUEGOS,albumGarabato,revelaAlbumGarabato,esDibujoGarabato});',context);
-const {reducir,meToca,progreso,GB_VARIANTES,GB_DIB_MAX,GB_FRASES,JUEGOS,tipoPasoGarabato,albumGarabato,revelaAlbumGarabato,duracionGarabato,esDibujoGarabato,fraseGarabato}=context;
+vm.runInContext(code+';Object.assign(this,{GB_VARIANTES,GB_DIB_MAX,GB_FRASES,GB_PALABRAS,GB_TIEMPOS,GB_VUELTAS,JUEGOS,albumGarabato,revelaAlbumGarabato,esDibujoGarabato,unaObraGarabato,juzgaGarabato,pistaGarabato,opcionesGarabato,coloresGarabato,vueltasGarabato});',context);
+const {reducir,meToca,progreso,GB_VARIANTES,GB_DIB_MAX,GB_FRASES,JUEGOS,tipoPasoGarabato,albumGarabato,revelaAlbumGarabato,duracionGarabato,esDibujoGarabato,fraseGarabato,unaObraGarabato,juzgaGarabato,pistaGarabato,opcionesGarabato,coloresGarabato,vueltasGarabato,GB_PALABRAS}=context;
 const trazos=fs.readFileSync('src/juegos/garabato-trazos.js','utf8').replace(/\bexport\s+/g,'');
 const ctxT={};vm.createContext(ctxT);
-vm.runInContext(trazos+';Object.assign(this,{codificaTrazos,decodificaTrazos,GB_PALETA});',ctxT);
-const {codificaTrazos,decodificaTrazos}=ctxT;
+vm.runInContext(trazos+';Object.assign(this,{codificaTrazos,decodificaTrazos,juntaLotes,GB_PALETA});',ctxT);
+const {codificaTrazos,decodificaTrazos,juntaLotes}=ctxT;
+const OBRAS=['obra','retratos'];
 const nombres='abcdefghijkl'.split('');
 
 const sala=(n,extra={})=>{
@@ -24,7 +25,7 @@ const entrega=(est,u)=>esDibujoGarabato(est.tipo)?{t:'paso',uid:u,k:est.k,d:dibu
 
 /* Una partida entera: todos entregan cada paso y en cada cuaderno votan a `voto(u, est)`. */
 function partida(n,variante,voto=(u,est)=>{
- if(est.variante==='obra'){const w=est.albumes.findIndex(al=>al.entradas[0].uid!==u);return {w,i:0};}
+ if(OBRAS.includes(est.variante)){const w=est.albumes.findIndex(al=>al.entradas[0].uid!==u);return {w,i:0};}
  const al=est.albumes[est.a];const i=al.entradas.findIndex(e=>e.uid!==u&&!e.vacio);return {w:est.a,i};}){
  const p=sala(n,{variante});let est=reducir(p);
  assert.equal(est.etapa,'arranque');
@@ -33,7 +34,7 @@ function partida(n,variante,voto=(u,est)=>{
  while(est.fase==='jugando'&&vueltas++<500){
   if(est.etapa==='paso'){for(const u of [...est.debe])est=pon(p,entrega(est,u));continue;}
   if(est.etapa==='album'){
-   const espera=revelaAlbumGarabato(est.variante,est.variante==='obra'?est.albumes.length:est.pasos);
+   const espera=revelaAlbumGarabato(est.variante,OBRAS.includes(est.variante)?est.albumes.length:est.pasos);
    reloj=Math.max(reloj,est.desde+espera);
    for(const u of [...est.debe]){const o=voto(u,est,p);est=pon(p,{t:'corazon',uid:u,a:est.a,w:o.w,i:o.i,at:tic()});}
    continue;
@@ -70,13 +71,14 @@ test('Los tipos de paso de cada variante',()=>{
 
 test('Partidas enteras de todas las variantes',()=>{
  for(const v of Object.keys(GB_VARIANTES)){
+  if(v==='vivo')continue; // tiene su propia prueba
   for(const n of [3,4,7]){
    const {est}=partida(n,v);
    assert.equal(est.fase,'fin',v+' '+n);
    const total=Object.values(est.corazones).reduce((s,x)=>s+x,0);
-   assert.equal(total,n*(v==='obra'?1:n),'un ❤ por jugador y cuaderno en '+v);
+   assert.equal(total,n*(OBRAS.includes(v)?1:n),'un ❤ por jugador y cuaderno en '+v);
    for(const al of est.albumes){
-    assert.equal(al.entradas.length,v==='obra'?1:n);
+    assert.equal(al.entradas.length,OBRAS.includes(v)?1:n);
     if(['frase','memoria','obra'].includes(v))assert.ok(GB_FRASES.includes(al.frase));else assert.equal(al.frase,'');
    }
    assert.ok(est.ganador!==null);
@@ -190,6 +192,122 @@ test('Los dibujos van y vuelven por el código sin perder nada',()=>{
  // Un dibujo cargado cabe en la tinta
  const largo=[];for(let i=0;i<60;i++){const p=[];let x=400,y=300;for(let j=0;j<100;j++){x+=((i*7+j*13)%9)-4;y+=((i*5+j*11)%9)-4;p.push(x,y);}largo.push({h:'p',c:'#000000',w:4,p});}
  assert.ok(codificaTrazos(largo).length<GB_DIB_MAX/2);
+});
+
+test('Retratos: a cada uno le toca otro de la mesa, y a nadie dos veces',()=>{
+ for(const n of [3,6,12]){
+  const p=sala(n,{variante:'retratos'}),est=reducir(p);
+  assert.ok(est.albumes.every(al=>al.modelo!==al.uid));
+  assert.equal(new Set(est.albumes.map(al=>al.modelo)).size,n);
+ }
+});
+
+test('Mostrar todo ya: con más de la mitad se abre el voto',()=>{
+ const p=sala(3);let est=reducir(p);
+ est=pon(p,{t:'arranca',uid:'a',at:tic()});
+ while(est.etapa==='paso')for(const u of [...est.debe])est=pon(p,entrega(est,u));
+ est=pon(p,{t:'salta',uid:'a',a:0,at:tic(10)});
+ assert.ok(est.visto>reloj,'uno solo no basta');
+ est=pon(p,{t:'salta',uid:'b',a:0,at:tic(10)});
+ assert.equal(est.visto,reloj);
+ const i=est.albumes[0].entradas.findIndex(e=>e.uid==='b');
+ est=pon(p,{t:'corazon',uid:'a',a:0,w:0,i,at:tic(10)});
+ assert.equal(est.votos.a.i,i,'y ya se puede votar');
+});
+
+const acierta=(p,est,u,ms=1000)=>pon(p,{t:'prueba',uid:u,k:est.k,x:est.palabra.toUpperCase(),at:tic(ms)});
+test('En vivo: partidas enteras, cada uno dibuja sus vueltas',()=>{
+ for(const n of [3,4,7])for(const vueltas of [1,2,3]){
+  const p=sala(n,{variante:'vivo',vueltas});let est=reducir(p);
+  est=pon(p,{t:'arranca',uid:'a',at:tic()});
+  const dibujaron={};let g=0;
+  while(est.fase==='jugando'&&g++<200){
+   if(est.etapa==='elige'){dibujaron[est.dibuja]=(dibujaron[est.dibuja]||0)+1;est=pon(p,{t:'elige',uid:est.dibuja,k:est.k,o:g%3,at:tic()});continue;}
+   if(est.etapa==='vivo'){est=pon(p,{t:'tz',uid:est.dibuja,k:est.k,d:dibujo('a'),at:tic()});for(const u of [...est.debe])est=acierta(p,est,u);continue;}
+   assert.equal(est.etapa,'muestra');reloj=Math.max(reloj,est.plazo);est=pon(p,{t:'cierra',uid:'a',k:est.k,e:'muestra',at:tic()});
+  }
+  assert.equal(est.fase,'fin');
+  assert.equal(est.albumes.length,n*vueltas);
+  assert.ok(Object.values(dibujaron).every(x=>x===vueltas)&&Object.keys(dibujaron).length===n);
+  assert.ok(['puntos','empate'].includes(est.motivo));
+ }
+ assert.equal(vueltasGarabato({}),2);assert.equal(vueltasGarabato({vueltas:99}),2);
+});
+
+test('En vivo: puntos, intentos y lo que no vale',()=>{
+ const p=sala(4,{variante:'vivo',tiempo:60});let est=reducir(p);
+ est=pon(p,{t:'arranca',uid:'a',at:tic()});
+ const d=est.dibuja,otros=nombres.slice(0,4).filter(u=>u!==d);
+ est=pon(p,{t:'elige',uid:otros[0],k:0,o:0,at:tic()});assert.equal(est.etapa,'elige','solo elige quien dibuja');
+ est=pon(p,{t:'elige',uid:d,k:0,o:0,at:tic()});assert.equal(est.etapa,'vivo');
+ est=pon(p,{t:'tz',uid:otros[0],k:0,d:dibujo('a'),at:tic()});assert.equal(est.lotes.length,0,'nadie más dibuja');
+ est=pon(p,{t:'tz',uid:d,k:0,d:dibujo('a'),at:tic()});assert.equal(est.lotes.length,1);
+ est=pon(p,{t:'prueba',uid:d,k:0,x:est.palabra,at:tic()});assert.equal(est.orden.length,0,'quien dibuja no adivina');
+ est=pon(p,{t:'prueba',uid:otros[0],k:0,x:'zzzz',at:tic()});assert.equal(est.intentos.length,1);assert.ok(!est.intentos[0].ok);
+ est=acierta(p,est,otros[1]);est=acierta(p,est,otros[2],20000);
+ assert.ok(est.acerto[otros[1]]>est.acerto[otros[2]],'antes aciertas, más puntos');
+ const antes=est.acerto[otros[1]];est=acierta(p,est,otros[1]);assert.equal(est.acerto[otros[1]],antes,'se acierta una vez');
+ assert.ok(!est.intentos.some(i=>i.ok&&i.x),'la palabra acertada no se publica');
+ est=pon(p,{t:'cierra',uid:'a',k:0,e:'vivo',at:tic()});assert.equal(est.etapa,'vivo','antes del plazo no cierra');
+ reloj=est.plazo;est=pon(p,{t:'cierra',uid:'a',k:0,e:'vivo',at:tic()});assert.equal(est.etapa,'muestra');
+ assert.equal(est.puntos[otros[0]],0);
+ assert.equal(est.puntos[d],Math.round((est.puntos[otros[1]]+est.puntos[otros[2]])/3),'quien dibuja saca el promedio de la mesa');
+});
+
+test('En vivo: si se va quien dibuja, el turno se cierra y la partida sigue',()=>{
+ const p=sala(4,{variante:'vivo'});let est=reducir(p);
+ est=pon(p,{t:'arranca',uid:'a',at:tic()});
+ const d=est.dibuja;est=pon(p,{t:'abandona',uid:d});
+ assert.ok(est.completa);
+ const q=nombres.slice(0,4).find(u=>u!==d);
+ est=pon(p,{t:'cierra',uid:q,k:0,e:'elige',at:tic()});
+ assert.equal(est.etapa,'elige');assert.notEqual(est.dibuja,d);
+});
+
+test('Las palabras: únicas, se juzgan sin tildes y la pista no destapa todo',()=>{
+ const todas=[...GB_PALABRAS.facil,...GB_PALABRAS.medio,...GB_PALABRAS.dificil];
+ assert.equal(new Set(todas).size,todas.length);
+ for(const w of todas){
+  assert.equal(juzgaGarabato('  '+w.toUpperCase()+' ',w),2,w);
+  const letras=[...pistaGarabato(w,7,0)].length;assert.ok(letras>0);
+ }
+ assert.equal(juzgaGarabato('arbol','árbol'),2);
+ assert.equal(juzgaGarabato('elefnate','elefante'),1);
+ assert.equal(juzgaGarabato('perro','elefante'),0);
+ assert.equal(new Set(opcionesGarabato(5,3)).size,3);
+ assert.equal(new Set(coloresGarabato(5,1,2)).size,3);
+});
+
+test('Los lotes de En vivo reconstruyen el mismo dibujo, también al deshacer',()=>{
+ const t=[{h:'b',c:'#ff5d8f',w:6,p:[0,0,10,10]},{h:'n',c:'#000000',w:24,p:[100,100,120,140]},{h:'S',c:'#1e88e5',w:4,p:[50,50,200,150]}];
+ const uno=codificaTrazos([t[0],t[1]]),dos=codificaTrazos([t[2]]);
+ assert.equal(JSON.stringify(juntaLotes([{q:0,d:uno,s:0}])),JSON.stringify([t[0],t[1]]));
+ assert.equal(JSON.stringify(juntaLotes([{q:0,d:uno,s:0},{q:1,d:dos,s:0}])),JSON.stringify([t[0],t[2]]));
+});
+
+test('Los pinceles y las figuras nuevas también viajan',()=>{
+ const t=[...'mcabnytTsShH'].map((h,i)=>({h,c:'#0'+(i%10)+'22ff',w:5+i,p:[i,2,30+i,40]}));
+ assert.equal(JSON.stringify(decodificaTrazos(codificaTrazos(t))),JSON.stringify(t));
+});
+
+test('El GIF que se comparte es un GIF de verdad',()=>{
+ const g={};vm.createContext(g);
+ vm.runInContext(fs.readFileSync('src/juegos/garabato-gif.js','utf8').replace(/\bexport\s+/g,'')+';this.crearGif=crearGif;',g);
+ const px=new Uint8ClampedArray(8*6*4).fill(255),gif=g.crearGif(8,6);
+ gif.cuadro(px,100);px[0]=0;gif.cuadro(px,100);
+ const b=Buffer.from(gif.bytes());
+ assert.equal(b.subarray(0,6).toString('latin1'),'GIF89a');
+ assert.equal(b.readUInt16LE(6),8);assert.equal(b.readUInt16LE(8),6);
+ assert.equal(b[b.length-1],0x3b);
+});
+
+test('El nombre nuevo está en todo lo que se ve, y el id no cambió',()=>{
+ assert.equal(JUEGOS.garabato.nombre,'Dibuja Pro');
+ const main=fs.readFileSync('src/juegos-main.js','utf8');
+ assert.match(main,/id: "garabato"[^\n]*titulo: "Dibuja Pro"/);
+ const css=fs.readFileSync('../juegos.html','utf8'),js=['garabato','garabato-lienzo'].map(f=>fs.readFileSync('src/juegos/'+f+'.js','utf8')).join('');
+ for(const c of ['jg-gb-taller','jg-gb-lamina','jg-gb-herr','jg-gb-colores','jg-gb-mural','jg-gb-podio','jg-gb-lado','jg-gb-tira'])
+  assert.ok(js.includes(c)&&css.includes('.'+c+'{'),c+' tiene su estilo en juegos.html');
 });
 
 test('Las opciones de la sala no se llaman modo y las reglas conocen el juego',()=>{

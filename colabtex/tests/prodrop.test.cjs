@@ -616,11 +616,6 @@ test('cartas especiales por tiempo limitado: Mbappé (92), Kane (94) y Cristiano
  assert.deepEqual(PM.poolDe('g-N0',hasta).map(l=>l.length),[217,87,41,23]);
  assert.deepEqual(PM.poolDe('g-N0',hasta).peso,[217,87,41,21+6],'pesan el triple');
  assert.deepEqual(PM.poolDe('g-N0',hasta-1).map(l=>l.length),[105,58,23,17],'los de antes siguen viendo solo las de antes');
- // las medias del banner de la página de Juegos son estas
- const arte=fs.readFileSync(path.join(__dirname,'..','src/juegos/novedades-arte.js'),'utf8');
- const cartas=[...arte.matchAll(/img: "([^"]+)", nombre: "[^"]+", media: (\d+)/g)];
- assert.equal(cartas.length,14,'las tres especiales y las once FW11 del banner');
- for(const [,img,media] of cartas){const c=PM.CARDS.find(x=>x.img==='cards/'+img+'.webp');assert.ok(c,'el banner nombra '+img+', que no está');assert.equal(c.media,+media,'el banner muestra la media de verdad: '+img);}
 });
 
 

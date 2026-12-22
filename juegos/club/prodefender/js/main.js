@@ -49,13 +49,17 @@
   const DTYPE = { phys: 'Físico', explosive: 'Explosivo', ice: 'Hielo', elec: 'Eléctrico', fire: 'Fuego', arcane: 'Arcano', poison: 'Ácido', steam: 'Vapor' };
   // las propias del reino, más las tres de la versión 7 donde se venden (`nueva7`)
   // y, desde la versión 8, las de la cuarta era (reinos 16–20) que vende un reino que no es el suyo (Tiempo)
-  const realmTowers = li => PD.towersFor(li).filter(id => (PD.TOWERS[id].realm === li || PD.TOWERS[id].nueva7 || (PD.LEVELS[li].era === 4 && PD.TOWERS[id].realm >= 15)) && !PD.TOWERS[id].hero);
+  const realmTowers = li => PD.LEVELS[li].era === 5 ? PD.towersFor(li).filter(id => PD.TOWERS[id].realm === li) : PD.towersFor(li).filter(id => (PD.TOWERS[id].realm === li || PD.TOWERS[id].nueva7 || (PD.LEVELS[li].era === 4 && PD.TOWERS[id].realm >= 15)) && !PD.TOWERS[id].hero);
   // La tienda: las torres (con las teclas de HOTKEYS) y, aparte, el héroe del reino (tecla H).
   const PINCHOS = '@pinchos';   // en ui.placing: tirar pinchos en vez de colocar una torre
   const PODER = '@poder';       // en ui.placing: apuntar el Poder del Reino (tercera era)
   const HEROE = '@heroe';       // en la tienda: elegir héroe (los diez de la tercera era, los cinco de la cuarta)
   // cuántos héroes se eligen en un reino, en palabras («diez», «cinco»)
-  const cuantosHeroes = li => { const n = PD.heroesOf(li).length; return n === 10 ? 'diez' : n === 5 ? 'cinco' : String(n); };
+  const cuantosHeroes = li => { const n = PD.heroesOf(li).length; return n === 15 ? 'quince' : n === 10 ? 'diez' : n === 5 ? 'cinco' : String(n); };
+  // Los mundos de la quinta era (`pide`) no siguen la fila: piden solo la ronda 50 de un reino
+  // (el Prado) y ninguno abre al siguiente. FILA: cuántos reinos hay en la fila.
+  const FILA = PD.LEVELS.filter(L => L.pide === undefined).length;
+  const bloqueado = li => PD.LEVELS[li].pide !== undefined ? (save.best[PD.LEVELS[li].pide] || 0) < PD.UNLOCK_ROUND : li > save.unlocked;
   // en partida, las de la versión con que se juega (una partida de la 5 guarda sus torres)
   const shopTowers = (li, ve) => PD.towersFor(li, ve).filter(id => !PD.TOWERS[id].hero);
   const abCd = t => t.s.abCd || PD.ABILITIES[t.s.ability].cd;
@@ -238,8 +242,16 @@
   function buildLevels() {
     const grid = $('#level-grid');
     grid.innerHTML = '';
-    PD.LEVELS.forEach((L, li) => {
-      const prueba = enPrueba(li);
+    // los mundos vivos van primero para quien ya puede jugarlos; al final, para quien empieza
+    const orden = PD.LEVELS.map((L, li) => li), cinco = orden.slice(FILA);
+    if (cinco.length && !bloqueado(cinco[0])) orden.unshift(...orden.splice(FILA));
+    orden.forEach(li => {
+      const L = PD.nivel(li, PD.MOTOR_VE), prueba = enPrueba(li);   // los números de hoy (vidas, flotas…), no los del estreno
+      if (li === FILA) {
+        const quedan = cinco.filter(enPrueba).length;
+        grid.appendChild(el(`<div class="lvl-sep era3 era5"><b>Quinta Era · Los Mundos Vivos</b> · mapas que se mueven y que <b>tocas mientras juegas</b>: un tren, calles que cambian, carruseles, estaciones y bloques sorpresa. ${quedan ? '<b>Un mundo nuevo cada semana</b>' + (admin ? ' · los que aún no abren, solo para administradores' : '') : 'Cinco mundos con jefe, defensa y atacantes propios'} · basta la ronda ${PD.UNLOCK_ROUND} de ${PD.LEVELS[L.pide].name} · ${MONEDA} 100 por ronda</div>`));
+      }
+      if (li === 0 && orden[0] !== 0) grid.appendChild(el('<div class="lvl-sep"><b>Primera Era</b> · los cinco reinos del comienzo</div>'));
       if (li === PUB) {
         const quedan = PD.LEVELS.filter((L, i) => enPrueba(i) && !L.era).length;
         grid.appendChild(el(`<div class="lvl-sep"><b>Segunda Era</b> · ${quedan ? 'un reino nuevo cada día; cada uno se desbloquea llegando a la ronda ' + PD.UNLOCK_ROUND + ' del anterior: ' + MONEDA + ' 100 por ronda en cada uno' + (admin ? ' · los que aún no abren, solo para administradores y sin récords' : '') : 'cinco reinos más, con jefes, defensas y héroes nuevos: ' + MONEDA + ' 100 por ronda en cada uno'}</div>`));
@@ -254,19 +266,19 @@
       }
       // todos los reinos piden la ronda 50 del anterior (los de la segunda y la tercera era
       // también: antes bastaba con que llegara su día)
-      const locked = prueba ? !admin : li > save.unlocked;
+      const locked = prueba ? !admin : bloqueado(li);
       const best = prueba ? 0 : save.best[li] || 0;
       const run = save.runs[li];
       const clasicas = PD.towersFor(li).filter(id => !PD.TOWERS[id].hero && PD.TOWERS[id].realm === undefined).length;
       const card = el(`<div class="lvl-card ${locked ? 'locked' : ''} ${prueba ? 'pronto' : ''}">
         <canvas width="500" height="320"></canvas>
         ${prueba && locked ? `<div class="lock"><div class="padlock">⏳</div>PRÓXIMAMENTE<br><small>Se abre ${cuandoAbre(li)}</small></div>`
-          : locked ? `<div class="lock"><div class="padlock">🔒</div>Completa la ronda ${PD.UNLOCK_ROUND} de<br>${PD.LEVELS[li - 1].name}</div>` : ''}
-        ${prueba && !locked ? `<div class="lc-prueba">EN PRUEBAS · solo admins · se abre ${cuandoAbre(li)}</div>` : segunda(li) && L.abre === PD.diaChile() ? '<div class="lc-prueba">¡NUEVO HOY!</div>' : ''}
+          : locked ? `<div class="lock"><div class="padlock">🔒</div>Completa la ronda ${PD.UNLOCK_ROUND} de<br>${PD.LEVELS[L.pide !== undefined ? L.pide : li - 1].name}</div>` : ''}
+        ${prueba && !locked ? `<div class="lc-prueba">EN PRUEBAS · solo admins · se abre ${cuandoAbre(li)}</div>` : segunda(li) && L.abre === PD.diaChile() ? '<div class="lc-prueba">¡NUEVO HOY!</div>' : L.era === 5 && (Date.parse(PD.diaChile()) - Date.parse(L.abre)) / 864e5 < 7 ? '<div class="lc-prueba">¡NUEVO ESTA SEMANA!</div>' : ''}
         <div class="lc-body">
           <h3><span class="num">${li + 1}</span>${L.name}</h3>
           <p>${L.subtitle}</p>
-          ${L.era >= 3 ? `<div class="lc-new">${L.era === 4 ? realmTowers(li).map(id => `<span title="${PD.TOWERS[id].desc}"><canvas width="44" height="44" data-t="${id}"></canvas>${PD.TOWERS[id].name}</span>`).join('') : ''}${L.ley ? `<span class="ley" title="${PD.LEYES[L.ley].desc}">${PD.LEYES[L.ley].icon} ${PD.LEYES[L.ley].name} · ${PD.LEYES[L.ley].meta}</span>` : ''}${L.poder ? `<span class="poder" title="${PD.PODERES[L.poder].desc}">${PD.PODERES[L.poder].icon} ${PD.PODERES[L.poder].name}</span>` : ''}<span class="hero" title="Elige uno de los ${cuantosHeroes(li)} héroes (uno por partida).">♛ Héroe a elección${L.era === 4 ? ' (5 nuevos)' : ''}</span>${(N => `${N.pactoPrecio ? `<span title="Cada pacto aceptado da +${Math.round(N.pactoPrecio * 100)}% de vida a los enemigos, y se suma.">⚖ Pactos con precio</span>` : ''}${N.vidaTarde ? `<span title="Desde la ronda ${N.vidaTarde.desde} los enemigos se endurecen hasta tener x${N.vidaTarde.x} de vida en la ${N.vidaTarde.hasta}. Guardar oro no basta: hay que construir para el final.">💀 x${N.vidaTarde.x} de vida al final</span>` : ''}`)(PD.nivel(li, PD.MOTOR_VE))}<span title="${L.eventos.map(id => PD.EVENTOS[id].name).join(' · ')}">${L.eventos.map(id => PD.EVENTOS[id].icon).join(' ')} Eventos</span>${L.eventosTarde ? `<span class="ley" title="Desde la ronda 60: ${L.eventosTarde.map(id => PD.EVENTOS[id].name).join(' · ')}">${L.eventosTarde.map(id => PD.EVENTOS[id].icon).join(' ')} Eventos de titanes (R60+)</span>` : ''}${L.flota ? `<span class="ley" title="Desde la ronda ${L.flota.desde}, cada ronda que no es de jefe trae una FLOTA de los grandes más altos de la escalera, cada vez más grande (hasta ${L.flota.max}). Pagan un cuarto del oro.">🛸 Flotas de grandes (R${L.flota.desde}+)</span>` : ''}</div>`
+          ${L.era >= 3 ? `<div class="lc-new">${L.mundo ? `<span class="ley" title="${PD.MUNDOS[L.mundo].desc}">${PD.MUNDOS[L.mundo].icon} ${PD.MUNDOS[L.mundo].name} · 👆 ${PD.MUNDOS[L.mundo].toque}</span>` : ''}${L.era >= 4 ? realmTowers(li).map(id => `<span title="${PD.TOWERS[id].desc}"><canvas width="44" height="44" data-t="${id}"></canvas>${PD.TOWERS[id].name}</span>`).join('') : ''}${L.ley ? `<span class="ley" title="${PD.LEYES[L.ley].desc}">${PD.LEYES[L.ley].icon} ${PD.LEYES[L.ley].name} · ${PD.LEYES[L.ley].meta}</span>` : ''}${L.poder ? `<span class="poder" title="${PD.PODERES[L.poder].desc}">${PD.PODERES[L.poder].icon} ${PD.PODERES[L.poder].name}</span>` : ''}<span class="hero" title="Elige uno de los ${cuantosHeroes(li)} héroes (uno por partida).">♛ Héroe a elección${L.era === 4 ? ' (5 nuevos)' : ''}</span>${(N => `${N.pactoPrecio ? `<span title="Cada pacto aceptado da +${Math.round(N.pactoPrecio * 100)}% de vida a los enemigos, y se suma.">⚖ Pactos con precio</span>` : ''}${N.vidaTarde ? `<span title="Desde la ronda ${N.vidaTarde.desde} los enemigos se endurecen hasta tener x${N.vidaTarde.x} de vida en la ${N.vidaTarde.hasta}. Guardar oro no basta: hay que construir para el final.">💀 x${String(N.vidaTarde.x).replace('.', ',')} de vida al final</span>` : ''}`)(PD.nivel(li, PD.MOTOR_VE))}<span title="${L.eventos.map(id => PD.EVENTOS[id].name).join(' · ')}">${L.eventos.map(id => PD.EVENTOS[id].icon).join(' ')} Eventos</span>${L.eventosTarde ? `<span class="ley" title="Desde la ronda 60: ${L.eventosTarde.map(id => PD.EVENTOS[id].name).join(' · ')}">${L.eventosTarde.map(id => PD.EVENTOS[id].icon).join(' ')} Eventos de titanes (R60+)</span>` : ''}${L.flota ? `<span class="ley" title="Desde la ronda ${L.flota.desde}, cada ronda que no es de jefe trae una FLOTA de los grandes más altos de la escalera, cada vez más grande (hasta ${L.flota.max}). Pagan un cuarto del oro.">🛸 Flotas de grandes (R${L.flota.desde}+)</span>` : ''}</div>`
             : `<div class="lc-new">${realmTowers(li).concat(PD.heroOf(li) ? [PD.heroOf(li)] : []).map(id => `<span class="${PD.TOWERS[id].hero ? 'hero' : ''}" title="${PD.TOWERS[id].desc}"><canvas width="44" height="44" data-t="${id}"></canvas>${PD.TOWERS[id].hero ? '♛ ' : ''}${PD.TOWERS[id].name}</span>`).join('')}</div>`}
           ${(T => T ? `<div class="lc-menos" title="${PD.TOWER_ORDER.filter(id => !PD.TOWERS[id].hero && PD.TOWERS[id].realm === undefined && T.indexOf(id) < 0).map(id => PD.TOWERS[id].name).join(', ')}">Solo ${clasicas} de las 12 defensas clásicas y ${T.filter(id => PD.TOWERS[id].realm !== undefined && (L.era >= 3 || PD.TOWERS[id].realm < PUB)).length} de las ${PD.TOWER_ORDER.filter(id => !PD.TOWERS[id].hero && PD.TOWERS[id].realm !== undefined && PD.TOWERS[id].realm <= (L.era >= 3 ? li : PUB - 1)).length} de reino</div>` : '')(PD.nivel(li, PD.MOTOR_VE).torres)}
           <div class="meta">
@@ -386,6 +398,10 @@
     if (d.sinTiempo) b.push(['Fuera del tiempo', 'b-res']);
     if (d.rebobina) b.push(['Rebobina', 'b-special']);
     if (d.paradoja) b.push(['Paradoja', 'b-special']);
+    // los de la quinta era
+    for (const [k, txt, cls] of [['mordidas', 'Corre al morderlo'], ['regalo', 'Suelta regalos'], ['guardia', 'En guardia', 'b-armor'], ['carbon', 'Tira carbón'], ['racha', 'Toma vuelo'], ['pinta', 'Pinta torres'],
+      ['sonido', 'Borra proyectiles', 'b-res'], ['cuenta', 'Cuenta atrás'], ['funde', 'Se pega con otros'], ['giro', 'Escudo giratorio', 'b-armor'], ['charco', 'Charco que cura'], ['pisos', 'Tres pisos', 'b-res'], ['muda', 'Se transforma'],
+      ['bola', 'Se hace bola', 'b-armor'], ['crece', 'Crece'], ['ciclo4', 'Cuatro estaciones'], ['pocos', 'Acelera si quedan pocos'], ['glitch', 'Da saltos'], ['come', 'Come y crece'], ['fases', 'Tres fases']]) if (d[k]) b.push([txt, cls || 'b-special']);
     if (d.resist) for (const k in d.resist) {
       const v = d.resist[k];
       b.push([(v === 0 ? 'Inmune ' : v < 1 ? 'Resiste ' : 'Débil ') + (DTYPE[k] || k).toLowerCase(), v > 1 ? 'b-special' : 'b-res']);
@@ -396,13 +412,17 @@
     const box = $('#alm-content');
     box.innerHTML = '';
     if (tab === 'caos') {
-      // la tercera era: pactos, eventos y poderes de cada reino
+      // de la tercera era en adelante: pactos, eventos y poderes de cada reino
       const era3 = PD.LEVELS.map((L, li) => [L, li]).filter(([L]) => L.era >= 3);
+      box.appendChild(el('<div class="alm-sec">👆 Los Mundos Vivos</div>'));
+      box.appendChild(el('<p class="alm-nota">En la Quinta Era el mapa se mueve y se TOCA: en cada mundo hay algo que puedes usar con un clic (o con el dedo) mientras dura la ronda.</p>'));
+      for (const [L] of era3) { const U = PD.MUNDOS[L.mundo]; if (U) box.appendChild(el(`<div class="alm-card"><div class="alm-head"><span class="alm-ico">${U.icon}</span><div><h4>${U.name}</h4><div class="sub">${L.name} · ${U.toque}</div></div></div><p>${U.desc}</p></div>`)); }
+      for (const E of PD.ESTACIONES) box.appendChild(el(`<div class="alm-card"><div class="alm-head"><span class="alm-ico">${E.icon}</span><div><h4>${E.name}</h4><div class="sub">Valle de las Cuatro Estaciones</div></div></div><p>${E.desc}</p></div>`));
       box.appendChild(el('<div class="alm-sec">⚖ Leyes de los reinos</div>'));
       box.appendChild(el('<p class="alm-nota">Cada reino de la Tercera Era tiene su propia ley, que dura toda la partida y decide la forma de ganarlo: lo que funciona en uno no sirve en otro.</p>'));
       for (const [L] of era3) { const Y = PD.LEYES[L.ley]; if (Y) box.appendChild(el(`<div class="alm-card"><div class="alm-head"><span class="alm-ico">${Y.icon}</span><div><h4>${Y.name}</h4><div class="sub">${L.name} · ${Y.meta}</div></div></div><p>${Y.desc}</p></div>`)); }
       box.appendChild(el('<div class="alm-sec">📜 Pactos</div>'));
-      box.appendChild(el('<p class="alm-nota">En la Tercera Era, antes de la primera ronda y cada diez rondas se ofrecen tres de estos pactos: tomas uno (o ninguno) y su ventaja y su carga duran toda la partida. No se repiten. Desde el Jardín de Esporas, además, cada pacto aceptado da +12% de vida a los enemigos (se suma): elige pocos y bien.</p>'));
+      box.appendChild(el('<p class="alm-nota">En la Tercera Era, antes de la primera ronda y cada diez rondas se ofrecen tres de estos pactos: tomas uno (o ninguno) y su ventaja y su carga duran toda la partida. No se repiten. Desde el Jardín de Esporas, además, cada pacto aceptado da +12% de vida a los enemigos (en los Mundos Vivos, entre +6% y +8%), y se suma: elige pocos y bien.</p>'));
       for (const P of PD.PACTOS) box.appendChild(el(`<div class="alm-card"><div class="alm-head"><span class="alm-ico">${P.icon}</span><div><h4>${P.name}</h4><div class="sub" style="color:#7affb0">✔ ${P.bueno}</div><div class="sub" style="color:#ff8a8a">✘ ${P.malo}</div></div></div></div>`));
       box.appendChild(el('<div class="alm-sec">⚡ Eventos</div>'));
       box.appendChild(el('<p class="alm-nota">Una ronda de cada cinco (la 8, la 13, … la 98) trae un evento. En la Cuarta Era, desde la ronda 60 llegan los <b>eventos de titanes</b> (los marcados con ★), en las rondas que acaban en 2, 5 y 8. La vista previa lo anuncia antes, para que prepares la defensa.</p>'));
@@ -481,7 +501,12 @@
       ['Reino 18 · Biblioteca Infinita', ['libro', 'pagina', 'origami', 'erudito'], 17],
       ['Reino 19 · Cinturón Estelar', ['marciano', 'ovni', 'meteorito'], 18],
       ['Reino 20 · El Corazón del Tiempo', ['cuerda', 'ecoTiempo', 'guardianReloj'], 19],
-      ['Jefes de la Cuarta Era', ['emperadorDragon', 'reyCirco', 'codice', 'vortex', 'aion'], 19]
+      ['Jefes de la Cuarta Era', ['emperadorDragon', 'reyCirco', 'codice', 'vortex', 'aion'], 19],
+      ['Mundo 21 · Expreso de Navidad', ['galleta', 'duendeRegalo', 'cascanueces', 'krampus'], 20],
+      ['Mundo 22 · Ciudad Neón', ['patineta', 'grafitero', 'altavoz', 'djMedianoche'], 21],
+      ['Mundo 23 · Reino de Caramelo', ['gomita', 'piruleta', 'chocolatin', 'majestadPastel'], 22],
+      ['Mundo 24 · Valle de las Cuatro Estaciones', ['oruga', 'mariposa', 'erizo', 'munecoNieve', 'ciervoEterno'], 23],
+      ['Mundo 25 · El Cartucho Perdido', ['invasor', 'fantasmin', 'serpiente', 'jefeFinal'], 24]
     ];
     for (const [title, ids, li] of sections) {
       box.appendChild(el(`<div class="alm-sec">${title}${li !== undefined && enPrueba(li) ? ' · próximamente' : ''}</div>`));
@@ -540,10 +565,11 @@
       for (const id of realmTowers(li)) { const d = PD.TOWERS[id]; toast(`<b>Nueva defensa: ${d.name}</b>${d.desc}`, 'special', { tower: id }, 8000); }
       const hid = PD.heroOf(li);
       if (hid) toast(`<b>♛ Héroe del reino: ${PD.TOWERS[hid].name}</b>Uno por partida y muy caro, pero único. Está arriba en la tienda (tecla H).`, 'special', { tower: hid }, 8000);
+      if (game.era5) { const U = PD.MUNDOS[game.L.mundo]; toast(`<b>${U.icon} ${U.name}</b>${movil.on ? U.toque + ' mientras juegas. El detalle está en el Almanaque.' : U.desc}`, 'boss', null, movil.on ? 7000 : 12000); }
       if (game.era3) {
         const Y = PD.LEYES[game.L.ley];
         if (Y) toast(`<b>${Y.icon} ${Y.name}</b>${Y.desc}`, 'boss', null, 11000);
-        toast(`<b>♛ Héroe a elección</b>En este reino puedes llamar a cualquiera de los ${cuantosHeroes(li)} héroes${game.era4 ? ' de la Cuarta Era' : ''} (uno por partida). Arriba en la tienda o con la tecla H.`, 'special', null, 8000);
+        toast(`<b>♛ Héroe a elección</b>En este reino puedes llamar a cualquiera de los ${cuantosHeroes(li)} héroes${game.L.era === 4 ? ' de la Cuarta Era' : ''} (uno por partida). Arriba en la tienda o con la tecla H.`, 'special', null, 8000);
         if (game.L.eventosTarde) toast(`<b>🗿 Eventos de titanes</b>Desde la ronda 60 los eventos son más duros y más seguidos: ${game.L.eventosTarde.map(id => PD.EVENTOS[id].icon + ' ' + PD.EVENTOS[id].name).join(', ')}.`, 'boss', null, 9000);
         const P = PD.PODERES[game.L.poder];
         if (P) toast(`<b>${P.icon} Poder del Reino: ${P.name}</b>${P.desc} Se carga eliminando enemigos; lánzalo con el botón de abajo a la izquierda o la tecla V.`, 'special', null, 9000);
@@ -638,9 +664,9 @@
     const hid = PD.heroOf(game.li);
     if (!hid && PD.heroesOf(game.li, game.ve).length > 1) {
       const it = el(`<div class="shop-item hero" data-id="${HEROE}"><span class="nw">♛ HÉROE</span><span class="hk">H</span><canvas width="108" height="108"></canvas><div class="nm">A elección</div><div class="ct">Elegir</div></div>`);
-      towerIcon(it.querySelector('canvas'), game.towers.find(t => t.def.hero) ? game.towers.find(t => t.def.hero).type : game.era4 ? 'heroetiempo' : 'heroeeclipse', [0, 0]);
+      towerIcon(it.querySelector('canvas'), game.towers.find(t => t.def.hero) ? game.towers.find(t => t.def.hero).type : game.L.era === 4 ? 'heroetiempo' : 'heroeeclipse', [0, 0]);
       it.addEventListener('click', eligeHeroe);
-      it.addEventListener('mousemove', ev => showTip(`<b>♛ Héroe a elección</b>En este reino puedes llamar a cualquiera de los ${cuantosHeroes(game.li)} héroes${game.era4 ? ' de la Cuarta Era' : ''}, uno por partida.<br><span class="tc">Tecla H.</span>`, ev.clientX, ev.clientY));
+      it.addEventListener('mousemove', ev => showTip(`<b>♛ Héroe a elección</b>En este reino puedes llamar a cualquiera de los ${cuantosHeroes(game.li)} héroes${game.L.era === 4 ? ' de la Cuarta Era' : ''}, uno por partida.<br><span class="tc">Tecla H.</span>`, ev.clientX, ev.clientY));
       it.addEventListener('mouseleave', hideTip);
       shop.appendChild(it);
     }
@@ -875,6 +901,11 @@
     if (k === 'mortar') rows.push(['Radio', `<b>${Math.round(s.radius)}</b>`]);
     if (k === 'mines') rows.push(['Máx. minas', `<b>${s.maxMines}</b>`]);
     if (k === 'gravity') rows.push(['Retroceso', `<b>${s.pull}</b>`]);
+    if (k === 'nieve') { rows.push(['Bolas', `<b>${s.balls} · crecen x${n1(1 + s.crece)}</b>`]); rows.push(['Frena', `<b>${Math.round(s.slow * 100)}%</b>`]); if (s.fin) rows.push(['Estallido', `<b>${n1(s.fin)}</b>`]); }
+    if (k === 'fuegos') { rows.push(['Cohetes', `<b>${s.cohetes || 1} · radio ${Math.round(s.radius)}</b>`]); rows.push(['Chispas', `<b>${s.chispas} × ${n1(s.chispaDmg)}</b>`]); }
+    if (k === 'chicle') { rows.push(['Pega a', `<b>${s.enlaza} · ${n1(s.hiloDur)} s</b>`]); rows.push(['Reparte', `<b>${Math.round(s.reparte * 100)}% del daño</b>`]); if (s.pop) rows.push(['Reventón', `<b>${n1(s.pop)}</b>`]); }
+    if (k === 'estacion' && game.mu && game.mu.est !== undefined) { const E = PD.ESTACIONES[game.mu.est]; rows.push(['Estación', `<b>${s.todas ? '🌸☀🍂❄ Las cuatro' : E.icon + ' ' + E.name}</b>`]); if (s.count > 1) rows.push(['Disparos', `<b>${s.count}</b>`]); }
+    if (k === 'arcade') { rows.push(['Combo', `<b>x${t.combo || 0} (máx. ${s.comboMax})</b>`]); rows.push(['Por acierto', `<b>+${Math.round(s.comboPaso * 100)}% daño</b>`]); }
     if (k === 'pulse' || k === 'gravity' || k === 'blades' || k === 'saw') rows.push(['Camuflados', '<b class="yes">Área</b>']);
     else if (k !== 'mines') rows.push(['Camuflados', yn(s.camo)]);
     rows.push(['Voladores', yn(!s.noFlying)]);
@@ -996,6 +1027,7 @@
     if (pv.special) box.appendChild(el(`<span class="sp">★ ${pv.special.name}</span>`));
     if (pv.evento) { const E = PD.EVENTOS[pv.evento]; box.appendChild(el(`<span class="ev" title="${E.desc}">${E.icon} ${E.name}</span>`)); }
     if (pv.flota) box.appendChild(el(`<span class="bs" title="Una flota de ${pv.flota.n} ${PD.ENEMIES[pv.flota.type].name}: pagan un cuarto del oro.">🛸 Flota ×${pv.flota.n}</span>`));
+    if (game.L.mundo === 'estaciones') { const E = PD.ESTACIONES[PD.estacionDe(r)]; box.appendChild(el(`<span class="ev" title="${E.name}: ${E.desc}">${E.icon} ${E.name}</span>`)); }
     if (game.pactoPendiente()) box.appendChild(el('<span class="ev">📜 Pacto</span>'));
     for (const [id, n] of pv.list.slice(0, 7)) {
       const chip = el(`<span class="pv" title="${PD.ENEMIES[id].name}"><canvas width="48" height="48"></canvas>×${n}</span>`);
@@ -1119,6 +1151,13 @@
         case 'granFuncion': toast('<b>¡La Gran Función!</b>Carcajada es invulnerable unos segundos y saltan payasos a escena.', 'boss', { enemy: ev.enemy.type }, 3500); break;
         case 'capitulo': toast(`<b>Capítulo ${ev.n}</b>El Códice escribe: todos los enemigos ganan un escudo.`, 'boss', { enemy: ev.enemy.type }, 3000); break;
         case 'rebobina': toast('<b>¡Aion rebobina!</b>Vuelve a la vida que tenía hace 6 segundos. Bájale mucho de golpe.', 'boss', { enemy: ev.enemy.type }, 3000); break;
+        // los mundos vivos (quinta era)
+        case 'estacion': { const E = PD.ESTACIONES[ev.id]; toast(`<b>${E.icon} Llegó ${ev.id === 0 ? 'la primavera' : ev.id === 1 ? 'el verano' : ev.id === 2 ? 'el otoño' : 'el invierno'}</b>${E.desc}`, 'special', null, 5000); break; }
+        case 'cuentaVa': toast('<b>¡10, 9, 8…! La cuenta atrás</b>Llena la barra verde (3% de la vida del DJ) antes de que llegue a cero o se curará.', 'boss', { enemy: ev.enemy.type }, 4500); break;
+        case 'cuenta': toast(ev.ok ? '<b>¡Le cortaste la música!</b>El DJ queda aturdido: aprovecha.' : '<b>¡Feliz Año Nuevo!</b>El DJ se cura y todos corren más.', ev.ok ? 'good' : 'boss', { enemy: ev.enemy.type }, 3200); break;
+        case 'piso': toast(`<b>¡Cae un piso del pastel!</b>El que queda resiste ${['lo físico y lo explosivo', 'el arcano y la electricidad', 'el fuego, el hielo, el ácido y el vapor'][ev.enemy.piso] || 'otra familia de daño'} y va más rápido.`, 'boss', { enemy: ev.enemy.type }, 4000); break;
+        case 'forma4': { const E = PD.ESTACIONES[ev.enemy.forma4]; toast(`<b>${E.icon} El Ciervo cambia a ${E.name.toLowerCase()}</b>${['Se cura de a poco: pégale fuerte.', 'Quema una torre y la apaga.', 'Galopa mucho más rápido.', 'Se cubre de hielo: blindaje 9.'][ev.enemy.forma4]}`, 'boss', { enemy: ev.enemy.type }, 3000); break; }
+        case 'fase': toast(`<b>JEFE FINAL · FASE ${ev.n}</b>${ev.n === 2 ? 'Dispara píxeles que apagan tus torres.' : 'Ahora además da saltos hacia delante.'}`, 'boss', { enemy: ev.enemy.type }, 3500); break;
         case 'vendaval': toast('<b>¡Vendaval!</b>El alcance de tus torres baja un 35% unos segundos (salvo las que protege un Pararrayos).', 'boss', null, 2600); break;
         case 'ability': {
           const A = PD.ABILITIES[ev.id];
@@ -1140,7 +1179,7 @@
           toast(`<b>Ronda ${ev.round} superada</b>+${fmt(ev.bonus)} oro${ev.farm ? ` · cosecha +${fmt(ev.farm)}` : ''}`, 'good', null, 2600);
           const li = game.li, prueba = enPrueba(li);
           if (!prueba) save.best[li] = Math.max(save.best[li] || 0, ev.round);
-          if (ev.round >= PD.UNLOCK_ROUND && li < PD.LEVELS.length - 1 && !prueba) save.unlocked = Math.max(save.unlocked, li + 1);
+          if (ev.round >= PD.UNLOCK_ROUND && li < FILA - 1 && !prueba) save.unlocked = Math.max(save.unlocked, li + 1);
           if (!prueba) anota(li, ev.round);   // los reinos en pruebas no guardan récords
           if (game.won) { delete save.runs[li]; if (!prueba) save.won[li] = true; writeSave(); }
           else guardaPartida();
@@ -1154,11 +1193,12 @@
           const li = game.li;
           ui.autoT = -1;
           sfx('unlock');
-          if (li < PD.LEVELS.length - 1 && !enPrueba(li)) {
+          if (li < FILA - 1 && !enPrueba(li)) {
             ui.paused = true;
+            const vivos = PD.LEVELS.filter((L, i) => L.pide === li && !enPrueba(i)).map(L => L.name);   // los mundos que abre este reino
             const nt = realmTowers(li + 1).map(id => PD.TOWERS[id].name).join(' y ');
             const sig = PD.LEVELS[li + 1].name;
-            modal(`<div class="big-ico">🔓</div><h2>¡Reino desbloqueado!</h2><p>Has resistido ${PD.UNLOCK_ROUND} rondas en <b>${game.L.name}</b>.<br>${enPrueba(li + 1) ? `Podrás jugar <b>${sig}</b> cuando se abra, ${cuandoAbre(li + 1)}` : `Ya puedes jugar <b>${sig}</b>`}${nt ? `, con dos defensas nuevas: <b>${nt}</b>` : ''}.</p><p style="font-size:13px;color:var(--muted)">Sigue hasta la ronda 100 para conseguir el trofeo de este reino.</p>`, [
+            modal(`<div class="big-ico">🔓</div><h2>¡Reino desbloqueado!</h2><p>Has resistido ${PD.UNLOCK_ROUND} rondas en <b>${game.L.name}</b>.<br>${enPrueba(li + 1) ? `Podrás jugar <b>${sig}</b> cuando se abra, ${cuandoAbre(li + 1)}` : `Ya puedes jugar <b>${sig}</b>`}${nt ? `, con dos defensas nuevas: <b>${nt}</b>` : ''}.</p>${vivos.length ? `<p>✨ También se ${vivos.length > 1 ? 'abrieron' : 'abrió'} en <b>Los Mundos Vivos</b>: <b>${vivos.join(', ')}</b>.</p>` : ''}<p style="font-size:13px;color:var(--muted)">Sigue hasta la ronda 100 para conseguir el trofeo de este reino.</p>`, [
               { label: 'Seguir hasta la ronda 100', cls: 'go', fn: () => { ui.paused = false; } },
               { label: `Ir a ${PD.LEVELS[li + 1].name}`, cls: 'gold', fn: () => { exitGame(); } }
             ]);
@@ -1170,9 +1210,10 @@
           sfx('victory');
           const li = game.li;
           const hasta = n => PD.LEVELS.slice(0, n).every((L, i) => save.won[i]);
-          const all = hasta(PD.LEVELS.length) ? 'veinte' : li < PUB && hasta(PUB) ? 'cinco' : '';
-          modal(`<div class="big-ico">🏆</div><h2>¡Victoria!</h2><p>Has completado las 100 rondas de <b>${game.L.name}</b>.<br>Eliminados: ${fmt(game.stats.kills)} · Vidas restantes: ${fmt(game.lives)}</p>${all ? `<p><b>¡Has conquistado los ${all} reinos! Eres un verdadero PRO DEFENDER.</b></p>` : ''}`, [
-            ...(li < PD.LEVELS.length - 1 && puedeJugar(li + 1) && save.unlocked > li ? [{ label: `Jugar ${PD.LEVELS[li + 1].name}`, cls: 'gold', fn: () => { game = null; rec = null; startGame(li + 1, save.runs[li + 1] || null); } }] : []),
+          const vivos = PD.LEVELS.every((L, i) => i < FILA || save.won[i]);
+          const all = li >= FILA ? (vivos ? 'cinco Mundos Vivos' : '') : hasta(FILA) ? 'veinte reinos' : li < PUB && hasta(PUB) ? 'cinco reinos' : '';
+          modal(`<div class="big-ico">🏆</div><h2>¡Victoria!</h2><p>Has completado las 100 rondas de <b>${game.L.name}</b>.<br>Eliminados: ${fmt(game.stats.kills)} · Vidas restantes: ${fmt(game.lives)}</p>${all ? `<p><b>¡Has conquistado los ${all}! Eres un verdadero PRO DEFENDER.</b></p>` : ''}`, [
+            ...(li < PD.LEVELS.length - 1 && li !== FILA - 1 && puedeJugar(li + 1) && !bloqueado(li + 1) ? [{ label: `Jugar ${PD.LEVELS[li + 1].name}`, cls: 'gold', fn: () => { game = null; rec = null; startGame(li + 1, save.runs[li + 1] || null); } }] : []),
             { label: 'Volver a los reinos', fn: () => { game = null; rec = null; ui.paused = false; show('levels'); } }
           ]);
           break;
@@ -1270,13 +1311,33 @@
       if (ev.pointerType !== 'mouse') ui.mouse = null;
       return;
     }
+    // quinta era: lo chico que pasa (un regalo, un bloque «?») se toca antes que las torres
+    const dedo = ev.pointerType !== 'mouse', cosa = queToca(p, dedo);
+    if (cosa && cosa.q.listo && (cosa.q.tipo === 'regalo' || cosa.q.tipo === 'bloque')) { toca(cosa); if (dedo) ui.mouse = null; return; }
     // elegir una torre: la más cercana, con más margen para el dedo
     const extra = ev.pointerType === 'mouse' ? 6 : 6 + 14 * ui.lw;
     let hit = null, hd = Infinity;
     for (const t of game.towers) { const d = Math.hypot(t.x - p.x, t.y - p.y); if (d < t.def.size + extra && d < hd) { hit = t; hd = d; } }
     if (ev.pointerType !== 'mouse') ui.mouse = null;
+    if (!hit && cosa) { toca(cosa); return; }
     ui.selected = hit; renderInfo();
   });
+  // Lo que se puede tocar del mapa en p: {q: game.tocable, x, y}. Con el dedo busca también
+  // alrededor (en el celular un regalo mide medio dedo).
+  function queToca(p, dedo) {
+    if (!game || !game.era5) return null;
+    for (const r of dedo ? [0, 9 * ui.lw, 17 * ui.lw] : [0]) for (let i = 0; i < (r ? 8 : 1); i++) {
+      const x = Math.round(p.x + Math.cos(i * Math.PI / 4) * r), y = Math.round(p.y + Math.sin(i * Math.PI / 4) * r), q = game.tocable(x, y);
+      if (q) return { q, x, y };
+    }
+    return null;
+  }
+  function toca(c) {
+    if (c.q.listo && rec.tocar(c.x, c.y)) { ui.selected = null; renderInfo(); guardaQuieto(); return; }
+    sfx('error', c.x);
+    if (c.q.espera > 0) toast(`<b>${PD.MUNDOS[game.L.mundo].icon} Todavía no</b>Vuelve a estar listo en ${Math.ceil(c.q.espera)} s.`, '', null, 1400);
+  }
+  cv.addEventListener('pointermove', ev => { if (game && game.era5 && ev.pointerType === 'mouse') { const c = !ui.placing && queToca(toWorld(ev), false); cv.classList.toggle('toca', !!(c && c.q.listo)); } });
 
   // ------------------------------- Celular --------------------------------
   // Pantalla táctil chica (el lado corto ≤ 600 px, medido en esta ventana: dentro de Juegos el
@@ -1514,7 +1575,7 @@
     nube.forEach((n, li) => {
       if (!n) return;
       if (n > (save.best[li] || 0)) { save.best[li] = n; cambio = true; }
-      if (n >= PD.UNLOCK_ROUND && li < PD.LEVELS.length - 1 && save.unlocked < li + 1) { save.unlocked = li + 1; cambio = true; }
+      if (n >= PD.UNLOCK_ROUND && li < FILA - 1 && save.unlocked < li + 1) { save.unlocked = li + 1; cambio = true; }
       if (n >= PD.MAX_ROUND && !save.won[li]) { save.won[li] = true; cambio = true; }
     });
     if (cambio) writeSave();

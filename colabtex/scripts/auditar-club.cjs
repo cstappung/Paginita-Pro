@@ -35,7 +35,7 @@ function cargaVerificadores() {
   /* PRO DEFENDER rehace la partida con el motor del juego, que no es un
      módulo: sus archivos se cargan en globalThis.PD (verifica/prodefender.js). */
   const pd = path.join(__dirname, '../../juegos/club/prodefender/js/');
-  for (const f of ['data/enemies.js', 'data/towers.js', 'data/levels.js', 'engine.js', 'prueba.js']) require(pd + f);
+  for (const f of ['data/enemies.js', 'data/towers.js', 'data/levels.js', 'data/quinta.js', 'engine.js', 'quinta.js', 'prueba.js']) require(pd + f);
   // Pro BoxHead rehace con el juego mismo, sin pantalla (verifica/boxhead.js).
   globalThis.BoxheadRehace = require('../../juegos/boxhead/js/rehace-node.cjs').rehace;
   const code = esbuild.buildSync({

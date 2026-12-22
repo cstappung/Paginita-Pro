@@ -5,10 +5,11 @@
 // Mensajes de la página (sitio/rock.js):
 //   {t:'lienzo', canvas, w, h, dpr}  el OffscreenCanvas (una sola vez) → carga la escena y contesta {t:'listo'}
 //   {t:'tam', w, h, dpr} · {t:'oculto', on} · {t:'monta'} · {t:'desmonta'}
-//   {t:'vivo', yo, rival, otros, alto} · {t:'pulso', beats, animo, humor, hype, dtJuego, toca, solo, confs, golpes, seg, fuego}
+//   {t:'prepara', yo, alto} (por adelantado, desde el menú: arma tu rockero y compila)
+//   {t:'vivo', n, yo, rival, otros, alto} · {t:'pulso', beats, animo, humor, hype, dtJuego, toca, solo, confs, golpes, seg, fuego}
 //   {t:'musica', d} (la canción analizada, ritmo.js: analizaMusica)
 //   {t:'carga', quien} · {t:'poder', quien, on} · {t:'ataque', quien} · {t:'hype', kind, text, color} · {t:'fin', ganador, texto}
-// El worker contesta {t:'listo'}, {t:'error', m}, {t:'preparado'} (la canción ya puede empezar) y {t:'demasiado'}
+// El worker contesta {t:'listo'}, {t:'error', m}, {t:'preparado', n} (la canción ya puede empezar) y {t:'demasiado'}
 // (el juego no da ni con el mínimo).
 //
 // **Modo fotógrafo** (las miniaturas de las piezas: el editor, el salón y el mercado de Juegos): la página manda
@@ -41,8 +42,9 @@ function atiende(d) {
     case 'vivo':
       Promise.resolve(rock.enVivo({ yo: d.yo, rival: d.rival, otros: d.otros || [], alto: d.alto, alDemasiado: () => postMessage({ t: 'demasiado' }) }))
         .catch((err) => console.warn('[rock] enVivo', err))
-        .then(() => postMessage({ t: 'preparado' }));
+        .then(() => postMessage({ t: 'preparado', n: d.n }));
       break;
+    case 'prepara': rock.prepara(d).catch((err) => console.warn('[rock] preparar', err)); break;
     case 'carga': rock.carga(d.quien); break;
     case 'poder': rock.poder(d.quien, d.on); break;
     case 'pulso': rock.pulso(d); break;

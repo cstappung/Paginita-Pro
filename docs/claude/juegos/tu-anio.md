@@ -17,8 +17,8 @@
   subtract them; `anioDe` already returns the right year.
 - **Season**: `DESDE`/`HASTA` (15 Dec → 31 Jan, Chile time). Outside it the
   banner slide (`id: "anio"` in `NOVEDADES`, filtered in `filtraNovedades`)
-  disappears, but `#anio` still opens. The banner scene is `anio()` in
-  `novedades-arte.js` (hard-codes «2026»).
+  disappears, but `#anio` still opens. The banner scene is `anio` in
+  `colabtex/portadas3d/escenas-solo.js` (hard-codes «2026»).
 - **Route like the shops**: `revisaRutaAnio` in `juegos-main.js` runs before
   `revisaRutaTienda`, waits for `sesionResuelta` (set in both auth branches),
   then puts the previous hash back with `replaceState` and opens the layer over

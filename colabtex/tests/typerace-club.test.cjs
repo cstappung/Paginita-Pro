@@ -11,7 +11,7 @@ const cat=n=>'club-typerace-en-'+n;
 /* Una mano que teclea la carrera letra por letra: cada letra tarda `base`…`base+rango` ms, el espacio
    va en el mismo evento que la letra siguiente no (el campo dice «palabra »). `malas`: cada n-ésima
    palabra lleva cuatro letras de más (queda mal y se cierra con el espacio). */
-function corre(semilla,uid,largo,{base=110,rango=70,malas=0}={}){
+function corre(semilla,uid,largo,{base=110,rango=70,malas=0,v=1}={}){
  const pal=M.textoClasif(semilla,uid,largo),ev=[];let a=semilla*7+3;
  const azar=()=>{a=(a*1103515245+12345)>>>0;return a/4294967296;};
  const pon=(tipo,valor)=>ev.push([tipo,valor,ev.length?Math.round(base+azar()*rango):0]);
@@ -19,11 +19,12 @@ function corre(semilla,uid,largo,{base=110,rango=70,malas=0}={}){
   const mal=malas&&i%malas===malas-1;
   for(let k=1;k<=w.length;k++)pon(0,w.slice(0,k));
   if(mal)for(let k=1;k<=4;k++)pon(0,w+'z'.repeat(k));
-  if(i<pal.length-1)pon(0,(mal?w+'zzzz':w)+' ');
+  if(v===2&&mal){pon(0,w+'zzzz ');for(let k=1;k<=w.length;k++)pon(0,w.slice(0,k));}   // estricto: la palabra mala se repite
+  if(i<pal.length-1)pon(0,(mal&&v===1?w+'zzzz':w)+' ');
  });
- const res=M.rehace(semilla,uid,largo,ev);
+ const res=M.rehace(semilla,uid,largo,ev,v===2);
  const c=res.c;
- return {ev,c,dato:c&&{categoria:cat(largo),puntos:c.ppm,tiempo:c.ms},prueba:{v:1,u:uid,s:semilla,e:ev,a:c?c.ms+40:0,w:c?c.ms+90:0}};
+ return {ev,c,dato:c&&{categoria:cat(largo),puntos:c.ppm,tiempo:c.ms},prueba:{v,u:uid,s:semilla,e:ev,a:c?c.ms+40:0,w:c?c.ms+90:0}};
 }
 const verifica=(r,ctx={uid:r.prueba.u})=>VT.verifica(r.dato,r.prueba,ctx);
 
@@ -88,7 +89,7 @@ test('rechaza lo que no se rehace: sin meta, pulsaciones de más, un borrar que 
  const borra={...r.prueba,e:[r.ev[0],[1,'',100],...r.ev.slice(1)]};
  assert.match(VT.verifica(r.dato,borra,{uid:'ana'})||'',/borrar/);
  assert.match(VT.verifica(r.dato,{...r.prueba,e:[]},{uid:'ana'})||'',/entradas/);
- assert.match(VT.verifica(r.dato,{...r.prueba,v:2},{uid:'ana'})||'',/otra versión/);
+ assert.match(VT.verifica(r.dato,{...r.prueba,v:3},{uid:'ana'})||'',/otra versión/);
  assert.match(VT.verifica(r.dato,{...r.prueba,e:r.ev.map((e,i)=>i?e:[e[0],e[1],5])},{uid:'ana'})||'',/primera entrada/);
 });
 
@@ -178,4 +179,35 @@ test('el juego, las reglas de Firebase y las listas del sitio hablan de lo mismo
  const logro=LOGROS.typeraceclub.filter(l=>l.s({categoria:cat(25),puntos:100,tiempo:1}));
  assert.deepEqual(logro.map(l=>l.id),['p30','p45','p60','p80','p100']);
  assert.equal(LOGROS.typeraceclub.filter(l=>l.s({categoria:'club-trigon-puntos',puntos:999,tiempo:1})).length,0);
+});
+
+test('la prueba v2 (estricta) se rehace; la v1 de los récords viejos sigue valiendo con su regla',()=>{
+ for(const n of [10,50]){
+  const r=corre(60+n,'ana',n,{v:2,malas:9});
+  assert.ok(r.c);assert.equal(r.c.c,M.textoClasif(60+n,'ana',n).join(' ').length,'el texto entero, bien');
+  assert.equal(verifica(r),null,'v2 con '+n);
+ }
+ assert.equal(VT.PRUEBA,2);
+ /* Una carrera v1 que dejó palabras malas atrás no pasa por v2, ni al revés. */
+ const vieja=corre(41,'ana',25,{malas:12});
+ assert.equal(verifica(vieja),null);
+ assert.ok(VT.verifica(vieja.dato,{...vieja.prueba,v:2},{uid:'ana'}));
+});
+
+test('v2: aporrear teclas y espacios no llega a la meta',()=>{
+ const ev=[];for(let i=0;i<200;i++)ev.push([0,'zx ',i?90:0]);
+ const res=M.rehace(8,'ana',10,ev,true);
+ assert.equal(res.c,null);assert.equal(res.s.i,0);
+ assert.match(VT.verifica({categoria:cat(10),puntos:100,tiempo:5000},{v:2,u:'ana',s:8,e:ev,a:18000,w:18000},{uid:'ana'})||'',/meta/);
+});
+
+test('la página del club carga sus piezas en orden y la suelta lleva a ella',()=>{
+ const D=path.join(__dirname,'../../juegos'),html=fs.readFileSync(path.join(D,'club/typerace/index.html'),'utf8');
+ const orden=['postales','motor','pista','tablero','vista','juego'].map(f=>html.search(new RegExp('typerace/'+f+'\\.js\\?v=typerace-\\d+')));
+ assert.ok(orden.every((x,i)=>x>0&&(!i||x>orden[i-1])),String(orden));
+ assert.equal(new Set(html.match(/typerace-\d+/g)).size,1,'un solo sello para todas');
+ assert.match(html,/data-volumen/);
+ assert.match(fs.readFileSync(path.join(D,'typerace/index.html'),'utf8'),/url=\.\.\/club\/typerace\/index\.html/);
+ const js=fs.readFileSync(path.join(D,'typerace/juego.js'),'utf8');
+ assert.match(js,/v: 2, u: CUENTA/);assert.match(js,/nubeLeida\) Club\.guardarPartida/,'no se escribe en la cuenta sin haberla leído');
 });

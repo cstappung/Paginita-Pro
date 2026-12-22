@@ -87,8 +87,6 @@ test('el salón, la ruta, el iframe y el manual conocen Metro Rush',()=>{
  const main=fs.readFileSync(path.join(__dirname,'../src/juegos-main.js'),'utf8');
  assert.match(main,/solo\\\/\([^)]*\bmetrorush\b/,'leerRuta conoce #solo/metrorush');
  assert.ok(main.includes('"club-metrorush"'),'su clave de popularidad está en CLUBES');
- const html=fs.readFileSync(path.join(__dirname,'../../juegos.html'),'utf8');
- assert.match(html,/\.sp-e-metrorush\b/);
  const S=carga(['src/juegos/salon-datos.js'],'SOLOS,COLOR_SOLO');
  const e=S.SOLOS.find(x=>x.id==='metrorush');
  assert.ok(e);assert.equal(e.tipo,'club');assert.equal(e.ruta,'#solo/metrorush');assert.equal(e.popular,'club-metrorush');
