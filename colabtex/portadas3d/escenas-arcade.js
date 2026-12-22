@@ -36,6 +36,36 @@ export const ARCADE = {
       const x = (t - donde + 1) % 1; fruta.position.set(fp.x, .08 * Math.abs(onda(t, 3)), fp.z); fruta.scale.setScalar(x < .12 ? 1 - rampa(x, 0, .035) : resorte(x, .62, .84)); chispas.forEach((c, i) => { const a = i * .785, r = 1.5 * rampa(x, 0, .14); c.position.set(fp.x + Math.cos(a) * r, .6 + arco(x, 0, .16) * .9, fp.z + Math.sin(a) * r); c.scale.setScalar(x < .15 ? 1 - x / .15 : .001); });
     };
   },
+  /* La isla flotante de Snake Club 3D: la serpiente hace un ocho y salta por encima de su propio cuerpo. */
+  snaketd(k, u) {
+    k.cielo("#3fb2f5", "#a9e4ff", "#e4f8ff"); k.dur = 4; k.quieta = .02; k.luz = { ...k.luz, f: 2.3, cupula: 1.3, amb: .4, cielo: "#bfe6ff" };
+    const isla = k.g(), hay = (i, j) => Math.abs(i) <= 4 && Math.abs(j) <= 2 && !(Math.abs(i) === 4 && Math.abs(j) === 2), agua = [[2, 2], [3, 2], [3, 1], [-3, -2], [-3, -1]].map(String);
+    for (let i = -4; i <= 4; i++) for (let j = -2; j <= 2; j++) if (hay(i, j)) {
+      const w = agua.includes(String([i, j])), par = (i + j) % 2 === 0;
+      isla.add(k.caja(1, .5, 1, w ? "#3cb9ee" : par ? "#93d65c" : "#7cc748", [i, w ? -.42 : -.27, j], [0, 0, 0], { rd: .07, r: w ? .12 : .7, b: w ? 1 : .1 }), k.caja(.98, .7, .98, "#a9713f", [i, -.85, j], [0, 0, 0], { rd: .08, r: .9, b: 0 }));
+      if (Math.abs(i) < 4 && Math.abs(j) < 2) isla.add(k.caja(.95, .8, .95, "#8a5a34", [i, -1.5, j], [0, 0, 0], { rd: .1, r: .9, b: 0 }));
+      if (Math.abs(i) < 3 && j === 0) isla.add(k.caja(.9, .8, .9, "#74492a", [i, -2.2, j], [0, 0, 0], { rd: .12, r: .9, b: 0 }));
+    }
+    const copa = (x, z, s) => k.p(k.g(k.cil(.13, .17, .7, "#8a5a34", [0, .3, 0]), k.esf(.5, "#4fae45", [0, .95, 0], 1, { r: .7 }), k.esf(.36, "#63c257", [.22, 1.3, .1], 1, { r: .7 })), [x, 0, z], [0, 0, 0], s);
+    isla.add(copa(-4, -1, 1), copa(4, -1, .85)); k.pon(isla);
+    const nubes = [[-6.4, -2.6, -5, 1.5], [6.2, 2.7, -7, 1.3], [5.6, -3.4, -3, 1.2], [-6, 3, -8, 1]].map(([x, y, z, s]) => k.p(k.g(k.esf(.8, "#fff", [0, 0, 0], [1.3, .7, 1], { r: 1, b: 0, e: .25 }), k.esf(.6, "#fff", [.9, -.08, 0], [1.2, .7, 1], { r: 1, b: 0, e: .25 }), k.esf(.55, "#fff", [-.9, -.1, .1], [1.2, .65, 1], { r: 1, b: 0, e: .25 })), [x, y, z], [0, 0, 0], s)); k.pon(nubes);
+    /* El ocho: en el cruce, una hebra va por el suelo y la otra por el aire. */
+    const L = "#a4ea4c", R = .4, punto = t => { const a = (t + .25) * Math.PI * 2, d = 1 + .28 * Math.sin(a) ** 2, x = 3.1 * Math.cos(a) / d, z = -3.6 * Math.sin(a) * Math.cos(a) / d, c = Math.min(Math.abs(t), Math.abs(1 - t)); return new THREE.Vector3(x, R + 1.75 * (c < .15 ? .5 + .5 * Math.cos(c / .15 * Math.PI) : 0), z); };
+    const mat = k.m(L, { r: .3, b: 1 }), mat2 = k.m("#69b526", { r: .4 }), cuerpo = k.g(), cabeza = k.g(k.esf(.6, L, [0, 0, 0], [1, .84, 1.15], { r: .3, b: 1 }), u.ojos(.27, .21, [0, .36, .3]), [-1, 1].map(s => k.esf(.04, "#33661a", [s * .12, .08, .68]))), LARGO = .7; k.pon(cuerpo, cabeza);
+    const lengua = k.trazo("M-3 0-3 26-12 40-7 42 0 32 7 42 12 40 3 26 3 0Z", 2, "#ff4d6d", [0, -.1, .92], [-90, 0, 0], { bis: 1, s: .013 }); cabeza.add(lengua);
+    const fruta = k.g(k.esf(.4, "#ff4f5e", [0, 0, 0], [1, .94, 1], { r: .22, b: 1 }), k.caps(.035, .2, "#6b3f24", [0, .42, 0], [0, 0, -12]), k.esf(.17, "#58c947", [.18, .47, 0], [1.2, .3, .6], {}, [0, 0, 20])), donde = .1, fp = punto(donde); k.pon(fruta);
+    const chispas = Array.from({ length: 9 }, (_, i) => k.esf(.085, i % 2 ? "#ffe14d" : "#ff7d6b", [0, 0, 0], 1, { e: .8 })); k.pon(chispas);
+    k.cam = { p: [-2, 5.3, 10.2], a: [0, -.25, 0], fov: 35 };
+    k.anima = t => {
+      cuerpo.children.forEach(x => x.geometry.dispose()); cuerpo.clear(); const pts = Array.from({ length: 81 }, (_, i) => punto((t - LARGO * (1 - i / 80) + 1) % 1)), c2 = new THREE.CatmullRomCurve3(pts);
+      const geo = new THREE.TubeGeometry(c2, 240, R, 20), q = geo.attributes.position, cen = c2.getSpacedPoints(240); for (let i = 0; i <= 240; i++) { const f = Math.min(1, .14 + i / 240 * 3.4); for (let j = 0; j <= 20; j++) { const n = i * 21 + j; q.setXYZ(n, mezcla(cen[i].x, q.getX(n), f), mezcla(cen[i].y - R * (1 - f), q.getY(n), f), mezcla(cen[i].z, q.getZ(n), f)); } } geo.computeVertexNormals();
+      const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; cuerpo.add(m); for (let i = 18; i < 78; i += 4) { const p = pts[i], s = new THREE.Mesh(new THREE.SphereGeometry(.16, 16, 10), mat2); s.position.set(p.x, p.y + R * .95, p.z); s.scale.y = .35; cuerpo.add(s); }
+      const p = punto(t % 1), d = punto((t + .004) % 1).sub(p); cabeza.position.set(p.x, p.y + .12, p.z); cabeza.rotation.set(-Math.atan2(d.y, Math.hypot(d.x, d.z)), Math.atan2(d.x, d.z), 0, "YXZ"); lengua.scale.z = .013 * (.35 + .65 * Math.max(0, onda(t, 5)));
+      const x = (t - donde + 1) % 1; fruta.position.set(fp.x, fp.y + .15 + .1 * onda(t, 2), fp.z); fruta.rotation.y = t * Math.PI * 2; fruta.scale.setScalar(x < .12 ? Math.max(.001, 1 - rampa(x, 0, .03)) : Math.max(.001, resorte(x, .7, .9)));
+      chispas.forEach((c, i) => { const a = i * .698, r = 1.4 * rampa(x, 0, .14); c.position.set(fp.x + Math.cos(a) * r, fp.y + .2 + arco(x, 0, .16) * .8, fp.z + Math.sin(a) * r); c.scale.setScalar(x < .15 ? 1 - x / .15 : .001); });
+      nubes.forEach((n, i) => { n.position.y = [-2.6, 2.7, -3.4, 3][i] + .12 * onda(t, 1, i * .25); });
+    };
+  },
   /* El pozo del Tetris Club: cae la larga, limpia y la pila vuelve a subir. */
   tetrisclub(k, u) {
     k.fondo("#060a1c", { z: -5 }); noche(k, { f: 1.9, cupula: 1, amb: .34 }); k.neon = .5; k.dur = 4.2; k.quieta = .2;

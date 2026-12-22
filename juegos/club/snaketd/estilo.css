@@ -1,0 +1,139 @@
+/* Snake Club 3D — la piel. El marco es claro u oscuro como el resto de Juegos
+   (html[data-tema=oscuro]); dentro del escenario manda el mundo 3D, y los
+   paneles son tarjetas sobre él. */
+:root{--papel:#fff;--tinta:#22304a;--suave:#66758f;--borde:#dfe5f0;--verde:#58b51f;--verde2:#3f9210;--mora:#7a3df0;--letra:"Baloo 2","Trebuchet MS",system-ui,sans-serif;--alto-pantalla:100vh}
+html[data-tema=oscuro]{--papel:#1c2136;--tinta:#eef2ff;--suave:#a5b0cc;--borde:#363d5c;--verde:#6fcf32;--verde2:#4a9d18;--mora:#a47bff;color-scheme:dark}
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+html,body{margin:0}
+html{-webkit-tap-highlight-color:transparent}
+body{background:#eaf3fb;color:var(--tinta);font:600 15px/1.4 var(--letra)}
+html[data-tema=oscuro] body{background:#12162a}
+.club-integrado body,html.club-integrado[data-tema=oscuro] body{background:transparent}
+.shell{max-width:1180px;margin:0 auto;padding:16px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:24px;align-items:start}
+.layout>aside:empty{display:none}
+@media (max-width:850px){.layout{grid-template-columns:minmax(0,1fr)}}
+:focus-visible{outline:3px solid #2f9bff;outline-offset:2px}
+button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
+kbd{font:700 12px/1 ui-monospace,monospace;padding:2px 6px;border-radius:6px;border:1px solid var(--borde);background:var(--papel)}
+
+.scorebar,.club-integrado .scorebar,html.club-integrado[data-tema] .scorebar{display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap;margin:0 0 10px;padding:7px 12px;background:var(--papel);color:var(--tinta);border:1px solid var(--borde);border-radius:16px}
+.dato{display:grid;min-width:0}
+.dato small,.cifras small{font:700 10px/1.3 var(--letra);letter-spacing:.08em;color:var(--suave);white-space:nowrap}
+.dato strong{font:800 20px/1.1 var(--letra);font-variant-numeric:tabular-nums;white-space:nowrap}
+.dato:first-child strong{color:var(--verde2)}html[data-tema=oscuro] .dato:first-child strong{color:#a6ee72}
+.hueco{flex:1}
+.bt,#sound-button{display:grid;place-items:center;width:38px;height:38px;padding:0;border-radius:11px;border:1px solid var(--borde);background:var(--papel);color:var(--tinta);font-size:15px;flex-shrink:0}
+.bt:disabled{opacity:.4;cursor:default}
+#sound-button svg{width:22px;height:22px}
+#sound-button[aria-pressed=false] .ondas,#sound-button[aria-pressed=true] .cruz{display:none}
+
+.escenario{position:relative;height:clamp(330px,calc(var(--alto-pantalla) - 210px),760px);border-radius:20px;overflow:hidden;background:linear-gradient(#8fd9ff,#dff6ff);box-shadow:0 12px 30px #1b2c5030;container-type:size;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html.tactil .escenario{height:clamp(330px,calc(var(--alto-pantalla) - 290px),760px)}
+html.s3-juega .escenario{touch-action:none}
+#lienzo{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none}
+#lienzo:focus-visible{box-shadow:inset 0 0 0 3px #2f9bff}
+
+.capa{position:absolute;inset:0;z-index:5;display:grid;place-items:center;padding:12px;overflow:auto;background:#0b153022}
+.panel{display:grid;gap:10px;width:min(100%,440px);padding:18px 20px;border-radius:24px;background:color-mix(in srgb,var(--papel) 93%,transparent);color:var(--tinta);border:1px solid var(--borde);box-shadow:0 18px 50px #0b153055;text-align:center}
+.inicio{background:none}
+@container (min-width:760px){.inicio{place-items:center start;padding-left:4%}.inicio .panel{width:min(44%,400px)}}
+.panel.chico{width:min(100%,360px)}
+.logo{margin:0;font:800 34px/1 var(--letra);letter-spacing:-.02em}
+.logo b{display:inline-block;padding:3px 9px 0;border-radius:11px;background:linear-gradient(#a6e84a,#58b51f);color:#fff;transform:rotate(-4deg)}
+.lema{margin:0;color:var(--suave);font-size:15px;line-height:1.3}
+.modos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.modos button{display:grid;grid-template-columns:auto 1fr;gap:0 8px;align-items:center;text-align:left;padding:10px;border-radius:16px;border:2px solid var(--borde);background:var(--papel)}
+.modos span{grid-row:span 2;font-size:26px;line-height:1}
+.modos b{font:800 17px/1.1 var(--letra)}
+.modos small{font:600 12px/1.25 var(--letra);color:var(--suave)}
+.modos [aria-pressed=true]{border-color:var(--verde);background:color-mix(in srgb,var(--verde) 14%,var(--papel))}
+.modos [data-modo=locura][aria-pressed=true]{border-color:var(--mora);background:color-mix(in srgb,var(--mora) 16%,var(--papel))}
+.tamanos{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:16px;background:color-mix(in srgb,var(--tinta) 9%,var(--papel))}
+.tamanos button{display:grid;min-height:46px;align-content:center;border:0;border-radius:12px;background:none;padding:4px}
+.tamanos b{font:800 15px/1.1 var(--letra)}.tamanos small{font:600 12px/1.2 var(--letra);color:var(--suave)}
+.tamanos [aria-pressed=true]{background:var(--papel);box-shadow:0 2px 7px #0b153030}
+html[data-tema=oscuro] .tamanos [aria-pressed=true]{background:#3a4470}
+.pieles{display:flex;justify-content:center;gap:10px}
+.pieles button{width:34px;height:34px;border-radius:50%;border:3px solid var(--papel);box-shadow:0 0 0 2px var(--borde);background:linear-gradient(135deg,var(--a) 50%,var(--b) 50%);padding:0}
+.pieles [aria-pressed=true]{box-shadow:0 0 0 3px var(--tinta)}
+.boton{min-height:50px;padding:10px 22px;border:0;border-radius:16px;background:linear-gradient(#7ad438,#4fa81a);color:#fff;font:800 19px/1 var(--letra);text-shadow:0 1px 2px #1c4d0066;box-shadow:0 4px 0 #33780b}
+.boton:active{transform:translateY(3px);box-shadow:0 1px 0 #33780b}
+.boton.sec{background:color-mix(in srgb,var(--tinta) 10%,var(--papel));color:var(--tinta);text-shadow:none;box-shadow:0 4px 0 color-mix(in srgb,var(--tinta) 24%,var(--papel));font-size:16px}
+html.s3-locura .inicio .boton{background:linear-gradient(#a06bff,#7035e0);box-shadow:0 4px 0 #4a1fa6;text-shadow:0 1px 2px #2a0f6b66}
+@media (hover:hover){.boton:hover,.modos button:hover,.bt:hover:enabled{filter:brightness(1.06)}}
+.pista{margin:0;font:600 13px/1.35 var(--letra);color:var(--suave)}
+.tit{margin:0;font:800 30px/1 var(--letra)}
+.fila{display:grid;grid-template-columns:1.2fr 1fr;gap:8px}.fila .boton{padding:10px 8px}
+.cifras{display:grid;grid-template-columns:repeat(4,auto);gap:8px 12px;justify-content:space-between;padding:10px 12px;border-radius:16px;background:color-mix(in srgb,var(--tinta) 7%,var(--papel))}
+.cifras .grande{grid-column:1/-1}.cifras strong{display:block;font:800 18px/1.1 var(--letra);font-variant-numeric:tabular-nums}
+.cifras .grande strong{font-size:44px;line-height:1;color:var(--verde2)}html[data-tema=oscuro] .cifras .grande strong{color:#a6ee72}
+.nuevo{font-style:normal;color:#fff;background:#e8386a;padding:1px 7px;border-radius:7px}
+.fin .panel{animation:sube .4s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes sube{from{transform:translateY(30px) scale(.94);opacity:0}}
+
+/* --- Sobre el mundo, mientras se juega --- */
+.hud{position:absolute;inset:0;z-index:2;pointer-events:none;color:#fff}
+.estilo{position:absolute;left:12px;top:12px;display:flex;align-items:center;gap:5px;padding:6px 10px;border-radius:14px;background:#0f1a36b8}
+.estilo small{font:800 11px/1 var(--letra);letter-spacing:.08em;margin-right:3px}
+.estilo i{width:13px;height:13px;border-radius:4px;background:#ffffff33;transform:rotate(45deg) scale(.8);transition:.2s}
+.estilo i.on{background:#ffd23f;box-shadow:0 0 8px #ffd23f;transform:rotate(45deg) scale(.95)}
+.poderes{position:absolute;left:12px;top:48px;display:grid;gap:6px;justify-items:start}
+.chip{padding:5px 10px;border-radius:12px;background:#0f1a36b8;font:800 14px/1.1 var(--letra)}.chip b{font-variant-numeric:tabular-nums;color:#ffd23f}
+.rareza{position:absolute;right:12px;top:12px;display:flex;align-items:center;gap:9px;max-width:min(62%,300px);padding:7px 12px 7px 9px;border-radius:16px;background:#2b1260d9;box-shadow:0 0 0 2px #ffffff30}
+.rareza>span{font-size:27px;line-height:1}.rareza strong{display:block;font:800 16px/1.1 var(--letra)}.rareza small{display:block;font:600 12.5px/1.2 var(--letra);color:#e6dcff}
+.rareza em{display:block;height:5px;margin-top:5px;border-radius:3px;background:#ffffff33;overflow:hidden}.rareza em i{display:block;height:100%;background:#ffd23f;transform-origin:left}
+.rareza.nueva{animation:salta .5s cubic-bezier(.2,1.8,.4,1) both}
+@keyframes salta{from{transform:scale(.4);opacity:0}}
+.aviso{position:absolute;left:50%;top:32%;z-index:3;transform:translate(-50%,-50%);pointer-events:none;font:800 clamp(30px,9cqw,58px)/1 var(--letra);color:#fff;text-align:center;text-shadow:0 3px 0 #0f1a3688,0 0 24px #0f1a3699;animation:salta .3s both}
+.textos{position:absolute;inset:0;z-index:3;overflow:hidden;pointer-events:none}
+.textos span{position:absolute;left:0;top:0;font:800 21px/1 var(--letra);color:#fff;white-space:nowrap;text-shadow:0 2px 0 #0f1a36aa,0 0 7px #0f1a36cc;will-change:transform,opacity}
+.textos .oro{color:#ffe066;font-size:27px}.textos .truco{color:#a8f0ff}
+.flecha{position:absolute;z-index:2;width:46px;height:46px;margin:-23px 0 0 -23px;pointer-events:none;border-radius:50%;background:#0f1a36b8;display:grid;place-items:center}
+.flecha i{width:0;height:0;border:10px solid transparent;border-left:17px solid #ff6b70;border-right:0;margin-left:3px}.flecha.vuela i{border-left-color:#ffb45a}
+
+.mandos{display:none}
+html.tactil .mandos{display:flex;gap:10px;height:66px;margin-top:10px;user-select:none;-webkit-user-select:none;touch-action:none}
+.mandos button{min-width:48px;min-height:48px;border-radius:16px;border:1px solid var(--borde);background:var(--papel);color:var(--tinta);font:800 20px/1 var(--letra);padding:0;box-shadow:0 3px 0 var(--borde);touch-action:none;-webkit-touch-callout:none}
+.mandos button.pulsado{transform:translateY(2px);box-shadow:none;filter:brightness(.92)}
+.m-cruz{flex:1.7;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.mandos .m-salto{flex:1;background:linear-gradient(#7ad438,#4fa81a);border:0;color:#fff;box-shadow:0 3px 0 #33780b}
+.nota{margin:10px 4px 0;font-size:13px;color:var(--suave);text-align:center}
+
+/* --- Pantalla apaisada y baja --- */
+html.apaisado .scorebar{padding:3px 10px;margin-bottom:6px}
+html.apaisado .escenario{height:calc(var(--alto-pantalla) - 70px);min-height:250px}
+html.apaisado .inicio .panel{width:min(100%,560px);padding:10px 14px;gap:7px}
+html.apaisado .inicio .lema,html.apaisado .inicio .pista{display:none}
+html.apaisado .panel .logo{font-size:24px}
+html.apaisado .capa{padding:6px;overflow:auto}
+html.apaisado .fin .panel{padding:8px 14px;gap:5px;width:min(100%,460px)}
+html.apaisado .fin .tit{font-size:20px;line-height:1.1}
+html.apaisado .fin .cifras{padding:4px 10px;gap:2px 10px;grid-template-columns:repeat(5,auto)}
+html.apaisado .fin .cifras .grande{grid-column:auto}
+html.apaisado .fin .cifras .grande strong{font-size:22px;line-height:1.2}
+html.apaisado .fin .boton{padding-block:7px}
+
+/* --- Pantalla completa (⛶ de conexion.js): el escenario llena la ventana --- */
+html.club-pleno,html.club-pleno body{height:100%;overflow:hidden}
+html.club-pleno .shell{max-width:none;height:100dvh;display:flex;flex-direction:column}
+html.club-pleno .layout,html.club-pleno main{display:contents}
+html.club-pleno .scorebar{flex:none;width:100%}
+html.club-pleno .escenario,html.club-pleno.apaisado .escenario{flex:1 1 auto;height:auto;min-height:0;width:100%}
+html.club-pleno .nota,html.club-pleno .layout>aside{display:none!important}
+html.club-pleno .mandos{flex:none}
+
+/* --- Modo celular (CLAUDE.md del Club): mientras se juega, el juego ocupa la pantalla --- */
+html.club-inm,html.club-inm body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;background:var(--papel)!important}
+html.club-inm .shell{max-width:none;height:100dvh;margin:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+html.club-inm .layout,html.club-inm main{display:contents}
+html.club-inm .nota,html.club-inm .layout>aside,html.club-inm .club-volver,html.club-inm .club-ranking,html.club-inm .club-vol-flota,html.club-inm .d-largo,html.club-inm .d-modo,html.club-inm .club-pleno-btn{display:none!important}
+html.club-inm .scorebar,html.club-inm.club-integrado[data-tema] .scorebar{flex:none;flex-wrap:nowrap;gap:8px;margin:0;padding:4px 8px;border:0;border-radius:0}
+html.club-inm .dato strong{font-size:18px}
+html.club-inm .bt,html.club-inm #sound-button{width:36px;height:36px}
+html.club-inm .scorebar .vj-ctl output{display:none}html.club-inm .scorebar .vj-ctl input{width:52px}
+html.club-inm .escenario{flex:1 1 auto;height:auto;min-height:0;border-radius:0;box-shadow:none}
+html.club-inm .mandos{flex:none;margin:0;padding:8px;height:clamp(66px,13dvh,92px)}
+@container (max-width:420px){.rareza{max-width:58%;padding:6px 9px 6px 7px}.rareza strong{font-size:14px}.rareza small{font-size:11.5px}.panel{padding:14px 14px}.logo{font-size:29px}}
+@media (prefers-reduced-motion:reduce){.fin .panel,.aviso,.rareza.nueva{animation:none}}

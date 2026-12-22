@@ -1,4 +1,4 @@
-import {cart, dados, tablero, orbes, reversi, cajas, paisaje, tiro, orbita, serpiente, tetris, isla, ajedrez, fanal, boxhead, haxball, bt3, mkw, atasco, metrorush, aleteo, dosmil, trigon, protiles, tulones, hero, defensa, memazo, pacman, pool, typerace, basta, garabato} from './reglas-ilustraciones.js';
+import {cart, dados, tablero, orbes, reversi, cajas, paisaje, tiro, orbita, serpiente, tetris, isla, ajedrez, fanal, boxhead, haxball, bt3, mkw, atasco, metrorush, aleteo, dosmil, trigon, protiles, tulones, hero, defensa, memazo, pacman, pool, typerace, basta, garabato, saltos} from './reglas-ilustraciones.js';
 const p=(titulo,texto,imagen)=>({titulo,texto,imagen});
 const e=(id,titulo,...pasos)=>({id,titulo,pasos});
 const fichas=(titulo,...cs)=>cart([titulo,cs]);
@@ -290,6 +290,16 @@ pool:[e('efecto','Punto de golpe: seguir o retroceder',
  e('pulso','El pulso, las compuertas y Glitch',
   p('El pulso','Las cargas aparecen en el centro del laberinto. Con una, el pulso aturde tres segundos a los fantasmas que tienes cerca: ni persiguen ni matan, y cada uno da 100 puntos.',pacman(2)),
   p('Compuertas y Glitch','Desde el segundo laberinto, las compuertas rojas se abren y se cierran cada ocho segundos, para ti y para los fantasmas. Desde el nivel 3 llega Glitch: parpadea un segundo y aparece en otro sitio.',pacman(3)))],
+ snaketd:[e('saltar','Saltar por encima y pasar por debajo',
+  p('Salta un paso antes','Tu cuerpo te corta el paso. Si saltas en la casilla de antes, pasas por encima de dos casillas y caes en la tercera.',saltos(0)),
+  p('El arco queda en el aire','El cuerpo sigue la misma curva que hizo la cabeza. Mientras dure, puedes dar la vuelta y pasar por debajo: también cuenta como acrobacia.',saltos(1)),
+  p('Cobra el estilo','Cada pasada por encima o por debajo prende una luz de estilo. Con dos luces, una fruta de 10 vale 20; después se apagan.',fichas('La fruta siguiente',['10','rojo','FRUTA'],['+5','azul','POR ENCIMA'],['+5','azul','POR DEBAJO'],['20','verde','TOTAL']))),
+ e('terreno','Agua, bloques y frutas que flotan',
+  p('Cruza el agua','Un salto cruza hasta tres casillas de agua si despegas justo en la orilla. Si saltas antes de tiempo, caes dentro.',saltos(2)),
+  p('Sube y alcanza','Para subir a un bloque hay que saltar justo antes. Las frutas que flotan valen 25 y se comen en pleno salto.',saltos(3))),
+ e('locura','Una rareza de Locura',
+  p('Encierra a la rival','La serpiente rival va hacia tu fruta y no sabe saltar. Si le cierras todas las salidas con tu cuerpo revienta: 50 puntos y estrellas de 15.',fichas('Reventar a la rival',['50','oro','ENCIERRO'],['15','violeta','ESTRELLA'],['15','violeta','ESTRELLA'])),
+  p('Los puntos dobles','El poder ✨ dobla todo lo que comes durante unos once segundos. Guárdate el estilo para ese momento.',fichas('Con puntos dobles',['25','rojo','EN EL AIRE'],['+15','azul','3 LUCES'],['×2','oro','DOBLE'],['80','verde','TOTAL'])))],
  prodefender:[e('colocar','Colocar y mejorar un defensor',
   p('Junto al camino','Elige un defensor en la tienda y tócalo en el mapa, cerca del camino pero no encima. El círculo es su alcance: ataca a lo que pasa por dentro.',defensa(0)),
   p('Dos caminos de mejora','Toca la torre para ver sus mejoras. Cada camino tiene cuatro niveles, pero solo uno de los dos puede pasar del nivel 2: hay que elegir.',defensa(1))),

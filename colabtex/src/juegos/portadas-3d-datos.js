@@ -62,6 +62,8 @@ export const FOTOS = {
   "protiles": {"h":"164204","c":"#decec2","m":"2cd95f"},
   "reversi": {"h":"df1802","c":"#77a393","m":"211e02"},
   "snake": {"h":"9b7b80","c":"#2e652f","m":"00325d"},
+  "snaketd-banner": {"h":"51a5c1","c":"#9ddcfc","v":"#0e3c53","m":"c005ae"},
+  "snaketd": {"h":"2970f5","c":"#8ec8a8","m":"01ecb7"},
   "sopa": {"h":"8f6a85","c":"#d9dae0","m":"55014c"},
   "sortem": {"h":"8a0399","c":"#3c1560","m":"d7dd0c"},
   "spicy": {"h":"00bc71","c":"#5c4531","m":"144246"},

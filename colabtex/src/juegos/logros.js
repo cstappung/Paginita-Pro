@@ -619,6 +619,21 @@ const SOLO = {
     { id: "t6", n: "Glitch te conoce", d: "Tu partida récord dura 6 minutos de juego.", i: "📺", m: "Aguante", s: d => cat(/-puntos$/)(d) && d.tiempo >= 360000 },
     { id: "t10", n: "Maratón de neón", d: "Tu partida récord dura 10 minutos de juego.", i: "🌃", m: "Aguante", s: d => cat(/-puntos$/)(d) && d.tiempo >= 600000 }
   ],
+  /* Snake Club 3D. Salen del puntaje de cada tabla (club-snaketd-<modo>-<tamaño>).
+     Una fruta son 10 puntos y con acrobacias hasta 35, así que 1 000 puntos
+     son unas cincuenta frutas con salto. */
+  snaketd: [
+    { id: "i200", n: "Primer salto", d: "Haz 200 puntos en Isla.", i: "🏝️", m: "Isla", s: d => cat(/^club-snaketd-isla-/)(d) && d.puntos >= 200 },
+    { id: "i750", n: "Isleña de corazón", d: "Haz 750 puntos en Isla.", i: "🌴", m: "Isla", s: d => cat(/^club-snaketd-isla-/)(d) && d.puntos >= 750 },
+    { id: "i2k", n: "Reina de las islas", d: "Haz 2 000 puntos en Isla.", i: "👑", m: "Isla", s: d => cat(/^club-snaketd-isla-/)(d) && d.puntos >= 2000 },
+    { id: "l300", n: "Un poco raro", d: "Haz 300 puntos en Locura.", i: "🌀", m: "Locura", s: d => cat(/^club-snaketd-locura-/)(d) && d.puntos >= 300 },
+    { id: "l1k", n: "Lluvia de meteoros", d: "Haz 1 000 puntos en Locura.", i: "☄️", m: "Locura", s: d => cat(/^club-snaketd-locura-/)(d) && d.puntos >= 1000 },
+    { id: "l3k", n: "Locura total", d: "Haz 3 000 puntos en Locura.", i: "🤪", m: "Locura", s: d => cat(/^club-snaketd-locura-/)(d) && d.puntos >= 3000 },
+    { id: "chico500", n: "Contorsionista", d: "Haz 500 puntos en el mapa chico.", i: "🪴", m: "Mapas", s: d => cat(/^club-snaketd-[a-z]+-chico$/)(d) && d.puntos >= 500 },
+    { id: "grande1k", n: "Expedición polar", d: "Haz 1 000 puntos en el mapa grande.", i: "🧊", m: "Mapas", s: d => cat(/^club-snaketd-[a-z]+-grande$/)(d) && d.puntos >= 1000 },
+    { id: "t5", n: "Sin tocar el agua", d: "Tu partida récord dura 5 minutos.", i: "⏱️", m: "Aguante", s: d => cat(/^club-snaketd-/)(d) && d.tiempo >= 300000 },
+    { id: "p5k", n: "Dragona de las nubes", d: "Haz 5 000 puntos en cualquier modo.", i: "🐉", m: "Puntos", s: d => cat(/^club-snaketd-/)(d) && d.puntos >= 5000 }
+  ],
   /* PRO TILES. Los siete primeros salen de cualquier canción suelta (las
      estrellas, coronas y el mundo del juego: 100 250 450 700 1000 1400
      2000); los tres últimos, de la mezcla de las ocho. */
@@ -716,7 +731,7 @@ export const LOGROS = Object.fromEntries([
   ...Object.entries(SOLO)
 ]);
 /* Qué categorías de `soloRanks` alimentan cada juego individual. */
-export const SOLO_PREFIJO = { pokelike: "club-pokelike-", minas: "club-minas-", snake: "club-snake-", tetrisclub: "club-tetris-", boxheadclub: "club-boxhead-", ajedrezclub: "club-ajedrez-", sortem: "club-sortem-", bbtan: "club-bbtan-", sopa: "club-sopa-", electro: "club-electro-", integral: "club-integral-", frontera: "club-frontera-", sudoku: "club-sudoku-", fanal: "club-fanal-", atasco: "club-atasco-", aleteo: "club-aleteo-", dosmil: "club-dosmil-", trigon: "club-trigon-", typeraceclub: "club-typerace-", prodefender: "club-prodefender-", propac: "club-propac-", protiles: "club-protiles-", metrorush: "club-metrorush-", hero: "club-hero-" };
+export const SOLO_PREFIJO = { pokelike: "club-pokelike-", minas: "club-minas-", snake: "club-snake-", snaketd: "club-snaketd-", tetrisclub: "club-tetris-", boxheadclub: "club-boxhead-", ajedrezclub: "club-ajedrez-", sortem: "club-sortem-", bbtan: "club-bbtan-", sopa: "club-sopa-", electro: "club-electro-", integral: "club-integral-", frontera: "club-frontera-", sudoku: "club-sudoku-", fanal: "club-fanal-", atasco: "club-atasco-", aleteo: "club-aleteo-", dosmil: "club-dosmil-", trigon: "club-trigon-", typeraceclub: "club-typerace-", prodefender: "club-prodefender-", propac: "club-propac-", protiles: "club-protiles-", metrorush: "club-metrorush-", hero: "club-hero-" };
 
 /* Los logros de partida que `uid` tiene ya en esta, según lo que se ve. */
 export function detecta(p, est, uid) {
