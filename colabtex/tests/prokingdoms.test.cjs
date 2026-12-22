@@ -1647,7 +1647,7 @@ test('pk-67: paquetes (de 16 desde pk-74), varias cintas desde un mismo edificio
     // el menú de cintas y el dibujo
     for (const h of ['cnodo', 'csubir', 'cgirar', 'cquitar', 'cmolde']) assert.ok(Ci.HERR_PIEZA[h] && Ci.HERR[h], h);
     assert.ok(Ci.HERR.cinta && Ci.HERR.paso && Ci.HERR.copiar);
-    assert.match(JS('sprites.js'), /S\.beltBoca = function \(d, entrada, n\)/);
+    assert.match(JS('sprites-cintas.js'), /S\.beltBoca = function \(d, entrada, n\)/);
     assert.match(JS('render.js'), /R\.modoCintas = function/);
     assert.match(JS('render.js'), /PK\.Cintas\.bocas\(R, Sp, seen\)/);
     assert.match(JS('ui.js'), /'cintas', \(g, st\) =>|cintas: \(g, st\) =>/);
@@ -2466,4 +2466,26 @@ test('pk-98: el Mariscal recluta la mezcla elegida y respeta los porcentajes', (
     // todo en cero o sin mezcla: el reparto parejo de siempre
     for (const m of [null, { [a]: 0 }]) { st.war.army = {}; st.consejo.guarnicion = 20; st.consejo.mezcla = m; corre(); assert.equal(Object.values(st.war.army).reduce((s, v) => s + v, 0), 20); assert.ok(Object.keys(st.war.army).length > 2); }
   } finally { G0.state = viejo.state; G0.countB = viejo.countB; G0.canAfford = viejo.canAfford; PK.Social = viejo.Social; PK.Exp = viejo.Exp; PK.UI = viejo.UI; }
+});
+
+// ---------- pk-100: mejoras visuales ----------
+test('pk-100: las cintas se dibujan en sprites-cintas.js y los módulos nuevos se cargan en orden', () => {
+  const html = fs.readFileSync(path.join(PKDIR, 'index.html'), 'utf8'), pos = f => html.indexOf('js/' + f + '?v=');
+  assert.ok(pos('sprites-cintas.js') > pos('sprites.js'), 'sprites-cintas.js usa S.mk y compañía de sprites.js');
+  assert.ok(pos('ambiente.js') > 0 && pos('ambiente.js') < pos('render.js'), 'render.js toma PK.Ambiente al cargar');
+  const sc = JS('sprites-cintas.js');
+  for (const f of ['belt', 'beltCruce', 'beltNodo', 'beltRampa', 'beltPuente', 'beltBoca', 'cintaItem', 'cintaPunto']) {
+    assert.match(sc, new RegExp('S\\.' + f + ' = '), f + ' está en sprites-cintas.js');
+    assert.doesNotMatch(JS('sprites.js'), new RegExp('S\\.' + f + ' = '), f + ' no quedó repetida en sprites.js');
+  }
+});
+test('pk-100: lo que se mueve respeta «menos movimiento» y el clima apagado, y no toca la partida', () => {
+  const a = JS('ambiente.js');
+  for (const f of ['viento', 'arbol', 'salto', 'sombras', 'aves']) {
+    const cuerpo = a.split('A.' + f + ' = function')[1].split('\n  };')[0];
+    assert.match(cuerpo, /PK\.menosMov/, f + ' se apaga con «menos movimiento»');
+  }
+  for (const f of ['sombras', 'aves']) assert.match(a.split('A.' + f + ' = function')[1].split('\n  };')[0], /sinClima/, f + ' se apaga con el clima');
+  assert.doesNotMatch(a, /Math\.random\(\)[^\n]*state|\.state\.[a-z]+ = /, 'solo dibujo');
+  assert.match(JS('render.js'), /R\.drawn = flats\.concat\(list\.filter\(it => !it\.pinta\)\)/, 'un árbol cayendo no se puede tocar');
 });
