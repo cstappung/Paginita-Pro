@@ -61,8 +61,10 @@ Reglas || Rules || Regole
 Abandonar || Leave || Abbandona
 Chat de la sala || Room chat || Chat della stanza
 lo leen jugadores y espectadores || read by players and spectators || la leggono giocatori e spettatori
-LABORATORIO · SALÓN DE JUEGOS || LABORATORIO · GAME ROOM || LABORATORIO · SALA GIOCHI
 ¿A qué jugamos? || What shall we play? || A cosa giochiamo?
+Buenos días || Good morning || Buongiorno
+Buenas tardes || Good afternoon || Buon pomeriggio
+Buenas noches || Good evening || Buonasera
 Elige un juego, abre la sala y pasa el enlace. O entra en una que ya esté esperando. || Pick a game, open a room and share the link. Or join one that is already waiting. || Scegli un gioco, apri la stanza e condividi il link. Oppure entra in una che sta già aspettando.
 salas esperando || rooms waiting || stanze in attesa
 partidas tuyas || your games || tue partite
@@ -594,3 +596,76 @@ El chat general espera que se publiquen las reglas de Firebase. || The general c
 No se pudo leer el chat. || Could not read the chat. || Impossibile leggere la chat.
 hace un rato || a while ago || poco fa
 ahora || now || ora
+Dibuja Pro || Dibuja Pro || Dibuja Pro
+En vivo || Live || Dal vivo
+Frase sorpresa || Surprise phrase || Frase a sorpresa
+Retratos || Portraits || Ritratti
+De un trazo || One line || Un solo tratto
+Tres colores || Three colours || Tre colori
+Al revés || Backwards || Al contrario
+A ciegas || Blind || Alla cieca
+De memoria || From memory || A memoria
+Entre todos || All together || Tutti insieme
+Animación || Animation || Animazione
+Cuento encadenado || Chain story || Racconto a catena
+Obra maestra || Masterpiece || Capolavoro
+Relámpago || Lightning || Fulmine
+¡Pasa el cuaderno! || Pass the notebook! || Passa il quaderno!
+Escribe algo raro. || Write something odd. || Scrivi qualcosa di strano.
+Dibuja esto: || Draw this: || Disegna questo:
+¿Qué es esto? || What is this? || Che cos'è?
+¿Qué es? || What is it? || Che cos'è?
+Te toca dibujar || Your turn to draw || Tocca a te disegnare
+La palabra era… || The word was… || La parola era…
+Probar || Guess || Prova
+Se abren los cuadernos || The notebooks open || Si aprono i quaderni
+Mostrar todo ya || Show it all now || Mostra tutto subito
+Compartir animado || Share animated || Condividi animato
+Guardar como imagen || Save as image || Salva come immagine
+Tus tres colores || Your three colours || I tuoi tre colori
+Turnos de cada uno || Turns each || Turni a testa
+Copa || Cup || Coppa
+Turbos || Turbos || Turbo
+Una sola carrera || A single race || Una sola gara
+Carrera única || Single race || Gara unica
+Gran travesía || Grand journey || Grande traversata
+Pura velocidad || Pure speed || Pura velocità
+Postales de Chile || Postcards from Chile || Cartoline dal Cile
+Con turbos || With turbos || Con turbo
+Sin turbos || No turbos || Senza turbo
+Viaje || Journey || Viaggio
+Carrera libre || Free race || Gara libera
+Clasificatoria || Ranked || Classificata
+Tu tecla || Your key || Il tuo tasto
+Paseo || Stroll || Passeggiata
+Correr || Race || Corri
+Aún cerrada || Still closed || Ancora chiusa
+Elige la distancia || Choose the distance || Scegli la distanza
+Tu promedio reciente || Your recent average || La tua media recente
+Tu récord con estos ajustes || Your record with these settings || Il tuo record con queste impostazioni
+Tu velocidad segundo a segundo || Your speed second by second || La tua velocità secondo per secondo
+Las teclas que más te costaron || The keys that cost you most || I tasti più difficili per te
+¡Turbo! || Turbo! || Turbo!
+Pasaste a {} || You passed {} || Hai superato {}
+Te pasó {} || {} passed you || {} ti ha superato
+Llegaste {}.º || You finished {} || Sei arrivato {}
+para la meta || to the finish || al traguardo
+de racha || streak || di fila
+Acomodar pantalla || Arrange screen || Disponi lo schermo
+Mueve y agranda cada parte de la pantalla || Move and resize every part of the screen || Sposta e ingrandisci ogni parte dello schermo
+Para la Batalla ELO || For the ELO Battle || Per la Battaglia ELO
+Para Maratón, Sprint y Ultra || For Marathon, Sprint and Ultra || Per Maratona, Sprint e Ultra
+Arrastra cada bloque para moverlo y tira de una esquina para cambiar su tamaño. Con las flechas se afina. || Drag a block to move it and pull a corner to resize it. Use the arrow keys to fine-tune. || Trascina un blocco per spostarlo e tira un angolo per ridimensionarlo. Con le frecce lo regoli di fino.
+Empezar desde || Start from || Parti da
+Bloque || Block || Blocco
+Automática || Automatic || Automatica
+Compacta || Compact || Compatta
+Todo a un lado || All on one side || Tutto da un lato
+Solo lo justo || Just the essentials || Solo l'essenziale
+Pozo || Well || Pozzo
+Guardada || Hold || Tenuta
+Rivales || Rivals || Rivali
+Barra de batalla || Battle bar || Barra di battaglia
+A lo ancho || Horizontal || In orizzontale
+Piezas || Pieces || Pezzi
+Siguientes || Next || Prossimi

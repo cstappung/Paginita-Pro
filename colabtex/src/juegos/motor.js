@@ -253,8 +253,8 @@ export const JUEGOS = {
   },
   typerace: {
     nombre: "Type Race",
-    lema: "Todos escriben el mismo texto a la vez: gana quien llega primero, como en Monkeytype pero en carrera",
-    color: "#e2b714",
+    lema: "Carrera de teclas con ruedas por Chile: escribe para avanzar, gana turbos y pelea tu puesto hasta el podio",
+    color: "#1f9d62",
     minimo: 1,   // con uno solo, el anfitrión aprieta «Empezar» y corre contra el reloj
     cupo: 10,
     alta: "2026-10-27"
@@ -269,16 +269,16 @@ export const JUEGOS = {
   },
   topo: {
     nombre: "El Topo",
-    lema: "Recorre la planta a oscuras haciendo tus tareas mientras un topo ataca, se esconde en sus túneles y sabotea",
+    lema: "Recorre la huerta a oscuras haciendo tus tareas mientras un topo ataca, se esconde en sus túneles y sabotea",
     color: "#1f9e74",
     minimo: 4,
     cupo: 10,
     alta: "2026-12-04"
   },
   garabato: {
-    nombre: "Teléfono Garabato",
-    lema: "El teléfono descompuesto con dibujos: escribe una frase, dibuja la que te llega, adivina el garabato del otro y mira al final cómo se descompuso todo",
-    color: "#ff5d8f",
+    nombre: "Dibuja Pro",
+    lema: "Dibuja en vivo y que los demás adivinen, o pasa el cuaderno de mano en mano y mira al final cómo se descompuso la idea",
+    color: "#ff4d6d",
     minimo: 3,   // con dos, cada cuaderno pasa por una sola mano ajena: no se descompone nada
     cupo: 12,
     alta: "2026-12-15"
@@ -1202,11 +1202,11 @@ export function progreso(est, juego) {
   /* En Memazo, las rondas y los memes ya calificados de la actual. */
   /* En Type Race, lo que lleva quien va delante (lo dice la pista en vivo,
      pero al registro solo llegan las metas: cuántos ya terminaron). */
-  if (juego === "typerace" && est.etapa) return c(est.etapa === "cierre" ? 0.9 : Object.keys(est.metas || {}).length / Math.max(1, (est.jugadores || []).length));
+  if (juego === "typerace" && est.etapa) return c(((est.k || 0) + (est.etapa === "resumen" ? 1 : est.etapa === "cierre" ? 0.9 : Object.keys(est.metas || {}).length / Math.max(1, (est.jugadores || []).length))) / Math.max(1, est.etapas || 1));
   if (juego === "memazo" && est.rondas) return c(((est.historial || []).length + (est.etapa === "votar" && est.total ? est.m / est.total : 0)) / est.rondas);
   /* En Basta, las rondas ya puntuadas (y la charla del final, tranquila: 0). */
   if (juego === "basta" && est.rondas && est.etapa !== "charla") return c(((est.historial || []).length + (est.etapa === "revisar" ? 0.5 : 0)) / est.rondas);
-  /* En Teléfono Garabato, los pasos hechos y los cuadernos ya abiertos. */
+  /* En Dibuja Pro, los pasos (o turnos) hechos y los cuadernos ya abiertos. */
   if (juego === "garabato" && est.pasos) return c((est.etapa === "album" ? est.pasos + est.a : est.k) / (est.pasos + (est.vitrinas || 0)));
   if (juego === "cartas" && est.ganadas) return c(Math.max(0, ...Object.values(est.ganadas).map(g => g.length)) / 5);
   /* En el pool, cuántas de las quince bolas ya cayeron. */
@@ -8616,31 +8616,45 @@ function plEst(S, eq, listos) {
 
    Todos escriben el mismo texto, sacado de la semilla de la sala con
    `juegos/typerace/motor.js` (la pantalla lo genera; aquí no hace falta:
-   el reductor no ve letras). El tecleo es de cada navegador y lo que ven
-   los demás de cómo va (la pista) viaja por `vivo/<pid>/t/<uid>`,
-   desechable, como los pozos del Tetris. Al registro llega solo:
-   - `{t:"arranca", at}`: lo escribe el primer asiento activo (en relevo,
-     como el Momazo) en cuanto la sala está lista; la largada es `at` más
-     la cuenta atrás (`TR_CUENTA_MS`).
-   - `{t:"meta", uid, at, ok, c, e, p, ms}`: mi resultado. `ok` = 1 si
-     terminé el texto; si no, es hasta donde llegué cuando me cortaron.
-     `c` son los caracteres bien escritos, `e` los errores, `p` las
-     palabras buenas, `ms` lo que tardé desde la largada.
-   - `{t:"corta", at}`: cierra la carrera cuando pasó la holgura del corte
-     y alguien no mandó su meta (también en relevo).
-   El corte es el plazo (con límite de tiempo) o la meta del primero (en
-   «termina el primero»); desde ahí solo valen las metas que lleguen
-   dentro de `TR_HOLGURA_MS` y ninguna cuenta como terminada.
+   el reductor no ve letras). Una sala es una carrera única o una copa de 3
+   o 5 etapas: cada etapa reparte puntos por puesto (`TR_PUNTOS`, más
+   `TR_LIMPIA` a quien llega sin un error) y gana quien más junta.
+
+   El tecleo es de cada navegador y lo que ven los demás de cómo va viaja
+   por `vivo/<pid>/t/<uid>`, desechable, como los pozos del Tetris. Al
+   registro llega solo (`k` = la etapa, desde 0):
+   - `{t:"arranca", k, at}`: lo escribe el primer asiento activo (en relevo,
+     como el Momazo) en cuanto la sala está lista, o cuando se acaba el
+     resumen de la etapa anterior; la largada es `at` más `TR_CUENTA_MS`.
+   - `{t:"meta", uid, k, at, ok, c, e, p, ms, d, tb, r}`: mi resultado.
+     `ok` = 1 si llegué; si no, es hasta donde iba cuando me cortaron. `c`
+     son los caracteres bien escritos, `d` la distancia (con lo que
+     ahorraron los turbos), `e` los errores, `p` las palabras, `tb` los
+     turbos, `r` la mejor racha y `ms` lo que tardé desde la largada.
+   - `{t:"corta", k, at}`: cierra la etapa cuando pasó la holgura del corte y
+     alguien no mandó su meta (también en relevo).
+   - `{t:"lista", k, at}`: «sigamos», en el resumen de la etapa `k`. Con la
+     de todos los activos la siguiente puede arrancar sin esperar.
+   El corte es el `plazo` (el límite de tiempo, o los 30 s de gracia que
+   abre el primero en llegar) o la meta del primero (en «llega el primero y
+   se acaba»); desde ahí solo valen las metas que lleguen dentro de
+   `TR_HOLGURA_MS` y ninguna cuenta como llegada.
    Todas las jugadas llevan `at`, que las reglas comprueban contra la hora
    del servidor. El límite honesto es el de siempre: el tecleo no lo
    arbitra nadie, así que una consola puede mandar una meta inventada.
    ============================================================ */
-export const TR_CUENTA_MS = 3000;
+export const TR_CUENTA_MS = 3500;
 export const TR_HOLGURA_MS = 4000;
+export const TR_GRACIA_MS = 30000;
+export const TR_RESUMEN_MS = 14000;
 export const TR_LARGOS = [10, 25, 50, 100, 200, 0];
 export const TR_TIEMPOS = [15, 30, 60, 120, 180];
-export const TR_FINALES = { todos: "Hasta que todos terminen", primero: "Termina el primero y se acaba", tiempo: "Con límite de tiempo" };
-export const TR_TEXTOS = { palabras: "Palabras al azar", frases: "Frases y refranes", cuentos: "Cuentos" };
+export const TR_ETAPAS = [1, 3, 5];
+export const TR_FINALES = { margen: "Llega el primero y quedan 30 segundos", todos: "Hasta que todos lleguen", primero: "Llega el primero y se acaba", tiempo: "Con límite de tiempo" };
+export const TR_TEXTOS = { palabras: "Palabras al azar", postales: "Postales de Chile", frases: "Frases y refranes", cuentos: "Cuentos" };
+/* Los puntos de cada puesto en una etapa, y el premio por no equivocarse. */
+export const TR_PUNTOS = [10, 8, 6, 5, 4, 3, 2, 1, 1, 1];
+export const TR_LIMPIA = 2;
 /* Los ajustes de la sala, recortados a lo que existe: lo mismo que
    `ajustes()` de `juegos/typerace/motor.js` (este archivo no importa nada,
    para que las pruebas lo evalúen tal cual). */
@@ -8650,12 +8664,15 @@ export function ajustesTyperace(p) {
   const texto = TR_TEXTOS[p.texto] ? p.texto : "palabras";
   const n = Math.floor(Number(p.largo));
   const largo = TR_LARGOS.includes(n) ? n : 50;
-  let final = TR_FINALES[p.final] ? p.final : "todos";
+  let final = TR_FINALES[p.final] ? p.final : "margen";
   if (largo === 0) final = "tiempo";
   const t = Math.floor(Number(p.tiempo));
   const tiempo = TR_TIEMPOS.includes(t) ? t : 60;
   const acentos = idioma === "es" ? Number(p.acentos) !== 0 : true;
-  return { idioma, texto, largo, final, tiempo, acentos };
+  const e = Math.floor(Number(p.etapas));
+  const etapas = TR_ETAPAS.includes(e) ? e : 1;
+  const turbos = p.turbos == null ? true : Number(p.turbos) !== 0;
+  return { idioma, texto, largo, final, tiempo, acentos, etapas, turbos };
 }
 const trEntero = (v, max) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0)));
 export function ppmTyperace(m) { return m && m.ms > 0 ? Math.min(400, Math.round((m.c / 5) / (m.ms / 60000))) : 0; }
@@ -8663,25 +8680,64 @@ export function ppmTyperace(m) { return m && m.ms > 0 ? Math.min(400, Math.round
 export function redTyperace(p, js = jugadoresDe(p), listos = true) {
   const aj = ajustesTyperace(p);
   const ids = js.map(j => j.uid);
-  const fuera = {}, metas = {};
-  let etapa = "arranque", salida = 0, plazo = 0, corte = 0, n = 0, ganador = null, motivo = "";
+  const fuera = {}, total = {}, historial = [];
+  for (const u of ids) total[u] = 0;
+  let k = 0, metas = {}, etapa = "arranque", salida = 0, plazo = 0, corte = 0, gracia = false, n = 0, ganador = null, motivo = "";
+  let resumenHasta = 0, listas = {};
   const hora = j => Number.isFinite(Number(j.at)) && Number(j.at) > 0 ? Number(j.at) : 0;
   const activos = () => ids.filter(u => !fuera[u]);
   const faltan = () => activos().filter(u => !metas[u]);
   const cortaEn = at => { if (!corte) { corte = at; etapa = "cierre"; } };
+
+  /* La tabla general: puntos; a igualdad, más etapas ganadas y luego el
+     mejor puesto de la última. Quien se fue va al final. */
+  function general() {
+    const ganadas = u => historial.filter(h => h.orden[0] === u && h.pts[u]).length;
+    const ult = historial.length ? historial[historial.length - 1].orden : ids;
+    return ids.slice().sort((a, b) => (fuera[a] ? 1 : 0) - (fuera[b] ? 1 : 0) || total[b] - total[a]
+      || ganadas(b) - ganadas(a) || ult.indexOf(a) - ult.indexOf(b));
+  }
   function acaba(por) {
-    const orden = clasificaTyperace(metas, ids, fuera);
-    const g = orden[0];
-    if (!g || !metas[g] || !metas[g].c) { ganador = ""; motivo = por === "abandono" ? "abandono" : "empate"; }
-    else { ganador = g; motivo = metas[g].ok ? "tecleo" : "cronometro"; }
+    if (aj.etapas === 1 || !historial.length) {
+      const orden = clasificaTyperace(metas, ids, fuera), g = orden[0];
+      if (!g || !metas[g] || !metas[g].c) { ganador = ""; motivo = por === "abandono" ? "abandono" : "empate"; }
+      else { ganador = g; motivo = metas[g].ok ? "tecleo" : "cronometro"; }
+    } else {
+      const g = general()[0];
+      if (!g || fuera[g] || !total[g]) { ganador = ""; motivo = por === "abandono" ? "abandono" : "empate"; }
+      else { ganador = g; motivo = por === "abandono" ? "abandono" : "copa"; }
+    }
     etapa = "fin";
   }
-  function mira() {
+  function cierraEtapa(at) {
+    const orden = clasificaTyperace(metas, ids, fuera), pts = {}, antes = historial.length ? general() : null;
+    orden.forEach((u, i) => {
+      const m = metas[u];
+      if (!m || !m.c) { pts[u] = 0; return; }
+      /* Con el margen de 30 s, quien no alcanzó a llegar se lleva uno. */
+      pts[u] = m.ok || aj.final !== "margen" ? TR_PUNTOS[Math.min(i, TR_PUNTOS.length - 1)] : 1;
+      if (m.ok && !m.e) pts[u] += TR_LIMPIA;
+      total[u] += pts[u];
+    });
+    historial.push({ k, orden, metas, pts, antes });
+    const quedan = activos().length;
+    if (!quedan) { acaba("abandono"); return; }
+    if (k + 1 >= aj.etapas) { acaba("metas"); return; }
+    if (quedan < 2 && ids.length > 1) { acaba("abandono"); return; }
+    etapa = "resumen"; resumenHasta = at + TR_RESUMEN_MS; listas = {};
+  }
+  function mira(at) {
     if (ganador !== null || etapa === "arranque") return;
+    if (etapa === "resumen") {
+      const a = activos();
+      if (!a.length || (a.length < 2 && ids.length > 1)) acaba("abandono");
+      return;
+    }
     if (!activos().length) { acaba("abandono"); return; }
-    if (!faltan().length) acaba("metas");
+    if (!faltan().length) cierraEtapa(at);
   }
 
+  let reloj = 0;                                    // la última hora vista: `abandona` no trae
   for (const j of jugadasDe(p)) {
     if (ganador !== null) break;
     const u = j.uid;
@@ -8689,59 +8745,88 @@ export function redTyperace(p, js = jugadoresDe(p), listos = true) {
     if (j.t === "abandona") {
       if (fuera[u]) continue;
       fuera[u] = true;
-      if (listos) mira();
+      if (listos) mira(reloj);
       continue;
     }
     if (fuera[u] || !listos) continue;
     const at = hora(j);
+    /* `jugadasDe` pone en `k` la clave de la jugada cuando no trae la suya (las
+       salas de antes de las etapas): esa es una cadena, y vale por la 0. */
+    const jk = typeof j.k === "number" ? Math.floor(j.k) : 0;
     if (!at) continue;
-    if (etapa === "arranque") {
-      if (j.t === "arranca") {
+    reloj = Math.max(reloj, at);
+    if (etapa === "resumen") {
+      if (j.t === "lista" && jk === k) listas[u] = 1;
+      else if (j.t === "arranca" && jk === k + 1 && (at >= resumenHasta || activos().every(v => listas[v]))) {
+        k++; metas = {}; corte = 0; gracia = false; n = 0;
         etapa = "carrera"; salida = at + TR_CUENTA_MS;
         plazo = aj.final === "tiempo" ? salida + aj.tiempo * 1000 : 0;
       }
       continue;
     }
+    if (etapa === "arranque") {
+      if (j.t === "arranca" && !jk) {
+        etapa = "carrera"; salida = at + TR_CUENTA_MS;
+        plazo = aj.final === "tiempo" ? salida + aj.tiempo * 1000 : 0;
+      }
+      continue;
+    }
+    if (jk !== k) continue;                         // de otra etapa: llegó tarde
     if (plazo && at >= plazo) cortaEn(plazo);
     if (j.t === "meta") {
       if (metas[u] || at < salida) continue;
       if (corte && at > corte + TR_HOLGURA_MS) continue;
       const tope = Math.max(1, at - salida + 1500);
-      const ms = Math.max(1, Math.min(tope, plazo ? aj.tiempo * 1000 : 864e5, Math.floor(Number(j.ms) || tope)));
+      const ms = Math.max(1, Math.min(tope, plazo ? plazo - salida : 864e5, Math.floor(Number(j.ms) || tope)));
       const ok = Number(j.ok) === 1 && (!corte || at <= corte) ? 1 : 0;
-      metas[u] = { ok, c: trEntero(j.c, 100000), e: trEntero(j.e, 100000), p: trEntero(j.p, 20000), ms, at, n: n++ };
+      const c = trEntero(j.c, 100000);
+      metas[u] = { ok, c, d: Math.max(c, trEntero(j.d, 100000)), e: trEntero(j.e, 100000), p: trEntero(j.p, 20000), tb: trEntero(j.tb, 999), r: trEntero(j.r, 20000), ms, at, n: n++ };
       if (ok && aj.final === "primero") cortaEn(at);
-      mira();
+      if (ok && aj.final === "margen" && !plazo) { plazo = at + TR_GRACIA_MS; gracia = true; }
+      mira(at);
     } else if (j.t === "corta") {
-      if (corte && at >= corte + TR_HOLGURA_MS) acaba("corte");
+      if (corte && at >= corte + TR_HOLGURA_MS) cierraEtapa(at);
     }
   }
-  /* Quien se fue antes de que se cerrara la sala de dos no deja a nadie
-     corriendo: en una sala de más, el resto sigue. */
   if (listos && ganador === null && etapa === "arranque" && js.length && !activos().length) acaba("abandono");
   const fin = ganador !== null;
-  const puntos = {};
-  for (const u of ids) puntos[u] = metas[u] ? ppmTyperace(metas[u]) : 0;
+  const ppm = {}, stats = {};
+  for (const u of ids) {
+    const suyas = historial.map(h => h.metas[u]).filter(Boolean);
+    if (metas[u] && !historial.some(h => h.k === k)) suyas.push(metas[u]);
+    ppm[u] = suyas.reduce((a, m) => Math.max(a, ppmTyperace(m)), 0);
+    stats[u] = {
+      ganadas: historial.filter(h => h.orden[0] === u && h.pts[u]).length,
+      limpias: suyas.filter(m => m.ok && !m.e).length,
+      errores: suyas.reduce((a, m) => a + m.e, 0), letras: suyas.reduce((a, m) => a + m.c, 0),
+      turbos: suyas.reduce((a, m) => a + m.tb, 0), racha: suyas.reduce((a, m) => Math.max(a, m.r), 0)
+    };
+  }
   return {
     fase: !listos ? "espera" : fin ? "fin" : "jugando", turno: "",
-    etapa: fin ? "fin" : etapa, aj, salida, plazo, corte,
-    metas, fuera, puntos, orden: clasificaTyperace(metas, ids, fuera),
-    debe: fin || etapa === "arranque" ? [] : faltan(),
+    etapa: fin ? "fin" : etapa, aj, k, etapas: aj.etapas, salida, plazo, corte, gracia,
+    metas, fuera, ppm, stats, total, historial, general: general(),
+    /* El marcador del cartel final: los puntos de la copa, o las ppm. */
+    puntos: aj.etapas > 1 ? total : ppm,
+    resumenHasta: etapa === "resumen" ? resumenHasta : 0, listas,
+    orden: clasificaTyperace(metas, ids, fuera),
+    debe: fin || (etapa !== "carrera" && etapa !== "cierre") ? [] : faltan(),
     ganador, motivo
   };
 }
-/* El orden de llegada: primero los que terminaron, por tiempo (y, si
-   empatan, por quién lo mandó antes); luego los que se quedaron a medias,
-   por cuánto escribieron bien y con menos errores; al final los que no
-   mandaron nada y los que se fueron. */
+/* El orden de llegada: primero los que llegaron, por tiempo (y, si empatan,
+   por quién lo mandó antes); luego los que se quedaron a medias, por
+   distancia y con menos errores; al final los que no mandaron nada y los
+   que se fueron. */
 export function clasificaTyperace(metas, ids, fuera) {
   const peso = u => metas[u] ? (metas[u].ok ? 0 : 1) : fuera[u] ? 3 : 2;
+  const dist = m => m.d == null ? m.c : m.d;
   return ids.slice().sort((a, b) => {
     const pa = peso(a), pb = peso(b);
     if (pa !== pb) return pa - pb;
     const A = metas[a], B = metas[b];
     if (pa === 0) return A.ms - B.ms || A.n - B.n;
-    if (pa === 1) return B.c - A.c || A.e - B.e || A.n - B.n;
+    if (pa === 1) return dist(B) - dist(A) || A.e - B.e || A.n - B.n;
     return ids.indexOf(a) - ids.indexOf(b);
   });
 }
@@ -8785,6 +8870,12 @@ export function clasificaTyperace(metas, ids, fuera) {
      las juzga la mayoría); con «libre» no se objeta.
    - `aprueba {r, u, c, no?}`: lo mismo con ✓ («vale»). No cambia puntos,
      solo se muestra; un ✓ borra el ✗ del mismo jugador y al revés.
+     Con el puntaje «proporcional» todos parten con ✓ a todos: lo que
+     cuenta es quién quitó su ✓ (un ✗), y la respuesta vale su base
+     (20 · 10 · 5) por la parte de ✓ que le quedan.
+   - `mejor {r, u, c, no?}` (opción `mejor`): mi voto a la mejor
+     respuesta de la ronda, uno por persona (votar otra lo mueve), solo
+     entre los temas ya mostrados y nunca a uno mismo. Suma 1 punto.
    - `cierra {r, e, c?}` cierra la etapa `e` (en «revisar», el tema `c`)
      al vencer su plazo (relevo de pantallas, como en Memazo). */
 export const BA_TEMAS_MODOS = { clasicos: "Temas clásicos", anfitrion: "Los elige el anfitrión", cada: "Cada jugador propone", azar: "Al azar (del banco de temas)" };
@@ -8800,7 +8891,8 @@ export const BA_CIERRES = { basta0: "¡Basta! corta al instante", basta3: "¡Bas
 export const BA_GRACIA = { basta0: 0, basta3: 3000, basta10: 10000 };
 export const BA_JUECES = { mayoria: "Vota la mayoría", anfitrion: "Decide el anfitrión", libre: "Sin objeciones (todo vale)" };
 export const BA_LETRAS = { faciles: "Sin K, Ñ, Q, W, X, Y, Z", todas: "Todas (menos la Ñ)" };
-export const BA_PUNTAJES = { clasico: "Clásico: 20 · 10 · 5", simple: "Simple: 10 · 5" };
+export const BA_PUNTAJES = { clasico: "Clásico: 20 · 10 · 5", simple: "Simple: 10 · 5", proporcional: "Por votos: 10 × ✓ (20 si es la única)" };
+export const BA_MEJOR = { no: "Sin voto a la mejor", si: "Votar la mejor respuesta (+1)" };
 export const BA_CHARLAS = [60, 120, 180, 300];
 /* La revisión va tema por tema, igual para todos: se pasa al siguiente
    cuando todos marcan «listo» con ese tema o se acaba su tiempo. 0 es «sin
@@ -8811,7 +8903,7 @@ export const BA_MIN_TEMAS = 3, BA_MAX_TEMAS = 15, BA_LARGO_TEMA = 30, BA_LARGO =
 export const BA_TOPE_MS = 600000;      // una ronda sin reloj no dura más de 10 min
 export const BA_RULETA_MS = 3500;      // la letra girando antes de poder escribir
 export const BA_INTRO_MS = 4000;       // en la ronda 1, la lista final de temas
-export const BA_RESUMEN_MS = 8000;     // los puntos de la ronda anterior
+export const BA_RESUMEN_MS = 12000;    // la planilla y el gráfico de la ronda anterior
 export const BA_HOLGURA_ESCRIBIR = 1500;
 const BA_TEMAS_MS = { clasicos: 60000, azar: 60000, anfitrion: 300000, cada: 180000 };
 /* Los clásicos, en orden: «Temas clásicos» toma los primeros `cuantos`. */
@@ -8850,7 +8942,7 @@ export function ajustesBasta(p) {
     tiempo: BA_TIEMPOS.includes(Number(p.tiempo)) ? Number(p.tiempo) : 120,
     cierre: baDe(BA_CIERRES, p.cierre, "basta0"), juez: baDe(BA_JUECES, p.juez, "mayoria"),
     letras: baDe(BA_LETRAS, p.letras, "faciles"), puntaje: baDe(BA_PUNTAJES, p.puntaje, "clasico"),
-    charla: baNum(BA_CHARLAS, p.charla, 120),
+    charla: baNum(BA_CHARLAS, p.charla, 120), mejor: baDe(BA_MEJOR, p.mejor, "no"),
     revision: BA_REVISIONES.includes(Number(p.revision)) ? Number(p.revision) : 30
   };
 }
@@ -8900,13 +8992,27 @@ export function jefeBasta(p, js, fuera = {}) {
    [quienes objetan], `vivos` los que cuentan (los que se fueron no suman
    ni hacen repetir a nadie). Devuelve por jugador y tema `{p, e}`, con
    `e` = "vacia" | "letra" | "rechazo" | "unica" | "sola" | "repetida".
-   La usa el reductor al cerrar la revisión y la pantalla para adelantar
-   los puntos mientras se revisa. */
-export function puntosRondaBasta({ temas, letra, resp, obj, vivos, juez, jefe, puntaje }) {
-  const n = temas.length, out = {};
+   Con `puntaje` «proporcional» cada respuesta lleva además `si`/`de`
+   (cuántos de sus votantes le dejaron el ✓) y vale su base por esa parte,
+   redondeada: 4 de 5 en una única son 8. Solo la rechaza quedarse sin
+   ningún ✓. `mejores` (votante → {u, c}) suma `m` estrellas, 1 punto cada
+   una, a respuestas que valen. La usa el reductor al cerrar la revisión y
+   la pantalla para adelantar los puntos mientras se revisa. */
+export function votantesBasta(u, vivos, juez, jefe) {
+  if (juez === "libre") return [];
+  const otros = vivos.filter(v => v !== u);
+  return juez === "anfitrion" && u !== jefe ? otros.filter(v => v === jefe) : otros;
+}
+export function puntosRondaBasta({ temas, letra, resp, obj, vivos, juez, jefe, puntaje, mejores }) {
+  const n = temas.length, out = {}, prop = puntaje === "proporcional";
   const objetores = (u, c) => ((obj[u] || {})[c] || []).filter(o => o !== u && vivos.includes(o));
+  const votos = (u, c) => {
+    const de = votantesBasta(u, vivos, juez, jefe), no = objetores(u, c);
+    return { de: de.length, si: de.filter(v => !no.includes(v)).length };
+  };
   const rechazada = (u, c) => {
     if (juez === "libre") return false;
+    if (prop) { const v = votos(u, c); return v.de > 0 && v.si === 0; }
     const o = objetores(u, c);
     if (juez === "anfitrion" && u !== jefe) return o.includes(jefe);
     const otros = vivos.filter(v => v !== u).length;
@@ -8921,33 +9027,56 @@ export function puntosRondaBasta({ temas, letra, resp, obj, vivos, juez, jefe, p
       estado[u][c] = !s ? "vacia" : !conLetraBasta(s, letra) ? "letra" : rechazada(u, c) ? "rechazo" : "ok";
     }
   }
+  const estrellas = {};
+  for (const [v, m] of Object.entries(mejores || {})) {
+    if (!m || !vivos.includes(v) || m.u === v || !vivos.includes(m.u) || !(m.c >= 0 && m.c < n)) continue;
+    const k = m.u + "|" + m.c;
+    estrellas[k] = (estrellas[k] || 0) + 1;
+  }
   for (const u of vivos) {
     out[u] = [];
     for (let c = 0; c < n; c++) {
       const e = estado[u][c];
-      if (e !== "ok") { out[u][c] = { p: 0, e }; continue; }
+      const vt = prop && e !== "vacia" && e !== "letra" ? votos(u, c) : null;
+      if (e !== "ok") { out[u][c] = vt ? { p: 0, e, si: vt.si, de: vt.de } : { p: 0, e }; continue; }
       const mia = normaBasta(resp[u][c], true);
       const validosOtros = vivos.filter(v => v !== u && estado[v][c] === "ok");
       const igual = validosOtros.some(v => normaBasta(resp[v][c], true) === mia);
-      if (igual) out[u][c] = { p: 5, e: "repetida" };
-      else if (!validosOtros.length && puntaje === "clasico" && vivos.length > 1) out[u][c] = { p: 20, e: "sola" };
-      else out[u][c] = { p: 10, e: "unica" };
+      let x;
+      if (igual) x = { p: 5, e: "repetida" };
+      else if (!validosOtros.length && puntaje !== "simple" && vivos.length > 1) x = { p: 20, e: "sola" };
+      else x = { p: 10, e: "unica" };
+      if (vt) { x.si = vt.si; x.de = vt.de; if (vt.de) x.p = Math.round(x.p * vt.si / vt.de); }
+      const m = estrellas[u + "|" + c] || 0;
+      if (m) { x.m = m; x.p += m; }
+      out[u][c] = x;
     }
   }
   return out;
 }
 
+/* Qué le toca hacer a `uid` mientras se eligen los temas ("" = quien mira):
+   una sola cosa, para que el menú la diga arriba y grande. */
+export function guiaTemasBasta(est, uid) {
+  const A = est.aj, activo = !!uid && est.jugadores.some(j => j.uid === uid) && !(est.fuera || {})[uid];
+  if (!activo) return { caso: "mira", falta: 0 };
+  if (A.temas === "cada") {
+    const falta = Math.max(0, A.propias - ((est.propuestas || {})[uid] || []).length);
+    return { caso: falta ? "propon" : "listo", falta };
+  }
+  return { caso: est.jefe === uid ? "elige" : "espera", falta: 0 };
+}
 export function redBasta(p, js = jugadoresDe(p), listos = true) {
   const A = ajustesBasta(p), sem = Number(p.semilla) || 0;
   const letras = letrasBasta(sem, A.letras);
   const asiento = {};
   js.forEach((j, i) => { asiento[j.uid] = i; });
   const fuera = {}, puntos = {}, stats = {};
-  for (const j of js) { puntos[j.uid] = 0; stats[j.uid] = { unicas: 0, solas: 0, bastas: 0, llenas: 0, mejor: 0, rechazos: 0 }; }
+  for (const j of js) { puntos[j.uid] = 0; stats[j.uid] = { unicas: 0, solas: 0, bastas: 0, llenas: 0, mejor: 0, rechazos: 0, estrellas: 0 }; }
   const historial = [];
   let etapa = "arranque", r = 0, desde = 0, inicio = 0, plazo = 0, completa = false, tema = 0;
   let base = temasBaseBasta(p), propuestas = {}, temas = [], letra = "";
-  let resp = {}, basta = null, listosE = {}, obj = {}, ok = {}, ganador = null, motivo = "", cierre = 0, decidido = null;
+  let resp = {}, basta = null, listosE = {}, obj = {}, ok = {}, mejores = {}, ganador = null, motivo = "", cierre = 0, decidido = null;
   const activos = () => js.filter(j => !fuera[j.uid]).map(j => j.uid);
   const jefe = () => jefeBasta(p, js, fuera);
   const hora = j => Number.isFinite(Number(j.at)) && Number(j.at) > 0 ? Number(j.at) : 0;
@@ -8964,7 +9093,7 @@ export function redBasta(p, js = jugadoresDe(p), listos = true) {
 
   function escribe(at, nr) {
     r = nr; etapa = "escribir"; letra = letras[(r - 1) % letras.length];
-    resp = {}; basta = null; listosE = {}; obj = {}; ok = {}; desde = at; completa = false;
+    resp = {}; basta = null; listosE = {}; obj = {}; ok = {}; mejores = {}; desde = at; completa = false;
     inicio = at + (r === 1 ? BA_INTRO_MS : BA_RESUMEN_MS) + BA_RULETA_MS;
     plazo = inicio + (A.tiempo ? A.tiempo * 1000 : BA_TOPE_MS);
   }
@@ -8990,7 +9119,7 @@ export function redBasta(p, js = jugadoresDe(p), listos = true) {
   }
   function puntua(at) {
     const vivos = activos();
-    const tabla = puntosRondaBasta({ temas, letra, resp, obj, vivos, juez: A.juez, jefe: jefe(), puntaje: A.puntaje });
+    const tabla = puntosRondaBasta({ temas, letra, resp, obj, vivos, juez: A.juez, jefe: jefe(), puntaje: A.puntaje, mejores });
     const suma = {};
     for (const u of vivos) {
       suma[u] = tabla[u].reduce((s, x) => s + x.p, 0);
@@ -8999,13 +9128,14 @@ export function redBasta(p, js = jugadoresDe(p), listos = true) {
       st.unicas += tabla[u].filter(x => x.e === "unica" || x.e === "sola").length;
       st.solas += tabla[u].filter(x => x.e === "sola").length;
       st.rechazos += tabla[u].filter(x => x.e === "rechazo").length;
+      st.estrellas += tabla[u].reduce((s, x) => s + (x.m || 0), 0);
       if (tabla[u].every(x => x.p > 0)) st.llenas++;
       if (suma[u] > st.mejor) st.mejor = suma[u];
     }
     if (basta && stats[basta.uid]) stats[basta.uid].bastas++;
     const respuestas = {};
     for (const u of vivos) respuestas[u] = resp[u] || temas.map(() => "");
-    historial.push({ r, letra, resp: respuestas, tabla, suma, basta: basta ? basta.uid : "" });
+    historial.push({ r, letra, resp: respuestas, tabla, suma, basta: basta ? basta.uid : "", mejores: { ...mejores } });
   }
   function avanza(at) {
     completa = false;
@@ -9093,6 +9223,14 @@ export function redBasta(p, js = jugadoresDe(p), listos = true) {
         if (j.no) { if (i >= 0) l.splice(i, 1); }
         else { if (i < 0) l.push(j.uid); const k = otra.indexOf(j.uid); if (k >= 0) otra.splice(k, 1); }
       }
+      else if (j.t === "mejor" && A.mejor === "si" && (j.u in asiento) && !fuera[j.u] && j.u !== j.uid) {
+        /* Una estrella por persona y ronda, entre los temas ya mostrados. */
+        const c = Math.floor(Number(j.c));
+        if (!(c >= 0 && c <= tema)) continue;
+        const m = mejores[j.uid];
+        if (j.no) { if (m && m.u === j.u && m.c === c) delete mejores[j.uid]; }
+        else mejores[j.uid] = { u: j.u, c };
+      }
       continue;
     }
     if (etapa === "charla" && j.t === "listo" && j.e === "charla") { listosE[j.uid] = true; mira(at); }
@@ -9107,13 +9245,13 @@ export function redBasta(p, js = jugadoresDe(p), listos = true) {
     debe: fin ? [] : falta(), listosYa: Object.keys(listosE),
     enviados: etapa === "escribir" ? Object.keys(resp).filter(u => resp[u].some(s => s)) : [],
     llenos: etapa === "escribir" ? Object.keys(resp).filter(u => completasBasta(resp[u], letra)) : [],
-    resp: etapa === "revisar" ? resp : {}, obj: etapa === "revisar" ? obj : {}, ok: etapa === "revisar" ? ok : {}, basta,
+    resp: etapa === "revisar" ? resp : {}, obj: etapa === "revisar" ? obj : {}, ok: etapa === "revisar" ? ok : {}, mejores: etapa === "revisar" ? mejores : {}, basta,
     historial, puntos, stats, fuera, decidido, cierre, ganador, motivo
   };
 }
 
 /* ============================================================
-   El Topo — deducción social en tiempo real en la Planta Madriguera
+   El Topo — deducción social en tiempo real en la Huerta de Abajo
 
    Un mapa que se recorre caminando (`topo-mapa.js`, `topo.js`): cada
    uno mueve a su minero con el teclado o el joystick, ve hasta donde
@@ -9345,7 +9483,7 @@ export function redTopo(p, js = jugadoresDe(p), listos = true) {
     progreso: 0, total: 0, toposVivos: null, censo: null, censos: [], cuerpos: [], tramo: null, tramos: [],
     reunion: null, votaciones: [], expulsion: null, sabotaje: null, finSab: 0, botones: {},
     reparto: null, semillas: {}, roles: {}, ganador: "", motivo: "",
-    nombresEq: { topos: "Topo", tecnicos: "Técnico" }
+    nombresEq: { topos: "Topo", tecnicos: "Champi" }
   };
   for (const u of ids) base.vivos[u] = true;
   if (!listos) return base;
@@ -9650,13 +9788,19 @@ export function auditaTopo(p, est) {
   return out;
 }
 
-/* ---------- Teléfono Garabato ----------
-   El teléfono descompuesto, pero con dibujos: cada uno abre un cuaderno
-   (su «álbum») con una frase, y el cuaderno da la vuelta a la mesa. Quien
-   lo recibe dibuja lo que dice la frase; el siguiente ve solo ese dibujo
-   y escribe qué cree que es; el siguiente dibuja eso… Al final se abren
-   los cuadernos uno por uno, se ve cómo se descompuso la idea, y cada uno
-   le da un ❤ a su parte favorita de cada cuaderno. Gana quien junta más.
+/* ---------- Dibuja Pro ----------
+   (Se llamó «Teléfono Garabato» hasta diciembre de 2026. Por dentro sigue
+   siendo `garabato`: ese id está en las reglas, los puntajes, los logros,
+   los favoritos y las partidas guardadas, y cambiarlo los perdería.)
+
+   Dos juegos en uno, según la variante:
+
+   1. **El cuaderno que pasa.** Cada uno abre un cuaderno (su «álbum») con
+   una frase, y el cuaderno da la vuelta a la mesa. Quien lo recibe dibuja
+   lo que dice la frase; el siguiente ve solo ese dibujo y escribe qué
+   cree que es; el siguiente dibuja eso… Al final se abren los cuadernos
+   uno por uno, se ve cómo se descompuso la idea, y cada uno le da un ❤ a
+   su parte favorita de cada cuaderno. Gana quien junta más.
 
    Hay un paso por jugador (`pasos` = cuántos se sentaron), así que cada
    cuaderno pasa una vez por cada mano. En el paso `k` el asiento `i`
@@ -9665,7 +9809,12 @@ export function auditaTopo(p, est) {
    variante (`tipoPasoGarabato`): escribir, dibujar, adivinar, copiar de
    memoria, agregar una capa o dibujar el cuadro siguiente.
 
-   Las jugadas:
+   2. **En vivo** (`variante: "vivo"`). Por turnos, uno elige una palabra
+   entre tres y la dibuja a la vista de todos mientras los demás escriben
+   qué es. Antes se acierta, más puntos; y quien dibuja gana el promedio
+   de lo que ganó la mesa. Lo lleva `redVivoGarabato`.
+
+   Las jugadas de los cuadernos:
    - `arranca {at}` abre el primer paso (la escribe sola la pantalla del
      primer asiento, en relevo, como en Memazo).
    - `paso {k, x | d, at}`: lo de cada uno en el paso `k`. `x` es texto
@@ -9673,20 +9822,28 @@ export function auditaTopo(p, est) {
      (`garabato-trazos.js`: solo letras, cifras, `-` y `_`). Vale la
      última que llegue antes de que se cierre el paso: se puede corregir.
    - `corazon {a, w, i, at}`: en la vitrina `a`, un ❤ a la entrada `i` del
-     cuaderno `w` (en todas las variantes `w === a`, salvo en la obra
-     maestra, que tiene una sola vitrina con todos). `i = -1` es «paso».
-     Vale el primero de cada uno, nunca a lo propio, y no antes de que la
-     vitrina haya enseñado todo (`revelaAlbumGarabato`).
+     cuaderno `w` (en todas las variantes `w === a`, salvo en las de una
+     sola obra, que tienen una sola vitrina con todos). `i = -1` es
+     «paso». Vale el primero de cada uno, nunca a lo propio, y no antes
+     de que la vitrina haya enseñado todo (`est.visto`).
+   - `salta {a, at}`: «ya, muéstralo todo». Con más de la mitad de la mesa,
+     la vitrina se da por vista en ese momento.
    - `cierra {e, k | a, at}`: cierra el paso o la vitrina por reloj (o
      porque ya no falta nadie tras un `abandona`).
-   Igual que en Memazo, la hora de la jugada que cierra una etapa abre la
-   siguiente, y por eso todas llevan `at` (las reglas la atan a la hora
-   del servidor). Los dibujos viajan en el registro y cualquiera puede
-   verlos con las herramientas del navegador antes de tiempo: es un juego
-   de risa entre amigos, no de apuestas. */
+   Las de En vivo están junto a su reductor. Igual que en Memazo, la hora
+   de la jugada que cierra una etapa abre la siguiente, y por eso todas
+   llevan `at` (las reglas la atan a la hora del servidor). Los dibujos y
+   las palabras viajan en el registro y cualquiera puede verlos con las
+   herramientas del navegador antes de tiempo: es un juego de risa entre
+   amigos, no de apuestas. */
 export const GB_VARIANTES = {
   clasico: { n: "Clásico", ico: "✏️", r: "Escribe, dibuja, adivina…", d: "Escribe una frase, dibuja la que te llega, adivina el dibujo… y así hasta el final." },
+  vivo: { n: "En vivo", ico: "📡", r: "Uno dibuja y los demás adivinan", d: "Por turnos, uno dibuja una palabra a la vista de todos y los demás escriben qué es. Antes aciertas, más puntos." },
   frase: { n: "Frase sorpresa", ico: "🎁", r: "La primera frase la pone el juego", d: "La primera frase la pone el juego: todos empiezan dibujando." },
+  retratos: { n: "Retratos", ico: "🧑‍🎨", r: "Dibuja a otro de la mesa", d: "A cada uno le toca dibujar a otro jugador, con el doble de tiempo. Después se vota el mejor retrato." },
+  linea: { n: "De un trazo", ico: "〰️", r: "Sin levantar el lápiz", d: "El clásico, pero cada dibujo se hace de una sola línea: si levantas el lápiz, se acabó." },
+  tres: { n: "Tres colores", ico: "🎨", r: "Solo tres colores, y al azar", d: "El clásico, pero en cada dibujo te tocan tres colores al azar y nada más." },
+  espejo: { n: "Espejo", ico: "🦋", r: "Todo lo que dibujas se duplica", d: "El clásico, pero la hoja es un espejo: lo que dibujas de un lado aparece también en el otro." },
   alreves: { n: "Al revés", ico: "🔄", r: "Se empieza con un dibujo libre", d: "Se empieza con un dibujo libre; el siguiente adivina qué es." },
   ciegas: { n: "A ciegas", ico: "🙈", r: "No ves tus trazos al dibujar", d: "Como el clásico, pero mientras dibujas no ves tus trazos." },
   memoria: { n: "De memoria", ico: "🧠", r: "Copia el dibujo sin verlo", d: "Miras el dibujo del anterior unos segundos y lo copias sin verlo." },
@@ -9697,27 +9854,33 @@ export const GB_VARIANTES = {
   relampago: { n: "Relámpago", ico: "⚡", r: "25 s para dibujar, 15 para escribir", d: "El clásico con muy poco tiempo: 25 s para dibujar y 15 para escribir." }
 };
 export const GB_TIEMPOS = [45, 60, 90, 120, 180];
+export const GB_VUELTAS = [1, 2, 3];      // En vivo: cuántas veces dibuja cada uno
 export const GB_ESCRIBIR_S = 40;          // para escribir o adivinar
 export const GB_CUENTO_S = 60;            // cada línea del cuento
 export const GB_RELAMPAGO = { dibujo: 25, texto: 15 };
 export const GB_INTRO_MS = 4000;          // «Repartiendo cuadernos»
 export const GB_PASA_MS = 2500;           // el cuaderno pasa a la mano siguiente
 export const GB_MIRAR_MS = 8000;          // De memoria: lo que se ve el dibujo antes de copiarlo
-export const GB_ENTRADA_MS = 3000;        // cada entrada de un cuaderno al abrirlo
-export const GB_CUADRO_MS = 900;          // cada cuadro de una animación al abrirla
+export const GB_TAPA_MS = 2000;           // la tapa de cada cuaderno antes de abrirlo
 export const GB_VOTO_MS = 20000;          // para dar el ❤ cuando ya se vio todo
-export const GB_LARGO = 100, GB_LARGO_CUENTO = 180;
+export const GB_ELIGE_MS = 12000;         // En vivo: para elegir la palabra
+export const GB_MUESTRA_MS = 7000;        // En vivo: la palabra y los puntos al cerrar un turno
+export const GB_LARGO = 100, GB_LARGO_CUENTO = 180, GB_LARGO_INTENTO = 40;
 export const GB_DIB_MAX = 48000;          // caracteres de un dibujo codificado (la «tinta»)
+export const GB_INTENTOS_MAX = 60;        // En vivo: respuestas por persona y turno
 export const varianteGarabato = p => tiene(GB_VARIANTES, p && p.variante) ? p.variante : "clasico";
 export const tiempoGarabato = p => GB_TIEMPOS.includes(Number(p && p.tiempo)) ? Number(p.tiempo) : 90;
-export const esDibujoGarabato = t => t === "dibuja" || t === "copia" || t === "capa" || t === "cuadro";
+export const vueltasGarabato = p => GB_VUELTAS.includes(Number(p && p.vueltas)) ? Number(p.vueltas) : 2;
+export const esDibujoGarabato = t => t === "dibuja" || t === "copia" || t === "capa" || t === "cuadro" || t === "vivo";
 /* Las variantes cuya primera frase la pone el juego. */
 export const fraseDadaGarabato = v => v === "frase" || v === "memoria" || v === "obra";
+/* Las de un solo dibujo por persona y una sola galería al final. */
+export const unaObraGarabato = v => v === "obra" || v === "retratos";
 
 export function tipoPasoGarabato(v, k) {
   if (v === "cuento") return "escribe";
   if (v === "animacion") return "cuadro";
-  if (v === "obra") return "dibuja";
+  if (unaObraGarabato(v)) return "dibuja";
   if (v === "memoria") return k === 0 ? "dibuja" : "copia";
   if (v === "capas") return k === 0 ? "escribe" : "capa";
   const dibujando = v === "frase" || v === "alreves";
@@ -9725,20 +9888,34 @@ export function tipoPasoGarabato(v, k) {
   return (k % 2 === 1) === dibujando ? "adivina" : "dibuja";
 }
 export const albumGarabato = (i, k, n) => (((i - k) % n) + n) % n;
-export const pasosGarabato = (v, n) => v === "obra" ? 1 : n;
+export const pasosGarabato = (v, n) => unaObraGarabato(v) ? 1 : n;
 
 /* Cuánto dura un paso de ese tipo (sin el rato en que el cuaderno pasa de mano). */
 export function duracionGarabato(v, tiempo, tipo) {
   const dibujo = esDibujoGarabato(tipo);
   if (v === "relampago") return (dibujo ? GB_RELAMPAGO.dibujo : GB_RELAMPAGO.texto) * 1000;
   if (!dibujo) return (v === "cuento" ? GB_CUENTO_S : GB_ESCRIBIR_S) * 1000;
-  if (v === "obra") return Math.min(300, tiempo * 2) * 1000;
+  if (unaObraGarabato(v)) return Math.min(300, tiempo * 2) * 1000;
   return tiempo * 1000 + (tipo === "copia" ? GB_MIRAR_MS : 0);
 }
-/* Cuánto tarda una vitrina en enseñar todo, y cuánto dura entera. */
-export function revelaAlbumGarabato(v, entradas) {
-  return GB_INTRO_MS / 2 + entradas * (v === "animacion" ? GB_CUADRO_MS : v === "obra" ? GB_ENTRADA_MS * 0.7 : GB_ENTRADA_MS);
+/* Cuánto se queda en pantalla cada entrada de una vitrina: un dibujo se
+   vuelve a dibujar trazo a trazo y pide más rato que una frase. */
+export function duraEntradaGarabato(v, i) {
+  if (v === "animacion") return 900;
+  if (unaObraGarabato(v)) return 2400;
+  if (v === "cuento") return 2800;
+  return esDibujoGarabato(tipoPasoGarabato(v, i)) ? 4000 : 2400;
 }
+/* A qué rato de abrirse la vitrina se destapa cada entrada, y al final
+   (el último número) cuándo ya se vio todo. */
+export function guionAlbumGarabato(v, entradas) {
+  const g = [];
+  let t = GB_TAPA_MS;
+  for (let i = 0; i < entradas; i++) { g.push(t); t += duraEntradaGarabato(v, i); }
+  g.push(t);
+  return g;
+}
+export const revelaAlbumGarabato = (v, entradas) => guionAlbumGarabato(v, entradas)[entradas];
 export const duracionAlbumGarabato = (v, entradas) => revelaAlbumGarabato(v, entradas) + GB_VOTO_MS;
 
 export function textoGarabato(x, largo = GB_LARGO) {
@@ -9747,6 +9924,16 @@ export function textoGarabato(x, largo = GB_LARGO) {
   return t || null;
 }
 export const dibujoValidoGarabato = d => typeof d === "string" && d.length > 0 && d.length <= GB_DIB_MAX && /^[A-Za-z0-9_-]+$/.test(d);
+
+/* Tres colores: los que le tocan al asiento `i` en el paso `k`. El primero
+   siempre es oscuro (sin él no hay contorno) y los otros dos son vivos y
+   distintos entre sí. */
+const GB_OSCUROS = ["#000000", "#283593", "#5d4037", "#7f1d1d", "#2e7d32", "#4b5563"];
+const GB_VIVOS = ["#e53935", "#fb8c00", "#fdd835", "#7cb342", "#4dd0e1", "#1e88e5", "#8e24aa", "#ff5d8f", "#ce93d8", "#f5cba7"];
+export function coloresGarabato(semilla, k, i) {
+  const r = rng(((Number(semilla) >>> 0) ^ Math.imul(k + 1, 0x9e3779b1) ^ Math.imul(i + 1, 0x85ebca6b)) >>> 0);
+  return [GB_OSCUROS[Math.floor(r() * GB_OSCUROS.length)], ...mezcla(GB_VIVOS, r).slice(0, 2)];
+}
 
 /* Las frases que pone el juego (Frase sorpresa, De memoria, Obra maestra,
    y el 🎲 «dame una idea» al escribir). Cosas que se pueden dibujar y
@@ -9776,28 +9963,219 @@ export const GB_FRASES = [
   "Un caballero sin caballo", "Una flor regando a una persona", "Un detective buscando sus lentes", "Una tormenta dentro de una taza",
   "Un perro con corbata en una reunión", "Un camarón haciendo pesas", "Una bicicleta para cinco", "Un mapache revisando la basura",
   "Una sandía explotando", "Un koala dormido en el trabajo", "Un espantapájaros asustado", "Una guitarra en llamas",
-  "Un ovni abduciendo una vaca", "Una langosta con guantes de box", "Un pastel de tres pisos cayéndose", "El Viejito Pascuero de vacaciones"
+  "Un ovni abduciendo una vaca", "Una langosta con guantes de box", "Un pastel de tres pisos cayéndose", "El Viejito Pascuero de vacaciones",
+  "Un dentista sacándole una muela a un tiburón", "Un astronauta colgando la ropa en la Luna", "Una oveja contando personas para dormir", "Un calcetín buscando a su pareja",
+  "Un semáforo enamorado", "Una paloma manejando un taxi", "Un gato en una reunión de trabajo", "Un dragón apagando velas",
+  "Una zanahoria persiguiendo a un conejo", "Un fantasma sacándose una selfie", "Un oso en la peluquería", "Una medusa con paraguas",
+  "Un pan tostado tomando sol", "Una vaca saltando la cuerda", "Un volcán de mermelada", "Un esqueleto comiendo helado",
+  "Una cebra en un paso de cebra", "Un cangrejo cortando el pelo", "Una luna con sueño", "Un tenedor peleando con una cuchara",
+  "Un superhéroe con miedo a las arañas", "Una lechuga en el gimnasio", "Un pingüino vendiendo helados", "Un robot llorando con una teleserie",
+  "Una tortuga con prisa", "Un vikingo en una tina", "Un perezoso atrasado al trabajo", "Una rana tocando el piano",
+  "Un computador con fiebre", "Un hipopótamo haciendo ballet", "Una palta en una entrevista de trabajo", "Un choclo haciendo cabritas",
+  "Un pudú con zapatillas", "Un metro lleno de fantasmas", "Una abeja alérgica al polen", "Un topo con linterna",
+  "Una taza de té tomando café", "Un rey en el supermercado", "Una serpiente con bufanda", "Un murciélago con insomnio",
+  "Un castillo de arena con ascensor", "Una hamburguesa a dieta", "Un pez aprendiendo a nadar", "Una estatua rascándose la nariz",
+  "Un canguro con el bolsillo roto", "Un dinosaurio jugando a la escondida", "Una mosca en primera clase", "Un pirata buscando el control remoto"
 ];
 export function fraseGarabato(semilla, a, vuelta = 0) {
   const b = mezcla(GB_FRASES.map((_, i) => i), rng(((Number(semilla) >>> 0) ^ 0x6b1d5a3f) >>> 0));
   return GB_FRASES[b[(a + vuelta * 7) % b.length]];
 }
 
+/* Las palabras de En vivo, por dificultad: en cada turno se ofrece una de
+   cada columna y las difíciles pagan un poco más. */
+export const GB_PALABRAS = {
+  facil: ("sol,luna,casa,perro,gato,árbol,flor,pez,auto,avión,barco,bicicleta,pelota,zapato,sombrero,manzana,plátano,pizza,helado,huevo,queso,zanahoria,uvas,sandía,taza,cuchara,cama,silla,mesa,puerta," +
+    "ventana,llave,libro,lápiz,tijeras,reloj,teléfono,lentes,corona,corazón,estrella,nube,lluvia,arcoíris,fuego,montaña,playa,isla,globo,regalo,torta,vela,fantasma,robot,cohete,serpiente,araña,mariposa,abeja,caracol," +
+    "tortuga,conejo,ratón,vaca,cerdo,oveja,pato,gallina,león,elefante,jirafa,pingüino,pulpo,tiburón,ballena,dinosaurio,ojo,mano,nariz,diente,calcetín,pantalón,paraguas,guitarra,tambor,campana,martillo,escalera,tren,semáforo").split(","),
+  medio: ("empanada,completo,sopaipilla,volantín,trompo,mochila,ampolleta,enchufe,refrigerador,lavadora,microondas,tostadora,aspiradora,ventilador,ascensor,espejo,almohada,ducha,tina,cepillo de dientes,peineta,maleta,brújula,mapa,carpa,fogata," +
+    "volcán,cascada,desierto,puente,faro,castillo,molino,iglú,pirámide,cementerio,hospital,aeropuerto,circo,zoológico,biblioteca,peluquería,dentista,bombero,policía,pirata,astronauta,mago,payaso,bruja,vampiro,momia,zombi,sirena,dragón,unicornio," +
+    "canguro,camello,cocodrilo,murciélago,búho,loro,flamenco,erizo,ardilla,zorro,cangrejo,medusa,hormiga,mosquito,cóndor,pudú,llama,palta,choclo,cebolla,ajo,champiñón,hamburguesa,sushi,palomitas,mermelada,chicle,ajedrez,dado,patines,ancla," +
+    "submarino,helicóptero,tractor,ambulancia,grúa,moto,trineo,tobogán,columpio,hamaca,telescopio,microscopio,imán,candado,telaraña,espantapájaros,muñeco de nieve,sacacorchos,bufanda,corbata,bigote").split(","),
+  dificil: ("terremoto,eclipse,gravedad,insomnio,vergüenza,envidia,siesta,cumpleaños,matrimonio,divorcio,mudanza,atraso,resfrío,alergia,dolor de muelas,pesadilla,amistad,traición,secreto,susto,cosquillas,hipo,bostezo,eco,sombra,reflejo," +
+    "tráfico,jubilación,entrevista de trabajo,examen,recreo,feria,elecciones,noticiero,videollamada,contraseña,wifi,meme,selfie,influencer,inteligencia artificial,máquina del tiempo,viaje en el tiempo,hombre invisible,vuelta al mundo,fin del mundo," +
+    "agujero negro,extinción,reciclaje,sequía,marea,avalancha,arena movediza,oasis,espejismo,tesoro enterrado,castillo de arena,mensaje en una botella,reloj cucú,cadena de favores,efecto dominó,montaña rusa,rueda de la fortuna,casa embrujada," +
+    "caballo de Troya,torre de Pisa,estatua de la Libertad,Isla de Pascua,Viejito Pascuero,ratón de los dientes,Caperucita Roja,los tres chanchitos,Pinocho,Cenicienta,hámster en una rueda,gato con botas,hombre lobo,asado familiar,pan con palta," +
+    "partido de fútbol,penal,gol de media cancha,arquero,árbitro,medalla de oro,salto con garrocha,lucha libre,clase de yoga,baile de máscaras,karaoke,orquesta,concierto,función de teatro,cine en 3D").split(",")
+};
+const GB_NIVELES = ["facil", "medio", "dificil"];
+/* Las tres palabras del turno `t`: una por nivel, sin repetir en la partida
+   (son la fila `t` de cada columna barajada). */
+export function opcionesGarabato(semilla, t) {
+  return GB_NIVELES.map((n, i) => {
+    const b = mezcla(GB_PALABRAS[n], rng(((Number(semilla) >>> 0) ^ (0x51ab3c + i * 0x1f35)) >>> 0));
+    return b[t % b.length];
+  });
+}
+/* Lo que se compara de una respuesta: sin tildes, mayúsculas, signos ni el
+   artículo de delante. */
+export function llanoGarabato(x) {
+  return String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim()
+    .replace(/^(un|una|unos|unas|el|la|los|las) (?=.)/, "");
+}
+function distanciaGarabato(a, b) {
+  let f = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const g = [i];
+    for (let j = 1; j <= b.length; j++) g[j] = Math.min(f[j] + 1, g[j - 1] + 1, f[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    f = g;
+  }
+  return f[b.length];
+}
+/* 2 = acertó, 1 = anda cerca, 0 = no. El singular y el plural valen igual. */
+export function juzgaGarabato(x, palabra) {
+  const a = llanoGarabato(x), b = llanoGarabato(palabra);
+  if (!a || !b) return 0;
+  const raiz = t => t.replace(/(es|s)$/, "");
+  if (a === b || a.replace(/ /g, "") === b.replace(/ /g, "") || (b.length > 3 && raiz(a) === raiz(b))) return 2;
+  const tope = b.length >= 8 ? 2 : b.length >= 4 ? 1 : 0;
+  if (tope && Math.abs(a.length - b.length) <= tope && distanciaGarabato(a, b) <= tope) return 1;
+  return b.includes(" ") && a.length > 3 && b.split(" ").some(w => w.length > 3 && w === a) ? 1 : 0;
+}
+/* La palabra con sus letras tapadas: `resta` es la parte del reloj que
+   queda (1 a 0). A mitad de tiempo se destapa una letra y al último cuarto
+   otra; las palabras muy cortas se quedan con una. */
+export function pistaGarabato(palabra, semilla, resta) {
+  const letras = [...String(palabra || "")];
+  const sitios = letras.map((c, i) => (/[^\s-]/.test(c) ? i : -1)).filter(i => i >= 0);
+  const cuantas = Math.min(sitios.length <= 4 ? 1 : 3, (resta <= .5 ? 1 : 0) + (resta <= .25 ? 1 : 0) + (resta <= .25 && sitios.length > 9 ? 1 : 0));
+  const ve = new Set(mezcla(sitios, rng(((Number(semilla) >>> 0) ^ (letras.length * 7919 + (palabra || "").charCodeAt(0))) >>> 0)).slice(0, cuantas));
+  return letras.map((c, i) => (!/[^\s-]/.test(c) || ve.has(i) ? c : "_"));
+}
+
+/* ---------- En vivo ----------
+   Cada turno tiene tres etapas: `elige` (12 s), `vivo` (el tiempo de la
+   sala) y `muestra` (7 s con la palabra y los puntos). Jugadas, además de
+   `arranca`:
+   - `elige {k, o}`: quien dibuja se queda con la palabra `o` (0, 1 o 2).
+   - `tz {k, q?, d?, s?}`: un lote de lo que va dibujando. Quita los últimos
+     `q` trazos y agrega los de `d`; con `s: 1` el primero de `d` continúa
+     el último que ya estaba. El motor solo los guarda (`est.lotes`) y mide
+     su tamaño: los pinta la pantalla (`juntaLotes`).
+   - `prueba {k, x}`: una respuesta. La correcta no se publica (se ve «Ana
+     adivinó»); la que anda cerca solo se lo dice a quien la escribió.
+   - `cierra {e: "elige" | "vivo" | "muestra", k}`: por reloj, o porque ya
+     no falta nadie. Sin elegir a tiempo, sale la palabra del medio.
+   Puntos: acertar vale de 40 a 100 según el reloj que quede, más 15 al
+   primero y 8 al segundo; la palabra difícil suma 10 a todos. Quien dibuja
+   gana el promedio de la mesa (el que no acertó cuenta cero). */
+function redVivoGarabato(p, js, listos) {
+  const n = js.length, uids = js.map(j => j.uid), en = new Set(uids);
+  const tiempo = tiempoGarabato(p), sem = Number(p.semilla) || 0, vueltas = vueltasGarabato(p);
+  const turnos = n * vueltas;
+  const fuera = {}, puntos = {}, aciertos = {}, primeros = {};
+  for (const u of uids) { puntos[u] = 0; aciertos[u] = 0; primeros[u] = 0; }
+  let etapa = "arranque", k = 0, desde = 0, inicio = 0, plazo = 0, completa = false, ganador = null, motivo = "", cierre = 0;
+  let dibuja = "", opciones = [], nivel = 1, palabra = "", lotes = [], tinta = 0, acerto = {}, orden = [], intentos = [], cuenta = {}, delta = {};
+  const albumes = [];
+  const activos = () => uids.filter(u => !fuera[u]);
+  const adivinan = () => activos().filter(u => u !== dibuja);
+  const falta = () => etapa === "elige" ? (fuera[dibuja] ? [] : [dibuja]) : etapa === "vivo" ? (fuera[dibuja] ? [] : adivinan().filter(u => !(u in acerto))) : [];
+  const hora = j => Number.isFinite(Number(j.at)) && Number(j.at) > 0 ? Number(j.at) : 0;
+
+  function acaba(at) {
+    etapa = "fin"; cierre = at;
+    const o = activos().sort((x, y) => puntos[y] - puntos[x]);
+    if (!o[0] || !puntos[o[0]] || (o[1] && puntos[o[1]] === puntos[o[0]])) { ganador = ""; motivo = "empate"; }
+    else { ganador = o[0]; motivo = "puntos"; }
+  }
+  function abreTurno(at, nk, primero) {
+    while (nk < turnos && fuera[uids[nk % n]]) nk++;
+    if (nk >= turnos) return acaba(at);
+    k = nk; etapa = "elige"; desde = at; completa = false;
+    dibuja = uids[k % n]; opciones = opcionesGarabato(sem, k); nivel = 1; palabra = ""; lotes = []; tinta = 0;
+    acerto = {}; orden = []; intentos = []; cuenta = {}; delta = {};
+    inicio = at + (primero ? GB_INTRO_MS : 0);
+    plazo = inicio + GB_ELIGE_MS;
+  }
+  function abreVivo(at, o) {
+    nivel = o; palabra = opciones[o]; etapa = "vivo"; desde = at; inicio = at; completa = false;
+    plazo = at + tiempo * 1000;
+  }
+  function muestra(at) {
+    etapa = "muestra"; desde = at; inicio = at; completa = false;
+    plazo = at + GB_MUESTRA_MS;
+    delta = { ...acerto };
+    const suyos = adivinan().length || 1;
+    const suma = Object.values(acerto).reduce((s, x) => s + x, 0);
+    if (dibuja && suma) delta[dibuja] = Math.round(suma / Math.max(suyos, orden.length));
+    for (const u in delta) puntos[u] = (puntos[u] || 0) + delta[u];
+    if (palabra) albumes.push({ a: albumes.length, uid: dibuja, frase: palabra, aciertos: orden.length, entradas: [lotes.length ? { uid: dibuja, k, t: "vivo", lotes } : { uid: dibuja, k, t: "vivo", vacio: true }], votos: {} });
+  }
+  /* Si quien falta se fue, la siguiente `cierra` ya vale sin esperar al reloj. */
+  const mira = () => { if (ganador === null && (etapa === "elige" || etapa === "vivo") && !falta().length) completa = true; };
+
+  for (const j of jugadasDe(p)) {
+    if (ganador !== null) break;
+    if (!en.has(j.uid)) continue;
+    if (j.t === "abandona") {
+      if (fuera[j.uid]) continue;
+      fuera[j.uid] = true;
+      if (listos && etapa !== "arranque" && activos().length < 2) { ganador = activos()[0] || ""; motivo = "abandono"; break; }
+      mira();
+      continue;
+    }
+    if (fuera[j.uid] || !listos) continue;
+    const at = hora(j);
+    if (!at) continue;
+    if (etapa === "arranque") { if (j.t === "arranca") abreTurno(at, 0, true); continue; }
+    if (Number(j.k) !== k) continue;
+    if (j.t === "cierra") {
+      if (j.e !== etapa || !(completa || at >= plazo)) continue;
+      if (etapa === "elige") { if (fuera[dibuja]) abreTurno(at, k + 1); else abreVivo(at, 1); }
+      else if (etapa === "vivo") muestra(at);
+      else abreTurno(at, k + 1);
+    } else if (j.t === "elige" && etapa === "elige" && j.uid === dibuja) {
+      const o = Number(j.o);
+      if (o === 0 || o === 1 || o === 2) abreVivo(at, o);
+    } else if (j.t === "tz" && etapa === "vivo" && j.uid === dibuja) {
+      const q = Math.max(0, Math.floor(Number(j.q) || 0)), d = dibujoValidoGarabato(j.d) ? j.d : "";
+      if ((!q && !d) || tinta + d.length > GB_DIB_MAX * 1.5) continue;
+      tinta += d.length;
+      lotes.push({ k: j.k, n: lotes.length, q, d, s: j.s ? 1 : 0, at });
+    } else if (j.t === "prueba" && etapa === "vivo" && j.uid !== dibuja && !(j.uid in acerto) && at < plazo + 1500) {
+      const x = textoGarabato(j.x, GB_LARGO_INTENTO);
+      if (!x || (cuenta[j.uid] || 0) >= GB_INTENTOS_MAX) continue;
+      cuenta[j.uid] = (cuenta[j.uid] || 0) + 1;
+      const v = juzgaGarabato(x, palabra);
+      if (v < 2) { intentos.push({ uid: j.uid, x, cerca: v === 1, at }); continue; }
+      const resta = Math.max(0, Math.min(1, (plazo - at) / (tiempo * 1000)));
+      acerto[j.uid] = 40 + Math.round(60 * resta) + (orden.length === 0 ? 15 : orden.length === 1 ? 8 : 0) + (nivel === 2 ? 10 : 0);
+      if (!orden.length) primeros[j.uid]++;
+      orden.push(j.uid); aciertos[j.uid]++;
+      intentos.push({ uid: j.uid, ok: true, n: orden.length, at });
+      if (!falta().length) muestra(at);
+    }
+  }
+  if (listos && ganador === null && etapa === "arranque" && activos().length < 2 && n >= 2) { ganador = activos()[0] || ""; motivo = "abandono"; }
+  const fin = ganador !== null;
+  return {
+    fase: !listos ? "espera" : fin ? "fin" : "jugando", turno: "",
+    etapa: fin ? "fin" : etapa, variante: "vivo", tiempo, k, pasos: turnos, vueltas, tipo: "", a: 0, vitrinas: 0,
+    desde, inicio, plazo, visto: 0, completa, debe: fin ? [] : falta(), listosYa: etapa === "vivo" ? orden : [], votos: {}, saltan: [],
+    dibuja, opciones, nivel, palabra, lotes, acerto, orden, intentos, delta, puntos, aciertos, primeros,
+    albumes, corazones: puntos, fuera, cierre, ganador, motivo
+  };
+}
+
 export function redGarabato(p, js = jugadoresDe(p), listos = true) {
   const n = js.length, asiento = {};
   js.forEach((j, i) => { asiento[j.uid] = i; });
   const v = varianteGarabato(p), tiempo = tiempoGarabato(p), sem = Number(p.semilla) || 0;
-  const pasos = pasosGarabato(v, n), nVitrinas = v === "obra" ? (n ? 1 : 0) : n;
-  const albumes = js.map((j, a) => ({ a, uid: j.uid, frase: fraseDadaGarabato(v) ? fraseGarabato(sem, a) : "", entradas: [], votos: {} }));
+  if (v === "vivo") return redVivoGarabato(p, js, listos);
+  const una = unaObraGarabato(v), pasos = pasosGarabato(v, n), nVitrinas = una ? (n ? 1 : 0) : n;
+  /* En Retratos, `modelo` es a quién le toca dibujar: el del asiento siguiente. */
+  const albumes = js.map((j, a) => ({ a, uid: j.uid, frase: fraseDadaGarabato(v) ? fraseGarabato(sem, a) : "",
+    ...(v === "retratos" ? { modelo: js[(a + 1) % n].uid } : {}), entradas: [], votos: {} }));
   const fuera = {}, corazones = {};
   for (const j of js) corazones[j.uid] = 0;
-  let etapa = "arranque", k = 0, a = 0, desde = 0, inicio = 0, plazo = 0, completa = false;
-  let envios = {}, votos = {}, ganador = null, motivo = "", cierre = 0;
+  let etapa = "arranque", k = 0, a = 0, desde = 0, inicio = 0, plazo = 0, visto = 0, completa = false;
+  let envios = {}, votos = {}, saltan = {}, ganador = null, motivo = "", cierre = 0;
   const activos = () => js.filter(j => !fuera[j.uid]).map(j => j.uid);
   const falta = () => etapa === "paso" ? activos().filter(u => !envios[u])
     : etapa === "album" ? activos().filter(u => !(u in votos)) : [];
   const hora = j => Number.isFinite(Number(j.at)) && Number(j.at) > 0 ? Number(j.at) : 0;
-  const entradasVitrina = () => v === "obra" ? albumes.length : pasos;
+  const entradasVitrina = () => una ? albumes.length : pasos;
 
   function abrePaso(at, nk) {
     k = nk; etapa = "paso"; envios = {}; desde = at;
@@ -9805,8 +10183,9 @@ export function redGarabato(p, js = jugadoresDe(p), listos = true) {
     plazo = inicio + duracionGarabato(v, tiempo, tipoPasoGarabato(v, k));
   }
   function abreVitrina(at, na) {
-    a = na; etapa = "album"; votos = {}; desde = at; inicio = at;
-    plazo = at + duracionAlbumGarabato(v, entradasVitrina());
+    a = na; etapa = "album"; votos = {}; saltan = {}; desde = at; inicio = at;
+    visto = at + revelaAlbumGarabato(v, entradasVitrina());
+    plazo = visto + GB_VOTO_MS;
   }
   function acaba(at) {
     cierre = at;
@@ -9876,9 +10255,12 @@ export function redGarabato(p, js = jugadoresDe(p), listos = true) {
         envios[j.uid] = { x };
       }
       mira(at);
+    } else if (etapa === "album" && j.t === "salta" && Number(j.a) === a && at < visto) {
+      saltan[j.uid] = true;
+      if (activos().filter(u => saltan[u]).length * 2 > activos().length) { visto = at; plazo = at + GB_VOTO_MS; }
     } else if (etapa === "album" && j.t === "corazon" && Number(j.a) === a && !(j.uid in votos)) {
-      if (at < desde + revelaAlbumGarabato(v, entradasVitrina())) continue;
-      const i = Math.floor(Number(j.i)), w = v === "obra" ? Math.floor(Number(j.w)) : a;
+      if (at < visto) continue;
+      const i = Math.floor(Number(j.i)), w = una ? Math.floor(Number(j.w)) : a;
       if (i !== -1) {
         const al = albumes[w], e = al && al.entradas[i];
         if (!e || e.vacio || e.uid === j.uid) continue;
@@ -9892,7 +10274,7 @@ export function redGarabato(p, js = jugadoresDe(p), listos = true) {
   return {
     fase: !listos ? "espera" : fin ? "fin" : "jugando", turno: "",
     etapa: fin ? "fin" : etapa, variante: v, tiempo, k, pasos, tipo: etapa === "paso" && !fin ? tipoPasoGarabato(v, k) : "",
-    a, vitrinas: nVitrinas, desde, inicio, plazo, completa,
+    a, vitrinas: nVitrinas, desde, inicio, plazo, visto, completa, saltan: etapa === "album" && !fin ? Object.keys(saltan) : [],
     debe: fin ? [] : falta(), listosYa: etapa === "paso" ? Object.keys(envios) : etapa === "album" ? Object.keys(votos) : [],
     votos: etapa === "album" && !fin ? votos : {},
     albumes, corazones, fuera, cierre, ganador, motivo

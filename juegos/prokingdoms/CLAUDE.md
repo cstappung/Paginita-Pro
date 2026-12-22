@@ -53,15 +53,16 @@ This file keeps only the rules and traps, in a few lines under their topic. A de
   `i18n.js` tag here. New `js/` files get the tag too and go into `index.html` in load order (no bundler).
 - **Tests:** `npm run test:juegos` (`colabtex/tests/prokingdoms.test.cjs`). After touching `server/sim.js`:
   `node tools/cheat-test.js`, plus the in-process tests of that area (`tools/saqueo-test.js`, `diplo-test.js`,
-  `mundo-test.js`, `regata-test.js`, `cintas-test.js`). Before a big merge: the Playwright pass over every window at 390×844,
+  `mundo-test.js`, `regata-test.js`, `cintas-test.js`, `vecinos-test.js`). Before a big merge: the Playwright pass over every window at 390×844,
   915×412 and 1280×800, and a `?timelapse` run with an invariant watcher (no NaN, no negatives).
 - **Balance changes:** run the autopilot before and after (`?dev&piloto[=N]` or `?timelapse`, `pkPiloto.resumen()`).
   Pace target (`pk-34`): Era II ~10 min, IV ~2 h, V 4–6 h. The pilot must learn any new mechanic first, and its
   `paso()` swallows exceptions (`console.error('piloto', …)`).
-- **The Cloud Function is deployed by hand** (`firebase deploy --only functions`); Pages publishes on merge. Bump
+- **The Cloud Function deploys itself on merge** (`funciones-firebase.yml`), minutes after Pages. Bump
   **`D.PROTO`** whenever both sides must agree (map, routes, limits, new building or unit types: `cleanBuildings`
   drops unknown types). Another PROTO gets 426 and the loading screen offers «Jugar sin conexión».
-- **World resets:** bump `D.MUNDO_VER` (server wipes all but the suspicion log) and `D.SAVE_V` (saves), update
+- **World resets:** bump `D.MUNDO_VER` (server wipes all but the suspicion log; the merge will not deploy it, the
+  owner runs the workflow ticking `reiniciar_mundo`) and `D.SAVE_V` (saves), update
   `D.NOVEDADES`. A map change needs `D.MAPV` and the POI fixture regenerated (`tests/fixtures/prokingdoms-pois.json`,
   snippet at the top of the test). POI ids are their index in `W.pois`: without a reset, new POIs go at the end with
   their own rng.
@@ -136,6 +137,9 @@ This file keeps only the rules and traps, in a few lines under their topic. A de
 ## Villagers, buildings and the map
 
 - **Buildings build themselves** (`G.updateBuildings`); placing is from Construir (key C).
+- **Drawings that move** (`pk-100`): in a `BDRAW` entry (or Pase skin) use `p.f`/`p.gira` (frame) and `p.on` (workshop
+  working); `S.cuadro` caches the frames. Never `Math.random`/`performance.now` in a drawing. Belts are drawn in
+  `sprites-cintas.js`; wind, falling trees, clouds and birds in `ambiente.js`, all off with `PK.menosMov`.
 - **Touch placing** (`pk-49`, `input.js`): the ghost appears at once in the free spot nearest the middle of the
   visible map (`areaLibre`: without topbar, panel, menu or the guide's dialog); a drag that starts on it moves it
   (`rectFantasma`, auto-pan near the edges), elsewhere pans; tapping elsewhere moves it, tapping it builds. ✓ ✕ ⟳
@@ -175,6 +179,10 @@ This file keeps only the rules and traps, in a few lines under their topic. A de
 - **Troops are drawn, not simulated** (`js/troops.js`); nothing of them is saved or sent.
 - **Raids** (`js/incursiones.js`) from Era II, live only; bandits keep their own spot per tile (`b.dx/b.dy`) and key
   off `b.llego`. Sieges every third raid from Era III. Server raid parties (`tickSaqueos`) from Era IV.
+- **Other realms look as their owner sees them** (`js/vecinos.js`, `pk-101`). Anything new that changes how a realm
+  looks (skin, decoration, state) must travel in `Vecinos.foto` (or `fotoAsp`), be cleaned in `sim.js` (`cleanVi`,
+  `cleanNd`, `cleanAsp`) and be drawn with the owner's data, never behind `owner === 'p'`. It is drawing only: never write
+  a neighbour's trees or roads into `W.nodes`, `W.road` or `W.block` (they are your save). Test: `tools/vecinos-test.js`.
 - **Diplomacy, caravans, guild boss, visits, rankings, regata, duels: the server decides** (`sim.js`). Personalities
   use their own rng (`D.SEED + 4243`), never `wrng` (it would move the map).
 
@@ -198,6 +206,11 @@ This file keeps only the rules and traps, in a few lines under their topic. A de
 - `D.aplicarTema('mar')` mutates the tables once at startup (names, buildings, eras, army, quests); never un-apply.
   Tests that need it load a separate context.
 - **Villagers never cross water:** drop points, targets, shops and the rebalancer filter by island.
+- **The server's inbox is the land's:** at sea it waits in `S.otro.buzon` (`net.js`, pk-98). Never `G.give` a server reward at sea.
+- `D.ENEMY` and `D.ARMY` are replaced at sea but heroes travel: name enemies with `D.nombreEnemigo`, passives with `H.gobierno`.
+- **Mareas Profundas (`pk-102`)**: carta náutica, places, dens, diving, colony ranks, trade routes, Almirantazgo. Tables `datos-oceano.js`,
+  logic `oceano.js` (`S.oce`), windows `ui/oceano.js`, drawings `sprites-oceano.js`. **New islands go last in `D.ISLAS_LEJOS`** (own rng), and an
+  island building id must not exist on land: both files load in both worlds.
 - The server never sees the sea map; a sea sync carries no snapshot, market or pase stats.
 
 ## More detail: `CLAUDE-DETALLE.md` (not auto-loaded)
@@ -210,6 +223,7 @@ These parts were moved to `CLAUDE-DETALLE.md` next to this file to keep the cont
 - Plan «Hacha y Pico» (`PLAN-HACHA-Y-PICO.md`)
 - Reasons to come back (`pk-88`, owner: «que los motive a volver… visualmente at…
 - Buildings that look like their name, and Pase skins that change the building (…
+- Things that move: animated buildings, belts, wind (`pk-100`)
 - Espejo de edificios (`pk-91`, owner: «rotar estructuras… solo dos posiciones……
 - Players' reports, Dec 1 (`pk-92`)
 - The open sea from Era IX (`pk-93`, owner: «que ya en la era 9 sea posible empe…
@@ -217,3 +231,6 @@ These parts were moved to `CLAUDE-DETALLE.md` next to this file to keep the cont
 - Bug sweep after pk-82 to pk-94 (`pk-95`, owner: «buscar todo tipo de bugs entr…
 - Coral colonists sent home by the rescue (`pk-96`, owner's report: «bug con los…
 - Sea nodes and the mine bar (`pk-97`, owner's report: «los corales y las palmer…
+- Players' reports, Dec 21 (`pk-98`): heroes at sea, land inbox, Casa de comercio, Mariscal's mix (its toll of the Calzada was withdrawn in `pk-99`: do not bring it back)
+- Mareas Profundas (`pk-102`): what each mechanic does, its numbers and its traps
+- Other realms as their owner sees them (`pk-101`)

@@ -54,6 +54,7 @@ before the first edit. Read only the docs the task needs.
 | Idiomas, traducción, i18n | `docs/claude/i18n.md` |
 | **Any Juegos work** (rooms, a new game, a game screen) | `colabtex/src/juegos/CLAUDE.md` (always), plus the game's doc below |
 | Salón / lobby, portada, fichas, invitado, rieles, chat general, novedades, «Tus juegos» (favoritos ⭐, recientes), modo Halloween, modo Navidad | `docs/claude/juegos/salon.md` |
+| Portadas y miniaturas de los juegos, imágenes del carrusel de novedades | `docs/claude/juegos/salon-portadas.md` |
 | Perfiles, marcos, fondos, tienda, tienda de Halloween y de Navidad (edición limitada, regalos), clasificación/ranking, logros, monedas, recompensa diaria, referidos, códigos, color del nombre, cierre de la economía, archivo, descarga de la base | `docs/claude/juegos/perfiles-y-economia.md` |
 | Música, canciones, reproductor ♪, YouTube, volumen, mandos/controles | `juegos/audio/CLAUDE.md` |
 | Solo Club in general, antitrampas, castigo, modo celular | `juegos/club/CLAUDE.md` |
@@ -66,7 +67,7 @@ before the first edit. Read only the docs the task needs.
 | Mercado (comprar, vender, intercambiar cartas y mascotas), visor 3D | `docs/claude/juegos/mercado.md` |
 | Cacerías de récords, «Fichado», fichar, mercenarios, poner precio a un récord, recompensas por superar un n.º 1 | `docs/claude/juegos/cazas.md` |
 | Casino, apuestas, el avión, el pingüino(ito), ruleta, blackjack, póker, plinko | `docs/claude/juegos/casino.md` |
-| Pro Kingdoms (reinos, isométrico; skins/aspectos del Pase del Reino, la Mina Profunda, el Taller del Hachero, la Posada de los Viajeros, el Árbol del Reino, la vuelta de cámara al regresar), sus reportes de errores y sugerencias (🐞), beta testers, juegos en beta, servidor del mundo compartido | `juegos/prokingdoms/CLAUDE.md` |
+| Pro Kingdoms (reinos, isométrico; skins/aspectos del Pase del Reino, la Mina Profunda, el Taller del Hachero, la Posada de los Viajeros, el Árbol del Reino, la vuelta de cámara al regresar, el mar: islas, carta náutica, buceo, rutas), sus reportes de errores y sugerencias (🐞), beta testers, juegos en beta, servidor del mundo compartido | `juegos/prokingdoms/CLAUDE.md` |
 
 Room games (read `colabtex/src/juegos/CLAUDE.md` too):
 
@@ -87,7 +88,7 @@ Room games (read `colabtex/src/juegos/CLAUDE.md` too):
 | Ajedrez | `docs/claude/juegos/ajedrez.md` |
 | Pool 8 (billar, 1 contra 1 y 2 contra 2, física, línea guía) | `docs/claude/juegos/pool.md` |
 | El Topo (estilo Among Us, impostor, tareas, mapa, tiempo real, sabotajes, topo) | `docs/claude/juegos/topo.md` (+ `topo-rediseno.md`, the module map) |
-| Tetris (room and Tetris Club, Batalla ELO, ex VS Bots, furia, pantalla completa) | `juegos/club/tetris/CLAUDE.md` |
+| Tetris (room and Tetris Club, Batalla ELO, ex VS Bots, furia, pantalla completa, acomodar pantalla) | `juegos/club/tetris/CLAUDE.md` |
 | Circuit Breakers (worms) | `juegos/worms/CLAUDE.md` |
 | Yemas (shooter, zombis, voz) | `juegos/yemas/CLAUDE.md` |
 | Clue | `juegos/clue/CLAUDE.md` |
@@ -99,8 +100,8 @@ Room games (read `colabtex/src/juegos/CLAUDE.md` too):
 | Tulones en línea (room) | `juegos/club/tulones/CLAUDE.md` |
 | Memazo (memes, plantillas, estilo Make It Meme) | `docs/claude/juegos/memazo.md` |
 | Basta (Bachillerato, Stop, Tutti Frutti; temas, hot topics, chat de voz) | `docs/claude/juegos/basta.md` |
-| Teléfono Garabato (dibujar y adivinar en cadena, teléfono descompuesto, cuadernos, modalidades) | `docs/claude/juegos/garabato.md` |
-| Type Race (mecanografía, Monkeytype, ppm, carrera de tipeo, práctica) | `juegos/typerace/CLAUDE.md` |
+| Dibuja Pro (id `garabato`, ex Teléfono Garabato: dibujar y adivinar, en vivo, cuadernos) | `docs/claude/juegos/garabato.md` |
+| Type Race (mecanografía, ppm, copa, puestos, turbos, Viaje por Chile) | `juegos/typerace/CLAUDE.md` |
 | PRO HERO (guitarra, canciones, estrellas, modo batalla; club card and online room) | `juegos/hero/CLAUDE.md` |
 | Batalla de Rock (fondo 3D de PRO HERO, tu rockero, cajas de rock) | `juegos/hero/js/rock/CLAUDE.md` |
 
@@ -125,7 +126,7 @@ Solo Club games (read `juegos/club/CLAUDE.md` too):
 | Frontera Batalla | `docs/claude/juegos/frontera.md` |
 | Tulones (hot-seat) | `juegos/club/tulones/CLAUDE.md` |
 | Pokelike (roguelike Pokémon, en construcción) | `juegos/club/pokelike/CLAUDE.md` |
-| PRO DEFENDER (tower defense, reinos, rondas, monedas por ronda, segunda, tercera y cuarta era, pactos, eventos, eventos de titanes, poder del reino, héroes a elección) | `juegos/club/prodefender/CLAUDE.md` |
+| PRO DEFENDER (tower defense, reinos, rondas, monedas por ronda, segunda, tercera y cuarta era, pactos, eventos, eventos de titanes, poder del reino, héroes a elección, mundos vivos) | `juegos/club/prodefender/CLAUDE.md` |
 | PRO PACMAN (pacman, laberinto, fantasmas, racha, turbo, pulso) | `juegos/club/propac/CLAUDE.md` |
 | Ajedrez Club (ajedrez solo, contra bots, 4 dificultades, puzles de mate, estrellas) | `juegos/club/ajedrez/CLAUDE.md` |
 
@@ -164,8 +165,8 @@ added to. Then the docs it names.
 
 `colabtex/` is the build workspace for **both** web apps — it is the only
 web-side folder with `node_modules` (the other is `functions/`, the Cloud
-Function behind Pro Kingdoms online, deployed by hand with
-`firebase deploy --only functions`; see `juegos/prokingdoms/CLAUDE.md`), and duplicating it just for Firebase + Yjs would
+Function behind Pro Kingdoms online, deployed on merge by
+`funciones-firebase.yml`; see `juegos/prokingdoms/CLAUDE.md`), and duplicating it just for Firebase + Yjs would
 cost ~200 MB. Run everything from there:
 
 ```
@@ -233,7 +234,8 @@ must be bundled first): steps in `docs/claude/firebase.md`.
   republish without a change: Actions → «Publicar reglas de Firebase» → Run
   workflow on `main`. After a merge that touches rules, check that run is
   green instead of listing «publicar reglas» as a manual step; if it is red,
-  the rules were NOT published. Storage CORS and Cloud Functions stay manual.
+  the rules were NOT published. Cloud Functions publish the same way
+  (`funciones-firebase.yml`); Storage CORS stays manual.
   Every new node is written assuming a stranger with a console. Full model and invariants: `docs/claude/firebase.md`.
 - **i18n** (`i18n.js`, every page): anything that paints what a person wrote
   carries `translate="no"`; never compare against a UI string you wrote
@@ -253,9 +255,7 @@ project ("do not edit" — rebuild there); treat it as a vendored runtime.
 Plain `.html` files (`colabtex.html`, `index.html`) are ordinary pages.
 
 `Inicio.dc.html` (the landing): Juegos is the big card on top; its
-thumbnails are `juegos/portadas/*.svg`, written from `portadas-solo.js` by
-`scripts/build-portadas-inicio.js` on every build (keep its `IDS` in step
-with the page). The game count is «más de 50» on purpose, so it does not go
+thumbnails are the lobby's covers, `juegos/portadas/3d/*.webp`. The game count is «más de 50» on purpose, so it does not go
 stale. The i18n selector is moved to the header by CSS (`.i18n-flota`).
 
 `ColabTeX.dc.html` at the root is **dead** — a landing page from the very first

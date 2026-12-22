@@ -6,12 +6,16 @@
    (palabras por minuto, enteras) y tiempo = los ms desde la primera letra
    hasta la meta.
 
-   El juego manda `{v: 1, u, s, e, a, w}`: la cuenta, la semilla, cada
+   El juego manda `{v: 2, u, s, e, a, w}`: la cuenta, la semilla, cada
    entrada del campo de texto como [0, lo que decía el campo, ms desde la
    anterior] (o [1, '', ms] al borrar para volver a una palabra mal
-   escrita) y lo corrido en los dos relojes. Aquí se vuelve a escribir la
+   escrita, que solo pasaba en la v1) y lo corrido en los dos relojes. Aquí se vuelve a escribir la
    carrera entera con el MISMO motor (`juegos/typerace/motor.js`):
 
+   - la v2 se rehace en `estricto`: una palabra mal cerrada se escribe de
+     nuevo, así que la meta solo se cruza con el texto entero bien. La v1 (de
+     antes de diciembre de 2026) dejaba atrás la palabra mala; se sigue
+     aceptando con su regla, porque hay récords guardados con ella;
    - el texto sale de la semilla y de la cuenta (`semillaDe`), así que una
      prueba copiada de otra persona reparte otras palabras y no se rehace;
    - la carrera tiene que llegar a la meta y las ppm y el tiempo tienen que
@@ -26,7 +30,7 @@
 import M from '../../../../../juegos/typerace/motor.js';
 import { rachas, dosRelojes } from './patrones.js';
 
-export const PRUEBA = 1;
+export const PRUEBA = 2;
 
 const CAT = /^club-typerace-en-(10|25|50|100|200)$/;
 const MAX_PPM = 330, MIN_PRECISION = 75, MAX_ENTRADAS = 12000, MAX_CAMPO = 60, MAX_DT = 600000;
@@ -37,7 +41,7 @@ export function verifica(dato, prueba, ctx) {
   if (!m) return 'Type Race no tiene esa tabla.';
   const largo = Number(m[1]);
   if (!prueba || typeof prueba !== 'object' || Array.isArray(prueba)) return 'La prueba de Type Race no tiene la forma esperada.';
-  if (prueba.v !== 1) return 'La prueba es de otra versión de Type Race (recarga la página).';
+  if (prueba.v !== 1 && prueba.v !== PRUEBA) return 'La prueba es de otra versión de Type Race (recarga la página).';
   const uid = (ctx && ctx.uid) || dato.uid;
   if (typeof prueba.u !== 'string') return 'La prueba no dice de qué cuenta es.';
   if (uid && prueba.u !== uid) return 'La prueba es de una carrera de otra cuenta.';
@@ -57,7 +61,7 @@ export function verifica(dato, prueba, ctx) {
     if (e.length === 4 && e[3] === 'x') return 'La carrera trae pulsaciones que no hizo una mano (eventos sintéticos).';
   }
   if (ev[0][2] !== 0) return 'La primera entrada de la prueba no puede traer pausa.';
-  const res = M.rehace(prueba.s, prueba.u, largo, ev);
+  const res = M.rehace(prueba.s, prueba.u, largo, ev, prueba.v === PRUEBA);
   if (res.error) return res.error;
   const c = res.c;
   if (!c) return 'La carrera rehecha no llega a la meta.';

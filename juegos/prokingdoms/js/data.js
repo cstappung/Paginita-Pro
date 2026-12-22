@@ -10,11 +10,12 @@
   D.SAVE_V = 4;
   // Reiniciar el mundo del servidor: al subir MUNDO_VER, el servidor (server/sim.js al cargar) borra jugadores,
   // mundos, gremios, ofertas y partidas guardadas, y anota la versión nueva. Se sube junto con SAVE_V (que
-  // descarta las partidas locales) y se despliega la función a mano.
+  // descarta las partidas locales). Un merge no publica ese servidor: el flujo funciones-firebase.yml se corre a
+  // mano marcando «reiniciar_mundo».
   D.MUNDO_VER = 2;
   // Versión de protocolo: el cliente la manda en POST /api/join y el servidor rechaza otra con 426 («El servidor
   // se está actualizando»). Súbela cuando cambie algo que ven los dos lados (mapa, rutas, límites), porque
-  // GitHub Pages publica al hacer merge y la Cloud Function se despliega a mano.
+  // GitHub Pages publica al hacer merge y la Cloud Function sale unos minutos después.
   D.PROTO = 11;
   // Lo que dice el cartel al entrar después de un reinicio (una partida guardada de otra SAVE_V). Actualízalo en
   // cada entrega que reinicie.

@@ -21,7 +21,7 @@
    Un logro es del juego, no de la modalidad; los que solo se sacan en
    una llevan `m`, que es lo que la pestaña pinta como etiqueta.
    ============================================================ */
-import { TAMANOS, ganoEn } from "./motor.js";
+import { TAMANOS, ganoEn, ppmTyperace } from "./motor.js";
 /* Goles de mi equipo y del rival en HaxBall. */
 const hbEq = c => (c.est.equipos || {})[c.me] || "rojo";
 const hbMio = c => (c.est.goles || {})[hbEq(c)] || 0;
@@ -59,10 +59,12 @@ const ladoMax = Math.max(...Object.values(TAMANOS).map(t => t.lado));
 /* Memazo: mis memes de toda la partida, y quién sacó la mejor nota de una ronda ("" si empatan). */
 const mzMios = c => (c.est.historial || []).flatMap(h => h.memes).filter(m => m.uid === c.me);
 const mzMejor = h => { const o = h.memes.slice().sort((a, b) => b.total - a.total); return o[0] && o[0].total > 0 && (!o[1] || o[1].total < o[0].total) ? o[0].uid : ""; };
-/* Teléfono Garabato: las entradas que hice yo, y los ❤ que recibió cada una. */
+/* Dibuja Pro: las entradas que hice yo, y los ❤ que recibió cada una. */
 const gbMias = c => (c.est.albumes || []).flatMap(al => al.entradas.map((e, i) => ({ ...e, votos: (al.votos || {})[i] || 0 }))).filter(e => e.uid === c.me && !e.vacio);
 /* Basta: las rondas ya puntuadas. */
 const baRondas = c => c.est.historial && c.est.historial[0] && c.est.historial[0].tabla ? c.est.historial : [];
+/* Type Race: mis metas de toda la partida. */
+const trMias = c => [...(c.est.historial || []).map(h => (h.metas || {})[c.me]), (c.est.metas || {})[c.me]].filter(Boolean);
 /* Pokémon: el resumen que el motor saca del registro de Showdown. */
 const pkDe = c => { const i = (c.est.lados || []).indexOf(c.me); return (i >= 0 && c.est.resumen && c.est.resumen[i]) || {}; };
 /* Pool: el bando de `me` (0 o 1) y las bolas que cada bando embolsó
@@ -120,10 +122,10 @@ const SALA = {
     { id: "tomatazo", n: "Tomatazo", d: "Un meme tuyo recibe 🍅 de todos los demás (con 2 o más calificando).", i: "🍅", x: c => mzMios(c).some(m => { const v = Object.values(m.notas); return v.length >= 2 && v.every(x => x === 1); }) },
     { id: "justo", n: "Por una risa", d: "Gana por un solo punto.", i: "🤏", x: c => c.gano && margen(c.est.puntos || {}, c) === 1 }
   ],
-  /* Teléfono Garabato: todo sale de los cuadernos y de sus ❤. */
+  /* Dibuja Pro: todo sale de los cuadernos y de sus ❤ (En vivo se gana por puntos). */
   garabato: [
     { id: "favorito", n: "El favorito", d: "Una parte tuya recibe 3 ❤ o más en un mismo cuaderno.", i: "❤️", x: c => gbMias(c).some(e => e.votos >= 3) },
-    { id: "artista", n: "Mano de artista", d: "Gana una partida con dibujos (no Cuento encadenado).", i: "🎨", x: c => c.gano && c.est.motivo === "votos" && c.est.variante !== "cuento" },
+    { id: "artista", n: "Mano de artista", d: "Gana una partida con dibujos (no Cuento encadenado).", i: "🎨", x: c => c.gano && (c.est.motivo === "votos" || c.est.motivo === "puntos") && c.est.variante !== "cuento" },
     { id: "cuentista", n: "Cuentacuentos", d: "Gana una partida de Cuento encadenado.", i: "📜", x: c => c.gano && c.est.motivo === "votos" && c.est.variante === "cuento" },
     { id: "obra", n: "Obra maestra", d: "Gana una partida de Obra maestra.", i: "🖼️", x: c => c.gano && c.est.motivo === "votos" && c.est.variante === "obra" },
     { id: "mesa", n: "Mesa llena", d: "Termina una partida con 8 jugadores o más.", i: "👥", x: c => c.fin && c.n >= 8 && c.est.motivo !== "abandono" },
@@ -139,13 +141,13 @@ const SALA = {
     { id: "original", n: "Cabeza original", d: "Termina una partida sin repetir ninguna respuesta (3 rondas o más).", i: "🧠", x: c => c.fin && baRondas(c).length >= 3 && baRondas(c).every(h => (h.tabla[c.me] || []).length && !h.tabla[c.me].some(x => x.e === "repetida")) },
     { id: "mesa", n: "Mesa larga", d: "Gana una partida con 6 jugadores o más.", i: "👥", x: c => c.gano && c.n >= 6 }
   ],
-  /* Type Race: todo sale de las metas (`est.metas`, con caracteres buenos,
-     errores y milisegundos) y de los ajustes de la sala. */
+  /* Type Race: todo sale de las metas de cada etapa (`trMias`: las ya
+     cerradas y la que se está corriendo) y de los ajustes de la sala. */
   typerace: [
-    { id: "cien", n: "Cien por minuto", d: "Termina una carrera a 100 ppm o más.", i: "💯", x: c => { const m = (c.est.metas || {})[c.me]; return !!(m && m.ok) && ((c.est.puntos || {})[c.me] || 0) >= 100; } },
-    { id: "limpio", n: "Sin borrón", d: "Termina un texto de 25 palabras o más sin un solo error.", i: "✨", x: c => { const m = (c.est.metas || {})[c.me]; return !!(m && m.ok && m.e === 0) && (c.est.aj || {}).largo >= 25; } },
-    { id: "maraton", n: "Maratonista", d: "Termina un texto de 200 palabras.", i: "📜", x: c => { const m = (c.est.metas || {})[c.me]; return !!(m && m.ok) && (c.est.aj || {}).largo === 200; } },
-    { id: "foto", n: "Fotofinish", d: "Gana llegando menos de un segundo antes que el segundo.", i: "📸", x: c => { const o = c.est.orden || [], M = c.est.metas || {}; return c.gano && o[0] === c.me && !!(M[o[1]] && M[o[1]].ok) && M[o[1]].ms - M[c.me].ms < 1000; } },
+    { id: "cien", n: "Cien por minuto", d: "Termina una carrera o una etapa a 100 ppm o más.", i: "💯", x: c => trMias(c).some(m => m.ok && ppmTyperace(m) >= 100) },
+    { id: "limpio", n: "Sin borrón", d: "Llega a la meta sin un solo error con un texto de 25 palabras o más.", i: "✨", x: c => (c.est.aj || {}).largo >= 25 && trMias(c).some(m => m.ok && m.e === 0) },
+    { id: "maraton", n: "Maratonista", d: "Termina un texto de 200 palabras.", i: "📜", x: c => (c.est.aj || {}).largo === 200 && trMias(c).some(m => m.ok) },
+    { id: "foto", n: "Fotofinish", d: "Gana una carrera o una etapa por menos de un segundo.", i: "📸", x: c => (c.est.historial || []).some(h => { const [a, b] = h.orden, M = h.metas; return a === c.me && !!(M[a] && M[a].ok && M[b] && M[b].ok) && M[b].ms - M[a].ms < 1000; }) },
     { id: "bilingue", n: "Bilingüe", d: "Gana una carrera en inglés contra alguien.", i: "🇬🇧", x: c => c.gano && c.n >= 2 && (c.est.aj || {}).idioma === "en" },
     { id: "peloton", n: "Pelotón", d: "Gana una carrera de 5 corredores o más.", i: "🏎️", x: c => c.gano && c.n >= 5 }
   ],
@@ -304,11 +306,11 @@ const SALA = {
   /* El Topo: el papel solo se sabe al final (`est.roles`, de las semillas reveladas). */
   topo: [
     { id: "infiltrado", n: "Infiltrado", d: "Gana una partida siendo topo.", i: "🕳️", x: c => c.gano && (c.est.roles || {})[c.me] === "topo" },
-    { id: "apagon", n: "Apagón", d: "Gana como topo fundiendo el generador.", i: "⚡", x: c => c.gano && c.est.motivo === "generador" && (c.est.roles || {})[c.me] === "topo" },
-    { id: "reparador", n: "Reparador", d: "Arregla un sabotaje: las luces o un panel del generador.", i: "🔦", x: c => c.ev("reparado", h => h.uid === c.me || (h.uids || []).includes(c.me)) },
-    { id: "fantasma", n: "Desde el más allá", d: "Gana como técnico después de haber caído.", i: "👻", x: c => c.gano && (c.est.roles || {})[c.me] === "tecnico" && !!(c.est.muertos || {})[c.me] },
-    { id: "limpieza", n: "Limpieza total", d: "Gana como técnico expulsando a todos los topos.", i: "🧹", x: c => c.gano && c.est.motivo === "limpio" && (c.est.roles || {})[c.me] === "tecnico" },
-    { id: "multitud", n: "Planta llena", d: "Gana con 8 jugadores o más.", i: "🏭", x: c => c.gano && c.n >= 8 }
+    { id: "apagon", n: "Apagón", d: "Gana como topo apagando el frasco de luciérnagas.", i: "⚡", x: c => c.gano && c.est.motivo === "generador" && (c.est.roles || {})[c.me] === "topo" },
+    { id: "reparador", n: "Reparador", d: "Arregla un sabotaje: las luces o el frasco de luciérnagas.", i: "🔦", x: c => c.ev("reparado", h => h.uid === c.me || (h.uids || []).includes(c.me)) },
+    { id: "fantasma", n: "Desde el más allá", d: "Gana como champi después de haber caído.", i: "👻", x: c => c.gano && (c.est.roles || {})[c.me] === "tecnico" && !!(c.est.muertos || {})[c.me] },
+    { id: "limpieza", n: "Limpieza total", d: "Gana como champi expulsando a todos los topos.", i: "🧹", x: c => c.gano && c.est.motivo === "limpio" && (c.est.roles || {})[c.me] === "tecnico" },
+    { id: "multitud", n: "Huerta llena", d: "Gana con 8 jugadores o más.", i: "🍄", x: c => c.gano && c.n >= 8 }
   ],
   spicy: [
     { id: "trofeo", n: "Picante", d: "Gana un trofeo.", i: "🌶️", x: c => c.ev("trofeo", h => h.uid === c.me) },

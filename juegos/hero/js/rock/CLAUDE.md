@@ -18,11 +18,13 @@ account». See also `juegos/hero/CLAUDE.md`,
 - `escenario.js` (`creaEscenario`: the «PATIO BASH» festival stage, LED wall,
   lamps, sky, fair) and `publico.js` (`creaPublico`: the crowd). `escena.js`
   builds both and passes what they need; they import only three.
-- `cuerpo.js` (`fundeCuerpo`: welds torso, arms and legs into one skin),
+- `cuerpo.js` (`fundeCuerpo` blends hips and legs, `coseHombros` sews the arms),
   `mano.js` (`creaMano`: palm and five fingers as one skin, and the nails),
   `tela.js` (the fabric shader) and `objetos.js` (shoes, buckles, guitar
   hardware). **Every module `escena.js` imports goes in the import maps of
   `index.html` and `rock-visor.html`** (a test checks it).
+- `movimientos.js` — **pure**: every move of the guitarists (`MOVIMIENTOS`,
+  37) and the singer's gestures. See Animation.
 - `../sitio/rock.js` (frame glue), `../ui/rockero.js` («Tu rockero»).
 - Three.js **0.160.0** vendored in `juegos/hero/vendor/three-0.160.0/`,
   imported by relative path (workers have no import map); the addons were
@@ -100,7 +102,7 @@ account». See also `juegos/hero/CLAUDE.md`,
 - Every box piece has a picture (default rocker wearing it, framed with
   `ED_FOCUS` + `MINI_ZOOM`), shot **in a worker** (photographer mode of
   `rock-trabajador.js`); fallback `miniProcesa`, one every 3 frames.
-- Cached in localStorage under `claveMini(v)` (`rock-mini-8:<id>`): **bump the
+- Cached in localStorage under `claveMini(v)` (`rock-mini-9:<id>`): **bump the
   number when the rocker's look changes**.
 - Outside the game: `colabtex/src/juegos/rock-fotos.js`, fallback
   `rock-visor.html`.
@@ -115,9 +117,20 @@ account». See also `juegos/hero/CLAUDE.md`,
   `shY` are tuned together so the top line is monotonic where torso meets arm
   (`herramientas/mide.cjs` prints it): a thicker arm or lower `shY` shows a knob.
   `torsoW`'s neck weight starts at 0.575 to match and falls off with `|x|`.
-  The chest→arm weight (`u`) spreads over the whole deltoid (0.175 of `s`);
-  the outline goes inside at the welds (`olw` negative): a line there drew the
-  seam between arm and torso.
+- **Arm and torso are sewn, not overlapped** (`coseHombros`): one closed mesh,
+  cut and stitched with the arm away from the body (`COSE`). As two meshes that
+  only met at rest, raising or crossing the arm opened black holes. Traps:
+  shoulder weights are a function of **position** (`pesosHombro`), equal on
+  both sides of the seam; never give `torsoW` or the arm a weight of its own
+  there. `HuesoMedio` (bones `B_MED`, after the fingers) turns half as much as
+  the arm by itself: animations do not touch it, and rigid shoulder pieces
+  (the `cromo` pads) hang from it. Changing the arm radius means changing
+  `radBrazo`, which the mesh and the distance field share.
+- `meta.cose` (1 at the shoulder seam → 0) pulls the outline inside (`olw`),
+  turns off cloth folds (`tela.js`, `vPc`) and stops `caeTela`: any new
+  effect that moves clothes or draws on them must fade with it.
+- A body takes ~0.5 s to build, so `cuerpoDe` keeps the last 6; the copy is
+  shared, never edit it.
 - Clavicles and sternal notch are bumps in `feat()`; their height `yc` must
   move with the shoulder rows.
 - The head is scaled (`head.scale` 0.9, before `root.scale`; hair collision
@@ -137,7 +150,7 @@ account». See also `juegos/hero/CLAUDE.md`,
   neck: `neck` −0.005, half-width 0.034. The choker tilts down slightly in front
   (`yA`); its charm takes the z of its own height (the neck flares below it).
   The guitar strap goes over the baby collar (`conCuello`).
-- **Welds** (`fundeCuerpo`): near a joint every vertex moves to the smooth
+- **Hip welds** (`fundeCuerpo`): near a joint every vertex moves to the smooth
   union of both tubes and takes that union's normal; skin weights are blended
   too. It returns `radioCadera(y, a)`, the real hip surface: belts, chains and
   skirts rest on it (`banda(...)`), never on a fixed radius.
@@ -236,7 +249,26 @@ account». See also `juegos/hero/CLAUDE.md`,
   finger. All ten nails are one skinned mesh. Moving the palm or the thumb
   means checking the plectrum, the drumsticks and the mic, which hang from
   the hand at fixed points.
-- `victory` moves the guitar with `gpx/gpy/gpz`, not by rotating it.
+- **Moves** (`movimientos.js`): each one is `{ent, sal, f(p, c)}` and only adds
+  to the pose channels of `POSE0`; it never touches bones. A new move also needs
+  its length in `DUR_MOV` and a place in the director (`battle.onBar`, or
+  `hype` for streaks); the test checks names, channels and that it returns to
+  rest. The director does not repeat any of the last three.
+  - A free hand is asked for with `ovS`/`ovF` (S = plectrum, F = fretting) plus
+    `manoS`/`manoF` in torso space (shoulders at y 0.5, x > 0 = the rocker's
+    left) and, if needed, the elbow direction `codoS`/`codoF`.
+  - Raising the neck goes through `mastil(p, k)`: rotating the guitar alone puts
+    the neck across the face.
+  - `rod` = knees that really touch the floor, `sienta` = sits on the heels,
+    `pegado` = feet follow the body (spins), `pitL/R` = toe up or down.
+  - A kick must open to the side: straight at the camera it cannot be read.
+- **Nothing may teleport.** Interrupt with `cortaMoves(mt)` (fades), never
+  `clearMoves()` during a song; when the scene song loops, `correMoves(d)`
+  shifts what is running (a victory used to vanish there). Hands have a top
+  speed (`va`, the drummer's `tgt`) and the elbow a top turn (`giraCodo`),
+  because the IK flips sides when the hand crosses the shoulder–pole line.
+- Drummer: elbow poles sit out and forward (low, the crossing arm sank into
+  the chest; check it from the front); with a gap over 0.42 s a stick twirls (`palos`).
 
 ## Traps
 

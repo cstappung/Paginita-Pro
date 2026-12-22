@@ -1,4 +1,6 @@
 /* Diagramas propios del manual. Sin imágenes externas ni estado de partida. */
+import {paisajeNorte,teclaAuto,escudo,AUTOS} from './typerace-arte.js';
+let nCielo=0;
 const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const C={verde:'#8cddb3',azul:'#88caff',rojo:'#ff9c9c',oro:'#f6d47e',violeta:'#c5b3ff',blanco:'#f2f5ff',gris:'#9eaac3'};
 const txt=(x,y,t,size=17,color='#e6edf9',anchor='start')=>`<text x="${x}" y="${y}" fill="${color}" font-size="${size}" font-family="system-ui,sans-serif" text-anchor="${anchor}">${esc(t)}</text>`;
@@ -307,9 +309,9 @@ export const trigon=etapa=>{
 /* PRO TILES: los cuatro carriles en papel crema y las fichas negras.
    `etapa`: 0 la ficha de inicio en coral; 1 la negra más baja y un carril
    vacío marcado en rojo; 2 una larga a medio mantener; 3 la larga completa
-   con su bono. */
+   con su bono; 4 una doble de los niveles nuevos; 5 la misma con una ya tocada. */
 export const protiles=etapa=>{
- const nombre=['La ficha de inicio, en coral, sobre los cuatro carriles','Se toca la ficha negra más baja; tocar un carril vacío termina la partida','Una ficha larga mantenida: la barra coral sube','La ficha larga completa suma su bono'][etapa];
+ const nombre=['La ficha de inicio, en coral, sobre los cuatro carriles','Se toca la ficha negra más baja; tocar un carril vacío termina la partida','Una ficha larga mantenida: la barra coral sube','La ficha larga completa suma su bono','Dos fichas unidas por una barra: se tocan las dos','Una de las dos ya se tocó; la otra todavía falta'][etapa];
  const W=46,x0=36,y0=14,h=222;
  let cuerpo=`<rect x="${x0}" y="${y0}" width="${W*4}" height="${h}" rx="8" fill="#faf7f1"/>`;
  for(let i=1;i<4;i++)cuerpo+=`<rect x="${x0+i*W}" y="${y0}" width="1.5" height="${h}" fill="#e2d9cb"/>`;
@@ -318,6 +320,10 @@ export const protiles=etapa=>{
   txt(270,90,'La primera, en coral,',17,C.blanco)+txt(270,116,'empieza la canción.',17,C.blanco)+txt(270,170,'Después, las negras.',15,C.gris);
  if(etapa===1)cuerpo+=ficha(1,168,54)+ficha(3,108,54)+ficha(0,48,54)+`<rect x="${x0+2*W+3}" y="168" width="${W-6}" height="54" rx="6" fill="none" stroke="#d7263d" stroke-width="3" stroke-dasharray="6 4"/>`+
   txt(270,80,'✓ La más baja primero.',16,C.verde)+txt(270,120,'✗ Un carril vacío',16,C.rojo)+txt(270,142,'termina la partida.',16,C.rojo)+txt(270,190,'Y no dejes que se escape.',14,C.gris);
+ if(etapa>=4)cuerpo+=`<rect x="${x0}" y="${y0}" width="${W*4}" height="${h}" rx="8" fill="#071d2e"/>`+[1,2,3].map(i=>`<rect x="${x0+i*W}" y="${y0}" width="1.5" height="${h}" fill="#1d4a63"/>`).join('')+
+  `<rect x="${x0+W/2}" y="147" width="${W*2}" height="8" fill="#ff9e6b"/>`+ficha(0,124,54,etapa===5?'#245a66':'#5fe6d0')+ficha(2,124,54,'#5fe6d0')+ficha(3,50,54,'#5fe6d0')+
+  (etapa===4?txt(270,90,'Dos dedos.',22,C.oro)+txt(270,124,'+1 por cada una',15,C.verde)+txt(270,152,'En cualquier orden.',15,C.gris)
+   :`<rect x="${x0+2*W}" y="121" width="${W}" height="60" rx="8" fill="none" stroke="${C.rojo}" stroke-width="3" stroke-dasharray="6 4"/>`+txt(270,90,'Falta una.',22,C.rojo)+txt(270,124,'Si se escapa,',15,C.gris)+txt(270,146,'termina la partida.',15,C.gris));
  if(etapa===2||etapa===3){
   const y=etapa===2?74:120,alto=150,lleno=etapa===2?70:alto-6;
   cuerpo+=ficha(1,y,alto)+`<rect x="${x0+W+6}" y="${y+alto-lleno-3}" width="${W-12}" height="${lleno}" rx="5" fill="#ff7a55"/>`+`<circle cx="${x0+W+W/2}" cy="${y+alto-lleno+5}" r="5" fill="#ffffff"/>`;
@@ -417,26 +423,30 @@ export const hero=etapa=>{
  }
  return svg(nombre,cuerpo);
 };
-/* Type Race: la caja de texto con letras bien, mal y por escribir; la
-   pista con los autos; y el corte por tiempo. */
+/* Type Race: la caja de texto; una palabra de turbo y lo que ahorra; la
+   carrera con su escudo; y los puntos de una etapa. */
 export const typerace=etapa=>{
- const nombre=['Texto con letras bien escritas, una palabra en rojo subrayada y el cursor','La pista: tres carriles con la cara de cada corredor y sus ppm','El reloj llega a cero y cada uno queda donde iba'][etapa];
- let c=`<rect x="0" y="0" width="480" height="250" rx="14" fill="#25272c"/>`;
- /* Monoespaciada a 19 px: cada letra mide 11,4 px, así que el subrayado y
-    el cursor se pueden poner a mano. */
- const fila=(y,trozos)=>`<text x="30" y="${y}" font-size="19" font-family="ui-monospace,Menlo,Consolas,monospace" xml:space="preserve">`+trozos.map(([t,col])=>`<tspan fill="${col}">${esc(t)}</tspan>`).join('')+`</text>`;
+ const nombre=['El texto con lo ya escrito en verde, la palabra que toca y una letra en rojo','Una palabra turbo en amarillo y dos palabras tachadas al final','La carrera: tres teclas con ruedas, el letrero de puestos y el escudo con el segundo lugar','La tabla de una etapa: diez puntos al primero y ocho más dos a quien llegó limpio'][etapa];
+ /* Monoespaciada a 19 px: cada letra mide 11,4 px, así que los fondos se ponen a mano. */
+ const L=11.4,fila=(y,trozos)=>`<text x="30" y="${y}" font-size="19" font-weight="700" font-family="ui-monospace,Menlo,Consolas,monospace" xml:space="preserve">`+trozos.map(([t,col,tacha])=>`<tspan fill="${col}"${tacha?' text-decoration="line-through"':''}>${esc(t)}</tspan>`).join('')+`</text>`;
+ let c=`<rect x="0" y="0" width="480" height="250" rx="14" fill="#fffaf0"/>`;
  if(etapa===0){
-  c+=fila(80,[['casa ','#e8e6e1'],['tiempo ','#e8e6e1'],['mudno','#f0616d'],[' ','#6f737b'],['vi','#e8e6e1'],['da agua','#6f737b']]);
-  c+=line(30+12*11.4,88,30+17*11.4,88,'#f0616d',2)+rect(30+20*11.4,62,3,24,'#e2b714','#e2b714',1);
-  c+=fila(124,[['hablar libro fuego noche','#6f737b']]);
-  c+=txt(30,180,'Espacio: cierra la palabra',15,'#e2b714')+txt(30,206,'Borrar: vuelve a la que quedó mal',15,'#e2b714');
+  c+=`<rect x="${30+9*L-6}" y="72" width="${5*L+12}" height="30" rx="7" fill="#231c2c1c"/><rect x="${30+12*L}" y="75" width="${L}" height="24" rx="3" fill="#d3322c"/>`;
+  c+=fila(94,[['el viaje ','#1f8a55'],['par','#231c2c'],['r','#fff'],['e',"#574f60"],[' en Arica, la','#574f60']])+fila(136,[['ciudad de la eterna','#574f60']]);
+  c+=txt(30,190,'Verde: ya escrito',15,'#1f8a55')+txt(30,216,'Rojo: letra equivocada. Borra y sigue',15,'#d3322c');
+ }else if(etapa===1){
+  c+=`<rect x="${30+7*L-6}" y="72" width="${5*L+12}" height="30" rx="7" fill="#ffcf3f"/><path d="M${30+12*L+8} 62l-12 16h7l-3 13 13-18h-7z" fill="#d9480f"/>`;
+  c+=fila(94,[['cruza ','#1f8a55'],[' ','#574f60'],['valle','#4c3300'],['  y sube al','#574f60']])+fila(136,[['cerro con ','#574f60'],['mucho viento','#b9a48f',1]]);
+  c+=txt(30,190,'Sin errores: 2 palabras menos',16,'#d9480f')+txt(30,216,'Se quitan del final, nunca la que viene',15,'#574f60');
+ }else if(etapa===2){
+  c=`<g>${paisajeNorte('r'+(++nCielo),0,480,250,172,300)}</g>`;
+  c+=`<rect x="12" y="12" width="132" height="76" rx="7" fill="#0b7a4b" stroke="#fff" stroke-width="2.5"/>`+['1  Ana','2  Tú','3  Leo'].map((t,i)=>(i===1?`<rect x="14" y="38" width="128" height="24" fill="#ffcf3f"/>`:'')+txt(24,31+i*24,t,15,i===1?'#231c2c':'#fff')).join('');
+  c+=escudo(394,10,.86,2,'#aeb9c7')+teclaAuto(96,204,.8,{...AUTOS.shift,l:'L',corona:'3'})+teclaAuto(372,204,.82,{...AUTOS.tab,l:'A',corona:'1'})+teclaAuto(254,238,1.02,{...AUTOS.esc,l:'T',llama:true,corona:'2'});
  }else{
-  [['Ana','#88caff',etapa===1?.78:.86,'84 ppm'],['Tú','#ffc443',etapa===1?.55:.62,'61 ppm'],['Leo','#9be37a',etapa===1?.3:.36,'40 ppm']].forEach(([n,col,a,w],i)=>{
-   const y=50+i*60;
-   c+=txt(24,y+6,n,15,'#e8e6e1')+line(80,y+16,400,y+16,'#ffffff33',2)+txt(410,y+8,'🏁',18,'#fff')+txt(456,y+6,w,12,'#b9b6ae','end');
-   c+=circle(80+320*a,y,15,col,'#fff')+txt(80+320*a,y+6,n[0],15,'#17243b','middle');
+  [['1','Ana','#f3b51b','+10',''],['2','Tú','#aeb9c7','+10','8 por el puesto y 2 por no equivocarse'],['3','Leo','#cd7b42','+6','']].forEach(([n,q,col,p,d],i)=>{
+   const y=62+i*60;
+   c+=(i===1?`<rect x="16" y="${y-30}" width="448" height="54" rx="8" fill="#ffcf3f55"/>`:'')+`<rect x="28" y="${y-20}" width="32" height="32" rx="7" fill="${col}"/>`+txt(44,y+3,n,18,'#231c2c','middle')+txt(76,y+(d?-3:3),q,18,'#231c2c')+(d?txt(76,y+15,d,13,'#6d6474'):'')+txt(448,y+4,p,20,'#0b7a4b','end');
   });
-  c+=etapa===1?txt(240,236,'Avanza con lo que lleva escrito',14,'#e2b714','middle'):txt(240,236,'⏱ 0:00 · ¡Tiempo! Gana Ana, que escribió más',14,'#e2b714','middle');
  }
  return svg(nombre,c);
 };
@@ -490,28 +500,37 @@ export const memazo=etapa=>{
  }
  return svg(nombre,c);
 };
-/* Teléfono Garabato: la cadena de un cuaderno. 0 escribir la frase, 1 dibujarla,
-   2 adivinar el dibujo, 3 abrir el cuaderno y darle ❤ a la mejor parte. */
+/* Dibuja Pro: la cadena de un cuaderno. 0 escribir la frase, 1 dibujarla,
+   2 adivinar el dibujo, 3 abrir el cuaderno y darle ❤ a la mejor parte;
+   4 un turno En vivo, con las respuestas al lado; 5 las tres palabras. */
 export const garabato=etapa=>{
- const nombre=['Una hoja con la frase «Un gato astronauta» recién escrita','El lienzo con el gato astronauta a medio dibujar y la paleta de colores','El dibujo que llegó y, debajo, la respuesta «¿Un búho en una pecera?»','El cuaderno abierto: la frase, el dibujo y la respuesta, con un corazón en el dibujo'][etapa];
- const gato=(x,y,k=1)=>circle(x,y,34*k,'#dff3ff','#1f2937')+`<path d="M${x-20*k} ${y+14*k}q${20*k} ${-28*k} ${40*k} 0Z" fill="#fb8c00" stroke="#1f2937" stroke-width="2"/>`+line(x-14*k,y-2*k,x-18*k,y-18*k,'#1f2937',3)+line(x+14*k,y-2*k,x+18*k,y-18*k,'#1f2937',3);
- let c=`<rect x="0" y="0" width="480" height="250" rx="14" fill="#3a1030"/>`;
+ const nombre=['Una hoja con la frase «Un gato astronauta» recién escrita','El lienzo con el gato astronauta a medio dibujar y la paleta de colores','El dibujo que llegó y, debajo, la respuesta «¿Un búho en una pecera?»','El cuaderno abierto: la frase, el dibujo y la respuesta, con un corazón en el dibujo','Un turno en vivo: el dibujo a medio hacer y, al lado, la palabra en rayas y lo que va escribiendo la mesa','Tres tarjetas con palabras para elegir: fácil, media y difícil'][etapa];
+ const gato=(x,y,k=1)=>`<g transform="translate(${x} ${y}) scale(${k})"><circle r="36" fill="#e3f3ff" stroke="#4aa3ff" stroke-width="3"/><path d="M-20-6l-3-18 15 9M20-6l3-18-15 9" fill="#fb8c00" stroke="#1f2937" stroke-width="2.5" stroke-linejoin="round"/><ellipse cy="5" rx="24" ry="20" fill="#fb8c00" stroke="#1f2937" stroke-width="2.5"/><circle cx="-9" cy="1" r="2.8" fill="#1f2937"/><circle cx="9" cy="1" r="2.8" fill="#1f2937"/><path d="M-6 11q3 4 6 0q3 4 6 0M-15 8l-14-2M15 8l14-2" fill="none" stroke="#1f2937" stroke-width="2" stroke-linecap="round"/></g>`;
+ let c=`<rect x="0" y="0" width="480" height="250" rx="14" fill="#1f727a"/>`;
  if(etapa===0){
-  c+=rect(90,40,300,150,'#fffdf7','#ff5d8f',10)+txt(240,100,'Un gato astronauta',26,'#1e3a8a','middle')+line(130,118,350,118,'#bcd7f5',2);
-  c+=rect(170,200,140,36,'#ff5d8f','#ff5d8f',10)+txt(240,224,'¡Listo!',17,'#fff','middle');
+  c+=rect(90,40,300,150,'#fffdf7','#d6dee5',10)+txt(240,100,'Un gato astronauta',26,'#1e3a8a','middle')+line(130,118,350,118,'#bcd7f5',2);
+  c+=rect(170,200,140,36,'#ffd23f','#ffd23f',10)+txt(240,224,'¡Listo!',17,'#16202e','middle');
  }else if(etapa===1){
-  c+=txt(240,30,'Dibuja esto: «Un gato astronauta»',15,'#ffd1e1','middle')+rect(110,42,260,170,'#ffffff','#ff5d8f',8)+gato(240,126,1.3);
+  c+=txt(240,30,'Dibuja esto: «Un gato astronauta»',15,'#d9f3f5','middle')+rect(110,42,260,170,'#ffffff','#d6dee5',8)+gato(240,126,1.3);
   ['#000','#e53935','#fb8c00','#fdd835','#43a047','#1e88e5','#8e24aa'].forEach((col,i)=>{c+=circle(60,58+i*24,9,col,'#fff');});
   c+=txt(420,120,'✏️',26,'#fff','middle')+txt(420,160,'🪣',24,'#fff','middle')+txt(420,200,'↶',24,'#fff','middle');
  }else if(etapa===2){
-  c+=rect(130,24,220,140,'#ffffff','#ff5d8f',8)+gato(240,94,1.1);
-  c+=txt(240,186,'¿Qué es esto?',15,'#ffd1e1','middle')+rect(90,196,300,38,'#fffdf7','#ff5d8f',8)+txt(240,221,'¿Un búho en una pecera?',17,'#1e3a8a','middle');
- }else{
-  c+=txt(24,32,'El cuaderno de Ana',16,'#ffd1e1');
+  c+=rect(130,24,220,140,'#ffffff','#d6dee5',8)+gato(240,94,1.1);
+  c+=txt(240,186,'¿Qué es esto?',15,'#d9f3f5','middle')+rect(90,196,300,38,'#fffdf7','#d6dee5',8)+txt(240,221,'¿Un búho en una pecera?',17,'#1e3a8a','middle');
+ }else if(etapa===3){
+  c+=txt(24,32,'El cuaderno de Ana',16,'#d9f3f5');
   c+=rect(24,46,140,40,'#fffdf7','#ffffff55',10)+txt(94,72,'Un gato astronauta',12,'#1e3a8a','middle');
-  c+=rect(180,46,140,110,'#ffffff','#ff5d8f',8)+gato(250,100,.9)+circle(306,148,15,'#ff5d8f','#fff')+txt(306,154,'❤',15,'#fff','middle');
+  c+=rect(180,46,140,110,'#ffffff','#d6dee5',8)+gato(250,100,.9)+circle(306,148,15,'#ff5d8f','#fff')+txt(306,154,'❤',15,'#fff','middle');
   c+=rect(336,46,130,40,'#fffdf7','#ffffff55',10)+txt(401,72,'¿Un búho…?',13,'#1e3a8a','middle');
-  c+=txt(240,196,'Cada ❤ es un punto para quien la hizo',16,'#fbbf24','middle')+txt(240,224,'Gana quien junta más corazones',14,'#ffd1e1','middle');
+  c+=txt(240,196,'Cada ❤ es un punto para quien la hizo',16,'#fbbf24','middle')+txt(240,224,'Gana quien junta más corazones',14,'#d9f3f5','middle');
+ }else if(etapa===5){
+  c+=txt(240,56,'Te toca dibujar',24,'#ffffff','middle');
+  [['Fácil','gato','#5b6878'],['Media','astronauta','#5b6878'],['Difícil · +10','gravedad','#c81e42']].forEach(([n,w,col],i)=>{c+=rect(26+i*146,86,136,96,'#ffffff',i===1?'#ffd23f':'#d6dee5',8)+txt(94+i*146,114,n,13,col,'middle')+txt(94+i*146,150,w,21,'#1e3a8a','middle');});
+  c+=txt(240,216,'Eliges una y los demás no la ven',15,'#d9f3f5','middle');
+ }else{
+  c+=rect(24,26,240,180,'#ffffff','#d6dee5',8)+gato(144,112,1.3)+txt(144,232,'Dibuja Ana',14,'#d9f3f5','middle');
+  c+=rect(280,26,180,180,'#fffdf7','#d6dee5',8)+[0,1,2,3].map(i=>line(322+i*26,66,340+i*26,66,'#16202e',3)).join('')+txt(357,61,'A',17,'#c81e42','middle');
+  c+=txt(294,104,'Benja: ¿un perro?',14,'#16202e')+txt(294,130,'Cata: ¿un búho?',14,'#16202e')+rect(290,142,160,26,'#cdf0df','none',7)+txt(298,160,'Josefa adivinó +92',14,'#0b6b43');
  }
  return svg(nombre,c);
 };

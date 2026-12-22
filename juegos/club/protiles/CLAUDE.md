@@ -1,8 +1,8 @@
 # PRO TILES — notes for Claude
 
-Solo Club game of Juegos (a Piano Tiles with 8 endless songs, one per genre),
-brought in by the owner as a single `index.html` and split here. Shared
-club rules (anti-cheat proof, castigo, modo celular) are in
+Solo Club game of Juegos (a Piano Tiles with 13 endless levels: 8 classics,
+one per genre, and 5 «Niveles nuevos» with a real backing track), brought in
+by the owner as a single `index.html` and split here. Shared club rules (anti-cheat proof, castigo, modo celular) are in
 `juegos/club/CLAUDE.md`; logros/coins/ranking/champion-frame wiring in
 `docs/claude/juegos/perfiles-y-economia.md`; anti-cheat in
 `docs/antitrampas/protiles.md`.
@@ -23,18 +23,21 @@ Plain files, no build (`?v=protiles-N`):
   itself). Everything that was `position:fixed` is absolute inside the box.
   What is drawn is `vp` (engine pos + the part of the current step, or the
   fail animation); hits are tested against `E.pos`.
+- `escenas.js` (`ProTilesEscenas`): one stage per new level (palette, animated
+  background, tile shape, spark colours). Paint only.
+- `pistas/`: `<level>.mp3` backing tracks and `<voz>.wav` one-note samples.
 - `estilo.css`: the original's CSS with its variables renamed `--pt-*`,
   because `conexion.css` redefines `--ink`, `--paper` and `--line` (and
   their dark twins) on `html.club-integrado`.
 
-**Nine tables, one per song plus the mix** (`club-protiles-<id>`,
+**Fourteen tables, one per song plus the mix** (`club-protiles-<id>`,
 `club-protiles-mezcla`), points with time as tiebreak. Playing a song
 switches the side ranking panel to its table (`Club.category`); the
-`#selTabla` select in the aside picks any of the nine. The result is sent
+`#selTabla` select in the aside picks any of them. The result is sent
 only when the game ends (a tile escapes or a tap misses) with score ≥ 1;
 quitting from the pause menu sends nothing, as in the original.
 
-**Proof versions** (`PRUEBA_V` = 3, `PRUEBA_VERSIONES` = [1, 2, 3]): a tile
+**Proof versions** (`PRUEBA_V` = 4, `PRUEBA_VERSIONES` = [1, 2, 3, 4]): a tile
 escapes when more than half of its length is below the edge (`escapeDe`);
 v1 used 0.15 rows. `SONGS_V1` and `SONGS_V2` (the composed songs) are kept
 only so stored and pending proofs still replay. **Any change to what decides
@@ -55,6 +58,30 @@ tall at 160/150 BPM; there a tile is long from 4 rows (`hold`). The
 transcription came from basic-pitch notes + beat-synced chroma (melody,
 rhythm and progression per section), simplified for piano: sixteenth runs
 merged, rests absorbed into the previous tile.
+
+**New levels (v4, `NUEVAS`)**: marea (afro house), altiplano (folclor
+electrónico), derrape (phonk), pixel (chiptune), vertigo (drum and bass).
+v4 adds nothing to the classics' tiles.
+- The backing track (ElevenLabs Music, no lead) carries everything but the
+  melody, which the player's tiles play with the level's `voz`. A section's
+  `pista:'0-3,7'` lists which bars of the mp3 sound, one per written bar.
+- `juego.js` plays the track in sixteenth-note grains, so it follows the
+  screen when it speeds up without changing pitch; each join is searched ±6 ms
+  (`buscaCalce`), except where a drum hit starts. On game over the track brakes
+  like a turntable (`frenaDisco`).
+- **An mp3 decodes with a different silence in each browser**: every track
+  has a one-sample click at 40 ms and bar 0 starts exactly 200 ms after it.
+  A track exported without that mark plays out of time.
+- If the track fails or takes over 8 s, the `style` accompaniment sounds
+  instead (events with `resp`). Bump `VOZ` when a file in `pistas/` changes.
+- **Double tiles** (`A5+E5:2`) are two tiles with the same start, played in any
+  order; `golpe` needs the lane and `apunta` says which tile it is. Never
+  long (len < 3). Two doubles in a row use the four lanes.
+- The mix is still the eight classics, so its records stay comparable.
+- Melodies were checked against the track's harmony (no sustained semitone
+  clashes); do it again if a `mel` or a `pista` list changes.
+- The ElevenLabs credit in `.pie` is mandatory (free plan: attribution, no
+  commercial use). `cencerro.wav` is synthesised here, not from ElevenLabs.
 
 Traps:
 - **The piano credit is mandatory (CC BY 3.0)** and must not be a

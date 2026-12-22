@@ -618,6 +618,9 @@
   };
   S.esMaquina = tipo => tipo === 'catapult' || !!((PK.D.ARMY[tipo] || {}).maquina);
 
+  // Las herramientas del rasterizador, para los barcos y lugares del mar (sprites-oceano.js, pk-102)
+  S.VEH = { Lienzo, volcar, caja, elip, cilZ, barcoGrande, aguaBarco };
+
   // ---------- Hacia dónde mira cada vehículo (solo dibujo) ----------
   // Del movimiento entre cuadros, con histéresis: no cambia de dirección por un temblor de la ruta.
   S.rumboDe = function (u) {

@@ -131,7 +131,7 @@ const MODALIDADES = {
   travesia: "travesía", sinfin: "travesía sin fin", jornadas: "jornada más lejana",  // FANAL
   estrellas: "estrellas",  // Atasco
   carrera: "mejor carrera", distancia: "distancia",  // Metro Rush (el clásico)
-  cristal: "Cristal", medianoche: "Medianoche", calle: "Calle", verano: "Verano", neon: "Neón", latido: "Latido", despegue: "Despegue", mezcla: "mezcla de las 8",  // PRO TILES (estrellas ya es Atasco: se lee igual)
+  cristal: "Cristal", medianoche: "Medianoche", calle: "Calle", verano: "Verano", neon: "Neón", latido: "Latido", despegue: "Despegue", marea: "Marea", altiplano: "Altiplano", derrape: "Derrape", pixel: "Píxel", vertigo: "Vértigo", mezcla: "mezcla de las 8",  // PRO TILES (estrellas ya es Atasco: se lee igual)
   puro: "sin ayudas", sinmonedas: "sin monedas", fantasma: "fantasma", city: "City", citypuro: "City sin ayudas", cityfantasma: "City fantasma"  // Metro Rush (los otros modos)
 };
 const CLUBS = {

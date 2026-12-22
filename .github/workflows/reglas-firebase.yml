@@ -15,8 +15,8 @@ name: Publicar reglas de Firebase
 # firebase/CONFIGURAR-FIREBASE.md §6. Sin el secreto, el flujo valida y
 # avisa, pero no falla ni publica.
 #
-# Las Cloud Functions (functions/) y el CORS de Storage (cors.json) NO se
-# publican aquí: siguen a mano.
+# Las Cloud Functions (functions/) las publica funciones-firebase.yml. El CORS
+# de Storage (cors.json) sigue a mano.
 on:
   workflow_dispatch:
   push:

@@ -397,10 +397,10 @@
       // escapaban los tanques (49k vidas perdidas en las rondas 61–100 → 80k).
       v6: { torres: ['espinas', 'vigia', 'voltaico', 'mortero', 'prisma', 'colmena', 'totem', 'balista', 'sierra', 'pararrayos', 'satelite'] },
       v7: { torres: ['espinas', 'vigia', 'voltaico', 'mortero', 'prisma', 'colmena', 'totem', 'balista', 'sierra', 'pararrayos', 'satelite', 'telar', 'yunque', 'pilon'] },
-      v9: { lives: 80, fugaMax: 0.35, vidaTarde: { desde: 20, hasta: 100, x: 6.5, inicio: 0.65 }, flota: { desde: 50, de: 0.15, a: 0.8, max: 20 },
+      v9: { lives: 80, fugaMax: 0.35, vidaTarde: { desde: 20, hasta: 100, x: 5.5, inicio: 0.65 }, flota: { desde: 50, de: 0.15, a: 0.8, max: 20 },
         atacantes: { ovni: [10, 1.1], meteorito: [13, 1.1], jinete: [27, 0.12] },
-        // la Pagoda de Jade le da a la tienda la defensa del final que no tenía
-        torres: ['espinas', 'vigia', 'voltaico', 'mortero', 'prisma', 'colmena', 'totem', 'balista', 'sierra', 'pararrayos', 'jade', 'satelite', 'telar', 'yunque', 'pilon'] },
+        // el Campanario, como en Biblioteca (con la Pagoda de Jade el bot perdía el triple al final)
+        torres: ['espinas', 'vigia', 'voltaico', 'mortero', 'prisma', 'colmena', 'totem', 'balista', 'sierra', 'pararrayos', 'satelite', 'campanario', 'telar', 'yunque', 'pilon'] },
       heroes: 'cuarta', eventos: ['meteoros', 'tormenta', 'viento', 'frenesi'], eventosTarde: ['portales', 'titanes', 'runas', 'terremoto'], poder: 'agujero',
       boss: 'vortex',
       pool: [['brote', 1, 1], ['veloz', 2, 1], ['alado', 3, 1], ['robusto', 4, 1], ['marciano', 5, 1.3], ['escudero', 7, 1], ['ovni', 8, 1.3],
@@ -433,7 +433,7 @@
       // v8 (dueño: «está demasiado difícil, habilita todas las torres nuevas de la cuarta era»):
       // + Pagoda de Jade, Ruleta del Payaso, Grimorio Viviente y Satélite Orbital.
       v8: { torres: ['espinas', 'vigia', 'voltaico', 'prisma', 'totem', 'acido', 'balista', 'obelisco', 'campanario', 'jade', 'ruleta', 'grimorio', 'satelite', 'crono', 'telar', 'yunque', 'pilon'] },
-      v9: { lives: 80, fugaMax: 0.35, vidaTarde: { desde: 35, hasta: 100, x: 4, inicio: 0.45 }, flota: { desde: 50, de: 0.1, a: 0.5, max: 12 },
+      v9: { lives: 80, fugaMax: 0.35, vidaTarde: { desde: 35, hasta: 100, x: 3.5, inicio: 0.45 }, flota: { desde: 50, de: 0.1, a: 0.5, max: 12 },
         atacantes: { cuerda: [9, 1.1], sombra: [11, 0.6], ecoTiempo: [13, 1.1], guardianReloj: [15, 1.1] },
         // vuelve el Faro: sin él, las Sombras cruzaban por los tres caminos y no había detección barata
         torres: ['espinas', 'vigia', 'voltaico', 'prisma', 'totem', 'faro', 'acido', 'balista', 'obelisco', 'campanario', 'jade', 'ruleta', 'grimorio', 'satelite', 'crono', 'telar', 'yunque', 'pilon'] },
@@ -574,6 +574,9 @@
   // 18–20, cambiadas sin tocar las partidas ni las pruebas de la 5.
   // Desde la 7, `L.v7` (las tres defensas nuevas de los reinos 18–20), encima de las otras.
   // Desde la 8, `L.v8` (Tiempo vende las cinco defensas de la cuarta era).
+  // Desde la 9, `L.v9` (reinos 16–20, que nadie pasaba): enemigos con menos vida al comienzo
+  // (`vidaTarde.inicio`), los propios del reino debutan más tarde y salen menos (`atacantes`),
+  // un grande que se escapa quita menos (`fugaMax`), flota más corta y una torre más en tres tiendas.
   const CAPAS = [5, 6, 7, 8, 9];
   PD.nivel = function (li, ve) {
     const L = PD.LEVELS[li];

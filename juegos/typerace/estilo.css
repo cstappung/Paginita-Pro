@@ -1,71 +1,146 @@
-/* Type Race — la práctica de un jugador. Claro y oscuro con las mismas
-   variables que lee la caja de tecleo (vista.js). */
-:root{
-  --fondo:#f4f1ea;--tinta:#2b2a27;--tenue:#9a958b;--acento:#d08c00;--mal:#d63c3c;--borde:#e2ddd2;--panel:#ebe6db;
-  --tr-fondo:var(--fondo);--tr-texto:var(--tinta);--tr-tenue:var(--tenue);--tr-acento:var(--acento);--tr-mal:var(--mal);
-  color-scheme:light;
-}
-html[data-tema=oscuro]{
-  --fondo:#25272c;--tinta:#e8e6e1;--tenue:#6f737b;--acento:#e2b714;--mal:#f0616d;--borde:#34373d;--panel:#2d3036;
-  color-scheme:dark;
-}
+/* Type Race — un jugador: las pantallas de elegir. La carrera misma (escena,
+   puestos, caja de escribir) trae su CSS en tablero.js y vista.js. El mismo
+   lenguaje: letreros verdes, amarillo de demarcación y la letra de las
+   señales de tránsito. */
+:root{--fondo:#f4f1fa;--hoja:#fffaf0;--panel:#f3ead7;--linea:#dccfb4;--tinta:#231c2c;--suave:#6d6474;--verde:#0b7a4b;--amarillo:#ffcf3f;--rojo:#d3322c;color-scheme:light}
+html[data-tema=oscuro]{--fondo:#14131d;--hoja:#1c1926;--panel:#272334;--linea:#3c364c;--tinta:#f6f2ff;--suave:#aaa3bb;--rojo:#ff7b72;color-scheme:dark}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--fondo);color:var(--tinta)}
-body{font:15px/1.45 "IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;min-height:100vh}
-button{font:inherit;color:inherit}
-.tr-hoja{max-width:980px;margin:0 auto;padding:18px 16px 40px;display:flex;flex-direction:column;gap:22px;min-height:100vh}
-.tr-cab{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.tr-marca{display:flex;align-items:center;gap:8px;font-size:24px;font-weight:600;color:var(--tinta);text-decoration:none;letter-spacing:-.02em}
-.tr-marca b{color:var(--acento)}
-.tr-logo{font-size:22px;color:var(--acento)}
-.tr-cab-der{display:flex;align-items:center;gap:10px}
-.tr-ico{background:none;border:1px solid var(--borde);border-radius:8px;padding:4px 9px;cursor:pointer}
-.tr-ajustes{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 14px;background:var(--panel);border-radius:12px;padding:8px 12px}
-.tr-grupo{display:flex;flex-wrap:wrap;gap:2px}
-.tr-grupo+.tr-grupo{border-left:2px solid var(--borde);padding-left:12px}
-.tr-grupo[hidden]{display:none}
-.tr-grupo button{background:none;border:0;padding:4px 8px;border-radius:6px;cursor:pointer;color:var(--tenue);font-size:13px}
-.tr-grupo button:hover{color:var(--tinta)}
-.tr-grupo button.si{color:var(--acento)}
-.tr-pista-solo{display:flex;flex-direction:column;gap:14px;margin-top:4vh}
-.tr-pista-solo[hidden]{display:none}
-.tr-vivo{display:flex;gap:22px;align-items:baseline;color:var(--acento);font-size:20px;min-height:1.5em}
-.tr-vivo span:not(.tr-cuenta){font-size:14px;color:var(--tenue)}
-.tr-vivo b{font-size:20px;color:var(--acento);font-weight:600}
-.tr-cuenta{font-weight:600}
-.tr-acciones{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin-top:10px}
-.tr-btn{background:var(--panel);border:1px solid var(--borde);border-radius:9px;padding:8px 16px;cursor:pointer;color:var(--tinta)}
-.tr-btn:hover{border-color:var(--acento)}
-.tr-pista-txt{color:var(--tenue);font-size:12px}
-kbd{background:var(--panel);border:1px solid var(--borde);border-radius:4px;padding:0 5px;font:inherit;font-size:11px}
-.tr-res{display:flex;flex-direction:column;gap:16px;margin-top:2vh;animation:trEntra .3s ease}
-.tr-res[hidden]{display:none}
-@keyframes trEntra{from{opacity:0;transform:translateY(8px)}}
-.tr-res-gran{display:flex;gap:40px;flex-wrap:wrap}
-.tr-res p{margin:0;display:flex;flex-direction:column}
-.tr-res small{color:var(--tenue);font-size:13px}
-.tr-res-gran b{font-size:56px;line-height:1;color:var(--acento);font-weight:600}
-.tr-res-datos{display:flex;gap:30px;flex-wrap:wrap}
-.tr-res-datos b{font-size:22px}
-.tr-graf{width:100%;height:140px;background:var(--panel);border-radius:10px}
-.tr-graf .linea{fill:none;stroke:var(--acento);stroke-width:2.5;vector-effect:non-scaling-stroke}
-.tr-graf .area{fill:var(--acento);opacity:.12}
-.tr-graf .err{fill:var(--mal)}
-.tr-graf .eje{stroke:var(--borde);stroke-width:1;vector-effect:non-scaling-stroke}
-.tr-graf text{fill:var(--tenue);font-size:11px}
-.tr-nuevo{color:var(--acento);font-weight:600;margin:0}
-.tr-res .tr-nuevo[hidden]{display:none}
-.tr-aviso{color:var(--tenue);font-size:13px;margin:0;text-align:center}
-.tr-aviso[hidden]{display:none}
-/* La tabla de la página de Juegos (la arma conexion.js): solo existe donde hay clasificación. */
-.tr-sin-tabla .club-ranking{display:none}
-.tr-hoja .club-ranking{background:var(--panel);border:1px solid var(--borde);border-radius:12px;padding:14px 18px;margin:0;font:13px/1.5 "IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;color:var(--tinta)}
-.tr-hoja .club-ranking h2{font-size:14px;margin:0 0 6px;color:var(--acento)}
-.tr-hoja .club-ranking ol{margin:0;padding-left:22px}
-.tr-hoja .club-ranking button{background:none;border:1px solid var(--borde);border-radius:8px;padding:3px 10px;cursor:pointer;color:var(--tenue)}
-.tr-pie{margin-top:auto;color:var(--tenue);font-size:12px;text-align:center}
-@media (max-width:600px){
-  .tr-grupo+.tr-grupo{border-left:0;padding-left:0}
-  .tr-res-gran b{font-size:42px}
-  .tr-pista-solo{margin-top:0}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:600 15px/1.45 "Overpass","IBM Plex Sans",system-ui,sans-serif}
+html.club-integrado body{font-family:"Overpass","IBM Plex Sans",system-ui,sans-serif}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--amarillo);outline-offset:3px}
+h2{margin:0 0 10px;font-weight:900;font-size:19px;line-height:1.2}
+.tr-hoja{max-width:1180px;margin:0 auto;padding:16px}
+.club-integrado .tr-hoja{padding:2px}
+
+/* ---------- la barra: modos, volumen y pantalla completa ---------- */
+.tr-barra,.club-integrado .tr-barra,.club-integrado[data-tema=oscuro] .tr-barra{display:flex;align-items:center;gap:10px 14px;background:var(--verde);color:#fff;border:0;border-radius:14px;padding:8px 12px;margin-bottom:14px}
+.tr-marca{font-weight:900;font-size:20px;padding-top:3px;white-space:nowrap}
+.tr-modos{display:flex;gap:4px;margin-right:auto;min-width:0}
+.tr-modos button{background:none;border:0;border-radius:8px;padding:10px 14px 7px;font-weight:800;white-space:nowrap;color:#fff}
+.tr-modos button:hover{background:#ffffff24}
+.tr-modos button[aria-selected=true]{background:#fff;color:#0b5c39}
+.tr-vol .vj-ctl{border-color:#ffffff60;background:#ffffff1c}
+.tr-barra .club-pleno-btn,[data-tema=oscuro] .tr-barra .club-pleno-btn:not(.club-pleno-flota){background:#ffffff22;color:#fff;border-color:#ffffff50}
+
+/* ---------- la parada elegida ---------- */
+.tr-parada{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(270px,1fr);background:var(--hoja);border-radius:16px;overflow:hidden}
+.tr-escena{position:relative;min-height:290px;background:#2a1a4a;overflow:hidden}
+.tr-escena canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tr-letrero{position:absolute;left:16px;top:16px;margin:0;background:var(--verde);color:#fff;border:2.5px solid #fff;border-radius:9px;padding:10px 18px 7px;box-shadow:0 0 0 2.5px var(--verde),0 8px 20px #0005;max-width:calc(100% - 32px)}
+.tr-letrero small{display:block;font-weight:700;font-size:14px;line-height:1.2}
+.tr-letrero b{display:block;font-weight:900;font-size:clamp(22px,3vw,32px);line-height:1.12}
+.tr-ficha{padding:18px 20px;display:flex;flex-direction:column;gap:14px}
+.tr-seg{display:flex;background:var(--panel);border-radius:10px;padding:4px;gap:4px}
+.tr-seg button{flex:1;border:0;background:none;border-radius:7px;padding:9px 8px 6px;font-weight:800;line-height:1.2}
+.tr-seg button small{display:block;font-weight:700;font-size:13px;color:var(--suave);white-space:nowrap}
+.tr-seg button[aria-pressed=true]{background:var(--tinta);color:var(--hoja)}
+.tr-seg button[aria-pressed=true] small{color:inherit;opacity:.8}
+.tr-rivales{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.tr-rivales li{display:flex;align-items:center;gap:10px;padding:3px 0;border-top:1px solid var(--linea)}
+.tr-rivales li:first-child{border-top:0}
+.tr-rivales canvas{width:80px;height:46px;flex-shrink:0}
+.tr-rivales span{flex:1;font-weight:800;font-size:16px}
+.tr-rivales em{font-style:normal;color:var(--suave);font-variant-numeric:tabular-nums}
+.tr-accion{margin-top:auto}
+.tr-accion p{margin:8px 0 0;color:var(--suave);font-size:14px;min-height:1.4em}
+.tr-correr{width:100%;border:0;border-radius:11px;background:var(--amarillo);color:#231c2c;font-weight:900;font-size:21px;line-height:1;padding:18px 20px 13px}
+.tr-correr:hover{filter:brightness(1.06)}.tr-correr:active{transform:translateY(1px)}
+
+/* ---------- el camino: cinco zonas, tres paradas en cada una ---------- */
+.tr-camino{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:14px}
+.tr-zona{background:var(--hoja);border-radius:14px;overflow:hidden}
+.tr-zona canvas{display:block;width:100%;height:84px;background:#2a1a4a}
+.tr-zona h3{margin:0;padding:12px 12px 4px;font-weight:900;font-size:16px;line-height:1.2}
+.tr-zona ol{list-style:none;margin:0;padding:0 6px 8px;position:relative}
+/* el camino que une las paradas */
+.tr-zona ol::before{content:"";position:absolute;left:21px;top:22px;bottom:30px;width:4px;background:repeating-linear-gradient(var(--linea) 0 7px,transparent 7px 12px)}
+.tr-zona button{width:100%;display:grid;grid-template-columns:32px 1fr;align-items:center;gap:0 9px;background:none;border:0;border-radius:9px;padding:7px 5px;text-align:left;position:relative;min-height:52px}
+.tr-zona button:hover:not(:disabled){background:var(--panel)}
+.tr-zona button[aria-current=true]{background:var(--panel);box-shadow:inset 0 0 0 2px var(--tinta)}
+.tr-zona button i{grid-row:1/3;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:14px;padding-top:2px;background:var(--hoja);border:3px solid var(--linea);color:var(--suave)}
+.tr-zona button.hecha i{background:var(--verde);border-color:var(--verde);color:#fff}
+.tr-zona button.toca i{background:var(--amarillo);border-color:var(--amarillo);color:#231c2c}
+.tr-zona button span{font-weight:800;line-height:1.15;font-size:15px}
+.tr-zona button em{font-style:normal;font-size:14px;line-height:1.1;letter-spacing:1px;color:var(--linea)}
+.tr-zona button em b{color:#e0a100;font-weight:400}html[data-tema=oscuro] .tr-zona button em b{color:var(--amarillo)}
+.tr-zona button:disabled{cursor:default}.tr-zona button:disabled span{color:var(--suave)}
+.tr-zona button:disabled em{letter-spacing:0;color:var(--suave);font-size:13px}
+
+/* ---------- carrera libre y clasificatoria ---------- */
+.tr-dos{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(250px,1fr);gap:24px;background:var(--hoja);border-radius:16px;padding:22px}
+.tr-ajustes{display:flex;flex-direction:column;gap:16px}
+.tr-grupo b{display:block;font-weight:800;margin-bottom:6px}
+.tr-grupo div{display:flex;flex-wrap:wrap;gap:6px}
+.tr-grupo button,.tr-colores button{border:0}
+.tr-grupo button{background:var(--panel);border-radius:8px;padding:10px 14px 7px;font-weight:700}
+.tr-grupo button:hover{box-shadow:inset 0 0 0 2px var(--linea)}
+.tr-grupo button[aria-pressed=true]{background:var(--tinta);color:var(--hoja)}
+.tr-lado{display:flex;flex-direction:column;gap:16px;justify-content:space-between}
+.tr-lado p{margin:0;color:var(--suave)}
+.tr-marcas{margin:0;display:flex;flex-direction:column;gap:14px}
+.tr-marcas dt{color:var(--suave);font-size:14px}.tr-marcas dd{margin:0;font-weight:900;font-size:30px;line-height:1.1}
+.tr-largos{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.tr-largos button{background:var(--panel);border:0;border-radius:10px;padding:16px 6px 10px;font-weight:900;font-size:26px;line-height:1}
+.tr-largos small{display:block;font-weight:700;font-size:13px;color:var(--suave);margin-top:5px}
+.tr-largos button[aria-pressed=true]{background:var(--verde);color:#fff;box-shadow:inset 0 0 0 2.5px var(--verde),inset 0 0 0 5px #fff}.tr-largos button[aria-pressed=true] small{color:#fff}
+.tr-texto-p{margin:16px 0 0;color:var(--suave);max-width:62ch}
+
+/* ---------- tu tecla ---------- */
+.tr-garaje{background:var(--hoja);border-radius:16px;padding:16px 20px;margin-top:14px}
+.tr-teclas{display:flex;flex-wrap:wrap;gap:6px}
+.tr-teclas button{background:none;border:0;border-radius:10px;padding:4px}
+.tr-teclas canvas{display:block;width:96px;height:58px}
+.tr-teclas button:hover{background:var(--panel)}
+.tr-teclas button[aria-pressed=true]{background:var(--panel);box-shadow:inset 0 0 0 2.5px var(--tinta)}
+.tr-colores{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.tr-colores button{width:34px;height:34px;border-radius:9px;background:var(--c)}
+.tr-colores button[aria-pressed=true]{box-shadow:0 0 0 3px var(--hoja),0 0 0 6px var(--tinta)}
+
+/* ---------- la carrera y su final ---------- */
+.tr-atajo{margin:10px 4px 0;color:var(--suave);font-size:14px}
+.tr-atajo kbd{font:700 13px "Overpass Mono",monospace;background:var(--panel);border-radius:4px;padding:3px 7px 1px}
+.tr-final{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px 28px}
+.tr-final>.todo{grid-column:1/-1}
+.tr-estrellas{font-size:34px;line-height:1;letter-spacing:4px;color:var(--linea)}
+.tr-estrellas b{color:#e0a100;font-weight:400}html[data-tema=oscuro] .tr-estrellas b{color:var(--amarillo)}
+.tr-graf{width:100%;height:120px;display:block}
+.tr-graf .eje{stroke:var(--linea);stroke-width:1.5}.tr-graf .area{fill:var(--verde);opacity:.16}.tr-graf .linea{fill:none;stroke:var(--verde);stroke-width:3;stroke-linejoin:round;vector-effect:non-scaling-stroke}html[data-tema=oscuro] .tr-graf .linea{stroke:#3fbf86}.tr-graf .err{fill:var(--rojo)}
+.tr-pie-graf{display:flex;justify-content:space-between;gap:12px;color:var(--suave);font-size:13px;margin:2px 0 0}
+.tr-fallos{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.tr-fallos li{display:flex;align-items:center;gap:7px;color:var(--suave);font-size:14px}
+.tr-fallos kbd{font:700 19px "Overpass Mono",monospace;color:#fff;background:#d3322c;border-radius:7px;min-width:34px;padding:6px 8px 3px;text-align:center}
+.tr-bien{margin:0;color:var(--suave)}
+.tr-aviso{margin:0;background:var(--panel);border-radius:9px;padding:11px 14px 8px}
+.tr-aviso.nuevo{background:var(--amarillo);color:#231c2c;font-weight:800}
+
+/* La tabla de récords solo acompaña a la clasificatoria. */
+html:not(.tr-con-tabla) .club-ranking{display:none}
+.club-ranking,.club-integrado .club-ranking,.club-integrado[data-tema=oscuro] .club-ranking{font-family:inherit;background:var(--hoja);color:var(--tinta);border:0;border-radius:16px}.club-ranking button{background:var(--panel);color:var(--tinta);border:0}
+
+@media(max-width:900px){.tr-camino{grid-template-columns:minmax(0,1fr)}.tr-zona{display:grid;grid-template-columns:104px minmax(0,1fr)}.tr-zona canvas{grid-row:1/3;height:100%;min-height:200px}}
+@media(max-width:760px){
+  .tr-barra,.club-integrado .tr-barra{flex-wrap:wrap}.tr-marca{margin-right:auto}.tr-modos{order:3;width:100%}.tr-modos button{flex:1;padding:10px 4px 7px;font-size:14px}.tr-vol .vj-ctl input{width:64px}
+  .tr-parada,.tr-dos,.tr-final{grid-template-columns:minmax(0,1fr)}.tr-escena{min-height:200px}.tr-letrero{left:10px;top:10px;padding:8px 14px 5px}
+  .tr-ficha{padding:14px}.tr-dos{padding:16px;gap:20px}.tr-largos button{font-size:21px;padding:14px 2px 8px}.tr-largos small{font-size:12px}
+  .tr-carrera .trc-tit small{display:none}
+  .tr-garaje{padding:14px}.tr-teclas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.tr-teclas canvas{width:100%;height:auto;aspect-ratio:96/58}
 }
+
+/* ---------- celular jugando: la carrera ocupa la ventana ---------- */
+html.club-inm,html.club-inm body{height:100%;overflow:hidden;overscroll-behavior:none}
+html.club-inm :is(.tr-barra,.club-ranking,.club-volver,.tr-atajo,#inicio){display:none!important}
+html.club-inm .tr-hoja{padding:0;max-width:none}
+html.club-inm .trc{border-radius:0;height:100dvh;padding-top:env(safe-area-inset-top)}
+.tr-mudo{display:none}html.club-inm .tr-mudo{display:block}
+/* ---------- pantalla completa (⛶) ---------- */
+html.club-pleno[data-tema]{background:var(--fondo)}
+html.club-pleno .tr-hoja{max-width:1500px}
+html.club-pleno .tr-carrera .trc{min-height:calc(100dvh - 116px)}
+html.club-pleno .tr-carrera .trc-escena{height:auto;flex:1 1 260px;min-height:180px;max-height:60vh}
+html.club-pleno .tr-carrera .trc-panel{flex:0 0 auto;padding-inline:max(22px,calc((100% - 1180px)/2))}
+html.club-pleno .tr-carrera .tr-caja{--tr-tam:clamp(22px,2.6vw,38px)}
+html.club-pleno.tr-corriendo .tr-barra{margin-bottom:8px}
+@media(max-height:560px){html.club-pleno.tr-corriendo .tr-barra{display:none}html.club-pleno .tr-carrera .trc{min-height:calc(100dvh - 12px)}html.club-pleno .tr-carrera .trc-escena{flex-basis:120px;min-height:100px}html.club-pleno .tr-carrera .tr-caja{--tr-tam:20px;--tr-filas:2}html.club-pleno .tr-atajo{display:none}}
+@media(max-width:760px){html.club-pleno .tr-carrera .tr-caja{--tr-tam:22px}}

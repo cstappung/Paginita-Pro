@@ -93,8 +93,8 @@ const SOLO = {
   /* Type Race: una tabla por largo, solo palabras al azar en inglés (ppm); la de 50 es la estándar. */
   typeraceclub: { filas: [{ k: "n", t: "Palabras", ops: [["10", "10"], ["25", "25"], ["50", "50"], ["100", "100"], ["200", "200"]] }],
     def: { n: "50" }, cat: s => `club-typerace-en-${s.n}` },
-  /* PRO TILES: un top por canción y otro para la mezcla de las ocho. */
-  protiles: { filas: [{ k: "n", t: "Canción", ops: [["cristal", "Cristal"], ["medianoche", "Medianoche"], ["calle", "Calle"], ["verano", "Verano"], ["neon", "Neón"], ["latido", "Latido"], ["estrellas", "Estrellas"], ["despegue", "Despegue"], ["mezcla", "Todas (mezcla)"]] }],
+  /* PRO TILES: un top por canción (los cinco niveles nuevos primero) y otro para la mezcla de las ocho clásicas. */
+  protiles: { filas: [{ k: "n", t: "Canción", ops: [["marea", "Marea"], ["altiplano", "Altiplano"], ["derrape", "Derrape"], ["pixel", "Píxel"], ["vertigo", "Vértigo"], ["cristal", "Cristal"], ["medianoche", "Medianoche"], ["calle", "Calle"], ["verano", "Verano"], ["neon", "Neón"], ["latido", "Latido"], ["estrellas", "Estrellas"], ["despegue", "Despegue"], ["mezcla", "Clásicas (mezcla)"]] }],
     cat: s => `club-protiles-${s.n}` },
   /* Pokelike: el puntaje de la run y las especies distintas atrapadas en ella. */
   pokelike: { filas: [{ k: "n", t: "Tabla", ops: [["puntos", "Puntaje"], ["pokedex", "Pokédex"]] }],
@@ -103,7 +103,7 @@ const SOLO = {
   hero: { filas: [{ k: "n", t: "Tabla", ops: [["estrellas", "Estrellas doradas"]] }],
     cat: s => `club-hero-${s.n}` },
   /* PRO DEFENDER: la ronda récord de cada reino. */
-  prodefender: { filas: [{ k: "n", t: "Reino", ops: [["prado", "Prado Esmeralda"], ["dunas", "Dunas de Ámbar"], ["glaciar", "Glaciar Cristal"], ["caldera", "Caldera Volcánica"], ["vacio", "Nexo del Vacío"], ["pantano", "Pantano Sombrío"], ["cumbres", "Cumbres Tormentosas"], ["fosa", "Fosa Abisal"], ["engranajes", "Ciudadela de Engranajes"], ["eclipse", "Trono del Eclipse"], ["necropolis", "Necrópolis Olvidada"], ["esporas", "Jardín de Esporas"], ["espejos", "Laberinto de Espejos"], ["archipielago", "Archipiélago Celeste"], ["noche", "La Noche Eterna"], ["jade", "Templo de Jade"], ["circo", "Circo de las Sombras"], ["biblioteca", "Biblioteca Infinita"], ["estelar", "Cinturón Estelar"], ["tiempo", "El Corazón del Tiempo"]] }],
+  prodefender: { filas: [{ k: "n", t: "Reino", ops: [["prado", "Prado Esmeralda"], ["dunas", "Dunas de Ámbar"], ["glaciar", "Glaciar Cristal"], ["caldera", "Caldera Volcánica"], ["vacio", "Nexo del Vacío"], ["pantano", "Pantano Sombrío"], ["cumbres", "Cumbres Tormentosas"], ["fosa", "Fosa Abisal"], ["engranajes", "Ciudadela de Engranajes"], ["eclipse", "Trono del Eclipse"], ["necropolis", "Necrópolis Olvidada"], ["esporas", "Jardín de Esporas"], ["espejos", "Laberinto de Espejos"], ["archipielago", "Archipiélago Celeste"], ["noche", "La Noche Eterna"], ["jade", "Templo de Jade"], ["circo", "Circo de las Sombras"], ["biblioteca", "Biblioteca Infinita"], ["estelar", "Cinturón Estelar"], ["tiempo", "El Corazón del Tiempo"], ["navidad", "Expreso de Navidad"], ["neon", "Ciudad Neón"], ["dulce", "Reino de Caramelo"], ["estaciones", "Valle de las Cuatro Estaciones"], ["cartucho", "El Cartucho Perdido"]] }],
     cat: s => `club-prodefender-${s.n}` },
   /* Pro BoxHead: una tabla por mapa, el nivel más alto al que se llegó. */
   boxheadclub: { filas: [{ k: "n", t: "Mapa", ops: [["patio", "Patio"], ["sotano", "Sótano"], ["cruce", "Cruce"], ["fortaleza", "Fortaleza"], ["laberinto", "Laberinto"], ["planta", "Planta"], ["hangar", "Hangar"], ["fabrica", "Fábrica"], ["apagon", "Apagón"]] }],

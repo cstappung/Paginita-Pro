@@ -123,7 +123,7 @@ export const SOLOS = [
     modos: ["Tabla de puntaje", "Tabla de Pokédex"] },
   { id: "prodefender", tipo: "club", nombre: "PRO DEFENDER", genero: "Estrategia", icono: "🛡️", alta: "2026-10-18",
     ruta: "#solo/prodefender", reglas: "prodefender", popular: "club-prodefender", ranking: true,
-    lema: "Tower defense: 15 reinos de 100 rondas, 27 defensores, diez héroes, pactos, eventos y más de 70 atacantes. Cada ronda nueva de tu récord paga monedas.",
+    lema: "Tower defense: 20 reinos y 5 mundos vivos que se tocan, 100 rondas cada uno, 37 defensores, quince héroes y más de 110 atacantes. Cada ronda nueva de tu récord paga monedas.",
     modos: ["Un récord por reino", "Hasta 10 000 monedas por reino"] },
   { id: "propac", tipo: "club", nombre: "PRO PACMAN", genero: "Arcade", icono: "🟡", alta: "2026-10-20",
     ruta: "#solo/propac", reglas: "propac", popular: "club-propac", ranking: true,
@@ -131,8 +131,8 @@ export const SOLOS = [
     modos: ["Tabla de puntos", "3 laberintos"] },
   { id: "protiles", tipo: "club", nombre: "PRO TILES", genero: "Ritmo", icono: "🎹", alta: "2026-10-17",
     ruta: "#solo/protiles", reglas: "protiles", popular: "club-protiles", ranking: true,
-    lema: "Toca las fichas negras al ritmo de 8 canciones adaptadas a piano que nunca terminan, con piano de cola real. Un error y se acaba.",
-    modos: ["Un top por canción", "Mezcla de las 8"] },
+    lema: "Toca las fichas al ritmo de 13 canciones que nunca terminan: ocho clásicas a piano y cinco niveles nuevos con música propia, fichas dobles y escenario animado. Un error y se acaba.",
+    modos: ["5 niveles nuevos", "Un top por canción"] },
   { id: "trigon", tipo: "club", nombre: "Trigon", genero: "Puzle", icono: "🔺", alta: "2026-10-10",
     ruta: "#solo/trigon", reglas: "trigon", popular: "club-trigon", ranking: true,
     lema: "Arrastra piezas de triángulos al hexágono y completa líneas en tres direcciones. Cinco temas, de Clásico a Espacio.",
@@ -190,8 +190,8 @@ export const SOLOS = [
     modos: ["4 bots: un top por tiempo", "60 puzles: 1 a 3 estrellas"] },
   { id: "typeraceclub", tipo: "club", nombre: "Type Race", genero: "Teclado", icono: "⌨", alta: "2026-10-27",
     ruta: "#solo/typerace", reglas: "typerace", popular: "club-typerace", ranking: true,
-    lema: "Escribe contra el reloj, como en Monkeytype: palabras al azar, refranes o cuentos, en español o en inglés. Las palabras en inglés clasifican.",
-    modos: ["Palabras en inglés: 10 a 200", "Frases", "Cuentos", "Libre con reloj"] }
+    lema: "Tu tecla con ruedas cruza Chile a punta de escribir: quince paradas con rivales y estrellas, carreras libres contra tu propio fantasma y una clasificatoria en inglés con cinco tablas.",
+    modos: ["Viaje: 15 paradas, 3 niveles", "Carrera libre con rivales a tu medida", "Clasificatoria: 10 a 200 palabras"] }
 ];
 
 /* El género que lleva la miniatura de cada multijugador, junto al número
@@ -260,7 +260,7 @@ export function entradasSalon(juegos, orden = Object.keys(juegos), { beta = fals
 export const COLOR_SOLO = {
   desafios: "#3ccf6e", prokingdoms: "#e8b84a", lienzo: "#ff4f8b",
   minas: "#f6bc64", snake: "#58f5c0", tetrisclub: "#2fd3e8", sortem: "#00f5ff", bbtan: "#c4f568",
-  sopa: "#ffb070", electro: "#fbbf24", integral: "#2c5aa8", sudoku: "#ff2fb4", fanal: "#d9a85b", atasco: "#e8322f", aleteo: "#3fb6f5", dosmil: "#edc22e", trigon: "#f6d23c", typeraceclub: "#e2b714", ajedrezclub: "#e3b44f", boxheadclub: "#c9733a", protiles: "#ff5a36", pokelike: "#e3350d", metrorush: "#ff6a3d", tulonesclub: "#63b8ee", heroclub: "#ffb21e", prodefender: "#ffcf4d", propac: "#ffe14d", frontera: "#fb923c"
+  sopa: "#ffb070", electro: "#fbbf24", integral: "#2c5aa8", sudoku: "#ff2fb4", fanal: "#d9a85b", atasco: "#e8322f", aleteo: "#3fb6f5", dosmil: "#edc22e", trigon: "#f6d23c", typeraceclub: "#1f9d62", ajedrezclub: "#e3b44f", boxheadclub: "#c9733a", protiles: "#ff5a36", pokelike: "#e3350d", metrorush: "#ff6a3d", tulonesclub: "#63b8ee", heroclub: "#ffb21e", prodefender: "#ffcf4d", propac: "#ffe14d", frontera: "#fb923c"
 };
 
 /* Dónde se juega cada entrada: en el celular (con el dedo), en el PC

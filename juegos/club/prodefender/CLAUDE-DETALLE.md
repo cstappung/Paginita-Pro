@@ -322,6 +322,14 @@ op code 6 in `prueba.js` (`Grabadora.pinchos`).
   Frost Cannon and Beacon before round 15, push few towers deep (Prism 4-2)
   and buy the hero late; `mixta` spams Spike Launchers and dies by round 9–27.
 
+- `prodefender-haz.cjs`: a player modelled on the people who win (few deep towers, all in
+  one spot under a totem; on a map whose paths never meet, split between them). Searches
+  plans over snapshots (`--haz`, `--planes`, `--hilos`) or, with `--rapido`, just spends like
+  a winner. **To compare two balances**: `--rapido --sinlimite --haz 1 --planes 1 --rondas
+  --reino li --desde foto.json --cambia '{"vidaTarde":…}'`, which counts the lives that
+  would be lost per round, from the same snapshot. Its opening is worse than a person's:
+  read it against a kingdom somebody has won, never as an absolute.
+
 ## Engine version 5 (Oct 29): stacked buffs and slow, huge bosses
 
 - **Buffs**: in `recalcAll` the auras of one tower type keep the best (two totems do not
@@ -411,3 +419,53 @@ Measured with a legal Grabadora player (real gold and lives, proof verified): on
 player stalls at round 9–11 (Sombras at 9, the Portaescudos Horde at 10); the owner's own
 record is round 21.
 
+## Engine version 9 (Dec 22 2026): kingdoms 16–20 made winnable
+
+Owner: «parecen estar imposibles de pasar, el 17 es el único que alguien hizo hasta el 100».
+Read from the players' replays (a console export; it holds uids, never commit it):
+
+- Runs died in **rounds 5–25**, not late: the only Circo win lost 56 of its 70 lives there and
+  none after round 50, with 200k gold unspent. The kingdom's own enemies did it (Acróbata,
+  Cometa, Terracota, Jinete, Autómata de Cuerda, Eco), arriving with two or three towers up.
+- One big enemy through took 60 % of the lives.
+- Winners: 2–3 towers at round 10, ~7 at 20, 11–15 at 50, clustered where the paths meet, in
+  the totem's radius. Prisma 4-2, Campanario 4-2 and Pagoda 4-2 do most of the damage: the
+  Campanario (% of max life) is what makes the late tanks beatable.
+
+`L.v9`: 80 lives, `fugaMax` 0.35, enemy life ×0.65 up to round 20 (`vidaTarde.inicio`), own
+enemies later and rarer (`atacantes`), smaller `flota`, and a tower more in three shops:
+Campanario (Biblioteca), @EST@ (Estelar), Faro (Tiempo, whose Sombras had no cheap
+detection). Tiempo is softest on paper (×0.45 to round 35, ×4 at 100) because its
+three paths do not meet: one spot covers half of what it covers elsewhere. The Jinete weighs
+0.12 but still fills Estelar's round 30 (single-type round).
+
+@TABLA@
+
+## Fifth era: kingdoms 21–25, «Los Mundos Vivos» (owner's request, Dec 22 2026)
+
+Owner: «Crear 5 niveles nuevos, más creativos y visualmente atractivos que los anteriores,
+con contenido novedoso, y que salga un nivel nuevo a la semana, pero que el primero esté
+disponible hoy». `abre`: Dec 22, Dec 29, Jan 5, Jan 12, Jan 19 (Tuesdays, Chile's day).
+
+| World | What moves / is touched (`Q` in quinta.js) | New tower | Boss |
+|---|---|---|---|
+| Expreso de Navidad | train on a closed track crosses the path and rams ground enemies; tap: whistle (x2.5 speed and hit, 20 s rest). A gift drops per lap: gold, energy, cocoa (+30 % attack speed), snowstorm. At most one every 5 s, five on the map | `bolanieve`: snowballs roll up the path and grow | `krampus` |
+| Ciudad Neón | two bridges pick the route of whoever has not reached them; switching mid-round shocks the closed street (14 s rest) | `fuegos` | `djMedianoche` |
+| Reino de Caramelo | three carousels carry their towers around (+20 % rate); tap: reverse and spin fast | `chicle` | `majestadPastel` (three floors, each resists a damage family) |
+| Valle de las Cuatro Estaciones | the season changes every five rounds; the Great Tree gives each season's gift (45 s rest) | `guardian` | `ciervoEterno` (four forms) |
+| El Cartucho Perdido | surprise blocks appear for 9 s; streak up to x2 | `arcade` | `jefeFinal` (three phases) |
+
+- Any of the 15 heroes (`heroes: 'cualquiera'`), pacts, events and a power per world
+  (`PD.PODERES_QUINTA`), music themes 5–9 in audio.js (`TH.tema`), no `flota`.
+- `vidaTarde {desde, hasta, x}` in the level: enemy life grows up to `x` between those rounds.
+- Damage of the map is tied to `vidaQ()` (the round's enemy life), so it stays useful at 100.
+- Levels screen: worlds first when unlocked, with «¡NUEVO HOY!» / «¡NUEVO ESTA SEMANA!»;
+  `FILA` = 20 is the number of kingdoms unlocked in line.
+- **How the difficulty was set**: a bot that buys few towers and upgrades them (as the people
+  who win do), with 4 lives of retry. It clears Prado and Glaciar and dies before round 21 in
+  Vacío, Pantano, Fosa, Eclipse, Necrópolis, Esporas and Archipiélago. Navidad: clears 100 or
+  reaches 93 tapping, 62 without tapping. Cartucho 89, Caramelo 71, Estaciones 62, Neón 44
+  (this bot plays the bridges badly). A gift per train kill made Navidad trivial: hence `cada`.
+- Kingdoms 1–20 replay identically (scripted games hashed equal before and after), so
+  `VERSION` stayed at 8; the tag moved to `pd-17`.
+- The Novedades slide is `mundosvivos` (3D scene in `portadas3d/escenas-accion.js`).

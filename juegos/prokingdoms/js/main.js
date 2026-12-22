@@ -38,6 +38,7 @@
 
     // primero el estado real de las zonas comunes, después lo que pasó mientras no estabas
     if (net) await PK.Net.sync(true);
+    PK.Net.vaciarBuzon(); // pk-98: lo que llegó al reino mientras navegabas
     let report = null, foto = null;
     if (save) {
       const away = (Date.now() - (save.lastSeen || Date.now())) / 1000;
