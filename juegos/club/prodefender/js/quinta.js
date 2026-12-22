@@ -24,7 +24,7 @@
   // Los números del mapa (los de los enemigos van en sus fichas).
   const Q = {
     tren: { vel: 95, vagones: 4, sep: 37, r: 19, golpe: 7, jefe: 0.012, grande: 3, empuja: 42, cada: 2.2, espera: 2, silbato: 20, silbatoT: 3, silbatoX: 2.5 },
-    regalo: { max: 5, dur: 14, oro: 0.12, energia: 14, cacao: 8, cacaoX: 1.3, nieve: 2 },
+    regalo: { max: 5, cada: 5, dur: 14, oro: 0.12, energia: 14, cacao: 8, cacaoX: 1.3, nieve: 2 },
     desvio: { cd: 14, golpe: 14, aturde: 0.8 },
     carrusel: { ritmo: 1.2, cd: 3, turbo: 2.5, turboX: 5, eje: 14 },
     estacion: { cada: 5, cd: 45 },
@@ -70,7 +70,7 @@
         tipo: L.mundo, alcance: 1, cd: 0, pocos: 0, prisaT: 0, cacaoT: 0, estrellaT: 0,
         bolas: [], hilos: [], charcos: [], trineo: null, finales: [], olas: []
       };
-      if (L.mundo === 'navidad') Object.assign(mu, { via: mideVia(L.riel), s: 0, espera: 0, silbatoT: 0, regalos: [] });
+      if (L.mundo === 'navidad') Object.assign(mu, { via: mideVia(L.riel), s: 0, espera: 0, silbatoT: 0, regaloT: 0, regalos: [] });
       else if (L.mundo === 'neon') {
         // dónde empieza y dónde termina cada tramo que se elige, por camino
         const D = L.desvios, fin = [L.paths[0][6], L.paths[0][11]];
@@ -119,7 +119,7 @@
       mu.bolas = []; mu.charcos = []; mu.trineo = null; mu.finales = []; mu.olas = [];
       for (const h of mu.hilos) for (const e of h.es) e.hilo = null;
       mu.hilos = [];
-      if (mu.regalos) { for (const g of mu.regalos) this.abreRegalo(g); mu.regalos = []; mu.cacaoT = 0; mu.silbatoT = 0; mu.s = 0; mu.espera = 0; }
+      if (mu.regalos) { for (const g of mu.regalos) this.abreRegalo(g); mu.regalos = []; mu.regaloT = 0; mu.cacaoT = 0; mu.silbatoT = 0; mu.s = 0; mu.espera = 0; }
       if (mu.cds) mu.cds = mu.cds.map(() => 0);
       if (mu.turboT) { mu.turboT = mu.turboT.map(() => 0); mu.recT = 0; this.giraTorres(); }
       if (mu.tipo === 'cartucho') { mu.bloque = null; mu.prox = Q.bloque.primero; }
@@ -218,7 +218,8 @@
     },
     sueltaRegalo(x, y) {
       const mu = this.mu;
-      if (mu.regalos.length >= Q.regalo.max) return;
+      if (mu.regalos.length >= Q.regalo.max || mu.regaloT > 0) return;
+      mu.regaloT = Q.regalo.cada;   // nunca una lluvia: tocarlos es un premio, no un trabajo
       const T = ['oro', 'oro', 'energia', 'cacao', 'nieve'], a = this.rnd() * TAU;
       mu.regalos.push({
         x: Math.max(26, Math.min(W - 26, x + Math.cos(a) * 34)), y: Math.max(26, Math.min(H - 26, y + Math.sin(a) * 34)),
@@ -303,6 +304,7 @@
       if (mu.prisaT > 0) mu.prisaT -= dt;
       if (mu.cacaoT > 0) mu.cacaoT -= dt;
       if (mu.estrellaT > 0) mu.estrellaT -= dt;
+      if (mu.regaloT > 0) mu.regaloT -= dt;
       if (mu.tipo === 'navidad') this.tickTren(dt, ev === 'villancico');
       else if (mu.tipo === 'dulce') {
         for (let i = 0; i < mu.ang.length; i++) {

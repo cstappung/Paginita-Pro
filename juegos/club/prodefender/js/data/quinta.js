@@ -64,10 +64,10 @@
     },
     // -------------------------- Reino 22 · Ciudad Neón --------------------------
     patineta: {
-      name: 'Patinador Neón', hp: 28, speed: 62, bounty: 5, leak: 2, r: 11, amenaza: 1.25,
-      racha: { max: 0.9, seg: 0.35 },
+      name: 'Patinador Neón', hp: 28, speed: 62, bounty: 5, leak: 2, r: 11, amenaza: 1.6,
+      racha: { max: 0.7, seg: 0.3 },
       color: '#ff3ac8', accent: '#3affff', shape: 'patineta',
-      desc: 'Toma VUELO en las rectas (hasta el doble de rápido) y se frena en cada curva. Atácalo donde dobla.'
+      desc: 'Toma VUELO en las rectas (hasta un 70% más rápido) y se frena en cada curva. Atácalo donde dobla.'
     },
     grafitero: {
       name: 'Grafitero', hp: 58, speed: 50, bounty: 7, leak: 3, r: 12, amenaza: 1.25,
@@ -327,13 +327,16 @@
   }
   // Los cinco piden solo la ronda 50 del PRIMER reino (`pide`): son una fiesta para todos, no
   // la continuación de los titanes, que casi nadie ha terminado.
-  // Dificultad: entre la Tercera Era y el Circo (el único titán que alguien llevó a la 100):
-  // sin flota, y con la vida tardía subiendo de a poco de un reino a otro.
+  // Dificultad: `diff` no se compara entre reinos (cada mapa tiene su largo, sus torres y sus
+  // atacantes). Se midió con un bot que pone pocas torres y muy mejoradas, como quienes ganan:
+  // pasa el Prado y el Glaciar, muere antes de la 21 en los reinos 5–17, y aquí llega bastante
+  // más lejos. Los atacantes que corren, saltan o vuelan entran desde la ronda 10–13 (antes,
+  // con dos o tres torres, arruinaban la partida); sin flota; la vida tardía sube de un mundo a otro.
   PD.LEVELS.push(
     {
       name: 'Expreso de Navidad', short: 'Navidad', slug: 'navidad', abre: '2026-12-22', era: 5, mundo: 'navidad', pide: 0, musica: 5,
       subtitle: 'Nieve, luces y un tren que no frena por nadie. Tócalo y verás.',
-      diff: 4.6, pactoPrecio: 0.06, vidaTarde: { desde: 30, hasta: 100, x: 3 }, lives: 90, cash: 1050, seed: 21221, stars: 3,
+      diff: 5.2, pactoPrecio: 0.06, vidaTarde: { desde: 30, hasta: 100, x: 7.5 }, lives: 90, cash: 1050, seed: 21221, stars: 3,
       theme: { bg1: '#24406e', bg2: '#182c50', path: '#8a7466', pathEdge: '#f4f8ff', deco: 'navidad', accent: '#ff5a5a' },
       paths: [[[-30, 150], [330, 150], [330, 330], [120, 330], [120, 520], [470, 520], [470, 90], [690, 90], [690, 330], [890, 330], [890, 530], [610, 530], [610, 670]]],
       riel: via(225, 215, 800, 445, 60),
@@ -341,14 +344,14 @@
       torres: ['espinas', 'vigia', 'voltaico', 'mortero', 'dragon', 'prisma', 'totem', 'huerto', 'bumeran', 'balista', 'acido', 'pararrayos', 'campanario', 'bolanieve'],
       heroes: 'cualquiera', eventos: ['villancico', 'oro', 'bendicion', 'frenesi'], poder: 'trineo',
       boss: 'krampus',
-      pool: [['brote', 1, 1], ['veloz', 2, 1], ['galleta', 3, 1.5], ['robusto', 4, 1], ['duendeRegalo', 6, 1.4], ['alado', 7, 1], ['escudero', 8, 1],
-        ['cascanueces', 10, 1.5], ['sombra', 11, 1], ['blindado', 13, 1], ['divisor', 15, 1], ['yeti', 17, 0.8], ['reparador', 20, 0.6], ['templario', 22, 0.7],
+      pool: [['brote', 1, 1], ['veloz', 2, 1], ['galleta', 3, 1.5], ['robusto', 4, 1], ['alado', 7, 1], ['escudero', 8, 1],
+        ['cascanueces', 9, 1.5], ['duendeRegalo', 12, 1.3], ['sombra', 13, 1], ['blindado', 14, 1], ['divisor', 16, 1], ['yeti', 18, 0.8], ['templario', 24, 0.7], ['gargola', 28, 0.6],
         ['portador', 25, 0.8], ['zepelin', 30, 0.8], ['titan', 46, 0.7], ['fortaleza', 54, 0.8], ['dirigible', 58, 0.8], ['ciudadela', 70, 0.8], ['celeste', 74, 0.8], ['leviatan', 88, 0.8], ['arca', 90, 0.8]]
     },
     {
       name: 'Ciudad Neón', short: 'Neón', slug: 'neon', abre: '2026-12-29', era: 5, mundo: 'neon', pide: 0, musica: 6,
       subtitle: 'Nochevieja en la ciudad que no duerme. Aquí el camino lo eliges tú.',
-      diff: 4.8, pactoPrecio: 0.06, vidaTarde: { desde: 30, hasta: 100, x: 3.5 }, lives: 85, cash: 1100, seed: 22229, stars: 3,
+      diff: 3.1, pactoPrecio: 0.06, vidaTarde: { desde: 30, hasta: 100, x: 6 }, lives: 85, cash: 1150, seed: 22229, stars: 3,
       theme: { bg1: '#141230', bg2: '#0c0a20', path: '#1c1a34', pathEdge: '#ff3ac8', deco: 'neon', accent: '#3affff' },
       // Dos cruces: las cuatro rutas comparten la entrada, el centro y la salida.
       paths: [[0, 0], [0, 1], [1, 0], [1, 1]].map(([a, b]) => [[-30, 320], [130, 320],
@@ -361,14 +364,14 @@
       torres: ['espinas', 'escarcha', 'vigia', 'voltaico', 'mortero', 'prisma', 'colmena', 'totem', 'huerto', 'sierra', 'balista', 'desintegrador', 'pararrayos', 'fuegos'],
       heroes: 'cualquiera', eventos: ['medianoche', 'apagon', 'oro', 'viento'], poder: 'granFinal',
       boss: 'djMedianoche',
-      pool: [['brote', 1, 1], ['veloz', 2, 1], ['patineta', 3, 1.5], ['robusto', 4, 1], ['alado', 6, 1], ['grafitero', 7, 1.4], ['escudero', 8, 1],
-        ['altavoz', 11, 1.4], ['sombra', 12, 1], ['blindado', 13, 1], ['divisor', 15, 1], ['automata', 18, 0.7], ['espectro', 20, 0.7], ['reflejo', 22, 0.7],
+      pool: [['brote', 1, 1], ['veloz', 2, 1], ['robusto', 3, 1], ['grafitero', 5, 1.5], ['alado', 7, 1], ['escudero', 8, 1],
+        ['altavoz', 10, 1.4], ['patineta', 13, 1.2], ['sombra', 14, 1], ['blindado', 15, 1], ['divisor', 19, 0.9], ['automata', 24, 0.6], ['reflejo', 30, 0.6],
         ['portador', 25, 0.8], ['zepelin', 30, 0.8], ['titan', 46, 0.7], ['fortaleza', 54, 0.8], ['dirigible', 58, 0.8], ['ciudadela', 70, 0.8], ['celeste', 74, 0.8], ['leviatan', 88, 0.8], ['arca', 90, 0.8]]
     },
     {
       name: 'Reino de Caramelo', short: 'Caramelo', slug: 'dulce', abre: '2027-01-05', era: 5, mundo: 'dulce', pide: 0, musica: 7,
       subtitle: 'Ríos de chocolate, nubes de algodón y torres que van en carrusel.',
-      diff: 5.0, pactoPrecio: 0.07, vidaTarde: { desde: 30, hasta: 100, x: 4 }, lives: 80, cash: 1100, seed: 23251, stars: 4,
+      diff: 3.9, pactoPrecio: 0.07, vidaTarde: { desde: 30, hasta: 100, x: 5 }, lives: 80, cash: 1150, seed: 23251, stars: 4,
       theme: { bg1: '#ffd0e4', bg2: '#ffb4d2', path: '#8a4a26', pathEdge: '#fff4e4', deco: 'dulce', accent: '#ff4a8a' },
       paths: [[[-30, 90], [520, 90], [520, 330], [90, 330], [90, 560], [560, 560], [560, 440], [740, 440], [740, 90], [920, 90], [920, 600], [1030, 600]]],
       carruseles: [{ x: 300, y: 210, R: 92, vel: 0.16 }, { x: 325, y: 445, R: 86, vel: -0.18 }, { x: 830, y: 265, R: 62, vel: 0.24 }],
@@ -376,14 +379,14 @@
       torres: ['espinas', 'escarcha', 'vigia', 'voltaico', 'mortero', 'dragon', 'prisma', 'totem', 'huerto', 'bumeran', 'acido', 'geiser', 'burbujas', 'chicle'],
       heroes: 'cualquiera', eventos: ['azucar', 'bendicion', 'espejismo', 'frenesi'], poder: 'chocolate',
       boss: 'majestadPastel',
-      pool: [['brote', 1, 1], ['veloz', 2, 1], ['gomita', 3, 1.6], ['robusto', 4, 1], ['alado', 6, 1], ['piruleta', 7, 1.4], ['escudero', 8, 1],
-        ['chocolatin', 11, 1.4], ['sombra', 12, 1], ['blindado', 13, 1], ['divisor', 14, 1.3], ['payaso', 18, 0.7], ['duende', 20, 0.6], ['seta', 22, 0.6],
+      pool: [['brote', 1, 1], ['veloz', 2, 1], ['gomita', 3, 1.6], ['robusto', 4, 1], ['alado', 7, 1], ['piruleta', 8, 1.4], ['escudero', 9, 1],
+        ['chocolatin', 11, 1.4], ['sombra', 13, 1], ['divisor', 14, 1.2], ['blindado', 16, 1], ['payaso', 20, 0.7], ['seta', 24, 0.6], ['duende', 28, 0.6],
         ['portador', 25, 0.8], ['zepelin', 30, 0.8], ['titan', 46, 0.7], ['fortaleza', 54, 0.8], ['dirigible', 58, 0.8], ['ciudadela', 70, 0.8], ['celeste', 74, 0.8], ['leviatan', 88, 0.8], ['arca', 90, 0.8]]
     },
     {
       name: 'Valle de las Cuatro Estaciones', short: 'Estaciones', slug: 'estaciones', abre: '2027-01-12', era: 5, mundo: 'estaciones', pide: 0, musica: 8,
       subtitle: 'El mapa entero cambia de estación, y con ella, lo que mejor funciona.',
-      diff: 5.2, pactoPrecio: 0.08, vidaTarde: { desde: 30, hasta: 100, x: 4.5 }, lives: 80, cash: 1150, seed: 24281, stars: 4,
+      diff: 3, pactoPrecio: 0.08, vidaTarde: { desde: 30, hasta: 100, x: 5.5 }, lives: 80, cash: 1250, seed: 24281, stars: 4,
       theme: { bg1: '#7ac85a', bg2: '#5aa84a', path: '#b08a5a', pathEdge: '#6a4a2a', deco: 'estaciones', accent: '#8affa0' },
       paths: [
         [[-30, 110], [240, 110], [240, 270], [90, 270], [90, 450], [340, 450], [340, 560], [660, 560], [660, 450], [900, 450], [900, 560], [1030, 560]],
@@ -394,14 +397,14 @@
       torres: ['espinas', 'escarcha', 'vigia', 'voltaico', 'mortero', 'dragon', 'prisma', 'totem', 'huerto', 'acido', 'geiser', 'segador', 'raices', 'guardian'],
       heroes: 'cualquiera', eventos: ['solsticio', 'bendicion', 'meteoros', 'tormenta'], poder: 'cuatroVientos',
       boss: 'ciervoEterno',
-      pool: [['brote', 1, 1], ['veloz', 2, 1], ['oruga', 3, 1.4], ['robusto', 4, 1], ['alado', 6, 1], ['erizo', 7, 1.5], ['escudero', 8, 1],
-        ['munecoNieve', 11, 1.3], ['sombra', 12, 1], ['blindado', 13, 1], ['divisor', 15, 1], ['enredadera', 18, 0.7], ['tormentoso', 20, 0.6], ['salamandra', 22, 0.7],
+      pool: [['brote', 1, 1], ['veloz', 2, 1], ['robusto', 3, 1], ['erizo', 5, 1.5], ['alado', 7, 1], ['escudero', 8, 1],
+        ['oruga', 10, 1], ['munecoNieve', 12, 1.2], ['sombra', 13, 1], ['blindado', 15, 1], ['divisor', 18, 0.9], ['enredadera', 20, 0.7], ['templario', 26, 0.6], ['tormentoso', 30, 0.5],
         ['portador', 25, 0.8], ['zepelin', 30, 0.8], ['titan', 46, 0.7], ['fortaleza', 54, 0.8], ['dirigible', 58, 0.8], ['ciudadela', 70, 0.8], ['celeste', 74, 0.8], ['leviatan', 88, 0.8], ['arca', 90, 0.8]]
     },
     {
       name: 'El Cartucho Perdido', short: 'Cartucho', slug: 'cartucho', abre: '2027-01-19', era: 5, mundo: 'cartucho', pide: 0, musica: 9,
       subtitle: 'Alguien sopló el cartucho y el juego te tragó. Cuatro mundos y un JEFE FINAL.',
-      diff: 5.4, pactoPrecio: 0.08, vidaTarde: { desde: 30, hasta: 100, x: 5 }, lives: 75, cash: 1150, seed: 25301, stars: 5,
+      diff: 4.4, pactoPrecio: 0.08, vidaTarde: { desde: 30, hasta: 100, x: 6 }, lives: 75, cash: 1200, seed: 25301, stars: 5,
       theme: { bg1: '#5a94fc', bg2: '#5a94fc', path: '#c84c0c', pathEdge: '#000000', deco: 'cartucho', accent: '#ffd84d' },
       paths: [
         [[-30, 144], [304, 144], [304, 320], [112, 320], [112, 528], [432, 528], [432, 304], [592, 128, 1], [880, 128], [880, 336], [688, 336], [688, 528], [1030, 528]],
@@ -412,8 +415,8 @@
       torres: ['espinas', 'escarcha', 'vigia', 'voltaico', 'mortero', 'prisma', 'colmena', 'totem', 'huerto', 'bumeran', 'balista', 'obelisco', 'ruleta', 'arcade'],
       heroes: 'cualquiera', eventos: ['turbo', 'oro', 'espejismo', 'bendicion'], poder: 'bomba',
       boss: 'jefeFinal',
-      pool: [['brote', 1, 1], ['veloz', 2, 1], ['invasor', 3, 1.6], ['robusto', 4, 1], ['alado', 6, 1], ['fantasmin', 7, 1.4], ['escudero', 8, 1],
-        ['serpiente', 11, 1.3], ['sombra', 12, 1], ['blindado', 13, 1], ['divisor', 15, 1], ['marciano', 18, 0.7], ['fractal', 20, 0.7], ['automata', 22, 0.7],
+      pool: [['brote', 1, 1], ['veloz', 2, 1], ['invasor', 3, 1.6], ['robusto', 4, 1], ['alado', 7, 1], ['escudero', 8, 1],
+        ['serpiente', 10, 1.3], ['fantasmin', 12, 1.4], ['sombra', 13, 1], ['blindado', 14, 1], ['divisor', 16, 1], ['marciano', 19, 0.7], ['automata', 23, 0.7], ['fractal', 29, 0.6],
         ['portador', 25, 0.8], ['zepelin', 30, 0.8], ['titan', 46, 0.7], ['fortaleza', 54, 0.8], ['dirigible', 58, 0.8], ['ciudadela', 70, 0.8], ['celeste', 74, 0.8], ['leviatan', 88, 0.8], ['arca', 90, 0.8]]
     }
   );
