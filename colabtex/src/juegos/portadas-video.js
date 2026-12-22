@@ -4,6 +4,7 @@
    Aquí se decide cuáles corren, porque un video cuesta batería y datos:
    - solo las que se ven, y como mucho `TOPE` a la vez (las más centradas);
      al salir de la pantalla el video se quita y queda la foto;
+   - si con ellos el equipo dibuja a tirones, el tope baja a la mitad (`mide`);
    - ninguna con «reducir movimiento», con el ahorro de datos o con la
      pestaña escondida; la pausa del banner también las para.
    No hace falta avisar al repintar una lista: el `load` de cada imagen
@@ -18,7 +19,27 @@ const pide = q => { try { return matchMedia(q).matches; } catch (e) { return fal
 const sinVideos = () => vetado || document.hidden || pide("(prefers-reduced-motion: reduce)") || !!(navigator.connection && navigator.connection.saveData);
 /* En el celular caben pocas tarjetas y hay menos con qué moverlas. */
 export const topeVideos = (tactil, nucleos) => (tactil ? 6 : nucleos && nucleos < 6 ? 10 : 18);
-const tope = () => topeVideos(pide("(pointer: coarse)"), navigator.hardwareConcurrency);
+let freno = Infinity, midiendo = false;
+const tope = () => Math.min(freno, topeVideos(pide("(pointer: coarse)"), navigator.hardwareConcurrency));
+/* ¿Da abasto el equipo? Se cuentan los cuadros que los videos se saltan en
+   dos segundos: si es más de uno de cada cinco, el tope baja a la mitad
+   (hasta 2) y se vuelve a medir. No sirve contar los cuadros de la página:
+   Chrome la baja a propósito al ritmo del video, aunque vaya sobrado. */
+function mide() {
+  if (midiendo || videos.size < 3) return;
+  midiendo = true;
+  setTimeout(() => {
+    const van = [...videos.values()].filter(v => v.getVideoPlaybackQuality && !v.paused);
+    const cuenta = () => van.reduce((s, v) => { const q = v.getVideoPlaybackQuality(); return [s[0] + q.droppedVideoFrames, s[1] + q.totalVideoFrames]; }, [0, 0]);
+    const a = cuenta();
+    setTimeout(() => {
+      midiendo = false;
+      const b = cuenta(), total = b[1] - a[1];
+      if (document.hidden || van.some(v => !v.isConnected) || total < van.length * 10) return;   // cambió a medio medir: no cuenta
+      if ((b[0] - a[0]) / total > 0.2) { freno = Math.max(2, Math.floor(van.length / 2)); reparte(); }
+    }, 2000);
+  }, 1200);
+}
 
 /* H.264 primero (casi todos lo decodifican por hardware); webm para quien no lo trae. */
 let ext = null;
@@ -69,6 +90,7 @@ function reparte() {
   const van = new Set(orden);
   for (const img of [...videos.keys()]) if (!van.has(img)) quita(img);
   orden.forEach(pone);
+  mide();
 }
 /* Un respiro antes de repartir: al desplazarse rápido no se piden videos
    de tarjetas que solo pasan. */

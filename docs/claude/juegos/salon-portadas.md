@@ -47,7 +47,8 @@ npm run build
   (`rampa`, `arco`, `resorte`, `cae`, `onda`…). For an endless run the world
   repeats every P units and moves exactly P. `k.neon` adds glow.
 - **Videos cost battery**: `portadas-video.js` plays only the covers on
-  screen, with a cap (6 on touch, 10–18 on a computer), removes the `<video>`
+  screen, with a cap (6 on touch, 10–18 on a computer, halved while the videos drop
+  over 20 % of their frames), removes the `<video>`
   when the card leaves, and shows photos only with reduced motion, data
   saver, hidden tab or a paused banner. A new place that paints
   `fotoPortada` needs nothing: the `load` of the `<img data-v>` signs it up;
