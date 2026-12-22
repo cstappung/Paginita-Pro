@@ -243,6 +243,10 @@ const REPERTORIO = {
                                   seno(a, t, 150, 85, 0.09, 0.3 * v); soplo(a, t, 0.03, 0.08 * v, { f: 900, q: 0.9 }); },
   plTronera: (a, t) => { seno(a, t, 210, 95, 0.16, 0.3); soplo(a, t + 0.04, 0.1, 0.08, { f: 700, f1: 260, q: 1 });
                          seno(a, t + 0.17, 620, 520, 0.05, 0.1, "triangle"); },
+  /* Dibuja Pro: el roce del lápiz mientras se mueve (muy bajo: suena varias
+     veces por segundo), la hoja que se da vuelta y el lápiz que se apoya. */
+  trazo:    (a, t, h) => soplo(a, t, 0.09, h === "a" ? 0.03 : 0.016, { f: h === "a" ? 5200 : h === "m" ? 1700 : h === "c" ? 2300 : 3300, f1: h === "a" ? 4200 : 2100, q: h === "a" ? 0.5 : 1.6, ataque: 0.03 }),
+  hoja:     (a, t) => { soplo(a, t, 0.22, 0.13, { f: 900, f1: 4200, q: 0.8, ataque: 0.05 }); soplo(a, t + 0.2, 0.09, 0.08, { f: 3000, f1: 1200, q: 1.1 }); },
   ficha:    (a, t) => P(a, t, 440, 0.08, { f1: 990, onda: "p50", vol: 0.08 }),
   entra:    (a, t) => [72, 76, 79, 84].forEach((n, k) => P(a, t + k * 0.045, H(n), 0.05, { onda: "p50", vol: 0.07 })),
   /* La moneda: si y mi, la segunda larga. Dos notas bastan para decir «bien». */

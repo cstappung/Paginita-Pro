@@ -1,14 +1,37 @@
-# Teléfono Garabato — notes for Claude
+# Dibuja Pro — notes for Claude
 
-Screen: `colabtex/src/juegos/garabato.js`; drawing editor `garabato-lienzo.js`; stroke codec and rendering `garabato-trazos.js` (no imports, loaded by the test in Node); reducer `redGarabato` and its helpers at the end of `colabtex/src/juegos/motor.js`. Room game, 3–12 players, the «telephone» party game with drawings (own name, art and texts: do not copy any commercial game's brand or look). Shared architecture in `colabtex/src/juegos/CLAUDE.md`; the clock pattern is Memazo's (`docs/claude/juegos/memazo.md`).
+Called **«Teléfono Garabato» until December 2026**: only the visible name changed. The id stays `garabato` everywhere (rooms, records, logros, frame `tgarabato`, CSS prefix `jg-gb-`), because saved games and profiles hang from it. Never rename it.
 
-- **Notebooks:** one album per seat; `pasos` = seats (1 in `obra`). In step `k` seat `i` works album `albumGarabato(i,k,n) = (i-k) mod n`, so every album passes once through every hand and nobody shares an album in a step. What each step is comes from `tipoPasoGarabato(variante, k)`: `escribe`, `dibuja`, `adivina`, `copia`, `capa`, `cuadro`.
-- **Variants (`variante`, never `modo`):** clasico, frase (first phrase from `GB_FRASES`, everyone starts drawing), alreves (free drawing first), ciegas (the editor hides your own strokes), memoria (see the previous drawing `GB_MIRAR_MS`, then copy it), capas (topic, then each adds a layer over the previous ones; the eraser only erases its own layer), animacion (each draws the next frame over a 28 % onion skin; albums play as a loop), cuento (text only, you see only the previous line), obra (one drawing with double time, one gallery), relampago (25 s / 15 s). Their names and short texts live in `GB_VARIANTES` (`r` ≤ 40 chars feeds the quick options).
-- **Moves:** `arranca`, `paso {k, x|d}` (last one wins until the close), `corazon {a, w, i}` (`i=-1` passes; `w` only differs from `a` in obra) and `cierra {e:"paso", k}` / `{e:"album", a}`. All carry `at` (rules pin it to server time; garabato is in that list). **The vote move is `corazon`, never `voto`:** `votacion()` rewrites every `t:"voto"` as a vote-out.
-- **Timing lives in the reducer:** `inicio = at + GB_INTRO_MS` (step 0) or `+ GB_PASA_MS`; `plazo = inicio + duracionGarabato(...)` (copia includes `GB_MIRAR_MS`). Albums: `revelaAlbumGarabato` (entries revealed one by one) + `GB_VOTO_MS`; a `corazon` before the reveal ends is ignored, so the screen's `todoVisto()` and the reducer agree. Change one and the screen's `vista()` follows.
-- **Drawings travel as text:** `codificaTrazos` = per stroke tool letter + 6 hex colour + zig-zag varints in a 64-char URL alphabet (width, count, point deltas) on an 800×600 logical canvas. Only `[A-Za-z0-9_-]`, ≤ `GB_DIB_MAX` (48 000) chars, which the editor shows as an «ink» bar. `x` (clear all) stays in the list so it can be undone; `visibles()` drops what came before it. The fill (`f`) floods what is visible (layers below + own layer) but paints only the own layer.
-- **The screen never repaints the editor:** the canvas/textarea is mounted once per step (`trabajo.clave = "k"+k`) and destroyed when the step changes. Auto-send at 2.5 s and 0.3 s before `plazo` if changed; the step `cierra` waits `HOLGURA_PASO` (1.5 s). Images in albums are cached data URLs (`imagenGarabato`).
-- **Editor layout:** the drawing step is one grid; `.jg-gb-sitio` and `.jg-gb-editor` are `display:contents` so tools / sheet / colours / «¡Listo!» sit in the `.jg-gb-tarea.dibujo` grid and fit one screen (sheet width from `100dvh`; phone: strips + sticky «¡Listo!»). `.jg-barra` is sticky; `alaVista()` scrolls each new step/notebook/entry into view (`scroll-margin-top` clears the bar).
-- **Reveal show:** the newest entry is a `<canvas>` replayed stroke by stroke (`reproduceGarabato`) or a bubble typed letter by letter (`tipea`); `parar` stops either when the scene changes. `reac {a,e}` moves (ignored by the reducer) make emojis fly. Final: winner card, shared places on ties, awards (`premiosHtml`), confetti once, whole-notebook PNG (`laminaCuaderno`).
-- **Winner:** most ❤ among active players; a tie at the top or zero is `empate`. Six logros in `SALA.garabato`, champion frame `tgarabato`.
-- `tests/garabato.test.cjs`: whole robot games of every variant at 3/4/7 players, invalid votes, clock closes, abandono, vote-out, codec round trip and the rules entries.
+Files: screen `colabtex/src/juegos/garabato.js`; drawing editor `garabato-lienzo.js`; stroke codec, rendering, replay and exports `garabato-trazos.js`; GIF encoder `garabato-gif.js` (own, no library); reducer `redGarabato` / `redVivoGarabato` and their helpers at the end of `motor.js`. The codec and GIF files have no imports so the test loads them in Node. Room game, 3–12 players. Own name, art and texts: do not copy any commercial game's look. Shared architecture in `colabtex/src/juegos/CLAUDE.md`; the clock pattern is Memazo's.
+
+## Rules (reducer)
+
+- **Notebooks:** one album per seat; `pasos` = seats (1 when `unaObraGarabato(v)`: obra, retratos). In step `k` seat `i` works album `albumGarabato(i,k,n) = (i-k) mod n`, so every album passes once through every hand. What each step is comes from `tipoPasoGarabato(variante, k)`: `escribe`, `dibuja`, `adivina`, `copia`, `capa`, `cuadro`.
+- **15 variants (`variante`, never `modo`)** in `GB_VARIANTES` (`r` ≤ 40 chars feeds the quick options). Same chain, different sheet: ciegas, linea (one stroke), tres (`coloresGarabato`: three random colours), espejo. Different chain: frase, alreves, memoria, capas, animacion, cuento, relampago. One gallery: obra, retratos (`al.modelo` = the next seat). And `vivo`.
+- **Moves:** `arranca`, `paso {k, x|d}` (last one wins until the close), `salta {a}` (more than half → the notebook shows entirely, `est.visto` moves), `corazon {a, w, i}` (`i=-1` passes; `w` only matters in galleries), `reac {a,e}` (ignored by the reducer) and `cierra {e, k|a}`. All carry `at` (rules pin it to server time). **The vote move is `corazon`, never `voto`:** `votacion()` rewrites every `t:"voto"` as a vote-out.
+- **En vivo** has its own reducer. Stages `elige` → `vivo` → `muestra`, one turn per `k`, `vueltas` (1–3) turns each. Moves: `elige {k,o}`, `tz {k,q,d,s}` (batch: drop the last `q` strokes, append `d`; `s` = the first one continues the last), `prueba {k,x}`. Points: 40–100 by speed, +15/+8 first/second, +10 hard word; the drawer gets the table's average. `corazones` aliases `puntos` so the shared screens work; `motivo` is `"puntos"`. Guessing right publishes no text. The word can be derived by anyone with a console: accepted, same as every open-log game.
+- **Judging** (`juzgaGarabato`): accents, case and articles do not matter; 2 = right, 1 = «¡casi!», 0 = no. `GB_PALABRAS` must stay unique across levels (test).
+- **Timing lives in the reducer:** `inicio`, `plazo`, `visto`. A `corazon` before `visto` is ignored; the screen's `todoVisto()` / `destapadas()` read the same `guionAlbumGarabato`.
+- **Winner:** most ❤ (or points) among active players; tie at the top or zero is `empate`. Logros that need a win accept `motivo` `votos` **or** `puntos`.
+
+## Drawings
+
+- **They travel as text:** per stroke, tool letter + 6 hex + zig-zag varints in a 64-char URL alphabet on an 800×600 logical canvas, ≤ `GB_DIB_MAX` chars («ink»). Adding a tool = a new letter in the codec; **old tabs cannot decode it**, so after a merge that adds letters the owner must press «Exigir esta versión».
+- Brushes with grain (crayon, spray) use a noise seeded by the stroke, never `Math.random()`: everyone must see the same drawing.
+- `x` (clear all) stays in the list so it can be undone; `visibles()` drops what came before it. The fill floods what is visible but paints only the own layer, and grows 2 px under the line so no white halo shows.
+- **The screen never repaints the editor:** it is mounted once per step (`trabajo.clave`) and destroyed when the step changes. Auto-send at 2.5 s and 0.3 s before `plazo`; the step `cierra` waits `HOLGURA_PASO`.
+- Live: the drawer sends a batch every `LOTE_MS`; the viewer (`crearVisor`) plays it back over that same time so it looks continuous. Coming back to a live turn restores the strokes (`previos`).
+- Exports: `laminaCuaderno` (PNG) and `cuadrosCuaderno` + `crearGif` (animated notebook, shared with `navigator.share` when it exists).
+
+## Screen
+
+- All colours are `--gb-*` variables on `.jg-garabato`; dark mode only changes those values. Drawings are always on white.
+- **Sizes look at the table, not the window:** `.jg-garabato` is a container (`@container gb (max-width:700px)` is the narrow layout), because on a computer the chat takes a column.
+- The workshop is one grid; `.jg-gb-sitio` and `.jg-gb-editor` are `display:contents`. The sheet width comes from `100dvh` so tools, sheet, colours and «¡Listo!» fit without scrolling. Narrow: brushes and figures open as panels above the toolbar, and the header with the clock is sticky. Landscape phone (`max-height:500px`): «¡Listo!» goes to the top row.
+- `grid-area` names belong only under `.jg-gb-taller`; the same `.jg-gb-consigna` / `.jg-gb-envio` are used in the writing card, where a loose area name piles everything up.
+- The strip under the reveal never shows the entry on stage: it would spoil the drawing being replayed.
+- The room option `variante` has `si: () => false` (hidden row, chosen through the 15 quick cards). With `oculta` the lobby's `sana` would drop it.
+
+## Tests
+
+`tests/garabato.test.cjs`: whole robot games of every variant, En vivo (points, invalid moves, the drawer leaving), votes, clocks, codec and batches round trip, GIF header, names. To see a screen without Firebase: a page with the `<head>` of juegos.html plus an esbuild bundle that mounts `crearGarabato(ctx)` with a local `jugar` that appends to the log and calls `reducir`.

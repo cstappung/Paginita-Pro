@@ -723,39 +723,32 @@ function basta() {
 }
 
 
-/* Teléfono Garabato: tres hojas en cadena (frase → dibujo → frase rara),
-   unidas por flechas, que se van escribiendo y dibujando; crayones que
-   flotan y garabatos que titilan detrás. */
+/* Dibuja Pro: la mesa de corte con su cuadrícula, una hoja donde el gato
+   astronauta se dibuja solo, y las respuestas de la mesa saltando al lado
+   hasta que alguien acierta. */
 function garabato() {
-  const u = ++cuenta, az = azar(57);
+  const u = ++cuenta;
   const MANO = `font-family="Caveat,'Segoe Print','Comic Sans MS',cursive" font-weight="700"`;
-  let fondo = "";
-  for (let i = 0; i < 26; i++) {
-    const x = r1(520 + az() * 680), y = r1(20 + az() * 380), r = r1(6 + az() * 14);
-    fondo += `<g transform="translate(${x} ${y})"><path class="ep-titila" style="animation-delay:${r1(-az() * 4)}s" d="M${-r} 0q${r1(r / 2)} ${-r} ${r} 0t${r} 0" fill="none" stroke="#ffd1e1" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/></g>`;
-  }
-  const hoja = (x, y, rot, cuerpo, d) => `<g transform="translate(${x} ${y}) rotate(${rot})"><rect x="6" y="8" width="170" height="210" rx="6" fill="#000" opacity=".3"/>
-    <rect width="170" height="210" rx="6" fill="#fffdf7"/><rect width="170" height="26" rx="6" fill="#ffe3ec"/><circle cx="85" cy="13" r="5" fill="#ff5d8f"/>
-    <g class="ep-tinta" style="animation-delay:${d}s">${cuerpo}</g></g>`;
-  const t1 = `<text x="85" y="104" ${MANO} font-size="30" fill="#1e3a8a" text-anchor="middle">Un gato</text><text x="85" y="140" ${MANO} font-size="30" fill="#1e3a8a" text-anchor="middle">astronauta</text>`;
-  const gato = `<circle cx="85" cy="118" r="54" fill="#dff3ff" stroke="#1f2937" stroke-width="4"/>
-    <path d="M62 106l-4-26 20 14M108 106l4-26-20 14" fill="#fb8c00" stroke="#1f2937" stroke-width="4" stroke-linejoin="round"/>
-    <circle cx="85" cy="126" r="30" fill="#fb8c00" stroke="#1f2937" stroke-width="4"/>
-    <circle cx="74" cy="120" r="4.5" fill="#1f2937"/><circle cx="96" cy="120" r="4.5" fill="#1f2937"/><path d="M81 131l4 4 4-4Z" fill="#e11d48"/>
-    <path d="M64 132h-18M64 138l-16 5M106 132h18M106 138l16 5" stroke="#1f2937" stroke-width="2.5" stroke-linecap="round"/>
-    <path d="M44 84q41-30 82 0" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".8"/><path d="M146 66l8-8M150 82h10" stroke="#ff5d8f" stroke-width="4" stroke-linecap="round"/>`;
-  const t3 = `<text x="85" y="96" ${MANO} font-size="26" fill="#1e3a8a" text-anchor="middle">¿Un pescado</text><text x="85" y="128" ${MANO} font-size="26" fill="#1e3a8a" text-anchor="middle">en una</text><text x="85" y="160" ${MANO} font-size="26" fill="#1e3a8a" text-anchor="middle">pecera?</text>`;
-  const flecha = (x, y) => `<g transform="translate(${x} ${y})"><path class="ep-titila" d="M0 0q22-18 44 0" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="7 7" stroke-linecap="round"/><path d="M36-8l10 8-12 4" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g>`;
-  const crayon = (x, y, c, rot, d) => `<g transform="translate(${x} ${y}) rotate(${rot})"><g class="ep-flota" style="animation-delay:${d}s"><rect x="-9" y="-60" width="18" height="100" rx="3" fill="${c}"/><rect x="-9" y="-40" width="18" height="10" fill="#0003"/><path d="M-9 40L0 62L9 40Z" fill="${c}"/></g></g>`;
+  const tinta = `fill="none" stroke="#16202e" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"`;
+  const estrella = (x, y, k, d) => `<path class="ep-titila" style="animation-delay:${d}s" transform="translate(${x} ${y}) scale(${k})" d="M0-14L4-4 14-3 6 4 9 14 0 8-9 14-6 4-14-3-4-4Z" fill="#ffd23f"/>`;
+  const gato = `<rect width="330" height="248" rx="5" fill="#fff"/><path d="M14 226q74-20 150-6t152-10" fill="none" stroke="#7b5cff" stroke-width="16" stroke-linecap="round" opacity=".28"/>
+    <circle cx="165" cy="112" r="88" fill="#e3f3ff" stroke="#4aa3ff" stroke-width="6"/>
+    <path d="M112 92l-6-46 38 22M218 92l6-46-38 22" fill="#f7a440" stroke="#16202e" stroke-width="6" stroke-linejoin="round"/>
+    <ellipse cx="165" cy="120" rx="62" ry="54" fill="#f7a440" stroke="#16202e" stroke-width="6"/>
+    <circle cx="142" cy="110" r="7" fill="#16202e"/><circle cx="188" cy="110" r="7" fill="#16202e"/>
+    <path d="M149 136q8 11 16 0q8 11 16 0M98 126l-34-6M100 138l-32 6M232 126l34-6M230 138l32 6" ${tinta} stroke-width="4.5"/>
+    ${estrella(40, 44, 1.2, 0)}${estrella(294, 58, .9, -1.3)}${estrella(286, 180, .7, -.7)}`;
+  const globo = (x, y, w, texto, d, si) => `<g transform="translate(${x} ${y})"><g class="ep-flota" style="animation-delay:${d}s"><rect width="${w}" height="50" rx="25" fill="${si ? "#17b978" : "#fff"}"/><path d="M26 44L14 64L46 48Z" fill="${si ? "#17b978" : "#fff"}"/><text x="${w / 2}" y="34" ${MANO} font-size="29" fill="${si ? "#04251a" : "#16202e"}" text-anchor="middle">${texto}</text></g></g>`;
+  const pincel = (x, y, c, rot, d) => `<g transform="translate(${x} ${y}) rotate(${rot})"><g class="ep-flota" style="animation-delay:${d}s"><rect x="-10" y="-74" width="20" height="112" rx="4" fill="${c}"/><rect x="-10" y="-74" width="20" height="16" rx="4" fill="#fff" opacity=".55"/><path d="M-10 38L0 66L10 38Z" fill="#f3d9b1"/><path d="M-3.6 56L0 66L3.6 56Z" fill="${c}"/></g></g>`;
   return SVG(`<defs>
-    <radialGradient id="gb${u}" cx=".72" cy=".45" r=".9"><stop offset="0" stop-color="#ff5d8f"/><stop offset=".55" stop-color="#7a1d64"/><stop offset="1" stop-color="#1f0a2e"/></radialGradient>
+    <radialGradient id="gb${u}" cx=".68" cy=".4" r=".9"><stop offset="0" stop-color="#2f97a0"/><stop offset=".6" stop-color="#175d65"/><stop offset="1" stop-color="#0a2f35"/></radialGradient>
+    <pattern id="gc${u}" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0H0V26" fill="none" stroke="#fff" stroke-opacity=".11"/></pattern>
+    <pattern id="gd${u}" width="130" height="130" patternUnits="userSpaceOnUse"><path d="M130 0H0V130" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="1.5"/></pattern>
   </defs>
-  <rect width="1200" height="420" fill="url(#gb${u})"/>
-  ${fondo}
-  ${hoja(600, 110, -6, t1, 0)}${flecha(785, 170)}
-  ${hoja(830, 90, 3, gato, 1.4)}${flecha(1012, 160)}
-  ${hoja(1030, 120, 7, t3, 2.8)}
-  ${crayon(570, 340, "#fdd835", -30, 0)}${crayon(1160, 60, "#4dd0e1", 25, -1.2)}${crayon(990, 380, "#7cb342", 70, -.6)}`);
+  <rect width="1200" height="420" fill="url(#gb${u})"/><rect width="1200" height="420" fill="url(#gc${u})"/><rect width="1200" height="420" fill="url(#gd${u})"/>
+  <g transform="translate(610 96) rotate(-4)"><rect x="8" y="12" width="330" height="248" rx="5" fill="#04191c" opacity=".4"/><g class="ep-tinta">${gato}</g></g>
+  ${globo(968, 66, 168, "¿Un oso?", 0)}${globo(1000, 158, 184, "¿Un perro?", -1.1)}${globo(958, 250, 226, "¡Gato astronauta!", -.5, true)}
+  ${pincel(585, 330, "#ff4d6d", -38, 0)}${pincel(1150, 372, "#ffd23f", 62, -1.2)}`);
 }
 
 /* El Topo en La Huerta de Abajo: el fondo y los personajes son dibujos del

@@ -74,7 +74,7 @@ export const APODOS = {
   worms: "worms artilleria gusanos explosiones bazuca",
   reversi: "othello fichas",
   gato: "tres en raya tic tac toe tateti super gato",
-  garabato: "telefono teléfono descompuesto dibujar dibujo dibujos adivinar pictionary garabatos fiesta party",
+  garabato: "dibuja pro telefono teléfono garabato descompuesto dibujar dibujo dibujos adivinar palabra en vivo pictionary skribbl gartic retratos garabatos fiesta party",
   basta: "bachillerato stop tutti frutti tuttifrutti mercado persa letras categorias categorías palabras temas fiesta party",
   memazo: "make it meme memes plantillas humor risa chistes fiesta party votar",
   cadena: "chain reaction reaccion atomos explosiones",
