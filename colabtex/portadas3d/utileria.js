@@ -40,5 +40,25 @@ export function utileria(k) {
     const pierna = (s, a) => k.p(k.g(k.caps(.16, .45, pant, [0, -.3, 0]), k.esf(.2, pie, [0, -.66, .08], [1, .7, 1.45])), [s * .2, .82, 0], [a, 0, 0]);
     return k.g(k.caps(.4, .5, c, [0, 1.28, 0], [0, 0, 0], { s: [1, 1, .85] }), k.esf(.42, pant, [0, .86, 0], [.95, .6, .82]), k.esf(.5, P, [0, 2.34, 0], [1, 1, .95], { r: .55 }), u.ojos(.17, .075, [0, 2.38, .45], { solo: 1 }), k.toro(.13, .028, "#8a3b2f", [0, 2.2, .45], [-12, 0, 180], { arco: Math.PI }), brazo(1, a1), brazo(-1, a2), pierna(1, p1), pierna(-1, p2), o.extra); };
   u.confeti = (n, caja, s = 3) => { const a = k.azar(s), cs = ["#ff5f8f", "#ffd23f", "#35c9e8", "#59d987", "#9b7bff"]; return k.g(Array.from({ length: n }, (_, i) => k.caja(.16, .1, .03, cs[i % 5], [caja[0] + a() * caja[3], caja[1] + a() * caja[4], caja[2] + a() * caja[5]], [a() * 360, a() * 360, a() * 360], { rd: .015 }))); };
+  /* Un personaje articulado. Los brazos y las piernas quedan en g.br y g.pi
+     (0 derecha, 1 izquierda): se mueven con rotation; g.pi[i].rod es la rodilla. */
+  u.muneco = (o = {}) => {
+    const P = o.piel || "#f2b98f", c = o.c || "#ff6a2b", pa = o.p || "#2f55c9", lado = s => {
+      const b = k.g(k.caps(.15, .36, o.manga || c, [0, -.26, 0]), k.g(k.caps(.13, .3, o.antebrazo || o.manga || c, [0, -.24, 0]), k.esf(.17, P, [0, -.52, 0]))); b.children[1].position.y = -.52; b.cod = b.children[1]; b.position.set(s * .5, 1.78, 0); return b; }, pie = s => {
+      const g = k.g(k.caps(.18, .3, pa, [0, -.24, 0]), k.g(k.caps(.16, .3, o.pantorrilla || pa, [0, -.24, 0]), k.esf(.21, o.z || "#fff", [0, -.52, .1], [1, .7, 1.5]))); g.children[1].position.y = -.48; g.rod = g.children[1]; g.position.set(s * .22, 1.02, 0); return g; };
+    const br = [lado(1), lado(-1)], pi = [pie(1), pie(-1)], cab = k.g(k.esf(.5, P, [0, 0, 0], [1, 1.02, .95], { r: .55 }), o.sinCara ? null : [u.ojos(.18, .075, [0, .03, .44], { solo: 1 }), k.toro(.13, .028, "#8a3b2f", [0, -.13, .44], [-12, 0, 180], { arco: Math.PI })], o.cabeza); cab.position.y = 2.5;
+    const g = k.g(k.caps(.42, .5, c, [0, 1.45, 0], [0, 0, 0], { s: [1, 1, .82] }), k.esf(.43, pa, [0, 1.06, 0], [.95, .6, .82]), br, pi, cab, o.extra); g.br = br; g.pi = pi; g.cab = cab;
+    /* Un paso de carrera: f es la fase (0 a 1 es una zancada entera). */
+    g.corre = (f, a = 1) => { pi.forEach((q, i) => { const s = Math.sin((f + i / 2) * Math.PI * 2), c2 = Math.cos((f + i / 2) * Math.PI * 2); q.rotation.x = -s * .95 * a; q.rod.rotation.x = (.45 + .75 * Math.max(0, -c2)) * a; }); br.forEach((q, i) => { q.rotation.x = Math.sin((f + i / 2) * Math.PI * 2) * .95 * a; q.cod.rotation.x = -1.35 * a; }); };
+    return g;
+  };
+  /* Un marco de neón: rectángulo redondeado hecho de tubo. De pie; acostado con `piso`. */
+  u.marco = (w, h, r, g, c, pos, rot, o = {}) => {
+    const pts = [], q = [[w / 2 - r, h / 2 - r, 0], [-w / 2 + r, h / 2 - r, 90], [-w / 2 + r, -h / 2 + r, 180], [w / 2 - r, -h / 2 + r, 270]];
+    q.forEach(([x, y, a]) => { for (let i = 0; i <= 4; i++) { const b = (a + i * 22.5) * Math.PI / 180; pts.push(o.piso ? [x + Math.cos(b) * r, 0, y + Math.sin(b) * r] : [x + Math.cos(b) * r, y + Math.sin(b) * r, 0]); } });
+    return k.tubo(pts, g, c, pos, rot, { cierra: 1, tension: .4, seg: 160, e: 1, r: .3, ...o });
+  };
+  /* Cambia el brillo propio o la opacidad de todo un grupo. */
+  u.brilla = (g, e) => g.traverse(x => { if (x.material && x.material.emissive) x.material.emissiveIntensity = e; });
   return u;
 }
