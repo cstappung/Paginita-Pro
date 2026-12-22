@@ -86,6 +86,7 @@ test('mantener C se gasta: no gana a correr, y saltar deslizándose tampoco se r
   assert.ok(mide(() => ({ desliza: true })) < 7);
   assert.ok(mide(i => ({ desliza: i % 78 < 40 })) < K.corre + 0.5);
   assert.ok(mide((i, q) => ({ impulso: q.dashC <= 0 && i % 2 === 0 })) < 14);
+  let n = 0; assert.ok(mide((i, q) => { n = q.desl ? n + 1 : 0; return { desliza: q.suelo && i > 60, salta: n > 0 }; }) < K.muroVel, 'C con salto no gana a los muros');
   // el primer deslizamiento baja de 15,5 a 7 en 1,4 s
   const e = M.crea(largo); corre(e, 60, () => ADEL); corre(e, 160, () => ({ az: -1, desliza: true })); assert.ok(e.desl && v(e) < 8.2 && v(e) > 6.9, 'v ' + v(e));
 });

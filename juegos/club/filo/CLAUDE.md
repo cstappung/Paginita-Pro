@@ -143,7 +143,8 @@ one. A box may carry `sube: v` (fan that throws you up). **Ciudad dresses it wit
 - Speed above 10.5 m/s (slide, dash, wall) decays at 7 m/s² while running
   forward: chaining moves is the reward, do not clamp it.
 - Sliding always spends itself (15.5 to 7 m/s in 1.4 s): keys turn, never
-  push, and the boost returns 0.8 s after the slide ends. A ground dash waits
+  push, and the boost returns 0.8 s after the slide ends (sliding again before
+  that costs 2 m/s, so slide-hopping never beats the walls). A ground dash waits
   1.1 s; walls and cuts give it back. Else holding a key beat playing well.
 - In the air, slow time starts after 0.1 s of holding dash; a tap is a dash.
 - Hitting the end of a `muro` box in the air slides you to its face (overlap

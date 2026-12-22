@@ -20,7 +20,7 @@
     aire: 9.5, acelAire: 34, g: 22, caidaMax: 32,
     salto: 8.4, coyote: 0.11, bufer: 0.13,
     // deslizarse
-    desliz: 15.5, deslizMin: 7, roce: 6, deslizEspera: 0.8, deslizDobla: 9, gatea: 5.5,
+    desliz: 15.5, deslizMin: 7, roce: 6, deslizEspera: 0.8, deslizDobla: 9, deslizRoza: 2, gatea: 5.5,
     // muros
     muroVel: 12.8, muroMax: 17, muroAcel: 34, muroT: 1.7, muroG: 2.6, muroMin: 4,
     muroSube: 1.2, muroSalto: 8.2, muroLado: 6.8, muroMira: 3.6, muroSepa: 0.25,
@@ -344,7 +344,9 @@
     } else if (e.suelo) {
       const v = largo(e.vx, e.vz);
       if (en.desliza && !e.desl && v > K.deslizMin + 0.5) {
-        const q = e.deslC <= 0 ? max(K.desliz, v) / v : 1;   // el empujón no se repite apretando mil veces
+        // El empujón no se repite apretando mil veces, y volver a deslizarse sin
+        // él roza: si no, C y salto seguidos ganaban a correr por los muros.
+        const q = (e.deslC <= 0 ? max(K.desliz, v) : max(min(v, K.corre), v - K.deslizRoza)) / v;
         e.vx *= q; e.vz *= q; e.desl = true; ev.push(['desliza']);
       }
       if (e.desl) {
