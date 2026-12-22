@@ -622,3 +622,30 @@ Compartir animado || Share animated || Condividi animato
 Guardar como imagen || Save as image || Salva come immagine
 Tus tres colores || Your three colours || I tuoi tre colori
 Turnos de cada uno || Turns each || Turni a testa
+Copa || Cup || Coppa
+Turbos || Turbos || Turbo
+Una sola carrera || A single race || Una sola gara
+Carrera única || Single race || Gara unica
+Gran travesía || Grand journey || Grande traversata
+Pura velocidad || Pure speed || Pura velocità
+Postales de Chile || Postcards from Chile || Cartoline dal Cile
+Con turbos || With turbos || Con turbo
+Sin turbos || No turbos || Senza turbo
+Viaje || Journey || Viaggio
+Carrera libre || Free race || Gara libera
+Clasificatoria || Ranked || Classificata
+Tu tecla || Your key || Il tuo tasto
+Paseo || Stroll || Passeggiata
+Correr || Race || Corri
+Aún cerrada || Still closed || Ancora chiusa
+Elige la distancia || Choose the distance || Scegli la distanza
+Tu promedio reciente || Your recent average || La tua media recente
+Tu récord con estos ajustes || Your record with these settings || Il tuo record con queste impostazioni
+Tu velocidad segundo a segundo || Your speed second by second || La tua velocità secondo per secondo
+Las teclas que más te costaron || The keys that cost you most || I tasti più difficili per te
+¡Turbo! || Turbo! || Turbo!
+Pasaste a {} || You passed {} || Hai superato {}
+Te pasó {} || {} passed you || {} ti ha superato
+Llegaste {}.º || You finished {} || Sei arrivato {}
+para la meta || to the finish || al traguardo
+de racha || streak || di fila

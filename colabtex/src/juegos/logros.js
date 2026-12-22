@@ -21,7 +21,7 @@
    Un logro es del juego, no de la modalidad; los que solo se sacan en
    una llevan `m`, que es lo que la pestaña pinta como etiqueta.
    ============================================================ */
-import { TAMANOS, ganoEn } from "./motor.js";
+import { TAMANOS, ganoEn, ppmTyperace } from "./motor.js";
 /* Goles de mi equipo y del rival en HaxBall. */
 const hbEq = c => (c.est.equipos || {})[c.me] || "rojo";
 const hbMio = c => (c.est.goles || {})[hbEq(c)] || 0;
@@ -63,6 +63,8 @@ const mzMejor = h => { const o = h.memes.slice().sort((a, b) => b.total - a.tota
 const gbMias = c => (c.est.albumes || []).flatMap(al => al.entradas.map((e, i) => ({ ...e, votos: (al.votos || {})[i] || 0 }))).filter(e => e.uid === c.me && !e.vacio);
 /* Basta: las rondas ya puntuadas. */
 const baRondas = c => c.est.historial && c.est.historial[0] && c.est.historial[0].tabla ? c.est.historial : [];
+/* Type Race: mis metas de toda la partida. */
+const trMias = c => [...(c.est.historial || []).map(h => (h.metas || {})[c.me]), (c.est.metas || {})[c.me]].filter(Boolean);
 /* Pokémon: el resumen que el motor saca del registro de Showdown. */
 const pkDe = c => { const i = (c.est.lados || []).indexOf(c.me); return (i >= 0 && c.est.resumen && c.est.resumen[i]) || {}; };
 /* Pool: el bando de `me` (0 o 1) y las bolas que cada bando embolsó
@@ -139,13 +141,13 @@ const SALA = {
     { id: "original", n: "Cabeza original", d: "Termina una partida sin repetir ninguna respuesta (3 rondas o más).", i: "🧠", x: c => c.fin && baRondas(c).length >= 3 && baRondas(c).every(h => (h.tabla[c.me] || []).length && !h.tabla[c.me].some(x => x.e === "repetida")) },
     { id: "mesa", n: "Mesa larga", d: "Gana una partida con 6 jugadores o más.", i: "👥", x: c => c.gano && c.n >= 6 }
   ],
-  /* Type Race: todo sale de las metas (`est.metas`, con caracteres buenos,
-     errores y milisegundos) y de los ajustes de la sala. */
+  /* Type Race: todo sale de las metas de cada etapa (`trMias`: las ya
+     cerradas y la que se está corriendo) y de los ajustes de la sala. */
   typerace: [
-    { id: "cien", n: "Cien por minuto", d: "Termina una carrera a 100 ppm o más.", i: "💯", x: c => { const m = (c.est.metas || {})[c.me]; return !!(m && m.ok) && ((c.est.puntos || {})[c.me] || 0) >= 100; } },
-    { id: "limpio", n: "Sin borrón", d: "Termina un texto de 25 palabras o más sin un solo error.", i: "✨", x: c => { const m = (c.est.metas || {})[c.me]; return !!(m && m.ok && m.e === 0) && (c.est.aj || {}).largo >= 25; } },
-    { id: "maraton", n: "Maratonista", d: "Termina un texto de 200 palabras.", i: "📜", x: c => { const m = (c.est.metas || {})[c.me]; return !!(m && m.ok) && (c.est.aj || {}).largo === 200; } },
-    { id: "foto", n: "Fotofinish", d: "Gana llegando menos de un segundo antes que el segundo.", i: "📸", x: c => { const o = c.est.orden || [], M = c.est.metas || {}; return c.gano && o[0] === c.me && !!(M[o[1]] && M[o[1]].ok) && M[o[1]].ms - M[c.me].ms < 1000; } },
+    { id: "cien", n: "Cien por minuto", d: "Termina una carrera o una etapa a 100 ppm o más.", i: "💯", x: c => trMias(c).some(m => m.ok && ppmTyperace(m) >= 100) },
+    { id: "limpio", n: "Sin borrón", d: "Llega a la meta sin un solo error con un texto de 25 palabras o más.", i: "✨", x: c => (c.est.aj || {}).largo >= 25 && trMias(c).some(m => m.ok && m.e === 0) },
+    { id: "maraton", n: "Maratonista", d: "Termina un texto de 200 palabras.", i: "📜", x: c => (c.est.aj || {}).largo === 200 && trMias(c).some(m => m.ok) },
+    { id: "foto", n: "Fotofinish", d: "Gana una carrera o una etapa por menos de un segundo.", i: "📸", x: c => (c.est.historial || []).some(h => { const [a, b] = h.orden, M = h.metas; return a === c.me && !!(M[a] && M[a].ok && M[b] && M[b].ok) && M[b].ms - M[a].ms < 1000; }) },
     { id: "bilingue", n: "Bilingüe", d: "Gana una carrera en inglés contra alguien.", i: "🇬🇧", x: c => c.gano && c.n >= 2 && (c.est.aj || {}).idioma === "en" },
     { id: "peloton", n: "Pelotón", d: "Gana una carrera de 5 corredores o más.", i: "🏎️", x: c => c.gano && c.n >= 5 }
   ],

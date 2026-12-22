@@ -100,7 +100,7 @@ Room games (read `colabtex/src/juegos/CLAUDE.md` too):
 | Memazo (memes, plantillas, estilo Make It Meme) | `docs/claude/juegos/memazo.md` |
 | Basta (Bachillerato, Stop, Tutti Frutti; temas, hot topics, chat de voz) | `docs/claude/juegos/basta.md` |
 | Dibuja Pro (id `garabato`, ex Teléfono Garabato: dibujar y adivinar, en vivo, cuadernos) | `docs/claude/juegos/garabato.md` |
-| Type Race (mecanografía, Monkeytype, ppm, carrera de tipeo, práctica) | `juegos/typerace/CLAUDE.md` |
+| Type Race (mecanografía, ppm, copa, puestos, turbos, Viaje por Chile) | `juegos/typerace/CLAUDE.md` |
 | PRO HERO (guitarra, canciones, estrellas, modo batalla; club card and online room) | `juegos/hero/CLAUDE.md` |
 | Batalla de Rock (fondo 3D de PRO HERO, tu rockero, cajas de rock) | `juegos/hero/js/rock/CLAUDE.md` |
 
