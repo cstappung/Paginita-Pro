@@ -308,6 +308,12 @@ y están en el repositorio público, como cualquier archivo del sitio.
 > No usa `users/<uid>/club`. Hasta volver a publicar las reglas se juega
 > igual, pero las partidas no entran en la clasificación y no pagan monedas.
 
+> **Snake Club 3D (22 de diciembre de 2026):** las seis tablas
+> `club-snaketd-(isla|locura)-(chico|mediano|grande)` (el puntaje, con tope
+> de 1 000 000) son categorías nuevas de `soloRanks` y `soloPruebas`, y
+> `snaketd` un juego nuevo de `clubJugadas`. Las reglas se publican solas al
+> fusionar a `main`.
+
 Tu base de datos está ahora en **modo de prueba** (abierta a cualquiera).
 Antes de publicar el sitio:
 
