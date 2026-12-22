@@ -1,0 +1,38 @@
+/* Los niveles de FILO, para todo lo que no es jugar: el menú, las tablas, las
+   medallas, las monedas, los logros y el verificador salen de aquí.
+
+   Las medallas están en milisegundos. Pagan monedas y dan logros, y los dos se
+   calculan otra vez en cada visita a partir del tiempo guardado: **una vez
+   publicado el juego, un límite solo puede subir (hacerse más fácil), nunca
+   bajar**, o alguien perdería monedas que ya gastó. El trazado de cada nivel
+   (`juegos/club/filo/niveles/<id>.trazado.js`) lleva los mismos números en
+   segundos; `tests/filo-pagina.test.cjs` comprueba que coincidan. */
+export const NIVELES_FILO = [
+  { id: "techos1", n: 1, sector: "Los Techos", nombre: "Primera lluvia", medallas: { oro: 60000, plata: 80000, bronce: 120000 } },
+  { id: "techos2", n: 2, sector: "Los Techos", nombre: "Pantallas", medallas: { oro: 75000, plata: 100000, bronce: 150000 } },
+  { id: "techos3", n: 3, sector: "Los Techos", nombre: "El tren elevado", medallas: { oro: 90000, plata: 120000, bronce: 180000 } }
+];
+export const MEDALLAS_FILO = ["oro", "plata", "bronce"];
+export const nivelFilo = id => NIVELES_FILO.find(x => x.id === id) || null;
+export const categoriaFilo = id => "club-filo-" + id;
+export const nivelDeCategoriaFilo = c => { const m = /^club-filo-([a-z0-9]+)$/.exec(String(c || "")); return m ? nivelFilo(m[1]) : null; };
+/* "oro", "plata", "bronce" o "" (terminado sin medalla). */
+export function medallaFilo(id, ms) {
+  const n = nivelFilo(id), t = Number(ms);
+  if (!n || !Number.isFinite(t) || t <= 0) return "";
+  return MEDALLAS_FILO.find(m => t <= n.medallas[m]) || "";
+}
+/* Lo que paga un nivel según tu mejor tiempo: terminarlo, y cada medalla una
+   vez (el oro incluye las otras dos). Repetirlo no paga: solo mejorar. */
+export const PAGO_FILO = { termina: 40, bronce: 30, plata: 60, oro: 120 };
+export function monedasFilo(cat, ms) {
+  const n = nivelDeCategoriaFilo(cat);
+  if (!n || !(Number(ms) > 0)) return 0;
+  const m = medallaFilo(n.id, ms), p = PAGO_FILO;
+  return p.termina + (m ? p.bronce : 0) + (m === "plata" || m === "oro" ? p.plata : 0) + (m === "oro" ? p.oro : 0);
+}
+/* 0:48,35: así se lee un tiempo en el juego, en la tabla y en los avisos. */
+export function relojFilo(ms) {
+  const c = Math.max(0, Math.floor((Number(ms) || 0) / 10 + 1e-6));
+  return `${Math.floor(c / 6000)}:${String(Math.floor(c / 100) % 60).padStart(2, "0")},${String(c % 100).padStart(2, "0")}`;
+}
