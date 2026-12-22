@@ -122,3 +122,25 @@ one. A box may carry `sube: v` (fan that throws you up). **Ciudad dresses it wit
 - `window.__filo`: `para = true` stops the loop; `avanza(n, est => entrada)`
   runs n steps, paints once and returns `{dibujos, triangulos, programas}`.
   Use it for screenshots and for the limits: the cloud has no GPU.
+
+## Movement (`motor-movimiento.js`, `control.js`, `camara.js`)
+
+- **Only boxes with `muro: true` can be run on**, so what looks runnable is.
+  Faces under 4 m (the ends of a wall) do not count: players stuck to them.
+- The same wall again only after jumping off it and losing height; otherwise a
+  building could be climbed against its own side. Two facing walls do climb.
+- Speed above 10.5 m/s (slide, dash, wall) decays at 7 m/s² while running
+  forward: chaining moves is the reward, do not clamp it.
+- «Nobody gets stuck»: ledges up to 1.35 m are vaulted keeping speed, corners
+  are nudged, and with no speed under a duct you crawl. Tests cover each.
+- One air dash per flight; ground, a wall or `mov.recarga(est)` give it back.
+- `['pie', ±1]` is each footstep; `est.zanc`/`est.pie` drive the camera bob, so
+  sound and camera cannot drift apart. Also `trepa(height)` and `ventila`.
+- A box with `sube: v` is a fan that launches upwards at v m/s.
+- Phone gestures are read in `control.js` (`GESTO`): a flick is decided by
+  speed, not on release, so the jump has no lag. `ajustes.botones` adds
+  on-screen buttons. When no finger looks, the view straightens along the wall;
+  it goes through the input, so the replay records it.
+- A new level: write `ruta` (points, 4th value `salta|desliza|impulso`) and
+  `robot.js` must finish it with no deaths. Give a run-up of 10 m from a
+  checkpoint to its first jump, and `zona` = the whole roof.
