@@ -1,0 +1,143 @@
+/* FILO: arranque, bucle y orden de los módulos (Base). El contrato de cada
+   módulo está en juegos/club/filo/CLAUDE.md. Aquí no se dibuja ni se decide
+   nada del juego: solo se reparte el paso del motor y el cuadro de pantalla. */
+import * as THREE from 'three';
+import motor from '../../../juegos/club/filo/motor.js';
+import NIVELES from '../../../juegos/club/filo/niveles/indice.js';
+import * as control from './control.js';
+import * as camara from './camara.js';
+import * as mundo from './mundo.js';
+import * as enemigos from './enemigos.js';
+import * as cortes from './cortes.js';
+import * as espada from './espada.js';
+import * as sonido from './sonido.js';
+import * as marcador from './marcador.js';
+import * as fantasma from './fantasma.js';
+import * as salida from './salida.js';
+import * as menu from './menu.js';
+import * as carrera from './carrera.js';
+
+const DT = motor.DT, ORDEN = ['baja', 'media', 'alta'];
+const DPR = { baja: 1, media: 1, alta: 1.5 };
+const caja = document.getElementById('filo'), lienzo = document.getElementById('lienzo');
+const TACTIL = matchMedia('(pointer:coarse)').matches;
+const Q = new URLSearchParams(location.search);
+
+// ---------- ajustes ----------
+const FABRICA = { sens: 1, invertir: false, volumen: 1, musica: 1, balanceo: true, estela: true, inclinacion: true, tranquilo: matchMedia('(prefers-reduced-motion:reduce)').matches, calidad: 'auto' };
+let guardado = {}; try { guardado = JSON.parse(localStorage.getItem('filo.ajustes')) || {}; } catch (_) {}
+const ajustes = { ...FABRICA, ...guardado };
+const guarda = () => { try { localStorage.setItem('filo.ajustes', JSON.stringify(ajustes)); } catch (_) {} };
+/* En «auto» se parte de lo que el equipo parece aguantar y se baja si no llega. */
+let auto = ajustes.calidad === 'auto', calidad = ORDEN.includes(Q.get('c')) ? Q.get('c') : auto ? (TACTIL ? 'baja' : 'alta') : ajustes.calidad;
+
+// ---------- dibujante ----------
+let render;
+try { render = new THREE.WebGLRenderer({ canvas: lienzo, antialias: false, powerPreference: 'high-performance' }); }
+catch (e) { caja.classList.add('sin-3d'); caja.insertAdjacentHTML('beforeend', '<p class="falla">Este equipo no puede mostrar gráficos en 3D. Prueba con otro navegador o activa la aceleración por hardware.</p>'); throw e; }
+render.info.autoReset = false;
+
+const sello = new URL(import.meta.url).search;
+const url = ruta => new URL(ruta + sello, new URL('.', import.meta.url)).href;
+
+let ctx = null, M = null, est = null, corre = null;   // lo que hay puesto
+let estado = 'carga', acc = 0, ult = 0, carga = 0;     // carga | portada | juega | pausa | fin
+const oido = sonido.crea({ ajustes, url });            // el audio sobrevive al cambio de nivel
+
+function tamano() {
+  const w = caja.clientWidth || innerWidth, h = caja.clientHeight || innerHeight;
+  render.setPixelRatio(+Q.get('dpr') || Math.min(devicePixelRatio, DPR[calidad]));
+  render.setSize(w, h, false);
+  if (ctx) { ctx.camara.aspect = w / h; ctx.camara.updateProjectionMatrix(); M.salida.mide(w, h); }
+}
+
+/* Arma un nivel. Todo lo pesado (bajar, crear, compilar) pasa aquí y nunca en
+   mitad de una carrera. */
+async function pon(id) {
+  const trazado = NIVELES.find(n => n.id === id) || NIVELES[0], turno = ++carga;
+  estado = 'carga'; menus.muestra('carga', { trazado }); menus.carga(0, '');
+  if (M) for (const m of lista()) if (m !== oido) m.suelta?.();
+  const escena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(74, 1, .045, 900); cam.rotation.order = 'YXZ'; escena.add(cam);
+  M = null; ctx = null; est = null;
+  const c = { THREE, escena, camara: cam, render, lienzo, caja, motor, nivel: trazado.id, trazado, ajustes, calidad, tactil: TACTIL, url, accion, estado: () => estado,
+    carga: (parte, texto) => { if (turno === carga) menus.carga(parte, texto); } };
+  const m = { control: control.crea(c), camara: camara.crea(c), mundo: mundo.crea(c) };
+  c.mira = m.control.mira; c.mundo = m.mundo; // enemigos y espada pueden usar los materiales del mundo
+  await m.mundo.listo; if (turno !== carga) return;
+  m.enemigos = enemigos.crea(c); m.cortes = cortes.crea(c); m.espada = espada.crea(c); m.sonido = oido;
+  m.marcador = marcador.crea(c); m.fantasma = fantasma.crea(c); m.salida = salida.crea(c);
+  ctx = c; M = m;
+  await Promise.all(lista().map(q => q.listo)); if (turno !== carga) return;
+  est = motor.crea(trazado, { inmune: Q.has('inmune') });
+  corre = carrera.crea({ nivel: trazado.id, trazado, opciones: {}, tranquilo: ajustes.tranquilo });
+  for (const q of lista()) { q.nivel?.(trazado); q.calidad?.(calidad); }
+  tamano(); reinicia();
+  /* Se pinta una vez con todo a la vista: es lo que obliga a la tarjeta a
+     compilar y a subir las texturas ahora. */
+  for (const q of lista()) q.calienta?.(true);
+  cuadroDe(.016, 0); for (const q of lista()) q.calienta?.(false);
+  portada();
+}
+const lista = () => M ? [M.control, M.camara, M.mundo, M.enemigos, M.cortes, M.espada, M.sonido, M.marcador, M.fantasma, M.salida] : [];
+
+function reinicia() {
+  est = motor.crea(ctx.trazado, est ? est.op : {}); acc = 0; corre.reinicia();
+  for (const m of lista()) m.reinicia?.(est);
+}
+function portada() { estado = 'portada'; M.control.deja?.(); M.marcador.ve?.(false); menus.muestra('portada', { niveles: NIVELES, nivel: ctx.nivel, ajustes, calidad }); }
+function juega() { estado = 'juega'; menus.esconde(); M.marcador.ve?.(true); oido.despierta?.(); M.control.toma?.(); corre.pausa(false); acc = 0; }
+
+/* Todo lo que piden el menú, el control y el marcador. */
+function accion(que, v) {
+  if (que === 'juega') { if (v && v !== ctx?.nivel) return pon(v).then(() => { reinicia(); juega(); }); reinicia(); juega(); }
+  else if (que === 'sigue') { if (estado === 'pausa') juega(); }
+  else if (que === 'pausa') { if (estado !== 'juega') return; estado = 'pausa'; corre.pausa(true); M.control.deja?.(); menus.muestra('pausa', { ajustes, calidad }); }
+  else if (que === 'reinicia') { if (estado === 'carga') return; reinicia(); juega(); }
+  else if (que === 'portada') { reinicia(); portada(); }
+  else if (que === 'nivel') return pon(v);
+  else if (que === 'ajuste') { Object.assign(ajustes, v); guarda(); if (v.calidad) { auto = v.calidad === 'auto'; ponCalidad(auto ? (TACTIL ? 'baja' : 'alta') : v.calidad); } for (const m of lista()) m.ajusta?.(ajustes); }
+  else if (que === 'calidad') accion('ajuste', { calidad: v });
+}
+function ponCalidad(c) { calidad = c; if (!ctx) return; ctx.calidad = c; for (const m of lista()) m.calidad?.(c); tamano(); }
+
+// ---------- bucle ----------
+function pasos(dt) {
+  acc = Math.min(acc + dt, .1);
+  while (acc >= DT && estado === 'juega') {
+    acc -= DT;
+    motor.paso(est, corre.paso(M.control.lee()));
+    for (const ev of est.ev) { for (const m of lista()) m.evento?.(ev, est); if (ev[0] === 'fin') termina(); }
+  }
+}
+function termina() { estado = 'fin'; const r = corre.fin(est); M.control.deja?.(); menus.muestra('fin', { resultado: r, trazado: ctx.trazado, muertes: est.muertes, ms: motor.tiempo(est) }); }
+function cuadroDe(dt, a) {
+  render.info.reset();
+  for (const m of lista()) m.cuadro?.(est, dt, a);
+  M.salida.pinta(est);
+}
+/* Baja un escalón de calidad si el equipo no llega: se mira la mediana de dos
+   segundos de carrera, no un cuadro suelto. */
+const tiempos = [];
+function vigila(ms) {
+  if (!auto || estado !== 'juega' || document.hidden) { tiempos.length = 0; return; }
+  tiempos.push(ms); if (tiempos.length < 120) return;
+  const med = tiempos.slice().sort((a, b) => a - b)[60]; tiempos.length = 0;
+  const i = ORDEN.indexOf(calidad); if (med > 21 && i > 0) ponCalidad(ORDEN[i - 1]);
+}
+function cuadro(t) {
+  requestAnimationFrame(cuadro);
+  const ms = t - ult; ult = t; if (!M || !est || estado === 'carga' || window.__filo.para) return;
+  const dt = Math.min(.1, ms / 1000 || .016);
+  if (estado === 'juega') pasos(dt);
+  if (M) { cuadroDe(dt, estado === 'juega' ? acc / DT : 1); vigila(ms); }
+}
+
+const menus = menu.crea({ caja, ajustes, tactil: TACTIL, url, accion, niveles: NIVELES });
+addEventListener('resize', tamano); document.addEventListener('fullscreenchange', tamano);
+document.addEventListener('visibilitychange', () => { if (document.hidden) accion('pausa'); });
+/* Gancho de pruebas y capturas: avanza el juego sin reloj ni pantalla. */
+window.__filo = { para: false, motor, NIVELES, accion, get est() { return est; }, get ctx() { return ctx; }, get M() { return M; }, get estado() { return estado; }, get calidad() { return calidad; },
+  /* `avanza(n, lee)`: n pasos con la entrada que devuelva lee(est), y pinta uno. */
+  avanza(n, lee) { const l = M.control.lee; if (lee) M.control.lee = () => lee(est); for (let i = 0; i < n && estado === 'juega'; i++) { acc = DT; pasos(0); } M.control.lee = l; cuadroDe(n * DT, 1); return { dibujos: render.info.render.calls, triangulos: render.info.render.triangles, programas: render.info.programs.length }; } };
+requestAnimationFrame(cuadro);
+pon(Q.get('nivel') || NIVELES[0].id).catch(e => { console.error(e); menus.muestra('falla', { error: String(e && e.message || e) }); });
