@@ -375,6 +375,13 @@ const REPERTORIO = {
                                seno(a, t, 300 - k * 30, 120, 0.12, 0.1);
                                P(a, t, H(79 + k * 3), 0.06 + k * 0.03, { onda: "p50", vol: 0.05, sus: 0.5 });
                                if (k >= 2) P(a, t + 0.07, H(86 + k * 3), 0.12 + k * 0.04, { onda: "p50", vol: 0.05, sus: 0.5 }); },
+  /* Basta: la hoja que se da vuelta, el timbre de goma sobre la mesa, el
+     lápiz que tilda, la nota adhesiva y el tic del final (`v`: 0 a 1). */
+  baHoja:   (a, t) => { soplo(a, t, 0.3, 0.1, { f: 1100, f1: 4200, q: 0.8, ataque: 0.09 }); soplo(a, t + 0.3, 0.09, 0.09, { f: 2600, f1: 900, q: 0.9 }); },
+  baSello:  (a, t) => { seno(a, t, 150, 48, 0.28, 0.34); soplo(a, t, 0.09, 0.2, { f: 700, q: 0.7, tipo: "lowpass" }); soplo(a, t + 0.01, 0.03, 0.09, { f: 3000, q: 1.4 }); },
+  baLapiz:  (a, t) => { soplo(a, t, 0.05, 0.05, { f: 3800, f1: 2900, q: 2.4 }); soplo(a, t + 0.06, 0.1, 0.06, { f: 2900, f1: 5200, q: 2.4 }); },
+  baPega:   (a, t) => { soplo(a, t, 0.03, 0.12, { f: 1700, q: 1.3 }); seno(a, t, 320, 190, 0.06, 0.09, "triangle"); },
+  baTic:    (a, t, v = 0.5) => { soplo(a, t, 0.014, 0.06 + 0.05 * v, { f: 2400 + 1400 * v, q: 5 }); seno(a, t, 1100 + 500 * v, 900, 0.03, 0.025 + 0.02 * v, "triangle"); },
   victoria: (a, t) => {
     [[72, 0, .09], [76, .1, .09], [79, .2, .09], [84, .3, .16], [79, .48, .08], [84, .58, .5]]
       .forEach(([n, d, l]) => { P(a, t + d, H(n), l, { vol: 0.09 }); P(a, t + d, H(n - 12), l, { onda: "p12", vol: 0.04 }); });

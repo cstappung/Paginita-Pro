@@ -8867,6 +8867,12 @@ export function clasificaTyperace(metas, ids, fuera) {
      las juzga la mayoría); con «libre» no se objeta.
    - `aprueba {r, u, c, no?}`: lo mismo con ✓ («vale»). No cambia puntos,
      solo se muestra; un ✓ borra el ✗ del mismo jugador y al revés.
+     Con el puntaje «proporcional» todos parten con ✓ a todos: lo que
+     cuenta es quién quitó su ✓ (un ✗), y la respuesta vale su base
+     (20 · 10 · 5) por la parte de ✓ que le quedan.
+   - `mejor {r, u, c, no?}` (opción `mejor`): mi voto a la mejor
+     respuesta de la ronda, uno por persona (votar otra lo mueve), solo
+     entre los temas ya mostrados y nunca a uno mismo. Suma 1 punto.
    - `cierra {r, e, c?}` cierra la etapa `e` (en «revisar», el tema `c`)
      al vencer su plazo (relevo de pantallas, como en Memazo). */
 export const BA_TEMAS_MODOS = { clasicos: "Temas clásicos", anfitrion: "Los elige el anfitrión", cada: "Cada jugador propone", azar: "Al azar (del banco de temas)" };
@@ -8882,7 +8888,8 @@ export const BA_CIERRES = { basta0: "¡Basta! corta al instante", basta3: "¡Bas
 export const BA_GRACIA = { basta0: 0, basta3: 3000, basta10: 10000 };
 export const BA_JUECES = { mayoria: "Vota la mayoría", anfitrion: "Decide el anfitrión", libre: "Sin objeciones (todo vale)" };
 export const BA_LETRAS = { faciles: "Sin K, Ñ, Q, W, X, Y, Z", todas: "Todas (menos la Ñ)" };
-export const BA_PUNTAJES = { clasico: "Clásico: 20 · 10 · 5", simple: "Simple: 10 · 5" };
+export const BA_PUNTAJES = { clasico: "Clásico: 20 · 10 · 5", simple: "Simple: 10 · 5", proporcional: "Por votos: 10 × ✓ (20 si es la única)" };
+export const BA_MEJOR = { no: "Sin voto a la mejor", si: "Votar la mejor respuesta (+1)" };
 export const BA_CHARLAS = [60, 120, 180, 300];
 /* La revisión va tema por tema, igual para todos: se pasa al siguiente
    cuando todos marcan «listo» con ese tema o se acaba su tiempo. 0 es «sin
@@ -8893,7 +8900,7 @@ export const BA_MIN_TEMAS = 3, BA_MAX_TEMAS = 15, BA_LARGO_TEMA = 30, BA_LARGO =
 export const BA_TOPE_MS = 600000;      // una ronda sin reloj no dura más de 10 min
 export const BA_RULETA_MS = 3500;      // la letra girando antes de poder escribir
 export const BA_INTRO_MS = 4000;       // en la ronda 1, la lista final de temas
-export const BA_RESUMEN_MS = 8000;     // los puntos de la ronda anterior
+export const BA_RESUMEN_MS = 12000;    // la planilla y el gráfico de la ronda anterior
 export const BA_HOLGURA_ESCRIBIR = 1500;
 const BA_TEMAS_MS = { clasicos: 60000, azar: 60000, anfitrion: 300000, cada: 180000 };
 /* Los clásicos, en orden: «Temas clásicos» toma los primeros `cuantos`. */
@@ -8932,7 +8939,7 @@ export function ajustesBasta(p) {
     tiempo: BA_TIEMPOS.includes(Number(p.tiempo)) ? Number(p.tiempo) : 120,
     cierre: baDe(BA_CIERRES, p.cierre, "basta0"), juez: baDe(BA_JUECES, p.juez, "mayoria"),
     letras: baDe(BA_LETRAS, p.letras, "faciles"), puntaje: baDe(BA_PUNTAJES, p.puntaje, "clasico"),
-    charla: baNum(BA_CHARLAS, p.charla, 120),
+    charla: baNum(BA_CHARLAS, p.charla, 120), mejor: baDe(BA_MEJOR, p.mejor, "no"),
     revision: BA_REVISIONES.includes(Number(p.revision)) ? Number(p.revision) : 30
   };
 }
@@ -8982,13 +8989,27 @@ export function jefeBasta(p, js, fuera = {}) {
    [quienes objetan], `vivos` los que cuentan (los que se fueron no suman
    ni hacen repetir a nadie). Devuelve por jugador y tema `{p, e}`, con
    `e` = "vacia" | "letra" | "rechazo" | "unica" | "sola" | "repetida".
-   La usa el reductor al cerrar la revisión y la pantalla para adelantar
-   los puntos mientras se revisa. */
-export function puntosRondaBasta({ temas, letra, resp, obj, vivos, juez, jefe, puntaje }) {
-  const n = temas.length, out = {};
+   Con `puntaje` «proporcional» cada respuesta lleva además `si`/`de`
+   (cuántos de sus votantes le dejaron el ✓) y vale su base por esa parte,
+   redondeada: 4 de 5 en una única son 8. Solo la rechaza quedarse sin
+   ningún ✓. `mejores` (votante → {u, c}) suma `m` estrellas, 1 punto cada
+   una, a respuestas que valen. La usa el reductor al cerrar la revisión y
+   la pantalla para adelantar los puntos mientras se revisa. */
+export function votantesBasta(u, vivos, juez, jefe) {
+  if (juez === "libre") return [];
+  const otros = vivos.filter(v => v !== u);
+  return juez === "anfitrion" && u !== jefe ? otros.filter(v => v === jefe) : otros;
+}
+export function puntosRondaBasta({ temas, letra, resp, obj, vivos, juez, jefe, puntaje, mejores }) {
+  const n = temas.length, out = {}, prop = puntaje === "proporcional";
   const objetores = (u, c) => ((obj[u] || {})[c] || []).filter(o => o !== u && vivos.includes(o));
+  const votos = (u, c) => {
+    const de = votantesBasta(u, vivos, juez, jefe), no = objetores(u, c);
+    return { de: de.length, si: de.filter(v => !no.includes(v)).length };
+  };
   const rechazada = (u, c) => {
     if (juez === "libre") return false;
+    if (prop) { const v = votos(u, c); return v.de > 0 && v.si === 0; }
     const o = objetores(u, c);
     if (juez === "anfitrion" && u !== jefe) return o.includes(jefe);
     const otros = vivos.filter(v => v !== u).length;
@@ -9003,33 +9024,56 @@ export function puntosRondaBasta({ temas, letra, resp, obj, vivos, juez, jefe, p
       estado[u][c] = !s ? "vacia" : !conLetraBasta(s, letra) ? "letra" : rechazada(u, c) ? "rechazo" : "ok";
     }
   }
+  const estrellas = {};
+  for (const [v, m] of Object.entries(mejores || {})) {
+    if (!m || !vivos.includes(v) || m.u === v || !vivos.includes(m.u) || !(m.c >= 0 && m.c < n)) continue;
+    const k = m.u + "|" + m.c;
+    estrellas[k] = (estrellas[k] || 0) + 1;
+  }
   for (const u of vivos) {
     out[u] = [];
     for (let c = 0; c < n; c++) {
       const e = estado[u][c];
-      if (e !== "ok") { out[u][c] = { p: 0, e }; continue; }
+      const vt = prop && e !== "vacia" && e !== "letra" ? votos(u, c) : null;
+      if (e !== "ok") { out[u][c] = vt ? { p: 0, e, si: vt.si, de: vt.de } : { p: 0, e }; continue; }
       const mia = normaBasta(resp[u][c], true);
       const validosOtros = vivos.filter(v => v !== u && estado[v][c] === "ok");
       const igual = validosOtros.some(v => normaBasta(resp[v][c], true) === mia);
-      if (igual) out[u][c] = { p: 5, e: "repetida" };
-      else if (!validosOtros.length && puntaje === "clasico" && vivos.length > 1) out[u][c] = { p: 20, e: "sola" };
-      else out[u][c] = { p: 10, e: "unica" };
+      let x;
+      if (igual) x = { p: 5, e: "repetida" };
+      else if (!validosOtros.length && puntaje !== "simple" && vivos.length > 1) x = { p: 20, e: "sola" };
+      else x = { p: 10, e: "unica" };
+      if (vt) { x.si = vt.si; x.de = vt.de; if (vt.de) x.p = Math.round(x.p * vt.si / vt.de); }
+      const m = estrellas[u + "|" + c] || 0;
+      if (m) { x.m = m; x.p += m; }
+      out[u][c] = x;
     }
   }
   return out;
 }
 
+/* Qué le toca hacer a `uid` mientras se eligen los temas ("" = quien mira):
+   una sola cosa, para que el menú la diga arriba y grande. */
+export function guiaTemasBasta(est, uid) {
+  const A = est.aj, activo = !!uid && est.jugadores.some(j => j.uid === uid) && !(est.fuera || {})[uid];
+  if (!activo) return { caso: "mira", falta: 0 };
+  if (A.temas === "cada") {
+    const falta = Math.max(0, A.propias - ((est.propuestas || {})[uid] || []).length);
+    return { caso: falta ? "propon" : "listo", falta };
+  }
+  return { caso: est.jefe === uid ? "elige" : "espera", falta: 0 };
+}
 export function redBasta(p, js = jugadoresDe(p), listos = true) {
   const A = ajustesBasta(p), sem = Number(p.semilla) || 0;
   const letras = letrasBasta(sem, A.letras);
   const asiento = {};
   js.forEach((j, i) => { asiento[j.uid] = i; });
   const fuera = {}, puntos = {}, stats = {};
-  for (const j of js) { puntos[j.uid] = 0; stats[j.uid] = { unicas: 0, solas: 0, bastas: 0, llenas: 0, mejor: 0, rechazos: 0 }; }
+  for (const j of js) { puntos[j.uid] = 0; stats[j.uid] = { unicas: 0, solas: 0, bastas: 0, llenas: 0, mejor: 0, rechazos: 0, estrellas: 0 }; }
   const historial = [];
   let etapa = "arranque", r = 0, desde = 0, inicio = 0, plazo = 0, completa = false, tema = 0;
   let base = temasBaseBasta(p), propuestas = {}, temas = [], letra = "";
-  let resp = {}, basta = null, listosE = {}, obj = {}, ok = {}, ganador = null, motivo = "", cierre = 0, decidido = null;
+  let resp = {}, basta = null, listosE = {}, obj = {}, ok = {}, mejores = {}, ganador = null, motivo = "", cierre = 0, decidido = null;
   const activos = () => js.filter(j => !fuera[j.uid]).map(j => j.uid);
   const jefe = () => jefeBasta(p, js, fuera);
   const hora = j => Number.isFinite(Number(j.at)) && Number(j.at) > 0 ? Number(j.at) : 0;
@@ -9046,7 +9090,7 @@ export function redBasta(p, js = jugadoresDe(p), listos = true) {
 
   function escribe(at, nr) {
     r = nr; etapa = "escribir"; letra = letras[(r - 1) % letras.length];
-    resp = {}; basta = null; listosE = {}; obj = {}; ok = {}; desde = at; completa = false;
+    resp = {}; basta = null; listosE = {}; obj = {}; ok = {}; mejores = {}; desde = at; completa = false;
     inicio = at + (r === 1 ? BA_INTRO_MS : BA_RESUMEN_MS) + BA_RULETA_MS;
     plazo = inicio + (A.tiempo ? A.tiempo * 1000 : BA_TOPE_MS);
   }
@@ -9072,7 +9116,7 @@ export function redBasta(p, js = jugadoresDe(p), listos = true) {
   }
   function puntua(at) {
     const vivos = activos();
-    const tabla = puntosRondaBasta({ temas, letra, resp, obj, vivos, juez: A.juez, jefe: jefe(), puntaje: A.puntaje });
+    const tabla = puntosRondaBasta({ temas, letra, resp, obj, vivos, juez: A.juez, jefe: jefe(), puntaje: A.puntaje, mejores });
     const suma = {};
     for (const u of vivos) {
       suma[u] = tabla[u].reduce((s, x) => s + x.p, 0);
@@ -9081,13 +9125,14 @@ export function redBasta(p, js = jugadoresDe(p), listos = true) {
       st.unicas += tabla[u].filter(x => x.e === "unica" || x.e === "sola").length;
       st.solas += tabla[u].filter(x => x.e === "sola").length;
       st.rechazos += tabla[u].filter(x => x.e === "rechazo").length;
+      st.estrellas += tabla[u].reduce((s, x) => s + (x.m || 0), 0);
       if (tabla[u].every(x => x.p > 0)) st.llenas++;
       if (suma[u] > st.mejor) st.mejor = suma[u];
     }
     if (basta && stats[basta.uid]) stats[basta.uid].bastas++;
     const respuestas = {};
     for (const u of vivos) respuestas[u] = resp[u] || temas.map(() => "");
-    historial.push({ r, letra, resp: respuestas, tabla, suma, basta: basta ? basta.uid : "" });
+    historial.push({ r, letra, resp: respuestas, tabla, suma, basta: basta ? basta.uid : "", mejores: { ...mejores } });
   }
   function avanza(at) {
     completa = false;
@@ -9175,6 +9220,14 @@ export function redBasta(p, js = jugadoresDe(p), listos = true) {
         if (j.no) { if (i >= 0) l.splice(i, 1); }
         else { if (i < 0) l.push(j.uid); const k = otra.indexOf(j.uid); if (k >= 0) otra.splice(k, 1); }
       }
+      else if (j.t === "mejor" && A.mejor === "si" && (j.u in asiento) && !fuera[j.u] && j.u !== j.uid) {
+        /* Una estrella por persona y ronda, entre los temas ya mostrados. */
+        const c = Math.floor(Number(j.c));
+        if (!(c >= 0 && c <= tema)) continue;
+        const m = mejores[j.uid];
+        if (j.no) { if (m && m.u === j.u && m.c === c) delete mejores[j.uid]; }
+        else mejores[j.uid] = { u: j.u, c };
+      }
       continue;
     }
     if (etapa === "charla" && j.t === "listo" && j.e === "charla") { listosE[j.uid] = true; mira(at); }
@@ -9189,7 +9242,7 @@ export function redBasta(p, js = jugadoresDe(p), listos = true) {
     debe: fin ? [] : falta(), listosYa: Object.keys(listosE),
     enviados: etapa === "escribir" ? Object.keys(resp).filter(u => resp[u].some(s => s)) : [],
     llenos: etapa === "escribir" ? Object.keys(resp).filter(u => completasBasta(resp[u], letra)) : [],
-    resp: etapa === "revisar" ? resp : {}, obj: etapa === "revisar" ? obj : {}, ok: etapa === "revisar" ? ok : {}, basta,
+    resp: etapa === "revisar" ? resp : {}, obj: etapa === "revisar" ? obj : {}, ok: etapa === "revisar" ? ok : {}, mejores: etapa === "revisar" ? mejores : {}, basta,
     historial, puntos, stats, fuera, decidido, cierre, ganador, motivo
   };
 }
