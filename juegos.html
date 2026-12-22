@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<script src="i18n.js?v=202612220520"></script>
+<script src="i18n.js?v=202612220537"></script>
 <script src="juegos/audio/mando.js?v=mando-2"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Juegos — Paginita Pro</title>
@@ -1432,39 +1432,47 @@ try { var t = localStorage.getItem("jg.tema");
   }
   .jg-cr-marco{position:relative;width:100%;display:grid;place-items:center}
   .jg-cr-lienzo{width:100%;display:grid;place-items:center}
+  .jg-cr-camara{position:relative;width:100%;will-change:transform}
   .jg-cr-svg{--t:#8a97a3;display:block;width:100%;max-width:520px;max-height:78vh;border-radius:16px;box-shadow:0 0 60px -12px var(--t),0 0 0 1px #ffffff14;transition:box-shadow .5s;user-select:none;-webkit-tap-highlight-color:transparent}
   .jg-cr-fondo{fill:#0b0712}
   .jg-cr-rejilla{fill:none;stroke:var(--t);stroke-width:2;opacity:.55;transition:stroke .5s;filter:drop-shadow(0 0 3px var(--t));pointer-events:none}
-  .jg-cr-cas{fill:transparent;transition:fill .15s}
+  .jg-cr-viva .jg-cr-rejilla{visibility:hidden}
+  .jg-cr-cas{fill:var(--c,transparent);fill-opacity:.13;transition:fill .25s,fill-opacity .15s}
   .jg-cr-activo .jg-cr-celda:not(.jg-cr-ajena){cursor:pointer}
-  .jg-cr-activo .jg-cr-celda:not(.jg-cr-ajena):hover .jg-cr-cas{fill:var(--t);fill-opacity:.14}
+  .jg-cr-activo .jg-cr-celda:not(.jg-cr-ajena):hover .jg-cr-cas{fill:var(--t);fill-opacity:.3}
   .jg-cr-halo{opacity:.16;pointer-events:none}
   .jg-cr-orbes{pointer-events:none}
+  .jg-cr-late{animation:jgCrLate .9s ease-in-out infinite}
+  .jg-cr-arco{fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;animation:jgCrArco 1.4s linear infinite}
+  .jg-cr-ola{animation:jgCrOla .6s cubic-bezier(.3,.9,.4,1) backwards}
   .jg-cr-gira{animation:jgCrGira 3s linear infinite}
   .jg-cr-tiembla{animation:jgCrTiembla .25s infinite}
   .jg-cr-pop{animation:jgCrPop .32s cubic-bezier(.3,1.6,.5,1)}
   .jg-cr-num{text-anchor:middle;dominant-baseline:central;fill:#fff;font:700 26px 'IBM Plex Mono',monospace;paint-order:stroke;stroke:#0009;stroke-width:4}
-  .jg-cr-fx{pointer-events:none}
-  .jg-cr-flash{transform-box:fill-box;transform-origin:center;animation:jgCrFlash .45s ease-out forwards}
-  .jg-cr-onda{fill:none;stroke-width:5;transform-box:fill-box;transform-origin:center;animation:jgCrOnda .5s ease-out forwards}
-  .jg-cr-chispa{pointer-events:none;filter:drop-shadow(0 0 5px #fff8)}
+  /* El lienzo de efectos cubre la mesa entera (se come su relleno), para que las chispas salgan del tablero. */
+  .jg-cr .jg-tablero{position:relative;overflow:hidden}
+  .jg-cr .jg-tablero::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:var(--calor,0);transition:opacity .35s;box-shadow:inset 0 0 110px -10px var(--t,#8a97a3),inset 0 0 26px -6px var(--t,#8a97a3)}
+  .jg-cr-fx{position:absolute;left:-14px;top:-26px;width:calc(100% + 28px);height:calc(100% + 52px);pointer-events:none}
   .jg-cr-ult{fill:none;stroke-width:3;stroke-dasharray:10 8;opacity:.8;pointer-events:none;animation:jgCrHormigas 1s linear infinite}
-  .jg-cr-sacude{animation:jgCrSacude .28s}
   .jg-cr-combo,.jg-cr-aviso{--c:#fff;position:absolute;left:50%;transform:translate(-50%,0) scale(.6);opacity:0;pointer-events:none;white-space:nowrap;font-weight:800;letter-spacing:.5px;color:#fff;text-shadow:0 0 8px var(--c),0 0 22px var(--c);transition:opacity .2s,transform .25s cubic-bezier(.3,1.6,.5,1)}
-  .jg-cr-combo{top:6%;font-size:30px}
+  .jg-cr-combo{--e:1;top:7%;display:grid;justify-items:center;line-height:1;font-size:calc(25px * var(--e));font-style:italic;text-shadow:0 2px 0 #0008,0 0 10px var(--c),0 0 34px var(--c);transform-origin:50% 40%;transition:opacity .35s}
+  .jg-cr-combo b{font-size:2.1em;letter-spacing:-1px;color:transparent;background:linear-gradient(#fff 32%,var(--c));-webkit-background-clip:text;background-clip:text;text-shadow:none;filter:drop-shadow(0 2px 0 #0009) drop-shadow(0 0 12px var(--c));padding:0 .12em}
+  .jg-cr-combo.on{opacity:1;transform:translate(-50%,0);animation:jgCrGrito .34s cubic-bezier(.2,1.3,.4,1)}
   .jg-cr-aviso{bottom:6%;font-size:17px;padding:8px 16px;border-radius:999px;background:#0b0712cc;border:1px solid var(--c)}
-  .jg-cr-combo.on,.jg-cr-aviso.on{opacity:1;transform:translate(-50%,0) scale(1)}
+  .jg-cr-aviso.on{opacity:1;transform:translate(-50%,0) scale(1);animation:jgCrAviso .5s}
   .jg-cr-chip{width:13px;height:13px;border-radius:50%;display:inline-block;flex-shrink:0;background:radial-gradient(circle at 35% 30%,#fff,var(--o) 50%);box-shadow:0 0 8px var(--o)}
   .jg-cr .jg-m{gap:7px}
   .jg-cr-punto{box-shadow:0 0 8px currentColor}
   @keyframes jgCrGira{to{transform:rotate(360deg)}}
   @keyframes jgCrTiembla{0%,100%{transform:translate(0,0)}25%{transform:translate(1.6px,-1.2px)}50%{transform:translate(-1.4px,1.5px)}75%{transform:translate(1.2px,1.4px)}}
   @keyframes jgCrPop{0%{transform:scale(.2)}100%{transform:scale(1)}}
-  @keyframes jgCrFlash{0%{opacity:.95;transform:scale(.4)}100%{opacity:0;transform:scale(1.25)}}
-  @keyframes jgCrOnda{0%{opacity:.9;transform:scale(.5)}100%{opacity:0;transform:scale(1.9)}}
+  @keyframes jgCrLate{0%,100%{opacity:.14}50%{opacity:.38}}
+  @keyframes jgCrArco{0%,14%,30%,100%{opacity:0}4%,18%{opacity:.95}8%{opacity:.35}24%{opacity:.6}}
+  @keyframes jgCrOla{0%,100%{transform:scale(1)}35%{transform:scale(1.55)}}
+  @keyframes jgCrGrito{0%{opacity:0;transform:translate(-50%,0) scale(2.6) rotate(-5deg)}60%{opacity:1;transform:translate(-50%,0) scale(.93)}100%{transform:translate(-50%,0)}}
+  @keyframes jgCrAviso{0%{transform:translate(-50%,0) scale(2.2)}45%{transform:translate(-50%,0) scale(.92)}65%{transform:translate(calc(-50% - 5px),0)}80%{transform:translate(calc(-50% + 4px),0)}100%{transform:translate(-50%,0) scale(1)}}
   @keyframes jgCrHormigas{to{stroke-dashoffset:-36}}
-  @keyframes jgCrSacude{0%,100%{transform:translate(0,0)}20%{transform:translate(var(--s),calc(var(--s) * -.6))}40%{transform:translate(calc(var(--s) * -.8),calc(var(--s) * .5))}60%{transform:translate(calc(var(--s) * .5),calc(var(--s) * .8))}80%{transform:translate(calc(var(--s) * -.3),calc(var(--s) * -.3))}}
-  @media(max-width:600px){.jg-cr .jg-tablero{padding:16px 6px}.jg-cr-combo{font-size:22px}.jg-cr-aviso{font-size:14px}}
+  @media(max-width:600px){.jg-cr .jg-tablero{padding:16px 6px}.jg-cr-fx{left:-6px;top:-16px;width:calc(100% + 12px);height:calc(100% + 32px)}.jg-cr-combo{font-size:calc(20px * var(--e))}.jg-cr .jg-tablero::after{box-shadow:inset 0 0 46px -8px var(--t,#8a97a3),inset 0 0 14px -4px var(--t,#8a97a3)}.jg-cr-aviso{font-size:14px}}
   .jg-lienzo{box-shadow:inset 0 0 50px #0003}.jg-capa{backdrop-filter:blur(5px)}
   .jg-fin{width:460px;padding:38px 30px 28px;border-radius:24px}.jg-fin-capa{background:#171123b3;backdrop-filter:blur(8px)}.jg-fin-gano{background:radial-gradient(ellipse at top,#e5dbff,#fff 70%);border-color:#c9b7f6}.jg-fin-gano .jg-fin-t{color:#6c3ed2}.jg-fin-t{letter-spacing:-.6px;font-size:28px}.jg-fin-cara{margin-bottom:16px}.jg-fin-btns{gap:10px}.jg-fin-btns .btn{flex:1}.jg-fin-x{width:34px;height:34px;border-radius:100px}
   /* En el móvil los botones del cartel van en columna, y ahí `flex:1`
@@ -9551,6 +9559,6 @@ html[data-tema=oscuro] .hw-tela{background-image:var(--hw-tela-b);opacity:.28}
     <div id="pantalla"></div>
   </main>
 </div>
-<script src="juegos-app.js?v=202612220520"></script>
+<script src="juegos-app.js?v=202612220537"></script>
 </body>
 </html>
