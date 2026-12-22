@@ -2,12 +2,12 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-<script src="../../../i18n.js?v=202612220124"></script>
+<script src="../../../i18n.js?v=202612220225"></script>
 <script src="../../audio/mando.js?v=mando-2"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0a0f1c">
   <title>Tetris Club — Apila.</title>
-  <link rel="stylesheet" href="style.css?v=club-12">
+  <link rel="stylesheet" href="style.css?v=club-13">
   <link rel="stylesheet" href="../conexion.css?v=club-30">
   <script src="../../audio/volumen.js?v=vol-1"></script>
   <script src="../conexion.js?v=club-30"></script>
@@ -41,13 +41,14 @@
       </section>
       <div class="layout tt-layout">
         <div class="tt-centro">
+          <div class="tt-mesa-caja" id="mesa">
           <div class="tt-batalla" id="batalla" hidden>
             <div class="tt-bat-fila"><span class="tt-bat-vivos" id="batVivos"></span><span class="tt-bat-obj" id="batObj"></span><span class="tt-bat-furia" id="batFuria" title="Desde el minuto, la basura pega más fuerte cada 20 s"></span><span class="tt-bat-ap" id="batAp"></span></div>
             <div class="tt-feed" id="feed"></div>
           </div>
           <main class="tt-juego">
             <aside class="tt-lado">
-              <div class="tt-caja"><small>Guardada</small><canvas id="guarda" width="100" height="70"></canvas></div>
+              <div class="tt-caja tt-guarda"><small>Guardada</small><canvas id="guarda" width="100" height="70"></canvas></div>
               <div class="tt-caja tt-datos">
                 <p><small id="etqA">Puntos</small><b id="datoA">0</b></p>
                 <p><small>Líneas</small><b id="datoL">0</b></p>
@@ -73,9 +74,10 @@
             <aside class="tt-lado"><div class="tt-caja tt-sig"><small>Siguientes</small><canvas id="cola" width="100" height="320"></canvas></div></aside>
             <aside class="tt-rivales" id="rivales" hidden></aside>
           </main>
+          </div>
           <div class="tt-pie">
             <p class="tt-teclas"><span id="teclasTxt"></span></p>
-            <div class="tt-ctl"><button id="teclas" type="button">⌨ Configurar teclas</button><button id="pleno" class="tt-pleno-btn" type="button" title="Pantalla completa (F)">⛶ Pantalla completa</button><span data-volumen></span></div>
+            <div class="tt-ctl"><button id="teclas" type="button">⌨ Configurar teclas</button><button id="acomoda" type="button" title="Mueve y agranda cada parte de la pantalla">🎛 Acomodar pantalla</button><button id="pleno" class="tt-pleno-btn" type="button" title="Pantalla completa (F)">⛶ Pantalla completa</button><span data-volumen></span></div>
           </div>
           <div class="tt-tactil"><button data-a="contragira">⟲</button><button data-a="izq">◀</button><button data-a="blando">▼</button><button data-a="der">▶</button><button data-a="gira">⟳</button><button data-a="caer">⤓</button><button data-a="guarda">⇄</button></div>
         </div>
@@ -84,6 +86,6 @@
     </section>
   </div>
   <script src="../../audio/chip.js?v=snake-audio-1"></script><script src="../../audio/temas.js?v=tetris-batalla-1"></script>
-  <script src="motor.js?v=club-7"></script><script src="vs.js?v=vs-5"></script><script src="fx.js?v=fx-5"></script><script src="game.js?v=club-13"></script>
+  <script src="motor.js?v=club-7"></script><script src="vs.js?v=vs-5"></script><script src="fx.js?v=fx-6"></script><script src="mesa.js?v=mesa-1"></script><script src="game.js?v=club-14"></script>
 </body>
 </html>
