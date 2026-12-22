@@ -140,7 +140,7 @@ html,body{margin:0;height:100%;background:#07080f!important;color:var(--fi-texto
 .fi-gira{display:none}
 .fi-dedo .fi-vel{display:none}
 /* Con botones en pantalla, abajo están los pulgares: la ayuda sube. */
-.fi-dedo.fi-botones .fi-ayuda{top:27%;bottom:auto;max-width:52vw}
+.fi-dedo.fi-botones .fi-ayuda{left:43%;top:27%;bottom:auto;max-width:42vw;box-sizing:border-box}
 .fi-dedo .fi-ayuda{top:auto;bottom:max(20px,env(safe-area-inset-bottom));font-size:17px}
 .fi-dedo .fi-quedan{right:calc(78px + env(safe-area-inset-right))}
 .fi-dedo .fi-ctl :is(th,td):is(:nth-child(2),:nth-child(3)),.fi-dedo .fi-ctl thead{display:none}
