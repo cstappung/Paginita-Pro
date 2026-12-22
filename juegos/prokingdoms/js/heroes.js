@@ -37,6 +37,16 @@
   // los abordajes (batalla.js, 'corrientes'). Una sola entre los dos mundos.
   H.CLASES.corsaria = { name: 'Corsaria', rol: 'Almirante', col: [60, 120, 170], look: 'archer', gob: ['barracks'], pas: { armyTrain: 0.15 }, pasTxt: 'Dársena de guerra: +15% velocidad de armado',
     hab: { id: 'corrientes', name: 'Leer las corrientes', desc: 'el viento sopla a favor y los abordajes pegan +40% por 12 s', cd: 35, dur: 12 }, vs: ['pirata', 'fantasma'], sp: 'especias', mujer: true, mar: true };
+  // pk-98: en el archipiélago no hay Puesto de Exploradores, Monasterio, Biblioteca ni Taberna: cada clase gobierna algo
+  // de la isla. pesca y taller valen solo en el edificio que gobierna (G.farmRate, G.prodMult).
+  H.GOB_MAR = {
+    paladin: { gob: ['barracks'], pas: { armyTrain: 0.15 }, pasTxt: 'Dársena de guerra: +15% velocidad de armado' },
+    guarda: { gob: ['muelle'], pas: { pesca: 0.25 }, pasTxt: 'Cabaña de pescadores: +25% de pescado en la que gobierna' },
+    clerigo: { gob: ['tc'], pas: { heridas: 0.3 }, pasTxt: 'Fortaleza del Puerto: −30% tiempo de heridas' },
+    hechicero: { gob: ['velas', 'astillero', 'polvorin'], pas: { taller: 0.2 }, pasTxt: 'Taller de Velas, Astillero o Polvorín: +20% de producción en el que gobierna' },
+    juglar: { gob: ['tc'], pas: { fiesta: 0.1, missions: 1 }, pasTxt: 'Fortaleza del Puerto: fiestas +10% y +1 encargo en el tablón' },
+  };
+  H.gobierno = clase => (D.temaActivo === 'mar' && H.GOB_MAR[clase]) || H.CLASES[clase];
   H.ORDEN = ['paladin', 'guarda', 'clerigo', 'ingeniera', 'hechicero', 'juglar'];
   // Efectos (fracciones): fuerza, vs (extra contra su especialidad), bajas (menos bajas), herida (heridas más cortas),
   // xp, botin, viaje (viajes más cortos), pot (potencia de la habilidad), cd (recarga más corta), pasiva, prod
@@ -62,6 +72,7 @@
     ingeniera: ['Pólvora fina', 'Carga rápida', 'Cálculo', 'Planos de asedio', 'Jefa de obra', 'Cuaderno', 'Rompepiedras', 'Chatarra útil', 'Doble carga', 'Recarga mecánica', 'Ariete', 'Casco de cuero', 'Andamios', 'Carro de bueyes', 'Gran bombarda', 'Refugio blindado'],
     hechicero: ['Chispa', 'Mente rápida', 'Runas de poder', 'Escudo arcano', 'Sabio', 'Estudioso', 'Rayo de cristal', 'Alquimia', 'Tormenta', 'Eco arcano', 'Fuego blanco', 'Piel de piedra', 'Biblioteca viva', 'Portal menor', 'Archimago', 'Velo arcano'],
     juglar: ['Estribillo', 'Ritmo vivo', 'Grito de guerra', 'Coro', 'Maestro de fiestas', 'Cuentacuentos', 'Himno', 'Sombrero pasado', 'Gran balada', 'Tambor', 'Canción del valor', 'Risa contagiosa', 'Fama', 'Caravana', 'Leyenda viva', 'Canto del regreso'],
+    corsaria: ['Viento en popa', 'Virada rápida', 'Sable firme', 'Casco reforzado', 'Capitana de puerto', 'Cuaderno de bitácora', 'Azote de piratas', 'Parte del botín', 'Mar de fondo', 'Ojo de tormenta', 'Andanada', 'Ron y vendas', 'Gran almirante', 'Rutas secretas', 'Bandera negra', 'Tripulación leal'], // pk-98: faltaba, y su ficha no abría
   };
   const NOMBRES = {
     m: ['Aldric', 'Bruno', 'Ciro', 'Darío', 'Elián', 'Fermín', 'Gael', 'Hugo', 'Íker', 'Joaquín', 'Lisandro', 'Matías', 'Nicanor', 'Osvaldo', 'Rodrigo', 'Tadeo', 'Valerio', 'Zenón', 'Anselmo', 'Baltasar'],
@@ -94,7 +105,7 @@
   const TOPE = { bajas: 0.5, herida: 0.8, botin: 0.5, xp: 1, prod: 0.25, cd: 0.4, viaje: 0.35, pot: 1, pasiva: 1.5, suerte: 3 };
   H.EF_TXT = { fuerza: 'fuerza', vs: 'contra su especialidad', bajas: 'menos bajas', herida: 'heridas más cortas', xp: 'experiencia', botin: 'botín', viaje: 'viajes más cortos', pot: 'potencia de la habilidad', cd: 'recarga más corta', pasiva: 'pasiva al gobernar', prod: 'producción del edificio que gobierna', suerte: 'suerte con el botín' };
   H.efTxt = function (k, v) {
-    if (k.startsWith('vs_')) return '+' + Math.round(v * 100) + '% contra ' + D.ENEMY[k.slice(3)].name.toLowerCase();
+    if (k.startsWith('vs_')) return '+' + Math.round(v * 100) + '% contra ' + D.nombreEnemigo(k.slice(3));
     if (k === 'suerte') return '+' + v + ' de suerte con el botín';
     return (v >= 0 ? '+' : '−') + Math.round(Math.abs(v) * 100) + '% ' + (H.EF_TXT[k] || k);
   };
@@ -250,7 +261,7 @@
 
   // ---------- Gobernar ----------
   H.puedeGobernar = function (h, b) {
-    const g = H.CLASES[h.clase].gob;
+    const g = H.gobierno(h.clase).gob;
     return !!b && b.owner === 'p' && b.done && (g === '*' ? !!D.BSTATS[b.type] || b.type === 'tc' : g.includes(b.type));
   };
   H.gobernar = function (h, b) {
@@ -263,7 +274,7 @@
     let s = 0;
     for (const h of H.lista()) {
       if (h.estado !== 'libre') continue;
-      const v = H.CLASES[h.clase].pas[k];
+      const v = H.gobierno(h.clase).pas[k];
       if (!v) continue;
       const gb = gobernado(h);
       if (!gb || !H.puedeGobernar(h, gb) || (b && gb !== b)) continue;
@@ -486,15 +497,15 @@
       asps.map(id => { const a = D.aspecto(id); return UI.btn(a.o.name + (a.tipo === 'heroe2' ? ' (variante)' : ''), () => { h.aspecto = id; UI.rerender(); }, { small: true, cls: h.aspecto === id ? 'gold' : '' }); })));
     // contra quién rinde y cuánto suma
     const ej = {}; for (const e of c.vs) ej[e] = 1;
-    box.append(el('p', { class: 'small' }, el('b', null, 'En expedición: '), '+' + pct(H.mult(h, c.vs.length ? ej : { bandit: 1 }) - 1) + ' de fuerza' + (c.vs.length ? ' contra ' + c.vs.map(e => D.ENEMY[e].name.toLowerCase()).join(' y ') : '') + ', +' + pct(H.mult(h, { _: 1 }) - 1) + ' contra el resto (tope +' + pct(H.TOPE_FUERZA) + ').'),
+    box.append(el('p', { class: 'small' }, el('b', null, 'En expedición: '), '+' + pct(H.mult(h, c.vs.length ? ej : { bandit: 1 }) - 1) + ' de fuerza' + (c.vs.length ? ' contra ' + c.vs.map(D.nombreEnemigo).join(' y ') : '') + ', +' + pct(H.mult(h, { _: 1 }) - 1) + ' contra el resto (tope +' + pct(H.TOPE_FUERZA) + ').'),
       el('p', { class: 'small' }, el('b', null, 'Habilidad: '), c.hab.name + ' — ' + c.hab.desc + ' (recarga ' + Math.round(c.hab.cd * (1 - H.efecto(h, 'cd'))) + ' s). Se usa sola si no diriges la batalla.'));
     // gobernar
     const cands = G().buildings.filter(b => H.puedeGobernar(h, b));
     const gb = gobernado(h);
     const selG = el('select', { id: 'h-gob', 'aria-label': 'Edificio que gobierna', onchange: e => { const b = G().bById.get(+e.target.value); H.gobernar(h, b || null); UI.rerender(); } },
       el('option', { value: '' }, 'Ninguno'), cands.map(b => el('option', { value: b.id, selected: gb === b }, b.def.name + ' (nv ' + b.lvl + ')' + (H.gobernanteDe(b) && H.gobernanteDe(b) !== h ? ' · ' + H.gobernanteDe(b).nombre : ''))));
-    box.append(el('div', { class: 'h-gob' }, el('b', null, 'Gobierna: '), cands.length ? selG : el('span', { class: 'small muted' }, 'No tienes dónde: ' + c.pasTxt.split(':')[0] + '.'),
-      el('div', { class: 'small muted' }, c.pasTxt + (H.efecto(h, 'pasiva') ? ' (x' + (1 + H.efecto(h, 'pasiva')).toFixed(1).replace('.', ',') + ')' : '') + '. Solo mientras está en casa y sano.')));
+    box.append(el('div', { class: 'h-gob' }, el('b', null, 'Gobierna: '), cands.length ? selG : el('span', { class: 'small muted' }, 'No tienes dónde: ' + H.gobierno(h.clase).pasTxt.split(':')[0] + '.'),
+      el('div', { class: 'small muted' }, H.gobierno(h.clase).pasTxt + (H.efecto(h, 'pasiva') ? ' (x' + (1 + H.efecto(h, 'pasiva')).toFixed(1).replace('.', ',') + ')' : '') + '. Solo mientras está en casa y sano.')));
     // talentos
     const tal = el('div', { class: 'h-tal' }, el('h3', null, 'Talentos'));
     for (let i = 0; i < 8; i++) {
@@ -522,6 +533,11 @@
   }
   function tabernaTab(body, UI) {
     const t = H.taberna();
+    if (!t && D.temaActivo === 'mar') {
+      body.append(el('div', { class: 'empty-box' }, el('div', null, el('b', null, 'En el archipiélago no hay Taberna.'),
+        el('p', { class: 'small' }, 'Los héroes se reclutan en la Taberna de tu reino y viajan en el Galeón.'))));
+      return;
+    }
     if (!t) {
       body.append(el('div', { class: 'empty-box' }, el('div', null, el('b', null, 'Sin Taberna no hay héroes.'),
         el('p', { class: 'small' }, G().countB('barracks') ? 'Constrúyela: se desbloquea con el Cuartel.' : 'Primero construye un Cuartel (Era II); con él se desbloquea la Taberna.'),

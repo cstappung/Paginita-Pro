@@ -2363,6 +2363,116 @@ test('pk-96: los colonos que esperan la marea no se «rescatan» a la isla de ca
   assert.equal(A.repatriar(), 0, 'una segunda pasada no hace nada');
 });
 
+// ---------- pk-98: los cinco reportes de diciembre ----------
+// Un mundo del mar aparte: aplicarTema cambia las tablas y no se puede deshacer
+function cargaMar(extra) {
+  const P = carga(['util.js', 'data.js', 'datos-vida.js', 'datos-mar.js', 'world.js', 'heroes.js', 'archipielago.js'].concat(extra || []), { setTimeout, clearTimeout, setInterval, AbortController });
+  P.D.aplicarTema('mar');
+  return P;
+}
+
+test('pk-98: la ficha del héroe no nombra enemigos que no existen en ese mundo, y en el mar cada clase gobierna algo', () => {
+  const P = cargaMar(), H = P.Heroes, DM = P.D;
+  for (const k in H.CLASES) for (const e of H.CLASES[k].vs) assert.ok(DM.nombreEnemigo(e) && D.nombreEnemigo(e), k + ' contra ' + e);
+  for (const e of ['beast', 'bandit', 'undead', 'golem', 'dragon']) assert.match(H.efTxt('vs_' + e, 0.1), /contra \S/);
+  assert.doesNotMatch(JS('heroes.js'), /D\.ENEMY\[/, 'usar D.nombreEnemigo: los héroes viajan entre mundos');
+  P.Game = { state: { heroes: { lista: [], inv: [] } }, bById: new Map() };
+  for (const k in H.CLASES) {
+    assert.equal((H.TAL_NOMBRES[k] || []).length, 16, k + ': sin nombres de talentos la ficha no abre');
+    const g = H.gobierno(k);
+    for (const t of g.gob === '*' ? [] : g.gob) assert.ok(t === 'tc' || DM.MAR.construir.includes(t), k + ' gobierna ' + t + ', que no se construye en la isla');
+    // y su pasiva la lee alguien
+    for (const p in g.pas) assert.ok(new RegExp("(hp|pasiva)\\('" + p + "'").test(TODO), 'nadie lee la pasiva ' + p);
+    const h = { id: 1, clase: k, rasgo: 'valiente', nivel: 5, talentos: [], equipo: {}, estado: 'libre', gobierna: 7 }, b = { id: 7, owner: 'p', done: true, type: g.gob === '*' ? 'house' : g.gob[0] };
+    assert.ok(H.puedeGobernar(h, b), k);
+    P.Game.state.heroes.lista = [h]; P.Game.bById = new Map([[7, b]]);
+    const p = Object.keys(g.pas)[0];
+    assert.ok(Math.abs(H.pasiva(p, b) - g.pas[p]) < 1e-9, k + ' suma ' + p);
+  }
+  assert.equal(PK.Heroes.gobierno('guarda').gob[0], 'scout', 'en la tierra, lo de siempre');
+});
+
+test('pk-98: en la isla, lo que llega al buzón queda en el reino y se recibe al volver', () => {
+  const P = cargaMar(['net.js']), avisos = [];
+  P.UI = { toast: t => avisos.push(t), modalKey: () => null };
+  const coins = [];
+  P.Platform = { addCoins: n => coins.push(n) };
+  let mar = true;
+  const tierra = { inboxAck: 0, res: { wood: 100 } }, isla = { inboxAck: 0, res: { wood: 5 }, otro: tierra };
+  const g = (P.Game = { state: isla, enMar: () => mar, stat: () => {}, logNews: () => {}, give(r) { for (const k in r) { if (k === 'coins') coins.push(r[k]); else g.state.res[k] = (g.state.res[k] || 0) + r[k]; } } });
+  const items = [{ id: 1, type: 'offer_filled', res: { wood: 400000 }, value: 1, text: 'Odo aceptó tu oferta' }, { id: 2, type: 'res', res: { coins: 3 }, text: 'Regata' }];
+  P.Net.applyInbox(items);
+  P.Net.applyInbox(items); // el servidor repite hasta el acuse
+  assert.equal(isla.res.wood, 5, 'la isla no recibe la madera del reino como teca');
+  assert.equal(tierra.res.wood, 100);
+  assert.equal(tierra.buzon.length, 1);
+  assert.deepEqual(coins, [3], 'las monedas son de la cuenta: entran ya');
+  assert.ok(avisos.some(t => /al volver/.test(t)));
+  // de vuelta (mar.js copia el acuse de un estado al otro)
+  mar = false; tierra.inboxAck = isla.inboxAck; g.state = tierra;
+  P.Net.applyInbox(items);
+  assert.equal(tierra.res.wood, 400100, 'llega una sola vez');
+  assert.equal(tierra.buzon, undefined);
+  P.Net.vaciarBuzon();
+  assert.equal(tierra.res.wood, 400100);
+});
+
+test('pk-98: la Casa de comercio vende lotes grandes y hace trueques sin regalar valor', () => {
+  const P = cargaMar(), A = P.Arch, DM = P.D, casa = { owner: 'p', type: 'comercio', done: true, lvl: 1 };
+  const st = { res: { gold: 0, wood: 25000, fibra: 0 }, flags: {} };
+  P.Game = { state: st, buildings: [casa], bst: b => DM.BSTATS.comercio(b.lvl), stat: () => {} };
+  assert.ok(A.tratar('wood', -10000));
+  assert.equal(st.res.wood, 15000);
+  assert.ok(st.res.gold > 5000 && st.res.gold === A.precio('wood', -10000));
+  assert.ok(!A.tratar('wood', -20000) && !A.tratar('wood', 1e6), 'ni más de lo que tienes ni más de lo que alcanza');
+  assert.ok(A.tratar('fibra', A.maxCompra('fibra')) && st.res.gold >= 0 && st.res.gold < 3, 'compra todo lo que alcanza: sobran ' + st.res.gold);
+  const da = A.cambiar('wood', 'fibra', 1000);
+  assert.equal(da, A.trueque('wood', 'fibra', 1000));
+  assert.ok(da > 0 && !A.cambiar('wood', 'wood', 100) && !A.cambiar('wood', 'fibra', 1e7));
+  for (const L of [1, 10, 40]) {
+    casa.lvl = L;
+    for (const a in DM.COMERCIO_MAR) for (const n of [1, 10, 1000, 1e5]) {
+      assert.ok(A.precio(a, -n) <= A.precio(a, n), 'comprar y vender ' + n + ' de ' + a + ' no da oro');
+      for (const b in DM.COMERCIO_MAR) if (a !== b) {
+        assert.ok(A.trueque(b, a, A.trueque(a, b, n)) <= n, 'ida y vuelta ' + a + '/' + b);
+        assert.ok(A.trueque(a, b, n) * DM.COMERCIO_MAR[b] <= n * DM.COMERCIO_MAR[a] + 1e-6);
+      }
+    }
+  }
+});
+
+test('pk-98: el Mariscal recluta la mezcla elegida y respeta los porcentajes', () => {
+  const C = PK.Consejo, G0 = PK.Game, viejo = { state: G0.state, Social: PK.Social, Exp: PK.Exp, UI: PK.UI, countB: G0.countB, canAfford: G0.canAfford };
+  const st = { era: 5, war: { army: {}, q: [] }, exp: { runs: [] }, res: {}, stats: {}, consejo: { guarnicion: 20, log: [], defensa: 0.3, prob: 0.85 } };
+  let sinPlata = null;
+  try {
+    G0.state = st; G0.countB = t => (t === 'barracks' ? 1 : 0); G0.canAfford = c => c !== (sinPlata && D.ARMY[sinPlata].cost);
+    PK.UI = { toast: () => {} };
+    PK.Social = { barracksLvl: () => 20, trainWhy: k => (D.ARMY[k].era <= st.era && G0.canAfford(D.ARMY[k].cost) ? null : 'no'), trainArmy: (k, n) => { st.war.army[k] = (st.war.army[k] || 0) + n; return n; }, power: () => 0 };
+    PK.Exp = { sites: () => [], board: () => [] };
+    const corre = () => { for (let i = 0; i < 40; i++) C.HACE.mariscal(st, st.consejo); };
+    const [a, b] = C.tropas().filter(k => k !== 'militia');
+    st.consejo.mezcla = { [a]: 70, [b]: 30 };
+    corre();
+    assert.deepEqual([st.war.army[a], st.war.army[b]], [14, 6]);
+    assert.equal(Object.values(st.war.army).reduce((s, v) => s + v, 0), 20);
+    // si no alcanza para una, la espera: no llena con la otra
+    st.war.army = {}; sinPlata = b; corre();
+    assert.deepEqual([st.war.army[a], st.war.army[b] || 0], [14, 0]);
+    sinPlata = null;
+    // no suman 100: en proporción; y las metas suman siempre la guarnición justa
+    st.consejo.mezcla = { [a]: 50, [b]: 100 };
+    for (const n of [1, 7, 20, 33]) { st.consejo.guarnicion = n; const m = C.mezcla(); assert.equal(C.metaTropa(a, m) + C.metaTropa(b, m), n); }
+    // todo en cero o sin mezcla: el reparto parejo de siempre
+    for (const m of [null, { [a]: 0 }]) { st.war.army = {}; st.consejo.guarnicion = 20; st.consejo.mezcla = m; corre(); assert.equal(Object.values(st.war.army).reduce((s, v) => s + v, 0), 20); assert.ok(Object.keys(st.war.army).length > 2); }
+  } finally { G0.state = viejo.state; G0.countB = viejo.countB; G0.canAfford = viejo.canAfford; PK.Social = viejo.Social; PK.Exp = viejo.Exp; PK.UI = viejo.UI; }
+});
+
+test('pk-98: el peaje de la Calzada Real en el servidor (tools/peaje-test.js)', () => {
+  const out = execFileSync(process.execPath, [path.join(PKDIR, 'tools', 'peaje-test.js')], { encoding: 'utf8' });
+  assert.match(out, /Todo en orden/);
+});
+
 // pk-99: los demás reinos tal como los ve su dueño (js/vecinos.js)
 test('pk-99: un vecino ve los mismos árboles, caminos y Árbol del Reino que el dueño', () => {
   const base = ['util.js', 'data.js', 'pase.js', 'world.js', 'arbol.js', 'vecinos.js'];

@@ -943,6 +943,11 @@
   // tierra de nadie o en su territorio y que ven todos los del mundo. El servidor la valida con world.js
   // (W.calzadaPuede) y con estos topes: casillas por día UTC y por jugador, y un total por mundo.
   D.AUTOPISTA = { nombre: 'Calzada Real', costo: era => (era >= 3 ? { blocks: 4 } : { stone: 10, wood: 2 }), porDia: era => 60 * era, totalMundo: 6000, carreta: 2.2, aldeano: 1.5, lote: 400 };
+  // pk-98 (sugerencia de un jugador): el peaje. Cada reino elige cuánto cobra por casilla suya a los carromatos de otros
+  // jugadores; el oro sube con la era de quien paga, y un tope diario (en múltiplos de 1000 × 1,6^(era−1), como los del
+  // mercado) frena lo que se paga y lo que se cobra. Lo decide el servidor (sim.js cobraPeaje).
+  D.PEAJE = { tarifas: [{ name: 'Gratis', oro: 0 }, { name: 'Bajo', oro: 0.05 }, { name: 'Medio', oro: 0.1 }, { name: 'Alto', oro: 0.2 }], dia: 2, casillas: 2000, junta: 600 };
+  D.peajeOro = (nivel, casillas, era) => ((D.PEAJE.tarifas[nivel] || D.PEAJE.tarifas[0]).oro * casillas * Math.pow(1.6, era - 1));
   // pk-78: decoraciones de la Calzada Real (pedido del dueño). Van sobre una casilla de tu Calzada, no estorban el paso
   // y las ven todos; el servidor guarda el tipo (índice + 1) y aplica decoMax por jugador. El orden no cambia nunca: el
   // índice es lo que se guarda.
