@@ -258,7 +258,7 @@
       const piezas = (aj.texto === "frases" ? FRASES : CUENTOS)[aj.idioma], r = mulberry32((Number(semilla) >>> 0) ^ 0x51ab3d);
       const mazo = piezas.map((_, i) => i);
       for (let i = mazo.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [mazo[i], mazo[j]] = [mazo[j], mazo[i]]; }
-      const de = k * Math.ceil(n / (aj.texto === "frases" ? 5 : 45) + 1);
+      const de = k * Math.min(mazo.length - 1, Math.ceil(n / (aj.texto === "frases" ? 5 : 45) + 1));   // nunca una vuelta entera: repetiría la etapa anterior
       for (let i = 0; fuera.length < n + 80; i++) fuera.push(...piezas[mazo[(de + i) % mazo.length]].split(/\s+/));
     }
     if (!aj.acentos) fuera = fuera.map(sinAcentos);

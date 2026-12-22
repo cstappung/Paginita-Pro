@@ -15,7 +15,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function (Pista) {
   "use strict";
   const CSS = `
-.trc{--tr-fondo:#fffaf0;--tr-panel:#f3ead7;--tr-linea:#dccfb4;--tr-texto:#231c2c;--tr-suave:#6d6474;--tr-pend:#574f60;--tr-tenue:#6f6778;--tr-hecha:#1f8a55;--tr-mal:#d3322c;--tr-toca:#231c2c14;--tr-acento:#d3322c;--tr-turbo:#ffcf3f;--tr-turbo-tinta:#4c3300;--tr-rayo:#d9480f;--verde:#0b7a4b;--amarillo:#ffcf3f;
+.trc{scroll-margin:10px 0;--tr-fondo:#fffaf0;--tr-panel:#f3ead7;--tr-linea:#dccfb4;--tr-texto:#231c2c;--tr-suave:#6d6474;--tr-pend:#574f60;--tr-tenue:#6f6778;--tr-hecha:#1f8a55;--tr-mal:#d3322c;--tr-toca:#231c2c14;--tr-acento:#d3322c;--tr-turbo:#ffcf3f;--tr-turbo-tinta:#4c3300;--tr-rayo:#d9480f;--verde:#0b7a4b;--amarillo:#ffcf3f;
   position:relative;display:flex;flex-direction:column;overflow:hidden;border-radius:16px;background:var(--tr-fondo);color:var(--tr-texto);font:600 15px/1.4 "Overpass","IBM Plex Sans",system-ui,sans-serif;text-align:left}
 html[data-tema=oscuro] .trc{--tr-fondo:#1c1926;--tr-panel:#272334;--tr-linea:#3c364c;--tr-texto:#f6f2ff;--tr-suave:#aaa3bb;--tr-pend:#cfc9dd;--tr-tenue:#a7a0b8;--tr-hecha:#5cc78e;--tr-mal:#e5484d;--tr-toca:#ffffff1c;--tr-acento:#ffcf3f}
 .trc *{box-sizing:border-box}
@@ -113,7 +113,7 @@ html[data-tema=oscuro] .trc{--tr-fondo:#1c1926;--tr-panel:#272334;--tr-linea:#3c
   .trc-escena{height:210px}.trc-torre{width:128px;left:6px;top:6px}.trc-escudo{width:62px;height:70px;right:7px;top:7px}.trc-escudo b{font-size:34px;inset:11px 0 auto}.trc-escudo small{font-size:10px;bottom:10px}
   .trc-avisos{left:140px;right:76px;top:8px;width:auto;max-width:none;transform:none}.trc-aviso{font-size:13px;padding:6px 9px 3px}.trc-aviso.zona{font-size:14px}
   .trc-luces i{width:34px;height:34px}.trc-panel{padding:10px 14px 14px}.trc-datos{gap:4px 16px;font-size:12px}.trc-datos b{font-size:20px}.trc-datos .prec{font-size:0}.trc-datos .prec b{font-size:20px}
-  .trc-cab{padding:7px 12px;min-height:38px}.trc-cab b{font-size:14px}.trc-tit small{font-size:12px}.trc-ruta{height:28px}.trc-ruta .fin{top:2px}
+  .trc-cab{padding:7px 12px;min-height:38px}.trc-cab b{font-size:14px}.trc-tit small{font-size:12px}.trc-tit b{flex:none}.trc-ruta{height:28px}.trc-ruta .fin{top:2px}
   .trc-consejos{grid-template-columns:minmax(0,1fr);gap:8px}.trc-consejos li{padding:9px 12px}
   .trc-tabla{font-size:13px}.trc-tabla :is(th,td){padding-left:4px;padding-right:4px}.trc-tabla .op{display:none}.trc h3{font-size:19px}.trc-llegada .gran{font-size:32px}.trc-llegada{gap:8px 18px}
 }

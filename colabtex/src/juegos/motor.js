@@ -8749,7 +8749,10 @@ export function redTyperace(p, js = jugadoresDe(p), listos = true) {
       continue;
     }
     if (fuera[u] || !listos) continue;
-    const at = hora(j), jk = Math.floor(Number(j.k)) || 0;
+    const at = hora(j);
+    /* `jugadasDe` pone en `k` la clave de la jugada cuando no trae la suya (las
+       salas de antes de las etapas): esa es una cadena, y vale por la 0. */
+    const jk = typeof j.k === "number" ? Math.floor(j.k) : 0;
     if (!at) continue;
     reloj = Math.max(reloj, at);
     if (etapa === "resumen") {

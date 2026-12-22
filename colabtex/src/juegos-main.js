@@ -45,7 +45,7 @@ import { watchAuth, logout, AVISO_RECAPTCHA, evento, esCuentaNueva, conRedirecci
 import { iniciarSesion, esCancelado, resultadoLogin } from "./inicio-sesion.js";
 import * as fb from "./fb-juegos.js";
 import { escapeHtml, timeAgo, colorForUid } from "./util.js";
-import { AJ_RITMOS, JUEGOS, TR_TEXTOS, TR_LARGOS, TR_FINALES, TR_TIEMPOS, reducir, jugadasDe, acumula, cupoDe, minimoDe, TAMANOS, etiquetaTamano, meToca, progreso, CR_MALLAS, mayoriaExpulsion, MODOS_F7, MODOS_UNO, CT_EXPANSIONES, YM_VARIANTES, YM_LARGOS, YM_MAPAS, mapaYemas, varianteYemas, ganoEn, ordenaRanks, BX_VARIANTES, BX_METAS, BX_MAPAS, BX_MUTADORES, varianteBoxhead, mapaBoxhead, rondaBoxhead, HB_METAS, HB_CANCHAS, HB_TIEMPOS, equiposHaxball, GT_VARIANTES, TL_TIEMPOS, TL_RONDAS, MZ_TIEMPOS, MZ_RONDAS, MZ_FUENTES, BA_TEMAS_MODOS, BA_PROPIAS, BA_CUANTOS, BA_RONDAS, BA_TIEMPOS, BA_CIERRES, BA_JUECES, BA_LETRAS, BA_PUNTAJES, BA_MEJOR, BA_CHARLAS, BA_REVISIONES, salaInactiva, ultimaActividad, INACTIVA_MS, TP_TAREAS, TP_ENFRIAS, TP_VOTACIONES, TP_VISTAS, GB_VARIANTES, GB_TIEMPOS } from "./juegos/motor.js";
+import { AJ_RITMOS, JUEGOS, TR_TEXTOS, TR_LARGOS, TR_FINALES, TR_TIEMPOS, TR_ETAPAS, reducir, jugadasDe, acumula, cupoDe, minimoDe, TAMANOS, etiquetaTamano, meToca, progreso, CR_MALLAS, mayoriaExpulsion, MODOS_F7, MODOS_UNO, CT_EXPANSIONES, YM_VARIANTES, YM_LARGOS, YM_MAPAS, mapaYemas, varianteYemas, ganoEn, ordenaRanks, BX_VARIANTES, BX_METAS, BX_MAPAS, BX_MUTADORES, varianteBoxhead, mapaBoxhead, rondaBoxhead, HB_METAS, HB_CANCHAS, HB_TIEMPOS, equiposHaxball, GT_VARIANTES, TL_TIEMPOS, TL_RONDAS, MZ_TIEMPOS, MZ_RONDAS, MZ_FUENTES, BA_TEMAS_MODOS, BA_PROPIAS, BA_CUANTOS, BA_RONDAS, BA_TIEMPOS, BA_CIERRES, BA_JUECES, BA_LETRAS, BA_PUNTAJES, BA_MEJOR, BA_CHARLAS, BA_REVISIONES, salaInactiva, ultimaActividad, INACTIVA_MS, TP_TAREAS, TP_ENFRIAS, TP_VOTACIONES, TP_VISTAS, GB_VARIANTES, GB_TIEMPOS } from "./juegos/motor.js";
 import { crearEscondite } from "./juegos/escondite.js";
 import { crearCartas } from "./juegos/cartas.js";
 import { crearCuadritos } from "./juegos/cuadritos.js";
@@ -71,6 +71,7 @@ import { crearBoxhead } from "./juegos/boxhead.js";
 import { crearTulones } from "./juegos/tulones.js";
 import { crearMemazo } from "./juegos/memazo.js";
 import { crearTyperace } from "./juegos/typerace.js";
+import { portadaSala as portadaTyperace } from "./juegos/typerace-arte.js";
 import { crearBasta } from "./juegos/basta.js";
 import { crearTopo } from "./juegos/topo.js";
 import { crearGarabato } from "./juegos/garabato.js";
@@ -325,18 +326,20 @@ const OPCIONES = {
     { clave: "guia", etiqueta: "Línea guía", valores: [{ v: 1, t: "Con línea guía", c: "Con línea" }, { v: 0, t: "Sin línea guía", c: "Sin línea" }] },
     { clave: "pareja", etiqueta: "Mi compañero", si: o => Number(o.cupo) === 4, valores: [{ v: 1, t: "El primero que entre", c: "El 1.º" }, { v: 2, t: "El segundo que entre", c: "El 2.º" }, { v: 3, t: "El tercero que entre", c: "El 3.º" }] }
   ],
-  /* Type Race: lo mismo que se elige en la práctica, más cómo se acaba.
-     Ninguna clave es `modo`. El libre siempre va con reloj
+  /* Type Race: una carrera única o una copa por etapas, y con qué texto.
+     Ninguna clave es `modo`. El contrarreloj (largo 0) siempre va con reloj
      (`ajustesTyperace`), y el tiempo solo cuenta con reloj. */
   typerace: [
     { clave: "cupo", etiqueta: "Corredores", por: 4, valores: cupos("typerace") },
+    { clave: "etapas", etiqueta: "Copa", por: 3, valores: TR_ETAPAS.map(v => ({ v, t: v === 1 ? "Una sola carrera" : `Copa de ${v} etapas`, c: v === 1 ? "1 carrera" : v + " etapas" })) },
     { clave: "idioma", etiqueta: "Idioma", por: "es", valores: [{ v: "es", t: "Español" }, { v: "en", t: "English" }] },
     { clave: "acentos", etiqueta: "Tildes", por: 1, si: o => o.idioma === "es", valores: [{ v: 1, t: "Con tildes" }, { v: 0, t: "Sin tildes" }] },
-    { clave: "texto", etiqueta: "Texto", por: "palabras", valores: Object.keys(TR_TEXTOS).map(v => ({ v, t: TR_TEXTOS[v], c: { palabras: "Palabras", frases: "Frases", cuentos: "Cuentos" }[v] })) },
-    { clave: "largo", etiqueta: "Largo", por: 50, valores: TR_LARGOS.map(v => ({ v, t: v ? v + " palabras" : "Libre (hasta el tiempo)", c: v ? String(v) : "Libre" })) },
-    { clave: "final", etiqueta: "Final", por: "todos", si: o => Number(o.largo) !== 0,
-      valores: Object.keys(TR_FINALES).map(v => ({ v, t: TR_FINALES[v], c: { todos: "Todos llegan", primero: "Al primero", tiempo: "Con tiempo" }[v] })) },
-    { clave: "tiempo", etiqueta: "Límite de tiempo", por: 120, si: o => o.final === "tiempo" || Number(o.largo) === 0,
+    { clave: "texto", etiqueta: "Texto", por: "palabras", valores: Object.keys(TR_TEXTOS).map(v => ({ v, t: TR_TEXTOS[v], c: { palabras: "Palabras", postales: "Postales", frases: "Refranes", cuentos: "Cuentos" }[v] })) },
+    { clave: "largo", etiqueta: "Largo", por: 25, valores: TR_LARGOS.map(v => ({ v, t: v ? v + " palabras" : "Contrarreloj (texto sin fin)", c: v ? String(v) : "Reloj" })) },
+    { clave: "turbos", etiqueta: "Turbos", por: 1, valores: [{ v: 1, t: "Con turbos" }, { v: 0, t: "Sin turbos (solo velocidad)", c: "Sin turbos" }] },
+    { clave: "final", etiqueta: "Final", por: "margen", si: o => Number(o.largo) !== 0,
+      valores: Object.keys(TR_FINALES).map(v => ({ v, t: TR_FINALES[v], c: { margen: "30 s más", todos: "Todos llegan", primero: "Al primero", tiempo: "Con tiempo" }[v] })) },
+    { clave: "tiempo", etiqueta: "Límite de tiempo", por: 60, si: o => o.final === "tiempo" || Number(o.largo) === 0,
       valores: TR_TIEMPOS.map(v => ({ v, t: v < 60 ? v + " s" : v / 60 + " min" })) }
   ],
   /* Basta: muchas perillas a propósito (la dueña: «hartas configuraciones»),
@@ -439,10 +442,11 @@ const RAPIDAS = {
     { id: "largo", ico: "🏆", nombre: "Partidazo", desc: "A 7 goles o 10 minutos", ops: { meta: 7, tiempo: 10 } }
   ],
   typerace: [
-    { id: "sprint", ico: "⚡", nombre: "Sprint", desc: "25 palabras, gana el primero", ops: { texto: "palabras", largo: 25, final: "primero" } },
-    { id: "clasica", ico: "⌨", nombre: "Clásica", desc: "50 palabras, llegan todos", ops: { texto: "palabras", largo: 50, final: "todos" } },
-    { id: "frases", ico: "💬", nombre: "Refranes", desc: "Frases con puntuación", ops: { texto: "frases", largo: 50, final: "todos" } },
-    { id: "reloj", ico: "⏱", nombre: "Contrarreloj", desc: "1 minuto: quien escribe más", ops: { largo: 0, final: "tiempo", tiempo: 60 } }
+    { id: "copa", ico: "🏆", nombre: "Copa", desc: "3 etapas, puntos por puesto", ops: { etapas: 3, texto: "palabras", largo: 25, turbos: 1, final: "margen" } },
+    { id: "unica", ico: "🏁", nombre: "Carrera única", desc: "De Arica a la Patagonia, 50 palabras", ops: { etapas: 1, texto: "palabras", largo: 50, turbos: 1, final: "margen" } },
+    { id: "travesia", ico: "🗻", nombre: "Gran travesía", desc: "5 etapas con postales de Chile", ops: { etapas: 5, texto: "postales", largo: 50, turbos: 1, final: "margen" } },
+    { id: "reloj", ico: "⏱", nombre: "Contrarreloj", desc: "3 etapas de 1 minuto", ops: { etapas: 3, texto: "palabras", largo: 0, turbos: 1, final: "tiempo", tiempo: 60 } },
+    { id: "pura", ico: "⌨", nombre: "Pura velocidad", desc: "50 palabras, sin turbos", ops: { etapas: 1, texto: "palabras", largo: 50, turbos: 0, final: "todos" } }
   ],
   /* Teléfono Garabato: una rápida por modalidad, que es lo que la gente
      viene a elegir (el tiempo para dibujar queda en las opciones). */
@@ -3367,6 +3371,11 @@ const NOVEDADES = [
     gancho: "Tu año, contado como una historia", datos: [["🎮", "tu juego del año"], ["🏆", "tus récords"], ["♪", "con música"]],
     lema: "Las partidas que jugaste, tu juego del año, tu mejor marca, tus logros, tus monedas y tu personalidad gamer, en un resumen animado con música. Al final te llevas una imagen para compartir. Hasta el 31 de enero.",
     ruta: "#anio", boton: "Ver mi año", cuenta: true },
+  { id: "typerace", color: "#1f9d62", alta: "2026-12-22", titulo: "Type Race, de cero",
+    gancho: "Teclas con ruedas, de Arica a Magallanes", datos: [["1–10", "corredores"], ["🏆", "copas con podio"], ["15", "paradas del Viaje"]],
+    lema: "Rehicimos Type Race entero: escribes y tu tecla con ruedas avanza por Chile. Ves tu puesto en vivo, sabes a quién pasaste y quién te pasó, y las palabras turbo ayudan más a quien va más atrás. Con amigos se corren copas de 3 o 5 etapas, con puntos por puesto y podio. Y si juegas solo está el Viaje: quince paradas contra animales de acá, con estrellas por llegar primero.",
+    ficha: "typerace", juego: "typerace", boton: "Jugar", reglas: ["typerace"],
+    modo: "multi", jugadores: "1–10 jugadores", cuenta: true },
   { id: "electro", color: "#ffb020", alta: "2026-12-22", titulo: "Electrodle, renovado",
     gancho: "El diario eléctrico, con mucho más para adivinar", datos: [["83", "componentes"], ["84", "fórmulas"], ["65", "grupos de Conexiones"]],
     lema: "Electrodle se renovó: el doble de componentes, fórmulas y símbolos, una Conexiones distinta cada día con 65 grupos y fichas trampa (¿Volta o Voltio?), y circuitos nuevos que también preguntan la potencia. Tu racha y tus puntos siguen intactos.",
@@ -4488,7 +4497,7 @@ const FANFARRIA = { gano: "victoria", perdi: "derrota", empate: "empate", mirand
    En cartas es el choque entero (`CHOQUE`, 2,6 s): la ronda que gana
    el trío se enseña igual que las demás. Worms no pone fanfarria — el
    marco tiene su propio audio y su propio final. */
-const PAUSA_FIN = { cuadritos: 1400, reversi: 1500, orbita: 1300, cartas: 2800, escondite: 1700, worms: 2500, cadena: 800, flip7: 1000, cacho: 900, uno: 1000, catan: 1300, presidente: 1200, spicy: 1200, tetris: 1500, yemas: 1500, clue: 1800, ajedrez: 1300, pokemon: 1500, boxhead: 1500, haxball: 1500, bt3: 1200, mkw: 1200, gato: 1200, tulones: 1800, hero: 1500, memazo: 1200, pool: 1600, typerace: 1300, topo: 1500, basta: 900, garabato: 900 };
+const PAUSA_FIN = { cuadritos: 1400, reversi: 1500, orbita: 1300, cartas: 2800, escondite: 1700, worms: 2500, cadena: 800, flip7: 1000, cacho: 900, uno: 1000, catan: 1300, presidente: 1200, spicy: 1200, tetris: 1500, yemas: 1500, clue: 1800, ajedrez: 1300, pokemon: 1500, boxhead: 1500, haxball: 1500, bt3: 1200, mkw: 1200, gato: 1200, tulones: 1800, hero: 1500, memazo: 1200, pool: 1600, typerace: 7000, topo: 1500, basta: 900, garabato: 900 };
 
 function pintaFin(p, est) {
   const caja = $("jgFin");
@@ -4609,8 +4618,9 @@ const RAZONES = {
   fichas: "Acabó con más fichas sobre el tablero.",
   empate: "Nadie sacó ventaja.",
   risas: "Sus memes sumaron más puntos que los de nadie.",
-  tecleo: "Terminó el texto antes que nadie.",
-  cronometro: "Cuando se cortó la carrera, era quien más había escrito bien.",
+  tecleo: "Cruzó la meta antes que nadie.",
+  cronometro: "Cuando se cortó la carrera, era quien iba más lejos.",
+  copa: "Sumó más puntos que nadie en la copa.",
   victoria: "Su cuadrilla fue la última en pie.",
   apagon: "Apagón total: no quedó ninguna cuadrilla en pie.",
   reaccion: "Su reacción en cadena se tragó a todos los demás.",
@@ -5167,7 +5177,7 @@ function arteJuego(k) {
   if (k === "orbita") return '<div class="jg-art-orbit"><i></i><i></i><b>✦</b><span>✧</span></div>';
   if (k === "cartas") return '<img src="juegos/cartas/agua/agua_10.png" alt=""><img src="juegos/cartas/fuego/fuego_12.png" alt=""><img src="juegos/cartas/nieve/nieve_11.png" alt="">';
   if (k === "topo") return '<div class="jg-art-tp"><span class="luz"></span><b class="hoyo"></b><i class="mi m1"></i><i class="mi m2"></i><i class="mi m3"></i><em>!</em></div>';
-  if (k === "typerace") return '<div class="jg-art-tr"><span class="txt"><b>rápido</b> <b>teclas</b> <i>car</i>rera</span><span class="pista"><i style="--a:.82">🏎</i><i style="--a:.55">🚗</i><i style="--a:.3">🚙</i></span><span class="ppm">128 ppm</span></div>';
+  if (k === "typerace") return portadaTyperace();
   if (k === "pool") return '<div class="jg-art-pool"><span class="mesa"></span><span class="rack">' + [[1, 0], [11, 1], [8, 0], [3, 0], [14, 1], [6, 0]].map(([n, r], i) => '<i class="b' + n + (r ? " ray" : "") + '" style="--i:' + i + '"><b>' + (n > 8 ? n : n) + '</b></i>').join("") + '</span><i class="blanca"></i><span class="taco"></span></div>';
   if (k === "reversi") return '<div class="jg-art-rev">' + Array.from({ length: 16 }, (_, i) => '<i class="' + ([1, 4, 5, 10, 11, 14].includes(i) ? "negra" : [2, 6, 9, 13].includes(i) ? "blanca" : "") + '"></i>').join("") + '</div>';
   if (k === "worms") return '<div class="jg-art-worms"><i></i><i></i><i></i><b>💥</b><span>CIRCUIT BREAKERS</span></div>';

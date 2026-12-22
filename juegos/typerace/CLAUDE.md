@@ -1,24 +1,88 @@
 # Type Race — notes for Claude
 
-Monkeytype-style typing race. Two ways to play, one engine:
+A race of keycaps with wheels down Chile: every good letter moves your key.
+Rebuilt from scratch in Dec 2026 (the owner: «hacer un re invento completo»,
+«con nuevos puestos»). **The design is ours**: road signs, route shield,
+postcards of Chile. Do not drift back to a Monkeytype look or copy TypeRacer.
 
-- **Room** (`colabtex/src/juegos/typerace.js`, reducer `redTyperace` at the end of `colabtex/src/juegos/motor.js`): 1–10 runners on the same text. Room game of Juegos; the shared architecture (move log, `reducir`, fin cartel, votes, sound) is in `colabtex/src/juegos/CLAUDE.md`.
-- **Practice** (`juegos/typerace/index.html` + `juego.js`, the `bots-typerace` row in `salon-datos.js`): single player, no account, no Firebase. Settings and the best ppm per combination live in `localStorage` (`tr.ajustes`, `tr.record.*`).
+- **Room**: `colabtex/src/juegos/typerace.js`, reducer `redTyperace` in
+  `colabtex/src/juegos/motor.js`. 1–10 racers, one race or a cup of 3/5 stages.
+- **One player** (Solo Club, `#solo/typerace`): `juegos/club/typerace/index.html`
+  + `juego.js` + `estilo.css` here. Modes: **Viaje** (15 stops, 3 rivals each,
+  stars by place), **Carrera libre**, **Clasificatoria**. The old standalone page
+  `juegos/typerace/index.html` only redirects there.
 
-Files in this folder:
+Shared UMD pieces in this folder, loaded **in this order** (the page's
+`?v=typerace-N` is one stamp for all; bump it when any changes, the build does not):
 
-- `motor.js` — UMD, pure, runs in Node. The word banks (`PALABRAS`, `FRASES` = traditional proverbs, `CUENTOS` = short stories written for the game; never paste copyrighted text), `ajustes()`, `palabras(aj, semilla, n)` and the typing state (`crear`, `escribe`, `espacio`, `retrocede`, `cuentas`).
-- `vista.js` — UMD, the typing box shared by both (three scrolling lines, sliding caret, `crearSonido`). It injects its own CSS once (`#tr-estilo`); colours are `--tr-*` variables set by the host (`.jg-tr` in `juegos.html`, `:root` in `estilo.css`).
+| File | What |
+|---|---|
+| `postales.js` | zones, 15 postcards (es+en, written for the game), animal rivals |
+| `motor.js` | pure engine: texts, typing, turbos, places, rivals, ghost, Viaje progress |
+| `pista.js` | canvas scene: 5 zones, cars, start/finish, podium. Knows no rules |
+| `tablero.js` | HUD: place tower, shield, lights, notices, route bar, panel. Injects `.trc*` CSS |
+| `vista.js` | the typing box + `crearSonido` |
 
-Rules and traps:
+Covers and banner: `colabtex/src/juegos/typerace-arte.js` (SVG twins of the canvas cars).
 
-- **`palabras()` must keep a stable prefix**: asking for 300 words starts exactly like asking for 50. Free mode (`largo: 0`) grows the text with it while typing, and in a room every tab generates the text from the room seed. Consume the PRNG strictly in order.
-- **Typing goes through the value of a transparent `<input>`, not keydown.** Dead-key accents, phone keyboards and IMEs only arrive as «the field now says X». `escribe` counts only chars appended at the end; `espacio` closes the word right or wrong (Monkeytype); backspace on an empty field returns to the previous word only if it was wrong. The last word closes by itself when correct. One `input` event can close several words (phone autocomplete), so `refresca(desde)` repaints from the word where the event started — painting only around the current word left typed words grey.
-- **ppm** = correct chars of correct words (+ their spaces) / 5 / minutes; raw counts everything.
-- **The reducer never sees letters.** The log carries `arranca {at}`, `meta {at, ok, c, e, p, ms}` and `corta {at}`; `at` is checked by the rules against server time (typerace is in the `jugadas/$n/at` list). Start = `arranca.at + TR_CUENTA_MS`. The cut is the deadline (`final: "tiempo"`, always for free mode) or the first finished `meta` (`final: "primero"`); after it only metas within `TR_HOLGURA_MS` count, and none as finished. `ms` is clamped to what has really elapsed since the start. Ranking (`clasificaTyperace`): finished by time, then unfinished by correct chars and fewer errors.
-- `arranca` and `corta` are written in a relay (first active seat, then +1.8 s per seat), as in Momazo. Each tab sends its own `meta` when it finishes or sees the cut, and retries until the reducer counts it.
-- `ajustesTyperace` in motor.js duplicates `ajustes()` here because motor.js imports nothing (tests eval it). `tests/typerace.test.cjs` checks both agree; change both.
-- Live track: `fb.tetrisVivo`/`watchTetrisVivo` (`vivo/<pid>/t/<uid>`), ~2 writes/s and only when changed. Never put progress in the log.
-- **Ranking (Solo Club).** The practice also runs inside Juegos as `#solo/typerace` through `juegos/club/typerace/index.html` (same `motor.js`/`vista.js`/`juego.js` + `conexion.js`; the page carries `class="tr-hoja shell"` so `conexion.js` can build its ranking panel, hidden by `.tr-sin-tabla` when the combination has no table). Only English «palabras» with a fixed length rank: `club-typerace-en-<10|25|50|100|200>` (`M.categoria(aj)`), score = ppm. The text of a ranked race comes from `M.textoClasif(semilla, uid, largo)` (the account is in the seed). `vista.js` logs every field event through `op.registra` and the game sends it as the proof (`{v,u,s,e,a,w}`); `M.rehace` replays it and `colabtex/src/juegos/solo/verifica/typerace.js` compares ppm and time (`docs/antitrampas/typerace.md`). **Times are integer ms (`ahora: Math.round(performance.now())`)**: the replay must be exact. The Solo Club ids are `typeraceclub` (logros, monedas, ranks, salón) and `typerace` (the verifier, route and category prefix), like Tetris. `bots-typerace` no longer exists; the standalone `juegos/typerace/index.html` still works as a practice without account (no `Club`).
-- A one-runner room (host presses Empezar) is practice: `anotar` skips it, so it does not rank.
-- The room is always dark (like the Tetris pit), so it has no dark-mode twin. Sound goes through `salidaFx()` (effects bus); the practice loads `volumen.js`.
+## Rules and traps
+
+- **Strict typing everywhere** (`crear(..., {estricto:true})`): a word closed wrong
+  is typed again. Before, mashing keys + space crossed the finish first and *won*.
+  The non-strict path stays only to replay v1 proofs.
+- **The English word bank must not change**: stored proofs are replayed with it.
+  The Spanish one can grow.
+- **`palabras()` keeps a stable prefix** (300 words start like 50), and so do
+  `marcasTurbo`: contrarreloj (`largo: 0`) grows the text while typing.
+- **Texts other than words end at a full stop**, near the length asked
+  (`textoCarrera`); a stage never repeats the previous stage's piece.
+- **Turbos** save words from the **end** of my text, never the next one (removing
+  what the eye is already reading made people fail). 1 word for the leader, 2 mid,
+  3 last (`fuerzaTurbo`). They add to the distance `d`, never to the ppm.
+- **Places** come from `M.puestos(list, previousOrder)`: arrived by time, rest by
+  `d`; ties keep the previous order or two cars swap on every reading.
+- **Typing goes through the value of a transparent `<input>`**, not keydown (dead
+  keys, phone keyboards, IME). One event can close several words, so `refresca`
+  repaints from the word where it started.
+- **ppm** = correct chars of correct words (+ spaces) / 5 / minutes.
+
+## The room
+
+- Log moves carry `at` and `k` (stage, from 0): `arranca`, `meta {ok,c,e,p,d,tb,r,ms}`,
+  `corta`, `lista`. **`jugadasDe` fills a missing `k` with the move's own key (a
+  string)**, so the reducer only trusts a numeric `k`; old rooms count as stage 0.
+- Stages: `arranque → carrera → (cierre) → resumen → carrera … → fin`. Points
+  `TR_PUNTOS` + `TR_LIMPIA` for no errors; not arrived under «margen» = 1 point.
+- Finals: `margen` (default: first arrives, 30 s left), `todos`, `primero`, `tiempo`.
+  After the cut only metas within `TR_HOLGURA_MS` count, none as arrived.
+- `arranca`/`corta` are written in a relay (first active seat, +1.8 s per seat). Each
+  tab retries its own `meta` until the reducer counts it.
+- `ajustesTyperace` (motor.js of Juegos) duplicates `ajustes()` here because that
+  file imports nothing; a test checks both agree. Change both.
+- Live progress goes by `vivo/<pid>/t/<uid>` (`{k,d,w,tb,r}`, ~2/s, only when it
+  changed), never in the log. No Firebase rules of its own.
+- `PAUSA_FIN.typerace` is 7 s so the podium is seen before the final card.
+- The tablero sizes itself in fullscreen (`typerace` is in `SIN_AJUSTE`); with the
+  phone keyboard open `tab.aprieta(height)` shrinks the scene.
+- One-runner rooms are practice: `anotar` skips them.
+
+## One player
+
+- **Viaje**: `{v:1, e:{paseo,ruta,carrera}}`, one digit 0–3 per stop. Kept in
+  `localStorage` and in the account (`Club.guardarPartida`), merged by best
+  (`mezclaViaje`); never write to the account before having read it. A stop opens
+  with a star in the previous one, in any level. It pays no coins.
+- **Libre**: rivals at 118/100/85 % of the average of the last 8 races, plus the
+  ghost of your best with those settings (`tr.fantasma.*`). `tr.record.*` stays local.
+- **Clasificatoria** is the only one that ranks: English words, no turbos,
+  `club-typerace-en-<10|25|50|100|200>`, score = ppm. Text from
+  `M.textoClasif(seed, uid, largo)` (the account is in the seed); the clock starts
+  with the first letter. Proof `{v:2,u,s,e,a,w}`: v2 = strict, v1 still valid with
+  its own rule (`docs/antitrampas/typerace.md`). **Times are integer ms**
+  (`Math.round(performance.now())`) or the replay does not match.
+- `html.tr-con-tabla` shows the ranking panel of `conexion.js`; only that mode has it.
+- Solo ids: `typeraceclub` (logros, coins, ranks, salón) and `typerace` (verifier,
+  route, category), like Tetris.
+- The result buttons ignore clicks for 0.5 s: the last space of the race pressed them.
+
+Tests: `colabtex/tests/typerace.test.cjs` and `typerace-club.test.cjs`.

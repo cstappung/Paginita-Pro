@@ -134,6 +134,8 @@ export function crearTyperace(ctx) {
       if (n !== cuentaVista) {
         cuentaVista = n; tab.semaforo(n);
         if (n != null && juego()) sonar("cuenta", n);
+        /* Que la carrera entre entera en la ventana antes de partir. */
+        if (n === 3) tab.el.scrollIntoView({ block: "nearest", behavior: "smooth" });
         if (n === 3 && juego() && !matchMedia("(pointer:coarse)").matches) vista.enfoca();
         if (n === 0 && juego()) vista.enfoca();
       }
@@ -291,7 +293,7 @@ export function crearTyperace(ctx) {
     const titulo = est.fase === "fin" ? (est.etapas > 1 ? "Final de la copa" : "Fin de la carrera") : est.etapa === "resumen" ? `Resultados de la etapa ${est.k + 1}` : lugarTxt;
     const partes = [a.idioma === "en" ? "inglés" : a.acentos ? "español" : "español sin tildes", TR_TEXTOS[a.texto].toLowerCase()];
     if (!a.largo) partes.push("gana quien llegue más lejos");
-    tab.cabecera(est.etapas, est.fase === "fin" ? est.etapas : est.k, titulo, partes.join(", "));
+    tab.cabecera(est.etapas, est.fase === "fin" ? est.etapas : est.k, titulo, est.fase === "fin" || est.etapa === "resumen" ? "" : partes.join(", "));
   }
 
   /* ---------- el panel de abajo ---------- */
@@ -300,18 +302,20 @@ export function crearTyperace(ctx) {
   const filaClase = u => (u === uid && !ctx.mirando ? "yo" : "") + (est.fuera[u] ? " fuera" : "");
   const prec = m => m.c + m.e ? Math.round(100 * m.c / (m.c + m.e)) : 0;
 
+  /* Contra el reloj no hay meta: en vez del tiempo va cuánto avanzó cada uno. */
+  const llegada = m => !m ? "–" : libre() ? `${m.d} ${m.d === 1 ? "letra" : "letras"}` : m.ok ? segs(m.ms) : "no llegó";
   function htmlEspera() {
     const turbos = est.aj.turbos;
     return `<h3>${est.fase === "espera" ? (est.jugadores.length > 1 ? "Todos a la línea de partida" : "Tu tecla ya está en la partida") : "¡Preparados!"}<small>${est.fase === "espera" ? "El anfitrión da la partida." : ""}</small></h3>
       <ul class="trc-consejos">
         <li><b>Escribe para avanzar</b>Cada letra buena mueve tu tecla. Si una palabra queda mal, la escribes de nuevo.</li>
         <li><b>${turbos ? "Caza los turbos" : "Sin turbos"}</b>${turbos ? `Una palabra <kbd translate="no">así</kbd> sin errores te ahorra palabras del final. Mientras más atrás vas, más ahorra.` : "En esta sala gana el que escribe más rápido y nada más."}</li>
-        <li><b>${est.etapas > 1 ? `${est.etapas} etapas, puntos por puesto` : "Pelea tu puesto"}</b>${est.etapas > 1 ? `${TR_PUNTOS.slice(0, 5).join(", ")}… y 2 más si llegas sin un solo error.` : "Arriba a la derecha va tu lugar en la carrera, en vivo."}</li>
+        <li><b>${est.etapas > 1 ? `${est.etapas} etapas, puntos por puesto` : "Pelea tu puesto"}</b>${est.etapas > 1 ? `${TR_PUNTOS.slice(0, 5).join(", ")}…${libre() ? "" : " y 2 más si llegas sin un solo error"}.` : "Arriba a la derecha va tu lugar en la carrera, en vivo."}</li>
       </ul>`;
   }
   function htmlLlegada() {
     const m = est.metas[uid], i = est.orden.indexOf(uid), faltan = est.debe.length;
-    return `<div class="trc-llegada"><span class="gran">${m.ok ? `¡Llegaste ${i + 1}.º!` : "Hasta aquí llegaste"}</span>
+    return `<div class="trc-llegada"><span class="gran">${m.ok ? `¡Llegaste ${i + 1}.º!` : libre() ? `¡Tiempo! Vas ${i + 1}.º` : "Hasta aquí llegaste"}</span>
       ${m.ok ? `<p><b>${segs(m.ms)}</b>tiempo</p>` : ""}<p><b>${ppmTyperace(m)}</b>ppm</p><p><b>${prec(m)}%</b>precisión</p>${est.aj.turbos ? `<p><b>${m.tb}</b>${m.tb === 1 ? "turbo" : "turbos"}</p>` : ""}<p><b>${m.r}</b>mejor racha</p></div>
       ${faltan ? `<div class="trc-btns"><small>${faltan === 1 ? `Falta que llegue ${nomHtml(est.debe[0])}.` : `Faltan ${faltan} por llegar.`}${est.gracia ? " La carrera se cierra cuando el reloj llegue a cero." : ""}</small></div>` : ""}`;
   }
@@ -320,9 +324,9 @@ export function crearTyperace(ctx) {
   function htmlEtapa() {
     const h = est.historial[est.historial.length - 1], G = est.general;
     const mov = u => { if (!h.antes) return ""; const d = h.antes.indexOf(u) - G.indexOf(u); return d > 0 ? `<span class="mov s">▲${d}</span>` : d < 0 ? `<span class="mov b">▼${-d}</span>` : ""; };
-    const filas = h.orden.map((u, i) => { const m = h.metas[u]; return `<tr class="${filaClase(u)}"><td>${hueco(u, i)}</td><td>${quien(u)}</td><td>${m && m.ok ? segs(m.ms) : m ? "no llegó" : "–"}</td><td class="op">${m ? ppmTyperace(m) : "–"}</td><td class="op">${m ? prec(m) + "%" : "–"}</td><td class="pts">+${h.pts[u] || 0}${m && m.ok && !m.e ? `<span class="lim" title="Llegó sin un solo error: 2 puntos más">limpia</span>` : ""}</td><td class="pts">${est.total[u]}</td><td>${G.indexOf(u) + 1}.º${mov(u)}</td></tr>`; }).join("");
+    const filas = h.orden.map((u, i) => { const m = h.metas[u]; return `<tr class="${filaClase(u)}"><td>${hueco(u, i)}</td><td>${quien(u)}</td><td>${llegada(m)}</td><td class="op">${m ? ppmTyperace(m) : "–"}</td><td class="op">${m ? prec(m) + "%" : "–"}</td><td class="pts">+${h.pts[u] || 0}${m && m.ok && !m.e ? `<span class="lim" title="Llegó sin un solo error: 2 puntos más">limpia</span>` : ""}</td><td class="pts">${est.total[u]}</td><td>${G.indexOf(u) + 1}.º${mov(u)}</td></tr>`; }).join("");
     const L = activos(), ya = L.filter(u => est.listas[u]).length, mia = est.listas[uid] || listaMia === est.k;
-    return `<table class="trc-tabla"><thead><tr><th>Etapa</th><th></th><th>Tiempo</th><th class="op">ppm</th><th class="op">Precisión</th><th>Puntos</th><th>Total</th><th>General</th></tr></thead><tbody>${filas}</tbody></table>
+    return `<table class="trc-tabla"><thead><tr><th>Etapa</th><th></th><th>${libre() ? "Avance" : "Tiempo"}</th><th class="op">ppm</th><th class="op">Precisión</th><th>Puntos</th><th>Total</th><th>General</th></tr></thead><tbody>${filas}</tbody></table>
       <div class="trc-btns">${juego() ? `<button class="trc-btn" type="button" data-lista ${mia ? "disabled" : ""}>${mia ? "Esperando a los demás" : `Vamos a la etapa ${est.k + 2}`}</button>` : ""}<small>${ya} de ${L.length} listos. Si no, parte sola cuando el reloj llegue a cero.</small></div>`;
   }
   function htmlFinal() {
@@ -331,9 +335,9 @@ export function crearTyperace(ctx) {
       const m = est.metas[u] || (est.historial.length ? est.historial[est.historial.length - 1].metas[u] : null), S = est.stats[u];
       return copa
         ? `<tr class="${filaClase(u)}"><td>${hueco(u, i)}</td><td>${quien(u)}</td><td class="op">${est.historial.map(h => h.orden.indexOf(u) + 1 + ".º").join("  ")}</td><td class="op">${est.ppm[u]}</td><td>${S.ganadas}</td><td class="pts">${est.total[u]}</td></tr>`
-        : `<tr class="${filaClase(u)}"><td>${hueco(u, i)}</td><td>${quien(u)}</td><td>${m && m.ok ? segs(m.ms) : m ? "no llegó" : "–"}</td><td class="pts">${m ? ppmTyperace(m) : "–"}</td><td>${m ? prec(m) + "%" : "–"}</td><td class="op">${m ? m.r : "–"}</td></tr>`;
+        : `<tr class="${filaClase(u)}"><td>${hueco(u, i)}</td><td>${quien(u)}</td><td>${llegada(m)}</td><td class="pts">${m ? ppmTyperace(m) : "–"}</td><td>${m ? prec(m) + "%" : "–"}</td><td class="op">${m ? m.r : "–"}</td></tr>`;
     }).join("");
-    const cab = copa ? `<th>Lugar</th><th></th><th class="op">Puestos por etapa</th><th class="op">Mejor ppm</th><th>Ganadas</th><th>Puntos</th>` : `<th>Lugar</th><th></th><th>Tiempo</th><th>ppm</th><th>Precisión</th><th class="op">Mejor racha</th>`;
+    const cab = copa ? `<th>Lugar</th><th></th><th class="op">Puestos por etapa</th><th class="op">Mejor ppm</th><th>Ganadas</th><th>Puntos</th>` : `<th>Lugar</th><th></th><th>${libre() ? "Avance" : "Tiempo"}</th><th>ppm</th><th>Precisión</th><th class="op">Mejor racha</th>`;
     return `<table class="trc-tabla"><thead><tr>${cab}</tr></thead><tbody>${filas}</tbody></table>${htmlPremios(G)}`;
   }
   /* Los premios que no son el puesto: así no solo celebra el más rápido. */

@@ -210,6 +210,9 @@
     tab.el.querySelector(".trc-reloj").before(mudo);
     const pie = document.createElement("p"); pie.className = "tr-atajo"; pie.hidden = tactil; pie.innerHTML = "<kbd>Tab</kbd> y luego <kbd>Intro</kbd> para empezar de nuevo";
     $("carrera").appendChild(pie);
+    /* Que la carrera entre entera en la ventana antes de partir (dentro de
+       Juegos hay cabecera encima); espera a que el marco tome su alto. */
+    if (!tactil) setTimeout(() => { if (run && run.tab === tab) tab.el.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, 350);
     tab.cabecera(1, 0, viajeM ? p.n : rank ? "Clasificatoria" : libre ? "Contrarreloj" : "Carrera libre",
       viajeM ? `${ZONA[p.zona]}, nivel ${M.NIVELES[cfg.nivel].n.toLowerCase()}` : rank ? `${cfg.largo} palabras en inglés` : `${M.TEXTOS[cfg.aj.texto].toLowerCase()}, ${cfg.aj.idioma === "en" ? "inglés" : "español"}`);
     const zonas = viajeM ? [p.zona] : M.rutaDe(rank ? { largo: cfg.largo } : cfg.aj, cfg.semilla, 0);

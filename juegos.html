@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<script src="i18n.js?v=202612220039"></script>
+<script src="i18n.js?v=202612220108"></script>
 <script src="juegos/audio/mando.js?v=mando-2"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Juegos — Paginita Pro</title>
@@ -2998,16 +2998,12 @@ html.jg-inm .jg-ba-dos{grid-template-columns:minmax(0,1fr) 260px}
   .jg-ba-campos{grid-template-columns:minmax(0,1fr)}
   html.jg-inm .jg-basta{min-height:calc(100dvh - 56px)}
 }
-.jg-portada-typerace{background:radial-gradient(ellipse at 50% 35%,#3a3d45,#16171b 78%)}
-.jg-art-tr{display:flex;flex-direction:column;gap:12px;width:240px;font:500 15px/1.2 'IBM Plex Mono',monospace}
-.jg-art-tr .txt{color:#6f737b;letter-spacing:.02em}
-.jg-art-tr .txt b{color:#e8e6e1;font-weight:500}
-.jg-art-tr .txt i{font-style:normal;color:#e8e6e1;border-right:2px solid #e2b714;animation:jgTrLate 1s step-end infinite}
-.jg-art-tr .pista{position:relative;height:72px;background:repeating-linear-gradient(#ffffff00 0 22px,#ffffff22 22px 24px)}
-.jg-art-tr .pista i{position:absolute;left:calc(var(--a)*88%);font-style:normal;font-size:20px;line-height:24px;transform:scaleX(-1)}
-.jg-art-tr .pista i:nth-child(2){top:24px}.jg-art-tr .pista i:nth-child(3){top:48px}
-.jg-art-tr .ppm{align-self:flex-end;color:#e2b714;font-weight:600;font-size:22px}
-@keyframes jgTrLate{50%{border-color:transparent}}
+.jg-portada-typerace{background:#4a4152}
+.jg-art-tr{position:absolute;inset:0;width:100%;height:100%;display:block}
+@media(prefers-reduced-motion:no-preference){.jg-ban-c.on .tr-bota,.jg-mn:is(:hover,:focus-within) .tr-bota,.jg-hoja-arte .tr-bota{animation:trBota .28s ease-in-out infinite alternate}.jg-ban-c.on .tr-raya,.jg-mn:is(:hover,:focus-within) .tr-raya,.jg-hoja-arte .tr-raya{animation:trRaya .5s linear infinite}.jg-ban-c.on .ep-tr-a{animation:trIda var(--t) ease-in-out infinite alternate}}
+@keyframes trBota{to{transform:translateY(-2.5px)}}
+@keyframes trRaya{to{transform:translateX(-74px)}}
+@keyframes trIda{to{transform:translateX(var(--ida))}}
 .jg-art-tt{position:relative;display:grid;grid-template-columns:repeat(6,16px);gap:2px}
 .jg-art-tt i{width:16px;height:16px;border-radius:2px;box-shadow:inset 2px 2px 0 #fff5,inset -2px -2px 0 #0004}
 .jg-art-tt i.p-i{background:#2fd3e8}.jg-art-tt i.p-j{background:#3b6cf6}.jg-art-tt i.p-l{background:#f59a23}.jg-art-tt i.p-o{background:#f5d432}.jg-art-tt i.p-s{background:#46d160}.jg-art-tt i.p-t{background:#b04ee8}.jg-art-tt i.p-z{background:#f0455a}.jg-art-tt i[class=""]{box-shadow:none}
@@ -9623,6 +9619,6 @@ html[data-tema=oscuro] .hw-tela{background-image:var(--hw-tela-b);opacity:.28}
     <div id="pantalla"></div>
   </main>
 </div>
-<script src="juegos-app.js?v=202612220039"></script>
+<script src="juegos-app.js?v=202612220108"></script>
 </body>
 </html>

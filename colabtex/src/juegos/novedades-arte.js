@@ -21,6 +21,8 @@
  * sin `undefined` ni `NaN`.
  */
 
+import { paisajeNorte, teclaAuto, letrero, escudo, AUTOS } from "./typerace-arte.js";
+
 let cuenta = 0;
 const SVG = (cuerpo) => `<svg class="ep-svg" viewBox="0 0 1200 420" preserveAspectRatio="xMaxYMid slice" aria-hidden="true" focusable="false">${cuerpo}</svg>`;
 
@@ -909,7 +911,20 @@ function electro() {
   ${arcos}`);
 }
 
-const ESCENAS = { electro, anio, lienzo, garabato, topo, basta, futbol, boxhead, memazo, prodefender, hero, mascotas, protiles, haxball, tulones, trigon, prodrop, fanal };
+/* ---------- Type Race: la recta final, con el letrero, el escudo y el turbo ---------- */
+function typerace() {
+  const u = ++cuenta, az = azar(41), y = 288;
+  return SVG(`${paisajeNorte("n" + u, 0, 1200, 420, y, 830)}
+    ${estrellas(az, 26, 20, 1180, 10, 110)}
+    ${letrero(690, 62, 1.12, "ade", "lante")}
+    ${escudo(1050, 40, 1.15, 1)}
+    <g class="ep-tr-a" style="--ida:26px;--t:3.4s">${teclaAuto(640, y + 34, 1.12, { ...AUTOS.shift, k: 1, corona: "4" })}</g>
+    <g class="ep-tr-a" style="--ida:24px;--t:4.2s">${teclaAuto(912, y + 38, 1.14, { ...AUTOS.tab, k: 2, corona: "2" })}</g>
+    <g class="ep-tr-a" style="--ida:30px;--t:3.8s">${teclaAuto(774, y + 76, 1.3, { ...AUTOS.enter, k: 3, corona: "3" })}</g>
+    <g class="ep-tr-a" style="--ida:44px;--t:2.9s">${teclaAuto(1042, y + 110, 1.6, { ...AUTOS.esc, k: 4, llama: true, corona: "1" })}</g>`);
+}
+
+const ESCENAS = { typerace, electro, anio, lienzo, garabato, topo, basta, futbol, boxhead, memazo, prodefender, hero, mascotas, protiles, haxball, tulones, trigon, prodrop, fanal };
 
 /* La escena de una novedad, o "" si no tiene una propia (el banner pinta
    entonces un fondo del color del juego). */
