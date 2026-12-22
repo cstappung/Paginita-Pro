@@ -53,6 +53,14 @@ test('un clic algo adelantado desvía la bala sin matar, y uno al aire cierra la
 test('cinco clics por segundo dan todos los tajos que caben', () => {
   const e = M.crea(pista([])), n = hay(corre(e, 1200, (q, i) => ({ tajo: i % 24 < 5 })), 'tajo').length; assert.ok(n >= 24, 'salen ' + n);
 });
+test('un tajo de frente al Escudo corriendo te desvía sin frenarte, y saltarlo es una salida', () => {
+  for (const x of [-0.4, 0, 0.4]) {
+    const e = M.crea(pista([{ tipo: 'escudo', x, z: -20 }]), { inmune: true }); let lenta = 0, peor = 0, dio = false;
+    for (let i = 0; i < 420; i++) { M.paso(e, { az: -1, tajo: e.z < -16.5 && !dio }); dio = dio || e.ev.some(v => v[0] === 'bloquea'); if (dio) { lenta = e.vz > -6 ? lenta + 1 : 0; peor = Math.max(peor, lenta); } }
+    assert.ok(dio); assert.ok(peor <= 36, x + ': lenta ' + peor); assert.ok(e.z < -24, x + ': quedó en ' + e.z);
+  }
+  const e = M.crea(pista([{ tipo: 'escudo', x: 0, z: -20 }])); corre(e, 330, q => ({ az: -1, salta: q.z < -16.4 && q.z > -17.5 })); assert.strictEqual(e.muertes, 0); assert.ok(e.z < -22, 'saltando quedó en ' + e.z);
+});
 test('nadie ataca recién llegada, ni tres a la vez, ni dos en el mismo instante', () => {
   const e = M.crea(pista([-4, -2, 0, 2, 4].map(x => ({ tipo: 'vigia', x, z: -14 }))), { inmune: true }); corre(e, 1, { ax: 1 }); let t = [], mas = 0;
   for (let i = 0; i < 2400; i++) { M.paso(e, NADA); for (const v of e.ev) if (v[0] === 'avisa') t.push(i); mas = Math.max(mas, e.malos.filter(m => m.estado === 'apunta').length); }
