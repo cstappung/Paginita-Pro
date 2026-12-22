@@ -27,7 +27,7 @@
     cerca: 5.5, lejos: 30, apunta: 0.95, gatillo: 0.25, adelanta: 0.6, recarga: 0.55, bala: 24, vuelve: 40, balaVida: 3, ladoV: 2.4,
     culRango: 2.2, culAvisa: 0.35, culPega: 1.9, culDescansa: 0.9, choca: 0.62,
     // escudo
-    escFrente: 0.42, escGira: 2.2, escRango: 3.2, escAvisa: 0.45, escPega: 2.7, escDescansa: 0.8, escEmpuja: 9, escAturde: 0.16, escAbre: 0.8,
+    escFrente: 0.42, escGira: 2.2, escRango: 3.2, escAvisa: 0.45, escPega: 2.7, escDescansa: 0.8, escEmpuja: 9, escAturde: 0.16, escAbre: 0.8, escSigue: 7.5, escLado: 9, escAlto: 1.25,
     // mastín
     masVe: 24, masV: 11.5, masAcel: 30, masGira: 5, masSalta: 6.5, masAvisa: 0.4, masG: 20, masVmax: 17, masDescansa: 0.75, masToca: 0.62,
     // poder
@@ -103,10 +103,18 @@
     if (n !== ESTOCADA && e.poder < 1) { e.poder = min(1, e.poder + C.carga); if (e.poder >= 1) e.ev.push(['cargado']); }
   }
   const deFrente = (m, X, Z, d) => m.abierto <= 0 && (X * m.fx + Z * m.fz) / (d || 1) > C.escFrente;
-  /* La espada, el cuerpo o una bala dan contra el escudo. */
+  /* La espada o el cuerpo dan contra el escudo. A quien viene corriendo lo
+     desvía hacia un lado sin quitarle el vuelo: el castigo es no haberlo
+     cortado, no quedar rebotando. A quien está casi quieto, lo empuja. */
   function rebota(e, m, i, X, Z, d) {
-    const k = d || 1;
-    e.choqueX = X / k * C.escEmpuja; e.choqueZ = Z / k * C.escEmpuja; e.choqueT = C.escAturde; e.vx = e.choqueX; e.vz = e.choqueZ; if (!e.suelo) e.vy = max(e.vy, 2);
+    const k = d || 1, x = X / k, z = Z / k, v = -(e.vx * x + e.vz * z);
+    e.choqueX = x * C.escEmpuja; e.choqueZ = z * C.escEmpuja;
+    if (v > 6) {
+      let s = e.vx * z - e.vz * x < 0 ? -1 : 1; const hay = q => pisoEn(e, m.x - z * q * 1.5, m.z + x * q * 1.5, e.y, 1.2, 0) !== null && !choca(e, m.x - z * q * 1.3, m.y, m.z + x * q * 1.3, 0.36);
+      if (!hay(s)) s = hay(-s) ? -s : 0;
+      if (s) { const a = d > 1.6 ? C.escSigue : 3; e.choqueX = -x * a - z * s * C.escLado; e.choqueZ = -z * a + x * s * C.escLado; } else m.abierto = 0.3;
+    }
+    e.choqueT = C.escAturde; e.vx = e.choqueX; e.vz = e.choqueZ; if (!e.suelo) e.vy = max(e.vy, 2);
     e.dash = 0; e.desl = false;
     if (e.choqueC <= 0) e.ev.push(['bloquea', i, m.x + m.fx * 0.55, m.y + 1.35, m.z + m.fz * 0.55]);
     e.choqueC = 0.25;                          // empujar sin parar es un solo golpe
@@ -130,7 +138,7 @@
       const X = m.x - e.x, Z = m.z - e.z, Y = m.y + cuerpo(m)[0] - e.y - 1.1, d = largo(X, 0, Z);
       if (d > C.alcance || abs(Y) > C.alto || (d > 0.7 && (X * fx + Z * fz) / d < C.abre)) continue;
       if (tapado(e, e.x, ojo, e.z, m.x, m.y + cuerpo(m)[0], m.z)) continue;
-      if (m.tipo === 'escudo' && !e.desl && e.y < m.y + 1.3 && deFrente(m, -X, -Z, d)) {
+      if (m.tipo === 'escudo' && !e.desl && e.y < m.y + C.escAlto && deFrente(m, -X, -Z, d)) {
         if (m.golpe !== e.tajoN) { m.golpe = e.tajoN; e.tajoDio = true; rebota(e, m, i, -X, -Z, d); }
         continue;
       }
@@ -229,7 +237,7 @@
   }
 
   function escudo(e, m, i, dt, X, Y, Z, d) {
-    const l = d || 1, alLado = Y > -1.6 && Y < 1.7, frente = deFrente(m, X, Z, d);
+    const l = d || 1, alLado = Y > -1.6 && Y < C.escAlto, frente = deFrente(m, X, Z, d);
     m.ve = m.mira && d < C.lejos;
     if (m.abierto > 0) { m.abierto -= dt; m.ap = 0; m.estado = 'abierto'; m.t = 0; if (alLado && d < C.choca && e.dash <= 0 && !e.desl) topa(e, X, Z, d); return; }
     if (m.ve && m.estado !== 'golpe') gira(m, X / l, Z / l, C.escGira * (suave(e) ? 0.6 : 1) * dt);

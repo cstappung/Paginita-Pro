@@ -274,7 +274,7 @@ def corta(k):
     # desgarro: ruido a tirones por dos resonancias
     tir = np.interp(np.arange(n), np.arange(0, n, 380), sinte.rng.uniform(0, 1.6, len(range(0, n, 380))))
     des = (filtro(ruido(n), np.linspace(1700, 420, n), 1.6, 'banda') * 2 + filtro(ruido(n), 2900, .8, 'banda') * .7) * tir * cae(n, .08)
-    return suma(.95, (0, FM('impacts/impact-heavy-hard', tono_=.8 + .06 * k), .9), (0, FM('booms-and-bass/boom-hit-soft', 0, .6, tono_=1), .8), (0, des, 1.0), (0, ML('Effects/Impacts/Metal-Hit', tono_=.8 + .1 * k), .5),
+    return suma(.95, (0, FM('impacts/impact-heavy-hard', tono_=.8 + .06 * k), .9), (0, taiko((92, 104, 84)[k], .5, 1.2, .4), .8), (0, des, .9), (0, ML('Effects/Impacts/Metal-Hit', tono_=.8 + .1 * k), .5),
                 (.002, modos((392, 466, 349)[k], .6, ACERO), .12), (.02, chispazo(.5), .3), (.06, gotas(.5, 24, .14), .16), (.05, FM('impacts/impact-medium-firm', tono_=.8), .35))
 
 
@@ -362,19 +362,21 @@ def despena():
     return suma(1.05, (0, FM('whooshes/whoosh-slow-medium', .15, tono_=.8), .9), (0, _grunte(.5, 96, 58, 4), .35), (0, chispazo(.4), .2), (.0, FM('impacts/impact-medium-hard', tono_=.8), .4))
 
 
-def grave(f, largo, t=.5):
-    """Una nota honda y sin brillo, como un cuerno lejano."""
-    n = int(largo * SR)
-    y = super_sierra(f, n, 5, 11).mean(0) + .7 * seno(f, n) + .5 * seno(f / 2, n)
-    return filtro(y, 260 + 620 * cae(n, t * .6), .8) * adsr(n, .035, t, .25, largo * .5)
+# Lo que lleva nota es shamisen grave y taiko, en re y la: el juego lo lleva al tono de cada canción.
+RE, LA = 146.83, 220.0
+
+
+def rasga(*notas, largo=1.0, paso_=.028, brillo=.5):
+    """Las cuerdas del shamisen una tras otra, de grave a agudo."""
+    return suma(largo, *((i * paso_, shamisen(f, largo - i * paso_, 1, brillo, .992), 1 - .12 * i) for i, f in enumerate(notas)))
 
 
 def cargado():
-    return suma(1.0, (0, grave(146.8, 1, .3), .4), (.0, grave(220, 1, .3), .3), (0, FM('booms-and-bass/boom-hit-soft', 0, .7), .5), (0, FM('mechanical/mechanical-lock-heavy', .28, .46), .5))
+    return suma(1.0, (0, rasga(RE / 2, LA / 2, RE, largo=1), .6), (0, taiko(82, .7, .6), .5), (.0, FM('mechanical/mechanical-lock-heavy', .28, .46), .5))
 
 
 def poder():
-    return suma(1.5, (0, FM('booms-and-bass/boom-hit-strong', 0, 1.4), .9), (0, FM('whooshes/whoosh-medium-hard', .12, tono_=.95), .95), (0, FM('cinematic-hits/cinematic-metal-big', 0, 1.3, tono_=1.2), .5), (.03, modos(293.7, 1.1, ACERO), .2), (.0, filo_aire(.5, 350, 3200, .2, 1.4), .9), (.03, chispazo(.6), .25))
+    return suma(1.5, (0, FM('booms-and-bass/boom-hit-strong', 0, 1.4), .7), (0, taiko(66, 1.2, 1.2), .9), (0, FM('whooshes/whoosh-medium-hard', .12, tono_=.95), .95), (0, FM('cinematic-hits/cinematic-metal-big', 0, 1.3, tono_=1.2), .5), (.03, modos(293.7, 1.1, ACERO), .2), (.0, filo_aire(.5, 350, 3200, .2, 1.4), .9), (.03, chispazo(.6), .25))
 
 
 def muere():
@@ -382,7 +384,7 @@ def muere():
     n = int(.6 * SR)
     t = np.arange(n) / SR
     apaga = filtro(ruido(n), 2600 * np.exp(-t / .07) + 110, .7) * 2.4 * np.exp(-t / .16)
-    return suma(.8, (0, FM('impacts/impact-deep-hard', 0, .75, tono_=.9), 1), (0, FM('impacts/impact-heavy-hard', tono_=.7), .7), (0, apaga, .8), (.0, ML('Effects/Impacts/Metal-Hit', tono_=.6), .35), (.03, FM('foley/foley-fabric-touch', tono_=.7), .3))
+    return suma(.8, (0, FM('impacts/impact-deep-hard', 0, .75, tono_=.9), .7), (0, taiko(58, .8, .9), .8), (0, FM('impacts/impact-heavy-hard', tono_=.7), .7), (0, apaga, .8), (.0, ML('Effects/Impacts/Metal-Hit', tono_=.6), .35), (.03, FM('foley/foley-fabric-touch', tono_=.7), .3))
 
 
 def muere_caida():
@@ -393,19 +395,22 @@ def muere_caida():
 
 
 def revive():
-    return suma(.42, (0, FM('reverse-whooshes/reverse-whoosh-short-strong', .14, .4, tono_=.85), .7), (.2, FM('impacts/impact-medium-firm', tono_=.85), .7), (.2, FM('foley/foley-fabric-touch'), .3))
+    return suma(.42, (0, FM('reverse-whooshes/reverse-whoosh-short-strong', .14, .4, tono_=.85), .7), (.2, FM('impacts/impact-medium-firm', tono_=.85), .7), (.2, FM('foley/foley-fabric-touch'), .3), (.2, taiko(150, .2, 1.2, .7), .35))
 
 
 def punto():
-    return suma(1.4, (0, grave(146.8, 1.35, .5), .42), (0, grave(220, 1.35, .5), .3), (0, FM('booms-and-bass/boom-hit-soft', 0, .9, tono_=.9), .7))
+    return suma(1.4, (0, taiko(74, 1.1, .8), .8), (.09, rasga(RE / 2, LA / 2, largo=1.3), .5), (0, madera(740), .12))
 
 
 def fin():
-    n = int(3.4 * SR)
+    """Redoble corto, el golpe grande y el shamisen abierto. Quinta sola: calza en mayor y en menor."""
+    redoble = [(.07 * i, taiko(150 + 6 * (i % 3), .3, 1.2, .5), .16 + .07 * i) for i in range(6)]
+    n = int(2.9 * SR)
     y = np.zeros(n)
-    for f in (73.4, 146.8, 220, 293.7, 370, 440):       # re mayor: se abre el cielo
-        y += filtro(super_sierra(f, n, 5, 12).mean(0), 320 + 1900 * np.minimum(1, np.arange(n) / SR / .5) * cae(n, 1.1), .8) * adsr(n, .05, .9, .4, 1.8) * .3
-    return suma(3.4, (0, y, .7), (0, FM('booms-and-bass/boom-hit-strong', tono_=.85), 1), (0, FM('cinematic-hits/cinematic-drum-big'), .7), (0, filtro(choque(2.6).mean(0), 5000, .7), .25), (0, FM('whooshes/whoosh-slow-hard', .38, tono_=.8), .5))
+    for f in (RE / 2, LA / 2, RE, LA):            # un fondo oscuro que sostiene el final
+        y += filtro(super_sierra(f, n, 5, 10).mean(0), 240 + 500 * cae(n, .9), .7) * adsr(n, .04, .9, .35, 1.6) * .3
+    return suma(3.4, *redoble, (.42, taiko(62, 1.8, 1.1), 1), (.42, FM('booms-and-bass/boom-hit-strong', tono_=.85), .6), (.44, rasga(RE / 2, LA / 2, RE, LA, largo=2.6, paso_=.04), .75),
+                (.42, y, .4), (.42, FM('cinematic-hits/cinematic-drum-big'), .5), (1.26, taiko(82, .5, 1, .3), .4), (1.41, taiko(82, .5, 1, .3), .5), (1.56, taiko(62, 1.6, 1.1), .8))
 
 
 def pasa():
@@ -413,11 +418,11 @@ def pasa():
 
 
 def elige():
-    return suma(.4, (0, FM('impacts/impact-medium-soft', tono_=.9), .8), (0, FM('mechanical/mechanical-switch-heavy'), .4), (0, grave(146.8, .38, .15), .2))
+    return suma(.4, (0, FM('impacts/impact-medium-soft', tono_=.9), .8), (0, FM('mechanical/mechanical-switch-heavy'), .4), (0, shamisen(RE / 2, .38, 1, .5), .35))
 
 
 def medalla():
-    return suma(1.8, (0, grave(146.8, 1.7, .7), .4), (.16, grave(220, 1.5, .7), .35), (.32, grave(293.7, 1.4, .7), .35), (0, FM('impacts/impact-deep-soft', 0, 1), .8), (.32, FM('booms-and-bass/boom-hit-soft'), .5))
+    return suma(1.8, (0, shamisen(RE / 2, 1.2, 1, .5, .992), .5), (.15, shamisen(LA / 2, 1.2, 1, .5, .992), .5), (.3, rasga(RE, LA, largo=1.4), .55), (0, taiko(82, .5, .8, .3), .5), (.3, taiko(62, 1.3, 1), .9))
 
 
 def trueno_lejos():

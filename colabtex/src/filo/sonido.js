@@ -2,9 +2,10 @@
    de nivel; el contrato está en juegos/club/filo/CLAUDE.md y las recetas de los
    archivos, en juegos/club/filo/audio/fuente/.
 
-   La música son tres capas del mismo largo que suenan siempre a la vez y en
-   fase: `base` (siempre), `bateria` (al correr) y `furia` (a toda velocidad o
-   cortando). Aquí solo se les mueve el volumen, el filtro y la velocidad.
+   La música son tres capas que suenan siempre a la vez y en fase: `base`
+   (siempre), `bateria` (al correr) y `furia` (a toda velocidad o cortando).
+   Aquí solo se les mueve el volumen y el filtro. En una canción con `turno`
+   (una grabación completa) `base` es su parte tranquila y se calla al correr.
    Los efectos vienen en una sola tira (efectos.mp3) que se corta al cargar. */
 import TIRA from '../../../juegos/club/filo/audio/efectos.json';
 import CANCIONES from '../../../juegos/club/filo/audio/canciones.json';
@@ -12,7 +13,7 @@ import AMBIENTES from '../../../juegos/club/filo/audio/ambientes.json';
 
 const CAPAS = ['base', 'bateria', 'furia'];
 const COLCHON = .12;                 // s de lazo repetido a cada lado del mp3
-const DE_NIVEL = { techos1: 'nunca-pares', techos2: 'alta-tension', techos3: 'mercado-de-neon' };
+const DE_NIVEL = { techos1: 'katana-boom-bap', techos2: 'alta-tension', techos3: 'mercado-de-neon' };
 const DE_METAL = new Set(['ducto', 'caja', 'clima', 'ventilador', 'metal', 'reja']);
 const VOCES = 30;
 const LENTO = .68;                   // a qué velocidad suenan los efectos con el tiempo lento
@@ -109,18 +110,21 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
     }
     if (efectos) for (const n of ['roce', 'zumba', 'hondo']) if (!N.lazos[n]) { const g = gana(0, N.fx), s = fuente(efectos[n], g, true); s.start(); N.lazos[n] = g; N[n] = s; }
   }
-  function tocaCancion() {
-    if (!pistas || sonando?.nombre === pistas.nombre) return;
-    const t = A.currentTime + .06;
-    if (sonando) { const v = sonando; for (const g of v.g) g.gain.setTargetAtTime(0, t, .25); v.s.forEach(s => s.stop(t + 1.6)); }
-    const largo = CANCIONES[pistas.nombre].bucle, s = [], g = [];
-    pistas.capas.forEach((b, i) => {
-      const G = gana(0, N.musF), S = fuente(b, G, true); S.loopStart = COLCHON; S.loopEnd = COLCHON + largo;
+  /* `otra`: la misma canción, desde el comienzo. */
+  function tocaCancion(otra) {
+    if (!pistas || sonando?.nombre === pistas.nombre && !otra) return;
+    const t = A.currentTime + .06, capas = otra ? sonando.s.map(s => s.buffer) : pistas.capas;
+    if (sonando) { const v = sonando, c = otra ? .03 : .25; for (const g of v.g) g.gain.setTargetAtTime(0, t, c); v.s.forEach(s => s.stop(t + c * 6.4)); }
+    const C = CANCIONES[pistas.nombre], s = [], g = [];
+    capas.forEach((b, i) => {
+      const G = gana(0, N.musF), S = fuente(b, G, true); S.loopStart = COLCHON; S.loopEnd = COLCHON + (C.capas ? C.capas[i] : C.bucle);
       S.start(t, COLCHON); s.push(S); g.push(G);
     });
-    sonando = { nombre: pistas.nombre, s, g, v: [-1, -1, -1] };
+    sonando = { nombre: pistas.nombre, C, s, g, v: [-1, -1, -1] };
     pistas = { nombre: pistas.nombre, capas: [] };   // la memoria queda solo en las fuentes
   }
+  /* Los efectos con nota están en re; aquí se llevan al tono de la canción. */
+  const nota = () => sonando?.C.nota || 1, metal = () => sonando?.C.metal || 1;
 
   // ---------- efectos ----------
   /* Toca un efecto. `de` = punto del mundo {x,y,z}: lo ubica a los lados y lo
@@ -142,11 +146,10 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
     s.G = G; return s;
   }
   const calma = (s, t = .02) => { if (!s) return; try { s.G.gain.setTargetAtTime(0, A.currentTime, t); s.stop(A.currentTime + t * 6); } catch (_) {} };
-  /* Una de varias tomas, nunca la misma dos veces seguidas, con altura y fuerza apenas distintas. */
-  function varia(n, cuantas, o = {}) {
-    let k = 1 + Math.floor(azar() * (cuantas - 1)); if (k >= (ultimo[n] || cuantas)) k++; ultimo[n] = k;
-    return toca(n + k, { ...o, g: (o.g ?? 1) * (.88 + azar() * .24), tono: (o.tono ?? 1) * (.95 + azar() * .1) });
-  }
+  /* Una de varias tomas, nunca la misma dos veces seguidas. `varia` además cambia
+     apenas la altura y la fuerza; `toma` no, para las que llevan nota. */
+  function toma(n, cuantas, o) { let k = 1 + Math.floor(azar() * (cuantas - 1)); if (k >= (ultimo[n] || cuantas)) k++; ultimo[n] = k; return toca(n + k, o); }
+  const varia = (n, cuantas, o = {}) => toma(n, cuantas, { ...o, g: (o.g ?? 1) * (.88 + azar() * .24), tono: (o.tono ?? 1) * (.95 + azar() * .1) });
   function agacha(cuanto, largo = .1) { const p = N.agacha.gain, t = A.currentTime; p.cancelScheduledValues(t); p.setTargetAtTime(1 - cuanto, t, .006); p.setTargetAtTime(1, t + largo, .12); }
 
   // ---------- tiempo lento y muerte ----------
@@ -190,7 +193,7 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
       else varia('corta', 3, n === -2 ? { ...o, tono: .74, eco: .4 } : o);
       agacha(.5, .09); calor += .34;
     },
-    devuelve(est, x, y, z) { varia('devuelve', 3, { de: { x, y: y - 1.2, z }, est, g: 1.15, eco: .4 }); agacha(.4, .07); calor += .28; },
+    devuelve(est, x, y, z) { toma('devuelve', 3, { de: { x, y: y - 1.2, z }, est, g: 1.15, eco: .4, tono: metal() }); agacha(.4, .07); calor += .28; },
     bloquea(est, i, x, y, z) { toca('bloquea', { de: { x, y: y - 1.2, z }, est, g: 1.15, eco: .3 }); agacha(.35); },
     avisa(est, i, tipo) {
       calma(avisos.get(i)); const m = enMalo(est, i), n = { vigia: 'avisaVigia', escudo: 'avisaEscudo', culatazo: 'avisaEscudo', mastin: 'avisaMastin' }[tipo] || 'avisaVigia';
@@ -206,12 +209,12 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
     salta(est, i) { calma(avisos.get(i)); avisos.delete(i); toca('saltaMastin', { de: enMalo(est, i), est, g: 1.4, eco: .15 }); },
     dispara(est, i) { avisos.delete(i); varia('dispara', 2, { de: enMalo(est, i), est, g: 1.5, eco: .3 }); },
     chispa(est, x, y, z) { varia('chispa', 3, { de: { x, y: y - 1.2, z }, est, g: 1.1, eco: .25 }); },
-    cargado() { toca('cargado', { eco: .3 }); },
-    poder() { toca('poder', { eco: .4 }); agacha(.7, .22); calor += .4; },
+    cargado() { toca('cargado', { eco: .3, tono: nota() }); },
+    poder() { toca('poder', { eco: .4, tono: metal() }); agacha(.7, .22); calor += .4; },
     muere(est, causa) { for (const s of avisos.values()) calma(s); avisos.clear(); for (const s of [...vivas]) calma(s, .03); toca(causa === 'caida' ? 'muereCaida' : 'muere', { fijo: true, eco: .3, g: 1.5 }); ponMuerto(true); },
     revive() { ponMuerto(false); ponLento(false); toca('revive', { fijo: true, eco: .15 }); },
-    punto() { toca('punto', { eco: .35 }); },
-    fin() { ponLento(false); toca('fin', { eco: .5, fijo: true }); agacha(.85, 1.4); }
+    punto() { toca('punto', { eco: .35, tono: nota() }); },
+    fin() { ponLento(false); toca('fin', { eco: .5, fijo: true, tono: nota() }); agacha(.85, 1.4); }
   };
 
   // ---------- volumen ----------
@@ -231,9 +234,10 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
   return {
     listo,
     despierta() { abre(); sigue(); },
-    nivel(trazado) { pideCancion(CANCIONES[trazado.cancion] ? trazado.cancion : DE_NIVEL[trazado.id] || 'nunca-pares'); },
+    nivel(trazado) { pideCancion(CANCIONES[trazado.cancion] ? trazado.cancion : DE_NIVEL[trazado.id] || DE_NIVEL.techos1); },
     cambia(e) {
-      estado = e; if (!A) return;
+      const antes = estado; estado = e; if (!A) return;
+      if (e === 'juega' && (antes === 'portada' || antes === 'fin') && sonando) tocaCancion(true);   // la carrera parte con la canción
       if (e !== 'juega') { ponLento(false); ponMuerto(false); for (const s of avisos.values()) calma(s); avisos.clear(); }
       lleva(N.musF.frequency, e === 'pausa' ? 480 : e === 'portada' || e === 'carga' ? 1500 : 20000, .15);
     },
@@ -244,7 +248,7 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
     },
     evento(ev, est) { if (A && S[ev[0]]) S[ev[0]](est, ev[1], ev[2], ev[3], ev[4]); },
     /* Un sonido del menú: 'pasa', 'elige', 'medalla'. */
-    toca(n) { if (A) toca(n, { fijo: true, eco: .1 }); },
+    toca(n) { if (A) toca(n, { fijo: true, eco: .1, tono: nota() }); },
     cuadro(est, dt) {
       if (!A || !est) return;
       const t = A.currentTime, juega = estado === 'juega', vx = est.vx || 0, vz = est.vz || 0, vy = est.vy || 0;
@@ -256,7 +260,8 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
       } else { corriendo = 0; calor = 0; }
       if (juega && est.lento !== undefined && !est.lento && lento) ponLento(false);
       const q = estado === 'pausa' ? .5 : estado === 'fin' ? .8 : estado === 'portada' ? .75 : activa() ? 1 : .4;
-      capa(0, q, .2); capa(1, juega ? suave(corriendo, .1, .6) : 0, juega ? .09 : .3); capa(2, juega ? suave(calor, .22, .75) : 0, juega ? .22 : .4);
+      const b = juega ? suave(corriendo, .1, .6) : 0, f = juega ? suave(calor, .22, .75) : 0, turno = sonando?.C.turno;
+      capa(0, turno ? q * Math.sqrt(1 - b * b) : q, turno && juega ? .09 : .2); capa(1, turno ? b * (.84 + .16 * f) : b, juega ? .09 : .3); capa(2, f, juega ? .22 : .4);
       // viento
       const w = Math.min(1.3, v / 15), k = lento ? .5 : 1;
       lleva(N.vG.gain, (.035 + .3 * w * w + .02 * Math.min(12, cae)) * k, .09); lleva(N.vF.frequency, 260 + 520 * w + 40 * cae, .1);
