@@ -6,7 +6,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),esbuild=require('esbuild'),path=require('node:path'),fs=require('node:fs');
 const carga=(entry)=>{const mod={exports:{}};new Function('module','exports','require',esbuild.buildSync({entryPoints:[entry],bundle:true,format:'cjs',platform:'node',write:false}).outputFiles[0].text)(mod,mod.exports,require);return mod.exports;};
 const D=path.join(__dirname,'../../juegos/club/prodefender/js/');
-for(const f of ['data/enemies.js','data/towers.js','data/levels.js','engine.js'])require(D+f);
+for(const f of ['data/enemies.js','data/towers.js','data/levels.js','data/quinta.js','engine.js','quinta.js'])require(D+f);
 const P=require(D+'prueba.js'),PD=globalThis.PD;
 const V=carga('src/juegos/solo/verifica.js');
 const C=carga('src/juegos/solo/club-datos.js');
@@ -30,6 +30,7 @@ function juega(li,u,rondas,{semilla=7,recargas=true}={}){
  const reanuda=G=>new P.Grabadora(li,u,JSON.parse(JSON.stringify(G.guardado())));
  let G=new P.Grabadora(li,u,null),reintentos=0;const pruebas=[];
  while(G.game.round<rondas){
+  if(G.game.pactoPendiente())G.pacto(3);   // los que lo tienen: sin pacto
   if(G.game.over){if(G.game.continues<1)break;G=reanuda(G);reintentos++;continue;}
   for(let i=Math.floor(azar()*240);i>0;i--)G.tick();
   turno(G);
@@ -135,7 +136,7 @@ test('el juego manda su récord en cada ronda y reenvía al abrir lo que no conf
 });
 
 test('las monedas: 20 × reino por ronda del récord, hasta 2000…10000, y solo la diferencia',()=>{
- assert.deepEqual(['prado','dunas','glaciar','caldera','vacio','pantano','cumbres','fosa','engranajes','eclipse','necropolis','esporas','espejos','archipielago','noche','jade','circo','biblioteca','estelar','tiempo'].map(r=>M.monedasProdefender('club-prodefender-'+r,100)),[2000,4000,6000,8000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000]);
+ assert.deepEqual(['prado','dunas','glaciar','caldera','vacio','pantano','cumbres','fosa','engranajes','eclipse','necropolis','esporas','espejos','archipielago','noche','jade','circo','biblioteca','estelar','tiempo','navidad','neon','dulce','estaciones','cartucho'].map(r=>M.monedasProdefender('club-prodefender-'+r,100)),[2000,4000,6000,8000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000]);
  assert.equal(M.monedasProdefender('club-prodefender-noche',42),4200,'la tercera era también paga 100 por ronda');
  assert.equal(M.monedasProdefender('club-prodefender-fosa',37),3700,'la segunda era paga 100 por ronda, como el Vacío');
  assert.equal(M.monedasProdefender('club-prodefender-prado',60),1200);
@@ -150,20 +151,20 @@ test('las monedas: 20 × reino por ronda del récord, hasta 2000…10000, y solo
 });
 
 test('categorías, topes y reglas de Firebase',()=>{
- for(const r of ['prado','dunas','glaciar','caldera','vacio','pantano','cumbres','fosa','engranajes','eclipse','necropolis','esporas','espejos','archipielago','noche','jade','circo','biblioteca','estelar','tiempo'])assert.ok(C.categoriaClub('prodefender','club-prodefender-'+r),r);
+ for(const r of ['prado','dunas','glaciar','caldera','vacio','pantano','cumbres','fosa','engranajes','eclipse','necropolis','esporas','espejos','archipielago','noche','jade','circo','biblioteca','estelar','tiempo','navidad','neon','dulce','estaciones','cartucho'])assert.ok(C.categoriaClub('prodefender','club-prodefender-'+r),r);
  assert.equal(C.categoriaClub('prodefender','club-prodefender-otro'),false);
  const ok={categoria:'club-prodefender-prado',puntos:100,tiempo:5,partida:'a-b'};
  assert.ok(C.resultadoClub('prodefender',ok));
  assert.equal(C.resultadoClub('prodefender',{...ok,puntos:101}),null);
  assert.equal(V.juegoDeCategoria('club-prodefender-vacio'),'prodefender');
  const reglas=fs.readFileSync(path.join(__dirname,'../../firebase/database.rules.json'),'utf8');
- assert.equal((reglas.match(/club-prodefender-\(prado\|dunas\|glaciar\|caldera\|vacio\|pantano\|cumbres\|fosa\|engranajes\|eclipse\|necropolis\|esporas\|espejos\|archipielago\|noche\|jade\|circo\|biblioteca\|estelar\|tiempo\)/g)||[]).length,2,'soloRanks y soloPruebas');
- assert.deepEqual(P.REINOS,['prado','dunas','glaciar','caldera','vacio','pantano','cumbres','fosa','engranajes','eclipse','necropolis','esporas','espejos','archipielago','noche','jade','circo','biblioteca','estelar','tiempo'],'prueba.js conoce los veinte reinos');
+ assert.equal((reglas.match(/club-prodefender-\(prado\|dunas\|glaciar\|caldera\|vacio\|pantano\|cumbres\|fosa\|engranajes\|eclipse\|necropolis\|esporas\|espejos\|archipielago\|noche\|jade\|circo\|biblioteca\|estelar\|tiempo\|navidad\|neon\|dulce\|estaciones\|cartucho\)/g)||[]).length,2,'soloRanks y soloPruebas');
+ assert.deepEqual(P.REINOS,['prado','dunas','glaciar','caldera','vacio','pantano','cumbres','fosa','engranajes','eclipse','necropolis','esporas','espejos','archipielago','noche','jade','circo','biblioteca','estelar','tiempo','navidad','neon','dulce','estaciones','cartucho'],'prueba.js conoce los veinticinco reinos');
  assert.match(reglas,/beginsWith\('club-prodefender-'\) \|\| newData\.val\(\) <= 100/);
  // El juego carga el mismo motor que el verificador, con el mismo ?v=.
  const html=fs.readFileSync(path.join(D,'../index.html'),'utf8'),trab=fs.readFileSync(D+'verificador.js','utf8'),verif=fs.readFileSync('src/juegos/solo/verifica/prodefender.js','utf8');
  const v=html.match(/js\/engine\.js\?v=(pd-\d+)/)[1];
- for(const f of ['data/enemies.js','data/towers.js','data/levels.js','engine.js','prueba.js']){assert.ok(html.includes('js/'+f+'?v='+v),f);assert.ok(trab.includes("'"+f+'?v='+v+"'"),'trabajador '+f);}
+ for(const f of ['data/enemies.js','data/towers.js','data/levels.js','data/quinta.js','engine.js','quinta.js','prueba.js']){assert.ok(html.includes('js/'+f+'?v='+v),f);assert.ok(trab.includes("'"+f+'?v='+v+"'"),'trabajador '+f);}
  assert.ok(verif.includes('verificador.js?v='+v),'la página abre el trabajador de la misma versión');
 });
 
@@ -301,7 +302,7 @@ test('rondas altas: llegan los grandes (supertanques y superglobos) que se abren
    misma VERSION). */
 test('segunda era: un reino por día desde el 22 de octubre de 2026, con su tabla, su defensa, su héroe y menos defensas',async()=>{
  assert.equal(PD.PUBLIC_LEVELS,5);
- assert.equal(PD.LEVELS.length,20);
+ assert.equal(PD.LEVELS.length,25);
  assert.deepEqual(PD.LEVELS.slice(5,10).map(L=>L.abre),['2026-10-22','2026-10-23','2026-10-24','2026-10-25','2026-10-26']);
  assert.match(PD.diaChile(),/^\d{4}-\d{2}-\d{2}$/);
  for(let li=0;li<5;li++)assert.ok(PD.abierto(li,'2000-01-01'),'los cinco de siempre están siempre abiertos');
@@ -735,7 +736,7 @@ test('versión 7: Telar de Ámbar, Yunque Estelar y Pilón de la Aurora en Bibli
  }
  for(const li of [0,5,10,15,16])for(const id of NUEVAS)assert.ok(!PD.towersFor(li,7).includes(id),'solo en los tres reinos');
  // al final de TOWER_ORDER: las pruebas guardan las torres por su índice
- assert.deepEqual(PD.TOWER_ORDER.slice(-3),NUEVAS);
+ assert.deepEqual(PD.TOWER_ORDER.slice(-8,-5),NUEVAS);
  const juego=()=>{const g=new PD.Game(19,null,3,7);g.money=1e7;g.active=true;g.queue=[{t:1e9}];g.qi=0;g.hurryT=1e9;g.round=30;return g;};
  const enCamino=(g,f)=>{const q={x:0,y:0,a:0};PD.posAt(g.paths[0],g.paths[0].len*f,q);return {...q};};
  const ponCerca=(g,type,x0,y0)=>{for(let r=0;r<300;r+=4)for(let a=0;a<6.283;a+=0.25){const t=g.place(type,Math.round(x0+Math.cos(a)*r),Math.round(y0+Math.sin(a)*r));if(t)return t;}return null;};
@@ -972,5 +973,89 @@ test('cuarta era: la partida se rehace igual con pactos, poderes, eventos y reca
   assert.ok(vistas.length>1,PD.LEVELS[li].short+' jugó varias rondas');
   const cache=new Map();
   for(const v of vistas){const x=P.rehace(v.p,'uidC4',cache);assert.equal(x.ronda,v.r);assert.equal(x.tiempo,v.t);}
+ }
+});
+
+/* Quinta era: los Mundos Vivos (js/data/quinta.js y js/quinta.js). */
+const QUINTA=[20,21,22,23,24];
+const nuevo5=(li,ronda=1)=>{const g=new PD.Game(li,null,5);g.money=1e7;g.round=ronda-1;for(let r=0;r<ronda;r+=10)g.pactos.push({r,id:null});return g;};
+const enRonda=(li,ronda=1)=>{const g=nuevo5(li,ronda);g.startRound();g.queue=[{t:1e9,type:'brote',path:0}];return g;};
+test('quinta era: cinco mundos, uno por semana desde el 22 de diciembre, con su tabla, su defensa y su jefe',()=>{
+ assert.deepEqual(QUINTA.map(li=>PD.LEVELS[li].abre),['2026-12-22','2026-12-29','2027-01-05','2027-01-12','2027-01-19']);
+ assert.deepEqual(QUINTA.map(li=>PD.abierto(li,'2026-12-21')),[false,false,false,false,false]);
+ assert.deepEqual(QUINTA.map(li=>PD.abierto(li,'2026-12-22')),[true,false,false,false,false],'el primero, el día del estreno');
+ assert.deepEqual(QUINTA.map(li=>PD.abierto(li,'2027-01-06')),[true,true,true,false,false]);
+ assert.deepEqual(QUINTA.map(li=>P.categoria(li)),['navidad','neon','dulce','estaciones','cartucho'].map(s=>'club-prodefender-'+s));
+ const musicas=new Set();
+ for(const li of QUINTA){
+  const L=PD.LEVELS[li],ids=PD.towersFor(li);
+  assert.equal(L.era,5);assert.equal(L.pide,0,'solo pide la ronda 50 del Prado');musicas.add(L.musica);
+  assert.equal(ids.filter(id=>!PD.TOWERS[id].hero&&PD.TOWERS[id].realm===li).length,1,L.short+': su defensa nueva');
+  assert.ok(PD.ENEMIES[L.boss].boss&&PD.PODERES[L.poder],'jefe y poder');
+  for(const [id] of L.pool)assert.ok(PD.ENEMIES[id],id);
+  for(const id of L.torres)assert.ok(PD.TOWERS[id],id);
+  for(const id of L.eventos)assert.ok(PD.EVENTOS[id],id);
+  assert.equal(PD.buildRounds(li).length,100);
+  assert.equal(P.reinoDe(P.categoria(li)),li);assert.ok(C.categoriaClub('prodefender',P.categoria(li)));
+ }
+ assert.equal(musicas.size,5,'cada mundo con su música');
+ // el orden de las torres es el de las pruebas guardadas: las nuevas van al final
+ const nuevas=PD.TOWER_ORDER.filter(id=>PD.TOWERS[id].realm>=20);
+ assert.deepEqual(PD.TOWER_ORDER.slice(-nuevas.length),nuevas);
+});
+test('quinta era: el verificador pide la ronda 50 del Prado, no la del reino anterior',async()=>{
+ const {pruebas}=juega(20,'uidQ',4,{semilla:9});
+ const x=pruebas[pruebas.length-1];assert.ok(x,'jugó alguna ronda');
+ const dato={categoria:'club-prodefender-navidad',puntos:x.ronda,tiempo:x.tiempo,partida:'p1'},pedidas=[];
+ const con=puntos=>({uid:'uidQ',filaEn:async cat=>{pedidas.push(cat);return {uid:'uidQ',puntos};}});
+ assert.equal(await V.verificaClub('prodefender',dato,x.p,con(50)),null);
+ assert.deepEqual(pedidas,['club-prodefender-prado']);
+ assert.match(await V.verificaClub('prodefender',dato,x.p,con(49)),/sin desbloquear.*Prado/);
+});
+test('quinta era: tocar el mapa',()=>{
+ // Navidad: el tren pita solo en ronda, y descansa después; el tren golpea a los de tierra
+ let g=nuevo5(20);g.mu.regalos=[];assert.equal(g.tocar(225,215),false,'entre rondas no hay a quién pitarle');
+ g=enRonda(20);g.update(P.STEP);
+ const loco=PD.enVia(g.mu.via,g.mu.s,{});assert.ok(g.tocar(loco.x,loco.y));assert.ok(g.mu.silbatoT>0);assert.equal(g.tocar(loco.x,loco.y),false,'descansa');
+ g.mu.espera=0;const e=g.spawn('robusto',0,10,1);e.hp=e.maxHp=1e6;
+ const cruce=()=>{const p={};for(let d=0;d<g.paths[0].len;d+=2){PD.posAt(g.paths[0],d,p);const q=PD.enVia(g.mu.via,g.mu.s+20,{});if(Math.hypot(p.x-q.x,p.y-q.y)<14)return d;}return -1;};
+ let d=-1;for(let k=0;k<4000&&d<0;k++){g.update(P.STEP);d=cruce();}
+ assert.ok(d>=0,'la vía cruza el camino');e.dist=d;const h=e.hp;for(let k=0;k<40;k++)g.update(P.STEP);assert.ok(e.hp<h,'el tren lo atropella');
+ // los regalos: oro, y nunca una lluvia
+ g.mu.regalos=[];g.mu.regaloT=0;g.sueltaRegalo(400,250);g.sueltaRegalo(420,250);assert.equal(g.mu.regalos.length,1,'uno cada pocos segundos');
+ const R=g.mu.regalos[0];R.tipo='oro';const oro=g.money;assert.ok(g.tocar(R.x,R.y));assert.ok(g.money>oro);assert.equal(g.mu.regalos.length,0);
+ // Neón: el puente cambia la ruta de los que vienen
+ g=nuevo5(21);const D=PD.LEVELS[21].desvios[0];assert.ok(g.tocar(D.x,D.y));assert.equal(g.mu.via[0],1);assert.deepEqual(g.snapshot().quinta?g.snapshot().quinta.via:g.fotoQuinta().via,[1,0],'queda en la foto');
+ // Caramelo: la torre sobre el carrusel gira con él
+ g=enRonda(22);const c=PD.LEVELS[22].carruseles[0];const t=g.place('espinas',c.x+50,c.y);assert.ok(t&&t.car);const x0=t.x,y0=t.y;for(let k=0;k<120;k++)g.update(P.STEP);assert.ok(Math.hypot(t.x-x0,t.y-y0)>5);assert.ok(Math.abs(Math.hypot(t.x-c.x,t.y-c.y)-50)<1e-6);
+ // Estaciones: cambia cada cinco rondas
+ assert.deepEqual([1,5,6,11,16,21].map(PD.estacionDe),[0,0,1,2,3,0]);
+ g=enRonda(23);const A=PD.LEVELS[23].arbol;assert.ok(g.tocar(A.x,A.y));assert.equal(g.tocar(A.x,A.y),false);
+ // Cartucho: el bloque sorpresa sale en la ronda y se cobra una vez
+ g=enRonda(24);for(let k=0;k<60*8&&!g.mu.bloque;k++)g.update(P.STEP);assert.ok(g.mu.bloque);const b=PD.LEVELS[24].bloques[g.mu.bloque.i];assert.ok(g.tocar(b.x,b.y));assert.equal(g.mu.bloque,null);assert.equal(g.tocar(b.x,b.y),false);
+ // y en los reinos de antes no hay nada que tocar
+ for(const li of [0,9,19])assert.equal(new PD.Game(li,null,5).tocable(300,170),null);
+});
+test('quinta era: la partida se rehace igual, con toques, poderes y recargas, y se guarda compacta',()=>{
+ const VP=carga('src/juegos/solo/verifica/prodefender.js');
+ for(const li of QUINTA){
+  let a=51+li;const azar=()=>{a=(a*1103515245+12345)>>>0;return a/4294967296;};
+  let G=new P.Grabadora(li,'uidQ5',null);const ids=PD.towersFor(li).filter(id=>!PD.TOWERS[id].hero),nueva=ids.find(id=>PD.TOWERS[id].realm===li),L=PD.LEVELS[li];
+  const vistas=[];let toques=0;
+  const toca=()=>{const mu=G.game.mu,p=li===20?(mu.regalos[0]||PD.enVia(mu.via,mu.s,{})):li===21?L.desvios[toques%2]:li===22?L.carruseles[toques%3]:li===23?L.arbol:mu.bloque&&L.bloques[mu.bloque.i];if(p&&G.tocar(Math.round(p.x),Math.round(p.y)))toques++;};
+  for(let r=0;r<12&&!G.game.over;r++){
+   if(G.game.pactoPendiente())assert.ok(G.pacto(Math.floor(azar()*4)));
+   for(let k=0;k<8;k++){const g=G.game,ty=k%4===1?nueva:ids[Math.floor(azar()*ids.length)];if(g.money>=g.towerCost(ty))for(let q=0;q<80;q++)if(G.colocar(ty,Math.round(30+azar()*940),Math.round(30+azar()*580)))break;const t=g.towers[Math.floor(azar()*g.towers.length)];if(t&&azar()<0.5)G.mejorar(t,azar()<0.5?0:1);}
+   if(li===21||li===22)toca();
+   if(r===4)G=new P.Grabadora(li,'uidQ5',JSON.parse(JSON.stringify(G.guardado())));
+   G.ronda();let n=0;
+   while(G.game.active&&!G.game.over){G.tick();if(++n%180===0)toca();if(G.game.poderListo()&&G.game.enemies.length){const e=G.game.enemies[0];G.poder(e.x,e.y);}}
+   if(!G.game.over)vistas.push({r:G.game.round,t:G.tiempo(),p:JSON.parse(JSON.stringify(G.prueba()))});
+  }
+  assert.ok(vistas.length>1&&toques>2,L.short+' jugó varias rondas y tocó el mapa ('+vistas.length+', '+toques+')');
+  assert.ok(vistas[vistas.length-1].p.j.some(j=>j[1]===9),'los toques van en la prueba');
+  const cache=new Map();
+  for(const v of vistas){const x=P.rehace(v.p,'uidQ5',cache);assert.equal(x.ronda,v.r);assert.equal(x.tiempo,v.t);}
+  const u=vistas[vistas.length-1].p,cp=VP.compacta(u);assert.equal(cp.v,2,'se compacta');assert.match(cp.j,/J/);assert.deepEqual(VP.expande(cp),u);
  }
 });

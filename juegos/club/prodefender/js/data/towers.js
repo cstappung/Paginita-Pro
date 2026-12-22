@@ -1125,12 +1125,13 @@
   // + el héroe de ESE reino (los héroes no pasan a los reinos siguientes).
   // Los reinos de la segunda era (levels.js: `torres`) venden solo su lista, cada vez más corta.
   // En la tercera era (`heroes: 'todos'`) se elige UNO de los diez héroes (canPlace: uno por partida);
-  // en la cuarta (`heroes: 'cuarta'`), uno de sus cinco héroes nuevos (`era4`).
+  // en la cuarta (`heroes: 'cuarta'`), uno de sus cinco héroes nuevos (`era4`); en la quinta
+  // (`heroes: 'cualquiera'`), uno de los quince.
   // `ve`: la versión del motor de la partida (prueba.js), porque la lista de un reino puede
   // cambiar con ella (levels.js `v6`); sin ella, la de ahora.
   PD.towersFor = (li, ve) => {
     const L = PD.LEVELS && PD.LEVELS[li] && (PD.nivel ? PD.nivel(li, ve || PD.MOTOR_VE) : PD.LEVELS[li]);
-    const heroe = id => L && L.heroes === 'todos' ? !T[id].era4 : L && L.heroes === 'cuarta' ? !!T[id].era4 : T[id].realm === li;
+    const heroe = id => L && L.heroes === 'cualquiera' ? true : L && L.heroes === 'todos' ? !T[id].era4 : L && L.heroes === 'cuarta' ? !!T[id].era4 : T[id].realm === li;
     if (L && L.torres) return PD.TOWER_ORDER.filter(id => T[id].hero ? heroe(id) : L.torres.indexOf(id) >= 0);
     return PD.TOWER_ORDER.filter(id => T[id].hero ? T[id].realm === li : (T[id].realm || 0) <= li);
   };
