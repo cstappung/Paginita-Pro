@@ -416,3 +416,95 @@ html.tt-pleno .tt-rival :is(.porque,.dat){display:none}
 html.tt-pleno .tt-capa.resultado h2{font-size:36px}
 html.tt-pleno .tt-res-cuenta li{font-size:14px}
 html.tt-pleno .tt-res-nota{font-size:12px!important}
+
+/* ---------- La mesa (mesa.js) ----------
+   Con `html.tt-mesa` cada bloque va suelto dentro de `#mesa`, siempre con su
+   medida de base, y mesa.js lo ubica y escala con `transform`. Sin la clase
+   (modo celular, menos de 560 px) `#mesa` no existe para el dibujo y mandan
+   las columnas de arriba. */
+.tt-mesa-caja{display:contents}
+.tt-oculto{visibility:hidden!important}
+html.tt-mesa .tt-mesa-caja{display:block;position:relative;width:100%}
+html.tt-mesa .tt-juego,html.tt-mesa .tt-lado{display:contents}
+html.tt-mesa .tt-mesa-caja :is(.tt-pozo,.tt-caja,.tt-rivales,.tt-batalla){position:absolute;left:0;top:0;margin:0;max-width:none;transform-origin:0 0}
+html.tt-mesa .tt-mesa-caja :is(.tt-caja,.tt-rivales,.tt-batalla){z-index:2}
+html.tt-mesa .tt-mesa-caja .tt-pozo{z-index:1;padding:6px;width:332px}
+html.tt-mesa .tt-mesa-caja .tt-pozo canvas{width:320px;height:640px;max-width:none}
+html.tt-mesa .tt-mesa-caja .tt-capa{inset:6px;padding:16px}
+html.tt-mesa .tt-mesa-caja .tt-capa h2{font-size:38px}
+html.tt-mesa .tt-mesa-caja .tt-capa.resultado{padding:14px 12px 12px}
+html.tt-mesa .tt-mesa-caja .tt-capa.resultado h2{font-size:28px}
+html.tt-mesa .tt-mesa-caja .tt-res-cuenta li{font-size:12px}
+html.tt-mesa .tt-mesa-caja .tt-res-nota{font-size:10px!important}
+/* En ventana, «Jugar» arriba: el pozo puede ser más alto que lo que se ve. */
+html.tt-mesa:not(.tt-pleno) .tt-capa:not(.resultado){justify-content:flex-start;padding-top:90px}
+html.tt-mesa .tt-mesa-caja .tt-caja{width:122px;padding:10px 8px}
+html.tt-mesa .tt-mesa-caja .tt-caja small{font-size:10px;letter-spacing:.14em}
+html.tt-mesa .tt-mesa-caja .tt-guarda canvas{width:100px;height:70px}
+html.tt-mesa .tt-mesa-caja .tt-sig canvas{height:auto;max-width:none}
+html.tt-mesa .tt-mesa-caja .tt-sig.acostado{width:max-content}
+html.tt-mesa .tt-mesa-caja .tt-datos{padding:12px}
+html.tt-mesa .tt-mesa-caja .tt-datos p{margin:0 0 9px}
+html.tt-mesa .tt-mesa-caja .tt-datos p:last-child{margin:0}
+html.tt-mesa .tt-mesa-caja .tt-datos b{font-size:19px;white-space:nowrap}
+html.tt-mesa .tt-mesa-caja .tt-datos.acostado{width:560px;display:grid;grid-template-columns:repeat(5,1fr);gap:10px;padding:8px 14px}
+html.tt-mesa .tt-mesa-caja .tt-datos.acostado p{margin:0;padding:0;border:0}
+html.tt-mesa .tt-mesa-caja .tt-rivales{width:104px;flex-direction:column;justify-content:flex-start;gap:8px}
+html.tt-mesa .tt-mesa-caja .tt-rivales.acostado{width:328px;flex-direction:row}
+html.tt-mesa .tt-mesa-caja .tt-rivales.acostado .tt-rival{flex:1;min-width:0}
+html.tt-mesa .tt-mesa-caja .tt-rival canvas{width:74px;height:148px}
+html.tt-mesa .tt-mesa-caja .tt-rival :is(.dat,.porque){display:none}
+html.tt-mesa .tt-mesa-caja .tt-batalla{width:700px}
+html.tt-mesa.tt-pleno .tt-layout{align-items:stretch}
+html.tt-mesa.tt-pleno .tt-mesa-caja{flex:1;min-height:0}
+.tt-ctl{flex-wrap:wrap;justify-content:center}.tt-ctl>button{white-space:nowrap}
+/* El desplazamiento al empezar deja aire bajo la mesa. */
+html.tt-mesa .tt-mesa-caja{scroll-margin-bottom:12px}
+html:not(.tt-mesa) #acomoda{display:none}
+@media(pointer:coarse){html.tt-mesa #acomoda{display:inline-block}}
+
+/* El editor: el panel (en el sitio de la clasificación, encima de la mesa si
+   no hay esa columna, o flotando a pantalla completa) y un marco con cuatro esquinas por bloque. */
+/* A pantalla completa el pie guarda su sitio: la mesa mide lo mismo que jugando. */
+html.tt-editando.tt-pleno .tt-pie{visibility:hidden}
+html.tt-editando:not(.tt-pleno) .tt-pie{display:none}
+html.tt-editando :is(.tt-elo,.tt-tactil,.tt-capa,.tt-modos,.tt-rank){display:none!important}
+html.tt-editando .tt-mesa-caja{outline:1px dashed #2fd3e855;outline-offset:3px;border-radius:8px;background:linear-gradient(#2fd3e80d 1px,transparent 1px) 0 0/40px 40px,linear-gradient(90deg,#2fd3e80d 1px,transparent 1px) 0 0/40px 40px}
+html.tt-editando .tt-oculto{visibility:visible!important;opacity:.18}
+.tt-ed{align-self:start;min-width:0;padding:12px 14px;border-radius:14px;border:1px solid #2fd3e866;background:#0c1322f2;box-shadow:0 18px 40px #0009;font-size:13px;color:var(--tinta)}
+.tt-ed-cab{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}.tt-ed-cab b{font-size:15px}.tt-ed-cab small{color:var(--acento)}
+.tt-ed-ayuda{margin:4px 0 8px;color:var(--apagado);font-size:12px;line-height:1.45}
+.tt-ed-fila{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.tt-ed-fila>span{color:var(--apagado);font-size:12px;min-width:86px}
+.tt-ed-fila>i{flex:1}
+@media(min-width:861px){html:not(.tt-pleno) .tt-layout:has(.tt-rank:not(:empty))>.tt-ed{grid-column:2;grid-row:1}html:not(.tt-pleno) .tt-layout:has(.tt-rank:not(:empty))>.tt-centro{grid-column:1;grid-row:1}.tt-layout:has(.tt-rank:not(:empty))>.tt-ed .tt-ed-fila>span{width:100%}}
+.tt-ed button{padding:6px 11px;border-radius:9px;border:1px solid var(--borde);background:#ffffff0a;font-size:12px}
+.tt-ed button:hover:not(:disabled){border-color:var(--acento)}
+.tt-ed button:disabled{opacity:.4;cursor:default}
+.tt-ed button[aria-pressed=true]{background:#17384a;border-color:var(--acento);color:#fff}
+.tt-ed button.oculto{text-decoration:line-through;color:var(--apagado)}
+.tt-ed button.si{background:var(--acento);border-color:var(--acento);color:#06121a;font-weight:800}
+.tt-ed .tt-ed-fin{margin-top:12px;gap:5px}.tt-ed .tt-ed-fin button{flex:1;padding:8px 6px;white-space:nowrap}.tt-ed .tt-ed-fin i{display:none}
+.tt-ed-prop{gap:8px 18px;min-height:30px}
+.tt-ed-prop label{display:inline-flex;align-items:center;gap:6px}.tt-ed-prop label[hidden]{display:none}
+.tt-ed-tam{width:100%;max-width:300px}.tt-ed-tam input{flex:1;width:80px;min-width:0;accent-color:var(--acento)}.tt-ed-tam output{min-width:46px;font-variant-numeric:tabular-nums}
+.tt-ed input[type=checkbox]{accent-color:var(--acento);width:16px;height:16px;margin:0}
+.tt-ed select{background:var(--caja);color:var(--tinta);border:1px solid var(--borde);border-radius:7px;padding:4px 6px;font:inherit}
+.tt-ed :focus-visible,.tt-asa:focus-visible{outline:2px solid #fff;outline-offset:2px}
+html.tt-pleno .tt-ed{position:fixed;right:16px;bottom:16px;width:310px;margin:0;z-index:40}
+html.tt-pleno .tt-ed-cab::after{content:"⠿";margin-left:auto;color:var(--apagado)}
+html.tt-pleno .tt-ed-cab{cursor:move;touch-action:none;-webkit-user-select:none;user-select:none}
+html.tt-pleno .tt-ed-fila>span{width:100%}
+.tt-asas,.tt-guias{position:absolute;inset:0;z-index:10;pointer-events:none}
+.tt-asa{position:absolute;pointer-events:auto;cursor:move;touch-action:none;border:1px dashed #ffffff66;border-radius:10px;-webkit-user-select:none;user-select:none}
+.tt-asa:hover{border-color:#fff}
+.tt-asa.sel{border:2px solid var(--acento);background:#2fd3e814;z-index:2}
+.tt-asa span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:3px 9px;border-radius:999px;background:#060a14e6;color:#fff;font:700 12px system-ui,sans-serif;white-space:nowrap;pointer-events:none;opacity:.9}
+.tt-asa.oculto span{text-decoration:line-through}
+.tt-asa i{position:absolute;width:14px;height:14px;border-radius:4px;background:var(--acento);border:2px solid #06121a;opacity:0}
+.tt-asa i::after{content:"";position:absolute;inset:-9px}
+.tt-asa.sel i,.tt-asa:hover i{opacity:1}
+.tt-asa i[data-c=no]{left:-8px;top:-8px;cursor:nwse-resize}.tt-asa i[data-c=se]{right:-8px;bottom:-8px;cursor:nwse-resize}
+.tt-asa i[data-c=ne]{right:-8px;top:-8px;cursor:nesw-resize}.tt-asa i[data-c=so]{left:-8px;bottom:-8px;cursor:nesw-resize}
+.tt-guias i{position:absolute;opacity:0;background:#ff4fa3}
+.tt-guias .v{top:0;bottom:0;width:1px}.tt-guias .h{left:0;right:0;height:1px}
