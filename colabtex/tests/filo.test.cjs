@@ -75,3 +75,10 @@ test('un paso cuesta poco: diez minutos de carrera se revisan en segundos', () =
   const est = M.crea(NIVELES[0], { inmune: true }), t = process.hrtime.bigint(); corre(est, 72000, i => ({ az: i % 400 < 300 ? -1 : 1, salta: i % 90 < 10 }));
   assert.ok(Number(process.hrtime.bigint() - t) / 1e9 < 8);
 });
+test('un punto con zona vale en toda la zona, y su fondo mata antes', () => {
+  const T = llano({ cajas: [[-5, -1, -20, 5, 0, 10]], puntos: [{ x: 0, y: 0, z: -10, giro: 0, fondo: -2, zona: { x0: -5, y0: 0, z0: -14, x1: 5, y1: 3, z1: -8 } }] });
+  assert.deepStrictEqual(M.revisa(T), []);
+  const est = M.crea(T); est.x = 4.2; let y = 0;
+  const ev = corre(est, 600, (i, e) => { y = Math.min(y, e.y); return e.muertes ? {} : ADELANTE; });
+  assert.ok(ev.some(q => q[0] === 'punto')); assert.ok(y < -2 && y > -2.5, 'muere a ' + y); assert.strictEqual(est.x, 0);
+});
