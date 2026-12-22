@@ -115,8 +115,6 @@ export function tiraTiendaNvHtml({ foto, nombre, color, ahora = Date.now() } = {
   if (!tiendaNavidadAbierta(ahora)) return "";
   const av = (m, t, cls) => `<span class="th-tira-av ${cls}">${avatarMarco(foto || "", nombre || "?", color || "#dc2626", m, t)}</span>`;
   return `<button type="button" class="jg-th-tira jg-tn-tira" data-tienda-nv data-yo="${esc(firmaYoTienda({ foto, nombre, color }))}" aria-label="Abrir la tienda de Navidad">
-    <span class="th-tira-cielo tn-tira-cielo" aria-hidden="true">${nieve(14)}</span>
-    ${guirnalda(18)}
     <span class="th-tira-avs" aria-hidden="true">${av("reno", 44, "lado")}${av("trineo", 58, "centro")}${av("globonieve", 44, "lado")}</span>
     <span class="th-tira-tx">
       <small>🎄 Edición limitada · se puede regalar</small>

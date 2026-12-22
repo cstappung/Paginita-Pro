@@ -50,12 +50,14 @@ Open `http://localhost:8123/juegos/club/filo/index.html?nivel=<id>&c=baja|media|
   `[name, …data]`: `salto, saltoMuro, muro, cae(v), desliza, impulso, lento,
   tajo(n), corta(i,n), devuelve(x,y,z), dispara(i), chispa(x,y,z), avisa(i,tipo),
   bloquea(i,x,y,z), salta(i), cargado, poder(name), muere(cause), revive,
-  punto(i), fin(t)`. Add freely, never rename.
+  punto(i), fin(t), trepa(height), ventila`. Add freely, never rename.
 - `est` from Base: `x,y,z`, `xa,ya,za` (position one step ago, to interpolate),
   `giro, alza, reloj` (steps), `t` (s), `partio, fin, punto` (−1 = start),
   `muertes, muerto` (steps left), `trazado, cajas, op`.
 - **The clock starts with the first key**, not on load, and never stops: slow
   motion, deaths and the hit freeze all cost real time, so steps = wall time.
+- `est.op = {inmune, tranquilo}`. `tranquilo` is the easy mode: Movimiento and
+  Combate read it, and those races never reach the ranking.
 - To kill the player set `est.herida = 'bala'`; `paso` clears it, emits
   `muere` and revives 38 steps later. To freeze on a hit set
   `est.congela = 6` (steps at 8 % speed). Nobody else stops the engine.
@@ -63,24 +65,40 @@ Open `http://localhost:8123/juegos/club/filo/index.html?nivel=<id>&c=baja|media|
   revival), `escala, mueve`. Leaves `vx,vy,vz,h,suelo,desl,muro(−1/0/1),nx,nz,
   dash,dashC,lento,lentoQ,dx,dy,dz`.
 - `motor-combate.js`: `inicia(est, trazado)` (new race), `combate`,
-  `guarda(est)` (checkpoint: the fallen stay fallen), `revive(est)`. Leaves
-  `malos[] {tipo,x,y,z,giro,vivo,ve,ap(0–1),estado}`, `balas[] {x,y,z,vx,vy,vz,
-  mia}`, `tajoN`, `poder (0–1)`.
-
+  `guarda(est)` (checkpoint: the fallen stay fallen), `revive(est)`; numbers in
+  `C`. Leaves `malos[] {tipo,x,y,z,giro,fx,fz,vivo,ve,ap (0–1, how close the
+  attack is),estado,t}`, `balas[] {x,y,z,vx,vy,vz,mia}`, `tajoN`, `poder (0–1)`,
+  `culpable` (index of who hit you), `tiro` (where that bullet came from).
+  - `vigia` shoots, rifle butt up close; `escudo` blocks the front (slide, side,
+    above; a returned bullet opens it 0.8 s); `mastin` chases on its own
+    platform, crouches, leaps. At most two attack at once, never within 0.25 s
+    of each other nor in the first 0.8 s after birth.
+  - **Mashing must not win**: the blade cuts for 0.10 s; a bullet returns only
+    if the click was ≤ 0.12 s before, is just deflected up to 0.20 s, and a
+    slash that hits nothing closes returning for 0.25 s. A test checks it.
+  - Its other events: `despierta(i), gatillo(i)` (0.25 s before the shot),
+    `golpea(i), desvia(x,y,z), abre(i,x,y,z), despena(i)`. `avisa` types:
+    `vigia, culatazo, escudo, mastin`. `corta(i, n)`: n is `tajoN`, −1 a
+    returned bullet, −2 the Estocada.
 ## Level (`J/niveles/<id>.trazado.js`, CommonJS, line in `indice.js`)
 
 `{id, nombre, cajas:[[x0,y0,z0,x1,y1,z1,{muro,papel}?]], malos:[{tipo,x,y,z,
-giro}], inicio:{x,y,z,giro}, puntos:[{x,y,z,r,giro}], meta:{x0..z1, limpia?},
+giro}], inicio:{x,y,z,giro}, puntos:[{x,y,z,r,giro,zona?,fondo?}], meta:{x0..z1, limpia?},
 fondo, medallas:[oro,plata,bronce]}`. `papel`: `pantalla | fachada | ducto |
 piso`. `meta.limpia` asks for every enemy down. `oculto: true` = not offered in
 the menu (`prueba`). Seconds in `medallas`. Checkpoints only advance and need
-feet on the ground. **Ciudad dresses it without moving a box.**
+feet on the ground, inside `zona` (`{x0..z1}`) or, without it, within `r`; a
+checkpoint's `fondo` replaces the level's deadly height while it is the last
+one. A box may carry `sube: v` (fan that throws you up). **Ciudad dresses it without moving a box.**
 
 ## Screen (`S/main.js` calls everyone)
 
 - Each module: `crea(ctx)` → any of `listo` (promise), `reinicia(est)`,
   `evento(ev, est)`, `cuadro(est, dt, a)`, `calidad(c)`, `ajusta(ajustes)`,
-  `calienta(si)`, `suelta()` (dispose). They **only read** `est`.
+  `cambia(estado)`, `calienta(si)`, `suelta()` (dispose). They **only read** `est`.
+- States: `carga | portada | juega | pausa | fin`. `cuadro` is called in all of
+  them (the city keeps raining behind the menu); the engine only steps in
+  `juega`. `cambia(estado)` says when it changes (sound: hush the wind).
 - `a` (0–1) is the fraction between the last two steps: draw the position as
   `xa + (x − xa)·a`. `dt` is screen time in seconds; for things of the world
   multiply by the slow motion yourself (`est.lento`, `est.congela`).
@@ -100,10 +118,12 @@ feet on the ground. **Ciudad dresses it without moving a box.**
 - `salida`: `pinta(est)`, `mide(w, h)`. Pixel ratio and canvas size are set by
   main. `sonido` is created **once** with `{ajustes, url}` and survives level
   changes (`nivel(trazado)`), plus `despierta()`.
-- `menu` is created once: `muestra('carga'|'portada'|'pausa'|'fin'|'falla',
-  datos)`, `esconde()`, `carga(0–1, text)`. `marcador`: `ve(bool)`.
+- `menu` is created once: `muestra('carga'|'portada'|'pausa'|'fin'|'falla'|
+  'lista', datos)`, `esconde()`, `carga(0–1, text)`. `marcador`: `ve(bool)`.
   `carrera.crea({nivel, trazado, opciones, tranquilo})` → `reinicia(),
-  paso(entrada) → the entrada the engine must get, pausa(bool), fin(est)`.
+  paso(entrada) → the entrada the engine must get, pausa(bool), evento(ev, est),
+  fin(est)`. `lista` is «everything is loaded, click to run»: after a long load
+  the browser no longer grants the mouse; its button sends `sigue`.
 - `ctx.accion`: `juega (nivel?) | sigue | pausa | reinicia | portada | nivel
   (id) | ajuste ({k: v}) | calidad (baja|media|alta|auto)`.
 - Order: control → engine → camara → mundo → enemigos → cortes → espada →
@@ -113,3 +133,31 @@ feet on the ground. **Ciudad dresses it without moving a box.**
 - `window.__filo`: `para = true` stops the loop; `avanza(n, est => entrada)`
   runs n steps, paints once and returns `{dibujos, triangulos, programas}`.
   Use it for screenshots and for the limits: the cloud has no GPU.
+
+## Movement (`motor-movimiento.js`, `control.js`, `camara.js`)
+
+- **Only boxes with `muro: true` can be run on**, so what looks runnable is.
+  Faces under 4 m (the ends of a wall) do not count: players stuck to them.
+- The same wall again only after jumping off it and losing height; otherwise a
+  building could be climbed against its own side. Two facing walls do climb.
+- Speed above 10.5 m/s (slide, dash, wall) decays at 7 m/s² while running
+  forward: chaining moves is the reward, do not clamp it.
+- Sliding always spends itself (15.5 to 7 m/s in 1.4 s): keys turn, never
+  push, and the boost returns 0.8 s after the slide ends. A ground dash waits
+  1.1 s; walls and cuts give it back. Else holding a key beat playing well.
+- In the air, slow time starts after 0.1 s of holding dash; a tap is a dash.
+- Hitting the end of a `muro` box in the air slides you to its face (overlap
+  up to 1.2 m) keeping speed: it used to stop runs dead.
+- «Nobody gets stuck»: ledges up to 1.35 m are vaulted keeping speed, corners
+  are nudged, and with no speed under a duct you crawl. Tests cover each.
+- One air dash per flight; ground, a wall or `mov.recarga(est)` give it back.
+- `['pie', ±1]` is each footstep; `est.zanc`/`est.pie` drive the camera bob, so
+  sound and camera cannot drift apart. Also `trepa(height)` and `ventila`.
+- A box with `sube: v` is a fan that launches upwards at v m/s.
+- Phone gestures are read in `control.js` (`GESTO`): a flick is decided by
+  speed, not on release, so the jump has no lag. `ajustes.botones` adds
+  on-screen buttons. When no finger looks, the view straightens along the wall;
+  it goes through the input, so the replay records it.
+- A new level: write `ruta` (points, 4th value `salta|desliza|impulso`) and
+  `robot.js` must finish it with no deaths. Give a run-up of 10 m from a
+  checkpoint to its first jump, and `zona` = the whole roof.

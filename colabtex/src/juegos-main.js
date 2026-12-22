@@ -45,7 +45,7 @@ import { watchAuth, logout, AVISO_RECAPTCHA, evento, esCuentaNueva, conRedirecci
 import { iniciarSesion, esCancelado, resultadoLogin } from "./inicio-sesion.js";
 import * as fb from "./fb-juegos.js";
 import { escapeHtml, timeAgo, colorForUid } from "./util.js";
-import { AJ_RITMOS, JUEGOS, TR_TEXTOS, TR_LARGOS, TR_FINALES, TR_TIEMPOS, reducir, jugadasDe, acumula, cupoDe, minimoDe, TAMANOS, etiquetaTamano, meToca, progreso, CR_MALLAS, mayoriaExpulsion, MODOS_F7, MODOS_UNO, CT_EXPANSIONES, YM_VARIANTES, YM_LARGOS, YM_MAPAS, mapaYemas, varianteYemas, ganoEn, ordenaRanks, BX_VARIANTES, BX_METAS, BX_MAPAS, BX_MUTADORES, varianteBoxhead, mapaBoxhead, rondaBoxhead, HB_METAS, HB_CANCHAS, HB_TIEMPOS, equiposHaxball, GT_VARIANTES, TL_TIEMPOS, TL_RONDAS, MZ_TIEMPOS, MZ_RONDAS, MZ_FUENTES, BA_TEMAS_MODOS, BA_PROPIAS, BA_CUANTOS, BA_RONDAS, BA_TIEMPOS, BA_CIERRES, BA_JUECES, BA_LETRAS, BA_PUNTAJES, BA_CHARLAS, BA_REVISIONES, salaInactiva, ultimaActividad, INACTIVA_MS, TP_TAREAS, TP_ENFRIAS, TP_VOTACIONES, TP_VISTAS, GB_VARIANTES, GB_TIEMPOS } from "./juegos/motor.js";
+import { AJ_RITMOS, JUEGOS, TR_TEXTOS, TR_LARGOS, TR_FINALES, TR_TIEMPOS, TR_ETAPAS, reducir, jugadasDe, acumula, cupoDe, minimoDe, TAMANOS, etiquetaTamano, meToca, progreso, CR_MALLAS, mayoriaExpulsion, MODOS_F7, MODOS_UNO, CT_EXPANSIONES, YM_VARIANTES, YM_LARGOS, YM_MAPAS, mapaYemas, varianteYemas, ganoEn, ordenaRanks, BX_VARIANTES, BX_METAS, BX_MAPAS, BX_MUTADORES, varianteBoxhead, mapaBoxhead, rondaBoxhead, HB_METAS, HB_CANCHAS, HB_TIEMPOS, equiposHaxball, GT_VARIANTES, TL_TIEMPOS, TL_RONDAS, MZ_TIEMPOS, MZ_RONDAS, MZ_FUENTES, BA_TEMAS_MODOS, BA_PROPIAS, BA_CUANTOS, BA_RONDAS, BA_TIEMPOS, BA_CIERRES, BA_JUECES, BA_LETRAS, BA_PUNTAJES, BA_MEJOR, BA_CHARLAS, BA_REVISIONES, salaInactiva, ultimaActividad, INACTIVA_MS, TP_TAREAS, TP_ENFRIAS, TP_VOTACIONES, TP_VISTAS, GB_VARIANTES, GB_TIEMPOS, GB_VUELTAS } from "./juegos/motor.js";
 import { crearEscondite } from "./juegos/escondite.js";
 import { crearCartas } from "./juegos/cartas.js";
 import { crearCuadritos } from "./juegos/cuadritos.js";
@@ -74,7 +74,6 @@ import { crearTyperace } from "./juegos/typerace.js";
 import { crearBasta } from "./juegos/basta.js";
 import { crearTopo } from "./juegos/topo.js";
 import { crearGarabato } from "./juegos/garabato.js";
-import { memeHtml } from "./juegos/memazo-plantillas.js";
 import { crearHaxball } from "./juegos/haxball.js";
 import { crearAjuste } from "./juegos/ajuste-pantalla.js";
 import { crearBt3, crearBt3Solo, alPedirSalaBt3 } from "./juegos/bt3.js";
@@ -86,7 +85,8 @@ import { fotoRock, pideFotosRock } from "./juegos/rock-fotos.js";
 import { crearHeroSala } from "./juegos/hero-sala.js";
 import { crearClue } from "./juegos/clue.js";
 import { abreReglas, tieneReglas } from "./juegos/reglas.js";
-import { portadaSolo } from "./juegos/portadas-solo.js";
+import { fotoPortada, fotoBanner } from "./juegos/portadas-3d.js";
+import { animaPortadas, repasaVideos } from "./juegos/portadas-video.js";
 import { crearRanks, categoriaVigente } from "./juegos/ranks.js";
 import { LOGROS, detecta, deFila, deMarca, SOLO_PREFIJO } from "./juegos/logros.js";
 import { podioSolo, miMarcaSolo, miFilaMulti } from "./juegos/ficha-datos.js";
@@ -135,9 +135,9 @@ import { SOLOS, entradasSalon, nuevos, diasDesde, modoSalon, esClaveInvitado, UI
 const PROBAR_OBRA = /[?&]salasObra=0(&|$)/.test(location.search);
 const salaEnObra = k => (!PROBAR_OBRA && SALAS_EN_OBRA[k]) || null;
 import { indiceBusqueda, buscaJuegos } from "./juegos/buscador.js";
-import { escenaNovedad } from "./juegos/novedades-arte.js";
 import { montaHalloween, halloweenHtml } from "./juegos/halloween.js";
 import { montaNavidad, navidadHtml } from "./juegos/navidad.js";
+import { montaPaisaje, luzDeBase, saludoDe } from "./juegos/paisaje-salon.js";
 /* Solo en ESTA PC, para probar un juego de punta a punta: el arnés local de Mario Kart (juegos/mkw/herramientas/
    experiencia.mjs, el jugar.bat del proyecto) pone window.__JG_SOLO = ["mkw"] y el catálogo muestra solo ese juego
    (su sala y su «un jugador»). En el sitio publicado no existe: se ven todos. */
@@ -158,7 +158,7 @@ const FABRICAS = {
 const ICONO = { basta: "✋", orbita: "✦", escondite: "🔍", cartas: "🔥", cuadritos: "▦", reversi: "⚫", worms: "💥", cadena: "⚛", flip7: "🃏", cacho: "🎲", uno: "🟥", catan: "⬢", presidente: "👑", spicy: "🌶", tetris: "▤", yemas: "🥚", clue: "🕵️", ajedrez: "♞", pokemon: "◓", boxhead: "▣", gato: "#", tulones: "🩲", hero: "🎸", haxball: "⚽", bt3: "🐉", memazo: "🖼️", mkw: "🏁", pool: "🎱", typerace: "⌨" , topo: "🕳️", garabato: "✏️" };
 /* Los clubes de un jugador, con sus claves de la clasificación y los
    mismos signos que llevan en su tarjeta del vestíbulo. */
-const ICONO_TODOS = { ...ICONO, mascotas: "🐣", prokingdoms: "👑", general: "★", minas: "✦", snake: "ϟ", tetrisclub: "▤", sortem: "↔", bbtan: "●", sopa: "🔤", electro: "⚡", integral: "∫", frontera: "🏰", sudoku: "🔢", fanal: "🪔", atasco: "🚗", aleteo: "🐦", dosmil: "🟨", trigon: "🔺", typeraceclub: "⌨️", boxheadclub: "🧟", ajedrezclub: "♞", protiles: "🎹", pokelike: "◓", metrorush: "🚇", tulones: "🩲", hero: "🎸", prodefender: "🛡️", propac: "🟡", yzombis: "🧟" };
+const ICONO_TODOS = { ...ICONO, mascotas: "🐣", prokingdoms: "👑", general: "★", minas: "✦", snake: "ϟ", snaketd: "◆", tetrisclub: "▤", sortem: "↔", bbtan: "●", sopa: "🔤", electro: "⚡", integral: "∫", frontera: "🏰", sudoku: "🔢", fanal: "🪔", atasco: "🚗", aleteo: "🐦", dosmil: "🟨", trigon: "🔺", typeraceclub: "⌨️", boxheadclub: "🧟", ajedrezclub: "♞", protiles: "🎹", pokelike: "◓", metrorush: "🚇", tulones: "🩲", hero: "🎸", prodefender: "🛡️", propac: "🟡", yzombis: "🧟" };
 
 /* Lo que puede elegir quien abre la sala, por juego. Vive aquí y no en
    `motor.js` porque son controles y no reglas: el motor ya recorta lo
@@ -174,11 +174,12 @@ const cupoMin = k => Math.max(2, JUEGOS[k].minimo);
 const cupos = k => Array.from({ length: JUEGOS[k].cupo - cupoMin(k) + 1 },
   (_, i) => ({ v: cupoMin(k) + i, t: cupoMin(k) + i + " jugadores" }));
 
-/* Cada opción: `{clave, etiqueta, por, valores:[{v, t, c?, si?}], si?, avanzada?, ayuda?, oculta?}`.
+/* Cada opción: `{clave, etiqueta, por, valores:[{v, t, c?, si?}], si?, avanzada?, ayuda?, oculta?, enRapidas?}`.
    El salón (`salon.js`, «las opciones de la sala») elige el control: `c`
    es el texto corto de su botón y `t` el largo (título, Discord); `si(ops)`
    esconde la opción —o un valor— cuando no afecta a lo ya elegido;
-   `avanzada` la pliega en «Más ajustes». */
+   `avanzada` la pliega en «Más ajustes»; `enRapidas` no la pinta, porque
+   las rápidas ya son esa misma lista (sigue siendo una opción de la sala). */
 const OPCIONES = {
   /* En el ajedrez lo único que se elige es el color de quien abre; «al
      azar» lo decide la semilla de la sala, que nadie controla. */
@@ -325,18 +326,20 @@ const OPCIONES = {
     { clave: "guia", etiqueta: "Línea guía", valores: [{ v: 1, t: "Con línea guía", c: "Con línea" }, { v: 0, t: "Sin línea guía", c: "Sin línea" }] },
     { clave: "pareja", etiqueta: "Mi compañero", si: o => Number(o.cupo) === 4, valores: [{ v: 1, t: "El primero que entre", c: "El 1.º" }, { v: 2, t: "El segundo que entre", c: "El 2.º" }, { v: 3, t: "El tercero que entre", c: "El 3.º" }] }
   ],
-  /* Type Race: lo mismo que se elige en la práctica, más cómo se acaba.
-     Ninguna clave es `modo`. El libre siempre va con reloj
+  /* Type Race: una carrera única o una copa por etapas, y con qué texto.
+     Ninguna clave es `modo`. El contrarreloj (largo 0) siempre va con reloj
      (`ajustesTyperace`), y el tiempo solo cuenta con reloj. */
   typerace: [
     { clave: "cupo", etiqueta: "Corredores", por: 4, valores: cupos("typerace") },
+    { clave: "etapas", etiqueta: "Copa", por: 3, valores: TR_ETAPAS.map(v => ({ v, t: v === 1 ? "Una sola carrera" : `Copa de ${v} etapas`, c: v === 1 ? "1 carrera" : v + " etapas" })) },
     { clave: "idioma", etiqueta: "Idioma", por: "es", valores: [{ v: "es", t: "Español" }, { v: "en", t: "English" }] },
     { clave: "acentos", etiqueta: "Tildes", por: 1, si: o => o.idioma === "es", valores: [{ v: 1, t: "Con tildes" }, { v: 0, t: "Sin tildes" }] },
-    { clave: "texto", etiqueta: "Texto", por: "palabras", valores: Object.keys(TR_TEXTOS).map(v => ({ v, t: TR_TEXTOS[v], c: { palabras: "Palabras", frases: "Frases", cuentos: "Cuentos" }[v] })) },
-    { clave: "largo", etiqueta: "Largo", por: 50, valores: TR_LARGOS.map(v => ({ v, t: v ? v + " palabras" : "Libre (hasta el tiempo)", c: v ? String(v) : "Libre" })) },
-    { clave: "final", etiqueta: "Final", por: "todos", si: o => Number(o.largo) !== 0,
-      valores: Object.keys(TR_FINALES).map(v => ({ v, t: TR_FINALES[v], c: { todos: "Todos llegan", primero: "Al primero", tiempo: "Con tiempo" }[v] })) },
-    { clave: "tiempo", etiqueta: "Límite de tiempo", por: 120, si: o => o.final === "tiempo" || Number(o.largo) === 0,
+    { clave: "texto", etiqueta: "Texto", por: "palabras", valores: Object.keys(TR_TEXTOS).map(v => ({ v, t: TR_TEXTOS[v], c: { palabras: "Palabras", postales: "Postales", frases: "Refranes", cuentos: "Cuentos" }[v] })) },
+    { clave: "largo", etiqueta: "Largo", por: 25, valores: TR_LARGOS.map(v => ({ v, t: v ? v + " palabras" : "Contrarreloj (texto sin fin)", c: v ? String(v) : "Reloj" })) },
+    { clave: "turbos", etiqueta: "Turbos", por: 1, valores: [{ v: 1, t: "Con turbos" }, { v: 0, t: "Sin turbos (solo velocidad)", c: "Sin turbos" }] },
+    { clave: "final", etiqueta: "Final", por: "margen", si: o => Number(o.largo) !== 0,
+      valores: Object.keys(TR_FINALES).map(v => ({ v, t: TR_FINALES[v], c: { margen: "30 s más", todos: "Todos llegan", primero: "Al primero", tiempo: "Con tiempo" }[v] })) },
+    { clave: "tiempo", etiqueta: "Límite de tiempo", por: 60, si: o => o.final === "tiempo" || Number(o.largo) === 0,
       valores: TR_TIEMPOS.map(v => ({ v, t: v < 60 ? v + " s" : v / 60 + " min" })) }
   ],
   /* Basta: muchas perillas a propósito (la dueña: «hartas configuraciones»),
@@ -359,28 +362,33 @@ const OPCIONES = {
       ayuda: o => Number(o.revision) === 0 ? "Los temas se revisan de a uno y se pasa al siguiente cuando todos votan." : "Los temas se revisan de a uno: se pasa al siguiente cuando todos votan o se acaba el tiempo.",
       valores: BA_REVISIONES.map(v => ({ v, t: v ? v + " s por tema" : "Sin límite (hasta que todos voten)", c: v ? v + " s" : "Sin límite" })) },
     { clave: "juez", etiqueta: "Quién revisa", por: "mayoria", avanzada: true, valores: Object.keys(BA_JUECES).map(v => ({ v, t: BA_JUECES[v], c: { mayoria: "La mayoría", anfitrion: "El anfitrión", libre: "Todo vale" }[v] })) },
-    { clave: "puntaje", etiqueta: "Puntaje", por: "clasico", avanzada: true, valores: Object.keys(BA_PUNTAJES).map(v => ({ v, t: BA_PUNTAJES[v], c: { clasico: "Clásico 20·10·5", simple: "Simple 10·5" }[v] })) },
+    { clave: "puntaje", etiqueta: "Puntaje", por: "clasico", avanzada: true, ayuda: o => o.puntaje === "proporcional" ? "Todas parten con ✓ de todos; quien no está de acuerdo quita el suyo. Vale 10 × la parte de ✓ (4 de 5 = 8), 5 × si es repetida y 20 × si nadie más contestó." : "",
+      valores: Object.keys(BA_PUNTAJES).map(v => ({ v, t: BA_PUNTAJES[v], c: { clasico: "Clásico 20·10·5", simple: "Simple 10·5", proporcional: "Por votos ✓" }[v], si: v === "proporcional" ? (o => o.juez !== "libre") : undefined })) },
+    { clave: "mejor", etiqueta: "Voto a la mejor respuesta", por: "no", avanzada: true, ayuda: o => o.mejor === "si" ? "Al revisar, cada uno da una ⭐ a la mejor respuesta de la ronda (no la propia): suma 1 punto." : "",
+      valores: Object.keys(BA_MEJOR).map(v => ({ v, t: BA_MEJOR[v], c: { no: "No", si: "Sí ⭐" }[v] })) },
     { clave: "letras", etiqueta: "Letras", por: "faciles", avanzada: true, ayuda: o => o.letras === "faciles" ? "Sin K, Ñ, Q, W, X, Y ni Z." : "Todo el abecedario menos la Ñ.",
       valores: Object.keys(BA_LETRAS).map(v => ({ v, t: BA_LETRAS[v], c: { faciles: "Sin las difíciles", todas: "Todas" }[v] })) },
     { clave: "charla", etiqueta: "Charla al final", por: 120, avanzada: true, valores: BA_CHARLAS.map(v => ({ v, t: v < 60 ? v + " s" : v / 60 + " min para leer y comentar", c: v / 60 + " min" })) }
   ],
   /* El Topo: cuántos topos (dos solo cuentan con siete o más: `toposTp`)
-     y cuántas tareas (estaciones del mapa) tiene cada técnico. */
+     y cuántas tareas (estaciones del mapa) tiene cada champi. */
   topo: [
     { clave: "cupo", etiqueta: "Jugadores", por: 6, valores: cupos("topo") },
     { clave: "topos", etiqueta: "Topos", por: 1, valores: [{ v: 1, t: "Un topo", c: "Uno" }, { v: 2, t: "Dos topos (con 7 o más)", c: "Dos", si: o => Number(o.cupo) >= 7 }] },
-    { clave: "tareas", etiqueta: "Tareas por técnico", por: 6, valores: TP_TAREAS.map(v => ({ v, t: v + " tareas" + (v === 4 ? " (corta)" : v === 8 ? " (larga)" : ""), c: String(v) })) },
+    { clave: "tareas", etiqueta: "Tareas por champi", por: 6, valores: TP_TAREAS.map(v => ({ v, t: v + " tareas" + (v === 4 ? " (corta)" : v === 8 ? " (larga)" : ""), c: String(v) })) },
     { clave: "enfria", etiqueta: "Espera entre ataques", por: 22, avanzada: true, valores: TP_ENFRIAS.map(v => ({ v, t: v + " s entre ataques del topo", c: v + " s" })) },
     { clave: "votacion", etiqueta: "Tiempo para votar", por: 60, avanzada: true, valores: TP_VOTACIONES.map(v => ({ v, t: v + " s de votación (tras 15 s de charla)", c: v + " s" })) },
     { clave: "confirmar", etiqueta: "Confirmar expulsiones", por: 1, avanzada: true, valores: [{ v: 1, t: "Se dice si el expulsado era topo", c: "Sí" }, { v: 0, t: "No se dice hasta el final", c: "No" }] },
-    { clave: "vista", etiqueta: "Vista de los técnicos", por: "normal", avanzada: true, valores: TP_VISTAS.map(v => ({ v, t: { corta: "Corta: la linterna alumbra poco", normal: "Normal", larga: "Larga: se ve más lejos" }[v], c: { corta: "Corta", normal: "Normal", larga: "Larga" }[v] })) }
+    { clave: "vista", etiqueta: "Vista de los champis", por: "normal", avanzada: true, valores: TP_VISTAS.map(v => ({ v, t: { corta: "Corta: la linterna alumbra poco", normal: "Normal", larga: "Larga: se ve más lejos" }[v], c: { corta: "Corta", normal: "Normal", larga: "Larga" }[v] })) }
   ],
-  /* Teléfono Garabato: la modalidad (`variante`, no `modo`) y cuánto hay
-     para dibujar (escribir y adivinar tienen su tiempo fijo). */
+  /* Dibuja Pro: la modalidad (`variante`, no `modo`) y cuánto hay para
+     dibujar (escribir y adivinar tienen su tiempo fijo). La modalidad se
+     elige en las rápidas, que ya muestran las quince (`enRapidas`). */
   garabato: [
     { clave: "cupo", etiqueta: "Jugadores", por: 8, valores: cupos("garabato") },
-    { clave: "variante", etiqueta: "Modalidad", por: "clasico", valores: Object.keys(GB_VARIANTES).map(v => ({ v, t: GB_VARIANTES[v].ico + " " + GB_VARIANTES[v].n, c: GB_VARIANTES[v].n })) },
-    { clave: "tiempo", etiqueta: "Para dibujar", por: 90, valores: GB_TIEMPOS.map(v => ({ v, t: v < 60 ? v + " s" : v % 60 ? v + " s" : v / 60 + " min", c: v + " s" })) }
+    { clave: "variante", etiqueta: "Modalidad", por: "clasico", enRapidas: true, valores: Object.keys(GB_VARIANTES).map(v => ({ v, t: GB_VARIANTES[v].ico + " " + GB_VARIANTES[v].n, c: GB_VARIANTES[v].n })) },
+    { clave: "tiempo", etiqueta: "Para dibujar", por: 90, valores: GB_TIEMPOS.map(v => ({ v, t: v < 60 ? v + " s" : v % 60 ? v + " s" : v / 60 + " min", c: v + " s" })) },
+    { clave: "vueltas", etiqueta: "Turnos de cada uno", por: 2, si: o => o.variante === "vivo", valores: GB_VUELTAS.map(v => ({ v, t: v === 1 ? "Cada uno dibuja una vez" : `Cada uno dibuja ${v} veces`, c: String(v) })) }
   ],
   /* Memazo: de dónde salen las plantillas (`fuente`, no `modo`), cuántas
      rondas y cuánto se tiene para escribir cada meme. */
@@ -403,13 +411,15 @@ const OPCIONES = {
 const RAPIDAS = {
   basta: [
     { id: "clasico", ico: "✋", nombre: "Clásico", desc: "8 temas de siempre, 5 rondas de 2 min",
-      ops: { temas: "clasicos", cuantos: 8, rondas: 5, tiempo: 120, cierre: "basta0", revision: 30, juez: "mayoria", puntaje: "clasico", letras: "faciles", charla: 120 } },
+      ops: { temas: "clasicos", cuantos: 8, rondas: 5, tiempo: 120, cierre: "basta0", revision: 30, juez: "mayoria", puntaje: "clasico", mejor: "no", letras: "faciles", charla: 120 } },
     { id: "rapido", ico: "⚡", nombre: "Rápido", desc: "6 temas, 3 rondas de 1 min",
-      ops: { temas: "clasicos", cuantos: 6, rondas: 3, tiempo: 60, cierre: "basta0", revision: 20, juez: "mayoria", puntaje: "clasico", letras: "faciles", charla: 60 } },
+      ops: { temas: "clasicos", cuantos: 6, rondas: 3, tiempo: 60, cierre: "basta0", revision: 20, juez: "mayoria", puntaje: "clasico", mejor: "no", letras: "faciles", charla: 60 } },
     { id: "creativo", ico: "🎨", nombre: "Creativo", desc: "Cada uno propone 2 temas",
-      ops: { temas: "cada", propias: 2, rondas: 5, tiempo: 120, cierre: "basta0", revision: 30, juez: "mayoria", puntaje: "clasico", letras: "faciles", charla: 180 } },
+      ops: { temas: "cada", propias: 2, rondas: 5, tiempo: 120, cierre: "basta0", revision: 30, juez: "mayoria", puntaje: "clasico", mejor: "no", letras: "faciles", charla: 180 } },
     { id: "desafio", ico: "🔥", nombre: "Desafío", desc: "10 temas al azar, todas las letras",
-      ops: { temas: "azar", cuantos: 10, rondas: 7, tiempo: 90, cierre: "basta0", revision: 30, juez: "mayoria", puntaje: "clasico", letras: "todas", charla: 120 } }
+      ops: { temas: "azar", cuantos: 10, rondas: 7, tiempo: 90, cierre: "basta0", revision: 30, juez: "mayoria", puntaje: "clasico", mejor: "no", letras: "todas", charla: 120 } },
+    { id: "votos", ico: "⭐", nombre: "Por votos", desc: "Puntos según los ✓ y ⭐ a la mejor",
+      ops: { temas: "clasicos", cuantos: 8, rondas: 5, tiempo: 120, cierre: "basta0", revision: 45, juez: "mayoria", puntaje: "proporcional", mejor: "si", letras: "faciles", charla: 120 } }
   ],
   ajedrez: [
     { id: "bala", ico: "⚡", nombre: "Bala", desc: "1 minuto por lado", ops: { ritmo: "1+0" } },
@@ -434,12 +444,13 @@ const RAPIDAS = {
     { id: "largo", ico: "🏆", nombre: "Partidazo", desc: "A 7 goles o 10 minutos", ops: { meta: 7, tiempo: 10 } }
   ],
   typerace: [
-    { id: "sprint", ico: "⚡", nombre: "Sprint", desc: "25 palabras, gana el primero", ops: { texto: "palabras", largo: 25, final: "primero" } },
-    { id: "clasica", ico: "⌨", nombre: "Clásica", desc: "50 palabras, llegan todos", ops: { texto: "palabras", largo: 50, final: "todos" } },
-    { id: "frases", ico: "💬", nombre: "Refranes", desc: "Frases con puntuación", ops: { texto: "frases", largo: 50, final: "todos" } },
-    { id: "reloj", ico: "⏱", nombre: "Contrarreloj", desc: "1 minuto: quien escribe más", ops: { largo: 0, final: "tiempo", tiempo: 60 } }
+    { id: "copa", ico: "🏆", nombre: "Copa", desc: "3 etapas, puntos por puesto", ops: { etapas: 3, texto: "palabras", largo: 25, turbos: 1, final: "margen" } },
+    { id: "unica", ico: "🏁", nombre: "Carrera única", desc: "De Arica a la Patagonia, 50 palabras", ops: { etapas: 1, texto: "palabras", largo: 50, turbos: 1, final: "margen" } },
+    { id: "travesia", ico: "🗻", nombre: "Gran travesía", desc: "5 etapas con postales de Chile", ops: { etapas: 5, texto: "postales", largo: 50, turbos: 1, final: "margen" } },
+    { id: "reloj", ico: "⏱", nombre: "Contrarreloj", desc: "3 etapas de 1 minuto", ops: { etapas: 3, texto: "palabras", largo: 0, turbos: 1, final: "tiempo", tiempo: 60 } },
+    { id: "pura", ico: "⌨", nombre: "Pura velocidad", desc: "50 palabras, sin turbos", ops: { etapas: 1, texto: "palabras", largo: 50, turbos: 0, final: "todos" } }
   ],
-  /* Teléfono Garabato: una rápida por modalidad, que es lo que la gente
+  /* Dibuja Pro: una rápida por modalidad, que es lo que la gente
      viene a elegir (el tiempo para dibujar queda en las opciones). */
   garabato: Object.keys(GB_VARIANTES).map(v => ({ id: v, ico: GB_VARIANTES[v].ico, nombre: GB_VARIANTES[v].n, desc: GB_VARIANTES[v].r, ops: { variante: v } })),
   memazo: [
@@ -466,8 +477,8 @@ const RAPIDAS = {
      en ninguna: solo valen con siete o más, y con menos `sana` las
      devolvería a uno y la rápida no saldría marcada nunca. */
   topo: [
-    { id: "rapida", ico: "⚡", nombre: "Rápida", desc: "4 tareas por técnico", ops: { tareas: 4 } },
-    { id: "normal", ico: "🔧", nombre: "Normal", desc: "6 tareas por técnico", ops: { tareas: 6 } },
+    { id: "rapida", ico: "⚡", nombre: "Rápida", desc: "4 tareas por champi", ops: { tareas: 4 } },
+    { id: "normal", ico: "🍄", nombre: "Normal", desc: "6 tareas por champi", ops: { tareas: 6 } },
     { id: "larga", ico: "🕵️", nombre: "Larga", desc: "8 tareas: más tiempo al topo", ops: { tareas: 8 } }
   ],
   flip7: [
@@ -535,7 +546,7 @@ function leePopular() {
 }
 /* Los de un jugador, con su clave de popularidad. Cuentan como juegos en
    la marquesina: el «18» fijo de antes se quedó atrás con cada club. */
-const CLUBES = ["club-minas", "club-snake", "club-tetris", "club-sortem", "club-bbtan", "club-sopa", "club-electro", "club-integral", "club-frontera", "club-sudoku", "club-fanal", "club-atasco", "club-aleteo", "club-dosmil", "club-trigon", "club-typerace", "club-protiles", "club-pokelike", "club-metrorush", "club-tulones", "club-hero", "club-prodefender", "club-propac", "club-boxhead", "club-ajedrez"];
+const CLUBES = ["club-minas", "club-snake", "club-snaketd", "club-tetris", "club-sortem", "club-bbtan", "club-sopa", "club-electro", "club-integral", "club-frontera", "club-sudoku", "club-fanal", "club-atasco", "club-aleteo", "club-dosmil", "club-trigon", "club-typerace", "club-protiles", "club-pokelike", "club-metrorush", "club-tulones", "club-hero", "club-prodefender", "club-propac", "club-boxhead", "club-ajedrez"];
 function ordenPopular(claves) {
   const n = state.popular, pos = Object.fromEntries(claves.map((k, i) => [k, i]));
   return claves.slice().sort((a, b) => (n[b] || 0) - (n[a] || 0) || pos[a] - pos[b]);
@@ -1551,7 +1562,7 @@ function abreBienvenida() {
   const tarjetas = DESTACADOS_INVITADO.map(id => {
     const e = SOLOS.find(x => x.id === id);
     return e ? `<a class="jg-bv-juego" href="${e.ruta}" data-bv-juego style="--c:${COLOR_SOLO[id] || "#f6bc64"}">
-      <span class="jg-bv-portada" aria-hidden="true">${portadaSolo(id)}<i class="jg-bv-play">${PLAY}</i></span>
+      <span class="jg-bv-portada" aria-hidden="true">${fotoPortada(id, { ya: true })}<i class="jg-bv-play">${PLAY}</i></span>
       <b>${escapeHtml(e.nombre)}</b><small>${escapeHtml(e.genero)}</small></a>` : "";
   }).join("");
   const libres = SOLOS.filter(x => !bloqueado(Object.assign({ modo: x.tipo === "bots" ? "bots" : "solo" }, x), true)).length;
@@ -2146,7 +2157,7 @@ function celebra(juego, id) {
    barra de direcciones. */
 function leerRuta() {
   const h = (location.hash || "").replace(/^#/, "");
-  if (/^solo\/(minas|snake|tetris|sortem|bbtan|sopa|electro|integral|frontera|sudoku|fanal|atasco|aleteo|dosmil|trigon|typerace|protiles|metrorush|tulones|pokelike|hero|prodefender|propac|boxhead|ajedrez|bt3|mkw)$/.test(h)) return { vista: "solo-" + h.slice(5), pid: "" };
+  if (/^solo\/(minas|snake|snaketd|tetris|sortem|bbtan|sopa|electro|integral|frontera|sudoku|fanal|atasco|aleteo|dosmil|trigon|typerace|protiles|metrorush|tulones|pokelike|hero|prodefender|propac|boxhead|ajedrez|bt3|mkw)$/.test(h)) return { vista: "solo-" + h.slice(5), pid: "" };
   if (h === "ranks") return { vista: "ranks", pid: "" };
   if (h === "logros") return { vista: "logros", pid: "" };
   if (h === "monedas") return { vista: "monedas", pid: "" };
@@ -3030,7 +3041,7 @@ function armazon() {
     logrosVista = crearLogros({ uid: state.user.uid, watchLogros: fb.watchLogros, perfil: perfilDe, icono: ICONO_TODOS,
       orden: () => ordenPopular([...Object.keys(JUEGOS), ...CLUBES]).filter(k => k !== "bt3" || bt3Visible()),
       ocultos: () => bt3Visible() ? [] : ["bt3", "mkw"]
-        .map(k => ({ "club-minas": "minas", "club-snake": "snake", "club-tetris": "tetrisclub", "club-sortem": "sortem", "club-bbtan": "bbtan", "club-sopa": "sopa", "club-electro": "electro", "club-integral": "integral", "club-frontera": "frontera", "club-sudoku": "sudoku", "club-fanal": "fanal", "club-atasco": "atasco", "club-aleteo": "aleteo", "club-dosmil": "dosmil", "club-trigon": "trigon", "club-typerace": "typeraceclub", "club-protiles": "protiles", "club-pokelike": "pokelike", "club-metrorush": "metrorush", "club-tulones": "tulones", "club-hero": "hero", "club-prodefender": "prodefender", "club-propac": "propac", "club-boxhead": "boxheadclub", "club-ajedrez": "ajedrezclub" })[k] || k) });
+        .map(k => ({ "club-minas": "minas", "club-snake": "snake", "club-snaketd": "snaketd", "club-tetris": "tetrisclub", "club-sortem": "sortem", "club-bbtan": "bbtan", "club-sopa": "sopa", "club-electro": "electro", "club-integral": "integral", "club-frontera": "frontera", "club-sudoku": "sudoku", "club-fanal": "fanal", "club-atasco": "atasco", "club-aleteo": "aleteo", "club-dosmil": "dosmil", "club-trigon": "trigon", "club-typerace": "typeraceclub", "club-protiles": "protiles", "club-pokelike": "pokelike", "club-metrorush": "metrorush", "club-tulones": "tulones", "club-hero": "hero", "club-prodefender": "prodefender", "club-propac": "propac", "club-boxhead": "boxheadclub", "club-ajedrez": "ajedrezclub" })[k] || k) });
     logrosVista.montar(h);
     return;
   }
@@ -3202,9 +3213,10 @@ function armazon() {
     return;
   }
   /* El salón, de arriba abajo y pensado primero para el móvil:
-       1. las novedades, un banner que pasa solo y que ningún modo esconde;
-       2. el saludo y la barra de modo (Todos · 1 jugador · Multijugador),
-          que se queda pegada arriba al hacer scroll;
+       1. el saludo según la hora y las novedades, un banner que pasa solo y
+          que ningún modo esconde; debajo, la temporada si la hay;
+       2. la barra de modo (Todos · 1 jugador · Multijugador), que se queda
+          pegada arriba al hacer scroll;
        3. el aviso del invitado, si lo es;
        4. «Para jugar solo», un carrusel justo a la entrada: antes estaban
           al final del catálogo y nadie los veía;
@@ -3230,15 +3242,15 @@ function armazon() {
   const nomInv = inv ? nombreInvitado() : "";
   h.innerHTML = `
     <div class="jg-sal${inv ? " jg-sal-inv" : ""}" id="vesSalon" data-modo="${modoVes}">
-      ${novedadesHtml()}
       <header class="jg-sal-intro">
-        <span class="jg-eyebrow">LABORATORIO · SALÓN DE JUEGOS</span>
-        <h1>¿A qué jugamos${nombre ? `, <span translate="no">${escapeHtml(nombre)}</span>` : inv ? `<span data-con-nombre-inv${nomInv ? "" : " hidden"}>, <span data-nombre-inv translate="no">${escapeHtml(nomInv)}</span></span>` : ""}?</h1>
-        <p>Juegos para ti solo, sin esperar a nadie, y juegos para jugar con otros en línea.</p>
+        <h1><span>${saludoDe(new Date().getHours())}</span>${nombre ? `, <span translate="no">${escapeHtml(nombre)}</span>` : inv ? `<span data-con-nombre-inv${nomInv ? "" : " hidden"}>, <span data-nombre-inv translate="no">${escapeHtml(nomInv)}</span></span>` : ""}. <span class="jg-sal-preg">¿A qué jugamos?</span></h1>
+      </header>
+      ${novedadesHtml()}
+      <div class="jg-sal-temporada">
         ${halloweenHtml()}
         ${tiraTiendaHtml(Object.assign({}, yoTienda() || {}))}
         ${navidadJunta()}
-      </header>
+      </div>
       <nav class="jg-modos" aria-label="Qué juegos mostrar">
         <div class="jg-modos-sel" role="group" aria-label="Modo de juego">
           <button type="button" data-modo-ves="todos">Todos <b id="vesNTodos"></b></button>
@@ -3362,27 +3374,56 @@ const NOVEDADES = [
     gancho: "Tu año, contado como una historia", datos: [["🎮", "tu juego del año"], ["🏆", "tus récords"], ["♪", "con música"]],
     lema: "Las partidas que jugaste, tu juego del año, tu mejor marca, tus logros, tus monedas y tu personalidad gamer, en un resumen animado con música. Al final te llevas una imagen para compartir. Hasta el 31 de enero.",
     ruta: "#anio", boton: "Ver mi año", cuenta: true },
+  { id: "casino", color: "#e8b65a", alta: "2026-12-22", titulo: "El Casino, de gala",
+    gancho: "Seis mesas en 3D y un pingüino de smoking", datos: [["6", "mesas en 3D"], ["🎩", "crupier de la casa"], ["⛶", "pantalla completa"]],
+    lema: "Rehicimos el Casino entero: un salón de noche con seis mesas que giran, una ruleta de madera con su bola de verdad, un avión que cruza las nubes, naipes nuevos que se reparten sobre el paño y premios que se celebran como corresponde. Los premios y las apuestas son los de siempre. Si tu equipo va justo, elige gráficos «Simple».",
+    ruta: "#casino", boton: "Entrar", cuenta: true },
+  { id: "snaketd", color: "#35b6ff", alta: "2026-12-22", titulo: "Snake Club 3D",
+    gancho: "La culebrita ahora salta", datos: [["2", "modos"], ["3", "islas"], ["6", "rarezas"]],
+    lema: "El snake de siempre, en islas flotantes en 3D: salta por encima de tu propio cuerpo, pasa por debajo del arco, rebota en trampolines y cruza portales. En Locura, cada cuatro frutas pasa algo raro: gravedad lunar, meteoros, terremotos, una serpiente rival… Con una tabla para cada modo e isla.",
+    ruta: "#solo/snaketd", boton: "Jugar", reglas: ["snaketd"], modo: "solo" },
+  { id: "mundosvivos", color: "#d8324a", alta: "2026-12-22", titulo: "PRO DEFENDER: los Mundos Vivos",
+    gancho: "Un mundo nuevo cada martes", datos: [["5", "mundos que se tocan"], ["🚂", "Expreso de Navidad, abierto"], ["100", "rondas cada uno"]],
+    lema: "Mapas que se mueven y que se tocan. El primero ya está abierto: en el Expreso de Navidad un tren cruza el camino (tócalo y pita), caen regalos en paracaídas y te espera un jefe de tres formas. Después, uno cada martes: Ciudad Neón, Reino de Caramelo, las Cuatro Estaciones y El Cartucho Perdido, cada uno con su música, su héroe y su defensa nueva. Basta con haber llegado a la ronda 50 del Prado.",
+    ruta: "#solo/prodefender", boton: "Jugar", reglas: ["prodefender"], modo: "solo" },
+  { id: "typerace", color: "#1f9d62", alta: "2026-12-22", titulo: "Type Race, de cero",
+    gancho: "Teclas con ruedas, de Arica a Magallanes", datos: [["1–10", "corredores"], ["🏆", "copas con podio"], ["15", "paradas del Viaje"]],
+    lema: "Rehicimos Type Race entero: escribes y tu tecla con ruedas avanza por Chile. Ves tu puesto en vivo, sabes a quién pasaste y quién te pasó, y las palabras turbo ayudan más a quien va más atrás. Con amigos se corren copas de 3 o 5 etapas, con puntos por puesto y podio. Y si juegas solo está el Viaje: quince paradas contra animales de acá, con estrellas por llegar primero.",
+    ficha: "typerace", juego: "typerace", boton: "Jugar", reglas: ["typerace"],
+    modo: "multi", jugadores: "1–10 jugadores", cuenta: true },
+  { id: "prokingdoms", color: "#2fb6c4", alta: "2026-12-22", titulo: "Pro Kingdoms · Mareas Profundas",
+    gancho: "El archipiélago creció", datos: [["7", "islas por poblar"], ["12", "reliquias hundidas"], ["Era VII", "y un jefe nuevo"]],
+    lema: "Explora el mar sector por sector con tu Carabela, bucea en barcos hundidos, asalta guaridas de piratas y conquista la Isla Calavera. Cada isla tiene ahora su propio edificio y crece hasta ser una ciudad portuaria. Manda mercantes a puertos lejanos, mejora tu Almirantazgo y desafía al Rey Ahogado.",
+    ruta: "#prokingdoms", boton: "Zarpar", modo: "solo", cuenta: true },
   { id: "electro", color: "#ffb020", alta: "2026-12-22", titulo: "Electrodle, renovado",
     gancho: "El diario eléctrico, con mucho más para adivinar", datos: [["83", "componentes"], ["84", "fórmulas"], ["65", "grupos de Conexiones"]],
     lema: "Electrodle se renovó: el doble de componentes, fórmulas y símbolos, una Conexiones distinta cada día con 65 grupos y fichas trampa (¿Volta o Voltio?), y circuitos nuevos que también preguntan la potencia. Tu racha y tus puntos siguen intactos.",
     ruta: "#solo/electro", boton: "Jugar", reglas: ["electro"], modo: "solo" },
+  { id: "tetris", color: "#2fd3e8", alta: "2026-12-22", titulo: "Tetris Club, a tu medida",
+    gancho: "Acomoda la pantalla como te guste", datos: [["🎛", "mueve cada bloque"], ["↔", "cambia su tamaño"], ["5", "puntos de partida"]],
+    lema: "Ahora la pantalla de Tetris Club la armas tú: arrastra el pozo, las piezas que vienen, la guardada, los datos y los rivales, agrándalos o escóndelos. Se guarda en tu computador y se adapta sola a la ventana y a la pantalla completa. Y si no quieres tocar nada, el juego ahora aprovecha mejor tu monitor.",
+    ruta: "#solo/tetris", boton: "Jugar", reglas: ["tetrisclub"], modo: "solo" },
+  { id: "protiles", color: "#ff5a36", alta: "2026-12-22", titulo: "PRO TILES: 5 niveles nuevos",
+    gancho: "Ahora la música eres tú", datos: [["5", "niveles nuevos"], ["2", "dedos: fichas dobles"], ["13", "canciones sin final"]],
+    lema: "Afro house sobre el mar, folclor electrónico en el altiplano, phonk en la autopista, un arcade de 8 bits y drum and bass en caída libre. Cada nivel trae su propia música, su instrumento y un escenario que se mueve con la canción, y tú tocas la melodía que le falta. Con fichas dobles y un top para cada uno.",
+    ruta: "#solo/protiles", boton: "Jugar", reglas: ["protiles"], modo: "solo" },
+  { id: "garabato", color: "#ff4d6d", alta: "2026-12-22", titulo: "Dibuja Pro",
+    gancho: "El Teléfono Garabato, hecho de nuevo", datos: [["15", "modalidades"], ["📡", "dibujo en vivo"], ["3–12", "jugadores"]],
+    lema: "El Teléfono Garabato ahora es Dibuja Pro. Estrena el modo En vivo: uno dibuja una palabra y los demás la adivinan mientras aparece. Hay retratos, espejo, una sola línea y tres colores al azar; un taller con pluma, crayón, aerosol, neón y figuras; y al final tu cuaderno se comparte como una animación.",
+    ficha: "garabato", juego: "garabato", boton: "Jugar", reglas: ["garabato"],
+    modo: "multi", jugadores: "3–12 jugadores", cuenta: true },
   { id: "lienzo", color: "#ff4f8b", alta: "2026-12-15", titulo: "Lienzo",
     gancho: "Un lienzo para todo el salón", datos: [["500×500", "píxeles"], ["5", "por minuto"], ["48", "colores"]],
     lema: "Un lienzo gigante que pintamos entre todos, píxel a píxel: cada uno pone 5 por minuto. Dibuja algo tuyo, ponte de acuerdo con otros para un mural o defiende tu rincón. Toca cualquier píxel para ver quién lo pintó, y míralo crecer en vivo desde el salón.",
     ruta: "#lienzo", boton: "Pintar", juego: "lienzo", modo: "multi", jugadores: "Todo el salón", cuenta: true },
-  { id: "garabato", color: "#ff5d8f", alta: "2026-12-15", titulo: "Teléfono Garabato",
-    gancho: "Escribe, dibuja, adivina… y mira cómo se descompone", datos: [["3–12", "jugadores"], ["10", "modalidades"], ["❤", "al mejor garabato"]],
-    lema: "El teléfono descompuesto con dibujos: escribe una frase, dibuja la que te llega y adivina el garabato del otro. Al final se abren los cuadernos y se ve cómo «un gato astronauta» terminó siendo otra cosa. Diez modalidades: a ciegas, de memoria, entre todos, animación, cuento encadenado, obra maestra y más.",
-    ficha: "garabato", juego: "garabato", boton: "Jugar", reglas: ["garabato"],
-    modo: "multi", jugadores: "3–12 jugadores", cuenta: true },
-  { id: "topo", color: "#ffc861", alta: "2026-12-15", titulo: "El Topo, renovado",
-    gancho: "Una planta minera nueva, y uno de ustedes es el topo", datos: [["4–10", "jugadores"], ["10", "minijuegos"], ["4", "sabotajes"]],
-    lema: "El Topo se rehízo entero: una planta bajo tierra más grande, con salas que se reconocen al primer vistazo, mineros animados que caminan, pican y caen, diez minijuegos, derrumbes y radio cortada para sabotear, cámaras en la Sala de Control y una reunión con los retratos de todos. Los técnicos arreglan la planta; el topo, escondido entre ellos, la hunde.",
+  { id: "topo", color: "#7cc552", alta: "2026-12-21", titulo: "El Topo: La Huerta de Abajo",
+    gancho: "Diez champis, una huerta y un topo disfrazado", datos: [["4–10", "jugadores"], ["23", "minijuegos"], ["10", "champis distintos"]],
+    lema: "El Topo ahora es una caricatura: diez champis de especies distintas cuidan una huerta bajo tierra pintada a mano, y uno de ellos es un topo metido en un disfraz. Veintitrés minijuegos nuevos (revolver la sopa, atrapar luciérnagas, despertar a la lombriz…), gestos para saludar, bailar o acusar, y escenas animadas para el reparto, los ataques y las expulsiones. Con música propia que cambia en las reuniones y los sabotajes, y sonido en cada paso. Descubran quién no es un hongo antes de que se los coma a todos.",
     ficha: "topo", juego: "topo", boton: "Jugar", reglas: ["topo"],
     modo: "multi", jugadores: "4–10 jugadores", cuenta: true },
-  { id: "basta", color: "#e8553d", alta: "2026-12-04", titulo: "Basta",
-    gancho: "Una letra, tus temas y… ¡BASTA!", datos: [["2–12", "jugadores"], ["🔥", "hot topics"], ["🎙", "chat de voz"]],
-    lema: "El Bachillerato de siempre, en línea: sale una letra y todos llenan su hoja con un nombre, un animal, un país… o los temas que proponga la sala. Quien completa todo grita ¡Basta!, después se revisan las respuestas entre todos y al final queda un rato para leerlas y reírse, con chat de voz.",
+  { id: "basta", color: "#e8553d", alta: "2026-12-22", titulo: "El nuevo Basta",
+    gancho: "Una letra, tus temas y… ¡BASTA!", datos: [["2–12", "jugadores"], ["⭐", "a la mejor respuesta"], ["🏆", "podio y premios"]],
+    lema: "El Bachillerato de siempre, renovado: elegir los temas ahora es cosa de segundos, la letra sale de un rodillo y el ¡BASTA! cae como un timbre sobre la mesa. Puedes jugar «Por votos»: cada respuesta vale según los ✓ que le dejen y todos eligen la mejor con una ⭐. Entre rondas ves quién sube y quién baja, y al final hay podio, premios y un rato para reírse, con chat de voz.",
     ficha: "basta", juego: "basta", boton: "Jugar", reglas: ["basta"],
     modo: "multi", jugadores: "2–12 jugadores", cuenta: true },
   { id: "futbol", color: "#1a8a3a", alta: "2026-10-23", titulo: "PRODROP · Fútbol",
@@ -3400,10 +3441,6 @@ const NOVEDADES = [
     lema: "Te tocan plantillas de memes reales, GIFs o dibujos de la casa: ponles texto antes de que se acabe el reloj. Después cada meme sale sin nombre y todos lo califican de 🍅 a 🔥. Gana quien saque más risas.",
     ficha: "memazo", juego: "memazo", boton: "Jugar", reglas: ["memazo"],
     modo: "multi", jugadores: "2–10 jugadores", cuenta: true },
-  { id: "prodefender", color: "#ffcf4d", alta: "2026-10-18", titulo: "PRO DEFENDER",
-    gancho: "Que no pase ni uno", datos: [["15", "reinos"], ["100", "rondas"], ["27", "defensores"]],
-    lema: "Levanta defensores junto al camino y frena oleadas cada vez más duras: 15 reinos de 100 rondas, diez héroes, un jefe cada 25 rondas, pactos y eventos en la Tercera Era y más de 70 atacantes. Cada ronda nueva de tu récord paga monedas.",
-    ruta: "#solo/prodefender", boton: "Jugar", reglas: ["prodefender"], modo: "solo" },
   { id: "hero", color: "#ffb21e", alta: "2026-10-12", titulo: "PRO HERO",
     gancho: "Toca. Brilla. Domina el escenario.", datos: [["333", "canciones"], ["4", "instrumentos"], ["2–8", "en sala"]],
     lema: "Guitarra, bajo, teclado o batería sobre 333 canciones de Clone Hero, con teclado o con tu guitarra. Junta estrellas doradas en Experto para subir en la clasificación, y abre una sala para tocar la misma canción con tus amigos.",
@@ -3413,10 +3450,6 @@ const NOVEDADES = [
     lema: "Adopta una gallina o un gato en 3D, dale de comer, báñalo, hazlo dormir y míralo crecer de huevo a adulto. Vístelo con lo que salga de los regalos, enséñale bailes y lúcelo en tu perfil. La primera adopción es gratis.",
     ruta: "#mascotas", boton: "Jugar", juego: "mascotas",
     modo: "solo", cuenta: true },
-  { id: "protiles", color: "#ff5a36", alta: "2026-10-17", titulo: "PRO TILES",
-    gancho: "Que no se te escape ni una", datos: [["8", "canciones"], ["∞", "nunca terminan"], ["1", "error y se acaba"]],
-    lema: "Ocho canciones, una por género, adaptadas a piano y sin final, con piano de cola real. Toca las fichas negras sin fallar ni una. Un top por canción y otro para la mezcla de todas.",
-    ruta: "#solo/protiles", boton: "Jugar", reglas: ["protiles"], modo: "solo" },
   { id: "haxball", color: "#5689e5", alta: "2026-10-12", titulo: "HaxBall",
     gancho: "Fútbol a toda velocidad", datos: [["2–8", "jugadores"], ["En vivo", "tiempo real"], ["Bots", "para practicar"]],
     lema: "Fútbol de discos en tiempo real: muévete, choca la pelota y patea con espacio. Rojo contra azul, el primero que llega a los goles pactados gana. Solo, contra bots, o en sala con tu gente.",
@@ -3454,11 +3487,11 @@ function selloNovedad(n, lista) {
   if (n === ultima) return "★ Lo último";
   return diasDesde(n.alta, fb.ahora()) <= 14 ? "Nuevo" : "Destacado";
 }
-/* La escena de cada diapositiva: una ilustración animada a todo el ancho
-   (`novedades-arte.js`). Una novedad sin escena propia se queda con un
-   fondo del color de su juego. */
-const escenaDe = n => escenaNovedad(n.id, { serie1: n.id === "prodrop" && veSerie1() }) ||
-  `<div class="ep-gen" style="background:radial-gradient(circle at 75% 40%,${n.color},#0b0716 70%)"></div>`;
+/* La escena de cada diapositiva: la foto ancha de su maqueta
+   (`portadas-3d.js`). Una novedad sin foto se queda con un fondo del color
+   de su juego. */
+const escenaDe = (n, ya) => fotoBanner(n.id, ya) ||
+  { velo: "#0b0716", html: `<div class="ep-gen" style="background:radial-gradient(circle at 75% 40%,${n.color},#0b0716 70%)"></div>` };
 
 /* El texto del botón grande sobre el color del juego: oscuro sobre los
    colores claros (el amarillo de PRO HERO o de Trigon), blanco sobre el
@@ -3504,9 +3537,10 @@ function novedadesHtml() {
       ? `<button class="jg-ban-jugar" type="button" data-login>${ico(CANDADO)}<span>Iniciar sesión y jugar</span></button>`
       : n.ficha ? `<button class="jg-ban-jugar" type="button" data-nov-ficha="${n.ficha}">${ico(PLAY)}<span>${escapeHtml(n.boton)}</span></button>`
       : `<a class="jg-ban-jugar" href="${n.ruta}">${ico(PLAY)}<span>${escapeHtml(n.boton)}</span></a>`;
+    const escena = escenaDe(n, i === 0 && !copia);
     return `
-          <article class="jg-ban-c${cuenta ? " bloq" : ""}" data-ep="${n.id}" style="--c:${n.color};--tinta:${tintaSobre(n.color)}" ${copia ? 'aria-hidden="true" inert' : `role="group" aria-roledescription="diapositiva" aria-label="${i + 1} de ${N}: ${escapeHtml(n.titulo)}"`}>
-            <div class="jg-ban-escena" aria-hidden="true">${escenaDe(n)}</div>
+          <article class="jg-ban-c${cuenta ? " bloq" : ""}" data-ep="${n.id}" style="--c:${n.color};--tinta:${tintaSobre(n.color)};--velo:${escena.velo}" ${copia ? 'aria-hidden="true" inert' : `role="group" aria-roledescription="diapositiva" aria-label="${i + 1} de ${N}: ${escapeHtml(n.titulo)}"`}>
+            <div class="jg-ban-escena" aria-hidden="true">${escena.html}</div>
             <div class="jg-ban-cuerpo">
               <div class="jg-ban-meta"><span class="jg-nov-sello">${selloNovedad(n, VISIBLES)}</span>${insignia}</div>
               ${n.gancho ? `<p class="jg-ban-gancho">${escapeHtml(n.gancho)}</p>` : ""}
@@ -3567,7 +3601,7 @@ function enganchaNovedades(h) {
   for (const b of h.querySelectorAll("[data-nov-ficha]")) b.onclick = () => salon.abre(b.dataset.novFicha, b);
   for (const b of h.querySelectorAll("[data-nov-reglas]")) {
     const n = de(b.getAttribute("data-nov-reglas")), [k, modo] = n.reglas;
-    b.onclick = () => abreReglas(k, modo ? { modo, nombre: JUEGOS[k] ? JUEGOS[k].nombre : n.titulo } : undefined);
+    b.onclick = () => abreReglas(k, { modo, nombre: JUEGOS[k] ? JUEGOS[k].nombre : modo ? n.titulo : undefined });
   }
 }
 
@@ -3585,6 +3619,7 @@ let banTic = 0, banVista = null;
    capas de la página entera en cada cuadro, esté o no en pantalla. El
    banner tiene su propio `.fuera`. Cada grupo suelta lo que vigilaba antes:
    el salón se rehace entero al volver a él. */
+animaPortadas();
 let fueraVista = null;
 const vigiladosFuera = new Map();
 function vigilaFueraDeVista(grupo, els) {
@@ -3634,9 +3669,11 @@ function enganchaBanner(h) {
       if (b.getAttribute("aria-current") !== String(k === j)) b.setAttribute("aria-current", String(k === j));
     });
     lleno = raiz.querySelector(".jg-ban-puntos .on i");
+    luzDeBase(diapos[i].style.getPropertyValue("--c"));
     for (const b of puntos) if (b.firstChild !== lleno) b.firstChild.style.transform = "";
     llena();
     raiz.classList.toggle("pausa", pausado);
+    repasaVideos();
     if (pausaPintada === pausado) return;
     pausaPintada = pausado;
     pausa.textContent = pausado ? "▶" : "❚❚";
@@ -3985,7 +4022,7 @@ function podioHtml(e) {
 }
 
 const salon = crearSalon({
-  arteMulti: k => arteJuego(k),
+  arteSala: k => arteSala(k),
   entrada: entradaVes,
   invitado: () => state.invitado,
   esNuevo: id => nuevosVes.has(id),
@@ -4207,21 +4244,20 @@ function pintaVestibulo() {
   portadaLienzo();
 }
 
-/* La portada del Lienzo en el salón es el lienzo de verdad, en vivo
-   (juegos/lienzo/mini.js), encima de su dibujo: así se ve en el menú
-   principal también donde no hay riel (el celular, un portátil). Cada
-   tarjeta repintada trae un canvas nuevo; los que ya no están se apagan. */
+/* «Tus juegos» muestra el lienzo de verdad, en vivo (juegos/lienzo/mini.js),
+   encima de su foto; la tarjeta del catálogo lleva la foto, como todas. Cada
+   repintado trae un canvas nuevo; los que ya no están se apagan. */
 const minisLienzo = new Map();
 function portadaLienzo() {
   for (const [c, m] of minisLienzo) if (!c.isConnected || state.vista !== "vestibulo") { m.apaga(); minisLienzo.delete(c); }
   if (!state.user || state.vista !== "vestibulo") return;
-  for (const arte of document.querySelectorAll('.jg-mn[data-id="lienzo"] .jg-mn-arte, .jg-tj[data-id="lienzo"] .jg-mn-arte')) {
+  for (const arte of document.querySelectorAll('.jg-tj[data-id="lienzo"] .jg-mn-arte')) {
     if (arte.querySelector("canvas.jg-lz-vivo")) continue;
     const c = document.createElement("canvas");
     c.className = "jg-lz-vivo";
     c.setAttribute("aria-hidden", "true");
-    const svg = arte.querySelector("svg");
-    if (svg) svg.after(c); else arte.prepend(c);
+    const foto = arte.querySelector("img");
+    if (foto) foto.after(c); else arte.prepend(c);
     const m = crearMini(fb, c);
     m.enciende();
     minisLienzo.set(c, m);
@@ -4483,7 +4519,7 @@ const FANFARRIA = { gano: "victoria", perdi: "derrota", empate: "empate", mirand
    En cartas es el choque entero (`CHOQUE`, 2,6 s): la ronda que gana
    el trío se enseña igual que las demás. Worms no pone fanfarria — el
    marco tiene su propio audio y su propio final. */
-const PAUSA_FIN = { cuadritos: 1400, reversi: 1500, orbita: 1300, cartas: 2800, escondite: 1700, worms: 2500, cadena: 800, flip7: 1000, cacho: 900, uno: 1000, catan: 1300, presidente: 1200, spicy: 1200, tetris: 1500, yemas: 1500, clue: 1800, ajedrez: 1300, pokemon: 1500, boxhead: 1500, haxball: 1500, bt3: 1200, mkw: 1200, gato: 1200, tulones: 1800, hero: 1500, memazo: 1200, pool: 1600, typerace: 1300, topo: 1500, basta: 900, garabato: 900 };
+const PAUSA_FIN = { cuadritos: 1400, reversi: 1500, orbita: 1300, cartas: 2800, escondite: 1700, worms: 2500, cadena: 800, flip7: 1000, cacho: 900, uno: 1000, catan: 1300, presidente: 1200, spicy: 1200, tetris: 1500, yemas: 1500, clue: 1800, ajedrez: 1300, pokemon: 1500, boxhead: 1500, haxball: 1500, bt3: 1200, mkw: 1200, gato: 1200, tulones: 1800, hero: 1500, memazo: 1200, pool: 1600, typerace: 7000, topo: 1500, basta: 900, garabato: 900 };
 
 function pintaFin(p, est) {
   const caja = $("jgFin");
@@ -4604,8 +4640,9 @@ const RAZONES = {
   fichas: "Acabó con más fichas sobre el tablero.",
   empate: "Nadie sacó ventaja.",
   risas: "Sus memes sumaron más puntos que los de nadie.",
-  tecleo: "Terminó el texto antes que nadie.",
-  cronometro: "Cuando se cortó la carrera, era quien más había escrito bien.",
+  tecleo: "Cruzó la meta antes que nadie.",
+  cronometro: "Cuando se cortó la carrera, era quien iba más lejos.",
+  copa: "Sumó más puntos que nadie en la copa.",
   victoria: "Su cuadrilla fue la última en pie.",
   apagon: "Apagón total: no quedó ninguna cuadrilla en pie.",
   reaccion: "Su reacción en cadena se tragó a todos los demás.",
@@ -4630,10 +4667,10 @@ const RAZONES = {
   rendicion: "El rival se rindió.",
   tiempo: "Al rival se le acabó el tiempo.",
   tiempomaterial: "Se acabó un reloj, pero el otro no tenía con qué dar mate: tablas.",
-  tareas: "Se completaron todas las tareas de la planta.",
+  tareas: "Se completaron todas las tareas de la huerta.",
   limpio: "Expulsaron a todos los topos.",
-  mayoria: "Los topos igualaron a los técnicos que quedaban.",
-  generador: "Nadie reparó el generador a tiempo y se fundió.",
+  mayoria: "Los topos igualaron a los champis que quedaban.",
+  generador: "Nadie bombeó luz a tiempo y el frasco se apagó.",
   eterna: "La partida duró demasiado y se cortó en tablas."
 };
 const razon = m => RAZONES[m] || "";
@@ -4914,6 +4951,7 @@ function wireTema() {
 function wire() {
   wireTema();
   montaHalloween();
+  montaPaisaje();
   montaNavidad();   // después: el ícono de la pestaña lo deja Halloween en el de siempre fuera de su temporada
   wireInmersivo();
   /* El brillo del «+» de referidos y el titilar de la racha, quietos con la cabecera fuera de pantalla. */
@@ -5158,73 +5196,12 @@ const ESFERAS_BT3 = [
   [[10, 10, 2.2], ...Array.from({ length: 6 }, (_, i) => [10 + 4.7 * Math.cos(i * Math.PI / 3), 10 + 4.7 * Math.sin(i * Math.PI / 3), 2.1])]
 ].map((ps, k) => `<i style="--k:${k}"><svg viewBox="0 0 20 20" aria-hidden="true">${ps.map(([x, y, r]) => ESTRELLA_BT3(x, y, r)).join("")}</svg></i>`).join("");
 
-function arteJuego(k) {
-  if (k === "orbita") return '<div class="jg-art-orbit"><i></i><i></i><b>✦</b><span>✧</span></div>';
-  if (k === "cartas") return '<img src="juegos/cartas/agua/agua_10.png" alt=""><img src="juegos/cartas/fuego/fuego_12.png" alt=""><img src="juegos/cartas/nieve/nieve_11.png" alt="">';
-  if (k === "topo") return '<div class="jg-art-tp"><span class="luz"></span><b class="hoyo"></b><i class="mi m1"></i><i class="mi m2"></i><i class="mi m3"></i><em>!</em></div>';
-  if (k === "typerace") return '<div class="jg-art-tr"><span class="txt"><b>rápido</b> <b>teclas</b> <i>car</i>rera</span><span class="pista"><i style="--a:.82">🏎</i><i style="--a:.55">🚗</i><i style="--a:.3">🚙</i></span><span class="ppm">128 ppm</span></div>';
-  if (k === "pool") return '<div class="jg-art-pool"><span class="mesa"></span><span class="rack">' + [[1, 0], [11, 1], [8, 0], [3, 0], [14, 1], [6, 0]].map(([n, r], i) => '<i class="b' + n + (r ? " ray" : "") + '" style="--i:' + i + '"><b>' + (n > 8 ? n : n) + '</b></i>').join("") + '</span><i class="blanca"></i><span class="taco"></span></div>';
-  if (k === "reversi") return '<div class="jg-art-rev">' + Array.from({ length: 16 }, (_, i) => '<i class="' + ([1, 4, 5, 10, 11, 14].includes(i) ? "negra" : [2, 6, 9, 13].includes(i) ? "blanca" : "") + '"></i>').join("") + '</div>';
-  if (k === "worms") return '<div class="jg-art-worms"><i></i><i></i><i></i><b>💥</b><span>CIRCUIT BREAKERS</span></div>';
-  if (k === "cadena") return '<div class="jg-art-cr">' + Array.from({ length: 12 }, (_, i) => '<i class="o' + [1, 0, 2, 1, 3, 0, 1, 2, 0, 3, 2, 1][i] + " c" + (i % 4) + '"></i>').join("") + '</div>';
-  if (k === "flip7") return '<div class="jg-art-f7">' + [[7, "#e8a317"], [3, "#3fa7d6"], [12, "#d64545"]].map(([n, c]) => '<i style="--t:' + c + '">' + n + '</i>').join("") + '<b>FLIP 7</b></div>';
-  if (k === "cacho") return '<div class="jg-art-cc"><b></b>' + [5, 1, 3].map(n => '<i class="c' + n + '">' + "<s></s>".repeat(n) + '</i>').join("") + '</div>';
-  if (k === "uno") return '<div class="jg-art-uno">' + [["7", "#d72600"], ["⊘", "#0956bf"], ["+2", "#379711"], ["+4", "#222"]].map(([n, c]) => '<i style="--t:' + c + '"><span>' + n + '</span></i>').join("") + '<b>UNO</b></div>';
-  if (k === "catan") return arteCatan();
-  if (k === "presidente") return '<div class="jg-art-pr"><b>👑</b>' + [["2", "♠", "#1d1d1d"], ["A", "♥", "#c62828"], ["K", "♦", "#c62828"], ["3", "♣", "#1d1d1d"]].map(([r, p, c]) => '<i style="--t:' + c + '"><span>' + r + '</span><s>' + p + '</s></i>').join("") + '<em>PRESIDENTE</em></div>';
-  if (k === "spicy") return '<div class="jg-art-sp"><b>🌶</b>' + [["7", "#e2412b", "🌶"], ["3", "#5dac3a", "🍃"], ["9", "#6b4a2b", "⚫"]].map(([n, c, e]) => '<i style="--t:' + c + '"><span>' + n + '</span><s>' + e + '</s></i>').join("") + '<em>SPICY</em></div>';
-  if (k === "tetris") return '<div class="jg-art-tt">' + ["....ll", "t..zll", "ttzzoo", "itsjoo", "issjjj"].map(f => [...f].map(c => '<i class="' + (c === "." ? "" : "p-" + c) + '"></i>').join("")).join("") + '<em>TETRIS</em></div>';
-  if (k === "yemas") return '<div class="jg-art-ym"><i></i><i></i><i></i><b></b><em>YEMAS</em></div>';
-  if (k === "gato") return '<div class="jg-art-gt"><svg viewBox="0 0 120 120" aria-hidden="true"><path d="M42 12 Q40 60 43 108 M79 11 Q81 62 78 109 M12 41 Q60 39 108 42 M11 79 Q62 81 109 78"/><path class="x" d="M18 18 L35 34 M35 17 L18 35 M86 86 L103 103 M103 85 L86 103"/><circle class="o" cx="61" cy="60" r="11"/><circle class="o" cx="96" cy="25" r="10"/><path class="r" d="M14 14 Q60 61 106 106"/></svg><em>GATO</em></div>';
-  if (k === "basta") return '<div class="jg-art-ba"><span class="hoja">' + [["Nombre", "Bárbara"], ["Animal", "Búho"], ["País", "Brasil"], ["Color", "Beige"]].map(([t, r]) => '<i><s>' + t + '</s><b>' + r + '</b></i>').join("") + '</span><b class="letra">B</b><em>¡BASTA!</em></div>';
-  if (k === "garabato") return '<div class="jg-art-gb"><span class="hoja h1"><i>Un gato astronauta</i></span><span class="hoja h2"><svg viewBox="0 0 120 90" aria-hidden="true"><path d="M30 70q30-48 60 0M44 52l-8-18 16 10M76 52l8-18-16 10" fill="none" stroke="#222" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="50" cy="60" r="4"/><circle cx="70" cy="60" r="4"/><path d="M20 26l6 6M98 20l-6 8M104 52h-8" stroke="#ff5d8f" stroke-width="4" stroke-linecap="round"/></svg></span><span class="hoja h3"><i>¿Un murciélago en un iglú?</i></span><em>✏️</em></div>';
-  if (k === "memazo") return '<div class="jg-art-mz">' + memeHtml("sino", ["Jugar solo", "Hacer memes con amigos"]) + '<em>MOMAZO :v</em></div>';
-  if (k === "tulones") return '<div class="jg-art-tl">' + portadaSolo("tulones") + '<em>TULONES</em></div>';
-  if (k === "hero") return '<div class="jg-art-tl">' + portadaSolo("hero") + '<em>EN LÍNEA</em></div>';
+/* Las dos salas ocultas no tienen foto 3D: su portada sigue siendo CSS. */
+function arteSala(k) {
   /* Mario Kart Wii: una bandera a cuadros que flamea y el nombre en letras nuestras (nada del arte del juego). */
   if (k === "mkw") return `<div class="jg-art-mkw"><s></s><em><small>Retro Rewind</small><strong>Mario Kart Wii</strong></em></div>`;
   if (k === "bt3") return `<div class="jg-art-bt3"><s></s><b>Z</b><u>${ESFERAS_BT3}</u><em><small>Budokai</small><strong>TENKAICHI 3</strong></em></div>`;
-  if (k === "haxball") return '<div class="jg-art-hx"><i></i><i></i><i></i><i></i><b></b><s></s><u></u><em>HAXBALL</em></div>';
-  if (k === "boxhead") return '<div class="jg-art-bx"><i></i><i></i><i></i><b></b><s></s><em>PRO BOXHEAD</em></div>';
-  if (k === "clue") return '<div class="jg-art-cl"><i></i><i></i><i></i><b>✉</b><s>🔍</s><em>CLUE</em></div>';
-  if (k === "pokemon") return '<div class="jg-art-pk"><i></i><b></b><img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/6.gif" alt=""><img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/back/9.gif" alt=""><em>POKÉMON</em></div>';
-  if (k === "ajedrez") return '<div class="jg-art-aj">' + ["r", "Q", "n", "K", "p"].map(x => '<svg viewBox="0 0 100 100" aria-hidden="true">' + piezaSvg(x) + '</svg>').join("") + '</div>';
-  if (k === "cuadritos") return '<div class="jg-art-dots">' + Array.from({ length: 9 }, (_, i) => '<i class="' + (i % 3 === 0 ? "llena" : "") + '"></i>').join("") + '</div>';
-  return '<div class="jg-art-land"><i></i><i></i><i></i><b>⌖</b><span>ENCUENTRA LO INVISIBLE</span></div>';
-}
-/* La portada de Catan: siete hexágonos con su terreno, una ficha roja,
-   un poblado, una ciudad y un camino, y un barquito que se mece en el
-   mar. Es SVG a mano y no los símbolos del tablero, que solo existen
-   dentro de la partida. */
-function arteCatan() {
-  const R = 25, w = R * Math.sqrt(3) / 2;
-  const hex = (cx, cy, fill) => `<polygon points="${[[0, -R], [w, -R / 2], [w, R / 2], [0, R], [-w, R / 2], [-w, -R / 2]]
-    .map(([x, y]) => (cx + x).toFixed(1) + "," + (cy + y).toFixed(1)).join(" ")}" fill="${fill}" stroke="#00000030" stroke-width="1.2"/>`;
-  const arbol = (x, y) => `<path d="M${x} ${y - 9}l6 9h-3l4 6h-14l4-6h-3z" fill="#1f6a31"/>`;
-  const pico = (x, y) => `<path d="M${x - 10} ${y + 6}l10-15 10 15z" fill="#6e7885"/><path d="M${x - 3.5} ${y - 3}l3.5-6 3.5 6-2-1-1.5 1.5-1.5-1.5z" fill="#fff"/>`;
-  const oveja = (x, y) => `<g fill="#fff"><circle cx="${x - 3}" cy="${y}" r="3.6"/><circle cx="${x + 1}" cy="${y - 2}" r="3.8"/><circle cx="${x + 3}" cy="${y + 1}" r="3.4"/></g><circle cx="${x + 7}" cy="${y - 2}" r="2.2" fill="#333"/>`;
-  const celdas = [
-    [0, 0, "#f0cf5e", ""], [2 * w, 0, "#3f8f45", arbol(2 * w, 2)], [-2 * w, 0, "#d9804a", `<rect x="${(-2 * w - 8).toFixed(1)}" y="-4" width="16" height="7" rx="1" fill="#a9481f"/>`],
-    [w, -1.5 * R, "#9fd66b", oveja(w, -1.5 * R)], [-w, -1.5 * R, "#a7afb9", pico(-w, -1.5 * R)],
-    [w, 1.5 * R, "#a7afb9", pico(w, 1.5 * R)], [-w, 1.5 * R, "#3f8f45", arbol(-w, 1.5 * R + 2)]
-  ];
-  /* El mar y el barco van en su propio SVG, dentro de un elemento HTML que
-     es el que se mueve: animados dentro del dibujo, obligaban a repintarlo
-     y a recomponer el salón entero en cada cuadro. Los tres SVG comparten
-     el `viewBox` y se apilan, así que el dibujo es el mismo. */
-  const capa = (clase, d) => `<i class="${clase}"><svg viewBox="-78 -70 156 140">${d}</svg></i>`;
-  return `<span class="jg-art-ct" aria-hidden="true">
-    ${capa("jg-art-ct-ola", '<path d="M-78 58 q9 -6 18 0 t18 0 t18 0 t18 0 t18 0 t18 0 t18 0 t18 0 t18 0" fill="none" stroke="#ffffff55" stroke-width="2"/>')}
-    <svg viewBox="-78 -70 156 140">
-    ${celdas.map(([x, y, c, d]) => hex(x, y, c) + d).join("")}
-    <circle cx="0" cy="2" r="9.5" fill="#f7ecd0" stroke="#b08f5a" stroke-width="1.2"/><text x="0" y="6" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-weight="800" font-size="11" fill="#c0392b">8</text>
-    <line x1="${(w * 0.2).toFixed(1)}" y1="${(-R * 0.9).toFixed(1)}" x2="${(w * 0.85).toFixed(1)}" y2="${(-R * 0.58).toFixed(1)}" stroke="#1d1a17" stroke-width="6.5" stroke-linecap="round"/>
-    <line x1="${(w * 0.2).toFixed(1)}" y1="${(-R * 0.9).toFixed(1)}" x2="${(w * 0.85).toFixed(1)}" y2="${(-R * 0.58).toFixed(1)}" stroke="#d8412f" stroke-width="4" stroke-linecap="round"/>
-    <path d="M-6 -${R + 6} v-7 l6 -6 6 6 v7z" fill="#d8412f" stroke="#1d1a17" stroke-width="1.3" class="jg-art-ct-casa"/>
-    <path d="M${(-w - 9).toFixed(1)} ${R / 2 + 9} v-9 l5 -6 5 6 v3 h9 v6z" fill="#2f6fd6" stroke="#1d1a17" stroke-width="1.3" class="jg-art-ct-casa b"/>
-    </svg>
-    ${capa("jg-art-ct-barco", '<path d="M50 40 h22 l-4 7 h-14z" fill="#8a5a2c"/><path d="M61 40 v-16" stroke="#3b220f" stroke-width="1.5"/><path d="M62 25 l8 13 h-8z" fill="#f3efe3"/>')}
-  </span><b class="jg-art-ct-t">CATAN</b>`;
+  return "";
 }
 
 let pidiendoRevancha = false;

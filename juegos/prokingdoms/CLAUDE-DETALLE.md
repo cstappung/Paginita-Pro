@@ -905,7 +905,7 @@ realmente cambia con el skin».
 - **Siege waves scare only nearby villagers** (`refugio`: within `REFUGIO_R` 10 of the band's path, target or camp). Before, every villager on the map ran to the TC.
 - **«Atacar su campamento» stays available** after the toast: the raid row in the queue (`Inc.fila` → `go: Inc.cargar` while `Inc.puedeCargar()`) and Asesor rule `bandidos` (priority 88).
 - **Locusts**: burning costs 60 % of what the plague would still take (`e.r` = farm food/s at the start × 0.5 × time left), shown in the event text; the event needs working food farms (`cond`). It was 10 % of all food, which with millions stored made waiting always better.
-- **Not done: a toll for using another realm's Calzada Real** (suggestion #5). It needs a gold transfer between players decided by the server, with its own anti-cheat caps and bots' tolls; left for a planned change.
+- The toll for using another realm's Calzada Real (suggestion #5) was done in `pk-98` and withdrawn in `pk-99` by the owner.
 
 ## The open sea from Era IX (`pk-93`, owner: «que ya en la era 9 sea posible empezar con el mar abierto… preparar más cosas durante la era 8»)
 
@@ -939,3 +939,67 @@ realmente cambia con el skin».
 
 - **The node panel threw on every sea node** and, since it refreshes every frame, the game looked frozen. Sea kinds (palma, arrecife, almeja, naufragio) have no `Sp.rocks` entry: the portrait now comes from `Sp.nodoMar(n, true)`. Then `Dz.movible` read `W.ORIG.n`, but `W.ORIG` does not exist at sea: the panel checks `!G().enMar()` first and `movible` guards `W.ORIG`. Any new panel row must survive a sea node.
 - **The mine's top bar is built once** (`pintarTop`, `v.topEl`): the data cells only change their text; the buttons are rebuilt only when their key (next upgrade, its reason and cost, lift, `mano`) changes, and never while `V.apretado` (a pointer is down outside the canvas). Rebuilding the whole bar every frame replaced the button between pointerdown and pointerup, so «Volver a la superficie» never got its click. `pintarPanel` respects `apretado` too.
+
+## Players' reports, Dec 21 (`pk-98`)
+
+- **The hero sheet threw at sea** (and the window stayed empty): it read `D.ENEMY[e].name` for the hero's specialties, and `aplicarTema('mar')` replaces `D.ENEMY`. The same happened with «contra …» on equipment, and with the Corsaria on land. Use `D.nombreEnemigo(k)`. The Corsaria also had no `TAL_NOMBRES`, so her sheet never opened anywhere.
+- **Governing at sea:** `H.GOB_MAR` gives each land class a building of the island; read it through `H.gobierno(clase)`, never `H.CLASES[c].gob/pas/pasTxt`. New passives `pesca` (farmRate of the Cabaña it governs) and `taller` (prodMult of the workshop it governs).
+- **The inbox belongs to the land kingdom.** At sea `applyInbox` gave everything to the island (400K wood of an accepted offer became 400K teak), and troops, sieges and `guild_help` hit the wrong world. Now items are acknowledged and kept in `S.otro.buzon`; `Net.vaciarBuzon()` applies them on land. Only `titulo` and coin-only `res` (Regata, duels) apply at sea. A new inbox type that belongs to the sea must be added to `soloMonedas`.
+- **Casa de comercio:** amounts 10 / 100 / 1.000 / 10.000 / Todo (`flags.cmCant`) and barter (`A.trueque`, pays `sell` of the value once). Prices are fixed, `sell` ≤ 0.85 < `buy`, so no loop gives value (tested for every pair). It lists `D.COMERCIO_MAR`: a new sea resource only needs a price there.
+- **Mariscal's mix:** `cs.mezcla = { troop: % }` or null (the old even split). Each troop stops at its share of the garrison (`C.metaTropa`, largest remainder); one that cannot be paid is waited for, never filled with another. Only troops trainable today count.
+- **Toll of the Calzada Real: withdrawn in `pk-99`** (owner: «no implementes el cobro por usar la calzada real»). Using another realm's Calzada is free; do not propose or rebuild the toll. The code is in the history (PR 417).
+
+## Mareas Profundas (`pk-102`, owner: «continuar el contenido de las islas del mar, dado que se siente sin acabar, que agregue más cosas y más mecánicas»)
+
+Client only: the server never sees the sea, so no `D.PROTO` bump and no function deploy. Everything opens from Mundo → **Carta náutica** (`PK.Oceano.abrir(tab)`: `carta`, `islas`, `rutas`, `reliquias`, `almirante`).
+
+- **State** in `S.oce` (defaults in `Oc.init`; an old save gets them on load). Travel and cooldowns are real-time stamps resolved in `Oc.tick`, like colonies, so they finish with the game closed. Places are not saved: `Oc.lugares()` derives them from the seed and the home slot (one per sector, always open water).
+- **Old saves do not move.** `S.colonias` stores island **indexes** and nodes are saved by id, so Calavera and Ruinas are generated after the five original islands with their own rng (`seed + 991`). A test compares both maps for every home slot. Same rule for any future island.
+- **Chart:** 16 sectors of 64 tiles; the Carabela explores one per trip. Ruinas needs its sector explored; Calavera needs its den beaten (`Oc.porQueNoIsla`).
+- **Island buildings** (`D.ISLA_B`, `isla:` in the def, `G.placeWhy` → `'isla'`): one per island. The ones with `farmRes` are «farms» with `farmRate`. **A solid one is worked from the outside** (`cerrado` in `doFarm`): the farm rule walks onto the footprint, so nobody ever reached the Ronería. The Capataz fills an empty one directly (`islaLibre` in `auto.js`): its share of the weights is too small for `rebalance` to move anybody.
+- **Ids are shared with the land:** both table files load in both worlds. The spice garden was first called `jardin` and overwrote the land's flower garden; it is `especiero`.
+- **Dens** (`D.GUARIDAS`) are expeditions with `target.guarida`; they grow 20% per win up to 8. **El Rey Ahogado** (`JEFE.rey`) is the Era VII boss; 45% ghost and 55% marine on purpose: with 70% ghost the planner only sent fireships and the fight lasted 7 s.
+- **Diving:** each step costs one air; the button shows the exact risk that is rolled, from a saved seed (reloading does not re-roll). The first level has no risk. A scare halves the loot.
+- **Colony ranks:** 3, 7 and 15 orders; each rank adds `D.ISLA_BONO`. Orders are deterministic (`D.pedidoCol`).
+- **Trade routes:** two goods in demand per port and day. **`D.rutaCabe` caps the value per ship** (6 gold per cargo unit): without it, buying pearls at the Casa de comercio and shipping them to Nácar printed gold.
+- **Bonuses** go through `Vida.bono` (`Oc.bonos`): relics, sets, Almirantazgo, ranks and the whales' luck. A new `ef` key needs a reader (tested).
+- **Last era:** `D.eraCost` returns `{}` past Era VII; the old `{ gold: 1e9 }` made the Asesor ask for «1B de oro».
+
+## Things that move: animated buildings, belts, wind (`pk-100`, owner: «mejoras visuales a ciertos objetos… mejorar las animaciones… las cintas se sienten un poco vagas»)
+
+- **Animated buildings (`sprites.js`).** The painter has `p.f` (frame), `p.gira` (0..1 of the loop) and `p.on` (false
+  in an idle workshop: fire out, machines stopped); reading any of them marks the sprite `vivo`. `p.flag` waves by
+  itself, Pase skins included. `meta.cuadros` changes the 8 frames (pond: 24). `conCuadros` stores `spr.hacer(f, on)`,
+  which repaints the building in another frame, so a drawing must be **deterministic** (`U.hash`, never
+  `Math.random` or the clock) or everything flickers. The motion must close: use `p.gira * 2π × integer`.
+- `S.cuadro(spr, on, f)` builds one frame per call while `S.presCuadros` lasts (render.js refills it: 1 every 2 frames,
+  5 on phones), then keeps a base with the pixels that never change plus one small patch per frame; null = not ready,
+  draw `spr.c`. Everything hangs from the sprite, so it dies with its `BCACHE` entry. Icons, ghosts, sites and the
+  mirror use `spr.c` (frame 0, working). `render.js` `vivo()` draws it; `trabaja(b)` decides `on`.
+- Helpers for drawings: `llama`, `horno` (oven mouth on a wall), `aguaRedonda`, `chorros`, `brilla`; `ruedaR` and
+  `engranajeL` take `gira`; `cilindro` has `tapa: 'nada'` (a hoop).
+- Redrawn: warehouse, smelter, forge, steelworks, scriptorium, observatory, faro, fuente, estanque, estatua, farm (green
+  sprouts without a farmer), hoguera, wishwell. `BTOP` grew with them.
+- **Belts (`sprites-cintas.js`)**: everything is generated at double resolution (`k: 2`) from a height field
+  (`relieve`), with straight and curved paths (`recorrido`). `S.cintaPunto(ent, sal, q)` is the only source of the path:
+  packets follow it, so change it there and both stay together. 8 phases (`S.CINTA_FASES`), tread speed tied to the
+  level's speed; a jammed belt stops and blinks red. Packets are `S.cintaItem(res)` (a drawing per resource, a crate in
+  its colour for the rest); below zoom 1 they are squares. `drawBelts` runs **after the building aprons**, which used
+  to cover the belt ends.
+- **`ambiente.js` (`PK.Ambiente`)**: wind (rows sheared by height, 8 frames × 2 strengths per sprite in a WeakMap; the
+  gust is a wave over the map), the tree that falls when its node runs out (`items` with `pinta`, left out of
+  `R.drawn`), the bounce of a finished or upgraded building (`salto`), wavelets, cloud shadows and flocks. Drawing only.
+  All off with `PK.menosMov`; clouds and birds also with `flags.sinClima`.
+- Cost measured (phone size, CPU ×4, 5 belt loops and 14 buildings): 8.1 ms per draw against 7.9 before.
+
+## Other realms as their owner sees them (`pk-101`, owner: «que todos vean al resto como se ven a sí mismos… sus skins, su mega árbol con skin, los árboles que taló, etc.»)
+
+- **What was missing** (buildings, walls, belts and building skins already travelled since pk-45/pk-80): the Árbol del Reino (`local: true`, never in `buildings`), trees felled/planted/moved/exhausted, roads, works in progress, the Hachero's gear, the garrison with its troop skins, villagers in the realm's chosen colour, lit windows at night, the ground by the owner's era, and gates in the wall's material. A neighbour's forest used to grow through their buildings, because everyone saw their own copy of those trees.
+- **Three packets in the snapshot, each with its version** (`v`), sent only when it changes; the viewer answers with what it has in `vv` (`{pid, 'pid:c', 'pid:n'}`): `vi` (tree `ar`, works `ob`, gear `tl`, troop skins `tr`, garrison figures `gu`), `cm` (road tiles) and `nd` (trees). `nd` is recomputed at most every 45 s (`ND_MS`): while chopping it changes all the time. Tile and id lists travel as `U.empaca` (sorted, base-36 deltas).
+- **`nd` is a difference against `W.ORIG`**, the same for everyone: `g` ids that are gone or were moved away, `d` ids exhausted, `a` what is there and is not original (planted, brought from outside, event nodes). In parcels of a neighbour that sent `nd`, `V.tapa` hides your copies and `V.nodosEn` gives theirs. Outside territories each player still sees their own resources (they are per player since L4).
+- **Offline neighbours:** the server adds `hace` (seconds since the last snapshot); past the tree's regrow time the exhausted ones and saplings are shown grown. Felled ones stay gone.
+- **The server cannot check that it is true** (all of this is client-only state with no effect on the game): it checks shape, size, known ids and that the tree and the planted nodes are inside the owner's parcels. The viewer drops roads and trees outside the owner's land (`rehace`), also after a parcel changes hands.
+- `gu` carries the figures that are drawn (up to 12 per Cuartel), not how many soldiers there are.
+- **Not shared on purpose:** marching columns, heroes on the march and expeditions (they would give away an attack), and the archipelago (nobody else sees it).
+- **«De visita»** draws the same data with its own owner id (`'visita'`), because the visited realm may be from another world and share a slot with one of your neighbours.
+- Server change: needs `firebase deploy --only functions`. No `D.PROTO` bump: an old server drops the new fields and an old client ignores them, and then the neighbour is seen as before.

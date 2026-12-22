@@ -17,7 +17,7 @@
 import AjustePantalla from "../../../juegos/club/ajuste.js";
 
 export const MARCOS = new Set(["yemas", "boxhead", "tulones", "hero", "haxball", "worms", "clue"]);
-export const SIN_AJUSTE = new Set(["tetris", "basta", "topo", "garabato", "mkw", "bt3", ...MARCOS]);
+export const SIN_AJUSTE = new Set(["tetris", "basta", "topo", "garabato", "typerace", "mkw", "bt3", ...MARCOS]);
 /* El alto del marco: lo que queda desde su borde de arriba hasta el de abajo de la ventana. */
 export const altoMarco = (altoVentana, arribaDelMarco) => Math.max(240, Math.round(altoVentana - arribaDelMarco - 8));
 

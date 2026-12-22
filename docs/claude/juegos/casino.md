@@ -5,25 +5,56 @@ témpanos), **Ruleta** (europea), **Blackjack**, **Video Póker** (Jacks or
 Better) y **Plinko**. Ruta `#casino` y `#casino/<avion|pinguino|ruleta|
 blackjack|poker|plinko>`. Letra `j` de cada ronda: a, p, r, b, v, l.
 
-Archivos:
+Archivos (`colabtex/src/juegos/` salvo que se diga):
 
-- `colabtex/src/juegos/casino-motor.js` — puro (sin DOM), lo usan la
-  economía y `tests/casino.test.cjs`. Límites, multiplicadores, `azar`,
-  `resuelveAvion`, `resuelvePinguino`, `resuelve`.
-- `casino.js` — la pestaña: cabecera (saldo, 🔊 y volumen de efectos),
-  menú con fichas animadas, «Tus números», «Grandes premios». Pasa un
-  `api` a cada juego.
-- `casino-avion.js`, `casino-pinguino.js`, `casino-ruleta.js`,
-  `casino-plinko.js` — un canvas cada uno; `casino-blackjack.js` y
-  `casino-poker.js` son DOM (naipes con vuelta 3D). Todos
-  `montarX(h, api)` → `{datos, destruir}`.
-- `casino-comun.js` — lo repetido: el control de apuesta (`ligaApuesta`),
-  teclas, `naipe`/`ponCara`, mensajes de error.
-- Estilos: bloque `.jg-cs-*` al final de `juegos.html`. El casino es
-  siempre oscuro, así que no tiene gemelos en el bloque `data-tema=oscuro`.
-- Sonidos en `sonido.js` (`despega`, `hito`, `cobra`, `explota`, `salta`,
-  `aterriza`, `cruje`, `chapuzon`, `giro`, `bola`, `pone`, `clavo`, `cae`),
-  siempre por `busFx`.
+- `casino-motor.js` — puro (sin DOM), lo usan la economía y
+  `tests/casino.test.cjs`. Límites, multiplicadores, `azar`, `resuelve…`.
+- `casino.js` — la pestaña: cabecera (saldo, 🔊 y volumen, «Gráficos»,
+  pantalla completa), telón entre mesas, y el `api` que recibe cada juego.
+- `casino-salon.js` — la entrada: ronda de seis pedestales en 3D o fichas
+  ilustradas (`casino-arte.js`), y las cuatro cajas de números.
+- `casino-<juego>.js` — uno por mesa: `montarX(h, api)` → `{datos,
+  destruir}`. Cada uno tiene **dos pintores detrás de una misma interfaz**:
+  3D si `api.tres`, y lienzo 2D o DOM si no.
+- `casino-fiesta.js` — el saldo que rueda, monedas que vuelan y cartel de
+  premio (`nivelFiesta`). `casino-comun.js` — apuesta, teclas, marcador,
+  esqueletos `htmlLado`/`htmlReglas`, naipe de DOM.
+- Puros y compartidos por los dos pintores: `casino-ruleta-giro.js`,
+  `casino-plinko-bola.js`, `casino-naipes.js` (la baraja, en lienzo).
+- `colabtex/src/casino3d/` — las escenas three.js; ver abajo.
+- Estilos: bloque `.jg-cs-*` de `juegos.html`. El casino es siempre oscuro:
+  no tiene gemelos en el bloque `data-tema=oscuro`.
+- Sonidos en `sonido.js`, siempre por `busFx`.
+
+## Las mesas en 3D (`src/casino3d/`)
+
+- Se compilan aparte (`npm run build:casino` → `juegos/casino/casino3d.js`,
+  ~220 KB comprimido) y se bajan con `import()` **solo al entrar a
+  `#casino`**. No importar nada de `casino3d/` desde `juegos-app.js`. Lleva
+  el mismo `?v=` que `juegos-app.js` (`bajaPaquete`).
+- Un solo `Mundo` (un contexto WebGL) por visita; cada escena se pone con
+  `mundo.pon(escena, host)` y se bota con `mundo.quita()`. Una escena es
+  `{escena, camara, anima(dt, t), mide?(w, h), flor?, umbral?, expo?,
+  nivel?(n), adios?()}`. **El gancho de salida se llama `adios`**: `fin` es
+  el método con que blackjack cierra una mano, y al compartir nombre cada
+  salida de la mesa reventaba con el telón cerrado.
+- **El 3D nunca decide**: recibe el resultado del motor y lo cuenta. La
+  bola de la ruleta y la del plinko son las mismas funciones que en 2D.
+- Lienzo fuera de pantalla: `bucle` sigue llamando a `anima` sin dibujar.
+  Si se detuviera, la bola no caería y el premio quedaría escondido.
+- «Gráficos» (`localStorage jg.casino.graficos`): Auto (baja de nivel sola si
+  va lenta), Alta, Simple. Sin WebGL, si el paquete no baja en 12 s, si se
+  pierde el contexto (dos veces en Alta) o si una escena falla, va en Simple.
+  **Todo cambio de una mesa se hace en los dos pintores.**
+- Los rótulos (totales, ×, resultados) son DOM encima del lienzo, para que
+  se traduzcan y se lean nítidos: `mundo.proyecta` los coloca.
+- Cartas: material sin barniz y tinte bajo blanco; con barniz el foco las
+  quemaba. En pantallas angostas el plinko usa casillas altas con el número
+  de pie (`estrecho`).
+- El festejo es solo de lo ganado de verdad (`neto > 0`): recuperar parte de
+  la apuesta no se celebra. El cartel grande es para ×8 u 800 monedas.
+- El banner de Novedades usa estos mismos modelos (`casino` en
+  `portadas3d/escenas-mundos.js`): si cambian, `npm run portadas -- casino`.
 
 ## El azar decide el pasado (la regla que no hay que romper)
 
@@ -137,7 +168,7 @@ hacían caro, en cada pestaña abierta, jugara o no:
   bots escribiendo avisos del avión; se cuentan cuadros > 34 ms, tareas
   largas y nodos que el DOM rehace (MutationObserver).
 
-## La ruleta (`casino-ruleta.js`)
+## La ruleta (`casino-ruleta.js`, `casino-ruleta-giro.js`)
 
 - Rueda y bola son **funciones del reloj** (`giroEn`, `posicion`), nunca
   `vel·dt`: con la página trabada la rueda avanzaba a pasos topados mientras
@@ -146,19 +177,20 @@ hacían caro, en cada pestaña abierta, jugara o no:
   (`lanza`), se busca por bisección cuánto dura en la pista para que, al
   frenar, caer y rebotar, quede en esa casilla. Nunca cambia de sentido en
   la pista.
-- `dibujaPlato`: la traslación de `setTransform` va en píxeles del
+- `dibujaPlato` (2D): la traslación de `setTransform` va en píxeles del
   dispositivo (`R * dpr`). Con `R` a secas el disco quedaba descentrado y
   orbitaba en pantallas con `devicePixelRatio` > 1.
 - El historial no se pinta mientras la bola rueda (cantaba el número), y
   después del primer giro `reposa` ya no mueve la bola.
+- El paño va de pie al lado de la rueda; entre 561 y 980 px se acuesta
+  (`--vr/--vc` y `--hr/--hc`), y en el celular la rueda queda fija arriba.
 - El paño (`.jg-cs-rl-mesa`) lleva `overflow-y:hidden` y la casilla que
   sale late sin `transform`: crecerla desbordaba el paño y, con barras de
   desplazamiento clásicas (Windows), el paño saltaba en cada latido.
-- `.jg-cs-juego` tiene filas `auto 1fr auto`: la columna de premios abarca
-  dos filas y, con filas auto, empujaba el panel al crecer.
+- «Grandes premios» (`.jg-cs-lado`) ocupa lo que sobra bajo los mandos con
+  `height:0;min-height:100%`: con alto propio empujaba la escena al crecer.
 
-Las reglas de `casino` hay que **publicarlas a mano**: ver
-`firebase/CONFIGURAR-FIREBASE.md`.
+Las reglas de `casino` se publican solas al fusionar (`firebase.md`).
 
 ## El saldo que se ve (`casino.js`)
 

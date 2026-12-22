@@ -227,23 +227,41 @@ export class GameSession {
     const bg = library.remote && this.entry.background && settings.showBackground
       ? fileUrl(this.entry, this.entry.background).then((u) => (this.bgUrl = u), () => null)
       : null;
-    await Promise.all([this.audio.load(files), bg]);
+    // el escenario se prepara a la vez que baja la canción (antes esperaba a que terminara). Su aviso se muestra
+    // recién cuando la descarga terminó: mientras tanto importa más el avance.
+    const audio = this.audio.load(files);
+    let bajada = false, ultimo = '';
+    const rock = this._preparaRock((txt) => { ultimo = txt; if (bajada) aviso?.(txt); }, audio);
+    rock.catch(() => {});
+    try {
+      await Promise.all([audio, bg]);
+    } catch (err) {
+      this.cancelada = true;
+      this.rock?.desmonta();
+      this.rock = null;
+      throw err;
+    }
+    bajada = true;
+    if (ultimo && !this.rockListo) aviso?.(ultimo);
     const stems = new Set(this.players.flatMap((p) => p.stems));
     this.audio.setStemVolumes([...stems]);
     this._setupBackground();
-    await this._preparaRock(aviso);
+    await rock;
     this._precalienta();
   }
 
   // Batalla de Rock de fondo (js/rock/). Con otro jugador (en la sala,
   // el primero de los demás; en local, el segundo) es una batalla: tu rockero contra el suyo, y quién va
   // ganando sale de los puntajes. Solo, tu rockero toca al centro y el público sigue tu combo.
-  async _preparaRock(aviso) {
+  // `audio`: la promesa de la canción descargada (para analizar la música)
+  async _preparaRock(aviso, audio = null) {
     this.rock = null;
+    this.rockListo = false;
     if (!rockSitio.admin || !settings.fondoRock || celular) return;
     let rock;
     aviso?.('Montando el escenario…');
     try { rock = await cargaFondo(); } catch (err) { console.warn('[hero] Batalla de Rock', err); return; }
+    if (this.cancelada) return;
     const yo = this.local.find((p) => !p.bot) || this.local[0];
     const rival = this.players.find((p) => p !== yo && p.type === 'remote') || this.players.find((p) => p !== yo) || null;
     // en una sala de 3 a 8, los demás también tocan en el escenario
@@ -280,11 +298,14 @@ export class GameSession {
       });
     // mientras tanto se analiza la canción para que las luces sigan la música de verdad (después de enVivo,
     // que la borra: es de la canción anterior)
-    const musica = this._musicaRock()
+    const musica = Promise.resolve(audio).then(() => this._musicaRock())
       .then((m) => { if (m && this.rock === rock) rock.musica(m); })
       .catch((err) => console.warn('[hero] Batalla de Rock: análisis de la música', err));
+    // el tope corre desde que la canción está abajo: con internet lento, la descarga sola pasaba de ahí
+    await Promise.resolve(audio).catch(() => {});
     await Promise.race([Promise.all([vivo, musica]), new Promise((ok) => setTimeout(ok, 20000))])
       .catch((err) => console.warn('[hero] Batalla de Rock', err));
+    this.rockListo = true;
   }
 
   // La canción filtrada en graves, medios y agudos con un OfflineAudioContext (lo renderiza el navegador,

@@ -84,6 +84,23 @@
     return h >>> 0;
   };
 
+  // Una lista de enteros ≥ 0 en poco texto (casillas de camino, ids de árboles): ordenada, y cada uno como la distancia
+  // al anterior en base 36. `lee` corta en `max` y se detiene en lo primero que no sea un número (llega de otro jugador).
+  U.empaca = function (list) {
+    let a = 0;
+    return list.slice().sort((x, y) => x - y).map((v, i) => { const d = i ? v - a : v; a = v; return d.toString(36); }).join('.');
+  };
+  U.desempaca = function (s, max) {
+    const out = [];
+    let a = 0;
+    if (typeof s !== 'string' || !s) return out;
+    for (const p of s.split('.')) {
+      if (!/^[0-9a-z]{1,6}$/.test(p) || out.length >= max) break;
+      a += parseInt(p, 36); out.push(a);
+    }
+    return out;
+  };
+
   U.el = function (tag, props, ...kids) {
     const e = document.createElement(tag);
     if (props) for (const k in props) {

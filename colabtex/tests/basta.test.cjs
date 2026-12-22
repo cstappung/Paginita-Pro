@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const code=fs.readFileSync('src/juegos/motor.js','utf8').replace(/\bexport\s+/g,'');
 const context={crypto:require('node:crypto').webcrypto};vm.createContext(context);
-vm.runInContext(code+';Object.assign(this,{JUEGOS,claveTemaBasta,limpiaTemaBasta,completasBasta,BA_CLASICOS,BA_INTRO_MS,BA_RULETA_MS,BA_RESUMEN_MS,BA_GRACIA,BA_MAX_TEMAS,BA_MIN_TEMAS,BA_TEMAS_MODOS,BA_CIERRES,BA_JUECES,BA_LETRAS,BA_PUNTAJES});',context);
+vm.runInContext(code+';Object.assign(this,{JUEGOS,guiaTemasBasta,claveTemaBasta,limpiaTemaBasta,completasBasta,BA_CLASICOS,BA_INTRO_MS,BA_RULETA_MS,BA_RESUMEN_MS,BA_GRACIA,BA_MAX_TEMAS,BA_MIN_TEMAS,BA_TEMAS_MODOS,BA_CIERRES,BA_JUECES,BA_LETRAS,BA_PUNTAJES});',context);
 const {reducir,meToca,progreso,JUEGOS,normaBasta,conLetraBasta,letrasBasta,cierraTemasBasta,puntosRondaBasta,claveTemaBasta,ajustesBasta,
  BA_CLASICOS,BA_INTRO_MS,BA_RULETA_MS,BA_RESUMEN_MS,BA_GRACIA,BA_MAX_TEMAS,BA_TEMAS_MODOS,BA_CIERRES,BA_JUECES,BA_LETRAS,BA_PUNTAJES}=context;
 const nombres=['a','b','c','d','e','f','g','h','i','j','k','l'];
@@ -282,4 +282,117 @@ test('Revisión sin límite: espera a que todos voten (con tope de seguridad)',(
  tic(120000);est=pon(p,{t:'cierra',uid:'a',r:1,e:'revisar',c:0,at:tic()});assert.equal(est.tema,0,'dos minutos no bastan');
  for(const u of ['a','b'])est=pon(p,{t:'listo',uid:u,r:1,e:'revisar',c:0,at:tic()});
  assert.equal(est.tema,1);
+});
+
+test('Puntaje por votos: base × parte de ✓, 20 si es la única y 0 sin ningún ✓',()=>{
+ const temas=['Animal','País'],vivos=['a','b','c','d','e','f'];
+ const resp={a:['Mono','Mali'],b:['Mapache','Mali'],c:['Mula',''],d:['Mosca',''],e:['Merluza',''],f:['Marmota','']};
+ const base={temas,letra:'M',resp,vivos,juez:'mayoria',jefe:'a',puntaje:'proporcional'};
+ let t=puntosRondaBasta({...base,obj:{}});
+ assert.equal(t.a[0].p,10);assert.equal(t.a[0].si,5);assert.equal(t.a[0].de,5);
+ assert.equal(t.a[1].p,5,'repetida 5 con todos los ✓');
+ t=puntosRondaBasta({...base,obj:{a:{0:['b']},b:{0:['a','c','d','e','f']}}});
+ assert.equal(t.a[0].p,8,'4 de 5 = 8');assert.equal(t.a[0].e,'unica');
+ assert.equal(t.b[0].p,0);assert.equal(t.b[0].e,'rechazo','sin ningún ✓');
+ t=puntosRondaBasta({...base,obj:{a:{0:['b','c','d']}}});assert.equal(t.a[0].p,4,'2 de 5 = 4, no la rechaza la mayoría');
+ t=puntosRondaBasta({...base,obj:{a:{0:['a']}}});assert.equal(t.a[0].p,10,'quitarse el ✓ a sí mismo no cuenta');
+ /* La única del tema conserva el 20. */
+ const r2={a:['Mono'],b:[''],c:[''],d:[''],e:[''],f:['']};
+ t=puntosRondaBasta({...base,temas:['Animal'],resp:r2,obj:{}});assert.equal(t.a[0].p,20);assert.equal(t.a[0].e,'sola');
+ t=puntosRondaBasta({...base,temas:['Animal'],resp:r2,obj:{a:{0:['b']}}});assert.equal(t.a[0].p,16,'20 × 4/5');
+ /* Con «decide el anfitrión» solo cuenta el ✓ del jefe. */
+ t=puntosRondaBasta({...base,juez:'anfitrion',obj:{b:{0:['c','d']}}});assert.equal(t.b[0].p,10);assert.equal(t.b[0].de,1);
+ t=puntosRondaBasta({...base,juez:'anfitrion',obj:{b:{0:['a']}}});assert.equal(t.b[0].p,0);
+ assert.ok(BA_PUNTAJES.proporcional);assert.equal(ajustesBasta({puntaje:'proporcional'}).puntaje,'proporcional');
+});
+
+test('Voto a la mejor: una estrella por persona y ronda, +1, nunca a uno mismo',()=>{
+ const p=sala(3,{rondas:3,temas:'anfitrion',mejor:'si'});let est=reducir(p);
+ assert.equal(ajustesBasta({}).mejor,'no');assert.equal(ajustesBasta({mejor:'si'}).mejor,'si');
+ est=pon(p,{t:'arranca',uid:'a',at:tic()});
+ est=pon(p,{t:'lista',uid:'a',l:['Fruta','Animal','Color'],at:tic()});
+ est=pon(p,{t:'empieza',uid:'a',at:tic()});aEscribir(p,est);
+ for(const u of ['a','b','c'])est=pon(p,{t:'resp',uid:u,r:1,x:[est.letra+u+'x',est.letra+u+'y',est.letra+u+'z'],at:tic()});
+ tic(130000);est=pon(p,{t:'cierra',uid:'c',r:1,e:'escribir',at:tic()});
+ assert.equal(est.etapa,'revisar');
+ est=pon(p,{t:'mejor',uid:'a',r:1,u:'b',c:1,at:tic()});assert.equal(est.mejores.a,undefined,'un tema que aún no se muestra');
+ est=pon(p,{t:'mejor',uid:'a',r:1,u:'a',c:0,at:tic()});assert.equal(est.mejores.a,undefined,'a uno mismo no');
+ est=pon(p,{t:'mejor',uid:'a',r:1,u:'b',c:0,at:tic()});assert.deepEqual({...est.mejores.a},{u:'b',c:0});
+ est=pon(p,{t:'mejor',uid:'c',r:1,u:'b',c:0,at:tic()});
+ for(const u of ['a','b','c'])est=pon(p,{t:'listo',uid:u,r:1,e:'revisar',c:0,at:tic()});
+ est=pon(p,{t:'mejor',uid:'c',r:1,u:'a',c:1,at:tic()});assert.deepEqual({...est.mejores.c},{u:'a',c:1},'votar otra la mueve');
+ est=pon(p,{t:'mejor',uid:'b',r:1,u:'a',c:1,at:tic()});est=pon(p,{t:'mejor',uid:'b',r:1,u:'a',c:1,no:true,at:tic()});assert.equal(est.mejores.b,undefined,'se retira');
+ est=revisaTodo(p,est,['a','b','c']);
+ const h=est.historial[0];
+ assert.equal(h.tabla.b[0].p,11);assert.equal(h.tabla.b[0].m,1);assert.equal(h.tabla.a[1].p,11);
+ assert.equal(h.suma.b,31);assert.equal(est.stats.b.estrellas,1);assert.equal(est.stats.a.estrellas,1);
+ /* Sin la opción, la jugada no cuenta. */
+ const q=sala(2);let e2=reducir(q);e2=pon(q,{t:'arranca',uid:'a',at:tic()});e2=pon(q,{t:'empieza',uid:'a',at:tic()});aEscribir(q,e2);
+ for(const u of ['a','b'])e2=pon(q,{t:'listo',uid:u,r:1,e:'escribir',at:tic()});
+ e2=pon(q,{t:'mejor',uid:'a',r:1,u:'b',c:0,at:tic()});assert.equal(e2.mejores.a,undefined);
+});
+
+test('El menú de temas dice una sola cosa que hacer, según quién mira',()=>{
+ const {guiaTemasBasta}=context,g=(est,u)=>({...guiaTemasBasta(est,u)});
+ let p=sala(3,{temas:'clasicos'}),est;est=pon(p,{t:'arranca',uid:'a',at:tic()});
+ assert.deepEqual(g(est,'a'),{caso:'elige',falta:0});assert.deepEqual(g(est,'b'),{caso:'espera',falta:0});assert.deepEqual(g(est,''),{caso:'mira',falta:0});assert.equal(g(est,'zz').caso,'mira');
+ p=sala(3,{temas:'cada',propias:2});est=pon(p,{t:'arranca',uid:'a',at:tic()});
+ assert.deepEqual(g(est,'b'),{caso:'propon',falta:2});
+ est=pon(p,{t:'propone',uid:'b',x:'Postre',at:tic()});assert.deepEqual(g(est,'b'),{caso:'propon',falta:1});
+ est=pon(p,{t:'propone',uid:'b',x:'Río',at:tic()});assert.deepEqual(g(est,'b'),{caso:'listo',falta:0});assert.equal(g(est,'a').falta,2);
+ est=pon(p,{t:'retira',uid:'b',x:'Río',at:tic()});assert.equal(g(est,'b').caso,'propon');
+});
+
+test('Lo que se mueve respeta «menos movimiento» y no deja ids repetidos',()=>{
+ const html=fs.readFileSync('../juegos.html','utf8'),animo=fs.readFileSync('src/juegos/basta-animo.js','utf8'),pantalla=fs.readFileSync('src/juegos/basta.js','utf8');
+ assert.match(html,/prefers-reduced-motion:reduce\)\{\.jg-basta,\.jg-basta \*[^}]*animation:none!important/);
+ assert.match(animo,/removeAttribute\("id"\)/);
+ /* Toda clase que anima lo suyo tiene su @keyframes en la hoja de estilos. */
+ for(const k of new Set([...html.matchAll(/animation:(jgBa\w+)/g)].map(m=>m[1])))assert.ok(html.includes('@keyframes '+k+'{'),k);
+});
+
+/* ---------- el sonido ---------- */
+const leeSon=f=>fs.readFileSync('src/juegos/'+f,'utf8').replace(/^import .*$/gm,'').replace(/\bexport\s+/g,'');
+function moduloSon(hayTira){
+ const T=[],S=[],R=[],c={document:{hidden:false},Math,Number,Set,Object,Array,Date,performance:{now:()=>c.t},t:1000,cargaTira(){},tocaTira:(u,trozo,op)=>{if(!hayTira)return false;T.push([trozo,op]);return true},suena:(n,v)=>S.push(n),
+  setTimeout:(f,ms)=>{R.push({f,ms});return R.length-1},clearTimeout:k=>{if(R[k])R[k].f=()=>{}}};
+ vm.createContext(c);
+ vm.runInContext(leeSon('basta-sonidos.js')+'\n'+leeSon('basta-sonido.js')+';Object.assign(this,{BA_SONIDOS,BA_MEZCLA,BA_SUPLENTE,sonBa,sonTecla,tocaGuion,callaBa,guionIntro,guionRevisar,guionPlanilla,guionPodio});',c);
+ return {c,T,S,R};
+}
+test('sonido: lo que la pantalla y los guiones piden existe, con su volumen, y la tira no se pisa',()=>{
+ const {c}=moduloSon(true),pantalla=fs.readFileSync('src/juegos/basta.js','utf8'),synth=fs.readFileSync('src/juegos/sonido.js','utf8');
+ const pide=new Set(['letra','borra']);
+ for(const l of pantalla.matchAll(/sonBa\(([^;]*?)\)/g))for(const m of l[1].matchAll(/"(\w+)"/g))if(m[1]!=='objeta')pide.add(m[1]);
+ for(const g of [c.guionIntro(8),c.guionRevisar([{escribe:true,puntos:true}],130,false),c.guionPlanilla(4,true),c.guionPodio(3,4,true)])for(const [,n] of g)pide.add(n);
+ assert.ok(pide.size>=28,'la pantalla pide '+pide.size);
+ for(const n of pide)assert.ok(c.BA_SONIDOS[n],'falta el sonido '+n);
+ assert.deepEqual(Object.keys(c.BA_SONIDOS).filter(n=>!pide.has(n)),[],'sonidos que nadie toca');
+ let fin=0;
+ for(const [n,L] of Object.entries(c.BA_SONIDOS)){assert.ok(c.BA_MEZCLA[n]>0&&c.BA_MEZCLA[n]<=1,n);for(const [a,d] of L){assert.ok(a>=fin,n+' se pisa con el anterior');assert.ok(d>0.05);fin=a+d;}}
+ for(const [n,f] of Object.entries(c.BA_SUPLENTE)){assert.ok(c.BA_SONIDOS[n],n);assert.ok(new RegExp('\\b'+f+':').test(synth),'suplente '+f);}
+ assert.ok(!/[^\w]suena\(/.test(pantalla),'la pantalla toca por sonBa');
+ assert.ok(fs.statSync('../juegos/basta/audio/efectos.mp3').size>1e5);
+ assert.match(pantalla,/!antes\.basta && gritado !== est\.r/,'el ¡BASTA! suena una vez por ronda');
+});
+test('sonido: no repite toma, el lápiz no se atropella y sin la tira suena el de antes',()=>{
+ const {c,T}=moduloSon(true);
+ for(let i=0;i<40;i++)c.sonBa('nota');
+ for(let i=1;i<40;i++)assert.notEqual(T[i][0][0],T[i-1][0][0]);
+ T.length=0;for(let i=0;i<20;i++){c.sonTecla(false);c.t+=20;}
+ assert.ok(T.length>=6&&T.length<=8,T.length+' trazos en 0,4 s');
+ const s=moduloSon(false);s.c.sonBa('basta');s.c.sonBa('letra');assert.deepEqual(s.S,['explota'],'el lápiz sin tira se calla');
+});
+test('sonido: los guiones siguen a las animaciones y uno nuevo corta al anterior',()=>{
+ const {c,T,R}=moduloSon(true),html=fs.readFileSync('../juegos.html','utf8');
+ /* Los tiempos del podio son los del CSS. */
+ assert.match(html,/\.jg-ba-podio3\.entra \.jg-ba-escalon\{animation:jgBaSube \.7s \.1s/);assert.match(html,/escalon\.p2\{animation-delay:\.6s\}\.jg-ba-podio3\.entra \.jg-ba-escalon\.p1\{animation-delay:1\.2s\}/);
+ assert.deepEqual([...c.guionPodio(3,0,true)].filter(g=>g[1]==='escalon').map(g=>g[0]),[100,600,1200]);
+ assert.ok(!c.guionPodio(2,0,false).some(g=>g[1]==='fiesta'),'en empate no hay fiesta');
+ const doce=c.guionRevisar(Array(12).fill({escribe:true,puntos:true}),83,false);
+ assert.ok(doce.filter(g=>g[1]==='punto').every(g=>g[2].vol<=0.51),'con doce respuestas cada una baja');
+ assert.equal(c.guionRevisar([{escribe:false,puntos:false}],130,false).length,2,'una respuesta vacía no se escribe ni puntúa');
+ c.tocaGuion(c.guionIntro(5));const viejos=R.length;c.tocaGuion([[0,'sello']]);
+ for(const r of R)r.f();
+ assert.equal(viejos,6);assert.equal(T.length,1,'solo suena el último guion');
 });

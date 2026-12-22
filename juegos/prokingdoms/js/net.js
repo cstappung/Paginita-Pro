@@ -90,7 +90,7 @@
   Net.marketOp = function (op) { if (Net.online) marketOps.push(op); };
 
   // ---------- Foto del reino ----------
-  const RAW = D.RES_RAW, TASKS = ['', 'gather', 'farm', 'build', 'move', 'explore', 'dig'];
+  const RAW = D.RES_RAW, TASKS = ['', 'gather', 'farm', 'build', 'move', 'explore', 'dig', 'mina'];
   // pk-43: lo de los campamentos y lo que va arriba de carretas y carromatos también cuenta (si no, descargar un
   // carromato parecería un salto y el servidor lo recortaría como trampa)
   function fotoRes(st) {
@@ -139,6 +139,7 @@
     if (ci && (force || ci.cfv !== lastCfv)) { snap.cf = { v: ci.cfv, s: ci.cf }; lastCfv = ci.cfv; }
     const asp = fotoAsp();
     if (force || asp.v !== lastAv) { snap.asp = asp; lastAv = asp.v; }
+    if (PK.Vecinos) PK.Vecinos.foto(snap, force); // pk-101: el Árbol del Reino, los caminos, los árboles talados o plantados, las obras y la guardia
     return snap;
   }
 
@@ -169,7 +170,7 @@
       // está «sin conexión»: nadie lo saquea). No se manda foto, recolección ni pase, y lo de la tierra no se aplica.
       const mar = PK.Game.enMar && PK.Game.enMar();
       const r = await api('POST', '/api/sync', mar ? { since, ack: S().inboxAck, name: playerName(), wsince, mundo: 'mar', dv: PK.Diplo ? PK.Diplo.v : 0 }
-        : { since, market: ops, snap: snapshot(first), ack: S().inboxAck, kb, mv: mvk, ck: ckk, av: avk, apv: PK.Calzada ? PK.Calzada.version : 0, asv, cv: PK.Mundo ? PK.Mundo.cv : 0, dv2: PK.Mundo ? PK.Mundo.dv2 : 0, name: playerName(), tv, wsince, pase, dv: PK.Diplo ? PK.Diplo.v : 0 });
+        : { since, market: ops, snap: snapshot(first), ack: S().inboxAck, kb, mv: mvk, ck: ckk, av: avk, vv: PK.Vecinos ? PK.Vecinos.vv : undefined, apv: PK.Calzada ? PK.Calzada.version : 0, asv, cv: PK.Mundo ? PK.Mundo.cv : 0, dv2: PK.Mundo ? PK.Mundo.dv2 : 0, name: playerName(), tv, wsince, pase, dv: PK.Diplo ? PK.Diplo.v : 0 });
       if (r.pase && PK.Pase) PK.Pase.info = r.pase;
       if (PK.Saqueos) PK.Saqueos.desdeSync(r); // C6 (pk-22)
       if (PK.Diplo) PK.Diplo.desdeSync(r); // S1 (pk-23): solo llega cuando cambió
@@ -199,7 +200,7 @@
     } catch (e) {
       // se reintenta en la siguiente vuelta sin perder lo recolectado
       marketOps = ops.concat(marketOps);
-      lastMv = null; lastCv = null; lastCfv = null; lastAv = null; // murallas, cintas y aspectos se vuelven a mandar en el próximo
+      lastMv = null; lastCv = null; lastCfv = null; lastAv = null; if (PK.Vecinos) PK.Vecinos.olvida(); // murallas, cintas y aspectos se vuelven a mandar en el próximo
       if (e.status === 401) { U.store.del(TOKEN_KEY); toast('Tu sesión expiró. Recarga la página.', 'bad'); Net.online = false; }
       else if (!Net.lost && Date.now() - (Net.lastOk || 0) > SYNC_MS * 2 + 5000) { Net.lost = true; toast('Sin conexión con el servidor. Reintentando…', 'warn'); }
     } finally { syncing = false; }
@@ -231,6 +232,7 @@
       if (pl.muros !== undefined) { mvk[pl.id] = pl.mv; PK.Def.ponerAjenas(pl.slot, pl.muros, { v: pl.mv, terr: parcelas(pl.slot) }); }
       // pk-80: sus aspectos y sus cintas (los paquetes corren solo mientras está conectado)
       if (pl.asp !== undefined) { avk[pl.id] = pl.av; aspO[owner] = (pl.asp && pl.asp.o) || {}; espO[owner] = {}; for (const k of (pl.asp && Array.isArray(pl.asp.e) ? pl.asp.e : [])) espO[owner][k] = 1; PK.Sprites.aspectosAjenos(owner, pl.asp); ponerAspO(owner); }
+      if (PK.Vecinos) PK.Vecinos.recibir(pl, owner, pl.buildings !== undefined || pl.asp !== undefined); // pk-101
       if (PK.Cintas && PK.Cintas.ponerAjenas) {
         if (pl.cintas !== undefined) ckk[pl.id] = pl.ck;
         PK.Cintas.ponerAjenas(pl.slot, pl.cintas !== undefined ? pl.cintas || [] : null, { online: pl.online, v: pl.ck, cf: pl.cf !== undefined ? pl.cf : undefined });
@@ -277,80 +279,99 @@
     if (sum) S().flags.guildJoined = true;
   }
 
+  // pk-98 (reporte de un jugador): el buzón es del reino de la tierra. En el archipiélago, lo que llegaba (una oferta
+  // aceptada, una caravana, un saqueo) entraba en la isla: 400 mil de madera se volvían 400 mil de teca. Ahora queda
+  // guardado en el estado de la tierra (S.otro.buzon) y se aplica al volver. Las monedas son de la cuenta: entran ya.
+  const soloMonedas = it => it.type === 'titulo' || (it.type === 'res' && Object.keys(it.res || {}).every(r => r === 'coins'));
   Net.applyInbox = items => applyInbox(items);
   function applyInbox(items) {
-    const st = S(), g = G();
+    const st = S(), tierra = G().enMar && G().enMar() ? st.otro : null;
+    Net.vaciarBuzon();
     for (const it of items) {
       if (it.id <= st.inboxAck) continue;
       st.inboxAck = it.id;
-      switch (it.type) {
-        case 'res': g.give(it.res); toast(it.text, 'info'); break;
-        case 'pase': if (PK.Pase) PK.Pase.recibir(it); break;
-        case 'saqueo': if (PK.Saqueos) PK.Saqueos.aviso(it); break;
-        case 'saqueo_fin': if (PK.Saqueos) PK.Saqueos.fin(it); break;
-        case 'diplo': if (PK.Diplo) PK.Diplo.recibir(it); break;
-        case 'caravana': case 'jefe_gremio': case 'visita': case 'titulo': if (PK.Mundo) PK.Mundo.recibir(it); break;
-        case 'offer_filled':
-          g.give(it.res); g.stat('offers_filled', 1); g.stat('gold_volume', it.value || 0);
-          toast(it.text, 'good');
-          break;
-        case 'guild_event':
-          if (it.reward.coins) PK.Platform.addCoins(it.reward.coins, 'guild-event');
-          if (it.reward.gems) g.give({ gems: it.reward.gems });
-          g.stat('guild_events', 1);
-          toast(it.text, 'epic');
-          break;
-        case 'guild_help': PK.Social.applyHelp(it.bid, it.from); break;
-        case 'guild_stage':
-          PK.Platform.addCoins(it.coins, 'guild-stage'); g.stat('guild_stages', 1);
-          toast(it.text, 'epic');
-          break;
-        case 'guild_gift': // un compañero te mandó lo que pediste en el tablón "Necesito…"
-          g.give(it.res);
-          g.logNews(it.text, 'good');
-          toast(it.text, 'good');
-          break;
-        case 'conquest_result':
-          PK.Terr.finishRemote(it.rid, it.won, it.ratio, null, it.parts ? { atk: it.atk, def: it.def, parts: it.parts } : null, it.plan ? { plan: it.plan, ini: aLocal(it.ini), lado: it.lado, units: it.units, vuelve: !!it.vuelve } : null);
-          break;
-        // G3: las tropas de un jugador llegaron a tu parcela y empieza el asedio (la batalla llega por `asedios`)
-        case 'siege_start': {
-          const sigue = aLocal(it.fin) > Date.now();
-          PK.Social.log(it.text, 'bad');
-          g.logNews(it.text, 'bad');
-          if (sigue) { toast(it.text, 'bad', { label: 'Ver', fn: () => PK.Terr.verFrente('r' + it.cid) }); PK.Notify.now('¡Asedio en tu frontera!', it.text); }
-          break;
-        }
-        // un jugador real lanzó una campaña contra tu parcela (llega también si no estabas)
-        case 'under_attack': {
-          seenIncoming.add(it.cid);
-          const left = (aLocal(it.arrive) - Date.now()) / 1000; // pk-77: la hora de llegada es del servidor
-          const text = '¡' + it.from + ' (jugador) marcha contra una parcela de tu frontera con una fuerza de aprox. ' + U.fmt(it.power) + '!' + (left > 0 ? ' Llega en ' + U.fmtTime(left) + '.' : '');
-          PK.Social.log(text, 'bad');
-          g.logNews(text, 'bad');
-          if (left > 0) { toast(text + ' Refuerza tus torres o trae tropas a casa.', 'bad'); PK.Notify.now('¡Te atacan!', text); }
-          break;
-        }
-        case 'parcel_lost': {
-          const cause = PK.Terr.onLost(it), text = it.text + (cause ? ' ' + cause : '') + (it.revenge ? '' : ' Tienes 48 h de revancha contra ' + it.from + ' a mitad de precio.');
-          PK.Social.log(text, 'bad');
-          g.logNews(text, 'bad');
-          toast(text, 'bad');
-          PK.Notify.now('Perdiste una parcela', text);
-          break;
-        }
-        case 'parcel_defended': {
-          const cause = PK.Terr.onDefended(it), text = it.text + ' Ganaste ' + (it.gold || 0) + ' de oro.' + (cause ? ' ' + cause : '');
-          st.res.gold += it.gold || 0;
-          g.stat('defenses_won', 1);
-          PK.Social.log(text, 'good');
-          g.logNews(text, 'good');
-          toast(it.text + (cause ? ' ' + cause : ''), 'good');
-          PK.Notify.now('¡Tu frontera resistió!', text);
-          break;
-        }
-        default: if (it.text) toast(it.text, 'info');
+      if (!tierra || soloMonedas(it)) { aplicarItem(it); continue; }
+      (tierra.buzon = tierra.buzon || []).push(it);
+      if (it.text) toast('En tu reino: ' + it.text + (it.res && typeof it.res === 'object' || it.type === 'pase' || it.type === 'guild_event' ? ' Queda allá: lo recibes al volver.' : ''), 'info');
+    }
+  }
+  // De vuelta en la tierra: lo que llegó mientras navegabas (también desde main.js, por si no hay conexión).
+  Net.vaciarBuzon = function () {
+    const st = S();
+    if ((G().enMar && G().enMar()) || !st.buzon || !st.buzon.length) return;
+    const l = st.buzon;
+    delete st.buzon;
+    for (const it of l) aplicarItem(it);
+  };
+  function aplicarItem(it) {
+    const st = S(), g = G();
+    switch (it.type) {
+      case 'res': g.give(it.res); toast(it.text, 'info'); break;
+      case 'pase': if (PK.Pase) PK.Pase.recibir(it); break;
+      case 'saqueo': if (PK.Saqueos) PK.Saqueos.aviso(it); break;
+      case 'saqueo_fin': if (PK.Saqueos) PK.Saqueos.fin(it); break;
+      case 'diplo': if (PK.Diplo) PK.Diplo.recibir(it); break;
+      case 'caravana': case 'jefe_gremio': case 'visita': case 'titulo': if (PK.Mundo) PK.Mundo.recibir(it); break;
+      case 'offer_filled':
+        g.give(it.res); g.stat('offers_filled', 1); g.stat('gold_volume', it.value || 0);
+        toast(it.text, 'good');
+        break;
+      case 'guild_event':
+        if (it.reward.coins) PK.Platform.addCoins(it.reward.coins, 'guild-event');
+        if (it.reward.gems) g.give({ gems: it.reward.gems });
+        g.stat('guild_events', 1);
+        toast(it.text, 'epic');
+        break;
+      case 'guild_help': PK.Social.applyHelp(it.bid, it.from); break;
+      case 'guild_stage':
+        PK.Platform.addCoins(it.coins, 'guild-stage'); g.stat('guild_stages', 1);
+        toast(it.text, 'epic');
+        break;
+      case 'guild_gift': // un compañero te mandó lo que pediste en el tablón "Necesito…"
+        g.give(it.res);
+        g.logNews(it.text, 'good');
+        toast(it.text, 'good');
+        break;
+      case 'conquest_result':
+        PK.Terr.finishRemote(it.rid, it.won, it.ratio, null, it.parts ? { atk: it.atk, def: it.def, parts: it.parts } : null, it.plan ? { plan: it.plan, ini: aLocal(it.ini), lado: it.lado, units: it.units, vuelve: !!it.vuelve } : null);
+        break;
+      // G3: las tropas de un jugador llegaron a tu parcela y empieza el asedio (la batalla llega por `asedios`)
+      case 'siege_start': {
+        const sigue = aLocal(it.fin) > Date.now();
+        PK.Social.log(it.text, 'bad');
+        g.logNews(it.text, 'bad');
+        if (sigue) { toast(it.text, 'bad', { label: 'Ver', fn: () => PK.Terr.verFrente('r' + it.cid) }); PK.Notify.now('¡Asedio en tu frontera!', it.text); }
+        break;
       }
+      // un jugador real lanzó una campaña contra tu parcela (llega también si no estabas)
+      case 'under_attack': {
+        seenIncoming.add(it.cid);
+        const left = (aLocal(it.arrive) - Date.now()) / 1000; // pk-77: la hora de llegada es del servidor
+        const text = '¡' + it.from + ' (jugador) marcha contra una parcela de tu frontera con una fuerza de aprox. ' + U.fmt(it.power) + '!' + (left > 0 ? ' Llega en ' + U.fmtTime(left) + '.' : '');
+        PK.Social.log(text, 'bad');
+        g.logNews(text, 'bad');
+        if (left > 0) { toast(text + ' Refuerza tus torres o trae tropas a casa.', 'bad'); PK.Notify.now('¡Te atacan!', text); }
+        break;
+      }
+      case 'parcel_lost': {
+        const cause = PK.Terr.onLost(it), text = it.text + (cause ? ' ' + cause : '') + (it.revenge ? '' : ' Tienes 48 h de revancha contra ' + it.from + ' a mitad de precio.');
+        PK.Social.log(text, 'bad');
+        g.logNews(text, 'bad');
+        toast(text, 'bad');
+        PK.Notify.now('Perdiste una parcela', text);
+        break;
+      }
+      case 'parcel_defended': {
+        const cause = PK.Terr.onDefended(it), text = it.text + ' Ganaste ' + (it.gold || 0) + ' de oro.' + (cause ? ' ' + cause : '');
+        st.res.gold += it.gold || 0;
+        g.stat('defenses_won', 1);
+        PK.Social.log(text, 'good');
+        g.logNews(text, 'good');
+        toast(it.text + (cause ? ' ' + cause : ''), 'good');
+        PK.Notify.now('¡Tu frontera resistió!', text);
+        break;
+      }
+      default: if (it.text) toast(it.text, 'info');
     }
   }
 

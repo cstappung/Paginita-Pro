@@ -2,5 +2,6 @@
    línea aquí. Lo leen la pantalla, los tests y el verificador. */
 'use strict';
 module.exports = [
+  require('./techos1.trazado.js'),
   require('./prueba.trazado.js'),
 ];

@@ -3,7 +3,7 @@
 // hay demasiados en memoria) y la niebla se repinta solo donde cambió. Pensado para que ande en celular.
 (function () {
   'use strict';
-  const PK = window.PK, U = PK.U, D = PK.D, W = PK.World, Sp = PK.Sprites;
+  const PK = window.PK, U = PK.U, D = PK.D, W = PK.World, Sp = PK.Sprites, Am = PK.Ambiente;
   const R = (PK.Render = { cam: { x: 0, y: 0, z: 2 }, drawn: [], particles: [], showZones: true, hover: null });
   const G = () => PK.Game;
   const I0 = () => (PK.Input && PK.Input.mouse && PK.Input.mouse.in ? PK.Input.mouse : null); // el puntero sobre el mapa
@@ -127,7 +127,7 @@
       const gl = brillo(), t = performance.now() / 1000;
       ctx.fillStyle = 'rgba(255,214,120,0.9)';
       for (const b of g.buildings) {
-        if (b.owner !== 'p' || !b.done || !LUZ[b.type]) continue;
+        if (!b.done || !LUZ[b.type] || (b.owner !== 'p' && !seen(b.cx, b.cy))) continue; // pk-101: también las de los demás reinos
         const [x, y] = R.iso(b.x + b.w / 2, b.y + b.h / 2);
         if (!vis(x - 30, y - 50, 60, 60)) continue;
         // Las luces van en las dos paredes del frente (la de la izquierda y la de la derecha de la esquina de abajo),
@@ -283,10 +283,13 @@
     return Sp.rocks[n.kind][sz][n.v % 2];
   }
 
+  R.nodeSprite = nodeSprite;
+
   // Golpes por segundo de cada herramienta. Cuadros: preparar (largo), medio, impacto (se sostiene) y rebote.
+  const lookTala = u => (u.owner === 'p' ? G().talaLook() : PK.Vecinos ? PK.Vecinos.tala(u.owner) : null); // el equipo del Hachero de cada reino
   const SWING = { axe: 1.0, saw: 1.3, pick: 0.95, hammer: 1.5, sickle: 1.25, knife: 1.4, hand: 1.1 };
   function unitSprite(u) {
-    const col = Sp.ownerColor(u.owner);
+    const col = Sp.colorBanderas(u.owner); // pk-101: la gente de un vecino, con el color que eligió
     // vehículos: 8 direcciones según hacia dónde se mueven (Sp.rumboDe); los animales y las velas se mueven aun quietos
     if (u.kind === 'cart') return Sp.cart(col, u.carry > 0 ? u.carryRes : null, Sp.rumboDe(u), Math.floor(u.anim * (u.mode === 'walk' ? 8 : 1.5)) % 4, u.mode === 'walk');
     if (u.kind === 'barcaza') return Sp.barcaza(col, u.carry > 0 ? u.carryRes : null, Sp.rumboDe(u), Math.floor(u.anim * 3) % 4, u.mode === 'walk');
@@ -296,8 +299,10 @@
     else if (mode === 'work') {
       const t = u.task && u.task.t, n = t === 'gather' && W.nodes[u.task.node];
       // pk-87: con sierra, la mitad de la cuadrilla aserra y la otra hachea (así se ve también el Filo)
-      tool = t === 'dig' ? 'pick' : t === 'build' ? 'hammer' : t === 'farm' ? 'sickle' : !n ? 'pick'
-        : n.kind === 'tree' ? (u.owner === 'p' && G().talaLook() && G().talaLook().g >= 2 && u.id % 2 === 0 ? 'saw' : 'axe') : n.kind === 'berry' ? 'hand' : n.kind === 'deer' ? 'knife' : (D.NODES[n.kind] && D.NODES[n.kind].tool) || 'pick';
+      // pk-101: de los demás reinos se sabe el recurso, no el nodo
+      const hacha = () => { const lk = lookTala(u); return lk && lk.g >= 2 && u.id % 2 === 0 ? 'saw' : 'axe'; };
+      tool = t === 'dig' ? 'pick' : t === 'build' ? 'hammer' : t === 'farm' ? 'sickle' : !n ? (u.remote && t === 'gather' ? (u.task.res === 'wood' ? hacha() : u.task.res === 'food' ? 'hand' : 'pick') : 'pick')
+        : n.kind === 'tree' ? hacha() : n.kind === 'berry' ? 'hand' : n.kind === 'deer' ? 'knife' : (D.NODES[n.kind] && D.NODES[n.kind].tool) || 'pick';
       // pk-83: con Filo del Hachero el leñador golpea más seguido
       const ph = (u.anim * SWING[tool] * (n && n.kind === 'tree' && u.owner === 'p' ? G().talaMult().f : 1) + u.id * 0.37) % 1;
       frame = tool === 'hand' ? Math.floor(ph * 4) : ph < 0.4 ? 0 : ph < 0.52 ? 1 : ph < 0.8 ? 2 : 3;
@@ -322,7 +327,7 @@
     // la suya muestra la de antes, nunca más de 3 cuadros seguidos (8 en el celular, donde cada figura cuesta más).
     const lejos = R.cam.z < 1.5, hair = lejos ? (u.id % 2) : u.hair, skin = lejos ? 0 : u.skin;
     const espera = vPres <= 0 && u._spr && (u._hambre || 0) < (MOBILE ? 8 : 3), n0 = Sp.vNuevas;
-    const spr = Sp.villager(col, hair, skin, mode, frame, u.carry > 0 ? u.carryRes : null, u.flip, tool, u.kind === 'scout', u.back && (mode === 'walk' || mode === 'work'), aim, u.task && u.task.t === 'mina' && !u.carry ? 'minero' : undefined, espera, undefined, u.owner === 'p' && u.kind === 'v' && u.task && u.task.t === 'gather' && u.task.res === 'wood' ? G().talaLook() : null); // pk-84: quien va a la mina, vestido de minero; pk-87: el leñador, con el equipo del Hachero
+    const spr = Sp.villager(col, hair, skin, mode, frame, u.carry > 0 ? u.carryRes : null, u.flip, tool, u.kind === 'scout', u.back && (mode === 'walk' || mode === 'work'), aim, u.task && u.task.t === 'mina' && !u.carry ? 'minero' : undefined, espera, undefined, u.kind === 'v' && u.task && u.task.t === 'gather' && u.task.res === 'wood' ? lookTala(u) : null); // pk-84: quien va a la mina, vestido de minero; pk-87: el leñador, con el equipo del Hachero
     if (!spr) { u._hambre = (u._hambre || 0) + 1; return u._spr; }
     if (Sp.vNuevas !== n0) vPres--;
     u._hambre = 0; u._spr = spr;
@@ -341,7 +346,7 @@
     let snd = null;
     if (n) n.shk = n.kind === 'tree' ? 0.22 : 0.14;
     if (tool === 'axe' || tool === 'saw') {
-      const lk = u.owner === 'p' ? G().talaLook() : null;
+      const lk = lookTala(u);
       bits(4 + (lk ? lk.g : 0), [[204, 160, 104], [232, 200, 146], [120, 84, 50]], 20, 26, 90, 0.55);
       // pk-87: el acero templado destella al golpear; la sierra de vapor echa humo
       if (lk && tool === 'axe' && lk.f >= 3) P.push({ x, y: y - 1, vx: 0, vy: 0, life: 0, max: 0.18, s: 2, grav: 0, rgb: lk.f >= 5 ? [255, 250, 220] : [220, 236, 255] });
@@ -428,6 +433,7 @@
   R.draw = function (dt) {
     const ctx = R.ctx, cv = R.cv, s = R.scale(), g = G();
     frameNo++;
+    Sp.presCuadros = frameNo % (MOBILE ? 5 : 2) ? 0 : 1; // cuadros de edificio nuevos por cuadro (pk-100)
     vPres = MOBILE ? 2 : 10; // figuras de aldeano nuevas por cuadro (T4)
     sparkT += dt; smokeT += dt;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -459,25 +465,12 @@
     }
     // destellos del agua
     const tsec = performance.now() / 1000;
-    ctx.fillStyle = 'rgba(220,240,255,0.55)';
-    for (const c of chunks) {
-      if (!c.onScreen || !chunkSeen(c.ci)) continue;
-      const wl = chunkWater(c.ci);
-      for (let i = 0; i < wl.length; i += 3) {
-        const [x, y] = wl[i], hsh = U.hash(x, y, 1);
-        const ph = (tsec * 0.6 + hsh * 10) % 4;
-        if (ph > 0.5) continue;
-        const [px, py] = R.iso(x + 0.5, y + 0.5);
-        const w = ph < 0.25 ? 3 : 2;
-        ctx.fillRect(Math.round(px - 4 + hsh * 8), Math.round(py - 2 + U.hash(x, y, 2) * 4), w, 1);
-      }
-    }
+    for (const c of chunks) if (c.onScreen && chunkSeen(c.ci)) Am.olas(ctx, chunkWater(c.ci), R.iso, R.cam.z);
     // Fase 9 (pk-28): la marea en la costa del archipiélago (bancos de arena con la bajamar y espuma)
     if (W.costa && g.enMar()) costaMarea(ctx, chunks, tsec);
     // caminos y cintas (planos, sobre el suelo)
     drawRoads(ctx, chunks);
     if (PK.Calzada) PK.Calzada.dibujar(ctx, chunks); // L5
-    drawBelts(ctx, vis);
     drawRuta(ctx);
     botes(ctx, vis, g);
     // bordes de zonas comunes
@@ -502,18 +495,23 @@
     const list = [], flats = [], aprons = [];
     const labels = [];
     // recursos (solo los trozos a la vista)
+    // pk-101: en la tierra de un vecino, sus árboles (talados, plantados, agotados) y no los de tu partida
+    const Vz = PK.Vecinos;
     for (const c of chunks) {
-      for (const n of W.chunkNodes[c.ci]) {
+      for (const n of Vz && Vz.nodosEn(c.ci).length ? W.chunkNodes[c.ci].concat(Vz.nodosEn(c.ci)) : W.chunkNodes[c.ci]) {
         const [px, py] = R.iso(n.x + 0.5, n.y + 0.5);
         if (px < vx0 - 24 || px > vx0 + vw + 24 || py < vy0 - 8 || py > vy0 + vh + 48) continue;
-        if (!seen(n.x, n.y)) continue;
+        if (!seen(n.x, n.y) || (Vz && !n.aj && Vz.tapa(n.x, n.y))) continue;
         const spr = nodeSprite(n);
         if (!spr) continue;
         let shx = 0; // sacudida al recibir un golpe
         if (n.shk > 0) { n.shk -= dt; shx = Math.round(Math.sin(n.shk * 70) * (n.kind === 'tree' ? 1.3 : 0.8)); }
-        list.push({ d: n.x + n.y + 1, k: 'node', o: n, spr, x: Math.round(px - spr.ax) + shx, y: Math.round(py - spr.ay) });
+        const planta = n.kind === 'tree' || n.kind === 'berry';
+        if (n.kind === 'tree') Am.arbol(n, spr, px, py); // pk-100: al agotarse, cae
+        list.push({ d: n.x + n.y + 1, k: n.id < 0 ? 'nodoAj' : 'node', o: n, spr, im: planta && !n.dead ? Am.viento(n, spr, R.cam.z) : null, x: Math.round(px - spr.ax) + shx, y: Math.round(py - spr.ay) });
       }
     }
+    Am.items(list); // los árboles que están cayendo (pk-100)
     // puntos de interés
     for (const p of W.pois) {
       const [px, py] = R.iso(p.x, p.y);
@@ -532,6 +530,7 @@
     if (gal && vis(gal.x, gal.y, gal.spr.c.width, gal.spr.c.height)) list.push(gal);
     if (PK.Arch && g.enMar()) for (const it of PK.Arch.items(R, seen)) if (vis(it.x, it.y, it.spr.c.width, it.spr.c.height)) list.push(it); // barcos de colonos
     if (PK.Armada && g.enMar()) for (const it of PK.Armada.items(R, seen)) if (vis(it.x, it.y, it.spr.c.width, it.spr.c.height)) list.push(it); // la flota (pk-29)
+    if (PK.Oceano && g.enMar()) for (const it of PK.Oceano.items(R, seen)) if (vis(it.x, it.y, it.spr.c.width, it.spr.c.height)) list.push(it); // lugares del mar, Carabela y mercantes (pk-102)
     // el lugar del capítulo en curso de la campaña (H5): el dibujo de su terreno, con estandarte
     const cn = PK.Campana && g.state && g.state.campana ? PK.Campana.actual() : 0, cl = cn && PK.Campana.lugar(cn);
     if (cl && seen(cl.x, cl.y)) {
@@ -556,7 +555,7 @@
       if (b.owner !== 'p' && !seen(b.cx, b.cy)) continue;
       const [px, py] = R.iso(b.x, b.y);
       if (px < vx0 - 200 || px > vx0 + vw + 200 || py < vy0 - 40 || py > vy0 + vh + 200) continue;
-      const spr = b.type === 'arbol' && b.done && PK.Arbol && b.owner === 'p' ? PK.Arbol.sprite(b) : b.def.porton ? Sp.porton(b.type, b.owner, b.owner === 'p' && g.state.def ? g.state.def.tier : 2, portonCuadro(b, g), b.asp) : Sp.building(b.type, b.owner, b.lvl, b.asp, b.esp);
+      const spr = b.type === 'arbol' && b.done && PK.Arbol && (b.owner === 'p' || b.arb) ? PK.Arbol.sprite(b) : b.def.porton ? Sp.porton(b.type, b.owner, nivelMuro(b.owner), portonCuadro(b, g), b.asp) : Sp.building(b.type, b.owner, b.lvl, b.asp, b.esp);
       const x = Math.round(px - spr.ox), y = Math.round(py - spr.oy);
       if (!vis(x, y, spr.c.width, spr.c.height)) continue;
       const item = { d: b.x + b.y + (b.w + b.h) / 2, k: 'building', o: b, spr, x, y };
@@ -567,7 +566,7 @@
       }
       if (b.def.flat) { item.d = b.x + b.y; flats.push(item); } else list.push(item);
       // suelo alrededor según la era del dueño (los reinos simulados, según el nivel del edificio)
-      const st = b.done && !b.def.walkable && b.type !== 'arbol' ? Sp.apronStyle(b.owner === 'p' ? g.state.era : Math.ceil((b.lvl - 1) / 2)) : 0;
+      const st = b.done && !b.def.walkable && b.type !== 'arbol' ? Sp.apronStyle(eraDe(b)) : 0;
       if (st) { const a = Sp.apron(b.w, b.h, st); aprons.push([a, Math.round(px - a.ox), Math.round(py - a.oy)]); }
       if (b.done && spr.smoke.length && smokeT > 0.35 && (b.type !== 'house' || U.hash(b.id, 0, 4) > 0.4)) {
         const working = !b.def.recipe || b.workers.length > 0 || b.owner !== 'p', big = spr.tier >= 3 ? 1 + (spr.tier - 2) * 0.2 : 1;
@@ -621,6 +620,7 @@
 
     // capa plana: granjas y marcas de selección
     for (const [a, ax, ay] of aprons) ctx.drawImage(a.c, ax, ay);
+    drawBelts(ctx, vis); // pk-100: después del suelo de los edificios, que tapaba las puntas de las cintas
     flats.sort((a, b) => a.d - b.d);
     const mc = R.modoCintas(); // pk-67: trazando o editando cintas, lo demás se ve transparente y las cintas, encima
     if (mc) ctx.globalAlpha = TRANSP.building;
@@ -638,10 +638,11 @@
     }
 
     list.sort((a, b) => a.d - b.d);
-    R.drawn = flats.concat(list);
+    R.drawn = flats.concat(list.filter(it => !it.pinta));
     for (const it of list) {
       if (mc) ctx.globalAlpha = TRANSP[it.k] || 1;
       if (it.k === 'building') drawBuilding(ctx, it);
+      else if (it.pinta) it.pinta(ctx); // un árbol cayendo
       else if (it.spr.k) {
         // sprites al doble de píxeles (aldeanos): nítidos si caben enteros, suavizados solo al alejar la cámara
         const k = it.spr.k, soft = R.scale() < k;
@@ -649,6 +650,8 @@
         ctx.drawImage(it.spr.c, Math.round(it.x * k) / k, Math.round(it.y * k) / k, it.spr.w, it.spr.h);
         if (soft) ctx.imageSmoothingEnabled = false;
       }
+      else if (it.im) ctx.drawImage(it.im, it.x, it.y);
+      else if (it.spr.vivo) vivo(ctx, it.spr, it.x, it.y, true, 0);
       else ctx.drawImage(it.spr.c, it.x, it.y);
       if (it.after) it.after(ctx);
     }
@@ -656,9 +659,11 @@
       ctx.globalAlpha = 1;
       ctx.fillStyle = 'rgba(14,18,32,0.3)'; ctx.fillRect(vx0, vy0, vw, vh);
       drawBelts(ctx, vis);
-      for (const it of list) if (it.k === 'puente') { ctx.drawImage(it.spr.c, it.x, it.y); if (it.after) it.after(ctx); }
+      for (const it of list) if (it.k === 'puente') { if (it.spr.k) ctx.drawImage(it.spr.c, it.x, it.y, it.spr.w, it.spr.h); else ctx.drawImage(it.spr.c, it.x, it.y); if (it.after) it.after(ctx); }
     }
 
+    const noche = PK.Vida && g.state ? PK.Vida.noche() : 0;
+    if (!mc && !PK.Terr.mode) { Am.sombras(ctx, vx0, vy0, vw, vh, W, noche); Am.aves(ctx, dt, vx0, vy0, vw, vh, R.cam.z, noche); }
     if (g.enMar()) bruma(ctx, vx0, vy0, vw, vh, g); // los bancos de bruma del archipiélago, que los faros despejan
     // niebla de lo no explorado
     if (fogC) {
@@ -704,7 +709,7 @@
           ctx.fillStyle = '#ff4a3a'; ctx.fillRect(ax - 5, ay - 6, 11, 2); for (let k = 0; k < 4; k++) ctx.fillRect(ax - 4 + k, ay - 4 + k, 9 - 2 * k, 1);
         }
         // pk-88: una gota que sube y baja sobre el Árbol del Reino cuando se puede regar hoy
-        if (it.spr.arbol && PK.Arbol.puede()) {
+        if (it.spr.arbol && b.owner === 'p' && PK.Arbol.puede()) {
           const ax = Math.round(it.x + it.spr.c.width / 2), ay = Math.round(it.y + techo(it.spr) - 10 + 2 * Math.sin(performance.now() / 260));
           ctx.fillStyle = '#0c2238'; ctx.fillRect(ax - 3, ay - 2, 7, 7); ctx.fillRect(ax - 2, ay - 4, 5, 2); ctx.fillRect(ax - 1, ay - 6, 3, 2); ctx.fillRect(ax - 2, ay + 5, 5, 1);
           ctx.fillStyle = '#58a8ff'; ctx.fillRect(ax - 2, ay - 1, 5, 5); ctx.fillRect(ax - 1, ay - 3, 3, 2); ctx.fillRect(ax, ay - 5, 1, 2); ctx.fillRect(ax - 1, ay + 4, 3, 1);
@@ -908,13 +913,15 @@
 
   // ---------- Caminos ----------
   function drawRoads(ctx, chunks) {
+    const aj = PK.Vecinos ? PK.Vecinos.caminos() : null; // pk-101: los de los demás reinos (solo dibujo)
     for (const c of chunks) {
       if (!c.onScreen) continue;
       const x0 = c.cx * W.CH, y0 = c.cy * W.CH;
       for (let y = y0; y < y0 + W.CH; y++) for (let x = x0; x < x0 + W.CH; x++) {
         const k = W.idx(x, y);
-        if (!W.road[k] || !W.fog[k]) continue;
-        const r = (dx, dy) => W.inb(x + dx, y + dy) && (W.road[W.idx(x + dx, y + dy)] || W.bAt[W.idx(x + dx, y + dy)] >= 0);
+        const de = aj && !W.road[k] ? aj[k] : 0;
+        if ((!W.road[k] && !de) || !W.fog[k]) continue;
+        const r = (dx, dy) => W.inb(x + dx, y + dy) && ((de ? aj[W.idx(x + dx, y + dy)] === de : W.road[W.idx(x + dx, y + dy)]) || W.bAt[W.idx(x + dx, y + dy)] >= 0);
         const mask = (r(0, -1) ? 1 : 0) | (r(1, 0) ? 2 : 0) | (r(0, 1) ? 4 : 0) | (r(-1, 0) ? 8 : 0);
         const spr = Sp.road(mask), [px, py] = R.iso(x, y);
         ctx.drawImage(spr.c, px - spr.ox, py);
@@ -925,7 +932,7 @@
   // pk-58: las dibuja js/cintas.js (piezas por nivel, cruces, rampas e ítems)
   // pk-67 (pedido del dueño): mientras trazas o editas cintas (una herramienta de cintas o una pieza elegida), los
   // edificios, árboles y murallas se ven transparentes y la red se dibuja otra vez encima, sin nada que la tape.
-  const TRANSP = { building: 0.28, node: 0.35, wall: 0.35, poi: 0.4, cap: 0.4, unit: 0.6, wolf: 0.6, troop: 0.6 };
+  const TRANSP = { building: 0.28, node: 0.35, nodoAj: 0.35, wall: 0.35, poi: 0.4, cap: 0.4, unit: 0.6, wolf: 0.6, troop: 0.6, tropaAj: 0.6 };
   R.modoCintas = function () {
     const L = PK.Logi, g = G();
     if (L && (L.tool === 'cinta' || L.tool === 'paso' || L.tool === 'copiar' || (PK.Cintas && PK.Cintas.HERR && PK.Cintas.HERR[L.tool]))) return true;
@@ -933,6 +940,14 @@
   };
   function drawBelts(ctx, vis) { if (PK.Cintas) PK.Cintas.dibujar(ctx, vis, R, Sp); }
 
+  // pk-101: la era y el material de la muralla de cada reino (los simulados, según el nivel del edificio)
+  const vecino = owner => D.BOTS.find(o => o.id === owner && o.human);
+  function eraDe(b) { if (b.owner === 'p') return G().state.era; const v = vecino(b.owner); return v && v.era ? v.era : Math.ceil((b.lvl - 1) / 2); }
+  function nivelMuro(owner) {
+    if (owner === 'p') { const d = G().state && G().state.def; return d ? d.tier : 2; }
+    const a = PK.Def && PK.Def.ajenas && PK.Def.ajenas[owner.slice(1)];
+    return a ? a.tier : 2;
+  }
   // pk-43: lo abierto del Gran Portón (0 a 4). Se abre si una unidad tuya está a menos de 2,5 casillas del paso y se
   // cierra 1,5 s después de que se va; suena al empezar a abrirse.
   function portonCuadro(b, g) {
@@ -942,12 +957,12 @@
     if ((b._chk = (b._chk || 0) - dt) <= 0) {
       b._chk = 0.25;
       let cerca = false;
-      if (b.owner === 'p') for (const u of g.units) if (u.owner === 'p' && !u.inside && Math.hypot(u.x - b.cx, u.y - b.cy) < 2.5) { cerca = true; break; }
+      if (b.owner === 'p' || b.remote) for (const u of g.units) if (u.owner === b.owner && !u.inside && Math.hypot(u.x - b.cx, u.y - b.cy) < 2.5) { cerca = true; break; }
       if (cerca) b._hasta = now + 1500;
     }
     const quiere = (b._hasta || 0) > now ? 1 : 0, antes = b._abre || 0;
     b._abre = quiere ? Math.min(1, antes + dt * 1.6) : Math.max(0, antes - dt * 1.2);
-    if (quiere && antes === 0 && PK.Sfx && R.sonarEnCasilla) R.sonarEnCasilla('porton', b.cx, b.cy);
+    if (quiere && antes === 0 && b.owner === 'p' && PK.Sfx && R.sonarEnCasilla) R.sonarEnCasilla('porton', b.cx, b.cy);
     return Math.round(b._abre * 4);
   }
   // pk-42: un círculo en el suelo (en casillas) visto en isométrico, punteado
@@ -1057,10 +1072,19 @@
     }
     return spr._techo;
   }
+  // pk-100: edificios y lugares en movimiento (banderas, fuego, agua, máquinas; ver S.cuadro). Con «menos movimiento», o
+  // mientras se preparan los cuadros, el dibujo quieto.
+  const trabaja = b => (b.def.recipe ? b.status === 'Produciendo' : b.type === 'farm' ? b.farmer !== null : true);
+  function vivo(ctx, spr, x, y, on, id) {
+    const q = spr.vivo && (!PK.menosMov || !on) ? Sp.cuadro(spr, on, PK.menosMov ? 0 : Math.floor(performance.now() / 125 + id * 3)) : null;
+    if (!q) { ctx.drawImage(spr.c, x, y); return; }
+    ctx.drawImage(q.base, x, y);
+    if (q.c) ctx.drawImage(q.c, x + q.x, y + q.y);
+  }
   function drawBuilding(ctx, it) {
     const b = it.o, spr = it.spr;
     if (b.done) {
-      const k = spr.arbol ? PK.Arbol.escala() : 1; // pk-88: el Árbol del Reino da un saltito al regarlo
+      const k = spr.arbol && b.owner === 'p' ? PK.Arbol.escala() : 1; // pk-88: el Árbol del Reino da un saltito al regarlo
       const rg = PK.Regreso && PK.Regreso.activo(), sube = rg ? PK.Regreso.subiendo(b) : 1; // pk-88: la vuelta de cámara del regreso
       if (sube < 1) { // la obra recién terminada aparece desde el suelo hacia arriba, sobre su andamio
         const sit = Sp.site(b.type, b.owner, b.lvl, 2).c, tt = techo(spr), H = spr.c.height, y0 = Math.round(it.y + tt + (H - tt) * (1 - sube));
@@ -1068,10 +1092,14 @@
         ctx.save(); ctx.beginPath(); ctx.rect(it.x - 2, y0, spr.c.width + 4, H - (y0 - it.y) + 2); ctx.clip(); ctx.drawImage(spr.c, it.x, it.y); ctx.restore();
         ctx.fillStyle = 'rgba(255,240,200,0.7)'; ctx.fillRect(it.x + 4, y0, spr.c.width - 8, 1);
       } else if (k !== 1) { const bx = it.x + spr.ox, by = it.y + spr.oy + 24; ctx.drawImage(spr.c, Math.round(bx - spr.ox * k), Math.round(by - (spr.oy + 24) * k), Math.round(spr.c.width * k), Math.round(spr.c.height * k)); }
-      else ctx.drawImage(spr.c, it.x, it.y);
+      else {
+        const sal = rg ? null : Am.salto(b, siteDust);
+        if (sal) { const w = spr.c.width * sal[0], h = spr.c.height * sal[1]; ctx.drawImage(spr.c, it.x + (spr.c.width - w) / 2, it.y + spr.c.height - h, w, h); }
+        else vivo(ctx, spr, it.x, it.y, b.owner !== 'p' || trabaja(b), b.id);
+      }
       const fl = rg ? PK.Regreso.destello(b) : 0;
       if (fl > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = fl * 0.6; ctx.drawImage(spr.c, it.x, it.y); ctx.restore(); }
-      if (b.upg) scaffold(ctx, b, it);
+      if (b.upg || b.obraAj) scaffold(ctx, b, it);
       if (b.type === 'mill' && spr.hub) {
         const hx = it.x + spr.hub[0], hy = it.y + spr.hub[1], a = performance.now() / (1400 * (spr.hubR || 1)) + b.id, R = spr.hubR || 1, an = R > 1 ? 4 : 3;
         for (let k = 0; k < 4; k++) { // aspas (más largas y anchas en el Molino gigante del Pase: spr.hubR)
@@ -1083,6 +1111,7 @@
       }
     } else {
       // en obra: cimientos, estructura y terminaciones según el avance; polvo al cambiar de etapa
+      Am.salto(b, siteDust); // anota que está en obra: al terminar, da su saltito
       const st = b.progress < 1 / 3 ? 0 : b.progress < 2 / 3 ? 1 : 2, prev = siteStage.get(b);
       siteStage.set(b, st);
       if (prev !== undefined && prev !== st) siteDust(b);
@@ -1191,7 +1220,7 @@
       const lx = wx - it.x, ly = wy - it.y;
       const w = it.spr.k ? it.spr.w : it.spr.c.width, h = it.spr.k ? it.spr.h : it.spr.c.height;
       if (lx < 0 || ly < 0 || lx >= w || ly >= h) continue;
-      if (it.k === 'wolf' || it.k === 'deco' || (it.k === 'troop' && it.o.enemy)) continue; // pk-78: la decoración de la Calzada no se elige
+      if (it.k === 'wolf' || it.k === 'deco' || it.k === 'nodoAj' || it.k === 'tropaAj' || (it.k === 'troop' && it.o.enemy)) continue; // pk-78: la decoración de la Calzada no se elige
       if (it.k === 'troop') { if (lx >= 3 && lx <= w - 3 && ly <= h - 1) return it; continue; }
       // pk-61: los vehículos, por píxel: su rectángulo (40×42 el carromato) tapaba el campamento y no se podía elegir
       if (it.k === 'unit' && (it.o.kind === 'cart' || it.o.kind === 'carromato' || it.o.kind === 'barcaza')) { if (Sp.hit(it.spr, lx, ly)) return it; continue; }
@@ -1241,7 +1270,7 @@
       for (let my = 0; my < h; my++) for (let mx = 0; mx < w; mx++) {
         const a = mx - W.H, b = my * 2, tx = Math.floor((a + b) / 2), ty = Math.floor((b - a) / 2);
         if (!W.inb(tx, ty)) continue;
-        const k = W.idx(tx, ty), nid = W.nodeAt[k];
+        const k = W.idx(tx, ty), nid = PK.Vecinos && PK.Vecinos.tapa(tx, ty) ? -1 : W.nodeAt[k];
         let col = Sp.TERRAIN_MM[W.terrain[k]];
         if (nid >= 0 && !W.nodes[nid].dead) col = Sp.NODE_MM[W.nodes[nid].kind] || (Sp.NODE_MM_MAR && Sp.NODE_MM_MAR[W.nodes[nid].kind]) || col;
         if (W.poiAt[k] >= 0 && R.poiVisible(W.pois[W.poiAt[k]])) col = W.pois[W.poiAt[k]].kind === 'legend' ? [255, 220, 90] : [210, 180, 120];
@@ -1289,6 +1318,7 @@
     if (PK.Frente) PK.Frente.minimapa(ctx, toMM); // pk-55: parcelas bajo asedio
     if (PK.Mundo) PK.Mundo.minimapa(ctx, toMM); // S2
     if (PK.Mar) PK.Mar.minimapa(ctx, toMM); // Fase 9: el Galeón
+    if (PK.Oceano && G().enMar()) PK.Oceano.minimapa(ctx, toMM); // pk-102
     if (PK.Campana && G().state && G().state.campana) { // el lugar del capítulo en curso: un punto rojo y dorado que late
       const n = PK.Campana.actual(), l = n && PK.Campana.lugar(n);
       if (l) { const [x, y] = toMM(l.x + 0.5, l.y + 0.5), s = Math.max(2, Math.round(zk * 2)), on = Math.floor(performance.now() / 350) % 2; ctx.fillStyle = on ? '#ffd040' : '#c02020'; ctx.fillRect(Math.round(x) - s, Math.round(y) - s, s * 2, s * 2); }

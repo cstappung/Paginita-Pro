@@ -5,7 +5,7 @@ The lobby: `colabtex/src/juegos/salon*.js`, `rieles*.js`, `juegos-main.js`, `jue
 **The lobby is the *salón*** (`juegos/salon-datos.js`, pure, and
 `juegos/salon.js`, the DOM; the proposal behind it, with screenshots, is
 [docs/salon-rediseno.md](docs/salon-rediseno.md)). Mobile first, top to
-bottom: the *Novedades* **banner**, a greeting, the **mode bar** (Todos ·
+bottom: a greeting by the hour, the *Novedades* **banner**, the season strip (`.jg-sal-temporada`), the **mode bar** (Todos ·
 1 jugador · Multijugador, sticky, remembered in `jg.modoSalon`), the guest
 notice, **«Para jugar solo» as a carousel right at the entrance** (it used
 to be a block at the very end that nobody reached), the rooms column, the
@@ -21,6 +21,17 @@ item by the whole grid, not by its area, so when the column ended at
 the section that does not apply (`data-modo` on `.jg-sal`); *Novedades* and
 the rooms column (open rooms, top coins, your games) are never hidden.
 
+- **The look is organic** (Dec 2026; the «salón orgánico» block of
+  juegos.html plus `juegos/paisaje-salon.js`, `tests/paisaje-salon.test.cjs`).
+  Shapes alternate between three river-stone outlines (`--g1`…`--g3`), no
+  borders; each card is tinted with its game's colour (`--tinte`); titles
+  use Caprasimo (`--titular`). Behind, a **still** valley whose colours
+  follow the hour (`html[data-momento]`), hidden while a season is on, and
+  `.jg-ps-luz`, two layers crossfading (opacity only) to the colour of the
+  banner slide or of the hovered card. Loose text sits on the hills, so they
+  stay light in the light theme and dark in the dark one. ▶ opens a colour
+  drop that covers the change of screen (none with reduced motion). A
+  guest's account box is a band between the two sections, not a column.
 - **The entrance stays short** (Dec 2026: the first game sat over a screen
   down on PC). The banner is ~300 px (its `datos` figures are hidden), the
   season ribbon and its shop strip render as one piece (`.jg-nv-junto`: the
@@ -46,13 +57,11 @@ the rooms column (open rooms, top coins, your games) are never hidden.
   «Desafío de plantilla», `ruta: "#cartas/retos"`). It has no manual
   (`reglas` absent, so the ficha hides 📖), its ficha shows `nota` instead of
   the club text, it needs an account (`CON_CUENTA_SOLO`), its cover is
-  `portadaSolo("desafios")`, and `build-controles.js` reads the folder in
+  the photo `desafios`, and `build-controles.js` reads the folder in
   `codigo` (`juegos/prodrop`). `salon.test.cjs` checks that branch.
 - **One thumbnail for both modes** (`.jg-mn`, `tarjeta()`): a 4:3 cover
-  (`arteJuego` for room games and their bot practice; for the club an
-  illustrated SVG scene from `juegos/portadas-solo.js`, `viewBox` 400×300
-  with `slice`, over the old `.sp-e-<id>` background, which stays only as
-  the fallback), the name, and one meta line (genre, then
+  (a 3D model drawn as a cartoon, moving only under the cursor, `fotoPortada` in `juegos/portadas-3d.js`; how to
+  make or change one: `salon-portadas.md`), the name, and one meta line (genre, then
   open rooms / «Duelo» / «En grupo» for multiplayer, «🏆 Ranking» / «📅 Reto
   diario» / «Sin ranking» for solo). What tells the modes apart at a glance
   is the **mode badge** on the cover: one person and «1 jugador» in amber, or
@@ -74,7 +83,7 @@ the rooms column (open rooms, top coins, your games) are never hidden.
   `alta`s of the last 14 days, so the tag cannot spread to half the shop),
   *más jugado* (gold, a star only on narrow cards), *seleccionada* (`.sel`,
   ring in the game's colour, `aria-expanded`, while its ficha is open) and
-  *bloqueada* (guest + multiplayer: greyed cover, padlock, «Requiere
+  *bloqueada* (guest + multiplayer: dimmed cover, padlock, «Requiere
   cuenta»).
 - **Tapping a card opens its ficha; it never plays or opens a room** —
   opening a room lists it for everyone and announces it on Discord, so it
@@ -88,7 +97,7 @@ the rooms column (open rooms, top coins, your games) are never hidden.
   bottom, where the thumb is — and a non-modal panel on the right above
   that, starting at 76 px so the header and the mode bar stay usable;
   clicking another card swaps it. It carries the game's open rooms
-  («Unirme» to the oldest), the room options (see «Room options» below), the hall of fame
+  («Unirme» to the oldest), the room options (see «Room options» in the detail doc), the hall of fame
   (`podioHtml`, from the `ranks` `leerPopularidad()` already brought), 📖
   Reglas (in the variant chosen), 📋 Equipos for Pokémon, and «Abrir sala e
   invitar». The capa ignores taps while it closes (230 ms), or the invisible
@@ -332,25 +341,13 @@ a «▶ Jugar solo» button; `crear()`/`entrar()` refuse it, its open rooms are 
 a link shows only the notice (`pintaPartida`, without mounting the game). `?salasObra=0` keeps them open for testing.
 Removing the game's line reopens everything.
 
-## Room options in the ficha (`OPCIONES` + `RAPIDAS`, `salon.js`)
+## Room options in the ficha
 
-Each game's options are rows of `OPCIONES` in `juegos-main.js` (`{clave, etiqueta, por, valores:[{v, t, c?, si?}],
-si?, avanzada?, ayuda?, oculta?}`); `salon.js` picks the control: segmented buttons when the values are few and short
-(`c` is the button text, `t` the long one Discord and the title use), a − n + stepper for a numeric `cupo` with more
-than four values, a `<select>` otherwise. `si(ops)` hides an option — or one value — that does not affect what is
-already chosen (Yemas' map only in zombies, Basta's «Temas por jugador» only when each one proposes); a hidden option
-still sends its value, which the engine ignores, and a value that stops applying falls back to the first valid one
-(`sana`). `avanzada` folds it into «Más ajustes». `RAPIDAS[juego]` are the quick setups on top: they set only the keys
-they name (never `cupo`), the one matching the current values is marked, otherwise «✎ Personalizada». The choice is
-stored per game in `localStorage` `jg.ops.<juego>`, so the next room starts like the last. Tests read `OPCIONES` as
-text from `juegos-main.js` (basta, mkw, `rapidas`): keep the table there. `tests/rapidas.test.cjs` checks that every
-quick setup names real keys and values, never `cupo`, and comes out marked once picked (a value another option's `si`
-can veto, like El Topo's second topo, must stay out of a preset), and that no row falls back to a `<select>` unless it
-has too many values for buttons (`ajedrez/ritmo`, `boxhead/mapa`, `pokemon/formato`): give a new row its short `c`.
-Games whose only option is `cupo` (Tetris, Presidente, Spicy, Clue, PRO HERO, BT3) cannot have presets.
+Before touching `OPCIONES`, `RAPIDAS` or how the ficha paints them, read «Room options in the ficha» in
+`salon-detalle.md`: tests read `OPCIONES` as text from `juegos-main.js`, and a preset must never set `cupo`.
 
 ## More detail: `salon-detalle.md`
 
 These parts were moved to `salon-detalle.md` next to this file so this doc stays short to read. Never Read it whole: `grep -n` a word from the list, then Read just that part with `offset`/`limit` (`grep -n "^#" salon-detalle.md` lists every section). New delivery notes and long explanations go there; this file keeps only what every edit needs.
 
-Sections: Avatar frames are still in the salón · Count the GPU layers too · The banner · Últimos drops legendarios · Mascotas · Últimos drops legendarios · Batalla de Rock · Últimos tops · The «Celular · PC» tags · The club covers keep clear of what the card puts… · Two class names were already taken · The mobile welcome · What a newcomer sees first can be played right t… · «Lo que te estás perdiendo» · «Reta a un amigo» · Install as an app · The guest name can become the nickname · Login in the iPhone home-screen app · A destacado's score is saved if the guest signs… · The half-played game follows too · The guest funnel is measured · The pool and the daily lineup · A replay is the anti-cheat proof, not a video · Each scene is drawn like its game · BBTAN is the one replay that is not fully real t… · `repeticiones/<cat>/<uid>` · What is replayed is verified first · Super chats · Cacerías de récords · Halloween mode · Christmas mode · Estrenos: the «look what is new» window · The Halloween shop strip
+Sections: Room options in the ficha · Avatar frames are still in the salón · Count the GPU layers too · The banner · Últimos drops legendarios · Mascotas · Últimos drops legendarios · Batalla de Rock · Últimos tops · The «Celular · PC» tags · The club covers keep clear of what the card puts… · Two class names were already taken · The mobile welcome · What a newcomer sees first can be played right t… · «Lo que te estás perdiendo» · «Reta a un amigo» · Install as an app · The guest name can become the nickname · Login in the iPhone home-screen app · A destacado's score is saved if the guest signs… · The half-played game follows too · The guest funnel is measured · The pool and the daily lineup · A replay is the anti-cheat proof, not a video · Each scene is drawn like its game · BBTAN is the one replay that is not fully real t… · `repeticiones/<cat>/<uid>` · What is replayed is verified first · Super chats · Cacerías de récords · Halloween mode · Christmas mode · Estrenos: the «look what is new» window · The Halloween shop strip

@@ -349,3 +349,46 @@ test('economía: la memoria de rondas sigue a las marcas nuevas',()=>{
  const cuenta={[k]:cobra};
  assert.equal(M.monedasDe('a',conGanado(1000,{casino:{a:cuenta}})).saldo,M.monedasDe('a',conGanado(1000,{casino:{a:cuenta}})).saldo);
 });
+
+/* ---------- lo que se ve (ninguna animación puede contar otra cosa que el motor) ---------- */
+const V=vm.createContext({performance:{now:()=>0},document:{},console});
+vm.runInContext('const PM=null;'+sin('src/juegos/casino-motor.js')+'\n'+sin('src/juegos/casino-ruleta-giro.js')+'\nglobalThis.__R={crearGiro,casilla,SEG,PISTA_MIN,RUEDA};',V);
+const V2=vm.createContext({});vm.runInContext(sin('src/juegos/casino-plinko-bola.js')+'\nglobalThis.__B={creaBola,avanzaBola,xCasilla,yCasilla};',V2);
+
+test('la ruleta: la bola queda quieta en la casilla del número, para los 37',()=>{
+ const {crearGiro,casilla,SEG,PISTA_MIN,RUEDA}=V.__R,vuelta=2*Math.PI;
+ for(let n=0;n<37;n++) for(const espera of [90,700,2300]){
+  const g=crearGiro(0),t0=1000+n*137;g.arranca(t0);
+  const fin=g.lanza(n,t0+espera),p=g.posicion(fin+50),rel=p.ang-g.giroEn(fin+50)-casilla(RUEDA.indexOf(n));
+  assert.ok(Math.abs(((rel+Math.PI)%vuelta+vuelta)%vuelta-Math.PI)<SEG/4,'cae en el '+n);
+  assert.ok(fin-t0-espera>=PISTA_MIN&&fin-t0-espera<9000,'dura lo razonable');
+  // en la pista nunca vuelve atrás ni salta
+  let a=g.posicion(t0+espera).ang;
+  for(let t=t0+espera+16;t<fin-1600;t+=16){const b=g.posicion(t).ang;assert.ok(b<=a+1e-9&&a-b<0.4,'sin saltos');a=b;}
+ }
+});
+
+test('el plinko: la bola termina en la casilla que dice el motor',()=>{
+ const {creaBola,avanzaBola,xCasilla,yCasilla}=V2.__B;
+ for(const n of CM.PLINKO.filas) for(let i=0;i<40;i++){
+  const res=CM.resuelvePlinko('u','bolas'+String(i).padStart(4,'0'),{j:'l',p:20,at:T0+i,d:0,n}),b=creaBola([...res.camino],n);
+  let toques=0,pasos=0;while(!avanzaBola(b,0.016,()=>toques++)) assert.ok(++pasos<2000);
+  assert.equal(toques,n,'un clavo por fila');
+  assert.ok(Math.abs(b.x-xCasilla(res.casilla,n))<1e-9);assert.ok(Math.abs(b.y-yCasilla(n))<1e-9);
+ }
+});
+
+test('el festejo: solo lo ganado de verdad, y el cartel grande solo para lo grande',()=>{
+ const c=vm.createContext({});vm.runInContext(sin('src/juegos/casino-fiesta.js')+';globalThis.f=nivelFiesta;',c);
+ for(const [neto,mult] of [[0,1],[-10,0.5],[-0.4,0.98],[NaN,3]]) assert.equal(c.f(neto,mult),0);
+ assert.equal(c.f(50,2),1);assert.equal(c.f(400,9),2);assert.equal(c.f(900,2.5),2);assert.equal(c.f(700,36),3);assert.equal(c.f(4000,2),3);
+});
+
+test('las 52 cartas y el dorso se dibujan, y cada una es distinta',()=>{
+ const c=vm.createContext({});vm.runInContext('const PM=null;'+sin('src/juegos/casino-motor.js')+'\n'+sin('src/juegos/casino-naipes.js')+';globalThis.N={pintaNaipe,pintaDorso};',c);
+ const graba=()=>{const l=[];return [new Proxy({},{get:(o,k)=>k==='canvas'?{width:360,height:512}:k==='measureText'?()=>({width:20}):/^create.*Gradient$/.test(String(k))?()=>({addColorStop:(...a)=>l.push(['stop',...a])}):k in o?o[k]:(...a)=>{l.push([k,...a.map(String)]);},set:(o,k,v)=>{o[k]=v;l.push([k,String(v)]);return true;}}),l];};
+ const firmas=new Set();
+ for(let i=0;i<52;i++){const [g,l]=graba();c.N.pintaNaipe(g,i);assert.ok(l.length>10,'carta '+i);firmas.add(JSON.stringify(l));}
+ assert.equal(firmas.size,52);
+ const [g,l]=graba();c.N.pintaDorso(g);assert.ok(l.length>10);
+});

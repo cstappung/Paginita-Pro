@@ -35,7 +35,7 @@ const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, c =>
 /* Los tres metales, en el orden del puesto. */
 const METAL = ["oro", "plata", "bronce"];
 const TITULO = ["Campeón", "Subcampeón", "Tercer puesto"];
-const EXTRA = { yzombis: { nombre: "Yemas zombis", color: "#7bd34a", sala: true }, minas: { nombre: "Mina Club", color: "#eeb765" }, snake: { nombre: "Snake Club", color: "#4be9bc" }, boxheadclub: { nombre: "Pro BoxHead", color: "#c9733a" }, ajedrezclub: { nombre: "Ajedrez Club", color: "#e3b44f" }, tetrisclub: { nombre: "Tetris Club", color: "#b04ee8" }, sortem: { nombre: "sortEm", color: "#ff006e" }, bbtan: { nombre: "BBTAN", color: "#c4f568" }, sopa: { nombre: "Sopa de letras", color: "#5b8cff" }, electro: { nombre: "Electrodle", color: "#f5a524" }, integral: { nombre: "Integrodle", color: "#2c5aa8" }, frontera: { nombre: "Frontera Batalla", color: "#e0743a" }, sudoku: { nombre: "Sudoku Arcade", color: "#ff2fb4" }, fanal: { nombre: "FANAL", color: "#d9a85b" }, atasco: { nombre: "Atasco", color: "#e8322f" }, aleteo: { nombre: "ALETEO", color: "#3fb6f5" }, dosmil: { nombre: "2048", color: "#edc22e" }, trigon: { nombre: "Trigon", color: "#f6d23c" }, typeraceclub: { nombre: "Type Race", color: "#e2b714" }, protiles: { nombre: "PRO TILES", color: "#ff5a36" }, pokelike: { nombre: "Pokelike", color: "#e3350d" }, metrorush: { nombre: "Metro Rush", color: "#ff6a3d" } , hero: { nombre: "PRO HERO", color: "#ffb21e" }, prodefender: { nombre: "PRO DEFENDER", color: "#ffcf4d" }, propac: { nombre: "PRO PACMAN", color: "#ffe14d" }};
+const EXTRA = { yzombis: { nombre: "Yemas zombis", color: "#7bd34a", sala: true }, minas: { nombre: "Mina Club", color: "#eeb765" }, snake: { nombre: "Snake Club", color: "#4be9bc" }, snaketd: { nombre: "Snake Club 3D", color: "#35b6ff" }, boxheadclub: { nombre: "Pro BoxHead", color: "#c9733a" }, ajedrezclub: { nombre: "Ajedrez Club", color: "#e3b44f" }, tetrisclub: { nombre: "Tetris Club", color: "#b04ee8" }, sortem: { nombre: "sortEm", color: "#ff006e" }, bbtan: { nombre: "BBTAN", color: "#c4f568" }, sopa: { nombre: "Sopa de letras", color: "#5b8cff" }, electro: { nombre: "Electrodle", color: "#f5a524" }, integral: { nombre: "Integrodle", color: "#2c5aa8" }, frontera: { nombre: "Frontera Batalla", color: "#e0743a" }, sudoku: { nombre: "Sudoku Arcade", color: "#ff2fb4" }, fanal: { nombre: "FANAL", color: "#d9a85b" }, atasco: { nombre: "Atasco", color: "#e8322f" }, aleteo: { nombre: "ALETEO", color: "#3fb6f5" }, dosmil: { nombre: "2048", color: "#edc22e" }, trigon: { nombre: "Trigon", color: "#f6d23c" }, typeraceclub: { nombre: "Type Race", color: "#e2b714" }, protiles: { nombre: "PRO TILES", color: "#ff5a36" }, pokelike: { nombre: "Pokelike", color: "#e3350d" }, metrorush: { nombre: "Metro Rush", color: "#ff6a3d" } , hero: { nombre: "PRO HERO", color: "#ffb21e" }, prodefender: { nombre: "PRO DEFENDER", color: "#ffcf4d" }, propac: { nombre: "PRO PACMAN", color: "#ffe14d" }};
 
 /* Las categorías de los juegos individuales, como botones y no como un
    desplegable: son pocas, se leen de un vistazo y cambiar de una a otra
@@ -93,8 +93,8 @@ const SOLO = {
   /* Type Race: una tabla por largo, solo palabras al azar en inglés (ppm); la de 50 es la estándar. */
   typeraceclub: { filas: [{ k: "n", t: "Palabras", ops: [["10", "10"], ["25", "25"], ["50", "50"], ["100", "100"], ["200", "200"]] }],
     def: { n: "50" }, cat: s => `club-typerace-en-${s.n}` },
-  /* PRO TILES: un top por canción y otro para la mezcla de las ocho. */
-  protiles: { filas: [{ k: "n", t: "Canción", ops: [["cristal", "Cristal"], ["medianoche", "Medianoche"], ["calle", "Calle"], ["verano", "Verano"], ["neon", "Neón"], ["latido", "Latido"], ["estrellas", "Estrellas"], ["despegue", "Despegue"], ["mezcla", "Todas (mezcla)"]] }],
+  /* PRO TILES: un top por canción (los cinco niveles nuevos primero) y otro para la mezcla de las ocho clásicas. */
+  protiles: { filas: [{ k: "n", t: "Canción", ops: [["marea", "Marea"], ["altiplano", "Altiplano"], ["derrape", "Derrape"], ["pixel", "Píxel"], ["vertigo", "Vértigo"], ["cristal", "Cristal"], ["medianoche", "Medianoche"], ["calle", "Calle"], ["verano", "Verano"], ["neon", "Neón"], ["latido", "Latido"], ["estrellas", "Estrellas"], ["despegue", "Despegue"], ["mezcla", "Clásicas (mezcla)"]] }],
     cat: s => `club-protiles-${s.n}` },
   /* Pokelike: el puntaje de la run y las especies distintas atrapadas en ella. */
   pokelike: { filas: [{ k: "n", t: "Tabla", ops: [["puntos", "Puntaje"], ["pokedex", "Pokédex"]] }],
@@ -103,7 +103,7 @@ const SOLO = {
   hero: { filas: [{ k: "n", t: "Tabla", ops: [["estrellas", "Estrellas doradas"]] }],
     cat: s => `club-hero-${s.n}` },
   /* PRO DEFENDER: la ronda récord de cada reino. */
-  prodefender: { filas: [{ k: "n", t: "Reino", ops: [["prado", "Prado Esmeralda"], ["dunas", "Dunas de Ámbar"], ["glaciar", "Glaciar Cristal"], ["caldera", "Caldera Volcánica"], ["vacio", "Nexo del Vacío"], ["pantano", "Pantano Sombrío"], ["cumbres", "Cumbres Tormentosas"], ["fosa", "Fosa Abisal"], ["engranajes", "Ciudadela de Engranajes"], ["eclipse", "Trono del Eclipse"], ["necropolis", "Necrópolis Olvidada"], ["esporas", "Jardín de Esporas"], ["espejos", "Laberinto de Espejos"], ["archipielago", "Archipiélago Celeste"], ["noche", "La Noche Eterna"], ["jade", "Templo de Jade"], ["circo", "Circo de las Sombras"], ["biblioteca", "Biblioteca Infinita"], ["estelar", "Cinturón Estelar"], ["tiempo", "El Corazón del Tiempo"]] }],
+  prodefender: { filas: [{ k: "n", t: "Reino", ops: [["prado", "Prado Esmeralda"], ["dunas", "Dunas de Ámbar"], ["glaciar", "Glaciar Cristal"], ["caldera", "Caldera Volcánica"], ["vacio", "Nexo del Vacío"], ["pantano", "Pantano Sombrío"], ["cumbres", "Cumbres Tormentosas"], ["fosa", "Fosa Abisal"], ["engranajes", "Ciudadela de Engranajes"], ["eclipse", "Trono del Eclipse"], ["necropolis", "Necrópolis Olvidada"], ["esporas", "Jardín de Esporas"], ["espejos", "Laberinto de Espejos"], ["archipielago", "Archipiélago Celeste"], ["noche", "La Noche Eterna"], ["jade", "Templo de Jade"], ["circo", "Circo de las Sombras"], ["biblioteca", "Biblioteca Infinita"], ["estelar", "Cinturón Estelar"], ["tiempo", "El Corazón del Tiempo"], ["navidad", "Expreso de Navidad"], ["neon", "Ciudad Neón"], ["dulce", "Reino de Caramelo"], ["estaciones", "Valle de las Cuatro Estaciones"], ["cartucho", "El Cartucho Perdido"]] }],
     cat: s => `club-prodefender-${s.n}` },
   /* Pro BoxHead: una tabla por mapa, el nivel más alto al que se llegó. */
   boxheadclub: { filas: [{ k: "n", t: "Mapa", ops: [["patio", "Patio"], ["sotano", "Sótano"], ["cruce", "Cruce"], ["fortaleza", "Fortaleza"], ["laberinto", "Laberinto"], ["planta", "Planta"], ["hangar", "Hangar"], ["fabrica", "Fábrica"], ["apagon", "Apagón"]] }],
@@ -114,6 +114,11 @@ const SOLO = {
   /* PRO PACMAN: una sola tabla, el puntaje de la partida. */
   propac: { filas: [{ k: "n", t: "Tabla", ops: [["puntos", "Puntos"]] }],
     cat: s => `club-propac-${s.n}` },
+  /* Snake Club 3D: una tabla por modo y tamaño de isla. */
+  snaketd: { filas: [
+      { k: "m", t: "Modo", ops: [["isla", "Isla"], ["locura", "Locura"]] },
+      { k: "t", t: "Mapa", ops: [["chico", "Chico"], ["mediano", "Mediano"], ["grande", "Grande"]] }],
+    cat: s => `club-snaketd-${s.m}-${s.t}`, def: { t: "mediano" } },
   /* Metro Rush: una fila «Modo» con la mejor carrera de cada modo normal
      (carrera es el clásico) y la carrera más larga de cada mundo, en metros
      (Distancia la Línea 3, City distancia City: ahí corren también los modos

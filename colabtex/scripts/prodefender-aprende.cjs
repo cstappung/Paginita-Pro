@@ -38,7 +38,7 @@ const fs = require('fs'), path = require('path');
 const args = process.argv.slice(2);
 const opt = k => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : null; };
 const MOTOR = path.join(__dirname, '../../juegos/club/prodefender/js');
-for (const f of ['data/enemies.js', 'data/towers.js', 'data/levels.js', 'engine.js', 'prueba.js']) require(path.join(MOTOR, f));
+for (const f of ['data/enemies.js', 'data/towers.js', 'data/levels.js', 'data/quinta.js', 'engine.js', 'quinta.js', 'prueba.js']) require(path.join(MOTOR, f));
 const PD = globalThis.PD, P = PD.Prueba;
 const { pruebasDe } = require('./prodefender-analiza.cjs');
 const CADA = 5;

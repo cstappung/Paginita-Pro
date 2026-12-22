@@ -1,9 +1,8 @@
 # PRO DEFENDER — notes for Claude
 
-Solo Club game of Juegos: a tower defense with 5 kingdoms × 100 rounds (plus
-5 more that opened one per day, Oct 22–26 2026: «Second era», 5 harder ones,
-Oct 27–31: «Third era», and 5 more, Nov 1–5: «Fourth era», below), 32 towers,
-15 heroes and 90+ enemies, written by the owner as plain scripts (no build) and integrated here. Shared club rules (proof, castigo, modo celular) are in
+Solo Club game of Juegos: a tower defense with 20 kingdoms × 100 rounds (four
+eras of 5) and 5 **Living Worlds** (fifth era, one per week, Dec 22 2026 – Jan 19
+2027), 37 towers, 15 heroes and 110+ enemies, written by the owner as plain scripts (no build) and integrated here. Shared club rules (proof, castigo, modo celular) are in
 `juegos/club/CLAUDE.md`; logros/coins/ranking wiring in
 `docs/claude/juegos/perfiles-y-economia.md`; anti-cheat details in
 `docs/antitrampas/prodefender.md`.
@@ -13,9 +12,11 @@ Oct 27–31: «Third era», and 5 more, Nov 1–5: «Fourth era», below), 32 to
 | File | What |
 |---|---|
 | `data/enemies.js`, `data/towers.js`, `data/levels.js` | bestiary, towers and upgrade paths, maps + the round generator |
-| `engine.js` | the simulation, no DOM (`PD.Game`) |
+| `data/quinta.js`, `quinta.js` | fifth era: its data, and its rules (methods mixed into `PD.Game`, always behind `this.era5`) |
+| `engine.js` | the simulation, no DOM (`PD.Game`); loads before `quinta.js` |
 | `prueba.js` | `Grabadora` (records) and `rehace` (replays) — the proof |
-| `render.js` | canvas drawing (all art is code) |
+| `render.js` | canvas drawing (all art is code); exports `PD.dib` |
+| `quinta-figuras.js`, `quinta-arte.js`, `quinta-mundos.js` | fifth-era sprites, the Navidad world + shared hooks (`PD.arte5`), the other four worlds (`PD.mundos5`) |
 | `audio.js` | synthesized sound and music (Web Audio) |
 | `main.js` | screens, UI, local save, club wiring |
 | `verificador.js` | Web Worker the page opens to replay proofs |
@@ -59,8 +60,8 @@ step has its own colour (`d.color`/`d.accent`: tanks blue → red → black/gree
 balloons light blue → red → green → purple) and more spikes and skulls with
 `rank`, so they read at a glance. Since big armoured types cost more than
 `enemyThreat` says, `PD.lateEase` trims the budget from round 52 (half at 82),
-and a non-boss leak takes at most 60 % of the kingdom's lives (`leak`): one
-lost Titán used to be 90 lives, i.e. the end of the game.
+and a non-boss leak takes at most 60 % of the kingdom's lives (`leak`; 35 % in
+kingdoms 16–20 since engine 9, `fugaMax`): one lost Titán used to be 90 lives.
 
 ## Heroes (`towers.js`, after the 22 towers)
 
@@ -79,6 +80,20 @@ the map). They are appended at the end of `TOWER_ORDER` because proofs
 store towers by index there — never insert a tower before them. In `main.js` the
 hero sits above the shop on its own row (key H) and `shopTowers` keeps the
 number hotkeys for the towers only.
+
+## Living Worlds (fifth era, kingdoms 21–25) — rules
+
+- **The map moves and is touched**: train and gifts (Navidad), bridges (Neón),
+  carousels (Caramelo), Great Tree (Estaciones), surprise blocks (Cartucho). Every
+  touch goes through `rec.tocar(x, y)` (op 9), never `game.tocar`.
+- Nothing in `game.mu` may change by itself between rounds: what lasts goes in
+  `fotoQuinta`/`cargaQuinta`, the rest is cleared in `terminaQuinta`, or a resumed
+  run diverges. Kingdoms 1–20 never enter this code.
+- They ask only for round 50 of the **Prado** (`pide: 0`; `PRIMER_MUNDO` in
+  `verifica/prodefender.js`), and pay 100 coins a round like every kingdom from the 5th.
+- `game.era4` is true from era 4 on: use `L.era === 4` for fourth-era texts.
+- `diff` cannot be compared between kingdoms. A new fast, jumping or flying enemy enters
+  at round 10+ : earlier, with two or three towers, it ends the run.
 
 ## Determinism — do not break it
 
@@ -108,7 +123,10 @@ Bump **together** whenever the engine, the data or the step rules change:
 `VERSION` in `prueba.js`, every `?v=pd-N` in `index.html`, the `importScripts`
 in `verificador.js` and `RUTA` in `colabtex/src/juegos/solo/verifica/prodefender.js`
 (then `npm run build`). `tests/prodefender.test.cjs` checks that the page and the
-worker load the same `?v=`. A proof from another `ve` is rejected as «otra
+worker load the same `?v=`. **Rebalancing a kingdom goes in a layer** (`L.v9`, `CAPAS` in
+levels.js), never over the old numbers: runs and proofs of versions 4–8 still replay with
+theirs. A layer may set `lives`, `vidaTarde` (`inicio` = enemy life before `desde`), `flota`,
+`fugaMax`, `atacantes` (`{type: [debut round, weight]}` over `pool`) and `torres`. A proof from another `ve` is rejected as «otra
 versión» (cache, not cheating: no castigo).
 
 ## Saving records to the cloud (keep the download low)
@@ -145,7 +163,7 @@ a 10-round batch was tried and reverted), but:
   (`PLENO` in `solo/club.js` → `html.jg-club-pleno` in `juegos.html`), like PRO
   HERO; the game's own «← Volver a Juegos» / «← Juegos» buttons click the
   hidden `.club-volver` link that `conexion.js` adds.
-- Twenty tables `club-prodefender-<reino>`, `puntos` = best round, `tiempo` = ms
+- Twenty-five tables `club-prodefender-<reino>`, `puntos` = best round, `tiempo` = ms
   of game time. `main.js` reads the tables of the open kingdoms once on open (`recorreTablas`,
   via `Club.category` + `club-tabla`) to adopt cloud records and unlock
   kingdoms (round 50 opens the next one), and sends `Club.result` for each
@@ -155,7 +173,7 @@ a 10-round batch was tried and reverted), but:
   panel) and the coins won so far.
 - **Coins** (owner's spec): each new round of a kingdom's record pays 20 × the
   kingdom number, once: 2000/4000/6000/8000/10000 for reaching round 100 of
-  kingdom 1–5, 10000 each for kingdoms 6–20 (100 a round), and beating 60 with 70 pays only the ten new rounds
+  kingdom 1–5, 10000 each for kingdoms 6–25 (100 a round), and beating 60 with 70 pays only the ten new rounds
   (`monedasProdefender` in `monedas.js`, from the row like every club record).
   **No per-game pay**: `prodefender` is not in `PAGO_CLUB`/`JUEGOS_CLUB`, and
   `alResultadoClub` in `juegos-main.js` skips `marcaJugadaClub` for it and
@@ -209,6 +227,7 @@ a 10-round batch was tried and reverted), but:
 
 These parts were moved to `CLAUDE-DETALLE.md` next to this file to keep the context small. Never Read it whole: `grep -n` a word from the list, then Read just that part with `offset`/`limit` (`grep -n "^#" CLAUDE-DETALLE.md` lists every section). New delivery notes and long explanations go there; this file keeps only what every edit needs.
 
+- Fifth era: kingdoms 21–25, «Los Mundos Vivos» (owner's request, Dec 22 2026)
 - Second era: kingdoms 6–10, one opens each day (owner's request, Oct 2026)
 - Third era: kingdoms 11–15, «La Era del Caos» (owner's request, Oct 2026)
 - Fourth era: kingdoms 16–20, «La Era de los Titanes» (owner's request, Oct 31 2…
@@ -219,3 +238,4 @@ These parts were moved to `CLAUDE-DETALLE.md` next to this file to keep the cont
 - Engine version 6 (Nov 17 2026): slower bosses, new towers in kingdoms 18–20
 - Engine version 7 (Nov 17 2026): three new towers for kingdoms 18–20
 - Engine version 8 (Dec 16 2026): Tiempo sells all five fourth-era towers
+- Engine version 9 (Dec 22 2026): kingdoms 16–20 made winnable; how people win, and how to measure
