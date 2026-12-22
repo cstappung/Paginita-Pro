@@ -244,7 +244,7 @@
     mbtn('gems', 'Aspectos', () => UI.openAspectos(), null, 'aspectos'); // pk-36: ui/aspectos.js
     arbDot = el('span', { class: 'badge' }); mbtn(Sp.buildingIcon('arbol'), 'Árbol del Reino', () => UI.openArbol(), null, 'arbol').append(arbDot); // pk-88: se puede regar hoy
     mbtn('crown', 'Regata', () => PK.Regata && PK.Regata.abrir(), null, 'regata'); // pk-30, solo en el mar
-    ocDot = el('span', { class: 'badge' }); mbtn('carta', 'Carta náutica', () => PK.Oceano && PK.Oceano.abrir(), null, 'carta').append(ocDot); // pk-99, solo en el mar
+    ocDot = el('span', { class: 'badge' }); mbtn('carta', 'Carta náutica', () => PK.Oceano && PK.Oceano.abrir(), null, 'carta').append(ocDot); // pk-100, solo en el mar
     mbtn('gear', 'Opciones', () => UI.openSettings(), null, 'settings');
     agrupar(menu);
 
@@ -318,7 +318,7 @@
     heroes: (g, st) => g.countAll('tavern') > 0 || !!(st.heroes && st.heroes.lista.length),
     galeon: () => !!(PK.Mar && PK.Mar.visible()),
     regata: (g, st) => D.temaActivo === 'mar' && st.era >= 2,
-    carta: (g, st) => D.temaActivo === 'mar' && st.era >= 2, // pk-99
+    carta: (g, st) => D.temaActivo === 'mar' && st.era >= 2, // pk-100
     // U1: lo que antes eran pestañas dentro de una ventana aparece cuando aparece su ventana
     diarias: (g, st) => st.era >= 2 || !!st.flags.menu_explore,
     desafios: (g, st) => st.era >= 2,
@@ -477,7 +477,7 @@
       const na2 = PK.Arbol && PK.Arbol.puede() ? 1 : 0; // pk-88
       arbDot.textContent = na2 ? '💧' : '';
       arbDot.style.display = na2 ? '' : 'none';
-      const no = PK.Oceano && G().enMar() ? PK.Oceano.avisos() : 0; // pk-99: un encuentro o un pedido que ya puedes entregar
+      const no = PK.Oceano && G().enMar() ? PK.Oceano.avisos() : 0; // pk-100: un encuentro o un pedido que ya puedes entregar
       ocDot.textContent = no || '';
       ocDot.style.display = no ? '' : 'none';
       updateQueueStrip();
@@ -1303,7 +1303,7 @@
       const f = b.farmer !== null && G().uById.get(b.farmer), pes = b.type === 'muelle';
       act.append(el('p', null, f ? (pes ? 'Pescador trabajando.' : 'Granjero trabajando.') : UI.hint((pes ? 'Sin pescador.' : 'Sin granjero.') + ' Selecciona un aldeano y haz clic derecho aquí.', (pes ? 'Sin pescador.' : 'Sin granjero.') + ' Elige un aldeano y luego toca ' + (pes ? 'este muelle.' : 'esta granja.'))));
       if (pes) act.append(el('p', { class: 'small muted' }, 'Agua alrededor: ' + Math.round(G().aguaMuelle(b) * 100) + '% del rinde (más lago cerca, más pesca). Unos ' + (G().farmRate('p', b) * 60).toFixed(1) + ' de comida por minuto.'));
-    } else if (b.def.farmRate) { // pk-99: los edificios propios de cada isla
+    } else if (b.def.farmRate) { // pk-100: los edificios propios de cada isla
       const f = b.farmer !== null && G().uById.get(b.farmer);
       act.append(el('p', null, f ? 'Un colono trabajando.' : 'Sin colono: elige uno de esta isla y ' + UI.hint('haz clic derecho', 'toca') + ' aquí, o súbele la prioridad en Aldeanos.'),
         el('p', { class: 'small muted' }, 'Unas ' + (G().farmRate('p', b) * 3600).toFixed(0) + ' unidades de ' + D.RES[b.def.farmRes].name.toLowerCase() + ' por hora. Quedan en el Muelle de la colonia hasta que una barcaza las traiga.'));
@@ -1555,7 +1555,7 @@
     else if (h.k === 'cap') { const c = D.CAPITULOS[h.o.n - 1]; text = c.lugar.name + ' · Capítulo ' + U.roman(h.o.n) + ' de la Crónica'; }
     else if (h.k === 'troop') text = h.o.march ? 'Tus tropas marchan hacia ' + (h.o.march.back ? 'casa' : h.o.march.name) : 'Tus soldados · ' + UI.hint('clic', 'toca') + ' para abrir el Cuartel';
     else if (h.k === 'unit') text = h.o.owner === 'p' ? (h.o.kind === 'scout' ? 'Explorador · ' : 'Aldeano · ') + taskText(h.o) : 'Aldeano de ' + D.BOTS.find(b => b.id === h.o.owner).name;
-    else if (h.k === 'lugarmar') text = (PK.Oceano.lugar(h.o.id) || D.ISLAS[h.o.id]).name + ' · ' + UI.hint('clic', 'toca') + ' para verlo'; // pk-99
+    else if (h.k === 'lugarmar') text = (PK.Oceano.lugar(h.o.id) || D.ISLAS[h.o.id]).name + ' · ' + UI.hint('clic', 'toca') + ' para verlo'; // pk-100
     else if (h.k === 'navemar') text = (h.o.tab === 'carta' ? 'La Carabela' : 'Un mercante') + ' en viaje';
     else if (h.k === 'galeon') text = 'Galeón · ' + UI.hint('clic', 'toca') + ' para abrirlo';
     else if (h.k === 'wall') text = 'Muralla';
@@ -1564,8 +1564,8 @@
       const d = PK.Calzada.dueño(W.idx(h.x, h.y));
       if (d) {
         const dk = PK.Calzada.decoDef(PK.Calzada.decoEn(W.idx(h.x, h.y))); // pk-78
-        hoverKey = 'cz' + d.name + (d.peaje || '') + (dk ? dk.id : ''); tip.textContent = '';
-        tip.append(dk ? dk.name + ' · ' : '', d.tuya ? 'Calzada Real de tu reino' : 'Calzada Real de ', d.tuya ? '' : el('span', { translate: 'no' }, d.name), d.peaje ? ' · peaje ' + d.peaje : '');
+        hoverKey = 'cz' + d.name + (dk ? dk.id : ''); tip.textContent = '';
+        tip.append(dk ? dk.name + ' · ' : '', d.tuya ? 'Calzada Real de tu reino' : 'Calzada Real de ', d.tuya ? '' : el('span', { translate: 'no' }, d.name));
         tip.style.display = 'block'; tip.style.left = Math.min(window.innerWidth - tip.offsetWidth - 8, x + 16) + 'px'; tip.style.top = y + 18 + 'px';
         return;
       }

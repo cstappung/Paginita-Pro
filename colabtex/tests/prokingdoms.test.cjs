@@ -568,7 +568,7 @@ test('Fase 9: el mapa del archipiélago es casi todo agua, con tu isla en tu hog
     assert.equal(W.realms.length, 1, 'sin otros reinos');
     assert.equal(W.pois.length, 0, 'sin lugares todavía');
     // pk-28: cinco islas con su rasgo y sus recursos; las especias solo en la suya
-    // pk-99: Calavera y las Ruinas van al final, para que los índices de las colonias fundadas no se corran
+    // pk-100: Calavera y las Ruinas van al final, para que los índices de las colonias fundadas no se corran
     assert.equal(W.islas.slice(1, 6).map(I => I.k).join(), D.ISLAS_ORDEN.join());
     assert.equal(W.islas.slice(6).map(I => I.k).join(), D.ISLAS_LEJOS.join());
     const cuantos = k => W.nodes.filter(n => n.kind === k).length;
@@ -2470,12 +2470,7 @@ test('pk-98: el Mariscal recluta la mezcla elegida y respeta los porcentajes', (
   } finally { G0.state = viejo.state; G0.countB = viejo.countB; G0.canAfford = viejo.canAfford; PK.Social = viejo.Social; PK.Exp = viejo.Exp; PK.UI = viejo.UI; }
 });
 
-test('pk-98: el peaje de la Calzada Real en el servidor (tools/peaje-test.js)', () => {
-  const out = execFileSync(process.execPath, [path.join(PKDIR, 'tools', 'peaje-test.js')], { encoding: 'utf8' });
-  assert.match(out, /Todo en orden/);
-});
-
-test('pk-99 Mareas Profundas: las partidas de antes no se mueven y en todos los hogares cabe todo', () => {
+test('pk-100 Mareas Profundas: las partidas de antes no se mueven y en todos los hogares cabe todo', () => {
   const PM = carga(['util.js', 'data.js', 'datos-vida.js', 'datos-mar.js', 'datos-oceano.js', 'world.js', 'entities.js', 'game.js', 'oceano.js']), DM = PM.D, WM = PM.World, O = PM.Oceano;
   DM.aplicarTema('mar');
   const lejos = DM.ISLAS_LEJOS, slot0 = DM.MY_SLOT;
@@ -2499,7 +2494,7 @@ test('pk-99 Mareas Profundas: las partidas de antes no se mueven y en todos los 
   DM.setupRealms(slot0, null);
 });
 
-test('pk-99 Mareas Profundas: las tablas están completas y nada pisa lo de la tierra', () => {
+test('pk-100 Mareas Profundas: las tablas están completas y nada pisa lo de la tierra', () => {
   // un edificio de las islas no puede llamarse como uno de la tierra (el Jardín de especias pisó el de flores)
   const PT = carga(['util.js', 'data.js', 'datos-vida.js', 'datos-mar.js', 'world.js']).D;
   for (const t of Object.values(D.ISLA_B)) assert.ok(!PT.BUILD[t], t + ' ya existía');
@@ -2524,7 +2519,7 @@ test('pk-99 Mareas Profundas: las tablas están completas y nada pisa lo de la t
   assert.match(JS('entities.js'), /const cerrado = !b\.def\.walkable;/);
 });
 
-test('pk-99 Mareas Profundas: pedidos, rutas, trueques y buceo dan siempre cuentas sanas', () => {
+test('pk-100 Mareas Profundas: pedidos, rutas, trueques y buceo dan siempre cuentas sanas', () => {
   const t0 = Date.UTC(2026, 11, 22);
   for (const k of [...D.ISLAS_ORDEN, ...D.ISLAS_LEJOS]) for (let n = 0; n < 20; n++) for (const era of [2, 5, 7]) {
     const a = D.pedidoCol(k, n, era, 0);

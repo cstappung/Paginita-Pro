@@ -898,7 +898,6 @@ ul.info li { margin: 2px 0; }
 .consejero .cj-h { display: flex; align-items: center; gap: 8px; }
 .consejero .cj-h .chk { margin-left: auto; }
 .cj-mezcla { margin: 4px 0; }
-.peaje .chk { display: flex; align-items: flex-start; gap: 6px; margin: 4px 0; }
 .cj-tropa { display: grid; grid-template-columns: minmax(96px, 150px) auto 44px auto 1fr; align-items: center; gap: 6px; margin: 3px 0; }
 .cj-pct { text-align: center; }
 .consejero .cj-log { margin: 4px 0 0; }
@@ -1280,7 +1279,7 @@ html.daltonico .res.full { background: rgba(232, 144, 42, 0.28); outline-color: 
 .carga-fila > .small { min-width: 80px; }
 @media (max-width: 600px) { .rg-partes, .rg-rutas { grid-template-columns: 1fr; } }
 
-/* ---------- Mareas Profundas: carta náutica, islas, rutas, buceo y reliquias (pk-99) ---------- */
+/* ---------- Mareas Profundas: carta náutica, islas, rutas, buceo y reliquias (pk-100) ---------- */
 .encuentro { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 36px; padding: 0 8px; font-family: var(--font); color: #ffe7a0; background: rgba(90, 60, 10, 0.9); border: 2px solid var(--gold); cursor: pointer; line-height: 1.05; }
 .encuentro b { font-size: 15px; } .encuentro small { font-size: 11px; }
 .oc-aviso { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 10px; padding: 6px 8px; margin: 6px 0; background: rgba(232, 184, 74, 0.22); border-left: 4px solid var(--gold2); }

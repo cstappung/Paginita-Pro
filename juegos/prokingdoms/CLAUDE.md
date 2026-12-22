@@ -53,7 +53,7 @@ This file keeps only the rules and traps, in a few lines under their topic. A de
   `i18n.js` tag here. New `js/` files get the tag too and go into `index.html` in load order (no bundler).
 - **Tests:** `npm run test:juegos` (`colabtex/tests/prokingdoms.test.cjs`). After touching `server/sim.js`:
   `node tools/cheat-test.js`, plus the in-process tests of that area (`tools/saqueo-test.js`, `diplo-test.js`,
-  `mundo-test.js`, `regata-test.js`, `cintas-test.js`, `peaje-test.js`). Before a big merge: the Playwright pass over every window at 390×844,
+  `mundo-test.js`, `regata-test.js`, `cintas-test.js`). Before a big merge: the Playwright pass over every window at 390×844,
   915×412 and 1280×800, and a `?timelapse` run with an invariant watcher (no NaN, no negatives).
 - **Balance changes:** run the autopilot before and after (`?dev&piloto[=N]` or `?timelapse`, `pkPiloto.resumen()`).
   Pace target (`pk-34`): Era II ~10 min, IV ~2 h, V 4–6 h. The pilot must learn any new mechanic first, and its
@@ -200,7 +200,7 @@ This file keeps only the rules and traps, in a few lines under their topic. A de
 - **Villagers never cross water:** drop points, targets, shops and the rebalancer filter by island.
 - **The server's inbox is the land's:** at sea it waits in `S.otro.buzon` (`net.js`, pk-98). Never `G.give` a server reward at sea.
 - `D.ENEMY` and `D.ARMY` are replaced at sea but heroes travel: name enemies with `D.nombreEnemigo`, passives with `H.gobierno`.
-- **Mareas Profundas (`pk-99`)**: carta náutica, places, dens, diving, colony ranks, trade routes, Almirantazgo. Tables `datos-oceano.js`,
+- **Mareas Profundas (`pk-100`)**: carta náutica, places, dens, diving, colony ranks, trade routes, Almirantazgo. Tables `datos-oceano.js`,
   logic `oceano.js` (`S.oce`), windows `ui/oceano.js`, drawings `sprites-oceano.js`. **New islands go last in `D.ISLAS_LEJOS`** (own rng), and an
   island building id must not exist on land: both files load in both worlds.
 - The server never sees the sea map; a sea sync carries no snapshot, market or pase stats.
@@ -222,5 +222,5 @@ These parts were moved to `CLAUDE-DETALLE.md` next to this file to keep the cont
 - Bug sweep after pk-82 to pk-94 (`pk-95`, owner: «buscar todo tipo de bugs entr…
 - Coral colonists sent home by the rescue (`pk-96`, owner's report: «bug con los…
 - Sea nodes and the mine bar (`pk-97`, owner's report: «los corales y las palmer…
-- Players' reports, Dec 21 (`pk-98`): heroes at sea, land inbox, Casa de comercio, Mariscal's mix, toll of the Calzada
-- Mareas Profundas (`pk-99`): what each mechanic does, its numbers and its traps
+- Players' reports, Dec 21 (`pk-98`): heroes at sea, land inbox, Casa de comercio, Mariscal's mix (its toll of the Calzada was withdrawn in `pk-99`: do not bring it back)
+- Mareas Profundas (`pk-100`): what each mechanic does, its numbers and its traps

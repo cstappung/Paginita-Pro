@@ -1,4 +1,4 @@
-// Las ventanas de «Mareas Profundas» (pk-99): la Carta náutica (con sus pestañas Carta, Islas, Rutas, Reliquias y
+// Las ventanas de «Mareas Profundas» (pk-100): la Carta náutica (con sus pestañas Carta, Islas, Rutas, Reliquias y
 // Almirantazgo), la ficha de cada lugar del mar, el buceo y los encuentros. La lógica está en js/oceano.js.
 (function () {
   'use strict';

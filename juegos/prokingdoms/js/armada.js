@@ -51,7 +51,7 @@
     malvarosa: { id: 'malvarosa', nombre: 'Reina Pirata Malvarosa', kind: 'pirata', hp: 1, dps: 0.75, alcance: 5, vel: 1.3, dispara: 'bala', spr: 'malvarosa', escala: 1.6, jefe: true, barco: true },
     lamento: { id: 'lamento', nombre: 'El Lamento', kind: 'fantasma', hp: 1.0, dps: 0.7, alcance: 5, vel: 1, dispara: 'sombra', spr: 'lamento', escala: 1.7, jefe: true, barco: true },
     kraken: { id: 'kraken', nombre: 'El Kraken de la Bruma', kind: 'marino', hp: 1.2, dps: 0.7, alcance: 2.4, vel: 0.35, aplasta: 1.6, spr: 'kraken', escala: 1.8, jefe: true, mar: true },
-    rey: { id: 'rey', nombre: 'El Rey Ahogado', kind: 'fantasma', hp: 1.4, dps: 0.85, alcance: 3.4, vel: 0.5, aplasta: 1.4, spr: 'reyAhogado', escala: 1.8, jefe: true, mar: true }, // pk-99, Era VII
+    rey: { id: 'rey', nombre: 'El Rey Ahogado', kind: 'fantasma', hp: 1.4, dps: 0.85, alcance: 3.4, vel: 0.5, aplasta: 1.4, spr: 'reyAhogado', escala: 1.8, jefe: true, mar: true }, // pk-100, Era VII
   });
   Object.assign(B.CONSEJO, {
     pirata: 'Piratas: sus abordadores van por tus cañones. Infantería de marina al frente y que las fragatas hagan el resto.',
@@ -354,7 +354,7 @@
       const adentro = r.phase === 'battle' || r.phase === 'fin', go = r.phase === 'go' || adentro, ms = Math.max(1, r.travel * 1000);
       const f = adentro ? 1 : go ? 1 - (r.arrive - now) / ms : (r.back - now) / ms;
       if (f <= 0.02) continue;
-      const a = (r.id * 2.399) % 6.283, L = 30, dest = r.guarida && PK.Oceano && PK.Oceano.lugarGuarida(r.guarida); // pk-99: a una guarida va derecho
+      const a = (r.id * 2.399) % 6.283, L = 30, dest = r.guarida && PK.Oceano && PK.Oceano.lugarGuarida(r.guarida); // pk-100: a una guarida va derecho
       const tx = dest ? dest.x : px0 + Math.cos(a) * L, ty = dest ? dest.y : py0 + Math.sin(a) * L, k = U.clamp(f, 0, 1);
       const x = px0 + (tx - px0) * k, y = py0 + (ty - py0) * k;
       if (!seen(x, y)) continue;

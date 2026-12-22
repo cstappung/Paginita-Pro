@@ -128,7 +128,6 @@
     }
     u.mode = 'walk';
     u.hugId = null;
-    if (u.kind === 'carromato' && u.owner === 'p' && PK.Calzada && PK.Calzada.paso) PK.Calzada.paso(u); // pk-98: el peaje
     if (u.kind === 'scout' && u.owner === 'p') {
       const tx = Math.floor(u.x), ty = Math.floor(u.y);
       if (tx !== u.lx || ty !== u.ly) { u.lx = tx; u.ly = ty; g.revealScout(u.x, u.y); }
@@ -301,7 +300,7 @@
     if (u.carry >= cap) { u.phase = 'return'; return; }
     if (u.owner === 'p' && g.isFull(fr)) { if (u.carry) { u.phase = 'return'; return; } u.mode = 'idle'; u.aim = null; u.fullWait = true; g.noteFull(fr); return; }
     u.fullWait = false;
-    // pk-99: en un edificio cerrado (la Ronería, el Criadero…) se trabaja desde afuera, al lado: adentro no se puede pisar
+    // pk-100: en un edificio cerrado (la Ronería, el Criadero…) se trabaja desde afuera, al lado: adentro no se puede pisar
     const cerrado = !b.def.walkable;
     if (cerrado ? !nearRect(u, b.x, b.y, b.x + b.w - 1, b.y + b.h - 1) : !inRect(u, b)) {
       if (!pathTo(u, rectGoal(b, cerrado))) { u.task = null; u.mode = 'idle'; b.farmer = null; }
