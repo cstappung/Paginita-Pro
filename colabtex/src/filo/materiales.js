@@ -101,7 +101,7 @@ void main(){
  // rayo dentro de la pieza: caja de lado 2 y un fondo de hondo 1; la foto se tomó desde un fondo más atrás
  vec3 r=vec3(dot(d,T)*1.35,d.y*1.45,max(-dot(d,N),.02)*.62);r+=vec3(lessThan(abs(r),vec3(1e-4)))*2e-4;vec3 p=vec3(l*2.-1.,0.);
  vec3 t3=(vec3(sign(r.xy),1.)-p)/r;float t=min(t3.x,min(t3.y,t3.z));vec3 h=p+r*t;vec2 q=clamp(h.xy/(1.+h.z),-.985,.985)*.5+.5;
- vec3 im=textureGrad(tCuartos,(ce+q)/4.,dFdx(vU)*.6,dFdy(vU)*.6).rgb;im*=im;im*=2.6;
+ vec3 im=textureGrad(tCuartos,(ce+q)/4.,dFdx(vU)*.6,dFdy(vU)*.6).rgb;im*=im;im*=2.1;
  // cortina o persiana, según la ventana
  float s=azar(floor(vW.xz*1.3)+floor(vW.y*1.7)*7.),b=ti.y;vec2 pc=l+r.xy/r.z*.03;
  if(b>.55&&b<.82){float an=.10+.30*ti.z,bo=min(pc.x,1.-pc.x);vec3 te=mix(vec3(.60,.26,.12),mix(vec3(.55,.50,.42),vec3(.12,.20,.38),step(.66,ti.z)),step(.33,ti.z));float pl=.62+.38*sin(pc.x*92.+sin(pc.y*5.+s*9.)*1.2);if(bo<an)im=te*pl*(.20+.30*pc.y)*smoothstep(0.,.03,an-bo+.012);}

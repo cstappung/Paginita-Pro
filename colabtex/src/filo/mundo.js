@@ -17,7 +17,7 @@ const PIEL = { baja: 384, media: 768, alta: 768 };
 
 export function crea(ctx) {
   const suelta = []; let m = null; // m: el mundo de verdad, o las cajas grises si el nivel no tiene malla
-  const yo = { luces: [], entorno: null, U: MAT.crea(), destello() {}, espejo() {}, piso: () => 0,
+  const yo = { luces: [], entorno: null, U: MAT.crea(), destello() {}, espejo() {}, piso: () => 0, fuerza: () => 0,
     cuadro(e, dt, a) { m?.cuadro?.(e, dt, a); }, calidad(c) { m?.calidad?.(c); }, evento(ev, e) { m?.evento?.(ev, e); }, reinicia(e) { m?.reinicia?.(e); }, ajusta(q) { m?.ajusta?.(q); }, suelta() { m?.suelta?.(); for (const s of suelta) s.dispose(); } };
   yo.listo = (async () => {
     const r = await fetch(ctx.url(`niveles/${ctx.nivel}.json`)).catch(() => null);
@@ -96,7 +96,7 @@ async function arma(ctx, J, yo, suelta) {
     mk(112, 3.2, 3.4); mk(96, 1.1, 2.6); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, h = new THREE.BoxGeometry(1.4, 16, 1.4), mm = CORONA.children[1].material, q = new THREE.Mesh(h, mm); q.position.set(Math.sin(a) * 104, Math.cos(a) * 104, 0); q.rotation.z = -a; CORONA.add(q); suelta.push(h); }
     // el resplandor en las nubes que fabrica
     const h = new THREE.PlaneGeometry(760, 760), mm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uT: U.uT, r: U.tRuido }, vertexShader: 'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 u;uniform float uT;uniform sampler2D r;void main(){float l=length(u),d=abs(l-.29);float n=texture2D(r,u*.6+vec2(uT*.004,uT*-.002)).r*.6+texture2D(r,u*1.7-vec2(uT*.006,0.)).b*.4;float c=exp(-d*13.)*.42+exp(-l*3.2)*.16*(.4+n)+smoothstep(.75,.2,length(u-vec2(0.,.42)))*pow(n,2.)*.55;gl_FragColor=vec4(vec3(.60,.66,.98)*c*smoothstep(1.,.6,l),1.);}' });
-    const q = new THREE.Mesh(h, mm); q.position.z = -6; q.renderOrder = 1; CORONA.add(q); suelta.push(h, mm); escena.add(CORONA); }
+    const q = new THREE.Mesh(h, mm); q.position.z = -6; q.renderOrder = 1; CORONA.add(q); suelta.push(h, mm); escena.add(CORONA); CORONA.visible = false; } // hasta que entre el horizonte sin La Corona pintada
 
   // ---------- halos, lluvia, vapor, tráfico ----------
   const puntos = (n, at, vs, fs, un = {}) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3)); for (const k in at) g.setAttribute(k, new THREE.Float32BufferAttribute(at[k][0], at[k][1])); const mm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uT: U.uT, uH, ...un }, vertexShader: 'uniform float uT,uH;varying vec4 k;' + vs, fragmentShader: 'varying vec4 k;' + fs }), p = new THREE.Points(g, mm); p.frustumCulled = false; p.renderOrder = 4; escena.add(p); suelta.push(g, mm); return p; }, uH = { value: 720 };

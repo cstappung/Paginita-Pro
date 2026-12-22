@@ -18,10 +18,20 @@ B = lambda p: (p[0], -p[2], p[1])
 ALB = dict(techo=.10, loseta=.15, hormigon=.13, tabla=.12, revoque=.36, ladrillo=(.13, .04, .03), pintado=.38, mosaico=.2, chapa=.25, plancha=.2, acero=.06, rombo=.12, madera=(.15, .12, .09), lona=.35)
 print('empaque'); EMP = [empaca(M, LADO) for M in MS]; print('texel', [round(e[1], 3) for e in EMP])
 
+def suaviza(a, pos):
+    """quita el grano del cálculo cara por cara: así la luz de una no se mezcla con la vecina del mapa"""
+    g = np.log(np.maximum(a, 1e-3)); e = LADO/2048
+    for x, y, w, h, _ in pos:
+        if min(w, h) < 4: continue
+        t = g[y:y+h, x:x+w].copy(); m = min(w, h); t = cv2.medianBlur(t, 5 if m > 20 else 3)
+        if m > 8: t = cv2.bilateralFilter(t, 0, 1.1, max(1.2, 2.6*e), borderType=cv2.BORDER_REPLICATE); t = cv2.GaussianBlur(t, (0, 0), max(.7, 1.3*e), borderType=cv2.BORDER_REPLICATE)
+        g[y:y+h, x:x+w] = t
+    return np.exp(g)
+
 def hornea(k):
     import bpy, mathutils
     from mathutils.bvhtree import BVHTree
-    M = MS[k]; lu, tx = EMP[k]; t0 = time.time()
+    M = MS[k]; lu, tx, pos = EMP[k]; t0 = time.time()
     bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene; S.render.engine = 'CYCLES'; S.cycles.samples = SPP; S.cycles.max_bounces = 5; S.cycles.diffuse_bounces = 4; S.cycles.use_denoising = False
     img = bpy.data.images.new('luz', LADO, LADO, float_buffer=True, alpha=False)
     def mate(nombre, emite=None, dest=False):
@@ -63,7 +73,7 @@ def hornea(k):
     bg.inputs['Strength'].default_value = 1.35; nt.links.new(r.outputs[0], bg.inputs[0])
     bpy.context.view_layer.objects.active = ob; ob.select_set(True); b = S.render.bake; b.use_pass_direct = True; b.use_pass_indirect = True; b.use_pass_color = False; b.margin = 3
     bpy.ops.object.bake(type='DIFFUSE'); a = np.empty(LADO*LADO*4, np.float32); img.pixels.foreach_get(a); a = a.reshape(LADO, LADO, 4)[:, :, :3].copy(); print(k, 'luz', round(time.time()-t0), 's  media', a.mean(), flush=True)
-    g = np.log(np.maximum(a, 1e-4)); f = cv2.bilateralFilter(g, 7, .55, 2.2); f = cv2.bilateralFilter(f, 5, .3, 1.6); a = np.exp(f)
+    a = suaviza(a, pos)
     cv2.imwrite(f'{SAL}/{ID}-{k}.webp', (np.flipud(np.clip(a[:, :, ::-1]/8, 0, 1)**(1/3))*255+.5).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 82])
     # ---- dirección de la luz: suma de los letreros que cada punto alcanza a ver
     t0 = time.time(); Q = LADO//2; D = np.zeros((Q, Q, 3), np.float32)+.5; vs = [p for p in J['p']]; bv = BVHTree.FromPolygons([mathutils.Vector(p) for p in M.g['pbr']['p']], [(i, i+1, i+2, i+3) for i in range(0, len(M.g['pbr']['p']), 4)])

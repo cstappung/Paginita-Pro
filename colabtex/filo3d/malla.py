@@ -130,4 +130,4 @@ def empaca(M, T):
                 L.append(((x+.5+u*(W-1))/T, (y+.5+v*(H-1))/T))
         else: L = [(0, 0)]*len(G['lu'])
         out[k] = L
-    return out, b
+    return out, b, pos
