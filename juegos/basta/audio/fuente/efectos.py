@@ -10,7 +10,7 @@ Kenney (CC0) que ya usaba Flip 7 (`juegos/audio/flip7-*.wav`): van debajo de
 las notas, los puntos y los timbres, y les dan el cuerpo.
 
 Aquí se cortan en trazos sueltos, se superponen y pasan todos por la misma
-pieza chica, para que suenen sobre una sola mesa. El grito se hace aparte (`grito.py`). Lo afinado está en do mayor
+pieza chica, para que suenen sobre una sola mesa. Lo afinado está en do mayor
 pentatónico: cualquier par de sonidos que se cruce suena bien.
 
 Un nombre con varias tomas no repite dos veces seguidas la misma. Cuánto se
@@ -254,18 +254,60 @@ def mano():
     return suma((0, 1, kit(GOLPE + "impact-medium-soft", alto=3500)), (0, 0.5, kit("interface/click-clap-soft", vel=0.75, alto=4000)))
 
 
-def basta(k):
-    """¡BASTA! La mesa entera lo grita (`grito.py`) y en la «TA», a los 0,3 s,
-    cae el timbre gigante en la pantalla: golpe en la mesa, bombo y las cosas
-    que saltan. Es lo único del juego que suena así de fuerte."""
+def metal(f, d, modos, golpe=0.5):
+    """Una pieza de metal golpeada: cada modo son dos senos casi iguales, y ese batido es lo que la hace sonar a campana y no a pito."""
+    t = np.arange(int(d * SR)) / SR
+    x = sum(v * np.exp(-t / tau) * (np.sin(2 * np.pi * f * r * t) + 0.7 * np.sin(2 * np.pi * (f * r + 1.7 + 0.6 * i) * t + i)) for i, (r, v, tau) in enumerate(modos))
+    palo = filtra(rng.standard_normal(len(t)), 1500, 9000) * np.exp(-t / 0.004)
+    return orillas(x / np.abs(x).max() + golpe * palo / np.abs(palo).max(), 0.0004, 0.08)
+
+
+RING = [(1, 1, 0.55), (1.504, 0.55, 0.42), (2.0, 0.7, 0.38), (2.67, 0.5, 0.26), (3.38, 0.4, 0.18), (4.53, 0.3, 0.11), (5.9, 0.22, 0.07), (7.4, 0.15, 0.04)]
+
+
+def golpazo():
+    """El timbre gigante contra la mesa, con todo el peso."""
+    return suma((0, 1, kit(GOLPE + "impact-deep-hard", b=0.9, sale=0.3)), (0, 0.8, kit(GOLPE + "impact-heavy-hard")), (0, 0.6, mesa("toc-2", 0.5, 30, 2400)), (0.002, 0.45, kit("interface/click-clap-firm", vel=0.8, alto=7000)),
+                (0, 0.5, kit("booms-and-bass/bass-sub-drop-short", b=0.8, sale=0.3)), (0.11, 0.14, kit(PAPEL + "foley-wood-touch", vel=1.5)), (0.18, 0.1, kit(PAPEL + "foley-wood-touch", vel=1.7)))
+
+
+def basta_ring():
+    """Se acabó el asalto: el golpe y la campana del ring, tres veces."""
     c = 0.3
-    voz = orillas(abre(f"{AQUI}/grito-{k + 1}.flac")[int(0.12 * SR):], 0.004, 0.05)
-    voz = np.tanh(1.7 * voz / np.abs(voz).max())          # apretado, como un grito de verdad: casi no baja de fuerza
-    golpe = suma((0, 1, kit(GOLPE + "impact-deep-hard", b=0.9, sale=0.3)), (0, 0.8, kit(GOLPE + "impact-heavy-hard")), (0, 0.6, mesa("toc-2", 0.5, 30, 2400)), (0.002, 0.45, kit("interface/click-clap-firm", vel=0.8, alto=7000)),
-                 (0, 0.5, kit("booms-and-bass/bass-sub-drop-short", b=0.8, sale=0.3)))
-    return suma((0, 0.2, kit("reverse-whooshes/reverse-whoosh-short-strong", 0.2, alto=6000)), (0, 1, voz), (c, 0.85, golpe),
-                (c + 0.11, 0.2, kit(PAPEL + "foley-wood-touch", vel=1.5)), (c + 0.18, 0.13, kit(PAPEL + "foley-wood-touch", vel=1.7)),
-                (c + 0.03, 0.1, kit("tones/tone-ding-low")))
+    return suma((0.13, 0.6, kit("reverse-whooshes/reverse-whoosh-short-strong", 0.2, alto=7000)), (c, 1, golpazo()),
+                *[(c + a, v, metal(523.25, 1.7, RING)) for a, v in ((0, 0.62), (0.17, 0.52), (0.34, 0.6))])
+
+
+def basta_cine():
+    """Un golpe de película: bombo enorme y un acorde de metales que se abre."""
+    c = 0.3
+    t = np.arange(int(1.5 * SR)) / SR
+    acorde = np.zeros(len(t))
+    for f, v in ((65.4, 1), (130.8, 1), (196, 0.8), (261.6, 0.8), (392, 0.6), (523.3, 0.45)):
+        for h in range(1, 13):               # el brillo entra después del golpe y se va antes, como en un metal soplado
+            if f * h < 9000:
+                for des in (-0.004, 0.0035):
+                    acorde += v / h ** 1.1 * np.minimum(1, t / (0.008 + 0.006 * h)) * np.exp(-t * (1.6 + 0.5 * h)) * np.sin(2 * np.pi * f * h * (1 + des) * t + rng.uniform(0, 6))
+    return suma((0.13, 0.7, kit("reverse-whooshes/reverse-whoosh-short-strong", 0.2)), (c, 1, golpazo()), (c, 0.7, kit("cinematic-hits/cinematic-slam-big", b=1.7, sale=0.7)), (c, 0.75, orillas(acorde / np.abs(acorde).max(), 0.001, 0.4)))
+
+
+def basta_silbato():
+    """¡Alto el juego!: pitazo de árbitro que termina en el golpe."""
+    c, d = 0.3, 0.62
+    t = np.arange(int(d * SR)) / SR
+    bola = np.sin(2 * np.pi * np.cumsum(36 + 5 * np.sin(2 * np.pi * 3 * t)) / SR)          # la bolita que gira adentro
+    f = 2350 * (1 + 0.02 * bola) * np.interp(t, [0, 0.03, 0.5, d], [0.9, 1, 1.01, 0.93])
+    fa = 2 * np.pi * np.cumsum(f) / SR
+    x = (np.sin(fa) + 0.6 * np.sin(fa * 1.183) + 0.18 * np.sin(2 * fa)) * (0.72 + 0.28 * bola) + 0.35 * filtra(rng.standard_normal(len(t)), 1800, 6000)
+    x *= np.interp(t, [0, 0.015, 0.05, 0.5, d], [0, 1, 0.85, 0.9, 0])
+    return suma((0.1, 0.36, x / np.abs(x).max()), (c, 1, golpazo()))
+
+
+def basta():
+    """¡BASTA! Cae el timbre gigante y golpea la mesa a los 0,3 s, junto con la
+    pantalla. Es lo único del juego que suena así de fuerte. Sin voces: la dueña
+    no quiere que el sonido diga la palabra."""
+    return basta_ring()
 
 
 def reloj(k):
@@ -331,12 +373,12 @@ def premio(k):
 
 CATALOGO = [("toque", toque, 2), ("nota", nota, 4), ("despega", despega, 2), ("hoja", hoja, 3), ("ideas", ideas, 2), ("baraja", baraja, 0), ("rueda", rueda, 4), ("sello", sello, 0), ("letra", letra, 8),
             ("renglon", renglon, 6), ("titulo", titulo, 0), ("visto", visto, 2), ("tacha", tacha, 2), ("borra", borra, 0), ("reclamo", reclamo, 0), ("punto", punto, 4), ("estrella", estrella, 0), ("listo", listo, 0),
-            ("completo", completo, 0), ("mano", mano, 0), ("basta", basta, 3), ("reloj", reloj, 2), ("tiempo", tiempo, 0), ("empieza", empieza, 0), ("yaEsta", ya_esta, 0), ("cuenta", cuenta, 0), ("desliza", desliza, 0),
+            ("completo", completo, 0), ("mano", mano, 0), ("basta", basta, 0), ("reloj", reloj, 2), ("tiempo", tiempo, 0), ("empieza", empieza, 0), ("yaEsta", ya_esta, 0), ("cuenta", cuenta, 0), ("desliza", desliza, 0),
             ("escalon", escalon, 3), ("corona", corona, 0), ("fiesta", fiesta, 0), ("premio", premio, 4)]
 SECOS = {"letra", "renglon", "toque", "rueda"}          # muy seguidos o muy cortos: menos pieza, para que no se empasten
 
 
-FUERTES = {"basta": 2.3}                                  # el grito, sobre todo lo demás
+FUERTES = {"basta": 2.3}                                  # el ¡BASTA!, sobre todo lo demás
 
 
 def main():

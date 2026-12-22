@@ -31,11 +31,10 @@ Screen: `colabtex/src/juegos/basta.js`; what moves: `colabtex/src/juegos/basta-a
   with the `sounds/` folder of the npm package `@fastmotion/sfx@0.7.0` («SFX
   Kit by Wyzowl», CC0, modelled by code, not recordings) as argument. It also
   layers the real Kenney recordings already in `juegos/audio/flip7-*.wav`.
-- The **¡BASTA!** shout is ten computer-made voices (Supertonic 3, open model;
-  originals in `fuente/voces/`) turned into a shouting table by
-  `fuente/grito.py`, three takes. The «TA» and the slam land at 0.3 s, when
-  `jgBaTimbre` (.3 s) puts the stamp on the table. It is the one sound allowed
-  above the rest (`FUERTES` in `efectos.py`).
+- The **¡BASTA!** sound has **no voices** (the owner tried a shout and turned
+  it down). Its slam lands at 0.3 s, when `jgBaTimbre` (.3 s) puts the stamp on
+  the table. It is the one sound allowed above the rest (`FUERTES` in
+  `efectos.py`, which also keeps the two alternatives she was offered).
 - To change **how loud** a sound is, edit only `BA_MEZCLA`: every slice comes
   out of the script at the same loudness.
 - `guion*` functions hold when each sound of a scene plays, in ms. They copy
