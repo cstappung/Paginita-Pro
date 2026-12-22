@@ -2,18 +2,18 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-<script src="../../../i18n.js?v=202612220536"></script>
+<script src="../../../i18n.js?v=202612220544"></script>
 <script src="../../audio/mando.js?v=mando-2"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>PRO DEFENDER</title>
-  <meta name="description" content="Tower defense original: 20 reinos, 100 rondas cada uno, 32 defensores, quince héroes, pactos, eventos y más de 90 atacantes.">
+  <meta name="description" content="Tower defense original: 20 reinos y 5 mundos vivos, 100 rondas cada uno, 37 defensores, quince héroes, pactos, eventos y más de 110 atacantes.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230e1220'/%3E%3Cpath d='M16 4 27 8v8c0 7-5 11-11 13C10 27 5 23 5 16V8z' fill='%23ffcf4d'/%3E%3Cpath d='M16 9v15c-4-2-6-5-6-9v-4z' fill='%23f39c1f'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../conexion.css?v=club-30">
   <script src="../../audio/volumen.js?v=vol-1"></script>
   <script src="../conexion.js?v=club-30"></script>
-  <link rel="stylesheet" href="css/style.css?v=pd-13n">
+  <link rel="stylesheet" href="css/style.css?v=pd-17">
 </head>
 <body>
 <!-- .shell: conexion.js pone ahí el enlace de vuelta y el panel de la clasificación
@@ -26,7 +26,7 @@
     <canvas id="menu-bg"></canvas>
     <div class="menu-box">
       <h1 class="logo" translate="no"><span class="l1">PRO</span><span class="l2">DEFENDER</span></h1>
-      <p class="tag">Quince reinos. Cien rondas cada uno. Ni un solo descuido.</p>
+      <p class="tag">Veinte reinos, cinco mundos vivos. Cien rondas cada uno.</p>
       <button id="btn-play" class="btn big">Jugar</button>
       <div class="menu-row">
         <button id="btn-almanac" class="btn">Almanaque</button>
@@ -43,7 +43,7 @@
     <header class="scr-head">
       <button class="btn small back" data-go="menu">← Volver</button>
       <h2>Elige un reino</h2>
-      <span class="hint">Completa la ronda 50 de un reino para desbloquear el siguiente.</span>
+      <span class="hint">Completa la ronda 50 de un reino para desbloquear el siguiente. Los Mundos Vivos piden solo la del primero.</span>
       <button class="btn small ghost pd-volver">← Juegos</button>
     </header>
     <div class="layout pd-reinos"><div id="level-grid"></div><aside class="pd-lado"><h3 class="pd-lado-tit" translate="no"></h3></aside></div>
@@ -122,6 +122,17 @@
           <li><b>🗿 Eventos de titanes</b>: desde la ronda 60 llegan más seguido (rondas que acaban en 2, 5 y 8) y son más duros: grupos extra de los más grandes, élites, escudos rúnicos, furia, regeneración, grietas y terremotos.</li>
           <li><b>👑 Jefes nuevos</b>: un dragón que cambia de forma, un rey del circo que baraja tus torres, un códice que roba el saber, un devorador de estrellas que tuerce la gravedad y Aion, que rebobina su propia vida.</li>
           <li>🛸 <b>Flotas</b>: desde la ronda 50 cada ronda trae una flota de los enemigos más grandes que haya (zepelines, acorazados, tanques…), cada vez más numerosa. Pagan poco oro: hay que estar preparado, no vivir de ellas.</li>
+        </ul>
+      </div>
+      <div class="help-card">
+        <h3>✨ Quinta Era: los Mundos Vivos</h3>
+        <p>Cinco mapas que se mueven y que <b>tocas mientras juegas</b> (con un clic o con el dedo). Basta haber llegado a la ronda 50 del Prado Esmeralda. Tienen pactos, eventos y Poder del Reino, y puedes llamar a cualquiera de los quince héroes.</p>
+        <ul>
+          <li><b>🚂 Expreso de Navidad</b>: un tren atropella a los enemigos en los cruces. Tócalo para que toque el silbato y acelere; toca también los regalos que caen.</li>
+          <li><b>🔀 Ciudad Neón</b>: en cada cruce tú eliges la calle. Al cambiar la flecha, la calle que se cierra da una descarga.</li>
+          <li><b>🎠 Reino de Caramelo</b>: las torres puestas sobre un carrusel giran con él. Tócalo para cambiarle el sentido.</li>
+          <li><b>🌳 Valle de las Cuatro Estaciones</b>: cada cinco rondas cambia la estación y lo que mejor funciona. El Gran Árbol da un don cuando lo tocas.</li>
+          <li><b>❓ El Cartucho Perdido</b>: toca los bloques «?» antes de que se apaguen. Si no fallas ninguno, el premio sube.</li>
         </ul>
       </div>
       <div class="help-card">
@@ -215,13 +226,18 @@
 
 </div>
 <!-- El mismo ?v= que js/verificador.js: el verificador tiene que rehacer la partida con este mismo motor. -->
-<script src="js/data/enemies.js?v=pd-16"></script>
-<script src="js/data/towers.js?v=pd-16"></script>
-<script src="js/data/levels.js?v=pd-16"></script>
-<script src="js/engine.js?v=pd-16"></script>
-<script src="js/prueba.js?v=pd-16"></script>
-<script src="js/render.js?v=pd-16"></script>
-<script src="js/audio.js?v=pd-13"></script>
-<script src="js/main.js?v=pd-16"></script>
+<script src="js/data/enemies.js?v=pd-17"></script>
+<script src="js/data/towers.js?v=pd-17"></script>
+<script src="js/data/levels.js?v=pd-17"></script>
+<script src="js/data/quinta.js?v=pd-17"></script>
+<script src="js/engine.js?v=pd-17"></script>
+<script src="js/quinta.js?v=pd-17"></script>
+<script src="js/prueba.js?v=pd-17"></script>
+<script src="js/render.js?v=pd-17"></script>
+<script src="js/quinta-figuras.js?v=pd-17"></script>
+<script src="js/quinta-arte.js?v=pd-17"></script>
+<script src="js/quinta-mundos.js?v=pd-17"></script>
+<script src="js/audio.js?v=pd-17"></script>
+<script src="js/main.js?v=pd-17"></script>
 </body>
 </html>

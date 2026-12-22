@@ -224,6 +224,12 @@
       }
       run(list.map(l => l[0]).concat(lfo), t, t + dur + 0.5);
     },
+    // consola vieja: una onda cuadrada seca, con un vibrato chico al final
+    chip(t, f, dur, v, dst, type) {
+      const o = O(type || 'square', f, t), lfo = O('sine', 6, t), lg = G(0), g = G(0), lp = F('lowpass', 6000, 0.4);
+      lg.gain.setValueAtTime(0, t); if (dur > 0.25) lg.gain.linearRampToValueAtTime(12, t + dur); lfo.connect(lg); lg.connect(o.detune);
+      env(g, t, 0.003, v, 0.6, 0.05, t + dur * 0.92, 0.012); o.connect(lp); lp.connect(g); dst(g); run([o, lfo], t, t + dur + 0.15);
+    },
     // metales: sierras con filtro que se abre y un pequeño "scoop" de afinación
     brass(t, f, dur, v, dst, att) {
       const a = O('sawtooth', f * 0.98, t, -7), b = O('sawtooth', f * 0.98, t, 7), s = O('square', f * 0.98, t), sg = G(0.25);
@@ -280,6 +286,8 @@
       case 'bell': V.fm(t, f, v, dst, 3.5, 2, 1.4); V.fm(t, f, v * 0.5, dst, 1, 0.4, 1.1); break;
       case 'bellS': V.fm(t, f, v, dst, 3.5, 1.8, 0.6); break;
       case 'epiano': V.fm(t, f, v, dst, 1, 1.4, 1.1); V.fm(t, f, v * 0.3, dst, 14, 0.35, 0.06); break;
+      case 'chip': V.chip(t, f, Math.min(dur, 0.16), v * 0.55, dst); break;
+      case 'caja': V.fm(t, f * 2, v * 0.9, dst, 5.4, 0.9, 1.5); V.fm(t, f * 4, v * 0.18, dst, 1, 0.2, 0.7); break;   // caja de música
       case 'chug': V.pluck(t, f, dur, v, dst, 0.12 + bright * 0.2, 0.09); break;
       default: V.pluck(t, f, dur, v, dst, bright, 0.2);
     }
@@ -336,6 +344,8 @@
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.006); g.gain.setTargetAtTime(0, t + 0.007, 0.018);
       n.connect(bp); bp.connect(g); dst(g);
     },
+    // cascabeles de trineo
+    cascabel(t, v, dst) { for (const f of [5200, 6370, 7450, 8900]) { const o = O('triangle', f * rnd(0.99, 1.01), t), g = G(0); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * 0.3, t + 0.004); g.gain.setTargetAtTime(0, t + 0.006, 0.035); o.connect(g); dst(g); o.start(t); o.stop(t + 0.25); } },
     riser(t, dur, v, dst) {
       const n = N(t, dur + 0.2), bp = F('bandpass', 350, 2.2), g = G(0);
       bp.frequency.setValueAtTime(350, t); bp.frequency.exponentialRampToValueAtTime(7500, t + dur);
@@ -453,6 +463,19 @@
     ab_treasure: [0.5, 1, (t) => { for (let i = 0; i < 8; i++) tone({ t: t + i * 0.06, f: rnd(1800, 3000), dur: 0.15, v: 0.05, type: 'square', lp: 5000, verb: 0.3 }); }],
     ab_wardrum: [0.5, 1.4, (t) => { for (let i = 0; i < 6; i++) { tone({ t: t + i * 0.2, f: 120, f2: 45, dur: 0.25, v: 0.35 }); noise({ t: t + i * 0.2 + 0.1, f: 1800, ft: 'bandpass', dur: 0.1, v: 0.1 }); } }],
     ab_inferno: [0.5, 1.4, (t) => { noise({ t, f: 300, f2: 1200, ft: 'bandpass', q: 0.6, dur: 1.3, v: 0.3, a: 0.2, verb: 0.3 }); tone({ t, f: 70, dur: 1.2, v: 0.2, type: 'sawtooth', lp: 300 }); }],
+    // los mundos vivos (quinta era)
+    silbato: [0.5, 1.1, (t, p) => { for (const [d, l] of [[0, 0.24], [0.34, 0.6]]) { for (const f of [311, 370, 466, 554]) tone({ t: t + d, f: f * 0.97, f2: f, slide: 0.08, dur: l, a: 0.03, v: 0.05, type: 'square', lp: 1700, pan: p, verb: 0.4 }); noise({ t: t + d, f: 2600, ft: 'bandpass', q: 0.8, dur: l, a: 0.03, v: 0.05, pan: p }); } }],
+    regalo: [0.12, 0.6, (t, p) => { noise({ t, f: 3000, f2: 900, ft: 'bandpass', q: 0.8, dur: 0.12, v: 0.08, pan: p }); [784, 988, 1175, 1568].forEach((f, i) => tone({ t: t + 0.05 + i * 0.05, f, dur: 0.28, v: 0.05, type: 'triangle', pan: p, verb: 0.4 })); }],
+    desvio: [0.2, 0.4, (t, p) => { tone({ t, f: 180, f2: 720, dur: 0.22, v: 0.09, type: 'sawtooth', lp: 1800, pan: p }); tone({ t: t + 0.16, f: 1047, dur: 0.16, v: 0.05, type: 'square', lp: 3000, pan: p }); }],
+    carrusel: [0.25, 0.7, (t, p) => { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone({ t: t + i * 0.07, f, dur: 0.16, v: 0.05, type: 'triangle', pan: p, verb: 0.3 })); }],
+    bloque: [0.12, 0.6, (t, p) => { tone({ t, f: 988, dur: 0.08, v: 0.07, type: 'square', lp: 5000, pan: p }); tone({ t: t + 0.08, f: 1319, dur: 0.42, v: 0.07, type: 'square', lp: 5000, pan: p }); }],
+    bloqueListo: [0.3, 0.5, (t, p) => { [392, 523, 659, 784].forEach((f, i) => tone({ t: t + i * 0.06, f, dur: 0.08, v: 0.045, type: 'square', lp: 4000, pan: p })); }],
+    comboRoto: [0.4, 0.4, (t, p) => { [330, 262, 196].forEach((f, i) => tone({ t: t + i * 0.08, f, dur: 0.1, v: 0.045, type: 'square', lp: 2500, pan: p })); }],
+    bajo: [0.4, 0.6, (t, p) => { tone({ t, f: 95, f2: 34, dur: 0.5, v: 0.26, pan: p }); tone({ t, f: 190, f2: 60, dur: 0.25, v: 0.07, type: 'sawtooth', lp: 500, pan: p }); }],
+    cohete: [0.14, 0.4, (t, p) => { tone({ t, f: 620, f2: 1900, dur: 0.34, v: 0.028, a: 0.05, pan: p }); noise({ t, f: 700, f2: 2400, ft: 'bandpass', q: 1.5, dur: 0.3, v: 0.07, a: 0.03, pan: p }); }],
+    fuegos: [0.1, 0.8, (t, p) => { tone({ t, f: 120, f2: 42, dur: 0.3, v: 0.17, pan: p, verb: 0.2 }); noise({ t, f: 1500, f2: 300, dur: 0.22, v: 0.1, pan: p }); for (let i = 0; i < 6; i++) noise({ t: t + 0.12 + rnd(0, 0.45), f: rnd(2600, 4200), ft: 'bandpass', q: 3, dur: 0.035, v: 0.06, pan: p }); }],
+    chicle: [0.12, 0.25, (t, p) => { tone({ t, f: 260, f2: 620, dur: 0.12, v: 0.09, type: 'sine', pan: p }); tone({ t: t + 0.1, f: 520, f2: 240, dur: 0.1, v: 0.06, type: 'triangle', pan: p }); }],
+    arcade: [0.07, 0.1, (t, p) => tone({ t, f: rnd(900, 1050), f2: 300, dur: 0.075, v: 0.035, type: 'square', lp: 3200, pan: p })],
     // habilidades de los héroes
     ab_selva: [0.5, 1.4, (t) => { for (let i = 0; i < 5; i++) noise({ t: t + i * 0.07, f: 500, f2: 150, ft: 'bandpass', q: 1.2, dur: 0.35, v: 0.16 }); [392, 494, 587, 784].forEach((f, i) => tone({ t: t + 0.2 + i * 0.08, f, dur: 0.6, v: 0.05, type: 'triangle', verb: 0.5 })); }],
     ab_tormenta: [0.5, 1.6, (t) => { noise({ t, f: 600, f2: 2400, ft: 'bandpass', q: 0.5, dur: 1.4, v: 0.3, a: 0.3, verb: 0.4 }); tone({ t, f: 90, f2: 60, dur: 1.2, v: 0.15, type: 'sawtooth', lp: 400 }); }],
@@ -462,7 +485,7 @@
   };
 
   const ATK = new Set(['thorn', 'spear', 'frost', 'shard', 'zap', 'zapBig', 'mortar', 'boom', 'boomSmall', 'beam', 'drone', 'missile', 'gravity', 'sniper', 'sniperArc', 'mineSet', 'flame', 'pop', 'bigPop', 'shield',
-    'rang', 'roots', 'rootsBreak', 'saw', 'acid', 'acidHit', 'flashB', 'rail', 'forge', 'golemHit', 'geyser', 'hex', 'blade']);
+    'rang', 'roots', 'rootsBreak', 'saw', 'acid', 'acidHit', 'flashB', 'rail', 'forge', 'golemHit', 'geyser', 'hex', 'blade', 'cohete', 'fuegos', 'chicle', 'arcade', 'bajo']);
   // Tope de efectos sonando a la vez. Cada efecto son varios osciladores y
   // filtros: con decenas de torres disparando, el hilo de audio no daba
   // abasto, el sonido se entrecortaba y terminaba por apagarse. Los ataques
@@ -508,6 +531,9 @@
     tribal: { k: 'x.....x...x.....', t: 'L..H.HL..L.H.H..', s: '............x...', p: 'gxggxggxggxggxgx' },
     tribal2: { k: 'x..x..x...x..x..', t: 'L.HHL.H.L.HH.HLH', c: '....x.......x...', h: '..x...x...x...x.' },
     tribal3: { k: 'x..x..x.x..x.x..', t: 'L.HHL.HHL.HHLHLH', c: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' },
+    trineo: { k: 'x.......x.......', s: '........g.......', j: 'x...x...x...x...' },
+    trineo2: { k: 'x.....x.x.....x.', s: '....x.......x...', j: 'x.x.x.x.x.x.x.x.' },
+    trineo3: { k: 'x...x...x...x...', c: '....x.......x...', h: '..x...x...x...x.', j: 'x.xgx.xgx.xgx.xg' },
     step: { k: 'x.........x..x..', s: '....x..g....x...', h: 'x.xxx.xxx.xxx.xx' },
     dnb: { k: 'x......x..x.....', s: '....x..g.g..x..g', h: 'xgxgxgxgxgxgxgxg', o: '..............x.' },
     synth: { k: 'x...x...x...x...', c: '....x.......x...', h: 'gx.xgx.xgx.xgx.x', o: '..x...x...x...x.' },
@@ -585,6 +611,58 @@
       inst: { lead: 'saw', alt: 'pluck', arp: 'pluck', harm: 'bell', pad: 'dark', bass: 'saw' },
       arps: ['0123012301230123', '0312031203120312'], bass: ['R---R---R---R-OF', '.R.R.R.R.R.R.R.R', 'RROORRFFRROORRTF'],
       dr: { i: 'introHat', a: 'synth', b: 'synth', c: 'synth2', br: 'half' }, fill: 'snare', vol: { arp: 0.8 }
+    },
+    // Los mundos vivos (quinta era). `tema`: melodías tradicionales, de dominio público, en grados
+    // de la escala (g a b = quinta, sexta y séptima de abajo; - sostiene, . calla). Cada compás se
+    // reparte en 8 o 16 partes y su letra trae sus acordes; si dura 16 compases, va por mitades.
+    // Expreso de Navidad: «Jingle Bells» y «Deck the Halls» con cascabeles
+    5: {
+      bpm: 116, root: 55, scale: SC.major, swing: 0.12, padCut: 2600,
+      progs: { i: [0, 0, 3, 4], a: [0], b: [0], c: [0], br: [3, 0, 1, 4] },
+      tema: {
+        a: ['g-2-1-0-|g-----gg|g-2-1-0-|a-------|a-3-2-1-|b-------|4-4-3-1-|2-------|g-2-1-0-|g-------|g-2-1-0-|a-----a-|a-3-2-1-|4-4-4-4-|5-4-3-1-|0---4---', [0, 0, 0, 3, 3, 4, 4, 0, 0, 0, 0, 3, 3, 4, 4, 0]],
+        b: ['4--32-1-|0-1-2-0-|12312--1|0-b-0---|4--32-1-|0-1-2-0-|12312--1|0-b-0---|1--23-1-|2--34-1-|234-567-|6-5-4---|4--32-1-|0-1-2-0-|55554--3|2-1-0---', [0, 0, 4, 0, 0, 0, 4, 0, 4, 0, 4, 4, 0, 0, 3, 0]],
+        c: ['2-2-2---|2-2-2---|2-4-0--1|2-------|3-3-3--3|3-2-2-22|2-1-1-2-|1---4---|2-2-2---|2-2-2---|2-4-0--1|2-------|3-3-3--3|3-2-2-22|4-4-3-1-|0-------', [0, 0, 0, 0, 3, 0, 1, 4, 0, 0, 0, 0, 3, 0, 4, 0]]
+      },
+      inst: { lead: 'flute', alt: 'bellS', arp: 'marimba', harm: 'bellS', pad: 'glass', bass: 'pluck' },
+      arps: ['0.2.1.3.2.4.3.2.', '0..2..1.3..2..4.'], bass: ['R---F---R---F---', 'R-..F-..R-..F-O.', 'R.O.F.O.R.O.F.TF'],
+      dr: { i: 'trineo', a: 'trineo', b: 'trineo2', c: 'trineo3', br: 'trineo' }, fill: 'snare', vol: { lead: 1.4, arp: 0.9 }
+    },
+    // Ciudad Neón: «Auld Lang Syne», la canción de Año Nuevo, en sintetizadores
+    6: {
+      bpm: 122, root: 53, scale: SC.major, sev: true, swing: 0, padCut: 1700,
+      progs: { i: [5, 3, 0, 4], a: [5, 5, 3, 3, 0, 0, 4, 4], b: [3, 4, 5, 0, 3, 4, 5, 5], c: [0], br: [3, 3, 4, 4] },
+      tema: { c: ['0--00-2-|1--01-2-|0--02-4-|5-----5-|4--22-0-|1--01-2-|0--aa-g-|0-----5-|4--22-0-|1--01-5-|4--22-4-|5-----5-|4--22-0-|1--01-21|0--aa-g-|0-------', [0, 4, 0, 3, 0, 4, 3, 0, 0, 4, 0, 3, 0, 4, 3, 0]] },
+      inst: { lead: 'saw', alt: 'epiano', arp: 'pluck', harm: 'bell', pad: 'saw', bass: 'saw' },
+      arps: ['0123012301230123', '0.2.3.2.1.3.4.3.'], bass: ['R---R---R---R-OF', '.R.R.R.R.R.R.R.R', 'RROORRFFRROORRTF'],
+      dr: { i: 'introHat', a: 'synth', b: 'synth', c: 'synth2', br: 'half' }, fill: 'snare', vol: { arp: 0.8 }
+    },
+    // Reino de Caramelo: caja de música con «Estrellita» («Twinkle, Twinkle»)
+    7: {
+      bpm: 118, root: 60, scale: SC.major, swing: 0.16, padCut: 3000,
+      progs: { i: [0, 3, 0, 4], a: [0, 5, 3, 4, 0, 5, 1, 4], b: [3, 0, 3, 4, 3, 0, 1, 4], c: [0], br: [3, 0, 3, 4] },
+      tema: { c: ['0-0-4-4-|5-5-4---|3-3-2-2-|1-1-0---|4-4-3-3-|2-2-1---|4-4-3-3-|2-2-1---|0-0-4-4-|5-5-4---|3-3-2-2-|1-1-0---|0-024-42|5-354---|3-132-02|1-b-0---', [0, 0, 3, 0, 0, 4, 0, 4, 0, 0, 3, 0, 0, 0, 3, 0]] },
+      inst: { lead: 'flute', alt: 'caja', arp: 'kalimba', harm: 'caja', pad: 'glass', bass: 'pluck' },
+      arps: ['0.2.1.2.0.2.1.3.', '0..2.1..3..2.1..'], bass: ['R---F---R---F---', 'R-..F-..R-..T-F.', 'R.FOR.FOR.FOR.TF'],
+      dr: { i: 'none', a: 'pop', b: 'pop2', c: 'four', br: 'introHat' }, fill: 'snare', vol: { lead: 1.4 }
+    },
+    // Cuatro Estaciones: «La primavera» de Vivaldi
+    8: {
+      bpm: 104, root: 52, scale: SC.major, swing: 0, padCut: 2600,
+      progs: { i: [0, 3, 0, 4], a: [0, 4, 5, 3, 0, 4, 3, 4], b: [5, 1, 4, 0, 5, 1, 4, 4], c: [0], br: [5, 3, 5, 4] },
+      tema: { c: ['2-2-2-104-----43|2-2-2-104-----43|2-343-2-1-b-g---|0-----------0---|2-2-2-104-----43|2-2-2-104-----43|2-343-2-1-b-g-0-|0---------------', [0, 0, 4, 0, 0, 0, 4, 0]] },
+      inst: { lead: 'saw', alt: 'marimba', arp: 'pluck', harm: 'twin', pad: 'saw', bass: 'pluck' },
+      arps: ['0121012101210121', '0.2.4.2.0.2.4.2.'], bass: ['R---R---F---R---', 'R.R.R.R.F.F.R.R.', 'R.R.R.R.R.R.F.TF'],
+      dr: { i: 'none', a: 'introHat', b: 'pop', c: 'pop', br: 'none' }, fill: 'roll', vol: { pad: 1.1 }
+    },
+    // El Cartucho Perdido: el «Can-can» de Offenbach en ocho bits
+    9: {
+      bpm: 138, root: 48, scale: SC.major, swing: 0, padCut: 1200,
+      progs: { i: [0, 5, 3, 4], a: [0, 5, 3, 4, 0, 5, 1, 4], b: [3, 4, 2, 5, 3, 4, 0, 0], c: [0], br: [3, 0, 3, 4] },
+      tema: { c: ['0---1321|4-4-4523|1-1-1321|07654321|0---1321|4-4-4523|1-1-1321|4-1-0---', [0, 0, 4, 4, 0, 0, 4, 0]] },
+      inst: { lead: 'chip', alt: 'chip', arp: 'chip', harm: 'chip', pad: 'glass', bass: 'chip' },
+      arps: ['0120012001200120', '0123210101232101'], bass: ['R.O.R.O.R.O.R.O.', 'R.R.O.R.F.R.O.F.', 'R.ORR.ORF.OFT.OT'],
+      dr: { i: 'introHat', a: 'pop', b: 'pop2', c: 'four', br: 'introHat' }, fill: 'snare', vol: { pad: 0.5, arp: 0.6, bass: 0.9 }
     }
   };
 
@@ -658,6 +736,25 @@
     return map;
   }
 
+  // Melodía escrita (TH.tema): la mitad que toca de la letra, con sus acordes
+  const BAJAS = { g: -3, a: -2, b: -1 };
+  function temaDe(m, sec, T) {
+    const cps = T[0].split('|'), n = m.vueltas[sec.type] = (m.vueltas[sec.type] || 0) + 1, de = cps.length > sec.bars ? ((n - 1) % 2) * sec.bars : 0;
+    const map = {};
+    let ult = null;
+    sec.prog = T[1].slice(de, de + sec.bars);
+    for (let b = 0; b < sec.bars; b++) {
+      const c = cps[(de + b) % cps.length], paso = 16 / c.length;
+      for (let i = 0; i < c.length; i++) {
+        if (c[i] === '-') { if (ult) ult.l += paso; continue; }
+        if (c[i] === '.') { ult = null; continue; }
+        const s = b * 16 + i * paso;
+        ult = map[s] = { s, l: paso, d: BAJAS[c[i]] !== undefined ? BAJAS[c[i]] : +c[i] };
+      }
+    }
+    return map;
+  }
+
   function route(m, n, o) {
     let x = n;
     if (o.pan) { const p = A.ctx.createStereoPanner(); p.pan.value = o.pan; x.connect(p); x = p; }
@@ -670,7 +767,7 @@
 
   function newSong(id, t0) {
     const th = TH[id], spb = 60 / th.bpm / 4;
-    const m = { id, th, spb, next: t0, si: -1, pass: 0, step: 0, abs: 0, sec: null, battle: 0, lastLead: null, rng: rngOf((Math.random() * 1e9) | 0) };
+    const m = { id, th, spb, next: t0, si: -1, pass: 0, step: 0, abs: 0, sec: null, battle: 0, vueltas: {}, lastLead: null, rng: rngOf((Math.random() * 1e9) | 0) };
     m.out = G(0); m.out.gain.setValueAtTime(0, t0); m.out.gain.linearRampToValueAtTime(1, t0 + 1.2); m.out.connect(A.mus);
     m.duck = G(1); m.duck.connect(m.out);
     m.dry = G(1); m.dry.connect(m.out);
@@ -703,7 +800,7 @@
     sec.arp = typeof cfg.arp === 'number' ? th.arps[(cfg.arp + P) % th.arps.length] : th.arps[P % th.arps.length];
     sec.soft = cfg.arp === 'soft';
     sec.bass = cfg.bass === 'long' ? 'R---------------' : cfg.bass < 0 ? null : type === 'c' ? th.bass[2] : th.bass[(cfg.bass + P) % 2];
-    sec.mel = cfg.lead ? makeMelody(m, sec) : null;
+    sec.mel = !cfg.lead ? null : th.tema && th.tema[type] ? temaDe(m, sec, th.tema[type]) : makeMelody(m, sec);
     m.sec = sec; m.step = 0;
   }
 
@@ -747,6 +844,7 @@
       const cl = hit('c'); if (cl) D.clap(tt, 0.22 * cl * vm, r.snare);
       const hh = hit('h'); if (hh) D.hat(tt, 0.06 * hh * (0.88 + rng() * 0.24), s16 & 2 ? r.hatR : r.hatL, false);
       const oh = hit('o') || (gr.h && bar % 2 === 1 && s16 === 14 ? 0.7 : 0); if (oh) D.hat(tt, 0.05 * oh, r.hatR, true);
+      const jj = hit('j'); if (jj) D.cascabel(tt, 0.05 * jj, r.hatR);
       const sh = hit('p'); if (sh) D.shaker(tt, 0.045 * sh, r.hatL);
       const tc = gr.t && gr.t[pos]; if (TOM[tc]) D.tom(tt, TOM[tc], 0.26 * vm, r.drum);
       if (inten > 0) {
@@ -762,7 +860,8 @@
         let l = 1; while (s16 + l < 16 && sec.bass[s16 + l] === '-') l++;
         const root = place(degMidi(th, ch), th.bassLo || 33);
         const n = c === 'O' ? root + 12 : c === 'F' ? root + wrap(degMidi(th, ch + 4) - root, 12) : c === 'T' ? root + wrap(degMidi(th, ch + 2) - root, 12) : root;
-        V.bass(tt, hz(n), l * spb * 0.9, 0.2 * (vol.bass || 1) * (s16 % 4 === 0 ? 1 : 0.85), r.bass, th.inst.bass, inten);
+        if (th.inst.bass === 'chip') V.chip(tt, hz(n + 12), l * spb * 0.9, 0.2 * (vol.bass || 1), r.bass, 'triangle');
+        else V.bass(tt, hz(n), l * spb * 0.9, 0.2 * (vol.bass || 1) * (s16 % 4 === 0 ? 1 : 0.85), r.bass, th.inst.bass, inten);
       }
     }
 
@@ -786,7 +885,8 @@
       if (cfg.lead === 'main') {
         const kind = th.inst.lead;
         const legato = m.lastLead && m.lastLead.end === m.abs && Math.abs(m.lastLead.midi - midi) <= 7;
-        V.lead(tt, hz(midi), dur, 0.075 * (vol.lead || 1) * acc, r.lead, { kind, prev: legato ? hz(m.lastLead.midi) : 0, bright: 0.55 + inten * 0.35, orn: kind === 'reed' && !legato && rng() < 0.3 });
+        if (kind === 'chip') V.chip(tt, hz(midi), dur, 0.05 * acc, r.lead);
+        else V.lead(tt, hz(midi), dur, 0.075 * (vol.lead || 1) * acc, r.lead, { kind, prev: legato ? hz(m.lastLead.midi) : 0, bright: 0.55 + inten * 0.35, orn: kind === 'reed' && !legato && rng() < 0.3 });
         if (cfg.harm) {
           const hm = leadMidi(th, nt.d - 2);
           if (th.inst.harm === 'twin') V.lead(tt, hz(hm), dur, 0.045 * acc, r.harm, { kind, bright: 0.5 });

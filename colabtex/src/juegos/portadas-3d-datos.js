@@ -46,6 +46,7 @@ export const FOTOS = {
   "memazo": {"h":"882c51","c":"#71517b","m":"0d97af"},
   "metrorush": {"h":"6d0960","c":"#927a5e","m":"6fc520"},
   "minas": {"h":"bd7e82","c":"#d5dfa8","m":"64497a"},
+  "mundosvivos-banner": {"h":"3a9f9d","c":"#cdd9e4","v":"#183049","m":"966e20"},
   "orbita": {"h":"195945","c":"#382f4b","m":"358b5b"},
   "pokelike": {"h":"744f21","c":"#3c6f58","m":"c8f0bc"},
   "pokemon": {"h":"32a471","c":"#304156","m":"919a66"},

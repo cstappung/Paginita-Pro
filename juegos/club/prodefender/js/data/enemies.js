@@ -816,6 +816,7 @@
     if (d.cuerda) t *= 1.5;
     if (d.pesado) t *= 1.3;
     if (d.sinTiempo) t *= 1.2;
+    if (d.amenaza) t *= d.amenaza;   // quinta era: sus mecánicas, en un solo número (data/quinta.js)
     t *= Math.pow(d.speed / 55, 0.6);
     if (d.children) for (const [c, n] of d.children) t += threat(c) * n;
     if (d.sorpresa) t += d.sorpresa.n * d.sorpresa.tipos.reduce((a, c) => a + threat(c), 0) / d.sorpresa.tipos.length;
@@ -823,6 +824,11 @@
   }
   for (const id in E) { E[id].id = id; leakTotal(id); threat(id); }
 
+  // la quinta era suma los suyos desde su archivo (data/quinta.js)
+  PD.sumaEnemigos = function (nuevos) {
+    Object.assign(E, nuevos);
+    for (const id in nuevos) { E[id].id = id; leakTotal(id); threat(id); }
+  };
   PD.ENEMIES = E;
   PD.enemyThreat = threat;
 })();
