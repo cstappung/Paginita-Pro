@@ -1,0 +1,28 @@
+// FILO — piezas para escribir un trazado con medidas que se lean. Cada nivel
+// pide las suyas con `const p = require('./piezas.js')()` y entrega p.arma({…}).
+// Se avanza hacia −z, y hacia arriba, metros. El resultado son solo números.
+'use strict';
+module.exports = function () {
+  const cajas = [], malos = [], puntos = [], ruta = [], guia = [];
+  const p = { DER: 3072, IZQ: 1024, ATRAS: 2048 };   // giros: a +x, a −x, a +z
+  const caja = p.caja = (x0, y0, z0, x1, y1, z1, m) => cajas.push([
+    Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1), Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1), m]);
+  p.techo = (x0, z0, x1, z1, y, papel) => caja(x0, y - 1.1, z0, x1, y, z1, { papel: papel || 'piso' });
+  p.lado = (x0, z0, x1, z1, y0, y1) => caja(x0, y0, z0, x1, y1, z1, { papel: 'fachada' });
+  p.muro = (x0, z0, x1, z1, y0, y1, papel) => caja(x0, y0, z0, x1, y1, z1, { muro: true, papel: papel || 'pantalla' });
+  p.cosa = (x, y, z, ancho, alto, fondo, papel) => caja(x - ancho / 2, y, z - fondo / 2, x + ancho / 2, y + alto, z + fondo / 2, { papel });
+  // viga a la altura del pecho, de lado a lado: se pasa deslizándose
+  p.viga = (x0, x1, y, z) => {
+    caja(x0, y + 1.15, z - 0.5, x1, y + 2.6, z + 0.5, { papel: 'ducto' });
+    p.cosa(x0 + 0.3, y, z, 0.6, 1.15, 0.6, 'columna'); p.cosa(x1 - 0.3, y, z, 0.6, 1.15, 0.6, 'columna');
+  };
+  p.ventilador = (x, y, z, sube) => caja(x - 1.6, y, z - 1.6, x + 1.6, y + 0.25, z + 1.6, { papel: 'ventilador', sube });
+  p.malo = (tipo, x, y, z, giro) => malos.push({ tipo, x, y, z, giro: giro === undefined ? 2048 : giro });
+  // Un punto vale al PISAR cualquier parte de su zona (la azotea entera).
+  p.punto = (x, y, z, giro, fondo, x0, z0, x1, z1) => puntos.push({
+    x, y, z, r: 8, giro, fondo, zona: { x0, y0: y - 0.5, z0: Math.min(z0, z1), x1, y1: y + 4, z1: Math.max(z0, z1) } });
+  p.va = (x, y, z, haz) => ruta.push(haz ? [x, y, z, haz] : [x, y, z]);
+  p.pista = (x, z, r, haz) => guia.push({ x, z, r, haz });
+  p.arma = datos => ({ ...datos, cajas, malos, puntos, guia, ruta });
+  return p;
+};

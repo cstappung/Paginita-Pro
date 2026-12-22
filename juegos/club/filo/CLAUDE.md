@@ -15,7 +15,7 @@ branch exists; art rules, limits per quality and the traps already seen are in
 | Owner | Files |
 |---|---|
 | Base | `J/motor.js`, `J/index.html`, `J/niveles/{indice,prueba.trazado}.js`, `S/main.js`, this file, `package.json`, `tests/filo.test.cjs` |
-| Movimiento | `J/motor-movimiento.js`, `S/{control,camara}.js`, `J/niveles/*.trazado.js` (+ its line in `indice.js`), `tests/filo-movimiento.test.cjs` |
+| Movimiento | `J/motor-movimiento.js`, `S/{control,camara,moviles}.js`, `J/niveles/*.trazado.js` (+ its line in `indice.js`), `tests/filo-movimiento.test.cjs` |
 | Ciudad | `colabtex/filo3d/`, `S/{mundo,materiales,salida}.js`, `J/niveles/*.{bin,json,webp}`, `J/tex/` |
 | Combate | `J/motor-combate.js`, `S/{espada,enemigos,cortes}.js`, `tests/filo-combate.test.cjs` |
 | Sonido | `S/sonido.js`, `J/audio/` |
@@ -158,6 +158,12 @@ one. A box may carry `sube: v` (fan that throws you up). **Ciudad dresses it wit
   speed, not on release, so the jump has no lag. `ajustes.botones` adds
   on-screen buttons. When no finger looks, the view straightens along the wall;
   it goes through the input, so the replay records it.
+- Train (`techos3`): the train stands still in the numbers; what moves is
+  `trazado.moviles`, gantries that repeat every `cada` metres and restart from
+  the same distance at each revival, so they can be learnt. The engine leaves
+  them in `est.moviles` (`[x0..z1, tipo]`) and `moviles.js` draws them; touching
+  one is `est.herida = 'portico'`. Arms never close the right side: that is
+  where you change trains. Scenery runs back at `trazado.tren.v` m/s.
 - A new level: write `ruta` (points, 4th value `salta|desliza|impulso`) and
   `robot.js` must finish it with no deaths. Give a run-up of 10 m from a
   checkpoint to its first jump, and `zona` = the whole roof.

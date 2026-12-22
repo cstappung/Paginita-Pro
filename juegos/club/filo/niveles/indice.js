@@ -3,5 +3,7 @@
 'use strict';
 module.exports = [
   require('./techos1.trazado.js'),
+  require('./techos2.trazado.js'),
+  require('./techos3.trazado.js'),
   require('./prueba.trazado.js'),
 ];
