@@ -31,7 +31,7 @@ const CONTROLES = [
   ["Impulso", "Clic derecho o E", "Gatillo izquierdo", "Mantén y suelta"],
   ["Correrte de lado", "", "", "Arrastra en el borde izquierdo"],
   ["Frenar", "", "", "En el borde izquierdo, hacia abajo"],
-  ["Poder", "Q", "Y", ""],
+  ["Poder", "Q", "Y", "El botón Estocada, al cargarse"],
   ["De nuevo", "R", "", ""],
   ["Pausa", "P", "Start", "❚❚"]
 ];
