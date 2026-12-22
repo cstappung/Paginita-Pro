@@ -45,12 +45,20 @@
         if (D < 3.1 && Math.abs(q.y - est.y) < 2.4 && !m.espera) { en.tajo = true; m.espera = 34; tx = q.x; tz = q.z; }
       }
       for (const b of est.balas || []) if (!b.mia && Math.hypot(b.x - est.x, b.z - est.z) < 3 && !m.espera) { en.tajo = true; m.espera = 34; }
+      // Pórticos del tren: bajo una viga se desliza; un brazo se esquiva por el otro lado.
+      let agacha = false; const mv = est.trazado && est.trazado.moviles;
+      if (mv) for (const c of est.moviles) {
+        const falta = est.z - c[5], seg = falta / (mv.v + Math.max(0, -est.vz));
+        if (falta < -1.2 || seg > 1.5 || c[0] > est.x + 2.5 && c[0] > 0 || c[4] < est.y + 0.1 || c[1] > est.y + 1.75) continue;
+        if (c[6] === 'viga') { if (seg < 0.32) agacha = true; }
+        else if (est.x + 0.6 > c[0] && est.x - 0.6 < c[3]) { tx = c[0] < -2 ? c[3] + 1.2 : c[0] - 1.2; tz = est.z - 5; }
+      }
       const quiere = Math.atan2(-(tx - est.x), -(tz - est.z)) * RAD, falta = corto(quiere - m.giro);
       m.giro += Math.max(-26, Math.min(26, falta * 0.12));
       en.giro = Math.round(m.giro) & (VUELTA - 1); en.alza = 0;
       en.salta = m.salta > 0; if (m.salta > 0) m.salta--;
       en.impulso = m.impulso > 0; if (m.impulso > 0) m.impulso--;
-      en.desliza = m.desliza; en.ax = 0; en.az = -1;
+      en.desliza = m.desliza || agacha; en.ax = 0; en.az = -1;
       return en;
     };
     return m;
