@@ -1245,6 +1245,7 @@ const REGLAS = {
         "<b>Ultra</b>: dos minutos para hacer tantos puntos como puedas.",
         "<b>Batalla ELO</b>: tú contra tres bots, todos contra todos, como una sala de cuatro. Lo que limpias le cae a tu <b>objetivo</b> (la diana dorada): lo cambias tocando su pozo o con <b>E / Tab</b>. Cada bot también tiene el suyo, y lo ves debajo de su pozo («→ TÚ» en rojo si eres tú). El nivel sube cada 20 segundos y desde el minuto la <b>furia</b> hace que la basura pegue cada vez más fuerte."
       ])],
+      ["Tu pantalla", "Con <b>🎛 Acomodar pantalla</b> (debajo del pozo) mueves y agrandas cada bloque: el pozo, la guardada, las siguientes, los datos y, en la Batalla ELO, los rivales y la barra. También puedes esconderlos o ponerlos a lo ancho. Hay una pantalla para la Batalla ELO y otra para los demás modos, y se guardan en este navegador."],
       ["El ELO", lista([
         "Todos parten con <b>1000</b>. Cada batalla te empareja con tres bots de ELO parecido: uno algo más débil, uno parejo y uno algo más fuerte.",
         "Antes de empezar ves a tus rivales y cuánto ganarías o perderías si quedas 1.º, 2.º, 3.º o 4.º. Contra cada bot cuenta si caíste antes o después que él, y lo que se esperaba según los ELO: ganarle a uno más fuerte da más.",
