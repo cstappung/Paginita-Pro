@@ -771,7 +771,7 @@ export function crearBasta(ctx) {
     tocaGuion(guionPlanilla(filas.length, de.some((x, i) => i && x > de[i - 1])));
   }
 
-  let ticSonado = "", finSonado = 0;
+  let ticSonado = "", finSonado = 0, gritado = 0;
   function reloj() {
     const el = host && host.querySelector("#baReloj");
     if (!el || !est) return;
@@ -1010,7 +1010,8 @@ export function crearBasta(ctx) {
   function actualizar(partida, estado) {
     p = partida; est = estado;
     if (antes && est.etapa === "escribir") {
-      if (est.basta && !antes.basta) {
+      if (est.basta && !antes.basta && gritado !== est.r) {
+        gritado = est.r;      // `manda()` vuelve a entrar aquí antes de que `antes` se ponga al día: sin esto el grito suena dos veces
         const u = est.basta.uid;
         grito(capa(), { avatar: ctx.avatar ? ctx.avatar(jugadorDe(u) || { uid: u }, 44) : "", quien: `<b translate="no">${esc(u === uid ? "¡Tú!" : nombreDe(u))}</b>`, color: colorDe(u), corto: est.aj.cierre !== "basta0" });
         sonBa("basta");

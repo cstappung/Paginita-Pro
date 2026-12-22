@@ -373,6 +373,7 @@ test('sonido: lo que la pantalla y los guiones piden existe, con su volumen, y l
  for(const [n,f] of Object.entries(c.BA_SUPLENTE)){assert.ok(c.BA_SONIDOS[n],n);assert.ok(new RegExp('\\b'+f+':').test(synth),'suplente '+f);}
  assert.ok(!/[^\w]suena\(/.test(pantalla),'la pantalla toca por sonBa');
  assert.ok(fs.statSync('../juegos/basta/audio/efectos.mp3').size>1e5);
+ assert.ok(c.BA_SONIDOS.basta.length>=3,'el grito tiene varias tomas');assert.match(pantalla,/!antes\.basta && gritado !== est\.r/,'el grito suena una vez por ronda');
 });
 test('sonido: no repite toma, el lápiz no se atropella y sin la tira suena el de antes',()=>{
  const {c,T}=moduloSon(true);

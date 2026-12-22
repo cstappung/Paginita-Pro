@@ -10,7 +10,7 @@ Kenney (CC0) que ya usaba Flip 7 (`juegos/audio/flip7-*.wav`): van debajo de
 las notas, los puntos y los timbres, y les dan el cuerpo.
 
 Aquí se cortan en trazos sueltos, se superponen y pasan todos por la misma
-pieza chica, para que suenen sobre una sola mesa. Lo afinado está en do mayor
+pieza chica, para que suenen sobre una sola mesa. El grito se hace aparte (`grito.py`). Lo afinado está en do mayor
 pentatónico: cualquier par de sonidos que se cruce suena bien.
 
 Un nombre con varias tomas no repite dos veces seguidas la misma. Cuánto se
@@ -120,12 +120,12 @@ def en_pieza(x, moja=0.35):
     return orillas(y[:vivo[-1] + 1], 0.0004, 0.03)
 
 
-def parejo(x):
+def parejo(x, veces=1):
     """Todos a la misma fuerza: la de su tramo más fuerte (60 ms), sin pasar de pico."""
     h = int(0.06 * SR)
     y = filtra(x, 120, SR)
     r = np.sqrt(np.convolve(y ** 2, np.ones(h) / h, "same").max())
-    x = x * 0.16 / r
+    x = x * 0.16 * veces / r
     p = np.abs(x).max()
     return np.where(np.abs(x) > 0.6, np.sign(x) * (0.6 + 0.3 * np.tanh((np.abs(x) - 0.6) / 0.3)), x) if p > 0.6 else x
 
@@ -254,12 +254,18 @@ def mano():
     return suma((0, 1, kit(GOLPE + "impact-medium-soft", alto=3500)), (0, 0.5, kit("interface/click-clap-soft", vel=0.75, alto=4000)))
 
 
-def basta():
-    """El timbre gigante: cae (0,22 s), golpea la mesa, saltan las cosas y suena la campanilla."""
-    c = 0.22
-    return suma((0, 0.22, kit("whooshes/whoosh-fast-soft", vel=1.1)), (c, 1, kit(GOLPE + "impact-heavy-firm")), (c, 0.75, mesa("toc-2", 0.5, 30, 1800)), (c, 0.35, kit("interface/click-clap-firm", vel=0.8, alto=6000)),
-                (c + 0.02, 0.3, kit(PAPEL + "foley-paper-touch", vel=0.9)), (c + 0.07, 0.16, kit(PAPEL + "foley-wood-touch", vel=1.5)), (c + 0.13, 0.1, kit(PAPEL + "foley-wood-touch", vel=1.7)),
-                (c + 0.015, 0.42, kit("tones/tone-ding-mid", vel=1.0)), (c + 0.15, 0.34, kit("tones/tone-ding-low")))
+def basta(k):
+    """¡BASTA! La mesa entera lo grita (`grito.py`) y en la «TA», a los 0,3 s,
+    cae el timbre gigante en la pantalla: golpe en la mesa, bombo y las cosas
+    que saltan. Es lo único del juego que suena así de fuerte."""
+    c = 0.3
+    voz = orillas(abre(f"{AQUI}/grito-{k + 1}.flac")[int(0.12 * SR):], 0.004, 0.05)
+    voz = np.tanh(1.7 * voz / np.abs(voz).max())          # apretado, como un grito de verdad: casi no baja de fuerza
+    golpe = suma((0, 1, kit(GOLPE + "impact-deep-hard", b=0.9, sale=0.3)), (0, 0.8, kit(GOLPE + "impact-heavy-hard")), (0, 0.6, mesa("toc-2", 0.5, 30, 2400)), (0.002, 0.45, kit("interface/click-clap-firm", vel=0.8, alto=7000)),
+                 (0, 0.5, kit("booms-and-bass/bass-sub-drop-short", b=0.8, sale=0.3)))
+    return suma((0, 0.2, kit("reverse-whooshes/reverse-whoosh-short-strong", 0.2, alto=6000)), (0, 1, voz), (c, 0.85, golpe),
+                (c + 0.11, 0.2, kit(PAPEL + "foley-wood-touch", vel=1.5)), (c + 0.18, 0.13, kit(PAPEL + "foley-wood-touch", vel=1.7)),
+                (c + 0.03, 0.1, kit("tones/tone-ding-low")))
 
 
 def reloj(k):
@@ -325,9 +331,12 @@ def premio(k):
 
 CATALOGO = [("toque", toque, 2), ("nota", nota, 4), ("despega", despega, 2), ("hoja", hoja, 3), ("ideas", ideas, 2), ("baraja", baraja, 0), ("rueda", rueda, 4), ("sello", sello, 0), ("letra", letra, 8),
             ("renglon", renglon, 6), ("titulo", titulo, 0), ("visto", visto, 2), ("tacha", tacha, 2), ("borra", borra, 0), ("reclamo", reclamo, 0), ("punto", punto, 4), ("estrella", estrella, 0), ("listo", listo, 0),
-            ("completo", completo, 0), ("mano", mano, 0), ("basta", basta, 0), ("reloj", reloj, 2), ("tiempo", tiempo, 0), ("empieza", empieza, 0), ("yaEsta", ya_esta, 0), ("cuenta", cuenta, 0), ("desliza", desliza, 0),
+            ("completo", completo, 0), ("mano", mano, 0), ("basta", basta, 3), ("reloj", reloj, 2), ("tiempo", tiempo, 0), ("empieza", empieza, 0), ("yaEsta", ya_esta, 0), ("cuenta", cuenta, 0), ("desliza", desliza, 0),
             ("escalon", escalon, 3), ("corona", corona, 0), ("fiesta", fiesta, 0), ("premio", premio, 4)]
 SECOS = {"letra", "renglon", "toque", "rueda"}          # muy seguidos o muy cortos: menos pieza, para que no se empasten
+
+
+FUERTES = {"basta": 2.3}                                  # el grito, sobre todo lo demás
 
 
 def main():
@@ -335,7 +344,7 @@ def main():
     for nombre, f, tomas in CATALOGO:
         L = []
         for k in range(tomas or 1):
-            x = parejo(en_pieza(f(k) if tomas else f(), 0.18 if nombre in SECOS else 0.35))
+            x = parejo(en_pieza(f(k) if tomas else f(), 0.18 if nombre in SECOS else 0.35), FUERTES.get(nombre, 1))
             L.append([round(t, 4), round(len(x) / SR, 4)])
             tira += [x, np.zeros(int(0.12 * SR))]
             t = sum(map(len, tira)) / SR
