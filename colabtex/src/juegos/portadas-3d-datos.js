@@ -27,6 +27,8 @@ export const FOTOS = {
   "escondite": {"h":"cc5899","c":"#c0a67a","m":"5375ef"},
   "fanal-banner": {"h":"54f4d8","c":"#080620","v":"#080620","m":"5374de"},
   "fanal": {"h":"03c9e9","c":"#764342","m":"e0ddcd"},
+  "filo-banner": {"h":"3e857d","c":"#40295e","v":"#2d1849","m":"6b3aae"},
+  "filo": {"h":"f2da1d","c":"#463e71","m":"4d98da"},
   "flip7": {"h":"75cfb7","c":"#676451","m":"d50b0b"},
   "frontera": {"h":"9bb14c","c":"#93576a","m":"bd2371"},
   "garabato-banner": {"h":"477d7f","c":"#eeefe3","v":"#454918","m":"898c95"},

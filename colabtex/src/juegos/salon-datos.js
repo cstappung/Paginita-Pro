@@ -133,6 +133,11 @@ export const SOLOS = [
     ruta: "#solo/snaketd", reglas: "snaketd", popular: "club-snaketd", ranking: true,
     lema: "La serpiente de siempre en islas flotantes en 3D: salta por encima de tu cuerpo, rebota en trampolines y sobrevive a las rarezas del modo Locura.",
     modos: ["Isla y Locura", "3 tamaños de isla"] },
+  /* `beta: true`: oculto hasta que Pía pida publicarlo (en-prueba.js dice qué hacer ese día). */
+  { id: "filo", tipo: "club", nombre: "FILO", genero: "Acción", icono: "🗡️", alta: "2026-12-22", beta: true,
+    ruta: "#solo/filo", reglas: "filo", popular: "club-filo", ranking: true,
+    lema: "Corre por los techos de una ciudad donde nunca deja de llover: salta de muro en muro, devuelve las balas con la espada y llega antes que todos. Un golpe y se acaba.",
+    modos: ["Contrarreloj", "Una tabla por nivel"] },
   { id: "protiles", tipo: "club", nombre: "PRO TILES", genero: "Ritmo", icono: "🎹", alta: "2026-10-17",
     ruta: "#solo/protiles", reglas: "protiles", popular: "club-protiles", ranking: true,
     lema: "Toca las fichas al ritmo de 13 canciones que nunca terminan: ocho clásicas a piano y cinco niveles nuevos con música propia, fichas dobles y escenario animado. Un error y se acaba.",
@@ -263,7 +268,7 @@ export function entradasSalon(juegos, orden = Object.keys(juegos), { beta = fals
 /* El acento de cada juego del club, el mismo de su portada. */
 export const COLOR_SOLO = {
   desafios: "#3ccf6e", prokingdoms: "#e8b84a", lienzo: "#ff4f8b",
-  minas: "#f6bc64", snake: "#58f5c0", snaketd: "#35b6ff", tetrisclub: "#2fd3e8", sortem: "#00f5ff", bbtan: "#c4f568",
+  minas: "#f6bc64", snake: "#58f5c0", snaketd: "#35b6ff", filo: "#ff4f8b", tetrisclub: "#2fd3e8", sortem: "#00f5ff", bbtan: "#c4f568",
   sopa: "#ffb070", electro: "#fbbf24", integral: "#2c5aa8", sudoku: "#ff2fb4", fanal: "#d9a85b", atasco: "#e8322f", aleteo: "#3fb6f5", dosmil: "#edc22e", trigon: "#f6d23c", typeraceclub: "#1f9d62", ajedrezclub: "#e3b44f", boxheadclub: "#c9733a", protiles: "#ff5a36", pokelike: "#e3350d", metrorush: "#ff6a3d", tulonesclub: "#63b8ee", heroclub: "#ffb21e", prodefender: "#ffcf4d", propac: "#ffe14d", frontera: "#fb923c"
 };
 

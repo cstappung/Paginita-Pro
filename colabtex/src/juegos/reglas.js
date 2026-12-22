@@ -1665,6 +1665,41 @@ const REGLAS = {
       ["Clasificación y monedas", "Una tabla para cada modo y tamaño, seis en total, por puntos (a igualdad, la partida más corta). Tu récord en cada una paga 1 moneda por cada 50 puntos. Cada partida se rehace con su semilla y sus jugadas antes de guardarse, así que solo cuenta lo que de verdad se jugó."]
     ]
   },
+  /* FILO (juegos/club/filo/): lo que dice aquí tiene que coincidir con
+     motor-*.js, control.js y solo/filo-niveles.js (medallas y monedas). */
+  filo: {
+    lema: "FILO: cruza los techos de Nimbo corriendo, saltando y cortando, contra el reloj.",
+    secciones: [
+      ["Cómo se juega", "Llueve siempre en Nimbo, y eres Centella. Corre de un extremo al otro de cada nivel lo más rápido que puedas. <b>Un golpe te derriba</b>, y a los enemigos también: vuelves al último punto que pisaste, el reloj no se detiene y los que ya cortaste siguen caídos."],
+      ["Moverse", lista([
+        "<b>Correr por los muros</b>: salta hacia una pantalla gigante sin soltar el avance y correrás por ella. Salta otra vez para salir disparado hacia el otro lado.",
+        "<b>Deslizarse</b>: pasas por debajo de los ductos y tomas velocidad. Hazlo antes de un borde y tu salto llega más lejos.",
+        "<b>Impulso</b>: un tirón hacia donde miras. En el aire, mantenlo apretado para frenar el tiempo, esquivar de lado y elegir la salida; al soltarlo, sales.",
+        "Un tubo <b>ámbar</b> marca desde dónde saltar, y uno <b>cian</b>, dónde caer."
+      ])],
+      ["La espada", lista([
+        "Un corte basta. La espada llega un poco más lejos de lo que parece, y te lleva hacia el enemigo si estás cerca.",
+        "Si cortas justo cuando llega una bala, <b>vuelve a quien la disparó</b>.",
+        "Cada corte carga la <b>Estocada</b>. Cuando se llena, atraviesas de un tirón a quienes estén en línea recta."
+      ])],
+      ["Los enemigos", lista([
+        "Antes de disparar se les enciende una luz. Si te quedas quieto, te dan; si no paras de moverte, casi nunca.",
+        "Una punta magenta alrededor de la mira avisa que te apunta alguien que no estás viendo.",
+        "El <b>vigía</b> dispara. Acércate y córtalo, o devuélvele la bala: tienes que cortar justo cuando llega, porque hacer clic sin parar no la devuelve.",
+        "El del <b>escudo</b> tapa el frente: deslízate contra él, pásalo por el lado o cae desde arriba. Una bala devuelta también le abre la guardia un momento.",
+        "El <b>mastín</b> te persigue, se agacha y salta. Córtalo en el salto."
+      ])],
+      ["El reloj y las medallas", "El reloj parte con tu primera tecla: puedes mirar el nivel con calma antes de salir. Cada nivel tiene un tiempo de bronce, uno de plata y uno de oro. Terminar un nivel abre el siguiente. Desde tu segunda carrera te acompaña una <b>silueta</b> celeste, que repite tu mejor carrera tal como fue (se apaga en Ajustes)."],
+      ["Modo tranquilo", "El tiempo va más lento y el juego perdona más. Sirve para aprender y también abre el nivel siguiente, pero sus tiempos no entran en la clasificación ni dan medallas."],
+      ["Controles", lista([
+        "Computador: WASD para correr, mouse para mirar, Espacio salta, C se desliza, clic corta, clic derecho o E da el impulso, Q usa el poder, R empieza de nuevo y P o Esc pausa.",
+        "Celular: corres sin tocar nada. Arrastra el dedo para mirar, deslízalo rápido hacia arriba para saltar y hacia abajo para deslizarte, toca para cortar, y mantén y suelta para el impulso. Cuando el poder se carga, aparece su botón a la derecha. En el borde izquierdo, arrastra de lado para correrte y hacia abajo para frenar.",
+        "Mando: palancas para correr y mirar, A salta, B se desliza, gatillo derecho corta, gatillo izquierdo da el impulso e Y usa el poder.",
+        "Si te mareas, apaga en Ajustes el balanceo, la inclinación y la estela."
+      ])],
+      ["Clasificación y monedas", "Una tabla para cada nivel, por tiempo. Terminar un nivel paga 40 monedas; el bronce suma 30, la plata 60 y el oro 120, una sola vez cada uno. Cada carrera se vuelve a correr entera, tecla por tecla, antes de guardarse, así que solo cuenta lo que de verdad se corrió."]
+    ]
+  },
   /* PRO TILES (juegos/club/protiles/): lo que dice aquí tiene que coincidir
      con motor.js (fichas, escape, largas, velocidad) y juego.js (controles). */
   protiles: {
@@ -1924,7 +1959,7 @@ const REGLAS = {
   }
 };
 
-const NOMBRES_SOLO = { minas: "Mina Club", snake: "Snake Club", snaketd: "Snake Club 3D", tetrisclub: "Tetris Club", boxheadclub: "Pro BoxHead", ajedrezclub: "Ajedrez Club", sortem: "sortEm", bbtan: "BBTAN", sopa: "Sopa de letras", electro: "Electrodle", integral: "Integrodle", frontera: "Frontera Batalla", sudoku: "Sudoku Arcade", fanal: "FANAL", atasco: "Atasco", aleteo: "ALETEO", dosmil: "2048", trigon: "Trigon", typeraceclub: "Type Race", protiles: "PRO TILES", pokelike: "Pokelike", metrorush: "Metro Rush", tulones: "Tulones", hero: "PRO HERO", prodefender: "PRO DEFENDER", propac: "PRO PACMAN" };
+const NOMBRES_SOLO = { minas: "Mina Club", snake: "Snake Club", snaketd: "Snake Club 3D", filo: "FILO", tetrisclub: "Tetris Club", boxheadclub: "Pro BoxHead", ajedrezclub: "Ajedrez Club", sortem: "sortEm", bbtan: "BBTAN", sopa: "Sopa de letras", electro: "Electrodle", integral: "Integrodle", frontera: "Frontera Batalla", sudoku: "Sudoku Arcade", fanal: "FANAL", atasco: "Atasco", aleteo: "ALETEO", dosmil: "2048", trigon: "Trigon", typeraceclub: "Type Race", protiles: "PRO TILES", pokelike: "Pokelike", metrorush: "Metro Rush", tulones: "Tulones", hero: "PRO HERO", prodefender: "PRO DEFENDER", propac: "PRO PACMAN" };
 
 export const tieneReglas = juego => Object.prototype.hasOwnProperty.call(REGLAS, juego);
 

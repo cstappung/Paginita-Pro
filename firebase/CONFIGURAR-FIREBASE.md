@@ -314,6 +314,13 @@ y están en el repositorio público, como cualquier archivo del sitio.
 > `snaketd` un juego nuevo de `clubJugadas`. Las reglas se publican solas al
 > fusionar a `main`.
 
+> **FILO (22 de diciembre de 2026):** las tablas `club-filo-<nivel>` (una por
+> nivel, por tiempo; `puntos` siempre 1) son categorías nuevas de `soloRanks`
+> y `soloPruebas`. Ya entran los doce niveles del plan
+> (`techos`, `colmena`, `mercado` y `corona`, del 1 al 3), aunque el juego
+> parta con tres. No usa `clubJugadas`: repetir un nivel no paga. Las reglas
+> se publican solas al fusionar a `main`.
+
 Tu base de datos está ahora en **modo de prueba** (abierta a cualquiera).
 Antes de publicar el sitio:
 

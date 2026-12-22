@@ -10,7 +10,8 @@
    Celular: se corre solo. Arrastrar gira la vista; un golpe de dedo hacia
    arriba salta y hacia abajo desliza; tocar corta; mantener quieto y soltar da
    el impulso. En el tercio izquierdo, arrastrar de lado te corre a un costado
-   y tirar hacia abajo frena. Con ajustes.botones salen además los botones. */
+   y tirar hacia abajo frena. El botón del poder sale solo
+   cuando está cargado. Con ajustes.botones salen además los otros. */
 
 const DT = 1 / 120, VUELTA = 4096, TOPE_ALZA = 1000;
 const BOTONES = ['salta', 'desliza', 'impulso', 'tajo', 'poder'];
@@ -25,7 +26,9 @@ const CSS = `.tactil{position:absolute;inset:0;touch-action:none;-webkit-tap-hig
 .tactil button{position:absolute;margin:0;padding:0;border-radius:50%;border:2px solid #ffffff59;background:#0a0d1666;color:#fff;font:600 12px system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
 .tactil .tp{right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:48px;height:48px;font-size:14px}
 .tactil .botones{display:none}.tactil.con-botones .botones{display:block}
-.tactil .botones button{width:72px;height:72px}
+.tactil .botones button,.tactil .poder{width:72px;height:72px}
+.tactil .poder{right:calc(20px + env(safe-area-inset-right));bottom:100px;border-color:#ff4f8b;background:#ff4f8b40;box-shadow:0 0 16px #ff4f8b80}.tactil .poder[hidden]{display:none}
+.tactil.con-botones .poder{right:calc(104px + env(safe-area-inset-right));bottom:150px}
 .tactil [data-b=salta]{right:calc(20px + env(safe-area-inset-right));bottom:116px}.tactil [data-b=tajo]{right:calc(104px + env(safe-area-inset-right));bottom:70px}
 .tactil [data-b=impulso]{right:calc(20px + env(safe-area-inset-right));bottom:30px}.tactil [data-b=desliza]{right:calc(188px + env(safe-area-inset-right));bottom:26px}`;
 
@@ -35,7 +38,7 @@ export const GESTO = { toque: 190, quieto: 12, golpe: 34, golpeT: 170, golpeV: 4
 export function crea(ctx) {
   const { lienzo, accion, ajustes, estado } = ctx, ab = new AbortController(), op = { signal: ab.signal };
   const juega = () => estado() === 'juega';
-  let giro = 0, alza = 0, est = null;
+  let giro = 0, alza = 0, est = null, bPoder = null, hayPoder = false;
 
   // ---------- botones ----------
   // Cada botón guarda quién lo tiene apretado y una cola de cambios. El motor
@@ -158,9 +161,10 @@ export function crea(ctx) {
 
   if (ctx.tactil) {
     caja = document.createElement('div'); caja.className = 'tactil'; caja.hidden = true;
-    caja.innerHTML = '<button type="button" class="tp" data-b="pausa" aria-label="Pausa">❚❚</button><div class="botones">'
+    caja.innerHTML = '<button type="button" class="tp" data-b="pausa" aria-label="Pausa">❚❚</button><button type="button" class="poder" data-b="poder" hidden>Estocada</button><div class="botones">'
       + [['tajo', 'Cortar'], ['salta', 'Saltar'], ['impulso', 'Impulso'], ['desliza', 'Deslizar']].map(([b, t]) => `<button type="button" data-b="${b}">${t}</button>`).join('') + '</div>';
     const css = document.createElement('style'); css.textContent = CSS; caja.appendChild(css);
+    bPoder = caja.querySelector('.poder');
     ctx.caja.appendChild(caja); caja.classList.toggle('con-botones', !!ajustes.botones);
     const enBoton = new Map(), sinPasivo = { passive: false, signal: ab.signal };
     const lugar = t => { const r = caja.getBoundingClientRect(); return [t.clientX - r.left, t.clientY - r.top, r.width]; };
@@ -196,7 +200,7 @@ export function crea(ctx) {
     lee() {
       const p = palancas(), t = ctx.tactil && caja && !caja.hidden;
       if (p) { mira(p.rx * Math.abs(p.rx) * SENS_PALANCA * DT, p.ry * Math.abs(p.ry) * SENS_PALANCA * 0.62 * DT); }
-      if (t) { repasa(ahora()); endereza(); }
+      if (t) { repasa(ahora()); endereza(); const h = !!est && est.poder >= 1; if (h !== hayPoder) { hayPoder = h; bPoder.hidden = !h; } }
       en.ax = (eje.d.size ? 1 : 0) - (eje.a.size ? 1 : 0); en.az = (eje.s.size ? 1 : 0) - (eje.w.size ? 1 : 0);
       if (p && (p.lx || p.ly)) { en.ax = p.lx; en.az = p.ly; }
       else if (t && arranco && !en.ax && !en.az) { en.ax = jx; en.az = jz; }

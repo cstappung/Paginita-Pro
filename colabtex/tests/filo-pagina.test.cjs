@@ -1,0 +1,117 @@
+'use strict';
+/* FILO, la página: la grabación vuelve a dar la misma carrera, el verificador
+   acepta la de un robot y rechaza cada trampa, y el juego está en todas las
+   listas del sitio pero escondido hasta que se publique. */
+const { test } = require('node:test'), assert = require('node:assert/strict'), esbuild = require('esbuild'), path = require('node:path'), fs = require('node:fs');
+const carga = entry => { const mod = { exports: {} }; new Function('module', 'exports', 'require', esbuild.buildSync({ entryPoints: [entry], bundle: true, format: 'cjs', platform: 'node', write: false }).outputFiles[0].text)(mod, mod.exports, require); return mod.exports; };
+const lee = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+const J = path.join(__dirname, '../../juegos/club/filo');
+const M = require(path.join(J, 'motor.js')), R = require(path.join(J, 'repeticion.js')), ROBOT = require(path.join(J, 'robot.js'));
+const NIVELES = require(path.join(J, 'niveles/indice.js')).filter(n => !n.oculto);
+const V = carga('src/juegos/solo/verifica.js'), C = carga('src/juegos/solo/club-datos.js'), F = carga('src/juegos/solo/filo-niveles.js');
+const E = carga('src/juegos/en-prueba.js'), S = carga('src/juegos/salon-datos.js');
+
+const PUBLICOS = NIVELES.filter(n => !F.nivelFilo(n.id).enObra);
+
+/* Una carrera de verdad: el robot corre y se graba como graba carrera.js. */
+function corre(T, cuenta = 'ana', { espera = 0, hasta = 120 * 300 } = {}) {
+  const est = M.crea(T, {}), r = ROBOT.crea(T), g = R.graba(); let muertes = 0;
+  for (let i = 0; i < espera; i++) M.paso(est, {});
+  for (let i = 0; i < hasta && !est.fin; i++) {
+    if (est.muertes !== muertes && !est.muerto) { muertes = est.muertes; r.ubica(est); }
+    M.paso(est, g.paso(r.lee(est)));
+  }
+  assert.ok(est.fin, T.id + ': el robot no llegó');
+  const ms = M.tiempo(est), n = g.n, j = g.texto();
+  return { est, dato: { categoria: F.categoriaFilo(T.id), puntos: 1, tiempo: ms, partida: 'abc-1' },
+    prueba: { v: M.VERSION, l: T.id, o: {}, u: cuenta, n, j, k: R.sello(cuenta, T.id, n, j), r: ms + 900, a: ms + 40, w: ms + 41 } };
+}
+const T1 = NIVELES[0], UNA = corre(T1);
+const verifica = (d, p, uid = 'ana') => V.verificaClub('filo', d, p, { uid });
+
+test('grabar deja la entrada igual que el motor, y leerla da lo mismo', () => {
+  let s = 5; const az = () => (s = s * 16807 % 2147483647) / 2147483647, g = R.graba(), cinta = [];
+  for (let i = 0; i < 20000; i++) {
+    const e = g.paso({ ax: az() * 2.4 - 1.2, az: az() * 2 - 1, giro: az() * 9000 - 4000, alza: az() * 3000 - 1500, salta: az() < .5, desliza: az() < .1, impulso: az() < .1, tajo: az() < .2, poder: az() < .05 });
+    assert.deepEqual(M.limpia(e), { ...e }); cinta.push({ ...e });
+  }
+  const L = R.lee(g.texto()); cinta.forEach((e, i) => assert.deepEqual({ ...L.paso() }, e, 'paso ' + i));
+  assert.equal(L.error, ''); assert.equal(L.queda, false);
+});
+test('la carrera grabada, rehecha, termina en el mismo paso y el mismo lugar', () => {
+  for (const T of NIVELES) {
+    const a = T === T1 ? UNA : corre(T), b = R.rehace(M, T, {}, a.prueba.j, a.prueba.n);
+    assert.equal(b.error, ''); assert.equal(b.fin, a.prueba.n);
+    assert.deepEqual([b.est.x, b.est.y, b.est.z, b.est.reloj, b.est.muertes], [a.est.x, a.est.y, a.est.z, a.est.reloj, a.est.muertes]);
+    assert.ok(a.prueba.j.length < V.PRUEBA_MAX / 4, 'pesa ' + a.prueba.j.length);
+  }
+});
+test('el verificador acepta la carrera del robot en cada nivel', async () => {
+  for (const T of PUBLICOS) { const c = T === T1 ? UNA : corre(T); assert.equal(await verifica(c.dato, c.prueba), null, T.id); }
+  for (const T of NIVELES) { const a = corre(T, 'ana', { espera: 700 }), b = R.rehace(M, T, {}, a.prueba.j, a.prueba.n); assert.deepEqual([b.error, b.fin], ['', a.prueba.n], T.id + ': mirar antes de salir no cambia nada'); }
+});
+test('y rechaza cada trampa', async () => {
+  const { dato, prueba } = UNA, sella = p => ({ ...p, k: R.sello(p.u, p.l, p.n, p.j) });
+  const mal = async (d, p, re, uid) => { const m = await verifica(d, p, uid); assert.ok(m, 'tenía que rechazar: ' + re); assert.match(m, re); };
+  await mal(dato, undefined, /sin prueba/);
+  await mal({ ...dato, tiempo: dato.tiempo - 1000 }, prueba, /tiempo declarado/);
+  await mal({ ...dato, tiempo: R.msDe(prueba.n - 120) }, sella({ ...prueba, n: prueba.n - 120 }), /./);
+  await mal(dato, prueba, /otra cuenta/, 'beto');
+  await mal(dato, { ...prueba, u: 'beto' }, /sello/, 'beto');
+  await mal({ ...dato, puntos: 2 }, prueba, /siempre 1/);
+  await mal({ ...dato, categoria: 'club-filo-prueba' }, prueba, /no tiene esa tabla/);
+  await mal(dato, { ...prueba, v: M.VERSION + 1 }, /otra versión/);
+  await mal(dato, { ...prueba, o: { tranquilo: true } }, /opciones/); await mal(dato, { ...prueba, o: { inmune: true } }, /opciones/);
+  await mal(dato, { ...prueba, r: dato.tiempo * .5 }, /reloj/); await mal(dato, { ...prueba, w: prueba.a * 2 }, /./);
+  await mal(dato, { ...prueba, a: dato.tiempo * .5, w: dato.tiempo * .5 }, /más rápido/);
+  await mal(dato, sella({ ...prueba, j: prueba.j.slice(0, prueba.j.length >> 1) }), /./); await mal(dato, sella({ ...prueba, j: prueba.j + 'AAAA' }), /./);
+  await mal(dato, sella({ ...prueba, j: '' }), /no llega/); await mal(dato, sella({ ...prueba, j: '{{{{' }), /./);
+});
+test('sospecha: ni en línea recta, ni con un tiempo que no es de pasos', () => {
+  const c = UNA.dato.categoria; assert.equal(V.sospechaFila(c, UNA.dato), null);
+  assert.match(V.sospechaFila(c, { puntos: 1, tiempo: 4000 }), /línea recta/); assert.match(V.sospechaFila(c, { puntos: 1, tiempo: UNA.dato.tiempo + 1 }), /entero de pasos/);
+});
+test('las medallas y los nombres son los de cada trazado', () => {
+  for (const T of NIVELES) {
+    const n = F.nivelFilo(T.id); assert.ok(n, T.id + ': falta en filo-niveles.js'); assert.equal(n.nombre, T.nombre);
+    assert.deepEqual([n.medallas.oro, n.medallas.plata, n.medallas.bronce], T.medallas.map(s => s * 1000), T.id);
+    assert.equal(lee('src/juegos/ranks.js').includes(`["${T.id}", "${T.nombre}"]`), !n.enObra, T.id + ': su pestaña en ranks.js');
+    assert.equal(!!F.nivelDeCategoriaFilo(F.categoriaFilo(T.id)), !n.enObra);
+  }
+  assert.equal(F.medallaFilo('techos1', 1), 'oro'); assert.equal(F.medallaFilo('techos1', 1e7), ''); assert.equal(F.medallaFilo('nada', 1), '');
+});
+test('las monedas: cada medalla una vez, y mejorar nunca paga menos', () => {
+  const c = 'club-filo-techos1', m = F.nivelFilo('techos1').medallas, p = F.PAGO_FILO; let antes = 1e9;
+  for (const [ms, paga] of [[m.oro, p.termina + p.bronce + p.plata + p.oro], [m.plata, p.termina + p.bronce + p.plata], [m.bronce, p.termina + p.bronce], [m.bronce + 1, p.termina]]) { assert.equal(F.monedasFilo(c, ms), paga); assert.ok(paga < antes); antes = paga; }
+  assert.equal(F.monedasFilo(c, 0), 0); assert.equal(F.monedasFilo('club-snake-classic-chico', 9), 0);
+  assert.equal(F.relojFilo(48350), '0:48,35'); assert.equal(F.relojFilo(61000), '1:01,00'); assert.equal(F.relojFilo(R.msDe(5802)), '0:48,35');
+});
+test('las tablas, las reglas y las listas del sitio lo conocen', () => {
+  const reglas = lee('../firebase/database.rules.json'), re = new RegExp(/club-filo-\((?:\w+\|?)+\)\[1-3\]/.exec(reglas)[0]);
+  assert.equal(reglas.split('|club-filo-').length - 1, 2, 'soloRanks y soloPruebas'); assert.match(reglas, /beginsWith\('club-filo-'\) \|\| newData\.val\(\) === 1/);
+  for (const n of F.NIVELES_FILO.filter(x => !x.enObra)) {
+    const c = F.categoriaFilo(n.id); assert.ok(C.categoriaClub('filo', c), c); assert.match(c, re); assert.equal(V.juegoDeCategoria(c), 'filo');
+    assert.ok(C.resultadoClub('filo', { categoria: c, puntos: 1, tiempo: 61250, partida: 'abc' })); assert.equal(C.resultadoClub('filo', { categoria: c, puntos: 2, tiempo: 61250, partida: 'abc' }), null);
+  }
+  const L = carga('src/juegos/logros.js'), D = carga('src/juegos/discord.js'), P = carga('src/juegos/perfil-tarjeta.js'), Mo = carga('src/juegos/monedas.js');
+  const o = F.nivelFilo('techos1').medallas.oro, logros = t => L.deMarca('filo', { categoria: 'club-filo-techos1', puntos: 1, tiempo: t }).join();
+  assert.equal(logros(1e7), 'n1'); assert.equal(logros(o), 'n1,m,p,o1'); assert.equal(logros(o * .9), 'n1,m,p,o1,x1');
+  assert.equal(L.LOGROS.filo.length, Mo.NIVEL.filo.length); assert.ok(!Mo.PAGO_CLUB.filo, 'repetir un nivel no paga');
+  assert.equal(D.categoriaLegible('club-filo-techos1').modalidad, 'Nunca pares'); assert.match(D.marcaSolo('club-filo-techos1', { puntos: 1, tiempo: 48350 }), /0:48,35/);
+  assert.equal(P.valorMarca('club-filo-techos1', { puntos: 1, tiempo: 48350 }), '0:48,35'); assert.equal(P.nombreCategoria('club-filo-techos1'), 'FILO · Nunca pares');
+  assert.match(lee('../juegos/club/conexion.js'), /PLENO_PROPIO=[^;]*\|filo\)/); assert.match(lee('src/juegos/solo/club.js'), /PLENO=new Set\(\[[^\]]*'filo'/);
+  assert.match(lee('src/juegos-main.js'), /solo\\\/\([^)]*\|filo\|/);
+});
+test('las ayudas: cada una nombra lo que tienes en las manos', () => {
+  const { ayuda } = carga('src/filo/marcador.js');
+  for (const con of ['tecla', 'mando', 'dedo']) assert.ok(ayuda('poder', con));
+  for (const T of NIVELES) for (const g of T.guia || []) for (const con of ['tecla', 'mando', 'dedo']) { const t = ayuda(g.haz, con); assert.ok(t && t.length < 62, `${T.id} ${g.haz} ${con}: ${t}`); if (con === 'dedo') assert.doesNotMatch(t, /\bW\b|Espacio|Clic/); }
+});
+/* El día que se publique, este test es el que hay que borrar. */
+test('está escondido: solo lo ven los beta testers', () => {
+  assert.ok(E.enPrueba('filo')); assert.ok(!E.enPrueba('snaketd'));
+  const J2 = carga('src/juegos/motor.js').JUEGOS, ve = beta => S.entradasSalon(J2, Object.keys(J2), { beta }).solos.some(s => s.id === 'filo');
+  assert.equal(ve(false), false); assert.equal(ve(true), true); assert.equal(S.rutaLibre('filo'), false, 'el invitado no lo abre');
+  assert.match(lee('src/juegos/ranks.js'), /\bEN_PRUEBA\b/, 'fuera de la clasificación');
+  const main = lee('src/juegos-main.js'); assert.match(main, /filter\(n => !enPrueba\(n\.id\) \|\| state\.beta === true\)/); assert.match(main, /anunciar && !enPrueba/); assert.match(main, /if \(enPrueba\(juego\)\) \{ const p = pruebaCerrada\(\)/);
+});

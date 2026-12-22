@@ -7,8 +7,8 @@ Sources and licences: `fuente/ORIGEN.md` (all CC0; keep it that way).
 
 - **Music = three stems of equal length, always playing together**: `base`
   (always), `bateria` (running > 4 m/s), `furia` (`calor`: speed over 11 m/s,
-  cuts, deflections, wall jumps; it cools in ~8 s). Only gain, filter and
-  `playbackRate` move, with the same call on the three, so they never drift.
+  cuts, deflections, wall jumps; it cools in ~8 s). Only gain and filter move,
+  never `playbackRate`, so they never drift.
   A dead player does not restart the song.
 - Songs: `techos1` nunca-pares (174 bpm), `techos2` alta-tension (152),
   `techos3` mercado-de-neon (140, tribal triplets). A level can pick one with
@@ -21,11 +21,16 @@ Sources and licences: `fuente/ORIGEN.md` (all CC0; keep it that way).
   born on the first touch (`despierta`, or any click in the menu).
 - **Weight: effects + ambience + one song < 3 MB** (tested). Only the chosen
   level's song is downloaded.
-- Slow motion: music at 0.5×, effects at 0.55×, everything but the effects under
-  a low-pass, heartbeat every 0.43 s. Death: the music brakes like a tape.
+- **Not arcade (Pía, 22 Dec 2026)**: she likes the music but asked for fewer
+  highs, and disliked the first slow motion (tape brake, falling tone,
+  heartbeat). So: no beeps, chimes, lasers or notes that slide in the effects; a
+  hit is weight, metal and air, and any note is low. Lead and arpeggio sound an
+  octave under what is written. Everything loses highs in `hace()` and `MEZCLA`.
+- Slow motion and death: music keeps its speed and pitch and goes under a
+  low-pass, as if under water; effects at 0.68×; the `hondo` loop fills the inside.
 - Danger must be heard: `avisa` rises for exactly the enemy's warning time and is
-  placed left/right and by distance; it stops if that enemy dies. `gatillo` is a
-  high double tick, the only thing that sharp: it says «cut now».
+  placed left/right and by distance; it stops if that enemy dies. `gatillo` is
+  the rifle bolt, dry and close: it says «cut now».
 - Levels measured, not guessed: about −14 LUFS in a race, rain −27, cuts and deaths
   duck the music. The last node is a soft clipper (no added latency), not a compressor.
 - A new engine event needs a line in `S` (`sonido.js`):

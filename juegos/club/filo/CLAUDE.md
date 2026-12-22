@@ -167,3 +167,28 @@ one. A box may carry `sube: v` (fan that throws you up). **Ciudad dresses it wit
 - A new level: write `ruta` (points, 4th value `salta|desliza|impulso`) and
   `robot.js` must finish it with no deaths. Give a run-up of 10 m from a
   checkpoint to its first jump, and `zona` = the whole roof.
+
+## Page (menu, HUD, runs, site)
+
+- **Hidden until the owner says so**: `beta: true` on the `filo` row of `SOLOS`
+  (`salon-datos.js`) is the only switch; `juegos/en-prueba.js` derives the rest
+  (banner, ranking, frame, Discord). To publish: delete it, set today's `alta`
+  there and in `NOVEDADES`, drop the «está escondido» test, and take `filo.js`
+  out of `.gitignore`. Rules (`club-filo-…`) publish themselves on merge.
+- `solo/filo-niveles.js` is what the site knows of each level (name, medals in
+  ms, coins). A test ties it to the trazado. `enObra: true` = the city has not
+  dressed it: no menu entry, no table, nothing saved. Dressing one: delete the
+  flag, add its tab in `ranks.js`.
+- **After release a medal time may only go up**: coins and logros are computed
+  again from the saved time, so a harder medal takes away coins already spent.
+- **After release, any change of physics, combat or trazado bumps
+  `motor.VERSION`**: the proof is the recorded input, run again.
+- The recording starts at the first key. The engine must stay still until then
+  (`est.partio`), movers included; a test waits before starting on every level.
+- `marcador.ayuda(haz, con)`: hint text for each `guia` `haz`, for keyboard,
+  gamepad and finger. Shown until the level is finished once, and again after
+  two falls in the same stretch. A new `haz` needs its line there (tested).
+- New death cause: its text in `CAUSA` (`marcador.js`).
+- HUD and menu never create elements during a race; colours always go with a
+  sign or a word (colour blindness). Always dark, whatever the site's theme.
+- Cheating limits: `docs/antitrampas/filo.md`.

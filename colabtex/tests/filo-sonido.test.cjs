@@ -42,7 +42,7 @@ test('la música son tres capas del mismo largo, en fase, y siguen a la carrera'
   const est = quieto(); s.cuadro(est, .016); assert.deepEqual(s.mira().capas, [1, 0, 0]);
   est.vz = -10.5; for (let i = 0; i < 30; i++) s.cuadro(est, .016); assert.ok(s.mira().capas[1] > .9 && !s.mira().capas[2]);
   for (let i = 0; i < 3; i++) s.evento(['corta', 0, i], est); s.cuadro(est, .016); assert.ok(s.mira().capas[2] > .9);
-  s.evento(['lento'], est); assert.ok(capas.every(c => c.playbackRate.value === .5)); s.evento(['impulso'], est); assert.ok(capas.every(c => c.playbackRate.value === 1));
+  for (const e of [['lento'], ['impulso'], ['muere', 'bala'], ['revive']]) { s.evento(e, est); s.cuadro(est, .016); assert.ok(capas.every(c => c.playbackRate.value === 1), 'la música cambió de tono en ' + e[0]); }
   s.cambia('pausa'); s.cuadro(est, .016); assert.deepEqual(s.mira().capas, [.5, 0, 0]);
 });
 
