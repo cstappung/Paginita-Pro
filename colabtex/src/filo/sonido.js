@@ -1,3 +1,285 @@
-/* PROVISORIO de la Base (dueño: Sonido). Se crea una sola vez, sin nivel: ctx = {ajustes, url}.
-   `nivel(trazado)` avisa cuál quedó puesto. */
-export function crea() { return { despierta() {}, volumen() {}, silencio() {} }; }
+/* FILO: todo lo que se oye (Sonido). Se crea una sola vez y sobrevive al cambio
+   de nivel; el contrato está en juegos/club/filo/CLAUDE.md y las recetas de los
+   archivos, en juegos/club/filo/audio/fuente/.
+
+   La música son tres capas del mismo largo que suenan siempre a la vez y en
+   fase: `base` (siempre), `bateria` (al correr) y `furia` (a toda velocidad o
+   cortando). Aquí solo se les mueve el volumen, el filtro y la velocidad.
+   Los efectos vienen en una sola tira (efectos.mp3) que se corta al cargar. */
+import TIRA from '../../../juegos/club/filo/audio/efectos.json';
+import CANCIONES from '../../../juegos/club/filo/audio/canciones.json';
+import AMBIENTES from '../../../juegos/club/filo/audio/ambientes.json';
+
+const CAPAS = ['base', 'bateria', 'furia'];
+const COLCHON = .12;                 // s de lazo repetido a cada lado del mp3
+const DE_NIVEL = { techos1: 'nunca-pares', techos2: 'alta-tension', techos3: 'mercado-de-neon' };
+const DE_METAL = new Set(['ducto', 'caja', 'clima', 'ventilador', 'metal', 'reja']);
+const VOCES = 30;
+const LENTO = { musica: .5, efecto: .55 };       // a qué velocidad suena cada cosa con el tiempo lento
+const GIRO = 2 * Math.PI / 4096;
+const acota = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
+const suave = (v, a, b) => { v = acota((v - a) / (b - a)); return v * v * (3 - 2 * v); };
+
+export function crea({ ajustes = {}, url, contexto = null, azar = Math.random }) {
+  let A = null, N = null;                        // contexto y nodos fijos
+  let vol = ajustes.volumen ?? 1, volMus = ajustes.musica ?? 1, mudo = false, calidad = 'alta';
+  let estado = 'carga', efectos = null, ambientes = null;
+  let cancion = '', pistas = null, sonando = null; // pedida; { nombre, capas }; { fuentes, ganancias }
+  let calor = 0, corriendo = 0, cubierto = 0, techo = 0, cuenta = 0;
+  let lento = false, muerto = false, latido = 0, trueno = 0, sirena = 0, mudanza = 0;
+  const vivas = new Set(), avisos = new Map(), silbo = new WeakMap(), ultimo = {};
+
+  // ---------- carga ----------
+  /* Se decodifica en un contexto sin parlante: así se puede hacer al cargar,
+     antes del primer toque, y todo queda a 44 100 en cualquier equipo. */
+  const Mudo = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext;
+  const deco = Mudo ? new Mudo(1, 1, 44100) : null;
+  async function baja(nombre) {
+    const r = await fetch(url('audio/' + nombre + '.mp3')); if (!r.ok) throw new Error(nombre + ' ' + r.status);
+    const b = await r.arrayBuffer();
+    return new Promise((si, no) => { const p = deco.decodeAudioData(b, si, no); if (p && p.catch) p.catch(no); });
+  }
+  function corta(buf) {
+    const x = buf.getChannelData(0), sr = buf.sampleRate;
+    // la marca del comienzo dice cuánto atraso le puso el formato
+    let k = 0; for (let i = 0; i < sr * .25; i++) if (Math.abs(x[i]) > Math.abs(x[k])) k = i;
+    const corre = k / sr - .1, r = {};
+    for (const [n, [t, d]] of Object.entries(TIRA)) {
+      const i = Math.max(0, Math.round((t + corre) * sr)), b = deco.createBuffer(1, Math.max(1, Math.round(d * sr)), sr);
+      b.getChannelData(0).set(x.subarray(i, i + b.length)); r[n] = b;
+    }
+    return r;
+  }
+  /* Nunca falla: si el audio no llega, se juega en silencio. */
+  const calla = e => { console.warn('FILO sin sonido:', e && e.message || e); return null; };
+  const listo = !deco ? Promise.resolve() : Promise.all([
+    baja('efectos').then(b => { efectos = corta(b); if (A) lazos(); }).catch(calla),
+    Promise.all(Object.keys(AMBIENTES).map(n => baja(n).then(b => [n, b]))).then(l => { ambientes = Object.fromEntries(l); if (A) lazos(); }).catch(calla)
+  ]).then(() => {});
+  function pideCancion(n) {
+    if (n === cancion || !deco) return; cancion = n;
+    Promise.all(CAPAS.map(c => baja(n + '-' + c))).then(l => { if (cancion !== n) return; pistas = { nombre: n, capas: l }; if (A) tocaCancion(); }).catch(e => { if (cancion === n) cancion = ''; calla(e); });
+  }
+
+  // ---------- nodos fijos ----------
+  const gana = (v, a) => { const g = A.createGain(); g.gain.value = v; if (a) g.connect(a); return g; };
+  const pasa = (tipo, hz, q, a) => { const f = A.createBiquadFilter(); f.type = tipo; f.frequency.value = hz; f.Q.value = q; f.connect(a); return f; };
+  /* Lleva un mando a un valor. Se llama en cada cuadro: si no cambió, no se repite. */
+  const lleva = (p, v, t = .08) => { if (p.meta !== undefined && Math.abs(p.meta - v) <= Math.abs(v) * .004) return; p.meta = v; p.setTargetAtTime(v, A.currentTime, t); };
+  function abre() {
+    if (A) return;
+    const C = globalThis.AudioContext || globalThis.webkitAudioContext;
+    try { A = contexto || new C({ latencyHint: 'interactive' }); } catch (e) { calla(e); return; }
+    N = {};
+    // techo blando: recto hasta 0,6 y de ahí se dobla; no agrega espera como un compresor
+    const tope = A.createWaveShaper(), c = new Float32Array(2049);
+    for (let i = 0; i < c.length; i++) { const v = i / 1024 - 1, m = Math.abs(v) * 2; c[i] = Math.sign(v) * (m < .6 ? m : .6 + .38 * Math.tanh((m - .6) / .38)); }
+    tope.curve = c; tope.connect(A.destination);
+    N.todo = gana(0, gana(.5, tope));            // la curva cubre hasta ±2
+    N.fx = gana(1, N.todo);
+    N.agacha = gana(1, N.todo);                  // la música se agacha con cada golpe
+    N.mus = gana(0, N.agacha); N.musF = pasa('lowpass', 20000, .5, N.mus);
+    N.amb = gana(.9, N.todo); N.ambF = pasa('lowpass', 20000, .4, N.amb);
+    // calle estrecha entre torres: rebote corto y cola oscura
+    const n = Math.round(A.sampleRate * 1.5), ir = A.createBuffer(2, n, A.sampleRate);
+    for (let k = 0; k < 2; k++) {
+      const d = ir.getChannelData(k); let y = 0;
+      for (let i = 0; i < n; i++) { const t = i / A.sampleRate; y += (azar() * 2 - 1 - y) * (.62 * Math.exp(-t * 2.2) + .06); d[i] = y * Math.exp(-t * 4.6) * (t < .014 ? 0 : 1); }
+      for (const [t, g] of k ? [[.047, .8], [.121, .5], [.233, .3]] : [[.031, .8], [.098, .55], [.187, .35]]) d[Math.round(t * A.sampleRate)] += g * 3;
+    }
+    N.sala = A.createConvolver(); N.sala.buffer = ir; N.salaG = gana(calidad === 'baja' ? 0 : .8, N.todo); N.sala.connect(N.salaG);
+    // viento: ruido que sube y se aclara con la velocidad
+    const r = A.createBuffer(2, A.sampleRate * 3, A.sampleRate);
+    for (let k = 0; k < 2; k++) { const d = r.getChannelData(k); for (let i = 0; i < d.length; i++) d[i] = azar() * 2 - 1; }
+    N.ruido = r; N.vG = gana(0, N.ambF); N.vF = pasa('bandpass', 340, .6, N.vG); N.sG = gana(0, N.ambF); N.sF = pasa('bandpass', 1500, 2.4, N.sG);
+    N.viento = fuente(r, N.vF, true); N.viento.connect(N.sF); N.viento.start();
+    lazos();
+    trueno = A.currentTime + 9 + azar() * 14; sirena = A.currentTime + 24 + azar() * 40;
+    if (pistas) tocaCancion();
+    ponVolumen(.4);
+  }
+  function fuente(b, a, lazo, rate = 1) { const s = A.createBufferSource(); s.buffer = b; s.loop = !!lazo; s.playbackRate.value = rate; s.connect(a); return s; }
+  /* Los lazos corren siempre y solo se les mueve el volumen. Cada uno entra
+     cuando su archivo llegó, en el orden que sea. */
+  function lazos() {
+    N.lazos ||= {};
+    if (ambientes) for (const n in ambientes) if (!N.lazos[n]) {
+      const g = gana(0, N.ambF), s = fuente(ambientes[n], g, true);
+      s.loopStart = COLCHON; s.loopEnd = COLCHON + AMBIENTES[n]; s.start(0, COLCHON + azar() * AMBIENTES[n]); N.lazos[n] = g;
+    }
+    if (efectos) for (const n of ['roce', 'zumba']) if (!N.lazos[n]) { const g = gana(0, N.fx), s = fuente(efectos[n], g, true); s.start(); N.lazos[n] = g; N[n] = s; }
+  }
+  function tocaCancion() {
+    if (!pistas || sonando?.nombre === pistas.nombre) return;
+    const t = A.currentTime + .06;
+    if (sonando) { const v = sonando; for (const g of v.g) g.gain.setTargetAtTime(0, t, .25); v.s.forEach(s => s.stop(t + 1.6)); }
+    const largo = CANCIONES[pistas.nombre].bucle, s = [], g = [];
+    pistas.capas.forEach((b, i) => {
+      const G = gana(0, N.musF), S = fuente(b, G, true); S.loopStart = COLCHON; S.loopEnd = COLCHON + largo;
+      S.start(t, COLCHON); s.push(S); g.push(G);
+    });
+    sonando = { nombre: pistas.nombre, s, g, v: [-1, -1, -1] };
+    pistas = { nombre: pistas.nombre, capas: [] };   // la memoria queda solo en las fuentes
+  }
+
+  // ---------- efectos ----------
+  /* Toca un efecto. `de` = punto del mundo {x,y,z}: lo ubica a los lados y lo
+     aleja. Devuelve la fuente, para poder cortarla. */
+  function toca(n, { g = 1, pan = 0, tono = 1, eco = .12, de = null, est = null, cuando = 0, fijo = false } = {}) {
+    if (!A || !efectos || !efectos[n] || vivas.size >= VOCES) return null;
+    let corte = 0;
+    if (de && est) {
+      const x = de.x - est.x, y = (de.y ?? est.y) + 1.2 - est.y - 1.6, z = de.z - est.z, d = Math.sqrt(x * x + y * y + z * z), a = est.giro * GIRO;
+      pan = d < .3 ? 0 : (x * Math.cos(a) - z * Math.sin(a)) / d * .85 * acota(d / 2); g /= 1 + Math.pow(d / 9, 1.5); corte = 19000 / (1 + d / 16); eco += acota(d / 60, 0, .3);
+      if (g < .02) return null;
+    }
+    const G = gana(g), s = A.createBufferSource(); let u = G; s.buffer = efectos[n];
+    if (corte && corte < 15000) { const f = pasa('lowpass', corte, .5, G); s.connect(f); } else s.connect(G);
+    if (pan && A.createStereoPanner) { const p = A.createStereoPanner(); p.pan.value = acota(pan, -1, 1); G.connect(p); u = p; }
+    u.connect(N.fx); if (eco > .01 && calidad !== 'baja') { const e = gana(eco, N.sala); u.connect(e); }
+    s.base = fijo ? 0 : tono; s.playbackRate.value = tono * (lento && !fijo ? LENTO.efecto : 1);
+    vivas.add(s); s.onended = () => { vivas.delete(s); u.disconnect(); }; s.start(cuando ? A.currentTime + cuando : 0);
+    s.G = G; return s;
+  }
+  const calma = (s, t = .02) => { if (!s) return; try { s.G.gain.setTargetAtTime(0, A.currentTime, t); s.stop(A.currentTime + t * 6); } catch (_) {} };
+  /* Una de varias tomas, nunca la misma dos veces seguidas, con altura y fuerza apenas distintas. */
+  function varia(n, cuantas, o = {}) {
+    let k = 1 + Math.floor(azar() * (cuantas - 1)); if (k >= (ultimo[n] || cuantas)) k++; ultimo[n] = k;
+    return toca(n + k, { ...o, g: (o.g ?? 1) * (.88 + azar() * .24), tono: (o.tono ?? 1) * (.95 + azar() * .1) });
+  }
+  function agacha(cuanto, largo = .1) { const p = N.agacha.gain, t = A.currentTime; p.cancelScheduledValues(t); p.setTargetAtTime(1 - cuanto, t, .006); p.setTargetAtTime(1, t + largo, .12); }
+
+  // ---------- tiempo lento y muerte ----------
+  function velocidad(musica, efecto, t) {
+    if (sonando) for (const s of sonando.s) lleva(s.playbackRate, musica, t);
+    for (const s of vivas) if (s.base) lleva(s.playbackRate, s.base * efecto, t);
+  }
+  function ponLento(si) {
+    if (si === lento) return; lento = si; if (muerto) return;
+    velocidad(si ? LENTO.musica : 1, si ? LENTO.efecto : 1, si ? .07 : .035);
+    lleva(N.musF.frequency, si ? 620 : 20000, si ? .06 : .05); lleva(N.ambF.frequency, si ? 420 : 20000, si ? .06 : .05);
+    if (si) latido = A.currentTime + .1;
+  }
+  function ponMuerto(si) {
+    if (si === muerto) return; muerto = si; lento = false;
+    velocidad(si ? .3 : 1, si ? .6 : 1, si ? .11 : .03);
+    lleva(N.musF.frequency, si ? 260 : 20000, si ? .05 : .04); lleva(N.ambF.frequency, si ? 500 : 20000, .05);
+  }
+
+  // ---------- sucesos ----------
+  const enMalo = (est, i) => est.malos?.[i] || null;
+  const S = {
+    pie(est, lado) {
+      const v = Math.sqrt(est.vx * est.vx + est.vz * est.vz), o = { g: .78 + .6 * acota(v / 14), pan: (lado || 0) * .13, eco: .07 };
+      if (est.muro) varia('pared', 4, { ...o, pan: est.muro * .3 }); else if (DE_METAL.has(est.piso?.papel)) varia('metal', 4, o); else varia('paso', 6, o);
+    },
+    salto() { varia('salto', 2, { eco: .1 }); },
+    saltoMuro(est) { varia('saltoMuro', 2, { eco: .2 }); calor += .1; },
+    muro(est, lado) { varia('pared', 4, { g: 1.3, pan: (lado || 0) * .35, eco: .15 }); calor += .06; },
+    trepa() { toca('trepa', { eco: .1 }); },
+    ventila() { toca('ventila', { eco: .2 }); calor += .1; },
+    cae(est, v = 5) { v = Math.abs(v); if (v < 2) return; if (v > 11) { toca('cae2', { g: acota(v / 17, .7, 1.15), eco: .2 }); agacha(.25); } else toca('cae1', { g: acota(v / 8.5, .45, 1), eco: .1 }); if (DE_METAL.has(est.piso?.papel)) varia('metal', 4, { g: acota(v / 9, .6, 1.4) }); },
+    desliza() { toca('desliza', { eco: .1 }); },
+    impulso() { ponLento(false); toca('impulso', { eco: .28, tono: .97 + azar() * .06 }); agacha(.35, .06); calor += .08; },
+    lento() { ponLento(true); toca('lento', { fijo: true, eco: .3 }); },
+    tajo(est, n = 0) { toca('tajo' + (1 + (n | 0) % 3), { pan: [-.22, .22, 0][(n | 0) % 3], tono: .96 + azar() * .08, eco: .16 }); },
+    corta(est, i) {
+      const m = enMalo(est, i); calma(avisos.get(i)); avisos.delete(i);
+      const d = m ? Math.hypot(m.x - est.x, m.z - est.z) : 0;
+      varia('corta', 3, d > 5 ? { de: m, est, g: 1.5, eco: .3 } : { pan: .06, eco: .26 }); agacha(.5, .09); calor += .34;
+    },
+    devuelve(est, x, y, z) { varia('devuelve', 3, { de: { x, y: y - 1.2, z }, est, g: 1.15, eco: .4 }); agacha(.4, .07); calor += .28; },
+    bloquea(est, i, x, y, z) { toca('bloquea', { de: { x, y: y - 1.2, z }, est, g: 1.15, eco: .3 }); agacha(.35); },
+    avisa(est, i, tipo) {
+      calma(avisos.get(i)); const m = enMalo(est, i), n = { vigia: 'avisaVigia', escudo: 'avisaEscudo', mastin: 'avisaMastin' }[tipo] || 'avisaVigia';
+      const s = toca(n, { de: m, est, g: 2.6 }); if (s) avisos.set(i, s);
+    },
+    salta(est, i) { calma(avisos.get(i)); avisos.delete(i); toca('saltaMastin', { de: enMalo(est, i), est, g: 1.4, eco: .15 }); },
+    dispara(est, i) { avisos.delete(i); varia('dispara', 2, { de: enMalo(est, i), est, g: 1.5, eco: .3 }); },
+    chispa(est, x, y, z) { varia('chispa', 3, { de: { x, y: y - 1.2, z }, est, g: 1.1, eco: .25 }); },
+    cargado() { toca('cargado', { eco: .3 }); },
+    poder() { toca('poder', { eco: .4 }); agacha(.7, .22); calor += .4; },
+    muere(est, causa) { for (const s of avisos.values()) calma(s); avisos.clear(); for (const s of [...vivas]) calma(s, .03); toca(causa === 'caida' ? 'muereCaida' : 'muere', { fijo: true, eco: .3, g: 1.3 }); ponMuerto(true); },
+    revive() { ponMuerto(false); ponLento(false); toca('revive', { fijo: true, eco: .15 }); },
+    punto() { toca('punto', { eco: .35 }); },
+    fin() { ponLento(false); toca('fin', { eco: .5, fijo: true }); agacha(.85, 1.4); }
+  };
+
+  // ---------- volumen ----------
+  const activa = () => estado !== 'carga';
+  function ponVolumen(t = .05) { if (!A) return; lleva(N.todo.gain, mudo ? 0 : .85 * Math.pow(acota(vol), 1.5), t); lleva(N.mus.gain, .72 * Math.pow(acota(volMus), 1.5), t); }
+  function capa(i, v, t) { if (!sonando || Math.abs(sonando.v[i] - v) < .01) return; sonando.v[i] = v; lleva(sonando.g[i].gain, v, t); }
+
+  /* En el menú basta un toque en cualquier parte para que empiece a llover. */
+  const doc = globalThis.document;
+  const sigue = () => { if (A && A.state !== 'running' && A.state !== 'closed' && !contexto && !doc?.hidden) A.resume?.().catch(() => {}); };
+  const toque = () => { if (!contexto) { abre(); sigue(); } };
+  if (doc && !contexto) {
+    for (const e of ['pointerdown', 'keydown', 'touchend']) doc.addEventListener(e, toque, { capture: true, passive: true });
+    doc.addEventListener('visibilitychange', () => { if (!A) return; if (doc.hidden) A.suspend?.().catch(() => {}); else sigue(); });
+  }
+
+  return {
+    listo,
+    despierta() { abre(); sigue(); },
+    nivel(trazado) { pideCancion(CANCIONES[trazado.cancion] ? trazado.cancion : DE_NIVEL[trazado.id] || 'nunca-pares'); },
+    cambia(e) {
+      estado = e; if (!A) return;
+      if (e !== 'juega') { ponLento(false); ponMuerto(false); for (const s of avisos.values()) calma(s); avisos.clear(); }
+      lleva(N.musF.frequency, e === 'pausa' ? 480 : e === 'portada' || e === 'carga' ? 1500 : 20000, .15);
+    },
+    reinicia() {
+      calor = 0; corriendo = 0; if (!A) return;
+      for (const s of [...vivas]) calma(s, .015); avisos.clear(); ponMuerto(false); ponLento(false);
+      if (estado === 'juega') toca('revive', { fijo: true, eco: .15 });
+    },
+    evento(ev, est) { if (A && S[ev[0]]) S[ev[0]](est, ev[1], ev[2], ev[3], ev[4]); },
+    /* Un sonido del menú: 'pasa', 'elige', 'medalla'. */
+    toca(n) { if (A) toca(n, { fijo: true, eco: .1 }); },
+    cuadro(est, dt) {
+      if (!A || !est) return;
+      const t = A.currentTime, juega = estado === 'juega', vx = est.vx || 0, vz = est.vz || 0, vy = est.vy || 0;
+      const v = juega && !est.muerto ? Math.sqrt(vx * vx + vz * vz) : 0, cae = juega && vy < -6 ? -vy - 6 : 0;
+      // música: la batería entra al correr y la furia se gana
+      if (juega) {
+        corriendo = v > 4 ? Math.min(1, corriendo + dt * 5) : Math.max(0, corriendo - dt * .4);
+        calor = acota(calor + dt * (v > 11 ? .16 * acota((v - 10) / 6) : 0) - dt * (v > 6 ? .1 : .3), 0, 1.1);
+      } else { corriendo = 0; calor = 0; }
+      if (juega && est.lento !== undefined && !est.lento && lento) ponLento(false);
+      const q = estado === 'pausa' ? .5 : estado === 'fin' ? .8 : estado === 'portada' ? .75 : activa() ? 1 : .4;
+      capa(0, q, .2); capa(1, juega ? suave(corriendo, .1, .6) : 0, juega ? .09 : .3); capa(2, juega ? suave(calor, .22, .75) : 0, juega ? .22 : .4);
+      // viento
+      const w = Math.min(1.3, v / 15), k = lento ? .5 : 1;
+      lleva(N.vG.gain, (.035 + .3 * w * w + .02 * Math.min(12, cae)) * k, .09); lleva(N.vF.frequency, 260 + 520 * w + 40 * cae, .1);
+      lleva(N.sG.gain, (.09 * w * w * w + .008 * Math.min(12, cae)) * k, .1); lleva(N.sF.frequency, 1100 + 1300 * w, .12);
+      // lluvia, y techo encima
+      if (!(cuenta++ % 10) && est.cajas) { techo = 0; for (const b of est.cajas) if (b[1] > est.y + 1.7 && b[1] < est.y + 16 && est.x > b[0] && est.x < b[3] && est.z > b[2] && est.z < b[5]) { techo = 1; break; } }
+      cubierto += (techo - cubierto) * Math.min(1, dt * 7);
+      lleva(N.amb.gain, juega ? .5 : estado === 'pausa' ? .4 : .9, .3);
+      const L = N.lazos;
+      {
+        if (L.lluvia) lleva(L.lluvia.gain, .34 * (1 - .62 * cubierto)); if (L.techo) lleva(L.techo.gain, .21 * cubierto); if (L.ciudad) lleva(L.ciudad.gain, .75);
+        if (L.roce) { const d = juega && est.desl && est.suelo !== false && !est.muerto; lleva(L.roce.gain, d ? .24 + .34 * acota(v / 16) : 0, d ? .03 : .05); lleva(N.roce.playbackRate, (.7 + .4 * acota(v / 16)) * (lento ? .5 : 1)); }
+        if (L.zumba) { const m = juega && est.muro && !est.muerto; lleva(L.zumba.gain, m ? .45 : 0, m ? .03 : .06); lleva(N.zumba.playbackRate, lento ? .5 : .94 + .1 * acota(v / 17)); }
+      }
+      if (lento && t >= latido) { latido = t + .43; toca('latido', { fijo: true, eco: .05, g: .9 }); }
+      // balas que pasan rozando
+      if (juega && est.balas) for (const b of est.balas) {
+        if (b.mia) continue; const x = b.x - est.x, y = b.y - est.y - 1.3, z = b.z - est.z, c = -(x * b.vx + y * b.vy + z * b.vz) / (b.vx * b.vx + b.vy * b.vy + b.vz * b.vz || 1);
+        if (c < 0 || c > .17 || t - (silbo.get(b) ?? -9) < .7) continue;
+        const p = { x: b.x + b.vx * c, y: b.y + b.vy * c - 1.2, z: b.z + b.vz * c }, d = Math.hypot(p.x - est.x, p.z - est.z);
+        if (d < 2.6) { silbo.set(b, t); toca('bala', { de: p, est, g: 1.1, tono: .92 + azar() * .16 }); }
+      }
+      // la tormenta y la ciudad, a su aire
+      if (t > trueno) { trueno = t + 22 + azar() * 38; toca(azar() < .6 ? 'trueno1' : 'trueno2', { g: .7 + azar() * .4, pan: azar() * 1.2 - .6, tono: .85 + azar() * .25, eco: .35 }); }
+      if (t > sirena) { sirena = t + 45 + azar() * 60; toca('sirena', { g: .55, pan: azar() * 1.6 - .8, tono: .92 + azar() * .16, eco: .3 }); }
+    },
+    ajusta(a) { vol = a.volumen ?? vol; volMus = a.musica ?? volMus; ponVolumen(); },
+    volumen(v) { vol = v; ponVolumen(); },
+    silencio(b) { mudo = !!b; ponVolumen(); },
+    calidad(c) { calidad = c; if (A) lleva(N.salaG.gain, c === 'baja' ? 0 : .8); },
+    /* Para pruebas y ajustes. */
+    sucesos: () => Object.keys(S),
+    mira: () => ({ estado, calor, corriendo, lento, muerto, cubierto, voces: vivas.size, cancion: sonando?.nombre || '', capas: sonando?.v, contexto: A?.state })
+  };
+}
