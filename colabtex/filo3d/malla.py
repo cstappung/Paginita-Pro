@@ -19,7 +19,7 @@ class Panel:
 
 class Malla:
     def __init__(s, azar):
-        s.R = azar; s.rects = []; s.luces = []; s.fino = False; s.tinte = (1, 1, 1); s.dens = 1.
+        s.R = azar; s.rects = []; s.luces = []; s.fino = False; s.tinte = (1, 1, 1); s.dens = 1.; s.via = 0.
         s.g = {k: dict(p=[], n=[], t=[], uv=[], lu=[], c=[], k=[], i=[]) for k in GRUPOS}
     def rect(s, w, h, dens=1.): s.rects.append((w*dens*s.dens, h*dens*s.dens)); return len(s.rects)-1
     def quad(s, grupo, P, n, t, uv, lu, tinte, capa):
@@ -28,8 +28,7 @@ class Malla:
         G['uv'] += uv; G['lu'] += lu; G['c'] += [tinte]*4; G['k'] += [capa]*4; G['i'] += [i, i+1, i+2, i, i+2, i+3]
     def panel(s, o, u, v, w, h, mat, hoyos=(), dens=1., tinte=None, r=None, fino=None):
         """o esquina, u y v unitarios; la cara mira hacia u×v. hoyos: [(x0,y0,x1,y1)] que se dejan abiertos."""
-        P = Panel(o, u, v, w, h, s.rect(w, h, dens) if r is None else r); k = METROS[mat]; ou, ov = s.R.random(), s.R.random(); c = CAPAS.index(mat); tn = tinte or s.tinte
-        gr = 'fino' if (s.fino if fino is None else fino) else 'pbr'
+        gr = 'fino' if (s.fino if fino is None else fino) else 'pbr'; P = Panel(o, u, v, w, h, s.rect(w, h, dens*(.5 if gr == 'fino' else 1)) if r is None else r); k = METROS[mat]; ou, ov = s.R.random(), s.R.random(); c = CAPAS.index(mat); tn = tinte or s.tinte
         xs = sorted({0, w, *(min(w, max(0, q[j])) for q in hoyos for j in (0, 2))}); ys = sorted({0, h, *(min(h, max(0, q[j])) for q in hoyos for j in (1, 3))})
         for b0, b1 in zip(ys, ys[1:]):
             a = 0
@@ -63,7 +62,7 @@ class Malla:
     def tubo(s, p, q, r, mat, lados=8, dens=.7, tinte=None, r2=None, grupo=None, fino=None, tapas=False, arco=(0, 1)):
         """caño liso de p a q; `grupo='luz'` lo hace tubo de neón"""
         r2 = r if r2 is None else r2; d = resta(q, p); L = math.sqrt(sum(a*a for a in d)); d = uni(d); u = uni(cruz((0, 1, 0) if abs(d[1]) < .9 else (1, 0, 0), d)); w = cruz(d, u)
-        tn = tinte or s.tinte; gr = grupo or ('fino' if (s.fino if fino is None else fino) else 'pbr'); R = 0 if gr == 'luz' else s.rect(2*math.pi*max(r, r2), L, dens); k = METROS.get(mat, 1); c = CAPAS.index(mat) if mat in CAPAS else 0; per = 2*math.pi*max(r, r2)
+        tn = tinte or s.tinte; gr = grupo or ('fino' if (s.fino if fino is None else fino) else 'pbr'); R = 0 if gr == 'luz' else s.rect(2*math.pi*max(r, r2), L, dens*(.5 if gr == 'fino' else 1)); k = METROS.get(mat, 1); c = CAPAS.index(mat) if mat in CAPAS else 0; per = 2*math.pi*max(r, r2)
         for j in range(lados):
             A, B = [arco[0]+(arco[1]-arco[0])*e/lados for e in (j, j+1)]; f = lambda t: tuple(math.cos(6.2831853*t)*u[i]+math.sin(6.2831853*t)*w[i] for i in range(3)); nA, nB = f(A), f(B)
             m = lambda o, n, rr: tuple(o[i]+n[i]*rr for i in range(3))
@@ -90,7 +89,7 @@ class Malla:
             a = tuple(c)
     # --- cosas que brillan o que van pegadas
     def letra(s, P, x, y, w, h, cel, sale=.012, tinte=(1, 1, 1), capa=0):
-        """dibujo encendido del atlas de letreros sobre un panel. capa 1 y 2: flechas que corren hacia +u o −u (cel no importa)"""
+        """dibujo encendido del atlas de letreros sobre un panel. capa 1 y 2: flechas que corren hacia +u o −u (cel no importa); 3: lo negro no se dibuja"""
         L = [(x, y), (x+w, y), (x+w, y+h), (x, y+h)]; s.quad('luz', [P.p(a, b, sale) for a, b in L], P.n, P.u, [(cel[0], cel[1]), (cel[2], cel[1]), (cel[2], cel[3]), (cel[0], cel[3])], [(0, 0, 0)]*4, tinte, capa)
     def calco(s, P, x, y, w, h, cel, tinte=(1, 1, 1), sale=.004, giro=0, capa=0):
         c, q = math.cos(giro), math.sin(giro); L = [(-w/2, -h/2), (w/2, -h/2), (w/2, h/2), (-w/2, h/2)]; L = [(x+w/2+a*c-b*q, y+h/2+a*q+b*c) for a, b in L]

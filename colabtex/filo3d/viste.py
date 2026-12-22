@@ -14,7 +14,8 @@ COL = {'M': (1, .10, .42), 'C': (.08, .72, 1), 'A': (1, .52, .14), 'V': (.12, 1,
 DOMINA = 'MRCALMCA'                    # color de cada sector, en orden
 LARGO = 78                             # metros de ruta por sector
 # letreros de giro: (caja que lo lleva: un punto de su cara, cara, sentido)
-FLECHAS = {"techos1": [((4.2, 1.6, -154.1), "Z", 1), ((56.5, 5.4, -296.1), "Z", -1)]}
+FLECHAS = {"techos1": [((4.2, 1.6, -154.1), "Z", 1), ((56.5, 5.4, -296.1), "Z", -1)],
+           "techos2": [((5.5, 14.4, -228.1), "Z", -1), ((-60.1, 12.6, -220), "X", 1)]}
 CARAS = {'x': (-1, 0, 0), 'X': (1, 0, 0), 'z': (0, 0, -1), 'Z': (0, 0, 1)}
 
 def viste(T):
@@ -34,17 +35,17 @@ def viste(T):
             if y is not None: d += .25*abs(y-a[1]-(b[1]-a[1])*t)
             if d < o[0]: o = (d, s0+l*t, a[1]+(b[1]-a[1])*t)
         return o
-    NS = max(1, round(L/LARGO)); sector = lambda x, z: min(NS-1, int(cerca(x, z)[1]/L*NS)); MS = [Malla(random.Random(f"{T['id']}{k}")) for k in range(NS)]
-    torres, halos, vapor, fans = [], [], [], []
+    TREN = T.get('tren'); NS = max(1, round(L/LARGO)); sector = lambda x, z: min(NS-1, int(cerca(x, z)[1]/L*NS)); MS = [Malla(random.Random(f"{T['id']}{k}")) for k in range(NS)]
+    torres, halos, vapor, fans, climas = [], [], [], [], []
     def dentro(x, y, z, m=0., salvo=None): return any(c is not salvo and c['b'][0]-m < x < c['b'][3]+m and c['b'][1]-m < y < c['b'][4]+m and c['b'][2]-m < z < c['b'][5]+m for c in C)
     # ---- piezas que se repiten
-    def neon(M, p, q, k, pot=1., n=(0, 1, 0), r=.024):
-        M.tubo(p, q, r, (LET['blanco'][0]+.01, LET['blanco'][1]+.01), 6, grupo='luz', tinte=tuple(v*2.2 for v in COL[k])); e = [abs(p[i]-q[i]) for i in range(3)]; g = [(p[i]+q[i])/2+n[i]*.06 for i in range(3)]; ej = e.index(max(e)); M.luz(g, max(e), .05, n, 4.2*pot*max(e)/3, COL[k], ej)
+    def neon(M, p, q, k, pot=1., n=(0, 1, 0), r=.024, br=2.2):
+        M.tubo(p, q, r, (LET['blanco'][0]+.01, LET['blanco'][1]+.01), 6, grupo='luz', tinte=tuple(v*br for v in COL[k])); e = [abs(p[i]-q[i]) for i in range(3)]; g = [(p[i]+q[i])/2+n[i]*.06 for i in range(3)]; ej = e.index(max(e)); M.luz(g, max(e), .05, n, 4.2*pot*max(e)/3, COL[k], ej)
     def lampara(M, x, y, z, n, pot=13):  # aplique de muro que alumbra hacia abajo
         X, Z = x+n[0]*.28, z+n[2]*.28; M.tubo((x, y+.12, z), (X, y+.1, Z), .02, 'acero', 6, fino=True); w, d = (.22, .62) if n[0] else (.62, .22); M.caja(X, y, Z, w, .09, d, 'acero', dens=.6)
         P = M.panel((X-w/2+.02, y-.004, Z-d/2+.02), (1, 0, 0), (0, 0, 1), w-.04, d-.04, 'plancha', dens=.2, fino=True); M.letra(P, 0, 0, P.w, P.h, LET['blanco'], .004, (5.5, 4., 2.4)); M.luz((X, y-.05, Z), .6, .18, (0, -1, 0), pot, COL['S'], 2 if n[0] else 0); halos.append([X, y-.05, Z, *COL['S'], .8])
     def clima(M, P, a, b, s=1.):  # aire acondicionado colgado; (a,b) en el panel
-        w, h, d = .86*s, .58*s, .34*s; ti = R.choice([(1.25, 1.22, 1.12), (1., .98, .9), (1.3, 1.3, 1.28)]); n = P.n; ej = abs(n[0]) > .5
+        climas.append(P.p(a, b+.3, 0)); w, h, d = .86*s, .58*s, .34*s; ti = R.choice([(1.25, 1.22, 1.12), (1., .98, .9), (1.3, 1.3, 1.28)]); n = P.n; ej = abs(n[0]) > .5
         c = P.p(a, b, d/2+.05); M.caja(c[0], c[1], c[2], d if ej else w, h, w if ej else d, 'plancha', tinte=ti, dens=1.2, fino=True)
         F = P.p(a, b+h/2, d+.054); q = lambda u, v: tuple(F[i]+P.u[i]*u+P.v[i]*v for i in range(3)); M.disco(q(-w*.13, 0), n, h*.40, 'acero', 12, (.35, .35, .36), fino=True); M.disco(q(-w*.13, 0), tuple(v*1.0 for v in n), h*.10, 'plancha', 8, (.6, .6, .6), fino=True)
         for k in range(4): M.liston(P, a+w*.36, b+h*.18+h*.18*k, w*.18, .02, d+.05, d+.062, 'acero', 'u', .4, fino=True)
@@ -211,7 +212,7 @@ def viste(T):
     cruces = []   # dónde la ruta entra y sale de cada azotea
     for c in C:
         if c['p'] != 'piso': continue
-        b = c['b']; M = MS[sector(c['c'][0], c['c'][2])]; w, d = c['t'][0], c['t'][2]; y = b[4]; mat = R.choice(('techo', 'techo', 'loseta', 'techo')); W = M.panel((b[0], y, b[5]), (1, 0, 0), (0, 0, -1), w, d, mat, tinte=R.choice([(1, 1, 1), (.9, .95, 1), (1, .95, .88)])); c['P'] = W
+        b = c['b']; M = MS[sector(c['c'][0], c['c'][2])]; w, d = c['t'][0], c['t'][2]; y = b[4]; mat = R.choice(('techo', 'techo', 'loseta', 'techo')); tt = R.choice([(1, 1, 1), (.9, .95, 1), (1, .95, .88)]); c['agua'] = sum(o['p'] == 'piso' and .6 < o['b'][4]-y < 2 and o['b'][0] < b[3] and o['b'][3] > b[0] and (abs(o['b'][5]-b[2]) < .1 or abs(o['b'][2]-b[5]) < .1) for o in C) > 1; W = M.panel((b[0], y, b[5]), (1, 0, 0), (0, 0, -1), w, d, mat, tinte=(0, 0, 0) if c['agua'] else tt); c['P'] = W   # hondo entre dos azoteas: canaleta con agua
         for k in 'xXzZ':   # canto de la losa y remate de lata
             tap, _ = cubre(c, k, .3); P = cara(M, c, k, 'hormigon', (1, 1, 1)); l = P.w; lib = [(0, l)]
             for t in tap:
@@ -255,6 +256,7 @@ def viste(T):
     for c in pisos:
         b = c['b']; W = c['P']; M = MS[sector(c['c'][0], c['c'][2])]; A = W.w*W.h; ocup = [o['b'] for o in C if o is not c and o['b'][1] < b[4]+.2 and o['b'][4] > b[4]+.02]
         def cabeen(x, y, w, h): X0, Z1 = b[0]+x, b[5]-y; return 0 < x and x+w < W.w and 0 < y and y+h < W.h and not any(q[0] < X0+w and q[3] > X0 and q[2] < Z1 and q[5] > Z1-h for q in ocup)
+        if c.get('agua'): continue
         for n, (q, w, h) in (('mancha', (A/26, 3.2, 1.5)), ('grieta', (A/40, 2.4, .9)), ('tapa', (A/130, .8, .8)), ('rejilla', (A/90, 2., .3)), ('e', (A/170, 2.4, .77))):
             for _ in range(int(q+R.random())):
                 x, y = R.uniform(0, W.w-w), R.uniform(0, W.h-h)
@@ -263,6 +265,8 @@ def viste(T):
             if l < 7: continue
             t = .5; x, z = a[0]+(q[0]-a[0])*t, a[2]+(q[2]-a[2])*t
             if b[0]+1 < x < b[3]-1 and b[2]+1 < z < b[5]-1 and abs(b[4]-a[1]-(q[1]-a[1])*t) < .4 and cabeen(x-b[0]-.8, b[5]-z-.8, 1.6, 1.6): M.calco(W, x-b[0]-.8, b[5]-z-.42, 1.6, .85, CAL['flecha'], giro=math.atan2(-(q[2]-a[2]), q[0]-a[0]))
+    from types import SimpleNamespace; from malla import Panel; import tren
+    UT = SimpleNamespace(R=R, LET=LET, CAL=CAL, COL=COL, ESTILOS=ESTILOS, halos=halos, neon=neon, letv=letv, cara=cara, fachada=fachada, techoalto=techoalto, pan=lambda o, s: Panel(o, (0, 0, s), (0, 1, 0), 10., .9, 0) if s < 0 else Panel(o, (0, 0, -1), (0, 1, 0), 10., .9, 0))
     # ---- 2. edificios, muros para correr y cosas
     def guia_(M, P, l, y0, y1):
         """seña de «por aquí se corre»: dos tubos iguales y flechas que avanzan. Se reconoce por la forma, no solo por el color"""
@@ -271,6 +275,8 @@ def viste(T):
     for c in C:
         b, p = c['b'], c['p']; x, _, z = c['c']; w, h, d = c['t']; y = b[1]; s = sector(x, z); M = MS[s]
         if p == 'piso': continue
+        if p == 'vagon': tren.vagon(M, c, UT, sum(o['p'] == 'vagon' and o['i'] < c['i'] for o in C)); continue
+        if p == 'cabina': tren.cabina(M, c, UT); continue
         if p in ('fachada', 'pantalla') and max(w, d) > 3:
             corre = c['m'].get('muro'); mat, ti = R.choice(ESTILOS) if not corre else (('mosaico', R.choice([(.26, .42, .50), (.48, .26, .40)])) if p == 'fachada' else ('plancha', (.42, .43, .47)))
             for k in 'xXzZ':
@@ -307,8 +313,8 @@ def viste(T):
                 P = S[q]; a = .1; hb = min(.28, h*.35)
                 while a < P.w-2.3: M.calco(P, a, .02 if y-b[1] == 0 else 0, 2.3, hb, CAL['franja'], sale=.006); a += 2.35
             if h > 1:     # viga alta: se pasa por debajo
-                for q, dz in ((-1, -d/2-.03), (1, d/2+.03)): (neon(M, (x-l*.43, y+.05, z+dz), (x+l*.43, y+.05, z+dz), 'M', .8, (0, -1, 0)) if L_ else neon(M, (x+q*(w/2+.03), y+.05, z-l*.43), (x+q*(w/2+.03), y+.05, z+l*.43), 'M', .8, (0, -1, 0)))
-            else: (neon(M, (x-l*.45, y+h+.03, z), (x+l*.45, y+h+.03, z), 'A', .6) if L_ else neon(M, (x, y+h+.03, z-l*.45), (x, y+h+.03, z+l*.45), 'A', .6))
+                for q, dz in ((-1, -d/2-.03), (1, d/2+.03)): (neon(M, (x-l*.43, y+.05, z+dz), (x+l*.43, y+.05, z+dz), 'A' if TREN else 'M', .8, (0, -1, 0)) if L_ else neon(M, (x+q*(w/2+.03), y+.05, z-l*.43), (x+q*(w/2+.03), y+.05, z+l*.43), 'A' if TREN else 'M', .8, (0, -1, 0)))
+            else: (neon(M, (x-l*.45, y+h+.03, z), (x+l*.45, y+h+.03, z), 'C' if TREN else 'A', .6) if L_ else neon(M, (x, y+h+.03, z-l*.45), (x, y+h+.03, z+l*.45), 'C' if TREN else 'A', .6))
         elif p == 'estanque': estanque(M, x, y, z, min(w, d), h)
         elif p == 'clima': equipo(M, x, y, z, w, h, d)
         elif p == 'columna':
@@ -364,6 +370,9 @@ def viste(T):
             dd, c, k, pl, o = mejor; b = c['b']; hy = b[4]-py; pt = (pl, py, o) if k in 'xX' else (o, py, pl)
             if any(math.dist(pt, e) < 6 for e in puestas): continue
             from malla import Panel; aa = {'X': b[5]-o, 'x': o-b[2], 'Z': o-b[0], 'z': b[3]-o}[k]; P = Panel({'X': (b[3], b[1], b[5]), 'x': (b[0], b[1], b[2]), 'Z': (b[0], b[1], b[5]), 'z': (b[3], b[1], b[2])}[k], *{'X': ((0, 0, -1), (0, 1, 0)), 'x': ((0, 0, 1), (0, 1, 0)), 'Z': ((1, 0, 0), (0, 1, 0)), 'z': ((-1, 0, 0), (0, 1, 0))}[k], c['t'][2 if k in 'xX' else 0], c['t'][1], 0)
+            for corr in (0, 1.2, -1.2, 2.4, -2.4):   # que ningún aire acondicionado tape las letras
+                X_, _, Z0 = P.p(aa+corr, 0)
+                if 1 < aa+corr < P.w-1 and all(math.hypot(X_-e[0], Z0-e[2]) > .85 or not -.2 < e[1]-py < 6 for e in climas): aa += corr; break
             if hy > 5.2: letv(M, P, aa, py-b[1]+R.uniform(2.3, 2.8), eligeletra('v', s), min(R.uniform(3., 4.2), hy-2.7), 1.2)
             elif hy > 3.4: letv(M, P, aa, py-b[1]+2.2, eligeletra('v', s), hy-1.6+R.uniform(0, 1), 1.1)
             else: lampara(M, *P.p(aa, min(hy-.3, 2.6)+py-b[1], 0), P.n)
@@ -393,20 +402,22 @@ def viste(T):
             if f is not None: borde = (x, p[1]+up, z, f, g)
             g += .1
         return borde[:4] if borde and borde[4] > 1.7 else None
-    m = 9.; k = 0
-    while m < L-6:
+    saltos = [q for q in T.get('ruta') or [] if len(q) > 3 and q[3] in ('salta', 'impulso')]; m = 9.; k = 0
+    while m < L-6 and not TREN:   # sobre el tren todo lo de la ciudad pasa: no hay de dónde colgar
         a, q, s0, l = next(t for t in seg if t[2]+t[3] >= m); t = (m-s0)/max(l, .01); p = [a[i]+(q[i]-a[i])*t for i in range(3)]; v = uni((q[0]-a[0], 0, q[2]-a[2])); M = MS[sector(p[0], p[2])]; m += Z_.uniform(4.6, 6.4)
         if any(math.hypot(p[0]-f[0], p[2]-f[2]) < 5 for f in fans): continue
-        up = Z_.uniform(2.75, 3.15); A, Bb = [ancla(p, (v[2]*g, 0, -v[0]*g), up) for g in (1, -1)]
+        # donde se salta o se cae, más arriba y sin ropa: nada tapa el aterrizaje
+        vuelo = any(math.hypot(p[0]-r[0], p[2]-r[2]) < 11 for r in saltos); up = Z_.uniform(3.9, 4.4) if vuelo else Z_.uniform(2.8, 3.15); A, Bb = [ancla(p, (v[2]*g, 0, -v[0]*g), up) for g in (1, -1)]
         if not A or not Bb: continue
         for e in (A, Bb):
             if e[3] is not None: M.tubo((e[0], e[3], e[2]), (e[0], e[1]+.25, e[2]), .035, 'acero', 6); M.caja(e[0], e[3], e[2], .18, .03, .18, 'acero', 'xXzZY', .4)
         W = math.dist(A[:3], Bb[:3]); u = tuple((Bb[i]-A[i])/W for i in range(3)); en = lambda f, cae: (A[0]+u[0]*W*f, A[1]+u[1]*W*f-cae*4*f*(1-f), A[2]+u[2]*W*f); k += 1; tipo = (k+Z_.randrange(2)) % 5
+        if tipo == 0 and vuelo: tipo = 2
         if tipo == 0:      # cordel con ropa
             M.cable(A[:3], Bb[:3], .10, .007, 4); x = .5
             while x < W-1.:
                 w = Z_.uniform(.36, .7); h = Z_.uniform(.45, .85); c = en((x+w/2)/W, .10)
-                if h > c[1]-p[1]-2.0: h = max(.4, c[1]-p[1]-2.0)
+                h = min(h, max(.35, c[1]-p[1]-2.3))
                 if Z_.random() < .8: ropa.append([*c, u[0], u[2], w, h, *Z_.choice(TELAS), Z_.random()])
                 x += w+Z_.uniform(.08, .5)
         elif tipo == 1:    # guirnalda de ampolletas
@@ -463,7 +474,7 @@ def viste(T):
     from malla import Panel
     aa = next((c for c in C if c['p'] == 'portico'), None); zz = aa['b'][5]+.05 if aa else cz; ty = min((c['b'][4] for c in C if c['p'] == 'portico'), default=y+9.6)
     for yy in (ty-1.3, ty-.2): M.caja(cx, yy, zz-.3, me['x1']-me['x0']+.6, .16, .16, 'acero')
-    r = 2.1; P = Panel((cx-r, ty-1.6-2*r, zz), (1, 0, 0), (0, 1, 0), 2*r, 2*r, 0); M.letra(P, 0, 0, 2*r, 2*r, LET['aro'], 0, (1.5, 1.5, 1.5)); M.caja(cx, ty-1.65, zz-.1, .1, .5, .1, 'acero'); M.luz((cx, ty-1.6-r, zz+.2), 2*r, 2*r, (0, 0, 1), 60, COL['B']); halos.append([cx, ty-1.6-r, zz+.2, *COL['B'], 1.6])
+    r = 2.1; P = Panel((cx-r, ty-1.6-2*r, zz), (1, 0, 0), (0, 1, 0), 2*r, 2*r, 0); M.letra(P, 0, 0, 2*r, 2*r, LET['aro'], 0, (1.5, 1.5, 1.5), 3); M.caja(cx, ty-1.65, zz-.1, .1, .5, .1, 'acero'); M.luz((cx, ty-1.6-r, zz+.2), 2*r, 2*r, (0, 0, 1), 60, COL['B']); halos.append([cx, ty-1.6-r, zz+.2, *COL['B'], 1.6])
     # ---- 5. la ciudad alrededor: volúmenes detrás de los muros y torres
     for c in C:
         if c['p'] not in ('fachada', 'pantalla') or max(c['t'][0], c['t'][2]) < 6: continue
@@ -478,7 +489,7 @@ def viste(T):
         Z = math.floor((min(zs)-330)/G)
         while Z*G < max(zs)+330:
             x, z = X*G+R.uniform(-4, 4), Z*G+R.uniform(-4, 4); Z += 1; dd, _, yr = cerca(x, z)
-            if dd < 23 or dd > 330 or R.random() < (.12 if dd < 90 else .30 if dd < 180 else .5): continue
+            if dd < (62 if TREN else 23) or dd > 330 or R.random() < (.12 if dd < 90 else .30 if dd < 180 else .5): continue
             w, d = R.uniform(12, 20), R.uniform(12, 20)
             if any(q['b'][0] < x+w/2+2.5 and q['b'][3] > x-w/2-2.5 and q['b'][2] < z+d/2+2.5 and q['b'][5] > z-d/2-2.5 for q in C): continue
             ang = abs(math.degrees(math.atan2((x-mx)*dv[2]-(z-mz)*dv[0], (x-mx)*dv[0]+(z-mz)*dv[2])))   # abre la vista hacia La Corona
@@ -490,11 +501,12 @@ def viste(T):
     # letreros grandes en las torres cercanas (van con el dibujo del último sector que las ve)
     for t in torres:
         x, up, z, w, h, d = t[:6]; dd, _, yr = cerca(x, z)
-        if 24 < dd < 130 and up > yr+4 and R.random() < .42:
+        if not TREN and 24 < dd < 130 and up > yr+4 and R.random() < .42:
             nx, nz, _ = nearest(seg, x, z); k = ('X' if nx > x else 'x') if abs(nx-x)*d > abs(nz-z)*w else ('Z' if nz > z else 'z'); U = {'Z': (1, 0, 0), 'z': (-1, 0, 0), 'X': (0, 0, -1), 'x': (0, 0, 1)}[k]; n = CARAS[k]; l = d if k in 'xX' else w; M = MS[sector(x, z)]; o = (x+n[0]*(w/2+.35)-U[0]*l/2, 0, z+n[2]*(d/2+.35)-U[2]*l/2); P = Panel(o, U, (0, 1, 0), l, up, 0); q = R.random()
             if q < .5: kk = R.choice([e for e in LET if e[0] == 'v']); hh = min(up-yr+8, R.uniform(8, 15)); ww = hh*.23; M.letra(P, R.choice((.6, l-ww-.6)), up-hh-R.uniform(.5, 3), ww, hh, LET[kk], 0, (1.4, 1.4, 1.4))
             elif q < .75: kk = R.choice([e for e in LET if e[0] == 'h']); ww = l*.86; M.letra(P, l*.07, up-ww*.235-1, ww, ww*.235, LET[kk], 0, (1.4, 1.4, 1.4))
             else: kk = R.choice('BC'); as_ = 2.96 if kk == 'B' else 2.155; ww = l*.92; M.letra(P, l*.04, up-ww/as_-R.uniform(1, 6), ww, ww/as_, LET[kk], 0, (1.2, 1.2, 1.2))
+    if TREN: n = len(halos); V_ = Malla(random.Random(T['id']+'via')); V_.via = tren.LARGO; tren.via(V_, UT, TREN['vias']); del halos[n:]; MS.append(V_)   # sus halos no pueden quedar quietos
     return dict(mallas=MS, torres=torres, halos=halos, vapor=vapor, fans=fans, ropa=ropa, chorros=chorros, palomas=palomas, corona=corona, largo=L, ruta=ruta, cajas=C)
 
 def nearest(seg, x, z):

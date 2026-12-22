@@ -8,7 +8,9 @@ navegador: su resultado queda en `juegos/club/filo/tex/` y `niveles/`.
 | `texturas.py <fotos> <tex>` | materiales desde fotos CC0 (ver `tex/ORIGEN.md`) |
 | `letreros.py <letras> <tex>` | letreros, calcos y `celdas.json` |
 | `fondo.py <tex> 4096 24` | el horizonte `pano.webp` |
+| `cuartos.py <tex> [muestras]` | las 16 piezas con gente que se ven tras las ventanas, `cuartos.webp` |
 | `hornea.py <nivel.json> <niveles> [lado] [muestras] [sectores]` | viste el nivel (`viste.py`), calcula la luz y deja `<id>.bin`, `<id>.json`, `<id>-k.webp` (luz) y `<id>-kd.webp` (de dónde viene) |
+| `chico.py ../../juegos/club/filo` | **al final siempre**: copia todo a mitad de tamaño en `tex/m/` y `niveles/m/`, que es lo que baja la calidad «baja» |
 
 Preparar una vez: `python -m venv v && v/bin/pip install bpy opencv-python-headless numpy pillow`.
 El nivel se pasa a JSON con:
@@ -22,3 +24,13 @@ El nivel se pasa a JSON con:
   ciudad. Quitar o agregar un adorno corre el azar de los que siguen.
 - El orden de `CAPAS` en `texturas.py` es el número de capa que lee `materiales.js`.
 - `FLECHAS` en `viste.py` son las flechas grandes de los giros, por nivel.
+- Colores de `capa` en el grupo `luz` (`viste.py`): 0 fijo, 1 y 2 flechas que
+  corren, 3 descarta lo negro. Un piso con tinte (0,0,0) es canal de agua.
+- `tren.py` viste los niveles con `trazado.tren`: los vagones son sectores
+  comunes y la vía con sus edificios es un tramo de 80 m (`via`) que `mundo.js`
+  repite y corre a `tren.v`. Lo que está en la vía no puede dar luz a los
+  vagones calculados; los postes que pasan se iluminan en vivo (`uFarol`).
+- `muestras 0` rehace la malla y no toca la luz: sirve para mirar un nivel antes
+  de calcularlo.
+- Peso: un nivel completo (tex + niveles) tiene que caber en 8 MB. Las normales
+  van en calidad 40; más arriba no se nota y pesa el doble.

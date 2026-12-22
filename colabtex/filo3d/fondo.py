@@ -2,8 +2,7 @@
 # panorama. Lo cercano y La Corona son geometría de verdad (viste.py y mundo.js),
 # por eso aquí no están: si no, se verían dos veces.
 #   python fondo.py ../../juegos/club/filo/tex 4096 24
-import os; os.environ['OPENCV_IO_ENABLE_OPENEXR']='1'
-import bpy,sys,math,random,numpy as np,time,mathutils,json,tempfile
+import bpy,os,sys,math,random,numpy as np,time,mathutils,json,tempfile
 AQUI=os.path.dirname(os.path.abspath(__file__)); TEX=os.path.abspath(sys.argv[1]); W=int(sys.argv[2]); SPP=int(sys.argv[3]); random.seed(5); V=mathutils.Vector
 bpy.ops.wm.read_factory_settings(use_empty=True); S=bpy.context.scene; S.render.engine='CYCLES'; S.cycles.samples=SPP; S.cycles.max_bounces=3; S.cycles.use_denoising=True
 SUELO=-170; CEL=json.load(open(AQUI+'/celdas.json'))['letrero']; IMG=bpy.data.images.load(TEX+'/letrero.webp')
@@ -149,5 +148,5 @@ S.render.image_settings.file_format='OPEN_EXR'; S.render.image_settings.color_de
 print('caras',len(ff),len(tf)); t=time.time(); bpy.ops.render.render(write_still=True); print('panorama',time.time()-t)
 # se guarda como raíz cúbica de luz/8: con 8 bits alcanza para la noche y los letreros
 import cv2
-a=cv2.imread(S.render.filepath,cv2.IMREAD_UNCHANGED)[...,:3]; e=np.clip(a/8,0,1)**(1/3)
+i=bpy.data.images.load(S.render.filepath); a=np.empty(i.size[0]*i.size[1]*4,np.float32); i.pixels.foreach_get(a); a=a.reshape(i.size[1],i.size[0],4)[::-1,:,2::-1]; e=np.clip(a/8,0,1)**(1/3)
 cv2.imwrite(TEX+'/pano.webp',(e*255+.5).astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,82]); print(os.path.getsize(TEX+'/pano.webp')/1e6,'MB')

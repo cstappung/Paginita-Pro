@@ -21,13 +21,14 @@ export function crea(ctx) {
   const baja = mat(`uniform sampler2D t;uniform vec2 k;uniform float p;vec3 a(vec2 d){vec3 c=min(texture(t,u+d*k).rgb,vec3(24.));if(p>.5){float m=max(c.r,max(c.g,c.b));c*=smoothstep(.55,2.2,m)/(1.+m*.06);}return c;}
    void main(){vec3 c=a(vec2(0.))*4.+a(vec2(-1.))+a(vec2(1.))+a(vec2(1.,-1.))+a(vec2(-1.,1.));o=vec4(c/8.,1.);}`, { t: f(null), k: f(new THREE.Vector2()), p: f(0) });
   const sube = mat(`uniform sampler2D t;uniform vec2 k;uniform float p;void main(){vec3 c=texture(t,u+vec2(-2.,0.)*k).rgb+texture(t,u+vec2(2.,0.)*k).rgb+texture(t,u+vec2(0.,2.)*k).rgb+texture(t,u+vec2(0.,-2.)*k).rgb+2.*(texture(t,u+k).rgb+texture(t,u-k).rgb+texture(t,u+vec2(k.x,-k.y)).rgb+texture(t,u+vec2(-k.x,k.y)).rgb);o=vec4(c/12.*p,1.);}`, { t: f(null), k: f(new THREE.Vector2()), p: f(1) }, { transparent: true, blending: THREE.AdditiveBlending });
-  const fin = mat(`uniform sampler2D t,z,b;uniform mat4 iv,pv;uniform float mb,uT,vel,len,mu,gr;uniform vec2 px;
+  const fin = mat(`uniform sampler2D t,z,b;uniform mat4 iv,pv;uniform float tope,mb,uT,vel,len,mu,gr;uniform vec2 px;
    float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031+uT*.37);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}${COLOR}
    void main(){vec2 c=u-.5;vec3 s=vec3(0.);
    #if ESTELA > 0
     // cuánto se movió en pantalla lo que hay en este punto desde el cuadro anterior; las manos no dejan estela
-    float d=texture(z,u).r;vec4 w=iv*vec4(vec3(u,d)*2.-1.,1.);w/=w.w;vec4 q=pv*w;vec2 v=(u-(q.xy/q.w*.5+.5))*mb;float ld=.045/(1.00005-d);if(ld<1.1)v=vec2(0.);float m=length(v);if(m>.04)v*=.04/m;v+=c*vel*.045*smoothstep(.22,.7,length(c))*step(1.1,ld);
-    float j=h(gl_FragCoord.xy)-.5;for(int i=0;i<ESTELA;i++){vec2 p=u+v*((float(i)+j)/float(ESTELA-1)-.5);s+=vec3(texture(t,p+c*len*.012).r,texture(t,p).g,texture(t,p-c*len*.012).b);}s/=float(ESTELA);
+    float d=texture(z,u).r;vec4 w=iv*vec4(vec3(u,d)*2.-1.,1.);w/=w.w;vec4 q=pv*w;vec2 v=(u-(q.xy/q.w*.5+.5))*mb;float ld=.045/(1.00005-d);if(ld<1.1)v=vec2(0.);float m=length(v);if(m>tope)v*=tope/m;v+=c*vel*.045*smoothstep(.22,.7,length(c))*step(1.1,ld);
+    float j=h(gl_FragCoord.xy)-.5;float pe=0.;for(int i=0;i<ESTELA;i++){vec2 p=u+v*((float(i)+j)/float(ESTELA-1)-.5);vec3 k=vec3(texture(t,p+c*len*.012).r,texture(t,p).g,texture(t,p-c*len*.012).b);float w=1./(1.+max(k.r,max(k.g,k.b)));s+=k*w;pe+=w;} // lo muy brillante pesa menos: si no, un tubo deja puntitos
+    s/=pe;
    #else
     // sin suavizado de bordes propio: se cruzan cuatro vecinos donde hay contraste
     s=texture(t,u).rgb;vec3 a=texture(t,u+px*vec2(.6,.6)).rgb,e=texture(t,u-px*vec2(.6,.6)).rgb,k=texture(t,u+px*vec2(.6,-.6)).rgb,l=texture(t,u-px*vec2(.6,-.6)).rgb;vec3 r=(a+e+k+l)*.25;vec3 df=abs(s-r)/(s+r+.05);s=mix(s,min(r,vec3(6.)),clamp(max(df.r,max(df.g,df.b))*2.2,0.,.8));
@@ -35,7 +36,7 @@ export function crea(ctx) {
     s+=texture(b,u).rgb*.105;
     s*=1.75;s=mix(s,vec3(dot(s,vec3(.3,.6,.1)))*vec3(.7,.95,1.35),len*.45);s=agx(s);
     s*=1.-dot(c,c)*(.62+len*.7);s=mix(s,vec3(.9,.05,.02)*s.r*1.6,mu*.7);s+=(h(gl_FragCoord.xy+91.)-.5)*gr;o=vec4(s,1.);}`,
-  { t: f(null), z: f(null), b: f(null), iv: f(new THREE.Matrix4()), pv: f(new THREE.Matrix4()), mb: f(1), uT: f(0), vel: f(0), len: f(0), mu: f(0), gr: f(.026), px: f(new THREE.Vector2()) }, { defines: { ESTELA: N.estela } });
+  { t: f(null), z: f(null), b: f(null), iv: f(new THREE.Matrix4()), pv: f(new THREE.Matrix4()), tope: f(.026), mb: f(1), uT: f(0), vel: f(0), len: f(0), mu: f(0), gr: f(.026), px: f(new THREE.Vector2()) }, { defines: { ESTELA: N.estela } });
 
   const tira = () => { RT?.depthTexture?.dispose(); RT?.dispose(); REF?.dispose(); for (const b of B) b.dispose(); RT = REF = null; B = []; };
   function mide() {
@@ -63,13 +64,13 @@ export function crea(ctx) {
   /* La espada y las manos cuelgan de la cámara: no van en el reflejo. */
   const ocultos = []; function mano(si) { if (!si) { ocultos.length = 0; for (const h of cam.children) if (h.visible) { ocultos.push(h); h.visible = false; } } else for (const h of ocultos) h.visible = true; }
 
-  const PV = new THREE.Matrix4(), PA = new THREE.Matrix4(); let ant = false, tA = 0, muere = 0;
+  const PV = new THREE.Matrix4(), PA = new THREE.Matrix4(); const mira = new THREE.Vector3(), miraA = new THREE.Vector3(); let ant = false, dt = .016, muere = 0;
   const pasa = (m, a) => { q.material = m; R.setRenderTarget(a); R.render(FS, FC); };
   return {
-    mide, calidad() {}, reinicia() { ant = false; },
+    mide, calidad() {}, cuadro(e, d) { dt = Math.min(.1, Math.max(.004, d)); }, reinicia() { ant = false; },
     evento(ev) { if (ev[0] === 'revive') ant = false; },
     pinta(e) {
-      if (!RT) mide(); const n = performance.now(), dt = Math.min(.1, Math.max(.004, (n - tA) / 1000)); tA = n; const ac = R.autoClear; R.autoClear = false;
+      if (!RT) mide(); const ac = R.autoClear; R.autoClear = false;
       cam.updateMatrixWorld(); if (REF && mun.piso) espejo(); else if (U) U.uRef.value = 0;
       R.setRenderTarget(RT); R.setClearColor(NEGRO, 1); R.clear(); R.render(escena, cam);
       // resplandor
@@ -79,7 +80,11 @@ export function crea(ctx) {
       PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); u.iv.value.copy(PV).invert(); u.pv.value.copy(ant ? PA : PV); PA.copy(PV); ant = true;
       u.t.value = RT.texture; u.z.value = RT.depthTexture; u.b.value = B[0].texture; u.mb.value = Math.min(1, .0075 / dt) * quieto; u.uT.value = (u.uT.value + dt) % 97;
       u.vel.value = (Math.min(1, Math.max(0, v - 11) / 14) + (e.dash > 0 ? .5 : 0)) * quieto; u.len.value += ((e.lento ? 1 : 0) - u.len.value) * k; muere = e.muerto ? 1 : muere * Math.exp(-dt * 14); u.mu.value = muere;
-      pasa(fin, null); R.autoClear = ac;
+      // al girar la vista la estela se acorta: con ella entera se pierde a los enemigos
+      cam.getWorldDirection(mira); const giro = Math.acos(Math.min(1, mira.dot(miraA))) / dt; miraA.copy(mira); u.tope.value += ((giro > .8 ? .010 : .024) - u.tope.value) * Math.min(1, dt * 30);
+      pasa(fin, null);
+      if (mun.lluvia) { mun.lluvia.children[0].material.uniforms.tZ.value = RT.depthTexture; R.render(mun.lluvia, cam); }
+      R.autoClear = ac;
     },
     suelta() { tira(); g.dispose(); for (const m of [baja, sube, fin]) m.dispose(); },
     partes: { fin, RT: () => RT, REF: () => REF },

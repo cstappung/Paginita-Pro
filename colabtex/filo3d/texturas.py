@@ -38,7 +38,7 @@ if __name__ == '__main__':
         b = cv2.resize(a, (N//k, N//k), interpolation=cv2.INTER_AREA); return np.tile(b, (k, k)+(1,)*(a.ndim-2))
     gris = lambda c, q=1.: mez(c, np.repeat(lum(c)[..., None], 3, 2), np.full((N, N), q, np.float32))
     peso = 0
-    def guarda(n, c, nm, r, cav, t=768, q=76, qn=64):
+    def guarda(n, c, nm, r, cav, t=768, q=74, qn=40):
         global peso
         im = (np.clip(c, 0, 1)*255).astype(np.uint8)[:, :, ::-1]
         g8 = lambda a: (np.clip(a, 0, 1)*255).astype(np.uint8)
@@ -99,4 +99,4 @@ if __name__ == '__main__':
     for _ in range(1500): x, y, q = rng.random()*N, rng.random()*N, rng.uniform(2, 7); cv2.circle(got, (int(x), int(y)), int(q), float(q/7), -1, cv2.LINE_AA)
     e = lambda a: np.clip(a*.2+.5, 0, 1); at = [e(ruido(2., 1, 120)), e(ruido(1.7, 1, 260, ax=7)), e(ch), cv2.GaussianBlur(got, (0, 0), 1.6)]
     at = [cv2.resize((a*255).astype(np.uint8), (512, 512), interpolation=cv2.INTER_AREA) for a in at]
-    cv2.imwrite(f'{SAL}/ruido.webp', np.vstack([np.hstack(at[:2]), np.hstack(at[2:])]), [cv2.IMWRITE_WEBP_QUALITY, 86]); print('total', peso/1e6, 'MB')
+    cv2.imwrite(f'{SAL}/ruido.webp', np.vstack([np.hstack(at[:2]), np.hstack(at[2:])]), [cv2.IMWRITE_WEBP_QUALITY, 68]); print('total', peso/1e6, 'MB')
