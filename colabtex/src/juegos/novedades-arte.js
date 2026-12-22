@@ -917,6 +917,61 @@ function typerace() {
     <g class="ep-tr-a" style="--ida:44px;--t:2.9s">${teclaAuto(1042, y + 110, 1.6, { ...AUTOS.esc, k: 4, llama: true, corona: "1" })}</g>`);
 }
 
+/* ---------- Pro Kingdoms · Mareas Profundas: el corte del mar ----------
+   Arriba el barco, la isla y la Tortuga Errante al atardecer; abajo el buzo
+   con su manguera, el pecio, el cofre y, al fondo, el Rey Ahogado. */
+function prokingdoms() {
+  const u = ++cuenta, az = azar(29);
+  let burbujas = "", rayos = "", algas = "", brillos = "";
+  for (let i = 0; i < 18; i++) burbujas += `<circle class="ep-sube" cx="${r1(620 + az() * 560)}" cy="${r1(290 + az() * 120)}" r="${r1(1.5 + az() * 4)}" fill="none" stroke="#bdf3ff" stroke-opacity=".8" stroke-width="1.5" style="animation-delay:${r1(-az() * 4.5)}s"/>`;
+  [640, 760, 930, 1090].forEach((x, i) => { rayos += `<polygon points="${x},176 ${x + 34},176 ${x - 40 + i * 6},420 ${x - 120 + i * 6},420" fill="#c8f6ff" opacity=".09"/>`; });
+  for (let i = 0; i < 15; i++) {
+    const x = r1(590 + i * 42 + az() * 16), h = r1(22 + az() * 42);
+    algas += `<g class="ep-trepa" style="transform-origin:${x}px 420px;animation-delay:${r1(-az() * 2)}s"><path d="M${x} 424 q-9 -${r1(h / 2)} 1 -${r1(h * 0.75)} t2 -${r1(h / 2)}" stroke="${i % 3 ? "#1d7a68" : "#c2487a"}" stroke-width="6" fill="none" stroke-linecap="round"/></g>`;
+  }
+  for (let i = 0; i < 7; i++) brillos += `<circle class="ep-titila" cx="${r1(744 + az() * 70)}" cy="${r1(372 + az() * 24)}" r="${r1(1.5 + az() * 2)}" fill="#fff3b0" style="animation-delay:${r1(-az() * 3)}s"/>`;
+  const pez = (x, y, c, e) => `<g transform="translate(${x} ${y}) scale(${e})"><g class="ep-ola"><path d="M0 0 C8 -9 24 -9 32 0 C24 9 8 9 0 0Z M2 0 L-11 -8 L-8 0 L-11 8Z" fill="${c}"/><circle cx="25" cy="-2" r="2" fill="#0b2233"/></g></g>`;
+  const palmera = (x, y, e) => `<g transform="translate(${x} ${y}) scale(${e})"><path d="M0 0 q5 -26 -2 -50" stroke="#6b4426" stroke-width="6" fill="none"/><path d="M-2 -50 q-22 -14 -36 4 q20 -8 36 -4 q-10 -22 -30 -20 q20 2 30 20 q8 -24 30 -20 q-22 4 -30 20 q22 -12 36 6 q-18 -10 -36 -6Z" fill="#2f9a58"/></g>`;
+  const casita = (x, y, c) => `<g transform="translate(${x} ${y})"><path d="M-11 0 V-13 H11 V0Z" fill="#f3dfb4"/><path d="M-15 -12 L0 -25 L15 -12Z" fill="${c}"/><rect x="-3" y="-9" width="6" height="9" fill="#6b4426"/></g>`;
+  return SVG(`<defs>
+    <linearGradient id="pkc${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2f6b"/><stop offset=".55" stop-color="#e2718a"/><stop offset="1" stop-color="#ffd08a"/></linearGradient>
+    <linearGradient id="pkm${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a9bb0"/><stop offset=".45" stop-color="#125a7c"/><stop offset="1" stop-color="#061a33"/></linearGradient>
+    <radialGradient id="pks${u}"><stop offset="0" stop-color="#fff6d0"/><stop offset=".35" stop-color="#ffe0a0" stop-opacity=".8"/><stop offset="1" stop-color="#ffd08a" stop-opacity="0"/></radialGradient>
+    <radialGradient id="pkr${u}"><stop offset="0" stop-color="#57ffd8" stop-opacity=".55"/><stop offset="1" stop-color="#57ffd8" stop-opacity="0"/></radialGradient>
+    <linearGradient id="pko${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0a0"/><stop offset="1" stop-color="#d8921c"/></linearGradient>
+  </defs>
+  <rect width="1200" height="180" fill="url(#pkc${u})"/>
+  ${estrellas(az, 22, 0, 1200, 0, 60)}
+  <circle cx="905" cy="150" r="150" fill="url(#pks${u})"/><circle cx="905" cy="156" r="36" fill="#fff3cc"/>
+  <g class="ep-nube" fill="#ffe6d8" opacity=".5"><ellipse cx="700" cy="52" rx="60" ry="9"/><ellipse cx="740" cy="44" rx="34" ry="9"/></g>
+  <g class="ep-nube b" fill="#ffe6d8" opacity=".4"><ellipse cx="1080" cy="40" rx="66" ry="8"/></g>
+  <path d="M1010 180 C1030 150 1080 142 1112 148 C1160 152 1190 164 1200 180Z" fill="#e9cf8e"/><path d="M1034 164 C1060 142 1120 138 1160 160Z" fill="#5da24a"/>
+  ${palmera(1058, 158, 0.9)}${palmera(1150, 160, 1.05)}${casita(1100, 152, "#c8503c")}
+  <g transform="translate(615 178)"><g class="ep-flota" style="animation-duration:4.4s"><path d="M-52 4 C-52 -38 48 -44 56 4Z" fill="#7a5a34"/><path d="M-40 -14 C-20 -40 30 -42 44 -14Z" fill="#6cb04c"/><path d="M54 -2 q24 -18 30 0 q-6 14 -30 10Z" fill="#7cae6a"/><circle cx="74" cy="-3" r="2.5" fill="#12241a"/>${casita(-14, -26, "#c8503c")}${casita(16, -28, "#d88a3c")}</g></g>
+  <rect y="172" width="1200" height="248" fill="url(#pkm${u})"/>
+  ${rayos}
+  <g class="ep-ola"><path d="M-40 176 ${Array.from({ length: 32 }, () => "q10 -9 20 0 t20 0").join(" ")} V190 H-40Z" fill="#7fe0e6" opacity=".55"/></g>
+  <g transform="translate(850 176)"><g class="ep-flota" style="animation-duration:3.4s">
+    <path d="M-86 -22 H74 L98 -34 L78 8 C70 22 -62 22 -72 6Z" fill="#6b3f22"/><path d="M-86 -22 H74 L78 -14 H-84Z" fill="#a8713c"/><path d="M-86 -22 V-44 H-48 V-22Z" fill="#8a5730"/>
+    ${[-54, -24, 6, 36].map(x => `<rect x="${x}" y="-7" width="11" height="8" fill="#22120a"/>`).join("")}
+    <path d="M-40 -22 V-124 M20 -22 V-142" stroke="#4a2c18" stroke-width="6"/>
+    <path d="M-70 -108 Q-22 -98 -12 -108 Q-4 -72 -16 -44 Q-44 -54 -72 -44 Q-60 -78 -70 -108Z" fill="#fff4dc"/><path d="M-10 -126 Q40 -114 52 -126 Q62 -82 48 -42 Q20 -54 -12 -42 Q0 -84 -10 -126Z" fill="#fffaf0"/>
+    <path d="M20 -142 h34 l-8 7 l8 7 h-34Z" fill="#3a7ae0"/><path d="M10 -96 l5 9 l7 -12 l7 12 l5 -9 v20 h-24Z" fill="#e8b84a"/>
+  </g></g>
+  <path d="M905 196 C912 240 880 246 884 268" stroke="#d8c090" stroke-width="3" fill="none"/>
+  <g transform="translate(884 290)"><g class="ep-flota" style="animation-duration:3s"><ellipse cy="0" rx="19" ry="19" fill="url(#pko${u})"/><circle cy="1" r="11" fill="#17384a"/><path d="M-6 -4 q4 -5 9 -3" stroke="#a8ecff" stroke-width="3" fill="none"/><path d="M-20 18 H20 L15 50 H-15Z" fill="#a87a48"/><path d="M-19 24 l-16 17 M19 24 l18 8" stroke="#a87a48" stroke-width="9" stroke-linecap="round"/><path d="M-9 50 v19 M9 50 v17" stroke="#7d5832" stroke-width="10" stroke-linecap="round"/><circle cx="38" cy="33" r="11" fill="#fff2b0" opacity=".9"/><circle class="ep-halo" cx="38" cy="33" r="25" fill="#fff2b0" opacity=".28"/></g></g>
+  <ellipse cx="1085" cy="318" rx="130" ry="105" fill="url(#pkr${u})"/>
+  <g transform="translate(1085 318)"><path d="M-74 80 C-74 18 -40 0 0 0 C40 0 74 18 74 80Z" fill="#12475a"/><path d="M-34 -4 C-36 -48 36 -48 34 -4 C30 26 14 46 0 52 C-14 46 -30 26 -34 -4Z" fill="#5fa794"/><path d="M-30 8 q30 16 60 0 q0 40 -30 56 q-30 -16 -30 -56Z" fill="#2c6f4a"/>
+    <path d="M-38 -34 L-42 -72 L-20 -54 L0 -80 L20 -54 L42 -72 L38 -34Z" fill="url(#pko${u})"/><circle cy="-46" r="5" fill="#e0405a"/>
+    <g class="ep-parpadea"><ellipse cx="-13" cy="-12" rx="7" ry="5" fill="#eaff8a"/><ellipse cx="13" cy="-12" rx="7" ry="5" fill="#eaff8a"/></g>
+    <path d="M88 84 V-52 M70 -52 V-26 H106 V-52" stroke="#e8b84a" stroke-width="6" fill="none" stroke-linecap="round"/></g>
+  <path d="M560 420 V404 Q640 382 760 398 T960 402 T1200 396 V420Z" fill="#2c4a4c"/>
+  <g transform="translate(668 392) rotate(-9)"><path d="M-74 -28 L62 -20 L44 14 H-56Z" fill="#4a3526"/><path d="M-60 -26 V10 M-34 -25 V12 M-6 -23 V13 M22 -22 V13" stroke="#2c1e14" stroke-width="4"/><path d="M-14 -24 L-22 -84 M-40 -66 L4 -60" stroke="#4a3526" stroke-width="6"/><path d="M-38 -64 L2 -58 L-6 -36 Q-20 -46 -32 -38Z" fill="#b8c8b8" opacity=".55"/></g>
+  <g transform="translate(780 398)"><rect x="-27" y="-20" width="54" height="24" rx="3" fill="#7a4a24"/><path d="M-27 -22 Q0 -56 27 -22Z" fill="#96602f"/><path d="M-22 -20 Q0 -36 22 -20Z" fill="#ffd84a"/><rect x="-5" y="-18" width="10" height="11" fill="#e8b84a"/></g>
+  ${pez(960, 246, "#ffb04a", 0.9)}${pez(690, 266, "#ff7a8a", 0.8)}${pez(770, 322, "#8ad8ff", 0.65)}${pez(1130, 226, "#ffe06a", 0.7)}
+  ${algas}${brillos}${burbujas}`);
+}
+
 /* ---------- Tetris Club a tu medida: los bloques de la pantalla, sueltos,
    con las esquinas del editor y un cursor que se lleva uno ---------- */
 function tetris() {
@@ -940,7 +995,7 @@ function tetris() {
       <path d="M1112 268l0 34 8-8 7 15 7-3-7-15 12-1z" fill="#fff" stroke="#06121a" stroke-width="2"/></g>`);
 }
 
-const ESCENAS = { typerace, electro, tetris, anio, lienzo, garabato, topo, basta, futbol, boxhead, memazo, prodefender, hero, mascotas, protiles, haxball, tulones, trigon, prodrop, fanal };
+const ESCENAS = { prokingdoms, typerace, electro, tetris, anio, lienzo, garabato, topo, basta, futbol, boxhead, memazo, prodefender, hero, mascotas, protiles, haxball, tulones, trigon, prodrop, fanal };
 
 /* La escena de una novedad, o "" si no tiene una propia (el banner pinta
    entonces un fondo del color del juego). */

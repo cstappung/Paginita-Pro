@@ -207,6 +207,9 @@ This file keeps only the rules and traps, in a few lines under their topic. A de
 - **Villagers never cross water:** drop points, targets, shops and the rebalancer filter by island.
 - **The server's inbox is the land's:** at sea it waits in `S.otro.buzon` (`net.js`, pk-98). Never `G.give` a server reward at sea.
 - `D.ENEMY` and `D.ARMY` are replaced at sea but heroes travel: name enemies with `D.nombreEnemigo`, passives with `H.gobierno`.
+- **Mareas Profundas (`pk-102`)**: carta náutica, places, dens, diving, colony ranks, trade routes, Almirantazgo. Tables `datos-oceano.js`,
+  logic `oceano.js` (`S.oce`), windows `ui/oceano.js`, drawings `sprites-oceano.js`. **New islands go last in `D.ISLAS_LEJOS`** (own rng), and an
+  island building id must not exist on land: both files load in both worlds.
 - The server never sees the sea map; a sea sync carries no snapshot, market or pase stats.
 
 ## More detail: `CLAUDE-DETALLE.md` (not auto-loaded)
@@ -228,4 +231,5 @@ These parts were moved to `CLAUDE-DETALLE.md` next to this file to keep the cont
 - Coral colonists sent home by the rescue (`pk-96`, owner's report: «bug con los…
 - Sea nodes and the mine bar (`pk-97`, owner's report: «los corales y las palmer…
 - Players' reports, Dec 21 (`pk-98`): heroes at sea, land inbox, Casa de comercio, Mariscal's mix (its toll of the Calzada was withdrawn in `pk-99`: do not bring it back)
+- Mareas Profundas (`pk-102`): what each mechanic does, its numbers and its traps
 - Other realms as their owner sees them (`pk-101`)
