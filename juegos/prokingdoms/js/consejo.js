@@ -113,16 +113,20 @@
         // pk-61 (sugerencia de un jugador): un ejército repartido. Antes era siempre la tropa de más poder, y desde la
         // Era V eso es la catapulta (60): «solo contrata catapultas por montones». Ahora cada tipo disponible tiene su
         // parte (la catapulta, un décimo; el miliciano solo si no hay otra) y se recluta el que más le falta.
+        // pk-98 (sugerencia de un jugador): si elegiste tu mezcla, cada tropa llega hasta su parte de la guarnición y no
+        // más. La que falta y no se puede pagar se espera: rellenar con otra rompería los porcentajes.
+        const mz = C.mezcla();
         const disp = Object.keys(D.ARMY).filter(k => !Soc.trainWhy(k) && g.canAfford(D.ARMY[k].cost, 3));
-        const usar = disp.length > 1 ? disp.filter(k => k !== 'militia') : disp;
-        const cupo = k => (k === 'catapult' ? 0.1 : 1), tiene = {};
+        const cupo = k => (mz ? mz[k] || 0 : k === 'catapult' ? 0.1 : 1), tiene = {};
         for (const k in army) tiene[k] = (tiene[k] || 0) + (army[k] || 0);
         for (const r of st.exp.runs) for (const k in r.units) tiene[k] = (tiene[k] || 0) + r.units[k];
         for (const k of st.war.q) tiene[k] = (tiene[k] || 0) + 1;
+        const cabe = k => !mz || (tiene[k] || 0) < C.metaTropa(k, mz);
+        const usar = (mz || disp.length < 2 ? disp : disp.filter(k => k !== 'militia')).filter(k => cupo(k) > 0 && cabe(k));
         const tipo = usar.sort((a, b) => ((tiene[a] || 0) + 1) / cupo(a) - ((tiene[b] || 0) + 1) / cupo(b) || D.ARMY[b].power - D.ARMY[a].power)[0];
         if (tipo) {
           let n = 0;
-          while (n < 3 && enCasa() + fuera + st.war.q.length < cs.guarnicion && !Soc.trainWhy(tipo) && g.canAfford(D.ARMY[tipo].cost, 3)) n += Soc.trainArmy(tipo, 1);
+          while (n < 3 && (!mz || (tiene[tipo] || 0) + n < C.metaTropa(tipo, mz)) && enCasa() + fuera + st.war.q.length < cs.guarnicion && !Soc.trainWhy(tipo) && g.canAfford(D.ARMY[tipo].cost, 3)) n += Soc.trainArmy(tipo, 1);
           if (n) anota('mariscal', 'Reclutó ' + n + ' ' + D.ARMY[tipo].name.toLowerCase() + (n === 1 ? '' : 's') + '.');
         }
       }
@@ -239,6 +243,48 @@
   };
   C.HACE = HACE;
 
+  // ---------- La mezcla del Mariscal (pk-98) ----------
+  // cs.mezcla = { tropa: porcentaje } o null (reparto parejo). Solo cuentan las tropas que hoy puedes entrenar, y si no
+  // suman 100 se reparten en proporción. Devuelve partes de 1, o null si no hay mezcla elegida.
+  C.tropas = () => Object.keys(D.ARMY).filter(k => { const a = D.ARMY[k]; return S().era >= a.era && PK.Social.barracksLvl() >= a.lvl && (!a.req || G().countB(a.req)); });
+  C.mezcla = function () {
+    const m = S().consejo.mezcla;
+    if (!m) return null;
+    const ks = C.tropas().filter(k => m[k] > 0), tot = ks.reduce((s, k) => s + m[k], 0);
+    return tot > 0 ? Object.fromEntries(ks.map(k => [k, m[k] / tot])) : null;
+  };
+  // Cuántas de esa tropa caben en la guarnición: redondeo por resto mayor, para que las metas sumen la guarnición justa
+  C.metaTropa = function (k, mz) {
+    const n = S().consejo.guarnicion, ks = Object.keys(mz), base = ks.map(x => Math.floor(mz[x] * n + 1e-9));
+    let quedan = n - base.reduce((s, v) => s + v, 0);
+    const orden = ks.map((x, i) => [i, mz[x] * n - base[i]]).sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+    for (const [i] of orden) if (quedan-- > 0) base[i]++;
+    return ks.includes(k) ? base[ks.indexOf(k)] : 0;
+  };
+  function mezclaEl(cs, UI) {
+    const box = el('div', { class: 'cj-mezcla' }), st = S(), tropas = C.tropas(), propia = !!cs.mezcla;
+    // de dónde se parte: parejo en pasos de 5, sin el miliciano si hay otra (como el reparto de siempre)
+    const parejo = () => {
+      const ks = tropas.length > 1 ? tropas.filter(k => k !== 'militia') : tropas, m = {};
+      for (let i = 0; ks.length && i < 20; i++) m[ks[i % ks.length]] = (m[ks[i % ks.length]] || 0) + 5;
+      return m;
+    };
+    box.append(el('div', { class: 'row small' }, 'Qué recluta: ', UI.btn('Reparto parejo', () => { cs.mezcla = null; UI.rerender(); }, { small: true, cls: propia ? '' : 'gold' }),
+      UI.btn('Elegir la mezcla', () => { if (!cs.mezcla) cs.mezcla = parejo(); UI.rerender(); }, { small: true, cls: propia ? 'gold' : '' })));
+    if (!propia) return box;
+    if (!tropas.length) { box.append(el('p', { class: 'small muted' }, 'Todavía no puedes entrenar ninguna tropa.')); return box; }
+    const mz = C.mezcla(), tot = tropas.reduce((s, k) => s + (cs.mezcla[k] || 0), 0), tiene = {};
+    for (const k of tropas) tiene[k] = (st.war.army[k] || 0) + st.exp.runs.reduce((s, r) => s + (r.units[k] || 0), 0) + st.war.q.filter(x => x === k).length;
+    for (const k of tropas) {
+      const v = cs.mezcla[k] || 0, pon = n => { cs.mezcla[k] = U.clamp(n, 0, 100); UI.rerender(); };
+      box.append(el('div', { class: 'cj-tropa small' }, el('b', null, D.ARMY[k].name),
+        UI.btn('−', () => pon(v - 5), { small: true, disabled: v <= 0, aria: 'Menos ' + D.ARMY[k].name }), el('span', { class: 'cj-pct' }, v + '%'), UI.btn('+', () => pon(v + 5), { small: true, disabled: v >= 100, aria: 'Más ' + D.ARMY[k].name }),
+        el('span', { class: 'muted' }, 'tienes ' + tiene[k] + ' de ' + (mz ? C.metaTropa(k, mz) : 0))));
+    }
+    box.append(el('p', { class: 'small ' + (tot === 100 ? 'muted' : 'warn-t') }, !tot ? 'Con todo en 0% recluta con el reparto parejo.' : tot === 100 ? 'Suma 100%. Si faltan recursos para una tropa, el Mariscal la espera en vez de llenar con otra. No despide a las que ya tienes.' : 'Suma ' + tot + '%: se reparte en proporción.'));
+    return box;
+  }
+
   // ---------- Cola del Mayordomo ----------
   const colaNombre = id => (PK.Vida && PK.Vida.esNodo(id) ? PK.Vida.nombre(id) : D.TECHS[id].name);
   C.encolar = function (id) {
@@ -293,6 +339,7 @@
             el('div', { class: 'row small' }, 'Deja en casa: ', opt(cs.defensa, [0, 0.2, 0.3, 0.5], v => Math.round(v * 100) + '%', v => { cs.defensa = v; })),
             el('label', { class: 'chk small' }, el('input', { type: 'checkbox', checked: cs.heroes !== false, onchange: e => { cs.heroes = e.target.checked; } }), ' Llevar al mejor héroe libre'),
             el('label', { class: 'chk small' }, el('input', { type: 'checkbox', checked: !!cs.retirada, onchange: e => { cs.retirada = e.target.checked; } }), ' Ordenar la retirada cuando un asedio va perdido'));
+          if (c.id === 'mariscal') box.append(mezclaEl(cs, UI)); // pk-98
           if (c.id === 'tesorero') box.append(
             el('div', { class: 'row small' }, 'Vende sobre: ', opt(cs.vender, [0.8, 0.9, 0.95], v => Math.round(v * 100) + '%', v => { cs.vender = v; })),
             el('div', { class: 'row small' }, 'Reserva de oro: ', opt(cs.oroReserva, [0.1, 0.2, 0.4], v => Math.round(v * 100) + '%', v => { cs.oroReserva = v; })),

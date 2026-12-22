@@ -53,7 +53,7 @@ This file keeps only the rules and traps, in a few lines under their topic. A de
   `i18n.js` tag here. New `js/` files get the tag too and go into `index.html` in load order (no bundler).
 - **Tests:** `npm run test:juegos` (`colabtex/tests/prokingdoms.test.cjs`). After touching `server/sim.js`:
   `node tools/cheat-test.js`, plus the in-process tests of that area (`tools/saqueo-test.js`, `diplo-test.js`,
-  `mundo-test.js`, `regata-test.js`, `cintas-test.js`). Before a big merge: the Playwright pass over every window at 390×844,
+  `mundo-test.js`, `regata-test.js`, `cintas-test.js`, `peaje-test.js`). Before a big merge: the Playwright pass over every window at 390×844,
   915×412 and 1280×800, and a `?timelapse` run with an invariant watcher (no NaN, no negatives).
 - **Balance changes:** run the autopilot before and after (`?dev&piloto[=N]` or `?timelapse`, `pkPiloto.resumen()`).
   Pace target (`pk-34`): Era II ~10 min, IV ~2 h, V 4–6 h. The pilot must learn any new mechanic first, and its
@@ -198,6 +198,8 @@ This file keeps only the rules and traps, in a few lines under their topic. A de
 - `D.aplicarTema('mar')` mutates the tables once at startup (names, buildings, eras, army, quests); never un-apply.
   Tests that need it load a separate context.
 - **Villagers never cross water:** drop points, targets, shops and the rebalancer filter by island.
+- **The server's inbox is the land's:** at sea it waits in `S.otro.buzon` (`net.js`, pk-98). Never `G.give` a server reward at sea.
+- `D.ENEMY` and `D.ARMY` are replaced at sea but heroes travel: name enemies with `D.nombreEnemigo`, passives with `H.gobierno`.
 - The server never sees the sea map; a sea sync carries no snapshot, market or pase stats.
 
 ## More detail: `CLAUDE-DETALLE.md` (not auto-loaded)
@@ -217,3 +219,4 @@ These parts were moved to `CLAUDE-DETALLE.md` next to this file to keep the cont
 - Bug sweep after pk-82 to pk-94 (`pk-95`, owner: «buscar todo tipo de bugs entr…
 - Coral colonists sent home by the rescue (`pk-96`, owner's report: «bug con los…
 - Sea nodes and the mine bar (`pk-97`, owner's report: «los corales y las palmer…
+- Players' reports, Dec 21 (`pk-98`): heroes at sea, land inbox, Casa de comercio, Mariscal's mix, toll of the Calzada
