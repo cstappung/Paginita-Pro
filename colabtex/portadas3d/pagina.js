@@ -11,7 +11,7 @@ window.monta = async (id, ancho, borrador, modo) => {
   const foto = modo === "foto", b = BANNER[id] || {};
   const [W, H] = ancho ? (borrador ? [720, 252] : foto ? [1440, 504] : [960, 336]) : borrador ? [320, 240] : foto ? [640, 480] : [480, 360];
   /* En el banner el motivo se corre a la derecha: a la izquierda va el texto. */
-  cuadro = await estudio(k, W, H, borrador ? 5 : foto ? 30 : 6, ancho ? [-(b.x ?? .23), b.y ?? 0] : [0, 0], ancho ? b.zoom ?? .84 : 1);
+  cuadro = await estudio(k, W, H, borrador ? 2 : foto ? 3 : 2, ancho ? [-(b.x ?? .23), b.y ?? 0] : [0, 0], ancho ? b.zoom ?? .84 : 1);
   return { dur: k.dur ?? 4, anima: !!k.anima, W, H };
 };
 /* El cuadro en t (0 a 1), contado desde el instante de la foto: el video

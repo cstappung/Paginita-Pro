@@ -57,7 +57,7 @@ async function datos(p) {
     if (!args.includes("--video")) { m = await p.evaluate(a => window.monta(...a), [id, ancho, borrador, "foto"]); const d = await p.evaluate(q => window.toma(0, "image/webp", q), ancho ? .82 : .84); fs.writeFileSync(nom + ".webp", Buffer.from(d.split(",")[1], "base64")); dice.push(kb(nom + ".webp")); }
     if (!args.includes("--foto") && (!m || m.anima)) {
       m = await p.evaluate(a => window.monta(...a), [id, ancho, borrador, "video"]); if (!m.anima) return dice.join(" ");
-      const fps = 24, n = Math.round(m.dur * fps), tmp = fs.mkdtempSync(path.join(os.tmpdir(), "portada-"));
+      const fps = 12, n = Math.round(m.dur * fps), tmp = fs.mkdtempSync(path.join(os.tmpdir(), "portada-"));
       for (let i = 0; i < n; i++) fs.writeFileSync(path.join(tmp, `${String(i).padStart(4, "0")}.jpg`), Buffer.from((await p.evaluate(t => window.toma(t), i / n)).split(",")[1], "base64"));
       const ff = (...o) => { const r = spawnSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(fps), "-i", path.join(tmp, "%04d.jpg"), "-an", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-vf", "scale=out_color_matrix=bt709:out_range=tv", ...o]); if (r.status) throw new Error(String(r.stderr).slice(0, 300)); };
       ff("-c:v", "libvpx-vp9", "-crf", "37", "-b:v", "0", "-row-mt", "1", "-deadline", "good", "-cpu-used", "2", "-g", "240", nom + ".webm");
