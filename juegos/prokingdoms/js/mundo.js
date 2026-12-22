@@ -159,7 +159,7 @@
       return r;
     } catch (e) { toast((e && e.message) || 'No se pudo hablar con el servidor.', 'warn'); return null; }
   }
-  // El reino visitado, dibujado con los mismos sprites del mapa sobre un pasto liso y tal como lo ve su dueño (pk-99): sus
+  // El reino visitado, dibujado con los mismos sprites del mapa sobre un pasto liso y tal como lo ve su dueño (pk-101): sus
   // aspectos, su Árbol del Reino, sus murallas, sus caminos y los árboles que dejó. Usa un dueño propio ('visita') porque el
   // visitado puede ser de otro mundo y ocupar la misma casilla que un vecino tuyo. Con un servidor de antes solo llegan
   // los edificios.

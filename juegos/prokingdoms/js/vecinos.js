@@ -1,4 +1,4 @@
-// Los demás reinos, tal como los ve su dueño (pk-99, pedido del dueño: «que todos vean al resto como se ven a sí mismos»).
+// Los demás reinos, tal como los ve su dueño (pk-101, pedido del dueño: «que todos vean al resto como se ven a sí mismos»).
 //
 // Edificios, murallas, cintas y aspectos ya viajaban (net.js). Aquí va lo que faltaba, en tres paquetes de la foto del
 // reino. Cada uno lleva su versión y viaja solo cuando cambia (el servidor lo limpia en cleanVista y lo reparte con vistaPara):

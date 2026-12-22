@@ -1,4 +1,4 @@
-// Prueba de lo que cada reino comparte para verse como lo ve su dueño (pk-99: Árbol del Reino, caminos, árboles, obras y
+// Prueba de lo que cada reino comparte para verse como lo ve su dueño (pk-101: Árbol del Reino, caminos, árboles, obras y
 // guarnición), sin red: carga server/sim.js en el mismo proceso con datos temporales. Uso: node tools/vecinos-test.js
 'use strict';
 const fs = require('fs'), os = require('os'), path = require('path');

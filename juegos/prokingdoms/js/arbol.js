@@ -243,7 +243,7 @@
 
   const CORTEZA = [[54, 36, 22], [82, 56, 34], [112, 78, 48], [146, 106, 66]];
   const CORTEZA_VIEJA = [[46, 34, 26], [72, 54, 40], [98, 78, 58], [128, 106, 82]];
-  // de quién es el árbol que se dibuja: el de un vecino trae el color de sus banderas en a.col (pk-99)
+  // de quién es el árbol que se dibuja: el de un vecino trae el color de sus banderas en a.col (pk-101)
   let colReino = null;
   const colorDe = id => (id === 'reino' ? colReino || (PK.Sprites && PK.Sprites.colorBanderas ? PK.Sprites.colorBanderas('p') : D.PLAYER_COLOR || [200, 60, 60]) : (A.COLORES[id] || A.COLORES.blanco)[1]);
 
@@ -475,7 +475,7 @@
   // de noche: faroles, cristales, frascos, la casita y las luciérnagas (render.js, pasada de luces)
   A.luces = function (ctx, vis, gl, noche, t) {
     lucesDe(A.edificio(), ctx, vis, gl, noche, t);
-    for (const b of G().buildings) if (b.type === 'arbol' && b.arb && b.owner !== 'p' && PK.World.fog[PK.World.idx(Math.floor(b.cx), Math.floor(b.cy))]) lucesDe(b, ctx, vis, gl, noche, t); // pk-99: los de los vecinos
+    for (const b of G().buildings) if (b.type === 'arbol' && b.arb && b.owner !== 'p' && PK.World.fog[PK.World.idx(Math.floor(b.cx), Math.floor(b.cy))]) lucesDe(b, ctx, vis, gl, noche, t); // pk-101: los de los vecinos
   };
   function lucesDe(b, ctx, vis, gl, noche, t) {
     if (!b || !b.done) return;
@@ -499,7 +499,7 @@
     }
     ctx.globalAlpha = 1;
   }
-  // ---------- El árbol que ven los vecinos (pk-99) ----------
+  // ---------- El árbol que ven los vecinos (pk-101) ----------
   // Lo que viaja (js/vecinos.js): solo lo que hace falta para dibujarlo. Llega de otro jugador, así que `ajeno` deja
   // solo lo que existe en las tablas (con `propio`: un nombre como 'constructor' no puede pasar por una clave).
   A.foto = function () {

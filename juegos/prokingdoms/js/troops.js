@@ -163,7 +163,7 @@
     slotCache.set(b.id, { at: performance.now(), list: pos });
     return pos;
   }
-  // Los que se ven en casa: [tipo, rango] de cada figura. Es también lo que ven los vecinos (js/vecinos.js, pk-99): las
+  // Los que se ven en casa: [tipo, rango] de cada figura. Es también lo que ven los vecinos (js/vecinos.js, pk-101): las
   // figuras que se dibujan, no cuántos soldados hay.
   T.fotoGuardia = function () {
     const st = S(), army = st && st.war && st.war.army;
@@ -192,7 +192,7 @@
     const figuras = T.fotoGuardia();
     if (figuras.length) formar(items, G().buildings.filter(b => b.owner === 'p' && b.done && b.type === 'barracks'), figuras);
   }
-  // pk-99: la guarnición de cada vecino, frente a sus Cuarteles (solo si alguno está a la vista)
+  // pk-101: la guarnición de cada vecino, frente a sus Cuarteles (solo si alguno está a la vista)
   function guardias(items, vis) {
     const Vz = PK.Vecinos;
     if (!Vz) return;

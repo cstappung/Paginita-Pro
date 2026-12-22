@@ -1178,7 +1178,7 @@
     const def = b.def, own = b.owner === 'p';
     const head = el('div', null, el('h3', null, def.name + (def.noUp ? '' : ' · Nv ' + b.lvl)), el('p', { class: 'small' }, own ? def.desc : 'Pertenece a ' + D.BOTS.find(x => x.id === b.owner).realm + '.'));
     panel.append(el('div', { class: 'p-head' }, el('img', { class: 'portrait', src: b.arb && b.done ? PK.Arbol.sprite(b).c.toDataURL() : Sp.buildingIcon(b.type, b.owner, b.lvl, b.asp, b.esp) }), head));
-    if (!own && b.arb && b.done) { // pk-99: el Árbol del Reino de un vecino, con el nombre que le puso
+    if (!own && b.arb && b.done) { // pk-101: el Árbol del Reino de un vecino, con el nombre que le puso
       const e = PK.Arbol.ETAPAS[PK.Arbol.etapaDe(b.arb.d)];
       head.append(el('p', null, b.arb.nombre ? el('b', { translate: 'no' }, '«' + b.arb.nombre + '» ') : '', e.name + ' · ' + b.arb.d + (b.arb.d === 1 ? ' riego' : ' riegos')));
     }
@@ -1554,8 +1554,8 @@
       const d = PK.Calzada.dueño(W.idx(h.x, h.y));
       if (d) {
         const dk = PK.Calzada.decoDef(PK.Calzada.decoEn(W.idx(h.x, h.y))); // pk-78
-        hoverKey = 'cz' + d.name + (d.peaje || '') + (dk ? dk.id : ''); tip.textContent = '';
-        tip.append(dk ? dk.name + ' · ' : '', d.tuya ? 'Calzada Real de tu reino' : 'Calzada Real de ', d.tuya ? '' : el('span', { translate: 'no' }, d.name), d.peaje ? ' · peaje ' + d.peaje : '');
+        hoverKey = 'cz' + d.name + (dk ? dk.id : ''); tip.textContent = '';
+        tip.append(dk ? dk.name + ' · ' : '', d.tuya ? 'Calzada Real de tu reino' : 'Calzada Real de ', d.tuya ? '' : el('span', { translate: 'no' }, d.name));
         tip.style.display = 'block'; tip.style.left = Math.min(window.innerWidth - tip.offsetWidth - 8, x + 16) + 'px'; tip.style.top = y + 18 + 'px';
         return;
       }

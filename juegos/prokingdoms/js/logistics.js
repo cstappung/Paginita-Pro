@@ -260,7 +260,7 @@
   const rk = () => (G().bono ? G().bono('road') : 0); // Caminos empedrados, Caravaneros (árbol 2.0)
   L.PERFIL_DE = { cart: 'carreta', carromato: 'carromato', barcaza: 'barcaza' };
   L.factor = function (perfil, k) {
-    const road = W.road[k] === 1, cz = W.autopista[k] > 0 && !(perfil === 'carromato' && PK.Calzada && PK.Calzada.esquiva(k)); // L5: la Calzada Real (pk-98: sin la que cobra, si evitas peajes)
+    const road = W.road[k] === 1, cz = W.autopista[k] > 0; // L5: la Calzada Real
     if (perfil === 'carreta') return cz ? Math.max(D.AUTOPISTA.carreta, 1 + (D.ROAD.cart - 1) * (1 + rk())) : road ? 1 + (D.ROAD.cart - 1) * (1 + rk()) : D.CART.offRoad;
     if (perfil === 'barcaza') return 1; // el viento y la tormenta van aparte (L.marMult): cambian con la hora
     if (perfil === 'carromato') {
