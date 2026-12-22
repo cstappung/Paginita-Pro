@@ -128,7 +128,7 @@ Solo Club games (read `juegos/club/CLAUDE.md` too):
 | Pokelike (roguelike Pokémon, en construcción) | `juegos/club/pokelike/CLAUDE.md` |
 | PRO DEFENDER (tower defense, reinos, rondas, monedas por ronda, segunda, tercera y cuarta era, pactos, eventos, eventos de titanes, poder del reino, héroes a elección, mundos vivos) | `juegos/club/prodefender/CLAUDE.md` |
 | PRO PACMAN (pacman, laberinto, fantasmas, racha, turbo, pulso) | `juegos/club/propac/CLAUDE.md` |
-| FILO (espada y carreras, Nimbo, estilo Ghostrunner; en construcción) | `juegos/club/filo/CLAUDE.md` |
+| FILO (espada y carreras, Nimbo; en construcción) | `juegos/club/filo/CLAUDE.md` |
 | Snake Club 3D (id `snaketd`: saltos, islas, Locura) | `juegos/club/snaketd/CLAUDE.md` |
 | Ajedrez Club (ajedrez solo, contra bots, 4 dificultades, puzles de mate, estrellas) | `juegos/club/ajedrez/CLAUDE.md` |
 
