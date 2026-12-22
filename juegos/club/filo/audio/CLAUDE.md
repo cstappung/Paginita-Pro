@@ -24,7 +24,8 @@ Sources and licences: `fuente/ORIGEN.md` (all CC0; keep it that way).
 - Slow motion: music at 0.5×, effects at 0.55×, everything but the effects under
   a low-pass, heartbeat every 0.43 s. Death: the music brakes like a tape.
 - Danger must be heard: `avisa` rises for exactly the enemy's warning time and is
-  placed left/right and by distance; it stops if that enemy dies.
+  placed left/right and by distance; it stops if that enemy dies. `gatillo` is a
+  high double tick, the only thing that sharp: it says «cut now».
 - Levels measured, not guessed: about −14 LUFS in a race, rain −27, cuts and deaths
   duck the music. The last node is a soft clipper (no added latency), not a compressor.
 - A new engine event needs a line in `S` (`sonido.js`):

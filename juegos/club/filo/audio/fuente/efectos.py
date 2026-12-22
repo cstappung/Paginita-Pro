@@ -348,6 +348,36 @@ def chispa(k):
     return suma(.42, (0, FM('impacts/impact-light-hard', tono_=1.1 + .2 * k), .8), (0, modos((2100, 1650, 2600)[k], .3, ACERO), .16), (.004, pi, .2), (0, chispazo(.34, 6200), .75))
 
 
+def gatillo():                 # «ahora»: 0,25 s antes del disparo. Agudo y seco, para oírlo sobre todo
+    n = int(.16 * SR)
+    y = (seno(2349.3, n) + .6 * seno(3520, n) + .3 * cuadrada(2349.3, n)) * cae(n, .03)
+    z = np.zeros(n)
+    k = int(.055 * SR)
+    z[k:] = y[:n - k] * .9
+    return suma(.17, (0, y * .7 + z, .6), (0, FM('mechanical/mechanical-switch-light', tono_=1.3), .5))
+
+
+def despierta():
+    return suma(.62, (0, _grunte(.32, 74, 128, 5), .8), (.24, _grunte(.3, 150, 96, 5), .8), (0, FM('mechanical/mechanical-latch-heavy', tono_=1.1), .5))
+
+
+def golpea():
+    return suma(.6, (0, FM('whooshes/whoosh-fast-hard', .02, tono_=.6), .9), (.07, FM('impacts/impact-deep-firm', 0, .5, tono_=1.1), .7), (.07, ML('Effects/Impacts/Metal-Hit', tono_=.6), .4), (.08, chapoteo(.35, 1, 2000), .4))
+
+
+def abre():
+    n = int(.5 * SR)
+    quiebre = sum(suma(.7, (az(0, .16), modos(az(1500, 4200), .3, ACERO), az(.1, .3))) for _ in range(9))
+    return suma(.8, (0, FM('impacts/impact-heavy-hard'), .9), (0, quiebre, .35), (0, chispazo(.5, 5200), .7), (0, barrido(.5, 1600, 90, .5, 2) * cae(n, .14), .3), (0, ML('Effects/Impacts/Metal-Hit', tono_=1.05), .5))
+
+
+def despena():
+    n = int(1.0 * SR)
+    u = np.arange(n) / n
+    y = filtro(sierra(620 * 2 ** (-2.2 * u) * (1 + .05 * np.sin(2 * np.pi * 17 * u)), n, 0.), 2400 * (1 - u) + 300, 2) * (1 - u) ** 1.2
+    return suma(1.05, (0, y, .5), (0, FM('whooshes/whoosh-slow-medium', .15, tono_=1.1), .6), (0, chispazo(.4, 4200), .3))
+
+
 def cargado():
     y = sum(suma(.9, (i * .055, campana_metal(f, int(.7 * SR), 1), g)) for i, (f, g) in enumerate(((587.3, .5), (880, .5), (1174.7, .6), (1760, .5))))
     return suma(.95, (0, y, .4), (0, FM('swishes-and-zips/zip-in-medium', tono_=1.1), .3))
@@ -437,7 +467,7 @@ for i in range(3):
     E[f'corta{i + 1}'] = (lambda i=i: corta(i), -12)
     E[f'devuelve{i + 1}'] = (lambda i=i: devuelve(i), -14)
     E[f'chispa{i + 1}'] = (lambda i=i: chispa(i), -19)
-E.update(trepa=(trepa, -20), ventila=(ventila, -15), cae1=(cae_suave, -20), cae2=(cae_fuerte, -15), desliza=(desliza, -18), roce=(roce, -22), zumba=(zumba, -24), impulso=(impulso, -14), lento=(lento, -16), latido=(latido, -17),
+E.update(gatillo=(gatillo, -17), despierta=(despierta, -18), golpea=(golpea, -14), abre=(abre, -13), despena=(despena, -20), trepa=(trepa, -20), ventila=(ventila, -15), cae1=(cae_suave, -20), cae2=(cae_fuerte, -15), desliza=(desliza, -18), roce=(roce, -22), zumba=(zumba, -24), impulso=(impulso, -14), lento=(lento, -16), latido=(latido, -17),
          vuelve=(vuelve, -18), bloquea=(bloquea, -14), avisaVigia=(avisa_vigia, -20), avisaEscudo=(avisa_escudo, -18), avisaMastin=(avisa_mastin, -17), saltaMastin=(salta_mastin, -16), bala=(bala, -19),
          cargado=(cargado, -19), poder=(poder, -11), muere=(muere, -11), muereCaida=(muere_caida, -13), revive=(revive, -17), punto=(punto, -19), fin=(fin, -13), pasa=(pasa, -27), elige=(elige, -20),
          medalla=(medalla, -17), trueno1=(trueno_lejos, -20), trueno2=(trueno_medio, -18), sirena=(sirena, -24))

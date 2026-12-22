@@ -183,17 +183,28 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
     impulso() { ponLento(false); toca('impulso', { eco: .28, tono: .97 + azar() * .06 }); agacha(.35, .06); calor += .08; },
     lento() { ponLento(true); toca('lento', { fijo: true, eco: .3 }); },
     tajo(est, n = 0) { toca('tajo' + (1 + (n | 0) % 3), { pan: [-.22, .22, 0][(n | 0) % 3], tono: .96 + azar() * .08, eco: .16 }); },
-    corta(est, i) {
+    /* n: −1 = lo mató su propia bala (lejos y con estallido), −2 = la Estocada (más grave). */
+    corta(est, i, n = 0) {
       const m = enMalo(est, i); calma(avisos.get(i)); avisos.delete(i);
       const d = m ? Math.hypot(m.x - est.x, m.z - est.z) : 0;
-      varia('corta', 3, d > 5 ? { de: m, est, g: 1.5, eco: .3 } : { pan: .06, eco: .26 }); agacha(.5, .09); calor += .34;
+      const o = d > 5 ? { de: m, est, g: 1.5, eco: .3 } : { pan: .06, eco: .26 };
+      if (n === -1) { varia('corta', 3, { ...o, g: (o.g || 1) * .75, tono: 1.25 }); varia('chispa', 3, { ...o, tono: .7 }); }
+      else varia('corta', 3, n === -2 ? { ...o, tono: .74, eco: .4 } : o);
+      agacha(.5, .09); calor += .34;
     },
     devuelve(est, x, y, z) { varia('devuelve', 3, { de: { x, y: y - 1.2, z }, est, g: 1.15, eco: .4 }); agacha(.4, .07); calor += .28; },
     bloquea(est, i, x, y, z) { toca('bloquea', { de: { x, y: y - 1.2, z }, est, g: 1.15, eco: .3 }); agacha(.35); },
     avisa(est, i, tipo) {
-      calma(avisos.get(i)); const m = enMalo(est, i), n = { vigia: 'avisaVigia', escudo: 'avisaEscudo', mastin: 'avisaMastin' }[tipo] || 'avisaVigia';
+      calma(avisos.get(i)); const m = enMalo(est, i), n = { vigia: 'avisaVigia', escudo: 'avisaEscudo', culatazo: 'avisaEscudo', mastin: 'avisaMastin' }[tipo] || 'avisaVigia';
       const s = toca(n, { de: m, est, g: 2.6 }); if (s) avisos.set(i, s);
     },
+    gatillo(est, i) { toca('gatillo', { de: enMalo(est, i), est, g: 1.7, eco: .05 }); },
+    despierta(est, i) { toca('despierta', { de: enMalo(est, i), est, g: 1.3, eco: .2 }); },
+    golpea(est, i) { calma(avisos.get(i)); avisos.delete(i); toca('golpea', { de: enMalo(est, i), est, g: 1.3, eco: .15 }); },
+    abre(est, i, x, y, z) { toca('abre', { de: { x, y: y - 1.2, z }, est, g: 1.3, eco: .35 }); agacha(.35); calor += .2; },
+    despena(est, i) { calma(avisos.get(i)); avisos.delete(i); toca('despena', { de: enMalo(est, i), est, g: 1.5, eco: .4 }); calor += .2; },
+    /* Desviada a destiempo: se salva, pero el metal suena apagado y no limpio como al devolver. */
+    desvia(est, x, y, z) { varia('chispa', 3, { de: { x, y: y - 1.2, z }, est, g: 1.5, eco: .2 }); toca('bloquea', { de: { x, y: y - 1.2, z }, est, g: .5, tono: 1.5 }); agacha(.2, .06); calor += .08; },
     salta(est, i) { calma(avisos.get(i)); avisos.delete(i); toca('saltaMastin', { de: enMalo(est, i), est, g: 1.4, eco: .15 }); },
     dispara(est, i) { avisos.delete(i); varia('dispara', 2, { de: enMalo(est, i), est, g: 1.5, eco: .3 }); },
     chispa(est, x, y, z) { varia('chispa', 3, { de: { x, y: y - 1.2, z }, est, g: 1.1, eco: .25 }); },
