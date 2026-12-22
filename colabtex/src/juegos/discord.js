@@ -132,11 +132,13 @@ const MODALIDADES = {
   estrellas: "estrellas",  // Atasco
   carrera: "mejor carrera", distancia: "distancia",  // Metro Rush (el clásico)
   cristal: "Cristal", medianoche: "Medianoche", calle: "Calle", verano: "Verano", neon: "Neón", latido: "Latido", despegue: "Despegue", marea: "Marea", altiplano: "Altiplano", derrape: "Derrape", pixel: "Píxel", vertigo: "Vértigo", mezcla: "mezcla de las 8",  // PRO TILES (estrellas ya es Atasco: se lee igual)
-  puro: "sin ayudas", sinmonedas: "sin monedas", fantasma: "fantasma", city: "City", citypuro: "City sin ayudas", cityfantasma: "City fantasma"  // Metro Rush (los otros modos)
+  puro: "sin ayudas", sinmonedas: "sin monedas", fantasma: "fantasma", city: "City", citypuro: "City sin ayudas", cityfantasma: "City fantasma",  // Metro Rush (los otros modos)
+  isla: "Isla", locura: "Locura"  // Snake Club 3D (el tamaño ya lo dice Snake)
 };
 const CLUBS = {
   minas: { nombre: "Mina Club", juego: "Buscaminas", icono: "💣", ruta: "minas" },
   snake: { nombre: "Snake Club", juego: "Snake", icono: "🐍", ruta: "snake" },
+  snaketd: { nombre: "Snake Club 3D", juego: "Snake Club 3D", icono: "🐍", ruta: "snaketd" },
   tetris: { nombre: "Tetris Club", juego: "Tetris", icono: "🧱", ruta: "tetris" },
   sortem: { nombre: "sortEm", juego: "sortEm", icono: "🔢", ruta: "sortem" },
   bbtan: { nombre: "BBTAN", juego: "BBTAN", icono: "🟩", ruta: "bbtan" },
@@ -163,7 +165,7 @@ const CLUBS = {
 
 /* "club-snake-arcade-grande" → {club, modalidad: "Arcade · tablero grande"} */
 export function categoriaLegible(cat) {
-  const m = /^club-(minas|snake|tetris|sortem|bbtan|sopa|electro|integral|frontera|sudoku|fanal|atasco|aleteo|dosmil|trigon|typerace|protiles|metrorush|pokelike|hero|prodefender|propac|boxhead|ajedrez)-(.+)$/.exec(String(cat || ""));
+  const m = /^club-(minas|snake|snaketd|tetris|sortem|bbtan|sopa|electro|integral|frontera|sudoku|fanal|atasco|aleteo|dosmil|trigon|typerace|protiles|metrorush|pokelike|hero|prodefender|propac|boxhead|ajedrez)-(.+)$/.exec(String(cat || ""));
   if (!m) return null;
   // Type Race: «en-50» es inglés con 50 palabras (los números de otras tablas significan otra cosa).
   // Pro BoxHead: una tabla por mapa.
@@ -212,6 +214,7 @@ export function marcaSolo(cat, f) {
   if (/^club-boxhead-/.test(cat)) return `🧟 ronda ${f.puntos}`;
   if (/^club-ajedrez-bot[1-4]$/.test(cat)) return `⏱️ ${reloj(f.tiempo)}`;
   if (cat === "club-ajedrez-puzles") return `🧩 ${f.puntos} ★`;
+  if (/^club-snaketd-/.test(cat)) return `🐍 ${Number(f.puntos).toLocaleString("es-CL")} puntos`;
   if (cat === "club-propac-puntos") return `🟡 ${Number(f.puntos).toLocaleString("es-CL")} puntos`;
   // Metro Rush: la distancia se dice en metros; la mejor carrera, en puntos.
   if (cat === "club-metrorush-distancia" || cat === "club-metrorush-citydistancia") return `🚇 ${Number(f.puntos).toLocaleString("es-CL")} m`;

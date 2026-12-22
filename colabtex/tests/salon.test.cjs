@@ -116,7 +116,7 @@ test('el invitado juega todo lo de un jugador menos PRO HERO, Tenkaichi 3, los d
  assert.ok(solos.some(s=>s.modo==='bots'&&!S.bloqueado(s,true)),'las prácticas contra bots se juegan sin cuenta');
  // Las rutas #solo/<x>: el Tetris del club va por «tetris», PRO HERO por «hero».
  for(const s of solos.filter(s=>s.ruta&&s.ruta.startsWith('#solo/')))assert.equal(S.rutaLibre(s.ruta.slice(6)),!S.bloqueado(s,true),s.ruta);
- for(const r of ['snake','minas','tetris','sortem','bbtan','aleteo','fanal','trigon','sopa','electro','integral','sudoku','atasco','dosmil','protiles','metrorush','pokelike','prodefender','propac','boxhead','ajedrez','tulones','frontera'])assert.ok(S.rutaLibre(r),r);
+ for(const r of ['snake','minas','tetris','sortem','bbtan','aleteo','fanal','trigon','sopa','electro','integral','sudoku','atasco','dosmil','protiles','metrorush','pokelike','prodefender','propac','snaketd','boxhead','ajedrez','tulones','frontera'])assert.ok(S.rutaLibre(r),r);
  for(const r of ['hero','bt3','tetrisclub','nada',''])assert.ok(!S.rutaLibre(r),r);
  for(const k of ['solo','partida','ranks','logros','monedas','cartas','mascotas','mercado','perfil','casino'])assert.ok(S.MOTIVO_CUENTA[k].t&&S.MOTIVO_CUENTA[k].d,k);
 });
@@ -159,10 +159,10 @@ test('una novedad lleva las etiquetas del juego al que lleva',()=>{
 
 /* Las novedades del banner son las que eligió la dueña del sitio, en su
    orden, y cada una tiene adónde llevar con su botón grande. */
-test('las novedades: las veintiuna elegidas, en su orden, con su botón',()=>{
+test('las novedades: las veintidós elegidas, en su orden, con su botón',()=>{
  const nov=main.slice(main.indexOf('const NOVEDADES'),main.indexOf('];',main.indexOf('const NOVEDADES')));
  const ids=[...nov.matchAll(/^  \{ id: "(\w+)"/mg)].map(m=>m[1]);
- assert.deepEqual(ids,['anio','typerace','prokingdoms','electro','tetris','protiles','garabato','lienzo','topo','basta','futbol','boxhead','memazo','prodefender','hero','mascotas','haxball','tulones','trigon','prodrop','fanal']);
+ assert.deepEqual(ids,['anio','snaketd','typerace','prokingdoms','electro','tetris','protiles','garabato','lienzo','topo','basta','futbol','boxhead','memazo','prodefender','hero','mascotas','haxball','tulones','trigon','prodrop','fanal']);
  for(const m of nov.split(/^  \{ id: /m).slice(1)) assert.match(m,/ruta: "#|ficha: "\w+"/,'sin adónde ir: '+m.slice(0,20));
  assert.ok(!nov.includes('sala: {'),'el banner no abre salas de un toque');
 });

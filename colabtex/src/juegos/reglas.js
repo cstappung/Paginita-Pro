@@ -1626,6 +1626,45 @@ const REGLAS = {
       ["Clasificación", "Una tabla de <b>Puntos</b> (a igualdad, la partida más corta). Cada partida se rehace con su semilla y sus jugadas antes de guardarse, así que solo cuenta lo que de verdad se jugó."]
     ]
   },
+  /* Snake Club 3D (juegos/club/snaketd/): lo que dice aquí tiene que
+     coincidir con motor.js (PERFIL, PTS, CRECE, RAREZAS…) y juego.js
+     (controles). */
+  snaketd: {
+    lema: "Snake Club 3D: la serpiente de siempre, en islas flotantes donde se puede saltar.",
+    secciones: [
+      ["Cómo se juega", "La serpiente avanza sola, siempre a la misma velocidad. Cada fruta te alarga y suma puntos. Se acaba si te muerdes, si chocas con un bloque o un árbol, si caes al agua o si te sales de la isla."],
+      ["Saltar", lista([
+        "Un salto pasa por encima de dos casillas y cae en la tercera. Sirve para cruzar tu propio cuerpo o hasta tres casillas de agua, y para subir a un bloque.",
+        "Mientras saltas, tu cuerpo queda arqueado: también puedes pasar <b>por debajo</b> del arco.",
+        "Para subir un escalón hay que saltar justo antes; bajar no cuesta nada. Los árboles no se pueden saltar.",
+        "El <b>trampolín</b> te lanza altísimo apenas lo pisas, y un <b>portal</b> te lleva a su pareja."
+      ])],
+      ["Los puntos", lista([
+        "Una fruta vale 10; si flota en el aire (se alcanza saltando), 25. Suma 5 por cada piso de altura de la plataforma.",
+        "Cada 5 frutas aparece una <b>dorada</b> que vale 50 y dura 10 segundos.",
+        "<b>Estilo</b>: cada vez que pasas por encima o por debajo de un cuerpo llenas una luz, hasta cinco. Al comer la fruta siguiente, cada luz vale 5 puntos más y se apagan todas."
+      ])],
+      ["Los dos modos", lista([
+        "🏝️ <b>Isla</b>: saltos, agua, plataformas, trampolines y portales, sin sorpresas.",
+        "🌀 <b>Locura</b>: lo mismo, y cada 4 frutas pasa algo raro durante unos segundos. Además, cada 3 frutas aparece un poder: ✂️ tijeras (te cortan por la mitad), ✨ puntos dobles u 🛡️ escudo (te salva de un choque con un cuerpo o de un meteoro)."
+      ])],
+      ["Las rarezas de Locura", lista([
+        "🌙 <b>Gravedad lunar</b>: los saltos llegan mucho más alto y lejos.",
+        "👻 <b>Fantasma</b>: atraviesas tu propio cuerpo.",
+        "🍬 <b>Festín</b>: la isla se llena de caramelos de 5 puntos.",
+        "🌋 <b>Terremoto</b>: los bloques marcados suben o bajan.",
+        "☄️ <b>Meteoros</b>: aléjate de los círculos rojos. Si te dan en la cabeza se acaba; si te dan en el cuerpo, lo cortan. Dejan estrellas de 15 puntos.",
+        "🐍 <b>Rival</b>: otra serpiente va por tu fruta. No sabe saltar: si la encierras revienta, paga 50 y deja estrellas."
+      ])],
+      ["Las tres islas", "<b>Chico</b> (Jardín, 15 × 15): creces 2 por fruta. <b>Mediano</b> (Templo, 21 × 21): creces 3. <b>Grande</b> (Polo, 29 × 29): creces 4. La velocidad es la misma en las tres."],
+      ["Controles", lista([
+        "Teclado: flechas o WASD para girar, Espacio para saltar, C cambia la cámara, P o Esc pausa.",
+        "Celular: desliza el dedo para girar y toca la pantalla para saltar, o usa los botones de abajo.",
+        "🎥 Hay dos cámaras: desde arriba y detrás de la cabeza. En la de atrás, izquierda y derecha giran respecto de la serpiente y ▲ salta."
+      ])],
+      ["Clasificación y monedas", "Una tabla para cada modo y tamaño, seis en total, por puntos (a igualdad, la partida más corta). Tu récord en cada una paga 1 moneda por cada 50 puntos. Cada partida se rehace con su semilla y sus jugadas antes de guardarse, así que solo cuenta lo que de verdad se jugó."]
+    ]
+  },
   /* PRO TILES (juegos/club/protiles/): lo que dice aquí tiene que coincidir
      con motor.js (fichas, escape, largas, velocidad) y juego.js (controles). */
   protiles: {
@@ -1884,7 +1923,7 @@ const REGLAS = {
   }
 };
 
-const NOMBRES_SOLO = { minas: "Mina Club", snake: "Snake Club", tetrisclub: "Tetris Club", boxheadclub: "Pro BoxHead", ajedrezclub: "Ajedrez Club", sortem: "sortEm", bbtan: "BBTAN", sopa: "Sopa de letras", electro: "Electrodle", integral: "Integrodle", frontera: "Frontera Batalla", sudoku: "Sudoku Arcade", fanal: "FANAL", atasco: "Atasco", aleteo: "ALETEO", dosmil: "2048", trigon: "Trigon", typeraceclub: "Type Race", protiles: "PRO TILES", pokelike: "Pokelike", metrorush: "Metro Rush", tulones: "Tulones", hero: "PRO HERO", prodefender: "PRO DEFENDER", propac: "PRO PACMAN" };
+const NOMBRES_SOLO = { minas: "Mina Club", snake: "Snake Club", snaketd: "Snake Club 3D", tetrisclub: "Tetris Club", boxheadclub: "Pro BoxHead", ajedrezclub: "Ajedrez Club", sortem: "sortEm", bbtan: "BBTAN", sopa: "Sopa de letras", electro: "Electrodle", integral: "Integrodle", frontera: "Frontera Batalla", sudoku: "Sudoku Arcade", fanal: "FANAL", atasco: "Atasco", aleteo: "ALETEO", dosmil: "2048", trigon: "Trigon", typeraceclub: "Type Race", protiles: "PRO TILES", pokelike: "Pokelike", metrorush: "Metro Rush", tulones: "Tulones", hero: "PRO HERO", prodefender: "PRO DEFENDER", propac: "PRO PACMAN" };
 
 export const tieneReglas = juego => Object.prototype.hasOwnProperty.call(REGLAS, juego);
 

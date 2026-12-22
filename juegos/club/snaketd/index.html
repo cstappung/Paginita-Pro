@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="es" data-pleno-ajuste="no">
+<head>
+  <meta charset="utf-8">
+<script src="../../../i18n.js?v=202612220536"></script>
+<script src="../../audio/mando.js?v=mando-2"></script>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Snake Club 3D — la serpiente que salta</title>
+  <meta name="description" content="El snake de siempre, en islas flotantes en 3D: salta por encima de tu cuerpo, pasa por debajo del arco, rebota en trampolines y sobrevive a las rarezas del modo Locura.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232f7fd6'/%3E%3Cpath d='M5 24h7V13a5 5 0 0 1 10 0v7h5' fill='none' stroke='%23b4f05a' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='26' cy='19' r='1.5' fill='%23123'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="../conexion.css?v=club-30">
+  <script src="../../audio/volumen.js?v=vol-1"></script>
+  <script src="../conexion.js?v=club-30"></script>
+  <link rel="stylesheet" href="estilo.css?v=snaketd-1">
+  <script type="importmap">{"imports":{"three":"../../hero/vendor/three-0.160.0/three.module.min.js"}}</script>
+</head>
+<body>
+  <div class="shell">
+    <div class="layout">
+      <main>
+        <div class="scorebar" role="group" aria-label="Marcador">
+          <div class="dato"><small>PUNTOS</small><strong id="nPuntos" translate="no">0</strong></div>
+          <div class="dato"><small>MEJOR</small><strong id="nMejor" translate="no">0</strong></div>
+          <div class="dato d-largo"><small>LARGO</small><strong id="nLargo" translate="no">4</strong></div>
+          <div class="dato d-modo"><small>MODO</small><strong id="nModo">Isla</strong></div>
+          <span class="hueco"></span>
+          <button type="button" id="btnCamara" class="bt" aria-label="Cambiar la cámara" title="Cambiar la cámara (C)">🎥</button>
+          <button type="button" id="btnPausa" class="bt" aria-label="Pausa" title="Pausa (P)" disabled>❚❚</button>
+          <button type="button" id="sound-button" class="bt" aria-pressed="true" aria-label="Desactivar música y efectos" title="Música y efectos">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/>
+              <path class="ondas" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>
+              <path class="cruz" d="m16 9 6 6m0-6-6 6"/>
+            </svg>
+          </button>
+        </div>
+
+        <div id="escenario" class="escenario">
+          <canvas id="lienzo" tabindex="0" role="application" aria-label="La isla. Flechas para girar y espacio para saltar." translate="no"></canvas>
+          <div id="textos" class="textos" aria-hidden="true"></div>
+          <div id="flecha" class="flecha" aria-hidden="true" hidden><i></i></div>
+
+          <div id="hud" class="hud" hidden>
+            <div class="estilo" id="estilo" title="Estilo: cada acrobacia vale más puntos en la próxima fruta"><small>ESTILO</small><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="poderes"><span id="chDoble" class="chip" hidden>✨ ×2 <b></b></span><span id="chEscudo" class="chip" hidden>🛡️ Escudo</span></div>
+            <div id="rareza" class="rareza" hidden><span id="rarezaIc" translate="no"></span><div><strong id="rarezaT"></strong><small id="rarezaS"></small><em><i id="rarezaB"></i></em></div></div>
+          </div>
+          <div id="aviso" class="aviso" hidden></div>
+
+          <div id="inicio" class="capa inicio">
+            <div class="panel">
+              <h1 class="logo" translate="no">Snake Club <b>3D</b></h1>
+              <p class="lema">Come, crece y salta por encima de ti.</p>
+              <div class="modos" role="group" aria-label="Modo de juego">
+                <button type="button" data-modo="isla" aria-pressed="true"><span>🏝️</span><b>Isla</b><small>Saltos, agua y plataformas.</small></button>
+                <button type="button" data-modo="locura" aria-pressed="false"><span>🌀</span><b>Locura</b><small>Cada 4 frutas pasa algo raro.</small></button>
+              </div>
+              <div class="tamanos" role="group" aria-label="Tamaño del mapa">
+                <button type="button" data-tam="chico" aria-pressed="false"><b>Chico</b><small>Jardín</small></button>
+                <button type="button" data-tam="mediano" aria-pressed="true"><b>Mediano</b><small>Templo</small></button>
+                <button type="button" data-tam="grande" aria-pressed="false"><b>Grande</b><small>Polo</small></button>
+              </div>
+              <div class="pieles" role="group" aria-label="Color de la serpiente" id="pieles"></div>
+              <button type="button" id="btnJugar" class="boton">▶ Jugar</button>
+              <p id="pista" class="pista"></p>
+            </div>
+          </div>
+
+          <div id="pausa" class="capa" hidden>
+            <div class="panel chico">
+              <p class="tit">Pausa</p>
+              <button type="button" id="btnSeguir" class="boton">▶ Seguir</button>
+              <button type="button" id="btnSalir" class="boton sec">✕ Terminar</button>
+            </div>
+          </div>
+
+          <div id="fin" class="capa fin" role="dialog" aria-modal="false" aria-labelledby="finTitulo" hidden>
+            <div class="panel chico">
+              <p id="finTitulo" class="tit">¡Uy!</p>
+              <p id="finCausa" class="lema"></p>
+              <div class="cifras">
+                <div class="grande"><small>PUNTOS <em id="finNuevo" class="nuevo" hidden>¡RÉCORD!</em></small><strong id="finPuntos" translate="no">0</strong></div>
+                <div><small>MEJOR</small><strong id="finMejor" translate="no">0</strong></div>
+                <div><small>FRUTAS</small><strong id="finFrutas" translate="no">0</strong></div>
+                <div><small>LARGO</small><strong id="finLargo" translate="no">0</strong></div>
+                <div><small>ACROBACIAS</small><strong id="finTrucos" translate="no">0</strong></div>
+              </div>
+              <p id="finFrase" class="pista"></p>
+              <div class="fila"><button type="button" id="btnOtra" class="boton">↻ Otra vez</button><button type="button" id="btnMenu" class="boton sec">Cambiar mapa</button></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Botonera táctil: solo en pantallas táctiles. Manda las mismas jugadas que el teclado. -->
+        <div id="mandos" class="mandos" aria-label="Controles">
+          <div class="m-cruz">
+            <button type="button" data-c="1" aria-label="Izquierda">◀</button>
+            <button type="button" data-c="0" aria-label="Arriba">▲</button>
+            <button type="button" data-c="2" aria-label="Abajo">▼</button>
+            <button type="button" data-c="3" aria-label="Derecha">▶</button>
+          </div>
+          <button type="button" class="m-salto" data-c="4" aria-label="Saltar">⤴ <span>Saltar</span></button>
+        </div>
+        <p class="nota" id="nota"></p>
+      </main>
+      <aside></aside>
+    </div>
+  </div>
+  <script src="../../audio/chip.js?v=snaketd-1"></script>
+  <script src="../../audio/temas.js?v=snaketd-1"></script>
+  <script src="motor.js?v=snaketd-1"></script>
+  <script type="module" src="juego.js?v=snaketd-1"></script>
+</body>
+</html>

@@ -486,6 +486,9 @@ export const CANCIONES = [
   { id: "propac-circuito", nombre: "Circuito", grupo: "De los juegos", desc: "PRO PACMAN · La menor a contratiempo, 156", chip: "propac-circuito" },
   { id: "propac-reactor", nombre: "Reactor", grupo: "De los juegos", desc: "PRO PACMAN · alarma en Re menor, 164", chip: "propac-reactor" },
   { id: "propac-poder", nombre: "¡A comer fantasmas!", grupo: "De los juegos", desc: "PRO PACMAN · la huida, arpegio nervioso a 186", chip: "propac-poder" },
+  // Snake Club 3D: un tema por modo, a 120 (una semicorchea es un paso de la serpiente)
+  { id: "snaketd-isla", nombre: "Isla flotante", grupo: "De los juegos", desc: "Snake Club 3D · calipso de marimba en Sol mayor", chip: "snaketd-isla", juegos: ["snaketd"] },
+  { id: "snaketd-locura", nombre: "Locura", grupo: "De los juegos", desc: "Snake Club 3D · La frigio dominante, con prisa", chip: "snaketd-locura" },
   { id: "worms-menu", nombre: "Taller", grupo: "De los juegos", desc: "Circuit Breakers · menú", chip: "worms-menu" },
   { id: "worms-combate", nombre: "Al ataque", grupo: "De los juegos", desc: "Circuit Breakers · combate", chip: "worms-combate" },
   { id: "midnight", nombre: "Midnight Pulse", grupo: "De los juegos", desc: "Escondite · grabación", url: "juegos/audio/escondite-midnight-pulse.mp3", vol: 1, juegos: ["escondite"] },
