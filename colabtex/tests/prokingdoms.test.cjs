@@ -21,7 +21,7 @@ function carga(files, extra) {
   PK.World.generate(PK.D.SEED);
   return PK;
 }
-const PK = carga(['util.js', 'data.js', 'pase.js', 'world.js', 'entities.js', 'game.js', 'auto.js', 'logistics.js', 'cintas.js', 'mayor.js', 'mina.js', 'datos-posada.js', 'posada.js', 'arbol.js', 'regreso.js', 'consejo.js', 'asesor.js', 'heroes.js', 'incursion.js', 'life.js', 'aventura.js', 'leyendas.js', 'campana.js', 'datos-vida.js', 'datos-mar.js', 'vida.js']);
+const PK = carga(['util.js', 'data.js', 'pase.js', 'world.js', 'entities.js', 'game.js', 'auto.js', 'logistics.js', 'cintas.js', 'mayor.js', 'mina.js', 'datos-posada.js', 'posada.js', 'arbol.js', 'regreso.js', 'consejo.js', 'asesor.js', 'heroes.js', 'incursion.js', 'life.js', 'aventura.js', 'leyendas.js', 'campana.js', 'datos-vida.js', 'datos-mar.js', 'datos-oceano.js', 'vida.js']);
 const { D, World: W, Game: G } = PK;
 const PILA = D.CINTA.pila || 1; // pk-67: cada ítem de cinta es un paquete de hasta PILA unidades
 // ojo: los arreglos que vienen del vm tienen otro prototipo, y deepEqual estricto los da por distintos
@@ -81,7 +81,7 @@ test('los prerrequisitos existen y no forman ciclos', () => {
 });
 
 test('todo edificio tiene dibujo, estadísticas y lugar en el orden de construcción', () => {
-  const sp = JS('sprites.js'), i = sp.indexOf('const BDRAW = {'), bloque = sp.slice(i, sp.indexOf('\n  };', i)), mar = JS('sprites-mar.js');
+  const sp = JS('sprites.js'), i = sp.indexOf('const BDRAW = {'), bloque = sp.slice(i, sp.indexOf('\n  };', i)), mar = JS('sprites-mar.js') + JS('sprites-oceano.js');
   for (const t of Object.keys(D.BUILD)) {
     if (!D.BUILD[t].noUp) assert.equal(typeof D.BSTATS[t], 'function', t + ' se mejora pero no tiene D.BSTATS');
     // los del archipiélago (pk-28) se dibujan en sprites-mar.js y se construyen desde la lista del mar
@@ -568,8 +568,9 @@ test('Fase 9: el mapa del archipiélago es casi todo agua, con tu isla en tu hog
     assert.equal(W.realms.length, 1, 'sin otros reinos');
     assert.equal(W.pois.length, 0, 'sin lugares todavía');
     // pk-28: cinco islas con su rasgo y sus recursos; las especias solo en la suya
-    assert.equal(W.islas.length, 6, W.islas.length + ' islas');
-    assert.deepEqual(W.islas.slice(1).map(I => I.k).sort(), D.ISLAS_ORDEN.slice().sort());
+    // pk-102: Calavera y las Ruinas van al final, para que los índices de las colonias fundadas no se corran
+    assert.equal(W.islas.slice(1, 6).map(I => I.k).join(), D.ISLAS_ORDEN.join());
+    assert.equal(W.islas.slice(6).map(I => I.k).join(), D.ISLAS_LEJOS.join());
     const cuantos = k => W.nodes.filter(n => n.kind === k).length;
     for (const k of ['palma', 'arrecife', 'almeja', 'salitral', 'especia', 'naufragio']) assert.ok(cuantos(k) > 3, k + ': ' + cuantos(k));
     assert.ok(W.nodes.filter(n => n.sp === 'teca').length > 20, 'teca');
@@ -631,18 +632,19 @@ test('Fase 9 «b»: tablas del archipiélago, marea del reloj y el tema del mar 
   assert.equal(D.RES.food.name, 'Comida');
   assert.ok(!D.BUILD_ORDER.includes('salinas') && D.QUESTS.every(q => q.branch !== 'mar'));
   // otro contexto, ya en el mar (como la página después de zarpar)
-  const PM = carga(['util.js', 'data.js', 'datos-vida.js', 'datos-mar.js', 'world.js']), DM = PM.D;
+  const PM = carga(['util.js', 'data.js', 'datos-vida.js', 'datos-mar.js', 'datos-oceano.js', 'world.js']), DM = PM.D;
   assert.ok(DM.aplicarTema('mar'));
   assert.ok(!DM.aplicarTema('mar'), 'una sola vez');
   assert.equal(DM.RES.food.name, 'Pescado');
   assert.equal(DM.BUILD.tc.name, 'Fortaleza del Puerto');
   assert.equal(DM.eraName(1), 'Caleta');
   assert.equal(DM.eraName(6), 'Señor de los Mares');
-  for (let n = 2; n <= 6; n++) {
+  for (let n = 2; n <= 7; n++) {
     for (const r in DM.eraCost(n)) assert.ok(DM.RES[r] && (!DM.RES[r].special), 'era ' + n + ' pide ' + r);
     for (const q of DM.eraReq(n)) for (const t of q.any || []) assert.ok(DM.BUILD[t], 'era ' + n + ' pide ' + t);
   }
-  assert.ok(DM.eraReq(7)[0].pop > 1e6, 'no hay Era VII en el mar');
+  assert.ok(DM.eraReq(8)[0].pop > 1e6, 'no hay Era VIII en el mar');
+  assert.equal(Object.keys(DM.eraCost(8)).length, 0, 'la era que no existe no pide nada: el Asesor avisaba «pide 1B de oro»');
   // las mejoras del mar no piden nada de la tierra
   // (el Astillero del Maestro de Ribera, pk-30, pide herramientas y maquinaria traídas en el Galeón)
   for (const t of DM.MAR.construir) for (let L = 1; L <= 15; L++) for (const r in DM.upCost(t, L)) assert.ok(DM.CARGA.desde.tierra.includes(r) || !['planks', 'blocks', 'ingots', 'tools', 'books', 'marble', 'steel', 'machinery', 'gems'].includes(r), t + ' ' + L + ' pide ' + r);
@@ -665,7 +667,7 @@ test('Fase 9 «c»: la armada, los enemigos y jefes del mar, las tormentas y los
   // en la tierra no hay barcos ni enemigos del mar
   for (const k in D.ARMY) assert.ok(!D.ARMY[k].mar, 'barco en la tierra: ' + k);
   for (const k in D.ENEMY_MAR) assert.ok(!D.ENEMY[k], 'enemigo del mar en la tierra: ' + k);
-  const PM = carga(['util.js', 'data.js', 'datos-vida.js', 'datos-mar.js', 'world.js']), DM = PM.D;
+  const PM = carga(['util.js', 'data.js', 'datos-vida.js', 'datos-mar.js', 'datos-oceano.js', 'world.js']), DM = PM.D;
   DM.aplicarTema('mar');
   assert.equal(DM.ARMY, DM.ARMY_MAR);
   assert.equal(DM.ENEMY, DM.ENEMY_MAR);
@@ -734,7 +736,7 @@ test('Fase 9 «d»: la Regata, los duelos y los puentes entre mundos', () => {
   assert.ok(mejores.size >= 2, 'la mejor ruta cambia con la hora: ' + [...mejores].join(', '));
   for (let k = 0; k < 50; k++) { const v = D.vientoMar(t0 + k * 7e5); assert.ok(v >= 0 && v <= 1); }
   // duelos: el poder por barco es el de la armada, y la ventaja es chica (como mucho ×1,15)
-  const PM = carga(['util.js', 'data.js', 'datos-vida.js', 'datos-mar.js', 'world.js']), DM = PM.D;
+  const PM = carga(['util.js', 'data.js', 'datos-vida.js', 'datos-mar.js', 'datos-oceano.js', 'world.js']), DM = PM.D;
   for (const k in DM.ARMY_MAR) assert.equal(D.DUELO.poder[k], DM.ARMY_MAR[k].power, 'poder de duelo de ' + k);
   assert.equal(Object.keys(D.DUELO.poder).length, Object.keys(DM.ARMY_MAR).length);
   const v = D.dueloVentaja({ brulote: 10 }, { galeon: 4 });
@@ -2466,6 +2468,79 @@ test('pk-98: el Mariscal recluta la mezcla elegida y respeta los porcentajes', (
     // todo en cero o sin mezcla: el reparto parejo de siempre
     for (const m of [null, { [a]: 0 }]) { st.war.army = {}; st.consejo.guarnicion = 20; st.consejo.mezcla = m; corre(); assert.equal(Object.values(st.war.army).reduce((s, v) => s + v, 0), 20); assert.ok(Object.keys(st.war.army).length > 2); }
   } finally { G0.state = viejo.state; G0.countB = viejo.countB; G0.canAfford = viejo.canAfford; PK.Social = viejo.Social; PK.Exp = viejo.Exp; PK.UI = viejo.UI; }
+});
+
+test('pk-102 Mareas Profundas: las partidas de antes no se mueven y en todos los hogares cabe todo', () => {
+  const PM = carga(['util.js', 'data.js', 'datos-vida.js', 'datos-mar.js', 'datos-oceano.js', 'world.js', 'entities.js', 'game.js', 'oceano.js']), DM = PM.D, WM = PM.World, O = PM.Oceano;
+  DM.aplicarTema('mar');
+  const lejos = DM.ISLAS_LEJOS, slot0 = DM.MY_SLOT;
+  const foto = () => ({ islas: WM.islas.map(I => [I.k, I.x, I.y, I.r]), nodos: WM.nodes.map(n => [n.kind, n.x, n.y, n.amount]) });
+  for (let s = 0; s < DM.REALM_SLOTS.length; s++) {
+    DM.setupRealms(s, null);
+    // sin las islas lejanas (el mapa de pk-98) y con ellas: lo viejo tiene que ser el principio de lo nuevo
+    DM.ISLAS_LEJOS = []; WM.generate(DM.SEED, 'mar'); const antes = foto();
+    DM.ISLAS_LEJOS = lejos; WM.generate(DM.SEED, 'mar'); const ahora = foto();
+    assert.equal(JSON.stringify(ahora.islas.slice(0, antes.islas.length)), JSON.stringify(antes.islas), 'hogar ' + s + ': las islas');
+    assert.equal(JSON.stringify(ahora.nodos.slice(0, antes.nodos.length)), JSON.stringify(antes.nodos), 'hogar ' + s + ': los recursos y sus números');
+    assert.equal(ahora.islas.slice(-lejos.length).map(I => I[0]).join(), lejos.join(), 'hogar ' + s + ': las dos islas lejanas');
+    const L = O.lugares();
+    assert.equal(new Set(L.map(l => l.c)).size, DM.LUGARES_MAR.length, 'hogar ' + s + ': un lugar por sector');
+    for (const l of L) {
+      assert.equal(WM.terrain[WM.idx(l.x, l.y)], 4, 'hogar ' + s + ': ' + l.id + ' en el agua');
+      assert.equal(O.sector(l.x, l.y), l.c);
+      assert.ok(l.c !== O.casa(), l.id + ' no va en tu sector: ahí no se explora');
+    }
+  }
+  DM.setupRealms(slot0, null);
+});
+
+test('pk-102 Mareas Profundas: las tablas están completas y nada pisa lo de la tierra', () => {
+  // un edificio de las islas no puede llamarse como uno de la tierra (el Jardín de especias pisó el de flores)
+  const PT = carga(['util.js', 'data.js', 'datos-vida.js', 'datos-mar.js', 'world.js']).D;
+  for (const t of Object.values(D.ISLA_B)) assert.ok(!PT.BUILD[t], t + ' ya existía');
+  const tierra = d => Object.keys(d.BUILD).filter(t => !d.BUILD[t].isla).map(t => [t, d.BUILD[t].name, d.BUILD[t].cost]);
+  assert.equal(JSON.stringify(tierra(D)), JSON.stringify(tierra(PT)), 'los edificios de la tierra no cambian');
+  // cada isla tiene su edificio y su bono de rango; cada efecto tiene quien lo lea
+  const islas = [...D.ISLAS_ORDEN, ...D.ISLAS_LEJOS], js = TODO + fs.readdirSync(path.join(PKDIR, 'js', 'ui')).map(f => JS('ui/' + f)).join('\n');
+  for (const k of islas) { assert.equal(D.BUILD[D.ISLA_B[k]].isla, k); assert.ok(D.ISLA_BONO[k] && D.ISLAS[k], k); }
+  const lee = k => (/^g_/.test(k) ? !!D.RES[k.slice(2)] : k in D.PERK_NAMES // los de G.perk los suma vida.js (V.perk)
+    || new RegExp("(bono|vb|vida)\\(\\s*'" + k + "'").test(js));
+  const efectos = [...Object.values(D.RELIQUIAS), ...Object.values(D.RELIQUIA_SETS), ...Object.values(D.ALMIRANTE), ...Object.values(D.ISLA_BONO), D.BALLENAS].flatMap(o => Object.keys(o.ef));
+  for (const k of new Set(efectos)) assert.ok(lee(k), 'nadie lee el efecto ' + k);
+  // doce reliquias en tres colecciones de cuatro
+  assert.equal(Object.keys(D.RELIQUIAS).length, 12);
+  for (const s in D.RELIQUIA_SETS) assert.equal(Object.values(D.RELIQUIAS).filter(r => r.set === s).length, 4, s);
+  for (const id in D.GUARIDAS) assert.ok(id === 'calavera' || D.LUGARES_MAR.some(l => l.id === id && l.tipo === 'guarida'), id);
+  // lo que se pide, se cobra o se da existe
+  const res = o => { for (const r in o) assert.ok(r === 'coins' || D.RES[r], 'no existe ' + r); };
+  for (const o of [...Object.values(D.GUARIDAS).map(g => g.loot), ...Object.values(D.ALMIRANTE).map(a => a.cost), ...Object.values(D.ISLA_B).map(t => D.BUILD[t].cost), D.REMOLINO.ofrendas]) res(o);
+  for (const P of Object.values(D.PUERTOS)) for (const r of P.pide) assert.ok(D.COMERCIO_MAR[r], r + ' tiene precio');
+  // un colono trabaja al lado de un edificio cerrado: con la regla de las granjas (pisarlas) nadie llegaba a la Ronería
+  assert.match(JS('entities.js'), /const cerrado = !b\.def\.walkable;/);
+});
+
+test('pk-102 Mareas Profundas: pedidos, rutas, trueques y buceo dan siempre cuentas sanas', () => {
+  const t0 = Date.UTC(2026, 11, 22);
+  for (const k of [...D.ISLAS_ORDEN, ...D.ISLAS_LEJOS]) for (let n = 0; n < 20; n++) for (const era of [2, 5, 7]) {
+    const a = D.pedidoCol(k, n, era, 0);
+    assert.equal(JSON.stringify(a), JSON.stringify(D.pedidoCol(k, n, era, 0)), 'el pedido no cambia al recargar');
+    assert.equal(Object.keys(a).length, 2, k + ' pide dos cosas');
+    for (const r in a) assert.ok(a[r] >= 5 && D.RES[r]);
+  }
+  assert.deepEqual([0, 2, 3, 6, 7, 14, 15, 99].map(D.rangoCol), [0, 0, 1, 1, 2, 2, 3, 3]);
+  for (const id in D.PUERTOS) for (let d = 0; d < 30; d++) {
+    const o = D.rutaDemanda(id, t0 + d * 864e5), v = Object.values(o).sort((x, y) => y - x);
+    assert.deepEqual(Object.keys(o).sort(), [...D.PUERTOS[id].pide].sort());
+    assert.ok(v[1] > 1.2 && v[0] < 2.3 && v[2] < v[1], id + ': dos cosas en alza');
+  }
+  // un barco no lleva más valor del que cabe: sin tope, comprar perlas y llevarlas a Nácar daba oro sin fin
+  for (const r in D.COMERCIO_MAR) for (const cap of [100, 260, 600]) assert.ok(D.rutaCabe(r, cap) <= cap && D.rutaCabe(r, cap) * D.COMERCIO_MAR[r] <= cap * 6);
+  // la Tortuga siempre da más de lo que recibe, sin pasarse
+  const vale = o => Object.keys(o).reduce((s, r) => s + o[r] * D.COMERCIO_MAR[r], 0);
+  for (let d = 0; d < 200; d++) for (const t of D.tortugaTratos(20000 + d, 2 + (d % 6))) { const x = vale(t.por) / vale(t.da); assert.ok(x > 1 && x < 2, 'trueque ×' + x.toFixed(2)); }
+  // bucear: el primer nivel no asusta a nadie, después cada uno es más riesgoso y paga más
+  assert.equal(D.BUCEO.bajar(1), 0);
+  for (let h = 2; h < 10; h++) { assert.ok(D.BUCEO.bajar(h + 1) > D.BUCEO.bajar(h)); assert.ok(D.buceoBotin(h + 1, 5, 0.5).gold > D.buceoBotin(h, 5, 0.5).gold); }
 });
 
 // ---------- pk-100: mejoras visuales ----------

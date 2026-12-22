@@ -949,6 +949,22 @@ realmente cambia con el skin».
 - **Mariscal's mix:** `cs.mezcla = { troop: % }` or null (the old even split). Each troop stops at its share of the garrison (`C.metaTropa`, largest remainder); one that cannot be paid is waited for, never filled with another. Only troops trainable today count.
 - **Toll of the Calzada Real: withdrawn in `pk-99`** (owner: «no implementes el cobro por usar la calzada real»). Using another realm's Calzada is free; do not propose or rebuild the toll. The code is in the history (PR 417).
 
+## Mareas Profundas (`pk-102`, owner: «continuar el contenido de las islas del mar, dado que se siente sin acabar, que agregue más cosas y más mecánicas»)
+
+Client only: the server never sees the sea, so no `D.PROTO` bump and no function deploy. Everything opens from Mundo → **Carta náutica** (`PK.Oceano.abrir(tab)`: `carta`, `islas`, `rutas`, `reliquias`, `almirante`).
+
+- **State** in `S.oce` (defaults in `Oc.init`; an old save gets them on load). Travel and cooldowns are real-time stamps resolved in `Oc.tick`, like colonies, so they finish with the game closed. Places are not saved: `Oc.lugares()` derives them from the seed and the home slot (one per sector, always open water).
+- **Old saves do not move.** `S.colonias` stores island **indexes** and nodes are saved by id, so Calavera and Ruinas are generated after the five original islands with their own rng (`seed + 991`). A test compares both maps for every home slot. Same rule for any future island.
+- **Chart:** 16 sectors of 64 tiles; the Carabela explores one per trip. Ruinas needs its sector explored; Calavera needs its den beaten (`Oc.porQueNoIsla`).
+- **Island buildings** (`D.ISLA_B`, `isla:` in the def, `G.placeWhy` → `'isla'`): one per island. The ones with `farmRes` are «farms» with `farmRate`. **A solid one is worked from the outside** (`cerrado` in `doFarm`): the farm rule walks onto the footprint, so nobody ever reached the Ronería. The Capataz fills an empty one directly (`islaLibre` in `auto.js`): its share of the weights is too small for `rebalance` to move anybody.
+- **Ids are shared with the land:** both table files load in both worlds. The spice garden was first called `jardin` and overwrote the land's flower garden; it is `especiero`.
+- **Dens** (`D.GUARIDAS`) are expeditions with `target.guarida`; they grow 20% per win up to 8. **El Rey Ahogado** (`JEFE.rey`) is the Era VII boss; 45% ghost and 55% marine on purpose: with 70% ghost the planner only sent fireships and the fight lasted 7 s.
+- **Diving:** each step costs one air; the button shows the exact risk that is rolled, from a saved seed (reloading does not re-roll). The first level has no risk. A scare halves the loot.
+- **Colony ranks:** 3, 7 and 15 orders; each rank adds `D.ISLA_BONO`. Orders are deterministic (`D.pedidoCol`).
+- **Trade routes:** two goods in demand per port and day. **`D.rutaCabe` caps the value per ship** (6 gold per cargo unit): without it, buying pearls at the Casa de comercio and shipping them to Nácar printed gold.
+- **Bonuses** go through `Vida.bono` (`Oc.bonos`): relics, sets, Almirantazgo, ranks and the whales' luck. A new `ef` key needs a reader (tested).
+- **Last era:** `D.eraCost` returns `{}` past Era VII; the old `{ gold: 1e9 }` made the Asesor ask for «1B de oro».
+
 ## Things that move: animated buildings, belts, wind (`pk-100`, owner: «mejoras visuales a ciertos objetos… mejorar las animaciones… las cintas se sienten un poco vagas»)
 
 - **Animated buildings (`sprites.js`).** The painter has `p.f` (frame), `p.gira` (0..1 of the loop) and `p.on` (false

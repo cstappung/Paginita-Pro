@@ -67,7 +67,7 @@ before the first edit. Read only the docs the task needs.
 | Mercado (comprar, vender, intercambiar cartas y mascotas), visor 3D | `docs/claude/juegos/mercado.md` |
 | Cacerías de récords, «Fichado», fichar, mercenarios, poner precio a un récord, recompensas por superar un n.º 1 | `docs/claude/juegos/cazas.md` |
 | Casino, apuestas, el avión, el pingüino(ito), ruleta, blackjack, póker, plinko | `docs/claude/juegos/casino.md` |
-| Pro Kingdoms (reinos, isométrico; skins/aspectos del Pase del Reino, la Mina Profunda, el Taller del Hachero, la Posada de los Viajeros, el Árbol del Reino, la vuelta de cámara al regresar), sus reportes de errores y sugerencias (🐞), beta testers, juegos en beta, servidor del mundo compartido | `juegos/prokingdoms/CLAUDE.md` |
+| Pro Kingdoms (reinos, isométrico; skins/aspectos del Pase del Reino, la Mina Profunda, el Taller del Hachero, la Posada de los Viajeros, el Árbol del Reino, la vuelta de cámara al regresar, el mar: islas, carta náutica, buceo, rutas), sus reportes de errores y sugerencias (🐞), beta testers, juegos en beta, servidor del mundo compartido | `juegos/prokingdoms/CLAUDE.md` |
 
 Room games (read `colabtex/src/juegos/CLAUDE.md` too):
 
@@ -165,8 +165,8 @@ added to. Then the docs it names.
 
 `colabtex/` is the build workspace for **both** web apps — it is the only
 web-side folder with `node_modules` (the other is `functions/`, the Cloud
-Function behind Pro Kingdoms online, deployed by hand with
-`firebase deploy --only functions`; see `juegos/prokingdoms/CLAUDE.md`), and duplicating it just for Firebase + Yjs would
+Function behind Pro Kingdoms online, deployed on merge by
+`funciones-firebase.yml`; see `juegos/prokingdoms/CLAUDE.md`), and duplicating it just for Firebase + Yjs would
 cost ~200 MB. Run everything from there:
 
 ```
@@ -234,7 +234,8 @@ must be bundled first): steps in `docs/claude/firebase.md`.
   republish without a change: Actions → «Publicar reglas de Firebase» → Run
   workflow on `main`. After a merge that touches rules, check that run is
   green instead of listing «publicar reglas» as a manual step; if it is red,
-  the rules were NOT published. Storage CORS and Cloud Functions stay manual.
+  the rules were NOT published. Cloud Functions publish the same way
+  (`funciones-firebase.yml`); Storage CORS stays manual.
   Every new node is written assuming a stranger with a console. Full model and invariants: `docs/claude/firebase.md`.
 - **i18n** (`i18n.js`, every page): anything that paints what a person wrote
   carries `translate="no"`; never compare against a UI string you wrote

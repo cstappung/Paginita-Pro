@@ -159,10 +159,10 @@ test('una novedad lleva las etiquetas del juego al que lleva',()=>{
 
 /* Las novedades del banner son las que eligió la dueña del sitio, en su
    orden, y cada una tiene adónde llevar con su botón grande. */
-test('las novedades: las veinte elegidas, en su orden, con su botón',()=>{
+test('las novedades: las veintiuna elegidas, en su orden, con su botón',()=>{
  const nov=main.slice(main.indexOf('const NOVEDADES'),main.indexOf('];',main.indexOf('const NOVEDADES')));
  const ids=[...nov.matchAll(/^  \{ id: "(\w+)"/mg)].map(m=>m[1]);
- assert.deepEqual(ids,['anio','typerace','electro','tetris','garabato','lienzo','topo','basta','futbol','boxhead','memazo','prodefender','hero','mascotas','protiles','haxball','tulones','trigon','prodrop','fanal']);
+ assert.deepEqual(ids,['anio','typerace','prokingdoms','electro','tetris','protiles','garabato','lienzo','topo','basta','futbol','boxhead','memazo','prodefender','hero','mascotas','haxball','tulones','trigon','prodrop','fanal']);
  for(const m of nov.split(/^  \{ id: /m).slice(1)) assert.match(m,/ruta: "#|ficha: "\w+"/,'sin adónde ir: '+m.slice(0,20));
  assert.ok(!nov.includes('sala: {'),'el banner no abre salas de un toque');
 });

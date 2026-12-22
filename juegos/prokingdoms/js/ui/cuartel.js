@@ -252,10 +252,11 @@
 
   function expTab(pane) {
     const st = S(), g = G();
-    if (plan && (plan.target.poi !== undefined || plan.target.camp !== undefined || plan.target.cap || plan.target.jefeMar)) planner(pane);
+    if (plan && (plan.target.poi !== undefined || plan.target.camp !== undefined || plan.target.cap || plan.target.jefeMar || plan.target.guarida)) planner(pane);
     runsList(pane);
     if (D.temaActivo === 'mar' && PK.Armada) { // el mar no tiene campamentos ni mazmorras: sus jefes y los encargos
       pane.append(PK.Armada.jefesEl(target => { plan = { target, units: null }; UI.rerender(); }),
+        PK.Oceano ? PK.Oceano.guaridasEl(target => { plan = { target, units: null }; UI.rerender(); }) : '',
         el('p', { class: 'small muted' }, 'Los encargos del tablón (piratas, cangrejos, tiburones, barcos fantasma) están en la pestaña Encargos.'));
       return;
     }

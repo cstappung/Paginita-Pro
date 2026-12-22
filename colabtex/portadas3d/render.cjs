@@ -43,7 +43,7 @@ async function datos(p) {
   /* Un navegador por obrero: las pestañas de uno solo comparten el proceso que dibuja. */
   const bs = [], abre = async () => { const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }); bs.push(b); const p = await b.newPage(); p.on("pageerror", e => console.log("ERR", e.message)); await p.goto(dir); await p.evaluate(() => window.listo); return p; };
   const p0 = await abre(), todos = await p0.evaluate(() => window.IDS), cola = pedidos.length ? todos.filter(t => pedidos.includes(t.id)) : todos;
-  const tareas = args.includes("--datos") ? [] : cola.flatMap(t => [...(args.includes("--banner") ? [] : [[t.id, 0]]), ...(t.banner && !args.includes("--tarjeta") ? [[t.id, 1]] : [])]);
+  const tareas = args.includes("--datos") ? [] : cola.flatMap(t => [...(args.includes("--banner") || t.solo ? [] : [[t.id, 0]]), ...(t.banner && !args.includes("--tarjeta") ? [[t.id, 1]] : [])]);
   fs.mkdirSync(sal, { recursive: true });
   /* La foto quieta (webp) y el mismo motivo en movimiento, en dos formatos: webm (VP9) y mp4 (H.264, para Safari). */
   const filma = async (p, [id, ancho]) => {

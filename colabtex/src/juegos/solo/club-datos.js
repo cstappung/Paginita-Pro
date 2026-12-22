@@ -39,7 +39,7 @@ export function categoriaClub(juego, categoria) {
     ? /^club-typerace-en-(10|25|50|100|200)$/.test(categoria)
     // PRO TILES: un top por canción y otro para la mezcla de las ocho.
     : juego === 'protiles'
-    ? /^club-protiles-(cristal|medianoche|calle|verano|neon|latido|estrellas|despegue|mezcla)$/.test(categoria)
+    ? /^club-protiles-(cristal|medianoche|calle|verano|neon|latido|estrellas|despegue|marea|altiplano|derrape|pixel|vertigo|mezcla)$/.test(categoria)
     // Pokelike: el puntaje de la run y las especies distintas atrapadas en ella.
     : juego === 'pokelike'
     ? /^club-pokelike-(puntos|pokedex)$/.test(categoria)

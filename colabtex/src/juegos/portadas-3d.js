@@ -8,7 +8,7 @@
 import { FOTOS } from "./portadas-3d-datos.js";
 
 /* Las novedades que usan la escena de otra portada. */
-const MISMA = { futbol: "desafios", tetris: "tetrisclub" };
+const MISMA = { futbol: "desafios", tetris: "tetrisclub", prokingdoms: "mareas" };
 const RUTA = "juegos/portadas/3d/";
 /* Cambia sola al rehacer una foto (la huella va en los datos): si no, el
    navegador seguiría mostrando la vieja. */

@@ -19,10 +19,15 @@
     lona: { name: 'Lona y cordaje', mar: true },
     tablazon: { name: 'Tablazón', mar: true },
     polvora: { name: 'Pólvora', mar: true },
+    // pk-102: lo que dan los edificios propios de cada isla (datos-oceano.js)
+    ron: { name: 'Ron de palma', mar: true },
+    perla: { name: 'Perlas', mar: true },
+    obsidiana: { name: 'Obsidiana', mar: true },
   });
-  D.RES_MAR = ['fibra', 'salitre', 'especias', 'lona', 'tablazon', 'polvora'];
+  D.RES_MAR = ['fibra', 'salitre', 'especias', 'lona', 'tablazon', 'polvora', 'ron', 'perla', 'obsidiana'];
   D.RES_ORDER.push(...D.RES_MAR);
-  const RAW_MAR = ['food', 'wood', 'stone', 'gold', 'fibra', 'salitre', 'especias'];
+  const RAW_MAR = ['food', 'wood', 'stone', 'gold', 'fibra', 'salitre', 'especias', 'ron', 'perla', 'obsidiana'];
+  D.RAW_MAR = RAW_MAR; // el Capataz del mar reparte entre estos (archipielago.js)
   // Qué recursos tiene cada mundo (la barra de arriba, la tienda): en el mar no hay mineral ni lingotes, en la tierra
   // no hay lona ni pólvora. Lo especial (tesoros) vale en los dos.
   D.MAR_BASE = ['food', 'wood', 'stone', 'gold'];
@@ -98,25 +103,27 @@
 
   // ---------- Casa de comercio ----------
   // Precio en oro de una unidad (antes del recargo de compra o el descuento de venta del nivel).
-  D.COMERCIO_MAR = { food: 0.8, wood: 0.9, stone: 1.1, fibra: 1.2, salitre: 1.6, lona: 4.5, tablazon: 6, polvora: 9, especias: 14 };
+  D.COMERCIO_MAR = { food: 0.8, wood: 0.9, stone: 1.1, fibra: 1.2, salitre: 1.6, lona: 4.5, tablazon: 6, polvora: 9, especias: 14, ron: 5, obsidiana: 12, perla: 30 };
 
   // ---------- Eras ----------
-  D.ERAS_MAR = ['Caleta', 'Puerto', 'Astillero', 'Flota', 'Almirantazgo', 'Señor de los Mares'];
+  D.ERAS_MAR = ['Caleta', 'Puerto', 'Astillero', 'Flota', 'Almirantazgo', 'Señor de los Mares', 'Soberano del Abismo'];
   const eraCostMar = n => ({
     2: { food: 600, wood: 500, fibra: 150 },
     3: { food: 2000, wood: 1800, stone: 600, gold: 400, lona: 150 },
     4: { food: 6000, wood: 5000, stone: 2500, gold: 1500, lona: 400, tablazon: 250 },
     5: { food: 16000, wood: 13000, stone: 7000, gold: 4500, tablazon: 800, polvora: 300, especias: 80 },
     6: { food: 40000, wood: 32000, stone: 18000, gold: 12000, tablazon: 2000, polvora: 900, especias: 300 },
-  })[n] || { gold: 1e9 };
-  const eraTimeMar = n => ({ 2: 180, 3: 1200, 4: 4800, 5: 10800, 6: 21600 })[n] || 86400;
+    7: { food: 85000, wood: 70000, stone: 40000, gold: 28000, tablazon: 4200, polvora: 2000, especias: 700, ron: 400, perla: 100, obsidiana: 250 }, // pk-102
+  })[n] || {};
+  const eraTimeMar = n => ({ 2: 180, 3: 1200, 4: 4800, 5: 10800, 6: 21600, 7: 32400 })[n] || 86400;
   const eraReqMar = function (n) {
     if (n === 2) return [{ b: 'tc', lvl: 2, text: 'Fortaleza del Puerto nivel 2' }, { any: ['muelle'], n: 1, text: 'Una Cabaña de pescadores' }, { any: ['lumber', 'mining'], n: 2, text: 'Aserradero de teca y Cantera de coral' }];
     if (n === 3) return [{ any: ['velas'], n: 1, text: 'Un Taller de Velas' }, { any: ['embarcadero'], n: 1, text: 'El Embarcadero de colonos' }, { lvlAny: 3, n: 4, text: '4 edificios en nivel 3 o más' }];
     if (n === 4) return [{ any: ['astillero'], n: 1, text: 'Un Astillero' }, { any: ['colonia'], n: 1, text: 'Una colonia' }, { lvlAny: 5, n: 5, text: '5 edificios en nivel 5 o más' }];
     if (n === 5) return [{ any: ['polvorin'], n: 1, text: 'Un Polvorín' }, { any: ['comercio'], n: 1, text: 'La Casa de comercio' }, { lvlAny: 7, n: 6, text: '6 edificios en nivel 7 o más' }, { pop: 50, text: 'Población de 50' }];
     if (n === 6) return [{ any: ['colonia'], n: 3, text: 'Tres colonias' }, { lvlAny: 9, n: 7, text: '7 edificios en nivel 9 o más' }, { pop: 70, text: 'Población de 70' }];
-    return [{ pop: 1e9, text: 'Señor de los Mares es la última era del archipiélago' }];
+    if (n === 7) return [{ any: ['colonia'], n: 5, text: 'Cinco colonias' }, { any: ['roneria', 'criadero', 'fragua', 'rescate', 'especiero'], n: 3, text: 'Tres edificios propios de las islas' }, { lvlAny: 11, n: 8, text: '8 edificios en nivel 11 o más' }, { pop: 90, text: 'Población de 90' }];
+    return [{ pop: 1e9, text: 'Soberano del Abismo es la última era del archipiélago' }];
   };
   const r5 = v => Math.max(5, Math.round(v / 5) * 5);
   // Las mejoras piden lo elaborado del mar a medida que suben (en la tierra: tablones, sillares, lingotes…).
@@ -124,7 +131,7 @@
     const def = D.BUILD[type], base = def.up || def.cost, k = 1.2 * Math.pow(1.85, L - 1), c = {};
     for (const r in base) c[r] = r5(base[r] * k);
     const add = (r, from, a) => { if (L >= from) c[r] = (c[r] || 0) + r5(a * Math.pow(1.8, L - from)); };
-    add('fibra', 2, 15); add('lona', 4, 12); add('tablazon', 6, 15); add('polvora', 8, 12); add('especias', 10, 8);
+    add('fibra', 2, 15); add('lona', 4, 12); add('tablazon', 6, 15); add('polvora', 8, 12); add('especias', 10, 8); add('obsidiana', 14, 12); // la obsidiana, solo en los niveles que abre la Era VII
     return c;
   };
 
@@ -185,6 +192,7 @@
     malvarosa: { name: 'La Reina Pirata Malvarosa', era: 2, enemy: { pirata: 1 }, power: 240, travel: 4 * 60, descanso: 12 * 3600, nivel: 0.5, loot: { gold: 1200, especias: 30, coins: 25 }, rep: { gold: 400, especias: 8, coins: 5 }, desc: 'Su galera de velas rosadas manda en las rutas de especias. Sus abordadores van por tus cañones.' },
     lamento: { name: 'El Lamento', era: 4, enemy: { fantasma: 1 }, power: 1400, travel: 8 * 60, descanso: 18 * 3600, nivel: 0.8, loot: { gold: 4000, polvora: 150, especias: 60, coins: 50 }, rep: { gold: 1200, especias: 15, coins: 10 }, desc: 'Un barco fantasma que entra y sale de la bruma. Mientras está adentro casi nada le entra.' },
     kraken: { name: 'El Kraken de la Bruma', era: 6, enemy: { marino: 1 }, power: 7000, travel: 12 * 60, descanso: 24 * 3600, nivel: 1, loot: { gold: 15000, especias: 200, tablazon: 400, coins: 120 }, rep: { gold: 4000, especias: 40, coins: 20 }, desc: 'Agarra los barcos con sus tentáculos. Hay que cortarlos uno por uno antes de que el cuerpo sienta algo.' },
+    rey: { name: 'El Rey Ahogado', era: 7, enemy: { fantasma: 0.45, marino: 0.55 }, power: 21000, travel: 15 * 60, descanso: 24 * 3600, nivel: 1, loot: { gold: 40000, perla: 150, obsidiana: 300, especias: 400, coins: 200 }, rep: { gold: 10000, perla: 30, obsidiana: 60, coins: 30 }, desc: 'El dueño del templo hundido. Llama a su corte del fondo y levanta olas; con la marea baja su corona se debilita.' },
   };
   // Tormentas: salen del reloj real (las mismas para todos y en vivo y sin conexión). Una de cada tres ventanas de
   // 3 horas tiene una de 40 minutos. Una flota que zarpa con tormenta tarda más y llega con las velas rotas.
@@ -267,9 +275,10 @@
   q('reg2', 'Velas nuevas', 'Mejora 5 veces tu barco de regata.', st('regata_mejoras', 5), { fibra: 300, coins: 10 });
   q('reg3', 'Duelo naval', 'Gana un duelo naval contra la flota de otro jugador.', st('duelos_ganados', 1), { gold: 800, coins: 20 });
   q('reg4', 'Un maestro para la tierra', 'Levanta el Astillero del Maestro de Ribera: +1 Maestro de Obras en tu reino.', B('maestro'), { especias: 40, coins: 40 });
+  D.QMAR = { q, desde: id => { prev = id; }, B, LV, LA, st, all, era }; // las misiones de datos-oceano.js (pk-102) siguen la misma cadena
   D.BRANCH_MAR = { id: 'mar', name: 'Crónica del Mar', icon: 'ancla', desc: 'La historia de tu isla: pesca, colonias, especias y el Gran Faro.' };
 
-  const DAILY_MAR = [
+  const DAILY_MAR = D.DAILY_MAR = [
     { id: 'dm_food', k: 'g_food', base: 400, text: n => 'Junta ' + U.fmt(n) + ' de pescado' },
     { id: 'dm_wood', k: 'g_wood', base: 350, text: n => 'Tala ' + U.fmt(n) + ' de teca' },
     { id: 'dm_stone', k: 'g_stone', base: 200, text: n => 'Saca ' + U.fmt(n) + ' de coral' },
@@ -280,7 +289,7 @@
     { id: 'dm_lona', k: 'p_lona', base: 40, era: 2, text: n => 'Teje ' + U.fmt(n) + ' de lona' },
     { id: 'dm_tablazon', k: 'p_tablazon', base: 30, era: 3, text: n => 'Cura ' + U.fmt(n) + ' de tablazón' },
   ];
-  const WEEKLY_MAR = [
+  const WEEKLY_MAR = D.WEEKLY_MAR = [
     { id: 'wm_gather', k: 'g_total', base: 12000, text: n => 'Junta ' + U.fmt(n) + ' recursos en total' },
     { id: 'wm_upg', k: 'upgrades', base: 12, flat: true, text: n => 'Completa ' + n + ' mejoras de edificios' },
     { id: 'wm_vill', k: 'villagers_trained', base: 30, flat: true, text: n => 'Entrena ' + n + ' colonos' },

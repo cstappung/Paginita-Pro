@@ -242,7 +242,8 @@ y están en el repositorio público, como cualquier archivo del sitio.
 > latido|estrellas|despegue|mezcla)` (una por canción y la mezcla, puntos con
 > tope de 1 000 000), y `protiles` un juego nuevo de `clubJugadas`. Hasta
 > volver a publicar las reglas se juega igual, pero las partidas no entran en
-> la clasificación y no pagan monedas.
+> la clasificación y no pagan monedas. En diciembre de 2026 se suman las cinco
+> de los niveles nuevos: `club-protiles-(marea|altiplano|derrape|pixel|vertigo)`.
 
 > **Pokelike (octubre de 2026):** `club-pokelike-puntos` (el puntaje de la
 > run, con tope de 1 000 000) y `club-pokelike-pokedex` (especies distintas
@@ -1195,7 +1196,9 @@ personas, gremios, chat, conquista y ranking) lo atiende una Cloud Function,
 `prokingdoms`, que está en la carpeta `functions/`. Usa el mismo servidor del
 juego (`juegos/prokingdoms/server/sim.js`) y guarda su estado en la RTDB
 (`prokingdoms/`, que nadie de la web puede leer). Pide el plan **Blaze**.
-**No se publica con un push**: se sube con la CLI de Firebase desde tu PC.
+**Se publica sola** cuando un cambio suyo llega a `main` (flujo «Publicar
+servidor de Pro Kingdoms» en la pestaña Actions), con la llave de la sección 6.
+Los pasos de aquí abajo son para la primera vez o para subirla desde tu PC.
 Mientras `juegos/prokingdoms/servidor.json` tenga la `url` vacía, el juego
 sigue en modo local, como hasta ahora.
 
@@ -1253,8 +1256,14 @@ Una vez:
    en `functions/index.js`.)
 
 Cada vez que cambie `functions/` o el servidor del juego
-(`juegos/prokingdoms/server/sim.js`, `js/data.js` o `js/world.js`), repite el
-paso 4.
+(`juegos/prokingdoms/server/sim.js`, `js/data.js` o `js/world.js`), GitHub la
+sube sola unos minutos después del merge. Si el flujo sale en rojo, sigue
+funcionando el servidor anterior. Para lanzarlo a mano: **Actions** →
+«Publicar servidor de Pro Kingdoms» → **Run workflow** sobre `main`.
+
+Un cambio que reinicia el mundo (`D.MUNDO_VER`) **no** se publica solo, porque
+borra los reinos de todos: hay que lanzarlo a mano marcando la casilla
+«Acepto que se BORRE el mundo compartido».
 
 Para ver qué pasa: `firebase functions:log --only prokingdoms`. Lo sospechoso
 (recolección o recursos imposibles, ráfagas de pedidos) queda en ese registro
@@ -1287,9 +1296,11 @@ Para entrar a Firebase necesita una llave guardada en GitHub:
    con la misma cuenta de Google con la que entras a Firebase, y pulsa
    **Crear cuenta de servicio**.
 2. Nombre: `github-reglas`. Pulsa **Crear y continuar**.
-3. En «Otorga a esta cuenta de servicio acceso al proyecto» agrega dos
-   roles: **Administrador de Firebase** (Firebase Admin) y **Consumidor de
-   Service Usage** (Service Usage Consumer). Pulsa **Continuar** y **Listo**.
+3. En «Otorga a esta cuenta de servicio acceso al proyecto» agrega tres
+   roles: **Administrador de Firebase** (Firebase Admin), **Consumidor de
+   Service Usage** (Service Usage Consumer) y **Usuario de cuentas de
+   servicio** (Service Account User; sin él se publican las reglas, pero no
+   el servidor de Pro Kingdoms). Pulsa **Continuar** y **Listo**.
 4. En la lista, entra a `github-reglas@…` → pestaña **Claves** → **Agregar
    clave** → **Crear clave nueva** → **JSON** → **Crear**. Se descarga un
    archivo `.json`: es la llave, no la compartas.
@@ -1306,6 +1317,11 @@ Para entrar a Firebase necesita una llave guardada en GitHub:
    workflow** sobre `main`. Si termina en verde, las reglas de la consola ya
    son las de `main` (en Database → Reglas → historial aparece la versión
    nueva).
+
+Si la cuenta ya existía con dos roles, agrega el tercero en
+[IAM](https://console.cloud.google.com/iam-admin/iam?project=mi-pagina-pro):
+lápiz junto a `github-reglas@…` → **Agregar otro rol** → **Usuario de cuentas
+de servicio** → **Guardar**. La llave de GitHub no cambia.
 
 Sin el secreto el flujo igual valida las reglas, pero termina con un aviso
 amarillo «Reglas sin publicar» y hay que publicarlas a mano como siempre.

@@ -93,8 +93,8 @@ const SOLO = {
   /* Type Race: una tabla por largo, solo palabras al azar en inglés (ppm); la de 50 es la estándar. */
   typeraceclub: { filas: [{ k: "n", t: "Palabras", ops: [["10", "10"], ["25", "25"], ["50", "50"], ["100", "100"], ["200", "200"]] }],
     def: { n: "50" }, cat: s => `club-typerace-en-${s.n}` },
-  /* PRO TILES: un top por canción y otro para la mezcla de las ocho. */
-  protiles: { filas: [{ k: "n", t: "Canción", ops: [["cristal", "Cristal"], ["medianoche", "Medianoche"], ["calle", "Calle"], ["verano", "Verano"], ["neon", "Neón"], ["latido", "Latido"], ["estrellas", "Estrellas"], ["despegue", "Despegue"], ["mezcla", "Todas (mezcla)"]] }],
+  /* PRO TILES: un top por canción (los cinco niveles nuevos primero) y otro para la mezcla de las ocho clásicas. */
+  protiles: { filas: [{ k: "n", t: "Canción", ops: [["marea", "Marea"], ["altiplano", "Altiplano"], ["derrape", "Derrape"], ["pixel", "Píxel"], ["vertigo", "Vértigo"], ["cristal", "Cristal"], ["medianoche", "Medianoche"], ["calle", "Calle"], ["verano", "Verano"], ["neon", "Neón"], ["latido", "Latido"], ["estrellas", "Estrellas"], ["despegue", "Despegue"], ["mezcla", "Clásicas (mezcla)"]] }],
     cat: s => `club-protiles-${s.n}` },
   /* Pokelike: el puntaje de la run y las especies distintas atrapadas en ella. */
   pokelike: { filas: [{ k: "n", t: "Tabla", ops: [["puntos", "Puntaje"], ["pokedex", "Pokédex"]] }],

@@ -1,7 +1,7 @@
 import { taller, estudio } from "./taller.js";
 import { utileria } from "./utileria.js";
 import { ESCENAS, BANNER } from "./escenas.js";
-window.IDS = Object.keys(ESCENAS).map(id => ({ id, banner: id in BANNER }));
+window.IDS = Object.keys(ESCENAS).map(id => ({ id, banner: id in BANNER, solo: !!(BANNER[id] || {}).solo }));
 window.listo = Promise.all(["Lilita One", "Bungee", "Caprasimo", "700 20px Caveat", "700 20px IBM Plex Sans"].map(f => document.fonts.load(/px/.test(f) ? f : `20px "${f}"`, "¿Aá9"))).then(() => 1);
 let cuadro = null, quieta = 0;
 /* Deja lista una escena. `modo`: "foto" (la imagen quieta) o "video". */
