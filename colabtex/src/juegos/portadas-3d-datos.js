@@ -15,6 +15,7 @@ export const FOTOS = {
   "cacho": {"h":"f9cb47","c":"#484b31","m":"ced345"},
   "cadena": {"h":"922bae","c":"#461e3a","m":"f7da15"},
   "cartas": {"h":"c0c80e","c":"#4f4366","m":"805da0"},
+  "casino-banner": {"h":"9ddce0","c":"#97071e","v":"#530e19","m":"5d8e6a"},
   "catan": {"h":"d63f6e","c":"#6f8d85","m":"8975c4"},
   "clue": {"h":"5b1b3f","c":"#5d494a","m":"170cd7"},
   "cuadritos": {"h":"8d1347","c":"#dec2bd","m":"eeb6a3"},
