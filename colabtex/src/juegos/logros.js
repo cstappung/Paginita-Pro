@@ -59,7 +59,7 @@ const ladoMax = Math.max(...Object.values(TAMANOS).map(t => t.lado));
 /* Memazo: mis memes de toda la partida, y quién sacó la mejor nota de una ronda ("" si empatan). */
 const mzMios = c => (c.est.historial || []).flatMap(h => h.memes).filter(m => m.uid === c.me);
 const mzMejor = h => { const o = h.memes.slice().sort((a, b) => b.total - a.total); return o[0] && o[0].total > 0 && (!o[1] || o[1].total < o[0].total) ? o[0].uid : ""; };
-/* Teléfono Garabato: las entradas que hice yo, y los ❤ que recibió cada una. */
+/* Dibuja Pro: las entradas que hice yo, y los ❤ que recibió cada una. */
 const gbMias = c => (c.est.albumes || []).flatMap(al => al.entradas.map((e, i) => ({ ...e, votos: (al.votos || {})[i] || 0 }))).filter(e => e.uid === c.me && !e.vacio);
 /* Basta: las rondas ya puntuadas. */
 const baRondas = c => c.est.historial && c.est.historial[0] && c.est.historial[0].tabla ? c.est.historial : [];
@@ -122,10 +122,10 @@ const SALA = {
     { id: "tomatazo", n: "Tomatazo", d: "Un meme tuyo recibe 🍅 de todos los demás (con 2 o más calificando).", i: "🍅", x: c => mzMios(c).some(m => { const v = Object.values(m.notas); return v.length >= 2 && v.every(x => x === 1); }) },
     { id: "justo", n: "Por una risa", d: "Gana por un solo punto.", i: "🤏", x: c => c.gano && margen(c.est.puntos || {}, c) === 1 }
   ],
-  /* Teléfono Garabato: todo sale de los cuadernos y de sus ❤. */
+  /* Dibuja Pro: todo sale de los cuadernos y de sus ❤ (En vivo se gana por puntos). */
   garabato: [
     { id: "favorito", n: "El favorito", d: "Una parte tuya recibe 3 ❤ o más en un mismo cuaderno.", i: "❤️", x: c => gbMias(c).some(e => e.votos >= 3) },
-    { id: "artista", n: "Mano de artista", d: "Gana una partida con dibujos (no Cuento encadenado).", i: "🎨", x: c => c.gano && c.est.motivo === "votos" && c.est.variante !== "cuento" },
+    { id: "artista", n: "Mano de artista", d: "Gana una partida con dibujos (no Cuento encadenado).", i: "🎨", x: c => c.gano && (c.est.motivo === "votos" || c.est.motivo === "puntos") && c.est.variante !== "cuento" },
     { id: "cuentista", n: "Cuentacuentos", d: "Gana una partida de Cuento encadenado.", i: "📜", x: c => c.gano && c.est.motivo === "votos" && c.est.variante === "cuento" },
     { id: "obra", n: "Obra maestra", d: "Gana una partida de Obra maestra.", i: "🖼️", x: c => c.gano && c.est.motivo === "votos" && c.est.variante === "obra" },
     { id: "mesa", n: "Mesa llena", d: "Termina una partida con 8 jugadores o más.", i: "👥", x: c => c.fin && c.n >= 8 && c.est.motivo !== "abandono" },

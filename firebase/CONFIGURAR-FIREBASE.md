@@ -491,7 +491,7 @@ segundo y recibe la de los demás. Con seis en la sala son del orden de
 plan gratuito (10 GB al mes) alcanza para varias decenas de horas de partidas
 al mes; si se juega mucho conviene mirar el uso en la consola.
 
-### ⚠ Teléfono Garabato pide publicar otra vez (2026-12-15)
+### ⚠ Teléfono Garabato (hoy Dibuja Pro) pide publicar otra vez (2026-12-15)
 
 `'garabato'` entra en la lista del campo `juego`, en la de `logros` y en la de
 `jugadas/$n/at` (los plazos de cada paso y de cada cuaderno se juzgan con la

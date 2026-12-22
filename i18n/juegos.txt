@@ -594,6 +594,34 @@ El chat general espera que se publiquen las reglas de Firebase. || The general c
 No se pudo leer el chat. || Could not read the chat. || Impossibile leggere la chat.
 hace un rato || a while ago || poco fa
 ahora || now || ora
+Dibuja Pro || Dibuja Pro || Dibuja Pro
+En vivo || Live || Dal vivo
+Frase sorpresa || Surprise phrase || Frase a sorpresa
+Retratos || Portraits || Ritratti
+De un trazo || One line || Un solo tratto
+Tres colores || Three colours || Tre colori
+Al revés || Backwards || Al contrario
+A ciegas || Blind || Alla cieca
+De memoria || From memory || A memoria
+Entre todos || All together || Tutti insieme
+Animación || Animation || Animazione
+Cuento encadenado || Chain story || Racconto a catena
+Obra maestra || Masterpiece || Capolavoro
+Relámpago || Lightning || Fulmine
+¡Pasa el cuaderno! || Pass the notebook! || Passa il quaderno!
+Escribe algo raro. || Write something odd. || Scrivi qualcosa di strano.
+Dibuja esto: || Draw this: || Disegna questo:
+¿Qué es esto? || What is this? || Che cos'è?
+¿Qué es? || What is it? || Che cos'è?
+Te toca dibujar || Your turn to draw || Tocca a te disegnare
+La palabra era… || The word was… || La parola era…
+Probar || Guess || Prova
+Se abren los cuadernos || The notebooks open || Si aprono i quaderni
+Mostrar todo ya || Show it all now || Mostra tutto subito
+Compartir animado || Share animated || Condividi animato
+Guardar como imagen || Save as image || Salva come immagine
+Tus tres colores || Your three colours || I tuoi tre colori
+Turnos de cada uno || Turns each || Turni a testa
 Copa || Cup || Coppa
 Turbos || Turbos || Turbo
 Una sola carrera || A single race || Una sola gara
