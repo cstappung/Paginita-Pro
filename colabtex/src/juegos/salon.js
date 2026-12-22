@@ -387,7 +387,7 @@ export function crearSalon(ctx) {
     const todas = opsDe(e.id);
     if (!todas.length) return "";
     const ops = opsActuales(e.id);
-    const vis = todas.filter(o => visible(o, ops));
+    const vis = todas.filter(o => !o.enRapidas && visible(o, ops));
     const base = vis.filter(o => !o.avanzada), mas = vis.filter(o => o.avanzada);
     const rap = rapidasDe(e.id), elegida = rapidaEn(e.id, ops);
     const resumen = mas.map(o => { const x = o.valores.find(y => mismo(y.v, ops[o.clave])); return x ? corto(x) : ""; }).filter(Boolean).join(" · ");

@@ -45,7 +45,7 @@ import { watchAuth, logout, AVISO_RECAPTCHA, evento, esCuentaNueva, conRedirecci
 import { iniciarSesion, esCancelado, resultadoLogin } from "./inicio-sesion.js";
 import * as fb from "./fb-juegos.js";
 import { escapeHtml, timeAgo, colorForUid } from "./util.js";
-import { AJ_RITMOS, JUEGOS, TR_TEXTOS, TR_LARGOS, TR_FINALES, TR_TIEMPOS, reducir, jugadasDe, acumula, cupoDe, minimoDe, TAMANOS, etiquetaTamano, meToca, progreso, CR_MALLAS, mayoriaExpulsion, MODOS_F7, MODOS_UNO, CT_EXPANSIONES, YM_VARIANTES, YM_LARGOS, YM_MAPAS, mapaYemas, varianteYemas, ganoEn, ordenaRanks, BX_VARIANTES, BX_METAS, BX_MAPAS, BX_MUTADORES, varianteBoxhead, mapaBoxhead, rondaBoxhead, HB_METAS, HB_CANCHAS, HB_TIEMPOS, equiposHaxball, GT_VARIANTES, TL_TIEMPOS, TL_RONDAS, MZ_TIEMPOS, MZ_RONDAS, MZ_FUENTES, BA_TEMAS_MODOS, BA_PROPIAS, BA_CUANTOS, BA_RONDAS, BA_TIEMPOS, BA_CIERRES, BA_JUECES, BA_LETRAS, BA_PUNTAJES, BA_CHARLAS, BA_REVISIONES, salaInactiva, ultimaActividad, INACTIVA_MS, TP_TAREAS, TP_ENFRIAS, TP_VOTACIONES, TP_VISTAS, GB_VARIANTES, GB_TIEMPOS, GB_VUELTAS } from "./juegos/motor.js";
+import { AJ_RITMOS, JUEGOS, TR_TEXTOS, TR_LARGOS, TR_FINALES, TR_TIEMPOS, reducir, jugadasDe, acumula, cupoDe, minimoDe, TAMANOS, etiquetaTamano, meToca, progreso, CR_MALLAS, mayoriaExpulsion, MODOS_F7, MODOS_UNO, CT_EXPANSIONES, YM_VARIANTES, YM_LARGOS, YM_MAPAS, mapaYemas, varianteYemas, ganoEn, ordenaRanks, BX_VARIANTES, BX_METAS, BX_MAPAS, BX_MUTADORES, varianteBoxhead, mapaBoxhead, rondaBoxhead, HB_METAS, HB_CANCHAS, HB_TIEMPOS, equiposHaxball, GT_VARIANTES, TL_TIEMPOS, TL_RONDAS, MZ_TIEMPOS, MZ_RONDAS, MZ_FUENTES, BA_TEMAS_MODOS, BA_PROPIAS, BA_CUANTOS, BA_RONDAS, BA_TIEMPOS, BA_CIERRES, BA_JUECES, BA_LETRAS, BA_PUNTAJES, BA_MEJOR, BA_CHARLAS, BA_REVISIONES, salaInactiva, ultimaActividad, INACTIVA_MS, TP_TAREAS, TP_ENFRIAS, TP_VOTACIONES, TP_VISTAS, GB_VARIANTES, GB_TIEMPOS, GB_VUELTAS } from "./juegos/motor.js";
 import { crearEscondite } from "./juegos/escondite.js";
 import { crearCartas } from "./juegos/cartas.js";
 import { crearCuadritos } from "./juegos/cuadritos.js";
@@ -174,11 +174,12 @@ const cupoMin = k => Math.max(2, JUEGOS[k].minimo);
 const cupos = k => Array.from({ length: JUEGOS[k].cupo - cupoMin(k) + 1 },
   (_, i) => ({ v: cupoMin(k) + i, t: cupoMin(k) + i + " jugadores" }));
 
-/* Cada opción: `{clave, etiqueta, por, valores:[{v, t, c?, si?}], si?, avanzada?, ayuda?, oculta?}`.
+/* Cada opción: `{clave, etiqueta, por, valores:[{v, t, c?, si?}], si?, avanzada?, ayuda?, oculta?, enRapidas?}`.
    El salón (`salon.js`, «las opciones de la sala») elige el control: `c`
    es el texto corto de su botón y `t` el largo (título, Discord); `si(ops)`
    esconde la opción —o un valor— cuando no afecta a lo ya elegido;
-   `avanzada` la pliega en «Más ajustes». */
+   `avanzada` la pliega en «Más ajustes»; `enRapidas` no la pinta, porque
+   las rápidas ya son esa misma lista (sigue siendo una opción de la sala). */
 const OPCIONES = {
   /* En el ajedrez lo único que se elige es el color de quien abre; «al
      azar» lo decide la semilla de la sala, que nadie controla. */
@@ -359,7 +360,10 @@ const OPCIONES = {
       ayuda: o => Number(o.revision) === 0 ? "Los temas se revisan de a uno y se pasa al siguiente cuando todos votan." : "Los temas se revisan de a uno: se pasa al siguiente cuando todos votan o se acaba el tiempo.",
       valores: BA_REVISIONES.map(v => ({ v, t: v ? v + " s por tema" : "Sin límite (hasta que todos voten)", c: v ? v + " s" : "Sin límite" })) },
     { clave: "juez", etiqueta: "Quién revisa", por: "mayoria", avanzada: true, valores: Object.keys(BA_JUECES).map(v => ({ v, t: BA_JUECES[v], c: { mayoria: "La mayoría", anfitrion: "El anfitrión", libre: "Todo vale" }[v] })) },
-    { clave: "puntaje", etiqueta: "Puntaje", por: "clasico", avanzada: true, valores: Object.keys(BA_PUNTAJES).map(v => ({ v, t: BA_PUNTAJES[v], c: { clasico: "Clásico 20·10·5", simple: "Simple 10·5" }[v] })) },
+    { clave: "puntaje", etiqueta: "Puntaje", por: "clasico", avanzada: true, ayuda: o => o.puntaje === "proporcional" ? "Todas parten con ✓ de todos; quien no está de acuerdo quita el suyo. Vale 10 × la parte de ✓ (4 de 5 = 8), 5 × si es repetida y 20 × si nadie más contestó." : "",
+      valores: Object.keys(BA_PUNTAJES).map(v => ({ v, t: BA_PUNTAJES[v], c: { clasico: "Clásico 20·10·5", simple: "Simple 10·5", proporcional: "Por votos ✓" }[v], si: v === "proporcional" ? (o => o.juez !== "libre") : undefined })) },
+    { clave: "mejor", etiqueta: "Voto a la mejor respuesta", por: "no", avanzada: true, ayuda: o => o.mejor === "si" ? "Al revisar, cada uno da una ⭐ a la mejor respuesta de la ronda (no la propia): suma 1 punto." : "",
+      valores: Object.keys(BA_MEJOR).map(v => ({ v, t: BA_MEJOR[v], c: { no: "No", si: "Sí ⭐" }[v] })) },
     { clave: "letras", etiqueta: "Letras", por: "faciles", avanzada: true, ayuda: o => o.letras === "faciles" ? "Sin K, Ñ, Q, W, X, Y ni Z." : "Todo el abecedario menos la Ñ.",
       valores: Object.keys(BA_LETRAS).map(v => ({ v, t: BA_LETRAS[v], c: { faciles: "Sin las difíciles", todas: "Todas" }[v] })) },
     { clave: "charla", etiqueta: "Charla al final", por: 120, avanzada: true, valores: BA_CHARLAS.map(v => ({ v, t: v < 60 ? v + " s" : v / 60 + " min para leer y comentar", c: v / 60 + " min" })) }
@@ -376,12 +380,11 @@ const OPCIONES = {
     { clave: "vista", etiqueta: "Vista de los champis", por: "normal", avanzada: true, valores: TP_VISTAS.map(v => ({ v, t: { corta: "Corta: la linterna alumbra poco", normal: "Normal", larga: "Larga: se ve más lejos" }[v], c: { corta: "Corta", normal: "Normal", larga: "Larga" }[v] })) }
   ],
   /* Dibuja Pro: la modalidad (`variante`, no `modo`) y cuánto hay para
-     dibujar (escribir y adivinar tienen su tiempo fijo). La modalidad no
-     sale como fila (`si`): se elige en las rápidas, que ya muestran las
-     quince. Con `oculta` no valdría: `sana` la borraría al elegirla. */
+     dibujar (escribir y adivinar tienen su tiempo fijo). La modalidad se
+     elige en las rápidas, que ya muestran las quince (`enRapidas`). */
   garabato: [
     { clave: "cupo", etiqueta: "Jugadores", por: 8, valores: cupos("garabato") },
-    { clave: "variante", etiqueta: "Modalidad", por: "clasico", si: () => false, valores: Object.keys(GB_VARIANTES).map(v => ({ v, t: GB_VARIANTES[v].ico + " " + GB_VARIANTES[v].n, c: GB_VARIANTES[v].n })) },
+    { clave: "variante", etiqueta: "Modalidad", por: "clasico", enRapidas: true, valores: Object.keys(GB_VARIANTES).map(v => ({ v, t: GB_VARIANTES[v].ico + " " + GB_VARIANTES[v].n, c: GB_VARIANTES[v].n })) },
     { clave: "tiempo", etiqueta: "Para dibujar", por: 90, valores: GB_TIEMPOS.map(v => ({ v, t: v < 60 ? v + " s" : v % 60 ? v + " s" : v / 60 + " min", c: v + " s" })) },
     { clave: "vueltas", etiqueta: "Turnos de cada uno", por: 2, si: o => o.variante === "vivo", valores: GB_VUELTAS.map(v => ({ v, t: v === 1 ? "Cada uno dibuja una vez" : `Cada uno dibuja ${v} veces`, c: String(v) })) }
   ],
@@ -406,13 +409,15 @@ const OPCIONES = {
 const RAPIDAS = {
   basta: [
     { id: "clasico", ico: "✋", nombre: "Clásico", desc: "8 temas de siempre, 5 rondas de 2 min",
-      ops: { temas: "clasicos", cuantos: 8, rondas: 5, tiempo: 120, cierre: "basta0", revision: 30, juez: "mayoria", puntaje: "clasico", letras: "faciles", charla: 120 } },
+      ops: { temas: "clasicos", cuantos: 8, rondas: 5, tiempo: 120, cierre: "basta0", revision: 30, juez: "mayoria", puntaje: "clasico", mejor: "no", letras: "faciles", charla: 120 } },
     { id: "rapido", ico: "⚡", nombre: "Rápido", desc: "6 temas, 3 rondas de 1 min",
-      ops: { temas: "clasicos", cuantos: 6, rondas: 3, tiempo: 60, cierre: "basta0", revision: 20, juez: "mayoria", puntaje: "clasico", letras: "faciles", charla: 60 } },
+      ops: { temas: "clasicos", cuantos: 6, rondas: 3, tiempo: 60, cierre: "basta0", revision: 20, juez: "mayoria", puntaje: "clasico", mejor: "no", letras: "faciles", charla: 60 } },
     { id: "creativo", ico: "🎨", nombre: "Creativo", desc: "Cada uno propone 2 temas",
-      ops: { temas: "cada", propias: 2, rondas: 5, tiempo: 120, cierre: "basta0", revision: 30, juez: "mayoria", puntaje: "clasico", letras: "faciles", charla: 180 } },
+      ops: { temas: "cada", propias: 2, rondas: 5, tiempo: 120, cierre: "basta0", revision: 30, juez: "mayoria", puntaje: "clasico", mejor: "no", letras: "faciles", charla: 180 } },
     { id: "desafio", ico: "🔥", nombre: "Desafío", desc: "10 temas al azar, todas las letras",
-      ops: { temas: "azar", cuantos: 10, rondas: 7, tiempo: 90, cierre: "basta0", revision: 30, juez: "mayoria", puntaje: "clasico", letras: "todas", charla: 120 } }
+      ops: { temas: "azar", cuantos: 10, rondas: 7, tiempo: 90, cierre: "basta0", revision: 30, juez: "mayoria", puntaje: "clasico", mejor: "no", letras: "todas", charla: 120 } },
+    { id: "votos", ico: "⭐", nombre: "Por votos", desc: "Puntos según los ✓ y ⭐ a la mejor",
+      ops: { temas: "clasicos", cuantos: 8, rondas: 5, tiempo: 120, cierre: "basta0", revision: 45, juez: "mayoria", puntaje: "proporcional", mejor: "si", letras: "faciles", charla: 120 } }
   ],
   ajedrez: [
     { id: "bala", ico: "⚡", nombre: "Bala", desc: "1 minuto por lado", ops: { ritmo: "1+0" } },
@@ -3383,9 +3388,9 @@ const NOVEDADES = [
     lema: "El Topo ahora es una caricatura: diez champis de especies distintas cuidan una huerta bajo tierra pintada a mano, y uno de ellos es un topo metido en un disfraz. Veintitrés minijuegos nuevos (revolver la sopa, atrapar luciérnagas, despertar a la lombriz…), gestos para saludar, bailar o acusar, y escenas animadas para el reparto, los ataques y las expulsiones. Con música propia que cambia en las reuniones y los sabotajes, y sonido en cada paso. Descubran quién no es un hongo antes de que se los coma a todos.",
     ficha: "topo", juego: "topo", boton: "Jugar", reglas: ["topo"],
     modo: "multi", jugadores: "4–10 jugadores", cuenta: true },
-  { id: "basta", color: "#e8553d", alta: "2026-12-04", titulo: "Basta",
-    gancho: "Una letra, tus temas y… ¡BASTA!", datos: [["2–12", "jugadores"], ["🔥", "hot topics"], ["🎙", "chat de voz"]],
-    lema: "El Bachillerato de siempre, en línea: sale una letra y todos llenan su hoja con un nombre, un animal, un país… o los temas que proponga la sala. Quien completa todo grita ¡Basta!, después se revisan las respuestas entre todos y al final queda un rato para leerlas y reírse, con chat de voz.",
+  { id: "basta", color: "#e8553d", alta: "2026-12-22", titulo: "El nuevo Basta",
+    gancho: "Una letra, tus temas y… ¡BASTA!", datos: [["2–12", "jugadores"], ["⭐", "a la mejor respuesta"], ["🏆", "podio y premios"]],
+    lema: "El Bachillerato de siempre, renovado: elegir los temas ahora es cosa de segundos, la letra sale de un rodillo y el ¡BASTA! cae como un timbre sobre la mesa. Puedes jugar «Por votos»: cada respuesta vale según los ✓ que le dejen y todos eligen la mejor con una ⭐. Entre rondas ves quién sube y quién baja, y al final hay podio, premios y un rato para reírse, con chat de voz.",
     ficha: "basta", juego: "basta", boton: "Jugar", reglas: ["basta"],
     modo: "multi", jugadores: "2–12 jugadores", cuenta: true },
   { id: "futbol", color: "#1a8a3a", alta: "2026-10-23", titulo: "PRODROP · Fútbol",

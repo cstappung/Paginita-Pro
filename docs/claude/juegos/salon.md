@@ -335,7 +335,7 @@ Removing the game's line reopens everything.
 ## Room options in the ficha (`OPCIONES` + `RAPIDAS`, `salon.js`)
 
 Each game's options are rows of `OPCIONES` in `juegos-main.js` (`{clave, etiqueta, por, valores:[{v, t, c?, si?}],
-si?, avanzada?, ayuda?, oculta?}`); `salon.js` picks the control: segmented buttons when the values are few and short
+si?, avanzada?, ayuda?, oculta?, enRapidas?}`); `salon.js` picks the control: segmented buttons when the values are few and short
 (`c` is the button text, `t` the long one Discord and the title use), a − n + stepper for a numeric `cupo` with more
 than four values, a `<select>` otherwise. `si(ops)` hides an option — or one value — that does not affect what is
 already chosen (Yemas' map only in zombies, Basta's «Temas por jugador» only when each one proposes); a hidden option

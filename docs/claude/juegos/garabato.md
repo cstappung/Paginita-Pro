@@ -30,7 +30,7 @@ Files: screen `colabtex/src/juegos/garabato.js`; drawing editor `garabato-lienzo
 - The workshop is one grid; `.jg-gb-sitio` and `.jg-gb-editor` are `display:contents`. The sheet width comes from `100dvh` so tools, sheet, colours and «¡Listo!» fit without scrolling. Narrow: brushes and figures open as panels above the toolbar, and the header with the clock is sticky. Landscape phone (`max-height:500px`): «¡Listo!» goes to the top row.
 - `grid-area` names belong only under `.jg-gb-taller`; the same `.jg-gb-consigna` / `.jg-gb-envio` are used in the writing card, where a loose area name piles everything up.
 - The strip under the reveal never shows the entry on stage: it would spoil the drawing being replayed.
-- The room option `variante` has `si: () => false` (hidden row, chosen through the 15 quick cards). With `oculta` the lobby's `sana` would drop it.
+- The room option `variante` has `enRapidas: true`: no row of its own, it is chosen through the 15 quick cards. With `oculta` the lobby's `sana` would drop it.
 
 ## Tests
 

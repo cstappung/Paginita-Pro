@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const code=fs.readFileSync('src/juegos/motor.js','utf8').replace(/\bexport\s+/g,'');
 const context={crypto:require('node:crypto').webcrypto};vm.createContext(context);
-vm.runInContext(code+';Object.assign(this,{JUEGOS,claveTemaBasta,limpiaTemaBasta,completasBasta,BA_CLASICOS,BA_INTRO_MS,BA_RULETA_MS,BA_RESUMEN_MS,BA_GRACIA,BA_MAX_TEMAS,BA_MIN_TEMAS,BA_TEMAS_MODOS,BA_CIERRES,BA_JUECES,BA_LETRAS,BA_PUNTAJES});',context);
+vm.runInContext(code+';Object.assign(this,{JUEGOS,guiaTemasBasta,claveTemaBasta,limpiaTemaBasta,completasBasta,BA_CLASICOS,BA_INTRO_MS,BA_RULETA_MS,BA_RESUMEN_MS,BA_GRACIA,BA_MAX_TEMAS,BA_MIN_TEMAS,BA_TEMAS_MODOS,BA_CIERRES,BA_JUECES,BA_LETRAS,BA_PUNTAJES});',context);
 const {reducir,meToca,progreso,JUEGOS,normaBasta,conLetraBasta,letrasBasta,cierraTemasBasta,puntosRondaBasta,claveTemaBasta,ajustesBasta,
  BA_CLASICOS,BA_INTRO_MS,BA_RULETA_MS,BA_RESUMEN_MS,BA_GRACIA,BA_MAX_TEMAS,BA_TEMAS_MODOS,BA_CIERRES,BA_JUECES,BA_LETRAS,BA_PUNTAJES}=context;
 const nombres=['a','b','c','d','e','f','g','h','i','j','k','l'];
@@ -282,4 +282,72 @@ test('Revisión sin límite: espera a que todos voten (con tope de seguridad)',(
  tic(120000);est=pon(p,{t:'cierra',uid:'a',r:1,e:'revisar',c:0,at:tic()});assert.equal(est.tema,0,'dos minutos no bastan');
  for(const u of ['a','b'])est=pon(p,{t:'listo',uid:u,r:1,e:'revisar',c:0,at:tic()});
  assert.equal(est.tema,1);
+});
+
+test('Puntaje por votos: base × parte de ✓, 20 si es la única y 0 sin ningún ✓',()=>{
+ const temas=['Animal','País'],vivos=['a','b','c','d','e','f'];
+ const resp={a:['Mono','Mali'],b:['Mapache','Mali'],c:['Mula',''],d:['Mosca',''],e:['Merluza',''],f:['Marmota','']};
+ const base={temas,letra:'M',resp,vivos,juez:'mayoria',jefe:'a',puntaje:'proporcional'};
+ let t=puntosRondaBasta({...base,obj:{}});
+ assert.equal(t.a[0].p,10);assert.equal(t.a[0].si,5);assert.equal(t.a[0].de,5);
+ assert.equal(t.a[1].p,5,'repetida 5 con todos los ✓');
+ t=puntosRondaBasta({...base,obj:{a:{0:['b']},b:{0:['a','c','d','e','f']}}});
+ assert.equal(t.a[0].p,8,'4 de 5 = 8');assert.equal(t.a[0].e,'unica');
+ assert.equal(t.b[0].p,0);assert.equal(t.b[0].e,'rechazo','sin ningún ✓');
+ t=puntosRondaBasta({...base,obj:{a:{0:['b','c','d']}}});assert.equal(t.a[0].p,4,'2 de 5 = 4, no la rechaza la mayoría');
+ t=puntosRondaBasta({...base,obj:{a:{0:['a']}}});assert.equal(t.a[0].p,10,'quitarse el ✓ a sí mismo no cuenta');
+ /* La única del tema conserva el 20. */
+ const r2={a:['Mono'],b:[''],c:[''],d:[''],e:[''],f:['']};
+ t=puntosRondaBasta({...base,temas:['Animal'],resp:r2,obj:{}});assert.equal(t.a[0].p,20);assert.equal(t.a[0].e,'sola');
+ t=puntosRondaBasta({...base,temas:['Animal'],resp:r2,obj:{a:{0:['b']}}});assert.equal(t.a[0].p,16,'20 × 4/5');
+ /* Con «decide el anfitrión» solo cuenta el ✓ del jefe. */
+ t=puntosRondaBasta({...base,juez:'anfitrion',obj:{b:{0:['c','d']}}});assert.equal(t.b[0].p,10);assert.equal(t.b[0].de,1);
+ t=puntosRondaBasta({...base,juez:'anfitrion',obj:{b:{0:['a']}}});assert.equal(t.b[0].p,0);
+ assert.ok(BA_PUNTAJES.proporcional);assert.equal(ajustesBasta({puntaje:'proporcional'}).puntaje,'proporcional');
+});
+
+test('Voto a la mejor: una estrella por persona y ronda, +1, nunca a uno mismo',()=>{
+ const p=sala(3,{rondas:3,temas:'anfitrion',mejor:'si'});let est=reducir(p);
+ assert.equal(ajustesBasta({}).mejor,'no');assert.equal(ajustesBasta({mejor:'si'}).mejor,'si');
+ est=pon(p,{t:'arranca',uid:'a',at:tic()});
+ est=pon(p,{t:'lista',uid:'a',l:['Fruta','Animal','Color'],at:tic()});
+ est=pon(p,{t:'empieza',uid:'a',at:tic()});aEscribir(p,est);
+ for(const u of ['a','b','c'])est=pon(p,{t:'resp',uid:u,r:1,x:[est.letra+u+'x',est.letra+u+'y',est.letra+u+'z'],at:tic()});
+ tic(130000);est=pon(p,{t:'cierra',uid:'c',r:1,e:'escribir',at:tic()});
+ assert.equal(est.etapa,'revisar');
+ est=pon(p,{t:'mejor',uid:'a',r:1,u:'b',c:1,at:tic()});assert.equal(est.mejores.a,undefined,'un tema que aún no se muestra');
+ est=pon(p,{t:'mejor',uid:'a',r:1,u:'a',c:0,at:tic()});assert.equal(est.mejores.a,undefined,'a uno mismo no');
+ est=pon(p,{t:'mejor',uid:'a',r:1,u:'b',c:0,at:tic()});assert.deepEqual({...est.mejores.a},{u:'b',c:0});
+ est=pon(p,{t:'mejor',uid:'c',r:1,u:'b',c:0,at:tic()});
+ for(const u of ['a','b','c'])est=pon(p,{t:'listo',uid:u,r:1,e:'revisar',c:0,at:tic()});
+ est=pon(p,{t:'mejor',uid:'c',r:1,u:'a',c:1,at:tic()});assert.deepEqual({...est.mejores.c},{u:'a',c:1},'votar otra la mueve');
+ est=pon(p,{t:'mejor',uid:'b',r:1,u:'a',c:1,at:tic()});est=pon(p,{t:'mejor',uid:'b',r:1,u:'a',c:1,no:true,at:tic()});assert.equal(est.mejores.b,undefined,'se retira');
+ est=revisaTodo(p,est,['a','b','c']);
+ const h=est.historial[0];
+ assert.equal(h.tabla.b[0].p,11);assert.equal(h.tabla.b[0].m,1);assert.equal(h.tabla.a[1].p,11);
+ assert.equal(h.suma.b,31);assert.equal(est.stats.b.estrellas,1);assert.equal(est.stats.a.estrellas,1);
+ /* Sin la opción, la jugada no cuenta. */
+ const q=sala(2);let e2=reducir(q);e2=pon(q,{t:'arranca',uid:'a',at:tic()});e2=pon(q,{t:'empieza',uid:'a',at:tic()});aEscribir(q,e2);
+ for(const u of ['a','b'])e2=pon(q,{t:'listo',uid:u,r:1,e:'escribir',at:tic()});
+ e2=pon(q,{t:'mejor',uid:'a',r:1,u:'b',c:0,at:tic()});assert.equal(e2.mejores.a,undefined);
+});
+
+test('El menú de temas dice una sola cosa que hacer, según quién mira',()=>{
+ const {guiaTemasBasta}=context,g=(est,u)=>({...guiaTemasBasta(est,u)});
+ let p=sala(3,{temas:'clasicos'}),est;est=pon(p,{t:'arranca',uid:'a',at:tic()});
+ assert.deepEqual(g(est,'a'),{caso:'elige',falta:0});assert.deepEqual(g(est,'b'),{caso:'espera',falta:0});assert.deepEqual(g(est,''),{caso:'mira',falta:0});assert.equal(g(est,'zz').caso,'mira');
+ p=sala(3,{temas:'cada',propias:2});est=pon(p,{t:'arranca',uid:'a',at:tic()});
+ assert.deepEqual(g(est,'b'),{caso:'propon',falta:2});
+ est=pon(p,{t:'propone',uid:'b',x:'Postre',at:tic()});assert.deepEqual(g(est,'b'),{caso:'propon',falta:1});
+ est=pon(p,{t:'propone',uid:'b',x:'Río',at:tic()});assert.deepEqual(g(est,'b'),{caso:'listo',falta:0});assert.equal(g(est,'a').falta,2);
+ est=pon(p,{t:'retira',uid:'b',x:'Río',at:tic()});assert.equal(g(est,'b').caso,'propon');
+});
+
+test('Lo que se mueve respeta «menos movimiento» y no deja ids repetidos',()=>{
+ const html=fs.readFileSync('../juegos.html','utf8'),animo=fs.readFileSync('src/juegos/basta-animo.js','utf8'),pantalla=fs.readFileSync('src/juegos/basta.js','utf8');
+ assert.match(html,/prefers-reduced-motion:reduce\)\{\.jg-basta,\.jg-basta \*[^}]*animation:none!important/);
+ assert.match(animo,/removeAttribute\("id"\)/);
+ /* Toda clase que anima lo suyo tiene su @keyframes en la hoja de estilos. */
+ for(const k of new Set([...html.matchAll(/animation:(jgBa\w+)/g)].map(m=>m[1])))assert.ok(html.includes('@keyframes '+k+'{'),k);
+ for(const f of pantalla.matchAll(/suena\((?:\w+ \? )?"(ba\w+)"/g))assert.ok(fs.readFileSync('src/juegos/sonido.js','utf8').includes('  '+f[1]+':'),f[1]);
 });
