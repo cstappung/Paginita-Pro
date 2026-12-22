@@ -103,6 +103,15 @@ test('chocar con el canto de un muro para correr te corre al costado y engancha'
     assert.ok(hubo(ev, 'muro'), 'x ' + x); assert.ok(min > 8, 'no frena: ' + min);
   }
 });
+test('los pórticos del tren: bajo la viga se desliza, el cable se salta, el brazo se esquiva', () => {
+  const T = tipo => pista([[-6, -1, -400, 6, 0, -20]], { moviles: { v: 20, cada: 900, primero: 60, desde: -300, hasta: 40, tipos: [tipo] } });
+  const viga = { en: 0, tipo: 'viga', caja: [-4.2, 1.15, 4.2, 1.9], hondo: 0.5 }, cable = { en: 0, tipo: 'cable', caja: [-4.2, 0.7, 4.2, 1], hondo: 0.3 };
+  const brazo = { en: 0, tipo: 'brazo', caja: [-4.2, 0.7, 0.1, 3.4], hondo: 0.5 };
+  const muere = (tipo, f) => hubo(corre(M.crea(T(tipo)), 330, (i, q) => { const c = q.moviles[0], d = c ? q.z - c[5] : 99; return { az: -1, ...f(d, i) }; }), 'muere');
+  for (const t of [viga, cable, brazo]) assert.ok(muere(t, () => ({})), t.tipo + ' hiere de pie');
+  assert.ok(!muere(viga, d => ({ desliza: d < 12 }))); assert.ok(!muere(cable, d => ({ salta: d < 11 }))); assert.ok(!muere(brazo, (d, i) => ({ ax: i < 40 ? 1 : 0 })));
+  assert.ok(muere(cable, d => ({ desliza: d < 12 })), 'el cable no se pasa deslizándose');
+});
 test('mantener el impulso en el aire frena el tiempo; al soltar, sale', () => {
   const T = pista([], { inicio: { x: 0, y: 60, z: 0, giro: 0 } }), e = M.crea(T);
   let ev = corre(e, 60, i => ({ az: -1, impulso: i > 5 })); assert.ok(hubo(ev, 'lento') && e.lento); const y = e.y;
