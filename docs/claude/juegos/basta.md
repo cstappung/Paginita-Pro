@@ -20,3 +20,25 @@ Screen: `colabtex/src/juegos/basta.js`; what moves: `colabtex/src/juegos/basta-a
 - **Layout:** `.jg-basta` is a desk (no white `.jg-barra`/`.jg-pie` cards): a header row (phase, seats, voice, clock), then `.jg-ba-escena` holding a sheet `.jg-ba-papel` and, while choosing topics, writing and reviewing, a sticky side card `.jg-ba-lado` (letter, clock `#baReloj2`, progress, ¡BASTA!/Terminé or the round sums and «Ya revisé»); on phones (≤ 720 px) that card is a bar stuck to the bottom. While writing the sheet is `.limpio` (no page-wide rules) and `.jg-ba-campos` draws its own rules every `--ba-r`, each field two rules tall, so the answers sit on the line. In fullscreen (`html.jg-inm`) the desk fills the height and `ajustaRenglones()` picks columns and `--ba-r` (34–60 px) from the window height — never from the sheet, which grows with the rules.
 - **The look is a notebook sheet** (`.jg-ba-*` in `juegos.html`, all colours as `--ba-*` variables so the dark twin — a night-blue notebook on a navy desk — only swaps the values): grainy paper, blue rules, double red margin and punched holes on `.jg-ba-papel`; what people write is blue ink in Caveat, topic labels are pencil in Patrick Hand (both in the page's Google Fonts link), the correction is red pen (hand-drawn circles around 10/20, strike-through for rejected), topics are sticky notes, review cards are taped index cards and ¡BASTA! is a worn rubber stamp (a noise `mask-image`). Sheets other than the writing one are `.suave`: faint rules, because full ones crossed out the text. Fields are borderless inputs on a ruled line; keep them that way rather than boxes. Grid tracks use `minmax(0, …)`: with plain `1fr` a long suggestion chip pushed the column past the sheet on phones.
 - **Banner:** Basta has a slide in Novedades (`NOVEDADES` in `juegos-main.js`), with its scene `basta()` in `novedades-arte.js` (`ep-tinta`, `ep-timbre` in `juegos.html`).
+
+## Sound
+
+- Everything goes through `sonBa(name)` in `basta-sonido.js` (never `suena`):
+  slices of one strip, `juegos/basta/audio/efectos.mp3`, with the map in the
+  generated `basta-sonidos.js`. If the strip has not loaded, `BA_SUPLENTE`
+  names the old synth effect.
+- To change a sound edit `juegos/basta/audio/fuente/efectos.py` and rerun it
+  with the `sounds/` folder of the npm package `@fastmotion/sfx@0.7.0` («SFX
+  Kit by Wyzowl», CC0, modelled by code, not recordings) as argument. It also
+  layers the real Kenney recordings already in `juegos/audio/flip7-*.wav`.
+- The **¡BASTA!** sound has **no voices** (the owner tried a shout and turned
+  it down). Its slam lands at 0.3 s, when `jgBaTimbre` (.3 s) puts the stamp on
+  the table. It is the one sound allowed above the rest (`FUERTES` in
+  `efectos.py`, which also keeps the two alternatives she was offered).
+- To change **how loud** a sound is, edit only `BA_MEZCLA`: every slice comes
+  out of the script at the same loudness.
+- `guion*` functions hold when each sound of a scene plays, in ms. They copy
+  the times of `basta-animo.js` and the `.jg-ba-*` CSS: move both together.
+- Tuned sounds are all in C major pentatonic, so any two may overlap. Keep it.
+- Typing plays a very quiet pencil stroke (own typing only). My own ✗ sounds
+  when I tap it; `reclamo` is only for other people's.
