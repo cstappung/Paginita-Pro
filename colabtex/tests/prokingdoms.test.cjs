@@ -2468,11 +2468,6 @@ test('pk-98: el Mariscal recluta la mezcla elegida y respeta los porcentajes', (
   } finally { G0.state = viejo.state; G0.countB = viejo.countB; G0.canAfford = viejo.canAfford; PK.Social = viejo.Social; PK.Exp = viejo.Exp; PK.UI = viejo.UI; }
 });
 
-test('pk-98: el peaje de la Calzada Real en el servidor (tools/peaje-test.js)', () => {
-  const out = execFileSync(process.execPath, [path.join(PKDIR, 'tools', 'peaje-test.js')], { encoding: 'utf8' });
-  assert.match(out, /Todo en orden/);
-});
-
 // ---------- pk-100: mejoras visuales ----------
 test('pk-100: las cintas se dibujan en sprites-cintas.js y los módulos nuevos se cargan en orden', () => {
   const html = fs.readFileSync(path.join(PKDIR, 'index.html'), 'utf8'), pos = f => html.indexOf('js/' + f + '?v=');

@@ -1550,8 +1550,8 @@
       const d = PK.Calzada.dueño(W.idx(h.x, h.y));
       if (d) {
         const dk = PK.Calzada.decoDef(PK.Calzada.decoEn(W.idx(h.x, h.y))); // pk-78
-        hoverKey = 'cz' + d.name + (d.peaje || '') + (dk ? dk.id : ''); tip.textContent = '';
-        tip.append(dk ? dk.name + ' · ' : '', d.tuya ? 'Calzada Real de tu reino' : 'Calzada Real de ', d.tuya ? '' : el('span', { translate: 'no' }, d.name), d.peaje ? ' · peaje ' + d.peaje : '');
+        hoverKey = 'cz' + d.name + (dk ? dk.id : ''); tip.textContent = '';
+        tip.append(dk ? dk.name + ' · ' : '', d.tuya ? 'Calzada Real de tu reino' : 'Calzada Real de ', d.tuya ? '' : el('span', { translate: 'no' }, d.name));
         tip.style.display = 'block'; tip.style.left = Math.min(window.innerWidth - tip.offsetWidth - 8, x + 16) + 'px'; tip.style.top = y + 18 + 'px';
         return;
       }
