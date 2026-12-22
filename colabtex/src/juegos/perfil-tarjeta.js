@@ -26,6 +26,7 @@
 import { tintaDe } from "./tintas.js";
 import { JUEGOS, ordenaRanks } from "./motor.js";
 import { LOGROS, SOLO_PREFIJO, reparto } from "./logros.js";
+import { nivelDeCategoriaFilo, relojFilo } from "./solo/filo-niveles.js";
 import { TIENDA, HALLOWEEN, NAVIDAD, precioDe, tiendaHalloweenAbierta, tiendaNavidadAbierta, coleccionHalloween, coleccionNavidad, regalosHechos, edicionesDe } from "./tienda.js";
 
 export const LARGO_BIO = 120;
@@ -91,7 +92,7 @@ export const MARCOS = [
   ].map(([club, n]) => ({ id: "club" + club, n, req: { desafio: club } })),
   /* Uno por juego, para quien es n.º 1 en cualquiera de sus tablas. */
   ...[
-    ["tsnake", "snake", "Serpiente"], ["tsnaketd", "snaketd", "Serpiente que salta"], ["tminas", "minas", "Campo minado"], ["ttetris", "tetris", "Tetrominós"],
+    ["tsnake", "snake", "Serpiente"], ["tsnaketd", "snaketd", "Serpiente que salta"], ["tfilo", "filo", "Tajo de neón"], ["tminas", "minas", "Campo minado"], ["ttetris", "tetris", "Tetrominós"],
     ["tsortem", "sortem", "Bloques en orden"], ["tbbtan", "bbtan", "Bola retro"], ["tsopa", "sopa", "Sopa de letras"],
     ["telectro", "electro", "Circuito"], ["tintegral", "integral", "Integral dorada"], ["tfrontera", "frontera", "Símbolos de la Frontera"], ["tpokemon", "pokemon", "Poké Ball"],
     ["tescondite", "escondite", "Escondidos"], ["tcartas", "cartas", "Tres elementos"], ["tcuadritos", "cuadritos", "Puntos y cajas"],
@@ -144,7 +145,7 @@ export const FONDOS = [
   { id: "nochebuena", n: "Nochebuena", oscuro: true, anim: true, nv: true, req: { coleccion: 13, t: "nv" }, css: () => "radial-gradient(ellipse at 50% 100%, #fbbf2444, transparent 60%), linear-gradient(180deg, #06051c 0%, #1a1046 55%, #3b1a3f 100%)" }
 ];
 
-const NOMBRES_EXTRA = { minas: "Mina Club", snake: "Snake Club", snaketd: "Snake Club 3D", tetrisclub: "Tetris Club", boxheadclub: "Pro BoxHead", ajedrezclub: "Ajedrez Club", sortem: "sortEm", bbtan: "BBTAN", sopa: "Sopa de letras", electro: "Electrodle", integral: "Integrodle", frontera: "Frontera Batalla", sudoku: "Sudoku Arcade", fanal: "FANAL", atasco: "Atasco", aleteo: "ALETEO", dosmil: "2048", trigon: "Trigon", typeraceclub: "Type Race", protiles: "PRO TILES", pokelike: "Pokelike", metrorush: "Metro Rush", prodefender: "PRO DEFENDER", propac: "PRO PACMAN" };
+const NOMBRES_EXTRA = { minas: "Mina Club", snake: "Snake Club", snaketd: "Snake Club 3D", filo: "FILO", tetrisclub: "Tetris Club", boxheadclub: "Pro BoxHead", ajedrezclub: "Ajedrez Club", sortem: "sortEm", bbtan: "BBTAN", sopa: "Sopa de letras", electro: "Electrodle", integral: "Integrodle", frontera: "Frontera Batalla", sudoku: "Sudoku Arcade", fanal: "FANAL", atasco: "Atasco", aleteo: "ALETEO", dosmil: "2048", trigon: "Trigon", typeraceclub: "Type Race", protiles: "PRO TILES", pokelike: "Pokelike", metrorush: "Metro Rush", prodefender: "PRO DEFENDER", propac: "PRO PACMAN" };
 export const nombreJuego = j => (JUEGOS[j] && JUEGOS[j].nombre) || NOMBRES_EXTRA[j] || j;
 
 /* Las partes de una categoría del club, para decirla en palabras. */
@@ -165,6 +166,7 @@ export const juegoDeCategoria = c => Object.keys(SOLO_PREFIJO).find(k => String(
 export function nombreCategoria(c) {
   const j = juegoDeCategoria(c);
   if (!j) return String(c);
+  if (j === "filo") { const n = nivelDeCategoriaFilo(c); return `FILO · ${n ? n.nombre : c}`; }
   const resto = String(c).slice(SOLO_PREFIJO[j].length).split("-").map(p => PARTES[p] || p);
   return `${nombreJuego(j)} · ${resto.join(", ")}`;
 }
@@ -186,6 +188,7 @@ const porTiempo = c => /^club-(minas|sortem)-/.test(c) || c === "club-tetris-spr
 export function valorMarca(c, f) {
   if (!f) return "";
   if (porTiempo(c)) return `${((f.tiempo || 0) / 1000).toFixed(2)} s`;
+  if (String(c).startsWith("club-filo-")) return relojFilo(f.tiempo);
   if (String(c).startsWith("club-bbtan-")) return `ronda ${f.puntos || 0}`;
   if (String(c).startsWith("club-frontera-")) return `${f.puntos || 0} ${f.puntos === 1 ? "victoria" : "victorias"}`;
   if (c === "club-fanal-jornadas") return `jornada ${f.puntos || 0}`;
