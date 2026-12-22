@@ -104,6 +104,7 @@ test('las tablas, las reglas y las listas del sitio lo conocen', () => {
 });
 test('las ayudas: cada una nombra lo que tienes en las manos', () => {
   const { ayuda } = carga('src/filo/marcador.js');
+  for (const con of ['tecla', 'mando', 'dedo']) assert.ok(ayuda('poder', con));
   for (const T of NIVELES) for (const g of T.guia || []) for (const con of ['tecla', 'mando', 'dedo']) { const t = ayuda(g.haz, con); assert.ok(t && t.length < 62, `${T.id} ${g.haz} ${con}: ${t}`); if (con === 'dedo') assert.doesNotMatch(t, /\bW\b|Espacio|Clic/); }
 });
 /* El día que se publique, este test es el que hay que borrar. */

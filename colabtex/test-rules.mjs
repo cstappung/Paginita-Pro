@@ -706,6 +706,15 @@ console.log("— Monedas: partidas del club y podios —");
   await denied("B no borra las pruebas de A", () => remove(ref(db, `soloPruebas/club-bbtan-rondas/${ua.uid}/partidaA0`)));
   await loginAs(A);
   await allowed("A borra su prueba que ya no respalda la fila", () => remove(ref(db, `soloPruebas/club-bbtan-rondas/${ua.uid}/partidaA0`)));
+  // FILO: puntos siempre 1 y gana el menor tiempo
+  const F1 = "club-filo-techos1", filaFilo = (c, puntos, tiempo, partida) => set(ref(db, `soloRanks/${c}/${ua.uid}`), { nombre: "A", puntos, tiempo, partida });
+  for (const k of ["filoA1", "filoA2", "filoA3"]) await prueba(F1, k, {});
+  await denied("FILO: los puntos no pueden ser 2", () => filaFilo(F1, 2, 60000, "filoA1"));
+  await denied("ni entra una carrera sin prueba", () => filaFilo(F1, 1, 60000, "filoSin1"));
+  await allowed("A guarda su tiempo", () => filaFilo(F1, 1, 60000, "filoA1"));
+  await denied("no lo cambia por uno peor", () => filaFilo(F1, 1, 61000, "filoA2"));
+  await allowed("y sí por uno mejor", () => filaFilo(F1, 1, 52825, "filoA3"));
+  await denied("un nivel inventado no tiene tabla", () => prueba("club-filo-techos9", "filoA1", {}));
   // la Batalla ELO de Tetris: la fila se reescribe en cada partida, suba o baje, pero de a poco
   const E = "club-tetris-elo";
   const filaElo = (puntos, tiempo, partida) => set(ref(db, `soloRanks/${E}/${ua.uid}`), { nombre: "A", puntos, tiempo, partida });
