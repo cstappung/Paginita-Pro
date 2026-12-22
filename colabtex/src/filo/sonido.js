@@ -15,7 +15,7 @@ const COLCHON = .12;                 // s de lazo repetido a cada lado del mp3
 const DE_NIVEL = { techos1: 'nunca-pares', techos2: 'alta-tension', techos3: 'mercado-de-neon' };
 const DE_METAL = new Set(['ducto', 'caja', 'clima', 'ventilador', 'metal', 'reja']);
 const VOCES = 30;
-const LENTO = { musica: .5, efecto: .55 };       // a qué velocidad suena cada cosa con el tiempo lento
+const LENTO = .68;                   // a qué velocidad suenan los efectos con el tiempo lento
 const GIRO = 2 * Math.PI / 4096;
 const acota = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 const suave = (v, a, b) => { v = acota((v - a) / (b - a)); return v * v * (3 - 2 * v); };
@@ -26,7 +26,7 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
   let estado = 'carga', efectos = null, ambientes = null;
   let cancion = '', pistas = null, sonando = null; // pedida; { nombre, capas }; { fuentes, ganancias }
   let calor = 0, corriendo = 0, cubierto = 0, techo = 0, cuenta = 0;
-  let lento = false, muerto = false, latido = 0, trueno = 0, sirena = 0, mudanza = 0;
+  let lento = false, muerto = false, trueno = 0, sirena = 0;
   const vivas = new Set(), avisos = new Map(), silbo = new WeakMap(), ultimo = {};
 
   // ---------- carga ----------
@@ -91,7 +91,7 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
     // viento: ruido que sube y se aclara con la velocidad
     const r = A.createBuffer(2, A.sampleRate * 3, A.sampleRate);
     for (let k = 0; k < 2; k++) { const d = r.getChannelData(k); for (let i = 0; i < d.length; i++) d[i] = azar() * 2 - 1; }
-    N.ruido = r; N.vG = gana(0, N.ambF); N.vF = pasa('bandpass', 340, .6, N.vG); N.sG = gana(0, N.ambF); N.sF = pasa('bandpass', 1500, 2.4, N.sG);
+    N.ruido = r; N.vG = gana(0, N.ambF); N.vF = pasa('bandpass', 340, .6, N.vG); N.sG = gana(0, N.ambF); N.sF = pasa('bandpass', 700, 1.1, N.sG);
     N.viento = fuente(r, N.vF, true); N.viento.connect(N.sF); N.viento.start();
     lazos();
     trueno = A.currentTime + 9 + azar() * 14; sirena = A.currentTime + 24 + azar() * 40;
@@ -107,7 +107,7 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
       const g = gana(0, N.ambF), s = fuente(ambientes[n], g, true);
       s.loopStart = COLCHON; s.loopEnd = COLCHON + AMBIENTES[n]; s.start(0, COLCHON + azar() * AMBIENTES[n]); N.lazos[n] = g;
     }
-    if (efectos) for (const n of ['roce', 'zumba']) if (!N.lazos[n]) { const g = gana(0, N.fx), s = fuente(efectos[n], g, true); s.start(); N.lazos[n] = g; N[n] = s; }
+    if (efectos) for (const n of ['roce', 'zumba', 'hondo']) if (!N.lazos[n]) { const g = gana(0, N.fx), s = fuente(efectos[n], g, true); s.start(); N.lazos[n] = g; N[n] = s; }
   }
   function tocaCancion() {
     if (!pistas || sonando?.nombre === pistas.nombre) return;
@@ -137,7 +137,7 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
     if (corte && corte < 15000) { const f = pasa('lowpass', corte, .5, G); s.connect(f); } else s.connect(G);
     if (pan && A.createStereoPanner) { const p = A.createStereoPanner(); p.pan.value = acota(pan, -1, 1); G.connect(p); u = p; }
     u.connect(N.fx); if (eco > .01 && calidad !== 'baja') { const e = gana(eco, N.sala); u.connect(e); }
-    s.base = fijo ? 0 : tono; s.playbackRate.value = tono * (lento && !fijo ? LENTO.efecto : 1);
+    s.base = fijo ? 0 : tono; s.playbackRate.value = tono * (lento && !fijo ? LENTO : 1);
     vivas.add(s); s.onended = () => { vivas.delete(s); u.disconnect(); }; s.start(cuando ? A.currentTime + cuando : 0);
     s.G = G; return s;
   }
@@ -150,20 +150,18 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
   function agacha(cuanto, largo = .1) { const p = N.agacha.gain, t = A.currentTime; p.cancelScheduledValues(t); p.setTargetAtTime(1 - cuanto, t, .006); p.setTargetAtTime(1, t + largo, .12); }
 
   // ---------- tiempo lento y muerte ----------
-  function velocidad(musica, efecto, t) {
-    if (sonando) for (const s of sonando.s) lleva(s.playbackRate, musica, t);
-    for (const s of vivas) if (s.base) lleva(s.playbackRate, s.base * efecto, t);
-  }
+  /* La música nunca cambia de velocidad ni de tono: se apaga por fuera, como si
+     se oyera bajo el agua. Frenarla como una cinta sonaba a juego de fichas. */
+  function velocidad(v, t) { for (const s of vivas) if (s.base) lleva(s.playbackRate, s.base * v, t); }
   function ponLento(si) {
     if (si === lento) return; lento = si; if (muerto) return;
-    velocidad(si ? LENTO.musica : 1, si ? LENTO.efecto : 1, si ? .07 : .035);
-    lleva(N.musF.frequency, si ? 620 : 20000, si ? .06 : .05); lleva(N.ambF.frequency, si ? 420 : 20000, si ? .06 : .05);
-    if (si) latido = A.currentTime + .1;
+    velocidad(si ? LENTO : 1, si ? .12 : .05);
+    lleva(N.musF.frequency, si ? 300 : 20000, si ? .1 : .07); lleva(N.ambF.frequency, si ? 380 : 20000, si ? .1 : .07);
   }
   function ponMuerto(si) {
     if (si === muerto) return; muerto = si; lento = false;
-    velocidad(si ? .3 : 1, si ? .6 : 1, si ? .11 : .03);
-    lleva(N.musF.frequency, si ? 260 : 20000, si ? .05 : .04); lleva(N.ambF.frequency, si ? 500 : 20000, .05);
+    velocidad(si ? .8 : 1, .05);
+    lleva(N.musF.frequency, si ? 220 : 20000, si ? .035 : .06); lleva(N.ambF.frequency, si ? 300 : 20000, .05);
   }
 
   // ---------- sucesos ----------
@@ -181,14 +179,14 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
     cae(est, v = 5) { v = Math.abs(v); if (v < 2) return; if (v > 11) { toca('cae2', { g: acota(v / 17, .7, 1.15), eco: .2 }); agacha(.25); } else toca('cae1', { g: acota(v / 8.5, .45, 1), eco: .1 }); if (DE_METAL.has(est.piso?.papel)) varia('metal', 4, { g: acota(v / 9, .6, 1.4) }); },
     desliza() { toca('desliza', { eco: .1 }); },
     impulso() { ponLento(false); toca('impulso', { eco: .28, tono: .97 + azar() * .06 }); agacha(.35, .06); calor += .08; },
-    lento() { ponLento(true); toca('lento', { fijo: true, eco: .3 }); },
+    lento() { ponLento(true); toca('lento', { fijo: true, eco: .12 }); },
     tajo(est, n = 0) { toca('tajo' + (1 + (n | 0) % 3), { pan: [-.22, .22, 0][(n | 0) % 3], tono: .96 + azar() * .08, eco: .16 }); },
     /* n: −1 = lo mató su propia bala (lejos y con estallido), −2 = la Estocada (más grave). */
     corta(est, i, n = 0) {
       const m = enMalo(est, i); calma(avisos.get(i)); avisos.delete(i);
       const d = m ? Math.hypot(m.x - est.x, m.z - est.z) : 0;
       const o = d > 5 ? { de: m, est, g: 1.5, eco: .3 } : { pan: .06, eco: .26 };
-      if (n === -1) { varia('corta', 3, { ...o, g: (o.g || 1) * .75, tono: 1.25 }); varia('chispa', 3, { ...o, tono: .7 }); }
+      if (n === -1) { varia('corta', 3, { ...o, g: (o.g || 1) * .75, tono: 1.05 }); varia('chispa', 3, { ...o, tono: .7 }); }
       else varia('corta', 3, n === -2 ? { ...o, tono: .74, eco: .4 } : o);
       agacha(.5, .09); calor += .34;
     },
@@ -204,13 +202,13 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
     abre(est, i, x, y, z) { toca('abre', { de: { x, y: y - 1.2, z }, est, g: 1.3, eco: .35 }); agacha(.35); calor += .2; },
     despena(est, i) { calma(avisos.get(i)); avisos.delete(i); toca('despena', { de: enMalo(est, i), est, g: 1.5, eco: .4 }); calor += .2; },
     /* Desviada a destiempo: se salva, pero el metal suena apagado y no limpio como al devolver. */
-    desvia(est, x, y, z) { varia('chispa', 3, { de: { x, y: y - 1.2, z }, est, g: 1.5, eco: .2 }); toca('bloquea', { de: { x, y: y - 1.2, z }, est, g: .5, tono: 1.5 }); agacha(.2, .06); calor += .08; },
+    desvia(est, x, y, z) { varia('chispa', 3, { de: { x, y: y - 1.2, z }, est, g: 1.5, eco: .2 }); toca('bloquea', { de: { x, y: y - 1.2, z }, est, g: .5, tono: 1.15 }); agacha(.2, .06); calor += .08; },
     salta(est, i) { calma(avisos.get(i)); avisos.delete(i); toca('saltaMastin', { de: enMalo(est, i), est, g: 1.4, eco: .15 }); },
     dispara(est, i) { avisos.delete(i); varia('dispara', 2, { de: enMalo(est, i), est, g: 1.5, eco: .3 }); },
     chispa(est, x, y, z) { varia('chispa', 3, { de: { x, y: y - 1.2, z }, est, g: 1.1, eco: .25 }); },
     cargado() { toca('cargado', { eco: .3 }); },
     poder() { toca('poder', { eco: .4 }); agacha(.7, .22); calor += .4; },
-    muere(est, causa) { for (const s of avisos.values()) calma(s); avisos.clear(); for (const s of [...vivas]) calma(s, .03); toca(causa === 'caida' ? 'muereCaida' : 'muere', { fijo: true, eco: .3, g: 1.3 }); ponMuerto(true); },
+    muere(est, causa) { for (const s of avisos.values()) calma(s); avisos.clear(); for (const s of [...vivas]) calma(s, .03); toca(causa === 'caida' ? 'muereCaida' : 'muere', { fijo: true, eco: .3, g: 1.5 }); ponMuerto(true); },
     revive() { ponMuerto(false); ponLento(false); toca('revive', { fijo: true, eco: .15 }); },
     punto() { toca('punto', { eco: .35 }); },
     fin() { ponLento(false); toca('fin', { eco: .5, fijo: true }); agacha(.85, 1.4); }
@@ -262,7 +260,7 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
       // viento
       const w = Math.min(1.3, v / 15), k = lento ? .5 : 1;
       lleva(N.vG.gain, (.035 + .3 * w * w + .02 * Math.min(12, cae)) * k, .09); lleva(N.vF.frequency, 260 + 520 * w + 40 * cae, .1);
-      lleva(N.sG.gain, (.09 * w * w * w + .008 * Math.min(12, cae)) * k, .1); lleva(N.sF.frequency, 1100 + 1300 * w, .12);
+      lleva(N.sG.gain, (.09 * w * w * w + .008 * Math.min(12, cae)) * k, .1); lleva(N.sF.frequency, 600 + 700 * w, .12);
       // lluvia, y techo encima
       if (!(cuenta++ % 10) && est.cajas) { techo = 0; for (const b of est.cajas) if (b[1] > est.y + 1.7 && b[1] < est.y + 16 && est.x > b[0] && est.x < b[3] && est.z > b[2] && est.z < b[5]) { techo = 1; break; } }
       cubierto += (techo - cubierto) * Math.min(1, dt * 7);
@@ -270,10 +268,10 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
       const L = N.lazos;
       {
         if (L.lluvia) lleva(L.lluvia.gain, .34 * (1 - .62 * cubierto)); if (L.techo) lleva(L.techo.gain, .21 * cubierto); if (L.ciudad) lleva(L.ciudad.gain, .75);
+        if (L.hondo) lleva(L.hondo.gain, lento ? .55 : 0, lento ? .16 : .06);
         if (L.roce) { const d = juega && est.desl && est.suelo !== false && !est.muerto; lleva(L.roce.gain, d ? .24 + .34 * acota(v / 16) : 0, d ? .03 : .05); lleva(N.roce.playbackRate, (.7 + .4 * acota(v / 16)) * (lento ? .5 : 1)); }
         if (L.zumba) { const m = juega && est.muro && !est.muerto; lleva(L.zumba.gain, m ? .45 : 0, m ? .03 : .06); lleva(N.zumba.playbackRate, lento ? .5 : .94 + .1 * acota(v / 17)); }
       }
-      if (lento && t >= latido) { latido = t + .43; toca('latido', { fijo: true, eco: .05, g: .9 }); }
       // balas que pasan rozando
       if (juega && est.balas) for (const b of est.balas) {
         if (b.mia) continue; const x = b.x - est.x, y = b.y - est.y - 1.3, z = b.z - est.z, c = -(x * b.vx + y * b.vy + z * b.vz) / (b.vx * b.vx + b.vy * b.vy + b.vz * b.vz || 1);

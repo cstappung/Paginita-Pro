@@ -102,9 +102,10 @@ def grunido(f, n, v, vocales='oa', giros=1.0, k=3.2):
 
 
 def punteo(f, n, v, corte=5200, cola=.11, cents=16):
+    """Suena una octava bajo lo escrito y con poco brillo: arriba parecía un juego de fichas."""
     m = max(n, int(.28 * SR))
-    y = super_sierra(f, m, 5, cents)
-    y = filtro(y, 350 + corte * v * cae(m, cola), 1.3)
+    y = super_sierra(f / 2, m, 5, cents)
+    y = filtro(y, 260 + .45 * corte * v * cae(m, cola), .9)
     return bordes(y * cae(m, cola * 1.7), .001, .03)
 
 
@@ -113,15 +114,15 @@ def solista(f, n, v, corte=4600):
     t = np.arange(m) / SR
     vib = 1 + .0045 * np.sin(2 * np.pi * 5.6 * t) * np.clip((t - .16) / .2, 0, 1)
     glis = 2 ** (-.7 / 12 * np.exp(-t / .018))
-    y = super_sierra(f * vib * glis, m, 5, 13, .7) + .5 * np.stack([cuadrada(f * vib * glis * 1.003, m, .35)] * 2)
-    y = filtro(satura(y * .6, 1.8), 900 + corte * (.55 + .45 * cae(m, .2)), 1.0)
+    y = .45 * super_sierra(f * vib * glis, m, 5, 13, .7) + super_sierra(f * vib * glis / 2, m, 7, 15, .8)
+    y = filtro(satura(y * .6, 1.8), 500 + .42 * corte * (.55 + .45 * cae(m, .2)), .8)
     return bordes(y * adsr(m, .006, .25, .75, .06), .002, .03)
 
 
 def pinchazo(f, n, v):
     m = max(n, int(.3 * SR))
     y = sum(super_sierra(f * r, m, 7, 22) for r in (1, 1.5, 2)) / 1.8
-    y = filtro(satura(y, 1.6), 500 + 7000 * cae(m, .09), 1.2)
+    y = filtro(satura(y, 1.6), 350 + 3200 * cae(m, .09), .9)
     return bordes(y * adsr(m, .001, .14, .25, .06), .0008, .03)
 
 
@@ -265,7 +266,7 @@ def nunca_pares():
     li = linea(c, lid, solista)
     pi = linea(c, pin, pinchazo)
     co = linea(c, cor, coro) + .8 * linea(c, [(t, d, m - 12, v) for t, d, m, v in cor], coro, 'o')
-    filtra = np.interp(np.arange(c.n) / c.n * 32, [0, 8, 15.9, 16, 23.9, 24, 32], [3500, 7500, 12000, 1800, 9000, 12000, 12000])
+    filtra = np.interp(np.arange(c.n) / c.n * 32, [0, 8, 15.9, 16, 23.9, 24, 32], [1800, 3000, 4500, 1300, 3500, 4500, 4500])
     ar = filtro(ar, filtra, .8)
     seco = ar * .30 * g + li * .26 + pi * .22 * g + co * .5
     hum = convoluciona(ar * .16 + li * .3 + co * .5 + pi * .1, sala(1.9, 7000, 400)) * .25 + convoluciona(li * .3 + ar * .12, ecos(c.p * 3, 6, .5)) * .5
@@ -352,7 +353,7 @@ def alta_tension():
                 pin.append((b * 16 + k, 1.5, r + 24, .95 if k in (0, 6) else .7))
         for k in range(16):
             if (k * 5 + b) % 16 in (0, 3, 6, 9, 11, 14):
-                cam.append((b * 16 + k, 1, r + 48 + (0, 1, 7, 12, 10, 7, 13, 12)[(k + b) % 8], .5 + .5 * (k % 4 == 0)))
+                cam.append((b * 16 + k, 1, r + 24 + (0, 1, 7, 12, 10, 7, 13, 12)[(k + b) % 8], .5 + .5 * (k % 4 == 0)))
     M1 = [(12, 74), (4, 75), (8, 77), (8, 75), (12, 74), (4, 70), (16, 69), (12, 74), (4, 75), (8, 79), (8, 77), (8, 75), (8, 77), (16, 75)]
     M2 = [(8, 77), (8, 81), (12, 82), (4, 81), (8, 79), (8, 77), (16, 75)]
     lid += tira(0, M1) + tira(8 * 16, M1) + tira(20 * 16, M1[:4] + [(12, 75), (4, 70), (16, 67)]) + tira(24 * 16, M2)
@@ -463,9 +464,9 @@ def guarda_wav(ruta, x):
 
 # Mezcla final de cada capa: ganancia y ecualización.
 MEZCLA = {
-    'nunca-pares': dict(base=(.95, (62, -4, .6), (320, 1.5, .8)), bateria=(.82, (62, -3, .5)), furia=(1.45,)),
-    'alta-tension': dict(base=(.95, (62, -4, .6), (320, 1.5, .8)), bateria=(.66, (62, -3.5, .6), (900, 2, 1), ('aire', 5000, 8)), furia=(1.7,)),
-    'mercado-de-neon': dict(base=(1, (62, -4, .6), (320, 1.5, .8)), bateria=(.7, (62, -3.5, .6), (900, 3, 1), ('aire', 5000, 8)), furia=(1.6,)),
+    'nunca-pares': dict(base=(.95, (62, -4, .6), (320, 1.5, .8)), bateria=(.86, (62, -3, .5), ('aire', 4000, -9)), furia=(1.5, ('aire', 2600, -5))),
+    'alta-tension': dict(base=(.95, (62, -4, .6), (320, 1.5, .8)), bateria=(.66, (62, -3.5, .6), (900, 2, 1), ('aire', 4500, -2)), furia=(1.7, ('aire', 2600, -5))),
+    'mercado-de-neon': dict(base=(1, (62, -4, .6), (320, 1.5, .8)), bateria=(.7, (62, -3.5, .6), (900, 3, 1), ('aire', 4500, -2)), furia=(1.6, ('aire', 2600, -5))),
 }
 EMPUJE = .62
 

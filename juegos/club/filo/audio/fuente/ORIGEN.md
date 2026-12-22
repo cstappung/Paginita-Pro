@@ -10,7 +10,6 @@ público: no piden crédito y permiten uso comercial). Los paquetes se bajan sol
 |---|---|---|
 | `Effects/Footsteps/Footsteps-Concrete-Corridor.ogg` | cris | https://freesound.org/people/cris/sounds/167685/ |
 | `Effects/Impacts/Metal-Hit.ogg` | Anthousai | https://freesound.org/people/Anthousai/sounds/406562/ |
-| `Effects/Interior/Spark-Zap-Short.ogg` | elliott.klein | https://freesound.org/people/elliott.klein/sounds/189630/ |
 | `Effects/Weather/Thunder-Distant-Rumble.ogg` | Kragnour | https://freesound.org/people/Kragnour/sounds/473864/ |
 | `Effects/Weather/Thunder-Mid-Crack-Rumble.ogg` | Fission9 | https://freesound.org/people/Fission9/sounds/534023/ |
 | `Soundscape/Bed/Bed-Drone-Deep-Loop.ogg` | Fission9 | https://freesound.org/people/Fission9/sounds/567220/ |
@@ -22,18 +21,17 @@ público: no piden crédito y permiten uso comercial). Los paquetes se bajan sol
 
 https://github.com/wyzowl/sfx-kit
 
-- `booms-and-bass/bass-sub-drop-short.flac`
 - `booms-and-bass/boom-hit-medium.flac`
 - `booms-and-bass/boom-hit-soft.flac`
 - `booms-and-bass/boom-hit-strong.flac`
+- `cinematic-hits/cinematic-drum-big.flac`
 - `cinematic-hits/cinematic-metal-big.flac`
-- `digital/digital-blip-clear.flac`
-- `digital/digital-glitch-clear.flac`
 - `everyday-props/props-splash.flac`
 - `foley/foley-fabric-slide.flac`
 - `foley/foley-fabric-touch.flac`
 - `foley/foley-plastic-touch.flac`
 - `foley/foley-wood-slide.flac`
+- `foley/foley-wood-touch.flac`
 - `impacts/impact-deep-firm.flac`
 - `impacts/impact-deep-hard.flac`
 - `impacts/impact-deep-soft.flac`
@@ -45,20 +43,17 @@ https://github.com/wyzowl/sfx-kit
 - `impacts/impact-medium-firm.flac`
 - `impacts/impact-medium-hard.flac`
 - `impacts/impact-medium-soft.flac`
-- `interface/click-toggle-on-firm.flac`
 - `mechanical/mechanical-latch-heavy.flac`
 - `mechanical/mechanical-lock-heavy.flac`
 - `mechanical/mechanical-ratchet-heavy.flac`
+- `mechanical/mechanical-switch-heavy.flac`
 - `mechanical/mechanical-switch-light.flac`
 - `reverse-whooshes/reverse-whoosh-short-strong.flac`
-- `risers-and-fallers/faller-1s-strong.flac`
-- `swipes/swipe-fast-firm.flac`
 - `swishes-and-zips/swish-hard.flac`
-- `swishes-and-zips/swish-medium.flac`
-- `swishes-and-zips/zip-in-medium.flac`
 - `whooshes/whoosh-fast-hard.flac`
 - `whooshes/whoosh-fast-medium.flac`
 - `whooshes/whoosh-fast-soft.flac`
 - `whooshes/whoosh-medium-hard.flac`
 - `whooshes/whoosh-medium-medium.flac`
 - `whooshes/whoosh-slow-hard.flac`
+- `whooshes/whoosh-slow-medium.flac`

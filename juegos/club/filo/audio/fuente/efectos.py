@@ -3,6 +3,9 @@
   python efectos.py [nombre…]   escribe ../efectos.mp3 (una sola tira) y efectos.json,
                                  y los lazos ../lluvia.mp3, ../techo.mp3, ../ciudad.mp3
 
+Que no suene a maquinita: nada de pitidos que suben o bajan, campanitas ni
+rayos láser. Un golpe es peso, metal y aire; la nota, si hay, es grave.
+
 Mezcla síntesis propia con grabaciones CC0 (dominio público, sin crédito
 obligatorio) de dos paquetes de npm, que se bajan solos a DESCARGAS:
   com.mavrodiev.asset-library 1.4.0   Freesound (lluvia, truenos, pisadas, metal)
@@ -20,7 +23,7 @@ from pathlib import Path
 import numpy as np
 from sinte import *
 import sinte
-from musica import guarda_wav, campana_metal
+from musica import guarda_wav
 
 AQUI = Path(__file__).parent
 DESCARGAS = Path('/tmp/filo/descargas')
@@ -74,7 +77,7 @@ def az(a, b):
 
 
 # ---------- ladrillos ----------
-def gotas(largo, cuantas, baja=.1, f=(900, 4200)):
+def gotas(largo, cuantas, baja=.1, f=(420, 1500)):
     """Burbujas: cada gota es un pitido cortísimo que sube. Así suena el agua."""
     n = int(largo * SR)
     y = np.zeros(n)
@@ -83,7 +86,7 @@ def gotas(largo, cuantas, baja=.1, f=(900, 4200)):
         f0, d = np.exp(az(np.log(f[0]), np.log(f[1]))), az(.004, .018)
         m = min(int(d * 5 * SR), n - i)
         t = np.arange(m) / SR
-        y[i:i + m] += np.sin(2 * np.pi * f0 * (t + 9 * t * t)) * np.exp(-t / d) * az(.15, 1) ** 2 * np.minimum(1, t / .0006)
+        y[i:i + m] += np.sin(2 * np.pi * f0 * (t + 1.5 * t * t)) * np.exp(-t / d) * az(.1, .7) ** 2 * np.minimum(1, t / .0006)
     return y
 
 
@@ -106,11 +109,11 @@ def modos(f, largo, lista, brillo=1.0):
     return y
 
 
-ACERO = ((1, .5, .30), (2.76, 1, .26), (2.79, .7, .22), (5.40, .8, .16), (5.47, .5, .13), (8.93, .6, .09), (13.3, .4, .05), (18.6, .25, .03))
+ACERO = ((1, .9, .20), (1.013, .7, .17), (2.76, .75, .11), (2.83, .5, .09), (5.40, .35, .05), (5.52, .25, .04), (8.93, .15, .02))
 PANEL = ((1, 1, .06), (1.47, .7, .05), (2.09, .6, .035), (2.9, .4, .025), (4.3, .25, .015))
 
 
-def chispazo(largo=.3, f=5200):
+def chispazo(largo=.3, f=3000):
     n = int(largo * SR)
     y = np.zeros(n)
     t = 0.0
@@ -170,7 +173,7 @@ def paso(k):
 def pared(k):
     f = (196, 220, 175, 247)[k]
     return suma(.24, (0, FM('impacts/impact-light-firm', tono_=az(.8, 1)), .6), (0, modos(f, .22, PANEL), .3), (0, FM('foley/foley-plastic-touch', tono_=az(.7, .95)), .35),
-                (.006, chispazo(.12, 6800), .13), (.004, chapoteo(.16, 1, 3600), .22))
+                (.006, chispazo(.12), .13), (.004, chapoteo(.16, 1, 3600), .22))
 
 
 def metal(k):                  # ductos, cajas, equipos de aire: chapa hueca y mojada
@@ -195,7 +198,7 @@ def salto(k):
 
 
 def salto_muro(k):
-    return suma(.5, (0, FM('impacts/impact-heavy-firm', tono_=1.15 + .1 * k), .7), (0, modos(165 + 30 * k, .3, PANEL), .3), (.0, chispazo(.2, 6200), .2), (.02, FM('whooshes/whoosh-fast-medium', tono_=.78), .75), (.0, FM('foley/foley-fabric-slide', tono_=1.3), .3))
+    return suma(.5, (0, FM('impacts/impact-heavy-firm', tono_=1.15 + .1 * k), .7), (0, modos(140 + 20 * k, .3, PANEL), .3), (.0, chispazo(.2), .2), (.02, FM('whooshes/whoosh-fast-medium', tono_=.78), .75), (.0, FM('foley/foley-fabric-slide', tono_=1.3), .3))
 
 
 def cae_suave():
@@ -233,82 +236,72 @@ def zumba():                   # lazo: la pantalla gigante bajo los pies (100 Hz
     z = np.zeros(n)
     for _ in range(5):
         i = int(az(0, 1.4) * SR)
-        c = chispazo(.12, 7000)
+        c = chispazo(.12)
         z[i:i + c.size] += c * az(.2, .6)
     return _lazo(y * .55 + z * .5 + filtro(ruido(n), 2600, .7, 'banda') * .55)
 
 
 def impulso():
     n = int(.6 * SR)
-    chorro = filtro(ruido(n), 700 + 6500 * cae(n, .06), 1.1, 'banda') * 2.5 * cae(n, .12)
-    return suma(.85, (0, FM('booms-and-bass/boom-hit-soft', 0, .8, tono_=1.25), .65), (0, FM('whooshes/whoosh-fast-hard', .05, tono_=.72), .95), (0, chorro, .5),
-                (0, barrido(.22, 1900, 170, .45) * cae(int(.22 * SR), .06), .3), (0, FM('swipes/swipe-fast-firm', tono_=.8), .4))
+    chorro = filtro(ruido(n), 380 + 2600 * cae(n, .07), .8, 'banda') * 2.2 * cae(n, .13)
+    return suma(.85, (0, FM('booms-and-bass/boom-hit-soft', 0, .8, tono_=1.1), .8), (0, FM('whooshes/whoosh-fast-hard', .05, tono_=.55), 1), (0, chorro, .55), (0, FM('foley/foley-fabric-slide', tono_=1.1), .3))
 
 
 def lento():
-    n = int(1.1 * SR)
-    u = np.arange(n) / n
-    cinta = filtro(sierra(220 * 2 ** (-2.6 * u ** .6), n, 0.) + sierra(331 * 2 ** (-2.6 * u ** .6), n, .3), 2600 * (1 - u) ** 2 + 120, 1.4) * (1 - u) ** 1.6
-    return suma(1.15, (0, FM('booms-and-bass/bass-sub-drop-short', 0, 1.1), .7), (0, cinta, .33), (0, FM('risers-and-fallers/faller-1s-strong', tono_=.75), .5))
+    """El mundo se hunde bajo el agua: un golpe sordo, el aire que se va y una respiración. Sin notas."""
+    n = int(1.5 * SR)
+    t = np.arange(n) / SR
+    hunde = filtro(ruido(n), 1500 * np.exp(-t / .16) + 130, .7) * 2.4 * np.exp(-t / .34)
+    aire = filtro(filtro(ruido(n), 620, 1.6, 'banda') + .5 * filtro(ruido(n), 1350, 2, 'banda'), 1900, .7) * 2.2
+    aire *= np.exp(-((t - .52) / np.where(t < .52, .2, .3)) ** 2)
+    return suma(1.55, (0, filtro(FM('impacts/impact-deep-soft', 0, 1.2, tono_=.8), 420, .7), 1), (0, hunde, .55), (0, aire, .22))
 
 
-def latido():
-    n = int(.24 * SR)
-    g = seno(np.linspace(74, 40, n), n) * cae(n, .055) * np.minimum(1, np.arange(n) / 260)
-    h = filtro(FM('impacts/impact-deep-soft', 0, .24), 180, .7)
-    return suma(.55, (0, g, 1), (0, h, .5), (.19, g, .66), (.19, h, .3))
-
-
-def vuelve():
-    x = FM('reverse-whooshes/reverse-whoosh-short-strong')
-    return suma(.5, (0, x, .8), (0, barrido(.34, 130, 900, 2.2) * np.linspace(0, 1, int(.34 * SR)) ** 2, .2))
+def hondo():                   # lazo: lo que se oye por dentro mientras el tiempo va lento
+    n = int(2.85 * SR)
+    t = np.arange(n) / SR
+    y = filtro(ruido(n), 120, .8) * 6 + filtro(ruido(n), 260 + 50 * np.sin(2 * np.pi * t / 1.3), 1.4, 'banda') * 1.3
+    return _lazo(y, .5)
 
 
 def tajo(k):
-    f = ((900, 5200), (5000, 1100), (700, 6800))[k]
-    r = (1174.7, 880.0, 1318.5)[k] * 2
-    n = int(.36 * SR)
-    hoja = modos(r, .36, ((1, .5, .10), (1.51, .4, .08), (2.76, .5, .06), (4.07, .3, .04))) * np.minimum(1, np.arange(n) / SR / .05)
-    return suma(.42, (0, filo_aire(.3, *f), 1.0), (0, FM('whooshes/whoosh-fast-hard', .035, tono_=1.12 + .08 * k), .75), (.0, FM('swishes-and-zips/swish-hard', tono_=.9), .4), (.035, hoja, .085))
+    f = ((520, 2500), (2300, 600), (430, 3000))[k]
+    return suma(.42, (0, filo_aire(.3, *f, q=1.5), 1.0), (0, FM('whooshes/whoosh-fast-hard', .035, tono_=.82 + .06 * k), .85), (.0, FM('swishes-and-zips/swish-hard', tono_=.75), .4), (.0, FM('foley/foley-fabric-touch', tono_=1.1), .2))
 
 
 def corta(k):
     n = int(.3 * SR)
     # desgarro: ruido a tirones por dos resonancias
     tir = np.interp(np.arange(n), np.arange(0, n, 380), sinte.rng.uniform(0, 1.6, len(range(0, n, 380))))
-    des = (filtro(ruido(n), np.linspace(2600, 600, n), 2, 'banda') * 2 + filtro(ruido(n), 5200, 1, 'banda')) * tir * cae(n, .075)
-    servo = barrido(.45, (950, 720, 1200)[k], 60, .55, 2.5) * cae(int(.45 * SR), .13) * (np.sin(2 * np.pi * 47 * np.arange(int(.45 * SR)) / SR) > -.3)
-    m = modos((1174.7, 1760, 1396.9)[k], .7, ACERO)
-    return suma(.95, (0, FM('impacts/impact-heavy-hard', tono_=.92 + .07 * k), .85), (0, FM('booms-and-bass/boom-hit-soft', 0, .5, tono_=1.1), .75), (0, des, 1.0), (0, ML('Effects/Impacts/Metal-Hit', tono_=1.25 + .15 * k), .4),
-                (.002, m, .13), (.03, servo, .2), (.02, chispazo(.6, 5600), .5), (.0, ML('Effects/Interior/Spark-Zap-Short', tono_=.9 + .1 * k), .35), (.06, gotas(.5, 30, .14, (500, 2600)), .22))
+    des = (filtro(ruido(n), np.linspace(1700, 420, n), 1.6, 'banda') * 2 + filtro(ruido(n), 2900, .8, 'banda') * .7) * tir * cae(n, .08)
+    return suma(.95, (0, FM('impacts/impact-heavy-hard', tono_=.8 + .06 * k), .9), (0, FM('booms-and-bass/boom-hit-soft', 0, .6, tono_=1), .8), (0, des, 1.0), (0, ML('Effects/Impacts/Metal-Hit', tono_=.8 + .1 * k), .5),
+                (.002, modos((392, 466, 349)[k], .6, ACERO), .12), (.02, chispazo(.5), .3), (.06, gotas(.5, 24, .14), .16), (.05, FM('impacts/impact-medium-firm', tono_=.8), .35))
 
 
 def devuelve(k):
-    f = (1760, 2349.3, 1975.5)[k]
-    n = int(.42 * SR)
-    pium = barrido(.42, 5200 - 500 * k, 1100, .8, 1.2) * cae(n, .11) * (1 + .5 * np.sin(2 * np.pi * 38 * np.arange(n) / SR))
-    return suma(1.0, (0, modos(f, .95, ACERO, 1.15), .34), (0, ML('Effects/Impacts/Metal-Hit', tono_=1.7 + .2 * k), .65), (0, FM('impacts/impact-light-hard', tono_=1.2), .7), (.012, pium, .16), (.0, chispazo(.35, 7400), .5), (0, FM('booms-and-bass/boom-hit-soft', 0, .3, tono_=1.6), .4))
+    f = (587.3, 698.5, 523.3)[k]
+    return suma(1.0, (0, ML('Effects/Impacts/Metal-Hit', tono_=1.05 + .1 * k), .9), (0, modos(f, .9, ACERO), .15), (0, FM('impacts/impact-heavy-hard', tono_=1.1), .6), (.0, chispazo(.3), .35), (0, FM('cinematic-hits/cinematic-metal-big', 0, .7, tono_=1.5), .4), (.01, FM('whooshes/whoosh-fast-medium', .06, tono_=.8), .4))
 
 
 def bloquea():
-    return suma(.8, (0, FM('cinematic-hits/cinematic-metal-big', 0, .8, tono_=1.3), .75), (0, modos(311, .7, ACERO, .8), .3), (0, ML('Effects/Impacts/Metal-Hit', tono_=.75), .7), (0, chispazo(.35, 5000), .5), (0, FM('impacts/impact-heavy-hard'), .5))
+    return suma(.8, (0, FM('cinematic-hits/cinematic-metal-big', 0, .8, tono_=1.3), .75), (0, modos(196, .7, ACERO, .8), .3), (0, ML('Effects/Impacts/Metal-Hit', tono_=.75), .7), (0, chispazo(.35), .5), (0, FM('impacts/impact-heavy-hard'), .5))
 
 
 def dispara(k):
     n = int(.3 * SR)
-    rayo = barrido(.3, 3600 - 600 * k, 150, .38, 3) * cae(n, .055)
-    return suma(.62, (0, rayo, .5), (0, filtro(ruido(n), 2200, .5, 'banda') * cae(n, .022) * 3, .8), (0, FM('booms-and-bass/boom-hit-medium', 0, .6, tono_=1.5 + .15 * k), .7), (0, FM('impacts/impact-medium-hard'), .6), (.02, chispazo(.3, 3600), .25))
+    return suma(.7, (0, filtro(ruido(n), 1500, .4, 'banda') * cae(n, .018) * 3.4, .9), (0, filtro(ruido(n), 480, .7, 'banda') * cae(n, .06) * 3, .6), (0, FM('booms-and-bass/boom-hit-medium', 0, .65, tono_=1.25 + .12 * k), .9), (0, FM('impacts/impact-heavy-hard', tono_=1.1), .7), (.05, FM('mechanical/mechanical-latch-heavy', tono_=1.2), .2))
 
 
 def avisa_vigia():
+    """El rifle toma carga: un motor grave que aprieta y se aclara. Sube poco de nota: lo que crece es la fuerza."""
     n = int(.95 * SR)
     u = np.arange(n) / n
-    f = 240 * 2 ** (2.6 * u ** 1.5)
-    y = np.sin(2 * np.pi * np.cumsum(f) / SR + 2.5 * u * np.sin(2 * np.pi * np.cumsum(f * 1.5) / SR))
-    y = y + .35 * filtro(sierra(f * 2.01, n, 0.), 5200, 1)
-    pul = .55 + .45 * (np.sin(2 * np.pi * np.cumsum(6 + 26 * u ** 2) / SR) > 0)
-    y = filtro(y * filtro(pul, 90, .7) * (.12 + .88 * u ** 1.6), 260, .7, 'alto')
-    return suma(.96, (0, y, .6), (0, filtro(ruido(n), 1000 + 5000 * u, 3, 'banda') * u ** 2, .35))
+    f = 98 * 2 ** (.9 * u ** 1.4)
+    y = satura(sierra(f, n, 0.) + sierra(f * 1.012, n) + .6 * sierra(f * 2.99, n), 2)
+    y = filtro(y, 350 + 1900 * u ** 1.7, 1.3)
+    pul = filtro((np.sin(2 * np.pi * np.cumsum(9 + 22 * u ** 2) / SR) > 0) * 1., 60, .7)
+    y = filtro(y * (.45 + .55 * pul), 130, .7, 'alto') * (.12 + .88 * u ** 1.5)
+    return suma(.96, (0, y, .6), (0, filtro(ruido(n), 700 + 1500 * u, 1.5, 'banda') * u ** 2, .5), (0, FM('mechanical/mechanical-latch-heavy'), .5))
 
 
 def avisa_escudo():
@@ -337,24 +330,19 @@ def salta_mastin():
 def bala():
     n = int(.42 * SR)
     u = np.linspace(-1, 1, n)
-    f = 1500 - 620 * np.tanh(u * 5)
-    y = filtro(ruido(n), f * 1.6, 3, 'banda') * 2 + .35 * seno(f, n) + .25 * filtro(sierra(f * .5, n, 0.), 3000, 1)
-    return bordes(y * np.exp(-(u / .26) ** 2), .01, .03)
+    f = 950 - 380 * np.tanh(u * 5)
+    y = filtro(ruido(n), f * 1.5, 1.6, 'banda') * 2 + filtro(ruido(n), f * .5, 1.2, 'banda') * 1.6
+    return bordes(y * np.exp(-(u / .22) ** 2), .01, .03)
 
 
 def chispa(k):
-    n = int(.3 * SR)
-    pi = barrido(.3, (4200, 3300, 5200)[k], (1500, 900, 2300)[k], .7, 1) * cae(n, .06)
-    return suma(.42, (0, FM('impacts/impact-light-hard', tono_=1.1 + .2 * k), .8), (0, modos((2100, 1650, 2600)[k], .3, ACERO), .16), (.004, pi, .2), (0, chispazo(.34, 6200), .75))
+    return suma(.42, (0, FM('impacts/impact-light-hard', tono_=.85 + .15 * k), .9), (0, ML('Effects/Impacts/Metal-Hit', 0, .35, tono_=1.1 + .15 * k), .4), (0, chispazo(.3), .55), (.004, FM('impacts/impact-medium-hard', tono_=1.1), .4))
 
 
-def gatillo():                 # «ahora»: 0,25 s antes del disparo. Agudo y seco, para oírlo sobre todo
-    n = int(.16 * SR)
-    y = (seno(2349.3, n) + .6 * seno(3520, n) + .3 * cuadrada(2349.3, n)) * cae(n, .03)
-    z = np.zeros(n)
-    k = int(.055 * SR)
-    z[k:] = y[:n - k] * .9
-    return suma(.17, (0, y * .7 + z, .6), (0, FM('mechanical/mechanical-switch-light', tono_=1.3), .5))
+def gatillo():                 # «ahora»: 0,25 s antes del disparo. El cerrojo del rifle, seco y cerca
+    c = FM('mechanical/mechanical-switch-heavy', tono_=1.0)
+    d = FM('mechanical/mechanical-latch-heavy', .06, tono_=1.15)
+    return suma(.24, (0, c, .8), (.065, d, 1), (.065, filtro(ML('Effects/Impacts/Metal-Hit', 0, .15, tono_=1.3), 3500, .7), .4))
 
 
 def despierta():
@@ -366,70 +354,70 @@ def golpea():
 
 
 def abre():
-    n = int(.5 * SR)
-    quiebre = sum(suma(.7, (az(0, .16), modos(az(1500, 4200), .3, ACERO), az(.1, .3))) for _ in range(9))
-    return suma(.8, (0, FM('impacts/impact-heavy-hard'), .9), (0, quiebre, .35), (0, chispazo(.5, 5200), .7), (0, barrido(.5, 1600, 90, .5, 2) * cae(n, .14), .3), (0, ML('Effects/Impacts/Metal-Hit', tono_=1.05), .5))
+    quiebre = sum(suma(.7, (az(0, .16), modos(az(500, 1500), .3, PANEL), az(.1, .3))) for _ in range(9))
+    return suma(.8, (0, FM('impacts/impact-heavy-hard'), .9), (0, quiebre, .35), (0, chispazo(.5), .7), (0, ML('Effects/Impacts/Metal-Hit', tono_=1.05), .5))
 
 
 def despena():
-    n = int(1.0 * SR)
-    u = np.arange(n) / n
-    y = filtro(sierra(620 * 2 ** (-2.2 * u) * (1 + .05 * np.sin(2 * np.pi * 17 * u)), n, 0.), 2400 * (1 - u) + 300, 2) * (1 - u) ** 1.2
-    return suma(1.05, (0, y, .5), (0, FM('whooshes/whoosh-slow-medium', .15, tono_=1.1), .6), (0, chispazo(.4, 4200), .3))
+    return suma(1.05, (0, FM('whooshes/whoosh-slow-medium', .15, tono_=.8), .9), (0, _grunte(.5, 96, 58, 4), .35), (0, chispazo(.4), .2), (.0, FM('impacts/impact-medium-hard', tono_=.8), .4))
+
+
+def grave(f, largo, t=.5):
+    """Una nota honda y sin brillo, como un cuerno lejano."""
+    n = int(largo * SR)
+    y = super_sierra(f, n, 5, 11).mean(0) + .7 * seno(f, n) + .5 * seno(f / 2, n)
+    return filtro(y, 260 + 620 * cae(n, t * .6), .8) * adsr(n, .035, t, .25, largo * .5)
 
 
 def cargado():
-    y = sum(suma(.9, (i * .055, campana_metal(f, int(.7 * SR), 1), g)) for i, (f, g) in enumerate(((587.3, .5), (880, .5), (1174.7, .6), (1760, .5))))
-    return suma(.95, (0, y, .4), (0, FM('swishes-and-zips/zip-in-medium', tono_=1.1), .3))
+    return suma(1.0, (0, grave(146.8, 1, .3), .4), (.0, grave(220, 1, .3), .3), (0, FM('booms-and-bass/boom-hit-soft', 0, .7), .5), (0, FM('mechanical/mechanical-lock-heavy', .28, .46), .5))
 
 
 def poder():
-    return suma(1.5, (0, FM('booms-and-bass/boom-hit-strong', 0, 1.4), .9), (0, FM('whooshes/whoosh-medium-hard', .12, tono_=.95), .95), (0, FM('cinematic-hits/cinematic-metal-big', 0, 1.3, tono_=1.2), .5), (.03, modos(1174.7, 1.2, ACERO), .26), (.0, filo_aire(.5, 600, 8000, .2), .9), (.03, chispazo(.7, 6000), .4))
+    return suma(1.5, (0, FM('booms-and-bass/boom-hit-strong', 0, 1.4), .9), (0, FM('whooshes/whoosh-medium-hard', .12, tono_=.95), .95), (0, FM('cinematic-hits/cinematic-metal-big', 0, 1.3, tono_=1.2), .5), (.03, modos(293.7, 1.1, ACERO), .2), (.0, filo_aire(.5, 350, 3200, .2, 1.4), .9), (.03, chispazo(.6), .25))
 
 
 def muere():
-    n = int(.34 * SR)
-    # el mundo se traba: el mismo trocito repetido cada vez más grave
-    t = FM('digital/digital-glitch-clear', 0, .05)
-    tr = [(.05 + i * .042, graba('fm', 'digital/digital-glitch-clear.flac', 0, .05, tono_=1 - .11 * i), .34 - .035 * i) for i in range(7)]
-    return suma(.8, (0, FM('impacts/impact-deep-hard', 0, .75), 1), (0, FM('impacts/impact-heavy-hard', tono_=.8), .6), (0, filtro(ruido(n), 1800, .5, 'banda') * cae(n, .03) * 3, .6), *tr, (.02, barrido(.5, 420, 38, .5, 3) * cae(int(.5 * SR), .16), .4))
+    """Un golpe seco y se va el aire. Nada de fallas digitales."""
+    n = int(.6 * SR)
+    t = np.arange(n) / SR
+    apaga = filtro(ruido(n), 2600 * np.exp(-t / .07) + 110, .7) * 2.4 * np.exp(-t / .16)
+    return suma(.8, (0, FM('impacts/impact-deep-hard', 0, .75, tono_=.9), 1), (0, FM('impacts/impact-heavy-hard', tono_=.7), .7), (0, apaga, .8), (.0, ML('Effects/Impacts/Metal-Hit', tono_=.6), .35), (.03, FM('foley/foley-fabric-touch', tono_=.7), .3))
 
 
 def muere_caida():
-    x = FM('whooshes/whoosh-medium-hard', 0, .4)
-    tr = [(.24 + i * .042, graba('fm', 'digital/digital-glitch-clear.flac', 0, .05, tono_=.9 - .1 * i), .34 - .04 * i) for i in range(6)]
-    return suma(.8, (0, x, .7), (.2, FM('booms-and-bass/boom-hit-soft', 0, .55), .8), *tr, (0, barrido(.5, 520, 40, 1.2, 2) * np.linspace(.2, 1, int(.5 * SR)), .22))
+    x = FM('whooshes/whoosh-medium-hard', 0, .4, tono_=.75)
+    n = int(.5 * SR)
+    t = np.arange(n) / SR
+    return suma(.8, (0, x, .9), (.22, FM('impacts/impact-deep-soft', 0, .55, tono_=.85), 1), (.22, filtro(ruido(n), 1500 * np.exp(-t / .06) + 100, .7) * 2 * np.exp(-t / .14), .6))
 
 
 def revive():
-    return suma(.42, (0, FM('reverse-whooshes/reverse-whoosh-short-strong', .14, .4, tono_=1.1), .7), (.2, FM('digital/digital-blip-clear', tono_=1.1), .3), (.2, FM('impacts/impact-light-firm'), .5), (.2, campana_metal(587.3, int(.2 * SR), 1), .12))
+    return suma(.42, (0, FM('reverse-whooshes/reverse-whoosh-short-strong', .14, .4, tono_=.85), .7), (.2, FM('impacts/impact-medium-firm', tono_=.85), .7), (.2, FM('foley/foley-fabric-touch'), .3))
 
 
 def punto():
-    y = suma(1.3, (0, campana_metal(587.3, SR, 1), .5), (.09, campana_metal(880, SR, 1), .5), (.18, campana_metal(1174.7, SR, 1), .6))
-    return suma(1.3, (0, y, .5), (0, FM('booms-and-bass/boom-hit-soft', 0, .7), .3))
+    return suma(1.4, (0, grave(146.8, 1.35, .5), .42), (0, grave(220, 1.35, .5), .3), (0, FM('booms-and-bass/boom-hit-soft', 0, .9, tono_=.9), .7))
 
 
 def fin():
     n = int(3.4 * SR)
     y = np.zeros(n)
-    for i, f in enumerate((146.8, 220, 293.7, 440, 587.3, 740, 880)):       # re mayor: se abre el cielo
-        v = super_sierra(f, n, 5, 14).mean(0)
-        y += filtro(v, 500 + 5200 * cae(n, .7), .9) * adsr(n, .004, .8, .35, 1.6) * .3
-    c = suma(3.4, *[(i * .07, campana_metal(f, 2 * SR, 1), .4) for i, f in enumerate((587.3, 740, 880, 1174.7, 1480, 1760))])
-    return suma(3.4, (0, y, .55), (0, c, .5), (0, FM('booms-and-bass/boom-hit-strong'), .9), (0, choque(2.6).mean(0), .4), (0, FM('whooshes/whoosh-slow-hard', .38), .5))
+    for f in (73.4, 146.8, 220, 293.7, 370, 440):       # re mayor: se abre el cielo
+        y += filtro(super_sierra(f, n, 5, 12).mean(0), 320 + 1900 * np.minimum(1, np.arange(n) / SR / .5) * cae(n, 1.1), .8) * adsr(n, .05, .9, .4, 1.8) * .3
+    return suma(3.4, (0, y, .7), (0, FM('booms-and-bass/boom-hit-strong', tono_=.85), 1), (0, FM('cinematic-hits/cinematic-drum-big'), .7), (0, filtro(choque(2.6).mean(0), 5000, .7), .25), (0, FM('whooshes/whoosh-slow-hard', .38, tono_=.8), .5))
 
 
 def pasa():
-    return suma(.07, (0, FM('mechanical/mechanical-switch-light', tono_=1.2), .5), (0, seno(1174.7, 2400) * cae(2400, .012), .3))
+    return suma(.09, (0, FM('foley/foley-wood-touch', 0, .09), .5), (0, FM('mechanical/mechanical-switch-light', tono_=.8), .2))
 
 
 def elige():
-    return suma(.34, (0, FM('interface/click-toggle-on-firm'), .6), (0, campana_metal(587.3, int(.3 * SR), 1), .25), (.05, campana_metal(880, int(.28 * SR), 1), .3), (0, FM('swishes-and-zips/swish-medium'), .35))
+    return suma(.4, (0, FM('impacts/impact-medium-soft', tono_=.9), .8), (0, FM('mechanical/mechanical-switch-heavy'), .4), (0, grave(146.8, .38, .15), .2))
 
 
 def medalla():
-    return suma(1.4, *[(i * .08, campana_metal(f, SR, 1), .42) for i, f in enumerate((587.3, 880, 1174.7, 1480))], (0, FM('impacts/impact-deep-soft', 0, 1), .5), (.24, modos(2349, 1.1, ACERO), .1))
+    return suma(1.8, (0, grave(146.8, 1.7, .7), .4), (.16, grave(220, 1.5, .7), .35), (.32, grave(293.7, 1.4, .7), .35), (0, FM('impacts/impact-deep-soft', 0, 1), .8), (.32, FM('booms-and-bass/boom-hit-soft'), .5))
 
 
 def trueno_lejos():
@@ -467,11 +455,11 @@ for i in range(3):
     E[f'corta{i + 1}'] = (lambda i=i: corta(i), -12)
     E[f'devuelve{i + 1}'] = (lambda i=i: devuelve(i), -14)
     E[f'chispa{i + 1}'] = (lambda i=i: chispa(i), -19)
-E.update(gatillo=(gatillo, -17), despierta=(despierta, -18), golpea=(golpea, -14), abre=(abre, -13), despena=(despena, -20), trepa=(trepa, -20), ventila=(ventila, -15), cae1=(cae_suave, -20), cae2=(cae_fuerte, -15), desliza=(desliza, -18), roce=(roce, -22), zumba=(zumba, -24), impulso=(impulso, -14), lento=(lento, -16), latido=(latido, -17),
-         vuelve=(vuelve, -18), bloquea=(bloquea, -14), avisaVigia=(avisa_vigia, -20), avisaEscudo=(avisa_escudo, -18), avisaMastin=(avisa_mastin, -17), saltaMastin=(salta_mastin, -16), bala=(bala, -19),
+E.update(gatillo=(gatillo, -17), despierta=(despierta, -18), golpea=(golpea, -14), abre=(abre, -13), despena=(despena, -20), trepa=(trepa, -20), ventila=(ventila, -15), cae1=(cae_suave, -20), cae2=(cae_fuerte, -15), desliza=(desliza, -18), roce=(roce, -22), zumba=(zumba, -24), impulso=(impulso, -14), lento=(lento, -16), hondo=(hondo, -22),
+         bloquea=(bloquea, -14), avisaVigia=(avisa_vigia, -20), avisaEscudo=(avisa_escudo, -18), avisaMastin=(avisa_mastin, -17), saltaMastin=(salta_mastin, -16), bala=(bala, -19),
          cargado=(cargado, -19), poder=(poder, -11), muere=(muere, -11), muereCaida=(muere_caida, -13), revive=(revive, -17), punto=(punto, -19), fin=(fin, -13), pasa=(pasa, -27), elige=(elige, -20),
          medalla=(medalla, -17), trueno1=(trueno_lejos, -20), trueno2=(trueno_medio, -18), sirena=(sirena, -24))
-LAZOS = ('roce', 'zumba')
+LAZOS = ('roce', 'zumba', 'hondo')
 
 
 def fuerza(y):
@@ -485,6 +473,7 @@ def hace(k):
     sinte.rng = np.random.default_rng(sum(map(ord, k)) * 7)
     f, db = E[k]
     y = filtro(f(), 32, .7, 'alto')
+    y = filtro(.42 * y + .58 * filtro(y, 2600, .5), 9500, .6)      # agudos más bajos: menos arcade
     y = y * 10 ** ((db - fuerza(y)) / 20)
     p = np.abs(y).max()
     if p > .8:                                    # se pasa: satura los picos en vez de bajar todo
@@ -538,9 +527,9 @@ def lluvia():
     n = x.shape[1]
     P = Pista(n)                                  # goterones cerca, en charcos y barandas
     for _ in range(420):
-        g = gotas(.09, 2, .004, (700, 3800)) if az(0, 1) < .7 else modos(az(900, 3200), .12, PANEL) * .5
+        g = gotas(.09, 2, .004, (450, 1700)) if az(0, 1) < .6 else modos(az(420, 1300), .12, PANEL) * .5
         P.pon(az(0, n), g, az(.1, 1) ** 2.2 * 1.6, az(-1, 1))
-    return tono(x * .16 + P.x * .16, (420, -3, .8), ('aire', 6000, 2))
+    return tono(x * .16 + P.x * .16, (420, -2, .8), ('aire', 4500, -6), ('bajo', 11000))
 
 
 def techo():
@@ -571,7 +560,7 @@ def ciudad():
         p = np.sign(az(-1, 1)) * u
         Q.pon(az(0, n), np.stack([v * np.sqrt(.5 - .45 * p), v * np.sqrt(.5 + .45 * p)]) * np.exp(-(u / .4) ** 2), az(.08, .22))
     q = Q.x + .8 * convoluciona(Q.x, sala(2.8, 1800, 150)) * .3
-    return tono(x * .1 + P.x * .16 + q * .5, ('alto', 34), ('bajo', 5000)) + ne * .0045
+    return tono(x * .1 + P.x * .16 + q * .5, ('alto', 34), ('bajo', 3500)) + ne * .002
 
 
 def lazo(nombre, y, kb, tmp):
