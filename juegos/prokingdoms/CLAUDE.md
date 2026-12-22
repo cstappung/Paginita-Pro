@@ -53,7 +53,7 @@ This file keeps only the rules and traps, in a few lines under their topic. A de
   `i18n.js` tag here. New `js/` files get the tag too and go into `index.html` in load order (no bundler).
 - **Tests:** `npm run test:juegos` (`colabtex/tests/prokingdoms.test.cjs`). After touching `server/sim.js`:
   `node tools/cheat-test.js`, plus the in-process tests of that area (`tools/saqueo-test.js`, `diplo-test.js`,
-  `mundo-test.js`, `regata-test.js`, `cintas-test.js`). Before a big merge: the Playwright pass over every window at 390×844,
+  `mundo-test.js`, `regata-test.js`, `cintas-test.js`, `vecinos-test.js`). Before a big merge: the Playwright pass over every window at 390×844,
   915×412 and 1280×800, and a `?timelapse` run with an invariant watcher (no NaN, no negatives).
 - **Balance changes:** run the autopilot before and after (`?dev&piloto[=N]` or `?timelapse`, `pkPiloto.resumen()`).
   Pace target (`pk-34`): Era II ~10 min, IV ~2 h, V 4–6 h. The pilot must learn any new mechanic first, and its
@@ -178,6 +178,10 @@ This file keeps only the rules and traps, in a few lines under their topic. A de
 - **Troops are drawn, not simulated** (`js/troops.js`); nothing of them is saved or sent.
 - **Raids** (`js/incursiones.js`) from Era II, live only; bandits keep their own spot per tile (`b.dx/b.dy`) and key
   off `b.llego`. Sieges every third raid from Era III. Server raid parties (`tickSaqueos`) from Era IV.
+- **Other realms look as their owner sees them** (`js/vecinos.js`, `pk-101`). Anything new that changes how a realm
+  looks (skin, decoration, state) must travel in `Vecinos.foto` (or `fotoAsp`), be cleaned in `sim.js` (`cleanVi`,
+  `cleanNd`, `cleanAsp`) and be drawn with the owner's data, never behind `owner === 'p'`. It is drawing only: never write
+  a neighbour's trees or roads into `W.nodes`, `W.road` or `W.block` (they are your save). Test: `tools/vecinos-test.js`.
 - **Diplomacy, caravans, guild boss, visits, rankings, regata, duels: the server decides** (`sim.js`). Personalities
   use their own rng (`D.SEED + 4243`), never `wrng` (it would move the map).
 
@@ -224,3 +228,4 @@ These parts were moved to `CLAUDE-DETALLE.md` next to this file to keep the cont
 - Coral colonists sent home by the rescue (`pk-96`, owner's report: «bug con los…
 - Sea nodes and the mine bar (`pk-97`, owner's report: «los corales y las palmer…
 - Players' reports, Dec 21 (`pk-98`): heroes at sea, land inbox, Casa de comercio, Mariscal's mix (its toll of the Calzada was withdrawn in `pk-99`: do not bring it back)
+- Other realms as their owner sees them (`pk-101`)
