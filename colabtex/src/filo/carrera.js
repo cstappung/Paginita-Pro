@@ -50,7 +50,7 @@ export function crea({ nivel, opciones }) {
       if (cerrada) return null;
       cerrada = true; suma(); corre = false;
       const ms = motor.tiempo(est), prueba = arma(), larga = prueba.n > R.MAX_PASOS || prueba.j.length > TEXTO_MAX;
-      const tranquilo = !!est.op.tranquilo, compite = !tranquilo && !larga && !est.op.inmune;
+      const tranquilo = !!est.op.tranquilo, compite = !tranquilo && !larga && !est.op.inmune && !(info && info.enObra);
       const previos = marcas().de(nivel).p.slice();
       const m = est.op.inmune ? { record: false, antes: 0 } : marcas().anota(nivel, ms, puntos, !compite);
       if (compite && m.record) marcas().guardaGrabacion(nivel, { v: prueba.v, l: nivel, o, n: prueba.n, ms, j: prueba.j });

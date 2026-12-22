@@ -7,7 +7,7 @@
 import { MEDALLAS_FILO, nivelFilo, relojFilo } from "../juegos/solo/filo-niveles.js";
 import { marcas } from "./marcas.js";
 
-const CAUSA = { bala: "Te dieron", mastin: "Te alcanzó el mastín", escudo: "Te embistió el escudo", caida: "Al vacío" };
+const CAUSA = { bala: "Te dieron", culatazo: "Te golpeó el vigía", mastin: "Te alcanzó el mastín", escudo: "Te embistió el escudo", caida: "Al vacío", portico: "Chocaste con un pórtico" };
 const NOMBRE = { oro: "Oro", plata: "Plata", bronce: "Bronce" };
 const RADIO = 17, LARGO = 2 * Math.PI * RADIO;
 const RACHA_S = 2.6;      // segundos entre cortes para que sigan contando juntos
@@ -32,7 +32,10 @@ export function ayuda(haz, con) {
     chimenea: "Salta de una pared a la otra para subir",
     escudo: "El escudo tapa el frente: deslízate o ve por el lado",
     impulso: `${b.impulso}: sales disparado hacia donde miras`,
-    ventila: "Entra al ventilador: te lanza hacia arriba"
+    ventila: "Entra al ventilador: te lanza hacia arriba",
+    caida: "Déjate caer: desde arriba también se corta",
+    portico: `Pórtico: ${b.desliza[0].toLowerCase() + b.desliza.slice(1)} o hazte a un lado`,
+    cambio: `${b.salta} para cambiar de tren`
   })[haz] || "";
 }
 

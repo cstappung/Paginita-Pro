@@ -3401,7 +3401,7 @@ const NOVEDADES = [
     ruta: "#casino", boton: "Entrar", cuenta: true },
   { id: "filo", color: "#ff4f8b", alta: "2026-12-22", titulo: "FILO",
     gancho: "Corre, salta y corta bajo la lluvia", datos: [["3", "techos por cruzar"], ["1", "golpe y se acaba"], ["🥇", "medallas por tiempo"]],
-    lema: "Una ciudad enorme, de noche y con lluvia, y tú con una espada. Corre por las pantallas de los edificios, frena el tiempo en el aire, devuelve las balas y llega antes que nadie. Si caes, vuelves en un parpadeo. Cada nivel tiene su tabla, y tu mejor carrera corre contigo.",
+    lema: "Corre por las pantallas de los edificios, frena el tiempo en el aire y devuelve las balas con tu espada.",
     ruta: "#solo/filo", boton: "Correr", reglas: ["filo"], modo: "solo" },
   { id: "snaketd", color: "#35b6ff", alta: "2026-12-22", titulo: "Snake Club 3D",
     gancho: "La culebrita ahora salta", datos: [["2", "modos"], ["3", "islas"], ["6", "rarezas"]],

@@ -43,7 +43,7 @@ export function crea(ctx) {
   /* Los niveles que se ofrecen, con lo que de ellos sabe el sitio. Uno que
      todavía no está en filo-niveles.js (o el de prueba, si es el único) se
      muestra igual, con las medallas de su trazado. */
-  const ofrece = ctx.niveles.filter(n => !n.oculto), NIVELES = (ofrece.length ? ofrece : ctx.niveles).map((t, i) => nivelFilo(t.id) ||
+  const ofrece = ctx.niveles.filter(n => !n.oculto && !(nivelFilo(n.id) || {}).enObra), NIVELES = (ofrece.length ? ofrece : ctx.niveles).map((t, i) => nivelFilo(t.id) ||
     { id: t.id, n: i + 1, sector: "Los Techos", nombre: t.nombre, medallas: { oro: t.medallas[0] * 1000, plata: t.medallas[1] * 1000, bronce: t.medallas[2] * 1000 } });
   const info = id => NIVELES.find(n => n.id === id) || NIVELES[0];
   const medalla = (n, ms) => ms ? MEDALLAS_FILO.find(k => ms <= n.medallas[k]) || "" : "";

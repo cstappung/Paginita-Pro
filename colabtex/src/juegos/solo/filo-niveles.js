@@ -6,16 +6,20 @@
    publicado el juego, un límite solo puede subir (hacerse más fácil), nunca
    bajar**, o alguien perdería monedas que ya gastó. El trazado de cada nivel
    (`juegos/club/filo/niveles/<id>.trazado.js`) lleva los mismos números en
-   segundos; `tests/filo-pagina.test.cjs` comprueba que coincidan. */
+   segundos; `tests/filo-pagina.test.cjs` comprueba que coincidan.
+
+   `enObra: true`: ya se puede correr con `?nivel=`, pero la ciudad todavía no
+   lo viste. No sale en el menú, no tiene tabla y no se guarda ningún tiempo.
+   Al vestirlo se borra aquí y se agrega su pestaña en ranks.js. */
 export const NIVELES_FILO = [
-  { id: "techos1", n: 1, sector: "Los Techos", nombre: "Nunca pares", medallas: { oro: 54000, plata: 68000, bronce: 92000 } },
-  { id: "techos2", n: 2, sector: "Los Techos", nombre: "Pantallas", medallas: { oro: 75000, plata: 100000, bronce: 150000 } },
-  { id: "techos3", n: 3, sector: "Los Techos", nombre: "El tren elevado", medallas: { oro: 90000, plata: 120000, bronce: 180000 } }
+  { id: "techos1", n: 1, sector: "Los Techos", nombre: "Nunca pares", medallas: { oro: 58000, plata: 72000, bronce: 96000 } },
+  { id: "techos2", n: 2, sector: "Los Techos", nombre: "Más arriba", medallas: { oro: 56000, plata: 70000, bronce: 95000 }, enObra: true },
+  { id: "techos3", n: 3, sector: "Los Techos", nombre: "El tren de la lluvia", medallas: { oro: 52000, plata: 66000, bronce: 90000 }, enObra: true }
 ];
 export const MEDALLAS_FILO = ["oro", "plata", "bronce"];
 export const nivelFilo = id => NIVELES_FILO.find(x => x.id === id) || null;
 export const categoriaFilo = id => "club-filo-" + id;
-export const nivelDeCategoriaFilo = c => { const m = /^club-filo-([a-z0-9]+)$/.exec(String(c || "")); return m ? nivelFilo(m[1]) : null; };
+export const nivelDeCategoriaFilo = c => { const m = /^club-filo-([a-z0-9]+)$/.exec(String(c || "")); const n = m && nivelFilo(m[1]); return n && !n.enObra ? n : null; };
 /* "oro", "plata", "bronce" o "" (terminado sin medalla). */
 export function medallaFilo(id, ms) {
   const n = nivelFilo(id), t = Number(ms);

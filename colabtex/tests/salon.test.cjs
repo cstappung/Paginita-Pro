@@ -44,11 +44,11 @@ test('cada juego de un jugador tiene adónde ir, manual y fecha',()=>{
 });
 
 /* Lo que está a prueba (`beta: true`) solo entra en el salón de un beta
-   tester, y nunca es del invitado: ni siquiera lo ve. Hoy no hay nada en
-   beta (Pro Kingdoms salió el 2026-11-11), pero el rol y el filtro siguen. */
+   tester, y nunca es del invitado: ni siquiera lo ve. Hoy está
+   FILO (Pro Kingdoms salió el 2026-11-11). */
 test('lo que está en beta solo lo ven los beta testers',()=>{
  const betas=S.SOLOS.filter(s=>s.beta).map(s=>s.id);
- assert.deepEqual([...betas],[]);
+ assert.deepEqual([...betas],['filo'],'FILO espera a que se publique');
  /* el filtro, con una entrada a prueba inventada (se quita al terminar) */
  S.SOLOS.push({id:'zz-beta',tipo:'sitio',beta:true,nombre:'A prueba',genero:'Reinos',icono:'🧪',alta:'2026-11-11',ruta:'#zz',lema:'x',modos:[]});
  try{

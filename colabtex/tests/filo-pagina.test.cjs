@@ -11,6 +11,8 @@ const NIVELES = require(path.join(J, 'niveles/indice.js')).filter(n => !n.oculto
 const V = carga('src/juegos/solo/verifica.js'), C = carga('src/juegos/solo/club-datos.js'), F = carga('src/juegos/solo/filo-niveles.js');
 const E = carga('src/juegos/en-prueba.js'), S = carga('src/juegos/salon-datos.js');
 
+const PUBLICOS = NIVELES.filter(n => !F.nivelFilo(n.id).enObra);
+
 /* Una carrera de verdad: el robot corre y se graba como graba carrera.js. */
 function corre(T, cuenta = 'ana', { espera = 0, hasta = 120 * 300 } = {}) {
   const est = M.crea(T, {}), r = ROBOT.crea(T), g = R.graba(); let muertes = 0;
@@ -45,8 +47,8 @@ test('la carrera grabada, rehecha, termina en el mismo paso y el mismo lugar', (
   }
 });
 test('el verificador acepta la carrera del robot en cada nivel', async () => {
-  for (const T of NIVELES) { const c = T === T1 ? UNA : corre(T); assert.equal(await verifica(c.dato, c.prueba), null, T.id); }
-  const lenta = corre(T1, 'ana', { espera: 700 }); assert.equal(lenta.dato.tiempo, UNA.dato.tiempo, 'mirar antes de salir no cuesta');
+  for (const T of PUBLICOS) { const c = T === T1 ? UNA : corre(T); assert.equal(await verifica(c.dato, c.prueba), null, T.id); }
+  for (const T of NIVELES) { const a = corre(T, 'ana', { espera: 700 }), b = R.rehace(M, T, {}, a.prueba.j, a.prueba.n); assert.deepEqual([b.error, b.fin], ['', a.prueba.n], T.id + ': mirar antes de salir no cambia nada'); }
 });
 test('y rechaza cada trampa', async () => {
   const { dato, prueba } = UNA, sella = p => ({ ...p, k: R.sello(p.u, p.l, p.n, p.j) });
@@ -73,7 +75,8 @@ test('las medallas y los nombres son los de cada trazado', () => {
   for (const T of NIVELES) {
     const n = F.nivelFilo(T.id); assert.ok(n, T.id + ': falta en filo-niveles.js'); assert.equal(n.nombre, T.nombre);
     assert.deepEqual([n.medallas.oro, n.medallas.plata, n.medallas.bronce], T.medallas.map(s => s * 1000), T.id);
-    assert.ok(lee('src/juegos/ranks.js').includes(`["${T.id}", "${T.nombre}"]`), T.id + ': falta en ranks.js');
+    assert.equal(lee('src/juegos/ranks.js').includes(`["${T.id}", "${T.nombre}"]`), !n.enObra, T.id + ': su pestaña en ranks.js');
+    assert.equal(!!F.nivelDeCategoriaFilo(F.categoriaFilo(T.id)), !n.enObra);
   }
   assert.equal(F.medallaFilo('techos1', 1), 'oro'); assert.equal(F.medallaFilo('techos1', 1e7), ''); assert.equal(F.medallaFilo('nada', 1), '');
 });
@@ -86,7 +89,7 @@ test('las monedas: cada medalla una vez, y mejorar nunca paga menos', () => {
 test('las tablas, las reglas y las listas del sitio lo conocen', () => {
   const reglas = lee('../firebase/database.rules.json'), re = new RegExp(/club-filo-\((?:\w+\|?)+\)\[1-3\]/.exec(reglas)[0]);
   assert.equal(reglas.split('|club-filo-').length - 1, 2, 'soloRanks y soloPruebas'); assert.match(reglas, /beginsWith\('club-filo-'\) \|\| newData\.val\(\) === 1/);
-  for (const n of F.NIVELES_FILO) {
+  for (const n of F.NIVELES_FILO.filter(x => !x.enObra)) {
     const c = F.categoriaFilo(n.id); assert.ok(C.categoriaClub('filo', c), c); assert.match(c, re); assert.equal(V.juegoDeCategoria(c), 'filo');
     assert.ok(C.resultadoClub('filo', { categoria: c, puntos: 1, tiempo: 61250, partida: 'abc' })); assert.equal(C.resultadoClub('filo', { categoria: c, puntos: 2, tiempo: 61250, partida: 'abc' }), null);
   }
