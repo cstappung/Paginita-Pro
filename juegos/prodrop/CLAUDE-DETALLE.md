@@ -145,9 +145,7 @@ Detail moved out of `juegos/prodrop/CLAUDE.md` (which is auto-loaded) so it is o
   **Re-roll odds**: `PESO_REROLL_FUTBOL` — in a re-roll a plain legendary weighs 50 and a special card or a legend 1
   (`pesoRerollDe` of the pool; pools before `CORTE_TIERS` keep the pack weights), so about 1 in 30 re-rolls gives one.
   The re-roll roulette (`cartaTira` in `app.js`) uses the same weights and never shows more than 3 of them.
-- **Salón banner** (`futbol()` in `colabtex/src/juegos/novedades-arte.js`): four cards in a fan,
-  the three specials (those with a `cinta`) plus one random star from
-  `ESTRELLAS_FUTBOL` on every paint (no Chilean-league tag any more); the test checks each `media` against the motor.
+- **Salón banner**: the photo `desafios-banner` (generic cards, no player), so a new special changes nothing there.
 - **Special cards** (`ESPECIALES` and `ESPECIALES2` in the motor, folder `cards/especiales/<club>/`): another
   card of a player that exists for something that happened (Mbappé · MVP del
   Clásico, media 92; Harry Kane · Balón de Oro, media 94; Cristiano Ronaldo ·
@@ -167,9 +165,7 @@ Detail moved out of `juegos/prodrop/CLAUDE.md` (which is auto-loaded) so it is o
   dedupe copies by `uid`, not by player. Where the specials are shown by hand
   (change them when the event ends): `PORTADA` in `app.js` (futbol and hub covers),
   `SKIN.futbol.meta`, `TEMAS.futbol`, the hub tile text and `NOVEDADES_FUTBOL`; and in
-  Juegos, the salon card `futbol` in `juegos-main.js` and its art (`futbol()` in
-  `novedades-arte.js`, three real cards with media; a test compares its medias with
-  the motor's; Cristiano's ribbon is «BOAT» (Ballon d'Or All-Time) on the card and in the banner).
+  Juegos, the salon card `futbol` in `juegos-main.js` (Cristiano's ribbon is «BOAT», Ballon d'Or All-Time, on the card).
 - **«Especial» is a displayed rarity, not an engine tier**: the frame's
   `rareza(c)` answers `ESPECIAL` (✦, gold) for `c.especial`, on the card face,
   the banner, the zoom and the collection (its own filter chip, and the

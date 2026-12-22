@@ -17,11 +17,11 @@ the Lienzo card of the salón rail. Asked for by the owner on 2026-12-15:
   `jg.sonido` mute) and ⛶ (real fullscreen, or `.pleno` where there is none).
 - `lienzo/mini.js` — the live thumbnail: first card of the rail
   (`rieles.js`, replaces one replay: `alineacionDelDia(..., POR_DIA - 1)`)
-  and the cover of its salón card / «Tus juegos» tile (`portadaLienzo` in
-  `juegos-main.js`, a canvas over the `portadaSolo("lienzo")` drawing).
+  and its «Tus juegos» tile (`portadaLienzo` in
+  `juegos-main.js`, a canvas over its photo; the catalogue card shows the photo).
 - Registered as a `SOLOS` row `tipo: "sitio"` (needs an account:
   `CON_CUENTA_SOLO`, `MOTIVO_CUENTA.lienzo`), `APODOS`, `COLOR_SOLO`, the
-  Novedades banner (scene `lienzo` in `novedades-arte.js`). CSS: the
+  Novedades banner (photo `lienzo-banner`). CSS: the
   «El Lienzo» block in `juegos.html`, which must stay **before** the Navidad
   and Halloween blocks (their tests treat everything after them as theirs).
 

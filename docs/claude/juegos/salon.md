@@ -57,13 +57,11 @@ the rooms column (open rooms, top coins, your games) are never hidden.
   «Desafío de plantilla», `ruta: "#cartas/retos"`). It has no manual
   (`reglas` absent, so the ficha hides 📖), its ficha shows `nota` instead of
   the club text, it needs an account (`CON_CUENTA_SOLO`), its cover is
-  `portadaSolo("desafios")`, and `build-controles.js` reads the folder in
+  the photo `desafios`, and `build-controles.js` reads the folder in
   `codigo` (`juegos/prodrop`). `salon.test.cjs` checks that branch.
 - **One thumbnail for both modes** (`.jg-mn`, `tarjeta()`): a 4:3 cover
-  (`arteJuego` for room games and their bot practice; for the club an
-  illustrated SVG scene from `juegos/portadas-solo.js`, `viewBox` 400×300
-  with `slice`, over the old `.sp-e-<id>` background, which stays only as
-  the fallback), the name, and one meta line (genre, then
+  (a photo of a 3D model, `fotoPortada` in `juegos/portadas-3d.js`; how to
+  make or change one: `salon-portadas.md`), the name, and one meta line (genre, then
   open rooms / «Duelo» / «En grupo» for multiplayer, «🏆 Ranking» / «📅 Reto
   diario» / «Sin ranking» for solo). What tells the modes apart at a glance
   is the **mode badge** on the cover: one person and «1 jugador» in amber, or
@@ -85,7 +83,7 @@ the rooms column (open rooms, top coins, your games) are never hidden.
   `alta`s of the last 14 days, so the tag cannot spread to half the shop),
   *más jugado* (gold, a star only on narrow cards), *seleccionada* (`.sel`,
   ring in the game's colour, `aria-expanded`, while its ficha is open) and
-  *bloqueada* (guest + multiplayer: greyed cover, padlock, «Requiere
+  *bloqueada* (guest + multiplayer: dimmed cover, padlock, «Requiere
   cuenta»).
 - **Tapping a card opens its ficha; it never plays or opens a room** —
   opening a room lists it for everyone and announces it on Discord, so it

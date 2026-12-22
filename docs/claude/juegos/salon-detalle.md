@@ -10,19 +10,11 @@ Detail moved out of `docs/claude/juegos/salon.md` so it is only read on demand. 
   that only counts while nobody is looking closely: mouse over, focus
   inside, hidden tab, the ⏸ button, an open ficha and reduced motion all
   hold it; the active dot fills with the time left. Swipe on touch; a drag
-  is never a click. **Each slide is a full-width animated scene**
-  (`juegos/novedades-arte.js`, one SVG of 1200×420 per game with
-  `xMaxYMid slice`) with the text over a dark veil on the left. The
-  scene's subject must stay between x ≈ 600 and 1180: on PC the veil
-  covers the left, on a phone the scene is the top strip and the slice
-  shows only the right half. PRODROP's scene is HTML (its cards are
-  photos). Only the visible slide (`.on`) animates; its text enters in a
-  cascade (not again when the loop snaps back: `.ya`). An animated piece
-  (`ep-*`) must never carry an SVG `transform` itself (wrap it in a `<g>`):
-  the CSS animation replaces it — `salon.test.cjs` checks it. Each game's
-  PRO DEFENDER's attackers walk the path with `ep-marcha`, whose keyframes
-  are the vertices of `PD_CAMINO` (percentages = cumulative length): change
-  one, change both. Each game's
+  is never a click. **Each slide is a wide photo of a 3D
+  model** (`fotoBanner`, see `salon-portadas.md`) with the text on the left
+  over a veil of the photo's colour (`--velo`). Only the visible slide
+  (`.on`) moves (a slow zoom); its text enters in a cascade (not again when
+  the loop snaps back: `.ya`). Each game's
   name is a logo in its own font (Bungee, Lilita One, Cinzel; Google Fonts
   link in juegos.html), with a hook line (`gancho`) and three big facts
   (`datos`) under the lema.
