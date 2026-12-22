@@ -45,7 +45,7 @@ import { watchAuth, logout, AVISO_RECAPTCHA, evento, esCuentaNueva, conRedirecci
 import { iniciarSesion, esCancelado, resultadoLogin } from "./inicio-sesion.js";
 import * as fb from "./fb-juegos.js";
 import { escapeHtml, timeAgo, colorForUid } from "./util.js";
-import { AJ_RITMOS, JUEGOS, TR_TEXTOS, TR_LARGOS, TR_FINALES, TR_TIEMPOS, reducir, jugadasDe, acumula, cupoDe, minimoDe, TAMANOS, etiquetaTamano, meToca, progreso, CR_MALLAS, mayoriaExpulsion, MODOS_F7, MODOS_UNO, CT_EXPANSIONES, YM_VARIANTES, YM_LARGOS, YM_MAPAS, mapaYemas, varianteYemas, ganoEn, ordenaRanks, BX_VARIANTES, BX_METAS, BX_MAPAS, BX_MUTADORES, varianteBoxhead, mapaBoxhead, rondaBoxhead, HB_METAS, HB_CANCHAS, HB_TIEMPOS, equiposHaxball, GT_VARIANTES, TL_TIEMPOS, TL_RONDAS, MZ_TIEMPOS, MZ_RONDAS, MZ_FUENTES, BA_TEMAS_MODOS, BA_PROPIAS, BA_CUANTOS, BA_RONDAS, BA_TIEMPOS, BA_CIERRES, BA_JUECES, BA_LETRAS, BA_PUNTAJES, BA_MEJOR, BA_CHARLAS, BA_REVISIONES, salaInactiva, ultimaActividad, INACTIVA_MS, TP_TAREAS, TP_ENFRIAS, TP_VOTACIONES, TP_VISTAS, GB_VARIANTES, GB_TIEMPOS } from "./juegos/motor.js";
+import { AJ_RITMOS, JUEGOS, TR_TEXTOS, TR_LARGOS, TR_FINALES, TR_TIEMPOS, reducir, jugadasDe, acumula, cupoDe, minimoDe, TAMANOS, etiquetaTamano, meToca, progreso, CR_MALLAS, mayoriaExpulsion, MODOS_F7, MODOS_UNO, CT_EXPANSIONES, YM_VARIANTES, YM_LARGOS, YM_MAPAS, mapaYemas, varianteYemas, ganoEn, ordenaRanks, BX_VARIANTES, BX_METAS, BX_MAPAS, BX_MUTADORES, varianteBoxhead, mapaBoxhead, rondaBoxhead, HB_METAS, HB_CANCHAS, HB_TIEMPOS, equiposHaxball, GT_VARIANTES, TL_TIEMPOS, TL_RONDAS, MZ_TIEMPOS, MZ_RONDAS, MZ_FUENTES, BA_TEMAS_MODOS, BA_PROPIAS, BA_CUANTOS, BA_RONDAS, BA_TIEMPOS, BA_CIERRES, BA_JUECES, BA_LETRAS, BA_PUNTAJES, BA_MEJOR, BA_CHARLAS, BA_REVISIONES, salaInactiva, ultimaActividad, INACTIVA_MS, TP_TAREAS, TP_ENFRIAS, TP_VOTACIONES, TP_VISTAS, GB_VARIANTES, GB_TIEMPOS, GB_VUELTAS } from "./juegos/motor.js";
 import { crearEscondite } from "./juegos/escondite.js";
 import { crearCartas } from "./juegos/cartas.js";
 import { crearCuadritos } from "./juegos/cuadritos.js";
@@ -174,11 +174,12 @@ const cupoMin = k => Math.max(2, JUEGOS[k].minimo);
 const cupos = k => Array.from({ length: JUEGOS[k].cupo - cupoMin(k) + 1 },
   (_, i) => ({ v: cupoMin(k) + i, t: cupoMin(k) + i + " jugadores" }));
 
-/* Cada opción: `{clave, etiqueta, por, valores:[{v, t, c?, si?}], si?, avanzada?, ayuda?, oculta?}`.
+/* Cada opción: `{clave, etiqueta, por, valores:[{v, t, c?, si?}], si?, avanzada?, ayuda?, oculta?, enRapidas?}`.
    El salón (`salon.js`, «las opciones de la sala») elige el control: `c`
    es el texto corto de su botón y `t` el largo (título, Discord); `si(ops)`
    esconde la opción —o un valor— cuando no afecta a lo ya elegido;
-   `avanzada` la pliega en «Más ajustes». */
+   `avanzada` la pliega en «Más ajustes»; `enRapidas` no la pinta, porque
+   las rápidas ya son esa misma lista (sigue siendo una opción de la sala). */
 const OPCIONES = {
   /* En el ajedrez lo único que se elige es el color de quien abre; «al
      azar» lo decide la semilla de la sala, que nadie controla. */
@@ -378,12 +379,14 @@ const OPCIONES = {
     { clave: "confirmar", etiqueta: "Confirmar expulsiones", por: 1, avanzada: true, valores: [{ v: 1, t: "Se dice si el expulsado era topo", c: "Sí" }, { v: 0, t: "No se dice hasta el final", c: "No" }] },
     { clave: "vista", etiqueta: "Vista de los champis", por: "normal", avanzada: true, valores: TP_VISTAS.map(v => ({ v, t: { corta: "Corta: la linterna alumbra poco", normal: "Normal", larga: "Larga: se ve más lejos" }[v], c: { corta: "Corta", normal: "Normal", larga: "Larga" }[v] })) }
   ],
-  /* Teléfono Garabato: la modalidad (`variante`, no `modo`) y cuánto hay
-     para dibujar (escribir y adivinar tienen su tiempo fijo). */
+  /* Dibuja Pro: la modalidad (`variante`, no `modo`) y cuánto hay para
+     dibujar (escribir y adivinar tienen su tiempo fijo). La modalidad se
+     elige en las rápidas, que ya muestran las quince (`enRapidas`). */
   garabato: [
     { clave: "cupo", etiqueta: "Jugadores", por: 8, valores: cupos("garabato") },
-    { clave: "variante", etiqueta: "Modalidad", por: "clasico", valores: Object.keys(GB_VARIANTES).map(v => ({ v, t: GB_VARIANTES[v].ico + " " + GB_VARIANTES[v].n, c: GB_VARIANTES[v].n })) },
-    { clave: "tiempo", etiqueta: "Para dibujar", por: 90, valores: GB_TIEMPOS.map(v => ({ v, t: v < 60 ? v + " s" : v % 60 ? v + " s" : v / 60 + " min", c: v + " s" })) }
+    { clave: "variante", etiqueta: "Modalidad", por: "clasico", enRapidas: true, valores: Object.keys(GB_VARIANTES).map(v => ({ v, t: GB_VARIANTES[v].ico + " " + GB_VARIANTES[v].n, c: GB_VARIANTES[v].n })) },
+    { clave: "tiempo", etiqueta: "Para dibujar", por: 90, valores: GB_TIEMPOS.map(v => ({ v, t: v < 60 ? v + " s" : v % 60 ? v + " s" : v / 60 + " min", c: v + " s" })) },
+    { clave: "vueltas", etiqueta: "Turnos de cada uno", por: 2, si: o => o.variante === "vivo", valores: GB_VUELTAS.map(v => ({ v, t: v === 1 ? "Cada uno dibuja una vez" : `Cada uno dibuja ${v} veces`, c: String(v) })) }
   ],
   /* Memazo: de dónde salen las plantillas (`fuente`, no `modo`), cuántas
      rondas y cuánto se tiene para escribir cada meme. */
@@ -444,7 +447,7 @@ const RAPIDAS = {
     { id: "frases", ico: "💬", nombre: "Refranes", desc: "Frases con puntuación", ops: { texto: "frases", largo: 50, final: "todos" } },
     { id: "reloj", ico: "⏱", nombre: "Contrarreloj", desc: "1 minuto: quien escribe más", ops: { largo: 0, final: "tiempo", tiempo: 60 } }
   ],
-  /* Teléfono Garabato: una rápida por modalidad, que es lo que la gente
+  /* Dibuja Pro: una rápida por modalidad, que es lo que la gente
      viene a elegir (el tiempo para dibujar queda en las opciones). */
   garabato: Object.keys(GB_VARIANTES).map(v => ({ id: v, ico: GB_VARIANTES[v].ico, nombre: GB_VARIANTES[v].n, desc: GB_VARIANTES[v].r, ops: { variante: v } })),
   memazo: [
@@ -3371,15 +3374,15 @@ const NOVEDADES = [
     gancho: "El diario eléctrico, con mucho más para adivinar", datos: [["83", "componentes"], ["84", "fórmulas"], ["65", "grupos de Conexiones"]],
     lema: "Electrodle se renovó: el doble de componentes, fórmulas y símbolos, una Conexiones distinta cada día con 65 grupos y fichas trampa (¿Volta o Voltio?), y circuitos nuevos que también preguntan la potencia. Tu racha y tus puntos siguen intactos.",
     ruta: "#solo/electro", boton: "Jugar", reglas: ["electro"], modo: "solo" },
+  { id: "garabato", color: "#ff4d6d", alta: "2026-12-22", titulo: "Dibuja Pro",
+    gancho: "El Teléfono Garabato, hecho de nuevo", datos: [["15", "modalidades"], ["📡", "dibujo en vivo"], ["3–12", "jugadores"]],
+    lema: "El Teléfono Garabato ahora es Dibuja Pro. Estrena el modo En vivo: uno dibuja una palabra y los demás la adivinan mientras aparece. Hay retratos, espejo, una sola línea y tres colores al azar; un taller con pluma, crayón, aerosol, neón y figuras; y al final tu cuaderno se comparte como una animación.",
+    ficha: "garabato", juego: "garabato", boton: "Jugar", reglas: ["garabato"],
+    modo: "multi", jugadores: "3–12 jugadores", cuenta: true },
   { id: "lienzo", color: "#ff4f8b", alta: "2026-12-15", titulo: "Lienzo",
     gancho: "Un lienzo para todo el salón", datos: [["500×500", "píxeles"], ["5", "por minuto"], ["48", "colores"]],
     lema: "Un lienzo gigante que pintamos entre todos, píxel a píxel: cada uno pone 5 por minuto. Dibuja algo tuyo, ponte de acuerdo con otros para un mural o defiende tu rincón. Toca cualquier píxel para ver quién lo pintó, y míralo crecer en vivo desde el salón.",
     ruta: "#lienzo", boton: "Pintar", juego: "lienzo", modo: "multi", jugadores: "Todo el salón", cuenta: true },
-  { id: "garabato", color: "#ff5d8f", alta: "2026-12-15", titulo: "Teléfono Garabato",
-    gancho: "Escribe, dibuja, adivina… y mira cómo se descompone", datos: [["3–12", "jugadores"], ["10", "modalidades"], ["❤", "al mejor garabato"]],
-    lema: "El teléfono descompuesto con dibujos: escribe una frase, dibuja la que te llega y adivina el garabato del otro. Al final se abren los cuadernos y se ve cómo «un gato astronauta» terminó siendo otra cosa. Diez modalidades: a ciegas, de memoria, entre todos, animación, cuento encadenado, obra maestra y más.",
-    ficha: "garabato", juego: "garabato", boton: "Jugar", reglas: ["garabato"],
-    modo: "multi", jugadores: "3–12 jugadores", cuenta: true },
   { id: "topo", color: "#7cc552", alta: "2026-12-21", titulo: "El Topo: La Huerta de Abajo",
     gancho: "Diez champis, una huerta y un topo disfrazado", datos: [["4–10", "jugadores"], ["23", "minijuegos"], ["10", "champis distintos"]],
     lema: "El Topo ahora es una caricatura: diez champis de especies distintas cuidan una huerta bajo tierra pintada a mano, y uno de ellos es un topo metido en un disfraz. Veintitrés minijuegos nuevos (revolver la sopa, atrapar luciérnagas, despertar a la lombriz…), gestos para saludar, bailar o acusar, y escenas animadas para el reparto, los ataques y las expulsiones. Con música propia que cambia en las reuniones y los sabotajes, y sonido en cada paso. Descubran quién no es un hongo antes de que se los coma a todos.",
@@ -3572,7 +3575,7 @@ function enganchaNovedades(h) {
   for (const b of h.querySelectorAll("[data-nov-ficha]")) b.onclick = () => salon.abre(b.dataset.novFicha, b);
   for (const b of h.querySelectorAll("[data-nov-reglas]")) {
     const n = de(b.getAttribute("data-nov-reglas")), [k, modo] = n.reglas;
-    b.onclick = () => abreReglas(k, modo ? { modo, nombre: JUEGOS[k] ? JUEGOS[k].nombre : n.titulo } : undefined);
+    b.onclick = () => abreReglas(k, { modo, nombre: JUEGOS[k] ? JUEGOS[k].nombre : modo ? n.titulo : undefined });
   }
 }
 
@@ -5182,7 +5185,7 @@ function arteJuego(k) {
   if (k === "yemas") return '<div class="jg-art-ym"><i></i><i></i><i></i><b></b><em>YEMAS</em></div>';
   if (k === "gato") return '<div class="jg-art-gt"><svg viewBox="0 0 120 120" aria-hidden="true"><path d="M42 12 Q40 60 43 108 M79 11 Q81 62 78 109 M12 41 Q60 39 108 42 M11 79 Q62 81 109 78"/><path class="x" d="M18 18 L35 34 M35 17 L18 35 M86 86 L103 103 M103 85 L86 103"/><circle class="o" cx="61" cy="60" r="11"/><circle class="o" cx="96" cy="25" r="10"/><path class="r" d="M14 14 Q60 61 106 106"/></svg><em>GATO</em></div>';
   if (k === "basta") return '<div class="jg-art-ba"><span class="hoja">' + [["Nombre", "Bárbara"], ["Animal", "Búho"], ["País", "Brasil"], ["Color", "Beige"]].map(([t, r]) => '<i><s>' + t + '</s><b>' + r + '</b></i>').join("") + '</span><b class="letra">B</b><em>¡BASTA!</em></div>';
-  if (k === "garabato") return '<div class="jg-art-gb"><span class="hoja h1"><i>Un gato astronauta</i></span><span class="hoja h2"><svg viewBox="0 0 120 90" aria-hidden="true"><path d="M30 70q30-48 60 0M44 52l-8-18 16 10M76 52l8-18-16 10" fill="none" stroke="#222" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="50" cy="60" r="4"/><circle cx="70" cy="60" r="4"/><path d="M20 26l6 6M98 20l-6 8M104 52h-8" stroke="#ff5d8f" stroke-width="4" stroke-linecap="round"/></svg></span><span class="hoja h3"><i>¿Un murciélago en un iglú?</i></span><em>✏️</em></div>';
+  if (k === "garabato") return '<div class="jg-art-gb"><span class="hoja"><svg viewBox="0 0 120 90" aria-hidden="true"><path d="M8 79q26-7 52-2t52-3" fill="none" stroke="#7b5cff" stroke-width="7" stroke-linecap="round" opacity=".35"/><circle cx="60" cy="42" r="33" fill="#e3f3ff" stroke="#4aa3ff" stroke-width="3.5"/><path d="M41 36l-3-16 14 8M79 36l3-16-14 8" fill="#f7a440" stroke="#16202e" stroke-width="3" stroke-linejoin="round"/><ellipse cx="60" cy="46" rx="22" ry="19" fill="#f7a440" stroke="#16202e" stroke-width="3"/><circle cx="52" cy="43" r="2.7"/><circle cx="68" cy="43" r="2.7"/><path d="M54 52q3 4 6 0q3 4 6 0M35 48l-11-2M85 48l11-2" fill="none" stroke="#16202e" stroke-width="2.4" stroke-linecap="round"/><path d="M14 14l2.4 5 5.4.7-4 3.7 1 5.4-4.8-2.6-4.8 2.6 1-5.4-4-3.7 5.4-.7zM104 10l1.8 3.7 4 .6-3 2.8.8 4-3.6-2-3.6 2 .8-4-3-2.8 4-.6z" fill="#ffd23f"/></svg></span><span class="dice">¿Un gato?</span><span class="dice b">¡Astronauta!</span><span class="jg-gb-logo" translate="no"><i>Dibuja</i><b>PRO</b></span></div>';
   if (k === "memazo") return '<div class="jg-art-mz">' + memeHtml("sino", ["Jugar solo", "Hacer memes con amigos"]) + '<em>MOMAZO :v</em></div>';
   if (k === "tulones") return '<div class="jg-art-tl">' + portadaSolo("tulones") + '<em>TULONES</em></div>';
   if (k === "hero") return '<div class="jg-art-tl">' + portadaSolo("hero") + '<em>EN LÍNEA</em></div>';

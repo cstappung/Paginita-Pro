@@ -516,29 +516,52 @@ const REGLAS = {
     ]
   },
   garabato: {
-    lema: "El teléfono descompuesto con dibujos: de 3 a 12 jugadores.",
+    lema: "Dibujar y adivinar entre amigos: de 3 a 12 jugadores y quince modalidades.",
     secciones: [
-      ["Los cuadernos", lista([
-        "Cada jugador tiene un <b>cuaderno</b>. En cada paso todos trabajan a la vez, cada uno en un cuaderno distinto, y al terminar el paso los cuadernos <b>pasan a la mano siguiente</b>.",
-        "Hay tantos pasos como jugadores, así que cada cuaderno pasa una vez por cada uno. En cada paso solo ves <b>lo último</b> del cuaderno que te llega, nunca lo anterior.",
+      ["Dos formas de jugar", lista([
+        "<b>Con cuadernos</b>: cada jugador tiene uno. En cada paso todos trabajan a la vez, cada uno en un cuaderno distinto, y al terminar los cuadernos <b>pasan a la mano siguiente</b>. Solo ves <b>lo último</b> del que te llega, nunca lo anterior.",
+        "<b>En vivo</b>: por turnos, uno dibuja a la vista de todos y los demás escriben qué es.",
         "Quien abre la sala elige la <b>modalidad</b> y el tiempo para dibujar (45 s a 3 min). Escribir y adivinar tienen 40 s."
       ])],
-      ["Dibujar", lista([
-        "Tienes lápiz, goma, balde, línea, rectángulos y elipses (vacíos o llenos), cinco grosores, 24 colores y uno a elección. Se puede deshacer y rehacer (Ctrl+Z, Ctrl+Y).",
-        "La barra de <b>tinta</b> baja con cada trazo: un dibujo tiene un límite de tamaño. Si se acaba, deshaz algo para seguir.",
-        "Pulsa <b>¡Listo!</b> cuando termines; puedes seguir y <b>actualizarlo</b> mientras quede tiempo. Si se acaba el reloj, <b>se manda solo</b> lo que tengas. Cuando todos terminaron, el cuaderno pasa sin esperar al reloj."
+      ["El taller de dibujo", lista([
+        "<b>Pinceles</b>: lápiz, pluma, marcador, crayón, aerosol y neón. <b>Figuras</b>: línea, flecha, rectángulo, elipse, triángulo, estrella y corazón, vacías o llenas. Además goma, balde, gotero y simetría.",
+        "24 colores, cinco tonos de cada uno y uno a elección. El grosor se cambia con la barra o con la rueda del ratón sobre la hoja.",
+        "En el celular, <b>dos dedos</b> acercan y mueven la hoja. En el computador cada herramienta tiene su tecla (sale al dejar el puntero encima); Ctrl+Z deshace y Ctrl+Y rehace.",
+        "Un dibujo tiene un límite de <b>tinta</b>: la barra aparece cuando queda poca. Si se acaba, deshaz algo para seguir.",
+        "Pulsa <b>¡Listo!</b> cuando termines; puedes seguir y <b>actualizarlo</b> mientras quede tiempo. Si se acaba el reloj, <b>se manda solo</b> lo que tengas. Cuando todos terminaron, el cuaderno pasa sin esperar."
       ])],
       ["Abrir los cuadernos", lista([
-        "Al final los cuadernos se abren <b>de uno en uno</b>: se va destapando cada entrada, desde la primera frase hasta la última.",
+        "Al final los cuadernos se abren <b>de uno en uno</b>: cada dibujo se vuelve a dibujar solo y cada frase se escribe letra por letra. Si más de la mitad pulsa <b>Mostrar todo ya</b>, se ve entero de inmediato.",
         "Cuando se ve todo, cada uno le da <b>❤</b> a su parte favorita de ese cuaderno (no vale la propia) o pasa. Hay 20 segundos.",
         "Cada ❤ es un punto para quien hizo esa parte. <b>Gana quien junta más</b>; si hay empate arriba, es empate."
       ])],
-      ["Lo que no se ve", "Los dibujos viajan en el registro de la partida: quien abra las herramientas del navegador podría verlos antes de tiempo. Es un juego de risa entre amigos, no de apuestas. Al final puedes guardar cualquier dibujo con ⬇."]
+      ["Guardar y compartir", "En la pantalla final, <b>Compartir animado</b> crea un GIF del cuaderno, con los dibujos haciéndose, y <b>Guardar como imagen</b> lo deja en una lámina. Cada dibujo suelto se baja con ⬇."],
+      ["Lo que no se ve", "Los dibujos y las palabras viajan en el registro de la partida: quien abra las herramientas del navegador podría verlos antes de tiempo. Es un juego de risa entre amigos, no de apuestas."]
     ],
     modos: {
       clasico: {
         nombre: "Clásico",
         secciones: [["Cómo va", "El primer paso es <b>escribir</b> una frase. Después se turnan <b>dibujar</b> la frase que llega y <b>adivinar</b> el dibujo que llega, hasta que cada cuaderno pasó por todos."]]
+      },
+      vivo: {
+        nombre: "En vivo",
+        secciones: [["Cómo va", lista(["Por turnos, uno elige entre tres palabras (fácil, media o difícil) y la dibuja. Los demás ven aparecer el dibujo y <b>escriben qué es</b> cuantas veces quieran.", "La palabra sale en rayas y se van destapando algunas letras. Las tildes y las mayúsculas no importan, y si te falta muy poco el juego te avisa: <b>¡casi!</b>", "El turno termina cuando acertaron todos o se acaba el tiempo."])], ["Los puntos", lista(["Quien acierta gana de 40 a 100 puntos, más mientras más rápido. El primero suma 15 extra y el segundo 8. Con una palabra difícil, 10 más.", "Quien dibuja gana el <b>promedio</b> de lo que sacó la mesa: conviene que se entienda para todos.", "Cada uno dibuja las veces que eligió la sala (1 a 3). Gana quien suma más."])]]
+      },
+      retratos: {
+        nombre: "Retratos",
+        secciones: [["Cómo va", lista(["A cada uno le toca <b>dibujar a otro jugador</b> de la mesa, con el doble de tiempo.", "Después todos los retratos salen juntos en una galería y cada uno le da ❤ al mejor (no vale el propio)."])]]
+      },
+      linea: {
+        nombre: "De un trazo",
+        secciones: [["Cómo va", "El clásico, pero cada dibujo se hace de <b>una sola línea</b>: si levantas el lápiz, se acabó. Puedes deshacer y empezar otra vez."]]
+      },
+      tres: {
+        nombre: "Tres colores",
+        secciones: [["Cómo va", "El clásico, pero en cada dibujo te tocan <b>tres colores al azar</b> y nada más."]]
+      },
+      espejo: {
+        nombre: "Espejo",
+        secciones: [["Cómo va", "El clásico, pero la hoja es un <b>espejo</b>: lo que dibujas de un lado aparece también en el otro."]]
       },
       frase: {
         nombre: "Frase sorpresa",
