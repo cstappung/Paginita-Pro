@@ -21,6 +21,7 @@
    Un logro es del juego, no de la modalidad; los que solo se sacan en
    una llevan `m`, que es lo que la pestaña pinta como etiqueta.
    ============================================================ */
+import { medallaFilo, nivelDeCategoriaFilo } from "./solo/filo-niveles.js";
 import { TAMANOS, ganoEn, ppmTyperace } from "./motor.js";
 /* Goles de mi equipo y del rival en HaxBall. */
 const hbEq = c => (c.est.equipos || {})[c.me] || "rojo";
@@ -634,6 +635,20 @@ const SOLO = {
     { id: "t5", n: "Sin tocar el agua", d: "Tu partida récord dura 5 minutos.", i: "⏱️", m: "Aguante", s: d => cat(/^club-snaketd-/)(d) && d.tiempo >= 300000 },
     { id: "p5k", n: "Dragona de las nubes", d: "Haz 5 000 puntos en cualquier modo.", i: "🐉", m: "Puntos", s: d => cat(/^club-snaketd-/)(d) && d.puntos >= 5000 }
   ],
+  /* FILO. Salen del mejor tiempo de cada nivel (club-filo-<nivel>) y de sus
+     medallas (solo/filo-niveles.js). */
+  filo: [
+    { id: "n1", n: "Primera lluvia", d: "Termina el nivel 1.", i: "🌧️", m: "Niveles", s: d => cat(/-techos1$/)(d) && d.tiempo > 0 },
+    { id: "n2", n: "Cartelera", d: "Termina el nivel 2.", i: "🌆", m: "Niveles", s: d => cat(/-techos2$/)(d) && d.tiempo > 0 },
+    { id: "n3", n: "Último tren", d: "Termina el nivel 3.", i: "🚈", m: "Niveles", s: d => cat(/-techos3$/)(d) && d.tiempo > 0 },
+    { id: "m", n: "Con apuro", d: "Consigue una medalla en cualquier nivel.", i: "🥉", m: "Medallas", s: d => !!medallaDeFilo(d) },
+    { id: "p", n: "Sin mirar abajo", d: "Consigue una medalla de plata o de oro en cualquier nivel.", i: "🥈", m: "Medallas", s: d => /^(plata|oro)$/.test(medallaDeFilo(d)) },
+    { id: "o1", n: "Agua que corta", d: "Consigue el oro en el nivel 1.", i: "🥇", m: "Medallas", s: d => cat(/-techos1$/)(d) && medallaDeFilo(d) === "oro" },
+    { id: "o2", n: "Fuera de pantalla", d: "Consigue el oro en el nivel 2.", i: "📺", m: "Medallas", s: d => cat(/-techos2$/)(d) && medallaDeFilo(d) === "oro" },
+    { id: "o3", n: "Más rápido que el tren", d: "Consigue el oro en el nivel 3.", i: "🚄", m: "Medallas", s: d => cat(/-techos3$/)(d) && medallaDeFilo(d) === "oro" },
+    { id: "x1", n: "Entre dos gotas", d: "Baja en un 10 % el tiempo de oro del nivel 1.", i: "⚡", m: "Relámpago", s: d => cat(/-techos1$/)(d) && medallaDeFilo(d, .9) === "oro" },
+    { id: "x3", n: "Nadie te vio pasar", d: "Baja en un 10 % el tiempo de oro del nivel 3.", i: "🗡️", m: "Relámpago", s: d => cat(/-techos3$/)(d) && medallaDeFilo(d, .9) === "oro" }
+  ],
   /* PRO TILES. Los siete primeros salen de cualquier canción suelta (las
      estrellas, coronas y el mundo del juego: 100 250 450 700 1000 1400
      2000); los tres últimos, de la mezcla de las ocho. */
@@ -718,6 +733,8 @@ const SOLO = {
     { id: "vacio", n: "PRO DEFENDER", d: "Supera las 100 rondas del Nexo del Vacío.", i: "🏆", m: "Reinos", s: d => cat(/-vacio$/)(d) && d.puntos >= 100 }
   ]
 };
+/* FILO: la medalla de una marca; con `f` = 0,9 hay que bajarla en un 10 %. */
+const medallaDeFilo = (d, f = 1) => { const n = nivelDeCategoriaFilo(d.categoria); return n ? medallaFilo(n.id, d.tiempo / f) : ""; };
 /* PRO HERO: las doradas y el total (máx. de doradas y azules por canción)
    que guarda la fila en `puntos` (hero.js: codificaHero). */
 const heroG = d => Math.floor((+d.puntos || 0) / 10000);
@@ -731,7 +748,7 @@ export const LOGROS = Object.fromEntries([
   ...Object.entries(SOLO)
 ]);
 /* Qué categorías de `soloRanks` alimentan cada juego individual. */
-export const SOLO_PREFIJO = { pokelike: "club-pokelike-", minas: "club-minas-", snake: "club-snake-", snaketd: "club-snaketd-", tetrisclub: "club-tetris-", boxheadclub: "club-boxhead-", ajedrezclub: "club-ajedrez-", sortem: "club-sortem-", bbtan: "club-bbtan-", sopa: "club-sopa-", electro: "club-electro-", integral: "club-integral-", frontera: "club-frontera-", sudoku: "club-sudoku-", fanal: "club-fanal-", atasco: "club-atasco-", aleteo: "club-aleteo-", dosmil: "club-dosmil-", trigon: "club-trigon-", typeraceclub: "club-typerace-", prodefender: "club-prodefender-", propac: "club-propac-", protiles: "club-protiles-", metrorush: "club-metrorush-", hero: "club-hero-" };
+export const SOLO_PREFIJO = { pokelike: "club-pokelike-", minas: "club-minas-", snake: "club-snake-", snaketd: "club-snaketd-", filo: "club-filo-", tetrisclub: "club-tetris-", boxheadclub: "club-boxhead-", ajedrezclub: "club-ajedrez-", sortem: "club-sortem-", bbtan: "club-bbtan-", sopa: "club-sopa-", electro: "club-electro-", integral: "club-integral-", frontera: "club-frontera-", sudoku: "club-sudoku-", fanal: "club-fanal-", atasco: "club-atasco-", aleteo: "club-aleteo-", dosmil: "club-dosmil-", trigon: "club-trigon-", typeraceclub: "club-typerace-", prodefender: "club-prodefender-", propac: "club-propac-", protiles: "club-protiles-", metrorush: "club-metrorush-", hero: "club-hero-" };
 
 /* Los logros de partida que `uid` tiene ya en esta, según lo que se ve. */
 export function detecta(p, est, uid) {
