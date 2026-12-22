@@ -1,6 +1,7 @@
 /* Lo que repiten la ruleta, el blackjack, el póker y el plinko: guardar
    preferencias, el control de la apuesta y el mensaje de un error. */
-import { APUESTA_MIN, PALOS, VALORES } from "./casino-motor.js";
+import { APUESTA_MIN, nombreCarta } from "./casino-motor.js";
+import { imagenNaipe } from "./casino-naipes.js";
 import { MONEDA } from "./monedas-vista.js";
 
 export const lee = (k, def) => { try { const v = localStorage.getItem(k); return v === null ? def : v; } catch (e) { return def; } };
@@ -61,15 +62,36 @@ export function naipe(c, tapada) {
   const el = document.createElement("div");
   el.className = "jg-cs-naipe" + (tapada ? " tapada" : "");
   el.innerHTML = `<div class="in"><div class="cara"></div><div class="dorso"></div></div>`;
+  el.querySelector(".dorso").style.backgroundImage = imagenNaipe("dorso");
   if (c != null) ponCara(el, c);
   return el;
 }
 export function ponCara(el, c) {
-  const v = VALORES[c % 13], p = PALOS[Math.floor(c / 13)], rojo = p === "♥" || p === "♦";
-  el.classList.toggle("rojo", rojo);
   el.dataset.c = c;
-  el.querySelector(".cara").innerHTML = `<b>${v}<i>${p}</i></b><em>${c % 13 >= 10 ? `<span class="fig">${v}</span>` : ""}${p}</em><b class="abajo">${v}<i>${p}</i></b>`;
+  const cara = el.querySelector(".cara");
+  cara.style.backgroundImage = imagenNaipe(c);
+  cara.setAttribute("role", "img"); cara.setAttribute("aria-label", nombreCarta(c));
 }
+
+/* El número grande sobre la escena (el avión y el pingüino): DOM encima
+   del lienzo, así se lee igual en 3D y en la versión simple. `tono`:
+   rosa | oro | alto | bien | mal. */
+export function marcador(escena) {
+  const el = document.createElement("div");
+  el.className = "jg-cs-marcador";
+  el.innerHTML = `<b translate="no"></b><span></span>`;
+  escena.appendChild(el);
+  const [b, sp] = el.children;
+  let n = null, u = null, t = null;
+  return (num, sub = "", tono = "oro") => {
+    if (n !== num) b.textContent = n = num;
+    if (u !== sub) sp.textContent = u = sub;
+    if (t !== tono) el.dataset.tono = t = tono;
+  };
+}
+/* La columna de premios y las reglas, iguales en los seis juegos. */
+export const htmlLado = `<aside class="jg-cs-caja jg-cs-lado"><h3>Grandes premios</h3><div data-feed></div></aside>`;
+export const htmlReglas = h => `<details class="jg-cs-reglas"><summary>Cómo funciona</summary>${h}</details>`;
 
 /* Escribe `html` en `el` solo si cambió. */
 const escrito = new WeakMap();

@@ -6,16 +6,16 @@
    (casino-motor.js), así que está decidido en cuanto se apuesta; la rueda
    solo lo cuenta. Por eso el premio se esconde del saldo (`api.oculta`)
    hasta que la bola cae: si no, el saldo cantaba el número antes que la
-   rueda. La bola no «busca» la casilla al final: lo que dura en la pista
-   se calcula para que, frenando parejo, caiga y rebote justo en ella (ver
-   «la rueda», abajo). */
+   rueda. Dónde están la rueda y la bola a cada hora lo dice
+   casino-ruleta-giro.js; aquí se dibuja en 3D (casino3d/ruleta.js) o, en la
+   versión simple, en un lienzo. */
 import { RULETA, RUEDA, ROJOS, casillaRuleta, resuelveRuleta, APUESTA_MIN, formatoPago } from "./casino-motor.js";
 import { formatoMonedas } from "./monedas.js";
 import { MONEDA } from "./monedas-vista.js";
-import { lee, guarda, espera, errorDe, teclas } from "./casino-comun.js";
+import { lee, guarda, espera, errorDe, teclas, htmlLado, htmlReglas } from "./casino-comun.js";
+import { crearGiro, SEG } from "./casino-ruleta-giro.js";
 
 const FICHAS = [1, 5, 10, 25, 100];
-const SEG = 2 * Math.PI / 37;
 const colorDe = n => (n === 0 ? "verde" : ROJOS.has(n) ? "rojo" : "negro");
 const NOMBRES = { rojo: "Rojo", negro: "Negro", par: "Par", impar: "Impar", baja: "1 a 18", alta: "19 a 36", d1: "1ª docena", d2: "2ª docena", d3: "3ª docena", c1: "Columna 1", c2: "Columna 2", c3: "Columna 3" };
 const nombreApuesta = b => NOMBRES[b] || "Pleno al " + b.slice(1);
@@ -40,15 +40,15 @@ function panoHtml() {
 const fichaHtml = (v, extra = "") => `<span class="jg-cs-rl-ficha v${FICHAS.filter(x => x <= v).pop() || 1} ${extra}">${formatoMonedas(v)}</span>`;
 
 export function montarRuleta(h, api) {
-  const { uid, suena } = api;
+  const { uid, suena, tres } = api;
   let valorFicha = FICHAS.includes(+lee("jg.casino.ruleta.ficha", 5)) ? +lee("jg.casino.ruleta.ficha", 5) : 5;
   let fichas = {}, pila = [], ultimas = null, girando = false, vivo = true;
   try { const u = JSON.parse(lee("jg.casino.ruleta.ultimas", "null")); if (u && typeof u === "object") ultimas = u; } catch (e) {}
   const raiz = document.createElement("div");
   raiz.className = "jg-cs-juego jg-cs-rl";
   raiz.innerHTML = `
-    <div class="jg-cs-escena">
-      <canvas aria-label="La rueda de la ruleta"></canvas>
+    <div class="jg-cs-escena" data-escena>
+      ${tres ? "" : `<canvas aria-label="La rueda de la ruleta"></canvas>`}
       <div class="jg-cs-hist jg-cs-rl-hist" data-hist></div>
       <div class="jg-cs-rl-res" data-res hidden></div>
     </div>
@@ -66,15 +66,14 @@ export function montarRuleta(h, api) {
       <div class="jg-cs-acciones"><button type="button" class="jg-cs-boton" data-girar></button></div>
       <p class="jg-cs-msg" data-msg role="status"></p>
     </div>
-    <aside class="jg-cs-caja jg-cs-lado"><h3>Grandes premios</h3><div data-feed></div></aside>
-    <details class="jg-cs-reglas"><summary>Cómo funciona</summary>
+    ${htmlLado}
+    ${htmlReglas(`
       <p>Elige el valor de la ficha y tócala en el paño; cada toque suma una ficha (clic derecho la quita). Puedes repartir entre todas las casillas que quieras: el total de la tirada va de ${APUESTA_MIN} a ${formatoMonedas(RULETA.max)} monedas. «Girar» lanza la bola.</p>
       <p>Pagos (lo que recibes por cada moneda apostada, incluida ella): pleno a un número ×36; docena o columna ×3; rojo, negro, par, impar, 1–18 o 19–36 ×2. El 0 es verde: no es par ni impar, ni rojo ni negro, así que se lleva todas las apuestas de fuera.</p>
-      <p>Ese cero es la ventaja de la casa: cualquier apuesta devuelve en promedio 36 de cada 37 monedas (97,3 %). El número lo sortea la hora exacta en que el servidor recibe tu apuesta: nadie puede elegirlo ni verlo antes.</p>
-    </details>`;
+      <p>Ese cero es la ventaja de la casa: cualquier apuesta devuelve en promedio 36 de cada 37 monedas (97,3 %). El número lo sortea la hora exacta en que el servidor recibe tu apuesta: nadie puede elegirlo ni verlo antes.</p>`)}`;
   h.appendChild(raiz);
   const $ = s => raiz.querySelector(s);
-  const lienzo = $("canvas"), g = lienzo.getContext("2d"), pano = $("[data-pano]"), bGirar = $("[data-girar]"), msg = $("[data-msg]");
+  const escenaEl = $("[data-escena]"), pano = $("[data-pano]"), bGirar = $("[data-girar]"), msg = $("[data-msg]");
   const ponMsg = (t, tipo = "") => { msg.textContent = t || ""; msg.className = "jg-cs-msg " + tipo; };
   const total = (f = fichas) => Object.values(f).reduce((a, b) => a + b, 0);
 
@@ -156,6 +155,8 @@ export function montarRuleta(h, api) {
     girando = true; ponMsg(""); limpiaRes(); pinta();
     // la bola sale ya; el número llega con la hora del servidor
     rueda.arranca(); suena("giro");
+    // en el celular la rueda puede haber quedado arriba, fuera de la vista
+    const rv = escenaEl.getBoundingClientRect(); if (rv.top < -rv.height * 0.35) escenaEl.scrollIntoView({ block: "start", behavior: api.reduce ? "auto" : "smooth" });
     let k, at;
     try { ({ k, at } = await api.apostar("r", t, { b })); }
     catch (e) { girando = false; rueda.aborta(); ponMsg(errorDe(e), "mal"); suena("pierde"); pinta(); return; }
@@ -178,8 +179,9 @@ export function montarRuleta(h, api) {
       const neto = res.pago - t;
       ponMsg(`${res.ganan.map(nombreApuesta).join(", ")}: cobras ${formatoPago(res.pago)} monedas${neto > 0 ? ` (+${formatoPago(neto)})` : neto < 0 ? ` (recuperas parte: ${formatoPago(neto)})` : ""}.`, neto >= 0 ? "info" : "");
       suena("cobra", res.pago >= t * 10 ? 5 : res.pago >= t * 2.5 ? 3 : 1);
-      rueda.fiesta(res.pago);
-    } else { ponMsg(`Salió el ${res.n}. Esta vez no.`); suena("pierde"); }
+      rueda.fiesta(res.pago, neto);
+      api.celebra({ neto, mult: res.pago / t, titulo: res.ganan.some(x => x[0] === "n") ? `¡Pleno al ${res.n}!` : "", escena: escenaEl });
+    } else { ponMsg(`Salió el ${res.n}. Esta vez no.`); suena("pierde"); rueda.pierde(); }
     await espera(1800);
     if (!vivo) return;
     fichas = {}; pila = [];
@@ -199,31 +201,23 @@ export function montarRuleta(h, api) {
     if (el.dataset.sig === sig) return;
     el.dataset.sig = sig;
     el.innerHTML = l.map(r => `<span class="${colorDe(r.n)}">${r.n}</span>`).join("");
-    if (l[0] && rueda) rueda.reposa(l[0].n);
+    if (l[0]) rueda.reposa(l[0].n);
   }
   function pintaFeed() { api.pintaFeed($("[data-feed]"), 6); }
 
-  /* ---------- la rueda ----------
-     Rueda y bola son funciones del reloj, no de lo que avanzó cada cuadro:
-     con la página trabada (un cuadro cada medio segundo) la rueda avanzaba
-     a pasos de 50 ms como mucho mientras la bola, contada con el reloj,
-     llegaba sola a su casilla. La rueda gira en sentido horario (`giroEn`:
-     el impulso del crupier se apaga solo) y la bola al revés por la pista.
-     Sale en cuanto se toca «Girar» (`arranca`); cuando el servidor da el
-     número (`lanza`) se calcula cuánto más rueda por la pista para que, al
-     frenar, caer y rebotar, quede justo en esa casilla. En la pista nunca
-     cambia de sentido ni salta: lo único que se elige es cuánto dura. */
-  const rueda = (() => {
-    const W_REPOSO = 0.3, W_IMPULSO = 1.8, TAU = 3000;   // rad/s, rad/s, ms
-    const W_BOLA = 15, W_CAE = 3.2, PISTA_MIN = 2600, CAIDA = 1500;
-    const DOS_PI = 2 * Math.PI, modulo = (x, m) => ((x % m) + m) % m;
+  /* ---------- la rueda ---------- */
+  const giro = crearGiro(performance.now());
+  giro.reposa(0);
+  const rueda = tres ? rueda3D() : rueda2D();
+  function rueda3D() {
+    const e = tres.mod.escenaRuleta({ giro, suena, reduce: api.reduce });
+    e.raton = tres.mundo.raton; tres.mundo.pon(e, escenaEl);
+    return { arranca: e.arranca, lanza: e.lanza, aborta: e.aborta, fiesta: e.fiesta, pierde: e.pierde, reposa: giro.reposa, destruir: () => tres.mundo.quita() };
+  }
+  function rueda2D() {
+    const lienzo = $("canvas"), g = lienzo.getContext("2d");
     let W = 0, H = 0, dpr = 1, raf = 0, prev = performance.now(), R = 100, cx = 0, cy = 0;
-    let bola = null, brillo = null, plato = null, capas = null, chispas = [];
-    /* La rueda: ángulo `g0` en `t0`, más el giro de reposo y lo que queda
-       del impulso. */
-    let g0 = 0, t0 = performance.now(), imp = 0;
-    const giroEn = t => g0 + W_REPOSO * (t - t0) / 1000 + imp * TAU / 1000 * (1 - Math.exp(-(t - t0) / TAU));
-    const velGiro = t => W_REPOSO + imp * Math.exp(-(t - t0) / TAU);
+    let termina = 0, cumple = null, rebote = -1, brillo = null, plato = null, capas = null, chispas = [];
     function mide() {
       const r = lienzo.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
       const w = Math.max(280, r.width), h = Math.max(240, r.height);
@@ -282,7 +276,7 @@ export function montarRuleta(h, api) {
       const lienzoDe = () => { const c = document.createElement("canvas"); c.width = lienzo.width; c.height = lienzo.height; const x = c.getContext("2d"); x.setTransform(dpr, 0, 0, dpr, 0, 0); return [c, x]; };
       const [fondo, x] = lienzoDe();
       const pa = x.createRadialGradient(cx, cy, R * 0.3, cx, cy, Math.max(W, H) * 0.75);
-      pa.addColorStop(0, "#14704a"); pa.addColorStop(1, "#04281a");
+      pa.addColorStop(0, "#14654c"); pa.addColorStop(1, "#062a20");
       x.fillStyle = pa; x.fillRect(0, 0, W, H);
       x.save(); x.shadowColor = "#000c"; x.shadowBlur = R * 0.18; x.shadowOffsetY = R * 0.05;
       x.beginPath(); x.arc(cx, cy, R, 0, 6.29); x.fillStyle = "#2a1406"; x.fill(); x.restore();
@@ -305,55 +299,8 @@ export function montarRuleta(h, api) {
       y.beginPath(); y.arc(cx, cy, R, 0, 6.29); y.fillStyle = luz; y.fill();
       return { fondo, barniz };
     }
-    // el centro de la casilla i, en el marco de la rueda (el mismo de dibujaPlato)
-    const casilla = i => (i + 0.5) * SEG - Math.PI / 2;
-    /* Dónde está la bola a la hora t: {ang, r} (r en fracciones de R). */
-    function posicion(t) {
-      if (!bola) return null;
-      if (bola.modo === "reposo") return { ang: giroEn(t) + casilla(bola.idx), r: 0.62 };
-      if (bola.modo === "sale") return { ang: bola.th0 - W_BOLA * (t - bola.t0) / 1000, r: 0.9 };
-      // "frena": por la pista hasta `tp`, y después cae
-      const T = t - bola.t0;
-      if (T < bola.tp) {
-        const s = T / bola.tp;
-        return { ang: bola.th0 - recorrido(bola.tp, s), r: 0.9 - 0.035 * s * s };
-      }
-      const q = Math.min(1, (T - bola.tp) / CAIDA), d = CAIDA / 1000, x = q * d;
-      const b = Math.min(1, q / 0.8), suave = b * b * (3 - 2 * b);
-      const phi = bola.phi1 + bola.v1 * x - bola.v1 * x * x / (2 * d) + 0.1 * Math.sin(b * Math.PI * 7) * (1 - b) * (1 - b);
-      return { ang: giroEn(t) + phi, r: 0.865 + (0.62 - 0.865) * suave + 0.07 * Math.abs(Math.sin(b * Math.PI * 3.5)) * Math.pow(1 - b, 1.4), rebote: Math.floor(b * 3.5), b };
-    }
-    /* Lo que la bola recorre en la pista (rad, hacia atrás) hasta la
-       fracción s de un tramo de `tp` ms: frena de W_BOLA a W_CAE. */
-    const recorrido = (tp, s) => tp / 1000 * (W_CAE * s + (W_BOLA - W_CAE) * (1 - Math.pow(1 - s, 3)) / 3);
-    function arranca() {
-      const t = performance.now(), p = posicion(t);
-      g0 = modulo(giroEn(t), DOS_PI); t0 = t; imp = W_IMPULSO - W_REPOSO;
-      bola = { modo: "sale", t0: t, th0: p ? p.ang : -Math.PI / 2 };
-      brillo = null;
-    }
-    /* Que caiga en el número n. Desde la pista, a la hora t: dura `tp` en
-       la pista y CAIDA en caer, y al final del todo su ángulo en la rueda
-       es `phi1 + v1·CAIDA/2` (frena parejo hasta quedar quieta en ella).
-       Ese final baja con tp, así que se busca el primer tp que lo deja en
-       la casilla. Sin número (null), cae donde la lleve el tramo más corto. */
-    function lanza(n) {
-      if (!bola || bola.modo !== "sale") arranca();
-      const t = performance.now(), th0 = posicion(t).ang, d = CAIDA / 1000;
-      const plan = tp => { const v1 = -W_CAE - velGiro(t + tp), phi1 = th0 - recorrido(tp, 1) - giroEn(t + tp); return { tp, v1, phi1, fin: phi1 + v1 * d / 2 }; };
-      const f0 = plan(PISTA_MIN).fin;
-      const idx = n == null ? Math.floor(modulo(f0 + Math.PI / 2, DOS_PI) / SEG) % 37 : Math.max(0, RUEDA.indexOf(n));
-      const meta = f0 - modulo(f0 - casilla(idx), DOS_PI);
-      let a = PISTA_MIN, b = PISTA_MIN + 1000;
-      while (plan(b).fin > meta) b += 1000;
-      for (let i = 0; i < 48; i++) { const m = (a + b) / 2; if (plan(m).fin > meta) a = m; else b = m; }
-      const p = plan(b);
-      return new Promise(fin => { bola = { modo: "frena", t0: t, th0, tp: p.tp, v1: p.v1, phi1: p.phi1, idx, fin, rebote: -1 }; });
-    }
-    /* Antes del primer giro, la bola espera en el último número que salió.
-       Después queda donde cayó: la lectura que trae esa tirada puede
-       llegar más tarde y traer la anterior como última. */
-    function reposa(n) { if (!bola || bola.inicial) bola = { modo: "reposo", idx: Math.max(0, RUEDA.indexOf(n)), inicial: true }; }
+    function arranca() { giro.arranca(performance.now()); brillo = null; termina = 0; rebote = -1; }
+    function lanza(n) { return new Promise(fin => { termina = giro.lanza(n, performance.now()); rebote = -1; cumple = fin; }); }
     function fiesta(pago) {
       for (let i = 0; i < 46; i++) {
         const a = Math.random() * 6.29, v = 90 + Math.random() * 260;
@@ -366,33 +313,29 @@ export function montarRuleta(h, api) {
       raf = requestAnimationFrame(cuadro);
       const ahora = performance.now(), dt = Math.min(0.05, (ahora - prev) / 1000); prev = ahora;
       // la bola terminó de caer: queda en su casilla y avisa
-      if (bola && bola.modo === "frena") {
-        const p = posicion(ahora);
-        if (p.b !== undefined && p.rebote !== bola.rebote && p.b > 0 && p.b < 1) { bola.rebote = p.rebote; suena("bola", 1 - p.b); }
-        if (ahora - bola.t0 >= bola.tp + CAIDA) {
-          const f = bola.fin;
-          bola = { modo: "reposo", idx: bola.idx };
-          brillo = { idx: bola.idx, t0: ahora };
-          suena("bola", 0.1);
-          setTimeout(f, 450);
-        }
+      const p = giro.posicion(ahora);
+      if (p && p.fase === "cae" && p.rebote !== rebote && p.b > 0 && p.b < 1) { rebote = p.rebote; suena("bola", 1 - p.b); }
+      if (termina && ahora >= termina) {
+        const f = cumple; termina = 0; cumple = null; giro.queda();
+        brillo = { idx: giro.idx, t0: ahora };
+        suena("bola", 0.1);
+        setTimeout(f, 450);
       }
-      const giro = giroEn(ahora);
+      const ang = giro.giroEn(ahora);
       if (!capas) capas = dibujaCapas();
       if (!plato) plato = dibujaPlato();
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.drawImage(capas.fondo, 0, 0);
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       // lo que gira
-      g.save(); g.translate(cx, cy); g.rotate(giro); g.drawImage(plato, -R, -R, R * 2, R * 2); g.restore();
+      g.save(); g.translate(cx, cy); g.rotate(ang); g.drawImage(plato, -R, -R, R * 2, R * 2); g.restore();
       if (brillo) {
-        const a0 = giro + brillo.idx * SEG - Math.PI / 2, k = 0.55 + 0.45 * Math.sin((ahora - brillo.t0) / 160);
+        const a0 = ang + brillo.idx * SEG - Math.PI / 2, k = 0.55 + 0.45 * Math.sin((ahora - brillo.t0) / 160);
         g.beginPath(); g.arc(cx, cy, R * 0.8, a0, a0 + SEG); g.arc(cx, cy, R * 0.57, a0 + SEG, a0, true); g.closePath();
         g.fillStyle = `rgba(255,236,150,${0.4 * k})`; g.fill();
         g.strokeStyle = `rgba(255,226,122,${0.8 * k})`; g.lineWidth = 2; g.stroke();
       }
       // la bola
-      const p = posicion(ahora);
       if (p) {
         const bx = cx + Math.cos(p.ang) * p.r * R, by = cy + Math.sin(p.ang) * p.r * R, br = Math.max(4, R * 0.036);
         g.beginPath(); g.ellipse(bx + br * 0.4, by + br * 0.6, br, br * 0.7, 0, 0, 6.29); g.fillStyle = "#0007"; g.fill();
@@ -416,15 +359,14 @@ export function montarRuleta(h, api) {
       }
       g.globalAlpha = 1;
     }
-    reposa(0);
     raf = requestAnimationFrame(cuadro);
     return {
-      arranca, lanza, reposa, fiesta,
+      arranca, lanza, fiesta, reposa: giro.reposa, pierde() {},
       /* La apuesta no se escribió: la bola frena y cae, sin número. */
-      aborta() { if (bola && bola.modo === "sale") lanza(null); },
+      aborta() { if (giro.modo === "sale") lanza(null); },
       destruir() { cancelAnimationFrame(raf); if (obs) obs.disconnect(); else window.removeEventListener("resize", mide); }
     };
-  })();
+  }
 
   const suelta = teclas(e => {
     if (e.code === "Space" || e.code === "Enter") { e.preventDefault(); girar(); }
