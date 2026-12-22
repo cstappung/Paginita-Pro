@@ -1,0 +1,59 @@
+/* FILO: el sonido, con un parlante de mentira que anota lo que se toca. */
+const { test } = require('node:test'), assert = require('node:assert'), path = require('path'), fs = require('fs');
+const RAIZ = path.join(__dirname, '../..'), J = path.join(RAIZ, 'juegos/club/filo');
+const TIRA = JSON.parse(fs.readFileSync(path.join(J, 'audio/efectos.json')));
+const motor = require(path.join(J, 'motor.js')), Robot = require(path.join(J, 'robot.js')), NIVELES = require(path.join(J, 'niveles/indice.js'));
+
+const paquete = require('esbuild').buildSync({ entryPoints: [path.join(__dirname, '../src/filo/sonido.js')], bundle: true, write: false, format: 'cjs' }).outputFiles[0].text;
+const mod = { exports: {} }; new Function('module', 'exports', paquete)(mod, mod.exports);
+
+function parlante() {
+  const tocado = [], par = v => ({ value: v, setTargetAtTime(x) { assert.ok(Number.isFinite(x), 'valor roto en un mando: ' + x); this.value = x; }, cancelScheduledValues() {} });
+  const nodo = o => ({ connect() {}, disconnect() {}, ...o });
+  const A = { currentTime: 0, sampleRate: 8000, state: 'running', destination: nodo(),
+    createGain: () => nodo({ gain: par(1) }), createBiquadFilter: () => nodo({ frequency: par(1), Q: par(1) }), createWaveShaper: () => nodo(), createConvolver: () => nodo(),
+    createStereoPanner: () => nodo({ pan: par(0) }),
+    createBuffer: (c, n, sampleRate) => { const d = Array.from({ length: c }, () => new Float32Array(n)); return { length: n, sampleRate, getChannelData: i => d[i] }; },
+    createBufferSource: () => nodo({ playbackRate: par(1), start() { tocado.push(this); }, stop() { this.parado = true; } }) };
+  return { A, tocado };
+}
+async function arma() {
+  const { A, tocado } = parlante();
+  globalThis.OfflineAudioContext = class { createBuffer(...a) { return A.createBuffer(...a); } decodeAudioData(b, si) { const x = A.createBuffer(1, 8000 * 70, 8000); x.getChannelData(0)[800] = .9; x.archivo = b; si(x); } };
+  globalThis.fetch = async u => ({ ok: true, arrayBuffer: async () => u });
+  const s = mod.exports.crea({ ajustes: {}, url: r => r, contexto: A, azar: () => .5 });
+  await s.listo; s.despierta(); s.nivel({ id: 'techos1' }); await new Promise(r => setTimeout(r, 5)); s.cambia('juega');
+  return { s, A, tocado };
+}
+const quieto = () => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, giro: 0, suelo: true, muro: 0, cajas: [], balas: [], malos: [{ x: 1, y: 0, z: -3, tipo: 'vigia' }] });
+const DATOS = { cae: [8], muro: [1], pie: [1], tajo: [1], corta: [0, 1], devuelve: [0, 1, -2], chispa: [0, 1, -2], dispara: [0], avisa: [0, 'vigia'], bloquea: [0, 0, 1, -2], salta: [0], gatillo: [0], despierta: [0], golpea: [0], despena: [0], abre: [0, 0, 1, -2], desvia: [0, 1, -2], muere: ['bala'], poder: ['estocada'], punto: [0], fin: [9], trepa: [1] };
+
+test('ningún suceso del motor queda mudo', async () => {
+  const { s, tocado } = await arma(), nombres = new Set(s.sucesos());
+  for (const f of ['motor.js', 'motor-movimiento.js', 'motor-combate.js'])
+    for (const m of fs.readFileSync(path.join(J, f), 'utf8').matchAll(/ev\.push\(\[\s*'(\w+)'/g)) assert.ok(nombres.has(m[1]), `«${m[1]}» (${f}) no tiene sonido`);
+  for (const n of nombres) { const antes = tocado.length; s.evento([n, ...(DATOS[n] || [])], quieto()); assert.ok(tocado.length > antes, `«${n}» no tocó nada`); s.evento(['revive'], quieto()); for (const t of tocado) t.onended?.(); }
+});
+
+test('la música son tres capas del mismo largo, en fase, y siguen a la carrera', async () => {
+  const { s, tocado } = await arma();
+  const capas = tocado.filter(t => /nunca-pares/.test(t.buffer.archivo)); assert.equal(capas.length, 3);
+  assert.equal(new Set(capas.map(c => c.loopEnd)).size, 1);
+  const est = quieto(); s.cuadro(est, .016); assert.deepEqual(s.mira().capas, [1, 0, 0]);
+  est.vz = -10.5; for (let i = 0; i < 30; i++) s.cuadro(est, .016); assert.ok(s.mira().capas[1] > .9 && !s.mira().capas[2]);
+  for (let i = 0; i < 3; i++) s.evento(['corta', 0, i], est); s.cuadro(est, .016); assert.ok(s.mira().capas[2] > .9);
+  s.evento(['lento'], est); assert.ok(capas.every(c => c.playbackRate.value === .5)); s.evento(['impulso'], est); assert.ok(capas.every(c => c.playbackRate.value === 1));
+  s.cambia('pausa'); s.cuadro(est, .016); assert.deepEqual(s.mira().capas, [.5, 0, 0]);
+});
+
+test('una carrera completa del robot suena sin valores rotos', async () => {
+  const { s, A } = await arma(), T = NIVELES.find(n => n.ruta), est = motor.crea(T, {}), r = Robot.crea(T);
+  for (let i = 0; i < 120 * 90 && !est.fin; i++) { motor.paso(est, r.lee(est)); A.currentTime += 1 / 120; for (const ev of est.ev) s.evento(ev, est); if (i % 2) s.cuadro(est, 1 / 60, 1); }
+  assert.ok(est.fin, 'el robot no llegó');
+});
+
+test('el sonido de un nivel pesa menos de 3 MB y no falta ningún archivo', () => {
+  const peso = n => fs.statSync(path.join(J, 'audio', n + '.mp3')).size, comun = ['efectos', 'lluvia', 'techo', 'ciudad'].reduce((a, n) => a + peso(n), 0);
+  for (const c of Object.keys(JSON.parse(fs.readFileSync(path.join(J, 'audio/canciones.json'))))) assert.ok(comun + ['base', 'bateria', 'furia'].reduce((a, k) => a + peso(c + '-' + k), 0) < 3 * 1024 * 1024, c);
+  assert.ok(Object.keys(TIRA).length > 50);
+});
