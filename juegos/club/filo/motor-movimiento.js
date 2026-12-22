@@ -20,14 +20,14 @@
     aire: 9.5, acelAire: 34, g: 22, caidaMax: 32,
     salto: 8.4, coyote: 0.11, bufer: 0.13,
     // deslizarse
-    desliz: 15.5, deslizMin: 7, roce: 6, deslizEspera: 0.6, gatea: 5.5,
+    desliz: 15.5, deslizMin: 7, roce: 6, deslizEspera: 0.8, deslizDobla: 9, gatea: 5.5,
     // muros
     muroVel: 12.8, muroMax: 17, muroAcel: 34, muroT: 1.7, muroG: 2.6, muroMin: 4,
     muroSube: 1.2, muroSalto: 8.2, muroLado: 6.8, muroMira: 3.6, muroSepa: 0.25,
-    muroCoyote: 0.16, muroCerca: 0.32,
+    muroCoyote: 0.16, muroCerca: 0.32, muroCanto: 1.2, muroRoza: 14,
     // impulso y tiempo lento
-    dash: 30, dashT: 0.15, dashEspera: 0.7, dashSale: 13.5, dashSalto: 15,
-    lento: 0.22, lentoMax: 0.9, lentoCarga: 0.6, lentoAcel: 2.6,
+    dash: 30, dashT: 0.15, dashEspera: 0.7, dashSuelo: 1.1, dashSale: 13.5, dashSalto: 15,
+    lento: 0.22, lentoTras: 0.1, lentoMax: 0.9, lentoCarga: 0.6, lentoAcel: 2.6,
     // cuerpo
     r: 0.36, alto: 1.75, bajo: 0.8, escalon: 0.46, trepa: 1.35, trepaV: 7.2, roza: 0.22,
     zancada: 2.8,                              // metros entre pisada y pisada
@@ -70,6 +70,31 @@
     for (let i = 0; i < L.length; i++) if (toca(L[i], x, y, z, h)) return false;
     return true;
   }
+  // ---- lo que viene de frente (pórticos sobre el tren)
+  // El tren no se mueve: se mueve lo demás. trazado.moviles = {v, cada, primero,
+  // desde, hasta, tipos: [{en, tipo, caja: [x0, y0, x1, y1], hondo}]}. La serie
+  // se repite cada `cada` metros y parte `primero` metros delante de donde se
+  // nace o revive: así siempre llega igual y se puede aprender.
+  // est.moviles queda como lista de [x0,y0,z0,x1,y1,z1,tipo] para dibujarla.
+  function pasaMoviles(e, dt) {
+    const m = e.trazado && e.trazado.moviles, L = e.moviles; if (!m) return;
+    e.movilT += dt;
+    const base = e.movilZ - m.primero + m.v * e.movilT; let n = 0;
+    for (let i = 0; i < m.tipos.length; i++) {
+      const q = m.tipos[i], b = q.caja;
+      // la más lejana dentro del tramo, y de ahí hacia atrás
+      let z = base - q.en; z -= Math.ceil((z - m.desde) / m.cada) * m.cada; if (z < m.desde) z += m.cada;
+      for (; z < m.hasta; z += m.cada) {
+        // ninguna aparece detrás ni encima al nacer: las que ya habrían pasado no existen
+        if (z > base + 0.01) break;
+        const c = L[n] || (L[n] = [0, 0, 0, 0, 0, 0, '']); n++;
+        c[0] = b[0]; c[1] = b[1]; c[2] = z; c[3] = b[2]; c[4] = b[3]; c[5] = z + q.hondo; c[6] = q.tipo;
+        if (toca(c, e.x, e.y, e.z, e.h)) e.herida = 'portico';
+      }
+    }
+    L.length = n;
+  }
+
   // Solo las cajas que este paso puede tocar.
   function junta(e) {
     const L = e.cerca, C = e.cajas; let n = 0;
@@ -91,11 +116,12 @@
     e.ultEje = 0; e.ultPos = 0; e.ultY = 0; e.ultSalto = false; e.sepa = 0;
     e.coy = 0; e.coyMuro = false; e.buf = 0;
     e.dash = 0; e.dashC = 0; e.dashAire = true; e.dashV = 0; e.dx = e.dy = e.dz = 0;
-    e.lento = 0; e.lentoQ = tope(e); e.impBuf = 0;
+    e.lento = 0; e.lentoQ = tope(e); e.impBuf = 0; e.impT = 0;
     e.zanc = 0; e.pie = 1;                     // avance de la zancada (0–1) y pie que toca
     e.trepa = 0; e.trepY = 0; e.tvx = e.tvz = 0;
-    e.antSalta = e.antImpulso = e.reloj > 0;    // al revivir, lo que ya venía apretado no cuenta
+    e.antSalta = e.antImpulso = e.reloj > 0; e.antDesliza = false;    // al revivir, lo que ya venía apretado no cuenta
     e.giro = e.giro | 0; e.alza = e.alza | 0;
+    e.movilT = 0; e.movilZ = e.z; if (!e.moviles) e.moviles = [];
     if (!e.cerca) e.cerca = [];
     if (!e.ev) e.ev = [];
   }
@@ -123,7 +149,8 @@
       sueltaMuro(e, false);
     }
     if (!e.suelo) e.dashAire = false;
-    e.dash = K.dashT; e.dashV = 0; e.dashC = K.dashEspera; e.impBuf = 0;
+    // En el suelo tarda más en volver: encadenarlo no puede ganarle a jugar bien.
+    e.dash = K.dashT; e.dashV = 0; e.dashC = e.suelo ? K.dashSuelo : K.dashEspera; e.impBuf = 0;
     e.dx = fx; e.dy = fy; e.dz = fz; e.lento = 0; e.trepa = 0;
     e.ev.push(['impulso']);
   }
@@ -136,10 +163,12 @@
     e.antImpulso = imp;
     if (e.impBuf > 0) e.impBuf -= DT;
     if (baja) e.impBuf = K.bufer;
+    e.impT = imp ? e.impT + DT : 0;
     const puede = e.dashC <= 0 && (e.suelo || e.dashAire);
     if (e.impBuf > 0 && puede && !e.lento) {
+      // En el aire un toque es impulso y mantener es apuntar en tiempo lento.
       if (e.suelo || !imp || e.lentoQ < 0.12) lanza(e, en);
-      else { e.lento = 1; e.impBuf = 0; e.ev.push(['lento']); }
+      else if (e.impT >= K.lentoTras) { e.lento = 1; e.impBuf = 0; e.ev.push(['lento']); }
     }
     if (e.lento) {
       e.lentoQ -= DT;
@@ -188,7 +217,7 @@
     e.nx = m.nx; e.nz = m.nz; e.ultPos = m.pos;
     e.muroD = va > 0 ? 1 : -1;
     e.muroV = min(K.muroMax, max(abs(va), largo(e.vx, e.vz)));
-    e.muroT = K.muroT; e.desl = false; e.dashAire = true;
+    e.muroT = K.muroT; e.desl = false; e.dashAire = true; e.dashC = 0;
     e.vy = mismo ? min(e.vy * 0.35, 0) : min(3.2, max(e.vy * 0.35, K.muroSube));
     // −1: muro a la izquierda de la mirada; 1: a la derecha
     const s = seno(e.giro), c = coseno(e.giro);
@@ -205,7 +234,7 @@
     if (!libre(e, e.x + (ex ? s * 0.5 : 0), b[4] + 0.02, e.z + (ex ? 0 : s * 0.5), K.bajo)) return;
     if (!libre(e, e.x, b[4] + 0.02, e.z, K.bajo)) return;
     const q = max(v, 6) / v;
-    e.trepa = 0.4; e.trepY = b[4]; e.tvx = vx * q; e.tvz = vz * q; e.dash = 0;
+    e.trepa = 0.4; e.trepY = b[4]; e.vx = e.tvx = vx * q; e.vz = e.tvz = vz * q; e.dash = 0;
     e.ev.push(['trepa', sube]);
   }
   function eje(e, ex, d, wx, wz) {
@@ -224,6 +253,15 @@
         const q = a < c ? lo - K.r - EPS : hi + K.r + EPS;
         if (libre(e, ex ? e.x : q, e.y, ex ? q : e.z, e.h)) { if (ex) e.z = q; else e.x = q; continue; }
       }
+      // canto de un muro para correr: en el aire te corre al costado y sigues
+      // con tu velocidad, así chocar de frente con él termina en engancharse
+      if (b[6] && b[6].muro && !e.suelo && min(a, c) < K.muroCanto + 2 * K.r && abs(ex ? e.vx : e.vz) > abs(ex ? e.vz : e.vx)) {
+        const q = min(min(a, c) + EPS, K.muroRoza * e.dtp) * (a < c ? -1 : 1), x0 = e.x, z0 = e.z;
+        if (ex) { e.x = s > 0 ? b[0] - K.r - EPS : b[3] + K.r + EPS; e.z += q; }
+        else { e.z = s > 0 ? b[2] - K.r - EPS : b[5] + K.r + EPS; e.x += q; }
+        if (libre(e, e.x, e.y, e.z, e.h)) { bien = false; continue; }
+        e.x = x0; e.z = z0;
+      }
       const vx = e.vx, vz = e.vz;
       if (ex) { e.x = s > 0 ? b[0] - K.r - EPS : b[3] + K.r + EPS; e.vx = 0; }
       else { e.z = s > 0 ? b[2] - K.r - EPS : b[5] + K.r + EPS; e.vz = 0; }
@@ -235,7 +273,7 @@
   function desplaza(e, dt, wx, wz) {
     let dx = e.vx * dt, dy = e.vy * dt, dz = e.vz * dt, suelo = false;
     const m = max(abs(dx), abs(dy), abs(dz)), n = max(1, Math.ceil(m / 0.2)), L = e.cerca;
-    dx /= n; dy /= n; dz /= n; e.piso = null;
+    dx /= n; dy /= n; dz /= n; e.piso = null; e.dtp = dt / n;
     for (let i = 0; i < n; i++) {
       if (!eje(e, true, dx, wx, wz)) dx = 0;
       if (!eje(e, false, dz, wx, wz)) dz = 0;
@@ -272,6 +310,8 @@
     if (e.dash <= 0) e.dashV = 0;
     e.dashC -= dt; e.buf -= dt; e.coy -= dt; e.sepa -= dt; e.deslC -= dt;
     const salta = !!en.salta; if (salta && !e.antSalta) e.buf = K.bufer * perdon; e.antSalta = salta;
+    // Agacharse suelta el muro, pero llegar a él ya agachada no impide pegarse.
+    const agacha = !!en.desliza && !e.antDesliza; e.antDesliza = !!en.desliza;
 
     // --- velocidad
     if (e.trepa > 0) {
@@ -290,10 +330,10 @@
     } else if (e.muro) {
       e.muroT -= dt;
       const m = buscaMuro(e, true), tx = e.nx ? 0 : 1, tz = e.nx ? 1 : 0;
-      const quiere = largo(ax, az) > 0.1 && (wx * tx + wz * tz) * e.muroD > -0.5 && !(en.desliza && !e.suelo);
+      const quiere = largo(ax, az) > 0.1 && (wx * tx + wz * tz) * e.muroD > -0.5 && !agacha;
       if (!m || e.muroT <= 0 || !quiere) {
         sueltaMuro(e, false); e.coy = K.muroCoyote * perdon; e.coyMuro = true;
-        if (en.desliza) e.vy = min(e.vy, -1);
+        if (agacha) { e.vy = min(e.vy, -1); e.sepa = K.muroSepa; }
       } else {
         e.muroV += e.muroV < K.muroVel ? min(K.muroAcel * dt, K.muroVel - e.muroV) : -min(4 * dt, e.muroV - K.muroVel);
         e.vx = tx * e.muroD * e.muroV - e.nx * 1.5; e.vz = tz * e.muroD * e.muroV - e.nz * 1.5;
@@ -303,17 +343,20 @@
       const v = largo(e.vx, e.vz);
       if (en.desliza && !e.desl && v > K.deslizMin + 0.5) {
         const q = e.deslC <= 0 ? max(K.desliz, v) / v : 1;   // el empujón no se repite apretando mil veces
-        e.vx *= q; e.vz *= q; e.desl = true; e.deslC = K.deslizEspera; ev.push(['desliza']);
+        e.vx *= q; e.vz *= q; e.desl = true; ev.push(['desliza']);
       }
       if (e.desl) {
         const cabe = libre(e, e.x, e.y + 0.01, e.z, K.alto);
         if (v < K.deslizMin && !cabe) {        // bajo un ducto y sin vuelo: gatea, no se queda pegado
           acerca(e, wx * K.gatea, wz * K.gatea, K.acel * dt);
         } else {
-          const v1 = largo(e.vx, e.vz), q = max(0, v1 - K.roce * dt) / (v1 || 1);
-          e.vx = e.vx * q + wx * 7 * dt; e.vz = e.vz * q + wz * 7 * dt;
-          const v2 = largo(e.vx, e.vz); if (v2 > v1 && v2 > K.corre) { e.vx *= v1 / v2; e.vz *= v1 / v2; }
-          if ((!en.desliza || v2 < K.deslizMin) && cabe) e.desl = false;
+          // Las teclas doblan pero no empujan: el vuelo siempre se gasta.
+          const v1 = largo(e.vx, e.vz) || 1, v2 = max(0, v1 - K.roce * dt);
+          const ux = e.vx / v1, uz = e.vz / v1, d = min(0, wx * ux + wz * uz), k = K.deslizDobla * dt;
+          const lx = wx - (wx * ux + wz * uz) * ux, lz = wz - (wx * ux + wz * uz) * uz;
+          e.vx += (lx + d * ux) * k; e.vz += (lz + d * uz) * k;
+          const v3 = largo(e.vx, e.vz) || 1, q = min(v2, v3) / v3; e.vx *= q; e.vz *= q;
+          if ((!en.desliza || v2 < K.deslizMin) && cabe) { e.desl = false; e.deslC = K.deslizEspera; }
         }
       } else {
         // La velocidad ganada con un impulso, un muro o al deslizarse se gasta
@@ -342,7 +385,7 @@
         ev.push(['saltoMuro']);
       } else if (e.suelo || (e.coy > 0 && e.dash <= 0)) {
         if (e.dash > 0) { e.vx = e.dx * K.dashSalto; e.vz = e.dz * K.dashSalto; e.dash = 0; }
-        e.vy = K.salto; e.suelo = false; e.buf = e.coy = 0; e.desl = false;
+        e.vy = K.salto; e.suelo = false; e.buf = e.coy = 0; if (e.desl) { e.desl = false; e.deslC = K.deslizEspera; }
         ev.push(['salto']);
       }
     }
@@ -355,6 +398,7 @@
     const antes = e.suelo, vy0 = e.vy;
     e.suelo = desplaza(e, dt, wx, wz);
     if (e.suelo && e.trepa > 0 && e.y < e.trepY) e.suelo = false;
+    if (e.trepa > 0) { e.vx = e.tvx; e.vz = e.tvz; }     // trepar no corta la carrera
     if (e.suelo) {
       if (!antes) ev.push(['cae', max(0, -vy0)]);
       if (e.vy < 0) e.vy = 0;
@@ -364,10 +408,10 @@
       }
     } else {
       if (antes && e.vy <= 0 && e.dash <= 0) { e.coy = K.coyote * perdon; e.coyMuro = false; }
-      if (e.desl && !antes) e.desl = false;
-      if (!e.muro && e.dash <= 0 && e.sepa <= 0 && e.trepa <= 0 && !en.desliza && largo(ax, az) > 0.1) pegaMuro(e, en, wx, wz);
+      if (e.desl && !antes) { e.desl = false; e.deslC = K.deslizEspera; }
+      if (!e.muro && e.dash <= 0 && e.sepa <= 0 && e.trepa <= 0 && largo(ax, az) > 0.1) pegaMuro(e, en, wx, wz);
     }
-    pisa(e, dt);
+    pisa(e, dt); pasaMoviles(e, dt);
   }
   // Pisadas: mandan el sonido y el balanceo de la cámara, siempre a la par.
   function pisa(e, dt) {

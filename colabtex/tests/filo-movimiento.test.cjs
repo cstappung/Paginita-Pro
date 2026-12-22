@@ -40,7 +40,7 @@ test('deslizarse da velocidad, pasa bajo un ducto y no se repite apretando mil v
 });
 test('sin vuelo bajo un ducto se gatea: nadie queda pegado', () => {
   const T = pista([[-6, 1.15, -30, 6, 4.5, -7], [-6, -1, -60, 6, 0, -20]]), e = M.crea(T);
-  corre(e, 1200, (i, q) => ({ az: -1, desliza: q.z < -5 && q.z > -12 })); assert.ok(e.z < -31, 'z ' + e.z);
+  corre(e, 700, (i, q) => ({ az: -1, desliza: q.z < -5 && q.z > -12 })); assert.ok(e.z < -31, 'z ' + e.z);
 });
 test('corre por un muro marcado, a los dos lados, y salta de él', () => {
   for (const s of [-1, 1]) {
@@ -80,13 +80,36 @@ test('el impulso avanza 4,5 m, espera su turno y en el aire se gasta', () => {
   const a = M.crea(pista([], { inicio: { x: 0, y: 60, z: 0, giro: 0 } }));
   const n = corre(a, 200, i => ({ az: -1, impulso: i % 20 > 16 })).filter(q => q[0] === 'impulso').length; assert.strictEqual(n, 1);
 });
+test('mantener C se gasta: no gana a correr, y saltar deslizándose tampoco se regala', () => {
+  const largo = pista([[-6, -1, -900, 6, 0, -20]]);
+  const mide = f => { const e = M.crea(largo); let s = 0; corre(e, 1200, (i, q) => { if (i > 240) s += v(q); return { az: -1, ...f(i, q) }; }); return s / 959; };
+  assert.ok(mide(() => ({ desliza: true })) < 7);
+  assert.ok(mide(i => ({ desliza: i % 78 < 40 })) < K.corre + 0.5);
+  assert.ok(mide((i, q) => ({ impulso: q.dashC <= 0 && i % 2 === 0 })) < 14);
+  // el primer deslizamiento baja de 15,5 a 7 en 1,4 s
+  const e = M.crea(largo); corre(e, 60, () => ADEL); corre(e, 160, () => ({ az: -1, desliza: true })); assert.ok(e.desl && v(e) < 8.2 && v(e) > 6.9, 'v ' + v(e));
+});
+test('un toque de impulso en el aire sale al soltar y no frena el tiempo', () => {
+  for (const n of [4, 9]) {
+    const e = M.crea(pista([], { inicio: { x: 0, y: 60, z: 0, giro: 0 } }));
+    const ev = corre(e, 60, i => ({ az: -1, impulso: i >= 30 && i < 30 + n }));
+    assert.ok(!hubo(ev, 'lento')); assert.ok(ev.find(q => q[0] === 'impulso')[1] <= 30 + n);
+  }
+});
+test('chocar con el canto de un muro para correr te corre al costado y engancha', () => {
+  for (const x of [-0.8, -0.2, 0.2]) {
+    const e = M.crea(pista([[-3, -3, -45, 0, 9, -21.5, { muro: true }]], { inicio: { x, y: 0, z: 0, giro: 0 } })); let min = 99;
+    const ev = corre(e, 260, (i, q) => { if (q.z < -5) min = Math.min(min, v(q)); return { az: -1, salta: q.z < -19.4 }; });
+    assert.ok(hubo(ev, 'muro'), 'x ' + x); assert.ok(min > 8, 'no frena: ' + min);
+  }
+});
 test('mantener el impulso en el aire frena el tiempo; al soltar, sale', () => {
   const T = pista([], { inicio: { x: 0, y: 60, z: 0, giro: 0 } }), e = M.crea(T);
   let ev = corre(e, 60, i => ({ az: -1, impulso: i > 5 })); assert.ok(hubo(ev, 'lento') && e.lento); const y = e.y;
   corre(e, 20, () => ({ impulso: true })); assert.ok(y - e.y < 0.25, 'cae lento');
   ev = corre(e, 3, () => ({})); assert.ok(hubo(ev, 'impulso') && !e.lento);
   const max = M.crea(T); ev = corre(max, 200, i => ({ az: -1, impulso: i > 5 })); assert.ok(hubo(ev, 'impulso'), 'se suelta solo');
-  assert.ok(ev.find(q => q[0] === 'impulso')[1] <= K.lentoMax * 120 + 9);
+  assert.ok(ev.find(q => q[0] === 'impulso')[1] <= (K.lentoMax + K.lentoTras) * 120 + 9);
 });
 test('la Estocada del combate usa su propia velocidad y no la deja puesta', () => {
   const e = M.crea(pista([])); corre(e, 2, () => ADEL); Object.assign(e, { dash: 0.1, dashV: 60, dx: 0, dy: 0, dz: -1 });

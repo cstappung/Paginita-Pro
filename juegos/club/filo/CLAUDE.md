@@ -65,10 +65,21 @@ Open `http://localhost:8123/juegos/club/filo/index.html?nivel=<id>&c=baja|media|
   revival), `escala, mueve`. Leaves `vx,vy,vz,h,suelo,desl,muro(−1/0/1),nx,nz,
   dash,dashC,lento,lentoQ,dx,dy,dz`.
 - `motor-combate.js`: `inicia(est, trazado)` (new race), `combate`,
-  `guarda(est)` (checkpoint: the fallen stay fallen), `revive(est)`. Leaves
-  `malos[] {tipo,x,y,z,giro,vivo,ve,ap(0–1),estado}`, `balas[] {x,y,z,vx,vy,vz,
-  mia}`, `tajoN`, `poder (0–1)`.
-
+  `guarda(est)` (checkpoint: the fallen stay fallen), `revive(est)`; numbers in
+  `C`. Leaves `malos[] {tipo,x,y,z,giro,fx,fz,vivo,ve,ap (0–1, how close the
+  attack is),estado,t}`, `balas[] {x,y,z,vx,vy,vz,mia}`, `tajoN`, `poder (0–1)`,
+  `culpable` (index of who hit you), `tiro` (where that bullet came from).
+  - `vigia` shoots, rifle butt up close; `escudo` blocks the front (slide, side,
+    above; a returned bullet opens it 0.8 s); `mastin` chases on its own
+    platform, crouches, leaps. At most two attack at once, never within 0.25 s
+    of each other nor in the first 0.8 s after birth.
+  - **Mashing must not win**: the blade cuts for 0.10 s; a bullet returns only
+    if the click was ≤ 0.12 s before, is just deflected up to 0.20 s, and a
+    slash that hits nothing closes returning for 0.25 s. A test checks it.
+  - Its other events: `despierta(i), gatillo(i)` (0.25 s before the shot),
+    `golpea(i), desvia(x,y,z), abre(i,x,y,z), despena(i)`. `avisa` types:
+    `vigia, culatazo, escudo, mastin`. `corta(i, n)`: n is `tajoN`, −1 a
+    returned bullet, −2 the Estocada.
 ## Level (`J/niveles/<id>.trazado.js`, CommonJS, line in `indice.js`)
 
 `{id, nombre, cajas:[[x0,y0,z0,x1,y1,z1,{muro,papel}?]], malos:[{tipo,x,y,z,
@@ -131,6 +142,12 @@ one. A box may carry `sube: v` (fan that throws you up). **Ciudad dresses it wit
   building could be climbed against its own side. Two facing walls do climb.
 - Speed above 10.5 m/s (slide, dash, wall) decays at 7 m/s² while running
   forward: chaining moves is the reward, do not clamp it.
+- Sliding always spends itself (15.5 to 7 m/s in 1.4 s): keys turn, never
+  push, and the boost returns 0.8 s after the slide ends. A ground dash waits
+  1.1 s; walls and cuts give it back. Else holding a key beat playing well.
+- In the air, slow time starts after 0.1 s of holding dash; a tap is a dash.
+- Hitting the end of a `muro` box in the air slides you to its face (overlap
+  up to 1.2 m) keeping speed: it used to stop runs dead.
 - «Nobody gets stuck»: ledges up to 1.35 m are vaulted keeping speed, corners
   are nudged, and with no speed under a duct you crawl. Tests cover each.
 - One air dash per flight; ground, a wall or `mov.recarga(est)` give it back.

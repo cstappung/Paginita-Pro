@@ -66,8 +66,9 @@ export function crea(ctx) {
         viva.giro * G,
         incl + vaiven * 0.0035 * pisa * calma + cae * 0.42);
 
-      const rap = Math.min(1, Math.max(0, v - 8) / 12);
-      const meta = 74 + (rap * 9 + (e.dash > 0 ? 9 : 0) - (e.lento ? 7 : 0)) * calma;
+      // Correr ya abre la vista (80°) y lo que pase de ahí se nota (88° a 15 m/s).
+      const rap = Math.min(1, Math.max(0, v - 7) / 8);
+      const meta = 74 + (rap * 14 + (e.dash > 0 ? 9 : 0) - (e.lento ? 7 : 0)) * calma;
       fov = corta ? meta : fov + (meta - fov) * q(e.dash > 0 ? 22 : 7); corta = false;
       const F = ajustaFov(fov);
       if (Math.abs(F - cam.fov) > 0.01) { cam.fov = F; cam.updateProjectionMatrix(); }
