@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<script src="i18n.js?v=202612220304"></script>
+<script src="i18n.js?v=202612220308"></script>
 <script src="juegos/audio/mando.js?v=mando-2"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Juegos — Paginita Pro</title>
@@ -5830,7 +5830,12 @@ html[data-tema=oscuro] .jg-aj-punto-t{border-color:#ffffff66}
   .jg-ban-jugar-ico{position:absolute;left:6px;top:6px;width:38px;height:38px}
   .jg-ban-jugar>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
   .jg-ban-cuerpo .jg-nov-pie .btn2{width:50px;height:50px}
-  .jg-ban-pie{left:16px;bottom:14px}
+  .jg-ban-pie{left:16px;right:16px;bottom:14px}
+  /* Con 20 novedades los puntos no caben a tamaño normal y cortaban la pausa. */
+  .jg-ban-puntos{min-width:0;gap:4px}
+  .jg-ban-puntos button{flex:0 1 8px;min-width:0;height:8px}
+  .jg-ban-puntos button.on{flex-basis:26px}
+  .jg-ban-pausa{flex:none}
   .jg-ban-flecha{top:62px;width:34px;height:34px;margin-top:-17px;font-size:19px}
   .jg-ban-flecha.ant{left:8px}.jg-ban-flecha.sig{right:8px}
 }
@@ -9544,6 +9549,6 @@ html[data-tema=oscuro] .hw-tela{background-image:var(--hw-tela-b);opacity:.28}
     <div id="pantalla"></div>
   </main>
 </div>
-<script src="juegos-app.js?v=202612220304"></script>
+<script src="juegos-app.js?v=202612220308"></script>
 </body>
 </html>
