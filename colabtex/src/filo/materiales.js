@@ -47,12 +47,12 @@ void main(){
  vec4 ca=texture(tCalco,vU);if(ca.a<.03)discard;vec3 c=ca.rgb*ca.rgb;c*=vTi;vec4 r=vec4(.5,.5,.62,.6);float metal=0.;
 #else
  vec3 q=vec3(vU,float(vC));vec3 c=texture(tPiel,q).rgb;c*=c;vec4 r=texture(tRel,q);float metal=uMetal[vC];
- float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),sat=(mx-mn)/max(mx,.001);c*=mix(vTi*vTi,vec3(1.),smoothstep(.45,.75,sat));
+ float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),sat=(mx-mn)/max(mx,.001);vec3 ti=vTi*vTi;ti=mix(ti,vec3(dot(ti,vec3(.3,.6,.1))),.22);c*=mix(ti,vec3(1.),smoothstep(.45,.75,sat));
 #endif
  float arriba=smoothstep(.55,.9,Ng.y),pie=step(abs(Ng.y),.5);
  vec2 mu=mix(vW.xz,vec2(dot(vW,vec3(-Ng.z,0.,Ng.x)),vW.y),pie);
  vec4 m1=texture(tRuido,mu*.061),m2=texture(tRuido,mu*vec2(.17,.11)+.37);
- c*=mix(.62,1.18,m1.r)*mix(1.,mix(.60,1.1,m2.g),pie*.8);
+ c*=mix(.78,1.14,m1.r)*mix(1.,mix(.74,1.06,m2.g),pie*.7);
  vec2 nx=(r.xy*2.-1.)*1.15;float ru=r.z;
  // --- agua: charcos donde el piso es bajo, película en lo demás, hilos que corren por los muros
  float ch=arriba*smoothstep(.50,.64,texture(tRuido,vW.xz*.043+.13).b*.86+(.62-r.w)*.55+m2.b*.12);
@@ -77,9 +77,10 @@ void main(){
  if(dl>.08){float g=ggx(N,V,dn,max(ru,.16));esp+=min(L*dl*3.1416/max(dot(Ng,dn),.18)*g*(F0+(1.-F0)*pow(1.-nv,5.)),vec3(6.));}
  vec3 R=reflect(-V,N);R.y=mix(R.y,abs(R.y),arriba);
  vec3 am=textureLod(tCubo,vec3(-R.x,R.yz),ru*6.).rgb*clamp(.22+lu*2.4,0.,1.);
+ if(uCal==0&&arriba>.5)am=textureLod(tCubo,vec3(-R.x,R.yz),max(ru*6.,3.2)).rgb*clamp(lu*2.,0.,.9);
  if(uRef>.001&&arriba>.5&&abs(vW.y-uPlano)<.04){vec2 su=gl_FragCoord.xy/uRes;vec2 dz=(viewMatrix*vec4(N-Ng,0.)).xy;su.y=1.-su.y;vec3 es=textureLod(tRef,su+vec2(dz.x,-dz.y)*.16,ru*7.).rgb;am=mix(am,es,uRef);}
  else if(uCal==0&&arriba>.5){ // sin espejo: se busca a mano qué letrero cercano cae en el reflejo
-  for(int i=0;i<5;i++){vec3 n=cross(uLu[i],uLv[i]);float den=dot(R,n);float t=dot(uLc[i]-vW,n)/(abs(den)<.001?.001:den);if(t<.1||t>40.)continue;vec3 h=vW+R*t-uLc[i];vec2 e=vec2(dot(h,uLu[i])/dot(uLu[i],uLu[i]),dot(h,uLv[i])/dot(uLv[i],uLv[i]));float s=.03+ru*1.1*t/max(length(uLu[i]),.6);vec2 b=smoothstep(vec2(1.+s),vec2(1.-s*.5),abs(e));if(b.x*b.y<=0.)continue;vec2 cu=clamp(e*.5+.5,.01,.99);if(den>0.)cu.x=1.-cu.x;vec3 k=textureLod(tLetrero,mix(uLe[i].xy,uLe[i].zw,cu),2.+ru*6.).rgb;am=mix(am,k*k*uLk[i]*2.4,b.x*b.y);}}
+  for(int i=0;i<5;i++){vec3 n=cross(uLu[i],uLv[i]);float den=dot(R,n);float t=dot(uLc[i]-vW,n)/(abs(den)<.001?.001:den);if(t<.1||t>40.)continue;vec3 h=vW+R*t-uLc[i];vec2 e=vec2(dot(h,uLu[i])/dot(uLu[i],uLu[i]),dot(h,uLv[i])/dot(uLv[i],uLv[i]));float s=.03+ru*1.1*t/max(length(uLu[i]),.6);vec2 b=smoothstep(vec2(1.+s),vec2(1.-s*.5),abs(e));if(b.x*b.y<=0.)continue;vec2 cu=clamp(e*.5+.5,.01,.99);if(den>0.)cu.x=1.-cu.x;vec3 k=textureLod(tLetrero,mix(uLe[i].xy,uLe[i].zw,cu),2.+ru*6.).rgb;am=mix(am,k*k*uLk[i]*4.,b.x*b.y);}}
  esp+=am*Fe*mix(1.,1.7,ch);
  for(int i=0;i<2;i++){vec3 l=uDesP[i].xyz-vW;float d=length(l);if(d<uDesP[i].w){l/=d;float k=1.-d/uDesP[i].w;k*=k/(1.+d*d*.35);float nl=max(dot(N,l),0.);dif+=uDesC[i]*k*nl;esp+=uDesC[i]*k*ggx(N,V,l,max(ru,.12))*(F0+.05);}}
  vec3 o=c*dif+esp;
@@ -105,6 +106,8 @@ void main(){
  float s=azar(floor(vW.xz*1.3)+floor(vW.y*1.7)*7.),b=ti.y;vec2 pc=l+r.xy/r.z*.03;
  if(b>.55&&b<.82){float an=.10+.30*ti.z,bo=min(pc.x,1.-pc.x);vec3 te=mix(vec3(.60,.26,.12),mix(vec3(.55,.50,.42),vec3(.12,.20,.38),step(.66,ti.z)),step(.33,ti.z));float pl=.62+.38*sin(pc.x*92.+sin(pc.y*5.+s*9.)*1.2);if(bo<an)im=te*pl*(.20+.30*pc.y)*smoothstep(0.,.03,an-bo+.012);}
  else if(b>=.82){float al=.25+.6*ti.z;if(pc.y>1.-al){float y=fract(pc.y*17.);im=mix(im*.12,vec3(.50,.44,.36)*(.35+.65*y)*.42,smoothstep(.0,.12,y));}}
+ // alguien que se mueve detrás de la cortina
+ if(ti.x>.4&&azar(floor(vW.zx*1.1)+floor(vW.y*1.7)*3.)>.62){float cu=sin(uT*.23+s*40.)*.55;vec2 w=(l+r.xy/r.z*.22-vec2(.5+cu*.5,0.))*vec2(1.5,1.35);w.x+=.012*sin(uT*2.2+s*9.);float g=min(length((w-vec2(0.,.80))*vec2(1.,.82))-.085,max(length((w-vec2(0.,.36))*vec2(1.25,.55))-.215,-w.y-.2));im*=mix(.13,1.,smoothstep(-.01,.035,g));}
  float tele=step(.93,s)*(.55+.45*sin(uT*7.+sin(uT*2.3)*5.));im=mix(im,im*vec3(.45,.8,1.6)*(.5+tele),step(.93,s));
  im*=ti.x;
  // vidrio: gotas que bajan y el reflejo de la calle
@@ -119,7 +122,8 @@ in vec3 vW,vN,vTn;in vec2 vU,vL;in vec3 vTi;flat in int vC;out vec4 sale;
 uniform sampler2D tLetrero;uniform float uT;
 ${NIEBLA}
 void main(){
- vec3 ti=vTi*(127./40.);vec2 w=vU;float pant=step(.6867,w.y);vec2 gg=w*vec2(560.,700.);float lej=clamp(1.-max(fwidth(gg.x),fwidth(gg.y))*1.7,0.,1.)*pant;
+ vec3 ti=vTi*(127./40.);vec2 w=vU;
+ if(vC>0){float a=dot(vW,normalize(vTn))*(vC==1?1.:-1.)-uT*5.,b=abs(w.y-.5)*2.,g=a*1.15+b*.32,an=max(fwidth(g),.02);float s=fract(g),o=smoothstep(.0,an,s)*smoothstep(.42+an,.42,s)*(.25+.75*smoothstep(.35,.0,abs(fract((a-uT*4.)*.11)-.5)));sale=vec4(niebla(ti*(.05+o*2.6),vW),1.);return;}float pant=step(.6867,w.y);vec2 gg=w*vec2(560.,700.);float lej=clamp(1.-max(fwidth(gg.x),fwidth(gg.y))*1.7,0.,1.)*pant;
  float salto=step(.987,azar(vec2(floor(uT*9.),4.)));w.x+=pant*salto*(azar(vec2(floor(w.y*110.),floor(uT*9.)))-.5)*.012;
  vec3 im=texture(tLetrero,mix(w,(floor(gg)+.5)/vec2(560.,700.),lej*.6)).rgb;im*=im;vec2 q=fract(gg)-.5;float pun=smoothstep(.62,.28,length(q));
  float bar=1.+.35*pant*smoothstep(.05,.0,abs(fract(w.y*6.-uT*.23)-.5));im*=mix(1.,pun*1.65+.05,lej)*bar;

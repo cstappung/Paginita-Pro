@@ -14,7 +14,7 @@ COL = {'M': (1, .10, .42), 'C': (.08, .72, 1), 'A': (1, .52, .14), 'V': (.12, 1,
 DOMINA = 'MRCALMCA'                    # color de cada sector, en orden
 LARGO = 78                             # metros de ruta por sector
 # letreros de giro: (caja que lo lleva: un punto de su cara, cara, sentido)
-FLECHAS = {'techos1': [((4.2, 1.6, -124.1), 'Z', 1), ((56.5, 5.4, -266.1), 'Z', -1)]}
+FLECHAS = {"techos1": [((4.2, 1.6, -154.1), "Z", 1), ((56.5, 5.4, -296.1), "Z", -1)]}
 CARAS = {'x': (-1, 0, 0), 'X': (1, 0, 0), 'z': (0, 0, -1), 'Z': (0, 0, 1)}
 
 def viste(T):
@@ -264,6 +264,10 @@ def viste(T):
             t = .5; x, z = a[0]+(q[0]-a[0])*t, a[2]+(q[2]-a[2])*t
             if b[0]+1 < x < b[3]-1 and b[2]+1 < z < b[5]-1 and abs(b[4]-a[1]-(q[1]-a[1])*t) < .4 and cabeen(x-b[0]-.8, b[5]-z-.8, 1.6, 1.6): M.calco(W, x-b[0]-.8, b[5]-z-.42, 1.6, .85, CAL['flecha'], giro=math.atan2(-(q[2]-a[2]), q[0]-a[0]))
     # ---- 2. edificios, muros para correr y cosas
+    def guia_(M, P, l, y0, y1):
+        """seña de «por aquí se corre»: dos tubos iguales y flechas que avanzan. Se reconoce por la forma, no solo por el color"""
+        for yy in (y0, y1): neon(M, P.p(.25, yy, .05), P.p(l-.25, yy, .05), 'C', .7, P.n)
+        av = nearest(seg, *(P.p(l/2, 0)[i] for i in (0, 2)))[2]; M.letra(P, .3, y1-.36, l-.6, .28, (0, 0, 1, 1), .03, COL['C'], 1 if sum(av[i]*P.u[i] for i in range(3)) > 0 else 2)
     for c in C:
         b, p = c['b'], c['p']; x, _, z = c['c']; w, h, d = c['t']; y = b[1]; s = sector(x, z); M = MS[s]
         if p == 'piso': continue
@@ -289,10 +293,9 @@ def viste(T):
                     for i in range(int(L_/2.6)+1): e = P.p(.25+min(L_, i*2.6), y0, .058); M.caja(e[0], e[1], e[2], .014 if ej else .035, H_, .035 if ej else .014, 'acero', 'xXzZ', .4)
                     cc = {'A': 'M', 'B': 'C', 'C': 'L'}[q]; m = max(1, round(L_/5))
                     for i in range(m): M.luz(P.p(.25+L_*(i+.5)/m, y0+H_/2, .14), L_/m, H_*.95, P.n, 7.2*L_/m*.95, COL[cc])
-                    if h-y0-H_ > 1.2: neon(M, P.p(.3, y0+H_+.5, .05), P.p(l-.3, y0+H_+.5, .05), 'M' if cc != 'M' else 'C', .5, P.n)
+                    guia_(M, P, l, y0-.22 if y0 > .4 else y0+.02, min(h-.12, y0+H_+.52))
                 else:
-                    y0, y1 = max(.3, ya-.35), min(h-.3, ya+2.9); c1 = DOMINA[s % len(DOMINA)]; c1 = 'M' if c1 in 'AL' else c1
-                    for yy, cc in ((y0, 'C'), (y1, c1 if c1 != 'C' else 'M')): neon(M, P.p(.25, yy, .05), P.p(l-.25, yy, .05), cc, .8, P.n)
+                    y0, y1 = max(.3, ya-.35), min(h-.3, ya+2.9); guia_(M, P, l, y0, y1)
                     av = nearest(seg, x, z)[2]; sg = 1 if sum(av[i]*P.u[i] for i in range(3)) > 0 else -1; f = LET['flecha']; cel = f if sg > 0 else [f[2], f[1], f[0], f[3]]
                     for i in range(int(l/6.5)): M.letra(P, 1.5+i*6.5, (y0+y1)/2-.4, 1.76, .8, cel, .02)
                     for i in range(max(1, int(l/6.5))): M.luz(P.p(min(l-1, 2.4+i*6.5), (y0+y1)/2, .1), 1.7, .6, P.n, 5, COL['A'])
@@ -376,12 +379,91 @@ def viste(T):
         A = [ (p[0]+v[2]*g*R.uniform(5, 6.5)+v[0]*R.uniform(-3, 3), p[1]+R.uniform(5.2, 8.5), p[2]-v[0]*g*R.uniform(5, 6.5)+v[2]*R.uniform(-3, 3)) for g in (1, -1)]
         for j in range(R.randint(1, 3)): M.cable(tuple(A[0][i]+j*.12 for i in range(3)), tuple(A[1][i]-j*.1 for i in range(3)), R.uniform(.4, 1.2), R.choice((.012, .018, .026)))
         m += R.uniform(4, 8)
+    # ---- 3b. lo que pasa rozando: cada 5 o 6 m algo cruza por encima de los ojos (azar propio: no mueve el resto)
+    Z_ = random.Random(T['id']+'cerca'); ropa, chorros, palomas = [], [], []
+    TELAS = [(.82, .80, .74), (.60, .13, .11), (.14, .28, .50), (.74, .56, .20), (.16, .38, .30), (.70, .36, .44), (.09, .09, .11)]
+    def alto_piso(x, y, z): return max((c['b'][4] for c in C if c['b'][0] < x < c['b'][3] and c['b'][2] < z < c['b'][5] and y-1.5 < c['b'][4] < y+.7), default=None)
+    def ancla(p, n, up):
+        """dónde amarrar hacia el lado n: un muro que no se corre, o un poste al borde de la azotea"""
+        borde = None; g = .4
+        while g < 8.5:
+            x, z = p[0]+n[0]*g, p[2]+n[2]*g; o = next((c for c in C if c['b'][0] <= x <= c['b'][3] and c['b'][2] <= z <= c['b'][5] and c['b'][1] < p[1]+up < c['b'][4]), None)
+            if o: return None if o['m'].get('muro') or o['p'] == 'pantalla' or g < 1.4 else (x, p[1]+up, z, None)
+            f = alto_piso(x, p[1], z)
+            if f is not None: borde = (x, p[1]+up, z, f, g)
+            g += .1
+        return borde[:4] if borde and borde[4] > 1.7 else None
+    m = 9.; k = 0
+    while m < L-6:
+        a, q, s0, l = next(t for t in seg if t[2]+t[3] >= m); t = (m-s0)/max(l, .01); p = [a[i]+(q[i]-a[i])*t for i in range(3)]; v = uni((q[0]-a[0], 0, q[2]-a[2])); M = MS[sector(p[0], p[2])]; m += Z_.uniform(4.6, 6.4)
+        if any(math.hypot(p[0]-f[0], p[2]-f[2]) < 5 for f in fans): continue
+        up = Z_.uniform(2.75, 3.15); A, Bb = [ancla(p, (v[2]*g, 0, -v[0]*g), up) for g in (1, -1)]
+        if not A or not Bb: continue
+        for e in (A, Bb):
+            if e[3] is not None: M.tubo((e[0], e[3], e[2]), (e[0], e[1]+.25, e[2]), .035, 'acero', 6); M.caja(e[0], e[3], e[2], .18, .03, .18, 'acero', 'xXzZY', .4)
+        W = math.dist(A[:3], Bb[:3]); u = tuple((Bb[i]-A[i])/W for i in range(3)); en = lambda f, cae: (A[0]+u[0]*W*f, A[1]+u[1]*W*f-cae*4*f*(1-f), A[2]+u[2]*W*f); k += 1; tipo = (k+Z_.randrange(2)) % 5
+        if tipo == 0:      # cordel con ropa
+            M.cable(A[:3], Bb[:3], .10, .007, 4); x = .5
+            while x < W-1.:
+                w = Z_.uniform(.36, .7); h = Z_.uniform(.45, .85); c = en((x+w/2)/W, .10)
+                if h > c[1]-p[1]-2.0: h = max(.4, c[1]-p[1]-2.0)
+                if Z_.random() < .8: ropa.append([*c, u[0], u[2], w, h, *Z_.choice(TELAS), Z_.random()])
+                x += w+Z_.uniform(.08, .5)
+        elif tipo == 1:    # guirnalda de ampolletas
+            M.cable(A[:3], Bb[:3], .22, .009, 6); n = int(W/.9)
+            for j in range(1, n): c = en(j/n, .22); M.tubo((c[0], c[1]-.02, c[2]), (c[0], c[1]-.09, c[2]), .016, 'acero', 5, .3, fino=True); M.tubo((c[0], c[1]-.09, c[2]), (c[0], c[1]-.17, c[2]), .028, (LET['blanco'][0]+.01, LET['blanco'][1]+.01), 6, grupo='luz', tinte=(3.2, 1.9, .8)); halos.append([c[0], c[1]-.13, c[2], *COL['S'], .13])
+            c = en(.5, .22); M.luz((c[0], c[1]-.2, c[2]), W*.8, .1, (0, -1, 0), 7, COL['S'], 0 if abs(u[0]) > .5 else 2)
+        elif tipo == 2:    # enredo de cables
+            for j in range(Z_.randint(4, 7)): M.cable(tuple(A[i]+Z_.uniform(-.12, .12) for i in range(3)), tuple(Bb[i]+Z_.uniform(-.12, .12) for i in range(3)), Z_.uniform(.02, .26), Z_.choice((.009, .013, .02)), 6)
+            c = en(.3, .15); M.torno((c[0], c[1]-.1, c[2]), [(.10, 0), (.12, .03), (.12, .13), (.10, .16)], 'lona', 8, (.12, .12, .13))
+        elif tipo == 3:    # caño y bandeja que cruzan
+            r = Z_.choice((.05, .08, .11)); M.tubo(A[:3], Bb[:3], r, 'chapa', 8, .8, Z_.choice([(.6, .6, .6), (.62, .40, .28), (.35, .5, .5)])); M.tubo((A[0]+v[0]*.25, A[1]+.1, A[2]+v[2]*.25), (Bb[0]+v[0]*.25, Bb[1]+.1, Bb[2]+v[2]*.25), .025, 'acero', 6)
+            for f in (.25, .5, .75): c = en(f, 0); M.tubo((c[0]-u[0]*.03, c[1], c[2]-u[2]*.03), (c[0]+u[0]*.03, c[1], c[2]+u[2]*.03), r*1.25, 'acero', 8, .4)
+        else:              # viga con un tubo colgado
+            ej = abs(u[0]) > .5; c = en(.5, 0); M.caja(c[0], c[1], c[2], W if ej else .1, .1, .1 if ej else W, 'acero', dens=.6); g = Z_.uniform(.35, .65); c = en(g, 0); lw = .6; M.caja(c[0], c[1]-.16, c[2], lw*2+.1 if ej else .12, .05, .12 if ej else lw*2+.1, 'plancha', dens=.5)
+            for e in (-lw*.8, lw*.8): M.tubo((c[0]+u[0]*e, c[1]-.12, c[2]+u[2]*e), (c[0]+u[0]*e, c[1], c[2]+u[2]*e), .008, 'acero', 4, .3, fino=True)
+            M.tubo((c[0]-u[0]*lw, c[1]-.18, c[2]-u[2]*lw), (c[0]+u[0]*lw, c[1]-.18, c[2]+u[2]*lw), .018, (LET['blanco'][0]+.01, LET['blanco'][1]+.01), 6, grupo='luz', tinte=(1.9, 2.3, 2.4)); M.luz((c[0], c[1]-.24, c[2]), lw*2, .08, (0, -1, 0), 8, COL['B'], 0 if ej else 2)
+    # postes con transformador y maraña de cables, uno por tramo; y una animita con velas
+    libres = [c for c in C if c['p'] == 'piso' and min(c['t'][0], c['t'][2]) > 5]
+    for k in range(NS):
+        S_ = [c for c in libres if sector(c['c'][0], c['c'][2]) == k]; M = MS[k]
+        for _ in range(40):
+            if not S_: break
+            c = Z_.choice(S_); b = c['b']; lar = c['t'][2] > c['t'][0]; g = Z_.choice((0, 1)); e = .28; x = (b[0]+e if g else b[3]-e) if lar else Z_.uniform(b[0]+1.5, b[3]-1.5); z = Z_.uniform(b[2]+1.5, b[5]-1.5) if lar else (b[2]+e if g else b[5]-e); y = b[4]
+            if cerca(x, z)[0] < 2.6 or dentro(x, y+1, z, .3) or dentro(x, y+4, z, .3): continue
+            M.tubo((x, y, z), (x, y+6.4, z), .13, 'hormigon', 10, 1., r2=.09); X, Zz = (1, 0) if lar else (0, 1); s_ = (1 if g else -1)
+            for yy, w in ((5.9, 1.5), (5.3, 1.1)): M.caja(x, y+yy, z, w if lar else .09, .09, .09 if lar else w, 'acero', dens=.6); [M.torno((x+X*f*w, y+yy+.09, z+Zz*f*w), [(.035, 0), (.05, .04), (.03, .07), (.045, .11)], 'plancha', 8, (.5, .3, .2)) for f in (-.42, -.2, .2, .42)]
+            tx, tz = x+X*s_*.36, z+Zz*s_*.36; M.torno((tx, y+3.9, tz), [(.24, 0), (.26, .05), (.26, .72), (.2, .8)], 'chapa', 12, (.5, .54, .55)); [M.torno((tx+f, y+4.7, tz), [(.03, 0), (.045, .05), (.02, .16)], 'plancha', 6, (.5, .3, .2)) for f in (-.12, .12)]
+            for j in range(3): M.torno((x, y+3.1+j*.05, z), [(.2+.03*j, 0), (.21+.03*j, .035)], 'lona', 10, (.09, .09, .10), tapa=False)
+            for j in range(9):
+                an = Z_.uniform(0, 6.283); r = Z_.uniform(7, 16); f = Z_.uniform(-.6, .6); M.cable((x+X*f, y+Z_.choice((3.2, 5.4, 6.05)), z+Zz*f), (x+math.cos(an)*r, y+Z_.uniform(4.5, 8.5), z+math.sin(an)*r), Z_.uniform(.3, 1.1), Z_.choice((.009, .012, .02)), 7)
+            break
+    for c in Z_.sample(libres, min(2, len(libres))):
+        for _ in range(30):
+            b = c['b']; x, z = Z_.choice((b[0]+.5, b[3]-.5)), Z_.uniform(b[2]+1, b[5]-1); y = b[4]
+            if cerca(x, z)[0] < 2.4 or dentro(x, y+.5, z, .5): continue
+            M = MS[sector(x, z)]; M.caja(x, y, z, .62, .12, .62, 'hormigon'); s_ = 1 if x < c['c'][0] else -1; M.caja(x-s_*.2, y+.12, z, .08, .5, .5, 'pintado', tinte=(.9, .5, .62)); [M.caja(x, y+.12, z+f, .46, .5, .05, 'pintado', tinte=(.9, .5, .62)) for f in (-.24, .24)]
+            for f in (-1, 1): M.caja(x, y+.62, z+f*.15, .58, .04, .32, 'chapa', tinte=(.7, .25, .2))
+            M.caja(x-s_*.1, y+.7, z, .03, .22, .03, 'acero', dens=.4); M.caja(x-s_*.1, y+.82, z, .03, .03, .13, 'acero', dens=.4)
+            for f, h in ((-.13, .10), (-.02, .16), (.10, .08), (.16, .12)): M.tubo((x+s_*.12, y+.12, z+f), (x+s_*.12, y+.12+h, z+f), .018, 'plancha', 6, .4, (1.2, 1.1, .9)); M.tubo((x+s_*.12, y+.13+h, z+f), (x+s_*.12, y+.175+h, z+f), .009, (LET['blanco'][0]+.01, LET['blanco'][1]+.01), 4, grupo='luz', tinte=(5, 2.6, .8), r2=.002)
+            M.luz((x+s_*.2, y+.38, z), .35, .2, (s_, 0, 0), 3.2, COL['A']); halos.append([x+s_*.14, y+.32, z, *COL['A'], .32]); break
+    # canaletas que botan agua al vacío y palomas en los bordes
+    for c in libres:
+        b = c['b']; y = b[4]-.28
+        for k, n in (('x', (-1, 0)), ('X', (1, 0)), ('z', (0, -1)), ('Z', (0, 1))):
+            for _ in range(2):
+                x = {'x': b[0], 'X': b[3]}.get(k, Z_.uniform(b[0]+.8, b[3]-.8)); z = {'z': b[2], 'Z': b[5]}.get(k, Z_.uniform(b[2]+.8, b[5]-.8)); xx, zz = x+n[0]*.7, z+n[1]*.7
+                if any(dentro(xx, y-h, zz, .1) for h in (0, 1.5, 3, 5)) or Z_.random() < .35: continue
+                M = MS[sector(x, z)]; M.tubo((x-n[0]*.05, y, z-n[1]*.05), (x+n[0]*.32, y-.04, z+n[1]*.32), .07, 'chapa', 8, .6, (.6, .5, .42)); chorros.append([x+n[0]*.32, y-.05, z+n[1]*.32, n[0], n[1], Z_.uniform(.8, 1.2)]); break
+        for _ in range(12):
+            g = Z_.choice((0, 1)); x, z = (b[0]+.25 if g else b[3]-.25), Z_.uniform(b[2]+2, b[5]-2)
+            if 2.2 < cerca(x, z)[0] < 6 and not dentro(x, b[4]+.3, z, .3): palomas.append([x, b[4], z]); break
     # ---- 4. meta y puntos
     me = T['meta']; cx, cz, y = (me['x0']+me['x1'])/2, (me['z0']+me['z1'])/2, me['y0']; M = MS[sector(cx, cz)]
     from malla import Panel
     aa = next((c for c in C if c['p'] == 'portico'), None); zz = aa['b'][5]+.05 if aa else cz; ty = min((c['b'][4] for c in C if c['p'] == 'portico'), default=y+9.6)
     for yy in (ty-1.3, ty-.2): M.caja(cx, yy, zz-.3, me['x1']-me['x0']+.6, .16, .16, 'acero')
-    r = 2.1; P = Panel((cx-r, ty-1.6-2*r, zz), (1, 0, 0), (0, 1, 0), 2*r, 2*r, 0); M.letra(P, 0, 0, 2*r, 2*r, LET['aro'], 0, (3, 3, 3)); M.caja(cx, ty-1.65, zz-.1, .1, .5, .1, 'acero'); M.luz((cx, ty-1.6-r, zz+.2), 2*r, 2*r, (0, 0, 1), 90, COL['B']); halos.append([cx, ty-1.6-r, zz+.2, *COL['B'], 1.6])
+    r = 2.1; P = Panel((cx-r, ty-1.6-2*r, zz), (1, 0, 0), (0, 1, 0), 2*r, 2*r, 0); M.letra(P, 0, 0, 2*r, 2*r, LET['aro'], 0, (1.5, 1.5, 1.5)); M.caja(cx, ty-1.65, zz-.1, .1, .5, .1, 'acero'); M.luz((cx, ty-1.6-r, zz+.2), 2*r, 2*r, (0, 0, 1), 60, COL['B']); halos.append([cx, ty-1.6-r, zz+.2, *COL['B'], 1.6])
     # ---- 5. la ciudad alrededor: volúmenes detrás de los muros y torres
     for c in C:
         if c['p'] not in ('fachada', 'pantalla') or max(c['t'][0], c['t'][2]) < 6: continue
@@ -413,7 +495,7 @@ def viste(T):
             if q < .5: kk = R.choice([e for e in LET if e[0] == 'v']); hh = min(up-yr+8, R.uniform(8, 15)); ww = hh*.23; M.letra(P, R.choice((.6, l-ww-.6)), up-hh-R.uniform(.5, 3), ww, hh, LET[kk], 0, (1.4, 1.4, 1.4))
             elif q < .75: kk = R.choice([e for e in LET if e[0] == 'h']); ww = l*.86; M.letra(P, l*.07, up-ww*.235-1, ww, ww*.235, LET[kk], 0, (1.4, 1.4, 1.4))
             else: kk = R.choice('BC'); as_ = 2.96 if kk == 'B' else 2.155; ww = l*.92; M.letra(P, l*.04, up-ww/as_-R.uniform(1, 6), ww, ww/as_, LET[kk], 0, (1.2, 1.2, 1.2))
-    return dict(mallas=MS, torres=torres, halos=halos, vapor=vapor, fans=fans, corona=corona, largo=L, ruta=ruta, cajas=C)
+    return dict(mallas=MS, torres=torres, halos=halos, vapor=vapor, fans=fans, ropa=ropa, chorros=chorros, palomas=palomas, corona=corona, largo=L, ruta=ruta, cajas=C)
 
 def nearest(seg, x, z):
     """punto de la ruta más cercano y dirección en que se avanza"""
@@ -425,4 +507,4 @@ def nearest(seg, x, z):
 if __name__ == '__main__':
     import sys; V = viste(json.load(open(sys.argv[1])))
     for i, M in enumerate(V['mallas']): print(i, {k: len(G['i'])//3 for k, G in M.g.items()}, 'verts', sum(len(G['p']) for G in M.g.values()), 'rects', len(M.rects), 'area', round(sum(a*b for a, b in M.rects)), 'luces', len(M.luces))
-    print('torres', len(V['torres']), 'corona', V['corona'], 'largo', V['largo'])
+    print('ropa', len(V['ropa']), 'chorros', len(V['chorros']), 'palomas', len(V['palomas']), 'halos', len(V['halos'])); print('torres', len(V['torres']), 'corona', V['corona'], 'largo', V['largo'])

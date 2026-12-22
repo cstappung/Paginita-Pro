@@ -118,6 +118,29 @@ async function arma(ctx, J, yo, suelta) {
   if (J.fans.length) { const n = 90 * J.fans.length, p = [], q = []; for (let i = 0; i < n; i++) { const f = J.fans[i / 90 | 0], a = al() * 6.283, r = Math.sqrt(al()) * f[3] * 1.1, y = al(); for (const e of [0, 1]) { p.push(f[0] + Math.sin(a) * r, f[1], f[2] + Math.cos(a) * r); q.push(y, e); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('q', new THREE.Float32BufferAttribute(q, 2)); const mm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uT: U.uT }, vertexShader: 'attribute vec2 q;uniform float uT;varying float a;void main(){float t=fract(uT*1.3+q.x);vec3 p=position;p.y+=t*9.+q.y*.7*(1.-t);a=(1.-t)*smoothstep(0.,.1,t);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}', fragmentShader: 'varying float a;void main(){gl_FragColor=vec4(vec3(.25,.75,1.)*a*.55,1.);}' }), l = new THREE.LineSegments(g, mm); l.renderOrder = 4; escena.add(l); suelta.push(g, mm); }
 
+  // ---------- ropa, chorros y palomas ----------
+  /* cuánta luz de letreros llega a un punto, para lo que se mueve y no está en la luz calculada */
+  const luzEn = (x, y, z) => { const o = [.045, .035, .06]; for (const l of J.luces) { const a = l.p[0] - x, b = l.p[1] - y, c = l.p[2] - z, d = a * a + b * b + c * c; if (d > 260) continue; const k = l.pot * .16 / (1 + d); for (let i = 0; i < 3; i++) o[i] += l.c[i] * k; } return o; };
+  const copias = (geo, n, at, material) => { const g = new THREE.InstancedBufferGeometry().copy(geo); for (const k in at) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(at[k][0]), at[k][1])); g.instanceCount = n; const q = new THREE.Mesh(g, material); q.frustumCulled = false; escena.add(q); suelta.push(g, material); return q; };
+  const { ropa = [], chorros = [], palomas = [] } = J;
+  if (ropa.length) copias(new THREE.PlaneGeometry(1, 1, 5, 7).translate(0, -.5, 0), ropa.length, { a: [ropa.flatMap(r => [r[0], r[1], r[2], r[10]]), 4], b: [ropa.flatMap(r => r.slice(3, 7)), 4], c: [ropa.flatMap(r => { const l = luzEn(r[0], r[1] - .3, r[2]); return [0, 1, 2].map(i => r[7 + i] * r[7 + i] * l[i] * 1.5 + l[i] * .012); }), 3] },
+    new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uT: U.uT, r: U.tRuido }, vertexShader: `attribute vec4 a,b;attribute vec3 c;uniform float uT;varying vec3 vC,vW,vN;varying vec2 vU;varying float vF;
+      void main(){vec3 u=vec3(b.x,0.,b.y),n=vec3(-b.y,0.,b.x);float h=-position.y,t=uT*(2.6+a.w)+a.w*40.,ra=.55+.45*sin(uT*.7+a.x*.3+a.z*.2);float o=sin(t+h*3.4+position.x*2.)*.10+sin(t*1.7+position.x*5.-h*2.)*.035;o=(o+.16*ra)*h*(.5+h*.7)*ra*1.7;
+       float man=(a.w>.55&&h<.45)?1.45:1.;vec3 p=a.xyz+u*position.x*b.z*man+vec3(0.,-h*b.w*(1.-.10*ra*h),0.)+n*o;vW=p;vN=normalize(n+vec3(0.,o*1.4,0.)+u*cos(t*1.7+position.x*5.-h*2.)*.35*h);vC=c;vU=uv;vF=a.w;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+      fragmentShader: `varying vec3 vC,vW,vN;varying vec2 vU;varying float vF;uniform sampler2D r;${MAT.NIEBLA}void main(){
+       // la mitad son poleras: mangas y cuello recortados; el resto, toallas y sábanas
+       if(vF>.55){float x=abs(vU.x-.5)*2.;if(vU.y<.56&&x>.69)discard;if(length(vec2(x*.8,(1.-vU.y)*2.2))<.24)discard;}
+       vec3 n=normalize(vN);vec4 k=texture2D(r,vU*vec2(.5,.35)+vF);float li=.55+.45*abs(dot(n,normalize(cameraPosition-vW)));float ra=vF<.3?mix(1.,.45,step(.5,fract(vU.y*6.))):1.;vec3 c=vC*li*(.62+.6*k.r)*ra*(1.-.3*smoothstep(.5,0.,vU.y));gl_FragColor=vec4(niebla(c,vW),1.);}` }));
+  if (chorros.length) copias(new THREE.PlaneGeometry(1, 1, 2, 14).translate(0, -.5, 0), chorros.length, { a: [chorros.flatMap(q => [q[0], q[1], q[2], q[5]]), 4], b: [chorros.flatMap(q => [q[3], q[4]]), 2], c: [chorros.flatMap(q => luzEn(q[0], q[1] - 1, q[2])), 3] },
+    new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uT: U.uT, r: U.tRuido }, vertexShader: `attribute vec4 a;attribute vec2 b;attribute vec3 c;uniform float uT;varying vec3 vC;varying vec2 vU;varying float vD;void main(){float h=-position.y*15.,t=sqrt(h/4.9);vec3 p=a.xyz+vec3(b.x,0.,b.y)*t*.85-vec3(0.,h,0.);vec3 d=normalize(vec3(p.x-cameraPosition.x,0.,p.z-cameraPosition.z)),s=vec3(-d.z,0.,d.x);p+=s*position.x*(.10+h*.045)*a.w*2.;vC=c;vU=vec2(position.x+.5,t);vec4 m=viewMatrix*vec4(p,1.);vD=smoothstep(70.,35.,-m.z)*smoothstep(15.,9.,h);gl_Position=projectionMatrix*m;}`,
+      fragmentShader: `varying vec3 vC;varying vec2 vU;varying float vD;uniform float uT;uniform sampler2D r;void main(){float x=abs(vU.x-.5)*2.;float n=texture2D(r,vec2(vU.x*.10,vU.y*.38-uT*.42)).g*.7+texture2D(r,vec2(vU.x*.23+.4,vU.y*.8-uT*.83)).b*.6;gl_FragColor=vec4((vC*1.7+vec3(.05,.045,.07))*smoothstep(1.,.2,x)*smoothstep(.45,.95,n+.25*(1.-x))*vD,1.);}` }));
+  /* palomas: picotean en el borde y arrancan cuando pasas. El sombreador hace todo desde la hora de la partida */
+  const PORP = 7, PAL = palomas.length ? (() => { const P = [], B = []; for (const q of palomas) { const l = luzEn(q[0], q[1] + .5, q[2]); for (let i = 0; i < PORP; i++) { P.push(q[0] + (al() - .5) * .5, q[1] + .02, q[2] + (al() - .5) * 2.6, al()); B.push(l[0], l[1], l[2], -99); } }
+    // cuerpo de dos pirámides y dos alas: 8 triángulos. w = 1 en la punta de las alas
+    const g = new THREE.BufferGeometry(), v = [0, .10, .15, 0, -.055, .10, .055, .05, 0, 0, .10, .15, -.055, .05, 0, 0, -.055, .10, 0, .10, .15, .055, .05, 0, -.055, .05, 0, .055, .05, 0, 0, -.055, .10, 0, .03, -.22, -.055, .05, 0, 0, .03, -.22, 0, -.055, .10, .055, .05, 0, 0, .03, -.22, -.055, .05, 0, .03, .06, .09, .34, .06, -.02, .03, .06, -.09, -.03, .06, .09, -.03, .06, -.09, -.34, .06, -.02]; g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+    return copias(g, P.length / 4, { a: [P, 4], b: [B, 4] }, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uT: U.uT }, vertexShader: `attribute vec4 a,b;uniform float uT;varying vec3 vC;varying vec3 vW;void main(){float t=max(0.,uT-b.w-a.w*.25),v=b.w<0.?0.:step(.001,t);t*=v;float g=a.w*6.28+t*.5;vec3 p=position;bool ala=abs(p.x)>.02&&abs(p.x)!=.055;if(ala&&abs(p.x)>.1){p.x*=mix(.22,1.,v);p.y+=v*sin(uT*34.+a.w*20.)*.24;p.z-=(1.-v)*.12;}if(v<.5)p.y+=.055+max(0.,sin(uT*3.+a.w*50.))*-.03*step(0.,p.z);
+        vec2 e=vec2(sin(g),cos(g));p=vec3(p.x*e.y+p.z*e.x,p.y,p.z*e.y-p.x*e.x);p+=a.xyz+vec3(e.x*t*5.,t*3.2+t*t*.9,e.y*t*5.);if(t>5.)p.y-=999.;vC=(b.rgb*.35+.012)*(.7+.6*a.w);vW=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`, fragmentShader: `varying vec3 vC,vW;${MAT.NIEBLA}void main(){vec3 n=normalize(cross(dFdx(vW),dFdy(vW)));gl_FragColor=vec4(niebla(vC*(.6+.5*abs(n.y)),vW),1.);}` })); })() : null;
+
   // ---------- brillos de cada sector: lo que se ve desde el medio de su tramo ----------
   const visible = (o, v) => { for (const s of o) for (const g in s.G) s.G[g].visible = v; };
   const lado = cal === 'baja' ? 64 : 128, quieta = [LL, SAL, VAP]; for (const q of quieta) q.visible = false;
@@ -129,33 +152,39 @@ async function arma(ctx, J, yo, suelta) {
 
   // ---------- vida cuadro a cuadro ----------
   yo.luces = J.luces; const caj = ctx.trazado.cajas, tv = new THREE.Vector3(), vis = { x: 0, y: 0, z: 0 };
-  const LET = J.luces.filter(l => Math.abs(l.n[1]) < .5 && l.w * l.d > .5);
+  // a cada luz de letrero, su dibujo: el cuadro de la malla que está en el mismo lugar
+  for (const s of SEC) if (s.G.luz) { const P = s.G.luz.geometry.attributes.position.array, UV = s.G.luz.geometry.attributes.uv.array; for (let q = 0; q < P.length / 12; q++) { const w = q * 12, d = q * 8, x = (P[w] + P[w + 6]) / 2, y = (P[w + 1] + P[w + 7]) / 2, z = (P[w + 2] + P[w + 8]) / 2, a = Math.abs((P[w + 1] - P[w + 7])) * Math.hypot(P[w] - P[w + 6], P[w + 2] - P[w + 8]); if (a < .5) continue;
+    for (const l of J.luces) { const e = Math.hypot(l.p[0] - x, l.p[1] - y, l.p[2] - z); if (e < 1.1 && e < (l.e ?? 9)) { l.e = e; l.k = [UV[d] / 16384, UV[d + 1] / 16384, UV[d + 4] / 16384, UV[d + 5] / 16384]; } } } }
+  const LET = J.luces.filter(l => l.k && Math.abs(l.n[1]) < .5);
   const pisos = caj.filter(b => b[3] - b[0] > 3 && b[5] - b[2] > 3); let planoV = J.ruta[0][1], fuerza = 1, relT = 9, relN = 0, tranquilo = !!ctx.ajustes?.tranquilo, turno = 0; U.uPlano.value = planoV;
   const bajoPie = (x, y, z) => { let m = -1e9; for (const b of caj) if (x > b[0] && x < b[3] && z > b[2] && z < b[5] && b[4] < y + .6 && b[4] > m) m = b[4]; return m; };
   Object.assign(yo, {
     destello(x, y, z, c, f) { const i = U.uDesC.value[0].lengthSq() > U.uDesC.value[1].lengthSq() ? 1 : 0; U.uDesP.value[i].set(x, y, z, 7 + f * .4); U.uDesC.value[i].set(c[0] * f, c[1] * f, c[2] * f); },
     piso: () => U.uPlano.value, fuerza: () => fuerza,
-    espejo(si) { for (const s of SEC) { if (s.G.fino) s.G.fino.visible = !si && s.ver; if (s.G.calco) s.G.calco.visible = !si && s.ver; } LL.visible = SAL.visible = !si; },
+    espejo(si) { for (const s of SEC) { if (s.G.fino) s.G.fino.visible = !si && s.fino; if (s.G.calco) s.G.calco.visible = !si && s.ver; } LL.visible = SAL.visible = !si; },
   });
   const W = {
     cuadro(e, dt) {
       const c = camara.position, lento = e.lento ? .3 : 1; U.uT.value = (U.uT.value + dt * lento) % 3600; CIELO.position.copy(c); uH.value = render.domElement.height;
       LL.material.uniforms.uV.value.set(e.vx, e.vy, e.vz).multiplyScalar(.55);
-      const L = LEJOS[cal]; for (const s of SEC) { s.ver = s.c.distanceToPoint(c) < L; for (const g in s.G) s.G[g].visible = s.ver; if (s.G.fino && cal !== 'alta') s.G.fino.visible = s.ver = s.ver && true, s.G.fino.visible = s.ver && s.c.distanceToPoint(c) < (cal === 'baja' ? 6 : 60); if (!s.ver) continue; }
+      const L = LEJOS[cal], LF = { baja: 6, media: 60, alta: 999 }[cal];
+      for (const s of SEC) { const d = s.c.distanceToPoint(c); s.ver = d < L; for (const g in s.G) s.G[g].visible = s.ver; s.fino = s.ver && d < LF; if (s.G.fino) s.G.fino.visible = s.fino; }
       // el plano del espejo sigue a la azotea en que se está; en el aire, la que viene
       let mejor = null, md = 1e9; const px = e.x + e.vx * .45, pz = e.z + e.vz * .45; for (const b of pisos) if (b[4] < e.y + 1.2) { const d = Math.hypot(Math.max(b[0] - px, 0, px - b[3]), Math.max(b[2] - pz, 0, pz - b[5])) + Math.max(0, e.y - b[4]) * .3; if (d < md) { md = d; mejor = b; } }
       const meta = mejor ? mejor[4] : planoV; if (Math.abs(meta - planoV) > .02) { fuerza -= dt * 9; if (fuerza <= 0) { planoV = meta; fuerza = 0; } } else fuerza = Math.min(1, fuerza + dt * 7); U.uPlano.value = planoV;
       if (cal === 'baja' || turno % 4 === 0) { // los letreros más cercanos: tiñen la lluvia y, en baja, el agua
         const ce = LET.map(l => [(l.p[0] - c.x) ** 2 + (l.p[2] - c.z) ** 2 - (l.w * l.d) * 6, l]).sort((a, b) => a[0] - b[0]).slice(0, 5);
-        ce.forEach(([, l], i) => { U.uLc.value[i].set(...l.p); const f = Math.min(1, l.pot / 9); U.uLk.value[i].set(l.c[0] * f, l.c[1] * f, l.c[2] * f); U.uLu.value[i].set(l.n[2], 0, -l.n[0]).multiplyScalar(l.w / 2); U.uLv.value[i].set(0, l.d / 2, 0); U.uLe.value[i].set(...(l.k || [.84, .245, .85, .25])); });
+        ce.forEach(([, l], i) => { U.uLc.value[i].set(...l.p); const f = Math.min(1, l.pot / 9); U.uLk.value[i].set(l.c[0] * f, l.c[1] * f, l.c[2] * f); U.uLu.value[i].set(l.n[2], 0, -l.n[0]).multiplyScalar(l.w / 2); U.uLv.value[i].set(0, l.d / 2, 0); U.uLe.value[i].set(...l.k); });
       }
       turno++; for (const v of U.uDesC.value) v.multiplyScalar(Math.exp(-dt * 11));
       for (const f of FAN) f.rotation.y += dt * lento * 9;
+      if (PAL) { const B = PAL.geometry.attributes.b, q = palomas[turno % palomas.length], i = (turno % palomas.length) * PORP; if (B.array[i * 4 + 3] < 0 && Math.hypot(q[0] - e.x, q[2] - e.z) < 7.5 && Math.abs(q[1] - e.y) < 4) { for (let j = 0; j < PORP; j++) B.array[(i + j) * 4 + 3] = U.uT.value; B.needsUpdate = true; } }
       // relámpago lejano: dos golpes de luz en las nubes. Con «tranquilo» no hay
       relT -= dt; if (relT < 0) { relT = 12 + Math.random() * 9; relN = tranquilo ? 0 : 1; } relN = Math.max(0, relN - dt * 1.9); CIELO.material.uniforms.uR.value = relN > 0 ? Math.pow(relN, 2) * (relN > .72 && relN < .82 ? .25 : 1) * .55 : 0;
       const n = cal === 'baja' ? 1 : 3; for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, r = 1.4 + Math.random() * 9, x = c.x + Math.sin(a) * r, z = c.z + Math.cos(a) * r, y = bajoPie(x, c.y + 1, z); if (y > c.y - 6) { SA.set([x, y + .055, z, U.uT.value], sig * 4); sig = (sig + 1) % NS; } } SAL.geometry.getAttribute('s').array.set(SA); SAL.geometry.getAttribute('s').needsUpdate = true;
     },
     evento(ev) { if (ev[0] === 'devuelve' || ev[0] === 'chispa') yo.destello(ev[1], ev[2], ev[3], [1, .55, .2], 5); },
+    reinicia() { if (PAL) { const B = PAL.geometry.attributes.b; for (let i = 3; i < B.array.length; i += 4) B.array[i] = -99; B.needsUpdate = true; } },
     ajusta(a) { tranquilo = !!a.tranquilo; },
     calidad(c) { cal = c; U.uCal.value = { baja: 0, media: 1, alta: 2 }[c]; LL.geometry.setDrawRange(0, LLUEVE[c] * 2); },
     suelta() { escena.environment = null; },

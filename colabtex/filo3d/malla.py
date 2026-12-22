@@ -89,9 +89,9 @@ class Malla:
             if a: s.tubo(a, c, r, 'lona', 3, .25, tinte, fino=True)
             a = tuple(c)
     # --- cosas que brillan o que van pegadas
-    def letra(s, P, x, y, w, h, cel, sale=.012, tinte=(1, 1, 1)):
-        """dibujo encendido del atlas de letreros sobre un panel"""
-        L = [(x, y), (x+w, y), (x+w, y+h), (x, y+h)]; s.quad('luz', [P.p(a, b, sale) for a, b in L], P.n, P.u, [(cel[0], cel[1]), (cel[2], cel[1]), (cel[2], cel[3]), (cel[0], cel[3])], [(0, 0, 0)]*4, tinte, 0)
+    def letra(s, P, x, y, w, h, cel, sale=.012, tinte=(1, 1, 1), capa=0):
+        """dibujo encendido del atlas de letreros sobre un panel. capa 1 y 2: flechas que corren hacia +u o −u (cel no importa)"""
+        L = [(x, y), (x+w, y), (x+w, y+h), (x, y+h)]; s.quad('luz', [P.p(a, b, sale) for a, b in L], P.n, P.u, [(cel[0], cel[1]), (cel[2], cel[1]), (cel[2], cel[3]), (cel[0], cel[3])], [(0, 0, 0)]*4, tinte, capa)
     def calco(s, P, x, y, w, h, cel, tinte=(1, 1, 1), sale=.004, giro=0, capa=0):
         c, q = math.cos(giro), math.sin(giro); L = [(-w/2, -h/2), (w/2, -h/2), (w/2, h/2), (-w/2, h/2)]; L = [(x+w/2+a*c-b*q, y+h/2+a*q+b*c) for a, b in L]
         if min(a for a, b in L) < 0 or min(b for a, b in L) < 0 or max(a for a, b in L) > P.w or max(b for a, b in L) > P.h: return
