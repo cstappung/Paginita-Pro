@@ -262,7 +262,7 @@ function extraRecord(cat, f) {
   if (cat === "club-ajedrez-puzles") return 4 * Math.min(f.puntos || 0, 600);
   // Pro BoxHead: 2 por nivel alcanzado en cada mapa (cinco tablas), tope en el nivel 150.
   if (/^club-boxhead-/.test(cat)) return 2 * Math.min(f.puntos || 0, 150);
-  // PRO TILES: 1 por cada 50 puntos en cada tabla (nueve: 8 canciones y la mezcla), tope en 3000.
+  // PRO TILES: 1 por cada 50 puntos en cada tabla (catorce: 13 canciones y la mezcla), tope en 3000.
   if (/^club-protiles-/.test(cat)) return Math.floor(Math.min(f.puntos || 0, 3000) / 50);
   /* Pokelike: 1 por cada 50 puntos (la Liga, 1900, son 38; tope en 200) y
      1 por especie atrapada en la run. */

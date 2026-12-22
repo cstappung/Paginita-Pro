@@ -1629,7 +1629,7 @@ const REGLAS = {
   /* PRO TILES (juegos/club/protiles/): lo que dice aquí tiene que coincidir
      con motor.js (fichas, escape, largas, velocidad) y juego.js (controles). */
   protiles: {
-    lema: "PRO TILES: toca las fichas negras al ritmo de ocho canciones adaptadas a piano que nunca terminan. Un error y se acaba.",
+    lema: "PRO TILES: toca las fichas al ritmo de trece canciones que nunca terminan: ocho clásicas a piano y cinco niveles nuevos con música propia. Un error y se acaba.",
     secciones: [
       ["Cómo se juega", "La pantalla tiene <b>cuatro carriles</b> y las fichas negras bajan por ellos. Tócalas en orden, de abajo hacia arriba: cada ficha es una nota de la melodía y suena con piano de cola. La primera, en coral, empieza la canción."],
       ["Lo que termina la partida", lista([
@@ -1637,17 +1637,18 @@ const REGLAS = {
         "Tocar un carril donde no hay ficha (con el dedo, tocar una ficha ya tocada o una de más arriba no cuenta como error)."
       ])],
       ["Fichas largas", "Las fichas largas (con un punto coral) se <b>mantienen</b>: con el teclado, hasta que pasan enteras; con el dedo, hasta la altura donde las tocaste. Si la completas (al menos un 80 %), suma un bono: +1 por una de 3 filas, +2 por una de 4, +4 por una de 6."],
+      ["Niveles nuevos", "<b>Marea</b> (afro house, con kalimba), <b>Altiplano</b> (folclor electrónico, con zampoña), <b>Derrape</b> (phonk, con cencerro), <b>Píxel</b> (chiptune) y <b>Vértigo</b> (drum and bass, con coro). La música suena completa y tú tocas la melodía que le falta, sobre un escenario que se mueve con el ritmo y cambia a medida que ganas estrellas. Traen <b>fichas dobles</b>: dos fichas unidas por una barra, una en cada carril. Hay que tocar las dos, en cualquier orden, y cada una suma 1. Dejar una sin tocar termina la partida."],
       ["Puntos y estrellas", "Cada nota suma 1, más el bono de las largas. Con 100, 250 y 450 puntos ganas tres estrellas; con 700, 1 000 y 1 400, tres coronas; con 2 000, el <b>mundo</b>. La pantalla acelera sin parar, así que cada punto cuesta más que el anterior."],
-      ["Canciones", "Ocho canciones de verdad, una por género (música libre de Pixabay), transcritas y adaptadas a piano: chill pop (<b>Cristal</b>), lo-fi (<b>Medianoche</b>, la más tranquila), reggaetón (<b>Calle</b>), tropical house (<b>Verano</b>), synthwave (<b>Neón</b>), disco (<b>Latido</b>), K-pop (<b>Estrellas</b>) y EDM (<b>Despegue</b>, la más rápida). Cada ficha es una nota de su melodía, con su ritmo: el dembow del reggaetón, los acordes picados del chill pop, las octavas del disco. Se tocan enteras (intro, estrofa, estribillo) y después vuelven a empezar sin fin, igual para todos; cada dos vueltas el estribillo sube un tono. La <b>mezcla infinita</b> encadena el estribillo y la estrofa de las ocho, como una sesión de DJ, y el tempo se adapta a cada una."],
+      ["Clásicas a piano", "Ocho canciones de verdad, una por género (música libre de Pixabay), transcritas y adaptadas a piano: chill pop (<b>Cristal</b>), lo-fi (<b>Medianoche</b>, la más tranquila), reggaetón (<b>Calle</b>), tropical house (<b>Verano</b>), synthwave (<b>Neón</b>), disco (<b>Latido</b>), K-pop (<b>Estrellas</b>) y EDM (<b>Despegue</b>, la más rápida). Cada ficha es una nota de su melodía, con su ritmo: el dembow del reggaetón, los acordes picados del chill pop, las octavas del disco. Se tocan enteras (intro, estrofa, estribillo) y después vuelven a empezar sin fin, igual para todos; cada dos vueltas el estribillo sube un tono. La <b>mezcla infinita</b> encadena el estribillo y la estrofa de las ocho, como una sesión de DJ, y el tempo se adapta a cada una."],
       ["Controles", lista([
         "Táctil o ratón: toca las fichas.",
         "Teclado: D, F, J y K son los cuatro carriles (se cambian en ⚙ Ajustes). Esc o P pausa; tras la pausa hay una cuenta de 3.",
-        "⚙ Ajustes (en el menú y en la pausa): elige otra tecla para cada carril y una de cinco paletas de colores (Clásico, Medianoche, Menta, Atardecer y Neón). Se recuerdan en este navegador.",
+        "⚙ Ajustes (en el menú y en la pausa): elige otra tecla para cada carril y una de cinco paletas de colores (Clásico, Medianoche, Menta, Atardecer y Neón) para el menú y las clásicas; cada nivel nuevo trae la suya. Se recuerdan en este navegador.",
         "⛶ (junto al sonido, o en la pausa): pantalla completa, donde el navegador la permite.",
-        "En el menú, 1 a 8 eligen canción.",
+        "En el menú, 1 a 8 eligen una clásica.",
         "Mando: ← y ↓ de la cruceta, A y B son los cuatro carriles; Start pausa."
       ])],
-      ["Clasificación", "Hay <b>un top por canción</b> y otro para la <b>mezcla</b> de las ocho: nueve tablas, por puntos (a igualdad, la partida más corta). Cada partida se rehace nota por nota con su semilla antes de guardarse, así que solo cuenta lo que de verdad se tocó."]
+      ["Clasificación", "Hay <b>un top por canción</b> y otro para la <b>mezcla</b> de las ocho clásicas: catorce tablas, por puntos (a igualdad, la partida más corta). Cada partida se rehace nota por nota con su semilla antes de guardarse, así que solo cuenta lo que de verdad se tocó."]
     ]
   },
   /* Pokelike (juegos/club/pokelike/): lo que dice aquí tiene que coincidir
