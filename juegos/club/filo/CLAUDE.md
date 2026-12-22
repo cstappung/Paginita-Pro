@@ -17,7 +17,7 @@ branch exists; art rules, limits per quality and the traps already seen are in
 | Base | `J/motor.js`, `J/index.html`, `J/niveles/{indice,prueba.trazado}.js`, `S/main.js`, this file, `package.json`, `tests/filo.test.cjs` |
 | Movimiento | `J/motor-movimiento.js`, `S/{control,camara,moviles}.js`, `J/niveles/*.trazado.js` (+ its line in `indice.js`), `tests/filo-movimiento.test.cjs` |
 | Ciudad | `colabtex/filo3d/`, `S/{mundo,materiales,salida}.js`, `J/niveles/*.{bin,json,webp}`, `J/tex/` |
-| Combate | `J/motor-combate.js`, `S/{espada,enemigos,cortes}.js`, `tests/filo-combate.test.cjs` |
+| Combate | `J/motor-combate.js`, `S/{espada,enemigos,cortes,cuerpos,destellos}.js`, `J/combate/`, `tests/filo-combate.test.cjs` |
 | Sonido | `S/sonido.js`, `J/audio/` |
 | Página | `S/{menu,marcador,carrera,fantasma}.js`, `J/{estilo.css,repeticion.js}`, verifier, registrations |
 
@@ -80,6 +80,26 @@ Open `http://localhost:8123/juegos/club/filo/index.html?nivel=<id>&c=baja|media|
     `golpea(i), desvia(x,y,z), abre(i,x,y,z), despena(i)`. `avisa` types:
     `vigia, culatazo, escudo, mastin`. `corta(i, n)`: n is `tajoN`, −1 a
     returned bullet, −2 the Estocada.
+## Combat on screen (`S/{espada,enemigos,cortes,cuerpos,destellos}.js`)
+
+- Models: `J/combate/<brazos|vigia|escudo|mastin>.{bin,json,_*.webp}`, made by
+  `colabtex/filo3d/combate/*.py` (`pip install bpy scipy scikit-image`;
+  `python brazos.py rapido`, ~3 min each). **UVs change on every run: ship the
+  five files of a model together**, or its colours land in the wrong places.
+- `cuerpos.js`: one mesh and one draw per body, bones as 20 matrices (`uH`),
+  poses computed in code from `est` (no stored clips). `ENCIMA` squeezes the
+  depth of arms and sword so they never enter a wall.
+- A body is split by a plane in the shader (`uCorte`), so any cut works.
+  `PLANOS` in `cortes.js` and the middle pose of `TAJOS` in `espada.js` are the
+  same plane: change both or the trail misses the wound.
+- `destellos.js` (sparks, bullets, lasers, rings, shadows: 3 draws) is refilled
+  every frame; `espada.cuadro` paints it last. During `calienta` the three
+  modules skip `cuadro`, or a shader would compile mid-race.
+- During `congela` the sword and the halves run faster than the world: with
+  the full freeze the blade arrived after the cut.
+- Warnings read by shape: a ring that closes on the attacker, a laser that
+  thins and stops 1.7 m before the eyes, a muzzle glint 0.25 s before the shot.
+
 ## Level (`J/niveles/<id>.trazado.js`, CommonJS, line in `indice.js`)
 
 `{id, nombre, cajas:[[x0,y0,z0,x1,y1,z1,{muro,papel}?]], malos:[{tipo,x,y,z,

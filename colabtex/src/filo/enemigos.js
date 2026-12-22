@@ -11,7 +11,7 @@ const LEJOS = { alta: 11, media: 8, baja: 0 };
 
 export function crea(ctx) {
   const { escena, trazado: T } = ctx, D = ctx.destellos = destellos.crea(ctx), ilumina = luces(ctx), tipos = [...new Set(T.malos.map(m => m.tipo))];
-  let L = [], lejos = LEJOS[ctx.calidad] ?? 8, reloj = 0, muerte = 0, delata = null, listos = false;
+  let L = [], lejos = LEJOS[ctx.calidad] ?? 8, reloj = 0, muerte = 0, delata = null, listos = false, tibio = false;
   const p = V(), q = V(), r = V(), codo = V(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), M4 = new THREE.Matrix4(), M5 = new THREE.Matrix4();
 
   const listo = Promise.all(tipos.map(t => trae(ctx, t))).then(ms => {
@@ -98,7 +98,7 @@ export function crea(ctx) {
 
   // ---------- por cuadro ----------
   function cuadro(est, dt, a) {
-    if (!listos) return; const w = dt * destellos.ritmo(est); reloj += w; const cam = ctx.camara.position;
+    if (!listos || tibio) return; const w = dt * destellos.ritmo(est); reloj += w; const cam = ctx.camara.position;
     const X = est.xa + (est.x - est.xa) * a, Y = est.ya + (est.y - est.ya) * a, Z = est.za + (est.z - est.za) * a;
     if (muerte > 0) muerte -= dt;
     est.malos.forEach((m, i) => {
@@ -132,7 +132,7 @@ export function crea(ctx) {
   function avisos(c, m, d, X, Y, Z) {
     if (m.ap <= 0) return;
     if (c.tipo === 'vigia' && m.estado === 'apunta') {
-      p.set(0, 0, 0).setFromMatrixPosition(M4.multiplyMatrices(c.malla.matrixWorld, c.P.w[c.P.n.cabeza])); const ojo = p.y + .165, e = m.ap, R = .22 + 1.05 * (1 - sm(e)) * (1 - .3 * e), k = .5 + 2.2 * e;
+      p.set(0, 0, 0).setFromMatrixPosition(M4.multiplyMatrices(c.malla.matrixWorld, c.P.w[c.P.n.cabeza])); const ojo = p.y + .165, e = m.ap, R = .24 + .72 * (1 - sm(e)) * (1 - .3 * e), k = .5 + 2.2 * e;
       D.brillo(p.x, ojo, p.z, R * Math.max(1, d / 16), 2.6 * k, .22 * k, .08 * k, -1);
       const b = boca(c); q.set(X, Y + 1.05, Z); r.subVectors(q, b); const L0 = r.length(), fin = Math.max(.5, L0 - 1.7); r.divideScalar(L0);       // la línea muere antes de llegar a los ojos
       const f = .35 + 2.6 * e * e; if (m.ve) D.hilo(b.x, b.y, b.z, b.x + r.x * fin, b.y + r.y * fin, b.z + r.z * fin, .010 * (1 - .6 * e) + .002, 1.6 * f, .10 * f, .04 * f);
@@ -163,6 +163,7 @@ export function crea(ctx) {
     cuadro, calidad(q) { lejos = LEJOS[q] ?? 8; },
     /* Un rival de cada tipo delante de la cámara, y un poco de cada destello. */
     calienta(si) {
+      tibio = si;
       if (!si) { for (const c of L) c.malla.visible = false; return; }
       const v = new Set(), d = ctx.camara.getWorldDirection(V()), o = ctx.camara.position;
       for (const c of L) if (!v.has(c.tipo)) { v.add(c.tipo); c.malla.visible = true; c.malla.position.copy(o).addScaledVector(d, 4 + v.size); c.malla.position.y = o.y - 1.2; c.malla.geometry = v.size % 2 ? c.M.cerca : c.M.lejos; c.P.quieta(); c.P.todo(); c.P.vuelca(c.u); ilumina(c.u, o.x, o.y, o.z); }

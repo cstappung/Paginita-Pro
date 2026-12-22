@@ -21,6 +21,18 @@ V = lambda *a: np.array(a, float)
 def unit(v): v = np.asarray(v, float); return v / (np.linalg.norm(v) or 1)
 
 
+def aligera(ob, cuanto):
+    """Quita triángulos. Al fundir vértices Blender promedia los números de
+    hueso (el 4 y el 8 dan 6), así que después se copian del vértice original
+    más cercano de la misma pieza."""
+    from scipy.spatial import cKDTree
+    def lee(k, t='f', z=1): a = np.empty(len(ob.data.vertices) * z, t); (ob.data.vertices if k == 'co' else ob.data.attributes[k].data).foreach_get('co' if k == 'co' else 'value', a); return a
+    pos = lambda: np.c_[lee('co', 'f', 3).reshape(-1, 3), lee('pieza', 'i') * 10.0]
+    antes = pos(); at = [(k, t, lee(k, t)) for k, t in (('hueso', 'i'), ('hueso2', 'i'), ('peso', 'f'))]
+    bpy.context.view_layer.objects.active = ob; q = ob.modifiers.new('d', 'DECIMATE'); q.ratio = cuanto; q.use_collapse_triangulate = True; bpy.ops.object.modifier_apply(modifier='d')
+    ix = cKDTree(antes).query(pos())[1]
+    for k, t, x in at: ob.data.attributes[k].data.foreach_set('value', x[ix])
+
 class Modelo:
     """Junta piezas. `m.piezas` es una lista de objetos de Blender."""
 
@@ -43,7 +55,7 @@ class Modelo:
 
     def _pone(self, me, hueso, clase, brillo, densidad, peso=None):
         n = len(me.vertices)
-        for k, x in (('hueso', hueso), ('brillo', brillo)): me.attributes.new(k, 'INT', 'POINT').data.foreach_set('value', np.full(n, x, 'i'))
+        for k, x in (('hueso', hueso), ('brillo', brillo), ('pieza', len(self.piezas))): me.attributes.new(k, 'INT', 'POINT').data.foreach_set('value', np.full(n, x, 'i'))
         me.attributes.new('densidad', 'FLOAT', 'POINT').data.foreach_set('value', np.full(n, densidad, 'f'))
         h2 = np.full(n, hueso, 'i'); w = np.ones(n, 'f')
         if peso is not None:
@@ -127,7 +139,7 @@ class Modelo:
 
     def _aligera(self, ob, cuanto):
         if cuanto >= 1: return
-        q = ob.modifiers.new('d', 'DECIMATE'); q.ratio = cuanto; q.use_collapse_triangulate = True; bpy.ops.object.modifier_apply(modifier='d')
+        aligera(ob, cuanto)
 
     def _junta(self):
         bpy.ops.object.select_all(action='DESELECT')

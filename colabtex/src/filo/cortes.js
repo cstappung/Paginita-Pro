@@ -19,7 +19,7 @@ const PUNTAS = {
 
 export function crea(ctx) {
   const { escena, trazado: T } = ctx, tipos = [...new Set(T.malos.map(m => m.tipo))], ilumina = luces(ctx), D = () => ctx.destellos;
-  let pares = [], de = null, sig = 0, usa = PARES[ctx.calidad] || 5;
+  let pares = [], de = null, sig = 0, tibio = false, usa = PARES[ctx.calidad] || 5;
   const a = V(), b = V(), c = V(), n = V(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion();
 
   const listo = Promise.all(tipos.map(t => trae(ctx, t))).then(ms => {
@@ -38,7 +38,7 @@ export function crea(ctx) {
     n.copy(der).multiplyScalar(pl[0]).addScaledVector(arr, pl[1]); if (bala || est0) n.copy(der).multiplyScalar(giro || .12).addScaledVector(arr, 1); n.normalize();
     const alto = m.tipo === 'mastin' ? .62 : 1.18, tope = m.tipo === 'mastin' ? .12 : .30;
     b.set(m.x, m.y + alto, m.z); let d = b.clone().sub(cam.position).addScaledVector(arr, .10).dot(n);   // cuánto se aleja el plano del centro del cuerpo
-    d = Math.max(-tope, Math.min(tope, bala ? .05 : d));
+    const q = .07 + (tope - .07) * Math.abs(n.y); d = Math.max(-q, Math.min(q, bala ? .05 : d));      // un corte de pie no puede pasar por fuera del pecho
     const punto = b.clone().addScaledVector(n, -d), inv = M4.copy(R.malla.matrixWorld).invert(), nl = n.clone().transformDirection(inv), pt = punto.clone().applyMatrix4(inv);
     const empuja = est0 ? 7 : bala ? 3.5 : 3.2, corre = Math.hypot(est.vx, est.vz) * (est0 ? .1 : .28);
     for (const h of P.mitades) {
@@ -54,7 +54,7 @@ export function crea(ctx) {
       { const o = h.pts[h.np++]; o.r.copy(pt).addScaledVector(nl, -h.s * .06); o.R = .06; h.cm.addScaledVector(o.r, .12); peso += .12; }
       h.cm.divideScalar(peso); let I = .02; for (let k = 0; k < h.np; k++) { h.pts[k].r.sub(h.cm); I += h.pts[k].r.lengthSq(); } h.k = Math.max(.05, I / h.np * .55);
       h.q.copy(R.malla.quaternion); h.p.copy(h.cm).applyMatrix4(R.malla.matrixWorld);
-      h.v.copy(n).multiplyScalar(-h.s * (h.s < 0 ? 2.4 : 1.2)).addScaledVector(fr, empuja * (h.s < 0 ? 1 : .55)); h.v.x += est.vx / 10 * corre + (m.vx || 0) * .5; h.v.z += est.vz / 10 * corre + (m.vz || 0) * .5; h.v.y = Math.max(h.v.y, h.s < 0 ? 1.7 : .2); if (m.estado === 'salta') h.v.y += 1;
+      h.v.copy(n).multiplyScalar(-h.s * (h.s < 0 ? 3.1 : 1.3)).addScaledVector(fr, empuja * (h.s < 0 ? 1 : .55)); h.v.x += est.vx / 10 * corre + (m.vx || 0) * .5; h.v.z += est.vz / 10 * corre + (m.vz || 0) * .5; h.v.y = Math.max(h.v.y, h.s < 0 ? 1.7 : .2); if (m.estado === 'salta') h.v.y += 1;
       // gira alrededor del canto del corte, cada mitad para su lado
       h.w.crossVectors(n, fr).multiplyScalar(h.s < 0 ? 3.6 : -2.2).addScaledVector(fr, (tajo % 2 ? 1 : -1) * (h.s < 0 ? 2.2 : 1.1)); h.quieta = 0; h.suelo = piso(est, m.x, m.y, m.z);
       ilumina(u, m.x, m.y + 1, m.z); h.malla.visible = true; pone(h);
@@ -92,10 +92,11 @@ export function crea(ctx) {
     reinicia() { esconde(() => true); },
     evento(ev, est) { if (ev[0] === 'corta') parte(est, ev[1], ev[2]); else if (ev[0] === 'revive') esconde(P => P.i >= 0 && est.malos[P.i].vivo); },
     cuadro(est, dt) {
-      const w = dt * ritmo(est), o = ctx.camara.position;
+      if (tibio) return;
+      const w = dt * (est.congela > 0 ? Math.max(.4, ritmo(est)) : ritmo(est)), o = ctx.camara.position;
       for (const P of pares) {
         if (P.i < 0) continue; P.t += w;
-        if (P.luz > 0 && D()) { const e = P.luz / .12; P.luz -= dt; D().brillo(P.pt.x, P.pt.y, P.pt.z, 1.0, 5 * e, 2.6 * e, 1.1 * e, 1); }
+        if (P.luz > 0 && D()) { const e = P.luz / .12; P.luz -= dt; D().brillo(P.pt.x, P.pt.y, P.pt.z, .22 + .25 * e, 2.0 * e, 1.0 * e, .4 * e, 1.2); }
         for (const h of P.mitades) {
           if (h.quieta < .25 && P.t < 7) {
             const s = piso(est, h.p.x, h.p.y + .4, h.p.z); if (s === null || h.suelo === null || Math.abs(s - h.suelo) < 1.4 || h.p.y > s) h.suelo = s;
@@ -109,6 +110,7 @@ export function crea(ctx) {
     },
     calidad(q) { usa = PARES[q] || 5; if (sig >= usa) sig = 0; pares.forEach((P, i) => { if (i >= usa) { P.i = -1; for (const h of P.mitades) h.malla.visible = false; } }); },
     calienta(si) {
+      tibio = si;
       if (!si) { for (const P of pares) if (P.i < 0) for (const h of P.mitades) h.malla.visible = false; return; }
       const d = ctx.camara.getWorldDirection(V()), o = ctx.camara.position; tipos.forEach((t, k) => { const h = pares[k % pares.length].mitades[0], u = h.mats[t].userData.u; h.malla.material = h.mats[t]; h.malla.geometry = de[t].cerca; u.uCorte.value.set(0, 1, 0, 1.1); u.uCalor.value = 1; h.malla.matrix.makeTranslation(o.x + d.x * 6, o.y - 1, o.z + d.z * 6); h.malla.matrixWorldNeedsUpdate = true; h.malla.visible = true; });
     },

@@ -22,11 +22,11 @@ export function crea(ctx) {
       void main() { u = uv; vec4 A = viewMatrix * vec4(a, 1.), B = viewMatrix * vec4(b, 1.); float cer = -.12;
         if (A.z > cer) A = mix(B, A, clamp((cer - B.z) / (A.z - B.z + 1e-6), 0., 1.)); if (B.z > cer) B = mix(A, B, clamp((cer - A.z) / (B.z - A.z + 1e-6), 0., 1.));
         vec3 p = mix(A.xyz, B.xyz, uv.x), d = B.xyz - A.xyz; vec3 l = normalize(cross(d + vec3(0., 0., 1e-5), p));
-        float w = max(c.w, -p.z * .0011); k = c.rgb * min(1., c.w / w + .25); p += l * (uv.y - .5) * 2. * w; gl_Position = projectionMatrix * vec4(p, 1.); }`,
+        float w = max(c.w, -p.z * .0019); k = c.rgb * min(1., c.w / w + .25); p += l * (uv.y - .5) * 2. * w; gl_Position = projectionMatrix * vec4(p, 1.); }`,
     fragmentShader: `varying vec2 u; varying vec3 k; void main() { float y = abs(u.y - .5) * 2.; float f = exp(-y * y * 9.) * .55 + smoothstep(.34, .0, y); f *= smoothstep(0., .22, u.x) * smoothstep(1., .93, u.x); gl_FragColor = vec4(k * f, 1.); }` }), 6);
   // ---- brillos: disco con destello en cruz; con cruz < 0 es un aro
   const B = varios(BRILLOS, [['a', 4], ['c', 4]], new THREE.ShaderMaterial({ ...suma,
-    vertexShader: `attribute vec4 a, c; varying vec2 u; varying vec4 k; void main() { u = uv * 2. - 1.; k = c; vec4 p = viewMatrix * vec4(a.xyz, 1.); p.xyz *= max(.4, 1. - .25 / length(p.xyz)); p.xy += position.xy * 2. * a.w; gl_Position = projectionMatrix * p; }`,
+    vertexShader: `attribute vec4 a, c; varying vec2 u; varying vec4 k; void main() { u = uv * 2. - 1.; k = c; vec4 p = viewMatrix * vec4(a.xyz, 1.); float f = c.a < 0. ? .45 : max(.4, 1. - .25 / length(p.xyz)); p.xyz *= f; p.xy += position.xy * 2. * a.w * (c.a < 0. ? f : 1.); gl_Position = projectionMatrix * p; }`,
     fragmentShader: `varying vec2 u; varying vec4 k; void main() { float r = length(u); if (k.a < 0.) { float o = exp(-pow((r - .86) * 16., 2.)) + .35 * exp(-pow((r - .86) * 5., 2.)); gl_FragColor = vec4(k.rgb * o * smoothstep(1., .95, r), 1.); return; } float f = pow(max(0., 1. - r), 3.); float g = max(0., 1. - abs(u.x)) * exp(-abs(u.y) * 34.) + max(0., 1. - abs(u.y)) * exp(-abs(u.x) * 48.) * .5; gl_FragColor = vec4(k.rgb * (f + g * k.a * (1. - r)), 1.); }` }), 7);
   // ---- sombras de contacto
   const S = varios(SOMBRAS, [['a', 4]], new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,

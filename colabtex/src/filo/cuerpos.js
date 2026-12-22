@@ -7,6 +7,8 @@
 import * as THREE from 'three';
 
 export const HUESOS = 20, LUCES = 3;
+/* Lo que va en la mano se dibuja siempre delante: así no se mete en un muro. */
+export const ENCIMA = 'gl_Position.z = gl_Position.z * .1 - gl_Position.w * .9;';
 const memoria = new Map();                    // los modelos sobreviven al cambio de nivel
 
 const imagen = (ctx, ruta, color) => new Promise((ok, mal) => {
@@ -62,16 +64,17 @@ const CABEZA_F = `uniform vec4 uCorte; uniform float uCalor, uAlerta, uCarga, uL
 float azar3(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }\n`;
 
 /* `doble`: el de los trozos, que se ven por dentro. */
-export function material(ctx, M, { doble = false, reflejo = 2.2 } = {}) {
+export function material(ctx, M, { doble = false, reflejo = 2.2, enMano = false } = {}) {
   const u = { uH: { value: Array.from({ length: HUESOS }, () => new THREE.Matrix4()) }, uCorte: { value: new THREE.Vector4(0, 0, 0, 1) }, uCalor: { value: 0 }, uAlerta: { value: 0 }, uCarga: { value: 0 }, uLate: { value: 0 }, uBrillo: { value: 1 },
     uLd: { value: Array.from({ length: LUCES }, () => new THREE.Vector3(0, 1, 0)) }, uLc: { value: Array.from({ length: LUCES }, () => new THREE.Color(0, 0, 0)) }, uOjo: { value: new THREE.Color(5, .32, .10) }, uAro: { value: new THREE.Color(1.5, 1.7, 2.0) } };
   const m = new THREE.MeshStandardMaterial({ map: M.color, normalMap: M.relieve, aoMap: M.orm, roughnessMap: M.orm, metalnessMap: M.orm, roughness: 1, metalness: 1, envMap: entorno(ctx), envMapIntensity: reflejo, side: doble ? THREE.DoubleSide : THREE.FrontSide });
-  m.userData.u = u; m.customProgramCacheKey = () => 'filo-cuerpo' + doble;
+  m.userData.u = u; m.customProgramCacheKey = () => 'filo-cuerpo' + doble + enMano;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
     s.vertexShader = CABEZA_V + s.vertexShader
       .replace('#include <beginnormal_vertex>', 'mat4 mH = uH[int(hueso.x + .5)] * (hueso.z / 255.) + uH[int(hueso.y + .5)] * (1. - hueso.z / 255.); vec3 objectNormal = mat3(mH) * normal.xyz;')
-      .replace('#include <begin_vertex>', 'vec3 transformed = (mH * vec4(position, 1.)).xyz; vLoc = transformed; vBri = hueso.w; vOjoLoc = (cameraPosition - modelMatrix[3].xyz) * mat3(modelMatrix);');
+      .replace('#include <begin_vertex>', 'vec3 transformed = (mH * vec4(position, 1.)).xyz; vLoc = transformed; vBri = hueso.w; vOjoLoc = (cameraPosition - modelMatrix[3].xyz) * mat3(modelMatrix);')
+      .replace('#include <project_vertex>', '#include <project_vertex>\n' + (enMano ? ENCIMA : ''));
     s.fragmentShader = CABEZA_F + s.fragmentShader
       .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nfloat alCorte = uCorte.w - dot(vLoc, uCorte.xyz); if (alCorte < 0.) discard;')
       .replace('#include <emissivemap_fragment>', `

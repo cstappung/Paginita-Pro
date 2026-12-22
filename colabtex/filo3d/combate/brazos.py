@@ -71,7 +71,7 @@ def mano(m, lado, a_mundo, h_ante, h_mano, h_dedos=None):
     from mathutils.kdtree import KDTree                                    # la malla pudo fundir vértices: se buscan por posición
     kd = KDTree(len(vm)); [kd.insert(tuple(p), i) for i, p in enumerate(vm)]; kd.balance(); ix = np.array([kd.find(q.co)[1] for q in o.data.vertices])
     for k, x in (('hueso', h1), ('hueso2', h2)): o.data.attributes[k].data.foreach_set('value', x[ix].astype('i'))
-    o.data.attributes['peso'].data.foreach_set('value', w[ix].astype('f')); q = o.modifiers.new('d', 'DECIMATE'); q.ratio = .24; bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='d')
+    o.data.attributes['peso'].data.foreach_set('value', w[ix].astype('f')); aligera(o, .24)
     A = lambda s, h, c, **k: m.tramo([(M(p), *r) for p, *r in s], h, c, **{'arriba': M((0, 0, 1)) - M((0, 0, 0)), 'densidad': 1.6, **k})
     # placa del dorso y nudilleras
     A([((.004, .018, .0205), .017, .0035, 4), ((.004, .030, .0235), .026, .0045, 4), ((.003, .060, .0220), .030, .0045, 4), ((.002, .078, .0200), .026, .0035, 4)], h_mano, 'compuesto', seg=18)
