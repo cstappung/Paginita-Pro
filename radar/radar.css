@@ -195,3 +195,10 @@ button.badge.foto { border: 0; cursor: pointer; font: inherit; font-size: 11px; 
 .rd-prog-pct { font-size: 12px; color: var(--ink-2); text-align: right; margin-top: 3px; font-variant-numeric: tabular-nums; }
 .rd-prog .note { margin-top: 6px; font-size: 12.5px; }
 @media (prefers-reduced-motion: reduce) { .rd-pasos li.ahora i { animation: none; } }
+
+/* «Enviar al Radar» (marcador para Portal Inmobiliario, solo admins: actualizar.js) */
+.rd-marcador { border: 1px solid var(--border, #d0d7de); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; }
+.rd-marcador #rd-marcador { display: inline-block; cursor: grab; text-decoration: none; }
+.rd-marcador ol { margin: 6px 0 10px; padding-left: 20px; line-height: 1.55; }
+.rd-marcador ol li { margin-bottom: 4px; }
+.rd-enviados { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.5; }

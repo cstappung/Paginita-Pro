@@ -266,6 +266,10 @@ class PoliteSession:
             if attempt >= retries:
                 return Page("error", url)
 
+    def bloqueado(self, url: str) -> bool:
+        """True si lo último que respondió ese sitio fue un rechazo o un pedido de verificación."""
+        return self._host(url)[1].blocked > 0
+
     def _sleep_interruptible(self, seconds: float) -> None:
         end = time.monotonic() + seconds
         while time.monotonic() < end:
@@ -339,6 +343,11 @@ class BaseScraper:
     # True si el usuario pidió también las fichas opcionales (lo fija el pipeline)
     fetch_optional: bool = False
 
+    # Lectura por turnos (turnos.py): avisos por página y en qué partes se puede dividir una búsqueda
+    # que el portal no deja recorrer hasta el final
+    page_size: int = 0
+    cortes: tuple[str, ...] = ()
+
     def __init__(self, session: PoliteSession):
         self.http = session
 
@@ -346,6 +355,13 @@ class BaseScraper:
                on_page: Any = None, segment: str = "todas") -> Iterator[Listing]:
         """Avisos de la búsqueda. Tras cada página llama on_page(url=, page=, new=, total=); si
         devuelve False no se pide la página siguiente (la diaria corta al toparse con conocidos)."""
+        raise NotImplementedError
+
+    def pagina(self, operation: str, ptype: str, comuna_slug: str, page: int, corte: str = ""
+               ) -> tuple[str, list[Listing], int | None]:
+        """Una sola página del listado (0 = la primera), para la lectura por turnos (turnos.py):
+        (estado de la respuesta como en Page.status, avisos, total que informa el portal).
+        `corte` divide una búsqueda muy grande (solo en los portales que tienen `cortes`)."""
         raise NotImplementedError
 
     def inspect(self, listing: dict[str, Any], verify: bool = False) -> tuple[str, dict[str, Any]]:

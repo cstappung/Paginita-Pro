@@ -30,6 +30,7 @@ _last = 0.0
 _session = requests.Session()
 _session.headers.update({"User-Agent": UA, "Accept-Language": "es"})
 
+ESPACIOS = re.compile(r"\s+")
 HAS_NUMBER = re.compile(r"\b\d{2,5}\b")
 
 
@@ -37,6 +38,15 @@ def _km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
     dx = (lng2 - lng1) * 111.32 * math.cos(math.radians(lat1))
     dy = (lat2 - lat1) * 110.54
     return math.hypot(dx, dy)
+
+
+def _consulta(street: str, comuna: str) -> str:
+    return f"{re.sub(ESPACIOS, ' ', street or '').strip(' ,.')}, {comuna}"
+
+
+def en_cache(street: str, comuna: str) -> bool:
+    """True si esa dirección ya se consultó antes (con o sin resultado): no gasta otra consulta."""
+    return db.geocode_get(_consulta(street, comuna)) is not None
 
 
 def geocode(street: str, comuna: str, should_stop: Callable[[], bool] | None = None
@@ -47,7 +57,7 @@ def geocode(street: str, comuna: str, should_stop: Callable[[], bool] | None = N
     street = re.sub(r"\s+", " ", (street or "")).strip(" ,.")
     if not street or not comuna or not HAS_NUMBER.search(street):
         return None
-    query = f"{street}, {comuna}"
+    query = _consulta(street, comuna)
     cached = db.geocode_get(query)
     if cached is not None:
         return cached if cached[0] is not None else None  # type: ignore[return-value]

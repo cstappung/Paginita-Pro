@@ -85,7 +85,7 @@ function render(d) {
         ${l.proj ? ' · <span class="pill">Proyecto · precio "desde"</span>' : ""}${l.demo ? ' · <span class="pill warn">DEMO</span>' : ""}</div>
       ${l.stale ? `<div class="health-box"><b>Sin confirmar.</b> No se ha vuelto a ver en el portal desde el ${fmtDate(l.confirmed)}: revisa que siga publicado antes de contar con él.</div>` : ""}
       ${l.exact ? "" : `<div class="loose-box"><span>📍 <b>${l.aprox ? "Ubicación aproximada." : "Sin ubicación exacta."}</b> ${l.aprox
-        ? "Solo se ubicó la calle, no el número."
+        ? (l.ubic === "barrio" ? "Solo se sabe el barrio: el punto está puesto dentro del barrio, no en la propiedad." : "Solo se ubicó la calle, no el número.")
         : `El portal no entrega el punto en el mapa: se compara con toda la comuna (${esc(l.comuna || "—")}), y parte del descuento puede deberse al barrio.`} Pide la dirección antes de decidir.</span></div>`}
       <div class="d-price">
         <span class="big">${v ? fmtUF(l.price_uf) : fmtCLP(l.price_clp)}</span>

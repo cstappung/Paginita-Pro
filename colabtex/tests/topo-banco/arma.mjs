@@ -14,7 +14,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 const raiz = path.resolve(aqui, "../../..");
-const sale = "/tmp/topo-banco";
+const sale = process.argv[2] || "/tmp/topo-banco";
 fs.mkdirSync(sale, { recursive: true });
 const m = { "fb-juegos.js": "fb.js", "malla.js": "malla.js", "yemas-red.js": "red.js" };
 await esb.build({

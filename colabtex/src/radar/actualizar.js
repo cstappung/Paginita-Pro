@@ -10,9 +10,11 @@
 import * as fb from "./fb-radar.js";
 import { proximaPosible } from "./eventos.js";
 import { esc, fmt0, toast } from "./util.js";
+import { enlaceMarcador } from "./marcador.js";
 
 const $ = (s) => document.querySelector(s);
-let estado = null, pedido = null, uid = null, recargar = () => {}, versionVista = null;
+let estado = null, pedido = null, uid = null, recargar = () => {}, versionVista = null, admin = false;
+const enviados = [];   // lo mandado con el marcador en esta visita
 
 const EN_CURSO = new Set(["preparando", "actualizando", "publicando"]);
 const FUENTES = { portalinmobiliario: "Portal Inmobiliario", toctoc: "TocToc", yapo: "Yapo", chilepropiedades: "ChilePropiedades" };
@@ -20,6 +22,9 @@ const hora = (ms) => new Date(ms).toLocaleString("es-CL", { day: "numeric", mont
 const dia = (iso) => new Date(iso).toLocaleDateString("es-CL", { day: "numeric", month: "short", year: "numeric" });
 
 export function ponerUid(u) { uid = u; }
+export function ponerAdmin(v) { admin = !!v; pintar(); }
+/** radar-main.js: llegó una página del marcador (envios.js) */
+export function anotarEnvio(texto) { enviados.unshift({ at: Date.now(), texto }); enviados.length = Math.min(enviados.length, 8); pintar(); }
 export function ponerVersionVista(v) { versionVista = v; }
 
 export function initDatos(load) {
@@ -50,7 +55,8 @@ export function alCambiar(nuevoEstado, nuevoPedido) {
 }
 
 const enCurso = () => estado && EN_CURSO.has(estado.fase) && Date.now() - (estado.inicio || 0) < 7 * 3600e3;
-const pendiente = () => pedido && pedido.at && !enCurso() && (!estado?.inicio || pedido.at > estado.inicio);
+const lectura = () => estado?.lectura || estado?.inicio;   // las de «envío» no leen portales
+const pendiente = () => pedido && pedido.at && !enCurso() && (!lectura() || pedido.at > lectura());
 
 /* ---------- el avance, paso a paso (puerta «Todavía no hay datos» y ventana de datos) ---------- */
 const PASOS = [
@@ -146,9 +152,9 @@ function pintar() {
   else estadoHtml = `<p>La última terminó el ${esc(hora(estado.fin || estado.inicio))}.</p>`;
 
   const portales = Object.entries(estado?.portales || {}).map(([k, p]) =>
-    `<tr><td>${esc(FUENTES[k] || k)}</td><td class="num">${fmt0(p?.avisos || 0)}</td><td>${p?.ok === false ? `<span class="pill warn">No respondió</span>` : p?.casa ? "Bien (vía ayudante)" : "Bien"}</td></tr>`).join("");
+    `<tr><td>${esc(FUENTES[k] || k)}</td><td class="num">${fmt0(p?.avisos || 0)}</td><td>${p?.ok === false ? `<span class="pill warn">No respondió</span>` : p?.casa ? "Bien (vía ayudante)" : p?.navegador ? `Vía tu navegador (${esc(dia(p.navegador))})` : "Bien"}</td></tr>`).join("");
   const ultimas = (estado?.ultimas || []).slice(-8).reverse().map((c) =>
-    `<tr><td>${esc(hora(c.inicio))}</td><td>${c.motivo === "pedido" ? "Pedida" : c.motivo === "manual" ? "A mano" : "Diaria"}</td>
+    `<tr><td>${esc(hora(c.inicio))}</td><td>${c.motivo === "pedido" ? "Pedida" : c.motivo === "manual" ? "A mano" : c.motivo === "envio" ? "Del navegador" : "Diaria"}</td>
       <td>${c.ok ? "Bien" : `<span class="pill warn">Falló</span>`}</td><td class="num">${c.nuevos != null ? fmt0(c.nuevos) : "—"}</td></tr>`).join("");
 
   body.innerHTML = `
@@ -163,9 +169,12 @@ function pintar() {
         ${espera && !enCurso() ? `La próxima podrá partir a las ${esc(hora(prox))}.` : ""}</p>
       ${portales ? `<div class="sec-title">Última actualización por portal</div><table class="tbl"><tbody>${portales}</tbody></table>` : ""}
       ${ultimas ? `<div class="sec-title">Historial</div><table class="tbl"><thead><tr><th>Inicio</th><th>Tipo</th><th>Resultado</th><th class="num">Nuevos</th></tr></thead><tbody>${ultimas}</tbody></table>` : ""}
+      ${admin ? seccionMarcador() : ""}
       <p class="note">Los precios son estimaciones hechas con precios de oferta, no tasaciones. Los avisos pertenecen a sus portales:
         esta herramienta es para uso personal y no publica quién vende ni sus datos de contacto.</p>
     </div>`;
+  const mk = body.querySelector("#rd-marcador");
+  if (mk) mk.onclick = (e) => { e.preventDefault(); toast("Arrástralo a tu barra de marcadores y úsalo en una página de Portal Inmobiliario.", 6000); };
   const b = body.querySelector("#rd-pedir");
   if (b) b.onclick = async () => {
     b.disabled = true;
@@ -177,4 +186,24 @@ function pintar() {
       b.disabled = false;
     }
   };
+}
+
+/* ---------- admins: el marcador «Enviar al Radar» (marcador.js, envios.js) ---------- */
+function seccionMarcador() {
+  const radar = location.origin + location.pathname;
+  const pi = estado?.portales?.portalinmobiliario;
+  return `<div class="sec-title">Portal Inmobiliario desde tu navegador</div>
+    <div class="rd-marcador">
+      <p>Portal Inmobiliario no deja que el proceso automático lo lea. Con este botón le pasas al Radar lo que tú estás mirando en el portal.</p>
+      <a class="btn btn-primary" id="rd-marcador" href="${esc(enlaceMarcador(radar))}" draggable="true" title="Arrástralo a tu barra de marcadores">⇪ Enviar al Radar</a>
+      <ol>
+        <li><b>Arrastra el botón azul a tu barra de marcadores.</b> Si no la ves, muéstrala con Ctrl+Shift+B (Cmd+Shift+B en Mac).</li>
+        <li>Abre en Portal Inmobiliario una búsqueda, por ejemplo departamentos en venta en Providencia, y pulsa el marcador. Cada página manda unos 48 avisos: pasa a la siguiente y vuelve a pulsarlo.</li>
+        <li>Para la ubicación exacta de uno que te interese, abre su ficha y pulsa el marcador ahí.</li>
+      </ol>
+      <p class="note">El botón solo toma lo que ya está en tu pantalla: no navega solo ni se salta las verificaciones del portal. Funciona en el navegador del computador, no en el celular.
+        Lo enviado aparece en el mapa en la próxima revisión automática, normalmente dentro de unas horas.
+        ${pi?.navegador ? `Último envío juntado: ${esc(hora(pi.navegador))}.` : ""}</p>
+      ${enviados.length ? `<ul class="rd-enviados">${enviados.map((x) => `<li>${esc(horaC(x.at))} · ${esc(x.texto)}</li>`).join("")}</ul>` : ""}
+    </div>`;
 }

@@ -14,7 +14,7 @@
 import { TP_PLANTA } from "./topo-planta.js";
 
 export const TP_TILE = 32;
-export const TP_RADIO = 11;            // el cuerpo de un minero, en px
+export const TP_RADIO = 11;            // el cuerpo de un champi, en px
 export const TP_VEL = 150;             // px por segundo caminando
 export const TP_ALCANCE = {            // en px
   usar: 1.7 * TP_TILE,
@@ -84,7 +84,7 @@ function choca(x, y, r, cerradas) {
   }
   return false;
 }
-/* Mueve un minero de (x, y) por (dx, dy), resbalando por las paredes.
+/* Mueve un champi de (x, y) por (dx, dy), resbalando por las paredes.
    El fantasma atraviesa todo, pero no sale del mapa. `cerradas`: Set de
    ids de puertas de derrumbe cerradas (opcional). */
 export function mueveTp(x, y, dx, dy, fantasma = false, cerradas = null) {

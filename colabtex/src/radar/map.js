@@ -400,7 +400,7 @@ function pointTip(l, rank, n = 1) {
   if (isNum(l.seg)) rows.push(["Seguridad", LENSES.seg.fmt(l.seg)]);
   if (l.risk >= 2) rows.push([RISK[l.risk][0], esc(riskNames(l))]);
   if (l.score != null) rows.push(["Puntaje", `${fmt0(l.score)}/100`]);
-  if (!l.exact) rows.push(["Ubicación", l.aprox ? "aproximada (solo la calle)" : `sin punto exacto, en ${esc(l.comuna || "—")}`]);
+  if (!l.exact) rows.push(["Ubicación", l.aprox ? `aproximada (solo ${l.ubic === "barrio" ? "el barrio" : "la calle"})` : `sin punto exacto, en ${esc(l.comuna || "—")}`]);
   const head = rank ? `<div class="vd good">★ Oportunidad #${rank} en esta vista</div>` : "";
   return head + tipRows(l.title || l.addr || "Aviso", rows) + `<div class="tt-foot">${n > 1 ? `Hay ${fmt0(n)} avisos en este lugar: clic para elegir` : "Clic para ver la ficha"}</div>`;
 }

@@ -30,6 +30,11 @@ const P = {
   ok: '<path d="M4 12.5l5 5L20 6.5"/>',
   radio: '<rect x="3" y="9" width="18" height="12" rx="2"/><path d="M7 9 17 3"/><circle cx="15" cy="15" r="3"/><path d="M6 13h3M6 16h3"/>',
   derrumbe: '<path d="M3 21h18"/><path d="M5 21l2-5 4-1 2 3 3-2 3 5"/><circle cx="9" cy="9" r="2"/><circle cx="15" cy="7" r="1.5"/><path d="M12 3v2M18 11l1 1"/>',
+  gestos: '<circle cx="12" cy="12" r="9"/><path d="M8 14c1.2 2.4 6.8 2.4 8 0z"/><circle cx="9" cy="9.6" r=".9" fill="currentColor"/><circle cx="15" cy="9.6" r=".9" fill="currentColor"/>',
+  saluda: '<path d="M8 13V6.5a1.4 1.4 0 0 1 2.8 0V11M10.800 10.500V5a1.400 1.400 0 0 1 2.800 0v5.500M13.600 11V6.500a1.400 1.400 0 0 1 2.800 0V15a6 6 0 0 1-6 6c-3 0-4.400-1.400-6-5l-1-2.400a1.400 1.400 0 0 1 2.500-1.100L8 15"/><path d="M19 4.500a6 6 0 0 1 2 4M4 3.500a6 6 0 0 0-2 4"/>',
+  baila: '<circle cx="7" cy="18" r="2.600"/><circle cx="17" cy="16" r="2.600"/><path d="M9.600 18V6.500l10-2V16"/>',
+  acusa: '<path d="M2 11.500h11.500a1.600 1.600 0 0 0 0-3.200H9"/><path d="M13.500 8.300h7a1.400 1.400 0 0 1 0 3h-7M13.500 11.500h2.300M9 8.300 6 5.500H2M2 17h8.500a2 2 0 0 0 2-2v-3.500"/>',
+  llora: '<circle cx="12" cy="11" r="8.500"/><path d="M8.500 15c1.200-1.800 5.800-1.800 7 0M8 9h2.500M13.500 9H16"/><path d="M8.300 12v7M15.700 12v7"/>',
   camara: '<path d="M3 8h12v9H3z"/><path d="M15 11l6-3v9l-6-3"/><circle cx="6.5" cy="11" r="1" fill="currentColor"/>'
 };
 export const TP_ICONOS = Object.keys(P);

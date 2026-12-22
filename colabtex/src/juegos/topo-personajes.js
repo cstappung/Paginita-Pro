@@ -1,868 +1,802 @@
 /* ============================================================
-   El Topo — los mineros: cómo se dibujan y se animan (equipo Personajes).
+   El Topo — los Champis: cómo se dibujan y se animan.
 
    La pantalla (`topo.js`) no dibuja personas: arma una descripción de
-   cada minero (`m`, abajo) y llama a `elenco.pinta(g, m, t)`. El contrato
-   está en `docs/claude/juegos/topo-rediseno.md` §7 y §8.
+   cada una (`m`, abajo) y llama a `elenco.pinta(g, m, t)`.
 
      m = { x, y,            // los pies, en px de mundo
            dir,             // "s" | "n" | "e" | "o"
            anim, desde,     // clave de TP_ANIM y el ms (performance.now) en que empezó
-           color,           // índice 0..9 (asiento)
+           color,           // índice 0..9 (asiento): decide la especie de hongo
            nombre, yo,      // etiqueta; `yo` la resalta
-           alfa, sombrero } // opcionales
+           alfa }           // opcional
 
    Cómo funciona:
-   - `pose(anim, dir, f)` dice, para el cuadro `f` (0..1 del ciclo), dónde
-     van brazos, piernas, pico, casco y cara. Es pura (sin lienzo) y la
-     usan los tests.
-   - `dibuja(g, color, dir, pose)` pinta un minero en vectores, con los
-     pies en (0, 0) y mirando a `dir`. Solo se llama al armar el atlas.
-   - El atlas guarda una tira por (color, sombrero, anim, dir) y se arma
-     la primera vez que se pide; en cada fotograma solo se copia un cuadro
-     con `drawImage`. Su resolución sigue la escala del lienzo: si la
-     cámara acerca mucho, se rehace más fino (nunca se ve borroso).
-   - «o» es «e» en espejo. La sombra, el aro de «tú» y el nombre se pintan
-     en vivo (son baratos) para no ensuciar el atlas.
+   - **Cada color es otra especie** (`ESPECIES`): su sombrero, sus ojos y
+     su boca. Así se reconoce a alguien por la silueta, sin ver el color.
+   - `poseTp(anim, dir, f, vida)` dice, para el momento `f` (0..1) de la
+     animación, dónde va cada parte. Es pura y continua (no hay cuadros
+     fijos): la usan los tests.
+   - `Cuerda` es lo que da vida entre poses: el sombrero, la falda y la
+     punta van atados con resortes al cuerpo y llegan tarde (arrastre y
+     rebote). Vive en `estados`, uno por color.
+   - Cada Champi tiene su **acetato**: un lienzo chico que se vuelve a
+     dibujar unas 24 veces por segundo (como un dibujo animado) y que en
+     los cuadros de en medio solo se copia. El contorno cambia de semilla
+     cada tanto y por eso «hierve».
+   - El topo es un topo de nariz estrellada metido en un disfraz: al
+     atacar, el disfraz se abre y sale (`disfraz`).
+   Las escenas (intro, muerte, expulsión, final) están en topo-escenas.js.
    ============================================================ */
-import { TP_PALETA as P, TP_COLORES, TP_PIEL, TP_LETRA, TP_DISTINTIVOS } from "./topo-estilo.js";
+import { TP_PALETA as P, TP_COLORES, TP_LETRA } from "./topo-estilo.js";
+import { TINTA, TAU, azarMano, curva, lerp, lim, ovalo, pieza, poli, rebota, suave, tono, trazo } from "./topo-mano.js";
+import { pintaEscena } from "./topo-escenas.js";
 
-/* Las animaciones: cuánto dura cada una (ms), cuántos cuadros y si se repite.
-   La pantalla las usa para medir sus tiempos (p. ej. cuándo termina `cae`). */
+/* Las animaciones: cuánto dura cada una (ms) y si se repite. `cuadros`
+   solo sirve para probarlas y para quien quiera un índice. */
 export const TP_ANIM = {
-  quieto: { ms: 1400, cuadros: 4, bucle: true },
-  camina: { ms: 640, cuadros: 8, bucle: true },
-  usa: { ms: 760, cuadros: 6, bucle: true },
-  ataca: { ms: 500, cuadros: 6, bucle: false },
-  cae: { ms: 700, cuadros: 7, bucle: false },
-  cuerpo: { ms: 0, cuadros: 1, bucle: false },
-  fantasma: { ms: 1800, cuadros: 8, bucle: true },
-  baja: { ms: 450, cuadros: 6, bucle: false },
-  sube: { ms: 450, cuadros: 6, bucle: false },
-  tunel: { ms: 900, cuadros: 4, bucle: true },   // bajo tierra: un montículo que avanza (solo lo ve el topo)
-  boton: { ms: 600, cuadros: 6, bucle: false },
-  gana: { ms: 900, cuadros: 6, bucle: true },
-  pierde: { ms: 1600, cuadros: 4, bucle: true }
+  quieto: { ms: 2400, cuadros: 12, bucle: true },
+  camina: { ms: 460, cuadros: 12, bucle: true },
+  usa: { ms: 700, cuadros: 10, bucle: true },
+  ataca: { ms: 900, cuadros: 18, bucle: false },
+  cae: { ms: 1300, cuadros: 24, bucle: false },
+  cuerpo: { ms: 2000, cuadros: 6, bucle: true },
+  fantasma: { ms: 2200, cuadros: 12, bucle: true },
+  baja: { ms: 480, cuadros: 10, bucle: false },
+  sube: { ms: 520, cuadros: 10, bucle: false },
+  tunel: { ms: 900, cuadros: 8, bucle: true },     // bajo tierra: un montículo que avanza (solo lo ve el topo)
+  boton: { ms: 700, cuadros: 14, bucle: false },
+  gana: { ms: 760, cuadros: 12, bucle: true },
+  pierde: { ms: 1500, cuadros: 12, bucle: true },
+  /* Gestos: los elige la persona, solo para hacer reír (o acusar). */
+  saluda: { ms: 1500, cuadros: 14, bucle: false },
+  baila: { ms: 2400, cuadros: 24, bucle: false },
+  acusa: { ms: 1500, cuadros: 14, bucle: false },
+  llora: { ms: 2000, cuadros: 14, bucle: false }
 };
+export const TP_GESTOS = ["saluda", "baila", "acusa", "llora"];
 export const TP_DIRS = ["s", "n", "e", "o"];
-/* Los cascos (capa `sombrero`). Por ahora solo el base; la tienda podrá agregar más. */
-export const TP_SOMBREROS = {
-  casco: { n: "Casco de minero", color: "#f2b632", lampara: true }
-};
 
-/* La celda del atlas, en px de mundo, y dónde caen los pies dentro de ella. */
-const CW = 96, CH = 104, AX = 48, AY = 84;
-/* Alto del minero dibujado (pies → copa del casco), para la cámara. */
-const ALTO = 54;
-/* Color de pelo, por asiento (se ve de espaldas y de perfil). */
-const PELO = ["#3a2a20", "#1f1a17", "#6b4423", "#2b211c", "#8a5a2b", "#4a3426", "#c9a25a"];
+/* El acetato, en px de mundo, y dónde caen los pies dentro de él. */
+const CW = 136, CH = 132, AX = 68, AY = 106;
+const ALTO = 62;              // de los pies a la copa del sombrero, para la cámara
+const CADENCIA = 40;          // ms entre dos dibujos del mismo acetato
 
-/* ---------- colores ---------- */
-const hexRgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
-const rgbHex = c => "#" + c.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
-function mezcla(a, b, k) { const A = hexRgb(a), B = hexRgb(b); return rgbHex(A.map((v, i) => v + (B[i] - v) * k)); }
-/* k > 0 aclara hacia blanco, k < 0 oscurece hacia `borde`. */
-const tono = (h, k) => k >= 0 ? mezcla(h, "#ffffff", k) : mezcla(h, P.borde, -k);
-const lerp = (a, b, k) => a + (b - a) * k;
-const suave = k => k * k * (3 - 2 * k);
-const TAU = Math.PI * 2;
+/* Una curva por puntos: llave(f, [0, a], [.3, b], …). El tercer dato elige cómo se llega. */
+function llave(f, ...pp) {
+  if (f <= pp[0][0]) return pp[0][1];
+  for (let i = 1; i < pp.length; i++) if (f <= pp[i][0]) {
+    const [t0, v0] = pp[i - 1], [t1, v1, e] = pp[i], k = (f - t0) / (t1 - t0 || 1);
+    return lerp(v0, v1, e === "r" ? rebota(k) : e === "g" ? k * k * k : e === "l" ? k : suave(k));
+  }
+  return pp[pp.length - 1][1];
+}
 
 /* ============================================================
-   Poses: qué hace el cuerpo en cada cuadro.
-   Ángulos de brazo `a` en pantalla: 0 = colgando, +π/2 = hacia la
-   derecha, ±π = arriba. Ángulo del mango del pico `q`: 0 = hacia arriba,
-   +π/2 = hacia la derecha. En «s» y «n» el pico va en el lado
-   izquierdo de la pantalla (s) o derecho (n); en «e», delante.
+   Poses. Todo son números: así una pose se puede probar y mezclar.
+   Brazos: `bi` (el de la izquierda de la pantalla, o el de atrás de
+   perfil) y `bd`; 0 = colgando, π/2 = horizontal hacia afuera (de perfil:
+   hacia adelante), π = arriba.
    ============================================================ */
 const BASE = {
-  by: 0, sq: 1, inc: 0, cab: 0, rot: 0, salto: 0,
-  pa: 0.25, pq: -0.55, oa: -0.15, pico: true,
-  pi: [0, 0],                 // piernas: avance (e) o alzada (s/n) de cada una
-  ojos: "normal", boca: "normal", cejas: 0,
-  luz: 1, casco: null,        // casco: null = puesto; {x, y, r} = caído en el suelo
-  tumbado: 0,                 // 0..1: de pie → tendido
-  fantasma: false, hundir: 0, hoyo: 0, tierra: null,
-  polvo: null, chispa: null, estela: null, golpe: null, sudor: false, tunel: false
+  by: 0, salto: 0, sq: 1, inc: 0, ladoX: 0, ancho: 1,
+  px1: 0, py1: 0, pr1: 0, px2: 0, py2: 0, pr2: 0,      // cada pie: corrido, alzado y girado
+  bi: 0.55, bd: 0.55, li: 1, ld: 1, mano: 0,           // mano: 0 mitón, 1 abierta, 2 apunta (la derecha)
+  gx: 0, gy: 0, gr: 0,                                  // el sombrero, además de su resorte
+  ojo: 1, mx: 0, my: 0, gesto: 0, ceja: 0,              // gesto: ver GESTO
+  boca: 0, bocaK: 0,                                    // boca: ver BOCA; bocaK: cuánto se abre
+  sudor: 0, llanto: 0, infla: 0, rubor: 0,
+  tumbado: 0, desinfla: 0, hundir: 0, hoyo: 0, tierra: -1,
+  disfraz: 0, zarpa: 0, golpe: -1, polvo: -1, chispa: -1, notas: 0,
+  fantasma: 0, tunel: 0, cx: 0, cy: 0, cr: 0, suelto: 0, ola: 0
 };
+const GESTO = { normal: 0, feliz: 1, equis: 2, triste: 3, enojo: 4, susto: 5, hueco: 6, maldad: 7 };
+const BOCA = { suya: 0, o: 1, risa: 2, triste: 3, dientes: 4, plana: 5, lengua: 6, bostezo: 7, puchero: 8 };
 
-export function poseTp(anim, dir, f) {
-  const p = { ...BASE, pi: [0, 0] };
+/* `vida` = { t, k }: el reloj y el color, para los gestos sueltos de cuando no hace nada. */
+export function poseTp(anim, dir, f, vida = null) {
+  const p = { ...BASE };
   const lado = dir === "e" || dir === "o";
-  const ciclo = Math.sin(f * TAU);
+  const s = Math.sin(f * TAU), c = Math.cos(f * TAU);
   switch (anim) {
     case "quieto": {
-      p.sq = 1 + 0.025 * ciclo; p.by = -0.4 * ciclo;
-      p.luz = [1, 0.92, 1, 0.8][Math.floor(f * 4) % 4];
-      p.pa = lado ? 0.55 : -0.25; p.pq = lado ? -0.95 : -0.42;
-      p.ojos = Math.floor(f * 4) === 3 ? "cerrados" : "normal";
+      p.sq = 1 + 0.028 * s; p.gy = -0.9 * s; p.bi = p.bd = (lado ? 0.12 : 0.55) + 0.06 * s;
+      if (vida) ocioso(p, vida, lado);
       break;
     }
     case "camina": {
-      const s = Math.sin(f * TAU), c = Math.cos(f * TAU);
-      p.by = -Math.abs(s) * 1.8; p.sq = 1 - Math.abs(c) * 0.03;
-      p.pi = lado ? [s * 5, -s * 5] : [Math.max(0, s) * 3, Math.max(0, -s) * 3];
-      p.oa = lado ? -s * 0.6 : 0.15 + s * 0.12;
-      p.pa = lado ? 0.55 + s * 0.12 : -0.25; p.pq = lado ? -0.95 + s * 0.08 : -0.42;
-      p.inc = lado ? 0.06 : 0;
-      p.cab = lado ? 0 : s * 0.04;
-      /* Polvo al apoyar cada pie. */
-      const apoyo = (f * 2) % 1;
-      if (apoyo < 0.5) {
-        const k = apoyo / 0.5, pie = f < 0.5 ? 1 : -1;
-        p.polvo = [[(lado ? -6 : pie * 5) - k * 4, -1 - k * 3, 1.6 + k * 2.4, 0.5 * (1 - k)], [(lado ? -2 : pie * 7) - k * 2, -0.5 - k * 2, 1 + k * 1.6, 0.4 * (1 - k)]];
+      /* Dos pasos por ciclo: se estira al volar y se aplasta al apoyar. */
+      const v = Math.abs(s);
+      p.salto = v * 4.6; p.sq = 0.93 + v * 0.13; p.inc = lado ? 0.1 + 0.03 * c : 0.075 * s;
+      if (lado) {
+        p.px1 = c * 8; p.py1 = Math.max(0, s) * 6.5; p.pr1 = -s * 0.5;
+        p.px2 = -c * 8; p.py2 = Math.max(0, -s) * 6.5; p.pr2 = s * 0.5;
+        p.bi = 0.15 + c * 0.95; p.bd = 0.15 - c * 0.95;
+      } else {
+        p.py1 = Math.max(0, s) * 6; p.py2 = Math.max(0, -s) * 6;
+        p.px1 = -0.6; p.px2 = 0.6; p.ladoX = -s * 1.2;
+        p.bi = 0.5 + 0.35 * s; p.bd = 0.5 - 0.35 * s;
       }
+      p.polvo = (f * 2) % 1; p.ola = f < 0.5 ? 1 : -1;
+      p.boca = BOCA.suya; p.bocaK = 0.3;
       break;
     }
     case "usa": {
-      /* Pica o aprieta: el pico sube y baja contra lo que tiene delante. */
-      const k = f < 0.55 ? suave(f / 0.55) : 1 - suave((f - 0.55) / 0.45);
-      const golpe = f >= 0.5 && f < 0.72;
-      p.ojos = "atento"; p.cejas = 1;
-      if (lado) { p.pa = lerp(2.6, 1.15, k); p.pq = lerp(-0.4, 2.1, k); p.oa = lerp(2.2, 1.0, k); p.inc = lerp(-0.08, 0.14, k); }
-      else { p.pa = lerp(-2.7, -0.35, k); p.pq = lerp(-0.15, -2.9, k); p.oa = lerp(2.4, 0.5, k); p.by = lerp(-1, 0.5, k); }
-      if (dir === "n") { p.pa = -p.pa; p.pq = -p.pq; p.oa = -p.oa; }
-      if (golpe) p.chispa = lado ? { x: 26, y: -6, k: (f - 0.5) / 0.22 } : { x: dir === "n" ? 0 : -6, y: -4, k: (f - 0.5) / 0.22 };
+      /* Manos a la obra: las dos trabajan a destiempo, la lengua afuera y una gota de sudor. */
+      p.ojo = 0.8; p.my = 0.9; p.mx = 0.4 * s; p.boca = BOCA.lengua; p.ceja = 0.35;
+      p.sq = 0.97 + 0.035 * Math.sin(f * TAU * 2); p.inc = lado ? 0.12 + 0.05 * c : 0.05 * s;
+      p.bi = 1.5 + 0.55 * s; p.bd = 1.5 - 0.55 * s; p.li = p.ld = 0.95;
+      p.sudor = f; p.chispa = (f * 2) % 1;
       break;
     }
     case "ataca": {
-      /* Carga atrás (0–0,4), golpe seco (0,4–0,6), remate y vuelta. */
-      const carga = suave(Math.min(1, f / 0.4)), baja = suave(Math.max(0, Math.min(1, (f - 0.4) / 0.2)));
-      const vuelta = suave(Math.max(0, (f - 0.7) / 0.3));
-      p.ojos = "enojo"; p.cejas = -1; p.boca = "dientes";
-      if (lado) {
-        p.pa = lerp(lerp(0.35, 3.0, carga), 1.0, baja); p.pq = lerp(lerp(-0.6, -1.1, carga), 2.4, baja);
-        p.oa = lerp(0, 1.4, baja); p.inc = lerp(-0.18 * carga, 0.22, baja) * (1 - vuelta);
-        p.pi = [lerp(0, 6, baja), lerp(0, -4, baja)];
-      } else {
-        p.pa = lerp(lerp(-0.25, -3.0, carga), -0.2, baja); p.pq = lerp(lerp(-0.4, 0.4, carga), -3.0, baja);
-        p.oa = lerp(0.1, 1.2, baja); p.by = lerp(-2 * carga, 1.5, baja) * (1 - vuelta);
-        if (dir === "n") { p.pa = -p.pa; p.pq = -p.pq; p.oa = -p.oa; }
-      }
-      if (vuelta > 0) { p.pa = lerp(p.pa, lado ? 0.35 : dir === "n" ? 0.25 : -0.25, vuelta); p.pq = lerp(p.pq, lado ? -0.6 : dir === "n" ? 0.42 : -0.42, vuelta); }
-      if (f >= 0.38 && f < 0.8) p.estela = { k: Math.min(1, (f - 0.38) / 0.22), sale: Math.max(0, (f - 0.6) / 0.2) };
-      if (f >= 0.5 && f < 0.85) p.golpe = { k: (f - 0.5) / 0.35 };
+      /* Encoge (0–.18) · revienta el disfraz (.18–.3) · zarpazo (.36–.5) · mira a los lados · se abrocha (.8–1). */
+      p.sq = llave(f, [0, 1], [0.16, 0.72], [0.26, 1.22], [0.36, 1.02], [0.44, 0.9], [0.55, 1], [0.86, 1], [0.93, 0.84], [1, 1]);
+      p.disfraz = llave(f, [0, 0], [0.16, 0], [0.3, 1, "r"], [0.78, 1], [0.92, 0]);
+      p.zarpa = llave(f, [0.2, 0], [0.34, -0.7], [0.46, 1, "g"], [0.62, 0.6], [0.8, 0]);
+      p.inc = llave(f, [0, 0], [0.34, -0.16], [0.46, 0.26, "g"], [0.66, 0], [1, 0]) * (dir === "s" ? 0.4 : 1);
+      p.ladoX = llave(f, [0.3, 0], [0.46, lado ? 11 : 0, "g"], [0.7, lado ? 4 : 0], [0.9, 0]);
+      p.golpe = f >= 0.42 && f < 0.78 ? (f - 0.42) / 0.36 : -1;
+      p.mx = f > 0.58 && f < 0.78 ? (f < 0.68 ? -1.6 : 1.6) : 0;
+      p.gesto = f < 0.16 ? GESTO.maldad : f > 0.92 ? GESTO.normal : GESTO.maldad; p.boca = BOCA.dientes; p.ceja = -0.5;
       break;
     }
     case "cae": {
-      /* Se desploma hacia atrás y el casco sale rodando. Termina igual que `cuerpo`. */
-      const k = suave(Math.min(1, f / 0.75));
-      p.tumbado = k; p.ojos = f < 0.25 ? "susto" : "x"; p.boca = f < 0.25 ? "o" : "plana"; p.pico = f < 0.2;
-      p.pa = lerp(0, 2.2, k); p.oa = lerp(0, -2.2, k);
-      const kc = suave(Math.min(1, f / 0.9));
-      p.casco = { x: lerp(0, 24, kc), y: lerp(-46, -3, kc) - Math.sin(kc * Math.PI) * 14, r: lerp(0, 2.8, kc) };
-      p.luz = 1 - k * 0.8;
-      if (f > 0.7) { const d = (f - 0.7) / 0.3; p.polvo = [[-18 - d * 6, -2 - d * 4, 2 + d * 4, 0.5 * (1 - d)], [10 + d * 6, -1 - d * 3, 2 + d * 3, 0.45 * (1 - d)], [-4, -3 - d * 5, 1.5 + d * 3, 0.4 * (1 - d)]]; }
+      /* Estrellas en los ojos → se hincha → «pfffff»: vuela en zigzag como un globo → queda hecho un trapito. */
+      p.infla = llave(f, [0, 0], [0.08, 0], [0.24, 1, "r"], [0.3, 1], [0.36, 0]);
+      p.sq = llave(f, [0, 1], [0.05, 0.7], [0.12, 1.1], [0.3, 1], [0.4, 0.86], [1, 0.8]);
+      p.gesto = f < 0.3 ? GESTO.susto : GESTO.equis; p.boca = f < 0.3 ? BOCA.o : BOCA.o; p.bocaK = f < 0.3 ? 0.3 : 1;
+      const v = lim((f - 0.32) / 0.5);
+      p.desinfla = llave(f, [0.32, 0], [0.82, 1]);
+      p.ladoX = f > 0.32 ? Math.sin(v * TAU * 1.6) * 22 * (1 - v * 0.55) : 0;
+      p.salto = llave(f, [0.32, 0], [0.42, 26], [0.52, 10], [0.62, 22], [0.82, 0, "g"]);
+      p.cr = f > 0.32 ? Math.sin(v * TAU * 1.6 + 1) * 1.5 * (1 - v) : 0;
+      p.bi = 2.4; p.bd = 2.4; p.tumbado = lim((f - 0.8) / 0.08);
+      /* El sombrero sale disparado y cae rodando al lado. */
+      p.suelto = f > 0.3 ? 1 : 0; const h = lim((f - 0.3) / 0.6);
+      p.cx = lerp(0, 25, h); p.cy = lerp(-30, -3, h) - Math.sin(Math.min(1, h * 1.25) * Math.PI) * 26 - (h > 0.8 ? Math.sin((h - 0.8) * 5 * Math.PI) * 5 : 0);
+      p.gr = h * (TAU + 2.55); p.polvo = f > 0.82 ? (f - 0.82) / 0.18 : -1;
       break;
     }
     case "cuerpo": {
-      p.tumbado = 1; p.ojos = "x"; p.boca = "plana"; p.pico = false; p.luz = 0.2;
-      p.pa = 2.2; p.oa = -2.2; p.casco = { x: 24, y: -3, r: 2.8 };
-      p.polvo = [[-20, -1, 3, 0.25], [14, 0, 2.5, 0.2]];
+      p.tumbado = 1; p.desinfla = 1; p.gesto = GESTO.equis; p.suelto = 1; p.cx = 25; p.cy = -3; p.gr = 2.55; p.ola = f;
       break;
     }
     case "fantasma": {
-      p.fantasma = true; p.pico = false; p.luz = 0; p.ojos = "hueco"; p.boca = "o";
-      p.by = -6 - Math.sin(f * TAU) * 2.5; p.inc = Math.sin(f * TAU) * 0.05;
-      p.pa = (lado ? 0.6 : -0.55) + Math.sin(f * TAU + 1) * 0.15; p.oa = (lado ? -0.4 : 0.55) - Math.sin(f * TAU + 1) * 0.15;
-      p.ola = f;
+      p.fantasma = 1; p.gesto = GESTO.hueco; p.boca = BOCA.o; p.bocaK = 0.4 + 0.2 * s; p.ola = f;
+      p.salto = 8 + s * 3; p.inc = 0.05 * c + (lado ? 0.1 : 0); p.gy = -2 - c * 1.6;
+      p.bi = 1.15 + 0.22 * s; p.bd = 1.15 - 0.22 * s; p.li = p.ld = 0.9;
       break;
     }
     case "baja":
     case "sube": {
-      /* El topo se hunde en la madriguera (o asoma). La tierra salta alrededor. */
-      const k = anim === "baja" ? f : 1 - f;
-      p.hundir = suave(k); p.hoyo = 1; p.pico = true;
-      p.pa = lerp(0.25, -2.6, Math.min(1, k * 2)) * (lado ? -1 : 1); p.pq = lerp(-0.55, 0, k);
-      p.oa = lerp(-0.15, 2.6, Math.min(1, k * 2)) * (lado ? -1 : 1);
-      p.ojos = k > 0.2 ? "brillo" : "normal"; p.cejas = -1;
-      p.tierra = { k: (f * 3) % 1, n: anim === "baja" ? 1 : -1 };
+      /* Salta y se clava de cabeza en la madriguera; al subir, asoma primero los ojos. */
+      p.hoyo = 1; p.gesto = GESTO.maldad;
+      if (anim === "baja") {
+        p.salto = llave(f, [0, 0], [0.32, 14], [0.5, 0, "g"]); p.sq = llave(f, [0, 0.8], [0.2, 1.2], [1, 1.1]);
+        p.hundir = llave(f, [0.32, 0], [0.75, 1]); p.bi = p.bd = llave(f, [0, 0.4], [0.3, 2.9]);
+        p.tierra = f > 0.4 ? (f - 0.4) / 0.6 : -1;
+      } else {
+        p.hundir = llave(f, [0, 1], [0.3, 0.55], [0.45, 0.55], [0.8, 0]); p.salto = llave(f, [0.5, 0], [0.75, 11], [1, 0, "g"]);
+        p.sq = llave(f, [0, 1], [0.7, 1.16], [0.94, 0.82], [1, 1]); p.bi = p.bd = llave(f, [0, 0.6], [0.5, 2.6], [1, 0.4]);
+        p.mx = f < 0.36 ? -1.6 : f < 0.5 ? 1.6 : 0; p.tierra = f < 0.7 ? f / 0.7 : -1;
+      }
       break;
     }
-    case "tunel": {
-      p.tunel = true; p.ola = f;
-      break;
-    }
+    case "tunel": { p.tunel = 1; p.ola = f; break; }
     case "boton": {
-      /* Alza el puño y lo deja caer sobre el botón. */
-      const sube = suave(Math.min(1, f / 0.45)), cae = suave(Math.max(0, Math.min(1, (f - 0.45) / 0.15)));
-      p.ojos = "susto"; p.boca = "grito"; p.cejas = 1;
-      if (lado) { p.pa = lerp(lerp(0.3, 3.0, sube), 1.3, cae); p.oa = -0.2; p.pico = false; p.inc = lerp(-0.1 * sube, 0.15, cae); }
-      else { p.oa = lerp(lerp(0.15, 2.9, sube), 0.9, cae) * (dir === "n" ? -1 : 1); p.by = lerp(-2 * sube, 1, cae); }
-      if (!lado) { p.pa = dir === "n" ? 0.25 : -0.25; p.pq = dir === "n" ? 0.42 : -0.42; }
-      if (f >= 0.58 && f < 0.95) p.golpe = { k: (f - 0.58) / 0.37, boton: true };
+      /* Salta con las dos manos en alto y se tira encima. */
+      p.sq = llave(f, [0, 1], [0.16, 0.74], [0.32, 1.2], [0.5, 1.1], [0.58, 0.72], [0.75, 1.06], [1, 1]);
+      p.salto = llave(f, [0.14, 0], [0.38, 20], [0.56, 0, "g"]);
+      p.bi = p.bd = llave(f, [0, 0.4], [0.3, 3], [0.46, 3], [0.57, 1.1, "g"], [1, 0.5]);
+      p.inc = lado ? llave(f, [0, -0.1], [0.4, -0.12], [0.57, 0.24, "g"], [1, 0]) : 0;
+      p.gesto = GESTO.susto; p.boca = BOCA.o; p.bocaK = 1; p.golpe = f > 0.56 ? (f - 0.56) / 0.44 : -1;
       break;
     }
     case "gana": {
-      const s = Math.max(0, Math.sin(f * TAU));
-      p.salto = s * 7; p.sq = 1 + (s > 0.1 ? 0.04 : -0.06);
-      p.ojos = "feliz"; p.boca = "risa";
-      p.pa = lado ? 2.7 : -2.75; p.pq = lado ? 0.2 + s * 0.4 : -0.1 - s * 0.4; p.oa = lado ? -2.6 : 2.6 - s * 0.3;
-      if (dir === "n") { p.pa = -p.pa; p.pq = -p.pq; p.oa = -p.oa; }
-      p.pi = lado ? [s * 3, -s * 2] : [s * 2, s * 2];
+      const v = Math.max(0, s);
+      p.salto = v * 15; p.sq = f < 0.5 ? 1 + 0.16 * v : 1 - 0.2 * Math.sin((f - 0.5) * TAU); p.gy = -v * 3;
+      p.gesto = GESTO.feliz; p.boca = BOCA.risa; p.bocaK = 1; p.rubor = 1;
+      p.bi = 2.75 + 0.25 * c; p.bd = 2.75 - 0.25 * c; p.mano = 1; p.inc = 0.07 * c;
+      p.px1 = -v * 3; p.px2 = v * 3; p.pr1 = v * 0.5; p.pr2 = -v * 0.5;
       break;
     }
     case "pierde": {
-      const s = Math.sin(f * TAU);
-      p.cab = 0.18 + s * 0.03; p.by = 2; p.sq = 0.95; p.inc = s * 0.03;
-      p.ojos = "triste"; p.boca = "triste"; p.cejas = 2; p.luz = 0.5;
-      p.pa = lado ? 0.15 : -0.12; p.pq = lado ? 2.5 : -2.7; p.oa = lado ? -0.05 : 0.08;
-      if (dir === "n") { p.pa = -p.pa; p.pq = -p.pq; p.oa = -p.oa; }
+      p.sq = 0.9 + 0.03 * s; p.gy = 3 + s; p.gesto = GESTO.triste; p.boca = BOCA.triste; p.llanto = f; p.ceja = 0.6;
+      p.bi = 0.12; p.bd = 0.12; p.inc = 0.025 * s; p.my = 1;
+      break;
+    }
+    case "saluda": {
+      const e = llave(f, [0, 0], [0.14, 1, "r"], [0.84, 1], [1, 0]);
+      p.bd = lerp(0.35, 2.55 + 0.42 * Math.sin(f * TAU * 4), e); p.ld = 1 + 0.2 * e; p.mano = 1; p.inc = -0.07 * e;
+      p.gesto = e > 0.5 ? GESTO.feliz : GESTO.normal; p.boca = BOCA.risa; p.bocaK = 0.8 * e; p.sq = 1 + 0.05 * Math.sin(f * TAU * 4) * e;
+      break;
+    }
+    case "baila": {
+      /* Cuatro compases: caderas, giro y remate. */
+      const b = Math.sin(f * TAU * 4), a = Math.abs(b);
+      p.salto = a * 5; p.sq = 0.92 + a * 0.16; p.ladoX = Math.sin(f * TAU * 2) * 6; p.inc = b * 0.16;
+      p.bi = 1.5 + 1.2 * b; p.bd = 1.5 - 1.2 * b; p.mano = 1; p.gesto = GESTO.feliz; p.boca = BOCA.risa; p.bocaK = 0.7; p.rubor = 1;
+      p.ancho = f > 0.5 && f < 0.75 ? Math.cos((f - 0.5) * 4 * TAU) : 1; p.py1 = Math.max(0, b) * 5; p.py2 = Math.max(0, -b) * 5;
+      p.notas = f + 0.001;
+      break;
+    }
+    case "acusa": {
+      const e = llave(f, [0, 0], [0.12, -0.25], [0.24, 1, "r"], [0.85, 1], [1, 0]);
+      p.bd = lerp(0.35, Math.PI / 2, e); p.ld = 1 + 0.45 * Math.max(0, e); p.mano = e > 0.4 ? 2 : 0; p.inc = 0.13 * e; p.bi = 0.9 * Math.max(0, e);
+      p.gesto = GESTO.enojo; p.ceja = -0.6; p.boca = BOCA.o; p.bocaK = 0.5 + 0.5 * Math.abs(Math.sin(f * TAU * 3)); p.sq = 1 + 0.03 * Math.sin(f * TAU * 6);
+      break;
+    }
+    case "llora": {
+      p.gesto = GESTO.triste; p.boca = BOCA.bostezo; p.bocaK = 0.7 + 0.3 * Math.sin(f * TAU * 5); p.llanto = (f * 3) % 1; p.ceja = 0.7;
+      p.bi = p.bd = 1.2 + 0.15 * Math.sin(f * TAU * 5); p.li = p.ld = 0.8; p.sq = 0.95 + 0.03 * Math.sin(f * TAU * 5); p.gy = 1.5;
       break;
     }
   }
-  /* En la espalda el pico va al otro lado (es la misma mano, vista desde atrás). */
-  if (dir === "n" && !["usa", "ataca", "gana", "pierde"].includes(anim) && !p.tumbado) { p.pa = -p.pa; p.pq = -p.pq; if (anim !== "boton") p.oa = -p.oa; }
   return p;
 }
-
-/* ============================================================
-   Distintivos: el dibujo del pecho, para distinguir colores sin verlos.
-   Cada uno se traza centrado en (0, 0) con radio ~1.
-   ============================================================ */
-const DISTINTIVO = {
-  estrella(g) { g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.45 : 1, a = -Math.PI / 2 + i * Math.PI / 5; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.fill(); },
-  rayo(g) { g.beginPath(); g.moveTo(0.25, -1); g.lineTo(-0.55, 0.1); g.lineTo(-0.02, 0.1); g.lineTo(-0.3, 1); g.lineTo(0.6, -0.15); g.lineTo(0.05, -0.15); g.closePath(); g.fill(); },
-  gota(g) { g.beginPath(); g.moveTo(0, -1); g.bezierCurveTo(0.5, -0.35, 0.75, 0.05, 0.75, 0.35); g.arc(0, 0.35, 0.75, 0, Math.PI); g.bezierCurveTo(-0.75, 0.05, -0.5, -0.35, 0, -1); g.fill(); },
-  sol(g) { g.beginPath(); g.arc(0, 0, 0.48, 0, TAU); g.fill(); g.lineWidth = 0.22; g.lineCap = "round"; g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g.moveTo(Math.cos(a) * 0.68, Math.sin(a) * 0.68); g.lineTo(Math.cos(a) * 1, Math.sin(a) * 1); } g.stroke(); },
-  llama(g) { g.beginPath(); g.moveTo(0, -1); g.bezierCurveTo(0.45, -0.45, 0.85, 0, 0.7, 0.45); g.bezierCurveTo(0.6, 0.9, -0.6, 0.9, -0.7, 0.45); g.bezierCurveTo(-0.8, 0.05, -0.4, -0.1, -0.25, -0.5); g.bezierCurveTo(-0.1, -0.2, 0.1, -0.3, 0, -1); g.fill(); },
-  luna(g) { g.beginPath(); g.arc(0, 0, 0.9, 0.5, TAU - 0.5); g.arc(0.38, -0.05, 0.62, TAU - 1.2, 1.2, true); g.closePath(); g.fill(); },
-  ola(g) { g.lineWidth = 0.32; g.lineCap = "round"; g.beginPath(); for (const y of [-0.4, 0.35]) { g.moveTo(-0.9, y); g.bezierCurveTo(-0.5, y - 0.45, -0.2, y + 0.45, 0.1, y); g.bezierCurveTo(0.4, y - 0.45, 0.7, y + 0.3, 0.9, y - 0.1); } g.stroke(); },
-  corazon(g) { g.beginPath(); g.moveTo(0, 0.95); g.bezierCurveTo(-1.1, 0.1, -0.85, -0.95, 0, -0.4); g.bezierCurveTo(0.85, -0.95, 1.1, 0.1, 0, 0.95); g.fill(); },
-  copo(g) { g.lineWidth = 0.22; g.lineCap = "round"; g.beginPath(); for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3 + Math.PI / 2; g.moveTo(Math.cos(a), Math.sin(a)); g.lineTo(-Math.cos(a), -Math.sin(a)); } g.stroke(); g.beginPath(); g.arc(0, 0, 0.25, 0, TAU); g.fill(); },
-  hoja(g) { g.beginPath(); g.moveTo(-0.8, 0.8); g.bezierCurveTo(-0.9, -0.3, 0, -0.95, 0.9, -0.9); g.bezierCurveTo(0.95, 0, 0.3, 0.9, -0.8, 0.8); g.fill(); g.lineWidth = 0.14; g.strokeStyle = "rgba(0,0,0,0.35)"; g.beginPath(); g.moveTo(-0.8, 0.8); g.lineTo(0.5, -0.5); g.stroke(); }
-};
-export function pintaDistintivo(g, k, x, y, r, color) {
-  const f = DISTINTIVO[TP_DISTINTIVOS[k % TP_DISTINTIVOS.length]];
-  g.save(); g.translate(x, y); g.scale(r, r);
-  g.fillStyle = g.strokeStyle = color;
-  f(g);
-  g.restore();
+/* Lo que hace un Champi cuando nadie lo mueve: parpadea, mira, bosteza, se acomoda el sombrero, estornuda. */
+function ocioso(p, { t = 0, k = 0 }, lado) {
+  const r = (t + k * 2311) % 11800, en = (a, b) => r >= a && r < b ? (r - a) / (b - a) : -1;
+  let q;
+  if ((q = en(1500, 3300)) >= 0) p.mx = llave(q, [0, 0], [0.12, -2], [0.42, -2], [0.55, 2], [0.86, 2], [1, 0]);
+  else if ((q = en(4600, 6000)) >= 0) {
+    const b = llave(q, [0, 0], [0.3, 1], [0.75, 1], [1, 0]);
+    p.boca = BOCA.bostezo; p.bocaK = b; p.ojo = 1 - 0.9 * b; p.sq *= 1 + 0.07 * b; p.gy -= 2 * b; if (!lado) p.bd = lerp(p.bd, 2.5, b * 0.7);
+  } else if ((q = en(7600, 8800)) >= 0) {
+    const b = llave(q, [0, 0], [0.25, 1], [0.8, 1], [1, 0]);
+    p.bi = p.bd = lerp(0.34, 2.7, b); p.gr = 0.12 * Math.sin(q * TAU * 3) * b; p.gy -= 1.5 * b; p.my = -1.2 * b;
+  } else if ((q = en(10000, 10900)) >= 0) {
+    /* ¡Achís! */
+    p.sq *= llave(q, [0, 1], [0.5, 1.12], [0.6, 0.76, "g"], [1, 1, "r"]); p.gy -= llave(q, [0.5, 0], [0.62, 8], [1, 0, "r"]);
+    p.gesto = q > 0.35 && q < 0.75 ? GESTO.feliz : 0; p.boca = BOCA.o; p.bocaK = q < 0.55 ? 0.5 : 0; p.polvo = q > 0.58 ? (q - 0.58) / 0.42 : -1; p.ola = 2;
+  }
 }
 
 /* ============================================================
-   El dibujo del minero, en vectores. Pies en (0, 0).
+   Las especies: una por color.
+   ojos: [rx, ry, separación, cuánto más grande es el derecho, párpado 0..1]
    ============================================================ */
-function contorno(g, w = 1.6) { g.lineWidth = w; g.strokeStyle = P.borde; g.lineJoin = "round"; g.lineCap = "round"; g.stroke(); }
-function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+export const TP_ESPECIES = [
+  { n: "Amanita", som: "amanita", ojos: [4.5, 5.6, 5, 1.08, 0], cejas: "gruesas", boca: "diente" },
+  { n: "Capirote", som: "puntiagudo", ojos: [4.4, 5, 4.9, 1, 0.42], cejas: "", boca: "chueca" },
+  { n: "Boina", som: "boina", ojos: [4.2, 4.6, 6, 1, 0], cejas: "finas", boca: "chica", pecas: true },
+  { n: "Rebozuelo", som: "rebozuelo", ojos: [4.7, 6, 5, 1, 0], cejas: "", boca: "sonrisa", pestanas: true },
+  { n: "Pagoda", som: "pagoda", ojos: [4, 4.8, 4.7, 1, 0.12], cejas: "gruesas", boca: "bigote" },
+  { n: "Campana", som: "campana", ojos: [4, 5, 5.2, 1.32, 0.25], cejas: "", boca: "colmillo" },
+  { n: "Volantes", som: "volantes", ojos: [4.1, 4.4, 5.6, 1, 0], cejas: "finas", boca: "chica", lentes: true },
+  { n: "Moño", som: "mono", ojos: [4.8, 6, 5.1, 1, 0.08], cejas: "", boca: "gatito", pestanas: true, rubor: true },
+  { n: "Enoki", som: "enoki", ojos: [3.3, 3.8, 5.4, 1, 0], cejas: "", boca: "chica", rubor: true },
+  { n: "Morilla", som: "morilla", ojos: [4.3, 4.8, 4.6, 1, 0.3], cejas: "junta", boca: "barba" }
+];
+const CREMA = "#fdf1dc", CREMA_S = "#e6c79e", LAM = "#e9cfa6";
 
-/* Un brazo: manga del overol hasta el codo, guante abajo. Devuelve la mano. */
-function brazo(g, x, y, a, col, largo = 11) {
-  const hx = x + Math.sin(a) * largo, hy = y + Math.cos(a) * largo;
-  g.lineCap = "round";
-  g.strokeStyle = P.borde; g.lineWidth = 6.6; g.beginPath(); g.moveTo(x, y); g.lineTo(hx, hy); g.stroke();
-  g.strokeStyle = col; g.lineWidth = 4.2; g.beginPath(); g.moveTo(x, y); g.lineTo(hx, hy); g.stroke();
-  g.fillStyle = "#6b4a2e"; g.beginPath(); g.arc(hx, hy, 2.9, 0, TAU); g.fill(); contorno(g, 1.3);
+const brilloSom = (x0, y0, xc, yc, x1, y1, w = 3.2) => g => { g.strokeStyle = "rgba(255,255,255,0.72)"; g.lineCap = "round"; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(xc, yc, x1, y1); g.stroke(); g.beginPath(); g.moveTo(x1 + 3.6, y1 - 0.8); g.lineTo(x1 + 4.8, y1 - 1); g.stroke(); };
+function lunares(g, L, col, s) { g.fillStyle = col; L.forEach(([x, y, r, q = 0.86], i) => { ovalo(g, x, y, r, r * q, s + i * 13, 0.1, 7); g.fill(); }); }
+
+/* ---------- los sombreros ----------
+   Base del ala en y = 0, copa hacia arriba. `v` = { s: semilla, dir, d:
+   cuánto se corre el dibujo hacia donde mira, flex: el resorte de las puntas }. */
+const SOMBRERO = {
+  amanita(g, col, v) {
+    const L = v.dir === "n" ? [[-11, -13, 5], [6, -20, 4.4], [15, -8, 3.6], [0, -6, 3], [-20, -3, 3.4]] : [[-14 + v.d, -12, 5], [3 + v.d, -18, 5.4], [17 + v.d, -9, 4.2], [-2 + v.d, -4.6, 3], [-23 + v.d, -2, 3], [9 + v.d, -3, 2.2]];
+    pieza(g, gg => poli(gg, [[-25, 2], [-25.5, -8], [-18, -20], [0, -27], [18, -20], [25.5, -8], [25, 2], [13, 5], [-13, 5]], v.s, 0.4), {
+      c: col, sombra: tono(col, -0.32), dx: 4, dy: 3.4, dentro: gg => lunares(gg, L, "#fff8e8", v.s), luz: brilloSom(-19, -8, -17, -17, -8, -21.5)
+    });
+  },
+  puntiagudo(g, col, v) {
+    const q = v.flex;
+    pieza(g, gg => poli(gg, [[-24, 2.5], [-22, -5], [-12, -15], [-5 + q * 0.3, -28], [6 + q, -35], [13 + q * 1.5, -29 + Math.abs(q) * 0.3], [6 + q * 0.6, -25], [11, -14], [22, -5], [24, 2.5], [0, 6]], v.s, 0.4), {
+      c: col, sombra: tono(col, -0.32), dx: 4, dy: 2,
+      dentro: gg => { gg.strokeStyle = tono(col, -0.5); gg.lineWidth = 1.5; gg.lineCap = "round"; gg.beginPath(); gg.moveTo(-3, -21); gg.quadraticCurveTo(2, -19, 7, -21); gg.moveTo(-9, -13); gg.quadraticCurveTo(-3, -10.5, 3, -12); gg.stroke(); lunares(gg, [[-13 + v.d, -4, 3], [3 + v.d, -6, 3.6], [15 + v.d, -2.5, 2.6]], tono(col, 0.62), v.s); },
+      luz: brilloSom(-15, -7, -11, -14, -5, -22, 2.8)
+    });
+  },
+  boina(g, col, v) {
+    /* Un brote que se mece arriba. */
+    const q = v.flex * 0.06;
+    g.save(); g.translate(1, -15); g.rotate(q);
+    g.beginPath(); g.moveTo(0, 2); g.quadraticCurveTo(-1.5, -6, 0, -10); trazo(g, 4.2); g.beginPath(); g.moveTo(0, 2); g.quadraticCurveTo(-1.5, -6, 0, -10); trazo(g, 1.9, "#8fd45a");
+    for (const e of [-1, 1]) { g.save(); g.translate(0, -9.5); g.scale(e, 1); g.rotate(-0.35 + q * e * 2); pieza(g, gg => poli(gg, [[0, 0], [5, -5], [12, -3], [8, 2]], v.s + e, 0.3), { c: "#9be064", sombra: "#5da53a", dy: -2, w: 1.7 }); g.restore(); }
+    g.restore();
+    pieza(g, gg => poli(gg, [[-30, -1], [-28, -8], [-14, -15], [0, -17], [14, -15], [28, -8], [30, -1], [20, 4], [0, 5.5], [-20, 4]], v.s, 0.4), {
+      c: col, sombra: tono(col, -0.32), dx: 4, dy: 3.6,
+      dentro: gg => { gg.strokeStyle = tono(col, 0.45); gg.lineWidth = 2; gg.beginPath(); gg.ellipse(v.d, -7, 20, 7, 0, 0, TAU); gg.stroke(); gg.beginPath(); gg.ellipse(v.d, -8.5, 9, 3.2, 0, 0, TAU); gg.stroke(); },
+      luz: brilloSom(-23, -6, -17, -11, -9, -13.2, 2.8)
+    });
+  },
+  rebozuelo(g, col, v) {
+    /* Un embudo al revés, con el borde de arriba ondulado. */
+    const q = v.flex * 0.3;
+    pieza(g, gg => poli(gg, [[-15, 3], [-17, -6], [-27, -17 + q], [-24, -23 - q], [-15, -19], [-8, -26 + q], [1, -21], [10, -27 - q], [17, -20], [26, -23 + q], [27, -16 - q], [17, -6], [15, 3], [0, 5]], v.s, 0.4), {
+      c: col, sombra: tono(col, -0.28), dx: 4, dy: 1,
+      dentro: gg => { gg.strokeStyle = tono(col, -0.38); gg.lineWidth = 1.6; gg.lineCap = "round"; gg.beginPath(); for (const x of [-10, -4.5, 1, 6.5, 12]) { gg.moveTo(x * 0.9 + v.d * 0.4, 2.5); gg.quadraticCurveTo(x * 1.05 + v.d * 0.6, -6, x * 1.65 + v.d, -14); } gg.stroke(); },
+      luz: brilloSom(-15, -3, -17, -9, -22, -16, 2.6)
+    });
+  },
+  pagoda(g, col, v) {
+    pieza(g, gg => poli(gg, [[-26, 3], [-22, -5], [-11, -12], [11, -12], [22, -5], [26, 3], [0, 5.5]], v.s, 0.4), { c: col, sombra: tono(col, -0.32), dx: 4, dy: 2.4, dentro: gg => lunares(gg, [[-15 + v.d, -2.5, 2.8], [15 + v.d, -3, 2.6], [1 + v.d, -1, 2.8]], "#fff3d6", v.s), luz: brilloSom(-19, -2, -16, -6, -11, -8, 2.4) });
+    g.save(); g.translate(v.flex * 0.35, -11); g.rotate(v.flex * 0.018);
+    pieza(g, gg => poli(gg, [[-18, 2], [-15, -6], [-6, -13], [6, -13], [15, -6], [18, 2], [0, 4]], v.s + 5, 0.4), { c: tono(col, 0.18), sombra: tono(col, -0.18), dx: 3.4, dy: 2, dentro: gg => lunares(gg, [[-8 + v.d * 0.7, -4, 2.6], [6 + v.d * 0.7, -6, 3]], "#fff3d6", v.s + 3) });
+    g.translate(v.flex * 0.3, -12);
+    pieza(g, gg => ovalo(gg, 0, -2, 4.6, 4.8, v.s + 9, 0.06, 9), { c: "#ffd94a", sombra: "#d99a1e", dx: 1.6, dy: 1.6, w: 1.8 });
+    g.restore();
+  },
+  campana(g, col, v) {
+    const q = v.flex * 0.4;
+    pieza(g, gg => poli(gg, [[-21 + q, 5], [-21, -8], [-16, -22], [-6, -31], [6, -31], [16, -22], [21, -8], [21 + q, 5], [15 + q, 1], [10 + q, 8], [5 + q, 2], [-1 + q, 6], [-7 + q, 1.5], [-13 + q, 7]], v.s, 0.35), {
+      c: col, sombra: tono(col, -0.34), dx: 4.4, dy: 1,
+      dentro: gg => { gg.strokeStyle = tono(col, 0.38); gg.lineWidth = 2.2; gg.lineCap = "round"; gg.beginPath(); for (const x of [-12, -4, 5, 13]) { gg.moveTo(x + v.d, -2); gg.quadraticCurveTo(x * 0.95 + v.d, -13, x * 0.45 + v.d * 0.5, -25); } gg.stroke(); },
+      luz: brilloSom(-16, -10, -14.5, -20, -8, -26)
+    });
+  },
+  volantes(g, col, v) {
+    /* Dos volantes que se mueven como una medusa. */
+    const q = v.flex;
+    const vol = (r, y, a, s) => gg => { const pp = []; const n = 9; for (let i = 0; i <= n; i++) pp.push([-r + i * 2 * r / n + q * 0.3, y + (i % 2 ? a : -0.5) + Math.sin(q * 0.3 + i) * 0.7]); pp.push([r * 0.78, y - 9], [-r * 0.78, y - 9]); poli(gg, pp, s, 0.3); };
+    pieza(g, vol(25, 4, 4, v.s), { c: tono(col, -0.16), sombra: tono(col, -0.42), dx: 4, dy: 0 });
+    pieza(g, gg => { vol(22, -4, 4, v.s + 2)(gg); }, { c: tono(col, 0.22), sombra: tono(col, -0.1), dx: 4, dy: 0, w: 1.9 });
+    pieza(g, gg => poli(gg, [[-20, -8], [-15, -20], [0, -27], [15, -20], [20, -8], [0, -5]], v.s + 4, 0.4), { c: col, sombra: tono(col, -0.32), dx: 4, dy: 2.6, dentro: gg => lunares(gg, [[-8 + v.d, -14, 3], [5 + v.d, -19, 3.4], [12 + v.d, -11, 2.2], [0 + v.d, -10, 1.8]], "#c9fff4", v.s), luz: brilloSom(-14, -12, -12, -18, -5, -22.5, 2.6) });
+  },
+  mono(g, col, v) {
+    /* Dos lóbulos, como un corazón gordo, con un moño. */
+    pieza(g, gg => poli(gg, [[-23, 2], [-26, -9], [-20, -22], [-9, -25], [0, -19], [9, -25], [20, -22], [26, -9], [23, 2], [0, 5.5]], v.s, 0.4), {
+      c: col, sombra: tono(col, -0.28), dx: 4, dy: 3.4, dentro: gg => lunares(gg, [[-15 + v.d, -7, 2.2], [-7 + v.d, -13, 1.8], [13 + v.d, -8, 2.2], [3 + v.d, -5, 1.8], [18 + v.d, -15, 1.8], [-19 + v.d, -15, 1.7]], "#fff", v.s), luz: brilloSom(-20, -9, -20, -17, -13, -20.5)
+    });
+    if (v.dir !== "n") {
+      g.save(); g.translate(12 + v.d * 0.5, -21); g.rotate(0.25 + v.flex * 0.02);
+      for (const e of [-1, 1]) { g.save(); g.scale(e, 1); g.rotate(v.flex * 0.02 * e); pieza(g, gg => poli(gg, [[0, 0], [9, -6.5], [11, 0], [9, 6]], v.s + e, 0.3), { c: "#fff6e4", sombra: "#ffb7cf", dy: -2.4, w: 1.7 }); g.restore(); }
+      pieza(g, gg => ovalo(gg, 0, 0, 3, 3, v.s, 0.06, 8), { c: "#ff4f8e", w: 1.6 }); g.restore();
+    }
+  },
+  enoki(g, col, v) {
+    /* Tres hijitos arriba y una bola grande. */
+    for (const [x, y, r, a] of [[-11, -20, 5.2, 0.9], [10, -22, 4.4, 1.2]]) {
+      const q = v.flex * 0.4 * a; g.beginPath(); g.moveTo(x * 0.7, -15); g.quadraticCurveTo(x, y + 2, x + q, y - 6); trazo(g, 5); g.beginPath(); g.moveTo(x * 0.7, -15); g.quadraticCurveTo(x, y + 2, x + q, y - 6); trazo(g, 2.4, CREMA);
+      pieza(g, gg => poli(gg, [[x + q - r, y - 6], [x + q - r * 0.8, y - 11], [x + q, y - 13.5], [x + q + r * 0.8, y - 11], [x + q + r, y - 6], [x + q, y - 4.5]], v.s + x, 0.3), { c: "#fffdf6", sombra: "#c9d3e6", dx: 2, dy: 1.6, w: 1.8 });
+    }
+    pieza(g, gg => poli(gg, [[-20, 3], [-23, -7], [-18, -18], [-7, -23], [7, -23], [18, -18], [23, -7], [20, 3], [0, 6]], v.s, 0.4), {
+      c: "#fbfcff", sombra: "#c4cfe4", dx: 4.6, dy: 4, dentro: gg => { gg.fillStyle = "rgba(150,170,205,0.35)"; gg.beginPath(); gg.ellipse(v.d, 3, 19, 3.6, 0, 0, TAU); gg.fill(); }, luz: brilloSom(-17, -8, -16, -15, -9, -19)
+    });
+  },
+  morilla(g, col, v) {
+    pieza(g, gg => poli(gg, [[-18, 4], [-21, -6], [-17, -20], [-8, -31], [2, -34], [11, -29], [18, -18], [21, -5], [18, 4], [0, 6]], v.s, 0.5), {
+      c: tono(col, 0.14), sombra: tono(col, -0.22), dx: 4, dy: 2,
+      dentro: gg => {
+        gg.fillStyle = tono(col, -0.46);
+        for (let f = 0; f < 5; f++) for (let i = -2; i <= 2; i++) { const y = -1 - f * 6.8, x = i * 9 + (f % 2) * 4.5 - 2 + v.d * 0.6; ovalo(gg, x, y, 3.1, 2.6, v.s + f * 7 + i, 0.16, 7); gg.fill(); }
+      }, luz: brilloSom(-15, -10, -13, -21, -6, -28, 2.6)
+    });
+  }
+};
+
+/* ---------- la cara ---------- */
+function cara(g, k, p, lado, s, abre) {
+  const E = TP_ESPECIES[k], [rx, ry, sep, dif, parp] = E.ojos.map((v, i) => i < 2 ? v * 1.1 : i === 2 ? v * 1.06 : v), G = p.gesto, y0 = -22.4;
+  const O = lado ? [[2.2, rx * 0.8, ry * 0.94, -1], [9.6 - (4.9 - sep), rx * 0.92 * dif, ry * dif, 1]] : [[-sep, rx, ry, -1], [sep, rx * dif, ry * dif, 1]];
+  /* Rubor y pecas, debajo de los ojos. */
+  if (E.rubor || p.rubor) { g.fillStyle = "rgba(255,110,130,0.42)"; for (const x of lado ? [10] : [-9, 9]) { g.beginPath(); g.ellipse(x, -13.4, 2.9, 1.8, 0, 0, TAU); g.fill(); } }
+  if (E.pecas) { g.fillStyle = "#c98d5a"; for (const [x, y] of lado ? [[7, -13.6], [9.3, -12.8], [9, -14.8]] : [[-9, -14], [-7, -12.6], [9, -14], [7, -12.6]]) { g.beginPath(); g.arc(x, y, 0.75, 0, TAU); g.fill(); } }
+  for (const [x, ex, ey, l] of O) {
+    if (G === GESTO.feliz || abre < 0.12) {
+      g.beginPath(); if (G === GESTO.feliz) { g.moveTo(x - ex * 0.85, y0 + 1.6); g.quadraticCurveTo(x, y0 - ey * 0.85, x + ex * 0.85, y0 + 1.6); } else { g.moveTo(x - ex * 0.85, y0 + 0.6); g.quadraticCurveTo(x, y0 + 3, x + ex * 0.85, y0 + 0.6); }
+      trazo(g, 1.9); if (E.pestanas) { g.beginPath(); g.moveTo(x + l * ex * 0.85, y0 + 1); g.lineTo(x + l * (ex + 2.2), y0 - 0.4); trazo(g, 1.3); } continue;
+    }
+    if (G === GESTO.equis) { g.beginPath(); g.moveTo(x - 3, y0 - 3); g.lineTo(x + 3, y0 + 3); g.moveTo(x + 3, y0 - 3); g.lineTo(x - 3, y0 + 3); trazo(g, 2.1); continue; }
+    const kk = G === GESTO.susto ? 1.16 : G === GESTO.maldad ? 1.05 : 1;
+    const ojo = gg => ovalo(gg, x, y0, ex * kk, ey * kk, s + x * 7, 0.04, 10);
+    ojo(g); g.fillStyle = G === GESTO.hueco ? "#3c5f8c" : "#fff"; g.fill();
+    g.save(); g.clip();
+    if (G !== GESTO.hueco) {
+      g.fillStyle = "rgba(120,110,190,0.25)"; g.beginPath(); g.ellipse(x, y0 - ey * 0.95, ex * 1.3, ey * 0.62, 0, 0, TAU); g.fill();
+      const pr = G === GESTO.susto ? 1.5 : G === GESTO.maldad ? 2.5 : Math.min(ex, ey) * 0.6;
+      const px = x + p.mx * 0.85 + (lado ? 1.3 : -l * 0.7), py = y0 + 0.6 + p.my;
+      if (G === GESTO.maldad) { g.fillStyle = "#ff3f9a"; g.beginPath(); g.arc(px, py, pr + 0.7, 0, TAU); g.fill(); g.fillStyle = TINTA; g.beginPath(); g.ellipse(px, py, 1, pr, 0, 0, TAU); g.fill(); }
+      else { g.fillStyle = TINTA; g.beginPath(); g.ellipse(px, py, pr, pr * 1.18, 0, 0, TAU); g.fill(); }
+      g.fillStyle = "#fff"; g.beginPath(); g.arc(px + pr * 0.36, py - pr * 0.5, pr * 0.4, 0, TAU); g.arc(px - pr * 0.4, py + pr * 0.5, pr * 0.18, 0, TAU); g.fill();
+    } else { g.fillStyle = "#cfe6ff"; g.beginPath(); g.arc(x + 0.8, y0 - 1.4, 1.2, 0, TAU); g.fill(); }
+    /* El párpado: baja según la especie, el parpadeo y el humor. */
+    const cae = Math.max(G === GESTO.susto || G === GESTO.hueco ? 0 : parp * 0.75, 1 - abre, G === GESTO.enojo || G === GESTO.maldad ? 0.3 : 0, G === GESTO.triste ? 0.28 : 0);
+    if (cae > 0.02) {
+      const inc = G === GESTO.enojo || G === GESTO.maldad ? -l * 0.42 : G === GESTO.triste ? l * 0.36 : 0;
+      g.translate(x, y0 - ey * kk + cae * ey * 2 * kk); g.rotate(inc); g.fillStyle = tono(TP_COLORES[k], 0.42); g.fillRect(-9, -14, 18, 14);
+      g.beginPath(); g.moveTo(-9, 0); g.lineTo(9, 0); trazo(g, 1.7);
+    }
+    g.restore();
+    ojo(g); trazo(g, 1.7);
+    if (E.pestanas && G !== GESTO.hueco) { g.beginPath(); for (const q of [0, 1]) { g.moveTo(x + l * ex * (0.72 + q * 0.2), y0 - ey * (0.66 - q * 0.36)); g.lineTo(x + l * (ex + 2.4 + q * 0.4), y0 - ey * (0.98 - q * 0.45)); } trazo(g, 1.4); }
+  }
+  if (E.lentes && G !== GESTO.hueco) {
+    g.beginPath(); for (const [x, ex, ey] of O) { g.moveTo(x + ex + 1.9, y0); g.ellipse(x, y0, ex + 1.9, ey + 1.7, 0, 0, TAU); } trazo(g, 1.7, "#7a3b8f");
+    g.beginPath(); g.moveTo(O[0][0] + O[0][1] + 1.9, y0 - 1); g.lineTo(O[1][0] - O[1][1] - 1.9, y0 - 1); trazo(g, 1.7, "#7a3b8f");
+  }
+  /* Cejas: se dibujan sobre el ala del sombrero, así siempre se leen. */
+  const cj = p.ceja || (G === GESTO.enojo || G === GESTO.maldad ? -0.45 : G === GESTO.triste ? 0.5 : 0);
+  if (E.cejas || cj) {
+    const w = E.cejas === "gruesas" ? 3 : E.cejas === "junta" ? 3.2 : 1.8, yy = y0 - ry - 2.2 - (G === GESTO.susto ? 2.4 : 0);
+    g.beginPath();
+    if (E.cejas === "junta" && !lado) { g.moveTo(-9, yy + 1 + cj * 2); g.quadraticCurveTo(0, yy - 1 - cj * 4, 9, yy + 1 + cj * 2); }
+    else for (const [x, ex, , l] of O) { g.moveTo(x - ex * 0.8, yy + (l < 0 ? cj : -cj) * 3); g.quadraticCurveTo(x, yy - 1.4, x + ex * 0.8, yy + (l < 0 ? -cj : cj) * 3); }
+    trazo(g, w);
+  }
+  boca(g, E, p, lado, s);
+}
+function boca(g, E, p, lado, s) {
+  const x = lado ? 7 : 0, y = -11.6, a = p.bocaK, ROJO = "#8e2348", LEN = "#ff7f98";
+  const abierta = (w, h, dientes) => {
+    pieza(g, gg => poli(gg, [[x - w, y - 1.6], [x, y - 1], [x + w, y - 1.6], [x + w * 0.72, y + h * 0.7], [x, y + h], [x - w * 0.72, y + h * 0.7]], s, 0.2), {
+      c: ROJO, w: 1.6, dentro: gg => { gg.fillStyle = LEN; gg.beginPath(); gg.ellipse(x, y + h * 0.95, w * 0.6, h * 0.5, 0, 0, TAU); gg.fill(); if (dientes) { gg.fillStyle = "#fff"; gg.fillRect(x - w, y - 2.4, w * 2, 2.5); } }
+    });
+  };
+  switch (p.boca) {
+    case BOCA.o: { const r = 1.7 + a * 1.9; pieza(g, gg => ovalo(gg, x, y + 0.8, r, r * 1.2, s, 0.06, 9), { c: ROJO, w: 1.6, dentro: gg => { gg.fillStyle = LEN; gg.beginPath(); gg.ellipse(x, y + 0.8 + r, r * 0.8, r * 0.55, 0, 0, TAU); gg.fill(); } }); return; }
+    case BOCA.risa: abierta(5.2, 2 + a * 4.4, true); return;
+    case BOCA.bostezo: { if (a < 0.1) break; pieza(g, gg => ovalo(gg, x, y + 1, 2.4 + a * 1.4, 1 + a * 3.6, s, 0.05, 9), { c: ROJO, w: 1.6, dentro: gg => { gg.fillStyle = LEN; gg.beginPath(); gg.ellipse(x, y + 1 + a * 3.4, 2.6, a * 1.8, 0, 0, TAU); gg.fill(); } }); return; }
+    case BOCA.triste: g.beginPath(); g.moveTo(x - 4, y + 1.6); g.quadraticCurveTo(x - 1.6, y - 1.8, x, y + 0.4); g.quadraticCurveTo(x + 1.6, y - 1.8, x + 4, y + 1.6); trazo(g, 1.8); return;
+    case BOCA.plana: g.beginPath(); g.moveTo(x - 3.4, y); g.lineTo(x + 3.4, y + 0.3); trazo(g, 1.8); return;
+    case BOCA.lengua: g.beginPath(); g.moveTo(x - 3.6, y - 0.4); g.quadraticCurveTo(x, y + 1.8, x + 3.8, y - 0.8); trazo(g, 1.7); pieza(g, gg => ovalo(gg, x + 2.6, y + 1.8, 1.8, 2.3, s, 0.05, 8), { c: LEN, w: 1.4 }); return;
+    case BOCA.dientes: {
+      pieza(g, gg => poli(gg, [[x - 6, y - 2.4], [x, y - 1], [x + 6, y - 2.4], [x + 4, y + 2.6], [x - 4, y + 2.6]], s, 0.2), { c: "#fff", w: 1.6, dentro: gg => { gg.beginPath(); for (let i = -4; i <= 4; i += 2) { gg.moveTo(x + i, y - 3); gg.lineTo(x + i, y + 3); } gg.moveTo(x - 6, y + 0.3); gg.lineTo(x + 6, y + 0.3); trazo(gg, 0.8); } }); return;
+    }
+  }
+  /* La boca de cada especie. */
+  const linea = (x0, y0, cx, cy, x1, y1, w = 1.8) => { g.beginPath(); g.moveTo(x + x0, y + y0); g.quadraticCurveTo(x + cx, y + cy, x + x1, y + y1); trazo(g, w); };
+  switch (E.boca) {
+    case "diente": linea(-4.4, -1, 0, 3, 4.4, -1.4); pieza(g, gg => { gg.beginPath(); gg.rect(x - 0.6, y + 0.8, 2.6, 2.7); }, { c: "#fff", w: 1.2 }); break;
+    case "chueca": linea(-3.2, 0.6, 1, 1.4, 4, -1.4); break;
+    case "sonrisa": abierta(4.4, 2.6 + a, true); break;
+    case "colmillo": linea(-4, -0.4, 1, 2.4, 4.8, -2); pieza(g, gg => { gg.beginPath(); gg.moveTo(x + 1.6, y + 0.4); gg.lineTo(x + 3, y + 3.2); gg.lineTo(x + 4.2, y - 0.6); gg.closePath(); }, { c: "#fff", w: 1.1 }); break;
+    case "gatito": linea(-3.6, -0.6, -2, 2, 0, -0.2); linea(0, -0.2, 2, 2, 3.6, -0.6); break;
+    case "bigote": {
+      const m = x + 0.2; pieza(g, gg => poli(gg, [[m, y - 2.4], [m + 4, y - 3], [m + 9, y - 0.6], [m + 10.4, y - 3], [m + 7.4, y + 2.4], [m + 1.6, y + 1], [m, y + 0.2], [m - 1.6, y + 1], [m - 7.4, y + 2.4], [m - 10.4, y - 3], [m - 9, y - 0.6], [m - 4, y - 3]], s, 0.25), { c: "#6b3a22", w: 1.6 }); break;
+    }
+    case "barba": {
+      pieza(g, gg => poli(gg, [[x - 9, y - 2], [x - 4, y - 2.6], [x, y - 1.4], [x + 4, y - 2.6], [x + 9, y - 2], [x + 6.6, y + 4], [x + 2.4, y + 3], [x, y + 6], [x - 2.4, y + 3], [x - 6.6, y + 4]], s, 0.3), { c: "#fff4df", sombra: "#dcbf97", dx: 1.6, dy: 1.6, w: 1.7 });
+      linea(-2, 0, 0, 1.4, 2, 0, 1.5); break;
+    }
+    default: linea(-2.4, -0.4, 0, 1.8, 2.4, -0.4);
+  }
+}
+
+/* ---------- brazos y pies ---------- */
+function brazo(g, x, y, a, largo, lado, mano, s) {
+  const L = 11.5 * largo, hx = x + Math.sin(a) * L * lado, hy = y + Math.cos(a) * L;
+  const cx = (x + hx) / 2 + Math.cos(a) * 3 * lado, cy = (y + hy) / 2 + 1.6 - Math.sin(a) * 1.4;
+  const l = () => { g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(cx, cy, hx, hy); };
+  l(); trazo(g, 5.8); l(); trazo(g, 3, CREMA);
+  g.save(); g.translate(hx, hy); g.rotate(-a * lado); g.scale(lado, 1);
+  if (mano === 2) {
+    /* Un dedo que acusa. */
+    pieza(g, gg => poli(gg, [[-2.6, -1], [2.6, -1], [2.4, 2], [1.4, 8.4], [-0.6, 8.4], [-1, 3], [-2.8, 2.4]], s, 0.2), { c: "#fffaf0", w: 1.6 });
+  } else if (mano === 1) {
+    pieza(g, gg => poli(gg, [[-2.4, -0.8], [2.4, -0.8], [5.2, 1.6], [4.4, 3], [2.6, 2.4], [2.6, 6], [0.8, 6.2], [0.4, 3.4], [-0.8, 6.2], [-2.6, 5.6], [-3, 2]], s, 0.15), { c: "#fffaf0", w: 1.5 });
+  } else {
+    pieza(g, gg => ovalo(gg, 0, 1.6, 3.4, 3.2, s, 0.05, 9), { c: "#fffaf0", sombra: "#eacfa8", dx: 1.2, dy: 1.2, w: 1.7 });
+    g.beginPath(); g.moveTo(2.2, 0.4); g.quadraticCurveTo(3.6, 1.4, 2.6, 2.8); trazo(g, 1.1);
+  }
+  g.restore();
   return { x: hx, y: hy };
 }
-/* El pico: mango de madera desde la mano y cabeza de metal curva en la punta. */
-function pico(g, x, y, q, frente = 1) {
-  const dx = Math.sin(q), dy = -Math.cos(q), L = 21;
-  const tx = x + dx * L, ty = y + dy * L;
-  g.lineCap = "round";
-  g.strokeStyle = P.borde; g.lineWidth = 4; g.beginPath(); g.moveTo(x - dx * 4, y - dy * 4); g.lineTo(tx, ty); g.stroke();
-  g.strokeStyle = P.tabla; g.lineWidth = 2.4; g.beginPath(); g.moveTo(x - dx * 4, y - dy * 4); g.lineTo(tx, ty); g.stroke();
-  g.strokeStyle = tono(P.tabla, 0.3); g.lineWidth = 0.8; g.beginPath(); g.moveTo(x - dx * 2, y - dy * 2); g.lineTo(tx - dx * 2, ty - dy * 2); g.stroke();
-  /* Cabeza: perpendicular al mango; la punta larga hacia `frente`. */
-  g.save(); g.translate(tx, ty); g.rotate(q); g.scale(frente, 1);
-  g.beginPath();
-  g.moveTo(-7, 3.2); g.quadraticCurveTo(-2, -2.6, 0, -2.6); g.quadraticCurveTo(5, -2.6, 12, 3.6);
-  g.quadraticCurveTo(5, 0.6, 0, 1.6); g.quadraticCurveTo(-3, 1.4, -7, 3.2); g.closePath();
-  g.fillStyle = "#9aa6ae"; g.fill(); contorno(g, 1.4);
-  g.strokeStyle = "rgba(255,255,255,0.55)"; g.lineWidth = 0.8; g.beginPath(); g.moveTo(-3, -1.3); g.quadraticCurveTo(3, -1.6, 8, 1.2); g.stroke();
+function pie(g, x, y, r, col, lado, s) {
+  g.save(); g.translate(x, y); g.rotate(r);
+  pieza(g, gg => poli(gg, lado ? [[-4.4, 0.4], [-4.6, -4], [0.6, -5], [6, -3.4], [7, 0.4]] : [[-5.6, 0.6], [-5, -4], [0, -5.4], [5, -4], [5.6, 0.6]], s, 0.25), { c: col, sombra: tono(col, -0.3), dx: 1.6, dy: 1.6, w: 1.9 });
   g.restore();
 }
-/* El casco: cúpula, ala, banda y la lámpara (si `luz` > 0 brilla). */
-function casco(g, x, y, dir, luz, som) {
-  const S = TP_SOMBREROS[som] || TP_SOMBREROS.casco, c = S.color;
-  g.save(); g.translate(x, y);
+
+/* ---------- un Champi de pie, mirando a `dir` (s, n, e) ----------
+   `E` = lo que ponen los resortes: { gx, gy, gr, flex, falda }. */
+function champi(g, k, dir, p, s, E, abre = 1) {
+  const col = TP_COLORES[k], lado = dir === "e", atras = dir === "n", bota = tono(col, -0.42), infla = 1 + p.infla * 0.42;
+  const sx = p.ancho / Math.pow(Math.max(0.3, p.sq), 0.75) * infla, sy = p.sq * (1 + p.infla * 0.12);
+  /* Los pies no se aplastan con el cuerpo. */
+  if (p.fantasma) cola(g, p, k);
+  else {
+    const sepa = lado ? 3.4 : 6.2;
+    pie(g, -sepa + p.px1, -p.py1 + (p.salto ? 1 : 0), p.pr1, bota, lado, s + 40);
+    if (!lado) pie(g, sepa + p.px2, -p.py2, p.pr2, bota, lado, s + 41);
+  }
+  g.save(); g.translate(0, -3); g.scale(sx, sy); g.translate(0, 3);
+  if (lado) brazo(g, 4, -14.5, p.bi, p.li, 1, 0, s + 1);
+  if (atras) { brazo(g, -9.4, -14.5, p.bi, p.li, -1, p.mano, s + 1); brazo(g, 9.4, -14.5, p.bd, p.ld, 1, p.mano, s + 2); }
+  /* El tallo. */
+  pieza(g, gg => poli(gg, [[-11, -3.4], [-13.2, -10], [-12.4, -24], [-10.6, -38], [10.6, -38], [12.4, -24], [13.2, -10], [11, -3.4], [0, -1.6]], s + 3, 0.35), {
+    c: CREMA, sombra: CREMA_S, dx: lado ? -3.4 : 3.6, dy: 0.6,
+    dentro: gg => {
+      /* La sombra del sombrero sobre la cara. */
+      gg.fillStyle = "rgba(150,90,120,0.22)"; gg.beginPath(); gg.ellipse(0, -35, 16, 5, 0, 0, TAU); gg.fill();
+      if (atras) { gg.beginPath(); gg.moveTo(-4, -25); gg.quadraticCurveTo(-5.4, -19, -4, -12); gg.moveTo(3.6, -23); gg.quadraticCurveTo(5, -17, 4, -13); trazo(gg, 1.2, "#cfa97c"); }
+    }
+  });
+  /* La falda del hongo, del color del jugador: se mece al caminar. */
+  const q = E.falda;
+  pieza(g, gg => { const pp = [[-11.5, -9.4], [11.5, -9.4]]; for (let i = 0; i <= 6; i++) pp.push([15.4 - i * 5.13 + q * 1.4, -4.2 + (i % 2 ? 1.8 : -0.6) + Math.sin(q + i * 1.1) * 0.7]); poli(gg, pp, s + 6, 0.25); }, { c: tono(col, 0.26), sombra: tono(col, -0.12), dx: 3, dy: -1.6, w: 1.8 });
+  if (!atras) cara(g, k, p, lado, s, abre);
+  /* De frente, un brazo alzado pasa por delante del sombrero (si no, el ala lo tapa). */
+  const izq = () => brazo(g, -12, -14.4, p.bi, p.li * (p.bi > 1.8 ? 1.5 : 1), -1, p.mano === 1 ? 1 : 0, s + 1), der = () => brazo(g, 12, -14.4, p.bd, p.ld * (p.bd > 1.8 ? 1.5 : 1), 1, p.mano, s + 2), frente = !lado && !atras;
+  if (frente && p.bi <= 1.8) izq();
+  if (frente && p.bd <= 1.8) der();
+  g.restore();
+  if (lado && !p.fantasma) pie(g, 3.4 * 0.2 + p.px2, -p.py2, p.pr2, bota, true, s + 41);
+  /* El sombrero, encima, atado con un resorte. */
+  if (!p.suelto) {
+    g.save();
+    g.translate((lado ? 0.6 : 0) + p.gx + E.gx, -3 + (-31.4) * sy + p.gy + E.gy); g.rotate(p.gr + E.gr); g.scale(p.ancho * (1 + p.infla * 0.12), 1 + (p.sq - 1) * 0.35);
+    laminas(g); SOMBRERO[TP_ESPECIES[k].som](g, col, { s: s + 60, dir, d: lado ? 4 : 0, flex: E.flex });
+    g.restore();
+  }
+  if (frente && (p.bi > 1.8 || p.bd > 1.8)) { g.save(); g.translate(0, -3); g.scale(sx, sy); g.translate(0, 3); if (p.bi > 1.8) izq(); if (p.bd > 1.8) der(); g.restore(); }
+  if (lado) { g.save(); g.translate(0, -3); g.scale(sx, sy); g.translate(0, 3); brazo(g, -2.4, -13.4, p.bd, p.ld, 1, p.mano, s + 2); g.restore(); }
+}
+/* Lo de abajo del sombrero: las laminillas, en sombra. */
+function laminas(g) {
+  g.fillStyle = LAM; g.beginPath(); g.ellipse(0, 2.6, 17, 4.2, 0, 0, TAU); g.fill();
+  g.beginPath(); for (let i = -3; i <= 3; i++) { g.moveTo(i * 2, 1); g.lineTo(i * 4.8, 6.2 - Math.abs(i) * 0.5); } trazo(g, 0.9, "#b98d66");
+}
+
+/* La cola del fantasma, en vez de pies. */
+function cola(g, p, k) {
+  const pp = [[-11.5, -9]];
+  for (let i = 0; i <= 6; i++) pp.push([-11.5 + i * 3.83 + Math.sin(p.ola * TAU + i) * 1.2, 3 + (i % 2 ? -5 : 2) + Math.sin(p.ola * TAU + i * 1.4) * 1.8]);
+  pp.push([11.5, -9]);
+  pieza(g, gg => { gg.beginPath(); curva(gg, pp, true); }, { c: CREMA, sombra: "#c9d8f2", dx: 3, w: 1.9 });
+}
+
+/* ---------- el topo de verdad ----------
+   Nariz de estrella, dientes y unas garras enormes. `z` = -1 (zarpa atrás) .. 1 (golpe). */
+export function topoReal(g, s, z = 0, o = {}) {
+  const PELO = "#7d6594", PELO_S = "#533f6d", ROSA = "#ff8dbb";
+  const garra = (x, y, r, e) => {
+    g.save(); g.translate(x, y); g.rotate(r); g.scale(e, 1);
+    pieza(g, gg => poli(gg, [[-6, 4], [-6.4, -3], [-2, -6.4], [4, -6], [7.4, -1.6], [6, 4.4], [0, 6.4]], s + x, 0.3), { c: ROSA, sombra: "#d95f95", dx: 2, dy: 2, w: 1.9 });
+    for (let i = 0; i < 4; i++) pieza(g, gg => { gg.beginPath(); const bx = -5.4 + i * 3.7, by = -5 - (i === 1 || i === 2 ? 1.4 : 0); gg.moveTo(bx - 1.5, by + 1.6); gg.quadraticCurveTo(bx - 1, by - 6, bx + 1.6, by - 9); gg.quadraticCurveTo(bx + 2.4, by - 3, bx + 1.9, by + 1.6); gg.closePath(); }, { c: "#fff6e0", w: 1.4 });
+    g.restore();
+  };
+  garra(-17, -19 - 5 * Math.max(0, -z), -0.5 - z * 0.3, -1);
+  /* Cuerpo peludo, con mechones. */
+  pieza(g, gg => poli(gg, [[-14, 0], [-17, -10], [-16, -22], [-12, -31], [-8, -35], [-6.5, -41], [-3, -36], [0, -43], [3, -36.5], [7.4, -40.5], [8, -34.5], [12, -31], [16, -22], [17, -10], [14, 0], [0, 2.4]], s + 50, 0.45), {
+    c: PELO, sombra: PELO_S, dx: 4.4, dy: 2, w: 2.3,
+    dentro: gg => { gg.fillStyle = "#a68cba"; gg.beginPath(); gg.ellipse(0, -5, 9.4, 9, 0, 0, TAU); gg.fill(); gg.beginPath(); for (const [x, y] of [[-12, -14], [-10, -9], [11, -15], [12, -9], [-11, -24]]) { gg.moveTo(x - 2, y); gg.lineTo(x, y + 2.4); gg.lineTo(x + 2, y); } trazo(gg, 1.1, PELO_S); }
+  });
+  /* Ojitos de malo. */
+  for (const e of [-1, 1]) {
+    g.save(); g.translate(e * 5.6 + (o.mx || 0) * 0.4, -28); pieza(g, gg => ovalo(gg, 0, 0, 3.8, 3.6, s, 0.05, 9), { c: "#fff48a", w: 1.6, dentro: gg => { gg.fillStyle = "#ff2f86"; gg.beginPath(); gg.arc((o.mx || 0) * 0.8, 0.4, 1.7, 0, TAU); gg.fill(); gg.fillStyle = PELO_S; gg.save(); gg.rotate(e * 0.45); gg.fillRect(-6, -6.4, 12, 4.8); gg.restore(); } });
+    g.beginPath(); g.moveTo(-e * 4, -1.2); g.lineTo(e * 4.4, -4.6); trazo(g, 2.4); g.restore();
+  }
+  /* Boca y dientes de roedor. */
+  pieza(g, gg => poli(gg, [[-7, -13.4], [0, -11.4], [7, -13.4], [5, -6.4], [0, -4.6], [-5, -6.4]], s + 2, 0.25), { c: "#7a1840", w: 1.7, dentro: gg => { gg.fillStyle = "#ff7f98"; gg.beginPath(); gg.ellipse(0, -4.6, 4, 2.6, 0, 0, TAU); gg.fill(); } });
+  pieza(g, gg => { gg.beginPath(); gg.rect(-3, -12.6, 2.9, 4.6); gg.rect(0.1, -12.6, 2.9, 4.6); }, { c: "#fff", w: 1.2 });
+  /* La nariz de estrella: once dedos que se mueven. */
+  g.save(); g.translate((o.mx || 0) * 0.6, -18.4);
+  for (let i = 0; i < 11; i++) {
+    const a = i / 11 * TAU + 0.2, r = 7.4 + Math.sin(s * 2.1 + i * 1.7) * 1.1;
+    g.beginPath(); g.moveTo(Math.cos(a) * 2, Math.sin(a) * 2); g.lineTo(Math.cos(a) * r, Math.sin(a) * r * 0.92); trazo(g, 4.4);
+  }
+  for (let i = 0; i < 11; i++) {
+    const a = i / 11 * TAU + 0.2, r = 7.4 + Math.sin(s * 2.1 + i * 1.7) * 1.1;
+    g.beginPath(); g.moveTo(Math.cos(a) * 2, Math.sin(a) * 2); g.lineTo(Math.cos(a) * r, Math.sin(a) * r * 0.92); trazo(g, 2.2, ROSA);
+  }
+  pieza(g, gg => ovalo(gg, 0, 0, 3.9, 3.6, s, 0.05, 9), { c: "#ffb1d1", w: 1.5 }); g.fillStyle = TINTA; g.beginPath(); g.arc(-1.3, 0.2, 0.7, 0, TAU); g.arc(1.3, 0.2, 0.7, 0, TAU); g.fill();
+  g.restore();
+  garra(17 + Math.max(0, z) * 5, -20 - 14 * Math.max(0, -z) + 9 * Math.max(0, z), 0.5 + z * 0.85, 1);
+}
+
+/* ---------- un personaje completo ---------- */
+function dibuja(g, k, dir, p, s, E, abre) {
   const lado = dir === "e";
-  /* Cúpula. */
-  g.beginPath(); g.ellipse(0, 0, 12, 11, 0, Math.PI, 0); g.closePath();
-  const gr = g.createLinearGradient(0, -11, 0, 0); gr.addColorStop(0, tono(c, 0.25)); gr.addColorStop(1, tono(c, -0.12));
-  g.fillStyle = gr; g.fill(); contorno(g);
-  /* Cresta central. */
-  g.strokeStyle = tono(c, -0.25); g.lineWidth = 1.4;
-  g.beginPath(); if (lado) g.ellipse(-1, 0, 4, 10.4, 0, Math.PI * 1.05, Math.PI * 1.6); else if (dir !== "n") { g.moveTo(-0.0, -10.6); g.lineTo(0, -6); } else { g.moveTo(0, -10.6); g.lineTo(0, -1); } g.stroke();
-  /* Brillo. */
-  g.fillStyle = "rgba(255,255,255,0.45)"; g.beginPath(); g.ellipse(lado ? -4 : -4.5, -6.5, 3, 1.6, -0.5, 0, TAU); g.fill();
-  /* Ala. */
-  g.beginPath();
-  if (lado) { g.moveTo(-12.5, -0.5); g.lineTo(15, -0.5); g.quadraticCurveTo(16.5, 2.2, 13, 2.2); g.lineTo(-12.5, 2.2); g.closePath(); }
-  else g.roundRect(-14, -1.2, 28, 3.6, 1.8);
-  g.fillStyle = tono(c, -0.2); g.fill(); contorno(g, 1.4);
-  /* Lámpara. */
-  if (S.lampara && dir !== "n") {
-    const lx = lado ? 9.5 : 0, ly = -5.5;
-    if (luz > 0.05) {
-      const h = g.createRadialGradient(lx, ly, 0, lx, ly, 9);
-      h.addColorStop(0, `rgba(255,236,170,${0.55 * luz})`); h.addColorStop(1, "rgba(255,236,170,0)");
-      g.fillStyle = h; g.beginPath(); g.arc(lx, ly, 9, 0, TAU); g.fill();
-    }
-    g.fillStyle = "#6f7a82"; g.beginPath(); if (lado) g.ellipse(lx, ly, 2.4, 3.6, 0, 0, TAU); else g.arc(lx, ly, 3.8, 0, TAU); g.fill(); contorno(g, 1.3);
-    g.fillStyle = luz > 0.05 ? mezcla("#5a4a2a", "#fff6cf", luz) : "#3b3a36";
-    g.beginPath(); if (lado) g.ellipse(lx + 0.6, ly, 1.4, 2.5, 0, 0, TAU); else g.arc(lx, ly, 2.5, 0, TAU); g.fill();
-  } else if (dir === "n") {
-    /* Por detrás: la correa de la batería. */
-    g.fillStyle = "#3d3a36"; rr(g, -4, -5.5, 8, 4.2, 1.2); g.fill(); contorno(g, 1.1);
-    g.fillStyle = luz > 0.4 ? P.ok : "#555"; g.beginPath(); g.arc(2, -3.4, 0.8, 0, TAU); g.fill();
-  }
-  g.restore();
-}
-/* La cara, según la expresión. `lado` dibuja el perfil. */
-function cara(g, x, y, p, lado, piel) {
-  g.save(); g.translate(x, y);
-  const ojo = P.borde;
-  const ox = lado ? [5.4] : [-3.7, 3.7], oy = 0.5;
-  /* Mejillas. */
-  g.fillStyle = "rgba(232,110,90,0.35)";
-  for (const cx of lado ? [3.2] : [-5.6, 5.6]) { g.beginPath(); g.ellipse(cx, 3.6, 2, 1.3, 0, 0, TAU); g.fill(); }
-  g.fillStyle = ojo; g.strokeStyle = ojo; g.lineCap = "round";
-  for (const cx of ox) {
-    switch (p.ojos) {
-      case "cerrados": case "feliz":
-        g.lineWidth = 1.3; g.beginPath();
-        if (p.ojos === "feliz") g.arc(cx, oy + 0.8, 1.7, Math.PI * 1.1, Math.PI * 1.9); else { g.moveTo(cx - 1.7, oy); g.lineTo(cx + 1.7, oy); }
-        g.stroke(); break;
-      case "x":
-        g.lineWidth = 1.2; g.beginPath(); g.moveTo(cx - 1.5, oy - 1.5); g.lineTo(cx + 1.5, oy + 1.5); g.moveTo(cx + 1.5, oy - 1.5); g.lineTo(cx - 1.5, oy + 1.5); g.stroke(); break;
-      case "susto":
-        g.fillStyle = "#fff"; g.beginPath(); g.ellipse(cx, oy, 2.3, 2.7, 0, 0, TAU); g.fill(); g.lineWidth = 0.9; g.stroke();
-        g.fillStyle = ojo; g.beginPath(); g.arc(cx + (lado ? 0.6 : 0), oy, 1, 0, TAU); g.fill(); break;
-      case "hueco":
-        g.fillStyle = "rgba(20,30,45,0.85)"; g.beginPath(); g.ellipse(cx, oy, 1.9, 2.5, 0, 0, TAU); g.fill(); break;
-      case "brillo":
-        g.fillStyle = P.topo; g.shadowColor = "#ff7ad9"; g.shadowBlur = 4;
-        g.beginPath(); g.ellipse(cx, oy, 1.7, 1.2, 0, 0, TAU); g.fill(); g.shadowBlur = 0; break;
-      case "triste":
-        g.beginPath(); g.ellipse(cx, oy + 0.6, 1.3, 1.5, 0, 0, TAU); g.fill(); break;
-      default: {
-        const h = p.ojos === "atento" || p.ojos === "enojo" ? 1.6 : 2.1;
-        g.beginPath(); g.ellipse(cx + (lado ? 0.3 : 0), oy, 1.45, h, 0, 0, TAU); g.fill();
-        g.fillStyle = "#fff"; g.beginPath(); g.arc(cx + (lado ? 0.8 : 0.5), oy - 0.7, 0.55, 0, TAU); g.fill(); g.fillStyle = ojo;
-      }
-    }
-  }
-  /* Cejas. */
-  if (p.cejas) {
-    g.lineWidth = 1.1; g.beginPath();
-    for (const cx of ox) {
-      const s = lado ? 1 : Math.sign(cx);
-      if (p.cejas === -1) { g.moveTo(cx - 1.8 * s, oy - 3.6); g.lineTo(cx + 1.6 * s, oy - 2.4); }
-      else if (p.cejas === 2) { g.moveTo(cx - 1.8 * s, oy - 2.6); g.lineTo(cx + 1.6 * s, oy - 3.6); }
-      else { g.moveTo(cx - 1.7, oy - 3.9); g.quadraticCurveTo(cx, oy - 4.7, cx + 1.7, oy - 3.9); }
-    }
-    g.stroke();
-  }
-  /* Nariz de perfil. */
-  if (lado) { g.fillStyle = piel; g.beginPath(); g.ellipse(9.6, 2.2, 1.7, 1.5, 0, 0, TAU); g.fill(); g.lineWidth = 1; g.strokeStyle = "rgba(0,0,0,0.35)"; g.beginPath(); g.arc(9.6, 2.2, 1.6, -0.6, 1.6); g.stroke(); g.strokeStyle = ojo; }
-  /* Boca. */
-  const mx = lado ? 6.2 : 0, my = 5.2;
-  g.lineWidth = 1.1; g.fillStyle = "#5a2020";
-  switch (p.boca) {
-    case "o": g.beginPath(); g.ellipse(mx, my + 0.4, 1.3, 1.7, 0, 0, TAU); g.fill(); break;
-    case "grito": g.beginPath(); g.ellipse(mx, my + 0.6, 1.9, 2.2, 0, 0, TAU); g.fill(); break;
-    case "risa": g.beginPath(); g.arc(mx, my - 0.6, 2.6, 0.1, Math.PI - 0.1); g.closePath(); g.fill(); g.fillStyle = "#e06070"; g.beginPath(); g.arc(mx, my + 1.2, 1.1, 0, Math.PI); g.fill(); break;
-    case "dientes": g.fillStyle = "#fff"; rr(g, mx - 2.4, my - 0.6, 4.8, 2, 0.6); g.fill(); g.lineWidth = 0.9; g.stroke(); break;
-    case "plana": g.beginPath(); g.moveTo(mx - 1.7, my); g.lineTo(mx + 1.7, my); g.stroke(); break;
-    case "triste": g.beginPath(); g.arc(mx, my + 2.2, 2, Math.PI * 1.15, Math.PI * 1.85); g.stroke(); break;
-    default: g.beginPath(); g.arc(mx, my - 1, 2, 0.35, Math.PI - 0.35); g.stroke();
-  }
-  g.restore();
-}
-
-/* Un minero completo, con los pies en (0, 0). */
-function dibuja(g, k, dir, p, som = "casco") {
-  const col = TP_COLORES[k % TP_COLORES.length], piel = TP_PIEL[k % TP_PIEL.length];
-  const osc = tono(col, -0.28), cla = tono(col, 0.2);
-  const lado = dir === "e", atras = dir === "n";
-  if (p.tunel) return dibujaTunel(g, col, p);
-  if (p.tumbado > 0) return dibujaTumbado(g, k, dir, p, som);
+  if (p.tunel) return monticulo(g, p, s);
+  if (p.desinfla > 0 || p.tumbado > 0) return desinflado(g, k, dir, p, s, E);
   g.save();
-  if (p.hundir > 0 || p.hoyo) {
-    /* Hoyo y tierra que salta. El cuerpo baja y se recorta a ras de suelo. */
-    g.fillStyle = "#120c08"; g.beginPath(); g.ellipse(0, 0, 14, 5, 0, 0, TAU); g.fill();
-    g.strokeStyle = P.tierra; g.lineWidth = 2.5; g.beginPath(); g.ellipse(0, 0, 15, 5.8, 0, 0, TAU); g.stroke();
-    if (p.tierra) for (let i = 0; i < 6; i++) {
-      const a = Math.PI * (1.1 + i * 0.16), kk = (p.tierra.k + i * 0.17) % 1, r = 8 + kk * 12;
-      g.fillStyle = i % 2 ? P.tierra : tono(P.tierra, 0.15); g.globalAlpha = 1 - kk;
-      g.beginPath(); g.arc(Math.cos(a) * r, -Math.sin(kk * Math.PI) * 14 - 2, 1.6 + (i % 3) * 0.5, 0, TAU); g.fill();
-    }
-    g.globalAlpha = 1;
-    g.beginPath(); g.rect(-40, -100, 80, 100 - 0.5 + 4 * (1 - p.hundir)); g.ellipse(0, 0, 14, 5, 0, 0, Math.PI); g.clip();
-    g.translate(0, p.hundir * 58);
+  if (p.hoyo) {
+    hoyo(g, s); g.beginPath(); g.rect(-90, -130, 180, 130.5); g.ellipse(0, 0, 15, 5.4, 0, 0, Math.PI); g.clip();
+    g.translate(0, p.hundir * 66);
   }
-  if (p.fantasma) g.globalAlpha = 0.62;
-  g.translate(0, p.by - p.salto);
-  g.rotate(p.inc);
-  if (lado) dibujaLado(g, k, p, col, osc, cla, piel, som);
-  else dibujaFrente(g, k, p, col, osc, cla, piel, som, atras);
+  g.translate(p.ladoX, p.by - p.salto); g.rotate(p.inc);
+  if (p.disfraz > 0.01) {
+    /* El disfraz se abre: el cuerpo vacío queda atrás, el sombrero salta y el topo sale. */
+    const d = p.disfraz;
+    g.save(); g.translate(-13 * d, 1 - 7 * d); g.rotate(-0.42 * d); g.scale(1 - 0.12 * d, 1 - 0.16 * d); champi(g, k, dir, { ...p, suelto: d > 0.3 ? 1 : 0, gesto: GESTO.hueco, boca: BOCA.plana, bi: 0.2, bd: 0.2, ceja: 0, sq: 1 }, s, E, 1); g.restore();
+    g.save(); g.translate(3 * d, 7 * (1 - d)); g.scale((0.7 + 0.3 * d) / Math.pow(p.sq, 0.6), (0.4 + 0.6 * d) * p.sq); topoReal(g, s, p.zarpa, { mx: p.mx }); g.restore();
+    if (d > 0.3) { g.save(); g.translate(-17 * d - 2, -36 - 22 * d); g.rotate(-0.75 * d); laminas(g); SOMBRERO[TP_ESPECIES[k].som](g, TP_COLORES[k], { s: s + 60, dir: "s", d: 0, flex: E.flex }); g.restore(); }
+  } else champi(g, k, dir, p, s, E, abre);
   g.restore();
-  efectos(g, p, lado, atras, col);
+  if (p.hoyo) { g.save(); borde(g, s); g.restore(); }
+  efectos(g, p, lado, dir === "n", s);
 }
+function hoyo(g, s) { pieza(g, gg => ovalo(gg, 0, 0, 17, 6.8, s + 60, 0.05, 12), { c: "#8a5b36", w: 2 }); ovalo(g, 0, 0.4, 14.4, 5, s + 61, 0.04, 12); g.fillStyle = "#170b12"; g.fill(); }
+function borde(g, s) { g.beginPath(); g.ellipse(0, 0.6, 15.6, 5.8, 0, 0.15, Math.PI - 0.15); trazo(g, 4.6); g.beginPath(); g.ellipse(0, 0.6, 15.6, 5.8, 0, 0.15, Math.PI - 0.15); trazo(g, 2.4, "#a87246"); }
 
-/* De frente (s) o de espaldas (n). */
-function dibujaFrente(g, k, p, col, osc, cla, piel, som, atras) {
-  const sp = atras ? 1 : -1;               // lado de pantalla del brazo del pico
-  const pickAtras = atras ? (Math.cos(p.pq) > -0.2) : false;
-  /* Piernas y botas (o la cola del fantasma). */
-  if (p.fantasma) cola(g, col, osc, p);
-  else for (const s of [-1, 1]) {
-    const al = p.pi[s < 0 ? 0 : 1];
-    g.fillStyle = osc; rr(g, s * 5 - 3.6, -14 - al, 7.2, 10, 2.5); g.fill(); contorno(g, 1.4);
-    g.fillStyle = "#2f2621"; rr(g, s * 5 - 4.4, -6 - al, 8.8, 6.5, [3, 3, 2, 2]); g.fill(); contorno(g, 1.4);
-    g.fillStyle = "rgba(255,255,255,0.18)"; rr(g, s * 5 - 3, -5.2 - al, 4, 1.6, 0.8); g.fill();
-  }
-  g.save(); g.scale(1, p.sq);
-  /* El pico va detrás del cuerpo si se ve de espaldas y apunta arriba. */
-  const mano0 = { x: sp * 11, y: -26 };
-  if (atras && p.pico && pickAtras) { const h = { x: mano0.x + Math.sin(p.pa) * 11, y: mano0.y + Math.cos(p.pa) * 11 }; pico(g, h.x, h.y, p.pq, sp); }
-  /* Torso: overol con peto, tirantes, cinturón y distintivo. */
-  g.fillStyle = col; rr(g, -11, -31, 22, 19, [7, 7, 5, 5]); g.fill(); contorno(g);
-  g.fillStyle = osc; rr(g, -11, -15.5, 22, 3.4, 1.2); g.fill();
-  g.fillStyle = P.lampara; rr(g, -2, -15.8, 4, 4, 1); g.fill(); contorno(g, 0.9);
-  if (!atras) {
-    g.fillStyle = cla; rr(g, -6.5, -28, 13, 11, 3); g.fill(); g.strokeStyle = osc; g.lineWidth = 1; g.stroke();
-    g.fillStyle = "#f3ece2"; g.beginPath(); g.arc(0, -22.6, 4.4, 0, TAU); g.fill(); g.strokeStyle = osc; g.lineWidth = 0.9; g.stroke();
-    pintaDistintivo(g, k, 0, -22.6, 3, P.borde);
-    g.fillStyle = P.lampara; for (const s of [-1, 1]) { g.beginPath(); g.arc(s * 5, -28.2, 1.1, 0, TAU); g.fill(); }
-  } else {
-    g.strokeStyle = osc; g.lineWidth = 2.2; g.beginPath(); g.moveTo(-7, -30); g.lineTo(6, -16.5); g.moveTo(7, -30); g.lineTo(-6, -16.5); g.stroke();
-    g.fillStyle = "#f3ece2"; g.beginPath(); g.arc(0, -23.4, 3.6, 0, TAU); g.fill(); g.strokeStyle = osc; g.lineWidth = 0.9; g.stroke();
-    pintaDistintivo(g, k, 0, -23.4, 2.4, P.borde);
-  }
-  g.fillStyle = "rgba(255,255,255,0.16)"; rr(g, -9, -30, 5, 12, 2.5); g.fill();
-  /* Brazos. */
-  brazo(g, -sp * 11, -26, p.oa, col);
-  g.restore();
-  /* Cabeza. */
-  g.save(); g.translate(0, -40); g.rotate(p.cab);
-  if (atras) {
-    /* Nuca: orejas, pelo y un poco de cuello. */
-    g.fillStyle = piel; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(s * 10.2, 1.2, 2, 2.8, 0, 0, TAU); g.fill(); contorno(g, 1.1); }
-    g.fillStyle = piel; rr(g, -4.5, 5, 9, 6, 2); g.fill(); contorno(g, 1.1);
-    g.fillStyle = PELO[k % PELO.length]; g.beginPath(); g.ellipse(0, 0, 10.5, 10, 0, 0, TAU); g.fill(); contorno(g);
-    g.strokeStyle = "rgba(255,255,255,0.14)"; g.lineWidth = 1; g.beginPath();
-    for (const x of [-5, -1.5, 2, 5.5]) { g.moveTo(x, 2); g.quadraticCurveTo(x + 0.6, 6, x - 0.4, 8.5); }
-    g.stroke();
-  } else {
-    g.fillStyle = piel; g.beginPath(); g.ellipse(0, 0, 10.5, 10, 0, 0, TAU); g.fill(); contorno(g);
-    /* Orejas y cara. */
-    g.fillStyle = piel; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(s * 10.4, 1.2, 2, 2.8, 0, 0, TAU); g.fill(); contorno(g, 1.1); }
-    g.fillStyle = piel; g.beginPath(); g.ellipse(0, 0, 10.5 - 0.8, 10 - 0.8, 0, 0, TAU); g.fill();
-    cara(g, 0, 0, p, false, piel);
-  }
-  casco(g, 0, -3.5, atras ? "n" : "s", p.luz, som);
-  g.restore();
-  /* Brazo del pico (delante, salvo de espaldas con el pico en alto). */
-  g.save(); g.scale(1, p.sq);
-  if (atras && pickAtras) brazo(g, mano0.x, mano0.y, p.pa, col);
-  else { const h = brazo(g, mano0.x, mano0.y, p.pa, col); if (p.pico) pico(g, h.x, h.y, p.pq, sp); }
-  g.restore();
-}
-
-/* De lado, mirando a la derecha (e). */
-function dibujaLado(g, k, p, col, osc, cla, piel, som) {
-  /* Mano del pico; si el mango va hacia atrás (al hombro), el pico queda detrás del cuerpo. */
-  const mano = { x: 1 + Math.sin(p.pa) * 11, y: (-27 + Math.cos(p.pa) * 11) * p.sq };
-  const picoAtras = p.pico && Math.sin(p.pq) < -0.25;
-  if (picoAtras) pico(g, mano.x, mano.y, p.pq, 1);
-  /* Brazo de atrás. */
-  g.save(); g.scale(1, p.sq);
-  brazo(g, -1, -27, p.oa, tono(col, -0.18));
-  g.restore();
-  /* Piernas. */
-  if (p.fantasma) cola(g, col, osc, p);
-  else for (const [i, s] of [[1, -1], [0, 1]]) {
-    const av = p.pi[i];
-    g.save(); g.translate(0, -13); g.rotate(-av * 0.06);
-    g.fillStyle = s < 0 ? tono(osc, -0.15) : osc; rr(g, -3.5, -1, 7, 9, 2.5); g.fill(); contorno(g, 1.4);
-    g.fillStyle = "#2f2621"; rr(g, -4, 6.5, 10, 6.5, [3, 4, 2, 2]); g.fill(); contorno(g, 1.4);
+/* Volando como globo y, al final, hecho un trapito en el suelo. */
+function desinflado(g, k, dir, p, s, E) {
+  const col = TP_COLORES[k], d = p.desinfla;
+  if (p.tumbado < 1) {
+    g.save(); g.globalAlpha *= 1 - p.tumbado; g.translate(p.ladoX, -p.salto - 6); g.rotate(p.cr); const e = 1 - 0.42 * d; g.scale(e * (1 + 0.16 * Math.sin(d * 40)), e); g.translate(0, 6);
+    champi(g, k, "s", { ...p, salto: 0, ladoX: 0, suelto: 1 }, s, E, 1);
+    /* El aire que se le escapa. */
+    g.beginPath(); for (const a of [-0.5, 0, 0.5]) { g.moveTo(Math.sin(a) * 6, 4); g.lineTo(Math.sin(a) * 14, 12 + Math.cos(a) * 5); } trazo(g, 2, "rgba(255,255,255,0.85)");
     g.restore();
   }
-  g.save(); g.scale(1, p.sq);
-  /* Torso de perfil. */
-  g.fillStyle = col; rr(g, -8.5, -31, 17, 19, [7, 7, 5, 5]); g.fill(); contorno(g);
-  g.fillStyle = cla; rr(g, 0, -28, 7.5, 11, [3, 2, 2, 3]); g.fill(); g.strokeStyle = osc; g.lineWidth = 1; g.stroke();
-  g.fillStyle = "#f3ece2"; g.beginPath(); g.arc(4.2, -22.6, 3.3, 0, TAU); g.fill(); g.strokeStyle = osc; g.lineWidth = 0.9; g.stroke();
-  pintaDistintivo(g, k, 4.2, -22.6, 2.3, P.borde);
-  g.fillStyle = osc; rr(g, -8.5, -15.5, 17, 3.4, 1.2); g.fill();
-  g.fillStyle = "rgba(255,255,255,0.16)"; rr(g, -6.5, -30, 4, 12, 2); g.fill();
-  g.restore();
-  /* Cabeza de perfil. */
-  g.save(); g.translate(1.5, -40); g.rotate(p.cab);
-  g.fillStyle = piel; g.beginPath(); g.ellipse(0, 0, 10, 10, 0, 0, TAU); g.fill(); contorno(g);
-  g.fillStyle = PELO[k % PELO.length]; g.beginPath(); g.ellipse(-4.5, 1, 6, 8, 0, Math.PI * 0.55, Math.PI * 1.5); g.fill();
-  g.fillStyle = piel; g.beginPath(); g.ellipse(-2.5, 1.5, 2, 2.8, 0, 0, TAU); g.fill(); contorno(g, 1.1);
-  cara(g, 0, 0, p, true, piel);
-  casco(g, 0, -3.5, "e", p.luz, som);
-  g.restore();
-  /* Brazo de adelante con el pico. */
-  g.save(); g.scale(1, p.sq);
-  const h = brazo(g, 1, -27, p.pa, col);
-  g.restore();
-  if (p.pico && !picoAtras) pico(g, h.x, h.y * p.sq, p.pq, 1);
-  g.save();
-  g.restore();
-}
-
-/* La cola ondulante del fantasma (en vez de piernas). */
-function cola(g, col, osc, p) {
-  const f = p.ola || 0;
-  g.beginPath(); g.moveTo(-10, -16);
-  for (let i = 0; i <= 6; i++) {
-    const x = -10 + i * 20 / 6, y = -4 + Math.sin(f * TAU + i * 1.3) * 2.4 + (i % 2 ? -2 : 1.5) - Math.abs(i - 3) * 1.2;
-    g.lineTo(x, y);
-  }
-  g.lineTo(10, -16); g.closePath();
-  const gr = g.createLinearGradient(0, -16, 0, -2); gr.addColorStop(0, col); gr.addColorStop(1, "rgba(200,230,255,0.15)");
-  g.fillStyle = gr; g.fill();
-  g.strokeStyle = "rgba(220,240,255,0.5)"; g.lineWidth = 1; g.stroke();
-}
-
-/* Tendido en el suelo (y la caída hacia allá). Igual en las 4 direcciones. */
-function dibujaTumbado(g, k, dir, p, som) {
-  const col = TP_COLORES[k % TP_COLORES.length], piel = TP_PIEL[k % TP_PIEL.length];
-  const osc = tono(col, -0.28), cla = tono(col, 0.2);
-  const t = p.tumbado;
-  g.save();
-  /* Gira alrededor de los pies hasta quedar acostado hacia la izquierda; se aplana un poco (vista desde arriba). */
-  g.scale(1, lerp(1, 0.78, t));
-  g.rotate(-t * Math.PI / 2);
-  /* Botas y piernas. */
-  for (const s of [-1, 1]) {
-    g.fillStyle = osc; rr(g, s * 5 - 3.6, -14, 7.2, 10, 2.5); g.fill(); contorno(g, 1.4);
-    g.fillStyle = "#2f2621"; rr(g, s * 5 - 4.4, -6, 8.8, 6.5, [3, 3, 2, 2]); g.fill(); contorno(g, 1.4);
-  }
-  brazo(g, -11, -26, lerp(-0.2, -2.0, t), col);
-  g.fillStyle = col; rr(g, -11, -31, 22, 19, [7, 7, 5, 5]); g.fill(); contorno(g);
-  g.fillStyle = cla; rr(g, -6.5, -28, 13, 11, 3); g.fill(); g.strokeStyle = osc; g.lineWidth = 1; g.stroke();
-  g.fillStyle = "#f3ece2"; g.beginPath(); g.arc(0, -22.6, 4.4, 0, TAU); g.fill();
-  pintaDistintivo(g, k, 0, -22.6, 3, P.borde);
-  g.fillStyle = osc; rr(g, -11, -15.5, 22, 3.4, 1.2); g.fill();
-  brazo(g, 11, -26, lerp(0.2, 2.0, t), col);
-  g.save(); g.translate(0, -40);
-  g.fillStyle = piel; g.beginPath(); g.ellipse(0, 0, 10.5, 10, 0, 0, TAU); g.fill(); contorno(g);
-  g.fillStyle = PELO[k % PELO.length]; g.beginPath(); g.ellipse(0, -5, 9, 5, 0, Math.PI, 0); g.fill();
-  cara(g, 0, 0, p, false, piel);
-  if (!p.casco) casco(g, 0, -3.5, "s", p.luz, som);
-  g.restore();
-  g.restore();
-  /* El casco rodando o en el suelo; el pico tirado. */
-  if (p.casco) { g.save(); g.translate(p.casco.x, p.casco.y); g.rotate(p.casco.r); casco(g, 0, 4, "s", p.luz * 0.6, som); g.restore(); }
-  if (t >= 1) { g.save(); g.globalAlpha = 0.9; pico(g, 6, 6, 1.9, 1); g.restore(); }
-  efectos(g, p, false, false, col);
-}
-
-/* El montículo que avanza bajo tierra. */
-function dibujaTunel(g, col, p) {
-  const f = p.ola || 0, b = Math.sin(f * TAU);
-  g.save();
-  g.fillStyle = "rgba(0,0,0,0.35)"; g.beginPath(); g.ellipse(0, 1, 15, 5, 0, 0, TAU); g.fill();
-  g.beginPath(); g.ellipse(0, -2, 13 + b, 7 - b * 0.8, 0, Math.PI, 0); g.lineTo(13, 1); g.lineTo(-13, 1); g.closePath();
-  g.fillStyle = P.tierra; g.fill(); contorno(g, 1.4);
-  g.fillStyle = tono(P.tierra, 0.15); g.beginPath(); g.ellipse(-3, -6 + b * 0.5, 5, 2.2, -0.2, 0, TAU); g.fill();
-  for (let i = 0; i < 5; i++) { const a = (i / 5 + f) % 1; g.fillStyle = i % 2 ? tono(P.tierra, -0.2) : tono(P.tierra, 0.25); g.beginPath(); g.arc(-10 + a * 20, -3 - Math.sin(a * Math.PI) * 6, 1.3, 0, TAU); g.fill(); }
-  g.strokeStyle = col; g.globalAlpha = 0.8; g.lineWidth = 1.6; g.setLineDash([3, 3]); g.lineDashOffset = -f * 12;
-  g.beginPath(); g.ellipse(0, 1, 17, 6, 0, 0, TAU); g.stroke();
-  g.restore();
-}
-
-/* Chispas, estela del golpe, polvo, sudor. */
-function efectos(g, p, lado, atras, col) {
-  if (p.polvo) for (const [x, y, r, a] of p.polvo) { g.fillStyle = `rgba(190,165,130,${a})`; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
-  if (p.chispa) {
-    const { x, y, k } = p.chispa;
-    g.save(); g.translate(x, y); g.strokeStyle = P.lampara; g.lineWidth = 1.3; g.lineCap = "round"; g.globalAlpha = 1 - k;
-    for (let i = 0; i < 6; i++) { const a = -Math.PI * (0.1 + i * 0.16), r0 = 2 + k * 5, r1 = 5 + k * 9; g.beginPath(); g.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); g.lineTo(Math.cos(a) * r1, Math.sin(a) * r1); g.stroke(); }
+  if (p.tumbado > 0) {
+    g.save(); g.globalAlpha *= p.tumbado;
+    /* Las botas, el tallo como un calcetín vacío y la falda. */
+    pie(g, -21, 0, -0.9, tono(col, -0.42), true, s + 40); pie(g, -15, 3.4, -0.5, tono(col, -0.42), true, s + 41);
+    pieza(g, gg => poli(gg, [[-19, 1], [-17, -4.4], [-8, -7.4], [2, -6], [9, -9], [17, -6.4], [19, -1], [12, 3.6], [2, 2.6], [-8, 5]], s + 90, 0.45), { c: CREMA, sombra: CREMA_S, dx: 1, dy: 3, w: 2, dentro: gg => { gg.beginPath(); gg.moveTo(-10, -4); gg.quadraticCurveTo(-6, -1, -9, 2); gg.moveTo(-3, -4); gg.quadraticCurveTo(0, -1, -2, 1.4); trazo(gg, 1, "#c9a578"); } });
+    pieza(g, gg => poli(gg, [[-17, -5.4], [-11, -8], [-9, -3], [-10, 4], [-16, 4], [-19, 0]], s + 91, 0.3), { c: tono(col, 0.26), sombra: tono(col, -0.12), dy: 2, w: 1.7 });
+    g.beginPath(); for (const x of [5, 13]) { g.moveTo(x - 2.4, -5.4); g.lineTo(x + 2.4, -1); g.moveTo(x + 2.4, -5.4); g.lineTo(x - 2.4, -1); } trazo(g, 1.8);
+    pieza(g, gg => ovalo(gg, 10, 2.2, 2, 2.6, s, 0.05, 8, 1.2), { c: "#ff7f98", w: 1.4 });
+    /* Un almita de esporas que sube, para que se note de lejos. */
+    for (let i = 0; i < 4; i++) { const f = ((p.ola || 0) + i / 4) % 1; g.fillStyle = `rgba(255,244,200,${0.75 * (1 - f)})`; g.beginPath(); g.arc(-6 + i * 6 + Math.sin(f * 7 + i) * 3, -6 - f * 30, 1.7 - f * 0.8, 0, TAU); g.fill(); }
     g.restore();
   }
-  if (p.estela) {
-    const { k, sale } = p.estela;
-    g.save(); g.globalAlpha = 0.8 * (1 - sale); g.strokeStyle = P.peligro; g.lineCap = "round";
-    const cx = lado ? 6 : 0, cy = -30;
-    for (const [w, r] of [[4.5, 26], [2.2, 30]]) {
-      g.lineWidth = w; g.beginPath();
-      if (lado) g.arc(cx, cy, r, -Math.PI * 0.55, -Math.PI * 0.55 + Math.PI * 0.85 * k);
-      else g.arc(cx, cy, r, -Math.PI * 0.5 - (atras ? -1 : 1) * 0.1, -Math.PI * 0.5 + (atras ? 1 : -1) * Math.PI * 0.9 * k, !atras);
-      g.stroke();
-    }
-    g.restore();
+  if (p.suelto) { g.save(); g.translate(p.cx, p.cy); g.rotate(p.gr); g.scale(0.86, 0.86); g.translate(0, 9); laminas(g); SOMBRERO[TP_ESPECIES[k].som](g, col, { s: s + 60, dir: "s", d: 0, flex: 0 }); g.restore(); }
+  efectos(g, { ...p, golpe: -1 }, false, false, s);
+}
+function monticulo(g, p, s) {
+  const b = Math.sin(p.ola * TAU);
+  pieza(g, gg => poli(gg, [[-17, 2], [-14, -5 - b], [-5, -11 + b * 0.8], [5, -11 - b * 0.8], [14, -5 + b], [17, 2], [0, 4]], s, 0.5), { c: "#a06b40", sombra: "#6d4228", dx: 4, dy: 3, w: 2 });
+  for (let i = 0; i < 5; i++) { const a = (i / 5 + p.ola) % 1; pieza(g, gg => ovalo(gg, -14 + a * 28, -4 - Math.sin(a * Math.PI) * 12, 2.2, 1.9, i, 0.15, 7), { c: i % 2 ? "#c78f5c" : "#7a4c2e", w: 1.2 }); }
+  g.beginPath(); g.ellipse(0, 2, 20, 6.8, 0, 0, TAU); g.setLineDash([4, 4]); g.lineDashOffset = -p.ola * 16; trazo(g, 1.8, "#ff7ac8"); g.setLineDash([]);
+}
+
+/* ---------- lo que salta alrededor: polvo, chispas, golpes, lágrimas ---------- */
+export function estallido(g, x, y, r, n, giro, col, s = 0) {
+  pieza(g, gg => { gg.beginPath(); for (let i = 0; i < n * 2; i++) { const a = giro + i / (n * 2) * TAU, q = i % 2 ? r * 0.52 : r * (0.86 + azarMano(s, i) * 0.28); gg.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } gg.closePath(); }, { c: col, w: 2 });
+}
+function nube(g, x, y, r, a, s) { g.save(); g.globalAlpha *= a; pieza(g, gg => ovalo(gg, x, y, r, r * 0.82, s, 0.12, 8), { c: "#f3dfbd", w: r > 1.6 ? 1.3 : 0 }); g.restore(); }
+function efectos(g, p, lado, atras, s) {
+  if (p.polvo >= 0) {
+    const f = p.polvo;
+    if (p.ola === 2) for (let i = 0; i < 7; i++) nube(g, (i - 3) * (3 + f * 7), -50 - f * (8 + (i % 3) * 7), 2.8 * (1 - f * 0.6), 1 - f, i);
+    else if (p.tumbado) for (const [x, r] of [[-24, 4], [24, 4], [-10, 3], [10, 3]]) nube(g, x * (1 + f * 0.5), -2 - f * 6, r * (1 - f * 0.4), 1 - f, x);
+    else if (f < 0.8) { const x = lado ? -8 - f * 9 : p.ola * 7, k = f / 0.8; nube(g, x, -1.4 - f * 4, 3.4 * (1 - k * 0.55), 0.85 * (1 - k), 5); nube(g, x - (lado ? 4 : -3), -0.5 - f * 2, 2.2 * (1 - k * 0.6), 0.7 * (1 - k), 6); }
   }
-  if (p.golpe) {
-    const { k, boton } = p.golpe, x = lado ? 22 : 0, y = boton ? -12 : -4;
-    g.save(); g.translate(x, y); g.globalAlpha = 1 - k;
-    g.strokeStyle = boton ? P.lampara : "#fff"; g.lineWidth = 1.6; g.lineCap = "round";
-    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.3, r0 = 3 + k * 7, r1 = 6 + k * 13; g.beginPath(); g.moveTo(Math.cos(a) * r0, Math.sin(a) * r0 * 0.7); g.lineTo(Math.cos(a) * r1, Math.sin(a) * r1 * 0.7); g.stroke(); }
-    g.restore();
+  if (p.chispa >= 0 && p.chispa < 0.5) { const f = p.chispa * 2; g.save(); g.globalAlpha *= 1 - f * 0.7; estallido(g, lado ? 20 : p.ola + (atras ? 9 : -9), atras ? -30 : -16, 4 + f * 4, 4, f, "#ffe46b"); g.restore(); }
+  if (p.sudor > 0 && !atras) { const f = p.sudor; g.save(); g.globalAlpha *= 1 - f; const x = -15 - f * 7, y = -34 - Math.sin(f * 3) * 6; pieza(g, gg => { gg.beginPath(); gg.moveTo(x, y - 4); gg.quadraticCurveTo(x + 3.4, y + 1, x, y + 2.4); gg.quadraticCurveTo(x - 3.4, y + 1, x, y - 4); }, { c: "#a8e2ff", w: 1.3 }); g.restore(); }
+  if (p.llanto > 0 && !atras) for (const e of lado ? [1] : [-1, 1]) for (const d of [0, 0.5]) { const f = (p.llanto + d) % 1, x = e * (9 + f * 10) + (lado ? 4 : 0), y = -18 - Math.sin(f * 2.6) * 9 + f * f * 22; pieza(g, gg => ovalo(gg, x, y, 1.9, 2.5, 1, 0.05, 7), { c: "#8fd8ff", w: 1.3 }); }
+  if (p.notas > 0) for (let i = 0; i < 3; i++) {
+    const f = (p.notas * 3 + i / 3) % 1, x = (i - 1) * 22 + Math.sin(f * 6 + i) * 4, y = -34 - f * 26; g.save(); g.globalAlpha *= Math.min(1, (1 - f) * 2); g.translate(x, y); g.rotate(Math.sin(f * 8 + i) * 0.3);
+    g.beginPath(); g.moveTo(2, 0); g.lineTo(2, -9); g.lineTo(7, -7); trazo(g, 3.4); g.beginPath(); g.moveTo(2, 0); g.lineTo(2, -9); g.lineTo(7, -7); trazo(g, 1.6, ["#ff7ac8", "#ffe46b", "#7be0ff"][i]); pieza(g, gg => ovalo(gg, 0, 0.6, 3, 2.3, i, 0.05, 7), { c: ["#ff7ac8", "#ffe46b", "#7be0ff"][i], w: 1.4 }); g.restore();
   }
-  void col;
+  if (p.golpe >= 0) {
+    const f = p.golpe, r = rebota(Math.min(1, f * 2));
+    if (p.disfraz > 0.01 || p.zarpa) {
+      /* Tres zarpazos y una estrella. */
+      const x = lado ? 27 : 0, y = atras ? -34 : -16; g.save(); g.globalAlpha *= Math.min(1, (1 - f) * 2.4); estallido(g, x, y, 10 + r * 9, 8, 0.2, "#ffe46b", 4); estallido(g, x, y, 5 + r * 5, 7, 0.6, "#fff", 7);
+      for (let i = -1; i <= 1; i++) { const l = () => { g.beginPath(); g.moveTo(x - 9 + i * 6, y - 17); g.quadraticCurveTo(x + 5 + i * 6, y - 3, x - 3 + i * 6, y + 15); }; l(); trazo(g, 5); l(); trazo(g, 2.6, "#ff4f8e"); } g.restore();
+    } else { g.save(); g.globalAlpha *= 1 - f; for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, r0 = 14 + f * 16; g.beginPath(); g.moveTo(Math.cos(a) * r0, -8 + Math.sin(a) * r0 * 0.6); g.lineTo(Math.cos(a) * (r0 + 7), -8 + Math.sin(a) * (r0 + 7) * 0.6); trazo(g, 2.6, "#ff5a5f"); } g.restore(); }
+  }
+  if (p.tierra >= 0) for (let i = 0; i < 9; i++) { const f = p.tierra, a = -Math.PI * (0.08 + i / 9 * 0.84), v = 16 + azarMano(i, 2) * 20, x = Math.cos(a) * v * f * 1.6, y = Math.sin(a) * v * f * 2.2 + f * f * 40; g.save(); g.globalAlpha *= Math.min(1, (1 - f) * 3); pieza(g, gg => ovalo(gg, x, y - 2, 2.8 - f, 2.4 - f * 0.8, i, 0.18, 7), { c: i % 2 ? "#8a5b36" : "#c08a58", w: 1.3 }); g.restore(); }
 }
 
 /* ============================================================
-   El elenco: atlas por color y lo que usa la pantalla.
+   Los resortes: lo que hace que nada se mueva tieso.
    ============================================================ */
+const reposo = () => ({ gx: 0, gy: 0, gr: 0, flex: 0, falda: 0 });
+class Cuerda {
+  constructor() { this.t = -1; this.reinicia(0, 0); }
+  reinicia(x, y) { this.x = x; this.y = y; this.vx = this.vy = 0; this.b = 0; this.vb = 0; Object.assign(this, reposo()); this.V = { gx: 0, gy: 0, gr: 0, flex: 0, falda: 0 }; this.giro = 0; this.dir = ""; }
+  /* `alto` = cuánto está alzado el cuerpo (px): el sombrero lo sigue tarde. */
+  paso(t, x, y, alto, inc, dir) {
+    let dt = this.t < 0 ? 0 : (t - this.t) / 1000; this.t = t;
+    if (dt <= 0) { if (!this.dir) { this.x = x; this.y = y; this.b = alto; this.dir = dir; } return; }
+    if (dt > 0.4 || Math.hypot(x - this.x, y - this.y) > 90) { this.reinicia(x, y); this.b = alto; this.dir = dir; return; }
+    const vx = (x - this.x) / dt, vy = (y - this.y) / dt, vb = (alto - this.b) / dt;
+    this.x = x; this.y = y; this.b = alto; this.vx = vx; this.vy = vy;
+    if (dir !== this.dir) { this.giro = 1; this.dir = dir; }
+    this.giro = Math.max(0, this.giro - dt * 7);
+    const e = dir === "o" ? -1 : 1, V = this.V;
+    dt = Math.min(dt, 0.05);
+    for (let i = 0; i < 3; i++) {
+      const h = dt / 3, r = (c, meta, K, D) => { V[c] += ((meta - this[c]) * K - V[c] * D) * h; this[c] += V[c] * h; };
+      r("gy", lim(vb * 0.045 - vy * 0.006, -7, 7), 420, 21);
+      r("gr", lim(-vx * e * 0.0011 - inc * 0.55, -0.32, 0.32), 210, 11);
+      r("gx", lim(-vx * e * 0.012, -3, 3), 300, 18);
+      r("flex", lim(-vx * e * 0.055 + vb * 0.02, -11, 11), 120, 7);
+      r("falda", lim(-vx * e * 0.014 + inc * 6, -3, 3), 170, 9);
+    }
+  }
+}
+
+/* ============================================================
+   El elenco: lo que usa la pantalla.
+   ============================================================ */
+const nuevoLienzo = (w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, w); c.height = Math.max(1, h); return c; };
 export function crearElenco({ dpr = 1 } = {}) {
-  const tiras = new Map(), etiquetas = new Map(), retratos = new Map();
-  let R = Math.min(4, Math.max(2, Math.ceil(dpr * 2 * 2) / 2));
-  const nuevoLienzo = (w, h) => {
-    if (typeof OffscreenCanvas === "function") return new OffscreenCanvas(w, h);
-    const c = document.createElement("canvas"); c.width = w; c.height = h; return c;
-  };
-  /* La tira de una animación: un cuadro por columna, cada uno de CW×CH px de mundo. */
-  function tira(k, som, anim, dir) {
-    const d = dir === "o" ? "e" : dir;
-    const clave = k + "|" + som + "|" + anim + "|" + d;
-    let t = tiras.get(clave);
-    if (t) return t;
-    const A = TP_ANIM[anim] || TP_ANIM.quieto, n = A.cuadros;
-    const w = Math.ceil(CW * R), h = Math.ceil(CH * R);
-    const c = nuevoLienzo(w * n, h), g = c.getContext("2d");
-    for (let i = 0; i < n; i++) {
-      g.setTransform(R, 0, 0, R, (i * w) + AX * R, AY * R);
-      dibuja(g, k, d, poseTp(anim, d, A.bucle ? i / n : (n > 1 ? i / (n - 1) : 1)), som);
-    }
-    t = { c, n, w, h };
-    tiras.set(clave, t);
-    return t;
-  }
-  /* Precalentar: arma de a una tira en los ratos libres del navegador, para
-     que la primera vez que alguien camina no se note el tirón (~20 ms con
-     un celular lento). La pantalla puede pedirlo al repartir (`prepara`);
-     además, cada color nuevo que se pinta se encola solo. */
-  const cola = [], vistos = new Set();
-  let bombeando = false;
-  const libre = typeof requestIdleCallback === "function" ? f => requestIdleCallback(f, { timeout: 400 }) : f => setTimeout(f, 30);
-  function bombea() {
-    if (!cola.length) { bombeando = false; return; }
-    bombeando = true;
-    libre(dl => {
-      do { const [k, som, a, d] = cola.shift(); tira(k, som, a, d); }
-      while (cola.length && dl && dl.timeRemaining && dl.timeRemaining() > 12);
-      bombea();
-    });
-  }
-  function prepara(colores, som = "casco", anims = ["quieto", "camina", "fantasma", "usa"]) {
-    for (const k of colores) {
-      const kk = k % TP_COLORES.length;
-      if (vistos.has(kk + "|" + som + "|" + anims.join())) continue;
-      vistos.add(kk + "|" + som + "|" + anims.join());
-      for (const a of anims) for (const d of ["s", "e", "n"]) cola.push([kk, som, a, d]);
-    }
-    if (!bombeando && typeof setTimeout === "function") bombea();
-  }
-  /* Si la cámara acerca o aleja mucho, se rehace el atlas a la nueva escala. */
-  function ajusta(g) {
-    const T = g.getTransform ? g.getTransform() : null;
-    if (!T) return;
-    const s = Math.hypot(T.a, T.b);
-    const quiere = Math.min(4, Math.max(1, Math.ceil(s * 2) / 2));
-    if (quiere > R * 1.2 || quiere < R * 0.6) {
-      R = quiere; tiras.clear(); etiquetas.clear();
-      const ya = [...vistos]; vistos.clear();
-      for (const v of ya) { const [k, som, an] = v.split("|"); prepara([+k], som, an.split(",")); }
-    }
-  }
-  function cuadro(anim, desde, t) {
-    const A = TP_ANIM[anim] || TP_ANIM.quieto;
-    if (!A.ms || A.cuadros <= 1) return A.cuadros - 1;
-    const p = Math.max(0, t - (desde || 0)) / A.ms;
-    return A.bucle ? Math.floor(p * A.cuadros) % A.cuadros : Math.min(A.cuadros - 1, Math.floor(p * A.cuadros));
-  }
-  function etiqueta(nombre, yo) {
-    const clave = (yo ? "1" : "0") + nombre;
-    let e = etiquetas.get(clave);
-    if (e) return e;
-    const fs = 10, padX = 5;
-    const med = nuevoLienzo(1, 1).getContext("2d"); med.font = `700 ${fs * R}px ${TP_LETRA}`;
-    const ancho = med.measureText(nombre).width / R + padX * 2, alto = fs + 6;
-    const c = nuevoLienzo(Math.ceil(ancho * R), Math.ceil(alto * R)), g = c.getContext("2d");
-    g.scale(R, R);
-    g.fillStyle = yo ? "rgba(40,28,10,0.82)" : "rgba(13,10,8,0.62)";
-    g.beginPath(); g.roundRect(0, 0, ancho, alto, alto / 2); g.fill();
-    if (yo) { g.strokeStyle = P.lampara; g.lineWidth = 1; g.beginPath(); g.roundRect(0.5, 0.5, ancho - 1, alto - 1, alto / 2); g.stroke(); }
-    g.font = `700 ${fs}px ${TP_LETRA}`; g.textAlign = "center"; g.textBaseline = "middle";
-    g.fillStyle = yo ? P.lampara : P.texto; g.fillText(nombre, ancho / 2, alto / 2 + 0.5);
-    e = { c, w: ancho, h: alto };
-    etiquetas.set(clave, e);
-    return e;
-  }
+  const estados = new Map(), acetatos = new Map(), etiquetas = new Map(), retratos = new Map();
+  let R = 2;      // píxeles por px de mundo de las etiquetas
+  const estado = (k, quien = "") => { const id = quien + k; let e = estados.get(id); if (!e) estados.set(id, e = new Cuerda()); return e; };
+  const fase = (anim, desde, t) => { const A = TP_ANIM[anim], q = Math.max(0, t - (desde || 0)) / A.ms; return A.bucle ? q % 1 : Math.min(1, q); };
+  function cuadro(anim, desde, t) { const A = TP_ANIM[anim] || TP_ANIM.quieto, f = fase(TP_ANIM[anim] ? anim : "quieto", desde, t); return Math.min(A.cuadros - 1, Math.floor(f * A.cuadros)); }
+  const parpadeo = (t, k) => { const r = (t + k * 977) % (2700 + k * 130); return r < 70 ? 1 - r / 70 : r < 150 ? (r - 70) / 80 : 1; };
 
-  const pinta = (g, m, t) => {
-    ajusta(g);
+  /* Dibuja a alguien en vivo, con los pies en (0, 0) de `g`. `quien` separa los resortes de una escena de los del mapa. */
+  function vivo(g, m, t, quien = "") {
+    const k = (m.color || 0) % TP_COLORES.length, anim = TP_ANIM[m.anim] ? m.anim : "quieto", dir = TP_DIRS.includes(m.dir) ? m.dir : "s", d = dir === "o" ? "e" : dir;
+    const f = fase(anim, m.desde, t), p = poseTp(anim, d, f, { t, k }), E = estado(k, quien);
+    E.paso(t, m.x || 0, m.y || 0, p.salto - p.by - (p.sq - 1) * 26, p.inc, dir);
+    if (E.giro > 0) p.ancho *= 1 - 0.34 * Math.sin(E.giro * Math.PI);
+    g.save(); if (dir === "o") g.scale(-1, 1);
+    dibuja(g, k, d, p, Math.floor(t / 150) % 4 * 7 + 1, E, (p.gesto === GESTO.susto ? 1 : parpadeo(t, k)) * p.ojo);
+    g.restore();
+  }
+  function sombra(g, m, anim, t) {
+    if (anim === "tunel" || anim === "baja" || anim === "sube") return;
+    const k = (m.color || 0) % TP_COLORES.length;
+    if (anim === "cuerpo" || anim === "cae") { g.fillStyle = "rgba(42,14,48,0.34)"; ovalo(g, m.x + 2, m.y + 2.4, 27, 6.4, k, 0.05, 12); g.fill(); return; }
+    const p = poseTp(anim, "s", fase(anim, m.desde, t)), r = 14.5 - Math.min(6, p.salto * 0.35);
+    g.fillStyle = anim === "fantasma" ? "rgba(170,210,255,0.16)" : "rgba(42,14,48,0.36)"; ovalo(g, m.x + 1.4, m.y + 0.8, r, r * 0.34, k, 0.04, 10); g.fill();
+    if (m.yo && anim !== "fantasma") { g.save(); g.beginPath(); g.ellipse(m.x, m.y + 0.6, 18, 6.8, 0, 0, TAU); g.setLineDash([7, 4.3]); g.lineDashOffset = -t / 60; trazo(g, 2.2, "#ffe07a"); g.restore(); }
+  }
+  /* El acetato de este personaje a esta escala. */
+  function acetato(k, esc) {
+    const id = k + "|" + esc; let a = acetatos.get(id);
+    if (!a) {
+      if (acetatos.size > 24) acetatos.delete(acetatos.keys().next().value);
+      const c = nuevoLienzo(Math.ceil(CW * esc), Math.ceil(CH * esc)); acetatos.set(id, a = { c, g: c.getContext("2d"), t: -1e9, firma: "" });
+    }
+    return a;
+  }
+  function pinta(g, m, t) {
     const k = (m.color || 0) % TP_COLORES.length, anim = TP_ANIM[m.anim] ? m.anim : "quieto";
-    const dir = TP_DIRS.includes(m.dir) ? m.dir : "s", som = TP_SOMBREROS[m.sombrero] ? m.sombrero : "casco";
-    g.save();
-    if (m.alfa != null) g.globalAlpha *= m.alfa;
-    /* Sombra y aro de «tú», en vivo. */
-    const enPie = anim !== "cuerpo" && anim !== "tunel" && anim !== "baja" && anim !== "sube" && anim !== "cae";
-    if (enPie) {
-      const fan = anim === "fantasma";
-      g.fillStyle = fan ? "rgba(150,200,255,0.12)" : "rgba(0,0,0,0.38)";
-      g.beginPath(); g.ellipse(m.x, m.y, 12, 4.2, 0, 0, TAU); g.fill();
-      if (m.yo) { g.strokeStyle = P.lampara; g.globalAlpha *= 0.75; g.lineWidth = 1.4; g.beginPath(); g.ellipse(m.x, m.y, 15, 5.4, 0, 0, TAU); g.stroke(); g.globalAlpha /= 0.75; }
-    } else if (anim === "cuerpo" || anim === "cae") {
-      g.fillStyle = "rgba(0,0,0,0.32)"; g.beginPath(); g.ellipse(m.x - 18, m.y + 1, 26, 7, 0, 0, TAU); g.fill();
-    }
-    if (!vistos.has(k + "|" + som + "|quieto,camina,fantasma,usa")) prepara([k], som);
-    const T = tira(k, som, anim, dir), i = cuadro(anim, m.desde, t);
-    const x0 = m.x - AX, y0 = m.y - AY;
-    if (dir === "o") {
-      g.translate(m.x * 2, 0); g.scale(-1, 1);
-      g.drawImage(T.c, i * T.w, 0, T.w, T.h, x0, y0, CW, CH);
-      g.scale(-1, 1); g.translate(-m.x * 2, 0);
-    } else g.drawImage(T.c, i * T.w, 0, T.w, T.h, x0, y0, CW, CH);
-    if (m.nombre) pintaNombre(g, m, anim);
-    g.restore();
-  };
-  function pintaNombre(g, m, anim) {
-    if (!m.nombre || anim === "tunel" || anim === "cuerpo") return;
-    const e = etiqueta(m.nombre, !!m.yo);
-    const sube = anim === "gana" ? 8 : anim === "fantasma" ? 8 : 0;
-    g.drawImage(e.c, m.x - e.w / 2, m.y - ALTO - 14 - e.h / 2 - sube, e.w, e.h);
-  }
-  /* Solo la etiqueta, para pintarla después del techo (que no la tape una
-     pared): se llama `pinta` con `nombre: ""` y luego `nombre(g, m)`. */
-  const nombre = (g, m) => {
-    ajusta(g);
+    const M = g.getTransform ? g.getTransform() : null, esc = lim(Math.round((M ? Math.hypot(M.a, M.b) : dpr) * 8) / 8, 0.25, 6);
     g.save(); if (m.alfa != null) g.globalAlpha *= m.alfa;
-    pintaNombre(g, m, TP_ANIM[m.anim] ? m.anim : "quieto");
-    g.restore();
-  };
-
-  /* El busto para la reunión y el final: 128×128, fondo transparente.
-     cara: "normal" | "susto" | "fantasma" | "topo" | "triste" | "feliz". */
-  const retrato = (color, cara = "normal") => {
-    const clave = color + "|" + cara;
-    const hecho = retratos.get(clave);
-    if (hecho) return copia(hecho);
-    const c = document.createElement("canvas");
-    c.width = c.height = 128;
-    const g = c.getContext("2d");
-    pintaRetrato(g, color % TP_COLORES.length, cara);
-    retratos.set(clave, c);
-    return copia(c);
-  };
-  /* Cada llamada recibe su propio lienzo (se puede colgar en el DOM sin robárselo a otro). */
-  function copia(c) {
-    const d = document.createElement("canvas"); d.width = d.height = 128;
-    d.getContext("2d").drawImage(c, 0, 0);
-    return d;
-  }
-  /* Una escena para la intro o el final; la pantalla la llama en cada cuadro. */
-  /* Las escenas dibujan pocos mineros muy grandes: en vectores, cuadro a
-     cuadro (un atlas a esa escala pesaría decenas de MB y se vería borroso). */
-  const vivo = {
-    pinta(g, m, t) {
-      const anim = TP_ANIM[m.anim] ? m.anim : "quieto", A = TP_ANIM[anim];
-      const dir = TP_DIRS.includes(m.dir) ? m.dir : "s", d = dir === "o" ? "e" : dir;
-      const i = cuadro(anim, m.desde, t), f = A.bucle ? i / A.cuadros : (A.cuadros > 1 ? i / (A.cuadros - 1) : 1);
-      g.save(); g.translate(m.x, m.y);
-      if (m.alfa != null) g.globalAlpha *= m.alfa;
-      if (!["cuerpo", "tunel", "baja", "sube", "cae"].includes(anim)) { g.fillStyle = "rgba(0,0,0,0.38)"; g.beginPath(); g.ellipse(0, 0, 12, 4.2, 0, 0, TAU); g.fill(); }
-      if (dir === "o") g.scale(-1, 1);
-      dibuja(g, (m.color || 0) % TP_COLORES.length, d, poseTp(anim, d, f), TP_SOMBREROS[m.sombrero] ? m.sombrero : "casco");
-      g.restore();
+    sombra(g, m, anim, t);
+    const a = acetato(k, esc), firma = anim + (m.dir || "") + (m.desde || 0);
+    /* A cada uno le toca su turno: si todos se redibujaran en el mismo cuadro, ese cuadro se atrasaría. */
+    if (Math.floor(t / CADENCIA + k * 0.37) !== Math.floor(a.t / CADENCIA + k * 0.37) || firma !== a.firma) {
+      a.t = t; a.firma = firma;
+      a.g.setTransform(1, 0, 0, 1, 0, 0); a.g.clearRect(0, 0, a.c.width, a.c.height); a.g.setTransform(esc, 0, 0, esc, AX * esc, AY * esc);
+      vivo(a.g, m, t, esc < 1.2 ? "c" : "");
+      if (anim === "fantasma") { a.g.setTransform(1, 0, 0, 1, 0, 0); a.g.globalCompositeOperation = "source-atop"; a.g.fillStyle = "rgba(150,200,255,0.45)"; a.g.fillRect(0, 0, a.c.width, a.c.height); a.g.globalCompositeOperation = "source-over"; }
     }
-  };
-  const escena = (g, w, h, ms, op) => pintaEscena(vivo, g, w, h, ms, op);
-  const api = { pinta, nombre, retrato, escena, prepara, alto: ALTO, dpr, cuadro };
-  return api;
+    if (anim === "fantasma") g.globalAlpha *= 0.7;
+    g.drawImage(a.c, m.x - AX, m.y - AY, a.c.width / esc, a.c.height / esc);
+    g.restore();
+    if (m.nombre) nombre(g, m);
+  }
+
+  function etiqueta(txt, yo, k) {
+    const clave = (yo ? "1" : "0") + k + txt; let e = etiquetas.get(clave); if (e) return e;
+    const fs = 10.5, pad = 7, med = nuevoLienzo(1, 1).getContext("2d"); med.font = `800 ${fs * R}px ${TP_LETRA}`;
+    const w = med.measureText(txt).width / R + pad * 2 + 7, h = fs + 8, c = nuevoLienzo(Math.ceil((w + 4) * R), Math.ceil((h + 4) * R)), g = c.getContext("2d");
+    g.scale(R, R); g.translate(1.5, 1.5);
+    g.fillStyle = TINTA; g.beginPath(); g.roundRect(0.6, 2, w, h, 7); g.fill();
+    g.fillStyle = yo ? "#ffd84f" : "#fff6e2"; g.beginPath(); g.roundRect(0, 0, w, h, 7); g.fill(); trazo(g, 1.7);
+    g.fillStyle = TP_COLORES[k]; g.beginPath(); g.arc(8, h / 2, 3.4, 0, TAU); g.fill(); trazo(g, 1.2);
+    g.font = `800 ${fs}px ${TP_LETRA}`; g.textAlign = "left"; g.textBaseline = "middle"; g.fillStyle = TINTA; g.fillText(txt, 14, h / 2 + 0.9);
+    etiquetas.set(clave, e = { c, w: w + 4, h: h + 4 }); return e;
+  }
+  /* Solo la etiqueta, para pintarla después del techo: `pinta` con `nombre: ""` y luego `nombre(g, m)`. */
+  function nombre(g, m) {
+    const anim = TP_ANIM[m.anim] ? m.anim : "quieto";
+    if (!m.nombre || anim === "tunel" || anim === "cuerpo" || anim === "cae") return;
+    const M = g.getTransform ? g.getTransform() : null, q = lim(Math.ceil((M ? Math.hypot(M.a, M.b) : 2) * 2) / 2, 1, 6);
+    if (q > R * 1.2 || q < R * 0.5) { R = q; etiquetas.clear(); }
+    const e = etiqueta(m.nombre, !!m.yo, (m.color || 0) % TP_COLORES.length);
+    g.save(); if (m.alfa != null) g.globalAlpha *= m.alfa;
+    g.drawImage(e.c, m.x - e.w / 2, m.y - ALTO - 15 - e.h / 2 - (anim === "fantasma" || anim === "gana" ? 9 : 0), e.w, e.h); g.restore();
+  }
+
+  /* El busto para la reunión y el final: 256×256, fondo transparente.
+     cara: "normal" | "susto" | "fantasma" | "topo" | "triste" | "feliz" | "enojo". */
+  function retrato(color, caraQ = "normal") {
+    const k = color % TP_COLORES.length, clave = k + "|" + caraQ; let c = retratos.get(clave);
+    if (!c) { c = nuevoLienzo(256, 256); pintaRetrato(c.getContext("2d"), k, caraQ); retratos.set(clave, c); }
+    const d = nuevoLienzo(256, 256); d.getContext("2d").drawImage(c, 0, 0); return d;
+  }
+  const escena = (g, w, h, ms, op) => pintaEscena({ vivo, topoReal, estallido, sombra, colores: TP_COLORES }, g, w, h, ms, op);
+  return { pinta, nombre, retrato, escena, vivo, prepara() {}, alto: ALTO, dpr, cuadro };
 }
 
-/* ---------- retratos ---------- */
-function pintaRetrato(g, k, cara) {
-  const col = TP_COLORES[k], piel = TP_PIEL[k % TP_PIEL.length];
-  const osc = tono(col, -0.28), cla = tono(col, 0.2);
-  const p = { ...BASE, pi: [0, 0] };
-  if (cara === "susto") { p.ojos = "susto"; p.boca = "o"; p.cejas = 1; p.sudor = true; }
-  else if (cara === "fantasma") { p.ojos = "hueco"; p.boca = "o"; p.luz = 0; }
-  else if (cara === "topo") { p.ojos = "brillo"; p.boca = "dientes"; p.cejas = -1; }
-  else if (cara === "triste") { p.ojos = "triste"; p.boca = "triste"; p.cejas = 2; p.luz = 0.5; }
-  else if (cara === "feliz") { p.ojos = "feliz"; p.boca = "risa"; }
-  g.save();
-  if (cara === "fantasma") g.globalAlpha = 0.7;
-  g.translate(64, 126); g.scale(2.65, 2.65);
-  /* Hombros y peto. */
-  g.fillStyle = col; rr(g, -19, -18, 38, 24, [10, 10, 0, 0]); g.fill(); contorno(g, 1.2);
-  g.fillStyle = cla; rr(g, -8, -12, 16, 14, 3); g.fill(); g.strokeStyle = osc; g.lineWidth = 0.8; g.stroke();
-  g.fillStyle = "#f3ece2"; g.beginPath(); g.arc(0, -5, 4.6, 0, TAU); g.fill(); g.strokeStyle = osc; g.stroke();
-  pintaDistintivo(g, k, 0, -5, 3.1, P.borde);
-  g.strokeStyle = osc; g.lineWidth = 2; g.beginPath(); g.moveTo(-8, -12); g.lineTo(-11, -18); g.moveTo(8, -12); g.lineTo(11, -18); g.stroke();
-  /* Cabeza. */
-  g.save(); g.translate(0, -27);
-  g.fillStyle = piel; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(s * 10.4, 1.2, 2, 2.8, 0, 0, TAU); g.fill(); contorno(g, 1); }
-  g.beginPath(); g.ellipse(0, 0, 10.5, 10, 0, 0, TAU); g.fill(); contorno(g, 1.2);
-  cara_(g, p, piel);
-  casco(g, 0, -3.5, "s", p.luz, "casco");
-  if (p.sudor) { g.fillStyle = "#9fd3ff"; g.beginPath(); g.moveTo(9, -4); g.quadraticCurveTo(11.5, 0, 9, 1); g.quadraticCurveTo(6.5, 0, 9, -4); g.fill(); contorno(g, 0.7); }
+function pintaRetrato(g, k, q) {
+  const p = { ...BASE, bi: 0.5, bd: 0.5 };
+  if (q === "susto") { p.gesto = GESTO.susto; p.boca = BOCA.o; p.bocaK = 1; p.gy = -4; p.bi = p.bd = 2.3; p.mano = 1; }
+  else if (q === "fantasma") { p.gesto = GESTO.hueco; p.boca = BOCA.o; p.bocaK = 0.5; p.fantasma = 1; p.gy = -2; }
+  else if (q === "triste") { p.gesto = GESTO.triste; p.boca = BOCA.triste; p.ceja = 0.6; p.gy = 2; p.llanto = 0.3; }
+  else if (q === "feliz") { p.gesto = GESTO.feliz; p.boca = BOCA.risa; p.bocaK = 0.9; p.rubor = 1; p.bi = p.bd = 2.5; p.mano = 1; }
+  else if (q === "enojo") { p.gesto = GESTO.enojo; p.ceja = -0.6; p.boca = BOCA.dientes; }
+  g.save(); g.translate(128, 243); g.scale(3.5, 3.5);
+  if (q === "topo") { g.translate(0, 2); g.scale(1.25, 1.25); topoReal(g, 3, -0.4); }
+  else { champi(g, k, "s", p, 3, reposo(), 1); efectos(g, { ...p, polvo: -1 }, false, false, 3); }
   g.restore();
-  g.restore();
-  if (cara === "fantasma") {
-    g.globalCompositeOperation = "source-atop"; g.fillStyle = "rgba(170,210,255,0.28)"; g.fillRect(0, 0, 128, 128);
-    g.globalCompositeOperation = "source-over";
-  }
-}
-function cara_(g, p, piel) { cara(g, 0, 0, p, false, piel); }
-
-/* ---------- escenas (intro y final) ----------
-   op = { tipo: "tecnico" | "topo" | "fin",
-          yo: color, otros: [colores],              // intro
-          ganan: [colores], pierden: [colores],     // fin
-          topos: bool }                             // fin: ¿ganaron los topos?
-   Dibuja en `g` (w×h px de lienzo) el cuadro `ms` desde que empezó. */
-function pintaEscena(E, g, w, h, ms, op = {}) {
-  g.save();
-  g.setTransform(1, 0, 0, 1, 0, 0);
-  g.clearRect(0, 0, w, h);
-  const s = Math.min(w / 360, h / 200);
-  const piso = Math.min(h * 0.78, h / 2 + 80 * s);   // en un lienzo alto (celular) la escena queda al medio
-  /* Fondo: roca, y un foco cálido (o morado para el topo). */
-  const esTopo = op.tipo === "topo" || (op.tipo === "fin" && op.topos);
-  const fondo = g.createLinearGradient(0, 0, 0, h); fondo.addColorStop(0, P.roca); fondo.addColorStop(1, P.roca2);
-  g.fillStyle = fondo; g.fillRect(0, 0, w, h);
-  const foco = g.createRadialGradient(w / 2, piso, 0, w / 2, piso, w * 0.45);
-  foco.addColorStop(0, esTopo ? "rgba(176,74,143,0.45)" : "rgba(255,200,97,0.42)"); foco.addColorStop(1, "rgba(0,0,0,0)");
-  g.fillStyle = foco; g.fillRect(0, 0, w, h);
-  g.fillStyle = "rgba(0,0,0,0.25)"; g.fillRect(0, piso, w, h - piso);
-  const ponMinero = (x, color, anim, desde, dir = "s", esc = 1, alfa = 1) => {
-    g.save(); g.translate(x, piso); g.scale(s * 1.9 * esc, s * 1.9 * esc);
-    E.pinta(g, { x: 0, y: 0, dir, anim, desde, color, alfa }, ms);
-    g.restore();
-  };
-  if (op.tipo === "fin") {
-    const ganan = op.ganan || [], pierden = op.pierden || [];
-    const todos = [...ganan.map(c => [c, 1]), ...pierden.map(c => [c, 0])];
-    const n = Math.max(1, todos.length), paso = Math.min(70 * s, w * 0.9 / n);
-    todos.forEach(([c, gano], i) => {
-      const x = w / 2 + (i - (n - 1) / 2) * paso;
-      ponMinero(x, c, gano ? "gana" : "pierde", -i * 130, "s", gano ? 1 : 0.85, gano ? 1 : 0.6);
-    });
-  } else {
-    const otros = (op.otros || []).slice(0, 9), yo = op.yo || 0;
-    /* Los compañeros, en fila atrás; tú, al centro adelante. */
-    const n = otros.length, paso = Math.min(44 * s, w * 0.9 / Math.max(1, n));
-    otros.forEach((c, i) => {
-      const x = w / 2 + (i - (n - 1) / 2) * paso;
-      g.save(); g.translate(0, -26 * s);
-      ponMinero(x, c, "quieto", -i * 210, "s", 0.7, esTopo ? 0.45 : 0.75);
-      g.restore();
-    });
-    if (esTopo) {
-      /* El topo mira a los lados, sus ojos brillan y se hunde un instante en la madriguera. */
-      const t = ms % 3800;
-      const anim = t < 1500 ? "quieto" : t < 1950 ? "baja" : t < 2600 ? "tunel" : t < 3050 ? "sube" : "quieto";
-      const desde = anim === "baja" ? 1500 : anim === "sube" ? 2600 : anim === "tunel" ? 1950 : 0;
-      const dir = anim === "quieto" ? (t < 600 ? "e" : t < 1200 ? "o" : "s") : "s";
-      ponMinero(w / 2, yo, anim, ms - (t - desde), dir, 1.15);
-      if (anim === "quieto" && t > 1200 && t < 1500 || t > 3050) {
-        /* Destello de los ojos. */
-        g.save(); g.globalAlpha = 0.6; const r = 30 * s; const gl = g.createRadialGradient(w / 2, piso - 72 * s, 0, w / 2, piso - 72 * s, r);
-        gl.addColorStop(0, "rgba(255,122,217,0.55)"); gl.addColorStop(1, "rgba(255,122,217,0)"); g.fillStyle = gl; g.fillRect(w / 2 - r, piso - 72 * s - r, 2 * r, 2 * r); g.restore();
-      }
-    } else {
-      const t = ms % 3800;
-      ponMinero(w / 2, yo, t < 900 ? "quieto" : t < 1660 ? "usa" : "gana", t < 900 ? 0 : t < 1660 ? ms - (t - 900) : ms - (t - 1660), "s", 1.15);
-    }
-  }
-  g.restore();
+  if (q === "fantasma") { g.globalCompositeOperation = "source-atop"; g.fillStyle = "rgba(150,200,255,0.45)"; g.fillRect(0, 0, 256, 256); g.globalCompositeOperation = "source-over"; }
 }

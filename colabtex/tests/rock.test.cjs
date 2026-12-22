@@ -318,3 +318,132 @@ test('el worker del fondo recibe cada pulso como pulso (con el segundo de la can
     for (const [k, d] of Object.entries(antes)) { if (d) Object.defineProperty(G, k, d); else delete G[k]; }
   }
 });
+
+test('el escenario: cada plano que se sortea existe y los módulos de la escena están en los dos mapas', () => {
+  const fs = require('node:fs'), dir = path.join(__dirname, '../../juegos/hero');
+  const s = fs.readFileSync(path.join(dir, 'js/rock/escena.js'), 'utf8');
+  const bloque = (a) => { const i = s.indexOf(a); assert.ok(i > 0, a); return s.slice(i, s.indexOf('\n};', i)); };
+  const extra = (() => { const i = s.indexOf('Object.assign(SHOTS, {'); return s.slice(i, s.indexOf('\n});', i)); })();
+  const planos = new Set([...(bloque('const SHOTS = {') + extra).matchAll(/^ {2}(\w+): (?:u|\(u, r\)) =>/gm)].map((m) => m[1]));
+  const usados = [...bloque('const SHOT_SETS = {').matchAll(/'(\w+)'/g)].map((m) => m[1]);
+  assert.ok(usados.length > 20);
+  for (const n of [...usados, ...[...s.matchAll(/this\.cut\('(\w+)'/g)].map((m) => m[1])]) assert.ok(planos.has(n), `plano «${n}»`);
+  for (const f of ['index.html', 'rock-visor.html']) {
+    const html = fs.readFileSync(path.join(dir, f), 'utf8');
+    for (const [, m] of s.matchAll(/from '\.\/(\w+\.js)'/g)) assert.ok(html.includes(`./js/rock/${m}?v=`), `${m} en ${f}`);
+  }
+});
+
+test('la ropa: cada prenda pide una tela que existe, y los zapatos y guitarras salen sanos y livianos', async () => {
+  const fs = require('node:fs'), { pathToFileURL } = require('node:url'), dir = path.join(__dirname, '../../juegos/hero/js/rock');
+  const s = fs.readFileSync(path.join(dir, 'escena.js'), 'utf8'), t = fs.readFileSync(path.join(dir, 'tela.js'), 'utf8');
+  const telas = new Set([...t.slice(t.indexOf('export const TELA'), t.indexOf('};')).matchAll(/(\w+): \d+/g)].map((m) => m[1]));
+  const usadas = [...s.matchAll(/tela: '(\w+)'/g)].map((m) => m[1]);
+  assert.ok(telas.size > 10 && usadas.length > 10);
+  for (const x of usadas) assert.ok(telas.has(x), `tela «${x}»`);
+  const O = await import(pathToFileURL(path.join(dir, 'objetos.js')).href);
+  const sana = (partes, tope, que) => {
+    let n = 0;
+    for (const k in partes) if (partes[k]) { const g = partes[k]; n += (g.index ? g.index.count : g.attributes.position.count) / 3; assert.ok(g.attributes.position.array.every(Number.isFinite), `${que}: ${k}`); }
+    assert.ok(n > 100 && n < tope, `${que}: ${n} triángulos`);
+  };
+  for (const [kind, tipo] of [['boot', 'boot'], ['boot', 'chelsea'], ['sneaker', 'sneaker'], ['sneaker', 'hightops'], ['platform', 'platform'], ['platform', 'tallboots']]) for (const lado of [1, -1]) sana(O.zapato(kind, tipo, lado), 14000, tipo);
+  sana(O.mastil((f) => 0.9 - 0.9 * (1 - 2 ** (-f / 12)), 'punto'), 6000, 'mástil');
+});
+
+test('las manos: la palma y los dedos caen en la misma piel, y cada punto sabe a qué huesos sigue', async () => {
+  const { pathToFileURL } = require('node:url');
+  const { creaMano } = await import(pathToFileURL(path.join(__dirname, '../../juegos/hero/js/rock/mano.js')).href);
+  for (const lado of [1, -1]) for (const fem of [false, true]) {
+    const m = creaMano(lado, 1, fem);
+    assert.equal(m.D.length, 5);
+    const revisa = (p, k, que) => {
+      const f = m.funde(...p, k), peso = f.w.mano + f.w.dedos.reduce((a, d) => a + d[2], 0);
+      assert.ok([...f.p, ...f.n, f.costura].every(Number.isFinite), que);
+      assert.ok(Math.abs(peso - 1) < 0.02, `${que}: los pesos suman ${peso}`);
+      assert.ok(Math.hypot(...f.p.map((v, i) => v - p[i])) < 0.03, `${que}: el punto se fue lejos`);
+    };
+    for (let k = 0; k < 5; k++) {
+      const filas = m.filas(k);
+      for (let i = 1; i < filas.length; i++) assert.ok(filas[i] > filas[i - 1], `dedo ${k}: filas en orden`);
+      for (const d of filas) for (let a = 0; a < 6; a++) revisa(m.punto(k, d, a * Math.PI / 3), k, `dedo ${k}`);
+      const u = m.una(k); assert.ok(u.pos.every(Number.isFinite) && Math.max(...u.idx) < u.pos.length / 3, `uña ${k}`);
+    }
+    for (let y = 0; y > -0.09; y -= 0.01) for (let a = 0; a < 8; a++) { const [x, z] = m.borde(y, Math.sin(a * Math.PI / 4), Math.cos(a * Math.PI / 4)); revisa([x, y, z], -1, 'palma'); }
+  }
+});
+
+test('los movimientos: el guion solo pide los que existen, ninguno deja la pose torcida y nada aparece de golpe', async () => {
+  const { pathToFileURL } = require('node:url'), fs = require('node:fs'), dir = path.join(__dirname, '../../juegos/hero/js/rock');
+  const s = fs.readFileSync(path.join(dir, 'escena.js'), 'utf8');
+  const { MOVIMIENTOS, GESTOS_CANTANTE, aplica, gestoCantante } = await import(pathToFileURL(path.join(dir, 'movimientos.js')).href);
+  // los nombres: la tabla de duraciones, los que se piden sueltos y los que se sortean
+  const lin = (a, fin) => { const i = s.indexOf(a); assert.ok(i > 0, a); return s.slice(i, s.indexOf(fin, i)); };
+  const dur = [...lin('const DUR_MOV = {', '};').matchAll(/(\w+): /g)].map((m) => m[1]);
+  const guion = lin('const libre = r =>', '\n  },').replace(/\/\/.*$/gm, '');
+  const sorteo = [...guion.matchAll(/[{,\s](\w+): /g)].map((m) => m[1]).filter((k) => !['none', 'dir', 'amp'].includes(k));
+  const sueltos = [...guion.matchAll(/hace\(r, (?:[^,()]*\? )?'(\w+)'(?: : '(\w+)')?/g)].flatMap((m) => [m[1], m[2]]).filter(Boolean);
+  assert.ok(dur.length > 25 && sorteo.length > 25 && sueltos.length > 1);
+  for (const k of [...dur, ...sorteo, ...sueltos, ...[...s.matchAll(/addMove\('(\w+)'/g)].map((m) => m[1])]) assert.ok(MOVIMIENTOS[k], `movimiento «${k}»`);
+  for (const k of [...sorteo, ...sueltos]) assert.ok(dur.includes(k), `duración de «${k}»`);
+  // la pose de partida, leída de la escena
+  const POSE0 = new Function(`const PARADO = -0.072; return ${lin('const POSE0 = {', '};').replace('const POSE0 = ', '')}}`)();
+  const poses = new Set([...lin('const HAND_POSES = {', '\n};').matchAll(/^\s*(\w+): /gm)].map((m) => m[1]));
+  for (const k in MOVIMIENTOS) for (const dir_ of [1, -1]) {
+    const d = 2.2, base = (t) => ({ t, gb: t * 2, gbp: (t * 2) % 1, hacia: 1, ritmo: 1 });
+    let antes = null;
+    for (let t = 0; t <= d + 0.05; t += 1 / 60) {
+      const p = { ...POSE0 }; aplica(p, [{ type: k, t0: 0, dur: d, dir: dir_, amp: 0.4 }], t, base(t));
+      for (const c in p) {
+        assert.ok(c in POSE0, `«${k}» usa el canal ${c}, que no existe`);
+        if (typeof p[c] === 'number') assert.ok(Number.isFinite(p[c]), `${k}.${c} en ${t}`);
+        if (/^mano|^codo/.test(c) && p[c]) assert.ok(p[c].length === 3 && p[c].every((v) => Number.isFinite(v) && Math.abs(v) < 2.5), `${k}.${c}`);
+        if (/^hand/.test(c) && p[c]) assert.ok(poses.has(p[c]), `${k}: mano «${p[c]}»`);
+      }
+      if (antes) for (const c of ['lean', 'torsoYaw', 'torsoRoll', 'gx', 'gy', 'gz', 'lift', 'ovS', 'ovF']) if (typeof p[c] === 'number') assert.ok(Math.abs(p[c] - antes[c]) < 0.45, `${k}.${c} salta en ${t.toFixed(2)}`);
+      antes = p;
+      if (t === 0 || t > d) for (const c in p) if (typeof p[c] === 'number' && c !== 'yaw') assert.ok(Math.abs(p[c] - POSE0[c]) < 1e-6, `${k}.${c} no vuelve a su sitio`);
+    }
+    // interrumpido a la mitad: se apaga, no desaparece
+    const w = (t) => { const p = { ...POSE0 }; aplica(p, [{ type: k, t0: 0, dur: d, dir: dir_, amp: 0.4, corta: 1 }], t, base(t)); return p; };
+    for (const c in POSE0) if (typeof POSE0[c] === 'number' && c !== 'yaw') assert.ok(Math.abs(w(1.5)[c] - POSE0[c]) < 1e-6, `${k}.${c} sigue tras cortarlo`);
+  }
+  // el cantante: todos sus gestos salen alguna vez y ninguno dos veces seguidas
+  const vistos = new Set(); let ult = null;
+  for (let n = 0; n < 400; n++) { const g = gestoCantante({ ...POSE0 }, { gb: (n % 200) * 8 + 3, gbp: 0.4, canta: n % 200 < 150, I: n < 200 ? 0.6 : 1, final: false }); vistos.add(g.nombre);
+    assert.ok(g.pos.every(Number.isFinite) && poses.has(g.pose), g.nombre); if (n % 200 && n % 200 !== 150) assert.notEqual(g.nombre, ult); ult = g.nombre; }
+  assert.deepEqual([...vistos].sort(), [...GESTOS_CANTANTE].sort());
+});
+
+test('los hombros: el brazo y el torso quedan cosidos, sin bordes abiertos en ninguna pose', async () => {
+  const { pathToFileURL } = require('node:url'), raiz = path.join(__dirname, '../../juegos/hero');
+  const THREE = await import(pathToFileURL(path.join(raiz, 'vendor/three-0.160.0/three.module.min.js')).href);
+  const { coseHombros } = await import(pathToFileURL(path.join(raiz, 'js/rock/cuerpo.js')).href);
+  // un cuerpo de prueba: un torso ovalado que se angosta hacia el cuello y dos brazos colgando, medio metidos en él
+  for (const [ancho, radio, sale] of [[0.214, 0.056, 0.9], [0.305, 0.06, 0.95], [0.18, 0.04, 0.88]]) {
+    const P = [], UV = [], SI = [], SW = [], parte = [], idx = [], meta = [];
+    const malla = (filas, cols, fn) => { const b = meta.length; for (let i = 0; i < filas; i++) for (let j = 0; j <= cols; j++) { const { p, w, m } = fn(i, j); P.push(...p); UV.push(j / cols, i / filas); SI.push(w, 0, 0, 0); SW.push(1, 0, 0, 0); parte.push(m.part); meta.push(m); } for (let i = 0; i < filas - 1; i++) for (let j = 0; j < cols; j++) { const a = b + i * (cols + 1) + j, c = a + cols + 1; idx.push(a, a + 1, c, a + 1, c + 1, c); } };
+    const anchoEn = (y) => Math.max(0.002, y < 0.5 ? ancho : ancho * Math.sqrt(Math.max(0, 1 - ((y - 0.5) / 0.09) ** 2)));
+    const radioEn = (s) => Math.max(0.002, s < 0 ? radio : radio * Math.sqrt(Math.max(0, 1 - (s / 0.045) ** 2)));
+    malla(80, 64, (i, j) => { const y = i / 79 * 0.59, a = Math.PI + (j % 64) / 64 * Math.PI * 2, w = anchoEn(y); return { p: [Math.sin(a) * w, y, Math.cos(a) * w * 0.55], w: 2, m: { part: 0, s: y, a, x: Math.sin(a) * w, w } }; });
+    for (const i of [0, 1]) malla(66, 30, (r, j) => { const s = -0.6 + r / 65 * 0.645, a = Math.PI + (j % 30) / 30 * Math.PI * 2; return { p: [(i ? -1 : 1) * ancho * sale + Math.sin(a) * radioEn(s), 0.5 + s, Math.cos(a) * radioEn(s)], w: i ? 8 : 6, m: { part: 1 + i, s, a } }; });
+    const g = new THREE.BufferGeometry();
+    for (const [n, A, z] of [['position', P, 3], ['uv', UV, 2], ['skinWeight', SW, 4], ['parte', parte, 1]]) g.setAttribute(n, new THREE.Float32BufferAttribute(A, z));
+    g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4)); g.setIndex(idx); g.computeVertexNormals();
+    const huesos = (i) => ({ medio: 48 + i, brazo: i ? 8 : 6 });
+    const { meta: M, costura } = coseHombros(g, meta, {
+      ySp: 0, torsoAt: (y) => [y, anchoEn(y), 0.55, 0.55, 0], pwY: () => 1, feat: () => 0, kHombro: 0.045, sigue: [0.085, 0.1], pecho: 2, huesos,
+      pierna: () => ({ x: 0, y: -1, s0: 0, s1: 0, z: () => 0, rad: () => 0.01 }), brazo: (i) => ({ x: (i ? -1 : 1) * ancho * sale, y: 0.5, s0: -0.6, s1: 0.045, z: () => 0, rad: radioEn }),
+    });
+    for (const c of costura) assert.ok(c.sueltas === 0 && Math.abs(c.giroT - 2 * Math.PI) < 1e-6 && Math.abs(c.giroB - 2 * Math.PI) < 1e-6, `cada orilla da una vuelta entera: ${JSON.stringify(c)}`);
+    const A = g.attributes, n = A.position.count; assert.equal(n, M.length);
+    for (const k in A) assert.ok(A[k].array.every(Number.isFinite), k);
+    // cada arista tiene su triángulo del otro lado (menos las puntas abiertas de los tubos de prueba), y lo que está en el mismo lugar sigue a los mismos huesos
+    const lugar = (v) => [0, 1, 2].map((c) => Math.round(A.position.getComponent(v, c) * 1e5)).join('|'), en = Array.from({ length: n }, (_, v) => lugar(v)), I = g.index.array, ari = new Set(), pesos = new Map();
+    const deQuien = (v) => { const w = {}; for (let q = 0; q < 4; q++) if (A.skinWeight.getComponent(v, q) > 0) w[A.skinIndex.getComponent(v, q)] = A.skinWeight.getComponent(v, q); return w; };
+    for (let v = 0; v < n; v++) { const w = deQuien(v), o = pesos.get(en[v]); assert.ok(Math.abs(Object.values(w).reduce((a, b) => a + b, 0) - 1) < 1e-4, 'los pesos suman 1'); if (!o) { pesos.set(en[v], w); continue; } for (const b of new Set([...Object.keys(w), ...Object.keys(o)])) assert.ok(Math.abs((w[b] || 0) - (o[b] || 0)) < 0.02, 'la costura se abriría al mover el brazo'); }
+    for (let q = 0; q < I.length; q++) ari.add(en[I[q]] + '>' + en[I[q % 3 === 2 ? q - 2 : q + 1]]);
+    let abiertas = 0; for (let q = 0; q < I.length; q++) { const a = I[q], b = I[q % 3 === 2 ? q - 2 : q + 1]; if (en[a] === en[b] || ari.has(en[b] + '>' + en[a])) continue; const punta = (v) => (M[v].part ? M[v].s < -0.59 : M[v].s < 0.01 || M[v].s > 0.585); if (!punta(a) || !punta(b)) abiertas++; }
+    assert.equal(abiertas, 0, `aristas abiertas con ancho ${ancho}`);
+  }
+});

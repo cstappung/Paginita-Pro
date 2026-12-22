@@ -3,6 +3,8 @@
 Lo corre .github/workflows/radar-datos.yml cada 30 minutos. Casi siempre solo mira Firebase y termina en segundos:
 actualiza de verdad cuando (a) alguien pulsó «Pedir actualización» en radar.html y pasaron 6 h desde la última, o
 (b) es la corrida diaria (desde las 9:00 UTC, las 6 de la mañana en Chile en verano) y hoy no hubo ninguna.
+(c) Si solo hay páginas enviadas desde el navegador (radar/navegador/), hace una corrida «envío»: no lee ningún
+portal, solo las junta, ubica y publica (unos minutos); no cuenta para la pausa de 6 h.
 
 Una actualización:
   1. baja el estado guardado (radar/privado/estado.tar.gz: la base SQLite, el historial, las fuentes de entorno y
@@ -11,7 +13,8 @@ Una actualización:
   2. corre la actualización diaria de la app original (scheduler.payload(): los 4 portales, todas las comunas,
      respetando robots.txt y las pausas entre pedidos) y refresca las fuentes públicas vencidas;
      Después junta la foto más nueva que subió el ayudante de la casa (radar/ayudante/: Portal Inmobiliario
-     y Yapo, que rechazan a los servidores) desde radar/aportes/;
+     y Yapo, que rechazan a los servidores) desde radar/aportes/, y las páginas de Portal Inmobiliario que una
+     admin envió desde su navegador (radar/navegador/, ver navegador.py);
   3. exporta los avisos analizados (exportar.build(solo_datos=True)) y los sube comprimidos a
      radar/datos/<version>/; luego cambia radar/estado/version, y así todos los navegadores ven los nuevos;
   4. guarda el estado nuevo y borra las versiones viejas.
@@ -50,8 +53,12 @@ DATOS = "radar/datos/"
 ESPERA_H = 6            # entre una actualización y la siguiente (lo mismo dice radar.html)
 HORA_DIARIA_UTC = 9
 GUARDAR_VERSIONES = 2   # la actual y la anterior (quien tenga la página abierta sigue leyendo la suya)
+UBICAR_POR_CORRIDA = 600  # direcciones nuevas a OpenStreetMap por corrida (~11 min a 1 por segundo)
 ULTIMAS = 12            # corridas que se recuerdan en radar/estado/ultimas
 PORTALES = ["portalinmobiliario", "toctoc", "yapo", "chilepropiedades"]
+NAVEGADOR = "radar/navegador/"
+ESPERA_ENVIO_MIN = 20   # entre una corrida y una de «envío»
+NAVEGADOR_VIGENTE_D = 3 # un envío del navegador así de reciente cuenta como «Portal Inmobiliario al día»
 
 
 def ahora_ms() -> int:
@@ -68,21 +75,31 @@ def conectar():
     return db, storage.bucket()
 
 
-def decidir(estado: dict | None, pedido: dict | None, ahora: datetime) -> str | None:
-    """Qué corrida toca ahora: "pedido", "diaria" o None. Pura: la prueba tests/test_nube.py."""
+def decidir(estado: dict | None, pedido: dict | None, ahora: datetime, envios: bool = False) -> str | None:
+    """Qué corrida toca ahora: "pedido", "diaria", "envio" o None. Pura: la prueba tests/test_nube.py.
+    La pausa de 6 h y la diaria se cuentan desde la última que leyó portales (`lectura`; antes de existir ese
+    campo, `inicio`): una corrida de «envío» no lee portales, así que no la corre."""
     est = estado or {}
     ms = int(ahora.timestamp() * 1000)
     ini = int(est.get("inicio") or 0)
+    lect = int(est.get("lectura") or ini)
     if est.get("fase") in ("preparando", "actualizando", "publicando") and ms - ini < 7 * 3600_000:
         return None                                    # hay una en curso (o murió hace poco: se espera)
-    espera = 2 if est.get("fase") == "error" else ESPERA_H     # tras una falla se reintenta antes
-    if ini and ms - ini < espera * 3600_000:
+    error = est.get("fase") == "error"
+    if error and est.get("motivo") == "envio":         # falló una de «envío»: la pausa de 6 h sigue igual
+        error = False
+        if ms - ini < 2 * 3600_000:
+            return None
+    if error and ms - ini < 2 * 3600_000:              # tras una falla se reintenta a las 2 h
         return None
-    if pedido and int(pedido.get("at") or 0) > ini:
-        return "pedido"
-    hoy = ahora.replace(hour=HORA_DIARIA_UTC, minute=0, second=0, microsecond=0)
-    if ahora >= hoy and ini < int(hoy.timestamp() * 1000):
-        return "diaria"
+    if not lect or ms - lect >= ESPERA_H * 3600_000 or error:
+        if pedido and int(pedido.get("at") or 0) > lect:
+            return "pedido"
+        hoy = ahora.replace(hour=HORA_DIARIA_UTC, minute=0, second=0, microsecond=0)
+        if ahora >= hoy and lect < int(hoy.timestamp() * 1000):
+            return "diaria"
+    if envios and ms - ini >= ESPERA_ENVIO_MIN * 60_000:
+        return "envio"
     return None
 
 
@@ -236,6 +253,15 @@ def aviso_valido(a) -> dict | None:
     return limpio
 
 
+def _extra(previo: str | None, nuevo: str | None, trae_punto: bool) -> str:
+    from app.db import conservar_extra
+    try:
+        n = json.loads(nuevo) if nuevo else {}
+    except ValueError:
+        n = {}
+    return json.dumps(conservar_extra(previo, n if isinstance(n, dict) else {}, trae_punto), ensure_ascii=False)
+
+
 def juntar_aporte(conn, datos: dict) -> dict:
     """Mete la foto del ayudante en la base. Un aviso que ya está se actualiza solo con información más nueva
     (visto o comprobado después); la primera vez que se vio queda la más antigua; el historial de precios se suma.
@@ -253,7 +279,7 @@ def juntar_aporte(conn, datos: dict) -> dict:
         a = {k: v for k, v in a.items() if k in cols_db}
         cuenta["avisos"] += 1
         validos.add(a["id"])
-        prev = conn.execute("SELECT first_seen, last_seen, checked_at FROM listings WHERE id=?", (a["id"],)).fetchone()
+        prev = conn.execute("SELECT first_seen, last_seen, checked_at, extra FROM listings WHERE id=?", (a["id"],)).fetchone()
         if prev is None:
             cols = list(a)
             conn.execute(f"INSERT INTO listings({','.join(cols)}) VALUES({','.join('?' * len(cols))})",
@@ -269,6 +295,8 @@ def juntar_aporte(conn, datos: dict) -> dict:
             cambios["first_seen"] = p_first
         if (p_last or "") > a["last_seen"]:
             cambios["last_seen"] = p_last
+        if "extra" in cambios or a.get("lat") is not None:   # no perder que un punto es estimado (ubicar.py)
+            cambios["extra"] = _extra(prev[3], a.get("extra"), a.get("lat") is not None)
         conn.execute(f"UPDATE listings SET {','.join(f'{k}=?' for k in cambios)} WHERE id=?",
                      list(cambios.values()) + [a["id"]])
         cuenta["actualizados"] += 1
@@ -338,12 +366,72 @@ def juntar_aportes(bucket, db_path: Path) -> dict:
             conn.execute("INSERT OR REPLACE INTO meta(key, value) VALUES('aporte_juntado', ?)", (json.dumps(blob.name),))
             conn.commit()
             log.info("Aporte del ayudante %s: %s", blob.name, cuenta)
+            log.info("Cómo le respondieron los portales al ayudante: %s", json.dumps(
+                {"fuentes": datos.get("fuentes"), **(datos.get("informe") or {})}, ensure_ascii=False)[:6000])
     except Exception as exc:  # noqa: BLE001
         log.warning("No se pudo juntar el aporte del ayudante: %s", exc)
         return {}
     finally:
         conn.close()
     return aporte_al_dia(datos, datetime.now(timezone.utc))
+
+
+# ---------------------------------------------------------------- páginas enviadas desde el navegador
+def envio_valido(nombre: str, admins: set[str]) -> bool:
+    """radar/navegador/<uid>/<ms>.json.gz de una admin. Las reglas de Storage dejan que cualquiera con sesión
+    escriba en su carpeta (no pueden leer admins/), así que el resto se ignora (y se borra al juntar)."""
+    if not nombre.startswith(NAVEGADOR):
+        return False
+    partes = nombre[len(NAVEGADOR):].split("/")
+    return len(partes) == 2 and partes[0] in admins and partes[1].endswith(".json.gz") and partes[1][:-8].isdigit()
+
+
+def envios_pendientes(bucket, admins: set[str]) -> list:
+    try:
+        return [b for b in bucket.list_blobs(prefix=NAVEGADOR) if envio_valido(b.name, admins)]
+    except Exception as exc:  # noqa: BLE001 - sin poder mirar, se juntan en la próxima diaria
+        log.warning("No se pudo mirar radar/navegador/: %s", exc)
+        return []
+
+
+def juntar_envios(bucket, db_path: Path, admins: set[str]) -> tuple[dict, list]:
+    """Junta todas las páginas enviadas, las más viejas primero (el punto se lo pone después app/ubicar.py).
+    Devuelve ({"envios", "avisos", "nuevos", "fichas", "descartados"}, archivos ya revisados): se borran recién
+    cuando la base nueva quedó guardada, para no perderlas si la corrida falla antes."""
+    import sqlite3
+    import navegador
+
+    cuenta = {"envios": 0, "avisos": 0, "nuevos": 0, "fichas": 0, "descartados": 0}
+    if not admins:                             # no se pudo leer admins/: que esperen, no que se descarten
+        return cuenta, []
+    try:
+        blobs = sorted(bucket.list_blobs(prefix=NAVEGADOR), key=lambda b: b.name.rsplit("/", 1)[-1])
+    except Exception as exc:  # noqa: BLE001
+        log.warning("No se pudo mirar radar/navegador/: %s", exc)
+        return cuenta, []
+    for b in blobs:
+        try:
+            if not envio_valido(b.name, admins) or (b.size or 0) > navegador.MAX_HTML:
+                cuenta["descartados"] += 1
+                continue
+            envio = navegador.leer_envio(b.download_as_bytes())
+            visto = datetime.fromtimestamp(int(b.name[:-8].rsplit("/", 1)[-1]) / 1000, timezone.utc)
+            visto = min(visto, datetime.now(timezone.utc)).replace(microsecond=0).isoformat()
+            conn = sqlite3.connect(str(db_path), timeout=30)
+            conn.row_factory = sqlite3.Row
+            try:
+                c = navegador.juntar_envio(conn, envio, visto)
+                conn.commit()
+            finally:
+                conn.close()
+            cuenta["envios"] += 1
+            for k in ("avisos", "nuevos", "fichas"):
+                cuenta[k] += c[k]
+            log.info("Envío %s (%s): %s avisos, %s nuevos", b.name, envio["url"][:120], c["avisos"], c["nuevos"])
+        except Exception as exc:  # noqa: BLE001 - una página rara no debe tumbar la corrida (ni repetirse)
+            cuenta["descartados"] += 1
+            log.warning("Envío %s descartado: %s", b.name, exc)
+    return cuenta, blobs
 
 
 # ---------------------------------------------------------------- la corrida
@@ -357,8 +445,10 @@ def admins_de_la_base() -> set[str]:
 
 
 def actualizar(est: Estado, bucket, data: Path) -> None:
-    est.poner("preparando", "Bajando los datos guardados", 0.02)
-    origen = bajar_estado(bucket, data, admins_de_la_base())
+    solo_envios = est.motivo == "envio"
+    est.poner("preparando", "Bajando los datos guardados", 0.02, **({} if solo_envios else {"lectura": est.inicio}))
+    admins = admins_de_la_base()
+    origen = bajar_estado(bucket, data, admins)
     log.info("Estado de partida: %s", origen)
     est.poner("preparando", {"guardado": "Partiendo de los datos guardados", "vacío": "Partiendo de cero (no hay zip ni datos guardados)"}
               .get(origen, "Partiendo de tu zip"), 0.03)
@@ -368,8 +458,9 @@ def actualizar(est: Estado, bucket, data: Path) -> None:
     from app import db as rdb, entorno, exportar, pipeline, pois, scheduler
 
     rdb.init_db()
-    est.poner("actualizando", "Revisando las fuentes públicas (delitos, riesgos, lugares)", 0.04)
-    entorno.refresh()                          # solo lo vencido; lo que falle sigue con la copia anterior
+    if not solo_envios:
+        est.poner("actualizando", "Revisando las fuentes públicas (delitos, riesgos, lugares)", 0.04)
+        entorno.refresh()                      # solo lo vencido; lo que falle sigue con la copia anterior
     try:
         pois.ensure_loaded(background=False)
     except Exception as exc:  # noqa: BLE001
@@ -387,18 +478,31 @@ def actualizar(est: Estado, bucket, data: Path) -> None:
             est.poner("actualizando", f"Leyendo los portales: {c.get('avisos', 0)} avisos, {c.get('nuevos', 0)} nuevos", avance,
                       tareas=[hechos, total])
 
-    hilo = threading.Thread(target=informar, daemon=True)
-    hilo.start()
-    try:
-        res = scheduler.run_now()
-    finally:
-        fin.set()
+    if solo_envios:                            # no se lee ningún portal: el estado de cada uno sigue como estaba
+        res = {"counters": {}, "sources": {f: {"status": "error" if (p or {}).get("ok") is False else "ok"}
+                                           for f, p in (est.previo.get("portales") or {}).items()}}
+    else:
+        hilo = threading.Thread(target=informar, daemon=True)
+        hilo.start()
+        try:
+            res = scheduler.run_now()
+        finally:
+            fin.set()
     contadores = res.get("counters") or {}
     fuentes = res.get("sources") or {}
 
     est.poner("publicando", "Juntando lo que leyó el ayudante de la casa", 0.91)
     al_dia = juntar_aportes(bucket, data / "inmuebles.db")
-    from app import analysis
+    est.poner("publicando", "Juntando las páginas enviadas desde el navegador", 0.912)
+    env, juntados = juntar_envios(bucket, data / "inmuebles.db", admins)
+    if juntados:
+        log.info("Enviado desde el navegador: %s", env)
+    est.poner("publicando", "Ubicando en el mapa los avisos que vinieron sin punto", 0.915)
+    from app import analysis, ubicar
+    try:
+        ubicar.ubicar(UBICAR_POR_CORRIDA)
+    except Exception as exc:  # noqa: BLE001 - sin punto se publican igual («sin ubicación exacta»)
+        log.warning("No se pudieron ubicar los avisos sin punto: %s", exc)
     analysis.invalidate()                      # lo calculado al cerrar la lectura no tiene lo recién juntado
 
     est.poner("publicando", "Calculando precios de mercado y publicando", 0.92)
@@ -411,14 +515,26 @@ def actualizar(est: Estado, bucket, data: Path) -> None:
 
     por_fuente = (meta.get("counts") or {}).get("por_fuente") or {}
     portales = {}
+    nav_previo = int(((est.previo.get("portales") or {}).get("portalinmobiliario") or {}).get("navegador") or 0)
+    nav = est.inicio if env["envios"] else nav_previo
     for f in PORTALES:
         s = fuentes.get(f) or {}
         portales[f] = {"avisos": int(por_fuente.get(f, 0)), "ok": s.get("status") not in ("error", "blocked")}
         if f in al_dia:                        # lo leyó bien el ayudante de la casa (radar/ayudante/)
             portales[f].update(ok=True, casa=True)
+        if f == "portalinmobiliario" and nav:  # alguien envió páginas desde su navegador (navegador.py)
+            portales[f]["navegador"] = nav
+            if est.inicio - nav < NAVEGADOR_VIGENTE_D * 86400_000:
+                portales[f]["ok"] = True
+    nuevos = int(contadores.get("nuevos", 0)) + env["nuevos"]
     est.cerrar(True, version=version, generado=meta.get("generated_at"), avisos=(meta.get("counts") or {}).get("total"),
-               portales=portales, nuevos=int(contadores.get("nuevos", 0)), mensaje="Lista", avance=1)
+               portales=portales, nuevos=nuevos, mensaje="Lista", avance=1)
     subir_estado(bucket, data)
+    for b in juntados:
+        try:
+            b.delete()
+        except Exception as exc:  # noqa: BLE001 - si queda, la próxima corrida lo vuelve a juntar sin duplicar
+            log.warning("No se pudo borrar %s: %s", b.name, exc)
     borrar_viejas(bucket, version)
 
 
@@ -435,7 +551,9 @@ def main() -> None:
     fdb, bucket = conectar()
     ref = fdb.reference("radar/estado")
     estado = ref.get()
-    motivo = "manual" if a.forzar else decidir(estado, fdb.reference("radar/pedido").get(), datetime.now(timezone.utc))
+    envios = bool(envios_pendientes(bucket, admins_de_la_base())) if not a.forzar else False
+    motivo = "manual" if a.forzar else decidir(estado, fdb.reference("radar/pedido").get(), datetime.now(timezone.utc),
+                                               envios)
     if a.revisar:
         salida = os.environ.get("GITHUB_OUTPUT")
         if salida:
