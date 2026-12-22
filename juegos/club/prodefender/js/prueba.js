@@ -48,8 +48,9 @@
   // Biblioteca, Estelar y Tiempo (levels.js `v6`); las partidas de la 5 siguen con lo suyo.
   // La 7 suma tres defensas nuevas a esos tres reinos (Telar de Ámbar, Yunque Estelar, Pilón
   // de la Aurora: levels.js `v7`). La 8 le da a Tiempo las cinco defensas de la cuarta era
-  // (levels.js `v8`).
-  const VERSION = 8, VERSIONES = [4, 5, 6, 7, 8];
+  // (levels.js `v8`). La 9 (dic 2026) rebalancea los cinco reinos de la cuarta era con las
+  // partidas de las personas (levels.js `v9`).
+  const VERSION = 9, VERSIONES = [4, 5, 6, 7, 8, 9];
 
   const categoria = r => 'club-prodefender-' + REINOS[r];
   const reinoDe = cat => { const m = /^club-prodefender-([a-z]+)$/.exec(String(cat || '')); return m ? REINOS.indexOf(m[1]) : -1; };

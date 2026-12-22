@@ -317,6 +317,8 @@
       ],
       obstacles: [{ x: 580, y: 200, r: 40, kind: 'pagoda' }, { x: 300, y: 395, r: 44, kind: 'estanque' }, { x: 945, y: 260, r: 28, kind: 'bambu' }, { x: 80, y: 580, r: 30, kind: 'bambu' }, { x: 690, y: 460, r: 30, kind: 'estanque' }],
       torres: ['espinas', 'escarcha', 'vigia', 'voltaico', 'mortero', 'prisma', 'totem', 'balista', 'faro', 'obelisco', 'bruja', 'pararrayos', 'jade'],
+      v9: { lives: 80, fugaMax: 0.35, vidaTarde: { desde: 20, hasta: 100, x: 7, inicio: 0.65 }, flota: { desde: 50, de: 0.15, a: 0.8, max: 20 },
+        atacantes: { monje: [5, 1.1], terracota: [10, 1.1], cometa: [15, 0.9] } },
       heroes: 'cuarta', eventos: ['bendicion', 'niebla', 'viento', 'frenesi'], eventosTarde: ['titanes', 'elite', 'furia', 'terremoto'], poder: 'alientoJade',
       boss: 'emperadorDragon',
       pool: [['brote', 1, 1], ['veloz', 2, 1], ['robusto', 3, 1], ['monje', 4, 1.3], ['alado', 5, 1], ['escudero', 7, 1], ['terracota', 8, 1.3],
@@ -337,6 +339,8 @@
       ],
       obstacles: [{ x: 350, y: 235, r: 46, kind: 'carpa' }, { x: 650, y: 470, r: 40, kind: 'carpa' }, { x: 935, y: 400, r: 30, kind: 'jaula' }, { x: 95, y: 440, r: 28, kind: 'jaula' }, { x: 930, y: 150, r: 36, kind: 'carpa' }],
       torres: ['espinas', 'vigia', 'voltaico', 'mortero', 'prisma', 'colmena', 'totem', 'bumeran', 'acido', 'faro', 'burbujas', 'campanario', 'ruleta'],
+      v9: { lives: 80, fugaMax: 0.35, vidaTarde: { desde: 20, hasta: 100, x: 7, inicio: 0.65 }, flota: { desde: 50, de: 0.15, a: 0.8, max: 20 },
+        atacantes: { acrobata: [13, 0.9] } },
       heroes: 'cuarta', eventos: ['espejismo', 'oro', 'lunaSangre', 'apagon'], eventosTarde: ['elite', 'portales', 'vital', 'titanes'], poder: 'canonHumano',
       boss: 'reyCirco',
       pool: [['brote', 1, 1], ['veloz', 2, 1], ['robusto', 3, 1], ['payaso', 4, 1.3], ['alado', 5, 1], ['escudero', 7, 1], ['acrobata', 8, 1.3],
@@ -364,6 +368,8 @@
       v6: { torres: ['espinas', 'vigia', 'voltaico', 'dragon', 'prisma', 'colmena', 'totem', 'huerto', 'acido', 'balista', 'grimorio'] },
       // v7: + las tres defensas nuevas (Telar de Ámbar, Yunque Estelar, Pilón de la Aurora)
       v7: { torres: ['espinas', 'vigia', 'voltaico', 'dragon', 'prisma', 'colmena', 'totem', 'huerto', 'acido', 'balista', 'grimorio', 'telar', 'yunque', 'pilon'] },
+      v9: { lives: 80, fugaMax: 0.35, vidaTarde: { desde: 20, hasta: 100, x: 7.5, inicio: 0.65 }, flota: { desde: 50, de: 0.15, a: 1.0, max: 20 },
+        atacantes: { origami: [10, 1.1], erudito: [13, 1.1] } },
       heroes: 'cuarta', eventos: ['apagon', 'niebla', 'esporas', 'bendicion'], eventosTarde: ['runas', 'vital', 'elite', 'furia'], poder: 'olvido',
       boss: 'codice',
       pool: [['brote', 1, 1], ['veloz', 2, 1], ['robusto', 3, 1], ['libro', 4, 1.3], ['alado', 5, 1], ['escudero', 7, 1], ['origami', 8, 1.3],
@@ -389,6 +395,8 @@
       // escapaban los tanques (49k vidas perdidas en las rondas 61–100 → 80k).
       v6: { torres: ['espinas', 'vigia', 'voltaico', 'mortero', 'prisma', 'colmena', 'totem', 'balista', 'sierra', 'pararrayos', 'satelite'] },
       v7: { torres: ['espinas', 'vigia', 'voltaico', 'mortero', 'prisma', 'colmena', 'totem', 'balista', 'sierra', 'pararrayos', 'satelite', 'telar', 'yunque', 'pilon'] },
+      v9: { lives: 80, fugaMax: 0.35, vidaTarde: { desde: 20, hasta: 100, x: 8, inicio: 0.65 }, flota: { desde: 50, de: 0.15, a: 1.1, max: 22 },
+        atacantes: { ovni: [10, 1.1], meteorito: [13, 1.1], jinete: [27, 0.4] } },
       heroes: 'cuarta', eventos: ['meteoros', 'tormenta', 'viento', 'frenesi'], eventosTarde: ['portales', 'titanes', 'runas', 'terremoto'], poder: 'agujero',
       boss: 'vortex',
       pool: [['brote', 1, 1], ['veloz', 2, 1], ['alado', 3, 1], ['robusto', 4, 1], ['marciano', 5, 1.3], ['escudero', 7, 1], ['ovni', 8, 1.3],
@@ -421,6 +429,8 @@
       // v8 (dueño: «está demasiado difícil, habilita todas las torres nuevas de la cuarta era»):
       // + Pagoda de Jade, Ruleta del Payaso, Grimorio Viviente y Satélite Orbital.
       v8: { torres: ['espinas', 'vigia', 'voltaico', 'prisma', 'totem', 'acido', 'balista', 'obelisco', 'campanario', 'jade', 'ruleta', 'grimorio', 'satelite', 'crono', 'telar', 'yunque', 'pilon'] },
+      v9: { lives: 80, fugaMax: 0.35, vidaTarde: { desde: 20, hasta: 100, x: 8.5, inicio: 0.65 }, flota: { desde: 50, de: 0.15, a: 1.4, max: 24 },
+        atacantes: { cuerda: [9, 1.1], ecoTiempo: [13, 1.1], guardianReloj: [15, 1.1] } },
       heroes: 'cuarta', eventos: ['lunaSangre', 'muertos', 'oro', 'meteoros'], eventosTarde: ['titanes', 'elite', 'runas', 'vital', 'furia', 'portales', 'terremoto'], poder: 'pausa',
       boss: 'aion',
       pool: [['brote', 1, 1], ['veloz', 2, 1], ['robusto', 3, 1], ['cuerda', 4, 1.3], ['alado', 5, 1], ['escudero', 7, 1], ['ecoTiempo', 8, 1.3],
@@ -558,7 +568,7 @@
   // 18–20, cambiadas sin tocar las partidas ni las pruebas de la 5.
   // Desde la 7, `L.v7` (las tres defensas nuevas de los reinos 18–20), encima de las otras.
   // Desde la 8, `L.v8` (Tiempo vende las cinco defensas de la cuarta era).
-  const CAPAS = [5, 6, 7, 8];
+  const CAPAS = [5, 6, 7, 8, 9];
   PD.nivel = function (li, ve) {
     const L = PD.LEVELS[li];
     const usa = CAPAS.filter(v => ve >= v && L['v' + v]);
@@ -568,6 +578,8 @@
       const o = {};
       for (const k in L) if (k !== '_rounds' && !/^_?v\d$/.test(k)) o[k] = L[k];
       L[clave] = Object.assign(o, ...usa.map(v => L['v' + v]));
+      // `atacantes: {tipo: [ronda en que debuta, peso]}`: retoques al `pool` de siempre
+      if (o.atacantes) o.pool = o.pool.map(p => (o.atacantes[p[0]] ? [p[0], ...o.atacantes[p[0]]] : p));
     }
     return L[clave];
   };

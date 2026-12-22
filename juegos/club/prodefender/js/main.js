@@ -238,7 +238,8 @@
   function buildLevels() {
     const grid = $('#level-grid');
     grid.innerHTML = '';
-    PD.LEVELS.forEach((L, li) => {
+    PD.LEVELS.forEach((_, li) => {
+      const L = PD.nivel(li, PD.MOTOR_VE);   // los números de hoy (vidas, flotas…), no los del estreno
       const prueba = enPrueba(li);
       if (li === PUB) {
         const quedan = PD.LEVELS.filter((L, i) => enPrueba(i) && !L.era).length;

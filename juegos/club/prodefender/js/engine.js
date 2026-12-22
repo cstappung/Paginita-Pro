@@ -719,7 +719,10 @@
       const V = this.L.vidaTarde;
       if (!V) return 1;
       const r = this.curRound() || 1;
-      return 1 + (V.x - 1) * Math.max(0, Math.min(1, (r - V.desde) / (V.hasta - V.desde)));
+      // `inicio` (versión 9, cuarta era): lo que valen los enemigos hasta la ronda `desde` (x0.65: más
+      // blandos que en los otros reinos), en vez de x1
+      const a = V.inicio || 1;
+      return a + (V.x - a) * Math.max(0, Math.min(1, (r - V.desde) / (V.hasta - V.desde)));
     }
     spawn(type, path, dist, hpM, tier) {
       const d = PD.ENEMIES[type];
@@ -1112,7 +1115,7 @@
       this.stats.leaked++;
       // un grande que se escapa quita mucho, pero nunca más del 60 % de las vidas del reino de
       // un golpe (con la escalera de tanques, un Titán perdido eran 90 vidas: fin de la partida)
-      let l = e.d.boss ? PD.BOSS_LEAK[e.tier || 2] : Math.min(e.d._leak, Math.ceil(this.L.lives * 0.6));
+      let l = e.d.boss ? PD.BOSS_LEAK[e.tier || 2] : Math.min(e.d._leak, Math.ceil(this.L.lives * (this.L.fugaMax || 0.6)));   // fugaMax: versión 9, cuarta era
       if (this.era3) l = e.falso ? 1 : e.d.boss ? l : Math.max(1, Math.ceil(l * this.mods.fuga));
       this.lives -= l;
       if (e.agarres) this.suelta(e);
@@ -3630,6 +3633,6 @@
   }
 
   // la versión del motor de las partidas nuevas (prueba.js: VERSION)
-  PD.MOTOR_VE = 8;
+  PD.MOTOR_VE = 9;
   PD.Game = Game;
 })();
