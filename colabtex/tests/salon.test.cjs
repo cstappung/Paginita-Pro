@@ -192,10 +192,27 @@ test('cada juego y cada novedad tiene su foto',()=>{
  for(const [,f] of inicio.matchAll(/juegos\/portadas\/3d\/([\w-]+\.webp)/g)) assert.ok(hay.includes(f),f);
 });
 
-/* Cuántas portadas se mueven a la vez (portadas-video.js). */
-test('los videos de las portadas tienen tope, más bajo en el celular',()=>{
- const c={};vm.createContext(c);vm.runInContext(sin('src/juegos/portadas-video.js')+'\n;globalThis.__t=topeVideos;',c);
- assert.ok(c.__t(true,8)<=6);assert.ok(c.__t(false,4)<c.__t(false,12));assert.ok(c.__t(false,undefined)>0);
+/* Una portada solo se mueve mientras se la señala (portadas-video.js). */
+test('portadas: un solo video, solo con el cursor encima, y ninguno si se pidió calma',async()=>{
+ const arma=(calma=false)=>{
+  const oyen={},puestos=[];
+  const zona=n=>{const z={isConnected:true,parentElement:null,matches:q=>q!=='.jg-ban'&&q!==':hover',closest:()=>z,contains:e=>e===z,querySelector:()=>z.img};
+   z.img={className:'jg-foto3d',dataset:{v:'r/'+n+'?h=1'},after(v){v.isConnected=true;puestos.push(v);}};return z;};
+  const document={hidden:false,addEventListener:(t,f)=>{oyen[t]=f;},createElement:()=>({classList:{add(){},remove(){}},setAttribute(){},removeAttribute(){},addEventListener(){},canPlayType:()=>'probably',load(){},pause(){},play:()=>Promise.resolve(),remove(){const i=puestos.indexOf(this);if(i>=0)puestos.splice(i,1);this.isConnected=false;}})};
+  const c={document,navigator:{},matchMedia:()=>({matches:calma}),setTimeout,clearTimeout};vm.createContext(c);
+  vm.runInContext(sin('src/juegos/portadas-video.js')+'\n;animaPortadas();globalThis.__e=esperaVideo;',c);
+  return {oyen,puestos,zona,espera:c.__e};
+ };
+ const pausa=ms=>new Promise(r=>setTimeout(r,ms)),p=arma(),A=p.zona('a'),B=p.zona('b'),va=()=>p.puestos.map(v=>v.src);
+ assert.ok(p.espera('touch')>p.espera('mouse'),'el dedo espera más: puede ser un desplazamiento');
+ assert.deepEqual(va(),[],'sin señalar nada, nada se mueve');
+ p.oyen.pointerover({target:A,pointerType:'mouse'});assert.deepEqual(va(),[]);
+ await pausa(160);assert.deepEqual(va(),['r/a.mp4?h=1']);
+ p.oyen.pointerover({target:B,pointerType:'mouse'});await pausa(420);assert.deepEqual(va(),['r/b.mp4?h=1']);
+ p.oyen.pointerout({relatedTarget:null});await pausa(300);assert.deepEqual(va(),[]);
+ p.oyen.pointerover({target:A,pointerType:'mouse'});p.oyen.pointerover({target:B,pointerType:'mouse'});p.oyen.pointerout({relatedTarget:null});
+ await pausa(200);assert.deepEqual(va(),[],'cruzar de largo no pide videos');
+ const q=arma(true);q.oyen.pointerover({target:q.zona('a'),pointerType:'mouse'});await pausa(160);assert.equal(q.puestos.length,0);
 });
 
 test('el nombre del invitado: limpio, corto y con uno sugerido',()=>{
