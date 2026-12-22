@@ -565,7 +565,7 @@
       for (const id of realmTowers(li)) { const d = PD.TOWERS[id]; toast(`<b>Nueva defensa: ${d.name}</b>${d.desc}`, 'special', { tower: id }, 8000); }
       const hid = PD.heroOf(li);
       if (hid) toast(`<b>♛ Héroe del reino: ${PD.TOWERS[hid].name}</b>Uno por partida y muy caro, pero único. Está arriba en la tienda (tecla H).`, 'special', { tower: hid }, 8000);
-      if (game.era5) { const U = PD.MUNDOS[game.L.mundo]; toast(`<b>${U.icon} ${U.name}</b>${U.desc}`, 'boss', null, 12000); }
+      if (game.era5) { const U = PD.MUNDOS[game.L.mundo]; toast(`<b>${U.icon} ${U.name}</b>${movil.on ? U.toque + ' mientras juegas. El detalle está en el Almanaque.' : U.desc}`, 'boss', null, movil.on ? 7000 : 12000); }
       if (game.era3) {
         const Y = PD.LEYES[game.L.ley];
         if (Y) toast(`<b>${Y.icon} ${Y.name}</b>${Y.desc}`, 'boss', null, 11000);

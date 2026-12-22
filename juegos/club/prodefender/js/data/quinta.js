@@ -280,7 +280,7 @@
   // Para la ayuda, los avisos y el almanaque.
   PD.MUNDOS = {
     navidad:    { icon: '🚂', name: 'El Expreso', toque: 'Toca el tren y los regalos',
-                  desc: 'Un tren da vueltas por el mapa y ATROPELLA a los enemigos que pilla en los cruces. TÓCALO para que toque el silbato: acelera y golpea el doble (cada 20 s). Los REGALOS que caen también se tocan: oro, energía, chocolate caliente (torres más rápidas) o una nevada que congela.' },
+                  desc: 'Un tren da vueltas por el mapa y ATROPELLA a los enemigos que pilla en los cruces. TÓCALO para que toque el silbato: acelera y golpea más del doble (cada 20 s). Los REGALOS que caen también se tocan: oro, energía, chocolate caliente (torres más rápidas) o una nevada que congela.' },
     neon:       { icon: '🔀', name: 'Los Desvíos', toque: 'Toca las flechas del cruce',
                   desc: 'En cada cruce TÚ decides el camino: toca la flecha y los que lleguen después van por el otro lado. Al cambiarla, la calle que se cierra da una DESCARGA a los que iban por ella (cada 14 s).' },
     dulce:      { icon: '🎠', name: 'Los Carruseles', toque: 'Toca un carrusel',
