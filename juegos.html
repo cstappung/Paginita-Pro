@@ -42,7 +42,7 @@ try { var t = localStorage.getItem("jg.tema");
 })();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Lilita+One&family=Caveat:wght@500;700&family=Patrick+Hand&family=Bungee&family=Cinzel:wght@900&family=Anton&family=Creepster&family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Lilita+One&family=Caveat:wght@500;700&family=Patrick+Hand&family=Bungee&family=Cinzel:wght@900&family=Anton&family=Creepster&family=Mountains+of+Christmas:wght@700&family=Overpass:wght@600;700;800;900&family=Overpass+Mono:wght@600;700&display=swap" rel="stylesheet">
 <style>
   /* ============================================================
      Juegos — la hoja de estilo de las seis piezas
@@ -3897,44 +3897,17 @@ html:has(.jg-reglas-capa) .rp-fab{display:none}
    a la regla clara sin tocarla: el tema claro sigue siendo el de
    siempre, línea por línea.
    ============================================================ */
-/* Type Race: siempre a oscuras, como Monkeytype (igual que el pozo del
-   Tetris), así que no necesita gemelo en el bloque oscuro. */
-.jg-tr{background:#25272c;border-radius:14px;padding:0 0 18px;color:#e8e6e1;--tr-fondo:#25272c;--tr-texto:#e8e6e1;--tr-tenue:#6f737b;--tr-acento:#e2b714;--tr-mal:#f0616d}
-:root .jg-tr .jg-barra{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:space-between;background:#1e2024;border:0;border-bottom:1px solid #ffffff12;border-radius:14px 14px 0 0;color:#e8e6e1}
-:root .jg-tr .jg-tablero{background:transparent;border:0;padding:18px 22px 4px}
-.jg-tr-ajustes{display:flex;flex-wrap:wrap;gap:4px 10px;color:#8b8f97;font:500 12px 'IBM Plex Mono',monospace}
-.jg-tr-ajustes span+span::before{content:"·";margin-right:10px;color:#4a4d54}
-.jg-tr-reloj{font:600 18px 'IBM Plex Mono',monospace;color:#e2b714;min-width:3.5em;text-align:right}
-.jg-tr-reloj.urge{color:#f0616d;animation:jgMzLate .5s ease-in-out infinite alternate}
-.jg-tr-pista{display:flex;flex-direction:column;gap:6px;margin-bottom:22px;width:100%}
-.jg-tr-carril{display:grid;grid-template-columns:minmax(60px,110px) 1fr 92px;align-items:center;gap:10px;font:500 13px 'IBM Plex Mono',monospace}
-.jg-tr-carril .nom{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#b9b6ae}
-.jg-tr-carril.yo .nom{color:#e2b714;font-weight:600}
-.jg-tr-carril.fuera{opacity:.4}
-.jg-tr-carril .via{position:relative;height:38px;border-bottom:2px dashed #ffffff1c;margin-right:26px}
-.jg-tr-carril .meta{position:absolute;right:-26px;bottom:4px;font-size:18px}
-.jg-tr-carril .auto{position:absolute;bottom:3px;left:calc(var(--a,0) * (100% - 32px));transition:left .45s cubic-bezier(.3,.7,.4,1)}
-.jg-tr-carril .cara{display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;overflow:hidden;background:var(--c);border:2px solid var(--c);color:#17181b;font:700 14px system-ui,sans-serif;box-shadow:0 2px 8px #0008}
-.jg-tr-carril .cara img{width:100%;height:100%;object-fit:cover}
-.jg-tr-carril .humo{position:absolute;right:100%;top:50%;width:0;height:3px;margin-top:-1px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--c));opacity:.7;transition:width .3s}
-.jg-tr-carril.corre .humo{width:28px}
-.jg-tr-carril.llego .cara{box-shadow:0 0 0 3px #e2b71466,0 2px 8px #0008}
-.jg-tr-carril .dat{text-align:right;color:#e8e6e1;white-space:nowrap}
-.jg-tr-zona{position:relative;min-height:170px;width:100%}
-.jg-tr-vivo{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:baseline;min-height:1.6em;margin-bottom:8px;font:500 14px 'IBM Plex Mono',monospace;color:#8b8f97}
-.jg-tr-vivo b{color:#e2b714;font-size:20px;font-weight:600}
-.jg-tr-vivo small{color:#8b8f97}
-.jg-tr-hecho{color:#e8e6e1}
-.jg-tr.mirando .jg-tr-caja,.jg-tr.espera .jg-tr-caja{opacity:.35;pointer-events:none}
-.jg-tr.mirando.espera .jg-tr-caja{opacity:0}
-.jg-tr.cuenta .tr-velo,.jg-tr.espera .tr-velo,.jg-tr.mirando .tr-velo{opacity:0}
-.jg-tr-cartel{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;pointer-events:none}
-.jg-tr-cartel b{font:800 92px/1 system-ui,sans-serif;color:#f0616d;text-shadow:0 6px 24px #000a;animation:jgTrCuenta .9s ease-out both}
-.jg-tr-cartel b.ya{color:#4ade80}
-.jg-tr-cartel .esp{background:#1e2024;border:1px solid #ffffff18;border-radius:10px;padding:10px 16px;font:500 14px system-ui,sans-serif;color:#e8e6e1}
-@keyframes jgTrCuenta{from{transform:scale(1.7);opacity:0}30%{transform:scale(1);opacity:1}}
-@media(max-width:600px){.jg-tr .jg-tablero{padding:14px 12px 4px}.jg-tr-carril{grid-template-columns:52px 1fr 70px;font-size:11px}.jg-tr-cartel b{font-size:64px}}
-@media(prefers-reduced-motion:reduce){.jg-tr-carril .auto{transition:none}.jg-tr-cartel b{animation:none}}
+/* Type Race: el tablero de la carrera trae su propio CSS, claro y oscuro
+   (juegos/typerace/tablero.js); aquí va solo lo de la sala. */
+.jg-tr{width:100%;scroll-margin-top:8px}
+.jg-tr .trc{box-shadow:0 1px 0 #0001,0 10px 30px #1a14201f}
+html.jg-inm .jg-tr .trc{min-height:calc(100dvh - 76px)}
+html.jg-inm .jg-tr .trc-escena{height:auto;flex:1 1 260px;min-height:180px;max-height:62vh}
+html.jg-inm .jg-tr .trc-panel{flex:0 0 auto;padding-inline:max(22px,calc((100% - 1180px)/2))}
+html.jg-inm .jg-tr .trc-panel .tr-caja{--tr-tam:clamp(22px,2.6vw,38px)}
+html.jg-inm .jg-tr .trc.apretada{min-height:0}html.jg-inm .jg-tr .trc.apretada .trc-escena{flex:none;height:clamp(96px,calc(var(--tr-alto) - 290px),210px);min-height:0}
+@media(max-height:560px){html.jg-inm .jg-tr .trc-escena{flex-basis:150px;min-height:120px}html.jg-inm .jg-tr .trc-panel{padding-top:6px;padding-bottom:6px}html.jg-inm .jg-tr .trc-panel .tr-caja{--tr-tam:20px;--tr-filas:2}}
+@media(max-width:700px){html.jg-inm .jg-tr .trc-panel .tr-caja{--tr-tam:22px}}
 
 html[data-tema=oscuro]{
   color-scheme:dark;

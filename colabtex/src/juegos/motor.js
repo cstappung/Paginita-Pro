@@ -253,8 +253,8 @@ export const JUEGOS = {
   },
   typerace: {
     nombre: "Type Race",
-    lema: "Todos escriben el mismo texto a la vez: gana quien llega primero, como en Monkeytype pero en carrera",
-    color: "#e2b714",
+    lema: "Carrera de teclas con ruedas por Chile: escribe para avanzar, gana turbos y pelea tu puesto hasta el podio",
+    color: "#1f9d62",
     minimo: 1,   // con uno solo, el anfitrión aprieta «Empezar» y corre contra el reloj
     cupo: 10,
     alta: "2026-10-27"
@@ -1202,7 +1202,7 @@ export function progreso(est, juego) {
   /* En Memazo, las rondas y los memes ya calificados de la actual. */
   /* En Type Race, lo que lleva quien va delante (lo dice la pista en vivo,
      pero al registro solo llegan las metas: cuántos ya terminaron). */
-  if (juego === "typerace" && est.etapa) return c(est.etapa === "cierre" ? 0.9 : Object.keys(est.metas || {}).length / Math.max(1, (est.jugadores || []).length));
+  if (juego === "typerace" && est.etapa) return c(((est.k || 0) + (est.etapa === "resumen" ? 1 : est.etapa === "cierre" ? 0.9 : Object.keys(est.metas || {}).length / Math.max(1, (est.jugadores || []).length))) / Math.max(1, est.etapas || 1));
   if (juego === "memazo" && est.rondas) return c(((est.historial || []).length + (est.etapa === "votar" && est.total ? est.m / est.total : 0)) / est.rondas);
   /* En Basta, las rondas ya puntuadas (y la charla del final, tranquila: 0). */
   if (juego === "basta" && est.rondas && est.etapa !== "charla") return c(((est.historial || []).length + (est.etapa === "revisar" ? 0.5 : 0)) / est.rondas);
@@ -8616,31 +8616,45 @@ function plEst(S, eq, listos) {
 
    Todos escriben el mismo texto, sacado de la semilla de la sala con
    `juegos/typerace/motor.js` (la pantalla lo genera; aquí no hace falta:
-   el reductor no ve letras). El tecleo es de cada navegador y lo que ven
-   los demás de cómo va (la pista) viaja por `vivo/<pid>/t/<uid>`,
-   desechable, como los pozos del Tetris. Al registro llega solo:
-   - `{t:"arranca", at}`: lo escribe el primer asiento activo (en relevo,
-     como el Momazo) en cuanto la sala está lista; la largada es `at` más
-     la cuenta atrás (`TR_CUENTA_MS`).
-   - `{t:"meta", uid, at, ok, c, e, p, ms}`: mi resultado. `ok` = 1 si
-     terminé el texto; si no, es hasta donde llegué cuando me cortaron.
-     `c` son los caracteres bien escritos, `e` los errores, `p` las
-     palabras buenas, `ms` lo que tardé desde la largada.
-   - `{t:"corta", at}`: cierra la carrera cuando pasó la holgura del corte
-     y alguien no mandó su meta (también en relevo).
-   El corte es el plazo (con límite de tiempo) o la meta del primero (en
-   «termina el primero»); desde ahí solo valen las metas que lleguen
-   dentro de `TR_HOLGURA_MS` y ninguna cuenta como terminada.
+   el reductor no ve letras). Una sala es una carrera única o una copa de 3
+   o 5 etapas: cada etapa reparte puntos por puesto (`TR_PUNTOS`, más
+   `TR_LIMPIA` a quien llega sin un error) y gana quien más junta.
+
+   El tecleo es de cada navegador y lo que ven los demás de cómo va viaja
+   por `vivo/<pid>/t/<uid>`, desechable, como los pozos del Tetris. Al
+   registro llega solo (`k` = la etapa, desde 0):
+   - `{t:"arranca", k, at}`: lo escribe el primer asiento activo (en relevo,
+     como el Momazo) en cuanto la sala está lista, o cuando se acaba el
+     resumen de la etapa anterior; la largada es `at` más `TR_CUENTA_MS`.
+   - `{t:"meta", uid, k, at, ok, c, e, p, ms, d, tb, r}`: mi resultado.
+     `ok` = 1 si llegué; si no, es hasta donde iba cuando me cortaron. `c`
+     son los caracteres bien escritos, `d` la distancia (con lo que
+     ahorraron los turbos), `e` los errores, `p` las palabras, `tb` los
+     turbos, `r` la mejor racha y `ms` lo que tardé desde la largada.
+   - `{t:"corta", k, at}`: cierra la etapa cuando pasó la holgura del corte y
+     alguien no mandó su meta (también en relevo).
+   - `{t:"lista", k, at}`: «sigamos», en el resumen de la etapa `k`. Con la
+     de todos los activos la siguiente puede arrancar sin esperar.
+   El corte es el `plazo` (el límite de tiempo, o los 30 s de gracia que
+   abre el primero en llegar) o la meta del primero (en «llega el primero y
+   se acaba»); desde ahí solo valen las metas que lleguen dentro de
+   `TR_HOLGURA_MS` y ninguna cuenta como llegada.
    Todas las jugadas llevan `at`, que las reglas comprueban contra la hora
    del servidor. El límite honesto es el de siempre: el tecleo no lo
    arbitra nadie, así que una consola puede mandar una meta inventada.
    ============================================================ */
-export const TR_CUENTA_MS = 3000;
+export const TR_CUENTA_MS = 3500;
 export const TR_HOLGURA_MS = 4000;
+export const TR_GRACIA_MS = 30000;
+export const TR_RESUMEN_MS = 14000;
 export const TR_LARGOS = [10, 25, 50, 100, 200, 0];
 export const TR_TIEMPOS = [15, 30, 60, 120, 180];
-export const TR_FINALES = { todos: "Hasta que todos terminen", primero: "Termina el primero y se acaba", tiempo: "Con límite de tiempo" };
-export const TR_TEXTOS = { palabras: "Palabras al azar", frases: "Frases y refranes", cuentos: "Cuentos" };
+export const TR_ETAPAS = [1, 3, 5];
+export const TR_FINALES = { margen: "Llega el primero y quedan 30 segundos", todos: "Hasta que todos lleguen", primero: "Llega el primero y se acaba", tiempo: "Con límite de tiempo" };
+export const TR_TEXTOS = { palabras: "Palabras al azar", postales: "Postales de Chile", frases: "Frases y refranes", cuentos: "Cuentos" };
+/* Los puntos de cada puesto en una etapa, y el premio por no equivocarse. */
+export const TR_PUNTOS = [10, 8, 6, 5, 4, 3, 2, 1, 1, 1];
+export const TR_LIMPIA = 2;
 /* Los ajustes de la sala, recortados a lo que existe: lo mismo que
    `ajustes()` de `juegos/typerace/motor.js` (este archivo no importa nada,
    para que las pruebas lo evalúen tal cual). */
@@ -8650,12 +8664,15 @@ export function ajustesTyperace(p) {
   const texto = TR_TEXTOS[p.texto] ? p.texto : "palabras";
   const n = Math.floor(Number(p.largo));
   const largo = TR_LARGOS.includes(n) ? n : 50;
-  let final = TR_FINALES[p.final] ? p.final : "todos";
+  let final = TR_FINALES[p.final] ? p.final : "margen";
   if (largo === 0) final = "tiempo";
   const t = Math.floor(Number(p.tiempo));
   const tiempo = TR_TIEMPOS.includes(t) ? t : 60;
   const acentos = idioma === "es" ? Number(p.acentos) !== 0 : true;
-  return { idioma, texto, largo, final, tiempo, acentos };
+  const e = Math.floor(Number(p.etapas));
+  const etapas = TR_ETAPAS.includes(e) ? e : 1;
+  const turbos = p.turbos == null ? true : Number(p.turbos) !== 0;
+  return { idioma, texto, largo, final, tiempo, acentos, etapas, turbos };
 }
 const trEntero = (v, max) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0)));
 export function ppmTyperace(m) { return m && m.ms > 0 ? Math.min(400, Math.round((m.c / 5) / (m.ms / 60000))) : 0; }
@@ -8663,25 +8680,64 @@ export function ppmTyperace(m) { return m && m.ms > 0 ? Math.min(400, Math.round
 export function redTyperace(p, js = jugadoresDe(p), listos = true) {
   const aj = ajustesTyperace(p);
   const ids = js.map(j => j.uid);
-  const fuera = {}, metas = {};
-  let etapa = "arranque", salida = 0, plazo = 0, corte = 0, n = 0, ganador = null, motivo = "";
+  const fuera = {}, total = {}, historial = [];
+  for (const u of ids) total[u] = 0;
+  let k = 0, metas = {}, etapa = "arranque", salida = 0, plazo = 0, corte = 0, gracia = false, n = 0, ganador = null, motivo = "";
+  let resumenHasta = 0, listas = {};
   const hora = j => Number.isFinite(Number(j.at)) && Number(j.at) > 0 ? Number(j.at) : 0;
   const activos = () => ids.filter(u => !fuera[u]);
   const faltan = () => activos().filter(u => !metas[u]);
   const cortaEn = at => { if (!corte) { corte = at; etapa = "cierre"; } };
+
+  /* La tabla general: puntos; a igualdad, más etapas ganadas y luego el
+     mejor puesto de la última. Quien se fue va al final. */
+  function general() {
+    const ganadas = u => historial.filter(h => h.orden[0] === u && h.pts[u]).length;
+    const ult = historial.length ? historial[historial.length - 1].orden : ids;
+    return ids.slice().sort((a, b) => (fuera[a] ? 1 : 0) - (fuera[b] ? 1 : 0) || total[b] - total[a]
+      || ganadas(b) - ganadas(a) || ult.indexOf(a) - ult.indexOf(b));
+  }
   function acaba(por) {
-    const orden = clasificaTyperace(metas, ids, fuera);
-    const g = orden[0];
-    if (!g || !metas[g] || !metas[g].c) { ganador = ""; motivo = por === "abandono" ? "abandono" : "empate"; }
-    else { ganador = g; motivo = metas[g].ok ? "tecleo" : "cronometro"; }
+    if (aj.etapas === 1 || !historial.length) {
+      const orden = clasificaTyperace(metas, ids, fuera), g = orden[0];
+      if (!g || !metas[g] || !metas[g].c) { ganador = ""; motivo = por === "abandono" ? "abandono" : "empate"; }
+      else { ganador = g; motivo = metas[g].ok ? "tecleo" : "cronometro"; }
+    } else {
+      const g = general()[0];
+      if (!g || fuera[g] || !total[g]) { ganador = ""; motivo = por === "abandono" ? "abandono" : "empate"; }
+      else { ganador = g; motivo = por === "abandono" ? "abandono" : "copa"; }
+    }
     etapa = "fin";
   }
-  function mira() {
+  function cierraEtapa(at) {
+    const orden = clasificaTyperace(metas, ids, fuera), pts = {}, antes = historial.length ? general() : null;
+    orden.forEach((u, i) => {
+      const m = metas[u];
+      if (!m || !m.c) { pts[u] = 0; return; }
+      /* Con el margen de 30 s, quien no alcanzó a llegar se lleva uno. */
+      pts[u] = m.ok || aj.final !== "margen" ? TR_PUNTOS[Math.min(i, TR_PUNTOS.length - 1)] : 1;
+      if (m.ok && !m.e) pts[u] += TR_LIMPIA;
+      total[u] += pts[u];
+    });
+    historial.push({ k, orden, metas, pts, antes });
+    const quedan = activos().length;
+    if (!quedan) { acaba("abandono"); return; }
+    if (k + 1 >= aj.etapas) { acaba("metas"); return; }
+    if (quedan < 2 && ids.length > 1) { acaba("abandono"); return; }
+    etapa = "resumen"; resumenHasta = at + TR_RESUMEN_MS; listas = {};
+  }
+  function mira(at) {
     if (ganador !== null || etapa === "arranque") return;
+    if (etapa === "resumen") {
+      const a = activos();
+      if (!a.length || (a.length < 2 && ids.length > 1)) acaba("abandono");
+      return;
+    }
     if (!activos().length) { acaba("abandono"); return; }
-    if (!faltan().length) acaba("metas");
+    if (!faltan().length) cierraEtapa(at);
   }
 
+  let reloj = 0;                                    // la última hora vista: `abandona` no trae
   for (const j of jugadasDe(p)) {
     if (ganador !== null) break;
     const u = j.uid;
@@ -8689,59 +8745,85 @@ export function redTyperace(p, js = jugadoresDe(p), listos = true) {
     if (j.t === "abandona") {
       if (fuera[u]) continue;
       fuera[u] = true;
-      if (listos) mira();
+      if (listos) mira(reloj);
       continue;
     }
     if (fuera[u] || !listos) continue;
-    const at = hora(j);
+    const at = hora(j), jk = Math.floor(Number(j.k)) || 0;
     if (!at) continue;
-    if (etapa === "arranque") {
-      if (j.t === "arranca") {
+    reloj = Math.max(reloj, at);
+    if (etapa === "resumen") {
+      if (j.t === "lista" && jk === k) listas[u] = 1;
+      else if (j.t === "arranca" && jk === k + 1 && (at >= resumenHasta || activos().every(v => listas[v]))) {
+        k++; metas = {}; corte = 0; gracia = false; n = 0;
         etapa = "carrera"; salida = at + TR_CUENTA_MS;
         plazo = aj.final === "tiempo" ? salida + aj.tiempo * 1000 : 0;
       }
       continue;
     }
+    if (etapa === "arranque") {
+      if (j.t === "arranca" && !jk) {
+        etapa = "carrera"; salida = at + TR_CUENTA_MS;
+        plazo = aj.final === "tiempo" ? salida + aj.tiempo * 1000 : 0;
+      }
+      continue;
+    }
+    if (jk !== k) continue;                         // de otra etapa: llegó tarde
     if (plazo && at >= plazo) cortaEn(plazo);
     if (j.t === "meta") {
       if (metas[u] || at < salida) continue;
       if (corte && at > corte + TR_HOLGURA_MS) continue;
       const tope = Math.max(1, at - salida + 1500);
-      const ms = Math.max(1, Math.min(tope, plazo ? aj.tiempo * 1000 : 864e5, Math.floor(Number(j.ms) || tope)));
+      const ms = Math.max(1, Math.min(tope, plazo ? plazo - salida : 864e5, Math.floor(Number(j.ms) || tope)));
       const ok = Number(j.ok) === 1 && (!corte || at <= corte) ? 1 : 0;
-      metas[u] = { ok, c: trEntero(j.c, 100000), e: trEntero(j.e, 100000), p: trEntero(j.p, 20000), ms, at, n: n++ };
+      const c = trEntero(j.c, 100000);
+      metas[u] = { ok, c, d: Math.max(c, trEntero(j.d, 100000)), e: trEntero(j.e, 100000), p: trEntero(j.p, 20000), tb: trEntero(j.tb, 999), r: trEntero(j.r, 20000), ms, at, n: n++ };
       if (ok && aj.final === "primero") cortaEn(at);
-      mira();
+      if (ok && aj.final === "margen" && !plazo) { plazo = at + TR_GRACIA_MS; gracia = true; }
+      mira(at);
     } else if (j.t === "corta") {
-      if (corte && at >= corte + TR_HOLGURA_MS) acaba("corte");
+      if (corte && at >= corte + TR_HOLGURA_MS) cierraEtapa(at);
     }
   }
-  /* Quien se fue antes de que se cerrara la sala de dos no deja a nadie
-     corriendo: en una sala de más, el resto sigue. */
   if (listos && ganador === null && etapa === "arranque" && js.length && !activos().length) acaba("abandono");
   const fin = ganador !== null;
-  const puntos = {};
-  for (const u of ids) puntos[u] = metas[u] ? ppmTyperace(metas[u]) : 0;
+  const ppm = {}, stats = {};
+  for (const u of ids) {
+    const suyas = historial.map(h => h.metas[u]).filter(Boolean);
+    if (metas[u] && !historial.some(h => h.k === k)) suyas.push(metas[u]);
+    ppm[u] = suyas.reduce((a, m) => Math.max(a, ppmTyperace(m)), 0);
+    stats[u] = {
+      ganadas: historial.filter(h => h.orden[0] === u && h.pts[u]).length,
+      limpias: suyas.filter(m => m.ok && !m.e).length,
+      errores: suyas.reduce((a, m) => a + m.e, 0), letras: suyas.reduce((a, m) => a + m.c, 0),
+      turbos: suyas.reduce((a, m) => a + m.tb, 0), racha: suyas.reduce((a, m) => Math.max(a, m.r), 0)
+    };
+  }
   return {
     fase: !listos ? "espera" : fin ? "fin" : "jugando", turno: "",
-    etapa: fin ? "fin" : etapa, aj, salida, plazo, corte,
-    metas, fuera, puntos, orden: clasificaTyperace(metas, ids, fuera),
-    debe: fin || etapa === "arranque" ? [] : faltan(),
+    etapa: fin ? "fin" : etapa, aj, k, etapas: aj.etapas, salida, plazo, corte, gracia,
+    metas, fuera, ppm, stats, total, historial, general: general(),
+    /* El marcador del cartel final: los puntos de la copa, o las ppm. */
+    puntos: aj.etapas > 1 ? total : ppm,
+    resumenHasta: etapa === "resumen" ? resumenHasta : 0, listas,
+    orden: clasificaTyperace(metas, ids, fuera),
+    debe: fin || (etapa !== "carrera" && etapa !== "cierre") ? [] : faltan(),
     ganador, motivo
   };
 }
-/* El orden de llegada: primero los que terminaron, por tiempo (y, si
-   empatan, por quién lo mandó antes); luego los que se quedaron a medias,
-   por cuánto escribieron bien y con menos errores; al final los que no
-   mandaron nada y los que se fueron. */
+/* El orden de llegada: primero los que llegaron, por tiempo (y, si empatan,
+   por quién lo mandó antes); luego los que se quedaron a medias, por
+   distancia y con menos errores; al final los que no mandaron nada y los
+   que se fueron. */
 export function clasificaTyperace(metas, ids, fuera) {
   const peso = u => metas[u] ? (metas[u].ok ? 0 : 1) : fuera[u] ? 3 : 2;
+  const dist = m => m.d == null ? m.c : m.d;
   return ids.slice().sort((a, b) => {
     const pa = peso(a), pb = peso(b);
     if (pa !== pb) return pa - pb;
     const A = metas[a], B = metas[b];
     if (pa === 0) return A.ms - B.ms || A.n - B.n;
-    if (pa === 1) return B.c - A.c || A.e - B.e || A.n - B.n;
+    if (pa === 1) return dist(B) - dist(A) || A.e - B.e || A.n - B.n;
     return ids.indexOf(a) - ids.indexOf(b);
   });
 }
