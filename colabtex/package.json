@@ -17,6 +17,7 @@
     "build:controles": "node scripts/build-controles.js -v",
     "build:math": "esbuild src/draw/math-engine.js --bundle --minify --format=iife --target=es2020 --define:PACKAGE_VERSION=\"'3.2.2'\" --outfile=../colabdraw-math.js",
     "portadas": "node portadas3d/render.cjs",
+    "navidad3d": "node portadas3d/navidad/render.cjs",
     "start": "node server/static.js",
     "build:rules-test": "esbuild test-rules.mjs --bundle --platform=node --format=esm --packages=external --outfile=.rules-run.mjs",
     "build:walkout": "esbuild src/prodrop/walkout3d.js --bundle --minify --format=esm --target=es2020 --legal-comments=none --outfile=../juegos/prodrop/walkout3d.js",

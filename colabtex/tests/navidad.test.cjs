@@ -97,3 +97,19 @@ test("navidad: fuera de temporada la cinta no se escribe", () => {
   c.document.documentElement.dataset.navidad = "on";
   assert.match(c.__h(fecha(12, 20)), /Faltan 4 noches para Nochebuena/);
 });
+
+test("navidad: cada foto que pide la página existe, y Inicio usa la misma regla", () => {
+  for (const f of ["../juegos.html", "../Inicio.dc.html"]) {
+    const pide = [...new Set(fs.readFileSync(f, "utf8").match(/juegos\/navidad\/[\w-]+\.webp/g))];
+    assert.ok(pide.length > 4, f);
+    for (const x of pide) assert.ok(fs.existsSync("../" + x), f + " pide " + x);
+  }
+  const m = /const d = new Date\(\)[\s\S]*?const navidad = [^;]*;/.exec(fs.readFileSync("../Inicio.dc.html", "utf8"));
+  assert.ok(m, "no encuentro la regla del modo Navidad en Inicio");
+  const RealDate = Date;
+  for (let d = new Date(2026, 0, 1, 12); d.getFullYear() === 2026; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 12))
+    for (const g of ["", "no"]) for (const q of ["", "?navidad=1", "?navidad=0"]) {
+      const c = { location: { search: q }, localStorage: { getItem: () => g || null }, Date: function () { return new RealDate(d.getTime()); } };
+      assert.equal(vm.runInNewContext("(() => {" + m[0] + "return navidad;})()", c), N.estadoNavidad(d, g, q) === "on", d.toDateString() + g + q);
+    }
+});

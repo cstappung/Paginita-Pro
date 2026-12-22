@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<script src="i18n.js?v=202612220520"></script>
+<script src="i18n.js?v=202612220543"></script>
 <script src="juegos/audio/mando.js?v=mando-2"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Juegos — Paginita Pro</title>
@@ -5598,14 +5598,13 @@ html[data-tema=oscuro] .jg-campo textarea{background:var(--os-sup2);border-color
 .jg-tn-fiesta .jg-th-fiesta-c small{color:#d1fae5}
 .jg-tn-fiesta .jg-th-fiesta-c strong{text-shadow:0 0 12px #ef4444}
 /* La franja del salón */
-.jg-tn-tira{padding-top:20px;background:radial-gradient(ellipse 50% 140% at 12% 50%,#16653488,transparent 70%),radial-gradient(ellipse 40% 140% at 92% 50%,#991b1b77,transparent 70%),linear-gradient(100deg,#062018,#0b2a3c 55%,#3a0d0d);box-shadow:0 0 0 1px #facc1566,0 10px 30px #06201855}
-.jg-tn-tira::after{box-shadow:inset 0 0 0 2px #facc15,inset 0 0 34px #22c55e55}
-.jg-tn-tira .tn-guir{left:10px;right:10px}
-.jg-tn-tira .th-tira-tx small{color:#86efac}
-.jg-tn-tira .th-tira-tx b{font:700 34px/1 "Mountains of Christmas","Lilita One",system-ui,sans-serif;letter-spacing:0;color:#fde68a;text-shadow:0 0 14px #facc1588,0 3px 0 #991b1b}
-.jg-tn-tira .th-tira-tx span{color:#d1fae5}
-.jg-tn-tira .th-tira-btn{color:#fff;background:linear-gradient(180deg,#f87171,#dc2626);box-shadow:0 4px 0 #7f1d1d,0 0 20px #ef444488}
-.tn-tira-cielo .tn-copo{width:5px;height:5px}
+.jg-tn-tira{background:linear-gradient(#19533c,#0e3527);box-shadow:0 10px 26px #0d322540;border-radius:34px 26px 40px 28px/28px 36px 26px 34px}
+.jg-tn-tira::after{display:none}
+.jg-tn-tira .th-tira-tx small{color:#9fd3b6}
+.jg-tn-tira .th-tira-tx b{font:400 32px/1 var(--titular);letter-spacing:0;color:#fff4dc;text-shadow:none}
+.jg-tn-tira .th-tira-tx span{color:#cfe5d8}
+.jg-tn-tira .th-tira-tx em{color:#ffd98a}
+.jg-tn-tira .th-tira-btn{color:#fff;background:linear-gradient(#e03a44,#b81828);box-shadow:0 5px 14px #0005}
 .jg-ped-hwir.nv{border-color:#dc2626;background:#fef2f2;color:#b91c1c}
 html[data-tema=oscuro] .jg-ped-hwir.nv{background:#450a0a;color:#fca5a5}
 .jg-ped-op.nv{box-shadow:inset 0 0 0 1.5px var(--rz,#dc2626)}
@@ -9112,186 +9111,175 @@ html[data-tema=oscuro] .jg-lz.pleno{background:var(--os-fondo)}
    pieza propia del modo (`.jg-nv*`, `.nv-*`): el 2 de enero la página
    vuelve a ser la de siempre (tests/navidad.test.cjs lo comprueba).
 
-   Las dos capas (`.jg-nv-fondo` detrás, con la aurora, la luna y el
-   pueblo nevado; `.jg-nv` delante, con la nieve y el trineo) no reciben
-   toques y salen solo en las pantallas de menú. Va antes del bloque de
-   Halloween porque la prueba de aquel lee hasta el final de la hoja.
+   Los adornos son fotos de figuras en 3D (juegos/navidad/*.webp, hechas con
+   `npm run navidad3d`), y solo se descargan con el modo encendido: van en
+   reglas que piden el atributo o en piezas que solo entonces existen. Las
+   dos capas (`.jg-nv-fondo` detrás, con el cielo, el valle y la nieve;
+   `.jg-nv` delante, con unos pocos copos a los lados) no reciben toques y
+   salen solo en las pantallas de menú. Va antes del bloque de Halloween
+   porque la prueba de aquel lee hasta el final de la hoja.
    ============================================================ */
-html[data-navidad]{
-  --nv-luces:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 18'%3E%3Cpath d='M0 1.5Q24 8 48 1.5T96 1.5' fill='none' stroke='%23334155' stroke-width='1.2'/%3E%3Cg stroke='%23334155' stroke-width='.8'%3E%3Crect x='10.5' y='4' width='3' height='2.4' fill='%23475569'/%3E%3Crect x='34.5' y='4' width='3' height='2.4' fill='%23475569'/%3E%3Crect x='58.5' y='4' width='3' height='2.4' fill='%23475569'/%3E%3Crect x='82.5' y='4' width='3' height='2.4' fill='%23475569'/%3E%3C/g%3E%3Cellipse cx='12' cy='10.5' rx='3.4' ry='4.6' fill='%23ef4444'/%3E%3Cellipse cx='36' cy='10.5' rx='3.4' ry='4.6' fill='%23facc15'/%3E%3Cellipse cx='60' cy='10.5' rx='3.4' ry='4.6' fill='%2322c55e'/%3E%3Cellipse cx='84' cy='10.5' rx='3.4' ry='4.6' fill='%2338bdf8'/%3E%3Cg fill='%23fff' opacity='.7'%3E%3Ccircle cx='11' cy='9' r='1'/%3E%3Ccircle cx='35' cy='9' r='1'/%3E%3Ccircle cx='59' cy='9' r='1'/%3E%3Ccircle cx='83' cy='9' r='1'/%3E%3C/g%3E%3C/svg%3E");
-  --nv-acebo:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M92 8C78 10 66 18 60 30c6-2 10 0 12 4 2-5 7-7 12-5-3-5-2-10 3-12-4-2-5-6 5-9z' fill='%2316a34a'/%3E%3Cpath d='M92 8C88 22 80 34 68 40c2-6 0-10-4-12 5-2 7-7 5-12 5 3 10 2 12-3 2 4 6 5 11-5z' fill='%2315803d'/%3E%3Ccircle cx='62' cy='38' r='6' fill='%23dc2626'/%3E%3Ccircle cx='72' cy='44' r='5' fill='%23ef4444'/%3E%3Ccircle cx='56' cy='46' r='5' fill='%23b91c1c'/%3E%3Ccircle cx='60' cy='36' r='1.6' fill='%23fff' opacity='.8'/%3E%3C/svg%3E");
-  --nv-bola:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 60'%3E%3Cpath d='M10 0v40' stroke='%23b8860b' stroke-width='.8'/%3E%3Crect x='7.5' y='39' width='5' height='4' rx='1' fill='%23cbd5e1'/%3E%3Ccircle cx='10' cy='50' r='8' fill='%23dc2626'/%3E%3Cpath d='M2.5 48q7.5 4 15 0' stroke='%23facc15' stroke-width='1.6' fill='none'/%3E%3Ccircle cx='7' cy='46.5' r='2' fill='%23fff' opacity='.6'/%3E%3C/svg%3E")
-}
-html[data-navidad=on]{--jg-purple:#b91c1c}
-html[data-navidad=on] body{background:#eef5f9}
-html[data-navidad=on][data-tema=oscuro]{--os-fondo:#07121c}
-html[data-navidad=on][data-tema=oscuro] body{background:#07121c}
-/* ---- La cabecera: noche de pino y acebo, una guirnalda de luces
-   colgando que cambia de color, y el logo de Navidad ---- */
-html[data-navidad=on] .head{position:relative;background:linear-gradient(100deg,#0b3b24 0,#0f2d2a 48%,#5a1010 100%);border-bottom:1px solid #facc154d;box-shadow:0 1px 18px #dc262626}
-html[data-navidad=on] .head::after{content:"";position:absolute;left:0;right:0;top:100%;height:18px;z-index:2;background:var(--nv-luces) repeat-x 0 0/96px 18px;pointer-events:none;filter:drop-shadow(0 0 3px #fde68a);animation:nvLuces 2.4s steps(1) infinite}
-@keyframes nvLuces{0%{filter:drop-shadow(0 0 3px #fde68a)}33%{filter:hue-rotate(110deg) drop-shadow(0 0 3px #fde68a)}66%{filter:hue-rotate(230deg) drop-shadow(0 0 3px #fde68a)}}
+html[data-navidad=on]{--jg-purple:#b91c1c;--nv-pino:#123c2c;--nv-crema:#fff4dc;--nv-oro:#e9b44c}
+html[data-navidad=on] body{background:#e6eff6}
+html[data-navidad=on][data-tema=oscuro]{--os-fondo:#0b1626}
+html[data-navidad=on][data-tema=oscuro] body{background:#0b1626}
+/* ---- La cabecera: verde pino, con una guirnalda de verdad colgando del
+   borde. Los foquitos son dos fotos del mismo tramo con solo su brillo: una
+   quieta y otra que respira (nada más se mueve, y es opacidad) ---- */
+html[data-navidad=on] .head{position:relative;isolation:isolate;z-index:21;background:linear-gradient(#164a36,#0d3225);border-bottom:0;box-shadow:0 6px 22px #0d322538}
+html[data-navidad=on][data-tema=oscuro] .head{background:linear-gradient(#103828,#0a231b)}
+html[data-navidad=on] .head::before,html[data-navidad=on] .head::after{content:"";position:absolute;left:0;right:0;top:calc(100% - 26px);height:66px;z-index:-1;pointer-events:none;background:50% 0/360px 66px repeat-x}
+html[data-navidad=on] .head::before{background-image:url(juegos/navidad/guirnalda-b.webp),url(juegos/navidad/guirnalda.webp);filter:drop-shadow(0 5px 5px #0d32254d)}
+html[data-navidad=on] .head::after{background-image:url(juegos/navidad/guirnalda-a.webp);animation:nvRespira 2.8s ease-in-out infinite alternate}
+@keyframes nvRespira{from{opacity:1}to{opacity:.12}}
 html[data-navidad=on]:not([data-halloween=on]) .logo-img{display:none}
-html[data-navidad=on]:not([data-halloween=on]) .logo-img.logo-nv{display:block;filter:drop-shadow(0 0 6px #facc1599)}
-html[data-navidad=on] .head-nav a[href="juegos.html"]{text-shadow:0 0 12px #facc15}
-html[data-navidad=on] main{padding-top:36px}
+html[data-navidad=on]:not([data-halloween=on]) .logo-img.logo-nv{display:block}
+html[data-navidad=on] .head-nav a[href="juegos.html"]{color:var(--nv-crema)}
+html[data-navidad=on] main{padding-top:50px}
 html[data-navidad=on] .tab.on{background:#fdecec;color:#b91c1c;box-shadow:inset 0 -2px 0 #dc2626}
-html[data-navidad=on] .btn,html[data-navidad=on] .jg-btn{background:linear-gradient(180deg,#dc2626,#b91c1c)}
-html[data-navidad=on] .btn:hover,html[data-navidad=on] .jg-btn:hover{background:linear-gradient(180deg,#c81e1e,#991b1b)}
+html[data-navidad=on] .btn,html[data-navidad=on] .jg-btn{background:linear-gradient(180deg,#d32c37,#ad1626)}
+html[data-navidad=on] .btn:hover,html[data-navidad=on] .jg-btn:hover{background:linear-gradient(180deg,#c0222e,#95101f)}
+html[data-navidad=on] .head .btn{color:#fff}
 html[data-navidad=on] .btn2:hover{border-color:#15803d;color:#15803d}
-html[data-navidad=on] .jg-sal-solo .jg-sal-tit h2::after{content:" ⛄";font-size:.8em}
-html[data-navidad=on] .jg-sal-multi .jg-sal-tit h2::after{content:" 🎁";font-size:.8em}
-/* Bajo cada título de sección, un tramo corto de la guirnalda de luces. */
-html[data-navidad=on] .jg-sal-tit h2{position:relative;padding-bottom:16px}
-html[data-navidad=on] .jg-sal-tit h2::before{content:"";position:absolute;left:0;bottom:-3px;width:192px;height:18px;background:var(--nv-luces) repeat-x 0 0/96px 18px;filter:drop-shadow(0 0 3px #fde68a);animation:nvLuces 2.4s steps(1) infinite;pointer-events:none}
 /* Las columnas de los lados empiezan bajo la guirnalda de la cabecera:
    si no, las luces quedan encima de «Mejores partidas». */
-@media(min-width:1400px){html[data-navidad=on].jg-rieles .jg-riel{top:max(14px,calc(88px - var(--jg-scroll,0px)))}}
-/* El ▶ de cada juego, como un bastón de caramelo. */
-html[data-navidad=on] .jg-mn-ya{background:radial-gradient(circle,#dc2626 0 60%,#0000 61%),repeating-conic-gradient(#fff 0 18deg,#dc2626 18deg 36deg);color:#fff!important}
+@media(min-width:1400px){html[data-navidad=on].jg-rieles .jg-riel{top:max(14px,calc(110px - var(--jg-scroll,0px)))}}
 html[data-navidad=on] .jg-lado-caja{box-shadow:0 6px 22px #0f2d4a12}
 html[data-navidad=on][data-tema=oscuro] .tab.on{background:#2a1416;color:#fca5a5}
 html[data-navidad=on][data-tema=oscuro] .btn2:hover{border-color:#4ade80;color:#86efac}
-html[data-navidad=on][data-tema=oscuro] .jg-sal-intro h1{text-shadow:0 0 26px #facc1533}
 html[data-navidad=on][data-tema=oscuro] .jg-lado-caja{box-shadow:0 8px 26px #0006}
 @media(max-width:720px){
   html[data-navidad=on]:is([data-vista]) .bar .tab.on{background:#fdecec;color:#b91c1c;box-shadow:none}
   html[data-navidad=on][data-tema=oscuro]:is([data-vista]) .bar .tab.on{background:#dc262626;color:#fca5a5}
-  html[data-navidad=on] main{padding-top:30px}
+  html[data-navidad=on] main{padding-top:44px}
+  html[data-navidad=on] .head::before,html[data-navidad=on] .head::after{top:calc(100% - 18px);height:53px;background-size:290px 53px}
 }
 
-/* ---- Las miniaturas: nieve acumulada encima, y en una de cada cuatro
-   una bola colgando que se mece ---- */
-html[data-navidad=on] .jg-mn::after{content:"";position:absolute;left:22px;right:22px;top:-9px;z-index:2;height:19px;background:radial-gradient(ellipse 13px 9px at 13px 11px,#fff 96%,#fff0) 0 0/26px 19px repeat-x,radial-gradient(ellipse 9px 7px at 9px 12px,#fff 96%,#fff0) 7px 0/37px 19px repeat-x,linear-gradient(#fff,#fff) 0 11px/100% 8px no-repeat;border-radius:0 0 10px 10px;filter:drop-shadow(0 2px 2px #0f2d4a40);pointer-events:none}
-html[data-navidad=on] .jg-mn:nth-child(4n+3)::before{content:"";position:absolute;top:0;left:62%;z-index:1;width:14px;height:42px;background:var(--nv-bola) no-repeat 50% 0/contain;transform-origin:50% 0;animation:nvMece 3.2s ease-in-out infinite;pointer-events:none}
-@keyframes nvMece{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
-@media(hover:hover) and (pointer:fine){
-  html[data-navidad=on] .jg-mn:not(.sel):hover{border-color:#facc1599;box-shadow:0 14px 30px #facc152e,0 0 0 1px #facc1566}
-  html[data-navidad=on][data-tema=oscuro] .jg-mn:not(.sel):hover{box-shadow:0 14px 34px #facc1522,0 0 0 1px #facc1566}
-}
-/* ---- El banner de novedades: un ramito de acebo y un brillo dorado ---- */
-html[data-navidad=on] .jg-ban{box-shadow:0 14px 40px #0f2d4a26,0 0 0 1px #facc1540,0 0 34px #facc1526}
-html[data-navidad=on] .jg-ban::after{content:"";position:absolute;top:0;left:0;z-index:2;width:84px;height:84px;background:var(--nv-acebo) no-repeat 0 0/contain;transform:scaleX(-1);pointer-events:none}
-@media(max-width:720px){html[data-navidad=on] .jg-ban::after{width:54px;height:54px}}
+/* ---- Los títulos de sección: el círculo lleva gorro ---- */
+html[data-navidad=on] .jg-sal-tit .jg-sal-ico{position:relative}
+html[data-navidad=on] .jg-sal-tit .jg-sal-ico::after{content:"";position:absolute;left:-7px;top:-19px;width:44px;height:38px;background:url(juegos/navidad/gorro.webp) no-repeat 0 0/contain;transform:rotate(-14deg);pointer-events:none}
 
-/* ---- La cinta del salón, con la cuenta atrás ---- */
+/* ---- Las tarjetas: nieve posada en el canto de arriba, de tres formas
+   (y sus reflejos) para que no se note que se repite. El canto queda en
+   medio de la foto: la mitad se junta encima y el resto chorrea ---- */
+html[data-navidad=on] .jg-mn::after{content:"";position:absolute;left:7%;right:7%;top:-17px;z-index:2;height:34px;background:url(juegos/navidad/nieve-1.webp) no-repeat 0 0/100% 100%;pointer-events:none}
+html[data-navidad=on] .jg-mn:nth-child(3n+2)::after{background-image:url(juegos/navidad/nieve-2.webp)}
+html[data-navidad=on] .jg-mn:nth-child(3n)::after{background-image:url(juegos/navidad/nieve-3.webp)}
+html[data-navidad=on] .jg-mn:nth-child(5n+4)::after,html[data-navidad=on] .jg-mn:nth-child(5n+1)::after{transform:scaleX(-1)}
+html[data-navidad=on] .jg-mn.ancha::after{left:4%;right:4%;background-image:url(juegos/navidad/nieve-ancha.webp)}
+html[data-navidad=on][data-tema=oscuro] .jg-mn::after{filter:brightness(.95)}
+/* El ▶ es una bola del árbol: roja, y verde o dorada de vez en cuando. */
+html[data-navidad=on] .jg-mn-ya{--b1:#ff8d84;--b2:#d3222f;--b3:#7e0b18;border-radius:50%;background:radial-gradient(circle at 33% 25%,#fff 0 4%,#fff0 13%),radial-gradient(circle at 36% 30%,var(--b1),var(--b2) 46%,var(--b3) 100%);color:#fff!important}
+html[data-navidad=on] .jg-mn:nth-child(4n+2) .jg-mn-ya{--b1:#6fc795;--b2:#1c7448;--b3:#0a3521}
+html[data-navidad=on] .jg-mn:nth-child(4n) .jg-mn-ya{--b1:#ffe3a1;--b2:#d9962a;--b3:#8a5209}
+
+/* ---- El banner de novedades: nieve en el canto y un ramo en la esquina.
+   Se salen de la caja, así que la que recorta es la vista de adentro ---- */
+html[data-navidad=on] .jg-ban{overflow:visible}
+html[data-navidad=on] .jg-ban-vista{border-radius:inherit}
+html[data-navidad=on] .jg-ban::before{content:"";position:absolute;left:74px;right:42px;top:-19px;z-index:3;height:38px;background:url(juegos/navidad/nieve-ancha.webp) no-repeat 0 0/100% 100%;pointer-events:none}
+html[data-navidad=on] .jg-ban::after{content:"";position:absolute;top:-24px;left:-42px;z-index:4;width:108px;height:108px;background:url(juegos/navidad/ramo.webp) no-repeat 0 0/contain;transform:scaleX(-1);filter:drop-shadow(0 6px 8px #0005);pointer-events:none}
+html[data-navidad=on][data-tema=oscuro] .jg-ban::before{filter:brightness(.95)}
+@media(max-width:720px){
+  html[data-navidad=on] .jg-ban::before{left:60px;right:26px;top:-15px;height:30px}
+  html[data-navidad=on] .jg-ban::after{top:-20px;left:-14px;width:80px;height:80px}
+}
+
+/* ---- La cinta del salón: sola (del 26 de diciembre al 1 de enero, con la
+   tienda ya cerrada) es una franja con la cuenta atrás ---- */
 .jg-nv-cinta{display:none}
-html[data-navidad] .jg-nv-cinta{position:relative;display:flex;align-items:center;gap:12px;margin:12px 0 2px;padding:15px 10px 9px 9px;border-radius:16px;background:radial-gradient(ellipse 40% 140% at 6% 50%,#16a34a55,transparent 70%),linear-gradient(100deg,#0b3b24,#0f2d3a 55%,#5a1010);border:1px solid #facc1559;color:#ecfdf5;box-shadow:0 8px 24px #0f2d4a33;overflow:hidden}
-html[data-navidad] .jg-nv-cinta::after{content:"";position:absolute;right:0;top:0;width:64px;height:64px;background:var(--nv-acebo) no-repeat 0 0/contain;opacity:.6;pointer-events:none}
-.nv-cinta-luces{position:absolute;left:10px;right:74px;top:3px;display:flex;justify-content:space-between;pointer-events:none}
-.nv-cinta-luces i{width:6px;height:8px;border-radius:50%;background:#ef4444;box-shadow:0 0 6px 1px #ef4444;animation:nvFoco 1.6s ease-in-out infinite;animation-delay:calc(var(--i) * -.32s)}
-.nv-cinta-luces i:nth-child(4n+2){background:#facc15;box-shadow:0 0 6px 1px #facc15}
-.nv-cinta-luces i:nth-child(4n+3){background:#22c55e;box-shadow:0 0 6px 1px #22c55e}
-.nv-cinta-luces i:nth-child(4n){background:#38bdf8;box-shadow:0 0 6px 1px #38bdf8}
-@keyframes nvFoco{50%{opacity:.25}}
-.jg-nv-regalo{position:relative;z-index:1;flex:0 0 auto;width:48px;height:48px;padding:0;border:0;background:none;cursor:pointer;border-radius:12px;animation:nvRegalo 3.4s ease-in-out infinite;transition:transform .15s cubic-bezier(.3,1.6,.5,1)}
+html[data-navidad=on] .jg-nv-cinta{position:relative;display:flex;align-items:center;gap:14px;padding:12px 20px 12px 14px;border-radius:26px 18px 30px 20px/20px 28px 18px 26px;background:linear-gradient(#19533c,#0e3527);color:var(--nv-crema);box-shadow:0 10px 26px #0d322533}
+.jg-nv-regalo{position:relative;z-index:1;flex:0 0 auto;width:54px;height:54px;padding:0;border:0;background:url(juegos/navidad/regalo.webp) no-repeat 50%/contain;cursor:pointer;border-radius:12px;animation:nvRegalo 3.4s ease-in-out infinite;transition:transform .15s cubic-bezier(.3,1.6,.5,1)}
 .jg-nv-regalo:hover{transform:scale(1.12)}.jg-nv-regalo:active{transform:scale(.94)}
 @keyframes nvRegalo{0%,80%,100%{rotate:0deg}84%{rotate:-9deg}88%{rotate:8deg}92%{rotate:-5deg}96%{rotate:3deg}}
-.jg-nv-regalo svg{display:block;width:100%;height:100%;overflow:visible}
-.jg-nv-regalo .nv-caja{fill:#dc2626}.jg-nv-regalo .nv-tapa{fill:#ef4444}.jg-nv-regalo .nv-cinta-r{fill:#facc15}.jg-nv-regalo .nv-lazo{fill:#fde047;stroke:#ca8a04;stroke-width:1}
-.jg-nv-txt{position:relative;z-index:1;flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
-.jg-nv-txt b{font:700 21px/1.1 'Mountains of Christmas','Lilita One',sans-serif;color:#fde68a;text-shadow:0 0 14px #facc1566,0 2px 0 #7f1d1d}
-.jg-nv-txt span{font-size:12.5px;color:#d1fae5}
-.jg-nv-cambia{position:relative;z-index:1;flex:0 0 auto;min-height:34px;margin-right:30px;padding:0 12px;border-radius:100px;border:1px solid #ffffff2e;background:#ffffff12;color:#ecfdf5;font:600 11.5px 'IBM Plex Sans',sans-serif;cursor:pointer}
-.jg-nv-cambia:hover{background:#ffffff24}
+.jg-nv-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.jg-nv-txt b{font:400 21px/1.1 var(--titular)}
+.jg-nv-txt span{font-size:13px;color:#cfe5d8}
+.jg-nv-cambia{flex:0 0 auto;min-height:34px;padding:0 13px;border-radius:100px;border:1px solid #ffffff2e;background:#ffffff14;color:var(--nv-crema);font:600 12px 'IBM Plex Sans',sans-serif;cursor:pointer}
+.jg-nv-cambia:hover{background:#ffffff26}
 .jg-nv-cambia .nv-no{display:none}
-html[data-navidad=off] .jg-nv-cinta{display:inline-flex;padding:0;border:0;background:none;box-shadow:none;margin:10px 0 0;overflow:visible}
-html[data-navidad=off] .jg-nv-cinta::after,html[data-navidad=off] .nv-cinta-luces,html[data-navidad=off] .jg-nv-regalo,html[data-navidad=off] .jg-nv-txt,html[data-navidad=off] .jg-nv-cambia .nv-si{display:none}
+html[data-navidad=off] .jg-nv-cinta{display:flex;margin:0}
+html[data-navidad=off] .jg-nv-regalo,html[data-navidad=off] .jg-nv-txt,html[data-navidad=off] .jg-nv-cambia .nv-si{display:none}
 html[data-navidad=off] .jg-nv-cambia .nv-no{display:inline}
-html[data-navidad=off] .jg-nv-cambia{margin:0;border-color:#dc262666;background:#dc26261a;color:#b91c1c}
+html[data-navidad=off] .jg-nv-cambia{border-color:#dc262666;background:#dc26261a;color:#b91c1c}
 html[data-navidad=off][data-tema=oscuro] .jg-nv-cambia{color:#fca5a5}
-/* La cinta y la tienda de Navidad juntas (`.jg-nv-junto`, juegos-main.js):
-   la cinta queda como una franja fina encima de la tienda, con el regalo y
-   «Apagar decoración»; la cuenta regresiva ya la trae la tienda. Con la
-   decoración apagada la cinta vuelve a ser el botón suelto de siempre. */
-.jg-nv-junto{margin:12px 0 0}
-html[data-navidad=on] .jg-nv-junto>.jg-nv-cinta{margin:0;padding:3px 10px 3px 8px;gap:8px;border-radius:18px 18px 0 0;border-bottom:0;box-shadow:none;background:linear-gradient(100deg,#0b3b24,#0f2d3a 55%,#5a1010)}
-html[data-navidad=on] .jg-nv-junto>.jg-nv-cinta::after,html[data-navidad=on] .jg-nv-junto .nv-cinta-luces,html[data-navidad=on] .jg-nv-junto .jg-nv-txt>span{display:none}
-html[data-navidad=on] .jg-nv-junto .jg-nv-regalo{width:28px;height:28px}
-html[data-navidad=on] .jg-nv-junto .jg-nv-txt b{font-size:16px}
-html[data-navidad=on] .jg-nv-junto .jg-nv-cambia{flex-basis:auto;margin:0;min-height:26px;font-size:11px}
-html[data-navidad=on] .jg-nv-junto>.jg-tn-tira{margin-top:0;border-radius:0 0 18px 18px}
 html[data-navidad=off] .jg-nv-junto>.jg-tn-tira{margin-top:10px}
-@media(max-width:420px){
-  html[data-navidad=on] .jg-nv-junto>.jg-nv-cinta{flex-wrap:nowrap}
-  html[data-navidad=on] .jg-nv-junto .jg-nv-txt{flex-basis:auto}
-  html[data-navidad=on] .jg-nv-cinta{flex-wrap:wrap}
-  html[data-navidad=on] .jg-nv-txt{flex-basis:calc(100% - 62px)}
-  html[data-navidad=on] .jg-nv-cambia{margin-left:60px;min-height:30px}
+/* Con la tienda abierta van juntas (`.jg-nv-junto`, juegos-main.js): la
+   tienda es la franja, con la casita nevada asomándose por arriba, y de la
+   cinta quedan el regalo posado en el canto y «Apagar decoración». */
+html[data-navidad=on] .jg-nv-junto{position:relative;margin-top:34px}
+html[data-navidad=on] .jg-nv-junto::before{content:"";position:absolute;left:14px;bottom:0;z-index:2;width:174px;height:134px;background:url(juegos/navidad/tienda.webp) no-repeat 50% 100%/contain;pointer-events:none}
+html[data-navidad=on] .jg-nv-junto>.jg-tn-tira{margin:0;padding-left:204px}
+html[data-navidad=on] .jg-nv-junto>.jg-nv-cinta{position:absolute;inset:0;z-index:3;padding:0;background:none;box-shadow:none;pointer-events:none}
+html[data-navidad=on] .jg-nv-junto .jg-nv-txt{display:none}
+html[data-navidad=on] .jg-nv-junto :is(.jg-nv-regalo,.jg-nv-cambia){position:absolute;pointer-events:auto}
+html[data-navidad=on] .jg-nv-junto .jg-nv-regalo{right:34px;top:-41px;width:48px;height:48px}
+html[data-navidad=on] .jg-nv-junto .jg-nv-cambia{right:22px;bottom:3px;min-height:24px;padding:0 6px;border:0;background:none;font-size:11.5px;color:#bcd8c9;text-decoration:underline;text-underline-offset:2px}
+html[data-navidad=on] .jg-nv-junto .jg-nv-cambia:hover{color:#fff}
+@media(min-width:721px){html[data-navidad=on] .jg-nv-junto>.jg-tn-tira .th-tira-btn{margin-bottom:16px}}
+@media(max-width:760px){
+  html[data-navidad=on] .jg-nv-junto::before{left:4px;top:-26px;bottom:auto;width:130px;height:100px}
+  html[data-navidad=on] .jg-nv-junto>.jg-tn-tira{padding:14px 14px 34px}
+  html[data-navidad=on] .jg-nv-junto .th-tira-avs{visibility:hidden;width:112px}
+  html[data-navidad=on] .jg-nv-junto .jg-nv-cambia{right:0;left:0;margin:auto;width:max-content;bottom:5px}
 }
 
 /* ---- Las capas de decorado ---- */
 .jg-nv,.jg-nv-fondo{display:none}
 html[data-navidad=on]:is(:not([data-vista]),[data-vista=vestibulo],[data-vista=ranks],[data-vista=logros],[data-vista=monedas],[data-vista=perfil]):not(.jg-inm) :is(.jg-nv,.jg-nv-fondo){display:block}
-.jg-nv-fondo{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;contain:strict}
-html[data-navidad=on] .jg-nv-fondo{background:radial-gradient(900px 480px at 88% -8%,#16a34a1f,#16a34a00 70%),radial-gradient(900px 460px at 6% 108%,#dc26261c,#dc262600 70%),linear-gradient(180deg,#dcebf6 0,#eaf3f9 40%,#f4f8fb 100%)}
-html[data-navidad=on][data-tema=oscuro] .jg-nv-fondo{background:radial-gradient(1000px 520px at 82% -10%,#0f766e55,#0f766e00 70%),radial-gradient(900px 420px at 10% 110%,#dc26261a,#dc262600 70%),linear-gradient(180deg,#06111b,#081826 60%,#0a1622)}
+.jg-nv-fondo{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;contain:strict;background:linear-gradient(#a9cbe6,#cfe2f1 46%,#e9f1f8 78%)}
+html[data-navidad=on][data-tema=oscuro] .jg-nv-fondo{background:linear-gradient(#0a1424,#10213a 60%,#17304f)}
 .jg-nv{position:fixed;inset:0;z-index:14;pointer-events:none;overflow:hidden;contain:strict}
-/* La aurora boreal (solo de noche) y las estrellas. */
-.nv-aurora{position:absolute;inset:0 0 50%;display:none}
-html[data-tema=oscuro] .nv-aurora{display:block}
-.nv-aurora i{position:absolute;left:-20%;top:4vh;width:140%;height:28vh;background:linear-gradient(100deg,#22c55e00 8%,#22c55e33 24%,#2dd4bf2e 38%,#22c55e00 50%,#a3e63524 64%,#22c55e00 78%);filter:blur(28px);animation:nvAurora 22s ease-in-out infinite alternate}
-.nv-aurora i+i{top:12vh;height:20vh;opacity:.6;animation-duration:31s;animation-direction:alternate-reverse}
-@keyframes nvAurora{from{transform:translateX(-6%) skewY(-4deg)}to{transform:translateX(6%) skewY(3deg)}}
-.nv-cielo{position:absolute;inset:0 0 40%;display:none}
-html[data-tema=oscuro] .nv-cielo{display:block}
-.nv-cielo i{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;opacity:.6;animation:nvTitila var(--t) ease-in-out var(--r) infinite alternate}
-@keyframes nvTitila{to{opacity:.12}}
-.nv-luna{position:absolute;right:7vw;top:100px;width:clamp(60px,9vw,120px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 36% 34%,#ffffff,#e0f2fe 60%,#bae6fd);box-shadow:0 0 50px #e0f2fe88,0 0 120px #bae6fd44;opacity:.5}
-html[data-tema=oscuro] .nv-luna{opacity:.85}
-/* El pueblo nevado, contra el borde de abajo. */
-.nv-pueblo{position:absolute;left:0;right:0;bottom:0;width:100%;height:auto;aspect-ratio:1600/230;min-height:120px;color:#93c5fd}
-.nv-pueblo .nv-colina2{opacity:.25}
-.nv-pueblo .nv-sil{fill:#1e3a4f;opacity:.14}
-.nv-pueblo .nv-nevado{fill:#fff}
-.nv-pueblo .nv-ventanas{fill:#f59e0b;opacity:.5}
-.nv-pueblo .nv-adornos{fill:#1e293b;opacity:.6}
-html[data-tema=oscuro] .nv-pueblo{color:#12324a}
-html[data-tema=oscuro] .nv-pueblo .nv-colina2{opacity:.6}
-html[data-tema=oscuro] .nv-pueblo .nv-sil{fill:#04101a;opacity:.94}
-html[data-tema=oscuro] .nv-pueblo .nv-nevado{fill:#dbeafe;opacity:.92}
-html[data-tema=oscuro] .nv-pueblo .nv-ventanas{fill:#fde68a;opacity:.95;filter:drop-shadow(0 0 6px #f59e0b)}
-/* La nieve: copos de HTML que bajan meciéndose. */
-.nv-nieve{position:absolute;inset:0}
-.nv-copo{position:absolute;left:var(--x);top:0;width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 3px 1px #9cc3e0;opacity:.9;animation:nvCae var(--t) linear var(--r) infinite;will-change:transform}
-.nv-copo.grande{width:11px;height:11px;opacity:.75}
-html[data-tema=oscuro] .nv-copo{box-shadow:0 0 6px #fff}
-@keyframes nvCae{from{transform:translate3d(0,-3vh,0) scale(var(--s))}50%{transform:translate3d(var(--v),50vh,0) scale(var(--s))}to{transform:translate3d(0,104vh,0) scale(var(--s))}}
-/* El trineo de Santa: cruza el cielo de vez en cuando. */
-.nv-trineo{position:absolute;left:0;top:34vh;animation:nvVuela 42s linear -8s infinite}
-.nv-trineo-v{position:relative;width:190px;animation:nvOndea 3s ease-in-out infinite alternate}
-.nv-trineo svg{display:block;width:100%;overflow:visible}
-.nv-trineo .nv-sil,.nv-jojo .nv-sil{fill:#1e3a4f;stroke:#1e3a4f}
-.nv-trineo .nv-sil{opacity:.45}
-.nv-trineo .nv-nariz,.nv-jojo .nv-nariz{fill:#ef4444;filter:drop-shadow(0 0 4px #ef4444)}
-.nv-trineo .nv-gorro,.nv-jojo .nv-gorro{fill:#dc2626;stroke:none}
-.nv-estela{position:absolute;right:96%;top:62%;width:170px;height:4px;background:radial-gradient(circle,#facc15 0 30%,transparent 40%) 0 0/9px 100%;-webkit-mask:linear-gradient(90deg,transparent,#000);mask:linear-gradient(90deg,transparent,#000);opacity:.7}
-html[data-tema=oscuro] .nv-trineo .nv-sil{fill:#020a12;stroke:#020a12;opacity:.95;filter:drop-shadow(0 0 6px #bae6fd66)}
-html[data-tema=oscuro] .nv-estela{opacity:1}
-@keyframes nvVuela{0%{transform:translate(-30vw,4vh)}55%{transform:translate(118vw,-5vh)}100%{transform:translate(118vw,-5vh)}}
-@keyframes nvOndea{from{transform:translateY(-10px) rotate(-3deg)}to{transform:translateY(12px) rotate(2deg)}}
-@media(max-width:720px){
-  .nv-copo:nth-child(n+20){display:none}
-  .nv-trineo-v{width:130px}
-  .nv-luna{top:120px}
-  .nv-pueblo{height:96px;min-height:0;bottom:calc(64px + env(safe-area-inset-bottom));opacity:.4}
-  html[data-tema=oscuro] .nv-pueblo{opacity:.5}
-  html[data-navidad=on] .jg-sal-tit h2::before{width:144px}
-}
-/* Santa cruzando la pantalla al tocar el regalo de la cinta. */
-.nv-jojo{position:fixed;left:0;top:30vh;z-index:94;width:260px;pointer-events:none;animation:nvJojo 3.2s cubic-bezier(.45,0,.4,1) forwards}
-.nv-jojo svg{display:block;width:100%;overflow:visible;filter:drop-shadow(0 8px 16px #0f2d4a55)}
-.nv-jojo .nv-sil{fill:#7c3f1d;stroke:#7c3f1d}
-.nv-jojo b{position:absolute;right:-50px;top:-30px;padding:6px 12px;border-radius:14px;background:#fff;color:#b91c1c;font:700 22px/1 'Mountains of Christmas','Lilita One',sans-serif;box-shadow:0 4px 14px #0004;white-space:nowrap}
-.nv-jojo i{position:absolute;left:10%;top:70%;width:10px;height:10px;background:#facc15;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:nvChispa 1.2s ease-out calc(var(--i) * .22s) infinite}
-@keyframes nvJojo{0%{transform:translate(-300px,30px) scale(.7) rotate(-6deg);opacity:0}12%{opacity:1}50%{transform:translate(45vw,-50px) scale(1.15) rotate(-3deg)}100%{transform:translate(115vw,-160px) scale(.9) rotate(-8deg)}}
-@keyframes nvChispa{from{transform:translate(0,0) scale(1);opacity:1}to{transform:translate(-90px,24px) scale(.2);opacity:0}}
+/* La luz de la novedad (`.jg-ps-luz`) sobre este cielo lo ensuciaba. */
+html[data-navidad=on] .jg-ps-luz i.on{opacity:.08}
+html[data-navidad=on][data-tema=oscuro] .jg-ps-luz i.on{opacity:.16}
+/* La aurora boreal y las estrellas, solo de noche. */
+.nv-aurora,.nv-cielo{position:absolute;inset:0 0 46%;display:none}
+html[data-tema=oscuro] .nv-aurora,html[data-tema=oscuro] .nv-cielo{display:block}
+.nv-aurora{left:-20%;right:-20%;background:linear-gradient(100deg,#2dd4a000 8%,#2dd4a02e 26%,#38bdf826 40%,#2dd4a000 54%,#a78bfa1f 68%,#2dd4a000 82%);filter:blur(30px);animation:nvAurora 26s ease-in-out infinite alternate}
+@keyframes nvAurora{from{transform:translateX(-7%) skewY(-4deg)}to{transform:translateX(7%) skewY(3deg)}}
+.nv-cielo i{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;opacity:.6}
+.nv-luna{position:absolute;right:5vw;top:112px;width:clamp(56px,6vw,96px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 36% 34%,#fffdf5,#fdf0cf 58%,#e9d3a0);box-shadow:0 0 60px #fdf0cf66,0 0 140px #fdf0cf33;display:none}
+html[data-tema=oscuro] .nv-luna{display:block}
+/* El valle: siempre de lado a lado, para que la cabaña y el árbol queden en
+   los costados. Encima, una bruma del color del cielo donde va el texto. */
+.nv-valle{position:absolute;left:50%;bottom:0;width:max(100%,980px);aspect-ratio:2000/760;transform:translateX(-50%);background:url(juegos/navidad/valle-dia.webp) 50% 100%/100% auto no-repeat}
+html[data-tema=oscuro] .nv-valle{background-image:url(juegos/navidad/valle-noche.webp)}
+.nv-valle::after{content:"";position:absolute;inset:0;background:linear-gradient(#e4eef600,#e4eef6 34%);opacity:.68}
+html[data-tema=oscuro] .nv-valle::after{background:linear-gradient(#10213a00,#10213a 34%);opacity:.58}
+@media(min-width:1400px){.nv-valle::after{-webkit-mask:linear-gradient(90deg,#0000 13%,#000 23%,#000 77%,#0000 87%);mask:linear-gradient(90deg,#0000 13%,#000 23%,#000 77%,#0000 87%);opacity:.7}}
+@media(max-width:720px){.nv-valle{bottom:calc(58px + env(safe-area-inset-bottom))}}
+/* Al final del salón queda un claro para ver el pueblo. */
+html[data-navidad=on][data-vista=vestibulo] main{padding-bottom:min(30vw,300px)}
+/* La nieve: cada capa es una baldosa que se repite y baja justo su alto.
+   Tres capas en movimiento en total, y las de atrás van tras el contenido:
+   delante solo caen unos pocos copos grandes, por los costados. */
+.nv-cae{position:absolute;left:0;right:0;top:calc(-1 * var(--b));bottom:0;background:var(--f) 0 0/var(--b) var(--b);animation:nvCae var(--t) linear infinite;will-change:transform}
+.nv-cae.lejos{--f:url(juegos/navidad/copos-lejos.webp);--b:300px;--t:17s}
+.nv-cae.cerca{--f:url(juegos/navidad/copos-cerca.webp);--b:350px;--t:12s;opacity:.9}
+@keyframes nvCae{to{transform:translate3d(0,var(--b),0)}}
+.nv-lado{position:absolute;top:0;bottom:0;width:15vw;overflow:hidden;opacity:.85}
+.nv-lado.d{right:0}
+.nv-lado .nv-cae{--b:520px;--t:11s}
+.nv-lado.d .nv-cae{--t:13s}
+@media(max-width:720px){.nv-lado{width:100%;opacity:.5}.nv-lado.d{display:none}}
+/* El trineo cruza la cabecera, detrás de los botones, cada medio minuto. */
+.nv-ruta{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;display:none}
+html[data-navidad=on] .nv-ruta{display:block}
+.nv-ruta i{position:absolute;left:0;top:7px;width:132px;height:40px;background:url(juegos/navidad/trineo.webp) no-repeat 0 0/contain;animation:nvVuela 36s linear -4s infinite}
+@media(max-width:720px){.nv-ruta i{width:99px;height:30px}}
+@keyframes nvVuela{0%{transform:translate(-150px,6px) rotate(-2deg)}12%{transform:translate(22vw,-3px) rotate(1deg)}25%{transform:translate(50vw,5px) rotate(-2deg)}38%{transform:translate(78vw,-4px) rotate(1deg)}50%,100%{transform:translate(104vw,2px) rotate(-1deg)}}
+/* Santa cruzando la pantalla al tocar el regalo. */
+.nv-jojo{position:fixed;left:0;top:30vh;z-index:94;width:min(480px,86vw);aspect-ratio:720/220;background:url(juegos/navidad/trineo.webp) no-repeat 0 0/contain;filter:drop-shadow(0 12px 18px #0f2d4a55);pointer-events:none;animation:nvJojo 3.6s cubic-bezier(.45,0,.4,1) forwards}
+.nv-jojo b{position:absolute;left:12%;top:-34px;padding:8px 15px;border-radius:18px 18px 18px 4px;background:#fff;color:#b91c1c;font:400 21px/1 var(--titular);box-shadow:0 4px 14px #0003;white-space:nowrap}
+.nv-jojo i{position:absolute;left:6%;top:78%;width:12px;height:12px;background:#ffd257;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:nvChispa 1.2s ease-out calc(var(--i) * .22s) infinite}
+@keyframes nvJojo{0%{transform:translate(-500px,40px) rotate(-5deg)}50%{transform:translate(28vw,-40px) rotate(-2deg)}100%{transform:translate(104vw,-150px) rotate(-7deg)}}
+@keyframes nvChispa{from{transform:translate(0,0) scale(1);opacity:1}to{transform:translate(-110px,28px) scale(.2);opacity:0}}
 
 @media(prefers-reduced-motion:reduce){
-  html[data-navidad=on] .jg-nv{display:none!important}
-  .jg-nv-fondo *,.jg-nv-regalo,.nv-cinta-luces i{animation:none!important}
-  html[data-navidad=on] .head::after,html[data-navidad=on] .jg-mn::before,html[data-navidad=on] .jg-sal-tit h2::before{animation:none}
-  .nv-trineo{display:none}
+  .jg-nv-fondo *,.jg-nv *,.jg-nv-regalo{animation:none!important}
+  html[data-navidad=on] .head::after{animation:none}
+  html[data-navidad=on] :is(.nv-lado,.nv-ruta){display:none}
 }
 
 /* ============================================================
@@ -9551,6 +9539,6 @@ html[data-tema=oscuro] .hw-tela{background-image:var(--hw-tela-b);opacity:.28}
     <div id="pantalla"></div>
   </main>
 </div>
-<script src="juegos-app.js?v=202612220520"></script>
+<script src="juegos-app.js?v=202612220543"></script>
 </body>
 </html>
