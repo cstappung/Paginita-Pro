@@ -15,7 +15,7 @@ branch exists; art rules, limits per quality and the traps already seen are in
 | Owner | Files |
 |---|---|
 | Base | `J/motor.js`, `J/index.html`, `J/niveles/{indice,prueba.trazado}.js`, `S/main.js`, this file, `package.json`, `tests/filo.test.cjs` |
-| Movimiento | `J/motor-movimiento.js`, `S/{control,camara}.js`, `J/niveles/*.trazado.js` (+ its line in `indice.js`), `tests/filo-movimiento.test.cjs` |
+| Movimiento | `J/motor-movimiento.js`, `S/{control,camara,moviles}.js`, `J/niveles/*.trazado.js` (+ its line in `indice.js`), `tests/filo-movimiento.test.cjs` |
 | Ciudad | `colabtex/filo3d/`, `S/{mundo,materiales,salida}.js`, `J/niveles/*.{bin,json,webp}`, `J/tex/` |
 | Combate | `J/motor-combate.js`, `S/{espada,enemigos,cortes}.js`, `tests/filo-combate.test.cjs` |
 | Sonido | `S/sonido.js`, `J/audio/` |
@@ -158,6 +158,37 @@ one. A box may carry `sube: v` (fan that throws you up). **Ciudad dresses it wit
   speed, not on release, so the jump has no lag. `ajustes.botones` adds
   on-screen buttons. When no finger looks, the view straightens along the wall;
   it goes through the input, so the replay records it.
+- Train (`techos3`): the train stands still in the numbers; what moves is
+  `trazado.moviles`, gantries that repeat every `cada` metres and restart from
+  the same distance at each revival, so they can be learnt. The engine leaves
+  them in `est.moviles` (`[x0..z1, tipo]`) and `moviles.js` draws them; touching
+  one is `est.herida = 'portico'`. Arms never close the right side: that is
+  where you change trains. Scenery runs back at `trazado.tren.v` m/s.
 - A new level: write `ruta` (points, 4th value `salta|desliza|impulso`) and
   `robot.js` must finish it with no deaths. Give a run-up of 10 m from a
   checkpoint to its first jump, and `zona` = the whole roof.
+
+## Page (menu, HUD, runs, site)
+
+- **Hidden until the owner says so**: `beta: true` on the `filo` row of `SOLOS`
+  (`salon-datos.js`) is the only switch; `juegos/en-prueba.js` derives the rest
+  (banner, ranking, frame, Discord). To publish: delete it, set today's `alta`
+  there and in `NOVEDADES`, drop the «está escondido» test, and take `filo.js`
+  out of `.gitignore`. Rules (`club-filo-…`) publish themselves on merge.
+- `solo/filo-niveles.js` is what the site knows of each level (name, medals in
+  ms, coins). A test ties it to the trazado. `enObra: true` = the city has not
+  dressed it: no menu entry, no table, nothing saved. Dressing one: delete the
+  flag, add its tab in `ranks.js`.
+- **After release a medal time may only go up**: coins and logros are computed
+  again from the saved time, so a harder medal takes away coins already spent.
+- **After release, any change of physics, combat or trazado bumps
+  `motor.VERSION`**: the proof is the recorded input, run again.
+- The recording starts at the first key. The engine must stay still until then
+  (`est.partio`), movers included; a test waits before starting on every level.
+- `marcador.ayuda(haz, con)`: hint text for each `guia` `haz`, for keyboard,
+  gamepad and finger. Shown until the level is finished once, and again after
+  two falls in the same stretch. A new `haz` needs its line there (tested).
+- New death cause: its text in `CAUSA` (`marcador.js`).
+- HUD and menu never create elements during a race; colours always go with a
+  sign or a word (colour blindness). Always dark, whatever the site's theme.
+- Cheating limits: `docs/antitrampas/filo.md`.

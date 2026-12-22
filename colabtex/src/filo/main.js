@@ -7,6 +7,7 @@ import NIVELES from '../../../juegos/club/filo/niveles/indice.js';
 import * as control from './control.js';
 import * as camara from './camara.js';
 import * as mundo from './mundo.js';
+import * as moviles from './moviles.js';
 import * as enemigos from './enemigos.js';
 import * as cortes from './cortes.js';
 import * as espada from './espada.js';
@@ -68,6 +69,7 @@ async function pon(id) {
   const m = { control: control.crea(c), camara: camara.crea(c), mundo: mundo.crea(c) };
   c.mira = m.control.mira; c.mundo = m.mundo; // enemigos y espada pueden usar los materiales del mundo
   await m.mundo.listo; if (turno !== carga) return;
+  m.moviles = moviles.crea(c);
   m.enemigos = enemigos.crea(c); m.cortes = cortes.crea(c); m.espada = espada.crea(c); m.sonido = oido;
   m.marcador = marcador.crea(c); m.fantasma = fantasma.crea(c); m.salida = salida.crea(c);
   ctx = c; M = m;
@@ -81,7 +83,7 @@ async function pon(id) {
   cuadroDe(.016, 0); for (const q of lista()) q.calienta?.(false);
   portada();
 }
-const lista = () => M ? [M.control, M.camara, M.mundo, M.enemigos, M.cortes, M.espada, M.sonido, M.marcador, M.fantasma, M.salida] : [];
+const lista = () => M ? [M.control, M.camara, M.mundo, M.moviles, M.enemigos, M.cortes, M.espada, M.sonido, M.marcador, M.fantasma, M.salida] : [];
 
 function reinicia() {
   est = motor.crea(ctx.trazado, { inmune: Q.has('inmune'), tranquilo: !!ajustes.tranquilo }); acc = 0; corre.reinicia();
@@ -145,7 +147,7 @@ function cuadro(t) {
   if (M) { cuadroDe(dt, estado === 'juega' ? acc / DT : 1); vigila(ms); }
 }
 
-const menus = menu.crea({ caja, ajustes, tactil: TACTIL, url, accion, niveles: NIVELES });
+const menus = menu.crea({ caja, ajustes, tactil: TACTIL, url, accion, niveles: NIVELES, suena: n => oido.toca?.(n) });
 addEventListener('resize', tamano); document.addEventListener('fullscreenchange', tamano);
 document.addEventListener('visibilitychange', () => { if (document.hidden) accion('pausa'); });
 /* Gancho de pruebas y capturas: avanza el juego sin reloj ni pantalla. */

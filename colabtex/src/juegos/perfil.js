@@ -30,6 +30,7 @@ export const COLORES = [
   "#be123c", "#b45309", "#475569", "#1e293b"
 ];
 
+import { enPrueba } from "./en-prueba.js";
 import { MARCOS, FONDOS, LARGO_BIO, MAX_VITRINA, requisito, marcoDe, fondoDe, opcionesVitrina, limpiaPerfil } from "./perfil-tarjeta.js";
 import { avatarMarco, tarjetaHtml, capaFondo } from "./perfil-vista.js";
 import { PRECIO_TIENDA, precioDe, RAREZAS_HW, rarezaHw, rarezaNv, tiendaHalloweenAbierta, tiendaNavidadAbierta } from "./tienda.js";
@@ -300,7 +301,7 @@ export function abrePerfil({ base, perfil, est, uid, colorDe, pestana, onGuardar
       ["⚽ Clubes · premio del Desafío de plantilla", lista.filter(it => it.req && it.req.desafio && (it.id === actual || requisito(it, est).ok))],
       ["Campeones · solo para el n.º 1 de cada juego", lista.filter(it => it.req && it.req.top && !juegoOculto(it.req.top)).sort((a, b) => requisito(b, est).ok - requisito(a, est).ok)]
     ].filter(([, l]) => l.length).map(([t, l]) => (t ? `<h4 class="jg-ped-grupo">${t}</h4>` : "") + l.map(it => op(it, actual, attr, dentro(it))).join("")).join("");
-    $("#pfMarcos").innerHTML = grupos(MARCOS, marco, "marco", m => avatarMarco(f, nom, color, m.id, 54));
+    $("#pfMarcos").innerHTML = grupos(MARCOS.filter(m => !(m.req && enPrueba(m.req.top))), marco, "marco", m => avatarMarco(f, nom, color, m.id, 54));
     $("#pfFondos").innerHTML = grupos(FONDOS, fondo, "fondo", o => `<span class="jg-ped-muestra" style="background:${esc(o.css(color))}">${capaFondo(o)}</span>`);
     $("#pfVitNota").innerHTML = !est ? "Cargando tu historial…"
       : !ops.length ? "Todavía no tienes logros ni puestos. Juega una partida y vuelve."

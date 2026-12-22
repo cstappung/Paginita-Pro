@@ -78,7 +78,9 @@
   // est.moviles queda como lista de [x0,y0,z0,x1,y1,z1,tipo] para dibujarla.
   function pasaMoviles(e, dt) {
     const m = e.trazado && e.trazado.moviles, L = e.moviles; if (!m) return;
-    e.movilT += dt;
+    e.movilT += dt; e.movilD = m.v * dt;       // cuánto avanzaron en este paso
+    // Al salir trepando de un vagón hundido no hay cómo agacharse: un respiro.
+    e.salvo = e.trepa > 0 ? 0.3 : e.salvo - dt;
     const base = e.movilZ - m.primero + m.v * e.movilT; let n = 0;
     for (let i = 0; i < m.tipos.length; i++) {
       const q = m.tipos[i], b = q.caja;
@@ -89,7 +91,7 @@
         if (z > base + 0.01) break;
         const c = L[n] || (L[n] = [0, 0, 0, 0, 0, 0, '']); n++;
         c[0] = b[0]; c[1] = b[1]; c[2] = z; c[3] = b[2]; c[4] = b[3]; c[5] = z + q.hondo; c[6] = q.tipo;
-        if (toca(c, e.x, e.y, e.z, e.h)) e.herida = 'portico';
+        if (e.salvo <= 0 && toca(c, e.x, e.y, e.z, e.h)) e.herida = 'portico';
       }
     }
     L.length = n;
@@ -121,7 +123,7 @@
     e.trepa = 0; e.trepY = 0; e.tvx = e.tvz = 0;
     e.antSalta = e.antImpulso = e.reloj > 0; e.antDesliza = false;    // al revivir, lo que ya venía apretado no cuenta
     e.giro = e.giro | 0; e.alza = e.alza | 0;
-    e.movilT = 0; e.movilZ = e.z; if (!e.moviles) e.moviles = [];
+    e.movilT = e.movilD = e.salvo = 0; e.movilZ = e.z; if (!e.moviles) e.moviles = [];
     if (!e.cerca) e.cerca = [];
     if (!e.ev) e.ev = [];
   }
