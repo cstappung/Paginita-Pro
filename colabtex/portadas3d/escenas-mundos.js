@@ -1,5 +1,8 @@
 /* Portadas de los juegos con personajes o mundo propio, y las de los
    apartados del sitio (Mascotas, PRODROP, Lienzo, Pro Kingdoms, tu año). */
+import * as CB from "../src/casino3d/base.js";
+import * as CMod from "../src/casino3d/modelos.js";
+import { pintaNaipe } from "../src/juegos/casino-naipes.js";
 import { THREE, T } from "./taller.js";
 import { ESTRELLA } from "./utileria.js";
 const { rampa, recta, arco, resorte, cae, onda, mezcla } = T;
@@ -140,5 +143,31 @@ export const MUNDOS = {
     const ojo = [-1, 1].map(s => k.esf(.13, "#eaff8a", [s * .3, .2, .62], [1.2, .8, .6], { e: 2.6 })), rey = k.g(k.esf(.8, "#3f8a7c", [0, 0, 0], [1, 1.1, .85], { r: .6 }), Array.from({ length: 7 }, (_, i) => k.caps(.1, .7, "#2c6f5a", [(i - 3) * .19, -.75 - .1 * (3 - Math.abs(i - 3)), .4], [0, 0, (i - 3) * 6])), ojo, u.corona(.66, [0, .95, 0], [0, 0, 0]), k.p(k.g(k.cil(.06, .06, 3, "#e8b84a", [0, 0, 0]), [-.3, 0, .3].map(x => k.cil(.01, .07, .6, "#e8b84a", [x, 1.7 + (x ? -.05 : .1), 0])), k.caja(.66, .08, .08, "#e8b84a", [0, 1.42, 0])), [1.25, -.1, .3], [0, 0, -6])), rg = k.g(rey), rl = k.halo(5, "#57ffd8", [3.1, .9, -1.2], .5); k.pon(rg, rl); const pez = [["#ffb04a", 2.1, .5, 0], ["#ff7a8a", 1.5, -.2, .4], ["#ffe06a", 2.3, .2, .7]].map(([c, y, z, f]) => { const co = k.g(k.trazo("M0 0L-26-18-26 18Z", 4, c, [-.2, 0, 0], [0, 0, 0], { bis: 1, s: .011 })), g = k.g(k.esf(.24, c, [0, 0, 0], [1.4, .8, .5]), k.esf(.045, "#0b2233", [.2, .05, .1]), co); g.y0 = y; g.z0 = z; g.f = f; k.pon(g); return g; });
     k.cam = { p: [-.4, 2.9, 12.6], a: [0, 2.35, 0], fov: 32 }; k.quieta = .5;
     k.anima = t => { olas.forEach((o, i) => { o.position.set((i - 21) * .72 + ((t * 2) % 1) * .72 * 1, Y - .02 + .05 * onda(t, 3, i * .23), .85); }); alga.forEach((a, i) => { a.rotation.z = .16 * onda(t, 2, i * .17); }); bg.position.set(.5 + .3 * onda(t, 1), Y + .5 + .1 * onda(t, 2), -.6); bg.rotation.set(0, -.2, .06 * onda(t, 2, .2)); tg.position.set(-3.4 + .25 * onda(t, 1, .3), Y - .05 + .07 * onda(t, 2, .4), -.6); pata.forEach((p, i) => { p.rotation.x = .4 * onda(t, 3, i * .5); }); const b = rampa(t, .05, .4), v = rampa(t, .8, .99), h = b * (1 - v); zg.position.set(-1.7 + .55 * h + .1 * onda(t, 2), 1.75 - .75 * h + .08 * onda(t, 3), .95); zg.rotation.set(.15, .5, -.15 + .1 * onda(t, 2)); pier.forEach((p, i) => { p.rotation.x = .5 * onda(t, 4, i * .5); }); hu.forEach((x, i) => { const q = (t * 2 + i / 14) % 1; x.position.set((i % 2 ? zg.position.x : 1.6 - (i % 4)) + .15 * Math.sin(q * 12 + i), mezcla(i % 2 ? 1.9 : 0, Y - .15, q), i % 2 ? .9 : .4); pon0(x, (.5 + (i % 3) * .35) * Math.min(1, q * 6, (1 - q) * 6)); }); const a = resorte(t, .36, .52) * (1 - rampa(t, .82, .92)); tapa.rotation.x = -1.5 * a; lu.material.opacity = .85 * a; rg.position.set(3.0, .75 + .3 * rampa(t, .4, .6) * (1 - rampa(t, .85, .97)) + .06 * onda(t, 2), -.9); rg.rotation.set(0, -.35, .05 * onda(t, 1)); ojo.forEach(o => { o.scale.y = .8 * (1 - .9 * arco(t, .2, .24)); }); rl.material.opacity = .45 + .2 * onda(t, 2); pez.forEach(p => { const q = (t + p.f) % 1; p.position.set(-7 + q * 13, p.y0 + .15 * Math.sin(q * 12.566), p.z0); p.children[2].rotation.y = .6 * onda(t, 8, p.f); }); };
+  },
+  /* El casino: sus propios modelos (src/casino3d/), entintados. */
+  casino(k) {
+    const cel = o => (o.traverse(x => {
+      if (!x.isMesh || x.isSprite) return;
+      const de = m => { if (m.isMeshBasicMaterial) return m; const n = k.m("#fff", { t: m.map || undefined, r: m.roughness, b: m.clearcoat || 0, me: m.metalness, lados: m.side === THREE.DoubleSide }); n.color.copy(m.color); if (m.metalness > .6) n.color.set("#f0b23e"); if (x.isInstancedMesh) n.transparent = true; return n; };
+      x.material = Array.isArray(x.material) ? x.material.map(de) : de(x.material);
+    }), o);
+    k.escena.background = new THREE.Color("#2a0a14"); k.luz = { dir: [3, 9, 8], color: "#ffe0b0", f: 3, cupula: .7, cielo: "#ff9a8a", radio: 1.2, amb: .34 }; k.neon = .4; k.dur = 5;
+    const az = k.azar(12), tl = k.malla(new THREE.PlaneGeometry(50, 20), "#fff", { fondo: 1, t: k.tex(2048, 64, (c, w, h) => { const az = k.azar(4), P = ["#8f1026", "#a81a31", "#7c0c20", "#9a1429", "#650818"]; for (let x = 0, i = 0; x < w; i++) { const l = 26 + az() * 34; c.fillStyle = P[i % 5]; c.fillRect(x, 0, l + 1, h); x += l; } }) }, [-4, 5, -5.5]);
+    const rueda = cel(CMod.ruleta()); rueda.scale.setScalar(.54); rueda.position.set(.5, 1.75, 0); rueda.rotation.x = .78;
+    const bola = k.esf(.15, "#fffaf0", [0, 0, 0], 1, { r: .15, b: 1 }); rueda.add(bola);
+    const amigo = cel(CMod.pinguino({ corbatin: 0xd0263c, copa: true })); amigo.scale.setScalar(1.75); amigo.position.set(-3.5, .1, -.4); amigo.rotation.y = .35;
+    const avion = cel(CMod.avion()); avion.scale.setScalar(.62);
+    const naipes = ["As", "Kh", "Qs"].map((_, i) => { const c = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 1.9), k.m("#fff", { t: k.tex(360, 512, x => pintaNaipe(x, [0, 25, 37][i])), e: .5, r: .8, b: 0 })); c.position.set((i - 1) * .62, -.12 * Math.abs(i - 1), i * .03); c.rotation.z = (1 - i) * .24; return c; }), mano = k.g(naipes);
+    const oro = Array.from({ length: 26 }, () => { const m = k.disco(.2, .055, "#ffc93f", [0, 0, 0], [0, 0, 0], { me: .55, r: .3, e: .25 }); m.userData = { x: az() * 13 - 6.5, z: az() * 2.4 - 3, f: az(), v: 1 + Math.floor(az() * 2), g: 1 + Math.floor(az() * 3) }; return m; });
+    const piso = k.caja(44, .3, 9, "#5a1a3a", [-4, -1.05, 0], [0, 0, 0], { r: .5, b: .5 });
+    k.pon(tl, piso, rueda, amigo, avion, mano, oro);
+    k.cam = { p: [0, 3.2, 12], a: [0, 1.75, 0], fov: 27 }; k.quieta = .3;
+    k.anima = t => {
+      rueda.gira.rotation.y = t * CB.TAU; const a = -t * CB.TAU * 3 + 1; bola.position.set(Math.cos(a) * 4.7, .2, Math.sin(a) * 4.7);
+      amigo.anima({ aletas: .35 + .35 * onda(t, 3), mira: [.8, -.2], feliz: true, ladea: .06 * onda(t, 3, .25) }); amigo.position.y = .1 + .1 * Math.abs(onda(t, 1.5));
+      avion.position.set(4.2 + .2 * onda(t, 1), 3.75 + .16 * onda(t, 2), -.8); avion.rotation.set(.1 * onda(t, 1, .2), .35, .14 + .05 * onda(t, 2, .3)); avion.giraHelice(.02, 1);
+      mano.position.set(3.7, .55 + .07 * onda(t, 1, .4), 2.7); mano.scale.setScalar(.8); mano.rotation.set(-.12, -.25, .05 * onda(t, 1));
+      for (const m of oro) { const q = m.userData, y = 1 - (q.f + t * q.v) % 1; m.position.set(q.x, y * 8 - 1.8, q.z - 1); m.rotation.set((q.f + t * q.g) * CB.TAU, q.f * 9, .5); }
+    };
   },
 };

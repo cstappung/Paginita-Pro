@@ -8,40 +8,34 @@
    (casino-motor.js). Retirarse es otra marca igual (`c`). Así que lo que se
    ve va un poco por detrás del reloj (`RETRASO`): cuando el aviso trae un
    choque, casi siempre llega antes de que la curva lo alcance y el avión
-   revienta justo en su punto, en vez de saltar hacia atrás. */
+   revienta justo en su punto, en vez de saltar hacia atrás.
+
+   Lo que pasa (el retiro automático, los sonidos, el choque) lo lleva
+   `cuadro`; dibujarlo es de un pintor: en 3D (casino3d/avion.js) o, en la
+   versión simple, en un lienzo. */
 import { AVION, multAvion, horaAvion, resuelveAvion, pagoDe, formatoPago, numeroEs } from "./casino-motor.js";
 import { formatoMonedas } from "./monedas.js";
-import { MONEDA, pintaMoneda } from "./monedas-vista.js";
+import { MONEDA } from "./monedas-vista.js";
 import { salidaFx, silenciado } from "./sonido.js";
+import { lee, guarda, espera, marcador, htmlApuesta, htmlLado, htmlReglas } from "./casino-comun.js";
 
 const RETRASO = 280;
-const lee = (k, def) => { try { const v = localStorage.getItem(k); return v === null ? def : v; } catch (e) { return def; } };
-const guarda = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (e) {} };
-const espera = ms => new Promise(r => setTimeout(r, ms));
 const baja2 = x => Math.floor(x * 100 + 1e-9) / 100;
 const coma = (x, n = 2) => numeroEs(x, n, n);
 
 export function montarAvion(h, api) {
-  const { uid, suena, formatoMult } = api;
+  const { uid, suena, formatoMult, tres } = api;
   const raiz = document.createElement("div");
   raiz.className = "jg-cs-juego jg-cs-av";
   raiz.innerHTML = `
-    <div class="jg-cs-escena">
-      <canvas aria-label="El avión en vuelo"></canvas>
+    <div class="jg-cs-escena" data-escena>
+      ${tres ? "" : `<canvas aria-label="El avión en vuelo"></canvas>`}
       <div class="jg-cs-hist" data-hist aria-label="Tus últimas rondas"></div>
     </div>
     <div class="jg-cs-panel">
       <div class="jg-cs-fila">
-        <label class="jg-cs-lbl">Apuesta</label>
-        <div class="jg-cs-monto">
-          <button type="button" data-paso="-1" aria-label="Menos">−</button>
-          <span>${MONEDA}<input type="number" inputmode="numeric" min="${AVION.min}" max="${AVION.max}" step="1" data-p></span>
-          <button type="button" data-paso="1" aria-label="Más">+</button>
-        </div>
-        <div class="jg-cs-chips">
-          <button type="button" data-x="min">Mín</button><button type="button" data-x="0.5">½</button>
-          <button type="button" data-x="2">2×</button><button type="button" data-x="max">Máx</button>
-        </div>
+        <label class="jg-cs-lbl">Apuesta <small>(${AVION.min}–${AVION.max})</small></label>
+        ${htmlApuesta()}
       </div>
       <div class="jg-cs-fila">
         <label class="jg-cs-lbl jg-cs-auto"><input type="checkbox" data-auto> Retiro automático en</label>
@@ -50,15 +44,14 @@ export function montarAvion(h, api) {
       <button type="button" class="jg-cs-boton" data-accion></button>
       <p class="jg-cs-msg" data-msg role="status"></p>
     </div>
-    <aside class="jg-cs-caja jg-cs-lado"><h3>Grandes premios</h3><div data-feed></div></aside>
-    <details class="jg-cs-reglas"><summary>Cómo funciona</summary>
+    ${htmlLado}
+    ${htmlReglas(`
       <p>Apuesta entre ${AVION.min} y ${AVION.max} monedas. El avión despega y el multiplicador sube: ×2 a los 6 segundos, ×10 a los 21. Retírate cuando quieras y cobras tu apuesta por el multiplicador de ese momento. Si se estrella antes, la pierdes. En ×${AVION.TOPE} se va del cielo: lo que no se retiró, se pierde.</p>
       <p>A veces se estrella al despegar (3 de cada 100 vuelos). Fuera de eso, la probabilidad de llegar a ×<i>m</i> es 0,97 / <i>m</i>: llegar a ×2 pasa 48,5 veces de cada 100, a ×10 casi 10. Da igual cuándo te retires: en promedio el juego devuelve 97 de cada 100 monedas. No hay sistema que gane a la larga.</p>
-      <p>Nadie decide el choque de antemano, tampoco esta página: mientras vuela, se avisa al servidor varias veces por segundo y cada aviso sortea, con la hora exacta en que llegó, si el avión aguantó hasta ahí.</p>
-    </details>`;
+      <p>Nadie decide el choque de antemano, tampoco esta página: mientras vuela, se avisa al servidor varias veces por segundo y cada aviso sortea, con la hora exacta en que llegó, si el avión aguantó hasta ahí.</p>`)}`;
   h.appendChild(raiz);
   const $ = s => raiz.querySelector(s);
-  const lienzo = $("canvas"), g = lienzo.getContext("2d");
+  const escenaEl = $("[data-escena]"), marca = marcador(escenaEl);
   const inP = $("[data-p]"), inMeta = $("[data-meta]"), chkAuto = $("[data-auto]"), boton = $("[data-accion]"), msg = $("[data-msg]");
   inP.value = String(Math.max(AVION.min, Math.min(AVION.max, Math.round(+lee("jg.casino.avion.p", 50)) || 50)));
   inMeta.value = coma(Math.max(1.01, +lee("jg.casino.avion.meta", 2) || 2)).replace(",", ".");
@@ -122,7 +115,7 @@ export function montarAvion(h, api) {
     activa = ro; ultimo = null;
     evalua(ro);   // el choque al despegar se sabe ya
     avisos(ro);
-    escena.reinicia();
+    reinicia();
     pintaBoton();
   }
   async function retirar() {
@@ -163,7 +156,7 @@ export function montarAvion(h, api) {
   function pintaHist() {
     const e = api.economia();
     if (!e) return;
-    const l = api.mias().filter(r => r.j === "a" && r.estado !== "vuela").slice(0, 16);
+    const l = api.mias().filter(r => r.j === "a" && r.estado !== "vuela" && !(activa && r.k === activa.k)).slice(0, 16);
     const el = $("[data-hist]"), h = l.map(r => r.estado === "cobrada"
       ? `<span class="ok" title="Te retiraste: +${formatoPago(r.pago - r.p)}">${formatoMult(r.mult)}</span>`
       : `<span class="${r.choque >= 2 ? "medio" : "mal"}" title="Se estrelló">${r.choque ? formatoMult(r.choque) : "—"}</span>`).join("");
@@ -212,9 +205,20 @@ export function montarAvion(h, api) {
   }
 
   /* ---------- la escena ---------- */
-  const escena = (() => {
-    let W = 0, H = 0, dpr = 1, escT = 8, escM = 2, sacude = 0, prev = performance.now(), nube = 0;
-    let parts = [], flotan = [], fase = "", hitos = 0, salida = 0, raf = 0;
+  const pintor = tres ? pintor3D() : pintor2D();
+  function pintor3D() {
+    const e = tres.mod.escenaAvion({ reduce: api.reduce });
+    e.raton = tres.mundo.raton; tres.mundo.pon(e, escenaEl);
+    return {
+      reinicia: e.reinicia, hito: e.hito, choque: e.choque, cobro: e.cobro,
+      cuadro(dt, ro, v) { e.pon({ m: v.m, t: v.t, antes: !ro || !!v.antes, falta: ro && v.antes ? Math.max(0, Math.min(1, v.falta / AVION.ESPERA)) : undefined }); },
+      destruir: () => tres.mundo.quita()
+    };
+  }
+  function pintor2D() {
+    const lienzo = $("canvas"), g = lienzo.getContext("2d");
+    let W = 0, H = 0, dpr = 1, escT = 8, escM = 2, sacude = 0, nube = 0;
+    let parts = [], salida = 0, cobro = false, punta = { x: 0, y: 0, ang: 0 };
     const estrellas = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random() * 0.8, r: Math.random() * 1.3 + 0.3, f: Math.random() * 6.28 }));
     const nubes = Array.from({ length: 7 }, (_, i) => ({ x: Math.random(), y: 0.12 + Math.random() * 0.6, s: 0.6 + Math.random() * 0.9, v: 0.3 + Math.random() * 0.7, k: i }));
     function mide() {
@@ -256,9 +260,9 @@ export function montarAvion(h, api) {
     function fondo(dt, m, vuela) {
       const cielo = g.createLinearGradient(0, 0, 0, H);
       const k = Math.min(1, Math.log(m) / Math.log(50));
-      cielo.addColorStop(0, `rgb(${10 + 6 * k},${12 - 4 * k},${44 + 20 * k})`);
-      cielo.addColorStop(0.65, `rgb(${52 + 40 * k},${28 + 6 * k},${96 + 30 * k})`);
-      cielo.addColorStop(1, `rgb(${128 + 60 * k},${44 + 10 * k},${100 - 10 * k})`);
+      cielo.addColorStop(0, `rgb(${26 - 14 * k},${16 - 6 * k},${44 - 6 * k})`);
+      cielo.addColorStop(0.65, `rgb(${104 - 60 * k},${38 - 12 * k},${62 + 6 * k})`);
+      cielo.addColorStop(1, `rgb(${226 - 120 * k},${122 - 70 * k},${74 + 10 * k})`);
       g.fillStyle = cielo; g.fillRect(0, 0, W, H);
       const t = performance.now() / 1000;
       for (const s of estrellas) {
@@ -271,7 +275,7 @@ export function montarAvion(h, api) {
       for (const c of nubes) {
         const x = ((c.x - nube * c.v) % 1.3 + 1.3) % 1.3 - 0.15, y = c.y * H, s = c.s * Math.min(W, 700) / 700;
         g.globalAlpha = 0.07 + 0.06 * c.v;
-        g.fillStyle = "#e9dcff";
+        g.fillStyle = "#ffe9d6";
         for (const [dx, dy, r] of [[0, 0, 26], [24, -10, 22], [48, 0, 24], [22, 8, 22], [-20, 6, 16], [68, 8, 15]]) { g.beginPath(); g.arc(x * W + dx * s, y + dy * s, r * s, 0, 6.29); g.fill(); }
       }
       g.globalAlpha = 1;
@@ -305,104 +309,94 @@ export function montarAvion(h, api) {
       const [x1, y1] = pts[n - 1], [x2, y2] = pts[n];
       return { x: x2, y: y2, ang: Math.atan2(y2 - y1, x2 - x1) };
     }
-    function texto(txt, sub, color, y = 0.36, tam = 1) {
-      const t = Math.min(W / 6.5, 74) * tam;
-      g.textAlign = "center"; g.textBaseline = "middle";
-      g.font = `800 ${t}px system-ui, sans-serif`;
-      g.shadowColor = color; g.shadowBlur = 26; g.fillStyle = color; g.fillText(txt, W / 2 + 16, H * y);
-      g.shadowBlur = 0; g.fillStyle = "#fff"; g.globalAlpha = 0.92; g.fillText(txt, W / 2 + 16, H * y); g.globalAlpha = 1;
-      if (sub) { g.font = `700 ${Math.max(12, t * 0.24)}px system-ui, sans-serif`; g.fillStyle = "#ffffffcc"; g.fillText(sub, W / 2 + 16, H * y + t * 0.62); }
-    }
-    function cuadro() {
-      if (!vivo) return;
-      raf = requestAnimationFrame(cuadro);
-      const ahoraP = performance.now(), dt = Math.min(0.05, (ahoraP - prev) / 1000); prev = ahoraP;
-      const ro = activa || ultimo;
-      const v = ro ? vista(ro) : { m: 1, t: 0, antes: true };
-      const vuela = !!(activa && !v.antes && !v.choco);
-      g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (sacude > 0) { sacude = Math.max(0, sacude - dt * 2.2); g.translate((Math.random() - 0.5) * 14 * sacude, (Math.random() - 0.5) * 14 * sacude); }
-      fondo(dt, v.m, vuela);
-      // la escala se estira con el vuelo, sin saltos
-      const objT = Math.max(8, v.t / 1000 * 1.22), objM = Math.max(2, 1 + (v.m - 1) * 1.3);
-      escT += (objT - escT) * Math.min(1, dt * 4); escM += (objM - escM) * Math.min(1, dt * 4);
-      ejes();
-      let punta = { x: X(0), y: Y(1), ang: 0 };
-      if (ro && (v.t > 0 || v.choco)) punta = curva(v.t / 1000);
-      /* Lo que pasó desde el último cuadro: hitos, choque, cobro. */
-      if (activa) {
-        const fin = activa.fin;
-        if (fase === "" && !v.antes) { fase = "vuelo"; suena("despega"); zumba(true); }
-        if (vuela) {
-          zumba(true, v.m);
-          const h2 = v.m >= 10 ? 3 : v.m >= 5 ? 2 : v.m >= 2 ? 1 : 0;
-          if (h2 > hitos) { hitos = h2; suena("hito", h2); chispas(punta.x, punta.y, 14, ["#ffd36b", "#fff"], 0.5); }
-          // la estela
-          if (Math.random() < 0.8) parts.push({ x: punta.x - Math.cos(punta.ang) * 26, y: punta.y - Math.sin(punta.ang) * 26, vx: -40 - Math.random() * 30, vy: 10 + Math.random() * 20, vida: 0.6, t: 0, r: 2 + Math.random() * 3, c: "#ffd6e0", g: -10, humo: true });
-          /* El retiro automático mira el reloj del servidor, no lo que se ve. */
-          if (activa.meta && !activa.retirando && !fin && multAvion(activa.r.at, api.ahora()) >= activa.meta) retirar();
-          const vale = boton.querySelector("[data-vale]");
-          if (vale) vale.textContent = formatoPago(pagoDe(activa.r.p, baja2(v.m)));
-        }
-        if (fin && fin.tipo === "choque" && v.choco && fase !== "choque") {
-          fase = "choque"; zumba(false); suena("explota"); sacude = 1; pintaBoton();
-          chispas(punta.x, punta.y, 70, ["#ffcf3f", "#ff7b2e", "#ff3d3d", "#ffffff", "#555"], 1.1);
-          const ro2 = activa; setTimeout(() => cierra(ro2), 1700);
-        }
-        if (fin && fin.tipo === "cobro" && fase !== "cobro") {
-          fase = "cobro"; salida = 0;
-          suena("cobra", fin.mult >= 10 ? 5 : fin.mult >= 5 ? 4 : fin.mult >= 2 ? 3 : 1);
-          flotan.push({ x: punta.x, y: punta.y, t: 0, txt: "+" + formatoPago(fin.pago) });
-          chispas(punta.x, punta.y, 36, ["#ffd54a", "#f5b819", "#fff6c2"], 0.8);
-          const ro2 = activa; setTimeout(() => { zumba(false); cierra(ro2); }, 1900);
-        }
-        if (v.antes && !fin) {
+    return {
+      reinicia() { salida = 0; cobro = false; parts = []; },
+      hito() { chispas(punta.x, punta.y, 14, ["#ffd36b", "#fff"], 0.5); },
+      choque() { sacude = 1; chispas(punta.x, punta.y, 70, ["#ffcf3f", "#ff7b2e", "#ff3d3d", "#ffffff", "#555"], 1.1); },
+      cobro() { cobro = true; chispas(punta.x, punta.y, 36, ["#ffd54a", "#f5b819", "#fff6c2"], 0.8); },
+      cuadro(dt, ro, v, vuela) {
+        g.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (sacude > 0) { sacude = Math.max(0, sacude - dt * 2.2); g.translate((Math.random() - 0.5) * 14 * sacude, (Math.random() - 0.5) * 14 * sacude); }
+        fondo(dt, v.m, vuela);
+        // la escala se estira con el vuelo, sin saltos
+        const objT = Math.max(8, v.t / 1000 * 1.22), objM = Math.max(2, 1 + (v.m - 1) * 1.3);
+        escT += (objT - escT) * Math.min(1, dt * 4); escM += (objM - escM) * Math.min(1, dt * 4);
+        ejes();
+        punta = { x: X(0), y: Y(1), ang: 0 };
+        if (ro && (v.t > 0 || v.choco)) punta = curva(v.t / 1000);
+        // la estela
+        if (vuela && Math.random() < 0.8) parts.push({ x: punta.x - Math.cos(punta.ang) * 26, y: punta.y - Math.sin(punta.ang) * 26, vx: -40 - Math.random() * 30, vy: 10 + Math.random() * 20, vida: 0.6, t: 0, r: 2 + Math.random() * 3, c: "#ffd6e0", g: -10, humo: true });
+        if (ro && v.antes && !ro.fin) {
           // la cuenta atrás del despegue
           const k = Math.max(0, Math.min(1, v.falta / AVION.ESPERA));
-          g.fillStyle = "#ffffff22"; g.fillRect(W / 2 - 90 + 16, H * 0.5, 180, 6);
-          g.fillStyle = "#ff3d6e"; g.fillRect(W / 2 - 90 + 16, H * 0.5, 180 * k, 6);
+          g.fillStyle = "#ffffff22"; g.fillRect(W / 2 - 90, H * 0.55, 180, 6);
+          g.fillStyle = "#ffb347"; g.fillRect(W / 2 - 90, H * 0.55, 180 * k, 6);
         }
-      }
-      // el avión
-      const bob = Math.sin(performance.now() / 260) * (vuela ? 2 : 1);
-      if (!(v.choco)) {
-        if (fase === "cobro" && ro && ro.fin && ro.fin.tipo === "cobro") {
-          salida += dt;
-          const a = punta.ang - 0.25 * salida;
-          avion(punta.x + salida * salida * 520 * Math.cos(a), punta.y + bob - salida * salida * 360, a, 1, Math.max(0, 1 - salida * 0.7));
-        } else avion(punta.x + (ro ? 0 : 6), punta.y - 9 + bob, ro && !v.antes ? punta.ang : -0.05, 1);
-      }
-      // partículas
-      parts = parts.filter(p => (p.t += dt) < p.vida);
-      for (const p of parts) {
-        p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt;
-        const k = 1 - p.t / p.vida;
-        g.globalAlpha = p.humo ? k * 0.35 : k;
-        g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, p.r * (p.humo ? 1 + p.t * 3 : k + 0.3), 0, 6.29); g.fill();
-      }
-      g.globalAlpha = 1;
-      // el número grande
-      if (!ro) texto("×1,00", "Haz tu apuesta", "#ff3d6e");
-      else if (v.choco) texto(formatoMult(v.m), "SE ESTRELLÓ", "#ff2d4d");
-      else if (ro.fin && ro.fin.tipo === "cobro" && fase === "cobro") texto(formatoMult(ro.fin.mult), "TE RETIRASTE A TIEMPO", "#33e07a");
-      else if (v.antes && activa) texto("×1,00", "Despega en " + coma(Math.max(0, v.falta) / 1000, 1) + " s", "#ff9f43");
-      else if (!activa && ultimo && ultimo.fin && ultimo.fin.tipo === "cobro") texto(formatoMult(ultimo.fin.mult), "Cobraste " + formatoPago(ultimo.fin.pago), "#33e07a");
-      else texto(formatoMult(v.m), activa && activa.meta ? "retiro automático en " + formatoMult(activa.meta) : "", v.m >= 10 ? "#ff5cf0" : v.m >= 2 ? "#ffcf3f" : "#ff3d6e");
-      // el «+X» que sube
-      flotan = flotan.filter(f => (f.t += dt) < 1.8);
-      for (const f of flotan) {
-        g.globalAlpha = Math.min(1, 2 * (1.8 - f.t)); g.font = "800 26px system-ui, sans-serif"; g.textAlign = "center";
-        g.fillStyle = "#ffd54a"; g.shadowColor = "#000"; g.shadowBlur = 8; const fy = f.y - 30 - f.t * 60; g.fillText(f.txt, f.x - 34, fy); g.shadowBlur = 0; pintaMoneda(g, f.x - 34 + g.measureText(f.txt).width / 2 + 16, fy - 9, 11);
-      }
-      g.globalAlpha = 1;
-      if (activa && !activa.fin && !activa.retirando && v.antes !== (boton.dataset.antes === "1")) { boton.dataset.antes = v.antes ? "1" : "0"; pintaBoton(); }
-    }
-    raf = requestAnimationFrame(cuadro);
-    return {
-      reinicia() { fase = ""; hitos = 0; salida = 0; parts = []; flotan = []; },
-      destruir() { cancelAnimationFrame(raf); if (obs) obs.disconnect(); else window.removeEventListener("resize", mide); }
+        // el avión
+        const bob = Math.sin(performance.now() / 260) * (vuela ? 2 : 1);
+        if (!v.choco) {
+          if (cobro) {
+            salida += dt;
+            const a = punta.ang - 0.25 * salida;
+            avion(punta.x + salida * salida * 520 * Math.cos(a), punta.y + bob - salida * salida * 360, a, 1, Math.max(0, 1 - salida * 0.7));
+          } else avion(punta.x + (ro ? 0 : 6), punta.y - 9 + bob, ro && !v.antes ? punta.ang : -0.05, 1);
+        }
+        // partículas
+        parts = parts.filter(p => (p.t += dt) < p.vida);
+        for (const p of parts) {
+          p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+          const k = 1 - p.t / p.vida;
+          g.globalAlpha = p.humo ? k * 0.35 : k;
+          g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, p.r * (p.humo ? 1 + p.t * 3 : k + 0.3), 0, 6.29); g.fill();
+        }
+        g.globalAlpha = 1;
+      },
+      destruir() { if (obs) obs.disconnect(); else window.removeEventListener("resize", mide); }
     };
-  })();
+  }
+  /* Lo que pasó desde el último cuadro: despegue, hitos, choque, cobro. */
+  let fase = "", hitos = 0, raf = 0, prev = performance.now();
+  function reinicia() { fase = ""; hitos = 0; pintor.reinicia(); }
+  function cuadro() {
+    if (!vivo) return;
+    raf = requestAnimationFrame(cuadro);
+    const ahoraP = performance.now(), dt = Math.min(0.05, (ahoraP - prev) / 1000); prev = ahoraP;
+    const ro = activa || ultimo;
+    const v = ro ? vista(ro) : { m: 1, t: 0, antes: true };
+    const vuela = !!(activa && !v.antes && !v.choco);
+    pintor.cuadro(dt, ro, v, vuela);
+    if (activa) {
+      const fin = activa.fin;
+      if (fase === "" && !v.antes) { fase = "vuelo"; suena("despega"); zumba(true); }
+      if (vuela) {
+        zumba(true, v.m);
+        const h2 = v.m >= 10 ? 3 : v.m >= 5 ? 2 : v.m >= 2 ? 1 : 0;
+        if (h2 > hitos) { hitos = h2; suena("hito", h2); pintor.hito(h2); }
+        /* El retiro automático mira el reloj del servidor, no lo que se ve. */
+        if (activa.meta && !activa.retirando && !fin && multAvion(activa.r.at, api.ahora()) >= activa.meta) retirar();
+        const vale = boton.querySelector("[data-vale]");
+        if (vale) vale.textContent = formatoPago(pagoDe(activa.r.p, baja2(v.m)));
+      }
+      if (fin && fin.tipo === "choque" && v.choco && fase !== "choque") {
+        fase = "choque"; zumba(false); suena("explota"); pintor.choque(); pintaBoton();
+        const ro2 = activa; setTimeout(() => cierra(ro2), 1700);
+      }
+      if (fin && fin.tipo === "cobro" && fase !== "cobro") {
+        fase = "cobro"; pintor.cobro();
+        suena("cobra", fin.mult >= 10 ? 5 : fin.mult >= 5 ? 4 : fin.mult >= 2 ? 3 : 1);
+        api.celebra({ neto: Math.round((fin.pago - activa.r.p) * 100) / 100, mult: fin.mult, escena: escenaEl });
+        const ro2 = activa; setTimeout(() => { zumba(false); cierra(ro2); }, 1900);
+      }
+    }
+    // el número grande
+    if (!ro) marca("×1,00", "Haz tu apuesta", "oro");
+    else if (v.choco) marca(formatoMult(v.m), "Se estrelló", "mal");
+    else if (ro.fin && ro.fin.tipo === "cobro") marca(formatoMult(ro.fin.mult), activa ? "Te retiraste a tiempo" : "Cobraste " + formatoPago(ro.fin.pago), "bien");
+    else if (v.antes && activa) marca("×1,00", "Despega en " + coma(Math.max(0, v.falta) / 1000, 1) + " s", "oro");
+    else marca(formatoMult(v.m), activa && activa.meta ? "Retiro automático en " + formatoMult(activa.meta) : "", v.m >= 10 ? "alto" : v.m >= 2 ? "oro" : "rosa");
+    if (activa && !activa.fin && !activa.retirando && v.antes !== (boton.dataset.antes === "1")) { boton.dataset.antes = v.antes ? "1" : "0"; pintaBoton(); }
+  }
+  raf = requestAnimationFrame(cuadro);
 
   /* ---------- los controles ---------- */
   boton.onclick = () => { if (!activa) apostar(); else retirar(); };
@@ -448,7 +442,7 @@ export function montarAvion(h, api) {
     },
     sonido() { if (silenciado()) zumba(false); else if (activa && !activa.fin && api.ahora() - RETRASO > activa.r.at + AVION.ESPERA) zumba(true); },
     destruir() {
-      vivo = false; zumba(false); escena.destruir();
+      vivo = false; zumba(false); cancelAnimationFrame(raf); pintor.destruir();
       document.removeEventListener("keydown", tecla);
       raiz.remove();
     }
