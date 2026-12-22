@@ -42,6 +42,7 @@ const url = ruta => new URL(ruta + sello, new URL('.', import.meta.url)).href;
 
 let ctx = null, M = null, est = null, corre = null;   // lo que hay puesto
 let estado = 'carga', acc = 0, ult = 0, carga = 0;     // carga | portada | juega | pausa | fin
+const cambia = e => { estado = e; for (const m of lista()) m.cambia?.(e); };
 const oido = sonido.crea({ ajustes, url });            // el audio sobrevive al cambio de nivel
 
 function tamano() {
@@ -55,7 +56,7 @@ function tamano() {
    mitad de una carrera. */
 async function pon(id) {
   const trazado = NIVELES.find(n => n.id === id) || NIVELES[0], turno = ++carga;
-  estado = 'carga'; menus.muestra('carga', { trazado }); menus.carga(0, '');
+  cambia('carga'); menus.muestra('carga', { trazado }); menus.carga(0, '');
   if (M) for (const m of lista()) if (m !== oido) m.suelta?.();
   const escena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(74, 1, .045, 900); cam.rotation.order = 'YXZ'; escena.add(cam);
   M = null; ctx = null; est = null;
@@ -84,14 +85,21 @@ function reinicia() {
   est = motor.crea(ctx.trazado, est ? est.op : {}); acc = 0; corre.reinicia();
   for (const m of lista()) m.reinicia?.(est);
 }
-function portada() { estado = 'portada'; M.control.deja?.(); M.marcador.ve?.(false); menus.muestra('portada', { niveles: NIVELES, nivel: ctx.nivel, ajustes, calidad }); }
-function juega() { estado = 'juega'; menus.esconde(); M.marcador.ve?.(true); oido.despierta?.(); M.control.toma?.(); corre.pausa(false); acc = 0; }
+function portada() { cambia('portada'); completa(false); M.control.deja?.(); M.marcador.ve?.(false); menus.muestra('portada', { niveles: NIVELES, nivel: ctx.nivel, ajustes, calidad }); }
+function juega() { cambia('juega'); completa(true); menus.esconde(); M.marcador.ve?.(true); oido.despierta?.(); M.control.toma?.(); corre.pausa(false); acc = 0; }
 
+/* En el celular se juega a pantalla completa y, si el teléfono deja, apaisado.
+   Tiene que salir de un toque: por eso va aquí y no al cargar. */
+function completa(si) {
+  if (!TACTIL || !window.Club) return;
+  Club.pleno(si); const o = screen.orientation;
+  try { if (si) setTimeout(() => o?.lock?.('landscape')?.catch?.(() => {}), 300); else o?.unlock?.(); } catch (_) {}
+}
 /* Todo lo que piden el menú, el control y el marcador. */
 function accion(que, v) {
   if (que === 'juega') { if (v && v !== ctx?.nivel) return pon(v).then(() => { reinicia(); juega(); }); reinicia(); juega(); }
   else if (que === 'sigue') { if (estado === 'pausa') juega(); }
-  else if (que === 'pausa') { if (estado !== 'juega') return; estado = 'pausa'; corre.pausa(true); M.control.deja?.(); menus.muestra('pausa', { ajustes, calidad }); }
+  else if (que === 'pausa') { if (estado !== 'juega') return; cambia('pausa'); corre.pausa(true); M.control.deja?.(); menus.muestra('pausa', { ajustes, calidad }); }
   else if (que === 'reinicia') { if (estado === 'carga') return; reinicia(); juega(); }
   else if (que === 'portada') { reinicia(); portada(); }
   else if (que === 'nivel') return pon(v);
@@ -109,7 +117,7 @@ function pasos(dt) {
     for (const ev of est.ev) { for (const m of lista()) m.evento?.(ev, est); if (ev[0] === 'fin') termina(); }
   }
 }
-function termina() { estado = 'fin'; const r = corre.fin(est); M.control.deja?.(); menus.muestra('fin', { resultado: r, trazado: ctx.trazado, muertes: est.muertes, ms: motor.tiempo(est) }); }
+function termina() { cambia('fin'); const r = corre.fin(est); M.control.deja?.(); menus.muestra('fin', { resultado: r, trazado: ctx.trazado, muertes: est.muertes, ms: motor.tiempo(est) }); }
 function cuadroDe(dt, a) {
   render.info.reset();
   for (const m of lista()) m.cuadro?.(est, dt, a);

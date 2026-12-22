@@ -59,7 +59,7 @@
     if (est.congela > 0) { est.congela--; dt *= FRENO; }
     mov.mueve(est, e, dt);
     comb.combate(est, e, dt);
-    if (est.y < est.trazado.fondo) est.herida = 'caida';
+    if (est.y < fondo(est)) est.herida = 'caida';
     if (est.herida) {
       const c = est.herida; est.herida = '';
       if (!est.op.inmune || c === 'caida') { est.muerto = MUERTE; est.muertes++; est.ev.push(['muere', c]); return est; }
@@ -68,11 +68,19 @@
     return est;
   }
 
+  /* Altura mortal: la del último punto, si trae la suya. */
+  const fondo = est => { const p = est.trazado.puntos[est.punto]; return p && p.fondo !== undefined ? p.fondo : est.trazado.fondo; };
+  /* Un punto vale al pisar dentro de su `zona` o, si no trae, de su círculo. */
+  function pisa(est, p) {
+    const q = p.zona;
+    if (q) return est.x > q.x0 && est.x < q.x1 && est.z > q.z0 && est.z < q.z1 && est.y > q.y0 - 0.1 && est.y < q.y1;
+    const x = est.x - p.x, z = est.z - p.z, y = est.y - p.y;
+    return x * x + z * z < p.r * p.r && y > -1 && y < 2;
+  }
   function puntos(est) {
     const T = est.trazado;
     if (est.suelo) for (let i = T.puntos.length - 1; i > est.punto; i--) {
-      const p = T.puntos[i], x = est.x - p.x, z = est.z - p.z, y = est.y - p.y;
-      if (x * x + z * z < p.r * p.r && y > -1 && y < 2) {
+      if (pisa(est, T.puntos[i])) {
         est.punto = i;
         comb.guarda(est);
         est.ev.push(['punto', i]);
@@ -98,9 +106,14 @@
     (T.cajas || []).forEach((c, i) => { for (let k = 0; k < 3; k++) if (!(c[k] < c[k + 3])) mal.push('caja ' + i + ': esquinas al revés'); });
     if (!T.cajas || !T.cajas.length) mal.push('sin cajas');
     num(T.inicio, ['x', 'y', 'z', 'giro'], 'inicio');
-    (T.puntos || (mal.push('puntos'), [])).forEach((p, i) => num(p, ['x', 'y', 'z', 'r', 'giro'], 'punto ' + i));
+    (T.puntos || (mal.push('puntos'), [])).forEach((p, i) => {
+      num(p, p.zona ? ['x', 'y', 'z', 'giro'] : ['x', 'y', 'z', 'r', 'giro'], 'punto ' + i);
+      if (p.zona) { num(p.zona, ['x0', 'y0', 'z0', 'x1', 'y1', 'z1'], 'punto ' + i + ' zona'); for (const k of 'xyz') if (!(p.zona[k + 0] < p.zona[k + 1])) mal.push('punto ' + i + ': zona al revés'); }
+      if (p.fondo !== undefined && !(p.fondo < p.y)) mal.push('punto ' + i + ': fondo sobre el piso');
+    });
     (T.malos || (mal.push('malos'), [])).forEach((m, i) => { num(m, ['x', 'y', 'z', 'giro'], 'malo ' + i); if (!m.tipo) mal.push('malo ' + i + ': tipo'); });
     num(T.meta, ['x0', 'y0', 'z0', 'x1', 'y1', 'z1'], 'meta');
+    if (T.meta) for (const k of 'xyz') if (!(T.meta[k + 0] < T.meta[k + 1])) mal.push('meta al revés');
     const md = T.medallas; if (!Array.isArray(md) || md.length !== 3 || !(md[0] < md[1] && md[1] < md[2])) mal.push('medallas: [oro, plata, bronce] en segundos, de menor a mayor');
     return mal;
   }

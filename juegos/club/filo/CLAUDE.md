@@ -50,7 +50,7 @@ Open `http://localhost:8123/juegos/club/filo/index.html?nivel=<id>&c=baja|media|
   `[name, …data]`: `salto, saltoMuro, muro, cae(v), desliza, impulso, lento,
   tajo(n), corta(i,n), devuelve(x,y,z), dispara(i), chispa(x,y,z), avisa(i,tipo),
   bloquea(i,x,y,z), salta(i), cargado, poder(name), muere(cause), revive,
-  punto(i), fin(t)`. Add freely, never rename.
+  punto(i), fin(t), trepa(height), ventila`. Add freely, never rename.
 - `est` from Base: `x,y,z`, `xa,ya,za` (position one step ago, to interpolate),
   `giro, alza, reloj` (steps), `t` (s), `partio, fin, punto` (−1 = start),
   `muertes, muerto` (steps left), `trazado, cajas, op`.
@@ -70,17 +70,22 @@ Open `http://localhost:8123/juegos/club/filo/index.html?nivel=<id>&c=baja|media|
 ## Level (`J/niveles/<id>.trazado.js`, CommonJS, line in `indice.js`)
 
 `{id, nombre, cajas:[[x0,y0,z0,x1,y1,z1,{muro,papel}?]], malos:[{tipo,x,y,z,
-giro}], inicio:{x,y,z,giro}, puntos:[{x,y,z,r,giro}], meta:{x0..z1, limpia?},
+giro}], inicio:{x,y,z,giro}, puntos:[{x,y,z,r,giro,zona?,fondo?}], meta:{x0..z1, limpia?},
 fondo, medallas:[oro,plata,bronce]}`. `papel`: `pantalla | fachada | ducto |
 piso`. `meta.limpia` asks for every enemy down. `oculto: true` = not offered in
 the menu (`prueba`). Seconds in `medallas`. Checkpoints only advance and need
-feet on the ground. **Ciudad dresses it without moving a box.**
+feet on the ground, inside `zona` (`{x0..z1}`) or, without it, within `r`; a
+checkpoint's `fondo` replaces the level's deadly height while it is the last
+one. A box may carry `sube: v` (fan that throws you up). **Ciudad dresses it without moving a box.**
 
 ## Screen (`S/main.js` calls everyone)
 
 - Each module: `crea(ctx)` → any of `listo` (promise), `reinicia(est)`,
   `evento(ev, est)`, `cuadro(est, dt, a)`, `calidad(c)`, `ajusta(ajustes)`,
-  `calienta(si)`, `suelta()` (dispose). They **only read** `est`.
+  `cambia(estado)`, `calienta(si)`, `suelta()` (dispose). They **only read** `est`.
+- States: `carga | portada | juega | pausa | fin`. `cuadro` is called in all of
+  them (the city keeps raining behind the menu); the engine only steps in
+  `juega`. `cambia(estado)` says when it changes (sound: hush the wind).
 - `a` (0–1) is the fraction between the last two steps: draw the position as
   `xa + (x − xa)·a`. `dt` is screen time in seconds; for things of the world
   multiply by the slow motion yourself (`est.lento`, `est.congela`).
