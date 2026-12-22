@@ -273,9 +273,28 @@ const REPERTORIO = {
   capta:    (a, t, v = 1) => { const k = Math.min(v || 1, 5);
                                if (k >= 5) [0, 4, 7, 12].forEach((d, i) => campana(a, t + i * 0.06, H(84 + d), 0.05, 0.6));
                                else campana(a, t, H(79 + k * 3), 0.05 + k * 0.01, 0.7); },
-  estalla:  (a, t, k = 0) => { const n = Math.min(k || 0, 24);
-                               N(a, t, 0.18, { vol: 0.1, tono: 1.4 + n * 0.05, tono1: 0.4 });
-                               P(a, t, H(60 + n), 0.09, { f1: H(72 + n), onda: "p25", vol: 0.07 }); },
+  /* Debajo del chip va un bombo que se hunde: es lo que da peso, y crece
+     con la cadena. Encima, el aire de la explosión. */
+  estalla:  (a, t, k = 0) => { const n = Math.min(k || 0, 24), c = Math.min(1, n / 13);
+                               seno(a, t, 150 + c * 40, 34, 0.32 + c * 0.22, 0.2 + c * 0.14);
+                               soplo(a, t, 0.2 + c * 0.18, 0.1 + c * 0.07, { f: 2600 + n * 120, f1: 220, q: 0.7, tipo: "lowpass" });
+                               N(a, t, 0.14, { vol: 0.05, tono: 1.4 + n * 0.05, tono1: 0.4 });
+                               P(a, t, H(60 + n), 0.09, { f1: H(72 + n), onda: "p25", vol: 0.06 }); },
+  /* La celda que se carga antes de estallar: aire hacia dentro. */
+  crCarga:  (a, t) => { soplo(a, t, 0.36, 0.08, { f: 300, f1: 3200, q: 1.6, ataque: 0.26 }); seno(a, t, 90, 330, 0.34, 0.07, "triangle"); },
+  /* Los orbes del rival se hacen añicos; cuantos más, más brillo. */
+  crRompe:  (a, t, k = 1) => { const n = Math.min(4, k);
+                               for (let i = 0; i < n; i++) seno(a, t + i * 0.022, 2300 + Math.random() * 2400, 0, 0.09, 0.022, "triangle");
+                               soplo(a, t, 0.07, 0.05, { f: 5200, f1: 3000, q: 1.2 }); },
+  /* El remate: 0,62 s de aspiración, un silencio corto y la explosión más
+     grande del juego, con un acorde que se queda flotando. */
+  crNova:   (a, t) => { soplo(a, t, 0.6, 0.14, { f: 200, f1: 5200, q: 1.1, ataque: 0.5 }); seno(a, t, 60, 520, 0.6, 0.1, "triangle");
+                        const b = t + 0.63;
+                        seno(a, b, 170, 26, 1.5, 0.5); seno(a, b, 80, 30, 0.9, 0.28, "triangle");
+                        soplo(a, b, 1.5, 0.26, { f: 5200, f1: 120, q: 0.6, tipo: "lowpass" }); soplo(a, b, 0.12, 0.16, { f: 3600, q: 0.8 });
+                        [60, 67, 72, 76, 79, 84].forEach((n, i) => campana(a, b + 0.12 + i * 0.07, H(n), 0.045, 1.9)); },
+  crFuego:  (a, t, k = 0) => { soplo(a, t, 0.32, 0.09, { f: 2800, f1: 500, q: 0.7, tipo: "lowpass" }); seno(a, t, 120, 45, 0.25, 0.12);
+                               campana(a, t + 0.03, H([84, 88, 91, 96, 91, 96, 100][k % 7]), 0.035, 0.8); },
   /* Flip 7: dos golpes en la mesa para pedir, el segundo algo más grave
      y más flojo, como los da una mano de verdad. */
   madera:   (a, t) => { if (muestra(a, "toc", t, { i: 0, vol: 0.95, vel: 1.02 + Math.random() * 0.04 })) {
