@@ -417,6 +417,8 @@ function sync(p, b) {
     if (b.snap.cf && typeof b.snap.cf === 'object') p.cf = { v: String(b.snap.cf.v || '').slice(0, 20), s: String(b.snap.cf.s || '').replace(/[^0-9a-z.]/g, '.').slice(0, 3000) };
     if (b.snap.asp && typeof b.snap.asp === 'object') p.asp = cleanAsp(b.snap.asp);
   }
+  const peaje = p.mar ? undefined : cobraPeaje(p, w, b.peaje);
+  entregaPeaje(p);
   if (b.ack) p.inbox = p.inbox.filter(i => i.id > b.ack);
   if (b.pase && typeof b.pase === 'object') paseStats(p, b.pase);
   if (b.snap && b.snap.rk) checkRk(p, b.snap.rk);
@@ -441,9 +443,9 @@ function sync(p, b) {
   });
   ensureTerr(w);
   // la diplomacia solo viaja cuando cambió su versión (S6: el sync no crece)
-  const cz = calzadas(w), autopistas = !p.mar && +b.apv !== cz.v ? { v: cz.v, t: cz.t, d: cz.d || {} } : undefined; // L5
+  const cz = calzadas(w), autopistas = !p.mar && +b.apv !== cz.v ? { v: cz.v, t: cz.t, d: cz.d || {}, p: cz.p || {} } : undefined; // L5
   const diplo = vEra(p) >= DP.era ? (diploDe(p).v === +b.dv ? undefined : diploInfo(p)) : undefined;
-  return { now: t, ver: w.ver, players, prices: market().p, inbox: p.inbox, pase: b.pase ? paseInfo(p) : undefined, incoming: incomingFor(p), saqueo: saqueoInfo(p), diplo, caravanas: p.caravanas && p.caravanas.length ? caravanasInfo(p) : undefined, titulo: tituloDe(p) || undefined, guild: guildSummary(p), tv: w.tv, autopistas, cv: (ciudDe(w), w.cv || 0), ciud: !p.mar && +b.cv !== (w.cv || 0) ? ciudInfo(w) : undefined, dv2: w.dv2 || 0, diario: !p.mar && +b.dv2 !== (w.dv2 || 0) ? w.diario || [] : undefined, asv: w.asv || 0, asedios: !p.mar && +b.asv !== (w.asv || 0) ? asediosDe(w) : undefined, terr: +b.tv === w.tv || p.mar ? undefined : w.terr,
+  return { now: t, ver: w.ver, peaje, players, prices: market().p, inbox: p.inbox, pase: b.pase ? paseInfo(p) : undefined, incoming: incomingFor(p), saqueo: saqueoInfo(p), diplo, caravanas: p.caravanas && p.caravanas.length ? caravanasInfo(p) : undefined, titulo: tituloDe(p) || undefined, guild: guildSummary(p), tv: w.tv, autopistas, cv: (ciudDe(w), w.cv || 0), ciud: !p.mar && +b.cv !== (w.cv || 0) ? ciudInfo(w) : undefined, dv2: w.dv2 || 0, diario: !p.mar && +b.dv2 !== (w.dv2 || 0) ? w.diario || [] : undefined, asv: w.asv || 0, asedios: !p.mar && +b.asv !== (w.asv || 0) ? asediosDe(w) : undefined, terr: +b.tv === w.tv || p.mar ? undefined : w.terr,
     wchat: w.chat.filter(m => m.at > wsince).slice(-30) };
 }
 // Plaza del mundo: un chat corto entre los 16 reinos del mundo (también se ve como globo sobre cada reino).
@@ -530,10 +532,54 @@ function autopista(p, b) {
       doc.d[k] = tipo; decos++;
     }
   }
+  // pk-98: la tarifa del peaje de tu Calzada
+  let peaje = false;
+  if (b.peaje !== undefined) {
+    const n = Math.floor(+b.peaje);
+    if (!D.PEAJE.tarifas[n]) throw new GameError('Esa tarifa no existe.');
+    doc.p = doc.p || {};
+    if ((doc.p[p.slot] || 0) !== n) { if (n) doc.p[p.slot] = n; else delete doc.p[p.slot]; peaje = true; }
+  }
   if (malas) suspect(p, 'autopista', { malas, aceptadas: aceptadas.length });
-  if (aceptadas.length || quitadas.length || decos) { doc.v++; store.touch('autopistas'); }
+  if (aceptadas.length || quitadas.length || decos || peaje) { doc.v++; store.touch('autopistas'); }
   store.touch('players');
-  return { ok: true, aceptadas, quitadas, topadas, decos, hoy: p.apDia.n, tope, autopistas: { v: doc.v, t: doc.t, d: doc.d || {} } };
+  return { ok: true, aceptadas, quitadas, topadas, decos, hoy: p.apDia.n, tope, autopistas: { v: doc.v, t: doc.t, d: doc.d || {}, p: doc.p || {} } };
+}
+// pk-98: el peaje de la Calzada Real. El cliente manda cuántas casillas de cada reino pisaron sus carromatos
+// ({ n, t: { reino: casillas } }); el servidor pone la tarifa (doc.p), los topes del día de quien paga y de quien cobra,
+// y descuenta. n es el número del lote: repetido (se perdió la respuesta), se contesta lo mismo sin cobrar de nuevo.
+// Lo cobrado se junta en o.pj y llega al buzón cada D.PEAJE.junta segundos (entregaPeaje), no con cada carromato.
+function cobraPeaje(p, w, b) {
+  if (!b || typeof b !== 'object' || !(+b.n > 0) || !b.t || typeof b.t !== 'object') return undefined;
+  if (p.pjUlt && p.pjUlt.n === +b.n) return p.pjUlt;
+  const doc = calzadas(w), P = D.PEAJE, day = today(p), sc = scale(vEra(p));
+  let total = 0, casillas = P.casillas;
+  for (const ks of Object.keys(b.t).slice(0, SLOTS)) {
+    const slot = Math.floor(+ks), o = w.slots[slot] && slot !== p.slot ? player(w.slots[slot]) : null, nivel = (doc.p || {})[slot] || 0;
+    const n = Math.min(casillas, Math.max(0, Math.floor(+b.t[ks]) || 0));
+    if (!o || !nivel || !n) continue;
+    casillas -= n;
+    const od = today(o);
+    // las fracciones se guardan: con tarifas bajas, un lote de 15 s vale menos de una moneda y nunca se cobraría
+    const debe = D.peajeOro(nivel, n, vEra(p)) + ((p.pjR || {})[slot] || 0);
+    p.pjR = p.pjR || {}; p.pjR[slot] = debe % 1;
+    const oro = Math.floor(Math.min(debe, P.dia * sc - (day.pjPaga || 0), P.dia * scale(vEra(o)) - (od.pjCobra || 0), stockOf(p, 'gold')));
+    if (!(oro > 0)) continue;
+    day.pjPaga = (day.pjPaga || 0) + oro; od.pjCobra = (od.pjCobra || 0) + oro;
+    spend(p, 'gold', oro);
+    total += oro;
+    o.pj = o.pj || { t: now(), de: {} };
+    o.pj.de[p.id] = { name: p.name, oro: ((o.pj.de[p.id] || {}).oro || 0) + oro };
+  }
+  p.pjUlt = { n: +b.n, oro: total };
+  store.touch('players');
+  return p.pjUlt;
+}
+function entregaPeaje(p) {
+  if (!p.pj || now() - p.pj.t < D.PEAJE.junta * 1000) return;
+  const l = Object.values(p.pj.de).sort((a, b) => b.oro - a.oro), oro = l.reduce((s, x) => s + x.oro, 0);
+  delete p.pj;
+  if (oro > 0) push(p, { type: 'peaje', res: { gold: oro }, text: 'Tu Calzada Real cobró ' + oro + ' de oro en peajes: ' + l.slice(0, 3).map(x => x.name + ' ' + x.oro).join(', ') + (l.length > 3 ? ' y otros' : '') + '.' });
 }
 
 // ---------- Mercado global ----------

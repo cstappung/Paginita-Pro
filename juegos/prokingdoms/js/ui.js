@@ -1218,7 +1218,7 @@
     if (PK.Oceano && b.type === 'cartografo') act.append(el('div', { class: 'row' }, UI.btn('Carta náutica', () => PK.Oceano.abrir('carta'), { cls: 'gold' })));
     if (PK.Oceano && b.type === 'cofradia') act.append(el('div', { class: 'row' }, UI.btn('Rutas mercantes', () => PK.Oceano.abrir('rutas'), { cls: 'gold' })));
     if (b.type === 'tavern' && PK.Heroes) act.append(el('div', { class: 'row' }, UI.btn('Candidatos del día', () => PK.Heroes.open('taberna'), { cls: 'gold' }), el('span', { class: 'small muted' }, 'Héroes: ' + PK.Heroes.lista().length + '/' + PK.Heroes.max())));
-    if (PK.Heroes && b.done) { const gh = PK.Heroes.gobernanteDe(b); if (gh) act.append(el('p', { class: 'small' }, '★ Lo gobierna ', el('b', { translate: 'no' }, gh.nombre), ': ' + PK.Heroes.CLASES[gh.clase].pasTxt.split(': ').pop() + (gh.estado === 'libre' ? '.' : ' (ahora no: ' + (gh.estado === 'herido' ? 'herido' : 'de expedición') + ').'))); }
+    if (PK.Heroes && b.done) { const gh = PK.Heroes.gobernanteDe(b); if (gh) act.append(el('p', { class: 'small' }, '★ Lo gobierna ', el('b', { translate: 'no' }, gh.nombre), ': ' + PK.Heroes.gobierno(gh.clase).pasTxt.split(': ').pop() + (gh.estado === 'libre' ? '.' : ' (ahora no: ' + (gh.estado === 'herido' ? 'herido' : 'de expedición') + ').'))); }
     // bonos por cercanía (V5): qué vecino le suma
     if (b.done && b.owner === 'p' && G().cercaDe) for (const c of G().cercaDe(b)) act.append(el('p', { class: 'small cerca-ok' }, '✚ Junto a ' + c.o.def.name + ': ' + c.c.txt + '.'));
     if (G().esBase(b) && UI.basePanel) act.append(UI.basePanel(b)); // pk-42: quién trabaja aquí y su radio (ui/aldeanos.js)
@@ -1564,8 +1564,8 @@
       const d = PK.Calzada.dueño(W.idx(h.x, h.y));
       if (d) {
         const dk = PK.Calzada.decoDef(PK.Calzada.decoEn(W.idx(h.x, h.y))); // pk-78
-        hoverKey = 'cz' + d.name + (dk ? dk.id : ''); tip.textContent = '';
-        tip.append(dk ? dk.name + ' · ' : '', d.tuya ? 'Calzada Real de tu reino' : 'Calzada Real de ', d.tuya ? '' : el('span', { translate: 'no' }, d.name));
+        hoverKey = 'cz' + d.name + (d.peaje || '') + (dk ? dk.id : ''); tip.textContent = '';
+        tip.append(dk ? dk.name + ' · ' : '', d.tuya ? 'Calzada Real de tu reino' : 'Calzada Real de ', d.tuya ? '' : el('span', { translate: 'no' }, d.name), d.peaje ? ' · peaje ' + d.peaje : '');
         tip.style.display = 'block'; tip.style.left = Math.min(window.innerWidth - tip.offsetWidth - 8, x + 16) + 'px'; tip.style.top = y + 18 + 'px';
         return;
       }

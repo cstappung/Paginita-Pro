@@ -897,6 +897,10 @@ ul.info li { margin: 2px 0; }
 .consejero.off { opacity: 0.55; }
 .consejero .cj-h { display: flex; align-items: center; gap: 8px; }
 .consejero .cj-h .chk { margin-left: auto; }
+.cj-mezcla { margin: 4px 0; }
+.peaje .chk { display: flex; align-items: flex-start; gap: 6px; margin: 4px 0; }
+.cj-tropa { display: grid; grid-template-columns: minmax(96px, 150px) auto 44px auto 1fr; align-items: center; gap: 6px; margin: 3px 0; }
+.cj-pct { text-align: center; }
 .consejero .cj-log { margin: 4px 0 0; }
 .plan-row { margin-bottom: 4px; }
 /* Asesor «¿Qué me frena?» (js/asesor.js) */

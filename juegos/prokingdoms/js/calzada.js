@@ -67,13 +67,79 @@
     }
   };
   Cz.version = 0;
-  Cz.desdeSync = function (r) { if (r && r.autopistas) { Cz.version = r.autopistas.v; Cz.aplicar(r.autopistas.t, r.autopistas.d || {}); } };
+  Cz.desdeSync = function (r) { if (r && r.autopistas) { Cz.version = r.autopistas.v; Cz.aplicar(r.autopistas.t, r.autopistas.d || {}); ponerPeajes(r.autopistas.p); } };
+
+  // ---------- Peaje (pk-98) ----------
+  // Cada reino elige su tarifa (D.PEAJE) y el servidor cobra: aquí solo se cuentan las casillas ajenas con peaje que
+  // pisan tus carromatos (Cz.paso) y se mandan por lotes en el sync. El lote lleva número: si la respuesta se pierde,
+  // se repite el mismo y el servidor no lo cobra dos veces. Con «evitar peajes» esas casillas rinden como el pasto.
+  let peajes = null, lote = null, cuenta = {}; // peajes: casilla de reino → nivel; null: un servidor que no los conoce
+  function ponerPeajes(p) {
+    const antes = JSON.stringify(peajes);
+    peajes = p && typeof p === 'object' ? Object.assign({}, p) : null;
+    if (JSON.stringify(peajes) !== antes) W.apVer = (W.apVer || 0) + 1; // los caminos guardados se rehacen
+  }
+  Cz.hayPeajes = () => online() && !!peajes;
+  Cz.peajeDe = slot => (online() && peajes && peajes[slot]) || 0;
+  Cz.peajeMio = () => Cz.peajeDe(D.MY_SLOT);
+  // nivel de peaje de una casilla para ti (0: libre, tuya o sin Calzada)
+  Cz.peajeEn = k => { const o = W.autopista[k]; return o && o !== yo() ? Cz.peajeDe(o - 1) : 0; };
+  Cz.evita = () => !!(S() && S().calzada && S().calzada.sinPeaje);
+  Cz.setEvita = function (v) { S().calzada.sinPeaje = !!v; W.apVer = (W.apVer || 0) + 1; };
+  Cz.esquiva = k => peajes !== null && Cz.evita() && Cz.peajeEn(k) > 0;
+  Cz.paso = function (u) {
+    const k = W.idx(Math.floor(u.x), Math.floor(u.y));
+    if (k === u.pjk) return;
+    u.pjk = k;
+    if (peajes === null || Cz.evita() || !Cz.peajeEn(k)) return;
+    const s = W.autopista[k] - 1;
+    cuenta[s] = (cuenta[s] || 0) + 1;
+  };
+  Cz.peajeLote = function () {
+    if (!lote && Object.keys(cuenta).length) { lote = { n: Date.now(), t: cuenta }; cuenta = {}; }
+    return lote || undefined;
+  };
+  const hoyPeaje = () => { const c = S().calzada; if (!c.pj || c.pj.d !== dia()) c.pj = { d: dia(), oro: 0, av: 0 }; return c.pj; };
+  Cz.pagadoHoy = () => hoyPeaje().oro;
+  Cz.peajePagado = function (r) {
+    if (!lote) return;
+    if (!r) { lote = null; return; } // un servidor que no cobra
+    if (r.n !== lote.n) return;
+    lote = null;
+    const oro = Math.min(Math.floor(r.oro) || 0, Math.floor(S().res.gold || 0)), h = hoyPeaje();
+    if (oro <= 0) return;
+    S().res.gold -= oro;
+    h.oro += oro;
+    if (!h.av) { h.av = 1; toast('Tus carromatos pagan peaje por usar la Calzada Real de otro reino. Puedes evitarlo en Logística.', 'info', { label: 'Ver', fn: () => PK.UI.openLogistics() }); }
+  };
+  Cz.ponerPeaje = async function (nivel) {
+    try {
+      const r = await PK.Net.autopista([], [], { peaje: nivel });
+      if (!r.autopistas || !r.autopistas.p) { toast('El servidor todavía no cobra peajes (falta actualizarlo).', 'warn'); return false; }
+      Cz.desdeSync(r);
+      toast(nivel ? 'Tu Calzada Real cobra peaje ' + D.PEAJE.tarifas[nivel].name.toLowerCase() + ' a los carromatos de otros reinos.' : 'Tu Calzada Real es gratis para todos.', 'good');
+      return true;
+    } catch (e) { toast((e && e.message) || 'No se pudo hablar con el servidor.', 'warn'); return false; }
+  };
+  // La sección de Logística (ui/reino.js)
+  Cz.peajeEl = function () {
+    const el = U.el, UI = PK.UI, box = el('div', { class: 'peaje' }), era = S().era;
+    box.append(el('h3', null, 'Peaje de la Calzada Real'));
+    if (!Cz.hayPeajes()) { box.append(el('p', { class: 'small muted' }, online() ? 'El servidor todavía no cobra peajes.' : 'Requiere conexión: el peaje se cobra entre jugadores.')); return box; }
+    const mio = Cz.peajeMio();
+    box.append(el('p', { class: 'small' }, 'Elige cuánto pagan los carromatos de otros jugadores por usar tu Calzada. El oro te llega junto, cada tanto. Las carretas y los aldeanos nunca pagan.'),
+      el('div', { class: 'row wrap' }, D.PEAJE.tarifas.map((t, i) => UI.btn(t.name, () => { Cz.ponerPeaje(i).then(() => UI.rerender()); }, { small: true, cls: i === mio ? 'gold' : '', title: i ? 'Un carromato de tu era paga aprox. ' + U.fmt(Math.max(1, Math.round(D.peajeOro(i, 40, era)))) + ' de oro por 40 casillas' : 'Nadie paga' }))),
+      el('p', { class: 'small muted' }, mio ? 'Un carromato de tu misma era paga aprox. ' + U.fmt(Math.max(1, Math.round(D.peajeOro(mio, 40, era)))) + ' de oro por cada 40 casillas tuyas.' : 'Ahora tu Calzada es gratis para todos.'),
+      el('label', { class: 'chk small' }, el('input', { type: 'checkbox', checked: Cz.evita(), onchange: e => { Cz.setEvita(e.target.checked); UI.rerender(); } }), ' Mis carromatos no pagan peaje: por una Calzada ajena que cobra van lentos, como por el pasto'),
+      el('p', { class: 'small muted' }, 'Hoy pagaste ' + U.fmt(Cz.pagadoHoy()) + ' de oro en peajes (como mucho ' + U.fmt(Math.round(D.PEAJE.dia * PK.Social.escala(era))) + ' por día).'));
+    return box;
+  };
   const local = () => { const t = {}; for (const k of S().calzada.t) t[k] = yo(); return t; };
 
   Cz.init = function (st) {
     st.calzada = Object.assign({ t: [], dia: { d: 0, n: 0 }, d: {} }, st.calzada);
     st.calzada.d = st.calzada.d || {};
-    mapa = {}; decos = {}; tapados.clear(); Cz.version = 0;
+    mapa = {}; decos = {}; tapados.clear(); Cz.version = 0; peajes = null; lote = null; cuenta = {};
     if (G().enMar && G().enMar()) return;
     if (!online()) Cz.aplicar(local(), st.calzada.d);
   };
@@ -157,7 +223,7 @@
     try {
       const r = await PK.Net.autopista(ks, [], { venc: Array.from(Cz.vencidos()), mov: Array.from(Cz.movidos()) });
       S().calzada.dia.n = r.hoy || S().calzada.dia.n + r.aceptadas.length;
-      Cz.version = r.autopistas.v; Cz.aplicar(r.autopistas.t, r.autopistas.d);
+      Cz.desdeSync(r);
       const fuera = ks.length - r.aceptadas.length;
       if (fuera > 0) { G().give(Cz.costo(fuera)); toast(fuera + (fuera === 1 ? ' casilla no se pudo' : ' casillas no se pudieron') + ' hacer (tope del día o del mundo, o el lugar cambió): te devolvimos su costo.', 'warn'); }
       if (r.aceptadas.length) hecho(r.aceptadas.length);
@@ -194,7 +260,7 @@
       for (const k of ks) delete st.d[k];
       Cz.aplicar(local(), st.d);
     } else {
-      try { const r = await PK.Net.autopista([], ks); Cz.version = r.autopistas.v; Cz.aplicar(r.autopistas.t, r.autopistas.d); if (typeof r.hoy === 'number') { Cz.hoy(); S().calzada.dia.n = r.hoy; } }
+      try { const r = await PK.Net.autopista([], ks); Cz.desdeSync(r); if (typeof r.hoy === 'number') { Cz.hoy(); S().calzada.dia.n = r.hoy; } }
       catch (e) { toast('No se pudo quitar la Calzada Real (sin conexión con el servidor).', 'warn'); return 0; }
     }
     if (mias) G().give(Cz.costo(mias), 0.5); // la mitad de lo tuyo vuelve, como con los caminos
@@ -208,7 +274,8 @@
     if (!o) return null;
     if (o === yo()) return { tuya: true, name: 'tu reino' };
     const bot = D.BOTS.find(b => b.slot === o - 1);
-    return { tuya: false, name: bot ? bot.name : 'otro reino' };
+    const pj = Cz.peajeEn(k);
+    return { tuya: false, name: bot ? bot.name : 'otro reino', peaje: pj ? D.PEAJE.tarifas[pj].name.toLowerCase() : '' };
   };
 
   // ---------- Decoraciones (pk-78) ----------
@@ -228,7 +295,7 @@
     try {
       const r = await PK.Net.autopista([], [], { deco: { [k]: tipo } });
       if (!r.autopistas || r.autopistas.d === undefined) { toast('El servidor todavía no guarda decoraciones (falta actualizarlo).', 'warn'); return false; }
-      Cz.version = r.autopistas.v; Cz.aplicar(r.autopistas.t, r.autopistas.d);
+      Cz.desdeSync(r);
       return (decos[k] || 0) === tipo;
     } catch (e) { toast('No se pudo poner la decoración (sin conexión con el servidor).', 'warn'); return false; }
   }

@@ -218,37 +218,96 @@
     }, { wide: true });
   };
 
-  A.abrirComercio = function () {
-    PK.UI.modal('comercio', 'Casa de comercio', body => {
-      const b = G().buildings.find(o => o.owner === 'p' && o.type === 'comercio' && o.done), st = S();
-      if (!b) { body.append(el('p', null, 'Construye la Casa de comercio (Era III).')); return; }
-      const s = G().bst(b);
-      body.append(el('p', null, 'Compra y vende lo de las islas por oro. Comprar cuesta ' + Math.round(s.buy * 100) + '% del precio y vender paga ' + Math.round(s.sell * 100) + '% (mejora con el nivel). Las especias valen mucho.'));
-      const t = el('div', { class: 'comercio-mar' });
-      for (const r in D.COMERCIO_MAR) {
-        const base = D.COMERCIO_MAR[r], compra = Math.max(1, Math.round(base * s.buy * 10)), venta = Math.max(1, Math.floor(base * s.sell * 10));
-        t.append(el('div', { class: 'cm-fila' }, el('img', { class: 'ico', src: Sp.icon(r), alt: '' }), el('b', null, D.RES[r].name), el('span', { class: 'small muted' }, 'tienes ' + U.fmt(st.res[r] || 0)),
-          PK.UI.btn('Vender 10 (+' + venta + ' oro)', () => { A.tratar(r, -10); PK.UI.rerender(); }, { small: true, disabled: (st.res[r] || 0) < 10 }),
-          PK.UI.btn('Comprar 10 (−' + compra + ' oro)', () => { A.tratar(r, 10); PK.UI.rerender(); }, { small: true, disabled: (st.res.gold || 0) < compra })));
-      }
-      body.append(t);
-    }, { wide: true });
+  // La Casa de comercio. pk-98 (sugerencia de un jugador): cantidades como las del Mercado (antes, siempre de a 10) y
+  // trueque de un producto por otro. El trueque cobra solo la comisión de venta, así que rinde más que vender y comprar,
+  // y nunca da más valor del que se entrega (sell ≤ 0,85). El precio es fijo: un lote grande vale lo mismo por unidad.
+  const CANT = [10, 100, 1000, 10000, 'todo'];
+  const casa = () => G().buildings.find(o => o.owner === 'p' && o.type === 'comercio' && o.done);
+  const tasas = () => { const b = casa(); return b ? G().bst(b) : null; };
+  A.precio = function (r, n) { // oro que cuesta comprar n (n > 0) o que paga vender -n (n < 0)
+    const s = tasas(), base = D.COMERCIO_MAR[r];
+    if (!s || !base) return 0;
+    return n > 0 ? Math.max(1, Math.round(base * s.buy * n - 1e-6)) : Math.max(1, Math.floor(base * s.sell * -n + 1e-6));
   };
-  // n > 0 compra, n < 0 vende (de a 10). Todo entra entero, aunque pase la bodega (la regla de los tratos).
+  // cuánto se puede comprar con todo el oro
+  A.maxCompra = function (r) {
+    const s = tasas(), oro = Math.floor(S().res.gold || 0);
+    if (!s || !D.COMERCIO_MAR[r]) return 0;
+    let n = Math.floor(oro / (D.COMERCIO_MAR[r] * s.buy));
+    while (n > 0 && A.precio(r, n) > oro) n--;
+    return n;
+  };
+  // cuánto de `a` dan por n de `de`
+  A.trueque = function (de, a, n) {
+    const s = tasas(), x = D.COMERCIO_MAR[de], y = D.COMERCIO_MAR[a];
+    return !s || !x || !y || de === a || !(n > 0) ? 0 : Math.floor((n * x * s.sell) / y + 1e-6);
+  };
+  // n > 0 compra, n < 0 vende. Todo entra entero, aunque pase la bodega (la regla de los tratos).
   A.tratar = function (r, n) {
-    const b = G().buildings.find(o => o.owner === 'p' && o.type === 'comercio' && o.done), st = S();
-    if (!b || !D.COMERCIO_MAR[r] || Math.abs(n) !== 10) return false;
-    const s = G().bst(b), base = D.COMERCIO_MAR[r];
+    const st = S();
+    n = Math.trunc(n);
+    if (!casa() || !D.COMERCIO_MAR[r] || !n) return false;
+    const p = A.precio(r, n);
     if (n > 0) {
-      const p = Math.max(1, Math.round(base * s.buy * 10));
       if ((st.res.gold || 0) < p) return false;
-      st.res.gold -= p; st.res[r] = (st.res[r] || 0) + 10;
+      st.res.gold -= p; st.res[r] = (st.res[r] || 0) + n;
     } else {
-      if ((st.res[r] || 0) < 10) return false;
-      st.res[r] -= 10; st.res.gold = (st.res.gold || 0) + Math.max(1, Math.floor(base * s.sell * 10));
+      if ((st.res[r] || 0) < -n) return false;
+      st.res[r] += n; st.res.gold = (st.res.gold || 0) + p;
     }
     G().stat('comercio_mar', 1);
     return true;
+  };
+  A.cambiar = function (de, a, n) {
+    const st = S();
+    n = Math.floor(n);
+    const da = A.trueque(de, a, n);
+    if (!da || (st.res[de] || 0) < n) return 0;
+    st.res[de] -= n; st.res[a] = (st.res[a] || 0) + da;
+    G().stat('comercio_mar', 1);
+    return da;
+  };
+  A.abrirComercio = function () {
+    PK.UI.modal('comercio', 'Casa de comercio', body => {
+      const st = S(), s = tasas(), UI = PK.UI;
+      if (!s) { body.append(el('p', null, 'Construye la Casa de comercio (Era III).')); return; }
+      const cant = CANT.includes(st.flags.cmCant) ? st.flags.cmCant : 10, tengo = r => Math.floor(st.res[r] || 0);
+      body.append(el('p', null, 'Compra y vende lo de las islas por oro. Comprar cuesta ' + Math.round(s.buy * 100) + '% del precio y vender paga ' + Math.round(s.sell * 100) + '% (mejora con el nivel). Las especias valen mucho.'),
+        el('div', { class: 'row mk-cant' }, el('span', { class: 'small' }, 'De a: '),
+          CANT.map(c => UI.btn(c === 'todo' ? 'Todo' : U.fmt(c), () => { st.flags.cmCant = c; UI.rerender(); }, { small: true, cls: c === cant ? 'gold' : '' }))));
+      const t = el('div', { class: 'comercio-mar' });
+      for (const r in D.COMERCIO_MAR) {
+        const nv = cant === 'todo' ? tengo(r) : cant, nc = cant === 'todo' ? A.maxCompra(r) : cant;
+        t.append(el('div', { class: 'cm-fila' }, el('img', { class: 'ico', src: Sp.icon(r), alt: '' }), el('b', null, D.RES[r].name), el('span', { class: 'small muted' }, 'tienes ' + U.fmt(tengo(r))),
+          UI.btn('Vender ' + U.fmt(nv) + (nv ? ' (+' + U.fmt(A.precio(r, -nv)) + ' oro)' : ''), () => { A.tratar(r, -nv); UI.rerender(); }, { small: true, disabled: !nv || tengo(r) < nv }),
+          UI.btn('Comprar ' + U.fmt(nc) + (nc ? ' (−' + U.fmt(A.precio(r, nc)) + ' oro)' : ''), () => { A.tratar(r, nc); UI.rerender(); }, { small: true, disabled: !nc || (st.res.gold || 0) < A.precio(r, nc) })));
+      }
+      body.append(t);
+      // trueque: los campos conservan lo escrito al redibujar (UI.rerender repone los que tienen id), así que el texto se
+      // calcula después
+      const sel = (id, def) => el('select', { id, 'aria-label': id === 'cm-de' ? 'Qué das' : 'Qué recibes' }, Object.keys(D.COMERCIO_MAR).map(r => el('option', { value: r, selected: r === def }, D.RES[r].name)));
+      const num = el('input', { id: 'cm-n', type: 'number', value: 100, min: 1, step: 10, 'aria-label': 'Cuánto das' }), de = sel('cm-de', 'wood'), a = sel('cm-a', 'fibra');
+      const txt = el('p', { class: 'small of-ayuda' });
+      const n = () => Math.max(0, Math.floor(+num.value) || 0);
+      const boton = UI.btn('Cambiar', () => {
+        const da = A.cambiar(de.value, a.value, n());
+        if (da) PK.UI.toast('Cambiaste ' + U.fmt(n()) + ' de ' + D.RES[de.value].name.toLowerCase() + ' por ' + U.fmt(da) + ' de ' + D.RES[a.value].name.toLowerCase() + '.', 'good');
+        UI.rerender();
+      }, { small: true, cls: 'gold' });
+      const pinta = () => {
+        const da = A.trueque(de.value, a.value, n()), falta = n() > tengo(de.value);
+        boton.disabled = !da || falta;
+        txt.className = 'small of-ayuda ' + (boton.disabled ? 'warn-t' : 'good-t');
+        txt.textContent = de.value === a.value ? 'Elige dos productos distintos.' : falta ? 'Tienes ' + U.fmt(tengo(de.value)) + ' de ' + D.RES[de.value].name.toLowerCase() + '.' : !da ? 'Es muy poco para cambiar.'
+          : 'Das ' + U.fmt(n()) + ' de ' + D.RES[de.value].name.toLowerCase() + ' y recibes ' + U.fmt(da) + ' de ' + D.RES[a.value].name.toLowerCase() + '.';
+      };
+      for (const i of [num, de, a]) { i.addEventListener('input', pinta); i.addEventListener('change', pinta); i.addEventListener('keydown', e => e.stopPropagation()); }
+      body.append(el('h3', null, 'Cambiar un producto por otro'),
+        el('p', { class: 'small muted' }, 'Sin pasar por el oro: recibes el ' + Math.round(s.sell * 100) + '% del valor de lo que das. Rinde más que vender y después comprar.'),
+        el('div', { class: 'offer-form' }, 'Doy ', num, de, UI.btn('Todo', () => { num.value = tengo(de.value); pinta(); }, { small: true }), ' por ', a, boton), txt);
+      pinta();
+      setTimeout(pinta, 0);
+    }, { wide: true });
   };
 
   // ---------- Dibujo: barcos de colonos en camino ----------
