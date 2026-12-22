@@ -167,9 +167,9 @@
       for (const k of PK.D.PASE_STATS || []) pase[k] = Math.floor(S().stats[k] || 0);
       // Fase 9: en el archipiélago el servidor sigue viendo la última foto de tu reino de la tierra (que en ese momento
       // está «sin conexión»: nadie lo saquea). No se manda foto, recolección ni pase, y lo de la tierra no se aplica.
-      const mar = PK.Game.enMar && PK.Game.enMar(), peaje = !mar && PK.Calzada && PK.Calzada.peajeLote ? PK.Calzada.peajeLote() : undefined; // pk-98
+      const mar = PK.Game.enMar && PK.Game.enMar();
       const r = await api('POST', '/api/sync', mar ? { since, ack: S().inboxAck, name: playerName(), wsince, mundo: 'mar', dv: PK.Diplo ? PK.Diplo.v : 0 }
-        : { since, peaje, market: ops, snap: snapshot(first), ack: S().inboxAck, kb, mv: mvk, ck: ckk, av: avk, apv: PK.Calzada ? PK.Calzada.version : 0, asv, cv: PK.Mundo ? PK.Mundo.cv : 0, dv2: PK.Mundo ? PK.Mundo.dv2 : 0, name: playerName(), tv, wsince, pase, dv: PK.Diplo ? PK.Diplo.v : 0 });
+        : { since, market: ops, snap: snapshot(first), ack: S().inboxAck, kb, mv: mvk, ck: ckk, av: avk, apv: PK.Calzada ? PK.Calzada.version : 0, asv, cv: PK.Mundo ? PK.Mundo.cv : 0, dv2: PK.Mundo ? PK.Mundo.dv2 : 0, name: playerName(), tv, wsince, pase, dv: PK.Diplo ? PK.Diplo.v : 0 });
       if (r.pase && PK.Pase) PK.Pase.info = r.pase;
       if (PK.Saqueos) PK.Saqueos.desdeSync(r); // C6 (pk-22)
       if (PK.Diplo) PK.Diplo.desdeSync(r); // S1 (pk-23): solo llega cuando cambió
@@ -180,7 +180,6 @@
       if (!mar) {
         since = r.ver;
         if (r.terr) applyTerr(r.terr);
-        if (PK.Calzada && PK.Calzada.peajePagado) PK.Calzada.peajePagado(r.peaje);
         if (PK.Calzada) PK.Calzada.desdeSync(r); // L5: solo llega cuando cambió (apv)
         tv = r.tv || 0;
         if (r.asedios) applyAsedios(r.asedios, r.now); // G3: solo llega cuando cambió (asv)
@@ -370,7 +369,6 @@
         PK.Notify.now('¡Tu frontera resistió!', text);
         break;
       }
-      case 'peaje': g.give(it.res); g.stat('peajes', (it.res && it.res.gold) || 0); toast(it.text, 'good'); g.logNews(it.text, 'good'); break; // pk-98
       default: if (it.text) toast(it.text, 'info');
     }
   }
