@@ -159,14 +159,21 @@
       return r;
     } catch (e) { toast((e && e.message) || 'No se pudo hablar con el servidor.', 'warn'); return null; }
   }
-  // el reino visitado, dibujado con los mismos sprites del mapa sobre un pasto liso
+  // El reino visitado, dibujado con los mismos sprites del mapa sobre un pasto liso y tal como lo ve su dueño (pk-99): sus
+  // aspectos, su Árbol del Reino, sus murallas, sus caminos y los árboles que dejó. Usa un dueño propio ('visita') porque el
+  // visitado puede ser de otro mundo y ocupar la misma casilla que un vecino tuyo. Con un servidor de antes solo llegan
+  // los edificios.
   function vista(r) {
-    const bl = r.buildings || [];
+    const bl = (r.buildings || []).filter(b => D.BUILD[b[0]] && b[3]), Vz = PK.Vecinos, W = PK.World;
     const c = el('canvas', { class: 'visita-c' });
     if (!bl.length) return el('p', { class: 'muted' }, 'Todavía no tiene edificios a la vista.');
-    const owner = r.slot === D.MY_SLOT ? 'p' : 'b' + r.slot, iso = (x, y) => [(x - y) * 16, (x + y) * 8];
+    const owner = 'visita', iso = (x, y) => [(x - y) * 16, (x + y) * 8], asp = r.asp || {}, ar = r.vi && r.vi.ar && r.vi.ar.l ? r.vi.ar : null;
+    const color = (D.REALM_SLOTS[r.slot] && D.REALM_SLOTS[r.slot].color) || [150, 150, 150];
+    Sp.aspectosAjenos(owner, { b: asp.b, c: asp.c || color });
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-    for (const b of bl) { const d = D.BUILD[b[0]]; if (!d) continue; x0 = Math.min(x0, b[1]); y0 = Math.min(y0, b[2]); x1 = Math.max(x1, b[1] + d.w); y1 = Math.max(y1, b[2] + d.h); }
+    const entra = (x, y, w, h) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + w); y1 = Math.max(y1, y + h); };
+    for (const b of bl) entra(b[1], b[2], D.BUILD[b[0]].w, D.BUILD[b[0]].h);
+    if (ar) entra(ar.x, ar.y, 3, 3);
     x0 -= 2; y0 -= 2; x1 += 2; y1 += 2;
     const pts = [iso(x0, y0), iso(x1, y0), iso(x0, y1), iso(x1, y1)], minX = Math.min(...pts.map(p => p[0])), maxX = Math.max(...pts.map(p => p[0])), minY = Math.min(...pts.map(p => p[1])) - 90, maxY = Math.max(...pts.map(p => p[1]));
     c.width = Math.min(2400, Math.ceil(maxX - minX)); c.height = Math.min(1600, Math.ceil(maxY - minY));
@@ -175,13 +182,42 @@
     ctx.fillStyle = '#5f8a3a';
     ctx.beginPath(); const P = [iso(x0, y0), iso(x1, y0), iso(x1, y1), iso(x0, y1)];
     P.forEach(([x, y], i) => (i ? ctx.lineTo(x - minX, y - minY) : ctx.moveTo(x - minX, y - minY))); ctx.closePath(); ctx.fill();
-    const orden = bl.filter(b => D.BUILD[b[0]] && b[3]).sort((a, b) => a[1] + a[2] - (b[1] + b[2]));
-    for (const b of orden) {
-      try {
-        const spr = Sp.building(b[0], owner, b[4] || 1), [px, py] = iso(b[1], b[2]);
-        ctx.drawImage(spr.c, Math.round(px - minX - spr.ox), Math.round(py - minY - spr.oy));
-      } catch (e) { /* un tipo sin dibujo no frena la visita */ }
+    const dentro = (x, y) => x >= x0 && y >= y0 && x < x1 && y < y1, ocupa = new Set(), planos = [], alto = [];
+    for (const b of bl) { const d = D.BUILD[b[0]]; for (let j = 0; j < d.h; j++) for (let i = 0; i < d.w; i++) ocupa.add((b[1] + i) + ',' + (b[2] + j)); }
+    // caminos
+    const cam = new Set(Vz && r.cm ? U.desempaca(r.cm, Vz.MAX.caminos) : []), va = (x, y) => cam.has(y * W.W + x) || ocupa.has(x + ',' + y);
+    for (const k of cam) {
+      const x = k % W.W, y = Math.floor(k / W.W);
+      if (!dentro(x, y)) continue;
+      const spr = Sp.road((va(x, y - 1) ? 1 : 0) | (va(x + 1, y) ? 2 : 0) | (va(x, y + 1) ? 4 : 0) | (va(x - 1, y) ? 8 : 0)), [px, py] = iso(x, y);
+      ctx.drawImage(spr.c, Math.round(px - minX - spr.ox), Math.round(py - minY));
     }
+    // edificios (los portones, con el material de su muralla), el Árbol, las murallas y los árboles, por profundidad
+    const pon = (lista, d, spr, x, y, ox, oy) => { const [px, py] = iso(x, y); lista.push({ d, spr, x: Math.round(px - minX - ox), y: Math.round(py - minY - oy) }); };
+    const intenta = f => { try { f(); } catch (e) { /* un tipo sin dibujo no frena la visita */ } };
+    const muros = r.muros, espejo = new Set(asp.e || []);
+    for (const b of bl) intenta(() => {
+      const d = D.BUILD[b[0]], ov = (asp.o || {})[b[1] + ',' + b[2]], spr = d.porton ? Sp.porton(b[0], owner, muros ? muros.tier : 2, 0, ov) : Sp.building(b[0], owner, b[4] || 1, ov, espejo.has(b[1] + ',' + b[2]));
+      pon(d.flat ? planos : alto, b[1] + b[2] + (spr.frente ? 0.5 : (d.w + d.h) / 2), spr, b[1], b[2], spr.ox, spr.oy);
+      if (spr.frente) pon(alto, b[1] + b[2] + 3.4, spr.frente, b[1], b[2], spr.ox, spr.oy);
+    });
+    if (ar && PK.Arbol) intenta(() => { const spr = PK.Arbol.cuadro(PK.Arbol.ajeno(ar, Sp.colorBanderas(owner).slice()), 0, PK.Vida && PK.Vida.estacion ? PK.Vida.estacion() : 1); pon(alto, ar.x + ar.y + 3, spr, ar.x, ar.y, spr.ox, spr.oy); });
+    if (muros) {
+      const puertas = new Set(muros.g || []), todo = new Set((muros.t || []).concat(muros.g || [])), w = (x, y) => todo.has(y * W.W + x);
+      for (const k of todo) intenta(() => {
+        const x = k % W.W, y = Math.floor(k / W.W);
+        if (!dentro(x, y)) return;
+        const spr = Sp.wall((w(x, y - 1) ? 1 : 0) | (w(x + 1, y) ? 2 : 0) | (w(x, y + 1) ? 4 : 0) | (w(x - 1, y) ? 8 : 0), muros.tier, puertas.has(k), color);
+        pon(alto, x + y + 1, spr, x, y, spr.ox, spr.oy);
+      });
+    }
+    if (Vz && r.nd && W.ORIG && PK.Render.nodeSprite) for (const n of Vz.nodosDe(new Set(r.parc || []), r.nd, (r.hace || 0) > D.NODES.tree.regrow)) {
+      if (!dentro(n.x, n.y) || ocupa.has(n.x + ',' + n.y)) continue;
+      const spr = PK.Render.nodeSprite(n);
+      if (spr) pon(alto, n.x + n.y + 1, spr, n.x + 0.5, n.y + 0.5, spr.ax, spr.ay);
+    }
+    const porFondo = (a, b) => a.d - b.d;
+    for (const it of planos.sort(porFondo).concat(alto.sort(porFondo))) { if (it.spr.k) ctx.drawImage(it.spr.c, it.x, it.y, it.spr.w, it.spr.h); else ctx.drawImage(it.spr.c, it.x, it.y); }
     return c;
   }
   Mn.visitar = async function (id) {
@@ -197,7 +233,7 @@
         el('div', { class: 'row' },
           UI().btn(v.yaLike ? '♥ Te gusta' : '♥ Me gusta', async () => { await pedirVisita('/api/visita/like', v.id); UI().rerender(); }, { small: true, cls: 'gold', disabled: v.yaLike }),
           UI().btn(el('span', null, 'Dejar un regalo (', UI().costEl(D.visitaRegalo(S().era)), ')'), async () => { const x = await pedirVisita('/api/visita/regalo', v.id); if (x) toast('Le dejaste un regalo a ' + v.name + '.', 'good'); UI().rerender(); }, { small: true, disabled: v.yaRegalo || !G().canAfford(D.visitaRegalo(S().era)) })),
-        el('p', { class: 'small muted' }, 'Es una vista de solo lectura, de la última foto que mandó su reino.'));
+        el('p', { class: 'small muted' }, 'Es una vista de solo lectura, tal como lo dejó su dueño la última vez que se conectó.'));
     }, { wide: true });
   };
 

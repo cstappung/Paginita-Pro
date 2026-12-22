@@ -70,7 +70,7 @@ for (const w of store.all('worlds')) {
   w.terr = TERR0.slice(); w.tv = (w.tv || 0) + 1; w.tshield = {}; w.botGrow = {};
   // el mapa nuevo tiene más casillas de reino
   while (w.slots.length < SLOTS) w.slots.push(null);
-  for (const pid of w.slots) { const o = pid && store.get('players', pid); if (o) { o.buildings = []; o.bver = 'map' + D.MAPV; o.units = []; o.snap = null; } }
+  for (const pid of w.slots) { const o = pid && store.get('players', pid); if (o) { o.buildings = []; o.bver = 'map' + D.MAPV; o.units = []; o.snap = null; o.vi = o.cm = o.nd = null; } }
   store.touch('worlds'); store.touch('players');
   console.log('Mapa actualizado en', w.name);
 }
@@ -383,6 +383,57 @@ function cleanAsp(m) {
   const e = Array.isArray(m.e) ? m.e.slice(0, 300).map(String).filter(k => /^\d{1,3},\d{1,3}$/.test(k)) : [];
   return { v: String(m.v || '').slice(0, 20), b, o, c, e };
 }
+// pk-99 (pedido del dueño: «que todos vean al resto como se ven a sí mismos»): lo que faltaba para ver un reino como lo
+// ve su dueño (js/vecinos.js). Tres paquetes con versión: `vi` (Árbol del Reino, obras, equipo del Hachero, tropas en
+// casa), `cm` (caminos) y `nd` (árboles talados, agotados y plantados). Solo se dibujan. El que mira descarta lo que
+// queda fuera de las parcelas del dueño (js/vecinos.js, rehace), así que aquí se revisan forma, tamaño e ids.
+const ID_VISTA = /^[a-z0-9]{1,16}$/i, PACK = /^[0-9a-z.]*$/;
+const esId = s => typeof s === 'string' && ID_VISTA.test(s);
+const casilla = v => Number.isInteger(v) && v >= 0 && v < D.MAP;
+const tiene = (t, k) => Object.prototype.hasOwnProperty.call(t, k);
+const pack = (s, max) => (typeof s === 'string' && s.length <= max && PACK.test(s) ? s : '');
+const miCasilla = (p, w, x, y) => casilla(x) && casilla(y) && w.terr[W.parcel(x, y)] === p.slot + 1;
+function cleanVi(p, m, w) {
+  const o = {}, a = m.ar;
+  if (a && typeof a === 'object' && miCasilla(p, w, a.x, a.y)) {
+    o.ar = {
+      x: a.x, y: a.y, l: a.l ? 1 : 0, d: clamp(Math.floor(+a.d || 0), 0, 60), s: Math.floor(+a.s || 0) | 0, n: cleanText(a.n, 28), h: esId(a.h) ? a.h : 'verde', u: esId(a.u) ? a.u : 'pasto',
+      e: (Array.isArray(a.e) ? a.e : []).filter(esId).slice(0, 16),
+      a: (Array.isArray(a.a) ? a.a.slice(0, 24) : []).map(q => (Array.isArray(q) && esId(q[0]) && esId(q[1]) ? [q[0], q[1]] : 0)),
+    };
+  }
+  const ob = (Array.isArray(m.ob) ? m.ob.slice(0, 60) : []).filter(q => Array.isArray(q) && casilla(q[0]) && casilla(q[1])).map(q => [q[0], q[1], clamp(Math.floor(+q[2] || 0), 0, 3)]);
+  if (ob.length) o.ob = ob;
+  if (Array.isArray(m.tl) && m.tl.length === 3) o.tl = m.tl.map(v => clamp(Math.floor(+v || 0), 0, 5));
+  const tr = {};
+  for (const t of Object.keys(m.tr && typeof m.tr === 'object' ? m.tr : {}).slice(0, 40)) { const x = tiene(D.ARMY, t) && D.aspecto ? D.aspecto(String(m.tr[t])) : null; if (x && x.tipo === 'tropa' && x.o && x.o.t === t) tr[t] = String(m.tr[t]).slice(0, 40); }
+  if (Object.keys(tr).length) o.tr = tr;
+  const gu = (Array.isArray(m.gu) ? m.gu.slice(0, 120) : []).filter(q => Array.isArray(q) && typeof q[0] === 'string' && tiene(D.ARMY, q[0])).map(q => [q[0], clamp(Math.floor(+q[1] || 0), 0, D.RANKS.length - 1)]);
+  if (gu.length) o.gu = gu;
+  return { v: String(m.v || '').slice(0, 20), o };
+}
+function cleanNd(p, m, w) {
+  const a = [];
+  for (const q of Array.isArray(m.a) ? m.a.slice(0, 600) : []) {
+    if (!Array.isArray(q) || typeof q[0] !== 'string' || !tiene(D.NODES, q[0]) || !miCasilla(p, w, q[1], q[2])) continue;
+    a.push([q[0], q[1], q[2], esId(q[3]) ? q[3] : '', clamp(Math.floor(+q[4] || 0), 0, 9), clamp(Math.floor(+q[5] || 0), 0, 3), q[6] ? 1 : 0]);
+  }
+  return { v: String(m.v || '').slice(0, 20), o: { g: pack(m.g, 24000), d: pack(m.d, 24000), a } };
+}
+function guardaVista(p, snap, w) {
+  const obj = m => m && typeof m === 'object';
+  if (obj(snap.vi)) p.vi = cleanVi(p, snap.vi, w);
+  if (obj(snap.cm)) p.cm = { v: String(snap.cm.v || '').slice(0, 20), s: pack(snap.cm.s, 24000) };
+  if (obj(snap.nd)) p.nd = cleanNd(p, snap.nd, w);
+}
+function vistaPara(o, vv, online, t) {
+  const out = {};
+  if (o.vi && vv[o.id] !== o.vi.v) { out.viv = o.vi.v; out.vi = o.vi.o; }
+  if (o.cm && vv[o.id + ':c'] !== o.cm.v) { out.cmv = o.cm.v; out.cm = o.cm.s; }
+  if (o.nd && vv[o.id + ':n'] !== o.nd.v) { out.ndv = o.nd.v; out.nd = o.nd.o; }
+  if (o.nd && !online) out.hace = Math.max(0, Math.round((t - (o.snapAt || t)) / 1000)); // para hacer rebrotar sus árboles mientras no está
+  return out;
+}
 const aspPara = (o, av) => (o.asp && av[o.id] !== o.asp.v ? { av: o.asp.v, asp: { b: o.asp.b, o: o.asp.o, c: o.asp.c, e: o.asp.e } } : {});
 
 function sanitizeSnap(s) {
@@ -416,6 +467,7 @@ function sync(p, b) {
     if (b.snap.cintas && typeof b.snap.cintas === 'object') p.cintas = cleanCintas(p, b.snap.cintas, w); // pk-80
     if (b.snap.cf && typeof b.snap.cf === 'object') p.cf = { v: String(b.snap.cf.v || '').slice(0, 20), s: String(b.snap.cf.s || '').replace(/[^0-9a-z.]/g, '.').slice(0, 3000) };
     if (b.snap.asp && typeof b.snap.asp === 'object') p.asp = cleanAsp(b.snap.asp);
+    guardaVista(p, b.snap, w); // pk-99
   }
   if (b.ack) p.inbox = p.inbox.filter(i => i.id > b.ack);
   if (b.pase && typeof b.pase === 'object') paseStats(p, b.pase);
@@ -425,7 +477,7 @@ function sync(p, b) {
   store.touch('players'); store.touch('worlds');
 
   const kb = b.kb || {}, mvk = b.mv && typeof b.mv === 'object' ? b.mv : {}, players = [];
-  const ck = b.ck && typeof b.ck === 'object' ? b.ck : {}, av = b.av && typeof b.av === 'object' ? b.av : {};
+  const ck = b.ck && typeof b.ck === 'object' ? b.ck : {}, av = b.av && typeof b.av === 'object' ? b.av : {}, vv = b.vv && typeof b.vv === 'object' ? b.vv : {};
   w.slots.forEach((pid, slot) => {
     if (!pid || pid === p.id || p.mar) return;
     const o = player(pid);
@@ -436,7 +488,7 @@ function sync(p, b) {
       truce: o.snap ? o.snap.truce : true, bver: o.bver,
       score: o.snap ? o.snap.score : 0, army: o.snap ? Math.round(o.snap.army) : 0, newbie: !o.snap || o.snap.era < D.TERR.minEra, tshield: (w.tshield[slot] || 0) > t,
       buildings: kb[o.id] !== o.bver ? o.buildings : undefined, units: online ? o.units : [],
-      ...murosPara(o, w, mvk), ...cintasPara(o, w, ck, online), ...aspPara(o, av),
+      ...murosPara(o, w, mvk), ...cintasPara(o, w, ck, online), ...aspPara(o, av), ...vistaPara(o, vv, online, t),
     });
   });
   ensureTerr(w);
@@ -1253,7 +1305,7 @@ function putSave(p, b) {
 }
 function deleteSave(p) {
   store.delSave(p.id);
-  p.buildings = []; p.bver = 'reset'; p.units = []; p.snap = null;
+  p.buildings = []; p.bver = 'reset'; p.units = []; p.snap = null; p.vi = p.cm = p.nd = null;
   p.vera = null; p.snapAt = 0; p.cred = {}; // partida nueva: la era vuelve a empezar
   store.touch('players');
   return { ok: true };
@@ -1622,6 +1674,7 @@ function otroJugador(p, b) {
   if (!o || o.id === p.id) throw new GameError('Ese reino no existe.');
   return o;
 }
+const parcelasDe = o => { const w = world(o), out = []; if (w && w.terr) for (let k = 0; k < w.terr.length; k++) if (w.terr[k] === o.slot + 1) out.push(k); return out; };
 function visita(p, b) {
   const o = otroJugador(p, b), dia = diaUTC();
   o.vis = o.vis || { n: 0, likes: 0, de: {} };
@@ -1629,6 +1682,8 @@ function visita(p, b) {
   const yo = (p.visHoy && p.visHoy.d === dia ? p.visHoy : (p.visHoy = { d: dia, like: {}, reg: {} }));
   const s = o.snap || {};
   return { id: o.id, name: o.name, slot: o.slot, world: (world(o) || {}).name, era: s.era || 1, pop: s.pop || 0, score: s.score || 0, buildings: o.buildings || [], visitas: o.vis.n, likes: o.vis.likes, titulo: tituloDe(o),
+    // pk-99: la visita se ve como la ve su dueño
+    ...aspPara(o, {}), ...vistaPara(o, {}, now() - o.lastSeen < ONLINE_MS, now()), muros: o.muros ? { t: o.muros.t, g: o.muros.g, tier: o.muros.tier } : undefined, parc: parcelasDe(o),
     yaLike: !!yo.like[o.id], yaRegalo: !!yo.reg[o.id] };
 }
 function visitaLike(p, b) {

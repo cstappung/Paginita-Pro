@@ -90,7 +90,7 @@
   Net.marketOp = function (op) { if (Net.online) marketOps.push(op); };
 
   // ---------- Foto del reino ----------
-  const RAW = D.RES_RAW, TASKS = ['', 'gather', 'farm', 'build', 'move', 'explore', 'dig'];
+  const RAW = D.RES_RAW, TASKS = ['', 'gather', 'farm', 'build', 'move', 'explore', 'dig', 'mina'];
   // pk-43: lo de los campamentos y lo que va arriba de carretas y carromatos también cuenta (si no, descargar un
   // carromato parecería un salto y el servidor lo recortaría como trampa)
   function fotoRes(st) {
@@ -139,6 +139,7 @@
     if (ci && (force || ci.cfv !== lastCfv)) { snap.cf = { v: ci.cfv, s: ci.cf }; lastCfv = ci.cfv; }
     const asp = fotoAsp();
     if (force || asp.v !== lastAv) { snap.asp = asp; lastAv = asp.v; }
+    if (PK.Vecinos) PK.Vecinos.foto(snap, force); // pk-99: el Árbol del Reino, los caminos, los árboles talados o plantados, las obras y la guardia
     return snap;
   }
 
@@ -169,7 +170,7 @@
       // está «sin conexión»: nadie lo saquea). No se manda foto, recolección ni pase, y lo de la tierra no se aplica.
       const mar = PK.Game.enMar && PK.Game.enMar();
       const r = await api('POST', '/api/sync', mar ? { since, ack: S().inboxAck, name: playerName(), wsince, mundo: 'mar', dv: PK.Diplo ? PK.Diplo.v : 0 }
-        : { since, market: ops, snap: snapshot(first), ack: S().inboxAck, kb, mv: mvk, ck: ckk, av: avk, apv: PK.Calzada ? PK.Calzada.version : 0, asv, cv: PK.Mundo ? PK.Mundo.cv : 0, dv2: PK.Mundo ? PK.Mundo.dv2 : 0, name: playerName(), tv, wsince, pase, dv: PK.Diplo ? PK.Diplo.v : 0 });
+        : { since, market: ops, snap: snapshot(first), ack: S().inboxAck, kb, mv: mvk, ck: ckk, av: avk, vv: PK.Vecinos ? PK.Vecinos.vv : undefined, apv: PK.Calzada ? PK.Calzada.version : 0, asv, cv: PK.Mundo ? PK.Mundo.cv : 0, dv2: PK.Mundo ? PK.Mundo.dv2 : 0, name: playerName(), tv, wsince, pase, dv: PK.Diplo ? PK.Diplo.v : 0 });
       if (r.pase && PK.Pase) PK.Pase.info = r.pase;
       if (PK.Saqueos) PK.Saqueos.desdeSync(r); // C6 (pk-22)
       if (PK.Diplo) PK.Diplo.desdeSync(r); // S1 (pk-23): solo llega cuando cambió
@@ -199,7 +200,7 @@
     } catch (e) {
       // se reintenta en la siguiente vuelta sin perder lo recolectado
       marketOps = ops.concat(marketOps);
-      lastMv = null; lastCv = null; lastCfv = null; lastAv = null; // murallas, cintas y aspectos se vuelven a mandar en el próximo
+      lastMv = null; lastCv = null; lastCfv = null; lastAv = null; if (PK.Vecinos) PK.Vecinos.olvida(); // murallas, cintas y aspectos se vuelven a mandar en el próximo
       if (e.status === 401) { U.store.del(TOKEN_KEY); toast('Tu sesión expiró. Recarga la página.', 'bad'); Net.online = false; }
       else if (!Net.lost && Date.now() - (Net.lastOk || 0) > SYNC_MS * 2 + 5000) { Net.lost = true; toast('Sin conexión con el servidor. Reintentando…', 'warn'); }
     } finally { syncing = false; }
@@ -231,6 +232,7 @@
       if (pl.muros !== undefined) { mvk[pl.id] = pl.mv; PK.Def.ponerAjenas(pl.slot, pl.muros, { v: pl.mv, terr: parcelas(pl.slot) }); }
       // pk-80: sus aspectos y sus cintas (los paquetes corren solo mientras está conectado)
       if (pl.asp !== undefined) { avk[pl.id] = pl.av; aspO[owner] = (pl.asp && pl.asp.o) || {}; espO[owner] = {}; for (const k of (pl.asp && Array.isArray(pl.asp.e) ? pl.asp.e : [])) espO[owner][k] = 1; PK.Sprites.aspectosAjenos(owner, pl.asp); ponerAspO(owner); }
+      if (PK.Vecinos) PK.Vecinos.recibir(pl, owner, pl.buildings !== undefined || pl.asp !== undefined); // pk-99
       if (PK.Cintas && PK.Cintas.ponerAjenas) {
         if (pl.cintas !== undefined) ckk[pl.id] = pl.ck;
         PK.Cintas.ponerAjenas(pl.slot, pl.cintas !== undefined ? pl.cintas || [] : null, { online: pl.online, v: pl.ck, cf: pl.cf !== undefined ? pl.cf : undefined });
