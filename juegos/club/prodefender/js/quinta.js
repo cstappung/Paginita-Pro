@@ -519,7 +519,7 @@
           this.applySlow(e, s.slow, s.slowDur);
           if (s.empuja) { this.retrocede(e, s.empuja * (e.d.boss ? 0.25 : 1), b.src); if (e.engaged) this.release(e); }
         });
-        if (s.estela && b.rec - b.est > 46) { b.est = b.rec; this.puddles.push({ x: b.x, y: b.y, r: 28, dps: s.estela, t: 1.8, T: 1.8, src: b.src, dtype: 'ice', slow: 0.3 }); }
+        if (s.estela && b.rec - b.est > 46) { b.est = b.rec; this.puddles.push({ x: b.x, y: b.y, r: 28, dps: s.estela, t: 1.8, T: 1.8, src: b.src, dtype: 'ice', slow: 0.3, look: 'hielo' }); }
         if (b.d <= 0 || b.left <= 0 || b.peso <= 0) {
           this.fx.push({ k: 'splash', x: b.x, y: b.y, t: 0, T: 0.4, r: b.r * 1.8, color: '#eaf8ff' });
           if (s.fin) {
