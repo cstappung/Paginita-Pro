@@ -532,6 +532,7 @@
     if (gal && vis(gal.x, gal.y, gal.spr.c.width, gal.spr.c.height)) list.push(gal);
     if (PK.Arch && g.enMar()) for (const it of PK.Arch.items(R, seen)) if (vis(it.x, it.y, it.spr.c.width, it.spr.c.height)) list.push(it); // barcos de colonos
     if (PK.Armada && g.enMar()) for (const it of PK.Armada.items(R, seen)) if (vis(it.x, it.y, it.spr.c.width, it.spr.c.height)) list.push(it); // la flota (pk-29)
+    if (PK.Oceano && g.enMar()) for (const it of PK.Oceano.items(R, seen)) if (vis(it.x, it.y, it.spr.c.width, it.spr.c.height)) list.push(it); // lugares del mar, Carabela y mercantes (pk-99)
     // el lugar del capítulo en curso de la campaña (H5): el dibujo de su terreno, con estandarte
     const cn = PK.Campana && g.state && g.state.campana ? PK.Campana.actual() : 0, cl = cn && PK.Campana.lugar(cn);
     if (cl && seen(cl.x, cl.y)) {
@@ -1289,6 +1290,7 @@
     if (PK.Frente) PK.Frente.minimapa(ctx, toMM); // pk-55: parcelas bajo asedio
     if (PK.Mundo) PK.Mundo.minimapa(ctx, toMM); // S2
     if (PK.Mar) PK.Mar.minimapa(ctx, toMM); // Fase 9: el Galeón
+    if (PK.Oceano && G().enMar()) PK.Oceano.minimapa(ctx, toMM); // pk-99
     if (PK.Campana && G().state && G().state.campana) { // el lugar del capítulo en curso: un punto rojo y dorado que late
       const n = PK.Campana.actual(), l = n && PK.Campana.lugar(n);
       if (l) { const [x, y] = toMM(l.x + 0.5, l.y + 0.5), s = Math.max(2, Math.round(zk * 2)), on = Math.floor(performance.now() / 350) % 2; ctx.fillStyle = on ? '#ffd040' : '#c02020'; ctx.fillRect(Math.round(x) - s, Math.round(y) - s, s * 2, s * 2); }

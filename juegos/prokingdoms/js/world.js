@@ -278,6 +278,17 @@
       if (x < r + 4 || y < r + 4 || x > w - r - 4 || y > h - r - 4 || islas.some(o => U.dist(o.x, o.y, x, y) < o.r + r + 7)) continue;
       islas.push({ x, y, r, k: orden[n++] });
     }
+    // pk-99: las islas lejanas (Calavera y las Ruinas) van al final y con su propio azar: las cinco de arriba, sus
+    // recursos y los índices que guardan las partidas (S.colonias) quedan como estaban.
+    const rl = U.rng(seed + 991);
+    (D.ISLAS_LEJOS || []).forEach((k, n) => {
+      for (let t = 0; t < 4000; t++) {
+        const a = rl() * Math.PI * 2, d = 70 + n * 14 + rl() * 20 + t * 0.02, x = Math.round(hx + Math.cos(a) * d), y = Math.round(hy + Math.sin(a) * d), r = 7 + rl() * 2;
+        if (x < r + 6 || y < r + 6 || x > w - r - 6 || y > h - r - 6 || islas.some(o => U.dist(o.x, o.y, x, y) < o.r + r + 12)) continue;
+        islas.push({ x, y, r, k });
+        break;
+      }
+    });
     W.islas = islas;
     for (const I of islas) {
       const R = Math.ceil(I.r * 1.4) + 2;
@@ -321,6 +332,8 @@
         else if (I.k === 'volcan') { if (!arena && r < 0.45) pon(r < 0.3 ? 'salitral' : 'gold', x, y); else if (arena && r < 0.1) pon('salitral', x, y); }
         else if (I.k === 'naufragios') { if (costa && r < 0.3) pon('naufragio', x, y); else if (r < 0.25) pon('palma', x, y); }
         else if (I.k === 'especias') { if (!arena && r < 0.4) pon(r < 0.25 ? 'especia' : 'tree', x, y, r < 0.25 ? null : 'teca'); else if (arena && r < 0.12) pon('especia', x, y); }
+        else if (I.k === 'calavera') { if (costa && r < 0.25) pon('naufragio', x, y); else if (!arena && r < 0.32) pon(r < 0.12 ? 'gold' : 'tree', x, y, r < 0.12 ? null : 'teca'); }
+        else if (I.k === 'ruinas') { if (costa && r < 0.45) pon('arrecife', x, y); else if (!arena && r < 0.3) pon(r < 0.12 ? 'gold' : 'palma', x, y); else if (arena && r < 0.1) pon('salitral', x, y); }
       }
     }
     // Costa: casillas de agua a 1 o 2 de la tierra, por trozo (render.js pinta ahí la marea y la espuma)

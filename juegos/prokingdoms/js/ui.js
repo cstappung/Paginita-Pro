@@ -178,7 +178,7 @@
   }
 
   // ---------- HUD ----------
-  let resEls = {}, popEl, eraEl, coinEl, netEl, panel, bookDot, logiDot, posDot, arbDot, mm, tip, buildEl, evEl, asEl;
+  let resEls = {}, popEl, eraEl, coinEl, netEl, panel, bookDot, logiDot, posDot, arbDot, ocDot, mm, tip, buildEl, evEl, asEl;
   UI.init = function () {
     const hud = document.getElementById('hud');
     toastBox = el('div', { id: 'toasts' });
@@ -244,6 +244,7 @@
     mbtn('gems', 'Aspectos', () => UI.openAspectos(), null, 'aspectos'); // pk-36: ui/aspectos.js
     arbDot = el('span', { class: 'badge' }); mbtn(Sp.buildingIcon('arbol'), 'Árbol del Reino', () => UI.openArbol(), null, 'arbol').append(arbDot); // pk-88: se puede regar hoy
     mbtn('crown', 'Regata', () => PK.Regata && PK.Regata.abrir(), null, 'regata'); // pk-30, solo en el mar
+    ocDot = el('span', { class: 'badge' }); mbtn('carta', 'Carta náutica', () => PK.Oceano && PK.Oceano.abrir(), null, 'carta').append(ocDot); // pk-99, solo en el mar
     mbtn('gear', 'Opciones', () => UI.openSettings(), null, 'settings');
     agrupar(menu);
 
@@ -304,7 +305,7 @@
   const menuIds = {}, allIds = {};
   // En el archipiélago (pk-28) no hay investigación, gremio, territorio, mercado, ejército ni héroes (todavía)
   const NO_MAR = ['arbol', 'posada', 'explore', 'research', 'market', 'guild', 'terr', 'logi', 'realms', 'taberna', 'consejo', 'defensa', 'desafios', 'album']; // los héroes viajan (pk-30)
-  const NO_TIERRA = ['regata']; // lo que solo existe en el archipiélago // la armada (pk-29) sí está en el mar
+  const NO_TIERRA = ['regata', 'carta']; // lo que solo existe en el archipiélago // la armada (pk-29) sí está en el mar
   const MENU_VER = {
     explore: (g, st) => g.countAll('scout') > 0 || st.era >= 2,
     research: (g, st) => st.era >= 2 || g.countAll('library') > 0,
@@ -317,6 +318,7 @@
     heroes: (g, st) => g.countAll('tavern') > 0 || !!(st.heroes && st.heroes.lista.length),
     galeon: () => !!(PK.Mar && PK.Mar.visible()),
     regata: (g, st) => D.temaActivo === 'mar' && st.era >= 2,
+    carta: (g, st) => D.temaActivo === 'mar' && st.era >= 2, // pk-99
     // U1: lo que antes eran pestañas dentro de una ventana aparece cuando aparece su ventana
     diarias: (g, st) => st.era >= 2 || !!st.flags.menu_explore,
     desafios: (g, st) => st.era >= 2,
@@ -337,7 +339,7 @@
     { id: 'reino', label: 'Reino', icon: 'hammer', items: ['build', 'works', 'foreman', 'research', 'logi', 'caminos', 'cintas', 'terr', 'consejo', 'arbol', 'galeon', 'aspectos'] },
     { id: 'heroes', label: 'Héroes', icon: 'hero', items: ['heroes', 'taberna', 'equipo'] },
     { id: 'guerra', label: 'Guerra', labelMar: 'Armada', icon: 'war', items: ['war', 'atacar', 'defensa', 'batallas'] },
-    { id: 'mundo', label: 'Mundo', icon: 'compass', items: ['explore', 'market', 'posada', 'guild', 'realms', 'regata'] },
+    { id: 'mundo', label: 'Mundo', icon: 'compass', items: ['explore', 'market', 'posada', 'guild', 'realms', 'carta', 'regata'] },
     { id: 'libro', label: 'Libro', icon: 'book', items: ['book', 'diarias', 'desafios', 'album'] },
   ];
   const grupos = [];
@@ -475,6 +477,9 @@
       const na2 = PK.Arbol && PK.Arbol.puede() ? 1 : 0; // pk-88
       arbDot.textContent = na2 ? '💧' : '';
       arbDot.style.display = na2 ? '' : 'none';
+      const no = PK.Oceano && G().enMar() ? PK.Oceano.avisos() : 0; // pk-99: un encuentro o un pedido que ya puedes entregar
+      ocDot.textContent = no || '';
+      ocDot.style.display = no ? '' : 'none';
       updateQueueStrip();
       if (UI.revisarCartas) UI.revisarCartas();
       const na = PK.Asesor.cuenta(0.25);
@@ -657,7 +662,7 @@
         el('div', { class: 'row' },
           listo ? UI.btn('Reclamar', () => { Q.claim(q.id); UI.refreshPanel(true); }, { small: true, cls: 'gold' }) : guia && tuto ? UI.btn('Muéstrame', guia.fn, { small: true, cls: 'gold' }) : '',
           UI.btn('Ver en el libro', () => Q.openBook('main', q.id), { small: true }))));
-    } else if (enMar) box.append(el('p', { class: 'small' }, 'Terminaste la Crónica del Mar. La armada y la Regata llegan en las próximas entregas.'));
+    } else if (enMar) box.append(el('p', { class: 'small' }, 'Terminaste la Crónica del Mar. Quedan los pedidos de tus colonias, las rutas mercantes, los pecios y la Regata.'));
     // lo que dice el Asesor (sin repetir «reclamar» cuando la misión ya muestra su botón)
     const ps = tuto ? [] : asesorTop().filter(p => p.prioridad >= 30 && !(q && p.id === 'reclamar' && Q.status(q) === 'ready')).slice(0, 2);
     for (const p of ps) box.append(el('div', { class: 'asesor-row' + (p.prioridad >= 70 ? ' grave' : '') }, el('span', { class: 'small' }, p.texto),
@@ -1208,7 +1213,10 @@
         cola ? el('div', { class: 'bar' }, el('div', { class: 'fill blue', style: { width: (b.qt / D.BARCAZA.time) * 100 + '%' } }), el('span', null, 'Armando barcaza (' + cola + ' en cola)')) : '',
         el('p', { class: 'small muted' }, 'Lo que juntan tus colonias queda en su Muelle y no sirve para construir hasta que una barcaza lo trae aquí. El viento las apura o las frena; con tormenta tardan más.')));
     }
-    if (b.type === 'comercio' && PK.Arch) act.append(el('div', { class: 'row' }, UI.btn('Comerciar', () => PK.Arch.abrirComercio(), { cls: 'gold' })));
+    if (b.type === 'comercio' && PK.Arch) act.append(el('div', { class: 'row' }, UI.btn('Comerciar', () => PK.Arch.abrirComercio(), { cls: 'gold' }), UI.btn('Rutas mercantes', () => PK.Oceano.abrir('rutas'))));
+    if (PK.Oceano && b.type === 'colonia') act.append(el('div', { class: 'row' }, UI.btn('Pedidos y rango', () => PK.Oceano.abrir('islas'), { cls: 'gold' })));
+    if (PK.Oceano && b.type === 'cartografo') act.append(el('div', { class: 'row' }, UI.btn('Carta náutica', () => PK.Oceano.abrir('carta'), { cls: 'gold' })));
+    if (PK.Oceano && b.type === 'cofradia') act.append(el('div', { class: 'row' }, UI.btn('Rutas mercantes', () => PK.Oceano.abrir('rutas'), { cls: 'gold' })));
     if (b.type === 'tavern' && PK.Heroes) act.append(el('div', { class: 'row' }, UI.btn('Candidatos del día', () => PK.Heroes.open('taberna'), { cls: 'gold' }), el('span', { class: 'small muted' }, 'Héroes: ' + PK.Heroes.lista().length + '/' + PK.Heroes.max())));
     if (PK.Heroes && b.done) { const gh = PK.Heroes.gobernanteDe(b); if (gh) act.append(el('p', { class: 'small' }, '★ Lo gobierna ', el('b', { translate: 'no' }, gh.nombre), ': ' + PK.Heroes.CLASES[gh.clase].pasTxt.split(': ').pop() + (gh.estado === 'libre' ? '.' : ' (ahora no: ' + (gh.estado === 'herido' ? 'herido' : 'de expedición') + ').'))); }
     // bonos por cercanía (V5): qué vecino le suma
@@ -1295,6 +1303,10 @@
       const f = b.farmer !== null && G().uById.get(b.farmer), pes = b.type === 'muelle';
       act.append(el('p', null, f ? (pes ? 'Pescador trabajando.' : 'Granjero trabajando.') : UI.hint((pes ? 'Sin pescador.' : 'Sin granjero.') + ' Selecciona un aldeano y haz clic derecho aquí.', (pes ? 'Sin pescador.' : 'Sin granjero.') + ' Elige un aldeano y luego toca ' + (pes ? 'este muelle.' : 'esta granja.'))));
       if (pes) act.append(el('p', { class: 'small muted' }, 'Agua alrededor: ' + Math.round(G().aguaMuelle(b) * 100) + '% del rinde (más lago cerca, más pesca). Unos ' + (G().farmRate('p', b) * 60).toFixed(1) + ' de comida por minuto.'));
+    } else if (b.def.farmRate) { // pk-99: los edificios propios de cada isla
+      const f = b.farmer !== null && G().uById.get(b.farmer);
+      act.append(el('p', null, f ? 'Un colono trabajando.' : 'Sin colono: elige uno de esta isla y ' + UI.hint('haz clic derecho', 'toca') + ' aquí, o súbele la prioridad en Aldeanos.'),
+        el('p', { class: 'small muted' }, 'Unas ' + (G().farmRate('p', b) * 3600).toFixed(0) + ' unidades de ' + D.RES[b.def.farmRes].name.toLowerCase() + ' por hora. Quedan en el Muelle de la colonia hasta que una barcaza las traiga.'));
     } else if (b.def.deco) act.append(el('p', { class: 'small' }, '+' + b.def.deco.animo + ' de ánimo a las casas a ' + b.def.deco.r + ' casillas o menos.' + (b.def.deco.fiesta ? ' +' + b.def.deco.fiesta + ' más durante una fiesta.' : '')), UI.btn('Ver ánimo', () => UI.openAnimo && UI.openAnimo(), { small: true }));
     else if (b.type === 'wonder' && b.done && UI.maravillaEl) act.append(UI.maravillaEl(b));
     else if (b.def.marav && b.done && UI.maravillaInfo) act.append(UI.maravillaInfo(b));
@@ -1543,6 +1555,8 @@
     else if (h.k === 'cap') { const c = D.CAPITULOS[h.o.n - 1]; text = c.lugar.name + ' · Capítulo ' + U.roman(h.o.n) + ' de la Crónica'; }
     else if (h.k === 'troop') text = h.o.march ? 'Tus tropas marchan hacia ' + (h.o.march.back ? 'casa' : h.o.march.name) : 'Tus soldados · ' + UI.hint('clic', 'toca') + ' para abrir el Cuartel';
     else if (h.k === 'unit') text = h.o.owner === 'p' ? (h.o.kind === 'scout' ? 'Explorador · ' : 'Aldeano · ') + taskText(h.o) : 'Aldeano de ' + D.BOTS.find(b => b.id === h.o.owner).name;
+    else if (h.k === 'lugarmar') text = (PK.Oceano.lugar(h.o.id) || D.ISLAS[h.o.id]).name + ' · ' + UI.hint('clic', 'toca') + ' para verlo'; // pk-99
+    else if (h.k === 'navemar') text = (h.o.tab === 'carta' ? 'La Carabela' : 'Un mercante') + ' en viaje';
     else if (h.k === 'galeon') text = 'Galeón · ' + UI.hint('clic', 'toca') + ' para abrirlo';
     else if (h.k === 'wall') text = 'Muralla';
     else if (h.k === 'belt') text = 'Cinta transportadora';

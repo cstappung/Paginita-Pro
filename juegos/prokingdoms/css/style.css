@@ -1276,6 +1276,63 @@ html.daltonico .res.full { background: rgba(232, 144, 42, 0.28); outline-color: 
 .carga-fila > .small { min-width: 80px; }
 @media (max-width: 600px) { .rg-partes, .rg-rutas { grid-template-columns: 1fr; } }
 
+/* ---------- Mareas Profundas: carta náutica, islas, rutas, buceo y reliquias (pk-99) ---------- */
+.encuentro { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 36px; padding: 0 8px; font-family: var(--font); color: #ffe7a0; background: rgba(90, 60, 10, 0.9); border: 2px solid var(--gold); cursor: pointer; line-height: 1.05; }
+.encuentro b { font-size: 15px; } .encuentro small { font-size: 11px; }
+.oc-aviso { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 10px; padding: 6px 8px; margin: 6px 0; background: rgba(232, 184, 74, 0.22); border-left: 4px solid var(--gold2); }
+.oc-dos { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 12px; align-items: start; margin-top: 6px; }
+.oc-carta { position: relative; width: 100%; aspect-ratio: 1; border: 4px solid #6b4c30; box-shadow: inset 0 0 0 2px #c8a060; overflow: hidden; background: #dac698; max-width: min(100%, 62vh); }
+.oc-mapa { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.oc-sector { position: absolute; background: none; border: 1px dashed rgba(90, 60, 30, 0.45); padding: 0; cursor: pointer; color: #4a3018; font-family: var(--font); }
+.oc-sector > span { position: absolute; left: 4px; top: 2px; font-size: 12px; opacity: 0.8; }
+.oc-sector > i { font-style: normal; font-size: 26px; opacity: 0.35; }
+.oc-sector:hover { background: rgba(232, 184, 74, 0.18); }
+.oc-sector.on { border: 3px solid #a03a24; background: rgba(232, 184, 74, 0.2); }
+.oc-lugar { position: absolute; transform: translate(-50%, -55%); width: 46px; height: 46px; padding: 0; background: none; border: none; cursor: pointer; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.5)); }
+.oc-lugar img { width: 100%; height: 100%; image-rendering: pixelated; }
+.oc-lugar:hover { transform: translate(-50%, -55%) scale(1.15); }
+.oc-casa { position: absolute; transform: translate(-30%, -90%); color: #b03020; font-size: 22px; text-shadow: 0 0 3px #f4e4b8, 0 0 3px #f4e4b8; pointer-events: none; }
+.oc-nave { position: absolute; transform: translate(-50%, -65%); width: 40px; image-rendering: pixelated; pointer-events: none; }
+.oc-ficha { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.oc-ficha > * { margin: 0; } .oc-ficha h3 { width: 100%; } .oc-ficha > .bar, .oc-ficha > .oc-fila { width: 100%; }
+.oc-fila { display: flex; align-items: center; gap: 8px; padding: 4px 6px; margin: 4px 0; background: rgba(40, 100, 150, 0.12); border-left: 4px solid #5aa0c8; }
+.oc-fila > div:first-of-type { flex: 1; min-width: 0; } .oc-fila.hecho { opacity: 0.65; }
+.oc-ico { width: 40px; height: 40px; image-rendering: pixelated; flex: none; object-fit: contain; }
+.oc-crece { flex: 1; min-width: 0; }
+.oc-cab { display: flex; gap: 12px; align-items: center; }
+.oc-retrato { width: 210px; max-width: 42%; height: auto; image-rendering: pixelated; background: linear-gradient(180deg, #a8d4e4 0 45%, #3a86a8 45%); border: 3px solid var(--edge); }
+.oc-pie { margin-top: 12px; }
+.oc-res { padding: 6px 8px; background: rgba(80, 140, 50, 0.16); border-left: 4px solid var(--good); } .oc-res.mal { background: rgba(176, 60, 36, 0.16); border-left-color: var(--bad); }
+.oc-buceo { display: flex; gap: 14px; align-items: flex-start; }
+@media (max-height: 520px) { .oc-corte { width: auto !important; height: calc(100vh - 90px); } }
+.oc-corte { width: 300px; max-width: 46%; image-rendering: pixelated; border: 3px solid var(--edge); flex: none; }
+.oc-panel { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.oc-aire { color: #2a7aa8; letter-spacing: 1px; } .oc-aire .small { letter-spacing: 0; color: var(--ink2); }
+.oc-rel { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: #8a5a00; }
+.oc-acc { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } .oc-acc .btn { min-height: 48px; } .oc-acc .btn > span { display: flex; flex-direction: column; align-items: center; } .oc-acc small { font-size: 11px; font-weight: 400; }
+.oc-islas, .oc-puertos { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+.oc-isla, .oc-puerto { display: flex; flex-direction: column; gap: 4px; padding: 8px; background: rgba(40, 100, 150, 0.1); border: 2px solid rgba(90, 60, 30, 0.35); }
+.oc-isla p { margin: 0; } .oc-isla.tuya { border-color: #3a7a24; background: rgba(80, 140, 50, 0.12); } .oc-isla > .btn { align-self: flex-start; }
+.oc-tit { flex-wrap: nowrap; } .oc-rango { margin-left: auto; font-size: 12px; background: #3a7a24; color: #fff; padding: 1px 8px; white-space: nowrap; }
+.oc-propio { display: flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 4px; border-top: 1px dashed rgba(90, 60, 30, 0.35); } .oc-propio .ico { width: 26px; height: 26px; object-fit: contain; }
+.oc-carga { display: flex; gap: 4px; flex-wrap: wrap; }
+.oc-res-b { display: inline-flex; align-items: center; gap: 3px; padding: 3px 7px; min-height: 32px; background: rgba(255, 255, 255, 0.35); border: 2px solid #8a6a44; color: var(--ink); cursor: pointer; font-family: var(--font); font-size: 13px; }
+.oc-res-b.alta { background: #f6d070; } .oc-res-b.on { border-color: #a03a24; box-shadow: 0 0 0 1px #a03a24; }
+.oc-puerto label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.oc-rels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.oc-reli { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; padding: 8px 4px; border: 2px dashed #8a6a44; } .oc-reli img { filter: brightness(0); opacity: 0.35; }
+.oc-reli.si { border: 2px solid var(--gold2); background: rgba(232, 184, 74, 0.2); } .oc-reli.si img { filter: none; opacity: 1; }
+.oc-mej { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 6px; margin-top: 8px; }
+.oc-mejora { display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: rgba(120, 80, 30, 0.1); border: 2px solid rgba(90, 60, 30, 0.3); } .oc-mejora.max { border-color: var(--gold2); } .oc-mejora .oc-ico { width: 30px; height: 30px; }
+.oc-compra { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.oc-niv { display: flex; gap: 3px; margin-top: 3px; } .oc-niv i { width: 16px; height: 6px; background: rgba(0, 0, 0, 0.22); } .oc-niv i.on { background: var(--gold2); }
+.oc-ops { display: flex; flex-direction: column; gap: 10px; margin: 8px 0; } .oc-op { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+@media (max-width: 700px) {
+  .oc-dos { grid-template-columns: minmax(0, 1fr); } .oc-carta { max-width: 100%; } .oc-lugar { width: 40px; height: 40px; }
+  .oc-rels { grid-template-columns: repeat(2, 1fr); } .oc-mej { grid-template-columns: minmax(0, 1fr); }
+  .oc-buceo { flex-direction: column; } .oc-corte { width: 100%; max-width: 230px; align-self: center; } .oc-panel { width: 100%; }
+}
+
 /* Mejoras en serie del Capataz */
 .serie-ctl { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
 .serie-row { display: grid; grid-template-columns: 24px minmax(120px, 240px) 72px auto 1fr; align-items: center; gap: 4px 6px; }

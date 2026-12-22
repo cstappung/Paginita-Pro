@@ -83,6 +83,14 @@
     }
     return null;
   }
+  // pk-99: el edificio propio de una isla (Ronería, Criadero…) sin nadie. Es un solo puesto, y su parte del reparto es
+  // tan chica que A.rebalance no movía a nadie: quedaba vacío aunque la colonia estuviera llena de gente.
+  function islaLibre() {
+    const g = G();
+    if (!g.enMar()) return null; // sin mirar las prioridades: quien construyó el Jardín quiere especias aunque su parte sea 0
+    return g.buildings.find(b => b.owner === 'p' && b.done && b.def.isla && b.def.farmRes && !(b.farmer !== null && g.uById.get(b.farmer)) &&
+      !g.units.some(u => u.task && u.task.t === 'farm' && u.task.b === b.id)) || null;
+  }
   // pk-84: ¿la mina tiene un puesto libre en un piso que se pueda trabajar? (y está en la misma isla)
   // Solo hasta la parte de la gente que tus prioridades le dan a la minería (piedra, oro, hierro, mármol y gemas):
   // si no, el Capataz mandaba a la mina a todos los ociosos aunque faltara comida.
@@ -134,7 +142,8 @@
         { label: 'Construir', fn: () => PK.UI.openBuild() });
       return;
     }
-    const w = S().auto.w, miss = A.RES.filter(r => w[r] > 0 && !A.jobAvailable(r));
+    const deIsla = g.enMar() ? Object.values(D.ISLA_B || {}).map(t => D.BUILD[t].farmRes) : []; // un solo puesto por isla: no es que «se acabó»
+    const w = S().auto.w, miss = A.RES.filter(r => w[r] > 0 && !A.jobAvailable(r) && !(deIsla.includes(r) && !['gold', 'especias'].includes(r)));
     if (!miss.length) return;
     const names = miss.map(r => D.RES[r].name.toLowerCase()).join(', ');
     PK.UI.toast(idle + ' aldeanos sin trabajo: no queda ' + names + ' a su alcance. Explora más lejos (un explorador del Puesto), pon granjas o espera a que rebrote.', 'warn',
@@ -248,7 +257,7 @@
     // que mandaste tú) a un taller con puesto libre. Antes solo usaba ociosos y, sin ociosos, no hacía nada (playtest).
     if (st.auto.work && (shopT += el) >= 10) { // segundos, no pasadas: sin conexión cada pasada trae 60 s
       shopT = 0;
-      const b = openShop();
+      const b = openShop() || islaLibre();
       if (b) {
         let best = null, bd = 1e9;
         for (const u of g.units) {
