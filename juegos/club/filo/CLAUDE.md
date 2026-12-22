@@ -56,6 +56,8 @@ Open `http://localhost:8123/juegos/club/filo/index.html?nivel=<id>&c=baja|media|
   `muertes, muerto` (steps left), `trazado, cajas, op`.
 - **The clock starts with the first key**, not on load, and never stops: slow
   motion, deaths and the hit freeze all cost real time, so steps = wall time.
+- `est.op = {inmune, tranquilo}`. `tranquilo` is the easy mode: Movimiento and
+  Combate read it, and those races never reach the ranking.
 - To kill the player set `est.herida = 'bala'`; `paso` clears it, emits
   `muere` and revives 38 steps later. To freeze on a hit set
   `est.congela = 6` (steps at 8 % speed). Nobody else stops the engine.
@@ -105,10 +107,12 @@ one. A box may carry `sube: v` (fan that throws you up). **Ciudad dresses it wit
 - `salida`: `pinta(est)`, `mide(w, h)`. Pixel ratio and canvas size are set by
   main. `sonido` is created **once** with `{ajustes, url}` and survives level
   changes (`nivel(trazado)`), plus `despierta()`.
-- `menu` is created once: `muestra('carga'|'portada'|'pausa'|'fin'|'falla',
-  datos)`, `esconde()`, `carga(0–1, text)`. `marcador`: `ve(bool)`.
+- `menu` is created once: `muestra('carga'|'portada'|'pausa'|'fin'|'falla'|
+  'lista', datos)`, `esconde()`, `carga(0–1, text)`. `marcador`: `ve(bool)`.
   `carrera.crea({nivel, trazado, opciones, tranquilo})` → `reinicia(),
-  paso(entrada) → the entrada the engine must get, pausa(bool), fin(est)`.
+  paso(entrada) → the entrada the engine must get, pausa(bool), evento(ev, est),
+  fin(est)`. `lista` is «everything is loaded, click to run»: after a long load
+  the browser no longer grants the mouse; its button sends `sigue`.
 - `ctx.accion`: `juega (nivel?) | sigue | pausa | reinicia | portada | nivel
   (id) | ajuste ({k: v}) | calidad (baja|media|alta|auto)`.
 - Order: control → engine → camara → mundo → enemigos → cortes → espada →

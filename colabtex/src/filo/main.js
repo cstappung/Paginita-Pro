@@ -24,7 +24,10 @@ const TACTIL = matchMedia('(pointer:coarse)').matches;
 const Q = new URLSearchParams(location.search);
 
 // ---------- ajustes ----------
-const FABRICA = { sens: 1, invertir: false, volumen: 1, musica: 1, balanceo: true, estela: true, inclinacion: true, tranquilo: matchMedia('(prefers-reduced-motion:reduce)').matches, calidad: 'auto' };
+/* Quien pide menos movimiento parte sin vaivén, pero no en modo tranquilo: ese
+   cambia el juego y saca la carrera de la tabla, así que lo elige la persona. */
+const QUIETO = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const FABRICA = { sens: 1, invertir: false, volumen: 1, musica: 1, balanceo: !QUIETO, estela: !QUIETO, inclinacion: !QUIETO, tranquilo: false, silueta: true, calidad: 'auto' };
 let guardado = {}; try { guardado = JSON.parse(localStorage.getItem('filo.ajustes')) || {}; } catch (_) {}
 const ajustes = { ...FABRICA, ...guardado };
 const guarda = () => { try { localStorage.setItem('filo.ajustes', JSON.stringify(ajustes)); } catch (_) {} };
@@ -69,7 +72,6 @@ async function pon(id) {
   m.marcador = marcador.crea(c); m.fantasma = fantasma.crea(c); m.salida = salida.crea(c);
   ctx = c; M = m;
   await Promise.all(lista().map(q => q.listo)); if (turno !== carga) return;
-  est = motor.crea(trazado, { inmune: Q.has('inmune') });
   corre = carrera.crea({ nivel: trazado.id, trazado, opciones: {}, tranquilo: ajustes.tranquilo });
   for (const q of lista()) { q.nivel?.(trazado); q.calidad?.(calidad); }
   tamano(); reinicia();
@@ -82,7 +84,7 @@ async function pon(id) {
 const lista = () => M ? [M.control, M.camara, M.mundo, M.enemigos, M.cortes, M.espada, M.sonido, M.marcador, M.fantasma, M.salida] : [];
 
 function reinicia() {
-  est = motor.crea(ctx.trazado, est ? est.op : {}); acc = 0; corre.reinicia();
+  est = motor.crea(ctx.trazado, { inmune: Q.has('inmune'), tranquilo: !!ajustes.tranquilo }); acc = 0; corre.reinicia();
   for (const m of lista()) m.reinicia?.(est);
 }
 function portada() { cambia('portada'); completa(false); M.control.deja?.(); M.marcador.ve?.(false); menus.muestra('portada', { niveles: NIVELES, nivel: ctx.nivel, ajustes, calidad }); }
@@ -95,9 +97,12 @@ function completa(si) {
   Club.pleno(si); const o = screen.orientation;
   try { if (si) setTimeout(() => o?.lock?.('landscape')?.catch?.(() => {}), 300); else o?.unlock?.(); } catch (_) {}
 }
+/* Cargar tarda más que el permiso del clic y el navegador ya no entrega el
+   ratón: se espera otro clic con todo listo. */
+function espera() { cambia('pausa'); corre.pausa(true); menus.muestra('lista', { trazado: ctx.trazado }); }
 /* Todo lo que piden el menú, el control y el marcador. */
 function accion(que, v) {
-  if (que === 'juega') { if (v && v !== ctx?.nivel) return pon(v).then(() => { reinicia(); juega(); }); reinicia(); juega(); }
+  if (que === 'juega') { if (v && v !== ctx?.nivel) return pon(v).then(() => { if (ctx.nivel !== v || estado !== 'portada') return; reinicia(); if (TACTIL || !navigator.userActivation || navigator.userActivation.isActive) juega(); else espera(); }); reinicia(); juega(); }
   else if (que === 'sigue') { if (estado === 'pausa') juega(); }
   else if (que === 'pausa') { if (estado !== 'juega') return; cambia('pausa'); corre.pausa(true); M.control.deja?.(); menus.muestra('pausa', { ajustes, calidad }); }
   else if (que === 'reinicia') { if (estado === 'carga') return; reinicia(); juega(); }
@@ -114,7 +119,7 @@ function pasos(dt) {
   while (acc >= DT && estado === 'juega') {
     acc -= DT;
     motor.paso(est, corre.paso(M.control.lee()));
-    for (const ev of est.ev) { for (const m of lista()) m.evento?.(ev, est); if (ev[0] === 'fin') termina(); }
+    for (const ev of est.ev) { corre.evento?.(ev, est); for (const m of lista()) m.evento?.(ev, est); if (ev[0] === 'fin') termina(); }
   }
 }
 function termina() { cambia('fin'); const r = corre.fin(est); M.control.deja?.(); menus.muestra('fin', { resultado: r, trazado: ctx.trazado, muertes: est.muertes, ms: motor.tiempo(est) }); }
@@ -146,6 +151,6 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) accio
 /* Gancho de pruebas y capturas: avanza el juego sin reloj ni pantalla. */
 window.__filo = { para: false, motor, NIVELES, accion, get est() { return est; }, get ctx() { return ctx; }, get M() { return M; }, get estado() { return estado; }, get calidad() { return calidad; },
   /* `avanza(n, lee)`: n pasos con la entrada que devuelva lee(est), y pinta uno. */
-  avanza(n, lee) { const l = M.control.lee; if (lee) M.control.lee = () => lee(est); for (let i = 0; i < n && estado === 'juega'; i++) { acc = DT; pasos(0); } M.control.lee = l; cuadroDe(n * DT, 1); return { dibujos: render.info.render.calls, triangulos: render.info.render.triangles, programas: render.info.programs.length }; } };
+  avanza(n, lee) { const l = M.control.lee, mi = ctx.mira; if (lee) { let u = null; M.control.lee = () => u = motor.limpia(lee(est)); ctx.mira = () => u || est; } for (let i = 0; i < n && estado === 'juega'; i++) { acc = DT; pasos(0); } M.control.lee = l; cuadroDe(n * DT, 1); ctx.mira = mi; return { dibujos: render.info.render.calls, triangulos: render.info.render.triangles, programas: render.info.programs.length }; } };
 requestAnimationFrame(cuadro);
 pon(Q.get('nivel') || NIVELES[0].id).catch(e => { console.error(e); menus.muestra('falla', { error: String(e && e.message || e) }); });
