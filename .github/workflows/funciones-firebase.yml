@@ -1,0 +1,140 @@
+name: Publicar servidor de Pro Kingdoms
+# Sube la Cloud Function `prokingdoms` (functions/) cuando cambia en main lo
+# que corre en ella, para que ya no haya que hacer `firebase deploy --only
+# functions` desde un PC. Antes prueba el servidor completo en los emuladores
+# y hace un ensayo (--dry-run) en el proyecto real, que también comprueba los
+# permisos de la clave. Si algo falla, no sube nada y sigue el servidor viejo.
+#
+# En un pull request corre lo mismo menos la subida.
+#
+# Secreto: FIREBASE_SERVICE_ACCOUNT, el mismo de reglas-firebase.yml. La cuenta
+# necesita además el rol «Usuario de cuentas de servicio». Pasos en
+# firebase/CONFIGURAR-FIREBASE.md §5 y §6.
+#
+# Freno: si D.MUNDO_VER es otra que la anotada en la base, el servidor nuevo
+# BORRA el mundo (reinos, gremios, partidas) al arrancar. Un merge no alcanza
+# para eso: hay que correr el flujo a mano marcando «reiniciar_mundo».
+on:
+  workflow_dispatch:
+    inputs:
+      reiniciar_mundo:
+        description: 'Acepto que se BORRE el mundo compartido (solo si subió D.MUNDO_VER)'
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths: &rutas
+      - 'functions/**'
+      # lo que copia functions/prepara.js
+      - 'juegos/prokingdoms/server/sim.js'
+      - 'juegos/prokingdoms/js/util.js'
+      - 'juegos/prokingdoms/js/data.js'
+      - 'juegos/prokingdoms/js/pase.js'
+      - 'juegos/prokingdoms/js/world.js'
+      - 'firebase.json'
+      - '.github/workflows/funciones-firebase.yml'
+  pull_request:
+    paths: *rutas
+permissions:
+  contents: read
+# Una subida a la vez, sin cancelar la que está en curso.
+concurrency:
+  group: funciones-firebase-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  PROYECTO: mi-pagina-pro
+  # No la 13 de las reglas: su emulador no carga firebase-functions 7
+  # («functions.config() has been removed»).
+  FIREBASE_TOOLS: firebase-tools@15
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: functions/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci --prefix functions
+      - name: Pruebas del servidor del juego (antitrampas, asedios, mercado, vecinos…)
+        run: |
+          for t in cheat asedio cintas diplo mundo regata saqueo vecinos; do
+            echo "::group::$t"
+            node "juegos/prokingdoms/tools/$t-test.js"
+            echo "::endgroup::"
+          done
+      - name: Prueba de punta a punta en los emuladores
+        run: |
+          npm run prepara --prefix functions
+          npx --yes "$FIREBASE_TOOLS" emulators:exec --only auth,database,functions --project "$PROYECTO" \
+            "node functions/prueba-emulador.js"
+
+  publicar:
+    needs: probar
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: functions/package-lock.json
+      # la CLI carga functions/index.js para saber qué funciones hay
+      - run: npm ci --prefix functions
+      - name: Preparar la clave de la cuenta de servicio
+        id: clave
+        env:
+          CLAVE: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$CLAVE" ]; then
+            echo "::warning title=Servidor sin publicar::Falta el secreto FIREBASE_SERVICE_ACCOUNT (firebase/CONFIGURAR-FIREBASE.md §6)."
+            echo "hay=0" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          archivo="$RUNNER_TEMP/cuenta-servicio.json"
+          printf '%s' "$CLAVE" > "$archivo"
+          chmod 600 "$archivo"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$archivo" >> "$GITHUB_ENV"
+          echo "hay=1" >> "$GITHUB_OUTPUT"
+      - name: ¿Se borraría el mundo compartido?
+        if: steps.clave.outputs.hay == '1'
+        env:
+          ACEPTA: ${{ inputs.reiniciar_mundo }}
+        run: |
+          nueva=$(sed -nE 's/^ *D\.MUNDO_VER = ([0-9]+);.*/\1/p' juegos/prokingdoms/js/data.js)
+          viva=$(npx --yes "$FIREBASE_TOOLS" database:get /prokingdoms/mundoVer --project "$PROYECTO" | tr -d '[:space:]')
+          echo "Mundo en la base: $viva · en este código: $nueva"
+          if [[ ! "$nueva" =~ ^[0-9]+$ || ! "$viva" =~ ^([0-9]+|null)$ ]]; then
+            echo "::error::No se pudo leer la versión del mundo; no se publica a ciegas."
+            exit 1
+          fi
+          # «null»: nunca se anotó; el servidor la anota sin borrar nada
+          if [ "$viva" = null ] || [ "$viva" = "$nueva" ]; then exit 0; fi
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            echo "::warning title=Este cambio reinicia el mundo::D.MUNDO_VER pasa de $viva a $nueva. Al fusionar NO se publica solo: hay que correr este flujo a mano con «reiniciar_mundo»."
+          elif [ "$ACEPTA" != true ]; then
+            echo "::error title=Servidor sin publicar::D.MUNDO_VER pasa de $viva a $nueva y eso BORRA el mundo. Para seguir: Actions → «Publicar servidor de Pro Kingdoms» → Run workflow, marcando la casilla."
+            exit 1
+          fi
+      - name: Ensayo en el proyecto real (permisos y configuración, sin publicar)
+        if: steps.clave.outputs.hay == '1'
+        run: npx --yes "$FIREBASE_TOOLS" deploy --only functions --project "$PROYECTO" --non-interactive --dry-run
+      - name: Publicar el servidor
+        if: steps.clave.outputs.hay == '1' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: npx --yes "$FIREBASE_TOOLS" deploy --only functions --project "$PROYECTO" --non-interactive
+      - name: El servidor publicado contesta
+        if: steps.clave.outputs.hay == '1' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          url=$(node -p "require('./juegos/prokingdoms/servidor.json').url")
+          curl -fsS --retry 5 --retry-delay 5 --retry-all-errors --max-time 60 "$url/api/status" | tee "$RUNNER_TEMP/estado.json"
+          node -e "if(!JSON.parse(require('fs').readFileSync(process.argv[1],'utf8')).ok)process.exit(1)" "$RUNNER_TEMP/estado.json"
+      - name: Borrar la clave
+        if: always()
+        run: rm -f "$RUNNER_TEMP/cuenta-servicio.json"
