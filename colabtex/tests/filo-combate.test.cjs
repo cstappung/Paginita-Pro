@@ -1,0 +1,94 @@
+'use strict';
+/* FILO, el combate: la espada, los tres rivales, las balas y la Estocada. */
+const test = require('node:test'), assert = require('node:assert'), path = require('path');
+const J = path.join(__dirname, '../../juegos/club/filo');
+const M = require(path.join(J, 'motor.js')), R = require(path.join(J, 'robot.js')), NIVELES = require(path.join(J, 'niveles/indice.js'));
+const { C } = require(path.join(J, 'motor-combate.js'));
+
+/* Una losa larga. Quien juega parte en z = 0 mirando a −z. */
+const pista = (malos, mas = {}) => ({ id: 'pista', nombre: 'Pista', cajas: [[-6, -1, -80, 6, 0, 20]], malos: malos.map(m => ({ y: 0, giro: 2048, ...m })), inicio: { x: 0, y: 0, z: 0, giro: 0 },
+  puntos: [], meta: { x0: -6, y0: 0, z0: -80, x1: 6, y1: 4, z1: -78 }, fondo: -6, medallas: [4, 5, 6], ...mas });
+const corre = (e, n, en) => { const ev = []; for (let i = 0; i < n; i++) { M.paso(e, typeof en === 'function' ? en(e, i) : en); ev.push(...e.ev.map(q => q.slice())); } return ev; };
+const hay = (ev, k) => ev.filter(q => q[0] === k), YA = { tajo: true }, NADA = {}, VA = { az: -1 };
+
+test('la espada corta lo que está delante y a menos de 3,3 m, y congela un instante', () => {
+  for (const [x, z, cae] of [[0, -3, true], [0, -3.6, false], [0, 2.5, false], [2.6, -1.5, true]]) {
+    const e = M.crea(pista([{ tipo: 'vigia', x, z }])), ev = corre(e, 3, YA);
+    assert.strictEqual(hay(ev, 'corta').length, cae ? 1 : 0, x + ',' + z);
+    if (cae) { assert.deepStrictEqual(hay(ev, 'corta')[0], ['corta', 0, 1]); assert.ok(e.congela > 0); }
+  }
+});
+test('no corta a través de una pared', () => {
+  const e = M.crea(pista([{ tipo: 'vigia', x: 0, z: -2.4 }], { cajas: [[-6, -1, -80, 6, 0, 20], [-2, 0, -1.4, 2, 3, -1]] }));
+  assert.strictEqual(hay(corre(e, 40, YA), 'corta').length, 0);
+});
+test('un tajo por toque: mantener el botón no repite, y tocar un poco antes vale', () => {
+  const e = M.crea(pista([])); assert.strictEqual(hay(corre(e, 200, YA), 'tajo').length, 1);
+  corre(e, 5, NADA); corre(e, 2, YA); corre(e, 28, NADA); const ev = corre(e, 1, YA).concat(corre(e, 20, NADA));
+  assert.strictEqual(hay(ev, 'tajo').length, 1, 'el toque adelantado se guarda');
+});
+test('el Vigía avisa antes de disparar, y quieta te mata', () => {
+  const e = M.crea(pista([{ tipo: 'vigia', x: 0, z: -15 }])); corre(e, 1, { ax: 1 });
+  const ev = corre(e, 240, NADA).map(q => q[0]), a = ev.indexOf('avisa'), d = ev.indexOf('dispara'), m = ev.indexOf('muere');
+  assert.ok(a >= 0 && a < d && d < m, ev.join());
+});
+test('cortar a tiempo devuelve la bala a quien disparó', () => {
+  const e = M.crea(pista([{ tipo: 'vigia', x: 0, z: -15 }])); corre(e, 1, { ax: 1 });
+  const ev = corre(e, 260, q => ({ tajo: q.balas.some(b => !b.mia && b.z > -2.6) }));
+  assert.strictEqual(hay(ev, 'devuelve').length, 1); assert.deepStrictEqual(hay(ev, 'corta')[0], ['corta', 0, 9]); assert.strictEqual(e.muertes, 0);
+});
+test('deslizarse pasa por debajo de la bala', () => {
+  const e = M.crea(pista([{ tipo: 'vigia', x: 0, z: -40 }])); let t = 0;
+  const ev = corre(e, 420, q => q.balas.some(b => !b.mia && b.z - q.z > -9) || q.desl ? (t++, { az: -1, desliza: true }) : VA);
+  assert.ok(t > 0); assert.ok(hay(ev, 'dispara').length > 0);
+});
+test('el Escudo rechaza el corte de frente y empuja; deslizándose, de lado o desde arriba cae', () => {
+  let e = M.crea(pista([{ tipo: 'escudo', x: 0, z: -3 }])), ev = corre(e, 2, YA);
+  assert.strictEqual(hay(ev, 'bloquea').length, 1); assert.ok(e.vz > 5); assert.ok(e.malos[0].vivo);
+  e = M.crea(pista([{ tipo: 'escudo', x: 0, z: -14 }]));
+  ev = corre(e, 200, q => ({ az: -1, desliza: q.z < -7, tajo: q.z < -11.5 })); assert.deepStrictEqual(hay(ev, 'corta')[0], ['corta', 0, 1]); assert.strictEqual(hay(ev, 'bloquea').length, 0);
+  e = M.crea(pista([{ tipo: 'escudo', x: 0, z: -3, giro: 1024 }])); assert.strictEqual(hay(corre(e, 2, YA), 'corta').length, 1, 'de lado');
+  e = M.crea(pista([{ tipo: 'escudo', x: 0, z: -4 }])); e.y = e.ya = 2; e.vy = 0; e.suelo = false; e.partio = true; e.vz = -9; assert.strictEqual(hay(corre(e, 20, { az: -1, tajo: true }), 'corta').length, 1, 'desde arriba');
+});
+test('el Escudo no se atraviesa corriendo ni con el impulso, y golpea si te quedas', () => {
+  let e = M.crea(pista([{ tipo: 'escudo', x: 0, z: -9 }]), { inmune: true }); corre(e, 240, VA); assert.ok(e.z > -9, 'corriendo llegó a ' + e.z);
+  e = M.crea(pista([{ tipo: 'escudo', x: 0, z: -4 }]), { inmune: true }); corre(e, 40, { impulso: true, az: -1 }); assert.ok(e.z > -4, 'impulso');
+  e = M.crea(pista([{ tipo: 'escudo', x: 0, z: -2.4 }])); corre(e, 1, { tajo: true, giro: 2048 }); const ev = corre(e, 120, { giro: 2048 }).map(q => q[0]);
+  assert.ok(ev.indexOf('avisa') < ev.indexOf('muere') && ev.includes('muere'), ev.join());
+});
+test('el Mastín despierta, avisa, salta y mata; cortarlo en el salto lo vence', () => {
+  let e = M.crea(pista([{ tipo: 'mastin', x: 0, z: -18 }])); corre(e, 1, { ax: 1 });
+  const ev = corre(e, 420, NADA).map(q => q[0]); for (const k of ['despierta', 'avisa', 'salta', 'muere']) assert.ok(ev.includes(k), k);
+  assert.ok(ev.indexOf('avisa') < ev.indexOf('salta') && ev.indexOf('salta') < ev.indexOf('muere'));
+  e = M.crea(pista([{ tipo: 'mastin', x: 0, z: -18 }])); corre(e, 1, { ax: 1 });
+  const gana = corre(e, 420, q => ({ tajo: q.malos[0].estado === 'salta' })); assert.strictEqual(hay(gana, 'corta').length, 1); assert.strictEqual(e.muertes, 0);
+});
+test('el Mastín no se cae de su plataforma persiguiendo ni atraviesa cajas', () => {
+  const T = pista([{ tipo: 'mastin', x: 0, z: -14 }], { cajas: [[-6, -1, -3, 6, 0, 20], [-3, -1, -20, 3, 0, -9], [-3, 0, -11, 0.5, 2, -10]] });
+  const e = M.crea(T, { inmune: true }); corre(e, 1, { ax: 1 }); let malo = 0;
+  corre(e, 2400, (q, i) => { const m = q.malos[0]; if (m.estado !== 'salta' && m.vivo && (m.z > -9 || m.z < -20 || m.y !== 0) && m.z < -3) malo++; if (m.z < -10 && m.z > -11 && m.x < 0.5 && m.y < 1.9) malo++; return { ax: Math.floor(i / 60) % 2 ? 1 : -1 }; });
+  assert.strictEqual(malo, 0);
+});
+test('la Estocada se carga con cuatro cortes y atraviesa a todos los que estén en línea', () => {
+  const e = M.crea(pista([{ tipo: 'vigia', x: 0, z: -5 }, { tipo: 'escudo', x: 0.3, z: -8 }, { tipo: 'mastin', x: 0, z: -11 }]));
+  assert.strictEqual(hay(corre(e, 5, { poder: true }), 'poder').length, 0, 'sin carga no sale'); corre(e, 1, NADA);
+  e.poder = 1; const ev = corre(e, 60, { poder: true });
+  assert.strictEqual(hay(ev, 'corta').length, 3); assert.ok(hay(ev, 'corta').every(q => q[2] === 10)); assert.strictEqual(e.muertes, 0);
+  assert.strictEqual(e.poder, 0); assert.ok(e.z < -11 && e.z > -20, 'llegó a ' + e.z); assert.strictEqual(e.dashV, 0);
+  const c = M.crea(pista([0, 1, 2, 3].map(i => ({ tipo: 'vigia', x: i - 1.5, z: -2.5 })))), k = corre(c, 3, YA); assert.strictEqual(hay(k, 'corta').length, 4); assert.strictEqual(hay(k, 'cargado').length, 1); assert.strictEqual(c.poder, 1);
+});
+test('al revivir vuelven solo los que cayeron después del punto, y la carga de ese momento', () => {
+  const T = pista([{ tipo: 'vigia', x: 0, z: -3 }, { tipo: 'mastin', x: 0, z: -40 }], { puntos: [{ x: 0, y: 0, z: -20, r: 5, giro: 0 }] }), e = M.crea(T, { inmune: true });
+  corre(e, 3, YA); assert.ok(!e.malos[0].vivo); corre(e, 400, q => q.punto < 0 ? VA : NADA); assert.strictEqual(e.punto, 0);
+  e.malos[1].vivo = false; e.malos[1].x = 3; e.poder = 0; M.revive(e);
+  assert.deepStrictEqual(e.malos.map(m => m.vivo), [false, true]); assert.strictEqual(e.malos[1].x, 0); assert.strictEqual(e.poder, C.carga); assert.strictEqual(e.balas.length, 0);
+});
+test('el modo tranquilo da más tiempo para reaccionar', () => {
+  const cuando = op => { const e = M.crea(pista([{ tipo: 'vigia', x: 0, z: -15 }]), { inmune: true, ...op }); corre(e, 1, { ax: 1 }); for (let i = 0; i < 600; i++) { M.paso(e, NADA); if (e.ev.some(q => q[0] === 'dispara')) return i; } };
+  assert.ok(cuando({ tranquilo: true }) > cuando({}) * 1.3);
+});
+for (const T of NIVELES.filter(n => n.ruta)) test(T.id + ': el robot llega a la meta peleando y sin morir', () => {
+  const e = M.crea(T), r = R.crea(T); let caen = 0;
+  for (let i = 0; i < 120 * 200 && !e.fin; i++) { M.paso(e, r.lee(e)); for (const v of e.ev) { if (v[0] === 'corta') caen++; if (v[0] === 'revive') r.ubica(e); } }
+  assert.ok(e.fin, 'no llega'); assert.ok(e.muertes <= 1, 'muertes ' + e.muertes); assert.ok(caen >= T.malos.length * 0.6, 'caen ' + caen);
+});

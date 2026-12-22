@@ -1,43 +1,283 @@
-/* PROVISORIO de la Base: el combate de la prueba de Nimbo (un solo tipo de
-   enemigo). El hilo de Combate reemplaza este archivo entero.
-   Para matar a quien juega: `est.herida = 'bala'`; el motor hace el resto.
-   Para el frenazo de un corte: `est.congela = 6` (pasos). */
-(function (raiz, f) { if (typeof module === 'object' && module.exports) module.exports = f(); else raiz.FiloCombate = f(); })(typeof self !== 'undefined' ? self : this, function () {
+/* Motor de FILO: la espada, los tres rivales, las balas y el poder.
+   Puro y repetible, con las mismas prohibiciones que motor.js. Corre después
+   del movimiento en cada paso, con el dt ya frenado. No mata: deja
+   `est.herida` y motor.js decide.
+
+   Vigía   dispara; se vence de cerca o devolviéndole la bala.
+   Escudo  tapa el frente; se vence deslizándose, por el lado o desde arriba.
+   Mastín  persigue, se agazapa y salta; se vence cortándolo en el salto.
+   Todo ataque avisa antes (`avisa`, y `m.ap` sube de 0 a 1). */
+(function (raiz, f) {
+  if (typeof module === 'object' && module.exports) module.exports = f(require('./motor-movimiento.js'));
+  else raiz.FiloCombate = f(raiz.FiloMovimiento);
+})(typeof self !== 'undefined' ? self : this, function (mov) {
   'use strict';
-  const ALCANCE = 3.3, BALA = 24, APUNTA = .95;
+  const { seno, coseno, recarga } = mov;
+  const C = {
+    // espada
+    alcance: 3.3, tajoT: 0.3, tajoVe: 0.2, bufer: 0.12, abre: 0.35, alto: 2.3, devuelve: 2.8, congela: 6,
+    // vigía y balas
+    cerca: 5.5, lejos: 30, apunta: 0.95, recarga: 0.55, bala: 24, vuelve: 40, balaVida: 3,
+    // escudo
+    escFrente: 0.42, escGira: 2.2, escRango: 3.2, escAvisa: 0.45, escPega: 2.7, escDescansa: 0.8, escEmpuja: 9,
+    // mastín
+    masVe: 24, masV: 9, masAcel: 30, masGira: 5, masSalta: 6.5, masAvisa: 0.38, masG: 20, masVmax: 17, masDescansa: 0.75, masToca: 0.62,
+    // poder
+    carga: 0.25, estocadaV: 52, estocadaT: 0.25, estocadaR: 1.5, estocadaMira: 14,
+  };
+  /* Altura del centro del cuerpo y radio con que recibe una bala devuelta. */
+  const CUERPO = { vigia: [1.1, 0.6], escudo: [1.1, 0.7], mastin: [0.45, 0.75] };
+  const cuerpo = m => CUERPO[m.tipo] || CUERPO.vigia;
+  const abs = Math.abs, min = Math.min, max = Math.max;
   const largo = (x, y, z) => Math.sqrt(x * x + y * y + z * z);
-  let seno, coseno; try { ({ seno, coseno } = require('./motor-movimiento.js')); } catch (_) { ({ seno, coseno } = self.FiloMovimiento); }
+  const suave = e => !!(e.op && e.op.tranquilo);
+
+  // ---------- partida ----------
   function inicia(e, T) {
-    e.malos = T.malos.map(m => ({ tipo: m.tipo, x: m.x, y: m.y, z: m.z, giro: m.giro, vivo: true, sellado: false, ve: false, ap: 0, t: 0, estado: 'quieto' }));
-    e.tajoN = 0; e.poder = 0; limpio(e);
+    e.malos = T.malos.map(m => ({ tipo: m.tipo, x0: m.x, y0: m.y, z0: m.z, g0: m.giro || 0, vivo: true, sellado: false }));
+    e.tajoN = 0; e.poder = 0; e.poderG = 0;
+    e.malos.forEach((m, i) => nace(m, i)); limpio(e);
   }
-  function limpio(e) { e.balas = []; e.tajo = 0; e.tajoV = 0; e.antT = false; }
-  const guarda = e => { for (const m of e.malos) if (!m.vivo) m.sellado = true; };
-  function revive(e) { limpio(e); for (const m of e.malos) { if (!m.sellado) m.vivo = true; m.ap = m.t = 0; m.ve = false; } }
-  // Ángulo entero hacia (x, z) sin atan2: se busca en la tabla.
-  function hacia(x, z) { let a = 0, b = 2048; const d = largo(x, 0, z) || 1, c = -z / d; while (b - a > 1) { const m = a + b >> 1; if (coseno(m) > c) a = m; else b = m; } return x > 0 ? 4096 - a & 4095 : a; }
-  function combate(e, en, dt) {
-    const fx = -seno(e.giro), fz = -coseno(e.giro); if (e.tajo > 0) e.tajo -= dt;
-    if (en.tajo && !e.antT && e.tajo <= .06) { e.tajo = .3; e.tajoN++; e.tajoV = .2; e.ev.push(['tajo', e.tajoN]); } e.antT = en.tajo;
-    const corta = (m, i, n) => { m.vivo = false; m.ve = false; e.congela = 6; e.ev.push(['corta', i, n]); };
-    if (e.tajoV > 0) {
-      e.tajoV -= dt;
-      e.malos.forEach((m, i) => { if (!m.vivo) return; const X = m.x - e.x, Z = m.z - e.z, d = largo(X, 0, Z); if (d < ALCANCE && Math.abs(m.y - e.y) < 2.2 && (X * fx + Z * fz) / (d || 1) > .35) corta(m, i, e.tajoN); });
-      for (const b of e.balas) if (!b.mia) { const X = b.x - e.x, Y = b.y - e.y - 1.4, Z = b.z - e.z; if (largo(X, Y, Z) < 2.8 && X * fx + Z * fz > -.3) { const m = e.malos[b.de], x = m.x - b.x, y = m.y + 1.3 - b.y, z = m.z - b.z, l = largo(x, y, z); b.vx = x / l * 40; b.vy = y / l * 40; b.vz = z / l * 40; b.mia = true; b.v = 0; e.ev.push(['devuelve', b.x, b.y, b.z]); } }
+  function nace(m, i) {
+    m.vivo = true; m.x = m.x0; m.y = m.y0; m.z = m.z0; m.vx = m.vy = m.vz = 0;
+    m.giro = m.g0; m.fx = -seno(m.g0); m.fz = -coseno(m.g0);
+    m.ve = false; m.mira = false; m.ap = 0; m.estado = 'quieto'; m.golpe = -1;
+    m.t = -(i % 3) * 0.22;                     // los que ven juntos no disparan juntos
+  }
+  function limpio(e) { e.balas = []; e.tajo = 0; e.tajoV = 0; e.tajoB = 0; e.antTajo = e.antPoder = e.reloj > 0; e.estoca = 0; e.choqueC = 0; }
+  function guarda(e) { for (const m of e.malos) if (!m.vivo) m.sellado = true; e.poderG = e.poder; }
+  function revive(e) { limpio(e); e.poder = e.poderG; e.malos.forEach((m, i) => { if (!m.sellado) nace(m, i); }); }
+
+  // ---------- geometría ----------
+  /* Ángulo entero hacia (x, z) sin atan2: se busca en la tabla. */
+  function hacia(x, z) {
+    let a = 0, b = 2048; const c = -z / (largo(x, 0, z) || 1);
+    while (b - a > 1) { const m = a + b >> 1; if (coseno(m) > c) a = m; else b = m; }
+    return x > 0 ? 4096 - a & 4095 : a;
+  }
+  /* ¿Hay una caja entre los dos puntos? */
+  function tapado(e, x, y, z, X, Y, Z) {
+    const dx = X - x, dy = Y - y, dz = Z - z;
+    for (const q of e.cajas) {
+      let a = 0, b = 1;
+      for (let k = 0; k < 3 && a <= b; k++) {
+        const o = k === 0 ? x : k === 1 ? y : z, d = k === 0 ? dx : k === 1 ? dy : dz;
+        if (abs(d) < 1e-9) { if (o <= q[k] || o >= q[k + 3]) b = -1; continue; }
+        const u = (q[k] - o) / d, v = (q[k + 3] - o) / d;
+        a = max(a, min(u, v)); b = min(b, max(u, v));
+      }
+      if (a < b) return true;
     }
-    e.malos.forEach((m, i) => {
-      if (!m.vivo) return; const X = e.x - m.x, Y = e.y - m.y, Z = e.z - m.z, d = largo(X, 0, Z); m.giro = hacia(X, Z); m.ve = d < 30 && d > 5.5 && Math.abs(Y) < 6 && Z > -1;
-      if (m.ve) { m.t += dt; if (m.t > APUNTA) { m.t = -.55; const l = largo(X, Y - .2, Z); e.balas.push({ x: m.x + X / l * .8, y: m.y + 1.35, z: m.z + Z / l * .8, vx: X / l * BALA, vy: (Y - .2) / l * BALA, vz: Z / l * BALA, v: 0, de: i, mia: false }); e.ev.push(['dispara', i]); } } else m.t = Math.max(0, m.t - dt);
-      m.ap = Math.max(0, m.t / APUNTA);
-    });
+    return false;
+  }
+  /* Gira el frente hacia (ux, uz) sin pasar de w·dt. */
+  function gira(m, ux, uz, paso) {
+    const cruz = m.fx * uz - m.fz * ux, punto = m.fx * ux + m.fz * uz;
+    let s = punto < 0 ? (cruz < 0 ? -1 : 1) : cruz; s = max(-paso, min(paso, s));
+    const x = m.fx - m.fz * s, z = m.fz + m.fx * s, l = largo(x, 0, z) || 1;
+    m.fx = x / l; m.fz = z / l; m.giro = hacia(m.fx, m.fz);
+  }
+  /* Altura del piso bajo (x, z), entre y−baja e y+0,15; o null. */
+  function pisoEn(e, x, z, y, baja, r) {
+    let p = null;
+    for (const q of e.cajas) if (q[4] <= y + 0.15 && q[4] >= y - baja && x > q[0] + r && x < q[3] - r && z > q[2] + r && z < q[5] - r && (p === null || q[4] > p)) p = q[4];
+    return p;
+  }
+  const choca = (e, x, y, z, r) => e.cajas.some(q => x + r > q[0] && x - r < q[3] && y + 0.8 > q[1] && y + 0.2 < q[4] && z + r > q[2] && z - r < q[5]);
+
+  // ---------- caídas de los rivales ----------
+  /* n: 1, 2, 3… el tajo que lo cortó; 9 una bala devuelta; 10 la Estocada. */
+  function corta(e, i, n) {
+    const m = e.malos[i]; m.vivo = false; m.ve = false; m.ap = 0; e.congela = C.congela;
+    e.ev.push(['corta', i, n]); recarga(e);
+    if (n !== 10 && e.poder < 1) { e.poder = min(1, e.poder + C.carga); if (e.poder >= 1) e.ev.push(['cargado']); }
+  }
+  const deFrente = (m, X, Z, d) => (X * m.fx + Z * m.fz) / (d || 1) > C.escFrente;
+  /* La espada, el cuerpo o una bala dan contra el escudo. */
+  function rebota(e, m, i, X, Z, d) {
+    const k = d || 1, x = X / k, z = Z / k;
+    e.vx = x * C.escEmpuja; e.vz = z * C.escEmpuja; if (!e.suelo) e.vy = max(e.vy, 2);
+    e.dash = 0; e.desl = false;
+    if (e.choqueC <= 0) e.ev.push(['bloquea', i, m.x + m.fx * 0.55, m.y + 1.35, m.z + m.fz * 0.55]);
+    e.choqueC = 0.25;                          // empujar sin parar es un solo golpe
+  }
+
+  // ---------- espada ----------
+  function espada(e, en, dt) {
+    const fx = -seno(e.giro), fz = -coseno(e.giro);
+    if (e.tajo > 0) e.tajo -= dt;
+    if (e.tajoB > 0) e.tajoB -= dt;
+    if (en.tajo && !e.antTajo) e.tajoB = C.bufer; e.antTajo = en.tajo;
+    if (e.tajoB > 0 && e.tajo <= 0 && e.estoca <= 0) { e.tajoB = 0; e.tajo = C.tajoT; e.tajoV = C.tajoVe; e.tajoN++; e.ev.push(['tajo', e.tajoN]); }
+    if (e.tajoV <= 0) return;
+    e.tajoV -= dt;
+    const ojo = e.y + e.h * 0.85;
+    for (let i = 0; i < e.malos.length; i++) {
+      const m = e.malos[i]; if (!m.vivo) continue;
+      const X = m.x - e.x, Z = m.z - e.z, Y = m.y + cuerpo(m)[0] - e.y - 1.1, d = largo(X, 0, Z);
+      if (d > C.alcance || abs(Y) > C.alto || (d > 0.7 && (X * fx + Z * fz) / d < C.abre)) continue;
+      if (tapado(e, e.x, ojo, e.z, m.x, m.y + cuerpo(m)[0], m.z)) continue;
+      if (m.tipo === 'escudo' && !e.desl && e.y < m.y + 1.3 && deFrente(m, -X, -Z, d)) {
+        if (m.golpe !== e.tajoN) { m.golpe = e.tajoN; rebota(e, m, i, -X, -Z, d); }
+        continue;
+      }
+      corta(e, i, e.tajoN);
+    }
     for (const b of e.balas) {
-      b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.v += dt; if (b.v > 3) b.fuera = true;
-      if (!b.fuera) for (const q of e.cajas) if (b.x > q[0] && b.x < q[3] && b.y > q[1] && b.y < q[4] && b.z > q[2] && b.z < q[5]) { e.ev.push(['chispa', b.x, b.y, b.z]); b.fuera = true; break; }
-      if (b.fuera) continue;
-      if (b.mia) e.malos.forEach((m, i) => { if (m.vivo && largo(b.x - m.x, 0, b.z - m.z) < .6) { corta(m, i, 9); b.fuera = true; } });
-      else if (e.dash <= 0 && largo(b.x - e.x, 0, b.z - e.z) < .34 && b.y > e.y && b.y < e.y + e.h) { e.herida = 'bala'; b.fuera = true; }
+      if (b.mia) continue;
+      const X = b.x - e.x, Y = b.y - ojo, Z = b.z - e.z;
+      if (largo(X, Y, Z) > C.devuelve || X * fx + Z * fz < -0.3) continue;
+      /* Vuelve a quien disparó o, si ya cayó, hacia donde se mira. */
+      const m = e.malos[b.de]; let x = fx, y = 0, z = fz;
+      if (m.vivo) { x = m.x - b.x; y = m.y + 1.3 - b.y; z = m.z - b.z; const l = largo(x, y, z) || 1; x /= l; y /= l; z /= l; }
+      b.vx = x * C.vuelve; b.vy = y * C.vuelve; b.vz = z * C.vuelve; b.mia = true; b.v = 0;
+      e.ev.push(['devuelve', b.x, b.y, b.z]);
     }
-    if (e.balas.some(b => b.fuera)) e.balas = e.balas.filter(b => !b.fuera);
   }
-  return { inicia, combate, guarda, revive };
+
+  // ---------- poder: Estocada ----------
+  /* Un tirón largo que atraviesa a todos los que haya en línea. Si hay un rival
+     cerca de la mira, apunta a él. */
+  function poder(e, en, dt) {
+    const pide = en.poder && !e.antPoder; e.antPoder = en.poder;
+    if (pide && e.poder >= 1 && e.estoca <= 0) {
+      const cp = coseno(e.alza); let x = -seno(e.giro) * cp, y = seno(e.alza), z = -coseno(e.giro) * cp, mejor = 0.93;
+      const ox = x, oy = y, oz = z, ojo = e.y + 1.1;
+      for (const m of e.malos) {
+        if (!m.vivo) continue;
+        const X = m.x - e.x, Y = m.y + cuerpo(m)[0] - ojo, Z = m.z - e.z, d = largo(X, Y, Z) || 1, c = (X * ox + Y * oy + Z * oz) / d;
+        if (d < C.estocadaMira && c > mejor && !tapado(e, e.x, ojo, e.z, m.x, m.y + cuerpo(m)[0], m.z)) { mejor = c; x = X / d; y = Y / d; z = Z / d; }
+      }
+      if (e.suelo && y < 0) { const l = largo(x, 0, z) || 1; x /= l; z /= l; y = 0; }
+      e.poder = 0; e.lento = 0; e.muro = 0; e.trepa = 0; e.desl = false;
+      e.dx = x; e.dy = y; e.dz = z; e.dash = e.estoca = C.estocadaT; e.dashV = C.estocadaV;
+      e.ev.push(['poder', 'estocada']);
+    }
+    if (e.estoca <= 0) return;
+    e.estoca -= dt; if (e.dash <= 0) e.estoca = 0;   // un muro o un salto la terminan
+    for (let i = 0; i < e.malos.length; i++) {
+      const m = e.malos[i];
+      if (m.vivo && largo(m.x - e.x, 0, m.z - e.z) < C.estocadaR && abs(m.y + cuerpo(m)[0] - e.y - 0.9) < 1.7) corta(e, i, 10);
+    }
+  }
+
+  // ---------- rivales ----------
+  function vigia(e, m, i, dt, X, Y, Z, d) {
+    const l = d || 1; gira(m, X / l, Z / l, 7 * dt);
+    const v = largo(e.vx, 0, e.vz);
+    /* No dispara por la espalda a quien ya pasó corriendo. */
+    m.ve = m.mira && d < C.lejos && d > C.cerca && abs(Y) < 9 && (v < 4 || (e.vx * X + e.vz * Z) / (v * l) < 0.35);
+    const T = C.apunta * (suave(e) ? 1.4 : 1);
+    if (m.ve) {
+      const antes = m.t; m.t += dt; m.estado = m.t > 0 ? 'apunta' : 'recarga';
+      if (antes <= 0 && m.t > 0) e.ev.push(['avisa', i, 'vigia']);
+      if (m.t > T) {
+        m.t = -C.recarga; m.estado = 'recarga';
+        const V = C.bala * (suave(e) ? 0.75 : 1), y = m.y + 1.35, x0 = m.x + X / l * 0.8, z0 = m.z + Z / l * 0.8;
+        const x = e.x - x0, yy = e.y + min(1.15, e.h * 0.66) - y, z = e.z - z0, L = largo(x, yy, z) || 1;
+        e.balas.push({ x: x0, y, z: z0, vx: x / L * V, vy: yy / L * V, vz: z / L * V, v: 0, de: i, mia: false, fuera: false });
+        e.ev.push(['dispara', i]);
+      }
+    } else { m.t = m.t > 0 ? max(0, m.t - dt * 2) : min(0, m.t + dt); m.estado = 'quieto'; }
+    m.ap = max(0, m.t / T);
+  }
+
+  function escudo(e, m, i, dt, X, Y, Z, d) {
+    const l = d || 1, alLado = Y > -1.6 && Y < 1.7, frente = deFrente(m, X, Z, d);
+    m.ve = m.mira && d < C.lejos;
+    if (m.ve && m.estado !== 'golpe') gira(m, X / l, Z / l, C.escGira * (suave(e) ? 0.6 : 1) * dt);
+    /* El escudo es sólido, salvo por debajo. */
+    if (frente && alLado && !e.desl && e.estoca <= 0 && d < 0.95) rebota(e, m, i, X, Z, d);
+    const T = C.escAvisa * (suave(e) ? 1.5 : 1);
+    if (m.estado === 'golpe') {
+      m.t += dt; m.ap = min(1, m.t / T);
+      if (m.t >= T) {
+        if (d < C.escPega && frente && alLado && !e.desl && e.dash <= 0) e.herida = 'escudo';
+        m.estado = 'recarga'; m.t = -C.escDescansa; m.ap = 0; e.ev.push(['golpea', i]);
+      }
+    } else if (m.t < 0) { m.t = min(0, m.t + dt); m.estado = 'recarga'; }
+    else if (m.ve && d < C.escRango && frente && alLado && !e.desl) { m.estado = 'golpe'; m.t = 0; e.ev.push(['avisa', i, 'escudo']); }
+    else m.estado = 'quieto';
+  }
+
+  function mastin(e, m, i, dt, X, Y, Z, d) {
+    const l = d || 1, ux = X / l, uz = Z / l;
+    m.ve = m.mira && d < C.masVe && abs(Y) < 4;
+    if (m.estado === 'quieto') { if (m.ve) { m.estado = 'corre'; e.ev.push(['despierta', i]); } return; }
+    if (m.estado === 'corre') {
+      gira(m, ux, uz, C.masGira * dt);
+      const tope = m.ve ? C.masV * (suave(e) ? 0.75 : 1) : 0, v = largo(m.vx, 0, m.vz), q = v < tope ? min(tope, v + C.masAcel * dt) : max(tope, v - C.masAcel * dt);
+      m.vx = m.fx * q; m.vz = m.fz * q; anda(e, m, dt);
+      if (m.ve && d < C.masSalta && abs(Y) < 1.8 && m.fx * ux + m.fz * uz > 0.85) { m.estado = 'agazapa'; m.t = 0; e.ev.push(['avisa', i, 'mastin']); }
+      return;
+    }
+    if (m.estado === 'agazapa') {
+      const T = C.masAvisa * (suave(e) ? 1.6 : 1);
+      gira(m, ux, uz, C.masGira * 1.6 * dt); m.vx -= m.vx * min(1, 9 * dt); m.vz -= m.vz * min(1, 9 * dt); anda(e, m, dt);
+      m.t += dt; m.ap = min(1, m.t / T); if (m.t < T) return;
+      /* Cae donde vas a estar, no donde estás. */
+      const t = max(0.28, min(0.5, d / 16)), x = X + e.vx * t * 0.7, z = Z + e.vz * t * 0.7, L = largo(x, 0, z) || 1, V = min(C.masVmax, L / t);
+      m.vx = x / L * V; m.vz = z / L * V; m.fx = x / L; m.fz = z / L; m.giro = hacia(m.fx, m.fz);
+      m.vy = max(3, min(8.5, (Y + 0.35) / t + C.masG * t * 0.5));
+      m.estado = 'salta'; m.ap = 0; m.t = 0; e.ev.push(['salta', i]); return;
+    }
+    if (m.estado === 'salta') {
+      m.t += dt; m.vy -= C.masG * dt;
+      const x = m.x + m.vx * dt, z = m.z + m.vz * dt;
+      if (choca(e, x, m.y, z, 0.35)) m.vx = m.vz = 0; else { m.x = x; m.z = z; }
+      const y = m.y + m.vy * dt, p = m.vy < 0 ? pisoEn(e, m.x, m.z, m.y, m.y - y + 0.001, 0) : null;
+      if (p !== null && y <= p) { m.y = p; m.vy = 0; m.estado = 'recupera'; m.t = 0; } else m.y = y;
+      if (m.y < m.y0 - 14) { m.vivo = false; m.ve = false; e.ev.push(['despena', i]); return; }
+      /* Contra el punto más cercano del cuerpo; deslizándose pasa por encima. */
+      const cy = m.y + 0.45, py = max(e.y + 0.25, min(e.y + e.h - 0.25, cy));
+      if (e.dash <= 0 && largo(e.x - m.x, py - cy, e.z - m.z) < C.masToca) e.herida = 'mastin';
+      return;
+    }
+    // recupera: patina y se da vuelta
+    m.t += dt; m.vx -= m.vx * min(1, 5 * dt); m.vz -= m.vz * min(1, 5 * dt); anda(e, m, dt);
+    if (m.t > 0.25) gira(m, ux, uz, C.masGira * dt);
+    if (m.t > C.masDescansa) { m.estado = 'corre'; m.t = 0; }
+  }
+  /* Camina por su plataforma: se detiene en el borde y contra las cosas. */
+  function anda(e, m, dt) {
+    const x = m.x + m.vx * dt, z = m.z + m.vz * dt;
+    const pasa = (a, b) => !choca(e, a, m.y, b, 0.4) && pisoEn(e, a, b, m.y, 0.1, 0) !== null;
+    if (pasa(x, z)) { m.x = x; m.z = z; } else if (pasa(x, m.z)) { m.x = x; m.vz = 0; } else if (pasa(m.x, z)) { m.z = z; m.vx = 0; } else m.vx = m.vz = 0;
+  }
+
+  const HACE = { vigia, escudo, mastin };
+  function rivales(e, dt) {
+    if (e.choqueC > 0) e.choqueC -= dt;
+    for (let i = 0; i < e.malos.length; i++) {
+      const m = e.malos[i]; if (!m.vivo) continue;
+      const X = e.x - m.x, Y = e.y - m.y, Z = e.z - m.z, d = largo(X, 0, Z);
+      if (d > 45) { m.ve = m.mira = false; m.ap = 0; continue; }
+      // La línea de vista es lo caro: se mira cada diez pasos, por turnos.
+      if ((e.pasos + i * 3) % 10 === 0) m.mira = !tapado(e, m.x, m.y + 1.35, m.z, e.x, e.y + e.h * 0.8, e.z);
+      (HACE[m.tipo] || vigia)(e, m, i, dt, X, Y, Z, d);
+    }
+  }
+
+  // ---------- balas ----------
+  function balas(e, dt) {
+    let sobra = false;
+    for (const b of e.balas) {
+      b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.v += dt;
+      if (b.v > C.balaVida) b.fuera = true;
+      else for (const q of e.cajas) if (b.x > q[0] && b.x < q[3] && b.y > q[1] && b.y < q[4] && b.z > q[2] && b.z < q[5]) { e.ev.push(['chispa', b.x, b.y, b.z]); b.fuera = true; break; }
+      if (!b.fuera && b.mia) {
+        for (let i = 0; i < e.malos.length && !b.fuera; i++) {
+          const m = e.malos[i]; if (!m.vivo) continue;
+          const [h, r] = cuerpo(m), X = b.x - m.x, Z = b.z - m.z; if (largo(X, 0, Z) > r || abs(b.y - m.y - h) > h) continue;
+          b.fuera = true;
+          if (m.tipo === 'escudo' && -(b.vx * m.fx + b.vz * m.fz) > 0) e.ev.push(['chispa', b.x, b.y, b.z]); else corta(e, i, 9);
+        }
+      } else if (!b.fuera && e.dash <= 0 && largo(b.x - e.x, 0, b.z - e.z) < 0.34 && b.y > e.y && b.y < e.y + e.h) { e.herida = 'bala'; b.fuera = true; }
+      sobra = sobra || b.fuera;
+    }
+    if (sobra) e.balas = e.balas.filter(b => !b.fuera);
+  }
+
+  function combate(e, en, dt) { poder(e, en, dt); espada(e, en, dt); rivales(e, dt); balas(e, dt); }
+  return { C, inicia, combate, guarda, revive };
 });
