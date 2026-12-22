@@ -21,6 +21,9 @@
    --cambia    números del reino (levels.js) encima de los suyos, para probar un balance.
    --guarda    archivo donde dejar la foto de la mejor partida (para seguirla con --desde).
    --rondas    una línea por ronda.
+   --sinlimite las vidas no se acaban: cuenta las que se habrían perdido por decena de rondas y qué
+               jefes pasan. Con --rapido y la misma foto compara dos balances (el reino que ya ganó
+               alguien, el Circo en la 8, pierde de 0 a 12 desde la ronda 50).
    --rapido    sin búsqueda: gasta siempre como quienes ganan (gastaPersona) y no mira más adelante.
                Para el juego tardío, desde la foto de una partida real (--desde), donde cada ronda
                tarda varios segundos: `--rapido --haz 1 --planes 1`. */
@@ -43,26 +46,51 @@ const SOPORTE = { totem: 1, faro: 1, huerto: 1 };
 
 // ------------------------------- un hijo: gasta, juega y mide -------------------------------
 const caminos = L.paths.map(PD.buildPath), puntos = [];
-for (const p of caminos) for (let d = 10; d < p.len; d += 12) { const q = PD.posAt(p, d, {}); if (q.x > 0 && q.x < PD.W && q.y > 0 && q.y < PD.H) puntos.push([q.x, q.y, d / p.len]); }
+for (const p of caminos) for (let d = 10; d < p.len; d += 12) { const q = PD.posAt(p, d, {}); if (q.x > 0 && q.x < PD.W && q.y > 0 && q.y < PD.H) puntos.push([q.x, q.y, d / p.len, caminos.indexOf(p)]); }
 const cubre = (x, y, R) => { let n = 0; for (const [a, b, k] of puntos) if ((a - x) ** 2 + (b - y) ** 2 < R * R) n += k > 0.85 ? 0.3 : 1; return n; };
 
+// El foco: quienes ganan amontonan TODO en un solo sitio, donde se ve el mayor tramo de todos los
+// caminos a la vez (cerca de donde se juntan), para que un tótem sirva a toda la defensa.
+const porCamino = (x, y, R) => { const c = caminos.map(() => 0); for (const [a, b, k, p] of puntos) if ((a - x) ** 2 + (b - y) ** 2 < R * R) c[p] += k > 0.93 ? 0.4 : 1; return c; };
+const FOCO = (() => {
+  let m = null, mv = -1;
+  for (let x = 60; x < PD.W - 40; x += 20) for (let y = 60; y < PD.H - 40; y += 20) { const c = porCamino(x, y, 170), v = 3 * Math.min(...c) + c.reduce((a, b) => a + b, 0); if (v > mv) { mv = v; m = [x, y]; } }
+  return m;
+})();
+const SUELTOS = caminos.length > 1 && Math.min(...porCamino(FOCO[0], FOCO[1], 170)) < 20;
+if (args.includes('--foco')) { console.log(L.short, 'foco', FOCO, porCamino(FOCO[0], FOCO[1], 170), 'sueltos', SUELTOS); process.exit(); }
+function foco(g) {
+  let sx = 0, sy = 0, s = 0;
+  for (const t of g.towers) if (!SOPORTE[t.type] && t.spent > 1500) { const w = t.spent; sx += t.x * w; sy += t.y * w; s += w; }
+  return s ? [(sx + FOCO[0] * 4000) / (s + 4000), (sy + FOCO[1] * 4000) / (s + 4000)] : FOCO;
+}
 function sitio(g, type, rnd) {
-  const def = PD.TOWERS[type], R = Math.min(def.base.range || 120, 260);
+  const def = PD.TOWERS[type], R = Math.min(def.base.range || 120, 260), F = foco(g), ancho = (SUELTOS ? 420 : 150) + 6 * g.towers.length;
+  // con caminos que no se juntan (Tiempo), un solo montón deja caminos sin defender: pesa más
+  // el camino en el que menos se ha gastado, y el foco aprieta menos
+  const peso = caminos.map(() => 1);
+  if (SUELTOS && g.towers.length) {
+    const g0 = caminos.map(() => 0);
+    for (const t of g.towers) if (!SOPORTE[t.type]) porCamino(t.x, t.y, Math.min(t.s.range || 120, 260)).forEach((n, k) => { g0[k] += (t.spent + 300) * Math.min(1, n / 20); });
+    const m = g0.reduce((a, b) => a + b, 0) / g0.length || 1;
+    g0.forEach((n, k) => { peso[k] = 1 / (0.25 + n / m) ** 1.5; });
+  }
   let mejor = null, mv = -1;
-  for (let i = 0, ok = 0; i < 160 && ok < 14; i++) {
-    const x = Math.round(24 + rnd() * (PD.W - 48)), y = Math.round(24 + rnd() * (PD.H - 48));
+  for (let i = 0, ok = 0; i < 600 && ok < 40; i++) {
+    // dos de cada tres intentos, alrededor del foco
+    const c = i % 3, x = Math.round(c ? F[0] + (rnd() - 0.5) * 2 * ancho : 24 + rnd() * (PD.W - 48)), y = Math.round(c ? F[1] + (rnd() - 0.5) * 2 * ancho : 24 + rnd() * (PD.H - 48));
     if (!g.canPlace(type, x, y)) continue;
-    let v = cubre(x, y, R);
+    const pc = porCamino(x, y, R); let v = pc.reduce((a, b, k) => a + b * peso[k], 0) + pc.length * Math.min(...pc);
     if (!v && !SOPORTE[type]) continue;
     ok++;
-    if (type === 'totem' || type === 'faro') { v = 0; for (const t of g.towers) if (!SOPORTE[t.type] && Math.hypot(t.x - x, t.y - y) < R - 6) v += t.spent; }
+    if (type === 'totem' || type === 'faro') { v = 0; for (const t of g.towers) if (!SOPORTE[t.type] && Math.hypot(t.x - x, t.y - y) < R - 6) { const ya = type === 'totem' && g.towers.some(o => o.type === 'totem' && Math.hypot(t.x - o.x, t.y - o.y) < o.s.range); v += t.spent * (ya ? 0.4 : 1); } }
     else if (type === 'huerto') v = 100 - cubre(x, y, 140);
     else {
       if (type === 'pilon') { const o = g.towers.filter(t => t.type === 'pilon').map(t => Math.hypot(t.x - x, t.y - y)); if (o.length && !o.some(d => d > 70 && d < 220)) v *= 0.2; }
-      // dentro del alcance de un tótem que ya está
-      for (const t of g.towers) if (t.type === 'totem' && Math.hypot(t.x - x, t.y - y) < t.s.range) v *= 1.3;
+      for (const t of g.towers) if (t.type === 'totem' && Math.hypot(t.x - x, t.y - y) < t.s.range) v *= 1.4;   // dentro del alcance de un tótem que ya está
+      v *= Math.exp(-(((x - F[0]) ** 2 + (y - F[1]) ** 2) / (2 * (SUELTOS ? 420 : 190) ** 2)));
     }
-    v *= 0.75 + 0.5 * rnd();
+    v *= 0.85 + 0.3 * rnd();
     if (v > mv) { mv = v; mejor = [x, y]; }
   }
   return mejor;
@@ -145,6 +173,8 @@ function gasta(g, metas, rnd, primero) {
 // en el otro, el Prisma delante), después otra torre de las suyas junto a un tótem; un tótem
 // cada seis torres de daño y el héroe cuando ya hay varias al máximo.
 const SUYAS = ['prisma', 'campanario', 'prisma', 'obelisco', 'balista', 'yunque', 'acido', 'bumeran', 'jade', 'grimorio'].filter(t => VENDE.includes(t));
+// el tipo que más daño lleva hecho por oro: quienes ganan repiten lo que les funciona
+const rinde = dan => { const c = {}; for (const t of dan) { const x = c[t.type] = c[t.type] || [0, 0]; x[0] += t.dealt; x[1] += t.spent; } return Object.keys(c).filter(k => VENDE.includes(k)).sort((a, b) => c[b][0] / c[b][1] - c[a][0] / c[a][1])[0] || SUYAS[0]; };
 function gastaPersona(g, metas, rnd) {
   const hizo = [];
   if (g.pactoPendiente()) {
@@ -160,14 +190,14 @@ function gastaPersona(g, metas, rnd) {
       const m = t.type === 'totem' ? 1 : metas[i], o = 1 - m;
       const p = t.tiers[o] < 2 && t.tiers[m] >= 2 ? o : t.tiers[m] < 4 ? m : t.tiers[o] < 2 ? o : -1;
       if (p < 0 || !g.canUpgrade(t, p)) return;
-      const cost = g.upgradeCost(t, p), v = cost / ((PESO[t.type] || 1) * (1 + t.tiers[0] + t.tiers[1]));
+      const cost = g.upgradeCost(t, p), v = Math.sqrt(cost) / ((PESO[t.type] || 1) * (1 + t.tiers[0] + t.tiers[1]));   // antes un 4 en lo bueno que un 3 en todo
       if (!c || v < c.v) c = { v, i, p, cost };
     });
     if (c) { if (c.cost > g.money) break; g.upgrade(T[c.i], c.p); hizo.push(['u', c.i, c.p]); continue; }
     const h = T.find(t => t.def.hero);
     if (h && dan.length >= 14) { const p = h.tiers[1] < 5 && g.canUpgrade(h, 1) ? 1 : 0; if (g.canUpgrade(h, p) && g.upgradeCost(h, p) < g.money * 0.8) { g.upgrade(h, p); hizo.push(['u', T.indexOf(h), p]); continue; } }
     const type = HEROES[0] && !h && dan.length >= 6 ? (HEROES.includes('heroetiempo') ? 'heroetiempo' : HEROES[0])
-      : VENDE.includes('totem') && T.filter(t => t.type === 'totem').length < Math.floor(dan.length / 6) ? 'totem' : SUYAS[T.length % SUYAS.length];
+      : VENDE.includes('totem') && T.filter(t => t.type === 'totem').length < Math.floor(dan.length / 6) ? 'totem' : rnd() < 0.5 && dan.length > 4 ? rinde(dan) : SUYAS[T.length % SUYAS.length];
     if (g.towerCost(type) > g.money) break;
     let s = null; for (let k = 0; k < 4 && !s; k++) s = sitio(g, type, rnd);
     if (!s || !g.place(type, s[0], s[1])) break;
@@ -175,7 +205,7 @@ function gastaPersona(g, metas, rnd) {
   }
   return hizo;
 }
-const RAPIDO = args.includes('--rapido');
+const RAPIDO = args.includes('--rapido'), SINLIMITE = args.includes('--sinlimite');
 
 function poder(g) {
   if (!g.poderListo()) return;
@@ -211,7 +241,8 @@ const copia = o => JSON.parse(JSON.stringify(o));
 function tarea(t) {
   const rnd = PD.rng(t.azar >>> 0);
   const g = new PD.Game(LI, copia(t.snap), t.azar ^ 0x5bd1e995, VE);
-  const metas = t.metas.slice(), v0 = g.lives;
+  if (SINLIMITE) g.lives = 1e7;
+  const metas = t.metas.slice();
   const hizo = t.nada && !g.pactoPendiente() ? [] : t.persona ? gastaPersona(g, metas, rnd) : gasta(g, metas, rnd, t.nada);
   const r = g.round + 1, vidasTras = g.lives;
   const av = juega(g, 2400);
@@ -264,8 +295,8 @@ async function main() {
     let hijosR = [];
     // si nadie pasa, se insiste con más planes (una persona recarga y prueba otra cosa)
     for (let vuelta = 0; vuelta < 4 && !hijosR.some(x => !x.murio); vuelta++) {
-      const tareas = [], K = vuelta ? PLANES * 2 : r < 3 ? PLANES * 3 : PLANES;
-      haz.forEach((h, padre) => { for (let k = 0; k < Math.ceil(K * (haz.length < HAZ && r < 3 ? HAZ : 1)); k++) tareas.push({ padre, snap: h.snap, metas: h.metas, nada: k === 0 && !vuelta && !RAPIDO && h.snap.towers.length > 0, persona: RAPIDO || (k === 1 && h.snap.towers.length > 2), azar: Math.floor(rnd() * 4294967296) }); });
+      const tareas = [], K = vuelta && RAPIDO ? 8 : vuelta ? PLANES * 2 : r < 3 ? PLANES * 3 : PLANES;
+      haz.forEach((h, padre) => { for (let k = 0; k < Math.ceil(K * (haz.length < HAZ && r < 3 ? HAZ : 1)); k++) tareas.push({ padre, snap: h.snap, metas: h.metas, nada: k === 0 && !vuelta && !RAPIDO && h.snap.towers.length > 0, persona: RAPIDO ? !vuelta || k < 2 : (k === 1 && h.snap.towers.length > 2), azar: Math.floor(rnd() * 4294967296) }); });
       hijosR = hijosR.concat(await reparte(tareas));
     }
     const vivos = hijosR.filter(x => !x.murio).sort((a, b) => b.nota - a.nota);
@@ -282,7 +313,12 @@ async function main() {
   if (opt('guarda', '')) require('fs').writeFileSync(opt('guarda'), JSON.stringify(haz[0].snap));
   const u = filas[filas.length - 1] || { vidas: 0 }, m = haz[0].snap;
   const res = { reino: L.short, semilla: sem, ronda: r, gano: r >= 100, vidas: u.vidas, de: L.lives, pactos: (m.pactos || []).map(p => p.id || '—'), torres: m.towers.map(t => t.type + t.tiers.join('')), seg: Math.round((Date.now() - t0) / 1000), filas, linea: haz[0].linea };
-  if (args.includes('--json')) console.log(JSON.stringify(res));
+  if (SINLIMITE) {   // vidas que habría perdido, por decena (los jefes que se escapan, aparte: cada uno es el fin)
+    const dec = Array(10).fill(0), jefes = [];
+    for (const f of filas) { const d = Math.min(9, Math.floor((f.r - 1) / 10)); if (f.perdidas > 9000) { jefes.push(f.r); dec[d] += f.perdidas % 9999; } else dec[d] += f.perdidas; }
+    res.decenas = dec; res.jefes = jefes;
+    console.log(`${res.reino} s${sem}: ronda ${r}, vidas perdidas por decena [${dec.join(' ')}] total ${dec.reduce((a, b) => a + b, 0)} de ${L.lives}; jefes que pasan: ${jefes.join(',') || 'ninguno'} · ${res.seg} s`);
+  } else if (args.includes('--json')) console.log(JSON.stringify(res));
   else console.log(`${res.reino} s${sem}: llega a la ronda ${res.ronda}${res.gano ? ' (GANA)' : ''} con ${res.vidas}/${res.de} vidas · pactos ${res.pactos.join(',')} · ${res.torres.join(' ')} · ${res.seg} s`);
 }
 main();
