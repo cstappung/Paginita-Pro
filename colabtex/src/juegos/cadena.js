@@ -8,7 +8,7 @@
  * un solo orbe.
  *
  * Las reglas viven en `motor.js` (`redCadena`); esta pantalla solo las
- * cuenta. Cuatro decisiones:
+ * cuenta. Seis decisiones:
  *
  * - **La jugada se vuelve a representar onda a onda.** El reductor deja
  *   en `ultima` el tablero de antes y la lista de ondas, y aquí se
@@ -26,6 +26,11 @@
  *   → gira), porque una animación CSS de `transform` pisa el atributo
  *   `transform` del mismo elemento: con uno solo, el orbe que gira
  *   saltaría a la esquina del tablero.
+ * - **Lo que vuela, estalla o se ondula lo pinta `cadena-fx.js`** en un
+ *   lienzo encima del SVG. Aquí se decide cuándo y en qué celda; allí,
+ *   cómo se ve. El tablero que manda sigue siendo el del SVG.
+ * - **La jugada que gana tiene final propio** (`remate`): la última onda
+ *   va a cámara lenta, todo se recoge en el centro y revienta.
  * - **La pantalla dice cuándo ha terminado de contar** (`ocupado()` y
  *   `ctx.listo`): la jugada que gana la partida es la cadena más larga
  *   de todas, y tapar su animación con el cartel de victoria sería
@@ -33,12 +38,12 @@
  */
 import { crCritica, crVecinas, crOnda, crCuenta } from "./motor.js";
 import { suena } from "./sonido.js";
+import { crearFx, gritoDe, calorDe } from "./cadena-fx.js";
 
 const S = 100;          // lado de la celda, en unidades del viewBox
 const M = 12;           // margen
 const R = 17;           // radio de un orbe
 const MAX_ONDAS = 60;   // a partir de aquí se salta al final
-const MAX_CHISPAS = 260;
 
 const PALETA = ["#ff3d7f", "#27c8ff", "#ffc53d", "#5dff8a", "#b36bff", "#ff7a2e", "#3d6bff", "#e8eef5"];
 const GRIS = "#8a97a3";
@@ -58,6 +63,20 @@ function oscuro(hex, k) {
   const r = Math.round(((n >> 16) & 255) * k), g = Math.round(((n >> 8) & 255) * k), b = Math.round((n & 255) * k);
   return `rgb(${r},${g},${b})`;
 }
+/* Los arcos eléctricos de una celda a punto de estallar: dos garabatos
+   alrededor del centro que se encienden por turnos. Salen del número de
+   celda, no del azar, para que repintarla no los cambie de sitio. */
+function arcosHTML(i, color) {
+  const uno = q => {
+    let d = "";
+    for (let s = 0; s <= 6; s++) {
+      const a = (i * 1.7 + q * Math.PI + s * 0.34), r = 35 + ((i * 7 + s * 13 + q * 5) % 9) * (s % 2 ? 1 : -0.7);
+      d += `${s ? "L" : "M"}${(Math.cos(a) * r).toFixed(1)} ${(Math.sin(a) * r).toFixed(1)}`;
+    }
+    return `<path class="jg-cr-arco" d="${d}" stroke="${color}" style="animation-delay:-${((i * 0.31 + q * 0.7) % 1.4).toFixed(2)}s"></path>`;
+  };
+  return uno(0) + uno(1);
+}
 /* Y lo aclara mezclando con blanco: el núcleo del destello. */
 function claro(hex, k) {
   const n = parseInt(hex.slice(1), 16);
@@ -76,7 +95,7 @@ export function crearCadena(ctx) {
   let malla = "";             // filas×cols con que se construyó el SVG
   let claves = [];            // lo que pinta cada celda ahora mismo ("u:n")
   let mostrado = null;        // el tablero que se está enseñando (a mitad de cadena, uno intermedio)
-  let raf = 0, tComb = 0, tAviso = 0;
+  let fx = null, tComb = 0, tAviso = 0;
   const timers = new Set();
   const firmas = {};
   let pendiente = -1;         // jugada que llegó sin verse (pestaña detrás)
@@ -93,13 +112,17 @@ export function crearCadena(ctx) {
         </div>
         <div class="jg-tablero">
           <div class="jg-cr-marco" id="crMarco">
-            <div class="jg-cr-lienzo" id="crLienzo"></div>
+            <div class="jg-cr-camara" id="crCamara">
+              <div class="jg-cr-lienzo" id="crLienzo"></div>
+              <canvas class="jg-cr-fx" id="crFx" aria-hidden="true"></canvas>
+            </div>
             <div class="jg-cr-combo" id="crCombo"></div>
             <div class="jg-cr-aviso" id="crAviso"></div>
           </div>
         </div>
         <div class="jg-pie" id="crPie"></div>
       </div>`;
+    fx = crearFx({ lienzo: q("#crFx"), svg: () => q("#crSvg"), camara: q("#crCamara"), S, M, R });
     host.addEventListener("click", alClic);
     document.addEventListener("visibilitychange", alVolver);
   }
@@ -117,6 +140,8 @@ export function crearCadena(ctx) {
   function destruir() {
     muerto = true; gen++;
     corta();
+    clearTimeout(tComb); clearTimeout(tAviso);
+    if (fx) fx.destruir();
     document.removeEventListener("visibilitychange", alVolver);
     if (host) { host.removeEventListener("click", alClic); host.innerHTML = ""; }
     host = null;
@@ -125,10 +150,9 @@ export function crearCadena(ctx) {
   function corta() {
     for (const t of timers) clearTimeout(t);
     timers.clear();
-    if (raf) cancelAnimationFrame(raf);
-    raf = 0; animando = false;
-    const fx = q(".jg-cr-fx");
-    if (fx) fx.innerHTML = "";
+    animando = false;
+    if (fx) fx.corta(true);
+    calor(0);
   }
 
   const q = s => host && host.querySelector(s);
@@ -178,8 +202,10 @@ export function crearCadena(ctx) {
         <rect class="jg-cr-ult" x="0" y="0" width="${S - 8}" height="${S - 8}" rx="10" style="display:none"></rect>
         ${celdas.join("")}
         <path class="jg-cr-rejilla" d="${rej}"></path>
-        <g class="jg-cr-fx"></g>
       </svg>`;
+    /* El SVG toma la proporción del tablero: con `max-height` sola se
+       quedaba ancho, y el marco luminoso rodeaba un hueco vacío. */
+    q("#crSvg").style.maxWidth = `min(520px, ${(78 * W / H).toFixed(2)}vh)`;
     malla = filas + "x" + cols;
     claves = new Array(filas * cols).fill("");
   }
@@ -194,10 +220,11 @@ export function crearCadena(ctx) {
     const giro = dur
       ? ` style="animation-duration:${dur}s;animation-delay:-${((i * 0.37) % 1 * dur).toFixed(2)}s;animation-direction:${i % 2 ? "reverse" : "normal"}"`
       : "";
+    const lista = n >= crit - 1 && crit > 1;
     const num = n > 4 ? `<text class="jg-cr-num" x="0" y="0">${n}</text>` : "";
     return `<g class="${pop ? "jg-cr-pop" : ""}">
-      <circle class="jg-cr-halo" r="${n > 1 ? 40 : 28}" fill="${colorDe(o.u)}"></circle>
-      <g class="${n >= crit - 1 && crit > 1 ? "jg-cr-tiembla" : ""}"${n >= crit ? ' style="animation-duration:.12s"' : ""}>
+      <circle class="jg-cr-halo${lista ? " jg-cr-late" : ""}" r="${n > 1 ? 40 : 28}" fill="${colorDe(o.u)}"></circle>${lista ? arcosHTML(i, claro(colorDe(o.u), 0.55)) : ""}
+      <g class="${lista ? "jg-cr-tiembla" : ""}"${n >= crit ? ' style="animation-duration:.12s"' : ""}>
         <g class="${dur ? "jg-cr-gira" : ""}"${giro}>${esferas}</g>
       </g>${num}</g>`;
   }
@@ -217,6 +244,7 @@ export function crearCadena(ctx) {
       const g = celdas[i];
       if (!g) continue;
       g.classList.toggle("jg-cr-ajena", !!o && o.u !== uid);
+      g.style.setProperty("--c", o ? colorDe(o.u) : "transparent");
       g.querySelector(".jg-cr-orbes").innerHTML = o ? orbesHTML(i, o, pop) : "";
     }
     mostrado = tab;
@@ -237,89 +265,29 @@ export function crearCadena(ctx) {
   function tiñe(u) {
     const svg = q("#crSvg");
     if (svg) svg.style.setProperty("--t", u ? colorDe(u) : GRIS);
+    const mesa = q(".jg-tablero");
+    if (mesa) mesa.style.setProperty("--t", u ? colorDe(u) : GRIS);
+    if (fx) fx.tinte(u ? colorDe(u) : GRIS);
   }
 
   /* ---------- efectos ---------- */
-  function destello(i, color) {
-    const fx = q(".jg-cr-fx");
-    if (!fx) return;
-    const ns = "http://www.w3.org/2000/svg";
-    const hecho = [["jg-cr-flash", S * 0.42, "fill", claro(color, 0.6)], ["jg-cr-onda", S * 0.5, "stroke", color]]
-      .map(([clase, r, prop, val]) => {
-        const c = document.createElementNS(ns, "circle");
-        c.setAttribute("class", clase);
-        c.setAttribute("cx", cx(i)); c.setAttribute("cy", cy(i)); c.setAttribute("r", r);
-        c.setAttribute(prop, val);
-        fx.appendChild(c);
-        return c;
-      });
-    const t = setTimeout(() => { timers.delete(t); hecho.forEach(c => c.remove()); }, 520);
-    timers.add(t);
+  /* Lo encendida que está la mesa: el borde se ilumina con la cadena. */
+  function calor(v) {
+    const mesa = q(".jg-tablero");
+    if (mesa) mesa.style.setProperty("--calor", v.toFixed(2));
   }
 
-  /* Los orbes salen volando del centro a cada vecina. Por
-     requestAnimationFrame y no por CSS: son cientos de destinos
-     distintos y una regla por destino no cabe en una hoja de estilos. */
-  function vuela(estallan, u, dur) {
-    const fx = q(".jg-cr-fx");
-    if (!fx) return Promise.resolve();
-    const ns = "http://www.w3.org/2000/svg";
-    const bolas = [];
-    for (const i of estallan) {
-      for (const v of crVecinas(i, est.filas, est.cols)) {
-        if (bolas.length >= MAX_CHISPAS) break;
-        const c = document.createElementNS(ns, "circle");
-        c.setAttribute("r", R * 0.8);
-        c.setAttribute("fill", gradDe(u));
-        c.setAttribute("class", "jg-cr-chispa");
-        fx.appendChild(c);
-        bolas.push({ c, x0: cx(i), y0: cy(i), x1: cx(v), y1: cy(v) });
-      }
-    }
-    return new Promise(res => {
-      const t0 = performance.now();
-      let hecho = false;
-      const acaba = () => {
-        if (hecho) return;
-        hecho = true;
-        for (const b of bolas) b.c.remove();
-        res();
-      };
-      const paso = ahora => {
-        if (hecho) return;
-        const k = Math.min(1, (ahora - t0) / dur);
-        const e = 1 - Math.pow(1 - k, 3);
-        for (const b of bolas) {
-          b.c.setAttribute("cx", b.x0 + (b.x1 - b.x0) * e);
-          b.c.setAttribute("cy", b.y0 + (b.y1 - b.y0) * e);
-          b.c.setAttribute("opacity", k < 0.85 ? 1 : (1 - k) / 0.15);
-        }
-        if (k >= 1) { raf = 0; acaba(); } else raf = requestAnimationFrame(paso);
-      };
-      raf = requestAnimationFrame(paso);
-      /* Si el navegador deja de dar fotogramas (pestaña al fondo), el
-         temporizador garantiza que la cadena no se queda colgada. */
-      const t = setTimeout(() => { timers.delete(t); acaba(); }, dur + 250);
-      timers.add(t);
-    });
-  }
-
-  function combo(n, color) {
+  function grita(numero, texto, color, k, ms = 1100) {
     const el = q("#crCombo");
     if (!el) return;
-    el.textContent = n > 1 ? `Cadena ×${n}` : "¡Boom!";
+    el.innerHTML = (numero ? `<b>${numero}</b>` : "") + `<span>${esc(texto)}</span>`;
     el.style.setProperty("--c", color);
+    el.style.setProperty("--e", (1 + k * 0.7).toFixed(2));
     el.classList.remove("on"); void el.offsetWidth; el.classList.add("on");
     clearTimeout(tComb);
-    tComb = setTimeout(() => el.classList.remove("on"), 900);
+    tComb = setTimeout(() => el.classList.remove("on"), ms);
   }
-
-  function sacude(fuerza) {
-    const el = q("#crMarco");
-    if (!el) return;
-    el.style.setProperty("--s", Math.min(9, 2 + fuerza) + "px");
-    el.classList.remove("jg-cr-sacude"); void el.offsetWidth; el.classList.add("jg-cr-sacude");
-  }
+  const combo = (n, color) => grita(n > 1 ? "×" + n : "", gritoDe(n), color, calorDe(n));
 
   function aviso(texto, color) {
     const el = q("#crAviso");
@@ -329,6 +297,36 @@ export function crearCadena(ctx) {
     el.classList.remove("on"); void el.offsetWidth; el.classList.add("on");
     clearTimeout(tAviso);
     tAviso = setTimeout(() => el.classList.remove("on"), 2200);
+  }
+
+  /* El final de la partida: el tablero se recoge en el punto del último
+     estallido, revienta, y los orbes saltan uno tras otro según los
+     alcanza la onda. Unos dos segundos y medio, y entonces el cartel. */
+  async function remate(celdas, color, g) {
+    const [x, y] = fx.centro(celdas);
+    fx.ritmo(1);
+    calor(1);
+    fx.implosion(x, y, color, 620);
+    suena("crNova");
+    await espera(620);
+    if (g !== gen) return;
+    fx.supernova(x, y, color);
+    grita("", "¡Tablero conquistado!", color, 0.2, 2000);
+    host.querySelectorAll(".jg-cr-celda").forEach((c, i) => {
+      const o = c.querySelector(".jg-cr-orbes");
+      if (!o || !o.firstChild) return;
+      o.style.animationDelay = Math.round(fx.distancia(i, x, y) * 0.75) + "ms";
+      o.classList.add("jg-cr-ola");
+    });
+    const total = est.filas * est.cols;
+    for (let k = 0; k < 7; k++) {
+      await espera(k ? 190 : 420);
+      if (g !== gen || !host) return;
+      fx.fuego(Math.floor(Math.random() * total), color);
+      suena("crFuego", k);
+    }
+    await espera(450);
+    if (host) host.querySelectorAll(".jg-cr-ola").forEach(o => { o.classList.remove("jg-cr-ola"); o.style.animationDelay = ""; });
   }
 
   /* ---------- la jugada, contada despacio ---------- */
@@ -342,7 +340,11 @@ export function crearCadena(ctx) {
     tiñe(ult.uid);
     pinta();
     const color = colorDe(ult.uid);
-    await espera(120);
+    /* Gana con esta jugada: se guarda ya, `est` puede cambiar por el camino. */
+    const gana = est.fase === "fin" && est.motivo === "reaccion" && est.ganador === ult.uid;
+    fx.mide(est.filas, est.cols);
+    fx.empieza(color);
+    await fx.cae(ult.i, color, 190);
     if (g !== gen) return;
 
     let t = ult.antes.slice();
@@ -352,12 +354,16 @@ export function crearCadena(ctx) {
 
     const ondas = ult.ondas || [];
     let saltar = ondas.length > MAX_ONDAS;
-    if (ondas.length) await espera(260);
+    if (ondas.length && !saltar) {
+      fx.carga(ondas[0], color, 340);
+      suena("crCarga");
+      await espera(340);
+    }
     for (let w = 0; w < ondas.length && !saltar; w++) {
       if (g !== gen) return;
       if (document.hidden) { saltar = true; break; }
-      const estallan = ondas[w];
-      const dur = Math.max(110, 300 - w * 14);
+      const estallan = ondas[w], ultima = w === ondas.length - 1;
+      const dur = Math.max(130, 320 - w * 14);
       /* Primero se vacían las que estallan… */
       const vacio = t.slice();
       for (const i of estallan) {
@@ -365,26 +371,34 @@ export function crearCadena(ctx) {
         vacio[i] = n > 0 ? { u: vacio[i].u, n } : null;
       }
       pintaTab(vacio);
-      for (const i of estallan) destello(i, color);
+      fx.mide(est.filas, est.cols, true);
+      if (gana && ultima) fx.ritmo(0.4);
+      fx.estalla(estallan, color, w + 1);
       combo(w + 1, color);
-      if (w >= 2 || estallan.length >= 4) sacude(Math.min(w, 6) + (estallan.length >= 4 ? 2 : 0));
+      calor(0.25 + 0.75 * calorDe(w + 1));
       suena("estalla", w);
       /* …los orbes vuelan… */
-      await vuela(estallan, ult.uid, dur);
+      await fx.vuela(fx.saltos(estallan, i => crVecinas(i, est.filas, est.cols)), color, dur);
       if (g !== gen) return;
       /* …y aterrizan. */
       t = crOnda(t, estallan, ult.uid, est.filas, est.cols);
       const destinos = new Set();
       for (const i of estallan) for (const v of crVecinas(i, est.filas, est.cols)) destinos.add(v);
+      let caidas = 0;
+      for (const v of destinos) if (vacio[v] && vacio[v].u !== ult.uid) { fx.conquista(v, colorDe(vacio[v].u), color); caidas++; }
+      if (caidas) suena("crRompe", caidas);
       pintaTab(t, destinos);
       await espera(Math.max(40, 120 - w * 6));
     }
+    if (g !== gen) return;
+    if (saltar) pintaTab(est.tab);
+    if (gana && ondas.length && !document.hidden) await remate(ondas[ondas.length - 1], color, g);
     if (g !== gen) return;
 
     corta();
     pintaTab(est.tab);
     marcaUlt();
-    tiñe(est.turno);
+    tiñe(est.turno || est.ganador);
     if (ult.caen && ult.caen.length) {
       const nom = ult.caen.map(u => (u === uid ? "Tú" : nombreDe(u)));
       const quien = nom.length === 1
@@ -419,7 +433,7 @@ export function crearCadena(ctx) {
     const svg = q("#crSvg");
     const activo = !animando && est.fase === "jugando" && est.turno === uid;
     if (svg) svg.classList.toggle("jg-cr-activo", activo);
-    if (!animando) tiñe(est.turno);
+    if (!animando) tiñe(est.turno || est.ganador);   // al acabar, la mesa se queda del color de quien ganó
     pintaMarcador();
 
     let pie;
