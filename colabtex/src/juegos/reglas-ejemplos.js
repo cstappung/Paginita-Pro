@@ -1,4 +1,4 @@
-import {cart, dados, tablero, orbes, reversi, cajas, paisaje, tiro, orbita, serpiente, tetris, isla, ajedrez, fanal, boxhead, haxball, bt3, mkw, atasco, metrorush, aleteo, dosmil, trigon, protiles, tulones, hero, defensa, memazo, pacman, pool, typerace, basta, garabato, saltos} from './reglas-ilustraciones.js';
+import {cart, dados, tablero, orbes, reversi, cajas, paisaje, tiro, orbita, serpiente, tetris, isla, ajedrez, fanal, boxhead, haxball, bt3, mkw, atasco, metrorush, aleteo, dosmil, trigon, protiles, tulones, hero, defensa, memazo, pacman, pool, typerace, basta, garabato, filo, saltos} from './reglas-ilustraciones.js';
 const p=(titulo,texto,imagen)=>({titulo,texto,imagen});
 const e=(id,titulo,...pasos)=>({id,titulo,pasos});
 const fichas=(titulo,...cs)=>cart([titulo,cs]);
@@ -290,6 +290,15 @@ pool:[e('efecto','Punto de golpe: seguir o retroceder',
  e('pulso','El pulso, las compuertas y Glitch',
   p('El pulso','Las cargas aparecen en el centro del laberinto. Con una, el pulso aturde tres segundos a los fantasmas que tienes cerca: ni persiguen ni matan, y cada uno da 100 puntos.',pacman(2)),
   p('Compuertas y Glitch','Desde el segundo laberinto, las compuertas rojas se abren y se cierran cada ocho segundos, para ti y para los fantasmas. Desde el nivel 3 llega Glitch: parpadea un segundo y aparece en otro sitio.',pacman(3)))],
+ filo:[e('correr','Correr por los muros y pasar por debajo',
+  p('Del ámbar al cian','Salta al llegar al tubo ámbar, hacia la pantalla gigante, sin soltar el avance: correrás por ella. Salta otra vez antes de que se acabe y cae en el tubo cian.',filo(0)),
+  p('Deslízate','Por debajo de un ducto se pasa deslizándose, y además sales más rápido que corriendo. Hazlo también antes de un borde para saltar más lejos.',filo(1))),
+ e('espada','Devolver una bala y vencer al escudo',
+  p('Corta justo a tiempo','El vigía prende una luz antes de disparar. Si cortas en el momento en que llega la bala, vuelve y lo derriba. Un corte al aire muy temprano te deja sin defensa un instante.',filo(2)),
+  p('El escudo','De frente tapa todos los cortes. Deslízate contra él, pásalo por el lado o cáele desde arriba, y basta con un corte.',filo(3))),
+ e('medallas','Las medallas de un nivel',
+  p('Un tiempo para cada una','En «Nunca pares», terminar en 1:20 da el bronce. Bajar de 1:08 suma la plata, y bajar de 54 segundos, el oro.',fichas('Nunca pares',['1:32','rojo','BRONCE'],['1:08','gris','PLATA'],['0:54','oro','ORO'])),
+  p('Cada medalla paga una vez','Quien llega con un oro en su primera carrera cobra todo junto: 40 por terminar, 30 del bronce, 60 de la plata y 120 del oro.',fichas('Primera carrera con oro',['40','azul','TERMINAR'],['30','rojo','BRONCE'],['60','gris','PLATA'],['120','oro','ORO'])))],
  snaketd:[e('saltar','Saltar por encima y pasar por debajo',
   p('Salta un paso antes','Tu cuerpo te corta el paso. Si saltas en la casilla de antes, pasas por encima de dos casillas y caes en la tercera.',saltos(0)),
   p('El arco queda en el aire','El cuerpo sigue la misma curva que hizo la cabeza. Mientras dure, puedes dar la vuelta y pasar por debajo: también cuenta como acrobacia.',saltos(1)),

@@ -30,7 +30,7 @@ export function ayuda(haz, con) {
     muro: `Salta hacia la pantalla ${b.sigue}`,
     trepa: `Salta hacia el borde ${con === "dedo" ? "y trepas" : b.sigue + " y trepas"}`,
     chimenea: "Salta de una pared a la otra para subir",
-    escudo: "El escudo para tu espada: córtalo por la espalda",
+    escudo: "El escudo tapa el frente: deslízate o ve por el lado",
     impulso: `${b.impulso}: sales disparado hacia donde miras`,
     ventila: "Entra al ventilador: te lanza hacia arriba"
   })[haz] || "";

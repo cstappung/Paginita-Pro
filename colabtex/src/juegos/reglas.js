@@ -1685,7 +1685,9 @@ const REGLAS = {
       ["Los enemigos", lista([
         "Antes de disparar se les enciende una luz. Si te quedas quieto, te dan; si no paras de moverte, casi nunca.",
         "Una punta magenta alrededor de la mira avisa que te apunta alguien que no estás viendo.",
-        "A los que llevan escudo no se les corta de frente: pásalos por el lado o por encima."
+        "El <b>vigía</b> dispara. Acércate y córtalo, o devuélvele la bala: tienes que cortar justo cuando llega, porque hacer clic sin parar no la devuelve.",
+        "El del <b>escudo</b> tapa el frente: deslízate contra él, pásalo por el lado o cae desde arriba. Una bala devuelta también le abre la guardia un momento.",
+        "El <b>mastín</b> te persigue, se agacha y salta. Córtalo en el salto."
       ])],
       ["El reloj y las medallas", "El reloj parte con tu primera tecla: puedes mirar el nivel con calma antes de salir. Cada nivel tiene un tiempo de bronce, uno de plata y uno de oro. Terminar un nivel abre el siguiente. Desde tu segunda carrera te acompaña una <b>silueta</b> celeste, que repite tu mejor carrera tal como fue (se apaga en Ajustes)."],
       ["Modo tranquilo", "El tiempo va más lento y el juego perdona más. Sirve para aprender y también abre el nivel siguiente, pero sus tiempos no entran en la clasificación ni dan medallas."],
