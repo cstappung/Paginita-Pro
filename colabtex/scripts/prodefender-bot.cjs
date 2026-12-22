@@ -62,7 +62,8 @@
 
    Cuarta era (--reino cuarta, reinos 15–19): como la tercera; el héroe es --heroe si es de los
    cinco nuevos (Kaito si no). La Cronotorre se cuenta como torre de control.
-   Uso:  node scripts/prodefender-bot.cjs [--reino 0..19|todos|nuevos|diez|tercera|cuarta|quince|veinte] [--estrategia mixta|control|sinheroe|adapta|humana|todas] [--libro archivo.json] [--torres a,b] [--separa D]
+   Quinta era (--reino quinta, reinos 20–24): además toca el mapa (tocaMapa; --notoca no lo hace).
+   Uso:  node scripts/prodefender-bot.cjs [--reino 0..24|todos|nuevos|diez|tercera|cuarta|quince|veinte|quinta] [--estrategia mixta|control|sinheroe|adapta|humana|todas] [--libro archivo.json] [--torres a,b] [--separa D]
                                           [--semilla N[,M…]] [--motor DIR] [--json] [--rondas] [--fugas] [--anticipa] [--ayuda N]
 
    --motor DIR   carga el juego de otra carpeta (p. ej. una versión anterior
@@ -82,7 +83,7 @@ const path = require('path');
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
 const MOTOR = path.resolve(opt('motor', path.join(__dirname, '../../juegos/club/prodefender/js')));
-for (const f of ['data/enemies.js', 'data/towers.js', 'data/levels.js', 'engine.js', 'prueba.js']) require(path.join(MOTOR, f));
+for (const f of ['data/enemies.js', 'data/towers.js', 'data/levels.js', 'data/quinta.js', 'engine.js', 'quinta.js', 'prueba.js']) require(path.join(MOTOR, f));
 const PD = globalThis.PD;
 const STEP = 1 / 60;
 // lo más que dura una ronda (s de juego): con los jefes de la versión 6 (a 1/10 de su velocidad)
@@ -98,7 +99,7 @@ let huellaMotor = null;
 function huellaCampo(li, type) {
   if (!huellaMotor) {
     const h = crypto.createHash('sha1');
-    for (const f of ['data/enemies.js', 'data/towers.js', 'data/levels.js', 'engine.js']) h.update(fs.readFileSync(path.join(MOTOR, f)));
+    for (const f of ['data/enemies.js', 'data/towers.js', 'data/levels.js', 'data/quinta.js', 'engine.js', 'quinta.js']) h.update(fs.readFileSync(path.join(MOTOR, f)));
     huellaMotor = h.update(fs.readFileSync(__filename)).digest('hex');
   }
   const L = PD.nivel ? PD.nivel(li, PD.MOTOR_VE) : PD.LEVELS[li];
@@ -141,7 +142,13 @@ const MIXTA = [
   ['espinas', 'espinas', 'ruleta', 'espinas', 'prisma', 'voltaico', 'colmena', 'vigia', 'ruleta', 'bumeran', 'prisma'],
   ['espinas', 'espinas', 'dragon', 'espinas', 'prisma', 'grimorio', 'yunque', 'pilon', 'pilon', 'vigia', 'balista', 'voltaico', 'grimorio', 'colmena', 'acido', 'dragon', 'yunque'],
   ['espinas', 'espinas', 'satelite', 'espinas', 'prisma', 'balista', 'yunque', 'pilon', 'pilon', 'vigia', 'sierra', 'desintegrador', 'satelite', 'prisma', 'yunque'],
-  ['espinas', 'espinas', 'prisma', 'espinas', 'balista', 'yunque', 'pilon', 'pilon', 'voltaico', 'mortero', 'vigia', 'acido', 'obelisco', 'campanario', 'balista', 'prisma', 'yunque']
+  ['espinas', 'espinas', 'prisma', 'espinas', 'balista', 'yunque', 'pilon', 'pilon', 'voltaico', 'mortero', 'vigia', 'acido', 'obelisco', 'campanario', 'balista', 'prisma', 'yunque'],
+  // quinta era (reinos 20–24): con su defensa nueva
+  ['espinas', 'espinas', 'bolanieve', 'espinas', 'voltaico', 'prisma', 'mortero', 'vigia', 'dragon', 'bolanieve', 'balista', 'bumeran'],
+  ['espinas', 'espinas', 'fuegos', 'espinas', 'voltaico', 'prisma', 'sierra', 'vigia', 'mortero', 'fuegos', 'desintegrador', 'balista'],
+  ['espinas', 'espinas', 'dragon', 'espinas', 'voltaico', 'prisma', 'vigia', 'chicle', 'mortero', 'dragon', 'geiser', 'bumeran'],
+  ['espinas', 'espinas', 'guardian', 'espinas', 'voltaico', 'prisma', 'dragon', 'vigia', 'segador', 'guardian', 'mortero', 'prisma'],
+  ['espinas', 'espinas', 'arcade', 'espinas', 'voltaico', 'prisma', 'vigia', 'balista', 'mortero', 'arcade', 'obelisco', 'bumeran']
 ];
 // Tercera era: el héroe que elige (se puede cambiar con --heroe), el orden en que prefiere los
 // pactos (--pacto rechaza los rechaza todos) y el Poder del Reino, que lanza sobre el más fuerte.
@@ -162,7 +169,7 @@ for (const [o, k] of [['vida', 'vidaX'], ['oro', 'oroX']]) if (opt(o, '') !== ''
 const PACTOS_PREF = opt('pactos', '') ? opt('pactos').split(',') : ['cristal', 'furia', 'ofrenda', 'hierro', 'codicia', 'vision', 'heroe', 'cuervo', 'usura', 'caos', 'mercenario', 'sangre', 'cautela', 'herrero'];
 // cuarta era: --heroe si es uno de sus cinco; si no, Kaito
 const HEROE_CUARTA = PD.TOWERS[opt('heroe', '')] && PD.TOWERS[opt('heroe')].era4 ? opt('heroe') : 'heroejade';
-const heroeDe = li => PD.heroOf(li) || (PD.LEVELS[li].heroes === 'todos' ? HEROE_TERCERA : PD.LEVELS[li].heroes === 'cuarta' ? HEROE_CUARTA : null);
+const heroeDe = li => PD.heroOf(li) || (PD.LEVELS[li].heroes === 'todos' || PD.LEVELS[li].heroes === 'cualquiera' ? HEROE_TERCERA : PD.LEVELS[li].heroes === 'cuarta' ? HEROE_CUARTA : null);
 function eligePacto(g) {
   const ofs = g.ofertasPacto();
   if (opt('pacto', '') === 'rechaza') return g.elegirPacto(3);
@@ -176,6 +183,25 @@ function lanzaPoder(g) {
   if (!vivos.length) return;
   const e = vivos.sort((a, b) => (b.maxHp + (b.d.boss ? 1e12 : 0)) - (a.maxHp + (a.d.boss ? 1e12 : 0)))[0];
   g.lanzarPoder(Math.round(e.x), Math.round(e.y));
+}
+// Quinta era: toca el mapa como una persona atenta a medias (mira cada `TOCA` pasos; --notoca
+// no toca nada): los regalos, los bloques y el tren en cuanto se puede, el árbol con enemigos
+// delante, y los desvíos cuando la mayoría va por la calle abierta (para la descarga).
+const TOCA = args.includes('--notoca') ? 0 : 90;
+function tocaMapa(g) {
+  if (!TOCA || !g.era5 || !g.active) return;
+  const mu = g.mu, L = g.L, en = g.enemies;
+  if (mu.tipo === 'navidad') {
+    if (mu.regalos.length) { const q = mu.regalos[0]; g.tocar(Math.round(q.x), Math.round(q.y)); }
+    if (mu.cd <= 0 && en.length > 3) { const p = PD.enVia(mu.via, mu.s, { x: 0, y: 0, a: 0 }); g.tocar(Math.round(p.x), Math.round(p.y)); }
+  } else if (mu.tipo === 'neon') {
+    L.desvios.forEach((d, i) => {
+      if (mu.cds[i] > 0) return;
+      const n = en.filter(e => !e.dead && ((e.path & d.bit) ? 1 : 0) === mu.via[i] && e.dist > mu.tramos[e.path][i][0] && e.dist < mu.tramos[e.path][i][1]).length;
+      if (n >= 6) g.tocar(d.x, d.y);
+    });
+  } else if (mu.tipo === 'estaciones') { if (mu.cd <= 0 && en.length > 5) g.tocar(L.arbol.x, L.arbol.y); }
+  else if (mu.tipo === 'cartucho' && mu.bloque) { const b = L.bloques[mu.bloque.i]; g.tocar(b.x, b.y); }
 }
 // --estrategia humana: lo aprendido de las partidas de las personas (prodefender-aprende.cjs
 // escribe el libro desde una exportación de soloPruebas; --libro para usar otro)
@@ -214,7 +240,8 @@ const PLAN = {
   bumeran: [0, 0, 1, 1, 0, 0], raices: [0, 0, 1, 1, 0, 0], sierra: [0, 0, 1, 1, 0, 0], acido: [0, 0, 1, 1, 0, 0],
   faro: [0, 0, 1, 1, 0], balista: [0, 1, 1, 0, 0, 0], forja: [0, 0, 1, 1, 0, 0], geiser: [0, 0, 1, 1, 0, 0],
   obelisco: [0, 0, 1, 1, 0, 0], segador: [0, 0, 1, 1, 0, 0],
-  bruja: [0, 0, 1, 1, 0, 0], pararrayos: [1, 1, 0, 0, 1, 1], burbujas: [0, 0, 1, 1, 0, 0], desintegrador: [0, 1, 1, 0, 0, 0], campanario: [0, 0, 1, 1, 0, 0]
+  bruja: [0, 0, 1, 1, 0, 0], pararrayos: [1, 1, 0, 0, 1, 1], burbujas: [0, 0, 1, 1, 0, 0], desintegrador: [0, 1, 1, 0, 0, 0], campanario: [0, 0, 1, 1, 0, 0],
+  bolanieve: [0, 0, 1, 1, 0, 0], fuegos: [0, 1, 1, 0, 0, 0], chicle: [0, 0, 1, 1, 0, 0], guardian: [0, 1, 1, 0, 0, 0], arcade: [0, 1, 1, 0, 0, 0]
 };
 const PLAN_HEROE = [1, 0, 1, 0, 1, 0, 1, 0, 1, 0];
 
@@ -702,6 +729,7 @@ class Bot {
         c.enRonda(pasos);
         g.update(STEP); pasos++;
         if (g.era3 && pasos % 30 === 0) lanzaPoder(g);
+        if (g.era5 && TOCA && pasos % TOCA === 0) tocaMapa(g);
         if (!h && pasos % 15 === 0) for (const e of g.enemies) { const pr = e.dist / g.paths[e.path].len; if (pr > av) av = pr; }
       }
       perdidas += (v0 - g.lives + (g.over ? 1000 : 0)) * (h ? 0.5 : 1);
@@ -826,6 +854,7 @@ class Bot {
         this.enRonda(pasos);
         g.update(STEP); pasos++;
         if (g.era3 && pasos % 30 === 0) lanzaPoder(g);
+        if (g.era5 && TOCA && pasos % TOCA === 0) tocaMapa(g);
         if (pasos % 10 === 0) for (const e of g.enemies) { const pr = e.dist / g.paths[e.path].len; if (pr > avance) avance = pr; }
       }
       for (const t of g.towers) { const m = this.mem.get(t.id); m.dealt.push(t.dealt - m.antes); }
@@ -946,7 +975,7 @@ function main() {
   const reinoArg = opt('reino', 'todos'), estArg = opt('estrategia', 'mixta');
   const reinos = reinoArg === 'todos' ? [0, 1, 2, 3, 4] : reinoArg === 'nuevos' ? [5, 6, 7, 8, 9] : reinoArg === 'diez' ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
     : reinoArg === 'tercera' ? [10, 11, 12, 13, 14] : reinoArg === 'cuarta' ? [15, 16, 17, 18, 19] : reinoArg === 'quince' ? [...Array(15).keys()]
-    : reinoArg === 'veinte' ? [...Array(20).keys()] : reinoArg.split(',').map(Number);
+    : reinoArg === 'veinte' ? [...Array(20).keys()] : reinoArg === 'quinta' ? [20, 21, 22, 23, 24] : reinoArg.split(',').map(Number);
   const ests = estArg === 'todas' ? Object.keys(ESTRATEGIAS) : estArg.split(',');
   const semillas = String(opt('semilla', '1')).split(',').map(Number);
   const partidas = [];

@@ -84,7 +84,7 @@ export function marcador(escena) {
   const [b, sp] = el.children;
   let n = null, u = null, t = null;
   return (num, sub = "", tono = "oro") => {
-    if (n !== num) b.textContent = n = num;
+    if (n !== num) { b.setAttribute("translate", /\d/.test(num) ? "no" : "yes"); b.textContent = n = num; }
     if (u !== sub) sp.textContent = u = sub;
     if (t !== tono) el.dataset.tono = t = tono;
   };

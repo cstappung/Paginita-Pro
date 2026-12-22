@@ -669,3 +669,60 @@ Barra de batalla || Battle bar || Barra di battaglia
 A lo ancho || Horizontal || In orizzontale
 Piezas || Pieces || Pezzi
 Siguientes || Next || Prossimi
+
+# Chain Reaction: los gritos de la cadena
+¡Boom! || Boom! || Boom!
+Cadena || Chain || Catena
+¡TREMENDO! || TREMENDOUS! || TREMENDO!
+¡BRUTAL! || BRUTAL! || BRUTALE!
+¡IMPARABLE! || UNSTOPPABLE! || INARRESTABILE!
+¡DEVASTADOR! || DEVASTATING! || DEVASTANTE!
+¡SUPERNOVA! || SUPERNOVA! || SUPERNOVA!
+¡Tablero conquistado! || Board conquered! || Tavoliere conquistato!
+
+# Casino
+Salón || Lounge || Salone
+Gráficos || Graphics || Grafica
+Auto || Auto || Auto
+Alta || High || Alta
+Simple || Simple || Semplice
+Salir de pantalla completa || Exit full screen || Esci da schermo intero
+Elige una mesa: flechas para girar, Entrar para sentarte || Choose a table: arrows to turn, Enter to sit down || Scegli un tavolo: frecce per girare, Invio per sederti
+Mesa anterior || Previous table || Tavolo precedente
+Mesa siguiente || Next table || Tavolo successivo
+Las mesas || The tables || I tavoli
+Sentarse a jugar || Take a seat || Siediti a giocare
+Ruleta || Roulette || Roulette
+El Avión || The Plane || L'Aereo
+Pingüinito || Little Penguin || Pinguino
+Blackjack || Blackjack || Blackjack
+Video Póker || Video Poker || Video Poker
+Plinko || Plinko || Plinko
+Europea, con un solo cero. Pon tus fichas en números, colores, docenas o columnas. || European, with a single zero. Place your chips on numbers, colours, dozens or columns. || Europea, con un solo zero. Punta su numeri, colori, dozzine o colonne.
+El multiplicador sube mientras vuela. Retírate antes de que se estrelle. || The multiplier climbs while it flies. Cash out before it crashes. || Il moltiplicatore sale mentre vola. Ritirati prima che si schianti.
+Salta de témpano en témpano. Cada salto multiplica, hasta que el hielo se rompe. || Hop from floe to floe. Every hop multiplies, until the ice breaks. || Salta di lastra in lastra. Ogni salto moltiplica, finché il ghiaccio si rompe.
+Acércate a 21 sin pasarte y gánale al crupier. Pide, plántate, dobla o separa. || Get close to 21 without going over and beat the dealer. Hit, stand, double or split. || Avvicinati a 21 senza sballare e batti il banco. Chiedi carta, stai, raddoppia o dividi.
+Cinco cartas: guarda las que quieras y cambia el resto una vez. || Five cards: keep the ones you like and swap the rest once. || Cinque carte: tieni quelle che vuoi e cambia le altre una volta.
+Suelta la bola entre los clavos: el centro es seguro, los bordes pagan en grande. || Drop the ball through the pegs: the centre is safe, the edges pay big. || Lascia cadere la pallina tra i chiodi: il centro è sicuro, i bordi pagano molto.
+Tus números || Your numbers || I tuoi numeri
+Grandes premios || Big wins || Grandi vincite
+Más ganan || Top winners || Chi vince di più
+Más pierden || Top losers || Chi perde di più
+Gran premio || Big win || Grande vincita
+Premio mayor || Jackpot || Primo premio
+Apuesta || Bet || Puntata
+Cómo funciona || How it works || Come funziona
+Riesgo || Risk || Rischio
+Filas || Rows || File
+Pon tus fichas || Place your chips || Metti le tue fiches
+Haz tu apuesta || Place your bet || Fai la tua puntata
+Elige dificultad y apuesta || Choose difficulty and bet || Scegli difficoltà e puntata
+La bola rueda… || The ball is rolling… || La pallina gira…
+Se estrelló || It crashed || Si è schiantato
+¡Al agua! || Splash! || In acqua!
+Se queda || Kept || Resta
+Sin premio || No win || Nessun premio
+¡Ganas! || You win! || Vinci!
+Gana la casa || The house wins || Vince il banco
+El Casino, de gala || The Casino, dressed up || Il Casinò, in abito da sera
+Seis mesas en 3D y un pingüino de smoking || Six 3D tables and a penguin in black tie || Sei tavoli in 3D e un pinguino in smoking

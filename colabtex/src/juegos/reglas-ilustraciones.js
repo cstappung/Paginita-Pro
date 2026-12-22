@@ -632,3 +632,21 @@ export const pool=(nombre,bolas,trazos=[],marcas=[],troneras=[])=>{
   trazos.map(([a,b,c,d,col,dash])=>`<path d="M${ox+a} ${oy+b} L${ox+c} ${oy+d}" stroke="${col||'#fff'}" stroke-width="3" stroke-linecap="round" fill="none"${dash?' stroke-dasharray="7 6"':''}/>`).join('')+
   bolas.map(bola).join('')+marcas.map(([x,y,t,col])=>txt(ox+x,oy+y,t,14,col||'#fff','middle')).join(''));
 };
+
+/* Snake Club 3D, vista de lado: casillas de 48, la serpiente como un tubo. */
+export const saltos=etapa=>{
+ const nombre=['La serpiente salta por encima de su propio cuerpo y cae al otro lado','El cuerpo queda arqueado y la cabeza vuelve por debajo del arco','La serpiente cruza tres casillas de agua de un salto','La serpiente sube a un bloque y alcanza una fruta que flota'][etapa];
+ const L='#a4ea4c',X=i=>48+i*48,Y=z=>172-z*48;
+ const bloque=(i,z,agua)=>rect(X(i)-24,Y(z)+24,48,agua?14:226-Y(z)-24,agua?'#2f9be0':z?'#d9b26a':'#4f9c4a',agua?'#7fd0ff':'#1d3a2c',3);
+ const tubo=(ps,cab=true)=>{const d='M'+ps.map(([i,z])=>X(i)+' '+Y(z)).join(' L'),[i,z]=ps[ps.length-1];
+  return `<path d="${d}" fill="none" stroke="#3f7d1e" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${L}" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>`+(cab?circle(X(i)+2,Y(z)-2,17,L,'#3f7d1e')+circle(X(i)+8,Y(z)-7,5,'#fff')+circle(X(i)+10,Y(z)-7,2.5,'#142139'):'');};
+ const corte=i=>circle(X(i),Y(0),15,L,'#3f7d1e')+circle(X(i),Y(0),7,'#3f7d1e');
+ const fruta=(i,z)=>circle(X(i),Y(z),12,'#ff5a5f','#a82630')+line(X(i),Y(z)-12,X(i)+5,Y(z)-19,'#4f9c4a',4);
+ let suelo='',c='';
+ for(let i=0;i<9;i++)suelo+=etapa===2&&i>=3&&i<=5?bloque(i,0,true):etapa===3&&i>=4?bloque(i,1):bloque(i,0);
+ if(etapa===0)c=corte(4)+tubo([[0,0],[1,0],[2,0],[3,1],[4,1],[5,0],[6,0]])+txt(X(4),40,'por encima',16,C.oro,'middle');
+ if(etapa===1)c=corte(4)+tubo([[1,0],[2,0],[3,1],[4,1],[5,0],[6,0]],false)+circle(X(4)+2,Y(0)-2,17,L,'#3f7d1e')+circle(X(4)+8,Y(0)-7,5,'#fff')+circle(X(4)+10,Y(0)-7,2.5,'#142139')+txt(X(4),40,'por debajo',16,C.oro,'middle');
+ if(etapa===2)c=tubo([[0,0],[1,0],[2,0],[3,1],[4,1],[5,1],[6,0]])+txt(X(4),40,'hasta 3 de agua',16,C.azul,'middle');
+ if(etapa===3)c=tubo([[0,0],[1,0],[2,0],[3,1],[4,1]])+fruta(6,2)+txt(X(6),34,'25 puntos',16,C.oro,'middle');
+ return svg(nombre,suelo+c);
+};

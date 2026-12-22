@@ -24,7 +24,7 @@ export function montarPoker(h, api) {
   raiz.innerHTML = `
     <div class="jg-cs-escena ${tres ? "jg-cs-vp-3d" : "jg-cs-vp-maquina"}" data-escena>
       <div class="jg-cs-vp-cartas" data-cartas>${[0, 1, 2, 3, 4].map(i =>
-        `<button type="button" class="jg-cs-vp-slot" data-i="${i}" aria-label="Carta ${i + 1}"><span class="jg-cs-vp-ret">Guardada</span><kbd>${i + 1}</kbd></button>`).join("")}</div>
+        `<button type="button" class="jg-cs-vp-slot" data-i="${i}" aria-label="Carta ${i + 1}"><span class="jg-cs-vp-ret">Se queda</span><kbd>${i + 1}</kbd></button>`).join("")}</div>
       <div class="jg-cs-vp-cartel" data-cartel hidden></div>
     </div>
     <div class="jg-cs-panel">
