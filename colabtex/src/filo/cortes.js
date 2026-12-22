@@ -1,2 +1,118 @@
-/* PROVISORIO de la Base (dueño: Combate): los trozos de un enemigo cortado. */
-export function crea() { return {}; }
+/* FILO, combate: los trozos de un rival cortado (Combate).
+   Cada mitad es la misma malla con un plano de corte en el sombreador, en la
+   pose exacta que tenía. Luego cae como cuerpo rígido: unos cuantos puntos del
+   esqueleto chocan contra el piso, así ni se hunde ni queda de pie. Hay una
+   reserva fija de mitades; la más vieja se reusa. */
+import * as THREE from 'three';
+import { trae, material, luces, HUESOS } from './cuerpos.js';
+import { ritmo, piso } from './destellos.js';
+
+const PARES = { alta: 6, media: 5, baja: 3 }, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), G = Math.PI / 2048;
+/* El plano de cada tajo en la pantalla (derecha, arriba). espada.js barre la
+   hoja por este mismo plano. */
+export const PLANOS = [[-.60, .80], [-.20, .98], [.995, .10]];
+/* Puntos del cuerpo que chocan: [hueso, x, y, z desde su pivote, radio]. */
+const PUNTAS = {
+  humano: [['cabeza', 0, .30, 0, .05], ['cabeza', 0, .16, .12, .05], ['cabeza', 0, .16, -.12, .05], ['torso', .16, .40, 0, .12], ['torso', -.16, .40, 0, .12], ['torso', 0, .25, .2, .06], ['torso', 0, .3, -.13, .05], ['anteD', 0, -.05, 0, .05], ['anteI', 0, -.05, 0, .05], ['manoD', 0, -.05, 0, .04], ['manoI', 0, -.05, 0, .04], ['cadera', .12, 0, .06, .08], ['cadera', -.12, 0, -.06, .08], ['piernaD', 0, 0, 0, .06], ['piernaI', 0, 0, 0, .06], ['pieD', 0, -.06, -.16, .02], ['pieD', 0, -.06, .1, .02], ['pieI', 0, -.06, -.16, .02], ['pieI', 0, -.06, .1, .02], ['cosa', 0, 0, -.72, .02], ['cosa', 0, 0, .40, .03]],
+  mastin: [['cabeza', 0, 0, -.28, .03], ['cabeza', 0, .16, .06, .02], ['cuello', .16, .05, -.08, .03], ['cuello', -.16, .05, -.08, .03], ['pecho', 0, .10, 0, .09], ['pecho', .1, -.1, -.05, .07], ['pecho', -.1, -.1, -.05, .07], ['anca', .1, .05, .1, .07], ['anca', -.1, .05, .1, .07], ['codoD', 0, 0, 0, .04], ['codoI', 0, 0, 0, .04], ['manoD', 0, -.1, -.1, .02], ['manoI', 0, -.1, -.1, .02], ['rodillaD', 0, 0, 0, .04], ['rodillaI', 0, 0, 0, .04], ['pataD', 0, -.03, -.1, .02], ['pataI', 0, -.03, -.1, .02], ['cola', 0, .2, .35, .01]],
+};
+
+export function crea(ctx) {
+  const { escena, trazado: T } = ctx, tipos = [...new Set(T.malos.map(m => m.tipo))], ilumina = luces(ctx), D = () => ctx.destellos;
+  let pares = [], de = null, sig = 0, usa = PARES[ctx.calidad] || 5;
+  const a = V(), b = V(), c = V(), n = V(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion();
+
+  const listo = Promise.all(tipos.map(t => trae(ctx, t))).then(ms => {
+    de = Object.fromEntries(tipos.map((t, i) => [t, ms[i]]));
+    // Una pareja por ranura y tipo compartiría texturas; los materiales se crean ahora, uno por mitad y tipo.
+    pares = Array.from({ length: PARES.alta }, () => ({ i: -1, t: 9e9, mitades: [1, -1].map(s => ({ s, mats: Object.fromEntries(tipos.map(t => [t, material(ctx, de[t], { doble: true })])), malla: null, p: V(), v: V(), w: V(), q: new THREE.Quaternion(), cm: V(), pts: Array.from({ length: 24 }, () => ({ r: V(), R: 0 })), np: 0, k: 1, quieta: 0, suelo: 0 })) }));
+    for (const P of pares) for (const h of P.mitades) { h.malla = new THREE.Mesh(de[tipos[0]].cerca, h.mats[tipos[0]]); h.malla.visible = false; h.malla.matrixAutoUpdate = false; h.malla.frustumCulled = false; escena.add(h.malla); }
+  });
+
+  function parte(est, i, tajo) {
+    const R = ctx.rivales && ctx.rivales[i], m = est.malos[i]; if (!de || !R) return;
+    const P = pares[sig]; sig = (sig + 1) % usa; P.i = i; P.t = 0;
+    // plano en el mundo: el del tajo, visto desde los ojos
+    const cam = ctx.camara, fr = cam.getWorldDirection(a).clone(), der = V(-fr.z, 0, fr.x).normalize(), arr = V().crossVectors(der, fr).normalize();
+    const pl = PLANOS[(tajo - 1 + 3000) % 3] || PLANOS[1], est0 = tajo === -2, bala = tajo === -1, giro = bala ? (i % 2 ? .5 : -.45) : 0;
+    n.copy(der).multiplyScalar(pl[0]).addScaledVector(arr, pl[1]); if (bala || est0) n.copy(der).multiplyScalar(giro || .12).addScaledVector(arr, 1); n.normalize();
+    const alto = m.tipo === 'mastin' ? .62 : 1.18, tope = m.tipo === 'mastin' ? .12 : .30;
+    b.set(m.x, m.y + alto, m.z); let d = b.clone().sub(cam.position).addScaledVector(arr, .10).dot(n);   // cuánto se aleja el plano del centro del cuerpo
+    d = Math.max(-tope, Math.min(tope, bala ? .05 : d));
+    const punto = b.clone().addScaledVector(n, -d), inv = M4.copy(R.malla.matrixWorld).invert(), nl = n.clone().transformDirection(inv), pt = punto.clone().applyMatrix4(inv);
+    const empuja = est0 ? 7 : bala ? 3.5 : 3.2, corre = Math.hypot(est.vx, est.vz) * (est0 ? .1 : .28);
+    for (const h of P.mitades) {
+      const mat = h.mats[m.tipo], u = mat.userData.u; h.mat = mat; h.tipo = m.tipo; h.malla.material = mat; h.malla.geometry = R.M[ctx.calidad === 'baja' ? 'lejos' : 'cerca'];
+      for (let k = 0; k < HUESOS; k++) u.uH.value[k].copy(R.u.uH.value[k]);
+      u.uCorte.value.set(nl.x * h.s, nl.y * h.s, nl.z * h.s, nl.dot(pt) * h.s); u.uCalor.value = 1; u.uAlerta.value = 0; u.uBrillo.value = 1;
+      // puntos que quedaron de este lado (h.s = 1: el lado de abajo del plano, porque se descarta lo de arriba)
+      h.np = 0; h.cm.set(0, 0, 0); let peso = 0;
+      for (const [hu, x, y, z, r] of PUNTAS[m.tipo === 'mastin' ? 'mastin' : 'humano']) {
+        c.set(x, y, z).applyMatrix4(R.P.w[R.P.n[hu]]); if (hu === 'cosa' && m.tipo === 'escudo') c.set(x, z < 0 ? .58 : -.58, 0).applyMatrix4(R.P.w[R.P.n[hu]]);
+        if ((c.dot(nl) - nl.dot(pt)) * h.s > .02 || h.np >= 23) continue; const o = h.pts[h.np++]; o.r.copy(c); o.R = r; const g = r + .02; h.cm.addScaledVector(c, g); peso += g;
+      }
+      { const o = h.pts[h.np++]; o.r.copy(pt).addScaledVector(nl, -h.s * .06); o.R = .06; h.cm.addScaledVector(o.r, .12); peso += .12; }
+      h.cm.divideScalar(peso); let I = .02; for (let k = 0; k < h.np; k++) { h.pts[k].r.sub(h.cm); I += h.pts[k].r.lengthSq(); } h.k = Math.max(.05, I / h.np * .55);
+      h.q.copy(R.malla.quaternion); h.p.copy(h.cm).applyMatrix4(R.malla.matrixWorld);
+      h.v.copy(n).multiplyScalar(-h.s * (h.s < 0 ? 2.4 : 1.2)).addScaledVector(fr, empuja * (h.s < 0 ? 1 : .55)); h.v.x += est.vx / 10 * corre + (m.vx || 0) * .5; h.v.z += est.vz / 10 * corre + (m.vz || 0) * .5; h.v.y = Math.max(h.v.y, h.s < 0 ? 1.7 : .2); if (m.estado === 'salta') h.v.y += 1;
+      // gira alrededor del canto del corte, cada mitad para su lado
+      h.w.crossVectors(n, fr).multiplyScalar(h.s < 0 ? 3.6 : -2.2).addScaledVector(fr, (tajo % 2 ? 1 : -1) * (h.s < 0 ? 2.2 : 1.1)); h.quieta = 0; h.suelo = piso(est, m.x, m.y, m.z);
+      ilumina(u, m.x, m.y + 1, m.z); h.malla.visible = true; pone(h);
+    }
+    R.malla.visible = false;
+    const F = V().crossVectors(n, fr).normalize().multiplyScalar(tajo % 3 === 1 ? -1 : 1), y = m.y;
+    if (D()) { D().chispas(punto.x, punto.y, punto.z, 52, { dir: { x: F.x + fr.x * .4, y: F.y + .15, z: F.z + fr.z * .4 }, abre: 1.1, v: 8.5, piso: y, reparte: .3 }); D().chispas(punto.x, punto.y, punto.z, 18, { v: 4, tono: 1, piso: y, reparte: .3 }); }
+    P.luz = .12; P.pt = punto;
+  }
+  function pone(h) { h.malla.matrix.makeRotationFromQuaternion(h.q).setPosition(a.copy(h.cm).applyQuaternion(h.q).negate().add(h.p)); h.malla.matrixWorldNeedsUpdate = true; }
+
+  /* Cuerpo rígido con inercia pareja; choca por puntos contra el piso. */
+  function cae(h, dt, est) {
+    const N = Math.max(1, Math.min(6, Math.ceil(dt / .006))), e = dt / N;
+    for (let s = 0; s < N; s++) {
+      h.v.y -= 14 * e; h.v.multiplyScalar(1 - .15 * e); h.w.multiplyScalar(1 - .5 * e); h.p.addScaledVector(h.v, e);
+      const w = h.w.length(); if (w > 14) h.w.multiplyScalar(14 / w); if (w > 1e-4) { Q.setFromAxisAngle(a.copy(h.w).divideScalar(w), Math.min(w, 14) * e); h.q.premultiply(Q).normalize(); }
+      if (h.suelo === null) continue; let hondo = 0, toca = 0;
+      for (let k = 0; k < h.np; k++) {
+        const o = h.pts[k]; b.copy(o.r).applyQuaternion(h.q); const y = h.p.y + b.y - o.R - h.suelo; if (y > 0) continue; hondo = Math.max(hondo, -y); toca++;
+        c.crossVectors(h.w, b).add(h.v); if (c.y < 0) {
+          const rx = -b.z, rz = b.x, j = -(1 + (c.y < -1.4 ? .22 : 0)) * c.y / (1 + (rx * rx + rz * rz) / h.k); h.v.y += j; h.w.x += rx * j / h.k; h.w.z += rz * j / h.k;
+          // roce: frena el punto que toca
+          const f = Math.hypot(c.x, c.z); if (f > .01) { const q = Math.min(f, .55 * j + 2 * e) / f * .5, fx = -c.x * q, fz = -c.z * q; h.v.x += fx; h.v.z += fz; h.w.x += b.y * fz / h.k; h.w.y += (b.z * fx - b.x * fz) / h.k; h.w.z += -b.y * fx / h.k; }
+        }
+      }
+      if (hondo) h.p.y += hondo * .6;
+      if (toca > 1) { const q = Math.exp(-e * 3.2); h.w.multiplyScalar(q); }
+      if (toca > 2 && h.v.lengthSq() < .03 && h.w.lengthSq() < .06) h.quieta += e; else h.quieta = 0;
+    }
+  }
+
+  return {
+    listo,
+    reinicia() { esconde(() => true); },
+    evento(ev, est) { if (ev[0] === 'corta') parte(est, ev[1], ev[2]); else if (ev[0] === 'revive') esconde(P => P.i >= 0 && est.malos[P.i].vivo); },
+    cuadro(est, dt) {
+      const w = dt * ritmo(est), o = ctx.camara.position;
+      for (const P of pares) {
+        if (P.i < 0) continue; P.t += w;
+        if (P.luz > 0 && D()) { const e = P.luz / .12; P.luz -= dt; D().brillo(P.pt.x, P.pt.y, P.pt.z, 1.0, 5 * e, 2.6 * e, 1.1 * e, 1); }
+        for (const h of P.mitades) {
+          if (h.quieta < .25 && P.t < 7) {
+            const s = piso(est, h.p.x, h.p.y + .4, h.p.z); if (s === null || h.suelo === null || Math.abs(s - h.suelo) < 1.4 || h.p.y > s) h.suelo = s;
+            cae(h, w, est); pone(h);
+          }
+          h.mat.userData.u.uCalor.value = Math.exp(-P.t * 1.1); h.mat.userData.u.uBrillo.value = Math.max(0, 1 - P.t * 1.3) * (P.t < .7 && Math.sin(P.t * 90) > -.3 ? 1 : .25);
+          const d = Math.hypot(h.p.x - o.x, h.p.y - o.y, h.p.z - o.z); h.malla.visible = !!(P.t < 40 && d < 60 && h.p.y > est.y - 30 && (d > 1.15 || P.t < .05));
+          if (h.malla.visible && h.suelo !== null && D()) D().sombra(h.p.x, h.suelo, h.p.z, .62);
+        }
+      }
+    },
+    calidad(q) { usa = PARES[q] || 5; if (sig >= usa) sig = 0; pares.forEach((P, i) => { if (i >= usa) { P.i = -1; for (const h of P.mitades) h.malla.visible = false; } }); },
+    calienta(si) {
+      if (!si) { for (const P of pares) if (P.i < 0) for (const h of P.mitades) h.malla.visible = false; return; }
+      const d = ctx.camara.getWorldDirection(V()), o = ctx.camara.position; tipos.forEach((t, k) => { const h = pares[k % pares.length].mitades[0], u = h.mats[t].userData.u; h.malla.material = h.mats[t]; h.malla.geometry = de[t].cerca; u.uCorte.value.set(0, 1, 0, 1.1); u.uCalor.value = 1; h.malla.matrix.makeTranslation(o.x + d.x * 6, o.y - 1, o.z + d.z * 6); h.malla.matrixWorldNeedsUpdate = true; h.malla.visible = true; });
+    },
+    suelta() { for (const P of pares) for (const h of P.mitades) { escena.remove(h.malla); for (const k in h.mats) h.mats[k].dispose(); } },
+  };
+  function esconde(si) { for (const P of pares) if (si(P)) { P.i = -1; P.t = 9e9; for (const h of P.mitades) h.malla.visible = false; } }
+}

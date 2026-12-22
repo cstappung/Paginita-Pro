@@ -7,7 +7,7 @@ sombra/aspereza/metal. Así un rival completo es un solo dibujo en pantalla.
 
 Necesita `pip install bpy numpy opencv-python-headless scikit-image`.
 """
-import bpy, bmesh, json, math, os
+import bpy, bmesh, gzip, json, math, os
 import numpy as np
 import cv2
 from mathutils import Matrix, Vector
@@ -117,8 +117,17 @@ class Modelo:
         self.torno([(0, .002), (r * .55, .002), (r * .55, .004), (r * .85, .004), (r, .002), (r, -.004)], pos, eje, hueso, 'acero', 12)
 
     # ---- de piezas a un archivo ----
-    def cierra(self, lado=1024, muestras=16):
-        ob = self._junta(); self._uv(ob); self._hornea(ob, lado, muestras); self._exporta(ob)
+    def cierra(self, lado=1024, muestras=16, cerca=.62, lejos=.2, hornea=True):
+        ob = self._junta(); self._aligera(ob, cerca); self._uv(ob)
+        if hornea: self._hornea(ob, lado, muestras)
+        d = dict(huesos=self.huesos); b = self._exporta(ob, d, '')
+        if lejos: self._aligera(ob, lejos / cerca); b += self._exporta(ob, d, 'l')
+        open(f'{SALE}/{self.nombre}.bin', 'wb').write(gzip.compress(b, 9, mtime=0)); json.dump(d, open(f'{SALE}/{self.nombre}.json', 'w'), separators=(',', ':'))
+        print(self.nombre, {k: v for k, v in d.items() if k[0] == 'n'}, os.path.getsize(f'{SALE}/{self.nombre}.bin') // 1024, 'KB')
+
+    def _aligera(self, ob, cuanto):
+        if cuanto >= 1: return
+        q = ob.modifiers.new('d', 'DECIMATE'); q.ratio = cuanto; q.use_collapse_triangulate = True; bpy.ops.object.modifier_apply(modifier='d')
 
     def _junta(self):
         bpy.ops.object.select_all(action='DESELECT')
@@ -149,9 +158,9 @@ class Modelo:
             a = cv2.resize((np.clip(a, 0, 1) * 255 + .5).astype('uint8'), (lado, lado), interpolation=cv2.INTER_AREA)
             if que == 'relieve':
                 q = a.astype('f') / 127.5 - 1; q /= np.maximum(np.linalg.norm(q, axis=2, keepdims=True), .1); a = ((q * .5 + .5) * 255 + .5).astype('uint8')
-            cv2.imwrite(f'{SALE}/{self.nombre}_{que}.webp', a[:, :, ::-1], [cv2.IMWRITE_WEBP_QUALITY, {'color': 86, 'orm': 84, 'relieve': 90}[que]]); print(' horneado', que, flush=True)
+            cv2.imwrite(f'{SALE}/{self.nombre}_{que}.webp', a[:, :, ::-1], [cv2.IMWRITE_WEBP_QUALITY, {'color': 82, 'orm': 78, 'relieve': 84}[que]]); print(' horneado', que, flush=True)
 
-    def _exporta(self, ob):
+    def _exporta(self, ob, d, s):
         me = ob.data; n = len(me.loops); L = lambda c, k, a, t='f': (lambda b: (c.foreach_get(a, b), b)[1])(np.empty(n * k if c in (me.loops,) or k == 2 else len(me.vertices) * k, t))
         vi = np.empty(n, 'i'); me.loops.foreach_get('vertex_index', vi); co = np.empty(len(me.vertices) * 3, 'f'); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)[vi]
         no = np.empty(n * 3, 'f'); me.corner_normals.foreach_get('vector', no); no = no.reshape(-1, 3); uv = np.empty(n * 2, 'f'); me.uv_layers[0].data.foreach_get('uv', uv); uv = uv.reshape(-1, 2)
@@ -164,8 +173,7 @@ class Modelo:
             if cambia[q] < 0: cambia[q] = len(orden); orden.append(q)
         u = u[orden]; idx = cambia[idx].astype('<u2'); assert len(u) < 65536
         # pos u16×3 + hueco, uv u16×2, normal i8×3 + hueco, hueso, hueso2, peso, brillo: 20 bytes por vértice
-        open(f'{SALE}/{self.nombre}.bin', 'wb').write(u.tobytes() + idx.tobytes())
-        json.dump(dict(nv=len(u), ni=len(idx), lo=[round(float(x), 5) for x in lo], hi=[round(float(x), 5) for x in hi], huesos=self.huesos), open(f'{SALE}/{self.nombre}.json', 'w'), separators=(',', ':')); print(self.nombre, 'exportado', len(u), 'vértices', len(idx) // 3, 'triángulos')
+        d.update({'nv' + s: len(u), 'ni' + s: len(idx), 'lo' + s: [round(float(x), 5) for x in lo], 'hi' + s: [round(float(x), 5) for x in hi]}); return u.tobytes() + idx.tobytes() + b'\0\0' * (len(idx) % 2)
 
 
 # ---------- azulejo de detalle: líneas de panel, tornillos, rejillas ----------
@@ -175,12 +183,12 @@ def detalle():
     N = 2048; r = np.random.RandomState(7); alto = np.full((N, N), 128, 'u1'); tono = np.full((N, N), 128, 'u1'); tinta = np.zeros((N, N), 'u1')
     # paneles: se parte un rectángulo hasta que queda chico
     def parte(x, y, w, h, n):
-        if n and max(w, h) > 210 and (n > 2 or r.rand() < .8):
+        if n and max(w, h) > 330 and (n > 3 or r.rand() < .8):
             if w > h: q = int(w * r.uniform(.3, .7)); parte(x, y, q, h, n - 1); parte(x + q, y, w - q, h, n - 1)
             else: q = int(h * r.uniform(.3, .7)); parte(x, y, w, q, n - 1); parte(x, y + q, w, h - q, n - 1)
             return
         c = r.randint(14, 40); P = np.array([[x + c, y], [x + w, y], [x + w, y + h - c], [x + w - c, y + h], [x, y + h], [x, y + c]])
-        cv2.fillPoly(tono, [P], int(r.randint(104, 152))); cv2.polylines(alto, [P], True, 20, 5, cv2.LINE_AA)
+        cv2.fillPoly(tono, [P], int(r.randint(112, 144))); cv2.polylines(alto, [P], True, 30, 3, cv2.LINE_AA)
         t = r.rand()
         if t < .45:
             for a, b in ((x + 26, y + h - 26), (x + w - 26, y + 26)): cv2.circle(alto, (a, b), 11, 50, 2, cv2.LINE_AA); cv2.circle(alto, (a, b), 7, 170, -1, cv2.LINE_AA); cv2.circle(alto, (a, b), 3, 60, -1, cv2.LINE_AA)
@@ -197,11 +205,11 @@ def detalle():
 # ---------- materiales ----------
 # color, metal, aspereza, desgaste de bordes, suciedad, detalle de panel, fuerza de grano
 MAT = dict(
-    esmalte=((.66, .665, .65), 0, .27, 1, .9, 1, .12), grafito=((.045, .048, .055), .25, .38, .9, .5, 1, .2), rojo=((.42, .025, .015), 0, .32, 1, .7, .5, .1),
+    esmalte=((.64, .645, .63), 0, .21, .9, .75, 1, .12), grafito=((.045, .048, .055), .25, .38, .9, .5, 1, .2), rojo=((.42, .025, .015), 0, .32, 1, .7, .5, .1),
     metal=((.085, .09, .10), .92, .40, .6, .5, .6, .3), acero=((.55, .56, .58), 1, .2, 0, .25, 0, .1), goma=((.014, .014, .016), 0, .62, 0, .35, 0, .5),
     luz=((.8, .8, .8), 0, .3, 0, 0, 0, 0), cristal=((.012, .014, .018), 0, .05, 0, .1, 0, 0),
     tela=((.020, .024, .034), 0, .72, 0, .15, 0, 0), cuero=((.022, .020, .021), 0, .5, .12, .2, 0, 0), ambar=((.75, .27, .02), 0, .34, .1, .35, 0, 0),
-    compuesto=((.030, .033, .040), .15, .26, .8, .3, .25, .1), laton=((.50, .31, .12), 1, .27, .3, .5, 0, .2), hilo=((.018, .020, .028), 0, .75, 0, .2, 0, 0), raya=((.62, .58, .48), 0, .55, 0, .5, 0, 0),
+    compuesto=((.026, .029, .036), .15, .22, .38, .25, .15, .1), laton=((.50, .31, .12), 1, .27, .3, .5, 0, .2), hilo=((.018, .020, .028), 0, .75, 0, .2, 0, 0), raya=((.34, .31, .25), 0, .55, 0, .5, 0, 0),
 )
 _mat = {}
 def material(c):
@@ -239,19 +247,19 @@ def material(c):
     color = mezcla(rampa(n1, .3, .7), [x * .86 for x in col], [min(1, x * 1.08) for x in col]); rug = op('ADD', asp, op('MULTIPLY', op('SUBTRACT', n2, .5), .22)); metal = met
     if pan:
         im = bpy.data.images.load(detalle(), check_existing=True); im.colorspace_settings.name = 'Non-Color'
-        mp = nodo('Mapping'); K.new(pos, mp.inputs[0]); mp.inputs['Scale'].default_value = (1.55, 1.55, 1.55); mp.inputs['Location'].default_value = (.31, .17, .43)
+        mp = nodo('Mapping'); K.new(pos, mp.inputs[0]); mp.inputs['Scale'].default_value = (1.05, 1.05, 1.05); mp.inputs['Location'].default_value = (.31, .17, .43)
         ti = nodo('TexImage', projection='BOX', projection_blend=.02, image=im); K.new(mp.outputs[0], ti.inputs[0]); s = nodo('SeparateColor'); K.new(ti.outputs[0], s.inputs[0]); alt, tono, tinta = s.outputs
         color = mezcla(op('MULTIPLY', op('SUBTRACT', tono, .5), 2.2 * pan, lim=True), color, [min(1, x * 1.22) for x in col]); color = mezcla(op('MULTIPLY', op('SUBTRACT', .5, tono), 2.6 * pan, lim=True), color, [x * .72 for x in col])
-        ranura = op('MULTIPLY', rampa(alt, .42, .14), .85 * pan); color = mezcla(ranura, color, (.012, .012, .013)); rug = op('ADD', rug, op('MULTIPLY', ranura, .3))
+        ranura = op('MULTIPLY', rampa(alt, .44, .2), .7 * pan); color = mezcla(ranura, color, (.012, .012, .013)); rug = op('ADD', rug, op('MULTIPLY', ranura, .3))
         if c == 'esmalte': color = mezcla(op('MULTIPLY', tinta, .85), color, (.30, .02, .012))
     if c == 'raya':                                            # piel de raya bajo la trenza
         q = nodo('TexVoronoi', i_Scale=520); K.new(pos, q.inputs[0]); alt = op('SUBTRACT', 1, q.outputs[0]); color = mezcla(rampa(q.outputs[0], .2, .6), color, [x * .35 for x in col])
     if c in ('tela', 'hilo', 'ambar'):
-        w = [nodo('TexWave', wave_type='BANDS', bands_direction=d, i_Scale=e, i_Distortion=.6) for d, e in ((('DIAGONAL', 150), ('Z', 210)) if c != 'hilo' else (('DIAGONAL', 330), ('X', 330)))]
+        w = [nodo('TexWave', wave_type='BANDS', bands_direction=d, i_Scale=e, i_Distortion=.6) for d, e in ((('DIAGONAL', 240), ('Z', 330)) if c != 'hilo' else (('DIAGONAL', 330), ('X', 330)))]
         for q in w: K.new(pos, q.inputs[0])
         alt = op('MULTIPLY', w[0].outputs[1], w[1].outputs[1]); color = mezcla(op('MULTIPLY', alt, .8), [x * .6 for x in col], [min(1, x * 1.35) for x in col])
     if c == 'cuero':
-        q = nodo('TexVoronoi', feature='DISTANCE_TO_EDGE', i_Scale=420); K.new(pos, q.inputs[0]); alt = rampa(q.outputs[0], 0, .12); color = mezcla(alt, [x * .5 for x in col], [x * 1.25 for x in col]); rug = op('ADD', rug, op('MULTIPLY', rampa(n2, .45, .7), -.14))
+        q = nodo('TexVoronoi', feature='DISTANCE_TO_EDGE', i_Scale=620); K.new(pos, q.inputs[0]); alt = rampa(q.outputs[0], 0, .12); color = mezcla(alt, [x * .5 for x in col], [x * 1.25 for x in col]); rug = op('ADD', rug, op('MULTIPLY', rampa(n2, .45, .7), -.14))
     if suc:
         mugre = op('MULTIPLY', op('ADD', rampa(op('ADD', op('MULTIPLY', hueco, 1.3), op('MULTIPLY', op('SUBTRACT', n2, .5), .9)), .12, .75), op('MULTIPLY', rampa(chor, .54, .72), .42)), suc, lim=True)
         color = mezcla(op('MULTIPLY', mugre, .8), color, (.030, .022, .016) if max(col) > .1 else [x * .45 for x in col]); rug = op('ADD', rug, op('MULTIPLY', mugre, .30))
@@ -262,10 +270,10 @@ def material(c):
         color = mezcla(gasta, color, vis); metal = op('ADD', op('MULTIPLY', op('SUBTRACT', 1, gasta), met), op('MULTIPLY', gasta, .95)); rug = op('ADD', op('MULTIPLY', op('SUBTRACT', 1, gasta), rug), op('MULTIPLY', gasta, .33))
     # relieve
     bv = nodo('Bevel', samples=8, i_Radius=.0035 if c not in ('tela', 'cuero', 'hilo') else .0008).outputs[0]
-    fuerza = {'tela': .0009, 'hilo': .0006, 'cuero': .0005, 'ambar': .0003, 'raya': .0012}.get(c, .0022 * max(pan, .01)); bajo = op('MULTIPLY', n3, .0004 * gra)
+    fuerza = {'tela': .0004, 'hilo': .0005, 'cuero': .00028, 'ambar': .0003, 'raya': .0012}.get(c, .0022 * max(pan, .01)); bajo = op('MULTIPLY', n3, .0004 * gra)
     if alt is not None: bajo = op('ADD', bajo, op('MULTIPLY', alt, fuerza))
     if desg: bajo = op('SUBTRACT', bajo, op('MULTIPLY', gasta, .0005))
-    if c in ('esmalte', 'grafito', 'rojo', 'compuesto', 'metal'): bajo = op('ADD', bajo, op('MULTIPLY', n1, .0022))     # la chapa nunca es perfecta
+    if c in ('esmalte', 'grafito', 'rojo', 'compuesto', 'metal'): bajo = op('ADD', bajo, op('MULTIPLY', n1, .0009))     # la chapa nunca es perfecta
     b = nodo('Bump', i_Strength=1., i_Distance=1.); K.new(bajo, b.inputs['Height']); K.new(bv, b.inputs['Normal'])
     dif = nodo('BsdfDiffuse'); K.new(b.outputs[0], dif.inputs['Normal'])
     e1 = nodo('Emission'); K.new(color, e1.inputs[0]); cb = nodo('CombineColor'); K.new(rampa(ao, 0, 1.0), cb.inputs[0])
