@@ -6,7 +6,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),esbuild=require('esbuild'),path=require('node:path'),fs=require('node:fs');
 const carga=(entry)=>{const mod={exports:{}};new Function('module','exports','require',esbuild.buildSync({entryPoints:[entry],bundle:true,format:'cjs',platform:'node',write:false}).outputFiles[0].text)(mod,mod.exports,require);return mod.exports;};
 const D=path.join(__dirname,'../../juegos/club/prodefender/js/');
-for(const f of ['data/enemies.js','data/towers.js','data/levels.js','engine.js'])require(D+f);
+for(const f of ['data/enemies.js','data/towers.js','data/levels.js','data/quinta.js','engine.js','quinta.js'])require(D+f);
 const P=require(D+'prueba.js'),PD=globalThis.PD;
 const V=carga('src/juegos/solo/verifica.js');
 const C=carga('src/juegos/solo/club-datos.js');
@@ -163,7 +163,7 @@ test('categorías, topes y reglas de Firebase',()=>{
  // El juego carga el mismo motor que el verificador, con el mismo ?v=.
  const html=fs.readFileSync(path.join(D,'../index.html'),'utf8'),trab=fs.readFileSync(D+'verificador.js','utf8'),verif=fs.readFileSync('src/juegos/solo/verifica/prodefender.js','utf8');
  const v=html.match(/js\/engine\.js\?v=(pd-\d+)/)[1];
- for(const f of ['data/enemies.js','data/towers.js','data/levels.js','engine.js','prueba.js']){assert.ok(html.includes('js/'+f+'?v='+v),f);assert.ok(trab.includes("'"+f+'?v='+v+"'"),'trabajador '+f);}
+ for(const f of ['data/enemies.js','data/towers.js','data/levels.js','data/quinta.js','engine.js','quinta.js','prueba.js']){assert.ok(html.includes('js/'+f+'?v='+v),f);assert.ok(trab.includes("'"+f+'?v='+v+"'"),'trabajador '+f);}
  assert.ok(verif.includes('verificador.js?v='+v),'la página abre el trabajador de la misma versión');
 });
 

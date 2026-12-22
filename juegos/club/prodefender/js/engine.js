@@ -227,7 +227,8 @@
       this.bosses = [];
       // tercera era: pactos (y sus modificadores), el Poder del Reino, el evento de la ronda
       this.era3 = this.L.era >= 3;   // la cuarta era también tiene pactos, eventos y Poder del Reino
-      this.era4 = this.L.era === 4;
+      this.era4 = this.L.era >= 4;
+      this.era5 = this.L.era === 5;   // los mundos vivos: sus reglas están en js/quinta.js
       this.ley = this.era3 ? this.L.ley || null : null; this.contagioT = 0;
       this.pactos = []; this.mods = { ...MODS0 }; this.energia = 0;
       if (this.L.vidaX || this.L.oroX) this.aplicaMods();
@@ -237,6 +238,7 @@
       this.escritoT = 0; this.escritoAmp = 0; this.pozos = [];
       // versión 7: las telarañas del Telar de Ámbar (se borran al terminar la ronda)
       this.telas = [];
+      if (this.era5) this.iniQuinta();
       if (snap) this.load(snap);
     }
 
@@ -256,10 +258,11 @@
       const s = {
         li: this.li, round: this.round, money: this.money, lives: this.lives, continues: this.continues,
         stats: { ...this.stats },
-        towers: this.towers.map(t => { const o = { type: t.type, x: t.x, y: t.y, tiers: t.tiers.slice(), mode: t.mode, dealt: t.dealt, spent: t.spent }; if (t.saber) o.sb = t.saber; return o; }),
+        towers: this.towers.map(t => { const o = { type: t.type, x: t.x, y: t.y, tiers: t.tiers.slice(), mode: t.mode, dealt: t.dealt, spent: t.spent }; if (t.saber) o.sb = t.saber; if (t.car) o.car = t.car.slice(); return o; }),
         spikes: this.spikes.map(p => ({ x: p.x, y: p.y, n: p.n, dmg: p.dmg }))
       };
       if (this.era3) { s.pactos = this.pactos.map(p => ({ r: p.r, id: p.id })); s.energia = this.energia; }
+      if (this.era5) s.mu = this.fotoQuinta();
       return s;
     }
     load(s) {
@@ -271,8 +274,10 @@
         const t = this.makeTower(st.type, st.x, st.y);
         t.tiers = st.tiers.slice(); t.mode = st.mode || t.mode; t.dealt = st.dealt || 0; t.spent = st.spent;
         if (st.sb) t.saber = st.sb;   // lo que aprendió el Grimorio Viviente
+        if (st.car) t.car = st.car.slice();   // sobre un carrusel (Reino de Caramelo)
         this.towers.push(t);
       }
+      if (this.era5) this.cargaQuinta(s.mu);
       for (const p of s.spikes || []) this.spikes.push({ x: p.x, y: p.y, n: p.n, dmg: p.dmg, hit: [] });
       this.recalcAll();
     }
@@ -291,6 +296,7 @@
       for (const o of this.L.obstacles) if (Math.hypot(x - o.x, y - o.y) < o.r + sz - 4) return false;
       for (const t of this.towers) if (Math.hypot(x - t.x, y - t.y) < t.def.size + sz + TOWER_GAP) return false;
       if (def.hero && this.hasHero()) return false;   // un solo héroe por partida
+      if (this.era5 && !this.cabeQuinta(x, y, sz)) return false;
       return true;
     }
     hasHero() { return this.towers.some(t => t.def.hero); }
@@ -312,6 +318,7 @@
       this.money -= cost;
       const t = this.makeTower(type, x, y);
       if (cost !== t.spent) t.spent = cost;
+      if (this.era5) this.ponQuinta(t);
       this.towers.push(t);
       this.recalcAll();
       this.emit({ type: 'place', tower: t });
@@ -631,7 +638,7 @@
       } else if (id === 'pausa') {
         for (const e of lista) this.detiene(e, 4, 1, null, true);
         this.fx.push({ k: 'flashscreen', t: 0, T: 0.5, color: 'rgba(255,230,160,' });
-      }
+      } else if (this.era5) this.poderQuinta(id, x, y, P, k, lista);
       this.fx.push({ k: 'ring', x, y, t: 0, T: 0.8, r0: 10, r1: P.r, color: P.color, w: 8 });
       this.emit({ type: 'poder', id, x, y });
       this.snd(id === 'rayo' ? 'zapBig' : id === 'hoguera' || id === 'canonHumano' ? 'ab_inferno' : id === 'destello' || id === 'olvido' ? 'ab_supernova' : id === 'agujero' ? 'ab_blackhole' : id === 'pausa' ? 'ab_absolute' : 'ab_selva', x);
@@ -668,6 +675,7 @@
         this.evento = R.evento ? { id: R.evento, a: 2, b: 3.5, n: 0 } : null;
         this.vendavalT = 0; this.apagonT = 0;
         if (this.era4) { this.escritoT = 0; this.pozos = []; }
+        if (this.era5) this.empiezaQuinta(r);
       }
       this.emit({ type: 'roundStart', round: r, special: R.special, boss: R.boss, evento: R.evento || null });
       return true;
@@ -689,6 +697,7 @@
         this.zonas = []; this.caidos = []; this.alzar = [];
         if (this.era4) { this.escritoT = 0; this.pozos = []; for (const t of this.towers) { t.robadoT = 0; t.paradojaT = 0; } }
         this.telas = [];
+        if (this.era5) this.terminaQuinta();
       }
       let farm = 0;
       for (const t of this.towers) if (t.def.kind === 'farm') {
@@ -778,6 +787,7 @@
       if (d.pozo) e.pozoT = d.pozo.every * 0.4;
       if (d.rebobina) { e.rebT = d.rebobina.every; e.hist = []; e.histT = 0; }
       if (d.paradoja) e.paraT = d.paradoja.every * 0.6;
+      if (this.era5) this.naceQuinta(e, d);
       e.camo = !!d.camo && !(d.boss && tier === 1);
       if (d.boss) e.name = d.name + (tier === 1 ? ' (Joven)' : tier === 3 ? ' (Furioso)' : tier === 4 ? ' (Supremo)' : '');
       posAt(this.paths[path], e.dist, tmp);
@@ -814,6 +824,7 @@
         }
         if (pv) return pv;
       }
+      if (t.pintadaT > 0) mode = 'last';   // Grafitero: la torre pintada apunta al último
       let best = null, bv = -Infinity;
       const r2base = range;
       for (const e of this.enemies) {
@@ -897,6 +908,7 @@
         return 0;
       }
       let m = e.d.resist && e.d.resist[dtype] !== undefined ? e.d.resist[dtype] : 1;
+      if (this.era5) { m *= this.golpeQuinta(e, dtype, src, o); if (m === 0) return 0; }
       if (e.inmune && FAMILIA[dtype] === e.inmune) m *= 0.15;   // Mecatitán
       if (e.res && e.res[dtype]) m *= e.res[dtype];             // Autómata adaptado
       if (e.d.frontShield && src && src.x !== undefined) {       // Templario: de frente casi nada
@@ -923,6 +935,7 @@
       if (e.raizT > 0) arm += e.d.root.armor;   // Enredadera con raíces
       if (e.forma === 'tierra') arm += e.d.formas.armor;   // Emperador Dragón en tierra
       if (e.elite) arm += 5;   // Legión de Élite
+      if (e.arm5) arm += e.arm5;   // quinta era: bola del Erizo, hielo del Ciervo, invierno
       if (!dot) e.golpes++;
       const armor = Math.max(0, arm - e.corr - (e.hexT > 0 ? e.hexArmor : 0) - e.shred);
       if (armor > 0 && !dot && dtype !== 'arcane' && dtype !== 'fire' && dtype !== 'poison') {
@@ -978,6 +991,7 @@
         // Meteorito: lo explosivo lo parte en dos, una vez
         if (e.d.fragmenta && dtype === 'explosive' && !e.partido && e.hp > 0) this.fragmenta(e);
       }
+      if (this.era5) this.trasGolpeQuinta(e, dealt, dtype, src, o);
       if (e.hp <= 0) this.kill(e, src);
       return dealt;
     }
@@ -1001,6 +1015,7 @@
       if (e.clon) m *= 0.25;
       if (e.flota) m *= 0.25;   // la flota de la cuarta era (y sus hijos): si pagara entero, más flota sería más oro
       if (e.elite) m *= 2;
+      if (e.fus > 1) m *= e.fus;   // Gomitas pegadas: el oro de todas
       return m;
     }
     // al caer (tercera era): carga el Poder del Reino y queda en la lista de caídos (Nigromante,
@@ -1058,6 +1073,7 @@
       const d = e.d;
       if (this.era3) this.alCaer(e);
       if (this.era4) this.alCaerCuarta(e, src);
+      if (this.era5) this.caeQuinta(e, src);
       if (e.engaged) this.release(e);
       if (e.hexT > 0 && e.hexSpread) {
         // Plaga: la maldición salta a los enemigos más cercanos
@@ -1113,7 +1129,7 @@
       // un grande que se escapa quita mucho, pero nunca más del 60 % de las vidas del reino de
       // un golpe (con la escalera de tanques, un Titán perdido eran 90 vidas: fin de la partida)
       let l = e.d.boss ? PD.BOSS_LEAK[e.tier || 2] : Math.min(e.d._leak, Math.ceil(this.L.lives * 0.6));
-      if (this.era3) l = e.falso ? 1 : e.d.boss ? l : Math.max(1, Math.ceil(l * this.mods.fuga));
+      if (this.era3) l = e.falso ? 1 : e.d.boss ? l : Math.max(1, Math.ceil(l * (e.fus || 1) * this.mods.fuga));
       this.lives -= l;
       if (e.agarres) this.suelta(e);
       if (e.d.steal && this.money > 0) {
@@ -1275,6 +1291,7 @@
         if (this.segundaEra(e, d, dt, mudo, cur)) continue;
         if (this.era3 && this.terceraEra(e, d, dt, mudo, cur, hurry)) continue;
         if (this.era4 && this.cuartaEra(e, d, dt, mudo, cur, hurry)) continue;
+        if (this.era5 && this.enemigoQuinta(e, e.d, dt, mudo, cur, hurry)) continue;
         // movimiento
         let sp = 0;
         const vel = d.speed * sm * (e.fast || 1) * (this.era3 ? this.velTercera(e, hurry) : 1) * (d.boss ? jefeVel(this.ve) : 1);
@@ -1549,6 +1566,7 @@
           // cuarta era: el Códice les roba el saber y la Paradoja de Aion las frena (x0.5 cada una)
           if (t.robadoT > 0) { t.robadoT -= dt; rmT *= 0.5; }
           if (t.paradojaT > 0) { t.paradojaT -= dt; rmT *= 0.5; }
+          if (this.era5) { rmT *= this.ritmoQuinta(t, dt); rf *= this.mu.alcance; }
         }
         const tdt = dt * rmT;
         const r0 = s.range, ciega = t.tintaT > 0 && !SIN_TINTA[kind];
@@ -1589,6 +1607,7 @@
           case 'telar': this.tTelar(t, s, tdt); break;
           case 'yunque': this.tYunque(t, s, tdt); break;
           case 'pilon': this.tPilon(t, s, dt, rmT); break;
+          default: if (this.era5) this.torreQuinta(t, s, tdt);
         }
         if (ciega || rf !== 1) s.range = r0;
       }
@@ -1704,6 +1723,7 @@
     }
     landShell(sh) {
       if (sh.yunque) { this.landYunque(sh); return; }
+      if (sh.cohete) { this.caeCohete(sh); return; }
       if (sh.calabaza) {   // calabaza del Jinete: apaga la torre a la que cae
         if (this.towers.indexOf(sh.torre) >= 0) this.disableTower(sh.torre, sh.dur);
         this.fx.push({ k: 'boom', x: sh.x1, y: sh.y1, t: 0, T: 0.5, r: 34, color: '#ff7a1a' });
@@ -3057,6 +3077,7 @@
           if (p.opt.jade) this.marcaJade(e, p.src.s, p.src);
           if (p.opt.suerte) dm = this.ruleta(e, p, dm);
           this.damage(e, dm, p.dtype, p.src, p.opt);
+          if (p.opt.q5) this.impactoQuinta(p, e);
           if (p.poison && !e.dead) this.applyPoison(e, p.poison[0], p.poison[1], p.src);
           if (p.opt.burbuja && !e.dead) this.atrapa(e, p.src, p.x, p.y);
           if (p.opt.frogChance && !e.dead && !e.d.big && this.rnd() < p.opt.frogChance) this.sapifica(e, p.opt.frogDur, 0.2);
@@ -3159,6 +3180,7 @@
       if (e.cargaT > 0) v *= e.d.charge.mult;
       if (e.filas && e.filas.length && !hurry) v *= 0.35;   // el Liche anda despacio mientras lo protegen
       if (this.era4) v *= this.velCuarta(e);
+      if (this.era5) v *= this.velQuinta(e, hurry);
       return v;
     }
     // Devuelve true si el enemigo no se mueve este paso (huesos en el suelo).
@@ -3269,6 +3291,7 @@
     // relojes de la tercera era en cada paso de una ronda: eventos, los que se levantan, el vendaval
     tickTercera(dt) {
       if (this.era4) this.tickCuarta(dt);
+      if (this.era5) this.tickQuinta(dt);
       if (this.vendavalT > 0) this.vendavalT -= dt;
       // Contagio: cada infectada pasa las esporas a las sanas que tiene cerca (los Pararrayos protegen)
       if (this.ley === 'contagio' && (this.contagioT -= dt) <= 0) {
