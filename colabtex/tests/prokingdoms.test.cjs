@@ -2564,3 +2564,73 @@ test('pk-100: lo que se mueve respeta «menos movimiento» y el clima apagado, y
   assert.doesNotMatch(a, /Math\.random\(\)[^\n]*state|\.state\.[a-z]+ = /, 'solo dibujo');
   assert.match(JS('render.js'), /R\.drawn = flats\.concat\(list\.filter\(it => !it\.pinta\)\)/, 'un árbol cayendo no se puede tocar');
 });
+
+// pk-101: los demás reinos tal como los ve su dueño (js/vecinos.js)
+test('pk-101: un vecino ve los mismos árboles, caminos y Árbol del Reino que el dueño', () => {
+  const base = ['util.js', 'data.js', 'pase.js', 'world.js', 'arbol.js', 'vecinos.js'];
+  const arma = slot => {
+    const P = carga(base);
+    P.D.setupRealms(slot, null); P.World.generate(P.D.SEED);
+    P.Sprites = { trees: { oak: [1], pine: [1], aut: [1] }, colorBanderas: () => [1, 2, 3], ownerColor: () => [9, 9, 9] };
+    P.Game = { state: { flags: {}, despeje: { mover: {} } }, buildings: [], enMar: () => false };
+    P.Game.removeBuilding = b => P.Game.buildings.splice(P.Game.buildings.indexOf(b), 1);
+    P.Game.addRemoteBuilding = (type, owner, x, y, done, id) => { const b = { type, owner, x, y, done, id, remote: true }; P.Game.buildings.push(b); return b; };
+    return P;
+  };
+  const A = arma(0), B = arma(1), W = A.World;
+  const mios = W.nodes.filter(n => W.QUEDAN[n.kind] && !W.isShared(n) && W.ownerAt(n.x, n.y) === 'p');
+  assert.ok(mios.length > 30);
+  for (const n of mios.slice(0, 10)) n.gone = true; // talados
+  for (const n of mios.slice(10, 15)) { n.dead = true; n.amount = 0; } // agotados
+  let libre = null, veta = null;
+  for (let k = 0; k < W.road.length; k++) { const x = k % W.W, y = Math.floor(k / W.W); if (W.ownerAt(x, y) === 'p' && !W.block[k] && W.nodeAt[k] < 0) { if (!libre) libre = [x, y]; else if (!veta) veta = k; else { W.road[k] = 1; break; } } }
+  W.nodes.push({ id: W.nodes.length, kind: 'tree', x: libre[0], y: libre[1], amount: 0, max: 100, zone: -1, v: 2, sp: 'pine', dead: true, planta: true });
+  Object.assign(A.Game.state, { arbolReino: { d: 30, sem: 7, nombre: 'Roble', hojas: 'cerezo', suelo: 'oro', extras: { banca: 1 }, adornos: [['farol', 'rojo'], null], hist: [] } });
+  A.Game.buildings.push({ type: 'arbol', owner: 'p', x: libre[0], y: libre[1], done: true, def: A.D.BUILD.arbol });
+  const snap = {};
+  A.Vecinos.foto(snap, true);
+  assert.ok(snap.vi && snap.cm && snap.nd);
+  assert.equal(snap.vi.ar.n, 'Roble');
+  const igual = {}; A.Vecinos.foto(igual, false);
+  assert.deepEqual(Object.keys(igual), [], 'sin cambios, no viaja nada');
+  A.Vecinos.olvida(); const otra = {}; A.Vecinos.foto(otra, false);
+  assert.equal(Object.keys(otra).length, 3, 'si el sync falló, se manda todo de nuevo');
+
+  // B lo recibe: en la tierra de A dibuja los árboles de A, no los suyos, y su partida no cambia
+  const antes = JSON.stringify(B.World.nodes), pl = { id: 'pA', slot: 0, online: true, vi: snap.vi, viv: 'v', cm: snap.cm.s, cmv: 'c', nd: snap.nd, ndv: 'n' };
+  B.Vecinos.recibir(pl, 'b0', true);
+  const clave = n => n.kind + n.x + ',' + n.y + (n.dead ? 'x' : '');
+  const ve = () => { const o = []; for (let c = 0; c < B.World.CW * B.World.CW; c++) for (const n of B.Vecinos.nodosEn(c)) o.push(n); return o; };
+  const suyos = W.nodes.filter(n => !n.gone && W.QUEDAN[n.kind] && !W.isShared(n) && W.ownerAt(n.x, n.y) === 'p').map(clave).sort();
+  assert.equal(ve().map(clave).sort().join(), suyos.join());
+  assert.ok(B.Vecinos.tapa(libre[0], libre[1]));
+  assert.ok(!B.Vecinos.tapa(...B.D.PLAYER_HOME), 'en tu tierra se ven los tuyos');
+  assert.equal(JSON.stringify(B.World.nodes), antes, 'es solo dibujo: tus árboles no se tocan');
+  assert.equal(B.World.road.reduce((s, v) => s + v, 0), 0);
+  assert.equal([...B.Vecinos.caminos()].filter(Boolean).length, 1);
+  const arb = B.Game.buildings.find(b => b.type === 'arbol');
+  assert.equal(arb.arb.hojas, 'cerezo');
+  assert.equal(arb.arb.adornos[0].join(), 'farol,rojo');
+
+  // desconectado mucho rato: sus árboles agotados y sus brotes ya crecieron; los talados siguen sin estar
+  B.Vecinos.recibir({ id: 'pA', slot: 0, online: false, hace: B.D.NODES.tree.regrow + 60 }, 'b0', false);
+  assert.equal(ve().filter(n => n.dead).length, 0);
+  assert.equal(ve().length, suyos.length);
+
+  // si pierde una parcela, ahí vuelve a verse lo del mapa
+  const k = B.World.parcel(libre[0], libre[1]); B.World.terr[k] = 0; B.World.terrVer++;
+  assert.ok(!B.Vecinos.tapa(libre[0], libre[1]));
+  assert.ok(ve().every(n => B.World.parcel(n.x, n.y) !== k));
+});
+
+test('pk-101: lo que llega de otro jugador no rompe el dibujo del Árbol del Reino', () => {
+  const A = PK.Arbol, U = PK.U;
+  const a = A.ajeno({ d: 9e9, s: 'x', n: 'z'.repeat(99), h: 'constructor', u: '__proto__', e: ['toString', 'banca'], a: [['farol', 'constructor'], ['valueOf', 'rojo'], 5, ['farol', 'rojo']] }, [1, 2, 3]);
+  assert.equal(a.d, A.MAX); assert.equal(a.nombre.length, 28); assert.equal(a.hojas, 'verde'); assert.equal(a.suelo, 'pasto');
+  assert.equal(Object.keys(a.extras).join(), 'banca');
+  assert.equal(JSON.stringify(a.adornos), '[null,null,null,["farol","rojo"]]');
+  assert.ok(A.dibujar({ a, f: 0, est: 1 }).buf);
+  assert.equal(U.desempaca(U.empaca([900, 5, 77, 5000]), 10).join(), '5,77,900,5000');
+  assert.equal(U.desempaca('5.zz!.3', 10).join(), '5');
+  assert.equal(U.desempaca('1.1.1.1', 2).join(), '1,2');
+});

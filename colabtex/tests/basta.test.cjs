@@ -349,5 +349,50 @@ test('Lo que se mueve respeta «menos movimiento» y no deja ids repetidos',()=>
  assert.match(animo,/removeAttribute\("id"\)/);
  /* Toda clase que anima lo suyo tiene su @keyframes en la hoja de estilos. */
  for(const k of new Set([...html.matchAll(/animation:(jgBa\w+)/g)].map(m=>m[1])))assert.ok(html.includes('@keyframes '+k+'{'),k);
- for(const f of pantalla.matchAll(/suena\((?:\w+ \? )?"(ba\w+)"/g))assert.ok(fs.readFileSync('src/juegos/sonido.js','utf8').includes('  '+f[1]+':'),f[1]);
+});
+
+/* ---------- el sonido ---------- */
+const leeSon=f=>fs.readFileSync('src/juegos/'+f,'utf8').replace(/^import .*$/gm,'').replace(/\bexport\s+/g,'');
+function moduloSon(hayTira){
+ const T=[],S=[],R=[],c={document:{hidden:false},Math,Number,Set,Object,Array,Date,performance:{now:()=>c.t},t:1000,cargaTira(){},tocaTira:(u,trozo,op)=>{if(!hayTira)return false;T.push([trozo,op]);return true},suena:(n,v)=>S.push(n),
+  setTimeout:(f,ms)=>{R.push({f,ms});return R.length-1},clearTimeout:k=>{if(R[k])R[k].f=()=>{}}};
+ vm.createContext(c);
+ vm.runInContext(leeSon('basta-sonidos.js')+'\n'+leeSon('basta-sonido.js')+';Object.assign(this,{BA_SONIDOS,BA_MEZCLA,BA_SUPLENTE,sonBa,sonTecla,tocaGuion,callaBa,guionIntro,guionRevisar,guionPlanilla,guionPodio});',c);
+ return {c,T,S,R};
+}
+test('sonido: lo que la pantalla y los guiones piden existe, con su volumen, y la tira no se pisa',()=>{
+ const {c}=moduloSon(true),pantalla=fs.readFileSync('src/juegos/basta.js','utf8'),synth=fs.readFileSync('src/juegos/sonido.js','utf8');
+ const pide=new Set(['letra','borra']);
+ for(const l of pantalla.matchAll(/sonBa\(([^;]*?)\)/g))for(const m of l[1].matchAll(/"(\w+)"/g))if(m[1]!=='objeta')pide.add(m[1]);
+ for(const g of [c.guionIntro(8),c.guionRevisar([{escribe:true,puntos:true}],130,false),c.guionPlanilla(4,true),c.guionPodio(3,4,true)])for(const [,n] of g)pide.add(n);
+ assert.ok(pide.size>=28,'la pantalla pide '+pide.size);
+ for(const n of pide)assert.ok(c.BA_SONIDOS[n],'falta el sonido '+n);
+ assert.deepEqual(Object.keys(c.BA_SONIDOS).filter(n=>!pide.has(n)),[],'sonidos que nadie toca');
+ let fin=0;
+ for(const [n,L] of Object.entries(c.BA_SONIDOS)){assert.ok(c.BA_MEZCLA[n]>0&&c.BA_MEZCLA[n]<=1,n);for(const [a,d] of L){assert.ok(a>=fin,n+' se pisa con el anterior');assert.ok(d>0.05);fin=a+d;}}
+ for(const [n,f] of Object.entries(c.BA_SUPLENTE)){assert.ok(c.BA_SONIDOS[n],n);assert.ok(new RegExp('\\b'+f+':').test(synth),'suplente '+f);}
+ assert.ok(!/[^\w]suena\(/.test(pantalla),'la pantalla toca por sonBa');
+ assert.ok(fs.statSync('../juegos/basta/audio/efectos.mp3').size>1e5);
+ assert.match(pantalla,/!antes\.basta && gritado !== est\.r/,'el ¡BASTA! suena una vez por ronda');
+});
+test('sonido: no repite toma, el lápiz no se atropella y sin la tira suena el de antes',()=>{
+ const {c,T}=moduloSon(true);
+ for(let i=0;i<40;i++)c.sonBa('nota');
+ for(let i=1;i<40;i++)assert.notEqual(T[i][0][0],T[i-1][0][0]);
+ T.length=0;for(let i=0;i<20;i++){c.sonTecla(false);c.t+=20;}
+ assert.ok(T.length>=6&&T.length<=8,T.length+' trazos en 0,4 s');
+ const s=moduloSon(false);s.c.sonBa('basta');s.c.sonBa('letra');assert.deepEqual(s.S,['explota'],'el lápiz sin tira se calla');
+});
+test('sonido: los guiones siguen a las animaciones y uno nuevo corta al anterior',()=>{
+ const {c,T,R}=moduloSon(true),html=fs.readFileSync('../juegos.html','utf8');
+ /* Los tiempos del podio son los del CSS. */
+ assert.match(html,/\.jg-ba-podio3\.entra \.jg-ba-escalon\{animation:jgBaSube \.7s \.1s/);assert.match(html,/escalon\.p2\{animation-delay:\.6s\}\.jg-ba-podio3\.entra \.jg-ba-escalon\.p1\{animation-delay:1\.2s\}/);
+ assert.deepEqual([...c.guionPodio(3,0,true)].filter(g=>g[1]==='escalon').map(g=>g[0]),[100,600,1200]);
+ assert.ok(!c.guionPodio(2,0,false).some(g=>g[1]==='fiesta'),'en empate no hay fiesta');
+ const doce=c.guionRevisar(Array(12).fill({escribe:true,puntos:true}),83,false);
+ assert.ok(doce.filter(g=>g[1]==='punto').every(g=>g[2].vol<=0.51),'con doce respuestas cada una baja');
+ assert.equal(c.guionRevisar([{escribe:false,puntos:false}],130,false).length,2,'una respuesta vacía no se escribe ni puntúa');
+ c.tocaGuion(c.guionIntro(5));const viejos=R.length;c.tocaGuion([[0,'sello']]);
+ for(const r of R)r.f();
+ assert.equal(viejos,6);assert.equal(T.length,1,'solo suena el último guion');
 });

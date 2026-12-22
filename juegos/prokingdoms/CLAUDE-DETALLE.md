@@ -991,3 +991,15 @@ Client only: the server never sees the sea, so no `D.PROTO` bump and no function
   `R.drawn`), the bounce of a finished or upgraded building (`salto`), wavelets, cloud shadows and flocks. Drawing only.
   All off with `PK.menosMov`; clouds and birds also with `flags.sinClima`.
 - Cost measured (phone size, CPU ×4, 5 belt loops and 14 buildings): 8.1 ms per draw against 7.9 before.
+
+## Other realms as their owner sees them (`pk-101`, owner: «que todos vean al resto como se ven a sí mismos… sus skins, su mega árbol con skin, los árboles que taló, etc.»)
+
+- **What was missing** (buildings, walls, belts and building skins already travelled since pk-45/pk-80): the Árbol del Reino (`local: true`, never in `buildings`), trees felled/planted/moved/exhausted, roads, works in progress, the Hachero's gear, the garrison with its troop skins, villagers in the realm's chosen colour, lit windows at night, the ground by the owner's era, and gates in the wall's material. A neighbour's forest used to grow through their buildings, because everyone saw their own copy of those trees.
+- **Three packets in the snapshot, each with its version** (`v`), sent only when it changes; the viewer answers with what it has in `vv` (`{pid, 'pid:c', 'pid:n'}`): `vi` (tree `ar`, works `ob`, gear `tl`, troop skins `tr`, garrison figures `gu`), `cm` (road tiles) and `nd` (trees). `nd` is recomputed at most every 45 s (`ND_MS`): while chopping it changes all the time. Tile and id lists travel as `U.empaca` (sorted, base-36 deltas).
+- **`nd` is a difference against `W.ORIG`**, the same for everyone: `g` ids that are gone or were moved away, `d` ids exhausted, `a` what is there and is not original (planted, brought from outside, event nodes). In parcels of a neighbour that sent `nd`, `V.tapa` hides your copies and `V.nodosEn` gives theirs. Outside territories each player still sees their own resources (they are per player since L4).
+- **Offline neighbours:** the server adds `hace` (seconds since the last snapshot); past the tree's regrow time the exhausted ones and saplings are shown grown. Felled ones stay gone.
+- **The server cannot check that it is true** (all of this is client-only state with no effect on the game): it checks shape, size, known ids and that the tree and the planted nodes are inside the owner's parcels. The viewer drops roads and trees outside the owner's land (`rehace`), also after a parcel changes hands.
+- `gu` carries the figures that are drawn (up to 12 per Cuartel), not how many soldiers there are.
+- **Not shared on purpose:** marching columns, heroes on the march and expeditions (they would give away an attack), and the archipelago (nobody else sees it).
+- **«De visita»** draws the same data with its own owner id (`'visita'`), because the visited realm may be from another world and share a slot with one of your neighbours.
+- Server change: needs `firebase deploy --only functions`. No `D.PROTO` bump: an old server drops the new fields and an old client ignores them, and then the neighbour is seen as before.
