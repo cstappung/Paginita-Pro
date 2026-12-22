@@ -368,7 +368,7 @@
       v6: { torres: ['espinas', 'vigia', 'voltaico', 'dragon', 'prisma', 'colmena', 'totem', 'huerto', 'acido', 'balista', 'grimorio'] },
       // v7: + las tres defensas nuevas (Telar de Ámbar, Yunque Estelar, Pilón de la Aurora)
       v7: { torres: ['espinas', 'vigia', 'voltaico', 'dragon', 'prisma', 'colmena', 'totem', 'huerto', 'acido', 'balista', 'grimorio', 'telar', 'yunque', 'pilon'] },
-      v9: { lives: 80, fugaMax: 0.35, vidaTarde: { desde: 20, hasta: 100, x: 6.5, inicio: 0.65 }, flota: { desde: 50, de: 0.15, a: 0.8, max: 20 },
+      v9: { lives: 80, fugaMax: 0.35, vidaTarde: { desde: 20, hasta: 100, x: 5, inicio: 0.65 }, flota: { desde: 50, de: 0.15, a: 0.6, max: 16 },
         atacantes: { origami: [10, 1.1], erudito: [13, 1.1] },
         // el Campanario le da a la tienda la defensa del final que no tenía
         torres: ['espinas', 'vigia', 'voltaico', 'dragon', 'prisma', 'colmena', 'totem', 'huerto', 'acido', 'balista', 'campanario', 'grimorio', 'telar', 'yunque', 'pilon'] },
@@ -397,7 +397,7 @@
       // escapaban los tanques (49k vidas perdidas en las rondas 61–100 → 80k).
       v6: { torres: ['espinas', 'vigia', 'voltaico', 'mortero', 'prisma', 'colmena', 'totem', 'balista', 'sierra', 'pararrayos', 'satelite'] },
       v7: { torres: ['espinas', 'vigia', 'voltaico', 'mortero', 'prisma', 'colmena', 'totem', 'balista', 'sierra', 'pararrayos', 'satelite', 'telar', 'yunque', 'pilon'] },
-      v9: { lives: 80, fugaMax: 0.35, vidaTarde: { desde: 20, hasta: 100, x: 5.5, inicio: 0.65 }, flota: { desde: 50, de: 0.15, a: 0.8, max: 20 },
+      v9: { lives: 80, fugaMax: 0.35, vidaTarde: { desde: 20, hasta: 100, x: 5, inicio: 0.65 }, flota: { desde: 50, de: 0.15, a: 0.6, max: 16 },
         atacantes: { ovni: [10, 1.1], meteorito: [13, 1.1], jinete: [27, 0.12] },
         // el Campanario, como en Biblioteca (con la Pagoda de Jade el bot perdía el triple al final)
         torres: ['espinas', 'vigia', 'voltaico', 'mortero', 'prisma', 'colmena', 'totem', 'balista', 'sierra', 'pararrayos', 'satelite', 'campanario', 'telar', 'yunque', 'pilon'] },
@@ -433,7 +433,7 @@
       // v8 (dueño: «está demasiado difícil, habilita todas las torres nuevas de la cuarta era»):
       // + Pagoda de Jade, Ruleta del Payaso, Grimorio Viviente y Satélite Orbital.
       v8: { torres: ['espinas', 'vigia', 'voltaico', 'prisma', 'totem', 'acido', 'balista', 'obelisco', 'campanario', 'jade', 'ruleta', 'grimorio', 'satelite', 'crono', 'telar', 'yunque', 'pilon'] },
-      v9: { lives: 80, fugaMax: 0.35, vidaTarde: { desde: 35, hasta: 100, x: 3.5, inicio: 0.45 }, flota: { desde: 50, de: 0.1, a: 0.5, max: 12 },
+      v9: { lives: 80, fugaMax: 0.35, vidaTarde: { desde: 35, hasta: 100, x: 4, inicio: 0.45 }, flota: { desde: 50, de: 0.1, a: 0.5, max: 12 },
         atacantes: { cuerda: [9, 1.1], sombra: [11, 0.6], ecoTiempo: [13, 1.1], guardianReloj: [15, 1.1] },
         // vuelve el Faro: sin él, las Sombras cruzaban por los tres caminos y no había detección barata
         torres: ['espinas', 'vigia', 'voltaico', 'prisma', 'totem', 'faro', 'acido', 'balista', 'obelisco', 'campanario', 'jade', 'ruleta', 'grimorio', 'satelite', 'crono', 'telar', 'yunque', 'pilon'] },

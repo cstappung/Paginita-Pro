@@ -434,12 +434,27 @@ Read from the players' replays (a console export; it holds uids, never commit it
 
 `L.v9`: 80 lives, `fugaMax` 0.35, enemy life ×0.65 up to round 20 (`vidaTarde.inicio`), own
 enemies later and rarer (`atacantes`), smaller `flota`, and a tower more in three shops:
-Campanario (Biblioteca), @EST@ (Estelar), Faro (Tiempo, whose Sombras had no cheap
+Campanario (Biblioteca and Estelar), Faro (Tiempo, whose Sombras had no cheap
 detection). Tiempo is softest on paper (×0.45 to round 35, ×4 at 100) because its
 three paths do not meet: one spot covers half of what it covers elsewhere. The Jinete weighs
 0.12 but still fills Estelar's round 30 (single-type round).
 
-@TABLA@
+Lives the same bot would lose (unlimited lives, 120k gold at round 50, no towers, seed 1),
+rounds 50–100. The yardstick is Circo with the version 8 numbers, which a person did win:
+
+| | 51–60 | 61–70 | 71–80 | 81–90 | 91–100 |
+|---|---|---|---|---|---|
+| **Circo v8 (won)** | 3216 | 3746 | 2467 | 7038 | 18766 |
+| Jade v9 | 16 | 263 | 950 | 7937 | 9968 |
+| Circo v9 | 2857 | 3321 | 1783 | 5597 | 15684 |
+| Biblioteca v9 (to 96) | 1413 | 184 | 930 | 6629 | 11754 |
+| Estelar v9 | 1198 | 137 | 523 | 3542 | 8674 |
+| Tiempo v9 | 2736 | 3654 | 4500 | 7618 | 7027 |
+
+The same player's real openings, replayed with the new numbers, lose 73 → 23 lives in Jade,
+146 → 48 in Circo (to round 30), 41 → 8 in Tiempo (to 27) and 626 (to 44) → 16 (to 35) in
+Estelar. Jade's round 99 snapshot now clears round 100 without a leak. No person has won
+16, 18, 19 or 20 on version 9 yet: look at new replays before touching them again.
 
 ## Fifth era: kingdoms 21–25, «Los Mundos Vivos» (owner's request, Dec 22 2026)
 
