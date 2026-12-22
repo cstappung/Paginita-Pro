@@ -16,13 +16,15 @@ function velo(r, g, b) {
   const f = n => { const k = (n + h * 2) % 12; return L - C / 2 * Math.max(-1, Math.min(k - 3, 9 - k, 1)); };
   return "#" + [f(0), f(8), f(4)].map(v => Math.round(v * 255).toString(16).padStart(2, "0")).join("");
 }
+/* La huella del video, si están los dos formatos. */
+const huella = id => { const [a, b] = ["webm", "mp4"].map(e => path.join(SALIDA, `${id}.${e}`)); return fs.existsSync(a) && fs.existsSync(b) ? crypto.createHash("sha1").update(fs.readFileSync(a)).digest("hex").slice(0, 6) : ""; };
 async function datos(p) {
   const f = {};
   for (const a of fs.readdirSync(SALIDA).filter(x => x.endsWith(".webp")).sort()) {
     const b = fs.readFileSync(path.join(SALIDA, a)), id = a.slice(0, -5);
     const [r, g, z] = await p.evaluate(([d, ancha]) => window.color(d, ancha), ["data:image/webp;base64," + b.toString("base64"), id.endsWith("-banner")]);
     const hex = m => "#" + [r, g, z].map(v => Math.round(v * m).toString(16).padStart(2, "0")).join("");
-    f[id] = { h: crypto.createHash("sha1").update(b).digest("hex").slice(0, 6), c: hex(1), ...(id.endsWith("-banner") ? { v: velo(r, g, z) } : {}) };
+    f[id] = { h: crypto.createHash("sha1").update(b).digest("hex").slice(0, 6), c: hex(1), ...(id.endsWith("-banner") ? { v: velo(r, g, z) } : {}), ...(huella(id) ? { m: huella(id) } : {}) };
   }
   fs.writeFileSync(path.join(__dirname, "../src/juegos/portadas-3d-datos.js"), "/* Lo escribe portadas3d/render.cjs: no se edita a mano. */\nexport const FOTOS = {\n" + Object.entries(f).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(",\n") + "\n};\n");
 }

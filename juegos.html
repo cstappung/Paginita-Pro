@@ -5736,9 +5736,7 @@ html[data-tema=oscuro] .jg-aj-punto-t{border-color:#ffffff66}
 .jg-ban-c{flex:0 0 100%;min-width:0;position:relative;display:flex;align-items:center;min-height:300px;color:#fff;background:#0b0716;overflow:hidden}
 .jg-ban-escena{position:absolute;inset:0;z-index:0;overflow:hidden}
 .jg-ban-escena>.ep-gen{position:absolute;inset:0;width:100%;height:100%;display:block}
-@media(prefers-reduced-motion:no-preference){.jg-ban-c.on .jg-ban-foto{animation:jgBanAcerca 9s ease-out both}}
-@keyframes jgBanAcerca{from{transform:scale(1.07) translateX(1%)}to{transform:none}}
-.jg-ban-foto{transform-origin:75% 60%;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:100% 50%;display:block}
+.jg-ban-foto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:100% 50%;display:block}
 .jg-ban-c:after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
   background:linear-gradient(90deg,var(--velo) 0,color-mix(in srgb,var(--velo) 94%,transparent) 22%,color-mix(in srgb,var(--velo) 78%,transparent) 36%,color-mix(in srgb,var(--velo) 34%,transparent) 50%,transparent 66%)}
 .jg-ban-cuerpo{position:relative;z-index:1;display:flex;flex-direction:column;justify-content:center;gap:8px;width:min(620px,51%);padding:22px 20px 46px 40px}
@@ -6883,6 +6881,9 @@ html[data-tema=oscuro] .jg-drop-quien:hover>b{color:#fff}
 /* La portada: 4:3, y el arte (hecho a 165 px de alto) escalado según el ancho. */
 .jg-mn-arte{position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:auto;aspect-ratio:4/3;overflow:hidden;border-radius:15px 15px 0 0;container-type:inline-size;background:#221936}
 .jg-mn-arte>.jg-foto3d{zoom:1!important;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+/* El video va encima de su foto, exactamente igual puesto (portadas-video.js); no se ve hasta que corre. */
+.jg-foto-v{position:absolute;inset:0;opacity:0;pointer-events:none;background:none}
+.jg-foto-v.va{opacity:1}
 .jg-mn-arte>:not(.jg-foto3d){zoom:.9}
 @container (max-width:240px){.jg-mn-arte>:not(.jg-foto3d){zoom:.78}}
 @container (max-width:200px){.jg-mn-arte>:not(.jg-foto3d){zoom:.68}}

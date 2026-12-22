@@ -184,8 +184,18 @@ test('cada juego y cada novedad tiene su foto',()=>{
  const hay=fs.readdirSync(dir).filter(f=>f.endsWith('.webp'));
  assert.deepEqual(hay.map(f=>f.slice(0,-5)).sort(),Object.keys(P.FOTOS).sort());
  for(const f of hay) assert.equal(P.FOTOS[f.slice(0,-5)].h,huella(f),f+': corre `npm run portadas -- --datos`');
+ /* El video de cada una, en sus dos formatos, con su huella y del mismo motivo. */
+ for(const [id,d] of Object.entries(P.FOTOS)){assert.equal(d.m,huella(id+'.webm'),id+' sin video: `npm run portadas -- '+id+'`');assert.ok(fs.existsSync(dir+id+'.mp4'),id+'.mp4');}
+ assert.match(P.fotoPortada('uno'),/ data-v="juegos\/portadas\/3d\/uno\?h=[0-9a-f]{6}"/);
+ assert.match(P.fotoBanner('topo').html,/ data-v="juegos\/portadas\/3d\/topo-banner\?h=/);
  const inicio=fs.readFileSync('../Inicio.dc.html','utf8');
  for(const [,f] of inicio.matchAll(/juegos\/portadas\/3d\/([\w-]+\.webp)/g)) assert.ok(hay.includes(f),f);
+});
+
+/* Cuántas portadas se mueven a la vez (portadas-video.js). */
+test('los videos de las portadas tienen tope, más bajo en el celular',()=>{
+ const c={};vm.createContext(c);vm.runInContext(sin('src/juegos/portadas-video.js')+'\n;globalThis.__t=topeVideos;',c);
+ assert.ok(c.__t(true,8)<=6);assert.ok(c.__t(false,4)<c.__t(false,12));assert.ok(c.__t(false,undefined)>0);
 });
 
 test('el nombre del invitado: limpio, corto y con uno sugerido',()=>{

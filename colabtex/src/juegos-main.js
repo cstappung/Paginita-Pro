@@ -86,6 +86,7 @@ import { crearHeroSala } from "./juegos/hero-sala.js";
 import { crearClue } from "./juegos/clue.js";
 import { abreReglas, tieneReglas } from "./juegos/reglas.js";
 import { fotoPortada, fotoBanner } from "./juegos/portadas-3d.js";
+import { animaPortadas, repasaVideos } from "./juegos/portadas-video.js";
 import { crearRanks, categoriaVigente } from "./juegos/ranks.js";
 import { LOGROS, detecta, deFila, deMarca, SOLO_PREFIJO } from "./juegos/logros.js";
 import { podioSolo, miMarcaSolo, miFilaMulti } from "./juegos/ficha-datos.js";
@@ -3606,6 +3607,7 @@ let banTic = 0, banVista = null;
    capas de la página entera en cada cuadro, esté o no en pantalla. El
    banner tiene su propio `.fuera`. Cada grupo suelta lo que vigilaba antes:
    el salón se rehace entero al volver a él. */
+animaPortadas();
 let fueraVista = null;
 const vigiladosFuera = new Map();
 function vigilaFueraDeVista(grupo, els) {
@@ -3664,6 +3666,7 @@ function enganchaBanner(h) {
     pausa.textContent = pausado ? "▶" : "❚❚";
     pausa.setAttribute("aria-label", pausado ? "Reanudar las novedades" : "Pausar las novedades");
     pausa.title = pausado ? "Reanudar" : "Pausar";
+    repasaVideos();
   };
   const ve = k => {
     t = 0;

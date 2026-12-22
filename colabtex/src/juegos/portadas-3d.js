@@ -1,9 +1,10 @@
-/* Las portadas del salón: una foto por juego, de una maqueta en 3D.
-   Las escenas viven en `colabtex/portadas3d/` y se fotografían con
-   `npm run portadas -- <id>` (ver docs/claude/juegos/salon-portadas.md); el
-   sitio solo carga el resultado, `juegos/portadas/3d/<id>.webp`. Una imagen
-   quieta no gasta nada al desplazarse: lo que se mueve (acercarse al pasar
-   el ratón, el paneo del banner) es `transform`, en juegos.html. */
+/* Las portadas del salón: una escena en 3D por juego, que copia cómo se ve
+   ese juego por dentro y lo muestra jugándose unos segundos. Las escenas
+   viven en `colabtex/portadas3d/` y se graban con `npm run portadas -- <id>`
+   (ver docs/claude/juegos/salon-portadas.md); el sitio solo carga el
+   resultado, `juegos/portadas/3d/<id>.webp` (la foto) y `.webm`/`.mp4` (el
+   video). Aquí se pinta siempre la foto; `portadas-video.js` le pone el
+   video encima a las que se ven, y lo encuentra por su `data-v`. */
 import { FOTOS } from "./portadas-3d-datos.js";
 
 /* Las novedades que usan la escena de otra portada. */
@@ -13,17 +14,19 @@ const RUTA = "juegos/portadas/3d/";
    navegador seguiría mostrando la vieja. */
 const url = (nombre, d) => `${RUTA}${nombre}.webp?h=${d.h}`;
 
+const video = (nombre, d) => (d.m ? ` data-v="${RUTA}${nombre}?h=${d.m}"` : "");
+
 export const tieneFoto = id => !!FOTOS[id];
 
 /* La tarjeta (4:3). "" si el juego todavía no tiene foto. */
 export function fotoPortada(id, { ya = false } = {}) {
   const d = FOTOS[id];
-  return d ? `<img class="jg-foto3d" src="${url(id, d)}" width="640" height="480" alt="" decoding="async"${ya ? "" : ' loading="lazy"'} draggable="false" style="background:${d.c}">` : "";
+  return d ? `<img class="jg-foto3d" src="${url(id, d)}"${video(id, d)} width="640" height="480" alt="" decoding="async"${ya ? "" : ' loading="lazy"'} draggable="false" style="background:${d.c}">` : "";
 }
 
 /* La escena ancha del banner y su color profundo, que es el velo bajo el
    texto. `ya` es la primera diapositiva: se pide sin esperar. */
 export function fotoBanner(id, ya = false) {
   const n = MISMA[id] || id, d = FOTOS[n + "-banner"];
-  return d ? { velo: d.v, html: `<img class="jg-ban-foto" src="${url(n + "-banner", d)}" width="1440" height="504" alt="" decoding="async"${ya ? ' fetchpriority="high"' : ' loading="lazy"'} draggable="false">` } : null;
+  return d ? { velo: d.v, html: `<img class="jg-ban-foto" src="${url(n + "-banner", d)}"${video(n + "-banner", d)} width="1440" height="504" alt="" decoding="async"${ya ? ' fetchpriority="high"' : ' loading="lazy"'} draggable="false">` } : null;
 }
