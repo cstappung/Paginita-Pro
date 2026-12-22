@@ -649,3 +649,21 @@ Te pasó {} || {} passed you || {} ti ha superato
 Llegaste {}.º || You finished {} || Sei arrivato {}
 para la meta || to the finish || al traguardo
 de racha || streak || di fila
+Acomodar pantalla || Arrange screen || Disponi lo schermo
+Mueve y agranda cada parte de la pantalla || Move and resize every part of the screen || Sposta e ingrandisci ogni parte dello schermo
+Para la Batalla ELO || For the ELO Battle || Per la Battaglia ELO
+Para Maratón, Sprint y Ultra || For Marathon, Sprint and Ultra || Per Maratona, Sprint e Ultra
+Arrastra cada bloque para moverlo y tira de una esquina para cambiar su tamaño. Con las flechas se afina. || Drag a block to move it and pull a corner to resize it. Use the arrow keys to fine-tune. || Trascina un blocco per spostarlo e tira un angolo per ridimensionarlo. Con le frecce lo regoli di fino.
+Empezar desde || Start from || Parti da
+Bloque || Block || Blocco
+Automática || Automatic || Automatica
+Compacta || Compact || Compatta
+Todo a un lado || All on one side || Tutto da un lato
+Solo lo justo || Just the essentials || Solo l'essenziale
+Pozo || Well || Pozzo
+Guardada || Hold || Tenuta
+Rivales || Rivals || Rivali
+Barra de batalla || Battle bar || Barra di battaglia
+A lo ancho || Horizontal || In orizzontale
+Piezas || Pieces || Pezzi
+Siguientes || Next || Prossimi

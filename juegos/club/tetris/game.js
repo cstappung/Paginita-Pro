@@ -65,8 +65,47 @@
   const cxG = $('guarda').getContext('2d'), cxC = $('cola').getContext('2d');
   /* Los efectos (fx.js) se rehacen en cada partida: no hay nada que
      arrastrar de la anterior. */
-  const nuevosEfectos = () => FX.crearEfectos({ TM, celda: pozo.width / TM.W });
+  /* El pozo se dibuja siempre en 300 × 600 unidades; `nit` son los píxeles de
+     lienzo por unidad (mesa.js agranda el pozo y así no se ve borroso). */
+  const PW = pozo.width, PH = pozo.height;
+  let nit = 1, nitC = 1;
+  const nuevosEfectos = () => { const f = FX.crearEfectos({ TM, celda: PW / TM.W }); f.nitidez(nit); return f; };
   let fx = nuevosEfectos();
+  const lienzo = (cv, w, h, n) => { const a = Math.round(w * n), b = Math.round(h * n); if (cv.width !== a || cv.height !== b) { cv.width = a; cv.height = b; } cv.getContext('2d').setTransform(n, 0, 0, n, 0, 0); };
+  /* Las siguientes, de pie o a lo ancho y de una a cinco. */
+  let cola = { n: 5, acostada: false };
+  const medCola = () => cola.acostada ? [cola.n * 72 + 4, 62] : [100, cola.n * 62 + 10];
+  function ponCola(c) { cola = c; const [w, h] = medCola(), cv = $('cola'); lienzo(cv, w, h, nitC); cv.style.width = w + 'px'; }
+  const mesa = window.TetrisMesa.crear({
+    clave: window.Club?.storageKey('tetris-club-mesa') || 'tetris-club-mesa',
+    elo: () => esElo(), alFormar: ponCola,
+    alEscalar(k, kc) {
+      const d = Math.min(2, window.devicePixelRatio || 1), paso = v => Math.min(3, Math.max(1, Math.ceil(v * d * 2 - .1) / 2));
+      nit = paso(k * 320 / PW); nitC = paso(kc);
+      lienzo(pozo, PW, PH, nit); lienzo($('guarda'), 100, 70, nitC); lienzo($('cola'), ...medCola(), nitC);
+      fx.nitidez(nit);
+    },
+    alAbrir() {
+      if (estado === 'jugando' || estado === 'cuenta') pausa();
+      configurando = true; mando.suelta(); bloqueaModos(true);
+      batallaFirma = ''; rivalesFirma = ''; pintaRivales();
+    },
+    alCerrar() {
+      configurando = false; bloqueaModos(estado === 'pausa');
+      batallaFirma = ''; rivalesFirma = ''; pintaRivales();
+      (estado === 'pausa' ? pozo : $('acomoda')).focus({ preventScroll: true });
+    }
+  });
+  /* Lo que se ve al acomodar sin partida: un pozo a medio llenar. */
+  let muestra = null;
+  function deMuestra() {
+    if (muestra) return muestra;
+    muestra = TM.grabadora({ cuenta: 'muestra', sal: 7, modo: 'maraton' }).s;
+    const filas = ['.....TTT..', 'LLL..OOTSS', 'LJJJIOO.SS', 'ZZJ.ISSTTT', 'JZZOOSST.L'];
+    filas.forEach((f, i) => [...f].forEach((t, x) => { muestra.pozo[(TM.H - filas.length + i) * TM.W + x] = t === '.' ? '' : t; }));
+    muestra.guardada = 'T';
+    return muestra;
+  }
   const cartel = FX.cartelCuenta(pozo.parentElement);
 
   const reloj = ms => { const t = Math.max(0, ms) / 1000, f = porTiempo(); return `${Math.floor(t / 60)}:${(t % 60).toFixed(f ? 2 : 0).padStart(f ? 5 : 2, '0')}`; };
@@ -170,7 +209,10 @@
     bloqueaModos(true);
     cuenta();
     inmersivo(true);
-    pozo.focus();
+    document.getElementById('tt').classList.add('en-batalla');
+    if (esElo()) pintaRivales();
+    mesa.ajusta(); mesa.aLaVista();
+    pozo.focus({ preventScroll: mesa.activa() });
   }
   function cuenta() {
     estado = 'cuenta'; porLargar = false;
@@ -192,7 +234,6 @@
     mando.suelta();
     /* Desde el «¡YA!» la batalla cuenta: si no se termina, es el último puesto. */
     if (esElo()) { elo.enCurso = { j: elo.j, elo: elo.elo }; guarda(); }
-    document.getElementById('tt').classList.add('en-batalla');
   }
   function termina(gano) {
     estado = 'fin';
@@ -414,6 +455,7 @@
     configurando = true; mando.suelta();
     TM.panelTeclas(document, t => { mando.recarga(t); pintaTeclas(); ponMando(t); }, () => { configurando = false; });
   });
+  $('acomoda').addEventListener('click', () => mesa.edita());
   document.addEventListener('keydown', e => {
     if (configurando) return;
     if (estado === 'cuenta') {
@@ -493,6 +535,7 @@
     capa(nombreModo(), LEMA[modo], vs ? 'Batallar' : 'Jugar');
     eloFirma = ''; ponElo();
     pintaDatos(); pinta(); pintaRivales();
+    mesa.ajusta();
   }
 
   /* ---------- dibujo ---------- */
@@ -522,13 +565,16 @@
     $('hudR').textContent = $('record').textContent;
   }
   function pinta() {
-    if (s) fx.pinta(cx, s, esElo() ? { pendiente: s.fin ? 0 : TM.pendiente(s) } : undefined);
-    else { cx.fillStyle = '#0b0f1a'; cx.fillRect(0, 0, pozo.width, pozo.height); }
+    const v = s || (mesa.editando() ? deMuestra() : null);
+    if (v) fx.pinta(cx, v, s && esElo() ? { pendiente: s.fin ? 0 : TM.pendiente(s) } : undefined);
+    else { cx.fillStyle = '#0b0f1a'; cx.fillRect(0, 0, PW, PH); }
     fx.sacude(pozo);
     cxG.clearRect(0, 0, 100, 70);
-    if (s?.guardada) FX.pintaPieza(cxG, TM, s.guardada, 50, 35, 18, s.puedeGuardar ? 1 : .35);
-    cxC.clearRect(0, 0, 100, 320);
-    if (s) s.cola.slice(0, 5).forEach((t, i) => FX.pintaPieza(cxC, TM, t, 50, 34 + i * 62, i ? 15 : 18));
+    if (v?.guardada) FX.pintaPieza(cxG, TM, v.guardada, 50, 35, 18, v.puedeGuardar ? 1 : .35, nitC);
+    cxC.clearRect(0, 0, ...medCola());
+    if (v) v.cola.slice(0, cola.n).forEach((t, i) => cola.acostada
+      ? FX.pintaPieza(cxC, TM, t, 38 + i * 72, 31, i ? 15 : 18, 1, nitC)
+      : FX.pintaPieza(cxC, TM, t, 50, 34 + i * 62, i ? 15 : 18, 1, nitC));
   }
 
   function eventos() {
@@ -590,14 +636,14 @@
       rivalesFirma = firma;
       cont.innerHTML = [1, 2, 3].map(i => `<div class="tt-rival${m && m.fuera[i] >= 0 ? ' fuera' : ''}" data-i="${i}" style="--c:${COLOR_BOT[i - 1]}" title="Atacar a ${nombreBot(i)}">` +
         `<em class="tt-sello">🎯 Objetivo</em><span class="tt-lienzo"><span class="tt-diana" aria-hidden="true"><i></i><i></i><i></i><i></i></span>` +
-        `<canvas width="90" height="180" aria-label="Pozo de ${nombreBot(i)}"></canvas></span><span class="nom"><i class="cara" aria-hidden="true">🙂</i>${nombreBot(i)}<b class="kos"></b></span>` +
+        `<canvas width="180" height="360" aria-label="Pozo de ${nombreBot(i)}"></canvas></span><span class="nom"><i class="cara" aria-hidden="true">🙂</i>${nombreBot(i)}<b class="kos"></b></span>` +
         `<small class="rol">${rolBot(i)}</small><small class="apunta"></small><small class="porque"></small><small class="dat"></small></div>`).join('');
     }
     for (let i = 1; i <= TV.RIVALES; i++) {
       const el = cont.querySelector(`[data-i="${i}"]`);
       if (!el) continue;
       const p = m?.pozos[i], vivo = !!(m && m.fuera[i] < 0);
-      TM.pintaResumen(el.querySelector('canvas').getContext('2d'), p ? TM.resumen(p) : '', { celda: 9, muerto: !!(m && m.fuera[i] >= 0) });
+      TM.pintaResumen(el.querySelector('canvas').getContext('2d'), p ? TM.resumen(p) : mesa.editando() ? TM.resumen(deMuestra()) : '', { celda: 18, muerto: !!(m && m.fuera[i] >= 0) });
       const txt = p ? `${p.lineas} lín · ${m.enviadas[i]} env` : '';
       const d = el.querySelector('.dat');
       if (d.textContent !== txt) d.textContent = txt;
@@ -628,9 +674,10 @@
     const ap = m ? [1, 2, 3].filter(i => m.fuera[i] < 0 && m.objetivo[i] === 0) : [];
     $('pozo').parentElement.dataset.apuntan = jugando && estado !== 'fin' ? ap.length : 0;
     const vivos = m ? m.vivos().length : 0, fu = m ? m.furia() : 100;
-    const f = [jugando, obj, ap.join(''), feed.map(x => x.id).join(','), m ? m.ko[0] : 0, vivos, fu].join('|');
+    const ver = jugando || !!m && estado === 'cuenta' || mesa.editando();
+    const f = [ver, obj, ap.join(''), feed.map(x => x.id).join(','), m ? m.ko[0] : 0, vivos, fu].join('|');
     if (f === batallaFirma) return; batallaFirma = f;
-    $('batalla').hidden = !jugando;
+    if ($('batalla').hidden === ver) { $('batalla').hidden = !ver; mesa.ajusta(); }
     $('batVivos').innerHTML = `<b>${vivos}</b> en pie`;
     $('batFuria').innerHTML = fu > 100 ? `🔥 Furia <b>×${(fu / 100).toLocaleString('es', { maximumFractionDigits: 1 })}</b>` : '<span class="tt-calma">🔥 Furia en 1:00</span>';
     $('batFuria').classList.toggle('arde', fu > 100);
@@ -786,7 +833,7 @@
   }
   function pintaPc() {
     const si = enPc();
-    docPc.classList.toggle('tt-pleno', si);
+    docPc.classList.toggle('tt-pleno', si); mesa.ajusta();
     for (const b of document.querySelectorAll('.tt-pleno-btn')) {
       b.hidden = !hayPc;
       b.setAttribute('aria-pressed', String(si));

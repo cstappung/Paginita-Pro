@@ -972,7 +972,30 @@ function prokingdoms() {
   ${algas}${brillos}${burbujas}`);
 }
 
-const ESCENAS = { prokingdoms, typerace, electro, anio, lienzo, garabato, topo, basta, futbol, boxhead, memazo, prodefender, hero, mascotas, protiles, haxball, tulones, trigon, prodrop, fanal };
+/* ---------- Tetris Club a tu medida: los bloques de la pantalla, sueltos,
+   con las esquinas del editor y un cursor que se lleva uno ---------- */
+function tetris() {
+  const u = ++cuenta, az = azar(77), C = 17, X = 790, Y = 34;
+  const COL = { I: "#2fd3e8", O: "#ffd23f", T: "#b04ee8", S: "#46d160", Z: "#ff4a5e", J: "#4a7dff", L: "#ff9f43" };
+  const cubo = (x, y, t, c = C) => `<g><rect x="${r1(x)}" y="${r1(y)}" width="${c - 1}" height="${c - 1}" rx="2" fill="${COL[t]}"/><rect x="${r1(x + 2)}" y="${r1(y + 2)}" width="${c - 5}" height="${r1(c * 0.28)}" rx="1" fill="#fff" opacity=".35"/></g>`;
+  const dibuja = (filas, x, y, c) => filas.map((f, j) => [...f].map((t, i) => t === "." ? "" : cubo(x + i * c, y + j * c, t, c)).join("")).join("");
+  const caja = (x, y, w, h, t) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="#111829" stroke="#2fd3e8" stroke-width="1.5" stroke-dasharray="6 5"/><text x="${x + w / 2}" y="${y + 18}" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="10" letter-spacing="1.5" fill="#8fa0bb">${t}</text>`;
+  const esquinas = (x, y, w, h) => [[x, y], [x + w, y], [x, y + h], [x + w, y + h]].map(([a, b]) => `<rect x="${a - 5}" y="${b - 5}" width="10" height="10" rx="3" fill="#2fd3e8" stroke="#06121a" stroke-width="2"/>`).join("");
+  return SVG(`<defs><linearGradient id="tm${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1424"/><stop offset="1" stop-color="#1a1030"/></linearGradient>
+    <pattern id="tp${u}" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="#2fd3e8" stroke-opacity=".09"/></pattern></defs>
+    <rect width="1200" height="420" fill="url(#tm${u})"/><rect width="1200" height="420" fill="url(#tp${u})"/>
+    ${estrellas(az, 18, 20, 1180, 10, 400, "#8ff6ff")}
+    <rect x="${X - 6}" y="${Y - 6}" width="${C * 10 + 12}" height="${C * 20 + 12}" rx="10" fill="#070b15" stroke="#2fd3e8" stroke-width="2"/>
+    ${dibuja(["J.........", "JJJ....SS.", "LLL.OOSSTT", "LZZ.OOJJJT", "IIIIZZSSLT"], X, Y + C * 15, C)}
+    <g class="ep-tm" style="--mx:0px;--my:34px;--t:4.6s">${dibuja([".T.", "TTT"], X + C * 3, Y + C * 4, C)}</g>
+    ${esquinas(X - 6, Y - 6, C * 10 + 12, C * 20 + 12)}
+    <g class="ep-tm" style="--mx:-26px;--my:20px;--t:6.2s">${caja(628, 52, 124, 92, "GUARDADA")}${dibuja(["L..", "LLL"], 660, 88, 20)}</g>
+    <g class="ep-tm" style="--mx:-14px;--my:-22px;--t:7.4s">${caja(640, 226, 112, 130, "DATOS")}<text x="656" y="284" font-family="IBM Plex Mono,monospace" font-weight="800" font-size="22" fill="#fff">18 420</text><text x="656" y="324" font-family="IBM Plex Mono,monospace" font-weight="800" font-size="22" fill="#ffe14d">2:07</text></g>
+    <g class="ep-tm" style="--mx:34px;--my:16px;--t:5.4s">${caja(996, 44, 126, 236, "SIGUIENTES")}${dibuja(["OO", "OO"], 1039, 78, 20)}${dibuja([".SS", "SS."], 1029, 146, 20)}${dibuja(["IIII"], 1019, 226, 20)}${esquinas(996, 44, 126, 236)}
+      <path d="M1112 268l0 34 8-8 7 15 7-3-7-15 12-1z" fill="#fff" stroke="#06121a" stroke-width="2"/></g>`);
+}
+
+const ESCENAS = { prokingdoms, typerace, electro, tetris, anio, lienzo, garabato, topo, basta, futbol, boxhead, memazo, prodefender, hero, mascotas, protiles, haxball, tulones, trigon, prodrop, fanal };
 
 /* La escena de una novedad, o "" si no tiene una propia (el banner pinta
    entonces un fondo del color del juego). */

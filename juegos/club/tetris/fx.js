@@ -103,6 +103,9 @@
 
   /* ---------- efectos ---------- */
   function crearEfectos(op) {
+    /* `nit`: cuántos píxeles de lienzo hay por unidad (Tetris Club agranda el
+       pozo con el contexto escalado, y los bloques se dibujan a ese detalle). */
+    let nit = 1;
     const TM = op.TM, c = op.celda, red = reducido(), MAXP = red ? 70 : 260;
     const parts = [], filas = [], destellos = [], estelas = [], ondas = [], rastro = [];
     let temblor = 0, tx = 0, ty = 0, tEscrito = "", reloj = 0, dtPinta = 0;
@@ -225,7 +228,7 @@
     function pinta(ctx, s, o = {}) {
       const dtp = Math.min(100, dtPinta); dtPinta = 0;
       const nivel = s.nivel || 1, AW = W * c, AH = HV * c;
-      ctx.drawImage(fondo(c, nivel), 0, 0);
+      ctx.drawImage(fondo(c * nit, nivel), 0, 0, AW, AH);
       if (pulso > 0.01) {
         ctx.globalCompositeOperation = "lighter";
         ctx.fillStyle = `hsla(${tonoNivel(nivel)},90%,60%,${(pulso * 0.1).toFixed(3)})`;
@@ -264,7 +267,7 @@
         if (dy >= AH || dy <= -c) continue;
         for (let x = 0; x < W; x++) {
           const t = s.pozo[y * W + x];
-          if (t) ctx.drawImage(sprite(t, c), x * c, dy);
+          if (t) ctx.drawImage(sprite(t, c * nit), x * c, dy, c, c);
         }
       }
       ctx.globalAlpha = 1;
@@ -372,21 +375,21 @@
       }
       /* pieza: se apaga un poco mientras espera a fijarse */
       ctx.globalAlpha = 1 - Math.min(1, s.suelo / BLOQUEO_MS) * 0.35;
-      const sp = sprite(p.t, c), ox = (vx - p.x) * c, oy = (vy - p.y) * c;
-      for (const [x, y] of cs) if (y + (vy - p.y) >= OC - 1) ctx.drawImage(sp, x * c + ox, (y - OC) * c + oy);
+      const sp = sprite(p.t, c * nit), ox = (vx - p.x) * c, oy = (vy - p.y) * c;
+      for (const [x, y] of cs) if (y + (vy - p.y) >= OC - 1) ctx.drawImage(sp, x * c + ox, (y - OC) * c + oy, c, c);
       ctx.globalAlpha = 1;
     }
 
-    return { evento, paso, pinta, sacude, amenaza, ocupado: () => parts.length > 0 || filas.length > 0 };
+    return { evento, paso, pinta, sacude, amenaza, nitidez(n) { nit = n; }, ocupado: () => parts.length > 0 || filas.length > 0 };
   }
 
   /* Una pieza suelta centrada en una caja (cola y reserva), con los mismos sprites. */
-  function pintaPieza(ctx, TM, t, cx, cy, c, alfa) {
+  function pintaPieza(ctx, TM, t, cx, cy, c, alfa, nit) {
     if (!t) return;
     const cs = TM.celdas({ t, r: 0, x: 0, y: 0 });
     let x0 = 9, x1 = 0, y0 = 9, y1 = 0;
     for (const [x, y] of cs) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-    const w = (x1 - x0 + 1) * c, h = (y1 - y0 + 1) * c, sp = sprite(t, Math.round(c));
+    const w = (x1 - x0 + 1) * c, h = (y1 - y0 + 1) * c, sp = sprite(t, Math.round(c * (nit || 1)));
     ctx.globalAlpha = alfa == null ? 1 : alfa;
     for (const [x, y] of cs) ctx.drawImage(sp, Math.round(cx - w / 2 + (x - x0) * c), Math.round(cy - h / 2 + (y - y0) * c), Math.round(c), Math.round(c));
     ctx.globalAlpha = 1;
