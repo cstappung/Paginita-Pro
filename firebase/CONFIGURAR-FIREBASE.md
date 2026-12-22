@@ -242,7 +242,8 @@ y están en el repositorio público, como cualquier archivo del sitio.
 > latido|estrellas|despegue|mezcla)` (una por canción y la mezcla, puntos con
 > tope de 1 000 000), y `protiles` un juego nuevo de `clubJugadas`. Hasta
 > volver a publicar las reglas se juega igual, pero las partidas no entran en
-> la clasificación y no pagan monedas.
+> la clasificación y no pagan monedas. En diciembre de 2026 se suman las cinco
+> de los niveles nuevos: `club-protiles-(marea|altiplano|derrape|pixel|vertigo)`.
 
 > **Pokelike (octubre de 2026):** `club-pokelike-puntos` (el puntaje de la
 > run, con tope de 1 000 000) y `club-pokelike-pokedex` (especies distintas

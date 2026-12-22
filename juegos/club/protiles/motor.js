@@ -196,6 +196,81 @@
           mel:`Ab4:4 F4:1.5 Ab4:0.5 Bb4:1 Eb5:1 | Eb5:2 Bb4:1 G4:1 Ab4:1 Ab4:1 Bb4:1 F4:1 | Ab4:2 Ab4:1 Ab4:1 F4:1 F4:1 Ab4:1 Eb5:1 | Eb5:2 Bb4:1 G4:1 Ab4:3 G4:1` } } },
   ];
 
+  /* Versión 4: cinco niveles nuevos. La música es una pista de verdad
+     (ElevenLabs Music, en pistas/<id>.mp3, sin melodía) y las fichas son la
+     melodía que falta, escrita aquí sobre los acordes de esa pista. Se
+     escriben como las de la versión 3, y además:
+     - `pista`: qué compases del archivo suenan en la sección (`0-3,7`), uno
+       por compás escrito. juego.js los toca por semicorcheas, así que siguen
+       a la pantalla cuando acelera. Si la pista no llegó, suena `style`.
+     - `D5+Bb4:1`: ficha doble, dos carriles a la vez (nunca larga).
+     - `voz`: el instrumento de la melodía. `raiz`: cuántos semitonos hay
+       desde Do mayor hasta el acorde de los premios.
+     - No entran en la mezcla: su tabla sigue siendo la de las ocho. */
+  const NUEVAS = [
+    { id:'marea', name:'Marea', genre:'Afro house', bpm:120, diff:2, style:'tropical', voz:'kalimba', raiz:-2,
+      form:['i','a','q','b','c'], loop:['a','q','b','c+','b+'], mix:['b'],
+      secs:{
+        i:{ arr:'brk', pista:'0-3', ch:'Gm Gm Gm Gm',
+          mel:`D5:3 C5:3 Bb4:2 | G4:3 Bb4:3 C5:2 | D5:3 F5:3 D5:2 | C5:3 Bb4:3 G4:2` },
+        a:{ arr:'low', pista:'4-11', ch:'Gm Gm Gm Gm Gm Gm Gm Gm',
+          mel:`D5:1 D5:2 Bb4:1 C5:2 D5:2 | G4:1 G4:2 Bb4:1 C5:2 G4:2 | D5:1 D5:2 Bb4:1 C5:2 F5:2 | D5:3 C5:1 Bb4:2 G4:2 | Bb4:1 Bb4:2 G4:1 C5:2 Bb4:2 | C5:1 C5:2 G4:1 Bb4:2 C5:2 | D5:1 F5:2 D5:1 C5:2 Bb4:2 | C5:3 Bb4:1 G4:4` },
+        q:{ arr:'brk', pista:'12-15', ch:'Gm Gm Gm Gm',
+          mel:`G5:4 F5:4 | D5:4 F5:2 D5:2 | Bb4:4 C5:4 | D5:4 D5+G4:2 G5:1 A5:1` },
+        b:{ arr:'high', pista:'16-23', ch:'Gm Gm Gm Gm Gm Gm Gm Gm',
+          mel:`G5+D5:1 D5:1 F5:1 G5:1 D5:2 F5+Bb4:2 | F5:1 C5:1 D5:1 F5:1 C5:2 Bb4:2 | G5+D5:1 D5:1 F5:1 G5:1 D5:2 Bb5+G5:2 | A5:1 G5:1 F5:1 D5:1 F5:2 D5+G4:2 | G5+D5:1 D5:1 F5:1 G5:1 D5:2 F5+Bb4:2 | F5:1 C5:1 D5:1 F5:1 C5:2 Bb4:2 | G5:1 F5:1 D5:1 Bb4:1 C5:2 D5+Bb4:2 | C5:1 D5:1 C5:1 A4:1 G4:4` },
+        c:{ arr:'high', pista:'24-27', ch:'Gm Gm Gm Gm',
+          mel:`D5:1 G5:1 D5:1 F5:1 D5:2 G5+D5:2 | C5:1 F5:1 C5:1 D5:1 C5:2 F5+C5:2 | D5:1 G5:1 D5:1 Bb5:1 A5:2 G5+D5:2 | F5:2 D5:2 G5:4` } } },
+    { id:'altiplano', name:'Altiplano', genre:'Folclor electrónico', bpm:100, diff:2, style:'ballad', voz:'zampona', raiz:-5,
+      form:['i','a','b','c','b'], loop:['a','b','c','b+'], mix:['b'],
+      secs:{
+        i:{ arr:'brk', pista:'0-3', ch:'G G G G',
+          mel:`D5:2 B4:1 D5:1 E5:4 | D5:2 B4:1 A4:1 G4:4 | B4:2 A4:1 B4:1 D5:4 | A4:2 B4:1 A4:1 G4:4` },
+        a:{ arr:'low', pista:'4-11', ch:'Am Bm Csus2 Csus2 G Em Csus2 Csus2',
+          mel:`A4:2 C5:1 E5:1 E5:2 D5:1 C5:1 | B4:2 D5:1 F#5:1 F#5:2 E5:1 D5:1 | E5:2 G5:1 E5:1 D5:2 C5:1 D5:1 | E5:4 D5:2 C5:2 | D5:2 B4:1 D5:1 G5:2 D5:1 B4:1 | E5:2 B4:1 D5:1 E5:2 G5:1 E5:1 | G5:2 E5:1 D5:1 C5:2 D5:1 E5:1 | D5:3 E5:1 G4:4` },
+        b:{ arr:'high', pista:'12-18,11', ch:'Am Bm Csus2 Csus2 G Em Csus2 Csus2',
+          mel:`A5+E5:2 G5:1 E5:1 A5+E5:2 B5:1 A5:1 | B5+F#5:2 A5:1 F#5:1 D5:2 E5:1 F#5:1 | G5+E5:2 E5:1 G5:1 A5:2 G5:1 E5:1 | G5:4 E5:1 D5:1 E5:2 | G5+D5:2 B5:1 A5:1 G5:2 D5:1 B4:1 | G5+E5:2 B5:1 G5:1 E5:2 D5:1 B4:1 | G5+C5:2 D5:1 E5:1 G5:2 E5:1 D5:1 | E5:2 D5:2 G5:4` },
+        c:{ arr:'brk', pista:'0-3', ch:'G G G G',
+          mel:`G5:4 D5:4 | E5+B4:2 D5:2 B4:4 | D5:1 E5:1 G5:1 E5:1 D5:4 | B4:1 D5:1 B4:1 A4:1 G4+D5:2 G4:2` } } },
+    { id:'derrape', name:'Derrape', genre:'Phonk', bpm:130, diff:3, style:'synth', voz:'cencerro', raiz:0,
+      form:['i','a','p','b','c'], loop:['a','p','b','c','b+'], mix:['b'],
+      secs:{
+        i:{ arr:'brk', pista:'0-3', ch:'Am Am Am Dm',
+          mel:`A4:1 A4:1 C5:1 A4:1 E5:2 C5:2 | A4:1 A4:1 C5:1 A4:1 B4:2 E4:2 | A4:1 A4:1 C5:1 A4:1 E5:2 D5:2 | D5:1 D5:1 F5:1 D5:1 A5:4` },
+        a:{ arr:'low', pista:'4-11', ch:'F F F F D7 D7 G Eb',
+          mel:`C5:1 C5:1 A4:1 C5:1 F5:2 C5:2 | C5:1 C5:1 A4:1 C5:1 E5:2 C5:2 | C5:1 C5:1 A4:1 C5:1 F5:2 C5+A4:2 | C5:1 F5:1 E5:1 C5:1 A4:4 | D5:1 D5:1 A4:1 D5:1 F#5:2 D5:2 | D5:1 F#5:1 E5:1 D5:1 A4:2 D5:2 | D5:1 D5:1 B4:1 D5:1 G5:2 D5:2 | Eb5:1 Eb5:1 Bb4:1 Eb5:1 G5:2 Eb5+Bb4:2` },
+        p:{ arr:'brk', pista:'12-13', ch:'C C',
+          mel:`C5:4 E5:4 | G5:4 E5+C5:2 E5+C5:2` },
+        b:{ arr:'high', pista:'14-21', ch:'E E E E E E E E',
+          mel:`E5+B4:1 E5:1 G#5:1 E5:1 B5:2 E5:1 D5:1 | E5:1 E5:1 B4:1 E5:1 D5:2 B4:2 | E5+B4:1 E5:1 G#5:1 E5:1 A5:2 G#5:1 F5:1 | E5:4 B4:1 D5:1 E5:2 | E5+B4:1 E5:1 G#5:1 E5:1 B5:2 E5:1 D5:1 | E5:1 E5:1 B4:1 E5:1 D5:2 B4:2 | B5:1 G#5:1 E5:1 G#5:1 F5:1 E5:1 D5:1 B4:1 | E5+B4:2 E5+B4:2 E5:4` },
+        c:{ arr:'high', pista:'20-27', ch:'E E E E D7 D7 G F',
+          mel:`B5+E5:2 G#5:1 B5:1 A5:2 G#5:2 | E5:1 G#5:1 B4:1 E5:1 D5:4 | B5+E5:2 G#5:1 B5:1 A5:2 G#5:2 | F5:1 E5:1 D5:1 E5:1 B4:4 | F#5+D5:2 D5:1 F#5:1 A5:2 F#5:2 | D5:1 F#5:1 A4:1 D5:1 C5:4 | G5+D5:2 D5:1 G5:1 B5:2 G5:2 | A5:1 G5:1 F5:1 C5:1 F5+C5:2 F5+A4:2` } } },
+    { id:'pixel', name:'Píxel', genre:'Chiptune', bpm:150, diff:4, style:'disco', voz:'chip', raiz:0,
+      form:['i','a','b','c'], loop:['a','b','c','b+'], mix:['b'],
+      secs:{
+        i:{ arr:'brk', pista:'0-3', ch:'C C G G',
+          mel:`E5:1 G5:1 E5:1 C5:1 D5:2 E5:2 | G5:2 E5:2 C5:4 | D5:1 G5:1 D5:1 B4:1 D5:2 G5:2 | D5:4 G4:2 B4:2` },
+        a:{ arr:'low', pista:'4-11', ch:'C C Em7 Em7 Am7 Am7 G G',
+          mel:`E5:2 G5:1 E5:1 C5:2 E5:2 | G5:2 E5:1 G5:1 A5:2 G5:2 | B4:2 E5:1 B4:1 G5:2 E5:2 | B4:2 D5:1 E5:1 D5:2 B4:2 | C5:2 E5:1 C5:1 A4:2 C5:2 | E5:2 C5:1 E5:1 G5:2 E5:2 | D5:2 G5:1 D5:1 B4:2 D5:2 | D5:2 B4:2 G4:4` },
+        b:{ arr:'high', pista:'12-19', ch:'C C Em7 Em7 Am7 Am7 G G',
+          mel:`G5+E5:1 G5:1 C6:2 G5:1 E5:1 C5:2 | G5:1 A5:1 G5:1 E5:1 G5+C5:2 E5:2 | G5+B4:1 G5:1 B5:2 G5:1 E5:1 B4:2 | E5:1 G5:1 E5:1 D5:1 B4:4 | A5+E5:1 A5:1 C6:2 A5:1 E5:1 C5:2 | A5:1 B5:1 A5:1 G5:1 E5+C5:2 A5:2 | G5+D5:1 G5:1 B5:2 D6:2 B5:2 | A5:1 G5:1 D5:1 B4:1 G5+D5:2 G5:2` },
+        c:{ arr:'high', pista:'20-27', ch:'C C Em7 Em7 Am7 Am7 G G',
+          mel:`C5:1 E5:1 G5:1 C6:1 G5:2 E5:2 | C6+G5:2 B5:1 G5:1 E5:4 | B4:1 E5:1 G5:1 B5:1 G5:2 E5:2 | D5+B4:2 E5:1 G5:1 B5:4 | A4:1 C5:1 E5:1 A5:1 E5:2 C5:2 | C6+E5:2 B5:1 A5:1 E5:4 | G4:1 B4:1 D5:1 G5:1 D5:2 B4:2 | D5:2 G5:2 B5+G5:2 G5+D5:2` } } },
+    { id:'vertigo', name:'Vértigo', genre:'Drum and bass', bpm:174, diff:4, style:'synth', voz:'coro', raiz:-2,
+      form:['i','a','b','d','c'], loop:['a','b','d','c','b+'], mix:['b'],
+      secs:{
+        i:{ arr:'brk', pista:'0-3', ch:'Gm7 Gm7 Gm7 Gm7',
+          mel:`D5:4 F5:4 | G5:6 F5:2 | D5:4 A4:4 | C5:2 D5:2 F5:4` },
+        a:{ arr:'low', pista:'8-15', ch:'Gm7 Gm7 Gm7 Gm7 Gm7 Gm7 Gm7 Gm7',
+          mel:`D5:3 F5:3 G5:2 | F5:2 D5:2 C5:2 D5:2 | Bb4:3 D5:3 F5:2 | D5:2 C5:2 Bb4:4 | D5:3 F5:3 G5:2 | Bb5:2 G5:2 F5:2 D5:2 | G5:3 F5:3 D5:2 | C5:2 D5:2 G4:2 Bb4:2` },
+        b:{ arr:'high', pista:'16-23', ch:'Bbmaj7 Gm7 Dm Dm Bbmaj7 Gm7 Dm Dm',
+          mel:`G5+D5:2 D5:1 F5:1 G5:2 Bb5:2 | Bb5:2 G5:2 D5:4 | G5+D5:2 D5:1 F5:1 G5:2 D6:2 | A5:2 G5:2 F5:4 | F5+Bb4:2 D5:1 F5:1 A5:2 F5:2 | G5:2 F5:2 D5:2 Bb4:2 | D5:2 F5:2 G5+D5:2 A5+D5:2 | G5+D5:2 F5:2 D5:4` },
+        d:{ arr:'brk', pista:'4-7', ch:'Dm Gm7 Gm7 Gm7',
+          mel:`F5:4 D5:4 | G5:4 F5:4 | A5:4 G5:4 | D5:2 F5:2 G5+D5:2 A5+D5:2` },
+        c:{ arr:'high', pista:'24-31', ch:'Gm7 Gm7 Gm Gm Gm7 Gm7 Gm7 Gm',
+          mel:`G5:1 D5:1 Bb5:2 F5:2 G5:2 | F5:1 D5:1 Bb5:2 G5:2 F5:2 | D6+G5:2 Bb5:2 G5:2 D5:2 | F5:1 G5:1 F5:1 D5:1 Bb4:4 | G5:1 D5:1 Bb5:2 F5:2 G5:2 | D6:2 C6:2 Bb5:2 F5:2 | G5+D5:2 F5+D5:2 D5:4 | C5:2 D5:2 F5:2 G5+D5:2` } } },
+  ];
+
   /* Acompañamiento por estilo: patrones de 16 semicorcheas por compás.
      b bajo (R raíz, O octava, 5 quinta) · c acordes (x sostenido, p corto) · a arpegio
      k bombo · s caja (s) / aro (r) / aplauso (c) · h charles (h cerrado, o abierto)
@@ -299,7 +374,7 @@
     if (mel.length !== ch.length) throw new Error('compases y acordes no cuadran');
     const out = [];
     mel.forEach((b, i) => {
-      const notes = b.trim().split(/\s+/).map(t => { const [n, l] = t.split(':'); return { midi: notaMidi(n), len: +l * (medio ? 2 : 1) }; });
+      const notes = b.trim().split(/\s+/).map(t => { const [n, l] = t.split(':'), [x, y] = n.split('+'), o = { midi: notaMidi(x), len: +l * (medio ? 2 : 1) }; if (y) o.doble = notaMidi(y); return o; });
       const parts = ch[i].split(',');
       if (!medio) {
         const w = 16 / parts.length;
@@ -316,11 +391,21 @@
     });
     return out;
   }
-  SONGS.forEach(S => {
+  // `0-3,7` → [0, 1, 2, 3, 7]: los compases del archivo que suenan en una sección.
+  const rango = t => t.split(',').flatMap(p => { const [a, b] = p.split('-').map(Number); return Array.from({ length: (b == null ? a : b) - a + 1 }, (_, i) => a + i); });
+  NUEVAS.forEach(S => { S.nueva = true; });
+  const TODAS = SONGS.concat(NUEVAS);
+  TODAS.forEach(S => {
     S.tps = S.bpm * 2 / 60;
     for (const k in S.secs) {
       const sec = S.secs[k], base = sec.de ? S.secs[sec.de] : sec;
       sec.bars = compases(base, S.medio);
+      if (sec.pista) {
+        const cuales = rango(sec.pista);
+        // A medio tiempo la pista también va de a dos compases por cada uno escrito.
+        if (cuales.length !== sec.bars.length) throw new Error('la pista no cuadra: ' + S.id + ' ' + k);
+        sec.bars.forEach((b, i) => { b.pista = cuales[i]; });
+      }
     }
     // La carátula del menú dibuja el estribillo (lo que toca la mezcla primero).
     S.hookBars = S.secs[S.mix[0]].bars.map(b => b.notes.map(n => ({ idx: n.midi, len: n.len })));
@@ -437,7 +522,7 @@
     let k = cp.queue.shift(), key = 0;
     if (k.endsWith('+')){ k = k.slice(0, -1); if (cp.cycle % 2 === 0) key = 2; }   // cada dos vueltas, un tono arriba
     const sec = S.secs[k];
-    emit(g, S, sec.bars.map((b, i) => ({ chords: b.chords, notes: b.notes, arr: sec.arr, chorus: !!sec.coro,
+    emit(g, S, sec.bars.map((b, i) => ({ chords: b.chords, notes: b.notes, arr: sec.arr, pista: b.pista, chorus: !!sec.coro,
       roll: sec.arr === 'mid' && i === sec.bars.length - 1 })), key);
   }
 
@@ -511,11 +596,13 @@
      perdía apenas tocaba el fondo (0,15 filas). */
   /* Versión 3: las canciones de Pixabay adaptadas a piano (`SONGS`); el
      escape es el de la versión 2. */
-  const PRUEBA_V = 3, PRUEBA_VERSIONES = [1, 2, 3];
-  const CANCIONES = { 1: SONGS_V1, 2: SONGS_V2, 3: SONGS };
+  /* Versión 4: los cinco niveles nuevos (`NUEVAS`), con fichas dobles. Las
+     ocho de siempre y la mezcla se juegan igual que en la 3. */
+  const PRUEBA_V = 4, PRUEBA_VERSIONES = [1, 2, 3, 4];
+  const CANCIONES = { 1: SONGS_V1, 2: SONGS_V2, 3: SONGS, 4: TODAS };
   const escapeDe = (E, t) => E.v === 1 ? ESCAPE : t.len / 2;
   const HOLD_MIN = 0.4;         // distancia mínima (filas) para completar una larga
-  const MODOS = SONGS.map(S => S.id).concat(['mezcla']);
+  const MODOS = TODAS.map(S => S.id).concat(['mezcla']);
 
   // e^-x (x ≥ 0) solo con + − × ÷: se reduce a la mitad hasta ≤ 1/4, serie
   // de Taylor y se eleva al cuadrado de vuelta.
@@ -546,35 +633,57 @@
       g.barRows.push(R);
       for (const n of bar.notes) {
         let lane;
-        do { lane = Math.floor(g.rngLane() * 4); } while (lane === g.prevLane);
-        g.prevLane = lane;
+        do { lane = Math.floor(g.rngLane() * 4); } while (lane === g.prevLane || lane === g.prevDoble);
         const m = n.midi != null ? n.midi + key : idxToMidi(S, n.idx, key);
         g.tiles.push({ s: R + pos, len: n.len, lane, midis: bar.chorus ? [m, m - 12] : [m], hold: n.len >= (S.hold || HOLD), S, state: 0, t: 0, prog: 0 });
+        let otro = -1;
+        if (n.doble != null) {
+          // La segunda de una doble: mismo inicio, otro carril (ninguno de los de antes).
+          do { otro = Math.floor(g.rngLane() * 4); } while (otro === lane || otro === g.prevLane || otro === g.prevDoble);
+          g.tiles[g.tiles.length - 1].doble = true;
+          g.tiles.push({ s: R + pos, len: n.len, lane: otro, midis: [n.doble + key], hold: false, S, state: 0, t: 0, prog: 0, doble: true });
+        }
+        g.prevLane = lane; g.prevDoble = otro;
         pos += n.len;
       }
-      for (const e of accompBar(S, bar, R, key)) g.evq.push(e);
+      const ev = accompBar(S, bar, R, key);
+      if (bar.pista != null) {
+        // Con pista: una semicorchea del archivo por media fila; el
+        // acompañamiento de siempre queda de respaldo (`resp`).
+        for (const e of ev) e.resp = true;
+        for (let i = 0; i < 16; i++) ev.push({ row: R + i * .5, grano: bar.pista * 16 + i, key });
+        ev.push({ row: R, arr: bar.arr });
+        ev.sort((a, b) => a.row - b.row);
+      }
+      for (const e of ev) g.evq.push(e);
       g.genRow += 8;
     }
   }
   const asegura = g => { while (g.tiles.length - g.next < 48) nextSection(g); };
 
   /* Una partida nueva. `modo`: el id de una canción o 'mezcla' (las 8
-     encadenadas). */
+     clásicas encadenadas). */
   function nueva(modo, semilla, u, v) {
     v = v == null ? PRUEBA_V : v;
     if (!PRUEBA_VERSIONES.includes(v)) throw new Error('versión desconocida: ' + v);
-    const canciones = CANCIONES[v];
+    const todas = CANCIONES[v], canciones = modo === 'mezcla' ? todas.filter(S => !S.nueva) : todas;
     const i = canciones.findIndex(S => S.id === modo);
     if (i < 0 && modo !== 'mezcla') throw new Error('modo desconocido: ' + modo);
     const S = canciones[Math.max(0, i)];
     const E = { modo, v, canciones, kind: i < 0 ? 'mara' : 'song', idx: Math.max(0, i), semilla: semilla >>> 0, u: String(u || ''),
-      tiles: [], evq: [], barRows: [], genRow: 1, prevLane: -1,
+      tiles: [], evq: [], barRows: [], genRow: 1, prevLane: -1, prevDoble: -1,
       comp: { S, si: 0, cycle: 0, n: 0, queue: [], prev: S.range ? Math.round((S.range[0] + S.range[1]) / 2) : 0 },
       next: 0, pos: 0, speed: S.tps, maxF: 1, started: false, over: false, t: 0,
       score: 0, hits: 0, hold: null, por: '' };
     E.rngLane = mulberry32(mezcla(E.semilla, hashTexto(E.u)));
     asegura(E);
     return E;
+  }
+  /* La ficha que se toca en el carril `l`: la siguiente o, si es doble,
+     cualquiera de las dos (quedan en el orden en que se tocan). */
+  function apunta(E, l) {
+    const t = E.tiles[E.next], u = E.tiles[E.next + 1];
+    return t && u && t.doble && t.lane !== l && u.s === t.s && u.lane === l ? u : t;
   }
   const actual = E => (E.tiles[E.next] || E.tiles[E.tiles.length - 1]).S;
   // Dónde está el borde de abajo de una ficha, en filas desde arriba.
@@ -614,9 +723,13 @@
   /* Tocar la ficha que toca. `dc` = en centésimas de fila, a qué altura
      sobre su borde de arriba se completa una ficha larga (con teclado, su
      largo entero; con el dedo, donde se tocó, desde 0,4 filas). Devuelve
-     null si la ficha no se puede tocar ahora. */
-  function golpe(E, dc) {
+     null si la ficha no se puede tocar ahora. `l`: el carril, que solo
+     importa en una doble. */
+  function golpe(E, dc, l) {
     if (E.over) return null;
+    if (l != null && apunta(E, l) !== E.tiles[E.next]) {
+      const i = E.next, x = E.tiles[i]; E.tiles[i] = E.tiles[i + 1]; E.tiles[i + 1] = x;
+    }
     const t = E.tiles[E.next];
     if (!tocable(E, t)) return null;
     E.started = true;
@@ -670,7 +783,7 @@
   function rehace(modo, semilla, u, acciones, n, v) {
     v = v == null ? PRUEBA_V : v;
     if (!PRUEBA_VERSIONES.includes(v)) return { error: 'La prueba es de otra versión de PRO TILES.' };
-    if (!MODOS.includes(modo)) return { error: 'PRO TILES no tiene ese modo.' };
+    if (modo !== 'mezcla' && !CANCIONES[v].some(S => S.id === modo)) return { error: 'PRO TILES no tiene ese modo.' };
     if (!acciones || !acciones.length || acciones[0].r || acciones[0].t !== 0) return { error: 'La partida no arranca tocando la primera ficha.' };
     if (!Number.isSafeInteger(n) || n < 0 || n > 3e6) return { error: 'El tick final no es válido.' };
     const E = nueva(modo, semilla, u, v), desfases = [];
@@ -680,12 +793,12 @@
         if (E.over) return { error: 'La partida rehecha se corta antes: una ficha se escapó en el tick ' + E.t + '.' };
       }
       if (a.r) { suelta(E); continue; }
-      const t = E.tiles[E.next];
+      const t = apunta(E, a.l);
       if (a.l !== t.lane) return { error: 'La nota ' + (E.hits + 1) + ' se tocó en otro carril que su ficha (¿una prueba de otra partida?).' };
       if (t.hold && (a.dc == null || a.dc < HOLD_MIN * 100 || a.dc > t.len * 100)) return { error: 'Una ficha larga trae una distancia imposible.' };
       if (!t.hold && a.dc != null) return { error: 'Una ficha corta se tocó como larga.' };
       const pos = E.pos;
-      if (!golpe(E, a.dc)) return { error: 'La nota ' + (E.hits + 1) + ' se tocó cuando su ficha no estaba en pantalla.' };
+      if (!golpe(E, a.dc, a.l)) return { error: 'La nota ' + (E.hits + 1) + ' se tocó cuando su ficha no estaba en pantalla.' };
       desfases.push(t.s - pos);
     }
     if (n < E.t) return { error: 'La prueba termina antes de su última nota.' };
@@ -698,9 +811,9 @@
   const STAR_AT = [100, 250, 450, 700, 1000, 1400, 2000];
   function level(score) { let n = 0; for (const t of STAR_AT) if (score >= t) n++; return n; }
 
-  const api = { SONGS, SONGS_V1, SONGS_V2, STYLES, DIFF, SCALE, HOLD, TICK_MS, DT, FILAS, ARRIBA, ESCAPE, HOLD_MIN, MODOS, STAR_AT,
+  const api = { SONGS, NUEVAS, TODAS, SONGS_V1, SONGS_V2, STYLES, DIFF, SCALE, HOLD, TICK_MS, DT, FILAS, ARRIBA, ESCAPE, HOLD_MIN, MODOS, STAR_AT,
     PRUEBA_V, PRUEBA_VERSIONES, escapeDe,
-    mulberry32, hashStr, mezcla, hashTexto, expNeg, speedFactor, clamp, nueva, asegura, actual, bordeAbajo, tocable,
+    mulberry32, hashStr, mezcla, hashTexto, expNeg, speedFactor, clamp, nueva, asegura, actual, bordeAbajo, tocable, apunta,
     paso, golpe, suelta, falla, codifica, decodifica, rehace, level };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ProTilesMotor = api;
