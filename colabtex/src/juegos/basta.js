@@ -37,7 +37,7 @@ import {
 } from "./motor.js";
 import * as fb from "../fb-juegos.js";
 import { crearBarraVoz } from "./voz-barra.js";
-import { suena } from "./sonido.js";
+import { callaBa, cargaSonBa, guionIntro, guionPlanilla, guionPodio, guionRevisar, sonBa, sonTecla, tocaGuion } from "./basta-sonido.js";
 import { circulo, garabatos, hojaVieja, vuelaDesde, despega, grito, confeti, estrellas, cuenta, animaPlanilla, creaRodillo } from "./basta-animo.js";
 
 const esc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c =>
@@ -74,6 +74,7 @@ export function crearBasta(ctx) {
         <div class="jg-ba-capa" id="baCapa" aria-hidden="true"></div>
       </div>`;
     voz.montar(host.querySelector("#baVoz"));
+    cargaSonBa();
     host.addEventListener("click", alClic);
     host.addEventListener("input", alEscribir);
     host.addEventListener("keydown", alTecla);
@@ -83,7 +84,7 @@ export function crearBasta(ctx) {
   }
 
   function destruir() {
-    muerto = true;
+    muerto = true; callaBa();
     clearInterval(tic); clearTimeout(tAuto); clearTimeout(tEnvio); tFinal.forEach(clearTimeout);
     if (rodillo) rodillo.para();
     voz.destruir();
@@ -282,8 +283,8 @@ export function crearBasta(ctx) {
 
   async function agregaTema(t) {
     t = limpiaTemaBasta(t);
-    if (!t || !soy() || enLista(t)) { if (t && enLista(t)) suena("pierde", 1); return false; }
-    suena("clic");
+    if (!t || !soy() || enLista(t)) { if (t && enLista(t)) sonBa("yaEsta"); return false; }
+    sonBa("toque");
     try {
       if (est.aj.temas === "cada") return await jugar({ t: "propone", uid, x: t, at: ahora() });
       if (!soyJefe()) return false;
@@ -411,7 +412,7 @@ export function crearBasta(ctx) {
     const el = host && host.querySelector("#baRodillo");
     if (!el) return;
     const desde = est.inicio - BA_RULETA_MS, fija = est.inicio - 1300;
-    rodillo = creaRodillo(el, { tira, avance: () => (ahora() - desde) / (fija - desde), alPasar: k => suena("baTic", k), alCaer: k => { if (k < 1.3) suena("baSello"); } });
+    rodillo = creaRodillo(el, { tira, avance: () => (ahora() - desde) / (fija - desde), alPasar: k => sonBa("rueda", { v: k, vol: 0.7 + 0.6 * k, vel: 1.08 - 0.16 * k }), alCaer: k => { if (k < 1.3) sonBa("sello"); } });
   }
 
   /* --- escribir --- */
@@ -462,7 +463,7 @@ export function crearBasta(ctx) {
     if (b) { b.disabled = cerrada || !llenas || !!est.basta || enviando; b.title = llenas ? "Corta la ronda para todos" : "Llena todos los temas con la letra para poder gritarlo"; }
     if (t) { t.disabled = cerrada || listo(uid); t.textContent = listo(uid) ? "🏁 Esperando a los demás" : "🏁 Terminé"; }
     const clave = llenas ? est.r + "ll" : "";
-    if (clave && completo !== clave && b && !cerrada && !est.basta) suena("hito", 2);
+    if (clave && completo !== clave && b && !cerrada && !est.basta) sonBa("completo", { v: 2 });
     completo = clave;
     const cambios = JSON.stringify(borrador.x.map(s => s.trim())) !== enviado;
     const txt = fallo || (enviando ? "Guardando…" : cerrada ? "✋ ¡Lápices abajo!" : !borrador.x.some(s => s.trim()) ? "" : cambios ? "✎ Sin guardar" : "✓ Guardado");
@@ -587,17 +588,17 @@ export function crearBasta(ctx) {
     const boton = listo(uid) ? "✓ Listo, esperando…" : ultimo ? "✓ Terminar revisión" : "✓ Siguiente tema";
     /* La ficha entra deslizándose solo al cambiar de tema: los votos y los
        «listo» repintan la escena y no deben hacerla saltar otra vez. */
-    const clave = est.r + "|" + c, entra = clave !== temaEntrado;
-    if (entra && temaEntrado && c) suena("baLapiz");
+    const clave = est.r + "|" + c, entra = clave !== temaEntrado, paso = Math.min(130, Math.round(1000 / n));
     temaEntrado = clave;
     return {
+      sonido: entra ? () => tocaGuion(guionRevisar(vivos.filter(u => tabla[u]).map(u => ({ escribe: !!(est.resp[u] || [])[c], puntos: tabla[u][c].p > 0 })), paso, !c)) : null,
       firma: JSON.stringify(["revisar", est.r, c, est.resp, est.obj, est.ok, est.mejores, est.listosYa, est.fuera, est.jefe]),
       html: `<div class="jg-ba-dos">${papel(`<div class="jg-ba-revisar">
         <div class="jg-ba-tit">Revisemos la ronda ${est.r} <span class="jg-ba-letra chica">${esc(est.letra)}</span>${est.basta ? `<small>📣 ${est.basta.uid === uid ? "Tú gritaste" : `<span translate="no">${esc(nombreDe(est.basta.uid))}</span> gritó`} ¡Basta!</small>` : ""}</div>
         <div class="jg-ba-sub">${esc(juez)}</div>
         <ol class="jg-ba-pasos" aria-label="Temas">${pasos}</ol>
         <div class="jg-ba-sumas solo-movil">${sumas}</div>
-        <div class="jg-ba-uno${entra ? " entra" : ""}" data-tema="${c}" style="--paso:${Math.min(130, Math.round(1000 / n))}ms">
+        <div class="jg-ba-uno${entra ? " entra" : ""}" data-tema="${c}" style="--paso:${paso}ms">
           <div class="jg-ba-cual">Tema ${c + 1} de ${nt}</div>
           ${tarjeta(est.temas[c], c, est.resp, tabla, vivos, { objetar: true, obj: est.obj, ok: est.ok, mejor: true })}
         </div>
@@ -712,8 +713,8 @@ export function crearBasta(ctx) {
     if (v === "espera") pieza = { firma: "espera", html: papel(`<div class="jg-ba-portada"><div class="flota" aria-hidden="true">${"ABCDEFGM".split("").map((l, i) => `<i style="--i:${i};--y:${12 + i * 37 % 70}%">${l}</i>`).join("")}</div><div class="timbre"><span>¡BASTA!</span></div><p>Cuando entren todos se eligen los temas y empieza la primera ronda.</p></div>`, "centro suave") };
     else if (v === "arranque") pieza = { firma: "arranque", html: papel(`<div class="jg-ba-aviso grande"><span class="jg-ba-reparte" aria-hidden="true"><i></i><i></i><i></i></span>Repartiendo hojas…</div>`, "centro suave") };
     else if (v === "temas") pieza = { firma: "temas", html: escenaTemas() };
-    else if (v === "intro") pieza = { firma: "intro|" + est.temas.join(","), html: papel(escenaIntro(), "centro suave"), sonido: () => est.temas.forEach((t, i) => setTimeout(() => { if (!muerto) suena("baPega"); }, 250 + i * 110)) };
-    else if (v === "resumen") pieza = { firma: "resumen|" + est.r, html: papel(escenaResumen(), "centro suave"), sonido: () => suena("cosecha") };
+    else if (v === "intro") pieza = { firma: "intro|" + est.temas.join(","), html: papel(escenaIntro(), "centro suave"), sonido: () => tocaGuion(guionIntro(est.temas.length)) };
+    else if (v === "resumen") pieza = { firma: "resumen|" + est.r, html: papel(escenaResumen(), "centro suave"), sonido: suenaPlanilla };
     else if (v === "ruleta") pieza = { firma: "ruleta|" + est.r, html: papel(escenaRuleta(), "centro limpio") };
     else if (v === "escribir" && soy()) { preparaBorrador(); pieza = { firma: "escribir|" + est.r, html: escenaEscribir() }; }
     else if (v === "escribir") pieza = { firma: "mira|" + est.r, html: papel(`<div class="jg-ba-aviso grande">${letraGrande(est.letra)}✍️ Están escribiendo…<br><small>Verás las respuestas cuando se revisen.</small></div>`, "centro limpio") };
@@ -729,8 +730,8 @@ export function crearBasta(ctx) {
     const cambio = set("baEscena", pieza.firma, pieza.html);
     if (cambio) for (const k of ["baGuia", "baLista", "baJefe", "baVan", "baEmpieza", "baPopulares", "baAvisoBasta"]) delete firmas[k];
     if (cambio && cambioVista && v === "temas") temasVistos = null;
-    if (cambio && vuelta) { vuelta(); suena("baHoja"); }
-    if (cambio && rectLetra) vuelaDesde(host.querySelector("#baEscena .jg-ba-letra.grande"), rectLetra, 600);
+    if (cambio && vuelta) { vuelta(); callaBa(); sonBa("hoja"); }
+    if (cambio && rectLetra) { vuelaDesde(host.querySelector("#baEscena .jg-ba-letra.grande"), rectLetra, 600); tocaGuion([[430, "nota", { pan: 0.3 }]]); }
     if (cambio && v === "ruleta") echaARodar();
     if (cambio && v === "resumen") animaPlanilla(host.querySelector("#baEscena .jg-ba-planilla"));
     if (cambio && (v === "charla" || v === "fin")) entraGaleria(antes !== null && !mismaHoja);
@@ -760,10 +761,17 @@ export function crearBasta(ctx) {
     if (!vivo) { host.querySelectorAll("#baEscena .entra").forEach(e => e.classList.remove("entra")); return; }
     host.querySelectorAll("#baEscena .jg-ba-escalon .total").forEach(e => cuenta(e, 0, parseInt(e.textContent, 10) || 0, 900, e.closest(".p1") ? 1300 : e.closest(".p2") ? 700 : 200));
     const d = est.decidido || { ganador: est.ganador };
-    setTimeout(() => { if (muerto || !est) return; suena("cobra", 4); if (d.ganador) confeti(capa(), est.jugadores.map(j => j.color || "#d6332a").concat("#fff3a3", "#b9d3ef")); }, 1700);
+    tocaGuion(guionPodio(host.querySelectorAll("#baEscena .jg-ba-escalon").length, host.querySelectorAll("#baEscena .jg-ba-premios li").length, !!d.ganador));
+    setTimeout(() => { if (muerto || !est) return; if (d.ganador) confeti(capa(), est.jugadores.map(j => j.color || "#d6332a").concat("#fff3a3", "#b9d3ef")); }, 1700);
   }
 
-  let ticSonado = "";
+  /* La planilla suena con las filas que de verdad se mueven. */
+  function suenaPlanilla() {
+    const filas = [...host.querySelectorAll("#baEscena .jg-ba-planilla tbody tr")], de = filas.map(f => Number(f.dataset.de));
+    tocaGuion(guionPlanilla(filas.length, de.some((x, i) => i && x > de[i - 1])));
+  }
+
+  let ticSonado = "", finSonado = 0;
   function reloj() {
     const el = host && host.querySelector("#baReloj");
     if (!el || !est) return;
@@ -783,7 +791,8 @@ export function crearBasta(ctx) {
     if (gira) gira.style.setProperty("--q", total ? Math.max(0, Math.min(1, (est.plazo - t) / total)).toFixed(3) : "1");
     host.querySelector(".jg-basta").classList.toggle("apura", urge && v === "escribir");
     const seg = Math.ceil((est.plazo - t) / 1000);
-    if (urge && v === "escribir" && seg <= 5 && ticSonado !== est.r + "." + seg) { ticSonado = est.r + "." + seg; suena("baTic", 1 - seg / 6); }
+    if (urge && v === "escribir" && seg <= 5 && ticSonado !== est.r + "." + seg) { ticSonado = est.r + "." + seg; sonBa("reloj", { i: seg % 2, v: 1 - seg / 6, vol: 1.3 - seg * 0.12 }); }
+    if (v === "escribir" && est.aj.tiempo && !est.basta && est.plazo && t >= est.plazo && t < est.plazo + 1200 && finSonado !== est.r) { finSonado = est.r; sonBa("tiempo"); }
     const solo = v === "temas" && host.querySelector("#baSolo");
     if (solo) { const s4 = (soyJefe() ? "Si no, empieza sola en " : "Empieza sola en ") + mmss(est.plazo - t); if (solo.textContent !== s4) solo.textContent = s4; }
     const sg = host.querySelector("#baSigue");
@@ -891,7 +900,9 @@ export function crearBasta(ctx) {
     const inp = ev.target.closest && ev.target.closest(".jg-ba-campos input");
     if (!inp || !est || vistaVista !== "escribir" || borrador.r !== est.r) return;
     const c = Number(inp.getAttribute("data-c"));
+    const largo = (borrador.x[c] || "").length;
     borrador.x[c] = inp.value.slice(0, BA_LARGO);
+    if (borrador.x[c].length !== largo) sonTecla(borrador.x[c].length < largo);
     marcaCampos();
     estadoEscribir();
     clearTimeout(tEnvio);
@@ -923,18 +934,18 @@ export function crearBasta(ctx) {
         return;
       }
       const pes = ev.target.closest("[data-pestana]");
-      if (pes) { pestana = pes.getAttribute("data-pestana"); suena("clic"); pintaTemas(); return; }
+      if (pes) { pestana = pes.getAttribute("data-pestana"); sonBa("toque"); pintaTemas(); return; }
       const s = ev.target.closest("[data-sug]");
       if (s && !s.disabled) { desdeSug = s.getBoundingClientRect(); agregaTema(s.getAttribute("data-sug")); return; }
       const q = ev.target.closest("[data-quita]");
       if (q) { quitaTema(q.getAttribute("data-quita")); return; }
-      if (ev.target.closest("[data-ideas]")) { vueltaIdeas++; suena("baHoja"); pintaTemas(); return; }
-      if (ev.target.closest("[data-azar]")) { ponLista(BA_BANCO.slice().sort(() => Math.random() - 0.5).slice(0, est.aj.cuantos)); suena("reparte"); return; }
-      if (ev.target.closest("[data-clasicos]")) { ponLista(BA_CLASICOS.slice(0, est.aj.cuantos)); return; }
+      if (ev.target.closest("[data-ideas]")) { vueltaIdeas++; sonBa("ideas"); pintaTemas(); return; }
+      if (ev.target.closest("[data-azar]")) { ponLista(BA_BANCO.slice().sort(() => Math.random() - 0.5).slice(0, est.aj.cuantos)); sonBa("baraja"); return; }
+      if (ev.target.closest("[data-clasicos]")) { ponLista(BA_CLASICOS.slice(0, est.aj.cuantos)); sonBa("baraja"); return; }
       if (ev.target.closest("[data-vaciar]")) { ponLista([]); return; }
       if (ev.target.closest("[data-empieza]") && soyJefe()) {
         ev.target.closest("[data-empieza]").disabled = true;
-        suena("entra");
+        sonBa("toque");
         jugar({ t: "empieza", uid, at: ahora() }).catch(e => console.warn("[basta] empezar", e));
       }
       return;
@@ -943,9 +954,9 @@ export function crearBasta(ctx) {
       if (ev.target.closest("#baBasta")) {
         if (est.basta || !completasBasta(borrador.x.map(s => s.trim()), est.letra)) return;
         clearTimeout(tEnvio);
+        sonBa("mano");
         const r = est.r;
         if (await manda("forzar") && est.etapa === "escribir" && est.r === r) {
-          suena("explota");
           jugar({ t: "basta", uid, r, at: ahora() }).catch(e => console.warn("[basta] basta", e));
         }
         return;
@@ -963,7 +974,7 @@ export function crearBasta(ctx) {
       if (m) {
         const u = m.getAttribute("data-mejor"), c = Number(m.getAttribute("data-c"));
         const mi = (est.mejores || {})[uid], quita = mi && mi.u === u && mi.c === c;
-        suena(quita ? "clic" : "capta", 3);
+        sonBa(quita ? "borra" : "estrella", { v: 3 });
         if (!quita) estrellas(capa(), m);
         jugar({ t: "mejor", uid, r: est.r, u, c, ...(quita ? { no: true } : {}), at: ahora() }).catch(e => console.warn("[basta] mejor", e));
         return;
@@ -975,7 +986,7 @@ export function crearBasta(ctx) {
         const quitado = ((((est.obj || {})[u] || {})[c]) || []).includes(uid);
         const quiero = o.getAttribute("data-voto") === "no" ? !quitado : false;
         if (quiero === quitado) return;
-        suena(quiero ? "golpe" : "ficha");
+        sonBa(quiero ? "tacha" : "visto");
         jugar(quiero ? { t: "objeta", uid, r: est.r, u, c, at: ahora() } : { t: "objeta", uid, r: est.r, u, c, no: true, at: ahora() }).catch(e => console.warn("[basta] voto", e));
         return;
       }
@@ -983,7 +994,7 @@ export function crearBasta(ctx) {
         const u = o.getAttribute("data-u"), c = Number(o.getAttribute("data-c"));
         const t = o.getAttribute("data-voto") === "no" ? "objeta" : "aprueba";
         const mia = ((((est[t === "objeta" ? "obj" : "ok"] || {})[u] || {})[c]) || []).includes(uid);
-        suena(mia ? "clic" : t === "objeta" ? "golpe" : "ficha");
+        sonBa(mia ? "borra" : t === "objeta" ? "tacha" : "visto");
         jugar(mia ? { t, uid, r: est.r, u, c, no: true, at: ahora() } : { t, uid, r: est.r, u, c, at: ahora() }).catch(e => console.warn("[basta] voto", e));
         return;
       }
@@ -993,22 +1004,28 @@ export function crearBasta(ctx) {
     if (vistaVista === "charla" && ev.target.closest("#baFinCharla") && !listo(uid)) jugar({ t: "listo", uid, e: "charla", at: ahora() }).catch(() => {});
   }
 
+  /* Las ✗ que pusieron los demás: la mía ya sonó al tocarla. */
+  const ajenas = obj => Object.values(obj || {}).reduce((s, deUno) => s + Object.values(deUno || {}).reduce((k, l) => k + (l || []).filter(u => u !== uid).length, 0), 0);
+
   function actualizar(partida, estado) {
     p = partida; est = estado;
     if (antes && est.etapa === "escribir") {
       if (est.basta && !antes.basta) {
         const u = est.basta.uid;
         grito(capa(), { avatar: ctx.avatar ? ctx.avatar(jugadorDe(u) || { uid: u }, 44) : "", quien: `<b translate="no">${esc(u === uid ? "¡Tú!" : nombreDe(u))}</b>`, color: colorDe(u), corto: est.aj.cierre !== "basta0" });
-        if (u !== uid) { suena("explota"); manda(); }
+        sonBa("basta");
+        if (u !== uid) manda();
       }
       const nuevos = (est.llenos || []).filter(u => !(antes.llenos || []).includes(u) && u !== uid).length;
-      if (nuevos) suena("ficha");
+      if (nuevos && !est.basta) sonBa("listo");
     }
     if (antes && est.etapa === "revisar" && antes.etapa === "revisar") {
-      if (est.tema !== antes.tema || est.r !== antes.r) suena("ficha");
-      else if (JSON.stringify(est.obj) !== JSON.stringify(antes.obj)) suena("madera");
+      if (est.tema === antes.tema && est.r === antes.r && ajenas(est.obj) > ajenas(antes.obj)) sonBa("reclamo");
     }
-    if (antes && est.etapa === "temas" && (est.temas || []).length > (antes.temas || []).length) suena("baPega");
+    if (antes && est.etapa === "temas" && antes.etapa === "temas") {
+      const n = (est.temas || []).length, m = (antes.temas || []).length;
+      if (n === m + 1) sonBa("nota"); else if (n < m) sonBa("despega"); else if (n > m && !soyJefe()) sonBa("baraja");
+    }
     pinta();
     antes = est;
     programa();
