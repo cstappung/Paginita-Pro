@@ -1177,7 +1177,11 @@
   function buildingPanel(b) {
     const def = b.def, own = b.owner === 'p';
     const head = el('div', null, el('h3', null, def.name + (def.noUp ? '' : ' · Nv ' + b.lvl)), el('p', { class: 'small' }, own ? def.desc : 'Pertenece a ' + D.BOTS.find(x => x.id === b.owner).realm + '.'));
-    panel.append(el('div', { class: 'p-head' }, el('img', { class: 'portrait', src: Sp.buildingIcon(b.type, b.owner, b.lvl, b.asp, b.esp) }), head));
+    panel.append(el('div', { class: 'p-head' }, el('img', { class: 'portrait', src: b.arb && b.done ? PK.Arbol.sprite(b).c.toDataURL() : Sp.buildingIcon(b.type, b.owner, b.lvl, b.asp, b.esp) }), head));
+    if (!own && b.arb && b.done) { // pk-101: el Árbol del Reino de un vecino, con el nombre que le puso
+      const e = PK.Arbol.ETAPAS[PK.Arbol.etapaDe(b.arb.d)];
+      head.append(el('p', null, b.arb.nombre ? el('b', { translate: 'no' }, '«' + b.arb.nombre + '» ') : '', e.name + ' · ' + b.arb.d + (b.arb.d === 1 ? ' riego' : ' riegos')));
+    }
     if (!own && G().ajenoEnTuTierra && G().ajenoEnTuTierra(b)) { // pk-55: echar de tu tierra lo de otro reino
       head.append(el('p', { class: 'small warn-t' }, 'Está dentro de tu tierra.'),
         el('div', { class: 'row' }, UI.btn(b.remote ? 'Sacar de mi tierra' : 'Mudar fuera de mi tierra', () => {

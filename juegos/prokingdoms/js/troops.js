@@ -116,10 +116,10 @@
   };
 
   const faceOf = (dx, dy) => ({ flip: dx - dy < 0, back: dx + dy < 0 });
-  function soldierItem(type, x, y, mode, frame, flip, back, tool, id, extra) {
+  function soldierItem(type, x, y, mode, frame, flip, back, tool, id, extra, col) {
     const [px, py] = PK.Render.iso(x, y);
-    const spr = Sp.esMaquina(type) ? Sp.maquina(type, D.PLAYER_COLOR, flip ? (back ? 4 : 2) : (back ? 6 : 0), frame % 4, mode === 'walk', mode === 'work') : Sp.troop(type, Sp.colorDeTropa ? Sp.colorDeTropa(type) : D.PLAYER_COLOR, mode, frame, flip, back, tool, id);
-    return Object.assign({ d: x + y, k: 'troop', o: extra || {}, spr, x: px - spr.ax, y: py - spr.ay, px, py }, {});
+    const spr = Sp.esMaquina(type) ? Sp.maquina(type, col || D.PLAYER_COLOR, flip ? (back ? 4 : 2) : (back ? 6 : 0), frame % 4, mode === 'walk', mode === 'work') : Sp.troop(type, col || (Sp.colorDeTropa ? Sp.colorDeTropa(type) : D.PLAYER_COLOR), mode, frame, flip, back, tool, id);
+    return Object.assign({ d: x + y, k: 'troop', o: extra || {}, spr, x: px - spr.ax, y: py - spr.ay, px, py, fx: x, fy: y }, {});
   }
   function banner(it, flip) {
     it.after = ctx => {
@@ -163,24 +163,47 @@
     slotCache.set(b.id, { at: performance.now(), list: pos });
     return pos;
   }
-  function garrison(items) {
-    const g = G(), st = S(), army = st && st.war && st.war.army;
-    if (!army) return;
-    if (PK.Incursiones && PK.Incursiones.defensores.length) return; // salieron a pelear contra los bandidos
-    const bars = g.buildings.filter(b => b.owner === 'p' && b.done && b.type === 'barracks');
-    if (!bars.length) return;
-    const types = pickTypes(army, 12 * bars.length), now = performance.now() / 1000, xp = (st.exp && st.exp.xp) || {}, visto = {};
+  // Los que se ven en casa: [tipo, rango] de cada figura. Es también lo que ven los vecinos (js/vecinos.js, pk-101): las
+  // figuras que se dibujan, no cuántos soldados hay.
+  T.fotoGuardia = function () {
+    const st = S(), army = st && st.war && st.war.army;
+    if (!army) return [];
+    const n = G().buildings.filter(b => b.owner === 'p' && b.done && b.type === 'barracks').length, xp = (st.exp && st.exp.xp) || {};
+    return n ? pickTypes(army, 12 * n).map(t => [t, D.rankOf(xp[t] || 0)]) : [];
+  };
+  function formar(items, bars, figuras, colorDe) {
+    const now = performance.now() / 1000, visto = {};
     let i = 0;
     for (const b of bars) {
       const slots = slotsOf(b);
-      for (let j = 0; j < slots.length && i < types.length; j++, i++) {
-        const type = types[i], [x, y] = slots[j], ph = (now + i * 0.9) % 7, melee = !!FIGHT_TOOL[type] && type !== 'catapult';
+      for (let j = 0; j < slots.length && i < figuras.length; j++, i++) {
+        const [type, rg] = figuras[i], [x, y] = slots[j], ph = (now + i * 0.9) % 7, melee = !!FIGHT_TOOL[type] && type !== 'catapult';
         const drill = melee && ph < 3; // de a pares: uno mira a la derecha y el otro a la izquierda
         const flip = j % 2 === 1, frame = drill ? Math.floor((now * 1.3 + j * 0.37) * 4) % 4 : 0;
-        const it = soldierItem(type, x, y, drill ? 'work' : 'idle', frame, flip, false, drill ? FIGHT_TOOL[type] : null, i, { home: true }), rg = D.rankOf(xp[type] || 0);
+        const it = soldierItem(type, x, y, drill ? 'work' : 'idle', frame, flip, false, drill ? FIGHT_TOOL[type] : null, i, colorDe ? { ajena: true } : { home: true }, colorDe ? colorDe(type) : null);
+        if (colorDe) it.k = 'tropaAj'; // de otro reino: no se elige
         if (!visto[type] && rg > 0) { visto[type] = 1; estandarte(it, rg, flip); }
         items.push(it);
       }
+    }
+  }
+  function garrison(items) {
+    if (PK.Incursiones && PK.Incursiones.defensores.length) return; // salieron a pelear contra los bandidos
+    const figuras = T.fotoGuardia();
+    if (figuras.length) formar(items, G().buildings.filter(b => b.owner === 'p' && b.done && b.type === 'barracks'), figuras);
+  }
+  // pk-101: la guarnición de cada vecino, frente a sus Cuarteles (solo si alguno está a la vista)
+  function guardias(items, vis) {
+    const Vz = PK.Vecinos;
+    if (!Vz) return;
+    for (const owner in Vz.de) {
+      const figuras = Vz.guardia(owner);
+      if (!figuras.length) continue;
+      const bars = G().buildings.filter(b => b.owner === owner && b.done && b.type === 'barracks');
+      if (!bars.some(b => { const [x, y] = PK.Render.iso(b.cx, b.cy); return W.fog[W.idx(Math.floor(b.cx), Math.floor(b.cy))] && vis(x - 90, y - 70, 180, 140); })) continue;
+      const de = [];
+      formar(de, bars, figuras, t => Vz.colorTropa(owner, t));
+      for (const it of de) if (W.fog[W.idx(Math.floor(it.fx), Math.floor(it.fy))]) items.push(it);
     }
   }
 
@@ -262,6 +285,7 @@
     if (!S() || D.temaActivo === 'mar') return; // en el mar la flota la dibuja armada.js (barcos, no soldados)
     const items = [];
     garrison(items);
+    guardias(items, vis);
     marches(items);
     fights(items, dt);
     for (const it of items) if (vis(it.x, it.y, it.spr.k ? it.spr.w : it.spr.c.width, it.spr.k ? it.spr.h : it.spr.c.height)) list.push(it);
