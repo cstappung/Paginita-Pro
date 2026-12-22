@@ -74,9 +74,18 @@ account». See also `juegos/hero/CLAUDE.md`,
 - The choreography (63 bars, 140 BPM) follows the real chart:
   `pulso({beats})` → scene time (`vivoMt`, bars 5–59 loop); going back resets
   the riff pointers (`battle.rewound`).
-- The song waits for the stage: `rock.enVivo()` compiles every shader with
-  hidden objects made visible (cap 20 s). **A new effect must be added to
-  `enVivo`'s warm-up list or it hitches the first time.**
+- The song waits for the stage (`estrena()`, cap 20 s). **A new effect must be
+  added to its `ocultos` list or it hitches the first time**: hidden things are
+  compiled *and drawn* once. Compile only through `compila()`, with the
+  composer's target set: three keys a program by its output, so compiling for
+  the screen made every shader twice (175 programs instead of 97, the used ones
+  one by one). While `ESTRENO.n` the loop draws nothing.
+- The stage is prepared while the player picks the song (`adelantaFondo` →
+  `rock.prepara`, called by `adelantaRock` in `main.js`; worker only) and, if
+  not, in parallel with the download (`session.load`). `preparado` carries `n`:
+  an old round must not start the new song.
+- The singer (`elCantante()`) and the rival (`PR()`) are built only when they
+  come on stage: never touch them in a solo song (`singer` may be null).
 - Star Power from the real meter: `rock.carga(q)`, `rock.poder(q, on)`.
 - Rests (`ritmo.js` `descansos`): `pulso({toca})` takes the strumming hand
   off. A chart solo forces the 'solo' section.
@@ -88,14 +97,18 @@ account». See also `juegos/hero/CLAUDE.md`,
   built light (`LIVIANO`: no outlines, no shadows).
 - Quality (`NIVELES`, `CAL`, `regula`): the governor reads the game's frame
   interval (`dtJuego`) and drops levels; at the last one it may ask PRO HERO
-  to turn the background off (`alDemasiado`).
+  to turn the background off (`alDemasiado`). A level that failed is retried
+  later each time and never after three (`CAL.fallas`): going up and down every
+  14 s was a hitch each time.
 - `FUEGO`: the stage heats up with `fuegoDe(engine)` (levels at 0.3 / 0.55 /
   0.78 / 0.94: phones, lasers, strobe/pyro, fireworks).
 - Lights follow the song (`MUS`, `analizaMusica`); each pulse sends the song
   second as `seg`, **never `t`** (worker messages use `t` for their type).
 - Framing: single player puts the rocker in the left third (`SOLO_CORRE`).
   Titles go where the highway is not (`zonaTitulo`: right side solo, the gap
-  between highways in a battle of two), split and shrunk by `cabe`.
+  between highways in a battle of two), split and shrunk by `cabe`. Each text is
+  drawn once into its own texture (`letrero`) and moved as a quad (`comic`):
+  redrawing and uploading a full canvas every frame was the hitch of the texts.
 
 ## Thumbnails (`MINI`, `miniHaz`, `FOTOGRAFO`)
 
@@ -218,8 +231,8 @@ account». See also `juegos/hero/CLAUDE.md`,
   instanced silhouette mesh. Moving a camera there means checking the gaps.
 - The band: singer Max (battle), drummer Nova, bassist Bruno (`traeBajista`,
   only solo and level ≤ 1, so weak computers do not pay for him).
-- A canvas texture that changes size must be `dispose()`d (`ovTex` in
-  `layout`), or the new drawing lands on a piece of the old one.
+- A canvas texture that changes size must be `dispose()`d, or the new drawing
+  lands on a piece of the old one.
 - `grade` ends with a small FXAA (`uPx`), off at level 3.
 
 ## Animation (`animGuitar`, `applyPose`)

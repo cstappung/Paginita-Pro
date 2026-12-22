@@ -19,7 +19,7 @@ import { RankingScreen } from './ui/ranking.js';
 import { sitio } from './sitio/puente.js';
 import { claveCancion } from './sitio/clave.js';
 import { celular, iniciaCelular } from './sitio/celular.js';
-import { rockSitio, alCambiarRock } from './sitio/rock.js';
+import { rockSitio, alCambiarRock, adelantaFondo } from './sitio/rock.js';
 import { RockeroScreen } from './ui/rockero.js';
 
 class MainMenu extends Screen {
@@ -87,6 +87,7 @@ class App {
     this.input = new InputManager();
     this.preview = new PreviewPlayer();
     this.menuBg = new MenuBackground(document.getElementById('menubg'));
+    alCambiarRock(() => this.adelantaRock());
     this.net = null;
     this.session = null;
     this.lastDevice = 'keyboard';
@@ -152,6 +153,18 @@ class App {
     this.root.classList.remove('hidden');
     this.menuBg.start();
     screen.mount(this.root);
+    this.adelantaRock();
+  }
+
+  // El escenario se arma mientras eliges la canción (en un worker: el menú no se entera), así al darle a jugar ya
+  // está casi listo. Un momento después de entrar, para no pelear con la lista y las portadas.
+  adelantaRock() {
+    clearTimeout(this.rockTimer);
+    const elige = () => this.screen instanceof SongSelectScreen || this.screen instanceof PartSelectScreen || this.screen instanceof LobbyScreen;
+    if (celular || !settings.fondoRock || !rockSitio.admin || !elige()) return;
+    this.rockTimer = setTimeout(() => {
+      if (elige()) adelantaFondo({ yo: { look: rockSitio.look, nombre: settings.playerName }, alto: settings.altoRendimiento });
+    }, 700);
   }
 
   onInput(ev) {
