@@ -474,7 +474,8 @@ def viste(T):
     from malla import Panel
     aa = next((c for c in C if c['p'] == 'portico'), None); zz = aa['b'][5]+.05 if aa else cz; ty = min((c['b'][4] for c in C if c['p'] == 'portico'), default=y+9.6)
     for yy in (ty-1.3, ty-.2): M.caja(cx, yy, zz-.3, me['x1']-me['x0']+.6, .16, .16, 'acero')
-    r = 2.1; P = Panel((cx-r, ty-1.6-2*r, zz), (1, 0, 0), (0, 1, 0), 2*r, 2*r, 0); M.letra(P, 0, 0, 2*r, 2*r, LET['aro'], 0, (1.5, 1.5, 1.5), 3); M.caja(cx, ty-1.65, zz-.1, .1, .5, .1, 'acero'); M.luz((cx, ty-1.6-r, zz+.2), 2*r, 2*r, (0, 0, 1), 60, COL['B']); halos.append([cx, ty-1.6-r, zz+.2, *COL['B'], 1.6])
+    r = 2.1; ca = max(ty-1.6-r, y+2.7+r)   # la flecha pasa por sobre la cabeza: atravesarla deja la pantalla en blanco
+    P = Panel((cx-r, ca-r, zz), (1, 0, 0), (0, 1, 0), 2*r, 2*r, 0); M.letra(P, 0, 0, 2*r, 2*r, LET['aro'], 0, (1.5, 1.5, 1.5), 3); M.caja(cx, ty-1.65, zz-.1, .1, .5, .1, 'acero'); M.luz((cx, ca, zz+.2), 2*r, 2*r, (0, 0, 1), 60, COL['B']); halos.append([cx, ca, zz+.2, *COL['B'], 1.6])
     # ---- 5. la ciudad alrededor: volúmenes detrás de los muros y torres
     for c in C:
         if c['p'] not in ('fachada', 'pantalla') or max(c['t'][0], c['t'][2]) < 6: continue

@@ -50,6 +50,7 @@ def via(M, H, vias):
     """tramo de z 0 a −LARGO: viaducto, rieles, postes con luz y los edificios que pasan"""
     R = H.R; L = LARGO; x0, x1 = vias[0]-4.9, vias[-1]+4.9; xm = (x0+x1)/2; Y = -5.3
     M.panel((x0, Y, 0), (1, 0, 0), (0, 0, -1), x1-x0, L, 'hormigon', tinte=(.7, .7, .74))
+    for x in (x0-9, x1): M.panel((x, -16.4, 0), (1, 0, 0), (0, 0, -1), 9, L, 'techo', tinte=(.6, .6, .64), dens=.3)   # la calle, abajo: sin ella se ve cielo entre la vía y los edificios
     for s, x in ((-1, x0), (1, x1)):
         M.caja(x, Y-1.6, -L/2, .35, 2.5, L, 'hormigon', 'xXY'); M.caja(x-s*.19, Y+.62, -L/2, .03, .1, L, 'acero', 'xXY')
         for i in range(8): M.calco(H.pan((x-s*.18, Y-.0, -i*10. if s > 0 else -(i+1)*10.), s), 1.+R.random()*5, .0, 1.2, .85, H.CAL[R.choice(('hollin', 'oxido', 'mancha'))])

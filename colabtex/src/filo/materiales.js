@@ -130,7 +130,7 @@ void main(){
  vec3 ti=vTi*(127./40.);vec2 w=vU;
  if(vC==1||vC==2){float a=dot(vW,normalize(vTn))*(vC==1?1.:-1.)-uT*5.,b=abs(w.y-.5)*2.,g=a*1.15+b*.32,an=max(fwidth(g),.02);float s=fract(g),o=smoothstep(.0,an,s)*smoothstep(.42+an,.42,s)*(.25+.75*smoothstep(.35,.0,abs(fract((a-uT*4.)*.11)-.5)));sale=vec4(niebla(ti*(.05+o*2.6),vW),1.);return;}float pant=step(.6867,w.y);vec2 gg=w*vec2(560.,700.);float lej=clamp(1.-max(fwidth(gg.x),fwidth(gg.y))*1.7,0.,1.)*pant;
  float salto=step(.987,azar(vec2(floor(uT*9.),4.)));w.x+=pant*salto*(azar(vec2(floor(w.y*110.),floor(uT*9.)))-.5)*.012;
- vec3 im=texture(tLetrero,mix(w,(floor(gg)+.5)/vec2(560.,700.),lej*.6)).rgb;im*=im;if(vC==3&&max(im.r,max(im.g,im.b))<.03)discard;vec2 q=fract(gg)-.5;float pun=smoothstep(.62,.28,length(q));
+ vec3 im=texture(tLetrero,mix(w,(floor(gg)+.5)/vec2(560.,700.),lej*.6)).rgb;im*=im;if(vC==3&&(max(im.r,max(im.g,im.b))<.03||length(vW-cameraPosition)<.8+2.4*fract(sin(dot(gl_FragCoord.xy,vec2(12.9,78.2)))*43758.5)))discard;vec2 q=fract(gg)-.5;float pun=smoothstep(.62,.28,length(q));
  float bar=1.+.35*pant*smoothstep(.05,.0,abs(fract(w.y*6.-uT*.23)-.5));im*=mix(1.,pun*1.65+.05,lej)*bar;
  // de vez en cuando un tubo falla
  float par=1.-(1.-pant)*step(.88,vL.x)*step(.74,azar(vec2(floor(uT*13.),vL.x*91.)))*.75*step(dot(ti,vec3(1.)),3.6);

@@ -134,6 +134,29 @@ one. A box may carry `sube: v` (fan that throws you up). **Ciudad dresses it wit
   runs n steps, paints once and returns `{dibujos, triangulos, programas}`.
   Use it for screenshots and for the limits: the cloud has no GPU.
 
+## City (`S/mundo.js`, `materiales.js`, `salida.js`; built by `colabtex/filo3d/`)
+
+- `niveles/<id>.bin/.json/-k.webp` are **generated** from the trazado: moving,
+  adding or removing a box means running `hornea.py` again (`filo3d/LEEME.md`),
+  else the drawn wall and the real one differ. Enemies, `va` and checkpoints
+  can move freely. Then always `chico.py`: «baja» downloads only
+  `tex/m/` and `niveles/m/`. A level without its `.json` shows grey boxes.
+- A whole level (tex + niveles) must fit in 8 MB.
+- `ctx.mundo.luces` = `[{p, n, c, pot, w, d}]` (rectangular lights of the level);
+  `scene.environment` changes with the nearest sector. Use both for whatever
+  is lit live (robots, sword).
+- The water mirror is one plane at the height of the floor you run on; puddles
+  on other heights use the sector's cube.
+- Motion blur is capped (`tope` in `salida.js`) and halved while turning fast:
+  longer, neon tubes break into dots. Rain is drawn **after** it, or drops
+  become bars.
+- Nothing hangs below 3.9 m over the route, nor clothes within 11 m of a jump:
+  they crossed the eyes when landing.
+- Levels with `trazado.tren`: the track sector repeats every 80 m and moves
+  with the world's own clock (slow motion included), never with `est.movilT`,
+  so it does not jump on respawn. No amber, light blue or magenta near the
+  track: those are the colours of the gantries.
+
 ## Movement (`motor-movimiento.js`, `control.js`, `camara.js`)
 
 - **Only boxes with `muro: true` can be run on**, so what looks runnable is.
