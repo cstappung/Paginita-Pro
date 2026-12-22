@@ -3673,12 +3673,12 @@ function enganchaBanner(h) {
     for (const b of puntos) if (b.firstChild !== lleno) b.firstChild.style.transform = "";
     llena();
     raiz.classList.toggle("pausa", pausado);
+    repasaVideos();
     if (pausaPintada === pausado) return;
     pausaPintada = pausado;
     pausa.textContent = pausado ? "▶" : "❚❚";
     pausa.setAttribute("aria-label", pausado ? "Reanudar las novedades" : "Pausar las novedades");
     pausa.title = pausado ? "Reanudar" : "Pausar";
-    repasaVideos();
   };
   const ve = k => {
     t = 0;

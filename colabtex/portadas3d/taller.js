@@ -7,10 +7,10 @@
    cielo (oclusión en los rincones), y la cámara medio píxel (bordes suaves). */
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { Font } from "three/examples/jsm/loaders/FontLoader.js";
 import { TextGeometry } from "three/examples/jsm/geometries/TextGeometry.js";
 import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
+import { materialCel, entinta } from "./tinta.js";
 import tipo from "./lilita-one.json";   // Lilita One, licencia OFL
 
 const V = THREE.Vector3;
@@ -25,7 +25,7 @@ export function taller(q = 1) {
   /* Material. `r` aspereza, `me` metal, `b` barniz, `e` luz propia, `t` textura, `o` opacidad. */
   k.m = (color, o = {}) => {
     if (color && color.isMaterial) return color;
-    const m = new THREE.MeshPhysicalMaterial({ color, roughness: o.r ?? .5, metalness: o.me ?? 0, clearcoat: o.b ?? .25, clearcoatRoughness: .3, side: o.lados ? THREE.DoubleSide : THREE.FrontSide });
+    const m = materialCel(color, o); m.userData.e = o.e || 0; m.userData.fondo = !!o.fondo; m.userData.letra = o.letra || 0; m.userData.solido = (o.o ?? 1) >= .85;
     if (o.e) { m.emissive = new THREE.Color(o.ec || color); m.emissiveIntensity = o.e; }
     if (o.t) { m.map = o.t; if (o.e) { m.emissiveMap = o.t; m.emissive = new THREE.Color("#fff"); } }
     if (o.o != null) { m.transparent = true; m.opacity = o.o; m.depthWrite = o.o > .6; }
@@ -71,8 +71,10 @@ export function taller(q = 1) {
     const x = malla(geo, c, { ...o, lados: 1 }, pos, rot, o.s); return x;
   };
   k.txt = (t, tam, fondo, c, pos, rot, o = {}) => {
-    const geo = new TextGeometry(t, { font: fuente, size: tam, depth: fondo, curveSegments: n(10), bevelEnabled: true, bevelSize: o.bis ?? tam * .035, bevelThickness: o.bis ?? tam * .035, bevelSegments: q < 1 ? 2 : 4 }); geo.center();
-    return malla(geo, c, o, pos, rot, o.s);
+    /* Letra chica y oscura: sin contorno, sin sombra y con menos bisel, o la tinta tapa los huecos. */
+    const letra = tam < .75, osc = letra && !(c && c.isMaterial) && new THREE.Color(c).getHSL({}).l < .3, bis = osc ? tam * .012 : o.bis ?? tam * .035;
+    const geo = new TextGeometry(t, { font: fuente, size: tam, depth: fondo, curveSegments: n(10), bevelEnabled: true, bevelSize: bis, bevelThickness: bis, bevelSegments: q < 1 ? 2 : 4 }); geo.center();
+    return malla(geo, c, { letra: osc ? 2 : letra ? 1 : 0, ...(osc ? { sinSombra: 1 } : {}), ...o }, pos, rot, o.s);
   };
   /* Textura pintada en un lienzo: f(ctx, w, h). */
   k.tex = (w, h, f) => {
@@ -91,10 +93,12 @@ export function taller(q = 1) {
     const f = malla(g2, "#fff", { r: .75, b: 0, ...o, t: cara }, [0, 0, d / 2 + .004]); f.castShadow = false;
     return k.p(k.g(cuerpo, f), pos, rot, o.s);
   };
-  /* Resplandor: un halo que suma luz, siempre de cara a la cámara. */
-  k.halo = (tam, color, pos, f = .8) => {
-    const t = k.tex(256, 256, (c, w) => { const g = c.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(.25, "rgba(255,255,255,.45)"); g.addColorStop(.6, "rgba(255,255,255,.1)"); g.addColorStop(1, "rgba(255,255,255,0)"); c.fillStyle = g; c.fillRect(0, 0, w, w); });
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, color, blending: THREE.AdditiveBlending, transparent: true, opacity: f, depthWrite: false, toneMapped: false })); s.position.set(...pos); s.scale.setScalar(tam); return s;
+  /* Resplandor dibujado: discos de luz uno dentro de otro, siempre de cara a la cámara. */
+  k.halo = (tam, color, pos, f = .8, atras = 0) => {
+    const t = k.tex(256, 256, (c, w) => { [[.98, .13], [.68, .2], [.4, .35], [.2, .6]].forEach(([r, a]) => { c.fillStyle = `rgba(255,255,255,${a})`; c.beginPath(); c.arc(w / 2, w / 2, r * w / 2, 0, 7); c.fill(); }); });
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, color, blending: THREE.AdditiveBlending, transparent: true, opacity: f, depthWrite: false, toneMapped: false })); s.position.set(...pos); s.scale.setScalar(tam);
+    /* `atras`: detrás de todo menos del fondo, para que el suelo no lo corte. */
+    if (atras) { s.material.transparent = false; s.material.depthTest = false; s.renderOrder = -1; } return s;
   };
   k.punto = (color, f, pos, dist = 0) => { const l = new THREE.PointLight(color, f, dist, 1.6); l.position.set(...pos); return l; };
   /* El fondo de estudio: suelo que sube en curva. */
@@ -106,7 +110,7 @@ export function taller(q = 1) {
     pts.forEach(([zz, y]) => { pos.push(-120, y, zz, 120, y, zz); });
     for (let i = 0; i < pts.length - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-    const x = new THREE.Mesh(g, k.m(c, { r: .85, b: 0, lados: 1, ...o })); x.receiveShadow = true; x.position.y = o.y ?? 0; escena.add(x);
+    const x = new THREE.Mesh(g, k.m(c, { r: .85, b: 0, lados: 1, fondo: 1, ...o })); x.receiveShadow = true; x.position.y = o.y ?? 0; x.renderOrder = -2; escena.add(x);
     escena.background = new THREE.Color(c); return x;
   };
   /* Cielo pintado en degradado (sin sombra), para las escenas al aire libre. */
@@ -129,42 +133,31 @@ export const T = {
   mezcla: (a, b, x) => a + (b - a) * x
 };
 
-let ren, env;
+let ren;
 /* Prepara el estudio para una escena y devuelve cuadro(t): un lienzo con el
-   promedio de `pasadas` tomas. El azar es el mismo en todos los cuadros: así
-   el grano de las sombras no parpadea en el video. */
-export async function estudio(k, W, H, pasadas, corre = [0, 0], zoom = 1) {
+   dibujo entintado. Se dibuja a `fino` veces el tamaño y se achica: así los
+   cortes de color y las líneas salen con el borde limpio. */
+export async function estudio(k, W, H, fino, corre = [0, 0], zoom = 1) {
   await Promise.all(k.esperas);
   if (!ren) {
     ren = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
-    ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFShadowMap; ren.toneMapping = THREE.NeutralToneMapping;
-    env = new THREE.PMREMGenerator(ren).fromScene(new RoomEnvironment(), .04).texture;
+    ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFShadowMap; ren.toneMapping = THREE.NoToneMapping;
   }
-  ren.setPixelRatio(1); ren.setSize(W, H, false); ren.toneMappingExposure = k.brillo;
-  const e = k.escena, L = k.luz; e.environment = env; e.environmentIntensity = L.amb;
+  const GW = W * fino, GH = H * fino; ren.setPixelRatio(1); ren.setSize(GW, GH, false);
+  const e = k.escena, L = k.luz, pinta = entinta(ren, GW, GH);
   const cam = new THREE.PerspectiveCamera(k.cam.fov / zoom, W / H, .1, 400), hacia = new V();
-  const alcance = L.alcance ?? 9, fino = pasadas > 16 ? 1024 : 512;
-  const luz = (c, f, n) => { const l = new THREE.DirectionalLight(c, f); l.castShadow = true; l.shadow.mapSize.set(n, n); Object.assign(l.shadow.camera, { left: -alcance, right: alcance, top: alcance, bottom: -alcance, near: .5, far: 80 }); l.shadow.bias = -.0008; l.shadow.normalBias = .035; l.shadow.radius = 3; e.add(l, l.target); return l; };
-  const A = luz(L.color, L.f, fino > 512 ? 1024 : 768), B = luz(L.cielo, L.cupula, fino), base = new V(...L.dir);
-  const lienzo = () => { const c = document.createElement("canvas"); c.width = W; c.height = H; return c; };
-  const c2 = lienzo(), x2 = c2.getContext("2d", { willReadFrequently: true }), suma = new Float32Array(W * H * 3);
+  const alcance = L.alcance ?? 9, sol = new THREE.DirectionalLight(L.color, 1); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048);
+  Object.assign(sol.shadow.camera, { left: -alcance, right: alcance, top: alcance, bottom: -alcance, near: .5, far: 80 }); sol.shadow.bias = -.0008; sol.shadow.normalBias = .035; sol.shadow.radius = 1.5; e.add(sol, sol.target);
+  const base = new V(...L.dir), c2 = document.createElement("canvas"); c2.width = W; c2.height = H; const x2 = c2.getContext("2d");
   const chico = document.createElement("canvas"); chico.width = W >> 2; chico.height = H >> 2; const xc = chico.getContext("2d");
   return (t = 0) => {
     k.anima && k.anima(t);
     hacia.set(...k.cam.a); cam.position.set(...k.cam.p); cam.fov = k.cam.fov / zoom; cam.lookAt(hacia); if (k.cam.rol) cam.rotateZ(k.cam.rol * Math.PI / 180);
-    A.target.position.copy(hacia); B.target.position.copy(hacia); suma.fill(0); const az = k.azar(7);
-    for (let i = 0; i < pasadas; i++) {
-      A.position.copy(base).add(new V(az() - .5, az() - .5, az() - .5).multiplyScalar(L.radio * 2)).add(hacia);
-      const u = (i + .5) / pasadas, phi = i * 2.399963, y = .15 + .85 * u, r = Math.sqrt(1 - y * y);
-      B.position.set(Math.cos(phi) * r, y, Math.sin(phi) * r).multiplyScalar(26).add(hacia);
-      cam.setViewOffset(W, H, corre[0] * W + az() - .5, corre[1] * H + az() - .5, W, H);
-      ren.render(e, cam); x2.drawImage(ren.domElement, 0, 0);
-      const d = x2.getImageData(0, 0, W, H).data; for (let j = 0, q = 0; j < d.length; j += 4) { suma[q++] += d[j]; suma[q++] += d[j + 1]; suma[q++] += d[j + 2]; }
-    }
-    const sal = x2.createImageData(W, H); for (let j = 0, q = 0; j < sal.data.length; j += 4) { sal.data[j] = suma[q++] / pasadas; sal.data[j + 1] = suma[q++] / pasadas; sal.data[j + 2] = suma[q++] / pasadas; sal.data[j + 3] = 255; }
-    x2.putImageData(sal, 0, 0);
+    cam.setViewOffset(W, H, corre[0] * W, corre[1] * H, W, H); cam.updateMatrixWorld();
+    sol.target.position.copy(hacia); sol.position.copy(base).add(hacia); pinta(e, cam);
+    x2.imageSmoothingQuality = "high"; x2.drawImage(ren.domElement, 0, 0, W, H);
     /* Resplandor del neón: lo muy claro o muy vivo se derrama alrededor. */
-    if (k.neon) { xc.filter = `contrast(2.2) brightness(.62) blur(${(W / 160).toFixed(1)}px) saturate(1.5)`; xc.globalCompositeOperation = "copy"; xc.drawImage(c2, 0, 0, chico.width, chico.height); x2.globalCompositeOperation = "lighter"; x2.globalAlpha = k.neon; x2.imageSmoothingQuality = "high"; x2.drawImage(chico, 0, 0, W, H); x2.globalAlpha = 1; x2.globalCompositeOperation = "source-over"; }
+    if (k.neon) { xc.filter = `contrast(2.2) brightness(.62) blur(${(W / 160).toFixed(1)}px) saturate(1.5)`; xc.globalCompositeOperation = "copy"; xc.drawImage(c2, 0, 0, chico.width, chico.height); x2.globalCompositeOperation = "lighter"; x2.globalAlpha = k.neon * .6; x2.drawImage(chico, 0, 0, W, H); x2.globalAlpha = 1; x2.globalCompositeOperation = "source-over"; }
     return c2;
   };
 }

@@ -1,27 +1,30 @@
-# Juegos — covers and Novedades scenes (3D, moving)
+# Juegos — covers and Novedades scenes (3D models drawn as 2D cartoon)
 
 Every cover in the lobby (cards, «Tus juegos», the ficha, the guest welcome,
 `Inicio.dc.html`) and every slide of the Novedades banner is a **3D scene
-that copies how that game looks inside and plays a few seconds of it**,
-rendered once on a developer's machine: a photo (webp) plus a short loop
-(webm + mp4). The site never loads three.js for them.
+that copies how that game looks inside and plays a few seconds of it, inked
+so that it looks like 2D animation** (owner's request, Dec 2026), rendered
+once on a developer's machine: a photo (webp) plus a short loop (webm + mp4)
+that **plays only while it is pointed at**. The site never loads three.js
+for them.
 
 | What | Where |
 |---|---|
 | The scenes, one function per game | `colabtex/portadas3d/escenas-{arcade,puzle,accion,mesa,mundos}.js` (mesa: board and card games; mundos: characters, Pokémon and the sites) |
 | Props that repeat (eyes, cards, trees, trophy…) | `portadas3d/utileria.js` |
-| The studio: shapes, materials, light, camera | `portadas3d/taller.js` |
+| The studio: shapes, light, camera | `portadas3d/taller.js` |
+| The cartoon look: two-tone colour (`materialCel`) and ink outline (`entinta`) | `portadas3d/tinta.js` |
 | Which scenes also come out wide | `BANNER` in `portadas3d/escenas.js` |
-| The results | `juegos/portadas/3d/<id>.webp` (640×480), `<id>-banner.webp` (1440×504), and `.webm`/`.mp4` of each (480×360, 960×336, 24 fps) |
+| The results | `juegos/portadas/3d/<id>.webp` (640×480), `<id>-banner.webp` (1440×504), and `.webm`/`.mp4` of each (480×360, 960×336, 12 fps) |
 | Hash, background, veil and video hash (`m`) of each | `src/juegos/portadas-3d-datos.js` (generated) |
 | The `<img>` | `fotoPortada`, `fotoBanner` in `src/juegos/portadas-3d.js` |
-| Which videos play | `src/juegos/portadas-video.js` |
+| When a video plays | `src/juegos/portadas-video.js` |
 
 **To make or change one**: edit its scene, then from `colabtex/`:
 
 ```
 npm run portadas -- <id> --tira --salida=/tmp/x   # 6 small frames across the loop, 3 s: look at them
-npm run portadas -- <id>                          # final, ~40 s each; also rewrites the data file
+npm run portadas -- <id>                          # final, ~30 s each; also rewrites the data file
 npm run build
 ```
 
@@ -46,13 +49,24 @@ npm run build
   video starts, so the change is not seen. `T` in `taller.js` has the curves
   (`rampa`, `arco`, `resorte`, `cae`, `onda`…). For an endless run the world
   repeats every P units and moves exactly P. `k.neon` adds glow.
-- **Videos cost battery**: `portadas-video.js` plays only the covers on
-  screen, with a cap (6 on touch, 10–18 on a computer, halved while the videos drop
-  over 20 % of their frames), removes the `<video>`
-  when the card leaves, and shows photos only with reduced motion, data
-  saver, hidden tab or a paused banner. A new place that paints
-  `fotoPortada` needs nothing: the `load` of the `<img data-v>` signs it up;
-  its container must be `position:relative`. Do not bring animated SVG back:
+- **The cartoon look**: flat colour with one hard shadow, no gradients. The
+  outline goes where the figure, its facing or its depth changes; its width
+  follows the size of the figure, so small parts get none. What glows
+  (`e` ≥ .8) and what is see-through has no outline. Two meshes that form one
+  figure share `userData.figura`, or a line shows between them (Pac-Man's
+  jaws). Small dark letters go without ink or shadow: they became blots.
+  A `k.halo` that the floor cuts takes `atras` (last argument).
+- **12 fps on purpose**: drawings held for two frames read as hand
+  animation; at 24 it looks like 3D again.
+- **One video at a time, only while pointed at** (owner's request, Dec 2026:
+  with every cover moving the page was tiring): mouse over, keyboard focus or
+  a finger resting on it. `portadas-video.js` listens on the document, waits
+  a moment (`esperaVideo`), fades the video in and removes it on leaving.
+  Photos only with reduced motion, data saver, hidden tab or a paused banner.
+  Do not go back to playing whatever is on screen, and do not scale the photo
+  on hover: the change to the video would jump. A new place that paints
+  `fotoPortada` needs nothing if it sits in a button, a link or one of `ZONA`; its
+  container must be `position:relative`. Do not bring animated SVG back:
   it cost most of the lobby's main thread.
 - bt3 and mkw are hidden games: they have no photo on purpose (`arteSala` in
   `juegos-main.js` draws them in CSS). A new game with no photo shows its
