@@ -1,4 +1,4 @@
-// «Mareas Profundas» (pk-101): la carta náutica y sus lugares, las guaridas, el buceo y las reliquias, el rango de las
+// «Mareas Profundas» (pk-102): la carta náutica y sus lugares, las guaridas, el buceo y las reliquias, el rango de las
 // colonias, las rutas mercantes, el Almirantazgo y los encuentros. Solo hace algo en el mar. Las tablas están en
 // datos-oceano.js, las ventanas en ui/oceano.js y los dibujos en sprites-oceano.js.
 //

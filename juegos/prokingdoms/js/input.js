@@ -705,7 +705,7 @@
     if (!it || it.k === 'tile') { if (!shift) g.sel = null; PK.UI.refreshPanel(true); return; }
     if (it.k === 'troop') { PK.UI.openBarracks(it.o.march || it.o.fight ? 'exp' : 'troops'); return; }
     if (it.k === 'galeon') { PK.Mar.abrir(); return; } // Fase 9
-    if (it.k === 'lugarmar') { PK.Oceano.abrirLugar(it.o.id); return; } // pk-101
+    if (it.k === 'lugarmar') { PK.Oceano.abrirLugar(it.o.id); return; } // pk-102
     if (it.k === 'navemar') { PK.Oceano.abrir(it.o.tab); return; }
     if (it.k === 'unit') {
       if (it.o.owner === 'p') {

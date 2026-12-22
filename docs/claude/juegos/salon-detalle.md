@@ -421,3 +421,20 @@ cards); now ~160. So the still frames and names, `.jg-mn.dormida`,
 `.jg-fuera-vista` and the banner slides that are not `.on` all set
 `animation-name:none`; their loops restart from zero when they come back.
 Count with CDP `LayerTree.enable` (and `LayerTree.compositingReasons`).
+
+## Room options in the ficha (`OPCIONES` + `RAPIDAS`, `salon.js`)
+
+Each game's options are rows of `OPCIONES` in `juegos-main.js` (`{clave, etiqueta, por, valores:[{v, t, c?, si?}],
+si?, avanzada?, ayuda?, oculta?, enRapidas?}`); `salon.js` picks the control: segmented buttons when the values are few and short
+(`c` is the button text, `t` the long one Discord and the title use), a − n + stepper for a numeric `cupo` with more
+than four values, a `<select>` otherwise. `si(ops)` hides an option — or one value — that does not affect what is
+already chosen (Yemas' map only in zombies, Basta's «Temas por jugador» only when each one proposes); a hidden option
+still sends its value, which the engine ignores, and a value that stops applying falls back to the first valid one
+(`sana`). `avanzada` folds it into «Más ajustes». `RAPIDAS[juego]` are the quick setups on top: they set only the keys
+they name (never `cupo`), the one matching the current values is marked, otherwise «✎ Personalizada». The choice is
+stored per game in `localStorage` `jg.ops.<juego>`, so the next room starts like the last. Tests read `OPCIONES` as
+text from `juegos-main.js` (basta, mkw, `rapidas`): keep the table there. `tests/rapidas.test.cjs` checks that every
+quick setup names real keys and values, never `cupo`, and comes out marked once picked (a value another option's `si`
+can veto, like El Topo's second topo, must stay out of a preset), and that no row falls back to a `<select>` unless it
+has too many values for buttons (`ajedrez/ritmo`, `boxhead/mapa`, `pokemon/formato`): give a new row its short `c`.
+Games whose only option is `cupo` (Tetris, Presidente, Spicy, Clue, PRO HERO, BT3) cannot have presets.

@@ -1,4 +1,4 @@
-// Tablas de «Mareas Profundas» (pk-101): lo que hay más allá de fundar una colonia en el Archipiélago de Bruma.
+// Tablas de «Mareas Profundas» (pk-102): lo que hay más allá de fundar una colonia en el Archipiélago de Bruma.
 //  - La carta náutica (sectores que descubre la Carabela) y los lugares del mar: pecios, guaridas, el remolino…
 //  - Dos islas más (Calavera y las Ruinas) y un edificio propio en cada isla.
 //  - El rango de las colonias, las rutas mercantes, el buceo con sus reliquias, los encuentros y el Almirantazgo.

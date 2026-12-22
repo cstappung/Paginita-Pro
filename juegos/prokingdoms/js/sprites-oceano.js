@@ -1,4 +1,4 @@
-// Arte de «Mareas Profundas» (pk-101): los íconos nuevos, los edificios propios de cada isla, los lugares del mar (pecios,
+// Arte de «Mareas Profundas» (pk-102): los íconos nuevos, los edificios propios de cada isla, los lugares del mar (pecios,
 // templo, guaridas, remolino, ballenas, la Tortuga Errante) y la Carabela y los mercantes. Los edificios usan el pintor
 // isométrico de sprites-mar.js; los lugares y los barcos, el rasterizador de vehiculos.js (Sp.VEH), así se ven del
 // mismo mundo que el Galeón. Todo se dibuja una vez y se guarda.

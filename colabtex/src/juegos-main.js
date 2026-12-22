@@ -139,6 +139,7 @@ import { indiceBusqueda, buscaJuegos } from "./juegos/buscador.js";
 import { escenaNovedad } from "./juegos/novedades-arte.js";
 import { montaHalloween, halloweenHtml } from "./juegos/halloween.js";
 import { montaNavidad, navidadHtml } from "./juegos/navidad.js";
+import { montaPaisaje, luzDeBase, saludoDe } from "./juegos/paisaje-salon.js";
 /* Solo en ESTA PC, para probar un juego de punta a punta: el arnés local de Mario Kart (juegos/mkw/herramientas/
    experiencia.mjs, el jugar.bat del proyecto) pone window.__JG_SOLO = ["mkw"] y el catálogo muestra solo ese juego
    (su sala y su «un jugador»). En el sitio publicado no existe: se ven todos. */
@@ -3214,9 +3215,10 @@ function armazon() {
     return;
   }
   /* El salón, de arriba abajo y pensado primero para el móvil:
-       1. las novedades, un banner que pasa solo y que ningún modo esconde;
-       2. el saludo y la barra de modo (Todos · 1 jugador · Multijugador),
-          que se queda pegada arriba al hacer scroll;
+       1. el saludo según la hora y las novedades, un banner que pasa solo y
+          que ningún modo esconde; debajo, la temporada si la hay;
+       2. la barra de modo (Todos · 1 jugador · Multijugador), que se queda
+          pegada arriba al hacer scroll;
        3. el aviso del invitado, si lo es;
        4. «Para jugar solo», un carrusel justo a la entrada: antes estaban
           al final del catálogo y nadie los veía;
@@ -3242,15 +3244,15 @@ function armazon() {
   const nomInv = inv ? nombreInvitado() : "";
   h.innerHTML = `
     <div class="jg-sal${inv ? " jg-sal-inv" : ""}" id="vesSalon" data-modo="${modoVes}">
-      ${novedadesHtml()}
       <header class="jg-sal-intro">
-        <span class="jg-eyebrow">LABORATORIO · SALÓN DE JUEGOS</span>
-        <h1>¿A qué jugamos${nombre ? `, <span translate="no">${escapeHtml(nombre)}</span>` : inv ? `<span data-con-nombre-inv${nomInv ? "" : " hidden"}>, <span data-nombre-inv translate="no">${escapeHtml(nomInv)}</span></span>` : ""}?</h1>
-        <p>Juegos para ti solo, sin esperar a nadie, y juegos para jugar con otros en línea.</p>
+        <h1><span>${saludoDe(new Date().getHours())}</span>${nombre ? `, <span translate="no">${escapeHtml(nombre)}</span>` : inv ? `<span data-con-nombre-inv${nomInv ? "" : " hidden"}>, <span data-nombre-inv translate="no">${escapeHtml(nomInv)}</span></span>` : ""}. <span class="jg-sal-preg">¿A qué jugamos?</span></h1>
+      </header>
+      ${novedadesHtml()}
+      <div class="jg-sal-temporada">
         ${halloweenHtml()}
         ${tiraTiendaHtml(Object.assign({}, yoTienda() || {}))}
         ${navidadJunta()}
-      </header>
+      </div>
       <nav class="jg-modos" aria-label="Qué juegos mostrar">
         <div class="jg-modos-sel" role="group" aria-label="Modo de juego">
           <button type="button" data-modo-ves="todos">Todos <b id="vesNTodos"></b></button>
@@ -3659,6 +3661,7 @@ function enganchaBanner(h) {
       if (b.getAttribute("aria-current") !== String(k === j)) b.setAttribute("aria-current", String(k === j));
     });
     lleno = raiz.querySelector(".jg-ban-puntos .on i");
+    luzDeBase(diapos[i].style.getPropertyValue("--c"));
     for (const b of puntos) if (b.firstChild !== lleno) b.firstChild.style.transform = "";
     llena();
     raiz.classList.toggle("pausa", pausado);
@@ -4940,6 +4943,7 @@ function wireTema() {
 function wire() {
   wireTema();
   montaHalloween();
+  montaPaisaje();
   montaNavidad();   // después: el ícono de la pestaña lo deja Halloween en el de siempre fuera de su temporada
   wireInmersivo();
   /* El brillo del «+» de referidos y el titilar de la racha, quietos con la cabecera fuera de pantalla. */

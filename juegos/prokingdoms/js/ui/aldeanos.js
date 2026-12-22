@@ -159,7 +159,7 @@
     ['Recolección', ['lumber', 'mining', 'mill', 'establo', 'muelle', 'salinas']],
     ['Talleres', ['velas', 'astillero', 'polvorin']],
     ['Puerto', ['embarcadero', 'comercio', 'faromar', 'tower']],
-    ['Propios de cada isla (uno por colonia)', Object.values(D.ISLA_B || {})], // pk-101
+    ['Propios de cada isla (uno por colonia)', Object.values(D.ISLA_B || {})], // pk-102
     ['Maravilla', ['granfaro']],
   ];
   UI.openBuild = function () {

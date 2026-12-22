@@ -949,7 +949,7 @@ realmente cambia con el skin».
 - **Mariscal's mix:** `cs.mezcla = { troop: % }` or null (the old even split). Each troop stops at its share of the garrison (`C.metaTropa`, largest remainder); one that cannot be paid is waited for, never filled with another. Only troops trainable today count.
 - **Toll of the Calzada Real: withdrawn in `pk-99`** (owner: «no implementes el cobro por usar la calzada real»). Using another realm's Calzada is free; do not propose or rebuild the toll. The code is in the history (PR 417).
 
-## Mareas Profundas (`pk-101`, owner: «continuar el contenido de las islas del mar, dado que se siente sin acabar, que agregue más cosas y más mecánicas»)
+## Mareas Profundas (`pk-102`, owner: «continuar el contenido de las islas del mar, dado que se siente sin acabar, que agregue más cosas y más mecánicas»)
 
 Client only: the server never sees the sea, so no `D.PROTO` bump and no function deploy. Everything opens from Mundo → **Carta náutica** (`PK.Oceano.abrir(tab)`: `carta`, `islas`, `rutas`, `reliquias`, `almirante`).
 

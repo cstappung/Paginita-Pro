@@ -618,7 +618,7 @@
   };
   S.esMaquina = tipo => tipo === 'catapult' || !!((PK.D.ARMY[tipo] || {}).maquina);
 
-  // Las herramientas del rasterizador, para los barcos y lugares del mar (sprites-oceano.js, pk-101)
+  // Las herramientas del rasterizador, para los barcos y lugares del mar (sprites-oceano.js, pk-102)
   S.VEH = { Lienzo, volcar, caja, elip, cilZ, barcoGrande, aguaBarco };
 
   // ---------- Hacia dónde mira cada vehículo (solo dibujo) ----------

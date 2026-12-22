@@ -66,7 +66,7 @@
     PK.Life.reset();
     PK.Quests.init(S);
     if (PK.Arch) PK.Arch.init(S); // colonias, comercio y marea del archipiélago
-    if (PK.Oceano) PK.Oceano.init(S); // carta náutica, rutas, buceo y reliquias (pk-101)
+    if (PK.Oceano) PK.Oceano.init(S); // carta náutica, rutas, buceo y reliquias (pk-102)
     if (PK.Armada) PK.Armada.init(S); // la armada del archipiélago (pk-29): asaltos, jefes del mar
   };
 
@@ -323,7 +323,7 @@
   const mareaPesca = () => (G.enMar() ? 0.75 + 0.5 * D.marea(G.ahora()) : 1);
   G.farmRate = function (owner, b, u) {
     if (owner !== 'p') return D.FARM_RATE;
-    if (b && b.def.farmRes) return (b.def.farmRate ? b.def.farmRate * (1 + vb('gatherP') + vb('g_' + b.def.farmRes)) : G.SALINAS_RATE * G.aguaMuelle(b)) * (1 + (G.bst(b).farm || 0)) * dropMult(u) * G.globalMult(); // farmRate: los edificios de cada isla (pk-101)
+    if (b && b.def.farmRes) return (b.def.farmRate ? b.def.farmRate * (1 + vb('gatherP') + vb('g_' + b.def.farmRes)) : G.SALINAS_RATE * G.aguaMuelle(b)) * (1 + (G.bst(b).farm || 0)) * dropMult(u) * G.globalMult(); // farmRate: los edificios de cada isla (pk-102)
     if (b && b.type === 'muelle') return mareaPesca() * G.MUELLE_RATE * G.aguaMuelle(b) * (1 + (G.bst(b).farm || 0)) * (1 + vb('muelle')) * (1 + hp('pesca', b)) * (1 + G.cerca(b)) * dropMult(u) * G.globalMult() * (1 + ley('food')) * vr('food');
     return D.FARM_RATE * (1 + G.cerca(b)) * (1 + 0.15 * G.lvl('harvest')) * (1 + (b ? G.bst(b).farm || 0 : 0)) * dropMult(u) * G.globalMult() * lm('farm') * (1 + ley('food')) * vr('food', 'farm', (b ? comarca(b.cx, b.cy, 'food', true) : 0) + fortB('food', true));
   };
@@ -1482,7 +1482,7 @@
   // ignorar: el id del edificio que se está mudando (sus propias casillas cuentan como libres)
   G.placeWhy = function (type, x, y, ignorar) {
     const def = D.BUILD[type];
-    if (def.isla && PK.Arch && (W.islas[PK.Arch.islaDe(x + def.w / 2, y + def.h / 2)] || {}).k !== def.isla) return 'isla'; // pk-101: cada isla tiene su edificio
+    if (def.isla && PK.Arch && (W.islas[PK.Arch.islaDe(x + def.w / 2, y + def.h / 2)] || {}).k !== def.isla) return 'isla'; // pk-102: cada isla tiene su edificio
     for (let j = 0; j < def.h; j++) for (let i = 0; i < def.w; i++) {
       const tx = x + i, ty = y + j;
       if (!W.inb(tx, ty)) return 'fuera';
