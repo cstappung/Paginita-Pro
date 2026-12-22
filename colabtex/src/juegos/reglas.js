@@ -453,29 +453,48 @@ const REGLAS = {
     }
   },
   typerace: {
-    lema: "Carrera de mecanografía, como Monkeytype: de 1 a 10 corredores con el mismo texto.",
+    lema: "Carrera de mecanografía por Chile, de 1 a 10 corredores con el mismo texto.",
     secciones: [
-      ["El texto", lista([
-        "Todos escriben <b>el mismo texto</b>. Quien abre la sala elige el <b>idioma</b> (español o inglés), si el español va <b>con o sin tildes</b>, y de qué está hecho: <b>palabras al azar</b> (como Monkeytype), <b>frases y refranes</b> o <b>cuentos</b> cortos.",
-        "El <b>largo</b> es de 10, 25, 50, 100 o 200 palabras, o <b>libre</b>: un texto que no se acaba, y entonces manda el reloj.",
-        "Sin tildes, «canción» se escribe «cancion»; la ñ se queda, porque es una letra."
+      ["La carrera", lista([
+        "Cada uno maneja una <b>tecla con ruedas</b>. Todos escriben <b>el mismo texto</b> y cada letra buena mueve la tuya: quien termina primero cruza la meta primero.",
+        "Una luz verde da la partida. El <b>escudo</b> de arriba a la derecha dice tu puesto en vivo y el letrero verde, el de todos. Cuando pasas a alguien o te pasan, sale un aviso.",
+        "Una carrera única va de punta a punta de Chile; en una copa, cada etapa es una zona distinta, siempre hacia el sur."
       ])],
       ["Escribir", lista([
-        "Tras la cuenta atrás de 3 segundos, escribe. Cada letra bien puesta se pinta; la que no, en rojo.",
-        "El <b>espacio</b> cierra la palabra, esté bien o mal, y pasa a la siguiente. Una palabra mal escrita queda subrayada y se puede volver a ella con <b>borrar</b> (las bien escritas ya no se tocan).",
-        "La última palabra se cierra sola en cuanto queda bien: no hace falta espacio al final."
+        "El <b>espacio</b> cierra la palabra. Si quedó mal, <b>la escribes de nuevo</b> desde el principio: apretar teclas al azar no te hace avanzar.",
+        "Mientras no la cierres puedes corregir con <b>borrar</b>.",
+        "La última palabra se cierra sola en cuanto queda bien.",
+        "Sin tildes, «canción» se escribe «cancion»; la ñ se queda, porque es una letra."
       ])],
-      ["La pista", "Arriba corre un carril por corredor, con su foto: avanza con lo que lleva escrito y dice sus <b>ppm</b> (palabras por minuto, de cinco letras cada una, contando solo las palabras bien escritas)."],
-      ["Cómo se acaba", lista([
-        "<b>Hasta que todos terminen</b>: cada uno corre hasta el final y gana quien llegó primero.",
-        "<b>Termina el primero y se acaba</b>: en cuanto alguien termina el texto, los demás quedan donde iban.",
-        "<b>Con límite de tiempo</b> (de 15 s a 3 min): al sonar el reloj todos se detienen. Gana quien llegó a la meta antes, o si nadie llegó, quien más escribió bien (a igualdad, con menos errores)."
+      ["Los turbos", lista([
+        "Las palabras en amarillo con un rayo son de <b>turbo</b>. Si escribes una <b>sin ningún error</b> te ahorras palabras del final de tu texto (quedan tachadas).",
+        "Quien va <b>primero</b> ahorra 1 palabra; quien va <b>al medio</b>, 2; el <b>último</b>, 3. Así nadie queda fuera de carrera antes de tiempo.",
+        "Los turbos no cambian tus ppm: la velocidad se mide solo con lo que escribiste."
       ])],
-      ["Solo", "Con un solo corredor, el anfitrión pulsa <b>Empezar</b> y corre contra el reloj: sirve para entrenar y no cuenta para la clasificación de la sala. Para eso está la <b>práctica</b> de la portada (Type Race, en el Solo Club)."],
-      ["La clasificación (solo)", lista([
-        "En el juego individual clasifican las <b>palabras al azar en inglés</b> con 10, 25, 50, 100 o 200 palabras: hay <b>una tabla por largo</b> y la de 50 es la estándar. Las demás combinaciones se practican y guardan tu récord en este navegador, pero no entran a una tabla.",
-        "Se ordena por <b>ppm</b> (palabras por minuto) y, a igualdad, por el menor tiempo. Hace falta una <b>precisión</b> de al menos 75 %.",
-        "Cada carrera viaja con su registro, la rehace el verificador y se rechaza si no cuadra (eventos sintéticos, relojes alterados, más de ~330 ppm)."
+      ["La copa", lista([
+        "Se corre <b>una sola carrera</b> o una copa de <b>3 o 5 etapas</b>. En la copa cada puesto da puntos: 10 al primero, y después 8, 6, 5, 4, 3, 2 y 1.",
+        "Llegar <b>sin un solo error</b> suma 2 puntos más. Quien no alcanza a llegar cuando se acaba el margen se lleva 1.",
+        "Entre etapas se ve la tabla general y quién subió o bajó. La siguiente parte cuando todos pulsan el botón, o sola a los 14 segundos.",
+        "Gana quien junta más puntos; si empatan, quien ganó más etapas y, si siguen iguales, quien llegó mejor en la última."
+      ])],
+      ["Cómo se acaba una carrera", lista([
+        "<b>Llega el primero y quedan 30 segundos</b>: el resto tiene ese margen para llegar.",
+        "<b>Hasta que todos lleguen</b>, <b>llega el primero y se acaba</b>, o <b>con límite de tiempo</b> (de 15 s a 3 min): en estas dos últimas, a quien no llegó se le ordena por lo que avanzó.",
+        "En el <b>contrarreloj</b> el texto no se acaba: gana quien llega más lejos."
+      ])],
+      ["Para elegir en la sala", lista([
+        "El <b>idioma</b> (español o inglés), con o sin tildes, y el <b>texto</b>: palabras al azar, postales de Chile, refranes o cuentos. Frases, postales y cuentos nunca se cortan a la mitad, así que el largo es aproximado.",
+        "Con un solo corredor el anfitrión pulsa <b>Empezar</b> y entrena; no cuenta para la clasificación de la sala."
+      ])],
+      ["Un jugador: el Viaje", lista([
+        "En el Solo Club, <b>quince paradas</b> de Arica al estrecho de Magallanes. En cada una escribes su postal contra tres animales.",
+        "Llegar 1.º da <b>3 estrellas</b>; 2.º, dos; 3.º, una. Con una estrella se abre la parada siguiente.",
+        "Hay tres niveles, <b>Paseo, Ruta y Carrera</b>, con estrellas aparte. Tu avance queda guardado en tu cuenta."
+      ])],
+      ["Un jugador: libre y clasificatoria", lista([
+        "La <b>carrera libre</b> usa los ajustes que quieras: los rivales corren cerca de tu promedio reciente y tu <b>fantasma</b> repite tu mejor carrera.",
+        "La <b>clasificatoria</b> es con palabras al azar en inglés, sin turbos: hay <b>una tabla</b> para 10, 25, 50, 100 y 200 palabras. Se ordena por <b>ppm</b> (palabras por minuto, de cinco letras cada una) y, a igualdad, por el menor tiempo. Hace falta una <b>precisión</b> de al menos 75 %.",
+        "Cada carrera viaja con su registro, se rehace para comprobarla y se rechaza si no cuadra."
       ])],
       ["Lo que no se ve", "Cada uno escribe en su navegador y manda su resultado: no hay un servidor que lo arbitre, así que es un juego entre amigos."]
     ]

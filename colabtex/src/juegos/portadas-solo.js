@@ -21,6 +21,8 @@
    ficha (juegos.html): diecisiete portadas animándose a la vez en el
    salón serían ruido, y pintura de más en un celular. */
 
+import { paisajeNorte, letrero, teclaAuto, AUTOS } from "./typerace-arte.js";
+
 let n = 0;
 
 const sombra = u => `<defs><linearGradient id="sb${u}" x1="0" y1="0" x2="0" y2="1"><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".72"/></linearGradient></defs>`;
@@ -503,26 +505,11 @@ const ARTE = {
 
   /* Pokelike: un trozo del mapa por capas (hierba, entrenador, captura)
      bajando hacia el líder, con una pokébola grande que late. */
-  /* Type Race: tres líneas de texto con lo ya escrito en claro, un error en
-     rojo y el cursor parpadeando, sobre el gris oscuro de Monkeytype. */
-  typeraceclub: u => {
-    const lineas = [
-      [["the quick brown fox", "#e8e6e1"], [" jumps over", "#6f737b"]],
-      [["a lazy dog and ", "#e8e6e1"], ["fast", "#f0616d"], [" keys", "#6f737b"]],
-      [["race to the ", "#6f737b"], ["end", "#6f737b"]]
-    ];
-    let texto = "";
-    lineas.forEach((l, i) => {
-      texto += `<text x="40" y="${120 + i * 44}" font-family="Consolas,Menlo,monospace" font-size="26" font-weight="600" xml:space="preserve">` +
-        l.map(([t, c]) => `<tspan fill="${c}">${t}</tspan>`).join("") + `</text>`;
-    });
-    return `<defs><linearGradient id="g${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d3036"/><stop offset="1" stop-color="#1f2125"/></linearGradient></defs>
-    <rect width="400" height="300" fill="url(#g${u})"/>
-    <rect x="22" y="70" width="356" height="150" rx="10" fill="#25272c" stroke="#34373d" stroke-width="2"/>
-    ${texto}
-    <rect class="a-late" x="196" y="96" width="3" height="30" fill="#e2b714"/>
-    <text x="360" y="52" text-anchor="end" font-family="Consolas,Menlo,monospace" font-size="30" font-weight="700" fill="#e2b714">87<tspan font-size="14" fill="#6f737b"> ppm</tspan></text>`;
-  },
+  /* Type Race: tu tecla con ruedas saliendo de una palabra turbo, bajo el
+     letrero de carretera con la palabra a medio escribir. */
+  typeraceclub: u => `${paisajeNorte("p" + u, 0, 400, 300, 206, 120)}
+    ${letrero(150, 40, 1.02, "car", "retera")}
+    ${teclaAuto(86, 222, 0.8, { ...AUTOS.shift, k: 1 })}${teclaAuto(252, 246, 1.3, { ...AUTOS.esc, k: 2, llama: true })}`,
 
   pokelike: u => {
     const bola = (x, y, r, clase = "") => `<g class="${clase}" transform="translate(${x} ${y})">
