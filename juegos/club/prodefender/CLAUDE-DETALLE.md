@@ -411,3 +411,31 @@ Measured with a legal Grabadora player (real gold and lives, proof verified): on
 player stalls at round 9–11 (Sombras at 9, the Portaescudos Horde at 10); the owner's own
 record is round 21.
 
+## Fifth era: kingdoms 21–25, «Los Mundos Vivos» (owner's request, Dec 22 2026)
+
+Owner: «Crear 5 niveles nuevos, más creativos y visualmente atractivos que los anteriores,
+con contenido novedoso, y que salga un nivel nuevo a la semana, pero que el primero esté
+disponible hoy». `abre`: Dec 22, Dec 29, Jan 5, Jan 12, Jan 19 (Tuesdays, Chile's day).
+
+| World | What moves / is touched (`Q` in quinta.js) | New tower | Boss |
+|---|---|---|---|
+| Expreso de Navidad | train on a closed track crosses the path and rams ground enemies; tap: whistle (x2.5 speed and hit, 20 s rest). A gift drops per lap: gold, energy, cocoa (+30 % attack speed), snowstorm. At most one every 5 s, five on the map | `bolanieve`: snowballs roll up the path and grow | `krampus` |
+| Ciudad Neón | two bridges pick the route of whoever has not reached them; switching mid-round shocks the closed street (14 s rest) | `fuegos` | `djMedianoche` |
+| Reino de Caramelo | three carousels carry their towers around (+20 % rate); tap: reverse and spin fast | `chicle` | `majestadPastel` (three floors, each resists a damage family) |
+| Valle de las Cuatro Estaciones | the season changes every five rounds; the Great Tree gives each season's gift (45 s rest) | `guardian` | `ciervoEterno` (four forms) |
+| El Cartucho Perdido | surprise blocks appear for 9 s; streak up to x2 | `arcade` | `jefeFinal` (three phases) |
+
+- Any of the 15 heroes (`heroes: 'cualquiera'`), pacts, events and a power per world
+  (`PD.PODERES_QUINTA`), music themes 5–9 in audio.js (`TH.tema`), no `flota`.
+- `vidaTarde {desde, hasta, x}` in the level: enemy life grows up to `x` between those rounds.
+- Damage of the map is tied to `vidaQ()` (the round's enemy life), so it stays useful at 100.
+- Levels screen: worlds first when unlocked, with «¡NUEVO HOY!» / «¡NUEVO ESTA SEMANA!»;
+  `FILA` = 20 is the number of kingdoms unlocked in line.
+- **How the difficulty was set**: a bot that buys few towers and upgrades them (as the people
+  who win do), with 4 lives of retry. It clears Prado and Glaciar and dies before round 21 in
+  Vacío, Pantano, Fosa, Eclipse, Necrópolis, Esporas and Archipiélago. Navidad: clears 100 or
+  reaches 93 tapping, 62 without tapping. Cartucho 89, Caramelo 71, Estaciones 62, Neón 44
+  (this bot plays the bridges badly). A gift per train kill made Navidad trivial: hence `cada`.
+- Kingdoms 1–20 replay identically (scripted games hashed equal before and after), so
+  `VERSION` stayed at 8; the tag moved to `pd-17`.
+- The Novedades slide is `mundosvivos` (3D scene in `portadas3d/escenas-accion.js`).

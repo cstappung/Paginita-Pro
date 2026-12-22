@@ -56,9 +56,9 @@ export function categoriaClub(juego, categoria) {
     // Ajedrez Club: una tabla por nivel del bot (por tiempo) y la de los puzles (estrellas).
     : juego === 'ajedrez'
     ? /^club-ajedrez-(bot[1-4]|puzles)$/.test(categoria)
-    // PRO DEFENDER: la ronda récord de cada uno de los veinte reinos.
+    // PRO DEFENDER: la ronda récord de cada uno de los veinticinco reinos.
     : juego === 'prodefender'
-    ? /^club-prodefender-(prado|dunas|glaciar|caldera|vacio|pantano|cumbres|fosa|engranajes|eclipse|necropolis|esporas|espejos|archipielago|noche|jade|circo|biblioteca|estelar|tiempo)$/.test(categoria)
+    ? /^club-prodefender-(prado|dunas|glaciar|caldera|vacio|pantano|cumbres|fosa|engranajes|eclipse|necropolis|esporas|espejos|archipielago|noche|jade|circo|biblioteca|estelar|tiempo|navidad|neon|dulce|estaciones|cartucho)$/.test(categoria)
     : juego === 'metrorush'
     ? /^club-metrorush-(carrera|distancia|citydistancia|puro|sinmonedas|city|citypuro)$/.test(categoria)
     : juego === 'tetris'
