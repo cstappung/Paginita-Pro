@@ -8970,6 +8970,17 @@ export function puntosRondaBasta({ temas, letra, resp, obj, vivos, juez, jefe, p
   return out;
 }
 
+/* Qué le toca hacer a `uid` mientras se eligen los temas ("" = quien mira):
+   una sola cosa, para que el menú la diga arriba y grande. */
+export function guiaTemasBasta(est, uid) {
+  const A = est.aj, activo = !!uid && est.jugadores.some(j => j.uid === uid) && !(est.fuera || {})[uid];
+  if (!activo) return { caso: "mira", falta: 0 };
+  if (A.temas === "cada") {
+    const falta = Math.max(0, A.propias - ((est.propuestas || {})[uid] || []).length);
+    return { caso: falta ? "propon" : "listo", falta };
+  }
+  return { caso: est.jefe === uid ? "elige" : "espera", falta: 0 };
+}
 export function redBasta(p, js = jugadoresDe(p), listos = true) {
   const A = ajustesBasta(p), sem = Number(p.semilla) || 0;
   const letras = letrasBasta(sem, A.letras);

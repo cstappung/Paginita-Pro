@@ -406,13 +406,15 @@ const OPCIONES = {
 const RAPIDAS = {
   basta: [
     { id: "clasico", ico: "✋", nombre: "Clásico", desc: "8 temas de siempre, 5 rondas de 2 min",
-      ops: { temas: "clasicos", cuantos: 8, rondas: 5, tiempo: 120, cierre: "basta0", revision: 30, juez: "mayoria", puntaje: "clasico", letras: "faciles", charla: 120 } },
+      ops: { temas: "clasicos", cuantos: 8, rondas: 5, tiempo: 120, cierre: "basta0", revision: 30, juez: "mayoria", puntaje: "clasico", mejor: "no", letras: "faciles", charla: 120 } },
     { id: "rapido", ico: "⚡", nombre: "Rápido", desc: "6 temas, 3 rondas de 1 min",
-      ops: { temas: "clasicos", cuantos: 6, rondas: 3, tiempo: 60, cierre: "basta0", revision: 20, juez: "mayoria", puntaje: "clasico", letras: "faciles", charla: 60 } },
+      ops: { temas: "clasicos", cuantos: 6, rondas: 3, tiempo: 60, cierre: "basta0", revision: 20, juez: "mayoria", puntaje: "clasico", mejor: "no", letras: "faciles", charla: 60 } },
     { id: "creativo", ico: "🎨", nombre: "Creativo", desc: "Cada uno propone 2 temas",
-      ops: { temas: "cada", propias: 2, rondas: 5, tiempo: 120, cierre: "basta0", revision: 30, juez: "mayoria", puntaje: "clasico", letras: "faciles", charla: 180 } },
+      ops: { temas: "cada", propias: 2, rondas: 5, tiempo: 120, cierre: "basta0", revision: 30, juez: "mayoria", puntaje: "clasico", mejor: "no", letras: "faciles", charla: 180 } },
     { id: "desafio", ico: "🔥", nombre: "Desafío", desc: "10 temas al azar, todas las letras",
-      ops: { temas: "azar", cuantos: 10, rondas: 7, tiempo: 90, cierre: "basta0", revision: 30, juez: "mayoria", puntaje: "clasico", letras: "todas", charla: 120 } }
+      ops: { temas: "azar", cuantos: 10, rondas: 7, tiempo: 90, cierre: "basta0", revision: 30, juez: "mayoria", puntaje: "clasico", mejor: "no", letras: "todas", charla: 120 } },
+    { id: "votos", ico: "⭐", nombre: "Por votos", desc: "Puntos según los ✓ y ⭐ a la mejor",
+      ops: { temas: "clasicos", cuantos: 8, rondas: 5, tiempo: 120, cierre: "basta0", revision: 45, juez: "mayoria", puntaje: "proporcional", mejor: "si", letras: "faciles", charla: 120 } }
   ],
   ajedrez: [
     { id: "bala", ico: "⚡", nombre: "Bala", desc: "1 minuto por lado", ops: { ritmo: "1+0" } },
@@ -3383,9 +3385,9 @@ const NOVEDADES = [
     lema: "El Topo ahora es una caricatura: diez champis de especies distintas cuidan una huerta bajo tierra pintada a mano, y uno de ellos es un topo metido en un disfraz. Veintitrés minijuegos nuevos (revolver la sopa, atrapar luciérnagas, despertar a la lombriz…), gestos para saludar, bailar o acusar, y escenas animadas para el reparto, los ataques y las expulsiones. Con música propia que cambia en las reuniones y los sabotajes, y sonido en cada paso. Descubran quién no es un hongo antes de que se los coma a todos.",
     ficha: "topo", juego: "topo", boton: "Jugar", reglas: ["topo"],
     modo: "multi", jugadores: "4–10 jugadores", cuenta: true },
-  { id: "basta", color: "#e8553d", alta: "2026-12-04", titulo: "Basta",
-    gancho: "Una letra, tus temas y… ¡BASTA!", datos: [["2–12", "jugadores"], ["🔥", "hot topics"], ["🎙", "chat de voz"]],
-    lema: "El Bachillerato de siempre, en línea: sale una letra y todos llenan su hoja con un nombre, un animal, un país… o los temas que proponga la sala. Quien completa todo grita ¡Basta!, después se revisan las respuestas entre todos y al final queda un rato para leerlas y reírse, con chat de voz.",
+  { id: "basta", color: "#e8553d", alta: "2026-12-22", titulo: "El nuevo Basta",
+    gancho: "Una letra, tus temas y… ¡BASTA!", datos: [["2–12", "jugadores"], ["⭐", "a la mejor respuesta"], ["🏆", "podio y premios"]],
+    lema: "El Bachillerato de siempre, renovado: elegir los temas ahora es cosa de segundos, la letra sale de un rodillo y el ¡BASTA! cae como un timbre sobre la mesa. Puedes jugar «Por votos»: cada respuesta vale según los ✓ que le dejen y todos eligen la mejor con una ⭐. Entre rondas ves quién sube y quién baja, y al final hay podio, premios y un rato para reírse, con chat de voz.",
     ficha: "basta", juego: "basta", boton: "Jugar", reglas: ["basta"],
     modo: "multi", jugadores: "2–12 jugadores", cuenta: true },
   { id: "futbol", color: "#1a8a3a", alta: "2026-10-23", titulo: "PRODROP · Fútbol",
