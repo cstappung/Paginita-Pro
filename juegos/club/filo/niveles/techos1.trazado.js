@@ -17,7 +17,7 @@ const malo = (tipo, x, y, z, giro) => malos.push({ tipo, x, y, z: z + corre, gir
 // círculo chico, quien aterriza largo o corrido se lo saltaba. «fondo» es la
 // altura mortal mientras ese sea el último punto.
 const punto = (x, y, z, giro, fondo, x0, z0, x1, z1) => puntos.push({
-  x, y, z: z + corre, r: 5, giro, fondo, zona: { x0, y0: y - 0.5, z0: Math.min(z0, z1) + corre, x1, y1: y + 4, z1: Math.max(z0, z1) + corre } });
+  x, y, z: z + corre, r: 8, giro, fondo, zona: { x0, y0: y - 0.5, z0: Math.min(z0, z1) + corre, x1, y1: y + 4, z1: Math.max(z0, z1) + corre } });
 // ruta: por dónde pasa el robot. El 4.º dato es lo que hace al llegar.
 const va = (x, y, z, haz) => ruta.push(haz ? [x, y, z + corre, haz] : [x, y, z + corre]);
 const pista = (x, z, r, haz) => guia.push({ x, z: z + corre, r, haz });

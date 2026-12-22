@@ -92,7 +92,7 @@
     e.dash = 0; e.dashC = 0; e.dashAire = true; e.dashV = 0; e.dx = e.dy = e.dz = 0;
     e.lento = 0; e.lentoQ = tope(e); e.impBuf = 0;
     e.trepa = 0; e.trepY = 0; e.tvx = e.tvz = 0;
-    e.antSalta = true; e.antImpulso = true;    // lo que ya venía apretado no cuenta
+    e.antSalta = e.antImpulso = e.reloj > 0;    // al revivir, lo que ya venía apretado no cuenta
     e.giro = e.giro | 0; e.alza = e.alza | 0;
     if (!e.cerca) e.cerca = [];
     if (!e.ev) e.ev = [];
@@ -159,7 +159,7 @@
         const ex = k < 2, s = k % 2 ? 1 : -1;  // lado del jugador donde está el muro
         const nx = ex ? -s : 0, nz = ex ? 0 : -s;
         if (soloN) { if (nx !== e.nx || nz !== e.nz) continue; }
-        else if ((ex ? b[5] - b[2] : b[3] - b[0]) < 2) continue;
+        else if ((ex ? b[5] - b[2] : b[3] - b[0]) < 4) continue;   // los cantos no cuentan
         if (!toca(b, ex ? e.x + s * a : e.x, y, ex ? e.z : e.z + s * a, h)) continue;
         if (toca(b, e.x, y, e.z, h)) continue;
         // debe estar de costado, no por la esquina
