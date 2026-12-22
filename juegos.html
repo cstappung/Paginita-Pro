@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<script src="i18n.js?v=202612220244"></script>
+<script src="i18n.js?v=202612220250"></script>
 <script src="juegos/audio/mando.js?v=mando-2"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Juegos — Paginita Pro</title>
@@ -42,7 +42,7 @@ try { var t = localStorage.getItem("jg.tema");
 })();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Lilita+One&family=Caveat:wght@500;700&family=Patrick+Hand&family=Bungee&family=Cinzel:wght@900&family=Anton&family=Creepster&family=Mountains+of+Christmas:wght@700&family=Overpass:wght@600;700;800;900&family=Overpass+Mono:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Lilita+One&family=Caprasimo&family=Caveat:wght@500;700&family=Patrick+Hand&family=Bungee&family=Cinzel:wght@900&family=Anton&family=Creepster&family=Mountains+of+Christmas:wght@700&family=Overpass:wght@600;700;800;900&family=Overpass+Mono:wght@600;700&display=swap" rel="stylesheet">
 <style>
   /* ============================================================
      Juegos — la hoja de estilo de las seis piezas
@@ -5924,7 +5924,6 @@ html[data-tema=oscuro] .jg-aj-punto-t{border-color:#ffffff66}
 .jg-ban-escena>.ep-svg,.jg-ban-escena>.ep-gen{position:absolute;inset:0;width:100%;height:100%;display:block}
 .jg-ban-c:after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
   background:linear-gradient(90deg,#090512 0,#090512f2 24%,#090512b0 40%,#09051200 60%),linear-gradient(0deg,#090512aa,#09051200 30%)}
-.jg-ban-c:before{content:"";position:absolute;inset:0 auto 0 0;width:5px;background:var(--c);z-index:2}
 .jg-ban-cuerpo{position:relative;z-index:1;display:flex;flex-direction:column;justify-content:center;gap:8px;width:min(640px,58%);padding:22px 20px 46px 40px}
 .jg-ban-meta{display:flex;align-items:center;flex-wrap:wrap;gap:7px;font-size:12px;color:#c9bde8}
 .jg-ban-meta .jg-mn-plat{box-shadow:0 1px 4px #0004}
@@ -5998,7 +5997,6 @@ html[data-tema=oscuro] .jg-aj-punto-t{border-color:#ffffff66}
      carrusel solo llenaba la primera pantalla del celular (dic 2026). */
   .jg-ban-escena{inset:0 0 auto;height:170px}
   .jg-ban-c:after{background:linear-gradient(180deg,#09051200 0,#09051200 80px,#090512 168px)}
-  .jg-ban-c:before{inset:0 0 auto;width:auto;height:4px}
   .jg-ban-cuerpo{width:auto;gap:6px;padding:132px 16px 44px}
   .jg-ban-cuerpo h2.jg-ban-logo{font-size:34px}
   .jg-ban-cuerpo p{font-size:12.5px}
@@ -7027,11 +7025,7 @@ html[data-tema=oscuro] .jg-drop-quien:hover>b{color:#fff}
 :root{--m-solo:#e59a00;--m-solo-bg:#ffcf5c;--m-solo-tx:#3d2a00;--m-multi:#7042df;--m-multi-bg:#7042df;--m-multi-tx:#fff}
 
 /* ---- La rejilla del salón: una columna en el móvil ---- */
-.jg-sal{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"nov" "intro" "modos" "avisos" "tuyos" "solo" "lado" "multi" "tops" "tira" "tiram" "tirar";align-items:start}
-.jg-sal-intro{grid-area:intro;margin-bottom:10px}
-.jg-sal-intro h1{font-size:26px;letter-spacing:-.8px;margin:8px 0 4px;line-height:1.1;color:var(--jg-ink)}
-.jg-sal-intro p{margin:0;font-size:13px;color:var(--jg-muted);line-height:1.5}
-.jg-sal-intro .jg-eyebrow{color:var(--jg-purple)}
+.jg-sal{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"intro" "nov" "temp" "modos" "avisos" "tuyos" "solo" "lado" "multi" "tops" "tira" "tiram" "tirar";align-items:start}
 .jg-sal-avisos{grid-area:avisos;min-width:0}
 .jg-sal .jg-ban{grid-area:nov}
 .jg-sal .jg-tops{grid-area:tops}
@@ -7335,7 +7329,6 @@ html[data-tema=oscuro] .jg-drop-quien:hover>b{color:#fff}
    cabía junto a la estrella: queda el icono de dos personas y «2–10». */
 @container (max-width:165px){.jg-mn-pal{display:none}}
 @keyframes jgEtqBrillo{0%,55%{transform:translateX(-120%)}80%,100%{transform:translateX(120%)}}
-.jg-mn.nuevo{border-color:color-mix(in srgb,#16a34a 35%,#e5e0ee)}
 /* ▶ Jugar ya: sobre el borde entre portada y texto, a la derecha. 75cqw es
    el alto de la portada (4:3 del ancho de la tarjeta). */
 .jg-mn-ya{position:absolute;z-index:2;right:10px;top:calc(75cqw - 22px);width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--m-solo-bg);color:var(--m-solo-tx)!important;box-shadow:0 6px 16px #0004,0 0 0 3px #fff;text-decoration:none!important;transition:transform .15s}
@@ -7718,7 +7711,6 @@ html[data-tema=oscuro] .jg-mas-ic-chat{background:var(--jg-purple,#6d3fd4)}
 
 /* ---- Pantalla ancha ---- */
 @media(min-width:601px){
-  .jg-sal-intro h1{font-size:30px}
   .jg-carrusel{grid-auto-columns:minmax(180px,30%)}
   .jg-sal[data-modo=solo] .jg-carrusel,.jg-sal.jg-sal-inv .jg-carrusel,.jg-rejilla{grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:14px}
 }
@@ -7751,9 +7743,9 @@ html[data-tema=oscuro] .jg-mas-ic-chat{background:var(--jg-purple,#6d3fd4)}
   /* La columna baja hasta el final (tops y tira incluidos). Chrome sujeta
      un `sticky` a la rejilla entera, no a su área: cuando acababa en
      «Multijugador», al bajar se quedaba pegada encima de los drops. */
-  .jg-sal{grid-template-columns:minmax(0,1fr) 320px;column-gap:28px;grid-template-areas:"nov nov" "intro intro" "modos modos" "avisos avisos" "tuyos lado" "solo lado" "multi lado" "tops lado" "tira lado" "tiram lado" "tirar lado";grid-template-rows:auto auto auto auto auto auto auto auto auto auto 1fr}
-  .jg-sal[data-modo=solo]{grid-template-areas:"nov nov" "intro intro" "modos modos" "avisos avisos" "tuyos lado" "solo lado" "tops lado" "tira lado" "tiram lado" "tirar lado";grid-template-rows:auto auto auto auto auto auto auto auto auto 1fr}
-  .jg-sal[data-modo=multi]{grid-template-areas:"nov nov" "intro intro" "modos modos" "avisos avisos" "tuyos lado" "multi lado" "tops lado" "tira lado" "tiram lado" "tirar lado";grid-template-rows:auto auto auto auto auto auto auto auto auto 1fr}
+  .jg-sal{grid-template-columns:minmax(0,1fr) 320px;column-gap:28px;grid-template-areas:"intro intro" "nov nov" "temp temp" "modos modos" "avisos avisos" "tuyos lado" "solo lado" "multi lado" "tops lado" "tira lado" "tiram lado" "tirar lado";grid-template-rows:repeat(11,auto) 1fr}
+  .jg-sal[data-modo=solo]{grid-template-areas:"intro intro" "nov nov" "temp temp" "modos modos" "avisos avisos" "tuyos lado" "solo lado" "tops lado" "tira lado" "tiram lado" "tirar lado";grid-template-rows:repeat(10,auto) 1fr}
+  .jg-sal[data-modo=multi]{grid-template-areas:"intro intro" "nov nov" "temp temp" "modos modos" "avisos avisos" "tuyos lado" "multi lado" "tops lado" "tira lado" "tiram lado" "tirar lado";grid-template-rows:repeat(10,auto) 1fr}
   .jg-sal .jg-ves-lado{top:76px;max-height:calc(100vh - 96px)}
   .jg-modos-sel{flex:0 1 560px}
   .jg-modos{justify-content:space-between}
@@ -7768,8 +7760,6 @@ html[data-tema=oscuro] .jg-mas-ic-chat{background:var(--jg-purple,#6d3fd4)}
 }
 
 /* ---- Tema oscuro: el gemelo de cada superficie clara del salón ---- */
-html[data-tema=oscuro] .jg-modos{background:color-mix(in srgb,var(--os-fondo) 96%,transparent)}
-html[data-tema=oscuro] .jg-modos-sel{background:var(--os-sup2)}
 html[data-tema=oscuro] .jg-modos-sel button{color:var(--os-tx3)}
 html[data-tema=oscuro] .jg-modos-sel button[aria-pressed=true]{background:var(--os-sup3);color:#fff;box-shadow:none}
 html[data-tema=oscuro] .jg-modos-sel b{color:var(--os-tx3)}
@@ -7788,17 +7778,12 @@ html[data-tema=oscuro] .jg-bus-txt small,html[data-tema=oscuro] .jg-bus-nada{col
 html[data-tema=oscuro] .jg-bus-r.bloq b,html[data-tema=oscuro] .jg-bus-candado{color:var(--os-tx3)}
 html[data-tema=oscuro] .jg-invitado-aviso{color:#e9d49a}
 html[data-tema=oscuro] .jg-invitado-aviso button,html[data-tema=oscuro] .jg-sal-ver,html[data-tema=oscuro] .jg-enlace-btn,html[data-tema=oscuro] .jg-hoja-alt,html[data-tema=oscuro] .jg-hoja-nota a{color:#c4b1ff}
-html[data-tema=oscuro] .jg-sal-intro .jg-eyebrow{color:#c4b1ff}
-html[data-tema=oscuro] .jg-mn{background:var(--os-sup);border-color:var(--os-borde);box-shadow:none}
-html[data-tema=oscuro] .jg-tj-abre{background:var(--os-sup);border-color:var(--os-borde);box-shadow:none}
 html[data-tema=oscuro] .jg-tj-estrella{background:var(--os-sup2)}
 html[data-tema=oscuro] .jg-tj.fav .jg-tj-txt small{color:#f3c75a}
 html[data-tema=oscuro] .jg-sal-ico.m-tuyos{background:#3a2c0b;color:#f3c75a}
 html[data-tema=oscuro] .jg-hoja-fav{background:var(--os-sup2);border-color:var(--os-borde2);color:var(--os-tx2)}
 html[data-tema=oscuro] .jg-hoja-fav.on{background:#3a2c0b;border-color:#8a6416;color:#f8d77a}
 @media(hover:hover) and (pointer:fine){html[data-tema=oscuro] .jg-tj-abre:hover{box-shadow:0 10px 22px #0009;border-color:color-mix(in srgb,var(--c) 45%,var(--os-borde))}}
-html[data-tema=oscuro] .jg-mn.nuevo{border-color:#1f5e37}
-html[data-tema=oscuro] .jg-mn-ya{box-shadow:0 6px 16px #0008,0 0 0 3px var(--os-sup)}
 html[data-tema=oscuro] .jg-mn.bloq .jg-mn-nombre{color:var(--os-tx3)}
 html[data-tema=oscuro] .jg-mn-vivo{color:#4ade80}
 html[data-tema=oscuro] .jg-mn-lema{color:var(--os-tx2)}
@@ -7866,6 +7851,185 @@ html[data-tema=oscuro] .jg-lado-cuenta>ul{color:var(--os-tx)}
   html[data-tema=oscuro]:is([data-vista=vestibulo],[data-vista=ranks],[data-vista=logros],[data-vista=monedas],[data-vista=perfil],[data-vista=cartas],[data-vista=mascotas],[data-vista=mercado],[data-vista=casino]) .bar{background:#15121dfa;border-color:var(--os-borde);box-shadow:0 -6px 22px #0007}
   html[data-tema=oscuro]:is([data-vista=vestibulo],[data-vista=ranks],[data-vista=logros],[data-vista=monedas],[data-vista=perfil],[data-vista=cartas],[data-vista=mascotas],[data-vista=mercado],[data-vista=casino]) .bar .tab{color:var(--os-tx3)}
   html[data-tema=oscuro]:is([data-vista=vestibulo],[data-vista=ranks],[data-vista=logros],[data-vista=monedas],[data-vista=perfil],[data-vista=cartas],[data-vista=mascotas],[data-vista=mercado],[data-vista=casino]) .bar .tab.on{background:var(--os-sup3);color:#fff}
+}
+
+/* ============================================================
+   El salón orgánico (dic 2026)
+
+   La página es un valle (paisaje-salon.js) y lo que flota en él tiene forma
+   de piedra de río: ningún rectángulo, ninguna línea de borde. Las formas
+   salen de tres siluetas (`--g1`…`--g3`) que se alternan, y al pasar el
+   cursor una se convierte en otra. Cada tarjeta es del color de su juego
+   (`--tinte`), rebajado hasta que el texto se lee en los dos temas.
+
+   Los colores del valle van por `html[data-momento]` (la hora) y, en
+   oscuro, por tema. El texto suelto sobre el paisaje usa --jg-ink, así que
+   en claro las lomas son siempre claras y en oscuro siempre oscuras.
+   ============================================================ */
+:root{
+  --g1:34px 24px 38px 22px/28px 36px 24px 34px;
+  --g2:24px 38px 26px 36px/36px 26px 34px 22px;
+  --g3:38px 28px 22px 34px/24px 32px 36px 28px;
+  --titular:Caprasimo,'Lilita One',Georgia,serif;
+  --sal-sup:#fff;--sal-sup2:#eef2ee;--sal-sombra:0 10px 30px #21403a1a;
+  --cielo1:#dff0f3;--cielo2:#f6f7ee;--loma1:#d5e8d8;--loma2:#bfddc5;--loma3:#a5cdb0;--agua:#c4e4ea;--astro:#fff3c4;--luz-op:.24
+}
+html[data-momento=alba]{--cielo1:#fde6dc;--cielo2:#f7f3f0;--loma1:#ecdfe0;--loma2:#d3dbd2;--loma3:#b4d0bd;--agua:#f6dcd6;--astro:#ffe0b8}
+html[data-momento=ocaso]{--cielo1:#fbdcc9;--cielo2:#f8edf0;--loma1:#edd3d2;--loma2:#d6c1d2;--loma3:#b9b4d0;--agua:#f6cfc2;--astro:#ffc98f}
+html[data-momento=noche]{--cielo1:#dcdff3;--cielo2:#f0f1f9;--loma1:#d3d8ee;--loma2:#bfc8e6;--loma3:#a8b7da;--agua:#d2dcf4;--astro:#fdfbee}
+html[data-tema=oscuro]{--sal-sup:#1b1e2b;--sal-sup2:#262a3a;--sal-sombra:0 12px 30px #0006;
+  --cielo1:#14283a;--cielo2:#111722;--loma1:#182c33;--loma2:#13242a;--loma3:#0e1b20;--agua:#1d3a48;--astro:#f3ecc8;--luz-op:.34}
+html[data-tema=oscuro][data-momento=alba]{--cielo1:#33263c;--cielo2:#15161f;--loma1:#292738;--loma2:#1c2230;--loma3:#121a24;--agua:#4a3548}
+html[data-tema=oscuro][data-momento=ocaso]{--cielo1:#3d2136;--cielo2:#16131f;--loma1:#2d2036;--loma2:#20192c;--loma3:#151320;--agua:#553044}
+html[data-tema=oscuro][data-momento=noche]{--cielo1:#121a35;--cielo2:#0e111c;--loma1:#182140;--loma2:#121a32;--loma3:#0c1224;--agua:#22305a}
+
+/* ---- El valle y su luz ---- */
+.jg-ps,.jg-ps-luz{display:none;position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;contain:strict}
+html:is(:not([data-vista]),[data-vista=vestibulo]):not(.jg-inm) :is(.jg-ps,.jg-ps-luz){display:block}
+html:is([data-navidad=on],[data-halloween=on]) .jg-ps{display:none!important}
+.jg-ps{background:linear-gradient(var(--cielo1),var(--cielo2) 62%)}
+.ps-astro{position:absolute;top:13vh;right:11vw;width:clamp(70px,9vw,132px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,var(--astro) 0 48%,transparent 50%),radial-gradient(circle,var(--astro),transparent 70%);background-size:100%;opacity:.85}
+.ps-valle{position:absolute;left:0;right:0;bottom:0;width:100%;height:clamp(240px,48vh,520px);animation:psSube 1.1s cubic-bezier(.16,.8,.24,1) both}
+.ps-l1{fill:var(--loma1)}.ps-l2{fill:var(--loma2)}.ps-l3{fill:var(--loma3)}.ps-agua{fill:var(--agua)}
+@keyframes psSube{from{transform:translateY(16%)}}
+.jg-ps-luz i{position:absolute;inset:0 0 28%;background:radial-gradient(70% 86% at 50% 11%,var(--luz,transparent),transparent 100%);opacity:0;transition:opacity 1.1s ease}
+.jg-ps-luz i.on{opacity:var(--luz-op)}
+.jg-ps-gota{position:fixed;z-index:97;border-radius:47% 53% 51% 49%/52% 48% 53% 47%;pointer-events:none;will-change:transform,opacity}
+
+/* ---- El saludo ---- */
+.jg-sal-intro{grid-area:intro;margin:2px 0 16px}
+.jg-sal-intro h1{margin:0;font:400 clamp(25px,3.1vw,38px)/1.12 var(--titular);letter-spacing:-.01em;color:var(--jg-ink);text-wrap:balance}
+.jg-sal-temporada{grid-area:temp;min-width:0;margin-bottom:18px}
+.jg-sal-temporada:not(:has(*)){display:none}
+.jg-sal-temporada>*,html[data-navidad=off] .jg-sal-temporada .jg-nv-cinta{margin-top:0}
+.jg-sal-temporada .jg-nv-junto{margin:0}
+.jg-sal .jg-sal-tit h2{font:400 26px/1.1 var(--titular);letter-spacing:0}
+.jg-sal .jg-sal-tit p{font-size:13.5px}
+.jg-sal .jg-sal-ico{flex-basis:44px;height:44px;border-radius:52% 48% 44% 56%/46% 54% 46% 54%}
+.jg-sal .jg-sal-ico svg{width:22px;height:22px}
+
+/* ---- Las novedades ---- */
+.jg-sal .jg-ban{border-radius:56px 38px 64px 34px/44px 56px 40px 52px;box-shadow:var(--sal-sombra)}
+/* Una altura pareja: la pone el texto y no el logo más alto de la lista. */
+.jg-ban .jg-ban-gancho{letter-spacing:.02em;text-transform:none;font-size:14px!important}
+@media(min-width:721px){
+  .jg-ban .jg-ban-cuerpo{gap:6px;padding:18px 20px 44px 62px}
+  .jg-ban .jg-ban-cuerpo h2.jg-ban-logo{font-size:clamp(28px,3vw,42px)}
+  .jg-ban .jg-ban-jugar{height:50px;font-size:18px}
+  .jg-ban .jg-ban-jugar-ico{width:40px;height:40px}
+  .jg-ban .jg-nov-pie .btn2{width:46px;height:46px}
+  .jg-ban .jg-ban-pie{left:62px}
+}
+
+/* La temporada, en una franja más baja en el PC: es una puerta a la tienda, y
+   con su alto de antes la primera fila de juegos caía fuera de la pantalla. */
+@media(min-width:721px){
+  .jg-sal-temporada :is(.jg-th-tira,.jg-tn-tira){min-height:0;height:96px;padding-top:12px;padding-bottom:0}
+  .jg-sal-temporada .th-tira-tx small{display:none}
+  .jg-sal-temporada .th-tira-tx b{font-size:28px}
+}
+
+/* ---- La barra de modo: una sola pieza que flota ---- */
+.jg-modos{top:8px;margin:0 0 18px;padding:6px;border-radius:32px;background:var(--sal-sup);box-shadow:var(--sal-sombra)}
+.jg-modos-sel{background:none;padding:0}
+.jg-modos-sel button{min-height:44px}
+.jg-modos-sel button[aria-pressed=true]{background:var(--sal-sup2);box-shadow:none}
+html[data-tema=oscuro] .jg-modos-sel button[aria-pressed=true]{background:var(--sal-sup2)}
+.jg-modos .jg-bus-campo{border-color:transparent;background:var(--sal-sup2)}
+html[data-tema=oscuro] .jg-modos .jg-bus-campo{border-color:transparent;background:var(--sal-sup2)}
+.jg-modos .jg-bus-campo:focus-within{border-color:var(--jg-purple)}
+
+/* ---- La tarjeta ---- */
+/* Las secciones con `content-visibility` recortan lo que se sale: se les deja
+   aire para la sombra de las tarjetas. */
+.jg-sal>:is(.jg-sal-solo,.jg-sal-multi){overflow-clip-margin:28px;scroll-margin-top:84px}
+.jg-mn,.jg-tj-abre{--tinte:color-mix(in srgb,var(--c) 15%,#fff);background:var(--tinte);border:0;box-shadow:0 3px 10px #21403a14}
+html[data-tema=oscuro] :is(.jg-mn,.jg-tj-abre){--tinte:color-mix(in srgb,var(--c) 20%,#191c28);box-shadow:0 4px 14px #0005}
+.jg-mn{--forma:var(--g1);border-radius:var(--forma);transition:transform .3s cubic-bezier(.2,.9,.3,1.2),border-radius .45s ease,box-shadow .3s}
+.jg-mn:nth-child(3n+2){--forma:var(--g2)}.jg-mn:nth-child(3n){--forma:var(--g3)}
+/* La portada se asienta en la tarjeta con una curva, no con un corte. */
+.jg-mn .jg-mn-arte{border-radius:34px 24px 64% 36%/28px 36px 9% 14%;transition:border-radius .45s ease}
+.jg-mn:nth-child(3n+2) .jg-mn-arte{border-radius:24px 38px 34% 66%/36px 26px 14% 8%}
+.jg-mn:nth-child(3n) .jg-mn-arte{border-radius:38px 28px 50% 50%/24px 32px 12% 10%}
+.jg-mn-ya{box-shadow:0 6px 16px #0003,0 0 0 4px var(--tinte);border-radius:52% 48% 46% 54%/48% 54% 46% 52%}
+.jg-mn-txt{padding:10px 16px 15px}
+.jg-mn-nombre{font-size:15px}
+.jg-mn-meta{color:color-mix(in srgb,var(--jg-ink) 74%,transparent)}
+html[data-tema=oscuro] .jg-mn-meta{color:var(--os-tx2)}
+.jg-mn-sellos{left:12px;top:12px}.jg-mn-etq{right:12px;top:12px}
+.jg-mn-lema{color:color-mix(in srgb,var(--jg-ink) 82%,transparent)}
+.jg-mn.ancha .jg-mn-arte{border-radius:34px 12% 16% 22px/28px 56% 44% 34px}
+.jg-mn.ancha:nth-child(3n+2) .jg-mn-arte{border-radius:24px 16% 10% 36px/36px 42% 58% 22px}
+.jg-mn.ancha:nth-child(3n) .jg-mn-arte{border-radius:38px 13% 13% 34px/24px 50% 50% 28px}
+.jg-mn.ancha .jg-mn-nombre{font:400 21px/1.1 var(--titular);letter-spacing:0}
+@media(hover:hover) and (pointer:fine){
+  .jg-mn:hover{--forma:var(--g2);box-shadow:0 20px 36px color-mix(in srgb,var(--c) 34%,transparent)}
+  .jg-mn:nth-child(3n+2):hover{--forma:var(--g3)}.jg-mn:nth-child(3n):hover{--forma:var(--g1)}
+}
+
+/* ---- «Tus juegos», la columna y los botones sueltos ---- */
+.jg-tj-abre{border-radius:26px 20px 28px 18px/22px 28px 20px 26px}
+.jg-tj:nth-child(even) .jg-tj-abre{border-radius:20px 28px 20px 28px/28px 20px 26px 18px}
+.jg-tj .jg-tj-arte{border-radius:26px 20px 60% 40%/22px 28px 9% 13%}
+.jg-tj:nth-child(even) .jg-tj-arte{border-radius:20px 28px 40% 60%/28px 20px 13% 9%}
+.jg-tj-txt{padding:8px 13px 12px}
+.jg-tj-txt small{color:color-mix(in srgb,var(--jg-ink) 74%,transparent)}
+html[data-tema=oscuro] .jg-tj-txt small{color:var(--os-tx2)}
+.jg-sal .jg-lado-caja{border:0;border-radius:var(--g2);background:var(--sal-sup);box-shadow:var(--sal-sombra)}
+.jg-sal .jg-lado-caja:nth-child(even){border-radius:var(--g1)}
+.jg-sal .jg-lado-caja h2{font:400 17px/1.2 var(--titular);letter-spacing:0}
+.jg-sal .jg-lado-cuenta header .jg-sal-ico{flex-basis:44px;height:44px;border-radius:52% 48% 44% 56%/46% 54% 46% 54%}
+.jg-sal .jg-filtros{background:var(--sal-sup)}
+.jg-sal .jg-filtros button[aria-pressed=true]{background:var(--sal-sup2);box-shadow:none}
+.jg-sal .jg-filtros button{min-height:40px}
+.jg-desliza{border-color:transparent;border-radius:52% 48% 44% 56%/46% 54% 46% 54%}
+html[data-tema=oscuro] .jg-desliza{border-color:transparent;background:var(--sal-sup2)}
+@media(min-width:1400px){
+  html[data-vista=vestibulo] .jg-riel :is(.jg-riel-puerta,.jg-cg){border:0}
+  html[data-vista=vestibulo] .jg-riel .jg-riel-cab h2{font:400 16px/1.2 var(--titular)}
+  html[data-vista=vestibulo] .jg-riel-izq .jg-riel-puerta,html[data-vista=vestibulo] .jg-riel-der .jg-cg{border-radius:var(--g1);box-shadow:var(--sal-sombra)}
+}
+
+/* ---- El invitado: la caja de la cuenta es una franja entre las dos
+   secciones, y los juegos usan todo el ancho. En su columna quedaba sola
+   al lado de treinta filas de tarjetas ---- */
+@media(min-width:721px){
+  .jg-sal.jg-sal-inv{grid-template-columns:minmax(0,1fr);grid-template-areas:"intro" "nov" "temp" "modos" "avisos" "tuyos" "solo" "lado" "multi" "tops" "tira" "tiram" "tirar";grid-template-rows:none}
+  .jg-sal.jg-sal-inv .jg-ves-lado{position:static;display:block;max-height:none;overflow:visible;margin:6px 0 34px}
+  .jg-sal-inv .jg-lado-cuenta{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:28px;padding:22px 28px}
+  .jg-sal-inv .jg-lado-cuenta>*{margin:0;padding:0}
+  .jg-sal-inv .jg-lado-cuenta header{border:0;grid-column:1/-1;margin-bottom:8px}
+  .jg-sal-inv .jg-lado-cuenta h2{font-size:24px}
+  .jg-sal-inv .jg-lado-cuenta>p:not(.jg-recaptcha){grid-column:1/-1;margin-bottom:6px}
+  .jg-sal-inv .jg-lado-cuenta>.btn{width:auto;height:48px;padding:0 26px;border-radius:100px}
+  .jg-sal-inv .jg-lado-cuenta>p.jg-recaptcha{grid-column:1/-1;margin:14px 0 0;font-size:11.5px}
+}
+
+/* ---- PC: las pestañas en una fila y la columna de salas más angosta ---- */
+@media(min-width:901px){
+  html[data-vista=vestibulo] .bar{flex-wrap:nowrap;gap:2px;margin-bottom:18px}
+  html[data-vista=vestibulo] .bar .tab:not(.jg-tab-mas){padding:11px 13px;white-space:nowrap}
+  .jg-sal:not(.jg-sal-inv){grid-template-columns:minmax(0,1fr) 274px;column-gap:20px}
+  /* Su caja recorta (hace scroll) y la sombra se veía cortada en los bordes. */
+  .jg-sal:not(.jg-sal-inv) .jg-lado-caja{box-shadow:none}
+  .jg-sal:not(.jg-sal-inv) :is(.jg-rejilla,.jg-sal[data-modo=solo] .jg-carrusel){grid-template-columns:repeat(auto-fill,minmax(156px,1fr))}
+}
+@media(min-width:901px) and (max-width:1750px){
+  html[data-vista=vestibulo] .bar .tab:has(.tab-c) .tab-l{display:none}
+  html[data-vista=vestibulo] .bar .tab-c{display:inline}
+  html[data-vista=vestibulo] .bar .tab:not(.jg-tab-mas){padding:11px 9px;font-size:12.5px}
+}
+@media(max-width:720px){
+  .jg-sal .jg-ban{margin:0 0 16px;border-radius:40px 30px 46px 26px/34px 44px 30px 42px}
+  .jg-sal .jg-sal-tit h2{font-size:23px}
+  .jg-sal-intro{margin-bottom:12px}
+  .ps-valle{height:34vh;bottom:calc(64px + env(safe-area-inset-bottom))}
+  .jg-ps::after{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(65px + env(safe-area-inset-bottom));background:var(--loma3)}
+  .jg-mn-txt{padding:9px 13px 14px}
+}
+@media(prefers-reduced-motion:reduce){
+  .ps-valle{animation:none}
+  .jg-ps-luz i,.jg-mn .jg-mn-arte{transition:none}
 }
 
 /* ---- Los rieles del salón (juegos/rieles.js) ----
@@ -9351,10 +9515,6 @@ html[data-navidad=on] .tab.on{background:#fdecec;color:#b91c1c;box-shadow:inset 
 html[data-navidad=on] .btn,html[data-navidad=on] .jg-btn{background:linear-gradient(180deg,#dc2626,#b91c1c)}
 html[data-navidad=on] .btn:hover,html[data-navidad=on] .jg-btn:hover{background:linear-gradient(180deg,#c81e1e,#991b1b)}
 html[data-navidad=on] .btn2:hover{border-color:#15803d;color:#15803d}
-html[data-navidad=on] .jg-modos{background:color-mix(in srgb,#eef5f9 95%,transparent)}
-html[data-navidad=on] .jg-modos-sel{background:#e2ecf2}
-html[data-navidad=on] .jg-sal-intro .jg-eyebrow{color:#b91c1c}
-html[data-navidad=on] .jg-sal-intro .jg-eyebrow::before{content:"❄ "}
 html[data-navidad=on] .jg-sal-solo .jg-sal-tit h2::after{content:" ⛄";font-size:.8em}
 html[data-navidad=on] .jg-sal-multi .jg-sal-tit h2::after{content:" 🎁";font-size:.8em}
 /* Bajo cada título de sección, un tramo corto de la guirnalda de luces. */
@@ -9368,9 +9528,6 @@ html[data-navidad=on] .jg-mn-ya{background:radial-gradient(circle,#dc2626 0 60%,
 html[data-navidad=on] .jg-lado-caja{box-shadow:0 6px 22px #0f2d4a12}
 html[data-navidad=on][data-tema=oscuro] .tab.on{background:#2a1416;color:#fca5a5}
 html[data-navidad=on][data-tema=oscuro] .btn2:hover{border-color:#4ade80;color:#86efac}
-html[data-navidad=on][data-tema=oscuro] .jg-modos{background:color-mix(in srgb,#08141f 95%,transparent)}
-html[data-navidad=on][data-tema=oscuro] .jg-modos-sel{background:#12212e}
-html[data-navidad=on][data-tema=oscuro] .jg-sal-intro .jg-eyebrow{color:#fca5a5}
 html[data-navidad=on][data-tema=oscuro] .jg-sal-intro h1{text-shadow:0 0 26px #facc1533}
 html[data-navidad=on][data-tema=oscuro] .jg-lado-caja{box-shadow:0 8px 26px #0006}
 @media(max-width:720px){
@@ -9381,7 +9538,7 @@ html[data-navidad=on][data-tema=oscuro] .jg-lado-caja{box-shadow:0 8px 26px #000
 
 /* ---- Las miniaturas: nieve acumulada encima, y en una de cada cuatro
    una bola colgando que se mece ---- */
-html[data-navidad=on] .jg-mn::after{content:"";position:absolute;left:8px;right:8px;top:-9px;z-index:2;height:19px;background:radial-gradient(ellipse 13px 9px at 13px 11px,#fff 96%,#fff0) 0 0/26px 19px repeat-x,radial-gradient(ellipse 9px 7px at 9px 12px,#fff 96%,#fff0) 7px 0/37px 19px repeat-x,linear-gradient(#fff,#fff) 0 11px/100% 8px no-repeat;border-radius:0 0 10px 10px;filter:drop-shadow(0 2px 2px #0f2d4a40);pointer-events:none}
+html[data-navidad=on] .jg-mn::after{content:"";position:absolute;left:22px;right:22px;top:-9px;z-index:2;height:19px;background:radial-gradient(ellipse 13px 9px at 13px 11px,#fff 96%,#fff0) 0 0/26px 19px repeat-x,radial-gradient(ellipse 9px 7px at 9px 12px,#fff 96%,#fff0) 7px 0/37px 19px repeat-x,linear-gradient(#fff,#fff) 0 11px/100% 8px no-repeat;border-radius:0 0 10px 10px;filter:drop-shadow(0 2px 2px #0f2d4a40);pointer-events:none}
 html[data-navidad=on] .jg-mn:nth-child(4n+3)::before{content:"";position:absolute;top:0;left:62%;z-index:1;width:14px;height:42px;background:var(--nv-bola) no-repeat 50% 0/contain;transform-origin:50% 0;animation:nvMece 3.2s ease-in-out infinite;pointer-events:none}
 @keyframes nvMece{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
 @media(hover:hover) and (pointer:fine){
@@ -9561,18 +9718,11 @@ html[data-halloween=on] .tab.on{background:#241328;color:#ffd2a8;box-shadow:inse
 html[data-halloween=on] .btn,html[data-halloween=on] .jg-btn{background:linear-gradient(180deg,#d24c0d,#a8360a)}
 html[data-halloween=on] .btn:hover,html[data-halloween=on] .jg-btn:hover{background:linear-gradient(180deg,#b9410b,#8c2c07)}
 html[data-halloween=on] .btn2:hover{border-color:var(--hw-nar2);color:var(--hw-nar2)}
-html[data-halloween=on] .jg-modos{background:color-mix(in srgb,#faf1eb 95%,transparent)}
-html[data-halloween=on] .jg-modos-sel{background:#efe2e6}
-html[data-halloween=on] .jg-sal-intro .jg-eyebrow{color:var(--hw-nar2)}
-html[data-halloween=on] .jg-sal-intro .jg-eyebrow::before{content:"🕸 "}
 html[data-halloween=on] .jg-sal-solo .jg-sal-tit h2::after{content:" 🦇";font-size:.8em}
 html[data-halloween=on] .jg-sal-multi .jg-sal-tit h2::after{content:" 👻";font-size:.8em}
 html[data-halloween=on] .jg-lado-caja{box-shadow:0 6px 22px #3b1f4f12}
 html[data-halloween=on][data-tema=oscuro] .tab.on{background:#2a1530;color:#ffc58f}
 html[data-halloween=on][data-tema=oscuro] .btn2:hover{border-color:#ff9a4d;color:#ffb070}
-html[data-halloween=on][data-tema=oscuro] .jg-modos{background:color-mix(in srgb,#120a1c 95%,transparent)}
-html[data-halloween=on][data-tema=oscuro] .jg-modos-sel{background:#1f1426}
-html[data-halloween=on][data-tema=oscuro] .jg-sal-intro .jg-eyebrow{color:#ff9a4d}
 html[data-halloween=on][data-tema=oscuro] .jg-sal-intro h1{text-shadow:0 0 26px #ff7a1a40}
 html[data-halloween=on][data-tema=oscuro] .jg-lado-caja{box-shadow:0 8px 26px #0006}
 @media(max-width:720px){
@@ -9777,6 +9927,6 @@ html[data-tema=oscuro] .hw-tela{background-image:var(--hw-tela-b);opacity:.28}
     <div id="pantalla"></div>
   </main>
 </div>
-<script src="juegos-app.js?v=202612220244"></script>
+<script src="juegos-app.js?v=202612220250"></script>
 </body>
 </html>
