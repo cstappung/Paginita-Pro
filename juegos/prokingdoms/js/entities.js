@@ -128,6 +128,7 @@
     }
     u.mode = 'walk';
     u.hugId = null;
+    if (u.kind === 'carromato' && u.owner === 'p' && PK.Calzada && PK.Calzada.paso) PK.Calzada.paso(u); // pk-98: el peaje
     if (u.kind === 'scout' && u.owner === 'p') {
       const tx = Math.floor(u.x), ty = Math.floor(u.y);
       if (tx !== u.lx || ty !== u.ly) { u.lx = tx; u.ly = ty; g.revealScout(u.x, u.y); }

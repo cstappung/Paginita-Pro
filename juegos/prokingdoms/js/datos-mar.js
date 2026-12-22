@@ -291,6 +291,9 @@
   // ---------- Aplicar el tema ----------
   // Una sola vez, al arrancar la página en el mar (G.init). Devuelve si cambió algo.
   D.temaActivo = 'tierra';
+  // Un héroe viaja con su especialidad y su equipo: puede nombrar enemigos del otro mundo, que no están en D.ENEMY.
+  const ENEMY_TIERRA = D.ENEMY;
+  D.nombreEnemigo = k => (D.ENEMY[k] || ENEMY_TIERRA[k] || D.ENEMY_MAR[k] || { name: k }).name.toLowerCase();
   D.aplicarTema = function (tema) {
     if (tema !== 'mar' || D.temaActivo === 'mar') return false;
     D.temaActivo = 'mar';
