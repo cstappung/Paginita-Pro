@@ -3479,7 +3479,8 @@
     const col = end ? '#5ad1ff' : '#ff4a4a';
     const stone = theme === 'void' ? '#3a2a5a' : theme === 'ice' ? '#a0b4c8' : theme === 'lava' ? '#3a2a24' : theme === 'gear' ? '#5a646e' : theme === 'eclipse' ? '#3a2450'
       : theme === 'necro' ? '#4a5048' : theme === 'fungi' ? '#4a2a5a' : theme === 'mirror' ? '#c8d0e8' : theme === 'sky' ? '#e8e0c8' : theme === 'night' ? '#3a2a30'
-      : theme === 'jade' ? '#c83a2a' : theme === 'circo' ? '#c81a3a' : theme === 'biblio' ? '#6a4a2a' : theme === 'estelar' ? '#3a3a6a' : theme === 'tiempo' ? '#8a7a4a' : '#8a8070';
+      : theme === 'jade' ? '#c83a2a' : theme === 'circo' ? '#c81a3a' : theme === 'biblio' ? '#6a4a2a' : theme === 'estelar' ? '#3a3a6a' : theme === 'tiempo' ? '#8a7a4a'
+      : theme === 'navidad' ? '#c83a4a' : theme === 'neon' ? '#2a2a5a' : theme === 'dulce' ? '#ff9ac8' : theme === 'cartucho' ? '#2aa83a' : '#8a8070';
     for (const s of [-1, 1]) {
       const px = x + nx * s * (PD.PATH_HALF + 9), py = y + ny * s * (PD.PATH_HALF + 9);
       ell(c, px + 4, py + 5, 11, 7, 0, 'rgba(0,0,0,0.35)');
@@ -3491,7 +3492,8 @@
     return { x, y, col };
   }
 
-  function paintBackground(ctx, L, paths) {
+  function paintBackground(ctx, L, paths, v) {
+    if (L.era === 5) return PD.arte5.fondo(ctx, L, paths, v);   // los mundos vivos: quinta-arte.js
     const th = L.theme, real = th.deco, deco = estilo(real);
     const rng = PD.rng(L.seed * 7 + 3);
     const T = ctx.getTransform();
@@ -3770,6 +3772,7 @@
     const c = cv.getContext('2d'); c.scale(w / W, h / H);
     const paths = L.paths.map(PD.buildPath);
     paintBackground(c, L, paths);
+    if (L.era === 5) PD.arte5.mini(c, L, paths);
     if (ESCENA_VIVA[L.theme.deco]) escenaUnder(c, L, paths, 1.3);   // los escenarios animados, quietos en un instante
     return (THUMBS[key] = cv);
   };
@@ -3830,10 +3833,11 @@
         circle(ctx, x, y, 24, null, col, 2.5);
       }
     }
-    escenaUnder(ctx, L, g.paths, t);
+    if (g.era5) PD.arte5.debajo(ctx, g, t); else escenaUnder(ctx, L, g.paths, t);
   }
   function weather(ctx, g, t) {
     const real = g.L.theme.deco, deco = estilo(real);
+    if (g.era5) { PD.arte5.clima(ctx, g, t); return; }
     if (TERCERA[real]) { escenaOverTercera(ctx, g.L, g.paths, t); return; }
     if (CUARTA[real]) { escenaOverCuarta(ctx, g.L, g.paths, t); return; }
     if (real === 'gear' || real === 'eclipse') { escenaOver(ctx, g.L, g.paths, t); return; }
@@ -4690,6 +4694,8 @@
       ctx.restore(); return;
     }
     const fr = Math.floor((t * (d.boss ? 5 : 8) + e.wob) * FR / 6) % FR;
+    const a5 = g.era5 ? PD.arte5 : null;
+    if (a5) a5.detras(ctx, g, e, t);
     if (d.shape === 'worm') {
       const seg = enemySprite(d, fr, 'wormSeg'), path = g.paths[e.path];
       for (let q = 6; q >= 1; q--) {
@@ -4722,10 +4728,12 @@
     ctx.globalAlpha = alpha;
     const spin = SPIN[d.shape];
     const sapo = e.sapoT > 0 && !d.big;
-    const spr = sapo ? enemySprite(PD.ENEMIES.sapo, fr) : enemySprite(d, fr);
+    const spr = sapo ? enemySprite(PD.ENEMIES.sapo, fr) : enemySprite(d, fr, a5 && a5.forma(e));
     if (sapo) { ctx.save(); ctx.scale(Math.max(0.6, r / 12), Math.max(0.6, r / 12)); }
     ctx.save();
-    ctx.rotate(spin ? t * spin + e.wob : e.a);
+    // los de pie (quinta era) no giran con el camino: se dan vuelta
+    if (a5 && a5.RECTO[d.shape]) { if (Math.cos(e.a) < -0.1) ctx.scale(-1, 1); } else ctx.rotate(spin ? t * spin + e.wob : e.a);
+    if (a5) { const z = a5.talla(e); if (z !== 1) ctx.scale(z, z); }
     blit(ctx, spr);
     if (e.flash > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.45; blit(ctx, spr); ctx.globalCompositeOperation = 'source-over'; }
     if (e.piedraT > 0) { ctx.globalAlpha = 0.6; circle(ctx, 0, 0, r * 0.95, '#8a8e98', '#4a4e58', 1.2); }
@@ -4790,6 +4798,7 @@
     }
     if (e.engaged) { ctx.save(); ctx.rotate(t * 3); ctx.setLineDash([2, 3]); circle(ctx, 0, 0, r + 3, null, 'rgba(255,170,90,0.8)', 1.2); ctx.setLineDash([]); ctx.restore(); }
     if (g.era4) drawEstadoCuarta(ctx, g, e, t, r);
+    if (a5) a5.estado(ctx, g, e, t, r);
     if (e.poisT > 0) { for (let q = 0; q < 3; q++) { const ph = (t * 1.5 + q / 3) % 1; ctx.globalAlpha = 1 - ph; circle(ctx, Math.sin(q * 2 + e.wob) * r * 0.7, -r * 0.4 - ph * r, 1.8 + ph * 1.2, '#9dff4a', '#3a8a10', 0.6); } ctx.globalAlpha = 1; }
     if (e.stunT > 0) { for (let q = 0; q < 3; q++) { const a = t * 6 + q * 2.1; star(ctx, Math.cos(a) * r * 0.8, -r - 5 + Math.sin(a) * 3, 3.5, 1.5, 5, a, '#ffec5c', '#8a6a00', 0.6); } }
     if (e.shield > 0) {
@@ -5109,17 +5118,21 @@
     frame(ctx, g, ui) {
       const t = ui && ui.vt !== undefined ? ui.vt : g.time;   // main.js: el reloj de la pantalla (el motor descansa entre rondas)
       const cw = ctx.canvas.width, ch = ctx.canvas.height;
-      const key = g.li + ':' + cw + 'x' + ch;
+      // quinta era: algunos mundos tienen varios fondos (las estaciones, los mundos del Cartucho)
+      const v5 = g.era5 ? PD.arte5.variante(g) : 0;
+      const key = g.li + ':' + cw + 'x' + ch + ':' + v5;
       if (this.bgKey !== key) {
+        if (g.era5 && this.bg && this.bgKey.startsWith(g.li + ':' + cw + 'x' + ch + ':')) PD.arte5.cambia(this.bg, t);
         const c = document.createElement('canvas'); c.width = cw; c.height = ch;
         const x = c.getContext('2d'); x.scale(cw / W, ch / H);
-        this.gates = paintBackground(x, g.L, g.paths);
+        this.gates = paintBackground(x, g.L, g.paths, v5);
         this.bg = c; this.bgKey = key;
       }
       const dt = Math.max(0, Math.min(0.1, t - this.lastT)); this.lastT = t;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
       ctx.drawImage(this.bg, 0, 0);
+      if (g.era5) PD.arte5.fundido(ctx, t);
       ctx.setTransform(cw / W, 0, 0, ch / H, 0, 0);
       ctx.lineCap = 'round'; ctx.lineJoin = 'round';
 
@@ -5130,6 +5143,7 @@
       drawDecals(ctx);
       for (const p of g.puddles) {
         const a = Math.min(1, p.t / 0.5);
+        if (p.look === 'hielo') { PD.arte5.hielo(ctx, p, a); continue; }
         if (p.look === 'steam') {
           ctx.globalCompositeOperation = 'lighter';
           for (let q = 0; q < 5; q++) { const ph = (t * 0.6 + q / 5) % 1, x = p.x + Math.sin(q * 2.3 + p.x) * p.r * 0.5, y = p.y + Math.cos(q * 1.7 + p.y) * p.r * 0.35 - ph * 14; ctx.globalAlpha = 0.28 * a * Math.sin(ph * Math.PI); circle(ctx, x, y, p.r * (0.35 + ph * 0.35), '#e8f8ff'); }
@@ -5201,6 +5215,7 @@
       }
       for (const p of g.spikes) drawSpikes(ctx, p.x, p.y, p.n / PD.PINCHOS.puas);
       drawGroundUnits(ctx, g, t);
+      if (g.era5) PD.arte5.suelo(ctx, g, t);
       const sel = ui.selected;
       if (sel && g.towers.indexOf(sel) >= 0 && sel.s.range < 5000) {
         circle(ctx, sel.x, sel.y, sel.s.range, 'rgba(255,255,255,0.09)');
@@ -5209,10 +5224,12 @@
       const ground = g.enemies.filter(e => !e.d.flying && !e.dead);
       for (const e of ground) if (e.d.big || e.d.boss) drawEnemy(ctx, g, e, t);
       for (const e of ground) if (!(e.d.big || e.d.boss)) drawEnemy(ctx, g, e, t);
+      if (g.era5) PD.arte5.medio(ctx, g, t);
       const tws = g.towers.slice().sort((a, b) => a.y - b.y);
       for (const tw of tws) {
         drawTower(ctx, tw.type, tw.x, tw.y, tw.ang, tw.tiers, { time: t, flash: tw.flash, tw });
         if (tw.buffed) { ctx.globalAlpha = 0.5 + 0.3 * Math.sin(t * 4 + tw.x); star(ctx, tw.x + tw.def.size, tw.y - tw.def.size, 3, 1.2, 4, t, '#e07bff'); ctx.globalAlpha = 1; }
+        if (g.era5) PD.arte5.torre(ctx, g, tw, t);
         if (tw.disabledT > 0) {
           ctx.globalAlpha = 0.65; circle(ctx, tw.x, tw.y, tw.def.size + 4, 'rgba(60,40,120,0.6)'); ctx.globalAlpha = 1;
           ctx.strokeStyle = '#d8c8ff'; ctx.lineWidth = 1.4;
@@ -5378,11 +5395,13 @@
             if (Math.random() < 0.5) addP({ k: 'smoke', x: p.x - Math.cos(p.ang) * 10, y: p.y - Math.sin(p.ang) * 10, vx: 0, vy: -6, t: 0, T: 0.6, r: 3 });
             break;
           }
+          default: if (g.era5) PD.arte5.proyectil(ctx, p, t);
         }
         ctx.restore();
       }
       for (const s of g.shells) {
         if (s.t < 0) continue;
+        if (s.cohete) { PD.arte5.cohete(ctx, s, t); continue; }
         const k = Math.max(0, s.t / s.T);
         const x = s.x0 + (s.x1 - s.x0) * k, y0 = s.y0 + (s.y1 - s.y0) * k;
         if (s.yunque) {   // versión 7: el yunque cae en vertical, con su sombra creciendo debajo
@@ -5437,6 +5456,7 @@
         circle(ctx, x, y0 - hgt, rr, sg(ctx, x, y0 - hgt, rr, s.freeze ? '#5ab8e8' : '#3a2c22'), '#0c0806', 1);
         ctx.globalCompositeOperation = 'lighter'; circle(ctx, x - rr * 0.6, y0 - hgt, rr * 0.5, 'rgba(255,170,60,0.7)'); ctx.globalCompositeOperation = 'source-over';
       }
+      if (g.era5) PD.arte5.encima(ctx, g, t);
       drawParticles(ctx);
       for (const f of g.fx) {
         const k = f.t / f.T;
@@ -5513,6 +5533,7 @@
             for (let q = 0; q < 8; q++) { const a = q * TAU / 8 + f.x; circle(ctx, f.x + Math.cos(a) * rr, f.y + Math.sin(a) * rr * 0.8, 2.6 * (1 - k) + 0.6, f.color); }
             ctx.globalAlpha = 1; break;
           }
+          default: if (g.era5) PD.arte5.efecto(ctx, f, k);
         }
       }
       weather(ctx, g, t);
@@ -5525,10 +5546,11 @@
       if (ui.placing === '@poder' && ui.mouse && g.L.poder) {
         // la mira del Poder del Reino: su radio y su color
         const P = PD.PODERES[g.L.poder], ok = g.poderListo();
+        if (P.banda || P.global) PD.arte5.mira(ctx, P, ui.mouse, ok, t);
         ctx.globalCompositeOperation = 'lighter';
-        circle(ctx, ui.mouse.x, ui.mouse.y, P.r, ok ? rgba(P.color, 0.14) : 'rgba(255,60,60,0.12)');
+        if (!P.banda && !P.global) circle(ctx, ui.mouse.x, ui.mouse.y, P.r, ok ? rgba(P.color, 0.14) : 'rgba(255,60,60,0.12)');
         ctx.globalCompositeOperation = 'source-over';
-        ctx.save(); ctx.translate(ui.mouse.x, ui.mouse.y); ctx.rotate(t * 1.2); ctx.setLineDash([10, 7]); circle(ctx, 0, 0, P.r, null, ok ? P.color : '#ff5a5a', 2.4); ctx.setLineDash([]); ctx.restore();
+        if (!P.banda && !P.global) { ctx.save(); ctx.translate(ui.mouse.x, ui.mouse.y); ctx.rotate(t * 1.2); ctx.setLineDash([10, 7]); circle(ctx, 0, 0, P.r, null, ok ? P.color : '#ff5a5a', 2.4); ctx.setLineDash([]); ctx.restore(); }
         ctx.font = '26px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(P.icon, ui.mouse.x, ui.mouse.y); ctx.textBaseline = 'alphabetic';
       } else if (ui.placing === '@pinchos' && ui.mouse) {
         const at = g.spikeSpot(ui.mouse.x, ui.mouse.y), ok = at && g.money >= g.spikeCost();
@@ -5593,6 +5615,11 @@
     }
   };
 
+  // el pincel, para los archivos de la quinta era (quinta-figuras.js, quinta-arte.js)
+  PD.dib = {
+    circle, ell, poly, star, shape, rrect, sg, lg, orb, spec, glow, noGlow, shade, rgba, leaf, ART, EXT, TART, enemySprite, blit,
+    baseStone, baseMetal, baseArcane, baseWood, baseSoil, nearPath, strokePath, pathSamples, drawGate, hash, addP, tree, bush, rockDeco, flujo
+  };
   PD.Render = R;
   PD.drawTower = drawTower;
   PD.drawSpikes = drawSpikes;

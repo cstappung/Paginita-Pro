@@ -34,7 +34,7 @@
  * refresca, abiertaPara}`; `ctx` trae lo que vive en `juegos-main.js`
  * (el arte de las portadas, las salas abiertas, crear y entrar, el login).
  */
-import { portadaSolo } from "./portadas-solo.js";
+import { fotoPortada } from "./portadas-3d.js";
 import { bloqueado, practicaDe, SALAS_EN_BETA } from "./salon-datos.js";
 import { parecidos } from "./ficha-datos.js";
 
@@ -93,17 +93,14 @@ export function crearSalon(ctx) {
 
   /* ---------- la miniatura ---------- */
 
-  /* El arte de la portada: los multijugador y las prácticas usan el de su
-     juego (`arteJuego` en juegos-main.js); los del club, su escena en SVG
-     con el nombre escrito encima en su tipografía. */
+  /* El arte de la portada: la foto 3D de su juego (portadas-3d.js); una
+     práctica con bots usa la de su sala. Sin foto —un juego recién llegado
+     o uno oculto— queda `ctx.arteSala` o, si no, el nombre sobre su color. */
   function arte(e, pista = "", lema = "") {
     const p = pista || lema ? `<span class="jg-mn-pista">${lema ? `<span class="jg-mn-frase">${lema}</span>` : ""}${pista ? `<b>${esc(pista)}</b>` : ""}</span>` : "";
-    if (e.modo === "multi") return `<span class="jg-mn-arte jg-portada jg-portada-${e.id}" aria-hidden="true">${ctx.arteMulti(e.id)}${p}</span>`;
-    if (e.modo === "bots") return `<span class="jg-mn-arte jg-portada jg-portada-${e.juego}" aria-hidden="true">${ctx.arteMulti(e.juego)}${p}</span>`;
-    /* Los del club llevan su escena ilustrada (portadas-solo.js) debajo
-       del nombre; el fondo `.sp-e-<id>` queda solo para el que no tenga. */
-    const svg = portadaSolo(e.id);
-    return `<span class="jg-mn-arte jg-mn-sp sp-e-${e.id}${svg ? " con-svg" : ""}" aria-hidden="true">${svg}<strong>${esc(e.nombre)} <span>${esc(e.icono)}</span></strong>${p}</span>`;
+    const id = e.modo === "bots" ? e.juego : e.id, foto = fotoPortada(id), propia = foto ? "" : ctx.arteSala(id);
+    if (foto || propia) return `<span class="jg-mn-arte${foto ? " con-foto" : ` jg-portada jg-portada-${id}`}" aria-hidden="true">${foto || propia}${p}</span>`;
+    return `<span class="jg-mn-arte jg-mn-sp" style="background:color-mix(in srgb,${esc(e.color)} 60%,#1a1030)" aria-hidden="true"><strong>${esc(e.nombre)} <span>${esc(e.icono)}</span></strong>${p}</span>`;
   }
 
   /* Un multijugador «trabajando para usted» (SALAS_EN_OBRA de salon-datos.js,
@@ -387,7 +384,7 @@ export function crearSalon(ctx) {
     const todas = opsDe(e.id);
     if (!todas.length) return "";
     const ops = opsActuales(e.id);
-    const vis = todas.filter(o => visible(o, ops));
+    const vis = todas.filter(o => !o.enRapidas && visible(o, ops));
     const base = vis.filter(o => !o.avanzada), mas = vis.filter(o => o.avanzada);
     const rap = rapidasDe(e.id), elegida = rapidaEn(e.id, ops);
     const resumen = mas.map(o => { const x = o.valores.find(y => mismo(y.v, ops[o.clave])); return x ? corto(x) : ""; }).filter(Boolean).join(" · ");

@@ -155,6 +155,7 @@
     p.box(b.x, b.y, b.w, b.h, z, z + alto, 'plank');
     p.roof(b.x, b.y, b.w, b.h, z + alto, techo || 12, 'thatch', 0.25, 0.3, 'x');
   }
+  Sp.MAR_H = { suelo, pilotes, tarima, chozaPilotes, SAND, SAND2, AGUA, TECA, LONA }; // sprites-oceano.js dibuja con lo mismo
   const BD = Sp.BDRAW_MAR;
   Object.assign(Sp.BTOP_MAR, { tc: 76, house: 40, mill: 34, muelle: 34, lumber: 30, mining: 26, granary: 40, warehouse: 40, builder: 36, tower: 64, salinas: 10, velas: 44, astillero: 50, polvorin: 34, faromar: 110, embarcadero: 44, comercio: 46, granfaro: 150, colonia: 40, establo: 36 });
 

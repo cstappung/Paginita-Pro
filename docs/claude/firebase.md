@@ -27,8 +27,16 @@ Read before touching `firebase/database.rules.json`, `storage.rules`, or adding 
   stop on a syntax error, it only prints `… storage.rules:<line>`; the
   workflow greps that.
 - **The only server code is `functions/`** (Cloud Function `prokingdoms`,
-  Blaze plan). It is deployed by hand (`firebase deploy --only functions`,
-  CONFIGURAR-FIREBASE.md §5), never by a push. It writes `prokingdoms/` with
+  Blaze plan). `.github/workflows/funciones-firebase.yml` deploys it when
+  `functions/`, `firebase.json` or a file copied by `prepara.js` changes on
+  `main`, with the same secret as the rules plus the role «Usuario de cuentas
+  de servicio» (§5–6). First the game's server tests, the emulator test and a
+  `--dry-run`; a PR runs all but the deploy. **If `prepara.js` copies a new
+  file, add it to the workflow's `paths`.** It stays on `firebase-tools@15`:
+  13 cannot load firebase-functions 7. A changed `D.MUNDO_VER` wipes the
+  world, so a merge alone refuses to deploy it (Run workflow with
+  `reiniciar_mundo`). Never re-run an old run: it would put old code back; use
+  Run workflow on `main`. It writes `prokingdoms/` with
   the Admin SDK, and the rules close that node to the web.
 - **Login in the iPhone home-screen app is a redirect, on our own domain.**
   There (`navigator.standalone`) the Google popup never returns to the app,

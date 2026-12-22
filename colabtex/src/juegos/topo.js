@@ -2,7 +2,7 @@
    El Topo — la pantalla: la Planta Madriguera en tiempo real.
 
    Un canvas con la planta vista desde arriba (`topo-mapa.js`), la cámara
-   pegada a tu minero y una niebla que solo deja ver lo que alumbra tu
+   pegada a tu champi y una niebla que solo deja ver lo que alumbra tu
    linterna sin pared en medio. Todo lo que decide la partida lo decide
    `redTopo` (motor.js) con el registro; aquí se camina, se pinta y se
    manda.
@@ -32,13 +32,15 @@ import {
   TP_MAPA, TP_TILE, TP_RADIO, TP_VEL, TP_ALCANCE, TP_VISTA, TP_PUERTAS, mueveTp, vistaTp, seVeTp, salidaTp, pxTp, salaEnTp, cercanoTp
 } from "./topo-mapa.js";
 import { abreMini } from "./topo-mini.js";
+import { TP_ESCENA_MS } from "./topo-escenas.js";
 import { TP_PLANTA } from "./topo-planta.js";
-import { TP_COLORES, TP_NOMBRE_COLOR, TP_PALETA } from "./topo-estilo.js";
-import { crearElenco, TP_ANIM } from "./topo-personajes.js";
+import { TP_COLORES, TP_LETRA, TP_NOMBRE_COLOR, TP_PALETA } from "./topo-estilo.js";
+import { TINTA } from "./topo-mano.js";
+import { crearElenco, TP_ANIM, TP_GESTOS } from "./topo-personajes.js";
 import { guiaTp } from "./topo-guia.js";
 import { ico } from "./topo-iconos.js";
 import { crearEscenario } from "./topo-escenario.js";
-import { suena } from "./sonido.js";
+import { apuntador, cargaSonTp, crearOidoTp, musicaTp, sonTp } from "./topo-sonido.js";
 import { crearReunion } from "./topo-reunion.js";
 
 const LATIDO_MS = 400;
@@ -49,10 +51,10 @@ const ENVIO_RED_MS = 80;     // ~12 estados por segundo
 const COLORES = TP_COLORES, NOMBRE_COLOR = TP_NOMBRE_COLOR, PAL = TP_PALETA;
 /* La cámara: cuántas casillas se ven (ancho × alto) según la forma de la pantalla. */
 const VISTA_H = { w: 17, h: 10 }, VISTA_V = { w: 10, h: 15 };
-/* Opción de sala «vista de técnicos»: cuánto alcanza la linterna. */
+/* Opción de sala «vista de los champis»: cuánto alcanza la linterna. */
 const VISTA_K = { corta: 0.8, normal: 1, larga: 1.25 };
 const GUIA_MS = 250;         // cada cuánto se rehace el camino a las tareas
-const RECUERDO = 8;          // px de mundo por píxel del recuerdo de la niebla
+const RECUERDO = 6;          // px de mundo por píxel del recuerdo de la niebla
 /* ¿Pantalla táctil? Entonces los botones no dicen la tecla. */
 const TACTIL = () => typeof matchMedia === "function" && matchMedia("(pointer:coarse)").matches;
 
@@ -63,10 +65,10 @@ const QUE = {
   espera: "atacó sin respetar la espera entre ataques", cae: "mintió sobre quién lo atacó"
 };
 const MOTIVO = {
-  tareas: "Se completaron todas las tareas de la planta.",
-  limpio: "No queda ningún topo en la planta.",
-  mayoria: "Los topos igualaron a los técnicos que quedaban.",
-  generador: "Nadie reparó el generador a tiempo: se fundió.",
+  tareas: "Se completaron todas las tareas de la huerta.",
+  limpio: "No queda ningún topo en la huerta.",
+  mayoria: "Los topos igualaron a los champis que quedaban.",
+  generador: "Nadie bombeó luz a tiempo: el frasco se apagó.",
   abandono: "Los demás se fueron.",
   eterna: "La partida duró demasiado y se cortó en tablas."
 };
@@ -76,11 +78,11 @@ const ES_CAMPO = el => !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAR
 export function crearTopo(ctx) {
   const { uid, pid, jugar, terminar, secreto } = ctx;
   const ahora = () => (ctx.ahora ? ctx.ahora() : Date.now());
-  let host = null, escena = null, lienzo = null, g = null, niebla = null, gn = null, mini = null;
+  let host = null, escena = null, lienzo = null, g = null, niebla = null, gn = null, velo = null, gv = null, mini = null;
   let muerto = false, p = null, est = null, raf = 0, ultCuadro = 0, latido = 0, relojFin = 0, finVisto = 0, avisadoListo = false;
   let sec = null, secPedido = false, secListo = false, secOk = null;
-  let histPrev = -1, primera = true, tramposos = [], audFirma = "", ocultaRol = false, verMapa = false;
-  let tramoN = -1, rolVisto = "", introHasta = 0, muerteVista = false, muerteTxt = "", muerteHasta = 0;
+  let histPrev = -1, primera = true, tramposos = [], audFirma = "", ocultaRol = false, verMapa = false, verGestos = false;
+  let tramoN = -1, rolVisto = "", introHasta = 0, muerteVista = false, muerteTxt = "", muerteHasta = 0, muertePor = "";
   let cierraMini = null, tareaAbierta = -1, pidoSab = "", pidoSabF = "", ultAtaque = 0, avisoSab = 0;
   let ancho = 0, alto = 0, dpr = 1, esc0 = 1, ultHud = 0;
   const yo = { x: 0, y: 0, d: 1, dr: "s", m: 0, tun: -1, fase: 0, colocado: false, anim: "quieto", desde: 0, uno: "", unoHasta: 0 };
@@ -191,7 +193,7 @@ export function crearTopo(ctx) {
   const centroSala = re => { const S = (TP_MAPA.salas || []).find(x => re.test(x.n || "")) || TP_MAPA.salas[0]; return { x: S.x + S.w / 2, y: S.y + S.h / 2 }; };
   const RADIO = TP_MAPA.radio || { n: "Radio", ...centroSala(/control/i) };
   const VIGILA = TP_MAPA.vigilancia || { n: "Monitores", ...centroSala(/control/i) };
-  /* Con la radio cortada, los técnicos no ven su lista ni la barra. */
+  /* Con la radio cortada, los champis no ven su lista ni la barra. */
   const sinRadio = () => !!(est && est.etapa === "juego" && est.sabotaje && est.sabotaje.tipo === "radio" && miRol() !== "topo");
   const jugador = u => (est && est.jugadores.find(x => x.uid === u)) || null;
   const nombre = u => u === uid ? "tú" : ((jugador(u) || {}).nombre || "alguien");
@@ -308,7 +310,7 @@ export function crearTopo(ctx) {
     cargaHechas();
     host.innerHTML = `<div class="jg-tp2">
       <p class="jg-yemas-aviso jg-yemas-red jg-tp2-red" role="status" hidden></p>
-      <div class="jg-tp2-escena" tabindex="0" aria-label="La planta: muévete con WASD o las flechas">
+      <div class="jg-tp2-escena" tabindex="0" aria-label="La huerta: muévete con WASD o las flechas">
         <canvas class="jg-tp2-lienzo"></canvas>
         <div class="jg-tp2-hud">
           <div class="jg-tp2-arriba">
@@ -326,6 +328,7 @@ export function crearTopo(ctx) {
       <div class="jg-tp2-final" data-z="final"></div>
     </div>`;
     escena = $(".jg-tp2-escena");
+    cargaSonTp();
     reunion = crearReunion({
       uid, pid, host: escena, ahora, mirando: !!ctx.mirando,
       get elenco() { return elenco || (elenco = crearElenco({ dpr })); },
@@ -337,11 +340,12 @@ export function crearTopo(ctx) {
       vivo: u => !!(est && est.vivos[u] && !est.fuera[u]),
       jugador: () => jugador(uid),
       confirma: confirmaTp,
-      /* La sirena y la ficha ya suenan con el registro (sonido()); aquí no se repiten. */
-      sonido: () => {}
+      sonido: (n, o) => { if (!document.hidden) sonTp(n, o); },
+      apuntador
     });
     lienzo = $(".jg-tp2-lienzo"); g = lienzo.getContext("2d");
     niebla = document.createElement("canvas"); gn = niebla.getContext("2d");
+    velo = document.createElement("canvas"); gv = velo.getContext("2d");
     mini = $(".jg-tp2-minimapa");
     host.addEventListener("click", alClic);
     /* Recordar si la lista de tareas está plegada: el HUD se rehace al cambiar una tarea. */
@@ -371,6 +375,7 @@ export function crearTopo(ctx) {
     temporizadores.clear();
     if (cierraMini) { cierraMini(); cierraMini = null; }
     if (reunion) { reunion.destruir(); reunion = null; }
+    oido.calla(); musicaTp(null);
     document.removeEventListener("keydown", alTecla);
     document.removeEventListener("keyup", alSoltar);
     document.removeEventListener("visibilitychange", alVolver);
@@ -385,7 +390,8 @@ export function crearTopo(ctx) {
     dpr = Math.min(2, window.devicePixelRatio || 1);
     ancho = Math.max(1, escena.clientWidth); alto = Math.max(1, escena.clientHeight);
     lienzo.width = Math.round(ancho * dpr); lienzo.height = Math.round(alto * dpr);
-    niebla.width = lienzo.width; niebla.height = lienzo.height;
+    /* A un tercio: más barata y con el borde blando. */
+    niebla.width = velo.width = Math.ceil(lienzo.width / 3); niebla.height = velo.height = Math.ceil(lienzo.height / 3);
     /* Unas 22 × 14 casillas a la vista, más o menos según la forma de la pantalla. */
     esc0 = Math.max(0.55, Math.min(2.4, Math.sqrt((ancho * alto) / (22 * 14 * TP_TILE * TP_TILE))));
     firmas.botones = "";
@@ -412,8 +418,16 @@ export function crearTopo(ctx) {
     else if (k === "q") accion("atacar");
     else if (k === "r") accion("reportar");
     else if (k === "f") accion("sabotear");
+    else if (k >= "1" && k <= String(TP_GESTOS.length)) gesto(TP_GESTOS[+k - 1]);
+    else if (k === "g") { verGestos = !verGestos; firmas.botones = ""; }
     else if (k === "m") { verMapa = !verMapa; firmas.botones = ""; }
     else if (k === "escape" && verMapa) { verMapa = false; firmas.botones = ""; }
+  }
+  /* Un gesto: solo es una animación (viaja en `a`, como caminar); al caminar se corta. */
+  function gesto(n) {
+    if (!juego() || est.etapa !== "juego" || !vivo() || yo.tun >= 0 || cierraMini) return;
+    verGestos = false; firmas.botones = "";
+    animUna(n); sonTp(n);
   }
   function alSoltar(e) { teclas.delete(e.key.toLowerCase()); }
   function sueltaTodo() { teclas.clear(); joy.id = null; pintaJoy(); }
@@ -533,14 +547,14 @@ export function crearTopo(ctx) {
     else if (que === "sabotear" && r.sabotear) sabotea(extra);
   }
   function usa(o) {
-    if (o.tipo === "salir") { yo.tun = -1; animUna("sube"); suena("salta"); return; }
+    if (o.tipo === "salir") { yo.tun = -1; animUna("sube"); sonTp("tunelSale"); return; }
     if (o.tipo === "tunel") {
-      const t = pxTp(TP_MAPA.tuneles[o.i]); yo.tun = o.i; yo.x = t.x; yo.y = t.y; animUna("baja"); suena("cae");
+      const t = pxTp(TP_MAPA.tuneles[o.i]); yo.tun = o.i; yo.x = t.x; yo.y = t.y; animUna("baja"); sonTp("tunelBaja");
       toast(TACTIL() ? "En el túnel: ◀ ▶ para cambiar de madriguera." : "En el túnel: ◀ ▶ (A/D) para cambiar de madriguera, E para salir."); return;
     }
     if (o.tipo === "boton") {
       if (est.botones[uid]) { toast("Ya usaste tu reunión de emergencia."); return; }
-      if (est.sabotaje && est.sabotaje.tipo === "gen") { toast("Con el generador saboteado no se puede llamar a reunión."); return; }
+      if (est.sabotaje && est.sabotaje.tipo === "gen") { toast("Con el frasco apagándose no se puede llamar a reunión."); return; }
       const falta = est.tramo.desde + TT().boton - ahora();
       if (falta > 0) { toast("El botón se activa en " + Math.ceil(falta / 1000) + " s."); return; }
       abreConfirmaBoton();
@@ -567,10 +581,10 @@ export function crearTopo(ctx) {
     }
     if (o.tipo === "camaras") { abreCamaras(); return; }
     const REPARA = {
-      luces: ["interruptores", TP_MAPA.luces.n, { s: "luces" }],
+      luces: ["linternas", TP_MAPA.luces.n, { s: "luces" }],
       panel: ["mantener", o.i != null && TP_MAPA.paneles[o.i] ? TP_MAPA.paneles[o.i].n : "", { s: "gen", p: o.i }],
-      radio: ["calibrar", "Sintonizar la " + (RADIO.n || "radio").toLowerCase(), { s: "radio" }],
-      derrumbe: ["mantener", "Picar el derrumbe", { s: "derrumbe" }]
+      radio: ["zumbido", "Sintonizar la " + (RADIO.n || "radio").toLowerCase(), { s: "radio" }],
+      derrumbe: ["cavar", "Abrir el derrumbe", { s: "derrumbe" }]
     }[o.tipo];
     if (REPARA) {
       teclas.clear();
@@ -588,7 +602,7 @@ export function crearTopo(ctx) {
     yo.tun = misma[k];
     const t = pxTp(TP_MAPA.tuneles[yo.tun]);
     yo.x = t.x; yo.y = t.y;
-    suena("clic");
+    sonTp("tunelCambia");
   }
 
   /* ---------- atacar ---------- */
@@ -603,7 +617,7 @@ export function crearTopo(ctx) {
     ultAtaque = ahora();
     if (o) { yo.x = o.x; yo.y = o.y; }
     animUna("ataca");
-    suena("revienta");
+    sonTp("ataque");
   }
   function recibeAtaque(u, d) {
     if (!juego() || est.etapa !== "juego" || !vivo() || muerteVista) return;
@@ -615,11 +629,10 @@ export function crearTopo(ctx) {
     if (miRol() !== "tecnico") return;
     const ll = miLlave();
     if (!ll) return;
-    muerteVista = true; muerteTxt = "Te atacó " + Nombre(u) + "."; muerteHasta = Date.now() + 4500;
+    muerteVista = true; muerteTxt = "Te atacó " + Nombre(u) + "."; muertePor = u; muerteHasta = Date.now() + TP_ESCENA_MS.muerte;
     yo.tun = -1;
     if (cierraMini) { cierraMini(); cierraMini = null; }
     malla.envia({ y: "cae", n: d.n.slice(0, 12) }, [u]);
-    suena("pierde");
     automata("muere", { t: "muere", uid, x: Math.round(yo.x), y: Math.round(yo.y), por: porTp(ll, asiento(u)) });
   }
   function respuestaAtaque(u, d) {
@@ -637,14 +650,14 @@ export function crearTopo(ctx) {
     const f = sabFalta();
     if (f > 0) { toast("Podrás sabotear en " + Math.ceil(f / 1000) + " s."); return; }
     pidoSab = tipo; pidoSabF = ""; avisoSab = Date.now();
-    toast({ gen: "Sabotaje del generador en camino…", luces: "Apagón en camino…", radio: "Corte de radio en camino…" }[tipo] || "Derrumbe en camino…");
+    toast({ gen: "El frasco se va a apagar…", luces: "Apagón en camino…", radio: "Corte de radio en camino…" }[tipo] || "Derrumbe en camino…");
   }
   /* Diálogos propios del HUD (sabotaje, confirmar el botón): la capa los
      muestra hasta que se cierran; `pintaCapa` no los pisa. */
   function abreDialogo(que, html) {
     const capa = $('[data-z="capa"]');
     if (!capa) return;
-    teclas.clear();
+    teclas.clear(); verGestos = false; firmas.botones = "";
     capa.hidden = false;
     capa.dataset.que = que;
     capa.innerHTML = html;
@@ -653,10 +666,10 @@ export function crearTopo(ctx) {
   function abreSabotaje() {
     abreDialogo("sabotaje", `<div class="jg-tp2-dialogo topo"><h3>${ico("sabotaje")} Sabotear</h3>
       <p class="tenue">Tarda unos segundos en notarse: viaja escondido en el siguiente censo.</p>
-      <div class="jg-tp2-sab"><button class="btn" data-sab="luces">${ico("foco")}<b>Apagón</b><small>Los técnicos casi no ven hasta que alguien arregle el ${esc(TP_MAPA.luces.n)}.</small></button>
-      <button class="btn" data-sab="gen">${ico("rayo")}<b>Generador</b><small>${TT().gen / 1000} s para que dos personas sostengan los dos paneles, o ganan los topos.</small></button>
-      <button class="btn" data-sab="radio">${ico("radio")}<b>Cortar la radio</b><small>Los técnicos no ven su lista ni la barra hasta arreglar la ${esc(RADIO.n)}.</small></button>
-      ${NPUERTAS ? `<button class="btn" data-sab="derrumbe">${ico("derrumbe")}<b>Derrumbe</b><small>Cierra un pasillo ${TT().derrumbe / 1000} s, o hasta que alguien lo pique.</small></button>` : ""}</div>
+      <div class="jg-tp2-sab"><button class="btn" data-sab="luces">${ico("foco")}<b>Apagón</b><small>Los champis casi no ven hasta que alguien arregle el ${esc(TP_MAPA.luces.n)}.</small></button>
+      <button class="btn" data-sab="gen">${ico("rayo")}<b>Apagar el frasco</b><small>${TT().gen / 1000} s para que dos personas bombeen luz a la vez, o ganan los topos.</small></button>
+      <button class="btn" data-sab="radio">${ico("radio")}<b>Cortar la radio</b><small>Los champis no ven su lista ni la barra hasta arreglar la ${esc(RADIO.n)}.</small></button>
+      ${NPUERTAS ? `<button class="btn" data-sab="derrumbe">${ico("derrumbe")}<b>Derrumbe</b><small>Cierra un pasillo ${TT().derrumbe / 1000} s, o hasta que alguien lo abra.</small></button>` : ""}</div>
       <button class="btn2" data-cierra>Cancelar</button></div>`);
   }
   function abrePuertas() {
@@ -666,7 +679,7 @@ export function crearTopo(ctx) {
   }
   function abreConfirmaBoton() {
     abreDialogo("boton", `<div class="jg-tp2-dialogo alerta"><h3>${ico("sirena")} ¿Llamar a reunión?</h3>
-      <p>Todos vuelven al Comedor a discutir y votar. <b>Solo tienes una por partida.</b></p>
+      <p>Todos vuelven a la Gran Sopa a discutir y votar. <b>Solo tienes una por partida.</b></p>
       <div class="jg-tp2-si-no"><button class="btn rojo" data-llama>Llamar a reunión</button><button class="btn2" data-cierra>Todavía no</button></div></div>`);
   }
   function cierraCapa() {
@@ -676,15 +689,18 @@ export function crearTopo(ctx) {
 
   /* ---------- clics del HUD ---------- */
   function alClic(ev) {
-    if (ev.target.closest(".jg-tp2-cine")) { introHasta = 0; finCine = 0; firmas.capa = ""; pintaCapa(); escena?.focus({ preventScroll: true }); return; }
+    if (ev.target.closest(".jg-tp2-cine")) { introHasta = 0; finCine = 0; muerteHasta = 0; firmas.capa = ""; pintaCapa(); escena?.focus({ preventScroll: true }); return; }
     const b = ev.target.closest("button");
     if (!b || !host.contains(b)) return;
+    if (!b.dataset.acc && !b.dataset.gesto && !b.dataset.tunel) sonTp("clic");
     if (b.dataset.acc) { accion(b.dataset.acc); escena?.focus({ preventScroll: true }); return; }
     if (b.dataset.sab === "derrumbe") { abrePuertas(); return; }
     if (b.dataset.sab) { cierraCapa(); sabotea(b.dataset.sab); return; }
     if (b.dataset.cierra != null) { cierraCapa(); return; }
     if (b.dataset.llama != null) { cierraCapa(); if (juego() && est.etapa === "juego" && vivo() && !est.botones[uid]) { animUna("boton"); manda({ t: "reunion", uid }); } return; }
     if (b.dataset.mapa != null) { verMapa = !verMapa; firmas.botones = ""; return; }
+    if (b.dataset.gestos != null) { verGestos = !verGestos; firmas.botones = ""; return; }
+    if (b.dataset.gesto) { gesto(b.dataset.gesto); escena?.focus({ preventScroll: true }); return; }
     if (b.dataset.tunel) { cambiaTunel(+b.dataset.tunel); return; }
     if (b.dataset.ocultarol != null) { ocultaRol = !ocultaRol; firmas.rol = ""; return; }
   }
@@ -713,11 +729,15 @@ export function crearTopo(ctx) {
     mandaEstado(t);
     pinta(t);
     pintaCine();
+    const cine = finCine > Date.now() ? "fin" : est.etapa === "reunion" || est.etapa === "expulsion" ? "reunion" : introHasta > Date.now() || muerteHasta > Date.now() ? "escena" : "";
+    musicaTp(est);
+    oido.ambiente(yo, est.fase !== "jugando" || !yo.colocado || cine === "fin" ? 0 : cine ? 0.3 : 1, t);
   }
 
-  /* Qué animación muestra mi minero ahora: la de una vez si hay, si no la que toca. */
+  /* Qué animación muestra mi champi ahora: la de una vez si hay, si no la que toca. */
   function animaYo(t) {
     let a;
+    if (yo.m && TP_GESTOS.includes(yo.uno)) yo.uno = "";
     if (yo.uno && t < yo.unoHasta) a = yo.uno;
     else {
       if (yo.uno) yo.uno = "";
@@ -728,12 +748,14 @@ export function crearTopo(ctx) {
   }
 
   /* ---------- pintar ----------
-     La planta la pinta `topo-escenario.js` (equipo Mapa) y los mineros
+     La planta la pinta `topo-escenario.js` (equipo Mapa) y los champis
      `topo-personajes.js` (equipo Personajes); aquí se juntan y se ordenan
      por la y de los pies, para que quien está más abajo tape a quien está
      detrás. */
   let elenco = null, escenario = null, reunion = null;
   const caidas = new Map();        // uid → cuándo vi su cuerpo por primera vez (para `cae`)
+  const lugar = id => { const s = TP_MAPA.salas.find(x => x.id === id); return s ? [pxTp({ x: s.x + s.w / 2, y: s.y + s.h / 2 })] : []; };
+  const oido = crearOidoTp({ ambAgua: lugar("torre"), ambFuego: lugar("comedor") }), apunta = apuntador();
   function camara() {
     const W = TP_MAPA.w * TP_TILE, Hm = TP_MAPA.h * TP_TILE;
     /* Quien mira (o la partida ya acabada) ve la planta entera. */
@@ -746,7 +768,7 @@ export function crearTopo(ctx) {
     const s = Math.max(0.25, Math.round(Math.min(lienzo.width / (V.w * TP_TILE), lienzo.height / (V.h * TP_TILE)) * 8) / 8);
     return { s, ox: Math.round(lienzo.width / 2 - cam.x * s), oy: Math.round(lienzo.height / 2 - cam.y * s) };
   }
-  /* La cámara sigue al minero con suavizado y se adelanta una casilla hacia donde camina. */
+  /* La cámara sigue al champi con suavizado y se adelanta una casilla hacia donde camina. */
   function mueveCamara(dt) {
     const ade = yo.m && yo.tun < 0 ? TP_TILE : 0;
     const v = { s: [0, 1], n: [0, -1], e: [1, 0], o: [-1, 0] }[yo.dr] || [0, 0];
@@ -758,7 +780,7 @@ export function crearTopo(ctx) {
   function pinta(t) {
     const C = camara();
     g.setTransform(1, 0, 0, 1, 0, 0);
-    g.fillStyle = "#07090c";
+    g.fillStyle = "#3a1c38";
     g.fillRect(0, 0, lienzo.width, lienzo.height);
     g.setTransform(C.s, 0, 0, C.s, C.ox, C.oy);
     pintaMundo(t, C);
@@ -766,7 +788,6 @@ export function crearTopo(ctx) {
     if (!veTodo() && est.etapa !== "reparto") pintaNiebla(C, R);
     g.setTransform(C.s, 0, 0, C.s, C.ox, C.oy);
     pintaFaros(t);
-    pintaLucesCamara(t);
     g.setTransform(1, 0, 0, 1, 0, 0);
     pintaBrujula(C, t);
     if (t - ultHud > 120) { ultHud = t; pintaHud(t); }
@@ -783,19 +804,21 @@ export function crearTopo(ctx) {
     const vista = { x0: -C.ox / C.s, y0: -C.oy / C.s, x1: (lienzo.width - C.ox) / C.s, y1: (lienzo.height - C.oy) / C.s };
     const capas = escenario.capas(vista, t, {
       apagon: !!(est.sabotaje && est.sabotaje.tipo === "luces"), cerradas: cerradas(),
-      pendientes: juego() ? pendientes() : [], topo: miRol() === "topo" && vivo(), tunel: yo.tun, sabotaje: est.sabotaje
+      pendientes: juego() ? pendientes() : [], topo: miRol() === "topo" && vivo(), tunel: yo.tun, sabotaje: est.sabotaje, miran: !!alguienMira(), yo: yo.colocado ? yo : null
     });
     capas.suelo(g);
     const lista = capas.ordenables.slice();
     /* Las etiquetas van después del techo, para que una pared de más abajo no las tape. */
-    const gt = gente(), conNombre = elenco.nombre ? gt.filter(m => m.nombre) : [];
+    const gt = gente();
+    if (est.fase === "jugando" && est.etapa === "juego" && !document.hidden) oido.oye(gt, yo, t);
+    const conNombre = elenco.nombre ? gt.filter(m => m.nombre) : [];
     for (const m of gt) lista.push({ y: m.y, pinta: gg => elenco.pinta(gg, elenco.nombre && m.nombre ? { ...m, nombre: "" } : m, t) });
     lista.sort((a, b) => a.y - b.y);
     for (const o of lista) o.pinta(g);
     capas.techo(g);
     for (const m of conNombre) elenco.nombre(g, m);
   }
-  /* Los mineros que se ven ahora, como los describe el contrato de `topo-personajes.js`. */
+  /* Los champis que se ven ahora, como los describe el contrato de `topo-personajes.js`. */
   function gente() {
     if (est.etapa === "reparto") return [];
     const R = radioVista(), todo = veTodo(), out = [];
@@ -824,7 +847,7 @@ export function crearTopo(ctx) {
     if (!ctx.mirando && esJugador(uid) && !est.fuera[uid] && yo.colocado) out.push(persona(uid, yo.x, yo.y, yo.dr, yo.anim, yo.desde));
     return out;
   }
-  /* La niebla: negro donde nunca estuviste, penumbra donde ya miraste
+  /* La niebla: morado cerrado donde nunca estuviste, penumbra donde ya miraste
      (el recuerdo: paredes y suelo apagados, sin personas) y luz con borde
      suave en lo que ves ahora (el polígono de `vistaTp`). El recuerdo es
      un lienzo chico del tamaño de la planta (un píxel cada `RECUERDO` px
@@ -842,41 +865,52 @@ export function crearTopo(ctx) {
     const sv = salaEnTp(yo.x, yo.y);
     if (sv >= 0) salasVistas.add(sv);
     gr0.setTransform(1 / RECUERDO, 0, 0, 1 / RECUERDO, 0, 0);
-    gr0.fillStyle = "#fff";
-    gr0.beginPath();
-    poli.forEach(([x, y], i) => i ? gr0.lineTo(x, y) : gr0.moveTo(x, y));
-    gr0.closePath(); gr0.fill();
+    barreVista(gr0, poli);
+  }
+  /* La vista llega hasta la pared; la cara de la pared queda más arriba. El
+     polígono se barre hacia arriba `SUBE` px para que esa cara también se vea,
+     y se engorda un poco para mostrar el borde de pasto. */
+  const SUBE = 58, TINTE = "36,14,56";
+  function barreVista(c, poli) {
+    c.fillStyle = c.strokeStyle = "#000"; c.lineJoin = "round"; c.lineWidth = 20;
+    c.beginPath(); poli.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.stroke();
+    for (let d = 0; d <= SUBE; d += 14.5) {
+      c.beginPath(); poli.forEach(([x, y], i) => i ? c.lineTo(x, y - d) : c.moveTo(x, y - d)); c.closePath(); c.fill();
+    }
   }
   function pintaNiebla(C, R) {
-    const W = niebla.width, Hh = niebla.height, t = performance.now();
+    const W = niebla.width, Hh = niebla.height, t = performance.now(), n = W / lienzo.width;
     const apagon = !!(est.sabotaje && est.sabotaje.tipo === "luces");
     gn.setTransform(1, 0, 0, 1, 0, 0);
     gn.globalCompositeOperation = "source-over";
     gn.globalAlpha = 1;
-    gn.fillStyle = "rgba(4,3,2,0.97)";
+    gn.clearRect(0, 0, W, Hh);
+    gn.fillStyle = `rgba(${TINTE},0.9)`;
     gn.fillRect(0, 0, W, Hh);
     if (yo.colocado) {
       const poli = vistaTp(yo.x, yo.y, R, 200, cerradas());
       if (yo.tun < 0) anotaRecuerdo(poli, t);
       gn.globalCompositeOperation = "destination-out";
+      gn.setTransform(C.s * n, 0, 0, C.s * n, C.ox * n, C.oy * n);
       if (recuerdo) {
-        gn.globalAlpha = apagon ? 0.18 : 0.42;
+        gn.globalAlpha = apagon ? 0.14 : 0.4;
         gn.imageSmoothingEnabled = true;
-        gn.setTransform(C.s * RECUERDO, 0, 0, C.s * RECUERDO, C.ox, C.oy);
-        gn.drawImage(recuerdo, 0, 0);
+        gn.drawImage(recuerdo, 0, 0, recuerdo.width * RECUERDO, recuerdo.height * RECUERDO);
         gn.globalAlpha = 1;
       }
-      gn.setTransform(C.s, 0, 0, C.s, C.ox, C.oy);
-      const gr = gn.createRadialGradient(yo.x, yo.y, R * 0.3, yo.x, yo.y, R);
-      gr.addColorStop(0, "rgba(0,0,0,1)"); gr.addColorStop(0.7, "rgba(0,0,0,0.95)"); gr.addColorStop(1, "rgba(0,0,0,0.45)");
-      gn.fillStyle = gr;
-      gn.beginPath();
-      poli.forEach(([x, y], i) => i ? gn.lineTo(x, y) : gn.moveTo(x, y));
-      gn.closePath(); gn.fill();
+      /* Lo que se ve ahora se arma aparte (`velo`) y se recorta con tres anillos planos, como luz de caricatura. */
+      gv.setTransform(1, 0, 0, 1, 0, 0); gv.globalCompositeOperation = "source-over"; gv.clearRect(0, 0, W, Hh);
+      gv.setTransform(C.s * n, 0, 0, C.s * n, C.ox * n, C.oy * n);
+      barreVista(gv, poli);
+      const Q = R * (1 + 0.008 * Math.sin(t / 260)) + 14, gr = gv.createRadialGradient(yo.x, yo.y - 14, 0, yo.x, yo.y - 14, Q);
+      for (const [k, a] of [[0, 1], [0.66, 1], [0.69, 0.86], [0.83, 0.86], [0.86, 0.66], [0.97, 0.66], [1, 0]]) gr.addColorStop(k, `rgba(0,0,0,${a})`);
+      gv.globalCompositeOperation = "destination-in"; gv.fillStyle = gr; gv.fillRect(-C.ox / C.s, -C.oy / C.s, W / (C.s * n), Hh / (C.s * n));
+      gn.setTransform(1, 0, 0, 1, 0, 0); gn.drawImage(velo, 0, 0);
       gn.globalCompositeOperation = "source-over";
     }
     g.setTransform(1, 0, 0, 1, 0, 0);
-    g.drawImage(niebla, 0, 0);
+    g.imageSmoothingEnabled = true;
+    g.drawImage(niebla, 0, 0, lienzo.width, lienzo.height);
   }
 
   /* El camino a cada meta, rehecho cada `GUIA_MS`: metros y punto de rumbo. */
@@ -901,60 +935,39 @@ export function crearTopo(ctx) {
   /* La siguiente: un sabotaje primero; si no, la tarea más cercana por camino. */
   const siguiente = t => { const R = rutas(t); return R.find(m => m.sab) || R.filter(m => m.tarea).sort((a, b) => a.d - b.d)[0] || null; };
 
-  /* Los faros: cada estación pendiente late en color lámpara encima de la
-     niebla, así se encuentra aunque esté lejos o a oscuras. */
+  /* Los faros: un globito con «!» sobre cada estación pendiente, encima de
+     la niebla, así se encuentra aunque esté lejos o a oscuras. */
   function pintaFaros(t) {
     if (veTodo() && !fantasmaYo()) return;
-    const R = rutas(t), lat = 0.5 + 0.5 * Math.sin(t / 260);
-    for (const m of R) {
-      const r = (m.sab ? 15 : 11) + lat * 5;
-      g.save();
-      g.globalAlpha = 0.35 + 0.4 * lat;
-      const gr = g.createRadialGradient(m.x, m.y, 0, m.x, m.y, r * 2.2);
-      gr.addColorStop(0, m.c); gr.addColorStop(1, "rgba(0,0,0,0)");
-      g.fillStyle = gr;
-      g.beginPath(); g.arc(m.x, m.y, r * 2.2, 0, Math.PI * 2); g.fill();
-      g.globalAlpha = 0.95;
-      g.strokeStyle = m.c; g.lineWidth = 2.5;
-      g.beginPath(); g.arc(m.x, m.y, r, 0, Math.PI * 2); g.stroke();
-      g.fillStyle = m.c; g.font = "900 15px " + "system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
-      g.fillText("!", m.x, m.y + 1);
+    const sig = siguiente(t);
+    for (const m of rutas(t)) {
+      const es = m === sig || m.sab, b = Math.abs(Math.sin(t / (m.sab ? 170 : 330) + m.x)), k = (es ? 1.12 : 0.86) * (1 + b * 0.05);
+      g.save(); g.translate(m.x, m.y - 62 - b * 7); g.scale(k, k * (1 + (1 - b) * 0.04)); g.rotate(Math.sin(t / 420 + m.x) * 0.08);
+      g.beginPath(); g.moveTo(0, 21); g.quadraticCurveTo(-3, 15, -8, 13); g.bezierCurveTo(-19, 9, -18, -14, 0, -15); g.bezierCurveTo(18, -14, 19, 9, 8, 13); g.quadraticCurveTo(3, 15, 0, 21); g.closePath();
+      g.fillStyle = "rgba(20,6,34,.45)"; g.save(); g.translate(2, 3); g.fill(); g.restore();
+      g.fillStyle = m.c; g.fill(); g.lineJoin = "round"; g.lineWidth = 3; g.strokeStyle = TINTA; g.stroke();
+      g.beginPath(); g.arc(-7, -6, 3, 0, Math.PI * 2); g.fillStyle = "rgba(255,255,255,.7)"; g.fill();
+      g.font = "900 20px " + TP_LETRA; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = m.sab ? "#fff" : TINTA; g.fillText("!", 0, 1);
       g.restore();
     }
   }
 
-  /* La luz de cada cámara: roja y parpadeando mientras alguien mira los
-     monitores (así el topo sabe que lo pueden estar viendo). Solo se ve
-     si la cámara está a la vista. */
+  /* El ojo de cada cámara se pone rojo mientras alguien mira los monitores
+     (lo pinta el escenario): así el topo sabe que lo pueden estar viendo. */
   const alguienMira = () => camaras || [...otros.values()].some(o => o.cm);
-  function pintaLucesCamara(t) {
-    const L = TP_MAPA.camaras || [];
-    if (!L.length || est.etapa !== "juego") return;
-    const on = alguienMira(), R = radioVista(), todo = veTodo();
-    for (const c of L) {
-      const q = pxTp(c);
-      if (!todo && !seVeTp(yo.x, yo.y, q.x, q.y, R, cerradas())) continue;
-      const lat = on ? 0.55 + 0.45 * Math.sin(t / 140) : 0;
-      g.save();
-      if (on) { const gr = g.createRadialGradient(q.x, q.y, 0, q.x, q.y, 16); gr.addColorStop(0, `rgba(229,72,77,${0.55 * lat})`); gr.addColorStop(1, "rgba(229,72,77,0)"); g.fillStyle = gr; g.beginPath(); g.arc(q.x, q.y, 16, 0, Math.PI * 2); g.fill(); }
-      g.fillStyle = on ? PAL.peligro : "#3a2f25"; g.strokeStyle = PAL.borde; g.lineWidth = 1.5;
-      g.beginPath(); g.arc(q.x, q.y, 3.6, 0, Math.PI * 2); g.fill(); g.stroke();
-      g.restore();
-    }
-  }
 
   /* ---------- las cámaras (Sala de Control) ----------
      Una capa con un monitor por cámara de la planta: cada uno pinta la
      planta alrededor de la cámara y a quien esté a la vista de ella (sin
      pared en medio), a unos 12 cuadros por segundo para no gastar. Mientras
-     se mira, el minero no camina y su luz roja se enciende en las cámaras. */
+     se mira, el champi no camina y su luz roja se enciende en las cámaras. */
   let camaras = null;
   function abreCamaras() {
     if (camaras || !(TP_MAPA.camaras || []).length) return;
     teclas.clear();
     const capa = document.createElement("div");
     capa.className = "jg-tp2-camaras";
-    capa.innerHTML = `<div class="marco"><div class="cab">${ico("camara")}<b>Cámaras de la planta</b><span class="rec">● EN VIVO</span><button class="btn2" data-cierra-cam>Salir</button></div>
+    capa.innerHTML = `<div class="marco"><div class="cab">${ico("camara")}<b>Ojos de la Raíz Vigía</b><span class="rec">● EN VIVO</span><button class="btn2" data-cierra-cam>Salir</button></div>
       <div class="monitores">${TP_MAPA.camaras.map((c, i) => `<figure><canvas data-cam="${i}"></canvas><figcaption>${esc(c.n)}</figcaption></figure>`).join("")}</div></div>`;
     escena.appendChild(capa);
     const lienzos = [...capa.querySelectorAll("canvas")];
@@ -975,7 +988,7 @@ export function crearTopo(ctx) {
     };
     capa.addEventListener("click", e => { if (e.target.closest("[data-cierra-cam]") || e.target === capa) cierra(); });
     camaras = { raf: requestAnimationFrame(paso), cierra };
-    cierraMini = cierra;      // así el minero no camina y Escape / una reunión la cierran
+    cierraMini = cierra;      // así el champi no camina y Escape / una reunión la cierran
     document.addEventListener("keydown", esc0, true);
   }
   function pintaCamara(cv, c, t) {
@@ -984,7 +997,7 @@ export function crearTopo(ctx) {
     const gc = cv.getContext("2d"), q = pxTp(c), R = (c.radio || 4.5) * TP_TILE;
     const s = Math.min(cv.width, cv.height) / (2.2 * R);
     gc.setTransform(1, 0, 0, 1, 0, 0);
-    gc.fillStyle = "#0d0a08"; gc.fillRect(0, 0, cv.width, cv.height);
+    gc.fillStyle = "#2a1240"; gc.fillRect(0, 0, cv.width, cv.height);
     const ox = cv.width / 2 - q.x * s, oy = cv.height / 2 - q.y * s;
     gc.setTransform(s, 0, 0, s, ox, oy);
     const vista = { x0: -ox / s, y0: -oy / s, x1: (cv.width - ox) / s, y1: (cv.height - oy) / s };
@@ -1000,16 +1013,14 @@ export function crearTopo(ctx) {
     lista.sort((a, b) => a.y - b.y);
     for (const o of lista) o.pinta(gc);
     capas.techo(gc);
-    /* Lo que la cámara no alcanza a ver, a oscuras; y el grano de la imagen. */
+    /* Lo que la cámara no alcanza a ver, a oscuras; y unas rayas de señal. */
     gc.setTransform(1, 0, 0, 1, 0, 0);
-    const gr = gc.createRadialGradient(cv.width / 2, cv.height / 2, R * s * 0.6, cv.width / 2, cv.height / 2, R * s * 1.15);
-    gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(1, "rgba(0,0,0,0.85)");
-    gc.fillStyle = gr; gc.fillRect(0, 0, cv.width, cv.height);
-    gc.fillStyle = "rgba(76,195,138,0.06)";
-    for (let y = (t / 30) % 4; y < cv.height; y += 4) gc.fillRect(0, y, cv.width, 1);
+    gc.fillStyle = "rgba(42,18,64,0.86)"; gc.beginPath(); gc.rect(0, 0, cv.width, cv.height); gc.ellipse(cv.width / 2, cv.height / 2, R * s * 1.12, R * s * 1.02, 0, 0, Math.PI * 2); gc.fill("evenodd");
+    gc.fillStyle = "rgba(255,244,220,0.05)";
+    for (let y = (t / 30) % 6; y < cv.height; y += 6) gc.fillRect(0, y, cv.width, 2);
   }
 
-  /* La brújula: alrededor de tu minero, una flecha por meta que no está a
+  /* La brújula: alrededor de tu personaje, una flecha por meta que no está a
      la vista, apuntando por el camino (no en línea recta). La siguiente
      lleva sus metros. Queda lejos de las esquinas, donde están los botones. */
   function pintaBrujula(C, t) {
@@ -1017,26 +1028,27 @@ export function crearTopo(ctx) {
     const R = rutas(t), sig = siguiente(t);
     if (!R.length) return;
     const W = lienzo.width, Hh = lienzo.height, m0 = 40 * dpr;
-    const px = yo.x * C.s + C.ox, py = yo.y * C.s + C.oy;
-    const radio = Math.min(W, Hh) * 0.3;
+    const px = yo.x * C.s + C.ox, py = (yo.y - 26) * C.s + C.oy;
+    const radio = Math.min(W, Hh) * 0.31;
     for (const m of R) {
       const sx = m.x * C.s + C.ox, sy = m.y * C.s + C.oy;
       if (sx > m0 && sx < W - m0 && sy > m0 && sy < Hh - m0 && m.d < 9) continue;
       const a = Math.atan2(m.hy * C.s + C.oy - py, m.hx * C.s + C.ox - px);
-      const es = m === sig, k = (es ? 1.25 : 0.85) * dpr;
+      const es = m === sig, k = (es ? 1.35 : 0.8) * dpr, q = radio + (es ? Math.sin(t / 200) * 5 * dpr : 0);
       g.save();
-      g.translate(px + Math.cos(a) * radio, py + Math.sin(a) * radio);
-      g.globalAlpha = es ? 0.95 : 0.55;
+      g.translate(px + Math.cos(a) * q, py + Math.sin(a) * q);
+      g.globalAlpha = es ? 1 : 0.62;
       g.save(); g.rotate(a);
-      g.fillStyle = m.c; g.strokeStyle = PAL.borde; g.lineWidth = 2 * dpr; g.lineJoin = "round";
-      g.beginPath(); g.moveTo(13 * k, 0); g.lineTo(-6 * k, -9 * k); g.lineTo(-2 * k, 0); g.lineTo(-6 * k, 9 * k); g.closePath();
-      g.stroke(); g.fill();
+      /* Una hoja con punta. */
+      g.beginPath(); g.moveTo(15 * k, 0); g.quadraticCurveTo(2 * k, -12 * k, -9 * k, -8 * k); g.quadraticCurveTo(-4 * k, 0, -9 * k, 8 * k); g.quadraticCurveTo(2 * k, 12 * k, 15 * k, 0); g.closePath();
+      g.lineJoin = "round"; g.lineWidth = 5 * dpr; g.strokeStyle = TINTA; g.stroke(); g.fillStyle = m.c; g.fill();
+      g.beginPath(); g.moveTo(-5 * k, 0); g.lineTo(9 * k, 0); g.lineWidth = 1.6 * dpr; g.strokeStyle = "rgba(42,23,54,.45)"; g.stroke();
       g.restore();
       if (es && Number.isFinite(m.d)) {
-        const tx = -Math.cos(a) * 20 * dpr, ty = -Math.sin(a) * 20 * dpr;
-        g.font = `800 ${12 * dpr}px system-ui, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
-        g.lineWidth = 3 * dpr; g.strokeStyle = "rgba(0,0,0,0.8)"; g.strokeText(m.d + " m", tx, ty);
-        g.fillStyle = PAL.texto; g.fillText(m.d + " m", tx, ty);
+        const tx = -Math.cos(a) * 26 * dpr, ty = -Math.sin(a) * 24 * dpr;
+        g.font = `900 ${14 * dpr}px ${TP_LETRA}`; g.textAlign = "center"; g.textBaseline = "middle";
+        g.lineJoin = "round"; g.lineWidth = 5 * dpr; g.strokeStyle = TINTA; g.strokeText(m.d + " m", tx, ty);
+        g.fillStyle = "#fff6e2"; g.fillText(m.d + " m", tx, ty);
       }
       g.restore();
     }
@@ -1072,7 +1084,7 @@ export function crearTopo(ctx) {
     const rol = miRol(), enJuego = juego() && est.etapa === "juego" && !!rol;
     if (sinRadio()) {
       const sig = enJuego && vivo() ? siguiente(t) : null;
-      pon("tareas", `<div class="jg-tp2-card sinradio"><div class="jg-tp2-planta"><span class="etq">Planta</span><div class="jg-tp2-barra estatica"></div><b>??</b></div>
+      pon("tareas", `<div class="jg-tp2-card sinradio"><div class="jg-tp2-planta"><span class="etq">Huerta</span><div class="jg-tp2-barra estatica"></div><b>??</b></div>
         <div class="jg-tp2-sig sab">${sig ? `<i class="jg-tp2-rumbo" data-rumbo>${ico("flecha")}</i>` : ico("radio")}<span>Sin radio: no ves tus tareas</span>${sig ? "<em data-sigd></em>" : ""}</div></div>`);
       const z = zona("tareas");
       if (z && sig) {
@@ -1094,13 +1106,13 @@ export function crearTopo(ctx) {
       const B = est.sabotaje || {};
       const txt = sig.sab
         ? (B.tipo === "luces" ? "Arregla las luces · " + TP_MAPA.luces.n : B.tipo === "radio" ? "Arregla la radio · " + RADIO.n
-          : B.tipo === "derrumbe" ? "Pica el derrumbe " + nombrePuerta(puertaDe(B)) : "Sostén un panel del generador")
+          : B.tipo === "derrumbe" ? "Abre el derrumbe " + nombrePuerta(puertaDe(B)) : "Bombea luz al frasco")
         : (topo ? "Finge: " : "") + ((salaDe(TP_MAPA.estaciones[sig.i]) || {}).n || "Pasillo") + " · " + TP_MAPA.estaciones[sig.i].n;
       sigHtml = `<div class="jg-tp2-sig ${sig.sab ? "sab" : ""}"><i class="jg-tp2-rumbo" data-rumbo>${ico("flecha")}</i><span>${esc(txt)}</span><em data-sigd></em></div>`;
     } else if (enJuego && !topo && misTareas().length && !pendientes().length) sigHtml = `<div class="jg-tp2-sig listo">${ico("ok")}<span>Hiciste todas tus tareas</span></div>`;
     const abierta = firmas.listaAbierta ?? (typeof innerWidth === "number" && innerWidth > 700 && innerHeight > 500);
     pon("tareas", `<div class="jg-tp2-card${est.sabotaje && est.sabotaje.tipo === "luces" ? " oscura" : ""}">
-      <div class="jg-tp2-planta" title="Tareas de toda la planta (se actualiza cada pocos segundos)"><span class="etq">Planta</span><div class="jg-tp2-barra"><span style="width:${pct}%"></span></div><b>${pct}%</b></div>
+      <div class="jg-tp2-planta" title="Tareas de toda la huerta (se actualiza cada pocos segundos)"><span class="etq">Huerta</span><div class="jg-tp2-barra"><span style="width:${pct}%"></span></div><b>${pct}%</b></div>
       ${sigHtml}
       ${lista ? `<details class="jg-tp2-lista" ${abierta ? "open" : ""}><summary>${topo ? "Tareas para fingir" : "Tus tareas"} <small>${misTareas().filter(i => hechas.has(i)).length}/${misTareas().length}</small></summary><ul>${lista}</ul></details>` : ""}
     </div>`);
@@ -1125,20 +1137,20 @@ export function crearTopo(ctx) {
     const rol = miRol();
     if (!rol) { pon("rol", ""); return; }
     const topo = rol === "topo";
-    pon("rol", `<button class="jg-tp2-rol ${topo ? "topo" : ""} ${ocultaRol ? "oculto" : ""}" data-ocultarol title="Tocar para ocultar o mostrar tu papel">${ocultaRol ? ico("oculto") + "<span>Papel oculto</span>" : (topo ? ico("hoyo") : ico("casco")) + `<span>${topo ? "Topo" : "Técnico"}</span>`}${!vivo() ? ico("fantasma", "fan") : ""}</button>`);
+    pon("rol", `<button class="jg-tp2-rol ${topo ? "topo" : ""} ${ocultaRol ? "oculto" : ""}" data-ocultarol title="Tocar para ocultar o mostrar tu papel">${ocultaRol ? ico("oculto") + "<span>Papel oculto</span>" : (topo ? ico("hoyo") : ico("casco")) + `<span>${topo ? "Topo" : "Champi"}</span>`}${!vivo() ? ico("fantasma", "fan") : ""}</button>`);
   }
   function pintaAlerta() {
     const B = est && est.etapa === "juego" ? est.sabotaje : null;
     if (!B) { pon("alerta", pidoSab && juego() ? `<div class="jg-tp2-pill topo">${ico("sabotaje")}Sabotaje en camino…</div>` : ""); return; }
     if (B.tipo === "luces") pon("alerta", `<div class="jg-tp2-pill alerta">${ico("foco")}Apagón · arreglen el ${esc(TP_MAPA.luces.n)}</div>`);
-    else if (B.tipo === "radio") pon("alerta", `<div class="jg-tp2-pill alerta">${ico("radio")}Radio cortada · arréglenla en la Sala de Control</div>`);
+    else if (B.tipo === "radio") pon("alerta", `<div class="jg-tp2-pill alerta">${ico("radio")}Radio cortada · arréglenla en la Raíz Vigía</div>`);
     else if (B.tipo === "derrumbe") {
       const s = Math.max(0, Math.ceil((B.hasta - ahora()) / 1000));
       pon("alerta", `<div class="jg-tp2-pill alerta">${ico("derrumbe")}Derrumbe ${esc(nombrePuerta(puertaDe(B)))} · <b class="seg">${s} s</b></div>`);
     } else {
       const s = Math.max(0, Math.ceil((B.hasta - ahora()) / 1000));
       const faltan = TP_MAPA.paneles.filter((pn, i) => !B.paneles[i]).map(pn => pn.n).join(" y ");
-      pon("alerta", `<div class="jg-tp2-pill alerta grande">${ico("rayo")}¡Generador! <b class="seg">${s} s</b> · falta: ${esc(faltan)}</div>`);
+      pon("alerta", `<div class="jg-tp2-pill alerta grande">${ico("rayo")}¡El frasco se apaga! <b class="seg">${s} s</b> · falta: ${esc(faltan)}</div>`);
     }
   }
   function pintaLugar() {
@@ -1146,6 +1158,7 @@ export function crearTopo(ctx) {
     const s = TP_MAPA.salas[salaEnTp(yo.x, yo.y)];
     pon("lugar", yo.tun >= 0 ? "En la madriguera" : esc(s ? s.n : "Pasillo"));
   }
+  const GESTO_UI = [["saluda", "Saludar"], ["baila", "Bailar"], ["acusa", "Acusar"], ["llora", "Llorar"]];
   const ICO_USO = { tarea: "llave", boton: "sirena", luces: "foco", panel: "rayo", tunel: "hoyo", salir: "sube", radio: "radio", derrumbe: "pico", camaras: "camara" };
   function pintaBotones() {
     if (!juego() || est.etapa !== "juego") { pon("botones", ""); return; }
@@ -1155,6 +1168,7 @@ export function crearTopo(ctx) {
     let h = "";
     if (yo.tun >= 0) h += `<button class="jg-tp2-acc chico" data-tunel="-1" title="Madriguera anterior (A)">${ico("izq")}<small>Anterior</small></button><button class="jg-tp2-acc chico" data-tunel="1" title="Madriguera siguiente (D)">${ico("der")}<small>Siguiente</small></button>`;
     h += `<button class="jg-tp2-acc chico mapa ${verMapa ? "on" : ""}" data-mapa title="Mapa (M)">${ico("mapa")}<small>Mapa</small>${kb ? "<kbd>M</kbd>" : ""}</button>`;
+    if (vivo() && yo.tun < 0) h += `<span class="jg-tp2-gestos">${verGestos ? `<span class="bandeja">${GESTO_UI.map(([n, txt], i) => `<button class="jg-tp2-acc chico" data-gesto="${n}" title="${txt} (${i + 1})">${ico(n)}<small>${txt}</small></button>`).join("")}</span>` : ""}<button class="jg-tp2-acc chico ${verGestos ? "on" : ""}" data-gestos title="Gestos (G)" aria-expanded="${verGestos}">${ico("gestos")}<small>Gestos</small>${kb ? "<kbd>G</kbd>" : ""}</button></span>`;
     if (rol === "topo") {
       const f = Math.ceil(sabFalta() / 1000);
       h += b("sabotear", "sabotaje", est.sabotaje ? "En marcha" : f > 0 ? "Sabotear " + f + " s" : "Sabotear", "F", !est.sabotaje && f <= 0 && !pidoSab, "topo");
@@ -1189,21 +1203,22 @@ export function crearTopo(ctx) {
       const topo = miRol() === "topo", k = TACTIL() ? "" : null;
       const tecla = x => k === null ? ` (${x})` : "";
       return `<div class="jg-tp2-cine ${topo ? "topo" : ""}" data-cine="intro"><canvas></canvas>
-        <div class="txt"><h2>${topo ? "Eres TOPO" : "Eres TÉCNICO"}</h2>
+        <div class="txt"><h2>${topo ? "¡Eres el topo!" : "¡Eres champi!"}</h2>
         <p>${topo ? `Ataca sin que te vean${tecla("Q")}, escóndete en los túneles y sabotea${tecla("F")}. Finge tareas.${est.topos > 1 ? " Hay otro topo, pero no sabes quién es." : ""}` : `Haz tus tareas, vigila a los demás y reporta cualquier cuerpo. ${est.topos > 1 ? "Hay " + est.topos + " topos" : "Hay un topo"} entre ustedes.`}</p>
         <small>Toca para saltar</small></div></div>`;
     }
-    if (muerteHasta > ms) return `<div class="jg-tp2-intro muerte"><div class="g">${ico("fantasma")}</div><h2>Caíste</h2><p>${esc(muerteTxt)} Ahora eres un fantasma: puedes seguir haciendo tus tareas, pero no hables en el chat.</p></div>`;
+    if (muerteHasta > ms) return `<div class="jg-tp2-cine muerte" data-cine="muerte"><canvas></canvas>
+        <div class="txt"><h2>¡Caíste!</h2><p>${esc(muerteTxt)} Ahora eres un fantasma: sigue haciendo tus tareas, pero no hables en el chat.</p><small>Toca para saltar</small></div></div>`;
     return "";
   }
 
   /* ---------- escenas (intro y final, de topo-personajes.js) ---------- */
-  const CINE_INTRO = 4200, CINE_FIN = 6000;
+  const cineIntro = () => TP_ESCENA_MS[miRol() === "topo" ? "topo" : "tecnico"];
   function cineFinHtml() {
     const gan = est.ganador === "eq:topos" ? "topo" : est.ganador === "eq:tecnicos" ? "tecnico" : "";
     const yoGane = gan && est.roles[uid] === gan;
     return `<div class="jg-tp2-cine fin ${gan === "topo" ? "topo" : ""}" data-cine="fin"><canvas></canvas>
-      <div class="txt"><h2>${gan === "topo" ? "Ganan los topos" : gan === "tecnico" ? "Ganan los técnicos" : "Partida terminada"}</h2>
+      <div class="txt"><h2>${gan === "topo" ? "Ganan los topos" : gan === "tecnico" ? "Ganan los champis" : "Partida terminada"}</h2>
       <p>${esc(MOTIVO[est.motivo] || "")}${esJugador(uid) && gan ? (yoGane ? " ¡Ganaste!" : " Perdiste esta vez.") : ""}</p><small>Toca para ver el resumen</small></div></div>`;
   }
   /* Cada cuadro, si hay una escena en pantalla, la dibuja el elenco. */
@@ -1213,23 +1228,27 @@ export function crearTopo(ctx) {
     const w = Math.round(el.clientWidth * dpr), h = Math.round(el.clientHeight * dpr);
     if (!w || !h) return;
     if (el.width !== w || el.height !== h) { el.width = w; el.height = h; }
-    const intro = el.parentNode.dataset.cine === "intro", ms = Date.now();
+    const cine = el.parentNode.dataset.cine, ms = Date.now();
     const col = u => asiento(u) ?? 0;
-    let op;
-    if (intro) {
+    let op, desde;
+    if (cine === "muerte") { op = { tipo: "muerte", yo: col(uid), por: col(muertePor) }; desde = muerteHasta - TP_ESCENA_MS.muerte; }
+    else if (cine === "intro") {
+      desde = introHasta - cineIntro();
       const topo = miRol() === "topo";
       op = { tipo: topo ? "topo" : "tecnico", yo: col(uid), otros: topo ? [] : est.jugadores.filter(j => j.uid !== uid).map(j => col(j.uid)) };
     } else {
+      /* La auditoría del final puede trabar la pantalla cerca de un segundo: la escena parte en su primer cuadro, no antes, o se come el principio (y su música). */
+      if (finPorPintar) { finPorPintar = false; finCine = ms + TP_ESCENA_MS.fin; }
       const gan = est.ganador === "eq:topos" ? "topo" : "tecnico";
       const ganan = [], pierden = [];
-      /* Un papel que aún no se revela cuenta como técnico (son mayoría); al llegar la semilla se corrige solo. */
+      /* Un papel que aún no se revela cuenta como champi (son mayoría); al llegar la semilla se corrige solo. */
       for (const j of est.jugadores) ((est.roles[j.uid] || "tecnico") === gan ? ganan : pierden).push(col(j.uid));
-      op = { tipo: "fin", ganan, pierden, topos: gan === "topo" };
+      op = { tipo: "fin", ganan, pierden, topos: gan === "topo" }; desde = finCine - TP_ESCENA_MS.fin;
     }
-    const desde = intro ? introHasta - CINE_INTRO : finCine - CINE_FIN;
+    apunta(cine === "fin" ? (op.topos ? "finTopos" : "finChampis") : op.tipo, ms - desde, cine + Math.round(desde / 1000));
     try { elenco.escena(el.getContext("2d"), w, h, Math.max(0, ms - desde), op); } catch (e) { console.warn("[topo] escena", e); }
   }
-  let finCine = 0, finCineVisto = false, preparado = "";
+  let finCine = 0, finCineVisto = false, finPorPintar = false, preparado = "";
 
   /* ---------- el final ---------- */
   function pintaFinal() {
@@ -1239,11 +1258,11 @@ export function crearTopo(ctx) {
     const filas = est.jugadores.map(j => {
       const r = rol(j.uid), m = est.muertos[j.uid];
       return `<li class="${r === gan ? "gana" : ""}"><i class="chip" style="--c:${color(j.uid)}"></i><b translate="no">${esc(j.uid === uid ? "Tú" : j.nombre || "?")}</b>
-        <span>${r === "topo" ? "🕳️ Topo" : r === "tecnico" ? "🔧 Técnico" : "¿?"}</span>
+        <span>${r === "topo" ? "🕳️ Topo" : r === "tecnico" ? "🍄 Champi" : "¿?"}</span>
         <small>${est.fuera[j.uid] ? "se fue" : m ? (m.como === "expulsado" ? "expulsado" : "cayó") : "vivo"}</small></li>`;
     }).join("");
     const trampa = tramposos.length ? `<div class="jg-tp2-trampa">⚠️ La auditoría encontró: ${tramposos.map(x => `<b translate="no">${esc(Nombre(x.uid))}</b> ${esc(QUE[x.que] || x.que)}`).join("; ")}.</div>` : "";
-    pon("final", `<div class="jg-tp2-fin"><h3>${gan === "topo" ? "🕳️ Ganan los topos" : gan === "tecnico" ? "🔧 Ganan los técnicos" : "Partida terminada"}</h3>
+    pon("final", `<div class="jg-tp2-fin"><h3>${gan === "topo" ? "🕳️ Ganan los topos" : gan === "tecnico" ? "🍄 Ganan los champis" : "Partida terminada"}</h3>
       <p>${esc(MOTIVO[est.motivo] || "")}</p><ul>${filas}</ul>${trampa}</div>`);
   }
 
@@ -1255,10 +1274,10 @@ export function crearTopo(ctx) {
       automatismos();
       /* Un sabotaje pedido que el censo no aceptó (aún no se podía, o hubo reunión). */
       if (pidoSab && (est.sabotaje || (pidoSabF && est.censos.length && est.censos[est.censos.length - 1].f === pidoSabF))) {
-        if (!est.sabotaje) toast("La planta no se dejó sabotear todavía.");
+        if (!est.sabotaje) toast("La huerta no se dejó sabotear todavía.");
         pidoSab = ""; pidoSabF = "";
       }
-      if (est.sabotaje && est.sabotaje.tipo === "gen" && est.etapa === "juego" && !document.hidden && Date.now() - avisoSab > 1800) { avisoSab = Date.now(); suena("turno"); }
+      if (est.sabotaje && est.sabotaje.tipo === "gen" && est.etapa === "juego" && !document.hidden && Date.now() - avisoSab > (est.sabotaje.hasta - ahora() < 12000 ? 1000 : 2000)) { avisoSab = Date.now(); sonTp("alarma"); }
     }
     else if (est.fase === "fin") cierre();
   }
@@ -1294,12 +1313,18 @@ export function crearTopo(ctx) {
     }, 60);
   }
 
+  const SAB_SON = { luces: "apagon", gen: "apagon", radio: "radio", derrumbe: "derrumbe" };
   function sonido(nuevos) {
     if (!nuevos.length || document.hidden) return;
     const hay = e => nuevos.find(x => x.e === e);
     if (hay("fin")) return;
-    for (const [e, s] of [["reunion", "entra"], ["sabotaje", "explota"], ["votacion", "golpe"], ["reparado", "hito"], ["vota", "ficha"], ["reparte", "reparte"], ["tramo", "turno"]])
-      if (hay(e)) { suena(s); return; }
+    /* La campana de la reunión y mi propio voto los toca `topo-reunion.js`. */
+    if (hay("reunion")) return;
+    if (hay("sabotaje")) { sonTp(SAB_SON[est.sabotaje && est.sabotaje.tipo] || "apagon"); return; }
+    if (hay("votacion")) { sonTp("mazo"); return; }
+    if (hay("reparado")) { sonTp("reparado"); return; }
+    if (nuevos.some(x => x.e === "vota" && x.uid !== uid)) { sonTp("otroVoto"); return; }
+    if (hay("reparte")) for (let i = 0; i < 4; i++) sonTp("carta", { en: i * 0.09, vel: 0.9 + i * 0.07 });
   }
 
   /* Al empezar cada tramo (el primero, y tras cada reunión) todos vuelven a la mesa. */
@@ -1313,7 +1338,7 @@ export function crearTopo(ctx) {
     const a = asiento(uid) ?? 0, s = salidaTp(a, est.jugadores.length);
     yo.x = s.x; yo.y = s.y; yo.tun = -1; yo.colocado = true; yo.d = s.x < pxTp(TP_MAPA.boton).x ? 1 : -1;
     yo.dr = s.y < pxTp(TP_MAPA.boton).y ? "s" : "n"; cam.listo = false; guia.t = -1e9;
-    if (n === 0 && miRol()) introHasta = Date.now() + CINE_INTRO;
+    if (n === 0 && miRol()) introHasta = Date.now() + cineIntro();
   }
 
   function actualizar(partida, estado) {
@@ -1324,9 +1349,9 @@ export function crearTopo(ctx) {
     const nuevos = primera ? [] : est.hist.filter(e => e.i > histPrev).slice(-16);
     histPrev = ult;
     if (!primera) sonido(nuevos);
-    if (est.fase === "fin" && !finCineVisto) { finCineVisto = true; if (!primera) finCine = Date.now() + CINE_FIN; }
+    if (est.fase === "fin" && !finCineVisto) { finCineVisto = true; if (!primera) { finCine = Date.now() + TP_ESCENA_MS.fin; finPorPintar = true; } }
     if (est.fase !== "fin") finCineVisto = false;
-    /* Los mineros de esta sala se arman en los ratos libres mientras se reparte. */
+    /* Los champis de esta sala se arman en los ratos libres mientras se reparte. */
     const clave = est.jugadores.map(j => asiento(j.uid)).join();
     if (clave !== preparado && est.fase === "jugando") {
       preparado = clave;
@@ -1335,7 +1360,7 @@ export function crearTopo(ctx) {
     }
     primera = false;
     if (est.etapa === "juego" || est.etapa === "expulsion" || est.etapa === "reunion") nuevoTramo();
-    if (n0(est) && miRol() && rolVisto !== miRol()) { rolVisto = miRol(); if (est.tramo && est.tramo.n === 0 && !introHasta) introHasta = Date.now() + CINE_INTRO; firmas.rol = ""; }
+    if (n0(est) && miRol() && rolVisto !== miRol()) { rolVisto = miRol(); if (est.tramo && est.tramo.n === 0 && !introHasta) introHasta = Date.now() + cineIntro(); firmas.rol = ""; }
     if (est.etapa === "reunion" && cierraMini) { cierraMini(); cierraMini = null; }
     if (est.etapa === "reunion") yo.tun = -1;
     if (est.etapa !== "juego") cierraCapa();

@@ -9,15 +9,14 @@
    a la vez (hasta EN_VUELO); mientras haya alguna cayendo no se cambia el
    tablero, que es el que dice dónde está cada clavo.
 
-   Todo es un lienzo: la fila i tiene i + 3 clavos separados `s`, y tras
-   rebotar en ella con R derechas acumuladas la bola está en
-   centro + (R − (i + 1)/2)·s. Entre clavo y clavo hace un saltito
-   parabólico; el clavo que toca se ilumina y suena más agudo cuanto más
-   abajo. */
+   Cómo cae la bola lo dice casino-plinko-bola.js; el tablero se dibuja en
+   3D (casino3d/plinko.js) o, en la versión simple, en un lienzo. El clavo
+   que toca se ilumina y suena más agudo cuanto más abajo. */
 import { PLINKO, APUESTA_MIN, resuelvePlinko, formatoPago } from "./casino-motor.js";
 import { formatoMonedas } from "./monedas.js";
 import { MONEDA } from "./monedas-vista.js";
-import { lee, guarda, errorDe, htmlApuesta, ligaApuesta, teclas, escribe } from "./casino-comun.js";
+import { lee, guarda, errorDe, htmlApuesta, ligaApuesta, teclas, escribe, htmlLado, htmlReglas } from "./casino-comun.js";
+import { creaBola, avanzaBola, FILA } from "./casino-plinko-bola.js";
 
 const EN_VUELO = 8;
 const textoMult = m => (m >= 100 ? String(Math.round(m)) : m >= 10 ? String(Math.round(m * 10) / 10).replace(".", ",") : String(m).replace(".", ","));
@@ -29,16 +28,15 @@ function colorCasilla(i, n) {
 const nivel = m => (m >= 10 ? 4 : m >= 3 ? 3 : m >= 1.5 ? 2 : m >= 1 ? 1 : 0);
 
 export function montarPlinko(h, api) {
-  const { uid, suena } = api;
+  const { uid, suena, tres } = api;
   let d = Math.max(0, Math.min(2, Math.round(+lee("jg.casino.plinko.d", 0)) || 0));
   let n = PLINKO.filas.includes(+lee("jg.casino.plinko.n", 12)) ? +lee("jg.casino.plinko.n", 12) : 12;
   let vivo = true, pendientes = 0, hist = null;
-  const bolas = [];
   const raiz = document.createElement("div");
   raiz.className = "jg-cs-juego jg-cs-pl";
   raiz.innerHTML = `
-    <div class="jg-cs-escena">
-      <canvas aria-label="El tablero de plinko"></canvas>
+    <div class="jg-cs-escena" data-escena>
+      ${tres ? "" : `<canvas aria-label="El tablero de plinko"></canvas>`}
       <div class="jg-cs-pl-hist" data-hist aria-label="Tus últimas bolas"></div>
     </div>
     <div class="jg-cs-panel">
@@ -57,18 +55,17 @@ export function montarPlinko(h, api) {
       <div class="jg-cs-acciones"><button type="button" class="jg-cs-boton" data-soltar></button></div>
       <p class="jg-cs-msg" data-msg role="status"></p>
     </div>
-    <aside class="jg-cs-caja jg-cs-lado"><h3>Grandes premios</h3><div data-feed></div></aside>
-    <details class="jg-cs-reglas"><summary>Cómo funciona</summary>
+    ${htmlLado}
+    ${htmlReglas(`
       <p>Cada bola es una apuesta. Cae entre los clavos y en cada fila rebota a un lado o al otro, mitad y mitad; la casilla en que termina multiplica lo apostado. Por eso las del centro salen mucho más que las de los bordes: con 16 filas, la del borde sale una vez cada 65 536.</p>
       <p>El <b>riesgo</b> cambia la tabla: en bajo casi todo devuelve algo; en alto el centro paga poco y los bordes hasta ×${textoMult(Math.max(...PLINKO.tablas[16][2]))}. La apuesta máxima baja con el riesgo (${PLINKO.riesgos.map(r => `${r.nombre.toLowerCase()} ${formatoMonedas(r.max)}`).join(", ")}). Puedes soltar hasta ${EN_VUELO} bolas a la vez.</p>
-      <p>En todas las tablas la esperanza queda en torno a 97 de cada 100 monedas. El camino lo decide la hora exacta en que el servidor recibe la apuesta: nadie lo elige ni lo ve antes.</p>
-    </details>`;
+      <p>En todas las tablas la esperanza queda en torno a 97 de cada 100 monedas. El camino lo decide la hora exacta en que el servidor recibe la apuesta: nadie lo elige ni lo ve antes.</p>`)}`;
   h.appendChild(raiz);
   const $ = s => raiz.querySelector(s);
-  const lienzo = $("canvas"), g = lienzo.getContext("2d"), msg = $("[data-msg]"), bSoltar = $("[data-soltar]");
+  const escenaEl = $("[data-escena]"), msg = $("[data-msg]"), bSoltar = $("[data-soltar]");
   const ponMsg = (t, tipo = "") => { msg.textContent = t || ""; msg.className = "jg-cs-msg " + tipo; };
   const ap = ligaApuesta($("[data-apuesta]"), { api, clave: "jg.casino.plinko.p", def: 20, tope: () => PLINKO.riesgos[d].max, cambio: () => pinta() });
-  const cayendo = () => bolas.length + pendientes;
+  const cayendo = () => tablero.cayendo() + pendientes;
 
   function pinta() {
     const ocupado = cayendo() > 0;
@@ -115,17 +112,21 @@ export function montarPlinko(h, api) {
     hist = [{ k, mult: res.mult, casilla: res.casilla, n: b.n }].concat(hist || []).slice(0, 14);
     pintaHist(true);
     if (res.mult >= 10) ponMsg(`¡×${textoMult(res.mult)}! Cobras ${formatoPago(res.pago)} monedas.`, "info");
+    if (res.mult >= 3) api.celebra({ neto: res.pago - p, mult: res.mult, escena: escenaEl });
     pinta(); pintaFeed();
   }
   bSoltar.onclick = () => soltar();
 
   /* ---------- el historial: las últimas bolas ---------- */
+  /* La economía solo guarda el pago: la casilla sale de la apuesta misma
+     (si ya se archivó, el multiplicador va del color del medio). */
+  const casillaDe = k => { const r = api.rondas()[k]; return r ? { casilla: resuelvePlinko(uid, k, r).casilla, n: r.n } : { casilla: 6, n: 12 }; };
   function pintaHist(nueva) {
     if (!hist) {
       const e = api.economia();
       if (!e) return;
       hist = api.mias().filter(r => r.j === "l" && r.valida).slice(0, 14)
-        .map(r => ({ k: r.k, mult: r.mult, casilla: r.casilla, n: r.n }));
+        .map(r => ({ k: r.k, mult: r.mult, ...casillaDe(r.k) }));
     }
     const el = $("[data-hist]");
     el.innerHTML = hist.map((x, i) => `<span class="${i === 0 && nueva ? "nueva" : ""}" style="--c:${colorCasilla(x.casilla, x.n)}">${textoMult(x.mult)}</span>`).join("");
@@ -133,7 +134,14 @@ export function montarPlinko(h, api) {
   function pintaFeed() { api.pintaFeed($("[data-feed]"), 6); }
 
   /* ---------- el tablero ---------- */
-  const tablero = (() => {
+  const tablero = tres ? tablero3D() : tablero2D();
+  function tablero3D() {
+    const tabla = () => PLINKO.tablas[n][d], e = tres.mod.escenaPlinko({ n, tabla: tabla(), textoMult, suena, reduce: api.reduce, cae: b => { if (vivo) cae(b); } });
+    e.raton = tres.mundo.raton; tres.mundo.pon(e, escenaEl);
+    return { suelta: e.suelta, cambia() { e.cambia(n, tabla()); }, cayendo: () => e.cayendo, destruir: () => tres.mundo.quita() };
+  }
+  function tablero2D() {
+    const lienzo = $("canvas"), g = lienzo.getContext("2d"), bolas = [];
     let W = 0, H = 0, dpr = 1, raf = 0, prev = performance.now();
     let s = 30, v = 26, cx = 0, top = 0, rp = 3, rb = 6;
     let destellos = new Map(), golpes = [], textos = [], chispas = [];
@@ -153,7 +161,7 @@ export function montarPlinko(h, api) {
     }
     function geometria() {
       s = Math.min((W - 24) / (n + 2), (H - 40) / ((n + 1) * 0.86 + 1.6));
-      v = s * 0.86; cx = W / 2;
+      v = s * FILA; cx = W / 2;
       rp = Math.max(2, s * 0.09); rb = Math.max(3.5, s * 0.21);
       // centrado en vertical: la boca, las filas y las casillas
       const alto = v * 1.5 + (n - 1) * v + v * 0.95 + Math.min(s * 0.78, 30);
@@ -165,38 +173,19 @@ export function montarPlinko(h, api) {
     mide();
     const yFila = i => top + i * v;
     const yCasilla = () => yFila(n - 1) + v * 0.95;
-    const xEn = (R, i) => cx + (R - i / 2) * s;   // antes de la fila i, con R derechas
     function cambia() { geometria(); golpes = []; destellos = new Map(); }
 
-    /* Los puntos de contacto: encima del clavo de cada fila y la casilla. */
-    function suelta(b) {
-      const cam = b.res.camino, pts = [];
-      let R = 0;
-      for (let i = 0; i < cam.length; i++) { pts.push({ x: xEn(R, i), y: yFila(i) - rp - rb, i, j: R + 1 }); R += cam[i]; }
-      pts.push({ x: xEn(R, cam.length), y: yCasilla(), fin: true });
-      const T = n <= 8 ? 0.2 : n <= 12 ? 0.16 : 0.13;
-      bolas.push(Object.assign(b, { pts, seg: -1, u: 0, T, n, x: cx + (Math.random() - 0.5) * s * 0.06, y: top - v * 1.1, estela: [] }));
-    }
+    const pos = b => { b.px = cx + b.x * s; b.py = top + b.y * s; };
+    function suelta(b) { pos(Object.assign(b, creaBola(b.res.camino, n), { estela: [] })); bolas.push(b); }
     function avanza(b, dt) {
-      b.u += dt / (b.seg < 0 ? 0.22 : b.T);
-      while (b.u >= 1) {
-        b.u -= 1; b.seg++;
-        const p = b.pts[b.seg];
-        if (!p) return true;
-        if (p.fin) { aterriza(b); return true; }
+      const fin = avanzaBola(b, dt, p => {
         const t = performance.now();
         destellos.set(p.i + "," + p.j, t);
         // con muchas bolas a la vez, un clavo cada 35 ms basta para el oído
         if (t - ultimoClavo > 35) { ultimoClavo = t; suena("clavo", Math.round(p.i * 16 / n)); }
-      }
-      const a = b.seg < 0 ? { x: b.x0 == null ? (b.x0 = b.x) : b.x0, y: top - v * 1.1 } : b.pts[b.seg], z = b.pts[b.seg + 1], u = b.u;
-      if (b.seg < 0) { b.x = a.x + (z.x - a.x) * u; b.y = a.y + (z.y - a.y) * u * u; }
-      else {
-        const salto = z.fin ? v * 0.15 : v * 0.32;
-        b.x = a.x + (z.x - a.x) * (1 - Math.pow(1 - u, 1.4));
-        b.y = a.y + (z.y - a.y) * u * u - salto * Math.sin(Math.PI * u) * (1 - u * 0.4);
-      }
-      b.estela.push([b.x, b.y]); if (b.estela.length > 7) b.estela.shift();
+      });
+      if (fin) return true;
+      pos(b); b.estela.push([b.px, b.py]); if (b.estela.length > 7) b.estela.shift();
       return false;
     }
     function aterriza(b) {
@@ -230,15 +219,15 @@ export function montarPlinko(h, api) {
     function dibujaCapas() {
       const [base, x] = lienzoNuevo();
       const fondo = x.createLinearGradient(0, 0, 0, H);
-      fondo.addColorStop(0, "#0e1838"); fondo.addColorStop(1, "#1d0f36");
+      fondo.addColorStop(0, "#123a34"); fondo.addColorStop(1, "#1c0d14");
       x.fillStyle = fondo; x.fillRect(0, 0, W, H);
       const halo = x.createRadialGradient(cx, top, 0, cx, top, H * 0.9);
-      halo.addColorStop(0, "#6d5cff22"); halo.addColorStop(1, "#6d5cff00");
+      halo.addColorStop(0, "#e8b65a22"); halo.addColorStop(1, "#e8b65a00");
       x.fillStyle = halo; x.fillRect(0, 0, W, H);
       // la boca por donde entra la bola
       x.fillStyle = "#ffffff14"; x.beginPath(); x.roundRect ? x.roundRect(cx - s * 0.6, top - v * 1.5, s * 1.2, v * 0.55, s * 0.2) : x.rect(cx - s * 0.6, top - v * 1.5, s * 1.2, v * 0.55); x.fill();
       // los clavos
-      x.fillStyle = "#d9d6f5";
+      x.fillStyle = "#ecc98a";
       for (let i = 0; i < n; i++) for (let j = 0; j < i + 3; j++) { x.beginPath(); x.arc(cx + (j - (i + 2) / 2) * s, yFila(i), rp, 0, 6.29); x.fill(); }
       // y encima de eso, las casillas en reposo
       const [todo, y] = lienzoNuevo(), m = medidas();
@@ -261,7 +250,7 @@ export function montarPlinko(h, api) {
       if (!vivo) return;
       raf = requestAnimationFrame(cuadro);
       const ahora = performance.now(), dt = Math.min(0.05, (ahora - prev) / 1000); prev = ahora;
-      for (let i = bolas.length - 1; i >= 0; i--) if (avanza(bolas[i], dt)) { bolas.splice(i, 1); pinta(); }
+      for (let i = bolas.length - 1; i >= 0; i--) if (avanza(bolas[i], dt)) aterriza(bolas.splice(i, 1)[0]);
       for (const [k, t0] of destellos) if (ahora - t0 >= 380) destellos.delete(k);
       golpes = golpes.filter(o => ahora - o.t0 < 500);
       chispas = chispas.filter(p => (p.t += dt) < p.vida);
@@ -298,7 +287,7 @@ export function montarPlinko(h, api) {
       for (const b of bolas) {
         b.estela.forEach(([x, y], i) => { g.beginPath(); g.arc(x, y, rb * (0.3 + 0.08 * i), 0, 6.29); g.fillStyle = `rgba(255,79,139,${0.05 + 0.03 * i})`; g.fill(); });
         const l = sprite.c.width / dpr;
-        g.drawImage(sprite.c, b.x - sprite.m, b.y - sprite.m, l, l);
+        g.drawImage(sprite.c, b.px - sprite.m, b.py - sprite.m, l, l);
       }
       // chispas y multiplicadores que suben
       for (const p of chispas) {
@@ -319,10 +308,10 @@ export function montarPlinko(h, api) {
     }
     raf = requestAnimationFrame(cuadro);
     return {
-      suelta, cambia,
+      suelta, cambia, cayendo: () => bolas.length,
       destruir() { cancelAnimationFrame(raf); if (obs) obs.disconnect(); else window.removeEventListener("resize", mide); }
     };
-  })();
+  }
 
   const suelta = teclas(e => { if (e.code === "Space" || e.code === "Enter") { e.preventDefault(); soltar(); } });
   pinta();

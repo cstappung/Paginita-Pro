@@ -1,11 +1,12 @@
 # Antitrampas de PRO DEFENDER
 
-Veinte tablas, una por reino: `club-prodefender-(prado|dunas|glaciar|caldera|vacio|pantano|cumbres|fosa|engranajes|eclipse|necropolis|esporas|espejos|archipielago|noche|jade|circo|biblioteca|estelar|tiempo)`.
-Cada reino pide la ronda 50 del anterior: la interfaz lo bloquea y el verificador lo
+Veinticinco tablas, una por reino: `club-prodefender-(prado|dunas|glaciar|caldera|vacio|pantano|cumbres|fosa|engranajes|eclipse|necropolis|esporas|espejos|archipielago|noche|jade|circo|biblioteca|estelar|tiempo|navidad|neon|dulce|estaciones|cartucho)`.
+Cada reino pide la ronda 50 del anterior (los Mundos Vivos, 21–25, la del Prado): la interfaz lo bloquea y el verificador lo
 comprueba con tu fila de la tabla anterior (`ctx.filaEn`, que pasa `solo/club.js`; las
 auditorías no la tienen y no lo miran). Ese rechazo («Reino sin desbloquear…») no castiga.
 Los reinos 6–10 (la «segunda era»), 11–15 (la «tercera») y 16–20 (la «cuarta») se abren a todos uno por día
-(`abre` en `levels.js`, día de Chile, del 22 de octubre al 5 de noviembre de 2026). Antes de su día solo los
+(`abre` en `levels.js`, día de Chile, del 22 de octubre al 5 de noviembre de 2026), y los Mundos
+Vivos uno por semana (`data/quinta.js`, del 22 de diciembre de 2026 al 19 de enero de 2027). Antes de su día solo los
 juegan los administradores y `main.js` no manda su resultado; esa puerta es de la
 interfaz y del reloj del navegador, no de seguridad: quien adelante su reloj juega
 antes, pero igual tiene que jugar las rondas, y la prueba se verifica igual que las
@@ -13,7 +14,7 @@ demás (el verificador y las reglas no miran la fecha).
 `puntos` = la ronda más alta superada en una partida (1–100); `tiempo` = los ms
 de juego que llevaba esa partida al superarla (pasos del motor × 1000 / 60). Las
 monedas salen de la fila (`monedasProdefender` en `colabtex/src/juegos/monedas.js`:
-20 × el número del reino por ronda, 100 en los reinos 6–20), así que la fila es lo que hay que proteger.
+20 × el número del reino por ronda, 100 en los reinos 5–25), así que la fila es lo que hay que proteger.
 
 ## La prueba
 
@@ -28,7 +29,8 @@ el reino, la semilla, las jugadas y el último paso. Cada jugada es
 2 vender (id), 3 objetivo (id, modo), 4 empezar ronda, 5 recargar (c),
 6 pinchos (x, y enteros; el motor los deja en el punto del camino más cercano),
 7 elegir pacto (0–2, o 3 para rechazarlos; tercera era), 8 lanzar el Poder del Reino
-(x, y enteros; tercera era: solo vale con la energía llena y durante una ronda).
+(x, y enteros; tercera era: solo vale con la energía llena y durante una ronda),
+9 tocar el mapa (x, y enteros; quinta era: solo vale si ahí hay algo que tocar y no descansa).
 
 - **Recargar** es reanudar una partida guardada (c = 0) o reintentar la ronda
   perdida (c = 1, gasta uno de los tres reintentos). El motor se rehace desde la
@@ -71,14 +73,15 @@ segundos. En Node (tests, `scripts/auditar-club.cjs`) se usa el motor cargado en
   del trabajador y de `verifica/prodefender.js` con cualquier cambio del motor,
   los datos (`js/data/`) o las reglas de pasos**: una partida grabada con otro
   motor no se rehace igual.
-- **Varias versiones a la vez** (`VERSIONES` en `prueba.js`, hoy 4 a 7): el motor recibe la
+- **Varias versiones a la vez** (`VERSIONES` en `prueba.js`, hoy 4 a 9): el motor recibe la
   versión (`new PD.Game(li, snap, semilla, ve)`) y aplica las reglas de esa versión, así que
   una partida empezada antes de un cambio se sigue jugando, reanudando y verificando con
   sus reglas. La 5 suma los bufos de estructuras distintas y da a los jefes x20 de vida y
   un quinto de la velocidad; la 6, la mitad de eso (1/10), y cambia las torres de Biblioteca,
   Estelar y Tiempo (`L.v6`; la prueba comprueba cada torre con la lista de su versión:
   `PD.towersFor(r, ve)`); la 7 les suma tres defensas nuevas (Telar de Ámbar, Yunque Estelar
-  y Pilón de la Aurora, `L.v7`). Para un cambio de reglas, mejor esto que subir `VERSION`
+  y Pilón de la Aurora, `L.v7`); la 8, las de la cuarta era a Tiempo; la 9 ablanda los reinos
+  16–20 (`L.v9`). Para un cambio de reglas, mejor esto que subir `VERSION`
   a secas: eso descarta las partidas guardadas a medias de todos.
 
 `sospecha()` (filas sin prueba): más de 100 rondas, o menos de 5 s de juego por
@@ -97,7 +100,7 @@ borra la del récord anterior (la regla deja al dueño borrar sus pruebas salvo 
 nombra su fila), y la guarda **compacta** (`v: 2`: las jugadas en un texto, una letra
 por código y números en base 36, el paso como lo que avanzó en su tramo; ver
 `compacta`/`expande` en `verifica/prodefender.js`; A–G las jugadas de siempre, H el pacto
-e I el Poder del Reino de la tercera era). El juego sigue mandando la `v: 1`;
+e I el Poder del Reino de la tercera era, J el toque de la quinta). El juego sigue mandando la `v: 1`;
 el verificador acepta las dos y expande la `v: 2` antes de rehacerla.
 
 ## Límite honesto
