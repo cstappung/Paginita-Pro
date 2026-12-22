@@ -16,7 +16,7 @@ export function crea(ctx) {
   const T = ctx.trazado, K = ctx.motor.K, sitio = nivelFilo(T.id);
   const metas = sitio ? sitio.medallas : { oro: T.medallas[0] * 1000, plata: T.medallas[1] * 1000, bronce: T.medallas[2] * 1000 };
   const d = document.createElement("div");
-  d.className = "fi-hud"; d.hidden = true; d.setAttribute("translate", "no");
+  d.className = "fi-hud" + (ctx.tactil ? " fi-dedo" : ""); d.hidden = true; d.setAttribute("translate", "no");
   d.innerHTML = `
     <div class="fi-reloj"><b>0:00,00</b><span class="fi-med oro"><i></i><span></span></span></div>
     <div class="fi-quedan" hidden><b></b><span>por cortar</span></div>

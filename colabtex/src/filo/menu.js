@@ -50,7 +50,7 @@ export function crea(ctx) {
   let pantalla = "", encima = "", elegido = primero(), dato = null, consejo = 0, llegada = "";
 
   const raiz = document.createElement("div");
-  raiz.className = "fi-menu"; raiz.hidden = true;
+  raiz.className = "fi-menu" + (tactil ? " fi-dedo" : ""); raiz.hidden = true;
   raiz.innerHTML = `
     <section class="fi-pan fi-portada" data-pan="portada" hidden>
       <div class="fi-izq">
@@ -199,7 +199,7 @@ export function crea(ctx) {
     if (cual === "lista") { const n = info(dato && dato.trazado ? dato.trazado.id : elegido); $(".fi-lista .fi-donde").textContent = n.sector; $(".fi-lista h2").textContent = n.nombre; }
     if (cual === "falla") $(".fi-falla .fi-nota").textContent = (dato && dato.error) || "";
     if (cual === "fin") { llegada = dato.trazado ? dato.trazado.id : ""; pintaFin(dato); }
-    ve(); foco();
+    ve(); pan(cual).scrollTop = 0; foco();
   }
   function carga(f, texto) {
     const v = Math.max(0, Math.min(1, +f || 0));
