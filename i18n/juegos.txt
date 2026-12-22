@@ -61,8 +61,10 @@ Reglas || Rules || Regole
 Abandonar || Leave || Abbandona
 Chat de la sala || Room chat || Chat della stanza
 lo leen jugadores y espectadores || read by players and spectators || la leggono giocatori e spettatori
-LABORATORIO · SALÓN DE JUEGOS || LABORATORIO · GAME ROOM || LABORATORIO · SALA GIOCHI
 ¿A qué jugamos? || What shall we play? || A cosa giochiamo?
+Buenos días || Good morning || Buongiorno
+Buenas tardes || Good afternoon || Buon pomeriggio
+Buenas noches || Good evening || Buonasera
 Elige un juego, abre la sala y pasa el enlace. O entra en una que ya esté esperando. || Pick a game, open a room and share the link. Or join one that is already waiting. || Scegli un gioco, apri la stanza e condividi il link. Oppure entra in una che sta già aspettando.
 salas esperando || rooms waiting || stanze in attesa
 partidas tuyas || your games || tue partite
