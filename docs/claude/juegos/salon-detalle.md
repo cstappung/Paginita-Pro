@@ -332,32 +332,45 @@ wide screens: a hard hill edge with the orange glow behind it, and a
 line across the page.
 
 **Christmas mode** (`juegos/navidad.js`, CSS block «Modo Navidad» in
-juegos.html, `tests/navidad.test.cjs`) is the Halloween mode's twin: 1
+juegos.html, `tests/navidad.test.cjs`) works like the Halloween mode: 1
 December to 1 January, `html[data-navidad]` = `on`/`off`/absent set by an
 inline `<head>` script that the test runs against `estadoNavidad` for
 every day of the year, `jg.navidad`, `?navidad=1/0`, and every rule of its
 block requires the attribute or is a `.jg-nv*`/`.nv-*` piece. The block
 sits **before** the Halloween one, because the Halloween test reads from
-its own header to the end of the stylesheet. What it does: pine-and-holly
-header with a hanging light garland on `.head::after` (one SVG, colours
-cycled with `hue-rotate` in `steps`), the Christmas logo and favicon
-(`marca/paginita-pro-navidad.svg`, `favicon-navidad-*.png`,
-`link[data-favicon-nv]`; Halloween wins if both were forced on, and
-`montaNavidad` runs after `montaHalloween` so the latter's reset does not
-undo it), snow drifts on the thumbnails (`.jg-mn::after`), a swinging
-bauble on every fourth card, holly on the banner, and the ribbon in
-`.jg-sal-intro` (countdown to Nochebuena, then to New Year; its 🎁 sends
-Santa's sleigh across, «¡Jo, jo, jo!»). Layers: `.jg-nv-fondo` (aurora and
-stars in dark theme, moon, snowy village with lit windows, static SVG) and
-`.jg-nv` (HTML snowflakes and a sleigh that crosses every ~40 s), on menu
-views only; reduced motion hides the front layer. The Christmas shop strip
-(`tiraTiendaNvHtml`) sits under the ribbon like the Halloween one. Dec 2026 polish: nothing festive may sit on top of text or
-buttons (the header holly over «Iniciar sesión», the banner holly over the
-art's title, the sleigh over the tabs, the garland over the rails'
-headings were all seen), so the sleigh flies in the back layer, the rails
-start at 88 px, the banner holly sits top-left, and on a phone the village
-is short and faint (it stays behind the text). Also: a short light garland
-under each section title and candy-cane ▶ buttons on the cards.
+its own header to the end of the stylesheet. `montaNavidad` runs after
+`montaHalloween` so the latter's reset does not undo the favicon.
+
+- **Every ornament is a photo of a 3D figure** (owner, Dec 2026: the flat
+  SVG version looked cheap): `juegos/navidad/*.webp`, transparent, made with
+  `npm run navidad3d -- [ids] [--borrador] [--salida=dir]` from
+  `colabtex/portadas3d/navidad/` (`escenas.js` has one function per piece,
+  sizes at 2× in `PIEZAS`). `npm run build` does not render them: commit the
+  webp. They download only with the mode on, and only one valley per theme.
+- **Pieces**: garland on `.head::before` (two bows per 360 px tile, seamless
+  because the camera is orthographic and the tile is modelled three times),
+  its lights on `::after`; sleigh crossing the header behind the buttons
+  (`.nv-ruta`, inserted by JS); snow on the top edge of each card and of the
+  banner (the edge sits at the middle of the photo); a bow on the banner's
+  corner (`.jg-ban` is `overflow:visible` in this mode, `.jg-ban-vista`
+  clips); a hat on the section circles; ▶ as a bauble; the little shop over
+  the strip (`.jg-nv-junto::before`); the gift that sends Santa across.
+- **The header is `z-index:21` with `isolation`**: the garland goes behind
+  its text (`z-index:-1`), and the header must stay above the rails and the
+  mode bar (20) and below every modal (40+).
+- **The valley is always as wide as the window**, so the cabin and the tree
+  stay at the sides; a haze of the sky's colour covers the middle
+  (`.nv-valle::after`), because loose text sits there. Nothing festive may
+  sit on top of text or buttons.
+- **Few moving things, on purpose**: 4 snow layers (tiles moved by
+  `transform`, not one element per flake), the lights (opacity), the sleigh
+  and the aurora. It went from 55 running animations to 7 and half the main
+  thread. In front of the content only two narrow side strips have snow.
+- After 25 December the shop is closed and `.jg-nv-cinta` shows alone, with
+  the countdown to New Year. The shop strip's own colours are in the «Tienda
+  de Navidad» block, since it also shows with the decoration off.
+- `Inicio.dc.html` wears the same garland and night valley (`navidad` in
+  its `renderVals`, the same rule and the same `jg.navidad`).
 
 **Estrenos: the «look what is new» window** (`juegos/estrenos.js`, CSS block
 «Estrenos» in juegos.html, `tests/estrenos.test.cjs`). Half the window per
