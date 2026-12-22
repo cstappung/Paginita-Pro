@@ -3,7 +3,7 @@
 // hay demasiados en memoria) y la niebla se repinta solo donde cambió. Pensado para que ande en celular.
 (function () {
   'use strict';
-  const PK = window.PK, U = PK.U, D = PK.D, W = PK.World, Sp = PK.Sprites;
+  const PK = window.PK, U = PK.U, D = PK.D, W = PK.World, Sp = PK.Sprites, Am = PK.Ambiente;
   const R = (PK.Render = { cam: { x: 0, y: 0, z: 2 }, drawn: [], particles: [], showZones: true, hover: null });
   const G = () => PK.Game;
   const I0 = () => (PK.Input && PK.Input.mouse && PK.Input.mouse.in ? PK.Input.mouse : null); // el puntero sobre el mapa
@@ -428,6 +428,7 @@
   R.draw = function (dt) {
     const ctx = R.ctx, cv = R.cv, s = R.scale(), g = G();
     frameNo++;
+    Sp.presCuadros = frameNo % (MOBILE ? 5 : 2) ? 0 : 1; // cuadros de edificio nuevos por cuadro (pk-100)
     vPres = MOBILE ? 2 : 10; // figuras de aldeano nuevas por cuadro (T4)
     sparkT += dt; smokeT += dt;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -459,25 +460,12 @@
     }
     // destellos del agua
     const tsec = performance.now() / 1000;
-    ctx.fillStyle = 'rgba(220,240,255,0.55)';
-    for (const c of chunks) {
-      if (!c.onScreen || !chunkSeen(c.ci)) continue;
-      const wl = chunkWater(c.ci);
-      for (let i = 0; i < wl.length; i += 3) {
-        const [x, y] = wl[i], hsh = U.hash(x, y, 1);
-        const ph = (tsec * 0.6 + hsh * 10) % 4;
-        if (ph > 0.5) continue;
-        const [px, py] = R.iso(x + 0.5, y + 0.5);
-        const w = ph < 0.25 ? 3 : 2;
-        ctx.fillRect(Math.round(px - 4 + hsh * 8), Math.round(py - 2 + U.hash(x, y, 2) * 4), w, 1);
-      }
-    }
+    for (const c of chunks) if (c.onScreen && chunkSeen(c.ci)) Am.olas(ctx, chunkWater(c.ci), R.iso, R.cam.z);
     // Fase 9 (pk-28): la marea en la costa del archipiélago (bancos de arena con la bajamar y espuma)
     if (W.costa && g.enMar()) costaMarea(ctx, chunks, tsec);
     // caminos y cintas (planos, sobre el suelo)
     drawRoads(ctx, chunks);
     if (PK.Calzada) PK.Calzada.dibujar(ctx, chunks); // L5
-    drawBelts(ctx, vis);
     drawRuta(ctx);
     botes(ctx, vis, g);
     // bordes de zonas comunes
@@ -511,9 +499,12 @@
         if (!spr) continue;
         let shx = 0; // sacudida al recibir un golpe
         if (n.shk > 0) { n.shk -= dt; shx = Math.round(Math.sin(n.shk * 70) * (n.kind === 'tree' ? 1.3 : 0.8)); }
-        list.push({ d: n.x + n.y + 1, k: 'node', o: n, spr, x: Math.round(px - spr.ax) + shx, y: Math.round(py - spr.ay) });
+        const planta = n.kind === 'tree' || n.kind === 'berry';
+        if (n.kind === 'tree') Am.arbol(n, spr, px, py); // pk-100: al agotarse, cae
+        list.push({ d: n.x + n.y + 1, k: 'node', o: n, spr, im: planta && !n.dead ? Am.viento(n, spr, R.cam.z) : null, x: Math.round(px - spr.ax) + shx, y: Math.round(py - spr.ay) });
       }
     }
+    Am.items(list); // los árboles que están cayendo (pk-100)
     // puntos de interés
     for (const p of W.pois) {
       const [px, py] = R.iso(p.x, p.y);
@@ -532,7 +523,7 @@
     if (gal && vis(gal.x, gal.y, gal.spr.c.width, gal.spr.c.height)) list.push(gal);
     if (PK.Arch && g.enMar()) for (const it of PK.Arch.items(R, seen)) if (vis(it.x, it.y, it.spr.c.width, it.spr.c.height)) list.push(it); // barcos de colonos
     if (PK.Armada && g.enMar()) for (const it of PK.Armada.items(R, seen)) if (vis(it.x, it.y, it.spr.c.width, it.spr.c.height)) list.push(it); // la flota (pk-29)
-    if (PK.Oceano && g.enMar()) for (const it of PK.Oceano.items(R, seen)) if (vis(it.x, it.y, it.spr.c.width, it.spr.c.height)) list.push(it); // lugares del mar, Carabela y mercantes (pk-100)
+    if (PK.Oceano && g.enMar()) for (const it of PK.Oceano.items(R, seen)) if (vis(it.x, it.y, it.spr.c.width, it.spr.c.height)) list.push(it); // lugares del mar, Carabela y mercantes (pk-101)
     // el lugar del capítulo en curso de la campaña (H5): el dibujo de su terreno, con estandarte
     const cn = PK.Campana && g.state && g.state.campana ? PK.Campana.actual() : 0, cl = cn && PK.Campana.lugar(cn);
     if (cl && seen(cl.x, cl.y)) {
@@ -622,6 +613,7 @@
 
     // capa plana: granjas y marcas de selección
     for (const [a, ax, ay] of aprons) ctx.drawImage(a.c, ax, ay);
+    drawBelts(ctx, vis); // pk-100: después del suelo de los edificios, que tapaba las puntas de las cintas
     flats.sort((a, b) => a.d - b.d);
     const mc = R.modoCintas(); // pk-67: trazando o editando cintas, lo demás se ve transparente y las cintas, encima
     if (mc) ctx.globalAlpha = TRANSP.building;
@@ -639,10 +631,11 @@
     }
 
     list.sort((a, b) => a.d - b.d);
-    R.drawn = flats.concat(list);
+    R.drawn = flats.concat(list.filter(it => !it.pinta));
     for (const it of list) {
       if (mc) ctx.globalAlpha = TRANSP[it.k] || 1;
       if (it.k === 'building') drawBuilding(ctx, it);
+      else if (it.pinta) it.pinta(ctx); // un árbol cayendo
       else if (it.spr.k) {
         // sprites al doble de píxeles (aldeanos): nítidos si caben enteros, suavizados solo al alejar la cámara
         const k = it.spr.k, soft = R.scale() < k;
@@ -650,6 +643,8 @@
         ctx.drawImage(it.spr.c, Math.round(it.x * k) / k, Math.round(it.y * k) / k, it.spr.w, it.spr.h);
         if (soft) ctx.imageSmoothingEnabled = false;
       }
+      else if (it.im) ctx.drawImage(it.im, it.x, it.y);
+      else if (it.spr.vivo) vivo(ctx, it.spr, it.x, it.y, true, 0);
       else ctx.drawImage(it.spr.c, it.x, it.y);
       if (it.after) it.after(ctx);
     }
@@ -657,9 +652,11 @@
       ctx.globalAlpha = 1;
       ctx.fillStyle = 'rgba(14,18,32,0.3)'; ctx.fillRect(vx0, vy0, vw, vh);
       drawBelts(ctx, vis);
-      for (const it of list) if (it.k === 'puente') { ctx.drawImage(it.spr.c, it.x, it.y); if (it.after) it.after(ctx); }
+      for (const it of list) if (it.k === 'puente') { if (it.spr.k) ctx.drawImage(it.spr.c, it.x, it.y, it.spr.w, it.spr.h); else ctx.drawImage(it.spr.c, it.x, it.y); if (it.after) it.after(ctx); }
     }
 
+    const noche = PK.Vida && g.state ? PK.Vida.noche() : 0;
+    if (!mc && !PK.Terr.mode) { Am.sombras(ctx, vx0, vy0, vw, vh, W, noche); Am.aves(ctx, dt, vx0, vy0, vw, vh, R.cam.z, noche); }
     if (g.enMar()) bruma(ctx, vx0, vy0, vw, vh, g); // los bancos de bruma del archipiélago, que los faros despejan
     // niebla de lo no explorado
     if (fogC) {
@@ -1058,6 +1055,15 @@
     }
     return spr._techo;
   }
+  // pk-100: edificios y lugares en movimiento (banderas, fuego, agua, máquinas; ver S.cuadro). Con «menos movimiento», o
+  // mientras se preparan los cuadros, el dibujo quieto.
+  const trabaja = b => (b.def.recipe ? b.status === 'Produciendo' : b.type === 'farm' ? b.farmer !== null : true);
+  function vivo(ctx, spr, x, y, on, id) {
+    const q = spr.vivo && (!PK.menosMov || !on) ? Sp.cuadro(spr, on, PK.menosMov ? 0 : Math.floor(performance.now() / 125 + id * 3)) : null;
+    if (!q) { ctx.drawImage(spr.c, x, y); return; }
+    ctx.drawImage(q.base, x, y);
+    if (q.c) ctx.drawImage(q.c, x + q.x, y + q.y);
+  }
   function drawBuilding(ctx, it) {
     const b = it.o, spr = it.spr;
     if (b.done) {
@@ -1069,7 +1075,11 @@
         ctx.save(); ctx.beginPath(); ctx.rect(it.x - 2, y0, spr.c.width + 4, H - (y0 - it.y) + 2); ctx.clip(); ctx.drawImage(spr.c, it.x, it.y); ctx.restore();
         ctx.fillStyle = 'rgba(255,240,200,0.7)'; ctx.fillRect(it.x + 4, y0, spr.c.width - 8, 1);
       } else if (k !== 1) { const bx = it.x + spr.ox, by = it.y + spr.oy + 24; ctx.drawImage(spr.c, Math.round(bx - spr.ox * k), Math.round(by - (spr.oy + 24) * k), Math.round(spr.c.width * k), Math.round(spr.c.height * k)); }
-      else ctx.drawImage(spr.c, it.x, it.y);
+      else {
+        const sal = rg ? null : Am.salto(b, siteDust);
+        if (sal) { const w = spr.c.width * sal[0], h = spr.c.height * sal[1]; ctx.drawImage(spr.c, it.x + (spr.c.width - w) / 2, it.y + spr.c.height - h, w, h); }
+        else vivo(ctx, spr, it.x, it.y, b.owner !== 'p' || trabaja(b), b.id);
+      }
       const fl = rg ? PK.Regreso.destello(b) : 0;
       if (fl > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = fl * 0.6; ctx.drawImage(spr.c, it.x, it.y); ctx.restore(); }
       if (b.upg) scaffold(ctx, b, it);
@@ -1084,6 +1094,7 @@
       }
     } else {
       // en obra: cimientos, estructura y terminaciones según el avance; polvo al cambiar de etapa
+      Am.salto(b, siteDust); // anota que está en obra: al terminar, da su saltito
       const st = b.progress < 1 / 3 ? 0 : b.progress < 2 / 3 ? 1 : 2, prev = siteStage.get(b);
       siteStage.set(b, st);
       if (prev !== undefined && prev !== st) siteDust(b);
@@ -1290,7 +1301,7 @@
     if (PK.Frente) PK.Frente.minimapa(ctx, toMM); // pk-55: parcelas bajo asedio
     if (PK.Mundo) PK.Mundo.minimapa(ctx, toMM); // S2
     if (PK.Mar) PK.Mar.minimapa(ctx, toMM); // Fase 9: el Galeón
-    if (PK.Oceano && G().enMar()) PK.Oceano.minimapa(ctx, toMM); // pk-100
+    if (PK.Oceano && G().enMar()) PK.Oceano.minimapa(ctx, toMM); // pk-101
     if (PK.Campana && G().state && G().state.campana) { // el lugar del capítulo en curso: un punto rojo y dorado que late
       const n = PK.Campana.actual(), l = n && PK.Campana.lugar(n);
       if (l) { const [x, y] = toMM(l.x + 0.5, l.y + 0.5), s = Math.max(2, Math.round(zk * 2)), on = Math.floor(performance.now() / 350) % 2; ctx.fillStyle = on ? '#ffd040' : '#c02020'; ctx.fillRect(Math.round(x) - s, Math.round(y) - s, s * 2, s * 2); }

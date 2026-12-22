@@ -568,7 +568,7 @@ test('Fase 9: el mapa del archipiélago es casi todo agua, con tu isla en tu hog
     assert.equal(W.realms.length, 1, 'sin otros reinos');
     assert.equal(W.pois.length, 0, 'sin lugares todavía');
     // pk-28: cinco islas con su rasgo y sus recursos; las especias solo en la suya
-    // pk-100: Calavera y las Ruinas van al final, para que los índices de las colonias fundadas no se corran
+    // pk-101: Calavera y las Ruinas van al final, para que los índices de las colonias fundadas no se corran
     assert.equal(W.islas.slice(1, 6).map(I => I.k).join(), D.ISLAS_ORDEN.join());
     assert.equal(W.islas.slice(6).map(I => I.k).join(), D.ISLAS_LEJOS.join());
     const cuantos = k => W.nodes.filter(n => n.kind === k).length;
@@ -1649,7 +1649,7 @@ test('pk-67: paquetes (de 16 desde pk-74), varias cintas desde un mismo edificio
     // el menú de cintas y el dibujo
     for (const h of ['cnodo', 'csubir', 'cgirar', 'cquitar', 'cmolde']) assert.ok(Ci.HERR_PIEZA[h] && Ci.HERR[h], h);
     assert.ok(Ci.HERR.cinta && Ci.HERR.paso && Ci.HERR.copiar);
-    assert.match(JS('sprites.js'), /S\.beltBoca = function \(d, entrada, n\)/);
+    assert.match(JS('sprites-cintas.js'), /S\.beltBoca = function \(d, entrada, n\)/);
     assert.match(JS('render.js'), /R\.modoCintas = function/);
     assert.match(JS('render.js'), /PK\.Cintas\.bocas\(R, Sp, seen\)/);
     assert.match(JS('ui.js'), /'cintas', \(g, st\) =>|cintas: \(g, st\) =>/);
@@ -2470,7 +2470,7 @@ test('pk-98: el Mariscal recluta la mezcla elegida y respeta los porcentajes', (
   } finally { G0.state = viejo.state; G0.countB = viejo.countB; G0.canAfford = viejo.canAfford; PK.Social = viejo.Social; PK.Exp = viejo.Exp; PK.UI = viejo.UI; }
 });
 
-test('pk-100 Mareas Profundas: las partidas de antes no se mueven y en todos los hogares cabe todo', () => {
+test('pk-101 Mareas Profundas: las partidas de antes no se mueven y en todos los hogares cabe todo', () => {
   const PM = carga(['util.js', 'data.js', 'datos-vida.js', 'datos-mar.js', 'datos-oceano.js', 'world.js', 'entities.js', 'game.js', 'oceano.js']), DM = PM.D, WM = PM.World, O = PM.Oceano;
   DM.aplicarTema('mar');
   const lejos = DM.ISLAS_LEJOS, slot0 = DM.MY_SLOT;
@@ -2494,7 +2494,7 @@ test('pk-100 Mareas Profundas: las partidas de antes no se mueven y en todos los
   DM.setupRealms(slot0, null);
 });
 
-test('pk-100 Mareas Profundas: las tablas están completas y nada pisa lo de la tierra', () => {
+test('pk-101 Mareas Profundas: las tablas están completas y nada pisa lo de la tierra', () => {
   // un edificio de las islas no puede llamarse como uno de la tierra (el Jardín de especias pisó el de flores)
   const PT = carga(['util.js', 'data.js', 'datos-vida.js', 'datos-mar.js', 'world.js']).D;
   for (const t of Object.values(D.ISLA_B)) assert.ok(!PT.BUILD[t], t + ' ya existía');
@@ -2519,7 +2519,7 @@ test('pk-100 Mareas Profundas: las tablas están completas y nada pisa lo de la 
   assert.match(JS('entities.js'), /const cerrado = !b\.def\.walkable;/);
 });
 
-test('pk-100 Mareas Profundas: pedidos, rutas, trueques y buceo dan siempre cuentas sanas', () => {
+test('pk-101 Mareas Profundas: pedidos, rutas, trueques y buceo dan siempre cuentas sanas', () => {
   const t0 = Date.UTC(2026, 11, 22);
   for (const k of [...D.ISLAS_ORDEN, ...D.ISLAS_LEJOS]) for (let n = 0; n < 20; n++) for (const era of [2, 5, 7]) {
     const a = D.pedidoCol(k, n, era, 0);
@@ -2541,4 +2541,26 @@ test('pk-100 Mareas Profundas: pedidos, rutas, trueques y buceo dan siempre cuen
   // bucear: el primer nivel no asusta a nadie, después cada uno es más riesgoso y paga más
   assert.equal(D.BUCEO.bajar(1), 0);
   for (let h = 2; h < 10; h++) { assert.ok(D.BUCEO.bajar(h + 1) > D.BUCEO.bajar(h)); assert.ok(D.buceoBotin(h + 1, 5, 0.5).gold > D.buceoBotin(h, 5, 0.5).gold); }
+});
+
+// ---------- pk-100: mejoras visuales ----------
+test('pk-100: las cintas se dibujan en sprites-cintas.js y los módulos nuevos se cargan en orden', () => {
+  const html = fs.readFileSync(path.join(PKDIR, 'index.html'), 'utf8'), pos = f => html.indexOf('js/' + f + '?v=');
+  assert.ok(pos('sprites-cintas.js') > pos('sprites.js'), 'sprites-cintas.js usa S.mk y compañía de sprites.js');
+  assert.ok(pos('ambiente.js') > 0 && pos('ambiente.js') < pos('render.js'), 'render.js toma PK.Ambiente al cargar');
+  const sc = JS('sprites-cintas.js');
+  for (const f of ['belt', 'beltCruce', 'beltNodo', 'beltRampa', 'beltPuente', 'beltBoca', 'cintaItem', 'cintaPunto']) {
+    assert.match(sc, new RegExp('S\\.' + f + ' = '), f + ' está en sprites-cintas.js');
+    assert.doesNotMatch(JS('sprites.js'), new RegExp('S\\.' + f + ' = '), f + ' no quedó repetida en sprites.js');
+  }
+});
+test('pk-100: lo que se mueve respeta «menos movimiento» y el clima apagado, y no toca la partida', () => {
+  const a = JS('ambiente.js');
+  for (const f of ['viento', 'arbol', 'salto', 'sombras', 'aves']) {
+    const cuerpo = a.split('A.' + f + ' = function')[1].split('\n  };')[0];
+    assert.match(cuerpo, /PK\.menosMov/, f + ' se apaga con «menos movimiento»');
+  }
+  for (const f of ['sombras', 'aves']) assert.match(a.split('A.' + f + ' = function')[1].split('\n  };')[0], /sinClima/, f + ' se apaga con el clima');
+  assert.doesNotMatch(a, /Math\.random\(\)[^\n]*state|\.state\.[a-z]+ = /, 'solo dibujo');
+  assert.match(JS('render.js'), /R\.drawn = flats\.concat\(list\.filter\(it => !it\.pinta\)\)/, 'un árbol cayendo no se puede tocar');
 });

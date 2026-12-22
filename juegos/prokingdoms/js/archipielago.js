@@ -43,7 +43,7 @@
     for (const r of Au.RES) Au.JOBS[r] = Object.assign({}, Au.JOBS[r], { name: D.RES[r].name, icon: r });
     Au.JOBS.food.hint = 'cabañas de pescadores libres o almejas';
     Au.JOBS.salitre.hint = 'salinas libres o salitrales';
-    // pk-100: lo de los edificios propios de cada isla
+    // pk-101: lo de los edificios propios de cada isla
     for (const k in D.ISLA_B || {}) { const def = D.BUILD[D.ISLA_B[k]]; if (def.farmRes && !['gold', 'especias'].includes(def.farmRes)) Au.JOBS[def.farmRes].hint = def.name + ' (' + D.ISLAS[k].name + ')'; }
     const w = st.auto.w;
     if (w.fibra === undefined) Object.assign(w, { fibra: 2, salitre: 1, especias: 0, ore: 0, marble: 0, gems: 0 });
@@ -89,7 +89,7 @@
     const st = S(), I = W.islas[i], e = embarcadero();
     if (!e) return 'Construye el Embarcadero de colonos.';
     if (A.colonia(i)) return A.colonia(i).ok ? 'Ya es tu colonia.' : 'El barco ya va en camino.';
-    const lejos = PK.Oceano && PK.Oceano.porQueNoIsla(I && I.k); // pk-100: Calavera se conquista y las Ruinas se descubren
+    const lejos = PK.Oceano && PK.Oceano.porQueNoIsla(I && I.k); // pk-101: Calavera se conquista y las Ruinas se descubren
     if (lejos) return lejos;
     if ((st.colonias || []).length >= A.maxColonias()) return 'Tu Embarcadero admite ' + A.maxColonias() + (A.maxColonias() === 1 ? ' colonia' : ' colonias') + ': súbelo de nivel para fundar más.';
     if (A.colonos().length < D.colonia.colonos + 2) return 'Necesitas al menos ' + (D.colonia.colonos + 2) + ' colonos en tu isla (se van ' + D.colonia.colonos + ').';

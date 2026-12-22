@@ -19,7 +19,7 @@
     lona: { name: 'Lona y cordaje', mar: true },
     tablazon: { name: 'Tablazón', mar: true },
     polvora: { name: 'Pólvora', mar: true },
-    // pk-100: lo que dan los edificios propios de cada isla (datos-oceano.js)
+    // pk-101: lo que dan los edificios propios de cada isla (datos-oceano.js)
     ron: { name: 'Ron de palma', mar: true },
     perla: { name: 'Perlas', mar: true },
     obsidiana: { name: 'Obsidiana', mar: true },
@@ -113,7 +113,7 @@
     4: { food: 6000, wood: 5000, stone: 2500, gold: 1500, lona: 400, tablazon: 250 },
     5: { food: 16000, wood: 13000, stone: 7000, gold: 4500, tablazon: 800, polvora: 300, especias: 80 },
     6: { food: 40000, wood: 32000, stone: 18000, gold: 12000, tablazon: 2000, polvora: 900, especias: 300 },
-    7: { food: 85000, wood: 70000, stone: 40000, gold: 28000, tablazon: 4200, polvora: 2000, especias: 700, ron: 400, perla: 100, obsidiana: 250 }, // pk-100
+    7: { food: 85000, wood: 70000, stone: 40000, gold: 28000, tablazon: 4200, polvora: 2000, especias: 700, ron: 400, perla: 100, obsidiana: 250 }, // pk-101
   })[n] || {};
   const eraTimeMar = n => ({ 2: 180, 3: 1200, 4: 4800, 5: 10800, 6: 21600, 7: 32400 })[n] || 86400;
   const eraReqMar = function (n) {
@@ -275,7 +275,7 @@
   q('reg2', 'Velas nuevas', 'Mejora 5 veces tu barco de regata.', st('regata_mejoras', 5), { fibra: 300, coins: 10 });
   q('reg3', 'Duelo naval', 'Gana un duelo naval contra la flota de otro jugador.', st('duelos_ganados', 1), { gold: 800, coins: 20 });
   q('reg4', 'Un maestro para la tierra', 'Levanta el Astillero del Maestro de Ribera: +1 Maestro de Obras en tu reino.', B('maestro'), { especias: 40, coins: 40 });
-  D.QMAR = { q, desde: id => { prev = id; }, B, LV, LA, st, all, era }; // las misiones de datos-oceano.js (pk-100) siguen la misma cadena
+  D.QMAR = { q, desde: id => { prev = id; }, B, LV, LA, st, all, era }; // las misiones de datos-oceano.js (pk-101) siguen la misma cadena
   D.BRANCH_MAR = { id: 'mar', name: 'Crónica del Mar', icon: 'ancla', desc: 'La historia de tu isla: pesca, colonias, especias y el Gran Faro.' };
 
   const DAILY_MAR = D.DAILY_MAR = [

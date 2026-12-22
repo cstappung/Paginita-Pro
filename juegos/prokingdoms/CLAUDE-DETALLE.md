@@ -949,7 +949,7 @@ realmente cambia con el skin».
 - **Mariscal's mix:** `cs.mezcla = { troop: % }` or null (the old even split). Each troop stops at its share of the garrison (`C.metaTropa`, largest remainder); one that cannot be paid is waited for, never filled with another. Only troops trainable today count.
 - **Toll of the Calzada Real: withdrawn in `pk-99`** (owner: «no implementes el cobro por usar la calzada real»). Using another realm's Calzada is free; do not propose or rebuild the toll. The code is in the history (PR 417).
 
-## Mareas Profundas (`pk-100`, owner: «continuar el contenido de las islas del mar, dado que se siente sin acabar, que agregue más cosas y más mecánicas»)
+## Mareas Profundas (`pk-101`, owner: «continuar el contenido de las islas del mar, dado que se siente sin acabar, que agregue más cosas y más mecánicas»)
 
 Client only: the server never sees the sea, so no `D.PROTO` bump and no function deploy. Everything opens from Mundo → **Carta náutica** (`PK.Oceano.abrir(tab)`: `carta`, `islas`, `rutas`, `reliquias`, `almirante`).
 
@@ -964,3 +964,30 @@ Client only: the server never sees the sea, so no `D.PROTO` bump and no function
 - **Trade routes:** two goods in demand per port and day. **`D.rutaCabe` caps the value per ship** (6 gold per cargo unit): without it, buying pearls at the Casa de comercio and shipping them to Nácar printed gold.
 - **Bonuses** go through `Vida.bono` (`Oc.bonos`): relics, sets, Almirantazgo, ranks and the whales' luck. A new `ef` key needs a reader (tested).
 - **Last era:** `D.eraCost` returns `{}` past Era VII; the old `{ gold: 1e9 }` made the Asesor ask for «1B de oro».
+
+## Things that move: animated buildings, belts, wind (`pk-100`, owner: «mejoras visuales a ciertos objetos… mejorar las animaciones… las cintas se sienten un poco vagas»)
+
+- **Animated buildings (`sprites.js`).** The painter has `p.f` (frame), `p.gira` (0..1 of the loop) and `p.on` (false
+  in an idle workshop: fire out, machines stopped); reading any of them marks the sprite `vivo`. `p.flag` waves by
+  itself, Pase skins included. `meta.cuadros` changes the 8 frames (pond: 24). `conCuadros` stores `spr.hacer(f, on)`,
+  which repaints the building in another frame, so a drawing must be **deterministic** (`U.hash`, never
+  `Math.random` or the clock) or everything flickers. The motion must close: use `p.gira * 2π × integer`.
+- `S.cuadro(spr, on, f)` builds one frame per call while `S.presCuadros` lasts (render.js refills it: 1 every 2 frames,
+  5 on phones), then keeps a base with the pixels that never change plus one small patch per frame; null = not ready,
+  draw `spr.c`. Everything hangs from the sprite, so it dies with its `BCACHE` entry. Icons, ghosts, sites and the
+  mirror use `spr.c` (frame 0, working). `render.js` `vivo()` draws it; `trabaja(b)` decides `on`.
+- Helpers for drawings: `llama`, `horno` (oven mouth on a wall), `aguaRedonda`, `chorros`, `brilla`; `ruedaR` and
+  `engranajeL` take `gira`; `cilindro` has `tapa: 'nada'` (a hoop).
+- Redrawn: warehouse, smelter, forge, steelworks, scriptorium, observatory, faro, fuente, estanque, estatua, farm (green
+  sprouts without a farmer), hoguera, wishwell. `BTOP` grew with them.
+- **Belts (`sprites-cintas.js`)**: everything is generated at double resolution (`k: 2`) from a height field
+  (`relieve`), with straight and curved paths (`recorrido`). `S.cintaPunto(ent, sal, q)` is the only source of the path:
+  packets follow it, so change it there and both stay together. 8 phases (`S.CINTA_FASES`), tread speed tied to the
+  level's speed; a jammed belt stops and blinks red. Packets are `S.cintaItem(res)` (a drawing per resource, a crate in
+  its colour for the rest); below zoom 1 they are squares. `drawBelts` runs **after the building aprons**, which used
+  to cover the belt ends.
+- **`ambiente.js` (`PK.Ambiente`)**: wind (rows sheared by height, 8 frames × 2 strengths per sprite in a WeakMap; the
+  gust is a wave over the map), the tree that falls when its node runs out (`items` with `pinta`, left out of
+  `R.drawn`), the bounce of a finished or upgraded building (`salto`), wavelets, cloud shadows and flocks. Drawing only.
+  All off with `PK.menosMov`; clouds and birds also with `flags.sinClima`.
+- Cost measured (phone size, CPU ×4, 5 belt loops and 14 buildings): 8.1 ms per draw against 7.9 before.

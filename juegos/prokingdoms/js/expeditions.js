@@ -142,7 +142,7 @@
       const ya = ((S().jefesMar || {})[target.jefeMar] || {}).n;
       return { name: J.name, enemy: J.enemy, power: J.power, loot: Object.assign({}, ya ? J.rep : J.loot), travel: Math.round(J.travel * Exp.velViaje()), jefe: target.jefeMar };
     }
-    if (target.guarida) return PK.Oceano ? PK.Oceano.guaridaPv(target.guarida) : null; // pk-100: una guarida de la carta náutica
+    if (target.guarida) return PK.Oceano ? PK.Oceano.guaridaPv(target.guarida) : null; // pk-101: una guarida de la carta náutica
     // el lugar de un capítulo de la campaña (campana.js, H5)
     if (target.cap) {
       const C = PK.Campana, c = C && C.cap(target.cap), l = c && C.lugar(target.cap);

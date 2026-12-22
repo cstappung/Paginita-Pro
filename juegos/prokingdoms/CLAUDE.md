@@ -136,6 +136,9 @@ This file keeps only the rules and traps, in a few lines under their topic. A de
 ## Villagers, buildings and the map
 
 - **Buildings build themselves** (`G.updateBuildings`); placing is from Construir (key C).
+- **Drawings that move** (`pk-100`): in a `BDRAW` entry (or Pase skin) use `p.f`/`p.gira` (frame) and `p.on` (workshop
+  working); `S.cuadro` caches the frames. Never `Math.random`/`performance.now` in a drawing. Belts are drawn in
+  `sprites-cintas.js`; wind, falling trees, clouds and birds in `ambiente.js`, all off with `PK.menosMov`.
 - **Touch placing** (`pk-49`, `input.js`): the ghost appears at once in the free spot nearest the middle of the
   visible map (`areaLibre`: without topbar, panel, menu or the guide's dialog); a drag that starts on it moves it
   (`rectFantasma`, auto-pan near the edges), elsewhere pans; tapping elsewhere moves it, tapping it builds. ✓ ✕ ⟳
@@ -200,7 +203,7 @@ This file keeps only the rules and traps, in a few lines under their topic. A de
 - **Villagers never cross water:** drop points, targets, shops and the rebalancer filter by island.
 - **The server's inbox is the land's:** at sea it waits in `S.otro.buzon` (`net.js`, pk-98). Never `G.give` a server reward at sea.
 - `D.ENEMY` and `D.ARMY` are replaced at sea but heroes travel: name enemies with `D.nombreEnemigo`, passives with `H.gobierno`.
-- **Mareas Profundas (`pk-100`)**: carta náutica, places, dens, diving, colony ranks, trade routes, Almirantazgo. Tables `datos-oceano.js`,
+- **Mareas Profundas (`pk-101`)**: carta náutica, places, dens, diving, colony ranks, trade routes, Almirantazgo. Tables `datos-oceano.js`,
   logic `oceano.js` (`S.oce`), windows `ui/oceano.js`, drawings `sprites-oceano.js`. **New islands go last in `D.ISLAS_LEJOS`** (own rng), and an
   island building id must not exist on land: both files load in both worlds.
 - The server never sees the sea map; a sea sync carries no snapshot, market or pase stats.
@@ -215,6 +218,7 @@ These parts were moved to `CLAUDE-DETALLE.md` next to this file to keep the cont
 - Plan «Hacha y Pico» (`PLAN-HACHA-Y-PICO.md`)
 - Reasons to come back (`pk-88`, owner: «que los motive a volver… visualmente at…
 - Buildings that look like their name, and Pase skins that change the building (…
+- Things that move: animated buildings, belts, wind (`pk-100`)
 - Espejo de edificios (`pk-91`, owner: «rotar estructuras… solo dos posiciones……
 - Players' reports, Dec 1 (`pk-92`)
 - The open sea from Era IX (`pk-93`, owner: «que ya en la era 9 sea posible empe…
@@ -223,4 +227,4 @@ These parts were moved to `CLAUDE-DETALLE.md` next to this file to keep the cont
 - Coral colonists sent home by the rescue (`pk-96`, owner's report: «bug con los…
 - Sea nodes and the mine bar (`pk-97`, owner's report: «los corales y las palmer…
 - Players' reports, Dec 21 (`pk-98`): heroes at sea, land inbox, Casa de comercio, Mariscal's mix (its toll of the Calzada was withdrawn in `pk-99`: do not bring it back)
-- Mareas Profundas (`pk-100`): what each mechanic does, its numbers and its traps
+- Mareas Profundas (`pk-101`): what each mechanic does, its numbers and its traps

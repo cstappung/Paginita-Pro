@@ -278,7 +278,7 @@
       if (x < r + 4 || y < r + 4 || x > w - r - 4 || y > h - r - 4 || islas.some(o => U.dist(o.x, o.y, x, y) < o.r + r + 7)) continue;
       islas.push({ x, y, r, k: orden[n++] });
     }
-    // pk-100: las islas lejanas (Calavera y las Ruinas) van al final y con su propio azar: las cinco de arriba, sus
+    // pk-101: las islas lejanas (Calavera y las Ruinas) van al final y con su propio azar: las cinco de arriba, sus
     // recursos y los índices que guardan las partidas (S.colonias) quedan como estaban.
     const rl = U.rng(seed + 991);
     (D.ISLAS_LEJOS || []).forEach((k, n) => {

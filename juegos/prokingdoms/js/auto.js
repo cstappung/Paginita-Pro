@@ -83,7 +83,7 @@
     }
     return null;
   }
-  // pk-100: el edificio propio de una isla (Ronería, Criadero…) sin nadie. Es un solo puesto, y su parte del reparto es
+  // pk-101: el edificio propio de una isla (Ronería, Criadero…) sin nadie. Es un solo puesto, y su parte del reparto es
   // tan chica que A.rebalance no movía a nadie: quedaba vacío aunque la colonia estuviera llena de gente.
   function islaLibre() {
     const g = G();
