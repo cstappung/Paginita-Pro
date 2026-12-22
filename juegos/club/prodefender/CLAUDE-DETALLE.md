@@ -322,6 +322,14 @@ op code 6 in `prueba.js` (`Grabadora.pinchos`).
   Frost Cannon and Beacon before round 15, push few towers deep (Prism 4-2)
   and buy the hero late; `mixta` spams Spike Launchers and dies by round 9–27.
 
+- `prodefender-haz.cjs`: a player modelled on the people who win (few deep towers, all in
+  one spot under a totem; on a map whose paths never meet, split between them). Searches
+  plans over snapshots (`--haz`, `--planes`, `--hilos`) or, with `--rapido`, just spends like
+  a winner. **To compare two balances**: `--rapido --sinlimite --haz 1 --planes 1 --rondas
+  --reino li --desde foto.json --cambia '{"vidaTarde":…}'`, which counts the lives that
+  would be lost per round, from the same snapshot. Its opening is worse than a person's:
+  read it against a kingdom somebody has won, never as an absolute.
+
 ## Engine version 5 (Oct 29): stacked buffs and slow, huge bosses
 
 - **Buffs**: in `recalcAll` the auras of one tower type keep the best (two totems do not
@@ -410,6 +418,43 @@ hashed equal on the old and new engine); a v7 run in progress keeps its old shop
 Measured with a legal Grabadora player (real gold and lives, proof verified): on v7 a strong
 player stalls at round 9–11 (Sombras at 9, the Portaescudos Horde at 10); the owner's own
 record is round 21.
+
+## Engine version 9 (Dec 22 2026): kingdoms 16–20 made winnable
+
+Owner: «parecen estar imposibles de pasar, el 17 es el único que alguien hizo hasta el 100».
+Read from the players' replays (a console export; it holds uids, never commit it):
+
+- Runs died in **rounds 5–25**, not late: the only Circo win lost 56 of its 70 lives there and
+  none after round 50, with 200k gold unspent. The kingdom's own enemies did it (Acróbata,
+  Cometa, Terracota, Jinete, Autómata de Cuerda, Eco), arriving with two or three towers up.
+- One big enemy through took 60 % of the lives.
+- Winners: 2–3 towers at round 10, ~7 at 20, 11–15 at 50, clustered where the paths meet, in
+  the totem's radius. Prisma 4-2, Campanario 4-2 and Pagoda 4-2 do most of the damage: the
+  Campanario (% of max life) is what makes the late tanks beatable.
+
+`L.v9`: 80 lives, `fugaMax` 0.35, enemy life ×0.65 up to round 20 (`vidaTarde.inicio`), own
+enemies later and rarer (`atacantes`), smaller `flota`, and a tower more in three shops:
+Campanario (Biblioteca and Estelar), Faro (Tiempo, whose Sombras had no cheap
+detection). Tiempo is softest on paper (×0.45 to round 35, ×4 at 100) because its
+three paths do not meet: one spot covers half of what it covers elsewhere. The Jinete weighs
+0.12 but still fills Estelar's round 30 (single-type round).
+
+Lives the same bot would lose (unlimited lives, 120k gold at round 50, no towers, seed 1),
+rounds 50–100. The yardstick is Circo with the version 8 numbers, which a person did win:
+
+| | 51–60 | 61–70 | 71–80 | 81–90 | 91–100 |
+|---|---|---|---|---|---|
+| **Circo v8 (won)** | 3216 | 3746 | 2467 | 7038 | 18766 |
+| Jade v9 | 16 | 263 | 950 | 7937 | 9968 |
+| Circo v9 | 2857 | 3321 | 1783 | 5597 | 15684 |
+| Biblioteca v9 (to 96) | 1413 | 184 | 930 | 6629 | 11754 |
+| Estelar v9 | 1198 | 137 | 523 | 3542 | 8674 |
+| Tiempo v9 | 2736 | 3654 | 4500 | 7618 | 7027 |
+
+The same player's real openings, replayed with the new numbers, lose 73 → 23 lives in Jade,
+146 → 48 in Circo (to round 30), 41 → 8 in Tiempo (to 27) and 626 (to 44) → 16 (to 35) in
+Estelar. Jade's round 99 snapshot now clears round 100 without a leak. No person has won
+16, 18, 19 or 20 on version 9 yet: look at new replays before touching them again.
 
 ## Fifth era: kingdoms 21–25, «Los Mundos Vivos» (owner's request, Dec 22 2026)
 

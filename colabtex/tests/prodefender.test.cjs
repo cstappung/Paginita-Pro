@@ -680,7 +680,7 @@ test('reinos 12-15: los enemigos se endurecen desde la ronda 30 (la Necrópolis 
 });
 
 test('versión 5: los bufos de estructuras distintas se suman, los del mismo tipo no; la 4 sigue con el mejor',()=>{
- assert.equal(P.VERSION,8);assert.deepEqual(P.VERSIONES,[4,5,6,7,8]);
+ assert.equal(P.VERSION,9);assert.deepEqual(P.VERSIONES,[4,5,6,7,8,9]);
  const rod=PD.TOWERS.pararrayos;let pRod=-1,nRod=0;rod.paths.forEach((pa,i)=>pa.ups.forEach((u,n)=>{if(pRod<0&&/Carga Est/.test(u.name)){pRod=i;nRod=n+1;}}));
  assert.ok(pRod>=0,'el Pararrayos tiene un bufo de velocidad');
  const arma=ve=>{const g=new PD.Game(0,null,1,ve);g.money=1e9;
@@ -704,6 +704,28 @@ test('versión 5: los jefes tienen x20 de vida y van a un quinto de la velocidad
  const v6=mide(6);
  assert.ok(Math.abs(v6.hp/v5.hp-1)<1e-9,'v6: la misma vida que en la 5');
  assert.ok(v6.avance>0&&Math.abs(v6.avance/v5.avance-1/2)<0.02,'v6: la mitad de rápido que en la 5: '+(v6.avance/v5.avance));
+});
+
+test('versión 9: la cuarta era empieza más blanda y castiga menos una fuga; las partidas de antes siguen igual',()=>{
+ for(const li of [15,16,17,18,19]){
+  const L=PD.LEVELS[li],A=PD.nivel(li,8),N=PD.nivel(li,9);assert.ok(L.v9,L.short+' tiene números de la 9');
+  assert.equal(A.fugaMax,undefined);assert.equal(A.vidaTarde.inicio,undefined);assert.equal(A.lives,L.lives,'la 8 no cambia');
+  const g8=new PD.Game(li,null,1,8),g9=new PD.Game(li,null,1,9);
+  for(const r of [5,20,40,60,80,99]){g8.round=g9.round=r-1;assert.ok(g9.vidaTarde()<=g8.vidaTarde()+1e-9,L.short+' r'+r+': nunca más vida que antes');}
+  g9.round=4;assert.equal(g9.vidaTarde(),N.vidaTarde.inicio);g8.round=4;assert.equal(g8.vidaTarde(),1);
+  // un Titán que se escapa: 60 % de las vidas hasta la 8, `fugaMax` desde la 9
+  const pierde=g=>{const v=g.lives;g.leak(g.spawn('titan',0,0,1));return v-g.lives;};
+  assert.equal(pierde(g8),Math.ceil(A.lives*0.6));assert.equal(pierde(g9),Math.ceil(N.lives*N.fugaMax));
+  // `atacantes` solo mueve cuándo debutan y cuánto pesan: los mismos enemigos
+  assert.deepEqual(N.pool.map(p=>p[0]),L.pool.map(p=>p[0]));
+  for(const id in N.atacantes)assert.deepEqual(N.pool.find(p=>p[0]===id),[id,...N.atacantes[id]],id+' existe en el reino');
+  // la tienda solo suma: Campanario en Biblioteca y Estelar, y el Faro en Tiempo
+  const suma={17:['campanario'],18:['campanario'],19:['faro']}[li]||[],de8=PD.towersFor(li,8),de9=PD.towersFor(li,9);
+  assert.deepEqual(de9.filter(id=>!de8.includes(id)),suma,L.short+': torres nuevas');
+  assert.ok(de8.every(id=>de9.includes(id)),L.short+': no quita ninguna');
+ }
+ // los mundos vivos no llevan números de la 9: iguales en la 8 y en la 9
+ for(let li=20;li<PD.LEVELS.length;li++)assert.equal(PD.nivel(li,9),PD.nivel(li,8),PD.LEVELS[li].short);
 });
 
 test('versión 6: Biblioteca, Estelar y Tiempo cambian sus torres; las partidas de la 5 siguen con las suyas',()=>{
