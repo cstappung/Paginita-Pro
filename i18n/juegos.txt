@@ -669,3 +669,13 @@ Barra de batalla || Battle bar || Barra di battaglia
 A lo ancho || Horizontal || In orizzontale
 Piezas || Pieces || Pezzi
 Siguientes || Next || Prossimi
+
+# Chain Reaction: los gritos de la cadena
+¡Boom! || Boom! || Boom!
+Cadena || Chain || Catena
+¡TREMENDO! || TREMENDOUS! || TREMENDO!
+¡BRUTAL! || BRUTAL! || BRUTALE!
+¡IMPARABLE! || UNSTOPPABLE! || INARRESTABILE!
+¡DEVASTADOR! || DEVASTATING! || DEVASTANTE!
+¡SUPERNOVA! || SUPERNOVA! || SUPERNOVA!
+¡Tablero conquistado! || Board conquered! || Tavoliere conquistato!
