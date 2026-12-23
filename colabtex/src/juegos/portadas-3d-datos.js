@@ -74,6 +74,7 @@ export const FOTOS = {
   "tetrisclub": {"h":"b55e16","c":"#453d45","m":"8e1106"},
   "topo-banner": {"h":"42fa5d","c":"#3d1b42","v":"#401746","m":"095ccd"},
   "topo": {"h":"d213b1","c":"#804d61","m":"5bf076"},
+  "trastienda": {"h":"2ed450","c":"#916f32","m":"027664"},
   "trigon-banner": {"h":"182e9c","c":"#4e3444","v":"#491836","m":"814ae5"},
   "trigon": {"h":"7217be","c":"#615460","m":"17d778"},
   "tulones-banner": {"h":"a7dd8d","c":"#a4d8fa","v":"#0e3853","m":"460a84"},

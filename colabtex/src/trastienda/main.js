@@ -24,7 +24,7 @@ try { Object.assign(ajustes, JSON.parse(localStorage.getItem(K_AJ) || "{}")); } 
 if (matchMedia("(prefers-reduced-motion: reduce)").matches && !localStorage.getItem(K_AJ)) { ajustes.movimiento = false; ajustes.destellos = false; }
 const sello = (document.currentScript && document.currentScript.src || (document.querySelector("script[src*='trastienda.js']") || {}).src || "").split("?")[1] || "";
 let estado = "carga", est = null, mundo = null, luz = null, cuenta = 0, T = 0, acum = 0, antes = 0, calidad = "alta", cargando = null, lento = [], alarmado = 0, neg = 1, negQ = 1, ex = 3;
-let red = null, bots = [], grupo = null, compas = null, nombres = ["Tú"], envio = 0; // grupo: null | "robot" | "linea"
+let mios = { b: 0, r: 0, v: 0 }, red = null, bots = [], grupo = null, compas = null, nombres = ["Tú"], envio = 0; // grupo: null | "robot" | "linea"
 const yo = () => est.jug[est.yo], varios = () => est.varios, quien = k => nombres[k] || "Tu compañero";
 // Por qué ojos miras: los tuyos, o los de quien siga adentro si tú ya no.
 function ojos() { const j = yo(); if (!varios() || (j.vivo && !j.fuera) || est.fin) return est.yo; const k = est.jug.findIndex(p => p.vivo && !p.fuera); return k < 0 ? est.yo : k; }
@@ -57,9 +57,10 @@ async function prepara(semilla) { // un lugar nuevo, con su luz
 }
 const espera = () => new Promise(r => setTimeout(r, 0));
 function empieza(s) {
-  const c = confLinea, n = grupo === "linea" ? c.jugadores.length : grupo === "robot" ? 2 : 1; red = null; bots = []; envio = 0;
-  est = Motor.crea(s, { mapa: ctx.mapa, tranquilo: ajustes.tranquilo && grupo !== "linea", n, yo: grupo === "linea" ? c.yo : 0 }); nombres = grupo === "linea" ? c.jugadores.map(j => j.nombre) : ["Tú", "Tomás"];
-  if (grupo === "linea") { red = Red(est); linea.une(red, est); } else if (grupo === "robot") bots[1] = robot(est, 1, 0.75, true, 0);
+  const c = confLinea, mira = grupo === "linea" && c.mira, n = grupo === "linea" ? c.jugadores.length + (mira ? 1 : 0) : // quien mira es uno más que ya no está
+    grupo === "robot" ? 2 : 1; red = null; bots = []; envio = 0;
+  est = Motor.crea(s, { mapa: ctx.mapa, tranquilo: ajustes.tranquilo && grupo !== "linea", n, yo: mira ? n - 1 : grupo === "linea" ? c.yo : 0 }); if (mira) Object.assign(est.jug[n - 1], { vivo: false, ido: true }); mios = { b: 0, r: 0, v: 0 }; nombres = grupo === "linea" ? c.jugadores.map(j => j.nombre) : ["Tú", "Tomás"];
+  if (grupo === "linea") { red = Red(est, 1 + Math.random() * 1e6 | 0); linea.une(red, est); } else if (grupo === "robot") bots[1] = robot(est, 1, 0.75, true, 0);
   compas.arma(est); const j = yo(); ctl.pon(j.giro, 0); vista.reinicia(); acum = 0; sec.fill(1); est.usada = false; son.partida(ctx.mapa, est.yo); ui.grupo(grupo);
 }
 
@@ -92,12 +93,13 @@ function sucesos() { // lo que pasó en este paso
   for (const e of est.ev) {
     son.evento(e, est);
     const deK = e[0] === "rescata" ? e[2] : e[1], mio = deK === est.yo;
+    if (e[0] === "corte" && mio) mios.b++; else if (e[0] === "rescata" && e[1] === est.yo) mios.r++; else if (e[0] === "atrapa" && mio) mios.v++;
     if (varios()) switch (e[0]) { // lo de los demás se cuenta; lo tuyo sigue abajo
       case "atrapa": if (!mio) { ui.aviso(`Atrapó a ${quien(e[1])}.`, 4); continue; } break;
       case "preso": if (mio) { neg = 1; negQ = 0; ctl.pon(yo().giro, 0); vista.reinicia(); ui.aviso("Te encerró. Golpea la puerta para que te encuentren.", 7); } else ui.aviso(`${quien(e[1])} está encerrado en un casillero. Sigue los golpes.`, 7); continue;
       case "rescata": if (mio) { ctl.pon(yo().giro, 0); vista.reinicia(); ui.aviso(`${quien(e[1])} te sacó.`, 5); } else ui.aviso(e[1] === est.yo ? `Sacaste a ${quien(e[2])}.` : `${quien(e[1])} sacó a ${quien(e[2])}.`, 4); continue;
-      case "muere": if (!est.jug.some(p => p.vivo && !p.fuera)) continue; if (mio) { neg = 1; negQ = 0; vista.reinicia(); } ui.aviso(mio ? "No despertaste. Ahora miras por los ojos de los demás." : `${quien(e[1])} no despertó.`, 7); linea.hecho(mio && "muere"); continue;
-      case "escapa": if (mio) linea.hecho("sale"); if (!est.jug.some(p => p.vivo && !p.fuera)) continue; if (mio) { neg = 1; negQ = 0; vista.reinicia(); } ui.aviso(mio ? "Saliste. Quedan otros adentro." : `${quien(e[1])} salió.`, 6); continue;
+      case "muere": if (!est.jug.some(p => p.vivo && !p.fuera)) continue; if (mio) { neg = 1; negQ = 0; vista.reinicia(); } ui.aviso(mio ? "No despertaste. Ahora miras por los ojos de los demás." : `${quien(e[1])} no despertó.`, 7); linea.hecho(mio && "muere", mios); continue;
+      case "escapa": if (mio) linea.hecho("sale", mios); if (!est.jug.some(p => p.vivo && !p.fuera)) continue; if (mio) { neg = 1; negQ = 0; vista.reinicia(); } ui.aviso(mio ? "Saliste. Quedan otros adentro." : `${quien(e[1])} salió.`, 6); continue;
       case "corte": if (!mio) { apaga[e[2]] = 0.0001; vista.sacude(0.3); const n = est.tab.reduce((a, b) => a + b); ui.aviso(n === 3 ? "La puerta se soltó. Busquen la luz verde." : `${quien(e[1])} bajó un tablero.`, 5); continue; } break;
       case "ve": if (!mio) continue; break;
       case "nota": case "pila": case "sinpila": case "ocupado": case "lejos": case "cinta": case "despierta": if (!mio) continue; break;
@@ -114,7 +116,7 @@ function sucesos() { // lo que pasó en este paso
       case "ocupado": ui.aviso("Ya hay alguien adentro.", 2); break;
       case "lejos": ui.aviso("Acércate a un muro para pegar la cinta.", 2); break;
       case "cinta": if (yo().cintas === 3) ui.aviso("Te quedan 3 cintas.", 2); break;
-      case "fin": linea.hecho(yo().fuera ? "sale" : "muere"); estado = "fin"; negQ = 1; ctl.deja(); setTimeout(() => { if (estado !== "fin") return; const j = yo(), s = Math.floor(est.t); ui.fin(varios() ? j.fuera : e[1] === "sale", [...(varios() ? [["Salieron", est.jug.map((p, k) => p.fuera ? quien(k) : "").filter(Boolean).join(", ") || "Nadie"]] : []), ["Tiempo", Math.floor(s / 60) + " min " + s % 60 + " s"], ["Tableros", est.tab.reduce((a, b) => a + b) + " de 3"], ["Notas", j.notas.length + " de 7"], ["Veces que te atrapó", String(3 - j.vidas)]]); }, e[1] === "sale" ? 2200 : 1400); break;
+      case "fin": linea.hecho(yo().fuera ? "sale" : "muere", mios); linea.cierra(); estado = "fin"; negQ = 1; ctl.deja(); setTimeout(() => { if (estado !== "fin") return; const j = yo(), s = Math.floor(est.t); ui.fin(varios() ? j.fuera : e[1] === "sale", [...(varios() ? [["Salieron", est.jug.map((p, k) => p.fuera ? quien(k) : "").filter(Boolean).join(", ") || "Nadie"]] : []), ["Tiempo", Math.floor(s / 60) + " min " + s % 60 + " s"], ["Tableros", est.tab.reduce((a, b) => a + b) + " de 3"], ["Notas", j.notas.length + " de 7"], ["Veces que te atrapó", String(3 - j.vidas)]]); }, e[1] === "sale" ? 2200 : 1400); break;
     }
   }
 }

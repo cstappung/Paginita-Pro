@@ -13,7 +13,8 @@ export function crea(ctx) {
   });
   addEventListener("keyup", e => { const q = TEC[e.code]; if (q) K.delete(q); });
   addEventListener("blur", () => { K.clear(); if (ctx.estado() === "juega" && !ctx.prueba) ctx.accion("pausa"); });
-  document.addEventListener("mousemove", e => { if (captura && ctx.estado() === "juega" && Math.abs(e.movementX) < 400) mueve(e.movementX, e.movementY, 0.0021); });
+  let salta = 0; document.addEventListener("pointerlockchange", () => { salta = 2; }); // al capturar el ratón, Chrome manda a veces un salto enorme
+  document.addEventListener("mousemove", e => { if (salta > 0) { salta--; return; } if (captura && ctx.estado() === "juega" && Math.abs(e.movementX) < 400 && Math.abs(e.movementY) < 300) mueve(e.movementX, e.movementY, 0.0021); });
   document.addEventListener("mousedown", e => { if (ctx.estado() !== "juega" || !captura) return; if (e.button === 0) K.add("usa"); if (e.button === 2) K.add("aguanta"); });
   document.addEventListener("mouseup", e => { if (e.button === 0) K.delete("usa"); if (e.button === 2) K.delete("aguanta"); });
   el.addEventListener("contextmenu", e => e.preventDefault());

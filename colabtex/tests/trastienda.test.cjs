@@ -37,3 +37,58 @@ test("la luz calculada: nada negro donde hay tubos ni valores rotos", async () =
   assert.ok(D.every(v => Number.isFinite(v) && v >= 0)); const luz = (x, z) => { const i = Math.floor(z / CEL) * N + Math.floor(x / CEL); return D[i * 4] + D[i * 4 + 1] + D[i * 4 + 2] + D[i * 4 + 3]; };
   let n = 0; for (const t of m.tubos) if (t.vive && !m.muebles.some(q => Math.abs(q.x - t.x) < q.hx + 0.3 && Math.abs(q.z - t.z) < q.hz + 0.3)) { n++; assert.ok(luz(t.x, t.z) > 0.15, `piso negro bajo el tubo ${t.x},${t.z}: ${luz(t.x, t.z)}`); } assert.ok(n > 40);
 });
+
+/* ---------- la sala ---------- */
+const vmT = require("node:vm"), fsT = require("node:fs"), pathT = require("node:path");
+const motorSala = () => {
+  const c = vmT.createContext({ console, globalThis: null }); c.globalThis = c;
+  vmT.runInContext(fsT.readFileSync(pathT.join(__dirname, "../src/juegos/motor.js"), "utf8").replace(/\bexport\s+/g, "") + "\n;globalThis.__M={reducir,ganoEn,JUEGOS};", c);
+  return c.__M;
+};
+const sala = (n, jugadas, mas) => ({ juego: "trastienda", estado: "jugando", cupo: n, anfitrion: "a", semilla: 5, at: 1, jugadores: Object.fromEntries("abcd".slice(0, n).split("").map((u, i) => [u, { uid: u, nombre: u.toUpperCase(), orden: i, at: i + 1 }])), jugadas: Object.fromEntries(jugadas.map((j, i) => ["k" + String(i).padStart(4, "0"), j])), ...mas });
+const hecho = (uid, q, m) => ({ t: "hecho", uid, q, s: 300, n: 2, b: 1, r: 0, v: 1, ...m });
+
+test("sala: gana quien sale, y termina cuando todos contaron la suya", () => {
+  const M = motorSala();
+  assert.equal(M.reducir(sala(3, [hecho("a", "sale")])).fase, "jugando");
+  const p = sala(3, [hecho("a", "sale"), hecho("b", "muere"), hecho("a", "muere"), hecho("c", "sale")]), e = M.reducir(p);
+  assert.equal(e.fase, "fin"); assert.equal(e.ganador, "eq:afuera"); assert.equal(e.motivo, "salida");
+  assert.deepEqual(["a", "b", "c"].map(u => M.ganoEn(p, e.ganador, u)), [true, false, true]);   // lo primero que contó «a» es lo que vale
+  assert.equal(M.reducir(sala(2, [hecho("a", "sale"), hecho("b", "sale")])).motivo, "todosafuera");
+  const nadie = M.reducir(sala(2, [hecho("a", "muere"), hecho("b", "muere")]));
+  assert.equal(nadie.fase, "fin"); assert.equal(nadie.ganador, ""); assert.equal(nadie.motivo, "adentro");
+});
+
+test("sala: abandonar, cerrar y las jugadas inventadas", () => {
+  const M = motorSala();
+  let e = M.reducir(sala(2, [hecho("a", "sale"), { t: "abandona", uid: "b" }])); assert.equal(e.fase, "fin"); assert.equal(e.ganador, "eq:afuera");
+  assert.equal(M.reducir(sala(2, [{ t: "cierra", uid: "b" }])).fase, "jugando", "no cierra quien sigue adentro");
+  e = M.reducir(sala(2, [hecho("a", "sale"), { t: "cierra", uid: "a" }])); assert.equal(e.fase, "fin"); assert.equal(e.motivo, "salida");
+  e = M.reducir(sala(2, [hecho("z", "sale"), hecho("a", "vuela"), hecho("a", "sale", { b: 99, n: -4, s: 1e9 })])); assert.equal(e.fase, "jugando");
+  assert.deepEqual({ ...e.hechos.a }, { q: "sale", s: 0, n: 0, b: 0, r: 0, v: 1 });
+});
+
+/* ---------- en grupo, por una red que pierde paquetes ---------- */
+const RedT = require("../../juegos/trastienda/motor/red.js"), robotT = require("../../juegos/trastienda/motor/robot.js"), MotorT = require("../../juegos/trastienda/motor/motor.js"), MapaT = require("../../juegos/trastienda/motor/mapa.js");
+function enGrupo(semilla, n, corta) {
+  const mapa = MapaT.genera(semilla); let az = semilla * 7 + 1, t = 0; const azar = () => (az = (az * 16807) % 2147483647) / 2147483647;
+  const P = Array.from({ length: n }, (_, k) => { const e = MotorT.crea(semilla, { n, yo: k, mapa }); return { e, r: RedT(e, k + 1), b: robotT(e, k, 0.5, true), in: [], cuenta: {} }; });
+  while (t < 60 * 60 * 15 && P.some(p => !p.e.fin && !p.cae)) {
+    t++;
+    P.forEach((p, k) => {
+      if (corta && k === 0 && t > corta * 60) { p.cae = true; return; }
+      while (p.in.length && p.in[0][0] <= t) { const m = p.in.shift(); p.r.entra(m[1], JSON.parse(m[2])); }
+      const en = []; en[k] = p.b(); MotorT.paso(p.e, en); p.r.anota(); p.r.recoge(); for (const e of p.e.ev) p.cuenta[e[0]] = (p.cuenta[e[0]] || 0) + 1;
+      if ((t + k) % 4 === 0) { const m = JSON.stringify(p.r.sale()); P.forEach((q, i) => { if (i !== k && azar() > 0.12) { q.in.push([t + 3 + (azar() * 5 | 0), k, m]); q.in.sort((a, b) => a[0] - b[0]); } }); }
+    });
+  }
+  return P;
+}
+const foto = p => [p.e.fin, p.e.tab.join(""), p.e.jug.map(j => j.fuera ? "F" : j.vivo ? "v" : "x").join("")].join(" ");
+
+test("en grupo todos ven el mismo final aunque se pierdan paquetes, y se rescatan", () => {
+  const P = enGrupo(2, 2); assert.ok(P[0].e.fin); assert.equal(foto(P[0]), foto(P[1])); assert.ok(P[0].cuenta.rescata >= 1); assert.equal(P[0].cuenta.rescata, P[1].cuenta.rescata);
+});
+test("si se va quien dirige, otro toma el relevo y la partida termina", () => {
+  const P = enGrupo(8, 3, 60); assert.ok(P[1].e.fin); assert.equal(foto(P[1]), foto(P[2])); assert.equal(P.filter(p => !p.cae && p.e.rol === "dirige").length, 1); assert.equal(P[1].e.jug[0].vivo, false);
+});

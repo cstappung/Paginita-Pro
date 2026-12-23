@@ -282,6 +282,15 @@ export const JUEGOS = {
     minimo: 3,   // con dos, cada cuaderno pasa por una sola mano ajena: no se descompone nada
     cupo: 12,
     alta: "2026-12-15"
+  },
+  trastienda: {
+    nombre: "Trastienda",
+    lema: "Terror en los Backrooms: para salir hay que apagar la luz, y algo camina cuando tú caminas",
+    color: "#c9a227",
+    minimo: 2,
+    cupo: 4,
+    beta: true,   // oculto en el salón salvo para beta testers y admins (salonVe, juegos-main.js)
+    alta: "2026-12-23"
   }
 };
 
@@ -1097,6 +1106,7 @@ export function reducir(p) {
   if (p.juego === "basta") return { ...base, ...redBasta(p, js, listos) };
   if (p.juego === "topo") return { ...base, ...redTopo(p, js, listos) };
   if (p.juego === "garabato") return { ...base, ...redGarabato(p, js, listos) };
+  if (p.juego === "trastienda") return { ...base, ...redTrastienda(p, js, listos) };
   return base;
 }
 
@@ -1186,6 +1196,7 @@ export function progreso(est, juego) {
     return c(lider / (est.meta || YM_META));
   }
   /* En Boxhead cooperativo, cuántos están caídos; en versus, la meta. */
+  if (juego === "trastienda" && est.hechos) return c(Object.keys(est.hechos).length / Math.max(1, (est.jugadores || []).length));
   if (juego === "boxhead" && est.infectados) return c(est.infectados.length / Math.max(1, (est.jugadores || []).length));
   if (juego === "boxhead" && est.puntosEq) return c(Math.max(est.puntosEq.rojo, est.puntosEq.azul) / (est.meta || 2 * BX_METAS[1]));
   if (juego === "boxhead" && est.variante !== "versus") return c((est.caidos || []).length / Math.max(1, (est.jugadores || []).length));
@@ -1388,7 +1399,7 @@ export function ganoEn(p, ganador, uid) {
   if (!ganador || !uid) return false;
   if (ganador === uid) return true;
   if (!String(ganador).startsWith("eq:") || !p) return false;
-  const eq = p.juego === "yemas" ? equiposYemas(p) : p.juego === "haxball" ? equiposHaxball(p) : p.juego === "pool" ? equiposPool(p) : p.juego === "boxhead" ? equiposBoxhead(p) : p.juego === "topo" ? equiposTopo(p) : null;
+  const eq = p.juego === "yemas" ? equiposYemas(p) : p.juego === "haxball" ? equiposHaxball(p) : p.juego === "pool" ? equiposPool(p) : p.juego === "boxhead" ? equiposBoxhead(p) : p.juego === "topo" ? equiposTopo(p) : p.juego === "trastienda" ? redTrastienda(p).equipos : null;
   return !!eq && eq[uid] === ganador.slice(3);
 }
 
@@ -7060,6 +7071,39 @@ export function redBoxhead(p, js = jugadoresDe(p), listos = true) {
   };
 }
 
+
+/* ---------- Trastienda ----------
+   La partida corre en el iframe, de navegador a navegador. Aquí solo llega
+   cómo le fue a cada uno: `hecho` con `q` "sale" o "muere" (una vez, lo
+   escribe su dueño; `s` segundos, `n` notas, `b` tableros que bajó, `r`
+   compañeros que sacó, `v` veces que lo atraparon). Termina cuando todos
+   contaron la suya, o con el `cierra` de alguien que ya contó: cubre al que
+   cerró la pestaña sin abandonar. Ganan juntos los que salieron. */
+export function redTrastienda(p, js = jugadoresDe(p), listos = true) {
+  const ids = new Set(js.map(j => j.uid)), hechos = {}, fuera = {}, hist = [];
+  const ent = (x, max) => Number.isInteger(x) && x >= 0 && x <= max ? x : 0;
+  let fin = false, porCierre = false;
+  const completo = () => js.length > 0 && js.every(j => fuera[j.uid] || hechos[j.uid]);
+  for (const j of jugadasDe(p)) {
+    if (fin || !ids.has(j.uid) || fuera[j.uid]) continue;
+    if (j.t === "abandona") { if (!hechos[j.uid]) { fuera[j.uid] = true; hist.push({ e: "abandona", uid: j.uid }); } }
+    else if (!listos) continue;
+    else if (j.t === "hecho" && !hechos[j.uid] && (j.q === "sale" || j.q === "muere")) {
+      hechos[j.uid] = { q: j.q, s: ent(j.s, 86400), n: ent(j.n, 7), b: ent(j.b, 3), r: ent(j.r, 99), v: ent(j.v, 99) };
+      hist.push({ e: j.q, uid: j.uid });
+    } else if (j.t === "cierra" && hechos[j.uid]) porCierre = true;
+    else continue;
+    if (listos && (porCierre || completo())) fin = true;
+  }
+  const equipos = {}, salieron = js.filter(j => hechos[j.uid]?.q === "sale").map(j => j.uid);
+  for (const j of js) equipos[j.uid] = salieron.includes(j.uid) ? "afuera" : "adentro";
+  return {
+    fase: !listos ? "espera" : fin ? "fin" : "jugando", turno: "", hechos, fuera, equipos, salieron, hist,
+    nombresEq: { afuera: "que encontró la salida", adentro: "que se quedó adentro" },
+    ganador: !fin ? null : salieron.length ? "eq:afuera" : "",
+    motivo: !fin ? "" : salieron.length ? (salieron.length === js.length ? "todosafuera" : "salida") : Object.keys(hechos).length ? "adentro" : "abandono"
+  };
+}
 
 /* ---------- Tulones ----------
    El juego corre en un iframe (`juegos/club/tulones/`, `?modo=online`) y su

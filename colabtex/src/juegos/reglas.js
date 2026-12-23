@@ -109,6 +109,35 @@ const REGLAS = {
       ["Consejo", "Evita trazar el tercer lado de una caja: se la regalas al siguiente. El marcador sigue el orden de la mesa para que sepas a quién le estás pasando la cadena."]
     ]
   },
+  trastienda: {
+    lema: "Terror en los Backrooms: apaga la luz para poder salir.",
+    secciones: [
+      ["La historia", "Entraste por una puerta que ya no está. Alrededor hay oficinas vacías, papel mural amarillo y tubos que zumban. No estás solo."],
+      ["El objetivo", "Baja la palanca de los <b>tres tableros eléctricos</b> y vuelve a la <b>puerta verde</b>. Los tubos de acero del cielo unen la puerta con cada tablero: síguelos. Cada tablero que bajas deja una parte del lugar a oscuras."],
+      ["El Inquilino", lista([
+        "<b>Camina cuando tú caminas</b> y da un paso de más. Si te detienes a escuchar, ese paso lo delata.",
+        "Oye los pasos, las carreras, las puertas y los tableros. Agachado casi no te oye.",
+        "Si te ve, corre. Corta la vista, dobla esquinas y métete en un <b>casillero</b>. Adentro puedes contener la respiración, pero el aire se acaba."
+      ])],
+      ["Lo que llevas", lista([
+        "<b>Linterna</b>: gasta pila y se ve de lejos. Las pilas están repartidas por las oficinas.",
+        "<b>Cinta</b>: tres marcas para el muro. Sirven para saber por dónde ya pasaste.",
+        "<b>Notas</b>: las dejó Nora, que estuvo antes. Dicen cosas útiles."
+      ])],
+      ["En grupo", lista([
+        "Juegan de <b>2 a 4 personas</b> en el mismo lugar. Un tablero que baja uno vale para todos.",
+        "Si te atrapa, <b>te encierra en un casillero</b>. Golpea la puerta para que te encuentren; los golpes también los oye él.",
+        "Para sacar a alguien, mantén el botón de usar frente a su casillero.",
+        "Quedas fuera a la <b>tercera</b> vez que te atrapa, o si nadie te saca en dos minutos y medio. Después miras por los ojos de los demás.",
+        "Cada uno sale por su cuenta: <b>ganan los que cruzan la puerta verde</b>."
+      ])],
+      ["Controles", lista([
+        "<b>Computador</b>: WASD para caminar, ratón para mirar, Shift para correr, C para agacharte, E o clic para usar, F linterna, Q cinta, Espacio para contener la respiración y Tab para las notas.",
+        "<b>Celular</b>: palanca a la izquierda, arrastra a la derecha para mirar y usa los botones. Mejor en horizontal."
+      ])],
+      ["Si te da mucho miedo", "En Opciones puedes quitar los sustos de golpe, las luces que parpadean y el movimiento de cámara, o poner subtítulos que dicen qué suena y hacia dónde. El modo tranquilo es solo para una persona."]
+    ]
+  },
   pool: {
     lema: "Billar a ocho bolas: tus bolas primero, la negra al final.",
     secciones: [

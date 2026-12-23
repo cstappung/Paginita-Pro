@@ -13,10 +13,11 @@
   "use strict";
   const MIOS = new Set(["puerta", "nota", "pila", "cinta", "corte", "entra", "sale", "jadeo", "ahogo", "toca", "agarra", "rescata", "escapa", "linterna"]);
   const SUYOS = new Set(["atrapa", "preso", "muere", "ve", "oyo", "llamado", "demas", "visto", "portazo", "golpe", "perdio", "escucha", "asoma", "puerta"]);
-  const VIVE = 3, CALLA = 2.2, d2 = v => Math.round(v * 100) / 100, d3 = v => Math.round(v * 1000) / 1000;
+  const VIVE = 3, CALLA = 2.2, SEFUE = 45, d2 = v => Math.round(v * 100) / 100, d3 = v => Math.round(v * 1000) / 1000;
 
-  return function red(est) {
-    const n = est.jug.length, yo = est.yo, oido = est.jug.map(() => -1), ult = est.jug.map(() => 0), cola = [], par = est.jug.map(() => null);
+  return function red(est, marca) { // `marca`: cambia si recargas la página, y con ella la cuenta de lo que hiciste
+    marca = marca || 0;
+    const n = est.jug.length, yo = est.yo, oido = est.jug.map(() => -1), marcas = est.jug.map(() => null), ult = est.jug.map(() => 0), cola = [], par = est.jug.map(() => null);
     let id = 0, ep = 0, jefe = 0, reloj = 0, llego = false;
     est.jug.forEach((j, k) => { j.ajeno = k !== yo; j.red = null; });
     est.rol = yo === 0 ? "dirige" : "sigue";
@@ -31,6 +32,7 @@
         if (va) cola.push([++id, reloj, e.slice()]);
       }
       while (cola.length && reloj - cola[0][1] > VIVE) cola.shift();
+      for (let k = 0; k < n; k++) if (k !== yo && reloj - ult[k] > SEFUE) va(k); // cerró la pestaña y no volvió
       if (est.rol !== "dirige" && reloj - ult[jefe] > CALLA && !est.fin) { // el que dirigía se calló
         let m = yo; for (let k = 0; k < n; k++) if (k !== jefe && k !== yo && reloj - ult[k] < 1 && ult[k] && k < m) m = k;
         if (m === yo) releva();
@@ -44,7 +46,7 @@
 
     function sale() {
       const j = est.jug[yo], q = est.inq;
-      const o = { k: yo, ep, je: jefe, p: [d2(j.x), d2(j.z), d3(j.giro), d2(j.alza), j.modo, (j.agachado ? 1 : 0) | (j.linterna ? 2 : 0) | (j.aguanta ? 4 : 0), j.dentro, d2(j.haz), d2(j.vx), d2(j.vz)], e: cola.map(c => [c[0], ...c[2].map(v => typeof v === "number" ? d3(v) : v)]) };
+      const o = { k: yo, s: marca, ep, je: jefe, p: [d2(j.x), d2(j.z), d3(j.giro), d2(j.alza), j.modo, (j.agachado ? 1 : 0) | (j.linterna ? 2 : 0) | (j.aguanta ? 4 : 0), j.dentro, d2(j.haz), d2(j.vx), d2(j.vz)], e: cola.map(c => [c[0], ...c[2].map(v => typeof v === "number" ? d3(v) : v)]) };
       // el estado entero, por si a alguien se le perdió algo más de tres segundos
       o.w = [est.tab.join(""), est.sueltos.join(""), est.jug[yo].fuera ? 1 : 0, est.jug[yo].notas.length];
       if (est.rol === "dirige") o.m = { i: [d2(q.x), d2(q.z), d3(q.giro), q.est, d2(q.t), q.fuera ? 1 : 0, q.quien || 0, d2((q.x - (q.ax === undefined ? q.x : q.ax)) / Math.max(0.001, reloj - (q.at || 0))), d2((q.z - (q.az === undefined ? q.z : q.az)) / Math.max(0.001, reloj - (q.at || 0)))], v: est.jug.map(p => [p.vidas, p.vivo ? 1 : 0, p.preso ? p.dentro : -1, p.fuera ? 1 : 0]), pu: est.puertas.map(p => p.ab).join(""), c: d2(est.dir.calma) };
@@ -56,7 +58,7 @@
     // Un paquete de otro. Lo que hizo queda en est.ev para que se vea y se oiga.
     function entra(k, o) {
       if (!(k >= 0 && k < n) || k === yo || !o || !Array.isArray(o.p) || !o.p.every(num)) return;
-      const j = est.jug[k], p = o.p; ult[k] = reloj; par[k] = o; llego = true;
+      const j = est.jug[k], p = o.p; ult[k] = reloj; par[k] = o; llego = true; if (o.s !== marcas[k]) { marcas[k] = o.s; oido[k] = -1; }
       if (num(o.ep) && (o.ep > ep || (o.ep === ep && o.m && k < jefe))) { ep = o.ep; jefe = num(o.je) && o.je < n ? o.je : k; est.rol = jefe === yo ? "dirige" : "sigue"; if (est.rol === "sigue") ult[jefe] = Math.max(ult[jefe], reloj - 1); }
       if (!j.preso && !(j.caido > 0) && j.vivo) { j.red = { x: p[0], z: p[1], giro: p[2], alza: p[3], vx: p[8] || 0, vz: p[9] || 0, t: est.t }; j.modo = p[4] | 0; j.agachado = !!(p[5] & 1); j.linterna = p[5] & 2 ? 1 : 0; j.aguanta = p[5] & 4 ? 1 : 0; if (p[6] < 0 && j.dentro >= 0 && !j.preso) j.dentro = -1; else if (p[6] >= 0 && p[6] < est.mapa.casilleros.length) j.dentro = p[6] | 0; j.haz = p[7] || 0; }
       for (const c of Array.isArray(o.e) ? o.e : []) {
@@ -72,13 +74,14 @@
       }
     }
     const nuevos = [];
+    function va(k) { const j = est.jug[k]; if (j && k !== yo && j.vivo && !j.fuera) { j.vivo = false; j.caido = 0; j.preso = 0; j.ido = true; } if (k === jefe && est.rol !== "dirige") ult[k] = -99; }
     return {
       anota, sale, entra, get dirige() { return est.rol === "dirige"; }, get jefe() { return jefe; }, get oyo() { return llego; },
       callado: k => k !== yo && reloj - ult[k] > 4,
       // Va justo después de paso(): suma lo ajeno a los sucesos de este paso.
       recoge() { for (const e of nuevos) { if (e[0] === "rescata" && est.jug[e[2]]) est.jug[e[2]].salvo = reloj; est.ev.push(e); } nuevos.length = 0; },
       // Alguien se fue de la partida: deja de contar.
-      va(k) { const j = est.jug[k]; if (j && k !== yo && j.vivo && !j.fuera) { j.vivo = false; j.caido = 0; j.preso = 0; j.ido = true; } if (k === jefe && est.rol !== "dirige") ult[k] = -99; },
+      va,
     };
   };
 });

@@ -90,6 +90,22 @@ export const fanal=etapa=>{
  }
  return svg(nombre,cuerpo);
 };
+/* Trastienda: el plano de las oficinas, visto desde arriba. */
+export const trastienda=(etapa,sola)=>{
+ const nombres=['Los tubos de acero van de la puerta a los tableros','Cada tablero apaga una parte del lugar','Te detienes y él da un paso de más','Encerrado: los golpes dicen dónde','Mantener el botón frente al casillero lo abre'];
+ const muro='#c9b45a',piso='#3a3418',tab=(x,y,on)=>rect(x-11,y-15,22,30,on?'#5b6b5a':'#2a2f2a','#142139',3)+line(x,y-6,x,y+6,on?C.rojo:C.gris,4);
+ const casi=(x,y,col)=>rect(x-15,y-24,30,48,'#5d7a6a',col,3)+[0,1,2].map(i=>line(x-8,y-14+i*6,x+8,y-14+i*6,'#142139',2)).join('');
+ const el=(x,y)=>`<ellipse cx="${x}" cy="${y}" rx="8" ry="13" fill="#0b0a06" stroke="${C.rojo}"/>`+circle(x-3,y-4,1.6,'#fff')+circle(x+3,y-4,1.6,'#fff');
+ const yo=(x,y,col=C.azul)=>circle(x,y,10,col,'#142139');
+ let c=rect(18,18,444,214,piso,muro,8);
+ if(etapa<2){const luz=etapa===0;c+=line(180,18,180,120,muro,6)+line(310,130,310,232,muro,6)+rect(34,96,26,58,'#14532d',C.verde,3)+txt(47,172,'SALIDA',11,C.verde,'middle');
+  c+=line(60,110,240,110,'#aab4bd',4)+line(240,50,240,200,'#aab4bd',4)+line(240,50,410,50,'#aab4bd',4)+line(240,200,400,200,'#aab4bd',4)+tab(240,170,luz)+tab(420,50,true)+tab(410,200,true)+yo(120,140);
+  if(!luz)c+=rect(186,122,120,106,'#000c','none',2)+tab(240,170,false)+txt(240,222,'A OSCURAS',11,C.gris,'middle');}
+ else if(etapa===2)c+=yo(120,125)+txt(120,160,'QUIETO',13,C.azul,'middle')+[180,220,260,300].map((x,i)=>`<ellipse cx="${x}" cy="${118+(i%2)*14}" rx="8" ry="4" fill="${i?'#8d7826':C.rojo}"/>`).join('')+el(345,125)+txt(180,100,'UNO DE MÁS',12,C.rojo,'middle');
+ else c+=casi(350,125,etapa===3?C.oro:C.verde)+(etapa===3?[24,36,48].map(r=>`<circle cx="350" cy="125" r="${r+8}" fill="none" stroke="${C.oro}" stroke-width="2" opacity="${1-r/60}"/>`).join('')+txt(350,205,'¡TOC, TOC!',14,C.oro,'middle')+yo(110,125,C.verde)+line(130,125,270,125,C.verde,2):yo(318,125,C.verde)+yo(388,125)+circle(240,125,17,'#142139',C.oro)+txt(240,131,'E',16,C.blanco,'middle'));
+ if(sola)c=rect(18,18,444,214,piso,muro,8)+el(110,125)+casi(350,125,C.azul)+yo(350,128)+txt(350,205,'ESCONDITE',13,C.azul,'middle')+[150,190,230].map((x,i)=>`<ellipse cx="${x}" cy="${118+(i%2)*14}" rx="8" ry="4" fill="${C.rojo}" opacity="${1-i*.28}"/>`).join('');
+ return svg(sola?'Metido en un casillero mientras él pasa':nombres[etapa],c);
+};
 /* Boxhead: vista de arriba, cabezas cuadradas, combo y explosiones. */
 const cabeza=(x,y,col,dir='→')=>rect(x-11,y-11,22,22,col,'#142139',3)+txt(x,y+5,dir,13,'#142139','middle');
 export const boxhead=etapa=>{

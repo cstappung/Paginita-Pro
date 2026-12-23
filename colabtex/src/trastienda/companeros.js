@@ -5,7 +5,7 @@ import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { lee } from "./mundo.js";
 import M from "../../../juegos/trastienda/motor/mapa.js";
 const mz = (a, b, t) => a + (b - a) * t, lim = (v, a, b) => (v < a ? a : v > b ? b : v);
-export const COLORES = [[.60, .40, .045], [.40, .405, .36], [.52, .17, .04], [.10, .21, .26]];
+export const COLORES = [[.42, .28, .035], [.40, .125, .028], [.25, .255, .225], [.08, .165, .20]];
 
 export async function crea(ctx, mat, piezas) {
   const [buf, j] = await Promise.all([fetch(ctx.url("mod/traje.bin")).then(r => r.arrayBuffer()), fetch(ctx.url("mod/traje.json")).then(r => r.json())]), d = lee(buf, j, true), g = new THREE.BufferGeometry();

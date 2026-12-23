@@ -12,17 +12,24 @@ export function crea(ctx, { empieza }) {
   if (enSala) {
     addEventListener("message", e => {
       if (e.source !== window.parent || e.origin !== location.origin || !e.data || e.data.canal !== PADRE) return; const d = e.data;
-      if (d.tipo === "config" && Array.isArray(d.jugadores)) { const yo = d.jugadores.findIndex(j => j.uid === d.yo); config({ yo: Math.max(0, yo), mira: yo < 0, semilla: d.semilla >>> 0 || 1, jugadores: d.jugadores.slice(0, 4) }); }
+      if (d.tipo === "config" && Array.isArray(d.jugadores)) { const yo = d.jugadores.findIndex(j => j.uid === d.yo); config({ yo, mira: !!d.mirando || yo < 0, semilla: d.semilla >>> 0 || 1, jugadores: d.jugadores.slice(0, 4) }); }
       else if (d.tipo === "vivo" && d.v && conf) { for (const u in d.v) { const o = d.v[u], k = conf.jugadores.findIndex(j => j.uid === u); if (!o || vistos[u] === o.q) continue; vistos[u] = o.q; llega(k, o); } }
-      else if (d.tipo === "marcador" && conf) { ya = d; aparta(); }
+      else if (d.tipo === "marcador" && conf) { ya = d; aparta(); cuenta(); }
     });
     manda("listo", {});
   }
   function aparta() { if (red && ya) for (const u of ya.fuera || []) { const k = conf.jugadores.findIndex(j => j.uid === u); if (k >= 0 && !est.jug[k].ido) red.va(k); } }
+  // Lo que ya quedó escrito en la sala manda: sirve al que recarga y al que se perdió un aviso.
+  function cuenta() {
+    if (!est || !ya || !ya.hechos) return;
+    conf.jugadores.forEach((j, k) => { const h = ya.hechos[j.uid], p = est.jug[k]; if (!h || p.fuera || !p.vivo) return; if (k === est.yo) hecho = true; p.preso = 0; p.caido = 0; if (h.q === "sale") p.fuera = true; else p.vivo = false; });
+  }
   return {
-    activa, lista: espera, une(r, e) { red = r; est = e; hecho = false; aparta(); },
+    activa, lista: espera, une(r, e) { red = r; est = e; hecho = false; aparta(); cuenta(); },
     envia(o) { if (bc) bc.postMessage({ k: o.k, o }); else if (!conf.mira) manda("estado", { e: o }); },
     // Cómo te fue: una sola vez, y es lo único que queda en el registro de la sala.
-    hecho(q) { if (!q || hecho || !conf || conf.mira) return; hecho = true; manda("hecho", { q, s: Math.floor(est.t), n: est.jug[est.yo].notas.length }); },
+    hecho(q, m) { if (!q || hecho || !conf || conf.mira) return; hecho = true; manda("hecho", { q, s: Math.floor(est.t), n: est.jug[est.yo].notas.length, ...m }); },
+    // Ya no queda nadie adentro: cierra la sala aunque a alguien se le haya ido la pestaña sin contar la suya.
+    cierra() { if (hecho) setTimeout(() => manda("cierra", {}), 6000); },
   };
 }

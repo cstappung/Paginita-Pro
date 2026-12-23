@@ -62,6 +62,7 @@ export const CONTROLES = {
   "tetris": {"movil":true,"pc":true,"pide":"","por":"escucha toques"},
   "tetrisclub": {"movil":true,"pc":true,"pide":"","por":"escucha toques"},
   "topo": {"movil":true,"pc":true,"pide":"","por":"escucha toques"},
+  "trastienda": {"movil":true,"pc":true,"pide":"","por":"@controles: tactil raton teclado"},
   "trigon": {"movil":true,"pc":true,"pide":"","por":"escucha toques"},
   "tulones": {"movil":false,"pc":true,"pide":"teclado y ratón","por":"@controles: raton teclado"},
   "tulonesclub": {"movil":false,"pc":true,"pide":"teclado y ratón","por":"@controles: raton teclado"},
