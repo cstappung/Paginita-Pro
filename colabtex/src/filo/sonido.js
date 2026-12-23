@@ -189,10 +189,11 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
 
   // ---------- sucesos ----------
   const enMalo = (est, i) => est.malos?.[i] || null, deEspada = (est, i) => est.malos?.[i]?.tipo === 'ronin', deFusil = (est, i) => est.malos?.[i]?.tipo === 'vigia';
-  let vuelo = null, descuadre = -9; const piezas = new Map();
+  let vuelo = null, descuadre = -9, estallo = -9, volteo = -9, cambio = []; const piezas = new Map();
   /* La propia espada sale de la vaina: al partir y al volver, una sola vez aunque coincidan. */
   let sacada = -9;
   const saca = (g, cuando = 0) => { if (!A || A.currentTime - sacada < .6) return; sacada = A.currentTime; toca(pistola ? 'cierra' : 'desenvaina', { cuando, g, pan: .12, eco: .15 }); };
+  const sueltaCambio = () => { for (const v of cambio) calma(v, .02); cambio = []; };
   const S = {
     pie(est, lado) {
       const v = Math.sqrt(est.vx * est.vx + est.vz * est.vz), o = { g: .78 + .6 * acota(v / 14), pan: (lado || 0) * .13, eco: .07 };
@@ -213,11 +214,15 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
       const m = enMalo(est, i); calma(avisos.get(i)); avisos.delete(i); calma(vuelo, .015); vuelo = null;
       const d = m ? Math.hypot(m.x - est.x, m.z - est.z) : 0;
       const o = d > 5 ? { de: m, est, g: 1.5, eco: .3 } : { pan: .06, eco: .26 };
-      if (n === -3) varia('abate', 2, { ...o, g: 1.25 * (d > 5 ? 1.3 : 1) });
-      else if (n === -4) varia('abate', 2, { ...o, g: .8, tono: .85 });          // el bidón ya suena por él
+      // la bala tarda en llegar: 40 ms después el golpe se oye aparte del disparo
+      if (n === -3) varia('abate', 2, { ...o, g: 1.5, lejos: LEJOS, cuando: .04 });
+      else if (n === -4) {                      // el bidón ya suena por ellos: de los que tumba juntos cae uno
+        if (A.currentTime - volteo > .15) varia('abate', 2, { ...o, g: .8, tono: .85, cuando: .16 });
+        volteo = A.currentTime; calor += .08; return;
+      }
       else if (n === -1) { varia('corta', 3, { ...o, g: (o.g || 1) * .75, tono: 1.05 }); varia('chispa', 3, { ...o, tono: .7 }); }
       else varia('corta', 3, n === -2 ? { ...o, tono: .74, eco: .4 } : o);
-      agacha(.5, .09); remata(); calor += .34;
+      agacha(.5, .09); remata(); calor += n === -3 ? .24 : .34;
     },
     devuelve(est, x, y, z) { toma('devuelve', 3, { de: { x, y: y - 1.2, z }, est, g: 1.15, eco: .4, tono: metal() }); agacha(.4, .07); calor += .28; },
     bloquea(est, i, x, y, z) { toca('bloquea', { de: { x, y: y - 1.2, z }, est, g: 1.15, eco: .3 }); agacha(.35); },
@@ -253,16 +258,20 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
     },
     vuela() { calma(vuelo); vuelo = toca('vuela', { g: 1.1, eco: .1 }); },
     /* Pueden ser tres a la vez: suena uno. */
-    descoloca(est, i) { if (A.currentTime - descuadre < .12) return; descuadre = A.currentTime; toca('descoloca', { de: enMalo(est, i), est, g: 1.3, lejos: 14, eco: .15 }); },
+    descoloca(est, i) { if (A.currentTime - descuadre < .12) return; descuadre = A.currentTime; toca('descoloca', { de: enMalo(est, i), est, g: 1.9, cuando: .08, lejos: 14, eco: .15 }); },
     // --- la pistola ---
-    tiro(est, n, quedan) { varia('tiro', 4, { g: 1, pan: .06, eco: .3 }); if (quedan === 0) toca('carro', { cuando: .045, g: 1.1, pan: .1 }); agacha(.3, .05); calor += .07; },
-    seco() { toca('seco', { pan: .1, eco: .06 }); },
-    recarga(est, s = .9) { const o = { pan: .1, eco: .06 }; toca('sacaCargador', o); toca('meteCargador', { ...o, cuando: s * .45 }); toca('cierra', { ...o, cuando: Math.max(0, s * .9 - .06) }); },
-    lista() { toca('pasa', { g: .8, pan: .1 }); },
+    tiro(est, n, quedan) { sueltaCambio(); varia('tiro', 4, { g: .8, pan: .06, eco: .26 }); if (quedan === 0) toca('carro', { cuando: .045, g: 1.3, pan: .1 }); agacha(.35, .05); calor += .03; },
+    seco() { toca('seco', { g: 1.4, pan: .1, eco: .06 }); },
+    /* Disparar o empezar otra recarga corta la que iba: si no, el carro suena después del tiro. */
+    recarga(est, s = .9) {
+      sueltaCambio(); const o = { g: 1.8, pan: .1, eco: .06 };
+      cambio = [toca('sacaCargador', o), toca('meteCargador', { ...o, cuando: s * .45 }), toca('cierra', { ...o, cuando: Math.max(0, s * .9 - .06) })];
+    },
+    lista() { toca('pasa', { g: 1.2, pan: .1 }); },
     rebota(est, i, x, y, z) { varia('rebota', 2, { de: { x, y: y - 1.2, z }, est, g: 1.3, eco: .3, lejos: 14 }); },
     choca(est, x, y, z) { toca('choca', { de: { x, y: y - 1.2, z }, est, g: 1.4, eco: .35, lejos: 14 }); agacha(.3, .06); calor += .15; },
     pega(est, x, y, z) { varia('pega', 2, { de: { x, y: y - 1.2, z }, est, g: 1.1, eco: .2 }); },
-    blanco(est, k, x, y, z) { toca('blanco', { de: { x, y: y - 1.2, z }, est, g: 1.5, eco: .3, lejos: LEJOS, tono: nota() }); agacha(.4, .12); calor += .2; },
+    blanco(est, k, x, y, z) { toca('blanco', { de: { x, y: y - 1.2, z }, est, g: 1.7, cuando: .03, eco: .3, lejos: LEJOS, tono: nota() }); agacha(.4, .12); calor += .1; },
     mueve(est, p, s = 2, tipo = 'cortina') {
       calma(piezas.get(p)); const v = toca({ cortina: 'cortina', letrero: 'cede', carga: 'suelta' }[tipo] || 'cortina', { g: 1.1, eco: .3 }); if (!v) return;
       piezas.set(p, v); try { v.stop(A.currentTime + s / (lento ? LENTO : 1) + .4); } catch (_) {}
@@ -271,7 +280,8 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
       calma(piezas.get(p), .03); piezas.delete(p); const n = { cortina: 'topeCortina', letrero: 'topeLetrero', carga: 'topeCarga' }[tipo] || 'topeCortina';
       toca(n, { de: { x, y: y - 1.2, z }, est, g: 1.4, eco: tipo === 'cortina' ? .25 : .5, lejos: 40 }); agacha(tipo === 'carga' ? .7 : .4, tipo === 'carga' ? .3 : .12);
     },
-    explota(est, x, y, z) { toca('explota', { de: { x, y: y - 1.2, z }, est, g: 1.4, eco: .5, lejos: 40 }); agacha(.65, .3); calor += .3; },
+    /* Dos bidones casi juntos no suman el doble: el segundo suena detrás del primero. */
+    explota(est, x, y, z) { const otra = A.currentTime - estallo < .5; estallo = A.currentTime; toca('explota', { de: { x, y: y - 1.2, z }, est, g: otra ? .75 : 1.35, tono: otra ? 1.1 : 1, eco: .4, lejos: 40 }); agacha(.7, .3); calor += .2; },
     giro() { if (!pistola) toca('giro', { pan: .2, eco: .12 }); },
     desenvaina() { saca(.8); },
     salta(est, i) { calma(avisos.get(i)); avisos.delete(i); toca('saltaMastin', { de: enMalo(est, i), est, g: 1.4, eco: .15 }); },
@@ -312,7 +322,7 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
     },
     reinicia() {
       calor = 0; corriendo = 0; if (!A) return;
-      for (const s of [...vivas]) calma(s, .015); avisos.clear(); piezas.clear(); vuelo = null; ponMuerto(false); ponLento(false);
+      for (const s of [...vivas]) calma(s, .015); avisos.clear(); piezas.clear(); cambio = []; vuelo = null; ponMuerto(false); ponLento(false);
       if (estado === 'juega') { toca('revive', { fijo: true, eco: .15 }); saca(.5, .12); }
     },
     evento(ev, est) { if (A && S[ev[0]]) S[ev[0]](est, ev[1], ev[2], ev[3], ev[4], ev[5], ev[6]); },

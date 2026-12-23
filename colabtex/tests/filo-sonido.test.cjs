@@ -88,6 +88,9 @@ test('la pistola suena a pistola: sin hoja, con su tira aparte y el carro atrás
   assert.equal(oye('giro').length, 0); assert.ok(oye('revive').every(n => n !== n8('desenvaina')));
   const mata = oye('corta', 0, -3); assert.ok(mata.includes(n8('abate1')) && !mata.includes(n8('corta1')), 'la bala mata con ruido de espada');
   oye('mueve', 2, 2, 'carga'); const baja = tocado.at(-1); oye('encaja', 2, 0, 1, -2, 'carga'); assert.equal(baja.G.gain.value, 0);
+  // disparar corta la recarga a medias, y el bidón que tumba a tres no apila tres caídas
+  let k = tocado.length; oye('recarga', .9); const cambio = tocado.slice(k); assert.equal(cambio.length, 3); oye('tiro', 0, 4); assert.ok(cambio.every(v => v.G.gain.value === 0), 'la recarga sigue después del disparo');
+  A.currentTime += 1; k = tocado.length; for (const i of [0, 0, 0]) s.evento(['corta', i, -4], est); assert.equal(tocado.slice(k).filter(t => /^abate/.test(t.n)).length, 1);
 });
 
 test('el cuerpo golpea, y contra el Vigía choca el fusil y no otra espada', async () => {
