@@ -5,6 +5,10 @@
   superficie, dormitorios, baños, horas desde publicación y descripción completa.
   Las páginas siguientes se cargan desde una API protegida con reCAPTCHA: NO se usan
   (no se elude la protección anti-bots), por lo que se toma solo ese primer bloque.
+- Los filtros del enlace (?dormitorios=2,x) NO dividen: el servidor los ignora y entrega el mismo bloque; los aplica
+  después el navegador con esa API. El barrio sí, porque va en la dirección (.../{comuna}/{barrio}, comprobado el
+  23 dic 2026: Providencia por barrios da 1.246 de sus 1.348 departamentos). La lista de barrios viene en la misma
+  página de la comuna; turnos.py lee así, de a poco, las búsquedas de más de 260 avisos.
 - Detalle (opcional): /venta|arriendo/.../o_<hash> trae fecha exacta de publicación,
   características y amenidades.
 
@@ -25,6 +29,8 @@ from .base import BaseScraper, Listing, parse_number
 log = logging.getLogger(__name__)
 
 BASE = "https://www.toctoc.com"
+BLOQUE = 260        # avisos que trae como máximo una página
+BARRIO_RE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 NEXT_RE = re.compile(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', re.S)
 
 
@@ -129,10 +135,13 @@ class TocTocScraper(BaseScraper):
     source = "toctoc"
     details_optional = True
     base = BASE
+    page_size = BLOQUE
+    una_pagina = True
 
     def __init__(self, session):
         super().__init__(session)
         self._page_cache: dict[str, list[dict[str, Any]] | None] = {}
+        self._barrios: tuple[str, ...] = ()
 
     @staticmethod
     def search_url(operation: str, ptype: str, comuna_slug: str) -> str:
@@ -150,6 +159,28 @@ class TocTocScraper(BaseScraper):
         if len(self._page_cache) > 8:
             self._page_cache.pop(next(iter(self._page_cache)))
         return results, block.get("total")
+
+    def pagina(self, operation: str, ptype: str, comuna_slug: str, page: int, corte: str = ""
+               ) -> tuple[str, list[Listing], int | None]:
+        self._barrios = ()
+        p = self.http.fetch(self.search_url(operation, ptype, comuna_slug) + (f"/{corte}" if corte else ""))
+        if p.status != "ok":
+            return p.status, [], None
+        props = (((_next_data(p.text) or {}).get("props") or {}).get("pageProps")) or {}
+        block = props.get("propiedades") or {}
+        results, total = block.get("results") or [], block.get("total")
+        if total and not results:
+            return "error", [], None
+        self._barrios = tuple(str(v.get("id")) for f in (props.get("estructuraPrincipal") or {}).get("filtros") or []
+                              if f.get("id") == "barrio" for v in f.get("values") or []
+                              if BARRIO_RE.fullmatch(str(v.get("id"))))
+        comuna = COMUNAS_BY_SLUG.get(comuna_slug)
+        now = datetime.now(timezone.utc)
+        avisos = (self._parse(r, operation, ptype, comuna.nombre if comuna else None, now) for r in results)
+        return "ok", [a for a in avisos if a is not None], total
+
+    def dividir(self, corte: str) -> tuple[str, ...]:
+        return () if corte else self._barrios
 
     def search(self, operation: str, ptype: str, comuna_slug: str, max_pages: int,
                on_page: Any = None, segment: str = "todas") -> Iterator[Listing]:
