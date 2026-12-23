@@ -41,6 +41,9 @@ npm run build
 - On the wide photo the subject moves right (`x` in `BANNER`, a fraction of
   the width) because the text goes on the left, over the **veil**: the
   photo's own left colour, darkened until white reads on it (`--velo`).
+- FILO's banner is a **photo of a real run**, still, by the owner's request:
+  `portadas3d/foto-filo.cjs` takes it. It is not in `BANNER`, so
+  `npm run portadas -- filo` only redoes the card.
 - **Look at the real game first**, not at its old cover: same board, same
   colours, same pieces (owner's request, Dec 2026).
 - **The loop**: `k.anima = t => {}` poses everything for `t` 0…1 from scratch
