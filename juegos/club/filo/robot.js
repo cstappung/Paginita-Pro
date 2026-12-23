@@ -39,12 +39,19 @@
       }
       let tx = p[0], tz = p[2];
       en.tajo = false; if (m.espera > 0) m.espera--;
+      let duelo = false;
       for (const q of est.malos || []) {
         if (!q.vivo) continue;
         const D = Math.hypot(q.x - est.x, q.z - est.z);
-        if (D < 3.1 && Math.abs(q.y - est.y) < 2.4 && !m.espera) { en.tajo = true; m.espera = 34; tx = q.x; tz = q.z; }
+        /* Al ronin se le espera: corta cuando él suelta su ataque, y remata
+           apenas queda abierto. */
+        if (q.tipo === 'ronin' && Math.abs(q.y - est.y) < 1.2 && D < 9 && ['acecha', 'avisa', 'ataca'].includes(q.estado)) {
+          const alFrente = (est.x - q.x) * q.fx + (est.z - q.z) * q.fz > 0;
+          if (alFrente) { if (D < 5) { duelo = true; tx = q.x; tz = q.z; } if (q.estado === 'ataca' && !m.espera) { en.tajo = true; m.espera = 14; } continue; }
+        }
+        if (!duelo && D < 3.1 && Math.abs(q.y - est.y) < 2.4 && !m.espera) { en.tajo = true; m.espera = 34; tx = q.x; tz = q.z; }
       }
-      for (const b of est.balas || []) if (!b.mia && Math.hypot(b.x - est.x, b.z - est.z) < 3 && !m.espera) { en.tajo = true; m.espera = 34; }
+      for (const b of est.balas || []) if (!duelo && !b.mia && Math.hypot(b.x - est.x, b.z - est.z) < 3 && !m.espera) { en.tajo = true; m.espera = 34; }
       // Pórticos del tren: bajo una viga se desliza, un cable se salta y un
       // brazo se esquiva por el otro lado.
       let agacha = false; const mv = est.trazado && est.trazado.moviles;

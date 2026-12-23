@@ -105,7 +105,7 @@ test('las tablas, las reglas y las listas del sitio lo conocen', () => {
 test('las ayudas: cada una nombra lo que tienes en las manos', () => {
   const { ayuda, consejo, porticoDe, viene } = carga('src/filo/marcador.js');
   /* Quien muere dos veces seguidas recibe un consejo muera donde muera y como muera. */
-  for (const T of NIVELES) for (const con of ['tecla', 'mando', 'dedo']) for (const causa of ['caida', 'bala', 'culatazo', 'mastin', 'escudo', 'portico', 'viga', 'brazo', 'cable']) for (const p of [T.inicio, ...T.puntos]) for (const k of [0, 8, 20]) {
+  for (const T of NIVELES) for (const con of ['tecla', 'mando', 'dedo']) for (const causa of ['caida', 'bala', 'culatazo', 'mastin', 'escudo', 'ronin', 'portico', 'viga', 'brazo', 'cable']) for (const p of [T.inicio, ...T.puntos]) for (const k of [0, 8, 20]) {
     const t = ayuda(consejo(T, causa, p.x, p.z - k), con); assert.ok(t && t.length < 66, `${T.id} ${causa} ${con}: ${t}`); if (con === 'dedo') assert.doesNotMatch(t, /\bW\b|Espacio|Clic/);
   }
   /* En el tren, el consejo nombra el pórtico que golpeó: quieto en la vía llegan los tres. */

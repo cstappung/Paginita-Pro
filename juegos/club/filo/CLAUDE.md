@@ -17,7 +17,7 @@ branch exists; art rules, limits per quality and the traps already seen are in
 | Base | `J/motor.js`, `J/index.html`, `J/niveles/{indice,prueba.trazado}.js`, `S/main.js`, this file, `package.json`, `tests/filo.test.cjs` |
 | Movimiento | `J/motor-movimiento.js`, `S/{control,camara,moviles}.js`, `J/niveles/*.trazado.js` (+ its line in `indice.js`), `tests/filo-movimiento.test.cjs` |
 | Ciudad | `colabtex/filo3d/`, `S/{mundo,materiales,salida}.js`, `J/niveles/*.{bin,json,webp}`, `J/tex/` |
-| Combate | `J/motor-combate.js`, `S/{espada,enemigos,cortes,cuerpos,destellos}.js`, `J/combate/`, `tests/filo-combate.test.cjs` |
+| Combate | `J/motor-combate.js`, `S/{espada,enemigos,ronin,cortes,cuerpos,destellos}.js`, `J/combate/`, `tests/filo-combate.test.cjs` |
 | Sonido | `S/sonido.js`, `J/audio/` |
 | Página | `S/{menu,marcador,carrera,fantasma}.js`, `J/{estilo.css,repeticion.js}`, verifier, registrations |
 
@@ -73,16 +73,25 @@ Open `http://localhost:8123/juegos/club/filo/index.html?nivel=<id>&c=baja|media|
     above; a returned bullet opens it 0.8 s); `mastin` chases on its own
     platform, crouches, leaps. At most two attack at once, never within 0.25 s
     of each other nor in the first 0.8 s after birth.
+  - `ronin` duels with a sword: `quieto → acecha → avisa (0.5 s) → ataca
+    (0.16 s lunge) → recupera`; hit by your slash in the lunge (or the last
+    0.12 s of the warning) both blades clash (`cruza`) and he is `abierto`
+    1.1 s. `duelo: 2` in the trazado = two clashes. In guard he blocks the
+    front (`para`) and does not let you through (`ronTope`); from the side,
+    behind, above, sliding or dashing he falls or misses. **The slash that
+    clashed never kills**, and only a «clean» click (`e.limpio`) clashes. While
+    he attacks nobody else starts. A duel costs ≤ 1 s: keep it so.
   - **Mashing must not win**: the blade cuts for 0.10 s; a bullet returns only
     if the click was ≤ 0.12 s before, is just deflected up to 0.20 s, and a
     slash that hits nothing closes returning for 0.25 s. A test checks it.
   - Its other events: `despierta(i), gatillo(i)` (0.25 s before the shot),
-    `golpea(i), desvia(x,y,z), abre(i,x,y,z), despena(i)`. `avisa` types:
-    `vigia, culatazo, escudo, mastin`. `corta(i, n)`: n is `tajoN`, −1 a
+    `golpea(i), desvia(x,y,z), abre(i,x,y,z), despena(i), arremete(i),
+    cruza(i,x,y,z,left), para(i,x,y,z)`. `avisa` types: `vigia, culatazo,
+    escudo, mastin, ronin`. `corta(i, n)`: n is `tajoN`, −1 a
     returned bullet, −2 the Estocada.
-## Combat on screen (`S/{espada,enemigos,cortes,cuerpos,destellos}.js`)
+## Combat on screen (`S/{espada,enemigos,ronin,cortes,cuerpos,destellos}.js`)
 
-- Models: `J/combate/<brazos|vigia|escudo|mastin>.{bin,json,_*.webp}`, made by
+- Models: `J/combate/<brazos|vigia|escudo|mastin|ronin>.{bin,json,_*.webp}`, made by
   `colabtex/filo3d/combate/*.py` (`pip install bpy scipy scikit-image`;
   `python brazos.py rapido`, ~3 min each). **UVs change on every run: ship the
   five files of a model together**, or its colours land in the wrong places.
@@ -91,9 +100,18 @@ Open `http://localhost:8123/juegos/club/filo/index.html?nivel=<id>&c=baja|media|
   depth of arms and sword so they never enter a wall.
 - A body is split by a plane in the shader (`uCorte`), so any cut works.
   `PLANOS` in `cortes.js` and the middle pose of `TAJOS` in `espada.js` are the
-  same plane: change both or the trail misses the wound.
+  same plane: change both or the trail misses the wound. There are five;
+  `cual()` in `cortes.js` picks one on `tajo` and leaves it in `ctx.tajoK`
+  (index 2, from above, is for an open rival), which `espada` and `camara`
+  read: `camara` only in `cuadro`, since its events run before those of cortes.
+- `espada.js` mixes poses (run, guard with both hands near a rival, air, slide
+  with the tip on the floor, wall, clash, draw) and adds springs for weight.
+  A new pose must keep the hands out of the middle third of the screen.
+- `ronin.js` poses the rival from `estado` + `ap`: the blow lands when the
+  engine says so, never on a clock of its own. The camera's slash roll and
+  clash shake move the image only, never `giro`, and are off in `tranquilo`.
 - `destellos.js` (sparks, bullets, lasers, rings, shadows: 3 draws) is refilled
-  every frame; `espada.cuadro` paints it last. During `calienta` the three
+  every frame; `espada.cuadro` paints it last. During `calienta` the
   modules skip `cuadro`, or a shader would compile mid-race.
 - **The blade reaches the wound 0.03 s after the click, and the sparks and the
   split wait for it** (`CRUCE` in `cortes.js`, `T0`/`TC` in `espada.js`): keep

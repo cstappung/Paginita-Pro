@@ -7,7 +7,7 @@
 import { MEDALLAS_FILO, nivelFilo, relojFilo } from "../juegos/solo/filo-niveles.js";
 import { marcas } from "./marcas.js";
 
-const CAUSA = { bala: "Te dieron", culatazo: "Te golpeó el vigía", mastin: "Te alcanzó el mastín", escudo: "Te embistió el escudo", caida: "Al vacío", portico: "Chocaste con un pórtico", viga: "Chocaste con la viga", brazo: "Chocaste con el brazo", cable: "Chocaste con el cable" };
+const CAUSA = { bala: "Te dieron", culatazo: "Te golpeó el vigía", mastin: "Te alcanzó el mastín", escudo: "Te embistió el escudo", ronin: "Te alcanzó su espada", caida: "Al vacío", portico: "Chocaste con un pórtico", viga: "Chocaste con la viga", brazo: "Chocaste con el brazo", cable: "Chocaste con el cable" };
 const NOMBRE = { oro: "Oro", plata: "Plata", bronce: "Bronce" };
 const RADIO = 17, LARGO = 2 * Math.PI * RADIO;
 const RACHA_S = 2.6;      // segundos entre cortes para que sigan contando juntos
@@ -31,6 +31,7 @@ export function ayuda(haz, con) {
     trepa: `Salta hacia el borde ${con === "dedo" ? "y trepas" : b.sigue + " y trepas"}`,
     chimenea: "Salta de una pared a la otra para subir",
     escudo: "El escudo tapa el frente: deslízate o ve por el lado",
+    duelo: `${b.corta} justo cuando él ataca: queda abierto`,
     impulso: `${b.impulso}: sales disparado hacia donde miras`,
     parte: con === "dedo" ? "Toca la pantalla para partir" : "",
     poder: con === "dedo" ? "Toca Estocada y atraviesa a quienes tengas al frente" : `${con === "mando" ? "Y" : "Q"}: atraviesa a quienes tengas al frente`,
@@ -49,6 +50,7 @@ export function ayuda(haz, con) {
     bala: "Corta justo cuando llega la bala y se la devuelves",
     culatazo: "Corta al vigía antes de llegar a su lado",
     mastin: "Espera al mastín de frente y corta cuando salte",
+    ronin: `Espera a que levante la espada y ${con === "dedo" ? "toca" : "corta"} cuando la baja`,
     calma: "¿Muy difícil? En la pausa puedes pasar al modo tranquilo"
   })[haz] || "";
 }
