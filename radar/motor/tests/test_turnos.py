@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 from unittest import mock
 
 from app import analysis, db, geocode, turnos, ubicar
-from app.scrapers import Listing, PortalInmobiliarioScraper, YapoScraper
+from app.scrapers import Listing, PortalInmobiliarioScraper, TocTocScraper, YapoScraper
 from app.scrapers.base import Page
 from nube import juntar_aporte
 from tests.test_scraping import DBTest, FakeResponse, fake_http, yapo_html
@@ -184,6 +184,73 @@ class TurnosTest(DBTest):
         self.leer(Portal({(*VD, "providencia", ""): list(range(1000, 1480))}, tope=2), 8)
         t = turnos.topes("portalinmobiliario")
         self.assertIn({"busqueda": "providencia · venta · departamento", "total": 480, "paginas": 2}, t)
+
+
+class TocToc:
+    """TocToc falso: {ruta después de metropolitana/: ids}; cada página muestra a lo más 260 y la lista de barrios."""
+
+    def __init__(self, avisos, barrios):
+        self.avisos, self.barrios, self.pedidas = avisos, barrios, []
+
+    def fetch(self, url, retries=3):
+        self.pedidas.append(url.split("metropolitana/")[1])
+        ids = self.avisos.get(self.pedidas[-1], [])
+        d = {"propiedades": {"total": len(ids), "results": [
+                {"hashId": f"h{i}", "tipoOperacion": "Venta", "precios": [{"prefix": "UF", "value": "5.000"}],
+                 "latitud": -33.42, "longitud": -70.61, "dormitorios": ["2"], "superficie": ["60"]} for i in ids[:260]]},
+             "estructuraPrincipal": {"filtros": [{"id": "barrio", "values": [{"id": b} for b in self.barrios]}]}}
+        return Page("ok", url, '<script id="__NEXT_DATA__" type="application/json">'
+                    + json.dumps({"props": {"pageProps": d}}) + "</script>")
+
+
+class TocTocPorBarrios(DBTest):
+    envejecer = TurnosTest.envejecer
+
+    def setUp(self):
+        super().setUp()
+        with db.session() as c:         # lo que vio la diaria
+            db.save_combo(c, "toctoc", "providencia", "venta", "departamento", "usadas", 1, 260, 0, 400, "ok")
+            db.save_combo(c, "toctoc", "nunoa", "venta", "departamento", "usadas", 1, 90, 0, 90, "ok")
+
+    def leer(self, http, n=50):
+        return turnos.leer("toctoc", n, http=http)
+
+    def activos(self):
+        with db.session() as c:
+            return {int(r[0]) for r in c.execute("SELECT SUBSTR(ext_id, 2) FROM listings WHERE active=1")}
+
+    def test_solo_las_que_no_caben_y_por_barrio(self):
+        t = TocToc({"providencia": range(400), "providencia/pocuro": range(150), "providencia/sucre": range(150, 390)},
+                   ["pocuro", "sucre", "el-golf", "../../login", "Mal Barrio"])
+        r = self.leer(t)
+        self.assertEqual(t.pedidas, ["providencia", "providencia/pocuro", "providencia/sucre", "providencia/el-golf"])
+        self.assertEqual((r["status"], r["paginas"], r["mensaje"], self.activos()), ("done", 4, "todo al día", set(range(390))))
+
+    def test_lo_que_desaparece_de_su_barrio_se_da_de_baja_a_la_segunda(self):
+        rutas = {"providencia": list(range(400)), "providencia/pocuro": list(range(260, 300)), "providencia/sucre": list(range(300, 400))}
+        self.leer(TocToc(rutas, ["pocuro", "sucre"]))
+        rutas["providencia/pocuro"] = list(range(262, 300))         # 260 y 261 ya no están
+        rutas["providencia/sucre"] = list(range(300, 400)) + [261]  # pero 261 solo cambió de barrio
+        for bajas, activo in ((0, True), (1, False)):
+            self.envejecer()
+            r = self.leer(TocToc(rutas, ["pocuro", "sucre"]))
+            self.assertEqual((r["bajas"], 260 in self.activos(), 261 in self.activos()), (bajas, activo, True))
+
+    def test_si_un_barrio_se_vacia_de_golpe_no_se_da_de_baja(self):
+        rutas = {"providencia": list(range(400)), "providencia/pocuro": list(range(260, 300))}
+        self.leer(TocToc(rutas, ["pocuro"]))
+        rutas["providencia/pocuro"] = list(range(290, 300))
+        for _ in range(3):
+            self.envejecer()
+            self.assertEqual(self.leer(TocToc(rutas, ["pocuro"]))["bajas"], 0)
+
+    def test_pagina_sin_avisos_pero_con_total_es_ilegible(self):
+        class Rara(TocToc):
+            def fetch(self, url, retries=3):
+                p = super().fetch(url)
+                return Page("ok", url, p.text.replace('"results": [', '"results": [], "x": ['))
+        s = TocTocScraper(Rara({"providencia": range(9)}, []))
+        self.assertEqual(s.pagina("venta", "departamento", "providencia", 0), ("error", [], None))
 
 
 class UbicarTest(DBTest):

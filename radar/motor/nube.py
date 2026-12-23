@@ -54,6 +54,7 @@ ESPERA_H = 6            # entre una actualización y la siguiente (lo mismo dice
 HORA_DIARIA_UTC = 9
 GUARDAR_VERSIONES = 2   # la actual y la anterior (quien tenga la página abierta sigue leyendo la suya)
 UBICAR_POR_CORRIDA = 600  # direcciones nuevas a OpenStreetMap por corrida (~11 min a 1 por segundo)
+TOCTOC_POR_CORRIDA = 200  # páginas de TocToc por barrio en cada diaria (~12 min; una vuelta completa, unos 5 días)
 ULTIMAS = 12            # corridas que se recuerdan en radar/estado/ultimas
 PORTALES = ["portalinmobiliario", "toctoc", "yapo", "chilepropiedades"]
 NAVEGADOR = "radar/navegador/"
@@ -444,6 +445,18 @@ def admins_de_la_base() -> set[str]:
         return set()
 
 
+def leer_toctoc(est: Estado) -> int:
+    """Las búsquedas de TocToc que no caben en su única página, por barrio y por turnos. Devuelve los avisos nuevos."""
+    from app import turnos
+    from app.scrapers import PoliteSession
+    est.poner("actualizando", "Leyendo TocToc por barrios", 0.9)
+    try:
+        return turnos.leer("toctoc", TOCTOC_POR_CORRIDA, http=PoliteSession(2, 4))["nuevos"]
+    except Exception as exc:  # noqa: BLE001 - lo de la diaria ya está guardado
+        log.warning("No se pudo seguir con TocToc por barrios: %s", exc)
+        return 0
+
+
 def actualizar(est: Estado, bucket, data: Path) -> None:
     solo_envios = est.motivo == "envio"
     est.poner("preparando", "Bajando los datos guardados", 0.02, **({} if solo_envios else {"lectura": est.inicio}))
@@ -490,6 +503,7 @@ def actualizar(est: Estado, bucket, data: Path) -> None:
             fin.set()
     contadores = res.get("counters") or {}
     fuentes = res.get("sources") or {}
+    mas_toctoc = leer_toctoc(est) if (fuentes.get("toctoc") or {}).get("status") == "done" and not solo_envios else 0
 
     est.poner("publicando", "Juntando lo que leyó el ayudante de la casa", 0.91)
     al_dia = juntar_aportes(bucket, data / "inmuebles.db")
@@ -526,7 +540,7 @@ def actualizar(est: Estado, bucket, data: Path) -> None:
             portales[f]["navegador"] = nav
             if est.inicio - nav < NAVEGADOR_VIGENTE_D * 86400_000:
                 portales[f]["ok"] = True
-    nuevos = int(contadores.get("nuevos", 0)) + env["nuevos"]
+    nuevos = int(contadores.get("nuevos", 0)) + env["nuevos"] + mas_toctoc
     est.cerrar(True, version=version, generado=meta.get("generated_at"), avisos=(meta.get("counts") or {}).get("total"),
                portales=portales, nuevos=nuevos, mensaje="Lista", avance=1)
     subir_estado(bucket, data)

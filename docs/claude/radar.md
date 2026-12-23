@@ -94,6 +94,17 @@ written every minute. `decidir()` is pure and tested
   every scraper. Every search is logged in `scrape_log` (pages, `por_pagina` new per page, `fin`:
   completa | conocidos | tope | falla | quieta; pruned at 90 days) and the GitHub log shows
   «página N → X avisos, Y nuevos»: use them to re-tune. Tests: `tests/test_diaria.py`.
+- **TocToc beyond its 260 ads** (`nube.py` `leer_toctoc`, 200 pages per
+  daily run, 2–4 s apart, a lap in about 5 days): its page carries one block
+  of 260 and the rest comes from a reCAPTCHA API we never call. The filters
+  in its link (`?dormitorios=2,x`) are applied in the browser: the server
+  ignores them. What the server does honour is the **barrio in the path**
+  (`…/{comuna}/{barrio}`; the list comes in the comuna page). So
+  `turnos.leer("toctoc")` reads by barrio only the searches the daily saw
+  with > 260 (`una_pagina`, `dividir`, `solo_mayores`). Barrios without a
+  page (404) are dropped for good. Measured Dec 23: Providencia 92 %, San
+  Miguel 75 %, Ñuñoa 67 %, Las Condes 59 %, Colina 54 %, Santiago 19 % (its
+  big barrios have no page or exceed 260).
 - Engine changes vs the original: `exportar.build(solo_datos=)`, and
   `server.py` mounts `web/` only if it exists (there is no `web/` here).
   `tests/test_exportar.py` lost the full-page test for the same reason.
@@ -122,8 +133,10 @@ by turns. Portal Inmobiliario: **only** by turns (300 pages) + 60 fichas.
   portal stops before its own total (empty or repeated page) the search
   gets `tope` and is split by bedrooms (`scraper.cortes`); a split that
   reports the whole total did not filter and is dropped by itself. The
-  bedroom URLs come from pages indexed by search engines and the paging
-  limit is a guess: neither has been checked against the live portal.
+  portal shows 42 pages per search and the bedroom split does filter (seen
+  live on Dec 22); one bedroom part can still exceed 42 pages (Las Condes).
+  A part read whole also retires ads: in its previous lap, missing now and
+  not seen elsewhere since = one absence (`turnos_antes`), two = inactive.
 - **Never go back to one ficha per listing**: on Dec 2 it was 5,559 fichas
   and 42 listing pages that got the home IP flagged.
   `fichas_prometedoras()` only opens the best-scored ones.

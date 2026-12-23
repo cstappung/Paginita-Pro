@@ -347,6 +347,7 @@ class BaseScraper:
     # que el portal no deja recorrer hasta el final
     page_size: int = 0
     cortes: tuple[str, ...] = ()
+    una_pagina = False      # el portal entrega un solo bloque por búsqueda (page_size avisos como máximo)
 
     def __init__(self, session: PoliteSession):
         self.http = session
@@ -356,6 +357,10 @@ class BaseScraper:
         """Avisos de la búsqueda. Tras cada página llama on_page(url=, page=, new=, total=); si
         devuelve False no se pide la página siguiente (la diaria corta al toparse con conocidos)."""
         raise NotImplementedError
+
+    def dividir(self, corte: str) -> tuple[str, ...]:
+        """En qué partes se divide una búsqueda que el portal no deja leer entera (recién leída con `pagina`)."""
+        return () if corte else self.cortes
 
     def pagina(self, operation: str, ptype: str, comuna_slug: str, page: int, corte: str = ""
                ) -> tuple[str, list[Listing], int | None]:
