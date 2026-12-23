@@ -252,7 +252,8 @@ one. A box may carry `sube: v` (fan that throws you up). **Ciudad dresses it wit
   calm mode, which the pause menu can switch (it restarts the level).
 - Train gantries: each colour is passed in **one** way (beam slide, arm right,
   cable jump; a test proves it). On a first run each one announces itself
-  (`llega`), and dying to one names it (`porticoDe`). A new type needs its text.
+  (`llega`; it overrides any other tip and goes off once passed, because a stale
+  colour on screen kills), and dying to one names it (`porticoDe`). A new type needs its text.
 - Mouse captured = no slider: while running, `M` mutes and `+`/`−` change the
   volume (`VolumenJuego`, the site's); the icon is also a button on phones.
 - Resuming waits 1 s (`vuelta` in `main.js`) with the engine **and**

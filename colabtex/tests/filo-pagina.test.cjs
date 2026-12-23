@@ -103,7 +103,7 @@ test('las tablas, las reglas y las listas del sitio lo conocen', () => {
   assert.match(lee('src/juegos-main.js'), /solo\\\/\([^)]*\|filo\|/);
 });
 test('las ayudas: cada una nombra lo que tienes en las manos', () => {
-  const { ayuda, consejo, porticoDe } = carga('src/filo/marcador.js');
+  const { ayuda, consejo, porticoDe, viene } = carga('src/filo/marcador.js');
   /* Quien muere dos veces seguidas recibe un consejo muera donde muera y como muera. */
   for (const T of NIVELES) for (const con of ['tecla', 'mando', 'dedo']) for (const causa of ['caida', 'bala', 'culatazo', 'mastin', 'escudo', 'portico', 'viga', 'brazo', 'cable']) for (const p of [T.inicio, ...T.puntos]) for (const k of [0, 8, 20]) {
     const t = ayuda(consejo(T, causa, p.x, p.z - k), con); assert.ok(t && t.length < 66, `${T.id} ${causa} ${con}: ${t}`); if (con === 'dedo') assert.doesNotMatch(t, /\bW\b|Espacio|Clic/);
@@ -120,6 +120,9 @@ test('las ayudas: cada una nombra lo que tienes en las manos', () => {
     }
     assert.fail(tipo + ' ' + como + ': no llegó');
   };
+  // La ayuda sigue al que viene: apenas pasa el brazo, manda el cable.
+  const caja = (z, tipo) => [-4, .7, z - .5, 4, 3, z, tipo], est = { y: 0, z: 0, moviles: [caja(-20, 'brazo'), caja(-40, 'cable'), caja(-90, 'viga')] };
+  assert.equal(viene(est), 'brazo'); est.z = -21; assert.equal(viene(est), 'cable'); est.z = -41; assert.equal(viene(est), '');
   for (const tipo in SALIDA) for (const como of ['abajo', 'derecha', 'salta']) assert.equal(pasa(tipo, como), SALIDA[tipo] === como, tipo + ' con ' + como);
   assert.equal(consejo(T1, 'caida', 0, -112), 'pantalla', 'el vacío de la pantalla gigante'); assert.ok(ayuda('calma', 'dedo'));
   for (const con of ['tecla', 'mando', 'dedo']) assert.ok(ayuda('poder', con));
