@@ -368,6 +368,17 @@ def giro():
     return suma(.42, (0, filo_aire(.2, 420, 1100, .45, 1.4), .7), (.13, filo_aire(.22, 520, 1300, .4, 1.4), .9), (.3, FM('foley/foley-fabric-touch', tono_=.9), .4))
 
 
+def palma(k):                  # el guante mojado se planta en el muro: blando y corto, sin chasquido
+    return suma(.2, (0, FM('impacts/impact-medium-soft', tono_=1.15 + .12 * k), .8), (0, chapoteo(.16, 1, 1300 + 300 * k), .45), (.01, FM('foley/foley-fabric-touch', tono_=.9 + .1 * k), .4))
+
+
+def frota():                   # lazo: el guante resbala por hormigón mojado, a tironcitos
+    n = int(.95 * SR)
+    g = np.interp(np.arange(n), np.arange(0, n, 420), sinte.rng.uniform(.35, 1.3, len(range(0, n, 420))))
+    y = filtro(ruido(n), 560, .8, 'banda') * 2 + filtro(ruido(n), 1350, 1, 'banda') * .9
+    return _lazo(y * g + gotas(.95, 14, .9) * .2, .15)
+
+
 def rasca():                   # lazo: la punta de la espada por el suelo mojado
     n = int(1.05 * SR)
     y = roce_acero(1.05, 900, 900, .006) + .6 * filtro(ruido(n), 480, 1.2, 'banda')
@@ -578,7 +589,7 @@ for i in range(2):
 E.update(vuela=(vuela, -18), descoloca=(descoloca, -25))
 for i in range(2):
     E[f'para{i + 1}'] = (lambda i=i: para(i), -17)
-E.update(desenvaina=(desenvaina, -19), avisaRonin=(avisa_ronin, -20), arremete=(arremete, -15), giro=(giro, -23), rasca=(rasca, -22))
+E.update(desenvaina=(desenvaina, -19), avisaRonin=(avisa_ronin, -20), arremete=(arremete, -15), giro=(giro, -23), rasca=(rasca, -22), palma1=(lambda: palma(0), -25), palma2=(lambda: palma(1), -25), frota=(frota, -24))
 for i in range(4):
     E[f'remate{i + 1}'] = (lambda i=i: remate(i), -16)
 for i in range(3):
@@ -592,7 +603,7 @@ E.update(gatillo=(gatillo, -17), despierta=(despierta, -18), golpea=(golpea, -14
          medalla=(medalla, -17), trueno1=(trueno_lejos, -20), trueno2=(trueno_medio, -18), sirena=(sirena, -24))
 # Los del nivel con pistola van en su propia tira, que solo baja ese nivel (pistola.py).
 PISTOLA = {}
-LAZOS = ('roce', 'zumba', 'hondo', 'rasca')
+LAZOS = ('roce', 'zumba', 'hondo', 'rasca', 'frota')
 
 
 def fuerza(y):
