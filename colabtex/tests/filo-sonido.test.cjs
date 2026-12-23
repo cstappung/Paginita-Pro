@@ -101,6 +101,17 @@ test('el cuerpo golpea, y contra el Vigía choca el fusil y no otra espada', asy
   const k = tocado.length; for (const i of [0, 0, 0]) s.evento(['descoloca', i], est); assert.equal(tocado.length, k + 1);
 });
 
+test('la mano suena una vez por apoyo, y ni ella ni la hoja raspan con pistola', async () => {
+  const oye = async nivel => {
+    const { s, A, tocado } = await arma(nivel), est = { ...quieto(), vz: -11, muro: -1 }, mano = { tipo: 'muro', fuerza: 0 }, de = n => tocado.filter(t => t.n === n || t.buffer.length === Math.round(TIRA[n][1] * 8000) && !t.n);
+    s.mano(() => mano); const cuadros = (n, f) => { mano.fuerza = f; for (let i = 0; i < n; i++) { A.currentTime += 1 / 60; s.cuadro(est, 1 / 60); } };
+    const lazo = n => s.mira().lazos[n]; cuadros(20, 1); const sube = lazo('frota'); cuadros(8, 0); cuadros(20, 1); const palmas = de('palma1').length + de('palma2').length; cuadros(8, 0);
+    est.muro = 1; cuadros(3, 0); const hoja = lazo('rasca'); s.evento(['tajo', 0], est); cuadros(3, 0); return { sube, palmas, hoja, corta: lazo('rasca'), baja: lazo('frota') };
+  };
+  const e = await oye(); assert.equal(e.palmas, 2); assert.ok(e.sube > .1 && e.baja === 0 && e.hoja > .05 && e.corta === 0, JSON.stringify(e));
+  assert.deepEqual(await oye({ id: 'techos4', arma: 'pistola' }), { sube: 0, palmas: 0, hoja: 0, corta: 0, baja: 0 });
+});
+
 test('encadenando muertes la furia descansa, y vuelve', async () => {
   const { s, A } = await arma(), est = quieto(); est.vz = -11; let con = 0, veces = 0, antes = false;
   for (let i = 0; i < 60 * 24; i++) { A.currentTime += 1 / 60; if (i % 50 === 0) s.evento(['corta', 0, 0], est); s.cuadro(est, 1 / 60); const f = s.mira().capas[2] > .9; con += f; veces += f && !antes; antes = f; }

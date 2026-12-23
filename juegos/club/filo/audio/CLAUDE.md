@@ -59,6 +59,10 @@ Sources and licences: `fuente/ORIGEN.md` (samples all CC0; keep it that way).
 - **Body and rifle**: `rompe` (heavier for `pisoton`, softer for `bolos`), `vuela`
   is cut by the `tajo`/`corta` it ends in, `descoloca` sounds once per 0.12 s.
   `cruza`/`para` against a `vigia` use `fusil` (no blade ring).
+- **Hands on the city**: `main.js` passes `ctx.contacto` (`tacto.js`) through `mano(f)`.
+  `palma` sounds once per plant (`fuerza` over .5, re-armed under .25), `frota` is the
+  glove sliding. `rasca` is the blade on the floor and on a right-hand wall, silent
+  while it cuts. All three stay under the footsteps: they are felt, not listened to.
 - **Pistol levels (`arma: 'pistola'`)** download a second strip, `pistola.mp3`
   (`fuente/pistola.py`), and never draw, spin or scrape a blade. The shot is powder,
   chest and the towers' echo, never a laser; `corta` −3 is a bullet, −4 a blast (the
