@@ -65,7 +65,7 @@ async function arma(ctx, J, yo, suelta) {
     const [b0] = s.b; let o = b0; const col = (n, c) => { const lo = D.subarray(o, o += n * c), hi = D.subarray(o, o += n * c), a = new Int16Array(n * c); for (let i = 0; i < a.length; i++) a[i] = lo[i] | hi[i] << 8; return a; };
     /* las cuatro esquinas desde la primera y sus diferencias; con el prefijo suma */
     const esquinas = (n, c, pone) => { const a = col(n, c * 4), ac = new Int32Array(c); for (let q = 0; q < n; q++) for (let j = 0; j < c; j++) { ac[j] = (ac[j] + a[j * n + q]) & 0xffff; const p = ac[j], u = a[(c + j) * n + q], v = a[(2 * c + j) * n + q], r = a[(3 * c + j) * n + q]; pone(q, j, p, p + u, p + u + v + r, p + v); } };
-    const G = {}, uS = { tLuz: { value: luzs[k] }, tDir: { value: dirs[k] }, tCubo: { value: NEGRO.texture } }; Object.assign(uS, { uPaso: { value: 0 }, uCada: { value: s.via || 0 } }); if (s.via) uS.uTren = { value: 0 };
+    const G = {}, uS = { tLuz: { value: luzs[k] }, tDir: { value: dirs[k] }, tCubo: { value: NEGRO.texture } }; Object.assign(uS, { uPaso: { value: 0 }, uCada: { value: s.via || 0 }, uCual: { value: 0 } }); if (s.via) uS.uTren = { value: 0 };
     for (const g of GRUPOS) {
       const n = s.n[g]; if (!n) continue;
       const P = new Float32Array(n * 12), N = new Int8Array(n * 16), Tn = new Int8Array(n * 16), UV = new Int16Array(n * 8), LU = new Uint16Array(n * 8), C = new Uint8Array(n * 16), I = new Uint32Array(n * 6);
@@ -172,7 +172,7 @@ async function arma(ctx, J, yo, suelta) {
       const c = camara.position, lento = e.lento ? .3 : 1; U.uT.value = (U.uT.value + dt * lento) % 3600; CIELO.position.copy(c); uH.value = render.domElement.height;
       LL.material.uniforms.uV.value.set(e.vx, e.vy, e.vz).multiplyScalar(.55);
       if (AIRE) { // el paisaje pasa: reloj propio, no salta al revivir. Los postes de la vía están a 10 m del comienzo de cada tramo
-        D = (D + dt * lento * AIRE) % (U.uLargo.value * 80); U.uPaso.value = D; U.uFarol.value.w = D % 20 - 10; for (const s of SEC) if (s.via) s.uS.uPaso.value = D % s.via + s.via * Math.floor((c.z + 100 - D % s.via) / s.via);
+        D = (D + dt * lento * AIRE) % (U.uLargo.value * 80); U.uPaso.value = D; U.uFarol.value.w = D % 20 - 10; for (const s of SEC) if (s.via) { const m = Math.floor((c.z + 100 - D % s.via) / s.via); s.uS.uPaso.value = D % s.via + s.via * m; s.uS.uCual.value = Math.floor(D / s.via) - m; }
       }
       const L = LEJOS[cal], LF = { baja: 6, media: 60, alta: 999 }[cal];
       for (const s of SEC) { const d = s.via ? 0 : s.c.distanceToPoint(c); s.ver = d < L; for (const g in s.G) s.G[g].visible = s.ver; s.fino = s.ver && d < LF; if (s.G.fino) s.G.fino.visible = s.fino; }
