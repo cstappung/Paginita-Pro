@@ -15,7 +15,7 @@ vagon(V1, 6, -18, 0); vagon(V1, -20, -44, 0); vagon(V1, -46, -70, 0);
 cosa(-2.1, 0, -30, 1.2, 0.6, 2.4, 'clima'); cosa(-2.1, 0, -58, 1.2, 0.6, 2.4, 'clima');
 pista(0, 0, 5, 'portico');
 punto(0, 0, -22, 0, -5, -3, -20, 3, -44);
-malo('vigia', 0, 0, -61); malo('vigia', 0.8, 0, -66, 2048, 7);
+malo('vigia', 0, 0, -61, 2048, 9); malo('vigia', 0.8, 0, -66, 2048, 7);
 va(0, 0, -10); va(0, 0, -30); va(0, 0, -50); va(0.3, 0, -63);
 // carro bajo: los pórticos pasan por encima de la cabeza
 vagon(V1, -70.2, -97.8, -1.2); cosa(-1.7, -1.2, -80, 2, 1, 3, 'caja'); cosa(1.7, -1.2, -88, 2, 1, 3, 'caja');
