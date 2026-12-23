@@ -103,11 +103,24 @@ test('las tablas, las reglas y las listas del sitio lo conocen', () => {
   assert.match(lee('src/juegos-main.js'), /solo\\\/\([^)]*\|filo\|/);
 });
 test('las ayudas: cada una nombra lo que tienes en las manos', () => {
-  const { ayuda, consejo } = carga('src/filo/marcador.js');
+  const { ayuda, consejo, porticoDe } = carga('src/filo/marcador.js');
   /* Quien muere dos veces seguidas recibe un consejo muera donde muera y como muera. */
-  for (const T of NIVELES) for (const con of ['tecla', 'mando', 'dedo']) for (const causa of ['caida', 'bala', 'culatazo', 'mastin', 'escudo', 'portico']) for (const p of [T.inicio, ...T.puntos]) for (const k of [0, 8, 20]) {
+  for (const T of NIVELES) for (const con of ['tecla', 'mando', 'dedo']) for (const causa of ['caida', 'bala', 'culatazo', 'mastin', 'escudo', 'portico', 'viga', 'brazo', 'cable']) for (const p of [T.inicio, ...T.puntos]) for (const k of [0, 8, 20]) {
     const t = ayuda(consejo(T, causa, p.x, p.z - k), con); assert.ok(t && t.length < 66, `${T.id} ${causa} ${con}: ${t}`); if (con === 'dedo') assert.doesNotMatch(t, /\bW\b|Espacio|Clic/);
   }
+  /* En el tren, el consejo nombra el pórtico que golpeó: quieto en la vía llegan los tres. */
+  const T3 = NIVELES.find(n => n.moviles), SALIDA = { viga: 'abajo', brazo: 'derecha', cable: 'salta' };
+  const pasa = (tipo, como) => {
+    const q = T3.moviles.tipos.find(t => t.tipo === tipo), e = M.crea({ ...T3, malos: [], moviles: { ...T3.moviles, cada: 900, tipos: [{ ...q, en: 0 }] } }, {});
+    e.x = como === 'derecha' ? 2.4 : -1;
+    for (let i = 0; i < 120 * 6; i++) {
+      const c = e.moviles && e.moviles[0], l = c ? e.z - c[5] : 99; if (c && l < -3) return true;
+      M.paso(e, { az: l < 24 ? -1 : 0, ax: i ? 0 : .125, desliza: como === 'abajo' && l < 9, salta: como === 'salta' && l < 6 });
+      if (e.muertes) { assert.equal(porticoDe(e), tipo); return false; }
+    }
+    assert.fail(tipo + ' ' + como + ': no llegó');
+  };
+  for (const tipo in SALIDA) for (const como of ['abajo', 'derecha', 'salta']) assert.equal(pasa(tipo, como), SALIDA[tipo] === como, tipo + ' con ' + como);
   assert.equal(consejo(T1, 'caida', 0, -112), 'pantalla', 'el vacío de la pantalla gigante'); assert.ok(ayuda('calma', 'dedo'));
   for (const con of ['tecla', 'mando', 'dedo']) assert.ok(ayuda('poder', con));
   for (const T of NIVELES) for (const g of T.guia || []) for (const con of ['tecla', 'mando', 'dedo']) { const t = ayuda(g.haz, con); assert.ok(t && t.length < 62, `${T.id} ${g.haz} ${con}: ${t}`); if (con === 'dedo') assert.doesNotMatch(t, /\bW\b|Espacio|Clic/); }
