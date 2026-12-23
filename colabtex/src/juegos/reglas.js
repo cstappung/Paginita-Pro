@@ -1678,14 +1678,16 @@ const REGLAS = {
         "Un tubo <b>ámbar</b> marca desde dónde saltar, y uno <b>cian</b>, dónde caer."
       ])],
       ["La espada", lista([
-        "Un corte basta. La espada llega un poco más lejos de lo que parece, y te lleva hacia el enemigo si estás cerca.",
+        "Un corte basta, si el rival no se está cubriendo.",
+        "<b>Rompe la guardia</b> con el cuerpo: deslízate contra él, embístelo con el impulso o cáele encima. Sale volando y queda abierto.",
+        "<b>Remata</b>: con un corte vuelas hasta un rival abierto que tengas cerca. Cuando cae uno, los que están a su lado se descuidan un momento: sigue cortando y arma una cadena.",
         "Si cortas justo cuando llega una bala, <b>vuelve a quien la disparó</b>.",
         "Cada corte carga la <b>Estocada</b>. Cuando se llena, atraviesas de un tirón a quienes estén en línea recta."
       ])],
       ["Los enemigos", lista([
         "Antes de disparar se les enciende una luz. Si te quedas quieto, te dan; si no paras de moverte, casi nunca.",
         "Una punta magenta alrededor de la mira avisa que te apunta alguien que no estás viendo.",
-        "El <b>vigía</b> dispara. Acércate y córtalo, o devuélvele la bala: tienes que cortar justo cuando llega, porque hacer clic sin parar no la devuelve.",
+        "El <b>vigía</b> dispara. De cerca se cubre y un corte de frente rebota: rómpele la guardia, o corta cuando el aro de su golpe se pone <b>dorado</b>. También puedes devolverle la bala, si cortas justo cuando llega; hacer clic sin parar no la devuelve.",
         "El del <b>escudo</b> tapa el frente: deslízate contra él, pásalo por el lado o cae desde arriba. Una bala devuelta también le abre la guardia un momento.",
         "El <b>mastín</b> te persigue, se agacha y salta. Córtalo en el salto.",
         "El <b>ronin</b> viene con espada y de frente tapa tus cortes. Cuando va a atacar lo rodea un aro rojo: corta apenas se ponga <b>dorado</b> y las espadas chocan; queda abierto un segundo para rematarlo. A algunos hay que ganarles dos choques. También cae por el lado, por detrás, desde arriba o si lo esquivas con impulso o deslizándote. Hacer clic sin parar no sirve."
