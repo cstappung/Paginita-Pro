@@ -7,6 +7,7 @@
 import { MEDALLAS_FILO, nivelFilo, relojFilo } from "../juegos/solo/filo-niveles.js";
 import { marcas } from "./marcas.js";
 import { ARMA, crea as creaVidas } from "./vidas.js";
+import { crea as creaLeccion } from "./leccion.js";
 
 const CAUSA = { bala: "Te dieron", culatazo: "Te golpeó el vigía", mastin: "Te alcanzó el mastín", escudo: "Te embistió el escudo", ronin: "Te alcanzó su espada", caida: "Al vacío", aplasta: "Te cayó encima", portico: "Chocaste con un pórtico", viga: "Chocaste con la viga", brazo: "Chocaste con el brazo", cable: "Chocaste con el cable", apagon: "Te alcanzó el Apagón" };
 const NOMBRE = { oro: "Oro", plata: "Plata", bronce: "Bronce" };
@@ -16,10 +17,10 @@ const RACHA_S = 2.6;      // segundos entre cortes para que sigan contando junto
 /* Las ayudas de `trazado.guia`: una línea, con el botón de lo que tengas en
    las manos. Salen la primera vez que se corre un nivel, y vuelven si te caes
    dos veces seguidas en el mismo tramo. */
-const BOTON = {
-  tecla: { corre: "W", mira: "mouse", salta: "Espacio", desliza: "C", corta: "Clic", impulso: "Clic derecho o E", sigue: "sin soltar W" },
-  mando: { corre: "Palanca izquierda", mira: "derecha", salta: "A", desliza: "B", corta: "Gatillo derecho", impulso: "Gatillo izquierdo", sigue: "sin soltar la palanca" },
-  dedo: { corre: "Arrastra el dedo", salta: "Desliza hacia arriba", desliza: "Desliza hacia abajo", corta: "Toca", impulso: "Mantén el dedo y suelta", sigue: "y corres por ella" }
+export const BOTON = {
+  tecla: { corre: "W", mira: "mouse", salta: "Espacio", desliza: "C", corta: "Clic", impulso: "Clic derecho o E", recarga: "R", sigue: "sin soltar W" },
+  mando: { corre: "Palanca izquierda", mira: "derecha", salta: "A", desliza: "B", corta: "Gatillo derecho", impulso: "Gatillo izquierdo", recarga: "X", sigue: "sin soltar la palanca" },
+  dedo: { corre: "Arrastra el dedo", salta: "Desliza hacia arriba", desliza: "Desliza hacia abajo", corta: "Toca", impulso: "Mantén el dedo y suelta", recarga: "Toca Recargar", sigue: "y corres por ella" }
 };
 /* Con pistola hay otras pistas, y las de pelear se dicen de otra forma. */
 const conPistola = (b, con) => {
@@ -37,6 +38,7 @@ const conPistola = (b, con) => {
     falta1: "Falta una caja verde: mira a los lados y arriba",
     cayendo: "Déjate caer y dispara mientras caes",
     recarga: `${b.impulso}: el impulso recarga al instante`,
+    seco: `Sin balas: ${con === "dedo" ? "toca Recargar" : b.recarga + " recarga"}, y el impulso lo hace al instante`,
     rafaga: D ? "Toca Ráfaga: les da a todos los que tengas al frente" : `${con === "mando" ? "Y" : "Q"}: les da a todos los que tengas al frente`
   };
 };
@@ -49,7 +51,7 @@ const PELEA_PISTOLA = {
 const PELEA_MARTILLO = {
   corta: b => `${b.corta} un poco antes de llegar: el mazo demora en salir`, remata: b => `${b.corta} otra vez: con la guardia rota, cae`, duelo: b => `${b.corta} antes de tenerlo encima: el mazo le rompe la guardia`,
   poder: (b, con) => `${con === "dedo" ? "Toca Terremoto" : con === "mando" ? "Y" : "Q"}: una grieta se lleva a todos los que tengas en línea`, escudo: b => `${b.corta} dos veces: el primer mazazo le abre el escudo`, ronin: () => "Pégale de lejos: el mazo llega más allá que su espada",
-  bala: b => `${b.corta} cuando dispare: mientras golpeas, el mazo tapa las balas`, culatazo: () => "Pégale antes de tenerlo encima", mastin: b => `Salta y ${con_(b)}: caes sobre él con todo`, rompe: b => `${b.corta}: el mazo le rompe la guardia de frente`
+  bala: b => `${b.corta} cuando dispare: el mazo tapa las balas al girar`, culatazo: () => "Pégale antes de tenerlo encima", mastin: b => `Salta y ${con_(b)}: caes sobre él con todo`, rompe: b => `${b.corta}: el mazo le rompe la guardia de frente`
 };
 const con_ = b => b.corta === "Toca" ? "toca" : b.corta.toLowerCase();
 export function ayuda(haz, con, arma) {
@@ -93,6 +95,7 @@ export function ayuda(haz, con, arma) {
 }
 /* Qué decirle a quien insiste, según cómo y dónde murió. Lo del muro sale de
    las cajas del nivel: sirve en cualquier parte, haya o no una pista cerca. */
+const DE_PELEA = /^(corre|corta|barrido|martillazo|caida|ronin|escudo|bala|remata|duelo|rompe|poder|dispara|recargaR|bidon|cayendo)$/;   // no ayudan a quien cayó al vacío
 export function consejo(T, causa, x, z) {
   if (causa !== "caida") return causa;
   let papel = "", cerca = 6;
@@ -103,7 +106,7 @@ export function consejo(T, causa, x, z) {
   }
   if (papel) return papel === "pantalla" ? "pantalla" : "pared";
   let haz = "borde", r = 12;
-  for (const g of T.guia || []) { const l = Math.hypot(g.x - x, g.z - z); if (l < r && g.haz !== "corre" && g.haz !== "corta") { r = l; haz = g.haz; } }
+  for (const g of T.guia || []) { const l = Math.hypot(g.x - x, g.z - z); if (l < r && !DE_PELEA.test(g.haz)) { r = l; haz = g.haz; } }
   return haz === "salta" ? "borde" : haz;
 }
 
@@ -147,7 +150,7 @@ export function lanza(el) {
 }
 
 export function crea(ctx) {
-  const T = ctx.trazado, K = ctx.motor.K, sitio = nivelFilo(T.id);
+  const T = ctx.trazado, G0 = T.guia || [], K = ctx.motor.K, sitio = nivelFilo(T.id);
   const metas = T.tramos ? {} : sitio ? sitio.medallas : { oro: T.medallas[0] * 1000, plata: T.medallas[1] * 1000, bronce: T.medallas[2] * 1000 };
   const d = document.createElement("div");
   d.className = "fi-hud" + (ctx.tactil ? " fi-dedo" : ""); d.hidden = true; d.setAttribute("translate", "no");
@@ -169,9 +172,9 @@ export function crea(ctx) {
   const reloj = $(".fi-reloj b"), meta = $(".fi-reloj .fi-med"), metaT = $(".fi-reloj .fi-med span"), quedan = $(".fi-quedan"), quedanN = $(".fi-quedan b");
   const aro = $(".fi-mira .i"), mira = $(".fi-mira"), flechas = [...d.querySelectorAll(".fi-peligro i")], racha = $(".fi-racha"), parcial = $(".fi-parcial");
   const poder = $(".fi-poder"), poderI = $(".fi-poder i"), cae = $(".fi-cae"), guia = $(".fi-ayuda"), causa = $(".fi-causa"), vuelve = $(".fi-vuelve"), son = $(".fi-son"), sonT = $(".fi-son b"), vel = $(".fi-vel b");
-  const inf = T.tramos ? creaVidas(ctx, d) : null, cual = $(".fi-cual");      // «Sin fin»: metros y vidas en vez de reloj y medallas
+  const inf = T.tramos ? creaVidas(ctx, d) : null, lec = T.enseña && G0.some(g => g.leccion) ? creaLeccion(ctx, d) : null, cual = $(".fi-cual");      // «Sin fin»: metros y vidas en vez de reloj y medallas
   const caen = cuenta(); let mejor = [], velV = 0, previo = {}, turno = 0;
-  const G = T.guia || [], PARTE = { haz: "parte" }, PODER = { haz: "poder" }, TAPA = { vigia: { haz: "rompe", veces: 0 }, ronin: { haz: "ronin", veces: 0 }, escudo: { haz: "escudo", veces: 0 } }, PELEA = { rompe: 1, remata: 1, duelo: 1, escudo: 1 }, VUELA = { haz: "remata", veces: 0, max: 1 }, SECO = { haz: "recarga", veces: 0 }, VIA = {}; let nuevo = false, dada = null, hasta = 0, tramo = -1, caidas = 0, mira1 = 0, pronto = null, pide = false;
+  const G = G0, PARTE = { haz: "parte" }, PODER = { haz: "poder" }, TAPA = { vigia: { haz: "rompe", veces: 0 }, ronin: { haz: "ronin", veces: 0 }, escudo: { haz: "escudo", veces: 0 } }, PELEA = { rompe: 1, remata: 1, duelo: 1, escudo: 1 }, VUELA = { haz: "remata", veces: 0, max: 1 }, SECO = { haz: "seco", veces: 0 }, VIA = {}; let nuevo = false, dada = null, hasta = 0, tramo = -1, caidas = 0, mira1 = 0, pronto = null, pide = false;
   const manos = () => ctx.tactil ? "dedo" : globalThis.Mando && Mando.conectado && Mando.conectado() ? "mando" : "tecla";
   /* La ayuda que toca donde está: la primera vez, todas; si no, solo la del
      tramo donde te caes, que se busca un poco antes de llegar. */
@@ -179,7 +182,7 @@ export function crea(ctx) {
     const insiste = caidas > 1; if (!nuevo && !insiste) return null;
     // Entre dos pistas que se pisan, la más cerca de su centro.
     let mejor = null, cerca = 1;
-    for (const g of G) { const l = Math.hypot(g.x - est.x, g.z - est.z) / (g.r + (insiste ? 7 : 3)); if (l < cerca) { cerca = l; mejor = g; } }
+    for (const g of G) { if (g.leccion && !insiste && lec?.activa()) continue; const l = Math.hypot(g.x - est.x, g.z - est.z) / (g.r + (insiste ? 7 : 3)); if (l < cerca) { cerca = l; mejor = g; } }
     return mejor;
   }
 
@@ -230,7 +233,7 @@ export function crea(ctx) {
   const proxima = ms => MEDALLAS_FILO.slice().find(k => ms <= metas[k]) || "";
 
   function reinicia(est) {
-    inf?.reinicia(est && est.inf ? est : null);
+    inf?.reinicia(est && est.inf ? est : null); lec?.reinicia();
     mejor = marcas().de(T.id).p || []; caen.borra(); previo = {}; turno = 0; nuevo = !marcas().de(T.id).hecho; dada = pronto = null; pide = false; vuelve.classList.remove("va"); hasta = 0; tramo = -1; caidas = 0; guia.classList.remove("va");
     for (const e of [racha, parcial, cae, causa]) e.classList.remove("va");
   }
@@ -238,13 +241,13 @@ export function crea(ctx) {
      arriba, para no tapar al rival. `mal` = no entró. */
   const dice = (x, mal) => { racha.textContent = x; racha.classList.toggle("mal", !!mal); racha.classList.toggle("voz", x[0] !== "×"); racha.classList.add("va"); lanza(racha); };
   function evento(ev, est) {
-    const q = ev[0]; inf?.evento(ev, est);
+    const q = ev[0]; inf?.evento(ev, est); lec?.evento(ev, est);
     if (q === "arma") { if (cual) cual.textContent = ARMA[ev[1]].poder; dada = null; for (const k in TAPA) TAPA[k].veces = 0; return; }
     if (q === "martillazo") { mira.classList.add("da"); lanza(mira); return; }
     if (q === "corta") {
       const x = caen.corta(est.t); if (x) dice(x); else racha.classList.remove("va");
       mira.classList.add("da"); lanza(mira);
-    } else if (q === "cargado") { pide = nuevo; }
+    } else if (q === "cargado") { pide = nuevo && !lec?.activa(); }
     else if (q === "vuela") caen.vuela();
     // La guardia rota con el cuerpo. Los que tumba el que sale volando no avisan.
     else if (q === "rompe") { if (ev[2] !== "bolos" && ev[2] !== "onda") { dice("Remata"); if (T.arma !== "martillo") enseña(VUELA, est, 1.4); } }
@@ -279,7 +282,7 @@ export function crea(ctx) {
   }
   function cuadro(est, dt) {
     if (d.hidden) return;
-    const ms = ctx.motor.tiempo(est);
+    const ms = ctx.motor.tiempo(est); if (lec && (est.partio || !ctx.tactil)) lec.cuadro(est, manos());
     if (inf) inf.cuadro(est); else pon("t", relojFilo(ms), v => { reloj.textContent = v; });
     if (!inf) pon("m", proxima(ms), k => { meta.className = "fi-med " + (k || "no"); metaT.textContent = k ? `${NOMBRE[k]} ${relojFilo(metas[k])}` : "Sin medalla"; });
     let vivos = 0; for (const m of est.malos) if (m.vivo) vivos++;

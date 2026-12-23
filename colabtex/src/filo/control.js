@@ -3,7 +3,8 @@
 
    Computador: WASD o flechas, mouse para mirar, Espacio salta, C se desliza,
    clic corta, clic derecho o E da el impulso (en el aire, mantenerlo frena el
-   tiempo), Q usa el poder, R vuelve a empezar, P o Esc pausa. Nada importante
+   tiempo), Q usa el poder, R recarga la pistola, Retroceso vuelve a empezar (lejos de
+   la mano: es fácil perder una carrera larga), P o Esc pausa. Nada importante
    va en Ctrl (Ctrl+W cierra la pestaña) ni en Shift (cinco veces abre un aviso
    de Windows).
 
@@ -17,8 +18,8 @@
    se toca (punteria.js). */
 
 const DT = 1 / 120, VUELTA = 4096, TOPE_ALZA = 1000;
-const BOTONES = ['salta', 'desliza', 'impulso', 'tajo', 'poder'];
-const TECLA = { Space: 'salta', KeyC: 'desliza', KeyE: 'impulso', KeyQ: 'poder', M0: 'tajo', M2: 'impulso' };
+const BOTONES = ['salta', 'desliza', 'impulso', 'tajo', 'poder', 'recarga'];
+const TECLA = { Space: 'salta', KeyC: 'desliza', KeyE: 'impulso', KeyQ: 'poder', KeyR: 'recarga', M0: 'tajo', M2: 'impulso' };
 const EJE = { KeyW: 'w', ArrowUp: 'w', KeyS: 's', ArrowDown: 's', KeyA: 'a', ArrowLeft: 'a', KeyD: 'd', ArrowRight: 'd' };
 const SENS_MOUSE = 1.37;                       // unidades de giro por pixel (0,12°)
 const SENS_DEDO = 3.3, SENS_PALANCA = 2350;    // por pixel; por segundo
@@ -29,8 +30,9 @@ const CSS = `.tactil{position:absolute;inset:0;touch-action:none;-webkit-tap-hig
 .tactil button{position:absolute;margin:0;padding:0;border-radius:50%;border:2px solid #ffffff59;background:#0a0d1666;color:#fff;font:600 12px system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
 .tactil .tp{right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:48px;height:48px;font-size:14px}
 .tactil .botones{display:none}.tactil.con-botones .botones{display:block}
-.tactil .botones button,.tactil .poder{width:72px;height:72px}
-.tactil .poder{right:calc(20px + env(safe-area-inset-right));bottom:100px;border-color:#ff4f8b;background:#ff4f8b40;box-shadow:0 0 16px #ff4f8b80}.tactil .poder[hidden]{display:none}
+.tactil .botones button,.tactil .poder,.tactil .recarga{width:72px;height:72px}
+.tactil .poder{right:calc(20px + env(safe-area-inset-right));bottom:100px;border-color:#ff4f8b;background:#ff4f8b40;box-shadow:0 0 16px #ff4f8b80}.tactil .poder[hidden],.tactil .recarga[hidden]{display:none}
+.tactil .recarga{right:calc(20px + env(safe-area-inset-right));bottom:186px;border-color:#4fe0e8;background:#4fe0e833}.tactil.con-botones .recarga{right:calc(188px + env(safe-area-inset-right));bottom:112px}
 .tactil.con-botones .poder{right:calc(104px + env(safe-area-inset-right));bottom:150px}
 .tactil [data-b=salta]{right:calc(20px + env(safe-area-inset-right));bottom:116px}.tactil [data-b=tajo]{right:calc(104px + env(safe-area-inset-right));bottom:70px}
 .tactil [data-b=impulso]{right:calc(20px + env(safe-area-inset-right));bottom:30px}.tactil [data-b=desliza]{right:calc(188px + env(safe-area-inset-right));bottom:26px}`;
@@ -47,7 +49,7 @@ export function crea(ctx) {
   const juega = () => estado() === 'juega', T = ctx.trazado || {}, pistola = () => T.arma === 'pistola', apunta = (pistola() || T.tramos) && ctx.punteria ? ctx.punteria.crea(ctx) : null;
   const con = () => pistola() ? apunta : null;                 // en «Sin fin» el arma cambia: se pregunta cada vez
   const NOMBRES = { katana: ['Cortar', 'Estocada'], martillo: ['Golpear', 'Terremoto'], pistola: ['Disparar', 'Ráfaga'] }, nombre = i => (NOMBRES[T.arma] || NOMBRES.katana)[i];
-  let giro = 0, alza = 0, est = null, bPoder = null, hayPoder = false;
+  let giro = 0, alza = 0, est = null, bPoder = null, hayPoder = false, bCarga = null, hayCarga = false;
 
   // ---------- botones ----------
   // Cada botón guarda quién lo tiene apretado y una cola de cambios. El motor
@@ -78,7 +80,7 @@ export function crea(ctx) {
     if (!juega()) return;
     if (TECLA[e.code] || EJE[e.code]) e.preventDefault();
     if (e.repeat) return;
-    if (e.code === 'KeyR') accion('reinicia');
+    if (e.code === 'Backspace') { e.preventDefault(); accion('reinicia'); }
     else if (e.code === 'Escape' || e.code === 'KeyP') accion('pausa');
     else if (TECLA[e.code]) baja(TECLA[e.code], e.code);
     else if (EJE[e.code]) eje[EJE[e.code]].add(e.code);
@@ -123,9 +125,9 @@ export function crea(ctx) {
   const Mando = globalThis.Mando, conMando = () => !!(Mando && Mando.conectado && Mando.conectado());
   const bot = b => ({ baja: () => baja(b, 'mando'), sube: () => sube(b, 'mando') });
   const cfg = {
-    botones: { a: bot('salta'), b: bot('desliza'), x: bot('tajo'), y: bot('poder'), rt: bot('tajo'), lt: bot('impulso'), rb: bot('tajo'), lb: bot('impulso'), start: () => accion('pausa') },
+    botones: { a: bot('salta'), b: bot('desliza'), x: { baja: () => baja(pistola() ? 'recarga' : 'tajo', 'mandoX'), sube: () => { sube('recarga', 'mandoX'); sube('tajo', 'mandoX'); } }, y: bot('poder'), rt: bot('tajo'), lt: bot('impulso'), rb: bot('tajo'), lb: bot('impulso'), start: () => accion('pausa') },
     menu: () => !juega(),
-    pistas: [['stickL', 'correr'], ['stickR', 'mirar'], ['a', 'saltar'], ['b', 'deslizarse'], ['rt', nombre(0).toLowerCase()], ['lt', 'impulso; en el aire, mantén para frenar el tiempo'], ['y', 'poder'], ['start', 'pausa']],
+    pistas: [['stickL', 'correr'], ['stickR', 'mirar'], ['a', 'saltar'], ['b', 'deslizarse'], ['rt', nombre(0).toLowerCase()], ['lt', 'impulso; en el aire, mantén para frenar el tiempo'], ['y', 'poder'], ['x', 'recargar la pistola'], ['start', 'pausa']],
     zonas: [{ sel: '.menu .teclas' }],
   };
   if (Mando && Mando.configura) Mando.configura(cfg);
@@ -185,10 +187,10 @@ export function crea(ctx) {
 
   if (ctx.tactil) {
     caja = document.createElement('div'); caja.className = 'tactil'; caja.hidden = true;
-    caja.innerHTML = '<button type="button" class="tp" data-b="pausa" aria-label="Pausa">❚❚</button><button type="button" class="poder" data-b="poder" hidden>' + nombre(1) + '</button><div class="botones">'
+    caja.innerHTML = '<button type="button" class="tp" data-b="pausa" aria-label="Pausa">❚❚</button><button type="button" class="poder" data-b="poder" hidden>' + nombre(1) + '</button><button type="button" class="recarga" data-b="recarga" hidden>Recargar</button><div class="botones">'
       + [['tajo', nombre(0)], ['salta', 'Saltar'], ['impulso', 'Impulso'], ['desliza', 'Deslizar']].map(([b, t]) => `<button type="button" data-b="${b}">${t}</button>`).join('') + '</div>';
     const css = document.createElement('style'); css.textContent = CSS; caja.appendChild(css);
-    bPoder = caja.querySelector('.poder');
+    bPoder = caja.querySelector('.poder'); bCarga = caja.querySelector('.recarga');
     ctx.caja.appendChild(caja); caja.classList.toggle('con-botones', !!ajustes.botones);
     const enBoton = new Map(), sinPasivo = { passive: false, signal: ab.signal };
     const lugar = t => { const r = caja.getBoundingClientRect(); return [t.clientX - r.left, t.clientY - r.top, r.width]; };
@@ -208,7 +210,7 @@ export function crea(ctx) {
   }
 
   // ---------- la entrada de un paso ----------
-  const en = { ax: 0, az: 0, giro: 0, alza: 0, salta: false, desliza: false, impulso: false, tajo: false, poder: false };
+  const en = { ax: 0, az: 0, giro: 0, alza: 0, salta: false, desliza: false, impulso: false, tajo: false, poder: false, recarga: false };
   /* En el celular no hay cómo girar mientras se salta de un muro a otro: si
      ningún dedo mira, la vista se endereza sola. Pasa por la entrada, así que
      queda grabada en la repetición como cualquier giro. */
@@ -224,7 +226,7 @@ export function crea(ctx) {
     lee() {
       const p = palancas(), t = ctx.tactil && caja && !caja.hidden;
       if (p) { const pun = con(), i = pun ? pun.mando(est, giro, alza, p.rx || p.ry || p.lx || p.ly) : null, k = i ? i.k : 1; mira(p.rx * Math.abs(p.rx) * SENS_PALANCA * DT * k, p.ry * Math.abs(p.ry) * SENS_PALANCA * 0.62 * DT * k); if (i) { giro += i.g; alza = tope(alza + i.a, TOPE_ALZA); } }
-      if (t) { repasa(ahora()); endereza(); const h = !!est && est.poder >= 1; if (h !== hayPoder) { hayPoder = h; bPoder.hidden = !h; } }
+      if (t) { repasa(ahora()); endereza(); const h = !!est && est.poder >= 1; if (h !== hayPoder) { hayPoder = h; bPoder.hidden = !h; } const c = !!est && pistola() && est.cargador < 6 && !(est.recargaT > 0); if (c !== hayCarga) { hayCarga = c; bCarga.hidden = !c; } }
       en.ax = (eje.d.size ? 1 : 0) - (eje.a.size ? 1 : 0); en.az = (eje.s.size ? 1 : 0) - (eje.w.size ? 1 : 0);
       if (p && (p.lx || p.ly)) { en.ax = p.lx; en.az = p.ly; }
       else if (t && arranco && !en.ax && !en.az) { en.ax = jx; en.az = jz; }

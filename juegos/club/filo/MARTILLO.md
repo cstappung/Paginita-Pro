@@ -6,6 +6,8 @@ polvo, temblor), `S/cortes.js` → `vuela()` (los cuerpos salen volando).
 Modelo: `colabtex/filo3d/combate/martillo.py` → `J/combate/martillo*`.
 Sonido: `J/audio/fuente/martillo.py` → `J/audio/martillo.{mp3,json}`.
 
+La enseña el nivel 2 (`techos2`, ver `LECCIONES.md`) y sale en «Sin fin».
+
 ## Cómo pelea, y por qué así
 
 Pía pidió un arma con la que se pelee distinto. La espada rodea la guardia; la

@@ -44,7 +44,7 @@ test('la misma entrada da el mismo resultado, decimal por decimal', () => {
 });
 test('limpia deja solo valores que se pueden grabar', () => {
   const q = M.limpia({ ax: .3, az: -7, giro: -1.2, alza: 5000, salta: 1 });
-  assert.deepStrictEqual(q, { ax: .25, az: -1, giro: 4095, alza: 1010, salta: true, desliza: false, impulso: false, tajo: false, poder: false });
+  assert.deepStrictEqual(q, { ax: .25, az: -1, giro: 4095, alza: 1010, salta: true, desliza: false, impulso: false, tajo: false, poder: false, recarga: false });
   assert.deepStrictEqual(M.limpia(q), q); assert.ok(Number.isFinite(M.limpia({ ax: NaN, giro: 'x' }).ax));
 });
 test('el reloj parte con la primera tecla y mirar no cuesta', () => {

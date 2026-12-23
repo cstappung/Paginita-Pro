@@ -17,7 +17,7 @@ is the contract**; art rules, limits and traps: `/mnt/project-files/espadas-plan
 | Ciudad | `colabtex/filo3d/`, `S/{mundo,materiales,salida}.js`, `J/niveles/*.{bin,json,webp}`, `J/tex/` |
 | Combate | `J/motor-combate.js`, `S/{espada,manos,tacto,piernas,enemigos,ronin,cortes,cuerpos,destellos}.js`, `J/combate/`, `tests/filo-{combate,manos}.test.cjs` |
 | Pistola | level 4 (`arma: 'pistola'`): read `J/PISTOLA.md`; `J/motor-disparo.js`, `S/pistola.js` |
-| Sin fin | endless mode (`sinfin`): read `J/SINFIN.md`; hammer (`arma: 'martillo'`): read `J/MARTILLO.md` |
+| Sin fin | `J/SINFIN.md`; hammer: `J/MARTILLO.md`; levels 1–3 teach: `J/LECCIONES.md` |
 | Sonido | `S/sonido.js`, `J/audio/` |
 | Página | `S/{menu,marcador,carrera,fantasma}.js`, `J/{estilo.css,repeticion.js}`, verifier, registrations |
 
@@ -40,7 +40,7 @@ Open `http://localhost:8123/juegos/club/filo/index.html?nivel=<id>&c=baja|media|
   `motor.revisa(trazado) → [errors]`, `VERSION` (raise it when the same input
   gives another result).
 - `entrada = {ax, az (−1..1 in eighths), giro (0–4095), alza (±1010, same
-  unit), salta, desliza, impulso, tajo, poder}`. **Buttons are «held»**; the
+  unit), salta, desliza, impulso, tajo, poder, recarga}`. **Buttons are «held»**; the
   engine finds the edge. Forward is −z with giro 0, giro grows to the left
   (= three's `rotation.y`), y up, metres.
 - Order in `paso`: `dt = mov.escala(est, e)` → `mov.mueve(est, e, dt)` →

@@ -640,13 +640,13 @@ const SOLO = {
   filo: [
     { id: "n1", n: "Primera lluvia", d: "Termina el nivel 1.", i: "🌧️", m: "Niveles", s: d => cat(/-techos1$/)(d) && d.tiempo > 0 },
     { id: "n2", n: "Más arriba que la lluvia", d: "Termina el nivel 2.", i: "🌆", m: "Niveles", s: d => cat(/-techos2$/)(d) && d.tiempo > 0 },
-    { id: "n3", n: "Último tren", d: "Termina el nivel 3.", i: "🚈", m: "Niveles", s: d => cat(/-techos3$/)(d) && d.tiempo > 0 },
-    { id: "n4", n: "Olor a pólvora", d: "Termina el nivel 4.", i: "🔫", m: "Niveles", s: d => cat(/-techos4$/)(d) && d.tiempo > 0 },
+    { id: "n3", n: "Último tren", d: "Termina el nivel 4.", i: "🚈", m: "Niveles", s: d => cat(/-techos3$/)(d) && d.tiempo > 0 },
+    { id: "n4", n: "Olor a pólvora", d: "Termina el nivel 3.", i: "🔫", m: "Niveles", s: d => cat(/-techos4$/)(d) && d.tiempo > 0 },
     { id: "p", n: "Sin mirar abajo", d: "Consigue una medalla de plata o de oro en cualquier nivel.", i: "🥈", m: "Medallas", s: d => /^(plata|oro)$/.test(medallaDeFilo(d)) },
     { id: "o1", n: "Agua que corta", d: "Consigue el oro en el nivel 1.", i: "🥇", m: "Medallas", s: d => cat(/-techos1$/)(d) && medallaDeFilo(d) === "oro" },
     { id: "o2", n: "Sin tocar el suelo", d: "Consigue el oro en el nivel 2.", i: "🏙️", m: "Medallas", s: d => cat(/-techos2$/)(d) && medallaDeFilo(d) === "oro" },
-    { id: "o3", n: "Más rápido que el tren", d: "Consigue el oro en el nivel 3.", i: "🚄", m: "Medallas", s: d => cat(/-techos3$/)(d) && medallaDeFilo(d) === "oro" },
-    { id: "o4", n: "Ni una bala de más", d: "Consigue el oro en el nivel 4.", i: "🎯", m: "Medallas", s: d => cat(/-techos4$/)(d) && medallaDeFilo(d) === "oro" },
+    { id: "o3", n: "Más rápido que el tren", d: "Consigue el oro en el nivel 4.", i: "🚄", m: "Medallas", s: d => cat(/-techos3$/)(d) && medallaDeFilo(d) === "oro" },
+    { id: "o4", n: "Ni una bala de más", d: "Consigue el oro en el nivel 3.", i: "🎯", m: "Medallas", s: d => cat(/-techos4$/)(d) && medallaDeFilo(d) === "oro" },
     { id: "x1", n: "Entre dos gotas", d: "Baja en un 10 % el tiempo de oro del nivel 1.", i: "⚡", m: "Relámpago", s: d => cat(/-techos1$/)(d) && medallaDeFilo(d, .9) === "oro" }
   ],
   /* PRO TILES. Los siete primeros salen de cualquier canción suelta (las

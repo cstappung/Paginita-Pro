@@ -13,7 +13,7 @@
   function crea(trazado) {
     const ruta = trazado.ruta;
     const m = { i: 0, giro: trazado.inicio.giro || 0, alza: 0, desliza: false, salta: 0, impulso: 0, espera: 0, n: 0 };
-    const en = { ax: 0, az: -1, giro: 0, alza: 0, salta: false, desliza: false, impulso: false, tajo: false, poder: false };
+    const en = { ax: 0, az: -1, giro: 0, alza: 0, salta: false, desliza: false, impulso: false, tajo: false, poder: false, recarga: false };
 
     // Al revivir retoma la ruta desde el tramo más cercano al punto.
     m.ubica = est => {

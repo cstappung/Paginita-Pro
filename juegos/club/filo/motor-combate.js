@@ -62,7 +62,7 @@
 
   // ---------- partida ----------
   function inicia(e, T) {
-    e.malos = T.malos.map(m => ({ tipo: m.tipo, x0: m.x, y0: m.y, z0: m.z, g0: m.giro || 0, alcance: m.alcance || C.lejos, duelo: m.duelo || 1, novato: !!m.novato, vivo: true, sellado: false }));
+    e.malos = T.malos.map(m => ({ tipo: m.tipo, x0: m.x, y0: m.y, z0: m.z, g0: m.giro || 0, alcance: m.alcance || C.lejos, duelo: m.duelo || 1, novato: !!m.novato, calma: T.calma || 1, vivo: true, sellado: false }));
     e.arma = T.arma || 'katana'; e.tajoN = 0; e.poder = 0; e.poderG = 0; if (e.arma === 'pistola' || T.tramos) disparo.inicia(e);
     e.malos.forEach((m, i) => nace(m, i)); limpio(e);
   }
@@ -338,7 +338,7 @@
     const v = largo(e.vx, 0, e.vz);
     /* No dispara por la espalda a quien ya pasó corriendo. */
     m.ve = m.mira && d < m.alcance && d > C.cerca && abs(Y) < 9 && (v < 4 || (e.vx * X + e.vz * Z) / (v * l) < 0.35);
-    const calma = m.calma || 1, T = C.apunta * (suave(e) ? 1.4 : 1) * calma;   // `calma`: los primeros tramos de «Sin fin»
+    const calma = m.calma || 1, T = C.apunta * (suave(e) ? 1.4 : 1) * calma;   // `calma`: los niveles que enseñan y los primeros tramos de «Sin fin»
     if (m.t < 0) {                             // recién disparó: se corre a un lado mientras recarga
       m.t = min(0, m.t + dt); m.estado = 'recarga';
       m.vx = -Z / l * m.lado * C.ladoV; m.vz = X / l * m.lado * C.ladoV; anda(e, m, dt); return;

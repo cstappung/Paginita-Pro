@@ -26,13 +26,16 @@ module.exports = function () {
   // Un punto vale al PISAR cualquier parte de su zona (la azotea entera).
   p.punto = (x, y, z, giro, fondo, x0, z0, x1, z1) => puntos.push({
     x, y, z, r: 8, giro, fondo, zona: { x0, y0: y - 0.5, z0: Math.min(z0, z1), x1, y1: y + 4, z1: Math.max(z0, z1) } });
+  /* El último punto puesto llega con el poder cargado: ahí hay una lección que lo usa. */
+  p.carga = () => { puntos[puntos.length - 1].carga = true; };
   // Solo con pistola (motor-disparo.js). blanco() devuelve su número; parte()
   // corre una caja `va` metros en T segundos cuando cayeron los blancos `con`.
   p.blanco = (tipo, x, y, z, r) => blancos.push({ tipo, x, y, z, r: r || 0.4 }) - 1;
   p.parte = (tipo, con, x0, y0, z0, x1, y1, z1, va, T, m) => partes.push({ tipo, con: [].concat(con), va, T,
     caja: [Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1), Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1), { papel: tipo, ...m }] });
   p.va = (x, y, z, haz) => ruta.push(haz ? [x, y, z, haz] : [x, y, z]);
-  p.pista = (x, z, r, haz) => guia.push({ x, z, r, haz });
+  /* `leccion`: el título de la tarjeta de los niveles que enseñan (pantalla: `leccion.js`). */
+  p.pista = (x, z, r, haz, leccion) => guia.push({ x, z, r, haz, ...(leccion && { leccion }) });
   p.arma = datos => ({ ...datos, cajas, malos, puntos, guia, ruta, ...(blancos.length && { blancos, partes }) });
   return p;
 };

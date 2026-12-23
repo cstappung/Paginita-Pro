@@ -139,7 +139,26 @@ test('las ayudas: cada una nombra lo que tienes en las manos', () => {
   for (const tipo in SALIDA) for (const como of ['abajo', 'derecha', 'salta']) assert.equal(pasa(tipo, como), SALIDA[tipo] === como, tipo + ' con ' + como);
   assert.equal(consejo(T1, 'caida', 0, -112), 'pantalla', 'el vacío de la pantalla gigante'); assert.ok(ayuda('calma', 'dedo'));
   for (const con of ['tecla', 'mando', 'dedo']) assert.ok(ayuda('poder', con));
-  for (const T of NIVELES) for (const g of T.guia || []) for (const con of ['tecla', 'mando', 'dedo']) { const t = ayuda(g.haz, con, T.arma); assert.ok(t && t.length < 62, `${T.id} ${g.haz} ${con}: ${t}`); if (con === 'dedo') assert.doesNotMatch(t, /\bW\b|Espacio|Clic/); }
+  for (const T of NIVELES) for (const g of (T.guia || []).filter(g => !g.leccion)) for (const con of ['tecla', 'mando', 'dedo']) { const t = ayuda(g.haz, con, T.arma); assert.ok(t && t.length < 62, `${T.id} ${g.haz} ${con}: ${t}`); if (con === 'dedo') assert.doesNotMatch(t, /\bW\b|Espacio|Clic/); }
+});
+test('los tres primeros niveles son lecciones: espada, martillo y pistola', () => {
+  const L = carga('src/filo/leccion.js'), CON = ['katana', 'martillo', 'pistola'];
+  assert.deepEqual(NIVELES.slice(0, 3).map(T => T.arma || 'katana'), CON); assert.deepEqual(NIVELES.map(T => T.id), F.NIVELES_FILO.filter(n => !n.infinito).map(n => n.id));
+  NIVELES.forEach((T, k) => {
+    const l = (T.guia || []).filter(g => g.leccion); if (k > 2) return assert.equal(l.length, 0, T.id);
+    assert.ok(l.length >= 8 && T.enseña, T.id); assert.equal(new Set(l.map(g => g.leccion)).size, l.length, 'títulos repetidos');
+    assert.ok(T.puntos.some(p => p.carga), 'el poder llega cargado a su lección');
+    for (const g of l) {
+      assert.ok(L.seMarca(g.haz), `${T.id} ${g.haz}: nada marca la lección`);
+      for (const con of ['tecla', 'mando', 'dedo']) { const t = L.texto(T, g.haz, con); assert.ok(t && t.length < 90, `${T.id} ${g.haz} ${con}: ${t}`); if (con === 'dedo') assert.doesNotMatch(t, /\b[WR](?![\wÀ-ÿ])|Espacio|Clic/, g.haz); }
+    }
+  });
+});
+test('la R recarga, Retroceso empieza de nuevo y la grabación guarda la recarga', () => {
+  const src = lee('src/filo/control.js'); assert.match(src, /KeyR[^\n]*recarga/); assert.match(src, /Backspace[^\n]*reinicia/);
+  const T = NIVELES.find(n => n.arma === 'pistola'), e = M.crea(T, {}), g = R.graba(), haz = i => ({ az: i ? 0 : -1, tajo: i === 2, recarga: i > 40 && i < 50 }); let con = 0;
+  for (let i = 0; i < 200; i++) { const en = g.paso(haz(i)); M.paso(e, en); if (e.ev.some(v => v[0] === 'recarga')) con++; }
+  assert.equal(con, 1, 'una recarga por apretón'); assert.equal(e.cargador, 6);
 });
 test('un aviso vuelve a salir aunque su animación ya haya terminado', () => {
   const { lanza, cuenta, ayuda } = carga('src/filo/marcador.js'); let veces = 0, vivas = [{ cancel() {}, play() { veces++; } }];

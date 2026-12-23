@@ -1,4 +1,4 @@
-# FILO con pistola (nivel 4, «A quemarropa», `techos4`)
+# FILO con pistola (nivel 3, «A quemarropa», `techos4`)
 
 Read this before touching the gun level. The general contract is `CLAUDE.md`.
 A level is a gun level when its trazado says `arma: 'pistola'`; nothing else
@@ -30,8 +30,9 @@ switches it. The rest of the game (movement, enemies, camera) is shared.
 - With a finger the shot goes where you touch: `punteria.pasa` turns only the
   engine input of that step and counter-rotates `ax/az`; the view stays. It
   never helps through walls and never with the mouse.
-- The input is the usual one: `tajo` shoots, `poder` is the Ráfaga. No new
-  buttons, so recordings and the verifier do not change.
+- The input is the usual one: `tajo` shoots, `poder` is the Ráfaga, `recarga`
+  (R, X, «Recargar») reloads by hand. That sixth button fills the recording's
+  one-character mask: a seventh does not fit without changing the format.
 - The dash reloads at once. It is the rhythm of the level: do not make the
   normal reload faster than it.
 - `corta` arrives with n = −3 (bullet, `est.impacto` says where) or −4 (barrel).

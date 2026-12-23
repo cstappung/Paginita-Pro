@@ -21,7 +21,7 @@ const CONSEJOS = [
   "Corta justo cuando llega la bala: vuelve a quien la disparó.",
   "En el aire, mantén el impulso para frenar el tiempo y elegir hacia dónde salir.",
   "Deslízate antes de un borde: llegas más rápido al salto.",
-  "Con pistola, el impulso recarga las seis balas al instante.",
+  "Con pistola, R recarga; el impulso lo hace al instante.",
   "Si te detienes, te apuntan. Nunca pares."
 ];
 const CONTROLES = [
@@ -34,14 +34,15 @@ const CONTROLES = [
   ["Correrte de lado", "", "", "Arrastra en el borde izquierdo"],
   ["Frenar", "", "", "En el borde izquierdo, hacia abajo"],
   ["Poder", "Q", "Y", "El botón de la derecha, al cargarse"],
-  ["Empezar de nuevo", "R", "", ""],
+  ["Recargar la pistola", "R", "X", "El botón de la derecha"],
+  ["Empezar de nuevo", "Retroceso", "", ""],
   ["Silenciar", "M", "", "El parlante de arriba"],
   ["Volumen", "+ −", "", ""],
   ["Pausa", "P", "Start", "❚❚"]
 ];
 const REGLAS = [
   ["Tres vidas", "Caer cuesta una y vuelves al comienzo del tramo."],
-  ["Recuperarlas cuesta", "Cada tramo sin rivales en pie enciende una brasa y cuatro brasas son una vida. Si caes, se apagan todas."],
+  ["Recuperarlas cuesta", "Cuatro tramos limpios llenan el rombo ámbar y te dan otra. Limpio es sin caer y sin dejar a nadie en pie. Si caes, el rombo se vacía."],
   ["El arma cambia", "Cada tres tramos: katana, mazo o pistola."],
   ["El Apagón", "La ciudad se apaga detrás de ti. No te quedes esperando."]
 ];
@@ -129,14 +130,14 @@ export function crea(ctx) {
     $(".fi-niveles").innerHTML = NIVELES.map(n => {
       const m = marcas.de(n.id), si = marcas.abierto(n.id), med = medalla(n, m.ms);
       return `<button type="button" role="radio" class="fi-niv" data-nivel="${n.id}" aria-checked="${n.id === elegido}" tabindex="${n.id === elegido ? 0 : -1}"${si ? "" : " disabled"}>
-        <span class="fi-num" translate="no">${n.n}</span><span class="fi-nom"><b>${esc(n.nombre)}</b><small>${si ? (m.ms ? `Tu marca: <span translate="no">${relojFilo(m.ms)}</span>` : n.infinito ? (m.m ? `Tu marca: <span translate="no">${metros(m.m)}</span>` : "Tres vidas, tres armas") : m.hecho ? "Terminado en modo tranquilo" : "Sin correr todavía") : n.infinito ? "Termina el primer nivel para abrirlo" : "Termina el anterior para abrirlo"}</small></span>
+        <span class="fi-num" translate="no">${n.n}</span><span class="fi-nom"><b>${esc(n.nombre)}</b><small>${si ? (m.ms ? `Tu marca: <span translate="no">${relojFilo(m.ms)}</span>` : n.infinito ? (m.m ? `Tu marca: <span translate="no">${metros(m.m)}</span>` : "Tres vidas, tres armas") : m.hecho ? "Terminado en modo tranquilo" : n.enseña ? "Aprende: " + n.enseña : "Sin correr todavía") : n.infinito ? "Termina el primer nivel para abrirlo" : "Termina el anterior para abrirlo"}</small></span>
         ${si ? n.infinito ? "" : moneda(med) : '<svg class="fi-can" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 0 1 8 0v2m-9 0h10v7H3z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>'}</button>`;
     }).join("");
   }
   function pintaFicha() {
     const n = info(elegido), m = marcas.de(elegido);
     if (n.infinito) { $(".fi-ficha").innerHTML = `<p class="fi-donde">${esc(n.sector)}</p><h2>${esc(n.nombre)}</h2><ul class="fi-reglas">${REGLAS.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join("")}</ul>`; return; }
-    $(".fi-ficha").innerHTML = `<p class="fi-donde">${esc(n.sector)}</p><h2>${esc(n.nombre)}</h2>
+    $(".fi-ficha").innerHTML = `<p class="fi-donde">${esc(n.sector)}</p><h2>${esc(n.nombre)}</h2>${n.enseña ? `<p class="fi-ensena">Este nivel enseña ${n.enseña}, paso a paso.</p>` : ""}
       <ul class="fi-metas">${metas(n, m.ms)}</ul>`;
   }
   const metas = (n, ms) => !n.medallas ? "" : MEDALLAS_FILO.map(k => `<li class="${ms && ms <= n.medallas[k] ? "si" : ""}">${moneda(k, NOMBRE_MEDALLA[k])}<b translate="no">${relojFilo(n.medallas[k])}</b></li>`).join("");
@@ -157,7 +158,7 @@ export function crea(ctx) {
 
   /* ---------- ajustes ---------- */
   const DESLIZA = [["sens", "Sensibilidad al mirar", .2, 3, .05, v => v.toFixed(2).replace(".", ",")], ["musica", "Música", 0, 1, .05, v => Math.round(v * 100) + " %"]];
-  const TICA = [["invertir", "Invertir arriba y abajo al mirar"], ["balanceo", "Balanceo de la cámara al correr"], ["inclinacion", "Inclinar la cámara en los muros"], ["estela", "Estela de velocidad"], ["silueta", "Correr junto a tu mejor carrera"], ...(tactil ? [["botones", "Botones en pantalla"]] : [])];
+  const TICA = [["invertir", "Invertir arriba y abajo al mirar"], ["balanceo", "Balanceo de la cámara al correr"], ["inclinacion", "Inclinar la cámara en los muros"], ["estela", "Estela de velocidad"], ["silueta", "Correr junto a tu mejor carrera"], ["lecciones", "Lecciones en los tres primeros niveles"], ...(tactil ? [["botones", "Botones en pantalla"]] : [])];
   function pintaAjustes() {
     const a = aj();
     $(".fi-ajustes").innerHTML = `
@@ -273,7 +274,7 @@ export function crea(ctx) {
   raiz.addEventListener("dblclick", e => { const b = e.target.closest("[data-nivel]"); if (b && !b.dataset.a) pide("juega", elegido); });
   let sobre = null;
   raiz.addEventListener("pointerover", e => { const b = e.target.closest("button:not(:disabled)"); if (b !== sobre) { sobre = b; if (b && e.pointerType === "mouse") suena("pasa"); } });
-  /* Las teclas del menú no llegan al juego: `R` u `Espacio` en la pausa no deben saltar. */
+  /* Las teclas del menú no llegan al juego: `Retroceso` o `Espacio` en la pausa no deben saltar. */
   addEventListener("keydown", e => {
     if (raiz.hidden) return;
     const n = e.target && e.target.dataset && !e.target.dataset.a && e.target.dataset.nivel;
@@ -285,7 +286,7 @@ export function crea(ctx) {
     } else if (/^Arrow/.test(e.code)) {
       const l = [...pan(pantalla).querySelectorAll("button:not([disabled]):not([hidden])")].filter(b => b.tabIndex >= 0), i = l.indexOf(document.activeElement);
       const s = l[(i + (/Up|Left/.test(e.code) ? l.length - 1 : 1)) % l.length]; if (s) { s.focus(); e.preventDefault(); }
-    } else if (e.code === "KeyR" && (pantalla === "fin" || pantalla === "pausa") && !e.repeat) pide("reinicia");
+    } else if (e.code === "Backspace" && (pantalla === "fin" || pantalla === "pausa") && !e.repeat) pide("reinicia");
     if (pantalla !== "carga") e.stopPropagation();
   }, true);
 

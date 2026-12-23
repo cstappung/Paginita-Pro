@@ -14,6 +14,9 @@ ciudad que se recicla), `S/armas.js` (carga y cambia las tres armas).
 - **Brasas**: cada tramo limpio (sin morir y sin dejar a nadie en pie) da una.
   Con 4 se gana una vida; cada vida pide una brasa más (tope 8). Morir apaga
   las que se llevaban.
+  En pantalla no se dice «brasa»: es el rombo ámbar junto a las vidas, que se
+  llena, con «2 de 4 tramos limpios para otra vida» y qué falta en este tramo.
+  Pía pidió que recuperar vidas se notara: no volver a dejarlo en puntitos.
 - **Arma nueva cada 3 tramos.** Las tres primeras son siempre espada, maza y
   pistola; después al azar, sin repetir la que se tiene. El arco se ve dos
   tramos antes (`arma(g, n + 2)`).

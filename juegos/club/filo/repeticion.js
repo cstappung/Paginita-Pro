@@ -23,13 +23,13 @@
      caídas cabe; más que eso no es una marca. */
   const MAX_PASOS = 13 * 60 * PASOS_SEG;
   const VUELTA = 4096, ALZA = 1010;      // los topes de motor.limpia: una vuelta, y casi un cuarto arriba o abajo
-  const BOTONES = ['salta', 'desliza', 'impulso', 'tajo', 'poder'];
+  const BOTONES = ['salta', 'desliza', 'impulso', 'tajo', 'poder', 'recarga'];
   const LETRAS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
   const VALOR = new Int8Array(128).fill(-1);
   for (let i = 0; i < 64; i++) VALOR[LETRAS.charCodeAt(i)] = i;
 
   const msDe = pasos => Math.round(pasos * 1000 / PASOS_SEG);
-  const nueva = () => ({ ax: 0, az: 0, giro: 0, alza: 0, salta: false, desliza: false, impulso: false, tajo: false, poder: false });
+  const nueva = () => ({ ax: 0, az: 0, giro: 0, alza: 0, salta: false, desliza: false, impulso: false, tajo: false, poder: false, recarga: false });
   // La palanca en octavos: exacto en binario, así que no hay redondeo que se desvíe.
   const eje = v => { const x = Math.round(Math.max(-1, Math.min(1, +v || 0)) * 8); return (x === 0 ? 0 : x) / 8; };
   const entero = v => { const x = Math.round(+v); return Number.isFinite(x) ? x : 0; };
@@ -48,7 +48,7 @@
     for (const b of BOTONES) r[b] = !!e[b];
     return r;
   }
-  const mascara = e => { let m = 0; for (let i = 0; i < 5; i++) if (e[BOTONES[i]]) m |= 1 << i; return m; };
+  const mascara = e => { let m = 0; for (let i = 0; i < BOTONES.length; i++) if (e[BOTONES[i]]) m |= 1 << i; return m; };
 
   /* La grabadora. No crea objetos ni textos mientras se corre: escribe letras
      en un arreglo que ya existe y presta dos entradas que se turnan (el motor
@@ -111,7 +111,7 @@
           if (que & 1) r.giro = (((r.giro + signo()) % VUELTA) + VUELTA) % VUELTA;
           if (que & 2) { r.alza += signo(); if (r.alza > ALZA || r.alza < -ALZA) error = 'La mirada de la grabación se sale de rango.'; }
           if ((que & 3) && n % 2) error = 'La mirada de la grabación cambia fuera de su paso.';
-          if (que & 4) { const m = saca(); if (m > 31) error = 'La grabación aprieta un botón que no existe.'; for (let b = 0; b < 5; b++) r[BOTONES[b]] = !!(m >> b & 1); }
+          if (que & 4) { const m = saca(); for (let b = 0; b < BOTONES.length; b++) r[BOTONES[b]] = !!(m >> b & 1); }
           if (que & 8) { const x = saca(), z = saca(); if (x > 16 || z > 16) error = 'La palanca de la grabación se sale de rango.'; r.ax = (x - 8) / 8 + 0; r.az = (z - 8) / 8 + 0; }
           cabeza();
         }

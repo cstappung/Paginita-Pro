@@ -239,7 +239,7 @@ test('el vuelo no saca a nadie del techo ni cruza paredes, esté donde esté el 
     if (muro[2] === -9.4) assert.ok(e.z > -9, 'cruzó el muro');
   }
 });
-for (const T of NIVELES.filter(n => n.ruta && n.arma !== 'pistola')) test(T.id + ': volar a cualquier rival y soltar todo nunca termina en una caída', () => {
+for (const T of NIVELES.filter(n => n.ruta && !n.arma)) test(T.id + ': volar a cualquier rival y soltar todo nunca termina en una caída', () => {
   let vuelos = 0;
   T.malos.forEach((q, k) => {
     for (const d of [3.6, 5, 7, 9]) for (const a of [0, 256, 3840]) for (const alto of [0, 1.6, 3]) {

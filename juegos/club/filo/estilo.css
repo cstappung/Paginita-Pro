@@ -208,18 +208,42 @@ html,body{margin:0;height:100%;background:#07080f!important;color:var(--fi-texto
 
 /* ---------- sin gráficos en 3D (main.js) ---------- */
 .falla{position:absolute;inset:0;margin:auto;height:max-content;padding:5vw;text-align:center}
+/* ---- Las lecciones de los tres primeros niveles (leccion.js) ---- */
+.fi-leccion{position:absolute;left:50%;top:max(20px,env(safe-area-inset-top));transform:translate(-50%,-14px);width:max-content;max-width:min(52vw,560px);box-sizing:border-box;padding:13px 24px 15px;text-align:center;background:rgba(var(--fi-tinta),.74);border-top:3px solid var(--fi-ambar);opacity:0;transition:opacity .18s,transform .3s var(--fi-corte),border-color .15s}
+.fi-leccion.va{opacity:1;transform:translate(-50%,0)}.fi-leccion small{display:block;font-size:13px;font-weight:600;color:var(--fi-suave)}
+.fi-leccion b{display:block;margin:2px 0 6px;font-size:clamp(24px,2.6vw,34px);line-height:1.05;font-weight:900;font-stretch:115%}.fi-leccion p{margin:0;font-size:clamp(16px,1.5vw,20px);line-height:1.4;font-weight:600;text-wrap:balance}
+#filo .fi-leccion kbd{margin:0 2px;font-size:.86em;background:var(--fi-ambar);color:#1b1206}
+.fi-pasos{display:flex;justify-content:center;gap:4px;margin-top:11px}.fi-pasos i{width:14px;height:3px;background:rgba(241,236,245,.24)}.fi-pasos .aqui{background:var(--fi-texto)}.fi-pasos .si{background:#7ff0c0}
+.fi-leccion svg{position:absolute;right:14px;top:12px;width:30px;height:30px;fill:none;stroke:#7ff0c0;stroke-width:4;stroke-dasharray:1;stroke-dashoffset:1}
+.fi-leccion.ya{border-color:#7ff0c0}.fi-leccion.ya svg{stroke-dashoffset:0;transition:stroke-dashoffset .22s}.fi-leccion.ya b{color:#7ff0c0}
+.fi-dedo .fi-leccion{max-width:50vw;padding:8px 18px 10px}.fi-dedo .fi-leccion b{font-size:21px;margin-bottom:3px}.fi-dedo .fi-leccion p{font-size:15px;line-height:1.25}.fi-dedo .fi-pasos{margin-top:7px}
+@media(orientation:portrait){.fi-dedo .fi-leccion{top:calc(max(18px,env(safe-area-inset-top)) + 118px);max-width:88vw}}
+@media(orientation:portrait){.fi-dedo .fi-leccion.lado{max-width:70vw}}
+.fi-hud:has(.fi-leccion.va) .fi-parcial{visibility:hidden}
+/* Con pistola se apunta hacia arriba: la tarjeta va al costado, bajo el reloj. */
+.fi-leccion.lado{left:max(24px,env(safe-area-inset-left));top:calc(max(18px,env(safe-area-inset-top)) + 84px);transform:translate(-14px,0);max-width:min(30vw,340px);text-align:left}.fi-leccion.lado.va{transform:none}.fi-leccion.lado .fi-pasos{justify-content:flex-start}.fi-leccion.lado b{padding-right:34px}
+.fi-ensena{margin:8px 0 0;font-weight:600;color:var(--fi-ambar)}
 /* ---- Sin fin: metros, vidas, brasas, arma y Apagón (vidas.js) ---- */
 .fi-coninf>.fi-reloj{display:none}
 .fi-inf{position:absolute;inset:0}.fi-inf>*{position:absolute}
 .fi-metros{left:max(24px,env(safe-area-inset-left));top:max(18px,env(safe-area-inset-top))}
 .fi-metros b{display:block;white-space:nowrap;font-size:clamp(30px,3.4vw,46px);line-height:1;font-weight:800;font-stretch:112%;letter-spacing:-.02em}
 .fi-metros span{display:block;margin-top:6px;font-size:14px;font-weight:600;color:var(--fi-suave)}
-.fi-vidas{left:max(24px,env(safe-area-inset-left));top:calc(max(18px,env(safe-area-inset-top)) + 78px);display:flex;gap:7px}
-.fi-vidas svg{width:19px;height:23px;fill:none;stroke:rgba(241,236,245,.4);stroke-width:1.6;overflow:visible}
+.fi-cuenta{left:max(24px,env(safe-area-inset-left));top:calc(max(18px,env(safe-area-inset-top)) + 80px);display:grid;gap:7px;justify-items:start;box-sizing:border-box;margin-left:-12px;padding:8px 14px 10px 12px;background:rgba(var(--fi-tinta),.6)}
+.fi-vidas{display:flex;align-items:center;gap:7px;height:32px}
+.fi-vidas svg{width:21px;height:25px;fill:none;stroke-width:1.6;overflow:visible}
 .fi-vidas .si{fill:var(--fi-rosa);stroke:var(--fi-rosa);filter:drop-shadow(0 0 6px rgba(255,79,139,.7))}
-.fi-brasas{left:max(24px,env(safe-area-inset-left));top:calc(max(18px,env(safe-area-inset-top)) + 112px);display:flex;gap:5px}
-.fi-brasas i{width:14px;height:4px;background:rgba(241,236,245,.24)}.fi-brasas .si{background:var(--fi-ambar);box-shadow:0 0 8px rgba(255,184,77,.8)}
-.fi-vidas.da,.fi-brasas.da{animation:fi-late .7s var(--fi-corte);transform-origin:left}@keyframes fi-late{0%{transform:scale(1.7)}to{transform:none}}
+/* La próxima vida: se llena de abajo hacia arriba. */
+.fi-vidas .fi-prox{width:27px;height:32px;margin-left:3px;stroke:var(--fi-ambar);stroke-width:1.5}.fi-prox g{fill:var(--fi-ambar);stroke:none;transition:clip-path .5s var(--fi-corte) .45s}
+.fi-brasas{display:flex;gap:5px}.fi-brasas i{width:20px;height:5px;background:rgba(241,236,245,.26)}.fi-brasas .si{background:var(--fi-ambar);box-shadow:0 0 8px rgba(255,184,77,.8)}
+.fi-cuenta p{margin:0;font-size:15px;line-height:1.2;font-weight:700;color:var(--fi-ambar)}.fi-cuenta .fi-este{font-weight:600;color:var(--fi-texto)}.fi-cuenta .fi-este.si{color:#7ff0c0}.fi-cuenta .fi-este.mal{color:#ff9fc0}
+.fi-vidas.da .fi-prox{animation:fi-late .7s var(--fi-corte) .45s backwards}.fi-brasas.da{animation:fi-late .7s var(--fi-corte) .45s;transform-origin:left}@keyframes fi-late{0%{transform:scale(1.7)}to{transform:none}}
+/* La chispa que va del aviso al rombo. */
+.fi-vuela{left:50%;top:19%;width:14px;height:14px;margin:-7px;border-radius:50%;background:#ffe2ad;box-shadow:0 0 18px 6px var(--fi-ambar);opacity:0}
+.fi-vuela.va{animation:fi-vuela .55s cubic-bezier(.5,0,.8,.6)}@keyframes fi-vuela{0%{opacity:1;transform:scale(1.8)}80%{opacity:1}to{opacity:1;left:max(120px,calc(env(safe-area-inset-left) + 96px));top:calc(max(18px,env(safe-area-inset-top)) + 96px);transform:none}}
+.fi-gana{inset:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:21vh;opacity:0;text-align:center;box-shadow:inset 0 0 130px rgba(255,79,139,.75)}
+.fi-gana svg{width:62px;height:74px;fill:var(--fi-rosa);filter:drop-shadow(0 0 20px var(--fi-rosa))}.fi-gana b{font-size:clamp(34px,5vw,60px);line-height:1;font-weight:900;font-stretch:120%}.fi-gana span{font-size:17px;font-weight:600;text-shadow:0 1px 4px rgba(var(--fi-tinta),.9)}
+.fi-gana.va{animation:fi-gana 2.4s linear}@keyframes fi-gana{0%{opacity:0}6%,76%{opacity:1}to{opacity:0}}.fi-gana.va svg{animation:fi-late .5s var(--fi-corte)}
 .fi-lleva{left:max(24px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom));display:grid;grid-template-columns:auto 1fr;column-gap:11px;align-items:center}
 .fi-lleva svg{grid-row:1/3;width:30px;height:32px}.fi-inf svg path{stroke-linejoin:round;stroke-linecap:round}
 .fi-lleva svg,.fi-toma svg{fill:none;stroke:currentColor;stroke-width:1.9;overflow:visible}
@@ -234,11 +258,11 @@ html,body{margin:0;height:100%;background:#07080f!important;color:var(--fi-texto
 .fi-apagon.ve{opacity:.8}.fi-apagon i{display:block;height:100%;background:#8f7bff;transform:scaleX(0)}.fi-apagon.ya{opacity:1}.fi-apagon.ya i{background:var(--fi-rosa);box-shadow:0 0 12px var(--fi-rosa)}
 .fi-apagon::after{content:"El Apagón";position:absolute;left:0;right:0;top:10px;text-align:center;font-size:13px;font-weight:600;color:var(--fi-suave)}.fi-apagon.ya::after{color:var(--fi-texto)}
 .fi-sombra{inset:0;opacity:0;background:radial-gradient(ellipse at center,transparent 38%,rgba(4,3,12,.72) 78%,rgba(4,3,12,.96))}
-.fi-calienta .fi-toma,.fi-calienta .fi-anota{opacity:.004}
+.fi-calienta .fi-toma,.fi-calienta .fi-anota,.fi-calienta .fi-gana,.fi-calienta .fi-leccion{opacity:.004}
 .fi-dedo.fi-coninf .fi-metros b{font-size:28px}.fi-dedo .fi-metros span{display:none}
-.fi-dedo .fi-vidas{top:calc(max(18px,env(safe-area-inset-top)) + 36px)}.fi-dedo .fi-brasas{top:calc(max(18px,env(safe-area-inset-top)) + 67px)}
-.fi-dedo.fi-coninf .fi-poder{top:calc(max(18px,env(safe-area-inset-top)) + 84px)}
-.fi-dedo .fi-lleva{bottom:auto;top:calc(max(18px,env(safe-area-inset-top)) + 122px)}.fi-dedo .fi-lleva svg{width:22px;height:24px}.fi-dedo .fi-lleva b{font-size:15px}.fi-dedo .fi-lleva span{font-size:12px}
-@media(orientation:portrait){.fi-dedo .fi-anota{top:calc(max(18px,env(safe-area-inset-top)) + 160px);font-size:17px}}
+.fi-dedo .fi-cuenta{top:calc(max(18px,env(safe-area-inset-top)) + 32px);gap:4px;padding:5px 10px 6px 12px}.fi-dedo .fi-vidas{height:26px}.fi-dedo .fi-vidas svg{width:17px;height:20px}.fi-dedo .fi-vidas .fi-prox{width:22px;height:26px}.fi-dedo .fi-cuenta p{font-size:13px}
+.fi-dedo.fi-coninf .fi-poder{top:calc(max(18px,env(safe-area-inset-top)) + 122px)}
+.fi-dedo .fi-lleva{bottom:auto;top:calc(max(18px,env(safe-area-inset-top)) + 158px)}.fi-dedo .fi-lleva svg{width:22px;height:24px}.fi-dedo .fi-lleva b{font-size:15px}.fi-dedo .fi-lleva span{font-size:12px}
+@media(orientation:portrait){.fi-dedo .fi-anota{top:calc(max(18px,env(safe-area-inset-top)) + 200px);font-size:17px}}
 .fi-reglas{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:12px;max-width:44ch}.fi-reglas b{display:block;font-weight:800}.fi-reglas span{color:var(--fi-suave);font-size:15px;line-height:1.4}
-@media (prefers-reduced-motion:reduce){.fi-vidas.da,.fi-brasas.da{animation:none}.fi-toma.va{animation-name:fi-parcial}}
+@media (prefers-reduced-motion:reduce){.fi-vidas.da .fi-prox,.fi-brasas.da,.fi-vuela.va,.fi-gana.va svg{animation:none}.fi-toma.va{animation-name:fi-parcial}}

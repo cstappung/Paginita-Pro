@@ -17,16 +17,16 @@
   const FRENO = 0.08;       // cuánto corre el mundo durante est.congela
 
   // ---------- entrada ----------
-  const BOTONES = ['salta', 'desliza', 'impulso', 'tajo', 'poder'];
+  const BOTONES = ['salta', 'desliza', 'impulso', 'tajo', 'poder', 'recarga'];
   const eje = v => { v = Math.round((+v || 0) * 8); return v > 8 ? 8 : v < -8 ? -8 : v; };
   /* Deja la entrada en los valores que se pueden grabar. La pantalla y la
      repetición pasan por aquí: el motor nunca ve otra cosa. */
   function limpia(e) {
     let al = Math.round(+e.alza || 0); al = al > 1010 ? 1010 : al < -1010 ? -1010 : al;
     return { ax: eje(e.ax) / 8, az: eje(e.az) / 8, giro: Math.round(+e.giro || 0) & 4095, alza: al,
-      salta: !!e.salta, desliza: !!e.desliza, impulso: !!e.impulso, tajo: !!e.tajo, poder: !!e.poder };
+      salta: !!e.salta, desliza: !!e.desliza, impulso: !!e.impulso, tajo: !!e.tajo, poder: !!e.poder, recarga: !!e.recarga };
   }
-  const quieta = e => !e.ax && !e.az && !e.salta && !e.desliza && !e.impulso && !e.tajo && !e.poder;
+  const quieta = e => !e.ax && !e.az && !e.salta && !e.desliza && !e.impulso && !e.tajo && !e.poder && !e.recarga;
 
   // ---------- partida ----------
   function crea(trazado, opciones) {
@@ -86,6 +86,7 @@
     if (est.suelo) for (let i = T.puntos.length - 1; i > est.punto; i--) {
       if (pisa(est, T.puntos[i])) {
         est.punto = i;
+        if (T.puntos[i].carga && est.poder < 1) { est.poder = 1; est.ev.push(['cargado']); }   // aquí se enseña el poder: se llega con él listo
         comb.guarda(est);
         est.ev.push(['punto', i]);
         break;

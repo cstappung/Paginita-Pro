@@ -8,14 +8,17 @@
    (`juegos/club/filo/niveles/<id>.trazado.js`) lleva los mismos números en
    segundos; `tests/filo-pagina.test.cjs` comprueba que coincidan.
 
+   Los tres primeros enseñan un arma cada uno (`enseña`). El orden de la lista es
+   el de jugar; el id no lo dice: `techos4` es el tercero.
+
    `enObra: true`: ya se puede correr con `?nivel=`, pero la ciudad todavía no
    lo viste. No sale en el menú, no tiene tabla y no se guarda ningún tiempo.
    Al vestirlo se borra aquí y se agrega su pestaña en ranks.js. */
 export const NIVELES_FILO = [
-  { id: "techos1", n: 1, sector: "Los Techos", nombre: "Nunca pares", medallas: { oro: 60000, plata: 74000, bronce: 98000 } },
-  { id: "techos2", n: 2, sector: "Los Techos", nombre: "Más arriba", medallas: { oro: 58000, plata: 72000, bronce: 97000 } },
-  { id: "techos3", n: 3, sector: "Los Techos", nombre: "El tren de la lluvia", medallas: { oro: 54000, plata: 68000, bronce: 92000 } },
-  { id: "techos4", n: 4, sector: "Los Techos", nombre: "A quemarropa", medallas: { oro: 50000, plata: 64000, bronce: 88000 } }
+  { id: "techos1", n: 1, sector: "Los Techos", nombre: "Nunca pares", enseña: "lo básico, con la katana", medallas: { oro: 60000, plata: 74000, bronce: 98000 } },
+  { id: "techos2", n: 2, sector: "Los Techos", nombre: "Más arriba", enseña: "el mazo", medallas: { oro: 58000, plata: 72000, bronce: 97000 } },
+  { id: "techos4", n: 3, sector: "Los Techos", nombre: "A quemarropa", enseña: "la pistola", medallas: { oro: 50000, plata: 64000, bronce: 88000 } },
+  { id: "techos3", n: 4, sector: "Los Techos", nombre: "El tren de la lluvia", medallas: { oro: 54000, plata: 68000, bronce: 92000 } }
 ];
 /* «Sin fin» no tiene meta ni medallas: compiten los metros (`puntos`). */
 export const SINFIN_FILO = { id: "sinfin", n: "∞", sector: "Toda la ciudad", nombre: "Sin fin", infinito: true };

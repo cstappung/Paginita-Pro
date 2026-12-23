@@ -64,7 +64,7 @@
     }
   }
   function limpio(e) {
-    e.cargador = P.balas; e.recargaT = 0; e.tiroC = 0; e.tiroB = 0; e.quieta = 0; e.antTiro = e.antRafaga = e.reloj > 0; e.rafaga = []; e.rafagaC = 0;
+    e.cargador = P.balas; e.recargaT = 0; e.tiroC = 0; e.tiroB = 0; e.quieta = 0; e.antTiro = e.antRafaga = e.antRecarga = e.reloj > 0; e.rafaga = []; e.rafagaC = 0;
     for (const b of e.blancos) if (!b.sellado) { b.vivo = true; b.mecha = 0; }
     for (const p of e.partes) { p.t = p.sellada ? p.T : -1; coloca(p); }
     for (const s of e.saltos) if (!e.malos[s.i].sellado) s.t = -1;
@@ -218,6 +218,8 @@
     if (e.cargador < P.balas && e.ev.some(q => q[0] === 'impulso')) { if (!(e.recargaT > 0 && e.recargaT <= P.alImpulso)) recarga(e, P.alImpulso); }
     if (e.recargaT > 0) { e.recargaT -= dt; if (e.recargaT <= 0) { e.recargaT = 0; e.cargador = P.balas; e.ev.push(['lista']); } }
     else if (e.cargador < P.balas && (e.cargador === 0 ? e.quieta > 0.12 : e.quieta > P.sola)) recarga(e, P.recarga);
+    if (en.recarga && !e.antRecarga && e.cargador < P.balas && !(e.recargaT > 0)) recarga(e, P.recarga);   // R: cuando uno quiera, sin esperar
+    e.antRecarga = en.recarga;
     if (en.tajo && !e.antTiro) { e.tiroB = P.bufer; if (e.cargador === 0 && e.tiroC <= 0 && e.recargaT > P.bufer) e.ev.push(['seco']); } e.antTiro = en.tajo;
     rafaga(e, en, dt, u);
     if (e.tiroB > 0 && e.tiroC <= 0 && e.cargador > 0 && !e.rafaga.length) {
