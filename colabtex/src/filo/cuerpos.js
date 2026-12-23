@@ -37,9 +37,10 @@ const infla = b => new Response(b.stream().pipeThrough(new DecompressionStream('
 /* → { nombre, lejos, cerca (geometrías), color, orm, relieve, huesos } */
 export function trae(ctx, nombre) {
   if (!memoria.has(nombre)) {
-    const r = 'combate/' + nombre, f = (ctx.calidad === 'baja' ? 'combate/m/' : 'combate/') + nombre, baja = (u, k) => fetch(ctx.url(u)).then(q => { if (!q.ok) throw new Error('No se pudo bajar ' + u); return q[k](); });
-    memoria.set(nombre, Promise.all([baja(r + '.json', 'json'), baja(r + '.bin', 'blob').then(infla), imagen(ctx, f + '_color.webp', true), imagen(ctx, f + '_orm.webp'), imagen(ctx, f + '_relieve.webp')])
+    const r = 'combate/' + nombre, chica = ctx.calidad === 'baja', f = (chica ? 'combate/m/' : 'combate/') + nombre, baja = (u, k) => fetch(ctx.url(u)).then(q => { if (!q.ok) throw new Error('No se pudo bajar ' + u); return q[k](); });
+    memoria.set(nombre, Promise.all([baja(r + '.json', 'json'), baja(f + '.bin', 'blob').then(infla), imagen(ctx, f + '_color.webp', true), imagen(ctx, f + '_orm.webp'), imagen(ctx, f + '_relieve.webp')])
       .then(([d, b, color, orm, relieve]) => {
+        if (chica) { const g = geometria(b, 0, d, 'l')[0]; return { nombre, cerca: g, lejos: g, color, orm, relieve, huesos: d.huesos }; }      // al celular solo le llega la malla liviana
         const [cerca, o] = geometria(b, 0, d, ''), lejos = d.nvl ? geometria(b, o, d, 'l')[0] : cerca;
         return { nombre, cerca, lejos, color, orm, relieve, huesos: d.huesos };
       }).catch(e => { memoria.delete(nombre); throw e; }));
@@ -88,7 +89,7 @@ export function material(ctx, M, { doble = false, reflejo = 2.2, enMano = false 
         float canto = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.);
         outgoingLight += canto * (vec3(.10, .12, .17) * uBrillo + uAlerta * vec3(1.9, .10, .05));   // separa la silueta del fondo; roja si va a atacar
         // de lejos el cuerpo se pierde contra los letreros: un contorno de luz fría que crece con la distancia
-        outgoingLight += uLejos * uBrillo * (pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), mix(2.4, 1., min(1., uLejos))) * vec3(.62, .95, 1.35) * 1.5 + diffuseColor.rgb * vec3(.34, .50, .70));
+        outgoingLight += uLejos * uBrillo * (pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), mix(2.4, 1., min(1., uLejos))) * vec3(.62, .95, 1.35) * 1.5 + diffuseColor.rgb * vec3(.34, .50, .70) * min(1., uLejos));
         ${doble ? `
         outgoingLight += vec3(6., 1.5, .25) * exp(-alCorte * 95.) * uCalor;
         if (!gl_FrontFacing) {                // tapa: se pinta donde la mirada cruza el plano, así parece maciza
