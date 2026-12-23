@@ -185,7 +185,7 @@ test('cada juego y cada novedad tiene su foto',()=>{
  assert.deepEqual(hay.map(f=>f.slice(0,-5)).sort(),Object.keys(P.FOTOS).sort());
  for(const f of hay) assert.equal(P.FOTOS[f.slice(0,-5)].h,huella(f),f+': corre `npm run portadas -- --datos`');
  /* El video de cada una, en sus dos formatos, con su huella y del mismo motivo. */
- for(const [id,d] of Object.entries(P.FOTOS)){assert.equal(d.m,huella(id+'.webm'),id+' sin video: `npm run portadas -- '+id+'`');assert.ok(fs.existsSync(dir+id+'.mp4'),id+'.mp4');}
+ for(const [id,d] of Object.entries(P.FOTOS)){if(id==='filo-banner'){assert.ok(!d.m,'es una foto de la partida (foto-filo.cjs)');continue;}assert.equal(d.m,huella(id+'.webm'),id+' sin video: `npm run portadas -- '+id+'`');assert.ok(fs.existsSync(dir+id+'.mp4'),id+'.mp4');}
  assert.match(P.fotoPortada('uno'),/ data-v="juegos\/portadas\/3d\/uno\?h=[0-9a-f]{6}"/);
  assert.match(P.fotoBanner('topo').html,/ data-v="juegos\/portadas\/3d\/topo-banner\?h=/);
  const inicio=fs.readFileSync('../Inicio.dc.html','utf8');
