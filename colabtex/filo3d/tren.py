@@ -40,6 +40,17 @@ def vagon(M, c, H, n):
         for zz in (q-1.1, q+1.1):
             for s in (-1, 1): M.tubo((x+s*.95, -4.42, zz), (x+s*1.15, -4.42, zz), .46, 'acero', 14, tapas=True); M.disco((x+s*.95, -4.42, zz), (-s, 0, 0), .46, 'acero', 14)
     if d > 20: M.caja(x, -3.4, b[2]-1, 1.4, 1.5 if hundido else 2.4, 2.1, 'lona', 'xXYy', tinte=(.10, .10, .11))
+def carro(M, c, vias):
+    """lo que lleva un muro: una viga con ruedas sobre su vía y brazos hasta el pie. Se ve por debajo de donde se corre"""
+    b = c['b']; x, _, z = c['c']; d = c['t'][2]; v = min(vias, key=lambda q: abs(q-x)); y = b[1]
+    M.caja(v, -4.05, z, .5, .5, d-1, 'acero', 'xXYyzZ')
+    n = int(d/4)
+    for i in range(n+1):
+        zz = b[2]+.8+(d-1.6)*i/n; a, e = sorted((v, x)); M.caja((a+e)/2, y-.32, zz, e-a+.8, .3, .22, 'acero', 'xXYyzZ'); M.tubo((v, -3.7, zz), (x, y-.2, zz), .06, 'acero', 6)
+    for q in (b[2]+3, b[5]-3):
+        M.caja(v, -4.35, q, 2.4, .5, 3.4, 'acero', 'xXYzZ')
+        for zz in (q-1.1, q+1.1):
+            for s in (-1, 1): M.tubo((v+s*.95, -4.42, zz), (v+s*1.15, -4.42, zz), .46, 'acero', 14, tapas=True); M.disco((v+s*.95, -4.42, zz), (-s, 0, 0), .46, 'acero', 14)
 def cabina(M, c, H):
     b = c['b']; x, _, z = c['c']; w, h, d = c['t']; y = b[1]; S = M.caja(x, y, z, w-.04, h-.02, d-.04, 'pintado', tinte=(.95, .16, .12)); M.caja(x, y+h-.05, z, w+.1, .06, d+.1, 'acero')
     for k in 'xXzZ': P = S[k]; M.caja(*(P.p(P.w/2, h*.42, .0)), .02, .02, .02, 'acero'); M.pieza(P, .3, h*.45, P.w-.6, h*.40, 13, tinte=(.7, .2, .3), hondo=-.03); M.liston(P, P.w/2, h*.28, P.w, .1, 0, .02, 'plancha', 'ud', .6, (1.2, 1.2, 1.1))
@@ -47,8 +58,9 @@ def cabina(M, c, H):
     for s in (-1, 1): M.tubo((x+s*.9, y+.35, f), (x+s*.9, y+.35, f-.1), .17, (H.LET['blanco'][0]+.01, H.LET['blanco'][1]+.01), 12, grupo='luz', tinte=(4, 4, 4)); H.halos.append([x+s*.9, y+.35, f-.2, .9, .95, 1, 1.4])
     M.luz((x, y+.4, f-.2), 2., .3, (0, 0, -1), 60, H.COL['B'])
 def via(M, H, vias):
-    """tramo de z 0 a −LARGO: viaducto, rieles, postes con luz y los edificios que pasan"""
-    R = H.R; L = LARGO; x0, x1 = vias[0]-4.9, vias[-1]+4.9; xm = (x0+x1)/2; Y = -5.3
+    """tramo de z 0 a −LARGO: viaducto, rieles, postes con luz y los edificios que pasan.
+    Pasa por todo el recorrido: nada puede entrar donde están el tren, los pórticos o quien juega"""
+    R = H.R; L = LARGO; x0, x1 = vias[0]-6.3, vias[-1]+6.3; xm = (x0+x1)/2; Y = -5.3
     M.panel((x0, Y, 0), (1, 0, 0), (0, 0, -1), x1-x0, L, 'hormigon', tinte=(.7, .7, .74))
     for x in (x0-9, x1): M.panel((x, -16.4, 0), (1, 0, 0), (0, 0, -1), 9, L, 'techo', tinte=(.6, .6, .64), dens=.3)   # la calle, abajo: sin ella se ve cielo entre la vía y los edificios
     for s, x in ((-1, x0), (1, x1)):
@@ -61,8 +73,8 @@ def via(M, H, vias):
     for i in range(4):
         z = -10.-20*i
         for s, x in ((-1, x0-.6), (1, x1+.6)):
-            M.tubo((x, Y-1, z), (x, 5.6, z), .11, 'acero', 8, r2=.07); M.tubo((x, 5.5, z), (x-s*1.7, 5.9, z), .05, 'acero', 6); X = x-s*1.8; M.caja(X, 5.82, z, .9, .1, .3, 'plancha', dens=.7)
-            M.tubo((X-.38, 5.79, z), (X+.38, 5.79, z), .045, (H.LET['blanco'][0]+.01, H.LET['blanco'][1]+.01), 6, grupo='luz', tinte=(2.6, 2.9, 3.)); M.luz((X, 5.72, z), .8, .25, (0, -1, 0), 34, H.COL['B'], 0)
+            M.tubo((x, Y-1, z), (x, 6.4, z), .11, 'acero', 8, r2=.07); M.tubo((x, 6.3, z), (x-s*1.1, 6.7, z), .05, 'acero', 6); X = x-s*1.2; M.caja(X, 6.62, z, .9, .1, .3, 'plancha', dens=.7)
+            M.tubo((X-.38, 6.59, z), (X+.38, 6.59, z), .045, (H.LET['blanco'][0]+.01, H.LET['blanco'][1]+.01), 6, grupo='luz', tinte=(2.6, 2.9, 3.)); M.luz((X, 6.52, z), .8, .25, (0, -1, 0), 34, H.COL['B'], 0)
             for yy, xx in ((5.2, x), (4.7, x), (3.9, x)): M.cable((xx, yy, z), (xx, yy, z-20), .35, .016, 5)
     # edificios a los dos lados, bajos: se corre mirando los techos
     i = 0

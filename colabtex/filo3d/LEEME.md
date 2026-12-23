@@ -30,6 +30,8 @@ El nivel se pasa a JSON con:
   comunes y la vía con sus edificios es un tramo de 80 m (`via`) que `mundo.js`
   repite y corre a `tren.v`. Lo que está en la vía no puede dar luz a los
   vagones calculados; los postes que pasan se iluminan en vivo (`uFarol`).
+  Lo que pasa barre todo el recorrido: `tests/filo-ciudad.test.cjs` revisa que
+  no atraviese nada. Correrlo después de `hornea.py` y `chico.py`.
 - `muestras 0` rehace la malla y no toca la luz: sirve para mirar un nivel antes
   de calcularlo.
 - Peso: un nivel completo (tex + niveles) tiene que caber en 8 MB. Las normales

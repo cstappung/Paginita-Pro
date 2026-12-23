@@ -153,7 +153,7 @@ void main(){
  float nv=max(dot(N,V),0.);vec3 F0=mix(vec3(.04),c,metal),al=c*(1.-metal),R=reflect(-V,N),Fr=F0+(1.-F0)*pow(1.-nv,5.)*(1.-ru*.7);
  vec3 dif=mix(vec3(.19,.095,.075),vec3(.10,.095,.19),N.y*.5+.5)*1.5,esp=colorNiebla(R)*(1.6+2.2*smoothstep(.1,-.15,abs(R.y)-.12))*Fr*1.4;
  {vec3 l=normalize(vec3(.12,.22,1.));vec3 k=vec3(1.,.90,.76)*.62*smoothstep(75.,8.,lej);dif+=k*max(dot(N,l),0.);esp+=k*ggx(N,V,l,max(ru,.2))*(F0+.04)*2.;}
- for(int i=0;i<2;i++){float dz=mod(vW.z-uFarol.w+20.,20.)-10.;vec3 l=vec3((i==0?uFarol.x:uFarol.y)-vW.x,uFarol.z+1.5-vW.y,-dz);float d2=dot(l,l);l/=sqrt(d2);vec3 k=vec3(.80,.88,1.)*30./(4.+d2)*smoothstep(10.,6.,abs(dz));dif+=k*max(dot(N,l),0.);esp+=k*ggx(N,V,l,max(ru,.12))*(F0+.04)*2.;}
+ for(int i=0;i<2;i++){float dz=mod(vW.z-uFarol.w+20.,20.)-10.;vec3 l=vec3((i==0?uFarol.x:uFarol.y)-vW.x,uFarol.z+.7-vW.y,-dz);float d2=dot(l,l);l/=sqrt(d2);vec3 k=vec3(.80,.88,1.)*44./(4.+d2)*smoothstep(10.,6.,abs(dz));dif+=k*max(dot(N,l),0.);esp+=k*ggx(N,V,l,max(ru,.12))*(F0+.04)*2.;}
  for(int i=0;i<3;i++){vec3 e=uB[i]-uA[i];float ll=dot(e,e);if(ll<.01)continue;vec3 h=uA[i]+e*clamp(dot(vL-uA[i],e)/ll,0.,1.)+vec3(0.,0.,.07)-vL;float d=length(h);h/=d;vec3 k=uNeon*.62/(.10+d*1.6+d*d*1.4);dif+=k*clamp(dot(N,h)*.7+.3,0.,1.);
   vec3 g=uA[i]-vL;float t=clamp((dot(g,R)*dot(R,e)-dot(g,e))/max(ll-dot(R,e)*dot(R,e),.001),0.,1.);g+=e*t;float gd=length(g);esp+=k*ggx(N,V,g/gd,max(ru,.2))*(F0+.05)*1.6;}
  for(int i=0;i<2;i++){vec3 l=uDesP[i].xyz-vW;float d=length(l);if(d<uDesP[i].w){l/=d;float k=1.-d/uDesP[i].w;dif+=uDesC[i]*k*k/(1.+d*d*.35)*max(dot(N,l),0.);}}

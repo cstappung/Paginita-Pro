@@ -29,7 +29,8 @@ def malla(f):
             if g == 'fino': e = s['e']; ok = np.maximum(np.linalg.norm(P[:, 3:6]*e, axis=1), np.linalg.norm(P[:, 6:9]*e, axis=1)) > .5
             if g in ('pbr', 'fino'):   # esquinas y texturas redondeadas a ~1 cm: las esquinas compartidas siguen juntas
                 for a, c, q in ((P, 3, 8), (U, 2, 16)):
-                    o = a[:, :c].copy(); v = [o, o+a[:, c:2*c], o+a[:, 2*c:3*c], o+a[:, c:2*c]+a[:, 2*c:3*c]+a[:, 3*c:]]; v = [(w+q//2)//q*q for w in v]
+                    o = a[:, :c].copy(); v = [o, o+a[:, c:2*c], o+a[:, 2*c:3*c], o+a[:, c:2*c]+a[:, 2*c:3*c]+a[:, 3*c:]]; v = [w & 0xffff for w in v] if c == 3 else v   # una pieza de más de medio tramo da la vuelta: sin esto se perdía el piso de la vía
+                    v = [(w+q//2)//q*q for w in v]
                     if c == 3: v = [np.clip(w, 0, 65528) for w in v]
                     a[:] = np.concatenate([v[0], v[1]-v[0], v[2]-v[0], v[3]-v[1]-v[2]+v[0]], 1)
             if L is not None and g != 'calco': L = (L+8)//16*16; L[:, :2] = np.minimum(L[:, :2], 65520)
