@@ -31,7 +31,7 @@ export function ayuda(haz, con) {
     trepa: `Salta hacia el borde ${con === "dedo" ? "y trepas" : b.sigue + " y trepas"}`,
     chimenea: "Salta de una pared a la otra para subir",
     escudo: "El escudo tapa el frente: deslízate o ve por el lado",
-    duelo: `${b.corta} justo cuando él ataca: queda abierto`,
+    duelo: `${b.corta} cuando el aro se pone dorado`,
     impulso: `${b.impulso}: sales disparado hacia donde miras`,
     parte: con === "dedo" ? "Toca la pantalla para partir" : "",
     poder: con === "dedo" ? "Toca Estocada y atraviesa a quienes tengas al frente" : `${con === "mando" ? "Y" : "Q"}: atraviesa a quienes tengas al frente`,
@@ -50,7 +50,7 @@ export function ayuda(haz, con) {
     bala: "Corta justo cuando llega la bala y se la devuelves",
     culatazo: "Corta al vigía antes de llegar a su lado",
     mastin: "Espera al mastín de frente y corta cuando salte",
-    ronin: `Espera a que levante la espada y ${con === "dedo" ? "toca" : "corta"} cuando la baja`,
+    ronin: `Espera el aro dorado: si ${con === "dedo" ? "tocas" : "cortas"} antes, te tapa`,
     calma: "¿Muy difícil? En la pausa puedes pasar al modo tranquilo"
   })[haz] || "";
 }
@@ -139,18 +139,25 @@ export function crea(ctx) {
     mejor = marcas().de(T.id).p || []; n = 0; cuando = -9; previo = {}; turno = 0; nuevo = !marcas().de(T.id).hecho; dada = pronto = null; pide = false; vuelve.classList.remove("va"); hasta = 0; tramo = -1; caidas = 0; guia.classList.remove("va");
     for (const e of [racha, parcial, cae, causa]) e.classList.remove("va");
   }
+  /* ×3 junto a la mira; las palabras (Choque, Remata) van centradas más
+     arriba, para no tapar al rival. `mal` = no entró. */
+  const dice = (x, mal) => { racha.textContent = x; racha.classList.toggle("mal", !!mal); racha.classList.toggle("voz", x[0] !== "×"); racha.classList.add("va"); lanza(racha); };
   function evento(ev, est) {
     const q = ev[0];
     if (q === "corta") {
       n = est.t - cuando < RACHA_S ? n + 1 : 1; cuando = est.t;
-      if (n > 1) { racha.textContent = "×" + n; racha.classList.add("va"); lanza(racha); }
+      if (n > 1) dice("×" + n); else racha.classList.remove("va");
       mira.classList.add("da"); lanza(mira);
     } else if (q === "cargado") { pide = nuevo; }
-    else if (q === "devuelve") { racha.textContent = "Devuelta"; racha.classList.add("va"); lanza(racha); }
+    else if (q === "devuelve") dice("Devuelta");
+    // El duelo: ev[5] = choques que faltan para que quede abierto.
+    else if (q === "cruza") { dice(ev[5] > 0 ? "Choque" : "Remata"); mira.classList.add("da"); lanza(mira); }
+    else if (q === "para") dice("Te tapó", true);
     else if (q === "muere") { const por = ev[1] === "portico" ? porticoDe(est) : ev[1]; if (por !== ev[1]) VIA[por] = { haz: por, veces: 0 }; n = 0; caidas = tramo === est.punto ? caidas + 1 : 1; tramo = est.punto; dada = null; causa.textContent = CAUSA[por] || ""; for (const e of [cae, causa]) { e.classList.add("va"); lanza(e); } racha.classList.remove("va");
       /* A la segunda caída seguida, un consejo; a la cuarta, el modo tranquilo.
-         El del pórtico sale desde la primera: se pasa de una sola forma. */
-      pronto = caidas < 2 && ev[1] !== "portico" ? null : { haz: caidas % 4 === 0 && !est.op.tranquilo ? "calma" : consejo(T, por, est.x, est.z) }; }
+         Los del pórtico y el duelo salen desde la primera: se ganan de una
+         sola forma. */
+      pronto = caidas < 2 && ev[1] !== "portico" && ev[1] !== "ronin" ? null : { haz: caidas % 4 === 0 && !est.op.tranquilo ? "calma" : consejo(T, por, est.x, est.z) }; }
     else if (q === "revive") { if (pronto) { dada = pronto; hasta = est.t + (pronto.haz === "calma" ? 4.5 : 3.2); guia.textContent = ayuda(pronto.haz, manos()); pronto = null; } }
     else if (q === "punto") {
       caidas = 0;
