@@ -36,7 +36,7 @@ malo('escudo', 0.4, 0, -72.5); blanco('bidon', 2.6, 0.55, -73.4, 0.5);
 va(-1.2, 0, -56); va(-1.2, 0, -66); va(-2.4, 0, -74);
 
 // ---- 3. La pantalla colgada: suéltala y corre por ella ----
-{ const g = blanco('gancho', -4.2, 7.6, -83, 0.5);
+{ const g = blanco('gancho', -4.4, 7.6, -80.8, 0.5);
   parte('letrero', g, -6.6, 11, -81.5, -3.4, 24, -103, [0, -15, 0], 0.6, { muro: true, papel: 'pantalla' }); }
 lado(5.2, -81, 8.5, -103, -12, 9);
 pista(-1, -69, 4, 'gancho');
@@ -68,7 +68,7 @@ malo('ronin', 0.4, 7, -201);
 va(1.6, 7, -201); va(1, 7, -204.8, 'salta');
 
 // ---- 6. El contenedor: tíralo al vacío y písalo ----
-{ const g = blanco('gancho', 0.8, 14.6, -214.4, 0.5);
+{ const g = blanco('gancho', 0.8, 14.6, -209.2, 0.5);
   parte('carga', g, -0.9, 20, -210, 2.5, 22.6, -219, [0, -15.8, 0], 0.7); }
 lado(-0.7, -210.2, 2.3, -218.8, -14, 4.2);
 lado(-9.4, -208, -6.1, -226, -6, 12); lado(8, -208, 11.3, -226, -6, 14);

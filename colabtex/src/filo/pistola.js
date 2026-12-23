@@ -40,22 +40,22 @@ function fuego() {
   const g = new THREE.BufferGeometry(), p = [], u = [], i = []; const cara = (a, b, c, d, k) => { const n = p.length / 3; p.push(...a, ...b, ...c, ...d); u.push(0, 0, k, 1, 0, k, 1, 1, k, 0, 1, k); i.push(n, n + 1, n + 2, n, n + 2, n + 3); };
   const r = .115, l = .30; cara([-r, -r, 0], [r, -r, 0], [r, r, 0], [-r, r, 0], 0);
   for (const a of [.3, 1.35, 2.4]) { const c = Math.cos(a) * .055, s = Math.sin(a) * .055; cara([-c, -s, 0], [c, s, 0], [c, s, -l], [-c, -s, -l], 1); }
-  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 3)); g.setIndex(i);
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uvk', new THREE.Float32BufferAttribute(u, 3)); g.setIndex(i);
   const uo = { o: { value: 0 }, s: { value: 0 } };
-  return new THREE.Mesh(g, Object.assign(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: uo,
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: uo,
     vertexShader: 'attribute vec3 uvk; varying vec3 v; void main() { v = uvk; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); ' + ENCIMA + ' }',
     fragmentShader: `varying vec3 v; uniform float o, s; float az(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + s) * 43758.5453); }
       float ru(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(az(i), az(i + vec2(1, 0)), f.x), mix(az(i + vec2(0, 1)), az(i + 1.), f.x), f.y); }
       void main() { float k;
         if (v.z < .5) { vec2 p = v.xy * 2. - 1.; float r = length(p), a = atan(p.y, p.x), pu = .34 + .62 * pow(abs(cos(a * 2.5 + s)), 7.) * (.55 + .6 * ru(vec2(a * 1.6 + 9., 1.))); k = pow(max(0., 1. - r / pu), 1.5) * 1.5 + exp(-r * r * 26.) * 2.2; }
         else { float x = abs(v.x * 2. - 1.), y = v.y, w = mix(.42, .95, sin(min(1., y * 1.7) * 1.57)) * (1. - y * y); k = pow(max(0., 1. - x / max(.02, w)), 1.4) * (1. - y) * (.55 + .9 * ru(vec2(v.x * 5., y * 7.))) * 1.6; }
-        gl_FragColor = vec4(mix(vec3(9., 2.6, .5), vec3(13., 9., 5.), min(1., k)) * k * o, 1.); }` }), { userData: uo }));
+        gl_FragColor = vec4(mix(vec3(9., 2.6, .5), vec3(13., 9., 5.), min(1., k)) * k * o, 1.); }` })); m.userData = uo; return m;
 }
 
 export function crea(ctx) {
   const { camara: cam, escena, caja } = ctx, R = new THREE.Group(); cam.add(R); R.visible = false;
   const ilumina = luces(ctx), T = tiros.crea(ctx); let M = null, mat = null, u = null, H = null, brazos = null, listos = false, tibia = false;
-  const F = fuego(); F.geometry.setAttribute('uvk', F.geometry.attributes.uv); F.geometry.deleteAttribute('uv'); F.frustumCulled = false; F.renderOrder = 8; F.visible = false; R.add(F);
+  const F = fuego(); F.frustumCulled = false; F.renderOrder = 8; F.visible = false; R.add(F);
 
   // ---------- cuántas quedan: seis luces sobre la corredera y seis marcas junto a la mira ----------
   const lg = new THREE.PlaneGeometry(.0034, .0052).rotateX(-Math.PI / 2), LUZ = new THREE.InstancedMesh(lg, new THREE.ShaderMaterial({
