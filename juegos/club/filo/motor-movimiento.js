@@ -76,6 +76,8 @@
   // desde, hasta, tipos: [{en, tipo, caja: [x0, y0, x1, y1], hondo}]}. La serie
   // se repite cada `cada` metros y parte `primero` metros delante de donde se
   // nace o revive: así siempre llega igual y se puede aprender.
+  // Nacen en `desde` y no hieren en sus primeros `nace` metros: ahí se están
+  // dibujando, y nadie debe morir por algo que apareció encima.
   // est.moviles queda como lista de [x0,y0,z0,x1,y1,z1,tipo] para dibujarla.
   function pasaMoviles(e, dt) {
     const m = e.trazado && e.trazado.moviles, L = e.moviles; if (!m) return;
@@ -92,7 +94,7 @@
         if (z > base + 0.01) break;
         const c = L[n] || (L[n] = [0, 0, 0, 0, 0, 0, '']); n++;
         c[0] = b[0]; c[1] = b[1]; c[2] = z; c[3] = b[2]; c[4] = b[3]; c[5] = z + q.hondo; c[6] = q.tipo;
-        if (e.salvo <= 0 && toca(c, e.x, e.y, e.z, e.h)) e.herida = 'portico';
+        if (e.salvo <= 0 && z - m.desde >= (m.nace || 0) && toca(c, e.x, e.y, e.z, e.h)) e.herida = 'portico';
       }
     }
     L.length = n;

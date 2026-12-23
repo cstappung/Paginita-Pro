@@ -217,7 +217,9 @@ one. A box may carry `sube: v` (fan that throws you up). **Ciudad dresses it wit
   `trazado.moviles`, gantries that repeat every `cada` metres and restart from
   the same distance at each revival, so they can be learnt. The engine leaves
   them in `est.moviles` (`[x0..z1, tipo]`) and `moviles.js` draws them; touching
-  one is `est.herida = 'portico'`. Arms never close the right side: that is
+  one is `est.herida = 'portico'`. They are born at `desde`, dissolve in and hurt
+  nobody for `nace` metres: keep that over a sunken wagon, never before the goal.
+  The drawn beam must fill its collision box; colour lives only in the neon. Arms never close the right side: that is
   where you change trains. Scenery runs back at `trazado.tren.v` m/s.
 - If the browser refuses the mouse lock, every click still cuts and looks.
   Keys held through the pause count again on return.
