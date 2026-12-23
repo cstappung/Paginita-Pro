@@ -91,7 +91,7 @@ module.exports = p.arma({
   // que es por donde se cambia de tren. Se acercan a
   // unos 30 m/s: uno cada segundo y medio, más o menos. Nacen sobre el último
   // vagón hundido: en la locomotora no hay ninguno que cruce la meta.
-  moviles: { v: 20, cada: 200, primero: 80, desde: -458, nace: 12, hasta: 40, tipos: [
+  moviles: { v: 20, cada: 200, primero: 80, desde: -458, nace: 12, vecino: 6, hasta: 40, tipos: [
     { en: 0, tipo: 'viga', caja: [-4.2, 1.15, 4.2, 1.9], hondo: 0.5 },
     { en: 62, tipo: 'brazo', caja: [-4.2, 0.7, 0.1, 3.4], hondo: 0.5 },
     { en: 112, tipo: 'cable', caja: [-4.2, 0.7, 4.2, 1], hondo: 0.3 },

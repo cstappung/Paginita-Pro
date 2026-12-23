@@ -248,6 +248,7 @@ one. A box may carry `sube: v` (fan that throws you up). **Ciudad dresses it wit
   them in `est.moviles` (`[x0..z1, tipo]`) and `moviles.js` draws them; touching
   one is `est.herida = 'portico'`. They are born at `desde`, dissolve in and hurt
   nobody for `nace` metres: keep that over a sunken wagon, never before the goal.
+  Jumping back from x > `vecino` is safe until landed: no ducking in the air.
   The drawn beam must fill its collision box; colour lives only in the neon. Arms never close the right side: that is
   where you change trains. Scenery runs back at `trazado.tren.v` m/s.
 - If the browser refuses the mouse lock, every click still cuts and looks.

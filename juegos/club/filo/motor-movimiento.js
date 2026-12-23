@@ -84,6 +84,10 @@
     e.movilT += dt; e.movilD = m.v * dt;       // cuánto avanzaron en este paso
     // Al salir trepando de un vagón hundido no hay cómo agacharse: un respiro.
     e.salvo = e.trepa > 0 ? 0.3 : e.salvo - dt;
+    // Quien viene saltando desde el otro tren (x > m.vecino) tampoco puede
+    // esquivar: no lo hieren hasta un instante después de pisar.
+    if (e.x > m.vecino) e.cruza = true;
+    if (e.cruza) { e.salvo = max(e.salvo, 0.12); if (e.suelo && e.x <= m.vecino) e.cruza = false; }
     const base = e.movilZ - m.primero + m.v * e.movilT; let n = 0;
     for (let i = 0; i < m.tipos.length; i++) {
       const q = m.tipos[i], b = q.caja;
@@ -130,7 +134,7 @@
     e.trepa = 0; e.trepY = 0; e.tvx = e.tvz = 0;
     e.antSalta = e.antImpulso = e.reloj > 0; e.antDesliza = false;    // al revivir, lo que ya venía apretado no cuenta
     e.giro = e.giro | 0; e.alza = e.alza | 0;
-    e.movilT = e.movilD = e.salvo = 0; e.movilZ = e.z; if (!e.moviles) e.moviles = [];
+    e.movilT = e.movilD = e.salvo = 0; e.cruza = false; e.movilZ = e.z; if (!e.moviles) e.moviles = [];
     if (!e.cerca) e.cerca = [];
     if (!e.ev) e.ev = [];
   }

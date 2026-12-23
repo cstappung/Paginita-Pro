@@ -179,3 +179,13 @@ test('techos3: ningún pórtico puede herir en la locomotora, donde está la met
   const e = M.crea({ ...T, malos: [], inicio: { x: 0, y: 0, z: -482, giro: 0 } }, {});
   for (let i = 0; i < 120 * 20; i++) { M.paso(e, {}); assert.ok(!e.herida, `la hirió un ${e.herida} a los ${(i / 120).toFixed(1)} s`); }
 });
+
+test('volver del otro tren por el aire no lo castiga un pórtico; saltar por el borde del propio, sí', () => {
+  // pórtico altísimo, imposible de esquivar: solo se salva quien viene cruzando
+  const T = x => pista([], { cajas: [[-4, -1, -200, 4, 0, 20], [6.5, -1, -200, 14.5, 0, 20]], inicio: { x, y: 0, z: 0, giro: 0 },
+    moviles: { v: 20, cada: 900, primero: 14, desde: -300, hasta: 40, vecino: 6, tipos: [{ en: 0, tipo: 'viga', caja: [-4.2, 0, 4.2, 5], hondo: 0.5 }] } });
+  const cruce = M.crea(T(7)); let encima = false;
+  const ev = corre(cruce, 110, (i, q) => { const c = q.moviles[0]; if (c && !q.suelo && q.x < 4.2 && c[2] < q.z + .4 && c[5] > q.z - .4) encima = true; return { az: 0, ax: -1, salta: i > 24 && i < 60 }; });
+  assert.ok(encima, 'el pórtico no lo alcanzó en el aire: la prueba no prueba nada'); assert.ok(!hubo(ev, 'muere'), 'murió cruzando');
+  assert.ok(hubo(corre(M.crea(T(3.6)), 160, i => ({ salta: i > 60 })), 'muere'), 'por el borde del propio tren no hay perdón');
+});
