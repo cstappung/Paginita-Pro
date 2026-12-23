@@ -453,6 +453,7 @@ def mercado_de_neon():
 
 CANCIONES = {'nunca-pares': nunca_pares, 'alta-tension': alta_tension, 'mercado-de-neon': mercado_de_neon}
 TASA = {'base': 80, 'bateria': 128, 'furia': 112}
+TASA_DE = {'mercado-de-neon': {'base': 64, 'bateria': 112, 'furia': 96}}      # la más larga: para caber en 3 MB
 
 
 def guarda_wav(ruta, x):
@@ -493,7 +494,7 @@ def acaba(nombre, tmp='/tmp/filo', solo_mezcla=False):
         y = K[k] * g
         np.save(f'{tmp}/{nombre}-{k}.npy', y.astype('f4'))
         guarda_wav(f'{tmp}/{nombre}-{k}.wav', np.concatenate([y[:, -pad:], y, y[:, :pad]], 1))
-        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{tmp}/{nombre}-{k}.wav', '-c:a', 'libmp3lame', '-b:a', f'{TASA[k]}k',
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{tmp}/{nombre}-{k}.wav', '-c:a', 'libmp3lame', '-b:a', f'{TASA_DE.get(nombre, TASA)[k]}k',
                         '-compression_level', '2', '-map_metadata', '-1', str(AQUI.parent / f'{nombre}-{k}.mp3')], check=True)
     with ThreadPoolExecutor(3) as H:
         list(H.map(escribe, CAPAS))

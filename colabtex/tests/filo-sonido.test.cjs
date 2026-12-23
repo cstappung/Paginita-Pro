@@ -3,6 +3,7 @@ const { test } = require('node:test'), assert = require('node:assert'), path = r
 const RAIZ = path.join(__dirname, '../..'), J = path.join(RAIZ, 'juegos/club/filo');
 const TIRA = JSON.parse(fs.readFileSync(path.join(J, 'audio/efectos.json')));
 const CANCIONES = JSON.parse(fs.readFileSync(path.join(J, 'audio/canciones.json')));
+const PISTOLA = JSON.parse(fs.readFileSync(path.join(J, 'audio/pistola.json')));
 const motor = require(path.join(J, 'motor.js')), Robot = require(path.join(J, 'robot.js')), NIVELES = require(path.join(J, 'niveles/indice.js'));
 
 const paquete = require('esbuild').buildSync({ entryPoints: [path.join(__dirname, '../src/filo/sonido.js')], bundle: true, write: false, format: 'cjs' }).outputFiles[0].text;
@@ -27,12 +28,13 @@ async function arma(nivel = { id: 'techos1' }) {
   return { s, A, tocado };
 }
 const quieto = () => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, giro: 0, suelo: true, muro: 0, cajas: [], balas: [], malos: [{ x: 1, y: 0, z: -3, tipo: 'vigia' }] });
-const DATOS = { cae: [8], muro: [1], pie: [1], tajo: [1], corta: [0, 1], devuelve: [0, 1, -2], chispa: [0, 1, -2], dispara: [0], avisa: [0, 'vigia'], bloquea: [0, 0, 1, -2], salta: [0], gatillo: [0], despierta: [0], golpea: [0], despena: [0], abre: [0, 0, 1, -2], desvia: [0, 1, -2], arremete: [0], cruza: [0, 0, 1, -2, 0], para: [0, 0, 1, -2], muere: ['bala'], poder: ['estocada'], punto: [0], fin: [9], trepa: [1] };
+const DATOS = { cae: [8], muro: [1], pie: [1], tajo: [1], corta: [0, 1], devuelve: [0, 1, -2], chispa: [0, 1, -2], dispara: [0], avisa: [0, 'vigia'], bloquea: [0, 0, 1, -2], salta: [0], gatillo: [0], despierta: [0], golpea: [0], despena: [0], abre: [0, 0, 1, -2], desvia: [0, 1, -2], arremete: [0], rompe: [0, 'embate', 0, 1, -2], vuela: [0], descoloca: [0], tiro: [1, 5], recarga: [.9], rebota: [0, 0, 1, -2], choca: [0, 1, -2], pega: [0, 1, -2, 0, 0, 1], blanco: [0, 0, 1, -2], mueve: [0, 2, 'cortina'], encaja: [0, 0, 1, -2, 'carga'], explota: [0, 1, -2], cruza: [0, 0, 1, -2, 0], para: [0, 0, 1, -2], muere: ['bala'], poder: ['estocada'], punto: [0], fin: [9], trepa: [1] };
 
 test('ningún suceso del motor queda mudo', async () => {
-  const { s, A, tocado } = await arma(), nombres = new Set(s.sucesos());
+  const { s, A, tocado } = await arma({ id: 'techos4', arma: 'pistola' }), nombres = new Set(s.sucesos());
   for (const f of ['motor.js', 'motor-movimiento.js', 'motor-combate.js', 'motor-disparo.js'])
     for (const m of fs.readFileSync(path.join(J, f), 'utf8').matchAll(/ev\.push\(\[\s*'(\w+)'/g)) assert.ok(nombres.has(m[1]), `«${m[1]}» (${f}) no tiene sonido`);
+  nombres.delete('giro');                     // con pistola no hay hoja que girar
   for (const n of nombres) { const antes = tocado.length; A.currentTime += 1; s.evento([n, ...(DATOS[n] || [])], quieto()); assert.ok(tocado.length > antes, `«${n}» no tocó nada`); s.evento(['revive'], quieto()); for (const t of tocado) t.onended?.(); }
 });
 
@@ -78,6 +80,24 @@ test('el rival con espada tiene voz propia y el choque que lo abre suena más qu
   const sigue = oye('cruza', 0, 0, 1, -2, 1), abre = oye('cruza', 0, 0, 1, -2, 0); assert.equal(sigue.length, 1); assert.equal(abre.length, 2, 'falta el remate al ritmo'); assert.ok(abre[0][1].G.gain.value > sigue[0][1].G.gain.value);
 });
 
+test('la pistola suena a pistola: sin hoja, con su tira aparte y el carro atrás en la última bala', async () => {
+  const mal = await arma(), nada = mal.tocado.length; mal.s.evento(['tiro', 0, 5], quieto()); assert.equal(mal.tocado.length, nada, 'un nivel con espada bajó la pistola');
+  const { s, A, tocado } = await arma({ id: 'techos4', arma: 'pistola' }), est = quieto(), n8 = n => Math.max(1, Math.round((PISTOLA[n] || TIRA[n])[1] * 8000));
+  const oye = (...ev) => { const k = tocado.length; A.currentTime += 1; s.evento(ev, est); return tocado.slice(k).map(t => t.buffer.length); };
+  assert.equal(s.mira().cancion, 'katana-polvora'); assert.equal(oye('tiro', 0, 5).length, 1); assert.deepEqual(oye('tiro', 0, 0), [n8('tiro1'), n8('carro')]);
+  assert.equal(oye('giro').length, 0); assert.ok(oye('revive').every(n => n !== n8('desenvaina')));
+  const mata = oye('corta', 0, -3); assert.ok(mata.includes(n8('abate1')) && !mata.includes(n8('corta1')), 'la bala mata con ruido de espada');
+  oye('mueve', 2, 2, 'carga'); const baja = tocado.at(-1); oye('encaja', 2, 0, 1, -2, 'carga'); assert.equal(baja.G.gain.value, 0);
+});
+
+test('el cuerpo golpea, y contra el Vigía choca el fusil y no otra espada', async () => {
+  const { s, A, tocado } = await arma(), est = quieto(), n8 = n => Math.round(TIRA[n][1] * 8000), oye = (...ev) => { const k = tocado.length; A.currentTime += 1; s.evento(ev, est); return tocado.slice(k); };
+  assert.ok(oye('cruza', 0, 0, 1, -2, 1).every(t => t.buffer.length === n8('fusil1'))); est.malos[0].tipo = 'ronin'; assert.ok(oye('cruza', 0, 0, 1, -2, 1).every(t => t.buffer.length === n8('cruza1')));
+  assert.ok(oye('rompe', 0, 'bolos', 0, 1, -2)[0].G.gain.value < oye('rompe', 0, 'embate', 0, 1, -2)[0].G.gain.value);
+  const [v] = oye('vuela', 0); oye('tajo', 0); assert.ok(v.parado, 'el vuelo sigue sobre el corte');
+  const k = tocado.length; for (const i of [0, 0, 0]) s.evento(['descoloca', i], est); assert.equal(tocado.length, k + 1);
+});
+
 test('una carrera completa del robot suena sin valores rotos', async () => {
   const { s, A } = await arma(), T = NIVELES.find(n => n.ruta), est = motor.crea(T, {}), r = Robot.crea(T);
   for (let i = 0; i < 120 * 90 && !est.fin; i++) { motor.paso(est, r.lee(est)); A.currentTime += 1 / 120; for (const ev of est.ev) s.evento(ev, est); if (i % 2) s.cuadro(est, 1 / 60, 1); }
@@ -86,6 +106,6 @@ test('una carrera completa del robot suena sin valores rotos', async () => {
 
 test('el sonido de un nivel pesa menos de 3 MB y no falta ningún archivo', () => {
   const peso = n => fs.statSync(path.join(J, 'audio', n + '.mp3')).size, comun = ['efectos', 'lluvia', 'techo', 'ciudad'].reduce((a, n) => a + peso(n), 0);
-  for (const c of Object.keys(CANCIONES)) assert.ok(comun + ['base', 'bateria', 'furia'].reduce((a, k) => a + peso(c + '-' + k), 0) < 3 * 1024 * 1024, c);
+  for (const c of Object.keys(CANCIONES)) assert.ok(comun + ['base', 'bateria', 'furia'].reduce((a, k) => a + peso(c + '-' + k), c === 'katana-polvora' ? peso('pistola') : 0) < 3 * 1024 * 1024, c);
   assert.ok(Object.keys(TIRA).length > 50);
 });
