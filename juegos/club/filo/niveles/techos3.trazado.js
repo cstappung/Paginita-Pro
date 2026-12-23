@@ -15,7 +15,7 @@ vagon(V1, 6, -18, 0); vagon(V1, -20, -44, 0); vagon(V1, -46, -70, 0);
 cosa(-2.1, 0, -30, 1.2, 0.6, 2.4, 'clima'); cosa(-2.1, 0, -58, 1.2, 0.6, 2.4, 'clima');
 pista(0, 0, 5, 'portico');
 punto(0, 0, -22, 0, -5, -3, -20, 3, -44);
-malo('vigia', 0, 0, -64);
+malo('vigia', 0, 0, -61); malo('vigia', 0.8, 0, -66, 2048, 7);
 va(0, 0, -10); va(0, 0, -30); va(0, 0, -50); va(0.3, 0, -63);
 // carro bajo: los pórticos pasan por encima de la cabeza
 vagon(V1, -70.2, -97.8, -1.2); cosa(-1.7, -1.2, -80, 2, 1, 3, 'caja'); cosa(1.7, -1.2, -88, 2, 1, 3, 'caja');
@@ -30,7 +30,7 @@ va(0.4, 0, -118); va(1, 0, -131); va(3.3, 0, -140, 'salta');
 
 // ---- 2. El tren de al lado ----
 vagon(V2, -132, -168, 0, 8);                   // plataforma: más ancha, para caer bien
-pista(1.6, -134, 4, 'cambio'); malo('vigia', 11.6, 0, -158);
+pista(1.6, -134, 4, 'cambio'); malo('vigia', 9, 0, -153, 2048, 7); malo('vigia', 11.6, 0, -158);
 cosa(10.5, 0, -162, 8, 0.7, 0.8, 'ducto');
 punto(9.4, 0, -146, 0, -5, 6.5, -132, 14.5, -168);
 va(10.6, 0, -147); va(11, 0, -157); va(11.4, 0, -166.6, 'salta');
@@ -55,7 +55,7 @@ muro(12.9, -279, 14.5, -301, -3.2, 7.6); muro(6.2, -297, 7.8, -319, -3.2, 7.6);
 va(12.4, 1, -284); va(12.4, 1, -297, 'salta'); va(8.3, 1, -304); va(8.3, 1, -315.5, 'salta');
 vagon(V2, -320, -358, 0, 8);
 punto(10.5, 0, -324, 0, -5, 6.5, -320, 14.5, -358);
-malo('escudo', 10.5, 0, -340); 
+malo('escudo', 10.5, 0, -340); malo('vigia', 12.6, 0, -347, 2048, 8);
 va(10.4, 0, -326); va(10.5, 0, -334.4, 'desliza'); va(10.5, 0, -343); va(9.4, 0, -345); va(7, 0, -350, 'salta');
 
 // ---- 3. De vuelta al primero: hasta la locomotora ----
