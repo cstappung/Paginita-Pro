@@ -144,7 +144,7 @@ export function crea(ctx) {
   const _b = V(); const boca = c => _b.set(0, .012, -.76).applyMatrix4(c.P.w[c.P.n.cosa]).applyMatrix4(c.malla.matrixWorld);
   function bala(b) {
     if (b.pierde) {           // desviada: gira apagándose, no vuelve
-      const g = reloj * 42 + b.x0, s = .16; r.set(Math.cos(g), Math.sin(g) * .8, Math.sin(g * .7)).multiplyScalar(s); D.hilo(b.x - r.x, b.y - r.y, b.z - r.z, b.x + r.x, b.y + r.y, b.z + r.z, .02, 2.2, 1.5, .8); D.brillo(b.x, b.y, b.z, .12, .8, .55, .3); return;
+      const g = reloj * 42 + b.x0, s = .30; r.set(Math.cos(g), Math.sin(g) * .8, Math.sin(g * .7)).multiplyScalar(s); D.hilo(b.x - r.x, b.y - r.y, b.z - r.z, b.x + r.x, b.y + r.y, b.z + r.z, .034, 5.5, 3.4, 1.1); D.brillo(b.x, b.y, b.z, .26, 1.7, 1.0, .3, .6); return;
     }
     const v = Math.hypot(b.vx, b.vy, b.vz) || 1, l = Math.min(b.mia ? 2.2 : 1.35, .25 + b.v * v), x = b.vx / v, y = b.vy / v, z = b.vz / v, k = b.mia ? [3.2, 6.5, 11] : [12, 2.4, .6];
     D.hilo(b.x - x * l, b.y - y * l, b.z - z * l, b.x + x * .18, b.y + y * .18, b.z + z * .18, b.mia ? .035 : .045, ...k); D.brillo(b.x, b.y, b.z, b.mia ? .30 : .34, k[0] * .35, k[1] * .35, k[2] * .35, .3);
