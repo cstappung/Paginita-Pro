@@ -16,15 +16,15 @@ const RACHA_S = 2.6;      // segundos entre cortes para que sigan contando junto
    las manos. Salen la primera vez que se corre un nivel, y vuelven si te caes
    dos veces seguidas en el mismo tramo. */
 const BOTON = {
-  tecla: { corre: "W", salta: "Espacio", desliza: "C", corta: "Clic", impulso: "Clic derecho o E", sigue: "sin soltar W" },
-  mando: { corre: "Palanca izquierda", salta: "A", desliza: "B", corta: "Gatillo derecho", impulso: "Gatillo izquierdo", sigue: "sin soltar la palanca" },
+  tecla: { corre: "W", mira: "mouse", salta: "Espacio", desliza: "C", corta: "Clic", impulso: "Clic derecho o E", sigue: "sin soltar W" },
+  mando: { corre: "Palanca izquierda", mira: "derecha", salta: "A", desliza: "B", corta: "Gatillo derecho", impulso: "Gatillo izquierdo", sigue: "sin soltar la palanca" },
   dedo: { corre: "Arrastra el dedo", salta: "Desliza hacia arriba", desliza: "Desliza hacia abajo", corta: "Toca", impulso: "Mantén el dedo y suelta", sigue: "y corres por ella" }
 };
 export function ayuda(haz, con) {
-  const b = BOTON[con] || BOTON.tecla;
+  const b = BOTON[con] || BOTON.tecla, pega = con === "dedo" ? "desliza hacia arriba y corres por ella" : `salta y no sueltes ${con === "mando" ? "la palanca" : "W"}`;
   return ({
-    corre: con === "dedo" ? `${b.corre} para mirar: corres sin tocar nada` : `${b.corre} para correr`,
-    salta: `${b.salta} para saltar desde el tubo ámbar`,
+    corre: con === "dedo" ? `${b.corre} para mirar: corres sin tocar nada` : `${b.corre} para correr, ${b.mira} para mirar`,
+    salta: `${b.salta} para saltar`,
     desliza: `${b.desliza} para pasar por debajo`,
     corta: `${b.corta} para cortar al pasar`,
     muro: `Salta hacia la pantalla ${b.sigue}`,
@@ -37,8 +37,31 @@ export function ayuda(haz, con) {
     ventila: "Entra al ventilador: te lanza hacia arriba",
     caida: "Déjate caer: desde arriba también se corta",
     portico: `Pórtico: ${b.desliza[0].toLowerCase() + b.desliza.slice(1)} o hazte a un lado`,
-    cambio: `${b.salta} para cambiar de tren`
+    cambio: `${b.salta} para cambiar de tren`,
+    // Los consejos de quien ya cayó dos veces en el mismo tramo.
+    pantalla: `Arrímate a la pantalla, ${pega}`,
+    pared: `Arrímate a la pared, ${pega}`,
+    borde: "Salta más tarde, justo en el borde",
+    bala: "Corta justo cuando llega la bala y se la devuelves",
+    culatazo: "Corta al vigía antes de llegar a su lado",
+    mastin: "Espera al mastín de frente y corta cuando salte",
+    calma: "¿Muy difícil? En la pausa puedes pasar al modo tranquilo"
   })[haz] || "";
+}
+/* Qué decirle a quien insiste, según cómo y dónde murió. Lo del muro sale de
+   las cajas del nivel: sirve en cualquier parte, haya o no una pista cerca. */
+export function consejo(T, causa, x, z) {
+  if (causa !== "caida") return causa;
+  let papel = "", cerca = 6;
+  for (const c of T.cajas) {
+    if (!c[6] || !c[6].muro) continue;
+    const l = Math.hypot(Math.max(c[0] - x, 0, x - c[3]), Math.max(c[2] - z, 0, z - c[5]));
+    if (l < cerca) { cerca = l; papel = c[6].papel; }
+  }
+  if (papel) return papel === "pantalla" ? "pantalla" : "pared";
+  let haz = "borde", r = 12;
+  for (const g of T.guia || []) { const l = Math.hypot(g.x - x, g.z - z); if (l < r && g.haz !== "corre" && g.haz !== "corta") { r = l; haz = g.haz; } }
+  return haz === "salta" ? "borde" : haz;
 }
 
 export function crea(ctx) {
@@ -55,15 +78,17 @@ export function crea(ctx) {
     <div class="fi-parcial" aria-hidden="true"><b></b><span></span></div>
     <div class="fi-ayuda" role="status"></div>
     <div class="fi-poder"><i></i><span>${ctx.tactil ? "Poder" : "<kbd>Q</kbd> Estocada"}</span></div>
-    <div class="fi-cae" aria-hidden="true"><span></span></div>
+    <div class="fi-cae" aria-hidden="true"></div><div class="fi-causa" aria-hidden="true"></div>
+    <div class="fi-vuelve" aria-hidden="true"><svg viewBox="-50 -50 100 100"><circle r="44" transform="rotate(-90)" pathLength="1"/></svg><span>Prepárate</span></div>
+    <button type="button" class="fi-son" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path class="s" d="M15 9.2a4 4 0 0 1 0 5.6M17.4 6.8a7.4 7.4 0 0 1 0 10.4"/><path class="n" d="m15.5 9.5 5 5m0-5-5 5"/></svg>${ctx.tactil ? "" : "<kbd>M</kbd>"}<b></b></button>
     <div class="fi-vel"><b>0</b> km/h</div>`;
   ctx.caja.appendChild(d);
   const $ = s => d.querySelector(s);
   const reloj = $(".fi-reloj b"), meta = $(".fi-reloj .fi-med"), metaT = $(".fi-reloj .fi-med span"), quedan = $(".fi-quedan"), quedanN = $(".fi-quedan b");
   const aro = $(".fi-mira .i"), mira = $(".fi-mira"), flechas = [...d.querySelectorAll(".fi-peligro i")], racha = $(".fi-racha"), parcial = $(".fi-parcial");
-  const poder = $(".fi-poder"), poderI = $(".fi-poder i"), cae = $(".fi-cae"), guia = $(".fi-ayuda"), caeT = $(".fi-cae span"), vel = $(".fi-vel b");
+  const poder = $(".fi-poder"), poderI = $(".fi-poder i"), cae = $(".fi-cae"), guia = $(".fi-ayuda"), causa = $(".fi-causa"), vuelve = $(".fi-vuelve"), son = $(".fi-son"), sonT = $(".fi-son b"), vel = $(".fi-vel b");
   let mejor = [], n = 0, cuando = -9, velV = 0, previo = {}, turno = 0;
-  const G = T.guia || [], PARTE = { haz: "parte" }, PODER = { haz: "poder" }; let nuevo = false, dada = null, hasta = 0, tramo = -1, caidas = 0, mira1 = 0;
+  const G = T.guia || [], PARTE = { haz: "parte" }, PODER = { haz: "poder" }; let nuevo = false, dada = null, hasta = 0, tramo = -1, caidas = 0, mira1 = 0, pronto = null;
   const manos = () => ctx.tactil ? "dedo" : globalThis.Mando && Mando.conectado && Mando.conectado() ? "mando" : "tecla";
   /* La ayuda que toca donde está: la primera vez, todas; si no, solo la del
      tramo donde te caes, que se busca un poco antes de llegar. */
@@ -80,8 +105,8 @@ export function crea(ctx) {
   const proxima = ms => MEDALLAS_FILO.slice().find(k => ms <= metas[k]) || "";
 
   function reinicia() {
-    mejor = marcas().de(T.id).p || []; n = 0; cuando = -9; previo = {}; turno = 0; nuevo = !marcas().de(T.id).hecho; dada = null; hasta = 0; tramo = -1; caidas = 0; guia.classList.remove("va");
-    for (const e of [racha, parcial, cae]) e.classList.remove("va");
+    mejor = marcas().de(T.id).p || []; n = 0; cuando = -9; previo = {}; turno = 0; nuevo = !marcas().de(T.id).hecho; dada = pronto = null; vuelve.classList.remove("va"); hasta = 0; tramo = -1; caidas = 0; guia.classList.remove("va");
+    for (const e of [racha, parcial, cae, causa]) e.classList.remove("va");
   }
   function evento(ev, est) {
     const q = ev[0];
@@ -91,7 +116,10 @@ export function crea(ctx) {
       mira.classList.add("da"); lanza(mira);
     } else if (q === "cargado") { if (nuevo) { dada = PODER; hasta = est.t + 3; guia.textContent = ayuda("poder", manos()); } }
     else if (q === "devuelve") { racha.textContent = "Devuelta"; racha.classList.add("va"); lanza(racha); }
-    else if (q === "muere") { n = 0; caidas = tramo === est.punto ? caidas + 1 : 1; tramo = est.punto; dada = null; caeT.textContent = CAUSA[ev[1]] || ""; cae.classList.add("va"); lanza(cae); racha.classList.remove("va"); }
+    else if (q === "muere") { n = 0; caidas = tramo === est.punto ? caidas + 1 : 1; tramo = est.punto; dada = null; causa.textContent = CAUSA[ev[1]] || ""; for (const e of [cae, causa]) { e.classList.add("va"); lanza(e); } racha.classList.remove("va");
+      /* A la segunda caída seguida, un consejo; a la cuarta, el modo tranquilo. */
+      pronto = caidas < 2 ? null : { haz: caidas % 4 === 0 && !est.op.tranquilo ? "calma" : consejo(T, ev[1], est.x, est.z) }; }
+    else if (q === "revive") { if (pronto) { dada = pronto; hasta = est.t + (pronto.haz === "calma" ? 4.5 : 3.2); guia.textContent = ayuda(pronto.haz, manos()); pronto = null; } }
     else if (q === "punto") {
       caidas = 0;
       const ms = ctx.motor.tiempo(est), i = turno++, antes = mejor[i];
@@ -109,8 +137,8 @@ export function crea(ctx) {
     let vivos = 0; for (const m of est.malos) if (m.vivo) vivos++;
     if (++mira1 % 6 === 0) {
       /* En el celular nada se mueve hasta el primer toque: hay que decirlo siempre. */
-      const g = est.muerto ? null : ctx.tactil && !est.partio ? PARTE : dada === PODER && est.t < hasta ? PODER : busca(est);
-      if (g && g !== dada) { dada = g; hasta = est.t + 2.6; guia.textContent = ayuda(g.haz, manos()); }
+      const g = est.muerto ? null : ctx.tactil && !est.partio ? PARTE : dada && dada.haz !== "parte" && !G.includes(dada) && est.t < hasta ? dada : busca(est);
+      if (g && g !== dada) { dada = g; hasta = est.t + 2.6; guia.textContent = ayuda(g.haz === "muro" && caidas > 1 ? "pantalla" : g.haz, manos()); }
       pon("g", !!dada && (g === dada || est.t < hasta), x => { guia.classList.toggle("va", x); });
     }
     if (T.meta.limpia) { pon("q", vivos, v => { quedanN.textContent = v; quedan.hidden = !v; }); }
@@ -137,8 +165,29 @@ export function crea(ctx) {
     pon("v", Math.round(velV), x => { vel.textContent = x; });
   }
   const ajusta = () => d.classList.toggle("fi-botones", !!(ctx.tactil && ctx.ajustes && ctx.ajustes.botones));
+  /* Volumen a la vista mientras se corre. Con el mouse capturado no hay cómo
+     tocarlo: M silencia y + o − lo mueven. Es el mismo del resto del sitio. */
+  const V = globalThis.VolumenJuego, viejo = new AbortController();
+  let sonE = 0;
+  function pintaSon(ver) {
+    const no = V.silenciado() || !V.volumen(), t = no ? "Activar el sonido" : "Silenciar";
+    son.classList.toggle("no", no); son.setAttribute("aria-label", t); son.setAttribute("aria-pressed", String(no)); son.title = t;
+    if (!ver) return;
+    sonT.textContent = no ? "Sin sonido" : V.volumen() + " %"; son.classList.add("ve"); clearTimeout(sonE); sonE = setTimeout(() => son.classList.remove("ve"), 1200);
+  }
+  if (V) {
+    const calla = () => { V.silenciar(!V.silenciado()); pintaSon(true); };
+    son.addEventListener("click", e => { e.stopPropagation(); calla(); son.blur(); }, { signal: viejo.signal });
+    addEventListener("keydown", e => {
+      if (d.hidden || ctx.estado() !== "juega" || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.code === "KeyM") { if (!e.repeat) calla(); }
+      else if (e.key === "+" || e.key === "-") { V.fijar(V.volumen() + (e.key === "+" ? 10 : -10)); pintaSon(true); }
+    }, { signal: viejo.signal });
+  } else son.hidden = true;
   ajusta(); reinicia();
-  return { ajusta, reinicia, evento, cuadro, ve(si) { d.hidden = !si; }, suelta() { d.remove(); },
+  return { ajusta, reinicia, evento, cuadro, ve(si) { d.hidden = !si; if (si && V) pintaSon(); }, suelta() { viejo.abort(); clearTimeout(sonE); d.remove(); },
+    /* La cuenta corta al volver de la pausa: un aro que se cierra. */
+    vuelve(si) { vuelve.classList.toggle("va", !!si); if (!si) return; for (const e of [causa, cae, racha, parcial]) e.classList.remove("va"); lanza(vuelve.querySelector("circle")); },
     /* Antes de la primera carrera se pintan una vez los avisos, para que el navegador ya los tenga compuestos. */
     calienta(si) { d.classList.toggle("fi-calienta", !!si); } };
 }

@@ -236,6 +236,15 @@ one. A box may carry `sube: v` (fan that throws you up). **Ciudad dresses it wit
   `motor.VERSION`**: the proof is the recorded input, run again.
 - The recording starts at the first key. The engine must stay still until then
   (`est.partio`), movers included; a test waits before starting on every level.
+- Two deaths in a row in the same stretch: `marcador.consejo` picks a tip from
+  the cause and the nearby walls (no `guia` needed); every fourth offers the
+  calm mode, which the pause menu can switch (it restarts the level).
+- Mouse captured = no slider: while running, `M` mutes and `+`/`−` change the
+  volume (`VolumenJuego`, the site's); the icon is also a button on phones.
+- Resuming waits 1 s (`vuelta` in `main.js`) with the engine **and**
+  `carrera`'s clocks stopped: counting it would make the proof look slow.
+- `carga.webp` is a real frame (roof 10 of techos1, no HUD): retake it if the
+  city changes.
 - `marcador.ayuda(haz, con)`: hint text for each `guia` `haz`, for keyboard,
   gamepad and finger. Shown until the level is finished once, and again after
   two falls in the same stretch. A new `haz` needs its line there (tested).

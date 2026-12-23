@@ -45,7 +45,7 @@ const sello = new URL(import.meta.url).search;
 const url = ruta => new URL(ruta + sello, new URL('.', import.meta.url)).href;
 
 let ctx = null, M = null, est = null, corre = null;   // lo que hay puesto
-let estado = 'carga', acc = 0, ult = 0, carga = 0;     // carga | portada | juega | pausa | fin
+let estado = 'carga', acc = 0, ult = 0, carga = 0, vuelta = 0;     // carga | portada | juega | pausa | fin
 const cambia = e => { estado = e; for (const m of lista()) m.cambia?.(e); };
 const oido = sonido.crea({ ajustes, url });            // el audio sobrevive al cambio de nivel
 
@@ -90,7 +90,11 @@ function reinicia() {
   for (const m of lista()) m.reinicia?.(est);
 }
 function portada() { cambia('portada'); completa(false); M.control.deja?.(); M.marcador.ve?.(false); menus.muestra('portada', { niveles: NIVELES, nivel: ctx.nivel, ajustes, calidad }); }
-function juega() { cambia('juega'); completa(true); menus.esconde(); M.marcador.ve?.(true); oido.despierta?.(); M.control.toma?.(); corre.pausa(false); acc = 0; }
+function juega() { cambia('juega'); completa(true); menus.esconde(); M.marcador.ve?.(true); oido.despierta?.(); M.control.toma?.(); corre.pausa(false); acc = vuelta = 0; M.marcador.vuelve?.(false); }
+/* Al volver de la pausa el motor espera un segundo: ya se puede mirar, pero el
+   reloj de la carrera (y el de su prueba) sigue detenido. */
+function sigue() { juega(); corre.pausa(true); vuelta = 1; M.marcador.vuelve?.(true); }
+function espera1(dt) { if ((vuelta -= dt) > 0) return; vuelta = 0; corre.pausa(false); M.marcador.vuelve?.(false); }
 
 /* En el celular se juega a pantalla completa y, si el teléfono deja, apaisado.
    Tiene que salir de un toque: por eso va aquí y no al cargar. */
@@ -105,7 +109,7 @@ function espera() { cambia('pausa'); corre.pausa(true); menus.muestra('lista', {
 /* Todo lo que piden el menú, el control y el marcador. */
 function accion(que, v) {
   if (que === 'juega') { if (v && v !== ctx?.nivel) return pon(v).then(() => { if (ctx.nivel !== v || estado !== 'portada') return; reinicia(); if (TACTIL || !navigator.userActivation || navigator.userActivation.isActive) juega(); else espera(); }); reinicia(); juega(); }
-  else if (que === 'sigue') { if (estado === 'pausa') juega(); }
+  else if (que === 'sigue') { if (estado === 'pausa') est.partio ? sigue() : juega(); }
   else if (que === 'pausa') { if (estado !== 'juega') return; cambia('pausa'); corre.pausa(true); M.control.deja?.(); menus.muestra('pausa', { ajustes, calidad }); }
   else if (que === 'reinicia') { if (estado === 'carga') return; reinicia(); juega(); }
   else if (que === 'portada') { reinicia(); portada(); }
@@ -143,8 +147,8 @@ function cuadro(t) {
   requestAnimationFrame(cuadro);
   const ms = t - ult; ult = t; if (!M || !est || estado === 'carga' || window.__filo.para) return;
   const dt = Math.min(.1, ms / 1000 || .016);
-  if (estado === 'juega') pasos(dt);
-  if (M) { cuadroDe(dt, estado === 'juega' ? acc / DT : 1); vigila(ms); }
+  if (estado === 'juega') vuelta > 0 ? espera1(ms / 1000) : pasos(dt);
+  if (M) { cuadroDe(dt, estado === 'juega' && !vuelta ? acc / DT : 1); vigila(ms); }
 }
 
 const menus = menu.crea({ caja, ajustes, tactil: TACTIL, url, accion, niveles: NIVELES, suena: n => oido.toca?.(n) });

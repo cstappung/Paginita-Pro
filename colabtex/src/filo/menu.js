@@ -32,7 +32,9 @@ const CONTROLES = [
   ["Correrte de lado", "", "", "Arrastra en el borde izquierdo"],
   ["Frenar", "", "", "En el borde izquierdo, hacia abajo"],
   ["Poder", "Q", "Y", "El botón Estocada, al cargarse"],
-  ["De nuevo", "R", "", ""],
+  ["Empezar de nuevo", "R", "", ""],
+  ["Silenciar", "M", "", "El parlante de arriba"],
+  ["Volumen", "+ −", "", ""],
   ["Pausa", "P", "Start", "❚❚"]
 ];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -51,7 +53,7 @@ export function crea(ctx) {
   const pide = (que, v) => { if (ctx.accion) ctx.accion(que, v); };
   const suena = n => { if (ctx.suena) ctx.suena(n); };
   const tactil = !!ctx.tactil;
-  let pantalla = "", encima = "", elegido = primero(), dato = null, consejo = 0, llegada = "";
+  let pantalla = "", encima = "", elegido = primero(), dato = null, consejo = 0, llegada = "", remate = 0;
 
   const raiz = document.createElement("div");
   raiz.className = "fi-menu" + (tactil ? " fi-dedo" : ""); raiz.hidden = true;
@@ -82,7 +84,8 @@ export function crea(ctx) {
     </section>
     <section class="fi-pan fi-pausa" data-pan="pausa" hidden>
       <h2>Pausa</h2>
-      <div class="fi-col"><button type="button" class="fi-b fi-ir" data-a="sigue">Seguir</button><button type="button" class="fi-b" data-a="reinicia">De nuevo</button><button type="button" class="fi-b" data-a="ajustes">Ajustes</button><button type="button" class="fi-b" data-a="controles">Controles</button><button type="button" class="fi-b" data-a="portada">Elegir nivel</button></div>
+      <div class="fi-col"><button type="button" class="fi-b fi-ir" data-a="sigue">Seguir</button><button type="button" class="fi-b" data-a="reinicia">Empezar de nuevo</button><button type="button" class="fi-b" data-a="ajustes">Ajustes</button><button type="button" class="fi-b" data-a="controles">Controles</button><button type="button" class="fi-b" data-a="calma"></button><button type="button" class="fi-b" data-a="portada">Elegir nivel</button></div>
+      <p class="fi-nota">Cambiar de modo empieza el nivel de nuevo.</p>
       <div class="fi-vol" data-volumen></div>
     </section>
     <section class="fi-pan fi-fin" data-pan="fin" hidden>
@@ -102,7 +105,7 @@ export function crea(ctx) {
     <section class="fi-pan fi-caja" data-pan="controles" role="dialog" aria-label="Controles" hidden>
       <div class="fi-tapa"><h2>Controles</h2><button type="button" class="fi-t" data-a="cierra">Listo</button></div>
       <table class="fi-ctl"><thead><tr><th scope="col"></th><th scope="col">Computador</th><th scope="col">Mando</th><th scope="col">Celular</th></tr></thead>
-      <tbody>${CONTROLES.filter(f => tactil ? f[3] : f[1]).map(f => `<tr><th scope="row">${f[0]}</th><td>${f[1].includes(" ") && f[1].length < 9 && !/^Clic/.test(f[1]) ? f[1].split(" ").map(k => `<kbd>${k}</kbd>`).join("") : /^(C|Q|R|P|Espacio)$/.test(f[1]) ? `<kbd>${f[1]}</kbd>` : f[1]}</td><td>${f[2]}</td><td>${f[3]}</td></tr>`).join("")}</tbody></table>
+      <tbody>${CONTROLES.filter(f => tactil ? f[3] : f[1]).map(f => `<tr><th scope="row">${f[0]}</th><td>${f[1].includes(" ") && f[1].length < 9 && !/^Clic/.test(f[1]) ? f[1].split(" ").map(k => `<kbd>${k}</kbd>`).join("") : /^(C|Q|R|P|M|Espacio)$/.test(f[1]) ? `<kbd>${f[1]}</kbd>` : f[1]}</td><td>${f[2]}</td><td>${f[3]}</td></tr>`).join("")}</tbody></table>
       <p class="fi-nota">${tactil ? "En el aire, mantén el dedo para frenar el tiempo y suéltalo para salir disparado." : "En el aire, mantén el impulso para frenar el tiempo y suéltalo para salir disparado."}</p>
     </section>`;
   host.appendChild(raiz);
@@ -205,11 +208,16 @@ export function crea(ctx) {
     pantalla = cual; encima = ""; dato = d || null;
     if (cual === "portada") { if (llegada) { elegido = llegada; llegada = ""; } if (!marcas.abierto(elegido)) elegido = primero(); pintaNiveles(); pintaFicha(); pintaTranquilo(); tabla(); if (window.VolumenJuego) window.VolumenJuego.control($(".fi-portada [data-volumen]")); }
     if (cual === "carga") { const n = info(dato && dato.trazado ? dato.trazado.id : elegido); $(".fi-carga .fi-donde").textContent = n.sector; $(".fi-carga h2").textContent = n.nombre; $(".fi-consejo").textContent = CONSEJOS[consejo++ % CONSEJOS.length]; carga(0, ""); }
+    if (cual === "pausa") $("[data-a=calma]").textContent = aj().tranquilo ? "Salir del modo tranquilo" : "Modo tranquilo";
     if (cual === "pausa" && window.VolumenJuego) window.VolumenJuego.control($(".fi-pausa .fi-vol"));
     if (cual === "lista") { const n = info(dato && dato.trazado ? dato.trazado.id : elegido); $(".fi-lista .fi-donde").textContent = n.sector; $(".fi-lista h2").textContent = n.nombre; }
     if (cual === "falla") $(".fi-falla .fi-nota").textContent = (dato && dato.error) || "";
     if (cual === "fin") { llegada = dato.trazado ? dato.trazado.id : ""; pintaFin(dato); if (dato.resultado && dato.resultado.medalla) suena("medalla"); }
-    ve(); pan(cual).scrollTop = 0; foco();
+    /* La llegada tiene su remate: primero el tiempo, y los botones un instante
+       después, para que el último corte no apriete «Siguiente nivel». */
+    clearTimeout(remate); raiz.classList.toggle("fi-llega", cual === "fin");
+    ve(); pan(cual).scrollTop = 0;
+    if (cual === "fin") remate = setTimeout(() => { raiz.classList.remove("fi-llega"); if (pantalla === "fin" && !encima) foco(); }, 900); else foco();
   }
   function carga(f, texto) {
     const v = Math.max(0, Math.min(1, +f || 0));
@@ -226,7 +234,7 @@ export function crea(ctx) {
   }
 
   raiz.addEventListener("click", e => {
-    const b = e.target.closest("button"); if (!b) return;
+    const b = e.target.closest("button"); if (!b || raiz.classList.contains("fi-llega")) return;
     suena("elige");
     if (b.dataset.cal) { for (const x of b.parentNode.children) x.setAttribute("aria-pressed", String(x === b)); pide("ajuste", { calidad: b.dataset.cal }); return; }
     const a = b.dataset.a;
@@ -234,6 +242,7 @@ export function crea(ctx) {
     if (a === "juega") pide("juega", elegido);
     else if (a === "siguiente") { elegido = b.dataset.nivel; pide("juega", elegido); }
     else if (a === "tranquilo") { pide("ajuste", { tranquilo: !aj().tranquilo }); pintaTranquilo(); }
+    else if (a === "calma") { pide("ajuste", { tranquilo: !aj().tranquilo }); pintaTranquilo(); pide("reinicia"); }
     else if (a === "ajustes" || a === "controles") abre(a);
     else if (a === "cierra") cierra();
     else if (a === "pleno") pleno();
