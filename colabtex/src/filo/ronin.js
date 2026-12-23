@@ -38,7 +38,7 @@ export function posa(c, m, dt, reloj) {
   const S = c.ron, P = c.P, n = P.n, h = P.h, a = S.a, L = LADOS[m.lado > 0 ? 0 : 1];
   if (S.est !== m.estado) { if (m.estado === 'ataca') copia(S.desde, a); S.est = m.estado; S.fin = m.estado === 'recupera' || (m.estado === 'abierto' || m.estado === 'avisa') ? 0 : 9; }
   S.fin += dt; S.tapa *= Math.exp(-dt * 7);
-  const corre = sm((c.v - 3) / 3);
+  const roto = m.abierto > 0, corre = roto ? 0 : sm((c.v - 3) / 3);
   // ---- la pose que toca ----
   if (m.estado === 'ataca') {                  // un solo golpe de látigo: del alto al centro justo cuando pega
     const s = lim(m.t / TAJO, 0, 1), e = s * s * (1.6 - .6 * s); if (e < .72) mezcla(a, S.desde, L[1], e / .72); else mezcla(a, L[1], L[2], (e - .72) / .28 * .45);
@@ -47,7 +47,7 @@ export function posa(c, m, dt, reloj) {
     if (m.estado === 'acecha') { meta = mezcla(T1, GUARDIA, TROTE, corre); k = 9; }
     else if (m.estado === 'avisa') { meta = L[0]; k = m.otra ? 20 : 13; }
     else if (m.estado === 'recupera') { meta = m.t < .42 ? L[2] : GUARDIA; k = m.t < .42 ? 26 : 7; }
-    else if (m.estado === 'abierto') { meta = VENCIDO; k = 15; }
+    else if (roto) { meta = VENCIDO; k = 15; }
     if (S.tapa > .25 && m.estado !== 'abierto') { meta = TAPA; k = 32; }
     mezcla(a, a, meta, 1 - Math.exp(-dt * k));
   }
@@ -107,9 +107,10 @@ export function rastro(c, m, D, w) {
 export const enHoja = (c, t, o) => o.set(0, .06 * t * t, -.135 - 1.02 * t).applyMatrix4(c.P.w[c.P.n.cosa]).applyMatrix4(c.malla.matrixWorld);
 
 /* La señal de cortar (0 a 1): empieza 0,22 s antes del ataque, y no cuando la
-   espada ya baja, porque una persona tarda 0,25 a 0,35 s en reaccionar. */
+   espada ya baja, porque una persona tarda 0,25 a 0,35 s en reaccionar. El
+   culatazo no tiene embestida después: la suya empieza 0,38 s antes. */
 export function senal(m, tranquilo) {
   if (m.estado === 'ataca') return 1;
-  if (m.estado !== 'avisa' || m.ap < .02) return 0;
-  const falta = m.t * (1 / m.ap - 1); return Math.max(0, Math.min(1, ((tranquilo ? .33 : .22) - falta) / .10));
+  if ((m.estado !== 'avisa' && m.estado !== 'golpe') || m.ap < .02) return 0;       // `golpe`: el culatazo del Vigía
+  const falta = m.t * (1 / m.ap - 1); return Math.max(0, Math.min(1, ((m.estado === 'golpe' ? (tranquilo ? .55 : .38) : tranquilo ? .33 : .22) - falta) / .10));
 }

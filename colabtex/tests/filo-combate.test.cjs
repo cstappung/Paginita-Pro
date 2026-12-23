@@ -3,7 +3,7 @@
 const test = require('node:test'), assert = require('node:assert'), path = require('path');
 const J = path.join(__dirname, '../../juegos/club/filo');
 const M = require(path.join(J, 'motor.js')), R = require(path.join(J, 'robot.js')), NIVELES = require(path.join(J, 'niveles/indice.js'));
-const { C } = require(path.join(J, 'motor-combate.js'));
+const { C } = require(path.join(J, 'motor-combate.js')), { seno, coseno } = require(path.join(J, 'motor-movimiento.js'));
 
 /* Una losa larga. Quien juega parte en z = 0 mirando a −z. */
 const pista = (malos, mas = {}) => ({ id: 'pista', nombre: 'Pista', cajas: [[-6, -1, -80, 6, 0, 20]], malos: malos.map(m => ({ y: 0, giro: 2048, ...m })), inicio: { x: 0, y: 0, z: 0, giro: 0 },
@@ -149,11 +149,18 @@ test('el Ronin tapa de frente; por detrás, desde arriba o tras esquivarlo cae',
   e = duelo({ z: -7 }); ev = corre(e, 500, q => { const m = q.malos[0], X = m.x - q.x, Z = m.z - q.z; return { ax: m.estado === 'ataca' ? 1 : 0, impulso: m.estado === 'ataca', az: m.estado === 'recupera' ? -1 : 0, giro: Math.round(Math.atan2(-X, -Z) * 2048 / Math.PI) & 4095, tajo: m.estado === 'recupera' && Math.hypot(X, Z) < 3 }; }); assert.strictEqual(hay(ev, 'corta').length, 1, 'esquivado'); assert.strictEqual(e.muertes, 0);
   e = M.crea(pista([{ tipo: 'ronin', x: 0, z: -4 }])); e.y = e.ya = 2; e.suelo = false; e.partio = true; e.vz = -9; assert.strictEqual(hay(corre(e, 20, { az: -1, tajo: true }), 'corta').length, 1, 'desde arriba');
 });
+const senal = (...a) => { if (!senal.f) { const mod = { exports: {} }; new Function('module', 'exports', require('esbuild').buildSync({ entryPoints: [path.join(__dirname, '../src/filo/ronin.js')], bundle: true, write: false, format: 'cjs' }).outputFiles[0].text)(mod, mod.exports); senal.f = mod.exports.senal; } return senal.f(...a); };
 test('la señal dorada del Ronin da tiempo a una persona: reaccionar en 0,20 a 0,32 s choca espadas', () => {
-  const mod = { exports: {} }; new Function('module', 'exports', require('esbuild').buildSync({ entryPoints: [require('node:path').join(__dirname, '../src/filo/ronin.js')], bundle: true, write: false, format: 'cjs' }).outputFiles[0].text)(mod, mod.exports);
   for (const tranquilo of [false, true]) for (const tarda of [0.2, 0.26, 0.32]) {
-    let ve = -1; const e = duelo({}, { tranquilo }), ev = corre(e, 700, q => { if (ve < 0 && mod.exports.senal(q.malos[0], tranquilo) > 0) ve = q.reloj; return { tajo: ve >= 0 && q.reloj >= ve + tarda * 120 && q.reloj < ve + tarda * 120 + 6 }; });
+    let ve = -1; const e = duelo({}, { tranquilo }), ev = corre(e, 700, q => { if (ve < 0 && senal(q.malos[0], tranquilo) > 0) ve = q.reloj; return { tajo: ve >= 0 && q.reloj >= ve + tarda * 120 && q.reloj < ve + tarda * 120 + 6 }; });
     assert.ok(ve > 0); assert.strictEqual(hay(ev, 'cruza').length, 1, tranquilo + ' ' + tarda); assert.strictEqual(hay(ev, 'para').length, 0);
+  }
+});
+test('la señal dorada del culatazo también: esperar el dorado y reaccionar en 0,20 a 0,35 s lo choca', () => {
+  for (const tranquilo of [false, true]) for (const tarda of [0.2, 0.28, 0.35]) {
+    let ve = -1; const e = M.crea(pista([{ tipo: 'vigia', x: 0, z: -2.6 }]), { tranquilo }); corre(e, 1, { ax: 1 });
+    const ev = corre(e, 400, q => { if (ve < 0 && senal(q.malos[0], tranquilo) > 0) ve = q.reloj; return { tajo: ve >= 0 && q.reloj >= ve + tarda * 120 && q.reloj < ve + tarda * 120 + 6 }; });
+    assert.ok(ve > 0); assert.strictEqual(ev.map(q => q[0]).find(q => q === 'cruza' || q === 'para' || q === 'muere'), 'cruza', tranquilo + ' ' + tarda);
   }
 });
 test('el Ronin no empieza a avisar mientras quien juega viene por el aire', () => {
@@ -173,6 +180,78 @@ test('machacar el clic no gana un duelo, y deslizarse pasa por debajo de su tajo
 test('mientras dura un duelo nadie más empieza a atacar', () => {
   const e = M.crea(pista([{ tipo: 'ronin', x: 0, z: -10 }, { tipo: 'vigia', x: 3, z: -16 }, { tipo: 'vigia', x: -3, z: -16 }]), { inmune: true }); corre(e, 1, { ax: 1 });
   for (let i = 0; i < 3000; i++) { M.paso(e, NADA); const r = e.malos[0]; if (e.ev.some(v => v[0] === 'avisa' && v[1] > 0)) assert.ok(!['avisa', 'ataca'].includes(r.estado)); }
+});
+// ---------- guardia, vuelo y cadena ----------
+const abre = (e, i = 0, t = 1.5) => { e.malos[i].abierto = t; e.malos[i].estado = 'abierto'; };
+/* Un toque del clic cuando se cumple la condición; antes y después, lo que diga `mas`. */
+const toque = (cond, mas = NADA) => { let k = -1; return (e, i) => { if (k < 0 && cond(e, i)) k = i; return { ...mas, tajo: k >= 0 && i < k + 4 }; }; };
+test('de frente y a pie el Vigía tapa el corte y contesta; chocar su golpe lo abre y el clic siguiente lo remata', () => {
+  const e = M.crea(pista([{ tipo: 'vigia', x: 0, z: -3 }])); corre(e, 1, { ax: 1 }); corre(e, 60, NADA); assert.ok(e.malos[0].guarda);
+  const ev = corre(e, 3, YA).concat(corre(e, 75, q => ({ tajo: q.malos[0].estado === 'golpe' && q.malos[0].ap > 0.84 }))).concat(corre(e, 60, toque(() => true)));
+  assert.deepStrictEqual(ev.map(q => q[0]).filter(q => ['para', 'cruza', 'corta', 'muere'].includes(q)), ['para', 'cruza', 'corta']);
+});
+test('machacar el clic de frente a un Vigía en guardia no lo vence', () => {
+  let gana = 0;
+  for (let fase = 0; fase < 20; fase++) {
+    const e = M.crea(pista([{ tipo: 'vigia', x: 0, z: -3 }])); corre(e, 1, { ax: 1 }); corre(e, 60, NADA);
+    const ev = corre(e, 400, (q, i) => ({ tajo: (i + fase) % 20 < 6 })).map(q => q[0]), c = ev.indexOf('corta'), m = ev.indexOf('muere'); if (c >= 0 && (m < 0 || c < m)) gana++;
+  }
+  assert.ok(gana <= 5, 'gana ' + gana + ' de 20');
+});
+test('el cuerpo rompe la guardia: deslizarse, el impulso y caerle encima lo mandan volando y abierto', () => {
+  for (const [como, en] of [['barrida', e => ({ az: -1, desliza: e.z < -7.5 })], ['embate', e => ({ az: -1, impulso: e.z < -8 })]]) {
+    const e = M.crea(pista([{ tipo: 'vigia', x: 0, z: -12, alcance: 0 }])), ev = corre(e, 200, q => q.malos[0].lanzado || q.malos[0].abierto > 0 ? NADA : en(q)), r = hay(ev, 'rompe');
+    assert.strictEqual(r.length, 1, como); assert.strictEqual(r[0][2], como); assert.ok(e.malos[0].z < -13, como + ': sale hacia adelante'); assert.strictEqual(e.muertes, 0);
+  }
+  const e = M.crea(pista([{ tipo: 'vigia', x: 0, z: -0.3 }])); e.y = 4; e.suelo = false; const ev = corre(e, 120, (q, i) => (i ? NADA : { ax: 1 }));
+  assert.strictEqual(hay(ev, 'rompe')[0][2], 'pisoton');
+});
+test('el que sale volando bota al que tiene detrás, y el Escudo de frente solo cede por debajo', () => {
+  const e = M.crea(pista([{ tipo: 'vigia', x: 0, z: -12, alcance: 0 }, { tipo: 'vigia', x: 0, z: -15, alcance: 0 }]));
+  assert.deepStrictEqual(hay(corre(e, 200, q => ({ az: -1, desliza: q.z < -7.5 })), 'rompe').slice(0, 2).map(q => q[2]), ['barrida', 'bolos']);
+  const f = M.crea(pista([{ tipo: 'escudo', x: 0, z: -12 }]), { inmune: true });
+  assert.strictEqual(hay(corre(f, 200, q => ({ az: -1, impulso: q.z < -8 })), 'rompe').length, 0);
+});
+test('el clic vuela hasta el que quedó abierto, a menos de 10 m y a la vista, y lo corta al llegar', () => {
+  for (const [z, cajas, va] of [[-8, [], true], [-9.6, [], true], [-11, [], false], [-8, [[-2, 0, -5, 2, 3, -4.6]], false]]) {
+    const e = M.crea(pista([{ tipo: 'vigia', x: 0.5, z, alcance: 0 }], { cajas: [[-6, -1, -80, 6, 0, 20], ...cajas] })); abre(e);
+    const ev = corre(e, 60, toque(() => true)).map(q => q[0]);
+    assert.strictEqual(ev.includes('vuela') && ev.includes('corta'), va, z + ' ' + cajas.length); assert.strictEqual(e.muertes, 0);
+  }
+});
+test('cada caída abre a los que están cerca y a la vista, y así se encadena al grupo; al Ronin no', () => {
+  const e = M.crea(pista([{ tipo: 'vigia', x: 0, z: -2.5, novato: true }, { tipo: 'vigia', x: 1, z: -9, alcance: 0 }, { tipo: 'escudo', x: -1, z: -15 }, { tipo: 'ronin', x: 3, z: -8 }]), { inmune: true });
+  const ev = corre(e, 2, YA); assert.deepStrictEqual(hay(ev, 'descoloca').map(q => q[1]), [1]); assert.strictEqual(e.malos[3].abierto, 0);
+  const m = corre(e, 150, (q, i) => ({ tajo: i % 30 > 25 })); assert.deepStrictEqual(hay(m, 'corta').map(q => q[1]).slice(0, 2), [1, 2]);
+});
+test('el vuelo no saca a nadie del techo ni cruza paredes, esté donde esté el rival', () => {
+  let vuelos = 0;
+  for (const borde of [0.4, 0.8, 1.5, 2.5, 4]) for (const d of [3.5, 6, 8, 9.5]) for (const x of [0, 1.5, 4]) for (const barre of [false, true]) for (const espera of [0, 12, 40]) {
+    const z = -d, e = M.crea(pista([{ tipo: 'vigia', x: barre ? 0 : x, z, alcance: 0 }], { cajas: [[-6, -1, z - borde, 6, 0, 20]] })); let k = barre ? -1 : espera, volo = false; if (!barre) abre(e);
+    const ev = corre(e, 360, (q, i) => { if (k < 0 && q.malos[0].lanzado) k = i + espera; if (k < 0) return { az: -1, desliza: q.z < z + 3.5 }; return { tajo: i >= k && i < k + 4 }; });
+    volo = hay(ev, 'vuela').length > 0; if (volo) { vuelos++; assert.strictEqual(hay(ev, 'muere').length, 0, [borde, d, x, barre, espera].join()); }
+  }
+  assert.ok(vuelos > 80, 'vuelos: ' + vuelos);
+  /* Un muro a media altura, a un lado o justo detrás del rival: nunca se termina al otro lado ni metido en él. */
+  for (const muro of [[-6, 0, -9.4, 6, 4, -9], [-6, 0, -5, 0.2, 4, -4.6], [0.9, 0, -9, 1.3, 4, -2], [-6, 2.1, -6, 6, 4, -5]]) for (const x of [-1, 0, 0.5, 2]) {
+    const e = M.crea(pista([{ tipo: 'vigia', x, z: -8, alcance: 0 }], { cajas: [[-6, -1, -80, 6, 0, 20], muro] })); abre(e); const f = toque(() => true);
+    for (let i = 0; i < 120; i++) { M.paso(e, f(e, i)); assert.ok(!(e.x > muro[0] && e.x < muro[3] && e.z > muro[2] && e.z < muro[5] && e.y + e.h > muro[1] + 0.05), 'dentro del muro'); }
+    if (muro[2] === -9.4) assert.ok(e.z > -9, 'cruzó el muro');
+  }
+});
+for (const T of NIVELES.filter(n => n.ruta)) test(T.id + ': volar a cualquier rival y soltar todo nunca termina en una caída', () => {
+  let vuelos = 0;
+  T.malos.forEach((q, k) => {
+    for (const d of [3.6, 5, 7, 9]) for (const a of [0, 256, 3840]) for (const alto of [0, 1.6, 3]) {
+      const x = q.x - seno(a) * -d, z = q.z + coseno(a) * d, y = q.y + alto;
+      if (!T.cajas.some(c => x > c[0] + 0.3 && x < c[3] - 0.3 && z > c[2] + 0.3 && z < c[5] - 0.3 && c[4] <= y + 0.05 && c[4] > q.y - 1.2 && (alto || c[4] > y - 0.05))) continue;
+      if (T.cajas.some(c => x > c[0] - 0.36 && x < c[3] + 0.36 && z > c[2] - 0.36 && z < c[5] + 0.36 && y + 1.75 > c[1] && y + 0.05 < c[4])) continue;
+      const e = M.crea({ ...T, moviles: undefined, malos: [{ ...q }] }, {}), g = a; e.x = x; e.y = y; e.z = z; e.giro = g; e.vx = -seno(g) * 10; e.vz = -coseno(g) * 10; e.suelo = !alto; e.partio = true; abre(e, 0, 1.4);
+      const ev = corre(e, 200, (r, i) => ({ giro: g, tajo: i < 3 })); if (!hay(ev, 'vuela').length) continue;
+      vuelos++; assert.ok(!hay(ev, 'muere').some(v => v[1] === 'caida'), [q.tipo, q.z, d, a, alto].join(' '));
+    }
+  });
+  assert.ok(vuelos > 60, 'vuelos: ' + vuelos);
 });
 for (const T of NIVELES.filter(n => n.ruta)) test(T.id + ': el robot llega a la meta peleando y sin morir', () => {
   const e = M.crea(T), r = R.crea(T); let caen = 0;

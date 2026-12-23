@@ -39,17 +39,23 @@
       }
       let tx = p[0], tz = p[2];
       en.tajo = false; if (m.espera > 0) m.espera--;
-      let duelo = false;
+      /* Pelea como se espera de una persona: vuela a quien quedó abierto, se
+         desliza contra una guardia de frente y espera el dorado del Ronin. */
+      let duelo = false, barre = false;
       for (const q of est.malos || []) {
         if (!q.vivo) continue;
-        const D = Math.hypot(q.x - est.x, q.z - est.z);
-        /* Al ronin se le espera: corta cuando él suelta su ataque, y remata
-           apenas queda abierto. */
-        if (q.tipo === 'ronin' && Math.abs(q.y - est.y) < 1.2 && D < 9 && ['acecha', 'avisa', 'ataca'].includes(q.estado)) {
-          const alFrente = (est.x - q.x) * q.fx + (est.z - q.z) * q.fz > 0;
-          if (alFrente) { if (D < 5) { duelo = true; tx = q.x; tz = q.z; } if (q.estado === 'ataca' && !m.espera) { en.tajo = true; m.espera = 14; } continue; }
+        const X = q.x - est.x, Z = q.z - est.z, D = Math.hypot(X, Z), Y = Math.abs(q.y - est.y);
+        const mira = (-X * Math.sin(m.giro / RAD) - Z * Math.cos(m.giro / RAD)) / (D || 1);
+        if (q.abierto > 0) { if (D < 8.5 && Y < 4 && mira > 0.8 && !m.espera && !(est.dash > 0)) { en.tajo = true; m.espera = 14; } continue; }
+        const alFrente = -X * q.fx - Z * q.fz > 0;
+        if (q.tipo === 'ronin' && Y < 1.2 && D < 9 && alFrente && ['acecha', 'avisa', 'ataca'].includes(q.estado)) {
+          if (D < 5) { duelo = true; tx = q.x; tz = q.z; } if (q.estado === 'ataca' && !m.espera) { en.tajo = true; m.espera = 14; } continue;
         }
-        if (!duelo && D < 3.1 && Math.abs(q.y - est.y) < 2.4 && !m.espera) { en.tajo = true; m.espera = 34; tx = q.x; tz = q.z; }
+        if (q.guarda && Y < 0.7 && D < 5 && mira > 0.5 && alFrente && est.suelo) {
+          tx = q.x; tz = q.z; duelo = true; barre = true;
+          if (!est.desl) { if (q.estado === 'golpe' && q.ap > 0.86 && !m.espera) { en.tajo = true; m.espera = 14; } continue; }
+        }
+        if (D < 3.1 && Y < 2.4 && !m.espera) { en.tajo = true; m.espera = 34; tx = q.x; tz = q.z; }
       }
       for (const b of est.balas || []) if (!duelo && !b.mia && Math.hypot(b.x - est.x, b.z - est.z) < 3 && !m.espera) { en.tajo = true; m.espera = 34; }
       // Pórticos del tren: bajo una viga se desliza, un cable se salta y un
@@ -67,7 +73,7 @@
       en.giro = Math.round(m.giro) & (VUELTA - 1); en.alza = 0;
       en.salta = m.salta > 0; if (m.salta > 0) m.salta--;
       en.impulso = m.impulso > 0; if (m.impulso > 0) m.impulso--;
-      en.desliza = m.desliza || agacha; en.ax = 0; en.az = -1;
+      en.desliza = m.desliza || agacha || barre; en.ax = 0; en.az = -1;
       return en;
     };
     return m;

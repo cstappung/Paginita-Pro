@@ -68,29 +68,36 @@ Open `http://localhost:8123/juegos/club/filo/index.html?nivel=<id>&c=baja|media|
   `C`. Leaves `malos[] {tipo,x,y,z,giro,fx,fz,vivo,ve,ap (0–1, how close the
   attack is),estado,t}`, `balas[] {x,y,z,vx,vy,vz,mia}`, `tajoN`, `poder (0–1)`,
   `culpable` (index of who hit you), `tiro` (where that bullet came from).
-  - `vigia` shoots, rifle butt up close; `escudo` blocks the front (slide, side,
-    above; a returned bullet opens it 0.8 s); `mastin` chases on its own
-    platform, crouches, leaps. At most two attack at once, never within 0.25 s
-    of each other nor in the first 0.8 s after birth.
-  - `ronin` duels with a sword: `quieto → acecha → avisa (0.5 s) → ataca
-    (0.16 s lunge) → recupera`; hit by your slash in the lunge (or the last
-    0.12 s of the warning) both blades clash (`cruza`) and he is `abierto`
-    1.1 s. `duelo: 2` in the trazado = two clashes. In guard he blocks the
-    front (`para`) and does not let you through (`ronTope`); from the side,
-    behind, above, sliding or dashing he falls or misses. **The slash that
-    clashed never kills**, and only a «clean» click (`e.limpio`) clashes. While
-    he attacks nobody else starts. A duel costs ≤ 1 s: keep it so.
-    His ring turns gold 0.22 s before the lunge (`senal` in `S/ronin.js`): that
-    is the cue to click, early because people react in 0.25–0.35 s. He never
-    warns while you are airborne: leave him ≥ 9 m past a landing.
+  - **The fight: break the guard, finish, fly to the next**.
+    Head-on and on foot the slash bounces (`para`). The body opens a guard
+    (`rompe(i, como, x,y,z)`: `barrida` slide, `embate` dash, `pisoton` from
+    above, `bolos` another body) and launches him **forward**. A click
+    with an `abierto` rival 3–10 m ahead, in sight, flies to him (`vuela(i)`,
+    then its `corta`). Each `corta` opens who is near and in sight
+    (`descoloca(i)`, 1.6 s), never a ronin. A flight never chases a body over
+    the void and brakes by an edge: a test tries it all along a roof.
+  - `vigia` shoots; under 6.5 m he covers (`m.guarda`), advances and hits with
+    the rifle (`golpe`, 0.66 s; clash in its last 0.28, gold from 0.38). `novato: true` never
+    covers. `escudo`: front only from below, side or above, or a returned
+    bullet. `mastin` crouches and leaps. At most two attack at once, never
+    within 0.25 s of each other nor in the first 0.8 s after birth.
+  - `ronin` duels: `acecha → avisa (0.5 s) → ataca (0.16 s) → recupera`; your
+    slash in the lunge (or the last 0.12 s of the warning) clashes (`cruza`)
+    and he is `abierto` 1.1 s (`duelo: 2` = two clashes). In guard he does not
+    let you through (`ronTope`). **The slash that clashed never kills**, and
+    only a «clean» click (`e.limpio`) clashes. While he attacks nobody else
+    starts. A duel costs ≤ 1 s. Its ring turns gold 0.22 s before (`senal` in
+    `S/ronin.js`): people react in 0.25–0.35 s. He never warns while you are
+    airborne: leave him ≥ 9 m past a landing.
+  - Place rivals in groups 4–9 m apart, in sight of each other, with ≥ 6 m of
+    run before the first, or there is no room to slide.
   - **Mashing must not win**: the blade cuts for 0.10 s; a bullet returns only
     if the click was ≤ 0.12 s before, is just deflected up to 0.20 s, and a
     slash that hits nothing closes returning for 0.25 s. A test checks it.
   - Its other events: `despierta(i), gatillo(i)` (0.25 s before the shot),
     `golpea(i), desvia(x,y,z), abre(i,x,y,z), despena(i), arremete(i),
-    cruza(i,x,y,z,left), para(i,x,y,z)`. `avisa` types: `vigia, culatazo,
-    escudo, mastin, ronin`. `corta(i, n)`: n is `tajoN`, −1 a
-    returned bullet, −2 the Estocada.
+    cruza(i,x,y,z,left)`. `avisa`: `vigia, culatazo, escudo, mastin, ronin`.
+    `corta(i, n)`: `tajoN`, −1 a returned bullet, −2 the Estocada.
 ## Combat on screen (`S/{espada,enemigos,ronin,cortes,cuerpos,destellos}.js`)
 
 - Models: `J/combate/<brazos|vigia|escudo|mastin|ronin>.{bin,json,_*.webp}`, made by
@@ -98,33 +105,28 @@ Open `http://localhost:8123/juegos/club/filo/index.html?nivel=<id>&c=baja|media|
   `python brazos.py rapido`, ~3 min each). **UVs change on every run: ship the
   five files of a model together**, or its colours land in the wrong places.
 - `cuerpos.js`: one mesh and one draw per body, bones as 20 matrices (`uH`),
-  poses computed in code from `est` (no stored clips). `ENCIMA` squeezes the
+  poses computed from `est`. `ENCIMA` squeezes the
   depth of arms and sword so they never enter a wall.
-- A body is split by a plane in the shader (`uCorte`), so any cut works.
-  `PLANOS` in `cortes.js` and the middle pose of `TAJOS` in `espada.js` are the
-  same plane: change both or the trail misses the wound. There are five;
-  `cual()` in `cortes.js` picks one on `tajo` and leaves it in `ctx.tajoK`
-  (index 2, from above, is for an open rival), which `espada` and `camara`
-  read: `camara` only in `cuadro`, since its events run before those of cortes.
-- `espada.js` mixes poses (run, guard with both hands near a rival, air, slide
-  with the tip on the floor, wall, clash, draw) and adds springs for weight.
-  A new pose must keep the hands out of the middle third of the screen.
-- `ronin.js` poses the rival from `estado` + `ap`: the blow lands when the
-  engine says so, never on a clock of its own. The camera's slash roll and
+- A body is split by a plane in the shader (`uCorte`). `PLANOS` in `cortes.js` and the middle pose of `TAJOS` in `espada.js` are the
+  same plane: change both or the trail misses the wound. `cual()` in
+  `cortes.js` picks one on `tajo` and leaves it in `ctx.tajoK` (2, from above,
+  is for an open rival) for `espada` and `camara`: `camara` only in `cuadro`,
+  its events run before those of cortes. Pieces behind the camera are hidden.
+- `espada.js` mixes poses and adds springs for weight; `rompe` strikes with the
+  left palm (`IZQ.palma`). A new pose must keep the hands out of the middle third of the screen.
+- `ronin.js` poses the rival from `estado` + `ap`, never on its own clock. The camera's slash roll and
   clash shake move the image only, never `giro`, and are off in `tranquilo`.
-- `destellos.js` (sparks, bullets, lasers, rings, shadows: 3 draws) is refilled
-  every frame; `espada.cuadro` paints it last. During `calienta` the
-  modules skip `cuadro`, or a shader would compile mid-race.
+- `destellos.js` (sparks, bullets, rings, shadows: 3 draws) is refilled every
+  frame; `espada.cuadro` paints it last. In `calienta` modules skip `cuadro`.
 - **The blade reaches the wound 0.03 s after the click, and the sparks and the
   split wait for it** (`CRUCE` in `cortes.js`, `T0`/`TC` in `espada.js`): keep
   them within two frames. The sweep turns up to 25° towards `ctx.herida`.
-- `uLejos` gives far rivals a cold outline; without it they are lost against
-  the signs. A half falls only on floors below it (`h.bajo`), and one that
+- `uLejos` gives far rivals a cold outline, or the signs hide them. A half falls only on floors below it (`h.bajo`), and one that
   reaches the face dissolves for good (`uVer`).
 - `combate/m/`: half-size maps and only the light mesh, for quality «baja»
-  (`filo3d/chico.py`). More `uLejos` makes rivals read worse: the glow spreads.
-- Warnings read by shape: a ring that closes on the attacker, a laser that
-  thins and stops 1.7 m before the eyes, a muzzle glint 0.25 s before the shot.
+  (`filo3d/chico.py`).
+- Warnings read by shape: a ring that closes = he attacks (gold = click now), a
+  steady gold ring = open, a laser that thins, a muzzle glint before the shot.
 
 ## Level (`J/niveles/<id>.trazado.js`, CommonJS, line in `indice.js`)
 
@@ -151,7 +153,7 @@ one. A box may carry `sube: v` (fan that throws you up). **Ciudad dresses it wit
 - `calienta(true)`: put on screen, in view, **everything that may appear later**
   (bullets, cut halves, sparks, trails); one frame is painted while loading so
   shaders compile and textures upload then. `calienta(false)` hides it.
-  Nothing may be created during a race.
+  Nothing is created during a race.
 - `ctx = {THREE, escena, camara, render, lienzo, caja, motor, nivel, trazado,
   ajustes, calidad, tactil, url(path), accion, estado(), carga(0–1, text),
   mira() → {giro, alza}, mundo}`. `ctx.url('tex/x.webp')` is relative to `J` and
@@ -189,17 +191,15 @@ one. A box may carry `sube: v` (fan that throws you up). **Ciudad dresses it wit
   `tex/m/` and `niveles/m/` (half-size images, a mesh without the small bits). A level without its `.json` shows grey boxes.
 - A whole level (tex + niveles) must fit in 8 MB.
 - `ctx.mundo.luces` = `[{p, n, c, pot, w, d}]` (rectangular lights of the level);
-  `scene.environment` changes with the nearest sector. Use both for whatever
-  is lit live (robots, sword).
+  `scene.environment` changes with the nearest sector.
 - The water mirror is one plane at the height of the floor you run on; puddles
   on other heights use the sector's cube.
 - Motion blur is capped (`tope` in `salida.js`) and halved while turning fast:
   longer, neon tubes break into dots. Rain is drawn **after** it, or drops
   become bars.
 - `salida.js` keeps the four nearest enemies out of the blur and darkens what is
-  behind them; white reflections are halved. Both are for reading the fight.
-- Nothing hangs below 3.9 m over the route, nor clothes within 11 m of a jump:
-  they crossed the eyes when landing.
+  behind them; white reflections are halved.
+- Nothing hangs below 3.9 m over the route, nor clothes within 11 m of a jump.
 - Levels with `trazado.tren`: the track sector repeats every 80 m and moves
   with the world's own clock (slow motion included), never with `est.movilT`,
   so it does not jump on respawn. No amber, light blue or magenta near the
@@ -237,8 +237,7 @@ one. A box may carry `sube: v` (fan that throws you up). **Ciudad dresses it wit
 - A box with `sube: v` is a fan that launches upwards at v m/s.
 - Phone gestures are read in `control.js` (`GESTO`): a fast flick is decided
   by speed, not on release, so the jump has no lag; a short one on release. A
-  thumb slips ~14 px on a tap: keep `quieto` ≥ 20, and looking up fast (60 px
-  in 150 ms) must not jump. `tests/filo-control.test.cjs` holds the cases. `ajustes.botones` adds
+  thumb slips ~14 px on a tap: keep `quieto` ≥ 20. `tests/filo-control.test.cjs` holds the cases. `ajustes.botones` adds
   on-screen buttons. When no finger looks, the view straightens along the wall;
   it goes through the input, so the replay records it.
 - Train (`techos3`): the train stands still in the numbers; what moves is
@@ -250,7 +249,7 @@ one. A box may carry `sube: v` (fan that throws you up). **Ciudad dresses it wit
   Jumping back from x > `vecino` is safe until landed: no ducking in the air.
   The drawn beam must fill its collision box; colour lives only in the neon. Arms never close the right side: that is
   where you change trains. Scenery runs back at `trazado.tren.v` m/s.
-- If the browser refuses the mouse lock, every click still cuts and looks.
+- If the mouse lock is refused, every click still cuts and looks.
   Keys held through the pause count again on return.
 - Two falls in a row from the same checkpoint (`est.caidas`) make `muro` boxes
   pull you sideways in the air; a new checkpoint ends it. A `guia` hint for a
@@ -277,22 +276,21 @@ one. A box may carry `sube: v` (fan that throws you up). **Ciudad dresses it wit
 - The recording starts at the first key. The engine must stay still until then
   (`est.partio`), movers included; a test waits before starting on every level.
 - Two deaths in a row in the same stretch: `marcador.consejo` picks a tip from
-  the cause and the nearby walls (no `guia` needed); every fourth offers the
-  calm mode, which the pause menu can switch (it restarts the level).
-- Train gantries: each colour is passed in **one** way (beam slide, arm right,
-  cable jump; a test proves it). On a first run each one announces itself
-  (`llega`; it overrides any other tip and goes off once passed, because a stale
-  colour on screen kills), and dying to one names it (`porticoDe`). A new type needs its text.
+  the cause and the walls; every fourth offers the calm mode (pause menu).
+- Train gantries: each colour is passed in **one** way (a test proves it). On a
+  first run each announces itself (`llega`) over any other tip and goes off once
+  passed: a stale colour kills. A new type needs its text.
+- Fight tips fire on the event (`enseña`: `para`, `descoloca`…): running, a
+  floor `pista` lasts 0.5 s.
 - Mouse captured = no slider: while running, `M` mutes and `+`/`−` change the
   volume (`VolumenJuego`, the site's); the icon is also a button on phones.
 - Resuming waits 1 s (`vuelta` in `main.js`) with the engine **and**
   `carrera`'s clocks stopped: counting it would make the proof look slow.
-- `carga.webp` is a real frame (roof 10 of techos1, no HUD): retake it if the
-  city changes.
+- `carga.webp` is a real frame (roof 10 of techos1): retake it if the city changes.
 - `marcador.ayuda(haz, con)`: hint text for each `guia` `haz`, for keyboard,
   gamepad and finger. Shown until the level is finished once, and again after
   two falls in the same stretch. A new `haz` needs its line there (tested).
 - New death cause: its text in `CAUSA` (`marcador.js`).
-- HUD and menu never create elements during a race; colours always go with a
-  sign or a word (colour blindness). Always dark, whatever the site's theme.
+- HUD and menu never create elements in a race; colours always go with a sign
+  or a word. Always dark, whatever the site's theme.
 - Cheating limits: `docs/antitrampas/filo.md`.

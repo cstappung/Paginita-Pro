@@ -12,7 +12,7 @@ const techo = (x0, z0, x1, z1, y) => caja(x0, y - 1.1, z0, x1, y, z1, { papel: '
 const lado = (x0, z0, x1, z1, y0, y1) => caja(x0, y0, z0, x1, y1, z1, { papel: 'fachada' });
 const muro = (x0, z0, x1, z1, y0, y1, papel) => caja(x0, y0, z0, x1, y1, z1, { muro: true, papel: papel || 'pantalla' });
 const cosa = (x, y, z, a, h, l, papel) => caja(x - a / 2, y, z - l / 2, x + a / 2, y + h, z + l / 2, { papel });
-const malo = (tipo, x, y, z, giro) => malos.push({ tipo, x, y, z: z + corre, giro: giro === undefined ? 2048 : giro });
+const malo = (tipo, x, y, z, giro, alcance) => { const m = { tipo, x, y, z: z + corre, giro: giro === undefined ? 2048 : giro }; if (alcance) m.alcance = alcance; malos.push(m); };
 // Un punto vale al PISAR cualquier parte de su zona (la azotea entera): con un
 // círculo chico, quien aterriza largo o corrido se lo saltaba. «fondo» es la
 // altura mortal mientras ese sea el último punto.
@@ -30,7 +30,10 @@ lado(4.6, 6, 7.8, -18, -9, 5.2); lado(4.6, -18.4, 7.8, -33, -9, 3.1);
 cosa(0, 0, -20, 9, 0.7, 0.9, 'ducto');       // cañerías de lado a lado: se saltan
 cosa(3.6, 0, -9, 0.9, 0.9, 0.9, 'caja'); cosa(3.7, 0, -10.1, 0.7, 0.7, 0.7, 'caja');
 pista(0, 0, 6, 'corre'); pista(0, -14, 5, 'salta');
-malo('vigia', 0.6, 0, -29.5); malos[0].alcance = 10;   // el primero, a 3 s de partir: solo dispara a quien se le para cerca
+// La primera pelea enseña a encadenar: el primero no se cubre (novato), al
+// caer descoloca a los otros dos, y el último está cruzando el vacío.
+malo('vigia', 0.3, 0, -28); malo('vigia', -1.8, 0, -32.6); malo('vigia', 1.2, 0, -41); for (const q of malos) q.alcance = 9; malos[0].novato = true;
+pista(0, -21, 3.5, 'corta'); pista(0, -28, 3.5, 'remata');
 va(0, 0, -17.6, 'salta'); va(0.2, 0, -28); va(0, 0, -33.4, 'salta');
 
 techo(-4.5, -39, 4.5, -70, 0);
@@ -38,8 +41,9 @@ lado(-7.8, -41, -4.6, -69, -9, 6.8); lado(4.6, -39, 7.8, -58, -9, 8.4); lado(4.6
 caja(-4.5, 1.15, -51.5, 4.5, 2.6, -52.5, { papel: 'ducto' });
 cosa(-4.2, 0, -52, 0.6, 1.15, 0.6, 'columna'); cosa(4.2, 0, -52, 0.6, 1.15, 0.6, 'columna');
 punto(0, 0, -42, 0, -9, -4.5, -39, 4.5, -70);
-pista(0, -45, 4, 'desliza'); pista(0, -25, 4, 'corta');
-malo('vigia', 0.4, 0, -63);
+pista(0, -45, 4, 'desliza');
+malo('vigia', 0.2, 0, -60); malo('vigia', -2, 0, -65.5);    // se sale de la viga deslizándose: derecho a romperle la guardia
+pista(0, -51.5, 3, 'rompe');
 va(0, 0, -47, 'desliza'); va(0, 0, -55); va(0, 0, -62);
 
 // ---- 1b. El muro de ensayo: abajo hay piso, equivocarse no cuesta la vida ----
@@ -79,7 +83,7 @@ techo(37, -108, 64, -124, -1);
 lado(37, -104.7, 64, -107.9, -9, 6.6); lado(37, -124.1, 49.6, -127.3, -9, 6.2);
 cosa(43, -1, -110.2, 1, 0.9, 1, 'caja'); cosa(44.2, -1, -110, 0.8, 0.8, 0.8, 'caja'); cosa(46, -1, -122.6, 2.2, 1.3, 1.4, 'clima');
 punto(40, -1, -116.5, DER, -10, 37, -108, 64, -124);
-malo('vigia', 48, -1, -110, IZQ); malo('mastin', 57, -1, -116, IZQ);
+malo('vigia', 48, -1, -110, IZQ); malo('vigia', 53, -1, -120.5, IZQ); malo('mastin', 57, -1, -116, IZQ);
 va(40, -1, -117.6); va(45.2, -1, -118); va(50, -1, -116.5); va(56, -1, -118);
 
 // ---- 4. Trepar: los climas y la chimenea ----
@@ -98,7 +102,7 @@ lado(45.6, -154, 48.9, -170, -6, 9.4); lado(63.1, -156, 66.3, -178, -6, 7.2);
 cosa(51, 4, -159, 2.6, 3.4, 2.6, 'estanque'); cosa(60.8, 4, -163, 2.6, 3.4, 2.6, 'estanque');
 cosa(51.4, 4, -180, 2.6, 3.4, 2.6, 'estanque'); cosa(61.4, 4, -183, 1.6, 1.1, 1.2, 'clima');
 punto(56, 4, -157, 0, -5, 49, -154, 63, -188);
-malo('escudo', 56, 4, -174); malo('vigia', 59.4, 4, -183.5);
+malo('escudo', 56, 4, -174); malo('vigia', 53.4, 4, -179); malo('vigia', 59.4, 4, -183.5);
 pista(56, -163, 3, 'escudo');
 va(56, 4, -158); va(56, 4, -168.5, 'desliza'); va(56, 4, -177); va(58.8, 4, -182.6);
 
@@ -128,7 +132,7 @@ techo(-4, -250, 25.5, -265, 2);
 lado(4, -246.7, 25.5, -249.9, -9, 7.8); lado(12.1, -265.1, 25.5, -268.3, -9, 6.6);
 cosa(17, 2, -252, 1, 0.9, 1, 'caja'); cosa(12, 2, -263.6, 2.2, 1.3, 1.4, 'clima');
 punto(22, 2, -257.5, IZQ, -8, -4, -250, 25.5, -265);
-malo('vigia', 6.4, 2, -257, DER);
+malo('vigia', 11, 2, -255.5, DER); malo('vigia', 6.4, 2, -258, DER);
 va(22, 2, -257.5); va(10, 2, -257.5); va(5.4, 2, -259);
 
 // ---- 8. El ventilador y las terrazas ----
@@ -142,7 +146,7 @@ techo(-1, -281, 11, -306, 8);
 lado(-4.3, -281, -1.1, -300, -4, 12.4); lado(11.1, -283, 14.3, -306, -4, 11);
 cosa(0.6, 8, -290, 1, 0.9, 1, 'caja'); cosa(9.4, 8, -297, 1.6, 1.1, 1.2, 'clima');
 punto(5, 8, -284.5, 0, -2, -1, -281, 11, -306);
-malo('vigia', 3.6, 8, -304.5); malo('vigia', 6.6, 6.4, -323);     // el segundo, tapado por el ducto
+malo('vigia', 7, 8, -298.5, 2048, 9); malo('vigia', 3.6, 8, -304.5); malo('vigia', 6.6, 6.4, -323, 2048, 10);     // el segundo, tapado por el ducto
 va(4.6, 8, -285); va(4, 8, -302.5); va(5, 8, -305.4, 'salta');
 techo(-1, -312, 11, -344, 6.4);
 lado(-4.3, -314, -1.1, -344, -4, 11.4); lado(11.1, -312, 14.3, -330, -4, 9.6);

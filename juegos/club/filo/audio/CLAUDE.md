@@ -62,12 +62,15 @@ Sources and licences: `fuente/ORIGEN.md` (samples all CC0; keep it that way).
 - **Pistol levels (`arma: 'pistola'`)** download a second strip, `pistola.mp3`
   (`fuente/pistola.py`), and never draw, spin or scrape a blade. The shot is powder,
   chest and the towers' echo, never a laser; `corta` −3 is a bullet, −4 a blast (the
-  barrel already sounds). `mueve` stops at `encaja` or after its seconds. Song:
+  barrel already sounds). A shot and what it hits fall in the same tick: the hit waits
+  30–40 ms so it is heard apart, one body sounds per blast, and a shot cuts the reload
+  under way. Shots add little heat (`calor`), or furia never rests. `mueve` stops at `encaja` or after its seconds. Song:
   katana-polvora (90 bpm), whose sixteenth is the pistol's 0.17 s; its middle is left
   empty for the shots.
 - `furia` switches with hysteresis (`fuego`: on at .5 heat, off at .28) so the song
   breathes with combat: 10–18 changes a race, 2–3 dB louder in combat, at full about a
-  third of the time. Do not add heat on `avisa`: it left `furia` on 80 % of the race.
+  third of the time. The longer it burns the faster it cools
+  (`ardido`), and it waits ~1 s to return: chained kills kept it on 73 % of level 1. Do not add heat on `avisa`: it left `furia` on 80 % of the race.
 - A warning also cuts the tail of a returned bullet, which used to cover it.
 - `remata()`: after a cut, a taiko and shamisen hit on the song's next eighth note;
   cuts in a row climb four notes. Never delay the cut itself.

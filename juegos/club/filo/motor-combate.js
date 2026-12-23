@@ -3,7 +3,17 @@
    del movimiento en cada paso, con el dt ya frenado. No mata: deja
    `est.herida` y motor.js decide.
 
-   Vigía   dispara; se vence de cerca o devolviéndole la bala.
+   La pelea en una línea: rompe la guardia, remata y salta al siguiente.
+   - De frente y a pie, casi todos tapan el corte. La guardia se rompe con el
+     cuerpo (deslizarse, impulso, caerle encima: `rompe` lo manda volando hacia
+     adelante), chocando su golpe (`cruza`) o devolviendo la bala. Cortar
+     deslizándose, en el aire o por el lado la salta.
+   - Quien queda `abierto` se remata desde lejos: el clic vuela hasta él (`vuela`).
+   - Cada caída descoloca a los que están cerca y a la vista (`descoloca`):
+     quedan abiertos un momento, y así se encadena al grupo. El Ronin no se
+     asusta: a él hay que ganarle el duelo.
+
+   Vigía   dispara de lejos; de cerca se cubre con el fusil y da un culatazo.
    Escudo  tapa el frente; se vence deslizándose, por el lado o desde arriba.
    Mastín  persigue, se agazapa y salta; se vence cortándolo en el salto.
    Ronin   viene con espada y tapa de frente; se vence cortando justo cuando él
@@ -26,9 +36,13 @@
     devuelve: 2.8, devT: 0.12, desvT: 0.2, cierra: 0.25,
     // turnos: nadie ataca a la vez que otros dos, ni recién llegada
     turno: 0.25, aLaVez: 2, gracia: 0.8,
+    // guardia rota, vuelo al que quedó abierto y cadena
+    roto: 1.5, rotoRonin: 1, rompeR: 1.3, rompeV: 5, rompeSube: 5.2, lanzaG: 15, lanzaV: 12.5, pisa: 9.5, bolos: 1.1,
+    vuelo: 10, vueloV: 36, vueloMira: 0.72, vueloAlto: 5, vueloSale: 12.5, vueloBorde: 3.5, cadena: 10, cadenaT: 1.6,
     // vigía y balas
+    guaR: 6.5, guaV: 2.4, guaFrente: 0.25, guaAlto: 0.7, guaTope: 1.5,
     cerca: 5.5, lejos: 30, apunta: 0.95, gatillo: 0.25, adelanta: 0.6, recarga: 0.55, bala: 24, vuelve: 40, balaVida: 3, ladoV: 2.4,
-    culRango: 2.2, culAvisa: 0.35, culPega: 1.9, culDescansa: 0.9, choca: 0.62,
+    culRango: 3, culAvisa: 0.66, culBaja: 0.28, culPega: 2.1, culPaso: 0.14, culDescansa: 0.9, choca: 0.62,
     // escudo
     escFrente: 0.42, escGira: 2.2, escRango: 3.2, escAvisa: 0.45, escPega: 2.7, escDescansa: 0.8, escEmpuja: 9, escAturde: 0.16, escAbre: 0.8, escSigue: 7.5, escLado: 9, escAlto: 1.25,
     // mastín
@@ -48,7 +62,7 @@
 
   // ---------- partida ----------
   function inicia(e, T) {
-    e.malos = T.malos.map(m => ({ tipo: m.tipo, x0: m.x, y0: m.y, z0: m.z, g0: m.giro || 0, alcance: m.alcance || C.lejos, duelo: m.duelo || 1, vivo: true, sellado: false }));
+    e.malos = T.malos.map(m => ({ tipo: m.tipo, x0: m.x, y0: m.y, z0: m.z, g0: m.giro || 0, alcance: m.alcance || C.lejos, duelo: m.duelo || 1, novato: !!m.novato, vivo: true, sellado: false }));
     e.arma = T.arma || 'katana'; e.tajoN = 0; e.poder = 0; e.poderG = 0; if (e.arma === 'pistola') disparo.inicia(e);
     e.malos.forEach((m, i) => nace(m, i)); limpio(e);
   }
@@ -56,9 +70,9 @@
     m.vivo = true; m.x = m.x0; m.y = m.y0; m.z = m.z0; m.vx = m.vy = m.vz = 0;
     m.giro = m.g0; m.fx = -seno(m.g0); m.fz = -coseno(m.g0);
     m.ve = false; m.mira = false; m.ap = 0; m.estado = 'quieto'; m.golpe = -1;
-    m.t = 0; m.abierto = 0; m.lado = i % 2 ? 1 : -1; m.quedan = m.duelo;
+    m.t = 0; m.abierto = 0; m.lado = i % 2 ? 1 : -1; m.quedan = m.duelo; m.guarda = false; m.lanzado = false; m.roce = 0;
   }
-  function limpio(e) { e.balas = []; e.tajo = 0; e.tajoV = 0; e.tajoB = 0; e.antTajo = e.antPoder = e.reloj > 0; e.estoca = 0; e.choqueC = e.choqueT = 0; e.tajoP = 9; e.cierra = 0; e.limpio = true; e.turno = C.gracia; e.culpable = -1; if (e.arma === 'pistola') disparo.limpio(e); }
+  function limpio(e) { e.balas = []; e.tajo = 0; e.tajoV = 0; e.tajoB = 0; e.antTajo = e.antPoder = e.reloj > 0; e.estoca = 0; e.vuelo = -1; e.choqueC = e.choqueT = 0; e.tajoP = 9; e.cierra = 0; e.limpio = true; e.turno = C.gracia; e.culpable = -1; if (e.arma === 'pistola') disparo.limpio(e); }
   function guarda(e) { for (const m of e.malos) if (!m.vivo) m.sellado = true; e.poderG = e.poder; if (e.arma === 'pistola') disparo.guarda(e); }
   function revive(e) { limpio(e); e.poder = e.poderG; e.malos.forEach((m, i) => { if (!m.sellado) nace(m, i); }); }
 
@@ -106,8 +120,85 @@
     const m = e.malos[i]; m.vivo = false; m.ve = false; m.ap = 0; e.congela = n === BALA ? C.congelaBala : C.congela;
     if (n === e.tajoN) e.tajoDio = true;
     e.ev.push(['corta', i, n]); recarga(e);
+    m.lanzado = false; encadena(e, i);
     if (n !== ESTOCADA && e.poder < 1) { e.poder = min(1, e.poder + C.carga); if (e.poder >= 1) e.ev.push(['cargado']); }
   }
+  /* Cae uno y los que lo ven caer pierden la guardia un momento. */
+  function encadena(e, i) {
+    const v = e.malos[i], ojo = e.y + e.h * 0.85;
+    for (let k = 0; k < e.malos.length; k++) {
+      const m = e.malos[k]; if (!m.vivo || m.tipo === 'ronin' || m.estado === 'salta' || m.lanzado) continue;
+      if (min(largo(m.x - v.x, 0, m.z - v.z), largo(m.x - e.x, 0, m.z - e.z)) > C.cadena || abs(m.y - e.y) > C.vueloAlto || tapado(e, e.x, ojo, e.z, m.x, m.y + cuerpo(m)[0], m.z)) continue;
+      descoloca(e, m, k);
+    }
+  }
+  function descoloca(e, m, k) {
+    if (m.abierto <= 0) e.ev.push(['descoloca', k]);
+    m.abierto = max(m.abierto, C.cadenaT * (suave(e) ? 1.4 : 1)); m.estado = 'abierto'; m.ap = 0; m.t = 0; m.guarda = false;
+  }
+  /* El cuerpo rompe la guardia y manda al rival volando hacia adelante, para
+     que siga delante de la espada. `como`: barrida, embate, pisoton, bolos. */
+  function rompe(e, m, i, como, vx, vz) {
+    const k = m.tipo === 'ronin' ? 0.55 : m.tipo === 'escudo' ? 0.75 : 1, v = largo(vx, 0, vz) || 1, q = min(C.lanzaV, v) * k / v;
+    m.vx = vx * q; m.vz = vz * q; m.vy = C.rompeSube * k; m.lanzado = true; m.estado = 'lanzado'; m.ap = 0; m.t = 0; m.guarda = false; m.roce = 0.5;
+    m.abierto = (m.tipo === 'ronin' ? C.rotoRonin : C.roto) * (suave(e) ? 1.4 : 1);
+    e.congela = max(e.congela, 5); e.ev.push(['rompe', i, como, m.x, m.y + 1, m.z]);
+  }
+  function contacto(e, dt) {
+    const v = largo(e.vx, 0, e.vz);
+    for (let i = 0; i < e.malos.length; i++) {
+      const m = e.malos[i]; if (m.roce > 0) m.roce -= dt; if (!m.vivo || m.lanzado || m.roce > 0 || e.estoca > 0 || e.vuelo >= 0 || m.tipo === 'mastin') continue;
+      const X = m.x - e.x, Z = m.z - e.z, Y = e.y - m.y, d = largo(X, 0, Z); if (d > C.rompeR) continue;
+      if (!e.suelo && e.dash <= 0 && e.vy < -2 && d < 0.95 && Y > 0.8 && Y < 2.2) { rompe(e, m, i, 'pisoton', e.vx, e.vz); e.vy = C.pisa; recarga(e); continue; }
+      if (m.tipo === 'escudo' && !e.desl && deFrente(m, -X, -Z, d)) continue;   // solo por debajo
+      if ((e.desl || e.dash > 0) && abs(Y) < 1.5 && v > C.rompeV && (X * e.vx + Z * e.vz) / v > -0.2) rompe(e, m, i, e.dash > 0 ? 'embate' : 'barrida', e.vx, e.vz);
+    }
+  }
+  /* Vuela por el aire: choca con muros, bota a otros y puede caer al vacío. */
+  function lanzado(e, m, i, dt) {
+    m.abierto = max(0.25, m.abierto - dt); m.vy -= C.lanzaG * dt;
+    const x = m.x + m.vx * dt, z = m.z + m.vz * dt;
+    if (choca(e, x, m.y, z, 0.35)) m.vx = m.vz = 0; else { m.x = x; m.z = z; }
+    const y = m.y + m.vy * dt, p = m.vy < 0 ? pisoEn(e, m.x, m.z, m.y, m.y - y + 0.001, 0) : null;
+    if (p !== null && y <= p) { m.y = p; m.vy = 0; m.lanzado = false; m.estado = 'abierto'; m.abierto = max(m.abierto, 0.7); } else m.y = y;
+    if (m.y < m.y0 - 12) { m.vivo = m.ve = m.lanzado = false; e.ev.push(['despena', i]); recarga(e); return; }
+    for (let k = 0; k < e.malos.length; k++) {
+      const q = e.malos[k]; if (q === m || !q.vivo || q.lanzado || q.roce > 0 || largo(q.x - m.x, 0, q.z - m.z) > C.bolos || abs(q.y - m.y) > 1.3) continue;
+      rompe(e, q, k, 'bolos', m.vx * 0.7, m.vz * 0.7);
+    }
+  }
+  /* A quién vuela el clic: el abierto más cerca de la mira. */
+  function busca(e, fx, fz, ojo) {
+    let mejor = -1, nota = -9;
+    for (let i = 0; i < e.malos.length; i++) {
+      const m = e.malos[i]; if (!m.vivo || m.abierto <= 0) continue;
+      const X = m.x - e.x, Z = m.z - e.z, d = largo(X, 0, Z), c = d > 0.7 ? (X * fx + Z * fz) / d : 1;
+      if (d > C.vuelo || c < C.vueloMira || abs(m.y - e.y) > C.vueloAlto || c - d * 0.02 < nota) continue;
+      if (tapado(e, e.x, ojo, e.z, m.x, m.y + cuerpo(m)[0], m.z)) continue;
+      if (d > C.alcance - 0.4 && pisoEn(e, m.x, m.z, m.y, 4, 0) === null) continue;   // nadie vuela detrás de quien cae al vacío
+      nota = c - d * 0.02; mejor = i;
+    }
+    return mejor;
+  }
+  function vuela(e, i) {
+    e.vuelo = i; e.vueloT = 0.34; e.salvo = max(e.salvo || 0, 0.6); e.lento = 0; e.muro = 0; e.trepa = 0; e.desl = false; e.congela = 0; e.ev.push(['vuela', i]); sigue(e);
+  }
+  function sigue(e) {
+    const m = e.malos[e.vuelo], X = m.x - e.x, Y = m.y + 0.15 - e.y, Z = m.z - e.z, d = largo(X, Y, Z) || 1;
+    e.dx = X / d; e.dy = e.suelo && Y < 0.3 ? 0 : Y / d; e.dz = Z / d; e.dash = 0.05; e.dashV = C.vueloV;
+  }
+  function vuelo(e, dt) {
+    if (e.vuelo < 0) return; const m = e.malos[e.vuelo], d = largo(m.x - e.x, 0, m.z - e.z); e.vueloT -= dt;
+    const llega = m.vivo && d < 2.2 && abs(m.y - e.y) < 2;
+    if (llega || !m.vivo || e.vueloT <= 0) {
+      const i = e.vuelo, l = largo(e.dx, 0, e.dz) || 1; e.vuelo = -1; e.dash = 0; e.dashV = 0;
+      const x = e.dx / l, z = e.dz / l, hay = q => pisoEn(e, e.x + x * q, e.z + z * q, e.y + 1, 5, 0) !== null;
+      const sale = hay(2.5) && hay(4) && (e.suelo || hay(6) && hay(8)) ? C.vueloSale : C.vueloBorde;   // junto al borde llega frenando: el impulso no saca del techo
+      e.vx = x * sale; e.vz = z * sale; e.vy = e.suelo ? 0 : sale < 9 ? 1 : max(2.5, min(4, e.vy));
+      if (llega) { e.tajo = C.tajoT * 0.6; e.tajoP = 0; e.tajoDio = true; e.limpio = true; e.cierra = 0; e.tajoN++; e.ev.push(['tajo', e.tajoN]); corta(e, i, e.tajoN); }
+    } else sigue(e);
+  }
+
   const deFrente = (m, X, Z, d) => m.abierto <= 0 && (X * m.fx + Z * m.fz) / (d || 1) > C.escFrente;
   /* La espada o el cuerpo dan contra el escudo. A quien viene corriendo lo
      desvía hacia un lado sin quitarle el vuelo: el castigo es no haberlo
@@ -137,6 +228,11 @@
       const antes = e.tajoP; e.tajoP += dt;
       if (antes < C.desvT && e.tajoP >= C.desvT && !e.tajoDio) e.cierra = C.cierra;
     }
+    if (e.vuelo >= 0) return;
+    if (e.tajoB > 0 && e.tajo <= 0.12 && e.estoca <= 0) {   // el clic vuela al que está abierto, si no hay nadie a mano
+      const i = busca(e, fx, fz, e.y + e.h * 0.85);
+      if (i >= 0 && largo(e.malos[i].x - e.x, 0, e.malos[i].z - e.z) > C.alcance - 0.4) { e.tajoB = 0; e.tajo = 0; vuela(e, i); return; }
+    }
     if (e.tajoB > 0 && e.tajo <= 0 && e.estoca <= 0) { e.tajoB = 0; e.tajo = C.tajoT; e.tajoP = 0; e.tajoDio = false; e.limpio = e.cierra <= 0; e.tajoN++; e.ev.push(['tajo', e.tajoN]); }
     const ojo = e.y + e.h * 0.85;
     if (e.tajoP < C.tajoVe * (suave(e) ? 1.5 : 1)) for (let i = 0; i < e.malos.length; i++) {
@@ -148,6 +244,7 @@
         if (m.golpe !== e.tajoN) { m.golpe = e.tajoN; e.tajoDio = true; rebota(e, m, i, -X, -Z, d); }
         continue;
       }
+      if (m.tipo === 'vigia' && (m.golpe === e.tajoN || tapaVigia(e, m, i, -X, -Z, d))) continue;
       if (m.tipo === 'ronin' && (m.golpe === e.tajoN || tapaRonin(e, m, i, -X, -Z, d))) continue;   // el tajo que chocó no es el que remata
       corta(e, i, e.tajoN);
     }
@@ -214,12 +311,26 @@
   }
 
   function vigia(e, m, i, dt, X, Y, Z, d) {
-    const l = d || 1, alLado = Y > -1.6 && Y < 1.7; gira(m, X / l, Z / l, 7 * dt);
+    const l = d || 1, alLado = Y > -1.6 && Y < 1.7;
+    if (m.abierto > 0) { aturde(e, m, dt); if (alLado && d < 1 && e.dash <= 0 && !e.desl) topa(e, X, Z, d); return; }
+    gira(m, X / l, Z / l, 7 * dt);
+    /* De cerca se cubre y avanza: de frente y a pie, el corte rebota y no se pasa. */
+    m.guarda = m.mira && !m.novato && alLado && d < C.guaR && !(m.t < 0 && m.vendido);
+    if (m.guarda && d < C.guaTope && Y < C.guaAlto && e.dash <= 0 && !e.desl && (m.fx * X + m.fz * Z) / l > 0.6) { const v = (e.vx * X + e.vz * Z) / l; if (v < 0) { e.vx -= X / l * v; e.vz -= Z / l * v; } }
+    if (m.guarda && m.t >= 0 && m.estado !== 'golpe' && d > 2.2) { m.vx = X / l * C.guaV; m.vz = Z / l * C.guaV; anda(e, m, dt); }
     if (alLado && d < C.choca && e.dash <= 0 && !e.desl) topa(e, X, Z, d);
     // de cerca no dispara: da un culatazo
     if (m.estado === 'golpe') {
-      const T = C.culAvisa * (suave(e) ? 1.6 : 1); m.t += dt; m.ap = min(1, m.t / T);
-      if (m.t >= T) { if (d < C.culPega && alLado && e.dash <= 0 && !e.desl) hiere(e, i, 'culatazo'); m.estado = 'recarga'; m.t = -C.culDescansa; m.ap = 0; e.ev.push(['golpea', i]); }
+      const T = avisaCul(e); m.t += dt; m.ap = min(1, m.t / T);
+      if (m.t > T - C.culPaso && d > 1.7) { m.vx = X / l * 9; m.vz = Z / l * 9; anda(e, m, dt); }
+      if (m.t >= T) {
+        const mira = (X * seno(e.giro) + Z * coseno(e.giro)) / l > 0;
+        if (d < C.culPega && alLado && e.dash <= 0 && !e.desl && e.vx * X / l + e.vz * Z / l < 6) {
+          if (e.tajoP < C.ronCruza * (suave(e) ? 1.6 : 1) && e.limpio && mira) { cruza(e, m, i, X, Z, d); return; }
+          hiere(e, i, 'culatazo');
+        }
+        m.estado = 'recarga'; m.t = -C.culDescansa; m.vendido = true; m.ap = 0; e.ev.push(['golpea', i]);
+      }
       return;
     }
     if (m.mira && alLado && d < C.culRango && m.t >= 0 && turno(e, m)) { m.estado = 'golpe'; m.t = 0; e.ev.push(['avisa', i, 'culatazo']); return; }
@@ -236,12 +347,30 @@
     const antes = m.t; m.t += dt; m.ap = min(1, m.t / T);
     if (antes < T - C.gatillo && m.t >= T - C.gatillo) e.ev.push(['gatillo', i]);
     if (m.t < T) return;
-    m.t = -C.recarga; m.ap = 0; m.estado = 'recarga'; m.lado = -m.lado;
+    m.t = -C.recarga; m.vendido = false; m.ap = 0; m.estado = 'recarga'; m.lado = -m.lado;
     /* Apunta un poco adelante de quien corre, sin llegar a adivinar. */
     const V = C.bala * (suave(e) ? 0.75 : 1), t = suave(e) ? 0 : d / V * C.adelanta, y = m.y + 1.35, x0 = m.x + X / l * 0.8, z0 = m.z + Z / l * 0.8;
     const x = e.x + e.vx * t - x0, yy = e.y + min(1.15, e.h * 0.66) - y, z = e.z + e.vz * t - z0, L = largo(x, yy, z) || 1;
     e.balas.push({ x: x0, y, z: z0, x0, y0: y, z0, vx: x / L * V, vy: yy / L * V, vz: z / L * V, v: 0, de: i, mia: false, fuera: false });
     e.ev.push(['dispara', i]);
+  }
+
+  const avisaCul = e => C.culAvisa * (suave(e) ? 1.6 : 1);
+  function aturde(e, m, dt) { m.abierto -= dt; m.ap = 0; m.estado = 'abierto'; m.t = 0; m.guarda = false; frena(m, 5, dt); anda(e, m, dt); }
+  function tapaVigia(e, m, i, X, Z, d) {
+    if (!m.guarda || e.desl || e.dash > 0 || e.y > m.y + C.guaAlto || (X * m.fx + Z * m.fz) / (d || 1) < C.guaFrente) return false;
+    m.golpe = e.tajoN; e.tajoDio = true;
+    if (e.limpio && m.estado === 'golpe' && avisaCul(e) - m.t < C.culBaja * (suave(e) ? 1.6 : 1)) { cruza(e, m, i, X, Z, d); return true; }
+    detiene(e, m, i, X, Z, d);
+    if (m.estado !== 'golpe') { m.estado = 'golpe'; m.t = 0; e.turno = C.turno; e.ev.push(['avisa', i, 'culatazo']); }   // y contesta
+    return true;
+  }
+  /* El corte rebota en su arma: quien machaca queda un momento sin choque. */
+  function detiene(e, m, i, X, Z, d) {
+    if (!suave(e)) { e.cierra = C.ronCierra; e.limpio = false; }
+    const l = d || 1, ux = X / l, uz = Z / l, v = -(e.vx * ux + e.vz * uz);
+    if (v > 2) { e.choqueX = e.vx + ux * (v + 2.5); e.choqueZ = e.vz + uz * (v + 2.5); e.choqueT = 0.1; }
+    e.ev.push(['para', i, m.x + ux * l * 0.5, m.y + 1.4, m.z + uz * l * 0.5]);
   }
 
   function escudo(e, m, i, dt, X, Y, Z, d) {
@@ -265,6 +394,7 @@
 
   function mastin(e, m, i, dt, X, Y, Z, d) {
     const l = d || 1, ux = X / l, uz = Z / l;
+    if (m.abierto > 0) { aturde(e, m, dt); if (m.abierto <= 0) m.estado = 'corre'; return; }
     m.ve = m.mira && d < C.masVe && abs(Y) < 4;
     if (m.estado === 'quieto') { if (m.ve) { m.estado = 'corre'; e.ev.push(['despierta', i]); } return; }
     if (m.estado === 'corre') {
@@ -321,10 +451,7 @@
     if (!enGuardia(m) || (X * m.fx + Z * m.fz) / (d || 1) < C.ronFrente || e.y > m.y + C.ronAlto) return false;
     m.golpe = e.tajoN; e.tajoDio = true;
     if (e.limpio && (m.estado === 'ataca' || m.estado === 'avisa' && avisaRonin(e, m) - m.t < C.ronBaja * (suave(e) ? 2 : 1))) { cruza(e, m, i, X, Z, d); return true; }
-    if (!suave(e)) { e.cierra = C.ronCierra; e.limpio = false; }
-    const l = d || 1, ux = X / l, uz = Z / l, v = -(e.vx * ux + e.vz * uz);
-    if (v > 2) { e.choqueX = e.vx + ux * (v + 2.5); e.choqueZ = e.vz + uz * (v + 2.5); e.choqueT = 0.1; }
-    e.ev.push(['para', i, m.x + ux * l * 0.5, m.y + 1.4, m.z + uz * l * 0.5]);
+    detiene(e, m, i, X, Z, d);
     if (m.estado === 'acecha' && turno(e, m)) { m.estado = 'avisa'; m.otra = false; m.t = 0; m.lado = -m.lado; e.ev.push(['avisa', i, 'ronin']); }
     return true;
   }
@@ -396,6 +523,7 @@
       if (d > 45) { m.ve = m.mira = false; m.ap = 0; continue; }
       // La línea de vista es lo caro: se mira cada diez pasos, por turnos.
       if ((e.pasos + i * 3) % 10 === 0) m.mira = !tapado(e, m.x, m.y + 1.35, m.z, e.x, e.y + e.h * 0.8, e.z);
+      if (m.lanzado) { lanzado(e, m, i, dt); continue; }
       (HACE[m.tipo] || vigia)(e, m, i, dt, X, Y, Z, d);
     }
   }
@@ -420,9 +548,13 @@
     if (sobra) e.balas = e.balas.filter(b => !b.fuera);
   }
 
+  /* Para otras armas. (X, Z) van del rival a quien juega: ¿tapa ahora lo que le
+     llega de frente?, ¿está en el instante en que su golpe se puede chocar? */
+  const tapaFrente = (e, m, X, Z, d) => m.abierto <= 0 && (m.tipo === 'escudo' ? deFrente(m, X, Z, d) : (m.tipo === 'ronin' ? enGuardia(m) : m.tipo === 'vigia' && !!m.guarda) && (X * m.fx + Z * m.fz) / (d || 1) > C.guaFrente);
+  const dorado = (e, m) => m.estado === 'ataca' || m.estado === 'avisa' && avisaRonin(e, m) - m.t < 0.22 * (suave(e) ? 1.5 : 1) || m.tipo === 'vigia' && m.estado === 'golpe' && avisaCul(e) - m.t < 0.22 * (suave(e) ? 1.5 : 1);
   /* El arma la dice el trazado (`arma`): la pistola vive en motor-disparo.js y
      usa estas piezas comunes. */
-  const COMUN = { C, corta, tapado, cuerpo, deFrente, enGuardia, suave };
-  function combate(e, en, dt) { poder(e, en, dt); if (e.arma === 'pistola') disparo.arma(e, en, dt, COMUN); else espada(e, en, dt); rivales(e, dt); balas(e, dt); }
+  const COMUN = { C, corta, tapado, cuerpo, deFrente, enGuardia, suave, rompe, vuela, busca, tapaFrente, dorado };
+  function combate(e, en, dt) { if (e.arma !== 'pistola') poder(e, en, dt); vuelo(e, dt); contacto(e, dt); if (e.arma === 'pistola') disparo.arma(e, en, dt, COMUN); else espada(e, en, dt); rivales(e, dt); balas(e, dt); }
   return { C, inicia, combate, guarda, revive };
 });

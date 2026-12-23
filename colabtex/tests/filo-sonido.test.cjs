@@ -88,6 +88,9 @@ test('la pistola suena a pistola: sin hoja, con su tira aparte y el carro atrás
   assert.equal(oye('giro').length, 0); assert.ok(oye('revive').every(n => n !== n8('desenvaina')));
   const mata = oye('corta', 0, -3); assert.ok(mata.includes(n8('abate1')) && !mata.includes(n8('corta1')), 'la bala mata con ruido de espada');
   oye('mueve', 2, 2, 'carga'); const baja = tocado.at(-1); oye('encaja', 2, 0, 1, -2, 'carga'); assert.equal(baja.G.gain.value, 0);
+  // disparar corta la recarga a medias, y el bidón que tumba a tres no apila tres caídas
+  let k = tocado.length; oye('recarga', .9); const cambio = tocado.slice(k); assert.equal(cambio.length, 3); oye('tiro', 0, 4); assert.ok(cambio.every(v => v.G.gain.value === 0), 'la recarga sigue después del disparo');
+  A.currentTime += 1; k = tocado.length; for (const i of [0, 0, 0]) s.evento(['corta', i, -4], est); assert.equal(tocado.slice(k).filter(t => /^abate/.test(t.n)).length, 1);
 });
 
 test('el cuerpo golpea, y contra el Vigía choca el fusil y no otra espada', async () => {
@@ -96,6 +99,12 @@ test('el cuerpo golpea, y contra el Vigía choca el fusil y no otra espada', asy
   assert.ok(oye('rompe', 0, 'bolos', 0, 1, -2)[0].G.gain.value < oye('rompe', 0, 'embate', 0, 1, -2)[0].G.gain.value);
   const [v] = oye('vuela', 0); oye('tajo', 0); assert.ok(v.parado, 'el vuelo sigue sobre el corte');
   const k = tocado.length; for (const i of [0, 0, 0]) s.evento(['descoloca', i], est); assert.equal(tocado.length, k + 1);
+});
+
+test('encadenando muertes la furia descansa, y vuelve', async () => {
+  const { s, A } = await arma(), est = quieto(); est.vz = -11; let con = 0, veces = 0, antes = false;
+  for (let i = 0; i < 60 * 24; i++) { A.currentTime += 1 / 60; if (i % 50 === 0) s.evento(['corta', 0, 0], est); s.cuadro(est, 1 / 60); const f = s.mira().capas[2] > .9; con += f; veces += f && !antes; antes = f; }
+  assert.ok(con > 60 * 6 && con < 60 * 19 && veces >= 2, `${(con / 60).toFixed(1)} s de furia en 24, ${veces} veces`);
 });
 
 test('una carrera completa del robot suena sin valores rotos', async () => {
