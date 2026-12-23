@@ -48,11 +48,13 @@ float pie(vec3 p) { vec2 d = p.xz - uInq.xy; return 1. - uInq.z * .72 * exp(-dot
 `;
 const FIN = /* glsl */`
 #include <lights_fragment_end>
-{ vec3 Vw = normalize(cameraPosition - vMun), Rw = reflect(-Vw, nMun); float nv = clamp(dot(nMun, Vw), 0., 1.);
+{ vec3 Vw = normalize(cameraPosition - vMun), gN = normalize(vNor);
+  // De refilo el relieve chispea en vez de brillar: ahí el reflejo usa la cara lisa y se apaga un poco en los muros.
+  float ref = smoothstep(.04, .5, abs(dot(gN, Vw))); vec3 Rw = reflect(-Vw, normalize(mix(gN, nMun, .12 + .88 * ref))); float nv = clamp(dot(nMun, Vw), 0., 1.);
   reflectedLight.indirectDiffuse += E * oc * diffuseColor.rgb * (1. - metalnessFactor) * RECIPROCAL_PI;
   vec3 f0 = mix(vec3(.04), diffuseColor.rgb, metalnessFactor); vec2 ab = ambBRDF(roughnessFactor, nv);
-  vec3 br = E * RECIPROCAL_PI * .55 * REB; br += brilloTubos(vMun + nMun * .01, Rw, roughnessFactor);
-  reflectedLight.indirectSpecular += br * (f0 * ab.x + ab.y) * oc * espej; }
+  vec3 br = E * RECIPROCAL_PI * .55 * REB; br += min(brilloTubos(vMun + nMun * .01, Rw, roughnessFactor), E * mix(26., 1.6, smoothstep(.22, .6, roughnessFactor))); // un rincón oscuro no puede chispear más que la luz que le llega
+  reflectedLight.indirectSpecular += br * (f0 * ab.x + ab.y * mix(1., mix(.3, 1., ref), 1. - abs(gN.y))) * oc * espej; }
 `;
 
 export function crea(ctx) {

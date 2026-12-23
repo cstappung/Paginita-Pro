@@ -71,3 +71,4 @@ html,body{margin:0;height:100%;background:#050402;color:#e9e0c4;overflow:hidden;
 .sin-llena .ts-llena{display:none}
 .ts-nombres{position:absolute;inset:0;overflow:hidden;pointer-events:none}.ts-nombres span{position:absolute;transform:translate(-50%,-100%);font-size:14px;font-weight:600;color:#f3ead0;text-shadow:0 1px 4px #000,0 0 2px #000;white-space:nowrap}
 .linea .ts-juntos,.linea .ts-fin .ts-bot{display:none}.abierto .ts-nombres{visibility:hidden}
+.i18n-flota{left:auto!important;right:10px}
