@@ -183,7 +183,8 @@ one. A box may carry `sube: v` (fan that throws you up). **Ciudad dresses it wit
 - Levels with `trazado.tren`: the track sector repeats every 80 m and moves
   with the world's own clock (slow motion included), never with `est.movilT`,
   so it does not jump on respawn. No amber, light blue or magenta near the
-  track: those are the colours of the gantries.
+  track: those are the colours of the gantries. Each repeat changes signs, wall
+  colours and rooms in the shader (`CUADRA` in `materiales.js`), not in the mesh.
 
 ## Movement (`motor-movimiento.js`, `control.js`, `camara.js`)
 
@@ -249,6 +250,9 @@ one. A box may carry `sube: v` (fan that throws you up). **Ciudad dresses it wit
 - Two deaths in a row in the same stretch: `marcador.consejo` picks a tip from
   the cause and the nearby walls (no `guia` needed); every fourth offers the
   calm mode, which the pause menu can switch (it restarts the level).
+- Train gantries: each colour is passed in **one** way (beam slide, arm right,
+  cable jump; a test proves it). On a first run each one announces itself
+  (`llega`), and dying to one names it (`porticoDe`). A new type needs its text.
 - Mouse captured = no slider: while running, `M` mutes and `+`/`−` change the
   volume (`VolumenJuego`, the site's); the icon is also a button on phones.
 - Resuming waits 1 s (`vuelta` in `main.js`) with the engine **and**

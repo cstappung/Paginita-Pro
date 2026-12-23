@@ -107,7 +107,12 @@ export function crea(ctx) {
   }, op);
   addEventListener('mouseup', e => { const b = TECLA['M' + e.button]; if (b) sube(b, 'M' + e.button); }, op);
   addEventListener('contextmenu', e => { if (juega()) e.preventDefault(); }, op);
-  document.addEventListener('pointerlockchange', () => { primero = true; if (preso()) suelto = false; if (!document.pointerLockElement && juega() && !ctx.tactil && !conMando()) accion('pausa'); }, op);
+  document.addEventListener('pointerlockchange', () => {
+    primero = true; if (preso()) suelto = false;
+    // El permiso puede llegar tarde, ya en la pausa o en la llegada: ahí el mouse es del menú.
+    if (preso() && !juega()) document.exitPointerLock();
+    else if (!document.pointerLockElement && juega() && !ctx.tactil && !conMando()) accion('pausa');
+  }, op);
 
   // ---------- mando ----------
   const Mando = globalThis.Mando, conMando = () => !!(Mando && Mando.conectado && Mando.conectado());
