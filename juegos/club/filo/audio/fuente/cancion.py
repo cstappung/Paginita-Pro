@@ -130,6 +130,35 @@ def procesion(C):
     return C.sale()
 
 
+def polvora(C):
+    """Nivel 4, siempre al correr: bombo y palma de duelo, corcheas de cuero y mucho aire en medio para los disparos."""
+    ka, pal, don = cueros(.95), [madera(560), madera(640)], dones(.9)
+    for c in range(8):
+        for i, v in ((0, 1), (6, .55), (8, .9)) + (((11, .6),) if c % 2 else ()):
+            C.pon(c, i, don[i % 2], v * .6)
+        for i in (4, 12):
+            C.pon(c, i, ka[1], .6, .05), C.pon(c, i, pal[i // 12], .32, -.05)
+        for i in range(2, 16, 4):
+            C.pon(c, i, ka[i % 3], .22 * float(rng.uniform(.85, 1.1)), .35)
+        for i, m in (((0, 41), (3, 44)), ((8, 46), (11, 44)), ((0, 41), (3, 48)), ((8, 44), (14, 39)))[c % 4]:
+            C.cuerda(c, i, m, .3, .7, -.15)
+    return C.sale()
+
+
+def duelo(C):
+    """Furia del nivel 4: semicorcheas de cuero al paso del gatillo (0,17 s) y el shamisen que contesta."""
+    don, ka = dones(.95), cueros(1.08)
+    for c in range(8):
+        for i in range(16):
+            C.pon(c, i, ka[(i + c) % 3], (.5 if i % 4 == 0 else .36 if i % 2 == 0 else .27) * float(rng.uniform(.88, 1.08)), .32 * (-1) ** i)
+        for i, v in ((0, 1), (3, .7), (6, .85), (10, .8), (14, .9)):
+            C.pon(c, i, don[i % 2], v * .5, -.1)
+        for i, m in (((2, 53), (3, 51), (6, 48), (10, 46), (11, 48)), ((2, 53), (3, 56), (6, 53), (10, 51), (13, 48), (14, 46)))[c % 2]:
+            C.cuerda(c, i, m, .3, .4, .25)
+    redoble(C, ka)
+    return C.sale()
+
+
 # bpm y uno (segundo del primer golpe del tramo con todo) son de la grabación; tramos = (primer compás, compases)
 # desde ahí. `vel` la acelera o frena como un disco (sube y baja también de nota); `suyo` = tambores propios que van
 # siempre con ella al correr, con su ganancia; `aire` = agudos que se le quitan. Nota y metal afinan los efectos.
@@ -141,6 +170,9 @@ CANCIONES = {
                           gana=dict(base=2, bateria=1.2, furia=3.5)),
     'katana-aldea': dict(KATANA, vel=2 ** (-1 / 12), base=((-8, 8),), bateria=((8, 8), (24, 8), (0, 8)), suyo=(aldea, .34), furia=procesion, aire=-1,
                          gana=dict(base=1.5, bateria=1.4, furia=3.5)),
+    # a esta velocidad la semicorchea dura 0,17 s, lo mismo que la pistola entre tiro y tiro
+    'katana-polvora': dict(KATANA, vel=15 / .1667 / 100.985, base=((-8, 8),), bateria=((32, 8), (40, 8)), suyo=(polvora, .5), furia=duelo, aire=0,
+                           gana=dict(base=1.5, bateria=2, furia=3.5)),
 }
 RE_A_FA, RE_A_DO = 2 ** (3 / 12), 2 ** (-2 / 12)      # nota y metal, a la velocidad de la grabación
 

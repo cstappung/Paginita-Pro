@@ -1,6 +1,6 @@
 """Efectos y ambientes de FILO.
 
-  python efectos.py [nombre…]   escribe ../efectos.mp3 (una sola tira) y efectos.json,
+  python efectos.py [efectos|pistola|lluvia|techo|ciudad]   escribe ../efectos.mp3 (una sola tira) y efectos.json,
                                  y los lazos ../lluvia.mp3, ../techo.mp3, ../ciudad.mp3
 
 Que no suene a maquinita: nada de pitidos que suben o bajan, campanitas ni
@@ -336,6 +336,33 @@ def para(k):
     return suma(.34, (0, pronto(ML('Effects/Impacts/Metal-Hit', 0, .3, tono_=1.0 + .12 * k), .001), .7), (0, modos((349, 392)[k], .2, ((1, 1, .035), (2.41, .7, .025), (3.9, .4, .015))), .6), (0, pronto(FM('impacts/impact-medium-hard'), .001), .7))
 
 
+def fusil(k):
+    """La hoja contra el fusil del Vigía: polímero y hierro hueco, sin el canto de otra espada."""
+    return suma(.42, (0, pronto(FM('impacts/impact-medium-hard', tono_=.9 + .1 * k), .001), .8), (0, pronto(FM('foley/foley-plastic-touch', tono_=.7), .001), .5), (0, modos((262, 294)[k], .3, PANEL), .5),
+                (0, pronto(ML('Effects/Impacts/Metal-Hit', 0, .35, tono_=.7 + .08 * k), .001), .45), (.02, FM('mechanical/mechanical-latch-heavy', tono_=.9), .3), (0, taiko(96, .3, 1, .5), .3))
+
+
+def rompe(k):
+    """Un cuerpo contra una armadura: peso, placas que ceden y el aire que se le va."""
+    placas = sum(suma(.6, (az(.01, .17), modos(az(190, 520), .2, PANEL), az(.15, .4))) for _ in range(6))
+    n = int(.25 * SR)
+    aire = filtro(ruido(n), 620, 1.3, 'banda') * 2 * cae(n, .07)
+    return suma(.62, (0, pronto(FM('impacts/impact-deep-firm', 0, .6, tono_=1.05 - .07 * k), .001), .9), (0, taiko((70, 78, 64)[k], .5, .8, .4), .45), (0, pronto(FM('impacts/impact-heavy-hard', tono_=.8), .001), .6), (0, placas, 1.1), (.0, aire, .9), (.0, FM('foley/foley-fabric-touch', tono_=.7), .4))
+
+
+def vuela():
+    """Salir disparada hacia el rival: el aire se cierra y sube. El corte lo interrumpe."""
+    n = int(.32 * SR)
+    u = np.arange(n) / n
+    y = filtro(ruido(n), 300 + 1500 * u ** 1.5, 1.5, 'banda') * 2.6 * (.25 + .75 * u)
+    return suma(.34, (0, y, .9), (0, FM('whooshes/whoosh-fast-medium', .05, tono_=.8), .5), (0, FM('foley/foley-fabric-slide', tono_=1.2), .25))
+
+
+def descoloca():
+    """Pierde la guardia: la armadura se descuadra, bajito."""
+    return suma(.3, (0, FM('foley/foley-plastic-touch', tono_=.75), .5), (.05, modos(310, .14, PANEL), .3), (.11, modos(240, .15, PANEL), .35), (.1, FM('impacts/impact-light-soft', tono_=.85), .5))
+
+
 def giro():
     """La espada da una vuelta en la mano después del corte: dos soplidos y la empuñadura."""
     return suma(.42, (0, filo_aire(.2, 420, 1100, .45, 1.4), .7), (.13, filo_aire(.22, 520, 1300, .4, 1.4), .9), (.3, FM('foley/foley-fabric-touch', tono_=.9), .4))
@@ -544,6 +571,11 @@ for i in range(2):
     E[f'dispara{i + 1}'] = (lambda i=i: dispara(i), -16)
 for i in range(3):
     E[f'cruza{i + 1}'] = (lambda i=i: cruza(i), -11)
+for i in range(3):
+    E[f'rompe{i + 1}'] = (lambda i=i: rompe(i), -13)
+for i in range(2):
+    E[f'fusil{i + 1}'] = (lambda i=i: fusil(i), -14)
+E.update(vuela=(vuela, -18), descoloca=(descoloca, -25))
 for i in range(2):
     E[f'para{i + 1}'] = (lambda i=i: para(i), -17)
 E.update(desenvaina=(desenvaina, -19), avisaRonin=(avisa_ronin, -20), arremete=(arremete, -15), giro=(giro, -23), rasca=(rasca, -22))
@@ -558,6 +590,8 @@ E.update(gatillo=(gatillo, -17), despierta=(despierta, -18), golpea=(golpea, -14
          bloquea=(bloquea, -14), avisaVigia=(avisa_vigia, -20), avisaEscudo=(avisa_escudo, -18), avisaMastin=(avisa_mastin, -17), saltaMastin=(salta_mastin, -16), bala=(bala, -19),
          cargado=(cargado, -19), poder=(poder, -11), muere=(muere, -11), muereCaida=(muere_caida, -13), revive=(revive, -17), punto=(punto, -19), fin=(fin, -13), pasa=(pasa, -27), elige=(elige, -20),
          medalla=(medalla, -17), trueno1=(trueno_lejos, -20), trueno2=(trueno_medio, -18), sirena=(sirena, -24))
+# Los del nivel con pistola van en su propia tira, que solo baja ese nivel (pistola.py).
+PISTOLA = {}
 LAZOS = ('roce', 'zumba', 'hondo', 'rasca')
 
 
@@ -570,7 +604,7 @@ def fuerza(y):
 
 def hace(k):
     sinte.rng = np.random.default_rng(sum(map(ord, k)) * 7)
-    f, db = E[k]
+    f, db = (E if k in E else PISTOLA)[k]
     y = filtro(f(), 32, .7, 'alto')
     y = filtro(.42 * y + .58 * filtro(y, 2600, .5), 9500, .6)      # agudos más bajos: menos arcade
     y = y * 10 ** ((db - fuerza(y)) / 20)
@@ -580,7 +614,7 @@ def hace(k):
     return y if k in LAZOS else bordes(y, .0004, .02)
 
 
-def tira(tmp):
+def tira(tmp, nombre='efectos', claves=None):
     """Todo en un solo mp3. Empieza con una marca: el lector busca dónde quedó y corrige el atraso del formato."""
     y = [np.zeros(int(.1 * SR))]
     m = np.zeros(int(.2 * SR))
@@ -588,7 +622,7 @@ def tira(tmp):
     y.append(m)
     t = .3
     idx = {}
-    for k in E:
+    for k in claves or E:
         x = hace(k)
         np.save(f'{tmp}/fx-{k}.npy', x.astype('f4'))
         if k in LAZOS:                            # con su propia vuelta a cada lado
@@ -600,9 +634,9 @@ def tira(tmp):
         y += [x, np.zeros(int(.035 * SR))]
         t += (x.size + int(.035 * SR)) / SR
     y = np.concatenate(y)
-    guarda_wav(f'{tmp}/efectos.wav', np.stack([y, y]))
-    mp3(f'{tmp}/efectos.wav', 'efectos', 80, mono=True)
-    (AQUI.parent / 'efectos.json').write_text('{\n' + ',\n'.join(f' "{k}": {json.dumps(v)}' for k, v in idx.items()) + '\n}\n')
+    guarda_wav(f'{tmp}/{nombre}.wav', np.stack([y, y]))
+    mp3(f'{tmp}/{nombre}.wav', nombre, 80, mono=True)
+    (AQUI.parent / f'{nombre}.json').write_text('{\n' + ',\n'.join(f' "{k}": {json.dumps(v)}' for k, v in idx.items()) + '\n}\n')
     return y.size / SR
 
 
@@ -677,9 +711,13 @@ def lazo(nombre, y, kb, tmp):
 if __name__ == '__main__':
     tmp = '/tmp/filo'
     Path(tmp).mkdir(exist_ok=True)
-    q = sys.argv[1:] or ['efectos', 'lluvia', 'techo', 'ciudad']
+    q = sys.argv[1:] or ['efectos', 'pistola', 'lluvia', 'techo', 'ciudad']
     if 'efectos' in q:
         print('efectos', round(tira(tmp), 1), 's')
+    if 'pistola' in q:
+        from pistola import arma
+        PISTOLA.update(arma(globals()))
+        print('pistola', round(tira(tmp, 'pistola', PISTOLA), 1), 's')
     for k, f, kb in (('lluvia', lluvia, 112), ('techo', techo, 80), ('ciudad', ciudad, 80)):
         if k in q:
             sinte.rng = np.random.default_rng(len(k))
