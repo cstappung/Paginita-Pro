@@ -12,9 +12,9 @@
    lo viste. No sale en el menú, no tiene tabla y no se guarda ningún tiempo.
    Al vestirlo se borra aquí y se agrega su pestaña en ranks.js. */
 export const NIVELES_FILO = [
-  { id: "techos1", n: 1, sector: "Los Techos", nombre: "Nunca pares", medallas: { oro: 58000, plata: 72000, bronce: 96000 } },
-  { id: "techos2", n: 2, sector: "Los Techos", nombre: "Más arriba", medallas: { oro: 56000, plata: 70000, bronce: 95000 } },
-  { id: "techos3", n: 3, sector: "Los Techos", nombre: "El tren de la lluvia", medallas: { oro: 52000, plata: 66000, bronce: 90000 } }
+  { id: "techos1", n: 1, sector: "Los Techos", nombre: "Nunca pares", medallas: { oro: 60000, plata: 74000, bronce: 98000 } },
+  { id: "techos2", n: 2, sector: "Los Techos", nombre: "Más arriba", medallas: { oro: 58000, plata: 72000, bronce: 97000 } },
+  { id: "techos3", n: 3, sector: "Los Techos", nombre: "El tren de la lluvia", medallas: { oro: 54000, plata: 68000, bronce: 92000 } }
 ];
 export const MEDALLAS_FILO = ["oro", "plata", "bronce"];
 export const nivelFilo = id => NIVELES_FILO.find(x => x.id === id) || null;
