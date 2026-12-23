@@ -1,26 +1,14 @@
-"""La pistola de Centella y los brazos que la llevan (nivel 4). Las manos y las
-mangas son las de brazos.py: cambia cómo se cierra la derecha (el índice va al
-gatillo) y lo que empuña. En el modelo la mano derecha va en coordenadas de la
-pistola: el cañón sale hacia −z, arriba es +y y el origen es el centro del mango.
+"""La pistola de Centella y las manos que la llevan (nivel 4). Brazos, manos y
+piernas son los de manos.py; cómo la toman sale de manopistola.py (correrlo
+antes si cambia el mango o el gatillo: deja mano/pistola.json). La pistola va en
+sus propias coordenadas: el cañón sale hacia −z, arriba es +y y el origen es el
+centro del mango.
 
-Huesos: anteD, manoD (con el armazón), anteI, manoI, cuatro dedos izquierdos
-(el meñique acompaña al anular), corredera, cargador y gatillo."""
-import brazos as B
-from brazos import *
-
-ANG = math.radians(156 - 73)                      # hacia dónde sale el cañón, en coordenadas de la mano
-F = V(math.cos(ANG), math.sin(ANG), 0); U = V(-math.sin(ANG), math.cos(ANG), 0); O = CEN
-g_ = V(0, EJE.dot(U), -EJE.dot(F))                # el eje del mango, en coordenadas de la pistola
-_dedos = B.dedos
-
-def dedos(cierra):
-    D, t = _dedos(cierra)
-    if cierra:
-        p = NUD[0]; J = [p]
-        for a, l in zip((.42, 1.18, 1.95), FAL[0]): p = p + dir_dedo(a, .02) * l; J.append(p)
-        D[0] = J; t = [V(-.021, .022, -.012), V(-.044, .052, -.030), V(-.050, .080, -.052), V(-.049, .107, -.055)]
-    return D, t
-B.dedos = dedos
+Huesos: los de manos.py, con `arma` en vez de `espada`, y corredera, cargador y
+gatillo colgando de ella."""
+from comun import *
+import manos as MN
+from manopistola import EJE as g_
 
 def arma(m, h, hc, hm, hg):
     G = lambda s, x=0, z=0: tuple(g_ * s + V(x, 0, z)); inc = math.atan2(g_[2], g_[1])
@@ -77,17 +65,11 @@ def arma(m, h, hc, hm, hg):
     m.torno([(.0052, 0), (.0084, 0), (.0084, .002), (.0052, .002)], (0, .0845, -.1795), (0, 0, -1), h, 'laton', 24, cierra=True)
 
 if __name__ == '__main__':
-    import sys
-    m = Modelo('pistola'); xs = V(0, 0, 1)
-    A = lambda p: V((p - O).dot(xs), (p - O).dot(U), -(p - O).dot(F)); mu = A(V(0, 0, 0)); LX = V(-.6, 0, 0); Bz = lambda p: p + LX
-    aD = m.hueso('anteD', mu); mD = m.hueso('manoD', mu, aD); aI = m.hueso('anteI', LX); mI = m.hueso('manoI', LX, aI); D, t = dedos(False); hd = []
-    for i, J in enumerate(D + [t]):
-        if i == 3: hd.append(hd[2]); continue
-        b = []; pa = mI
-        for k in range(3): pa = m.hueso(f'd{i}{k}', J[k] * V(-1, 1, 1) + LX, pa); b.append(pa)
-        hd.append(b)
-    hc = m.hueso('corredera', (0, .0832, 0), mD); hm = m.hueso('cargador', tuple(g_ * -.07), mD); hg = m.hueso('gatillo', (0, .050, -.050), mD)
-    mano(m, 1, A, aD, mD); mano(m, -1, Bz, aI, mI, hd); arma(m, mD, hc, hm, hg)
-    e = A(V(0, -1, 0)) - mu; m.huesos[aD]['dir'] = [round(float(x), 5) for x in e]; q = A(V(0, 0, 1)) - mu; m.huesos[aD]['dorso'] = [round(float(x), 5) for x in q]
-    if 'forma' in sys.argv: m.cierra(64, 1, cerca=1, lejos=0)
-    else: m.cierra(1536, 2 if 'rapido' in sys.argv else 16, cerca=.55, lejos=.2)
+    import json, sys
+    J = lambda n: json.load(open(f'{MN.HM.AQUI}/mano/{n}.json')); g = J('gestos'); pi = J('pistola'); g['gestos'].update(pi['gestos']); g['toma'] = pi['toma']
+    m = Modelo('pistola'); H = MN.suave(MN.HM.lee()); hD, hI = MN.par(m, H); h = m.hueso('arma', (0, 0, 0)); hc = m.hueso('corredera', (0, .0832, 0), h); hm = m.hueso('cargador', tuple(g_ * -.07), h); hg = m.hueso('gatillo', (0, .050, -.050), h)
+    hum = {l: m.hueso('brazo' + c, (l * 1.0, 0, 0)) for l, c in ((1, 'D'), (-1, 'I'))}; MN.datos(m, H, g); PI = MN.huesospierna(m)
+    for l, q in ((1, hD), (-1, hI)): q = MN.Mano(m, H, l, *q); q.hum = hum[l]; q.piel(); q.armadura(); q.manga()
+    arma(m, h, hc, hm, hg); [MN.pierna(m, *q) for q in PI]
+    if 'forma' in sys.argv: m.cierra(64, 1, cerca=1, lejos=0, hornea=False)
+    else: m.cierra(1536, 2 if 'rapido' in sys.argv else 16, cerca=.62, lejos=.24)

@@ -7,33 +7,41 @@ import * as THREE from 'three';
 import { trae, material, luces, entorno, ENCIMA } from './cuerpos.js';
 import { ritmo, piso } from './destellos.js';
 import * as tiros from './tiros.js';
+import { crea as creaManos, pose as puesta, DER, IZQ } from './manos.js';
+import { crea as creaTacto } from './tacto.js';
+import { crea as creaPiernas } from './piernas.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), G = Math.PI / 2048, NQ = () => new THREE.Quaternion();
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), sm = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
 const tramo = (x, a, b) => sm((x - a) / (b - a));          // de 0 a 1 entre a y b
-const BALAS = 6, CORREDERA = 16, CARGADOR = 17, GATILLO = 18, BOCA = V(0, .0845, -.187), VENTANA = V(.012, .092, -.02), CUADROS_FUEGO = .05;
+const BALAS = 6, BOCA = V(0, .0845, -.187), VENTANA = V(.012, .092, -.02), CUADROS_FUEGO = .05;
 
 const _m = new THREE.Matrix4(), _x = V(), _y = V(), _z = V();
 const mira = (canon, culata, q = NQ()) => { _z.set(...canon).normalize().negate(); _y.set(...culata).negate(); _x.crossVectors(_y, _z).normalize(); _y.crossVectors(_z, _x); return q.setFromRotationMatrix(_m.makeBasis(_x, _y, _z)); };
 const pose = (p, canon, culata = [0, -1, 0]) => ({ p: V(...p), q: mira(canon, culata) });
 const REPOSO = pose([.155, -.190, -.400], [-.070, .060, -1], [.10, -1, 0]);
-const CARRERA = pose([.190, -.200, -.350], [-.200, .300, -1], [.22, -1, -.2]);
+const CARRERA = pose([.110, -.180, -.420], [-.280, .300, -1], [.14, -1, -.2]);
 const APUNTA = pose([.110, -.158, -.440], [-.006, .008, -1]);
 const DOS = pose([.070, -.166, -.430], [-.004, .008, -1]);
 const VUELO = pose([.185, -.150, -.420], [-.050, .050, -1], [.42, -.9, 0]);
 const DESLIZA = pose([.150, -.120, -.420], [-.030, .020, -1], [.95, -.5, 0]);
-const RECARGA = pose([.085, -.120, -.330], [-.300, .420, -.85], [.62, -.72, -.45]);
+const RECARGA = pose([.075, -.085, -.400], [-.080, .500, -.86], [-.58, -.74, -.30]);
 const SACA = pose([.200, -.460, -.180], [.100, -.900, -.55], [.1, -.4, .9]);
 
-/* La mano izquierda: lugar de la muñeca, dedos, dorso y cuánto se cierra. */
-const mano = (p, dedos, dorso, c) => ({ p: V(...p), q: (() => { _y.set(...dedos).normalize(); _z.set(...dorso); _x.crossVectors(_y, _z).normalize(); _z.crossVectors(_x, _y); return NQ().setFromRotationMatrix(_m.makeBasis(_x, _y, _z)); })(), c });
-const IZQ = {
-  corre: mano([-.27, -.275, -.42], [.22, .45, -.86], [-.75, .62, .15], .82), aire: mano([-.36, -.17, -.50], [-.30, .35, -.88], [-.15, .92, .35], .16), muroI: mano([-.33, -.12, -.48], [-.12, .66, -.74], [.92, .30, .14], .05), muroD: mano([-.36, -.30, -.44], [-.2, .45, -.86], [-.5, .8, .3], .3),
-  desliza: mano([-.34, -.22, -.45], [-.35, -.15, -.92], [-.10, .98, -.12], .10), impulso: mano([-.34, -.40, -.18], [-.1, .1, -1], [-.7, .7, 0], .9), baja: mano([-.24, -.52, -.26], [.1, .3, -.9], [-.7, .7, .1], .7),
+export const POSES = { REPOSO, CARRERA, APUNTA, DOS, VUELO, DESLIZA, RECARGA };
+/* La izquierda sostiene el arma casi siempre. Cuando suelta: muñeca, dedos,
+   dorso y gesto (manos.js). Los muros, los bordes y el piso son de tacto.js. */
+const SUELTA = {
+  aire: puesta([-.30, -.150, -.47], [-.34, .42, -.84], [-.25, .86, .42], 'tensa'), muro: puesta([-.29, -.185, -.46], [-.20, .50, -.84], [-.55, .76, .30], 'tensa'),
+  impulso: puesta([-.27, -.300, -.36], [.20, .30, -.93], [-.80, .56, .1], 'puno'), baja: puesta([-.24, -.52, -.28], [.1, .3, -.9], [-.7, .7, .1], 'relajada'),
 };
-/* Respecto de la pistola: sosteniendo el mango y metiendo el cargador. */
-const SOSTEN = mano([-.066, -.040, .066], [.30, .10, -.95], [-.92, -.05, -.30], .60);
-const BAJO_MANGO = mano([-.020, -.205, .070], [.10, .72, -.68], [-.20, -.62, -.75], .78);
+/* El cargador nuevo sale del cinturón, a la izquierda y bajo la vista. */
+const CINTO = pose([-.200, -.400, -.340], [-.30, .45, -.84], [-.20, -.90, -.40]), EJE = V(0, .9559, -.2936);
+
+/* Lugar de cada mano respecto de la pistola (manopistola.py); la izquierda viene en espejo. */
+export function tomas(m) {
+  const o = {}; for (const [k, t] of Object.entries(m.huesos[1].manos.toma)) { const e = k === 'gatillo' || k === 'fuera' ? 1 : -1, r = t.r; o[k] = { p: V(e * t.p[0], t.p[1], t.p[2]), q: NQ().setFromRotationMatrix(new THREE.Matrix4().set(r[0][0], e * r[0][1], e * r[0][2], 0, e * r[1][0], r[1][1], r[1][2], 0, e * r[2][0], r[2][1], r[2][2], 0, 0, 0, 0, 1)) }; } return o;
+}
 
 /* El destello del cañón: una estrella irregular con centro blanco. */
 function fuego() {
@@ -54,7 +62,7 @@ function fuego() {
 
 export function crea(ctx) {
   const { camara: cam, escena, caja } = ctx, R = new THREE.Group(); cam.add(R); R.visible = false;
-  const ilumina = luces(ctx), T = tiros.crea(ctx); let M = null, mat = null, u = null, H = null, brazos = null, listos = false, tibia = false;
+  const ilumina = luces(ctx), T = tiros.crea(ctx); let MA = null, tacto = null, PIE = null, dD = null, dI = null, TOMA = null, HU = null, M = null, mat = null, u = null, H = null, brazos = null, listos = false, tibia = false;
   const F = fuego(); F.frustumCulled = false; F.renderOrder = 8; F.visible = false; R.add(F);
 
   // ---------- cuántas quedan: seis luces sobre la corredera y seis marcas junto a la mira ----------
@@ -78,7 +86,7 @@ export function crea(ctx) {
 
   // ---------- estado ----------
   let gA = null, aA = 0, reloj = 0, cel = 1, firme = 0, dos = 0, corre = 0, vuela = 0, bajo = 0, muro = 0, imp = 0, muerta = 0, saca = 9, sacaV = 1, atras = 0, atrasV = 0, abierta = false, gat = 0, fuegoT = 9, rec = -1, recS = .9, soltado = false, metido = true, carga = 0, late = 0, racha = 0, calor = 0, lado = 1, luzG = 0; const base2 = new THREE.Color(), dir2 = V();
-  const act = { p: SACA.p.clone(), q: SACA.q.clone() }, izq = { p: IZQ.baja.p.clone(), q: IZQ.baja.q.clone(), c: .7 }, B = { p: V(), q: NQ() };
+  const act = { p: SACA.p.clone(), q: SACA.q.clone() }, izq = { p: SUELTA.baja.p.clone(), q: SUELTA.baja.q.clone() }, B = { p: V(), q: NQ() };
   const P = V(), Q = NQ(), a = V(), b = V(), c = V(), S = new THREE.Matrix4(), W = new THREE.Matrix4(), I = new THREE.Matrix4(), J = new THREE.Matrix4(), E = new THREE.Euler(), Q0 = NQ(), Q1 = NQ();
   const hacia = (o, k) => { if (k > .001) { B.p.lerp(o.p, k); B.q.slerp(o.q, k); } };
 
@@ -89,7 +97,8 @@ export function crea(ctx) {
   function resortes(r, dt, meta) { for (let q = Math.min(dt, .05); q > 1e-6; q -= 1 / 240) { const h = Math.min(q, 1 / 240); for (const n in r.o) { const o = r.o[n]; o.v += (((meta?.[n] || 0) - o.x) * r.k - o.v * r.d) * h; o.x += o.v * h; } } }
 
   const listo = Promise.all([T.listo, trae(ctx, 'pistola').then(m => {
-    M = m; mat = material(ctx, M, { reflejo: 1.7, enMano: true }); u = mat.userData.u; H = u.uH.value; brazos = new THREE.Mesh(ctx.calidad === 'baja' ? M.lejos : M.cerca, mat); brazos.frustumCulled = false; R.add(brazos); listos = true;
+    M = m; mat = material(ctx, M, { reflejo: 1.7, enMano: true }); u = mat.userData.u; H = u.uH.value; MA = creaManos(M, H); tacto = creaTacto(ctx, MA, R); PIE = creaPiernas(M, H); dD = MA.dedos(DER, 'fuera'); dI = MA.dedos(IZQ, 'relajada'); TOMA = tomas(M); HU = Object.fromEntries(['arma', 'corredera', 'cargador', 'gatillo'].map(k => [k, M.huesos.findIndex(h => h.n === k)]));
+    brazos = new THREE.Mesh(ctx.calidad === 'baja' ? M.lejos : M.cerca, mat); brazos.frustumCulled = false; R.add(brazos); listos = true;
   })]);
 
   /* ¿Hay a quién dispararle delante? Entonces la toma a dos manos. */
@@ -113,35 +122,36 @@ export function crea(ctx) {
     P.x *= cel; act.p.copy(P); act.q.copy(Q);
   }
 
-  // ---------- brazos: antebrazo desde la muñeca hacia un codo fijo (como espada.js) ----------
-  const basis = (o, dir, dorso) => { _y.copy(dir).normalize(); _x.crossVectors(_y, dorso).normalize(); _z.crossVectors(_x, _y); return o.makeBasis(_x, _y, _z); };
-  function antebrazo(i, muneca, codo, dorso, h) { c.subVectors(codo, muneca); basis(I, a.set(...h.dir), b.set(...h.dorso)); I.transpose(); basis(J, c, dorso); H[i].makeTranslation(muneca.x, muneca.y, muneca.z).multiply(J).multiply(I).multiply(W.makeTranslation(-h.p[0], -h.p[1], -h.p[2])); }
-  const cod = V(), mu = V(), dor = V(), ANTE_I = { dir: [0, -1, 0], dorso: [0, 0, 1] }, IP = V(), codo = (m, hombro, o) => o.set(m.x + (hombro * cel - m.x) * .55, m.y * .45 - .50, .06);
-  let toma = 0, mete = 0;
-  function manos(e, dt) {
-    const h = M.huesos; S.makeRotationFromQuaternion(act.q).setPosition(act.p); H[1].copy(S);
-    mu.set(...h[0].p).applyMatrix4(S); dor.set(...h[0].dorso).transformDirection(S); codo(act.p, .36, cod); antebrazo(0, mu, cod, dor.clone(), h[0]);
-    H[CORREDERA].copy(S).multiply(W.makeTranslation(0, 0, .042 * atras)); { const p = h[GATILLO].p; H[GATILLO].copy(S).multiply(W.makeTranslation(...p)).multiply(J.makeRotationX(-.32 * gat)).multiply(I.makeTranslation(-p[0], -p[1], -p[2])); }
-    LUZ.matrix.copy(H[CORREDERA]); LUZ.matrixWorldNeedsUpdate = true;
-    // la izquierda: al mango cuando se apunta, al cinturón y al cargador cuando se recarga, y si no a lo suyo
-    let I0 = IZQ.corre, rap = 12; if (imp > .3 && rec < 0) { I0 = IZQ.impulso; rap = 24; } else if (e.muro) I0 = e.muro < 0 ? IZQ.muroI : IZQ.muroD; else if (e.desl) I0 = IZQ.desliza; else if (!e.suelo) I0 = IZQ.aire;
-    const busca = rec >= 0 && rec < .40, meta = rec >= .30 && rec < .74 ? 1 : 0, quiere = !muerta && rec < 0 && saca >= 1 && !e.muro && !e.desl && (dos > .5 || (firme > .5 && e.suelo)) ? 1 : rec > .82 && dos > .5 ? 1 : 0; if (busca) { I0 = IZQ.baja; rap = recS > .5 ? 16 : 34; }
-    const kk = 1 - Math.exp(-dt * rap), v = Math.hypot(e.vx, e.vz), pisa = e.suelo && !e.desl ? Math.min(1, v / 10.5) : 0, f = ((e.zanc || 0) + (e.pie > 0 ? 1 : 0)) * Math.PI;
-    izq.p.lerp(a.copy(I0.p).setX(I0.p.x * cel), kk); izq.q.slerp(I0.q, kk); izq.c += (I0.c - izq.c) * kk; toma += (quiere - toma) * (1 - Math.exp(-dt * (quiere ? 20 : 26))); mete = lim(mete + (meta ? 1 : -1) * dt / (recS * (meta ? .24 : .16)), 0, 1);
-    P.copy(izq.p); Q.copy(izq.q); let cierra = izq.c; P.y += -Math.cos(f) * .045 * pisa + CU.o.y.x * .8; P.z += Math.cos(f) * (.075 + .055 * corre) * pisa + CU.o.z.x * .6; P.x += CU.o.x.x * .8; if (e.muro < 0) P.z += Math.sin(reloj * 11) * .012;
-    const alMango = (o, k, baja = 0) => { if (k < .001) return; IP.copy(o.p); IP.y -= baja; IP.applyMatrix4(S); Q0.copy(act.q).multiply(o.q); P.lerp(IP, k); Q.slerp(Q0, k); cierra += (o.c - cierra) * k; };
-    alMango(SOSTEN, sm(toma)); alMango(BAJO_MANGO, sm(mete), .10 * (1 - tramo(rec, .44, .58)));
-    const hm = h[3]; W.makeTranslation(-hm.p[0], -hm.p[1], -hm.p[2]); I.makeRotationFromQuaternion(Q).setPosition(P); const MI = H[3].copy(I).multiply(W);
-    ANTE_I.p = h[2].p; codo(P, -.36, cod); dor.set(0, 0, 1).applyQuaternion(Q); antebrazo(2, P, cod, dor.clone(), ANTE_I);
-    for (let d = 0; d < 4; d++) for (let j = 0; j < 3; j++) {
-      const i = 4 + d * 3 + j, p = h[i].p, pul = d === 3; I.makeTranslation(-p[0], -p[1], -p[2]);
-      if (pul) J.makeRotationFromEuler(E.set(-cierra * (j ? .55 : .35), cierra * (j ? 0 : .5), cierra * (j ? .55 : .25))); else J.makeRotationX(-cierra * [1.25, 1.45, .85][j] - (1 - cierra) * .05 * d * (j ? 1 : 0));
-      J.setPosition(p[0], p[1], p[2]).multiply(I); H[i].multiplyMatrices(H[h[i].padre], J);
+  // ---------- las manos: la derecha en el mango; la izquierda también, salvo que recargue o tenga algo que tocar ----------
+  const PM = V(), QM = NQ(), CP = V(), CQ = NQ(); let toma = 0, trae0 = 0, suelta = 'baja';
+  const enArma = (t, p, q, ap = act.p, aq = act.q) => { p.copy(t.p).applyQuaternion(aq).add(ap); q.copy(aq).multiply(t.q); };
+  function manos(e, dt, v) {
+    S.makeRotationFromQuaternion(act.q).setPosition(act.p); H[HU.arma].copy(S);
+    H[HU.corredera].copy(S).multiply(W.makeTranslation(0, 0, .042 * atras)); { const p = M.huesos[HU.gatillo].p; H[HU.gatillo].copy(S).multiply(W.makeTranslation(...p)).multiply(J.makeRotationX(-.32 * gat)).multiply(I.makeTranslation(-p[0], -p[1], -p[2])); }
+    LUZ.matrix.copy(H[HU.corredera]); LUZ.matrixWorldNeedsUpdate = true;
+    // la derecha: el índice va tendido fuera del gatillo hasta que hay a quién dispararle
+    const kd = 1 - Math.exp(-dt * 24), alGatillo = firme > .25 || dos > .4; MA.hacia(dD, DER, gat > .25 ? 'aprieta' : alGatillo ? 'gatillo' : 'fuera', gat > .25 ? .8 : kd); enArma(TOMA.gatillo, PM, QM); MA.pon(DER, PM, QM, dD, cel);
+    // la izquierda
+    const recarga = rec >= 0 && rec < .70, pelea = (dos > .5 || firme > .5) && e.suelo && !e.desl, toca = tacto.cuadro(e, dt, cam, R.scale, cel, v, { ocupada: rec >= 0 || saca < .8 || muerta > 0 || pelea }); let quiere = null, rap = 12;
+    if (muerta) quiere = 'aire'; else if (saca < .55) { quiere = 'baja'; rap = 30; } else if (imp > .45 && !pelea) { quiere = 'impulso'; rap = 26; } else if (e.muro > 0 && firme < .5) quiere = 'muro'; else if (vuela > .75 && e.vy < -7.5 && firme < .5) quiere = 'aire';
+    if (quiere) suelta = quiere; const I0 = SUELTA[suelta], kk = 1 - Math.exp(-dt * rap); izq.p.lerp(a.copy(I0.p).setX(I0.p.x * cel), kk); izq.q.slerp(I0.q, kk); toma += ((quiere ? 0 : 1) - toma) * (1 - Math.exp(-dt * (quiere ? 16 : 14)));
+    P.copy(izq.p); P.x += CU.o.x.x * .8; P.y += CU.o.y.x * .8 + (suelta === 'baja' ? 0 : Math.sin(reloj * 9) * .006); Q.copy(izq.q); enArma(TOMA.sosten, PM, QM); const g = sm(toma); P.lerp(PM, g); Q.slerp(QM, g); P.x -= Math.sin(g * Math.PI) * .035; P.y -= Math.sin(g * Math.PI) * .02;
+    let gesto = g > .7 ? 'sosten' : I0.gesto;
+    /* Recarga: la mano baja al cinturón, vuelve con un cargador en el puño, lo mete
+       y lo remata con la palma. Se mueve el cargador, y la mano va con él. */
+    trae0 += ((recarga ? 1 : 0) - trae0) * (1 - Math.exp(-dt * (recarga ? 13 : 15) / Math.max(.35, recS))); if (rec < 0) trae0 *= .8;
+    const llega = tramo(rec, .26, .44), entra = tramo(rec, .43, .57), rem = tramo(rec, .44, .54), golpe = Math.exp(-Math.pow((rec - .62) * 22, 2));
+    CP.copy(EJE).multiplyScalar(-.115 * (1 - entra) - .012 * golpe * (rec > .62 ? 1 : 0)).applyQuaternion(act.q).add(act.p); a.copy(CINTO.p).setX(CINTO.p.x * cel); CP.lerpVectors(a, CP, llega); CP.x -= Math.sin(llega * Math.PI) * .03; CQ.slerpQuaternions(CINTO.q, act.q, llega);
+    if (trae0 > .002) {
+      enArma(TOMA.carga, PM, QM, CP, CQ); if (rem > 0) { enArma(TOMA.empuja, IP, Q0, CP, CQ); PM.lerp(IP, rem); QM.slerp(Q0, rem); } const f = sm(trae0); P.lerp(PM, f); Q.slerp(QM, f); if (f > .3) gesto = rem > .4 ? 'empuja' : rec < .22 ? 'relajada' : 'carga';
     }
+    MA.hacia(dI, IZQ, gesto, toca.k > .3 ? 0 : 1 - Math.exp(-dt * (rec >= 0 ? 30 : 20)));
+    if (toca.k > .002) { const f = sm(toca.k); P.lerp(toca.p, f); Q.slerp(toca.q, f); MA.hacia(dI, IZQ, toca.gesto, f * (1 - Math.exp(-dt * 26))); }
+    MA.pon(IZQ, P, Q, dI, cel, toca.k > .5 ? .9 : .55);
     // el cargador: puesto, en la mano izquierda, o ninguno
-    if (metido) H[CARGADOR].copy(S); else if (rec >= .30 && rec < .60) { H[CARGADOR].copy(S).multiply(W.makeTranslation(0, -.10 * (1 - tramo(rec, .44, .58)) * .956 - (1 - sm(mete)) * .2, .029 * (1 - tramo(rec, .44, .58)))); } else H[CARGADOR].makeScale(0, 0, 0);
-    return MI;
+    const C = H[HU.cargador]; if (metido) C.copy(S); else if (rec >= .24 && rec < .60) C.makeRotationFromQuaternion(CQ).setPosition(CP); else C.makeScale(0, 0, 0);
   }
+  const IP = V();
 
   // ---------- disparo ----------
   const mundo = (p, o) => o.copy(p).applyMatrix4(S).applyMatrix4(R.matrixWorld);
@@ -161,10 +171,10 @@ export function crea(ctx) {
   const C3 = new THREE.Color(), REF = Math.tan(74 * Math.PI / 360);
 
   return {
-    listo, tiros: T,
-    reinicia(est) { firme = dos = corre = vuela = bajo = muro = imp = muerta = atras = atrasV = gat = racha = calor = toma = mete = luzG = 0; fuegoT = 9; rec = -1; metido = true; abierta = false; gA = null; saca = 0; sacaV = 1.2; hudN = -1; for (const r of [CU, TI]) for (const n in r.o) r.o[n].x = r.o[n].v = 0; T.reinicia?.(est); },
+    listo, tiros: T, get manos() { return MA; },
+    reinicia(est) { firme = dos = corre = vuela = bajo = muro = imp = muerta = atras = atrasV = gat = racha = calor = toma = trae0 = luzG = 0; suelta = 'baja'; tacto?.reinicia(); PIE?.reinicia(); fuegoT = 9; rec = -1; metido = true; abierta = false; gA = null; saca = 0; sacaV = 1.2; hudN = -1; for (const r of [CU, TI]) for (const n in r.o) r.o[n].x = r.o[n].v = 0; T.reinicia?.(est); },
     evento(ev, est) {
-      const q = ev[0]; T.evento(ev, est);
+      const q = ev[0]; T.evento(ev, est); tacto?.evento(ev, est); PIE?.evento(ev);
       if (q === 'tiro') { if (rec >= 0) { rec = -1; metido = true; } dispara(est); abierta = ev[2] === 0; }
       else if (q === 'seco') { gat = 1; patea('a', -.8); patea('z', .2); }
       else if (q === 'recarga') { if (rec < 0 || rec > .4) { rec = 0; soltado = false; } recS = ev[1]; abierta = abierta || est.cargador === 0; }
@@ -188,7 +198,7 @@ export function crea(ctx) {
       { atrasV -= (abierta && atras > .6 ? 0 : 900 * atras * .55 + 30) * w; atras += atrasV * w; if (atras > 1) { atras = 1; atrasV = Math.min(0, atrasV) - 6; } if (atras < 0) { atras = 0; atrasV = 0; } if (abierta && (rec < 0 || rec < .80)) { if (atras > .9 || atrasV <= 0) { atras = Math.max(atras, .92); atrasV = 0; } } } gat *= Math.exp(-w * 16);
       if (rec >= 0) { rec = lim(1 - est.recargaT / recS, rec, 1); if (!soltado && rec > .16) sueltaCargador(); if (rec >= .60) metido = true; if (rec > .80) abierta = false; }
       const ks = Math.tan(cam.fov * Math.PI / 360) / REF * (cam.aspect < 1 ? .80 : 1); R.scale.set(ks, ks, 1);
-      arma(est, w, dt); manos(est, dt); pintaHud(est);
+      arma(est, w, dt); manos(est, dt, v); PIE.cuadro(est, dt, w, R.scale, brazos); pintaHud(est);
       // el fogonazo dura tres cuadros y alumbra las manos
       fuegoT += dt; F.visible = fuegoT < CUADROS_FUEGO; if (F.visible) { F.position.copy(BOCA).applyMatrix4(S); F.quaternion.copy(act.q); F.rotateZ(F.userData.s.value); F.userData.o.value = Math.pow(1 - fuegoT / CUADROS_FUEGO, .7); }
       u.uLc.value[2].copy(base2); if (dir2.lengthSq()) u.uLd.value[2].copy(dir2); ilumina(u, cam.position.x, cam.position.y, cam.position.z, .9, q(7)); base2.copy(u.uLc.value[2]); dir2.copy(u.uLd.value[2]); luzG *= Math.exp(-dt * 34); if (luzG > .02) { a.set(-.15, .45, -.9).transformDirection(cam.matrixWorld); u.uLd.value[2].copy(a); u.uLc.value[2].setRGB(9 * luzG, 5.2 * luzG, 2.2 * luzG); }
@@ -199,7 +209,7 @@ export function crea(ctx) {
     },
     ajusta(o) { T.ajusta?.(o); }, cambia(e) { if (e !== 'juega' && e !== 'pausa') hud.classList.remove('ve'); },
     calidad(k) { if (brazos) brazos.geometry = k === 'baja' ? M.lejos : M.cerca; T.calidad?.(k); },
-    calienta(si) { tibia = si; F.visible = si; CAS.visible = CAR.visible = si; if (si) F.userData.o.value = 0; T.calienta(si); if (si && listos) { R.visible = true; ctx.destellos?.pinta(0); } else if (!si) R.visible = false; },
-    suelta() { cam.remove(R); hud.remove(); T.suelta(); escena.remove(CAS, CAR); for (const m of [F, LUZ, CAS, CAR]) { m.geometry.dispose(); m.material.dispose(); m.dispose?.(); } mat?.dispose(); },
+    calienta(si) { tibia = si; F.visible = si; CAS.visible = CAR.visible = si; tacto?.calienta(si); if (si) F.userData.o.value = 0; T.calienta(si); if (si && listos) { R.visible = true; ctx.destellos?.pinta(0); } else if (!si) R.visible = false; },
+    suelta() { tacto?.suelta(); cam.remove(R); hud.remove(); T.suelta(); escena.remove(CAS, CAR); for (const m of [F, LUZ, CAS, CAR]) { m.geometry.dispose(); m.material.dispose(); m.dispose?.(); } mat?.dispose(); },
   };
 }

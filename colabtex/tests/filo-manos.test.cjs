@@ -3,8 +3,8 @@
    nunca se quiebra, las dos manos caben en la espada y lo que se toca es la pared. */
 const { test } = require('node:test'), assert = require('node:assert/strict'), path = require('node:path'), fs = require('node:fs');
 const S = path.join(__dirname, '../src/filo'), J = path.join(__dirname, '../../juegos/club/filo');
-const mod = { exports: {} }; new Function('module', 'exports', require('esbuild').buildSync({ stdin: { contents: "export * as M from './manos.js'; export * as E from './espada.js'; export * as T from './tacto.js'; export * as P from './piernas.js'; export * as X from 'three';", resolveDir: S }, bundle: true, write: false, format: 'cjs' }).outputFiles[0].text)(mod, mod.exports);
-const { M, E, T, P, X } = mod.exports, D = JSON.parse(fs.readFileSync(path.join(J, 'combate/brazos.json'))), G = 180 / Math.PI;
+const mod = { exports: {} }; new Function('module', 'exports', require('esbuild').buildSync({ stdin: { contents: "export * as M from './manos.js'; export * as E from './espada.js'; export * as T from './tacto.js'; export * as P from './piernas.js'; export * as X from 'three'; export * as K from './pistola.js';", resolveDir: S }, bundle: true, write: false, format: 'cjs' }).outputFiles[0].text)(mod, mod.exports);
+const { M, E, T, P, X, K } = mod.exports, D = JSON.parse(fs.readFileSync(path.join(J, 'combate/brazos.json'))), G = 180 / Math.PI;
 const V = (...a) => new X.Vector3(...a);
 function arma() { const H = D.huesos.map(() => new X.Matrix4()); return { H, m: M.crea({ huesos: D.huesos }, H) }; }
 
@@ -44,4 +44,16 @@ test('la palma va a la primera pared, con su cara', () => {
 test('las piernas quedan al final y no se dibujan si no se ven', () => {
   const g = new X.BufferGeometry(); g.setAttribute('hueso', new X.BufferAttribute(new Uint8Array([40, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0]), 4)); g.setIndex(new X.BufferAttribute(new Uint16Array([0, 0, 0, 1, 1, 1, 2, 2, 2]), 1));
   P.aparta(g, 37); assert.deepEqual([...g.index.array], [1, 1, 1, 2, 2, 2, 0, 0, 0]); assert.equal(g.userData.cuerpo, 6); P.aparta(g, 37); assert.equal(g.userData.cuerpo, 6);
+});
+test('con la pistola, ninguna postura fuerza las muñecas y las dos manos quedan juntas', () => {
+  const D = JSON.parse(fs.readFileSync(path.join(J, 'combate/pistola.json'))), H = D.huesos.map(() => new X.Matrix4()), m = M.crea({ huesos: D.huesos }, H), t = K.tomas({ huesos: D.huesos }), p = V(), q = new X.Quaternion();
+  assert.ok(D.huesos.length <= 48); for (const n of ['arma', 'corredera', 'cargador', 'gatillo', 'botaD', 'musloI']) assert.ok(D.huesos.some(h => h.n === n), n);
+  for (const g of ['gatillo', 'aprieta', 'fuera', 'sosten', 'carga', 'empuja', 'palma', 'borde', 'roza', 'tensa', 'puno', 'relajada']) assert.equal(D.huesos[1].manos.gestos[g].length, 15, g);
+  for (const [k, o] of Object.entries(K.POSES)) for (const [l, n] of [[M.DER, 'gatillo'], [M.IZQ, 'sosten']]) {
+    if (l && (k === 'DESLIZA' || k === 'RECARGA')) continue;      // ahí la izquierda está en el piso o con el cargador
+    p.copy(t[n].p).applyQuaternion(o.q).add(o.p); q.copy(o.q).multiply(t[n].q); m.pon(l, p, q, m.dedos(l, n)); assert.ok(m.forzada[l] < 1.95, `${k} ${n}: ${m.forzada[l].toFixed(2)}`);
+    const c = V(0, -.275, 0).applyMatrix4(new X.Matrix4().copy(H[l ? 2 : 0]).multiply(new X.Matrix4().makeTranslation(...D.huesos[l ? 2 : 0].p))); assert.ok(c.y / -c.z < -.75 || c.z > -.02, `${k} ${n}: codo a la vista`);
+  }
+  const nud = D.huesos[1].manos.p[3], a = V(...nud).applyQuaternion(t.gatillo.q).add(t.gatillo.p), b = V(-nud[0], nud[1], nud[2]).applyQuaternion(t.sosten.q).add(t.sosten.p);
+  assert.ok(a.x > 0 && b.x < 0, 'una por cada lado'); assert.ok(a.distanceTo(b) < .10, 'la izquierda envuelve a la derecha');
 });

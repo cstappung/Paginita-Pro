@@ -12,8 +12,8 @@ quieta y en movimiento, y compara con lo que había.
   huesosmano.py` deja `mano/gestos.json`.
 - `manos.py` (`rapido` para probar, ~3 min; sin eso, ~15): guante, placas,
   mangas, brazos, piernas y empuñadura → `brazos.*`. Después, `python chico.py
-  ../../juegos/club/filo` para el celular. `brazos.py` solo queda para
-  `pistola.py`, que aún usa las manos anteriores, y por la empuñadura.
+  ../../juegos/club/filo` para el celular. `brazos.py` solo queda
+  por la empuñadura.
 - El límite entre tela y gamuza es el atributo `claro`, suave por vértice:
   elegir material por cara lo deja dentado.
 
@@ -46,3 +46,15 @@ Se ven al deslizarse, en la `barrida` y en el `pisoton`. Van al final del índic
 ## Tajos
 El medio de cada uno está atado a `PLANOS` (`cortes.js`). La preparación y el final
 se acomodaron para que las dos muñecas descansen: girar el filo alivia más que mover la mano.
+
+## Con la pistola (`pistola.js`, modelo `J/combate/pistola.*`)
+- Mismas manos, `tacto.js` y `piernas.js`. `manopistola.py` busca cómo se toma el
+  arma con la forma real de las dos cosas y deja `mano/pistola.json`: gestos
+  (`gatillo, aprieta, fuera, sosten, carga, empuja`) y el lugar de cada mano
+  (`toma`). Si cambia el mango o el gatillo: `manopistola.py`, `pistola.py`, `chico.py`.
+- El pulgar derecho solo pasa al lado izquierdo si la mano gira detrás del mango
+  (`rol` cerca de −0,75): con menos, queda del mismo lado que los nudillos.
+- La izquierda sostiene siempre. Suelta para recargar, tocar algo (`tacto.js`), el
+  muro derecho, el impulso y una caída larga; disparando en el suelo no suelta.
+- Recarga: se anima el cargador (del cinturón al arma) y la mano va con él. `RECARGA`
+  muestra el pie del mango a la izquierda; hacia el otro lado la mano lo tapa todo.
