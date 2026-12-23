@@ -240,7 +240,7 @@ export function crea(ctx) {
     const a = b.dataset.a;
     if (!a && b.dataset.nivel) { elige(b.dataset.nivel, true); return; }
     if (a === "juega") pide("juega", elegido);
-    else if (a === "siguiente") { elegido = b.dataset.nivel; pide("juega", elegido); }
+    else if (a === "siguiente") { llegada = ""; elegido = b.dataset.nivel; pide("juega", elegido); }
     else if (a === "tranquilo") { pide("ajuste", { tranquilo: !aj().tranquilo }); pintaTranquilo(); }
     else if (a === "calma") { pide("ajuste", { tranquilo: !aj().tranquilo }); pintaTranquilo(); pide("reinicia"); }
     else if (a === "ajustes" || a === "controles") abre(a);
