@@ -44,13 +44,14 @@ export function crea(ctx) {
     const P = pares[sig]; sig = (sig + 1) % usa; P.i = i; P.t = 0; P.espera = tajo > 0 ? CRUCE : 0;
     // plano en el mundo: el del tajo, visto desde los ojos
     const cam = ctx.camara, fr = cam.getWorldDirection(a).clone(), der = V(-fr.z, 0, fr.x).normalize(), arr = V().crossVectors(der, fr).normalize();
-    const pl = PLANOS[ctx.tajoK || 0], est0 = tajo === -2, bala = tajo === -1, giro = bala ? (i % 2 ? .5 : -.45) : 0;
+    const pl = PLANOS[ctx.tajoK || 0], est0 = tajo === -2, bala = tajo === -1 || tajo <= -3, tiro = tajo === -3 ? est.impacto : null, bum = tajo === -4 ? explosion(est, m) : null, giro = bala ? (i % 2 ? .5 : -.45) : 0;
     n.copy(der).multiplyScalar(pl[0]).addScaledVector(arr, pl[1]); if (bala || est0) n.copy(der).multiplyScalar(giro || .12).addScaledVector(arr, 1); n.normalize();
-    const alto = m.tipo === 'mastin' ? .62 : 1.18, tope = m.tipo === 'mastin' ? .12 : .30;
+    if (tiro) fr.set(tiro.dx, tiro.dy * .5, tiro.dz).normalize(); else if (bum) fr.copy(bum);          // sale para donde iba la bala, o lejos del bidón
+    const alto = tiro && m.tipo !== 'mastin' ? Math.max(.75, Math.min(1.56, tiro.y - m.y)) : m.tipo === 'mastin' ? .62 : 1.18, tope = m.tipo === 'mastin' ? .12 : .30;
     b.set(m.x, m.y + alto, m.z); let d = b.clone().sub(cam.position).addScaledVector(arr, .10).dot(n);   // cuánto se aleja el plano del centro del cuerpo
-    const q = .07 + (tope - .07) * Math.abs(n.y); d = Math.max(-q, Math.min(q, bala ? .05 : d));      // un corte de pie no puede pasar por fuera del pecho
+    const q = .07 + (tope - .07) * Math.abs(n.y); d = Math.max(-q, Math.min(q, bala ? tiro ? 0 : .05 : d));      // un corte de pie no puede pasar por fuera del pecho
     const punto = b.clone().addScaledVector(n, -d), inv = M4.copy(R.malla.matrixWorld).invert(), nl = n.clone().transformDirection(inv), pt = punto.clone().applyMatrix4(inv);
-    const empuja = est0 ? 7 : bala ? 3.5 : 3.2, corre = Math.hypot(est.vx, est.vz) * (est0 ? .1 : .28);
+    const empuja = est0 ? 7 : bum ? 7.5 : tiro ? 5.2 : bala ? 3.5 : 3.2, corre = Math.hypot(est.vx, est.vz) * (est0 ? .1 : .28);
     for (const h of P.mitades) {
       const mat = h.mats[m.tipo], u = mat.userData.u; h.mat = mat; h.tipo = m.tipo; h.M = R.M; h.malla.material = mat; h.malla.geometry = R.M[ctx.calidad === 'baja' ? 'lejos' : 'cerca'];
       for (let k = 0; k < HUESOS; k++) u.uH.value[k].copy(R.u.uH.value[k]);
@@ -74,6 +75,11 @@ export function crea(ctx) {
     ctx.herida = { x: punto.x, y: punto.y, z: punto.z };          // espada.js barre la hoja por aquí
     P.salta = () => { D().chispas(punto.x, punto.y, punto.z, 52, { dir: { x: F.x + fr.x * .4, y: F.y + .15, z: F.z + fr.z * .4 }, abre: 1.1, v: 8.5, piso: y, reparte: .3 }); D().chispas(punto.x, punto.y, punto.z, 18, { v: 4, tono: 1, piso: y, reparte: .3 }); P.luz = .12; P.salta = null; };
     P.luz = 0; P.pt = punto; if (!P.espera) P.salta();
+  }
+  /* Desde el bidón que lo voló hacia él, y para arriba. */
+  function explosion(est, m) {
+    let d = 9e9, o = null; for (const v of est.ev) if (v[0] === 'explota') { const q = Math.hypot(v[1] - m.x, v[3] - m.z); if (q < d) { d = q; o = v; } }
+    return o && V(m.x - o[1], .55 * Math.max(d, .5), m.z - o[3]).normalize();
   }
   function pone(h) { h.malla.matrix.makeRotationFromQuaternion(h.q).setPosition(a.copy(h.cm).applyQuaternion(h.q).negate().add(h.p)); h.malla.matrixWorldNeedsUpdate = true; }
 

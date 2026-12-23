@@ -4,7 +4,7 @@
 const G = Math.PI / 2048;
 
 export function crea(ctx) {
-  const cam = ctx.camara, aj = ctx.ajustes;
+  const cam = ctx.camara, aj = ctx.ajustes, desvia = ctx.trazado.arma === 'pistola' ? 0 : 1;   // con pistola la mira no se mueve sola nunca: el tiro sale por el centro
   const DE_PIE = 1.62, BAJO = 0.6;
   let alto, incl, fov, esc, yAnt, sueloAnt, pisa, lado, muere, corta;
   // resortes: caída (hundirse al aterrizar) y tirón (impulso, trepar)
@@ -49,7 +49,7 @@ export function crea(ctx) {
       alto += ((e.h < 1 ? BAJO : DE_PIE) - alto) * q(e.h < 1 ? 17 : 12);
       resorte(golpe, dt, 210, 21); resorte(tiron, dt, 150, 17); if (corto) { corto = false; tajo.v += ctx.tajoK === 1 || ctx.tajoK === 3 ? -0.55 : 0.55; }   // la vista acompaña el corte (cual, en cortes.js)
       resorte(tajo, dt, 230, 20);
-      reloj += dt; choque *= Math.exp(-dt * 13); const sac = aj.tranquilo || !aj.balanceo ? 0 : choque * choque * 0.022;
+      reloj += dt; choque *= Math.exp(-dt * 13); const quieta = aj.tranquilo || !aj.balanceo, sac = quieta ? 0 : choque * choque * 0.022, tiembla = quieta ? 0 : (ctx.golpe || 0) * 0.07;   // ctx.golpe: explosiones (tiros.js)
 
       // Balanceo a la par de las pisadas del motor (est.zanc, est.pie).
       const anda = aj.balanceo && (e.muro || (e.suelo && !e.desl)) ? Math.min(1, v / K_CORRE) : 0;
@@ -65,13 +65,13 @@ export function crea(ctx) {
       if (muere) muere = Math.min(1, muere + dt * 4.5);
       const cae = muere * muere;
       cam.position.set(
-        x + c * vaiven * 0.024 * pisa * calma,
-        y + alto + esc + (arco - 0.5) * 0.05 * pisa * calma + golpe.x * calma - cae * 0.75,
+        x + c * vaiven * 0.024 * pisa * calma + tiembla * Math.sin(reloj * 71),
+        y + alto + esc + (arco - 0.5) * 0.05 * pisa * calma + golpe.x * calma - cae * 0.75 + tiembla * Math.sin(reloj * 89 + 2),
         z - s * vaiven * 0.024 * pisa * calma);
       cam.rotation.set(
-        viva.alza * G + golpe.x * 0.22 * calma + tiron.x * 0.35 * calma - cae * 0.12 + sac * Math.sin(reloj * 83) + Math.abs(tajo.x) * -0.25 * calma,
-        viva.giro * G + sac * 0.7 * Math.sin(reloj * 67 + 1),
-        incl + tajo.x * 0.8 * calma + sac * Math.sin(reloj * 97) + vaiven * 0.0035 * pisa * calma + cae * 0.42);
+        viva.alza * G + (golpe.x * 0.22 * calma + tiron.x * 0.35 * calma + sac * Math.sin(reloj * 83) + Math.abs(tajo.x) * -0.25 * calma) * desvia - cae * 0.12,
+        viva.giro * G + sac * 0.7 * Math.sin(reloj * 67 + 1) * desvia,
+        incl + tajo.x * 0.8 * calma + (sac + tiembla * 0.3) * Math.sin(reloj * 97) + vaiven * 0.0035 * pisa * calma + cae * 0.42);
 
       // Correr ya abre la vista (80°) y lo que pase de ahí se nota (88° a 15 m/s).
       const rap = Math.min(1, Math.max(0, v - 7) / 8);

@@ -122,7 +122,7 @@ const SOLO = {
       { k: "t", t: "Mapa", ops: [["chico", "Chico"], ["mediano", "Mediano"], ["grande", "Grande"]] }],
     cat: s => `club-snaketd-${s.m}-${s.t}`, def: { t: "mediano" } },
   /* FILO: una tabla por nivel, por tiempo. */
-  filo: { filas: [{ k: "n", t: "Nivel", ops: [["techos1", "Nunca pares"], ["techos2", "Más arriba"], ["techos3", "El tren de la lluvia"]] }],
+  filo: { filas: [{ k: "n", t: "Nivel", ops: [["techos1", "Nunca pares"], ["techos2", "Más arriba"], ["techos3", "El tren de la lluvia"], ["techos4", "A quemarropa"]] }],
     cat: s => `club-filo-${s.n}` },
   /* Metro Rush: una fila «Modo» con la mejor carrera de cada modo normal
      (carrera es el clásico) y la carrera más larga de cada mundo, en metros

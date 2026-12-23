@@ -187,6 +187,7 @@ export function crea(ctx) {
       } else if (k === 'para' && c) { if (c.ron) c.ron.tapa = 1; else c.susto = .8; D.chispas(x, y, z, 26, { dir: { x: est.malos[i].fx, y: .5, z: est.malos[i].fz }, abre: 1.4, v: 7, piso: est.malos[i].y }); choque = [x, y, z, .07]; }
       else if (k === 'rompe' && c) { c.susto = 1; D.chispas(ev[3], ev[4], ev[5], x === 'bolos' ? 16 : 40, { dir: { x: est.malos[i].fx, y: .7, z: est.malos[i].fz }, abre: 1.6, v: 8, piso: est.malos[i].y, reparte: .3 }); choque = [ev[3], ev[4], ev[5], .09]; }
       else if (k === 'descoloca' && c) c.susto = 1;
+      else if (k === 'rebota' && c) { if (c.ron) { c.ron.tapa = 1; choque = [x, y, z, .06]; } c.susto = Math.max(c.susto || 0, .6); D.chispas(x, y, z, 24, { dir: { x: est.malos[i].fx, y: .4, z: est.malos[i].fz }, abre: 1.5, v: 9, piso: est.malos[i].y, reparte: .06 }); D.brillo(x, y, z, .35, 7, 4.5, 2.2, 1.2); }
       else if (k === 'golpea' && c) { c.golpe = 1; c.culata = 1; }
       else if ((k === 'bloquea' || k === 'abre') && c) { c.susto = 1; D.chispas(x, y, z, k === 'abre' ? 46 : 30, { dir: { x: est.malos[i].fx, y: .3, z: est.malos[i].fz }, abre: 1.5, v: 7, piso: est.malos[i].y, reparte: .25 }); }
       else if (k === 'chispa') D.chispas(i, x, y, 14, { v: 5, piso: x - 3 });

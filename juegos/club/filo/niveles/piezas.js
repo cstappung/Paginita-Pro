@@ -3,7 +3,7 @@
 // Se avanza hacia −z, y hacia arriba, metros. El resultado son solo números.
 'use strict';
 module.exports = function () {
-  const cajas = [], malos = [], puntos = [], ruta = [], guia = [];
+  const cajas = [], malos = [], puntos = [], ruta = [], guia = [], blancos = [], partes = [];
   const p = { DER: 3072, IZQ: 1024, ATRAS: 2048 };   // giros: a +x, a −x, a +z
   const caja = p.caja = (x0, y0, z0, x1, y1, z1, m) => cajas.push([
     Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1), Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1), m]);
@@ -23,8 +23,13 @@ module.exports = function () {
   // Un punto vale al PISAR cualquier parte de su zona (la azotea entera).
   p.punto = (x, y, z, giro, fondo, x0, z0, x1, z1) => puntos.push({
     x, y, z, r: 8, giro, fondo, zona: { x0, y0: y - 0.5, z0: Math.min(z0, z1), x1, y1: y + 4, z1: Math.max(z0, z1) } });
+  // Solo con pistola (motor-disparo.js). blanco() devuelve su número; parte()
+  // corre una caja `va` metros en T segundos cuando cayeron los blancos `con`.
+  p.blanco = (tipo, x, y, z, r) => blancos.push({ tipo, x, y, z, r: r || 0.4 }) - 1;
+  p.parte = (tipo, con, x0, y0, z0, x1, y1, z1, va, T, m) => partes.push({ tipo, con: [].concat(con), va, T,
+    caja: [Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1), Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1), { papel: tipo, ...m }] });
   p.va = (x, y, z, haz) => ruta.push(haz ? [x, y, z, haz] : [x, y, z]);
   p.pista = (x, z, r, haz) => guia.push({ x, z, r, haz });
-  p.arma = datos => ({ ...datos, cajas, malos, puntos, guia, ruta });
+  p.arma = datos => ({ ...datos, cajas, malos, puntos, guia, ruta, ...(blancos.length && { blancos, partes }) });
   return p;
 };
