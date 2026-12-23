@@ -180,9 +180,9 @@ def bodega(M, c, k, H, s):
         f = p[2]-Y0; l = p[1]-p[0]; m = (p[0]+p[1])/2
         if l < 3 or f < 0 or f > A-1.4: continue
         x = p[0]
-        while x < p[1]-.4:   # zócalo por pedazos, sin tapar portones ni otras cajas
+        while x < p[1]-.4:   # zócalo por pedazos, sin tapar portones ni otras cajas; sin canto arriba: tan delgado parpadea en el celular
             x1 = min(p[1], x+1.6)
-            if libre(max(.21, x+.01), f+.01, min(W-.21, x1-.01), f+.9, 0) and not any(q[0]-1.5 < x1 and q[0]+1.5 > x for q in D): M.liston(P, (x+x1)/2, f, x1-x, .85, 0, .05, 'hormigon', 'u', .6, tinte=(.7, .7, .72))
+            if libre(max(.21, x+.01), f+.01, min(W-.21, x1-.01), f+.9, 0) and not any(q[0]-1.5 < x1 and q[0]+1.5 > x for q in D): M.liston(P, (x+x1)/2, f, x1-x, .85, 0, .05, 'hormigon', '', .6, tinte=(.7, .7, .72))
             x = x1
         if f+4.2 < A and l > 6:
             y = f+R.uniform(3.3, 3.7); hay = 0
@@ -204,7 +204,7 @@ def bodega(M, c, k, H, s):
         if libre(a-.1, lo+.05, a+.1, A-.2, 0) and not any(q[0]-.15 < a < q[2]+.15 for q in hoyos) and not any(abs(q[0]-a) < 1.7 for q in D): M.tubo(P.p(a, lo, .09), P.p(a, A-.1, .09), .06, 'chapa', 7, .7, (.5, .44, .4))
     return P
 @entera
-def foco(M, H, P, a, b, col='S', pot=30):
+def foco(M, H, P, a, b, col='S', pot=17):
     """campana de lata en un brazo: alumbra hacia abajo"""
     A, B = P.p(a, b, .02), P.p(a, b+.32, .62); H.climas.append(A); M.tubo(A, P.p(a, b+.36, .2), .022, 'acero', 5, .3); M.tubo(P.p(a, b+.36, .2), B, .022, 'acero', 5, .3); M.torno((B[0], B[1]-.26, B[2]), [(.27, 0), (.20, .12), (.06, .24)], 'plancha', 12, (.22, .36, .34)); M.disco((B[0], B[1]-.24, B[2]), (0, -1, 0), .2, 'plancha', 10, (1.5, 1.4, 1.2))
     Q = Panel((B[0]-.13, B[1]-.245, B[2]-.13), (1, 0, 0), (0, 0, 1), .26, .26, 0); M.letra(Q, 0, 0, .26, .26, H.LET['blanco'], .01, tuple(v*5 for v in H.COL[col])); M.luz((B[0], B[1]-.3, B[2]), .5, .5, (0, -1, 0), pot, H.COL[col]); H.halos.append([B[0], B[1]-.34, B[2], *H.COL[col], 1.1])
@@ -226,7 +226,7 @@ def mampara(M, c, H, s):
             n = P.n; suya = any(abs(sum((q[e]-P.o[i])*n[i] for i, e in enumerate('xyz'))) < 1 and 0 < sum((q[e]-P.o[i])*P.u[i] for i, e in enumerate('xyz')) < P.w for q in H.blancos)   # el blanco y su tubo van aquí: sin letras
             if R.random() < .7 and not suya: texto(M, P, P.w/2, min(P.h-2, 3.4), 1., R.choice(('CARGA', 'NIMBO', 'ALTO')) if P.w > 5 else str(R.randint(2, 9)), sale=.04)
         for i in range(max(1, int(P.w/5))):
-            if P.h > 1.5: foco(M, H, P, P.w*(i+.5)/max(1, int(P.w/5)), P.h-.7, 'S' if k in 'zX' else 'B', 26)
+            if P.h > 1.5: foco(M, H, P, P.w*(i+.5)/max(1, int(P.w/5)), P.h-.7, 'S' if k in 'zX' else 'B', 15)
     M.panel((b[0], b[4], b[5]), (1, 0, 0), (0, 0, -1), w, d, 'acero', dens=.4)
     if dint: M.panel((b[0], b[1], b[2]), (1, 0, 0), (0, 0, 1), w, d, 'acero', dens=.4)
 def techo_puerto(M, c, H, s):
@@ -234,8 +234,8 @@ def techo_puerto(M, c, H, s):
     R = H.R; b = c['b']; y = b[4]; w, d = c['t'][0], c['t'][2]; M.panel((b[0], y, b[5]), (1, 0, 0), (0, 0, -1), w, d, 'techo', dens=.5); l = max(w, d); ejx = w > d; an = min(w, d); k = .4
     for x, z, a, e in ((c['c'][0], b[2]+.09, w, .18), (c['c'][0], b[5]-.09, w, .18), (b[0]+.09, c['c'][2], .18, d-.36), (b[3]-.09, c['c'][2], .18, d-.36)): M.caja(x, y, z, a, .3, e, 'acero', dens=.5)
     nx, nz = H.hacia(c['c'][0], c['c'][2]); g = (nz-c['c'][2] > 0) if ejx else (nx-c['c'][0] > 0); g = 1 if g else -1
-    for i in range(max(1, round(l/9))):   # focos de patio: vienen de lo alto, del lado de quien corre
-        u = l*(i+.5)/max(1, round(l/9)); f = (b[0]+u, y+7.5, c['c'][2]+g*(an/2+4.5)) if ejx else (c['c'][0]+g*(an/2+4.5), y+7.5, b[2]+u); M.luz(f, 1.6, 1.6, uni((0, -.75, -g) if ejx else (-g, -.75, 0)), 50, H.COL['S' if (i+c['i']) % 3 else 'B'])
+    for i in range(max(1, round(l/9))):   # focos de patio hacia los contenedores, apenas hacia arriba: si dan al suelo lo dejan pálido en el celular
+        u = l*(i+.5)/max(1, round(l/9)); f = (b[0]+u, y+4, c['c'][2]+g*(an/2+4.5)) if ejx else (c['c'][0]+g*(an/2+4.5), y+4, b[2]+u); M.luz(f, 1.6, 1.6, uni((0, .2, -g) if ejx else (-g, .2, 0)), 50, H.COL['S' if (i+c['i']) % 3 else 'B'])
     while k < l-1.4:
         q = R.random(); m = c['c'][2] if ejx else c['c'][0]; P = lambda u: (b[0]+u, m) if ejx else (m, b[2]+u)
         if q < .5 and an > 2.8 and k+6.4 < l:
