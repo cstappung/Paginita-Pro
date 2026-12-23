@@ -83,7 +83,7 @@ module.exports = p.arma({
   id: 'techos3', nombre: 'El tren de la lluvia', sector: 1,
   inicio: { x: 0, y: 0, z: 3, giro: 0 },
   meta: { x0: -2.45, y0: 0, z0: -485.4, x1: 2.45, y1: 7, z1: -483.8 },
-  fondo: -6, medallas: [52, 66, 90],
+  fondo: -6, medallas: [54, 68, 92],
   lados: [-8.6, 19.1],   // quien salta fuera del tren cae antes de entrar en los edificios que pasan
   tren: { v: 20, vias: [V1, V2] },
   // viga: deslizarse. brazo: correrse a la derecha. cable: saltar. Bajo los
