@@ -209,6 +209,8 @@ one. A box may carry `sube: v` (fan that throws you up). **Ciudad dresses it wit
   to cells outside `PASILLO` (`viste.py`), and nothing static hangs over the
   track. `lados` in the level kills whoever jumps off before they reach a
   building. After moving a box or a gantry, run that test and re-bake.
+- The small pieces of the track (6 of 7 quads) draw only in the nearest repeats
+  (`MENUDO` in `mundo.js`) and never in the mirror: they were a third of level 3.
 
 ## Movement (`motor-movimiento.js`, `control.js`, `camara.js`)
 
