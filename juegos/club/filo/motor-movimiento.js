@@ -24,6 +24,7 @@
     // muros
     muroVel: 12.8, muroMax: 17, muroAcel: 34, muroT: 1.7, muroG: 2.6, muroMin: 4,
     muroSube: 1.2, muroSalto: 8.2, muroLado: 6.8, muroMira: 3.6, muroSepa: 0.25,
+    atraeLado: 7.5, atraeFrente: 7, atraeVel: 10, atraeAcel: 80,
     muroCoyote: 0.16, muroCerca: 0.32, muroCanto: 1.2, muroRoza: 14,
     // impulso y tiempo lento
     dash: 30, dashT: 0.15, dashEspera: 0.7, dashSuelo: 1.1, dashSale: 13.5, dashSalto: 15,
@@ -112,6 +113,10 @@
   // Se llama al crear la carrera y cada vez que se revive: deja a Centella
   // quieta en (x, y, z), que ya debe haber puesto quien llama.
   function inicia(e) {
+    // Dos caídas seguidas desde el mismo punto: los muros empiezan a atraer.
+    // Morir de un tiro no cuenta; llegar al punto siguiente lo borra.
+    const cayo = e.vy < -12;
+    e.caidas = cayo && e.caeP === e.punto ? e.caidas + 1 : cayo ? 1 : e.caeP === e.punto ? e.caidas | 0 : 0; e.caeP = e.punto;
     e.vx = e.vy = e.vz = 0;
     e.h = K.alto; e.suelo = true; e.desl = false; e.deslC = 0; e.piso = null;
     e.muro = 0; e.nx = e.nz = 0; e.muroT = 0; e.muroV = 0; e.muroD = 1;
@@ -227,6 +232,27 @@
     e.ev.push(['muro', e.muro]);
   }
 
+  // La mano que ayuda a quien cayó dos veces: en el aire lleva de costado hacia
+  // el muro para correr más cercano que se tenga al lado o justo delante.
+  function atrae(e, dt) {
+    const L = e.cajas, ex = abs(e.vz) >= abs(e.vx), v = ex ? e.vz : e.vx; if (abs(v) < 6) return;
+    let mejor = K.atraeLado, va = 0;
+    for (let i = 0; i < L.length; i++) {
+      const b = L[i]; if (!b[6] || !b[6].muro || b[4] < e.y + 1.2 || b[1] > e.y + 1) continue;
+      const o = ex ? 0 : 2, f = ex ? 2 : 0;                 // eje del costado y del avance
+      if (b[f + 3] - b[f] < 4) continue;
+      const y = ex ? e.z : e.x, x = ex ? e.x : e.z, falta = v < 0 ? y - b[f + 3] : b[f] - y;
+      if (falta > K.atraeFrente || (v < 0 ? y < b[f] + 3 : y > b[f + 3] - 3)) continue;
+      const izq = b[o] - x, der = x - b[o + 3], d = max(izq, der); if (d < 0 || d >= mejor) continue;
+      if (e.ultEje === (ex ? 1 : 2) && abs(e.ultPos - (izq > der ? b[o] : b[o + 3])) < 0.05) continue;
+      mejor = d; va = izq > der ? 1 : -1;
+    }
+    if (!va) return;
+    const q = ex ? e.vx : e.vz, n = q + tope1(va * K.atraeVel - q, K.atraeAcel * dt);
+    if (ex) e.vx = n; else e.vz = n;
+  }
+  const tope1 = (v, a) => max(-a, min(a, v));
+
   // ---- desplazamiento con choques
   function trepaA(e, b, vx, vz, wx, wz, ex, s) {
     const sube = b[4] - e.y;
@@ -309,6 +335,7 @@
     const w = largo(wx, wz); if (w > 1) { wx /= w; wz /= w; }
     const perdon = tranquilo(e) ? 2 : 1;
 
+    if (e.punto !== e.caeP) { e.caidas = 0; e.caeP = e.punto; }
     if (e.dash <= 0) e.dashV = 0;
     e.dashC -= dt; e.buf -= dt; e.coy -= dt; e.sepa -= dt; e.deslC -= dt;
     const salta = !!en.salta; if (salta && !e.antSalta) e.buf = K.bufer * perdon; e.antSalta = salta;
@@ -375,6 +402,7 @@
       e.vx += wx * a; e.vz += wz * a;
       const v = largo(e.vx, e.vz); if (v > v0) { e.vx *= v0 / v; e.vz *= v0 / v; }
       e.vy = max(-K.caidaMax, e.vy - K.g * dt);
+      if (e.caidas > 1 && e.sepa <= 0) atrae(e, dt);
     }
 
     // --- salto

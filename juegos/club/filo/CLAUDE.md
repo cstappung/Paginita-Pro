@@ -103,7 +103,7 @@ Open `http://localhost:8123/juegos/club/filo/index.html?nivel=<id>&c=baja|media|
 ## Level (`J/niveles/<id>.trazado.js`, CommonJS, line in `indice.js`)
 
 `{id, nombre, cajas:[[x0,y0,z0,x1,y1,z1,{muro,papel}?]], malos:[{tipo,x,y,z,
-giro}], inicio:{x,y,z,giro}, puntos:[{x,y,z,r,giro,zona?,fondo?}], meta:{x0..z1, limpia?},
+giro, alcance?}], inicio:{x,y,z,giro}, puntos:[{x,y,z,r,giro,zona?,fondo?}], meta:{x0..z1, limpia?},
 fondo, medallas:[oro,plata,bronce]}`. `papel`: `pantalla | fachada | ducto |
 piso`. `meta.limpia` asks for every enemy down. `oculto: true` = not offered in
 the menu (`prueba`). Seconds in `medallas`. Checkpoints only advance and need
@@ -198,8 +198,10 @@ one. A box may carry `sube: v` (fan that throws you up). **Ciudad dresses it wit
 - `['pie', ±1]` is each footstep; `est.zanc`/`est.pie` drive the camera bob, so
   sound and camera cannot drift apart. Also `trepa(height)` and `ventila`.
 - A box with `sube: v` is a fan that launches upwards at v m/s.
-- Phone gestures are read in `control.js` (`GESTO`): a flick is decided by
-  speed, not on release, so the jump has no lag. `ajustes.botones` adds
+- Phone gestures are read in `control.js` (`GESTO`): a fast flick is decided
+  by speed, not on release, so the jump has no lag; a short one on release. A
+  thumb slips ~14 px on a tap: keep `quieto` ≥ 20, and looking up fast (60 px
+  in 150 ms) must not jump. `tests/filo-control.test.cjs` holds the cases. `ajustes.botones` adds
   on-screen buttons. When no finger looks, the view straightens along the wall;
   it goes through the input, so the replay records it.
 - Train (`techos3`): the train stands still in the numbers; what moves is
@@ -208,6 +210,11 @@ one. A box may carry `sube: v` (fan that throws you up). **Ciudad dresses it wit
   them in `est.moviles` (`[x0..z1, tipo]`) and `moviles.js` draws them; touching
   one is `est.herida = 'portico'`. Arms never close the right side: that is
   where you change trains. Scenery runs back at `trazado.tren.v` m/s.
+- If the browser refuses the mouse lock, every click still cuts and looks.
+  Keys held through the pause count again on return.
+- Two falls in a row from the same checkpoint (`est.caidas`) make `muro` boxes
+  pull you sideways in the air; a new checkpoint ends it. A `guia` hint for a
+  wall goes 10 m or more before the jump.
 - A new level: write `ruta` (points, 4th value `salta|desliza|impulso`) and
   `robot.js` must finish it with no deaths. Give a run-up of 10 m from a
   checkpoint to its first jump, and `zona` = the whole roof.

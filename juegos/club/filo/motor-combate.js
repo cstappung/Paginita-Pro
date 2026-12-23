@@ -42,7 +42,7 @@
 
   // ---------- partida ----------
   function inicia(e, T) {
-    e.malos = T.malos.map(m => ({ tipo: m.tipo, x0: m.x, y0: m.y, z0: m.z, g0: m.giro || 0, vivo: true, sellado: false }));
+    e.malos = T.malos.map(m => ({ tipo: m.tipo, x0: m.x, y0: m.y, z0: m.z, g0: m.giro || 0, alcance: m.alcance || C.lejos, vivo: true, sellado: false }));
     e.tajoN = 0; e.poder = 0; e.poderG = 0;
     e.malos.forEach((m, i) => nace(m, i)); limpio(e);
   }
@@ -217,7 +217,7 @@
     if (m.mira && alLado && d < C.culRango && m.t >= 0 && turno(e, m)) { m.estado = 'golpe'; m.t = 0; e.ev.push(['avisa', i, 'culatazo']); return; }
     const v = largo(e.vx, 0, e.vz);
     /* No dispara por la espalda a quien ya pasó corriendo. */
-    m.ve = m.mira && d < C.lejos && d > C.cerca && abs(Y) < 9 && (v < 4 || (e.vx * X + e.vz * Z) / (v * l) < 0.35);
+    m.ve = m.mira && d < m.alcance && d > C.cerca && abs(Y) < 9 && (v < 4 || (e.vx * X + e.vz * Z) / (v * l) < 0.35);
     const T = C.apunta * (suave(e) ? 1.4 : 1);
     if (m.t < 0) {                             // recién disparó: se corre a un lado mientras recarga
       m.t = min(0, m.t + dt); m.estado = 'recarga';
