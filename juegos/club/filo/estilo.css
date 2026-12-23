@@ -187,9 +187,9 @@ html,body{margin:0;height:100%;background:#07080f!important;color:var(--fi-texto
   .fi-portada{align-items:start;gap:30px;align-content:start}.fi-izq{gap:10px}
   .fi-logo{font-size:72px}.fi-lema{font-size:15px}.fi-pie{gap:0 18px;row-gap:0}.fi-pie .fi-t{font-size:14px}
   .fi-pie .vj-ctl input{width:52px}
-  /* Acostado, los niveles van lado a lado: uno bajo otro empujaban fuera el volumen y la salida. */
-  .fi-niveles{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0 8px}
-  .fi-niv{min-height:58px;padding:4px 6px;grid-template-columns:auto 1fr auto;gap:8px}.fi-niv[aria-checked=true]{padding-left:8px}
+  /* Acostado, los niveles van de a dos: uno bajo otro empujaban fuera el volumen y la salida. */
+  .fi-niveles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+  .fi-niv{min-height:44px;padding:4px 6px;grid-template-columns:auto 1fr auto;gap:8px}.fi-niv[aria-checked=true]{padding-left:8px}
   .fi-niv b{font-size:15px;line-height:1.12;text-wrap:balance}.fi-niv small{display:none}.fi-num{font-size:20px}.fi-can{width:15px;height:15px}
   .fi-tiempo{font-size:92px}.fi-tramos{order:9;margin-top:6px!important}.fi-fin,.fi-pausa{gap:8px}.fi-datos dd{font-size:19px}
   .fi-pausa .fi-col{width:min(560px,100%);display:grid;grid-template-columns:1fr 1fr}
