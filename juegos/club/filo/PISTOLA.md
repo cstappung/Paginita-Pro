@@ -40,6 +40,18 @@ switches it. The rest of the game (movement, enemies, camera) is shared.
 - Nothing solid may stand behind a door, 2 m behind a screen or above the
   container: the cranes and rails they hang from are drawn by `tiros.js`.
 
+- A door that needs several boxes gets one light per box on its lintel, by
+  itself (`luces` in `tiros.js`): red while it is missing, white once hit.
+
+## Ambushes
+
+`embosca(tipo, x, y, z, giro, a, X, Y, eje)`: the enemy waits outside the map
+until the player is within `a` metres, then jumps from a roof at `X` and lands
+on `x, y, z`. Start it 2 m behind the roof edge and 0.8 m below its top, or it
+is seen popping in or crossing the wall (there is a test). It exists because
+with a gun everybody fell 20 m away, before attacking. Not in the last group:
+one more ambush there took the beginner from 5 deaths to 9.
+
 ## Checking
 
 The robot (`robot.js`) finishes in 37 s and waits in front of whatever is

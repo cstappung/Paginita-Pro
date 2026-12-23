@@ -2,7 +2,8 @@
    Lo crea y lo mueve pistola.js.
      blancos  caja eléctrica, mando colgado y bidón. Los que abren algo llevan
               tubos verdes, y un tubo verde los une a lo que mueven
-     partes   cortina, pantalla y contenedor, con sus rieles y grúas
+     partes   cortina, pantalla y contenedor, con sus rieles y grúas; el portón
+              que pide varias cajas lleva una luz por cada una
      tiros    balas que se ven pasar, marcas en los muros, humo y explosiones
    Las piezas y la piel de metal son las de moviles.js. Todo se crea al cargar. */
 import * as THREE from 'three';
@@ -93,6 +94,16 @@ export function crea(ctx) {
     const L = [[-W, H + .24, d + .1], [W, H + .24, d + .1]], cs = Math.cos(g), sn = Math.sin(g), gi = q => [cs * q[0] + sn * q[2], q[1], -sn * q[0] + cs * q[2]];
     return { mueve: pieza([[t, g]], x, c[1], z, ROJO, { pinta: [[.09, .13, .15], [.02, .02, .022]], tubos: [L.map(gi)] }), fijo: pieza([[m, g]], x, c[1], z, ROJO, { tubos: [L.map(gi)] }) };
   }
+  /* Un portón que pide varias cajas lleva una luz por cada una en el dintel, en
+     el orden en que se ven: roja si falta, blanca cuando ya le diste. */
+  function luces(p) {
+    const c = p.caja, ex = c[3] - c[0] < c[5] - c[2], g = ex ? -Math.PI / 2 : 0, H = c[4] - c[1], x = (c[0] + c[3]) / 2, z = (c[2] + c[5]) / 2, lado = k => ex ? blancos[k].z : blancos[k].x, con = [...p.con].sort((a, b) => lado(a) - lado(b));
+    return con.map((k, i) => {
+      const t = taller(), X = (i - (con.length - 1) / 2) * 1.15, Y = H + .31, Z = .72; t.caja(X - .36, Y - .36, Z - .14, X + .36, Y + .36, Z, NEGRO); t.caja(X - .40, Y + .36, Z - .14, X + .40, Y + .41, Z + .16);
+      for (const R of [.07, .15, .23]) for (let q = 0; q < 14; q++) { const a = q / 14 * 6.28319, e = (q + 1) / 14 * 6.28319; t.tubo([X + Math.cos(a) * R, Y + Math.sin(a) * R, Z + .02], [X + Math.cos(e) * R, Y + Math.sin(e) * R, Z + .02], .036); }
+      const s = Math.sin(g), cs = Math.cos(g), o = [cs * X + s * (Z + .05), Y, -s * X + cs * (Z + .05)]; return { ...pieza([[t, g]], x, c[1], z, ROJO), k, o: [x + o[0], c[1] + o[1], z + o[2]] };
+    });
+  }
   function letrero(p, i) {
     const c = p.caja, largo = c[5] - c[2] > c[3] - c[0], x = (c[0] + c[3]) / 2, z = (c[2] + c[5]) / 2, L = Math.max(c[5] - c[2], c[3] - c[0]) / 2, E = Math.min(c[5] - c[2], c[3] - c[0]) / 2, H = c[4] - c[1], cae = -p.va[1];
     // la cara que se corre mira a donde el jugador tiene la ruta
@@ -159,7 +170,7 @@ export function crea(ctx) {
   let golpe = 0;
 
   B.push(...blancos.map((b, k) => b.tipo === 'bidon' ? bidon(b) : b.tipo === 'gancho' ? gancho(b, k) : cerradura(b, k))); let nl = 0;
-  P.push(...partes.map(p => p.tipo === 'cortina' ? cortina(p) : p.tipo === 'carga' ? carga(p) : letrero(p, nl++))); const TODO = [...B, ...P.flatMap(p => [p.mueve, p.fijo])];
+  P.push(...partes.map(p => p.tipo === 'cortina' ? cortina(p) : p.tipo === 'carga' ? carga(p) : letrero(p, nl++))); const LUCES = partes.flatMap(p => p.tipo === 'cortina' && [].concat(p.con).length > 1 ? luces(p) : []), TODO = [...B, ...P.flatMap(p => [p.mueve, p.fijo]), ...LUCES], cayo = T.malos.map(() => 0);
   const sacude = partes.map(() => 0);
 
   return {
@@ -167,7 +178,7 @@ export function crea(ctx) {
     /* Una bala: de la boca del cañón a donde dio. */
     traza(boca, t) { if (!t) return; const o = TR[trN++ % TR.length]; o.t = 0; o.a.copy(boca); o.b.set(t[3], t[4], t[5]); o.L = o.a.distanceTo(o.b); },
     hilillo(p, k, dt) { hil += dt * 26 * k; while (hil > 1) { hil--; humo(p.x, p.y, p.z, { T: .7, r: .012, R: .09, a: .20 * k, v: [0, .45, 0], s: .12 }); } },
-    reinicia() { limpiaMarcas(); for (const o of H) o.t = 9; for (const o of TR) o.t = 9; golpe = 0; sacude.fill(0); },
+    reinicia() { limpiaMarcas(); for (const o of H) o.t = 9; for (const o of TR) o.t = 9; golpe = 0; sacude.fill(0); cayo.fill(0); },
     evento(ev, est) {
       const [k, a, b, c, d, e, f] = ev; D = ctx.destellos;
       if (k === 'tiro') { const t = est.traza; if (t) humo(t[0], t[1], t[2], { T: .01 }); }
@@ -191,6 +202,15 @@ export function crea(ctx) {
       for (let k = 0; k < P.length; k++) {
         const q = est.partes[k], m = P[k].mueve.u.uMov.value; if (!q) continue; sacude[k] *= Math.exp(-w * 7); m.set(q.caja[0] - q.c0[0], q.caja[1] - q.c0[1] + Math.sin(reloj * 60) * .05 * sacude[k], q.caja[2] - q.c0[2]);
         if (q.tipo === 'cortina') { const f = P[k].fijo.u, ya = q.t >= 0; f.uNeon.value.set(...(ya ? BLANCO : ROJO)); f.uVivo.value = ya ? .8 : .55 + .45 * late; P[k].mueve.u.uNeon.value.copy(f.uNeon.value); if (q.t >= 0 && q.t < q.T && D) D.chispas(Math.random() < .5 ? q.caja[0] : q.caja[3], q.c0[4], (q.c0[2] + q.c0[5]) / 2 + .1, 3, { v: 3, piso: q.c0[1] }); }
+      }
+      for (const l of LUCES) {
+        const falta = est.blancos[l.k]?.vivo, n = falta ? ROJO : BLANCO; l.u.uNeon.value.set(n[0], n[1], n[2]); l.u.uVivo.value = falta ? .5 + .6 * late : 1.1;
+        if (l.q.visible && D) { const d = o.distanceTo(l.q.position); if (d < 60) D.brillo(l.o[0], l.o[1], l.o[2], .42 + .010 * d, falta ? 1.5 : .8, falta ? .08 : 1, falta ? .05 : 1.1, -1); }
+      }
+      // Quien salta desde un techo levanta polvo y agua al caer.
+      for (const s of est.saltos || []) {
+        if (s.t > .3 && !cayo[s.i] && est.malos[s.i].y === s.y && (cayo[s.i] = 1)) for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283; humo(s.x + Math.cos(a) * .25, s.y + .12, s.z + Math.sin(a) * .25, { T: .55, r: .14, R: .7, a: .34, v: [Math.cos(a) * 2.6, .5, Math.sin(a) * 2.6], s: .5 }); }
+        if (s.t < 0) cayo[s.i] = 0;
       }
       for (const t of TR) { if (t.t > .09) continue; t.t += dt; const h = Math.min(1, t.t / .035 * 60 / Math.max(20, t.L)), g = Math.max(0, h - Math.min(.85, 9 / t.L)), e = 1 - t.t / .09; if (!D) continue; c0.lerpVectors(t.a, t.b, g); c1.lerpVectors(t.a, t.b, h); D.hilo(c0.x, c0.y, c0.z, c1.x, c1.y, c1.z, .012, 9 * e, 6 * e, 2.6 * e); D.hilo(t.a.x, t.a.y, t.a.z, c1.x, c1.y, c1.z, .004, 1.0 * e, .85 * e, .6 * e); }
       let n = 0; for (const h of H) { if (h.t >= h.T) continue; h.t += w; const e = h.t / h.T; if (e >= 1) continue; h.v.multiplyScalar(Math.exp(-w * 2.6)); h.v.y += w * (h.f > .5 ? 2.2 : .5); h.p.addScaledVector(h.v, w); h.g += h.w * w; const r = h.r + (h.R - h.r) * (1 - Math.pow(1 - e, 2.2)); hA.setXYZW(n, h.p.x, h.p.y, h.p.z, r); hB.setXYZW(n, h.f * Math.pow(1 - e, 1.6), .1 + e * .55, h.a * Math.min(1, e * 9 + .25) * (1 - e * e), h.g); n++; }

@@ -4,7 +4,7 @@
 // la Ciudad no lo dibuja, pero no puede colgar nada por donde pasa.
 'use strict';
 const p = require('./piezas.js')();
-const { techo, lado, muro, cosa, viga, ventilador, malo, punto, va, pista, blanco, parte, caja, DER, ATRAS } = p;
+const { techo, lado, muro, cosa, viga, ventilador, malo, punto, va, pista, blanco, parte, caja, embosca, DER, ATRAS } = p;
 
 /* Un muro de lado a lado con una puerta de cortina metálica. Devuelve nada: la
    cortina queda unida a los blancos `con`. */
@@ -29,10 +29,10 @@ techo(-5.5, -43, 5.5, -80, 0);
 lado(-8.9, -43, -5.6, -64, -9, 8.6); lado(-8.9, -64.4, -5.6, -80, -9, 5); lado(5.6, -43, 8.9, -80, -9, 7);
 punto(0, 0, -45.5, 0, -8, -5.5, -43, 5.5, -80);
 blanco('bidon', 0.4, 0.55, -60.5, 0.5);
-malo('vigia', -2.4, 0, -60); malo('vigia', 2.8, 0, -62.4); malo('vigia', 0.6, 0, -63.6);
+embosca('vigia', -2.4, 0, -60, ATRAS, 15.5, -7.6, 7.8); malo('vigia', 2.8, 0, -62.4); malo('vigia', 0.6, 0, -63.6);
 cosa(4.4, 0, -50, 1, 0.9, 1, 'caja'); cosa(-4.4, 0, -54, 1.6, 1.1, 1.2, 'clima');
 pista(0, -47, 4, 'bidon');
-malo('escudo', 0.4, 0, -72.5); blanco('bidon', 2.6, 0.55, -73.4, 0.5);
+malo('escudo', 0.4, 0, -69.5); blanco('bidon', 2.6, 0.55, -70.4, 0.5);
 va(-1, 0, -46); va(-1.2, 0, -56); va(-1.2, 0, -66); va(-2.4, 0, -74);
 
 // ---- 3. La pantalla colgada: suéltala y corre por ella ----
@@ -46,7 +46,7 @@ va(-1.8, 0, -79.2, 'salta'); va(-2.9, 1, -86); va(-2.9, 1, -99.5, 'salta');
 techo(-6, -105, 6, -140, 0);
 lado(-9.4, -105, -6.1, -139, -9, 9); lado(6.1, -105, 9.4, -139, -9, 7);
 punto(0, 0, -108, 0, -8, -6, -105, 6, -140);
-malo('mastin', -1, 0, -121); malo('vigia', 3, 0, -118); malo('vigia', -3.4, 0, -124);
+malo('mastin', -1, 0, -121); embosca('vigia', 3, 0, -118, ATRAS, 13, 8.1, 6.2); embosca('vigia', -3.4, 0, -124, ATRAS, 15, -8.1, 8.2);
 ventilador(0, 0, -131, 20);
 techo(-6, -140, 6, -206, 7);
 porton(blanco('cerradura', 0, 11.9, -140.15, 0.42), -6, 6, -140.3, 7, -2.1, 2.1, 4.1, 8.4);
@@ -59,7 +59,7 @@ punto(0, 7, -144, 0, 0, -6, -141.3, 6, -157);
 porton(blanco('cerradura', 1.4, 9.4, -157.85, 0.4), -6, 6, -158, 7, -4.6, -1.2, 3.1, 6.4);
 malo('vigia', -2, 7, -166, ATRAS, 12);
 porton(blanco('cerradura', -1.6, 9.4, -173.85, 0.4), -6, 6, -174, 7, 1.2, 4.6, 3.1, 6.4);
-malo('mastin', 2.6, 7, -184); malo('vigia', -2.4, 7, -185, ATRAS, 13);
+malo('mastin', 2.6, 7, -187.4); malo('vigia', -2.4, 7, -185, ATRAS, 13);
 porton(blanco('cerradura', 0, 11.2, -189.85, 0.4), -6, 6, -190, 7, -1.8, 1.8, 3.1, 6.4);
 punto(0, 7, -193, 0, 0, -6, -191, 6, -206);
 pista(0, -146, 4, 'cerradura');
@@ -80,10 +80,10 @@ techo(-11, -225, 11, -262, 6.6);
 lado(-14.3, -225, -11.1, -262, -3, 13); lado(11.1, -225, 14.3, -262, -3, 11.6);
 punto(0.6, 6.6, -228, 0, 0, -11, -225, 11, -262);
 cosa(-6.4, 6.6, -240, 2.6, 3.4, 2.6, 'estanque'); cosa(6.6, 6.6, -247, 2.6, 3.4, 2.6, 'estanque'); cosa(0, 6.6, -243, 3, 1.3, 1.2, 'clima');
-{ const a = blanco('cerradura', -11.0, 9.4, -237, 0.42), b = blanco('cerradura', 11.0, 9.8, -242, 0.42), c = blanco('cerradura', 0, 11.6, -261.9, 0.42);
+{ const a = blanco('cerradura', -11.0, 11.4, -237, 0.42), b = blanco('cerradura', 11.0, 11.0, -242, 0.42), c = blanco('cerradura', 0, 11.6, -261.9, 0.42);
   porton([a, b, c], -11, 11, -262, 6.6, -2, 2, 3.6, 7.4); }
 blanco('bidon', 4.4, 7.15, -251, 0.5); blanco('bidon', -4, 7.15, -252.4, 0.5);
-malo('vigia', -5, 6.6, -251.4); malo('vigia', 5.6, 6.6, -253); malo('escudo', 0, 6.6, -250); malo('mastin', -8, 6.6, -255);
+embosca('vigia', -5, 6.6, -251.4, ATRAS, 17, -13.1, 12.2); embosca('vigia', 5.6, 6.6, -253, ATRAS, 15.5, 13.1, 10.8); malo('escudo', 0, 6.6, -250); malo('mastin', -8, 6.6, -255);
 pista(0, -229, 5, 'tres');
 va(0.6, 6.6, -234); va(-2.6, 6.6, -242); va(-2, 6.6, -252); va(0, 6.6, -260); va(0, 6.6, -265);
 
@@ -108,12 +108,12 @@ va(66, 6, -270); va(79, 6, -270, 'salta');
 techo(84, -258, 128, -282, -6);
 lado(84, -254.7, 128, -257.9, -16, 5); lado(84, -282.1, 128, -285.3, -16, 7);
 punto(90, -6, -270, DER, -14, 84, -282, 128, -258);
-malo('vigia', 97, -6, -266, 1024); malo('vigia', 98, -6, -273.4, 1024); malo('vigia', 101, -6, -269.6, 1024); blanco('bidon', 98.6, -5.45, -269.6, 0.5);
+embosca('vigia', 97, -6, -266, 1024, 13, -255.9, 4.2, 'z'); malo('vigia', 98, -6, -273.4, 1024); malo('vigia', 101, -6, -269.6, 1024); blanco('bidon', 98.6, -5.45, -269.6, 0.5);
 va(89, -6, -270.4); va(96, -6, -270.8);
 
 // ---- 10. La última cortina ----
 viga2(108, -282, -258, -6);
-malo('vigia', 116, -6, -264.5, 1024); malo('escudo', 117.4, -6, -270.4, 1024); blanco('bidon', 118, -5.45, -267.4, 0.5);
+malo('vigia', 116, -6, -264.5, 1024); malo('escudo', 114.5, -6, -270.4, 1024); blanco('bidon', 115, -5.45, -267.4, 0.5);
 malo('ronin', 124.6, -6, -269.4, 1024);
 { const g = blanco('cerradura', 127.85, -1.6, -270, 0.42);
   caja(128, -6, -258, 128.9, 1.4, -268, { papel: 'fachada' }); caja(128, -6, -272, 128.9, 1.4, -282, { papel: 'fachada' }); caja(128, -2.4, -268, 128.9, 1.4, -272, { papel: 'fachada' });
