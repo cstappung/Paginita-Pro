@@ -107,9 +107,10 @@ export function rastro(c, m, D, w) {
 export const enHoja = (c, t, o) => o.set(0, .06 * t * t, -.135 - 1.02 * t).applyMatrix4(c.P.w[c.P.n.cosa]).applyMatrix4(c.malla.matrixWorld);
 
 /* La señal de cortar (0 a 1): empieza 0,22 s antes del ataque, y no cuando la
-   espada ya baja, porque una persona tarda 0,25 a 0,35 s en reaccionar. */
+   espada ya baja, porque una persona tarda 0,25 a 0,35 s en reaccionar. El
+   culatazo no tiene embestida después: la suya empieza 0,38 s antes. */
 export function senal(m, tranquilo) {
   if (m.estado === 'ataca') return 1;
   if ((m.estado !== 'avisa' && m.estado !== 'golpe') || m.ap < .02) return 0;       // `golpe`: el culatazo del Vigía
-  const falta = m.t * (1 / m.ap - 1); return Math.max(0, Math.min(1, ((tranquilo ? .33 : .22) - falta) / .10));
+  const falta = m.t * (1 / m.ap - 1); return Math.max(0, Math.min(1, ((m.estado === 'golpe' ? (tranquilo ? .55 : .38) : tranquilo ? .33 : .22) - falta) / .10));
 }

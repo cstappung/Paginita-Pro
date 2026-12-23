@@ -71,13 +71,13 @@ Open `http://localhost:8123/juegos/club/filo/index.html?nivel=<id>&c=baja|media|
   - **The fight: break the guard, finish, fly to the next**.
     Head-on and on foot the slash bounces (`para`). The body opens a guard
     (`rompe(i, como, x,y,z)`: `barrida` slide, `embate` dash, `pisoton` from
-    above, `bolos` hit by another body) and launches him **forward**. A click
+    above, `bolos` another body) and launches him **forward**. A click
     with an `abierto` rival 3–10 m ahead, in sight, flies to him (`vuela(i)`,
     then its `corta`). Each `corta` opens who is near and in sight
     (`descoloca(i)`, 1.6 s), never a ronin. A flight never chases a body over
     the void and brakes by an edge: a test tries it all along a roof.
   - `vigia` shoots; under 6.5 m he covers (`m.guarda`), advances and hits with
-    the rifle (`golpe`, 0.5 s), which can be clashed. `novato: true` never
+    the rifle (`golpe`, 0.66 s; clash in its last 0.28, gold from 0.38). `novato: true` never
     covers. `escudo`: front only from below, side or above, or a returned
     bullet. `mastin` crouches and leaps. At most two attack at once, never
     within 0.25 s of each other nor in the first 0.8 s after birth.

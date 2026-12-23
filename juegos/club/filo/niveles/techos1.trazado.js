@@ -42,7 +42,7 @@ caja(-4.5, 1.15, -51.5, 4.5, 2.6, -52.5, { papel: 'ducto' });
 cosa(-4.2, 0, -52, 0.6, 1.15, 0.6, 'columna'); cosa(4.2, 0, -52, 0.6, 1.15, 0.6, 'columna');
 punto(0, 0, -42, 0, -9, -4.5, -39, 4.5, -70);
 pista(0, -45, 4, 'desliza');
-malo('vigia', 0.2, 0, -57.5); malo('vigia', -2, 0, -64);    // se sale de la viga deslizándose: derecho a romperle la guardia
+malo('vigia', 0.2, 0, -60); malo('vigia', -2, 0, -65.5);    // se sale de la viga deslizándose: derecho a romperle la guardia
 pista(0, -51.5, 3, 'rompe');
 va(0, 0, -47, 'desliza'); va(0, 0, -55); va(0, 0, -62);
 
