@@ -136,7 +136,7 @@ test('un aviso vuelve a salir aunque su animación ya haya terminado', () => {
   lanza(el); vivas = []; lanza(el);   // el navegador deja de entregar las terminadas
   // Cadena: solo cuenta a quien se llegó volando desde el anterior, y se corta con el tiempo.
   const c = cuenta(), va = (t, volo) => { if (volo) c.vuela(); return c.corta(t); };
-  assert.deepEqual([va(1), va(2, 1), va(3, 1), va(4), va(5, 1), va(9, 1)], ['', 'Cadena ×2', 'Cadena ×3', '×4', 'Cadena ×2', '']);
+  assert.deepEqual([va(1), va(2, 1), va(3, 1), va(4), va(5, 1), va(9, 1)], ['', 'Cadena ×2', 'Cadena ×3', '×4', 'Cadena ×5', '']);
   c.borra(); assert.equal(va(9.5, 1), '');
   for (const con of ['tecla', 'mando', 'dedo']) for (const h of ['rompe', 'remata']) assert.ok(ayuda(h, con).length > 20 && ayuda(h, con).length < 62, h + con);
   assert.equal(veces, 2); assert.doesNotThrow(() => lanza({}));
