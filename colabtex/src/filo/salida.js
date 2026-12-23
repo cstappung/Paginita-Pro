@@ -21,22 +21,24 @@ export function crea(ctx) {
   const baja = mat(`uniform sampler2D t;uniform vec2 k;uniform float p;vec3 a(vec2 d){vec3 c=min(texture(t,u+d*k).rgb,vec3(24.));if(p>.5){float m=max(c.r,max(c.g,c.b));c*=smoothstep(.55,2.2,m)/(1.+m*.06);}return c;}
    void main(){vec3 c=a(vec2(0.))*4.+a(vec2(-1.))+a(vec2(1.))+a(vec2(1.,-1.))+a(vec2(-1.,1.));o=vec4(c/8.,1.);}`, { t: f(null), k: f(new THREE.Vector2()), p: f(0) });
   const sube = mat(`uniform sampler2D t;uniform vec2 k;uniform float p;void main(){vec3 c=texture(t,u+vec2(-2.,0.)*k).rgb+texture(t,u+vec2(2.,0.)*k).rgb+texture(t,u+vec2(0.,2.)*k).rgb+texture(t,u+vec2(0.,-2.)*k).rgb+2.*(texture(t,u+k).rgb+texture(t,u-k).rgb+texture(t,u+vec2(k.x,-k.y)).rgb+texture(t,u+vec2(-k.x,k.y)).rgb);o=vec4(c/12.*p,1.);}`, { t: f(null), k: f(new THREE.Vector2()), p: f(1) }, { transparent: true, blending: THREE.AdditiveBlending });
-  const fin = mat(`uniform sampler2D t,z,b;uniform mat4 iv,pv;uniform float tope,mb,uT,vel,len,mu,gr;uniform vec2 px;
+  const fin = mat(`uniform sampler2D t,z,b;uniform mat4 iv,pv;uniform float tope,mb,uT,vel,len,mu,gr;uniform vec2 px;uniform vec4 mal[4];uniform float malF[4],asp;
    float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031+uT*.37);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}${COLOR}
-   void main(){vec2 c=u-.5;vec3 s=vec3(0.);
+   void main(){vec2 c=u-.5;vec3 s=vec3(0.);float d=texture(z,u).r,ld=.045/(1.00005-d),foco=0.,tras=0.;
+   // rivales cercanos: a su alrededor no hay estela y lo que tienen detrás se oscurece un poco. mal: x, y, distancia y medio alto en pantalla
+   for(int i=0;i<4;i++)if(malF[i]>0.){vec2 e=(u-mal[i].xy)*vec2(asp,1.)/mal[i].w;e.x*=1.25;float r=length(e);foco=max(foco,smoothstep(1.7,.95,r)*step(mal[i].z-1.5,ld)*malF[i]);tras=max(tras,smoothstep(2.1,.5,r)*smoothstep(mal[i].z+.8,mal[i].z+3.,ld)*malF[i]);}
    #if ESTELA > 0
     // cuánto se movió en pantalla lo que hay en este punto desde el cuadro anterior; las manos no dejan estela
-    float d=texture(z,u).r;vec4 w=iv*vec4(vec3(u,d)*2.-1.,1.);w/=w.w;vec4 q=pv*w;vec2 v=(u-(q.xy/q.w*.5+.5))*mb;float ld=.045/(1.00005-d);if(ld<1.1)v=vec2(0.);float m=length(v);if(m>tope)v*=tope/m;v+=c*vel*.045*smoothstep(.22,.7,length(c))*step(1.1,ld);
+    vec4 w=iv*vec4(vec3(u,d)*2.-1.,1.);w/=w.w;vec4 q=pv*w;vec2 v=(u-(q.xy/q.w*.5+.5))*mb;if(ld<1.1)v=vec2(0.);float m=length(v);if(m>tope)v*=tope/m;v+=c*vel*.045*smoothstep(.22,.7,length(c))*step(1.1,ld);v*=1.-.88*foco;
     float j=h(gl_FragCoord.xy)-.5;float pe=0.;for(int i=0;i<ESTELA;i++){vec2 p=u+v*((float(i)+j)/float(ESTELA-1)-.5);vec3 k=vec3(texture(t,p+c*len*.012).r,texture(t,p).g,texture(t,p-c*len*.012).b);float w=1./(1.+max(k.r,max(k.g,k.b)));s+=k*w;pe+=w;} // lo muy brillante pesa menos: si no, un tubo deja puntitos
     s/=pe;
    #else
     // sin suavizado de bordes propio: se cruzan cuatro vecinos donde hay contraste
     s=texture(t,u).rgb;vec3 a=texture(t,u+px*vec2(.6,.6)).rgb,e=texture(t,u-px*vec2(.6,.6)).rgb,k=texture(t,u+px*vec2(.6,-.6)).rgb,l=texture(t,u-px*vec2(.6,-.6)).rgb;vec3 r=(a+e+k+l)*.25;vec3 df=abs(s-r)/(s+r+.05);s=mix(s,min(r,vec3(6.)),clamp(max(df.r,max(df.g,df.b))*2.2,0.,.8));
    #endif
-    s+=texture(b,u).rgb*.105;
+    s*=1.-.58*tras;s+=texture(b,u).rgb*.105*(1.-.3*tras);
     s*=1.75;s=mix(s,vec3(dot(s,vec3(.3,.6,.1)))*vec3(.7,.95,1.35),len*.45);s=agx(s);
     s*=1.-dot(c,c)*(.62+len*.7);s=mix(s,vec3(.9,.05,.02)*s.r*1.6,mu*.7);s+=(h(gl_FragCoord.xy+91.)-.5)*gr;o=vec4(s,1.);}`,
-  { t: f(null), z: f(null), b: f(null), iv: f(new THREE.Matrix4()), pv: f(new THREE.Matrix4()), tope: f(.026), mb: f(1), uT: f(0), vel: f(0), len: f(0), mu: f(0), gr: f(.026), px: f(new THREE.Vector2()) }, { defines: { ESTELA: N.estela } });
+  { t: f(null), z: f(null), b: f(null), iv: f(new THREE.Matrix4()), pv: f(new THREE.Matrix4()), tope: f(.026), mb: f(1), uT: f(0), vel: f(0), len: f(0), mu: f(0), gr: f(.026), px: f(new THREE.Vector2()), mal: f([0, 1, 2, 3].map(() => new THREE.Vector4())), malF: f([0, 0, 0, 0]), asp: f(1) }, { defines: { ESTELA: N.estela } });
 
   const tira = () => { RT?.depthTexture?.dispose(); RT?.dispose(); REF?.dispose(); for (const b of B) b.dispose(); RT = REF = null; B = []; };
   function mide() {
@@ -65,6 +67,16 @@ export function crea(ctx) {
   const ocultos = []; function mano(si) { if (!si) { ocultos.length = 0; for (const h of cam.children) if (h.visible) { ocultos.push(h); h.visible = false; } } else for (const h of ocultos) h.visible = true; }
 
   const PV = new THREE.Matrix4(), PA = new THREE.Matrix4(); const mira = new THREE.Vector3(), miraA = new THREE.Vector3(); let ant = false, dt = .016, muere = 0;
+  const pm = new THREE.Vector3(), cerca = [{}, {}, {}, {}];
+  function rivales(e, u) { // los cuatro más cercanos que se ven de frente
+    const F = u.malF.value, k = 1 / Math.tan(cam.fov * Math.PI / 360); let n = 0; u.asp.value = W / H;
+    for (const m of e.malos || []) {
+      if (!m.vivo) continue; const d = Math.hypot(m.x - cam.position.x, m.z - cam.position.z); if (d > 42) continue;
+      let i = Math.min(n, 4); while (i > 0 && cerca[i - 1].d > d) i--; if (i > 3) continue;
+      const c = cerca.splice(3, 1)[0]; c.m = m; c.d = d; cerca.splice(i, 0, c); n = Math.min(4, n + 1);
+    }
+    for (let i = 0; i < 4; i++) { F[i] = 0; if (i >= n) continue; const { m, d } = cerca[i], h = m.tipo === 'mastin' ? .6 : 1.05; pm.set(m.x, m.y + h, m.z).applyMatrix4(cam.matrixWorldInverse); const z = -pm.z; if (z < 1) continue; pm.applyMatrix4(cam.projectionMatrix); u.mal.value[i].set(pm.x * .5 + .5, pm.y * .5 + .5, z, Math.min(.6, (h + .35) * k * .5 / z)); F[i] = Math.min(1, (42 - d) / 12) * Math.min(1, z - 1); }
+  }
   const pasa = (m, a) => { q.material = m; R.setRenderTarget(a); R.render(FS, FC); };
   return {
     mide, calidad() {}, cuadro(e, d) { dt = Math.min(.1, Math.max(.004, d)); }, reinicia() { ant = false; },
@@ -82,7 +94,7 @@ export function crea(ctx) {
       u.vel.value = (Math.min(1, Math.max(0, v - 11) / 14) + (e.dash > 0 ? .5 : 0)) * quieto; u.len.value += ((e.lento ? 1 : 0) - u.len.value) * k; muere = e.muerto ? 1 : muere * Math.exp(-dt * 14); u.mu.value = muere;
       // al girar la vista la estela se acorta: con ella entera se pierde a los enemigos
       cam.getWorldDirection(mira); const giro = Math.acos(Math.min(1, mira.dot(miraA))) / dt; miraA.copy(mira); u.tope.value += ((giro > .8 ? .010 : .024) - u.tope.value) * Math.min(1, dt * 30);
-      pasa(fin, null);
+      rivales(e, u); pasa(fin, null);
       if (mun.lluvia) { mun.lluvia.children[0].material.uniforms.tZ.value = RT.depthTexture; R.render(mun.lluvia, cam); }
       R.autoClear = ac;
     },
