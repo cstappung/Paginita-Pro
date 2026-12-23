@@ -13,7 +13,7 @@ const J = "../../juegos/club/filo/", M = require(J + "motor.js"), ROBOT = requir
 /* El segundo sale de correr el motor: si cambia el nivel, la foto lo sigue. */
 function choque() {
   const e = M.crea(N1, {}), r = ROBOT.crea(N1);
-  for (let i = 1; i < 120 * 90; i++) { M.paso(e, r.lee(e)); if (e.ev.some(v => v[0] === "cruza")) return i / 120 + .14; }
+  for (let i = 1; i < 120 * 90; i++) { M.paso(e, r.lee(e)); if (e.ev.some(v => v[0] === "cruza" && e.malos[v[1]].tipo === "ronin")) return i / 120 + .14; }
   throw new Error("el robot no chocó espadas en techos1");
 }
 const T = +process.argv[2] || choque(), W = 1440, H = 504, ALTO = 1.6, X = .72, Y = .5;

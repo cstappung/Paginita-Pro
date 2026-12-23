@@ -277,10 +277,11 @@ one. A box may carry `sube: v` (fan that throws you up). **Ciudad dresses it wit
   (`est.partio`), movers included; a test waits before starting on every level.
 - Two deaths in a row in the same stretch: `marcador.consejo` picks a tip from
   the cause and the walls; every fourth offers the calm mode (pause menu).
-- Train gantries: each colour is passed in **one** way (beam slide, arm right,
-  cable jump; a test proves it). On a first run each one announces itself
-  (`llega`; it overrides any other tip and goes off once passed, because a stale
-  colour on screen kills), and dying to one names it (`porticoDe`). A new type needs its text.
+- Train gantries: each colour is passed in **one** way (a test proves it). On a
+  first run each announces itself (`llega`) over any other tip and goes off once
+  passed: a stale colour kills. A new type needs its text.
+- Fight tips fire on the event (`enseña`: `para`, `descoloca`…): running, a
+  floor `pista` lasts 0.5 s.
 - Mouse captured = no slider: while running, `M` mutes and `+`/`−` change the
   volume (`VolumenJuego`, the site's); the icon is also a button on phones.
 - Resuming waits 1 s (`vuelta` in `main.js`) with the engine **and**
