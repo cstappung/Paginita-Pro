@@ -182,6 +182,13 @@ html,body{margin:0;height:100%;background:#07080f!important;color:var(--fi-texto
   .fi-aj:not(.fi-tic){grid-template-columns:1fr auto;padding:10px 0}.fi-aj>input[type=range]{grid-row:2;grid-column:1/-1}.fi-aj>div{grid-column:1/-1}
   .fi-ctl{font-size:14px}.fi-ctl th,.fi-ctl td{padding-right:8px}
 }
+/* Notebook con la ventana baja: con cuatro niveles en fila no cabían ajustes ni volumen. */
+@media(min-height:481px) and (max-height:700px) and (min-width:821px){
+  .fi-pan{padding-top:22px;padding-bottom:18px}
+  .fi-logo{font-size:clamp(84px,24vh,150px)}.fi-izq{gap:12px}.fi-der{gap:14px}
+  .fi-niveles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+  .fi-niv{min-height:52px}.fi-niv b{font-size:17px}
+}
 @media(max-height:480px){
   .fi-pan{padding-top:16px;padding-bottom:14px}
   .fi-portada{align-items:start;gap:30px;align-content:start}.fi-izq{gap:10px}
@@ -195,7 +202,7 @@ html,body{margin:0;height:100%;background:#07080f!important;color:var(--fi-texto
   .fi-pausa .fi-col{width:min(560px,100%);display:grid;grid-template-columns:1fr 1fr}
   .fi-carga h2,.fi-lista h2{font-size:48px}.fi-consejo{font-size:16px}
 }
-@media(max-height:360px){.fi-lema{display:none}.fi-pan{padding-top:12px;padding-bottom:10px}}
+@media(max-height:360px){.fi-lema{display:none}.fi-pan{padding-top:10px;padding-bottom:8px}.fi-portada .fi-logo{font-size:60px}.fi-der{gap:8px}}
 @media(prefers-reduced-motion:reduce){.fi-llega::before{content:none}.fi-llega::after{animation:none!important}.fi-menu *,.fi-mira.da{animation:none!important;transition:none!important}}
 
 /* ---------- sin gráficos en 3D (main.js) ---------- */
