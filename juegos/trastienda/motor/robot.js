@@ -29,6 +29,7 @@
       if (j.preso) { pulso++; e.usa = pulso % 150 < 3; return e; }
       const caza = q.est === "persigue", d = Math.hypot(q.x - j.x, q.z - j.z);
       pulso++;
+      if (j.tras > 0) return e;
       const oscuro = T.claridad(est, j.x, j.z) < 0.12;
       if (!!j.linterna !== (oscuro && !caza && j.dentro < 0) && pulso % 30 === 0) e.linterna = true;
       if (j.dentro >= 0) {
@@ -73,8 +74,12 @@
       { const g = M.GIROS[m.salida.g]; if (ojo(m.salida.x + g[0] * 0.7, m.salida.z + g[1] * 0.7)) visto[3] = 1; }
       const aqui = m.deSala[Math.min(M.NT - 1, Math.floor(j.z / 0.6)) * M.NT + Math.min(M.NT - 1, Math.floor(j.x / 0.6))];
       if (aqui >= 0) fue[aqui] = 1;
-      const f = [0, 1, 2].filter(i => !est.tab[i] && visto[i]), listo = est.tab[0] + est.tab[1] + est.tab[2] === 3;
+      // Sin fusible a mano, primero los archivadores que tenga a la vista.
+      const f = [0, 1, 2].filter(i => !est.tab[i] && visto[i] && (est.fus[i] || est.llevan > 0)), urge = est.fus.filter(v => !v).length > est.llevan; let cj = -1, cd = 1e9;
+      if (j.haz && j.hazQ === "registra") cj = j.mira ? j.mira.i : -1; else if (urge) m.cajones.forEach((o, i) => { const v = Math.hypot(o.fx - j.x, o.fz - j.z); if (est.caj[i] && v < cd && v < 8 && T.seVen(est, j.x, j.z, o.fx, o.fz)) { cd = v; cj = i; } });
+      const listo = est.tab[0] + est.tab[1] + est.tab[2] === 3;
       if (n !== undefined && !j.haz) { x = m.sueltos[n].x; z = m.sueltos[n].z; usa = [x, z]; }
+      else if (cj >= 0 && !(j.haz && j.hazQ !== "registra")) { const o = m.cajones[cj]; x = o.fx; z = o.fz; usa = [o.x, o.z]; }
       else if (f.length) {
         const a = M.cerca(libre, Math.floor(j.x / CEL), Math.floor(j.z / CEL), 5);
         const i = j.haz ? j.mira.i : f.sort((p, s) => llega(m.tableros[p].fx, m.tableros[p].fz)[a] - llega(m.tableros[s].fx, m.tableros[s].fz)[a])[0];

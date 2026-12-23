@@ -10,7 +10,7 @@ Discord. Falta: túneles, piscinas, tarjeta de un jugador con récords, Novedade
 
 ## Dónde está cada cosa
 - `motor/` (sin pantalla, corre en Node): `mapa.js` (plano por semilla, celdas de 0,2 m), `motor.js` (reglas, 60 pasos/s, `est.jug[]`, `est.ev`), `red.js` (qué se cuentan los jugadores), `robot.js` (jugador de mentira y el compañero).
-- `colabtex/src/trastienda/` → `trastienda.js` con `npm run build:trastienda`. `luz*.js` calcula la luz con rebotes en workers; `materiales.js` los sombreadores; `mundo.js`, `criatura.js`, `vista.js` (cámara, mano, linterna), `companeros.js` (los otros: traje, linterna, nombre), `enlinea.js` (habla con la sala), `salida.js` (post), `sonido.js`, `control.js`, `interfaz.js`, `textos.js` (notas de Nora).
+- `colabtex/src/trastienda/` → `trastienda.js` con `npm run build:trastienda`. `luz*.js` calcula la luz con rebotes en workers; `materiales.js` los sombreadores; `mundo.js`, `criatura.js`, `cuerpo.js` (miedo, cansancio, respiración y pulso: una sola cuenta que leen la vista, el sonido y `salida.js`), `hojas.js` (las hojas y los planos, dibujados en canvas; la misma imagen va en el piso, en la mano y en el lector), `vista.js` (cámara, manos, linterna), `companeros.js` (los otros: traje, linterna, nombre), `enlinea.js` (habla con la sala), `salida.js` (post), `sonido.js`, `control.js`, `interfaz.js`, `textos.js` (notas de Nora).
 - `colabtex/trastienda3d/`: `texturas.py`, `esculpe.py [inquilino|mano|traje]`, `muebles.py` (necesitan `pip install bpy numpy scipy scikit-image pillow`), `suelto.py` (un solo .html para probar).
 - La sala: cartero `colabtex/src/juegos/trastienda.js` (malla WebRTC, como Boxhead) y `redTrastienda` en `motor.js`.
 - `audio/fuente/sonidos.py` fabrica los tres mp3. Orígenes y licencias: `ORIGEN.md`.
@@ -26,6 +26,15 @@ Discord. Falta: túneles, piscinas, tarjeta de un jugador con récords, Novedade
 - La cabeza del Inquilino es una malla aparte más fina, pegada en el cuello; sus puntos van enteros con el hueso `cabeza` o la mandíbula se estira.
 - Cerca (menos de 8 m) la cara te sigue; al atraparte la cámara va a `criatura.cara()` y la linterna lo alumbra desde abajo.
 - Opciones para gente sensible: «tranquilo», sin destellos, sin sustos, menos movimiento, subtítulos de sonidos. Todo evento sonoro nuevo lleva su subtítulo con `dice()`.
+
+## Tu cuerpo y tus cosas
+- La carrera parte en `K.parte` y llega a `K.corre`; bajo 40 % de aire baja hasta `K.agota`. El aire vuelve tras `K.espera` quieto o caminando. Cansado jadeas (ruido que él oye) y aguantas menos la respiración.
+- Entrar y salir del casillero es un estado (`j.tras`, `trasQ` 1 o −1): mientras dura te ve. `entra`/`sale` son el comienzo; `adentro`/`afuera`, el final, y solo locales. Repetir casillero (`est.usos`) hace que lo abra.
+- Dos de tres tableros parten sin fusible (`mapa.faltan`; el más cercano lo tiene). Los fusibles (`est.llevan`) y los cajones (`est.caj`) son de todo el grupo y viajan en `o.w`. Hay cuatro para dos huecos: no bajar de tres.
+- Lata: suena donde cae (`K.oyeLata`) y él va. Linterna de frente a menos de 6,5 m: `q.ciego` 1,5 s, una vez cada 16 s.
+- El miedo (`cuerpo.miedo`) mueve la vista doble, el túnel y el latido en `salida.js`. Tope a propósito: al máximo tiene que leerse dónde está él. «Tranquilo» y «menos movimiento» lo bajan; al atraparte se atenúa para que se vea la cara.
+- La cámara inclina sola la vista en cajones, fusible y palanca (`s.aten`): sin eso la mano queda fuera de cuadro.
+- El grito (`migrito`) es una grabación de Freedoom (BSD, licencia en `audio/fuente/voz/`), no síntesis.
 
 ## En grupo
 - **Cada uno mueve su cuerpo; uno solo dirige** (`est.rol`): mueve al Inquilino y decide a quién atrapa. Si se calla 2,2 s lo releva el de menor número; `ep` crece y manda el más alto. Quien calla 45 s deja de contar.

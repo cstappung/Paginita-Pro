@@ -77,6 +77,15 @@ E['jadeo'] = mezcla((soplo(.34, 1300, 15, 1), .85, 0), (soplo(.5, 760, 16, 0), .
 def lat(f, d): n = int(d * SR); t = np.arange(n) / SR; return np.sin(2 * np.pi * (f * t + 14 * (1 - np.exp(-t * 28)) / 28)) * np.exp(-t * 19) * env(n, (0, 0), (.03, 1), (1, 1))
 E['latido'] = norma(mezcla((lat(44, .3), 1, 0), (lat(52, .22), .62, .17)))
 E['zumbaoidos'] = (lambda n, t: (np.sin(2 * np.pi * 5230 * t) + .5 * np.sin(2 * np.pi * 5262 * t)) * env(n, (0, 0), (.02, 1), (.3, .5), (1, 0)) * .12)(int(4 * SR), np.arange(int(4 * SR)) / SR)
+# Tu grito al atraparte: aire que entra de golpe y un grito corto (Freedoom, BSD-3; ver ORIGEN.md). La grabación
+# llega hasta 5,5 kHz: el brillo que falta es soplo que sigue su misma fuerza.
+gz = subprocess.run(['ffmpeg', '-v', 'error', '-i', os.path.join(AQUI, 'voz/grito-freedoom.wav'), '-ar', str(SR), '-ac', '1', '-f', 'f32le', '-'], capture_output=True).stdout; gz = np.frombuffer(gz, '<f4').astype(float)
+def mio(k, dur, s):
+    g = norma(filtra(tasa(gz, k), 180, 7000), 1); n = min(len(g), int(dur * SR)); g = g[:n]; e = filtra(np.abs(g), hi=25); e = np.clip(e / e.max(), 0, 1)
+    br = norma(filtra(np.random.default_rng(s).normal(size=n), 3200, 9500), 1); return bordes(np.tanh(g * 1.5) / .9 + br * e * .10, .008, .14)
+E['migrito'] = norma(mezcla((soplo(.17, 1500, 31, 1), .42, 0), (mio(1.07, .70, 32), 1, .15), (soplo(.4, 900, 33, 0), .22, .80))) * .95
+E['susto'] = norma(mezcla((soplo(.24, 1650, 34, 1), 1, 0), (soplo(.3, 800, 35, 0), .25, .27))) * .7                                      # se te corta el aire
+E['tiembla'] = norma(sum(np.pad(soplo(.16, 1250 - i * 40, 40 + i, 1) * (1 - i * .16), (int(i * .13 * SR), int((4 - i) * .13 * SR))) for i in range(5)))[:int(.8 * SR)] * .6 # respiración entrecortada
 # --- cosas
 E['linterna'] = norma(recorta(lee('mechanical-switch-light'))) * .5
 E['nota'] = norma(recorta(pap2)) * .5; E['pila'] = norma(mezcla((recorta(lee('mechanical-latch-light')), .8, 0), (recorta(lee('foley-plastic-touch')), .6, .12))) * .6
@@ -93,6 +102,16 @@ E['portazo'] = norma(mezcla((norma(lee('Wood-Crack'))[:int(1.4 * SR)], .8, 0), (
 sl = recorta(lee('Door-Metal-Slam')); E['casillero'] = norma(mezcla((recorta(lee('mechanical-latch-heavy')), .5, 0), (filtra(tasa(sl, 1.25), lo=140), .5, .18))) * .75
 E['salida'] = norma(mezcla((recorta(lee('mechanical-lock-heavy')), .8, 0), (tasa(sl, .8), .9, .5), (norma(filtra(cre, 120, 2500)), .4, .3)))
 E['atrapa'] = norma(mezcla((norma(filtra(lee('boom-hit-strong'), hi=500)), .9, 0), (norma(filtra(tasa(pap, .6), 200, 5000)), .55, .02), (E['garganta2'], .9, .15), (norma(filtra(lee('reverse-whoosh-short-strong'), hi=2500)), .5, 1.2)))
+def campana(fs, d, s): # lata: parciales que no calzan entre sí
+    n = int(d * SR); t = np.arange(n) / SR; r = np.random.default_rng(s); return sum(np.sin(2 * np.pi * f * t + r.uniform(0, 6)) * np.exp(-t * (16 + f / 260)) / (i + 1)**.6 for i, f in enumerate(fs)) + filtra(r.normal(size=n), 2500, 9000) * np.exp(-t * 240) * 1.6
+E['lata0'] = norma(bordes(campana((1180, 2050, 3390, 4720, 6130), .34, 51), .001, .05)) * .9; E['lata1'] = norma(bordes(campana((1320, 2290, 3110, 5010, 6680), .26, 52), .001, .05)) * .7
+E['toma'] = norma(mezcla((campana((1510, 2620, 4100), .1, 53), .5, .03), (recorta(lee('foley-plastic-touch')), .6, 0))) * .45
+E['cajon'] = norma(mezcla((norma(filtra(tasa(recorta(lee('mechanical-ratchet-heavy')), .8), 150, 3500)), .35, .02), (norma(filtra(tasa(lee('foley-wood-slide'), .8), 250, 4200))[:int(1.0 * SR)], .6, 0), (norma(filtra(tasa(sl, 1.5), lo=200))[:int(.5 * SR)], .5, .72))) * .75
+E['revuelve'] = norma(mezcla((norma(pap2), .7, 0), (norma(tasa(pap, 1.2))[:int(.7 * SR)], .6, .25), (norma(tasa(pap2, 1.2)), .5, .7))) * .5
+E['despliega'] = norma(mezcla((norma(tasa(pap, 1.35))[:int(.5 * SR)], .8, 0), (norma(tasa(pap2, .85)), .8, .22), (norma(tasa(pap2, 1.3)), .4, .5))) * .55
+E['encaja'] = norma(mezcla((norma(recorta(lee('mechanical-latch-heavy'))), .8, 0), (norma(lee('Spark-Zap-Short'))[:int(.3 * SR)], .25, .05))) * .8
+E['manilla'] = norma(mezcla((norma(recorta(lee('mechanical-latch-heavy'))), .8, 0), (norma(filtra(tasa(lee('Door-Creak-Short'), 1.35), 300, 5000))[:int(.55 * SR)], .32, .10))) * .6
+E['tela'] = norma(filtra(recorta(lee('foley-fabric-slide')), 150, 5000)) * .5
 # --- lejos: el edificio
 met = lee('cinematic-metal-massive'); E['edificio0'] = norma(filtra(bordes(tasa(met, .45)[:int(5 * SR)], .3, 2), 50, 900)) * .7; E['edificio1'] = norma(filtra(lee('impact-heavy-soft'), hi=380)) * .7
 E['edificio2'] = norma(filtra(tasa(lee('foley-wood-slide'), .4), 80, 1100)) * .5; E['gota'] = norma(recorta(lee('Drip-Single'))) * .5; E['telefono'] = norma(filtra(lee('phone-ring-classic')[:int(3 * SR)], 350, 3000)) * .5

@@ -31,6 +31,36 @@ test("bajar los tres tableros suelta la puerta; antes está trabada", () => {
   const empuja = () => { const evs = []; j.x = s.x + gx * 0.75; j.z = s.z + gz * 0.75; for (let i = 0; i < 240 && !e.fin; i++) { T.paso(e, [{ ax: 0, az: 0, giro: Math.atan2(gx, gz), alza: 0, usa: i > 2 }]); evs.push(...e.ev.map(v => v[0])); } return evs; };
   assert.ok(empuja().includes("trabada")); assert.equal(e.fin, null); T.paso(e, [{ giro: 0 }]); e.tab = [1, 1, 1]; assert.ok(empuja().includes("escapa")); assert.equal(e.fin, "sale");
 });
+test("nuevo: los fusibles alcanzan, y cada archivador cerrado se puede abrir", () => {
+  for (let s = 100; s < 108; s++) {
+    const m = M.genera(s), anda = M.camina(m.s, m.muebles, 2), celda = (x, z) => M.cerca(anda, Math.floor(x / CEL), Math.floor(z / CEL), 7), d = M.distancias(anda, celda(m.inicio.x, m.inicio.z));
+    const cu = q => m.cajones.filter(c => c.que === q).length; assert.equal(m.faltan.filter(Boolean).length, 2); assert.ok(cu("fusible") > 2, "sobran fusibles"); assert.ok(cu("lata") && cu("pila"));
+    for (const c of m.cajones) { const k = celda(c.fx, c.fz); assert.ok(k >= 0 && d[k] >= 0, `semilla ${s}: archivador encerrado`); }
+    assert.equal(m.sueltos.filter(o => o.t === "plano").length, 2);
+  }
+});
+const quieto = s => { const e = T.crea(s); e.inq.fuera = true; e.dir.calma = 999; return e; };
+test("nuevo: un tablero sin fusible no baja, y con fusible sí", () => {
+  const e = quieto(7), i = e.mapa.faltan.findIndex(Boolean), t = e.mapa.tableros[i], j = e.jug[0], [gx, gz] = M.GIROS[t.g], ev = [];
+  const da = s => { j.x = t.x + gx * 0.6; j.z = t.z + gz * 0.6; for (let k = 0; k < s * 60; k++) { T.paso(e, [{ giro: Math.atan2(gx, gz), alza: 0, usa: k > 2 }]); ev.push(...e.ev.map(v => v[0])); } T.paso(e, [{ giro: Math.atan2(gx, gz) }]); };
+  da(5); assert.equal(e.tab[i], 0); assert.ok(ev.includes("falta")); e.llevan = 1; da(2); assert.equal(e.llevan, 0); assert.equal(e.fus[i], 1); da(6); assert.equal(e.tab[i], 1);
+});
+test("nuevo: entrar y salir del casillero toma tiempo, y corriendo se entra antes pero suena más", () => {
+  const tarda = corre => {
+    const e = quieto(5), o = e.mapa.casilleros[0], j = e.jug[0], [gx, gz] = M.GIROS[o.g], g = Math.atan2(gx, gz); j.x = o.fx; j.z = o.fz; j.giro = g; T.paso(e, [{ giro: g }]); if (corre) { j.vx = -gx * 4.5; j.vz = -gz * 4.5; j.v = 4.5; }
+    let n = 0; while (j.dentro < 0 && n++ < 200) T.paso(e, [{ giro: g, usa: true, corre, az: corre ? -1 : 0 }]); assert.ok(j.dentro >= 0, "no entró"); for (let k = 0; k < 60; k++) T.paso(e, [{ giro: g }]);
+    let m = 0; T.paso(e, [{ giro: j.giro, usa: true }]); while (j.tras > 0 && m++ < 200) T.paso(e, [{ giro: j.giro }]); assert.equal(j.dentro, -1); assert.ok(m > 40 && m < 80, `salir: ${m} pasos`); return n;
+  }, a = tarda(false), b = tarda(true); assert.ok(a > 60 && a < 100, `entrar: ${a} pasos`); assert.ok(b < a, `corriendo: ${b}`);
+});
+test("nuevo: el aire se gasta corriendo, frena de a poco y vuelve al descansar", () => {
+  const e = quieto(3), j = e.jug[0]; let B = null; for (const q of e.mapa.salas) for (let k = 0; k < 12; k++) { const a = k * 0.524, l = M.rayo(e.mapa.s, q.cx, q.cz, -Math.sin(a), -Math.cos(a), 40); if (!B || l > B.l) B = { l, x: q.cx, z: q.cz, a }; }
+  const v = []; for (let k = 0; k < 60 * 14; k++) { if (k % 60 === 0) { j.x = B.x; j.z = B.z; } T.paso(e, [{ az: -1, giro: B.a, corre: true }]); if (k % 60 === 59) v.push(j.v); }
+  assert.ok(Math.max(...v) > 4.2, `punta ${Math.max(...v)}`); assert.ok(j.aire < 0.2); assert.ok(v.at(-1) < Math.max(...v) - 0.6, "cansado se corre menos"); const y = j.aire; for (let k = 0; k < 60 * 13; k++) T.paso(e, [{ giro: B.a }]); assert.ok(j.aire > y + 0.6);
+});
+test("nuevo: una lata tirada suena donde cae, y sin latas no hay nada que tirar", () => {
+  const e = quieto(3), j = e.jug[0], ev = []; j.latas = 1; const tira = () => { for (let k = 0; k < 150; k++) { T.paso(e, [{ giro: j.giro, lanza: k < 3 }]); ev.push(...e.ev.map(v => v.slice())); } };
+  tira(); assert.equal(j.latas, 0); const c = ev.find(v => v[0] === "cae"); assert.ok(c, "no cayó"); tira(); assert.ok(ev.some(v => v[0] === "sinlata")); assert.equal(ev.filter(v => v[0] === "lanza").length, 1);
+});
 test("la luz calculada: nada negro donde hay tubos ni valores rotos", async () => {
   const esbuild = require("esbuild"), r = await esbuild.build({ entryPoints: [path.join(__dirname, "../src/trastienda/luz-calculo.js")], bundle: true, format: "cjs", write: false, logLevel: "error" }), mod = { exports: {} };
   new Function("module", "exports", r.outputFiles[0].text)(mod, mod.exports); const L = mod.exports, m = M.genera(3), P = L.prepara(m, L.tiras(m)), D = new Float32Array(P.T * 4); L.marcaTubos(P); L.directa(P, 0, 1, D);
@@ -87,7 +117,7 @@ function enGrupo(semilla, n, corta) {
 const foto = p => [p.e.fin, p.e.tab.join(""), p.e.jug.map(j => j.fuera ? "F" : j.vivo ? "v" : "x").join("")].join(" ");
 
 test("en grupo todos ven el mismo final aunque se pierdan paquetes, y se rescatan", () => {
-  const P = enGrupo(2, 2); assert.ok(P[0].e.fin); assert.equal(foto(P[0]), foto(P[1])); assert.ok(P[0].cuenta.rescata >= 1); assert.equal(P[0].cuenta.rescata, P[1].cuenta.rescata);
+  const P = enGrupo(2, 2); assert.ok(P[0].e.fin); assert.deepEqual(P[0].e.caj, P[1].e.caj); assert.deepEqual(P[0].e.fus, P[1].e.fus); assert.equal(P[0].e.llevan, P[1].e.llevan); assert.equal(foto(P[0]), foto(P[1])); assert.ok(P[0].cuenta.rescata >= 1); assert.equal(P[0].cuenta.rescata, P[1].cuenta.rescata);
 });
 test("si se va quien dirige, otro toma el relevo y la partida termina", () => {
   const P = enGrupo(8, 3, 60); assert.ok(P[1].e.fin); assert.equal(foto(P[1]), foto(P[2])); assert.equal(P.filter(p => !p.cae && p.e.rol === "dirige").length, 1); assert.equal(P[1].e.jug[0].vivo, false);

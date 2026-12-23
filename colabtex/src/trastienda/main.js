@@ -13,6 +13,8 @@ import * as Criatura from "./criatura.js";
 import * as Compas from "./companeros.js";
 import * as EnLinea from "./enlinea.js";
 import * as Vista from "./vista.js";
+import * as Cuerpo from "./cuerpo.js";
+import { hoja, lista as letraLista } from "./hojas.js";
 import * as Salida from "./salida.js";
 import * as Control from "./control.js";
 import * as Interfaz from "./interfaz.js";
@@ -24,7 +26,7 @@ try { Object.assign(ajustes, JSON.parse(localStorage.getItem(K_AJ) || "{}")); } 
 if (matchMedia("(prefers-reduced-motion: reduce)").matches && !localStorage.getItem(K_AJ)) { ajustes.movimiento = false; ajustes.destellos = false; }
 const sello = (document.currentScript && document.currentScript.src || (document.querySelector("script[src*='trastienda.js']") || {}).src || "").split("?")[1] || "";
 let estado = "carga", est = null, mundo = null, luz = null, cuenta = 0, T = 0, acum = 0, antes = 0, calidad = "alta", cargando = null, lento = [], alarmado = 0, neg = 1, negQ = 1, ex = 3;
-let mios = { b: 0, r: 0, v: 0 }, red = null, bots = [], grupo = null, compas = null, nombres = ["Tú"], envio = 0; // grupo: null | "robot" | "linea"
+let mios = { b: 0, r: 0, v: 0 }, red = null, bots = [], grupo = null, compas = null, nombres = ["Tú"], envio = 0, leer = null; const cuerpo = Cuerpo.crea(); // grupo: null | "robot" | "linea"
 const yo = () => est.jug[est.yo], varios = () => est.varios, quien = k => nombres[k] || "Tu compañero";
 // Por qué ojos miras: los tuyos, o los de quien siga adentro si tú ya no.
 function ojos() { const j = yo(); if (!varios() || (j.vivo && !j.fuera) || est.fin) return est.yo; const k = est.jug.findIndex(p => p.vivo && !p.fuera); return k < 0 ? est.yo : k; }
@@ -39,7 +41,7 @@ const ctx = {
 };
 const mat = Mat.crea(ctx), sal = Salida.crea(ctx), ctl = Control.crea(ctx), son = Sonido.crea(ctx);
 ctx.mando = () => ctl.conMando(); ctx.toque = () => son.despierta();
-const ui = Interfaz.crea(ctx), linea = EnLinea.crea(ctx, { empieza(c) { grupo = "linea"; confLinea = c; } }); let confLinea = null; let piezas, criatura, vista; const sec = [1, 1, 1, 1], U = mat.U; ctx.sub = (t, l) => ui.sub(t, l); ctx.sec = sec; ctx.negro = U.uNegro.value;
+const ui = Interfaz.crea(ctx), linea = EnLinea.crea(ctx, { empieza(c) { grupo = "linea"; confLinea = c; } }); let confLinea = null; let piezas, criatura, vista; const sec = [1, 1, 1, 1], U = mat.U; ctx.sub = (t, l) => ui.sub(t, l); ctx.sec = sec; ctx.cuerpo = cuerpo.c; ctx.hoja = n => hoja(n, ctx.mapa); ctx.negro = U.uNegro.value;
 
 function calidades(c) { calidad = c; const p = c === "alta" ? 1.5 : c === "media" ? 1.15 : 0.85, dpr = +par.get("dpr") || Math.min(devicePixelRatio || 1, p); render.setPixelRatio(dpr); if (vista) { const t = c === "alta" ? 1536 : c === "media" ? 1024 : 512; if (vista.foco.shadow.mapSize.x !== t) { vista.foco.shadow.mapSize.set(t, t); if (vista.foco.shadow.map) { vista.foco.shadow.map.dispose(); vista.foco.shadow.map = null; } } } mide(true); }
 function mide(f) { const w = caja.clientWidth, h = caja.clientHeight; if (!w || !h) return; render.setSize(w, h, false); const s = render.getDrawingBufferSize(new THREE.Vector2()); ctx.alto = s.y; camara.aspect = w / h; camara.updateProjectionMatrix(); sal.mide(s.x, s.y, calidad); void f; }
@@ -49,7 +51,7 @@ async function prepara(semilla) { // un lugar nuevo, con su luz
   const m = M.genera(semilla); ui.carga(0.2, "Encendiendo los tubos"); await espera();
   const l = await calcula(m, p => { if (turno === cuenta) ui.carga(0.2 + p * 0.6, "Encendiendo los tubos"); });
   if (turno !== cuenta) { l.suelta(); return; }
-  if (mundo) mundo.suelta(); luz = l; ctx.mapa = m; ui.carga(0.84, "Colgando el papel mural"); await espera();
+  if (mundo) mundo.suelta(); luz = l; ctx.mapa = m; ui.carga(0.84, "Colgando el papel mural"); await letraLista(); await espera();
   mundo = Mundo.crea(ctx, m, l, mat, piezas); empieza(semilla);
   // Compilar todo antes de jugar: linterna prendida y el Inquilino a la vista.
   ctx.muestraInq = true; const j = yo(); j.linterna = 1; est.inq.x = j.x; est.inq.z = j.z - 3; for (let i = 0; i < 3; i++) { dibuja(0.05, 0); await espera(); } delete ctx.muestraInq; empieza(semilla);
@@ -61,7 +63,7 @@ function empieza(s) {
     grupo === "robot" ? 2 : 1; red = null; bots = []; envio = 0;
   est = Motor.crea(s, { mapa: ctx.mapa, tranquilo: ajustes.tranquilo && grupo !== "linea", n, yo: mira ? n - 1 : grupo === "linea" ? c.yo : 0 }); if (mira) Object.assign(est.jug[n - 1], { vivo: false, ido: true }); mios = { b: 0, r: 0, v: 0 }; nombres = grupo === "linea" ? c.jugadores.map(j => j.nombre) : ["Tú", "Tomás"];
   if (grupo === "linea") { red = Red(est, 1 + Math.random() * 1e6 | 0); linea.une(red, est); } else if (grupo === "robot") bots[1] = robot(est, 1, 0.75, true, 0);
-  compas.arma(est); const j = yo(); ctl.pon(j.giro, 0); vista.reinicia(); acum = 0; sec.fill(1); est.usada = false; son.partida(ctx.mapa, est.yo); ui.grupo(grupo);
+  compas.arma(est); cuerpo.reinicia(); leer = null; const j = yo(); ctl.pon(j.giro, 0); vista.reinicia(); acum = 0; sec.fill(1); est.usada = false; son.partida(ctx.mapa, est.yo); ui.grupo(grupo);
 }
 
 async function arranca() {
@@ -79,7 +81,7 @@ function accion(a, d) {
   if (a === "juega") {
     if (grupo === "linea" && est.usada) return; if (estado === "carga" || estado === "nueva") return; son.despierta(); if (!est.usada && !est.fin) { entra(); return; } estado = "nueva"; negQ = 1; son.calla(true); ui.ve("portada"); cargando = prepara(Math.random() * 1e9 | 0).then(() => entra()); }
   else if (a === "pausa") { if (estado !== "juega") return; estado = "pausa"; ctl.deja(); son.calla(true); ui.pausa(j.notas, pista()); }
-  else if (a === "sigue") { if (estado !== "pausa") return; estado = "juega"; ui.ve(null); ctl.toma(); son.calla(false); }
+  else if (a === "sigue") { if (estado !== "pausa") return; if (ui.actual() === "hoja" && d !== undefined) vista.gesto("guarda", 0, 0, 0, 0.45, mundo.hojaMalla(d, true)); estado = "juega"; ui.ve(null); ctl.toma(); son.calla(false); }
   else if (a === "notas") { if (estado !== "juega") return; estado = "pausa"; ctl.deja(); son.calla(true); ui.notas(j.notas, null); }
   else if (a === "llena") { const d = document, f = d.fullscreenElement || d.webkitFullscreenElement; try { const r = f ? (d.exitFullscreen || d.webkitExitFullscreen).call(d) : (d.documentElement.requestFullscreen || d.documentElement.webkitRequestFullscreen).call(d.documentElement); if (r && r.catch) r.catch(() => {}); } catch (_) { /* no se puede aquí */ } }
   else if (a === "mudo") { if (window.VolumenJuego) { VolumenJuego.silenciar(!VolumenJuego.silenciado()); ui.aviso(VolumenJuego.silenciado() ? "Sin sonido (M)" : "Con sonido (M)", 1.6); } }
@@ -102,11 +104,23 @@ function sucesos() { // lo que pasó en este paso
       case "escapa": if (mio) linea.hecho("sale", mios); if (!est.jug.some(p => p.vivo && !p.fuera)) continue; if (mio) { neg = 1; negQ = 0; vista.reinicia(); } ui.aviso(mio ? "Saliste. Quedan otros adentro." : `${quien(e[1])} salió.`, 6); continue;
       case "corte": if (!mio) { apaga[e[2]] = 0.0001; vista.sacude(0.3); const n = est.tab.reduce((a, b) => a + b); ui.aviso(n === 3 ? "La puerta se soltó. Busquen la luz verde." : `${quien(e[1])} bajó un tablero.`, 5); continue; } break;
       case "ve": if (!mio) continue; break;
-      case "nota": case "pila": case "sinpila": case "ocupado": case "lejos": case "cinta": case "despierta": if (!mio) continue; break;
+      case "fusible": if (!mio) { ui.aviso(`${quien(e[1])} puso un fusible.`, 3); continue; } break;
+      case "registra": if (!mio) { if (e[3] === "fusible") ui.aviso(`${quien(e[1])} encontró un fusible.`, 3); continue; } break;
+      case "nota": case "pila": case "sinpila": case "ocupado": case "lejos": case "cinta": case "despierta": case "lata": case "llenas": case "sinlata": case "falta": case "adentro": case "afuera": case "deslumbra": if (!mio) continue; break;
     }
     switch (e[0]) {
-      case "nota": if (varios()) { ui.aviso("Guardaste una nota. Léela con " + (ctx.tactil ? "el botón de notas." : "Tab."), 4); break; } estado = "pausa"; ctl.deja(); ui.notas(yo().notas, e[2]); break;
-      case "pila": ui.aviso("Pila nueva en la linterna.", 2.5); break;
+      case "nota": { const o = ctx.mapa.sueltos[e[3]]; vista.gesto("hoja", o.x, 0.02, o.z, 0.95, mundo.hojaMalla(e[2], true), Math.atan2(Math.sin(o.g), Math.cos(o.g))); if (varios()) { ui.aviso((e[2] > 99 ? "Guardaste un plano. Míralo con " : "Guardaste una nota. Léela con ") + (ctx.tactil ? "el botón de notas." : "Tab."), 4); break; } leer = { n: e[2], t: 0.8 }; break; }
+      case "lata": { const o = ctx.mapa.sueltos[e[2]]; vista.gesto("lata", o.x, 0.04, o.z, 0.5); if (yo().latas === 1) ui.aviso(ctx.tactil ? "Una lata. Lánzala con su botón: irá a mirar el ruido." : ctx.mando() ? "Una lata. Lánzala con X: irá a mirar el ruido." : "Una lata. Lánzala con G: irá a mirar el ruido.", 5); break; }
+      case "llenas": ui.aviso("No puedes cargar más latas.", 2); break;
+      case "sinlata": ui.aviso("No tienes latas.", 1.6); break;
+      case "falta": ui.aviso("Le sacaron el fusible. Busca uno en los archivadores cerrados.", 4.5); break;
+      case "fusible": ui.aviso("Fusible puesto. Ahora la palanca.", 3); break;
+      case "registra": ui.aviso(e[3] === "fusible" ? "¡Un fusible! Sirve para un tablero." : e[3] === "pila" ? "Una pila para la linterna." : e[3] === "lata" ? "Una lata vacía." : "Solo papeles.", e[3] ? 3.5 : 1.6); break;
+      case "adentro": ctl.pon(yo().giro, 0); if (e[3] === 2) ui.aviso("Ya usaste este casillero. Él también se acuerda.", 4); else if (yo().aliento < 0.7) ui.aviso("Llegaste sin aire: no vas a aguantar mucho.", 3); break;
+      case "afuera": ctl.pon(vista.s.giroSale === undefined ? yo().giro : vista.s.giroSale, ctl.mira.alza * 0.5); break;
+      case "deslumbra": ui.aviso("Lo encandilaste. ¡Corre!", 2); break;
+      case "puerta": if (e[3] === est.yo) { const p = ctx.mapa.puertas[e[1]]; vista.gesto("puerta", p.x, 1.05, p.z, 0.42); } break;
+      case "pila": { const o = ctx.mapa.sueltos[e[2]]; vista.gesto("pila", o.x, 0.03, o.z, 0.5); ui.aviso("Pila nueva en la linterna.", 2.5); break; }
       case "sinpila": ui.aviso("La linterna se agotó. Busca pilas.", 4); break;
       case "corte": { apaga[e[2]] = 0.0001; vista.sacude(0.7); const n = est.tab.reduce((a, b) => a + b); ui.aviso(n === 3 ? "La puerta se soltó. Busca la luz verde." : n === 1 ? "Un tablero menos. Algo lo escuchó: aléjate." : "Falta uno. Aléjate de aquí.", 5); break; }
       case "ve": alarmado = 1; if (ajustes.sustos) vista.sacude(0.8); break;
@@ -116,7 +130,7 @@ function sucesos() { // lo que pasó en este paso
       case "ocupado": ui.aviso("Ya hay alguien adentro.", 2); break;
       case "lejos": ui.aviso("Acércate a un muro para pegar la cinta.", 2); break;
       case "cinta": if (yo().cintas === 3) ui.aviso("Te quedan 3 cintas.", 2); break;
-      case "fin": linea.hecho(yo().fuera ? "sale" : "muere", mios); linea.cierra(); estado = "fin"; negQ = 1; ctl.deja(); setTimeout(() => { if (estado !== "fin") return; const j = yo(), s = Math.floor(est.t); ui.fin(varios() ? j.fuera : e[1] === "sale", [...(varios() ? [["Salieron", est.jug.map((p, k) => p.fuera ? quien(k) : "").filter(Boolean).join(", ") || "Nadie"]] : []), ["Tiempo", Math.floor(s / 60) + " min " + s % 60 + " s"], ["Tableros", est.tab.reduce((a, b) => a + b) + " de 3"], ["Notas", j.notas.length + " de 7"], ["Veces que te atrapó", String(3 - j.vidas)]]); }, e[1] === "sale" ? 2200 : 1400); break;
+      case "fin": linea.hecho(yo().fuera ? "sale" : "muere", mios); linea.cierra(); estado = "fin"; negQ = 1; ctl.deja(); setTimeout(() => { if (estado !== "fin") return; const j = yo(), s = Math.floor(est.t); ui.fin(varios() ? j.fuera : e[1] === "sale", [...(varios() ? [["Salieron", est.jug.map((p, k) => p.fuera ? quien(k) : "").filter(Boolean).join(", ") || "Nadie"]] : []), ["Tiempo", Math.floor(s / 60) + " min " + s % 60 + " s"], ["Tableros", est.tab.reduce((a, b) => a + b) + " de 3"], ["Notas", j.notas.filter(n => n < 100).length + " de 7"], ["Veces que te atrapó", String(3 - j.vidas)]]); }, e[1] === "sale" ? 2200 : 1400); break;
     }
   }
 }
@@ -130,7 +144,7 @@ function electricidad(dt) { // cuánta luz da cada circuito en este instante
 
 function dibuja(dt, a) {
   const vo = ojos(), j = est.jug[vo], mira = vo === est.yo && !j.preso ? ctl.mira : vo === est.yo ? ctl.mira : { giro: j.giro, alza: j.alza }; ctx.giro = mira.giro;
-  T += dt; electricidad(dt); mundo.cuadro(est, T, dt, camara.position); vista.cuadro(est, j, a, dt, T, mira, ajustes, criatura); criatura.cuadro(est, a, dt, T, camara.position); compas.cuadro(est, a, dt, T, camara, estado === "portada" ? est.yo : vo, nombres, ui);
+  T += dt; electricidad(dt); mundo.cuadro(est, T, dt, camara.position); const cu = cuerpo.cuadro(est, j, dt, Motor.seVen, ajustes.tranquilo); vista.cuadro(est, j, a, dt, T, mira, ajustes, criatura, cu); criatura.cuadro(est, a, dt, T, camara.position); compas.cuadro(est, a, dt, T, camara, estado === "portada" ? est.yo : vo, nombres, ui);
   if (estado === "portada") { const g = j.giro + Math.sin(T * 0.13) * 0.35; camara.rotation.set(-0.02 + Math.sin(T * 0.21) * 0.02, g, 0, "YXZ"); vista.mano.visible = false; camara.updateMatrixWorld(); } 
   if (ctx.libre) ctx.libre(camara, criatura);
   // Los ojos: rápidos para encandilarse, lentos para acostumbrarse a lo oscuro
@@ -138,7 +152,7 @@ function dibuja(dt, a) {
   let l = 0; { const g = estado === "portada" ? camara.rotation.y : ctx.giro, mx = -Math.sin(g), mz = -Math.cos(g), cx = camara.position.x, cz = camara.position.z, al = Math.min(3, M.rayo(ctx.mapa.s, cx, cz, mx, mz, 3) - 0.15); for (const [f, w, s] of [[0, 0.2, 0], [0.4, 0.2, 0], [0.8, 0.2, 0], [0.6, 0.2, 0.5], [0.6, 0.2, -0.5]]) l += w * luz.en(cx + (mx - mz * s) * al * f, cz + (mz + mx * s) * al * f, sec); }
   l = l * d + vista.s.on * 0.2, meta = Math.min(15, 2.5 / Math.pow(l + 0.05, 0.62)); ex += (meta - ex) * (1 - Math.exp(-dt / (meta > ex ? 2.6 : 0.35))); if (!isFinite(ex) || dt === 0) ex = meta;
   neg += (negQ - neg) * (1 - Math.exp(-dt / (negQ > neg ? 0.35 : 0.9))); const te = est.dir.tension; alarmado = Math.max(0, alarmado - dt * 0.8);
-  const u = sal.u; u.ex.value = ex; u.T.value = T % 100; u.alr.value = Math.min(1, te * 0.8 + alarmado * 0.5) * (ajustes.movimiento ? 1 : 0.5); u.grano.value = 0.024 + Math.min(0.045, Math.max(0, ex - 2) * 0.005); u.rend.value = j.dentro >= 0 ? 1 : 0; u.mir.value.set(vista.s.dentroX || 0, -(vista.s.dentroY || 0)); u.neg.value = Math.min(1, neg + (j.caido > 0 && j.caido < 0.7 ? 1 - j.caido / 0.7 : 0)); u.rojo.value = j.caido > 0 ? Math.min(0.5, Math.max(0, 1.7 - j.caido) * 0.5) : 0;
+  const u = sal.u; u.ex.value = ex; u.T.value = T % 100; u.alr.value = Math.min(1, te * 0.8 + alarmado * 0.5) * (ajustes.movimiento ? 1 : 0.5); u.grano.value = 0.024 + Math.min(0.045, Math.max(0, ex - 2) * 0.005); u.rend.value = vista.s.ren; { const m = ajustes.movimiento ? 1 : 0.4; u.mie.value = estado === "portada" ? 0 : cu.miedo * m * (j.caido > 0 ? 0.45 : 1); u.lat.value = cu.pulso * m; u.can.value = Math.max(0, cu.fatiga - 0.35) * 1.5 * (0.85 + 0.3 * cu.resp); } u.mir.value.set(vista.s.dentroX || 0, -(vista.s.dentroY || 0)); u.neg.value = Math.min(1, neg + (j.caido > 0 && j.caido < 0.7 ? 1 - j.caido / 0.7 : 0)); u.rojo.value = j.caido > 0 ? Math.min(0.5, Math.max(0, 1.7 - j.caido) * 0.5) : 0;
   render.info.reset(); if (!api.ciego) sal.pinta(escena, camara);
 }
 
@@ -148,7 +162,7 @@ function pasos(n, ent) {
     const q = est.inq, en = []; for (const j of est.jug) { j.xa = j.x; j.za = j.z; } q.xa = q.x; q.za = q.z; en[est.yo] = ent; bots.forEach((b, k) => { en[k] = b(); });
     Motor.paso(est, en); if (red) { red.anota(); red.recoge(); if (++envio % 4 === 0) linea.envia(red.sale()); }
     for (const j of est.jug) if (Math.hypot(j.x - j.xa, j.z - j.za) > 0.5) { j.xa = j.x; j.za = j.z; } if (Math.hypot(q.x - q.xa, q.z - q.za) > 0.5) { q.xa = q.x; q.za = q.z; }
-    sucesos(); if (!corre()) break;
+    sucesos(); if (leer && (leer.t -= Motor.DT) <= 0) { const n = leer.n; leer = null; if (estado === "juega" && !(yo().caido > 0) && est.inq.est !== "persigue") { estado = "pausa"; ctl.deja(); ui.notas(yo().notas, n); } } if (!corre()) break;
   }
 }
 let nf = 0, tf = 0, fpsT = 0, mostrar = par.has("fps") || !!window.TRASTIENDA_SUELTA;

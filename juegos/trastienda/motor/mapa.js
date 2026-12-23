@@ -356,6 +356,28 @@
     let pilas = 0;
     for (const q of r.baraja(orden.slice())) { if (pilas >= 7) break; if (enPiso(q, "pila", {})) pilas++; }
 
+    // 12. Lo que se busca: fusibles en los archivadores cerrados, latas para lanzar y dos planos hechos a mano.
+    const cajones = [];
+    for (const m of muebles) if (m.t === "archivador" && (m.v || 0) <= 0.6) {
+      const f = frente(m, 0.72), c = cerca(libre, Math.floor(f.x / CEL), Math.floor(f.z / CEL), 3);
+      if (c >= 0 && dist[c] >= 0) cajones.push({ x: m.x, z: m.z, g: m.g, fx: f.x, fz: f.z, d: dist[c], que: "", m });
+    }
+    if (cajones.length < 9) return null;
+    cajones.sort((a, b) => a.d - b.d);
+    const cerradura = [0, 1, 2].map(k => { const t = tableros[k], c = cerca(libre, Math.floor(t.fx / CEL), Math.floor(t.fz / CEL), 3); return dist[c]; });
+    const primero = cerradura.indexOf(Math.min(...cerradura)), faltan = [0, 1, 2].map(k => k === primero ? 0 : 1); // al más cercano no le falta nada
+    // Cuatro para dos tableros, repartidos: nunca hay que revisar el lugar entero.
+    for (const f of [0.12, 0.38, 0.62, 0.88]) { let i = Math.min(cajones.length - 1, Math.floor(f * cajones.length) + r.ent(-1, 1)); while (cajones[i].que) i = (i + 1) % cajones.length; cajones[i].que = "fusible"; }
+    { const l = r.baraja(cajones.filter(c => !c.que)); l.forEach((c, i) => { c.que = i < 3 ? "pila" : i < 6 ? "lata" : ""; }); }
+    let latas = 0;
+    for (const q of r.baraja(orden.slice())) { if (latas >= 6) break; if (enPiso(q, "lata", {})) latas++; }
+    [[0.16, 0], [0.5, 1]].forEach(([f, k]) => { // cada plano enseña el camino a un tablero, desde donde se encontró
+      let j = Math.floor(f * orden.length); while (j < orden.length && !enPiso(orden[j], "plano", { n: 100 + k })) j++;
+      const o = sueltos[sueltos.length - 1]; if (!o || o.n !== 100 + k) return;
+      const c = cerca(libre, Math.floor(o.x / CEL), Math.floor(o.z / CEL), 4), d = distancias(libre, c), v = tableros.map((t, i) => [d[cerca(libre, Math.floor(t.fx / CEL), Math.floor(t.fz / CEL), 3)], i]).sort((a, b) => a[0] - b[0]).map(a => a[1]);
+      const ya = sueltos.find(p => p !== o && p.t === "plano"); o.tab = ya && ya.tab === v[0] ? v[1] : v[0];
+    });
+
     const ix = iniC % N, iz = (iniC / N) | 0;
     // Se empieza mirando hacia donde hay más aire.
     let mg = 0, ml = -1;
@@ -364,7 +386,7 @@
     return {
       N, CEL, ALTO, DINTEL, LADO, s, libre, salas, deSala, NT,
       inicio: { x: (ix + 0.5) * CEL, z: (iz + 0.5) * CEL, giro: mg, sala: inicioSala.i },
-      salida, tableros, casilleros, puertas: hojas, muebles, tubos, ductos, sueltos,
+      salida, tableros, casilleros, puertas: hojas, muebles, tubos, ductos, sueltos, cajones, faltan,
     };
   }
 

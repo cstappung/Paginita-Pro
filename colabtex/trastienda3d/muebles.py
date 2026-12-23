@@ -56,6 +56,25 @@ for s in (-1, 1):
     for y in (.3, 1.0, 1.7): p.tubo((s * .392, y - .035, D / 2 - .010), (s * .392, y + .035, D / 2 - .010), .007, ACERO, .5, 8)
 p.caja(.035, .98, D / 2 - .008, .028, .13, .012, ACERO, .35, .004); p.caja(.035, 1.02, D / 2 + .008, .014, .075, .022, ACERO, .6, .005)
 
+# el mismo casillero por dentro, y sus dos hojas sueltas: se arma cuando alguien entra o sale
+p = Pieza('casilleroHueco', True); W, D, H = .8, .6, 1.95
+p.caja(0, 0, -.02, W - .06, .06, D - .1, NEGRO, .3); p.caja(0, .06, -.012, W, .024, D - .05, METAL, .40, .004); p.caja(0, H - .022, -.012, W, .022, D - .05, METAL, .46, .004)
+for s in (-1, 1):
+    p.caja(s * (W / 2 - .008), .06, -.012, .016, H - .07, D - .05, METAL, .42, .003); p.caja(s * (W / 2 - .02), .08, D / 2 - .045, .024, H - .11, .014, METAL, .45, .003)
+p.caja(0, .06, -D / 2 + .022, W - .01, H - .07, .014, METAL, .34, .002); p.caja(0, .06, -D / 2 + .032, .016, H - .08, .010, METAL, .38, .002)
+p.caja(0, 1.74, -.06, W - .03, .018, .42, METAL, .38, .003)                                                  # repisa
+p.tubo((-W / 2 + .02, 1.66, -.06), (W / 2 - .02, 1.66, -.06), .011, ACERO, .45, 10)                          # barra, y dos ganchos vacíos
+for x in (-.22, -.14): p.tubo((x, 1.655, -.06), (x + .01, 1.55, -.06), .0022, ACERO, .5, 6); p.tubo((x - .12, 1.50, -.06), (x + .01, 1.55, -.06), .0022, ACERO, .5, 6); p.tubo((x + .14, 1.50, -.06), (x + .01, 1.55, -.06), .0022, ACERO, .5, 6); p.tubo((x - .12, 1.50, -.06), (x + .14, 1.50, -.06), .0022, ACERO, .5, 6)
+for i in range(4): p.caja(.18 + .01 * (i % 2), .084 + i * .003, -.02 + .01 * i, .21, .0028, .15, PAPEL, .34 + .05 * (i % 3), 0, R(i * 21 - 20, 'Y'))
+for lado, nom in ((-1, 'casilleroHojaI'), (1, 'casilleroHojaD')):  # origen en la bisagra; la hoja va hacia el centro
+    p = Pieza(nom); c = -lado * .1945
+    p.caja(c, .085, 0, .387, H - .115, .022, METAL, .56, .005); p.caja(c, .13, -.012, .33, H - .21, .006, METAL, .45, .002)
+    for i in range(6): p.caja(c, 1.50 + i * .034, .016, .22, .012, .010, METAL, .60, .004, R(-24, 'X'))
+    for i in range(6): p.caja(c, 1.488 + i * .034, .010, .215, .009, .003, NEGRO, .0, 0)
+    for i in range(3): p.caja(c, .22 + i * .034, .010, .215, .009, .003, NEGRO, .0, 0)
+    for y in (.3, 1.0, 1.7): p.tubo((0, y - .035, .012), (0, y + .035, .012), .007, ACERO, .5, 8)
+    if lado > 0: p.caja(-.357, .98, .014, .028, .13, .012, ACERO, .35, .004); p.caja(-.357, 1.02, .030, .014, .075, .022, ACERO, .6, .005); p.caja(-.357, .99, -.018, .02, .10, .012, ACERO, .5, .004)
+
 p = Pieza('archivador', True); W, D, H = .48, .62, 1.32
 chapa(p, W, D, H, .42)
 for i in range(4):
@@ -69,6 +88,26 @@ for i in range(4):
         for s in (-1, 1): p.caja(s * .205, y + .02, D / 2 - .04 + o / 2, .012, .22, o, METAL, .4, .002)
         p.caja(0, y + .02, D / 2 - .04 + o / 2, .41, .01, o, METAL, .3, .002)
         for k in range(9): p.caja((k % 3 - 1) * .006, y + .03, D / 2 - .015 + k * .032, .36, .21 + .012 * (k % 2), .008 + .004 * (k % 3), PAPEL, .3 + .06 * (k * 7 % 5), .002, R((k * 5 % 9 - 4) * 1.6, 'X'))
+
+# registrar: el archivador sin su tercer cajón, y el cajón, que corre
+p = Pieza('archivadorHueco', True); W, D, H = .48, .62, 1.32
+chapa(p, W, D, H, .42)
+for i in range(4):
+    y = .062 + i * .311
+    if i == 2: p.caja(0, y + .004, D / 2 - .030, W - .045, .29, .018, NEGRO, .02, 0); continue
+    p.caja(0, y, D / 2 - .028, W - .03, .298, .026, METAL, .47, .006); p.caja(0, y + .20, D / 2 - .008, .12, .022, .024, ACERO, .55, .006); p.caja(0, y + .245, D / 2 - .012, .075, .034, .005, ACERO, .6, .002); p.caja(0, y + .249, D / 2 - .009, .064, .025, .003, PAPEL, .6, 0)
+p = Pieza('cajon'); y = .684  # cerrado en su lugar; se abre hacia +z
+p.caja(0, y, D / 2 - .028, W - .03, .298, .026, METAL, .47, .006); p.caja(0, y + .20, D / 2 - .008, .12, .022, .024, ACERO, .55, .006); p.caja(0, y + .245, D / 2 - .012, .075, .034, .005, ACERO, .6, .002); p.caja(0, y + .249, D / 2 - .009, .064, .025, .003, PAPEL, .6, 0)
+for s in (-1, 1): p.caja(s * .205, y + .02, D / 2 - .04 - .19, .012, .22, .38, METAL, .4, .002)
+p.caja(0, y + .02, D / 2 - .04 - .19, .41, .01, .38, METAL, .3, .002)
+for k in range(9): p.caja((k % 3 - 1) * .006, y + .03, D / 2 - .37 + k * .024, .36, .20 + .012 * (k % 2), .006 + .004 * (k % 3), PAPEL, .3 + .06 * (k * 7 % 5), .002, R((k * 5 % 9 - 4) * 2.2, 'X'))
+p = Pieza('lata')  # de pie, origen al centro
+p.torno([(0, -.0575), (.021, -.0575), (.026, -.0545)], ACERO, .6, 22); p.torno([(.026, -.0545), (.033, -.046), (.0328, -.012), (.0305, .004), (.0329, .018), (.033, .044)], METAL, .62, 22); p.torno([(.033, .044), (.0265, .0555), (.0262, .0575), (.0245, .0575), (.024, .054), (0, .054)], ACERO, .62, 22)
+p.torno([(0, .0545), (.009, .0545)], NEGRO, .0, 12, Matrix.Translation((0, .0004, .011))); p.caja(0, .0545, -.006, .013, .0014, .022, ACERO, .7, 0)
+p = Pieza('fusible')  # acostado en x
+p.tubo((-.032, 0, 0), (.032, 0, 0), .0125, PLAST, .95, 18)
+for s in (-1, 1): p.tubo((s * .030, 0, 0), (s * .050, 0, 0), .0142, ACERO, .75, 18); p.tubo((s * .050, 0, 0), (s * .053, 0, 0), .0142, ACERO, .7, 18, .011)
+p.caja(0, -.006, .0122, .034, .012, .0012, PAPEL, .75, 0)
 
 p = Pieza('escritorio'); W, D, H = 1.5, .76, .74
 p.caja(0, H - .032, 0, W, .032, D, MADERA, .5, .004); p.caja(0, H - .045, 0, W - .06, .014, D - .06, NEGRO, .3, 0)
@@ -121,6 +160,9 @@ p.caja(-.17, y0 + .84, .068, .15, .055, .003, PAPEL, .6, 0); p.caja(.0, y0 + .83
 for x, y in ((-.26, .05), (.26, .05), (-.26, .93), (.26, .93)): p.tubo((x, y0 + y + .01, .064), (x, y0 + y + .01, .072), .010, ACERO, .5, 8)
 for i in range(3): p.caja(.19, y0 + .33 + i * .11, .066, .07, .07, .01, ACERO, .4, .004)
 p.tubo((0, y0 + H, -.02), (0, 2.7, -.02), .021, ACERO, .45, 12); p.tubo((0, y0 + H - .01, -.02), (0, y0 + H + .035, -.02), .031, ACERO, .4, 12)
+p.caja(-.185, y0 + .42, .066, .15, .10, .012, NEGRO, .10, .003)                                               # portafusible: base y dos pinzas
+for s in (-1, 1): p.caja(-.185 + s * .042, y0 + .445, .078, .012, .05, .014, ACERO, .6, .003); p.caja(-.185 + s * .042, y0 + .440, .086, .012, .008, .026, ACERO, .6, .002); p.caja(-.185 + s * .042, y0 + .490, .086, .012, .008, .026, ACERO, .6, .002)
+p.caja(-.185, y0 + .53, .067, .13, .022, .003, PAPEL, .85, 0)
 p = Pieza('palanca')  # gira sobre su origen
 p.tubo((-.022, 0, 0), (.022, 0, 0), .022, ACERO, .3, 14); p.caja(0, -.01, .055, .022, .02, .11, ACERO, .4, .005); p.caja(0, -.022, .125, .16, .036, .036, PLAST, .08, .014, None, 3)
 
@@ -173,7 +215,7 @@ def exporta():
             if l: bmesh.ops.subdivide_edges(b, edges=l, cuts=1, use_grid_fill=True)
         bmesh.ops.triangulate(b, faces=b.faces[:]); bmesh.ops.recalc_face_normals(b, faces=b.faces[:]) if nom not in () else None
         b.normal_update(); b.verts.ensure_lookup_table(); arb = BVHTree.FromBMesh(b)
-        zp = min(v.co.z for v in b.verts); suelo = nom in ('casillero', 'archivador', 'archivadorAbierto', 'escritorio', 'silla', 'cajas', 'estante', 'bidon')
+        zp = min(v.co.z for v in b.verts); suelo = nom in ('casillero', 'casilleroHueco', 'archivador', 'archivadorAbierto', 'archivadorHueco', 'escritorio', 'silla', 'cajas', 'estante', 'bidon')
         pts = {}; V, N, C, T = [], [], [], []
         for f in b.faces:
             tri = []

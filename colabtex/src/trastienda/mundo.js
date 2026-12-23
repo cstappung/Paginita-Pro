@@ -1,6 +1,8 @@
 /* El lugar: arma la geometría desde el plano y la viste. No decide nada. */
 import * as THREE from "three";
 import M from "../../../juegos/trastienda/motor/mapa.js";
+import Motor from "../../../juegos/trastienda/motor/motor.js";
+import { chica, forma } from "./hojas.js";
 
 const { CEL, N, GIROS, azar } = M, TROZO = 8, ZOC = 0.095, SAL = 0.014;
 
@@ -73,7 +75,7 @@ export function crea(ctx, mapa, luz, mat, piezas) {
   const VERDE = [[1, 1, 1], [0.78, 0.9, 0.78], [1.15, 1.02, 0.8], [0.8, 0.84, 0.95]];
   for (const q of mapa.muebles) {
     const ry = q.g * Math.PI / 2, v = q.v || 0; let n = q.t; if (n === "archivador" && v > 0.6) n = "archivadorAbierto"; if (n === "mesa") continue;
-    pon(n, q.x, 0, q.z, ry + (q.gira || (n === "silla" ? v * 0.5 - 0.25 : 0)), n === "silla" ? (v > 0.5 ? [1.5, 0.9, 0.5] : [0.8, 1, 0.75]) : VERDE[n === "casillero" ? 0 : Math.floor(v * 3.99)]);
+    pon(n, q.x, 0, q.z, ry + (q.gira || (n === "silla" ? v * 0.5 - 0.25 : 0)), n === "silla" ? (v > 0.5 ? [1.5, 0.9, 0.5] : [0.8, 1, 0.75]) : VERDE[n === "casillero" ? 0 : Math.floor(v * 3.99)]); lotes[n][lotes[n].length - 1][2] = q;
   }
   mapa.puertas.forEach(p => pon("marco", p.x, 0, p.z, p.eje === 0 ? Math.PI / 2 : 0));
   for (const t of mapa.tubos) pon("tubo", t.x, M.ALTO, t.z);
@@ -97,7 +99,7 @@ export function crea(ctx, mapa, luz, mat, piezas) {
   if (!piezas.anillo) { const g = new THREE.CylinderGeometry(0.0155, 0.0155, 0.075, 12, 1, true).rotateX(Math.PI / 2).toNonIndexed(), n = g.attributes.position.count; g.setAttribute("aCol", new THREE.BufferAttribute(new Uint8Array(n * 3).map((_, i) => [255, 5, 150][i % 3]), 3, true)); piezas.anillo = g; }
   // De cada pieza se dibujan solo las que están a una distancia en que se notan.
   const mallas = {}, LEJOS = { enchufe: 11, abrazadera: 13, codo: 16, anillo: 24, ducto: 40, rejilla: 22, tubo: 24, silla: 30 }; let ux = 1e9, uz = 1e9;
-  const elige = p => { if ((p.x - ux) ** 2 + (p.z - uz) ** 2 < 1.5) return; ux = p.x; uz = p.z; for (const q of Object.values(mallas)) { const { l, at, R } = q.userData; let k = 0; for (const [m, c] of l) { const e = m.elements, lar = e[10] > 1.5 || e[8] > 1.5 || e[10] < -1.5 || e[8] < -1.5 ? 50 : R; if ((e[12] - ux) ** 2 + (e[14] - uz) ** 2 > lar * lar) continue; q.setMatrixAt(k, m); at.array.set(c, k * 3); k++; } q.count = k; q.instanceMatrix.needsUpdate = true; at.needsUpdate = true; } };
+  const elige = p => { if ((p.x - ux) ** 2 + (p.z - uz) ** 2 < 1.5) return; ux = p.x; uz = p.z; for (const q of Object.values(mallas)) { const { l, at, R } = q.userData; let k = 0; for (const [m, c, , no] of l) { if (no) continue; const e = m.elements, lar = e[10] > 1.5 || e[8] > 1.5 || e[10] < -1.5 || e[8] < -1.5 ? 50 : R; if ((e[12] - ux) ** 2 + (e[14] - uz) ** 2 > lar * lar) continue; q.setMatrixAt(k, m); at.array.set(c, k * 3); k++; } q.count = k; q.instanceMatrix.needsUpdate = true; at.needsUpdate = true; } };
   const lote = (n, l, material, sombra) => {
     const g = piezas[n].clone(), q = new THREE.InstancedMesh(g, material, l.length), t = new Float32Array(l.length * 3);
     const at = new THREE.InstancedBufferAttribute(t, 3); g.setAttribute("aTinte", at); q.userData = { l, at, R: LEJOS[n] || 34 };
@@ -126,17 +128,23 @@ export function crea(ctx, mapa, luz, mat, piezas) {
   { const g = new THREE.PlaneGeometry(1.156, 0.556).rotateX(Math.PI / 2), q = new THREE.InstancedMesh(g, mat.tubo, mapa.tubos.length), a = new Float32Array(mapa.tubos.length * 2); mapa.tubos.forEach((t, i) => { q.setMatrixAt(i, m4.makeTranslation(t.x, M.ALTO - 0.004, t.z)); a[i * 2] = t.sec; a[i * 2 + 1] = t.vive ? 1 : 0; }); g.setAttribute("aSec", new THREE.InstancedBufferAttribute(a, 2)); q.frustumCulled = false; G.add(q); }
 
   /* --- papeles, pilas, cintas --- */
-  const hoja = document.createElement("canvas"); hoja.width = 256; hoja.height = 340; { const c = hoja.getContext("2d"); c.fillStyle = "#d9d2b4"; c.fillRect(0, 0, 256, 340); c.strokeStyle = "#9aa7b0"; c.lineWidth = 1; for (let y = 40; y < 330; y += 18) { c.beginPath(); c.moveTo(0, y); c.lineTo(256, y); c.stroke(); } c.strokeStyle = "#1c2748"; c.lineWidth = 2; for (let y = 36; y < 270; y += 18) { let x = 22; while (x < 200 + r() * 40) { const w = 10 + r() * 26; c.beginPath(); c.moveTo(x, y); for (let a = 0; a < w; a += 3) c.lineTo(x + a, y - 2 - r() * 7); c.stroke(); x += w + 7; } } c.fillStyle = "rgba(110,80,30,.28)"; c.beginPath(); c.arc(190, 270, 60, 0, 7); c.fill(); }
-  const th = new THREE.CanvasTexture(hoja); th.colorSpace = THREE.SRGBColorSpace;
-  const matHoja = mat.hecho({ side: THREE.DoubleSide }, { vert: "varying vec2 vU;\n", vertPos: "vU = uv;", decl: "uniform sampler2D tHoja; varying vec2 vU;\n", extra: { tHoja: { value: th } }, cuerpo: "diffuseColor = vec4(texture2D(tHoja, vU).rgb, 1.); rug = .8; vec4 D, I; plano(vMun, 0., D, I); E = irrad(D, I, vMun);" });
-  const gHoja = new THREE.PlaneGeometry(0.21, 0.28, 6, 8).rotateX(-Math.PI / 2); { const p = gHoja.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) / 0.105, z = p.getZ(i) / 0.14; p.setY(i, 0.004 + 0.018 * Math.max(0, x * z) ** 2 + 0.006 * x * x); } gHoja.computeVertexNormals(); }
-  const sueltos = mapa.sueltos.map(o => { let q; if (o.t === "nota") { q = new THREE.Mesh(gHoja, matHoja); q.receiveShadow = true; G.add(q); q.position.set(o.x, 0.006, o.z); q.rotation.y = o.g; } else { q = suelta("pila"); q.position.set(o.x, 0.019, o.z); q.rotation.set(-Math.PI / 2, 0, o.g); } return q; });
+  const col0 = [1.9, 0.5, 0.34], VER = "varying vec2 vU;\n", tapa = "gl_Position.z = (gl_Position.z / gl_Position.w * .04 - .96) * gl_Position.w;", telas = [];
+  // El papel deja pasar un poco de luz: por eso la cara de atrás no es negra
+  const matHoja = (n, mano) => { const t = new THREE.CanvasTexture(chica(n, mapa, mano ? 768 : 512)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; telas.push(t); return mat.hecho({ side: THREE.DoubleSide }, { vert: VER, vertPos: "vU = uv;" + (mano ? tapa : ""), decl: "uniform sampler2D tHoja; varying vec2 vU;\n", extra: { tHoja: { value: t } }, cuerpo: "vec4 h = texture2D(tHoja, vU); if (h.a < .5) discard; diffuseColor = vec4(h.rgb * .92, 1.); rug = .82; " + (mano ? "E = irrSonda(cameraPosition, nMun);" : "vec4 D, I; plano(vMun, 0., D, I); E = irrad(D, I, vMun);") }); };
+  const hojaMalla = (n, mano) => { const q = new THREE.Mesh(forma(THREE, n), matHoja(n, mano)); q.receiveShadow = !mano; return q; };
+  const sueltos = mapa.sueltos.map(o => { let q; if (o.t === "nota" || o.t === "plano") { q = hojaMalla(o.n); G.add(q); q.position.set(o.x, 0.004, o.z); q.rotation.y = o.g; } else if (o.t === "lata") { q = suelta("lata", col0); q.position.set(o.x, 0.034, o.z); q.rotation.set(Math.PI / 2, 0, o.g, "XYZ"); } else { q = suelta("pila"); q.position.set(o.x, 0.019, o.z); q.rotation.set(-Math.PI / 2, 0, o.g); } return q; });
+  const fusibles = mapa.tableros.map(t => { const q = suelta("fusible"); q.castShadow = false; q.position.set(t.x + GIROS[t.g][1] * -0.185 + GIROS[t.g][0] * 0.089, 1.335, t.z - GIROS[t.g][0] * -0.185 + GIROS[t.g][1] * 0.089); q.rotation.y = t.g * Math.PI / 2; return q; });
+  // Casilleros y archivadores se dibujan enteros y de a muchos; el que se abre se cambia por su versión con partes que se mueven
+  const abiertos = [], cajas = [], latas = [];
+  const armaCas = i => { const o = mapa.casilleros[i], ry = o.g * Math.PI / 2, g = new THREE.Group(), c = suelta("casilleroHueco"), a = suelta("casilleroHojaI"), b = suelta("casilleroHojaD"); a.position.set(-0.392, 0, 0.278); b.position.set(0.392, 0, 0.278); g.add(c, a, b); g.position.set(o.x, 0, o.z); g.rotation.y = ry; G.add(g); g.visible = false; return { g, a, b }; };
+  const armaCaj = i => { const o = mapa.cajones[i], g = new THREE.Group(), t = VERDE[Math.floor((o.m.v || 0) * 3.99)], c = suelta("archivadorHueco", t), a = suelta("cajon", t); g.add(c, a); g.position.set(o.x, 0, o.z); g.rotation.y = o.g * Math.PI / 2; G.add(g); return { g, a, v: 0 }; };
+  const oculta = (n, q, si) => { const m = lotes[n].find(l => l[2] === q); if (m && !!m[3] !== si) { m[3] = si; ux = 1e9; } };
   const gCinta = new THREE.PlaneGeometry(0.30, 0.036), matCinta = mat.hecho({ polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }, { cuerpo: "float a = texture2D(tMugre, vMun.xy * 1.7 + vMun.z).b; diffuseColor = vec4(vec3(.66, .10, .05) * (.7 + .5 * a), 1.); rug = .38; E = irrSonda(vMun + nMun * .15, nMun);" });
   let marcas = 0;
 
   const col = new THREE.Color();
   return {
-    grupo: G, marcasHechas: () => marcas,
+    hojaMalla, grupo: G, marcasHechas: () => marcas,
     // Ajusta lo que se mueve al estado de la partida
     cuadro(est, T, dt, p) {
       elige(p);
@@ -148,8 +156,13 @@ export function crea(ctx, mapa, luz, mat, piezas) {
       const v = n === 3 ? 1 : 0; verde.intensity += (v * 5.5 - verde.intensity) * Math.min(1, dt * 2); const e = 0.03 + verde.intensity * 0.5; letrero.material.color.setRGB(e * 0.5, e, e * 0.6);
       hojaS.rotation.y = g0 + (est.abre ? Math.min(1.25, (hojaS.userData.t = (hojaS.userData.t || 0) + dt) * 1.1) : 0);
       sueltos.forEach((q, i) => { q.visible = !!est.sueltos[i]; });
+      fusibles.forEach((q, i) => { q.visible = !!est.fus[i]; });
+      mapa.casilleros.forEach((o, i) => { const v = Motor.hojaCas(est, i), hay = v > 0.001 || est.jug.some(p => p.tras > 0 && p.trasI === i); if (!hay && !abiertos[i]) return; const q = abiertos[i] || (abiertos[i] = armaCas(i)); if (q.g.visible !== hay) { q.g.visible = hay; oculta("casillero", mapa.muebles.find(m => m.t === "casillero" && m.k === i), hay); elige(p); } q.a.rotation.y = -Math.max(0, v * 1.12 - 0.12) * 1.75; q.b.rotation.y = v * 1.92; });
+      const reg = []; for (const p of est.jug) if (p.haz > 0 && p.hazQ === "registra" && p.mira) reg[p.mira.i] = p.haz;
+      mapa.cajones.forEach((o, i) => { const h = reg[i]; if (est.caj[i] && h === undefined && !cajas[i]) return; let q = cajas[i]; if (!q) { q = cajas[i] = armaCaj(i); oculta("archivador", o.m, true); elige(p); } let m = est.caj[i] ? 0 : 0.33; if (h !== undefined) { const u = Math.max(0, Math.min(1, (h - 0.12) / 0.36)); m = 0.33 * u * u * (3 - 2 * u); } q.v += (m - q.v) * (1 - Math.exp(-dt * (h !== undefined ? 22 : 9))); q.a.position.z = q.v; });
+      est.latas.forEach((l, i) => { let q = latas[i]; if (!q) { q = latas[i] = suelta("lata", col0); q.userData.g = i * 1.7; } q.visible = true; q.position.set(l.x, l.y, l.z); const w = Math.hypot(l.vx, l.vz); if (l.y > 0.05) { q.rotation.set(q.rotation.x + dt * 13, q.userData.g, q.rotation.z + dt * 7); } else { q.userData.r = (q.userData.r || 0) + w * dt / 0.033; q.rotation.set(Math.PI / 2, 0, w > 0.05 ? Math.atan2(l.vx, l.vz) + Math.PI / 2 : q.rotation.z); } }); for (let i = est.latas.length; i < latas.length; i++) latas[i].visible = false;
       while (marcas < est.marcas.length) { const o = est.marcas[marcas++], d = GIROS[o.g]; for (const a of [0.72, -0.78]) { const q = new THREE.Mesh(gCinta, matCinta); q.position.set(o.x + d[0] * 0.004, o.y, o.z + d[1] * 0.004); q.rotation.set(0, o.g * Math.PI / 2, a + (marcas % 5) * 0.03, "YXZ"); q.receiveShadow = true; G.add(q); } }
     },
-    suelta() { ctx.escena.remove(G); G.traverse(o => { if (o.geometry && !Object.values(piezas).includes(o.geometry)) o.geometry.dispose(); }); luz.suelta(); },
+    suelta() { telas.forEach(t => t.dispose()); ctx.escena.remove(G); G.traverse(o => { if (o.geometry && !Object.values(piezas).includes(o.geometry)) o.geometry.dispose(); }); luz.suelta(); },
   };
 }

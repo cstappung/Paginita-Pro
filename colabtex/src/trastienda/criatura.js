@@ -67,7 +67,9 @@ export async function crea(ctx, mat) {
       if (s.asoma > 0.05) { H.brazoI.rotation.x += s.asoma * 0.5; H.anteI.rotation.x += s.asoma * 0.9; }
       malla.position.set(x, 0, z); malla.rotation.y = s.giro; malla.receiveShadow = !atr;
       // De cerca la cara te sigue, sin importar cómo esté doblado el cuerpo
-      const mi = Math.max(s.toma, caza ? s.corre * 0.85 : 0); if (mi > 0.02 && ojos) { malla.updateMatrixWorld(true); H.cabeza.getWorldPosition(v1); mt.lookAt(ojos, v1, ARR); q1.setFromRotationMatrix(mt).multiply(GIR); H.cuello.getWorldQuaternion(q2).invert(); q1.premultiply(q2).multiply(q3.setFromAxisAngle(EJE, s.tx * 0.5 + 0.12 * Math.sin(T * 23) * s.toma)); H.cabeza.quaternion.slerp(q1, mi); }
+      // Encandilado: se encoge, da vuelta la cara y se la tapa con los brazos
+      const lz = q.ciego > 0 ? 1 : 0; s.luz = (s.luz || 0) + (lz - (s.luz || 0)) * (1 - Math.exp(-dt / (lz ? 0.07 : 0.3))); if (s.luz > 0.01) { const w = s.luz, tb = Math.sin(T * 31) * 0.05 * w; H.brazoI.rotation.x = mz(H.brazoI.rotation.x, 1.85 + tb, w); H.brazoD.rotation.x = mz(H.brazoD.rotation.x, 1.65 - tb, w); H.anteI.rotation.x = mz(H.anteI.rotation.x, 1.55, w); H.anteD.rotation.x = mz(H.anteD.rotation.x, 1.75, w); H.brazoI.rotation.z += 0.28 * w; H.brazoD.rotation.z -= 0.28 * w; }
+      const mi = Math.max(s.toma, caza ? s.corre * 0.85 : 0) * (1 - s.luz * 0.9); if (mi > 0.02 && ojos) { malla.updateMatrixWorld(true); H.cabeza.getWorldPosition(v1); mt.lookAt(ojos, v1, ARR); q1.setFromRotationMatrix(mt).multiply(GIR); H.cuello.getWorldQuaternion(q2).invert(); q1.premultiply(q2).multiply(q3.setFromAxisAngle(EJE, s.tx * 0.5 + 0.12 * Math.sin(T * 23) * s.toma)); H.cabeza.quaternion.slerp(q1, mi); }
     },
     // Dónde queda la cara, para el abrazo final
     cara(v) { return H.cabeza.localToWorld(v.set(0, 0.075, -0.13)); },
