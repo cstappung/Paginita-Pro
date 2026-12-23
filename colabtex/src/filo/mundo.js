@@ -14,6 +14,7 @@ import * as gris from './mundo-gris.js';
 const GRUPOS = ['pbr', 'fino', 'calco', 'luz', 'cuarto'];
 const LEJOS = { baja: 130, media: 190, alta: 260 }, LLUEVE = { baja: 700, media: 1800, alta: 3000 }, MAXLL = 3000;
 const VIAS = { baja: 4, media: 6, alta: 7 }; // tramos de vía que se repiten hacia adelante
+const MENUDO = { baja: 3, media: 3, alta: 4 }; // en cuántos va lo menudo (durmientes, marcos, cañerías): más allá de 140 m mide menos de un punto
 const PIEL = { baja: 384, media: 768, alta: 768 };
 
 export function crea(ctx) {
@@ -87,6 +88,12 @@ async function arma(ctx, J, yo, suelta) {
       a('position', P, 3, false); a('normal', N, 4); a('tangente', Tn, 4); a('uv', UV, 2); a('uv1', LU, 2); a('tinte', C, 4); h.setIndex(new THREE.BufferAttribute(I, 1)); h.computeBoundingSphere(); h.computeBoundingBox();
       const mat = (g === 'pbr' || g === 'fino' ? (uS.p ||= MAT.pared(U, uS)) : g === 'calco' ? MAT.calco(U, uS) : g === 'luz' ? MAT.letra(U, uS) : MAT.cuarto(U, uS)), q = new THREE.Mesh(h, mat);
       q.matrixAutoUpdate = false; if (s.via) { q.frustumCulled = false; h.instanceCount = VIAS[cal]; } q.renderOrder = g === 'calco' ? 2 : g === 'pbr' ? -1 : 0; escena.add(q); G[g] = q; suelta.push(h, mat);
+      if (s.via && (g === 'pbr' || g === 'fino')) { // lo menudo es 6 de cada 7 cuadros de la vía: va en malla aparte, con los mismos vértices
+        const lado = (q, j) => Math.hypot(P[q * 12 + j * 3] - P[q * 12], P[q * 12 + j * 3 + 1] - P[q * 12 + 1], P[q * 12 + j * 3 + 2] - P[q * 12 + 2]), J1 = [], J2 = [];
+        for (let k = 0; k < n; k++) { const a = lado(k, 1), b = lado(k, 3), M = Math.max(a, b); const d = M < .7 || M < 3 && Math.min(a, b) < .3 ? J2 : J1; for (let i = 0; i < 6; i++) d.push(I[k * 6 + i]); }
+        const h2 = new THREE.InstancedBufferGeometry(); for (const nm in h.attributes) h2.setAttribute(nm, h.attributes[nm]);
+        h.setIndex(J1); h2.setIndex(J2); h2.instanceCount = MENUDO[cal]; const q2 = new THREE.Mesh(h2, mat); q2.matrixAutoUpdate = q2.frustumCulled = false; q2.renderOrder = q.renderOrder; escena.add(q2); G['menudo_' + g] = q2; suelta.push(h2);
+      }
     }
     const c = new THREE.Box3(new THREE.Vector3(...s.caja[0]), new THREE.Vector3(...s.caja[1])); return { G, uS, c, k, via: s.via };
   }
@@ -165,7 +172,7 @@ async function arma(ctx, J, yo, suelta) {
   Object.assign(yo, {
     destello(x, y, z, c, f) { const i = U.uDesC.value[0].lengthSq() > U.uDesC.value[1].lengthSq() ? 1 : 0; U.uDesP.value[i].set(x, y, z, 7 + f * .4); U.uDesC.value[i].set(c[0] * f, c[1] * f, c[2] * f); },
     piso: () => U.uPlano.value, fuerza: () => fuerza,
-    espejo(si) { for (const s of SEC) { if (s.G.fino) s.G.fino.visible = !si && s.fino; if (s.G.calco) s.G.calco.visible = !si && s.ver; } LL.visible = SAL.visible = !si; },
+    espejo(si) { for (const s of SEC) { for (const g in s.G) if (g.startsWith('menudo')) s.G[g].visible = !si && s.ver; if (s.G.fino) s.G.fino.visible = !si && s.fino; if (s.G.calco) s.G.calco.visible = !si && s.ver; } LL.visible = SAL.visible = !si; },
   });
   const W = {
     cuadro(e, dt) {
