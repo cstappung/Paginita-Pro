@@ -31,6 +31,8 @@ export function ayuda(haz, con) {
     trepa: `Salta hacia el borde ${con === "dedo" ? "y trepas" : b.sigue + " y trepas"}`,
     chimenea: "Salta de una pared a la otra para subir",
     escudo: "El escudo tapa el frente: deslízate o ve por el lado",
+    rompe: con === "dedo" ? "Desliza hacia abajo contra él: le rompes la guardia" : `${b.desliza} para deslizarte contra él: rompes su guardia`,
+    remata: `${b.corta}: vuelas al que quedó abierto`,
     duelo: `${b.corta} cuando el aro se pone dorado`,
     impulso: `${b.impulso}: sales disparado hacia donde miras`,
     parte: con === "dedo" ? "Toca la pantalla para partir" : "",
@@ -48,7 +50,7 @@ export function ayuda(haz, con) {
     pared: `Arrímate a la pared, ${pega}`,
     borde: "Salta más tarde, justo en el borde",
     bala: "Corta justo cuando llega la bala y se la devuelves",
-    culatazo: "Corta al vigía antes de llegar a su lado",
+    culatazo: `${con === "dedo" ? "Toca" : "Córtalo"} cuando el aro se ponga dorado, o deslízate contra él`,
     mastin: "Espera al mastín de frente y corta cuando salte",
     ronin: `Espera el aro dorado: si ${con === "dedo" ? "tocas" : "cortas"} antes, te tapa`,
     calma: "¿Muy difícil? En la pausa puedes pasar al modo tranquilo"
@@ -84,6 +86,20 @@ export function porticoDe(est) {
   return tipo;
 }
 
+/* Qué decir cuando alguien cae: ×2, ×3… si caen seguidos, y Cadena ×2 si se
+   llegó volando desde el anterior (`vuela`). El primero no dice nada. */
+export function cuenta() {
+  let n = 0, cad = 0, cuando = -9, volo = false;
+  return {
+    vuela() { volo = true; },
+    corta(t) {
+      const sigue = t - cuando < RACHA_S; cuando = t; n = sigue ? n + 1 : 1; cad = sigue && volo ? cad + 1 : 1; volo = false;
+      return cad > 1 ? "Cadena ×" + cad : n > 1 ? "×" + n : "";
+    },
+    borra() { n = cad = 0; cuando = -9; volo = false; }
+  };
+}
+
 /* Vuelve a lanzar la animación de CSS de un aviso. getAnimations() no entrega
    las que ya terminaron, así que se guarda: sin esto cada aviso salía una vez. */
 const LANZADAS = new WeakMap();
@@ -117,7 +133,7 @@ export function crea(ctx) {
   const reloj = $(".fi-reloj b"), meta = $(".fi-reloj .fi-med"), metaT = $(".fi-reloj .fi-med span"), quedan = $(".fi-quedan"), quedanN = $(".fi-quedan b");
   const aro = $(".fi-mira .i"), mira = $(".fi-mira"), flechas = [...d.querySelectorAll(".fi-peligro i")], racha = $(".fi-racha"), parcial = $(".fi-parcial");
   const poder = $(".fi-poder"), poderI = $(".fi-poder i"), cae = $(".fi-cae"), guia = $(".fi-ayuda"), causa = $(".fi-causa"), vuelve = $(".fi-vuelve"), son = $(".fi-son"), sonT = $(".fi-son b"), vel = $(".fi-vel b");
-  let mejor = [], n = 0, cuando = -9, velV = 0, previo = {}, turno = 0;
+  const caen = cuenta(); let mejor = [], velV = 0, previo = {}, turno = 0;
   const G = T.guia || [], PARTE = { haz: "parte" }, PODER = { haz: "poder" }, VIA = {}; let nuevo = false, dada = null, hasta = 0, tramo = -1, caidas = 0, mira1 = 0, pronto = null, pide = false;
   const manos = () => ctx.tactil ? "dedo" : globalThis.Mando && Mando.conectado && Mando.conectado() ? "mando" : "tecla";
   /* La ayuda que toca donde está: la primera vez, todas; si no, solo la del
@@ -144,7 +160,7 @@ export function crea(ctx) {
   const proxima = ms => MEDALLAS_FILO.slice().find(k => ms <= metas[k]) || "";
 
   function reinicia() {
-    mejor = marcas().de(T.id).p || []; n = 0; cuando = -9; previo = {}; turno = 0; nuevo = !marcas().de(T.id).hecho; dada = pronto = null; pide = false; vuelve.classList.remove("va"); hasta = 0; tramo = -1; caidas = 0; guia.classList.remove("va");
+    mejor = marcas().de(T.id).p || []; caen.borra(); previo = {}; turno = 0; nuevo = !marcas().de(T.id).hecho; dada = pronto = null; pide = false; vuelve.classList.remove("va"); hasta = 0; tramo = -1; caidas = 0; guia.classList.remove("va");
     for (const e of [racha, parcial, cae, causa]) e.classList.remove("va");
   }
   /* ×3 junto a la mira; las palabras (Choque, Remata) van centradas más
@@ -153,15 +169,17 @@ export function crea(ctx) {
   function evento(ev, est) {
     const q = ev[0];
     if (q === "corta") {
-      n = est.t - cuando < RACHA_S ? n + 1 : 1; cuando = est.t;
-      if (n > 1) dice("×" + n); else racha.classList.remove("va");
+      const x = caen.corta(est.t); if (x) dice(x); else racha.classList.remove("va");
       mira.classList.add("da"); lanza(mira);
     } else if (q === "cargado") { pide = nuevo; }
+    else if (q === "vuela") caen.vuela();
+    // La guardia rota con el cuerpo. Los que tumba el que sale volando no avisan.
+    else if (q === "rompe") { if (ev[2] !== "bolos") dice("Remata"); }
     else if (q === "devuelve") dice("Devuelta");
     // El duelo: ev[5] = choques que faltan para que quede abierto.
     else if (q === "cruza") { dice(ev[5] > 0 ? "Choque" : "Remata"); mira.classList.add("da"); lanza(mira); }
     else if (q === "para") dice("Te tapó", true);
-    else if (q === "muere") { const por = ev[1] === "portico" ? porticoDe(est) : ev[1]; if (por !== ev[1]) VIA[por] = { haz: por, veces: 0 }; n = 0; caidas = tramo === est.punto ? caidas + 1 : 1; tramo = est.punto; dada = null; causa.textContent = CAUSA[por] || ""; for (const e of [cae, causa]) { e.classList.add("va"); lanza(e); } racha.classList.remove("va");
+    else if (q === "muere") { const por = ev[1] === "portico" ? porticoDe(est) : ev[1]; if (por !== ev[1]) VIA[por] = { haz: por, veces: 0 }; caen.borra(); caidas = tramo === est.punto ? caidas + 1 : 1; tramo = est.punto; dada = null; causa.textContent = CAUSA[por] || ""; for (const e of [cae, causa]) { e.classList.add("va"); lanza(e); } racha.classList.remove("va");
       /* A la segunda caída seguida, un consejo; a la cuarta, el modo tranquilo.
          Los del pórtico y el duelo salen desde la primera: se ganan de una
          sola forma. */
