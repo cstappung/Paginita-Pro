@@ -2657,8 +2657,8 @@ const alResultadoClub = clave => (d, previa, prueba) => {
      paga la partida: si pagara, empezar y recargar sería cobrar sin jugar. */
   /* FILO tampoco: paga terminar cada nivel y cada medalla, una vez (monedasFilo). */
   } else if (clave === "filo") {
-    const mas = monedasFilo(d.categoria, d.tiempo) - (previa ? monedasFilo(d.categoria, Math.max(1, previa.tiempo)) : 0);
-    if (mas > 0) avisaMonedas("🗡️", nombreCategoria(d.categoria), previa ? "Una medalla mejor en este nivel" : "Nivel terminado", mas, "club");
+    const mas = monedasFilo(d.categoria, d.tiempo, d.puntos) - (previa ? monedasFilo(d.categoria, Math.max(1, previa.tiempo), previa.puntos) : 0);
+    if (mas > 0) avisaMonedas("🗡️", nombreCategoria(d.categoria), d.categoria === "club-filo-sinfin" ? "Llegaste más lejos que nunca" : previa ? "Una medalla mejor en este nivel" : "Nivel terminado", mas, "club");
   } else if (!(prueba && typeof prueba === "object" && prueba.ab)) marcaJugadaClub(clave);
   apuntaRepeticion(d, prueba);
   const antes = new Set(previa ? deMarca(clave, Object.assign({ categoria: d.categoria }, previa)) : []);

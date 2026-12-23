@@ -10,7 +10,8 @@
    y `main.js` contesta mostrando la pantalla que toque. Los colores dicen lo
    mismo que en la ciudad: ámbar, desde donde se salta (la acción principal);
    cian, donde se cae (tu marca, la llegada); magenta, Centella y el peligro. */
-import { MEDALLAS_FILO, categoriaFilo, nivelFilo, relojFilo } from "../juegos/solo/filo-niveles.js";
+import { SINFIN_FILO, MEDALLAS_FILO, categoriaFilo, nivelFilo, relojFilo } from "../juegos/solo/filo-niveles.js";
+import { metros } from "./vidas.js";
 import { marcas as lasMarcas } from "./marcas.js";
 
 const NOMBRE_MEDALLA = { oro: "Oro", plata: "Plata", bronce: "Bronce" };
@@ -38,6 +39,12 @@ const CONTROLES = [
   ["Volumen", "+ −", "", ""],
   ["Pausa", "P", "Start", "❚❚"]
 ];
+const REGLAS = [
+  ["Tres vidas", "Caer cuesta una y vuelves al comienzo del tramo."],
+  ["Recuperarlas cuesta", "Cada tramo sin rivales en pie enciende una brasa y cuatro brasas son una vida. Si caes, se apagan todas."],
+  ["El arma cambia", "Cada tres tramos: katana, mazo o pistola."],
+  ["El Apagón", "La ciudad se apaga detrás de ti. No te quedes esperando."]
+];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const moneda = (m, texto) => `<span class="fi-med ${m || "no"}"${texto ? "" : ' aria-hidden="true"'}><i></i>${texto ? `<span>${texto}</span>` : ""}</span>`;
 
@@ -47,9 +54,9 @@ export function crea(ctx) {
      todavía no está en filo-niveles.js (o el de prueba, si es el único) se
      muestra igual, con las medallas de su trazado. */
   const ofrece = ctx.niveles.filter(n => !n.oculto && !(nivelFilo(n.id) || {}).enObra), NIVELES = (ofrece.length ? ofrece : ctx.niveles).map((t, i) => nivelFilo(t.id) ||
-    { id: t.id, n: i + 1, sector: "Los Techos", nombre: t.nombre, medallas: { oro: t.medallas[0] * 1000, plata: t.medallas[1] * 1000, bronce: t.medallas[2] * 1000 } });
+    (t.tramos ? { ...SINFIN_FILO } : { id: t.id, n: i + 1, sector: "Los Techos", nombre: t.nombre, medallas: { oro: t.medallas[0] * 1000, plata: t.medallas[1] * 1000, bronce: t.medallas[2] * 1000 } }));
   const info = id => NIVELES.find(n => n.id === id) || NIVELES[0];
-  const medalla = (n, ms) => ms ? MEDALLAS_FILO.find(k => ms <= n.medallas[k]) || "" : "";
+  const medalla = (n, ms) => ms && n.medallas ? MEDALLAS_FILO.find(k => ms <= n.medallas[k]) || "" : "";
   const aj = () => ctx.ajustes || {};
   const pide = (que, v) => { if (ctx.accion) ctx.accion(que, v); };
   const suena = n => { if (ctx.suena) ctx.suena(n); };
@@ -122,16 +129,17 @@ export function crea(ctx) {
     $(".fi-niveles").innerHTML = NIVELES.map(n => {
       const m = marcas.de(n.id), si = marcas.abierto(n.id), med = medalla(n, m.ms);
       return `<button type="button" role="radio" class="fi-niv" data-nivel="${n.id}" aria-checked="${n.id === elegido}" tabindex="${n.id === elegido ? 0 : -1}"${si ? "" : " disabled"}>
-        <span class="fi-num" translate="no">${n.n}</span><span class="fi-nom"><b>${esc(n.nombre)}</b><small>${si ? (m.ms ? `Tu marca: <span translate="no">${relojFilo(m.ms)}</span>` : m.hecho ? "Terminado en modo tranquilo" : "Sin correr todavía") : "Termina el anterior para abrirlo"}</small></span>
-        ${si ? moneda(med) : '<svg class="fi-can" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 0 1 8 0v2m-9 0h10v7H3z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>'}</button>`;
+        <span class="fi-num" translate="no">${n.n}</span><span class="fi-nom"><b>${esc(n.nombre)}</b><small>${si ? (m.ms ? `Tu marca: <span translate="no">${relojFilo(m.ms)}</span>` : n.infinito ? (m.m ? `Tu marca: <span translate="no">${metros(m.m)}</span>` : "Tres vidas, tres armas y una ciudad que no termina") : m.hecho ? "Terminado en modo tranquilo" : "Sin correr todavía") : n.infinito ? "Termina el primer nivel para abrirlo" : "Termina el anterior para abrirlo"}</small></span>
+        ${si ? n.infinito ? "" : moneda(med) : '<svg class="fi-can" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 0 1 8 0v2m-9 0h10v7H3z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>'}</button>`;
     }).join("");
   }
   function pintaFicha() {
     const n = info(elegido), m = marcas.de(elegido);
+    if (n.infinito) { $(".fi-ficha").innerHTML = `<p class="fi-donde">${esc(n.sector)}</p><h2>${esc(n.nombre)}</h2><ul class="fi-reglas">${REGLAS.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join("")}</ul>`; return; }
     $(".fi-ficha").innerHTML = `<p class="fi-donde">${esc(n.sector)}</p><h2>${esc(n.nombre)}</h2>
       <ul class="fi-metas">${metas(n, m.ms)}</ul>`;
   }
-  const metas = (n, ms) => MEDALLAS_FILO.map(k => `<li class="${ms && ms <= n.medallas[k] ? "si" : ""}">${moneda(k, NOMBRE_MEDALLA[k])}<b translate="no">${relojFilo(n.medallas[k])}</b></li>`).join("");
+  const metas = (n, ms) => !n.medallas ? "" : MEDALLAS_FILO.map(k => `<li class="${ms && ms <= n.medallas[k] ? "si" : ""}">${moneda(k, NOMBRE_MEDALLA[k])}<b translate="no">${relojFilo(n.medallas[k])}</b></li>`).join("");
   function tabla() {
     /* El panel de clasificación lo arma conexion.js; aquí solo se le da sitio. */
     const r = document.querySelector(".club-ranking"), t = $(".fi-tabla");
@@ -171,6 +179,8 @@ export function crea(ctx) {
   function pintaFin(d) {
     const r = d.resultado || { ms: d.ms || 0 }, n = info(d.trazado ? d.trazado.id : elegido), sig = NIVELES[NIVELES.indexOf(n) + 1], p = pan("fin");
     const pistola = !!d.trazado && d.trazado.arma === "pistola";
+    $("[data-a=siguiente]", p).hidden = false; $("[data-a=reinicia]", p).textContent = "Otra vez"; p.classList.toggle("fi-final", !!r.infinito);
+    if (r.infinito) return pintaFinal(r, n, p);
     p.dataset.medalla = r.medalla || "";
     $(".fi-donde", p).textContent = r.medalla ? `${n.nombre} · ${NOMBRE_MEDALLA[r.medalla]}` : `${n.nombre} · Terminado`;
     $(".fi-tiempo", p).textContent = relojFilo(r.ms);
@@ -190,6 +200,14 @@ export function crea(ctx) {
     const b = $("[data-a=siguiente]", p), hay = !!sig && marcas.abierto(sig.id);
     b.hidden = !hay; $("[data-a=reinicia]", p).classList.toggle("fi-ir", !hay);
     b.dataset.nivel = hay ? sig.id : "";
+  }
+  /* El final de «Sin fin»: cuántos metros aguantaste y qué hiciste en el camino. */
+  function pintaFinal(r, n, p) {
+    p.dataset.medalla = ""; $(".fi-donde", p).textContent = `${n.nombre} · Se acabaron las vidas`; $(".fi-tiempo", p).textContent = metros(r.metros);
+    $(".fi-dif", p).innerHTML = r.tranquilo ? "En modo tranquilo los metros no compiten." : r.record && r.antes ? `Récord tuyo por <b translate="no">${metros(r.vale - r.antes)}</b>` : r.record ? "Tu primera marca" : r.vale === r.antes ? "Igualaste tu récord" : `A <b translate="no">${metros(r.antes - r.vale)}</b> de tu récord`;
+    $(".fi-dif", p).classList.toggle("si", !!r.record); $(".fi-metas", p).innerHTML = ""; const tr = $(".fi-tramos", p); tr.hidden = true; tr.innerHTML = "";
+    $(".fi-datos", p).innerHTML = [["Rivales", r.bajas], ["Tramos", r.tramos], ["Tramos limpios", r.limpios], ["Tiempo", relojFilo(r.ms)]].map(([k, v]) => `<div><dt>${k}</dt><dd translate="no">${v || 0}</dd></div>`).join("");
+    avisa(r.vale < r.metros ? `Fue tan larga que en la clasificación cuentan los primeros ${metros(r.vale)}.` : ""); $("[data-a=siguiente]", p).hidden = true; $("[data-a=reinicia]", p).classList.add("fi-ir");
   }
   const dif = ms => ((Math.max(0, ms) / 1000).toFixed(2) + " s").replace(".", ",");
   function avisa(t) { const a = $(".fi-aviso"); a.textContent = t; a.hidden = !t; }

@@ -4,7 +4,7 @@
 const G = Math.PI / 2048;
 
 export function crea(ctx) {
-  const cam = ctx.camara, aj = ctx.ajustes, desvia = ctx.trazado.arma === 'pistola' ? 0 : 1;   // con pistola la mira no se mueve sola nunca: el tiro sale por el centro
+  const cam = ctx.camara, aj = ctx.ajustes, T = ctx.trazado;
   const DE_PIE = 1.62, BAJO = 0.6;
   let alto, incl, fov, esc, yAnt, sueloAnt, pisa, lado, muere, corta;
   // resortes: caída (hundirse al aterrizar) y tirón (impulso, trepar)
@@ -31,6 +31,10 @@ export function crea(ctx) {
       else if (q === 'trepa') tiron.v += 2.2;
       else if (q === 'impulso') tiron.v -= 1.3;
       else if (q === 'tajo') corto = true;
+      // la maza se siente en todo el cuerpo: al soltarla, al caer con ella y al partir el piso
+      else if (q === 'mazo') tiron.v += 0.9;
+      else if (q === 'picada') { tiron.v += 1.6; golpe.v += 0.5; }
+      else if (q === 'martillazo' || q === 'terremoto') { golpe.v -= 3.4; tiron.v -= 2.2; choque = 1.25; }
       else if (q === 'rompe' && ev[2] !== 'bolos') { choque = Math.max(choque, 0.75); tiron.v += 1.2; }
       else if (q === 'vuela') tiron.v -= 1.8;
       else if (q === 'cruza') choque = 1; else if (q === 'para' || q === 'bloquea') choque = Math.max(choque, 0.5);
@@ -39,6 +43,7 @@ export function crea(ctx) {
     },
     cuadro(e, dt, a) {
       const viva = ctx.estado() === 'juega' && ctx.mira ? ctx.mira() : e;
+      const desvia = T.arma === 'pistola' ? 0 : 1;               // con pistola la mira no se mueve sola nunca: el tiro sale por el centro
       const calma = aj.tranquilo ? 0.4 : 1, q = k => 1 - Math.exp(-dt * k);
       const x = e.xa + (e.x - e.xa) * a, y = e.ya + (e.y - e.ya) * a, z = e.za + (e.z - e.za) * a;
       const v = Math.sqrt(e.vx * e.vx + e.vz * e.vz);

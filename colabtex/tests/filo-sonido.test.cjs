@@ -28,13 +28,13 @@ async function arma(nivel = { id: 'techos1' }) {
   return { s, A, tocado };
 }
 const quieto = () => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, giro: 0, suelo: true, muro: 0, cajas: [], balas: [], malos: [{ x: 1, y: 0, z: -3, tipo: 'vigia' }] });
-const DATOS = { cae: [8], muro: [1], pie: [1], tajo: [1], corta: [0, 1], devuelve: [0, 1, -2], chispa: [0, 1, -2], dispara: [0], avisa: [0, 'vigia'], bloquea: [0, 0, 1, -2], salta: [0], gatillo: [0], despierta: [0], golpea: [0], despena: [0], abre: [0, 0, 1, -2], desvia: [0, 1, -2], arremete: [0], rompe: [0, 'embate', 0, 1, -2], vuela: [0], descoloca: [0], tiro: [1, 5], recarga: [.9], rebota: [0, 0, 1, -2], choca: [0, 1, -2], pega: [0, 1, -2, 0, 0, 1], blanco: [0, 0, 1, -2], mueve: [0, 2, 'cortina'], encaja: [0, 0, 1, -2, 'carga'], explota: [0, 1, -2], cruza: [0, 0, 1, -2, 0], para: [0, 0, 1, -2], muere: ['bala'], poder: ['estocada'], punto: [0], fin: [9], trepa: [1] };
+const DATOS = { cae: [8], arma: ['martillo'], brasa: [1, 4], vida: [3], muro: [1], pie: [1], tajo: [1], corta: [0, 1], devuelve: [0, 1, -2], chispa: [0, 1, -2], dispara: [0], avisa: [0, 'vigia'], bloquea: [0, 0, 1, -2], salta: [0], gatillo: [0], despierta: [0], golpea: [0], despena: [0], abre: [0, 0, 1, -2], desvia: [0, 1, -2], arremete: [0], rompe: [0, 'embate', 0, 1, -2], vuela: [0], descoloca: [0], tiro: [1, 5], recarga: [.9], rebota: [0, 0, 1, -2], choca: [0, 1, -2], pega: [0, 1, -2, 0, 0, 1], blanco: [0, 0, 1, -2], mueve: [0, 2, 'cortina'], encaja: [0, 0, 1, -2, 'carga'], explota: [0, 1, -2], cruza: [0, 0, 1, -2, 0], para: [0, 0, 1, -2], muere: ['bala'], poder: ['estocada'], punto: [0], fin: [9], trepa: [1] };
 
 test('ningún suceso del motor queda mudo', async () => {
-  const { s, A, tocado } = await arma({ id: 'techos4', arma: 'pistola' }), nombres = new Set(s.sucesos());
-  for (const f of ['motor.js', 'motor-movimiento.js', 'motor-combate.js', 'motor-disparo.js'])
+  const { s, A, tocado } = await arma({ id: 'sinfin', arma: 'pistola', tramos: [1] }), nombres = new Set(s.sucesos());
+  for (const f of ['motor.js', 'motor-movimiento.js', 'motor-combate.js', 'motor-disparo.js', 'motor-martillo.js', 'motor-infinito.js'])
     for (const m of fs.readFileSync(path.join(J, f), 'utf8').matchAll(/ev\.push\(\[\s*'(\w+)'/g)) assert.ok(nombres.has(m[1]), `«${m[1]}» (${f}) no tiene sonido`);
-  nombres.delete('giro');                     // con pistola no hay hoja que girar
+  for (const n of ['giro', 'mazo', 'grieta', 'llega', 'va', 'tramo']) nombres.delete(n);   // con pistola no hay hoja que girar; los demás van dentro de otro sonido o pasan lejos
   for (const n of nombres) { const antes = tocado.length; A.currentTime += 1; s.evento([n, ...(DATOS[n] || [])], quieto()); assert.ok(tocado.length > antes, `«${n}» no tocó nada`); s.evento(['revive'], quieto()); for (const t of tocado) t.onended?.(); }
 });
 

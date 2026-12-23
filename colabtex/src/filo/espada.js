@@ -267,6 +267,7 @@ export function crea(ctx) {
       ctx.destellos?.pinta(dt * ritmo(est));
     },
     calidad(c) { if (brazos) brazos.geometry = c === 'baja' ? M.lejos : M.cerca; },
+    esconde() { R.visible = false; },
     calienta(si) { tibia = si; ESTELA.visible = si; tacto?.calienta(si); if (si && listos) { R.visible = true; ctx.destellos?.pinta(0); } else if (!si) R.visible = false; },
     suelta() { tacto?.suelta(); cam.remove(R); gH.dispose(); eg.dispose(); ESTELA.material.dispose(); mat?.dispose(); mH?.dispose(); uH.uG?.value.dispose(); },
   };

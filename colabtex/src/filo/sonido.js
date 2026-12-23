@@ -9,12 +9,15 @@
    Los efectos vienen en una sola tira (efectos.mp3) que se corta al cargar. */
 import TIRA from '../../../juegos/club/filo/audio/efectos.json';
 import PISTOLA from '../../../juegos/club/filo/audio/pistola.json';
+import MARTILLO from '../../../juegos/club/filo/audio/martillo.json';
 import CANCIONES from '../../../juegos/club/filo/audio/canciones.json';
 import AMBIENTES from '../../../juegos/club/filo/audio/ambientes.json';
 
 const CAPAS = ['base', 'bateria', 'furia'];
 const COLCHON = .12;                 // s de lazo repetido a cada lado del mp3
 const DE_NIVEL = { techos1: 'katana-boom-bap', techos2: 'katana-galope', techos3: 'katana-aldea', techos4: 'katana-polvora' };
+/* En «Sin fin» cada arma trae su canción. */
+const DE_ARMA = { katana: 'katana-boom-bap', martillo: 'katana-galope', pistola: 'katana-polvora' };
 const DE_METAL = new Set(['ducto', 'caja', 'clima', 'ventilador', 'metal', 'reja']);
 const VOCES = 30;
 const LEJOS = 26, AVISO = 3.2;       // el peligro se oye a 30 m: pierde la mitad a 26 m, no a 9
@@ -27,7 +30,8 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
   let A = null, N = null;                        // contexto y nodos fijos
   let vol = ajustes.volumen ?? 1, volMus = ajustes.musica ?? 1, mudo = false, calidad = 'alta';
   let estado = 'carga', efectos = null, ambientes = null;
-  let pistola = false, pideArma = null;           // el nivel lleva pistola; su tira de efectos
+  let pistola = false, maza = false, infinito = false; const tiras = {};   // qué arma lleva en la mano; las tiras de efectos que solo bajan algunos niveles
+  let guardada = null, corte = 0;                  // «Sin fin»: la canción que viene, ya decodificada, y el último apagón que sonó
   let cancion = '', pistas = null, sonando = null; // pedida; { nombre, capas }; { fuentes, ganancias }
   let calor = 0, fuego = false, ardido = 0, corriendo = 0, cubierto = 0, techo = 0, cuenta = 0;
   let lento = false, muerto = false, trueno = 0, sirena = 0;
@@ -60,11 +64,14 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
     baja('efectos').then(b => { efectos = corta(b); if (A) lazos(); }).catch(calla),
     Promise.all(Object.keys(AMBIENTES).map(n => baja(n).then(b => [n, b]))).then(l => { ambientes = Object.fromEntries(l); if (A) lazos(); }).catch(calla)
   ]).then(() => {});
-  /* Los sonidos de la pistola solo los baja un nivel que la usa. */
-  const pidePistola = () => { if (deco) pideArma ||= Promise.all([listo, baja('pistola')]).then(([, b]) => { efectos = { ...efectos, ...corta(b, PISTOLA) }; }).catch(e => { pideArma = null; calla(e); }); };
+  /* Los sonidos de la pistola y de la maza solo los baja un nivel que las usa. */
+  const pideTira = (n, T) => { if (deco) tiras[n] ||= Promise.all([listo, baja(n)]).then(([, b]) => { efectos = { ...efectos, ...corta(b, T) }; }).catch(e => { tiras[n] = null; calla(e); }); };
+  const capasDe = n => guardada && guardada.n === n ? guardada.p : Promise.all(CAPAS.map(c => baja(n + '-' + c)));
+  /* La canción del arma que viene se baja antes, para que entre justo al cruzar el arco. */
+  function anticipa(n) { if (!deco || !n || n === cancion || guardada?.n === n) return; const p = capasDe(n); p.catch(() => { if (guardada?.p === p) guardada = null; }); guardada = { n, p }; }
   function pideCancion(n) {
     if (n === cancion || !deco) return; cancion = n;
-    Promise.all(CAPAS.map(c => baja(n + '-' + c))).then(l => { if (cancion !== n) return; pistas = { nombre: n, capas: l }; if (A) tocaCancion(); }).catch(e => { if (cancion === n) cancion = ''; calla(e); });
+    capasDe(n).then(l => { if (guardada?.n === n) guardada = null; if (cancion !== n) return; pistas = { nombre: n, capas: l }; if (A) tocaCancion(); }).catch(e => { if (cancion === n) cancion = ''; calla(e); });
   }
 
   // ---------- nodos fijos ----------
@@ -163,6 +170,7 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
   const varia = (n, cuantas, o = {}) => toma(n, cuantas, { ...o, g: (o.g ?? 1) * (.88 + azar() * .24), tono: (o.tono ?? 1) * (.95 + azar() * .1) });
   /* Tras un corte, un golpe de taiko y shamisen en la próxima corchea de la
      canción: el combate toca con la banda. Los cortes seguidos suben de nota. */
+  const ponArma = a => { pistola = a === 'pistola'; maza = a === 'martillo'; };
   let racha = 0, ultCorte = -9;
   function remata() {
     const c = sonando?.C; if (!c || !efectos) return; const t = A.currentTime, paso = 30 / c.bpm;
@@ -192,7 +200,7 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
   let vuelo = null, descuadre = -9, estallo = -9, volteo = -9, cambio = []; const piezas = new Map();
   /* La propia espada sale de la vaina: al partir y al volver, una sola vez aunque coincidan. */
   let sacada = -9;
-  const saca = (g, cuando = 0) => { if (!A || A.currentTime - sacada < .6) return; sacada = A.currentTime; toca(pistola ? 'cierra' : 'desenvaina', { cuando, g, pan: .12, eco: .15 }); };
+  const saca = (g, cuando = 0) => { if (!A || A.currentTime - sacada < .6) return; sacada = A.currentTime; toca(pistola ? 'cierra' : maza ? 'empuna' : 'desenvaina', { cuando, g, pan: .12, eco: .15 }); };
   let contacto = null, apoyada = false, cortando = -9;   // la mano izquierda: { tipo, fuerza } (tacto.js)
   const sueltaCambio = () => { for (const v of cambio) calma(v, .02); cambio = []; };
   const S = {
@@ -209,7 +217,7 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
     desliza() { toca('desliza', { eco: .1 }); },
     impulso() { ponLento(false); toca('impulso', { eco: .28, tono: .97 + azar() * .06 }); agacha(.35, .06); calor += .08; },
     lento() { ponLento(true); toca('lento', { fijo: true, eco: .12 }); },
-    tajo(est, n = 0) { cortando = A.currentTime; calma(vuelo, .03); vuelo = null; toca('tajo' + (1 + (n | 0) % 3), { pan: [-.22, .22, 0][(n | 0) % 3], tono: .96 + azar() * .08, eco: .16 }); },
+    tajo(est, n = 0) { cortando = A.currentTime; calma(vuelo, .03); vuelo = null; if (maza) { varia('vaiven', 3, { pan: [-.2, .2][(n | 0) % 2], eco: .2 }); return; } toca('tajo' + (1 + (n | 0) % 3), { pan: [-.22, .22, 0][(n | 0) % 3], tono: .96 + azar() * .08, eco: .16 }); },
     /* n: −1 = lo mató su propia bala (lejos y con estallido), −2 = la Estocada (más grave), −3 = una bala, −4 = una explosión. */
     corta(est, i, n = 0) {
       const m = enMalo(est, i); calma(avisos.get(i)); avisos.delete(i); calma(vuelo, .015); vuelo = null;
@@ -221,6 +229,7 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
         if (A.currentTime - volteo > .15) varia('abate', 2, { ...o, g: .8, tono: .85, cuando: .16 });
         volteo = A.currentTime; calor += .08; return;
       }
+      else if (n === -5) { varia('mazazo', 3, { ...o, eco: .35 }); agacha(.6, .12); remata(); calor += .36; return; }
       else if (n === -1) { varia('corta', 3, { ...o, g: (o.g || 1) * .75, tono: 1.05 }); varia('chispa', 3, { ...o, tono: .7 }); }
       else varia('corta', 3, n === -2 ? { ...o, tono: .74, eco: .4 } : o);
       agacha(.5, .09); remata(); calor += n === -3 ? .24 : .34;
@@ -253,13 +262,25 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
     para(est, i, x, y, z) { varia(deFusil(est, i) ? 'fusil' : 'para', 2, { de: { x, y: y - 1.2, z }, est, g: deFusil(est, i) ? .75 : 1.2, eco: .15 }); agacha(.2, .05); calor += .06; },
     // --- el cuerpo ---
     rompe(est, i, como, x, y, z) {
-      calma(avisos.get(i)); avisos.delete(i); const bolos = como === 'bolos', de = { x, y: y - 1.2, z };
-      varia('rompe', 3, { de, est, g: bolos ? .8 : 1.35, tono: { pisoton: .85, barrida: 1.08, bolos: 1.15 }[como] || 1, eco: .2 }); if (como === 'barrida') toca('cae1', { g: .7 });
+      calma(avisos.get(i)); avisos.delete(i); const bolos = como === 'bolos' || como === 'onda', de = { x, y: y - 1.2, z };
+      if (como === 'mazazo') varia('mazazo', 3, { de, est, g: .9, tono: 1.12, eco: .25 }); else varia('rompe', 3, { de, est, g: bolos ? .8 : 1.35, tono: { pisoton: .85, barrida: 1.08, bolos: 1.15 }[como] || 1, eco: .2 }); if (como === 'barrida') toca('cae1', { g: .7 });
       agacha(bolos ? .25 : .45, .09); calor += bolos ? .12 : .25;
     },
     vuela() { calma(vuelo); vuelo = toca('vuela', { g: 1.1, eco: .1 }); },
     /* Pueden ser tres a la vez: suena uno. */
     descoloca(est, i) { if (A.currentTime - descuadre < .12) return; descuadre = A.currentTime; toca('descoloca', { de: enMalo(est, i), est, g: 1.9, cuando: .08, lejos: 14, eco: .15 }); },
+    // --- la maza ---
+    mazo() { agacha(.12, .05); },                 // el vaivén ya viene sonando desde el tajo
+    picada() { calma(vuelo); vuelo = toca('picada', { g: 1.1, eco: .1 }); },
+    martillazo(est, x, y, z, R = 4) { calma(vuelo, .01); vuelo = null; varia('martillazo', 2, { g: acota(.75 + R * .06, .8, 1.15), eco: .4 }); agacha(.7, .2); calor += .15; },
+    terremoto() { toca('grieta', { eco: .45 }); agacha(.8, .5); calor += .3; },
+    grieta() {},                                  // ya se oyó correr
+    // --- «Sin fin» ---
+    arma(est, a) { ponArma(a); toca('arco', { eco: .3, g: 1.1 }); sacada = -9; saca(1, .1); pideCancion(DE_ARMA[a]); },
+    brasa() { toca('brasa', { eco: .3, tono: nota() }); },
+    vida() { toca('vida', { eco: .45, tono: nota() }); agacha(.6, .6); },
+    tramo(est) { corte = 0; const g = est.inf, q = g.armas[Math.floor((g.n + 2) / 3)]; if (q) anticipa(DE_ARMA[q]); },
+    llega() {}, va() {},                          // los rivales que entran y salen de lejos no suenan
     // --- la pistola ---
     tiro(est, n, quedan) { sueltaCambio(); varia('tiro', 4, { g: .8, pan: .06, eco: .26 }); if (quedan === 0) toca('carro', { cuando: .045, g: 1.3, pan: .1 }); agacha(.35, .05); calor += .03; },
     seco() { toca('seco', { g: 1.4, pan: .1, eco: .06 }); },
@@ -283,13 +304,13 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
     },
     /* Dos bidones casi juntos no suman el doble: el segundo suena detrás del primero. */
     explota(est, x, y, z) { const otra = A.currentTime - estallo < .5; estallo = A.currentTime; toca('explota', { de: { x, y: y - 1.2, z }, est, g: otra ? .75 : 1.35, tono: otra ? 1.1 : 1, eco: .4, lejos: 40 }); agacha(.7, .3); calor += .2; },
-    giro() { if (!pistola) toca('giro', { pan: .2, eco: .12 }); },
+    giro() { if (!pistola && !maza) toca('giro', { pan: .2, eco: .12 }); },
     desenvaina() { saca(.8); },
     salta(est, i) { calma(avisos.get(i)); avisos.delete(i); toca('saltaMastin', { de: enMalo(est, i), est, g: 1.4, eco: .15 }); },
     dispara(est, i) { avisos.delete(i); varia('dispara', 2, { de: enMalo(est, i), est, g: 1.5, eco: .3, lejos: LEJOS }); },
     chispa(est, x, y, z) { varia('chispa', 3, { de: { x, y: y - 1.2, z }, est, g: 1.1, eco: .25 }); },
     cargado() { toca('cargado', { eco: .3, tono: nota() }); },
-    poder(est, cual) { if (cual === 'rafaga') toca('rafaga', { eco: .3, tono: nota() }); else toca('poder', { eco: .4, tono: metal() }); agacha(.7, .22); calor += .4; },
+    poder(est, cual) { if (cual === 'terremoto') toca('picada', { g: 1.2, tono: .8, eco: .2 }); else if (cual === 'rafaga') toca('rafaga', { eco: .3, tono: nota() }); else toca('poder', { eco: .4, tono: metal() }); agacha(.7, .22); calor += .4; },
     muere(est, causa) { for (const s of avisos.values()) calma(s); avisos.clear(); for (const s of [...vivas]) calma(s, .03); toca(causa === 'caida' ? 'muereCaida' : 'muere', { fijo: true, eco: .3, g: 1.5 }); if (causa === 'ronin') toca('tajo1', { fijo: true, tono: .75, g: 1.2 }); ponMuerto(true); },
     revive() { ponMuerto(false); ponLento(false); toca('revive', { fijo: true, eco: .15 }); saca(.5, .12); },
     punto() { toca('punto', { eco: .35, tono: nota() }); },
@@ -313,7 +334,10 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
   return {
     listo,
     despierta() { abre(); sigue(); },
-    nivel(trazado) { pistola = trazado.arma === 'pistola'; if (pistola) pidePistola(); pideCancion(CANCIONES[trazado.cancion] ? trazado.cancion : DE_NIVEL[trazado.id] || DE_NIVEL.techos1); },
+    nivel(trazado) {
+      infinito = !!trazado.tramos; ponArma(trazado.arma || 'katana'); if (pistola || infinito) pideTira('pistola', PISTOLA); if (maza || infinito) pideTira('martillo', MARTILLO); guardada = null;
+      pideCancion(CANCIONES[trazado.cancion] ? trazado.cancion : infinito ? DE_ARMA[trazado.arma || 'katana'] : DE_NIVEL[trazado.id] || DE_NIVEL.techos1);
+    },
     cambia(e) {
       const antes = estado; estado = e; if (!A) return;
       if (e === 'juega' && (antes === 'portada' || antes === 'fin') && sonando) tocaCancion(true);   // la carrera parte con la canción
@@ -321,7 +345,8 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
       if (e !== 'juega') { ponLento(false); ponMuerto(false); for (const s of avisos.values()) calma(s); avisos.clear(); }
       lleva(N.musF.frequency, e === 'pausa' ? 480 : e === 'portada' || e === 'carga' ? 1500 : 20000, .15);
     },
-    reinicia() {
+    reinicia(est) {
+      corte = 0; if (infinito && est?.arma) { ponArma(est.arma); pideCancion(DE_ARMA[est.arma]); }
       calor = 0; ardido = 0; corriendo = 0; if (!A) return;
       for (const s of [...vivas]) calma(s, .015); avisos.clear(); piezas.clear(); cambio = []; vuelo = null; ponMuerto(false); ponLento(false);
       if (estado === 'juega') { toca('revive', { fijo: true, eco: .15 }); saca(.5, .12); }
@@ -375,6 +400,10 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
         if (c < 0 || c > .17 || t - (silbo.get(b) ?? -9) < .7) continue;
         const p = { x: b.x + b.vx * c, y: b.y + b.vy * c - 1.2, z: b.z + b.vz * c }, d = Math.hypot(p.x - est.x, p.z - est.z);
         if (d < 2.6) { silbo.set(b, t); toca('bala', { de: p, est, g: 1.1, tono: .92 + azar() * .16 }); }
+      }
+      // el Apagón: las cuadras se van cortando detrás, más seguido y más cerca mientras te alcanza
+      if (juega && est.inf && est.inf.n > 0 && !est.muerto) {
+        const d = est.inf.sombra - est.z; if (d < 34 && t - corte > .34 + d * .03) { corte = t; varia('apaga', 2, { de: { x: est.x + (azar() - .5) * 8, y: est.y, z: est.inf.sombra }, est, g: 1.5, eco: .35, lejos: 16 }); }
       }
       // la tormenta y la ciudad, a su aire
       if (t > trueno) { trueno = t + 22 + azar() * 38; toca(azar() < .6 ? 'trueno1' : 'trueno2', { g: .7 + azar() * .4, pan: azar() * 1.2 - .6, tono: .85 + azar() * .25, eco: .35 }); }

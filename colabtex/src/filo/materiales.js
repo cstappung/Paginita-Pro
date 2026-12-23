@@ -13,16 +13,19 @@ const METAL = [0, 0, 0, 0, 0, 0, 0, 0, .12, .2, .7, .7, 0, 0];
 export const crea = () => ({
   uTren: f(0), uFarol: f(new THREE.Vector4()), uPaso: f(0), uCada: f(0), uCual: f(0), uLargo: f(0), // el tren: ver mundo.js
   uT: f(0), tPiel: f(null), tRel: f(null), tRuido: f(null), tCuartos: f(null), tLetrero: f(null), tCalco: f(null),
-  tRef: f(null), uRef: f(0), uPlano: f(0), uRes: f(new THREE.Vector2(1, 1)), uCal: f(2), uMetal: f(METAL),
+  uApaga: f(0), tRef: f(null), uRef: f(0), uPlano: f(0), uRes: f(new THREE.Vector2(1, 1)), uCal: f(2), uMetal: f(METAL),
   // dos destellos vivos (chispas, balas, tajo): posición + alcance, color
   uDesP: f([new THREE.Vector4(0, -99, 0, 1), new THREE.Vector4(0, -99, 0, 1)]), uDesC: f([v3(), v3()]),
   // los letreros cercanos, para que el agua los refleje en «baja»: centro, eje ancho, eje alto, celda, color
   uLc: f(Array.from({ length: 5 }, () => v3(0, -999, 0))), uLu: f(Array.from({ length: 5 }, () => v3(1))), uLv: f(Array.from({ length: 5 }, () => v3(0, 1))), uLe: f(Array.from({ length: 5 }, () => new THREE.Vector4())), uLk: f(Array.from({ length: 5 }, () => v3())),
 });
 
+/* `uApaga` (z, negativo; 0 = no hay): el Apagón de «Sin fin». Lo que queda de
+   ese lado se queda a oscuras, con un último parpadeo en el borde. */
 export const NIEBLA = /* glsl */`
+uniform float uApaga;
 vec3 colorNiebla(vec3 d){float h=clamp(d.y*1.6+.38,0.,1.);return mix(vec3(.145,.068,.085),mix(vec3(.088,.058,.122),vec3(.040,.040,.085),h),smoothstep(-.35,.10,d.y));}
-vec3 niebla(vec3 c,vec3 w){vec3 d=w-cameraPosition;float l=length(d);float k=l*(.0052+.0030*smoothstep(4.,-40.,w.y));return mix(colorNiebla(d/l),c,exp(-k*k)*.94+.06*exp(-l*.02));}
+vec3 niebla(vec3 c,vec3 w){vec3 d=w-cameraPosition;float l=length(d);float k=l*(.0052+.0030*smoothstep(4.,-40.,w.y));vec3 r=mix(colorNiebla(d/l),c,exp(-k*k)*.94+.06*exp(-l*.02));if(uApaga<0.){float e=w.z-uApaga+sin(w.x*.6+w.y*1.7)*1.6,f=fract(sin(floor(w.y*.7)*12.9+floor(w.x*.4)*78.2+floor(uApaga*3.))*437.5);r*=1.+step(.72,f)*smoothstep(-9.,-1.,e)*1.4;r=mix(r,colorNiebla(d/l)*.10,smoothstep(-1.5,1.,e)*(.985-.35*step(.93,f)*smoothstep(7.,0.,e)));}return r;}
 float azar(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 `;
 /* anillos de gotas sobre un charco: devuelve la inclinación del agua */

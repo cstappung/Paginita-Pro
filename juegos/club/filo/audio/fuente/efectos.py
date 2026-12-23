@@ -722,13 +722,18 @@ def lazo(nombre, y, kb, tmp):
 if __name__ == '__main__':
     tmp = '/tmp/filo'
     Path(tmp).mkdir(exist_ok=True)
-    q = sys.argv[1:] or ['efectos', 'pistola', 'lluvia', 'techo', 'ciudad']
+    q = sys.argv[1:] or ['efectos', 'pistola', 'martillo', 'lluvia', 'techo', 'ciudad']
     if 'efectos' in q:
         print('efectos', round(tira(tmp), 1), 's')
     if 'pistola' in q:
         from pistola import arma
         PISTOLA.update(arma(globals()))
         print('pistola', round(tira(tmp, 'pistola', PISTOLA), 1), 's')
+    if 'martillo' in q:
+        from martillo import arma as maza
+        MARTILLO = maza(globals())
+        PISTOLA.update(MARTILLO)
+        print('martillo', round(tira(tmp, 'martillo', MARTILLO), 1), 's')
     for k, f, kb in (('lluvia', lluvia, 112), ('techo', techo, 80), ('ciudad', ciudad, 80)):
         if k in q:
             sinte.rng = np.random.default_rng(len(k))

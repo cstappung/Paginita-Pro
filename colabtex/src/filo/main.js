@@ -11,8 +11,8 @@ import * as mundo from './mundo.js';
 import * as moviles from './moviles.js';
 import * as enemigos from './enemigos.js';
 import * as cortes from './cortes.js';
-import * as espada from './espada.js';
-import * as pistola from './pistola.js';
+import * as puerta from './puerta.js';
+import * as armas from './armas.js';
 import * as sonido from './sonido.js';
 import * as marcador from './marcador.js';
 import * as fantasma from './fantasma.js';
@@ -61,7 +61,7 @@ function tamano() {
 /* Arma un nivel. Todo lo pesado (bajar, crear, compilar) pasa aquí y nunca en
    mitad de una carrera. */
 async function pon(id) {
-  const trazado = NIVELES.find(n => n.id === id) || NIVELES[0], turno = ++carga;
+  const nivel = NIVELES.find(n => n.id === id) || NIVELES[0], trazado = nivel.tramos ? motor.infinito.trazado(nivel) : nivel, turno = ++carga;
   cambia('carga'); menus.muestra('carga', { trazado }); menus.carga(0, '');
   if (M) for (const m of lista()) if (m !== oido) m.suelta?.();
   const escena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(74, 1, .045, 900); cam.rotation.order = 'YXZ'; escena.add(cam);
@@ -72,7 +72,7 @@ async function pon(id) {
   c.mira = m.control.mira; c.mundo = m.mundo; c.sonido = oido; // enemigos y espada pueden usar los materiales del mundo
   await m.mundo.listo; if (turno !== carga) return;
   m.moviles = moviles.crea(c);
-  m.enemigos = enemigos.crea(c); m.cortes = cortes.crea(c); m.espada = (trazado.arma === 'pistola' ? pistola : espada).crea(c); m.sonido = oido; oido.mano?.(() => c.contacto);
+  m.enemigos = enemigos.crea(c); m.cortes = cortes.crea(c); if (c.trazado.tramos) m.puerta = puerta.crea(c); m.espada = armas.crea(c); m.sonido = oido; oido.mano?.(() => c.contacto);
   m.marcador = marcador.crea(c); m.fantasma = fantasma.crea(c); m.salida = salida.crea(c);
   ctx = c; M = m;
   await Promise.all(lista().map(q => q.listo)); if (turno !== carga) return;
@@ -85,10 +85,12 @@ async function pon(id) {
   cuadroDe(.016, 0); for (const q of lista()) q.calienta?.(false);
   portada();
 }
-const lista = () => M ? [M.control, M.camara, M.mundo, M.moviles, M.enemigos, M.cortes, M.espada, M.sonido, M.marcador, M.fantasma, M.salida] : [];
+const lista = () => M ? [M.control, M.camara, M.mundo, M.moviles, M.enemigos, M.cortes, M.puerta, M.espada, M.sonido, M.marcador, M.fantasma, M.salida].filter(Boolean) : [];
 
 function reinicia() {
-  est = motor.crea(ctx.trazado, { inmune: Q.has('inmune'), tranquilo: !!ajustes.tranquilo }); acc = 0; corre.reinicia();
+  /* «Sin fin» sale distinto cada vez: la semilla va en la prueba para poder repetirlo. */
+  const semilla = ctx.trazado.tramos ? +Q.get('semilla') || 1 + Math.floor(Math.random() * 2147483000) : 0;
+  est = motor.crea(ctx.trazado, { inmune: Q.has('inmune'), tranquilo: !!ajustes.tranquilo, ...(semilla && { semilla }) }); acc = 0; corre.reinicia(semilla ? { semilla } : null);
   for (const m of lista()) m.reinicia?.(est);
 }
 function portada() { cambia('portada'); completa(false); M.control.deja?.(); M.marcador.ve?.(false); menus.muestra('portada', { niveles: NIVELES, nivel: ctx.nivel, ajustes, calidad }); }
@@ -158,7 +160,7 @@ addEventListener('resize', tamano); document.addEventListener('fullscreenchange'
 document.addEventListener('visibilitychange', () => { if (document.hidden) accion('pausa'); });
 /* Gancho de pruebas y capturas: avanza el juego sin reloj ni pantalla. */
 window.__filo = { para: false, motor, NIVELES, accion, get est() { return est; }, get ctx() { return ctx; }, get M() { return M; }, get estado() { return estado; }, get calidad() { return calidad; },
-  /* `avanza(n, lee)`: n pasos con la entrada que devuelva lee(est), y pinta uno. */
-  avanza(n, lee) { const l = M.control.lee, mi = ctx.mira; if (lee) { let u = null; M.control.lee = () => u = motor.limpia(lee(est)); ctx.mira = () => u || est; } for (let i = 0; i < n && estado === 'juega'; i++) { acc = DT; pasos(0); } M.control.lee = l; cuadroDe(n * DT, 1); ctx.mira = mi; return { dibujos: render.info.render.calls, triangulos: render.info.render.triangles, programas: render.info.programs.length }; } };
+  /* `avanza(n, lee)`: n pasos con la entrada que devuelva lee(est), y pinta uno (con `mudo`, ninguno). */
+  avanza(n, lee, mudo) { const l = M.control.lee, mi = ctx.mira; if (lee) { let u = null; M.control.lee = () => u = motor.limpia(lee(est)); ctx.mira = () => u || est; } for (let i = 0; i < n && estado === 'juega'; i++) { acc = DT; pasos(0); } M.control.lee = l; if (!mudo) cuadroDe(n * DT, 1); ctx.mira = mi; return { dibujos: render.info.render.calls, triangulos: render.info.render.triangles, programas: render.info.programs.length }; } };
 requestAnimationFrame(cuadro);
 pon(Q.get('nivel') || NIVELES[0].id).catch(e => { console.error(e); menus.muestra('falla', { error: String(e && e.message || e) }); });

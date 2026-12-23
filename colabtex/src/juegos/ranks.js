@@ -122,7 +122,7 @@ const SOLO = {
       { k: "t", t: "Mapa", ops: [["chico", "Chico"], ["mediano", "Mediano"], ["grande", "Grande"]] }],
     cat: s => `club-snaketd-${s.m}-${s.t}`, def: { t: "mediano" } },
   /* FILO: una tabla por nivel, por tiempo. */
-  filo: { filas: [{ k: "n", t: "Nivel", ops: [["techos1", "Nunca pares"], ["techos2", "Más arriba"], ["techos3", "El tren de la lluvia"], ["techos4", "A quemarropa"]] }],
+  filo: { filas: [{ k: "n", t: "Nivel", ops: [["techos1", "Nunca pares"], ["techos2", "Más arriba"], ["techos3", "El tren de la lluvia"], ["techos4", "A quemarropa"], ["sinfin", "Sin fin"]] }],
     cat: s => `club-filo-${s.n}` },
   /* Metro Rush: una fila «Modo» con la mejor carrera de cada modo normal
      (carrera es el clásico) y la carrera más larga de cada mundo, en metros
@@ -513,6 +513,8 @@ export function crearRanks(ctx) {
         (categoriaSolo.startsWith("club-sopa-") && categoriaSolo !== "club-sopa-racha") ||
         /^club-sudoku-(facil|medio|dificil|experto)$/.test(categoriaSolo) || /^club-ajedrez-bot[1-4]$/.test(categoriaSolo)))
       return { valor: f => (f.tiempo || 0) / 1000, txt: v => `${v.toFixed(2)} s`, unidad: "", menor: true };
+    if (solo && categoriaSolo === "club-filo-sinfin")
+      return { valor: f => f.puntos || 0, txt: v => `${Number(v).toLocaleString("es-CL")} m`, unidad: "", menor: false };
     if (solo && categoriaSolo.startsWith("club-filo-"))
       return { valor: f => f.tiempo || 0, txt: relojFilo, unidad: "", menor: true };
     /* BBTAN se mide en rondas alcanzadas, no en puntos. */

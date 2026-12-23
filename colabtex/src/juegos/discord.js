@@ -33,7 +33,7 @@
 
    `mensajeSala` es puro (sin DOM ni Firebase) y se prueba en Node.
    ============================================================ */
-import { nivelDeCategoriaFilo, relojFilo } from "./solo/filo-niveles.js";
+import { nivelDeCategoriaFilo, marcaFilo } from "./solo/filo-niveles.js";
 import { db } from "../firebase.js";
 import { ref, get } from "firebase/database";
 
@@ -216,7 +216,7 @@ export function marcaSolo(cat, f) {
   if (/^club-prodefender-/.test(cat)) return `🛡️ ronda ${f.puntos}`;
   if (/^club-boxhead-/.test(cat)) return `🧟 ronda ${f.puntos}`;
   if (/^club-ajedrez-bot[1-4]$/.test(cat)) return `⏱️ ${reloj(f.tiempo)}`;
-  if (/^club-filo-/.test(cat)) return `🗡️ ${relojFilo(f.tiempo)}`;
+  if (/^club-filo-/.test(cat)) return `🗡️ ${marcaFilo(cat, f)}`;
   if (cat === "club-ajedrez-puzles") return `🧩 ${f.puntos} ★`;
   if (/^club-snaketd-/.test(cat)) return `🐍 ${Number(f.puntos).toLocaleString("es-CL")} puntos`;
   if (cat === "club-propac-puntos") return `🟡 ${Number(f.puntos).toLocaleString("es-CL")} puntos`;

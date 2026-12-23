@@ -187,7 +187,7 @@ export function crea(ctx) {
       else if (q === 'muere') muerta = .001; else if (q === 'revive') { this.reinicia(est); sacaV = .8; }
     },
     cuadro(est, dt, al) {
-      if (!listos || tibia) return; const juega = ctx.estado() === 'juega' || ctx.estado() === 'pausa'; R.visible = juega; hud.classList.toggle('ve', juega); T.cuadro(est, dt, al); if (!juega) { ctx.destellos?.pinta(dt); return; }
+      if (!listos || tibia) return; const juega = ctx.estado() === 'juega' || ctx.estado() === 'pausa'; R.visible = CAS.visible = CAR.visible = juega; hud.classList.toggle('ve', juega); T.cuadro(est, dt, al); if (!juega) { ctx.destellos?.pinta(dt); return; }
       const w = dt * (est.congela > 0 ? .7 : 1) * (est.lento ? .5 : 1), viva = ctx.mira ? ctx.mira() : est; reloj += w; cel = lim(cam.aspect / 1.25, .52, 1); velo.set(est.vx, 0, est.vz);
       if (gA === null) { gA = viva.giro; aA = viva.alza; } let dg = viva.giro - gA; dg = ((dg + 2048) % 4096 + 4096) % 4096 - 2048; gA = viva.giro; const da = viva.alza - aA; aA = viva.alza;
       const q = k => 1 - Math.exp(-dt * k), vg = dt > 1e-4 ? lim(dg * G / dt, -7, 7) : 0, va = dt > 1e-4 ? lim(da * G / dt, -5, 5) : 0, v = Math.hypot(est.vx, est.vz);
@@ -209,6 +209,7 @@ export function crea(ctx) {
     },
     ajusta(o) { T.ajusta?.(o); }, cambia(e) { if (e !== 'juega' && e !== 'pausa') hud.classList.remove('ve'); },
     calidad(k) { if (brazos) brazos.geometry = k === 'baja' ? M.lejos : M.cerca; T.calidad?.(k); },
+    esconde(est) { R.visible = CAS.visible = CAR.visible = false; hud.classList.remove('ve'); T.reinicia?.(est); },
     calienta(si) { tibia = si; F.visible = si; CAS.visible = CAR.visible = si; tacto?.calienta(si); if (si) F.userData.o.value = 0; T.calienta(si); if (si && listos) { R.visible = true; ctx.destellos?.pinta(0); } else if (!si) R.visible = false; },
     suelta() { tacto?.suelta(); cam.remove(R); hud.remove(); T.suelta(); escena.remove(CAS, CAR); for (const m of [F, LUZ, CAS, CAR]) { m.geometry.dispose(); m.material.dispose(); m.dispose?.(); } mat?.dispose(); },
   };

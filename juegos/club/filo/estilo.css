@@ -207,3 +207,36 @@ html,body{margin:0;height:100%;background:#07080f!important;color:var(--fi-texto
 
 /* ---------- sin gráficos en 3D (main.js) ---------- */
 .falla{position:absolute;inset:0;margin:auto;height:max-content;padding:5vw;text-align:center}
+/* ---- Sin fin: metros, vidas, brasas, arma y Apagón (vidas.js) ---- */
+.fi-coninf>.fi-reloj{display:none}
+.fi-inf{position:absolute;inset:0}.fi-inf>*{position:absolute}
+.fi-metros{left:max(24px,env(safe-area-inset-left));top:max(18px,env(safe-area-inset-top))}
+.fi-metros b{display:block;white-space:nowrap;font-size:clamp(30px,3.4vw,46px);line-height:1;font-weight:800;font-stretch:112%;letter-spacing:-.02em}
+.fi-metros span{display:block;margin-top:6px;font-size:14px;font-weight:600;color:var(--fi-suave)}
+.fi-vidas{left:max(24px,env(safe-area-inset-left));top:calc(max(18px,env(safe-area-inset-top)) + 78px);display:flex;gap:7px}
+.fi-vidas svg{width:19px;height:23px;fill:none;stroke:rgba(241,236,245,.4);stroke-width:1.6;overflow:visible}
+.fi-vidas .si{fill:var(--fi-rosa);stroke:var(--fi-rosa);filter:drop-shadow(0 0 6px rgba(255,79,139,.7))}
+.fi-brasas{left:max(24px,env(safe-area-inset-left));top:calc(max(18px,env(safe-area-inset-top)) + 112px);display:flex;gap:5px}
+.fi-brasas i{width:14px;height:4px;background:rgba(241,236,245,.24)}.fi-brasas .si{background:var(--fi-ambar);box-shadow:0 0 8px rgba(255,184,77,.8)}
+.fi-vidas.da,.fi-brasas.da{animation:fi-late .7s var(--fi-corte);transform-origin:left}@keyframes fi-late{0%{transform:scale(1.7)}to{transform:none}}
+.fi-lleva{left:max(24px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom));display:grid;grid-template-columns:auto 1fr;column-gap:11px;align-items:center}
+.fi-lleva svg{grid-row:1/3;width:30px;height:32px}.fi-inf svg path{stroke-linejoin:round;stroke-linecap:round}
+.fi-lleva svg,.fi-toma svg{fill:none;stroke:currentColor;stroke-width:1.9;overflow:visible}
+.fi-lleva b{font-size:19px;line-height:1.1;font-weight:800}.fi-lleva span{font-size:13px;font-weight:600;color:var(--fi-suave)}
+.fi-toma{left:0;right:0;top:24%;display:flex;flex-direction:column;align-items:center;gap:4px;opacity:0;text-align:center}
+.fi-toma svg{width:58px;height:62px;stroke-width:1.5;color:var(--fi-ambar);filter:drop-shadow(0 0 12px rgba(255,184,77,.7))}
+.fi-toma b{font-size:clamp(34px,5vw,60px);line-height:1;font-weight:900;font-stretch:120%}.fi-toma span{font-size:17px;font-weight:600;text-shadow:0 1px 4px rgba(var(--fi-tinta),.9)}
+.fi-toma.va{animation:fi-toma 2.6s linear}@keyframes fi-toma{0%{opacity:0;transform:scale(1.25)}7%{opacity:1;transform:none}78%{opacity:1}to{opacity:0}}
+.fi-anota{left:0;right:0;top:15%;text-align:center;font-size:20px;font-weight:700;color:var(--fi-ambar);opacity:0}.fi-anota.mal{color:#ff9fc0}
+.fi-anota.va{animation:fi-parcial 2.1s linear}
+.fi-apagon{left:50%;top:max(24px,env(safe-area-inset-top));width:220px;height:4px;margin-left:-110px;background:rgba(241,236,245,.16);opacity:0;transition:opacity .4s}
+.fi-apagon.ve{opacity:.8}.fi-apagon i{display:block;height:100%;background:#8f7bff;transform:scaleX(0)}.fi-apagon.ya{opacity:1}.fi-apagon.ya i{background:var(--fi-rosa);box-shadow:0 0 12px var(--fi-rosa)}
+.fi-apagon::after{content:"El Apagón";position:absolute;left:0;right:0;top:10px;text-align:center;font-size:13px;font-weight:600;color:var(--fi-suave)}.fi-apagon.ya::after{color:var(--fi-texto)}
+.fi-sombra{inset:0;opacity:0;background:radial-gradient(ellipse at center,transparent 38%,rgba(4,3,12,.72) 78%,rgba(4,3,12,.96))}
+.fi-calienta .fi-toma,.fi-calienta .fi-anota{opacity:.004}
+.fi-dedo.fi-coninf .fi-metros b{font-size:28px}.fi-dedo .fi-metros span{display:none}
+.fi-dedo .fi-vidas{top:calc(max(18px,env(safe-area-inset-top)) + 36px)}.fi-dedo .fi-brasas{top:calc(max(18px,env(safe-area-inset-top)) + 67px)}
+.fi-dedo.fi-coninf .fi-poder{top:calc(max(18px,env(safe-area-inset-top)) + 84px)}
+.fi-dedo .fi-lleva{bottom:auto;top:calc(max(18px,env(safe-area-inset-top)) + 122px)}.fi-dedo .fi-lleva svg{width:22px;height:24px}.fi-dedo .fi-lleva b{font-size:15px}.fi-dedo .fi-lleva span{font-size:12px}
+.fi-reglas{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:12px;max-width:44ch}.fi-reglas b{display:block;font-weight:800}.fi-reglas span{color:var(--fi-suave);font-size:15px;line-height:1.4}
+@media (prefers-reduced-motion:reduce){.fi-vidas.da,.fi-brasas.da{animation:none}.fi-toma.va{animation-name:fi-parcial}}

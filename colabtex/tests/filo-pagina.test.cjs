@@ -7,7 +7,7 @@ const carga = entry => { const mod = { exports: {} }; new Function('module', 'ex
 const lee = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const J = path.join(__dirname, '../../juegos/club/filo');
 const M = require(path.join(J, 'motor.js')), R = require(path.join(J, 'repeticion.js')), ROBOT = require(path.join(J, 'robot.js'));
-const NIVELES = require(path.join(J, 'niveles/indice.js')).filter(n => !n.oculto);
+const NIVELES = require(path.join(J, 'niveles/indice.js')).filter(n => !n.oculto && !n.infinito);
 const V = carga('src/juegos/solo/verifica.js'), C = carga('src/juegos/solo/club-datos.js'), F = carga('src/juegos/solo/filo-niveles.js');
 const E = carga('src/juegos/en-prueba.js'), S = carga('src/juegos/salon-datos.js');
 
@@ -97,12 +97,13 @@ test('las monedas: cada medalla una vez, y mejorar nunca paga menos', () => {
   assert.equal(F.relojFilo(48350), '0:48,35'); assert.equal(F.relojFilo(61000), '1:01,00'); assert.equal(F.relojFilo(R.msDe(5802)), '0:48,35');
 });
 test('las tablas, las reglas y las listas del sitio lo conocen', () => {
-  const reglas = lee('../firebase/database.rules.json'), re = new RegExp(/club-filo-\((?:\w+\|?)+\)\[1-4\]/.exec(reglas)[0]);
+  const reglas = lee('../firebase/database.rules.json'), re = new RegExp(/club-filo-\(\((?:\w+\|?)+\)\[1-4\]\|sinfin\)/.exec(reglas)[0]);
   assert.equal(reglas.split('|club-filo-').length - 1, 2, 'soloRanks y soloPruebas'); assert.match(reglas, /beginsWith\('club-filo-'\) \|\| newData\.val\(\) === 1/);
   for (const n of F.NIVELES_FILO.filter(x => !x.enObra)) {
     const c = F.categoriaFilo(n.id); assert.ok(C.categoriaClub('filo', c), c); assert.match(c, re); assert.equal(V.juegoDeCategoria(c), 'filo');
     assert.ok(C.resultadoClub('filo', { categoria: c, puntos: 1, tiempo: 61250, partida: 'abc' })); assert.equal(C.resultadoClub('filo', { categoria: c, puntos: 2, tiempo: 61250, partida: 'abc' }), null);
   }
+  const c = 'club-filo-sinfin', m = puntos => C.resultadoClub('filo', { categoria: c, puntos, tiempo: 61250, partida: 'abc' }); assert.ok(C.categoriaClub('filo', c)); assert.match(c, re); assert.equal(V.juegoDeCategoria(c), 'filo'); assert.ok(m(812)); assert.equal(m(100000), null); assert.match(reglas, /'club-filo-sinfin' && newData\.val\(\) < 100000/);
   const L = carga('src/juegos/logros.js'), D = carga('src/juegos/discord.js'), P = carga('src/juegos/perfil-tarjeta.js'), Mo = carga('src/juegos/monedas.js');
   const o = F.nivelFilo('techos1').medallas.oro, logros = t => L.deMarca('filo', { categoria: 'club-filo-techos1', puntos: 1, tiempo: t }).join();
   assert.equal(logros(1e7), 'n1'); assert.equal(logros(o), 'n1,p,o1'); assert.equal(logros(o * .9), 'n1,p,o1,x1');

@@ -267,7 +267,7 @@ function extraRecord(cat, f) {
   if (cat.startsWith("club-snaketd-")) return Math.floor(Math.min(f.puntos || 0, 20000) / 50);
   /* FILO: terminar cada nivel y cada una de sus medallas pagan una vez
      (PAGO_FILO); repetirlo no, así que no está en PAGO_CLUB ni en RECORD. */
-  if (cat.startsWith("club-filo-")) return monedasFilo(cat, f.tiempo);
+  if (cat.startsWith("club-filo-")) return monedasFilo(cat, f.tiempo, f.puntos);
   /* Ajedrez Club: ganarle a cada bot paga una vez lo que cuesta (20, 60,
      150 y 400), y cada estrella de los puzles 4 (las 180 son 720). */
   { const b = /^club-ajedrez-bot([1-4])$/.exec(cat); if (b) return [0, 20, 60, 150, 400][+b[1]]; }

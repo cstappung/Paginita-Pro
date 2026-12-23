@@ -10,6 +10,7 @@ const club = () => (typeof window !== "undefined" && window.Club) || null;
 const clave = k => { const c = club(); return c && c.storageKey ? c.storageKey(k) : k; };
 const lee = k => { try { return JSON.parse(localStorage.getItem(clave(k)) || "null"); } catch (e) { return null; } };
 const guarda = (k, v) => { try { localStorage.setItem(clave(k), JSON.stringify(v)); return true; } catch (e) { return false; } };
+const metrosBuenos = v => Number.isSafeInteger(v) && v > 0 && v < 1e5;      // los de «Sin fin»
 const msBueno = v => Number.isSafeInteger(v) && v > 0 && v < 36e5;
 
 /* Una sola para todo el juego: la usan el menú, la carrera y la silueta. */
@@ -25,7 +26,7 @@ function creaMarcas() {
     const r = {};
     for (const [id, x] of Object.entries(v || {})) {
       if (!/^[a-z]+[0-9]*$/.test(id) || !x || typeof x !== "object") continue;
-      r[id] = { ms: msBueno(x.ms) ? x.ms : 0, p: Array.isArray(x.p) ? x.p.filter(msBueno).slice(0, 40) : [], hecho: !!x.hecho || msBueno(x.ms) };
+      r[id] = { ms: msBueno(x.ms) ? x.ms : 0, p: Array.isArray(x.p) ? x.p.filter(msBueno).slice(0, 40) : [], hecho: !!x.hecho || msBueno(x.ms), ...(metrosBuenos(x.m) && { m: x.m }) };
     }
     return r;
   }
@@ -36,6 +37,7 @@ function creaMarcas() {
       const y = m[id];
       if (!y) { m[id] = x; cambio = true; continue; }
       if (x.ms && (!y.ms || x.ms < y.ms)) { y.ms = x.ms; y.p = x.p; cambio = true; }
+      if (x.m && !(y.m >= x.m)) { y.m = x.m; cambio = true; }
       if (x.hecho && !y.hecho) { y.hecho = true; cambio = true; }
     }
     return cambio;
@@ -54,19 +56,27 @@ function creaMarcas() {
   /* Tu fila de la tabla: puede traer un tiempo de otro dispositivo. */
   if (typeof addEventListener === "function") addEventListener("club-record", e => {
     const d = e.detail || {}, n = nivelDeCategoriaFilo(d.categoria), ms = d.propio ? d.propio.tiempo : d.tiempo;
+    if (n && n.infinito) { const v = Number(d.propio ? d.propio.puntos : d.puntos); if (metrosBuenos(v) && junta({ [n.id]: { ms: 0, p: [], hecho: true, m: v } })) { guarda("filo.marcas", m); avisa(); } return; }
     if (n && msBueno(ms) && junta({ [n.id]: { ms, p: [], hecho: true } })) { guarda("filo.marcas", m); avisa(); }
   });
 
   return {
     de: id => m[id] || { ms: 0, p: [], hecho: false },
     /* El primero siempre; los demás, al terminar el anterior (en cualquier modo). */
-    abierto(id) { const i = NIVELES_FILO.findIndex(n => n.id === id); return i <= 0 || !!(m[NIVELES_FILO[i - 1].id] || {}).hecho; },
+    abierto(id) { if (id === "sinfin") return !!(m[NIVELES_FILO[0].id] || {}).hecho; const i = NIVELES_FILO.findIndex(n => n.id === id); return i <= 0 || !!(m[NIVELES_FILO[i - 1].id] || {}).hecho; },
     /* Anota una llegada. Devuelve {record, antes}. */
     anota(id, ms, puntos, tranquilo) {
       const x = m[id] || (m[id] = { ms: 0, p: [], hecho: false }), antes = x.ms;
       x.hecho = true;
       const record = !tranquilo && (!antes || ms < antes);
       if (record) { x.ms = ms; x.p = puntos.slice(0, 40); }
+      guarda("filo.marcas", m); sube(); avisa();
+      return { record, antes };
+    },
+    /* «Sin fin»: los metros de una carrera (0 si no compite). */
+    anotaMetros(id, v) {
+      const x = m[id] || (m[id] = { ms: 0, p: [], hecho: false }), antes = x.m || 0, record = v > antes;
+      x.hecho = true; if (record) x.m = v;
       guarda("filo.marcas", m); sube(); avisa();
       return { record, antes };
     },

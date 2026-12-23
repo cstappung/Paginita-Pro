@@ -6,8 +6,9 @@
    ningún elemento durante la carrera. */
 import { MEDALLAS_FILO, nivelFilo, relojFilo } from "../juegos/solo/filo-niveles.js";
 import { marcas } from "./marcas.js";
+import { ARMA, crea as creaVidas } from "./vidas.js";
 
-const CAUSA = { bala: "Te dieron", culatazo: "Te golpeó el vigía", mastin: "Te alcanzó el mastín", escudo: "Te embistió el escudo", ronin: "Te alcanzó su espada", caida: "Al vacío", aplasta: "Te cayó encima", portico: "Chocaste con un pórtico", viga: "Chocaste con la viga", brazo: "Chocaste con el brazo", cable: "Chocaste con el cable" };
+const CAUSA = { bala: "Te dieron", culatazo: "Te golpeó el vigía", mastin: "Te alcanzó el mastín", escudo: "Te embistió el escudo", ronin: "Te alcanzó su espada", caida: "Al vacío", aplasta: "Te cayó encima", portico: "Chocaste con un pórtico", viga: "Chocaste con la viga", brazo: "Chocaste con el brazo", cable: "Chocaste con el cable", apagon: "Te alcanzó el Apagón" };
 const NOMBRE = { oro: "Oro", plata: "Plata", bronce: "Bronce" };
 const RADIO = 17, LARGO = 2 * Math.PI * RADIO;
 const RACHA_S = 2.6;      // segundos entre cortes para que sigan contando juntos
@@ -44,8 +45,16 @@ const PELEA_PISTOLA = {
   bala: "También puedes dispararle a la bala: la rompes en el aire", culatazo: "No dejes que se te acerque: dispárale de lejos", mastin: "Dispárale al mastín apenas parta hacia ti",
   escudo: "El tercer tiro le abre el escudo. Deslizándote no te tapa", ronin: "Su espada desvía las balas: dispara cuando el aro se ponga dorado", aplasta: "Dispárale de lejos: lo que cuelga cae ahí mismo"
 };
+/* Con la maza todo se dice antes: el golpe sale tarde. */
+const PELEA_MARTILLO = {
+  corta: b => `${b.corta} un poco antes de llegar: el mazo demora en salir`, remata: b => `${b.corta} otra vez: con la guardia rota, cae`, duelo: b => `${b.corta} antes de tenerlo encima: el mazo le rompe la guardia`,
+  poder: (b, con) => `${con === "dedo" ? "Toca Terremoto" : con === "mando" ? "Y" : "Q"}: una grieta se lleva a todos los que tengas en línea`, escudo: b => `${b.corta} dos veces: el primer mazazo le abre el escudo`, ronin: () => "Pégale de lejos: el mazo llega más allá que su espada",
+  bala: b => `${b.corta} cuando dispare: el mazo devuelve la bala`, culatazo: () => "Pégale antes de tenerlo encima", mastin: b => `Salta y ${con_(b)}: caes sobre él con todo`, rompe: b => `${b.corta}: el mazo le rompe la guardia de frente`
+};
+const con_ = b => b.corta === "Toca" ? "toca" : b.corta.toLowerCase();
 export function ayuda(haz, con, arma) {
   const b = BOTON[con] || BOTON.tecla, pega = con === "dedo" ? "desliza hacia arriba y corres por ella" : `salta y no sueltes ${con === "mando" ? "la palanca" : "W"}`;
+  if (arma === "martillo" && PELEA_MARTILLO[haz]) return PELEA_MARTILLO[haz](b, con);
   if (arma === "pistola" && PELEA_PISTOLA[haz]) { const t = PELEA_PISTOLA[haz]; return conPistola(b, con)[t] || t; }
   return ({
     ...conPistola(b, con),
@@ -139,7 +148,7 @@ export function lanza(el) {
 
 export function crea(ctx) {
   const T = ctx.trazado, K = ctx.motor.K, sitio = nivelFilo(T.id);
-  const metas = sitio ? sitio.medallas : { oro: T.medallas[0] * 1000, plata: T.medallas[1] * 1000, bronce: T.medallas[2] * 1000 };
+  const metas = T.tramos ? {} : sitio ? sitio.medallas : { oro: T.medallas[0] * 1000, plata: T.medallas[1] * 1000, bronce: T.medallas[2] * 1000 };
   const d = document.createElement("div");
   d.className = "fi-hud" + (ctx.tactil ? " fi-dedo" : ""); d.hidden = true; d.setAttribute("translate", "no");
   d.innerHTML = `
@@ -150,7 +159,7 @@ export function crea(ctx) {
     <div class="fi-racha" aria-hidden="true"></div>
     <div class="fi-parcial" aria-hidden="true"><b></b><span></span></div>
     <div class="fi-ayuda" role="status"></div>
-    <div class="fi-poder"><i></i><span>${ctx.tactil ? "Poder" : "<kbd>Q</kbd> " + (T.arma === "pistola" ? "Ráfaga" : "Estocada")}</span></div>
+    <div class="fi-poder"><i></i><span>${ctx.tactil ? "Poder" : "<kbd>Q</kbd> <span class=\"fi-cual\">" + ARMA[T.arma || "katana"].poder + "</span>"}</span></div>
     <div class="fi-cae" aria-hidden="true"></div><div class="fi-causa" aria-hidden="true"></div>
     <div class="fi-vuelve" aria-hidden="true"><svg viewBox="-50 -50 100 100"><circle r="44" transform="rotate(-90)" pathLength="1"/></svg><span>Prepárate</span></div>
     <button type="button" class="fi-son" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path class="s" d="M15 9.2a4 4 0 0 1 0 5.6M17.4 6.8a7.4 7.4 0 0 1 0 10.4"/><path class="n" d="m15.5 9.5 5 5m0-5-5 5"/></svg>${ctx.tactil ? "" : "<kbd>M</kbd>"}<b></b></button>
@@ -160,6 +169,7 @@ export function crea(ctx) {
   const reloj = $(".fi-reloj b"), meta = $(".fi-reloj .fi-med"), metaT = $(".fi-reloj .fi-med span"), quedan = $(".fi-quedan"), quedanN = $(".fi-quedan b");
   const aro = $(".fi-mira .i"), mira = $(".fi-mira"), flechas = [...d.querySelectorAll(".fi-peligro i")], racha = $(".fi-racha"), parcial = $(".fi-parcial");
   const poder = $(".fi-poder"), poderI = $(".fi-poder i"), cae = $(".fi-cae"), guia = $(".fi-ayuda"), causa = $(".fi-causa"), vuelve = $(".fi-vuelve"), son = $(".fi-son"), sonT = $(".fi-son b"), vel = $(".fi-vel b");
+  const inf = T.tramos ? creaVidas(ctx, d) : null, cual = $(".fi-cual");      // «Sin fin»: metros y vidas en vez de reloj y medallas
   const caen = cuenta(); let mejor = [], velV = 0, previo = {}, turno = 0;
   const G = T.guia || [], PARTE = { haz: "parte" }, PODER = { haz: "poder" }, TAPA = { vigia: { haz: "rompe", veces: 0 }, ronin: { haz: "ronin", veces: 0 }, escudo: { haz: "escudo", veces: 0 } }, PELEA = { rompe: 1, remata: 1, duelo: 1, escudo: 1 }, VUELA = { haz: "remata", veces: 0, max: 1 }, SECO = { haz: "recarga", veces: 0 }, VIA = {}; let nuevo = false, dada = null, hasta = 0, tramo = -1, caidas = 0, mira1 = 0, pronto = null, pide = false;
   const manos = () => ctx.tactil ? "dedo" : globalThis.Mando && Mando.conectado && Mando.conectado() ? "mando" : "tecla";
@@ -219,7 +229,8 @@ export function crea(ctx) {
   const pon = (k, v, f) => { if (previo[k] !== v) { previo[k] = v; f(v); } };
   const proxima = ms => MEDALLAS_FILO.slice().find(k => ms <= metas[k]) || "";
 
-  function reinicia() {
+  function reinicia(est) {
+    inf?.reinicia(est && est.inf ? est : null);
     mejor = marcas().de(T.id).p || []; caen.borra(); previo = {}; turno = 0; nuevo = !marcas().de(T.id).hecho; dada = pronto = null; pide = false; vuelve.classList.remove("va"); hasta = 0; tramo = -1; caidas = 0; guia.classList.remove("va");
     for (const e of [racha, parcial, cae, causa]) e.classList.remove("va");
   }
@@ -227,14 +238,16 @@ export function crea(ctx) {
      arriba, para no tapar al rival. `mal` = no entró. */
   const dice = (x, mal) => { racha.textContent = x; racha.classList.toggle("mal", !!mal); racha.classList.toggle("voz", x[0] !== "×"); racha.classList.add("va"); lanza(racha); };
   function evento(ev, est) {
-    const q = ev[0];
+    const q = ev[0]; inf?.evento(ev, est);
+    if (q === "arma") { if (cual) cual.textContent = ARMA[ev[1]].poder; dada = null; for (const k in TAPA) TAPA[k].veces = 0; return; }
+    if (q === "martillazo") { mira.classList.add("da"); lanza(mira); return; }
     if (q === "corta") {
       const x = caen.corta(est.t); if (x) dice(x); else racha.classList.remove("va");
       mira.classList.add("da"); lanza(mira);
     } else if (q === "cargado") { pide = nuevo; }
     else if (q === "vuela") caen.vuela();
     // La guardia rota con el cuerpo. Los que tumba el que sale volando no avisan.
-    else if (q === "rompe") { if (ev[2] !== "bolos") { dice("Remata"); enseña(VUELA, est, 1.4); } }
+    else if (q === "rompe") { if (ev[2] !== "bolos" && ev[2] !== "onda") { dice("Remata"); if (T.arma !== "martillo") enseña(VUELA, est, 1.4); } }
     else if (q === "descoloca") enseña(VUELA, est, 1.2);
     else if (q === "devuelve") dice("Devuelta");
     // El duelo: ev[5] = choques que faltan para que quede abierto.
@@ -267,8 +280,8 @@ export function crea(ctx) {
   function cuadro(est, dt) {
     if (d.hidden) return;
     const ms = ctx.motor.tiempo(est);
-    pon("t", relojFilo(ms), v => { reloj.textContent = v; });
-    pon("m", proxima(ms), k => { meta.className = "fi-med " + (k || "no"); metaT.textContent = k ? `${NOMBRE[k]} ${relojFilo(metas[k])}` : "Sin medalla"; });
+    if (inf) inf.cuadro(est); else pon("t", relojFilo(ms), v => { reloj.textContent = v; });
+    if (!inf) pon("m", proxima(ms), k => { meta.className = "fi-med " + (k || "no"); metaT.textContent = k ? `${NOMBRE[k]} ${relojFilo(metas[k])}` : "Sin medalla"; });
     let vivos = 0; for (const m of est.malos) if (m.vivo) vivos++;
     if (++mira1 % 6 === 0) {
       /* En el celular nada se mueve hasta el primer toque: hay que decirlo siempre. */
@@ -277,7 +290,7 @@ export function crea(ctx) {
       if (g && g !== dada) { dada = g; hasta = est.t + (g.haz === "portico" ? 5 : g === PODER ? 3 : 2.6); guia.textContent = ayuda(g.haz === "muro" && caidas > 1 ? "pantalla" : g.haz, manos(), T.arma); }
       pon("g", !!dada && (g === dada || est.t < hasta), x => { guia.classList.toggle("va", x); });
     }
-    if (T.meta.limpia) { pon("q", vivos, v => { quedanN.textContent = v; quedan.hidden = !v; }); }
+    if (T.meta && T.meta.limpia) { pon("q", vivos, v => { quedanN.textContent = v; quedan.hidden = !v; }); }
 
     // El impulso: el aro se llena al recargar y se vacía mientras frenas el tiempo.
     const v = est.lento ? est.lentoQ / K.lentoMax : 1 - Math.max(0, est.dashC) / K.dashEspera;

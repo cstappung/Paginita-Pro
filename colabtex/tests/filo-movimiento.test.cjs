@@ -4,7 +4,7 @@
 const test = require('node:test'), assert = require('node:assert'), path = require('path');
 const J = path.join(__dirname, '../../juegos/club/filo');
 const M = require(path.join(J, 'motor.js')), R = require(path.join(J, 'robot.js'));
-const NIVELES = require(path.join(J, 'niveles/indice.js')).filter(n => n.ruta);
+const NIVELES = require(path.join(J, 'niveles/indice.js')).filter(n => n.ruta && !n.infinito);
 const K = M.K;
 
 const pista = (cajas, mas = {}) => ({ id: 'pista', nombre: 'Pista', cajas: [[-6, -1, -20, 6, 0, 10], ...cajas], malos: [], inicio: { x: 0, y: 0, z: 0, giro: 0 },

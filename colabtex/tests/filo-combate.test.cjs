@@ -2,7 +2,7 @@
 /* FILO, el combate: la espada, los cuatro rivales, las balas y la Estocada. */
 const test = require('node:test'), assert = require('node:assert'), path = require('path');
 const J = path.join(__dirname, '../../juegos/club/filo');
-const M = require(path.join(J, 'motor.js')), R = require(path.join(J, 'robot.js')), NIVELES = require(path.join(J, 'niveles/indice.js'));
+const M = require(path.join(J, 'motor.js')), R = require(path.join(J, 'robot.js')), NIVELES = require(path.join(J, 'niveles/indice.js')).filter(n => !n.infinito);
 const { C } = require(path.join(J, 'motor-combate.js')), { seno, coseno } = require(path.join(J, 'motor-movimiento.js'));
 
 /* Una losa larga. Quien juega parte en z = 0 mirando a −z. */

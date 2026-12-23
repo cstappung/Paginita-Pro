@@ -4,11 +4,11 @@
    cualquier navegador: aquí y en motor-*.js están prohibidos Math.sin, cos,
    tan, atan2, hypot, pow, exp, log y random (lo revisa tests/filo.test.cjs).
    Correr y saltar están en motor-movimiento.js; la espada y los enemigos, en
-   motor-combate.js. El contrato entre los tres está en CLAUDE.md. */
+   motor-combate.js; «Sin fin», en motor-infinito.js. El contrato entre los tres está en CLAUDE.md. */
 (function (raiz, f) {
-  if (typeof module === 'object' && module.exports) module.exports = f(require('./motor-movimiento.js'), require('./motor-combate.js'));
-  else raiz.FiloMotor = f(raiz.FiloMovimiento, raiz.FiloCombate);
-})(typeof self !== 'undefined' ? self : this, function (mov, comb) {
+  if (typeof module === 'object' && module.exports) module.exports = f(require('./motor-movimiento.js'), require('./motor-combate.js'), require('./motor-infinito.js'));
+  else raiz.FiloMotor = f(raiz.FiloMovimiento, raiz.FiloCombate, raiz.FiloInfinito);
+})(typeof self !== 'undefined' ? self : this, function (mov, comb, inf) {
   'use strict';
   /* Sube cuando cambia el resultado de una carrera ya grabada. */
   const VERSION = 1;
@@ -30,20 +30,21 @@
 
   // ---------- partida ----------
   function crea(trazado, opciones) {
+    if (trazado.tramos) trazado = inf.trazado(trazado);
     const est = { trazado, cajas: trazado.cajas, op: opciones || {}, ev: [],
       pasos: 0, reloj: 0, t: 0, partio: false, fin: 0, punto: -1, muertes: 0, muerto: 0, herida: '', congela: 0 };
-    nace(est); comb.inicia(est, trazado);
+    nace(est); comb.inicia(est, trazado); if (trazado.tramos) inf.inicia(est);
     return est;
   }
   function nace(est) {
-    const p = est.punto < 0 ? est.trazado.inicio : est.trazado.puntos[est.punto];
+    const p = est.punto < 0 || !est.trazado.puntos.length ? est.trazado.inicio : est.trazado.puntos[est.punto];
     est.x = est.xa = p.x; est.y = est.ya = p.y; est.z = est.za = p.z;
     est.giro = (p.giro || 0) & 4095; est.alza = 0;
     est.muerto = 0; est.herida = ''; est.congela = 0;
     mov.inicia(est);
   }
   /* Vuelve al último punto de control. */
-  function revive(est) { nace(est); comb.revive(est); est.ev.push(['revive']); }
+  function revive(est) { nace(est); comb.revive(est); if (est.inf) inf.revive(est); est.ev.push(['revive']); }
 
   function paso(est, entrada) {
     est.ev.length = 0;
@@ -53,18 +54,19 @@
     // El reloj parte con la primera tecla: mirar antes de salir no cuesta tiempo.
     if (!est.partio) { if (quieta(e)) { est.giro = e.giro; est.alza = e.alza; return est; } est.partio = true; }
     est.pasos++; est.reloj++; est.t = est.reloj / PASOS_S;
-    if (est.muerto) { if (--est.muerto === 0) revive(est); return est; }
+    if (est.muerto) { if (--est.muerto === 0) { if (est.inf && est.inf.vidas <= 0) { est.fin = est.t; est.ev.push(['fin', est.t]); } else revive(est); } return est; }
     est.giro = e.giro; est.alza = e.alza;
     let dt = mov.escala(est, e);
     if (est.congela > 0) { est.congela--; dt *= FRENO; }
     mov.mueve(est, e, dt);
     comb.combate(est, e, dt);
+    if (est.inf) inf.paso(est, dt);
     if (est.y < fondo(est) || afuera(est)) est.herida = 'caida';
     if (est.herida) {
       const c = est.herida; est.herida = '';
-      if (!est.op.inmune || c === 'caida') { est.muerto = MUERTE; est.muertes++; est.ev.push(['muere', c]); return est; }
+      if (!est.op.inmune || c === 'caida') { est.muerto = MUERTE; est.muertes++; if (est.inf && !est.op.inmune) inf.muere(est); est.ev.push(['muere', c]); return est; }
     }
-    puntos(est);
+    if (!est.inf) puntos(est);
     return est;
   }
 
@@ -104,10 +106,11 @@
     const mal = [], num = (o, ks, q) => { for (const k of ks) if (!o || !Number.isFinite(o[k])) mal.push(q + ': falta ' + k); };
     if (!/^[a-z]+[0-9]*$/.test(T.id || '')) mal.push('id');
     if (!T.nombre) mal.push('nombre');
-    if (T.arma && T.arma !== 'katana' && T.arma !== 'pistola') mal.push('arma');
+    if (T.arma && !inf.ARMAS.includes(T.arma)) mal.push('arma');
     if (!Number.isFinite(T.fondo)) mal.push('fondo');
     if (T.lados && !(T.lados[0] < T.lados[1])) mal.push('lados');
     (T.cajas || []).forEach((c, i) => { for (let k = 0; k < 3; k++) if (!(c[k] < c[k + 3])) mal.push('caja ' + i + ': esquinas al revés'); });
+    if (T.tramos) { if (!T.tramos.length) mal.push('sin tramos'); return mal; }   // «Sin fin»: lo demás lo cuida filo-sinfin.test
     if (!T.cajas || !T.cajas.length) mal.push('sin cajas');
     num(T.inicio, ['x', 'y', 'z', 'giro'], 'inicio');
     (T.puntos || (mal.push('puntos'), [])).forEach((p, i) => {
@@ -122,5 +125,5 @@
     return mal;
   }
 
-  return Object.freeze({ VERSION, PASOS_S, DT, K: mov.K, seno: mov.seno, coseno: mov.coseno, BOTONES, limpia, crea, paso, revive, tiempo, revisa });
+  return Object.freeze({ VERSION, PASOS_S, DT, K: mov.K, seno: mov.seno, coseno: mov.coseno, BOTONES, limpia, crea, paso, revive, tiempo, revisa, infinito: inf });
 });

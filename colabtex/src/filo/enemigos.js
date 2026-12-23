@@ -179,6 +179,7 @@ export function crea(ctx) {
     listo,
     reinicia() { for (const c of L) c.visto = false; muerte = 0; choque = null; D.limpia(); },
     evento(ev, est) {
+      if (ev[0] === 'llega') { const c = L[ev[1]]; if (c) c.visto = false; return; }          // en «Sin fin» un puesto vuelve con otro rival en otra parte
       const [k, i, x, y, z] = ev, c = L[i];
       if (k === 'dispara' && c) { c.golpe = 1; const b = boca(c); D.brillo(b.x, b.y, b.z, 1.1, 9, 4, 1.4, 1.2); D.chispas(b.x, b.y, b.z, 9, { dir: { x: est.malos[i].fx, y: 0, z: est.malos[i].fz }, abre: .7, v: 9, piso: est.malos[i].y }); }
       else if (k === 'cruza' && c) {

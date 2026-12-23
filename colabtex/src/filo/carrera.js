@@ -22,13 +22,21 @@ const quieta = e => !e.ax && !e.az && !R.BOTONES.some(b => e[b]);
 export function crea({ nivel, opciones }) {
   const g = R.graba(), info = nivelFilo(nivel), club = typeof window !== "undefined" ? window.Club : null;
   const cuenta = (typeof location !== "undefined" && new URLSearchParams(location.search).get("cuenta")) || "local";
-  const o = opciones && opciones.poder ? { poder: opciones.poder } : {};
+  let o = opciones && opciones.poder ? { poder: opciones.poder } : {}, tope = null;
   let puntos, cortes, devueltas, tiros, aciertos, tiroT, partio, cerrada, t0, a, w, pa, pw, corre = false;   // a y w: lo jugado sin pausas en cada reloj
   const suma = () => { if (corre) { const x = performance.now(), y = Date.now(); a += x - pa; w += y - pw; pa = x; pw = y; } };
   const parte = () => { a = w = 0; t0 = Date.now(); pa = performance.now(); pw = t0; };
-  const reinicia = () => { g.reinicia(); puntos = []; cortes = devueltas = tiros = aciertos = 0; tiroT = -1; partio = cerrada = false; parte(); corre = true; };
-  const arma = () => { const n = g.n, j = g.texto(); return { v: motor.VERSION, l: nivel, o, u: cuenta, n, j, k: R.sello(cuenta, nivel, n, j), r: Date.now() - t0, a: Math.round(a), w: Math.round(w) }; };
+  /* `mas`: opciones de esta carrera ({semilla} en «Sin fin»). */
+  const reinicia = mas => { if (mas) o = { ...mas }; tope = null; g.reinicia(); puntos = []; cortes = devueltas = tiros = aciertos = 0; tiroT = -1; partio = cerrada = false; parte(); corre = true; };
+  const arma = () => { const n = tope ? tope.n : g.n, j = tope ? tope.j : g.texto(); return { v: motor.VERSION, l: nivel, o, u: cuenta, n, j, k: R.sello(cuenta, nivel, n, j), r: tope ? tope.r : Date.now() - t0, a: tope ? tope.a : Math.round(a), w: tope ? tope.w : Math.round(w) }; };
   reinicia();
+  /* «Sin fin»: compiten los metros y siempre termina igual, sin vidas. */
+  function finInfinito(est) {
+    const prueba = arma(), x = est.inf, metros = Math.floor(x.metros), vale = tope ? tope.metros : metros, tranquilo = !!est.op.tranquilo, compite = !tranquilo && !est.op.inmune && vale > 0;
+    const m = est.op.inmune ? { record: false, antes: 0 } : marcas().anotaMetros(nivel, compite ? vale : 0);
+    if (compite && club && club.result) club.result({ categoria: categoriaFilo(nivel), puntos: vale, tiempo: R.msDe(prueba.n) }, prueba);
+    return { infinito: true, ms: motor.tiempo(est), metros, vale, record: m.record, antes: m.antes, tranquilo, tramos: x.n, limpios: x.limpios, bajas: x.bajas, devueltas, muertes: est.muertes };
+  }
 
   return {
     reinicia,
@@ -39,6 +47,9 @@ export function crea({ nivel, opciones }) {
     },
     /* Los sucesos del paso, para el resumen y los tiempos parciales. */
     evento(ev, est) {
+      /* «Sin fin» puede durar más de lo que cabe en una prueba: se guarda lo que iba
+         justo antes de llenarla. Los metros solo suben, así que esa parte vale. */
+      if (est.inf && !tope && (g.n >= R.MAX_PASOS - 2 || g.largo > TEXTO_MAX - 400)) { suma(); tope = { n: g.n, j: g.texto(), metros: Math.floor(est.inf.metros), r: Date.now() - t0, a: Math.round(a), w: Math.round(w) }; }
       // Puntería: un tiro acierta si en su mismo paso le da a algo que no es un muro.
       if (tiroT === est.t && DA[ev[0]] && (ev[0] !== "corta" || ev[2] === -3)) { aciertos++; tiroT = -1; }
       if (ev[0] === "corta") cortes++;
@@ -53,6 +64,7 @@ export function crea({ nivel, opciones }) {
     fin(est) {
       if (cerrada) return null;
       cerrada = true; suma(); corre = false;
+      if (est.inf) return finInfinito(est);
       const ms = motor.tiempo(est), prueba = arma(), larga = prueba.n > R.MAX_PASOS || prueba.j.length > TEXTO_MAX;
       const tranquilo = !!est.op.tranquilo, compite = !tranquilo && !larga && !est.op.inmune && !(info && info.enObra);
       const previos = marcas().de(nivel).p.slice();

@@ -715,6 +715,12 @@ console.log("— Monedas: partidas del club y podios —");
   await denied("no lo cambia por uno peor", () => filaFilo(F1, 1, 61000, "filoA2"));
   await allowed("y sí por uno mejor", () => filaFilo(F1, 1, 52825, "filoA3"));
   await denied("un nivel inventado no tiene tabla", () => prueba("club-filo-techos9", "filoA1", {}));
+  // «Sin fin»: compiten los metros
+  const F2 = "club-filo-sinfin"; for (const k of ["filoS1", "filoS2", "filoS3"]) await prueba(F2, k, {});
+  await denied("FILO sin fin: nadie corre cien kilómetros", () => filaFilo(F2, 100000, 60000, "filoS1"));
+  await allowed("A guarda sus metros", () => filaFilo(F2, 812, 90000, "filoS1"));
+  await denied("no los cambia por menos", () => filaFilo(F2, 700, 60000, "filoS2"));
+  await allowed("y sí por más", () => filaFilo(F2, 1300, 140000, "filoS3"));
   // la Batalla ELO de Tetris: la fila se reescribe en cada partida, suba o baje, pero de a poco
   const E = "club-tetris-elo";
   const filaElo = (puntos, tiempo, partida) => set(ref(db, `soloRanks/${E}/${ua.uid}`), { nombre: "A", puntos, tiempo, partida });

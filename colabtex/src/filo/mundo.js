@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
 import * as MAT from './materiales.js';
 import * as gris from './mundo-gris.js';
+import { crea as mudanza } from './mudanza.js';
 const GRUPOS = ['pbr', 'fino', 'calco', 'luz', 'cuarto'];
 const LEJOS = { baja: 130, media: 190, alta: 260 }, LLUEVE = { baja: 700, media: 1800, alta: 3000 }, MAXLL = 3000;
 const VIAS = { baja: 4, media: 6, alta: 7 }; // tramos de vía que se repiten hacia adelante
@@ -30,7 +31,8 @@ export function crea(ctx) {
 }
 
 async function arma(ctx, J, yo, suelta) {
-  const { escena, camara, render, url } = ctx, U = yo.U; let cal = ctx.calidad, hecho = 0;
+  const { escena, camara, render, url } = ctx, U = yo.U, MUDA = J.rangos ? mudanza(J.aparte, J.sectores.length) : null; if (MUDA) J.corona = [0, -640]; // «Sin fin»
+  let cal = ctx.calidad, hecho = 0;
   const NCAP = MAT.CAPAS.length, total = NCAP * 2 + 6 + J.sectores.length * 2 + 1, { chica } = J, // en el celular se baja todo a mitad de tamaño (chico.py)
     avisa = t => ctx.carga?.(.05 + .85 * ++hecho / total, t || 'Encendiendo la ciudad');
   const T = async (ruta, o = {}) => {
@@ -101,7 +103,7 @@ async function arma(ctx, J, yo, suelta) {
   // ---------- torres de alrededor y La Corona ----------
   const TO = J.torres.slice(); { const [x, z] = J.corona, y = 20; for (const [up, h, w, s] of [[y + 60, 400, 84, .7], [y + 170, 120, 60, .75], [y + 290, 130, 36, .8]]) TO.push([x, up, z, w, h, w, s, 1.95]); }
   { const g = new THREE.InstancedBufferGeometry().copy(new THREE.BoxGeometry(1, 1, 1)), A = new Float32Array(TO.length * 4), B = A.slice(); TO.forEach((t, i) => { A.set([t[0], t[1], t[2], t[6]], i * 4); B.set([t[3], t[4], t[5], t[7]], i * 4); });
-    g.setAttribute('iA', new THREE.InstancedBufferAttribute(A, 4)); g.setAttribute('iB', new THREE.InstancedBufferAttribute(B, 4)); g.instanceCount = TO.length; const mt = MAT.torre(U, { tCielo: { value: cieloC.texture } }), t = new THREE.Mesh(g, mt); t.frustumCulled = false; t.renderOrder = -2; escena.add(t); suelta.push(g, mt); }
+    g.setAttribute('iA', new THREE.InstancedBufferAttribute(A, 4)); g.setAttribute('iB', new THREE.InstancedBufferAttribute(B, 4)); g.instanceCount = TO.length; const mt = MAT.torre(U, { tCielo: { value: cieloC.texture } }), t = new THREE.Mesh(g, mt); t.frustumCulled = false; t.renderOrder = -2; escena.add(t); MUDA?.puntos(g.attributes.iA, i => i < J.torres.length ? Math.round(TO[i][0] / J.aparte) : -1); yo.torres = g.attributes.iA; suelta.push(g, mt); }
   const CORONA = new THREE.Group(); { const [x, z] = J.corona, fin = J.ruta[0]; CORONA.position.set(x, 270, z); CORONA.lookAt(fin[0], 270, fin[2]); const mk = (r, g, k) => { const h = new THREE.TorusGeometry(r, g, 10, 120), mm = new THREE.MeshBasicMaterial({ color: new THREE.Color(.80, .90, 1).multiplyScalar(k), fog: false }), q = new THREE.Mesh(h, mm); CORONA.add(q); suelta.push(h, mm); return q; };
     mk(112, 3.2, 3.4); mk(96, 1.1, 2.6); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, h = new THREE.BoxGeometry(1.4, 16, 1.4), mm = CORONA.children[1].material, q = new THREE.Mesh(h, mm); q.position.set(Math.sin(a) * 104, Math.cos(a) * 104, 0); q.rotation.z = -a; CORONA.add(q); suelta.push(h); }
     // el resplandor en las nubes que fabrica
@@ -109,8 +111,8 @@ async function arma(ctx, J, yo, suelta) {
     const q = new THREE.Mesh(h, mm); q.position.z = -6; q.renderOrder = 1; CORONA.add(q); suelta.push(h, mm); escena.add(CORONA); }
 
   // ---------- halos, lluvia, vapor, tráfico ----------
-  const puntos = (n, at, vs, fs, un = {}) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3)); for (const k in at) g.setAttribute(k, new THREE.Float32BufferAttribute(at[k][0], at[k][1])); const mm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uT: U.uT, uH, ...un }, vertexShader: 'uniform float uT,uH;varying vec4 k;' + vs, fragmentShader: 'varying vec4 k;' + fs }), p = new THREE.Points(g, mm); p.frustumCulled = false; p.renderOrder = 4; escena.add(p); suelta.push(g, mm); return p; }, uH = { value: 720 };
-  const HA = J.halos, HALO = puntos(HA.length, { a: [HA.flatMap(h => h.slice(0, 3)), 3], c: [HA.flatMap(h => h.slice(3, 7)), 4] }, 'attribute vec3 a;attribute vec4 c;void main(){float f=c.w<0.?step(.5,fract(uT*.6+a.x))*1.6:c.w;k=vec4(c.rgb*f,1.);vec4 m=viewMatrix*vec4(a,1.);float d=length(m.xyz);m.xyz*=max(.3,1.-1.3/d);k.rgb*=smoothstep(170.,60.,d)*smoothstep(.8,7.,d);gl_Position=projectionMatrix*m;gl_PointSize=min(700.,uH*(c.w<0.?1.:3.3)/-m.z);}', 'void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(k.rgb*pow(max(0.,1.-d),2.6)*.21,1.);}');
+  const puntos = (n, at, vs, fs, un = {}) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3)); for (const k in at) g.setAttribute(k, new THREE.Float32BufferAttribute(at[k][0], at[k][1])); const mm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uT: U.uT, uApaga: U.uApaga, uH, ...un }, vertexShader: 'uniform float uT,uH;varying vec4 k;uniform float uApaga;' + vs, fragmentShader: 'varying vec4 k;' + fs }), p = new THREE.Points(g, mm); p.frustumCulled = false; p.renderOrder = 4; escena.add(p); suelta.push(g, mm); const lugar = at.a || at.v; if (MUDA && lugar) MUDA.puntos(g.attributes[at.a ? 'a' : 'v']); return p; }, uH = { value: 720 };
+  const HA = J.halos, HALO = puntos(HA.length, { a: [HA.flatMap(h => h.slice(0, 3)), 3], c: [HA.flatMap(h => h.slice(3, 7)), 4] }, 'attribute vec3 a;attribute vec4 c;void main(){float f=(uApaga<0.&&a.z>uApaga?0.:1.)*(c.w<0.?step(.5,fract(uT*.6+a.x))*1.6:c.w);k=vec4(c.rgb*f,1.);vec4 m=viewMatrix*vec4(a,1.);float d=length(m.xyz);m.xyz*=max(.3,1.-1.3/d);k.rgb*=smoothstep(170.,60.,d)*smoothstep(.8,7.,d);gl_Position=projectionMatrix*m;gl_PointSize=min(700.,uH*(c.w<0.?1.:3.3)/-m.z);}', 'void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(k.rgb*pow(max(0.,1.-d),2.6)*.21,1.);}');
   let sm = 1; const al = () => (sm = sm * 16807 % 2147483647) / 2147483647; // azar propio: la ciudad es siempre la misma
   const AIRE = J.tren ? J.tren.v : 0; if (J.tren) { U.uTren.value = 1; U.uLargo.value = J.vuelta; U.uFarol.value.set(J.tren.vias[0] - 5.7, J.tren.vias.at(-1) + 5.7, 6.5, 0); }
   const LL = (() => { const p = new Float32Array(MAXLL * 6), s = new Float32Array(MAXLL * 2); for (let i = 0; i < MAXLL; i++) { const x = al() * 26, y = al() * 13, z = al() * 26; p.set([x, y, z, x, y, z], i * 6); s[i * 2 + 1] = 1; } const h = new THREE.BufferGeometry(); h.setAttribute('position', new THREE.BufferAttribute(p, 3)); h.setAttribute('q', new THREE.BufferAttribute(s, 1));
@@ -127,15 +129,15 @@ async function arma(ctx, J, yo, suelta) {
   // ventilador que lanza: aspas y chorro de aire visible
   const FAN = J.fans.map(f => { const g = new THREE.BufferGeometry(), p = []; for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283, b = a + .62; p.push(0, .02, 0, Math.sin(a) * f[3], .10, Math.cos(a) * f[3], Math.sin(b) * f[3], -.05, Math.cos(b) * f[3]); } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.computeVertexNormals(); const mm = new THREE.MeshStandardMaterial({ color: 0x3a4048, metalness: .8, roughness: .35, side: THREE.DoubleSide, emissive: 0x0a4a60, emissiveIntensity: 1.2 }), q = new THREE.Mesh(g, mm); q.position.set(f[0], f[1], f[2]); escena.add(q); suelta.push(g, mm); return q; });
   if (J.fans.length) { const n = 90 * J.fans.length, p = [], q = []; for (let i = 0; i < n; i++) { const f = J.fans[i / 90 | 0], a = al() * 6.283, r = Math.sqrt(al()) * f[3] * 1.1, y = al(); for (const e of [0, 1]) { p.push(f[0] + Math.sin(a) * r, f[1], f[2] + Math.cos(a) * r); q.push(y, e); } }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('q', new THREE.Float32BufferAttribute(q, 2)); const mm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uT: U.uT }, vertexShader: 'attribute vec2 q;uniform float uT;varying float a;void main(){float t=fract(uT*1.3+q.x);vec3 p=position;p.y+=t*9.+q.y*.7*(1.-t);a=(1.-t)*smoothstep(0.,.1,t);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}', fragmentShader: 'varying float a;void main(){gl_FragColor=vec4(vec3(.25,.75,1.)*a*.55,1.);}' }), l = new THREE.LineSegments(g, mm); l.renderOrder = 4; escena.add(l); suelta.push(g, mm); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('q', new THREE.Float32BufferAttribute(q, 2)); const mm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uT: U.uT }, vertexShader: 'attribute vec2 q;uniform float uT;varying float a;void main(){float t=fract(uT*1.3+q.x);vec3 p=position;p.y+=t*9.+q.y*.7*(1.-t);a=(1.-t)*smoothstep(0.,.1,t);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}', fragmentShader: 'varying float a;void main(){gl_FragColor=vec4(vec3(.25,.75,1.)*a*.55,1.);}' }), l = new THREE.LineSegments(g, mm); l.renderOrder = 4; escena.add(l); suelta.push(g, mm); if (MUDA) { l.frustumCulled = false; MUDA.puntos(g.attributes.position); } }
 
   // ---------- ropa, chorros y palomas ----------
   /* cuánta luz de letreros llega a un punto, para lo que se mueve y no está en la luz calculada */
   const luzEn = (x, y, z) => { const o = [.045, .035, .06]; for (const l of J.luces) { const a = l.p[0] - x, b = l.p[1] - y, c = l.p[2] - z, d = a * a + b * b + c * c; if (d > 260) continue; const k = l.pot * .16 / (1 + d); for (let i = 0; i < 3; i++) o[i] += l.c[i] * k; } return o; };
-  const copias = (geo, n, at, material) => { const g = new THREE.InstancedBufferGeometry().copy(geo); for (const k in at) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(at[k][0]), at[k][1])); g.instanceCount = n; const q = new THREE.Mesh(g, material); q.frustumCulled = false; escena.add(q); suelta.push(g, material); return q; };
+  const copias = (geo, n, at, material) => { const g = new THREE.InstancedBufferGeometry().copy(geo); for (const k in at) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(at[k][0]), at[k][1])); g.instanceCount = n; const q = new THREE.Mesh(g, material); q.frustumCulled = false; escena.add(q); suelta.push(g, material); MUDA?.puntos(g.attributes.a); return q; };
   const { ropa = [], chorros = [], palomas = [] } = J;
   if (ropa.length) copias(new THREE.PlaneGeometry(1, 1, 5, 7).translate(0, -.5, 0), ropa.length, { a: [ropa.flatMap(r => [r[0], r[1], r[2], r[10]]), 4], b: [ropa.flatMap(r => r.slice(3, 7)), 4], c: [ropa.flatMap(r => { const l = luzEn(r[0], r[1] - .3, r[2]); return [0, 1, 2].map(i => r[7 + i] * r[7 + i] * l[i] * 1.5 + l[i] * .012); }), 3] },
-    new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uT: U.uT, r: U.tRuido }, vertexShader: `attribute vec4 a,b;attribute vec3 c;uniform float uT;varying vec3 vC,vW,vN;varying vec2 vU;varying float vF;
+    new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uT: U.uT, uApaga: U.uApaga, r: U.tRuido }, vertexShader: `attribute vec4 a,b;attribute vec3 c;uniform float uT;varying vec3 vC,vW,vN;varying vec2 vU;varying float vF;
       void main(){vec3 u=vec3(b.x,0.,b.y),n=vec3(-b.y,0.,b.x);float h=-position.y,t=uT*(2.6+a.w)+a.w*40.,ra=.55+.45*sin(uT*.7+a.x*.3+a.z*.2);float o=sin(t+h*3.4+position.x*2.)*.10+sin(t*1.7+position.x*5.-h*2.)*.035;o=(o+.16*ra)*h*(.5+h*.7)*ra*1.7;
        float man=(a.w>.55&&h<.45)?1.45:1.;vec3 p=a.xyz+u*position.x*b.z*man+vec3(0.,-h*b.w*(1.-.10*ra*h),0.)+n*o;vW=p;vN=normalize(n+vec3(0.,o*1.4,0.)+u*cos(t*1.7+position.x*5.-h*2.)*.35*h);vC=c;vU=uv;vF=a.w;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
       fragmentShader: `varying vec3 vC,vW,vN;varying vec2 vU;varying float vF;uniform sampler2D r;${MAT.NIEBLA}void main(){
@@ -167,8 +169,12 @@ async function arma(ctx, J, yo, suelta) {
   for (const s of SEC) if (s.G.luz) { const P = s.G.luz.geometry.attributes.position.array, UV = s.G.luz.geometry.attributes.uv.array; for (let q = 0; q < P.length / 12; q++) { const w = q * 12, d = q * 8, x = (P[w] + P[w + 6]) / 2, y = (P[w + 1] + P[w + 7]) / 2, z = (P[w + 2] + P[w + 8]) / 2, a = Math.abs((P[w + 1] - P[w + 7])) * Math.hypot(P[w] - P[w + 6], P[w + 2] - P[w + 8]); if (a < .5) continue;
     for (const l of J.luces) { const e = Math.hypot(l.p[0] - x, l.p[1] - y, l.p[2] - z); if (e < 1.1 && e < (l.e ?? 9)) { l.e = e; l.k = [UV[d] / 16384, UV[d + 1] / 16384, UV[d + 4] / 16384, UV[d + 5] / 16384]; } } } }
   const LET = J.luces.filter(l => l.k && Math.abs(l.n[1]) < .5);
-  const pisos = caj.filter(b => b[3] - b[0] > 3 && b[5] - b[2] > 3); let D = 0, planoV = J.ruta[0][1], fuerza = 1, relT = 9, relN = 0, tranquilo = !!ctx.ajustes?.tranquilo, turno = 0; U.uPlano.value = planoV;
+  let pisos = caj.filter(b => b[3] - b[0] > 3 && b[5] - b[2] > 3), D = 0, planoV = J.ruta[0][1], fuerza = 1, relT = 9, relN = 0, tranquilo = !!ctx.ajustes?.tranquilo, turno = 0; U.uPlano.value = planoV;
   const bajoPie = (x, y, z) => { let m = -1e9; for (const b of caj) if (x > b[0] && x < b[3] && z > b[2] && z < b[5] && b[4] < y + .6 && b[4] > m) m = b[4]; return m; };
+  if (MUDA) { MUDA.lista(J.luces, l => l.p); MUDA.lista(palomas, q => q); MUDA.lista(FAN, q => q.position); for (const s of SEC) MUDA.sector(s); }
+  const acomoda = e => { MUDA.acomoda(e.inf.puestos); pisos = caj.filter(b => b[3] - b[0] > 3 && b[5] - b[2] > 3); };
+  /* La Corona no se alcanza nunca: siempre a la misma distancia, al fondo. */
+  const horizonte = c => { const x = c.x * .9, z = c.z - 640, a = yo.torres.array, n = J.torres.length; CORONA.position.set(x, 270, z); for (let i = n; i < n + 3; i++) { a[i * 4] = x; a[i * 4 + 2] = z; } yo.torres.needsUpdate = true; };
   Object.assign(yo, {
     destello(x, y, z, c, f) { const i = U.uDesC.value[0].lengthSq() > U.uDesC.value[1].lengthSq() ? 1 : 0; U.uDesP.value[i].set(x, y, z, 7 + f * .4); U.uDesC.value[i].set(c[0] * f, c[1] * f, c[2] * f); },
     piso: () => U.uPlano.value, fuerza: () => fuerza,
@@ -181,8 +187,9 @@ async function arma(ctx, J, yo, suelta) {
       if (AIRE) { // el paisaje pasa: reloj propio, no salta al revivir. Los postes de la vía están a 10 m del comienzo de cada tramo
         D = (D + dt * lento * AIRE) % (U.uLargo.value * 80); U.uPaso.value = D; U.uFarol.value.w = D % 20 - 10; for (const s of SEC) if (s.via) { const m = Math.floor((c.z + 100 - D % s.via) / s.via); s.uS.uPaso.value = D % s.via + s.via * m; s.uS.uCual.value = Math.floor(D / s.via) - m; }
       }
+      if (MUDA) { horizonte(c); U.uApaga.value = e.inf && e.inf.n > 0 ? Math.min(-.001, e.inf.sombra) : 0; }
       const L = LEJOS[cal], LF = { baja: 6, media: 60, alta: 999 }[cal];
-      for (const s of SEC) { const d = s.via ? 0 : s.c.distanceToPoint(c); s.ver = d < L; for (const g in s.G) s.G[g].visible = s.ver; s.fino = s.ver && d < LF; if (s.G.fino) s.G.fino.visible = s.fino; }
+      for (const s of SEC) { const d = s.via ? 0 : s.c.distanceToPoint(c); s.ver = d < L && s.puesto !== false; for (const g in s.G) s.G[g].visible = s.ver; s.fino = s.ver && d < LF; if (s.G.fino) s.G.fino.visible = s.fino; }
       // el plano del espejo sigue a la azotea en que se está; en el aire, la que viene
       let mejor = null, md = 1e9; const px = e.x + e.vx * .45, pz = e.z + e.vz * .45; for (const b of pisos) if (b[4] < e.y + 1.2) { const d = Math.hypot(Math.max(b[0] - px, 0, px - b[3]), Math.max(b[2] - pz, 0, pz - b[5])) + Math.max(0, e.y - b[4]) * .3; if (d < md) { md = d; mejor = b; } }
       const meta = mejor ? mejor[4] : planoV; if (Math.abs(meta - planoV) > .02) { fuerza -= dt * 9; if (fuerza <= 0) { planoV = meta; fuerza = 0; } } else fuerza = Math.min(1, fuerza + dt * 7); U.uPlano.value = planoV;
@@ -197,8 +204,8 @@ async function arma(ctx, J, yo, suelta) {
       relT -= dt; if (relT < 0) { relT = 12 + Math.random() * 9; relN = tranquilo ? 0 : 1; } relN = Math.max(0, relN - dt * 1.9); CIELO.material.uniforms.uR.value = relN > 0 ? Math.pow(relN, 2) * (relN > .72 && relN < .82 ? .25 : 1) * .55 : 0;
       const n = cal === 'baja' ? 1 : 3; for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, r = 1.4 + Math.random() * 9, x = c.x + Math.sin(a) * r, z = c.z + Math.cos(a) * r, y = bajoPie(x, c.y + 1, z); if (y > c.y - 6) { SA.set([x, y + .055, z, U.uT.value], sig * 4); sig = (sig + 1) % NS; } } SAL.geometry.getAttribute('s').array.set(SA); SAL.geometry.getAttribute('s').needsUpdate = true;
     },
-    evento(ev) { if (ev[0] === 'devuelve' || ev[0] === 'chispa') yo.destello(ev[1], ev[2], ev[3], [1, .55, .2], 5); },
-    reinicia() { if (PAL) { const B = PAL.geometry.attributes.b; for (let i = 3; i < B.array.length; i += 4) B.array[i] = -99; B.needsUpdate = true; } },
+    evento(ev, e) { if (ev[0] === 'tramo' && MUDA) acomoda(e); if (ev[0] === 'devuelve' || ev[0] === 'chispa') yo.destello(ev[1], ev[2], ev[3], [1, .55, .2], 5); },
+    reinicia(e) { if (MUDA && e?.inf) acomoda(e); if (PAL) { const B = PAL.geometry.attributes.b; for (let i = 3; i < B.array.length; i += 4) B.array[i] = -99; B.needsUpdate = true; } },
     ajusta(a) { tranquilo = !!a.tranquilo; },
     calidad(c) { cal = c; U.uCal.value = { baja: 0, media: 1, alta: 2 }[c]; LL.geometry.setDrawRange(0, LLUEVE[c] * 2); },
     suelta() { escena.environment = null; },

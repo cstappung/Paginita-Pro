@@ -41,8 +41,9 @@
       en.tajo = false; if (m.espera > 0) m.espera--;
       /* Pelea como se espera de una persona: vuela a quien quedó abierto, se
          desliza contra una guardia de frente y espera el dorado del Ronin. */
-      let duelo = false, barre = false; const pistola = trazado.arma === 'pistola';
-      if (!pistola) for (const q of est.malos || []) {
+      let duelo = false, barre = false; const pistola = est.arma === 'pistola', maza = est.arma === 'martillo';
+      if (maza) m.maza(est);
+      if (!pistola && !maza) for (const q of est.malos || []) {
         if (!q.vivo) continue;
         const X = q.x - est.x, Z = q.z - est.z, D = Math.hypot(X, Z), Y = Math.abs(q.y - est.y);
         const mira = (-X * Math.sin(m.giro / RAD) - Z * Math.cos(m.giro / RAD)) / (D || 1);
@@ -57,7 +58,7 @@
         }
         if (D < 3.1 && Y < 2.4 && !m.espera) { en.tajo = true; m.espera = 34; tx = q.x; tz = q.z; }
       }
-      if (!pistola) for (const b of est.balas || []) if (!duelo && !b.mia && Math.hypot(b.x - est.x, b.z - est.z) < 3 && !m.espera) { en.tajo = true; m.espera = 34; }
+      if (!pistola && !maza) for (const b of est.balas || []) if (!duelo && !b.mia && Math.hypot(b.x - est.x, b.z - est.z) < 3 && !m.espera) { en.tajo = true; m.espera = 34; }
       // Pórticos del tren: bajo una viga se desliza, un cable se salta y un
       // brazo se esquiva por el otro lado.
       let agacha = false; const mv = est.trazado && est.trazado.moviles;
@@ -87,6 +88,17 @@
         if (m.tapado(est) || a && a.espera) en.ax = en.az = 0;
       }
       return en;
+    };
+    /* Con la maza el golpe sale tarde: se lanza cuando el rival va a estar a mano. */
+    m.maza = est => {
+      if (m.espera || est.tajo > 0) return;
+      for (const b of est.balas) if (!b.mia) { const d = Math.hypot(b.x - est.x, b.z - est.z); if (d < 7 && d > 2) { en.tajo = true; m.espera = 30; return; } }
+      for (const q of est.malos) {
+        if (!q.vivo || Math.abs(q.y - est.y) > 2.2) continue;
+        const X = q.x - est.x, Z = q.z - est.z, D = Math.hypot(X, Z) || 1, mira = (-X * Math.sin(m.giro / RAD) - Z * Math.cos(m.giro / RAD)) / D;
+        const cierra = ((est.vx - (q.vx || 0)) * X + (est.vz - (q.vz || 0)) * Z) / D;
+        if (D - Math.max(0, cierra) * 0.2 < 3.4 && mira > -0.05) { en.tajo = true; m.espera = 30; return; }
+      }
     };
     // ---- con pistola: a qué le apunta
     const libre = (est, x, y, z, X, Y, Z) => {

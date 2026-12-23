@@ -24,9 +24,9 @@
    Machacar el clic no puede ganar: el filo corta 0,10 s, devuelve la bala solo
    si el clic fue justo antes, y un tajo al aire cierra la devolución un rato. */
 (function (raiz, f) {
-  if (typeof module === 'object' && module.exports) module.exports = f(require('./motor-movimiento.js'), require('./motor-disparo.js'));
-  else raiz.FiloCombate = f(raiz.FiloMovimiento, raiz.FiloDisparo);
-})(typeof self !== 'undefined' ? self : this, function (mov, disparo) {
+  if (typeof module === 'object' && module.exports) module.exports = f(require('./motor-movimiento.js'), require('./motor-disparo.js'), require('./motor-martillo.js'));
+  else raiz.FiloCombate = f(raiz.FiloMovimiento, raiz.FiloDisparo, raiz.FiloMartillo);
+})(typeof self !== 'undefined' ? self : this, function (mov, disparo, martillo) {
   'use strict';
   const { seno, coseno, recarga } = mov;
   const C = {
@@ -63,7 +63,7 @@
   // ---------- partida ----------
   function inicia(e, T) {
     e.malos = T.malos.map(m => ({ tipo: m.tipo, x0: m.x, y0: m.y, z0: m.z, g0: m.giro || 0, alcance: m.alcance || C.lejos, duelo: m.duelo || 1, novato: !!m.novato, vivo: true, sellado: false }));
-    e.arma = T.arma || 'katana'; e.tajoN = 0; e.poder = 0; e.poderG = 0; if (e.arma === 'pistola') disparo.inicia(e);
+    e.arma = T.arma || 'katana'; e.tajoN = 0; e.poder = 0; e.poderG = 0; if (e.arma === 'pistola' || T.tramos) disparo.inicia(e);
     e.malos.forEach((m, i) => nace(m, i)); limpio(e);
   }
   function nace(m, i) {
@@ -72,7 +72,7 @@
     m.ve = false; m.mira = false; m.ap = 0; m.estado = 'quieto'; m.golpe = -1;
     m.t = 0; m.abierto = 0; m.lado = i % 2 ? 1 : -1; m.quedan = m.duelo; m.guarda = false; m.lanzado = false; m.roce = 0;
   }
-  function limpio(e) { e.balas = []; e.tajo = 0; e.tajoV = 0; e.tajoB = 0; e.antTajo = e.antPoder = e.reloj > 0; e.estoca = 0; e.vuelo = -1; e.choqueC = e.choqueT = 0; e.tajoP = 9; e.cierra = 0; e.limpio = true; e.turno = C.gracia; e.culpable = -1; if (e.arma === 'pistola') disparo.limpio(e); }
+  function limpio(e) { e.balas = []; e.tajo = 0; e.tajoV = 0; e.tajoB = 0; e.antTajo = e.antPoder = e.reloj > 0; e.estoca = 0; e.vuelo = -1; e.choqueC = e.choqueT = 0; e.tajoP = 9; e.cierra = 0; e.limpio = true; e.turno = C.gracia; e.culpable = -1; martillo.limpio(e); if (e.arma === 'pistola') disparo.limpio(e); }
   function guarda(e) { for (const m of e.malos) if (!m.vivo) m.sellado = true; e.poderG = e.poder; if (e.arma === 'pistola') disparo.guarda(e); }
   function revive(e) { limpio(e); e.poder = e.poderG; e.malos.forEach((m, i) => { if (!m.sellado) nace(m, i); }); }
 
@@ -114,7 +114,8 @@
   const choca = (e, x, y, z, r) => e.cajas.some(q => x + r > q[0] && x - r < q[3] && y + 0.8 > q[1] && y + 0.2 < q[4] && z + r > q[2] && z - r < q[5]);
 
   // ---------- caídas de los rivales ----------
-  /* n: 1, 2, 3… el tajo que lo cortó; −1 una bala devuelta; −2 la Estocada. */
+  /* n: 1, 2, 3… el tajo que lo cortó; −1 una bala devuelta; −2 la Estocada; −3 y
+     −4 la pistola; −5 la maza (`e.impacto` dice hacia dónde sale volando). */
   const BALA = -1, ESTOCADA = -2;
   function corta(e, i, n) {
     const m = e.malos[i]; m.vivo = false; m.ve = false; m.ap = 0; e.congela = n === BALA ? C.congelaBala : C.congela;
@@ -555,6 +556,15 @@
   /* El arma la dice el trazado (`arma`): la pistola vive en motor-disparo.js y
      usa estas piezas comunes. */
   const COMUN = { C, corta, tapado, cuerpo, deFrente, enGuardia, suave, rompe, vuela, busca, tapaFrente, dorado };
-  function combate(e, en, dt) { if (e.arma !== 'pistola') poder(e, en, dt); vuelo(e, dt); contacto(e, dt); if (e.arma === 'pistola') disparo.arma(e, en, dt, COMUN); else espada(e, en, dt); rivales(e, dt); balas(e, dt); }
-  return { C, inicia, combate, guarda, revive };
+  function combate(e, en, dt) {
+    if (e.arma === 'katana') poder(e, en, dt); vuelo(e, dt); contacto(e, dt);
+    if (e.arma === 'pistola') disparo.arma(e, en, dt, COMUN); else if (e.arma === 'martillo') martillo.arma(e, en, dt, COMUN); else espada(e, en, dt);
+    rivales(e, dt); balas(e, dt);
+  }
+  /* Cambió el arma en plena carrera («Sin fin»): la nueva parte de cero. */
+  function toma(e) {
+    e.tajo = e.tajoV = e.tajoB = e.estoca = e.cierra = 0; e.vuelo = -1; e.tajoP = 9; e.limpio = true; e.antTajo = e.antPoder = true;
+    martillo.limpio(e); if (e.arma === 'pistola') { disparo.limpio(e); e.antTiro = e.antRafaga = true; }
+  }
+  return { C, inicia, combate, guarda, revive, toma, nace };
 });

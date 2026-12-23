@@ -8,12 +8,12 @@ escribe <id>.bin (la malla en columnas, comprimida) y <id>.json. Con muestras=0
 no calcula nada: solo vuelve a empaquetar la malla (sirve si no cambió la forma)."""
 import sys, json, math, os, time, zlib, warnings, numpy as np, cv2
 from malla import GRUPOS, empaca
-from viste import viste, COL
+from viste import viste, viste_tramos, COL
 from texturas import CAPAS
 warnings.filterwarnings('ignore')
 T0 = json.load(open(sys.argv[1])); SAL = sys.argv[2]; LADO = int(sys.argv[3]) if len(sys.argv) > 3 else 2048; SPP = int(sys.argv[4]) if len(sys.argv) > 4 else 48
 os.makedirs(SAL, exist_ok=True)
-V = viste(T0); MS = V['mallas']; ID = T0['id']; CUALES = [int(q) for q in sys.argv[5].split(',')] if len(sys.argv) > 5 else range(len(MS))
+V = (viste_tramos if 'tramos' in T0 else viste)(T0); MS = V['mallas']; ID = T0['id']; CUALES = [int(q) for q in sys.argv[5].split(',')] if len(sys.argv) > 5 else range(len(MS))
 B = lambda p: (p[0], -p[2], p[1])
 ALB = dict(techo=.10, loseta=.15, hormigon=.13, tabla=.12, revoque=.36, ladrillo=(.13, .04, .03), pintado=.38, mosaico=.2, chapa=.25, plancha=.2, acero=.06, rombo=.12, madera=(.15, .12, .09), lona=.35)
 print('empaque'); EMP = [empaca(M, LADO) for M in MS]; print('texel', [round(e[1], 3) for e in EMP])
@@ -52,7 +52,7 @@ def hornea(k):
     J = dict(p=M.g['pbr']['p']+M.g['fino']['p'], c=M.g['pbr']['c']+M.g['fino']['c'], k=M.g['pbr']['k']+M.g['fino']['k'])
     ob = objeto('este', J, dest, lu['pbr']+lu['fino']); objeto('cuartos', M.g['cuarto'], cuarto)
     # la vía del tren pasa de largo: no se alumbran ella y los vagones; ella sí con sus propias repeticiones
-    cerca = [] if M.via else [j for j in (k-1, k+1) if 0 <= j < len(MS) and not MS[j].via]
+    cerca = [] if M.via or 'tramos' in T0 else [j for j in (k-1, k+1) if 0 <= j < len(MS) and not MS[j].via]
     for j in cerca:
         objeto('vecino', MS[j].g['pbr'], pared)
         objeto('cvecino', MS[j].g['cuarto'], cuarto)
@@ -120,5 +120,5 @@ S, D = [], b''
 for k in range(len(MS)): i, b = columnas(k); i['b'] = [len(D), len(b)]; i['via'] = MS[k].via; D += b; S.append(i)
 z = zlib.compress(D, 9); open(f'{SAL}/{ID}.bin', 'wb').write(z)
 r3 = lambda q: [round(float(v), 3) for v in q]
-json.dump(dict(id=ID, sectores=S, torres=[[round(float(v), 2) for v in t] for t in V['torres']], halos=[r3(h) for h in V['halos']], vapor=[r3(h) for h in V['vapor']], **{k: [r3(h) for h in V[k]] for k in ('fans', 'ropa', 'chorros', 'palomas')}, corona=V['corona'], vuelta=V['vuelta'], tren=T0.get('tren'), ruta=[r3(q) for q in V['ruta']], luces=[q for M in MS for q in M.luces]), open(f'{SAL}/{ID}.json', 'w'), separators=(',', ':'))
+json.dump(dict(id=ID, sectores=S, torres=[[round(float(v), 2) for v in t] for t in V['torres']], halos=[r3(h) for h in V['halos']], vapor=[r3(h) for h in V['vapor']], **{k: [r3(h) for h in V[k]] for k in ('fans', 'ropa', 'chorros', 'palomas')}, corona=V['corona'], vuelta=V['vuelta'], tren=T0.get('tren'), **({'rangos': V['rangos'], 'aparte': T0['aparte']} if 'tramos' in T0 else {}), ruta=[r3(q) for q in V['ruta']], luces=[q for M in MS for q in M.luces]), open(f'{SAL}/{ID}.json', 'w'), separators=(',', ':'))
 print('cuadros', [sum(i['n'].values()) for i in S], 'malla', round(len(D)/1e6, 2), '→', round(len(z)/1e6, 2), 'MB;  json', round(os.path.getsize(f'{SAL}/{ID}.json')/1e3), 'KB')

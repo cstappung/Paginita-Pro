@@ -19,7 +19,8 @@ PASILLO = 43                           # sobre el tren: metros libres de torres 
 # letreros de giro: (caja que lo lleva: un punto de su cara, cara, sentido)
 FLECHAS = {"techos1": [((4.2, 1.6, -154.1), "Z", 1), ((56.5, 5.4, -296.1), "Z", -1)],
            "techos2": [((5.5, 14.4, -228.1), "Z", -1), ((-60.1, 12.6, -220), "X", 1)],
-           "techos4": [((3.4, 9., -280.1), "Z", 1)]}
+           "techos4": [((3.4, 9., -280.1), "Z", 1)],
+           "sinfin-fachada": [((.2, 1.7, -31.1), "Z", 1)]}
 CARAS = {'x': (-1, 0, 0), 'X': (1, 0, 0), 'z': (0, 0, -1), 'Z': (0, 0, 1)}
 
 def viste(T):
@@ -39,7 +40,7 @@ def viste(T):
             if y is not None: d += .25*abs(y-a[1]-(b[1]-a[1])*t)
             if d < o[0]: o = (d, s0+l*t, a[1]+(b[1]-a[1])*t)
         return o
-    TREN = T.get('tren'); PUERTO = TEMA.get(T['id']) == 'puerto'; NS = max(1, round(L/(54 if PUERTO else LARGO))); sector = lambda x, z: min(NS-1, int(cerca(x, z)[1]/L*NS)); MS = [Malla(random.Random(f"{T['id']}{k}")) for k in range(NS)]
+    TREN = T.get('tren'); PUERTO = TEMA.get(T['id']) == 'puerto'; NS = T.get('sectores') or max(1, round(L/(54 if PUERTO else LARGO))); TONO = T.get('tono', 0); sector = lambda x, z: min(NS-1, int(cerca(x, z)[1]/L*NS)); MS = [Malla(random.Random(f"{T['id']}{k}")) for k in range(NS)]
     torres, halos, vapor, fans, climas, ropa = [], [], [], [], [], []; veda = None
     if T.get('partes') or T.get('blancos'):   # a tiros se mueven cosas: su recorrido y la línea de tiro quedan libres
         veda = puerto.Veda(T, C, ruta)
@@ -75,7 +76,7 @@ def viste(T):
         h = w*200/850; c = P.p(a, b, sale/2); ej = abs(P.n[0]) > .5; M.caja(c[0], c[1]-.03, c[2], sale if ej else w+.07, h+.06, w+.07 if ej else sale, 'acero', dens=.5); M.letra(P, a-w/2, b, w, h, LET[k], sale+.012); g = P.p(a, b+h/2, sale+.08); M.luz(g, w, h, P.n, 11*pot*w/4.2, COL[k[-1]]); halos.append([*g, *COL[k[-1]], .42])
     def eligeletra(t, s):
         # en el puerto no hay letras verdes: ese color es de los blancos
-        d = 'ARAC'[s % 4] if PUERTO else DOMINA[s % len(DOMINA)]; K = [k for k in LET if k[0] == t and k[1:-1].isdigit() and not (PUERTO and k[-1] == 'V')]; F = [k for k in K if k[-1] == d or (d == 'L' and k[-1] == 'M')]; return R.choice(F if F and R.random() < .6 else K)
+        d = 'ARAC'[s % 4] if PUERTO else DOMINA[(s+TONO) % len(DOMINA)]; K = [k for k in LET if k[0] == t and k[1:-1].isdigit() and not (PUERTO and k[-1] == 'V')]; F = [k for k in K if k[-1] == d or (d == 'L' and k[-1] == 'M')]; return R.choice(F if F and R.random() < .6 else K)
     # ---- fachada con vida: vanos hundidos, marcos, cornisas, climas, cañerías
     ESTILOS = [('revoque', (.52, .66, .66)), ('revoque', (.86, .62, .40)), ('revoque', (.70, .44, .42)), ('ladrillo', (1, 1, 1)), ('pintado', (.55, .62, .74)), ('pintado', (.80, .74, .60)), ('mosaico', (.30, .52, .56)), ('mosaico', (.62, .36, .32)), ('hormigon', (1, 1, 1)), ('hormigon', (.86, .92, 1)), ('tabla', (1, 1, 1))]
     def cubre(c, cara, sal=.9):
@@ -402,6 +403,7 @@ def viste(T):
         # farol de respaldo si el tramo quedó oscuro
         m += R.uniform(15, 22) if PUERTO else R.uniform(6.5, 9)
     for (x, y, z), k, sg in FLECHAS.get(T['id'], []):
+        x += T.get('dx', 0)
         from malla import Panel; M = MS[sector(x, z)]; w = 7.; U = {'Z': (1, 0, 0), 'z': (-1, 0, 0), 'X': (0, 0, -1), 'x': (0, 0, 1)}[k]; P = Panel((x-U[0]*w/2, y, z-U[2]*w/2), U, (0, 1, 0), w, 3.2, 0); f = LET['flecha']; e = P.p(w/2, 0, .12); M.caja(e[0], e[1]-.05, e[2], w+.1, 3.28, .2, 'acero'); M.letra(P, 0, 0, w, 3.18, f if sg > 0 else [f[2], f[1], f[0], f[3]], .235); M.luz(P.p(w/2, 1.6, .32), w*.8, 2., P.n, 60, COL['A']); halos.append([*P.p(w/2, 1.6, .4), *COL['A'], .7])
     # cables que cruzan de lado a lado (sobre el tren no: ahí pasan los pórticos)
     m = 3.
@@ -494,19 +496,21 @@ def viste(T):
             g = Z_.choice((0, 1)); x, z = (b[0]+.25 if g else b[3]-.25), Z_.uniform(b[2]+2, b[5]-2)
             if 2.2 < cerca(x, z)[0] < 6 and not dentro(x, b[4]+.3, z, .3): palomas.append([x, b[4], z]); break
     # ---- 4. meta y puntos
-    me = T['meta']; cx, cz, y = (me['x0']+me['x1'])/2, (me['z0']+me['z1'])/2, me['y0']; M = MS[sector(cx, cz)]
-    from malla import Panel
-    aa = next((c for c in C if c['p'] == 'portico'), None); zz = aa['b'][5]+.05 if aa else cz; ty = min((c['b'][4] for c in C if c['p'] == 'portico'), default=y+9.6)
-    e = ruta[-1][0]-ruta[-2][0]; f = ruta[-1][2]-ruta[-2][2]; r = 2.1
-    if abs(e) > abs(f):   # se llega de costado: el aro mira hacia quien viene
-        g = 1 if e > 0 else -1; ty = y+6.6
-        for yy in (ty-1.1, ty-.2): M.caja(cx+g*.3, yy, cz, .16, .16, me['z1']-me['z0']+.6, 'acero')
-        ca = max(ty-1.2-r, y+2.7+r); P = Panel((cx, ca-r, cz-g*r), (0, 0, g), (0, 1, 0), 2*r, 2*r, 0); n = (-g, 0, 0)
-    else:
-        for yy in (ty-1.3, ty-.2): M.caja(cx, yy, zz-.3, me['x1']-me['x0']+.6, .16, .16, 'acero')
-        ca = max(ty-1.6-r, y+2.7+r)   # la flecha pasa por sobre la cabeza: atravesarla deja la pantalla en blanco
-        P = Panel((cx-r, ca-r, zz), (1, 0, 0), (0, 1, 0), 2*r, 2*r, 0); n = (0, 0, 1); M.caja(cx, ty-1.65, zz-.1, .1, .5, .1, 'acero')
-    c = P.p(r, r, .2); M.letra(P, 0, 0, 2*r, 2*r, LET['aro'], 0, (1.5, 1.5, 1.5), 3); M.luz(c, 2*r, 2*r, n, 60, COL['B']); halos.append([*c, *COL['B'], 1.6])
+    me = T.get('meta') or dict(zip(('x0', 'y0', 'z0', 'x1', 'y1', 'z1'), ruta[-1]*2)); cx, cz, y = (me['x0']+me['x1'])/2, (me['z0']+me['z1'])/2, me['y0']
+    if T.get('meta'):   # un tramo de «Sin fin» no termina: no lleva aro
+        M = MS[sector(cx, cz)]
+        from malla import Panel
+        aa = next((c for c in C if c['p'] == 'portico'), None); zz = aa['b'][5]+.05 if aa else cz; ty = min((c['b'][4] for c in C if c['p'] == 'portico'), default=y+9.6)
+        e = ruta[-1][0]-ruta[-2][0]; f = ruta[-1][2]-ruta[-2][2]; r = 2.1
+        if abs(e) > abs(f):   # se llega de costado: el aro mira hacia quien viene
+            g = 1 if e > 0 else -1; ty = y+6.6
+            for yy in (ty-1.1, ty-.2): M.caja(cx+g*.3, yy, cz, .16, .16, me['z1']-me['z0']+.6, 'acero')
+            ca = max(ty-1.2-r, y+2.7+r); P = Panel((cx, ca-r, cz-g*r), (0, 0, g), (0, 1, 0), 2*r, 2*r, 0); n = (-g, 0, 0)
+        else:
+            for yy in (ty-1.3, ty-.2): M.caja(cx, yy, zz-.3, me['x1']-me['x0']+.6, .16, .16, 'acero')
+            ca = max(ty-1.6-r, y+2.7+r)   # la flecha pasa por sobre la cabeza: atravesarla deja la pantalla en blanco
+            P = Panel((cx-r, ca-r, zz), (1, 0, 0), (0, 1, 0), 2*r, 2*r, 0); n = (0, 0, 1); M.caja(cx, ty-1.65, zz-.1, .1, .5, .1, 'acero')
+        c = P.p(r, r, .2); M.letra(P, 0, 0, 2*r, 2*r, LET['aro'], 0, (1.5, 1.5, 1.5), 3); M.luz(c, 2*r, 2*r, n, 60, COL['B']); halos.append([*c, *COL['B'], 1.6])
     # ---- 5. la ciudad alrededor: volúmenes detrás de los muros y torres
     if PUERTO: puerto.alrededor(MS, UT, T, sector)
     for c in C:
@@ -544,6 +548,7 @@ def viste(T):
     # letreros grandes en las torres cercanas (van con el dibujo del último sector que las ve)
     for t in torres:
         x, up, z, w, h, d = t[:6]; dd, _, yr = cerca(x, z)
+        if 'dx' in T and not en_franja(t, T['L']): continue        # «Sin fin»: esa torre no se dibuja, su letrero tampoco
         if not TREN and 24 < dd < 130 and up > yr+4 and R.random() < .42:
             nx, nz, _ = nearest(seg, x, z); k = ('X' if nx > x else 'x') if abs(nx-x)*d > abs(nz-z)*w else ('Z' if nz > z else 'z'); U = {'Z': (1, 0, 0), 'z': (-1, 0, 0), 'X': (0, 0, -1), 'x': (0, 0, 1)}[k]; n = CARAS[k]; l = d if k in 'xX' else w; M = MS[sector(x, z)]; o = (x+n[0]*(w/2+.35)-U[0]*l/2, 0, z+n[2]*(d/2+.35)-U[2]*l/2); P = Panel(o, U, (0, 1, 0), l, up, 0); q = R.random()
             if q < .5: kk = R.choice([e for e in LET if e[0] == 'v']); hh = min(up-yr+8, R.uniform(8, 15)); ww = hh*.23; M.letra(P, R.choice((.6, l-ww-.6)), up-hh-R.uniform(.5, 3), ww, hh, LET[kk], 0, (1.4, 1.4, 1.4))
@@ -563,3 +568,19 @@ if __name__ == '__main__':
     import sys; V = viste(json.load(open(sys.argv[1])))
     for i, M in enumerate(V['mallas']): print(i, {k: len(G['i'])//3 for k, G in M.g.items()}, 'verts', sum(len(G['p']) for G in M.g.values()), 'rects', len(M.rects), 'area', round(sum(a*b for a, b in M.rects)), 'luces', len(M.luces))
     print('ropa', len(V['ropa']), 'chorros', len(V['chorros']), 'palomas', len(V['palomas']), 'halos', len(V['halos'])); print('torres', len(V['torres']), 'corona', V['corona'], 'largo', V['largo'])
+
+en_franja = lambda o, L: o[2]+o[5]/2 < 0 and o[2]-o[5]/2 > -L-4
+
+def viste_tramos(T):
+    """«Sin fin»: cada tramo es un nivel chico de un solo sector, lejos de los
+    demás (T['aparte'] metros en x), y se junta todo en un archivo. `rangos` dice
+    qué adornos son de cada tramo, para que el juego los corra con él."""
+    V = dict(mallas=[], corona=[0, 0], vuelta=0, ruta=[], largo=0, cajas=[]); LISTAS = ('torres', 'halos', 'vapor', 'fans', 'ropa', 'chorros', 'palomas'); V.update({k: [] for k in LISTAS}); V['rangos'] = []; V['listas'] = []
+    for i, t in enumerate(T['tramos']):
+        dx = i*T['aparte']; q = lambda c: [c[0]+dx, c[1], c[2], c[3]+dx, c[4], c[5], *c[6:]]
+        v = viste(dict(id='sinfin-'+t['id'], sectores=1, tono=i*3, dx=dx, L=t['L'], inicio=dict(x=dx, y=0, z=-.5), malos=[], puntos=[], cajas=[q(c) for c in t['cajas']], ruta=[[p[0]+dx, *p[1:]] for p in t['ruta']]+[[t['sale'][0]+dx, t['sale'][1], -t['L']]]))
+        # las torres se quedan en la franja del tramo: así no topan con el que toque al lado
+        v['torres'] = [o for o in v['torres'] if en_franja(o, t['L'])]
+        V['rangos'].append({k: [len(V[k]), len(V[k])+len(v[k])] for k in LISTAS}); V['mallas'] += v['mallas']; V['ruta'] += v['ruta']
+        for k in LISTAS: V[k] += v[k]
+    return V

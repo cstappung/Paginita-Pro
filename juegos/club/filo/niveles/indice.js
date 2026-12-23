@@ -6,5 +6,6 @@ module.exports = [
   require('./techos2.trazado.js'),
   require('./techos3.trazado.js'),
   require('./techos4.trazado.js'),
+  require('./sinfin.trazado.js'),
   require('./prueba.trazado.js'),
 ];

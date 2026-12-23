@@ -61,6 +61,7 @@
     const signo = v => largo(v < 0 ? -2 * v - 1 : 2 * v);
     return {
       get n() { return n; },
+      get largo() { return l; },
       reinicia() { l = 0; n = 0; ult = -1; Object.assign(par[0], cero); Object.assign(par[1], cero); },
       paso(e) {
         const antes = n ? par[(n + 1) & 1] : cero, r = limpia(e, n, n ? antes : null, par[n & 1]);

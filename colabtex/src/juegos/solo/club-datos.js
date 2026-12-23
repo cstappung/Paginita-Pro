@@ -148,7 +148,7 @@ export function resultadoClub(juego, dato) {
   /* Snake Club 3D: el puntaje, con el tope de su verificador (1 000 000). */
   if (juego === 'snaketd' && dato.puntos > 1000000) return null;
   /* FILO: compite el tiempo; los puntos son siempre 1. */
-  if (juego === 'filo' && dato.puntos !== 1) return null;
+  if (juego === 'filo' && (dato.categoria === 'club-filo-sinfin' ? dato.puntos > 99999 : dato.puntos !== 1)) return null;     // «Sin fin»: metros
   /* Ajedrez Club: contra el bot compite el tiempo (puntos = 1 fijo); los
      puzles son estrellas, tres por puzle (hoy 60 puzles, 180; 600 deja
      sitio para más sin aceptar números absurdos). */

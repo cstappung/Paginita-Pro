@@ -12,7 +12,12 @@
    - la grabación termina ahí: una tecla de más o de menos no pasa;
    - el sello es de esta cuenta;
    - el reloj real no va más rápido que el juego, y los dos relojes coinciden
-     (`dosRelojes`): jugar en cámara lenta con una extensión se nota. */
+     (`dosRelojes`): jugar en cámara lenta con una extensión se nota.
+
+   «Sin fin» (`club-filo-sinfin`) compite por metros: `puntos` = los metros de
+   la carrera rehecha con la misma semilla (`o.semilla`), al paso `n`. No hace
+   falta que termine ahí: los metros solo suben, y una carrera de más de 13
+   minutos manda solo la parte que cabe. */
 import M from '../../../../../juegos/club/filo/motor.js';
 import R from '../../../../../juegos/club/filo/repeticion.js';
 import { TRAZADOS } from './filo-trazados.js';
@@ -28,7 +33,7 @@ export const PODERES = ['', 'estocada'];
 /* Lo menos que puede durar un nivel: la recta de la salida a la meta. */
 export function minimoFilo(id) {
   const t = TRAZADOS[id];
-  if (!t) return 1;
+  if (!t || !t.meta) return 1;
   const cerca = (v, a, b) => Math.max(Math.min(a, b) - v, 0, v - Math.max(a, b));
   const i = t.inicio, m = t.meta, x = cerca(i.x, m.x0, m.x1), y = cerca(i.y, m.y0, m.y1), z = cerca(i.z, m.z0, m.z1);
   return Math.max(1, Math.floor(Math.sqrt(x * x + y * y + z * z) / VEL_MAX * 1000));
@@ -40,9 +45,11 @@ export function verifica(dato, prueba, ctx) {
   if (!prueba || typeof prueba !== 'object' || Array.isArray(prueba)) return 'La prueba de FILO no tiene la forma esperada.';
   if (prueba.v !== M.VERSION) return 'La prueba es de otra versión de FILO (recarga la página).';
   if (prueba.l !== nivel.id) return 'La prueba es de otro nivel.';
-  if (Number(dato.puntos) !== 1) return 'El puntaje de FILO es siempre 1: compite el tiempo.';
+  const sinfin = !!nivel.infinito, metros = Number(dato.puntos);
+  if (sinfin && !(Number.isSafeInteger(metros) && metros > 0)) return 'Los metros no son válidos.';
+  if (!sinfin && metros !== 1) return 'El puntaje de FILO es siempre 1: compite el tiempo.';
   const o = prueba.o;
-  if (!o || typeof o !== 'object' || Object.keys(o).some(k => k !== 'poder') || !PODERES.includes(o.poder || '')) return 'Las opciones de la carrera no son válidas para la tabla.';
+  if (!o || typeof o !== 'object' || (sinfin ? Object.keys(o).join() !== 'semilla' || !Number.isSafeInteger(o.semilla) || o.semilla < 1 || o.semilla >= 0x7fffffff : Object.keys(o).some(k => k !== 'poder') || !PODERES.includes(o.poder || ''))) return 'Las opciones de la carrera no son válidas para la tabla.';
   const uid = (ctx && ctx.uid) || dato.uid;
   if (typeof prueba.u !== 'string') return 'La prueba no dice de qué cuenta es.';
   if (uid && prueba.u !== uid) return 'La prueba es de una carrera de otra cuenta.';
@@ -57,6 +64,13 @@ export function verifica(dato, prueba, ctx) {
   const reloj = dosRelojes(prueba.a, prueba.w);
   if (reloj) return reloj;
   if (Number(prueba.a) < R.msDe(n) * 0.9) return 'El juego corrió más rápido que el reloj.';
+  if (sinfin) {
+    const v = R.rehace(M, M.infinito.trazado(trazado), { semilla: o.semilla }, prueba.j, n);
+    if (v.error) return v.error;
+    if (v.fin && v.fin !== n) return 'La carrera rehecha se queda sin vidas antes.';
+    const real = Math.floor(v.est.inf.metros);
+    return real === metros ? null : `La carrera rehecha llega a ${real} m, no a ${metros}.`;
+  }
   const res = R.rehace(M, trazado, { poder: o.poder || '' }, prueba.j, n);
   if (res.error) return res.error;
   if (!res.fin) return 'La carrera rehecha no llega a la meta.';
@@ -69,6 +83,7 @@ export function sospecha(categoria, fila) {
   if (!nivel || !fila) return null;
   const p = Number(fila.puntos), t = Number(fila.tiempo);
   if (!Number.isFinite(p) || !Number.isFinite(t)) return null;
+  if (nivel.infinito) return Number.isSafeInteger(p) && p > 0 && p <= VEL_MAX * t / 1000 + 5 ? null : 'Más metros de los que alcanza a correr nadie en ese tiempo.';
   if (p !== 1) return 'En FILO los puntos son siempre 1.';
   if (t < minimoFilo(nivel.id)) return `${(t / 1000).toFixed(2)} s: ni en línea recta se llega tan rápido.`;
   if (R.msDe(Math.round(t * R.PASOS_SEG / 1000)) !== t) return 'El tiempo no es un número entero de pasos.';

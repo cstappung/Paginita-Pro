@@ -44,7 +44,9 @@ export const GESTO = { toque: 230, quieto: 20, resbala: 24, golpe: 26, inclina: 
 
 export function crea(ctx) {
   const { lienzo, accion, ajustes, estado } = ctx, ab = new AbortController(), op = { signal: ab.signal };
-  const juega = () => estado() === 'juega', pistola = ctx.trazado?.arma === 'pistola', pun = pistola && ctx.punteria ? ctx.punteria.crea(ctx) : null;
+  const juega = () => estado() === 'juega', T = ctx.trazado || {}, pistola = () => T.arma === 'pistola', apunta = (pistola() || T.tramos) && ctx.punteria ? ctx.punteria.crea(ctx) : null;
+  const con = () => pistola() ? apunta : null;                 // en «Sin fin» el arma cambia: se pregunta cada vez
+  const NOMBRES = { katana: ['Cortar', 'Estocada'], martillo: ['Golpear', 'Terremoto'], pistola: ['Disparar', 'Ráfaga'] }, nombre = i => (NOMBRES[T.arma] || NOMBRES.katana)[i];
   let giro = 0, alza = 0, est = null, bPoder = null, hayPoder = false;
 
   // ---------- botones ----------
@@ -123,7 +125,7 @@ export function crea(ctx) {
   const cfg = {
     botones: { a: bot('salta'), b: bot('desliza'), x: bot('tajo'), y: bot('poder'), rt: bot('tajo'), lt: bot('impulso'), rb: bot('tajo'), lb: bot('impulso'), start: () => accion('pausa') },
     menu: () => !juega(),
-    pistas: [['stickL', 'correr'], ['stickR', 'mirar'], ['a', 'saltar'], ['b', 'deslizarse'], ['rt', pistola ? 'disparar' : 'cortar'], ['lt', 'impulso; en el aire, mantén para frenar el tiempo'], ['y', 'poder'], ['start', 'pausa']],
+    pistas: [['stickL', 'correr'], ['stickR', 'mirar'], ['a', 'saltar'], ['b', 'deslizarse'], ['rt', nombre(0).toLowerCase()], ['lt', 'impulso; en el aire, mantén para frenar el tiempo'], ['y', 'poder'], ['start', 'pausa']],
     zonas: [{ sel: '.menu .teclas' }],
   };
   if (Mando && Mando.configura) Mando.configura(cfg);
@@ -173,7 +175,7 @@ export function crea(ctx) {
     const X = d.x - d.x0, Y = d.y - d.y0, T = t - d.t0, corrido = Math.sqrt(X * X + Y * Y);
     const recto = Math.abs(Y) >= GESTO.golpe && Math.abs(Y) > GESTO.inclina * Math.abs(X);
     if (recto && ((d.que === '' && T < GESTO.golpeT) || (T < 200 && Math.abs(Y) > GESTO.suelta * T))) golpe(d, Y, t);
-    else if (corrido < GESTO.resbala && T < (d.que === '' ? GESTO.toque + 60 : 150)) { if (pun && caja) { const r = caja.getBoundingClientRect(); pun.toca(est, d.x / r.width * 2 - 1, 1 - d.y / r.height * 2); } pulsa('tajo'); }
+    else if (corrido < GESTO.resbala && T < (d.que === '' ? GESTO.toque + 60 : 150)) { const pun = con(); if (pun && caja) { const r = caja.getBoundingClientRect(); pun.toca(est, d.x / r.width * 2 - 1, 1 - d.y / r.height * 2); } pulsa('tajo'); }
   }
   function repasa(t) {
     for (const d of dedos.values()) if (d.que === '' && t - d.t0 > GESTO.toque && Math.abs(d.x - d.x0) + Math.abs(d.y - d.y0) < GESTO.quieto) { d.que = 'impulso'; baja('impulso', 'dedo'); }
@@ -183,8 +185,8 @@ export function crea(ctx) {
 
   if (ctx.tactil) {
     caja = document.createElement('div'); caja.className = 'tactil'; caja.hidden = true;
-    caja.innerHTML = '<button type="button" class="tp" data-b="pausa" aria-label="Pausa">❚❚</button><button type="button" class="poder" data-b="poder" hidden>' + (pistola ? 'Ráfaga' : 'Estocada') + '</button><div class="botones">'
-      + [['tajo', pistola ? 'Disparar' : 'Cortar'], ['salta', 'Saltar'], ['impulso', 'Impulso'], ['desliza', 'Deslizar']].map(([b, t]) => `<button type="button" data-b="${b}">${t}</button>`).join('') + '</div>';
+    caja.innerHTML = '<button type="button" class="tp" data-b="pausa" aria-label="Pausa">❚❚</button><button type="button" class="poder" data-b="poder" hidden>' + nombre(1) + '</button><div class="botones">'
+      + [['tajo', nombre(0)], ['salta', 'Saltar'], ['impulso', 'Impulso'], ['desliza', 'Deslizar']].map(([b, t]) => `<button type="button" data-b="${b}">${t}</button>`).join('') + '</div>';
     const css = document.createElement('style'); css.textContent = CSS; caja.appendChild(css);
     bPoder = caja.querySelector('.poder');
     ctx.caja.appendChild(caja); caja.classList.toggle('con-botones', !!ajustes.botones);
@@ -196,7 +198,7 @@ export function crea(ctx) {
         const b = t.target.closest?.('[data-b]')?.dataset.b, [x, y, w] = lugar(t);
         if (b === 'pausa') { accion('pausa'); return; }
         // Desde un botón también se puede arrastrar para mirar.
-        if (b) { arranco = true; if (b === 'tajo') pun?.centro(est, giro, alza); enBoton.set(t.identifier, b); baja(b, 't' + t.identifier); toca(t.identifier, x, y, ahora(), 0); dedos.get(t.identifier).que = 'mira'; dedos.get(t.identifier).fijo = true; }
+        if (b) { arranco = true; if (b === 'tajo') con()?.centro(est, giro, alza); enBoton.set(t.identifier, b); baja(b, 't' + t.identifier); toca(t.identifier, x, y, ahora(), 0); dedos.get(t.identifier).que = 'mira'; dedos.get(t.identifier).fijo = true; }
         else toca(t.identifier, x, y, ahora(), w);
       }
     }, sinPasivo);
@@ -221,21 +223,21 @@ export function crea(ctx) {
   return {
     lee() {
       const p = palancas(), t = ctx.tactil && caja && !caja.hidden;
-      if (p) { const i = pun ? pun.mando(est, giro, alza, p.rx || p.ry || p.lx || p.ly) : null, k = i ? i.k : 1; mira(p.rx * Math.abs(p.rx) * SENS_PALANCA * DT * k, p.ry * Math.abs(p.ry) * SENS_PALANCA * 0.62 * DT * k); if (i) { giro += i.g; alza = tope(alza + i.a, TOPE_ALZA); } }
+      if (p) { const pun = con(), i = pun ? pun.mando(est, giro, alza, p.rx || p.ry || p.lx || p.ly) : null, k = i ? i.k : 1; mira(p.rx * Math.abs(p.rx) * SENS_PALANCA * DT * k, p.ry * Math.abs(p.ry) * SENS_PALANCA * 0.62 * DT * k); if (i) { giro += i.g; alza = tope(alza + i.a, TOPE_ALZA); } }
       if (t) { repasa(ahora()); endereza(); const h = !!est && est.poder >= 1; if (h !== hayPoder) { hayPoder = h; bPoder.hidden = !h; } }
       en.ax = (eje.d.size ? 1 : 0) - (eje.a.size ? 1 : 0); en.az = (eje.s.size ? 1 : 0) - (eje.w.size ? 1 : 0);
       if (p && (p.lx || p.ly)) { en.ax = p.lx; en.az = p.ly; }
       else if (t && arranco && !en.ax && !en.az) { en.ax = jx; en.az = jz; }
       en.giro = giro; en.alza = alza;
       for (const b of BOTONES) { const q = boton[b]; if (q.cola.length) q.ahora = q.cola.shift(); en[b] = q.ahora; }
-      if (t && pun) pun.pasa(en);
+      if (t && pistola()) apunta?.pasa(en);
       return en;
     },
     /* Hacia dónde se mira ahora mismo, con decimales: la cámara no espera al
        próximo paso ni se mueve a saltitos de 0,09 grados. */
     mira: () => ({ giro, alza }),
     reinicia(e) { est = e; giro = e.giro; alza = 0; arranco = false; suelta(); retoma(); },
-    evento(ev, e) { est = e; if (ev[0] === 'revive') { giro = e.giro; alza = 0; pun?.dado(); } else if (ev[0] === 'tiro') pun?.dado(); },
+    evento(ev, e) { est = e; if (ev[0] === 'revive') { giro = e.giro; alza = 0; apunta?.dado(); } else if (ev[0] === 'tiro') apunta?.dado(); else if (ev[0] === 'arma' && caja) { apunta?.dado(); const p = caja.querySelector('[data-b=poder]'), t = caja.querySelector('[data-b=tajo]'); if (p) p.textContent = nombre(1); if (t) t.textContent = nombre(0); } },
     ajusta() { caja?.classList.toggle('con-botones', !!ajustes.botones); },
     toma() { retoma(); if (caja) caja.hidden = false; else { lienzo.focus({ preventScroll: true }); if (!conMando()) pideMouse(); } },
     deja() { if (caja) caja.hidden = true; if (document.pointerLockElement) document.exitPointerLock(); suelta(); },

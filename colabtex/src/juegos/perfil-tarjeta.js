@@ -26,7 +26,7 @@
 import { tintaDe } from "./tintas.js";
 import { JUEGOS, ordenaRanks } from "./motor.js";
 import { LOGROS, SOLO_PREFIJO, reparto } from "./logros.js";
-import { nivelDeCategoriaFilo, relojFilo } from "./solo/filo-niveles.js";
+import { nivelDeCategoriaFilo, marcaFilo } from "./solo/filo-niveles.js";
 import { TIENDA, HALLOWEEN, NAVIDAD, precioDe, tiendaHalloweenAbierta, tiendaNavidadAbierta, coleccionHalloween, coleccionNavidad, regalosHechos, edicionesDe } from "./tienda.js";
 
 export const LARGO_BIO = 120;
@@ -188,7 +188,7 @@ const porTiempo = c => /^club-(minas|sortem)-/.test(c) || c === "club-tetris-spr
 export function valorMarca(c, f) {
   if (!f) return "";
   if (porTiempo(c)) return `${((f.tiempo || 0) / 1000).toFixed(2)} s`;
-  if (String(c).startsWith("club-filo-")) return relojFilo(f.tiempo);
+  if (String(c).startsWith("club-filo-")) return marcaFilo(String(c), f);
   if (String(c).startsWith("club-bbtan-")) return `ronda ${f.puntos || 0}`;
   if (String(c).startsWith("club-frontera-")) return `${f.puntos || 0} ${f.puntos === 1 ? "victoria" : "victorias"}`;
   if (c === "club-fanal-jornadas") return `jornada ${f.puntos || 0}`;
