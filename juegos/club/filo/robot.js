@@ -96,7 +96,7 @@
     };
     /* Primero lo que cierra el paso, después el rival más cercano. */
     m.blanco = est => {
-      let mejor = null, nota = 1e9; const y0 = est.y + (est.h < 1 ? 0.6 : 1.62), p = ruta[Math.min(m.i, ruta.length - 1)], lx = p[0] - est.x, lz = p[2] - est.z, l = Math.hypot(lx, lz) || 1, cierra = m.tapado(est);   // frente a algo cerrado mira también hacia atrás
+      let mejor = null, nota = 1e9; const y0 = est.y + (est.h < 1 ? 0.6 : 1.62), p = ruta[Math.min(m.i, ruta.length - 1)], lx = p[0] - est.x, lz = p[2] - est.z, l = Math.hypot(lx, lz) || 1, tapado = m.tapado(est); let cierra = tapado;   // frente a algo cerrado mira también hacia atrás
       const mira = (x, y, z, lejos, extra, espera) => {
         const X = x - est.x, Z = z - est.z, d = Math.hypot(X, Z), n = d + extra; if (d > lejos || n >= nota || (X * lx + Z * lz) / (d * l || 1) < (cierra ? -2 : extra < 0 ? -0.2 : 0.2) || !libre(est, est.x, y0, est.z, x, y, z)) return;
         nota = n; mejor = { x, y, z, espera: espera && d < 9 && est.suelo, calla: espera };
@@ -104,7 +104,7 @@
       for (const b of est.balas) if (!b.mia && Math.hypot(b.x - est.x, b.z - est.z) < 12) mira(b.x, b.y, b.z, 12, -60);
       for (const b of est.blancos) if (b.vivo && b.tipo === 'bidon') { const L = est.malos.filter(q => q.vivo && Math.hypot(q.x - b.x, q.z - b.z) < 5.2 && Math.abs(q.y - b.y) < 2); if (L.length > 1 || L.some(q => q.tipo === 'escudo')) mira(b.x, b.y, b.z, 30, -20); }
       for (const b of est.blancos) if (b.vivo && b.tipo !== 'bidon') mira(b.x, b.y, b.z, m.lejos || 34, -40);
-      for (const q of est.malos) if (q.vivo) { const cubre = q.tipo === 'ronin' && !(q.abierto > 0), d = cubre ? 12 : 30; mira(q.x, q.y + (q.tipo === 'mastin' ? 0.45 : 1.2), q.z, d, cubre && (q.estado === 'avisa' || q.estado === 'ataca') ? -20 : cubre ? 30 : 0, cubre && q.estado !== 'ataca' && !(q.estado === 'avisa' && q.ap > 0.55)); }
+      for (const q of est.malos) if (q.vivo) { const cubre = q.tipo === 'ronin' && !(q.abierto > 0), d = cubre ? 12 : 30, encima = !cubre && Math.abs(q.y - est.y) < 2 && Math.hypot(q.x - est.x, q.z - est.z) < (q.tipo === 'mastin' ? 9 : 5); if (encima) cierra = true; mira(q.x, q.y + (q.tipo === 'mastin' ? 0.45 : 1.2), q.z, d, encima ? -60 : cubre && (q.estado === 'avisa' || q.estado === 'ataca') ? -20 : cubre ? 30 : 0, cubre && q.estado !== 'ataca' && !(q.estado === 'avisa' && q.ap > 0.55)); cierra = tapado; }
       return mejor;
     };
     m.tapado = est => est.suelo && est.partes.some(p => { const c = p.caja; return p.tipo === 'cortina' && p.t < 0 && est.x > c[0] - 2.4 && est.x < c[3] + 2.4 && est.z > c[2] - 2.4 && est.z < c[5] + 2.4 && est.y < c[4]; });

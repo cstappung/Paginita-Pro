@@ -31,6 +31,9 @@ const conPistola = (b, con) => {
     vuelo: "La puerta de arriba está cerrada: dispárale en el aire",
     carga: "Dispárale al mando verde: cae el contenedor y pasas por él",
     tres: "Tres cajas verdes, un portón: dispárales a todas",
+    falta3: "Faltan tres cajas verdes: mira a los lados y arriba",
+    falta2: "Faltan dos cajas verdes: mira a los lados y arriba",
+    falta1: "Falta una caja verde: mira a los lados y arriba",
     cayendo: "Déjate caer y dispara mientras caes",
     recarga: `${b.impulso}: el impulso recarga al instante`,
     rafaga: D ? "Toca Ráfaga: les da a todos los que tengas al frente" : `${con === "mando" ? "Y" : "Q"}: les da a todos los que tengas al frente`
@@ -189,6 +192,18 @@ export function crea(ctx) {
     return pide && est.poder >= 1 && !corre && solo(est, 15) ? PODER : z;
   }
 
+  /* Quien se queda parado delante de una cortina cerrada no sabe cómo seguir:
+     la pista vuelve a salir siempre, y dice cuántas cajas faltan. */
+  const CERRADA = [null, { haz: "falta1" }, { haz: "falta2" }, { haz: "falta3" }], UNA = { haz: "cerradura" }; let frente = -1, desde = 0;
+  function atascado(est) {
+    let k = -1; const A = est.partes || [];
+    for (let i = 0; i < A.length; i++) { const p = T.partes[i], c = p.caja; if (p.tipo === "cortina" && A[i].t < 0 && Math.abs(est.y - c[1]) < 2 && Math.hypot((c[0] + c[3]) / 2 - est.x, (c[2] + c[5]) / 2 - est.z) < 7) k = i; }
+    if (k !== frente || est.t < desde) { frente = k; desde = est.t; }
+    if (k < 0 || est.t - desde < 1.6 || !solo(est, 8)) return null;
+    const con = T.partes[k].con; if (!Array.isArray(con) || con.length < 2) return UNA;
+    let n = 0; for (const b of con) if (est.blancos[b].vivo) n++; return CERRADA[Math.min(3, n)];
+  }
+
   /* La primera vez en el tren, cada pórtico avisa cómo se pasa cuando viene
      llegando (dos veces por color, y otras dos si te golpea). Manda sobre las
      demás ayudas: la de otro color puesta encima mata. Se apaga al pasarlo. */
@@ -257,7 +272,7 @@ export function crea(ctx) {
     let vivos = 0; for (const m of est.malos) if (m.vivo) vivos++;
     if (++mira1 % 6 === 0) {
       /* En el celular nada se mueve hasta el primer toque: hay que decirlo siempre. */
-      const g = est.muerto ? null : ctx.tactil && !est.partio ? PARTE : llega(est) || sigue(est);
+      const g = est.muerto ? null : ctx.tactil && !est.partio ? PARTE : llega(est) || atascado(est) || sigue(est);
       if (g === PODER) pide = false;
       if (g && g !== dada) { dada = g; hasta = est.t + (g.haz === "portico" ? 5 : g === PODER ? 3 : 2.6); guia.textContent = ayuda(g.haz === "muro" && caidas > 1 ? "pantalla" : g.haz, manos(), T.arma); }
       pon("g", !!dada && (g === dada || est.t < hasta), x => { guia.classList.toggle("va", x); });

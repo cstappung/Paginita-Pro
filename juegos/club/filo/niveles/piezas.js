@@ -20,6 +20,9 @@ module.exports = function () {
   // alcance: a cuántos metros empieza a apuntar (sin él, el del motor)
   // duelo: cuántas veces choca espadas un ronin antes de quedar abierto (1)
   p.malo = (tipo, x, y, z, giro, alcance, duelo) => { const m = { tipo, x, y, z, giro: giro === undefined ? 2048 : giro }; if (alcance) m.alcance = alcance; if (duelo) m.duelo = duelo; malos.push(m); };
+  // Solo con pistola: no está hasta que llegas a `a` metros; ahí salta del techo
+  // del lado `X` (a la altura Y) y cae en (x, y, z). `eje`: 'z' si el nivel va en x.
+  p.embosca = (tipo, x, y, z, giro, a, X, Y, eje) => { p.malo(tipo, x, y, z, giro); malos[malos.length - 1].salta = { a, de: eje === 'z' ? [x + 1.5, Y, X] : [X, Y, z - 1.5] }; };
   // Un punto vale al PISAR cualquier parte de su zona (la azotea entera).
   p.punto = (x, y, z, giro, fondo, x0, z0, x1, z1) => puntos.push({
     x, y, z, r: 8, giro, fondo, zona: { x0, y0: y - 0.5, z0: Math.min(z0, z1), x1, y1: y + 4, z1: Math.max(z0, z1) } });

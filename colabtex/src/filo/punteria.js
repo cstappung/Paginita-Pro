@@ -38,7 +38,7 @@ export function crea(ctx) {
     /* Un toque en la pantalla; u y v van de −1 a 1 (derecha y arriba). */
     toca(est, u, v) {
       const c = ctx.camara, t = Math.tan(c.fov * Math.PI / 360), d = c.position.clone().set(u * t * c.aspect, v * t, -1).normalize().applyQuaternion(c.quaternion);
-      const giro = Math.atan2(-d.x, -d.z) / G, alza = Math.asin(Math.max(-1, Math.min(1, d.y))) / G; tiro = est && cercano(est, giro, alza, .15) || { giro, alza }; queda = 22;
+      const giro = Math.atan2(-d.x, -d.z) / G, alza = Math.asin(Math.max(-1, Math.min(1, d.y))) / G; tiro = est && cercano(est, giro, alza, .20) || { giro, alza }; queda = 22;
     },
     /* El botón Disparar: al centro, o a lo que esté cerca del centro. */
     centro(est, giro, alza) { tiro = est && cercano(est, giro, alza, .20); queda = tiro ? 22 : 0; },

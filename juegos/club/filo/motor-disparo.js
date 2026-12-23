@@ -26,18 +26,21 @@
   'use strict';
   const { seno, coseno } = mov;
   const P = {
+    saltaT: 0.7, saltaH: 2.2,                       // emboscada: cuánto demora en caer del techo y cuánto brinca
     balas: 6, cadencia: 0.17, bufer: 0.14, alcance: 44,
     recarga: 0.9, alImpulso: 0.3, sola: 1.6,         // sola: sin disparar este rato, se recarga sola
     ojo: 1.62, ojoBajo: 0.6,                         // los mismos de camara.js: la bala sale de donde se mira
     ayuda: 0.07, abre: 0.012,                        // cuánto perdona: fijo y por metro
     contra: 0.42,                                    // a qué distancia rompe una bala ajena
     congela: 3, congelaExplota: 7,
-    grietas: 3, grietaV: 1.6, abierto: 1.2, dorado: 0.27,
+    grietas: 3, grietaV: 1.6, abierto: 1.2, dorado: 0.36,
     explota: 5.6, mecha: 0.12,
     rafagaT: 0.075, rafagaN: 6, rafagaL: 38, rafagaC: 0.5,
   };
   const BALA = -3, EXPLOTA = -4;
   const min = Math.min, max = Math.max, abs = Math.abs, largo = (x, y, z) => Math.sqrt(x * x + y * y + z * z);
+
+  const LEJOS = 900;
 
   // ---------- partida ----------
   function inicia(e) {
@@ -46,11 +49,25 @@
     e.partes = (T.partes || []).map(p => ({ tipo: p.tipo, con: p.con, va: p.va, T: p.T, c0: p.caja.slice(0, 6), caja: p.caja.slice(), t: -1, sellada: false }));
     e.cajas = T.cajas.concat(e.partes.map(p => p.caja));
     e.tiroN = 0; e.impacto = null; e.traza = null;
+    /* Emboscadas: hasta que quien juega se acerca a `a` metros, el rival espera
+       fuera del mapa; después salta desde `de` (un techo) y cae en su lugar. */
+    e.saltos = [];
+    T.malos.forEach((m, i) => { if (!m.salta) return; e.saltos.push({ i, x: m.x, y: m.y, z: m.z, de: m.salta.de, a: m.salta.a, t: -1 }); e.malos[i].x0 = m.x + LEJOS; });
+  }
+  function saltos(e, dt) {
+    for (const s of e.saltos) {
+      const m = e.malos[s.i]; if (!m.vivo || m.lanzado || s.t >= P.saltaT) continue;
+      if (s.t < 0) { if (largo(e.x - s.x, 0, e.z - s.z) > s.a || abs(e.y - s.y) > 4) continue; s.t = 0; e.ev.push(['despierta', s.i]); }
+      s.t = min(P.saltaT, s.t + dt); const q = s.t / P.saltaT, d = s.de;
+      m.x = d[0] + (s.x - d[0]) * q; m.z = d[2] + (s.z - d[2]) * q; m.y = q >= 1 ? s.y : d[1] + (s.y - d[1]) * q * q + 4 * P.saltaH * q * (1 - q);
+      m.ap = 0; m.guarda = false; m.t = -0.1;   // en el aire no ataca
+    }
   }
   function limpio(e) {
     e.cargador = P.balas; e.recargaT = 0; e.tiroC = 0; e.tiroB = 0; e.quieta = 0; e.antTiro = e.antRafaga = e.reloj > 0; e.rafaga = []; e.rafagaC = 0;
     for (const b of e.blancos) if (!b.sellado) { b.vivo = true; b.mecha = 0; }
     for (const p of e.partes) { p.t = p.sellada ? p.T : -1; coloca(p); }
+    for (const s of e.saltos) if (!e.malos[s.i].sellado) s.t = -1;
   }
   function guarda(e) {
     for (const b of e.blancos) if (!b.vivo) b.sellado = true;
@@ -207,7 +224,7 @@
       e.tiroB = 0; e.tiroC = P.cadencia; e.quieta = 0; e.cargador--; e.recargaT = 0;       // disparar corta la recarga
       const cp = coseno(e.alza); dispara(e, u, -seno(e.giro) * cp, seno(e.alza), -coseno(e.giro) * cp, false);
     }
-    partes(e, dt);
+    partes(e, dt); saltos(e, dt);
   }
   return { P, inicia, limpio, guarda, arma };
 });

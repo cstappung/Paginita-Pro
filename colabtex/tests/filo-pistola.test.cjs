@@ -83,3 +83,24 @@ test('la puntería asistida: va a lo que está cerca del toque y no atraviesa mu
   const c = m.cercano(est, 0, 0, .15); assert.ok(c && Math.abs(c.giro + Math.atan2(1, 10) * G) < 1, 'gira hacia el blanco');
   assert.equal(m.cercano(est, 600, 0, .15), null, 'lejos del toque no ayuda'); est.cajas = [[-3, 0, -6, 3, 4, -5]]; assert.equal(m.cercano(est, 0, 0, .15), null, 'detrás de un muro tampoco');
 });
+test('emboscada: no está hasta que te acercas, cae en su lugar y al revivir espera de nuevo', () => {
+  const T = sala({ malos: [vigia(0, -20, { salta: { a: 12, de: [-6, 5, -20] } })], puntos: [] }), m = mesa(T), e = m.e, r = e.malos[0];
+  m.paso({}, 240); assert.ok(r.x > 500, 'lejos, donde nadie lo ve'); assert.equal(m.son('despierta').length, 0); assert.equal(e.balas.length, 0);
+  m.apunta(0, 1.6, -20); let alto = 0, n = 0; while (r.x > 500 && n++ < 600) m.paso({ az: -1 });
+  assert.ok(Math.abs(e.z + 20) <= 12.1 && Math.abs(e.z + 20) > 11, 'salta a los doce metros: ' + e.z); assert.equal(m.son('despierta').length, 1);
+  for (let i = 0; i < 84; i++) { m.paso(); alto = Math.max(alto, r.y); assert.ok(!e.balas.length, 'en el aire no dispara'); }
+  assert.ok(alto > 4); assert.ok(Math.abs(r.x) < .2 && r.y === 0 && Math.abs(r.z + 20) < .2, 'en su lugar: ' + [r.x, r.y, r.z]);
+  M.revive(e); m.paso(); assert.ok(e.malos[0].vivo && e.malos[0].x > 500, 'espera otra vez');
+});
+test('en techos4, quien espera en un techo cae en suelo firme y despejado', () => {
+  const S = T4.malos.filter(m => m.salta); assert.ok(S.length >= 6);
+  for (const m of S) {
+    assert.ok(T4.cajas.some(c => m.x > c[0] && m.x < c[3] && m.z > c[2] && m.z < c[5] && Math.abs(c[4] - m.y) < .01), 'pisa: ' + [m.x, m.y, m.z]);
+    assert.ok(!T4.cajas.some(c => m.x > c[0] - .3 && m.x < c[3] + .3 && m.z > c[2] - .3 && m.z < c[5] + .3 && m.y + 1 > c[1] && m.y + 1 < c[4]), 'dentro de una caja: ' + [m.x, m.y, m.z]);
+    const [x, y, z] = m.salta.de; assert.ok(T4.cajas.some(c => x > c[0] - .1 && x < c[3] + .1 && z > c[2] - .1 && z < c[5] + .1 && c[4] - y > .5 && c[4] - y < 1), 'parte escondido tras el borde de un techo: ' + [x, y, z]);
+    // sale por encima del borde, no a través del muro
+    const W = T4.cajas.find(c => x > c[0] && x < c[3] && z > c[2] && z < c[5] && c[4] > y), e = M.crea({ ...T4, puntos: [], malos: [m], inicio: { x: m.x, y: m.y, z: m.z + 3, giro: 0 } }, { inmune: true }), r = e.malos[0];
+    for (let i = 0; i < 90; i++) { M.paso(e, { az: i ? 0 : -1 }); if (r.x > W[0] && r.x < W[3] && r.z > W[2] && r.z < W[5] && i > 25) assert.ok(r.y > W[4] - .3, 'atraviesa el muro: ' + [r.x, r.y, r.z]); }
+    assert.equal(r.y, m.y);
+  }
+});
