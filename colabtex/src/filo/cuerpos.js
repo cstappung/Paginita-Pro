@@ -60,19 +60,19 @@ export function entorno(ctx) {
   return propio;
 }
 
-const CABEZA_V = `attribute vec4 hueso; uniform mat4 uH[${HUESOS}]; varying vec3 vLoc, vOjoLoc; varying float vBri;\n`;
-const CABEZA_F = `uniform vec4 uCorte; uniform float uCalor, uLejos, uVer, uAlerta, uCarga, uLate, uBrillo; uniform vec3 uLd[${LUCES}], uLc[${LUCES}], uOjo, uAro; varying vec3 vLoc, vOjoLoc; varying float vBri;
+const CABEZA_V = n => `attribute vec4 hueso; uniform mat4 uH[${n}]; varying vec3 vLoc, vOjoLoc; varying float vBri;\n`;
+const CABEZA_F = `uniform vec4 uCorte; uniform float uCalor, uLejos, uVer, uAlerta, uCarga, uLate, uBrillo, uReloj; uniform vec3 uLd[${LUCES}], uLc[${LUCES}], uOjo, uAro; varying vec3 vLoc, vOjoLoc; varying float vBri;
 float azar3(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }\n`;
 
 /* `doble`: el de los trozos, que se ven por dentro. */
 export function material(ctx, M, { doble = false, reflejo = 2.2, enMano = false } = {}) {
-  const u = { uH: { value: Array.from({ length: HUESOS }, () => new THREE.Matrix4()) }, uCorte: { value: new THREE.Vector4(0, 0, 0, 1) }, uCalor: { value: 0 }, uLejos: { value: 0 }, uVer: { value: 1 }, uAlerta: { value: 0 }, uCarga: { value: 0 }, uLate: { value: 0 }, uBrillo: { value: 1 },
+  const nH = Math.max(HUESOS, M.huesos.length), u = { uH: { value: Array.from({ length: nH }, () => new THREE.Matrix4()) }, uCorte: { value: new THREE.Vector4(0, 0, 0, 1) }, uCalor: { value: 0 }, uLejos: { value: 0 }, uVer: { value: 1 }, uAlerta: { value: 0 }, uCarga: { value: 0 }, uLate: { value: 0 }, uBrillo: { value: 1 }, uReloj: { value: 0 },
     uLd: { value: Array.from({ length: LUCES }, () => new THREE.Vector3(0, 1, 0)) }, uLc: { value: Array.from({ length: LUCES }, () => new THREE.Color(0, 0, 0)) }, uOjo: { value: new THREE.Color(5, .32, .10) }, uAro: { value: new THREE.Color(1.5, 1.7, 2.0) } };
   const m = new THREE.MeshStandardMaterial({ map: M.color, normalMap: M.relieve, aoMap: M.orm, roughnessMap: M.orm, metalnessMap: M.orm, roughness: 1, metalness: 1, envMap: entorno(ctx), envMapIntensity: reflejo, side: doble ? THREE.DoubleSide : THREE.FrontSide });
-  m.userData.u = u; m.customProgramCacheKey = () => 'filo-cuerpo' + doble + enMano;
+  m.userData.u = u; m.customProgramCacheKey = () => 'filo-cuerpo' + doble + enMano + nH;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
-    s.vertexShader = CABEZA_V + s.vertexShader
+    s.vertexShader = CABEZA_V(nH) + s.vertexShader
       .replace('#include <beginnormal_vertex>', 'mat4 mH = uH[int(hueso.x + .5)] * (hueso.z / 255.) + uH[int(hueso.y + .5)] * (1. - hueso.z / 255.); vec3 objectNormal = mat3(mH) * normal.xyz;')
       .replace('#include <begin_vertex>', 'vec3 transformed = (mH * vec4(position, 1.)).xyz; vLoc = transformed; vBri = hueso.w; vOjoLoc = (cameraPosition - modelMatrix[3].xyz) * mat3(modelMatrix);')
       .replace('#include <project_vertex>', '#include <project_vertex>\n' + (enMano ? ENCIMA : ''));
@@ -81,7 +81,12 @@ export function material(ctx, M, { doble = false, reflejo = 2.2, enMano = false 
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         ${enMano ? `// de cerca: la tela negra se aclara para que se lea la forma, y la lluvia la deja mojada a manchas
         float moja = smoothstep(.42, .60, .5 + .25 * sin(vMapUv.x * 61. + 3. * sin(vMapUv.y * 37.)) + .25 * sin(vMapUv.y * 83. + 2. * sin(vMapUv.x * 47.)));
-        diffuseColor.rgb = pow(diffuseColor.rgb, vec3(.86)) * mix(1.25, .92, moja); roughnessFactor *= mix(1., .50, moja);` : ''}`)
+        diffuseColor.rgb = pow(diffuseColor.rgb, vec3(.86)) * mix(1.25, .92, moja); roughnessFactor *= mix(1., .50, moja);
+        // gotas de lluvia: perlas que aparecen, resbalan un poco y se van
+        vec2 gq = vMapUv * 190.; vec2 gi = floor(gq); float ga = azar3(vec3(gi, 1.)), gb = azar3(vec3(gi, 2.)), gc = fract(uReloj * (.05 + .16 * gb) + ga * 7.); vec2 gf = fract(gq) - .5 - vec2(gb - .5, ga * 2.3 - 1.7) * .4; float gr = (.12 + .20 * gb) * smoothstep(0., .08, gc) * smoothstep(1., .7, gc);
+        float gota = step(.50, ga) * smoothstep(gr, gr * .75, length(gf)); roughnessFactor = mix(roughnessFactor, .06, gota); diffuseColor.rgb *= 1. - .35 * gota;` : ''}`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        ${enMano ? 'if (gota > 0.) normal = normalize(normal + tbn * vec3(gf / max(gr, .02), 0.) * .85 * gota);' : ''}`)
       .replace('#include <emissivemap_fragment>', `
         int br = int(vBri + .5);
         if (br == 1) totalEmissiveRadiance += uAro * uBrillo;
@@ -91,7 +96,7 @@ export function material(ctx, M, { doble = false, reflejo = 2.2, enMano = false 
         for (int i = 0; i < ${LUCES}; i++) { IncidentLight L; L.direction = normalize((viewMatrix * vec4(uLd[i], 0.)).xyz); L.color = uLc[i]; L.visible = true; RE_Direct(L, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); }`)
       .replace('#include <opaque_fragment>', `
         float canto = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.);
-        outgoingLight += canto * (vec3(.10, .12, .17) * uBrillo + uAlerta * vec3(1.9, .10, .05)${enMano ? ' + vec3(.07, .10, .16)' : ''});   // separa la silueta del fondo; roja si va a atacar
+        outgoingLight += canto * (vec3(.10, .12, .17) * uBrillo + uAlerta * vec3(1.9, .10, .05)${enMano ? ' + vec3(.03, .05, .09)' : ''});   // separa la silueta del fondo; roja si va a atacar
         // de lejos el cuerpo se pierde contra los letreros: un contorno de luz fría que crece con la distancia
         outgoingLight += uLejos * uBrillo * (pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), mix(2.4, 1., min(1., uLejos))) * vec3(.62, .95, 1.35) * 1.5 + diffuseColor.rgb * vec3(.34, .50, .70) * min(1., uLejos));
         ${doble ? `

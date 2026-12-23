@@ -16,7 +16,7 @@ there once, when Pía asks). **This file is the contract**; art rules, limits pe
 | Base | `J/motor.js`, `J/index.html`, `J/niveles/{indice,prueba.trazado}.js`, `S/main.js`, this file, `package.json`, `tests/filo.test.cjs` |
 | Movimiento | `J/motor-movimiento.js`, `S/{control,camara,moviles}.js`, `J/niveles/*.trazado.js` (+ its line in `indice.js`), `tests/filo-movimiento.test.cjs` |
 | Ciudad | `colabtex/filo3d/`, `S/{mundo,materiales,salida}.js`, `J/niveles/*.{bin,json,webp}`, `J/tex/` |
-| Combate | `J/motor-combate.js`, `S/{espada,enemigos,ronin,cortes,cuerpos,destellos}.js`, `J/combate/`, `tests/filo-combate.test.cjs` |
+| Combate | `J/motor-combate.js`, `S/{espada,manos,tacto,piernas,enemigos,ronin,cortes,cuerpos,destellos}.js`, `J/combate/`, `tests/filo-{combate,manos}.test.cjs` |
 | Pistola | level 4 (`arma: 'pistola'`): read `J/PISTOLA.md`; `J/motor-disparo.js`, `S/pistola.js` |
 | Sonido | `S/sonido.js`, `J/audio/` |
 | Página | `S/{menu,marcador,carrera,fantasma}.js`, `J/{estilo.css,repeticion.js}`, verifier, registrations |
@@ -98,13 +98,13 @@ Open `http://localhost:8123/juegos/club/filo/index.html?nivel=<id>&c=baja|media|
     `golpea(i), desvia(x,y,z), abre(i,x,y,z), despena(i), arremete(i),
     cruza(i,x,y,z,left)`. `avisa`: `vigia, culatazo, escudo, mastin, ronin`.
     `corta(i, n)`: `tajoN`, −1 a returned bullet, −2 the Estocada.
-## Combat on screen (`S/{espada,enemigos,ronin,cortes,cuerpos,destellos}.js`)
+## Combat on screen
 
 - Models: `J/combate/<brazos|vigia|escudo|mastin|ronin>.{bin,json,_*.webp}`, made by
   `colabtex/filo3d/combate/*.py` (`pip install bpy scipy scikit-image`;
-  `python brazos.py rapido`, ~3 min each). **UVs change on every run: ship the
+  `python vigia.py rapido`, ~3 min each). **UVs change on every run: ship the
   five files of a model together**, or its colours land in the wrong places.
-- `cuerpos.js`: one mesh and one draw per body, bones as 20 matrices (`uH`),
+- `cuerpos.js`: one mesh and one draw per body, bones as matrices (`uH`),
   poses computed from `est`. `ENCIMA` squeezes the
   depth of arms and sword so they never enter a wall.
 - A body is split by a plane in the shader (`uCorte`). `PLANOS` in `cortes.js` and the middle pose of `TAJOS` in `espada.js` are the
@@ -112,8 +112,8 @@ Open `http://localhost:8123/juegos/club/filo/index.html?nivel=<id>&c=baja|media|
   `cortes.js` picks one on `tajo` and leaves it in `ctx.tajoK` (2, from above,
   is for an open rival) for `espada` and `camara`: `camara` only in `cuadro`,
   its events run before those of cortes. Pieces behind the camera are hidden.
-- `espada.js` mixes poses and adds springs for weight; `rompe` strikes with the
-  left palm (`IZQ.palma`). A new pose must keep the hands out of the middle third of the screen.
+- `espada.js` mixes poses and adds springs. **Hands, touching walls and legs: read `MANOS.md`.**
+  A new pose keeps the hands out of the middle third of the screen.
 - `ronin.js` poses the rival from `estado` + `ap`, never on its own clock. The camera's slash roll and
   clash shake move the image only, never `giro`, and are off in `tranquilo`.
 - `destellos.js` (sparks, bullets, rings, shadows: 3 draws) is refilled every
