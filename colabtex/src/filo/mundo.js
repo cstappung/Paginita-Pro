@@ -21,16 +21,16 @@ export function crea(ctx) {
   const yo = { luces: [], entorno: null, U: MAT.crea(), destello() {}, espejo() {}, piso: () => 0, fuerza: () => 0,
     cuadro(e, dt, a) { m?.cuadro?.(e, dt, a); }, calidad(c) { m?.calidad?.(c); }, evento(ev, e) { m?.evento?.(ev, e); }, reinicia(e) { m?.reinicia?.(e); }, ajusta(q) { m?.ajusta?.(q); }, suelta() { m?.suelta?.(); for (const s of suelta) s.dispose(); } };
   yo.listo = (async () => {
-    const r = await fetch(ctx.url(`niveles/${ctx.nivel}.json`)).catch(() => null);
+    const chica = ctx.calidad === 'baja' ? 'm/' : '', r = await fetch(ctx.url(`niveles/${chica}${ctx.nivel}.json`)).catch(() => null);
     if (!r || !r.ok) { m = gris.crea(ctx); return; }
-    m = await arma(ctx, await r.json(), yo, suelta);
+    m = await arma(ctx, { ...await r.json(), chica }, yo, suelta);
   })();
   return yo;
 }
 
 async function arma(ctx, J, yo, suelta) {
   const { escena, camara, render, url } = ctx, U = yo.U; let cal = ctx.calidad, hecho = 0;
-  const NCAP = MAT.CAPAS.length, total = NCAP * 2 + 6 + J.sectores.length * 2 + 1, chica = cal === 'baja' ? 'm/' : '', // en el celular se baja todo a mitad de tamaño (chico.py)
+  const NCAP = MAT.CAPAS.length, total = NCAP * 2 + 6 + J.sectores.length * 2 + 1, { chica } = J, // en el celular se baja todo a mitad de tamaño (chico.py)
     avisa = t => ctx.carga?.(.05 + .85 * ++hecho / total, t || 'Encendiendo la ciudad');
   const T = async (ruta, o = {}) => {
     const b = await (await fetch(url(ruta.replace('/', '/' + chica)))).blob(), i = await createImageBitmap(b, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
@@ -38,7 +38,7 @@ async function arma(ctx, J, yo, suelta) {
     if (o.liso) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; } t.needsUpdate = true; if (!o.temp) suelta.push(t); avisa(); return t;
   };
   const [bin, pano, ruido, cuartos, letrero, calco, colores, relieves, luzs, dirs] = await Promise.all([
-    fetch(url(`niveles/${J.id}.bin`)).then(r => r.arrayBuffer()).then(b => { avisa(); return unzlibSync(new Uint8Array(b)); }),
+    fetch(url(`niveles/${chica}${J.id}.bin`)).then(r => r.arrayBuffer()).then(b => { avisa(); return unzlibSync(new Uint8Array(b)); }),
     T('tex/pano.webp', { liso: true }), T('tex/ruido.webp', { temp: true }), T('tex/cuartos.webp'), T('tex/letrero.webp', { aniso: 16 }), T('tex/calco.webp'),
     Promise.all(MAT.CAPAS.map(n => T(`tex/${n}_c.webp`, { temp: true, liso: true }))), Promise.all(MAT.CAPAS.map(n => T(`tex/${n}_n.webp`, { temp: true, liso: true }))),
     Promise.all(J.sectores.map((_, k) => T(`niveles/${J.id}-${k}.webp`, { liso: true, aniso: 2 }))), Promise.all(J.sectores.map((_, k) => T(`niveles/${J.id}-${k}d.webp`, { liso: true, aniso: 1 }))),

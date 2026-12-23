@@ -83,7 +83,7 @@ void main(){
  vec3 R=reflect(-V,N);R.y=mix(R.y,abs(R.y),arriba);
  vec3 am=textureLod(tCubo,vec3(-R.x,R.yz),ru*6.).rgb*clamp(.22+lu*2.4,0.,1.);
  if(uCal==0&&arriba>.5)am=textureLod(tCubo,vec3(-R.x,R.yz),max(ru*6.,3.2)).rgb*clamp(lu*2.,0.,.9);
- if(uRef>.001&&arriba>.5&&abs(vW.y-uPlano)<.04){vec2 su=gl_FragCoord.xy/uRes;vec2 dz=(viewMatrix*vec4(N-Ng,0.)).xy;su.y=1.-su.y;vec3 es=textureLod(tRef,su+vec2(dz.x,-dz.y)*.16,ru*7.).rgb;am=mix(am,es,uRef);}
+ if(uRef>.001&&arriba>.5&&abs(vW.y-uPlano)<.04){vec2 su=gl_FragCoord.xy/uRes;vec2 dz=(viewMatrix*vec4(N-Ng,0.)).xy;su.y=1.-su.y;vec3 es=textureLod(tRef,su+vec2(dz.x,-dz.y)*.16,ru*7.).rgb;float mx=max(es.r,max(es.g,es.b));es*=1.-.5*smoothstep(.35,1.6,mx)*smoothstep(.55,.85,min(es.r,min(es.g,es.b))/max(mx,.01)); /* los blancos se reflejan a la mitad: si no, tapan a los rivales */ am=mix(am,es,uRef);}
  else if(uCal==0&&arriba>.5){ // sin espejo: se busca a mano qué letrero cercano cae en el reflejo
   for(int i=0;i<5;i++){vec3 n=cross(uLu[i],uLv[i]);float den=dot(R,n);float t=dot(uLc[i]-vW,n)/(abs(den)<.001?.001:den);if(t<.1||t>40.)continue;vec3 h=vW+R*t-uLc[i];vec2 e=vec2(dot(h,uLu[i])/dot(uLu[i],uLu[i]),dot(h,uLv[i])/dot(uLv[i],uLv[i]));float s=.03+ru*1.1*t/max(length(uLu[i]),.6);vec2 b=smoothstep(vec2(1.+s),vec2(1.-s*.5),abs(e));if(b.x*b.y<=0.)continue;vec2 cu=clamp(e*.5+.5,.01,.99);if(den>0.)cu.x=1.-cu.x;vec3 k=textureLod(tLetrero,mix(uLe[i].xy,uLe[i].zw,cu),2.+ru*6.).rgb;am=mix(am,k*k*uLk[i]*4.,b.x*b.y);}}
  esp+=am*Fe*mix(1.+arriba*.4,2.3,ch);
