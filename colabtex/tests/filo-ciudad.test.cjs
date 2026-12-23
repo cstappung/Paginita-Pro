@@ -17,11 +17,12 @@ function cuadros(s, D) {
     const n = s.n[g]; if (!n) continue;
     const v = (c, q) => D[o + c * n + q] | D[o + (12 + c) * n + q] << 8, ac = [0, 0, 0];
     for (let q = 0; q < n; q++) {
-      const b = [0, 0, 0, 0, 0, 0];
+      const b = [0, 0, 0, 0, 0, 0], P = [[], [], [], []];
       for (let j = 0; j < 3; j++) {
         const p = ac[j] = (ac[j] + v(j, q)) & 0xffff, a = v(3 + j, q), c = v(6 + j, q), r = v(9 + j, q), e = [p, p + a, p + a + c + r, p + c].map(k => s.o[j] + (k & 0xffff) * s.e);
-        b[j] = Math.min(...e); b[j + 3] = Math.max(...e);
+        b[j] = Math.min(...e); b[j + 3] = Math.max(...e); e.forEach((k, i) => { P[i][j] = k; });
       }
+      b.P = P;
       sale.push(b);
     }
     o += n * (24 + 16 + 6 + (g === 'pbr' || g === 'fino' || g === 'calco' ? 16 : 0) + 4);
@@ -87,4 +88,38 @@ test('la malla del celular conserva las piezas grandes: el piso de la vía se pe
   const a = grandes([...quieto, ...via]), b = grandes(chica.sectores.flatMap(s => cuadros(s, C)));
   assert.ok(a.length > 50); assert.ok(Math.abs(a.length - b.length) < 3, `${a.length} y ${b.length}`);
   assert.ok(b.some(q => /,-5,-80,/.test(q)), 'está el piso de la vía');
+});
+
+/* Nivel 4, el puerto: con la pistola se mueven cosas (`partes`) y hay a qué
+   dispararle (`blancos`). La ciudad no puede ocupar por donde pasan ni tapar un
+   blanco desde el recorrido. Mientras el trazado no esté en la rama, se salta. */
+const P4 = path.join(DIR, 'techos4.trazado.js'), falta = !fs.existsSync(P4) && 'falta el trazado del nivel 4';
+const puerto = () => { const q = malla('techos4.bin'); return JSON.parse(fs.readFileSync(path.join(DIR, 'techos4.json'))).sectores.flatMap(s => cuadros(s, q)); };
+test('puerto: queda libre todo lo que recorren las partes que se mueven a tiros', { skip: falta }, () => {
+  const T = require(P4), Q = puerto(), m = .06; assert.ok(T.partes.length > 5 && Q.length > 20000);
+  for (const p of T.partes) {
+    const c = p.caja, lo = [0, 1, 2].map(i => Math.min(c[i], c[i] + p.va[i]) + m), hi = [0, 1, 2].map(i => Math.max(c[i + 3], c[i + 3] + p.va[i]) - m);
+    // la cortina se guarda dentro del dintel: la cara de abajo del dintel es la ranura por donde entra
+    const malos = Q.filter(b => [0, 1, 2].every(i => b[i] < hi[i] && b[i + 3] > lo[i]) && !(p.tipo === 'cortina' && b[4] - b[1] < .02 && Math.abs(b[1] - c[4]) < .1));
+    assert.equal(malos.length, 0, `${p.tipo} ${c.slice(0, 6)}: ${malos.slice(0, 4).map(b => b.map(v => v.toFixed(2))).join(' | ')}`);
+  }
+});
+test('puerto: ninguna torre se mete en el camino ni en una puerta', { skip: falta }, () => {
+  const T = require(P4), F = JSON.parse(fs.readFileSync(path.join(DIR, 'techos4.json'))).torres.map(([x, up, z, w, h, d]) => [x - w / 2, up - h, z - d / 2, x + w / 2, up, z + d / 2]);
+  T.ruta.slice(1).forEach((q, i) => { if (T.ruta[i][3]) return; const a = T.ruta[i], n = Math.ceil(Math.hypot(q[0] - a[0], q[1] - a[1], q[2] - a[2]) / .25); for (let k = 0; k <= n; k++) {
+    const [x, y, z] = [0, 1, 2].map(j => a[j] + (q[j] - a[j]) * k / n), t = F.find(b => b[0] < x + .8 && b[3] > x - .8 && b[1] < y + 2 && b[4] > y + .1 && b[2] < z + .8 && b[5] > z - .8); assert.ok(!t, `torre ${t} en el camino, en ${[x, y, z]}`); } });
+});
+test('puerto: nada tapa un blanco desde el recorrido', { skip: falta }, () => {
+  const T = require(P4), Q = puerto(), solidos = [...T.cajas, ...T.partes.map(p => p.caja)], S = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], X = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], E = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const corta = (o, d, c) => { let a = 0, b = 1; for (let i = 0; i < 3; i++) { if (Math.abs(d[i]) < 1e-9) { if (o[i] < c[i] || o[i] > c[i + 3]) return false; continue; } const p = (c[i] - o[i]) / d[i], q = (c[i + 3] - o[i]) / d[i]; a = Math.max(a, Math.min(p, q)); b = Math.min(b, Math.max(p, q)); } return a <= b; };
+  const tri = (o, d, A, B, C) => { const u = S(B, A), v = S(C, A), p = X(d, v), k = E(u, p); if (Math.abs(k) < 1e-12) return false; const t = S(o, A), a = E(t, p) / k; if (a < 0 || a > 1) return false; const q = X(t, u), b = E(d, q) / k; if (b < 0 || a + b > 1) return false; const r = E(v, q) / k; return r > 0 && r < 1; };
+  for (const b of T.blancos) {
+    let libres = 0; const malos = [];
+    T.ruta.slice(1).forEach((q, i) => { const a = T.ruta[i], n = Math.max(1, Math.round(Math.hypot(q[0] - a[0], q[2] - a[2]) / 2)); for (let k = 0; k < n; k++) {
+      const o = [0, 1, 2].map(j => a[j] + (q[j] - a[j]) * k / n), g = S([b.x, b.y, b.z], o), L = Math.hypot(...g);
+      if (L < 3.5 || L > 28 || g[0] * (q[0] - a[0]) + g[2] * (q[2] - a[2]) < 0) continue;
+      for (const h of [.7, 1.62]) { const O = [o[0], o[1] + h, o[2]], d = S([b.x, b.y, b.z], O).map(v => v * (1 - (b.r + .05) / L)); if (solidos.some(c => corta(O, d, c))) continue; libres++; const m = Q.find(c => corta(O, d, c) && (tri(O, d, c.P[0], c.P[1], c.P[2]) || tri(O, d, c.P[0], c.P[2], c.P[3]))); if (m) malos.push(`${O.map(v => v.toFixed(1))} por ${m.map(v => v.toFixed(1))}`); }
+    } });
+    assert.ok(libres > 1, `${b.tipo} en ${b.x},${b.y},${b.z}: se ve desde ${libres} puntos`); assert.equal(malos.length, 0, `${b.tipo} en ${b.x},${b.y},${b.z}: ${malos.slice(0, 4).join(' | ')}`);
+  }
 });
