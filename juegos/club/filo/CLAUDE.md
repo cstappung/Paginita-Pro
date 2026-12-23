@@ -81,6 +81,9 @@ Open `http://localhost:8123/juegos/club/filo/index.html?nivel=<id>&c=baja|media|
     behind, above, sliding or dashing he falls or misses. **The slash that
     clashed never kills**, and only a «clean» click (`e.limpio`) clashes. While
     he attacks nobody else starts. A duel costs ≤ 1 s: keep it so.
+    His ring turns gold 0.22 s before the lunge (`senal` in `S/ronin.js`): that
+    is the cue to click, early because people react in 0.25–0.35 s. He never
+    warns while you are airborne: leave him ≥ 9 m past a landing.
   - **Mashing must not win**: the blade cuts for 0.10 s; a bullet returns only
     if the click was ≤ 0.12 s before, is just deflected up to 0.20 s, and a
     slash that hits nothing closes returning for 0.25 s. A test checks it.

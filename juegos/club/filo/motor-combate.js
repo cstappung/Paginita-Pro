@@ -350,7 +350,8 @@
       /* Trota para acercarse y, a distancia de duelo, avanza en guardia. */
       const meta = d < 2 ? -1.2 : da < 0.5 ? 0 : d > R + 2 ? C.ronV * (suave(e) ? 0.75 : 1) : C.ronPaso, q = m.vx * m.fx + m.vz * m.fz, v = q < meta ? min(meta, q + C.ronAcel * dt) : max(meta, q - C.ronAcel * dt);
       m.vx = m.fx * v; m.vz = m.fz * v; anda(e, m, dt);
-      if (alLado && d < R && da > 0.75 && turno(e, m)) { m.estado = 'avisa'; m.otra = false; m.t = 0; m.lado = -m.lado; if (m.quedan <= 0 || suave(e)) m.quedan = suave(e) ? 1 : m.duelo; e.ev.push(['avisa', i, 'ronin']); }
+      /* Si vienes por el aire espera a que pises: el aviso se lee con los pies en el suelo. */
+      if (alLado && d < R && (e.suelo || d < 3) && da > 0.75 && turno(e, m)) { m.estado = 'avisa'; m.otra = false; m.t = 0; m.lado = -m.lado; if (m.quedan <= 0 || suave(e)) m.quedan = suave(e) ? 1 : m.duelo; e.ev.push(['avisa', i, 'ronin']); }
       return;
     }
     if (m.estado === 'avisa') {
