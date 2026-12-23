@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Paginita Pro** (called «Laboratorio» until October 2026) — a static site
 (published to GitHub Pages) that hosts a small suite of browser-only tools.
-The brand lives in `marca/`: the logo (`paginita-pro.png` is the master,
+Brand in `marca/`: the logo (`paginita-pro.png` is the master,
 `-128` the header copy), the favicons every main page links, and the
 Halloween version (`paginita-pro-halloween.svg` + its favicons), which
 juegos.html swaps in with its Halloween mode. There is **no application backend**: everything
@@ -167,7 +167,7 @@ every place a new game must be added to. Then the docs it names.
 `colabtex/` is the build workspace for **both** web apps — it is the only
 web-side folder with `node_modules` (the other is `functions/`, the Cloud
 Function behind Pro Kingdoms online, deployed on merge by
-`funciones-firebase.yml`; see `juegos/prokingdoms/CLAUDE.md`), and duplicating it just for Firebase + Yjs would
+`funciones-firebase.yml`; see `juegos/prokingdoms/CLAUDE.md`), and duplicating it for Firebase + Yjs would
 cost ~200 MB. Run everything from there:
 
 ```
