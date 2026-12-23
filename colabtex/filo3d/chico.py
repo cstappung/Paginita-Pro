@@ -1,7 +1,7 @@
 """Copia a mitad de tamaño de todo lo que se baja, para la calidad «baja» (celular).
     python chico.py ../../juegos/club/filo        # deja tex/m/, niveles/m/ y combate/m/
 Se corre al final, después de cualquier cambio en tex/ o en la luz de un nivel."""
-import sys, os, glob, json, zlib, numpy as np, cv2
+import sys, os, glob, gzip, json, zlib, numpy as np, cv2
 B = sys.argv[1]; t = 0
 for d in ('tex', 'niveles', 'combate'):
     os.makedirs(f'{B}/{d}/m', exist_ok=True)
@@ -9,7 +9,7 @@ for d in ('tex', 'niveles', 'combate'):
         n = os.path.basename(f); a = cv2.imread(f, cv2.IMREAD_UNCHANGED); h, w = a.shape[:2]
         # la dirección de la luz y el ruido ya son chicos: van tal cual
         if n == 'ruido.webp' or (d == 'niveles' and n[:-5].endswith('d')): open(f'{B}/{d}/m/{n}', 'wb').write(open(f, 'rb').read())
-        else: cv2.imwrite(f'{B}/{d}/m/{n}', cv2.resize(a, (w//2, h//2), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_WEBP_QUALITY, 72])
+        else: cv2.imwrite(f'{B}/{d}/m/{n}', cv2.resize(a, (w//2, h//2), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_WEBP_QUALITY, 80 if d == 'combate' else 72])
         t += os.path.getsize(f'{B}/{d}/m/{n}')
 def malla(f):
     """la misma malla sin las piezas de menos de 50 cm del grupo «fino» y con las coordenadas de textura más redondas: pesa la mitad"""
@@ -37,4 +37,8 @@ def malla(f):
         assert p == sum(s['b']); s['b'] = [len(sal), len(b)]; sal += b
     d, n = os.path.split(f); z = zlib.compress(sal, 9); open(f'{d}/m/{n}', 'wb').write(z); json.dump(J, open(f'{d}/m/{n[:-4]}.json', 'w'), separators=(',', ':')); print(n, os.path.getsize(f)//1000, '→', len(z)//1000, 'KB'); return len(z)
 for f in sorted(glob.glob(f'{B}/niveles/*.bin')): t += malla(f)
+# de los modelos del combate, solo la malla liviana (va segunda en cada archivo: ver comun.py)
+for f in glob.glob(f'{B}/combate/*.bin'):
+    d = json.load(open(f[:-4] + '.json')); q = gzip.open(f).read(); n = f'{B}/combate/m/{os.path.basename(f)}'
+    open(n, 'wb').write(gzip.compress(q[d['nv'] * 20 + (d['ni'] + d['ni'] % 2) * 2:], 9, mtime=0)); t += os.path.getsize(n)
 print(round(t/1e6, 2), 'MB en total')

@@ -115,7 +115,7 @@ export function crea(ctx) {
       c.apu += ((m.ve && (m.estado === 'apunta' || m.t < 0) ? 1 : m.ve ? .55 : 0) - c.apu) * k(m.estado === 'apunta' ? 11 : 6);
       c.abre += ((m.abierto > 0 ? 1 : 0) - c.abre) * k(m.abierto > 0 ? 22 : 9); c.agacha += ((m.estado === 'agazapa' ? 1 : m.estado === 'recupera' ? .55 : 0) - c.agacha) * k(16); c.salto += ((m.estado === 'salta' ? 1 : 0) - c.salto) * k(20); c.boca += ((m.estado === 'agazapa' || m.estado === 'salta' ? 1 : m.estado === 'corre' ? .3 : 0) - c.boca) * k(14);
       c.golpe *= Math.exp(-w * 9); c.susto *= Math.exp(-w * 8); c.culata *= Math.exp(-w * 7);
-      const u = c.u; u.uAlerta.value = muerte > 0 && est.culpable === i ? 1.6 : m.ap > 0 ? .25 + .75 * m.ap : m.ve ? .12 : 0; u.uBrillo.value = 1; u.uLejos.value = sm((d - 1.5) / 9) + .55 * sm((d - 13) / 11);
+      const u = c.u; u.uAlerta.value = muerte > 0 && est.culpable === i ? 1.6 : m.ap > 0 ? .25 + .75 * m.ap : m.ve ? .12 : 0; u.uBrillo.value = 1; u.uLejos.value = sm((d - 4) / 9) + .4 * sm((d - 13) / 11);
       ilumina(u, m.x, m.y + 1.2, m.z, 1, 1);
       c.malla.geometry = lejos && d < lejos ? c.M.cerca : c.M.lejos;
       (c.tipo === 'mastin' ? mastin : humano)(c, m, w, est);

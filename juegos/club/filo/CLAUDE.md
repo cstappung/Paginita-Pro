@@ -101,7 +101,8 @@ Open `http://localhost:8123/juegos/club/filo/index.html?nivel=<id>&c=baja|media|
 - `uLejos` gives far rivals a cold outline; without it they are lost against
   the signs. A half falls only on floors below it (`h.bajo`), and one that
   reaches the face dissolves for good (`uVer`).
-- `combate/m/`: half-size maps for quality «baja» (`filo3d/chico.py`).
+- `combate/m/`: half-size maps and only the light mesh, for quality «baja»
+  (`filo3d/chico.py`). More `uLejos` makes rivals read worse: the glow spreads.
 - Warnings read by shape: a ring that closes on the attacker, a laser that
   thins and stops 1.7 m before the eyes, a muzzle glint 0.25 s before the shot.
 
