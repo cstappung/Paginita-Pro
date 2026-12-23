@@ -129,7 +129,7 @@ export function crea(ctx) {
     $(".fi-niveles").innerHTML = NIVELES.map(n => {
       const m = marcas.de(n.id), si = marcas.abierto(n.id), med = medalla(n, m.ms);
       return `<button type="button" role="radio" class="fi-niv" data-nivel="${n.id}" aria-checked="${n.id === elegido}" tabindex="${n.id === elegido ? 0 : -1}"${si ? "" : " disabled"}>
-        <span class="fi-num" translate="no">${n.n}</span><span class="fi-nom"><b>${esc(n.nombre)}</b><small>${si ? (m.ms ? `Tu marca: <span translate="no">${relojFilo(m.ms)}</span>` : n.infinito ? (m.m ? `Tu marca: <span translate="no">${metros(m.m)}</span>` : "Tres vidas, tres armas y una ciudad que no termina") : m.hecho ? "Terminado en modo tranquilo" : "Sin correr todavía") : n.infinito ? "Termina el primer nivel para abrirlo" : "Termina el anterior para abrirlo"}</small></span>
+        <span class="fi-num" translate="no">${n.n}</span><span class="fi-nom"><b>${esc(n.nombre)}</b><small>${si ? (m.ms ? `Tu marca: <span translate="no">${relojFilo(m.ms)}</span>` : n.infinito ? (m.m ? `Tu marca: <span translate="no">${metros(m.m)}</span>` : "Tres vidas, tres armas") : m.hecho ? "Terminado en modo tranquilo" : "Sin correr todavía") : n.infinito ? "Termina el primer nivel para abrirlo" : "Termina el anterior para abrirlo"}</small></span>
         ${si ? n.infinito ? "" : moneda(med) : '<svg class="fi-can" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 0 1 8 0v2m-9 0h10v7H3z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>'}</button>`;
     }).join("");
   }

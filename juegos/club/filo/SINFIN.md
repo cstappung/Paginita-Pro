@@ -12,7 +12,8 @@ ciudad que se recicla), `S/armas.js` (carga y cambia las tres armas).
   repetir ninguno de los últimos cinco. Con más tramos, más rivales y más bravos.
 - **Vidas**: se parte con 3, tope 5. Morir gasta una y se sigue en ese tramo.
 - **Brasas**: cada tramo limpio (sin morir y sin dejar a nadie en pie) da una.
-  Con 4 se gana una vida; cada vida pide una brasa más (tope 8).
+  Con 4 se gana una vida; cada vida pide una brasa más (tope 8). Morir apaga
+  las que se llevaban.
 - **Arma nueva cada 3 tramos.** Las tres primeras son siempre espada, maza y
   pistola; después al azar, sin repetir la que se tiene. El arco se ve dos
   tramos antes (`arma(g, n + 2)`).
