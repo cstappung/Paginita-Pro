@@ -39,8 +39,8 @@
       }
       let tx = p[0], tz = p[2];
       en.tajo = false; if (m.espera > 0) m.espera--;
-      let duelo = false;
-      for (const q of est.malos || []) {
+      let duelo = false; const pistola = trazado.arma === 'pistola';
+      if (!pistola) for (const q of est.malos || []) {
         if (!q.vivo) continue;
         const D = Math.hypot(q.x - est.x, q.z - est.z);
         /* Al ronin se le espera: corta cuando él suelta su ataque, y remata
@@ -51,7 +51,7 @@
         }
         if (!duelo && D < 3.1 && Math.abs(q.y - est.y) < 2.4 && !m.espera) { en.tajo = true; m.espera = 34; tx = q.x; tz = q.z; }
       }
-      for (const b of est.balas || []) if (!duelo && !b.mia && Math.hypot(b.x - est.x, b.z - est.z) < 3 && !m.espera) { en.tajo = true; m.espera = 34; }
+      if (!pistola) for (const b of est.balas || []) if (!duelo && !b.mia && Math.hypot(b.x - est.x, b.z - est.z) < 3 && !m.espera) { en.tajo = true; m.espera = 34; }
       // Pórticos del tren: bajo una viga se desliza, un cable se salta y un
       // brazo se esquiva por el otro lado.
       let agacha = false; const mv = est.trazado && est.trazado.moviles;
@@ -62,14 +62,46 @@
         else if (c[6] === 'cable') { if (seg < 0.4 && est.suelo && !m.salta) m.salta = 6; }
         else { tx = c[0] < -2 ? c[3] + 0.9 : c[0] - 0.9; tz = est.z - 5; }
       }
-      const quiere = Math.atan2(-(tx - est.x), -(tz - est.z)) * RAD, falta = corto(quiere - m.giro);
-      m.giro += Math.max(-26, Math.min(26, falta * 0.12));
-      en.giro = Math.round(m.giro) & (VUELTA - 1); en.alza = 0;
+      const quiere = Math.atan2(-(tx - est.x), -(tz - est.z)) * RAD; let meta = quiere, alza = 0;
+      const a = pistola && !(p[3] && p[3] !== 'desliza' && d < 3.5 && !est.suelo) && m.salta <= 0 && m.impulso <= 0 && est.cargador > 0 ? m.blanco(est) : null;
+      if (a) { meta = Math.atan2(-(a.x - est.x), -(a.z - est.z)) * RAD; alza = Math.atan2(a.y - est.y - (est.h < 1 ? 0.6 : 1.62), Math.hypot(a.x - est.x, a.z - est.z)) * RAD; }
+      const falta = corto(meta - m.giro), sube = alza - m.alza, k = a ? 0.2 : 0.12;
+      m.giro += Math.max(-26, Math.min(26, falta * k)); m.alza += Math.max(-26, Math.min(26, sube * k));
+      // sin balas y con espacio por delante: un impulso las repone
+      if (pistola && !est.cargador && est.suelo && est.dashC <= 0 && !p[3] && d > 7 && Math.abs(falta) < 60 && !m.impulso && !m.salta) m.impulso = 3;
+      if (a && !a.espera && Math.abs(falta) < 14 && Math.abs(sube) < 14 && !m.espera && est.cargador > 0) { en.tajo = true; m.espera = 24; }
+      en.giro = Math.round(m.giro) & (VUELTA - 1); en.alza = Math.round(m.alza);
       en.salta = m.salta > 0; if (m.salta > 0) m.salta--;
       en.impulso = m.impulso > 0; if (m.impulso > 0) m.impulso--;
       en.desliza = m.desliza || agacha; en.ax = 0; en.az = -1;
+      if (pistola) {                           // corre hacia la ruta aunque esté mirando a otro lado
+        const s = Math.sin(m.giro / RAD), c = Math.cos(m.giro / RAD), l = Math.hypot(tx - est.x, tz - est.z) || 1, x = (tx - est.x) / l, z = (tz - est.z) / l;
+        en.ax = Math.round((c * x - s * z) * 8) / 8; en.az = Math.round((s * x + c * z) * 8) / 8;
+        /* Frente a algo cerrado espera; así mide también al que llega tarde. */
+        if (m.tapado(est)) en.ax = en.az = 0;
+      }
       return en;
     };
+    // ---- con pistola: a qué le apunta
+    const libre = (est, x, y, z, X, Y, Z) => {
+      const o = [x, y, z], D = [X - x, Y - y, Z - z];
+      for (const q of est.cajas) { let a = 0, b = 0.985; for (let k = 0; k < 3 && a <= b; k++) { if (Math.abs(D[k]) < 1e-9) { if (o[k] <= q[k] || o[k] >= q[k + 3]) b = -1; continue; } const u = (q[k] - o[k]) / D[k], v = (q[k + 3] - o[k]) / D[k]; a = Math.max(a, Math.min(u, v)); b = Math.min(b, Math.max(u, v)); } if (a < b) return false; }
+      return true;
+    };
+    /* Primero lo que cierra el paso, después el rival más cercano. */
+    m.blanco = est => {
+      let mejor = null, nota = 1e9; const y0 = est.y + (est.h < 1 ? 0.6 : 1.62), p = ruta[Math.min(m.i, ruta.length - 1)], lx = p[0] - est.x, lz = p[2] - est.z, l = Math.hypot(lx, lz) || 1;
+      const mira = (x, y, z, lejos, extra, espera) => {
+        const X = x - est.x, Z = z - est.z, d = Math.hypot(X, Z), n = d + extra; if (d > lejos || n >= nota || (X * lx + Z * lz) / (d * l || 1) < (extra < 0 ? -0.2 : 0.2) || !libre(est, est.x, y0, est.z, x, y, z)) return;
+        nota = n; mejor = { x, y, z, espera };
+      };
+      for (const b of est.balas) if (!b.mia && Math.hypot(b.x - est.x, b.z - est.z) < 12) mira(b.x, b.y, b.z, 12, -60);
+      for (const b of est.blancos) if (b.vivo && b.tipo === 'bidon') { const L = est.malos.filter(q => q.vivo && Math.hypot(q.x - b.x, q.z - b.z) < 5.2 && Math.abs(q.y - b.y) < 2); if (L.length > 1 || L.some(q => q.tipo === 'escudo')) mira(b.x, b.y, b.z, 30, -20); }
+      for (const b of est.blancos) if (b.vivo && b.tipo !== 'bidon') mira(b.x, b.y, b.z, m.lejos || 34, -40);
+      for (const q of est.malos) if (q.vivo) { const cubre = q.tipo === 'ronin' && !(q.abierto > 0), d = cubre ? 12 : 30; mira(q.x, q.y + (q.tipo === 'mastin' ? 0.45 : 1.2), q.z, d, cubre && q.estado !== 'quieto' ? -20 : 0, cubre && q.estado !== 'ataca' && !(q.estado === 'avisa' && q.ap > 0.55)); }
+      return mejor;
+    };
+    m.tapado = est => est.suelo && est.partes.some(p => { const c = p.caja; return p.tipo === 'cortina' && p.t < 0 && est.x > c[0] - 2.4 && est.x < c[3] + 2.4 && est.z > c[2] - 2.4 && est.z < c[5] + 2.4 && est.y < c[4]; });
     return m;
   }
   return { crea };
