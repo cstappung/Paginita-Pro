@@ -283,6 +283,74 @@ def devuelve(k):
     return suma(1.0, (0, ML('Effects/Impacts/Metal-Hit', tono_=1.05 + .1 * k), .9), (0, modos(f, .9, ACERO), .15), (0, FM('impacts/impact-heavy-hard', tono_=1.1), .6), (.0, chispazo(.3), .35), (0, FM('cinematic-hits/cinematic-metal-big', 0, .7, tono_=1.5), .4), (.01, FM('whooshes/whoosh-fast-medium', .06, tono_=.8), .4))
 
 
+# ---------- espada contra espada ----------
+HOJA = ((1, 1, .34), (1.007, .8, .3), (2.41, .7, .2), (2.43, .5, .17), (3.9, .4, .1), (5.6, .22, .06))
+
+
+def roce_acero(largo, f0, f1, grano=.004):
+    """Filo que corre contra metal: ruido a tirones dentro de las resonancias de una hoja."""
+    n = int(largo * SR)
+    f = f0 * (f1 / f0) ** (np.arange(n) / n)
+    p = max(8, int(grano * SR))
+    g = np.interp(np.arange(n), np.arange(0, n, p), sinte.rng.uniform(.15, 1.6, len(range(0, n, p))))
+    r_ = ruido(n) * g
+    return sum(a * filtro(r_, f * k, q, 'banda') for k, a, q in ((1, 2.2, 7), (1.62, 1.6, 8), (2.37, 1, 8)))
+
+
+def desenvaina():
+    """La hoja sale de la vaina de madera: roce que se abre y un canto corto al quedar libre."""
+    a = roce_acero(.34, 620, 1250) * np.linspace(.25, 1, int(.34 * SR)) ** 1.3
+    return suma(.8, (0, FM('foley/foley-wood-slide', tono_=.95), .4), (0, a, .75), (.31, modos(587.3, .45, HOJA, .75), .3), (.3, FM('impacts/impact-light-firm', tono_=.8), .35), (.3, filo_aire(.25, 500, 1100, .2, 1.5), .5))
+
+
+def avisa_ronin():
+    """Levanta la espada: el aire se junta y aprieta medio segundo, y se corta de golpe."""
+    n = int(.48 * SR)
+    u = np.arange(n) / n
+    aire = filtro(ruido(n), 380 + 1100 * u ** 1.6, 1.8, 'banda') * 2.4 * u ** 1.6
+    cuero = sum(suma(.5, (t, taiko(150, .12, 1.2, .8), g)) for t, g in ((0, .4), (.16, .5), (.3, .65), (.4, .85)))
+    y = suma(.5, (0, aire, .9), (0, roce_acero(.48, 700, 1000, .009) * u ** 2, .6), (0, cuero, .3))
+    y[int(.47 * SR):] *= np.linspace(1, 0, y.size - int(.47 * SR))
+    return y
+
+
+def arremete():
+    """«Ahora»: el silbido corto del tajo que viene. Pega desde el primer instante."""
+    n = int(.17 * SR)
+    t = np.arange(n) / SR
+    y = filtro(ruido(n), 2100 * np.exp(-t / .16), 2.4, 'banda') * 2.6 + filtro(ruido(n), 900 * np.exp(-t / .2), 1.4, 'banda') * 1.6
+    return suma(.2, (0, y * np.exp(-((t - .012) / np.where(t < .012, .006, .075)) ** 2), 1), (0, pronto(FM('swishes-and-zips/swish-hard', tono_=.8), .001), .5))
+
+
+def cruza(k):
+    """Las dos espadas se encuentran: golpe hondo, dos hojas que cantan juntas y el filo que resbala."""
+    a, b = ((293.7, 440), (440, 587.3), (220, 440))[k]
+    resbala = roce_acero(.3, 1150, 640) * cae(int(.3 * SR), .1)
+    return suma(1.1, (0, pronto(ML('Effects/Impacts/Metal-Hit', tono_=.86 + .09 * k), .001), .9), (0, pronto(FM('cinematic-hits/cinematic-metal-big', 0, 1, tono_=1.15), .001), .5),
+                (0, modos(a, 1.05, HOJA, 1), .55), (.003, modos(b * 1.004, .95, HOJA, .95), .42), (0, taiko((74, 82, 68)[k], .8, 1.1), .42), (0, FM('impacts/impact-heavy-hard', tono_=.95), .35),
+                (.03, resbala, .9), (.01, chispazo(.4), .35))
+
+
+def para(k):
+    """Te tapa el corte: metal seco, chico y sin canto."""
+    return suma(.34, (0, pronto(ML('Effects/Impacts/Metal-Hit', 0, .3, tono_=1.0 + .12 * k), .001), .7), (0, modos((349, 392)[k], .2, ((1, 1, .035), (2.41, .7, .025), (3.9, .4, .015))), .6), (0, pronto(FM('impacts/impact-medium-hard'), .001), .7))
+
+
+def giro():
+    """La espada da una vuelta en la mano después del corte: dos soplidos y la empuñadura."""
+    return suma(.42, (0, filo_aire(.2, 420, 1100, .45, 1.4), .7), (.13, filo_aire(.22, 520, 1300, .4, 1.4), .9), (.3, FM('foley/foley-fabric-touch', tono_=.9), .4))
+
+
+def rasca():                   # lazo: la punta de la espada por el suelo mojado
+    n = int(1.05 * SR)
+    y = roce_acero(1.05, 900, 900, .006) + .6 * filtro(ruido(n), 480, 1.2, 'banda')
+    for _ in range(7):
+        i = int(az(0, .85) * SR)
+        c = chispazo(.1)
+        y[i:i + c.size] += c * az(.2, .5)
+    return _lazo(y, .15)
+
+
 def bloquea():
     return suma(.8, (0, FM('cinematic-hits/cinematic-metal-big', 0, .8, tono_=1.3), .75), (0, modos(196, .7, ACERO, .8), .3), (0, ML('Effects/Impacts/Metal-Hit', tono_=.75), .7), (0, chispazo(.35), .5), (0, FM('impacts/impact-heavy-hard'), .5))
 
@@ -474,6 +542,11 @@ for i in range(2):
     E[f'salto{i + 1}'] = (lambda i=i: salto(i), -21)
     E[f'saltoMuro{i + 1}'] = (lambda i=i: salto_muro(i), -18)
     E[f'dispara{i + 1}'] = (lambda i=i: dispara(i), -16)
+for i in range(3):
+    E[f'cruza{i + 1}'] = (lambda i=i: cruza(i), -11)
+for i in range(2):
+    E[f'para{i + 1}'] = (lambda i=i: para(i), -17)
+E.update(desenvaina=(desenvaina, -19), avisaRonin=(avisa_ronin, -20), arremete=(arremete, -15), giro=(giro, -23), rasca=(rasca, -22))
 for i in range(4):
     E[f'remate{i + 1}'] = (lambda i=i: remate(i), -16)
 for i in range(3):
@@ -485,7 +558,7 @@ E.update(gatillo=(gatillo, -17), despierta=(despierta, -18), golpea=(golpea, -14
          bloquea=(bloquea, -14), avisaVigia=(avisa_vigia, -20), avisaEscudo=(avisa_escudo, -18), avisaMastin=(avisa_mastin, -17), saltaMastin=(salta_mastin, -16), bala=(bala, -19),
          cargado=(cargado, -19), poder=(poder, -11), muere=(muere, -11), muereCaida=(muere_caida, -13), revive=(revive, -17), punto=(punto, -19), fin=(fin, -13), pasa=(pasa, -27), elige=(elige, -20),
          medalla=(medalla, -17), trueno1=(trueno_lejos, -20), trueno2=(trueno_medio, -18), sirena=(sirena, -24))
-LAZOS = ('roce', 'zumba', 'hondo')
+LAZOS = ('roce', 'zumba', 'hondo', 'rasca')
 
 
 def fuerza(y):
@@ -524,8 +597,8 @@ def tira(tmp):
             idx[k] = [round(t + .05, 5), round((x.size - 2 * c) / SR, 5)]
         else:
             idx[k] = [round(t, 5), round(x.size / SR, 5)]
-        y += [x, np.zeros(int(.06 * SR))]
-        t += (x.size + int(.06 * SR)) / SR
+        y += [x, np.zeros(int(.035 * SR))]
+        t += (x.size + int(.035 * SR)) / SR
     y = np.concatenate(y)
     guarda_wav(f'{tmp}/efectos.wav', np.stack([y, y]))
     mp3(f'{tmp}/efectos.wav', 'efectos', 80, mono=True)
