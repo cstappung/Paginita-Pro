@@ -113,7 +113,7 @@ def grafiti(txt, w, h, c1, c2):
     return rgb, gasta(cv2.GaussianBlur(a, (0, 0), .8), .25)*.95
 for i, (t, c1, c2) in enumerate([('NUNCA PARES', (255, 60, 150), (120, 40, 220)), ('¿quién apagó el sol?', (240, 240, 235), (200, 210, 230)), ('CENTELLA', (30, 220, 240), (30, 90, 220)), ('Ojo con el aro', (255, 190, 40), (240, 80, 30))]): rgb, a = grafiti(t, 1000, 256, c1, c2); ponc(f'g{i}', rgb, a, (i % 2)*1002, (i//2)*258)
 bl = lambda a, c=(215, 215, 205): np.ones(a.shape+(3,))*np.array(c)
-for i, (t, w) in enumerate([('AZOTEA 7', 500), ('NO PASAR', 500), ('SALTE AQUÍ', 500), ('74', 250), ('ALTA TENSIÓN', 500-2)][:4]): a = gasta(esten(t, w-2, 160), .5); ponc(f'e{i}', bl(a, (230, 190, 60) if i in (1,) else (215, 215, 205)), a, i*500, 518)
+for i, (t, w) in enumerate([('AZOTEA 7', 500), ('NO PASAR', 500), ('SALTA AQUÍ', 500), ('74', 250), ('ALTA TENSIÓN', 500-2)][:4]): a = gasta(esten(t, w-2, 160), .5); ponc(f'e{i}', bl(a, (230, 190, 60) if i in (1,) else (215, 215, 205)), a, i*500, 518)
 m = Image.new('L', (346, 184)); asfalto_flecha(ImageDraw.Draw(m)); a = gasta(ar(m)/255, .45); ponc('flecha', bl(a), a, 0, 680)
 y, x = np.mgrid[0:120, 0:1000]; fr = ((x+y)//60 % 2).astype(np.float32); a = gasta(np.ones((120, 1000), np.float32), .35); ponc('franja', np.where(fr[..., None] > 0, np.array([232, 170, 24]), np.array([18, 18, 20])).astype(float), a, 350, 680)
 # afiches pegados y rotos

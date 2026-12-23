@@ -44,6 +44,8 @@ uniform vec3 uLc[5],uLu[5],uLv[5],uLk[5];uniform vec4 uLe[5];uniform vec4 uFarol
 ${NIEBLA}${GOTA}
 float ggx(vec3 n,vec3 v,vec3 l,float r){vec3 h=normalize(v+l);float a=r*r,a2=a*a,nh=max(dot(n,h),0.),nl=max(dot(n,l),0.),nv=max(dot(n,v),.02),d=nh*nh*(a2-1.)+1.,k=a*.5;return a2/(3.1416*d*d)*nl/(4.*(nl*(1.-k)+k)*(nv*(1.-k)+k));}
 void main(){
+ // un cable pegado a los ojos tapa media pantalla: se deshace al acercarse
+ if(vC==13&&vTi.g<.16&&distance(vW,cameraPosition)<1.6+1.8*fract(sin(dot(gl_FragCoord.xy,vec2(12.9,78.2)))*43758.5))discard;
  vec3 Ng=normalize(vN),T=normalize(vTn),B=cross(Ng,T),V=normalize(cameraPosition-vW);float lej=length(cameraPosition-vW);
 #ifdef CALCO
  vec4 ca=texture(tCalco,vU);if(ca.a<.03)discard;vec3 c=ca.rgb*ca.rgb;c*=vTi;vec4 r=vec4(.5,.5,.62,.6);float metal=0.;
