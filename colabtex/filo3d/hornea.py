@@ -64,7 +64,7 @@ def hornea(k):
     if tv:
         me = bpy.data.meshes.new('t'); me.from_pydata(tv, [], tf); m = bpy.data.materials.new('torre'); m.use_nodes = True; b = next(x for x in m.node_tree.nodes if x.type == 'BSDF_PRINCIPLED'); b.inputs['Base Color'].default_value = (.07, .07, .08, 1); b.inputs['Emission Color'].default_value = (.5, .30, .28, 1); b.inputs['Emission Strength'].default_value = .07; me.materials.append(m); S.collection.objects.link(bpy.data.objects.new('t', me))
     LU = [q for j in cerca+[k] for q in MS[j].luces]
-    if M.via: LU += [dict(q, p=[q['p'][0], q['p'][1], q['p'][2]+d]) for q in M.luces for d in (-M.via, M.via)]
+    if M.via: LU += [dict(q, p=[q['p'][0], q['p'][1], q['p'][2]+d]) for q in M.luces if min(q['c']) > .5 for d in (-M.via, M.via)]   # del tramo vecino solo la luz blanca: la de los letreros cambia de color de un tramo a otro
     LU = [q for q in LU if lo[0]+20 < q['p'][0] < hi[0]-20 and lo[2]+20 < q['p'][2] < hi[2]-20]
     for q in LU:
         d = bpy.data.lights.new('l', 'AREA'); d.shape = 'RECTANGLE'; n = q['n']; d.energy = 11*q['pot']; d.color = q['c']; eje = q.get('eje')
