@@ -29,6 +29,16 @@ function corre(T, cuenta = 'ana', { espera = 0, hasta = 120 * 300 } = {}) {
 const T1 = NIVELES[0], UNA = corre(T1);
 const verifica = (d, p, uid = 'ana') => V.verificaClub('filo', d, p, { uid });
 
+test('la puntería cuenta cada tiro una vez y solo si le da a algo', () => {
+  const c = carga('src/filo/carrera.js').crea({ nivel: 'techos1', opciones: {} }), e = (t, ...L) => { for (const v of L) c.evento(v, { t }); };
+  e(1, ['tiro', 1, 5], ['choca', 0, 0, 0], ['corta', 0, -3]);   // un tiro, dos cosas: un acierto
+  e(2, ['tiro', 2, 4], ['pega', 0, 0, 0, 0, 0, 1]);             // al muro
+  e(3, ['tiro', 3, 3]); e(3.1, ['corta', 1, -4]);               // al aire, y después explota un bidón
+  e(4, ['tiro', 4, 2], ['blanco', 0, 0, 0, 0]);
+  const r = c.fin({ t: 5, op: { inmune: true }, malos: [], muertes: 0 });
+  assert.deepEqual([r.tiros, r.aciertos], [4, 2]);
+});
+
 test('grabar deja la entrada igual que el motor, y leerla da lo mismo', () => {
   let s = 5; const az = () => (s = s * 16807 % 2147483647) / 2147483647, g = R.graba(), cinta = [];
   for (let i = 0; i < 20000; i++) {
