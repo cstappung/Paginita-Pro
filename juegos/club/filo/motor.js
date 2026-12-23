@@ -104,6 +104,7 @@
     const mal = [], num = (o, ks, q) => { for (const k of ks) if (!o || !Number.isFinite(o[k])) mal.push(q + ': falta ' + k); };
     if (!/^[a-z]+[0-9]*$/.test(T.id || '')) mal.push('id');
     if (!T.nombre) mal.push('nombre');
+    if (T.arma && T.arma !== 'katana' && T.arma !== 'pistola') mal.push('arma');
     if (!Number.isFinite(T.fondo)) mal.push('fondo');
     if (T.lados && !(T.lados[0] < T.lados[1])) mal.push('lados');
     (T.cajas || []).forEach((c, i) => { for (let k = 0; k < 3; k++) if (!(c[k] < c[k + 3])) mal.push('caja ' + i + ': esquinas al revés'); });

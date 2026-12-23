@@ -82,3 +82,9 @@ test('un punto con zona vale en toda la zona, y su fondo mata antes', () => {
   const ev = corre(est, 600, (i, e) => { y = Math.min(y, e.y); return e.muertes ? {} : ADELANTE; });
   assert.ok(ev.some(q => q[0] === 'punto')); assert.ok(y < -2 && y > -2.5, 'muere a ' + y); assert.strictEqual(est.x, 0);
 });
+test('el arma la dice el trazado: con pistola la katana no corta', () => {
+  const T = arma => llano({ ...(arma && { arma }), malos: [{ tipo: 'vigia', x: 0, y: 0, z: -2, giro: 2048 }] });
+  assert.deepStrictEqual(M.revisa(T('pistola')), []); assert.ok(M.revisa(T('arco')).includes('arma'));
+  const katana = M.crea(T()), pistola = M.crea(T('pistola')), clic = i => ({ tajo: i === 0 });
+  assert.ok(corre(katana, 20, clic).some(q => q[0] === 'corta')); assert.ok(!corre(pistola, 20, clic).some(q => q[0] === 'tajo'));
+});

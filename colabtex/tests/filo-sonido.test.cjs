@@ -31,7 +31,7 @@ const DATOS = { cae: [8], muro: [1], pie: [1], tajo: [1], corta: [0, 1], devuelv
 
 test('ningún suceso del motor queda mudo', async () => {
   const { s, A, tocado } = await arma(), nombres = new Set(s.sucesos());
-  for (const f of ['motor.js', 'motor-movimiento.js', 'motor-combate.js'])
+  for (const f of ['motor.js', 'motor-movimiento.js', 'motor-combate.js', 'motor-disparo.js'])
     for (const m of fs.readFileSync(path.join(J, f), 'utf8').matchAll(/ev\.push\(\[\s*'(\w+)'/g)) assert.ok(nombres.has(m[1]), `«${m[1]}» (${f}) no tiene sonido`);
   for (const n of nombres) { const antes = tocado.length; A.currentTime += 1; s.evento([n, ...(DATOS[n] || [])], quieto()); assert.ok(tocado.length > antes, `«${n}» no tocó nada`); s.evento(['revive'], quieto()); for (const t of tocado) t.onended?.(); }
 });

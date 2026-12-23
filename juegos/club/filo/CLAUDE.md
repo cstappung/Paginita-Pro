@@ -6,8 +6,7 @@ you are **Centella**; the goal is **La Corona**, the white ring that makes the
 clouds. Shared club rules: `juegos/club/CLAUDE.md`. Code and UI in Spanish.
 
 Built by several threads on branch `claude/filo` (never PR to `main`; it goes
-there once, when Pía asks). **This file is the contract** from the moment the
-branch exists; art rules, limits per quality and the traps already seen are in
+there once, when Pía asks). **This file is the contract**; art rules, limits per quality and the traps already seen are in
 `/mnt/project-files/espadas-plan/contrato-hilos.md`.
 
 `J` = `juegos/club/filo/`, `S` = `colabtex/src/filo/`.
@@ -18,12 +17,12 @@ branch exists; art rules, limits per quality and the traps already seen are in
 | Movimiento | `J/motor-movimiento.js`, `S/{control,camara,moviles}.js`, `J/niveles/*.trazado.js` (+ its line in `indice.js`), `tests/filo-movimiento.test.cjs` |
 | Ciudad | `colabtex/filo3d/`, `S/{mundo,materiales,salida}.js`, `J/niveles/*.{bin,json,webp}`, `J/tex/` |
 | Combate | `J/motor-combate.js`, `S/{espada,enemigos,ronin,cortes,cuerpos,destellos}.js`, `J/combate/`, `tests/filo-combate.test.cjs` |
+| Pistola | `J/motor-disparo.js`, `S/pistola.js`, its level (`arma: 'pistola'`), `tests/filo-pistola.test.cjs` |
 | Sonido | `S/sonido.js`, `J/audio/` |
 | Página | `S/{menu,marcador,carrera,fantasma}.js`, `J/{estilo.css,repeticion.js}`, verifier, registrations |
 
-A file that starts with «PROVISORIO de la Base» is a stand-in so the game
-runs: its owner **replaces the whole file**. On a merge conflict in it, the
-owner's version wins.
+A file starting with «PROVISORIO» is a stand-in: its owner **replaces it
+whole** and wins any conflict in it.
 
 `npm run build:filo` → `J/filo.js` (ESM, everything inside, levels too). It is
 in `.gitignore` on this branch so teams do not clash; Unión removes that line

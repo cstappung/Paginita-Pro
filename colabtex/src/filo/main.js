@@ -11,6 +11,7 @@ import * as moviles from './moviles.js';
 import * as enemigos from './enemigos.js';
 import * as cortes from './cortes.js';
 import * as espada from './espada.js';
+import * as pistola from './pistola.js';
 import * as sonido from './sonido.js';
 import * as marcador from './marcador.js';
 import * as fantasma from './fantasma.js';
@@ -70,7 +71,7 @@ async function pon(id) {
   c.mira = m.control.mira; c.mundo = m.mundo; c.sonido = oido; // enemigos y espada pueden usar los materiales del mundo
   await m.mundo.listo; if (turno !== carga) return;
   m.moviles = moviles.crea(c);
-  m.enemigos = enemigos.crea(c); m.cortes = cortes.crea(c); m.espada = espada.crea(c); m.sonido = oido;
+  m.enemigos = enemigos.crea(c); m.cortes = cortes.crea(c); m.espada = (trazado.arma === 'pistola' ? pistola : espada).crea(c); m.sonido = oido;
   m.marcador = marcador.crea(c); m.fantasma = fantasma.crea(c); m.salida = salida.crea(c);
   ctx = c; M = m;
   await Promise.all(lista().map(q => q.listo)); if (turno !== carga) return;
