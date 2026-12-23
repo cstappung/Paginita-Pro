@@ -8,12 +8,16 @@ Sources and licences: `fuente/ORIGEN.md` (samples all CC0; keep it that way).
 
 - **Music = three stems in phase, always playing together**: `base`
   (always), `bateria` (running > 4 m/s), `furia` (`calor`: speed over 11 m/s,
-  cuts, deflections, wall jumps; it cools in ~4 s). Only gain and filter move,
+  cuts, deflections, wall jumps; it cools in ~3 s). Only gain and filter move,
   never `playbackRate`, so they never drift.
   A dead player does not restart the song.
-- Songs: `techos1` katana-boom-bap (101 bpm, chosen by Pía), `techos2`
-  alta-tension (152), `techos3` mercado-de-neon (140, tribal triplets);
-  nunca-pares (174) is spare. A level can pick one with `cancion` in its trazado.
+- Songs: `techos1` katana-boom-bap (101 bpm, chosen by Pía) and two variations of
+  the same recording, `techos2` katana-galope (113, galloping drums) and `techos3`
+  katana-aldea (95, triplets, loose strings): other phrases, sped up or slowed like
+  a record (`vel`), plus own drums always on (`suyo`) and an own `furia`. The older
+  electronic ones (nunca-pares, alta-tension, mercado-de-neon) are spare: Pía does
+  not want it «muy electro». A level can pick one with `cancion` in its trazado.
+- The recording swings: odd sixteenths come .14 late (`ATRASO`); own layers must too.
 - **A finished recording is not split into instruments** (`turno: true`): `base`
   is its own quiet part, `bateria` its full part, and they take turns, never
   overlap; `furia` is taiko and shamisen made here on top. To add one: find bpm and
@@ -44,9 +48,10 @@ Sources and licences: `fuente/ORIGEN.md` (samples all CC0; keep it that way).
   enemy's warning time, follows the enemy every frame (side, distance, dull from
   behind) and stops if it dies. One timbre each: Vigía = ratchet speeding up,
   Escudo = two plate blows, Mastín = growl. `gatillo` hits in its first 5 ms: «cut now».
-- `furia` switches with hysteresis (`fuego`: on at .5 heat, off at .2) so the song
-  breathes with combat: about 14 changes a race, +2 dB in combat. Heat that never
-  cooled kept it at full for 85 % of the race.
+- `furia` switches with hysteresis (`fuego`: on at .5 heat, off at .28) so the song
+  breathes with combat: 10–18 changes a race, 2–3 dB louder in combat, at full about a
+  third of the time. Do not add heat on `avisa`: it left `furia` on 80 % of the race.
+- A warning also cuts the tail of a returned bullet, which used to cover it.
 - `remata()`: after a cut, a taiko and shamisen hit on the song's next eighth note;
   cuts in a row climb four notes. Never delay the cut itself.
 - Levels measured, not guessed: about −14 LUFS in a race, rain −27, cuts and deaths

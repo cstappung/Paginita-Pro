@@ -13,7 +13,7 @@ import AMBIENTES from '../../../juegos/club/filo/audio/ambientes.json';
 
 const CAPAS = ['base', 'bateria', 'furia'];
 const COLCHON = .12;                 // s de lazo repetido a cada lado del mp3
-const DE_NIVEL = { techos1: 'katana-boom-bap', techos2: 'alta-tension', techos3: 'mercado-de-neon' };
+const DE_NIVEL = { techos1: 'katana-boom-bap', techos2: 'katana-galope', techos3: 'katana-aldea' };
 const DE_METAL = new Set(['ducto', 'caja', 'clima', 'ventilador', 'metal', 'reja']);
 const VOCES = 30;
 const LEJOS = 26, AVISO = 3.2;       // el peligro se oye a 30 m: pierde la mitad a 26 m, no a 9
@@ -149,7 +149,7 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
     if ((pan || mueve) && A.createStereoPanner) { const p = A.createStereoPanner(); p.pan.value = acota(pan, -1, 1); G.connect(p); u = s.P = p; }
     u.connect(N.fx); if (eco > .01 && calidad !== 'baja') { const e = gana(eco, N.sala); u.connect(e); }
     s.base = fijo ? 0 : tono; s.playbackRate.value = tono * (lento && !fijo ? LENTO : 1);
-    vivas.add(s); s.onended = () => { vivas.delete(s); u.disconnect(); for (const [i, v] of avisos) if (v === s) avisos.delete(i); }; s.start(cuando ? A.currentTime + cuando : 0);
+    s.n = n; vivas.add(s); s.onended = () => { vivas.delete(s); u.disconnect(); for (const [i, v] of avisos) if (v === s) avisos.delete(i); }; s.start(cuando ? A.currentTime + cuando : 0);
     s.G = G; return s;
   }
   const calma = (s, t = .02) => { if (!s) return; try { s.G.gain.setTargetAtTime(0, A.currentTime, t); s.stop(A.currentTime + t * 6); } catch (_) {} };
@@ -214,6 +214,8 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
     avisa(est, i, tipo) {
       calma(avisos.get(i)); const m = enMalo(est, i), n = { vigia: 'avisaVigia', escudo: 'avisaEscudo', culatazo: 'avisaEscudo', mastin: 'avisaMastin' }[tipo] || 'avisaVigia';
       const s = toca(n, { de: m, est, g: AVISO, lejos: LEJOS, mueve: true }); if (s) { avisos.set(i, s); agacha(.35, .3); }
+      // la cola de una bala devuelta no puede tapar el aviso que viene
+      for (const v of vivas) if (v.n.startsWith('devuelve')) v.G.gain.setTargetAtTime(v.G.gain.value * .3, A.currentTime + .03, .06);
     },
     gatillo(est, i) { toca('gatillo', { de: enMalo(est, i), est, g: 1.5, eco: .05, lejos: LEJOS }); agacha(.4, .14); },
     despierta(est, i) { toca('despierta', { de: enMalo(est, i), est, g: 1.3, eco: .2 }); },
@@ -272,14 +274,14 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
       // música: la batería entra al correr y la furia se gana
       if (juega) {
         corriendo = v > 4 ? Math.min(1, corriendo + dt * 5) : Math.max(0, corriendo - dt * .4);
-        calor = acota(calor + dt * (v > 11 ? .12 * acota((v - 10) / 6) : 0) - dt * (v > 6 ? .26 : .35), 0, 1.1);
+        calor = acota(calor + dt * (v > 11 ? .12 * acota((v - 10) / 6) : 0) - dt * (v > 6 ? .31 : .36), 0, 1.1);
       } else { corriendo = 0; calor = 0; }
       // entra y sale con holgura: la música respira con el combate en vez de titilar
-      fuego = juega && calor > (fuego ? .2 : .5);
+      fuego = juega && calor > (fuego ? .28 : .5);
       if (juega && est.lento !== undefined && !est.lento && lento) ponLento(false);
       const q = estado === 'pausa' ? .5 : estado === 'fin' ? .8 : estado === 'portada' ? .75 : activa() ? 1 : .4;
       const b = juega ? suave(corriendo, .1, .6) : 0, f = fuego ? 1 : 0, turno = sonando?.C.turno;
-      capa(0, turno ? q * Math.sqrt(1 - b * b) : q, turno && juega ? .09 : .2); capa(1, turno ? b * (.72 + .28 * f) : b, juega ? (f || b < 1 ? .09 : .4) : .3); capa(2, f, f ? .12 : .5);
+      capa(0, turno ? q * Math.sqrt(1 - b * b) : q, turno && juega ? .09 : .2); capa(1, turno ? b * (.66 + .34 * f) : b, juega ? (f || b < 1 ? .09 : .4) : .3); capa(2, f, f ? .12 : .5);
       // el aviso sigue a quien ataca aunque una gire o se acerque
       for (const [i, s] of avisos) { const m = enMalo(est, i); if (!m || !s.F) continue; const q = sitio(m, est, LEJOS); lleva(s.G.gain, AVISO * q.g, .04); lleva(s.F.frequency, q.corte, .04); if (s.P) lleva(s.P.pan, q.pan, .04); }
       // viento
