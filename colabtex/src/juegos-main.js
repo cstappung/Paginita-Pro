@@ -2377,7 +2377,7 @@ async function crear(juego, extra) {
   try {
     const pid = await fb.crearPartida(juego,
       { uid: u.uid, nombre: u.name, foto: fotoBreve(u.photo), color: u.color }, extra);
-    if (juego !== "bt3" && juego !== "mkw" && !(JUEGOS[juego] || {}).beta) anunciaSala(salaParaDiscord(pid, juego, extra, u));   // BT3 es privado y lo que está a prueba no se cuenta: ni en Discord
+    if (juego !== "bt3" && juego !== "mkw") anunciaSala(!(JUEGOS[juego] || {}).beta && salaParaDiscord(pid, juego, extra, u));   // BT3 es privado y lo que está a prueba no se cuenta: ni en Discord
     ir("#p/" + pid);
   } catch (e) { avisa(e, juego); }
 }

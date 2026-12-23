@@ -290,6 +290,7 @@ const enLocal = () => /^(localhost|127\.0\.0\.1|\[::1\]|)$/.test(location.hostna
 
 /* Manda el aviso. No lanza nunca: se llama sin `await`. */
 export function anunciaSala(sala) {
+  if (!sala) return Promise.resolve();   // una sala a prueba no se anuncia
   return manda(cfg => mensajeSala(Object.assign({ mencion: cfg.mencion || "" }, sala)));
 }
 
