@@ -104,6 +104,14 @@ test('chocar con el canto de un muro para correr te corre al costado y engancha'
     assert.ok(hubo(ev, 'muro'), 'x ' + x); assert.ok(min > 8, 'no frena: ' + min);
   }
 });
+test('tras dos caídas en el mismo lugar, el muro atrae a quien solo corre y salta', () => {
+  const T = NIVELES.find(n => n.id === 'techos1'), p = T.puntos[1];
+  for (const x of [-1, 0, 2]) {
+    const e = M.crea({ ...T, malos: [], puntos: [], inicio: { x, y: p.y, z: p.z, giro: 0 }, fondo: -9 }); let caidas = 0, muro = 0;
+    for (let i = 0; i < 120 * 20 && !muro; i++) { M.paso(e, { az: -1, salta: e.suelo && e.z < -99.2 }); for (const q of e.ev) { if (q[0] === 'muere') caidas++; if (q[0] === 'muro') muro = 1; } }
+    assert.ok(muro, 'x ' + x); assert.strictEqual(caidas, 2);
+  }
+});
 test('los pórticos del tren: bajo la viga se desliza, el cable se salta, el brazo se esquiva', () => {
   const T = tipo => pista([[-6, -1, -400, 6, 0, -20]], { moviles: { v: 20, cada: 900, primero: 60, desde: -300, hasta: 40, tipos: [tipo] } });
   const viga = { en: 0, tipo: 'viga', caja: [-4.2, 1.15, 4.2, 1.9], hondo: 0.5 }, cable = { en: 0, tipo: 'cable', caja: [-4.2, 0.7, 4.2, 1], hondo: 0.3 };
