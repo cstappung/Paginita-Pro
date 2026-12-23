@@ -437,6 +437,11 @@ def registrar_ausencias(conn: sqlite3.Connection, source: str, comuna: str, oper
     faltan = [r for r in rows if r["id"] not in visto]
     if len(faltan) > 5 and len(faltan) > max_frac * len(rows):
         return None
+    return sumar_ausencias(conn, faltan)
+
+
+def sumar_ausencias(conn: sqlite3.Connection, faltan: list[sqlite3.Row]) -> list[str]:
+    """Una ausencia más a cada aviso (filas con `id` y `a`, las que lleva); a la segunda, baja. Devuelve las bajas."""
     bajas = []
     for r in faltan:
         if r["a"] + 1 >= 2:
