@@ -171,3 +171,11 @@ for (const T of NIVELES) {
     });
   });
 }
+
+test('techos3: ningún pórtico puede herir en la locomotora, donde está la meta', () => {
+  const T = NIVELES.find(n => n.id === 'techos3'), m = T.moviles, loco = -458;
+  assert.ok(m.desde + m.nace > loco + 5, 'los pórticos hieren recién pasada la locomotora');
+  // parada frente a la meta durante dos vueltas completas de la serie: no la toca nada
+  const e = M.crea({ ...T, malos: [], inicio: { x: 0, y: 0, z: -482, giro: 0 } }, {});
+  for (let i = 0; i < 120 * 20; i++) { M.paso(e, {}); assert.ok(!e.herida, `la hirió un ${e.herida} a los ${(i / 120).toFixed(1)} s`); }
+});

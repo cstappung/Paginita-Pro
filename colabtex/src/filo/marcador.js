@@ -36,7 +36,7 @@ export function ayuda(haz, con) {
     poder: con === "dedo" ? "Toca Estocada y atraviesa a quienes tengas al frente" : `${con === "mando" ? "Y" : "Q"}: atraviesa a quienes tengas al frente`,
     ventila: "Entra al ventilador: te lanza hacia arriba",
     caida: "Déjate caer: desde arriba también se corta",
-    portico: `Pórtico: ${b.desliza[0].toLowerCase() + b.desliza.slice(1)} o hazte a un lado`,
+    portico: con === "dedo" ? "Pórtico: desliza hacia abajo o hazte a un lado" : `Pórtico: ${b.desliza} para deslizarte, o hazte a un lado`,
     cambio: `${b.salta} para cambiar de tren`,
     // Los consejos de quien ya cayó dos veces en el mismo tramo.
     pantalla: `Arrímate a la pantalla, ${pega}`,

@@ -60,7 +60,7 @@ va(10.4, 0, -326); va(10.5, 0, -334.4, 'desliza'); va(10.5, 0, -343); va(9.4, 0,
 vagon(V1, -344, -376, 0, 8);
 pista(9, -346, 4, 'cambio');
 punto(0.6, 0, -359.5, 0, -5, -4, -344, 4, -376);
-malo('vigia', 1.4, 0, -372);
+malo('vigia', 1.4, 0, -372, 2048, 10);   // recién se cae del otro tren y ya viene una viga
 va(1.4, 0, -359); va(0.4, 0, -375);
 vagon(V1, -378, -402, 0, 2.6);                 // el estanque: angosto
 va(0, 0, -390); va(0, 0, -403);
@@ -86,8 +86,9 @@ module.exports = p.arma({
   // viga: deslizarse. brazo: correrse a la derecha. cable: saltar. Bajo los
   // vagones hundidos pasan sobre la cabeza. El brazo nunca cierra la derecha,
   // que es por donde se cambia de tren. Se acercan a
-  // unos 30 m/s: uno cada segundo y medio, más o menos.
-  moviles: { v: 20, cada: 200, primero: 80, desde: -560, hasta: 40, tipos: [
+  // unos 30 m/s: uno cada segundo y medio, más o menos. Nacen sobre el último
+  // vagón hundido: en la locomotora no hay ninguno que cruce la meta.
+  moviles: { v: 20, cada: 200, primero: 80, desde: -458, nace: 12, hasta: 40, tipos: [
     { en: 0, tipo: 'viga', caja: [-4.2, 1.15, 4.2, 1.9], hondo: 0.5 },
     { en: 62, tipo: 'brazo', caja: [-4.2, 0.7, 0.1, 3.4], hondo: 0.5 },
     { en: 112, tipo: 'cable', caja: [-4.2, 0.7, 4.2, 1], hondo: 0.3 },
