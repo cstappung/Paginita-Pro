@@ -45,7 +45,7 @@ const mano = (p, dedos, dorso, c) => ({ p: V(...p), q: (() => { const q = new TH
 const IZQ = {
   corre: mano([-.27, -.275, -.42], [.22, .45, -.86], [-.75, .62, .15], .82), aire: mano([-.36, -.17, -.50], [-.30, .35, -.88], [-.15, .92, .35], .16), muroI: mano([-.33, -.12, -.48], [-.12, .66, -.74], [.92, .30, .14], .05), muroD: mano([-.36, -.30, -.44], [-.2, .45, -.86], [-.5, .8, .3], .3),
   guardia: mano([-.24, -.23, -.45], [.30, .55, -.78], [-.70, .66, .2], .55), saca: mano([-.20, -.40, -.24], [.30, .10, -.95], [-.90, .30, .1], .85),
-  desliza: mano([-.34, -.22, -.45], [-.35, -.15, -.92], [-.10, .98, -.12], .10), impulso: mano([-.34, -.40, -.18], [-.1, .1, -1], [-.7, .7, 0], .9), baja: mano([-.32, -.62, -.30], [.1, .3, -.9], [-.7, .7, .1], .7),
+  palma: mano([-.075, -.095, -.60], [.10, .96, -.22], [.10, .22, .97], .06), desliza: mano([-.34, -.22, -.45], [-.35, -.15, -.92], [-.10, .98, -.12], .10), impulso: mano([-.34, -.40, -.18], [-.1, .1, -1], [-.7, .7, 0], .9), baja: mano([-.32, -.62, -.30], [.1, .3, -.9], [-.7, .7, .1], .7),
 };
 
 /* La hoja: arista, lomo y punta de verdad, con caras planas que cortan la luz. */
@@ -96,7 +96,7 @@ export function crea(ctx) {
   const ilumina = luces(ctx); let M = null, mat = null, u = null, brazos = null, H = null;
   const gH = hoja(), uH = { uLd: null, uLc: null }; let mH = null, HOJA = null;
   // estado de la animación
-  let tajo = -1, k = 0, t = 9, desde = { p: V(), q: new THREE.Quaternion() }, est0 = 9, saca = 9, sacaV = 1, cruce = 9, gira = 9, giraN = 0, pide = 0, cerca = 0, corre = 0, vuela = 0, raspa = 0, luzH = 9, reb = 0, rebL = 1, golpe = 0, cae = 0, muerta = 0, gA = null, aA = 0, bajo = 0, muro = 0, imp = 0, aire = 0, reloj = 0, carga = 0, late = 0, cel = 0, listos = false, tibia = false;   // tibia: mientras se calienta la tarjeta, todo a la vista
+  let tajo = -1, k = 0, t = 9, desde = { p: V(), q: new THREE.Quaternion() }, est0 = 9, saca = 9, sacaV = 1, cruce = 9, gira = 9, giraN = 0, pide = 0, cerca = 0, corre = 0, vuela = 0, raspa = 0, luzH = 9, reb = 0, rebL = 1, golpe = 0, cae = 0, muerta = 0, gA = null, aA = 0, bajo = 0, muro = 0, imp = 0, aire = 0, reloj = 0, carga = 0, late = 0, palma = 0, alista = 0, cel = 0, listos = false, tibia = false;   // tibia: mientras se calienta la tarjeta, todo a la vista
   const act = { p: REPOSO.p.clone(), q: REPOSO.q.clone() }, izq = { p: IZQ.baja.p.clone(), q: IZQ.baja.q.clone(), c: .7 };
   const P = V(), Q = new THREE.Quaternion(), a = V(), b = V(), c = V(), S = new THREE.Matrix4(), W = new THREE.Matrix4(), I = new THREE.Matrix4(), J = new THREE.Matrix4(), E = new THREE.Euler();
 
@@ -160,6 +160,9 @@ export function crea(ctx) {
       a.copy(CHOQUE.p).lerp(A.p, g * .85); Q0.slerpQuaternions(CHOQUE.q, A.q, g * .85); a.z -= .05 * Math.sin(Math.min(1, cruce / .16) * Math.PI); a.x += Math.sin(reloj * 97) * .006 * tr; a.y += Math.sin(reloj * 131) * .005 * tr;
       P.lerp(a, s * fin); Q.slerp(Q0, s * fin);
     }
+    if (alista > .01 && tajo < 0) {            // volando hacia un rival: la espada atrás, lista
+      const A = TAJOS[0][0]; P.lerp(a.copy(A.p).setZ(A.p.z - .06), alista * .9); Q.slerp(A.q, alista * .8); P.x += Math.sin(reloj * 77) * .003 * alista;
+    }
     if (saca < 1) {                            // desenvaina
       saca += w / (.50 * sacaV); const x = lim(saca, 0, 1), g = 1 - Math.pow(1 - lim(x / .62, 0, 1), 2.4), y = sm((x - .60) / .40);
       if (g < .5) { a.lerpVectors(SACA[0].p, SACA[1].p, g * 2); Q0.slerpQuaternions(SACA[0].q, SACA[1].q, g * 2); } else { a.lerpVectors(SACA[1].p, SACA[2].p, g * 2 - 1); Q0.slerpQuaternions(SACA[1].q, SACA[2].q, g * 2 - 1); }
@@ -196,8 +199,8 @@ export function crea(ctx) {
     const h = M.huesos; S.makeRotationFromQuaternion(act.q).setPosition(act.p); H[1].copy(S); HOJA.matrix.copy(S);
     mu.set(...h[0].p).applyMatrix4(S); dor.set(...h[0].dorso).transformDirection(S); codo(act.p, .36, b); antebrazo(0, mu, b, dor.clone(), h[0]);
     // la izquierda elige su pose
-    const dos = est0 >= .3 && saca >= 1 && !muerta && ((tajo >= 0 && k === 2 && t > T0 * .3 && t < .34) || (cruce < .5 && tajo < 0) || (cerca > .5 && !e.muro && !e.desl && (tajo < 0 || t > .20))); let I0 = IZQ.corre, rap = 12;
-    if (saca < .55) { I0 = IZQ.saca; rap = 30; } else if (est0 < .3 || imp > .3) { I0 = IZQ.impulso; rap = 24; } else if (e.muro) I0 = e.muro < 0 ? IZQ.muroI : IZQ.muroD; else if (e.desl) I0 = IZQ.desliza; else if (!e.suelo) I0 = IZQ.aire; else if (tajo >= 0) I0 = IZQ.baja; else if (cerca > .5) I0 = IZQ.guardia;
+    const dos = est0 >= .3 && saca >= 1 && !muerta && palma < .1 && alista < .3 && ((tajo >= 0 && k === 2 && t > T0 * .3 && t < .34) || (cruce < .5 && tajo < 0) || (cerca > .5 && !e.muro && !e.desl && (tajo < 0 || t > .20))); let I0 = IZQ.corre, rap = 12;
+    if (palma > .1) { I0 = IZQ.palma; rap = 46; } else if (saca < .55) { I0 = IZQ.saca; rap = 30; } else if (est0 < .3 || imp > .3) { I0 = IZQ.impulso; rap = 24; } else if (e.muro) I0 = e.muro < 0 ? IZQ.muroI : IZQ.muroD; else if (e.desl) I0 = IZQ.desliza; else if (!e.suelo) I0 = IZQ.aire; else if (tajo >= 0) I0 = IZQ.baja; else if (cerca > .5) I0 = IZQ.guardia;
     const kk = 1 - Math.exp(-dt * rap), v = Math.hypot(e.vx, e.vz), pisa = e.suelo && !e.desl ? Math.min(1, v / 10.5) : 0, f = ((e.zanc || 0) + (e.pie > 0 ? 1 : 0)) * Math.PI;
     izq.p.lerp(a.copy(I0.p).setX(I0.p.x * cel), kk); izq.q.slerp(I0.q, kk); izq.c += (I0.c - izq.c) * kk; toma += ((dos ? 1 : 0) - toma) * (1 - Math.exp(-dt * (dos ? 30 : 14)));
     P.copy(izq.p); Q.copy(izq.q); let cierra = izq.c; P.y += -Math.cos(f) * .045 * pisa + RS.y.x * .8; P.y += Math.cos(f) * -.030 * corre * pisa; P.z += Math.cos(f) * (.075 + .055 * corre) * pisa + RS.z.x * .6; P.x += RS.x.x * .8; if (e.muro < 0) { P.z += Math.sin(reloj * 11) * .012; P.y += Math.sin(reloj * 17) * .006; } if (e.desl) P.y += Math.sin(reloj * 23) * .004;
@@ -229,12 +232,14 @@ export function crea(ctx) {
 
   return {
     listo,
-    reinicia() { tajo = -1; t = 9; est0 = cruce = gira = luzH = 9; pide = reb = golpe = muerta = imp = muro = bajo = cerca = corre = vuela = toma = 0; gA = null; saca = 0; sacaV = 1.25; for (const n in RS) RS[n].x = RS[n].v = 0; },
+    reinicia() { tajo = -1; t = 9; est0 = cruce = gira = luzH = 9; pide = reb = golpe = muerta = imp = muro = bajo = cerca = corre = vuela = toma = palma = alista = 0; gA = null; saca = 0; sacaV = 1.25; for (const n in RS) RS[n].x = RS[n].v = 0; },
     evento(ev, est) {
       const q = ev[0], lado = k === 1 || k === 3 ? -1 : 1;
       if (q === 'tajo') { desde.p.copy(act.p); desde.p.x /= cel || 1; desde.q.copy(act.q); k = ctx.tajoK || 0; tajo = 1; t = 0; est0 = cruce = gira = saca = 9; golpe = pide = 0; her = null; }
       else if (q === 'corta') { golpe = 1; pide = .001; if (ev[2] > 0) { her = ctx.herida; busca(); } }
       else if (q === 'cruza') { cruce = 0; tajo = -1; golpe = 1; reb = .25; rebL = lado; gira = 9; empuja('z', 1.1); empuja('y', .5); empuja('a', 2.2); }
+      else if (q === 'rompe') { if (ev[2] !== 'bolos') { palma = ev[2] === 'pisoton' ? 0 : 1; empuja('z', 1.3); empuja('a', -1.6); empuja('y', -.5); gira = 9; } }
+      else if (q === 'vuela') { imp = 1; gira = saca = 9; pide = 0; empuja('z', 1.4); empuja('a', 2.0); }
       else if (q === 'bloquea' || q === 'para') { reb = q === 'para' ? .75 : 1; rebL = lado; if (tajo >= 0 && t < T1) t = T1; golpe = .7; empuja('z', .8); }
       else if (q === 'devuelve') { if (!her) { her = { x: ev[1], y: ev[2], z: ev[3] }; busca(); } golpe = .8; reb = .22; rebL = lado; } else if (q === 'desvia') reb = .4;
       else if (q === 'poder') { est0 = 0; tajo = -1; gira = 9; } else if (q === 'cargado') late = 1; else if (q === 'impulso') { imp = 1; empuja('z', 1.0); empuja('a', 2.4); empuja('y', -.3); }
@@ -248,7 +253,7 @@ export function crea(ctx) {
       if (gA === null) { gA = viva.giro; aA = viva.alza; } let dg = viva.giro - gA; dg = ((dg + 2048) % 4096 + 4096) % 4096 - 2048; gA = viva.giro; const da = viva.alza - aA; aA = viva.alza;
       const q = k => 1 - Math.exp(-dt * k), vg = dt > 1e-4 ? lim(dg * G / dt, -7, 7) : 0, va = dt > 1e-4 ? lim(da * G / dt, -5, 5) : 0, v = Math.hypot(est.vx, est.vz);
       META.x = vg * .0085; META.y = -va * .008; META.b = vg * .035; META.a = -va * .035 - (est.suelo || est.muro ? 0 : lim(est.vy * .012, -.12, .10)); META.c = vg * .030; resortes(dt, META);
-      bajo += ((est.desl ? 1 : 0) - bajo) * q(13); muro += ((est.muro || 0) - muro) * q(10); vuela += ((est.suelo || est.muro || est.desl ? 0 : 1) - vuela) * q(6); imp *= Math.exp(-dt * 7); golpe *= Math.exp(-w * 7); late *= Math.exp(-dt * 2); if (muerta) muerta = Math.min(1, muerta + dt * 1.6); carga += (est.poder - carga) * q(9);
+      bajo += ((est.desl ? 1 : 0) - bajo) * q(13); muro += ((est.muro || 0) - muro) * q(10); vuela += ((est.suelo || est.muro || est.desl ? 0 : 1) - vuela) * q(6); imp *= Math.exp(-dt * 7); palma = Math.max(0, palma - w / .26); alista += ((est.vuelo >= 0 ? 1 : 0) - alista) * q(est.vuelo >= 0 ? 34 : 14); golpe *= Math.exp(-w * 7); late *= Math.exp(-dt * 2); if (muerta) muerta = Math.min(1, muerta + dt * 1.6); carga += (est.poder - carga) * q(9);
       const riv = hayRival(est); cerca += ((riv ? 1 : 0) - cerca) * q(riv ? 9 : 4); corre += ((est.suelo && !est.desl && v > 8 && !riv && tajo < 0 ? 1 : 0) - corre) * q(corre > .5 ? 7 : 3.2); luzH += w;
       // tras un corte, si no queda nadie encima, limpia la hoja con un giro
       if (pide) { pide += w; if (pide > .24 && (tajo < 0 || t > .30)) { pide = 0; if (!riv && !est.desl && !est.muro && gira >= 1 && !muerta) { giraN++; gira = 0; tajo = -1; luzH = 0; ctx.sonido?.evento(['giro'], est); } } }
@@ -256,8 +261,8 @@ export function crea(ctx) {
       if (tajo >= 0 && t < T1) busca(); espada(est, w, dt); manos(est, dt); estela(est); arrastra(est, dt);
       ilumina(u, cam.position.x, cam.position.y, cam.position.z, .9, q(7)); u.uCarga.value = carga; u.uLate.value = late * 2 + (est.poder >= 1 ? .5 + .5 * Math.sin(reloj * 6) : 0); u.uBrillo.value = .35;
       uH.uP.value += ((est.poder >= 1 || est0 < .4 ? 1 + late : 0) - uH.uP.value) * q(8); uH.uT.value = reloj; uH.uGolpe.value = golpe; uH.uLuz.value = saca < 1 ? saca * 1.5 - .2 : luzH < .5 ? luzH * 3 - .1 : -1;
-      if (est0 < .30 && ctx.destellos) {          // la Estocada: rayas de luz que convergen en la punta
-        const e = Math.sin(Math.min(1, est0 / .30) * Math.PI); for (let i = 0; i < 9; i++) { const g = i * 2.4 + .4, r = .10 + .05 * (i % 3), l = (i * .37 + reloj * 5) % 1; a.set(Math.cos(g) * r, Math.sin(g) * r - .04, -1.5 - l).applyMatrix4(cam.matrixWorld); b.set(Math.cos(g) * r * 2.6, Math.sin(g) * r * 2.6 - .04, -.55 - l).applyMatrix4(cam.matrixWorld); ctx.destellos.hilo(b.x, b.y, b.z, a.x, a.y, a.z, .0035, 1.6 * e, 3.4 * e, 6 * e); }
+      if ((est0 < .30 || alista > .1) && ctx.destellos) {          // la Estocada: rayas de luz que convergen en la punta
+        const e = Math.max(Math.sin(Math.min(1, est0 / .30) * Math.PI), alista * .55); for (let i = 0; i < 9; i++) { const g = i * 2.4 + .4, r = .10 + .05 * (i % 3), l = (i * .37 + reloj * 5) % 1; a.set(Math.cos(g) * r, Math.sin(g) * r - .04, -1.5 - l).applyMatrix4(cam.matrixWorld); b.set(Math.cos(g) * r * 2.6, Math.sin(g) * r * 2.6 - .04, -.55 - l).applyMatrix4(cam.matrixWorld); ctx.destellos.hilo(b.x, b.y, b.z, a.x, a.y, a.z, .0035, 1.6 * e, 3.4 * e, 6 * e); }
       }
       ctx.destellos?.pinta(dt * ritmo(est));
     },
