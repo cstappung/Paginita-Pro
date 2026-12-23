@@ -172,7 +172,7 @@ cost ~200 MB. Run everything from there:
 
 ```
 cd colabtex
-npm install          # first time only
+npm install          # once
 npm run build        # bundle both apps + pdf worker, then stamp versions
 npm start            # static preview server at http://localhost:8123
 ```
