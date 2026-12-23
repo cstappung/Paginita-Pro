@@ -1,3 +1,5 @@
+import { nivelDeCategoriaFilo } from "./filo-niveles.js";
+
 /* Categorías nuevas: las puntuaciones antiguas siguen en su archivo. */
 export function categoriaClub(juego, categoria) {
   return typeof categoria === 'string' && (juego === 'minas'
@@ -54,6 +56,9 @@ export function categoriaClub(juego, categoria) {
     : juego === 'propac'
     ? categoria === 'club-propac-puntos'
     // Snake Club 3D: el puntaje, una tabla por modo y tamaño de isla.
+    // FILO: una tabla por nivel, por tiempo.
+    : juego === 'filo'
+    ? !!nivelDeCategoriaFilo(categoria)
     : juego === 'snaketd'
     ? /^club-snaketd-(isla|locura)-(chico|mediano|grande)$/.test(categoria)
     // Ajedrez Club: una tabla por nivel del bot (por tiempo) y la de los puzles (estrellas).
@@ -142,6 +147,8 @@ export function resultadoClub(juego, dato) {
   if (juego === 'propac' && dato.puntos > 10000000) return null;
   /* Snake Club 3D: el puntaje, con el tope de su verificador (1 000 000). */
   if (juego === 'snaketd' && dato.puntos > 1000000) return null;
+  /* FILO: compite el tiempo; los puntos son siempre 1. */
+  if (juego === 'filo' && (dato.categoria === 'club-filo-sinfin' ? dato.puntos > 99999 : dato.puntos !== 1)) return null;     // «Sin fin»: metros
   /* Ajedrez Club: contra el bot compite el tiempo (puntos = 1 fijo); los
      puzles son estrellas, tres por puzle (hoy 60 puzles, 180; 600 deja
      sitio para más sin aceptar números absurdos). */

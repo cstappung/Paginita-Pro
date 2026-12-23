@@ -129,6 +129,8 @@ import { repDe, entradaRep, mejoraRep } from "./juegos/rieles-datos.js";
 import { anunciaSala, anunciaPodio, puestoSolo, conRecord, ordenSolo } from "./juegos/discord.js";
 import { crearSalon, ICONO_SOLO, ICONO_MULTI, CANDADO, plataformas } from "./juegos/salon.js";
 import { limpia as limpiaTusJuegos, anotaJugado, alternaFavorito, esFavorito, junta as juntaTusJuegos, filaTusJuegos, idDeRuta, GUARDA_TUS_JUEGOS } from "./juegos/tus-juegos.js";
+import { EN_PRUEBA, enPrueba } from "./juegos/en-prueba.js";
+import { monedasFilo } from "./juegos/solo/filo-niveles.js";
 import { SOLOS, entradasSalon, nuevos, diasDesde, modoSalon, esClaveInvitado, UID_INVITADO, MOTIVO_CUENTA, enMovil, enPc, juegoDeNovedad, rutaLibre, DESTACADOS_INVITADO, COLOR_SOLO, GENERO, bloqueado, limpiaNombreInvitado, sugiereNombreInvitado, NOMBRE_INVITADO_MAX, novedadPideCuenta, ordenaNovedades, ordenaEntradas, anchasSalon, SALAS_EN_OBRA } from "./juegos/salon-datos.js";
 /* Las salas «trabajando para usted» (SALAS_EN_OBRA). `?salasObra=0` en la
    dirección las deja abrir igual, para probarlas mientras se arreglan. */
@@ -158,7 +160,7 @@ const FABRICAS = {
 const ICONO = { basta: "✋", orbita: "✦", escondite: "🔍", cartas: "🔥", cuadritos: "▦", reversi: "⚫", worms: "💥", cadena: "⚛", flip7: "🃏", cacho: "🎲", uno: "🟥", catan: "⬢", presidente: "👑", spicy: "🌶", tetris: "▤", yemas: "🥚", clue: "🕵️", ajedrez: "♞", pokemon: "◓", boxhead: "▣", gato: "#", tulones: "🩲", hero: "🎸", haxball: "⚽", bt3: "🐉", memazo: "🖼️", mkw: "🏁", pool: "🎱", typerace: "⌨" , topo: "🕳️", garabato: "✏️" };
 /* Los clubes de un jugador, con sus claves de la clasificación y los
    mismos signos que llevan en su tarjeta del vestíbulo. */
-const ICONO_TODOS = { ...ICONO, mascotas: "🐣", prokingdoms: "👑", general: "★", minas: "✦", snake: "ϟ", snaketd: "◆", tetrisclub: "▤", sortem: "↔", bbtan: "●", sopa: "🔤", electro: "⚡", integral: "∫", frontera: "🏰", sudoku: "🔢", fanal: "🪔", atasco: "🚗", aleteo: "🐦", dosmil: "🟨", trigon: "🔺", typeraceclub: "⌨️", boxheadclub: "🧟", ajedrezclub: "♞", protiles: "🎹", pokelike: "◓", metrorush: "🚇", tulones: "🩲", hero: "🎸", prodefender: "🛡️", propac: "🟡", yzombis: "🧟" };
+const ICONO_TODOS = { ...ICONO, mascotas: "🐣", prokingdoms: "👑", general: "★", minas: "✦", snake: "ϟ", snaketd: "◆", filo: "🗡️", tetrisclub: "▤", sortem: "↔", bbtan: "●", sopa: "🔤", electro: "⚡", integral: "∫", frontera: "🏰", sudoku: "🔢", fanal: "🪔", atasco: "🚗", aleteo: "🐦", dosmil: "🟨", trigon: "🔺", typeraceclub: "⌨️", boxheadclub: "🧟", ajedrezclub: "♞", protiles: "🎹", pokelike: "◓", metrorush: "🚇", tulones: "🩲", hero: "🎸", prodefender: "🛡️", propac: "🟡", yzombis: "🧟" };
 
 /* Lo que puede elegir quien abre la sala, por juego. Vive aquí y no en
    `motor.js` porque son controles y no reglas: el motor ya recorta lo
@@ -546,7 +548,7 @@ function leePopular() {
 }
 /* Los de un jugador, con su clave de popularidad. Cuentan como juegos en
    la marquesina: el «18» fijo de antes se quedó atrás con cada club. */
-const CLUBES = ["club-minas", "club-snake", "club-snaketd", "club-tetris", "club-sortem", "club-bbtan", "club-sopa", "club-electro", "club-integral", "club-frontera", "club-sudoku", "club-fanal", "club-atasco", "club-aleteo", "club-dosmil", "club-trigon", "club-typerace", "club-protiles", "club-pokelike", "club-metrorush", "club-tulones", "club-hero", "club-prodefender", "club-propac", "club-boxhead", "club-ajedrez"];
+const CLUBES = ["club-minas", "club-snake", "club-snaketd", "club-filo", "club-tetris", "club-sortem", "club-bbtan", "club-sopa", "club-electro", "club-integral", "club-frontera", "club-sudoku", "club-fanal", "club-atasco", "club-aleteo", "club-dosmil", "club-trigon", "club-typerace", "club-protiles", "club-pokelike", "club-metrorush", "club-tulones", "club-hero", "club-prodefender", "club-propac", "club-boxhead", "club-ajedrez"];
 function ordenPopular(claves) {
   const n = state.popular, pos = Object.fromEntries(claves.map((k, i) => [k, i]));
   return claves.slice().sort((a, b) => (n[b] || 0) - (n[a] || 0) || pos[a] - pos[b]);
@@ -1565,7 +1567,7 @@ function abreBienvenida() {
       <span class="jg-bv-portada" aria-hidden="true">${fotoPortada(id, { ya: true })}<i class="jg-bv-play">${PLAY}</i></span>
       <b>${escapeHtml(e.nombre)}</b><small>${escapeHtml(e.genero)}</small></a>` : "";
   }).join("");
-  const libres = SOLOS.filter(x => !bloqueado(Object.assign({ modo: x.tipo === "bots" ? "bots" : "solo" }, x), true)).length;
+  const libres = SOLOS.filter(x => !x.beta && !bloqueado(Object.assign({ modo: x.tipo === "bots" ? "bots" : "solo" }, x), true)).length;
   c.innerHTML = `<div class="jg-bv-caja" tabindex="-1">
     <section class="jg-bv-paso" data-paso="1">
       <span class="jg-eyebrow">PAGINITA PRO · SALÓN DE JUEGOS</span>
@@ -1693,6 +1695,20 @@ async function entrarConGoogle(juego, origen) {
 
 /* Lo que sustituye a una pantalla que necesita cuenta (la clasificación,
    una partida compartida…): qué es, por qué pide cuenta y la salida. */
+/* Un juego a prueba (en-prueba.js) solo se abre con cuenta de beta tester o
+   de administrador; en el servidor local, siempre. Devuelve la tarjeta que se
+   muestra en su lugar, o "" si se puede jugar. */
+function pruebaCerrada() {
+  if (state.beta === true || state.admin || location.hostname === "localhost") return "";
+  const espera = state.user && (state.beta === null || state.admin === null);
+  return `<section class="jg-puerta" aria-labelledby="jgPuertaT"><h2 id="jgPuertaT">${espera ? "Comprobando…" : "Todavía no está abierto"}</h2>
+    <p>${espera ? "Un momento." : "Este juego se está probando y se abrirá pronto para todos."}</p>
+    <div class="jg-puerta-btns"><a class="btn2" href="#">Volver al salón</a></div></section>`;
+}
+/* Llegó si la cuenta puede verlo: se vuelve a armar la vista del juego. */
+function revisaPrueba() {
+  if (state.vista.startsWith("solo-") && enPrueba(state.vista.slice(5)) && !individual) { vistaPintada = ""; render(); }
+}
 function puertaHtml(m) {
   return `<section class="jg-puerta" aria-labelledby="jgPuertaT">
     <span class="jg-puerta-ico" aria-hidden="true">${CANDADO}</span>
@@ -2157,7 +2173,7 @@ function celebra(juego, id) {
    barra de direcciones. */
 function leerRuta() {
   const h = (location.hash || "").replace(/^#/, "");
-  if (/^solo\/(minas|snake|snaketd|tetris|sortem|bbtan|sopa|electro|integral|frontera|sudoku|fanal|atasco|aleteo|dosmil|trigon|typerace|protiles|metrorush|tulones|pokelike|hero|prodefender|propac|boxhead|ajedrez|bt3|mkw)$/.test(h)) return { vista: "solo-" + h.slice(5), pid: "" };
+  if (/^solo\/(minas|snake|snaketd|filo|tetris|sortem|bbtan|sopa|electro|integral|frontera|sudoku|fanal|atasco|aleteo|dosmil|trigon|typerace|protiles|metrorush|tulones|pokelike|hero|prodefender|propac|boxhead|ajedrez|bt3|mkw)$/.test(h)) return { vista: "solo-" + h.slice(5), pid: "" };
   if (h === "ranks") return { vista: "ranks", pid: "" };
   if (h === "logros") return { vista: "logros", pid: "" };
   if (h === "monedas") return { vista: "monedas", pid: "" };
@@ -2639,6 +2655,10 @@ const alResultadoClub = clave => (d, previa, prueba) => {
     if (mas > 0) avisaMonedas("🛡️", `PRO DEFENDER · ronda ${d.puntos}`, "Una ronda más de tu récord en este reino", mas, "club");
   /* Una Batalla ELO abandonada (se recargó a medias) cuenta en el ELO pero no
      paga la partida: si pagara, empezar y recargar sería cobrar sin jugar. */
+  /* FILO tampoco: paga terminar cada nivel y cada medalla, una vez (monedasFilo). */
+  } else if (clave === "filo") {
+    const mas = monedasFilo(d.categoria, d.tiempo, d.puntos) - (previa ? monedasFilo(d.categoria, Math.max(1, previa.tiempo), previa.puntos) : 0);
+    if (mas > 0) avisaMonedas("🗡️", nombreCategoria(d.categoria), d.categoria === "club-filo-sinfin" ? "Llegaste más lejos que nunca" : previa ? "Una medalla mejor en este nivel" : "Nivel terminado", mas, "club");
   } else if (!(prueba && typeof prueba === "object" && prueba.ab)) marcaJugadaClub(clave);
   apuntaRepeticion(d, prueba);
   const antes = new Set(previa ? deMarca(clave, Object.assign({ categoria: d.categoria }, previa)) : []);
@@ -2679,7 +2699,7 @@ async function guardaConPodio(categoria, uid, dato, anunciar = true) {
         avisaMonedas(["", "👑", "🥈", "🥉"][puesto], `¡Le quitaste el puesto ${puesto} a ${sitio.nombre || "alguien"}!`, categoria.startsWith("yemas-zombis-") ? `Yemas zombis · ${YM_MAPAS[categoria.slice(13)] || categoria.slice(13)}` : nombreCategoria(categoria), PODIO[puesto], "podio"),
         e => console.warn("[juegos] no se pudo cobrar el podio", e));
     }
-    if (anunciar) {
+    if (anunciar && !enPrueba(categoria.split("-")[1])) {
       const juego = categoria.split("-")[1];
       anunciaPodio({
         categoria, uid, nombre: dato.nombre || u.name, foto: fotoBreve(u.photo),
@@ -2973,6 +2993,7 @@ function armazon() {
   }
   if (state.vista.startsWith("solo-")) {
     const juego = state.vista.slice(5);
+    if (enPrueba(juego)) { const p = pruebaCerrada(); if (p) { h.innerHTML = p; return; } }
     const clave = claveClub(juego);
     /* Sin cuenta (`usuario: null`) el club juega en modo invitado: ni
        clasificación, ni partida a medias en la nube, ni logros. */
@@ -3006,7 +3027,7 @@ function armazon() {
     individual.montar(h);
     /* La barra de arriba sale del mismo catálogo que el salón, así que un
        juego nuevo del club aparece aquí sin tocar esta línea. */
-    const club = SOLOS.filter(x => x.tipo === "club"), este = club.find(x => x.ruta === "#solo/" + juego) || {};
+    const club = SOLOS.filter(x => x.tipo === "club" && (!x.beta || x.ruta === "#solo/" + juego)), este = club.find(x => x.ruta === "#solo/" + juego) || {};
     const corto = { minas: "Buscaminas", snake: "Snake", sopa: "Sopa", sudoku: "Sudoku", frontera: "Frontera", ajedrezclub: "Ajedrez" };
     const barra = document.createElement("div");
     barra.className = "jg-solo-barra";
@@ -3039,9 +3060,9 @@ function armazon() {
   if (state.vista === "logros") {
     h.innerHTML = "";
     logrosVista = crearLogros({ uid: state.user.uid, watchLogros: fb.watchLogros, perfil: perfilDe, icono: ICONO_TODOS,
-      orden: () => ordenPopular([...Object.keys(JUEGOS), ...CLUBES]).filter(k => k !== "bt3" || bt3Visible()),
-      ocultos: () => bt3Visible() ? [] : ["bt3", "mkw"]
-        .map(k => ({ "club-minas": "minas", "club-snake": "snake", "club-snaketd": "snaketd", "club-tetris": "tetrisclub", "club-sortem": "sortem", "club-bbtan": "bbtan", "club-sopa": "sopa", "club-electro": "electro", "club-integral": "integral", "club-frontera": "frontera", "club-sudoku": "sudoku", "club-fanal": "fanal", "club-atasco": "atasco", "club-aleteo": "aleteo", "club-dosmil": "dosmil", "club-trigon": "trigon", "club-typerace": "typeraceclub", "club-protiles": "protiles", "club-pokelike": "pokelike", "club-metrorush": "metrorush", "club-tulones": "tulones", "club-hero": "hero", "club-prodefender": "prodefender", "club-propac": "propac", "club-boxhead": "boxheadclub", "club-ajedrez": "ajedrezclub" })[k] || k) });
+      orden: () => ordenPopular([...Object.keys(JUEGOS), ...CLUBES]).filter(k => k !== "bt3" || bt3Visible()).filter(k => !enPrueba(k.replace(/^club-/, ""))),
+      ocultos: () => [...(bt3Visible() ? [] : ["bt3", "mkw"]), ...EN_PRUEBA]
+        .map(k => ({ "club-minas": "minas", "club-snake": "snake", "club-snaketd": "snaketd", "club-filo": "filo", "club-tetris": "tetrisclub", "club-sortem": "sortem", "club-bbtan": "bbtan", "club-sopa": "sopa", "club-electro": "electro", "club-integral": "integral", "club-frontera": "frontera", "club-sudoku": "sudoku", "club-fanal": "fanal", "club-atasco": "atasco", "club-aleteo": "aleteo", "club-dosmil": "dosmil", "club-trigon": "trigon", "club-typerace": "typeraceclub", "club-protiles": "protiles", "club-pokelike": "pokelike", "club-metrorush": "metrorush", "club-tulones": "tulones", "club-hero": "hero", "club-prodefender": "prodefender", "club-propac": "propac", "club-boxhead": "boxheadclub", "club-ajedrez": "ajedrezclub" })[k] || k) });
     logrosVista.montar(h);
     return;
   }
@@ -3378,6 +3399,10 @@ const NOVEDADES = [
     gancho: "Seis mesas en 3D y un pingüino de smoking", datos: [["6", "mesas en 3D"], ["🎩", "crupier de la casa"], ["⛶", "pantalla completa"]],
     lema: "Rehicimos el Casino entero: un salón de noche con seis mesas que giran, una ruleta de madera con su bola de verdad, un avión que cruza las nubes, naipes nuevos que se reparten sobre el paño y premios que se celebran como corresponde. Los premios y las apuestas son los de siempre. Si tu equipo va justo, elige gráficos «Simple».",
     ruta: "#casino", boton: "Entrar", cuenta: true },
+  { id: "filo", color: "#ff4f8b", alta: "2026-12-23", titulo: "FILO",
+    gancho: "Corre, salta y corta bajo la lluvia", datos: [["4", "niveles por tiempo"], ["3", "armas"], ["∞", "modo sin fin"]],
+    lema: "Katana, mazo y pistola: cada nivel te enseña una. Después, «Sin fin»: una ciudad que nunca se repite, tres vidas y arma nueva cada tres tramos.",
+    ruta: "#solo/filo", boton: "Correr", reglas: ["filo"], modo: "solo" },
   { id: "snaketd", color: "#35b6ff", alta: "2026-12-22", titulo: "Snake Club 3D",
     gancho: "La culebrita ahora salta", datos: [["2", "modos"], ["3", "islas"], ["6", "rarezas"]],
     lema: "El snake de siempre, en islas flotantes en 3D: salta por encima de tu propio cuerpo, pasa por debajo del arco, rebota en trampolines y cruza portales. En Locura, cada cuatro frutas pasa algo raro: gravedad lunar, meteoros, terremotos, una serpiente rival… Con una tabla para cada modo e isla.",
@@ -3478,7 +3503,7 @@ const NOVEDADES = [
    amigos del disco (bt3Visible, bt3-amigos.js). Al invitado y en el
    celular, primero lo que se puede jugar ahí (`ordenaNovedades`). */
 let VISIBLES = NOVEDADES;
-const filtraNovedades = () => { VISIBLES = ordenaNovedades(NOVEDADES.filter(n => n.id !== "anio" || anioEnTemporada(Date.now())).filter(n => n.id !== "bt3" || bt3Visible()).filter(n => n.id !== "mkw" || bt3Visible()).filter(n => !SOLO_LOCAL || SOLO_LOCAL.has(n.id)), { invitado: state.invitado, celular: enCelular() }); };
+const filtraNovedades = () => { VISIBLES = ordenaNovedades(NOVEDADES.filter(n => n.id !== "anio" || anioEnTemporada(Date.now())).filter(n => n.id !== "bt3" || bt3Visible()).filter(n => n.id !== "mkw" || bt3Visible()).filter(n => !SOLO_LOCAL || SOLO_LOCAL.has(n.id)).filter(n => !enPrueba(n.id) || state.beta === true), { invitado: state.invitado, celular: enCelular() }); };
 /* El sello de cada diapositiva: «★ Lo último» para la más reciente,
    «Nuevo» para lo de las dos últimas semanas y «Destacado» para el resto
    (PRODROP no es nuevo, pero está porque se quiere que se vea). */
@@ -5133,13 +5158,13 @@ function wire() {
       if (!state.user || state.user.uid !== user.uid || state.beta === v) return;
       state.beta = v;
       vesFirma = "";
-      if (state.vista === "vestibulo") render();
+      if (state.vista === "vestibulo") render(); else revisaPrueba();
     });
     /* ¿Es administrador? Una lectura por sesión. */
     state.admin = null;
     fb.esAdminJuegos(user.uid).then(a => {
       if (!state.user || state.user.uid !== user.uid) return;
-      state.admin = a; mostrar();
+      state.admin = a; mostrar(); revisaPrueba();
       cierraSiToca();
       /* Batalla de Rock, si está a prueba (ROCK_SOLO_ADMIN): sus piezas solo las ve un admin (mercado incluido). */
       if (fijaVeRock(a) && datosP) { datosP = conDerivados(Object.assign({}, datosP)); for (const f of [...oyentesP]) f(datosP); }

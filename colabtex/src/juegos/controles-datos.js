@@ -29,6 +29,7 @@ export const CONTROLES = {
   "electro": {"movil":true,"pc":true,"pide":"","por":"escucha el puntero"},
   "escondite": {"movil":true,"pc":true,"pide":"","por":"escucha el puntero"},
   "fanal": {"movil":true,"pc":true,"pide":"","por":"escucha toques"},
+  "filo": {"movil":true,"pc":true,"pide":"","por":"@controles: tactil raton teclado"},
   "flip7": {"movil":true,"pc":true,"pide":"","por":"escucha clics"},
   "frontera": {"movil":true,"pc":true,"pide":"","por":"escucha clics"},
   "garabato": {"movil":true,"pc":true,"pide":"","por":"escucha toques"},
