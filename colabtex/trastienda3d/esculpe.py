@@ -83,7 +83,7 @@ def inquilino():
     L = lambda p, s: v3(p[0] * s, p[1], p[2])
     hombro, codo, muneca, palma = v3(.235, 1.97, .02), v3(.35, 1.40, .05), v3(.415, .83, -.03), v3(.435, .72, -.05)
     cadera, rodilla, tobillo, punta = v3(.105, 1.27, .0), v3(.125, .70, -.035), v3(.12, .085, .03), v3(.14, .032, -.205)
-    pel, lum, pecho, cue, nuca, cab = v3(0, 1.30, .01), v3(0, 1.50, .02), v3(0, 1.80, .03), v3(0, 2.05, .03), v3(0, 2.17, -.015), v3(0, 2.31, -.05)
+    pel, lum, pecho, cue, nuca, cab = v3(0, 1.30, .01), v3(0, 1.50, .02), v3(0, 1.80, .03), v3(0, 2.05, .03), v3(0, 2.20, -.015), v3(0, 2.365, -.05)
     dedos = []
     for k in range(5):
         if k < 4:
@@ -93,19 +93,44 @@ def inquilino():
         dedos.append((b, m, p))
     costillas = [(1.93 - i * .052, .118 + .034 * np.sin((i + 1) / 8 * np.pi), .098 + .02 * np.sin((i + 1) / 8 * np.pi)) for i in range(8)]
 
-    def cuerpo(P):
+    # Dentro de la boca: dientes de persona y tiras de pulpa que se estiran
+    boca = cab + v3(0, -.112, -.085); rd = np.random.default_rng(12); piezas, tiras = [], []
+    for arr in (1, -1):
+        for k in range(8):
+            a = (k - 3.5) / 3.5 * 1.12; x = .0235 * np.sin(a); z = -.004 - .020 * np.cos(a); y = arr * (.056 - .010 * abs(np.sin(a))**2)
+            piezas.append((boca + v3(x, y - arr * .004, z + .010), v3(.0040, .0092 + rd.uniform(-.0015, .002), .0030) * (1 - .12 * abs(k - 3.5) / 3.5), rd.uniform(-.25, .25)))
+    for k in range(7):
+        y0, y1 = sorted(rd.uniform(-.052, .05, 2)); s0 = 1 if k % 2 else -1; tiras.append((boca + v3(s0 * .027, y1, rd.uniform(-.022, .004)), boca + v3(-s0 * rd.uniform(.012, .027), y0 - .012, rd.uniform(-.022, .004)), rd.uniform(.0011, .0024)))
+    for x in (-.013, .004, .015): tiras.append((boca + v3(x, .060, -.012), boca + v3(x * .6, -.062, -.014), .0013))
+
+    def dientes(P):
+        d = np.full(P.shape[:-1], 9.)
+        for c, r3, g in piezas: q = P - c; q = np.stack([q[..., 0] * np.cos(g) + q[..., 1] * np.sin(g), q[..., 1] * np.cos(g) - q[..., 0] * np.sin(g), q[..., 2]], -1); d = np.minimum(d, elipse(q, v3(0, 0, 0), r3))
+        return d
+
+    def dentro(P):
+        d = dientes(P)
+        for a, b, g in tiras: m = (a + b) / 2 + v3(0, -.010, 0); d = np.minimum(d, smin(capsula(P, a, m, g * 1.9, g), capsula(P, m, b, g, g * 1.9), .004))
+        return d
+
+    def cuerpo(P, fina=False):
         Q = P.copy(); Q[..., 0] = np.abs(Q[..., 0]); ex = Q[..., 0]
         d = elipse(P, pel, v3(.125, .105, .085))
         d = smin(d, capsula(P, v3(0, 1.34, .02), v3(0, 1.62, .035), .072, .078), .06)
         d = smin(d, elipse(P, pecho, v3(.158, .235, .108)), .05)
         d = smin(d, capsula(Q, v3(.03, 2.0, .03), hombro, .05, .046), .05)
         d = smin(d, capsula(P, cue + v3(0, -.03, 0), nuca, .046, .04), .045)
-        for x in (.022,): d = smin(d, capsula(Q, v3(.045, 2.02, -.045), v3(x + .02, 2.2, -.02), .011, .010), .02)   # tendones
-        # cabeza: larga, sin ojos; la boca cuelga demasiado abajo
-        d = smin(d, elipse(P, cab, v3(.083, .125, .105)), .035)
-        d = smin(d, elipse(P, cab + v3(0, -.10, -.035), v3(.052, .095, .06)), .04)
-        d = -smin(-d, elipse(Q, cab + v3(.035, .012, -.098), v3(.024, .027, .026)), .018)   # cuencas tapadas
-        d = -smin(-d, elipse(P, cab + v3(0, -.105, -.095), v3(.021, .062, .055)), .010)    # boca
+        for x in (.022,): d = smin(d, capsula(Q, v3(.036, 2.02, -.022), v3(.030, 2.21, -.018), .012, .011), .02)   # tendones
+        # cabeza: una cara de persona que el papel tapó; la boca cuelga demasiado abajo
+        d = smin(d, elipse(P, cab + v3(0, .02, .012), v3(.080, .108, .100)), .035)
+        d = smin(d, elipse(P, cab + v3(0, -.09, -.03), v3(.050, .105, .058)), .035)
+        d = smin(d, elipse(Q, cab + v3(.049, -.028, -.060), v3(.017, .013, .022)), .018)     # pómulos
+        d = smin(d, capsula(Q, cab + v3(.010, .038, -.094), cab + v3(.052, .036, -.068), .010, .009), .016)   # cejas
+        d = smin(d, capsula(P, cab + v3(0, .030, -.088), cab + v3(0, -.026, -.100), .012, .013), .020)        # lo que queda de nariz
+        d = -smin(-d, elipse(Q, cab + v3(.0355, .008, -.096), v3(.0195, .022, .036)), .007)   # cuencas hundidas
+        d = -smin(-d, elipse(Q, cab + v3(.052, -.085, -.050), v3(.012, .050, .020)), .020)   # mejillas chupadas
+        d = -smin(-d, elipse(P, boca, v3(.030, .070, .062)), .006)
+        if fina: d = np.minimum(d, dentro(P))
         # brazos y manos
         d = smin(d, capsula(Q, hombro, codo, .045, .031), .035)
         d = smin(d, elipse(Q, hombro + (codo - hombro) * .33, v3(.043, .12, .045)), .03)
@@ -157,10 +182,19 @@ def inquilino():
     from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
     _, et = connected_components(coo_matrix((np.ones(len(t) * 2), (np.r_[t[:, 0], t[:, 1]], np.r_[t[:, 1], t[:, 2]])), (len(v),) * 2), False)
     ok = et == np.bincount(et).argmax(); m = np.cumsum(ok) - 1; t = m[t[ok[t[:, 0]]]]; v, n = v[ok], n[ok]
-    ao = oclusion(todo, v, n); base = cuerpo(v)
-    papel = np.clip(.5 + .55 * ruido3(v, 9, 8) + .35 * ruido3(v, 26, 9) + np.clip(base * 60, 0, .8) - .5 * np.exp(-np.linalg.norm((v - cab - v3(0, -.1, -.1)) / v3(.05, .1, .08), axis=1)**2) - .4 * (np.linalg.norm(v[:, [1]] - .72, axis=1) < .28) * (np.abs(v[:, 0]) > .3), 0, 1)
-    col = np.stack([ao, papel, np.clip(.5 + .25 * ruido3(v, 5, 10), 0, 1)], 1)
-    print('esculpido', len(v), len(t)); v, n, col, t = reduce(v, n, col, t, 46000)
+    def pinta(f, v, n):
+        ao = oclusion(f, v, n); base = cuerpo(v); d = dientes(v) < .0009
+        hue = np.exp(-np.linalg.norm((v - boca) / v3(.031, .068, .060), axis=1)**4) + .9 * np.exp(-np.linalg.norm((np.abs(v * [1, 0, 0]) + v * [0, 1, 1] - cab - v3(.0355, .008, -.085)) / v3(.019, .022, .034), axis=1)**4)
+        papel = np.clip(.5 + .55 * ruido3(v, 9, 8) + .35 * ruido3(v, 26, 9) + np.clip(base * 60, 0, .8) - .4 * (np.linalg.norm(v[:, [1]] - .72, axis=1) < .28) * (np.abs(v[:, 0]) > .3), 0, 1)
+        papel = np.where(v[:, 1] > 2.1, np.clip(papel + .42, 0, 1) * (1 - np.clip(hue * 1.15, 0, 1)), papel)
+        return np.stack([ao, np.where(d, 1, papel), np.where(d, 1, np.clip(.5 + .25 * ruido3(v, 5, 10), 0, .85))], 1)
+
+    # El cuerpo a 6,6 mm y la cabeza aparte a 2,4 mm; en el cuello van una encima de la otra
+    t = t[v[t][:, :, 1].min(1) < 2.128]; us = np.unique(t); m = np.zeros(len(v), int); m[us] = np.arange(len(us)); v, n, t = v[us], n[us], m[t]
+    fina = lambda P: cuerpo(P, True); v2, n2, t2 = malla(fina, v3(-.115, 2.112, -.20), v3(.115, 2.56, .10), .0024)
+    print('esculpido', len(v), len(t), 'cabeza', len(v2), len(t2))
+    A = reduce(v, n, pinta(todo, v, n), t, 40000); B = reduce(v2, n2, pinta(fina, v2, n2), t2, 22000)
+    v, n, col = (np.concatenate([a, b]) for a, b in zip(A[:3], B[:3])); t = np.concatenate([A[3], B[3] + len(A[0])])
     H = [('pelvis', -1, pel + v3(0, -.03, 0), lum, .12, .08), ('lumbar', 0, lum, pecho, .08, .13), ('pecho', 1, pecho, cue, .15, .12), ('cuello', 2, cue, nuca, .045, .04), ('cabeza', 3, nuca + v3(0, .02, 0), cab + v3(0, .06, 0), .06, .1)]
     for s, l in ((1, 'I'), (-1, 'D')):
         b0 = len(H)
@@ -168,6 +202,10 @@ def inquilino():
         for k, (b, m, p) in enumerate(dedos): H += [(f'dedo{k}{l}', b0 + 2, L(b, s), L(m, s), .012, .01), (f'punta{k}{l}', len(H), L(m, s), L(p, s), .01, .005)]
         b1 = len(H); H += [('muslo' + l, 0, L(cadera, s), L(rodilla, s), .07, .043), ('pierna' + l, b1, L(rodilla, s), L(tobillo, s), .04, .025), ('pie' + l, b1 + 1, L(tobillo, s), L(punta, s), .034, .022)]
     idx, w = huesos(v, H, 3.2)
+    # La cara y la mandíbula van enteras con la cabeza: el cuello no las estira
+    q = np.clip((v[:, 1] - 2.15) / .09 + np.clip(-(v[:, 2] + .045) / .03, 0, 1.5), 0, 1); q = q * q * (3 - 2 * q) * (v[:, 1] > 2.11); w = w * (1 - q[:, None]); k = np.where((idx == 4).any(1), (idx == 4).argmax(1), 3)
+    for i in np.flatnonzero(q > 0): w[i, k[i]] += q[i]; idx[i, k[i]] = 4
+    w /= w.sum(1, keepdims=True)
     guarda('inquilino', v, n, col, t, idx, w, {'huesos': [[h[0], h[1], [round(float(x), 4) for x in h[2]]] for h in H]})
 
 

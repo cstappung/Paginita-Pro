@@ -16,12 +16,12 @@ export async function crea(ctx, mat) {
     cuerpo: /* glsl */`
       vec3 w = pow(abs(vNl), vec3(5.)); w /= w.x + w.y + w.z; vec2 a = vLoc.zy / 1.2, b = vLoc.xy / 1.2, e = vLoc.xz / 1.2;
       vec3 c = texture2D(tPapC, a).rgb * w.x + texture2D(tPapC, b).rgb * w.z + texture2D(tPapC, e).rgb * w.y;
-      vec3 f = texture2D(tMugre, b * 5. + a * 3.).rgb, f2 = texture2D(tMugre, a * 11. + b * 9.).rgb; float pa = smoothstep(.36, .62, vCol.g + (f.b - .5) * .55 + (f2.b - .5) * .35);
+      vec3 f = texture2D(tMugre, a * 5.).rgb * w.x + texture2D(tMugre, b * 5. + .3).rgb * w.z + texture2D(tMugre, e * 5. + .6).rgb * w.y, f2 = texture2D(tMugre, a * 14.).rgb * w.x + texture2D(tMugre, b * 14. + .3).rgb * w.z + texture2D(tMugre, e * 14. + .6).rgb * w.y; float pa = smoothstep(.36, .62, vCol.g + (f.b - .5) * .55 + (f2.b - .5) * .35);
       float bor = pa * (1. - pa) * 4.; vec3 pulpa = mix(vec3(.052, .030, .021), vec3(.13, .075, .045), f.b) * (.7 + .6 * f2.b);
       c = c * mix(vec3(.62, .54, .42), vec3(.95), vCol.b) * (.72 + .5 * f.b); c = mix(c, c * vec3(.5, .4, .3), smoothstep(.2, .8, f.r + f.g * .5));
-      c = mix(pulpa, c, pa) * (1. - bor * .45); diffuseColor = vec4(c, 1.); rug = mix(.27 + .2 * f2.b, .74, pa); oc = vCol.r * mix(.8, 1., pa);
-      float gx = f.b + f2.b * .6; vec3 bump = vec3(dFdx(gx), dFdy(gx), 0.); vec3 dx = dFdx(vMun), dy = dFdy(vMun); vec3 r1 = cross(dy, nMun), r2 = cross(nMun, dx); float de = dot(dx, r1);
-      nMun = normalize(abs(de) * nMun - sign(de) * .006 * (bump.x * r1 + bump.y * r2)); E = irrSonda(vMun + nMun * .1, nMun);`,
+      c = mix(pulpa, c, pa) * (1. - bor * .45); diffuseColor = vec4(c * mix(.12, 1., smoothstep(.12, .75, vCol.r)), 1.); rug = mix(.44 + .2 * f2.b, .78, pa); float di = smoothstep(.9, .98, vCol.b); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.44, .36, .22) * (.55 + .6 * f.b), di); rug = mix(rug, .36, di); oc = vCol.r * mix(.8, 1., pa);
+      float gx = (f.b + f2.b * .6) * (1. - di); vec3 bump = vec3(dFdx(gx), dFdy(gx), 0.); vec3 dx = dFdx(vMun), dy = dFdy(vMun); vec3 r1 = cross(dy, nMun), r2 = cross(nMun, dx); float de = dot(dx, r1);
+      nMun = normalize(abs(de) * nMun - sign(de) * .0042 * (bump.x * r1 + bump.y * r2)); E = irrSonda(vMun + nMun * .1, nMun);`,
   });
   // La normal y el lugar de verdad salen después de mover los huesos.
   const antes = m.onBeforeCompile; m.onBeforeCompile = s => { antes(s); };
@@ -29,6 +29,7 @@ export async function crea(ctx, mat) {
   j.huesos.forEach(([n, p, c], i) => { const b = new THREE.Bone(); b.name = n; const q = p >= 0 ? abs[p] : [0, 0, 0]; b.position.set(c[0] - q[0], c[1] - q[1], c[2] - q[2]); b.userData.p = b.position.clone(); if (p >= 0) L[p].add(b); L.push(b); H[n] = b; void i; });
   const malla = new THREE.SkinnedMesh(g, m); malla.add(L[0]); malla.bind(new THREE.Skeleton(L)); malla.castShadow = malla.receiveShadow = true; malla.frustumCulled = false; ctx.escena.add(malla);
   const s = { fase: 0, lean: 0, corre: 0, anda: 0, agacha: 0, alza: 0, ladea: 0, cab: 0, giro: 0, tic: 0, ticT: 2, asoma: 0, tx: 0, toma: 0 }, sua = (k, v, dt, t) => { s[k] += (v - s[k]) * (1 - Math.exp(-dt / t)); };
+  const v1 = new THREE.Vector3(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion(), mt = new THREE.Matrix4(), ARR = new THREE.Vector3(0, 1, 0), EJE = new THREE.Vector3(0, 0, 1), GIR = new THREE.Quaternion().setFromAxisAngle(ARR, Math.PI);
   const L1 = 0.571, L2 = 0.62;
 
   return {
@@ -64,10 +65,12 @@ export async function crea(ctx, mat) {
         for (let k = 0; k < 5; k++) { const c = mz(0.22 + 0.10 * Math.sin(T * 1.3 + k * 1.7 + sg), atr ? 0.75 : 0.12 + 0.12 * Math.sin(T * 9 + k * 2), al), ap = (k - 1.5) * 0.09 * (1 + al); H["dedo" + k + l].rotation.set(k < 4 ? ap : 0, 0, -sg * c * (k < 4 ? 1 : 0.4)); H["punta" + k + l].rotation.set(0, 0, -sg * c * 1.2); }
       }
       if (s.asoma > 0.05) { H.brazoI.rotation.x += s.asoma * 0.5; H.anteI.rotation.x += s.asoma * 0.9; }
-      malla.position.set(x, 0, z); malla.rotation.y = s.giro;
+      malla.position.set(x, 0, z); malla.rotation.y = s.giro; malla.receiveShadow = !atr;
+      // De cerca la cara te sigue, sin importar cómo esté doblado el cuerpo
+      const mi = Math.max(s.toma, caza ? s.corre * 0.85 : 0); if (mi > 0.02 && ojos) { malla.updateMatrixWorld(true); H.cabeza.getWorldPosition(v1); mt.lookAt(ojos, v1, ARR); q1.setFromRotationMatrix(mt).multiply(GIR); H.cuello.getWorldQuaternion(q2).invert(); q1.premultiply(q2).multiply(q3.setFromAxisAngle(EJE, s.tx * 0.5 + 0.12 * Math.sin(T * 23) * s.toma)); H.cabeza.quaternion.slerp(q1, mi); }
     },
     // Dónde queda la cara, para el abrazo final
-    cara(v) { return H.cabeza.localToWorld(v.set(0, 0.05, -0.13)); },
+    cara(v) { return H.cabeza.localToWorld(v.set(0, 0.075, -0.13)); },
     suelta() { ctx.escena.remove(malla); g.dispose(); },
   };
 }

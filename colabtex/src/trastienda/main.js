@@ -31,7 +31,7 @@ const ctx = {
 };
 const mat = Mat.crea(ctx), sal = Salida.crea(ctx), ctl = Control.crea(ctx), son = Sonido.crea(ctx);
 ctx.mando = () => ctl.conMando(); ctx.toque = () => son.despierta();
-const ui = Interfaz.crea(ctx); let piezas, criatura, vista; const sec = [1, 1, 1, 1], U = mat.U;
+const ui = Interfaz.crea(ctx); let piezas, criatura, vista; const sec = [1, 1, 1, 1], U = mat.U; ctx.sub = (t, l) => ui.sub(t, l); ctx.sec = sec; ctx.negro = U.uNegro.value;
 
 function calidades(c) { calidad = c; const p = c === "alta" ? 1.5 : c === "media" ? 1.15 : 0.85, dpr = +par.get("dpr") || Math.min(devicePixelRatio || 1, p); render.setPixelRatio(dpr); if (vista) { const t = c === "alta" ? 1536 : c === "media" ? 1024 : 512; if (vista.foco.shadow.mapSize.x !== t) { vista.foco.shadow.mapSize.set(t, t); if (vista.foco.shadow.map) { vista.foco.shadow.map.dispose(); vista.foco.shadow.map = null; } } } mide(true); }
 function mide(f) { const w = caja.clientWidth, h = caja.clientHeight; if (!w || !h) return; render.setSize(w, h, false); const s = render.getDrawingBufferSize(new THREE.Vector2()); ctx.alto = s.y; camara.aspect = w / h; camara.updateProjectionMatrix(); sal.mide(s.x, s.y, calidad); void f; }
@@ -65,7 +65,7 @@ function accion(a, d) {
   else if (a === "sigue") { if (estado !== "pausa") return; estado = "juega"; ui.ve(null); ctl.toma(); son.calla(false); }
   else if (a === "notas") { if (estado !== "juega") return; estado = "pausa"; ctl.deja(); son.calla(true); ui.notas(j.notas, null); }
   else if (a === "mudo") { if (window.VolumenJuego) { VolumenJuego.silenciar(!VolumenJuego.silenciado()); ui.aviso(VolumenJuego.silenciado() ? "Sin sonido (M)" : "Con sonido (M)", 1.6); } }
-  else if (a === "portada") { estado = "portada"; est.usada = true; negQ = 0; ui.ve("portada"); }
+  else if (a === "portada") { estado = "portada"; est.usada = true; son.calla(false); negQ = 0; ui.ve("portada"); }
   else if (a === "ajuste") { Object.assign(ajustes, d); try { localStorage.setItem(K_AJ, JSON.stringify(ajustes)); } catch (_) { /* sin guardado */ } if (d.calidad) calidades(d.calidad === "auto" ? (ctx.tactil ? "baja" : "alta") : d.calidad); if ("tranquilo" in d && est) est.op.tranquilo = d.tranquilo; }
 }
 function entra() { estado = "juega"; est.usada = true; neg = 1; negQ = 0; ui.ve(null); ctl.toma(); son.calla(false); const j = est.jug[0]; ctl.pon(j.giro, -0.15); ui.aviso("Busca los tres tableros. Hay un papel cerca, en el piso.", 7); }
@@ -101,13 +101,14 @@ function electricidad(dt) { // cuánta luz da cada circuito en este instante
 function dibuja(dt, a) {
   const j = est.jug[0]; T += dt; electricidad(dt); mundo.cuadro(est, T, dt, camara.position); vista.cuadro(est, j, a, dt, T, ctl.mira, ajustes, criatura); criatura.cuadro(est, a, dt, T, camara.position);
   if (estado === "portada") { const g = j.giro + Math.sin(T * 0.13) * 0.35; camara.rotation.set(-0.02 + Math.sin(T * 0.21) * 0.02, g, 0, "YXZ"); vista.mano.visible = false; camara.updateMatrixWorld(); } 
+  if (ctx.libre) ctx.libre(camara, criatura);
   // Los ojos: rápidos para encandilarse, lentos para acostumbrarse a lo oscuro
   let d = 0; { const o = U.uNegro.value, r = Math.hypot(camara.position.x - o.x, camara.position.z - o.y), t = Math.max(0, Math.min(1, (o.z - r) / (o.z * 0.8))); d = 1 - o.w * t * t * (3 - 2 * t); }
   let l = 0; { const g = estado === "portada" ? camara.rotation.y : ctl.mira.giro, mx = -Math.sin(g), mz = -Math.cos(g), cx = camara.position.x, cz = camara.position.z, al = Math.min(3, M.rayo(ctx.mapa.s, cx, cz, mx, mz, 3) - 0.15); for (const [f, w, s] of [[0, 0.2, 0], [0.4, 0.2, 0], [0.8, 0.2, 0], [0.6, 0.2, 0.5], [0.6, 0.2, -0.5]]) l += w * luz.en(cx + (mx - mz * s) * al * f, cz + (mz + mx * s) * al * f, sec); }
   l = l * d + vista.s.on * 0.2, meta = Math.min(15, 2.5 / Math.pow(l + 0.05, 0.62)); ex += (meta - ex) * (1 - Math.exp(-dt / (meta > ex ? 2.6 : 0.35))); if (!isFinite(ex) || dt === 0) ex = meta;
   neg += (negQ - neg) * (1 - Math.exp(-dt / (negQ > neg ? 0.35 : 0.9))); const te = est.dir.tension; alarmado = Math.max(0, alarmado - dt * 0.8);
   const u = sal.u; u.ex.value = ex; u.T.value = T % 100; u.alr.value = Math.min(1, te * 0.8 + alarmado * 0.5) * (ajustes.movimiento ? 1 : 0.5); u.grano.value = 0.024 + Math.min(0.045, Math.max(0, ex - 2) * 0.005); u.rend.value = j.dentro >= 0 ? 1 : 0; u.mir.value.set(vista.s.dentroX || 0, -(vista.s.dentroY || 0)); u.neg.value = Math.min(1, neg + (j.caido > 0 && j.caido < 0.7 ? 1 - j.caido / 0.7 : 0)); u.rojo.value = j.caido > 0 ? Math.min(0.5, Math.max(0, 1.7 - j.caido) * 0.5) : 0;
-  render.info.reset(); sal.pinta(escena, camara);
+  render.info.reset(); if (!api.ciego) sal.pinta(escena, camara);
 }
 
 function pasos(n, ent) { for (let i = 0; i < n; i++) { const j = est.jug[0], q = est.inq; j.xa = j.x; j.za = j.z; q.xa = q.x; q.za = q.z; Motor.paso(est, [ent]); if (Math.hypot(j.x - j.xa, j.z - j.za) > 0.5) { j.xa = j.x; j.za = j.z; } if (Math.hypot(q.x - q.xa, q.z - q.za) > 0.5) { q.xa = q.x; q.za = q.z; } sucesos(); if (estado !== "juega") break; } }
@@ -120,7 +121,7 @@ function cuadro(t) {
   // Calidad automática
   if (estado === "juega" && real < 0.5) { nf++; tf += real; if (mostrar && t - fpsT > 1000) { fpsT = t; ui.fps(Math.round(nf / tf) + " cuadros/s · " + calidad); } if (nf >= 150) { const m = tf / nf; if (ajustes.calidad === "auto" && !par.get("c") && m > 0.0225 && calidad !== "baja") calidades(calidad === "alta" ? "media" : "baja"); nf = tf = 0; } }
 }
-const api = window.__trastienda = { para: false, get est() { return est; }, get estado() { return estado; }, get calidad() { return calidad; }, ctl, ui, son, Motor, render, ctx, accion, get vista() { return vista; }, get criatura() { return criatura; }, camara,
+const api = window.__trastienda = { para: false, get est() { return est; }, get estado() { return estado; }, get calidad() { return calidad; }, ctl, ui, son, Motor, M, render, ctx, accion, get vista() { return vista; }, get criatura() { return criatura; }, camara,
   avanza(n, e = {}, dt = 1 / 60) { for (let i = 0; i < n && estado === "juega"; i++) pasos(1, typeof e === "function" ? e(est) : { giro: ctl.mira.giro, alza: ctl.mira.alza, ...e }); this.pinta(dt * Math.min(n, 6)); return { t: est.t, dib: render.info.render.calls, tri: render.info.render.triangles }; },
   pinta(dt = 0) { ex = NaN; dibuja(dt || 0.016, 1); ui.cuadro(est, est.jug[0], 0.016, estado === "juega"); }, pon(x, z, g, al) { const j = est.jug[0]; j.x = j.xa = x; j.z = j.za = z; j.dist = null; ctl.pon(g, al || 0); vista.reinicia(); }, sinNegro() { neg = negQ = 0; } };
 new ResizeObserver(() => mide()).observe(caja); document.addEventListener("visibilitychange", () => { if (document.hidden && estado === "juega") accion("pausa"); });

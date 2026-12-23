@@ -16,7 +16,7 @@ export function crea(ctx) {
     float h(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
     vec3 tono(vec3 x) { x *= .82; vec3 a = (x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14); return clamp(a, 0., 1.); }
     void main() {
-      vec2 c = u - .5; float r2 = dot(c * vec2(asp, 1.), c * vec2(asp, 1.)); vec2 v = c * (1. + .028 * r2 + alr * .02 * sin(T * 7.) * r2) * .992 + .5; vec2 d = c * r2 * (.0032 + alr * .006);
+      vec2 c = u - .5; float r2 = dot(c * vec2(asp, 1.), c * vec2(asp, 1.)); vec2 v = c * (1. + .028 * r2 + alr * .02 * sin(T * 7.) * r2) / (1. + .012 * (asp * asp + 1.)) + .5; vec2 d = c * r2 * (.0032 + alr * .006);
       vec3 q = vec3(texture2D(t, v + d).r, texture2D(t, v).g, texture2D(t, v - d).b); q += texture2D(b, v).rgb * br;
       q *= ex; float l0 = dot(q, vec3(.25, .65, .1));
       q = mix(vec3(l0) * vec3(.88, .98, 1.12), q, clamp(.45 + l0 * 9., .0, 1.) * (1. - alr * .22));   // con poca luz se pierde el color

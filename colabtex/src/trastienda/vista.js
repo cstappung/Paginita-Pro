@@ -53,7 +53,7 @@ export async function crea(ctx, mat, piezas) {
       const est1 = est.inq.est === "atrapa" && j.caido > 0;
       if (est1 && criatura) { // te toma: la vista se va a su cara
         s.golpe = Math.min(1, s.golpe + dt * 5); criatura.cara(v); const dx = v.x - cam.position.x, dy = v.y - cam.position.y, dz = v.z - cam.position.z, gg = Math.atan2(-dx, -dz), aa = Math.atan2(dy, Math.hypot(dx, dz));
-        const dg = Math.atan2(Math.sin(gg - giro), Math.cos(gg - giro)); g = giro + dg * s.golpe + sx * 4; al = mz(alza, aa, s.golpe) + sy * 4; ro += 0.12 * s.golpe * Math.sin(T * 9);
+        const dg = Math.atan2(Math.sin(gg - giro), Math.cos(gg - giro)); g = giro + dg * s.golpe + sx * 4; al = mz(alza, aa, s.golpe) + sy * 4; ro += 0.12 * s.golpe * Math.sin(T * 9); const lj = M.rayo(est.mapa.s, x, z, Math.sin(g), Math.cos(g), 0.4) - 0.15; cam.position.x += Math.sin(g) * Math.max(0, lj) * s.golpe; cam.position.z += Math.cos(g) * Math.max(0, lj) * s.golpe;
       } else s.golpe = 0;
       if (j.dentro >= 0) { const o = est.mapa.casilleros[j.dentro], G = M.GIROS[o.g], base = Math.atan2(-G[0], -G[1]); const d2 = Math.atan2(Math.sin(mira.giro - base), Math.cos(mira.giro - base)); g = base + lim(d2, -0.6, 0.6); al = lim(mira.alza, -0.35, 0.3); cam.position.set(o.x + G[0] * 0.34, 1.52 + res, o.z + G[1] * 0.34); s.dentroX = lim(d2, -0.6, 0.6); s.dentroY = al; }
       cam.quaternion.setFromEuler(e.set(al, g, ro));
@@ -75,7 +75,8 @@ export async function crea(ctx, mat, piezas) {
       // El haz apunta donde miras, aunque la mano esté al costado
       cam.getWorldDirection(foco.userData.d || (foco.userData.d = new THREE.Vector3())); const mi = foco.userData.d; const px = cam.position.x + mi.x * 7, py = cam.position.y + mi.y * 7, pz = cam.position.z + mi.z * 7;
       meta.position.set(mz(v.x + w.x * 7, px, 0.75), mz(v.y + w.y * 7, py, 0.75), mz(v.z + w.z * 7, pz, 0.75));
-      foco.position.copy(v); foco.intensity = I; foco.visible = I > 0.01; foco.color.setRGB(1, mz(0.74, 0.9, fu), mz(0.46, 0.72, fu)); lente.material.color.setRGB(0.05 + 16 * s.on, 0.05 + 14 * s.on, 0.05 + 10 * s.on);
+      foco.position.copy(v); foco.intensity = I; if (est1 && criatura) { criatura.cara(meta.position); foco.position.copy(cam.position).addScaledVector(mi, -0.3); foco.position.y -= 0.22; foco.intensity = I * 0.055; } // de abajo y a un palmo: la cara completa
+      foco.visible = I > 0.01; foco.color.setRGB(1, mz(0.74, 0.9, fu), mz(0.46, 0.72, fu)); lente.material.color.setRGB(0.05 + 16 * s.on, 0.05 + 14 * s.on, 0.05 + 10 * s.on);
       // Un rebote de mentira donde pega el haz: es lo que hace creíble una linterna
       const dx = meta.position.x - v.x, dy = meta.position.y - v.y, dz = meta.position.z - v.z, l = Math.hypot(dx, dy, dz) || 1, hz = Math.hypot(dx, dz) / l; let D = M.rayo(est.mapa.s, x, z, dx / l / (hz || 1), dz / l / (hz || 1), 12) / Math.max(hz, 0.05); if (dy < 0) D = Math.min(D, -v.y / (dy / l)); else if (dy > 0) D = Math.min(D, (2.7 - v.y) / (dy / l)); D = lim(D, 0.3, 12);
       reb.position.set(v.x + dx / l * (D - 0.22), v.y + dy / l * (D - 0.22), v.z + dz / l * (D - 0.22)); const ri = I * 0.17 * lim(1.3 - D / 11, 0, 1); reb.intensity += (ri - reb.intensity) * k(0.05); reb.visible = reb.intensity > 0.005;
