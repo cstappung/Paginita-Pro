@@ -61,7 +61,7 @@ class Modelo:
         if peso is not None:
             co = np.empty(n * 3, 'f'); me.vertices.foreach_get('co', co); h1, h2, w = peso(co.reshape(-1, 3)); me.attributes['hueso'].data.foreach_set('value', h1.astype('i'))
         me.attributes.new('hueso2', 'INT', 'POINT').data.foreach_set('value', h2.astype('i'))
-        me.attributes.new('peso', 'FLOAT', 'POINT').data.foreach_set('value', w.astype('f'))
+        me.attributes.new('claro', 'FLOAT', 'POINT'); me.attributes.new('peso', 'FLOAT', 'POINT').data.foreach_set('value', w.astype('f'))
         o = bpy.data.objects.new('p', me); bpy.context.collection.objects.link(o); me.materials.append(material(clase)); self.piezas.append(o); return o
 
     def tramo(self, sec, hueso, clase, seg=20, arriba=(0, 0, 1), tapas=True, **k):
@@ -222,6 +222,7 @@ MAT = dict(
     luz=((.8, .8, .8), 0, .3, 0, 0, 0, 0), cristal=((.012, .014, .018), 0, .05, 0, .1, 0, 0),
     tela=((.020, .024, .034), 0, .72, 0, .15, 0, 0), cuero=((.022, .020, .021), 0, .5, .12, .2, 0, 0), ambar=((.75, .27, .02), 0, .34, .1, .35, 0, 0),
     compuesto=((.026, .029, .036), .15, .22, .38, .25, .15, .1), laton=((.50, .31, .12), 1, .27, .3, .5, 0, .2), hilo=((.018, .020, .028), 0, .75, 0, .2, 0, 0), raya=((.34, .31, .25), 0, .55, 0, .5, 0, 0),
+    punto=((.052, .060, .076), 0, .66, 0, .22, 0, 0), manga=((.017, .021, .033), 0, .56, 0, .2, 0, 0), placa=((.013, .015, .020), .15, .27, .34, .2, 0, .1),
 )
 _mat = {}
 def material(c):
@@ -266,12 +267,15 @@ def material(c):
         if c == 'esmalte': color = mezcla(op('MULTIPLY', tinta, .85), color, (.30, .02, .012))
     if c == 'raya':                                            # piel de raya bajo la trenza
         q = nodo('TexVoronoi', i_Scale=520); K.new(pos, q.inputs[0]); alt = op('SUBTRACT', 1, q.outputs[0]); color = mezcla(rampa(q.outputs[0], .2, .6), color, [x * .35 for x in col])
-    if c in ('tela', 'hilo', 'ambar'):
+    if c in ('tela', 'hilo', 'ambar', 'punto', 'manga'):
         w = [nodo('TexWave', wave_type='BANDS', bands_direction=d, i_Scale=e, i_Distortion=.6) for d, e in ((('DIAGONAL', 240), ('Z', 330)) if c != 'hilo' else (('DIAGONAL', 330), ('X', 330)))]
         for q in w: K.new(pos, q.inputs[0])
         alt = op('MULTIPLY', w[0].outputs[1], w[1].outputs[1]); color = mezcla(op('MULTIPLY', alt, .8), [x * .6 for x in col], [min(1, x * 1.35) for x in col])
     if c == 'cuero':
         q = nodo('TexVoronoi', feature='DISTANCE_TO_EDGE', i_Scale=620); K.new(pos, q.inputs[0]); alt = rampa(q.outputs[0], 0, .12); color = mezcla(alt, [x * .5 for x in col], [x * 1.25 for x in col]); rug = op('ADD', rug, op('MULTIPLY', rampa(n2, .45, .7), -.14))
+    if c == 'punto':                                           # guante de dos telas: gamuza donde el atributo `claro` pasa de la mitad, con su costura
+        q = nodo('Attribute', attribute_name='claro').outputs[2]; g = nodo('TexVoronoi', feature='DISTANCE_TO_EDGE', i_Scale=560); K.new(pos, g.inputs[0]); poro = rampa(g.outputs[0], 0, .16); si = rampa(q, .49, .51); cos = op('MULTIPLY', rampa(q, .40, .48), rampa(q, .60, .52))
+        color = mezcla(si, color, mezcla(poro, (.17, .105, .052), (.30, .195, .105))); color = mezcla(op('MULTIPLY', cos, .85), color, (.012, .013, .016)); alt = op('SUBTRACT', op('ADD', op('MULTIPLY', alt, op('SUBTRACT', 1, si)), op('MULTIPLY', op('MULTIPLY', poro, si), .5)), op('MULTIPLY', cos, 1.6))
     if suc:
         mugre = op('MULTIPLY', op('ADD', rampa(op('ADD', op('MULTIPLY', hueco, 1.3), op('MULTIPLY', op('SUBTRACT', n2, .5), .9)), .12, .75), op('MULTIPLY', rampa(chor, .54, .72), .42)), suc, lim=True)
         color = mezcla(op('MULTIPLY', mugre, .8), color, (.030, .022, .016) if max(col) > .1 else [x * .45 for x in col]); rug = op('ADD', rug, op('MULTIPLY', mugre, .30))
@@ -281,8 +285,8 @@ def material(c):
         gasta = op('MAXIMUM', gasta, rasp); vis = (.23, .235, .24) if met < .5 else (.42, .43, .45)
         color = mezcla(gasta, color, vis); metal = op('ADD', op('MULTIPLY', op('SUBTRACT', 1, gasta), met), op('MULTIPLY', gasta, .95)); rug = op('ADD', op('MULTIPLY', op('SUBTRACT', 1, gasta), rug), op('MULTIPLY', gasta, .33))
     # relieve
-    bv = nodo('Bevel', samples=8, i_Radius=.0035 if c not in ('tela', 'cuero', 'hilo') else .0008).outputs[0]
-    fuerza = {'tela': .0004, 'hilo': .0005, 'cuero': .00028, 'ambar': .0003, 'raya': .0012}.get(c, .0022 * max(pan, .01)); bajo = op('MULTIPLY', n3, .0004 * gra)
+    bv = nodo('Bevel', samples=8, i_Radius=.0035 if c not in ('tela', 'cuero', 'hilo', 'punto', 'manga') else .0008).outputs[0]
+    fuerza = {'tela': .0004, 'manga': .0003, 'punto': .00045, 'hilo': .0005, 'cuero': .00028, 'ambar': .0003, 'raya': .0012}.get(c, .0022 * max(pan, .01)); bajo = op('MULTIPLY', n3, .0004 * gra)
     if alt is not None: bajo = op('ADD', bajo, op('MULTIPLY', alt, fuerza))
     if desg: bajo = op('SUBTRACT', bajo, op('MULTIPLY', gasta, .0005))
     if c in ('esmalte', 'grafito', 'rojo', 'compuesto', 'metal'): bajo = op('ADD', bajo, op('MULTIPLY', n1, .0009))     # la chapa nunca es perfecta

@@ -5,6 +5,9 @@
 import * as THREE from 'three';
 import { trae, material, luces, entorno, LUCES, ENCIMA } from './cuerpos.js';
 import { ritmo } from './destellos.js';
+import { crea as creaManos, pose as puesta, orienta, DER, IZQ } from './manos.js';
+import { crea as creaTacto } from './tacto.js';
+import { crea as creaPiernas } from './piernas.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), G = Math.PI / 2048;
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), sm = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -16,37 +19,38 @@ const mira = (hoja, filo, q = new THREE.Quaternion()) => { _z.set(...hoja).norma
 const pose = (p, hoja, filo) => ({ p: V(...p), q: mira(hoja, filo) });
 /* Cómo la lleva según lo que pasa: suelta, corriendo a fondo, en guardia con un
    rival cerca (a dos manos), en el aire, en un muro y arrastrando la punta. */
-const REPOSO = pose([.205, -.170, -.47], [-.12, .60, -.79], [-.34, -.60, -.58]);
-const CARRERA = pose([.265, -.165, -.45], [.26, .54, -.80], [.10, -.80, -.55]);
-const GUARDIA = pose([.125, -.215, -.43], [-.02, .60, -.80], [-.14, -.80, -.58]);
-const VUELO = pose([.300, -.115, -.46], [.50, .56, -.66], [.28, -.76, -.52]);
-const ARRASTRE = pose([.290, -.120, -.43], [-.52, -.40, -.76], [.10, -.90, .42]);
-const CHOQUE = pose([.150, -.175, -.43], [-.84, .44, -.44], [-.36, -.40, -.84]);
+const REPOSO = pose([.105, -.140, -.51], [.40, .70, -.60], [.12, -.66, -.74]);
+const CARRERA = pose([.145, -.150, -.48], [.54, .70, -.46], [.24, -.64, -.73]);
+const GUARDIA = pose([.095, -.165, -.51], [.28, .68, -.68], [.10, -.72, -.69]);
+const VUELO = pose([.150, -.100, -.50], [.65, .62, -.44], [.23, -.70, -.67]);
+const ARRASTRE = pose([.210, -.160, -.48], [.75, -.26, -.60], [-.45, .45, -.77]);          // la hoja sale al costado, con la punta en el piso
+const MURO_D = pose([.100, -.155, -.52], [.24, .56, -.79], [.38, -.72, -.58]);          // la punta raspa el muro de la derecha
+const CHOQUE = pose([.140, -.150, -.47], [-.72, .34, -.60], [.52, -.28, -.80]);
 const VUELTA = pose([.205, -.292, -.44], [.02, .55, -.80], [-.20, -.70, -.55]);          // donde hace el molinete: baja, que no se vea la muñeca
 /* Desenvainar: de la cintura izquierda, cruzando, hasta el hombro derecho. */
-const SACA = [pose([-.10, -.36, -.24], [-.50, -.42, .60], [-.30, .80, .40]), pose([.04, -.20, -.46], [-.76, .06, -.64], [.10, .98, .10]), pose([.335, -.04, -.42], [.74, .52, -.42], [.52, .62, .58])];
+const SACA = [pose([-.11, -.36, -.24], [-.82, -.23, .53], [-.11, .96, .26]), pose([.04, -.20, -.46], [-.76, .06, -.64], [.04, 1, .05]), pose([.33, -.04, -.41], [.75, .48, -.46], [-.14, .79, .60])];
 /* Los tajos: preparación, medio y final. El medio y el sentido del barrido
    definen el plano, que es el mismo con que cortes.js parte al rival y elige
    cuál toca (`cual`). El 2, de arriba abajo, es el remate de un duelo. */
 const TAJOS = [
-  [pose([.30, .03, -.32], [.62, .74, -.25], [-.62, -.10, -.77]), pose([.10, -.14, -.52], [-.09, .13, -1], [-.80, -.60, 0]), pose([-.25, -.27, -.40], [-.80, -.52, -.30], [-.25, -.35, .90])],
-  [pose([-.22, -.17, -.34], [-.93, -.12, -.34], [.30, .05, -.95]), pose([.04, -.17, -.53], [-.03, .16, -1], [.98, .20, 0]), pose([.34, -.07, -.38], [.92, .26, -.28], [.30, .10, .95])],
-  [pose([.09, .04, -.32], [.10, .86, .50], [.02, .45, -.89]), pose([.13, -.17, -.50], [-.13, .19, -1], [-.10, -1, -.18]), pose([.05, -.27, -.48], [-.10, -.42, -.90], [-.06, -.90, .42])],
-  [pose([-.18, -.33, -.34], [-.78, -.52, -.36], [.10, .50, -.86]), pose([.05, -.17, -.53], [-.04, .15, -1], [.62, .78, 0]), pose([.33, .05, -.38], [.68, .68, -.28], [.25, .30, .92])],
-  [pose([.33, -.34, -.34], [.80, -.48, -.36], [-.10, .50, -.86]), pose([.09, -.16, -.52], [-.08, .14, -1], [-.71, .70, 0]), pose([-.24, .02, -.40], [-.74, .60, -.30], [-.25, .30, .92])],
+  [pose([.30, .02, -.32], [.61, .79, -.11], [-.35, .14, -.93]), pose([.05, -.17, -.47], [-.09, .13, -.99], [-.80, -.60, 0]), pose([-.25, -.22, -.45], [-.84, -.42, -.35], [-.54, .59, .60])],
+  [pose([-.18, -.17, -.30], [-.90, .25, -.36], [.42, .25, -.87]), pose([.09, -.12, -.51], [-.03, .16, -.99], [.98, .20, 0]), pose([.34, -.06, -.39], [.94, .19, -.30], [-.08, .93, .36])],
+  [pose([.09, .04, -.32], [.10, .86, .50], [.03, .50, -.87]), pose([.08, -.20, -.50], [-.13, .19, -.97], [-.10, -.98, -.17]), pose([.03, -.27, -.53], [-.14, .20, -.97], [.11, -.95, -.28])],
+  [pose([-.15, -.36, -.38], [-.60, -.34, -.72], [-.04, .90, -.42]), pose([.05, -.13, -.51], [-.04, .15, -.99], [.63, .77, .09]), pose([.31, .03, -.38], [.85, .48, -.21], [-.41, .87, .29])],
+  [pose([.34, -.36, -.35], [.74, -.28, -.61], [-.36, .62, -.70]), pose([.06, -.16, -.49], [-.08, .14, -.99], [-.71, .69, .15]), pose([-.22, 0, -.41], [-.84, .48, -.26], [.42, .87, .25])],
 ];
-const ESTOCADA = pose([.13, -.19, -.54], [-.13, .20, -1], [-.45, -.89, 0]);
+const ESTOCADA = pose([.130, -.215, -.57], [-.02, .46, -.89], [-.25, -.85, -.46]);
 /* La hoja pasa por el centro a los 0,03 s: junto con el corte (CRUCE, en
    cortes.js). Después frena dentro del cuerpo mientras dura la pausa. */
 const T0 = .008, T1 = .11, T2 = .42, TC = .034, GIRO = 25 * Math.PI / 180;
 
-/* La mano izquierda: lugar, dedos, dorso y cuánto se cierra (0–1). */
-const mano = (p, dedos, dorso, c) => ({ p: V(...p), q: (() => { const q = new THREE.Quaternion(); _y.set(...dedos).normalize(); _z.set(...dorso); _x.crossVectors(_y, _z).normalize(); _z.crossVectors(_x, _y); return q.setFromRotationMatrix(_m.makeBasis(_x, _y, _z)); })(), c });
-const IZQ = {
-  corre: mano([-.27, -.275, -.42], [.22, .45, -.86], [-.75, .62, .15], .82), aire: mano([-.36, -.17, -.50], [-.30, .35, -.88], [-.15, .92, .35], .16), muroI: mano([-.33, -.12, -.48], [-.12, .66, -.74], [.92, .30, .14], .05), muroD: mano([-.36, -.30, -.44], [-.2, .45, -.86], [-.5, .8, .3], .3),
-  guardia: mano([-.24, -.23, -.45], [.30, .55, -.78], [-.70, .66, .2], .55), saca: mano([-.20, -.40, -.24], [.30, .10, -.95], [-.90, .30, .1], .85),
-  palma: mano([-.075, -.095, -.60], [.10, .96, -.22], [.10, .22, .97], .06), desliza: mano([-.34, -.22, -.45], [-.35, -.15, -.92], [-.10, .98, -.12], .10), impulso: mano([-.34, -.40, -.18], [-.1, .1, -1], [-.7, .7, 0], .9), baja: mano([-.32, -.62, -.30], [.1, .3, -.9], [-.7, .7, .1], .7),
+export const POSES = { MURO_D, REPOSO, CARRERA, GUARDIA, VUELO, ARRASTRE, CHOQUE, ESTOCADA, VUELTA, SACA, TAJOS };
+/* La izquierda, cuando suelta el mango: muñeca, dedos, dorso y gesto (manos.js). */
+const SUELTA = {
+  libre: puesta([-.20, -.215, -.43], [.30, .62, -.72], [-.72, .60, .22], 'relajada'), aire: puesta([-.30, -.150, -.47], [-.34, .42, -.84], [-.25, .86, .42], 'tensa'), saca: puesta([-.20, -.42, -.24], [.30, .10, -.95], [-.90, .30, .1], 'puno'),
+  palma: puesta([-.060, -.120, -.50], [.10, .80, -.60], [.06, .62, .78], 'palma'), baja: puesta([-.24, -.52, -.28], [.1, .3, -.9], [-.7, .7, .1], 'relajada'),
 };
+export const TOMA_D = .004, TOMA_I = .148, ROL_D = .10, ROL_I = -.10;           // dónde va cada mano en el mango y cuánto gira a su alrededor
 
 /* La hoja: arista, lomo y punta de verdad, con caras planas que cortan la luz. */
 function hoja() {
@@ -97,7 +101,7 @@ export function crea(ctx) {
   const gH = hoja(), uH = { uLd: null, uLc: null }; let mH = null, HOJA = null;
   // estado de la animación
   let tajo = -1, k = 0, t = 9, desde = { p: V(), q: new THREE.Quaternion() }, est0 = 9, saca = 9, sacaV = 1, cruce = 9, gira = 9, giraN = 0, pide = 0, cerca = 0, corre = 0, vuela = 0, raspa = 0, luzH = 9, reb = 0, rebL = 1, golpe = 0, cae = 0, muerta = 0, gA = null, aA = 0, bajo = 0, muro = 0, imp = 0, aire = 0, reloj = 0, carga = 0, late = 0, palma = 0, alista = 0, cel = 0, listos = false, tibia = false;   // tibia: mientras se calienta la tarjeta, todo a la vista
-  const act = { p: REPOSO.p.clone(), q: REPOSO.q.clone() }, izq = { p: IZQ.baja.p.clone(), q: IZQ.baja.q.clone(), c: .7 };
+  const act = { p: REPOSO.p.clone(), q: REPOSO.q.clone() }, izq = { p: SUELTA.baja.p.clone(), q: SUELTA.baja.q.clone() }; let MA = null, tacto = null, PIE = null, dD = null, dI = null, ESPADA = 0;
   const P = V(), Q = new THREE.Quaternion(), a = V(), b = V(), c = V(), S = new THREE.Matrix4(), W = new THREE.Matrix4(), I = new THREE.Matrix4(), J = new THREE.Matrix4(), E = new THREE.Euler();
 
   // ---------- estela: se calcula de la curva del tajo, no de los cuadros ----------
@@ -114,7 +118,7 @@ export function crea(ctx) {
   ESTELA.frustumCulled = false; ESTELA.renderOrder = 5; ESTELA.visible = false; R.add(ESTELA);
 
   const listo = trae(ctx, 'brazos').then(m => {
-    M = m; mat = material(ctx, M, { reflejo: 1.7, enMano: true }); u = mat.userData.u; H = u.uH.value; brazos = new THREE.Mesh(M.cerca, mat); brazos.frustumCulled = false; R.add(brazos);
+    M = m; mat = material(ctx, M, { reflejo: 1.7, enMano: true }); u = mat.userData.u; H = u.uH.value; MA = creaManos(M, H); tacto = creaTacto(ctx, MA, R); PIE = creaPiernas(M, H); dD = MA.dedos(DER, 'agarre'); dI = MA.dedos(IZQ, 'relajada'); ESPADA = M.huesos.findIndex(h => h.n === 'espada'); brazos = new THREE.Mesh(M.cerca, mat); brazos.frustumCulled = false; R.add(brazos);
     uH.uLd = u.uLd; uH.uLc = u.uLc; mH = acero(ctx, uH); HOJA = new THREE.Mesh(gH, mH); HOJA.frustumCulled = false; HOJA.matrixAutoUpdate = false; R.add(HOJA); listos = true;
   });
 
@@ -150,11 +154,14 @@ export function crea(ctx) {
   function espada(e, w, dt) {
     const v = Math.hypot(e.vx, e.vz), pisa = (e.suelo && !e.desl) || e.muro ? Math.min(1, v / 10.5) : 0, f = ((e.zanc || 0) + (e.pie > 0 ? 1 : 0)) * Math.PI, bal = ctx.ajustes.balanceo === false ? .25 : 1, amp = pisa * bal, S1 = Math.sin(f), C1 = Math.cos(f);
     // la pose de base, mezclando lo que está pasando
-    B.p.copy(REPOSO.p); B.q.copy(REPOSO.q); hacia(CARRERA, corre * (1 - cerca)); hacia(VUELO, vuela * (1 - cerca * .7)); hacia(GUARDIA, cerca * (1 - bajo)); hacia(ARRASTRE, bajo);
+    B.p.copy(REPOSO.p); B.q.copy(REPOSO.q); hacia(CARRERA, corre * (1 - cerca)); hacia(VUELO, vuela * (1 - cerca * .7)); hacia(GUARDIA, cerca * (1 - bajo)); hacia(ARRASTRE, bajo); hacia(MURO_D, Math.max(0, muro) * (1 - cerca * .5));
     const suelta = 1 - .55 * cerca;
     P.copy(B.p); P.x += C1 * .016 * amp * suelta + RS.x.x; P.y += -Math.abs(S1) * .020 * amp + RS.y.x + Math.sin(reloj * 1.7) * .003 * (1 - pisa); P.z += (S1 * .045 * corre * suelta + .010 * Math.sin(f * 2)) * amp + RS.z.x;
-    P.x += muro > 0 ? -.06 * muro : -.02 * muro; P.y += .02 * Math.abs(muro);
-    E.set(RS.a.x + S1 * .085 * corre * amp * suelta + Math.sin(f * 2) * .020 * amp + Math.sin(reloj * 1.3) * .010 * (1 - pisa), RS.b.x + S1 * .045 * amp * suelta, RS.c.x + muro * .20 + C1 * .035 * amp * suelta); Q.setFromEuler(E).multiply(B.q);
+    P.x += muro > 0 ? 0 : -.02 * muro; P.y += .02 * Math.abs(muro);
+    E.set(RS.a.x + S1 * .085 * corre * amp * suelta + Math.sin(f * 2) * .020 * amp + Math.sin(reloj * 1.3) * .010 * (1 - pisa), RS.b.x + S1 * .045 * amp * suelta, RS.c.x + Math.min(0, muro) * .20 + C1 * .035 * amp * suelta); Q.setFromEuler(E).multiply(B.q);
+    if (muro > .3 && e.muro > 0 && tajo < 0) {  // que la punta quede justo en el plano del muro, mire donde mire
+      punta(P, Q, BASE - LARGO, a); a.x *= R.scale.x; a.y *= R.scale.y; cam.localToWorld(a); const s = (a.x - e.x) * e.nx + (a.z - e.z) * e.nz + .37; Q.premultiply(Q0.setFromAxisAngle(b.set(0, 1, 0), -lim(s, -.5, .45) * sm((muro - .3) / .6)));
+    }
     if (cruce < .62 && tajo < 0) {             // espadas trabadas: aguanta temblando, empuja y queda arriba, lista para rematar
       cruce += w; const s = cruce < .03 ? cruce / .03 : 1, A = TAJOS[2][0], g = sm((cruce - .16) / .14), fin = 1 - sm((cruce - .46) / .16), tr = Math.exp(-cruce * 14);
       a.copy(CHOQUE.p).lerp(A.p, g * .85); Q0.slerpQuaternions(CHOQUE.q, A.q, g * .85); a.z -= .05 * Math.sin(Math.min(1, cruce / .16) * Math.PI); a.x += Math.sin(reloj * 97) * .006 * tr; a.y += Math.sin(reloj * 131) * .005 * tr;
@@ -186,32 +193,22 @@ export function crea(ctx) {
   /* Hacia dónde sigue la mano cuando el tajo ya pasó. */
   const SIGUE = [V(-1, -.8, .2), V(1, .2, .2), V(0, -.8, .2), V(.8, .8, .2), V(-.8, .8, .2)], Q0 = new THREE.Quaternion(), Q1 = new THREE.Quaternion();
 
-  // ---------- brazos: antebrazo desde la muñeca hacia un codo fijo ----------
-  const basis = (o, dir, dorso) => { _y.copy(dir).normalize(); _x.crossVectors(_y, dorso).normalize(); _z.crossVectors(_x, _y); return o.makeBasis(_x, _y, _z); };
-  function antebrazo(i, muneca, codo, dorso, h) {
-    c.subVectors(codo, muneca); basis(I, a.set(...h.dir), b.set(...h.dorso)); I.transpose(); basis(J, c, dorso);
-    H[i].makeTranslation(muneca.x, muneca.y, muneca.z).multiply(J).multiply(I).multiply(W.makeTranslation(-h.p[0], -h.p[1], -h.p[2]));
-  }
-  /* El codo queda abajo y atrás de la mano, tirando al hombro: así la manga nunca muestra su borde. */
-  let toma = 0; const Q1P = V();
-  const codo = (m, hombro, o) => o.set(m.x + (hombro * cel - m.x) * .55, m.y * .45 - .50, .06), ANTE_I = { dir: [0, -1, 0], dorso: [0, 0, 1] }, mu = V(), dor = V();
-  function manos(e, dt) {
-    const h = M.huesos; S.makeRotationFromQuaternion(act.q).setPosition(act.p); H[1].copy(S); HOJA.matrix.copy(S);
-    mu.set(...h[0].p).applyMatrix4(S); dor.set(...h[0].dorso).transformDirection(S); codo(act.p, .36, b); antebrazo(0, mu, b, dor.clone(), h[0]);
-    // la izquierda elige su pose
-    const dos = est0 >= .3 && saca >= 1 && !muerta && palma < .1 && alista < .3 && ((tajo >= 0 && k === 2 && t > T0 * .3 && t < .34) || (cruce < .5 && tajo < 0) || (cerca > .5 && !e.muro && !e.desl && (tajo < 0 || t > .20))); let I0 = IZQ.corre, rap = 12;
-    if (palma > .1) { I0 = IZQ.palma; rap = 46; } else if (saca < .55) { I0 = IZQ.saca; rap = 30; } else if (est0 < .3 || imp > .3) { I0 = IZQ.impulso; rap = 24; } else if (e.muro) I0 = e.muro < 0 ? IZQ.muroI : IZQ.muroD; else if (e.desl) I0 = IZQ.desliza; else if (!e.suelo) I0 = IZQ.aire; else if (tajo >= 0) I0 = IZQ.baja; else if (cerca > .5) I0 = IZQ.guardia;
-    const kk = 1 - Math.exp(-dt * rap), v = Math.hypot(e.vx, e.vz), pisa = e.suelo && !e.desl ? Math.min(1, v / 10.5) : 0, f = ((e.zanc || 0) + (e.pie > 0 ? 1 : 0)) * Math.PI;
-    izq.p.lerp(a.copy(I0.p).setX(I0.p.x * cel), kk); izq.q.slerp(I0.q, kk); izq.c += (I0.c - izq.c) * kk; toma += ((dos ? 1 : 0) - toma) * (1 - Math.exp(-dt * (dos ? 30 : 14)));
-    P.copy(izq.p); Q.copy(izq.q); let cierra = izq.c; P.y += -Math.cos(f) * .045 * pisa + RS.y.x * .8; P.y += Math.cos(f) * -.030 * corre * pisa; P.z += Math.cos(f) * (.075 + .055 * corre) * pisa + RS.z.x * .6; P.x += RS.x.x * .8; if (e.muro < 0) { P.z += Math.sin(reloj * 11) * .012; P.y += Math.sin(reloj * 17) * .006; } if (e.desl) P.y += Math.sin(reloj * 23) * .004;
-    if (toma > .02) { cierra += (1 - cierra) * toma; Q0.copy(Q); Q1P.copy(P); P.set(-.012, -.012, .145).applyMatrix4(S); a.set(.62, -.75, -.22).transformDirection(S); b.set(-.72, -.65, 0).transformDirection(S); Q.copy(mano([0, 0, 0], a.toArray(), b.toArray(), 1).q); P.addScaledVector(a, -.085).addScaledVector(b, .030); const g = sm(toma); P.lerpVectors(Q1P, b.copy(P), g); Q.slerpQuaternions(Q0, Q1.copy(Q), g); }
-    const im = 3, hm = h[im]; W.makeTranslation(-hm.p[0], -hm.p[1], -hm.p[2]); S.makeRotationFromQuaternion(Q).setPosition(P); H[im].copy(S).multiply(W);
-    ANTE_I.p = h[2].p; codo(P, -.36, b); dor.set(0, 0, 1).applyQuaternion(Q); antebrazo(2, P, b, dor.clone(), ANTE_I);
-    for (let d = 0; d < 5; d++) for (let j = 0; j < 3; j++) {
-      const i = 4 + d * 3 + j, p = h[i].p, pul = d === 4; I.makeTranslation(-p[0], -p[1], -p[2]);
-      if (pul) J.makeRotationFromEuler(E.set(-cierra * (j ? .55 : .35), cierra * (j ? 0 : .5), cierra * (j ? .55 : .25))); else J.makeRotationX(-cierra * [1.25, 1.45, .85][j] - (1 - cierra) * .05 * d * (j ? 1 : 0));
-      J.setPosition(p[0], p[1], p[2]).multiply(I); H[i].multiplyMatrices(H[h[i].padre], J);
-    }
+  // ---------- las manos: la derecha siempre en el mango; la izquierda también, salvo que tenga algo que tocar ----------
+  let toma = 0, suelta = 'baja', sueltaK = 0, repasa = 3; const PD = V(), QD = new THREE.Quaternion(), PM = V(), QM = new THREE.Quaternion(), REP = [0, 0, 0, 0, 0];
+  function manos(e, dt, v) {
+    S.makeRotationFromQuaternion(act.q).setPosition(act.p); H[ESPADA].copy(S); HOJA.matrix.copy(S);
+    MA.enMango(DER, S, TOMA_D, ROL_D, PD, QD, cel, dt); MA.pon(DER, PD, QD, dD, cel);
+    // ¿qué hace la izquierda?
+    const toca = tacto.cuadro(e, dt, cam, R.scale, cel, v, { ocupada: palma > .1 || (tajo >= 0 && t < .30) || cruce < .5 || saca < .7 || muerta > 0 || alista > .3 }); let quiere = null, rap = 12;
+    if (muerta) quiere = 'aire'; else if (palma > .1) { quiere = 'palma'; rap = 46; } else if (saca < .62) { quiere = 'saca'; rap = 30; } else if (est0 < .3) { quiere = 'libre'; rap = 26; } else if (gira < .92 && giraN % 2 && tajo < 0) { quiere = 'libre'; rap = 20; } else if (vuela > .75 && e.vy < -7.5 && tajo < 0 && est0 > .5 && !(cerca > .5)) quiere = 'aire';
+    if (quiere) suelta = quiere; const I0 = SUELTA[suelta], kk = 1 - Math.exp(-dt * rap);
+    izq.p.lerp(a.copy(I0.p).setX(I0.p.x * cel), kk); izq.q.slerp(I0.q, kk); toma += ((quiere ? 0 : 1) - toma) * (1 - Math.exp(-dt * (quiere ? 16 : 13)));
+    MA.enMango(IZQ, S, TOMA_I, ROL_I, PM, QM, cel, dt); const g = sm(toma); P.copy(izq.p); P.x += RS.x.x * .8; P.y += RS.y.x * .8 + (suelta === 'aire' ? Math.sin(reloj * 9) * .006 : 0); Q.copy(izq.q); P.lerp(PM, g); Q.slerp(QM, g); P.y -= Math.sin(g * Math.PI) * .03; P.x -= Math.sin(g * Math.PI) * .03;
+    // de a ratos afloja y vuelve a cerrar los dedos, uno tras otro
+    repasa -= dt; if (repasa < 0) repasa = 3.5 + Math.random() * 4; const u0 = repasa < .7 ? 1 - repasa / .7 : -1; for (let i = 0; i < 5; i++) REP[i] = u0 < 0 ? 0 : Math.max(0, Math.sin(lim((u0 - i * .10) / .55, 0, 1) * Math.PI)) * .42;
+    const kd = 1 - Math.exp(-dt * (quiere ? 18 : 22)); MA.hacia(dI, IZQ, g > .72 ? 'agarre' : I0.gesto, toca.k > .3 ? 0 : kd); if (g > .95 && u0 >= 0) MA.hacia(dI, IZQ, 'relajada', kd, REP);
+    if (toca.k > .002) { const f = sm(toca.k); P.lerp(toca.p, f); Q.slerp(toca.q, f); MA.hacia(dI, IZQ, toca.gesto, f * (1 - Math.exp(-dt * 26))); }
+    MA.pon(IZQ, P, Q, dI, cel, toca.k > .5 ? .9 : .55);
   }
 
   function estela(est) {
@@ -222,6 +219,9 @@ export function crea(ctx) {
   }
   /* Deslizándose, la punta va rozando el piso: chispas hacia atrás. */
   function arrastra(e, dt) {
+    if (e.muro > 0 && muro > .7 && tajo < 0 && ctx.destellos) {       // corriendo por el muro de la derecha, la punta lo raspa
+      punta(act.p, act.q, BASE - LARGO, a); R.localToWorld(a); raspa += dt * 70; const n = Math.min(5, raspa | 0); raspa -= n; const s = (a.x - e.x) * e.nx + (a.z - e.z) * e.nz + .36; a.x -= e.nx * s; a.z -= e.nz * s; if (n) ctx.destellos.chispas(a.x, a.y, a.z, n, { dir: { x: e.nx * .5 - e.vx * .03, y: .1, z: e.nz * .5 - e.vz * .03 }, abre: .7, v: 5, piso: e.y, reparte: .03 }); ctx.destellos.brillo(a.x, a.y, a.z, .07 + .04 * Math.random(), 3.2, 1.7, .6, .8); return;
+    }
     if (bajo < .6 || tajo >= 0 || !e.suelo || !ctx.destellos) { raspa = 0; return; }
     punta(act.p, act.q, BASE - LARGO, a); R.localToWorld(a); raspa += dt * 90; const n = Math.min(6, raspa | 0); raspa -= n; if (!n) return;
     // la hoja se dibuja cerca de los ojos: el punto del piso está en la misma línea de la mirada
@@ -231,14 +231,14 @@ export function crea(ctx) {
   const CAL = new THREE.Color(1.5, .8, .35), REF = Math.tan(74 * Math.PI / 360);
 
   return {
-    listo,
-    reinicia() { tajo = -1; t = 9; est0 = cruce = gira = luzH = 9; pide = reb = golpe = muerta = imp = muro = bajo = cerca = corre = vuela = toma = palma = alista = 0; gA = null; saca = 0; sacaV = 1.25; for (const n in RS) RS[n].x = RS[n].v = 0; },
+    listo, get manos() { return MA; },
+    reinicia() { tajo = -1; t = 9; est0 = cruce = gira = luzH = 9; pide = reb = golpe = muerta = imp = muro = bajo = cerca = corre = vuela = toma = palma = alista = 0; suelta = 'baja'; tacto?.reinicia(); PIE?.reinicia(); gA = null; saca = 0; sacaV = 1.25; for (const n in RS) RS[n].x = RS[n].v = 0; },
     evento(ev, est) {
-      const q = ev[0], lado = k === 1 || k === 3 ? -1 : 1;
+      tacto?.evento(ev, est); PIE?.evento(ev); const q = ev[0], lado = k === 1 || k === 3 ? -1 : 1;
       if (q === 'tajo') { desde.p.copy(act.p); desde.p.x /= cel || 1; desde.q.copy(act.q); k = ctx.tajoK || 0; tajo = 1; t = 0; est0 = cruce = gira = saca = 9; golpe = pide = 0; her = null; }
       else if (q === 'corta') { golpe = 1; pide = .001; if (ev[2] > 0) { her = ctx.herida; busca(); } }
       else if (q === 'cruza') { cruce = 0; tajo = -1; golpe = 1; reb = .25; rebL = lado; gira = 9; empuja('z', 1.1); empuja('y', .5); empuja('a', 2.2); }
-      else if (q === 'rompe') { if (ev[2] !== 'bolos') { palma = ev[2] === 'pisoton' ? 0 : 1; empuja('z', 1.3); empuja('a', -1.6); empuja('y', -.5); gira = 9; } }
+      else if (q === 'rompe') { if (ev[2] !== 'bolos') { palma = ev[2] === 'embate' ? 1 : 0; empuja('z', 1.3); empuja('a', -1.6); empuja('y', -.5); gira = 9; } }
       else if (q === 'vuela') { imp = 1; gira = saca = 9; pide = 0; empuja('z', 1.4); empuja('a', 2.0); }
       else if (q === 'bloquea' || q === 'para') { reb = q === 'para' ? .75 : 1; rebL = lado; if (tajo >= 0 && t < T1) t = T1; golpe = .7; empuja('z', .8); }
       else if (q === 'devuelve') { if (!her) { her = { x: ev[1], y: ev[2], z: ev[3] }; busca(); } golpe = .8; reb = .22; rebL = lado; } else if (q === 'desvia') reb = .4;
@@ -258,8 +258,8 @@ export function crea(ctx) {
       // tras un corte, si no queda nadie encima, limpia la hoja con un giro
       if (pide) { pide += w; if (pide > .24 && (tajo < 0 || t > .30)) { pide = 0; if (!riv && !est.desl && !est.muro && gira >= 1 && !muerta) { giraN++; gira = 0; tajo = -1; luzH = 0; ctx.sonido?.evento(['giro'], est); } } }
       const ks = Math.tan(cam.fov * Math.PI / 360) / REF * (cam.aspect < 1 ? .80 : 1); R.scale.set(ks, ks, 1);         // que abrir la vista no estire los brazos
-      if (tajo >= 0 && t < T1) busca(); espada(est, w, dt); manos(est, dt); estela(est); arrastra(est, dt);
-      ilumina(u, cam.position.x, cam.position.y, cam.position.z, .9, q(7)); u.uCarga.value = carga; u.uLate.value = late * 2 + (est.poder >= 1 ? .5 + .5 * Math.sin(reloj * 6) : 0); u.uBrillo.value = .35;
+      if (tajo >= 0 && t < T1) busca(); espada(est, w, dt); manos(est, dt, v); PIE.cuadro(est, dt, w, R.scale, brazos); estela(est); arrastra(est, dt);
+      ilumina(u, cam.position.x, cam.position.y, cam.position.z, .9, q(7)); u.uCarga.value = carga; u.uLate.value = late * 2 + (est.poder >= 1 ? .5 + .5 * Math.sin(reloj * 6) : 0); u.uBrillo.value = .35; u.uReloj.value = reloj;
       uH.uP.value += ((est.poder >= 1 || est0 < .4 ? 1 + late : 0) - uH.uP.value) * q(8); uH.uT.value = reloj; uH.uGolpe.value = golpe; uH.uLuz.value = saca < 1 ? saca * 1.5 - .2 : luzH < .5 ? luzH * 3 - .1 : -1;
       if ((est0 < .30 || alista > .1) && ctx.destellos) {          // la Estocada: rayas de luz que convergen en la punta
         const e = Math.max(Math.sin(Math.min(1, est0 / .30) * Math.PI), alista * .55); for (let i = 0; i < 9; i++) { const g = i * 2.4 + .4, r = .10 + .05 * (i % 3), l = (i * .37 + reloj * 5) % 1; a.set(Math.cos(g) * r, Math.sin(g) * r - .04, -1.5 - l).applyMatrix4(cam.matrixWorld); b.set(Math.cos(g) * r * 2.6, Math.sin(g) * r * 2.6 - .04, -.55 - l).applyMatrix4(cam.matrixWorld); ctx.destellos.hilo(b.x, b.y, b.z, a.x, a.y, a.z, .0035, 1.6 * e, 3.4 * e, 6 * e); }
@@ -267,7 +267,7 @@ export function crea(ctx) {
       ctx.destellos?.pinta(dt * ritmo(est));
     },
     calidad(c) { if (brazos) brazos.geometry = c === 'baja' ? M.lejos : M.cerca; },
-    calienta(si) { tibia = si; ESTELA.visible = si; if (si && listos) { R.visible = true; ctx.destellos?.pinta(0); } else if (!si) R.visible = false; },
-    suelta() { cam.remove(R); gH.dispose(); eg.dispose(); ESTELA.material.dispose(); mat?.dispose(); mH?.dispose(); uH.uG?.value.dispose(); },
+    calienta(si) { tibia = si; ESTELA.visible = si; tacto?.calienta(si); if (si && listos) { R.visible = true; ctx.destellos?.pinta(0); } else if (!si) R.visible = false; },
+    suelta() { tacto?.suelta(); cam.remove(R); gH.dispose(); eg.dispose(); ESTELA.material.dispose(); mat?.dispose(); mH?.dispose(); uH.uG?.value.dispose(); },
   };
 }

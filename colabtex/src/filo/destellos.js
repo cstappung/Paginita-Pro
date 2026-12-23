@@ -35,18 +35,18 @@ export function crea(ctx) {
 
   // ---- chispas: caen, rebotan y se apagan
   const C = Array.from({ length: CHISPAS }, () => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, t: 0, T: 1, piso: 0, k: 0 })); let sig = 0;
-  const TONO = [[9, 3.4, .8], [5, 7, 11], [9, .8, .35]];           // caliente, filo, rojo
+  const TONO = [[9, 3.4, .8], [5, 7, 11], [9, .8, .35], [.55, .75, 1.0]];           // caliente, filo, rojo, agua
 
   const D = {
     hilo(ax, ay, az, bx, by, bz, w, r, g, b) { const i = H.n; if (i >= H.max) return; H.n++; H.A[0].setXYZ(i, ax, ay, az); H.A[1].setXYZ(i, bx, by, bz); H.A[2].setXYZW(i, r, g, b, w); },
     brillo(x, y, z, radio, r, g, b, cruz = 0) { const i = B.n; if (i >= B.max) return; B.n++; B.A[0].setXYZW(i, x, y, z, radio); B.A[1].setXYZW(i, r, g, b, cruz); },
     sombra(x, y, z, r) { const i = S.n; if (i >= S.max) return; S.n++; S.A[0].setXYZW(i, x, y, z, r); },
-    /* `dir`: hacia dónde salen (opcional); `piso`: altura donde rebotan. */
-    chispas(x, y, z, n, { dir = null, abre = 1, v = 6, tono = 0, piso = y - 1.5, reparte = .12 } = {}) {
+    /* `dir`: hacia dónde salen (opcional); `piso`: altura donde rebotan; `lleva`: de quién heredan la velocidad. */
+    chispas(x, y, z, n, { dir = null, abre = 1, v = 6, tono = 0, piso = y - 1.5, reparte = .12, lleva = null } = {}) {
       for (let i = 0; i < n; i++) {
         const c = C[sig]; sig = (sig + 1) % CHISPAS; const a = Math.random() * 6.283, q = Math.random() * 2 - 1, s = Math.sqrt(1 - q * q), f = v * (.25 + Math.random() * Math.random() * 1.5);
         let X = s * Math.cos(a), Y = q, Z = s * Math.sin(a); if (dir) { X = dir.x + X * abre * .6; Y = dir.y + Y * abre * .6; Z = dir.z + Z * abre * .6; }
-        c.x = x + (Math.random() - .5) * reparte; c.y = y + (Math.random() - .5) * reparte; c.z = z + (Math.random() - .5) * reparte; c.vx = X * f; c.vy = Y * f + 1; c.vz = Z * f; c.T = c.t = .16 + Math.random() * Math.random() * .75; c.piso = piso; c.k = tono;
+        c.x = x + (Math.random() - .5) * reparte; c.y = y + (Math.random() - .5) * reparte; c.z = z + (Math.random() - .5) * reparte; c.vx = X * f; c.vy = Y * f + 1; c.vz = Z * f; if (lleva) { c.vx += lleva.vx * .8; c.vz += lleva.vz * .8; } c.T = c.t = .16 + Math.random() * Math.random() * .75; c.piso = piso; c.k = tono;
       }
     },
     /* Lo llama el último del cuadro: mueve las chispas y sube todo a la tarjeta. */
@@ -55,7 +55,7 @@ export function crea(ctx) {
         if (c.t <= 0) continue; c.t -= dt; if (c.t <= 0) continue;
         c.vy -= 13 * dt; const r = 1 - 1.4 * dt; c.vx *= r; c.vz *= r; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt;
         if (c.y < c.piso + .01 && c.vy < 0 && c.y > c.piso - .4) { c.y = c.piso + .01; c.vy *= -.38; c.vx *= .7; c.vz *= .7; }
-        const e = c.t / c.T, q = e * e * 1.1, k = TONO[c.k], l = .024; D.hilo(c.x - c.vx * l, c.y - c.vy * l, c.z - c.vz * l, c.x, c.y, c.z, .0035, k[0] * q, k[1] * q * (.4 + .6 * e), k[2] * q * e);
+        const e = c.t / c.T, q = e * e * 1.1, k = TONO[c.k], l = c.k === 3 ? .0035 : .024; D.hilo(c.x - c.vx * l, c.y - c.vy * l, c.z - c.vz * l, c.x, c.y, c.z, c.k === 3 ? .0022 : .0035, k[0] * q, k[1] * q * (.4 + .6 * e), k[2] * q * e);
       }
       for (const q of [H, B, S]) { q.g.instanceCount = q.n; q.m.visible = q.n > 0; for (const a of q.A) { a.clearUpdateRanges(); a.addUpdateRange(0, q.n * a.itemSize); a.needsUpdate = q.n > 0; } q.n = 0; }
     },

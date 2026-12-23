@@ -193,7 +193,7 @@ export function crea(ctx) {
       fuegoT += dt; F.visible = fuegoT < CUADROS_FUEGO; if (F.visible) { F.position.copy(BOCA).applyMatrix4(S); F.quaternion.copy(act.q); F.rotateZ(F.userData.s.value); F.userData.o.value = Math.pow(1 - fuegoT / CUADROS_FUEGO, .7); }
       u.uLc.value[2].copy(base2); if (dir2.lengthSq()) u.uLd.value[2].copy(dir2); ilumina(u, cam.position.x, cam.position.y, cam.position.z, .9, q(7)); base2.copy(u.uLc.value[2]); dir2.copy(u.uLd.value[2]); luzG *= Math.exp(-dt * 34); if (luzG > .02) { a.set(-.15, .45, -.9).transformDirection(cam.matrixWorld); u.uLd.value[2].copy(a); u.uLc.value[2].setRGB(9 * luzG, 5.2 * luzG, 2.2 * luzG); }
       if (calor > .35 && fuegoT > .05) { mundo(BOCA, b); T.hilillo(b, calor, dt); }
-      u.uCarga.value = carga; u.uLate.value = late * 2 + (est.poder >= 1 ? .5 + .5 * Math.sin(reloj * 6) : 0); u.uBrillo.value = .35;
+      u.uCarga.value = carga; u.uLate.value = late * 2 + (est.poder >= 1 ? .5 + .5 * Math.sin(reloj * 6) : 0); u.uBrillo.value = .35; u.uReloj.value = reloj;
       caen(cas, CAS, w, est); caen(car, CAR, w, est);
       ctx.destellos?.pinta(dt * ritmo(est));
     },
