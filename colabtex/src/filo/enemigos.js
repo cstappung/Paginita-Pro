@@ -131,7 +131,7 @@ export function crea(ctx) {
 
   /* Los avisos se leen por forma: al Vigía se le cierra un aro sobre el ojo
      mientras apunta y la mira se afina; justo antes, destella el cañón. */
-  function avisos(c, m, d, X, Y, Z) {
+  function avisos(c, m, d, X, Y, Z, est) {
     if (m.ap <= 0) return; const tope = .6 * d * Math.tan(ctx.camara.fov * Math.PI / 360);       // de cerca el aro no llena la pantalla: eso es morir
     if (c.tipo === 'vigia' && m.estado === 'apunta') {
       p.set(0, 0, 0).setFromMatrixPosition(M4.multiplyMatrices(c.malla.matrixWorld, c.P.w[c.P.n.cabeza])); const ojo = p.y + .165, e = m.ap, R = (.24 + .72 * (1 - sm(e)) * (1 - .3 * e)) * Math.max(1, d / 16), k = .5 + 2.2 * e;
@@ -140,8 +140,8 @@ export function crea(ctx) {
       const f = .35 + 2.6 * e * e; if (m.ve) D.hilo(b.x, b.y, b.z, b.x + r.x * fin, b.y + r.y * fin, b.z + r.z * fin, .010 * (1 - .6 * e) + .002, 1.6 * f, .10 * f, .04 * f);
       const T0 = .95, falta = (1 - e) * T0; if (falta < .25) { const z = 1 - falta / .25; D.brillo(b.x, b.y, b.z, (.25 + .55 * z) * Math.max(1, d / 14), 7 * z, 2.4 * z, .8 * z, 1.4); }
     } else if (c.tipo === 'ronin') {
-      /* Un aro que se cierra sobre él; cuando ya se puede chocar, su hoja destella. */
-      const e = m.ap, ya = m.estado === 'ataca' ? 1 : lim((m.t - (m.otra ? .24 : .38)) / .10, 0, 1), k = 1 + .8 * e; if (m.estado === 'avisa') D.brillo(m.x + m.fx * .4, m.y + 1.3, m.z + m.fz * .4, Math.min(tope * .9, (1.7 - 1.0 * sm(e)) * Math.max(1, d / 12)), (1.3 + ya * 1.5) * k * .6, (.13 + ya * 1.0) * k * .6, (.05 + ya * .3) * k * .6, -1);
+      /* Un aro que se cierra sobre él y se pone dorado cuando hay que cortar. */
+      const e = m.ap, ya = ronin.senal(m, est.op?.tranquilo), k = 1 + .8 * e; if (m.estado === 'avisa') D.brillo(m.x + m.fx * .4, m.y + 1.3, m.z + m.fz * .4, Math.min(tope * .9, (1.7 - 1.0 * sm(e)) * Math.max(1, d / 12)), (1.3 + ya * 1.5) * k * .6, (.13 + ya * 1.0) * k * .6, (.05 + ya * .3) * k * .6, -1);
       ronin.enHoja(c, .30 + .5 * ya, p); if (ya > 0) D.brillo(p.x, p.y, p.z, (.10 + .22 * ya) * Math.max(1, d / 7), 3.6 * ya, 2.6 * ya, 1.4 * ya, 2.2);
     } else {
       const alto = c.tipo === 'mastin' ? .62 : 1.45, dl = c.tipo === 'mastin' ? .55 : .7, e = m.ap; D.brillo(m.x + m.fx * dl, m.y + alto, m.z + m.fz * dl, Math.min(tope, (1.25 - .85 * sm(e)) * (c.tipo === 'mastin' ? .75 : 1)), 3.5 * e + .8, .35 * e + .1, .12 * e, -1);

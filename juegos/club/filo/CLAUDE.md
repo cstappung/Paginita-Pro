@@ -81,6 +81,9 @@ Open `http://localhost:8123/juegos/club/filo/index.html?nivel=<id>&c=baja|media|
     behind, above, sliding or dashing he falls or misses. **The slash that
     clashed never kills**, and only a «clean» click (`e.limpio`) clashes. While
     he attacks nobody else starts. A duel costs ≤ 1 s: keep it so.
+    His ring turns gold 0.22 s before the lunge (`senal` in `S/ronin.js`): that
+    is the cue to click, early because people react in 0.25–0.35 s. He never
+    warns while you are airborne: leave him ≥ 9 m past a landing.
   - **Mashing must not win**: the blade cuts for 0.10 s; a bullet returns only
     if the click was ≤ 0.12 s before, is just deflected up to 0.20 s, and a
     slash that hits nothing closes returning for 0.25 s. A test checks it.
@@ -209,6 +212,8 @@ one. A box may carry `sube: v` (fan that throws you up). **Ciudad dresses it wit
   to cells outside `PASILLO` (`viste.py`), and nothing static hangs over the
   track. `lados` in the level kills whoever jumps off before they reach a
   building. After moving a box or a gantry, run that test and re-bake.
+- The small pieces of the track (6 of 7 quads) draw only in the nearest repeats
+  (`MENUDO` in `mundo.js`) and never in the mirror: they were a third of level 3.
 
 ## Movement (`motor-movimiento.js`, `control.js`, `camara.js`)
 

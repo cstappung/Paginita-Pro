@@ -149,6 +149,22 @@ test('el Ronin tapa de frente; por detrás, desde arriba o tras esquivarlo cae',
   e = duelo({ z: -7 }); ev = corre(e, 500, q => { const m = q.malos[0], X = m.x - q.x, Z = m.z - q.z; return { ax: m.estado === 'ataca' ? 1 : 0, impulso: m.estado === 'ataca', az: m.estado === 'recupera' ? -1 : 0, giro: Math.round(Math.atan2(-X, -Z) * 2048 / Math.PI) & 4095, tajo: m.estado === 'recupera' && Math.hypot(X, Z) < 3 }; }); assert.strictEqual(hay(ev, 'corta').length, 1, 'esquivado'); assert.strictEqual(e.muertes, 0);
   e = M.crea(pista([{ tipo: 'ronin', x: 0, z: -4 }])); e.y = e.ya = 2; e.suelo = false; e.partio = true; e.vz = -9; assert.strictEqual(hay(corre(e, 20, { az: -1, tajo: true }), 'corta').length, 1, 'desde arriba');
 });
+test('la señal dorada del Ronin da tiempo a una persona: reaccionar en 0,20 a 0,32 s choca espadas', () => {
+  const mod = { exports: {} }; new Function('module', 'exports', require('esbuild').buildSync({ entryPoints: [require('node:path').join(__dirname, '../src/filo/ronin.js')], bundle: true, write: false, format: 'cjs' }).outputFiles[0].text)(mod, mod.exports);
+  for (const tranquilo of [false, true]) for (const tarda of [0.2, 0.26, 0.32]) {
+    let ve = -1; const e = duelo({}, { tranquilo }), ev = corre(e, 700, q => { if (ve < 0 && mod.exports.senal(q.malos[0], tranquilo) > 0) ve = q.reloj; return { tajo: ve >= 0 && q.reloj >= ve + tarda * 120 && q.reloj < ve + tarda * 120 + 6 }; });
+    assert.ok(ve > 0); assert.strictEqual(hay(ev, 'cruza').length, 1, tranquilo + ' ' + tarda); assert.strictEqual(hay(ev, 'para').length, 0);
+  }
+});
+test('el Ronin no empieza a avisar mientras quien juega viene por el aire', () => {
+  let n = 0; for (let f = 0; f < 12; f++) {
+    const e = duelo({ z: -14 }); for (let i = 0; i < 300; i++) {
+      M.paso(e, { az: -1, salta: (i + f * 5) % 60 < 20 }); const m = e.malos[0];
+      for (const v of e.ev) if (v[0] === 'avisa') { n++; assert.ok(e.suelo || Math.hypot(m.x - e.x, m.z - e.z) < 3.1, 'avisa en el aire'); }
+    }
+  }
+  assert.ok(n > 0);
+});
 test('machacar el clic no gana un duelo, y deslizarse pasa por debajo de su tajo', () => {
   let gana = 0; for (let f = 0; f < 40; f++) { const e = duelo({ z: -9 - f % 5 * 0.3 }), ev = corre(e, 500, (q, i) => ({ az: f % 2 ? -1 : 0, tajo: (i + f) % 20 < 6 })); const a = ev.findIndex(q => q[0] === 'corta'), b = ev.findIndex(q => q[0] === 'muere'); if (a >= 0 && (b < 0 || a < b)) gana++; }
   assert.ok(gana / 40 < 0.4, gana + ' de 40');
