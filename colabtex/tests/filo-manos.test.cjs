@@ -45,3 +45,13 @@ test('las piernas quedan al final y no se dibujan si no se ven', () => {
   const g = new X.BufferGeometry(); g.setAttribute('hueso', new X.BufferAttribute(new Uint8Array([40, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0]), 4)); g.setIndex(new X.BufferAttribute(new Uint16Array([0, 0, 0, 1, 1, 1, 2, 2, 2]), 1));
   P.aparta(g, 37); assert.deepEqual([...g.index.array], [1, 1, 1, 2, 2, 2, 0, 0, 0]); assert.equal(g.userData.cuerpo, 6); P.aparta(g, 37); assert.equal(g.userData.cuerpo, 6);
 });
+test('cada cosa que toca la palma avisa su fuerza, para que suene', () => {
+  const { m } = arma(), cam = new X.PerspectiveCamera(90, 1.6), nada = { suelo: 1, muro: 0, desl: 0, t: 0, y: 0, vx: 0, vy: 0, vz: -8, nx: 0, nz: 0 }, muro = [-1, 0, -9, -.5, 4, 9];
+  cam.position.set(0, 1.6, 0); cam.updateMatrixWorld();
+  const casos = { frente: { cerca: [[-3, 0, -2, 3, 4, -.6]] }, pared: { cerca: [muro] }, muro: { muro: -1, nx: 1, suelo: 0, cerca: [muro] }, piso: { desl: 1 }, borde: { cerca: [] } };
+  for (const [tipo, x] of Object.entries(casos)) {
+    const ctx = {}, t = T.crea(ctx, m, new X.Group()), e = { ...nada, ...x }; if (tipo === 'borde') t.evento(['trepa'], { tvx: 0, tvz: -5, trepY: .9 });
+    let max = 0; for (let i = 0; i < 40; i++) { t.cuadro(e, 1 / 60, cam, V(1, 1, 1), 1.6, 8, { ocupada: false }); if (ctx.contacto.tipo) { assert.equal(ctx.contacto.tipo, tipo); max = Math.max(max, ctx.contacto.fuerza); } }
+    assert.ok(max > .4, `${tipo}: ${max.toFixed(2)}`);
+  }
+});
