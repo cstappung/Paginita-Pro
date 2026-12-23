@@ -110,5 +110,5 @@ module.exports = p.arma({
   id: 'techos2', nombre: 'Más arriba', sector: 1,
   inicio: { x: 0, y: 0, z: 4, giro: 0 },
   meta: { x0: -55.5, y0: 12, z0: -433.4, x1: -46.5, y1: 21, z1: -431.8 },
-  fondo: -12, medallas: [56, 70, 95],
+  fondo: -12, medallas: [58, 72, 97],
 });
