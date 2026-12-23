@@ -1670,7 +1670,7 @@ const REGLAS = {
   filo: {
     lema: "FILO: cruza los techos de Nimbo corriendo, saltando y cortando, contra el reloj.",
     secciones: [
-      ["Cómo se juega", "Llueve siempre en Nimbo, y eres Centella. Corre de un extremo al otro de cada nivel lo más rápido que puedas. <b>Un golpe te derriba</b>, y a los enemigos también: vuelves al último punto que pisaste, el reloj no se detiene y los que ya cortaste siguen caídos."],
+      ["Cómo se juega", "Llueve siempre en Nimbo, y eres Centella. Corre de un extremo al otro de cada nivel lo más rápido que puedas. <b>Un golpe te derriba</b>, y a los enemigos también: vuelves al último punto que pisaste, el reloj no se detiene y los que ya cortaste siguen caídos. Los tres primeros niveles enseñan paso a paso: el 1, lo básico con la katana; el 2, el mazo; el 3, la pistola (las lecciones se apagan en Ajustes)."],
       ["Moverse", lista([
         "<b>Correr por los muros</b>: salta hacia una pantalla gigante sin soltar el avance y correrás por ella. Salta otra vez para salir disparado hacia el otro lado.",
         "<b>Deslizarse</b>: pasas por debajo de los ductos y tomas velocidad. Hazlo antes de un borde y tu salto llega más lejos.",
@@ -1684,8 +1684,15 @@ const REGLAS = {
         "Si cortas justo cuando llega una bala, <b>vuelve a quien la disparó</b>.",
         "Cada corte carga la <b>Estocada</b>. Cuando se llena, atraviesas de un tirón a quienes estén en línea recta."
       ])],
-      ["La pistola (nivel 4)", lista([
-        "En «A quemarropa» no llevas espada: el mismo botón <b>dispara</b>. Son seis balas; se recargan solas, y el <b>impulso las repone al instante</b>.",
+      ["El mazo (nivel 2)", lista([
+        "Pega tarde, pero más lejos: haz clic <b>un poco antes</b> de llegar. Un golpe se lleva a todos los que tengas delante.",
+        "Al del escudo y al ronin el primer golpe les <b>rompe la guardia</b> y el segundo los termina.",
+        "<b>En el aire</b>, caes con todo sobre ellos: mientras más alto, más ancha es la onda.",
+        "Mientras golpeas, el mazo <b>tapa las balas</b> de frente.",
+        "El poder es el <b>Terremoto</b>: una grieta que se lleva a los que tengas en línea."
+      ])],
+      ["La pistola (nivel 3)", lista([
+        "En «A quemarropa» no llevas espada: el mismo botón <b>dispara</b>. Son seis balas; <b>R</b> las recarga, sin balas se recarga sola, y el <b>impulso las repone al instante</b>.",
         "Lo que brilla en <b>verde</b> se dispara: abre puertas y hace caer las pantallas y el contenedor por los que sigues. Sin esos tiros no se avanza.",
         "Un <b>bidón rojo</b> se lleva a todos los que tenga cerca. También puedes romper una bala en el aire con la tuya.",
         "El del escudo aguanta dos tiros y el tercero lo abre. El ronin desvía las balas: dispárale cuando el aro se ponga <b>dorado</b>.",
@@ -1700,15 +1707,21 @@ const REGLAS = {
         "El <b>mastín</b> te persigue, se agacha y salta. Córtalo en el salto.",
         "El <b>ronin</b> viene con espada y de frente tapa tus cortes. Cuando va a atacar lo rodea un aro rojo: corta apenas se ponga <b>dorado</b> y las espadas chocan; queda abierto un segundo para rematarlo. A algunos hay que ganarles dos choques. También cae por el lado, por detrás, desde arriba o si lo esquivas con impulso o deslizándote. Hacer clic sin parar no sirve."
       ])],
+      ["Sin fin", lista([
+        "Se abre al terminar el nivel 1. La ciudad se arma sola, distinta cada vez, y compiten los <b>metros</b> que avanzas.",
+        "Partes con <b>tres vidas</b> y puedes juntar hasta cinco. Un tramo <b>limpio</b> es el que terminas con todos los rivales abajo y sin caer: cuatro seguidos son una vida, y cada vida pide un tramo más que la anterior. Si caes, la cuenta vuelve a cero.",
+        "Cada tres tramos <b>cambia el arma</b>: katana, mazo, pistola, y después al azar. Con la pistola hay que abrir a tiros los portones y las salidas.",
+        "El <b>Apagón</b> te sigue por detrás: si te alcanza, pierdes una vida."
+      ])],
       ["El reloj y las medallas", "El reloj parte con tu primera tecla: puedes mirar el nivel con calma antes de salir. Cada nivel tiene un tiempo de bronce, uno de plata y uno de oro. Terminar un nivel abre el siguiente. Desde tu segunda carrera te acompaña una <b>silueta</b> celeste, que repite tu mejor carrera tal como fue (se apaga en Ajustes)."],
       ["Modo tranquilo", "El tiempo va más lento y el juego perdona más. Sirve para aprender y también abre el nivel siguiente, pero sus tiempos no entran en la clasificación ni dan medallas."],
       ["Controles", lista([
-        "Computador: WASD para correr, mouse para mirar, Espacio salta, C se desliza, clic corta (o dispara), clic derecho o E da el impulso, Q usa el poder, R empieza de nuevo y P o Esc pausa.",
-        "Celular: corres sin tocar nada. Arrastra el dedo para mirar, deslízalo rápido hacia arriba para saltar y hacia abajo para deslizarte, toca para cortar o disparar, y mantén y suelta para el impulso. Cuando el poder se carga, aparece su botón a la derecha. En el borde izquierdo, arrastra de lado para correrte y hacia abajo para frenar.",
-        "Mando: palancas para correr y mirar, A salta, B se desliza, gatillo derecho corta o dispara, gatillo izquierdo da el impulso e Y usa el poder.",
+        "Computador: WASD para correr, mouse para mirar, Espacio salta, C se desliza, clic corta (o dispara), clic derecho o E da el impulso, Q usa el poder, R recarga la pistola, Retroceso empieza de nuevo y P o Esc pausa.",
+        "Celular: corres sin tocar nada. Arrastra el dedo para mirar, deslízalo rápido hacia arriba para saltar y hacia abajo para deslizarte, toca para cortar o disparar, y mantén y suelta para el impulso. Cuando el poder se carga, aparece su botón a la derecha; con la pistola, también el de recargar. En el borde izquierdo, arrastra de lado para correrte y hacia abajo para frenar.",
+        "Mando: palancas para correr y mirar, A salta, B se desliza, gatillo derecho corta o dispara, gatillo izquierdo da el impulso, Y usa el poder y X recarga la pistola.",
         "Si te mareas, apaga en Ajustes el balanceo, la inclinación y la estela."
       ])],
-      ["Clasificación y monedas", "Una tabla para cada nivel, por tiempo. Terminar un nivel paga 40 monedas; el bronce suma 30, la plata 60 y el oro 120, una sola vez cada uno. Cada carrera se vuelve a correr entera, tecla por tecla, antes de guardarse, así que solo cuenta lo que de verdad se corrió."]
+      ["Clasificación y monedas", "Una tabla para cada nivel, por tiempo, y otra de «Sin fin», por metros. Terminar un nivel paga 40 monedas; el bronce suma 30, la plata 60 y el oro 120, una sola vez cada uno. «Sin fin» paga 30, 50, 80 y 120 monedas al llegar a 250, 600, 1.200 y 2.500 metros, también una vez. Cada carrera se vuelve a correr entera, tecla por tecla, antes de guardarse, así que solo cuenta lo que de verdad se corrió."]
     ]
   },
   /* PRO TILES (juegos/club/protiles/): lo que dice aquí tiene que coincidir

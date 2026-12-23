@@ -5,8 +5,7 @@ running and sword, one hit kills. Night megacity **Nimbo**, always raining;
 you are **Centella**; the goal is **La Corona**, the white ring that makes the
 clouds. Shared club rules: `juegos/club/CLAUDE.md`. Code and UI in Spanish.
 
-Built on branch `claude/filo` (never PR to `main` until Pía asks). **This file
-is the contract**; art rules, limits and traps: `/mnt/project-files/espadas-plan/contrato-hilos.md`.
+Published 2026-12-23. **This file is the contract**; art rules, limits and traps: `/mnt/project-files/espadas-plan/contrato-hilos.md`.
 
 `J` = `juegos/club/filo/`, `S` = `colabtex/src/filo/`.
 
@@ -25,8 +24,7 @@ A file starting with «PROVISORIO» is a stand-in: its owner **replaces it
 whole** and wins any conflict in it.
 
 `npm run build:filo` → `J/filo.js` (ESM, everything inside, levels too). It is
-in `.gitignore` on this branch so teams do not clash; Unión removes that line
-when going to `main`. `npm run test:filo` runs `tests/filo*.test.cjs`.
+committed: rebuild after any change (`npm run build` does it and stamps `?v=`). `npm run test:filo` runs `tests/filo*.test.cjs`.
 Open `http://localhost:8123/juegos/club/filo/index.html?nivel=<id>&c=baja|media|alta&dpr=1&inmune`.
 
 ## Engine (pure, runs in Node, 120 steps/s)
@@ -260,11 +258,8 @@ one. A box may carry `sube: v` (fan that throws you up). **Ciudad dresses it wit
 
 ## Page (menu, HUD, runs, site)
 
-- **Hidden until the owner says so**: `beta: true` on the `filo` row of `SOLOS`
-  (`salon-datos.js`) is the only switch; `juegos/en-prueba.js` derives the rest
-  (banner, ranking, frame, Discord). To publish: delete it, set today's `alta`
-  there and in `NOVEDADES`, drop the «está escondido» test, and take `filo.js`
-  out of `.gitignore`. Rules (`club-filo-…`) publish themselves on merge.
+- **Published**: medal limits may only get easier, and any change of physics,
+  combat or a level bumps `motor.VERSION` (old proofs stop replaying).
 - `solo/filo-niveles.js` is what the site knows of each level (name, medals in
   ms, coins). A test ties it to the trazado. `enObra: true` = the city has not
   dressed it: no menu entry, no table, nothing saved. Dressing one: delete the

@@ -26,7 +26,4 @@ auditoria/
 # copias de trabajo de los agentes
 .claude/worktrees/
 
-# FILO: en la rama claude/filo el paquete no se sube (lo compila la Unión).
-# Quitar estas dos líneas al llevar el juego a main.
-juegos/club/filo/filo.js
 colabtex/filo3d/**/__pycache__/

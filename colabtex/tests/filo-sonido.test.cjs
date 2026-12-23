@@ -6,7 +6,9 @@ const CANCIONES = JSON.parse(fs.readFileSync(path.join(J, 'audio/canciones.json'
 const PISTOLA = JSON.parse(fs.readFileSync(path.join(J, 'audio/pistola.json')));
 const motor = require(path.join(J, 'motor.js')), Robot = require(path.join(J, 'robot.js')), NIVELES = require(path.join(J, 'niveles/indice.js'));
 
-const paquete = require('esbuild').buildSync({ entryPoints: [path.join(__dirname, '../src/filo/sonido.js')], bundle: true, write: false, format: 'cjs' }).outputFiles[0].text;
+const paquete = require('esbuild').buildSync({ entryPoints: [path.join(__dirname, '../src/filo/sonido.js')], bundle: true, write: false, format: 'cjs' }).outputFiles[0].text
+  // una canción de tres capas en fase (sin `turno`): hoy no hay ninguna en el juego, pero el sonido las sabe tocar
+  .replace('"katana-aldea": {', '"de-prueba": { bpm: 120, bucle: 48 }, $&');
 const mod = { exports: {} }; new Function('module', 'exports', paquete)(mod, mod.exports);
 
 function parlante() {
@@ -39,8 +41,8 @@ test('ningún suceso del motor queda mudo', async () => {
 });
 
 test('la música son tres capas en fase y siguen a la carrera', async () => {
-  const { s, tocado } = await arma({ id: 'x', cancion: 'nunca-pares' });
-  const capas = tocado.filter(t => /nunca-pares/.test(t.buffer.archivo)); assert.equal(capas.length, 3);
+  const { s, tocado } = await arma({ id: 'x', cancion: 'de-prueba' });
+  const capas = tocado.filter(t => /de-prueba/.test(t.buffer.archivo)); assert.equal(capas.length, 3);
   assert.equal(new Set(capas.map(c => c.loopEnd)).size, 1);
   const est = quieto(); s.cuadro(est, .016); assert.deepEqual(s.mira().capas, [1, 0, 0]);
   est.vz = -10.5; for (let i = 0; i < 30; i++) s.cuadro(est, .016); assert.ok(s.mira().capas[1] > .9 && !s.mira().capas[2]);

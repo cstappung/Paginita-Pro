@@ -516,7 +516,7 @@ export function crearRanks(ctx) {
     if (solo && categoriaSolo === "club-filo-sinfin")
       return { valor: f => f.puntos || 0, txt: v => `${Number(v).toLocaleString("es-CL")} m`, unidad: "", menor: false };
     if (solo && categoriaSolo.startsWith("club-filo-"))
-      return { valor: f => f.tiempo || 0, txt: relojFilo, unidad: "", menor: true };
+      return { valor: f => (f.tiempo || 0) / 1000, txt: v => relojFilo(Math.round(v * 1000)), unidad: "", menor: true };
     /* BBTAN se mide en rondas alcanzadas, no en puntos. */
     if (solo && (categoriaSolo.startsWith("club-bbtan-") || categoriaSolo.startsWith("yemas-zombis-") || categoriaSolo.startsWith("club-prodefender-") || categoriaSolo.startsWith("club-boxhead-")))
       return { valor: f => f.puntos || 0, txt: v => `ronda ${v}`, unidad: "", menor: false };
@@ -592,6 +592,7 @@ export function crearRanks(ctx) {
       const n = d + 1;
       if (solo && categoriaSolo === "club-hero-estrellas") return plural(n, "estrella dorada", "estrellas doradas");
       if (mkwRec()) return plural(n, "récord", "récords");
+      if (solo && categoriaSolo === "club-filo-sinfin") return plural(n, "metro", "metros");
       return solo || juego === "general" ? plural(n, "punto", "puntos") : `${plural(n, "punto", "puntos")} (${plural(victorias(n), "victoria", "victorias")})`;
     };
     /* «Te falta 1 récord», «Te faltan 2 récords» (el verbo concuerda con lo que falta) */
@@ -614,7 +615,7 @@ export function crearRanks(ctx) {
       const r = orden[1];
       txt = !r ? "Nadie te la disputa todavía."
         : falta(orden[0], r) === 0 ? `${esc(r.nombre)} está empatado contigo. Defiéndela.`
-        : `${esc(r.nombre)} está a ${m.menor ? `${(m.valor(r) - m.valor(orden[0])).toFixed(2)} s` : mkwRec() ? plural(falta(r, orden[0]), "récord", "récords") : plural(falta(r, orden[0]), "punto", "puntos")}. Que no te alcance.`;
+        : `${esc(r.nombre)} está a ${m.menor ? `${(m.valor(r) - m.valor(orden[0])).toFixed(2)} s` : mkwRec() ? plural(falta(r, orden[0]), "récord", "récords") : solo && categoriaSolo === "club-filo-sinfin" ? plural(falta(r, orden[0]), "metro", "metros") : plural(falta(r, orden[0]), "punto", "puntos")}. Que no te alcance.`;
     } else if (i < 3) {
       icono = "♛"; tit = `#${i + 1} — a un paso del trono`;
       txt = `${faltan(cuanto(orden[i], orden[0]))} para quitarle la corona a ${esc(orden[0].nombre)}.`;

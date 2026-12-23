@@ -1,8 +1,4 @@
 {
- "alta-tension": {
-  "bpm": 152,
-  "bucle": 44.210521541950115
- },
  "katana-aldea": {
   "bpm": 95.3175,
   "bucle": 60.429637188208616,
@@ -50,13 +46,5 @@
   "metal": 0.7938,
   "nota": 1.0596,
   "turno": true
- },
- "mercado-de-neon": {
-  "bpm": 140,
-  "bucle": 48.0
- },
- "nunca-pares": {
-  "bpm": 174,
-  "bucle": 44.13793650793651
  }
 }

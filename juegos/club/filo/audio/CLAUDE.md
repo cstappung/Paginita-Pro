@@ -15,8 +15,8 @@ Sources and licences: `fuente/ORIGEN.md` (samples all CC0; keep it that way).
   the same recording, `techos2` katana-galope (113, galloping drums) and `techos3`
   katana-aldea (95, triplets, loose strings): other phrases, sped up or slowed like
   a record (`vel`), plus own drums always on (`suyo`) and an own `furia`. The older
-  electronic ones (nunca-pares, alta-tension, mercado-de-neon) are spare: Pía does
-  not want it «muy electro». A level can pick one with `cancion` in its trazado.
+  electronic ones (nunca-pares, alta-tension, mercado-de-neon) are out of the site
+  (`musica.py` still makes them): Pía does not want it «muy electro». A level can pick one with `cancion` in its trazado.
 - The recording swings: odd sixteenths come .14 late (`ATRASO`); own layers must too.
 - **A finished recording is not split into instruments** (`turno: true`): `base`
   is its own quiet part, `bateria` its full part, and they take turns, never

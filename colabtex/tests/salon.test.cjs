@@ -48,7 +48,7 @@ test('cada juego de un jugador tiene adónde ir, manual y fecha',()=>{
    FILO (Pro Kingdoms salió el 2026-11-11). */
 test('lo que está en beta solo lo ven los beta testers',()=>{
  const betas=S.SOLOS.filter(s=>s.beta).map(s=>s.id);
- assert.deepEqual([...betas],['filo'],'FILO espera a que se publique');
+ assert.deepEqual([...betas],[],'nada espera a que se publique');
  /* el filtro, con una entrada a prueba inventada (se quita al terminar) */
  S.SOLOS.push({id:'zz-beta',tipo:'sitio',beta:true,nombre:'A prueba',genero:'Reinos',icono:'🧪',alta:'2026-11-11',ruta:'#zz',lema:'x',modos:[]});
  try{
@@ -159,7 +159,7 @@ test('una novedad lleva las etiquetas del juego al que lleva',()=>{
 
 /* Las novedades del banner son las que eligió la dueña del sitio, en su
    orden, y cada una tiene adónde llevar con su botón grande. */
-test('las novedades: las elegidas (FILO, escondida hasta que se publique), en su orden, con su botón',()=>{
+test('las novedades: las elegidas , en su orden, con su botón',()=>{
  const nov=main.slice(main.indexOf('const NOVEDADES'),main.indexOf('];',main.indexOf('const NOVEDADES')));
  const ids=[...nov.matchAll(/^  \{ id: "(\w+)"/mg)].map(m=>m[1]);
  assert.deepEqual(ids,['anio','casino','filo','snaketd','mundosvivos','typerace','prokingdoms','electro','tetris','protiles','garabato','lienzo','topo','basta','futbol','boxhead','memazo','hero','mascotas','haxball','tulones','trigon','prodrop','fanal']);

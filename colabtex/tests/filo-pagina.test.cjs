@@ -1,7 +1,7 @@
 'use strict';
 /* FILO, la página: la grabación vuelve a dar la misma carrera, el verificador
    acepta la de un robot y rechaza cada trampa, y el juego está en todas las
-   listas del sitio pero escondido hasta que se publique. */
+   listas del sitio. */
 const { test } = require('node:test'), assert = require('node:assert/strict'), esbuild = require('esbuild'), path = require('node:path'), fs = require('node:fs');
 const carga = entry => { const mod = { exports: {} }; new Function('module', 'exports', 'require', esbuild.buildSync({ entryPoints: [entry], bundle: true, format: 'cjs', platform: 'node', write: false }).outputFiles[0].text)(mod, mod.exports, require); return mod.exports; };
 const lee = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
@@ -171,11 +171,7 @@ test('un aviso vuelve a salir aunque su animación ya haya terminado', () => {
   for (const con of ['tecla', 'mando', 'dedo']) for (const h of ['rompe', 'remata']) assert.ok(ayuda(h, con).length > 20 && ayuda(h, con).length < 62, h + con);
   assert.equal(veces, 2); assert.doesNotThrow(() => lanza({}));
 });
-/* El día que se publique, este test es el que hay que borrar. */
-test('está escondido: solo lo ven los beta testers', () => {
-  assert.ok(E.enPrueba('filo')); assert.ok(!E.enPrueba('snaketd'));
-  const J2 = carga('src/juegos/motor.js').JUEGOS, ve = beta => S.entradasSalon(J2, Object.keys(J2), { beta }).solos.some(s => s.id === 'filo');
-  assert.equal(ve(false), false); assert.equal(ve(true), true); assert.equal(S.rutaLibre('filo'), false, 'el invitado no lo abre');
-  assert.match(lee('src/juegos/ranks.js'), /\bEN_PRUEBA\b/, 'fuera de la clasificación');
-  const main = lee('src/juegos-main.js'); assert.match(main, /filter\(n => !enPrueba\(n\.id\) \|\| state\.beta === true\)/); assert.match(main, /anunciar && !enPrueba/); assert.match(main, /if \(enPrueba\(juego\)\) \{ const p = pruebaCerrada\(\)/);
+test('está publicado: sale en el salón, y el paquete se sube', () => {
+  assert.ok(!E.enPrueba('filo')); const J2 = carga('src/juegos/motor.js').JUEGOS; assert.ok(S.entradasSalon(J2).solos.some(s => s.id === 'filo'));
+  assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '../../.gitignore'), 'utf8'), /filo\.js/, 'el paquete tiene que subirse');
 });
