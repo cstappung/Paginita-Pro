@@ -95,7 +95,7 @@ void main(){
  esp+=am*Fe*mix(1.+arriba*.4,2.3,ch);
  for(int i=0;i<2;i++){vec3 l=uDesP[i].xyz-vW;float d=length(l);if(d<uDesP[i].w){l/=d;float k=1.-d/uDesP[i].w;k*=k/(1.+d*d*.35);float nl=max(dot(N,l),0.);dif+=uDesC[i]*k*nl;esp+=uDesC[i]*k*ggx(N,V,l,max(ru,.12))*(F0+.05);}}
  // sobre el tren: los postes de la vía pasan y su luz barre el techo. uFarol: x izquierda, x derecha, alto, corrimiento
- if(uTren>.5)for(int i=0;i<2;i++){float dz=mod(vW.z-uFarol.w+20.,20.)-10.;vec3 l=vec3((i==0?uFarol.x:uFarol.y)-vW.x,uFarol.z-vW.y,-dz);float d2=dot(l,l);l/=sqrt(d2);vec3 k=vec3(.80,.88,1.)*26./(3.+d2)*(.25+.75*l.y)*smoothstep(10.,6.,abs(dz));dif+=k*max(dot(N,l),0.);esp+=k*ggx(N,V,l,max(ru,.10))*(F0+.05)*2.;}
+ if(uTren>.5)for(int i=0;i<2;i++){float dz=mod(vW.z-uFarol.w+20.,20.)-10.;vec3 l=vec3((i==0?uFarol.x:uFarol.y)-vW.x,uFarol.z-vW.y,-dz);float d2=dot(l,l);l/=sqrt(d2);vec3 k=vec3(.80,.88,1.)*40./(3.+d2)*(.25+.75*l.y)*smoothstep(10.,6.,abs(dz));dif+=k*max(dot(N,l),0.);esp+=k*ggx(N,V,l,max(ru,.10))*(F0+.05)*2.;}
  vec3 o=c*dif+esp;
 #ifdef CALCO
  sale=vec4(niebla(o,vW),ca.a);

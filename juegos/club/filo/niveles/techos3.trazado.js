@@ -35,7 +35,9 @@ cosa(10.5, 0, -162, 8, 0.7, 0.8, 'ducto');
 punto(9.4, 0, -146, 0, -5, 6.5, -132, 14.5, -168);
 va(10.6, 0, -147); va(11, 0, -157); va(11.4, 0, -166.6, 'salta');
 pista(11, -154, 4, 'muro');
-muro(12.8, -169, 16, -186, -3.2, 6.6);
+// Los muros son delgados por detrás: a un lado pasan los postes de la vía y al
+// otro los mástiles de los pórticos (tests/filo-ciudad.test.cjs lo cuida).
+muro(12.8, -169, 14.4, -186, -3.2, 6.6);
 va(12.3, 1, -173); va(12.3, 1, -183, 'salta');
 vagon(V2, -187.5, -218, 0);
 malo('vigia', 9.4, 0, -203); malo('vigia', 11.8, 0, -211);
@@ -49,7 +51,7 @@ vagon(V2, -252, -278, 0); malo('mastin', 10.5, 0, -267); malo('vigia', 9.6, 0, -
 punto(10.5, 0, -254.5, 0, -5, 7.5, -252, 13.5, -278);
 va(10.5, 0, -266); va(10.6, 0, -273); va(11.8, 0, -276.6, 'salta');
 pista(11, -263, 4, 'muro');
-muro(12.9, -279, 16.4, -301, -3.2, 7.6); muro(4.6, -297, 7.8, -319, -3.2, 7.6);
+muro(12.9, -279, 14.5, -301, -3.2, 7.6); muro(6.2, -297, 7.8, -319, -3.2, 7.6);
 va(12.4, 1, -284); va(12.4, 1, -297, 'salta'); va(8.3, 1, -304); va(8.3, 1, -315.5, 'salta');
 vagon(V2, -320, -358, 0, 8);
 punto(10.5, 0, -324, 0, -5, 6.5, -320, 14.5, -358);
@@ -82,6 +84,7 @@ module.exports = p.arma({
   inicio: { x: 0, y: 0, z: 3, giro: 0 },
   meta: { x0: -2.45, y0: 0, z0: -485.4, x1: 2.45, y1: 7, z1: -483.8 },
   fondo: -6, medallas: [52, 66, 90],
+  lados: [-8.6, 19.1],   // quien salta fuera del tren cae antes de entrar en los edificios que pasan
   tren: { v: 20, vias: [V1, V2] },
   // viga: deslizarse. brazo: correrse a la derecha. cable: saltar. Bajo los
   // vagones hundidos pasan sobre la cabeza. El brazo nunca cierra la derecha,

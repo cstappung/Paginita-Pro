@@ -13,6 +13,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__)); CEL = json.load(open(f'{AQUI}
 COL = {'M': (1, .10, .42), 'C': (.08, .72, 1), 'A': (1, .52, .14), 'V': (.12, 1, .42), 'R': (1, .13, .06), 'B': (.80, .88, 1), 'S': (1, .70, .42), 'L': (.45, .20, 1)}
 DOMINA = 'MRCALMCA'                    # color de cada sector, en orden
 LARGO = 78                             # metros de ruta por sector
+PASILLO = 43                           # sobre el tren: metros libres de torres a cada lado (La Corona mide 42)
 # letreros de giro: (caja que lo lleva: un punto de su cara, cara, sentido)
 FLECHAS = {"techos1": [((4.2, 1.6, -154.1), "Z", 1), ((56.5, 5.4, -296.1), "Z", -1)],
            "techos2": [((5.5, 14.4, -228.1), "Z", -1), ((-60.1, 12.6, -220), "X", 1)]}
@@ -305,7 +306,10 @@ def viste(T):
                     av = nearest(seg, x, z)[2]; sg = 1 if sum(av[i]*P.u[i] for i in range(3)) > 0 else -1; f = LET['flecha']; cel = f if sg > 0 else [f[2], f[1], f[0], f[3]]
                     for i in range(int(l/6.5)): M.letra(P, 1.5+i*6.5, (y0+y1)/2-.4, 1.76, .8, cel, .02)
                     for i in range(max(1, int(l/6.5))): M.luz(P.p(min(l-1, 2.4+i*6.5), (y0+y1)/2, .1), 1.7, .6, P.n, 5, COL['A'])
-            techoalto(M, c, s); ti2 = R.random(); torres.append([x, b[1], z, w-.02, 60, d-.02, ti2, .4+R.random()*.5]); continue
+            techoalto(M, c, s)
+            if TREN: tren.carro(M, c, TREN['vias'])
+            else: ti2 = R.random(); torres.append([x, b[1], z, w-.02, 60, d-.02, ti2, .4+R.random()*.5])
+            continue
         if p == 'ducto':
             S = M.caja(x, y, z, w, h, d, 'plancha', tinte=(.85, .86, .9), dens=1.2); L_ = w > d; l = max(w, d); k = .35
             while k < l: e = -l/2+k; M.caja(x+(e if L_ else 0), y-.015, z+(0 if L_ else e), .06 if L_ else w+.05, h+.03, d+.05 if L_ else .06, 'acero', dens=.7); k += 1.18
@@ -381,9 +385,9 @@ def viste(T):
         m += R.uniform(6.5, 9)
     for (x, y, z), k, sg in FLECHAS.get(T['id'], []):
         from malla import Panel; M = MS[sector(x, z)]; w = 7.; U = {'Z': (1, 0, 0), 'z': (-1, 0, 0), 'X': (0, 0, -1), 'x': (0, 0, 1)}[k]; P = Panel((x-U[0]*w/2, y, z-U[2]*w/2), U, (0, 1, 0), w, 3.2, 0); f = LET['flecha']; e = P.p(w/2, 0, .12); M.caja(e[0], e[1]-.05, e[2], w+.1, 3.28, .2, 'acero'); M.letra(P, 0, 0, w, 3.18, f if sg > 0 else [f[2], f[1], f[0], f[3]], .235); M.luz(P.p(w/2, 1.6, .32), w*.8, 2., P.n, 60, COL['A']); halos.append([*P.p(w/2, 1.6, .4), *COL['A'], .7])
-    # cables que cruzan de lado a lado
+    # cables que cruzan de lado a lado (sobre el tren no: ahí pasan los pórticos)
     m = 3.
-    while m < L:
+    while m < L and not TREN:
         a, q, s0, l = next(t for t in seg if t[2]+t[3] >= m); t = (m-s0)/max(l, .01); p = [a[i]+(q[i]-a[i])*t for i in range(3)]; v = uni((q[0]-a[0], 0, q[2]-a[2])); M = MS[sector(p[0], p[2])]
         A = [ (p[0]+v[2]*g*R.uniform(5, 6.5)+v[0]*R.uniform(-3, 3), p[1]+R.uniform(5.2, 8.5), p[2]-v[0]*g*R.uniform(5, 6.5)+v[2]*R.uniform(-3, 3)) for g in (1, -1)]
         for j in range(R.randint(1, 3)): M.cable(tuple(A[0][i]+j*.12 for i in range(3)), tuple(A[1][i]-j*.1 for i in range(3)), R.uniform(.4, 1.2), R.choice((.012, .018, .026)))
@@ -478,7 +482,7 @@ def viste(T):
     P = Panel((cx-r, ca-r, zz), (1, 0, 0), (0, 1, 0), 2*r, 2*r, 0); M.letra(P, 0, 0, 2*r, 2*r, LET['aro'], 0, (1.5, 1.5, 1.5), 3); M.caja(cx, ty-1.65, zz-.1, .1, .5, .1, 'acero'); M.luz((cx, ca, zz+.2), 2*r, 2*r, (0, 0, 1), 60, COL['B']); halos.append([cx, ca, zz+.2, *COL['B'], 1.6])
     # ---- 5. la ciudad alrededor: volúmenes detrás de los muros y torres
     for c in C:
-        if c['p'] not in ('fachada', 'pantalla') or max(c['t'][0], c['t'][2]) < 6: continue
+        if TREN or c['p'] not in ('fachada', 'pantalla') or max(c['t'][0], c['t'][2]) < 6: continue   # sobre el tren las torres se van hacia atrás: ninguna va pegada a un muro
         x, _, z = c['c']; b = c['b']; lar = c['t'][2] > c['t'][0]; nx, nz, _ = nearest(seg, x, z); s = (1 if x > nx else -1) if lar else (1 if z > nz else -1); hon = R.uniform(8, 13); se = R.uniform(1.2, 2.4); l = (c['t'][2] if lar else c['t'][0])*R.uniform(.7, 1.)
         for f in (1., .6):   # se achica si toca otra parte del recorrido
             h2 = hon*f; X = (b[3] if s > 0 else b[0])+s*(se+h2/2) if lar else x; Z = z if lar else (b[5] if s > 0 else b[2])+s*(se+h2/2); w, d = (h2, l) if lar else (l, h2)
@@ -486,11 +490,21 @@ def viste(T):
                 up = b[4]+R.choice((R.uniform(2, 7), R.uniform(8, 26), R.uniform(12, 40))); torres.append([X, up, Z, w, up+62, d, R.random(), R.random()]); torres.append([(b[3] if s > 0 else b[0])+s*se/2 if lar else x, b[4]-.05, z if lar else (b[5] if s > 0 else b[2])+s*se/2, se if lar else l, b[4]+60, l if lar else se, R.random(), R.random()]); break
     mx, mz = cx, cz; ix, iz = ruta[0][0], ruta[0][2]; dv = uni((mx-ix, 0, mz-iz)); corona = [round(mx+dv[0]*560, 1), round(mz+dv[2]*560, 1)]
     xs = [q[0] for q in ruta]; zs = [q[2] for q in ruta]; G = 25; X = math.floor((min(xs)-330)/G)
-    while X*G < max(xs)+330:
+    # Sobre el tren las torres dan la vuelta y pasan por todo el recorrido: van en
+    # casillas a los lados de un pasillo, y así no tocan el tren, La Corona ni otra torre.
+    zt = [math.floor((min(zs)-330)/G), math.ceil((max(zs)+330)/G)]; vuelta = (zt[1]-zt[0])*G if TREN else 0
+    for s, f, k in ((s, f, k) for s in (-1, 1) for f in range(12) for k in range(*zt)) if TREN else ():
+        lejos = PASILLO+f*G; w, d = R.uniform(12, 20), R.uniform(12, 20)
+        if R.random() < (.12 if lejos < 90 else .30 if lejos < 180 else .5): continue
+        x, z = corona[0]+s*(lejos+G/2)+R.uniform(-1, 1)*(G/2-w/2-.3), (k+.5)*G+R.uniform(-1, 1)*(G/2-d/2-.3)
+        up = R.uniform(-13, 5) if R.random() < (.55 if f == 0 else .42) else R.uniform(6, 34) if R.random() < .55 else R.uniform(40, 120)
+        torres.append([x, up, z, w, up+70, d, R.random(), R.random()])
+        if up > 18 and R.random() < .6: q = R.uniform(.45, .75); torres.append([x+R.uniform(-1, 1), up+R.uniform(4, 16), z, w*q, 22, d*q, R.random(), R.random()])
+    while X*G < max(xs)+330 and not TREN:
         Z = math.floor((min(zs)-330)/G)
         while Z*G < max(zs)+330:
             x, z = X*G+R.uniform(-4, 4), Z*G+R.uniform(-4, 4); Z += 1; dd, _, yr = cerca(x, z)
-            if dd < (62 if TREN else 23) or dd > 330 or R.random() < (.12 if dd < 90 else .30 if dd < 180 else .5): continue
+            if dd < 23 or dd > 330 or R.random() < (.12 if dd < 90 else .30 if dd < 180 else .5): continue
             w, d = R.uniform(12, 20), R.uniform(12, 20)
             if any(q['b'][0] < x+w/2+2.5 and q['b'][3] > x-w/2-2.5 and q['b'][2] < z+d/2+2.5 and q['b'][5] > z-d/2-2.5 for q in C): continue
             ang = abs(math.degrees(math.atan2((x-mx)*dv[2]-(z-mz)*dv[0], (x-mx)*dv[0]+(z-mz)*dv[2])))   # abre la vista hacia La Corona
@@ -508,7 +522,7 @@ def viste(T):
             elif q < .75: kk = R.choice([e for e in LET if e[0] == 'h']); ww = l*.86; M.letra(P, l*.07, up-ww*.235-1, ww, ww*.235, LET[kk], 0, (1.4, 1.4, 1.4))
             else: kk = R.choice('BC'); as_ = 2.96 if kk == 'B' else 2.155; ww = l*.92; M.letra(P, l*.04, up-ww/as_-R.uniform(1, 6), ww, ww/as_, LET[kk], 0, (1.2, 1.2, 1.2))
     if TREN: n = len(halos); V_ = Malla(random.Random(T['id']+'via')); V_.via = tren.LARGO; tren.via(V_, UT, TREN['vias']); del halos[n:]; MS.append(V_)   # sus halos no pueden quedar quietos
-    return dict(mallas=MS, torres=torres, halos=halos, vapor=vapor, fans=fans, ropa=ropa, chorros=chorros, palomas=palomas, corona=corona, largo=L, ruta=ruta, cajas=C)
+    return dict(mallas=MS, torres=torres, halos=halos, vapor=vapor, fans=fans, ropa=ropa, chorros=chorros, palomas=palomas, corona=corona, vuelta=vuelta, largo=L, ruta=ruta, cajas=C)
 
 def nearest(seg, x, z):
     """punto de la ruta más cercano y dirección en que se avanza"""

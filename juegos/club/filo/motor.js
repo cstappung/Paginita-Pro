@@ -59,7 +59,7 @@
     if (est.congela > 0) { est.congela--; dt *= FRENO; }
     mov.mueve(est, e, dt);
     comb.combate(est, e, dt);
-    if (est.y < fondo(est)) est.herida = 'caida';
+    if (est.y < fondo(est) || afuera(est)) est.herida = 'caida';
     if (est.herida) {
       const c = est.herida; est.herida = '';
       if (!est.op.inmune || c === 'caida') { est.muerto = MUERTE; est.muertes++; est.ev.push(['muere', c]); return est; }
@@ -70,6 +70,8 @@
 
   /* Altura mortal: la del último punto, si trae la suya. */
   const fondo = est => { const p = est.trazado.puntos[est.punto]; return p && p.fondo !== undefined ? p.fondo : est.trazado.fondo; };
+  /* `lados` (opcional): más allá de esas x se cae igual, por alto que se vaya. */
+  const afuera = est => { const l = est.trazado.lados; return !!l && (est.x < l[0] || est.x > l[1]); };
   /* Un punto vale al pisar dentro de su `zona` o, si no trae, de su círculo. */
   function pisa(est, p) {
     const q = p.zona;
@@ -103,6 +105,7 @@
     if (!/^[a-z]+[0-9]*$/.test(T.id || '')) mal.push('id');
     if (!T.nombre) mal.push('nombre');
     if (!Number.isFinite(T.fondo)) mal.push('fondo');
+    if (T.lados && !(T.lados[0] < T.lados[1])) mal.push('lados');
     (T.cajas || []).forEach((c, i) => { for (let k = 0; k < 3; k++) if (!(c[k] < c[k + 3])) mal.push('caja ' + i + ': esquinas al revés'); });
     if (!T.cajas || !T.cajas.length) mal.push('sin cajas');
     num(T.inicio, ['x', 'y', 'z', 'giro'], 'inicio');

@@ -110,7 +110,7 @@ Open `http://localhost:8123/juegos/club/filo/index.html?nivel=<id>&c=baja|media|
 
 `{id, nombre, cajas:[[x0,y0,z0,x1,y1,z1,{muro,papel}?]], malos:[{tipo,x,y,z,
 giro, alcance?}], inicio:{x,y,z,giro}, puntos:[{x,y,z,r,giro,zona?,fondo?}], meta:{x0..z1, limpia?},
-fondo, medallas:[oro,plata,bronce]}`. `papel`: `pantalla | fachada | ducto |
+fondo, lados?:[x0,x1], medallas:[oro,plata,bronce]}`. `papel`: `pantalla | fachada | ducto |
 piso`. `meta.limpia` asks for every enemy down. `oculto: true` = not offered in
 the menu (`prueba`). Seconds in `medallas`. Checkpoints only advance and need
 feet on the ground, inside `zona` (`{x0..z1}`) or, without it, within `r`; a
@@ -185,6 +185,12 @@ one. A box may carry `sube: v` (fan that throws you up). **Ciudad dresses it wit
   so it does not jump on respawn. No amber, light blue or magenta near the
   track: those are the colours of the gantries. Each repeat changes signs, wall
   colours and rooms in the shader (`CUADRA` in `materiales.js`), not in the mesh.
+- On the train **whatever moves sweeps the whole route**, so seen from the front
+  it may not overlap the wagons, screens, gantries, player or other moving
+  things: `tests/filo-ciudad.test.cjs` checks it on the baked mesh. Towers keep
+  to cells outside `PASILLO` (`viste.py`), and nothing static hangs over the
+  track. `lados` in the level kills whoever jumps off before they reach a
+  building. After moving a box or a gantry, run that test and re-bake.
 
 ## Movement (`motor-movimiento.js`, `control.js`, `camara.js`)
 

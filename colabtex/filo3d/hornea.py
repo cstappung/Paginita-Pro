@@ -120,5 +120,5 @@ S, D = [], b''
 for k in range(len(MS)): i, b = columnas(k); i['b'] = [len(D), len(b)]; i['via'] = MS[k].via; D += b; S.append(i)
 z = zlib.compress(D, 9); open(f'{SAL}/{ID}.bin', 'wb').write(z)
 r3 = lambda q: [round(float(v), 3) for v in q]
-json.dump(dict(id=ID, sectores=S, torres=[[round(float(v), 2) for v in t] for t in V['torres']], halos=[r3(h) for h in V['halos']], vapor=[r3(h) for h in V['vapor']], **{k: [r3(h) for h in V[k]] for k in ('fans', 'ropa', 'chorros', 'palomas')}, corona=V['corona'], tren=T0.get('tren'), ruta=[r3(q) for q in V['ruta']], luces=[q for M in MS for q in M.luces]), open(f'{SAL}/{ID}.json', 'w'), separators=(',', ':'))
+json.dump(dict(id=ID, sectores=S, torres=[[round(float(v), 2) for v in t] for t in V['torres']], halos=[r3(h) for h in V['halos']], vapor=[r3(h) for h in V['vapor']], **{k: [r3(h) for h in V[k]] for k in ('fans', 'ropa', 'chorros', 'palomas')}, corona=V['corona'], vuelta=V['vuelta'], tren=T0.get('tren'), ruta=[r3(q) for q in V['ruta']], luces=[q for M in MS for q in M.luces]), open(f'{SAL}/{ID}.json', 'w'), separators=(',', ':'))
 print('cuadros', [sum(i['n'].values()) for i in S], 'malla', round(len(D)/1e6, 2), '→', round(len(z)/1e6, 2), 'MB;  json', round(os.path.getsize(f'{SAL}/{ID}.json')/1e3), 'KB')
