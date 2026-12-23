@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import motor from '../../../juegos/club/filo/motor.js';
 import NIVELES from '../../../juegos/club/filo/niveles/indice.js';
 import * as control from './control.js';
+import * as punteria from './punteria.js';
 import * as camara from './camara.js';
 import * as mundo from './mundo.js';
 import * as moviles from './moviles.js';
@@ -65,7 +66,7 @@ async function pon(id) {
   if (M) for (const m of lista()) if (m !== oido) m.suelta?.();
   const escena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(74, 1, .045, 900); cam.rotation.order = 'YXZ'; escena.add(cam);
   M = null; ctx = null; est = null;
-  const c = { THREE, escena, camara: cam, render, lienzo, caja, motor, nivel: trazado.id, trazado, ajustes, calidad, tactil: TACTIL, url, accion, estado: () => estado,
+  const c = { THREE, punteria, escena, camara: cam, render, lienzo, caja, motor, nivel: trazado.id, trazado, ajustes, calidad, tactil: TACTIL, url, accion, estado: () => estado,
     carga: (parte, texto) => { if (turno === carga) menus.carga(parte, texto); } };
   const m = { control: control.crea(c), camara: camara.crea(c), mundo: mundo.crea(c) };
   c.mira = m.control.mira; c.mundo = m.mundo; c.sonido = oido; // enemigos y espada pueden usar los materiales del mundo

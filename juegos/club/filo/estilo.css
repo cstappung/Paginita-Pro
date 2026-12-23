@@ -124,6 +124,9 @@ html,body{margin:0;height:100%;background:#07080f!important;color:var(--fi-texto
 .fi-mira{left:50%;top:50%;width:48px;height:48px;margin:-24px;overflow:visible}
 .fi-mira circle{fill:none}.fi-mira .p{fill:#f1ecf5}.fi-mira .f{stroke:rgba(241,236,245,.16);stroke-width:1.5}
 .fi-mira .i{stroke:rgba(241,236,245,.6);stroke-width:2}.fi-mira.listo .f,.fi-mira.listo .i{opacity:.35}
+.balas{position:absolute;left:50%;top:calc(50% + 32px);display:flex;gap:3px;transform:translateX(-50%);opacity:0;transition:opacity .2s;pointer-events:none}.balas.ve{opacity:1}
+.balas i{width:3px;height:9px;border-radius:2px 2px 1px 1px;background:rgba(241,236,245,.20);box-shadow:0 0 2px rgba(8,6,14,.7)}.balas i.si{background:#f1ecf5}.balas.pocas i.si{background:var(--fi-ambar)}
+.balas.recarga i{animation:fi-bala .12s ease-out both}.balas.recarga i:nth-child(n){animation-delay:calc(var(--t,.9s)*.55)}@keyframes fi-bala{from{background:rgba(241,236,245,.2);transform:translateY(5px)}to{background:#f1ecf5;transform:none}}
 .fi-mira.lento .i{stroke:var(--fi-ambar);stroke-width:3.5}
 .fi-mira.da{animation:fi-da .22s ease-out}@keyframes fi-da{from{transform:scale(1.7) rotate(38deg)}}
 .fi-peligro{left:50%;top:50%}

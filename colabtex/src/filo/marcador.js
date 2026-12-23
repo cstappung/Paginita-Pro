@@ -7,7 +7,7 @@
 import { MEDALLAS_FILO, nivelFilo, relojFilo } from "../juegos/solo/filo-niveles.js";
 import { marcas } from "./marcas.js";
 
-const CAUSA = { bala: "Te dieron", culatazo: "Te golpeó el vigía", mastin: "Te alcanzó el mastín", escudo: "Te embistió el escudo", ronin: "Te alcanzó su espada", caida: "Al vacío", portico: "Chocaste con un pórtico", viga: "Chocaste con la viga", brazo: "Chocaste con el brazo", cable: "Chocaste con el cable" };
+const CAUSA = { bala: "Te dieron", culatazo: "Te golpeó el vigía", mastin: "Te alcanzó el mastín", escudo: "Te embistió el escudo", ronin: "Te alcanzó su espada", caida: "Al vacío", aplasta: "Te cayó encima", portico: "Chocaste con un pórtico", viga: "Chocaste con la viga", brazo: "Chocaste con el brazo", cable: "Chocaste con el cable" };
 const NOMBRE = { oro: "Oro", plata: "Plata", bronce: "Bronce" };
 const RADIO = 17, LARGO = 2 * Math.PI * RADIO;
 const RACHA_S = 2.6;      // segundos entre cortes para que sigan contando juntos
@@ -20,9 +20,32 @@ const BOTON = {
   mando: { corre: "Palanca izquierda", mira: "derecha", salta: "A", desliza: "B", corta: "Gatillo derecho", impulso: "Gatillo izquierdo", sigue: "sin soltar la palanca" },
   dedo: { corre: "Arrastra el dedo", salta: "Desliza hacia arriba", desliza: "Desliza hacia abajo", corta: "Toca", impulso: "Mantén el dedo y suelta", sigue: "y corres por ella" }
 };
-export function ayuda(haz, con) {
+/* Con pistola hay otras pistas, y las de pelear se dicen de otra forma. */
+const conPistola = (b, con) => {
+  const D = con === "dedo", tira = D ? "Toca" : con === "mando" ? "Gatillo derecho" : "Clic";
+  return {
+    dispara: D ? "Toca lo que quieras darle: hacia ahí sale el tiro" : `${tira} para disparar: seis balas`,
+    cerradura: `Dispárale a la caja ${D ? "verde: toca encima" : "verde"} y se abre la puerta`,
+    bidon: "Dispárale al bidón rojo: se lleva a todos los que tenga cerca",
+    gancho: "Dispárale al mando verde: la pantalla cae y corres por ella",
+    vuelo: "La puerta de arriba está cerrada: dispárale en el aire",
+    carga: "Dispárale al mando verde: el contenedor cae y pasas por encima",
+    tres: "Tres cajas verdes, un portón: dispárales a todas",
+    cayendo: "Déjate caer y dispara mientras caes",
+    recarga: `${b.impulso}: el impulso recarga al instante`,
+    rafaga: D ? "Toca Ráfaga: les da a todos los que tengas al frente" : `${con === "mando" ? "Y" : "Q"}: les da a todos los que tengas al frente`
+  };
+};
+const PELEA_PISTOLA = {
+  corta: "dispara", poder: "rafaga",
+  bala: "También puedes dispararle a la bala: la rompes en el aire", culatazo: "No dejes que se te acerque: dispárale de lejos", mastin: "Dispárale al mastín apenas parta hacia ti",
+  escudo: "El escudo aguanta dos tiros y el tercero lo abre. Deslizándote no te tapa", ronin: "Su espada desvía las balas: dispara cuando el aro se ponga dorado", aplasta: "Dispárale de lejos: lo que cuelga cae ahí mismo"
+};
+export function ayuda(haz, con, arma) {
   const b = BOTON[con] || BOTON.tecla, pega = con === "dedo" ? "desliza hacia arriba y corres por ella" : `salta y no sueltes ${con === "mando" ? "la palanca" : "W"}`;
+  if (arma === "pistola" && PELEA_PISTOLA[haz]) { const t = PELEA_PISTOLA[haz]; return conPistola(b, con)[t] || t; }
   return ({
+    ...conPistola(b, con),
     corre: con === "dedo" ? `${b.corre} para mirar: corres sin tocar nada` : `${b.corre} para correr, ${b.mira} para mirar`,
     salta: `${b.salta} para saltar`,
     desliza: `${b.desliza} para pasar por debajo`,
@@ -123,7 +146,7 @@ export function crea(ctx) {
     <div class="fi-racha" aria-hidden="true"></div>
     <div class="fi-parcial" aria-hidden="true"><b></b><span></span></div>
     <div class="fi-ayuda" role="status"></div>
-    <div class="fi-poder"><i></i><span>${ctx.tactil ? "Poder" : "<kbd>Q</kbd> Estocada"}</span></div>
+    <div class="fi-poder"><i></i><span>${ctx.tactil ? "Poder" : "<kbd>Q</kbd> " + (T.arma === "pistola" ? "Ráfaga" : "Estocada")}</span></div>
     <div class="fi-cae" aria-hidden="true"></div><div class="fi-causa" aria-hidden="true"></div>
     <div class="fi-vuelve" aria-hidden="true"><svg viewBox="-50 -50 100 100"><circle r="44" transform="rotate(-90)" pathLength="1"/></svg><span>Prepárate</span></div>
     <button type="button" class="fi-son" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path class="s" d="M15 9.2a4 4 0 0 1 0 5.6M17.4 6.8a7.4 7.4 0 0 1 0 10.4"/><path class="n" d="m15.5 9.5 5 5m0-5-5 5"/></svg>${ctx.tactil ? "" : "<kbd>M</kbd>"}<b></b></button>
@@ -179,12 +202,16 @@ export function crea(ctx) {
     // El duelo: ev[5] = choques que faltan para que quede abierto.
     else if (q === "cruza") { dice(ev[5] > 0 ? "Choque" : "Remata"); mira.classList.add("da"); lanza(mira); }
     else if (q === "para") dice("Te tapó", true);
+    else if (q === "rebota") { if (est.malos[ev[1]]?.tipo === "ronin") dice("Te la desvió", true); }
+    else if (q === "abre" && T.arma === "pistola") dice("Remata");
+    else if (q === "choca") dice("En el aire");
+    else if (q === "seco" && nuevo) { dada = { haz: "recarga" }; hasta = est.t + 2.4; guia.textContent = ayuda("recarga", manos()); }
     else if (q === "muere") { const por = ev[1] === "portico" ? porticoDe(est) : ev[1]; if (por !== ev[1]) VIA[por] = { haz: por, veces: 0 }; caen.borra(); caidas = tramo === est.punto ? caidas + 1 : 1; tramo = est.punto; dada = null; causa.textContent = CAUSA[por] || ""; for (const e of [cae, causa]) { e.classList.add("va"); lanza(e); } racha.classList.remove("va");
       /* A la segunda caída seguida, un consejo; a la cuarta, el modo tranquilo.
          Los del pórtico y el duelo salen desde la primera: se ganan de una
          sola forma. */
       pronto = caidas < 2 && ev[1] !== "portico" && ev[1] !== "ronin" ? null : { haz: caidas % 4 === 0 && !est.op.tranquilo ? "calma" : consejo(T, por, est.x, est.z) }; }
-    else if (q === "revive") { if (pronto) { dada = pronto; hasta = est.t + (pronto.haz === "calma" ? 4.5 : 3.2); guia.textContent = ayuda(pronto.haz, manos()); pronto = null; } }
+    else if (q === "revive") { if (pronto) { dada = pronto; hasta = est.t + (pronto.haz === "calma" ? 4.5 : 3.2); guia.textContent = ayuda(pronto.haz, manos(), T.arma); pronto = null; } }
     else if (q === "punto") {
       caidas = 0;
       const ms = ctx.motor.tiempo(est), i = turno++, antes = mejor[i];
@@ -204,7 +231,7 @@ export function crea(ctx) {
       /* En el celular nada se mueve hasta el primer toque: hay que decirlo siempre. */
       const g = est.muerto ? null : ctx.tactil && !est.partio ? PARTE : llega(est) || (pide && est.poder >= 1 ? PODER : dada && dada.haz !== "parte" && !G.includes(dada) && est.t < hasta ? dada : busca(est));
       if (g === PODER) pide = false;
-      if (g && g !== dada) { dada = g; hasta = est.t + (g.haz === "portico" ? 5 : g === PODER ? 3 : 2.6); guia.textContent = ayuda(g.haz === "muro" && caidas > 1 ? "pantalla" : g.haz, manos()); }
+      if (g && g !== dada) { dada = g; hasta = est.t + (g.haz === "portico" ? 5 : g === PODER ? 3 : 2.6); guia.textContent = ayuda(g.haz === "muro" && caidas > 1 ? "pantalla" : g.haz, manos(), T.arma); }
       pon("g", !!dada && (g === dada || est.t < hasta), x => { guia.classList.toggle("va", x); });
     }
     if (T.meta.limpia) { pon("q", vivos, v => { quedanN.textContent = v; quedan.hidden = !v; }); }

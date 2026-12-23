@@ -163,7 +163,7 @@ export function crea(ctx) {
   const sacude = partes.map(() => 0);
 
   return {
-    listo: Promise.resolve(), get golpe() { return golpe; },
+    listo: Promise.resolve(),
     /* Una bala: de la boca del cañón a donde dio. */
     traza(boca, t) { if (!t) return; const o = TR[trN++ % TR.length]; o.t = 0; o.a.copy(boca); o.b.set(t[3], t[4], t[5]); o.L = o.a.distanceTo(o.b); },
     hilillo(p, k, dt) { hil += dt * 26 * k; while (hil > 1) { hil--; humo(p.x, p.y, p.z, { T: .7, r: .012, R: .09, a: .20 * k, v: [0, .45, 0], s: .12 }); } },
@@ -179,7 +179,7 @@ export function crea(ctx) {
       else if (k === 'encaja') { sacude[a] = 1; const q = est.partes[a].caja, tipo = e === 'cortina' ? 0 : 1; if (tipo) { golpe = Math.max(golpe, .5); for (let i = 0; i < 12; i++) humo(q[0] + Math.random() * (q[3] - q[0]), q[1] + .2, q[2] + Math.random() * (q[5] - q[2]), { T: 1.2, r: .3, R: 1.3, a: .32, v: [0, .7, 0], s: 1.6 }); } D?.chispas((q[0] + q[3]) / 2, tipo ? q[4] : q[4], (q[2] + q[5]) / 2, 30, { v: 6, piso: q[1], reparte: Math.max(q[3] - q[0], q[5] - q[2]) }); }
     },
     cuadro(est, dt) {
-      if (tibio) return; D = ctx.destellos; const o = ctx.camara.position, w = dt * (est.lento ? .35 : 1); reloj += w; MAR.material.uniforms.uR.value = reloj; golpe *= Math.exp(-dt * 6);
+      if (tibio) return; D = ctx.destellos; const o = ctx.camara.position, w = dt * (est.lento ? .35 : 1); reloj += w; MAR.material.uniforms.uR.value = reloj; golpe *= Math.exp(-dt * 6); ctx.golpe = golpe;
       for (const q of TODO) q.q.visible = q.c.distanceTo(o) - q.r < LEJOS;
       const late = .72 + .28 * Math.sin(reloj * 7);
       for (let k = 0; k < B.length; k++) {
