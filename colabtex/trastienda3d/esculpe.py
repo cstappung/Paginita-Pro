@@ -209,6 +209,73 @@ def inquilino():
     guarda('inquilino', v, n, col, t, idx, w, {'huesos': [[h[0], h[1], [round(float(x), 4) for x in h[2]]] for h in H]})
 
 
+# ---------------------------------------------------------------- tus compañeros: traje de protección
+def traje():
+    """Overol impermeable con capucha y visor, guantes, botas y mochila de aire. 1,78 m."""
+    L = lambda p, s: v3(p[0] * s, p[1], p[2])
+    hombro, codo, muneca, punta = v3(.185, 1.42, .015), v3(.262, 1.145, .03), v3(.285, .90, -.03), v3(.288, .765, -.055)
+    cadera, rodilla, tobillo, pie = v3(.095, .90, .0), v3(.112, .50, -.012), v3(.115, .095, .025), v3(.128, .045, -.165)
+    pel, lum, pecho, nuca, cab = v3(0, .95, .0), v3(0, 1.12, .0), v3(0, 1.32, .01), v3(0, 1.50, .0), v3(0, 1.635, -.012)
+
+    def pliegues(P):   # tela gruesa que se junta en las coyunturas
+        a = np.abs(P[..., 0]); u = np.arctan2(P[..., 2], a - .11)
+        ro = .0075 * np.sin((P[..., 1] - .5) * 105 + 2.1 * np.sin(u * 2 + 1) + 2 * ruido3(P, 6, 21)) * np.exp(-((P[..., 1] - .47) / .10)**2)
+        to = .0095 * np.sin(P[..., 1] * 95 + 2.6 * np.sin(u * 2) + 2 * ruido3(P, 7, 22)) * np.exp(-((P[..., 1] - .17) / .075)**2)
+        ci = .0065 * np.sin(P[..., 1] * 88 + 1.7 * np.sin(u * 3) + 2.4 * ruido3(P, 7, 23)) * np.exp(-((P[..., 1] - 1.03) / .085)**2)
+        co = .0065 * np.sin(P[..., 1] * 110 + 2 * ruido3(P, 9, 24)) * np.exp(-((P[..., 1] - 1.14) / .08)**2) * (a > .19)
+        return ro + to + ci + co + .0045 * ruido3(P, 9, 25) + .0012 * ruido3(P, 40, 26)
+
+    def tela(P):
+        Q = P.copy(); Q[..., 0] = np.abs(Q[..., 0])
+        d = elipse(P, pel, v3(.172, .15, .135)); d = smin(d, capsula(P, v3(0, 1.0, .0), v3(0, 1.22, .005), .135, .142), .07)
+        d = smin(d, elipse(P, pecho, v3(.192, .20, .142)), .06); d = smin(d, capsula(Q, v3(.05, 1.44, .012), hombro, .075, .072), .05)
+        d = smin(d, elipse(P, cab + v3(0, .0, .014), v3(.122, .150, .137)), .035); d = smin(d, capsula(P, v3(0, 1.45, .01), v3(0, 1.56, .0), .098, .095), .04)
+        d = smin(d, capsula(Q, hombro, codo, .070, .056), .04); d = smin(d, capsula(Q, codo, muneca + v3(0, .02, 0), .056, .047), .025)
+        d = smin(d, capsula(Q, cadera, rodilla, .098, .072), .05); d = smin(d, capsula(Q, rodilla, tobillo + v3(0, .07, 0), .074, .068), .03)
+        d = d + pliegues(P)
+        # el marco del visor, hundido; la solapa del cierre
+        d = -smin(-d, elipse(P, cab + v3(0, -.004, -.125), v3(.083, .088, .055)), .012)
+        d = smin(d, caja(P, v3(.012, 1.19, -.138), v3(.020, .27, .012)) - .004, .012)
+        return d
+
+    def caja(P, c, h): q = np.abs(P - c) - h; return np.linalg.norm(np.clip(q, 0, None), axis=-1) + np.clip(q.max(-1), None, 0)
+    def visor(P): return elipse(P, cab + v3(0, -.004, -.058), v3(.088, .093, .078))
+    def goma(P):
+        Q = P.copy(); Q[..., 0] = np.abs(Q[..., 0])
+        d = capsula(Q, tobillo + v3(0, .16, -.002), tobillo, .061, .056); d = smin(d, capsula(Q, tobillo + v3(0, -.035, .012), pie, .052, .046), .03); d = np.maximum(d, .006 - P[..., 1])
+        d = np.minimum(d, np.abs(P[..., 1] - .018) - .016 + np.clip(smin(capsula(Q, tobillo * [1, 0, 1] + v3(0, .02, .015), pie * [1, 0, 1] + v3(0, .02, 0), .060, .054), 9., .001), 0, None) * 6)
+        g = capsula(Q, muneca + v3(-.004, .055, .006), muneca, .052, .040); g = smin(g, elipse(Q, muneca + v3(.002, -.055, -.008), v3(.026, .055, .046)), .02)
+        for k in range(4): b = muneca + v3(.004, -.085, -.044 + .022 * k); m = b + v3(-.004, -.040, -.004); g = smin(g, capsula(Q, b, m, .0135, .0125), .008); g = smin(g, capsula(Q, m, m + v3(-.020, -.026, -.002), .0125, .0105), .006)
+        g = smin(g, capsula(Q, muneca + v3(-.008, -.030, -.040), muneca + v3(-.022, -.080, -.060), .0145, .0115), .012)
+        return np.minimum(d, g)
+    def equipo(P):   # mochila, manguera y correas
+        d = caja(P, v3(0, 1.27, .205), v3(.120, .165, .052)) - .022; d = smin(d, capsula(P, v3(-.062, 1.10, .275), v3(-.062, 1.40, .275), .040, .040), .012); d = smin(d, capsula(P, v3(.062, 1.10, .275), v3(.062, 1.40, .275), .040, .040), .012)
+        a = [v3(.06, 1.44, .24), v3(.155, 1.50, .12), v3(.135, 1.54, -.03), v3(.070, 1.535, -.118)]
+        for p, q in zip(a, a[1:]): d = smin(d, capsula(P, p, q, .0165, .0165), .012)
+        d = np.minimum(d, capsula(P, v3(.052, 1.535, -.112), v3(-.052, 1.535, -.112), .026, .026)); return d
+    def cinta(P):    # correas y cinta en puños y botas: un pelo por encima de la tela
+        Q = P.copy(); Q[..., 0] = np.abs(Q[..., 0]); t = tela(P)
+        c = np.maximum(t - .0065, np.minimum(np.abs(P[..., 1] - 1.015) - .021, np.where(P[..., 1] > 1.0, np.abs(Q[..., 0] - .105 - .03 * np.sin((P[..., 1] - 1.0) * 4)) - .017, 9.)))
+        c = np.where(Q[..., 0] > .185, 9., c)
+        for a, y in ((muneca, .955), (tobillo, .262)): c = np.minimum(c, np.maximum(np.maximum(t - .005, np.abs(P[..., 1] - y) - .021), np.linalg.norm((Q - a) * [1, 0, 1], axis=-1) - .11))
+        return c
+    def todo(P): return np.minimum(np.minimum(np.minimum(tela(P), goma(P)), np.minimum(visor(P), equipo(P))), cinta(P))
+
+    v, n, t = malla(todo, v3(-.42, -.01, -.28), v3(.42, 1.86, .36), .0056)
+    de = np.stack([tela(v), visor(v), goma(v), equipo(v), cinta(v) - .0008], 1); mat = de.argmin(1); ao = oclusion(todo, v, n)
+    col = np.stack([ao, (mat * 48 + 24) / 255, np.clip(.5 + .3 * ruido3(v, 6, 30), 0, 1)], 1); print('esculpido', len(v), len(t)); v, n, col, t = reduce(v, n, col, t, 26000)
+    # Cada cara es de un solo material: los puntos del borde se repiten (si no, el color se mezcla y sale una línea)
+    k = np.round((col[:, 1] * 255 - 24) / 48).astype(int); f = np.sort(k[t], 1)[:, 1]; par = np.stack([t.ravel(), np.repeat(f, 3)], 1); u, inv = np.unique(par, axis=0, return_inverse=True); v, n, col, t = v[u[:, 0]], n[u[:, 0]], col[u[:, 0]].copy(), inv.reshape(-1, 3); col[:, 1] = (u[:, 1] * 48 + 24) / 255
+    H = [('pelvis', -1, pel, lum, .14, .12), ('lumbar', 0, lum, pecho, .13, .15), ('pecho', 1, pecho, nuca, .17, .09), ('cabeza', 2, nuca + v3(0, .03, 0), cab + v3(0, .05, 0), .09, .13)]
+    for s, l in ((1, 'I'), (-1, 'D')):
+        b = len(H); H += [('brazo' + l, 2, L(hombro, s), L(codo, s), .068, .055), ('ante' + l, b, L(codo, s), L(muneca, s), .055, .046), ('mano' + l, b + 1, L(muneca, s), L(punta, s), .04, .035)]
+        b = len(H); H += [('muslo' + l, 0, L(cadera, s), L(rodilla, s), .095, .07), ('pierna' + l, b, L(rodilla, s), L(tobillo, s), .07, .06), ('pie' + l, b + 1, L(tobillo, s), L(pie, s), .055, .046)]
+    idx, w = huesos(v, H, 3.4)
+    q = equipo(v) < .004; q &= v[:, 2] > .13; idx[q] = [2, 0, 0, 0]; w[q] = [1, 0, 0, 0]
+    q = (visor(v) < .004) & (v[:, 1] > 1.53); idx[q] = [3, 0, 0, 0]; w[q] = [1, 0, 0, 0]
+    guarda('traje', v, n, col, t, idx, w, {'huesos': [[h[0], h[1], [round(float(x), 4) for x in h[2]]] for h in H]})
+
+
 # ---------------------------------------------------------------- la mano con la linterna
 def mano():
     """Guante de trabajo que cierra sobre un cilindro (eje −z, radio 17 mm) y la manga."""

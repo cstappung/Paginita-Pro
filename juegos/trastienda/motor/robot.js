@@ -7,13 +7,15 @@
   "use strict";
   const { CEL, N } = M;
   // `ciego`: no sabe dónde está nada; recorre salas y sigue lo que alcanza a ver.
-  return function robot(est, k, cuidado, ciego) {
+  // `lider`: número de la persona a la que acompaña (en vez de jugar por su cuenta).
+  return function robot(est, k, cuidado, ciego, lider) {
     const j = est.jug[k], m = est.mapa, libre = M.camina(m.s, m.muebles, 2), campo = {}, r = M.azar(est.semilla + 77 + k);
     let giro = j.giro, alza = 0, huye = 0, quieto = 0, dentroT = 0, pulso = 0, atasco = 0, vx = 0, vz = 0, notas = m.sueltos.map((o, i) => i).filter(i => m.sueltos[i].t === "nota"), cand = null, candT = 0;
     const visto = [0, 0, 0, 0], fue = m.salas.map(q => q.c < 0 ? 1 : 0); let sala = -1;
     const llega = (x, z) => { const c = M.cerca(libre, Math.floor(x / CEL), Math.floor(z / CEL), 6); return campo[c] || (campo[c] = M.distancias(libre, c)); };
-    const va = (x, z) => {
-      const d = llega(x, z), a = M.cerca(libre, Math.floor(j.x / CEL), Math.floor(j.z / CEL), 5);
+    let lejos = 0, guia = null, guiaT = -99;
+    const va = (x, z) => vaCampo(llega(x, z)), vaCampo = d => {
+      const a = M.cerca(libre, Math.floor(j.x / CEL), Math.floor(j.z / CEL), 5);
       let b = a, bx = (a % N + 0.5) * CEL, bz = ((a / N | 0) + 0.5) * CEL;
       for (let n = 0; n < 5; n++) { let w = b; for (let q = -1; q <= 1; q++) for (let i = -1; i <= 1; i++) { const o = b + q * N + i; if (d[o] >= 0 && d[o] < d[w] && (!i || !q || (d[b + i] >= 0 && d[b + q * N] >= 0))) w = o; } b = w; }
       if (b !== a) { bx = (b % N + 0.5) * CEL; bz = ((b / N | 0) + 0.5) * CEL; }
@@ -23,7 +25,8 @@
     const mira = (x, z) => { giro = Math.atan2(j.x - x, j.z - z); };
     return function () {
       const q = est.inq, e = { ax: 0, az: 0, giro, alza, agacha: false, corre: false, usa: false, aguanta: false, linterna: false };
-      if (j.caido || !j.vivo) { huye = 0; cand = null; return e; }
+      if (j.caido || !j.vivo || j.espera || j.fuera) { huye = 0; cand = null; return e; }
+      if (j.preso) { pulso++; e.usa = pulso % 150 < 3; return e; }
       const caza = q.est === "persigue", d = Math.hypot(q.x - j.x, q.z - j.z);
       pulso++;
       const oscuro = T.claridad(est, j.x, j.z) < 0.12;
@@ -48,6 +51,22 @@
       if (quieto > 0) { quieto -= T.DT; return e; }
       if (r() < T.DT * 0.12 * cuidado) quieto = 1.5;
       let x, z, usa = null;
+      // Un compañero encerrado va primero: golpea la puerta y se le oye.
+      if (est.varios) {
+        const p = est.jug.find(p => p !== j && p.preso && p.vivo && p.presoT > 5);
+        if (p && est.mapa.casilleros[p.dentro]) {
+          const o = m.casilleros[p.dentro]; if (va(o.fx, o.fz) < 0.5 || j.haz) { mira(o.x, o.z); e.giro = giro; e.usa = j.haz ? true : pulso % 12 > 0; return e; }
+          e.giro = giro; e.az = -1; e.corre = j.aire > 0.4 && (q.fuera || q.cerca > 16); return abre(e);
+        }
+      }
+      const L = lider >= 0 && est.jug[lider]; if (L && L.vivo && !L.fuera) {
+        const c = M.cerca(libre, Math.floor(L.x / CEL), Math.floor(L.z / CEL), 7); lejos = lejos ? 1 : 0; const lx = (c % N + 0.5) * CEL, lz = ((c / N | 0) + 0.5) * CEL, dd = Math.hypot(L.x - j.x, L.z - j.z);
+        if (c >= 0 && (dd > (lejos ? 2.3 : 4) || !T.seVen(est, j.x, j.z, L.x, L.z))) {
+          lejos = 1; if (pulso - guiaT > 20 || !guia) { guia = M.distancias(libre, c, 0, guia); guiaT = pulso; } campo.guia = guia;
+          const f = vaCampo(guia); e.giro = giro; e.az = -1; e.agacha = !!L.agachado && f < 9; e.corre = f > 8 && j.aire > 0.3; void lx; void lz; return abre(e);
+        }
+        lejos = 0; giro = L.giro + Math.sin(pulso / 170 + k) * 1.1; e.giro = giro; e.agacha = !!L.agachado; return e;
+      }
       const n = notas.find(i => est.sueltos[i] && Math.hypot(m.sueltos[i].x - j.x, m.sueltos[i].z - j.z) < 5);
       const ojo = (x, z) => !ciego || (Math.hypot(x - j.x, z - j.z) < 10 && T.seVen(est, j.x, j.z, x, z));
       m.tableros.forEach((o, i) => { if (ojo(o.fx, o.fz)) visto[i] = 1; });
@@ -70,7 +89,7 @@
         if (va(x, z) < 0.5) fue[sala] = 1;
         e.giro = giro; e.az = -1; e.agacha = cuidado > 0.6 && !q.fuera && q.cerca < 9; e.corre = cuidado < 0.2 && j.aire > 0.3;
         return abre(e);
-      } else { const g = M.GIROS[m.salida.g]; x = m.salida.x + g[0] * 0.7; z = m.salida.z + g[1] * 0.7; usa = [m.salida.x, m.salida.z]; }
+      } else if (est.varios && est.jug.some(p => p.preso)) return e; else { const g = M.GIROS[m.salida.g]; x = m.salida.x + g[0] * 0.7; z = m.salida.z + g[1] * 0.7; usa = [m.salida.x, m.salida.z]; }
       const falta = va(x, z);
       if (falta < 0.5 || j.haz) { mira(usa[0], usa[1]); e.giro = giro; e.usa = j.haz ? true : pulso % 12 > 0; return e; }
       e.giro = giro; e.az = -1;

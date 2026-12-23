@@ -68,16 +68,19 @@ export function crea(ctx) {
     switch (e[0]) {
       case "pie": { const m = e[2], ag = m === "agacha" || m === 1, co = m === "corre" || m === 3; const n = ag ? elige("agacha", 4) : co ? elige("corre", 4) : moja(e[3], e[4]) ? elige("charco", 4) : elige("pie", 6); suena(n, { v: (ag ? 0.16 : co ? 0.62 : 0.34) * azar(0.85, 1.1), r: azar(0.94, 1.07), en: mio ? null : [e[3], 0.05, e[4]], eco: mio ? co ? 0.5 : 0.28 : 1, d: 4, largo: mio && co ? 0.16 : 0 }); break; }
       case "linterna": suena("linterna", { v: 0.4, r: e[2] ? 1 : 0.88, en, eco: 0.2 }); break;
-      case "sinpila": suena("linterna", { v: 0.4, r: 0.7 }); break;
-      case "nota": suena("nota", { v: 0.8, bus: G.ui }); break;
-      case "pila": suena("pila", { v: 0.55, eco: 0.2 }); break;
+      case "sinpila": if (mio) suena("linterna", { v: 0.4, r: 0.7 }); break;
+      case "nota": if (mio) suena("nota", { v: 0.8, bus: G.ui }); break;
+      case "pila": if (mio) suena("pila", { v: 0.55, eco: 0.2 }); break;
       case "cinta": suena("cinta", { v: 0.4, en, eco: 0.2 }); break;
       case "ahogo": case "jadeo": suena("jadeo", { v: 0.75, bus: G.cuerpo, en }); S.fase = 1.9; break;
       case "entra": case "sale": suena("casillero", { v: 0.5, r: e[0] === "sale" ? 1.08 : 0.96, en, eco: 0.6, largo: 0.12 }); if (mio) S.fase = 0.5; break;
-      case "trabada": suena("traba", { v: 0.6, eco: 0.5 }); break;
-      case "agarra": suena("traba", { v: 0.42, eco: 0.4 }); S.golpe = 0.3; break;
+      case "toca": suena("golpe", { v: mio ? 0.7 : 1, r: azar(1.15, 1.3), en: mio ? null : [j.x, 1.2, j.z], d: 12, eco: 0.6 }); suena("golpe", { v: mio ? 0.6 : 0.9, r: azar(1.1, 1.3), en: mio ? null : [j.x, 1.2, j.z], d: 12, t: 0.24 }); if (!mio) dice("golpes de metal", dobla(j.x, j.z), j.x, j.z); break;
+      case "rescata": suena("casillero", { v: 0.8, en, eco: 0.6, d: 8 }); break;
+      case "preso": if (mio) { suena("casillero", { v: 0.9, eco: 0.5 }); suena("jadeo", { v: 0.7, bus: G.cuerpo, t: 0.8 }); S.fase = 3; } break;
+      case "trabada": if (!mio) break; suena("traba", { v: 0.6, eco: 0.5 }); break;
+      case "agarra": suena("traba", { v: 0.42, eco: 0.4, en }); S.golpe = 0.3; break;
       case "corte": { const t = mapa.tableros[e[2]]; suena("palanca", { v: 0.95, eco: 0.7, largo: 0.4, en: mio ? null : [t.x, 1.3, t.z], d: 9 }); suena("corte", { v: 0.95, t: 0.12, eco: 0.3, largo: 0.8 }); suena("grave", { v: 0.4, t: 1.6 }); dice("se corta la corriente"); break; }
-      case "escapa": suena("salida", { v: 0.9, eco: 0.6, largo: 0.6 }); break;
+      case "escapa": suena("salida", { v: 0.9, eco: 0.6, largo: 0.6, en, d: 10 }); break;
       case "puerta": { const p = mapa.puertas[e[1]], D = suena(e[2] ? "abre" : "cierra", { v: e[4] ? 1 : 0.5, r: e[4] ? 1.18 : azar(0.95, 1.05), en: [p.x, 1, p.z], d: 6 }); if (e[4]) suena("golpe", { v: 0.6, en: [p.x, 1, p.z], d: 8 }); if (e[3] !== yo) dice("se abre una puerta", D, p.x, p.z); break; }
       case "golpe": { const p = mapa.puertas[e[1]]; dice("golpes en una puerta", suena("golpe", { v: 1, r: azar(0.9, 1.05), en: [p.x, 1.2, p.z], d: 9 }), p.x, p.z); break; }
       case "portazo": { const p = mapa.puertas[e[1]]; dice("revienta una puerta", suena("portazo", { v: 1, en: [p.x, 1.2, p.z], d: 13 }), p.x, p.z); break; }
@@ -128,7 +131,7 @@ export function crea(ctx) {
   }
   return {
     listo, despierta, evento, cuadro, suena,
-    partida(m) { mapa = m; S.tel = 0; S.edif = 14; S.fase = 1; S.fuerza = 0; for (const h of tubos) h.i = -1; },
+    partida(m, k) { mapa = m; yo = k || 0; S.tel = 0; S.edif = 14; S.fase = 1; S.fuerza = 0; for (const h of tubos) h.i = -1; },
     calla(b) { mudo = b; if (!ac) { if (!b) despierta(); return; } clearTimeout(S.para); const t = ac.currentTime; G.todo.gain.cancelScheduledValues(t); G.todo.gain.setTargetAtTime(b ? 0 : 1, t, b ? 0.12 : 0.25); if (b) S.para = setTimeout(() => { if (mudo) ac.suspend(); }, 1300); else ac.resume(); },
     get ac() { return ac; }, get G() { return G; },
   };

@@ -7,7 +7,11 @@ import Motor from "../../../juegos/trastienda/motor/motor.js";
 import { calcula } from "./luz.js";
 import * as Mat from "./materiales.js";
 import * as Mundo from "./mundo.js";
+import Red from "../../../juegos/trastienda/motor/red.js";
+import robot from "../../../juegos/trastienda/motor/robot.js";
 import * as Criatura from "./criatura.js";
+import * as Compas from "./companeros.js";
+import * as EnLinea from "./enlinea.js";
 import * as Vista from "./vista.js";
 import * as Salida from "./salida.js";
 import * as Control from "./control.js";
@@ -20,6 +24,10 @@ try { Object.assign(ajustes, JSON.parse(localStorage.getItem(K_AJ) || "{}")); } 
 if (matchMedia("(prefers-reduced-motion: reduce)").matches && !localStorage.getItem(K_AJ)) { ajustes.movimiento = false; ajustes.destellos = false; }
 const sello = (document.currentScript && document.currentScript.src || (document.querySelector("script[src*='trastienda.js']") || {}).src || "").split("?")[1] || "";
 let estado = "carga", est = null, mundo = null, luz = null, cuenta = 0, T = 0, acum = 0, antes = 0, calidad = "alta", cargando = null, lento = [], alarmado = 0, neg = 1, negQ = 1, ex = 3;
+let red = null, bots = [], grupo = null, compas = null, nombres = ["Tú"], envio = 0; // grupo: null | "robot" | "linea"
+const yo = () => est.jug[est.yo], varios = () => est.varios, quien = k => nombres[k] || "Tu compañero";
+// Por qué ojos miras: los tuyos, o los de quien siga adentro si tú ya no.
+function ojos() { const j = yo(); if (!varios() || (j.vivo && !j.fuera) || est.fin) return est.yo; const k = est.jug.findIndex(p => p.vivo && !p.fuera); return k < 0 ? est.yo : k; }
 
 const render = new THREE.WebGLRenderer({ canvas: lienzo, antialias: false, powerPreference: "high-performance", stencil: false });
 render.shadowMap.enabled = true; render.shadowMap.type = THREE.PCFShadowMap; render.toneMapping = THREE.NoToneMapping; render.outputColorSpace = THREE.LinearSRGBColorSpace; render.info.autoReset = false;
@@ -31,63 +39,82 @@ const ctx = {
 };
 const mat = Mat.crea(ctx), sal = Salida.crea(ctx), ctl = Control.crea(ctx), son = Sonido.crea(ctx);
 ctx.mando = () => ctl.conMando(); ctx.toque = () => son.despierta();
-const ui = Interfaz.crea(ctx); let piezas, criatura, vista; const sec = [1, 1, 1, 1], U = mat.U; ctx.sub = (t, l) => ui.sub(t, l); ctx.sec = sec; ctx.negro = U.uNegro.value;
+const ui = Interfaz.crea(ctx), linea = EnLinea.crea(ctx, { empieza(c) { grupo = "linea"; confLinea = c; } }); let confLinea = null; let piezas, criatura, vista; const sec = [1, 1, 1, 1], U = mat.U; ctx.sub = (t, l) => ui.sub(t, l); ctx.sec = sec; ctx.negro = U.uNegro.value;
 
 function calidades(c) { calidad = c; const p = c === "alta" ? 1.5 : c === "media" ? 1.15 : 0.85, dpr = +par.get("dpr") || Math.min(devicePixelRatio || 1, p); render.setPixelRatio(dpr); if (vista) { const t = c === "alta" ? 1536 : c === "media" ? 1024 : 512; if (vista.foco.shadow.mapSize.x !== t) { vista.foco.shadow.mapSize.set(t, t); if (vista.foco.shadow.map) { vista.foco.shadow.map.dispose(); vista.foco.shadow.map = null; } } } mide(true); }
 function mide(f) { const w = caja.clientWidth, h = caja.clientHeight; if (!w || !h) return; render.setSize(w, h, false); const s = render.getDrawingBufferSize(new THREE.Vector2()); ctx.alto = s.y; camara.aspect = w / h; camara.updateProjectionMatrix(); sal.mide(s.x, s.y, calidad); void f; }
 
 async function prepara(semilla) { // un lugar nuevo, con su luz
-  const yo = ++cuenta; ui.carga(0.12, "Dibujando los pasillos"); await espera();
+  const turno = ++cuenta; ui.carga(0.12, "Dibujando los pasillos"); await espera();
   const m = M.genera(semilla); ui.carga(0.2, "Encendiendo los tubos"); await espera();
-  const l = await calcula(m, p => { if (yo === cuenta) ui.carga(0.2 + p * 0.6, "Encendiendo los tubos"); });
-  if (yo !== cuenta) { l.suelta(); return; }
+  const l = await calcula(m, p => { if (turno === cuenta) ui.carga(0.2 + p * 0.6, "Encendiendo los tubos"); });
+  if (turno !== cuenta) { l.suelta(); return; }
   if (mundo) mundo.suelta(); luz = l; ctx.mapa = m; ui.carga(0.84, "Colgando el papel mural"); await espera();
   mundo = Mundo.crea(ctx, m, l, mat, piezas); empieza(semilla);
   // Compilar todo antes de jugar: linterna prendida y el Inquilino a la vista.
-  ctx.muestraInq = true; const j = est.jug[0]; j.linterna = 1; est.inq.x = j.x; est.inq.z = j.z - 3; for (let i = 0; i < 3; i++) { dibuja(0.05, 0); await espera(); } delete ctx.muestraInq; empieza(semilla);
+  ctx.muestraInq = true; const j = yo(); j.linterna = 1; est.inq.x = j.x; est.inq.z = j.z - 3; for (let i = 0; i < 3; i++) { dibuja(0.05, 0); await espera(); } delete ctx.muestraInq; empieza(semilla);
   ui.carga(1);
 }
 const espera = () => new Promise(r => setTimeout(r, 0));
-function empieza(s) { est = Motor.crea(s, { mapa: ctx.mapa, tranquilo: ajustes.tranquilo }); const j = est.jug[0]; ctl.pon(j.giro, 0); vista.reinicia(); acum = 0; sec.fill(1); est.usada = false; son.partida(ctx.mapa); }
+function empieza(s) {
+  const c = confLinea, n = grupo === "linea" ? c.jugadores.length : grupo === "robot" ? 2 : 1; red = null; bots = []; envio = 0;
+  est = Motor.crea(s, { mapa: ctx.mapa, tranquilo: ajustes.tranquilo && grupo !== "linea", n, yo: grupo === "linea" ? c.yo : 0 }); nombres = grupo === "linea" ? c.jugadores.map(j => j.nombre) : ["Tú", "Tomás"];
+  if (grupo === "linea") { red = Red(est); linea.une(red, est); } else if (grupo === "robot") bots[1] = robot(est, 1, 0.75, true, 0);
+  compas.arma(est); const j = yo(); ctl.pon(j.giro, 0); vista.reinicia(); acum = 0; sec.fill(1); est.usada = false; son.partida(ctx.mapa, est.yo); ui.grupo(grupo);
+}
 
 async function arranca() {
   try {
     ui.carga(0.03, "Buscando la puerta"); calidades(ajustes.calidad === "auto" ? (ctx.tactil ? "baja" : "alta") : ajustes.calidad); if (par.get("c")) calidades(par.get("c"));
-    [piezas] = await Promise.all([Mundo.bajaPiezas(ctx), mat.listo, son.listo]); criatura = await Criatura.crea(ctx, mat); vista = await Vista.crea(ctx, mat, piezas); calidades(calidad);
-    cargando = prepara(+par.get("semilla") || (Math.random() * 1e9 | 0)); await cargando; estado = "portada"; negQ = 0; ui.ve("portada");
+    [piezas] = await Promise.all([Mundo.bajaPiezas(ctx), mat.listo, son.listo]); criatura = await Criatura.crea(ctx, mat); vista = await Vista.crea(ctx, mat, piezas); compas = await Compas.crea(ctx, mat, piezas); calidades(calidad);
+    if (linea.activa) { ui.carga(0.1, "Esperando a la sala"); await linea.lista; }
+    cargando = prepara(confLinea ? confLinea.semilla : +par.get("semilla") || (Math.random() * 1e9 | 0)); await cargando; estado = "portada"; negQ = 0; ui.ve("portada");
   } catch (e) { console.error(e); ui.carga(0.5, "No se pudo abrir: este navegador no permite gráficos 3D, o falló la descarga. Recarga la página."); }
 }
 
 function accion(a, d) {
-  const j = est && est.jug[0];
-  if (a === "juega") { if (estado === "carga" || estado === "nueva") return; son.despierta(); if (!est.usada && !est.fin) { entra(); return; } estado = "nueva"; negQ = 1; son.calla(true); ui.ve("portada"); cargando = prepara(Math.random() * 1e9 | 0).then(() => entra()); }
+  const j = est && yo();
+  if (a === "solo" || a === "juntos") { const g = a === "juntos" ? "robot" : null; if (estado === "carga" || estado === "nueva") return; if (g !== grupo) { grupo = g; if (est) empieza(est.semilla); } a = "juega"; }
+  if (a === "juega") {
+    if (grupo === "linea" && est.usada) return; if (estado === "carga" || estado === "nueva") return; son.despierta(); if (!est.usada && !est.fin) { entra(); return; } estado = "nueva"; negQ = 1; son.calla(true); ui.ve("portada"); cargando = prepara(Math.random() * 1e9 | 0).then(() => entra()); }
   else if (a === "pausa") { if (estado !== "juega") return; estado = "pausa"; ctl.deja(); son.calla(true); ui.pausa(j.notas, pista()); }
   else if (a === "sigue") { if (estado !== "pausa") return; estado = "juega"; ui.ve(null); ctl.toma(); son.calla(false); }
   else if (a === "notas") { if (estado !== "juega") return; estado = "pausa"; ctl.deja(); son.calla(true); ui.notas(j.notas, null); }
   else if (a === "llena") { const d = document, f = d.fullscreenElement || d.webkitFullscreenElement; try { const r = f ? (d.exitFullscreen || d.webkitExitFullscreen).call(d) : (d.documentElement.requestFullscreen || d.documentElement.webkitRequestFullscreen).call(d.documentElement); if (r && r.catch) r.catch(() => {}); } catch (_) { /* no se puede aquí */ } }
   else if (a === "mudo") { if (window.VolumenJuego) { VolumenJuego.silenciar(!VolumenJuego.silenciado()); ui.aviso(VolumenJuego.silenciado() ? "Sin sonido (M)" : "Con sonido (M)", 1.6); } }
-  else if (a === "portada") { estado = "portada"; est.usada = true; son.calla(false); negQ = 0; ui.ve("portada"); }
+  else if (a === "portada") { if (grupo === "linea") { estado = "portada"; est.usada = false; son.calla(true); ui.ve("portada"); return; } estado = "portada"; est.usada = true; son.calla(false); negQ = 0; ui.ve("portada"); }
   else if (a === "ajuste") { Object.assign(ajustes, d); try { localStorage.setItem(K_AJ, JSON.stringify(ajustes)); } catch (_) { /* sin guardado */ } if (d.calidad) calidades(d.calidad === "auto" ? (ctx.tactil ? "baja" : "alta") : d.calidad); if ("tranquilo" in d && est) est.op.tranquilo = d.tranquilo; }
 }
-function entra() { estado = "juega"; est.usada = true; neg = 1; negQ = 0; ui.ve(null); ctl.toma(); son.calla(false); const j = est.jug[0]; ctl.pon(j.giro, -0.15); ui.aviso("Busca los tres tableros. Hay un papel cerca, en el piso.", 7); }
+function entra() { estado = "juega"; est.usada = true; neg = 1; negQ = 0; ui.ve(null); ctl.toma(); son.calla(false); const j = yo(); ctl.pon(j.giro, -0.15); ui.aviso("Busca los tres tableros. Hay un papel cerca, en el piso.", 7); }
 function pista() { const n = est.tab[0] + est.tab[1] + est.tab[2]; return n === 3 ? "La puerta está suelta. Su letrero verde es la única luz fija que queda." : n ? `Bajaste ${n} de 3 tableros. Sigue los tubos de acero del cielo.` : "Los tubos de acero del cielo llevan a los tres tableros."; }
 
 function sucesos() { // lo que pasó en este paso
   for (const e of est.ev) {
     son.evento(e, est);
+    const deK = e[0] === "rescata" ? e[2] : e[1], mio = deK === est.yo;
+    if (varios()) switch (e[0]) { // lo de los demás se cuenta; lo tuyo sigue abajo
+      case "atrapa": if (!mio) { ui.aviso(`Atrapó a ${quien(e[1])}.`, 4); continue; } break;
+      case "preso": if (mio) { neg = 1; negQ = 0; ctl.pon(yo().giro, 0); vista.reinicia(); ui.aviso("Te encerró. Golpea la puerta para que te encuentren.", 7); } else ui.aviso(`${quien(e[1])} está encerrado en un casillero. Sigue los golpes.`, 7); continue;
+      case "rescata": if (mio) { ctl.pon(yo().giro, 0); vista.reinicia(); ui.aviso(`${quien(e[1])} te sacó.`, 5); } else ui.aviso(e[1] === est.yo ? `Sacaste a ${quien(e[2])}.` : `${quien(e[1])} sacó a ${quien(e[2])}.`, 4); continue;
+      case "muere": if (!est.jug.some(p => p.vivo && !p.fuera)) continue; if (mio) { neg = 1; negQ = 0; vista.reinicia(); } ui.aviso(mio ? "No despertaste. Ahora miras por los ojos de los demás." : `${quien(e[1])} no despertó.`, 7); linea.hecho(mio && "muere"); continue;
+      case "escapa": if (mio) linea.hecho("sale"); if (!est.jug.some(p => p.vivo && !p.fuera)) continue; if (mio) { neg = 1; negQ = 0; vista.reinicia(); } ui.aviso(mio ? "Saliste. Quedan otros adentro." : `${quien(e[1])} salió.`, 6); continue;
+      case "corte": if (!mio) { apaga[e[2]] = 0.0001; vista.sacude(0.3); const n = est.tab.reduce((a, b) => a + b); ui.aviso(n === 3 ? "La puerta se soltó. Busquen la luz verde." : `${quien(e[1])} bajó un tablero.`, 5); continue; } break;
+      case "ve": if (!mio) continue; break;
+      case "nota": case "pila": case "sinpila": case "ocupado": case "lejos": case "cinta": case "despierta": if (!mio) continue; break;
+    }
     switch (e[0]) {
-      case "nota": estado = "pausa"; ctl.deja(); ui.notas(est.jug[0].notas, e[2]); break;
+      case "nota": if (varios()) { ui.aviso("Guardaste una nota. Léela con " + (ctx.tactil ? "el botón de notas." : "Tab."), 4); break; } estado = "pausa"; ctl.deja(); ui.notas(yo().notas, e[2]); break;
       case "pila": ui.aviso("Pila nueva en la linterna.", 2.5); break;
       case "sinpila": ui.aviso("La linterna se agotó. Busca pilas.", 4); break;
       case "corte": { apaga[e[2]] = 0.0001; vista.sacude(0.7); const n = est.tab.reduce((a, b) => a + b); ui.aviso(n === 3 ? "La puerta se soltó. Busca la luz verde." : n === 1 ? "Un tablero menos. Algo lo escuchó: aléjate." : "Falta uno. Aléjate de aquí.", 5); break; }
       case "ve": alarmado = 1; if (ajustes.sustos) vista.sacude(0.8); break;
       case "portazo": vista.sacude(0.4); break;
       case "atrapa": if (ajustes.sustos) vista.sacude(1.4); else negQ = 1; break;
-      case "despierta": neg = 1; negQ = 0; ctl.pon(est.jug[0].giro, -0.5); vista.reinicia(); ui.aviso(e[2] === 2 ? "Te soltó. No sabes por qué." : "Una vez más y no despiertas.", 5); break;
+      case "despierta": neg = 1; negQ = 0; ctl.pon(yo().giro, -0.5); vista.reinicia(); ui.aviso(e[2] === 2 ? "Te soltó. No sabes por qué." : "Una vez más y no despiertas.", 5); break;
       case "ocupado": ui.aviso("Ya hay alguien adentro.", 2); break;
       case "lejos": ui.aviso("Acércate a un muro para pegar la cinta.", 2); break;
-      case "cinta": if (est.jug[0].cintas === 3) ui.aviso("Te quedan 3 cintas.", 2); break;
-      case "fin": estado = "fin"; negQ = 1; ctl.deja(); setTimeout(() => { if (estado !== "fin") return; const j = est.jug[0], s = Math.floor(est.t); ui.fin(e[1] === "sale", [["Tiempo", Math.floor(s / 60) + " min " + s % 60 + " s"], ["Tableros", est.tab.reduce((a, b) => a + b) + " de 3"], ["Notas", j.notas.length + " de 7"], ["Veces que te atrapó", String(3 - j.vidas)]]); }, e[1] === "sale" ? 2200 : 1400); break;
+      case "cinta": if (yo().cintas === 3) ui.aviso("Te quedan 3 cintas.", 2); break;
+      case "fin": linea.hecho(yo().fuera ? "sale" : "muere"); estado = "fin"; negQ = 1; ctl.deja(); setTimeout(() => { if (estado !== "fin") return; const j = yo(), s = Math.floor(est.t); ui.fin(varios() ? j.fuera : e[1] === "sale", [...(varios() ? [["Salieron", est.jug.map((p, k) => p.fuera ? quien(k) : "").filter(Boolean).join(", ") || "Nadie"]] : []), ["Tiempo", Math.floor(s / 60) + " min " + s % 60 + " s"], ["Tableros", est.tab.reduce((a, b) => a + b) + " de 3"], ["Notas", j.notas.length + " de 7"], ["Veces que te atrapó", String(3 - j.vidas)]]); }, e[1] === "sale" ? 2200 : 1400); break;
     }
   }
 }
@@ -100,30 +127,39 @@ function electricidad(dt) { // cuánta luz da cada circuito en este instante
 }
 
 function dibuja(dt, a) {
-  const j = est.jug[0]; T += dt; electricidad(dt); mundo.cuadro(est, T, dt, camara.position); vista.cuadro(est, j, a, dt, T, ctl.mira, ajustes, criatura); criatura.cuadro(est, a, dt, T, camara.position);
+  const vo = ojos(), j = est.jug[vo], mira = vo === est.yo && !j.preso ? ctl.mira : vo === est.yo ? ctl.mira : { giro: j.giro, alza: j.alza }; ctx.giro = mira.giro;
+  T += dt; electricidad(dt); mundo.cuadro(est, T, dt, camara.position); vista.cuadro(est, j, a, dt, T, mira, ajustes, criatura); criatura.cuadro(est, a, dt, T, camara.position); compas.cuadro(est, a, dt, T, camara, estado === "portada" ? est.yo : vo, nombres, ui);
   if (estado === "portada") { const g = j.giro + Math.sin(T * 0.13) * 0.35; camara.rotation.set(-0.02 + Math.sin(T * 0.21) * 0.02, g, 0, "YXZ"); vista.mano.visible = false; camara.updateMatrixWorld(); } 
   if (ctx.libre) ctx.libre(camara, criatura);
   // Los ojos: rápidos para encandilarse, lentos para acostumbrarse a lo oscuro
   let d = 0; { const o = U.uNegro.value, r = Math.hypot(camara.position.x - o.x, camara.position.z - o.y), t = Math.max(0, Math.min(1, (o.z - r) / (o.z * 0.8))); d = 1 - o.w * t * t * (3 - 2 * t); }
-  let l = 0; { const g = estado === "portada" ? camara.rotation.y : ctl.mira.giro, mx = -Math.sin(g), mz = -Math.cos(g), cx = camara.position.x, cz = camara.position.z, al = Math.min(3, M.rayo(ctx.mapa.s, cx, cz, mx, mz, 3) - 0.15); for (const [f, w, s] of [[0, 0.2, 0], [0.4, 0.2, 0], [0.8, 0.2, 0], [0.6, 0.2, 0.5], [0.6, 0.2, -0.5]]) l += w * luz.en(cx + (mx - mz * s) * al * f, cz + (mz + mx * s) * al * f, sec); }
+  let l = 0; { const g = estado === "portada" ? camara.rotation.y : ctx.giro, mx = -Math.sin(g), mz = -Math.cos(g), cx = camara.position.x, cz = camara.position.z, al = Math.min(3, M.rayo(ctx.mapa.s, cx, cz, mx, mz, 3) - 0.15); for (const [f, w, s] of [[0, 0.2, 0], [0.4, 0.2, 0], [0.8, 0.2, 0], [0.6, 0.2, 0.5], [0.6, 0.2, -0.5]]) l += w * luz.en(cx + (mx - mz * s) * al * f, cz + (mz + mx * s) * al * f, sec); }
   l = l * d + vista.s.on * 0.2, meta = Math.min(15, 2.5 / Math.pow(l + 0.05, 0.62)); ex += (meta - ex) * (1 - Math.exp(-dt / (meta > ex ? 2.6 : 0.35))); if (!isFinite(ex) || dt === 0) ex = meta;
   neg += (negQ - neg) * (1 - Math.exp(-dt / (negQ > neg ? 0.35 : 0.9))); const te = est.dir.tension; alarmado = Math.max(0, alarmado - dt * 0.8);
   const u = sal.u; u.ex.value = ex; u.T.value = T % 100; u.alr.value = Math.min(1, te * 0.8 + alarmado * 0.5) * (ajustes.movimiento ? 1 : 0.5); u.grano.value = 0.024 + Math.min(0.045, Math.max(0, ex - 2) * 0.005); u.rend.value = j.dentro >= 0 ? 1 : 0; u.mir.value.set(vista.s.dentroX || 0, -(vista.s.dentroY || 0)); u.neg.value = Math.min(1, neg + (j.caido > 0 && j.caido < 0.7 ? 1 - j.caido / 0.7 : 0)); u.rojo.value = j.caido > 0 ? Math.min(0.5, Math.max(0, 1.7 - j.caido) * 0.5) : 0;
   render.info.reset(); if (!api.ciego) sal.pinta(escena, camara);
 }
 
-function pasos(n, ent) { for (let i = 0; i < n; i++) { const j = est.jug[0], q = est.inq; j.xa = j.x; j.za = j.z; q.xa = q.x; q.za = q.z; Motor.paso(est, [ent]); if (Math.hypot(j.x - j.xa, j.z - j.za) > 0.5) { j.xa = j.x; j.za = j.z; } if (Math.hypot(q.x - q.xa, q.z - q.za) > 0.5) { q.xa = q.x; q.za = q.z; } sucesos(); if (estado !== "juega") break; } }
+const corre = () => estado === "juega" || (est.varios && estado !== "fin" && (grupo === "linea" || estado === "pausa"));
+function pasos(n, ent) {
+  for (let i = 0; i < n; i++) {
+    const q = est.inq, en = []; for (const j of est.jug) { j.xa = j.x; j.za = j.z; } q.xa = q.x; q.za = q.z; en[est.yo] = ent; bots.forEach((b, k) => { en[k] = b(); });
+    Motor.paso(est, en); if (red) { red.anota(); red.recoge(); if (++envio % 4 === 0) linea.envia(red.sale()); }
+    for (const j of est.jug) if (Math.hypot(j.x - j.xa, j.z - j.za) > 0.5) { j.xa = j.x; j.za = j.z; } if (Math.hypot(q.x - q.xa, q.z - q.za) > 0.5) { q.xa = q.x; q.za = q.z; }
+    sucesos(); if (!corre()) break;
+  }
+}
 let nf = 0, tf = 0, fpsT = 0, mostrar = par.has("fps") || !!window.TRASTIENDA_SUELTA;
 function cuadro(t) {
   requestAnimationFrame(cuadro); if (api.para || !est || !mundo) { antes = t; return; } const real = (t - antes) / 1000, dt = Math.min(0.1, real || 0.016); antes = t; if (estado === "carga" || estado === "nueva") return;
-  if (estado === "juega") { const e = ctl.lee(dt); acum = Math.min(acum + dt, 0.12); const n = Math.floor(acum * 60 + 1e-6); acum -= n / 60; pasos(n, e); }
-  if (estado === "pausa" && ui.actual() !== "hoja" && lento.quieto) return; lento.quieto = estado === "pausa";
-  document.documentElement.classList.toggle("ts-jugando", estado === "juega"); if (ctl.tac) ctl.tac.classList.toggle("on", estado === "juega"); dibuja(dt, Math.min(1, acum * 60)); son.cuadro(est, est.jug[0], dt, T, camara); ui.cuadro(est, est.jug[0], dt, estado === "juega");
+  if (corre()) { const e = estado === "juega" ? ctl.lee(dt) : { giro: ctl.mira.giro, alza: ctl.mira.alza }; acum = Math.min(acum + dt, 0.12); const n = Math.floor(acum * 60 + 1e-6); acum -= n / 60; pasos(n, e); }
+  if (estado === "pausa" && !varios() && ui.actual() !== "hoja" && lento.quieto) return; lento.quieto = estado === "pausa";
+  document.documentElement.classList.toggle("ts-jugando", estado === "juega"); if (ctl.tac) ctl.tac.classList.toggle("on", estado === "juega"); dibuja(dt, Math.min(1, acum * 60)); son.cuadro(est, est.jug[ojos()], dt, T, camara); ui.cuadro(est, yo(), dt, estado === "juega");
   // Calidad automática
   if (estado === "juega" && real < 0.5) { nf++; tf += real; if (mostrar && t - fpsT > 1000) { fpsT = t; ui.fps(Math.round(nf / tf) + " cuadros/s · " + calidad); } if (nf >= 150) { const m = tf / nf; if (ajustes.calidad === "auto" && !par.get("c") && m > 0.0225 && calidad !== "baja") calidades(calidad === "alta" ? "media" : "baja"); nf = tf = 0; } }
 }
-const api = window.__trastienda = { para: false, get est() { return est; }, get estado() { return estado; }, get calidad() { return calidad; }, ctl, ui, son, Motor, M, render, ctx, accion, get vista() { return vista; }, get criatura() { return criatura; }, camara,
-  avanza(n, e = {}, dt = 1 / 60) { for (let i = 0; i < n && estado === "juega"; i++) pasos(1, typeof e === "function" ? e(est) : { giro: ctl.mira.giro, alza: ctl.mira.alza, ...e }); this.pinta(dt * Math.min(n, 6)); return { t: est.t, dib: render.info.render.calls, tri: render.info.render.triangles }; },
-  pinta(dt = 0) { ex = NaN; dibuja(dt || 0.016, 1); ui.cuadro(est, est.jug[0], 0.016, estado === "juega"); }, pon(x, z, g, al) { const j = est.jug[0]; j.x = j.xa = x; j.z = j.za = z; j.dist = null; ctl.pon(g, al || 0); vista.reinicia(); }, sinNegro() { neg = negQ = 0; } };
+const api = window.__trastienda = { para: false, get est() { return est; }, get estado() { return estado; }, get calidad() { return calidad; }, ctl, ui, son, Motor, M, render, ctx, accion, get vista() { return vista; }, get compas() { return compas; }, get red() { return red; }, get grupo() { return grupo; }, get criatura() { return criatura; }, camara,
+  avanza(n, e = {}, dt = 1 / 60) { for (let i = 0; i < n && corre(); i++) pasos(1, typeof e === "function" ? e(est) : { giro: ctl.mira.giro, alza: ctl.mira.alza, ...e }); this.pinta(dt * Math.min(n, 6)); return { t: est.t, dib: render.info.render.calls, tri: render.info.render.triangles }; },
+  pinta(dt = 0) { ex = NaN; dibuja(dt || 0.016, 1); ui.cuadro(est, yo(), 0.016, estado === "juega"); }, pon(x, z, g, al) { const j = yo(); j.x = j.xa = x; j.z = j.za = z; j.dist = null; ctl.pon(g, al || 0); vista.reinicia(); }, sinNegro() { neg = negQ = 0; } };
 caja.classList.toggle("sin-llena", !(document.fullscreenEnabled || document.webkitFullscreenEnabled)); new ResizeObserver(() => mide()).observe(caja); document.addEventListener("visibilitychange", () => { if (document.hidden && estado === "juega") accion("pausa"); });
 requestAnimationFrame(cuadro); arranca();

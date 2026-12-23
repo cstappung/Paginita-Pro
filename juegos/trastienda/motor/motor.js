@@ -16,7 +16,7 @@
     radio: 0.26, cuclillas: 1.15, anda: 2.15, corre: 4.55, aire: 7.5, repone: 11,
     oyeCuclillas: 1.6, oyeAnda: 6.2, oyeCorre: 17,
     bateria: 330, pila: 0.55, cintas: 14, vidas: 3, bajar: 2.4, abrir: 2.6, aliento: 9,
-    alcance: 0.95,
+    alcance: 0.95, rescata: 1.7, preso: 150,
     ronda: 1.15, investiga: 2.3, persigue: 4.2, extra: 0.16,
   };
   const h2 = (a, b) => Math.sqrt(a * a + b * b);
@@ -32,7 +32,9 @@
       r: M.azar((semilla ^ 0x51ab3) >>> 0),
     };
     est.libreInq = M.camina(mapa.s, mapa.muebles, 2);
-    est.jug.push(jugador(mapa.inicio));
+    // `yo`: a quién maneja esta pantalla. `rol`: "dirige" mueve al Inquilino y decide a quién atrapa; "sigue" lo recibe (red.js).
+    const n = lim(op && op.n || 1, 1, 4); est.yo = op && op.yo || 0; est.rol = op && op.rol || "dirige"; est.varios = n > 1;
+    for (let k = 0; k < n; k++) est.jug.push(jugador(lugar(est, mapa.inicio, k)));
     est.inq = {
       x: 1, z: 1, giro: 0, v: 0, est: "lejos", t: 0, meta: -1, campo: new Float32Array(N * N), campoT: 0, campoC: -2,
       ve: 0, sigue: 0, sosp: null, ira: 0, pie: 0, quieto: 0, fuera: true, ultimo: null, px: 0, pz: 0, asomo: 0, hx: 0, hz: 0,
@@ -42,10 +44,15 @@
     return est;
   }
 
+  function lugar(est, i, k) { // en ronda alrededor de donde se despierta
+    if (!k) return i;
+    const a = i.giro + [0, 2.1, -2.1, 3.14][k], c = M.cerca(est.libreInq, Math.floor((i.x - Math.sin(a) * 0.9) / CEL), Math.floor((i.z - Math.cos(a) * 0.9) / CEL), 9);
+    return c < 0 ? i : { x: (c % N + 0.5) * CEL, z: ((c / N | 0) + 0.5) * CEL, giro: i.giro };
+  }
   const jugador = i => ({
     x: i.x, z: i.z, giro: i.giro, alza: 0, vx: 0, vz: 0, modo: 0, aire: 1, ahogo: 0, alto: 1.62, linterna: 0, bateria: 1,
     dentro: -1, aliento: 1, aguanta: 0, vidas: K.vidas, vivo: true, caido: 0, usaA: 0, linA: 0, cinA: 0, haz: 0, hazQ: null, notas: [], cintas: K.cintas,
-    pie: 0, lado: 1, dist: null, distC: -1, fuera: false, mira: null, ruido: 0, vistoT: 9,
+    pie: 0, lado: 1, dist: null, distC: -1, fuera: false, mira: null, ruido: 0, vistoT: 9, preso: 0, presoT: 0, tocaT: 0, ajeno: false,
   });
 
   /* ---------- la luz que hay en un punto, a ojo (para saber si te ven) ---------- */
@@ -89,6 +96,7 @@
   /* ---------- lo que tienes a mano ---------- */
   function objetivo(est, j) {
     const m = est.mapa;
+    if (j.preso) return { q: "toca", i: j.dentro };
     if (j.dentro >= 0) return { q: "sale", i: j.dentro };
     const mx = -Math.sin(j.giro), mz = -Math.cos(j.giro);
     let mejor = null, mv = 0;
@@ -102,7 +110,7 @@
     };
     m.sueltos.forEach((o, i) => { if (est.sueltos[i]) prueba(o.t, i, o.x, o.z, 1.6, j.alza < -0.25 ? 0.3 : 0); });
     m.tableros.forEach((o, i) => { if (!est.tab[i]) prueba("tablero", i, o.x, o.z, 1.35, 0.1); });
-    m.casilleros.forEach((o, i) => prueba("casillero", i, o.x, o.z, 1.35));
+    m.casilleros.forEach((o, i) => prueba(est.varios && est.jug.some(p => p.preso && p.dentro === i) ? "rescate" : "casillero", i, o.x, o.z, 1.35));
     m.puertas.forEach((o, i) => prueba("puerta", i, o.x, o.z, 1.45, -0.1));
     prueba("salida", 0, m.salida.x, m.salida.z, 1.4, 0.1);
     return mejor;
@@ -117,7 +125,8 @@
     est.t += DT; est.paso++;
     est.jug.forEach((j, i) => pasoJugador(est, j, i, entradas[i] || {}));
     est.puertas.forEach(p => { p.v += lim(p.ab - p.v, -DT * 2.6, DT * 2.6); });
-    pasoInquilino(est);
+    if (est.rol === "sigue") sigueInquilino(est); else { pasoInquilino(est); encierros(est); }
+    siente(est);
     if (est.jug.every(j => j.fuera || (!j.vivo && !j.caido)) && !est.fin) {
       est.fin = est.jug.some(j => j.fuera) ? "sale" : "muere";
       est.ev.push(["fin", est.fin]);
@@ -127,12 +136,19 @@
 
   function pasoJugador(est, j, k, e) {
     if (!j.vivo || j.fuera) { j.modo = 0; return; }
+    if (j.ajeno && !(j.caido > 0)) { pasoAjeno(est, j, k); return; }
     if (j.caido > 0) { // te lleva
       j.caido -= DT; j.modo = 0; j.vx = j.vz = 0;
-      if (j.caido <= 0) { j.caido = 0; despierta(est, j, k); }
+      if (j.caido <= 0) { j.caido = 0; if (est.rol !== "sigue") despierta(est, j, k); else j.espera = 1; }
       return;
     }
     if (typeof e.giro === "number") { j.giro = e.giro; j.alza = lim(e.alza || 0, -1.45, 1.45); }
+    if (j.espera) { j.modo = 0; return; } // ya lo atraparon: falta saber dónde despierta
+    if (j.preso) { // encerrado: solo queda golpear la puerta y esperar
+      j.modo = 0; j.vx = j.vz = 0; j.linterna = 0; j.mira = objetivo(est, j); j.presoT += DT; j.tocaT = Math.max(0, j.tocaT - DT);
+      if (e.usa && !j.usaA && !j.tocaT) { j.tocaT = 0.9; est.ev.push(["toca", k]); estallo(est, j.x, j.z, 8, "toca"); }
+      j.usaA = e.usa ? 1 : 0; j.linA = e.linterna ? 1 : 0; campo(est, j, k); return;
+    }
     if (e.linterna && !j.linA && j.bateria > 0) { j.linterna = j.linterna ? 0 : 1; est.ev.push(["linterna", k, j.linterna]); }
     j.linA = e.linterna ? 1 : 0;
     if (j.linterna) { j.bateria = Math.max(0, j.bateria - DT / K.bateria); if (!j.bateria) { j.linterna = 0; est.ev.push(["sinpila", k]); } }
@@ -179,7 +195,7 @@
         const cara = fx < fz ? (mx > 0 ? 3 : 1) : (mz > 0 ? 2 : 0);
         const y = lim(j.alto + Math.tan(j.alza) * d, 0.5, 2.1);
         est.marcas.push({ x: px, z: pz, y, g: cara, i: i | 0, j: g | 0, k }); j.cintas--;
-        est.ev.push(["cinta", k, est.marcas.length - 1]);
+        est.ev.push(["cinta", k, est.marcas.length - 1, est.marcas[est.marcas.length - 1]]);
       } else est.ev.push(["lejos", k]);
     }
     j.cinA = e.cinta ? 1 : 0;
@@ -189,8 +205,8 @@
     const usa = !!e.usa, toca = usa && !j.usaA;
     if (toca && j.mira) {
       const { q, i } = j.mira;
-      if (q === "nota") { est.sueltos[i] = 0; j.notas.push(est.mapa.sueltos[i].n); est.ev.push(["nota", k, est.mapa.sueltos[i].n]); }
-      else if (q === "pila") { est.sueltos[i] = 0; j.bateria = Math.min(1, j.bateria + K.pila); est.ev.push(["pila", k]); }
+      if (q === "nota") { est.sueltos[i] = 0; j.notas.push(est.mapa.sueltos[i].n); est.ev.push(["nota", k, est.mapa.sueltos[i].n, i]); }
+      else if (q === "pila") { est.sueltos[i] = 0; j.bateria = Math.min(1, j.bateria + K.pila); est.ev.push(["pila", k, i]); }
       else if (q === "puerta") mueve(est, i, !est.puertas[i].ab, h2(j.vx, j.vz) > 3 ? 11 : 5.5, k);
       else if (q === "casillero" && j.dentro < 0) {
         const o = est.mapa.casilleros[i];
@@ -200,22 +216,82 @@
       else if (q === "salida" && est.tab[0] + est.tab[1] + est.tab[2] < 3) est.ev.push(["trabada", k]);
     }
     // Lo que se mantiene: la palanca y la salida.
-    const q = j.mira && j.mira.q, sost = usa && (q === "tablero" || (q === "salida" && est.tab[0] + est.tab[1] + est.tab[2] === 3)) && l < 0.3;
+    const q = j.mira && j.mira.q, sost = usa && (q === "tablero" || q === "rescate" || (q === "salida" && est.tab[0] + est.tab[1] + est.tab[2] === 3)) && l < 0.3;
     if (sost) {
       if (j.haz === 0) est.ev.push(["agarra", k, q, j.mira.i]);
-      j.haz += DT / (q === "tablero" ? K.bajar : K.abrir); j.hazQ = q;
+      j.haz += DT / (q === "tablero" ? K.bajar : q === "rescate" ? K.rescata : K.abrir); j.hazQ = q;
       if (q === "tablero") est.baja[j.mira.i] = j.haz;
       if (j.haz >= 1) {
         j.haz = 0; j.hazQ = null;
         if (q === "tablero") { est.tab[j.mira.i] = 1; est.baja[j.mira.i] = 1; est.ev.push(["corte", k, j.mira.i]); estallo(est, j.x, j.z, 34, "corte"); est.dir.corte = 3.4; est.dir.donde = { x: j.x, z: j.z }; }
+        else if (q === "rescate") { const p = est.jug.findIndex(p => p.preso && p.dentro === j.mira.i); if (p >= 0) { suelta(est, p); est.ev.push(["rescata", k, p]); estallo(est, j.x, j.z, 6, "casillero"); } }
         else { j.fuera = true; est.abre = 1; est.ev.push(["escapa", k]); }
       }
     } else if (j.haz > 0) { if (j.hazQ === "tablero") est.baja.forEach((v, i) => { if (!est.tab[i]) est.baja[i] = 0; }); est.ev.push(["suelta", k]); j.haz = 0; j.hazQ = null; }
     j.usaA = usa ? 1 : 0;
 
-    // Cuánto falta caminar desde aquí a cualquier parte: sirve al oído de todos.
+    campo(est, j, k);
+  }
+
+  // Cuánto falta caminar desde aquí a cualquier parte: sirve al oído de todos.
+  function campo(est, j, k) {
     const cc = M.cerca(est.libreInq, Math.floor(j.x / CEL), Math.floor(j.z / CEL), 5);
     if (cc !== j.distC && (est.paso + k * 7) % 14 === 0 || !j.dist) { j.dist = M.distancias(est.libreInq, cc, 0, j.dist); j.distC = cc; }
+  }
+
+  /* ---------- los demás: llegan por la red y aquí solo se suavizan ---------- */
+  function pasoAjeno(est, j, k) {
+    const ox = j.x, oz = j.z, r = j.red;
+    if (r) {
+      const f = 1 - Math.exp(-DT * 11), a = Math.min(0.25, est.t - r.t), tx = r.x + r.vx * a, tz = r.z + r.vz * a;
+      if (h2(tx - j.x, tz - j.z) > 3) { j.x = tx; j.z = tz; } else { j.x += (tx - j.x) * f; j.z += (tz - j.z) * f; }
+      const g = Math.atan2(Math.sin(r.giro - j.giro), Math.cos(r.giro - j.giro)); j.giro += g * (1 - Math.exp(-DT * 14)); j.alza += (r.alza - j.alza) * f;
+    }
+    const m = h2(j.x - ox, j.z - oz), v = m < 0.5 ? m / DT : 0; j.vx = m < 0.5 ? (j.x - ox) / DT : 0; j.vz = m < 0.5 ? (j.z - oz) / DT : 0; j.v = (j.v || 0) + (v - (j.v || 0)) * 0.2;
+    j.alto += ((j.agachado ? 0.98 : 1.62) - j.alto) * (1 - Math.exp(-DT * 9));
+    if (j.preso) { j.modo = 0; j.presoT += DT; }
+    if (j.dentro < 0) { j.pie += v * DT / (j.modo === 3 ? 1.18 : j.modo === 1 ? 0.62 : 0.76); if (j.pie >= 1) { j.pie = 0; j.lado = -j.lado; if (j.modo) est.ev.push(["pie", k, j.modo, j.x, j.z, j.lado]); } }
+    j.ruido = [0, K.oyeCuclillas, K.oyeAnda, K.oyeCorre][j.modo] || 0;
+    if (est.rol !== "sigue") campo(est, j, k);
+  }
+
+  /* ---------- encierros: con compañeros, atrapado no es perdido ---------- */
+  function encierra(est, k, i) { const j = est.jug[k], o = est.mapa.casilleros[i]; j.preso = 1; j.presoT = 0; j.dentro = i; j.x = o.x; j.z = o.z; j.giro = Math.atan2(-GIROS[o.g][0], -GIROS[o.g][1]); j.alza = 0; j.vx = j.vz = 0; j.linterna = 0; j.aguanta = 0; j.dist = null; j.red = null; j.espera = 0; }
+  function suelta(est, k) { const j = est.jug[k], o = est.mapa.casilleros[j.dentro]; j.preso = 0; j.dentro = -1; if (o) { j.x = o.fx; j.z = o.fz; j.giro = Math.atan2(-GIROS[o.g][0], -GIROS[o.g][1]); } j.red = null; j.aire = 0.6; j.dist = null; }
+  function encierros(est) {
+    if (!est.varios) return;
+    const nadie = !est.jug.some(j => j.vivo && !j.fuera && !j.preso);
+    est.jug.forEach((j, k) => { if (j.preso && j.vivo && (nadie || j.presoT > K.preso)) { j.vivo = false; j.preso = 0; est.ev.push(["muere", k]); } });
+  }
+  function celdaPreso(est, j) { // un casillero libre, lejos de él y a unos 20 m de quien pueda venir
+    let mejor = -1, mv = -1e9; const van = est.jug.filter(p => p !== j && p.vivo && !p.fuera && !p.preso);
+    est.mapa.casilleros.forEach((o, i) => {
+      if (est.jug.some(p => p.dentro === i)) return; const c = M.cerca(est.libreInq, Math.floor(o.fx / CEL), Math.floor(o.fz / CEL), 4); if (c < 0) return;
+      let d = 99; for (const p of van) if (p.dist && p.dist[c] >= 0) d = Math.min(d, p.dist[c] * CEL);
+      const v = -Math.abs(d - 22) + Math.min(14, h2(o.x - est.inq.x, o.z - est.inq.z)) * 0.8 + est.r() * 6; if (v > mv) { mv = v; mejor = i; }
+    });
+    return mejor;
+  }
+
+  // Lo que hizo otro (o quien dirige) y llegó por la red. Devuelve si había que contarlo.
+  function aplica(est, e) {
+    const j = est.jug[e[1]];
+    switch (e[0]) {
+      case "puerta": if (!est.puertas[e[1]]) return false; est.puertas[e[1]].ab = e[2] ? 1 : 0; est.puertas[e[1]].cuando = est.t; if (est.rol !== "sigue") { const p = est.mapa.puertas[e[1]]; estallo(est, p.x, p.z, e[4] ? 11 : 5.5, "puerta"); } break;
+      case "nota": case "pila": { const i = e[0] === "nota" ? e[3] : e[2]; if (!j || i < 0 || i >= est.sueltos.length) return false; est.sueltos[i] = 0; if (e[0] === "nota" && !j.notas.includes(e[2])) j.notas.push(e[2]); break; }
+      case "cinta": if (!e[3] || est.marcas.length > 90) return false; est.marcas.push({ ...e[3], k: e[1] }); break;
+      case "corte": if (!j || !(e[2] >= 0 && e[2] < 3) || est.tab[e[2]]) return false; est.tab[e[2]] = est.baja[e[2]] = 1; if (est.rol !== "sigue") { const t = est.mapa.tableros[e[2]]; estallo(est, t.x, t.z, 34, "corte"); est.dir.corte = 3.4; est.dir.donde = { x: t.x, z: t.z }; } break;
+      case "entra": case "sale": if (!j) return false; j.dentro = e[0] === "entra" ? e[2] : -1; if (e[0] === "entra") j.entro = est.t; if (est.rol !== "sigue") estallo(est, j.x, j.z, 4.5, "casillero"); break;
+      case "jadeo": case "toca": if (!j) return false; if (est.rol !== "sigue") estallo(est, j.x, j.z, 8, e[0]); break;
+      case "escapa": if (!j) return false; j.fuera = true; est.abre = 1; break;
+      case "rescata": if (!est.jug[e[2]] || !est.jug[e[2]].preso) return false; suelta(est, e[2]); break;
+      case "atrapa": if (!j) return false; cae(j, e[2], e[3]); break;
+      case "preso": if (!j || !est.mapa.casilleros[e[2]]) return false; j.caido = 0; encierra(est, e[1], e[2]); break;
+      case "muere": if (!j) return false; j.caido = 0; j.vivo = false; j.preso = 0; j.espera = 0; break;
+      case "portazo": if (est.puertas[e[1]]) { est.puertas[e[1]].ab = 1; est.puertas[e[1]].cuando = est.t; } break;
+      default: break;
+    }
+    return true;
   }
 
   function sale(est, j, k) {
@@ -232,6 +308,7 @@
 
   function despierta(est, j, k) {
     if (j.vidas <= 0) { j.vivo = false; est.ev.push(["muere", k]); return; }
+    if (est.varios) { const i = celdaPreso(est, j); if (i >= 0) { encierra(est, k, i); est.ev.push(["preso", k, i]); return; } }
     // Lejos de él y de donde cayó, y no pegado a la salida.
     let mejor = null, mv = -1;
     for (let n = 0; n < 40; n++) {
@@ -247,7 +324,7 @@
 
   /* ================= EL INQUILINO ================= */
   const pon = (q, e, t) => { q.est = e; q.t = t || 0; };
-  const activos = est => est.jug.filter(j => j.vivo && !j.fuera && !j.caido);
+  const activos = est => est.jug.filter(j => j.vivo && !j.fuera && !j.caido && !j.preso);
 
   function lejano(est, min) { // una sala lejos de todos
     let mejor = null, mv = -1;
@@ -334,7 +411,7 @@
     const ox = q.x, oz = q.z;
     q.t += DT;
     const vivos = activos(est);
-    if (q.est === "atrapa") { if (q.t > 2.7) { retira(est, 45 - T * 6); } return; }
+    if (q.est === "atrapa") { if (q.t > 2.7) { retira(est, est.varios ? 24 - T * 4 : 45 - T * 6); } return; }
     if (!vivos.length) { q.v = 0; return; }
 
     // El más cercano a pie
@@ -471,7 +548,7 @@
       }
       case "persigue": {
         const p = est.jug[q.quien], ve = alguien === p && alguien;
-        if (!p || !p.vivo || p.fuera || p.caido) { retira(est, 25); break; }
+        if (!p || !p.vivo || p.fuera || p.caido || p.preso) { retira(est, 25); break; }
         if (ve) { q.pierde = 0; q.sosp = null; } else q.pierde += DT;
         // Te vio entrar: no sirve esconderse.
         if (p.dentro >= 0 && (p.entro - (q.ultimo && q.ultimo.k === q.quien ? q.ultimo.t : -9) < 0.7) && !q.sabe) q.sabe = p.dentro + 1;
@@ -523,24 +600,42 @@
         pon(q, "asoma"); D.asomos++; D.proximoAsomo = 100 + est.r() * 90; est.ev.push(["asoma", a.hx, a.hz]);
       }
     }
-    const pel = q.est === "persigue" ? 1 : q.fuera ? 0 : lim(1.15 - cerca / 13, 0, 0.85) * (q.est === "busca" || q.est === "investiga" ? 1 : 0.8);
-    D.tension += (pel - D.tension) * DT * (pel > D.tension ? 1.6 : 0.22);
 
-    /* --- sus pisadas --- */
-    const m = h2(q.x - ox, q.z - oz);
+    pisa(est, ox, oz);
+  }
+
+  function pisa(est, ox, oz) {
+    const q = est.inq, m = h2(q.x - ox, q.z - oz);
     if (m < 0.4 && !q.fuera) {
       q.pie += m / (q.est === "persigue" ? 1.35 : 0.92);
-      if (q.pie >= 1) { q.pie -= 1; est.ev.push(["pisa", q.x, q.z, q.v, q.est === "persigue" ? 1 : 0, cerca]); }
+      if (q.pie >= 1) { q.pie -= 1; est.ev.push(["pisa", q.x, q.z, q.v, q.est === "persigue" ? 1 : 0, q.cerca]); }
     }
     q.anda = m / DT;
   }
 
+  // Lo que siente quien mira esta pantalla: qué tan cerca lo tiene.
+  function siente(est) {
+    const q = est.inq, D = est.dir, j = est.jug[est.yo]; let cerca = q.cerca;
+    if (est.varios) { cerca = j.vivo && !j.fuera ? camino(est, j) : 99; q.cerca = cerca; }
+    const pel = !j.vivo || j.fuera ? 0 : q.est === "persigue" && (!est.varios || q.quien === est.yo || cerca < 9) ? 1 : q.fuera ? 0 : lim(1.15 - cerca / 13, 0, 0.85) * (q.est === "busca" || q.est === "investiga" ? 1 : 0.8);
+    D.tension += (pel - D.tension) * DT * (pel > D.tension ? 1.6 : 0.22);
+  }
+
+  // Quien no dirige: el Inquilino llega por la red.
+  function sigueInquilino(est) {
+    const q = est.inq, r = q.red, ox = q.x, oz = q.z; q.t += DT; if (!r) return;
+    const a = Math.min(0.25, est.t - r.t), tx = r.x + r.vx * a, tz = r.z + r.vz * a, d = h2(tx - q.x, tz - q.z), f = 1 - Math.exp(-DT * 11);
+    if (d > 2.5) { q.x = tx; q.z = tz; } else { q.x += (tx - q.x) * f; q.z += (tz - q.z) * f; }
+    q.giro += Math.atan2(Math.sin(r.giro - q.giro), Math.cos(r.giro - q.giro)) * f; q.v = h2(r.vx, r.vz); pisa(est, ox, oz);
+  }
+
   function retira(est, calma) { const q = est.inq; pon(q, "lejos"); q.meta = -1; q.ve = 0; q.sosp = null; q.fuera = true; q.sabe = 0; q.oido = 0; q.espera = 0; est.dir.calma = Math.max(8, calma * (est.op.tranquilo ? 1.4 : 1)); est.ev.push(["seva"]); }
 
+  function cae(p, como, vidas) { p.vidas = vidas; p.caido = 2.7; p.haz = 0; p.como = como; p.dentro = -1; p.aguanta = 0; }
   function atrapa(est, p, como) {
     const q = est.inq, k = est.jug.indexOf(p); est.dir.corte = 0;
     if (p.dentro >= 0) { const o = est.mapa.casilleros[p.dentro]; p.x = o.x; p.z = o.z; }
-    p.vidas--; p.caido = 2.7; p.haz = 0; p.linterna = p.linterna && 1; p.como = como;
+    cae(p, como, p.vidas - 1);
     pon(q, "atrapa"); q.v = 0; q.giro = Math.atan2(q.x - p.x, q.z - p.z); q.sabe = 0; q.oido = 0;
     est.baja.forEach((v, i) => { if (!est.tab[i]) est.baja[i] = 0; });
     est.ev.push(["atrapa", k, como, p.vidas]);
@@ -597,5 +692,5 @@
     return null;
   }
 
-  return { crea, paso, jugador, claridad, objetivo, seVen, K, DT, VERSION, celda };
+  return { crea, paso, aplica, despierta, jugador, claridad, objetivo, seVen, K, DT, VERSION, celda };
 });

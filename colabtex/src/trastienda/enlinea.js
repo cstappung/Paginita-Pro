@@ -1,0 +1,28 @@
+/* El hilo con la sala. Dentro de juegos.html este marco habla con
+   colabtex/src/juegos/trastienda.js por postMessage; nunca toca Firebase.
+   En pruebas (`?canal=x&n=2&yo=0`) los marcos se hablan por BroadcastChannel. */
+const PADRE = "trastienda-padre", HIJO = "trastienda-hijo";
+export function crea(ctx, { empieza }) {
+  const par = new URLSearchParams(location.search), canal = par.get("canal"), enSala = par.get("modo") === "online" && window.parent !== window, activa = !!canal || enSala;
+  let red = null, est = null, conf = null, ya = null, lista, bc = null, hecho = false; const espera = new Promise(r => { lista = r; }), vistos = {};
+  const manda = (tipo, d) => { if (enSala) window.parent.postMessage({ canal: HIJO, tipo, ...d }, location.origin); };
+  const config = c => { if (conf) return; conf = c; empieza(c); lista(); };
+  const llega = (k, o) => { if (red && k >= 0) red.entra(k, o); };
+  if (canal) { bc = new BroadcastChannel("trastienda-" + canal); bc.onmessage = ({ data }) => llega(data.k, data.o); const n = +par.get("n") || 2; setTimeout(() => config({ yo: +par.get("yo") || 0, semilla: +par.get("semilla") || 7, jugadores: Array.from({ length: n }, (_, i) => ({ uid: "p" + i, nombre: "Persona " + (i + 1) })) }), 0); }
+  if (enSala) {
+    addEventListener("message", e => {
+      if (e.source !== window.parent || e.origin !== location.origin || !e.data || e.data.canal !== PADRE) return; const d = e.data;
+      if (d.tipo === "config" && Array.isArray(d.jugadores)) { const yo = d.jugadores.findIndex(j => j.uid === d.yo); config({ yo: Math.max(0, yo), mira: yo < 0, semilla: d.semilla >>> 0 || 1, jugadores: d.jugadores.slice(0, 4) }); }
+      else if (d.tipo === "vivo" && d.v && conf) { for (const u in d.v) { const o = d.v[u], k = conf.jugadores.findIndex(j => j.uid === u); if (!o || vistos[u] === o.q) continue; vistos[u] = o.q; llega(k, o); } }
+      else if (d.tipo === "marcador" && conf) { ya = d; aparta(); }
+    });
+    manda("listo", {});
+  }
+  function aparta() { if (red && ya) for (const u of ya.fuera || []) { const k = conf.jugadores.findIndex(j => j.uid === u); if (k >= 0 && !est.jug[k].ido) red.va(k); } }
+  return {
+    activa, lista: espera, une(r, e) { red = r; est = e; hecho = false; aparta(); },
+    envia(o) { if (bc) bc.postMessage({ k: o.k, o }); else if (!conf.mira) manda("estado", { e: o }); },
+    // Cómo te fue: una sola vez, y es lo único que queda en el registro de la sala.
+    hecho(q) { if (!q || hecho || !conf || conf.mira) return; hecho = true; manda("hecho", { q, s: Math.floor(est.t), n: est.jug[est.yo].notas.length }); },
+  };
+}
