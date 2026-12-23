@@ -170,6 +170,7 @@ export function crea(ctx) {
   /* ---------- llegada ---------- */
   function pintaFin(d) {
     const r = d.resultado || { ms: d.ms || 0 }, n = info(d.trazado ? d.trazado.id : elegido), sig = NIVELES[NIVELES.indexOf(n) + 1], p = pan("fin");
+    const pistola = !!d.trazado && d.trazado.arma === "pistola";
     p.dataset.medalla = r.medalla || "";
     $(".fi-donde", p).textContent = r.medalla ? `${n.nombre} · ${NOMBRE_MEDALLA[r.medalla]}` : `${n.nombre} · Terminado`;
     $(".fi-tiempo", p).textContent = relojFilo(r.ms);
@@ -179,7 +180,7 @@ export function crea(ctx) {
       : `A <b translate="no">${dif(r.ms - r.antes)}</b> de tu récord`;
     $(".fi-dif", p).classList.toggle("si", !!r.record);
     $(".fi-metas", p).innerHTML = r.tranquilo ? "" : metas(n, r.ms);
-    $(".fi-datos", p).innerHTML = [["Cortes", r.malos ? `${r.malos - r.quedan} de ${r.malos}` : r.cortes], ["Balas devueltas", r.devueltas], ["Caídas", r.muertes], ...(falta && !r.tranquilo ? [[`Te faltó para ${NOMBRE_MEDALLA[falta].toLowerCase()}`, dif(r.ms - n.medallas[falta])]] : [])]
+    $(".fi-datos", p).innerHTML = [[pistola ? "Rivales" : "Cortes", r.malos ? `${r.malos - r.quedan} de ${r.malos}` : r.cortes], pistola ? ["Puntería", r.tiros ? Math.round(100 * r.aciertos / r.tiros) + " %" : "—"] : ["Balas devueltas", r.devueltas], ["Caídas", r.muertes], ...(falta && !r.tranquilo ? [[`Te faltó para ${NOMBRE_MEDALLA[falta].toLowerCase()}`, dif(r.ms - n.medallas[falta])]] : [])]
       .map(([k, v]) => `<div><dt>${k}</dt><dd translate="no">${v || 0}</dd></div>`).join("");
     /* Dónde ganaste o perdiste tiempo contra tu récord anterior. */
     const tr = $(".fi-tramos", p), ps = [...(r.puntos || []), r.ms], pr = r.previos && r.previos.length ? [...r.previos, r.antes] : [];
