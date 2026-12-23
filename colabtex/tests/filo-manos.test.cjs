@@ -57,3 +57,13 @@ test('con la pistola, ninguna postura fuerza las muñecas y las dos manos quedan
   const nud = D.huesos[1].manos.p[3], a = V(...nud).applyQuaternion(t.gatillo.q).add(t.gatillo.p), b = V(-nud[0], nud[1], nud[2]).applyQuaternion(t.sosten.q).add(t.sosten.p);
   assert.ok(a.x > 0 && b.x < 0, 'una por cada lado'); assert.ok(a.distanceTo(b) < .10, 'la izquierda envuelve a la derecha');
 });
+test('cada cosa que toca la palma avisa su fuerza, para que suene', () => {
+  const { m } = arma(), cam = new X.PerspectiveCamera(90, 1.6), nada = { suelo: 1, muro: 0, desl: 0, t: 0, y: 0, vx: 0, vy: 0, vz: -8, nx: 0, nz: 0 }, muro = [-1, 0, -9, -.5, 4, 9];
+  cam.position.set(0, 1.6, 0); cam.updateMatrixWorld();
+  const casos = { frente: { cerca: [[-3, 0, -2, 3, 4, -.6]] }, pared: { cerca: [muro] }, muro: { muro: -1, nx: 1, suelo: 0, cerca: [muro] }, piso: { desl: 1 }, borde: { cerca: [] } };
+  for (const [tipo, x] of Object.entries(casos)) {
+    const ctx = {}, t = T.crea(ctx, m, new X.Group()), e = { ...nada, ...x }; if (tipo === 'borde') t.evento(['trepa'], { tvx: 0, tvz: -5, trepY: .9 });
+    let max = 0; for (let i = 0; i < 40; i++) { t.cuadro(e, 1 / 60, cam, V(1, 1, 1), 1.6, 8, { ocupada: false }); if (ctx.contacto.tipo) { assert.equal(ctx.contacto.tipo, tipo); max = Math.max(max, ctx.contacto.fuerza); } }
+    assert.ok(max > .4, `${tipo}: ${max.toFixed(2)}`);
+  }
+});

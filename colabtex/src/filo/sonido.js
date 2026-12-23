@@ -113,7 +113,7 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
       const g = gana(0, N.ambF), s = fuente(ambientes[n], g, true);
       s.loopStart = COLCHON; s.loopEnd = COLCHON + AMBIENTES[n]; s.start(0, COLCHON + azar() * AMBIENTES[n]); N.lazos[n] = g;
     }
-    if (efectos) for (const n of ['roce', 'zumba', 'hondo', 'rasca']) if (!N.lazos[n]) { const g = gana(0, N.fx), s = fuente(efectos[n], g, true); s.start(); N.lazos[n] = g; N[n] = s; }
+    if (efectos) for (const n of ['roce', 'zumba', 'hondo', 'rasca', 'frota']) if (!N.lazos[n]) { const g = gana(0, N.fx), s = fuente(efectos[n], g, true); s.start(); N.lazos[n] = g; N[n] = s; }
   }
   /* `otra`: la misma canción, desde el comienzo. */
   function tocaCancion(otra) {
@@ -193,6 +193,7 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
   /* La propia espada sale de la vaina: al partir y al volver, una sola vez aunque coincidan. */
   let sacada = -9;
   const saca = (g, cuando = 0) => { if (!A || A.currentTime - sacada < .6) return; sacada = A.currentTime; toca(pistola ? 'cierra' : 'desenvaina', { cuando, g, pan: .12, eco: .15 }); };
+  let contacto = null, apoyada = false, cortando = -9;   // la mano izquierda: { tipo, fuerza } (tacto.js)
   const sueltaCambio = () => { for (const v of cambio) calma(v, .02); cambio = []; };
   const S = {
     pie(est, lado) {
@@ -208,7 +209,7 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
     desliza() { toca('desliza', { eco: .1 }); },
     impulso() { ponLento(false); toca('impulso', { eco: .28, tono: .97 + azar() * .06 }); agacha(.35, .06); calor += .08; },
     lento() { ponLento(true); toca('lento', { fijo: true, eco: .12 }); },
-    tajo(est, n = 0) { calma(vuelo, .03); vuelo = null; toca('tajo' + (1 + (n | 0) % 3), { pan: [-.22, .22, 0][(n | 0) % 3], tono: .96 + azar() * .08, eco: .16 }); },
+    tajo(est, n = 0) { cortando = A.currentTime; calma(vuelo, .03); vuelo = null; toca('tajo' + (1 + (n | 0) % 3), { pan: [-.22, .22, 0][(n | 0) % 3], tono: .96 + azar() * .08, eco: .16 }); },
     /* n: −1 = lo mató su propia bala (lejos y con estallido), −2 = la Estocada (más grave), −3 = una bala, −4 = una explosión. */
     corta(est, i, n = 0) {
       const m = enMalo(est, i); calma(avisos.get(i)); avisos.delete(i); calma(vuelo, .015); vuelo = null;
@@ -360,7 +361,12 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
         if (L.lluvia) lleva(L.lluvia.gain, .34 * (1 - .62 * cubierto)); if (L.techo) lleva(L.techo.gain, .21 * cubierto); if (L.ciudad) lleva(L.ciudad.gain, .75);
         if (L.hondo) lleva(L.hondo.gain, lento ? .55 : 0, lento ? .16 : .06);
         if (L.roce) { const d = juega && est.desl && est.suelo !== false && !est.muerto; lleva(L.roce.gain, d ? .24 + .34 * acota(v / 16) : 0, d ? .03 : .05); lleva(N.roce.playbackRate, (.7 + .4 * acota(v / 16)) * (lento ? .5 : 1)); }
-        if (L.rasca) { const d = juega && !pistola && est.desl && est.suelo !== false && !est.muerto; lleva(L.rasca.gain, d ? .1 + .16 * acota(v / 16) : 0, d ? .06 : .04); lleva(N.rasca.playbackRate, (.8 + .3 * acota(v / 16)) * (lento ? .5 : 1)); }
+        // la punta de la espada: en el piso al deslizarse, y en el muro de la derecha (no mientras corta)
+        if (L.rasca) { const p = juega && !pistola && !est.muerto, d = p && est.desl && est.suelo !== false, m = p && est.muro > 0 && t - cortando > .35; lleva(L.rasca.gain, d ? .1 + .16 * acota(v / 16) : m ? .11 + .2 * acota(v / 16) : 0, d || m ? .06 : .04); lleva(N.rasca.playbackRate, (.8 + .3 * acota(v / 16)) * (lento ? .5 : 1)); }
+        // la mano: una palmada blanda cada vez que se planta, y el guante que resbala mientras apoya
+        const c = juega && !pistola && !est.muerto ? contacto?.() : null, f = c?.tipo ? c.fuerza : 0;
+        if (f > .5 && !apoyada) { apoyada = true; const o = { g: { borde: 2, frente: 1.6, piso: 1 }[c.tipo] || 1.3, pan: c.tipo === 'borde' || c.tipo === 'frente' ? -.1 : -.35, eco: .08, tono: .94 + azar() * .12 }; varia('palma', 2, o); } else if (f < .25) apoyada = false;
+        if (L.frota) { const g = { muro: .7, pared: .6, piso: .3 }[c?.tipo] || 0; lleva(L.frota.gain, g * f * acota(v / 10), .03); lleva(N.frota.playbackRate, (.75 + .4 * acota(v / 16)) * (lento ? .5 : 1)); }
         if (L.zumba) { const m = juega && est.muro && !est.muerto; lleva(L.zumba.gain, m ? .45 : 0, m ? .03 : .06); lleva(N.zumba.playbackRate, lento ? .5 : .94 + .1 * acota(v / 17)); }
       }
       // balas que pasan rozando
@@ -374,12 +380,14 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
       if (t > trueno) { trueno = t + 22 + azar() * 38; toca(azar() < .6 ? 'trueno1' : 'trueno2', { g: .7 + azar() * .4, pan: azar() * 1.2 - .6, tono: .85 + azar() * .25, eco: .35 }); }
       if (t > sirena) { sirena = t + 45 + azar() * 60; toca('sirena', { g: .55, pan: azar() * 1.6 - .8, tono: .92 + azar() * .16, eco: .3 }); }
     },
+    /* De dónde leer qué toca la mano izquierda. */
+    mano(f) { contacto = f; },
     ajusta(a) { vol = a.volumen ?? vol; volMus = a.musica ?? volMus; ponVolumen(); },
     volumen(v) { vol = v; ponVolumen(); },
     silencio(b) { mudo = !!b; ponVolumen(); },
     calidad(c) { calidad = c; if (A) lleva(N.salaG.gain, c === 'baja' ? 0 : .8); },
     /* Para pruebas y ajustes. */
     sucesos: () => Object.keys(S),
-    mira: () => ({ estado, calor, corriendo, lento, muerto, cubierto, voces: vivas.size, cancion: sonando?.nombre || '', capas: sonando?.v, contexto: A?.state })
+    mira: () => ({ estado, calor, corriendo, lento, muerto, cubierto, voces: vivas.size, cancion: sonando?.nombre || '', capas: sonando?.v, lazos: Object.fromEntries(Object.entries(N?.lazos || {}).map(([n, g]) => [n, g.gain.value])), contexto: A?.state })
   };
 }
