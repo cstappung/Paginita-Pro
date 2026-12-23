@@ -130,6 +130,12 @@ test('las ayudas: cada una nombra lo que tienes en las manos', () => {
   for (const con of ['tecla', 'mando', 'dedo']) assert.ok(ayuda('poder', con));
   for (const T of NIVELES) for (const g of T.guia || []) for (const con of ['tecla', 'mando', 'dedo']) { const t = ayuda(g.haz, con); assert.ok(t && t.length < 62, `${T.id} ${g.haz} ${con}: ${t}`); if (con === 'dedo') assert.doesNotMatch(t, /\bW\b|Espacio|Clic/); }
 });
+test('un aviso vuelve a salir aunque su animación ya haya terminado', () => {
+  const { lanza } = carga('src/filo/marcador.js'); let veces = 0, vivas = [{ cancel() {}, play() { veces++; } }];
+  const el = { getAnimations: () => vivas };
+  lanza(el); vivas = []; lanza(el);   // el navegador deja de entregar las terminadas
+  assert.equal(veces, 2); assert.doesNotThrow(() => lanza({}));
+});
 /* El día que se publique, este test es el que hay que borrar. */
 test('está escondido: solo lo ven los beta testers', () => {
   assert.ok(E.enPrueba('filo')); assert.ok(!E.enPrueba('snaketd'));

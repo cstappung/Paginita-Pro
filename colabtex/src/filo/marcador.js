@@ -84,6 +84,16 @@ export function porticoDe(est) {
   return tipo;
 }
 
+/* Vuelve a lanzar la animación de CSS de un aviso. getAnimations() no entrega
+   las que ya terminaron, así que se guarda: sin esto cada aviso salía una vez. */
+const LANZADAS = new WeakMap();
+export function lanza(el) {
+  if (!el.getAnimations) return;
+  const v = el.getAnimations();
+  if (v.length) LANZADAS.set(el, v);
+  for (const a of LANZADAS.get(el) || []) { a.cancel(); a.play(); }
+}
+
 export function crea(ctx) {
   const T = ctx.trazado, K = ctx.motor.K, sitio = nivelFilo(T.id);
   const metas = sitio ? sitio.medallas : { oro: T.medallas[0] * 1000, plata: T.medallas[1] * 1000, bronce: T.medallas[2] * 1000 };
@@ -131,8 +141,6 @@ export function crea(ctx) {
 
   /* Escribe solo si cambió. */
   const pon = (k, v, f) => { if (previo[k] !== v) { previo[k] = v; f(v); } };
-  /* Vuelve a lanzar una animación de CSS sin crear nada. */
-  const lanza = el => { for (const a of el.getAnimations ? el.getAnimations() : []) { a.cancel(); a.play(); } };
   const proxima = ms => MEDALLAS_FILO.slice().find(k => ms <= metas[k]) || "";
 
   function reinicia() {
