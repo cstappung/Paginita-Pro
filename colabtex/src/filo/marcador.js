@@ -135,7 +135,7 @@ export function crea(ctx) {
   const aro = $(".fi-mira .i"), mira = $(".fi-mira"), flechas = [...d.querySelectorAll(".fi-peligro i")], racha = $(".fi-racha"), parcial = $(".fi-parcial");
   const poder = $(".fi-poder"), poderI = $(".fi-poder i"), cae = $(".fi-cae"), guia = $(".fi-ayuda"), causa = $(".fi-causa"), vuelve = $(".fi-vuelve"), son = $(".fi-son"), sonT = $(".fi-son b"), vel = $(".fi-vel b");
   const caen = cuenta(); let mejor = [], velV = 0, previo = {}, turno = 0;
-  const G = T.guia || [], PARTE = { haz: "parte" }, PODER = { haz: "poder" }, TAPA = { vigia: { haz: "rompe", veces: 0 }, ronin: { haz: "ronin", veces: 0 } }, VUELA = { haz: "remata", veces: 0, max: 1 }, VIA = {}; let nuevo = false, dada = null, hasta = 0, tramo = -1, caidas = 0, mira1 = 0, pronto = null, pide = false;
+  const G = T.guia || [], PARTE = { haz: "parte" }, PODER = { haz: "poder" }, TAPA = { vigia: { haz: "rompe", veces: 0 }, ronin: { haz: "ronin", veces: 0 } }, PELEA = { rompe: 1, remata: 1, duelo: 1, escudo: 1 }, VUELA = { haz: "remata", veces: 0, max: 1 }, VIA = {}; let nuevo = false, dada = null, hasta = 0, tramo = -1, caidas = 0, mira1 = 0, pronto = null, pide = false;
   const manos = () => ctx.tactil ? "dedo" : globalThis.Mando && Mando.conectado && Mando.conectado() ? "mando" : "tecla";
   /* La ayuda que toca donde está: la primera vez, todas; si no, solo la del
      tramo donde te caes, que se busca un poco antes de llegar. */
@@ -150,7 +150,7 @@ export function crea(ctx) {
   /* Lo que se enseña en medio de la pelea, justo cuando pasa: `seg` a la vista,
      pocas veces, esté donde esté quien juega. */
   function enseña(g, est, seg) { if (g.veces++ < (g.max || 2) && (nuevo || caidas > 0)) { dada = g; hasta = est.t + seg; guia.textContent = ayuda(g.haz, manos()); } }
-  const solo = est => !est.malos.some(m => m.vivo && Math.hypot(m.x - est.x, m.z - est.z) < 15);
+  const solo = (est, l) => !est.malos.some(m => m.vivo && Math.hypot(m.x - est.x, m.y - est.y, m.z - est.z) < l);
 
   /* Lo que no es del tren: un consejo o lo que se enseña en la pelea dura lo
      suyo; después manda la pista de donde estás. El aviso del poder espera a
@@ -159,9 +159,11 @@ export function crea(ctx) {
   function sigue(est) {
     const corre = dada && est.t < hasta, z = busca(est);
     if (corre && dada !== PODER && dada.haz !== "parte" && !G.includes(dada)) return dada;
+    // Con alguien encima no se cambia cómo vencerlo por el salto que viene después.
+    if (z && dada && PELEA[dada.haz] && !PELEA[z.haz] && est.t < hasta + 2 && !solo(est, 8)) return dada;
     if (z && (z !== dada || corre)) { if (dada === PODER && corre) pide = true; return z; }
     if (dada === PODER && corre) return dada;
-    return pide && est.poder >= 1 && !corre && solo(est) ? PODER : z;
+    return pide && est.poder >= 1 && !corre && solo(est, 15) ? PODER : z;
   }
 
   /* La primera vez en el tren, cada pórtico avisa cómo se pasa cuando viene
