@@ -120,6 +120,8 @@ test('las ayudas: cada una nombra lo que tienes en las manos', () => {
     }
     assert.fail(tipo + ' ' + como + ': no llegó');
   };
+  // El duelo se enseña por el color del aro (la hoja baja demasiado rápido).
+  for (const con of ['tecla', 'mando', 'dedo']) for (const h of ['duelo', 'ronin']) assert.match(ayuda(h, con), /dorado/);
   // La ayuda sigue al que viene: apenas pasa el brazo, manda el cable.
   const caja = (z, tipo) => [-4, .7, z - .5, 4, 3, z, tipo], est = { y: 0, z: 0, moviles: [caja(-20, 'brazo'), caja(-40, 'cable'), caja(-90, 'viga')] };
   assert.equal(viene(est), 'brazo'); est.z = -21; assert.equal(viene(est), 'cable'); est.z = -41; assert.equal(viene(est), '');
