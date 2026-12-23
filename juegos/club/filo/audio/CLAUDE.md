@@ -8,7 +8,7 @@ Sources and licences: `fuente/ORIGEN.md` (samples all CC0; keep it that way).
 
 - **Music = three stems in phase, always playing together**: `base`
   (always), `bateria` (running > 4 m/s), `furia` (`calor`: speed over 11 m/s,
-  cuts, deflections, wall jumps; it cools in ~8 s). Only gain and filter move,
+  cuts, deflections, wall jumps; it cools in ~4 s). Only gain and filter move,
   never `playbackRate`, so they never drift.
   A dead player does not restart the song.
 - Songs: `techos1` katana-boom-bap (101 bpm, chosen by Pía), `techos2`
@@ -39,9 +39,16 @@ Sources and licences: `fuente/ORIGEN.md` (samples all CC0; keep it that way).
   octave under what is written. Everything loses highs in `hace()` and `MEZCLA`.
 - Slow motion and death: music keeps its speed and pitch and goes under a
   low-pass, as if under water; effects at 0.68×; the `hondo` loop fills the inside.
-- Danger must be heard: `avisa` rises for exactly the enemy's warning time and is
-  placed left/right and by distance; it stops if that enemy dies. `gatillo` is
-  the rifle bolt, dry and close: it says «cut now».
+- **Danger must be heard over the music**: `avisa`, `gatillo` and `dispara` lose half
+  at 26 m (`LEJOS`), not 9, and duck the music. `avisa` rises for exactly the
+  enemy's warning time, follows the enemy every frame (side, distance, dull from
+  behind) and stops if it dies. One timbre each: Vigía = ratchet speeding up,
+  Escudo = two plate blows, Mastín = growl. `gatillo` hits in its first 5 ms: «cut now».
+- `furia` switches with hysteresis (`fuego`: on at .5 heat, off at .2) so the song
+  breathes with combat: about 14 changes a race, +2 dB in combat. Heat that never
+  cooled kept it at full for 85 % of the race.
+- `remata()`: after a cut, a taiko and shamisen hit on the song's next eighth note;
+  cuts in a row climb four notes. Never delay the cut itself.
 - Levels measured, not guessed: about −14 LUFS in a race, rain −27, cuts and deaths
   duck the music. The last node is a soft clipper (no added latency), not a compressor.
 - A new engine event needs a line in `S` (`sonido.js`):
