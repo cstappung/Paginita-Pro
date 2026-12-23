@@ -17,7 +17,7 @@ there once, when Pía asks). **This file is the contract**; art rules, limits pe
 | Movimiento | `J/motor-movimiento.js`, `S/{control,camara,moviles}.js`, `J/niveles/*.trazado.js` (+ its line in `indice.js`), `tests/filo-movimiento.test.cjs` |
 | Ciudad | `colabtex/filo3d/`, `S/{mundo,materiales,salida}.js`, `J/niveles/*.{bin,json,webp}`, `J/tex/` |
 | Combate | `J/motor-combate.js`, `S/{espada,enemigos,ronin,cortes,cuerpos,destellos}.js`, `J/combate/`, `tests/filo-combate.test.cjs` |
-| Pistola | `J/motor-disparo.js`, `S/pistola.js`, its level (`arma: 'pistola'`), `tests/filo-pistola.test.cjs` |
+| Pistola | level 4 (`arma: 'pistola'`): read `J/PISTOLA.md`; `J/motor-disparo.js`, `S/pistola.js` |
 | Sonido | `S/sonido.js`, `J/audio/` |
 | Página | `S/{menu,marcador,carrera,fantasma}.js`, `J/{estilo.css,repeticion.js}`, verifier, registrations |
 
