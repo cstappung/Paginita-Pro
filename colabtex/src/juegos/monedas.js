@@ -132,8 +132,8 @@ export const NIVEL = {
   /* Snake Club 3D, en el orden de LOGROS.snaketd: i200 i750 i2k · l300 l1k
      l3k · chico500 grande1k · t5 · p5k. */
   snaketd: "1231232234",
-  /* FILO, en el orden de LOGROS.filo: n1 n2 n3 n4 · m p · o1 o2 o3 o4 · x1 x3. */
-  filo: "112212233344",
+  /* FILO, en el orden de LOGROS.filo: n1 n2 n3 n4 · p · o1 o2 o3 o4 · x1. */
+  filo: "1122223334",
   /* Ajedrez Club, en el orden de LOGROS.ajedrezclub: b1 b2 b3 b4 r1 r4
      e30 e60 e120 e180. */
   ajedrezclub: "1234241234",

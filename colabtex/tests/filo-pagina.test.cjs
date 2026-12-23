@@ -95,7 +95,7 @@ test('las tablas, las reglas y las listas del sitio lo conocen', () => {
   }
   const L = carga('src/juegos/logros.js'), D = carga('src/juegos/discord.js'), P = carga('src/juegos/perfil-tarjeta.js'), Mo = carga('src/juegos/monedas.js');
   const o = F.nivelFilo('techos1').medallas.oro, logros = t => L.deMarca('filo', { categoria: 'club-filo-techos1', puntos: 1, tiempo: t }).join();
-  assert.equal(logros(1e7), 'n1'); assert.equal(logros(o), 'n1,m,p,o1'); assert.equal(logros(o * .9), 'n1,m,p,o1,x1');
+  assert.equal(logros(1e7), 'n1'); assert.equal(logros(o), 'n1,p,o1'); assert.equal(logros(o * .9), 'n1,p,o1,x1');
   assert.equal(L.LOGROS.filo.length, Mo.NIVEL.filo.length); assert.ok(!Mo.PAGO_CLUB.filo, 'repetir un nivel no paga');
   assert.equal(D.categoriaLegible('club-filo-techos1').modalidad, 'Nunca pares'); assert.match(D.marcaSolo('club-filo-techos1', { puntos: 1, tiempo: 48350 }), /0:48,35/);
   assert.equal(P.valorMarca('club-filo-techos1', { puntos: 1, tiempo: 48350 }), '0:48,35'); assert.equal(P.nombreCategoria('club-filo-techos1'), 'FILO · Nunca pares');
