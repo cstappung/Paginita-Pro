@@ -4,7 +4,8 @@ Cada panel plano pide un rectángulo propio en el mapa de luz (`rects`); al fina
 `atlas()` los acomoda. Grupos: pbr (paredes y piso), fino (detalle chico, no sale
 en «baja» ni en el reflejo), calco (pintura y mugre encima, usa la luz del panel
 que tiene debajo), luz (letreros y tubos), cuarto (ventanas con pieza adentro)."""
-import math
+import math, functools
+from contextlib import contextmanager
 from texturas import CAPAS, METROS
 GRUPOS = ['pbr', 'fino', 'calco', 'luz', 'cuarto']
 resta = lambda a, b: (a[0]-b[0], a[1]-b[1], a[2]-b[2])
@@ -17,10 +18,32 @@ class Panel:
     def __init__(s, o, u, v, w, h, r): s.o, s.u, s.v, s.w, s.h, s.r = o, u, v, w, h, r; s.n = cruz(u, v)
     def p(s, a, b, d=0.): return tuple(s.o[i]+s.u[i]*a+s.v[i]*b+s.n[i]*d for i in range(3))
 
+def entera(f):
+    """la función f(M, …) agrega una sola pieza: si estorba a la veda de M, se deshace completa"""
+    @functools.wraps(f)
+    def g(M, *a, **k):
+        with M.una(): return f(M, *a, **k)
+    return g
+
 class Malla:
     def __init__(s, azar):
-        s.R = azar; s.rects = []; s.luces = []; s.fino = False; s.tinte = (1, 1, 1); s.dens = 1.; s.via = 0.
+        s.R = azar; s.rects = []; s.luces = []; s.fino = False; s.tinte = (1, 1, 1); s.dens = 1.; s.via = 0.; s.veda = None; s.listas = []; s.dentro = False; s.quitadas = []
         s.g = {k: dict(p=[], n=[], t=[], uv=[], lu=[], c=[], k=[], i=[]) for k in GRUPOS}
+    @contextmanager
+    def una(s):
+        """lo que se agrega aquí adentro es una pieza: entra entera o no entra (ver Veda en puerto.py)"""
+        if s.veda is None or s.dentro: yield; return
+        s.dentro = True; a = {k: (len(G['p']), len(G['i'])) for k, G in s.g.items()}; nr = len(s.rects); L = [(l, len(l)) for l in [s.luces, *s.listas]]
+        try: yield
+        finally: s.dentro = False
+        for k, G in s.g.items():
+            m = next((i for i in range(a[k][0], len(G['p']), 4) if s.veda.choca(G['p'][i:i+4])), None)
+            if m is None: continue
+            s.quitadas.append(G['p'][m]); s.rects[nr:] = [(.01, .01)]*(len(s.rects)-nr)   # los números de rectángulo ya entregados siguen valiendo
+            for q, F in s.g.items():
+                for t, l in F.items(): del l[a[q][1 if t == 'i' else 0]:]
+            for l, n in L: del l[n:]
+            return
     def rect(s, w, h, dens=1.): s.rects.append((w*dens*s.dens, h*dens*s.dens)); return len(s.rects)-1
     def quad(s, grupo, P, n, t, uv, lu, tinte, capa):
         """n y t: uno para todo el cuadro o una lista de cuatro"""
@@ -41,6 +64,7 @@ class Malla:
                 L = [(x0, b0), (x1, b0), (x1, b1), (x0, b1)]
                 s.quad(gr, [P.p(*q) for q in L], P.n, u, [(q[0]/k+ou, q[1]/k+ov) for q in L], [(P.r, q[0]/w, q[1]/h) for q in L], tn, c)
         return P
+    @entera
     def caja(s, x, y, z, w, h, d, mat, caras='xXyYzZ', dens=1., tinte=None, giro=0., fino=None):
         """centro en x,z; base en y"""
         c, q = math.cos(giro), math.sin(giro); T = lambda a, b, e: (x+a*c+e*q, y+b, z-a*q+e*c); U = lambda a, e: (a*c+e*q, 0., -a*q+e*c); a, e = w/2, d/2; K = dict(dens=dens, tinte=tinte, fino=fino); S = {}
@@ -51,6 +75,7 @@ class Malla:
         if 'Y' in caras: S['Y'] = s.panel(T(-a, h, e), U(1, 0), U(0, -1), w, d, mat, **K)
         if 'y' in caras: K['dens'] = dens*.5; S['y'] = s.panel(T(-a, 0, -e), U(1, 0), U(0, 1), w, d, mat, **K)
         return S
+    @entera
     def liston(s, P, a, b, w, h, d0, d1, mat, lados='udlr', dens=.5, tinte=None, fino=None):
         """pieza pegada a un panel: centro en a, base en b, de la hondura d0 a d1. Sin la cara de atrás: no se ve y pesa."""
         m = tuple(-c for c in P.n); mv = tuple(-c for c in P.v); mu = tuple(-c for c in P.u); K = dict(dens=dens, tinte=tinte, fino=fino); l = d1-d0
@@ -59,6 +84,7 @@ class Malla:
         if 'r' in lados: s.panel(P.p(a+w/2, b, d1), m, P.v, l, h, mat, **K)
         if 'u' in lados: s.panel(P.p(a-w/2, b+h, d1), P.u, m, w, l, mat, **K)
         if 'd' in lados: s.panel(P.p(a-w/2, b, d0), P.u, P.n, w, l, mat, **K)
+    @entera
     def tubo(s, p, q, r, mat, lados=8, dens=.7, tinte=None, r2=None, grupo=None, fino=None, tapas=False, arco=(0, 1)):
         """caño liso de p a q; `grupo='luz'` lo hace tubo de neón"""
         r2 = r if r2 is None else r2; d = resta(q, p); L = math.sqrt(sum(a*a for a in d)); d = uni(d); u = uni(cruz((0, 1, 0) if abs(d[1]) < .9 else (1, 0, 0), d)); w = cruz(d, u)
@@ -70,17 +96,20 @@ class Malla:
             tA, tB = cruz(d, nA), cruz(d, nB)
             s.quad(gr, [m(p, nA, r), m(p, nB, r), m(q, nB, r2), m(q, nA, r2)], [nA, nB, nB, nA], [tA, tB, tB, tA], uv, [(R, A, 0), (R, B, 0), (R, B, 1), (R, A, 1)], tn, c)
         if tapas: s.disco(q, d, r2, mat, lados, tinte=tn, fino=fino)
+    @entera
     def disco(s, c, n, r, mat, lados=14, tinte=None, fino=None):
         n = uni(n); u = uni(cruz((0, 1, 0) if abs(n[1]) < .9 else (1, 0, 0), n)); w = cruz(n, u); R = s.rect(2*r, 2*r, .8); k = METROS[mat]; gr = 'fino' if (s.fino if fino is None else fino) else 'pbr'
         P = lambda a: (r*math.cos(a), r*math.sin(a)); lados += lados % 2
         for j in range(0, lados, 2):
             L = [(0, 0)]+[P(6.2831853*e/lados) for e in (j, j+1, j+2)]
             s.quad(gr, [tuple(c[i]+u[i]*a+w[i]*b for i in range(3)) for a, b in L], n, u, [(a/k, b/k) for a, b in L], [(R, .5+a/2/r, .5+b/2/r) for a, b in L], tinte or s.tinte, CAPAS.index(mat))
+    @entera
     def torno(s, c, perfil, mat, lados=14, tinte=None, dens=.7, tapa=True):
         """perfil [(radio, alto)] girado sobre un eje vertical"""
         for (r0, y0), (r1, y1) in zip(perfil, perfil[1:]):
             if abs(y1-y0) > 1e-4: s.tubo((c[0], c[1]+y0, c[2]), (c[0], c[1]+y1, c[2]), r0, mat, lados, dens, tinte, r1)
         if tapa: s.disco((c[0], c[1]+perfil[-1][1], c[2]), (0, 1, 0), perfil[-1][0], mat, lados, tinte)
+    @entera
     def cable(s, p, q, cae=.6, r=.018, n=7, tinte=(.10, .10, .11)):
         a = None
         for i in range(n+1):
@@ -88,9 +117,11 @@ class Malla:
             if a: s.tubo(a, c, r, 'lona', 3, .25, tinte, fino=True)
             a = tuple(c)
     # --- cosas que brillan o que van pegadas
+    @entera
     def letra(s, P, x, y, w, h, cel, sale=.012, tinte=(1, 1, 1), capa=0):
         """dibujo encendido del atlas de letreros sobre un panel. capa 1 y 2: flechas que corren hacia +u o −u (cel no importa); 3: lo negro no se dibuja"""
         L = [(x, y), (x+w, y), (x+w, y+h), (x, y+h)]; s.quad('luz', [P.p(a, b, sale) for a, b in L], P.n, P.u, [(cel[0], cel[1]), (cel[2], cel[1]), (cel[2], cel[3]), (cel[0], cel[3])], [(0, 0, 0)]*4, tinte, capa)
+    @entera
     def calco(s, P, x, y, w, h, cel, tinte=(1, 1, 1), sale=.004, giro=0, capa=0):
         c, q = math.cos(giro), math.sin(giro); L = [(-w/2, -h/2), (w/2, -h/2), (w/2, h/2), (-w/2, h/2)]; L = [(x+w/2+a*c-b*q, y+h/2+a*q+b*c) for a, b in L]
         if min(a for a, b in L) < 0 or min(b for a, b in L) < 0 or max(a for a, b in L) > P.w or max(b for a, b in L) > P.h: return

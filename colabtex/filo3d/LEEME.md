@@ -32,6 +32,14 @@ El nivel se pasa a JSON con:
   vagones calculados; los postes que pasan se iluminan en vivo (`uFarol`).
   Lo que pasa barre todo el recorrido: `tests/filo-ciudad.test.cjs` revisa que
   no atraviese nada. Correrlo después de `hornea.py` y `chico.py`.
+- `TEMA` en `viste.py` cambia el barrio: `techos4` es `puerto` (`puerto.py`:
+  bodegas, mamparas con vano, contenedores, carguero y grúas de muelle). Un muro
+  de menos de 1 m es mampara y no lleva torre debajo: la torre taparía la puerta.
+- Con `partes` o `blancos` en el trazado (nivel de la pistola) actúa la `Veda`:
+  toda pieza (`@entera` o `with M.una()`) que tape un blanco desde el recorrido
+  o entre donde algo se mueve se deshace completa. Lo que dibuja `tiros.js`
+  (grúas, cables) reserva su lugar en `LIBRE`. En el puerto no hay letras
+  verdes: ese color es de los blancos.
 - `muestras 0` rehace la malla y no toca la luz: sirve para mirar un nivel antes
   de calcularlo.
 - Peso: un nivel completo (tex + niveles) tiene que caber en 8 MB. Las normales
