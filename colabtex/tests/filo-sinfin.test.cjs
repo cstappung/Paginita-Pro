@@ -88,6 +88,45 @@ test('el Apagón alcanza a quien se queda y no a quien corre', () => {
   for (const m of e.malos) m.vivo = false; const ev = corre(e, 120 * 40, NADA); assert.equal(hay(ev, 'muere')[0][1], 'apagon');
   for (const s of [1, 2, 3, 4]) assert.ok(!fila(juega(s, { seg: 90, op: { inmune: true } }).ev, 'muere').length);
 });
+test('con la pistola hay que abrirse paso: portón y cruce en cada tramo, y solo con ella', () => {
+  const visto = {}; let tramos = 0;
+  for (const s of [3, 8, 14]) juega(s, { seg: 110, op: { inmune: true }, mira: e => {
+    if (!hay(e.ev, 'tramo').length) return; const g = e.inf;
+    for (const p of g.puestos) {
+      const k = p.mods.map(i => SF.modulos[i]), pist = g.armas[Math.floor(p.n / I.cada)] === 'pistola'; if (!pist) { assert.equal(k.length, 0, 'cerrado sin pistola'); assert.equal(p.hueco, 0); continue; }
+      tramos++; assert.ok(k.some(m => m.k < 'E'), 'sin portón'); assert.equal(k.filter(m => m.hueco).length, 1, 'sin cruce'); for (const m of k) visto[m.k] = 1;
+    }
+    const usados = g.puestos.flatMap(p => p.mods); assert.equal(new Set(usados).size, usados.length); assert.equal(g.modulos.filter(Boolean).length, usados.length, 'copias que no se devuelven');
+  } });
+  assert.ok(tramos > 12); assert.ok(Object.keys(visto).length >= 7, Object.keys(visto).join());
+});
+test('lo cerrado cierra: sin darle no se pasa, y quien lo intenta abierto sigue de largo', () => {
+  const probados = {};
+  for (let s = 1; s < 60 && Object.keys(probados).length < 7; s++) {
+    const e = M.crea(M.infinito.trazado(SF), { semilla: s * 13, inmune: true }), r = R.crea(e.trazado), sigue = () => { M.paso(e, r.lee(e)); if (e.ev.some(v => v[0] === 'tramo' || v[0] === 'revive')) r.ubica(e); };
+    const g = e.inf, nuevo = () => e.arma === 'pistola' && e.z > ahora().z - 4 ? ahora().mods.find(k => SF.modulos[k].partes.some(j => e.partes[j].t < 0) && !probados[SF.modulos[k].k]) : undefined, ahora = () => g.puestos.find(o => o.n === g.n);
+    let i; while ((i = nuevo()) === undefined && g.n < 9 && e.t < 90) sigue(); if (i === undefined) continue;
+    const m = SF.modulos[i], l = g.modulos[i], y = m.blancos.map(k => e.blancos[k].y); probados[m.k] = 1;
+    for (const k of m.blancos) e.blancos[k].y = 900; const n = g.n; for (let q = 0; q < 120 * 12; q++) { sigue(); if (!e.muerto) assert.ok(m.hueco ? g.n === n : e.z > l.z - 1, `${m.k}: pasó sin abrir`); }
+    m.blancos.forEach((k, j) => { e.blancos[k].y = y[j]; }); for (let q = 0; q < 120 * 40 && g.n === n; q++) sigue(); assert.ok(g.n > n, m.k + ': abierto tampoco pasa');
+  }
+  assert.ok(Object.keys(probados).length >= 6, Object.keys(probados).join());
+});
+test('al caer, lo que se abrió en este tramo se vuelve a cerrar', () => {
+  const e = M.crea(M.infinito.trazado(SF), { semilla: 3, inmune: true }), r = R.crea(e.trazado); while (e.arma !== 'pistola' || !e.partes.some(p => p.t >= 0 && !p.sellada)) { M.paso(e, r.lee(e)); if (e.ev.some(v => v[0] === 'tramo' || v[0] === 'revive')) r.ubica(e); }
+  const p = e.partes.find(q => q.t >= 0 && !q.sellada); M.revive(e); assert.equal(p.t, -1); assert.deepEqual(p.caja.slice(0, 6), p.c0); assert.ok(p.con.every(k => e.blancos[k].vivo));
+});
+test('los portones caben: sin tapar un rival ni una caja, con fachada a cada lado', () => {
+  for (const t of TRAMOS) {
+    assert.ok(t.cierres.length && t.barril, t.id);
+    for (const c of t.cierres) {
+      assert.ok(!t.sitios.some(s => Math.abs(s.z - c.z) < 1.6 && s.y === c.y), t.id + ': rival en el portón ' + c.z);
+      assert.ok(!t.cajas.some(q => q[6].papel !== 'piso' && q[6].papel !== 'fachada' && q[5] > c.z - 1.6 && q[2] < c.z + 1 && q[4] > c.y + .1 && q[1] < c.y + 3), t.id + ': una caja lo atraviesa ' + c.z);
+      for (const s of [-1, 1]) assert.ok(t.cajas.some(q => q[6].papel === 'fachada' && (s < 0 ? q[3] > c.x - 7 && q[3] < c.x : q[0] < c.x + 7 && q[0] > c.x) && q[2] < c.z - .9 && q[5] > c.z && q[4] > c.y + 4), t.id + ': sin fachada al lado ' + c.z);
+    }
+    const b = t.barril; assert.ok(t.cajas.some(c => b.x > c[0] && b.x < c[3] && b.z > c[2] && b.z < c[5] && Math.abs(c[4] - b.y) < .02) && !t.cajas.some(c => b.x > c[0] - .4 && b.x < c[3] + .4 && b.z > c[2] - .4 && b.z < c[5] + .4 && c[4] > b.y + .1 && c[1] < b.y + 1), t.id + ': el bidón no cabe');
+  }
+});
 test('puede durar mucho sin crecer: cajas, ruta y rivales tienen techo', () => {
   let cajas = 0; const { e } = juega(11, { seg: 200, op: { inmune: true }, mira: q => { cajas = Math.max(cajas, q.cajas.length); } }), malos = e.malos.length;
   assert.ok(cajas < 260, 'cajas: ' + cajas); assert.equal(malos, M.infinito.RANURAS.reduce((s, q) => s + q[1], 0)); assert.ok(e.inf.puestos.length === 4 && e.inf.n > 12);

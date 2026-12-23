@@ -30,6 +30,23 @@ personas): principiante 700 m y 80 s; intermedio 1.400 m y 2,5 min; quien juega
 bien 1.400 m, y uno de cada diez pasa 2.800 m. Medallas de monedas en
 `solo/filo-niveles.js` (`PAGO_SINFIN`: 250, 600, 1200 y 2500 m).
 
+## Con la pistola hay que abrirse paso
+
+Pedido de Pía (23 dic 2026): en «Sin fin» la pistola tiene que abrir partes del
+mapa, como en su nivel. Los modelos están en `niveles/cierres.js`: portones
+(`A` a `D`), pantalla que se suelta (`I`, `J`), contenedor (`K`) y bidón (`O`).
+
+- Solo en tramos que se cruzan con pistola: un portón (a veces dos) y un cruce
+  de más de 20 m al salir. El primero siempre es el contenedor, el más fácil.
+- Son copias fijas (`RANURAS`) que el motor muda (`modulo`, `comb.muda`) y
+  `tiros.js` dibuja (`mudate`). Sin luz horneada: caben en cualquier tramo.
+- Dónde cabe un portón lo dice el tramo (`cierre`), y necesita fachada a los
+  dos lados. Mide 9,4 m: con 6,2 un robot que solo insistía con saltos e impulsos casi siempre lo pasaba.
+- Bajo el contenedor no puede haber nada que se pise: con el caballete a −3 m
+  se cruzaba sin disparar. El hueco no puede bajar de 22 m (a 19 se saltaba).
+- Con pistola sale un rival menos. Así las tres armas quedan parejas; antes
+  quien empieza moría el doble con ella.
+
 ## Agregar o cambiar un tramo
 
 - Un tramo va de z 0 a −`L`, con todas sus cajas adentro; `sale` es donde

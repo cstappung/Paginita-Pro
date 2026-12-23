@@ -9,7 +9,7 @@ import { lanza } from "./marcador.js";
 const ARMA = {
   katana: { n: "Katana", poder: "Estocada", como: ["Choca, rompe la guardia y remata"] },
   martillo: { n: "Mazo", poder: "Terremoto", como: ["Pega antes de tenerlos encima", "En el aire, cae con todo sobre ellos"] },
-  pistola: { n: "Pistola", poder: "Ráfaga", como: ["Seis balas: el impulso recarga"] }
+  pistola: { n: "Pistola", poder: "Ráfaga", como: ["Dispara a los círculos verdes: abren el paso", "Seis balas: el impulso recarga"] }
 };
 /* Siluetas de una sola línea: se reconocen de reojo. */
 const DIBUJO = {
@@ -52,18 +52,24 @@ export function crea(ctx, d) {
     pon("a", est.arma, a => dibuja(lleva, a));
     pon("q", ctx.motor.infinito.I.cada - g.n % ctx.motor.infinito.I.cada, q => { lleva.querySelector("span").textContent = q === 1 ? "Cambia al terminar este tramo" : `Cambia en ${q} tramos`; });
   }
+  /* Con la pistola: a quien se queda parado frente a algo cerrado se le dice qué hacer. */
+  const ABRE = { cortina: "Dispara al círculo verde para abrir", letrero: "Suelta la pantalla: dispara al círculo verde", carga: "Baja el contenedor: dispara al círculo verde" }; let frente = null, desde = 0;
+  function cerrado(est) {
+    const q = est.arma === "pistola" && !est.muerto ? est.partes.find(p => p.t < 0 && est.z > p.caja[5] && est.z - p.caja[5] < 9 && Math.abs(est.y - p.caja[1] - (p.tipo === "cortina" ? 0 : p.va[1])) < 4) : null;
+    if (q !== frente) { frente = q; desde = est.t; } else if (q && est.t - desde > 1.6) { desde = est.t + 3; dice(q.con.length > 1 ? "Dispara a los tres círculos verdes" : ABRE[q.tipo]); }
+  }
   return {
-    reinicia(est) { previo = {}; antes = marcas().de("sinfin").m || 0; dije = !antes; regalo = null; traia = 0; for (const e of [toma, anota, vuela, gana]) e.classList.remove("va"); rec.textContent = antes ? "Récord " + metros(antes) : ""; som.style.opacity = "0"; if (est) pinta(est); },
+    reinicia(est) { frente = null; previo = {}; antes = marcas().de("sinfin").m || 0; dije = !antes; regalo = null; traia = 0; for (const e of [toma, anota, vuela, gana]) e.classList.remove("va"); rec.textContent = antes ? "Récord " + metros(antes) : ""; som.style.opacity = "0"; if (est) pinta(est); },
     evento(ev, est) {
       const q = ev[0], g = est.inf;
-      if (q === "arma") { if (regalo) regalo.t = est.t + 2.5; dibuja(toma, ev[1]); const c = ARMA[ev[1]].como; toma.querySelector("span").textContent = c[Math.floor(g.n / 3) % c.length]; toma.classList.add("va"); lanza(toma); }
+      if (q === "arma") { if (regalo) regalo.t = est.t + 2.5; dibuja(toma, ev[1]); const c = ARMA[ev[1]].como; toma.querySelector("span").textContent = c[Math.min(c.length - 1, g.armas.slice(0, Math.floor(g.n / 3)).filter(a => a === ev[1]).length)]; toma.classList.add("va"); lanza(toma); }
       else if (q === "vida") { regalo = { t: est.t, x: g.vidas >= ctx.motor.infinito.I.tope ? "Ya tienes todas las que caben" : `Ahora tienes ${g.vidas}. La próxima pide ${g.pide} tramos limpios` }; traia = 0; }
       else if (q === "brasa") { const lleno = g.vidas >= ctx.motor.infinito.I.tope, f = ev[2] - ev[1]; traia = ev[1]; dice(lleno ? "Tramo limpio" : `Tramo limpio: ${f === 1 ? "falta uno" : `faltan ${f}`} para otra vida`); if (!lleno) for (const e of [vuela, vid, bra]) { e.classList.add(e === vuela ? "va" : "da"); lanza(e); } }
       else if (q === "tramo" && !ev[2] && est.t - (g.ultima || 0) > 1) { /* sin limpiar: no se reta a nadie */ }
       else if (q === "muere") { const p = traia && g.vidas > 0 ? ". El rombo se vació" : ""; traia = 0; dice((g.vidas > 1 ? `Te quedan ${g.vidas} vidas` : g.vidas === 1 ? "Última vida" : "Se acabó") + p, true); }
     },
     cuadro(est) {
-      const g = est.inf; pinta(est);
+      const g = est.inf; pinta(est); cerrado(est);
       if (regalo && est.t >= regalo.t) { gana.lastChild.textContent = regalo.x; regalo = null; for (const e of [gana, vid]) { e.classList.add(e === gana ? "va" : "da"); lanza(e); } }
       pon("m", Math.floor(g.metros), v => { m.textContent = metros(v); if (!dije && v > antes) { dije = true; dice("Récord tuyo"); rec.textContent = "Récord nuevo"; } });
       // el Apagón: una raya que se llena mientras más cerca lo tienes, y al final los bordes se cierran

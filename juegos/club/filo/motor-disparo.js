@@ -74,6 +74,18 @@
     for (const p of e.partes) if (p.t >= 0) p.sellada = true;
   }
 
+  /* «Sin fin» muda las puertas de lugar: `m` dice cuáles blancos y partes van
+     juntos. Sin lugar quedan guardados: ni reciben tiros ni se mueven. */
+  function muda(e, m, l) {
+    const T = e.trazado;
+    for (const k of m.blancos) { const b = e.blancos[k], o = T.blancos[k]; b.vivo = !!l; b.sellado = !l; b.mecha = 0; if (l) { b.x = o.x + l.x; b.y = o.y + l.y; b.z = o.z + l.z; } }
+    for (const k of m.partes) {
+      const p = e.partes[k], c = T.partes[k].caja; p.sellada = !l; p.t = l ? -1 : p.T;
+      if (l) for (let i = 0; i < 6; i++) p.c0[i] = c[i] + (i % 3 === 0 ? l.x : i % 3 === 1 ? l.y : l.z);
+      coloca(p);
+    }
+  }
+
   // ---------- lo que se mueve ----------
   /* Lo que cuelga cae cada vez más rápido; la cortina sube pareja y frena. */
   const curva = (tipo, s) => tipo === 'cortina' ? s * (2 - s) : s * s;
@@ -228,5 +240,5 @@
     }
     partes(e, dt); saltos(e, dt);
   }
-  return { P, inicia, limpio, guarda, arma };
+  return { P, inicia, limpio, guarda, arma, muda };
 });

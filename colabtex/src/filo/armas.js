@@ -12,7 +12,8 @@ export function crea(ctx) {
     listo: Promise.all(Object.values(A).map(a => a.listo)), get manos() { return A[mano].manos; }, get mano() { return mano; }, A,
     reinicia(e) { mano = e.arma || 'katana'; cada((a, k) => { a.reinicia?.(e); if (k !== mano) a.esconde?.(); }); },
     evento(ev, e) { if (ev[0] === 'arma') { A[mano].esconde?.(); mano = ev[1]; ctx.golpe = 0; A[mano].reinicia?.(e); return; } A[mano].evento?.(ev, e); },
-    cuadro(e, dt, a) { A[mano].cuadro?.(e, dt, a); },
+    /* Los portones se ven venir antes de tener la pistola y siguen ahí después. */
+    cuadro(e, dt, a) { if (mano !== 'pistola') A.pistola.tiros.cuadro(e, dt); A[mano].cuadro?.(e, dt, a); },
     calidad(c) { cada(a => a.calidad?.(c)); }, ajusta(q) { cada(a => a.ajusta?.(q)); }, cambia(q) { cada(a => a.cambia?.(q)); }, nivel(t) { cada(a => a.nivel?.(t)); },
     calienta(si) { cada(a => a.calienta?.(si)); }, suelta() { cada(a => a.suelta?.()); },
   };

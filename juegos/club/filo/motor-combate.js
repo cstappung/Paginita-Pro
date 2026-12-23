@@ -566,5 +566,5 @@
     e.tajo = e.tajoV = e.tajoB = e.estoca = e.cierra = 0; e.vuelo = -1; e.tajoP = 9; e.limpio = true; e.antTajo = e.antPoder = true;
     martillo.limpio(e); if (e.arma === 'pistola') { disparo.limpio(e); e.antTiro = e.antRafaga = true; }
   }
-  return { C, inicia, combate, guarda, revive, toma, nace };
+  return { C, inicia, combate, guarda, revive, toma, nace, muda: disparo.muda };
 });

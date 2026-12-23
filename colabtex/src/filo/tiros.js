@@ -5,6 +5,8 @@
      partes   cortina, pantalla y contenedor, con sus rieles y grúas; el portón
               que pide varias cajas lleva una luz por cada una
      tiros    balas que se ven pasar, marcas en los muros, humo y explosiones
+     módulos  en «Sin fin» las puertas son copias que se mudan de tramo
+              (niveles/cierres.js): se arman una vez y se llevan a su lugar
    Las piezas y la piel de metal son las de moviles.js. Todo se crea al cargar. */
 import * as THREE from 'three';
 import { taller, fragmento, ACERO, FRANJA, LUZ, NEGRO, PLANCHA, PINTURA, PANTALLA } from './moviles.js';
@@ -13,7 +15,7 @@ import { NIEBLA } from './materiales.js';
 const VERDE = [.42, 1, .07], ROJO = [1, .05, .03], BLANCO = [.75, .92, 1], AMBAR = [1, .36, .03];
 const LEJOS = 95, MARCAS = 40, HUMOS = { baja: 34, media: 64, alta: 96 }, MAXH = 96, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 /* Celdas de letrero.webp: LA CORONA y AGUA PURA (sin los bordes). */
-const AVISO = [[.583, .688, .414, .153], [.02, .688, .33, .153]];
+const AVISO = [[.583, .688, .414, .153], [.02, .688, .54, .153]];
 
 const VERT = /* glsl */`
 in vec3 tangente;in vec4 cara;in float clase;uniform vec3 uMov;
@@ -50,6 +52,22 @@ export function crea(ctx) {
   const dentro = (x, y, z) => T.cajas.some(q => x > q[0] && x < q[3] && y > q[1] && y < q[4] && z > q[2] && z < q[5]);
   /* Hacia dónde mira lo que está en un muro: al revés del muro que tiene pegado. */
   const frente = b => { for (const [x, z, g] of [[0, -1, 0], [0, 1, Math.PI], [-1, 0, Math.PI / 2], [1, 0, -Math.PI / 2]]) if (dentro(b.x + x * .4, b.y, b.z + z * .4)) return g; return 0; };
+  /* El muro que rodea la cortina en «Sin fin»: abajo planchas y contrafuertes,
+     arriba una persiana de vigas que deja ver el cielo pero no pasar. */
+  function muralla(m, p, W, H) {
+    const { ancho: A, alto: T, aviso } = p.marco, c = p.caja, x = (c[0] + c[3]) / 2, zf = .45, zb = -.45, M = 6.1, L = [[-A - x, -W - .3], [W + .3, A - x]];
+    for (const [a, b] of L) {
+      m.caja(a, -.4, zb, b, M, zf - .12, PLANCHA); m.caja(a, 0, zf - .12, b, .42, zf + .02, FRANJA); m.caja(a, M - .16, zf - .12, b, M + .1, zf + .1);
+      const n = Math.max(1, Math.round((b - a) / 1.25)), w = (b - a) / n; for (let i = 0; i <= n; i++) m.caja(a + i * w - .07, .42, zf - .12, a + i * w + .07, M - .16, zf + .06);
+      for (let i = 0; i < n; i++) { const X = a + i * w, k = [X + .16, X + w - .16]; m.caja(k[0], .62, zf - .12, k[1], 2.3, zf - .06, PINTURA); m.caja(k[0], 2.48, zf - .12, k[1], 4.2, zf - .06, PINTURA); m.caja(k[0], 4.38, zf - .12, k[1], M - .34, zf - .06, PINTURA); }
+      m.tubo([a, 2.39, zf + .02], [b, 2.39, zf + .02], .03, ACERO); m.tubo([a, 4.29, zf + .02], [b, 4.29, zf + .02], .03, ACERO);
+    }
+    m.caja(-W - .3, H + .6, zb, W + .3, M, zf - .12, PLANCHA); m.caja(-W - .3, M - .16, zf - .12, W + .3, M + .1, zf + .1);
+    for (let i = 0; i < 4; i++) m.caja(-W + .1 + i * W / 2, H + .85, zf - .12, -W - .1 + (i + 1) * W / 2, M - .34, zf - .05, PINTURA);
+    const a = -A - x, b = A - x, n = 8, w = (b - a) / n; for (let i = 0; i <= n; i++) m.barra([a + i * w, M, -.1], [a + i * w, T, -.1], .16, .3); for (let y = M + .34; y < T - .1; y += .42) m.caja(a, y, -.2, b, y + .17, .06); m.caja(a, T - .16, -.3, b, T + .06, .2, FRANJA);
+    for (const s of [0, 1]) for (let i = 0; i < n; i += 2) m.barra([a + (i + s) * w, M, -.34], [a + (i + 1 - s) * w, T, -.34], .09);
+    if (aviso) { const X = aviso[0] - x, Y = aviso[1], a = aviso[0] > 0 ? 1.7 : 1.3; m.caja(X - a - .12, Y - .72, zf - .06, X + a + .12, Y + .72, zf + .12, NEGRO); m.plano([X, Y, zf + .14], [0, 0, 1], [1, 0, 0], a, .6, PANTALLA); for (const s of [-1, 1]) m.barra([X + s * 1.2, Y + .72, zf], [X + s * 1.2, M, zf], .06); }
+  }
   const quePasa = k => partes.findIndex(p => [].concat(p.con).includes(k));
 
   function cerradura(b, k) {
@@ -90,9 +108,10 @@ export function crea(ctx) {
     // fijo: rieles, dintel con el tambor, y la barra que está roja o blanca
     const F = .45, d = F + .16; for (const s of [-1, 1]) { m.caja(s * (W + .16) - .16, 0, -.1, s * (W + .16) + .16, H + .1, F + .08, PLANCHA); m.caja(s * (W + .06) - .07, 0, F + .08, s * (W + .06) + .07, H, F + .14); m.caja(s * (W + .24) - .06, 0, F + .08, s * (W + .24) + .06, 1.1, F + .1, FRANJA); }
     m.caja(-W - .34, H, -.1, W + .34, H + .58, d, PLANCHA); m.caja(-W - .38, H + .56, -.1, W + .38, H + .64, d + .06); m.caja(-W - .3, H + .02, d, W + .3, H + .1, d + .04, FRANJA); m.tubo([-W, H + .24, d + .05], [W, H + .24, d + .05], .045); for (const s of [-1, 0, 1]) m.caja(s * W - .05, H + .16, d, s * W + .05, H + .32, d + .08);
+    if (p.marco) muralla(m, p, W, H);
     m.tubo([-W - .02, .1, F + .16], [-W - .02, H - .05, F + .16], .018); m.tubo([W + .02, .1, F + .16], [W + .02, H - .05, F + .16], .018);
     const L = [[-W, H + .24, d + .1], [W, H + .24, d + .1]], cs = Math.cos(g), sn = Math.sin(g), gi = q => [cs * q[0] + sn * q[2], q[1], -sn * q[0] + cs * q[2]];
-    return { mueve: pieza([[t, g]], x, c[1], z, ROJO, { pinta: [[.09, .13, .15], [.02, .02, .022]], tubos: [L.map(gi)] }), fijo: pieza([[m, g]], x, c[1], z, ROJO, { tubos: [L.map(gi)] }) };
+    return { mueve: pieza([[t, g]], x, c[1], z, ROJO, { pinta: [[.09, .13, .15], [.02, .02, .022]], tubos: [L.map(gi)] }), fijo: pieza([[m, g]], x, c[1], z, ROJO, { tubos: [L.map(gi)], ...(p.marco && { pinta: [[.10, .15, .17], [.02, .02, .022]], pan: AVISO[p.marco.aviso?.[0] > 0 ? 1 : 0] }) }) };
   }
   /* Un portón que pide varias cajas lleva una luz por cada una en el dintel, en
      el orden en que se ven: roja si falta, blanca cuando ya le diste. */
@@ -107,7 +126,7 @@ export function crea(ctx) {
   function letrero(p, i) {
     const c = p.caja, largo = c[5] - c[2] > c[3] - c[0], x = (c[0] + c[3]) / 2, z = (c[2] + c[5]) / 2, L = Math.max(c[5] - c[2], c[3] - c[0]) / 2, E = Math.min(c[5] - c[2], c[3] - c[0]) / 2, H = c[4] - c[1], cae = -p.va[1];
     // la cara que se corre mira a donde el jugador tiene la ruta
-    const r = T.ruta.reduce((a, q) => { const d = Math.hypot(q[0] - x, q[2] - z); return d < a[0] ? [d, q] : a; }, [1e9])[1], g = largo ? (r[0] > x ? Math.PI / 2 : -Math.PI / 2) : (r[2] > z ? 0 : Math.PI), t = taller(), m = taller(), z0 = E;
+    const r = p.mira ? [x + p.mira * 9, 0, z] : T.ruta.reduce((a, q) => { const d = Math.hypot(q[0] - x, q[2] - z); return d < a[0] ? [d, q] : a; }, [1e9])[1], g = largo ? (r[0] > x ? Math.PI / 2 : -Math.PI / 2) : (r[2] > z ? 0 : Math.PI), t = taller(), m = taller(), z0 = E;
     t.caja(-L, 0, -E, L, H, E - .16, PLANCHA); const y0 = 2.4, y1 = H - .7; t.plano([0, (y0 + y1) / 2, z0 - .02], [0, 0, 1], [1, 0, 0], L - .5, (y1 - y0) / 2, PANTALLA); t.plano([0, (y0 + y1) / 2, -E - .02], [0, 0, -1], [-1, 0, 0], L - .5, (y1 - y0) / 2, PANTALLA);
     t.caja(-L, y1, E - .16, L, H, E, PLANCHA); t.caja(-L, y0 - .5, E - .16, L, y0, E); t.caja(-L, .5, E - .16, L, y0 - .5, E - .06, FRANJA); t.caja(-L, 0, E - .16, L, .5, E, PLANCHA); for (const s of [-1, 1]) t.caja(s * (L - .25) - .25, 0, E - .16, s * (L - .25) + .25, H, E, PLANCHA);
     const n = 9; for (let q = 0; q <= n; q++) { const X = -L + 2 * L * q / n; t.caja(X - .05, .5, E - .06, X + .05, y0 - .5, E); } t.tubo([-L + .5, y0 - .06, E + .02], [L - .5, y0 - .06, E + .02], .05); t.tubo([-L + .5, y1 + .06, E + .02], [L - .5, y1 + .06, E + .02], .035);
@@ -133,8 +152,13 @@ export function crea(ctx) {
     const y0 = H + .35, yg = H + 4.6, yp = H + 7.2; for (const s of [-1, 1]) { m.barra([-L * .92, y0, s * E * .8], [L * .92, y0, s * E * .8], .18); m.barra([s * L * .92, y0, -E * .9], [s * L * .92, y0, E * .9], .22, .22, FRANJA); for (const e of [-1, 1]) { m.barra([s * L * .92, y0 - .3, e * E * .8], [s * L * .92, y0, e * E * .8], .12); m.tubo([s * L * .9, y0, e * E * .8], [0, yg, 0], .03, NEGRO); } }
     m.caja(-.3, yg - .1, -.22, .3, yg + .8, .22, FRANJA); for (const s of [-1, 1]) m.tubo([s * .12, yg + .7, 0], [s * .12, yp, 0], .03, NEGRO); m.caja(-.7, yp - .1, -.8, .7, yp + .25, .8, PLANCHA);
     // en su marco, −x del mundo es… la pluma corre por z local, desde la torre
-    const lado = -1, zt = lado * 9.2, yb = 12 - c[1], fin = 5; for (const a of [-.6, .6]) { for (const Y of [yp + .25, yp + 1.5]) m.barra([Y > yp + 1 ? 0 : a, Y, zt - 4], [Y > yp + 1 ? 0 : a, Y, fin], .13); for (let i = 0; i < 15; i++) { const w = (fin - zt + 4) / 15, Z = zt - 4 + i * w; m.barra([a, yp + .25, Z], [0, yp + 1.5, Z + w / 2], .06); m.barra([0, yp + 1.5, Z + w / 2], [a, yp + .25, Z + w], .06); } }
+    const lado = -1, zt = lado * 9.2, yb = (p.pilar ? -34 : 12) - c[1], fin = 5; for (const a of [-.6, .6]) { for (const Y of [yp + .25, yp + 1.5]) m.barra([Y > yp + 1 ? 0 : a, Y, zt - 4], [Y > yp + 1 ? 0 : a, Y, fin], .13); for (let i = 0; i < 15; i++) { const w = (fin - zt + 4) / 15, Z = zt - 4 + i * w; m.barra([a, yp + .25, Z], [0, yp + 1.5, Z + w / 2], .06); m.barra([0, yp + 1.5, Z + w / 2], [a, yp + .25, Z + w], .06); } }
     for (const a of [-.6, .6]) for (const e of [-.6, .6]) m.barra([a, yb, zt + e], [a, yp + .3, zt + e], .15); for (let Y = yb, d = 0; Y < yp - .6; Y += 1.2, d = 1 - d) for (const a of [-.6, .6]) { m.barra([a, Y, zt + (d ? .6 : -.6)], [a, Y + 1.2, zt + (d ? -.6 : .6)], .06); m.barra([d ? .6 : -.6, Y, zt + a], [d ? -.6 : .6, Y + 1.2, zt + a], .06); } m.caja(-1, yb, zt - 1, 1, yb + .4, zt + 1, PLANCHA); m.caja(-1.1, yp + .1, zt - 6, 1.1, yp + 1.3, zt - 4, PLANCHA); m.tubo([-.6, yp + .2, zt + .7], [-.6, yp + .2, fin], .03);
+    if (p.pilar) {                         // «Sin fin»: no cae sobre un edificio sino sobre un caballete de fierro
+      const y1 = p.va[1], y2 = y1 - 42, q = [[-L * .8, -E * .6], [-L * .8, E * .6], [L * .8, E * .6], [L * .8, -E * .6]]; for (const [X, Z] of q) m.barra([X, y2, Z], [X, y1, Z], .26);
+      for (let Y = y1 - .2, d = 0; Y > y1 - 26; Y -= 4.2, d = 1 - d) for (let i = 0; i < 4; i++) { const a = q[i], b = q[(i + 1) % 4]; m.barra([a[0], Y, a[1]], [b[0], Y, b[1]], .16); m.barra([a[0], d ? Y : Y - 4.2, a[1]], [b[0], d ? Y - 4.2 : Y, b[1]], .09); }
+      for (const s of [-1, 1]) { m.caja(-L * .86, y1 - .24, s * E * .6 - .16, L * .86, y1, s * E * .6 + .16, FRANJA); }
+    }
     brazo(m, p, x, c[1], z, g, yp, 0);
     return { mueve: pieza([[t, g]], x, c[1], z, AMBAR, { pinta: [[.36, .07, .025], [.5, .5, .5]] }), fijo: pieza([[m, g]], x, c[1], z, AMBAR) };
   }
@@ -172,6 +196,19 @@ export function crea(ctx) {
   B.push(...blancos.map((b, k) => b.tipo === 'bidon' ? bidon(b) : b.tipo === 'gancho' ? gancho(b, k) : cerradura(b, k))); let nl = 0;
   P.push(...partes.map(p => p.tipo === 'cortina' ? cortina(p) : p.tipo === 'carga' ? carga(p) : letrero(p, nl++))); const LUCES = partes.flatMap(p => p.tipo === 'cortina' && [].concat(p.con).length > 1 ? luces(p) : []), TODO = [...B, ...P.flatMap(p => [p.mueve, p.fijo]), ...LUCES], cayo = T.malos.map(() => 0);
   const sacude = partes.map(() => 0);
+  /* Módulos: lleva las piezas de cada copia a donde la puso el motor y les
+     vuelve a buscar los letreros que las alumbran. */
+  const MOD = (T.modulos || []).map(m => ({ va: null, x: 1e9, z: 0, q: [...m.blancos.map(k => B[k]), ...m.partes.flatMap(k => [P[k].mueve, P[k].fijo]), ...LUCES.filter(l => m.blancos.includes(l.k))] }));
+  for (const m of MOD) for (const q of m.q) { q.p0 = q.q.position.clone(); q.c0 = q.c.clone(); if (q.o) q.o0 = q.o.slice(); q.guardada = true; }
+  function mudate(est) {
+    if (est.inf) MOD.forEach((m, i) => {
+      const l = est.inf.modulos[i]; if (!l) { if (m.x !== 1e9) { m.x = 1e9; for (const q of m.q) q.guardada = true; } return; } if (m.x === l.x && m.z === l.z && m.y === l.y) return; m.x = l.x; m.y = l.y; m.z = l.z;
+      for (const q of m.q) {
+        q.guardada = false; q.q.position.set(q.p0.x + l.x, q.p0.y + l.y, q.p0.z + l.z); q.q.updateMatrix(); q.q.updateMatrixWorld(); q.c.set(q.c0.x + l.x, q.c0.y + l.y, q.c0.z + l.z); if (q.o) q.o = [q.o0[0] + l.x, q.o0[1] + l.y, q.o0[2] + l.z]; q.u.uMov.value.set(0, 0, 0);
+        const L = cercanas(q.c.x, q.c.y, q.c.z); q.u.uLp.value = L.map(e => e[0]); q.u.uLq.value = L.map(e => e[1]);
+      }
+    });
+  }
 
   return {
     listo: Promise.resolve(),
@@ -186,12 +223,12 @@ export function crea(ctx) {
       else if (k === 'choca') { D?.chispas(a, b, c, 40, { v: 9, piso: est.y, reparte: .05 }); D?.chispas(a, b, c, 14, { v: 6, tono: 1, piso: est.y }); D?.brillo(a, b, c, .7, 9, 7, 4, 1.4); }
       else if (k === 'blanco' && est.blancos[a].tipo !== 'bidon') { D?.chispas(b, c, d, 60, { v: 8, piso: est.y, reparte: .3 }); D?.chispas(b, c, d, 24, { v: 6, tono: 1, piso: est.y, reparte: .3 }); D?.brillo(b, c, d, .9, 5, 9, 3, 1.4); mundo.destello?.(b, c, d, [.5, 1, .4], 12); for (let i = 0; i < 5; i++) humo(b, c + .2, d, { T: 1.3, r: .10, R: .55, f: i < 2 ? .7 : 0, a: .45, v: [0, 1, 0], s: .7 }); }
       else if (k === 'explota') estalla(a, b, c);
-      else if (k === 'mueve') limpiaMarcas(partes[a].caja);
+      else if (k === 'mueve') limpiaMarcas(est.partes[a].c0);
       else if (k === 'encaja') { sacude[a] = 1; const q = est.partes[a].caja, tipo = e === 'cortina' ? 0 : 1; if (tipo) { golpe = Math.max(golpe, .5); for (let i = 0; i < 12; i++) humo(q[0] + Math.random() * (q[3] - q[0]), q[1] + .2, q[2] + Math.random() * (q[5] - q[2]), { T: 1.2, r: .3, R: 1.3, a: .32, v: [0, .7, 0], s: 1.6 }); } D?.chispas((q[0] + q[3]) / 2, tipo ? q[4] : q[4], (q[2] + q[5]) / 2, 30, { v: 6, piso: q[1], reparte: Math.max(q[3] - q[0], q[5] - q[2]) }); }
     },
     cuadro(est, dt) {
-      if (tibio) return; D = ctx.destellos; const o = ctx.camara.position, w = dt * (est.lento ? .35 : 1); reloj += w; MAR.material.uniforms.uR.value = reloj; golpe *= Math.exp(-dt * 6); ctx.golpe = golpe;
-      for (const q of TODO) q.q.visible = q.c.distanceTo(o) - q.r < LEJOS;
+      if (tibio) return; D = ctx.destellos; const o = ctx.camara.position, w = dt * (est.lento ? .35 : 1); reloj += w; MAR.material.uniforms.uR.value = reloj; golpe *= Math.exp(-dt * 6); if (est.arma === 'pistola') ctx.golpe = golpe;
+      mudate(est); for (const q of TODO) q.q.visible = !q.guardada && q.c.distanceTo(o) - q.r < LEJOS;
       const late = .72 + .28 * Math.sin(reloj * 7);
       for (let k = 0; k < B.length; k++) {
         const b = est.blancos[k], q = B[k]; if (!b) continue;
@@ -204,7 +241,7 @@ export function crea(ctx) {
         if (q.tipo === 'cortina') { const f = P[k].fijo.u, ya = q.t >= 0; f.uNeon.value.set(...(ya ? BLANCO : ROJO)); f.uVivo.value = ya ? .8 : .55 + .45 * late; P[k].mueve.u.uNeon.value.copy(f.uNeon.value); if (q.t >= 0 && q.t < q.T && D) D.chispas(Math.random() < .5 ? q.caja[0] : q.caja[3], q.c0[4], (q.c0[2] + q.c0[5]) / 2 + .1, 3, { v: 3, piso: q.c0[1] }); }
       }
       for (const l of LUCES) {
-        const falta = est.blancos[l.k]?.vivo, n = falta ? ROJO : BLANCO; l.u.uNeon.value.set(n[0], n[1], n[2]); l.u.uVivo.value = falta ? .5 + .6 * late : 1.1;
+        if (l.guardada) continue; const falta = est.blancos[l.k]?.vivo, n = falta ? ROJO : BLANCO; l.u.uNeon.value.set(n[0], n[1], n[2]); l.u.uVivo.value = falta ? .5 + .6 * late : 1.1;
         if (l.q.visible && D) { const d = o.distanceTo(l.q.position); if (d < 60) D.brillo(l.o[0], l.o[1], l.o[2], .42 + .010 * d, falta ? 1.5 : .8, falta ? .08 : 1, falta ? .05 : 1.1, -1); }
       }
       // Quien salta desde un techo levanta polvo y agua al caer.

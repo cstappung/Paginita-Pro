@@ -29,7 +29,7 @@
       let p = ruta[Math.min(m.i, ruta.length - 1)];
       const dx = p[0] - est.x, dz = p[2] - est.z, d = Math.hypot(dx, dz);
       const v = Math.hypot(est.vx, est.vz) || 1;
-      const pasado = d < 5 && (dx * est.vx + dz * est.vz) / v < 0.12;
+      const pasado = d < 5 && !(est.arma === 'pistola' && p[3] === 'salta' && v < 2) && (dx * est.vx + dz * est.vz) / v < 0.12;
       if (m.i < ruta.length && (d < 0.35 || pasado)) {
         const haz = p[3]; m.i++;
         m.desliza = haz === 'desliza';
@@ -119,7 +119,7 @@
       for (const q of est.malos) if (q.vivo) { const cubre = q.tipo === 'ronin' && !(q.abierto > 0), d = cubre ? 12 : 30, encima = !cubre && Math.abs(q.y - est.y) < 2 && Math.hypot(q.x - est.x, q.z - est.z) < (q.tipo === 'mastin' ? 9 : 5); if (encima) cierra = true; mira(q.x, q.y + (q.tipo === 'mastin' ? 0.45 : 1.2), q.z, d, encima ? -60 : cubre && (q.estado === 'avisa' || q.estado === 'ataca') ? -20 : cubre ? 30 : 0, cubre && q.estado !== 'ataca' && !(q.estado === 'avisa' && q.ap > 0.55)); cierra = tapado; }
       return mejor;
     };
-    m.tapado = est => est.suelo && est.partes.some(p => { const c = p.caja; return p.tipo === 'cortina' && p.t < 0 && est.x > c[0] - 2.4 && est.x < c[3] + 2.4 && est.z > c[2] - 2.4 && est.z < c[5] + 2.4 && est.y < c[4]; });
+    m.tapado = est => est.suelo && est.partes.some(p => { const c = p.caja; if (p.tipo !== 'cortina') return p.t < p.T * 0.6 && Math.hypot(Math.max(c[0] - est.x, 0, est.x - c[3]), Math.max(c[2] - est.z, 0, est.z - c[5])) < 6 && Math.abs(c[1] + p.va[1] * (p.t < 0 ? 1 : 0) - est.y) < 7; return p.t < 0 && est.x > c[0] - 2.4 && est.x < c[3] + 2.4 && est.z > c[2] - 2.4 && est.z < c[5] + 2.4 && est.y < c[4]; });
     return m;
   }
   return { crea };
