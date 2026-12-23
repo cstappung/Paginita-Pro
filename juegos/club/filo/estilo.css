@@ -134,6 +134,8 @@ html,body{margin:0;height:100%;background:#07080f!important;color:var(--fi-texto
 .fi-parcial{left:50%;top:15%;transform:translateX(-50%);text-align:center;opacity:0;white-space:nowrap}
 .fi-parcial b{font-size:26px;font-weight:800;display:block;line-height:1.1}.fi-parcial span{font-size:20px;font-weight:700}
 .fi-parcial.bien span{color:var(--fi-cian)}.fi-parcial.mal span{color:#ff9fc0}
+.fi-racha.voz{left:0;right:0;top:calc(50% - 25vh);text-align:center;font-size:32px}
+.fi-racha.mal{font-size:22px;font-weight:700;color:rgba(241,236,245,.72)}
 .fi-parcial.va{animation:fi-parcial 1.9s linear}@keyframes fi-parcial{0%{opacity:0}6%,75%{opacity:1}to{opacity:0}}
 .fi-ayuda{left:50%;top:76%;transform:translate(-50%,8px);width:max-content;max-width:min(88vw,600px);text-align:center;text-wrap:balance;padding:9px 18px;font-size:clamp(17px,1.7vw,22px);line-height:1.25;font-weight:700;background:rgba(var(--fi-tinta),.62);opacity:0;transition:opacity .16s,transform .25s var(--fi-corte)}
 .fi-ayuda.va{opacity:1;transform:translate(-50%,0)}
