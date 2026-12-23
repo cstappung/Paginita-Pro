@@ -180,11 +180,14 @@ def par(m, H):
 def datos(m, H, g):
     from mathutils import Matrix; q = [Matrix(R.tolist()).to_quaternion() for R in H['R']]
     m.huesos[1]['manos'] = dict(g, p=[[round(float(x), 5) for x in p] for p in H['p']], r=[[round(x, 5) for x in (a.x, a.y, a.z, a.w)] for a in q])
+def huesospierna(m):
+    PI = []
+    for l, c in ((1, 'D'), (-1, 'I')): O = (l * 1.5, 0, 0); b = m.hueso('bota' + c, O); PI.append((l, b, m.hueso('cana' + c, O), m.hueso('muslo' + c, (l * 2.0, 0, 0)), O))
+    return PI
 
 if __name__ == '__main__':
     import sys
-    m = Modelo('brazos'); H = suave(HM.lee()); g = json.load(open(f'{HM.AQUI}/mano/gestos.json')); hD, hI = par(m, H); esp = m.hueso('espada', (0, 0, 0)); hum = {l: m.hueso('brazo' + c, (l * 1.0, 0, 0)) for l, c in ((1, 'D'), (-1, 'I'))}; datos(m, H, g); PI = []
-    for l, c in ((1, 'D'), (-1, 'I')): O = (l * 1.5, 0, 0); b = m.hueso('bota' + c, O); PI.append((l, b, m.hueso('cana' + c, O), m.hueso('muslo' + c, (l * 2.0, 0, 0)), O))
+    m = Modelo('brazos'); H = suave(HM.lee()); g = json.load(open(f'{HM.AQUI}/mano/gestos.json')); hD, hI = par(m, H); esp = m.hueso('espada', (0, 0, 0)); hum = {l: m.hueso('brazo' + c, (l * 1.0, 0, 0)) for l, c in ((1, 'D'), (-1, 'I'))}; datos(m, H, g); PI = huesospierna(m)
     for l, h in ((1, hD), (-1, hI)): q = Mano(m, H, l, *h); q.hum = hum[l]; q.piel(); q.armadura(); q.manga()
     empunadura(m, esp); [pierna(m, *q) for q in PI]
     if 'forma' in sys.argv: m.cierra(64, 1, cerca=1, lejos=0, hornea=False)

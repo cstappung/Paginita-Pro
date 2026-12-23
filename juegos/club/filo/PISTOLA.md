@@ -15,7 +15,7 @@ switches it. The rest of the game (movement, enemies, camera) is shared.
 - `colabtex/src/filo/pistola.js`: hands, gun, reload, HUD bullets.
   `tiros.js`: everything that is shot or moves, bullet marks, tracers,
   explosions. `punteria.js`: aim help for finger and gamepad.
-- Model: `colabtex/filo3d/combate/pistola.py` → `combate/pistola*`, then
+- Model: `colabtex/filo3d/combate/pistola.py` (hands: `manopistola.py`, `MANOS.md`) → `combate/pistola*`, then
   `chico.py` for `combate/m/` (it also rewrites the other models: restore the
   ones you did not touch).
 
