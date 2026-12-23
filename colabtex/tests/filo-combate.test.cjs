@@ -3,7 +3,7 @@
 const test = require('node:test'), assert = require('node:assert'), path = require('path');
 const J = path.join(__dirname, '../../juegos/club/filo');
 const M = require(path.join(J, 'motor.js')), R = require(path.join(J, 'robot.js')), NIVELES = require(path.join(J, 'niveles/indice.js'));
-const { C } = require(path.join(J, 'motor-combate.js'));
+const { C } = require(path.join(J, 'motor-combate.js')), { seno, coseno } = require(path.join(J, 'motor-movimiento.js'));
 
 /* Una losa larga. Quien juega parte en z = 0 mirando a −z. */
 const pista = (malos, mas = {}) => ({ id: 'pista', nombre: 'Pista', cajas: [[-6, -1, -80, 6, 0, 20]], malos: malos.map(m => ({ y: 0, giro: 2048, ...m })), inicio: { x: 0, y: 0, z: 0, giro: 0 },
@@ -149,11 +149,18 @@ test('el Ronin tapa de frente; por detrás, desde arriba o tras esquivarlo cae',
   e = duelo({ z: -7 }); ev = corre(e, 500, q => { const m = q.malos[0], X = m.x - q.x, Z = m.z - q.z; return { ax: m.estado === 'ataca' ? 1 : 0, impulso: m.estado === 'ataca', az: m.estado === 'recupera' ? -1 : 0, giro: Math.round(Math.atan2(-X, -Z) * 2048 / Math.PI) & 4095, tajo: m.estado === 'recupera' && Math.hypot(X, Z) < 3 }; }); assert.strictEqual(hay(ev, 'corta').length, 1, 'esquivado'); assert.strictEqual(e.muertes, 0);
   e = M.crea(pista([{ tipo: 'ronin', x: 0, z: -4 }])); e.y = e.ya = 2; e.suelo = false; e.partio = true; e.vz = -9; assert.strictEqual(hay(corre(e, 20, { az: -1, tajo: true }), 'corta').length, 1, 'desde arriba');
 });
+const senal = (...a) => { if (!senal.f) { const mod = { exports: {} }; new Function('module', 'exports', require('esbuild').buildSync({ entryPoints: [path.join(__dirname, '../src/filo/ronin.js')], bundle: true, write: false, format: 'cjs' }).outputFiles[0].text)(mod, mod.exports); senal.f = mod.exports.senal; } return senal.f(...a); };
 test('la señal dorada del Ronin da tiempo a una persona: reaccionar en 0,20 a 0,32 s choca espadas', () => {
-  const mod = { exports: {} }; new Function('module', 'exports', require('esbuild').buildSync({ entryPoints: [require('node:path').join(__dirname, '../src/filo/ronin.js')], bundle: true, write: false, format: 'cjs' }).outputFiles[0].text)(mod, mod.exports);
   for (const tranquilo of [false, true]) for (const tarda of [0.2, 0.26, 0.32]) {
-    let ve = -1; const e = duelo({}, { tranquilo }), ev = corre(e, 700, q => { if (ve < 0 && mod.exports.senal(q.malos[0], tranquilo) > 0) ve = q.reloj; return { tajo: ve >= 0 && q.reloj >= ve + tarda * 120 && q.reloj < ve + tarda * 120 + 6 }; });
+    let ve = -1; const e = duelo({}, { tranquilo }), ev = corre(e, 700, q => { if (ve < 0 && senal(q.malos[0], tranquilo) > 0) ve = q.reloj; return { tajo: ve >= 0 && q.reloj >= ve + tarda * 120 && q.reloj < ve + tarda * 120 + 6 }; });
     assert.ok(ve > 0); assert.strictEqual(hay(ev, 'cruza').length, 1, tranquilo + ' ' + tarda); assert.strictEqual(hay(ev, 'para').length, 0);
+  }
+});
+test('la señal dorada del culatazo también: esperar el dorado y reaccionar en 0,20 a 0,35 s lo choca', () => {
+  for (const tranquilo of [false, true]) for (const tarda of [0.2, 0.28, 0.35]) {
+    let ve = -1; const e = M.crea(pista([{ tipo: 'vigia', x: 0, z: -2.6 }]), { tranquilo }); corre(e, 1, { ax: 1 });
+    const ev = corre(e, 400, q => { if (ve < 0 && senal(q.malos[0], tranquilo) > 0) ve = q.reloj; return { tajo: ve >= 0 && q.reloj >= ve + tarda * 120 && q.reloj < ve + tarda * 120 + 6 }; });
+    assert.ok(ve > 0); assert.strictEqual(ev.map(q => q[0]).find(q => q === 'cruza' || q === 'para' || q === 'muere'), 'cruza', tranquilo + ' ' + tarda);
   }
 });
 test('el Ronin no empieza a avisar mientras quien juega viene por el aire', () => {
@@ -231,6 +238,20 @@ test('el vuelo no saca a nadie del techo ni cruza paredes, esté donde esté el 
     for (let i = 0; i < 120; i++) { M.paso(e, f(e, i)); assert.ok(!(e.x > muro[0] && e.x < muro[3] && e.z > muro[2] && e.z < muro[5] && e.y + e.h > muro[1] + 0.05), 'dentro del muro'); }
     if (muro[2] === -9.4) assert.ok(e.z > -9, 'cruzó el muro');
   }
+});
+for (const T of NIVELES.filter(n => n.ruta && n.arma !== 'pistola')) test(T.id + ': volar a cualquier rival y soltar todo nunca termina en una caída', () => {
+  let vuelos = 0;
+  T.malos.forEach((q, k) => {
+    for (const d of [3.6, 5, 7, 9]) for (const a of [0, 256, 3840]) for (const alto of [0, 1.6, 3]) {
+      const x = q.x - seno(a) * -d, z = q.z + coseno(a) * d, y = q.y + alto;
+      if (!T.cajas.some(c => x > c[0] + 0.3 && x < c[3] - 0.3 && z > c[2] + 0.3 && z < c[5] - 0.3 && c[4] <= y + 0.05 && c[4] > q.y - 1.2 && (alto || c[4] > y - 0.05))) continue;
+      if (T.cajas.some(c => x > c[0] - 0.36 && x < c[3] + 0.36 && z > c[2] - 0.36 && z < c[5] + 0.36 && y + 1.75 > c[1] && y + 0.05 < c[4])) continue;
+      const e = M.crea({ ...T, moviles: undefined, malos: [{ ...q }] }, {}), g = a; e.x = x; e.y = y; e.z = z; e.giro = g; e.vx = -seno(g) * 10; e.vz = -coseno(g) * 10; e.suelo = !alto; e.partio = true; abre(e, 0, 1.4);
+      const ev = corre(e, 200, (r, i) => ({ giro: g, tajo: i < 3 })); if (!hay(ev, 'vuela').length) continue;
+      vuelos++; assert.ok(!hay(ev, 'muere').some(v => v[1] === 'caida'), [q.tipo, q.z, d, a, alto].join(' '));
+    }
+  });
+  assert.ok(vuelos > 60, 'vuelos: ' + vuelos);
 });
 for (const T of NIVELES.filter(n => n.ruta)) test(T.id + ': el robot llega a la meta peleando y sin morir', () => {
   const e = M.crea(T), r = R.crea(T); let caen = 0;

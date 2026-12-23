@@ -42,7 +42,7 @@
     // vigía y balas
     guaR: 6.5, guaV: 2.4, guaFrente: 0.25, guaAlto: 0.7, guaTope: 1.5,
     cerca: 5.5, lejos: 30, apunta: 0.95, gatillo: 0.25, adelanta: 0.6, recarga: 0.55, bala: 24, vuelve: 40, balaVida: 3, ladoV: 2.4,
-    culRango: 3, culAvisa: 0.5, culPega: 2.1, culPaso: 0.14, culDescansa: 0.9, choca: 0.62,
+    culRango: 3, culAvisa: 0.66, culBaja: 0.28, culPega: 2.1, culPaso: 0.14, culDescansa: 0.9, choca: 0.62,
     // escudo
     escFrente: 0.42, escGira: 2.2, escRango: 3.2, escAvisa: 0.45, escPega: 2.7, escDescansa: 0.8, escEmpuja: 9, escAturde: 0.16, escAbre: 0.8, escSigue: 7.5, escLado: 9, escAlto: 1.25,
     // mastín
@@ -193,7 +193,7 @@
     if (llega || !m.vivo || e.vueloT <= 0) {
       const i = e.vuelo, l = largo(e.dx, 0, e.dz) || 1; e.vuelo = -1; e.dash = 0; e.dashV = 0;
       const x = e.dx / l, z = e.dz / l, hay = q => pisoEn(e, e.x + x * q, e.z + z * q, e.y + 1, 5, 0) !== null;
-      const sale = hay(2.5) && hay(4) ? C.vueloSale : C.vueloBorde;   // junto al borde llega frenando: el impulso no saca del techo
+      const sale = hay(2.5) && hay(4) && (e.suelo || hay(6) && hay(8)) ? C.vueloSale : C.vueloBorde;   // junto al borde llega frenando: el impulso no saca del techo
       e.vx = x * sale; e.vz = z * sale; e.vy = e.suelo ? 0 : sale < 9 ? 1 : max(2.5, min(4, e.vy));
       if (llega) { e.tajo = C.tajoT * 0.6; e.tajoP = 0; e.tajoDio = true; e.limpio = true; e.cierra = 0; e.tajoN++; e.ev.push(['tajo', e.tajoN]); corta(e, i, e.tajoN); }
     } else sigue(e);
@@ -360,7 +360,7 @@
   function tapaVigia(e, m, i, X, Z, d) {
     if (!m.guarda || e.desl || e.dash > 0 || e.y > m.y + C.guaAlto || (X * m.fx + Z * m.fz) / (d || 1) < C.guaFrente) return false;
     m.golpe = e.tajoN; e.tajoDio = true;
-    if (e.limpio && m.estado === 'golpe' && avisaCul(e) - m.t < C.ronBaja * (suave(e) ? 2 : 1)) { cruza(e, m, i, X, Z, d); return true; }
+    if (e.limpio && m.estado === 'golpe' && avisaCul(e) - m.t < C.culBaja * (suave(e) ? 1.6 : 1)) { cruza(e, m, i, X, Z, d); return true; }
     detiene(e, m, i, X, Z, d);
     if (m.estado !== 'golpe') { m.estado = 'golpe'; m.t = 0; e.turno = C.turno; e.ev.push(['avisa', i, 'culatazo']); }   // y contesta
     return true;
