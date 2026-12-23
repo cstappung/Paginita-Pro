@@ -82,7 +82,8 @@ def via(M, H, vias):
         z = 0.
         while z > -L+4:
             l = min(R.uniform(13, 21), L+z); l = L+z if L+z-l < 8 else l; hon = R.uniform(9, 13); top = R.choice((-1.5, 1.2, 3.8, 6.5, 9.5)); xx = xb+s*R.uniform(0, 2.2); q = [min(xx, xx+s*hon), -17., z-l+.6, max(xx, xx+s*hon), top, z-.6]; c = dict(b=q, m={}, p='fachada', i=900+i, c=[(q[k]+q[k+3])/2 for k in range(3)], t=[q[k+3]-q[k] for k in range(3)]); i += 1
-            mat, ti = R.choice(H.ESTILOS); k = 'X' if s < 0 else 'x'; P = H.fachada(M, c, k, mat, ti, 0); H.techoalto(M, c, 0)
+            mat, ti = R.choice(H.ESTILOS); g = sum(ti)/3; ti = tuple(g+(v-g)*.4 for v in ti)   # pintura deslavada: el costado recibe solo luz del cielo y un muro rojo se veía plano
+            k = 'X' if s < 0 else 'x'; P = H.fachada(M, c, k, mat, ti, 0); H.techoalto(M, c, 0)
             for kk in 'zZ': H.cara(M, c, kk, mat, ti, dens=.5)
             pega = lambda v: 7. if v > -1 or v < 1-L else 3.5   # lejos del canto, y más en el empalme: el tramo vecino lleva los letreros de otro color
             z0, z1 = P.p(0, 0, 0)[2], P.p(P.w, 0, 0)[2]; lo, hi = pega(z0), P.w-pega(z1); lo, hi = (lo, hi) if lo < hi else (P.w/2, P.w/2); puestos = []
