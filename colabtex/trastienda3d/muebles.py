@@ -36,6 +36,15 @@ class Pieza:
 
 R = lambda g, e: Matrix.Rotation(math.radians(g), 4, e)
 
+def chapa(p, W, D, H, t):
+    """Lo que hace mueble a una caja de metal: zócalo hundido, paneles prensados, labio y tornillos."""
+    p.caja(0, 0, -.015, W - .05, .055, D - .09, NEGRO, .25, .002); p.caja(0, .05, -.01, W, H - .062, D - .03, METAL, t, .005); p.caja(0, H - .016, -.008, W + .008, .016, D - .02, METAL, t + .08, .005)
+    for s in (-1, 1): p.caja(s * W / 2, .12, -.01, .010, H - .24, D - .15, METAL, t + .05, .0045); p.caja(s * W / 2, .055, -D / 2 + .022, .008, H - .08, .022, METAL, t - .04, .002)
+    p.caja(0, .12, -D / 2 + .004, W - .12, H - .24, .010, METAL, t + .04, .0045)
+    for s in (-1, 1):
+        for k in range(4): p.caja(s * (W / 2 - .025), .10 + k * (H - .2) / 3, -D / 2 + .003, .011, .011, .006, ACERO, .4, .002)
+
+
 # casillero metálico de dos hojas: uno se mete adentro
 p = Pieza('casillero', True); W, D, H = .8, .6, 1.95
 p.caja(0, .06, 0, W, H - .06, D - .05, METAL, .5, .006); p.caja(0, 0, -.02, W - .06, .06, D - .1, NEGRO, .3)
@@ -48,14 +57,14 @@ for s in (-1, 1):
 p.caja(.035, .98, D / 2 - .008, .028, .13, .012, ACERO, .35, .004); p.caja(.035, 1.02, D / 2 + .008, .014, .075, .022, ACERO, .6, .005)
 
 p = Pieza('archivador', True); W, D, H = .48, .62, 1.32
-p.caja(0, 0, -.01, W, H, D - .03, METAL, .42, .006)
+chapa(p, W, D, H, .42)
 for i in range(4):
-    y = .035 + i * .32; p.caja(0, y, D / 2 - .028, W - .03, .305, .026, METAL, .47, .006); p.caja(0, y + .20, D / 2 - .008, .12, .022, .024, ACERO, .55, .006); p.caja(0, y + .245, D / 2 - .012, .075, .034, .005, ACERO, .6, .002); p.caja(0, y + .249, D / 2 - .009, .064, .025, .003, PAPEL, .6, 0)
+    y = .062 + i * .311; p.caja(0, y, D / 2 - .028, W - .03, .298, .026, METAL, .47, .006); p.caja(0, y + .20, D / 2 - .008, .12, .022, .024, ACERO, .55, .006); p.caja(0, y + .245, D / 2 - .012, .075, .034, .005, ACERO, .6, .002); p.caja(0, y + .249, D / 2 - .009, .064, .025, .003, PAPEL, .6, 0)
 p = Pieza('archivadorAbierto', True)
-p.caja(0, 0, -.01, W, H, D - .03, METAL, .36, .006)
+chapa(p, W, D, H, .36)
 for i in range(4):
-    y = .035 + i * .32; o = [0, 0, .33, .05][i]
-    p.caja(0, y, D / 2 - .028 + o, W - .03, .305, .026, METAL, .41, .006); p.caja(0, y + .20, D / 2 - .008 + o, .12, .022, .024, ACERO, .5, .006)
+    y = .062 + i * .311; o = [0, 0, .33, .05][i]
+    p.caja(0, y, D / 2 - .028 + o, W - .03, .298, .026, METAL, .41, .006); p.caja(0, y + .20, D / 2 - .008 + o, .12, .022, .024, ACERO, .5, .006)
     if o > .1:
         for s in (-1, 1): p.caja(s * .205, y + .02, D / 2 - .04 + o / 2, .012, .22, o, METAL, .4, .002)
         p.caja(0, y + .02, D / 2 - .04 + o / 2, .41, .01, o, METAL, .3, .002)

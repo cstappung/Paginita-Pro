@@ -66,3 +66,6 @@ html,body{margin:0;height:100%;background:#050402;color:#e9e0c4;overflow:hidden;
 @media (max-width:600px){.ts-portada{align-items:flex-end;background:linear-gradient(0deg,#050402f5 0,#050402d0 52%,#05040200)}.ts-col{margin:0}.ts-pausa,.ts-op,.ts-como,.ts-fin{align-items:center}}
 @media (prefers-reduced-motion:reduce){.ts-ui *{transition:none!important}}
 .ts-jugando .i18n-flota{display:none!important}
+
+@media (pointer:coarse){.ts-aviso{max-width:min(480px,46vw)}}
+.sin-llena .ts-llena{display:none}

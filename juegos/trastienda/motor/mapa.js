@@ -345,6 +345,8 @@
       }
       return false;
     };
+    // Se despierta con luz: sin un tubo encendido a la vista, este plano no sirve
+    { const x = (iniC % N + 0.5) * CEL, z = (((iniC / N) | 0) + 0.5) * CEL; if (!tubos.some(t => t.vive && t.sec < 3 && Math.abs(t.x - x) < 2.6 && Math.abs(t.z - z) < 2.6 && ve(s, x, z, t.x, t.z))) return null; }
     enPiso(inicioSala, "nota", { n: 0 });
     const orden = salas.filter(q => q !== inicioSala && q.d > 0 && q.w * q.h >= 16).sort((a, b) => a.d - b.d);
     for (let n = 1; n < 7; n++) {

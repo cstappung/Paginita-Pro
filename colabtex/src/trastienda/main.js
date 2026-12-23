@@ -64,6 +64,7 @@ function accion(a, d) {
   else if (a === "pausa") { if (estado !== "juega") return; estado = "pausa"; ctl.deja(); son.calla(true); ui.pausa(j.notas, pista()); }
   else if (a === "sigue") { if (estado !== "pausa") return; estado = "juega"; ui.ve(null); ctl.toma(); son.calla(false); }
   else if (a === "notas") { if (estado !== "juega") return; estado = "pausa"; ctl.deja(); son.calla(true); ui.notas(j.notas, null); }
+  else if (a === "llena") { const d = document, f = d.fullscreenElement || d.webkitFullscreenElement; try { const r = f ? (d.exitFullscreen || d.webkitExitFullscreen).call(d) : (d.documentElement.requestFullscreen || d.documentElement.webkitRequestFullscreen).call(d.documentElement); if (r && r.catch) r.catch(() => {}); } catch (_) { /* no se puede aquí */ } }
   else if (a === "mudo") { if (window.VolumenJuego) { VolumenJuego.silenciar(!VolumenJuego.silenciado()); ui.aviso(VolumenJuego.silenciado() ? "Sin sonido (M)" : "Con sonido (M)", 1.6); } }
   else if (a === "portada") { estado = "portada"; est.usada = true; son.calla(false); negQ = 0; ui.ve("portada"); }
   else if (a === "ajuste") { Object.assign(ajustes, d); try { localStorage.setItem(K_AJ, JSON.stringify(ajustes)); } catch (_) { /* sin guardado */ } if (d.calidad) calidades(d.calidad === "auto" ? (ctx.tactil ? "baja" : "alta") : d.calidad); if ("tranquilo" in d && est) est.op.tranquilo = d.tranquilo; }
@@ -124,5 +125,5 @@ function cuadro(t) {
 const api = window.__trastienda = { para: false, get est() { return est; }, get estado() { return estado; }, get calidad() { return calidad; }, ctl, ui, son, Motor, M, render, ctx, accion, get vista() { return vista; }, get criatura() { return criatura; }, camara,
   avanza(n, e = {}, dt = 1 / 60) { for (let i = 0; i < n && estado === "juega"; i++) pasos(1, typeof e === "function" ? e(est) : { giro: ctl.mira.giro, alza: ctl.mira.alza, ...e }); this.pinta(dt * Math.min(n, 6)); return { t: est.t, dib: render.info.render.calls, tri: render.info.render.triangles }; },
   pinta(dt = 0) { ex = NaN; dibuja(dt || 0.016, 1); ui.cuadro(est, est.jug[0], 0.016, estado === "juega"); }, pon(x, z, g, al) { const j = est.jug[0]; j.x = j.xa = x; j.z = j.za = z; j.dist = null; ctl.pon(g, al || 0); vista.reinicia(); }, sinNegro() { neg = negQ = 0; } };
-new ResizeObserver(() => mide()).observe(caja); document.addEventListener("visibilitychange", () => { if (document.hidden && estado === "juega") accion("pausa"); });
+caja.classList.toggle("sin-llena", !(document.fullscreenEnabled || document.webkitFullscreenEnabled)); new ResizeObserver(() => mide()).observe(caja); document.addEventListener("visibilitychange", () => { if (document.hidden && estado === "juega") accion("pausa"); });
 requestAnimationFrame(cuadro); arranca();

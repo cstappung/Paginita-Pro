@@ -92,7 +92,7 @@ export function crea(ctx) {
     vert: "attribute vec2 aLuz; attribute vec2 aPlano; varying vec2 vLuz; varying vec2 vPlano;\n", vertPos: "vLuz = aLuz; vPlano = aPlano;",
     decl: "uniform sampler2D tPapC, tPapN, tMuroD, tMuroI; varying vec2 vLuz; varying vec2 vPlano;\n", extra: { tPapC: { value: X.papelC }, tPapN: { value: X.papelN } },
     cuerpo: /* glsl */`
-      vec2 u = vPlano / 1.2; vec4 c = texture2D(tPapC, u); vec3 n = texture2D(tPapN, u).xyz; vec2 g = vec2(vPlano.x * .25 + floor(vNor.x * 3. + vNor.z * 7.) * .37, vPlano.y * .25);
+      vec2 u = vPlano / 1.2; vec4 c = texture2D(tPapC, u); vec3 n = texture2D(tPapN, u).xyz; vec2 g = vec2(vPlano.x * .25 + floor(vNor.x * 3. + vNor.z * 7. + .5) * .37, vPlano.y * .25);
       vec3 mu = texture2D(tMugre, g).rgb; float mu2 = texture2D(tMugre, g * .37 + .21).r; float alt = vPlano.y;
       float hum = clamp(mu.r * .9 + mu2 * .8 - .1, 0., 1.); float baj = smoothstep(.75, .0, alt - mu.b * .5) ; float cho = mu.g * smoothstep(.2, 2.6, alt);
       c.rgb *= mix(vec3(1.), vec3(.62, .52, .36), hum * .75); c.rgb *= mix(vec3(1.), vec3(.60, .50, .36), cho * .6); c.rgb *= mix(vec3(1.), vec3(.58, .52, .42), baj * .55); c.rgb *= .93 + .14 * mu.b;
@@ -147,6 +147,9 @@ export function crea(ctx) {
       else if (R.z > .5) d = texture2D(tCar, q.xz * 1.6).rgb * w.y + texture2D(tCar, q.xy * 1.6).rgb * w.z + texture2D(tCar, q.zy * 1.6).rgb * w.x;
       else d = texture2D(tPin, q.xz).rgb * w.y + texture2D(tPin, q.xy).rgb * w.z + texture2D(tPin, q.zy).rgb * w.x;
       vec3 c = PAL[k] * (vCol.b * 2.) * (.35 + 1.3 * d.r); if (k == 0 || k == 4) c *= mix(vec3(1.), vTin, 1.); 
+      if (k == 0) { // óxido que sube del piso, chorrea del borde y se asoma en las picaduras
+        vec2 ug = vec2(vMun.x + vMun.z, vMun.y); vec3 m1 = texture2D(tMugre, ug * .55 + vSem).rgb, m2 = texture2D(tMugre, vec2(ug.x * 1.7, ug.y * .35) + vSem * 3.).rgb;
+        float ox = smoothstep(.50, .80, m1.b * .55 + d.g * .25 + smoothstep(.42, .0, vMun.y) * .38 + m2.g * .30); c *= .72 + .4 * m1.b; c = mix(c, vec3(.17, .085, .035) * (.6 + .9 * m2.b), ox * .82); d.g += ox * .7; }
       float pol = smoothstep(.35, .95, nMun.y) * .35; c = mix(c, vec3(.30, .26, .17), pol * .5);
       diffuseColor = vec4(c, 1.); rug = clamp(R.x + (d.g - .5) * .5 + pol * .25, .12, 1.); met = R.y * (1. - pol * .5); oc = vCol.r;
       E = irrSonda(vMun + nMun * .12, nMun) * pie(vMun);` });

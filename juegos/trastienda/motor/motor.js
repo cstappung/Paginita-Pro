@@ -394,7 +394,7 @@
 
     /* --- atrapar --- */
     if (q.est === "persigue" || q.est === "investiga" || q.est === "busca") for (const p of vivos) {
-      if (p.dentro < 0 && h2(p.x - q.x, p.z - q.z) < K.alcance && seVen(est, q.x, q.z, p.x, p.z)) { atrapa(est, p, "alcanza"); return; }
+      if (p.dentro < 0 && h2(p.x - q.x, p.z - q.z) < (q.est === "persigue" ? K.alcance : 1) && seVen(est, q.x, q.z, p.x, p.z)) { atrapa(est, p, "alcanza"); return; }
     }
 
     const persigue = p => {
@@ -538,7 +538,7 @@
   function retira(est, calma) { const q = est.inq; pon(q, "lejos"); q.meta = -1; q.ve = 0; q.sosp = null; q.fuera = true; q.sabe = 0; q.oido = 0; q.espera = 0; est.dir.calma = Math.max(8, calma * (est.op.tranquilo ? 1.4 : 1)); est.ev.push(["seva"]); }
 
   function atrapa(est, p, como) {
-    const q = est.inq, k = est.jug.indexOf(p);
+    const q = est.inq, k = est.jug.indexOf(p); est.dir.corte = 0;
     if (p.dentro >= 0) { const o = est.mapa.casilleros[p.dentro]; p.x = o.x; p.z = o.z; }
     p.vidas--; p.caido = 2.7; p.haz = 0; p.linterna = p.linterna && 1; p.como = como;
     pon(q, "atrapa"); q.v = 0; q.giro = Math.atan2(q.x - p.x, q.z - p.z); q.sabe = 0; q.oido = 0;
