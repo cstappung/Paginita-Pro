@@ -78,6 +78,10 @@ export function material(ctx, M, { doble = false, reflejo = 2.2, enMano = false 
       .replace('#include <project_vertex>', '#include <project_vertex>\n' + (enMano ? ENCIMA : ''));
     s.fragmentShader = CABEZA_F + s.fragmentShader
       .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nfloat alCorte = uCorte.w - dot(vLoc, uCorte.xyz); if (alCorte < 0. || (uVer < 1. && azar3(vec3(gl_FragCoord.xy, 1.)) > uVer)) discard;')
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        ${enMano ? `// de cerca: la tela negra se aclara para que se lea la forma, y la lluvia la deja mojada a manchas
+        float moja = smoothstep(.42, .60, .5 + .25 * sin(vMapUv.x * 61. + 3. * sin(vMapUv.y * 37.)) + .25 * sin(vMapUv.y * 83. + 2. * sin(vMapUv.x * 47.)));
+        diffuseColor.rgb = pow(diffuseColor.rgb, vec3(.86)) * mix(1.25, .92, moja); roughnessFactor *= mix(1., .50, moja);` : ''}`)
       .replace('#include <emissivemap_fragment>', `
         int br = int(vBri + .5);
         if (br == 1) totalEmissiveRadiance += uAro * uBrillo;
@@ -87,7 +91,7 @@ export function material(ctx, M, { doble = false, reflejo = 2.2, enMano = false 
         for (int i = 0; i < ${LUCES}; i++) { IncidentLight L; L.direction = normalize((viewMatrix * vec4(uLd[i], 0.)).xyz); L.color = uLc[i]; L.visible = true; RE_Direct(L, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); }`)
       .replace('#include <opaque_fragment>', `
         float canto = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.);
-        outgoingLight += canto * (vec3(.10, .12, .17) * uBrillo + uAlerta * vec3(1.9, .10, .05));   // separa la silueta del fondo; roja si va a atacar
+        outgoingLight += canto * (vec3(.10, .12, .17) * uBrillo + uAlerta * vec3(1.9, .10, .05)${enMano ? ' + vec3(.07, .10, .16)' : ''});   // separa la silueta del fondo; roja si va a atacar
         // de lejos el cuerpo se pierde contra los letreros: un contorno de luz fría que crece con la distancia
         outgoingLight += uLejos * uBrillo * (pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), mix(2.4, 1., min(1., uLejos))) * vec3(.62, .95, 1.35) * 1.5 + diffuseColor.rgb * vec3(.34, .50, .70) * min(1., uLejos));
         ${doble ? `

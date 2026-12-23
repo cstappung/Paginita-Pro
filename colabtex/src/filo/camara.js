@@ -8,9 +8,10 @@ export function crea(ctx) {
   const DE_PIE = 1.62, BAJO = 0.6;
   let alto, incl, fov, esc, yAnt, sueloAnt, pisa, lado, muere, corta;
   // resortes: caída (hundirse al aterrizar) y tirón (impulso, trepar)
-  const golpe = { x: 0, v: 0 }, tiron = { x: 0, v: 0 };
+  const golpe = { x: 0, v: 0 }, tiron = { x: 0, v: 0 }, tajo = { x: 0, v: 0 };
+  let choque = 0, reloj = 0, corto = false;                    // espadas que se cruzan: una sacudida corta de la imagen, nunca de la mira
   const resorte = (r, dt, k, c) => { for (let q = Math.min(dt, 0.05); q > 0; q -= 1 / 240) { const h = Math.min(q, 1 / 240); r.v += (-k * r.x - c * r.v) * h; r.x += r.v * h; } };
-  function limpia() { alto = DE_PIE; incl = 0; esc = 0; yAnt = null; sueloAnt = true; pisa = 0; lado = 0; muere = 0; golpe.x = golpe.v = tiron.x = tiron.v = 0; corta = true; }
+  function limpia() { alto = DE_PIE; incl = 0; esc = 0; yAnt = null; sueloAnt = true; pisa = 0; lado = 0; muere = 0; golpe.x = golpe.v = tiron.x = tiron.v = 0; tajo.x = tajo.v = choque = 0; corta = true; }
   limpia(); fov = 74;
 
   /* En una pantalla angosta (celular vertical) se abre el ángulo hasta ver al
@@ -29,6 +30,8 @@ export function crea(ctx) {
       else if (q === 'ventila') golpe.v -= 1.6;
       else if (q === 'trepa') tiron.v += 2.2;
       else if (q === 'impulso') tiron.v -= 1.3;
+      else if (q === 'tajo') corto = true;
+      else if (q === 'cruza') choque = 1; else if (q === 'para' || q === 'bloquea') choque = Math.max(choque, 0.5);
       else if (q === 'muere') muere = 0.001;
       else if (q === 'revive') limpia();
     },
@@ -42,7 +45,9 @@ export function crea(ctx) {
       if (yAnt !== null && e.suelo && sueloAnt) esc = Math.max(-0.7, Math.min(0.7, esc - (y - yAnt)));
       esc *= Math.exp(-dt * 13); yAnt = y; sueloAnt = e.suelo;
       alto += ((e.h < 1 ? BAJO : DE_PIE) - alto) * q(e.h < 1 ? 17 : 12);
-      resorte(golpe, dt, 210, 21); resorte(tiron, dt, 150, 17);
+      resorte(golpe, dt, 210, 21); resorte(tiron, dt, 150, 17); if (corto) { corto = false; tajo.v += ctx.tajoK === 1 || ctx.tajoK === 3 ? -0.55 : 0.55; }   // la vista acompaña el corte (cual, en cortes.js)
+      resorte(tajo, dt, 230, 20);
+      reloj += dt; choque *= Math.exp(-dt * 13); const sac = aj.tranquilo || !aj.balanceo ? 0 : choque * choque * 0.022;
 
       // Balanceo a la par de las pisadas del motor (est.zanc, est.pie).
       const anda = aj.balanceo && (e.muro || (e.suelo && !e.desl)) ? Math.min(1, v / K_CORRE) : 0;
@@ -62,9 +67,9 @@ export function crea(ctx) {
         y + alto + esc + (arco - 0.5) * 0.05 * pisa * calma + golpe.x * calma - cae * 0.75,
         z - s * vaiven * 0.024 * pisa * calma);
       cam.rotation.set(
-        viva.alza * G + golpe.x * 0.22 * calma + tiron.x * 0.35 * calma - cae * 0.12,
-        viva.giro * G,
-        incl + vaiven * 0.0035 * pisa * calma + cae * 0.42);
+        viva.alza * G + golpe.x * 0.22 * calma + tiron.x * 0.35 * calma - cae * 0.12 + sac * Math.sin(reloj * 83) + Math.abs(tajo.x) * -0.25 * calma,
+        viva.giro * G + sac * 0.7 * Math.sin(reloj * 67 + 1),
+        incl + tajo.x * 0.8 * calma + sac * Math.sin(reloj * 97) + vaiven * 0.0035 * pisa * calma + cae * 0.42);
 
       // Correr ya abre la vista (80°) y lo que pase de ahí se nota (88° a 15 m/s).
       const rap = Math.min(1, Math.max(0, v - 7) / 8);

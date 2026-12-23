@@ -18,7 +18,8 @@ module.exports = function () {
   };
   p.ventilador = (x, y, z, sube) => caja(x - 1.6, y, z - 1.6, x + 1.6, y + 0.25, z + 1.6, { papel: 'ventilador', sube });
   // alcance: a cuántos metros empieza a apuntar (sin él, el del motor)
-  p.malo = (tipo, x, y, z, giro, alcance) => { const m = { tipo, x, y, z, giro: giro === undefined ? 2048 : giro }; if (alcance) m.alcance = alcance; malos.push(m); };
+  // duelo: cuántas veces choca espadas un ronin antes de quedar abierto (1)
+  p.malo = (tipo, x, y, z, giro, alcance, duelo) => { const m = { tipo, x, y, z, giro: giro === undefined ? 2048 : giro }; if (alcance) m.alcance = alcance; if (duelo) m.duelo = duelo; malos.push(m); };
   // Un punto vale al PISAR cualquier parte de su zona (la azotea entera).
   p.punto = (x, y, z, giro, fondo, x0, z0, x1, z1) => puntos.push({
     x, y, z, r: 8, giro, fondo, zona: { x0, y0: y - 0.5, z0: Math.min(z0, z1), x1, y1: y + 4, z1: Math.max(z0, z1) } });

@@ -1,4 +1,4 @@
-/* Motor de FILO: la espada, los tres rivales, las balas y el poder.
+/* Motor de FILO: la espada, los cuatro rivales, las balas y el poder.
    Puro y repetible, con las mismas prohibiciones que motor.js. Corre después
    del movimiento en cada paso, con el dt ya frenado. No mata: deja
    `est.herida` y motor.js decide.
@@ -6,6 +6,9 @@
    Vigía   dispara; se vence de cerca o devolviéndole la bala.
    Escudo  tapa el frente; se vence deslizándose, por el lado o desde arriba.
    Mastín  persigue, se agazapa y salta; se vence cortándolo en el salto.
+   Ronin   viene con espada y tapa de frente; se vence cortando justo cuando él
+           ataca: las espadas chocan (`cruza`) y queda abierto. También al
+           esquivarlo (impulso, deslizarse), por detrás o desde arriba.
    Todo ataque avisa antes (`avisa`, y `m.ap` sube de 0 a 1).
 
    Machacar el clic no puede ganar: el filo corta 0,10 s, devuelve la bala solo
@@ -30,11 +33,14 @@
     escFrente: 0.42, escGira: 2.2, escRango: 3.2, escAvisa: 0.45, escPega: 2.7, escDescansa: 0.8, escEmpuja: 9, escAturde: 0.16, escAbre: 0.8, escSigue: 7.5, escLado: 9, escAlto: 1.25,
     // mastín
     masVe: 24, masV: 11.5, masAcel: 30, masGira: 5, masSalta: 6.5, masAvisa: 0.4, masG: 20, masVmax: 17, masDescansa: 0.75, masToca: 0.62,
+    // ronin
+    ronVe: 26, ronV: 6.4, ronPaso: 2.2, ronAcel: 24, ronGira: 6.5, ronAvisa: 0.5, ronBaja: 0.12, ronTajo: 0.16, ronCruza: 0.28, ronTope: 1.8, ronCerca: 2.4, ronLanza: 3, ronPega: 2.6, ronFrente: 0.2,
+    ronAbre: 1.1, ronDescansa: 0.8, ronCierra: 0.34, ronAlto: 1.25, ronOtra: 0.36, congelaCruza: 10,
     // poder
     carga: 0.25, estocadaV: 52, estocadaT: 0.25, estocadaR: 1.5, estocadaMira: 14,
   };
   /* Altura del centro del cuerpo y radio con que recibe una bala devuelta. */
-  const CUERPO = { vigia: [1.1, 0.6], escudo: [1.1, 0.7], mastin: [0.45, 0.75] };
+  const CUERPO = { vigia: [1.1, 0.6], escudo: [1.1, 0.7], mastin: [0.45, 0.75], ronin: [1.1, 0.6] };
   const cuerpo = m => CUERPO[m.tipo] || CUERPO.vigia;
   const abs = Math.abs, min = Math.min, max = Math.max;
   const largo = (x, y, z) => Math.sqrt(x * x + y * y + z * z);
@@ -42,7 +48,7 @@
 
   // ---------- partida ----------
   function inicia(e, T) {
-    e.malos = T.malos.map(m => ({ tipo: m.tipo, x0: m.x, y0: m.y, z0: m.z, g0: m.giro || 0, alcance: m.alcance || C.lejos, vivo: true, sellado: false }));
+    e.malos = T.malos.map(m => ({ tipo: m.tipo, x0: m.x, y0: m.y, z0: m.z, g0: m.giro || 0, alcance: m.alcance || C.lejos, duelo: m.duelo || 1, vivo: true, sellado: false }));
     e.tajoN = 0; e.poder = 0; e.poderG = 0;
     e.malos.forEach((m, i) => nace(m, i)); limpio(e);
   }
@@ -50,9 +56,9 @@
     m.vivo = true; m.x = m.x0; m.y = m.y0; m.z = m.z0; m.vx = m.vy = m.vz = 0;
     m.giro = m.g0; m.fx = -seno(m.g0); m.fz = -coseno(m.g0);
     m.ve = false; m.mira = false; m.ap = 0; m.estado = 'quieto'; m.golpe = -1;
-    m.t = 0; m.abierto = 0; m.lado = i % 2 ? 1 : -1;
+    m.t = 0; m.abierto = 0; m.lado = i % 2 ? 1 : -1; m.quedan = m.duelo;
   }
-  function limpio(e) { e.balas = []; e.tajo = 0; e.tajoV = 0; e.tajoB = 0; e.antTajo = e.antPoder = e.reloj > 0; e.estoca = 0; e.choqueC = e.choqueT = 0; e.tajoP = 9; e.cierra = 0; e.turno = C.gracia; e.culpable = -1; }
+  function limpio(e) { e.balas = []; e.tajo = 0; e.tajoV = 0; e.tajoB = 0; e.antTajo = e.antPoder = e.reloj > 0; e.estoca = 0; e.choqueC = e.choqueT = 0; e.tajoP = 9; e.cierra = 0; e.limpio = true; e.turno = C.gracia; e.culpable = -1; }
   function guarda(e) { for (const m of e.malos) if (!m.vivo) m.sellado = true; e.poderG = e.poder; }
   function revive(e) { limpio(e); e.poder = e.poderG; e.malos.forEach((m, i) => { if (!m.sellado) nace(m, i); }); }
 
@@ -131,7 +137,7 @@
       const antes = e.tajoP; e.tajoP += dt;
       if (antes < C.desvT && e.tajoP >= C.desvT && !e.tajoDio) e.cierra = C.cierra;
     }
-    if (e.tajoB > 0 && e.tajo <= 0 && e.estoca <= 0) { e.tajoB = 0; e.tajo = C.tajoT; e.tajoP = 0; e.tajoDio = false; e.tajoN++; e.ev.push(['tajo', e.tajoN]); }
+    if (e.tajoB > 0 && e.tajo <= 0 && e.estoca <= 0) { e.tajoB = 0; e.tajo = C.tajoT; e.tajoP = 0; e.tajoDio = false; e.limpio = e.cierra <= 0; e.tajoN++; e.ev.push(['tajo', e.tajoN]); }
     const ojo = e.y + e.h * 0.85;
     if (e.tajoP < C.tajoVe * (suave(e) ? 1.5 : 1)) for (let i = 0; i < e.malos.length; i++) {
       const m = e.malos[i]; if (!m.vivo) continue;
@@ -142,6 +148,7 @@
         if (m.golpe !== e.tajoN) { m.golpe = e.tajoN; e.tajoDio = true; rebota(e, m, i, -X, -Z, d); }
         continue;
       }
+      if (m.tipo === 'ronin' && (m.golpe === e.tajoN || tapaRonin(e, m, i, -X, -Z, d))) continue;   // el tajo que chocó no es el que remata
       corta(e, i, e.tajoN);
     }
     const justo = C.devT * (suave(e) ? 1.6 : 1), tarde = C.desvT * (suave(e) ? 1.4 : 1);
@@ -192,10 +199,11 @@
   // ---------- rivales ----------
   /* Un ataque nuevo pide turno: así dos vigías no disparan en el mismo instante
      y nunca hay tres avisos a la vez. */
-  const ATACA = { apunta: 1, golpe: 1, agazapa: 1, salta: 1 };
+  const ATACA = { apunta: 1, golpe: 1, agazapa: 1, salta: 1, avisa: 1, ataca: 1 };
   function turno(e, m) {
     if (e.turno > 0) return false;
-    let n = 0; for (const q of e.malos) if (q !== m && q.vivo && ATACA[q.estado]) n++;
+    let n = 0;
+    for (const q of e.malos) if (q !== m && q.vivo && ATACA[q.estado]) { if (q.tipo === 'ronin') return false; n++; }   // un duelo es de a dos: los demás esperan
     if (n >= C.aLaVez) return false;
     e.turno = C.turno; return true;
   }
@@ -293,6 +301,82 @@
     if (m.t > 0.25) gira(m, ux, uz, C.masGira * dt);
     if (m.t > C.masDescansa) { m.estado = 'corre'; m.t = 0; }
   }
+  // ---------- ronin ----------
+  /* Las espadas chocan: quien juega cortó justo cuando él atacaba. Con `duelo`
+     de 2, vuelve a atacar enseguida por el otro lado antes de quedar abierto. */
+  function cruza(e, m, i, X, Z, d) {
+    const l = d || 1, ux = X / l, uz = Z / l; m.quedan--; m.golpe = e.tajoN; m.ap = 0; m.t = 0;
+    e.tajoDio = true; e.cierra = 0; e.congela = C.congelaCruza; e.tajo = min(e.tajo, 0.1); recarga(e);
+    const v = -(e.vx * ux + e.vz * uz); if (v > 0) { e.vx += ux * v * 0.7; e.vz += uz * v * 0.7; }   // el choque frena, no detiene
+    const f = max(-4, min(m.quedan > 0 ? 2.5 : 4.5, (2.5 - l) * 5)); m.vx = -ux * f; m.vz = -uz * f;
+    // retrocede, pero nunca más allá de donde alcanza el remate
+    e.ev.push(['cruza', i, m.x + ux * l * 0.5, m.y + 1.4, m.z + uz * l * 0.5, max(0, m.quedan)]);
+    if (m.quedan > 0) { m.estado = 'avisa'; m.otra = true; m.lado = -m.lado; e.ev.push(['avisa', i, 'ronin']); } else { m.estado = 'abierto'; m.abierto = C.ronAbre * (suave(e) ? 1.4 : 1); }
+  }
+  const avisaRonin = (e, m) => (m.otra ? C.ronOtra : C.ronAvisa) * (suave(e) ? 1.5 : 1);
+  const enGuardia = m => m.estado === 'acecha' || m.estado === 'avisa' || m.estado === 'ataca';
+  /* ¿Tapa este corte? Solo de frente y en guardia. Si ya está soltando su
+     ataque, no lo tapa: chocan. Machacar cierra el choque un momento. */
+  function tapaRonin(e, m, i, X, Z, d) {
+    if (!enGuardia(m) || (X * m.fx + Z * m.fz) / (d || 1) < C.ronFrente || e.y > m.y + C.ronAlto) return false;
+    m.golpe = e.tajoN; e.tajoDio = true;
+    if (e.limpio && (m.estado === 'ataca' || m.estado === 'avisa' && avisaRonin(e, m) - m.t < C.ronBaja * (suave(e) ? 2 : 1))) { cruza(e, m, i, X, Z, d); return true; }
+    if (!suave(e)) { e.cierra = C.ronCierra; e.limpio = false; }
+    const l = d || 1, ux = X / l, uz = Z / l, v = -(e.vx * ux + e.vz * uz);
+    if (v > 2) { e.choqueX = e.vx + ux * (v + 2.5); e.choqueZ = e.vz + uz * (v + 2.5); e.choqueT = 0.1; }
+    e.ev.push(['para', i, m.x + ux * l * 0.5, m.y + 1.4, m.z + uz * l * 0.5]);
+    if (m.estado === 'acecha' && turno(e, m)) { m.estado = 'avisa'; m.otra = false; m.t = 0; m.lado = -m.lado; e.ev.push(['avisa', i, 'ronin']); }
+    return true;
+  }
+  function frena(m, k, dt) { m.vx -= m.vx * min(1, k * dt); m.vz -= m.vz * min(1, k * dt); }
+  function ronin(e, m, i, dt, X, Y, Z, d) {
+    const l = d || 1, ux = X / l, uz = Z / l, alLado = Y > -1.4 && Y < C.ronAlto, da = m.fx * ux + m.fz * uz;
+    m.ve = m.mira && d < C.ronVe && abs(Y) < 5;
+    /* Sus espadas se interponen: de frente y en guardia no se pasa corriendo
+       por encima; por el lado, con impulso, saltando o deslizándose, sí. */
+    if (alLado && e.dash <= 0 && !e.desl) {
+      const v = e.vx * ux + e.vz * uz;
+      if (d < C.choca + 0.1) topa(e, X, Z, d); else if (d < C.ronTope && enGuardia(m) && da > 0.6 && v < 0) { e.vx -= ux * v; e.vz -= uz * v; }
+    }
+    if (m.abierto > 0) {
+      m.abierto -= dt; m.estado = 'abierto'; m.ap = 0; frena(m, 5, dt); anda(e, m, dt);
+      if (m.abierto <= 0) { m.estado = 'acecha'; m.quedan = suave(e) ? 1 : m.duelo; } return;
+    }
+    if (m.estado === 'quieto') { if (m.ve && d < m.alcance) { m.estado = 'acecha'; e.ev.push(['despierta', i]); } return; }
+    if (m.estado === 'acecha') {
+      const T = C.ronAvisa * (suave(e) ? 1.5 : 1), viene = max(0, -(e.vx * ux + e.vz * uz)), R = C.ronCerca + C.ronLanza * 0.6 + viene * T;
+      m.ap = 0; if (!m.ve) { frena(m, 6, dt); anda(e, m, dt); return; }
+      gira(m, ux, uz, C.ronGira * dt);
+      /* Trota para acercarse y, a distancia de duelo, avanza en guardia. */
+      const meta = d < 2 ? -1.2 : da < 0.5 ? 0 : d > R + 2 ? C.ronV * (suave(e) ? 0.75 : 1) : C.ronPaso, q = m.vx * m.fx + m.vz * m.fz, v = q < meta ? min(meta, q + C.ronAcel * dt) : max(meta, q - C.ronAcel * dt);
+      m.vx = m.fx * v; m.vz = m.fz * v; anda(e, m, dt);
+      if (alLado && d < R && da > 0.75 && turno(e, m)) { m.estado = 'avisa'; m.otra = false; m.t = 0; m.lado = -m.lado; if (m.quedan <= 0 || suave(e)) m.quedan = suave(e) ? 1 : m.duelo; e.ev.push(['avisa', i, 'ronin']); }
+      return;
+    }
+    if (m.estado === 'avisa') {
+      const T = avisaRonin(e, m); gira(m, ux, uz, C.ronGira * dt); frena(m, 7, dt); anda(e, m, dt);
+      m.t += dt; m.ap = min(1, m.t / T);
+      if (!m.ve || d > 13) { m.estado = 'acecha'; m.ap = 0; return; }
+      if (m.t < T) return;
+      /* Se lanza hasta quedar a un paso de donde va a estar quien juega. */
+      const x = X + e.vx * C.ronTajo * 0.8, z = Z + e.vz * C.ronTajo * 0.8, L = largo(x, 0, z) || 1, v = max(0, min(C.ronLanza, L - 1.9)) / C.ronTajo;
+      m.vx = x / L * v; m.vz = z / L * v; m.estado = 'ataca'; m.t = 0; e.ev.push(['arremete', i]); return;
+    }
+    if (m.estado === 'ataca') {
+      gira(m, ux, uz, 3 * dt); anda(e, m, dt); m.t += dt; if (m.t < C.ronTajo) return;
+      m.vx *= 0.3; m.vz *= 0.3; m.ap = 0; m.t = 0; m.otra = false;
+      /* A quien ya pasó corriendo por su lado no lo alcanza por la espalda. */
+      if (alLado && d < C.ronPega && da > 0.3 && e.vx * ux + e.vz * uz < 6 && !e.desl && e.dash <= 0) {
+        const mira = (X * seno(e.giro) + Z * coseno(e.giro)) / l > 0;
+        if (e.tajoP < C.ronCruza * (suave(e) ? 1.6 : 1) && e.limpio && mira) { cruza(e, m, i, X, Z, d); return; }
+        hiere(e, i, 'ronin');
+      }
+      m.estado = 'recupera'; e.ev.push(['golpea', i]); return;
+    }
+    // recupera: el tajo pasó de largo y queda vendido
+    m.t += dt; frena(m, 6, dt); anda(e, m, dt); if (m.t > 0.35) gira(m, ux, uz, C.ronGira * 0.5 * dt);
+    if (m.t > C.ronDescansa * (suave(e) ? 1.4 : 1)) { m.estado = 'acecha'; m.t = 0; }
+  }
   /* Camina por su plataforma: se detiene en el borde y contra las cosas. */
   function anda(e, m, dt) {
     const x = m.x + m.vx * dt, z = m.z + m.vz * dt;
@@ -300,7 +384,7 @@
     if (pasa(x, z)) { m.x = x; m.z = z; } else if (pasa(x, m.z)) { m.x = x; m.vz = 0; } else if (pasa(m.x, z)) { m.z = z; m.vx = 0; } else m.vx = m.vz = 0;
   }
 
-  const HACE = { vigia, escudo, mastin };
+  const HACE = { vigia, escudo, mastin, ronin };
   function rivales(e, dt) {
     if (e.choqueC > 0) e.choqueC -= dt;
     if (e.choqueT > 0) { e.choqueT -= dt; e.vx = e.choqueX; e.vz = e.choqueZ; } // el rebote manda sobre las teclas
@@ -327,7 +411,7 @@
           const m = e.malos[i]; if (!m.vivo) continue;
           const [h, r] = cuerpo(m), X = b.x - m.x, Z = b.z - m.z; if (largo(X, 0, Z) > r || abs(b.y - m.y - h) > h) continue;
           b.fuera = true;
-          if (m.tipo === 'escudo' && -(b.vx * m.fx + b.vz * m.fz) > 0) { m.abierto = C.escAbre; e.ev.push(['abre', i, b.x, b.y, b.z]); } else corta(e, i, BALA);
+          if ((m.tipo === 'escudo' || m.tipo === 'ronin' && enGuardia(m)) && -(b.vx * m.fx + b.vz * m.fz) > 0) { m.abierto = C.escAbre; e.ev.push(['abre', i, b.x, b.y, b.z]); } else corta(e, i, BALA);
         }
       } else if (!b.fuera && e.dash <= 0 && largo(b.x - e.x, 0, b.z - e.z) < 0.34 && b.y > e.y && b.y < e.y + e.h) { hiere(e, b.de, 'bala'); e.tiro = [b.x0, b.y0, b.z0]; b.fuera = true; }
       sobra = sobra || b.fuera;

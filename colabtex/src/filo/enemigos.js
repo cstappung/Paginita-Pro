@@ -4,21 +4,22 @@
 import * as THREE from 'three';
 import { trae, material, luces, Pose, apunta, alcanza } from './cuerpos.js';
 import * as destellos from './destellos.js';
+import * as ronin from './ronin.js';
 
 const G = Math.PI / 2048, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const suave = (a, b, k) => a + (b - a) * k, lim = (x, a, b) => Math.max(a, Math.min(b, x)), sm = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
-const LEJOS = { alta: 11, media: 8, baja: 0 };
+const LEJOS = { alta: 11, media: 5.5, baja: 0 };
 
 export function crea(ctx) {
   const { escena, trazado: T } = ctx, D = ctx.destellos = destellos.crea(ctx), ilumina = luces(ctx), tipos = [...new Set(T.malos.map(m => m.tipo))];
-  let L = [], lejos = LEJOS[ctx.calidad] ?? 8, reloj = 0, muerte = 0, delata = null, listos = false, tibio = false;
+  let L = [], lejos = LEJOS[ctx.calidad] ?? 8, reloj = 0, muerte = 0, delata = null, choque = null, listos = false, tibio = false;
   const p = V(), q = V(), r = V(), codo = V(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), M4 = new THREE.Matrix4(), M5 = new THREE.Matrix4();
 
   const listo = Promise.all(tipos.map(t => trae(ctx, t))).then(ms => {
     const de = Object.fromEntries(tipos.map((t, i) => [t, ms[i]]));
     L = T.malos.map((m, i) => {
       const M = de[m.tipo], mat = material(ctx, M), malla = new THREE.Mesh(M.cerca, mat); malla.frustumCulled = true; malla.visible = false; escena.add(malla);
-      return { M, malla, mat, u: mat.userData.u, P: new Pose(M.huesos), i, tipo: m.tipo, apu: 0, ap: 0, susto: 0, culata: 0, paso: i * 1.7, x: m.x, z: m.z, v: 0, vl: 0, alza: 0, abre: 0, golpe: 0, est: '', t: 0, salto: 0, agacha: 0, boca: 0, ve: 0, visto: false };
+      return { M, malla, mat, u: mat.userData.u, P: new Pose(M.huesos), i, tipo: m.tipo, apu: 0, ap: 0, susto: 0, culata: 0, paso: i * 1.7, x: m.x, z: m.z, v: 0, vl: 0, alza: 0, abre: 0, golpe: 0, est: '', t: 0, salto: 0, agacha: 0, boca: 0, ve: 0, visto: false, va: 1, ron: m.tipo === 'ronin' ? ronin.memoria() : null };
     }); listos = true; ctx.rivales = L;
   });
 
@@ -104,11 +105,11 @@ export function crea(ctx) {
     est.malos.forEach((m, i) => {
       const c = L[i]; if (!c) return; const dx = m.x - cam.x, dz = m.z - cam.z, d = Math.hypot(dx, m.y - cam.y, dz);
       const ver = c.malla.visible = !!(m.vivo && d < 95); if (!ver) { c.x = m.x; c.z = m.z; c.visto = false; return; }
-      if (!c.visto) { c.visto = true; c.apu = c.agacha = c.salto = c.golpe = c.abre = c.susto = c.culata = 0; c.v = 0; c.y = m.y; c.g = m.giro * G; }
+      if (!c.visto) { c.visto = true; c.apu = c.agacha = c.salto = c.golpe = c.abre = c.susto = c.culata = 0; c.v = 0; c.y = m.y; c.g = m.giro * G; if (c.ron) c.ron = ronin.memoria(); }
       const k = v => 1 - Math.exp(-w * v), vx = w > 1e-5 ? (m.x - c.x) / w : 0, vz = w > 1e-5 ? (m.z - c.z) / w : 0;
       // el motor va a 120 pasos: se suaviza la posición para pantallas rápidas
-      const fx = m.fx, fz = m.fz; let v = Math.hypot(m.vx, m.vz); if (c.tipo !== 'mastin') v = m.estado === 'recarga' ? v : 0;
-      c.v += (v - c.v) * k(12); const lat = v > .1 ? (m.vx * -fz + m.vz * fx) / v : 0; c.vl += (lat - c.vl) * k(10); c.paso += c.v * w * (c.tipo === 'mastin' ? 1.55 : 4.6) * (c.tipo !== 'mastin' && lat < 0 ? -1 : 1); c.x = m.x; c.z = m.z;
+      const fx = m.fx, fz = m.fz; let v = Math.hypot(m.vx, m.vz); const ron = c.tipo === 'ronin'; if (c.tipo !== 'mastin' && !ron) v = m.estado === 'recarga' ? v : 0;
+      c.v += (v - c.v) * k(12); const lat = v > .1 ? (m.vx * -fz + m.vz * fx) / v : 0; c.vl += (lat - c.vl) * k(10); c.paso += c.v * w * (c.tipo === 'mastin' ? 1.55 : ron ? 2.3 + 1.6 * (1 - lim(c.v / 5, 0, 1)) : 4.6) * (c.tipo !== 'mastin' && !ron && lat < 0 ? -1 : 1); if (ron && v > .3) c.va += (Math.sign(m.vx * fx + m.vz * fz) - c.va) * k(9); c.x = m.x; c.z = m.z;
       const des = m.giro * G - c.g; c.g += Math.atan2(Math.sin(des), Math.cos(des)) * k(22);
       c.malla.position.set(m.x, m.y, m.z); c.malla.rotation.y = c.g; c.malla.updateMatrixWorld();
       const plano = Math.max(.5, Math.hypot(X - m.x, Z - m.z)), sube = Math.atan2(Y + .95 - m.y - 1.45, plano); c.alza += (lim(sube, -.9, .9) - c.alza) * k(14);
@@ -118,11 +119,12 @@ export function crea(ctx) {
       const u = c.u; u.uAlerta.value = muerte > 0 && est.culpable === i ? 1.6 : m.ap > 0 ? .25 + .75 * m.ap : m.ve ? .12 : 0; u.uBrillo.value = 1; u.uLejos.value = sm((d - 4) / 9) + .4 * sm((d - 13) / 11);
       ilumina(u, m.x, m.y + 1.2, m.z, 1, 1);
       c.malla.geometry = lejos && d < lejos ? c.M.cerca : c.M.lejos;
-      (c.tipo === 'mastin' ? mastin : humano)(c, m, w, est);
+      if (ron) { ronin.posa(c, m, w, reloj); ronin.rastro(c, m, D, w); } else (c.tipo === 'mastin' ? mastin : humano)(c, m, w, est);
       const sue = m.estado === 'salta' ? destellos.piso(est, m.x, m.y, m.z) : m.y; if (sue !== null && d < 45) D.sombra(m.x, sue, m.z, c.tipo === 'escudo' ? .85 : .72);
       avisos(c, m, d, X, Y, Z, est);
     });
     for (const b of est.balas) bala(b);
+    if (choque) { const e = Math.max(0, choque[3] / .10), d = Math.hypot(choque[0] - cam.x, choque[1] - cam.y, choque[2] - cam.z); D.brillo(choque[0], choque[1], choque[2], Math.min(.30, d * .13) * (.5 + .5 * e), 3.4 * e, 2.5 * e, 1.5 * e, 2.4); choque[3] -= dt; if (choque[3] <= 0) choque = null; }
     // qué te mató: la línea desde donde vino el disparo
     if (muerte > 0 && delata) { const e = Math.min(1, muerte * 5); D.hilo(delata[0], delata[1], delata[2], delata[3], delata[4], delata[5], .012, 7 * e, .5 * e, .2 * e); D.brillo(delata[0], delata[1], delata[2], .8, 6 * e, .6 * e, .2 * e, 1); }
   }
@@ -137,6 +139,10 @@ export function crea(ctx) {
       const b = boca(c); q.set(X, Y + 1.05, Z); r.subVectors(q, b); const L0 = r.length(), fin = Math.max(.5, L0 - 1.7); r.divideScalar(L0);       // la línea muere antes de llegar a los ojos
       const f = .35 + 2.6 * e * e; if (m.ve) D.hilo(b.x, b.y, b.z, b.x + r.x * fin, b.y + r.y * fin, b.z + r.z * fin, .010 * (1 - .6 * e) + .002, 1.6 * f, .10 * f, .04 * f);
       const T0 = .95, falta = (1 - e) * T0; if (falta < .25) { const z = 1 - falta / .25; D.brillo(b.x, b.y, b.z, (.25 + .55 * z) * Math.max(1, d / 14), 7 * z, 2.4 * z, .8 * z, 1.4); }
+    } else if (c.tipo === 'ronin') {
+      /* Un aro que se cierra sobre él; cuando ya se puede chocar, su hoja destella. */
+      const e = m.ap, ya = m.estado === 'ataca' ? 1 : lim((m.t - (m.otra ? .24 : .38)) / .10, 0, 1), k = 1 + .8 * e; if (m.estado === 'avisa') D.brillo(m.x + m.fx * .4, m.y + 1.3, m.z + m.fz * .4, Math.min(tope * .9, (1.7 - 1.0 * sm(e)) * Math.max(1, d / 12)), (1.3 + ya * 1.5) * k * .6, (.13 + ya * 1.0) * k * .6, (.05 + ya * .3) * k * .6, -1);
+      ronin.enHoja(c, .30 + .5 * ya, p); if (ya > 0) D.brillo(p.x, p.y, p.z, (.10 + .22 * ya) * Math.max(1, d / 7), 3.6 * ya, 2.6 * ya, 1.4 * ya, 2.2);
     } else {
       const alto = c.tipo === 'mastin' ? .62 : 1.45, dl = c.tipo === 'mastin' ? .55 : .7, e = m.ap; D.brillo(m.x + m.fx * dl, m.y + alto, m.z + m.fz * dl, Math.min(tope, (1.25 - .85 * sm(e)) * (c.tipo === 'mastin' ? .75 : 1)), 3.5 * e + .8, .35 * e + .1, .12 * e, -1);
     }
@@ -152,10 +158,14 @@ export function crea(ctx) {
 
   return {
     listo,
-    reinicia() { for (const c of L) c.visto = false; muerte = 0; D.limpia(); },
+    reinicia() { for (const c of L) c.visto = false; muerte = 0; choque = null; D.limpia(); },
     evento(ev, est) {
       const [k, i, x, y, z] = ev, c = L[i];
       if (k === 'dispara' && c) { c.golpe = 1; const b = boca(c); D.brillo(b.x, b.y, b.z, 1.1, 9, 4, 1.4, 1.2); D.chispas(b.x, b.y, b.z, 9, { dir: { x: est.malos[i].fx, y: 0, z: est.malos[i].fz }, abre: .7, v: 9, piso: est.malos[i].y }); }
+      else if (k === 'cruza' && c) {
+        c.susto = 1; const f = { x: -est.malos[i].fz, y: .55, z: est.malos[i].fx }, o = { v: 10, piso: est.malos[i].y, reparte: .16 };
+        D.chispas(x, y, z, 48, { ...o, dir: f, abre: 1.0 }); D.chispas(x, y, z, 48, { ...o, dir: { x: -f.x, y: .55, z: -f.z }, abre: 1.0 }); D.chispas(x, y, z, 26, { ...o, v: 5, tono: 1 }); choque = [x, y, z, .10];
+      } else if (k === 'para' && c) { c.ron.tapa = 1; D.chispas(x, y, z, 26, { dir: { x: est.malos[i].fx, y: .5, z: est.malos[i].fz }, abre: 1.4, v: 7, piso: est.malos[i].y }); choque = [x, y, z, .07]; }
       else if (k === 'golpea' && c) { c.golpe = 1; c.culata = 1; }
       else if ((k === 'bloquea' || k === 'abre') && c) { c.susto = 1; D.chispas(x, y, z, k === 'abre' ? 46 : 30, { dir: { x: est.malos[i].fx, y: .3, z: est.malos[i].fz }, abre: 1.5, v: 7, piso: est.malos[i].y, reparte: .25 }); }
       else if (k === 'chispa') D.chispas(i, x, y, 14, { v: 5, piso: x - 3 });
