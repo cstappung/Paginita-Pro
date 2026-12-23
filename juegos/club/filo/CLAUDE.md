@@ -95,8 +95,13 @@ Open `http://localhost:8123/juegos/club/filo/index.html?nivel=<id>&c=baja|media|
 - `destellos.js` (sparks, bullets, lasers, rings, shadows: 3 draws) is refilled
   every frame; `espada.cuadro` paints it last. During `calienta` the three
   modules skip `cuadro`, or a shader would compile mid-race.
-- During `congela` the sword and the halves run faster than the world: with
-  the full freeze the blade arrived after the cut.
+- **The blade reaches the wound 0.03 s after the click, and the sparks and the
+  split wait for it** (`CRUCE` in `cortes.js`, `T0`/`TC` in `espada.js`): keep
+  them within two frames. The sweep turns up to 25° towards `ctx.herida`.
+- `uLejos` gives far rivals a cold outline; without it they are lost against
+  the signs. A half falls only on floors below it (`h.bajo`), and one that
+  reaches the face dissolves for good (`uVer`).
+- `combate/m/`: half-size maps for quality «baja» (`filo3d/chico.py`).
 - Warnings read by shape: a ring that closes on the attacker, a laser that
   thins and stops 1.7 m before the eyes, a muzzle glint 0.25 s before the shot.
 

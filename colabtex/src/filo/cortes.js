@@ -7,6 +7,8 @@ import * as THREE from 'three';
 import { trae, material, luces, HUESOS } from './cuerpos.js';
 import { ritmo, piso } from './destellos.js';
 
+/* Lo que tarda la hoja en llegar al centro: hasta entonces el cuerpo sigue entero. */
+const CRUCE = .030;
 const PARES = { alta: 6, media: 5, baja: 3 }, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), G = Math.PI / 2048;
 /* El plano de cada tajo en la pantalla (derecha, arriba). espada.js barre la
    hoja por este mismo plano. */
@@ -31,7 +33,7 @@ export function crea(ctx) {
 
   function parte(est, i, tajo) {
     const R = ctx.rivales && ctx.rivales[i], m = est.malos[i]; if (!de || !R) return;
-    const P = pares[sig]; sig = (sig + 1) % usa; P.i = i; P.t = 0;
+    const P = pares[sig]; sig = (sig + 1) % usa; P.i = i; P.t = 0; P.espera = tajo > 0 ? CRUCE : 0;
     // plano en el mundo: el del tajo, visto desde los ojos
     const cam = ctx.camara, fr = cam.getWorldDirection(a).clone(), der = V(-fr.z, 0, fr.x).normalize(), arr = V().crossVectors(der, fr).normalize();
     const pl = PLANOS[(tajo - 1 + 3000) % 3] || PLANOS[1], est0 = tajo === -2, bala = tajo === -1, giro = bala ? (i % 2 ? .5 : -.45) : 0;
@@ -44,7 +46,7 @@ export function crea(ctx) {
     for (const h of P.mitades) {
       const mat = h.mats[m.tipo], u = mat.userData.u; h.mat = mat; h.tipo = m.tipo; h.malla.material = mat; h.malla.geometry = R.M[ctx.calidad === 'baja' ? 'lejos' : 'cerca'];
       for (let k = 0; k < HUESOS; k++) u.uH.value[k].copy(R.u.uH.value[k]);
-      u.uCorte.value.set(nl.x * h.s, nl.y * h.s, nl.z * h.s, nl.dot(pt) * h.s); u.uCalor.value = 1; u.uAlerta.value = 0; u.uBrillo.value = 1;
+      u.uCorte.value.set(nl.x * h.s, nl.y * h.s, nl.z * h.s, nl.dot(pt) * h.s); u.uCalor.value = tajo > 0 ? 0 : 1; u.uAlerta.value = 0; u.uVer.value = 1; u.uLejos.value = 0; h.ver = 1; h.fuera = false; u.uBrillo.value = 1;
       // puntos que quedaron de este lado (h.s = 1: el lado de abajo del plano, porque se descarta lo de arriba)
       h.np = 0; h.cm.set(0, 0, 0); let peso = 0;
       for (const [hu, x, y, z, r] of PUNTAS[m.tipo === 'mastin' ? 'mastin' : 'humano']) {
@@ -56,13 +58,14 @@ export function crea(ctx) {
       h.q.copy(R.malla.quaternion); h.p.copy(h.cm).applyMatrix4(R.malla.matrixWorld);
       h.v.copy(n).multiplyScalar(-h.s * (h.s < 0 ? 3.1 : 1.3)).addScaledVector(fr, empuja * (h.s < 0 ? 1 : .55)); h.v.x += est.vx / 10 * corre + (m.vx || 0) * .5; h.v.z += est.vz / 10 * corre + (m.vz || 0) * .5; h.v.y = Math.max(h.v.y, h.s < 0 ? 1.7 : .2); if (m.estado === 'salta') h.v.y += 1;
       // gira alrededor del canto del corte, cada mitad para su lado
-      h.w.crossVectors(n, fr).multiplyScalar(h.s < 0 ? 3.6 : -2.2).addScaledVector(fr, (tajo % 2 ? 1 : -1) * (h.s < 0 ? 2.2 : 1.1)); h.quieta = 0; h.suelo = piso(est, m.x, m.y, m.z);
+      h.w.crossVectors(n, fr).multiplyScalar(h.s < 0 ? 3.6 : -2.2).addScaledVector(fr, (tajo % 2 ? 1 : -1) * (h.s < 0 ? 2.2 : 1.1)); h.quieta = 0; h.suelo = piso(est, m.x, m.y, m.z); h.bajo = m.y;
       ilumina(u, m.x, m.y + 1, m.z); h.malla.visible = true; pone(h);
     }
     R.malla.visible = false;
     const F = V().crossVectors(n, fr).normalize().multiplyScalar(tajo % 3 === 1 ? -1 : 1), y = m.y;
-    if (D()) { D().chispas(punto.x, punto.y, punto.z, 52, { dir: { x: F.x + fr.x * .4, y: F.y + .15, z: F.z + fr.z * .4 }, abre: 1.1, v: 8.5, piso: y, reparte: .3 }); D().chispas(punto.x, punto.y, punto.z, 18, { v: 4, tono: 1, piso: y, reparte: .3 }); }
-    P.luz = .12; P.pt = punto;
+    ctx.herida = { x: punto.x, y: punto.y, z: punto.z };          // espada.js barre la hoja por aquí
+    P.salta = () => { D().chispas(punto.x, punto.y, punto.z, 52, { dir: { x: F.x + fr.x * .4, y: F.y + .15, z: F.z + fr.z * .4 }, abre: 1.1, v: 8.5, piso: y, reparte: .3 }); D().chispas(punto.x, punto.y, punto.z, 18, { v: 4, tono: 1, piso: y, reparte: .3 }); P.luz = .12; P.salta = null; };
+    P.luz = 0; P.pt = punto; if (!P.espera) P.salta();
   }
   function pone(h) { h.malla.matrix.makeRotationFromQuaternion(h.q).setPosition(a.copy(h.cm).applyQuaternion(h.q).negate().add(h.p)); h.malla.matrixWorldNeedsUpdate = true; }
 
@@ -72,16 +75,16 @@ export function crea(ctx) {
     for (let s = 0; s < N; s++) {
       h.v.y -= 14 * e; h.v.multiplyScalar(1 - .15 * e); h.w.multiplyScalar(1 - .5 * e); h.p.addScaledVector(h.v, e);
       const w = h.w.length(); if (w > 14) h.w.multiplyScalar(14 / w); if (w > 1e-4) { Q.setFromAxisAngle(a.copy(h.w).divideScalar(w), Math.min(w, 14) * e); h.q.premultiply(Q).normalize(); }
-      if (h.suelo === null) continue; let hondo = 0, toca = 0;
+      if (h.suelo === null) { h.bajo = h.p.y - .5; continue; } let hondo = 0, toca = 0, bajo = 9e9;
       for (let k = 0; k < h.np; k++) {
-        const o = h.pts[k]; b.copy(o.r).applyQuaternion(h.q); const y = h.p.y + b.y - o.R - h.suelo; if (y > 0) continue; hondo = Math.max(hondo, -y); toca++;
+        const o = h.pts[k]; b.copy(o.r).applyQuaternion(h.q); const y = h.p.y + b.y - o.R - h.suelo; bajo = Math.min(bajo, y + h.suelo); if (y > 0) continue; hondo = Math.max(hondo, -y); toca++;
         c.crossVectors(h.w, b).add(h.v); if (c.y < 0) {
           const rx = -b.z, rz = b.x, j = -(1 + (c.y < -1.4 ? .22 : 0)) * c.y / (1 + (rx * rx + rz * rz) / h.k); h.v.y += j; h.w.x += rx * j / h.k; h.w.z += rz * j / h.k;
           // roce: frena el punto que toca
           const f = Math.hypot(c.x, c.z); if (f > .01) { const q = Math.min(f, .55 * j + 2 * e) / f * .5, fx = -c.x * q, fz = -c.z * q; h.v.x += fx; h.v.z += fz; h.w.x += b.y * fz / h.k; h.w.y += (b.z * fx - b.x * fz) / h.k; h.w.z += -b.y * fx / h.k; }
         }
       }
-      if (hondo) h.p.y += hondo * .6;
+      h.bajo = bajo; if (hondo) h.p.y += hondo * .6;
       if (toca > 1) { const q = Math.exp(-e * 3.2); h.w.multiplyScalar(q); }
       if (toca > 2 && h.v.lengthSq() < .03 && h.w.lengthSq() < .06) h.quieta += e; else h.quieta = 0;
     }
@@ -95,15 +98,16 @@ export function crea(ctx) {
       if (tibio) return;
       const w = dt * (est.congela > 0 ? Math.max(.4, ritmo(est)) : ritmo(est)), o = ctx.camara.position;
       for (const P of pares) {
-        if (P.i < 0) continue; P.t += w;
+        if (P.i < 0) continue; if (P.espera > 0) { P.espera -= dt; continue; } if (P.salta) P.salta(); P.t += w;
         if (P.luz > 0 && D()) { const e = P.luz / .12; P.luz -= dt; D().brillo(P.pt.x, P.pt.y, P.pt.z, .22 + .25 * e, 2.0 * e, 1.0 * e, .4 * e, 1.2); }
         for (const h of P.mitades) {
           if (h.quieta < .25 && P.t < 7) {
-            const s = piso(est, h.p.x, h.p.y + .4, h.p.z); if (s === null || h.suelo === null || Math.abs(s - h.suelo) < 1.4 || h.p.y > s) h.suelo = s;
+            h.suelo = piso(est, h.p.x, h.bajo - .18, h.p.z);         // solo cuenta como piso lo que está debajo del trozo
             cae(h, w, est); pone(h);
           }
           h.mat.userData.u.uCalor.value = Math.exp(-P.t * 1.1); h.mat.userData.u.uBrillo.value = Math.max(0, 1 - P.t * 1.3) * (P.t < .7 && Math.sin(P.t * 90) > -.3 ? 1 : .25);
-          const d = Math.hypot(h.p.x - o.x, h.p.y - o.y, h.p.z - o.z); h.malla.visible = !!(P.t < 40 && d < 60 && h.p.y > est.y - 30 && (d > 1.15 || P.t < .05));
+          const d = Math.hypot(h.p.x - o.x, h.p.y - o.y, h.p.z - o.z); if (d < 1.25 && P.t > .05) h.fuera = true;       // si llega a la cara se deshace, y no vuelve
+          if (h.fuera) h.ver = Math.max(0, h.ver - dt * 7); h.mat.userData.u.uVer.value = h.ver; h.malla.visible = !!(P.t < 40 && d < 60 && h.p.y > est.y - 30 && h.ver > 0);
           if (h.malla.visible && h.suelo !== null && D()) D().sombra(h.p.x, h.suelo, h.p.z, .62);
         }
       }

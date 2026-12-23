@@ -37,8 +37,8 @@ const infla = b => new Response(b.stream().pipeThrough(new DecompressionStream('
 /* → { nombre, lejos, cerca (geometrías), color, orm, relieve, huesos } */
 export function trae(ctx, nombre) {
   if (!memoria.has(nombre)) {
-    const r = 'combate/' + nombre, baja = (u, k) => fetch(ctx.url(u)).then(q => { if (!q.ok) throw new Error('No se pudo bajar ' + u); return q[k](); });
-    memoria.set(nombre, Promise.all([baja(r + '.json', 'json'), baja(r + '.bin', 'blob').then(infla), imagen(ctx, r + '_color.webp', true), imagen(ctx, r + '_orm.webp'), imagen(ctx, r + '_relieve.webp')])
+    const r = 'combate/' + nombre, f = (ctx.calidad === 'baja' ? 'combate/m/' : 'combate/') + nombre, baja = (u, k) => fetch(ctx.url(u)).then(q => { if (!q.ok) throw new Error('No se pudo bajar ' + u); return q[k](); });
+    memoria.set(nombre, Promise.all([baja(r + '.json', 'json'), baja(r + '.bin', 'blob').then(infla), imagen(ctx, f + '_color.webp', true), imagen(ctx, f + '_orm.webp'), imagen(ctx, f + '_relieve.webp')])
       .then(([d, b, color, orm, relieve]) => {
         const [cerca, o] = geometria(b, 0, d, ''), lejos = d.nvl ? geometria(b, o, d, 'l')[0] : cerca;
         return { nombre, cerca, lejos, color, orm, relieve, huesos: d.huesos };
@@ -60,12 +60,12 @@ export function entorno(ctx) {
 }
 
 const CABEZA_V = `attribute vec4 hueso; uniform mat4 uH[${HUESOS}]; varying vec3 vLoc, vOjoLoc; varying float vBri;\n`;
-const CABEZA_F = `uniform vec4 uCorte; uniform float uCalor, uAlerta, uCarga, uLate, uBrillo; uniform vec3 uLd[${LUCES}], uLc[${LUCES}], uOjo, uAro; varying vec3 vLoc, vOjoLoc; varying float vBri;
+const CABEZA_F = `uniform vec4 uCorte; uniform float uCalor, uLejos, uVer, uAlerta, uCarga, uLate, uBrillo; uniform vec3 uLd[${LUCES}], uLc[${LUCES}], uOjo, uAro; varying vec3 vLoc, vOjoLoc; varying float vBri;
 float azar3(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }\n`;
 
 /* `doble`: el de los trozos, que se ven por dentro. */
 export function material(ctx, M, { doble = false, reflejo = 2.2, enMano = false } = {}) {
-  const u = { uH: { value: Array.from({ length: HUESOS }, () => new THREE.Matrix4()) }, uCorte: { value: new THREE.Vector4(0, 0, 0, 1) }, uCalor: { value: 0 }, uAlerta: { value: 0 }, uCarga: { value: 0 }, uLate: { value: 0 }, uBrillo: { value: 1 },
+  const u = { uH: { value: Array.from({ length: HUESOS }, () => new THREE.Matrix4()) }, uCorte: { value: new THREE.Vector4(0, 0, 0, 1) }, uCalor: { value: 0 }, uLejos: { value: 0 }, uVer: { value: 1 }, uAlerta: { value: 0 }, uCarga: { value: 0 }, uLate: { value: 0 }, uBrillo: { value: 1 },
     uLd: { value: Array.from({ length: LUCES }, () => new THREE.Vector3(0, 1, 0)) }, uLc: { value: Array.from({ length: LUCES }, () => new THREE.Color(0, 0, 0)) }, uOjo: { value: new THREE.Color(5, .32, .10) }, uAro: { value: new THREE.Color(1.5, 1.7, 2.0) } };
   const m = new THREE.MeshStandardMaterial({ map: M.color, normalMap: M.relieve, aoMap: M.orm, roughnessMap: M.orm, metalnessMap: M.orm, roughness: 1, metalness: 1, envMap: entorno(ctx), envMapIntensity: reflejo, side: doble ? THREE.DoubleSide : THREE.FrontSide });
   m.userData.u = u; m.customProgramCacheKey = () => 'filo-cuerpo' + doble + enMano;
@@ -76,7 +76,7 @@ export function material(ctx, M, { doble = false, reflejo = 2.2, enMano = false 
       .replace('#include <begin_vertex>', 'vec3 transformed = (mH * vec4(position, 1.)).xyz; vLoc = transformed; vBri = hueso.w; vOjoLoc = (cameraPosition - modelMatrix[3].xyz) * mat3(modelMatrix);')
       .replace('#include <project_vertex>', '#include <project_vertex>\n' + (enMano ? ENCIMA : ''));
     s.fragmentShader = CABEZA_F + s.fragmentShader
-      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nfloat alCorte = uCorte.w - dot(vLoc, uCorte.xyz); if (alCorte < 0.) discard;')
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nfloat alCorte = uCorte.w - dot(vLoc, uCorte.xyz); if (alCorte < 0. || (uVer < 1. && azar3(vec3(gl_FragCoord.xy, 1.)) > uVer)) discard;')
       .replace('#include <emissivemap_fragment>', `
         int br = int(vBri + .5);
         if (br == 1) totalEmissiveRadiance += uAro * uBrillo;
@@ -87,6 +87,8 @@ export function material(ctx, M, { doble = false, reflejo = 2.2, enMano = false 
       .replace('#include <opaque_fragment>', `
         float canto = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.);
         outgoingLight += canto * (vec3(.10, .12, .17) * uBrillo + uAlerta * vec3(1.9, .10, .05));   // separa la silueta del fondo; roja si va a atacar
+        // de lejos el cuerpo se pierde contra los letreros: un contorno de luz fría que crece con la distancia
+        outgoingLight += uLejos * uBrillo * (pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), mix(2.4, 1., min(1., uLejos))) * vec3(.62, .95, 1.35) * 1.5 + diffuseColor.rgb * vec3(.34, .50, .70));
         ${doble ? `
         outgoingLight += vec3(6., 1.5, .25) * exp(-alCorte * 95.) * uCalor;
         if (!gl_FrontFacing) {                // tapa: se pinta donde la mirada cruza el plano, así parece maciza

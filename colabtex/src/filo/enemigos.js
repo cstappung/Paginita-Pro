@@ -115,7 +115,7 @@ export function crea(ctx) {
       c.apu += ((m.ve && (m.estado === 'apunta' || m.t < 0) ? 1 : m.ve ? .55 : 0) - c.apu) * k(m.estado === 'apunta' ? 11 : 6);
       c.abre += ((m.abierto > 0 ? 1 : 0) - c.abre) * k(m.abierto > 0 ? 22 : 9); c.agacha += ((m.estado === 'agazapa' ? 1 : m.estado === 'recupera' ? .55 : 0) - c.agacha) * k(16); c.salto += ((m.estado === 'salta' ? 1 : 0) - c.salto) * k(20); c.boca += ((m.estado === 'agazapa' || m.estado === 'salta' ? 1 : m.estado === 'corre' ? .3 : 0) - c.boca) * k(14);
       c.golpe *= Math.exp(-w * 9); c.susto *= Math.exp(-w * 8); c.culata *= Math.exp(-w * 7);
-      const u = c.u; u.uAlerta.value = muerte > 0 && est.culpable === i ? 1.6 : m.ap > 0 ? .25 + .75 * m.ap : m.ve ? .12 : 0; u.uBrillo.value = 1;
+      const u = c.u; u.uAlerta.value = muerte > 0 && est.culpable === i ? 1.6 : m.ap > 0 ? .25 + .75 * m.ap : m.ve ? .12 : 0; u.uBrillo.value = 1; u.uLejos.value = sm((d - 1.5) / 9) + .55 * sm((d - 13) / 11);
       ilumina(u, m.x, m.y + 1.2, m.z, 1, 1);
       c.malla.geometry = lejos && d < lejos ? c.M.cerca : c.M.lejos;
       (c.tipo === 'mastin' ? mastin : humano)(c, m, w, est);
@@ -130,19 +130,22 @@ export function crea(ctx) {
   /* Los avisos se leen por forma: al Vigía se le cierra un aro sobre el ojo
      mientras apunta y la mira se afina; justo antes, destella el cañón. */
   function avisos(c, m, d, X, Y, Z) {
-    if (m.ap <= 0) return;
+    if (m.ap <= 0) return; const tope = .6 * d * Math.tan(ctx.camara.fov * Math.PI / 360);       // de cerca el aro no llena la pantalla: eso es morir
     if (c.tipo === 'vigia' && m.estado === 'apunta') {
-      p.set(0, 0, 0).setFromMatrixPosition(M4.multiplyMatrices(c.malla.matrixWorld, c.P.w[c.P.n.cabeza])); const ojo = p.y + .165, e = m.ap, R = .24 + .72 * (1 - sm(e)) * (1 - .3 * e), k = .5 + 2.2 * e;
-      D.brillo(p.x, ojo, p.z, R * Math.max(1, d / 16), 2.6 * k, .22 * k, .08 * k, -1);
+      p.set(0, 0, 0).setFromMatrixPosition(M4.multiplyMatrices(c.malla.matrixWorld, c.P.w[c.P.n.cabeza])); const ojo = p.y + .165, e = m.ap, R = (.24 + .72 * (1 - sm(e)) * (1 - .3 * e)) * Math.max(1, d / 16), k = .5 + 2.2 * e;
+      D.brillo(p.x, ojo, p.z, Math.min(R, tope), 2.6 * k, .22 * k, .08 * k, -1);
       const b = boca(c); q.set(X, Y + 1.05, Z); r.subVectors(q, b); const L0 = r.length(), fin = Math.max(.5, L0 - 1.7); r.divideScalar(L0);       // la línea muere antes de llegar a los ojos
       const f = .35 + 2.6 * e * e; if (m.ve) D.hilo(b.x, b.y, b.z, b.x + r.x * fin, b.y + r.y * fin, b.z + r.z * fin, .010 * (1 - .6 * e) + .002, 1.6 * f, .10 * f, .04 * f);
       const T0 = .95, falta = (1 - e) * T0; if (falta < .25) { const z = 1 - falta / .25; D.brillo(b.x, b.y, b.z, (.25 + .55 * z) * Math.max(1, d / 14), 7 * z, 2.4 * z, .8 * z, 1.4); }
     } else {
-      const alto = c.tipo === 'mastin' ? .62 : 1.45, dl = c.tipo === 'mastin' ? .55 : .7, e = m.ap; D.brillo(m.x + m.fx * dl, m.y + alto, m.z + m.fz * dl, (1.25 - .85 * sm(e)) * (c.tipo === 'mastin' ? .75 : 1), 3.5 * e + .8, .35 * e + .1, .12 * e, -1);
+      const alto = c.tipo === 'mastin' ? .62 : 1.45, dl = c.tipo === 'mastin' ? .55 : .7, e = m.ap; D.brillo(m.x + m.fx * dl, m.y + alto, m.z + m.fz * dl, Math.min(tope, (1.25 - .85 * sm(e)) * (c.tipo === 'mastin' ? .75 : 1)), 3.5 * e + .8, .35 * e + .1, .12 * e, -1);
     }
   }
   const _b = V(); const boca = c => _b.set(0, .012, -.76).applyMatrix4(c.P.w[c.P.n.cosa]).applyMatrix4(c.malla.matrixWorld);
   function bala(b) {
+    if (b.pierde) {           // desviada: gira apagándose, no vuelve
+      const g = reloj * 42 + b.x0, s = .30; r.set(Math.cos(g), Math.sin(g) * .8, Math.sin(g * .7)).multiplyScalar(s); D.hilo(b.x - r.x, b.y - r.y, b.z - r.z, b.x + r.x, b.y + r.y, b.z + r.z, .034, 5.5, 3.4, 1.1); D.brillo(b.x, b.y, b.z, .26, 1.7, 1.0, .3, .6); return;
+    }
     const v = Math.hypot(b.vx, b.vy, b.vz) || 1, l = Math.min(b.mia ? 2.2 : 1.35, .25 + b.v * v), x = b.vx / v, y = b.vy / v, z = b.vz / v, k = b.mia ? [3.2, 6.5, 11] : [12, 2.4, .6];
     D.hilo(b.x - x * l, b.y - y * l, b.z - z * l, b.x + x * .18, b.y + y * .18, b.z + z * .18, b.mia ? .035 : .045, ...k); D.brillo(b.x, b.y, b.z, b.mia ? .30 : .34, k[0] * .35, k[1] * .35, k[2] * .35, .3);
   }

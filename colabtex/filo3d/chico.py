@@ -1,9 +1,9 @@
 """Copia a mitad de tamaño de todo lo que se baja, para la calidad «baja» (celular).
-    python chico.py ../../juegos/club/filo        # deja tex/m/ y niveles/m/
+    python chico.py ../../juegos/club/filo        # deja tex/m/, niveles/m/ y combate/m/
 Se corre al final, después de cualquier cambio en tex/ o en la luz de un nivel."""
 import sys, os, glob, cv2
 B = sys.argv[1]; t = 0
-for d in ('tex', 'niveles'):
+for d in ('tex', 'niveles', 'combate'):
     os.makedirs(f'{B}/{d}/m', exist_ok=True)
     for f in glob.glob(f'{B}/{d}/*.webp'):
         n = os.path.basename(f); a = cv2.imread(f, cv2.IMREAD_UNCHANGED); h, w = a.shape[:2]
