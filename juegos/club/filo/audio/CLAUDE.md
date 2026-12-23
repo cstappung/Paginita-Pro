@@ -69,7 +69,8 @@ Sources and licences: `fuente/ORIGEN.md` (samples all CC0; keep it that way).
   empty for the shots.
 - `furia` switches with hysteresis (`fuego`: on at .5 heat, off at .28) so the song
   breathes with combat: 10–18 changes a race, 2–3 dB louder in combat, at full about a
-  third of the time. Do not add heat on `avisa`: it left `furia` on 80 % of the race.
+  third of the time. The longer it burns the faster it cools
+  (`ardido`), and it waits ~1 s to return: chained kills kept it on 73 % of level 1. Do not add heat on `avisa`: it left `furia` on 80 % of the race.
 - A warning also cuts the tail of a returned bullet, which used to cover it.
 - `remata()`: after a cut, a taiko and shamisen hit on the song's next eighth note;
   cuts in a row climb four notes. Never delay the cut itself.

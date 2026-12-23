@@ -29,7 +29,7 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
   let estado = 'carga', efectos = null, ambientes = null;
   let pistola = false, pideArma = null;           // el nivel lleva pistola; su tira de efectos
   let cancion = '', pistas = null, sonando = null; // pedida; { nombre, capas }; { fuentes, ganancias }
-  let calor = 0, fuego = false, corriendo = 0, cubierto = 0, techo = 0, cuenta = 0;
+  let calor = 0, fuego = false, ardido = 0, corriendo = 0, cubierto = 0, techo = 0, cuenta = 0;
   let lento = false, muerto = false, trueno = 0, sirena = 0;
   const vivas = new Set(), avisos = new Map(), silbo = new WeakMap(), ultimo = {};
 
@@ -321,7 +321,7 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
       lleva(N.musF.frequency, e === 'pausa' ? 480 : e === 'portada' || e === 'carga' ? 1500 : 20000, .15);
     },
     reinicia() {
-      calor = 0; corriendo = 0; if (!A) return;
+      calor = 0; ardido = 0; corriendo = 0; if (!A) return;
       for (const s of [...vivas]) calma(s, .015); avisos.clear(); piezas.clear(); cambio = []; vuelo = null; ponMuerto(false); ponLento(false);
       if (estado === 'juega') { toca('revive', { fijo: true, eco: .15 }); saca(.5, .12); }
     },
@@ -335,10 +335,12 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
       // música: la batería entra al correr y la furia se gana
       if (juega) {
         corriendo = v > 4 ? Math.min(1, corriendo + dt * 5) : Math.max(0, corriendo - dt * .4);
-        calor = acota(calor + dt * (v > 11 ? .12 * acota((v - 10) / 6) : 0) - dt * (v > 6 ? .31 : .36), 0, 1.1);
+        calor = acota(calor + dt * (v > 11 ? .12 * acota((v - 10) / 6) : 0) - dt * (v > 6 ? .31 : .36) * (1 + ardido / 8), 0, 1.1);
       } else { corriendo = 0; calor = 0; }
       // entra y sale con holgura: la música respira con el combate en vez de titilar
-      fuego = juega && calor > (fuego ? .28 : .5);
+      fuego = juega && (fuego ? calor > .28 : calor > .5 && ardido < .8);
+      // encadenando muertes no se apagaría nunca: cuanto más dura, antes se cansa y más tarda en volver
+      ardido = fuego ? Math.min(12, ardido + dt) : Math.max(0, ardido - dt * 2);
       if (juega && est.lento !== undefined && !est.lento && lento) ponLento(false);
       const q = estado === 'pausa' ? .5 : estado === 'fin' ? .8 : estado === 'portada' ? .75 : activa() ? 1 : .4;
       const b = juega ? suave(corriendo, .1, .6) : 0, f = fuego ? 1 : 0, turno = sonando?.C.turno;
