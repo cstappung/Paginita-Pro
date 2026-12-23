@@ -101,6 +101,12 @@ test('el cuerpo golpea, y contra el Vigía choca el fusil y no otra espada', asy
   const k = tocado.length; for (const i of [0, 0, 0]) s.evento(['descoloca', i], est); assert.equal(tocado.length, k + 1);
 });
 
+test('encadenando muertes la furia descansa, y vuelve', async () => {
+  const { s, A } = await arma(), est = quieto(); est.vz = -11; let con = 0, veces = 0, antes = false;
+  for (let i = 0; i < 60 * 24; i++) { A.currentTime += 1 / 60; if (i % 50 === 0) s.evento(['corta', 0, 0], est); s.cuadro(est, 1 / 60); const f = s.mira().capas[2] > .9; con += f; veces += f && !antes; antes = f; }
+  assert.ok(con > 60 * 6 && con < 60 * 19 && veces >= 2, `${(con / 60).toFixed(1)} s de furia en 24, ${veces} veces`);
+});
+
 test('una carrera completa del robot suena sin valores rotos', async () => {
   const { s, A } = await arma(), T = NIVELES.find(n => n.ruta), est = motor.crea(T, {}), r = Robot.crea(T);
   for (let i = 0; i < 120 * 90 && !est.fin; i++) { motor.paso(est, r.lee(est)); A.currentTime += 1 / 120; for (const ev of est.ev) s.evento(ev, est); if (i % 2) s.cuadro(est, 1 / 60, 1); }
