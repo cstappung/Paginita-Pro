@@ -14,7 +14,8 @@
 export const NIVELES_FILO = [
   { id: "techos1", n: 1, sector: "Los Techos", nombre: "Nunca pares", medallas: { oro: 60000, plata: 74000, bronce: 98000 } },
   { id: "techos2", n: 2, sector: "Los Techos", nombre: "Más arriba", medallas: { oro: 58000, plata: 72000, bronce: 97000 } },
-  { id: "techos3", n: 3, sector: "Los Techos", nombre: "El tren de la lluvia", medallas: { oro: 54000, plata: 68000, bronce: 92000 } }
+  { id: "techos3", n: 3, sector: "Los Techos", nombre: "El tren de la lluvia", medallas: { oro: 54000, plata: 68000, bronce: 92000 } },
+  { id: "techos4", n: 4, sector: "Los Techos", nombre: "A quemarropa", medallas: { oro: 50000, plata: 64000, bronce: 88000 } }
 ];
 export const MEDALLAS_FILO = ["oro", "plata", "bronce"];
 export const nivelFilo = id => NIVELES_FILO.find(x => x.id === id) || null;

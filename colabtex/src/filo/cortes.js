@@ -29,7 +29,7 @@ const PUNTAS = {
 
 export function crea(ctx) {
   const { escena, trazado: T } = ctx, tipos = [...new Set(T.malos.map(m => m.tipo))], ilumina = luces(ctx), D = () => ctx.destellos;
-  let pares = [], de = null, sig = 0, tibio = false, usa = PARES[ctx.calidad] || 5;
+  const ojos = V(); let pares = [], de = null, sig = 0, tibio = false, usa = PARES[ctx.calidad] || 5;
   const a = V(), b = V(), c = V(), n = V(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion();
 
   const listo = Promise.all(tipos.map(t => trae(ctx, t))).then(ms => {
@@ -110,7 +110,7 @@ export function crea(ctx) {
     evento(ev, est) { if (ev[0] === 'tajo') ctx.tajoK = cual(est, ev[1]); else if (ev[0] === 'corta') parte(est, ev[1], ev[2]); else if (ev[0] === 'revive') esconde(P => P.i >= 0 && est.malos[P.i].vivo); },
     cuadro(est, dt) {
       if (tibio) return;
-      const w = dt * (est.congela > 0 ? Math.max(.4, ritmo(est)) : ritmo(est)), o = ctx.camara.position;
+      const w = dt * (est.congela > 0 ? Math.max(.4, ritmo(est)) : ritmo(est)), o = ctx.camara.position, f = ctx.camara.getWorldDirection(ojos), fina = ctx.calidad === 'alta' ? 6.5 : 3.5;
       for (const P of pares) {
         if (P.i < 0) continue; if (P.espera > 0) { P.espera -= dt; continue; } if (P.salta) P.salta(); P.t += w;
         if (P.luz > 0 && D()) { const e = P.luz / .12; P.luz -= dt; D().brillo(P.pt.x, P.pt.y, P.pt.z, Math.min(.22 + .25 * e, .14 * Math.hypot(P.pt.x - o.x, P.pt.y - o.y, P.pt.z - o.z)), 2.0 * e, 1.0 * e, .4 * e, 1.2); }
@@ -121,8 +121,8 @@ export function crea(ctx) {
           }
            h.mat.userData.u.uBrillo.value = Math.max(0, 1 - P.t * 1.3) * (P.t < .7 && Math.sin(P.t * 90) > -.3 ? 1 : .25);
           const d = Math.hypot(h.p.x - o.x, h.p.y - o.y, h.p.z - o.z); if (d < 1.25 && P.t > .05) h.fuera = true; h.mat.userData.u.uCalor.value = Math.exp(-P.t * 1.1) * Math.min(1, Math.max(.12, (d - .7) / 2.4));       // si llega a la cara se deshace, y no vuelve
-          if (d > 6.5) h.malla.geometry = h.M.lejos;       // un trozo que quedó atrás no necesita la malla fina
-          if (h.fuera) h.ver = Math.max(0, h.ver - dt * 7); h.mat.userData.u.uVer.value = h.ver; h.malla.visible = !!(P.t < 40 && d < 60 && h.p.y > est.y - 30 && h.ver > 0);
+          if (d > fina) h.malla.geometry = h.M.lejos;       // un trozo que quedó atrás no necesita la malla fina
+          if (h.fuera) h.ver = Math.max(0, h.ver - dt * 7); h.mat.userData.u.uVer.value = h.ver; h.malla.visible = !!(P.t < 40 && d < 60 && h.p.y > est.y - 30 && h.ver > 0) && (h.p.x - o.x) * f.x + (h.p.y - o.y) * f.y + (h.p.z - o.z) * f.z > -1.6;   // al encadenar quedan muchos atrás
           if (h.malla.visible && h.suelo !== null && D()) D().sombra(h.p.x, h.suelo, h.p.z, .62);
         }
       }

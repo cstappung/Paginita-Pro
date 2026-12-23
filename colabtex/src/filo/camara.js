@@ -31,6 +31,8 @@ export function crea(ctx) {
       else if (q === 'trepa') tiron.v += 2.2;
       else if (q === 'impulso') tiron.v -= 1.3;
       else if (q === 'tajo') corto = true;
+      else if (q === 'rompe' && ev[2] !== 'bolos') { choque = Math.max(choque, 0.75); tiron.v += 1.2; }
+      else if (q === 'vuela') tiron.v -= 1.8;
       else if (q === 'cruza') choque = 1; else if (q === 'para' || q === 'bloquea') choque = Math.max(choque, 0.5);
       else if (q === 'muere') muere = 0.001;
       else if (q === 'revive') limpia();

@@ -39,17 +39,23 @@
       }
       let tx = p[0], tz = p[2];
       en.tajo = false; if (m.espera > 0) m.espera--;
-      let duelo = false; const pistola = trazado.arma === 'pistola';
+      /* Pelea como se espera de una persona: vuela a quien quedó abierto, se
+         desliza contra una guardia de frente y espera el dorado del Ronin. */
+      let duelo = false, barre = false; const pistola = trazado.arma === 'pistola';
       if (!pistola) for (const q of est.malos || []) {
         if (!q.vivo) continue;
-        const D = Math.hypot(q.x - est.x, q.z - est.z);
-        /* Al ronin se le espera: corta cuando él suelta su ataque, y remata
-           apenas queda abierto. */
-        if (q.tipo === 'ronin' && Math.abs(q.y - est.y) < 1.2 && D < 9 && ['acecha', 'avisa', 'ataca'].includes(q.estado)) {
-          const alFrente = (est.x - q.x) * q.fx + (est.z - q.z) * q.fz > 0;
-          if (alFrente) { if (D < 5) { duelo = true; tx = q.x; tz = q.z; } if (q.estado === 'ataca' && !m.espera) { en.tajo = true; m.espera = 14; } continue; }
+        const X = q.x - est.x, Z = q.z - est.z, D = Math.hypot(X, Z), Y = Math.abs(q.y - est.y);
+        const mira = (-X * Math.sin(m.giro / RAD) - Z * Math.cos(m.giro / RAD)) / (D || 1);
+        if (q.abierto > 0) { if (D < 8.5 && Y < 4 && mira > 0.8 && !m.espera && !(est.dash > 0)) { en.tajo = true; m.espera = 14; } continue; }
+        const alFrente = -X * q.fx - Z * q.fz > 0;
+        if (q.tipo === 'ronin' && Y < 1.2 && D < 9 && alFrente && ['acecha', 'avisa', 'ataca'].includes(q.estado)) {
+          if (D < 5) { duelo = true; tx = q.x; tz = q.z; } if (q.estado === 'ataca' && !m.espera) { en.tajo = true; m.espera = 14; } continue;
         }
-        if (!duelo && D < 3.1 && Math.abs(q.y - est.y) < 2.4 && !m.espera) { en.tajo = true; m.espera = 34; tx = q.x; tz = q.z; }
+        if (q.guarda && Y < 0.7 && D < 5 && mira > 0.5 && alFrente && est.suelo) {
+          tx = q.x; tz = q.z; duelo = true; barre = true;
+          if (!est.desl) { if (q.estado === 'golpe' && q.ap > 0.86 && !m.espera) { en.tajo = true; m.espera = 14; } continue; }
+        }
+        if (D < 3.1 && Y < 2.4 && !m.espera) { en.tajo = true; m.espera = 34; tx = q.x; tz = q.z; }
       }
       if (!pistola) for (const b of est.balas || []) if (!duelo && !b.mia && Math.hypot(b.x - est.x, b.z - est.z) < 3 && !m.espera) { en.tajo = true; m.espera = 34; }
       // Pórticos del tren: bajo una viga se desliza, un cable se salta y un
@@ -73,7 +79,7 @@
       en.giro = Math.round(m.giro) & (VUELTA - 1); en.alza = Math.round(m.alza);
       en.salta = m.salta > 0; if (m.salta > 0) m.salta--;
       en.impulso = m.impulso > 0; if (m.impulso > 0) m.impulso--;
-      en.desliza = m.desliza || agacha; en.ax = 0; en.az = -1;
+      en.desliza = m.desliza || agacha || barre; en.ax = 0; en.az = -1;
       if (pistola) {                           // corre hacia la ruta aunque esté mirando a otro lado
         const s = Math.sin(m.giro / RAD), c = Math.cos(m.giro / RAD), l = Math.hypot(tx - est.x, tz - est.z) || 1, x = (tx - est.x) / l, z = (tz - est.z) / l;
         en.ax = Math.round((c * x - s * z) * 8) / 8; en.az = Math.round((s * x + c * z) * 8) / 8;
@@ -90,9 +96,9 @@
     };
     /* Primero lo que cierra el paso, después el rival más cercano. */
     m.blanco = est => {
-      let mejor = null, nota = 1e9; const y0 = est.y + (est.h < 1 ? 0.6 : 1.62), p = ruta[Math.min(m.i, ruta.length - 1)], lx = p[0] - est.x, lz = p[2] - est.z, l = Math.hypot(lx, lz) || 1;
+      let mejor = null, nota = 1e9; const y0 = est.y + (est.h < 1 ? 0.6 : 1.62), p = ruta[Math.min(m.i, ruta.length - 1)], lx = p[0] - est.x, lz = p[2] - est.z, l = Math.hypot(lx, lz) || 1, cierra = m.tapado(est);   // frente a algo cerrado mira también hacia atrás
       const mira = (x, y, z, lejos, extra, espera) => {
-        const X = x - est.x, Z = z - est.z, d = Math.hypot(X, Z), n = d + extra; if (d > lejos || n >= nota || (X * lx + Z * lz) / (d * l || 1) < (extra < 0 ? -0.2 : 0.2) || !libre(est, est.x, y0, est.z, x, y, z)) return;
+        const X = x - est.x, Z = z - est.z, d = Math.hypot(X, Z), n = d + extra; if (d > lejos || n >= nota || (X * lx + Z * lz) / (d * l || 1) < (cierra ? -2 : extra < 0 ? -0.2 : 0.2) || !libre(est, est.x, y0, est.z, x, y, z)) return;
         nota = n; mejor = { x, y, z, espera: espera && d < 9 && est.suelo, calla: espera };
       };
       for (const b of est.balas) if (!b.mia && Math.hypot(b.x - est.x, b.z - est.z) < 12) mira(b.x, b.y, b.z, 12, -60);

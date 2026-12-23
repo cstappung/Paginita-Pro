@@ -20,6 +20,7 @@ const CONSEJOS = [
   "Corta justo cuando llega la bala: vuelve a quien la disparó.",
   "En el aire, mantén el impulso para frenar el tiempo y elegir hacia dónde salir.",
   "Deslízate antes de un borde: llegas más rápido al salto.",
+  "Con pistola, el impulso recarga las seis balas al instante.",
   "Si te detienes, te apuntan. Nunca pares."
 ];
 const CONTROLES = [
@@ -27,11 +28,11 @@ const CONTROLES = [
   ["Mirar", "Mouse", "Palanca derecha", "Arrastra el dedo"],
   ["Saltar", "Espacio", "A", "Desliza hacia arriba"],
   ["Deslizarte", "C", "B", "Desliza hacia abajo"],
-  ["Cortar", "Clic", "Gatillo derecho", "Toca"],
+  ["Cortar o disparar", "Clic", "Gatillo derecho", "Toca"],
   ["Impulso", "Clic derecho o E", "Gatillo izquierdo", "Mantén y suelta"],
   ["Correrte de lado", "", "", "Arrastra en el borde izquierdo"],
   ["Frenar", "", "", "En el borde izquierdo, hacia abajo"],
-  ["Poder", "Q", "Y", "El botón Estocada, al cargarse"],
+  ["Poder", "Q", "Y", "El botón de la derecha, al cargarse"],
   ["Empezar de nuevo", "R", "", ""],
   ["Silenciar", "M", "", "El parlante de arriba"],
   ["Volumen", "+ −", "", ""],

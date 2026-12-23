@@ -33,7 +33,7 @@ malo('vigia', -2.4, 0, -60); malo('vigia', 2.8, 0, -62.4); malo('vigia', 0.6, 0,
 cosa(4.4, 0, -50, 1, 0.9, 1, 'caja'); cosa(-4.4, 0, -54, 1.6, 1.1, 1.2, 'clima');
 pista(0, -47, 4, 'bidon');
 malo('escudo', 0.4, 0, -72.5); blanco('bidon', 2.6, 0.55, -73.4, 0.5);
-va(-1.2, 0, -56); va(-1.2, 0, -66); va(-2.4, 0, -74);
+va(-1, 0, -46); va(-1.2, 0, -56); va(-1.2, 0, -66); va(-2.4, 0, -74);
 
 // ---- 3. La pantalla colgada: suéltala y corre por ella ----
 { const g = blanco('gancho', -4.4, 7.6, -80.8, 0.5);
@@ -131,5 +131,5 @@ module.exports = p.arma({
   id: 'techos4', nombre: 'A quemarropa', arma: 'pistola', sector: 3,
   inicio: { x: 0, y: 0, z: 4, giro: 0 },
   meta: { x0: 131.6, y0: -6, z0: -275.5, x1: 135, y1: 0, z1: -264.5 },
-  fondo: -15, medallas: [52, 66, 90],
+  fondo: -15, medallas: [50, 64, 88],
 });

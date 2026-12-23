@@ -87,7 +87,7 @@ test('las monedas: cada medalla una vez, y mejorar nunca paga menos', () => {
   assert.equal(F.relojFilo(48350), '0:48,35'); assert.equal(F.relojFilo(61000), '1:01,00'); assert.equal(F.relojFilo(R.msDe(5802)), '0:48,35');
 });
 test('las tablas, las reglas y las listas del sitio lo conocen', () => {
-  const reglas = lee('../firebase/database.rules.json'), re = new RegExp(/club-filo-\((?:\w+\|?)+\)\[1-3\]/.exec(reglas)[0]);
+  const reglas = lee('../firebase/database.rules.json'), re = new RegExp(/club-filo-\((?:\w+\|?)+\)\[1-4\]/.exec(reglas)[0]);
   assert.equal(reglas.split('|club-filo-').length - 1, 2, 'soloRanks y soloPruebas'); assert.match(reglas, /beginsWith\('club-filo-'\) \|\| newData\.val\(\) === 1/);
   for (const n of F.NIVELES_FILO.filter(x => !x.enObra)) {
     const c = F.categoriaFilo(n.id); assert.ok(C.categoriaClub('filo', c), c); assert.match(c, re); assert.equal(V.juegoDeCategoria(c), 'filo');
@@ -106,7 +106,7 @@ test('las ayudas: cada una nombra lo que tienes en las manos', () => {
   const { ayuda, consejo, porticoDe, viene } = carga('src/filo/marcador.js');
   /* Quien muere dos veces seguidas recibe un consejo muera donde muera y como muera. */
   for (const T of NIVELES) for (const con of ['tecla', 'mando', 'dedo']) for (const causa of ['caida', 'bala', 'culatazo', 'mastin', 'escudo', 'ronin', 'portico', 'viga', 'brazo', 'cable']) for (const p of [T.inicio, ...T.puntos]) for (const k of [0, 8, 20]) {
-    const t = ayuda(consejo(T, causa, p.x, p.z - k), con); assert.ok(t && t.length < 66, `${T.id} ${causa} ${con}: ${t}`); if (con === 'dedo') assert.doesNotMatch(t, /\bW\b|Espacio|Clic/);
+    const t = ayuda(consejo(T, causa, p.x, p.z - k), con, T.arma); assert.ok(t && t.length < 66, `${T.id} ${causa} ${con}: ${t}`); if (con === 'dedo') assert.doesNotMatch(t, /\bW\b|Espacio|Clic/);
   }
   /* En el tren, el consejo nombra el pórtico que golpeó: quieto en la vía llegan los tres. */
   const T3 = NIVELES.find(n => n.moviles), SALIDA = { viga: 'abajo', brazo: 'derecha', cable: 'salta' };
@@ -128,7 +128,7 @@ test('las ayudas: cada una nombra lo que tienes en las manos', () => {
   for (const tipo in SALIDA) for (const como of ['abajo', 'derecha', 'salta']) assert.equal(pasa(tipo, como), SALIDA[tipo] === como, tipo + ' con ' + como);
   assert.equal(consejo(T1, 'caida', 0, -112), 'pantalla', 'el vacío de la pantalla gigante'); assert.ok(ayuda('calma', 'dedo'));
   for (const con of ['tecla', 'mando', 'dedo']) assert.ok(ayuda('poder', con));
-  for (const T of NIVELES) for (const g of T.guia || []) for (const con of ['tecla', 'mando', 'dedo']) { const t = ayuda(g.haz, con); assert.ok(t && t.length < 62, `${T.id} ${g.haz} ${con}: ${t}`); if (con === 'dedo') assert.doesNotMatch(t, /\bW\b|Espacio|Clic/); }
+  for (const T of NIVELES) for (const g of T.guia || []) for (const con of ['tecla', 'mando', 'dedo']) { const t = ayuda(g.haz, con, T.arma); assert.ok(t && t.length < 62, `${T.id} ${g.haz} ${con}: ${t}`); if (con === 'dedo') assert.doesNotMatch(t, /\bW\b|Espacio|Clic/); }
 });
 test('un aviso vuelve a salir aunque su animación ya haya terminado', () => {
   const { lanza, cuenta, ayuda } = carga('src/filo/marcador.js'); let veces = 0, vivas = [{ cancel() {}, play() { veces++; } }];

@@ -29,7 +29,7 @@ const conPistola = (b, con) => {
     bidon: "Dispárale al bidón rojo: se lleva a todos los que tenga cerca",
     gancho: "Dispárale al mando verde: la pantalla cae y corres por ella",
     vuelo: "La puerta de arriba está cerrada: dispárale en el aire",
-    carga: "Dispárale al mando verde: el contenedor cae y pasas por encima",
+    carga: "Dispárale al mando verde: cae el contenedor y pasas por él",
     tres: "Tres cajas verdes, un portón: dispárales a todas",
     cayendo: "Déjate caer y dispara mientras caes",
     recarga: `${b.impulso}: el impulso recarga al instante`,
@@ -37,9 +37,9 @@ const conPistola = (b, con) => {
   };
 };
 const PELEA_PISTOLA = {
-  corta: "dispara", poder: "rafaga",
+  corta: "dispara", poder: "rafaga", remata: "Quedó abierto: dispárale", duelo: "Dispárale cuando el aro se pone dorado",
   bala: "También puedes dispararle a la bala: la rompes en el aire", culatazo: "No dejes que se te acerque: dispárale de lejos", mastin: "Dispárale al mastín apenas parta hacia ti",
-  escudo: "El escudo aguanta dos tiros y el tercero lo abre. Deslizándote no te tapa", ronin: "Su espada desvía las balas: dispara cuando el aro se ponga dorado", aplasta: "Dispárale de lejos: lo que cuelga cae ahí mismo"
+  escudo: "El tercer tiro le abre el escudo. Deslizándote no te tapa", ronin: "Su espada desvía las balas: dispara cuando el aro se ponga dorado", aplasta: "Dispárale de lejos: lo que cuelga cae ahí mismo"
 };
 export function ayuda(haz, con, arma) {
   const b = BOTON[con] || BOTON.tecla, pega = con === "dedo" ? "desliza hacia arriba y corres por ella" : `salta y no sueltes ${con === "mando" ? "la palanca" : "W"}`;
@@ -140,7 +140,7 @@ export function crea(ctx) {
   d.className = "fi-hud" + (ctx.tactil ? " fi-dedo" : ""); d.hidden = true; d.setAttribute("translate", "no");
   d.innerHTML = `
     <div class="fi-reloj"><b>0:00,00</b><span class="fi-med oro"><i></i><span></span></span></div>
-    <div class="fi-quedan" hidden><b></b><span>por cortar</span></div>
+    <div class="fi-quedan" hidden><b></b><span>${T.arma === "pistola" ? "por tumbar" : "por cortar"}</span></div>
     <svg class="fi-mira" viewBox="-24 -24 48 48" aria-hidden="true"><circle r="1.7" class="p"/><circle r="${RADIO}" class="f"/><circle r="${RADIO}" class="i" transform="rotate(-90)" stroke-dasharray="${LARGO}"/></svg>
     <div class="fi-peligro" aria-hidden="true">${"<i></i>".repeat(4)}</div>
     <div class="fi-racha" aria-hidden="true"></div>
