@@ -8,5 +8,6 @@
   - `com.mavrodiev.asset-library` 1.4.0 (de Freesound): pisadas en alfombra (jop9798 142008), palanca (kyles 451933), interruptor (sribubba 130153), chispa (elliott.klein 189630), golpe sordo (leonelmail 504626), madera que cruje (utsuru 183450), puerta de madera (amholma 344360), puerta de metal (Lunardrive 48980), chirrido (JarredGibb 219499), gota (beskhu 273870), sala (Sheyvan 570015), ventilación (moai15 336387), tono grave (Fission9 567220), tubo (Nox_Sound 553075), neón (ftpalad 119910).
 
 - **Grito de quien juega**: `DSPDIEHI` de Freedoom 0.13 (© 2001–2024 Contributors to the Freedoom project, licencia BSD de 3 cláusulas; texto en `audio/fuente/voz/LICENSE-Freedoom.txt`), con respiración agregada por síntesis.
+- **Voces de Tomás (6) y Nora (1)**: generadas con Supertonic 3 (© 2025 Supertone Inc., licencia MIT del paquete), tomado de los paquetes de npm `@3sln/donki-lle-voice-multi*` y usado con `sherpa-onnx`; pasadas a susurro por programa (`audio/fuente/voces.py`). No imitan a nadie.
 
 Para rehacer el sonido: bajar los dos paquetes con `npm pack`, abrirlos en una carpeta y `python sonidos.py <carpeta>`.

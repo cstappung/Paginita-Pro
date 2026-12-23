@@ -134,6 +134,20 @@ export function crea(ctx, mapa, luz, mat, piezas) {
   const hojaMalla = (n, mano) => { const q = new THREE.Mesh(forma(THREE, n), matHoja(n, mano)); q.receiveShadow = !mano; return q; };
   const sueltos = mapa.sueltos.map(o => { let q; if (o.t === "nota" || o.t === "plano") { q = hojaMalla(o.n); G.add(q); q.position.set(o.x, 0.004, o.z); q.rotation.y = o.g; } else if (o.t === "lata") { q = suelta("lata", col0); q.position.set(o.x, 0.034, o.z); q.rotation.set(Math.PI / 2, 0, o.g, "XYZ"); } else { q = suelta("pila"); q.position.set(o.x, 0.019, o.z); q.rotation.set(-Math.PI / 2, 0, o.g); } return q; });
   const fusibles = mapa.tableros.map(t => { const q = suelta("fusible"); q.castShadow = false; q.position.set(t.x + GIROS[t.g][1] * -0.185 + GIROS[t.g][0] * 0.089, 1.335, t.z - GIROS[t.g][0] * -0.185 + GIROS[t.g][1] * 0.089); q.rotation.y = t.g * Math.PI / 2; return q; });
+  // El teléfono de disco: base, dial, horquilla y auricular. Suena: el auricular tiembla. Contestado: queda descolgado al lado.
+  const fono = mapa.fono ? (() => {
+    const g = new THREE.Group(), p = (geo, x, y, z, rx = 0, k = 5, c = 0.30) => { const h = geo.toNonIndexed(), n = h.attributes.position.count; h.rotateX(rx); h.setAttribute("aCol", new THREE.BufferAttribute(new Uint8Array(n * 3).map((_, i) => [235, k * 32 + 5, c * 255][i % 3]), 3, true)); h.setAttribute("aTinte", new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3)); const q = new THREE.Mesh(h, mat.objeto); q.position.set(x, y, z); q.castShadow = q.receiveShadow = true; return q; };
+    const B = new THREE.CylinderGeometry(0.075, 0.125, 0.075, 4, 1).rotateY(Math.PI / 4).scale(1.05, 1, 1); g.add(p(B, 0, 0.038, 0), p(new THREE.CylinderGeometry(0.052, 0.056, 0.014, 24), 0, 0.066, 0.052, 0.62, 5, 0.5), p(new THREE.CylinderGeometry(0.020, 0.020, 0.018, 16), 0, 0.072, 0.056, 0.62, 5, 0.9), p(new THREE.BoxGeometry(0.022, 0.03, 0.05), -0.05, 0.088, -0.03), p(new THREE.BoxGeometry(0.022, 0.03, 0.05), 0.05, 0.088, -0.03));
+    const a = new THREE.Group(), T1 = new THREE.CylinderGeometry(0.029, 0.034, 0.034, 16); a.add(p(new THREE.CapsuleGeometry(0.0145, 0.15, 4, 10).rotateZ(Math.PI / 2), 0, 0.022, 0), p(T1, -0.092, 0.002, 0), p(T1, 0.092, 0.002, 0)); a.position.set(0, 0.112, -0.03); g.add(a); g.userData.a = a;
+    g.position.set(mapa.fono.x, mapa.fono.y, mapa.fono.z); g.rotation.y = mapa.fono.g * Math.PI / 2; G.add(g); return g;
+  })() : null;
+  // «sillas»: cuando nadie las mira, giran hacia quien está cerca. Solo se ven así aquí; no estorban distinto.
+  const sillas = (lotes.silla || []).map(l => ({ l, q: l[2], g: null })); let turno = 0;
+  const giraSillas = (est, p, cam) => {
+    const s2 = sillas[turno++ % (sillas.length || 1)]; if (!s2) return; const { l, q } = s2, dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz); if (d > 16 || d < 0.7) return;
+    const e = cam.matrixWorld.elements; if (d < 14 && (-(q.x - p.x) * e[8] - (q.z - p.z) * e[10]) / d > 0.35 && M.ve(s, p.x, p.z, q.x, q.z)) return; // la estás viendo
+    l[0].compose(v3.set(q.x, 0, q.z), q4.setFromEuler(e3.set(0, Math.atan2(dx, dz), 0, "YXZ")), u3.set(1, 1, 1)); ux = 1e9;
+  };
   // Casilleros y archivadores se dibujan enteros y de a muchos; el que se abre se cambia por su versión con partes que se mueven
   const abiertos = [], cajas = [], latas = [];
   const armaCas = i => { const o = mapa.casilleros[i], ry = o.g * Math.PI / 2, g = new THREE.Group(), c = suelta("casilleroHueco"), a = suelta("casilleroHojaI"), b = suelta("casilleroHojaD"); a.position.set(-0.392, 0, 0.278); b.position.set(0.392, 0, 0.278); g.add(c, a, b); g.position.set(o.x, 0, o.z); g.rotation.y = ry; G.add(g); g.visible = false; return { g, a, b }; };
@@ -146,7 +160,9 @@ export function crea(ctx, mapa, luz, mat, piezas) {
   return {
     hojaMalla, grupo: G, marcasHechas: () => marcas,
     // Ajusta lo que se mueve al estado de la partida
-    cuadro(est, T, dt, p) {
+    cuadro(est, T, dt, p, cam) {
+      if (est.sillas && cam) for (let i = 0; i < 3; i++) giraSillas(est, p, cam);
+      if (fono) { const a = fono.userData.a, s2 = est.fono > 0 && est.fono % 4 > 2.1 ? 1 : 0; const descolgado = est.descolgado; a.rotation.set(0, descolgado ? 0.5 : 0, s2 * Math.sin(T * 90) * 0.05); a.position.set(descolgado ? 0.17 : 0, descolgado ? 0.016 : 0.112 + s2 * Math.abs(Math.sin(T * 70)) * 0.004, descolgado ? 0.03 : -0.03); }
       elige(p);
       hojas.forEach((q, i) => { const v = est.puertas[i].v; q.rotation.y = q.userData.g + v * v * (3 - 2 * v) * 1.62; });
       palancas.forEach((q, i) => { const b = est.baja[i], v = b < 0.12 ? b : Math.min(1, 0.05 + b * b * 0.95); q.rotation.x = -1.0 + v * 2.0; });

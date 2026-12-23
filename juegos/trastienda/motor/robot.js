@@ -8,7 +8,9 @@
   const { CEL, N } = M;
   // `ciego`: no sabe dónde está nada; recorre salas y sigue lo que alcanza a ver.
   // `lider`: número de la persona a la que acompaña (en vez de jugar por su cuenta).
-  return function robot(est, k, cuidado, ciego, lider) {
+  // Como compañero habla en susurros (`e.di` → suceso "dice"), avisa antes de que te cacen, registra archivadores y obedece «espera» y «sígueme».
+  const FRASES = { hola: 1, oye: 3, detras: 2, ahi: 1, corre: 1, archivador: 2, fusible: 1, pila: 1, lata: 1, gracias: 2, saca: 2, tablero: 1, corte: 1, salida: 1, espera: 1, sigue: 1, sefue: 1 };
+  const robot = function (est, k, cuidado, ciego, lider) {
     const j = est.jug[k], m = est.mapa, libre = M.camina(m.s, m.muebles, 2), campo = {}, r = M.azar(est.semilla + 77 + k);
     let giro = j.giro, alza = 0, huye = 0, quieto = 0, dentroT = 0, pulso = 0, atasco = 0, vx = 0, vz = 0, notas = m.sueltos.map((o, i) => i).filter(i => m.sueltos[i].t === "nota"), cand = null, candT = 0;
     const visto = [0, 0, 0, 0], fue = m.salas.map(q => q.c < 0 ? 1 : 0); let sala = -1;
@@ -23,14 +25,44 @@
       return d[a] * CEL;
     };
     const mira = (x, z) => { giro = Math.atan2(j.x - x, j.z - z); };
-    return function () {
+    /* --- lo que nota y dice --- */
+    const voz = { ult: -99, por: {}, va: null, cola: [], n: {} }; let apunta = null, cj2 = -1, cjT = 0, quietoL = 0, dt = 99, veo = false; const jefe = lider >= 0 ? est.jug[lider] : null;
+    const di = (id, cada, hueco) => { if (est.t - voz.ult < hueco || est.t - (voz.por[id] === undefined ? -999 : voz.por[id]) < cada) return false; const i = voz.n[id] = (voz.n[id] === undefined ? -1 : voz.n[id]) + 1; voz.va = id + i % FRASES[id]; voz.ult = voz.por[id] = est.t; return true; };
+    function atento() {
+      const q = est.inq; if (!j.vivo || j.fuera || j.caido) return; if (lider < 0 || !jefe) return;
+      for (const v of est.ev) switch (v[0]) { // est.ev trae todavía lo del paso anterior
+        case "ve": di("corre", 6, 0.8); apunta = null; break;
+        case "rescata": if (v[1] === k) voz.cola.push([est.t + 0.5, "saca"]); else if (v[2] === k) voz.cola.push([est.t + 1.4, "gracias"]); break;
+        case "corte": voz.cola.push([est.t + 1.6, "corte"]); break;
+        case "perdio": voz.cola.push([est.t + 3, "sefue"]); break;
+        case "registra": if (v[1] === k && v[3]) voz.cola.push([est.t + 0.3, v[3]]); break;
+        case "orden": if (v[1] === lider) { voz.cola.push([est.t + 0.25, v[2] ? "espera" : "sigue"]); cj2 = -1; } break;
+        case "demas": case "oyo": if (dt < 18) { if (di("oye", 18, 4)) apunta = { x: q.x, z: q.z, t: est.t + 2.4 }; } break;
+        case "suceso": if (v[1] === "puertas" || v[1] === "apagon") di("oye", 14, 3); break;
+      }
+      for (let i = 0; i < voz.cola.length; i++) if (voz.cola[i][0] <= est.t) { const id = voz.cola.splice(i--, 1)[0][1]; if (!(id === "sefue" && !q.fuera && dt < 12)) di(id, id === "espera" || id === "sigue" ? 0 : 2, id === "sefue" ? 3 : 0.7); }
+      if (pulso % 6) return;
+      dt = q.fuera ? 99 : T.camino(est, j); const d = Math.hypot(q.x - j.x, q.z - j.z); veo = !q.fuera && d < 15 && j.dentro < 0 && T.seVen(est, j.x, j.z, q.x, q.z);
+      if (est.t > 4) di("hola", 9999, 1);
+      // Lo oye o lo ve venir: lo dice una vez y apunta la luz hacia allá.
+      if (!q.fuera && q.est !== "persigue" && q.est !== "atrapa" && (veo || (dt < 13 && q.anda > 0.3))) {
+        const g = (Math.sin(jefe.giro) * (jefe.x - q.x) + Math.cos(jefe.giro) * (jefe.z - q.z)) / (Math.hypot(jefe.x - q.x, jefe.z - q.z) || 1); // 1: lo tienes al frente
+        if (di(g < -0.3 && (veo || dt < 8) ? "detras" : g > 0.6 && veo ? "ahi" : "oye", 20, 7)) apunta = { x: q.x, z: q.z, t: est.t + 2.4 };
+      }
+      if (q.fuera || dt > 16) {
+        const T3 = est.tab[0] + est.tab[1] + est.tab[2], a = m.tableros.findIndex((o, i) => !est.tab[i] && est.fus[i] && Math.hypot(o.fx - j.x, o.fz - j.z) < 7 && T.seVen(est, j.x, j.z, o.fx, o.fz)); if (a >= 0) di("tablero", 70, 8);
+        if (T3 === 3) { const G = M.GIROS[m.salida.g], x = m.salida.x + G[0] * 0.7, z = m.salida.z + G[1] * 0.7; if (Math.hypot(x - j.x, z - j.z) < 11 && T.seVen(est, j.x, j.z, x, z)) di("salida", 60, 4); }
+      }
+    }
+    const piensa = function () {
       const q = est.inq, e = { ax: 0, az: 0, giro, alza, agacha: false, corre: false, usa: false, aguanta: false, linterna: false };
       if (j.caido || !j.vivo || j.espera || j.fuera) { huye = 0; cand = null; return e; }
       if (j.preso) { pulso++; e.usa = pulso % 150 < 3; return e; }
       const caza = q.est === "persigue", d = Math.hypot(q.x - j.x, q.z - j.z);
       pulso++;
       if (j.tras > 0) return e;
-      const oscuro = T.claridad(est, j.x, j.z) < 0.12;
+      // Con él cerca, el compañero apaga la luz en cuanto deja de apuntar.
+      const oscuro = T.claridad(est, j.x, j.z) < 0.12 && !(lider >= 0 && !(apunta && apunta.t > est.t) && !q.fuera && dt < 9);
       if (!!j.linterna !== (oscuro && !caza && j.dentro < 0) && pulso % 30 === 0) e.linterna = true;
       if (j.dentro >= 0) {
         dentroT += T.DT; e.aguanta = d < 4.5 && j.aliento > 0.05; e.linterna = false;
@@ -38,14 +70,14 @@
         return e;
       }
       dentroT = 0;
-      if (caza && cuidado > 0.15) {
+      if ((caza && cuidado > 0.15) || (lider >= 0 && jefe.dentro >= 0 && !jefe.preso && !q.fuera && dt < 11)) { // te cazan, o el jefe ya se escondió
         if (candT-- <= 0 || cand === null) { // un casillero a mano y que no esté hacia él
           candT = 40; let mv = 1e9; cand = -1;
           m.casilleros.forEach((o, i) => { const v = llega(o.fx, o.fz)[M.cerca(libre, Math.floor(j.x / CEL), Math.floor(j.z / CEL), 5)] * CEL, w = Math.hypot(o.fx - q.x, o.fz - q.z); const p = v + (w < v ? 14 : 0) + (T.seVen(est, q.x, q.z, o.fx, o.fz) ? 7 : 0); if (p < mv) { mv = p; cand = i; } });
         }
         const o = m.casilleros[cand], f = va(o.fx, o.fz);
         if (f < 0.45) { mira(o.x, o.z); e.giro = giro; e.usa = pulso % 2 === 0; return e; }
-        e.giro = giro; e.az = -1; e.corre = true; return abre(e);
+        e.giro = giro; e.az = -1; e.corre = caza; e.suave = !caza; return abre(e);
       }
       cand = null;
       // Los que no se cuidan corren; los cuidadosos paran a oír.
@@ -57,17 +89,29 @@
         const p = est.jug.find(p => p !== j && p.preso && p.vivo && p.presoT > 5);
         if (p && est.mapa.casilleros[p.dentro]) {
           const o = m.casilleros[p.dentro]; if (va(o.fx, o.fz) < 0.5 || j.haz) { mira(o.x, o.z); e.giro = giro; e.usa = j.haz ? true : pulso % 12 > 0; return e; }
-          e.giro = giro; e.az = -1; e.corre = j.aire > 0.4 && (q.fuera || q.cerca > 16); return abre(e);
+          e.giro = giro; e.az = -1; e.suave = lider >= 0; e.corre = j.aire > 0.4 && (q.fuera || q.cerca > 16); return abre(e);
         }
       }
       const L = lider >= 0 && est.jug[lider]; if (L && L.vivo && !L.fuera) {
-        const c = M.cerca(libre, Math.floor(L.x / CEL), Math.floor(L.z / CEL), 7); lejos = lejos ? 1 : 0; const lx = (c % N + 0.5) * CEL, lz = ((c / N | 0) + 0.5) * CEL, dd = Math.hypot(L.x - j.x, L.z - j.z);
-        if (c >= 0 && (dd > (lejos ? 2.3 : 4) || !T.seVen(est, j.x, j.z, L.x, L.z))) {
-          lejos = 1; if (pulso - guiaT > 20 || !guia) { guia = M.distancias(libre, c, 0, guia); guiaT = pulso; } campo.guia = guia;
-          const f = vaCampo(guia); e.giro = giro; e.az = -1; e.agacha = !!L.agachado && f < 9; e.corre = f > 8 && j.aire > 0.3; void lx; void lz; return abre(e);
+        j.da = lider; e.suave = true; quietoL = L.modo || L.haz > 0 ? 0 : quietoL + T.DT; const riesgo = !q.fuera && (dt < 12 || q.est === "investiga" || q.est === "busca");
+        const sena = () => { if (apunta && apunta.t > est.t) giro = Math.atan2(j.x - apunta.x, j.z - apunta.z); else giro = L.giro + Math.sin(pulso / 170 + k) * 1.1; e.giro = giro; };
+        if (L.orden) { sena(); e.agacha = true; return e; } // «espera aquí»
+        // Los archivadores que le quedan a mano, si no hay peligro y tú sigues cerca. Mientras escuchas quieto, no hace ruido.
+        if (cj2 >= 0 && (!est.caj[cj2] || riesgo || Math.hypot(m.cajones[cj2].fx - L.x, m.cajones[cj2].fz - L.z) > 13 || est.t > cjT)) cj2 = -1;
+        if (cj2 < 0 && !riesgo && est.t > cjT && pulso % 20 === 0 && (quietoL < 0.3 || quietoL > 3)) {
+          const a = M.cerca(libre, Math.floor(j.x / CEL), Math.floor(j.z / CEL), 5); let mv = 7;
+          m.cajones.forEach((o, i) => { if (!est.caj[i] || Math.hypot(o.fx - j.x, o.fz - j.z) > 6 || Math.hypot(o.fx - L.x, o.fz - L.z) > 9 || est.jug.some(p => p !== j && p.haz > 0 && p.hazQ === "registra" && p.mira && p.mira.i === i)) return; const v = llega(o.fx, o.fz)[a] * CEL; if (v >= 0 && v < mv) { mv = v; cj2 = i; } });
+          if (cj2 >= 0) { cjT = est.t + 9; di("archivador", 25, 5); }
         }
-        lejos = 0; giro = L.giro + Math.sin(pulso / 170 + k) * 1.1; e.giro = giro; e.agacha = !!L.agachado; return e;
+        if (cj2 >= 0) { const o = m.cajones[cj2]; if (va(o.fx, o.fz) < 0.5 || j.haz) { mira(o.x, o.z); e.giro = giro; e.usa = j.haz ? true : pulso % 12 > 0; if (!j.haz && est.t > cjT - 1) cj2 = -1; return e; } e.giro = giro; e.az = -1; return abre(e); }
+        const c = M.cerca(libre, Math.floor(L.x / CEL), Math.floor(L.z / CEL), 7), dd = Math.hypot(L.x - j.x, L.z - j.z), nosVemos = T.seVen(est, j.x, j.z, L.x, L.z);
+        if (c >= 0 && !(quietoL > 0.2 && dd < 6.5 && nosVemos) && (dd > (lejos ? 2.3 : 4) || !nosVemos)) {
+          lejos = 1; if (pulso - guiaT > 20 || !guia) { guia = M.distancias(libre, c, 0, guia); guiaT = pulso; } campo.guia = guia;
+          const f = vaCampo(guia); e.giro = giro; e.az = -1; e.agacha = !!L.agachado && f < 9; e.corre = (f > 8 || (L.modo === 3 && f > 5)) && j.aire > 0.3; return abre(e);
+        }
+        lejos = 0; sena(); e.agacha = !!L.agachado || L.dentro >= 0; return e;
       }
+      j.da = -1; if (L && L.fuera) visto[3] = 1; // te vio salir
       const n = notas.find(i => est.sueltos[i] && Math.hypot(m.sueltos[i].x - j.x, m.sueltos[i].z - j.z) < 5);
       const ojo = (x, z) => !ciego || (Math.hypot(x - j.x, z - j.z) < 10 && T.seVen(est, j.x, j.z, x, z));
       m.tableros.forEach((o, i) => { if (ojo(o.fx, o.fz)) visto[i] = 1; });
@@ -102,6 +146,7 @@
       e.corre = cuidado < 0.2 && j.aire > 0.3;
       return abre(e);
     };
+    return function () { atento(); const e = piensa(); if (voz.va) { e.di = voz.va; voz.va = null; } return e; };
     function abre(e) {
       if (Math.abs(j.x - vx) + Math.abs(j.z - vz) < 0.004) atasco++; else atasco = 0;
       vx = j.x; vz = j.z;
@@ -110,4 +155,5 @@
       return e;
     }
   };
+  robot.FRASES = FRASES; return robot;
 });

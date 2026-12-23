@@ -11,8 +11,8 @@
   else raiz.TrastiendaRed = fabrica(raiz.TrastiendaMotor);
 })(typeof self !== "undefined" ? self : this, function (Motor) {
   "use strict";
-  const MIOS = new Set(["puerta", "nota", "pila", "cinta", "corte", "entra", "sale", "jadeo", "ahogo", "toca", "agarra", "rescata", "escapa", "linterna", "lata", "lanza", "registra", "fusible"]);
-  const SUYOS = new Set(["atrapa", "preso", "muere", "ve", "oyo", "llamado", "demas", "visto", "portazo", "golpe", "perdio", "escucha", "asoma", "puerta", "deslumbra"]);
+  const MIOS = new Set(["puerta", "nota", "pila", "cinta", "corte", "entra", "sale", "jadeo", "ahogo", "toca", "agarra", "rescata", "escapa", "linterna", "lata", "lanza", "registra", "fusible", "contesta"]);
+  const SUYOS = new Set(["atrapa", "preso", "muere", "ve", "oyo", "llamado", "demas", "visto", "portazo", "golpe", "perdio", "escucha", "asoma", "puerta", "deslumbra", "golpea", "suceso"]);
   const VIVE = 3, CALLA = 2.2, SEFUE = 45, d2 = v => Math.round(v * 100) / 100, d3 = v => Math.round(v * 1000) / 1000;
 
   return function red(est, marca) { // `marca`: cambia si recargas la página, y con ella la cuenta de lo que hiciste

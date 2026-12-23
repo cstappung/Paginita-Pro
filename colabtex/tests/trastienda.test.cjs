@@ -122,3 +122,46 @@ test("en grupo todos ven el mismo final aunque se pierdan paquetes, y se rescata
 test("si se va quien dirige, otro toma el relevo y la partida termina", () => {
   const P = enGrupo(8, 3, 60); assert.ok(P[1].e.fin); assert.equal(foto(P[1]), foto(P[2])); assert.equal(P.filter(p => !p.cae && p.e.rol === "dirige").length, 1); assert.equal(P[1].e.jug[0].vivo, false);
 });
+
+// ---- Las mejoras de la evaluación (diciembre 2026) ----
+const textosT = async () => { const r = await require("esbuild").build({ entryPoints: [path.join(__dirname, "../src/trastienda/textos.js")], bundle: true, format: "cjs", write: false }), m = { exports: {} }; new Function("module", "exports", r.outputFiles[0].text)(m, m.exports); return m.exports; };
+test("se despierta con el papel de Nora delante, un tubo del cielo a la vista y una puerta abierta cerca", () => {
+  for (let s = 200; s < 212; s++) {
+    const m = M.genera(s), i = m.inicio, p = m.sueltos.find(o => o.t === "nota" && o.n === 0), d = Math.hypot(p.x - i.x, p.z - i.z);
+    assert.ok(d > 1.3 && d < 2 && M.ve(m.s, i.x, i.z, p.x, p.z), `semilla ${s}: el papel está a ${d.toFixed(1)} m`);
+    assert.ok((-Math.sin(i.giro) * (p.x - i.x) - Math.cos(i.giro) * (p.z - i.z)) / d > 0.97, `semilla ${s}: el papel no está delante`);
+    const anda = M.camina(m.s, m.muebles, 2), c = (x, z) => M.cerca(anda, Math.floor(x / CEL), Math.floor(z / CEL), 7), dist = M.distancias(anda, c(i.x, i.z));
+    assert.ok(m.puertas.some(q => { const k = c(q.x, q.z); return q.abierta && k >= 0 && dist[k] >= 0 && dist[k] * CEL < 13; }), `semilla ${s}: ninguna puerta abierta cerca`);
+  }
+});
+test("nada se usa a través de un muro", () => {
+  let vistos = 0, mal = 0; for (let s = 0; s < 4; s++) {
+    const e = T.crea(s * 7919 + 13), m = e.mapa, j = e.jug[0], r = M.azar(s + 5), L = { nota: m.sueltos, plano: m.sueltos, pila: m.sueltos, lata: m.sueltos, tablero: m.tableros, fusible: m.tableros, registra: m.cajones, casillero: m.casilleros };
+    for (let n = 0; n < 30000; n++) { const c = r.ent(0, N * N - 1); if (!e.libreInq[c]) continue; j.x = (c % N + 0.5) * CEL; j.z = (Math.floor(c / N) + 0.5) * CEL; j.giro = r() * 6.283; const o = T.objetivo(e, j), de = o && L[o.q]; if (!de) continue; vistos++;
+      const p = de[o.i], suelto = de === m.sueltos; if ((suelto || de === m.casilleros) && !M.ve(m.s, j.x, j.z, suelto ? p.x : p.fx, suelto ? p.z : p.fz)) mal++; }
+  }
+  assert.ok(vistos > 300, `solo ${vistos}`); assert.ok(mal <= vistos * 0.01, `${mal} de ${vistos} a través de un muro`);
+});
+test("si te vio entrar, golpea la puerta dos veces antes de sacarte, y dice por qué", async () => {
+  const { PORQUE } = await textosT(), e = T.crea(9), j = e.jug[0], o = e.mapa.casilleros[0], q = e.inq; e.dir.calma = 999; j.x = o.fx; j.z = o.fz; const g = Math.atan2(o.fx - o.x, o.fz - o.z);
+  for (let i = 0; i < 240 && j.dentro < 0; i++) T.paso(e, [{ giro: g, alza: 0, usa: i > 2 && i < 8 }]); assert.equal(j.dentro, 0);
+  q.fuera = false; q.x = o.fx; q.z = o.fz; q.est = "persigue"; q.quien = 0; q.sabe = 1; e.dir.calma = 0; const golpes = []; let cuando = 0, como = "";
+  for (let i = 0; i < 300 && !cuando; i++) { T.paso(e, [{ giro: 0 }]); for (const v of e.ev) { if (v[0] === "golpea") golpes.push(e.t); if (v[0] === "atrapa") { cuando = e.t; como = v[2]; } } }
+  assert.equal(golpes.length, 2); assert.ok(cuando - golpes[0] > 0.85, `solo ${(cuando - golpes[0]).toFixed(2)} s de aviso`); assert.equal(como, "casillero");
+  for (const c of ["casillero", "respira", "abre", "alcanza", "roza"]) assert.ok(PORQUE[c], "sin explicación: " + c);
+});
+test("cada partida trae dos sucesos distintos, y no repite los de la anterior", () => {
+  let antes = ""; const vistos = new Set(); for (let s = 0; s < 10; s++) { const e = T.crea(300 + s, { evita: antes, mapa: M.genera(300 + s % 3) }), k = e.suc.join("+"); assert.equal(new Set(e.suc).size, 2); assert.ok(e.suc.every(x => T.SUCESOS.includes(x))); assert.notEqual(k, antes); antes = k; vistos.add(k); }
+  assert.ok(vistos.size > 2);
+});
+test("Tomás espera cuando se lo piden, y te sigue cuando lo llamas", () => {
+  const e = T.crea(21, { n: 2 }), b = robot(e, 1, 0.75, true, 0), j = e.jug[0], t = e.jug[1], ords = []; e.dir.calma = 9999;
+  const da = (s, ent) => { for (let i = 0; i < s * 60; i++) { T.paso(e, [ent(i), b()]); for (const v of e.ev) if (v[0] === "orden") ords.push(v[2]); } };
+  da(4, i => ({ giro: j.giro, orden: i > 5 && i < 9 })); const x = t.x, z = t.z; da(8, () => ({ giro: j.giro })); assert.ok(Math.hypot(t.x - x, t.z - z) < 1.5, `se movió ${Math.hypot(t.x - x, t.z - z).toFixed(1)} m`);
+  da(1, i => ({ giro: j.giro, orden: i > 5 && i < 9 })); assert.equal(ords.length, 2); assert.notEqual(ords[0], ords[1]);
+});
+test("cada frase de Tomás y de Nora tiene su texto y su grabación", async () => {
+  const { FRASES, LLAMADAS } = await textosT(), voz = JSON.parse(fsT.readFileSync(path.join(__dirname, "../../juegos/trastienda/audio/voces.json"), "utf8")), ids = []; for (const k in robot.FRASES) for (let i = 0; i < robot.FRASES[k]; i++) ids.push(k + i);
+  assert.deepEqual(Object.keys(FRASES).sort(), ids.sort()); for (const k of ids) assert.ok(voz[k] && voz[k][1] > 0.2, "sin voz: " + k);
+  LLAMADAS.forEach((_, i) => assert.ok(Object.keys(voz).some(k => !ids.includes(k) && k.endsWith(String(i))), "llamada sin voz: " + i));
+});

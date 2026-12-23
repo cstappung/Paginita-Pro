@@ -55,6 +55,9 @@ html,body{margin:0;height:100%;background:#050402;color:#e9e0c4;overflow:hidden;
 .ts-aviso{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);width:max-content;max-width:min(560px,86vw);text-align:center;font-size:18px;font-weight:500;color:#f3ead0;text-shadow:0 1px 6px #000,0 0 2px #000;opacity:0;transition:opacity .5s;text-wrap:balance}
 .ts-aviso.on{opacity:1}.abierto .ts-aviso{opacity:0}.abierto .ts-usa,.abierto .ts-pila,.abierto .ts-bolso,.abierto .ts-aliento{visibility:hidden}
 .ts-sub{position:absolute;left:0;right:0;top:max(18px,env(safe-area-inset-top));text-align:center;font-size:16px;color:#f3ead0}.ts-sub p{margin:0 auto 5px;width:max-content;background:#000a;padding:3px 11px}
+.ts-meta{position:absolute;left:max(20px,env(safe-area-inset-left));top:max(36px,calc(env(safe-area-inset-top) + 20px));margin:0;max-width:min(330px,42vw);font-size:16px;line-height:1.35;color:#efe4bd;text-shadow:0 1px 5px #000,0 0 2px #000;opacity:0;transition:opacity .6s}.ts-meta.on{opacity:.92}.abierto .ts-meta{opacity:0}
+.ts-dice{position:absolute;left:50%;bottom:calc(9% + 62px);transform:translateX(-50%);width:max-content;max-width:min(520px,80vw);text-align:center;font-size:18px;font-style:italic;color:#fff6d8;text-shadow:0 1px 6px #000,0 0 2px #000;opacity:0;transition:opacity .3s}.ts-dice.on{opacity:1}.ts-dice b{font-style:normal;font-weight:700;color:#f2a35c;margin-right:4px}.ts-dice b:after{content:":"}.abierto .ts-dice{opacity:0}
+.ts-marca{font-size:16px;margin:20px 0 0;color:#efe4bd}
 .ts-fps{position:absolute;left:12px;top:max(10px,env(safe-area-inset-top));font-size:12px;color:#fff9;text-shadow:0 1px 2px #000}
 .ts-tactil{position:absolute;inset:0;pointer-events:none;opacity:0;visibility:hidden}.ts-tactil.on{opacity:1;visibility:visible}
 .ts-tactil button{position:absolute;pointer-events:auto;width:58px;height:58px;border-radius:50%;border:0;background:#14100799;color:#efe4bd;display:grid;place-items:center;touch-action:none;box-shadow:inset 0 0 0 1.5px #efe4bd55}
@@ -65,6 +68,7 @@ html,body{margin:0;height:100%;background:#050402;color:#e9e0c4;overflow:hidden;
 .ts-tactil [data-b=aguanta]{right:calc(98px + env(safe-area-inset-right));bottom:calc(140px + env(safe-area-inset-bottom))}
 .ts-tactil [data-b=cinta]{right:calc(178px + env(safe-area-inset-right));bottom:calc(40px + env(safe-area-inset-bottom));width:48px;height:48px}
 .ts-tactil [data-b=lanza]{right:calc(174px + env(safe-area-inset-right));bottom:calc(106px + env(safe-area-inset-bottom));width:52px;height:52px}
+.ts-tactil [data-b=orden]{display:none;right:calc(236px + env(safe-area-inset-right));bottom:calc(66px + env(safe-area-inset-bottom));width:48px;height:48px}.duo .ts-tactil [data-b=orden]{display:grid}
 .ts-tactil [data-b=menu],.ts-tactil [data-b=notas]{top:calc(14px + env(safe-area-inset-top));width:46px;height:46px}.ts-tactil [data-b=menu]{right:calc(16px + env(safe-area-inset-right))}.ts-tactil [data-b=notas]{right:calc(72px + env(safe-area-inset-right))}
 .ts-palo{position:absolute;width:104px;height:104px;margin:-52px;border-radius:50%;box-shadow:inset 0 0 0 2px #efe4bd55;background:#1410074d}.ts-palo i{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:#efe4bd99}.ts-palo.corre i{background:#e3c766}
 @media (max-height:480px){.ts-panel{align-items:flex-start}.ts-panel h1{font-size:52px}.ts-lema{margin-bottom:14px;font-size:17px}.ts-ojo{margin-top:14px;font-size:13px}.ts-portada .ts-bot,.ts-pausa .ts-bot{flex-direction:row}.ts-portada .ts-bot button,.ts-pausa .ts-bot button{min-width:0}.ts-papel{width:min(86vw,520px)}.ts-papel.toda{width:calc((100vh - 84px)*.7072)}.ts-hoja{gap:10px;padding-bottom:0}.ts-hoja footer{background:#050402d0;padding:6px 12px;width:100%}.ts-hoja footer button{padding:10px 16px}.ts-aliento{bottom:26%}}
@@ -72,7 +76,10 @@ html,body{margin:0;height:100%;background:#050402;color:#e9e0c4;overflow:hidden;
 @media (prefers-reduced-motion:reduce){.ts-ui *{transition:none!important}}
 .ts-jugando .i18n-flota{display:none!important}
 
-@media (pointer:coarse){.ts-bolso{right:auto;left:max(20px,env(safe-area-inset-left));bottom:auto;top:max(16px,env(safe-area-inset-top))}.ts-aviso{max-width:min(480px,46vw)}}
+@media (pointer:coarse){.ts-meta{top:max(52px,calc(env(safe-area-inset-top) + 40px));font-size:15px}.ts-dice{max-width:46vw;font-size:16px}.ts-bolso{right:auto;left:max(20px,env(safe-area-inset-left));bottom:auto;top:max(16px,env(safe-area-inset-top))}.ts-aviso{max-width:min(480px,46vw)}}
+/* Con los dedos, los botones ocupan la esquina derecha: el texto va a su izquierda, o arriba de ellos con el celular parado */
+@media (pointer:coarse) and (orientation:landscape){.ts-aviso,.ts-dice{left:35%}.ts-dice{max-width:52vw}}
+@media (pointer:coarse) and (orientation:portrait){.ts-aviso{bottom:calc(256px + env(safe-area-inset-bottom));max-width:86vw}.ts-dice{bottom:auto;top:calc(150px + env(safe-area-inset-top));max-width:86vw}}
 .sin-llena .ts-llena{display:none}
 .ts-nombres{position:absolute;inset:0;overflow:hidden;pointer-events:none}.ts-nombres span{position:absolute;transform:translate(-50%,-100%);font-size:14px;font-weight:600;color:#f3ead0;text-shadow:0 1px 4px #000,0 0 2px #000;white-space:nowrap}
 .linea .ts-juntos,.linea .ts-fin .ts-bot{display:none}.abierto .ts-nombres{visibility:hidden}

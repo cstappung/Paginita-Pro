@@ -64,12 +64,15 @@ export async function crea(ctx, mat) {
         H["ante" + l].rotation.set(mz(0.16 + Math.max(0, b) * 0.6, atr ? 0.35 : 0.55, al), 0, sg * mz(0, -0.05, al)); H["mano" + l].rotation.set(mz(0.12, atr ? -0.1 : -0.45, al), 0, sg * mz(0, 0.1, al));
         for (let k = 0; k < 5; k++) { const c = mz(0.22 + 0.10 * Math.sin(T * 1.3 + k * 1.7 + sg), atr ? 0.75 : 0.12 + 0.12 * Math.sin(T * 9 + k * 2), al), ap = (k - 1.5) * 0.09 * (1 + al); H["dedo" + k + l].rotation.set(k < 4 ? ap : 0, 0, -sg * c * (k < 4 ? 1 : 0.4)); H["punta" + k + l].rotation.set(0, 0, -sg * c * 1.2); }
       }
+      s.sep = atr ? s.sep || 0 : 0;
       if (s.asoma > 0.05) { H.brazoI.rotation.x += s.asoma * 0.5; H.anteI.rotation.x += s.asoma * 0.9; }
-      malla.position.set(x, 0, z); malla.rotation.y = s.giro; malla.receiveShadow = !atr;
+      malla.position.set(x, 0, z); if (atr && ojos) { const l = Math.hypot(x - ojos.x, z - ojos.z) || 1; malla.position.x += (x - ojos.x) / l * s.sep; malla.position.z += (z - ojos.z) / l * s.sep; } malla.rotation.y = s.giro; malla.receiveShadow = !atr;
       // De cerca la cara te sigue, sin importar cómo esté doblado el cuerpo
       // Encandilado: se encoge, da vuelta la cara y se la tapa con los brazos
       const lz = q.ciego > 0 ? 1 : 0; s.luz = (s.luz || 0) + (lz - (s.luz || 0)) * (1 - Math.exp(-dt / (lz ? 0.07 : 0.3))); if (s.luz > 0.01) { const w = s.luz, tb = Math.sin(T * 31) * 0.05 * w; H.brazoI.rotation.x = mz(H.brazoI.rotation.x, 1.85 + tb, w); H.brazoD.rotation.x = mz(H.brazoD.rotation.x, 1.65 - tb, w); H.anteI.rotation.x = mz(H.anteI.rotation.x, 1.55, w); H.anteD.rotation.x = mz(H.anteD.rotation.x, 1.75, w); H.brazoI.rotation.z += 0.28 * w; H.brazoD.rotation.z -= 0.28 * w; }
       const mi = Math.max(s.toma, caza ? s.corre * 0.85 : 0) * (1 - s.luz * 0.9); if (mi > 0.02 && ojos) { malla.updateMatrixWorld(true); H.cabeza.getWorldPosition(v1); mt.lookAt(ojos, v1, ARR); q1.setFromRotationMatrix(mt).multiply(GIR); H.cuello.getWorldQuaternion(q2).invert(); q1.premultiply(q2).multiply(q3.setFromAxisAngle(EJE, s.tx * 0.5 + 0.12 * Math.sin(T * 23) * s.toma)); H.cabeza.quaternion.slerp(q1, mi); }
+      // Al atraparte se queda a la distancia en que la cara cabe entera; en un celular de pie, un poco más atrás.
+      if (atr && ojos) { this.cara(v1); s.sep = lim(s.sep + (mz(0.80, 0.60, lim((ctx.camara.aspect - 0.5) / 0.7, 0, 1)) - 0.14 * lim(q.t / 1.6, 0, 1) - Math.hypot(v1.x - ojos.x, v1.z - ojos.z)) * (1 - Math.exp(-dt / 0.06)), 0, 0.75); }
     },
     // Dónde queda la cara, para el abrazo final
     cara(v) { return H.cabeza.localToWorld(v.set(0, 0.075, -0.13)); },

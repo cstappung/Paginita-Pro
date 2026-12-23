@@ -8,12 +8,12 @@ import M from "../../../juegos/trastienda/motor/mapa.js";
 const { CEL, N } = M, mez = (a, b, t) => a + (b - a) * t, lim = (v, a, b) => Math.max(a, Math.min(b, v)), azar = (a, b) => a + Math.random() * (b - a);
 
 export function crea(ctx) {
-  let ac = null, tira = null, ix = null, bTubo = null, bSala = null, mudo = true, mapa = null, est = null, yo = 0, G = {}, tubos = [], roto = false;
-  const S = { aire: 0, fase: 0, lat: 0, edif: 20, gar: 3, tel: 0, ult: {}, cam: { x: 0, z: 0, g: 0 }, tT: 0, golpe: 0, tie: 3, sus: 0 };
+  let ac = null, tira = null, ix = null, bTubo = null, bSala = null, voces = null, iv = {}, mudo = true, mapa = null, est = null, yo = 0, G = {}, tubos = [], roto = false;
+  const S = { aire: 0, fase: 0, lat: 0, edif: 20, gar: 3, ult: {}, cam: { x: 0, z: 0, g: 0 }, tT: 0, golpe: 0, tie: 3, sus: 0 };
   const baja = async n => { const r = await fetch(ctx.url("audio/" + n)); if (!r.ok) throw new Error(n); return n.endsWith("json") ? r.json() : r.arrayBuffer(); };
   const Fuera = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   const listo = (async () => { // sin sonido se puede jugar igual
-    try { const [i, a, b, c] = await Promise.all(["efectos.json", "efectos.mp3", "tubo.mp3", "sala.mp3"].map(baja)); const o = new Fuera(1, 1, 44100), d = x => new Promise((s, n) => { const p = o.decodeAudioData(x, s, n); if (p && p.then) p.then(s, n); }); ix = i; [tira, bTubo, bSala] = await Promise.all([d(a), d(b), d(c)]); }
+    try { const [i, a, b, c] = await Promise.all(["efectos.json", "efectos.mp3", "tubo.mp3", "sala.mp3"].map(baja)); const o = new Fuera(1, 1, 44100), d = x => new Promise((s, n) => { const p = o.decodeAudioData(x, s, n); if (p && p.then) p.then(s, n); }); ix = i; [tira, bTubo, bSala] = await Promise.all([d(a), d(b), d(c)]); try { const [j, v] = await Promise.all(["voces.json", "voces.mp3"].map(baja)); voces = await d(v); iv = j; } catch (_) { /* sin voces quedan los textos */ } }
     catch (e) { roto = true; console.warn("Trastienda: sin sonido", e); }
   })();
 
@@ -50,7 +50,7 @@ export function crea(ctx) {
     return { x: px, z: pz, d: Math.max(d, recto), tapa };
   }
   function suena(n, o = {}) { // o: v volumen, r velocidad, en [x,y,z], d alcance, t espera, bus, eco
-    if (!ac || mudo && o.bus !== G.ui || !ix[n]) return null; const s = ac.createBufferSource(), [a, l] = ix[n], t = ac.currentTime + (o.t || 0), g = gan(0, null); s.buffer = tira; s.playbackRate.value = o.r || 1; s.connect(g); let v = o.v == null ? 1 : o.v, D = null;
+    if (!ac || mudo && o.bus !== G.ui || !(ix[n] || iv[n])) return null; const s = ac.createBufferSource(), [a, l] = ix[n] || iv[n], t = ac.currentTime + (o.t || 0), g = gan(0, null); s.buffer = ix[n] ? tira : voces; s.playbackRate.value = o.r || 1; s.connect(g); let v = o.v == null ? 1 : o.v, D = null;
     if (o.en) {
       D = dobla(o.en[0], o.en[2]); const al = o.d || 3; v *= Math.pow(al / (al + D.d), 1.7) * (1 - D.tapa * 0.45); if (v < 0.0015) return D; const f = filtro(lim(15000 * Math.exp(-D.d / 15) * (1 - D.tapa * 0.72), 260, 16000), null), p = panea(G.mundo); pon(p, D.x, o.en[1], D.z); g.connect(f); f.connect(p);
       f.connect(gan(0.3 * (o.eco || 1) * lim(1 - D.d / 26, 0.1, 1), G.pieza)); f.connect(gan(lim(D.d / 14, 0.04, 1.3) * 0.45 * (o.eco || 1), G.pasillo)); setTimeout(() => { p.disconnect(); f.disconnect(); }, ((o.t || 0) + l / (o.r || 1) + 0.6) * 1000);
@@ -103,6 +103,11 @@ export function crea(ctx) {
       case "perdio": suena("aliento", { v: 0.8, en: [e[1], 1.9, e[2]], d: 6 }); break;
       case "escucha": { const c = mapa.casilleros[e[1]], D = suena("aliento", { v: 1, r: 0.9, en: [c.fx, 1.8, c.fz], d: 7 }); dice("respira junto a un casillero", D, c.fx, c.fz); S.gar = 2.6; break; }
       case "atrapa": suena("atrapa", { v: ctx.ajustes.sustos ? 1.1 : 0.45, en: mio ? null : [j.x, 1.4, j.z], d: 12, eco: 0.3 }); suena("migrito", { v: ctx.ajustes.sustos ? 1 : 0.5, r: 1 + (e[1] % 4) * 0.09 - (e[1] ? 0.1 : 0), en: mio ? null : [j.x, 1.5, j.z], d: 17, t: 0.12, eco: 0.7, largo: 0.35 }); dice(mio ? "gritas" : "un grito", mio ? null : dobla(j.x, j.z), mio ? null : j.x, j.z); if (mio) S.fase = 9; break;
+      case "golpea": { const o = mapa.casilleros[e[1]], ad = es.jug[yo].dentro === e[1], D = suena("golpe", { v: ad ? 1 : 0.9, r: 1.12, en: ad ? null : [o.fx, 1.2, o.fz], d: 9, eco: 0.7 }); dice(ad ? "golpea tu casillero" : "golpes en un casillero", D, ad ? null : o.fx, o.fz); break; }
+      case "dice": suena(e[2], { v: e[2] === "corre0" ? 1.15 : 0.95, en: [j.x, 1.55, j.z], d: 7, eco: 0.35 }); break;
+      case "contesta": suena("manilla", { v: 0.35, r: 1.5, en }); suena("nora" + e[2], { v: mio ? 0.6 : 0.9, en: mio ? null : [mapa.fono.x, 1, mapa.fono.z], d: 3, t: 0.55 }); break;
+      case "timbre": dice("suena un teléfono", suena("telefono", { v: 1, en: [mapa.fono.x, mapa.fono.y + 0.1, mapa.fono.z], d: 10 }), mapa.fono.x, mapa.fono.z); break;
+      case "suceso": if (e[1] === "apagon") { suena("corte", { v: 0.6, eco: 0.3, largo: 0.5 }); dice("se va la luz"); } else if (e[1] === "sillas") suena("edificio2", { v: 0.5, r: 1.2, eco: 1 }); break;
       case "despierta": if (mio) { suena("zumbaoidos", { v: 0.5, bus: G.cuerpo }); suena("jadeo", { v: 0.7, bus: G.cuerpo, t: 0.7 }); S.fase = 2.8; } break;
     }
     void q;
@@ -136,15 +141,14 @@ export function crea(ctx) {
     // El edificio
     if ((S.edif -= dt) <= 0 && !caza) {
       S.edif = azar(16, 42) * (1 - te * 0.3); const a = S.cam.g + Math.PI + azar(-1.5, 1.5), r = azar(9, 20), en = [x - Math.sin(a) * r, 2, z - Math.cos(a) * r], d = Math.random();
-      if (n3 && !S.tel && est.t > 150 && te < 0.4) { S.tel = 1; dice("un teléfono, lejos", suena("telefono", { v: 0.6, en, d: 9 }), en[0], en[2]); suena("telefono", { v: 0.6, en, d: 9, t: 3.6 }); }
-      else if (d < 0.12 && te < 0.5) suena("susurro", { v: 0.5, en: [x - Math.sin(a) * 2.5, 1.6, z - Math.cos(a) * 2.5], d: 2 });
+      if (d < 0.12 && te < 0.5) suena("susurro", { v: 0.5, en: [x - Math.sin(a) * 2.5, 1.6, z - Math.cos(a) * 2.5], d: 2 });
       else suena(d < 0.38 ? "edificio0" : d < 0.62 ? "edificio1" : d < 0.82 ? "edificio2" : "gota", { v: 0.6, r: azar(0.85, 1.1), en, d: 10, eco: 1.3 });
     }
     void T;
   }
   return {
     listo, despierta, evento, cuadro, suena,
-    partida(m, k) { mapa = m; yo = k || 0; S.tel = 0; S.edif = 14; S.fase = 1; S.tie = 3; S.sus = 0; for (const h of tubos) h.i = -1; },
+    partida(m, k) { mapa = m; yo = k || 0; S.edif = 14; S.fase = 1; S.tie = 3; S.sus = 0; for (const h of tubos) h.i = -1; },
     calla(b) { mudo = b; if (!ac) { if (!b) despierta(); return; } clearTimeout(S.para); const t = ac.currentTime; G.todo.gain.cancelScheduledValues(t); G.todo.gain.setTargetAtTime(b ? 0 : 1, t, b ? 0.12 : 0.25); if (b) S.para = setTimeout(() => { if (mudo) ac.suspend(); }, 1300); else ac.resume(); },
     get ac() { return ac; }, get G() { return G; },
   };

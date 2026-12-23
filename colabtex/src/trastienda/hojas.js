@@ -2,7 +2,7 @@
    el piso, en la mano y en la pantalla de lectura, así la hoja que recoges es
    la que lees. Los planos salen del lugar de verdad. */
 import M from "../../../juegos/trastienda/motor/mapa.js";
-import { NOTAS } from "./textos.js";
+import { ORDEN, texto } from "./textos.js";
 export const AN = 1000, AL = 1414;
 const { CEL, N } = M, TAU = 6.2832;
 
@@ -11,7 +11,7 @@ function grano(w, h, r, f) { const c = lienzo(w, h), k = c.getContext("2d"), im 
 
 // tipo: rayado, orden (formulario), cuadro, liso. tono: qué tan amarillo. roto: borde arrancado (0 nada, 1 izquierda, 2 abajo). arruga: 0..1
 const ESTILO = [
-  { tipo: "rayado", tono: 0.35, roto: 1, arruga: 0.25, pliegue: "cruz", tinta: "#1b2a5e", mancha: "taza" },
+  { tipo: "rayado", tono: 0.35, roto: 1, arruga: 0.25, pliegue: "cruz", tinta: "#1b2a5e", mancha: "agua" },
   { tipo: "orden", tono: 0.5, roto: 0, arruga: 0.35, pliegue: "tres", tinta: "#1c2136", mancha: "agua" },
   { tipo: "cuadro", tono: 0.2, roto: 1, arruga: 0.2, pliegue: "medio", tinta: "#22336b", mancha: "" },
   { tipo: "liso", tono: 0.62, roto: 2, arruga: 0.6, pliegue: "cruz", tinta: "#2a2a2e", mancha: "agua" },
@@ -19,6 +19,7 @@ const ESTILO = [
   { tipo: "orden", tono: 0.7, roto: 0, arruga: 0.5, pliegue: "cruz", tinta: "#1d2550", mancha: "taza" },
   { tipo: "liso", tono: 0.8, roto: 2, arruga: 1, pliegue: "cruz", tinta: "#1a1a1c", mancha: "oscura" },
 ];
+const DE_ORDEN = { tipo: "orden", tono: 0.12, roto: 0, arruga: 0.12, pliegue: "tres", tinta: "#22252e", mancha: "", limpia: true };
 const PLANO = { tipo: "cuadro", tono: 0.4, roto: 0, arruga: 0.45, pliegue: "cruz", tinta: "#23252c", mancha: "dedos" };
 
 function papel(k, r, e) {
@@ -56,7 +57,7 @@ function impreso(k, r, e) {
     k.lineWidth = 1.6; k.strokeRect(AN - 330, 64, 270, 150); k.beginPath(); k.moveTo(AN - 330, 114); k.lineTo(AN - 60, 114); k.moveTo(AN - 330, 164); k.lineTo(AN - 60, 164); k.stroke(); k.font = "400 17px Arial"; k.fillText("N.º", AN - 318, 96); k.fillText("SECTOR", AN - 318, 146); k.fillText("FIRMA", AN - 318, 196);
     k.fillText("DESCRIPCIÓN DE LA FALLA", 62, 250); for (let y = 306; y < AL - 200; y += 62) { k.globalAlpha = 0.34; k.beginPath(); k.moveTo(60, y); k.lineTo(AN - 60, y); k.stroke(); } k.globalAlpha = 0.82;
     k.strokeRect(60, AL - 166, AN - 120, 96); k.fillText("RECIBIDO", 76, AL - 140); k.fillText("HORA", 480, AL - 140); k.beginPath(); k.moveTo(466, AL - 166); k.lineTo(466, AL - 70); k.stroke(); k.globalAlpha = 1;
-    k.save(); k.translate(AN - 205, AL - 116); k.rotate(-0.16); k.globalAlpha = 0.5; k.strokeStyle = k.fillStyle = "#8d2b2b"; k.lineWidth = 5; k.strokeRect(-120, -34, 240, 66); k.font = "800 36px Arial"; k.textAlign = "center"; k.fillText("SIN EFECTO", 0, 13); k.restore(); k.textAlign = "left";
+    if (!e.limpia) { k.save(); k.translate(AN - 205, AL - 116); k.rotate(-0.16); k.globalAlpha = 0.5; k.strokeStyle = k.fillStyle = "#8d2b2b"; k.lineWidth = 5; k.strokeRect(-120, -34, 240, 66); k.font = "800 36px Arial"; k.textAlign = "center"; k.fillText("SIN EFECTO", 0, 13); k.restore(); k.textAlign = "left"; }
   }
 }
 // A mano: cada palabra con su altura, su giro y su presión
@@ -71,7 +72,8 @@ function escribe(k, r, txt, x0, y, ancho, alto, tam, tinta, nervio) {
 const trazo = (k, r, P, w, col, t = 1.6) => { k.strokeStyle = col; k.lineCap = k.lineJoin = "round"; for (let v = 0; v < 2; v++) { k.lineWidth = w * (0.7 + r() * 0.5); k.globalAlpha = v ? 0.5 : 0.9; k.beginPath(); P.forEach((p, i) => { const x = p[0] + (r() - 0.5) * t * 2, y = p[1] + (r() - 0.5) * t * 2; if (!i) k.moveTo(x, y); else { const a = P[i - 1]; k.quadraticCurveTo((a[0] + p[0]) / 2 + (r() - 0.5) * t * 3, (a[1] + p[1]) / 2 + (r() - 0.5) * t * 3, x, y); } }); k.stroke(); } k.globalAlpha = 1; };
 function garabato(k, r, n, y, t) {
   const L = (P, w = 3.4, c = t, z) => trazo(k, r, P, w, c, z);
-  if (n === 1) { const x = 560; L([[x, y + 215], [x, y], [x + 118, y], [x + 118, y + 215]]); L([[x + 14, y + 215], [x + 14, y + 14], [x + 104, y + 14], [x + 104, y + 215]], 2); L([[x + 22, y + 116], [x + 60, y + 116]], 5); for (const [i, c] of [[0, "#a02a22"], [1, "#8b8b83"], [2, "#24438f"]]) { const a = x + 28 + i * 30; L([[a, y], [a, y - 46 - i * 18], [a + 190 - i * 26, y - 46 - i * 18]], 6, c); } k.fillStyle = t; escribe(k, r, "la salida", x - 180, y + 130, 200, 40, 50, t, 0); L([[x - 60, y + 112], [x - 12, y + 108]], 3); L([[x - 26, y + 98], [x - 12, y + 108], [x - 28, y + 120]], 3); }
+  if (n === 0) { const x = 560; L([[x, y + 215], [x, y], [x + 118, y], [x + 118, y + 215]]); L([[x + 14, y + 215], [x + 14, y + 14], [x + 104, y + 14], [x + 104, y + 215]], 2); L([[x + 22, y + 116], [x + 60, y + 116]], 5); for (const [i, c] of [[0, "#a02a22"], [1, "#8b8b83"], [2, "#24438f"]]) { const a = x + 28 + i * 30; L([[a, y], [a, y - 46 - i * 18], [a + 190 - i * 26, y - 46 - i * 18]], 6, c); } k.fillStyle = t; escribe(k, r, "la salida", x - 180, y + 130, 200, 40, 50, t, 0); L([[x - 60, y + 112], [x - 12, y + 108]], 3); L([[x - 26, y + 98], [x - 12, y + 108], [x - 28, y + 120]], 3); }
+  if (n === 1) { const x = 600; L([[x, y + 250], [x, y], [x + 130, y], [x + 130, y + 250]], 4); L([[x + 12, y + 246], [x + 12, y + 14], [x + 118, y + 14], [x + 118, y + 246]], 2.4); L([[x + 96, y + 128], [x + 108, y + 128]], 7); L([[x - 60, y + 250], [x + 200, y + 250]], 3); for (const i of [0, 1, 2]) L([[x + 160 + i * 26, y + 90 + i * 8], [x + 184 + i * 26, y + 74 + i * 8]], 3.4); L([[x + 172, y + 128], [x + 206, y + 128]], 3.4); L([[x + 170, y + 164], [x + 194, y + 180]], 3.4); }
   if (n === 2) { let x = 170; for (let i = 0; i < 4; i++) { for (let q = 0; q < 4; q++) L([[x + q * 22, y], [x + q * 22 - 4, y + 84]]); L([[x - 16, y + 66], [x + 80, y + 14]]); x += 138; } L([[x + 14, y - 6], [x + 8, y + 96]], 6); L([[x - 24, y + 120], [x + 44, y + 116]], 4); L([[x - 20, y + 130], [x + 40, y + 127]], 4); }
   if (n === 4) { const x = 640; L([[x, y + 230], [x, y], [x + 150, y], [x + 150, y + 230], [x, y + 230]]); L([[x + 75, y], [x + 75, y + 230]], 2.4); for (let i = 0; i < 4; i++) for (const a of [16, 90]) L([[x + a, y + 26 + i * 13], [x + a + 44, y + 26 + i * 13]], 2.4); L([[x - 86, y + 236], [x - 90, y + 100], [x - 66, y + 34], [x - 40, y + 100], [x - 46, y + 236]], 7); L([[x - 74, y + 28], [x - 66, y + 4], [x - 52, y + 30]], 9); }
   if (n === 6) { const x = 690; k.save(); k.globalAlpha = 0.5; for (let i = 0; i < 26; i++) { const a = x - 120 + i * 15; L([[a, y - 10 + r() * 20], [a - 20 + r() * 12, y + 300 + r() * 30]], 2.2); } k.restore(); for (let i = 0; i < 5; i++) { L([[x, y + 60], [x - 34, y + 120], [x - 38, y + 230], [x - 18, y + 330]], 7, t, 5); L([[x + 24, y + 58], [x + 56, y + 130], [x + 48, y + 240], [x + 36, y + 330]], 7, t, 5); L([[x - 4, y + 56], [x - 16, y + 14], [x + 14, y - 14], [x + 40, y + 16], [x + 26, y + 58]], 7, t, 4); } }
@@ -121,19 +123,19 @@ export function lista() { return letra || (letra = document.fonts && document.fo
 export function hoja(n, mapa) {
   const o = n >= 100 ? mapa.sueltos.find(q => q.n === n) : null, id = n >= 100 ? n + ":" + mapa.semilla : "" + n; if (hechas.has(id)) return hechas.get(id);
   if (n >= 100) for (const k of hechas.keys()) if (+k.split(":")[0] === n) hechas.delete(k);
-  const e = o ? PLANO : ESTILO[n], r = M.azar(9001 + n * 17 + (o ? mapa.semilla : 0)), c = lienzo(AN, AL), k = c.getContext("2d"); papel(k, r, e); impreso(k, r, e);
+  const e = o ? PLANO : n === ORDEN ? DE_ORDEN : ESTILO[n], r = M.azar(9001 + n * 17 + (o ? mapa.semilla : 0)), c = lienzo(AN, AL), k = c.getContext("2d"); papel(k, r, e); impreso(k, r, e);
   if (o) plano(k, r, mapa, o); else {
-    const orden = e.tipo === "orden", x = e.tipo === "liso" ? 96 : orden ? 84 : 158, alto = e.tipo === "liso" ? 74 : e.tipo === "cuadro" ? 68 : 62, nervio = [0, 0.1, 0.25, 0.3, 0.2, 0.6, 1.2][n]; let y = orden ? 300 : e.tipo === "liso" ? 170 : e.tipo === "cuadro" ? 190 : 230; const tam = [76, 74, 86, 80, 76, 75, 76][n];
-    if (orden) { escribe(k, r, n === 1 ? "0417" : "0431", AN - 270, 104, 200, 40, 50, e.tinta, 0); escribe(k, r, "???", AN - 236, 156, 200, 40, 50, e.tinta, 0); escribe(k, r, "Nora", AN - 246, 206, 200, 40, 52, e.tinta, 0.3); }
+    const orden = e.tipo === "orden", x = e.tipo === "liso" ? 96 : orden ? 84 : 158, alto = e.tipo === "liso" ? 74 : e.tipo === "cuadro" ? 68 : 62, nervio = [0, 0.1, 0.25, 0.3, 0.2, 0.6, 1.2][n] || 0; let y = n === ORDEN ? 326 : orden ? 300 : e.tipo === "liso" ? 170 : e.tipo === "cuadro" ? 190 : 230; const tam = [76, 74, 86, 80, 76, 75, 76][n] || 80;
+    if (orden) { escribe(k, r, n === ORDEN ? "0432" : n === 1 ? "0417" : "0431", AN - 270, 104, 200, 40, 50, e.tinta, 0); escribe(k, r, n === ORDEN ? "Trastienda" : "???", AN - (n === ORDEN ? 262 : 236), 156, 200, 40, 50, e.tinta, 0); escribe(k, r, n === ORDEN ? "R. Soto" : "Nora", AN - 246, 206, 200, 40, 52, e.tinta, 0.3); }
     if (e.tipo === "rayado") y = 170 + 62;
-    for (const p of NOTAS[n]) { if (p[0] === "—") { y = escribe(k, r, p, AN * 0.52, y + 6, AN * 0.42, alto, tam * 1.1, e.tinta, nervio); trazo(k, r, [[AN * 0.52, y - alto + 24], [AN * 0.72, y - alto + 16], [AN * 0.93, y - alto + 22]], 3, e.tinta, 3); } else y = escribe(k, r, p, x, y, AN - x - 70, alto, tam, e.tinta, nervio) + alto * 0.55; }
-    garabato(k, r, n, Math.min(y + (n === 1 ? 60 : 0), AL - (orden ? 420 : 360)), e.tinta);
+    for (const p of texto(n)) { if (p[0] === "—") { y = escribe(k, r, p, AN * 0.52, y + 6, AN * 0.42, alto, tam * 1.1, e.tinta, nervio); trazo(k, r, [[AN * 0.52, y - alto + 24], [AN * 0.72, y - alto + 16], [AN * 0.93, y - alto + 22]], 3, e.tinta, 3); } else y = escribe(k, r, p, x, y, AN - x - 70, alto, tam, e.tinta, nervio) + alto * 0.55; }
+    garabato(k, r, n, Math.min(y + (n === 0 ? 100 : n === 1 ? 40 : 0), AL - (orden ? 420 : 360)), e.tinta);
   }
   mancha(k, r, e.mancha); fibras(k, r); arrugas(k, r, e); recorta(k, r, e); hechas.set(id, c); return c;
 }
 // Para el piso y la mano: relieve de verdad en los dobleces
 export function forma(THREE, n) {
-  const w = 0.21, h = 0.297, g = new THREE.PlaneGeometry(w, h, 20, 28).rotateX(-Math.PI / 2), p = g.attributes.position, e = n >= 100 ? PLANO : ESTILO[n], r = M.azar(77 + n), a = [r() * 6, r() * 6, r() * 6], A = 0.4 + e.arruga;
+  const w = 0.21, h = 0.297, g = new THREE.PlaneGeometry(w, h, 20, 28).rotateX(-Math.PI / 2), p = g.attributes.position, e = n >= 100 ? PLANO : n === ORDEN ? DE_ORDEN : ESTILO[n], r = M.azar(77 + n), a = [r() * 6, r() * 6, r() * 6], A = 0.4 + e.arruga;
   for (let i = 0; i < p.count; i++) { const x = p.getX(i) / w * 2, z = p.getZ(i) / h * 2; let y = 0.0012 + 0.0022 * A * (1 + Math.sin(x * 4 + a[0]) * Math.sin(z * 5 + a[1])); if (e.pliegue !== "tres") y += 0.011 * Math.abs(z) * (0.6 + 0.4 * Math.sin(a[2])); else y += 0.008 * Math.abs(Math.abs(z) - 0.33) * 1.6; if (e.pliegue === "cruz") y += 0.006 * Math.abs(x); const q = Math.max(0, x * (a[0] > 3 ? 1 : -1) + z * (a[1] > 3 ? 1 : -1) - 1.15); y += 0.05 * q * q * (0.6 + A * 0.5); p.setY(i, y); }
   g.computeVertexNormals(); return g;
 }

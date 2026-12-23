@@ -10,11 +10,13 @@ export async function crea(ctx, mat, piezas) {
   const cam = ctx.camara, d = lee(buf, j), g = new THREE.BufferGeometry(), mano = new THREE.Group(); ctx.escena.add(cam); cam.add(mano);
   g.setAttribute("position", new THREE.BufferAttribute(d.p, 3)); g.setAttribute("normal", new THREE.BufferAttribute(d.n, 3, true)); g.setAttribute("aCol", new THREE.BufferAttribute(d.c, 3, true)); g.setIndex(new THREE.BufferAttribute(d.t, 1));
   const enc = "gl_Position.z = (gl_Position.z / gl_Position.w * .04 - .96) * gl_Position.w;";
+  // Las mangas son del mismo traje que llevan los demás (companeros.js): un color por persona.
+  const uTela = { value: new THREE.Color(.40, .125, .028) };
   const cuero = mat.hecho({}, {
-    vert: "attribute vec3 aCol; varying vec3 vCol; varying vec3 vLoc; varying vec3 vNl;\n", vertPos: "vCol = aCol; vLoc = position; vNl = normal;" + enc, decl: "uniform sampler2D tCar, tPin; varying vec3 vCol; varying vec3 vLoc; varying vec3 vNl;\n", extra: { tCar: { value: mat.X.carton }, tPin: { value: mat.X.pintura } },
+    vert: "attribute vec3 aCol; varying vec3 vCol; varying vec3 vLoc; varying vec3 vNl;\n", vertPos: "vCol = aCol; vLoc = position; vNl = normal;" + enc, decl: "uniform sampler2D tCar, tPin; uniform vec3 uTela; varying vec3 vCol; varying vec3 vLoc; varying vec3 vNl;\n", extra: { tCar: { value: mat.X.carton }, tPin: { value: mat.X.pintura }, uTela },
     cuerpo: /* glsl */`vec3 w = pow(abs(vNl), vec3(4.)); w /= w.x + w.y + w.z; vec3 q = vLoc * 5.; vec3 f = texture2D(tPin, q.xy).rgb * w.z + texture2D(tPin, q.zy).rgb * w.x + texture2D(tPin, q.xz).rgb * w.y;
       float man = step(.5, vCol.g); vec2 t = vec2(vLoc.z * 900., (vLoc.x + vLoc.y) * 700.); float sarga = .5 + .5 * sin(t.x + t.y);
-      vec3 c = mix(vec3(.105, .088, .066) * (.6 + .9 * f.r), vec3(.055, .066, .082) * (.75 + .35 * sarga) * (.7 + .6 * f.r), man); diffuseColor = vec4(c * (.8 + .4 * vCol.b), 1.); rug = mix(.58, .93, man); oc = vCol.r; espej = mix(1., .3, man);
+      vec3 c = mix(vec3(.105, .088, .066) * (.6 + .9 * f.r), mix(uTela, vec3(.105, .072, .036), clamp(smoothstep(.5, .85, f.b) * .5 + smoothstep(.55, .8, f.r) * .4, 0., .75)) * (.80 + .35 * f.b) * (.94 + .08 * sarga), man); diffuseColor = vec4(c * (.8 + .4 * vCol.b), 1.); rug = mix(.58, .50 + .2 * f.b, man); oc = vCol.r; espej = mix(1., .6, man);
       vec3 c1 = dFdx(vMun), c2 = dFdy(vMun); float h = mix(f.b * 1.4 + f.r, sarga * .10 + f.b * .2, man); vec3 r1 = cross(c2, nMun), r2 = cross(nMun, c1); float de = dot(c1, r1); nMun = normalize(abs(de) * nMun - sign(de) * .0007 * (dFdx(h) * r1 + dFdy(h) * r2));
       E = irrSonda(cameraPosition, nMun);` });
   const m1 = new THREE.Mesh(g, cuero), gl = piezas.linterna.clone(), n = gl.attributes.position.count; gl.setAttribute("aTinte", new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3)); const m2 = new THREE.Mesh(gl, mat.enMano);
@@ -72,7 +74,7 @@ export async function crea(ctx, mat, piezas) {
   const QA2 = new THREE.Quaternion().setFromEuler(new THREE.Euler(1.32, 0.06, 0.03, "YXZ")); // la hoja está modelada acostada: de pie, mirándote
   return {
     foco, mano, s, sacude(x) { s.sac = Math.min(1.4, s.sac + x); }, reinicia() { ini = true; s.golpe = 0; gesto = null; s.izq = 0; papel.visible = false; },
-    izq, papel,
+    izq, papel, traje(c) { uTela.value.setRGB(...c); },
     // Un gesto corto de la mano izquierda: tomar algo del piso, empujar una puerta, levantar una hoja.
     gesto(que, x, y, z, dur, m, g) { gesto = { que, g, p: new THREE.Vector3(x, y, z), t: 0, d: dur || 0.5 }; if (m) { papel.clear(); papel.add(m); papel.visible = true; } },
     cuadro(est, j, a, dt, T, mira, aj, criatura, cu) {
@@ -99,8 +101,10 @@ export async function crea(ctx, mat, piezas) {
       s.ren = 0; if (mete) { ro += 0.05 * tramo(u, 0.3, 0.5, 0.55, 0.8) * mv; cam.position.y -= 0.07 * tramo(u, 0.28, 0.48, 0.52, 0.75) * mv; }
       const est1 = est.inq.est === "atrapa" && j.caido > 0;
       if (est1 && criatura) { // te toma: la vista se va a su cara
-        s.golpe = Math.min(1, s.golpe + dt * 5); criatura.cara(v); const dx = v.x - cam.position.x, dy = v.y - cam.position.y, dz = v.z - cam.position.z, gg = Math.atan2(-dx, -dz), aa = Math.atan2(dy, Math.hypot(dx, dz));
-        const dg = Math.atan2(Math.sin(gg - giro), Math.cos(gg - giro)); g = giro + dg * s.golpe + sx * 4; al = mz(alza, aa, s.golpe) + sy * 4; ro += 0.12 * s.golpe * Math.sin(T * 9); const lj = M.rayo(est.mapa.s, x, z, Math.sin(g), Math.cos(g), 0.4) - 0.15; cam.position.x += Math.sin(g) * Math.max(0, lj) * s.golpe; cam.position.z += Math.cos(g) * Math.max(0, lj) * s.golpe;
+        // Primero retrocede (hasta el muro) y después apunta: al revés, la cara queda bajo el cuadro. La sacudida es corta para que se vea entera.
+        s.golpe = Math.min(1, s.golpe + dt * 6); criatura.cara(v); const gb = su(s.golpe), g0 = Math.atan2(cam.position.x - v.x, cam.position.z - v.z), lj = Math.max(0, M.rayo(est.mapa.s, x, z, Math.sin(g0), Math.cos(g0), 0.45) - 0.15); cam.position.x += Math.sin(g0) * lj * gb; cam.position.z += Math.cos(g0) * lj * gb;
+        const dx = v.x - cam.position.x, dy = v.y - cam.position.y, dz = v.z - cam.position.z, gg = Math.atan2(-dx, -dz), aa = Math.atan2(dy, Math.hypot(dx, dz)), tie = Math.min(1, cam.aspect), dg = Math.atan2(Math.sin(gg - giro), Math.cos(gg - giro));
+        g = giro + dg * gb + sx * 2 * tie; al = mz(alza, aa, gb) + sy * 2; ro = ro * (1 - gb) + 0.07 * gb * Math.sin(T * 9);
       } else s.golpe = 0;
       if (j.dentro >= 0 || saca || (mete && u > 0.8)) { const ic = j.dentro >= 0 ? j.dentro : j.trasI, pega = j.dentro >= 0 ? 1 : saca ? 1 - su(u / 0.12) : su((u - 0.86) / 0.14); s.ren = pega; const o = est.mapa.casilleros[ic], G = M.GIROS[o.g], base = Math.atan2(-G[0], -G[1]); const d2 = Math.atan2(Math.sin(mira.giro - base), Math.cos(mira.giro - base)); if (!mete) { g = base + lim(d2, -0.6, 0.6) + sx; al = lim(mira.alza, -0.35, 0.3) + sy; s.dentroX = lim(d2, -0.6, 0.6); s.dentroY = al; } else { s.dentroX = s.dentroY = 0; }
         const yy = mz(s.y + res, 1.52 + res, saca ? 1 - su((u - 0.2) / 0.5) : pega); cam.position.set(mz(x, o.x + G[0] * 0.34, pega), yy + (saca ? by - 0.06 * tramo(u, 0.3, 0.5, 0.55, 0.8) * mv : 0), mz(z, o.z + G[1] * 0.34, pega)); s.giroSale = g; }
