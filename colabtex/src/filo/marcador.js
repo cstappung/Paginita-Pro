@@ -68,6 +68,13 @@ export function consejo(T, causa, x, z) {
   return haz === "salta" ? "borde" : haz;
 }
 
+/* El color del próximo pórtico que viene. El que va a pasar por encima (estás
+   en un vagón hundido) no cuenta. */
+export function viene(est) {
+  let tipo = "", cerca = 45;
+  for (const c of est.moviles) { const l = est.z - c[5]; if (l > 0 && l < cerca && c[1] < est.y + 1.8 && c[4] > est.y) { cerca = l; tipo = c[6]; } }
+  return tipo;
+}
 /* Qué pórtico fue: el más cercano de los que hay en la vía en ese paso. */
 export function porticoDe(est) {
   let tipo = "portico", cerca = 4;
@@ -99,7 +106,7 @@ export function crea(ctx) {
   const aro = $(".fi-mira .i"), mira = $(".fi-mira"), flechas = [...d.querySelectorAll(".fi-peligro i")], racha = $(".fi-racha"), parcial = $(".fi-parcial");
   const poder = $(".fi-poder"), poderI = $(".fi-poder i"), cae = $(".fi-cae"), guia = $(".fi-ayuda"), causa = $(".fi-causa"), vuelve = $(".fi-vuelve"), son = $(".fi-son"), sonT = $(".fi-son b"), vel = $(".fi-vel b");
   let mejor = [], n = 0, cuando = -9, velV = 0, previo = {}, turno = 0;
-  const G = T.guia || [], PARTE = { haz: "parte" }, PODER = { haz: "poder" }, VIA = {}; let nuevo = false, dada = null, hasta = 0, tramo = -1, caidas = 0, mira1 = 0, pronto = null;
+  const G = T.guia || [], PARTE = { haz: "parte" }, PODER = { haz: "poder" }, VIA = {}; let nuevo = false, dada = null, hasta = 0, tramo = -1, caidas = 0, mira1 = 0, pronto = null, pide = false;
   const manos = () => ctx.tactil ? "dedo" : globalThis.Mando && Mando.conectado && Mando.conectado() ? "mando" : "tecla";
   /* La ayuda que toca donde está: la primera vez, todas; si no, solo la del
      tramo donde te caes, que se busca un poco antes de llegar. */
@@ -110,13 +117,14 @@ export function crea(ctx) {
   }
 
   /* La primera vez en el tren, cada pórtico avisa cómo se pasa cuando viene
-     llegando (dos veces por color). El que va a pasar por encima no cuenta. */
+     llegando (dos veces por color, y otras dos si te golpea). Manda sobre las
+     demás ayudas: la de otro color puesta encima mata. Se apaga al pasarlo. */
   function llega(est) {
-    let tipo = "", cerca = 45;
-    for (const c of est.moviles) { const l = est.z - c[5]; if (l > 0 && l < cerca && c[1] < est.y + 1.8 && c[4] > est.y) { cerca = l; tipo = c[6]; } }
-    if (!tipo) return null;
-    const g = VIA[tipo] || (VIA[tipo] = { haz: tipo, veces: 0 });
-    return g === dada || g.veces++ < 2 ? g : null;
+    const tipo = est.moviles && est.partio ? viene(est) : "";
+    if (dada && VIA[dada.haz] && (tipo ? dada.haz !== tipo : dada === VIA[dada.haz])) dada = null;
+    if (!tipo || (dada && dada.haz === "calma" && est.t < hasta)) return null;
+    const g = VIA[tipo] || (nuevo ? VIA[tipo] = { haz: tipo, veces: 0 } : null);
+    return g && (g === dada || g.veces++ < 2) ? g : null;
   }
 
   /* Escribe solo si cambió. */
@@ -126,7 +134,7 @@ export function crea(ctx) {
   const proxima = ms => MEDALLAS_FILO.slice().find(k => ms <= metas[k]) || "";
 
   function reinicia() {
-    mejor = marcas().de(T.id).p || []; n = 0; cuando = -9; previo = {}; turno = 0; nuevo = !marcas().de(T.id).hecho; dada = pronto = null; vuelve.classList.remove("va"); hasta = 0; tramo = -1; caidas = 0; guia.classList.remove("va");
+    mejor = marcas().de(T.id).p || []; n = 0; cuando = -9; previo = {}; turno = 0; nuevo = !marcas().de(T.id).hecho; dada = pronto = null; pide = false; vuelve.classList.remove("va"); hasta = 0; tramo = -1; caidas = 0; guia.classList.remove("va");
     for (const e of [racha, parcial, cae, causa]) e.classList.remove("va");
   }
   function evento(ev, est) {
@@ -135,9 +143,9 @@ export function crea(ctx) {
       n = est.t - cuando < RACHA_S ? n + 1 : 1; cuando = est.t;
       if (n > 1) { racha.textContent = "×" + n; racha.classList.add("va"); lanza(racha); }
       mira.classList.add("da"); lanza(mira);
-    } else if (q === "cargado") { if (nuevo) { dada = PODER; hasta = est.t + 3; guia.textContent = ayuda("poder", manos()); } }
+    } else if (q === "cargado") { pide = nuevo; }
     else if (q === "devuelve") { racha.textContent = "Devuelta"; racha.classList.add("va"); lanza(racha); }
-    else if (q === "muere") { const por = ev[1] === "portico" ? porticoDe(est) : ev[1]; n = 0; caidas = tramo === est.punto ? caidas + 1 : 1; tramo = est.punto; dada = null; causa.textContent = CAUSA[por] || ""; for (const e of [cae, causa]) { e.classList.add("va"); lanza(e); } racha.classList.remove("va");
+    else if (q === "muere") { const por = ev[1] === "portico" ? porticoDe(est) : ev[1]; if (por !== ev[1]) VIA[por] = { haz: por, veces: 0 }; n = 0; caidas = tramo === est.punto ? caidas + 1 : 1; tramo = est.punto; dada = null; causa.textContent = CAUSA[por] || ""; for (const e of [cae, causa]) { e.classList.add("va"); lanza(e); } racha.classList.remove("va");
       /* A la segunda caída seguida, un consejo; a la cuarta, el modo tranquilo.
          El del pórtico sale desde la primera: se pasa de una sola forma. */
       pronto = caidas < 2 && ev[1] !== "portico" ? null : { haz: caidas % 4 === 0 && !est.op.tranquilo ? "calma" : consejo(T, por, est.x, est.z) }; }
@@ -159,8 +167,9 @@ export function crea(ctx) {
     let vivos = 0; for (const m of est.malos) if (m.vivo) vivos++;
     if (++mira1 % 6 === 0) {
       /* En el celular nada se mueve hasta el primer toque: hay que decirlo siempre. */
-      const g = est.muerto ? null : ctx.tactil && !est.partio ? PARTE : dada && dada.haz !== "parte" && !G.includes(dada) && est.t < hasta ? dada : (nuevo && est.partio && est.moviles && llega(est)) || busca(est);
-      if (g && g !== dada) { dada = g; hasta = est.t + (g.haz === "portico" ? 5 : 2.6); guia.textContent = ayuda(g.haz === "muro" && caidas > 1 ? "pantalla" : g.haz, manos()); }
+      const g = est.muerto ? null : ctx.tactil && !est.partio ? PARTE : llega(est) || (pide && est.poder >= 1 ? PODER : dada && dada.haz !== "parte" && !G.includes(dada) && est.t < hasta ? dada : busca(est));
+      if (g === PODER) pide = false;
+      if (g && g !== dada) { dada = g; hasta = est.t + (g.haz === "portico" ? 5 : g === PODER ? 3 : 2.6); guia.textContent = ayuda(g.haz === "muro" && caidas > 1 ? "pantalla" : g.haz, manos()); }
       pon("g", !!dada && (g === dada || est.t < hasta), x => { guia.classList.toggle("va", x); });
     }
     if (T.meta.limpia) { pon("q", vivos, v => { quedanN.textContent = v; quedan.hidden = !v; }); }
