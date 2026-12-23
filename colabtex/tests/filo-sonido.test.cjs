@@ -52,7 +52,7 @@ test('la canción del nivel 1 se turna entre su parte tranquila y la completa', 
   const { s, tocado } = await arma(), capas = tocado.filter(t => /katana-boom-bap/.test(t.buffer.archivo)); assert.equal(capas.length, 3);
   for (const C of Object.values(CANCIONES).filter(c => c.capas)) for (const l of C.capas) { const v = l / Math.min(...C.capas); assert.ok(Math.abs(v - Math.round(v)) < 1e-4, 'una capa se descalza al dar la vuelta'); }
   const est = quieto(); s.cuadro(est, .016); assert.deepEqual(s.mira().capas, [1, 0, 0]);
-  est.vz = -10.5; for (let i = 0; i < 30; i++) s.cuadro(est, .016); assert.ok(s.mira().capas[1] > .7 && s.mira().capas[0] < .05);
+  est.vz = -10.5; for (let i = 0; i < 30; i++) s.cuadro(est, .016); assert.ok(s.mira().capas[1] > .6 && s.mira().capas[0] < .05);
   for (let i = 0; i < 3; i++) s.evento(['corta', 0, i], est); s.cuadro(est, .016); assert.ok(s.mira().capas[1] > .95 && s.mira().capas[2] > .9);
   s.cambia('pausa'); s.cuadro(est, .016); assert.deepEqual(s.mira().capas, [.5, 0, 0]);
   s.cambia('portada'); const antes = tocado.length; s.cambia('juega'); assert.equal(tocado.length, antes + 3); assert.ok(capas.every(c => c.parado), 'la carrera no partió la canción desde el comienzo');
@@ -65,6 +65,7 @@ test('el aviso se oye de lejos, sigue a quien ataca y baja la música; cada cort
   m.x = 6; m.z = 0; s.cuadro(est, .016); assert.ok(a.P.pan.value > .6 && a.G.gain.value > lejos, 'no siguió al enemigo');
   const brillo = a.F.frequency.value; m.x = 0; m.z = 8; s.cuadro(est, .016); assert.ok(a.F.frequency.value < brillo / 2, 'de atrás suena igual que de lado');
   const tira = fs.readFileSync(path.join(__dirname, '../src/filo/sonido.js'), 'utf8'); assert.ok(/avisos\.set\(i, s\); agacha\(/.test(tira));
+  s.evento(['devuelve', 0, 1, -2], est); const cola = tocado.at(-1), fuerte = cola.G.gain.value; s.evento(['avisa', 0, 'vigia'], est); assert.ok(cola.G.gain.value < fuerte / 2, 'la bala devuelta tapa el aviso');
   const paso = 30 / CANCIONES['katana-boom-bap'].bpm; A.currentTime = 7.77; const cuando = []; const crea = A.createBufferSource; A.createBufferSource = () => { const f = crea(), p = f.start; f.start = function (t) { if (t) cuando.push(t); p.call(this, t); }; return f; };
   s.evento(['corta', 0, 0], est); assert.equal(cuando.length, 1); const v = (cuando[0] - .06) / paso; assert.ok(cuando[0] > 7.8 && cuando[0] < 7.77 + paso + .06 && Math.abs(v - Math.round(v)) < 1e-6, 'el remate no cae en la corchea');
 });

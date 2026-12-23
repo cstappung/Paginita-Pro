@@ -2,7 +2,7 @@
 
 La música es propia, hecha por programa (`musica.py`), salvo «Katana Boom Bap»:
 la hizo Pía con Suno y la subió el 22 dic 2026 para este juego (`cancion.py` la
-corta y le agrega los tambores de la furia; el original no está en el repositorio).
+corta, saca de ella las variaciones de los niveles 2 y 3 y les agrega los tambores; el original no está en el repositorio).
 Los derechos dependen del plan de Suno con que se creó: revisarlo si el sitio llega
 a cobrar o llevar publicidad. Los efectos mezclan
 síntesis propia (`efectos.py`) con estas grabaciones, todas CC0 1.0 (dominio
