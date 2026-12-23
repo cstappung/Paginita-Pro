@@ -364,7 +364,7 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
         // la punta de la espada: en el piso al deslizarse, y en el muro de la derecha (no mientras corta)
         if (L.rasca) { const p = juega && !pistola && !est.muerto, d = p && est.desl && est.suelo !== false, m = p && est.muro > 0 && t - cortando > .35; lleva(L.rasca.gain, d ? .1 + .16 * acota(v / 16) : m ? .11 + .2 * acota(v / 16) : 0, d || m ? .06 : .04); lleva(N.rasca.playbackRate, (.8 + .3 * acota(v / 16)) * (lento ? .5 : 1)); }
         // la mano: una palmada blanda cada vez que se planta, y el guante que resbala mientras apoya
-        const c = juega && !pistola && !est.muerto ? contacto?.() : null, f = c?.tipo ? c.fuerza : 0;
+        const c = juega && !est.muerto ? contacto?.() : null, f = c?.tipo ? c.fuerza : 0;
         if (f > .5 && !apoyada) { apoyada = true; const o = { g: { borde: 2, frente: 1.6, piso: 1 }[c.tipo] || 1.3, pan: c.tipo === 'borde' || c.tipo === 'frente' ? -.1 : -.35, eco: .08, tono: .94 + azar() * .12 }; varia('palma', 2, o); } else if (f < .25) apoyada = false;
         if (L.frota) { const g = { muro: .7, pared: .6, piso: .3 }[c?.tipo] || 0; lleva(L.frota.gain, g * f * acota(v / 10), .03); lleva(N.frota.playbackRate, (.75 + .4 * acota(v / 16)) * (lento ? .5 : 1)); }
         if (L.zumba) { const m = juega && est.muro && !est.muerto; lleva(L.zumba.gain, m ? .45 : 0, m ? .03 : .06); lleva(N.zumba.playbackRate, lento ? .5 : .94 + .1 * acota(v / 17)); }

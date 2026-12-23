@@ -64,7 +64,7 @@ Sources and licences: `fuente/ORIGEN.md` (samples all CC0; keep it that way).
   glove sliding. `rasca` is the blade on the floor and on a right-hand wall, silent
   while it cuts. All three stay under the footsteps: they are felt, not listened to.
 - **Pistol levels (`arma: 'pistola'`)** download a second strip, `pistola.mp3`
-  (`fuente/pistola.py`), and never draw, spin or scrape a blade. The shot is powder,
+  (`fuente/pistola.py`), and never draw, spin or scrape a blade (the hand does sound). The shot is powder,
   chest and the towers' echo, never a laser; `corta` −3 is a bullet, −4 a blast (the
   barrel already sounds). A shot and what it hits fall in the same tick: the hit waits
   30–40 ms so it is heard apart, one body sounds per blast, and a shot cuts the reload
