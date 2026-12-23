@@ -21,11 +21,12 @@ export const crea = () => ({
 });
 
 /* `uApaga` (z, negativo; 0 = no hay): el Apagón de «Sin fin». Lo que queda de
-   ese lado se queda a oscuras, con un último parpadeo en el borde. */
+   ese lado se queda a oscuras, con un último parpadeo en el borde; y cuando está encima,
+   baja la luz de todo (`mundo.js` hace lo mismo con el cielo). */
 export const NIEBLA = /* glsl */`
 uniform float uApaga;
 vec3 colorNiebla(vec3 d){float h=clamp(d.y*1.6+.38,0.,1.);return mix(vec3(.145,.068,.085),mix(vec3(.088,.058,.122),vec3(.040,.040,.085),h),smoothstep(-.35,.10,d.y));}
-vec3 niebla(vec3 c,vec3 w){vec3 d=w-cameraPosition;float l=length(d);float k=l*(.0052+.0030*smoothstep(4.,-40.,w.y));vec3 r=mix(colorNiebla(d/l),c,exp(-k*k)*.94+.06*exp(-l*.02));if(uApaga<0.){float e=w.z-uApaga+sin(w.x*.6+w.y*1.7)*1.6,f=fract(sin(floor(w.y*.7)*12.9+floor(w.x*.4)*78.2+floor(uApaga*3.))*437.5);r*=1.+step(.72,f)*smoothstep(-9.,-1.,e)*1.4;r=mix(r,colorNiebla(d/l)*.10,smoothstep(-1.5,1.,e)*(.985-.35*step(.93,f)*smoothstep(7.,0.,e)));}return r;}
+vec3 niebla(vec3 c,vec3 w){vec3 d=w-cameraPosition;float l=length(d);float k=l*(.0052+.0030*smoothstep(4.,-40.,w.y));vec3 r=mix(colorNiebla(d/l),c,exp(-k*k)*.94+.06*exp(-l*.02));if(uApaga<0.){float e=w.z-uApaga+sin(w.x*.6+w.y*1.7)*1.6,f=fract(sin(floor(w.y*.7)*12.9+floor(w.x*.4)*78.2+floor(uApaga*3.))*437.5);r*=1.+step(.72,f)*smoothstep(-9.,-1.,e)*1.4;r=mix(r,colorNiebla(d/l)*.10,smoothstep(-1.5,1.,e)*(.985-.35*step(.93,f)*smoothstep(7.,0.,e)));r*=mix(.5,1.,smoothstep(3.,26.,uApaga-cameraPosition.z));}return r;}
 float azar(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 `;
 /* anillos de gotas sobre un charco: devuelve la inclinación del agua */

@@ -63,6 +63,9 @@ Sources and licences: `fuente/ORIGEN.md` (samples all CC0; keep it that way).
   `palma` sounds once per plant (`fuerza` over .5, re-armed under .25), `frota` is the
   glove sliding. `rasca` is the blade on the floor and on a right-hand wall, silent
   while it cuts. All three stay under the footsteps: they are felt, not listened to.
+- **Hammer**: strip `martillo.mp3` (`fuente/martillo.py`), asked for when that
+  weapon is in play. «Sin fin» changes song with the weapon (`DE_ARMA` in
+  `S/sonido.js`) and downloads the next one ahead (`anticipa`).
 - **Pistol levels (`arma: 'pistola'`)** download a second strip, `pistola.mp3`
   (`fuente/pistola.py`), and never draw, spin or scrape a blade (the hand does sound). The shot is powder,
   chest and the towers' echo, never a laser; `corta` −3 is a bullet, −4 a blast (the

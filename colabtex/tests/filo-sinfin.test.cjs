@@ -26,6 +26,13 @@ test('al Escudo de frente le rompe la guardia y el segundo golpe lo saca', () =>
   assert.equal(hay(ev, 'corta').length, 0); assert.deepEqual(hay(ev, 'rompe').map(q => q[2]), ['mazazo']);
   assert.equal(hay(corre(e, 240, (q, i) => i % 50 === 0 ? { ...YA, az: -.4 } : { az: -.4 }), 'corta').length, 1);
 });
+test('la cabeza tapa las balas de frente; si el golpe fue al aire, el descanso queda descubierto', () => {
+  const tira = (e, z) => e.balas.push({ x: 0, y: 1.2, z: e.z - z, x0: 0, y0: 1.2, z0: e.z - z, vx: 0, vy: 0, vz: 30, v: 0, de: 0, mia: false, fuera: false });
+  const a = M.crea(pista([{ tipo: 'vigia', x: 0, z: -60 }])); corre(a, 6, golpe); tira(a, 2); let ev = corre(a, 20, NADA);
+  assert.equal(hay(ev, 'desvia').length, 1); assert.equal(hay(ev, 'muere').length, 0);
+  const b = M.crea(pista([{ tipo: 'vigia', x: 0, z: -60 }])); corre(b, 60, golpe); assert.ok(b.tajo > 0); tira(b, 2); ev = corre(b, 20, NADA);
+  assert.equal(hay(ev, 'desvia').length, 0); assert.equal(hay(ev, 'muere').length, 1);
+});
 test('en el aire cae con todo: la onda mata cerca y descoloca más lejos', () => {
   const e = M.crea(pista([{ tipo: 'vigia', x: 1.2, z: -1.6 }, { tipo: 'vigia', x: -1.2, z: -1.6 }, { tipo: 'vigia', x: 0, z: -30 }], { inicio: { x: 0, y: 3, z: 0, giro: 0 } }));
   const ev = corre(e, 120, golpe); assert.equal(hay(ev, 'martillazo').length, 1); assert.equal(hay(ev, 'corta').length, 2); assert.ok(e.malos[2].vivo);

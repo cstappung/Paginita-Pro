@@ -131,7 +131,7 @@ export function crea(ctx) {
       else if (q === 'poder') { copia(); modo = 4; t = 0; saca = 9; }
       else if (q === 'corta') { golpe = 1; if (modo === 1) dio = 1; }
       else if (q === 'rompe') { if (ev[2] === 'mazazo') { golpe = 1; dio = 1; chispa(ev[3], ev[4] + .2, ev[5], 34, 0, 0, est.y); } else if (ev[2] === 'embate' || ev[2] === 'barrida') { palma = ev[2] === 'embate' ? 1 : 0; empuja('z', 1.1); empuja('a', -1.2); } }
-      else if (q === 'devuelve') { golpe = .8; dio = .4; } else if (q === 'bloquea') { golpe = .6; empuja('z', .9); }
+      else if (q === 'devuelve') { golpe = .8; dio = .4; } else if (q === 'desvia') { golpe = Math.max(golpe, .5); empuja('z', .5); } else if (q === 'bloquea') { golpe = .6; empuja('z', .9); }
       else if (q === 'cargado') late = 1; else if (q === 'impulso') { imp = 1; empuja('z', 1.1); empuja('a', 1.8); empuja('y', -.5); }
       else if (q === 'salto' || q === 'saltoMuro' || q === 'ventila') { empuja('y', -.8); empuja('a', -1.6); } else if (q === 'cae') { const g = Math.min(1, ev[1] / 13); empuja('y', -2.2 * g); empuja('a', -3.0 * g); empuja('c', .8 * g); }
       else if (q === 'muro') empuja('c', ev[1] * -2); else if (q === 'desliza') { empuja('y', .5); empuja('c', 1.0); } else if (q === 'trepa') { empuja('y', 1.0); empuja('a', 1.5); }

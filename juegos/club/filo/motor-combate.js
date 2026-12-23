@@ -338,7 +338,7 @@
     const v = largo(e.vx, 0, e.vz);
     /* No dispara por la espalda a quien ya pasó corriendo. */
     m.ve = m.mira && d < m.alcance && d > C.cerca && abs(Y) < 9 && (v < 4 || (e.vx * X + e.vz * Z) / (v * l) < 0.35);
-    const T = C.apunta * (suave(e) ? 1.4 : 1);
+    const calma = m.calma || 1, T = C.apunta * (suave(e) ? 1.4 : 1) * calma;   // `calma`: los primeros tramos de «Sin fin»
     if (m.t < 0) {                             // recién disparó: se corre a un lado mientras recarga
       m.t = min(0, m.t + dt); m.estado = 'recarga';
       m.vx = -Z / l * m.lado * C.ladoV; m.vz = X / l * m.lado * C.ladoV; anda(e, m, dt); return;
@@ -350,7 +350,7 @@
     if (m.t < T) return;
     m.t = -C.recarga; m.vendido = false; m.ap = 0; m.estado = 'recarga'; m.lado = -m.lado;
     /* Apunta un poco adelante de quien corre, sin llegar a adivinar. */
-    const V = C.bala * (suave(e) ? 0.75 : 1), t = suave(e) ? 0 : d / V * C.adelanta, y = m.y + 1.35, x0 = m.x + X / l * 0.8, z0 = m.z + Z / l * 0.8;
+    const V = C.bala * (suave(e) ? 0.75 : 1) / (calma > 1 ? 1 + (calma - 1) * 0.5 : 1), t = suave(e) ? 0 : d / V * C.adelanta, y = m.y + 1.35, x0 = m.x + X / l * 0.8, z0 = m.z + Z / l * 0.8;
     const x = e.x + e.vx * t - x0, yy = e.y + min(1.15, e.h * 0.66) - y, z = e.z + e.vz * t - z0, L = largo(x, yy, z) || 1;
     e.balas.push({ x: x0, y, z: z0, x0, y0: y, z0, vx: x / L * V, vy: yy / L * V, vz: z / L * V, v: 0, de: i, mia: false, fuera: false });
     e.ev.push(['dispara', i]);

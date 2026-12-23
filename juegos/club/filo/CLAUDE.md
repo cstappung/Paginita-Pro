@@ -5,9 +5,8 @@ running and sword, one hit kills. Night megacity **Nimbo**, always raining;
 you are **Centella**; the goal is **La Corona**, the white ring that makes the
 clouds. Shared club rules: `juegos/club/CLAUDE.md`. Code and UI in Spanish.
 
-Built by several threads on branch `claude/filo` (never PR to `main`; it goes
-there once, when Pía asks). **This file is the contract**; art rules, limits per quality and the traps already seen are in
-`/mnt/project-files/espadas-plan/contrato-hilos.md`.
+Built on branch `claude/filo` (never PR to `main` until Pía asks). **This file
+is the contract**; art rules, limits and traps: `/mnt/project-files/espadas-plan/contrato-hilos.md`.
 
 `J` = `juegos/club/filo/`, `S` = `colabtex/src/filo/`.
 
@@ -18,6 +17,7 @@ there once, when Pía asks). **This file is the contract**; art rules, limits pe
 | Ciudad | `colabtex/filo3d/`, `S/{mundo,materiales,salida}.js`, `J/niveles/*.{bin,json,webp}`, `J/tex/` |
 | Combate | `J/motor-combate.js`, `S/{espada,manos,tacto,piernas,enemigos,ronin,cortes,cuerpos,destellos}.js`, `J/combate/`, `tests/filo-{combate,manos}.test.cjs` |
 | Pistola | level 4 (`arma: 'pistola'`): read `J/PISTOLA.md`; `J/motor-disparo.js`, `S/pistola.js` |
+| Sin fin | endless mode (`sinfin`): read `J/SINFIN.md`; hammer (`arma: 'martillo'`): read `J/MARTILLO.md` |
 | Sonido | `S/sonido.js`, `J/audio/` |
 | Página | `S/{menu,marcador,carrera,fantasma}.js`, `J/{estilo.css,repeticion.js}`, verifier, registrations |
 

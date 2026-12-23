@@ -40,6 +40,9 @@ El nivel se pasa a JSON con:
   o entre donde algo se mueve se deshace completa. Lo que dibuja `tiros.js`
   (grúas, cables) reserva su lugar en `LIBRE`. En el puerto no hay letras
   verdes: ese color es de los blancos.
+- «Sin fin» (`sinfin.trazado.js`) hornea sus 13 tramos uno al lado del otro, a
+  `aparte` metros, un tramo por sector; el juego los corre a su lugar. Los
+  letreros de torres que quedan fuera de la franja se saltan (`en_franja`).
 - `muestras 0` rehace la malla y no toca la luz: sirve para mirar un nivel antes
   de calcularlo.
 - Peso: un nivel completo (tex + niveles) tiene que caber en 8 MB. Las normales

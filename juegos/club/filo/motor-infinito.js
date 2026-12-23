@@ -29,6 +29,7 @@
     apagon: 4.4, apagonMas: 0.26, apagonTope: 8.6,  // m/s: al comienzo, por tramo y máximo
     lejos: 78, lejosMenos: 1.4, lejosMin: 52, parte: 60, respiro: 30,
     sinRepetir: 5, alto: 11,
+    calma: 6, calmaMas: 0.15,                       // los primeros tramos apuntan más lento y la bala viene más suave
   };
   const ARMAS = ['katana', 'martillo', 'pistola'];
   const TIPO = { v: 'vigia', e: 'escudo', m: 'mastin', r: 'ronin' };
@@ -82,7 +83,7 @@
       const op = []; for (const c of s.t) if (DESDE[c] <= n) op.push(c); if (!op.length) continue;
       let i = libre(TIPO[op[dado(g, op.length)]]); if (i < 0) i = libre('vigia'); if (i < 0) continue;
       const m = e.malos[i]; m.x0 = p.x + s.x; m.y0 = p.y + s.y; m.z0 = p.z + s.z; m.g0 = 2048; m.sellado = false;
-      m.alcance = min(38, 20 + n * 1.5); m.duelo = n > 15 && dado(g, 2) ? 2 : 1; m.novato = n === 0 && !hay;
+      m.alcance = min(38, 17 + n * 1.8); m.duelo = n > 15 && dado(g, 2) ? 2 : 1; m.novato = n === 0; m.calma = 1 + max(0, I.calma - n) * I.calmaMas;
       comb.nace(m, i); p.malos.push(i); hay++; e.ev.push(['llega', i]);
     }
   }

@@ -10,7 +10,11 @@
    - Clic en el aire: martillazo. Cae en picada sobre quien esté cerca de la mira
      y la onda abre el piso; mientras más alto, más ancha. Sin piso abajo no hay
      martillazo: sale el barrido.
-   - Las balas que llegan durante el barrido vuelven a quien las disparó.
+   - La cabeza tapa: desde que se levanta la maza hasta que termina de pasar,
+     las balas que vienen de frente rebotan en el fierro, y las que pilla el
+     barrido vuelven a quien las disparó. Así se avanza contra los vigías. Si el
+     golpe le dio a alguien tapa hasta el final; si fue al aire, el descanso
+     queda descubierto: ese es el precio de golpear por golpear.
    - Poder, Terremoto: una grieta corre 17 m por el piso y se lleva a todos los
      de la línea, con escudo o sin él. Se corta donde se acaba el piso. */
 (function (raiz, f) {
@@ -20,7 +24,7 @@
   'use strict';
   const { seno, coseno, recarga } = mov;
   const M = {
-    sale: 0.17, dura: 0.12, vuelve: 0.31, bufer: 0.24, alcance: 3.9, abre: -0.12, alto: 2.5, congela: 11, tira: 1.8,
+    sale: 0.17, dura: 0.12, vuelve: 0.31, bufer: 0.24, alcance: 3.9, abre: -0.12, alto: 2.5, congela: 11, tira: 1.8, tapa: 0.18, tapaT: 0.22, tapaR: 3,
     bolosL: 6, bolosA: 1.25, bolosV: 11, lanza: 13,
     // martillazo: caída, onda y lo que suma cada metro de altura
     caeV: 25, caeMin: 0.8, caeTope: 16, guia: 8.5, guiaMira: 0.62, guiaV: 17, onda: 3.3, ondaMas: 0.38, ondaTope: 3.2, mata: 0.62, descansa: 0.36,
@@ -71,6 +75,18 @@
     }
   }
 
+  /* Mientras la maza va delante del cuerpo, las balas de frente rebotan. */
+  function tapa(e, u) {
+    if (!(e.maza === 2 || e.terre > 0 || e.maza === 3 && (e.tajoDio || e.tajo > M.descansa - M.tapaT) || e.maza === 1 && (e.tajoDio || e.tajoP < M.sale + M.dura + M.tapa * (u.suave(e) ? 2 : 1)))) return;
+    const fx = -seno(e.giro), fz = -coseno(e.giro);
+    for (const b of e.balas) {
+      if (b.mia) continue;
+      const X = b.x - e.x, Z = b.z - e.z, d = largo(X, Z); if (d > M.tapaR || d > 0.6 && (X * fx + Z * fz) / d < 0.2) continue;
+      const k = e.tajoN % 2 ? 1 : -1; b.mia = true; b.v = 0; b.pierde = true;
+      b.vx = (coseno(e.giro) * k + fx * 0.4) * 14; b.vz = (-seno(e.giro) * k + fz * 0.4) * 14; b.vy = 16; e.ev.push(['desvia', b.x, b.y, b.z]);
+    }
+  }
+
   /* Piso más alto bajo los pies, hasta `baja` metros. */
   const suelo = (e, x, z, y, baja) => {
     let p = null; for (const q of e.cajas) if (q[4] <= y + 0.15 && q[4] >= y - baja && x > q[0] && x < q[3] && z > q[2] && z < q[5] && (p === null || q[4] > p)) p = q[4];
@@ -95,7 +111,7 @@
   }
   function onda(e, u) {
     const cae = max(0, e.mazaY - e.y), R = M.onda + min(M.ondaTope, cae * M.ondaMas) + (u.suave(e) ? 0.6 : 0);
-    e.maza = 0; e.tajo = M.descansa; e.vx *= 0.35; e.vz *= 0.35; e.congela = M.congela;
+    e.maza = 3; e.tajo = M.descansa; e.vx *= 0.35; e.vz *= 0.35; e.congela = M.congela;
     e.ev.push(['martillazo', e.x, e.y, e.z, R]);
     for (let i = 0; i < e.malos.length; i++) {
       const m = e.malos[i]; if (!m.vivo) continue;
@@ -135,6 +151,8 @@
     poder(e, en, dt, u);
     if (e.tajo > 0 && e.maza !== 2) e.tajo -= dt; if (e.tajoB > 0) e.tajoB -= dt;
     if (en.tajo && !e.antTajo) e.tajoB = M.bufer; e.antTajo = en.tajo;
+    if (e.maza !== 1) tapa(e, u);
+    if (e.maza === 3 && e.tajo <= 0) e.maza = 0;
     if (e.maza === 2) {                        // en picada: manda la maza
       e.mazaT += dt; e.tajoP = 0;
       if (e.suelo) { onda(e, u); return; }
@@ -147,7 +165,7 @@
       if (!e.suelo && !e.muro && e.dash <= 0 && picada(e, u)) return;
       e.maza = 1; e.tajo = M.sale + M.dura + M.vuelve; e.tajoP = 0; e.tajoDio = false; e.tajoN++; e.ev.push(['tajo', e.tajoN]);
     }
-    if (e.maza === 1) { barrido(e, dt, u); if (e.tajo <= 0) e.maza = 0; }
+    if (e.maza === 1) { barrido(e, dt, u); tapa(e, u); if (e.tajo <= 0) e.maza = 0; }
   }
   return { M, MAZAZO, limpio, arma };
 });

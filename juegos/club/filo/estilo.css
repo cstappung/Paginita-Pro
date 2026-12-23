@@ -202,7 +202,8 @@ html,body{margin:0;height:100%;background:#07080f!important;color:var(--fi-texto
   .fi-pausa .fi-col{width:min(560px,100%);display:grid;grid-template-columns:1fr 1fr}
   .fi-carga h2,.fi-lista h2{font-size:48px}.fi-consejo{font-size:16px}
 }
-@media(max-height:360px){.fi-lema{display:none}.fi-pan{padding-top:10px;padding-bottom:8px}.fi-portada .fi-logo{font-size:60px}.fi-der{gap:8px}}
+@media(max-height:430px){.fi-lema{display:none}}
+@media(max-height:360px){.fi-pan{padding-top:10px;padding-bottom:8px}.fi-portada .fi-logo{font-size:60px}.fi-der{gap:8px}}
 @media(prefers-reduced-motion:reduce){.fi-llega::before{content:none}.fi-llega::after{animation:none!important}.fi-menu *,.fi-mira.da{animation:none!important;transition:none!important}}
 
 /* ---------- sin gráficos en 3D (main.js) ---------- */

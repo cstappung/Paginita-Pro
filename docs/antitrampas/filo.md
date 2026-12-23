@@ -29,6 +29,14 @@ Una tabla por nivel, `club-filo-<nivel>`: `puntos` es siempre 1 y compite
 4. `sospecha` (filas ya guardadas): menos que la línea recta a 30 m/s, o un
    tiempo que no es de pasos enteros.
 
+## «Sin fin» (`club-filo-sinfin`)
+
+Aquí `puntos` son los metros y gana el mayor. `o` lleva además `semilla`, que
+decide la ciudad, los rivales y las armas. La carrera rehecha no tiene meta: se
+corre hasta el paso `n` y sus metros tienen que ser los de la fila. Los metros
+solo suben, así que un pedazo de una carrera larga prueba un puntaje menor y
+nunca uno mayor; por eso una grabación que llega al tope se corta y vale igual.
+
 ## Lo que no puede ver
 
 - El sello **no es un secreto**: el código es público. Frena copiar la fila de

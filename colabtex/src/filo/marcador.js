@@ -49,7 +49,7 @@ const PELEA_PISTOLA = {
 const PELEA_MARTILLO = {
   corta: b => `${b.corta} un poco antes de llegar: el mazo demora en salir`, remata: b => `${b.corta} otra vez: con la guardia rota, cae`, duelo: b => `${b.corta} antes de tenerlo encima: el mazo le rompe la guardia`,
   poder: (b, con) => `${con === "dedo" ? "Toca Terremoto" : con === "mando" ? "Y" : "Q"}: una grieta se lleva a todos los que tengas en línea`, escudo: b => `${b.corta} dos veces: el primer mazazo le abre el escudo`, ronin: () => "Pégale de lejos: el mazo llega más allá que su espada",
-  bala: b => `${b.corta} cuando dispare: el mazo devuelve la bala`, culatazo: () => "Pégale antes de tenerlo encima", mastin: b => `Salta y ${con_(b)}: caes sobre él con todo`, rompe: b => `${b.corta}: el mazo le rompe la guardia de frente`
+  bala: b => `${b.corta} cuando dispare: mientras golpeas, el mazo tapa las balas`, culatazo: () => "Pégale antes de tenerlo encima", mastin: b => `Salta y ${con_(b)}: caes sobre él con todo`, rompe: b => `${b.corta}: el mazo le rompe la guardia de frente`
 };
 const con_ = b => b.corta === "Toca" ? "toca" : b.corta.toLowerCase();
 export function ayuda(haz, con, arma) {
