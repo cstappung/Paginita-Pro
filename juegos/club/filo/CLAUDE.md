@@ -280,8 +280,8 @@ one. A box may carry `sube: v` (fan that throws you up). **Ciudad dresses it wit
 - Train gantries: each colour is passed in **one** way (a test proves it). On a
   first run each announces itself (`llega`) over any other tip and goes off once
   passed: a stale colour kills. A new type needs its text.
-- Fight tips fire on the event (`enseña`: `para`, `rompe`, `descoloca`): at
-  running speed a floor `pista` lasts 0.5 s. The power tip waits for calm.
+- Fight tips fire on the event (`enseña`: `para`, `descoloca`…): running, a
+  floor `pista` lasts 0.5 s.
 - Mouse captured = no slider: while running, `M` mutes and `+`/`−` change the
   volume (`VolumenJuego`, the site's); the icon is also a button on phones.
 - Resuming waits 1 s (`vuelta` in `main.js`) with the engine **and**
