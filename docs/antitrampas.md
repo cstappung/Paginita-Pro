@@ -158,6 +158,7 @@ que se espera de cada uno:
 | Pokelike | `club-pokelike-puntos`, `club-pokelike-pokedex` | semilla + cuenta + inicial + cada decisión (camino, turno, captura, orden) | media |
 | PRO HERO | `club-hero-estrellas` | cada canción: el chart + cada acción con su instante, sobre la rejilla fija del motor; la tabla: la suma del mapa de estrellas | media |
 | Ajedrez Club | `club-ajedrez-bot<1-4>` (tiempo), `club-ajedrez-puzles` | semilla (con la cuenta) + nivel + color + jugadas del jugador con su Δms; el bot determinista se vuelve a calcular. Puzles: el mejor intento de cada uno | baja |
+| FILO | `club-filo-<nivel>` (menor tiempo), `club-filo-sinfin` (metros) | la entrada completa de la carrera (movimiento, mirada y botones por paso de 1/120 s) + cuenta; se corre de nuevo y tiene que llegar en el mismo paso | alta |
 | Snake Club 3D | `club-snaketd-(isla\|locura)-(chico\|mediano\|grande)` | semilla + cuenta + cada jugada (giro, salto) con su paso de 125 ms; ir a cada fruta por el camino más corto sin fallar delata un programa | baja |
 | PRO PACMAN | `club-propac-puntos` | semilla + cuenta + cada jugada (dirección, turbo, pulso) con su tic de 1/60 s; giros en el tic exacto del centro delatan un programa | baja |
 | PRO DEFENDER | `club-prodefender-<reino>` | semilla + cuenta + cada acción (colocar, mejorar, vender, objetivo, ronda, recarga) con su paso de 1/60 s; rehecho en un Web Worker con caché por ronda | media |

@@ -52,6 +52,7 @@
    por construcción y no por confianza.
    ============================================================ */
 import { LOGROS, SOLO_PREFIJO, deFila, deMarca } from "./logros.js";
+import { monedasFilo } from "./solo/filo-niveles.js";
 import PM from "../../../juegos/prodrop/motor.js";
 import PR from "../../../juegos/prodrop/retos.js";
 import MM from "../../../juegos/mascotas/motor.js";
@@ -131,6 +132,8 @@ export const NIVEL = {
   /* Snake Club 3D, en el orden de LOGROS.snaketd: i200 i750 i2k · l300 l1k
      l3k · chico500 grande1k · t5 · p5k. */
   snaketd: "1231232234",
+  /* FILO, en el orden de LOGROS.filo: n1 n2 n3 n4 · p · o1 o2 o3 o4 · x1. */
+  filo: "1122223334",
   /* Ajedrez Club, en el orden de LOGROS.ajedrezclub: b1 b2 b3 b4 r1 r4
      e30 e60 e120 e180. */
   ajedrezclub: "1234241234",
@@ -262,6 +265,9 @@ function extraRecord(cat, f) {
   if (cat === "club-propac-puntos") return Math.floor(Math.min(f.puntos || 0, 1000000) / 500);
   // Snake Club 3D: 1 por cada 50 puntos del récord de cada tabla, tope en 20 000 (400 monedas).
   if (cat.startsWith("club-snaketd-")) return Math.floor(Math.min(f.puntos || 0, 20000) / 50);
+  /* FILO: terminar cada nivel y cada una de sus medallas pagan una vez
+     (PAGO_FILO); repetirlo no, así que no está en PAGO_CLUB ni en RECORD. */
+  if (cat.startsWith("club-filo-")) return monedasFilo(cat, f.tiempo, f.puntos);
   /* Ajedrez Club: ganarle a cada bot paga una vez lo que cuesta (20, 60,
      150 y 400), y cada estrella de los puzles 4 (las 180 son 720). */
   { const b = /^club-ajedrez-bot([1-4])$/.exec(cat); if (b) return [0, 20, 60, 150, 400][+b[1]]; }

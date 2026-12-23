@@ -33,6 +33,7 @@
 
    `mensajeSala` es puro (sin DOM ni Firebase) y se prueba en Node.
    ============================================================ */
+import { nivelDeCategoriaFilo, marcaFilo } from "./solo/filo-niveles.js";
 import { db } from "../firebase.js";
 import { ref, get } from "firebase/database";
 
@@ -139,6 +140,7 @@ const CLUBS = {
   minas: { nombre: "Mina Club", juego: "Buscaminas", icono: "💣", ruta: "minas" },
   snake: { nombre: "Snake Club", juego: "Snake", icono: "🐍", ruta: "snake" },
   snaketd: { nombre: "Snake Club 3D", juego: "Snake Club 3D", icono: "🐍", ruta: "snaketd" },
+  filo: { nombre: "FILO", juego: "FILO", icono: "🗡️", ruta: "filo" },
   tetris: { nombre: "Tetris Club", juego: "Tetris", icono: "🧱", ruta: "tetris" },
   sortem: { nombre: "sortEm", juego: "sortEm", icono: "🔢", ruta: "sortem" },
   bbtan: { nombre: "BBTAN", juego: "BBTAN", icono: "🟩", ruta: "bbtan" },
@@ -165,13 +167,14 @@ const CLUBS = {
 
 /* "club-snake-arcade-grande" → {club, modalidad: "Arcade · tablero grande"} */
 export function categoriaLegible(cat) {
-  const m = /^club-(minas|snake|snaketd|tetris|sortem|bbtan|sopa|electro|integral|frontera|sudoku|fanal|atasco|aleteo|dosmil|trigon|typerace|protiles|metrorush|pokelike|hero|prodefender|propac|boxhead|ajedrez)-(.+)$/.exec(String(cat || ""));
+  const m = /^club-(minas|snake|snaketd|filo|tetris|sortem|bbtan|sopa|electro|integral|frontera|sudoku|fanal|atasco|aleteo|dosmil|trigon|typerace|protiles|metrorush|pokelike|hero|prodefender|propac|boxhead|ajedrez)-(.+)$/.exec(String(cat || ""));
   if (!m) return null;
   // Type Race: «en-50» es inglés con 50 palabras (los números de otras tablas significan otra cosa).
   // Pro BoxHead: una tabla por mapa.
   if (m[1] === "boxhead") return { club: CLUBS.boxhead, modalidad: ({ patio: "Patio", sotano: "Sótano", cruce: "Cruce", fortaleza: "Fortaleza", laberinto: "Laberinto" })[m[2]] || m[2] };
   // Ajedrez Club: una tabla por nivel del bot y la de los puzles.
   if (m[1] === "ajedrez") return { club: CLUBS.ajedrez, modalidad: ({ bot1: "Bot Novato", bot2: "Bot Aficionado", bot3: "Bot Experto", bot4: "Bot Maestro", puzles: "Puzles" })[m[2]] || m[2] };
+  if (m[1] === "filo") { const n = nivelDeCategoriaFilo(cat); return { club: CLUBS.filo, modalidad: n ? n.nombre : m[2] }; }
   if (m[1] === "typerace") return { club: CLUBS.typerace, modalidad: "Inglés · " + m[2].replace(/^en-/, "") + " palabras" };
   return { club: CLUBS[m[1]], modalidad: m[2].split("-").map(k => MODALIDADES[k] || k).join(" · ") };
 }
@@ -213,6 +216,7 @@ export function marcaSolo(cat, f) {
   if (/^club-prodefender-/.test(cat)) return `🛡️ ronda ${f.puntos}`;
   if (/^club-boxhead-/.test(cat)) return `🧟 ronda ${f.puntos}`;
   if (/^club-ajedrez-bot[1-4]$/.test(cat)) return `⏱️ ${reloj(f.tiempo)}`;
+  if (/^club-filo-/.test(cat)) return `🗡️ ${marcaFilo(cat, f)}`;
   if (cat === "club-ajedrez-puzles") return `🧩 ${f.puntos} ★`;
   if (/^club-snaketd-/.test(cat)) return `🐍 ${Number(f.puntos).toLocaleString("es-CL")} puntos`;
   if (cat === "club-propac-puntos") return `🟡 ${Number(f.puntos).toLocaleString("es-CL")} puntos`;
