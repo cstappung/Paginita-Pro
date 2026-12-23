@@ -27,13 +27,13 @@ async function arma(nivel = { id: 'techos1' }) {
   return { s, A, tocado };
 }
 const quieto = () => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, giro: 0, suelo: true, muro: 0, cajas: [], balas: [], malos: [{ x: 1, y: 0, z: -3, tipo: 'vigia' }] });
-const DATOS = { cae: [8], muro: [1], pie: [1], tajo: [1], corta: [0, 1], devuelve: [0, 1, -2], chispa: [0, 1, -2], dispara: [0], avisa: [0, 'vigia'], bloquea: [0, 0, 1, -2], salta: [0], gatillo: [0], despierta: [0], golpea: [0], despena: [0], abre: [0, 0, 1, -2], desvia: [0, 1, -2], muere: ['bala'], poder: ['estocada'], punto: [0], fin: [9], trepa: [1] };
+const DATOS = { cae: [8], muro: [1], pie: [1], tajo: [1], corta: [0, 1], devuelve: [0, 1, -2], chispa: [0, 1, -2], dispara: [0], avisa: [0, 'vigia'], bloquea: [0, 0, 1, -2], salta: [0], gatillo: [0], despierta: [0], golpea: [0], despena: [0], abre: [0, 0, 1, -2], desvia: [0, 1, -2], arremete: [0], cruza: [0, 0, 1, -2, 0], para: [0, 0, 1, -2], muere: ['bala'], poder: ['estocada'], punto: [0], fin: [9], trepa: [1] };
 
 test('ningún suceso del motor queda mudo', async () => {
-  const { s, tocado } = await arma(), nombres = new Set(s.sucesos());
+  const { s, A, tocado } = await arma(), nombres = new Set(s.sucesos());
   for (const f of ['motor.js', 'motor-movimiento.js', 'motor-combate.js'])
     for (const m of fs.readFileSync(path.join(J, f), 'utf8').matchAll(/ev\.push\(\[\s*'(\w+)'/g)) assert.ok(nombres.has(m[1]), `«${m[1]}» (${f}) no tiene sonido`);
-  for (const n of nombres) { const antes = tocado.length; s.evento([n, ...(DATOS[n] || [])], quieto()); assert.ok(tocado.length > antes, `«${n}» no tocó nada`); s.evento(['revive'], quieto()); for (const t of tocado) t.onended?.(); }
+  for (const n of nombres) { const antes = tocado.length; A.currentTime += 1; s.evento([n, ...(DATOS[n] || [])], quieto()); assert.ok(tocado.length > antes, `«${n}» no tocó nada`); s.evento(['revive'], quieto()); for (const t of tocado) t.onended?.(); }
 });
 
 test('la música son tres capas en fase y siguen a la carrera', async () => {
@@ -68,6 +68,14 @@ test('el aviso se oye de lejos, sigue a quien ataca y baja la música; cada cort
   s.evento(['devuelve', 0, 1, -2], est); const cola = tocado.at(-1), fuerte = cola.G.gain.value; s.evento(['avisa', 0, 'vigia'], est); assert.ok(cola.G.gain.value < fuerte / 2, 'la bala devuelta tapa el aviso');
   const paso = 30 / CANCIONES['katana-boom-bap'].bpm; A.currentTime = 7.77; const cuando = []; const crea = A.createBufferSource; A.createBufferSource = () => { const f = crea(), p = f.start; f.start = function (t) { if (t) cuando.push(t); p.call(this, t); }; return f; };
   s.evento(['corta', 0, 0], est); assert.equal(cuando.length, 1); const v = (cuando[0] - .06) / paso; assert.ok(cuando[0] > 7.8 && cuando[0] < 7.77 + paso + .06 && Math.abs(v - Math.round(v)) < 1e-6, 'el remate no cae en la corchea');
+});
+
+test('el rival con espada tiene voz propia y el choque que lo abre suena más que el que sigue', async () => {
+  const { s, A, tocado } = await arma(), est = quieto(), largo = n => TIRA[n][1]; est.malos[0].tipo = 'ronin';
+  const oye = (...ev) => { const k = tocado.length; A.currentTime += 1; s.evento(ev, est); return tocado.slice(k).map(t => [+(t.buffer.length / 8000).toFixed(2), t]); }, es = (r, n) => r.some(([d]) => Math.abs(d - largo(n)) < .01);
+  assert.ok(es(oye('despierta', 0), 'desenvaina')); assert.ok(es(oye('golpea', 0), 'tajo3'));
+  const [[, av]] = oye('avisa', 0, 'ronin'); assert.ok(es(oye('arremete', 0), 'arremete') && av.parado, 'el aviso sigue sonando sobre el tajo');
+  const sigue = oye('cruza', 0, 0, 1, -2, 1), abre = oye('cruza', 0, 0, 1, -2, 0); assert.equal(sigue.length, 1); assert.equal(abre.length, 2, 'falta el remate al ritmo'); assert.ok(abre[0][1].G.gain.value > sigue[0][1].G.gain.value);
 });
 
 test('una carrera completa del robot suena sin valores rotos', async () => {

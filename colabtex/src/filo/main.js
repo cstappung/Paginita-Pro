@@ -67,7 +67,7 @@ async function pon(id) {
   const c = { THREE, escena, camara: cam, render, lienzo, caja, motor, nivel: trazado.id, trazado, ajustes, calidad, tactil: TACTIL, url, accion, estado: () => estado,
     carga: (parte, texto) => { if (turno === carga) menus.carga(parte, texto); } };
   const m = { control: control.crea(c), camara: camara.crea(c), mundo: mundo.crea(c) };
-  c.mira = m.control.mira; c.mundo = m.mundo; // enemigos y espada pueden usar los materiales del mundo
+  c.mira = m.control.mira; c.mundo = m.mundo; c.sonido = oido; // enemigos y espada pueden usar los materiales del mundo
   await m.mundo.listo; if (turno !== carga) return;
   m.moviles = moviles.crea(c);
   m.enemigos = enemigos.crea(c); m.cortes = cortes.crea(c); m.espada = espada.crea(c); m.sonido = oido;

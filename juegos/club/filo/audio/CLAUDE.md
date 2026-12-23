@@ -48,6 +48,13 @@ Sources and licences: `fuente/ORIGEN.md` (samples all CC0; keep it that way).
   enemy's warning time, follows the enemy every frame (side, distance, dull from
   behind) and stops if it dies. One timbre each: Vigía = ratchet speeding up,
   Escudo = two plate blows, Mastín = growl. `gatillo` hits in its first 5 ms: «cut now».
+- **Sword rival (`ronin`)**: `avisa` gathers air for .48 s and is cut by `arremete`,
+  a whistle that hits in 5 ms («now»). `cruza` is the richest sound of the game, two
+  blades ringing: with `quedan` 0 it is louder and the band answers (`remata`), with
+  more to come it is shorter. `para` is dry, no ring. Do not also emit `abre` with `cruza`.
+- Own sword: `saca()` draws it on start and revive (once, even if both coincide);
+  `giro` is only played when the sword module calls `ctx.sonido.evento(['giro'], est)`;
+  the `rasca` loop is the tip on the floor, from `est.desl`.
 - `furia` switches with hysteresis (`fuego`: on at .5 heat, off at .28) so the song
   breathes with combat: 10–18 changes a race, 2–3 dB louder in combat, at full about a
   third of the time. Do not add heat on `avisa`: it left `furia` on 80 % of the race.
