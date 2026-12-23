@@ -239,5 +239,6 @@ html,body{margin:0;height:100%;background:#07080f!important;color:var(--fi-texto
 .fi-dedo .fi-vidas{top:calc(max(18px,env(safe-area-inset-top)) + 36px)}.fi-dedo .fi-brasas{top:calc(max(18px,env(safe-area-inset-top)) + 67px)}
 .fi-dedo.fi-coninf .fi-poder{top:calc(max(18px,env(safe-area-inset-top)) + 84px)}
 .fi-dedo .fi-lleva{bottom:auto;top:calc(max(18px,env(safe-area-inset-top)) + 122px)}.fi-dedo .fi-lleva svg{width:22px;height:24px}.fi-dedo .fi-lleva b{font-size:15px}.fi-dedo .fi-lleva span{font-size:12px}
+@media(orientation:portrait){.fi-dedo .fi-anota{top:calc(max(18px,env(safe-area-inset-top)) + 160px);font-size:17px}}
 .fi-reglas{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:12px;max-width:44ch}.fi-reglas b{display:block;font-weight:800}.fi-reglas span{color:var(--fi-suave);font-size:15px;line-height:1.4}
 @media (prefers-reduced-motion:reduce){.fi-vidas.da,.fi-brasas.da{animation:none}.fi-toma.va{animation-name:fi-parcial}}
