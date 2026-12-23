@@ -2,7 +2,7 @@
 
 `colabtex/src/filo/sonido.js` plays it; the files here are **generated** by
 `fuente/` (Python: `numpy scipy numba`, plus ffmpeg). Never hand-edit an mp3 or
-a json: `python musica.py [song] [--mezcla]`, `python efectos.py [efectos|lluvia|techo|ciudad]`,
+a json: `python musica.py [song] [--mezcla]`, `python efectos.py [efectos|pistola|lluvia|techo|ciudad]`,
 `python cancion.py <song> <recording.mp3>` (a finished song from outside).
 Sources and licences: `fuente/ORIGEN.md` (samples all CC0; keep it that way).
 
@@ -33,7 +33,8 @@ Sources and licences: `fuente/ORIGEN.md` (samples all CC0; keep it that way).
   strip that starts with a click at 0.1 s; `corta()` finds it to undo the delay.
 - Decoding uses an `OfflineAudioContext`, before any gesture. The real context is
   born on the first touch (`despierta`, or any click in the menu).
-- **Weight: effects + ambience + one song < 3 MB** (tested). Only the chosen
+- **Weight: effects + ambience + one song < 3 MB** (tested; level 1 has ~30 KB left:
+  new effects for one level only go in their own strip, like `pistola`). Only the chosen
   level's song is downloaded.
 - **Not arcade (Pía, 22 Dec 2026)**: she likes the music but asked for fewer
   highs, and disliked the first slow motion (tape brake, falling tone,
@@ -55,6 +56,15 @@ Sources and licences: `fuente/ORIGEN.md` (samples all CC0; keep it that way).
 - Own sword: `saca()` draws it on start and revive (once, even if both coincide);
   `giro` is only played when the sword module calls `ctx.sonido.evento(['giro'], est)`;
   the `rasca` loop is the tip on the floor, from `est.desl`.
+- **Body and rifle**: `rompe` (heavier for `pisoton`, softer for `bolos`), `vuela`
+  is cut by the `tajo`/`corta` it ends in, `descoloca` sounds once per 0.12 s.
+  `cruza`/`para` against a `vigia` use `fusil` (no blade ring).
+- **Pistol levels (`arma: 'pistola'`)** download a second strip, `pistola.mp3`
+  (`fuente/pistola.py`), and never draw, spin or scrape a blade. The shot is powder,
+  chest and the towers' echo, never a laser; `corta` −3 is a bullet, −4 a blast (the
+  barrel already sounds). `mueve` stops at `encaja` or after its seconds. Song:
+  katana-polvora (90 bpm), whose sixteenth is the pistol's 0.17 s; its middle is left
+  empty for the shots.
 - `furia` switches with hysteresis (`fuego`: on at .5 heat, off at .28) so the song
   breathes with combat: 10–18 changes a race, 2–3 dB louder in combat, at full about a
   third of the time. Do not add heat on `avisa`: it left `furia` on 80 % of the race.
