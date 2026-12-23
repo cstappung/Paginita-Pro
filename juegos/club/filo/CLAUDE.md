@@ -183,7 +183,8 @@ one. A box may carry `sube: v` (fan that throws you up). **Ciudad dresses it wit
 - Levels with `trazado.tren`: the track sector repeats every 80 m and moves
   with the world's own clock (slow motion included), never with `est.movilT`,
   so it does not jump on respawn. No amber, light blue or magenta near the
-  track: those are the colours of the gantries.
+  track: those are the colours of the gantries. Each repeat changes signs, wall
+  colours and rooms in the shader (`CUADRA` in `materiales.js`), not in the mesh.
 
 ## Movement (`motor-movimiento.js`, `control.js`, `camara.js`)
 

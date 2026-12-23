@@ -11,7 +11,7 @@ export const CAPAS = ['techo', 'loseta', 'hormigon', 'tabla', 'revoque', 'ladril
 const METAL = [0, 0, 0, 0, 0, 0, 0, 0, .12, .2, .7, .7, 0, 0];
 
 export const crea = () => ({
-  uTren: f(0), uFarol: f(new THREE.Vector4()), uPaso: f(0), uCada: f(0), uLargo: f(0), // el tren: ver mundo.js
+  uTren: f(0), uFarol: f(new THREE.Vector4()), uPaso: f(0), uCada: f(0), uCual: f(0), uLargo: f(0), // el tren: ver mundo.js
   uT: f(0), tPiel: f(null), tRel: f(null), tRuido: f(null), tCuartos: f(null), tLetrero: f(null), tCalco: f(null),
   tRef: f(null), uRef: f(0), uPlano: f(0), uRes: f(new THREE.Vector2(1, 1)), uCal: f(2), uMetal: f(METAL),
   // dos destellos vivos (chispas, balas, tajo): posición + alcance, color
@@ -31,13 +31,18 @@ vec2 gota(vec2 p){vec2 c=floor(p);float h=azar(c),t=fract(uT*1.5+h),e=floor(uT*1
 `;
 
 const V_PARED = /* glsl */`
-uniform float uPaso,uCada;
+uniform float uPaso,uCada,uCual;flat out int vBl;
 in vec2 uv1;in vec4 tinte;in vec4 tangente;
 out vec3 vW,vN,vTn;out vec2 vU,vL;out vec3 vTi;flat out int vC;
-void main(){vW=position;vW.z+=uPaso-float(gl_InstanceID)*uCada;vN=normal;vTn=tangente.xyz;vU=uv*ESCALA;vL=uv1;vTi=tinte.rgb*(255./127.);vC=int(tinte.a*255.+.5);gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`;
+void main(){vW=position;vW.z+=uPaso-float(gl_InstanceID)*uCada;vBl=uCada>0.?gl_InstanceID+int(uCual):0;vN=normal;vTn=tangente.xyz;vU=uv*ESCALA;vL=uv1;vTi=tinte.rgb*(255./127.);vC=int(tinte.a*255.+.5);gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`;
+/* La cuadra que se repite junto al tren cambia en cada vuelta: otros letreros, rojo por verde (también en la luz ya
+   calculada; la blanca no se nota), otro color de muro y otra gente en las ventanas. En los demás tramos vBl es 0. */
+const CUADRA = /* glsl */`int vuelta(int k){return ((vBl%k)+k)%k;}
+vec3 cruza(vec3 c){return vuelta(2)==1?vec3(c.g,c.r,max(0.,c.b-.38*max(0.,c.g-c.r))):c;} // sin ese azul de menos el verde pasa a magenta, que es un color de los pórticos`;
 const F_PARED = /* glsl */`
 precision highp sampler2DArray;
-in vec3 vW,vN,vTn;in vec2 vU,vL;in vec3 vTi;flat in int vC;out vec4 sale;
+in vec3 vW,vN,vTn;in vec2 vU,vL;in vec3 vTi;flat in int vC,vBl;out vec4 sale;
+${CUADRA}
 uniform sampler2DArray tPiel,tRel;uniform sampler2D tRuido,tLuz,tDir,tRef,tCalco,tLetrero;uniform samplerCube tCubo;
 uniform float uT,uRef,uPlano,uMetal[14];uniform vec2 uRes;uniform int uCal;uniform vec4 uDesP[2];uniform vec3 uDesC[2];
 uniform vec3 uLc[5],uLu[5],uLv[5],uLk[5];uniform vec4 uLe[5];uniform vec4 uFarol;uniform float uTren;
@@ -72,8 +77,9 @@ void main(){
  if(arriba>.5&&lej<18.){on=(gota(vW.xz*2.7)+gota(vW.zx*3.9+7.3))*smoothstep(18.,8.,lej);nx+=on*mix(.10,.55,ch);}
  vec3 N=normalize(Ng+T*nx.x+B*nx.y);
  ru=clamp(ru,.03,1.);
+ if(vBl!=0&&abs(vN.y)<.4){int v=vuelta(5);vec3 t=v==1?vec3(.95,.86,.70):v==2?vec3(.52,.68,.72):v==3?vec3(.80,.55,.48):v==4?vec3(.62,.62,.74):vec3(0.);if(v>0)c=mix(c,vec3(dot(c,vec3(.4,.45,.15)))*t*1.35,.8);}
  // --- luz calculada: cuánta llega (tLuz) y desde dónde (tDir)
- vec3 L=texture(tLuz,vL).rgb;L=L*L*L*8.;vec3 D=texture(tDir,vL).rgb*2.-1.;float dl=min(length(D),.96);vec3 dn=D/max(length(D),.001);
+ vec3 L=texture(tLuz,vL).rgb;L=cruza(L*L*L*8.);vec3 D=texture(tDir,vL).rgb*2.-1.;float dl=min(length(D),.96);vec3 dn=D/max(length(D),.001);
  float lu=dot(L,vec3(.3,.6,.1)),ao=clamp(.45+r.w*.9,0.,1.);
  vec3 dif=L*clamp((.5+.5*dot(N,D))/max(.5+.5*dot(Ng,D),.3),.25,2.4)*ao;
  vec3 F0=mix(vec3(.04),c,metal);c*=1.-metal;float nv=max(dot(N,V),0.);
@@ -99,12 +105,13 @@ void main(){
 }`;
 
 const F_CUARTO = /* glsl */`
-in vec3 vW,vN,vTn;in vec2 vU,vL;in vec3 vTi;flat in int vC;out vec4 sale;
+in vec3 vW,vN,vTn;in vec2 vU,vL;in vec3 vTi;flat in int vC,vBl;out vec4 sale;
+${CUADRA}
 uniform sampler2D tCuartos,tRuido;uniform samplerCube tCubo;uniform float uT;uniform int uCal;
 ${NIEBLA}
 void main(){
  vec3 N=normalize(vN),T=normalize(vTn),d=normalize(vW-cameraPosition);float lej=length(vW-cameraPosition);vec3 ti=vTi*(127./85.);
- vec2 ce=floor(vU*4.-.0001),l=fract(vU*4.-.0001);
+ vec2 ce=mod(floor(vU*4.-.0001)+vec2(vuelta(4),vuelta(3)),4.),l=fract(vU*4.-.0001);
  // rayo dentro de la pieza: caja de lado 2 y un fondo de hondo 1; la foto se tomó desde un fondo más atrás
  vec3 r=vec3(dot(d,T)*1.35,d.y*1.45,max(-dot(d,N),.02)*.62);r+=vec3(lessThan(abs(r),vec3(1e-4)))*2e-4;vec3 p=vec3(l*2.-1.,0.);
  vec3 t3=(vec3(sign(r.xy),1.)-p)/r;float t=min(t3.x,min(t3.y,t3.z));vec3 h=p+r*t;vec2 q=clamp(h.xy/(1.+h.z),-.985,.985)*.5+.5;
@@ -125,14 +132,17 @@ void main(){
 }`;
 
 const F_LETRA = /* glsl */`
-in vec3 vW,vN,vTn;in vec2 vU,vL;in vec3 vTi;flat in int vC;out vec4 sale;
+in vec3 vW,vN,vTn;in vec2 vU,vL;in vec3 vTi;flat in int vC,vBl;out vec4 sale;
+${CUADRA}
 uniform sampler2D tLetrero;uniform float uT;
 ${NIEBLA}
 void main(){
  vec3 ti=vTi*(127./40.);vec2 w=vU;
  if(vC==1||vC==2){float a=dot(vW,normalize(vTn))*(vC==1?1.:-1.)-uT*5.,b=abs(w.y-.5)*2.,g=a*1.15+b*.32,an=max(fwidth(g),.02);float s=fract(g),o=smoothstep(.0,an,s)*smoothstep(.42+an,.42,s)*(.25+.75*smoothstep(.35,.0,abs(fract((a-uT*4.)*.11)-.5)));sale=vec4(niebla(ti*(.05+o*2.6),vW),1.);return;}float pant=step(.6867,w.y);vec2 gg=w*vec2(560.,700.);float lej=clamp(1.-max(fwidth(gg.x),fwidth(gg.y))*1.7,0.,1.)*pant;
+ // letreros verticales: once columnas parejas en el atlas. Se toma otra palabra y se tiñe del color que ya tiene la luz del muro
+ int cv=vuelta(11);float col=w.y>.3816&&w.y<.6855&&vC==0&&cv>0?floor(w.x/.0889):-1.;
  float salto=step(.987,azar(vec2(floor(uT*9.),4.)));w.x+=pant*salto*(azar(vec2(floor(w.y*110.),floor(uT*9.)))-.5)*.012;
- vec3 im=texture(tLetrero,mix(w,(floor(gg)+.5)/vec2(560.,700.),lej*.6)).rgb;im*=im;if(vC==3&&(max(im.r,max(im.g,im.b))<.03||length(vW-cameraPosition)<.8+2.4*fract(sin(dot(gl_FragCoord.xy,vec2(12.9,78.2)))*43758.5)))discard;vec2 q=fract(gg)-.5;float pun=smoothstep(.62,.28,length(q));
+ vec3 im=texture(tLetrero,mix(w,(floor(gg)+.5)/vec2(560.,700.),lej*.6)).rgb;im*=im;if(col>=0.){vec3 k=texture(tLetrero,vec2(mod(col+float(cv*3),11.)*.0889+fract(w.x/.0889)*.0889,w.y)).rgb;k*=k;float a=max(k.r,max(k.g,k.b)),b=min(k.r,min(k.g,k.b));vec3 t=col==0.||col==9.?vec3(1.,.07,.03):col==2.||col==6.?vec3(.05,1.,.30):vec3(.8,.9,1.);im=mix(cruza(t)*a,vec3(a),b/max(a,.001));}if(vC==3&&(max(im.r,max(im.g,im.b))<.03||length(vW-cameraPosition)<.8+2.4*fract(sin(dot(gl_FragCoord.xy,vec2(12.9,78.2)))*43758.5)))discard;vec2 q=fract(gg)-.5;float pun=smoothstep(.62,.28,length(q));
  float bar=1.+.35*pant*smoothstep(.05,.0,abs(fract(w.y*6.-uT*.23)-.5));im*=mix(1.,pun*1.65+.05,lej)*bar;
  // de vez en cuando un tubo falla
  float par=1.-(1.-pant)*step(.88,vL.x)*step(.74,azar(vec2(floor(uT*13.),vL.x*91.)))*.75*step(dot(ti,vec3(1.)),3.6);
