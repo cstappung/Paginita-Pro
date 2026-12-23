@@ -9,8 +9,8 @@
 
    Celular: se corre solo. Arrastrar gira la vista; un golpe de dedo hacia
    arriba salta y hacia abajo desliza; tocar corta; mantener quieto y soltar da
-   el impulso. En el tercio izquierdo, arrastrar de lado te corre a un costado
-   y tirar hacia abajo frena. El botón del poder sale solo
+   el impulso (en toda la pantalla). En el tercio izquierdo, arrastrar de lado
+   te corre a un costado y tirar hacia abajo frena. El botón del poder sale solo
    cuando está cargado. Con ajustes.botones salen además los otros. */
 
 const DT = 1 / 120, VUELTA = 4096, TOPE_ALZA = 1000;
@@ -32,8 +32,12 @@ const CSS = `.tactil{position:absolute;inset:0;touch-action:none;-webkit-tap-hig
 .tactil [data-b=salta]{right:calc(20px + env(safe-area-inset-right));bottom:116px}.tactil [data-b=tajo]{right:calc(104px + env(safe-area-inset-right));bottom:70px}
 .tactil [data-b=impulso]{right:calc(20px + env(safe-area-inset-right));bottom:30px}.tactil [data-b=desliza]{right:calc(188px + env(safe-area-inset-right));bottom:26px}`;
 
-/* Dedo: tiempos en ms y distancias en px. Exportado para los tests. */
-export const GESTO = { toque: 190, quieto: 12, golpe: 34, golpeT: 170, golpeV: 40, golpeVT: 90, pausa: 240, desliza: 520 };
+/* Dedo: tiempos en ms y distancias en px. Un pulgar de verdad resbala unos
+   14 px al tocar. Un golpe largo se reconoce por su rapidez (`rapido`, px/ms),
+   sin esperar a que suelte; uno corto o
+   más lento, al soltar (`suelta`, px/ms). Así mirar rápido hacia
+   arriba no salta. Exportado para los tests. */
+export const GESTO = { toque: 230, quieto: 20, resbala: 24, golpe: 26, inclina: 1.1, rapido: 0.55, suelta: 0.42, golpeT: 130, golpeV: 40, golpeVT: 90, pausa: 240, desliza: 520 };
 
 export function crea(ctx) {
   const { lienzo, accion, ajustes, estado } = ctx, ab = new AbortController(), op = { signal: ab.signal };
@@ -55,12 +59,17 @@ export function crea(ctx) {
     for (const k in eje) eje[k].clear();
     dedos.clear(); jx = 0; jz = -1; desliHasta = 0;
   }
+  // Las teclas que el dedo sigue apretando, también en pausa: al volver no hay
+  // que soltar W y apretarla de nuevo. Solo las que se mantienen.
+  const fisicas = new Set();
+  function retoma() { for (const c of fisicas) if (EJE[c]) eje[EJE[c]].add(c); else if (TECLA[c] === 'desliza') baja('desliza', c); }
 
   // ---------- mirada ----------
   function mira(dx, dy) { giro -= dx * ajustes.sens; alza = tope(alza - dy * ajustes.sens * (ajustes.invertir ? -1 : 1), TOPE_ALZA); }
 
   // ---------- teclado y mouse ----------
   addEventListener('keydown', e => {
+    fisicas.add(e.code);
     if (!juega()) return;
     if (TECLA[e.code] || EJE[e.code]) e.preventDefault();
     if (e.repeat) return;
@@ -69,13 +78,12 @@ export function crea(ctx) {
     else if (TECLA[e.code]) baja(TECLA[e.code], e.code);
     else if (EJE[e.code]) eje[EJE[e.code]].add(e.code);
   }, op);
-  addEventListener('keyup', e => { if (TECLA[e.code]) sube(TECLA[e.code], e.code); else if (EJE[e.code]) eje[EJE[e.code]].delete(e.code); }, op);
-  addEventListener('blur', suelta, op);
+  addEventListener('keyup', e => { fisicas.delete(e.code); if (TECLA[e.code]) sube(TECLA[e.code], e.code); else if (EJE[e.code]) eje[EJE[e.code]].delete(e.code); }, op);
+  addEventListener('blur', () => { fisicas.clear(); suelta(); }, op);
   const preso = () => document.pointerLockElement === lienzo;
   function pideMouse() {
     // Sin aceleración si se puede; hay equipos que lo rechazan y ahí se pide normal.
     const p = o => { try { return Promise.resolve(lienzo.requestPointerLock(o)); } catch (e) { return Promise.reject(e); } };
-    suelto = false;
     if (lienzo.requestPointerLock) p({ unadjustedMovement: true }).catch(() => p()).catch(() => { suelto = !preso(); });
     else suelto = true;
   }
@@ -92,12 +100,14 @@ export function crea(ctx) {
   }, op);
   lienzo.addEventListener('mousedown', e => {
     if (!juega() || ctx.tactil) return; e.preventDefault(); lienzo.focus({ preventScroll: true });
-    if (!preso()) { pideMouse(); if (e.button === 0) return; }
+    // El clic que captura el mouse no corta; si el navegador no deja
+    // capturarlo (suelto), todos los clics cortan.
+    if (!preso()) { const libre = suelto; pideMouse(); if (e.button === 0 && !libre) return; }
     const b = TECLA['M' + e.button]; if (b) baja(b, 'M' + e.button);
   }, op);
   addEventListener('mouseup', e => { const b = TECLA['M' + e.button]; if (b) sube(b, 'M' + e.button); }, op);
   addEventListener('contextmenu', e => { if (juega()) e.preventDefault(); }, op);
-  document.addEventListener('pointerlockchange', () => { primero = true; if (!document.pointerLockElement && juega() && !ctx.tactil && !conMando()) accion('pausa'); }, op);
+  document.addEventListener('pointerlockchange', () => { primero = true; if (preso()) suelto = false; if (!document.pointerLockElement && juega() && !ctx.tactil && !conMando()) accion('pausa'); }, op);
 
   // ---------- mando ----------
   const Mando = globalThis.Mando, conMando = () => !!(Mando && Mando.conectado && Mando.conectado());
@@ -134,10 +144,10 @@ export function crea(ctx) {
     if (d.que === 'impulso') { mira(dx * SENS_DEDO, dy * SENS_DEDO); return; }
     if (d.que === '') {
       if (Math.abs(X) + Math.abs(Y) < GESTO.quieto) return;
-      const T = t - d.t0;
-      if (Math.abs(Y) > GESTO.golpe && Math.abs(Y) > 1.4 * Math.abs(X) && T < GESTO.golpeT && golpe(d, Y, t)) return;
-      // Todavía puede ser un golpe hacia arriba o abajo: se espera un instante.
-      if (Math.abs(Y) > 1.4 * Math.abs(X) && T < GESTO.golpeT) return;
+      const T = t - d.t0, recto = Math.abs(Y) > GESTO.inclina * Math.abs(X);
+      if (recto && Math.abs(Y) >= GESTO.golpe && T < GESTO.golpeT && Math.abs(Y) > GESTO.rapido * T && golpe(d, Y, t)) return;
+      // Todavía puede ser un golpe corto hacia arriba o abajo: se espera un instante.
+      if (recto && T < GESTO.golpeT) return;
       d.que = d.izq ? 'lado' : 'mira'; if (!d.izq) { mira(X * SENS_DEDO, Y * SENS_DEDO * 0.6); return; }
     } else {
       const h = d.hist[0], vx = x - h[1], vy = y - h[2];
@@ -151,10 +161,14 @@ export function crea(ctx) {
     const d = dedos.get(id); if (!d) return; dedos.delete(id);
     if (d.que === 'impulso') sube('impulso', 'dedo');
     else if (d.que === 'lado') { jx = 0; jz = -1; }
-    else if (d.que === '' && t - d.t0 < GESTO.toque + 60) pulsa('tajo');
+    if (d.golpeado || d.fijo || d.que === 'impulso') return;
+    const X = d.x - d.x0, Y = d.y - d.y0, T = t - d.t0, corrido = Math.sqrt(X * X + Y * Y);
+    const recto = Math.abs(Y) >= GESTO.golpe && Math.abs(Y) > GESTO.inclina * Math.abs(X);
+    if (recto && ((d.que === '' && T < GESTO.golpeT) || (T < 200 && Math.abs(Y) > GESTO.suelta * T))) golpe(d, Y, t);
+    else if (corrido < GESTO.resbala && T < (d.que === '' ? GESTO.toque + 60 : 150)) pulsa('tajo');
   }
   function repasa(t) {
-    for (const d of dedos.values()) if (d.que === '' && !d.izq && t - d.t0 > GESTO.toque && Math.abs(d.x - d.x0) + Math.abs(d.y - d.y0) < GESTO.quieto) { d.que = 'impulso'; baja('impulso', 'dedo'); }
+    for (const d of dedos.values()) if (d.que === '' && t - d.t0 > GESTO.toque && Math.abs(d.x - d.x0) + Math.abs(d.y - d.y0) < GESTO.quieto) { d.que = 'impulso'; baja('impulso', 'dedo'); }
     if (desliHasta && t > desliHasta) { desliHasta = 0; sube('desliza', 'dedo'); }
   }
   const mirando = () => { for (const d of dedos.values()) if (d.que === 'mira' || d.que === 'impulso') return true; return false; };
@@ -211,10 +225,10 @@ export function crea(ctx) {
     /* Hacia dónde se mira ahora mismo, con decimales: la cámara no espera al
        próximo paso ni se mueve a saltitos de 0,09 grados. */
     mira: () => ({ giro, alza }),
-    reinicia(e) { est = e; giro = e.giro; alza = 0; arranco = false; suelta(); },
+    reinicia(e) { est = e; giro = e.giro; alza = 0; arranco = false; suelta(); retoma(); },
     evento(ev, e) { est = e; if (ev[0] === 'revive') { giro = e.giro; alza = 0; } },
     ajusta() { caja?.classList.toggle('con-botones', !!ajustes.botones); },
-    toma() { if (caja) caja.hidden = false; else { lienzo.focus({ preventScroll: true }); if (!conMando()) pideMouse(); } },
+    toma() { retoma(); if (caja) caja.hidden = false; else { lienzo.focus({ preventScroll: true }); if (!conMando()) pideMouse(); } },
     deja() { if (caja) caja.hidden = true; if (document.pointerLockElement) document.exitPointerLock(); suelta(); },
     suelta() { ab.abort(); Mando?.libera?.(cfg); caja?.remove(); },
     /* Para los tests: los gestos sin pantalla táctil de verdad. */
