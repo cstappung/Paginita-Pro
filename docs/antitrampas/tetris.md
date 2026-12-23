@@ -63,7 +63,9 @@ repetición dé el mismo último bit en cualquier navegador y en Node.
   tope de 1 s por cuadro (una suspensión del portátil no lo infla).
 - **`k`**: las pulsaciones (capa anti-bot), `<ms desde la anterior>[.<ms
   mantenida>][origen]` en base 36, separadas por comas. Origen en
-  mayúscula: nada = teclado de verdad, `T` = botón táctil, `M` = mando
+  mayúscula: nada = teclado de verdad, `T` = botón táctil o gesto sobre el
+  pozo (`tactil.js`: cada columna del arrastre es una pulsación, con su
+  instante real y a lo sumo 34 por segundo), `M` = mando
   (`mando.js` despacha teclas sintéticas marcadas `__mando`; se anota `M`
   solo si `navigator.getGamepads()` tiene uno conectado), `X` = un evento
   con `isTrusted` falso que no es del mando. Solo cuentan las pulsaciones

@@ -984,7 +984,8 @@ const REGLAS = {
     secciones: [
       ["Cómo se juega", lista([
         "Todos reciben las <b>mismas piezas</b> en el mismo orden; cada uno juega en su propio pozo.",
-        "<b>← →</b> mover · <b>↑ o X</b> girar · <b>Z</b> girar al revés · <b>↓</b> bajar rápido · <b>Espacio</b> soltar · <b>C o Mayús</b> guardar una pieza · <b>E o Tab</b> cambiar de objetivo. En el móvil, los botones de abajo.",
+        "<b>← →</b> mover · <b>↑ o X</b> girar · <b>Z</b> girar al revés · <b>↓</b> bajar rápido · <b>Espacio</b> soltar · <b>C o Mayús</b> guardar una pieza · <b>E o Tab</b> cambiar de objetivo.",
+        "<b>En el teléfono</b>, de pie o apaisado: los botones de abajo, o los dedos sobre el pozo. <b>Toca</b> para girar (a la izquierda, al revés), <b>arrastra</b> para mover, <b>baja y mantén</b> para que caiga rápido, <b>golpe hacia abajo</b> para soltarla y <b>desliza hacia arriba</b> (o toca la caja «Guardada») para guardarla. En <b>🎮</b> eliges botones, gestos o ambos, y con qué mano; <b>☰</b> vuelve a la sala y al chat.",
         "Cada <b>20 segundos</b> sube el nivel y las piezas caen más rápido.",
         "Desde el <b>minuto</b> llega la <b>furia</b>: cada 20 s la basura que mandas pega un 20 % más (hasta el triple). Lo ves en la barra de arriba («🔥 Furia ×1,4»). Así ninguna sala se eterniza."
       ])],
@@ -1239,13 +1240,18 @@ const REGLAS = {
     lema: "Tetris Club: para ti solo, en cuatro modos (uno contra bots, con ELO).",
     secciones: [
       ["Cómo se juega", "<b>← →</b> mover · <b>↑ o X</b> girar · <b>Z</b> girar al revés · <b>↓</b> bajar rápido · <b>Espacio</b> soltar · <b>C</b> guardar · <b>E o Tab</b> cambiar de objetivo (Batalla ELO) · <b>P</b> pausa · <b>F</b> o <b>⛶</b> pantalla completa. Completa filas para limpiarlas."],
+      ["En el teléfono", lista([
+        "Se juega de pie o apaisado, con los botones, con gestos sobre el pozo o con ambos: <b>🎮 Controles</b> (en el menú y en la pausa) lo cambia, y también la mano, la velocidad del arrastre y la vibración.",
+        "Los gestos: <b>toca</b> para girar (en la mitad izquierda, al revés), <b>arrastra</b> para mover, <b>baja y mantén</b> para caer más rápido, <b>golpe hacia abajo</b> para soltar y <b>desliza hacia arriba</b> (o toca la caja «Guardada») para guardar.",
+        "<b>🎛 Acomodar pantalla</b>, dentro de Controles, muestra cada parte como un bloque: arrástralo para moverlo y tira de una esquina para estirarlo. Por ejemplo, puedes agrandar «Girar y soltar» y llevar «Siguientes» al otro lado. «Original» lo deja como venía. Se guarda en ese teléfono, con un arreglo para cada modo y cada posición, y el de la Batalla ELO vale también en la sala de Tetris."
+      ])],
       ["Los modos", lista([
         "<b>Maratón</b>: hasta que el pozo se llene; el nivel sube cada 10 líneas.",
         "<b>Sprint</b>: 40 líneas lo más rápido posible. Cuenta el tiempo.",
         "<b>Ultra</b>: dos minutos para hacer tantos puntos como puedas.",
         "<b>Batalla ELO</b>: tú contra tres bots, todos contra todos, como una sala de cuatro. Lo que limpias le cae a tu <b>objetivo</b> (la diana dorada): lo cambias tocando su pozo o con <b>E / Tab</b>. Cada bot también tiene el suyo, y lo ves debajo de su pozo («→ TÚ» en rojo si eres tú). El nivel sube cada 20 segundos y desde el minuto la <b>furia</b> hace que la basura pegue cada vez más fuerte."
       ])],
-      ["Tu pantalla", "Con <b>🎛 Acomodar pantalla</b> (debajo del pozo) mueves y agrandas cada bloque: el pozo, la guardada, las siguientes, los datos y, en la Batalla ELO, los rivales y la barra. También puedes esconderlos o ponerlos a lo ancho. Hay una pantalla para la Batalla ELO y otra para los demás modos, y se guardan en este navegador."],
+      ["Tu pantalla en el computador", "Con <b>🎛 Acomodar pantalla</b> (debajo del pozo) mueves y agrandas cada bloque: el pozo, la guardada, las siguientes, los datos y, en la Batalla ELO, los rivales y la barra. También puedes esconderlos o ponerlos a lo ancho. Hay una pantalla para la Batalla ELO y otra para los demás modos, y se guardan en este navegador."],
       ["El ELO", lista([
         "Todos parten con <b>1000</b>. Cada batalla te empareja con tres bots de ELO parecido: uno algo más débil, uno parejo y uno algo más fuerte.",
         "Antes de empezar ves a tus rivales y cuánto ganarías o perderías si quedas 1.º, 2.º, 3.º o 4.º. Contra cada bot cuenta si caíste antes o después que él, y lo que se esperaba según los ELO: ganarle a uno más fuerte da más.",

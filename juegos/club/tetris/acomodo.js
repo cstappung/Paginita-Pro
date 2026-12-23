@@ -100,6 +100,27 @@
   /* Hacia dónde se ordena lo de dentro según la forma que le dieron. */
   const direccion = (r, def) => !def.dir ? '' : r.w > r.h * def.dir[0] ? 'fila' : r.h > r.w * def.dir[1] ? 'col' : '';
 
+  /* Los bloques del Tetris. La batalla del Club y la sala usan los mismos, y
+     el mismo arreglo guardado: lo que se acomoda en una vale en la otra.
+     `els`: { id: () => elemento } de cada pantalla. */
+  const CLAVE = 'jg.tetris.acomodo';
+  const DEFS = {
+    pozo: { nombre: 'Pozo', min: [108, 208], fijo: true, pozo: true },
+    barra: { nombre: 'Barra', min: [200, 40], fijo: true, dir: [3.2, 99] },
+    guarda: { nombre: 'Guardada', min: [44, 46] },
+    cola: { nombre: 'Siguientes', min: [44, 46] },
+    datos: { nombre: 'Datos', min: [48, 40], dir: [3, 1], base: { x: .3, y: .2, w: .3, h: .14 } },
+    rivales: { nombre: 'Rivales', min: [52, 78], dir: [.95, 99] },
+    batalla: { nombre: 'Registro', min: [120, 24], base: { x: .2, y: .6, w: .6, h: .1 } },
+    mueve: { nombre: 'Mover', min: [88, 48], fijo: true, dir: [3, 1.9] },
+    medio: { nombre: 'Guardar', min: [44, 44], dir: [1.15, 99] },
+    gira: { nombre: 'Girar y soltar', min: [88, 48], fijo: true, dir: [3, 1.9] }
+  };
+  const bloques = els => { const r = {}; for (const b in DEFS) r[b] = Object.assign({ el: els[b] }, DEFS[b]); return r; };
+  const ids = (elo, botones) => ['pozo', 'barra', 'guarda', 'cola', 'datos', ...(elo ? ['rivales', 'batalla'] : []), ...(botones ? ['mueve', 'medio', 'gira'] : [])];
+  /* Un arreglo por modo, por cómo se sostiene el teléfono y con o sin botones. */
+  const cual = (elo, lado, botones) => `${elo ? 'elo' : 'solo'}-${lado ? 'lado' : 'pie'}${botones ? '' : '-gestos'}`;
+
   /* ================= de aquí abajo, el DOM ================= */
   let conEstilo = false;
   function ponEstilo() {
@@ -350,5 +371,5 @@
     };
   }
 
-  return { limpia, coloca, aFraccion, mueve, estira, espejo, iman, direccion, crear };
+  return { CLAVE, bloques, ids, cual, limpia, coloca, aFraccion, mueve, estira, espejo, iman, direccion, crear };
 });

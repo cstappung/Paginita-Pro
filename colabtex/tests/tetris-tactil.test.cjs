@@ -160,5 +160,28 @@ test('es solo pantalla y mandos: nada de esto toca las reglas ni la prueba',()=>
 });
 test('la pausa y el volumen están siempre a la vista, y la barra no se puede esconder',()=>{
  assert.match(lee('index.html'),/id="hud"[\s\S]{0,400}id="hudPausa"[\s\S]{0,1600}data-volumen/);
- assert.match(lee('game.js'),/barra: bloque\('#hud'[^\n]*fijo: true/);assert.match(lee('game.js'),/pozo: bloque\('\.tt-pozo'[^\n]*fijo: true/);
+ const b=A.bloques({}),g=guarda({...BASE},390,664);
+ for(const k of ['pozo','barra','mueve','gira'])assert.equal(b[k].fijo,true,k);
+ for(const elo of [false,true])for(const botones of [false,true]){
+  const ids=A.ids(elo,botones),todo=Object.fromEntries(ids.map(k=>[k,{...g.cola,oculto:true}])),l=A.limpia(todo,ids,b);
+  for(const k of ids)assert.equal(!!l[k].oculto,!b[k].fijo,k);
+ }
+});
+test('la sala usa los mismos bloques y el mismo arreglo que la batalla del Club',()=>{
+ const sala=fs.readFileSync('src/juegos/tetris.js','utf8');
+ for(const f of ['tactil.js','acomodo.js'])assert.ok(sala.includes('juegos/club/tetris/'+f),f);
+ assert.match(sala,/TA\.bloques\(/);assert.match(sala,/clave: TA\.CLAVE/);
+ assert.equal(new Set([0,1,2,3,4,5,6,7].map(i=>A.cual(i&1,i&2,i&4))).size,8,'un arreglo por modo, posición y botones');
+});
+test('las cajas caben con uno o con siete rivales, y las piezas se distinguen',()=>{
+ for(const [W,H] of TODOS)for(const elo of [false,true])for(const rivales of elo?[1,3,5,7]:[3]){
+  const r=T.reparte(W,H,{elo}),m=T.medidas(r,{elo,rivales}),txt=`${W}×${H} ${r.tipo} rivales=${rivales} ${JSON.stringify(m.vars)}`;
+  assert.ok(m.g.celda>=7&&m.c.sitios.every(q=>q.celda>=7),'piezas de menos de 7 px '+txt);
+  assert.ok(m.g.h+26+(elo?0:0)<=(r.tira||r.ph+8),txt);assert.ok(m.c.h+26<=(r.tira||r.ph+8),txt);
+  if(!elo)continue;
+  const cols=r.tipo==='tira'?rivales:m.muchos?2:1,filas=Math.ceil(rivales/cols),ancho=r.tipo==='tira'?r.pw+8-m.vars.wg-m.vars.wc-10:r.lado;
+  assert.ok(cols*(m.mini+2)+5*(cols-1)<=ancho+1,'rivales más anchos que su sitio '+txt);
+  assert.ok(m.mini>=12,txt);
+  if(r.tipo!=='tira')assert.ok(filas*(m.mini*2+(m.muchos?16:34))+5*(filas-1)<=r.ph+8-m.g.h-26,'rivales más altos que su sitio '+txt);
+ }
 });

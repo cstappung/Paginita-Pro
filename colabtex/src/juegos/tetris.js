@@ -26,8 +26,10 @@
 import TM from "../../../juegos/club/tetris/motor.js";
 import TFX from "../../../juegos/club/tetris/fx.js";
 import TV from "../../../juegos/club/tetris/vs.js";
+import TT from "../../../juegos/club/tetris/tactil.js";
+import TA from "../../../juegos/club/tetris/acomodo.js";
 import { blancoTetris } from "./motor.js";
-import { salidaFx } from "./sonido.js";
+import { salidaFx, silenciado, silenciar } from "./sonido.js";
 import * as fb from "../fb-juegos.js";
 
 const CELDA = 26;
@@ -95,16 +97,61 @@ export function crearTetris(ctx) {
     const ids = est.jugadores.map(j => j.uid), i = ids.indexOf(miObjetivo());
     for (let k = 1; k < ids.length; k++) { const c = ids[(i + k) % ids.length]; if (c !== uid && enPie(c)) return apunta(c); }
   }
-  /* Modo celular: mientras se juega, la sala ocupa toda la pantalla, con los
-     datos en una barra fina arriba, los pozos rivales en una columna estrecha
-     a la derecha y la franja de botones abajo (juegos.html, html.jg-tt-inm).
-     Solo en un teléfono en vertical; en el PC nada cambia. */
+  /* Modo celular: mientras se juega, la sala ocupa toda la pantalla, de pie o
+     apaisada, con el mismo reparto, la misma botonera y los mismos gestos que
+     Tetris Club (tactil.js), y el arreglo que cada quien haya hecho allá para
+     la Batalla ELO (acomodo.js). El aspecto está en juegos.html
+     (html.jg-tt-inm). En el PC nada cambia. `verSala`: la persona pidió ver
+     la sala (☰), y se respeta hasta que vuelva a entrar con «Jugar en grande». */
+  let verSala = false, movil = null, toque = null;
   const celular = () => {
-    try { return matchMedia("(pointer:coarse)").matches && Math.min(innerWidth, innerHeight) <= 600 && innerHeight > innerWidth; }
+    try { return matchMedia("(pointer:coarse)").matches && Math.min(innerWidth, innerHeight) <= 600; }
     catch { return false; }
   };
-  const inmersivo = v => document.documentElement.classList.toggle("jg-tt-inm", !!v);
-  const alGirar = () => inmersivo(!muerto && juego() && celular());
+  const enCelular = () => document.documentElement.classList.contains("jg-tt-inm");
+  const deLado = () => innerWidth > innerHeight;
+  const deRaiz = q => () => raiz && raiz.querySelector(q);
+  const BLOQUES = TA.bloques({ pozo: deRaiz(".jg-tt-pozo"), barra: deRaiz("#ttHud"), guarda: deRaiz("#ttCajaG"), cola: deRaiz("#ttCajaC"), datos: deRaiz("#ttDatos"),
+    rivales: deRaiz("#ttRivales"), batalla: deRaiz("#ttHist"), mueve: deRaiz(".tp-mueve"), medio: deRaiz(".tp-medio"), gira: deRaiz(".tp-gira") });
+  const botones = () => !toque || toque.conBotones();
+  const acomodo = TA.crear({ host: () => raiz, bloques: BLOQUES, clave: TA.CLAVE, ids: () => TA.ids(true, botones()), cual: () => TA.cual(true, deLado(), botones()), titulo: () => "", aplica: () => ajustaMovil() });
+  const alGirar = () => {
+    const v = !muerto && !!raiz && !!juego() && !verSala && celular();
+    document.documentElement.classList.toggle("jg-tt-inm", v);
+    if (raiz) raiz.classList.toggle("jg-tt-chica", !v && !!juego() && celular());
+    ajustaMovil();
+  };
+  /* El pozo se dibuja siempre en las mismas unidades; `n` son los píxeles de
+     lienzo por unidad, para que en un teléfono no se vea borroso. */
+  const lienzo = (cv, w, h, n) => {
+    const a = Math.round(w * n), b = Math.round(h * n);
+    if (cv.width !== a || cv.height !== b) { cv.width = a; cv.height = b; }
+    cv.getContext("2d").setTransform(n, 0, 0, n, 0, 0);
+  };
+  const PW = W * CELDA, PH = HV * CELDA;
+  function ajustaMovil() {
+    if (!raiz) return;
+    const pz = raiz.querySelector("#ttPozo"), cg = raiz.querySelector("#ttGuarda"), cc = raiz.querySelector("#ttCola");
+    if (!enCelular()) {
+      if (!movil) return;
+      movil = null; delete raiz.dataset.forma; acomodo.quita();
+      for (const c of [pz, cg, cc]) c.style.width = c.style.height = "";
+      lienzo(pz, PW, PH, 1); lienzo(cg, 96, 72, 1); lienzo(cc, 96, 300, 1); fx.nitidez(1);
+      return;
+    }
+    const cs = getComputedStyle(raiz), px = k => parseFloat(cs[k]) || 0;
+    const w = raiz.clientWidth - px("paddingLeft") - px("paddingRight"), h = raiz.clientHeight - px("paddingTop") - px("paddingBottom");
+    if (w < 200 || h < 200) return;
+    const r = TT.reparte(w, h, { elo: true, botones: botones() }), d = Math.min(3, window.devicePixelRatio || 1);
+    const m = TT.medidas(r, { elo: true, rivales: est ? est.jugadores.length - 1 : 3, suelto: acomodo.pon(w, h), dir: b => BLOQUES[b].el().dataset.dir });
+    movil = { med: m, nit: d };
+    raiz.dataset.forma = r.tipo;
+    for (const k in m.vars) raiz.style.setProperty("--" + k, m.vars[k] + "px");
+    raiz.classList.toggle("muchos", m.muchos); raiz.classList.toggle("sin-botones", !botones());
+    const n = Math.min(3, Math.max(1, Math.ceil(r.pw * d / PW * 2) / 2));
+    lienzo(pz, PW, PH, n); fx.nitidez(n); movil.pozo = n;
+    for (const [c, q] of [[cg, m.g], [cc, m.c]]) { lienzo(c, q.w, q.h, d); c.style.width = q.w + "px"; c.style.height = q.h + "px"; }
+  }
   const pon = (id, html) => {
     if (firmas[id] === html) return;
     firmas[id] = html;
@@ -112,13 +159,14 @@ export function crearTetris(ctx) {
     if (el) el.innerHTML = html;
   };
 
-  const mando = TM.crearMando(a => {
+  const accion = a => {
     if (!s || !juego() || s.fin) return;
     if (a === "objetivo") return cicla();
     if (largadaHasta || a === "pausa") return;
     const ok = TM.accion(s, a);
     if (ok && (a === "izq" || a === "der")) son("mueve", s.p && s.p.x);
-  });
+  };
+  const mando = TM.crearMando(accion);
   let configurando = false;
   const teclaAbajo = e => {
     if (!juego() || configurando) return;
@@ -156,22 +204,31 @@ export function crearTetris(ctx) {
     raiz.className = "jg-tt";
     raiz.innerHTML = `
       <div class="jg-barra"><span id="ttFase"></span><span class="jg-tt-ayuda"><span id="ttTeclasTxt"></span> <button type="button" id="ttTeclas" class="jg-btn-mini">⌨ Teclas</button></span><button type="button" id="ttPleno" class="jg-btn-mini jg-tt-pleno" title="Pantalla completa: el pozo a toda la altura">⛶</button></div>
+      <div id="ttHud" class="jg-tt-hud"><button type="button" id="ttSala" aria-label="Ver la sala"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div class="jg-tt-hud-datos" id="ttHudD"></div><button type="button" id="ttCfg" aria-label="Controles táctiles">🎮</button><button type="button" id="ttMudo" aria-label="Sonido"></button></div>
       <div id="ttMira" class="jg-tt-mira" hidden></div>
       <div class="jg-tablero jg-tt-sala">
         <div class="jg-tt-yo">
-          <div class="jg-tt-lado"><small>Guardada</small><canvas id="ttGuarda" width="96" height="72"></canvas><div id="ttDatos" class="jg-tt-datos"></div></div>
+          <div class="jg-tt-lado"><div class="jg-tt-caja" id="ttCajaG"><small>Guardada</small><canvas id="ttGuarda" width="96" height="72"></canvas></div><div id="ttDatos" class="jg-tt-datos"></div></div>
           <div class="jg-tt-pozo" id="ttPozoCaja"><div id="ttBasura" class="jg-tt-basura"></div><canvas id="ttPozo" width="${W * CELDA}" height="${HV * CELDA}"></canvas><div id="ttAviso" class="jg-tt-aviso"></div><div id="ttAlerta" class="jg-tt-alerta"></div><div id="ttSello" class="jg-tt-cartelazo"></div></div>
-          <div class="jg-tt-lado"><small>Siguientes</small><canvas id="ttCola" width="96" height="300"></canvas></div>
+          <div class="jg-tt-lado"><div class="jg-tt-caja" id="ttCajaC"><small>Siguientes</small><canvas id="ttCola" width="96" height="300"></canvas></div></div>
         </div>
         <div id="ttRivales" class="jg-tt-rivales"></div>
       </div>
-      <div class="jg-tt-tactil" id="ttTactil">
-        <button data-a="contragira">⟲</button><button data-a="izq">◀</button><button data-a="blando">▼</button><button data-a="der">▶</button><button data-a="gira">⟳</button><button data-a="caer">⤓</button><button data-a="guarda">⇄</button>
-      </div>
+      <button type="button" id="ttGrande" class="jg-tt-grande">📱 Jugar en grande</button>
+      <div class="jg-tt-tactil" id="ttTactil"></div>
       <div id="ttHist" class="jg-tt-hist"></div>`;
     host.appendChild(raiz);
     cartel = TFX.cartelCuenta(raiz.querySelector(".jg-tt-pozo"));
     window.addEventListener("resize", alGirar);
+    /* La barra del modo celular: salir a ver la sala, los controles y el sonido. */
+    const mudo = raiz.querySelector("#ttMudo"), pintaMudo = () => { mudo.textContent = silenciado() ? "🔇" : "🔊"; };
+    pintaMudo();
+    /* Pulsa el altavoz de la cabecera (tapada en el modo celular), para que los
+       dos digan siempre lo mismo. */
+    mudo.addEventListener("click", () => { const b = document.getElementById("btnSonido"); if (b) b.click(); else silenciar(!silenciado()); pintaMudo(); });
+    raiz.querySelector("#ttSala").addEventListener("click", () => { verSala = true; alGirar(); });
+    raiz.querySelector("#ttGrande").addEventListener("click", () => { verSala = false; pintaMudo(); alGirar(); });
+    raiz.querySelector("#ttCfg").addEventListener("click", () => { mando.suelta(); configurando = true; toque.panel(() => { configurando = false; }, "🎛 Para mover y estirar cada bloque: Tetris Club → Batalla ELO → Acomodar. Aquí vale el mismo arreglo."); });
     const pintaTeclas = () => { raiz.querySelector("#ttTeclasTxt").textContent = TM.textoTeclas(); };
     pintaTeclas(); ponMando();
     /* ⛶: el modo inmersivo de la sala (el mismo botón de la cabecera), que
@@ -181,33 +238,23 @@ export function crearTetris(ctx) {
       configurando = true; mando.suelta();
       TM.panelTeclas(document, t => { mando.recarga(t); pintaTeclas(); ponMando(t); }, () => { configurando = false; });
     });
-    raiz.querySelector("#ttTactil").addEventListener("pointerdown", e => {
-      const b = e.target.closest("button[data-a]");
-      if (!b || !juego() || largadaHasta) return;
-      e.preventDefault();
-      const a = b.dataset.a;
-      /* ▼ y ◀ ▶ se mantienen, como en el Club: los laterales usan el mismo
-         autorrepetido (DAS) que el teclado. Sin `pointercancel` un dedo que
-         se desliza fuera dejaba la pieza bajando o corriendo sola. */
-      if (a === "blando" || a === "izq" || a === "der") {
-        if (a === "blando") mando.blando = true;
-        else { mando.lado = a === "izq" ? -1 : 1; mando.t = 0; mando.repite = false; if (TM.accion(s, a)) son("mueve", s.p && s.p.x); }
-        /* iOS: si una pulsación larga abría el menú, el pointerup no llegaba
-           nunca; touchend y blur sueltan igual. */
-        const EVS = ["pointerup", "pointercancel", "touchend", "touchcancel", "blur"];
-        const off = () => {
-          if (a === "blando") mando.blando = false; else mando.lado = 0;
-          for (const ev of EVS) removeEventListener(ev, off);
-        };
-        for (const ev of EVS) addEventListener(ev, off);
-        return;
-      }
-      TM.accion(s, a);
+    /* Los dedos: la botonera, los gestos sobre el pozo y la vibración son los
+       de Tetris Club. Aquí las acciones se aplican al momento (no hay prueba
+       que rehacer), así que «cabe al lado» se pregunta sin columnas pedidas. */
+    toque = TT.crear({
+      pad: raiz.querySelector("#ttTactil"), zona: raiz,
+      ignora: "button,a,input,select,.tp-pad,.jg-barra,.jg-tt-hud,.jg-tt-rival,.jg-tt-hist,#ttCajaG",
+      vale: e => enCelular() || !!e.target.closest(".jg-tt-pozo"),
+      pozo: () => raiz.querySelector("#ttPozo"), mando, accion,
+      cabe: d => TT.cabeAlLado(TM, s, d),
+      activo: () => !!juego() && !!s && !s.fin && !largadaHasta && !configurando,
+      alCambiar: () => ajustaMovil()
     });
-    const tactil = raiz.querySelector("#ttTactil");
-    tactil.addEventListener("touchstart", e => { if (e.target.closest("button[data-a]")) e.preventDefault(); }, { passive: false });
-    tactil.addEventListener("contextmenu", e => e.preventDefault());
-    tactil.addEventListener("selectstart", e => e.preventDefault());
+    /* Tocar la caja de la guardada guarda. */
+    raiz.querySelector("#ttCajaG").addEventListener("pointerdown", e => {
+      if (e.pointerType === "mouse" || !juego() || largadaHasta || configurando) return;
+      e.preventDefault(); TT.vibra("toque"); accion("guarda");
+    });
     document.addEventListener("keydown", teclaAbajo);
     document.addEventListener("keyup", teclaArriba);
     document.addEventListener("visibilitychange", alOcultar);
@@ -228,8 +275,9 @@ export function crearTetris(ctx) {
     if (s || !est || est.fase === "espera") return;
     s = TM.crear({ semilla: est.semilla || 1, subeCada: SUBE_CADA });
     fx = TFX.crearEfectos({ TM, celda: CELDA });
+    if (movil) fx.nitidez(movil.pozo);
     aplicada = 0;
-    if (juego()) { largadaHasta = performance.now() + 3150; cuentaVista = 0; }
+    if (juego()) { largadaHasta = performance.now() + 3150; cuentaVista = 0; if (celular() && toque) toque.pista(raiz.querySelector(".jg-tt-pozo")); }
   }
   /* Mientras dure la cuenta devuelve true (el pozo no avanza); cada número
      aparece y suena una vez, y en el «¡YA!» suelta el pozo. */
@@ -242,6 +290,7 @@ export function crearTetris(ctx) {
     if (n > 0) return true;
     largadaHasta = 0;
     mando.suelta();
+    if (toque) toque.sinPista();
     return false;
   }
 
@@ -271,6 +320,7 @@ export function crearTetris(ctx) {
       if (!s.fin) {
         const deben = est.basura[uid] || 0;
         if (deben > aplicada) { const n = deben - aplicada; TM.recibe(s, n); aplicada = deben; if (s.tiempo > 500) { fx.amenaza(n); son("alarma", n); } }
+        if (toque) toque.paso(ahora);
         mando.paso(dt);
         s.blando = mando.blando;
         TM.avanza(s, dt);
@@ -298,7 +348,7 @@ export function crearTetris(ctx) {
   function avisaCaida() {
     const t = performance.now();
     if (caidaEnVuelo || t < caidaOtra) return;
-    if (!caidaSonada) { caidaSonada = true; son("fin"); }
+    if (!caidaSonada) { caidaSonada = true; son("fin"); TT.vibra("fin"); if (toque) toque.suelta(); }
     caidaEnVuelo = true;
     Promise.resolve(jugar({ t: "cae", uid, l: s.lineas, p: s.puntos }))
       .then(ok => { caidaOtra = performance.now() + (ok ? 3000 : 1500); },
@@ -313,9 +363,11 @@ export function crearTetris(ctx) {
       if (e.e === "gira") son("gira", s.p && s.p.t, s.p && s.p.x);
       else if (e.e === "guarda") son("guarda");
       else if (e.e === "seco") { seco = true; son("seco", e.a - e.de, e.celdas[0][0]); }
-      else if (e.e === "basura") { son("impacto", e.n); alerta(raiz && raiz.querySelector(".jg-tt-pozo"), "atacado"); }
+      else if (e.e === "basura") { TT.vibra("golpe"); son("impacto", e.n); alerta(raiz && raiz.querySelector(".jg-tt-pozo"), "atacado"); }
       else if (e.e === "nivel") son("nivel");
       else if (e.e === "fija") {
+        if (toque) toque.corta();
+        if (e.n || e.ts) TT.vibra(e.n === 4 || e.ts || e.pc ? "tetris" : "linea");
         if (e.n || e.ts) { son("linea", e.n, e.combo, e.ts, e.pc, e.b2b); aviso(e); }
         else if (!seco) son("fija", Math.min(1, TFX.altura(s) / 20), e.bloq && e.bloq[0] && e.bloq[0][0]);
       }
@@ -422,12 +474,14 @@ export function crearTetris(ctx) {
     const pend = TM.pendiente ? TM.pendiente(s) : 0;
     fx.pinta(c, s, { pendiente: s.fin ? 0 : pend });
     fx.sacude(cv);
-    const g = raiz.querySelector("#ttGuarda").getContext("2d");
-    g.clearRect(0, 0, 96, 72);
-    TFX.pintaPieza(g, TM, s.guardada, 48, 36, 18, s.puedeGuardar ? 1 : 0.35);
-    const q = raiz.querySelector("#ttCola").getContext("2d");
-    q.clearRect(0, 0, 96, 300);
-    s.cola.slice(0, 5).forEach((t, i) => TFX.pintaPieza(q, TM, t, 48, 30 + i * 60, i ? 14 : 18));
+    const g = raiz.querySelector("#ttGuarda").getContext("2d"), q = raiz.querySelector("#ttCola").getContext("2d");
+    if (movil) TT.pintaCajas(TFX, TM, g, q, movil.med, s, movil.nit);
+    else {
+      g.clearRect(0, 0, 96, 72);
+      TFX.pintaPieza(g, TM, s.guardada, 48, 36, 18, s.puedeGuardar ? 1 : 0.35);
+      q.clearRect(0, 0, 96, 300);
+      s.cola.slice(0, 5).forEach((t, i) => TFX.pintaPieza(q, TM, t, 48, 30 + i * 60, i ? 14 : 18));
+    }
     pon("ttBasura", `<i class="${pend >= 4 ? "carga peligro" : pend ? "carga" : ""}" style="height:${Math.min(100, pend * 100 / HV)}%"></i>`);
     /* El borde del pozo late en rojo con la pila cerca del techo. */
     const a = s.fin ? 0 : TFX.altura(s), pel = a >= 17 ? 3 : a >= 14 || a >= 11 && pend >= 4 ? 2 : a >= 11 ? 1 : 0;
@@ -478,6 +532,13 @@ export function crearTetris(ctx) {
     apuntaban = yo ? meApuntan : null;
     const caja = raiz.querySelector("#ttPozoCaja");
     if (caja) caja.dataset.apuntan = Math.min(3, meApuntan.length);
+    if (toque) toque.objetivo(yo, obj ? Nombre(obj) : "Objetivo", obj ? colorDe(obj) : "");
+    if (yo && movil) {
+      const fur = s ? TV.furia(s.tiempo) : 100, falta = s ? Math.max(0, Math.ceil((60000 - s.tiempo) / 1000)) : 60;
+      pon("ttHudD", `<span><small>En pie</small><b>${est.vivos.length}</b></span>` +
+        `<span class="${fur > 100 ? "arde" : ""}"><small>Furia</small><b>${fur > 100 ? "×" + (fur / 100).toLocaleString("es", { maximumFractionDigits: 1 }) : `en ${Math.floor(falta / 60)}:${String(falta % 60).padStart(2, "0")}`}</b></span>` +
+        `<span class="${meApuntan.length ? "peligro" : ""}"><small>Te apuntan</small><b>${meApuntan.length}</b></span>`);
+    }
     const mira = raiz.querySelector("#ttMira");
     mira.hidden = !yo;
     if (yo) {
@@ -545,7 +606,8 @@ export function crearTetris(ctx) {
   function destruir() {
     muerto = true;
     window.removeEventListener("resize", alGirar);
-    inmersivo(false);
+    document.documentElement.classList.remove("jg-tt-inm");
+    if (toque) toque.destruir();
     cancelAnimationFrame(raf);
     clearTimeout(avisoT); clearTimeout(alertaT); clearTimeout(selloT); clearInterval(fondoT);
     document.removeEventListener("keydown", teclaAbajo);

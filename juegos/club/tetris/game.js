@@ -104,26 +104,15 @@
      cada teléfono guarda lo suyo; un arreglo para la batalla y otro para los
      demás modos, de pie y apaisado, con botones y sin ellos. Se entra desde
      «Controles táctiles» o desde la pausa. */
-  const bloque = (q, nombre, min, mas) => Object.assign({ el: () => document.querySelector(q), nombre, min }, mas);
-  const BLOQUES = {
-    pozo: bloque('.tt-pozo', 'Pozo', [108, 208], { fijo: true, pozo: true }),
-    barra: bloque('#hud', 'Barra', [200, 40], { fijo: true, dir: [3.2, 99] }),
-    guarda: bloque('.tt-guarda', 'Guardada', [44, 46]),
-    cola: bloque('.tt-sig', 'Siguientes', [44, 46]),
-    datos: bloque('.tt-datos', 'Datos', [48, 40], { dir: [3, 1], base: { x: .3, y: .2, w: .3, h: .14 } }),
-    rivales: bloque('#rivales', 'Rivales', [52, 78], { dir: [.95, 99] }),
-    batalla: bloque('#batalla', 'Registro', [120, 24], { base: { x: .2, y: .6, w: .6, h: .1 } }),
-    mueve: bloque('.tp-mueve', 'Mover', [88, 48], { fijo: true, dir: [3, 1.9] }),
-    medio: bloque('.tp-medio', 'Guardar', [44, 44], { dir: [1.15, 99] }),
-    gira: bloque('.tp-gira', 'Girar y soltar', [88, 48], { fijo: true, dir: [3, 1.9] })
-  };
+  const deCss = q => () => document.querySelector(q);
+  const BLOQUES = TA.bloques({ pozo: deCss('.tt-pozo'), barra: deCss('#hud'), guarda: deCss('.tt-guarda'), cola: deCss('.tt-sig'), datos: deCss('.tt-datos'),
+    rivales: deCss('#rivales'), batalla: deCss('#batalla'), mueve: deCss('.tp-mueve'), medio: deCss('.tp-medio'), gira: deCss('.tp-gira') });
   /* Cómo está el teléfono, medido en la ventana de arriba: el marco del juego
      cambia de forma solo, al llenar la pantalla. */
   const deLado = () => { let w = window; try { if (window.top.innerWidth) w = window.top; } catch (_) { /* otra página nos enmarca */ } return w.innerWidth > w.innerHeight; };
   const acomodo = TA.crear({
-    host: () => document.querySelector('.tt-centro'), bloques: BLOQUES, clave: 'jg.tetris.acomodo',
-    ids: () => ['pozo', 'barra', 'guarda', 'cola', 'datos', ...(esElo() ? ['rivales', 'batalla'] : []), ...(toque.conBotones() ? ['mueve', 'medio', 'gira'] : [])],
-    cual: () => `${esElo() ? 'elo' : 'solo'}-${deLado() ? 'lado' : 'pie'}${toque.conBotones() ? '' : '-gestos'}`,
+    host: () => document.querySelector('.tt-centro'), bloques: BLOQUES, clave: TA.CLAVE,
+    ids: () => TA.ids(esElo(), toque.conBotones()), cual: () => TA.cual(esElo(), deLado(), toque.conBotones()),
     titulo: () => `${esElo() ? 'Batalla ELO' : 'Maratón, Sprint y Ultra'} · ${deLado() ? 'apaisado' : 'de pie'}`,
     aplica: () => ajustaMovil(),
     alAbrir() {
@@ -640,35 +629,13 @@
     if (v) fx.pinta(cx, v, s && esElo() ? { pendiente: s.fin ? 0 : TM.pendiente(s) } : undefined);
     else { cx.fillStyle = '#0b0f1a'; cx.fillRect(0, 0, PW, PH); }
     fx.sacude(pozo);
-    if (movil) { pintaCajas(v); return; }
+    if (movil) { TT.pintaCajas(FX, TM, cxG, cxC, movil.med, v, movil.nit); return; }
     cxG.clearRect(0, 0, 100, 70);
     if (v?.guardada) FX.pintaPieza(cxG, TM, v.guardada, 50, 35, 18, v.puedeGuardar ? 1 : .35, nitC);
     cxC.clearRect(0, 0, ...medCola());
     if (v) v.cola.slice(0, cola.n).forEach((t, i) => cola.acostada
       ? FX.pintaPieza(cxC, TM, t, 38 + i * 72, 31, i ? 15 : 18, 1, nitC)
       : FX.pintaPieza(cxC, TM, t, 50, 34 + i * 62, i ? 15 : 18, 1, nitC));
-  }
-  /* En el celular las dos cajas se dibujan a su medida exacta, no achicando
-     las de PC (las piezas quedaban de 7 px por cuadro). La primera de las
-     siguientes va más grande: es la que se mira. */
-  function pintaCajas(v) {
-    const { g: cg, c: cc } = movil.cajas;
-    cxG.clearRect(0, 0, cg.w, cg.h);
-    if (v?.guardada) FX.pintaPieza(cxG, TM, v.guardada, cg.w / 2, cg.h / 2, cg.celda, v.puedeGuardar ? 1 : .35, movil.nit);
-    cxC.clearRect(0, 0, cc.w, cc.h);
-    if (v) cc.sitios.forEach((q, i) => FX.pintaPieza(cxC, TM, v.cola[i], q.x, q.y, q.celda, 1, movil.nit));
-  }
-  /* Los sitios de `n` siguientes en una caja: a lo largo del lado más largo. */
-  function sitiosCola(w, h, n, tope) {
-    const pie = h >= w * .8, largo = pie ? h : w, u = largo / (n + .4), r = [];
-    let p = 0;
-    for (let i = 0; i < n; i++) {
-      const t = i ? u : u * 1.4;
-      const celda = Math.floor(Math.min((pie ? w : t) * .92 / 4, (pie ? t : h) * .84 / 2, tope || (i ? 17 : 21)));
-      r.push(pie ? { x: w / 2, y: p + t / 2, celda } : { x: p + t / 2, y: h / 2, celda });
-      p += t;
-    }
-    return r;
   }
   /* El modo celular a la medida de esta pantalla: TT.reparte decide y aquí se
      pone (style.css, `html.club-inm[data-forma]`). Se rehace al entrar, al
@@ -687,44 +654,17 @@
     const W = innerWidth - px('paddingLeft') - px('paddingRight'), H = innerHeight - px('paddingTop') - px('paddingBottom');
     if (W < 200 || H < 200) return;
     const vs = esElo(), r = TT.reparte(W, H, { elo: vs, botones: toque.conBotones() });
-    const d = Math.min(3, window.devicePixelRatio || 1), alto = r.ph + 8, tira = r.tipo === 'tira';
-    const wg = tira ? (vs ? 56 : 66) : r.lado, wc = tira ? (vs ? 92 : 176) : r.lado;
-    const cg = { w: wg - 8, h: tira ? r.tira - 26 : Math.round(acotaN(r.lado * .62, 34, 50)) };
-    cg.celda = Math.floor(Math.min(cg.w * .94 / 4, cg.h * .86 / 2, 19));
-    /* Cuántas caben: cinco de pie, tres en la tira. */
-    let n = tira ? 3 : r.tipo === 'apaisado' && vs ? 4 : 5;
-    const cc = { w: wc - 8, h: tira ? r.tira - 26 : Math.round(Math.min(alto - (vs ? 130 : 34), n * acotaN(wc * .68, 38, 58))) };
-    cc.sitios = sitiosCola(cc.w, cc.h, n);
-    /* Los pozos rivales: lo que deja la columna bajo la guardada, o la tira. */
-    let mini = tira ? Math.floor((r.tira - 32) / 2) : Math.floor(Math.min(r.lado - 8, ((alto - cg.h - 26 - 3 * 6) / 3 - 34) / 2));
-    /* Si la persona acomodó la pantalla, mandan sus rectángulos y lo de dentro
-       se ajusta a ellos: cuántas siguientes caben, el tamaño de las piezas. */
-    const p = acomodo.pon(W, H);
-    let df = 0;
-    if (p) {
-      r.tipo = 'suelto'; r.pw = p.pozo.w - 8; r.ph = r.pw * 2;
-      cg.w = Math.max(20, p.guarda.w - 8); cg.h = Math.max(16, p.guarda.h - 26); cg.celda = Math.floor(Math.min(cg.w * .94 / 4, cg.h * .86 / 2, 44));
-      cc.w = Math.max(20, p.cola.w - 8); cc.h = Math.max(16, p.cola.h - 26);
-      const pie = cc.h >= cc.w * .8;
-      n = 5; while (n > 1 && (pie ? cc.h : cc.w) / (n + .4) * (pie ? .42 : .23) < 10) n--;
-      cc.sitios = sitiosCola(cc.w, cc.h, n, 40);
-      const d = p.datos, dir = BLOQUES.datos.el().dataset.dir;
-      df = acotaN(dir === 'fila' ? Math.min(d.h - 28, d.w * .085) : dir === 'col' ? Math.min((d.h - 16) / 3 - 16, d.w * .24) : Math.min((d.h - 10) / 3 * .75, d.w * .13), 11, 34);
-      if (p.rivales) {
-        const v = p.rivales, enFila = BLOQUES.rivales.el().dataset.dir === 'fila';
-        r.lado = enFila ? (v.w - 10) / 3 : v.w;
-        mini = Math.max(12, Math.floor(enFila ? Math.min(r.lado - 8, (v.h - 34) / 2) : Math.min(v.w - 8, ((v.h - 10) / 3 - 34) / 2)));
-      }
-    }
-    movil = Object.assign(r, { cajas: { g: cg, c: cc }, nit: d });
+    const d = Math.min(3, window.devicePixelRatio || 1);
+    /* Si la persona acomodó la pantalla, mandan sus rectángulos. */
+    const m = TT.medidas(r, { elo: vs, suelto: acomodo.pon(W, H), dir: b => BLOQUES[b].el().dataset.dir });
+    movil = Object.assign(r, { med: m, nit: d });
     doc.dataset.forma = r.tipo;
-    for (const [k, v] of Object.entries({ pw: r.pw, ph: r.ph, lado: r.lado, franja: r.franja, barra: r.barra, tira: r.tira, feed: r.feed, mini, wg, wc, df })) doc.style.setProperty('--' + k, v + 'px');
+    for (const [k, v] of Object.entries(m.vars)) doc.style.setProperty('--' + k, v + 'px');
     doc.classList.toggle('tt-sin-botones', !toque.conBotones());
     nit = Math.min(2.5, Math.max(1, Math.ceil(r.pw * d / PW * 2) / 2)); lienzo(pozo, PW, PH, nit); fx.nitidez(nit);
-    for (const [id, c] of [['guarda', cg], ['cola', cc]]) { const cv = $(id); lienzo(cv, c.w, c.h, d); cv.style.width = c.w + 'px'; cv.style.height = c.h + 'px'; }
+    for (const [id, c] of [['guarda', m.g], ['cola', m.c]]) { const cv = $(id); lienzo(cv, c.w, c.h, d); cv.style.width = c.w + 'px'; cv.style.height = c.h + 'px'; }
     pinta();
   }
-  const acotaN = (v, a, b) => Math.max(a, Math.min(b, v));
   /* Girar el teléfono a media partida pausa: los controles cambian de sitio. */
   let dePie = !deLado();
   addEventListener('resize', () => {

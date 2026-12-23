@@ -62,6 +62,69 @@
     return { tipo: esTira ? 'tira' : 'lados', pw, ph: pw * 2, lado, franja: f0 + mas, barra, tira: esTira ? tira : 0, feed };
   }
 
+  /* Los sitios de `n` siguientes en una caja: a lo largo del lado más largo.
+     La primera va más grande: es la que se mira. */
+  function sitiosCola(w, h, n, tope) {
+    const pie = h >= w * 0.8, largo = pie ? h : w, u = largo / (n + 0.4), r = [];
+    let p = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i ? u : u * 1.4;
+      const celda = Math.floor(Math.min((pie ? w : t) * 0.92 / 4, (pie ? t : h) * 0.84 / 2, tope || (i ? 17 : 21)));
+      r.push(pie ? { x: w / 2, y: p + t / 2, celda } : { x: p + t / 2, y: h / 2, celda });
+      p += t;
+    }
+    return r;
+  }
+  /* Lo que mide cada caja con el reparto `r`: los lienzos de la guardada y de
+     las siguientes (con las piezas a su medida exacta: achicar las de PC las
+     dejaba de 7 px por cuadro) y los pozos rivales.
+       elo      hay rivales; `rivales`, cuántos (más de tres van de a dos por
+                fila, solo el pozo y el comienzo del nombre: `muchos`)
+       suelto   los rectángulos que acomodó la persona (acomodo.js), que
+                mandan sobre el reparto; dir(b), cómo quedó cada bloque
+     `vars` son las variables CSS que usan las hojas de estilo. */
+  function medidas(r, op = {}) {
+    const elo = !!op.elo, tira = r.tipo === 'tira', alto = r.ph + MARCO, nr = Math.max(1, op.rivales || 3), muchos = elo && nr > 3;
+    const wg = tira ? (elo ? 56 : 66) : r.lado, wc = tira ? (elo ? 92 : 176) : r.lado;
+    const g = { w: wg - 8, h: tira ? r.tira - 26 : Math.round(acota(r.lado * 0.62, 34, 50)) };
+    /* Cuántas siguientes caben: cinco de pie, tres en la tira. */
+    let n = tira ? 3 : r.tipo === 'apaisado' && elo ? 4 : 5, tope = 0, topeG = 19, df = 0, lado = r.lado;
+    const c = { w: wc - 8, h: tira ? r.tira - 26 : Math.round(Math.min(alto - (elo ? 130 : 34), n * acota(wc * 0.68, 38, 58))) };
+    /* Una columna de rivales de `w` × `h`, o una fila. */
+    const deMini = (w, h, fila) => {
+      const cols = fila ? nr : muchos ? 2 : 1, filas = fila ? 1 : Math.ceil(nr / cols), pie = muchos ? 16 : 34;
+      return Math.max(12, Math.floor(Math.min((w - 5 * (cols - 1)) / cols - (muchos ? 4 : 8), ((h - 5 * (filas - 1)) / filas - pie) / 2)));
+    };
+    let mini = tira ? deMini(360, r.tira, true) : deMini(r.lado, alto - g.h - 26 - 5, false);
+    if (tira) mini = Math.min(mini, Math.floor((r.pw + MARCO - wg - wc - 10 - 5 * (nr - 1)) / nr) - 4);
+    const p = op.suelto;
+    if (p) {
+      r.tipo = 'suelto'; r.pw = p.pozo.w - MARCO; r.ph = r.pw * 2;
+      const dir = op.dir || (() => '');
+      g.w = Math.max(20, p.guarda.w - 8); g.h = Math.max(16, p.guarda.h - 26); topeG = 44;
+      c.w = Math.max(20, p.cola.w - 8); c.h = Math.max(16, p.cola.h - 26); tope = 40;
+      const pie = c.h >= c.w * 0.8;
+      n = 5; while (n > 1 && (pie ? c.h : c.w) / (n + 0.4) * (pie ? 0.42 : 0.23) < 10) n--;
+      const d = p.datos, k = dir('datos');
+      df = acota(k === 'fila' ? Math.min(d.h - 28, d.w * 0.085) : k === 'col' ? Math.min((d.h - 16) / 3 - 16, d.w * 0.24) : Math.min((d.h - 10) / 3 * 0.75, d.w * 0.13), 11, 34);
+      if (p.rivales) {
+        const fila = dir('rivales') === 'fila';
+        lado = fila ? (p.rivales.w - 5 * (nr - 1)) / nr : p.rivales.w;
+        mini = deMini(p.rivales.w, p.rivales.h, fila);
+      }
+    }
+    g.celda = Math.floor(Math.min(g.w * 0.94 / 4, g.h * 0.86 / 2, topeG));
+    c.sitios = sitiosCola(c.w, c.h, n, tope);
+    return { g, c, mini, muchos, vars: { pw: r.pw, ph: r.ph, lado, franja: r.franja, barra: r.barra, tira: r.tira, feed: r.feed, mini, wg, wc, df } };
+  }
+  /* La guardada y las siguientes de la partida `v`, en sus dos lienzos. */
+  function pintaCajas(FX, TM, cxG, cxC, m, v, nit) {
+    cxG.clearRect(0, 0, m.g.w, m.g.h); cxC.clearRect(0, 0, m.c.w, m.c.h);
+    if (!v) return;
+    if (v.guardada) FX.pintaPieza(cxG, TM, v.guardada, m.g.w / 2, m.g.h / 2, m.g.celda, v.puedeGuardar ? 1 : 0.35, nit);
+    m.c.sitios.forEach((q, i) => FX.pintaPieza(cxC, TM, v.cola[i], q.x, q.y, q.celda, 1, nit));
+  }
+
   /* ================= los gestos ================= */
   /* Lo de cualquier Tetris de teléfono, sobre el pozo:
        tocar             girar (a la derecha del centro, horario; a la
@@ -251,6 +314,14 @@
 .tp-gestos{margin:0 0 14px;padding:10px 12px;border-radius:12px;background:#0b1120;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:13px}.tp-gestos b{color:#8ff6ff}
 .tp-hoja .tp-acomodar{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:54px;margin:0 0 14px;padding:8px 14px;border-radius:12px;border:1px solid #2fd3e8;background:#12283a;color:#e9edf5;font:inherit;text-align:left;cursor:pointer}.tp-acomodar b{font-size:15px}.tp-acomodar span{font-size:12px;color:#a9b7cf}
 .tp-hoja .tp-listo{width:100%;min-height:48px;border:0;border-radius:999px;background:#2fd3e8;color:#06121a;font:800 16px/1 inherit;font-family:inherit;cursor:pointer}
+.tp-nota{margin:0 0 12px;color:#a9b7cf;font:14px/1.4 system-ui,sans-serif}
+/* En una tableta (o al costado del menú) la botonera va en una sola fila: en dos, la de abajo quedaba bajo el borde. */
+@media(min-width:601px){
+html:not(.club-inm,.jg-tt-inm) .tp-pad{max-width:680px;margin-inline:auto}
+html:not(.club-inm,.jg-tt-inm) .tp-g{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);max-width:none;flex:3 1 0}
+html:not(.club-inm,.jg-tt-inm) .tp-medio{flex:1.7 1 0}
+html:not(.club-inm,.jg-tt-inm) .tp-pad:not(.elo) .tp-medio{flex-grow:1}
+html:not(.club-inm,.jg-tt-inm) .tp-g button{grid-column:auto}}
 @media(prefers-reduced-motion:reduce){.tp-pad button.ap{transform:none}}`;
     (document.head || document.documentElement).appendChild(s);
   }
@@ -430,7 +501,7 @@
     const capa = doc.createElement('div');
     capa.className = 'tp-capa'; capa.setAttribute('role', 'dialog'); capa.setAttribute('aria-modal', 'true'); capa.setAttribute('aria-label', 'Controles táctiles');
     capa.innerHTML = `<div class="tp-hoja"><h2>Controles táctiles</h2>` +
-      (acomodar ? `<button type="button" class="tp-acomodar"><b>🎛 Acomodar pantalla</b><span>Mueve y estira cada parte a tu gusto</span></button>` : '') +
+      (typeof acomodar === 'string' ? `<p class="tp-nota">${acomodar}</p>` : acomodar ? `<button type="button" class="tp-acomodar"><b>🎛 Acomodar pantalla</b><span>Mueve y estira cada parte a tu gusto</span></button>` : '') +
       GRUPOS.map(([k, t, ops]) => `<fieldset data-g="${k}"><legend>${t}</legend><div class="tp-ops">${Object.entries(ops).map(([v, n]) => `<button type="button" data-k="${k}" data-v="${v}">${n}</button>`).join('')}</div></fieldset>`).join('') +
       `<div class="tp-gestos">${listaGestos()}</div><button type="button" class="tp-listo">Listo</button></div>`;
     const pinta = () => {
@@ -460,5 +531,5 @@
     return { cierra };
   }
 
-  return { reparte, crearGestos, cabeAlLado, limpiaCfg, DEFECTO, PASOS_SEG, crear, abrePanel, vibra, ajustes: () => Object.assign({}, lee()) };
+  return { reparte, medidas, pintaCajas, crearGestos, cabeAlLado, limpiaCfg, DEFECTO, PASOS_SEG, crear, abrePanel, vibra, ajustes: () => Object.assign({}, lee()) };
 });

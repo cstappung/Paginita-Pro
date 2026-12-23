@@ -174,6 +174,9 @@ html.tt-acomodando.club-inm .tt-capa{display:none!important}
 /* Los avisos de ataque, en la barra y no sobre la pieza que cae. */
 html.club-inm .tt-alerta{position:fixed;z-index:20;top:env(safe-area-inset-top);left:0;right:0;height:44px;display:flex;align-items:center;justify-content:center;padding:0 52px}
 html.club-inm .tt-alerta span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:8px 14px;background:#4a0d18;font-size:14px}
+/* Apaisado la barra está al costado: el aviso va debajo de ella. */
+html.club-inm[data-forma=apaisado] .tt-alerta{left:env(safe-area-inset-left);right:auto;top:calc(84px + env(safe-area-inset-top));width:calc(var(--franja) + 8px);height:auto;padding:0 4px;box-sizing:border-box}
+html.club-inm[data-forma=apaisado] .tt-alerta span{white-space:normal;font-size:13px}
 html.club-inm .tt-aviso{top:24%}
 html.club-inm .tt-sello-grande b{font-size:44px;text-align:center}
 
@@ -197,6 +200,6 @@ html.club-inm .tt-res-auto{min-height:40px;font-size:14px}.tt-res-auto input{wid
 @media(orientation:landscape){
   html.club-inm .tt-capa:not([hidden]){align-items:center;gap:6px;padding-top:10px;padding-bottom:10px}
   html.club-inm .tt-capa h2{font-size:28px}
-  html.club-inm .tt-capa #jugar{min-height:48px}html.club-inm .tt-capa-mas button{min-height:44px;flex-basis:30%}
+  html.club-inm .tt-capa #jugar{min-height:48px;max-width:560px}html.club-inm .tt-capa-mas button{min-height:44px;flex-basis:30%}
   html.club-inm .tt-capa-mas{max-width:560px}
 }

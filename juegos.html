@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<script src="i18n.js?v=202612221730"></script>
+<script src="i18n.js?v=202612232028"></script>
 <script src="juegos/audio/mando.js?v=mando-2"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Juegos — Paginita Pro</title>
@@ -3584,10 +3584,12 @@ html.jg-inm .jg-ba-dos{grid-template-columns:minmax(0,1fr) 260px}
 .jg-tt-rival canvas{border-radius:4px;box-shadow:0 0 0 1px #273248}
 .jg-tt-rival .nom{font-weight:700;border-bottom:3px solid var(--c)}.jg-tt-rival .dat{color:#8fa0bb;font-size:10px}
 .jg-tt-rival.fuera{opacity:.5}.jg-tt-rival.gana canvas{box-shadow:0 0 0 2px #ffd76a,0 0 18px #ffd76a88}
-.jg-tt-tactil{display:none;justify-content:center;gap:6px;flex-wrap:wrap;margin:6px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none}
-.jg-tt-tactil button{font-size:22px;min-width:48px;min-height:46px;border-radius:10px;border:1px solid #273248;background:#111829;color:#e9edf5;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .jg-tt.mirando .jg-tt-tactil{display:none!important}
-@media(pointer:coarse){.jg-tt-tactil{display:flex}.jg-tt-ayuda{display:none}}
+@media(pointer:coarse){.jg-tt-ayuda{display:none}}
+/* La caja de la guardada y la de las siguientes solo son caja en el modo celular. */
+.jg-tt-caja{display:contents}
+.jg-tt-hud,.jg-tt-grande{display:none}
+.jg-tt-chica .jg-tt-grande{display:block;order:2;margin:10px auto 0;min-height:48px;padding:8px 22px;border:0;border-radius:999px;background:#2fd3e8;color:#06121a;font:800 15px system-ui,sans-serif;cursor:pointer}
 /* En el teléfono las dos columnas de 96 px más el pozo no caben (447 px
    en una pantalla de 360): las columnas se estrechan, el pozo encoge con
    lo que queda, y los botones suben justo debajo del pozo, antes de las
@@ -3606,7 +3608,6 @@ html.jg-inm .jg-ba-dos{grid-template-columns:minmax(0,1fr) 260px}
   .jg-tt-pozo{min-width:0}
   .jg-tt-pozo canvas{min-width:0;max-width:100%}
   .jg-tt-rival canvas{width:60px;height:auto}
-  .jg-tt-tactil button{min-width:44px}
 }
 /* Con el teléfono tumbado (390 px de alto) los tableros cuadrados medían
    500 o 560 px y no se veían enteros ni a pantalla completa: se acotan
@@ -3619,36 +3620,91 @@ html.jg-inm .jg-ba-dos{grid-template-columns:minmax(0,1fr) 260px}
   .jg-aj .jg-aj-col{max-width:calc(100vh - 30px);margin:0 auto}
   .jg-orb-lienzo{max-width:calc((100vh - 40px) * 1.6);margin:0 auto}
 }
-/* Modo celular de la sala de Tetris (tetris.js pone html.jg-tt-inm solo en un
-   teléfono en vertical y mientras uno juega): la sala tapa toda la pantalla.
-   Arriba una barra fina con la fase y los datos; en medio el pozo, con la
-   guardada y las siguientes en una columna estrecha a la izquierda y los
-   pozos rivales en otra a la derecha; abajo la franja de botones. `yo` y los
-   lados son `display:contents` para que sus piezas caigan en la rejilla. */
+/* Modo celular de la sala de Tetris (tetris.js pone html.jg-tt-inm en un
+   teléfono, de pie o apaisado, y mientras uno juega): la sala tapa toda la
+   pantalla. Es el mismo reparto de Tetris Club (juegos/club/tetris/movil.css):
+   TT.reparte y TT.medidas dan las variables y `data-forma` la forma (lados,
+   tira, apaisado, o suelto si la persona acomodó la pantalla en el Club). Con
+   más de tres rivales (`muchos`) sus pozos van de a dos y sin letra chica. */
 html.jg-tt-inm,html.jg-tt-inm body{overflow:hidden;height:100%;overscroll-behavior:none}
-html.jg-tt-inm .head,html.jg-tt-inm .bar,html.jg-tt-inm .rp-fab,html.jg-tt-inm .jg-cg-fab,html.jg-tt-inm .jg-riel,html.jg-tt-inm .jg-partida-layout>.jg-chat{display:none!important}
-html.jg-tt-inm .jg-tt{--col:clamp(44px,13vw,60px);--riv:clamp(52px,16vw,72px);--barra:30px;--franja:clamp(60px,15dvh,96px);--sa-t:env(safe-area-inset-top);--sa-b:env(safe-area-inset-bottom);--sa-l:env(safe-area-inset-left);--sa-r:env(safe-area-inset-right);
-  position:fixed;inset:0;z-index:40;height:100dvh;margin:0;border-radius:0;padding:var(--sa-t) var(--sa-r) var(--sa-b) var(--sa-l);overflow:hidden;
-  display:grid;gap:4px;grid-template-columns:var(--col) minmax(0,1fr) var(--riv);grid-template-rows:var(--barra) auto minmax(0,1fr) var(--franja);
-  grid-template-areas:"barra barra barra" "guarda pozo riv" "cola pozo riv" "tac tac tac";
-  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
-html.jg-tt-inm .jg-tt .jg-tablero.jg-tt-sala,html.jg-tt-inm .jg-tt-yo,html.jg-tt-inm .jg-tt-lado{display:contents}
-html.jg-tt-inm .jg-tt-lado small,html.jg-tt-inm .jg-tt-hist,html.jg-tt-inm .jg-tt-ayuda,html.jg-tt-inm .jg-tt-tactil [data-a=contragira]{display:none}
-:root html.jg-tt-inm .jg-tt .jg-barra{grid-area:barra;margin:0;padding:0 10px;min-height:0;height:var(--barra);align-items:center;flex-wrap:nowrap;font-size:12px;background:#111829cc;border-radius:0;white-space:nowrap;overflow:hidden}
-html.jg-tt-inm #ttDatos{grid-area:barra;justify-self:end;align-self:center;z-index:1;display:flex;flex-direction:row;gap:8px;width:auto;padding-right:10px}
-html.jg-tt-inm #ttDatos p{flex-direction:row;align-items:baseline;gap:3px;padding:0;background:none}
-html.jg-tt-inm #ttDatos small{font-size:9px;color:#8fa0bb}html.jg-tt-inm #ttDatos b{font-size:13px}
-html.jg-tt-inm #ttGuarda{grid-area:guarda;width:100%;height:auto;margin:4px 0 0 4px}
-html.jg-tt-inm #ttCola{grid-area:cola;width:100%;height:auto;margin-left:4px;align-self:start}
-html.jg-tt-inm .jg-tt-pozo{grid-area:pozo;justify-self:center;align-self:center;min-width:0}
-html.jg-tt-inm .jg-tt-pozo canvas{max-width:none;max-height:none;height:auto;width:min(calc(100vw - var(--sa-l) - var(--sa-r) - var(--col) - var(--riv) - 32px),calc((100dvh - var(--sa-t) - var(--sa-b) - var(--barra) - var(--franja) - 16px) / 2))}
-html.jg-tt-inm .jg-tt-rivales{grid-column:3;grid-row:2/4;flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;gap:6px;margin:0;padding:4px 4px 0 0;max-width:none;overflow-y:auto;scrollbar-width:none}
-html.jg-tt-inm .jg-tt-rival{font-size:9px;gap:1px;max-width:100%}
-html.jg-tt-inm .jg-tt-rival .nom{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-html.jg-tt-inm .jg-tt-rival .dat{font-size:8px}
-html.jg-tt-inm .jg-tt-rival canvas{width:100%;height:auto}
-html.jg-tt-inm .jg-tt-tactil{grid-area:tac;display:flex!important;flex-wrap:nowrap;gap:6px;margin:0;padding:4px 6px 6px;align-items:stretch;height:var(--franja)}
-html.jg-tt-inm .jg-tt-tactil button{flex:1 1 0;min-width:0;min-height:48px;font-size:24px}
+html.jg-tt-inm :is(.head,.bar,.rp-fab,.jg-cg-fab,.jg-riel,.jg-partida-layout>.jg-chat,.jg-tt-ayuda,.jg-tt-grande,.jg-tt-sello,.jg-tt-basura){display:none!important}
+html.jg-tt-inm .jg-tt :is(.jg-barra,.jg-tt-mira){display:none!important}
+html.jg-tt-inm .jg-tt{position:fixed;inset:0;z-index:40;box-sizing:border-box;height:100dvh;margin:0;border-radius:0;overflow:hidden;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+html.jg-tt-inm .jg-tt-hud{display:flex;flex:none;align-items:center;gap:6px;box-sizing:border-box;height:var(--barra);padding:0 4px;color:#e9edf5}
+html.jg-tt-inm .jg-tt-hud button{display:grid;place-items:center;flex:none;box-sizing:border-box;width:44px;height:40px;padding:0;border-radius:12px;border:1px solid #273248;background:#111829;color:#e9edf5;font-size:17px;touch-action:manipulation}
+.jg-tt-hud svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}
+.jg-tt-hud-datos{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-evenly;gap:8px}
+.jg-tt-hud-datos span{display:flex;flex-direction:column;align-items:center;min-width:0;white-space:nowrap}
+.jg-tt-hud-datos small{font:600 10px/1.15 system-ui,sans-serif;color:#a9b7cf}.jg-tt-hud-datos b{font:800 18px/1.15 'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums}
+.jg-tt-hud-datos .arde b{color:#ffb27a;text-shadow:0 0 12px #ff7a3d}.jg-tt-hud-datos .peligro :is(b,small){color:#ff8a98}
+html.jg-tt-inm .jg-tt .jg-tablero.jg-tt-sala{flex:none;display:grid;gap:5px;justify-content:center;justify-items:center;align-items:start;margin:auto 0;padding:0}
+html.jg-tt-inm :is(.jg-tt-yo,.jg-tt-lado){display:contents}
+html.jg-tt-inm .jg-tt-pozo{grid-area:pozo;display:block;box-sizing:border-box;margin:0;padding:4px}
+html.jg-tt-inm .jg-tt-pozo canvas{width:var(--pw);height:var(--ph);max-width:none;max-height:none}
+html.jg-tt-inm :is(.jg-tt-aviso,.jg-tt-cartelazo){left:0}
+html.jg-tt-inm .jg-tt-caja,html.jg-tt-inm #ttDatos{display:flex;flex-direction:column;align-items:center;gap:1px;box-sizing:border-box;padding:3px 3px 4px;border-radius:10px;border:1px solid #273248;background:#111829}
+html.jg-tt-inm .jg-tt-caja canvas{max-width:none;background:none;border-radius:0}
+html.jg-tt-inm :is(.jg-tt-caja,#ttDatos) small{font:600 10px/1.35 system-ui,sans-serif;letter-spacing:0;text-transform:none;color:#a9b7cf}
+html.jg-tt-inm #ttCajaG{grid-area:guarda;width:var(--wg)}html.jg-tt-inm #ttCajaG:active{border-color:#2fd3e8;background:#17384a}
+html.jg-tt-inm #ttCajaC{grid-area:sig;width:var(--wc)}
+html.jg-tt-inm #ttDatos{grid-area:datos;width:100%;gap:5px;padding:7px 4px}
+html.jg-tt-inm #ttDatos p{align-items:center;padding:0;background:none}html.jg-tt-inm #ttDatos b{font:800 15px/1.2 'IBM Plex Mono',monospace;letter-spacing:-.04em}
+html.jg-tt-inm .jg-tt-rivales{grid-area:rivales;width:100%;flex-flow:column nowrap;justify-content:flex-start;gap:5px;margin:0;padding:0;max-width:none;max-height:none}
+html.jg-tt-inm .jg-tt-rival{box-sizing:border-box;width:100%;padding:3px 2px 2px;gap:0;border-radius:10px;border:1px solid #273248;background:#111829;overflow:hidden}
+html.jg-tt-inm .jg-tt-rival canvas{width:var(--mini);height:calc(var(--mini)*2)}
+html.jg-tt-inm .jg-tt-rival .dat{display:none}
+html.jg-tt-inm .jg-tt-rival .nom{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;color:var(--c);font:700 11px/15px system-ui,sans-serif}
+html.jg-tt-inm .jg-tt-rival .apunta{max-width:100%;overflow:hidden;min-height:14px;font-size:10px;line-height:14px;letter-spacing:-.03em}
+html.jg-tt-inm .jg-tt-rival.teapunta .apunta{font-size:12px}
+html.jg-tt-inm .jg-tt-rival.teapunta{border-color:#ff4a5e;background:#3a0f1a;box-shadow:none}
+html.jg-tt-inm .jg-tt-rival.objetivo{border-color:#ffd23f;box-shadow:0 0 0 1px #ffd23f,0 0 12px #ffd23f66}
+html.jg-tt-inm .jg-tt-diana i{width:10px;height:10px;border-width:2px}
+html.jg-tt-inm .muchos .jg-tt-rivales{flex-flow:row wrap;align-content:flex-start}
+html.jg-tt-inm .muchos .jg-tt-rival{justify-content:center;width:calc(50% - 2.5px);padding:2px 1px 0;border-radius:7px}
+html.jg-tt-inm .muchos .jg-tt-rival .nom{font-size:10px;line-height:12px;text-overflow:clip;letter-spacing:-.04em}
+html.jg-tt-inm .muchos .jg-tt-rival .apunta{display:none}
+html.jg-tt-inm .jg-tt[data-forma=lados] .jg-tt-sala{grid-template:"guarda pozo sig" auto "rivales pozo sig" 1fr "rivales pozo datos" auto/var(--lado) auto var(--lado)}
+html.jg-tt-inm .jg-tt[data-forma=tira] .jg-tt-sala{justify-content:stretch;padding:0 4px;grid-template:"guarda rivales sig" auto "pozo pozo pozo" auto/auto minmax(0,1fr) auto}
+html.jg-tt-inm .jg-tt[data-forma=tira] :is(.jg-tt-caja,.jg-tt-rivales){height:var(--tira)}
+html.jg-tt-inm .jg-tt[data-forma=tira] .jg-tt-rivales{flex-flow:row nowrap}
+html.jg-tt-inm .jg-tt[data-forma=tira] .jg-tt-rival{flex:1 1 0;width:auto;min-width:0}
+html.jg-tt-inm .jg-tt:is([data-forma=tira],[data-forma=apaisado]) #ttDatos{display:none}
+html.jg-tt-inm .jg-tt .jg-tt-tactil{box-sizing:border-box;flex:none;order:0;height:var(--franja);margin:0;padding:2px 6px 8px}
+html.jg-tt-inm .jg-tt.sin-botones .jg-tt-tactil{display:none}
+html.jg-tt-inm .jg-tt .jg-tt-hist{order:0;flex:none;box-sizing:border-box;width:100%;height:var(--feed);margin:0;padding:0 12px;overflow:hidden;line-height:20px;text-align:center}html.jg-tt-inm .jg-tt-hist p{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.jg-tt-inm .jg-tt[data-forma=apaisado]{display:block}
+html.jg-tt-inm .jg-tt[data-forma=apaisado] .jg-tt-sala{position:absolute;inset:calc(4px + env(safe-area-inset-top)) 0 auto;margin:0;grid-template:"guarda pozo sig" auto "rivales pozo sig" 1fr/var(--lado) auto var(--lado)}
+html.jg-tt-inm .jg-tt[data-forma=apaisado] .jg-tt-rival .apunta{display:none}
+html.jg-tt-inm .jg-tt[data-forma=apaisado] .jg-tt-hud{position:absolute;left:calc(4px + env(safe-area-inset-left));top:calc(4px + env(safe-area-inset-top));z-index:3;width:var(--franja);height:auto;flex-wrap:wrap;padding:0}
+html.jg-tt-inm .jg-tt[data-forma=apaisado] .jg-tt-hud-datos,html.jg-tt-inm .jg-tt[data-forma=suelto] .jg-tt-hud[data-dir=""] .jg-tt-hud-datos{order:3;flex:0 0 100%;justify-content:flex-start;gap:4px 14px}
+html.jg-tt-inm .jg-tt[data-forma=apaisado] .jg-tt-hist{display:none}
+html.jg-tt-inm .jg-tt[data-forma=apaisado] .jg-tt-tactil{position:absolute;left:env(safe-area-inset-left);right:env(safe-area-inset-right);bottom:env(safe-area-inset-bottom);z-index:2;height:calc(100% - 150px);max-height:172px;min-height:120px;justify-content:space-between;padding:0 6px 8px;pointer-events:none}
+html.jg-tt-inm .jg-tt[data-forma=apaisado] .tp-g{flex:0 0 calc(var(--franja) - 6px);pointer-events:auto}
+html.jg-tt-inm .jg-tt[data-forma=apaisado] .tp-medio{position:absolute;right:6px;bottom:calc(100% + 6px);width:calc(var(--franja) - 6px);grid-auto-flow:column;grid-template-columns:repeat(auto-fit,minmax(0,1fr))}
+html.jg-tt-inm .jg-tt[data-forma=apaisado] .zurda .tp-medio{right:auto;left:6px}
+html.jg-tt-inm .jg-tt[data-forma=apaisado]:has(.zurda) .jg-tt-hud{left:auto;right:4px}
+html.jg-tt-inm .jg-tt[data-forma=suelto]{display:block}
+html.jg-tt-inm .jg-tt[data-forma=suelto] .jg-tablero.jg-tt-sala{display:contents}
+html.jg-tt-inm .jg-tt[data-forma=suelto] .jg-tt-tactil{position:absolute;inset:0;z-index:4;display:block;height:auto;padding:0;pointer-events:none}
+html.jg-tt-inm .jg-tt[data-forma=suelto] :is(.jg-tt-hud,.jg-tt-pozo,.jg-tt-caja,#ttDatos,.jg-tt-rivales,.jg-tt-hist,.tp-g){position:absolute;box-sizing:border-box;max-width:none;margin:0;overflow:hidden}
+html.jg-tt-inm .jg-tt[data-forma=suelto] .jg-tt-pozo{overflow:visible}
+html.jg-tt-inm .jg-tt[data-forma=suelto] :is(.jg-tt-caja,#ttDatos,.jg-tt-rivales,.jg-tt-hist){z-index:2}html.jg-tt-inm .jg-tt[data-forma=suelto] .jg-tt-hud{z-index:5}
+html.jg-tt-inm .jg-tt[data-forma=suelto] .jg-tt-hud[data-dir=""]{flex-wrap:wrap;align-content:flex-start}
+html.jg-tt-inm .jg-tt[data-forma=suelto] #ttDatos{justify-content:space-evenly;gap:0;padding:4px 6px}html.jg-tt-inm .jg-tt[data-forma=suelto] #ttDatos b{font-size:calc(var(--df)*.82)}
+html.jg-tt-inm .jg-tt[data-forma=suelto] #ttDatos[data-dir=""] p{flex-direction:row;justify-content:space-between;align-items:baseline;width:100%}
+html.jg-tt-inm .jg-tt[data-forma=suelto] #ttDatos[data-dir=fila]{flex-direction:row;justify-content:space-around}
+html.jg-tt-inm .jg-tt[data-forma=suelto] .jg-tt-rivales[data-dir=fila]{flex-flow:row nowrap}
+html.jg-tt-inm .jg-tt[data-forma=suelto] .jg-tt-rivales[data-dir=fila] .jg-tt-rival{flex:1 1 0;width:auto;min-width:0}
+html.jg-tt-inm .jg-tt[data-forma=suelto] .jg-tt-tactil .tp-g{pointer-events:auto;grid-auto-rows:minmax(0,1fr);gap:5px}
+html.jg-tt-inm .jg-tt[data-forma=suelto] .tp-g[data-dir=fila]{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);direction:ltr}
+html.jg-tt-inm .jg-tt[data-forma=suelto] .tp-g[data-dir=col]{grid-template-columns:minmax(0,1fr)}
+html.jg-tt-inm .jg-tt[data-forma=suelto] .tp-g:is([data-dir=fila],[data-dir=col]) button{grid-column:auto}
+/* Los avisos de ataque, en la barra y no sobre la pieza que cae. */
+html.jg-tt-inm .jg-tt-alerta{position:fixed;z-index:20;top:env(safe-area-inset-top);left:0;right:0;height:44px;display:flex;align-items:center;justify-content:center;padding:0 52px}
+html.jg-tt-inm .jg-tt-alerta span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Apaisado la barra está al costado: el aviso va debajo de ella, sobre ◀ ▶. */
+html.jg-tt-inm .jg-tt[data-forma=apaisado] .jg-tt-alerta{left:env(safe-area-inset-left);right:auto;top:calc(84px + env(safe-area-inset-top));width:calc(var(--franja) + 8px);height:auto;padding:0 4px;box-sizing:border-box}
+html.jg-tt-inm .jg-tt[data-forma=apaisado] .jg-tt-alerta span{white-space:normal;font-size:13px}
 /* Tetris: lo que hace sentir el ataque (fx.js pinta dentro del pozo; esto es lo de fuera). */
 .jg-tt-pozo canvas{will-change:transform}
 .jg-tt-pozo.atacado canvas{animation:jgTtAtacado .6s ease-out}
@@ -3690,7 +3746,6 @@ html.jg-tt-inm .jg-tt-tactil button{flex:1 1 0;min-width:0;min-height:48px;font-
 .jg-tt-cartelazo.ve{animation:jgTtSello 1.5s cubic-bezier(.2,.9,.3,1.2)}
 @keyframes jgTtSello{0%{opacity:0;transform:scale(2.6)}12%{opacity:1;transform:scale(.9)}20%{transform:scale(1.05)}28%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:scale(1.15)}}
 .jg-tt-pleno{margin-left:auto;background:transparent;color:#e9edf5;border:1px solid #273248;border-radius:7px;padding:2px 9px;font:inherit;cursor:pointer}
-html.jg-tt-inm .jg-tt-pleno{display:none}
 @media (prefers-reduced-motion:reduce){.jg-tt-cartelazo.ve{animation-timing-function:steps(1)}.jg-tt::after,.jg-tt-pozo[data-peligro]::after,.jg-tt-furia.arde{animation:none}}
 /* Pantalla completa de la sala (⛶, html.jg-inm): el pozo a toda la altura,
    sin deformarse, y los rivales en una columna que se achica con ella. */
@@ -3743,12 +3798,6 @@ html.jg-inm .jg-tt-pleno{background:#ffffff14}
 .jg-tt-pozo[data-apuntan="2"] canvas{box-shadow:0 0 0 2px #ff4a5ecc,0 0 32px #ff4a5e66}
 .jg-tt-pozo[data-apuntan="3"] canvas{box-shadow:0 0 0 3px #ff4a5e,0 0 44px #ff4a5e88}
 .jg-tt-alerta span.mira{background:#3a0b14e6}
-html.jg-tt-inm .jg-tt-mira{display:none!important}
-html.jg-tt-inm .jg-tt-rival{padding:2px}
-html.jg-tt-inm .jg-tt-rival .apunta{font-size:8px}
-html.jg-tt-inm .jg-tt-sello{font-size:7px;top:-6px;padding:0 3px}
-html.jg-tt-inm .jg-tt-diana i{width:8px;height:8px;border-width:2px}
-html.jg-tt-inm .jg-tt-lienzo{width:100%}
 @media (prefers-reduced-motion:reduce){.jg-tt-mira .peligro,.jg-tt-rival.teapunta .apunta,.jg-tt-rival.objetivo .jg-tt-diana{animation:none}}
 
 /* ---------- El manual de reglas ----------
@@ -9657,6 +9706,6 @@ html[data-tema=oscuro] .hw-tela{background-image:var(--hw-tela-b);opacity:.28}
     <div id="pantalla"></div>
   </main>
 </div>
-<script src="juegos-app.js?v=202612221730"></script>
+<script src="juegos-app.js?v=202612232028"></script>
 </body>
 </html>
