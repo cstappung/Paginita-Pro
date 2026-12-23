@@ -436,7 +436,10 @@
     } catch (_) { /* otra página nos enmarca */ }
     /* Los tipos de letra llegan después y cambian lo que mide cada caja. */
     document.fonts?.ready?.then(luego);
-    return { ajusta, edita, cierra, cola, activa: () => activa, editando: () => !!ed, aLaVista: () => setTimeout(aLaVista, 120) };
+    return { ajusta, edita, cierra, cola,
+      /* Volver a poner todo (al salir del modo celular, que mide por su cuenta). */
+      rehace() { puesto = null; ajusta(); },
+      activa: () => activa, editando: () => !!ed, aLaVista: () => setTimeout(aLaVista, 120) };
   }
 
   return { BLOQUES, NATURAL, PLANTILLAS, auto, plantilla, aGuardar, limpia, coloca, iman, pares, crear };

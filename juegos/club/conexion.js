@@ -11,7 +11,7 @@
   // (solo los juegos destacados del salón): el juego puede adoptar lo que
   // dejó con la cuenta «invitado» (Club.deInvitado).
   const deinvitado=embebido&&!invitado&&cuenta!=='invitado'&&new URLSearchParams(location.search).get('deinvitado')==='1';
-  let categoria='',lista,estado,propio,alPartida=null,quiere=false,admin=false;
+  let categoria='',lista,estado,propio,alPartida=null,quiere=false,quiereOp=null,admin=false;
   /* El fantasma (Metro Rush, modos «Fantasma»): la mejor carrera de una tabla
      con su prueba, que pide el juego y lee la página (el juego no toca
      Firebase). Varias esperas por categoría, por si se pide dos veces. */
@@ -49,8 +49,10 @@
     pedirPruebaPropia(cat,cb){if(!embebido||invitado){cb(null);return;}alPropia.set(cat,cb);enviar({tipo:'prueba-propia-pedir',categoria:cat});},
     /* Pantalla completa en celular mientras se juega (CLAUDE.md, «Modo
        celular»): solo en pantallas táctiles de 600 px o menos, medidas en la
-       ventana de arriba, porque el iframe mide lo que la página le dio. */
-    celular(){const m=w=>matchMedia('(pointer:coarse)').matches&&Math.min(w.innerWidth,w.innerHeight)<=600&&w.innerHeight>w.innerWidth;try{return m(window.top);}catch(e){return m(window);}},
+       ventana de arriba, porque el iframe mide lo que la página le dio.
+       `{apaisado:true}`: el juego también sabe ponerse con el teléfono
+       tumbado (Tetris); los demás solo de pie. */
+    celular(op){const m=w=>matchMedia('(pointer:coarse)').matches&&Math.min(w.innerWidth,w.innerHeight)<=600&&(w.innerHeight>w.innerWidth||!!(op&&op.apaisado));try{return m(window.top);}catch(e){return m(window);}},
     /* `logro(id)`: un logro que el juego detecta en vivo (Metro Rush,
        «Cazafantasmas»). La página lo anota en la cuenta; el juego no toca Firebase. */
     logro(id){if(embebido&&!invitado&&typeof id==='string')enviar({tipo:'logro',id});},
@@ -61,7 +63,7 @@
     esAdmin(){return admin;},
     /* `pleno(on)`: la pantalla completa común (abajo). Sin argumento, dice si está puesta. */
     pleno(on){if(on!==undefined)ponPleno(on);return pleno;},
-    inmersivo(on){quiere=!!on;const v=quiere&&window.Club.celular();
+    inmersivo(on,op){quiere=!!on;if(op)quiereOp=op;const v=quiere&&window.Club.celular(quiereOp);
       for(const el of document.querySelectorAll('.i18n-flota'))el.style.visibility=v?'hidden':'';
       if(document.documentElement.classList.contains('club-inm')===v)return v;document.documentElement.classList.toggle('club-inm',v);enviar({tipo:'inmersivo',v});return v;}
   });

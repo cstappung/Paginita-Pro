@@ -5,7 +5,7 @@
    de cada uno, suba o baje: TetrisVS, vs.js, versión 4). */
 (() => {
   'use strict';
-  const TM = window.TetrisMotor, FX = window.TetrisFX, TV = window.TetrisVS;
+  const TM = window.TetrisMotor, FX = window.TetrisFX, TV = window.TetrisVS, TT = window.TetrisTactil, TA = window.TetrisAcomodo;
   const $ = id => document.getElementById(id);
   const CLAVE = window.Club?.storageKey('tetris-club-v1') || 'tetris-club-v1';
   const SPRINT = TM.SPRINT, ULTRA_MS = TM.ULTRA_MS;
@@ -52,7 +52,7 @@
      pasos, ni teclas, ni reloj de pared, ni registro de pulsaciones: la
      prueba empieza en el «¡YA!», igual que si la cuenta no existiera. */
   const LARGADA_MS = 3000;
-  let cuentaIni = 0, cuentaVista = 0, porLargar = false;
+  let cuentaIni = 0, cuentaVista = 0, porLargar = false, reanudando = false;
   /* Las pulsaciones de la partida (TM.registroTeclas), para la capa
      anti-bot: instante, cuánto se mantuvo y de dónde vino cada una. */
   let pulsos = null;
@@ -74,12 +74,16 @@
   const lienzo = (cv, w, h, n) => { const a = Math.round(w * n), b = Math.round(h * n); if (cv.width !== a || cv.height !== b) { cv.width = a; cv.height = b; } cv.getContext('2d').setTransform(n, 0, 0, n, 0, 0); };
   /* Las siguientes, de pie o a lo ancho y de una a cinco. */
   let cola = { n: 5, acostada: false };
+  /* El reparto del modo celular (TT.reparte), o null fuera de él. Mientras
+     dura, los tamaños los pone `ajustaMovil` y no la mesa. */
+  let movil = null;
   const medCola = () => cola.acostada ? [cola.n * 72 + 4, 62] : [100, cola.n * 62 + 10];
-  function ponCola(c) { cola = c; const [w, h] = medCola(), cv = $('cola'); lienzo(cv, w, h, nitC); cv.style.width = w + 'px'; }
+  function ponCola(c) { cola = c; if (movil) return; const [w, h] = medCola(), cv = $('cola'); lienzo(cv, w, h, nitC); cv.style.width = w + 'px'; }
   const mesa = window.TetrisMesa.crear({
     clave: window.Club?.storageKey('tetris-club-mesa') || 'tetris-club-mesa',
     elo: () => esElo(), alFormar: ponCola,
     alEscalar(k, kc) {
+      if (movil) return;
       const d = Math.min(2, window.devicePixelRatio || 1), paso = v => Math.min(3, Math.max(1, Math.ceil(v * d * 2 - .1) / 2));
       nit = paso(k * 320 / PW); nitC = paso(kc);
       lienzo(pozo, PW, PH, nit); lienzo($('guarda'), 100, 70, nitC); lienzo($('cola'), ...medCola(), nitC);
@@ -96,6 +100,48 @@
       (estado === 'pausa' ? pozo : $('acomoda')).focus({ preventScroll: true });
     }
   });
+  /* Lo mismo en el celular (acomodo.js): cada bloque se mueve y se estira, y
+     cada teléfono guarda lo suyo; un arreglo para la batalla y otro para los
+     demás modos, de pie y apaisado, con botones y sin ellos. Se entra desde
+     «Controles táctiles» o desde la pausa. */
+  const bloque = (q, nombre, min, mas) => Object.assign({ el: () => document.querySelector(q), nombre, min }, mas);
+  const BLOQUES = {
+    pozo: bloque('.tt-pozo', 'Pozo', [108, 208], { fijo: true, pozo: true }),
+    barra: bloque('#hud', 'Barra', [200, 40], { fijo: true, dir: [3.2, 99] }),
+    guarda: bloque('.tt-guarda', 'Guardada', [44, 46]),
+    cola: bloque('.tt-sig', 'Siguientes', [44, 46]),
+    datos: bloque('.tt-datos', 'Datos', [48, 40], { dir: [3, 1], base: { x: .3, y: .2, w: .3, h: .14 } }),
+    rivales: bloque('#rivales', 'Rivales', [52, 78], { dir: [.95, 99] }),
+    batalla: bloque('#batalla', 'Registro', [120, 24], { base: { x: .2, y: .6, w: .6, h: .1 } }),
+    mueve: bloque('.tp-mueve', 'Mover', [88, 48], { fijo: true, dir: [3, 1.9] }),
+    medio: bloque('.tp-medio', 'Guardar', [44, 44], { dir: [1.15, 99] }),
+    gira: bloque('.tp-gira', 'Girar y soltar', [88, 48], { fijo: true, dir: [3, 1.9] })
+  };
+  /* Cómo está el teléfono, medido en la ventana de arriba: el marco del juego
+     cambia de forma solo, al llenar la pantalla. */
+  const deLado = () => { let w = window; try { if (window.top.innerWidth) w = window.top; } catch (_) { /* otra página nos enmarca */ } return w.innerWidth > w.innerHeight; };
+  const acomodo = TA.crear({
+    host: () => document.querySelector('.tt-centro'), bloques: BLOQUES, clave: 'jg.tetris.acomodo',
+    ids: () => ['pozo', 'barra', 'guarda', 'cola', 'datos', ...(esElo() ? ['rivales', 'batalla'] : []), ...(toque.conBotones() ? ['mueve', 'medio', 'gira'] : [])],
+    cual: () => `${esElo() ? 'elo' : 'solo'}-${deLado() ? 'lado' : 'pie'}${toque.conBotones() ? '' : '-gestos'}`,
+    titulo: () => `${esElo() ? 'Batalla ELO' : 'Maratón, Sprint y Ultra'} · ${deLado() ? 'apaisado' : 'de pie'}`,
+    aplica: () => ajustaMovil(),
+    alAbrir() {
+      if (estado === 'jugando' || estado === 'cuenta') pausa();
+      configurando = true; autoHasta = 0; mando.suelta();
+      document.documentElement.classList.add('tt-acomodando');
+      inmersivo(true);
+      batallaFirma = ''; rivalesFirma = ''; if (esElo()) pintaRivales();
+    },
+    alCerrar() {
+      configurando = false;
+      document.documentElement.classList.remove('tt-acomodando');
+      batallaFirma = ''; rivalesFirma = ''; if (esElo()) pintaRivales();
+      if (estado === 'menu') inmersivo(false);
+    }
+  });
+  const acomodando = () => mesa.editando() || acomodo.editando();
+  const abreAcomodo = () => { if (window.Club?.celular?.({ apaisado: true })) acomodo.edita(); };
   /* Lo que se ve al acomodar sin partida: un pozo a medio llenar. */
   let muestra = null;
   function deMuestra() {
@@ -207,8 +253,10 @@
     mando.suelta();
     $('capa').hidden = true;
     bloqueaModos(true);
+    reanudando = false;
     cuenta();
     inmersivo(true);
+    if (matchMedia('(pointer:coarse)').matches) toque.pista(pozo.parentElement);
     document.getElementById('tt').classList.add('en-batalla');
     if (esElo()) pintaRivales();
     mesa.ajusta(); mesa.aLaVista();
@@ -229,6 +277,10 @@
     if (n === 0) largada();
   }
   function largada() {
+    toque.sinPista();
+    /* Volver de una pausa en el celular: la partida sigue donde estaba, con
+       las mismas pulsaciones y el mismo reloj de pared. */
+    if (reanudando) { reanudando = false; estado = 'jugando'; ultimo = 0; paredAntes = 0; mando.suelta(); return; }
     estado = 'jugando'; fresco = true; ultimo = 0; resto = 0; pared = 0; paredAntes = 0;
     pulsos = TM.registroTeclas(performance.now());
     mando.suelta();
@@ -236,8 +288,11 @@
     if (esElo()) { elo.enCurso = { j: elo.j, elo: elo.elo }; guarda(); }
   }
   function termina(gano) {
+    /* En el celular el resultado se ve en la misma pantalla del juego (la
+       capa la llena): antes volvía la página del sitio, desplazada arriba, y
+       «Otra vez» quedaba bajo el borde. */
     estado = 'fin';
-    inmersivo(false);
+    toque.suelta(); TT.vibra('fin');
     bloqueaModos(false);
     mando.suelta();
     document.getElementById('tt').classList.remove('en-batalla');
@@ -316,6 +371,9 @@
   /* Entre batallas: cuánto falta para que la siguiente empiece sola. */
   const AUTO_MS = 8000;
   let autoHasta = 0;
+  /* En el celular no arranca sola salvo que se pida: guardar el teléfono en
+     el bolsillo tras una batalla costaba un 4.º puesto en la siguiente. */
+  const autoSi = () => elo.auto === undefined ? !enCelular() : elo.auto !== false;
   /* La próxima batalla en la capa del final: los rivales y lo que se gana o
      pierde en cada puesto, y si arranca sola. Sale del mismo emparejamiento
      que el panel (no cambia al recargar). */
@@ -326,7 +384,7 @@
     el.innerHTML = `<h4>Siguiente batalla</h4>` +
       `<div class="tt-res-riv">${emp.bots.map((b, i) => `<span style="--c:${COLOR_BOT[i]}" title="${b.lema}"><b>${b.nombre}</b> ${b.elo}<small>${b.rol}</small></span>`).join('')}</div>` +
       `<div class="tt-res-prem">${emp.delta.map((d, i) => `<span class="${d > 0 ? 'mas' : d < 0 ? 'menos' : ''}"><small>${lug[i]}</small><b>${d >= 0 ? '+' : '−'}${Math.abs(d)}</b></span>`).join('')}</div>` +
-      `<label class="tt-res-auto"><input type="checkbox" id="resAuto"${elo.auto !== false ? ' checked' : ''}> Empezar sola</label>`;
+      `<label class="tt-res-auto"><input type="checkbox" id="resAuto"${autoSi() ? ' checked' : ''}> Empezar sola</label>`;
     el.querySelector('#resAuto').addEventListener('change', e => {
       elo.auto = e.target.checked; guarda();
       autoHasta = elo.auto ? performance.now() + AUTO_MS : 0;
@@ -378,7 +436,7 @@
     requestAnimationFrame(sube);
     /* Y la siguiente arranca sola si así lo quiere (se corta con cualquier
        otra cosa: pausa, otra pestaña, cambiar de modo, la casilla). */
-    autoHasta = elo.auto !== false ? performance.now() + AUTO_MS : 0;
+    autoHasta = autoSi() ? performance.now() + AUTO_MS : 0;
     pintaDatos(); ponElo();
   }
   /* El panel de arriba: tu ELO, tu rango, tus números y la próxima batalla
@@ -422,16 +480,24 @@
     $('capaP').textContent = p; $('jugar').textContent = b; $('jugar').disabled = false; $('capa').hidden = false;
     $('capa').classList.remove('resultado'); autoHasta = 0;
   }
+  /* En el celular la pausa se queda en la pantalla del juego: la capa la
+     llena, con «Seguir» al alcance del pulgar. Al seguir hay cuenta atrás,
+     porque el dedo que toca «Seguir» no está sobre los controles. */
   function pausa() {
-    if (estado === 'cuenta') { estado = 'pausa'; porLargar = true; cartel.limpia(); mando.suelta(); inmersivo(false); capa('Pausa', `${nombreModo()} · aún no empieza`, 'Seguir'); }
+    if (estado === 'cuenta' && reanudando) { estado = 'pausa'; reanudando = false; cartel.limpia(); mando.suelta(); capa('Pausa', `${nombreModo()} · nivel ${s.nivel}`, 'Seguir'); }
+    else if (estado === 'cuenta') { estado = 'pausa'; porLargar = true; cartel.limpia(); toque.sinPista(); mando.suelta(); capa('Pausa', `${nombreModo()} · aún no empieza`, 'Seguir'); }
     else if (estado === 'pausa' && porLargar) { $('capa').hidden = true; inmersivo(true); cuenta(); pozo.focus(); }
-    else if (estado === 'jugando') { estado = 'pausa'; mando.suelta(); g.vacia(); inmersivo(false); capa('Pausa', `${nombreModo()} · nivel ${s.nivel}`, 'Seguir'); }
-    else if (estado === 'pausa') { estado = 'jugando'; ultimo = 0; paredAntes = 0; $('capa').hidden = true; inmersivo(true); pozo.focus(); }
+    else if (estado === 'jugando') { estado = 'pausa'; toque.suelta(); mando.suelta(); g.vacia(); pend = 0; capa('Pausa', `${nombreModo()} · nivel ${s.nivel}`, 'Seguir'); }
+    else if (estado === 'pausa') {
+      $('capa').hidden = true; inmersivo(true); pozo.focus();
+      if (enCelular()) { reanudando = true; cuenta(); } else { estado = 'jugando'; ultimo = 0; paredAntes = 0; }
+    }
   }
-  /* Modo celular (CLAUDE.md): mientras se juega, el pozo ocupa la pantalla
-     con los datos encima y los botones abajo; en pausa y al terminar vuelve
-     el menú. En PC Club.celular() es falso y no cambia nada. */
-  function inmersivo(v) { window.Club?.inmersivo?.(v); }
+  /* Modo celular (CLAUDE.md): desde «Jugar», el juego ocupa la pantalla, de
+     pie o apaisado, también en pausa y al terminar; se sale con «Menú y
+     clasificación». En PC Club.celular() es falso y no cambia nada. */
+  const enCelular = () => document.documentElement.classList.contains('club-inm');
+  function inmersivo(v) { window.Club?.inmersivo?.(v, { apaisado: true }); ajustaMovil(); }
   function bloqueaModos(b) { document.querySelectorAll('[data-modo]').forEach(x => { x.disabled = b; }); }
   const nombreModo = () => NOMBRE[modo];
 
@@ -440,10 +506,46 @@
     if (estado !== 'jugando') return;
     /* No se aplica aquí: se deja para el comienzo del próximo paso, que
        es como la rehace el verificador. */
+    if (a === 'izq') pend--; else if (a === 'der') pend++;
     g.pide(a);
   }
   const mando = TM.crearMando(acciones);
   let configurando = false;
+  /* Los dedos (tactil.js): la botonera y los gestos sobre el pozo piden las
+     mismas acciones que el teclado. `pend`: las columnas ya pedidas que el
+     próximo paso todavía no aplicó. */
+  let pend = 0, manoVista = '';
+  const toque = TT.crear({
+    pad: $('tactil'), zona: document.querySelector('.tt-centro'),
+    ignora: 'button,input,select,.tp-pad,.tt-pie,.tt-hud,.tt-rival,.tt-capa,.tt-guarda,.tt-asas,.tt-ed',
+    vale: e => enCelular() || !!e.target.closest('.tt-pozo'),
+    pozo: () => pozo, mando, accion: acciones,
+    cabe: d => TT.cabeAlLado(TM, s, pend + d),
+    activo: () => estado === 'jugando' && !configurando,
+    pulso(baja, id, e) { if (!pulsos) return; if (baja) pulsos.baja(id, e.timeStamp, origen(e, true)); else pulsos.sube(id, e.timeStamp); },
+    alTocar: iniciaAudio,
+    alCambiar(c) {
+      if (manoVista && c.mano !== manoVista) acomodo.espeja(['mueve', 'medio', 'gira']);
+      manoVista = c.mano; ajustaMovil();
+    }
+  });
+  const abreTactil = () => {
+    if (estado === 'jugando' || estado === 'cuenta') pausa();
+    configurando = true; autoHasta = 0;
+    /* En el teléfono la hoja llena la pantalla también desde el menú: dentro
+       de la página el marco es más alto que la ventana y quedaba abajo. */
+    inmersivo(true);
+    toque.panel(sigue => { configurando = false; if (estado === 'menu' && !sigue) inmersivo(false); }, enCelular() ? abreAcomodo : null);
+  };
+  $('tactilCfg').addEventListener('click', abreTactil); $('capaTactil').addEventListener('click', abreTactil);
+  $('capaAcomoda').addEventListener('click', abreAcomodo);
+  $('capaMenu').addEventListener('click', () => { autoHasta = 0; inmersivo(false); });
+  /* Tocar la caja de la guardada guarda, como en los Tetris de teléfono. */
+  document.querySelector('.tt-guarda').addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' || estado !== 'jugando' || configurando) return;
+    e.preventDefault(); pulsos.baja('caja-guarda', e.timeStamp, origen(e, true)); TT.vibra('toque'); acciones('guarda');
+  });
+  for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, e => { if (pulsos) pulsos.sube('caja-guarda', e.timeStamp); });
   const pintaTeclas = () => { $('teclasTxt').textContent = TM.textoTeclas(); };
   // Mando de consola: mismas acciones que el teclado (ver TM.mandoTetris).
   const ponMando = t => window.Mando && window.Mando.configura(Object.assign(TM.mandoTetris(t), {
@@ -476,39 +578,6 @@
   window.addEventListener('blur', () => { mando.suelta(); if (estado === 'jugando' || estado === 'cuenta') pausa(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && (estado === 'jugando' || estado === 'cuenta')) pausa(); });
 
-  /* Botones táctiles: ◀ ▶ se repiten al mantener, ▼ es bajada blanda. */
-  const sueltas = [];
-  document.querySelectorAll('.tt-tactil [data-a]').forEach(b => {
-    const a = b.dataset.a;
-    let rep = null;
-    const suelta = e => {
-      clearInterval(rep); clearTimeout(rep); rep = null; if (a === 'blando') mando.blando = false;
-      if (pulsos) pulsos.sube('tactil-' + a, e && e.timeStamp || performance.now());
-    };
-    b.addEventListener('pointerdown', e => {
-      e.preventDefault(); iniciaAudio();
-      try { b.setPointerCapture(e.pointerId); } catch (_) {}
-      if (estado !== 'jugando') return;
-      pulsos.baja('tactil-' + a, e.timeStamp, origen(e, true));
-      if (a === 'blando') { mando.blando = true; return; }
-      acciones(a);
-      if (a === 'izq' || a === 'der') rep = setTimeout(() => { rep = setInterval(() => acciones(a), 50); }, 170);
-    });
-    ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture', 'touchend', 'touchcancel'].forEach(ev => b.addEventListener(ev, suelta));
-    /* iOS: una pulsación larga seleccionaba el botón o abría el menú, que se
-       quedaba con el dedo; el pointerup no llegaba y la pieza seguía corriendo. */
-    b.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
-    b.addEventListener('contextmenu', e => e.preventDefault());
-    b.addEventListener('selectstart', e => e.preventDefault());
-    sueltas.push(suelta);
-  });
-  /* Red de seguridad: sin dedos en pantalla, ningún botón sigue apretado. */
-  const sueltaTodo = () => sueltas.forEach(f => f());
-  document.addEventListener('touchend', e => { if (!e.touches.length) sueltaTodo(); });
-  document.addEventListener('touchcancel', e => { if (!e.touches.length) sueltaTodo(); });
-  window.addEventListener('blur', sueltaTodo);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) sueltaTodo(); });
-
   $('jugar').addEventListener('click', () => estado === 'pausa' ? pausa() : empieza());
   $('hudPausa').addEventListener('click', () => pausa());
   $('sonido').addEventListener('click', () => {
@@ -527,10 +596,11 @@
   function ponModo() {
     document.querySelectorAll('[data-modo]').forEach(x => x.classList.toggle('activo', x.dataset.modo === modo));
     const vs = esElo();
-    $('rivales').hidden = !vs; $('tt').classList.toggle('vs', vs);
+    $('rivales').hidden = !vs; $('tt').classList.toggle('vs', vs); $('tt').dataset.modo = modo;
+    toque.objetivo(vs, 'Objetivo', '');
     $('batalla').hidden = true; pozo.parentElement.dataset.apuntan = 0;
     window.Club?.category(cat());
-    s = null; g = null; estado = 'menu'; inmersivo(false); rivalesFirma = ''; batallaFirma = ''; feed = [];
+    s = null; g = null; estado = 'menu'; ponEstado(); inmersivo(false); rivalesFirma = ''; batallaFirma = ''; feed = [];
     $('capaElo').hidden = true; $('jugar').disabled = false;
     capa(nombreModo(), LEMA[modo], vs ? 'Batallar' : 'Jugar');
     eloFirma = ''; ponElo();
@@ -540,6 +610,7 @@
 
   /* ---------- dibujo ---------- */
   const avisa = (t, k) => { const a = $('aviso'); a.textContent = t; a.dataset.k = k || ''; a.classList.remove('ve'); void a.offsetWidth; a.classList.add('ve'); };
+  const FURIA_MS = 60000, relojCorto = ms => { const t = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
   let datosFirma = '';
   function pintaDatos() {
     const t = !s ? 0 : modo === 'ultra' ? ULTRA_MS - s.tiempo : s.tiempo;
@@ -549,26 +620,27 @@
     const f = [tabla(), s?.puntos, enPie, s?.lineas, s?.nivel, reloj(t), mejor(records[tabla()]), fu].join('|');
     if (f === datosFirma) return; datosFirma = f;
     $('etqA').textContent = bots ? 'Bots en pie' : 'Puntos';
-    $('hudEtqA').textContent = bots ? 'Bots' : 'Pts';
     document.querySelector('.tt-rec small').textContent = bots ? 'Tu ELO' : 'Récord';
-    $('hudFuria').textContent = '×' + (fu / 100).toLocaleString('es', { maximumFractionDigits: 1 });
+    /* En el celular, antes de la furia va lo que falta para que empiece. */
+    $('hudFuria').textContent = fu > 100 || !s ? '×' + (fu / 100).toLocaleString('es', { maximumFractionDigits: 1 }) : 'en ' + relojCorto(FURIA_MS - s.tiempo);
+    $('hudFuria').parentElement.classList.toggle('arde', fu > 100);
     $('datoA').textContent = bots ? enPie : s ? s.puntos : 0;
     $('datoL').textContent = s ? (modo === 'sprint' ? `${s.lineas}/${SPRINT}` : s.lineas) : 0;
     $('datoN').textContent = s ? s.nivel : 1;
     $('etqT').textContent = modo === 'ultra' ? 'Queda' : 'Tiempo';
     $('datoT').textContent = reloj(s ? t : modo === 'ultra' ? ULTRA_MS : 0);
     $('record').textContent = mejor(records[tabla()]);
-    $('hudA').textContent = $('datoA').textContent;
+    $('hudEtqA').textContent = bots ? 'Bots' : 'Puntos'; $('hudEtqT').textContent = $('etqT').textContent;
+    $('hudA').textContent = bots ? enPie : (s ? s.puntos : 0).toLocaleString('es');
     $('hudL').textContent = $('datoL').textContent;
-    $('hudN').textContent = $('datoN').textContent;
     $('hudT').textContent = $('datoT').textContent;
-    $('hudR').textContent = $('record').textContent;
   }
   function pinta() {
-    const v = s || (mesa.editando() ? deMuestra() : null);
+    const v = s || (acomodando() ? deMuestra() : null);
     if (v) fx.pinta(cx, v, s && esElo() ? { pendiente: s.fin ? 0 : TM.pendiente(s) } : undefined);
     else { cx.fillStyle = '#0b0f1a'; cx.fillRect(0, 0, PW, PH); }
     fx.sacude(pozo);
+    if (movil) { pintaCajas(v); return; }
     cxG.clearRect(0, 0, 100, 70);
     if (v?.guardada) FX.pintaPieza(cxG, TM, v.guardada, 50, 35, 18, v.puedeGuardar ? 1 : .35, nitC);
     cxC.clearRect(0, 0, ...medCola());
@@ -576,6 +648,92 @@
       ? FX.pintaPieza(cxC, TM, t, 38 + i * 72, 31, i ? 15 : 18, 1, nitC)
       : FX.pintaPieza(cxC, TM, t, 50, 34 + i * 62, i ? 15 : 18, 1, nitC));
   }
+  /* En el celular las dos cajas se dibujan a su medida exacta, no achicando
+     las de PC (las piezas quedaban de 7 px por cuadro). La primera de las
+     siguientes va más grande: es la que se mira. */
+  function pintaCajas(v) {
+    const { g: cg, c: cc } = movil.cajas;
+    cxG.clearRect(0, 0, cg.w, cg.h);
+    if (v?.guardada) FX.pintaPieza(cxG, TM, v.guardada, cg.w / 2, cg.h / 2, cg.celda, v.puedeGuardar ? 1 : .35, movil.nit);
+    cxC.clearRect(0, 0, cc.w, cc.h);
+    if (v) cc.sitios.forEach((q, i) => FX.pintaPieza(cxC, TM, v.cola[i], q.x, q.y, q.celda, 1, movil.nit));
+  }
+  /* Los sitios de `n` siguientes en una caja: a lo largo del lado más largo. */
+  function sitiosCola(w, h, n, tope) {
+    const pie = h >= w * .8, largo = pie ? h : w, u = largo / (n + .4), r = [];
+    let p = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i ? u : u * 1.4;
+      const celda = Math.floor(Math.min((pie ? w : t) * .92 / 4, (pie ? t : h) * .84 / 2, tope || (i ? 17 : 21)));
+      r.push(pie ? { x: w / 2, y: p + t / 2, celda } : { x: p + t / 2, y: h / 2, celda });
+      p += t;
+    }
+    return r;
+  }
+  /* El modo celular a la medida de esta pantalla: TT.reparte decide y aquí se
+     pone (style.css, `html.club-inm[data-forma]`). Se rehace al entrar, al
+     girar, al cambiar los controles y cuando el navegador muestra u oculta
+     sus barras. */
+  function ajustaMovil() {
+    const doc = document.documentElement;
+    if (!enCelular()) {
+      if (!movil) return;
+      movil = null; delete doc.dataset.forma; acomodo.quita();
+      for (const id of ['pozo', 'guarda', 'cola']) $(id).style.width = $(id).style.height = '';
+      nit = nitC = 0; mesa.rehace(); pinta();
+      return;
+    }
+    const cs = getComputedStyle(document.querySelector('.shell')), px = k => parseFloat(cs[k]) || 0;
+    const W = innerWidth - px('paddingLeft') - px('paddingRight'), H = innerHeight - px('paddingTop') - px('paddingBottom');
+    if (W < 200 || H < 200) return;
+    const vs = esElo(), r = TT.reparte(W, H, { elo: vs, botones: toque.conBotones() });
+    const d = Math.min(3, window.devicePixelRatio || 1), alto = r.ph + 8, tira = r.tipo === 'tira';
+    const wg = tira ? (vs ? 56 : 66) : r.lado, wc = tira ? (vs ? 92 : 176) : r.lado;
+    const cg = { w: wg - 8, h: tira ? r.tira - 26 : Math.round(acotaN(r.lado * .62, 34, 50)) };
+    cg.celda = Math.floor(Math.min(cg.w * .94 / 4, cg.h * .86 / 2, 19));
+    /* Cuántas caben: cinco de pie, tres en la tira. */
+    let n = tira ? 3 : r.tipo === 'apaisado' && vs ? 4 : 5;
+    const cc = { w: wc - 8, h: tira ? r.tira - 26 : Math.round(Math.min(alto - (vs ? 130 : 34), n * acotaN(wc * .68, 38, 58))) };
+    cc.sitios = sitiosCola(cc.w, cc.h, n);
+    /* Los pozos rivales: lo que deja la columna bajo la guardada, o la tira. */
+    let mini = tira ? Math.floor((r.tira - 32) / 2) : Math.floor(Math.min(r.lado - 8, ((alto - cg.h - 26 - 3 * 6) / 3 - 34) / 2));
+    /* Si la persona acomodó la pantalla, mandan sus rectángulos y lo de dentro
+       se ajusta a ellos: cuántas siguientes caben, el tamaño de las piezas. */
+    const p = acomodo.pon(W, H);
+    let df = 0;
+    if (p) {
+      r.tipo = 'suelto'; r.pw = p.pozo.w - 8; r.ph = r.pw * 2;
+      cg.w = Math.max(20, p.guarda.w - 8); cg.h = Math.max(16, p.guarda.h - 26); cg.celda = Math.floor(Math.min(cg.w * .94 / 4, cg.h * .86 / 2, 44));
+      cc.w = Math.max(20, p.cola.w - 8); cc.h = Math.max(16, p.cola.h - 26);
+      const pie = cc.h >= cc.w * .8;
+      n = 5; while (n > 1 && (pie ? cc.h : cc.w) / (n + .4) * (pie ? .42 : .23) < 10) n--;
+      cc.sitios = sitiosCola(cc.w, cc.h, n, 40);
+      const d = p.datos, dir = BLOQUES.datos.el().dataset.dir;
+      df = acotaN(dir === 'fila' ? Math.min(d.h - 28, d.w * .085) : dir === 'col' ? Math.min((d.h - 16) / 3 - 16, d.w * .24) : Math.min((d.h - 10) / 3 * .75, d.w * .13), 11, 34);
+      if (p.rivales) {
+        const v = p.rivales, enFila = BLOQUES.rivales.el().dataset.dir === 'fila';
+        r.lado = enFila ? (v.w - 10) / 3 : v.w;
+        mini = Math.max(12, Math.floor(enFila ? Math.min(r.lado - 8, (v.h - 34) / 2) : Math.min(v.w - 8, ((v.h - 10) / 3 - 34) / 2)));
+      }
+    }
+    movil = Object.assign(r, { cajas: { g: cg, c: cc }, nit: d });
+    doc.dataset.forma = r.tipo;
+    for (const [k, v] of Object.entries({ pw: r.pw, ph: r.ph, lado: r.lado, franja: r.franja, barra: r.barra, tira: r.tira, feed: r.feed, mini, wg, wc, df })) doc.style.setProperty('--' + k, v + 'px');
+    doc.classList.toggle('tt-sin-botones', !toque.conBotones());
+    nit = Math.min(2.5, Math.max(1, Math.ceil(r.pw * d / PW * 2) / 2)); lienzo(pozo, PW, PH, nit); fx.nitidez(nit);
+    for (const [id, c] of [['guarda', cg], ['cola', cc]]) { const cv = $(id); lienzo(cv, c.w, c.h, d); cv.style.width = c.w + 'px'; cv.style.height = c.h + 'px'; }
+    pinta();
+  }
+  const acotaN = (v, a, b) => Math.max(a, Math.min(b, v));
+  /* Girar el teléfono a media partida pausa: los controles cambian de sitio. */
+  let dePie = !deLado();
+  addEventListener('resize', () => {
+    const p = !deLado(), giro = p !== dePie; dePie = p;
+    if (giro && enCelular() && (estado === 'jugando' || estado === 'cuenta')) pausa();
+    ajustaMovil();
+  });
+  /* `data-estado` en #tt: en el teléfono el menú no muestra un pozo vacío. */
+  function ponEstado() { const t = $('tt'); if (t.dataset.estado !== estado) t.dataset.estado = estado; }
 
   function eventos() {
     let seco = false;
@@ -585,8 +743,10 @@
       else if (ev.e === 'guarda') efecto('guarda');
       else if (ev.e === 'seco') { seco = true; efecto('seco', ev.a - ev.de, ev.celdas[0][0]); }
       else if (ev.e === 'nivel') { efecto('nivel'); avisa(`Nivel ${ev.n}`, 'nivel'); }
-      else if (ev.e === 'basura') efecto('impacto', ev.n);
+      else if (ev.e === 'basura') { efecto('impacto', ev.n); TT.vibra('golpe'); }
       else if (ev.e === 'fija') {
+        toque.corta();
+        if (ev.n || ev.ts) TT.vibra(ev.n === 4 || ev.ts || ev.pc ? 'tetris' : 'linea');
         if (ev.n || ev.ts) efecto('linea', ev.n, ev.combo, ev.ts, ev.pc, ev.b2b);
         else if (!seco) efecto('fija', Math.min(1, altura() / 20), ev.bloq?.[0]?.[0]);
         const txt = [ev.pc ? '¡Pozo limpio!' : '', ev.ts ? `T-spin${ev.n ? ' ' + ['', 'simple', 'doble', 'triple'][ev.n] : ''}` : '',
@@ -643,7 +803,7 @@
       const el = cont.querySelector(`[data-i="${i}"]`);
       if (!el) continue;
       const p = m?.pozos[i], vivo = !!(m && m.fuera[i] < 0);
-      TM.pintaResumen(el.querySelector('canvas').getContext('2d'), p ? TM.resumen(p) : mesa.editando() ? TM.resumen(deMuestra()) : '', { celda: 18, muerto: !!(m && m.fuera[i] >= 0) });
+      TM.pintaResumen(el.querySelector('canvas').getContext('2d'), p ? TM.resumen(p) : acomodando() ? TM.resumen(deMuestra()) : '', { celda: 18, muerto: !!(m && m.fuera[i] >= 0) });
       const txt = p ? `${p.lineas} lín · ${m.enviadas[i]} env` : '';
       const d = el.querySelector('.dat');
       if (d.textContent !== txt) d.textContent = txt;
@@ -674,7 +834,7 @@
     const ap = m ? [1, 2, 3].filter(i => m.fuera[i] < 0 && m.objetivo[i] === 0) : [];
     $('pozo').parentElement.dataset.apuntan = jugando && estado !== 'fin' ? ap.length : 0;
     const vivos = m ? m.vivos().length : 0, fu = m ? m.furia() : 100;
-    const ver = jugando || !!m && estado === 'cuenta' || mesa.editando();
+    const ver = jugando || !!m && estado === 'cuenta' || acomodando();
     const f = [ver, obj, ap.join(''), feed.map(x => x.id).join(','), m ? m.ko[0] : 0, vivos, fu].join('|');
     if (f === batallaFirma) return; batallaFirma = f;
     if ($('batalla').hidden === ver) { $('batalla').hidden = !ver; mesa.ajusta(); }
@@ -682,8 +842,8 @@
     $('batFuria').innerHTML = fu > 100 ? `🔥 Furia <b>×${(fu / 100).toLocaleString('es', { maximumFractionDigits: 1 })}</b>` : '<span class="tt-calma">🔥 Furia en 1:00</span>';
     $('batFuria').classList.toggle('arde', fu > 100);
     $('tt').dataset.furia = fu >= 200 ? 3 : fu >= 150 ? 2 : fu > 100 ? 1 : 0;
-    $('hudObj').textContent = obj > 0 ? nombreBot(obj) : '—';
-    $('hudObj').style.color = obj > 0 ? COLOR_BOT[obj - 1] : '';
+    toque.objetivo(true, obj > 0 ? nombreBot(obj) : 'Objetivo', obj > 0 ? COLOR_BOT[obj - 1] : '');
+    $('hudMira').textContent = ap.length; $('hudMira').parentElement.classList.toggle('peligro', ap.length > 0);
     $('batObj').innerHTML = obj > 0 ? `🎯 Atacas a ${chip(obj)} <small>cambia con ${teclaObjetivo()} o tocando un rival</small>` : '🎯 Sin objetivo';
     $('batAp').innerHTML = ap.length ? `👁 Te apunta${ap.length > 1 ? 'n' : ''} ${ap.map(chip).join(' ')}` : '<span class="tt-calma">👁 Nadie te apunta</span>';
     $('batAp').classList.toggle('peligro', ap.length > 0);
@@ -705,7 +865,7 @@
     else if (!dentro && r.parentNode === main) main.after(r);
   }
   angosto.addEventListener?.('change', ubicaRivales);
-  new MutationObserver(ubicaRivales).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(() => { ubicaRivales(); if (enCelular() === !movil) ajustaMovil(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   ubicaRivales();
   /* Tocar un rival lo vuelve tu objetivo. Es una pulsación más para la
      capa anti-bot (origen «T»: puntero, no teclado). */
@@ -767,7 +927,7 @@
     const kos = m.kos.splice(0), conKo = new Set(kos.map(k => k.a));
     for (const k of kos) {
       anotaFeed(`💀 ${chip(k.de)} deja fuera a ${chip(k.a)}`);
-      if (k.de === 0) { sello('K.O.', COLOR_TU, `a ${nombreBot(k.a)}`); efecto('ko', true); }
+      if (k.de === 0) { sello('K.O.', COLOR_TU, `a ${nombreBot(k.a)}`); efecto('ko', true); TT.vibra('ko'); }
       else if (k.a !== 0) { avisa(`¡${nombreBot(k.a)} fuera! KO de ${nombreBot(k.de)}`, 'ko'); efecto('ko', false); }
     }
     for (const i of m.caidas.splice(0)) if (i > 0 && !conKo.has(i)) { anotaFeed(`💀 ${chip(i)} se ahogó solo`); avisa(`¡${nombreBot(i)} fuera!`, 'ko'); efecto('ko', false); }
@@ -780,6 +940,7 @@
     requestAnimationFrame(bucle);
     const dt = ultimo ? Math.min(100, t - ultimo) : 0; ultimo = t;
     if (estado === 'cuenta') cuentaPaso(t);
+    ponEstado(); toque.paso(t);
     if (estado === 'fin') autoPaso(t);
     if (estado === 'jugando') {
       const ahora = Date.now();
@@ -791,7 +952,7 @@
       while (resto >= TM.PASO && estado === 'jugando') {
         resto -= TM.PASO;
         mando.paso(TM.PASO);
-        const fin = g.paso(mando.blando);
+        const fin = g.paso(mando.blando); pend = 0;
         eventos();
         if (g.m) vsEventos();
         if (fin) { if (modo === 'ultra' && fin.gano) s.tiempo = ULTRA_MS; termina(fin.gano); }
@@ -838,7 +999,7 @@
       b.hidden = !hayPc;
       b.setAttribute('aria-pressed', String(si));
       b.title = (si ? 'Salir de pantalla completa' : 'Pantalla completa') + ' (F)';
-      b.textContent = b.id === 'hudPleno' ? (si ? '🗗' : '⛶') : (si ? '🗗 Salir de pantalla completa' : '⛶ Pantalla completa');
+      b.textContent = si ? '🗗 Salir de pantalla completa' : '⛶ Pantalla completa';
     }
   }
   for (const b of document.querySelectorAll('.tt-pleno-btn')) b.addEventListener('click', () => { b.blur(); alternaPc(); pozo.focus(); });
