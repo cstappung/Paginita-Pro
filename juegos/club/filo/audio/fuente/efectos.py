@@ -292,23 +292,35 @@ def dispara(k):
     return suma(.7, (0, filtro(ruido(n), 1500, .4, 'banda') * cae(n, .018) * 3.4, .9), (0, filtro(ruido(n), 480, .7, 'banda') * cae(n, .06) * 3, .6), (0, FM('booms-and-bass/boom-hit-medium', 0, .65, tono_=1.25 + .12 * k), .9), (0, FM('impacts/impact-heavy-hard', tono_=1.1), .7), (.05, FM('mechanical/mechanical-latch-heavy', tono_=1.2), .2))
 
 
+def pronto(x, antes=.002):
+    """Quita la espera del comienzo de una grabación: el golpe cae a los `antes` segundos."""
+    i = int(np.argmax(np.abs(x) > .35 * np.abs(x).max()))
+    return bordes(x[max(0, i - int(antes * SR)):], .0008, .01)
+
+
 def avisa_vigia():
-    """El rifle toma carga: un motor grave que aprieta y se aclara. Sube poco de nota: lo que crece es la fuerza."""
+    """El rifle toma carga: un trinquete que se acelera sobre un motor grave. Aprieta, no sube de nota."""
     n = int(.95 * SR)
     u = np.arange(n) / n
-    f = 98 * 2 ** (.9 * u ** 1.4)
+    f = 98 * 2 ** (.5 * u ** 1.4)
     y = satura(sierra(f, n, 0.) + sierra(f * 1.012, n) + .6 * sierra(f * 2.99, n), 2)
-    y = filtro(y, 350 + 1900 * u ** 1.7, 1.3)
-    pul = filtro((np.sin(2 * np.pi * np.cumsum(9 + 22 * u ** 2) / SR) > 0) * 1., 60, .7)
-    y = filtro(y * (.45 + .55 * pul), 130, .7, 'alto') * (.12 + .88 * u ** 1.5)
-    return suma(.96, (0, y, .6), (0, filtro(ruido(n), 700 + 1500 * u, 1.5, 'banda') * u ** 2, .5), (0, FM('mechanical/mechanical-latch-heavy'), .5))
+    y = filtro(filtro(y, 350 + 1500 * u ** 1.7, 1.3), 130, .7, 'alto') * (.2 + .8 * u ** 1.5)
+    c = pronto(FM('mechanical/mechanical-switch-heavy', tono_=.95))[:int(.05 * SR)]
+    t, tics = 0.0, []
+    while t < .9:
+        k = t / .95
+        tics.append((t, suma(.06, (0, c, .8), (0, modos(1180, .05, PANEL), .5), (0, modos(1720, .04, PANEL), .3)), .45 + .55 * k))
+        t += .125 * (1 - k) ** .9 + .026
+    return suma(.96, (0, y, .4), *tics)
 
 
 def avisa_escudo():
+    """Dos golpes de placa contra el suelo, el segundo más fuerte, y el roce que empuja: hierro grande."""
     n = int(.45 * SR)
     u = np.arange(n) / n
-    y = filtro(sierra(70 * 2 ** (1.3 * u), n, 0.) + cuadrada(71 * 2 ** (1.3 * u), n), 500 + 1800 * u, 2) * u ** .8
-    return suma(.48, (0, y, .7), (0, FM('mechanical/mechanical-latch-heavy'), .7), (.3, FM('mechanical/mechanical-lock-heavy', .3, .46), .5))
+    placa = suma(.4, (0, pronto(FM('impacts/impact-heavy-hard', tono_=.9)), .8), (0, modos(233, .38, ((1, 1, .1), (1.48, .8, .08), (2.3, .7, .06), (3.6, .4, .04))), .7), (0, pronto(ML('Effects/Impacts/Metal-Hit', 0, .4, tono_=.55)), .6))
+    roza = filtro(ruido(n), 520, 1.6, 'banda') * np.interp(np.arange(n), np.arange(0, n, 300), sinte.rng.uniform(.2, 1.5, len(range(0, n, 300)))) * u * 2.5
+    return suma(.48, (0, placa, .7), (.2, placa, 1), (.2, roza[int(.2 * SR):], .5))
 
 
 def _grunte(largo, f0, f1, k=4.0):
@@ -320,7 +332,7 @@ def _grunte(largo, f0, f1, k=4.0):
 
 
 def avisa_mastin():
-    return suma(.42, (0, _grunte(.38, 62, 88), .8), (0, FM('mechanical/mechanical-ratchet-heavy', tono_=1.4), .3))
+    return suma(.42, (0, _grunte(.4, 58, 96, 5), 1), (0, filtro(_grunte(.4, 87, 140, 6), 900, 1.2, 'banda'), .7))
 
 
 def salta_mastin():
@@ -339,10 +351,11 @@ def chispa(k):
     return suma(.42, (0, FM('impacts/impact-light-hard', tono_=.85 + .15 * k), .9), (0, ML('Effects/Impacts/Metal-Hit', 0, .35, tono_=1.1 + .15 * k), .4), (0, chispazo(.3), .55), (.004, FM('impacts/impact-medium-hard', tono_=1.1), .4))
 
 
-def gatillo():                 # «ahora»: 0,25 s antes del disparo. El cerrojo del rifle, seco y cerca
-    c = FM('mechanical/mechanical-switch-heavy', tono_=1.0)
-    d = FM('mechanical/mechanical-latch-heavy', .06, tono_=1.15)
-    return suma(.24, (0, c, .8), (.065, d, 1), (.065, filtro(ML('Effects/Impacts/Metal-Hit', 0, .15, tono_=1.3), 3500, .7), .4))
+def gatillo():
+    """«Ahora»: 0,25 s antes del disparo. El cerrojo del rifle, seco, cerca y desde el primer milisegundo."""
+    c = pronto(FM('mechanical/mechanical-switch-heavy'), .001)
+    d = pronto(FM('mechanical/mechanical-latch-heavy', .06, tono_=1.1), .001)
+    return suma(.2, (0, d, 1), (0, c, .8), (0, modos(1320, .14, ((1, 1, .03), (1.37, .8, .022), (1.81, .6, .016))), .7), (0, filtro(ruido(int(.02 * SR)), 1700, .8, 'banda') * cae(int(.02 * SR), .005), 1.2))
 
 
 def despierta():
@@ -369,6 +382,12 @@ RE, LA = 146.83, 220.0
 def rasga(*notas, largo=1.0, paso_=.028, brillo=.5):
     """Las cuerdas del shamisen una tras otra, de grave a agudo."""
     return suma(largo, *((i * paso_, shamisen(f, largo - i * paso_, 1, brillo, .992), 1 - .12 * i) for i, f in enumerate(notas)))
+
+
+def remate(k):
+    """El golpe que cae al ritmo después de cada corte: taiko y una cuerda grave. Cuatro notas que suben."""
+    f = (RE / 2, LA / 2, RE, LA)[k]
+    return suma(.62, (0, taiko((74, 82, 88, 96)[k], .55, 1.1, .2), .8), (0, shamisen(f, .6, 1, .5), .8), (0, shamisen(f * 1.5, .5, 1, .45), .35))
 
 
 def cargado():
@@ -455,6 +474,8 @@ for i in range(2):
     E[f'salto{i + 1}'] = (lambda i=i: salto(i), -21)
     E[f'saltoMuro{i + 1}'] = (lambda i=i: salto_muro(i), -18)
     E[f'dispara{i + 1}'] = (lambda i=i: dispara(i), -16)
+for i in range(4):
+    E[f'remate{i + 1}'] = (lambda i=i: remate(i), -16)
 for i in range(3):
     E[f'tajo{i + 1}'] = (lambda i=i: tajo(i), -17)
     E[f'corta{i + 1}'] = (lambda i=i: corta(i), -12)
