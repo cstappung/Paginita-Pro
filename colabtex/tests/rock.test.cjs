@@ -436,6 +436,41 @@ test('los movimientos: el guion solo pide los que existen, ninguno deja la pose 
   assert.deepEqual([...vistos].sort(), [...GESTOS_CANTANTE].sort());
 });
 
+test('el baterista: la baqueta cae sobre cada tambor, los brazos no se cruzan y el golpe llega acelerando', async () => {
+  const B = await import('../../juegos/hero/js/rock/baterista.js');
+  // el punto de cada golpe está sobre su pieza: dentro del radio y pegado al plano del parche o del platillo
+  for (const k of B.GOLPEABLES) for (const h of [0, 1]) {
+    const p = B.toque(k, h), q = B.TAMBORES[k] || B.PLATOS[k], rz = q.lado || 0;
+    assert.ok(Math.hypot(p.x - q.x, p.z - q.z) < q.r + 0.05, `${k}: fuera de la pieza`);
+    const n = [-Math.sin(rz), Math.cos(rz) * Math.cos(q.inc), Math.cos(rz) * Math.sin(q.inc)];
+    const alto = (p.x - q.x) * n[0] + (p.y - q.y) * n[1] + (p.z - q.z) * n[2] - (q.h ? q.h / 2 : 0);
+    assert.ok(alto > 0 && alto < 0.02, `${k}: la punta queda a ${alto} m`);
+    assert.ok(q.inc < 0, `${k}: el parche mira al baterista`);
+  }
+  // un compás con ride y caja, uno con charles y platillo, un remate y un final a dos platillos
+  const S = 60 / 140 / 4, g = [];
+  const pon = (c, pasos, k) => pasos.forEach((s) => g.push({ t: (c * 16 + s) * S, k }));
+  pon(0, [0, 6, 8], 'kick'); pon(0, [0, 2, 4, 6, 8, 10, 12, 14], 'ride'); pon(0, [4, 12], 'snare'); pon(0, [0], 'crash');
+  pon(1, [0, 2, 4, 6, 8, 10, 12, 14], 'hat'); pon(1, [4, 12], 'snare'); pon(1, [0], 'crash');
+  pon(2, [8, 9, 10, 11], 'snare'); pon(2, [12, 14], 'tom1'); pon(2, [13], 'tom2'); pon(2, [15], 'ftom'); pon(3, [0, 8], 'crash');
+  g.sort((a, b) => a.t - b.t);
+  const [izq, der, pie] = B.reparteManos(g);
+  assert.equal(pie.length, 3);
+  for (const m of [izq, der]) for (let i = 1; i < m.length; i++) assert.ok(m[i].t - m[i - 1].t > 1.5 * S, `una mano no da dos golpes a ${m[i].t - m[i - 1].t} s`);
+  assert.equal(der.at(-1).d, 'crash2'); assert.equal(der.at(-2).d, 'ftom'); assert.ok(der.at(-1).t > izq.at(-2).t, 'saliendo del remate, el platillo lo da una sola mano');
+  const donde = (m, h, t) => { const e = m.filter((x) => x.t <= t + 1e-6).at(-1); return e && B.toque(e.d, h).x; };
+  for (let t = 0; t < 57 * S; t += S) { const a = donde(izq, 0, t), b = donde(der, 1, t); if (a !== undefined && b !== undefined) assert.ok(a > b, `brazos cruzados en el paso ${Math.round(t / S)}`); }
+  // toca en el golpe, se separa después, y cae cada vez más rápido
+  for (const gap of [0.1, 0.2, 0.43, 0.86, 2]) {
+    const al = (a) => B.altura(a, gap - a);
+    assert.ok(al(0) < 1e-6 && al(gap) < 1e-6 && al(gap * 0.5) > 0.03, `hueco ${gap}`);
+    for (let a = 0, v = al(0); a < gap; a += 0.002) { const n = al(Math.min(gap, a + 0.002)); assert.ok(n >= 0 && Math.abs(n - v) < 0.06, `salto en ${a} de ${gap}`); v = n; }
+    assert.ok(al(gap - 0.01) - al(gap) > al(gap - 0.03) - al(gap - 0.02), 'el golpe llega acelerando');
+    assert.ok(B.viaje(0, gap) === 0 && B.viaje(gap, 0) === 1);
+  }
+  assert.ok(B.pisada(0) === 0 && B.pisada(1) === 0 && B.pisada(0.07) > 0.8);
+});
+
 test('los hombros: el brazo y el torso quedan cosidos, sin bordes abiertos en ninguna pose', async () => {
   const { pathToFileURL } = require('node:url'), raiz = path.join(__dirname, '../../juegos/hero');
   const THREE = await import(pathToFileURL(path.join(raiz, 'vendor/three-0.160.0/three.module.min.js')).href);
