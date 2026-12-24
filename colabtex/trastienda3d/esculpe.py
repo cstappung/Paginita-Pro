@@ -1,5 +1,5 @@
 """Formas orgánicas de Trastienda por campos de distancia: el Inquilino y la
-   mano con la linterna.  python esculpe.py [inquilino|mano]
+   mano con la linterna.  python esculpe.py [inquilino|mano|traje|farolero|banista]
    Salen a juegos/trastienda/mod/<x>.bin + .json: posición, normal, color
    (r = oclusión, g = cuánto papel queda pegado, b = tono) y huesos con peso."""
 import json, os, sys
@@ -316,6 +316,163 @@ def mano():
     manga = ((tt > -.002) & (r > .033)).astype(float)
     col = np.stack([ao, manga, np.clip(.5 + .2 * ruido3(v, 40, 6), 0, 1)], 1)
     v, n, col, t = reduce(v, n, col, t, 15000); guarda('mano', v, n, col, t)
+
+
+# ---------------------------------------------------------------- las criaturas de los niveles 2 y 3
+# Comparten huesos y medidas con el Inquilino: criatura.js las mueve igual. El
+# canal g es el material (n × 48 + 24): cada cara es de uno solo, como en el traje.
+HOM, COD, MUN, PAL = v3(.235, 1.97, .02), v3(.35, 1.40, .05), v3(.415, .83, -.03), v3(.435, .72, -.05)
+CAD, ROD, TOB, PUN = v3(.105, 1.27, .0), v3(.125, .70, -.035), v3(.12, .085, .03), v3(.14, .032, -.205)
+PEL, LUM, PEC, CUE, NUC, CAB = v3(0, 1.30, .01), v3(0, 1.50, .02), v3(0, 1.80, .03), v3(0, 2.05, .03), v3(0, 2.20, -.015), v3(0, 2.365, -.05)
+
+
+def _dedos():
+    o = []
+    for k in range(5):
+        if k < 4: b = PAL + v3(-.012 + .004 * k, -.055, -.048 + .031 * k); la = [.135, .155, .148, .12][k]; m = b + v3(.006, -la, -.012 + .006 * k); p = m + v3(-.012, -la * 1.02, -.006 + .004 * k)
+        else: b = PAL + v3(-.018, .0, -.04); m = b + v3(-.03, -.075, -.045); p = m + v3(-.012, -.085, -.012)
+        o.append((b, m, p))
+    return o
+
+
+DED = _dedos()
+def _q(P): Q = P.copy(); Q[..., 0] = np.abs(Q[..., 0]); return Q
+
+
+def _mano(Q, d, g=1.):
+    d = smin(d, capsula(Q, MUN, PAL, .023 * g, .020 * g), .015); d = smin(d, elipse(Q, PAL + v3(0, -.01, 0), v3(.020 * g, .068, .05)), .025)
+    for b, m, p in DED: d = smin(d, capsula(Q, b, m, .0145 * g, .0115 * g), .010); d = smin(d, elipse(Q, m, v3(.0145, .016, .0145) * g), .006); d = smin(d, capsula(Q, m, p, .0115 * g, .0062), .006)
+    return d
+
+
+def _termina(nom, partes, cabeza, tono, caras, cc, corte=2.10, alto=2.62, rigidas=()):
+    """partes: lista de (función, material). El cuerpo a 6,6 mm; la cabeza aparte, más fina."""
+    def une(fs): return lambda P: np.minimum.reduce([f(P) for f, _ in fs])
+    def pieza(fs, lo, hi, paso, n, filtro):
+        f = une(fs); v, no, t = malla(f, lo, hi, paso)
+        if filtro: t = t[v[t][:, :, 1].min(1) < corte + .016]; us = np.unique(t); m = np.zeros(len(v), int); m[us] = np.arange(len(us)); v, no, t = v[us], no[us], m[t]
+        de = np.stack([g(v) for g, _ in fs], 1); ma = np.array([m for _, m in fs])[de.argmin(1)]; ao = oclusion(f, v, no)
+        return reduce(v, no, np.stack([ao, (ma * 48 + 24) / 255, np.clip(tono(v), 0, 1)], 1), t, n)
+    A = pieza(partes, v3(-.62, -.03, -.36), v3(.62, corte + .06, .36), .0066, caras, True); B = pieza(cabeza, v3(-.18, corte, -.26), v3(.18, alto, .16), .0026, cc, False); print(nom, 'esculpido')
+    v, n, col = (np.concatenate([a, b]) for a, b in zip(A[:3], B[:3])); t = np.concatenate([A[3], B[3] + len(A[0])])
+    k = np.round((col[:, 1] * 255 - 24) / 48).astype(int); f = np.sort(k[t], 1)[:, 1]; par = np.stack([t.ravel(), np.repeat(f, 3)], 1); u, inv = np.unique(par, axis=0, return_inverse=True); v, n, col, t = v[u[:, 0]], n[u[:, 0]], col[u[:, 0]].copy(), inv.reshape(-1, 3); col[:, 1] = (u[:, 1] * 48 + 24) / 255
+    L = lambda p, s: v3(p[0] * s, p[1], p[2])
+    H = [('pelvis', -1, PEL + v3(0, -.03, 0), LUM, .12, .08), ('lumbar', 0, LUM, PEC, .08, .13), ('pecho', 1, PEC, CUE, .15, .12), ('cuello', 2, CUE, NUC, .045, .04), ('cabeza', 3, NUC + v3(0, .02, 0), CAB + v3(0, .06, 0), .06, .1)]
+    for s, l in ((1, 'I'), (-1, 'D')):
+        b0 = len(H); H += [('brazo' + l, 2, L(HOM, s), L(COD, s), .045, .032), ('ante' + l, b0, L(COD, s), L(MUN, s), .034, .022), ('mano' + l, b0 + 1, L(MUN, s), L(PAL + v3(0, -.05, 0), s), .03, .045)]
+        for i, (b, m, p) in enumerate(DED): H += [(f'dedo{i}{l}', b0 + 2, L(b, s), L(m, s), .012, .01), (f'punta{i}{l}', len(H), L(m, s), L(p, s), .01, .005)]
+        b1 = len(H); H += [('muslo' + l, 0, L(CAD, s), L(ROD, s), .07, .043), ('pierna' + l, b1, L(ROD, s), L(TOB, s), .04, .025), ('pie' + l, b1 + 1, L(TOB, s), L(PUN, s), .034, .022)]
+    idx, w = huesos(v, H, 3.2)
+    q = np.clip((v[:, 1] - 2.15) / .09 + np.clip(-(v[:, 2] + .045) / .03, 0, 1.5), 0, 1); q = q * q * (3 - 2 * q) * (v[:, 1] > 2.11); w = w * (1 - q[:, None]); k = np.where((idx == 4).any(1), (idx == 4).argmax(1), 3)
+    for i in np.flatnonzero(q > 0): w[i, k[i]] += q[i]; idx[i, k[i]] = 4
+    for f, h in rigidas: m = f(v) < .006; idx[m] = [h, 0, 0, 0]; w[m] = [1, 0, 0, 0]     # lo duro no se dobla
+    w /= w.sum(1, keepdims=True); guarda(nom, v, n, col, t, idx, w, {'huesos': [[h[0], h[1], [round(float(x), 4) for x in h[2]]] for h in H]})
+
+
+def farolero():
+    """Impermeable de faena, una lámpara de jaula por cabeza que una mandíbula muerde, y las linternas de los que encontró."""
+    rd = np.random.default_rng(41); LA = CAB + v3(0, .055, -.012)
+    def caida(P): return .0035 * ruido3(P, 11, 42) + .0012 * ruido3(P, 40, 43)
+    def abrigo(P):
+        Q = _q(P); ex, y, z = P[..., 0], P[..., 1], P[..., 2]
+        d = capsula(P, v3(0, 1.30, .02), v3(0, 1.72, .035), .135, .165); d = smin(d, elipse(P, v3(0, 1.84, .045), v3(.20, .20, .145)), .06); d = smin(d, elipse(P, v3(0, 1.99, .09), v3(.15, .10, .10)), .06)   # joroba
+        d = smin(d, capsula(Q, v3(.06, 1.99, .035), HOM, .075, .070), .05); d = smin(d, capsula(Q, HOM, COD, .070, .056), .04); d = smin(d, capsula(Q, COD, MUN + v3(0, .07, 0), .057, .062), .03)
+        # faldón: cae hasta bajo la rodilla y se abre
+        t = np.clip((1.34 - y) / .82, 0, 1); a = np.arctan2(z - .01, ex); ra = np.hypot(ex / 1.12, (z - .01) / .92); r0 = .135 + .105 * t + .016 * t * np.sin(a * 9 + 2 * np.sin(a * 2)) + .012 * t * ruido3(P * [1, .25, 1], 14, 44)
+        bajo = .53 + .035 * np.sin(a * 5 + 1) + .03 * ruido3(P * [1, 0, 1], 12, 45); f = np.maximum(np.abs(ra - r0) - .0075, np.maximum(bajo - y, y - 1.36)); d = smin(d, f, .02)
+        d = np.maximum(d, -np.maximum(np.abs(ex) - .010 - .03 * t, np.maximum(z + .02, y - 1.12)) * 1.)  # tajo adelante
+        pl = .0065 * np.sin(y * 92 + 2.2 * np.sin(a * 2) + 2 * ruido3(P, 7, 46)) * (np.exp(-((y - 1.40) / .07)**2) + np.exp(-((y - .93) / .06)**2) * (np.abs(ex) > .28) * .8)
+        d = smin(d, np.maximum(np.hypot(np.hypot(ex, z - .03) - .115 - .02 * (y - 2.0) / .08, 0) - .010, np.abs(y - 2.075) - .055), .02)  # cuello parado
+        return d + pl + caida(P)
+    def carne(P):  # manos y muñecas quemadas, y el cuello
+        Q = _q(P); d = _mano(Q, capsula(Q, MUN + v3(-.01, .12, .01), MUN, .030, .022), 1.12); d = smin(d, capsula(P, CUE + v3(0, -.05, 0), NUC, .046, .037), .03)
+        for k in range(5): a = k * 1.3; d = smin(d, capsula(P, v3(.045 * np.cos(a), 2.02, .03 + .045 * np.sin(a)), v3(.040 * np.cos(a + .5), 2.21, -.015 + .04 * np.sin(a + .5)), .012, .010), .012)
+        return d + .0016 * ruido3(P, 48, 47) + .0022 * ruido3(P, 20, 48)
+    def botas(P):
+        Q = _q(P); d = capsula(Q, ROD + v3(0, .06, .01), TOB + v3(0, .02, 0), .062, .052); d = smin(d, capsula(Q, TOB + v3(0, -.03, .02), PUN, .050, .042), .03)
+        d = np.maximum(d, .004 - P[..., 1]); return d + .004 * np.sin(P[..., 1] * 90 + 2 * ruido3(P, 7, 49)) * np.exp(-((P[..., 1] - .22) / .1)**2) + .0025 * ruido3(P, 12, 50)
+    # las linternas robadas: del cinturón y del pecho, cada una con su cordel
+    lin = []
+    for k in range(11):
+        a = -2.6 + k * .5 if k < 7 else [-.55, .5, -.2, .75][k - 7]; pe = k >= 7
+        if pe: c = v3(.17 * np.sin(a), rd.uniform(1.50, 1.62), .035 - .185 * np.cos(a)); la = rd.uniform(.05, .13)
+        else: c = v3(.205 * np.sin(a), 1.25, .015 - .180 * np.cos(a)); la = rd.uniform(.03, .16)
+        lin.append((c, c + v3(rd.uniform(-.02, .02), -la, 0) + v3(np.sin(a), 0, -np.cos(a)) * .022, rd.uniform(.9, 1.2)))
+    def cordel(P):
+        d = np.full(P.shape[:-1], 9.)
+        for a, b, _ in lin: d = np.minimum(d, capsula(P, a + v3(0, .05, 0), b, .0055, .0055))
+        y, z = P[..., 1], P[..., 2]; r = np.hypot(P[..., 0] / 1.08, (z - .015) / .95); return np.minimum(d, np.hypot(np.clip(np.abs(y - 1.262) - .016, 0, None), r - .172) - .0065)
+    def linternas(P):
+        d = np.full(P.shape[:-1], 9.)
+        for _, b, e in lin:
+            q = np.linalg.norm(P - (b + v3(0, -.10, 0)), axis=-1); m = q < .16
+            if not m.any(): continue
+            R = P[m]; c = np.maximum(np.hypot(R[:, 0] - b[0], R[:, 2] - b[2]) - .0175 * e, np.abs(R[:, 1] - b[1] + .055) - .055); h = np.maximum(np.hypot(R[:, 0] - b[0], R[:, 2] - b[2]) - np.clip(.018 + (b[1] - .105 - R[:, 1]) * .35, .018, .028) * e, np.abs(R[:, 1] - b[1] + .130) - .022); d[m] = np.minimum(d[m], np.minimum(c, h) - .002)
+        return d
+    # la cabeza
+    def vidrio(P): return elipse(P, LA + v3(0, .005, 0), v3(.078, .108, .078))
+    def jaula(P):
+        q = P - LA; r = np.hypot(q[..., 0], q[..., 2]); a = np.arctan2(q[..., 2], q[..., 0]); y = q[..., 1]; R0 = .0955 * np.sqrt(np.clip(1 - (y / .17)**2, 0, 1)); s = (a / (2 * np.pi / 8)) % 1 - .5
+        d = np.hypot(s * 2 * np.pi / 8 * r, r - R0) - .0052; d = np.where(np.abs(y) > .125, 9., d)
+        for yy in (-.075, -.01, .06): d = np.minimum(d, np.hypot(r - .0975 * np.sqrt(1 - (yy / .17)**2), y - yy) - .0058)
+        tapa = np.maximum(r - np.interp(y, [.088, .118, .150, .175], [.112, .100, .060, .022]), np.abs(y - .13) - .045) - .003; d = np.minimum(d, tapa); d = np.minimum(d, np.hypot(np.hypot(q[..., 0], y - .198) - .024, q[..., 2]) - .0055)
+        return np.minimum(d, np.maximum(r - .088, np.abs(y + .118) - .012) - .003)
+    dl = [(LA + v3(.090 * np.sin(a), -.086 + .010 * np.cos(a * 2), -.090 * np.cos(a)), a, rd.uniform(.9, 1.15)) for a in np.linspace(-1.5, 1.5, 13)] + [(LA + v3(.083 * np.sin(a), .083, -.083 * np.cos(a)), a, -rd.uniform(.8, 1.1)) for a in np.linspace(-1.1, 1.1, 10)]
+    def dientes(P):
+        d = np.full(P.shape[:-1], 9.)
+        for c, a, e in dl: q = P - c; d = np.minimum(d, elipse(np.stack([q[..., 0] * np.cos(a) + q[..., 2] * np.sin(a), q[..., 1], q[..., 2] * np.cos(a) - q[..., 0] * np.sin(a)], -1), v3(0, 0, 0), v3(.0078, .0195 * abs(e), .0060)))
+        return d
+    def quijada(P):  # la mandíbula que sostiene la lámpara, y piel derretida que sube por atrás
+        q = P - LA; r = np.hypot(q[..., 0], q[..., 2]); y = q[..., 1]; at = np.clip(q[..., 2] / .09, -1, 1)
+        d = np.maximum(np.abs(r - .093) - .004, np.abs(y + .112 - .040 * np.clip(at, 0, 1)) - .008 - .045 * np.clip(at, 0, 1)) - .008; d = smin(d, elipse(P, LA + v3(0, -.150, -.062), v3(.052, .040, .042)), .035); Q = _q(P); d = smin(d, capsula(Q, LA + v3(.092, -.105, .035), LA + v3(.045, -.165, -.055), .017, .020), .030)
+        d = smin(d, elipse(P, LA + v3(0, -.135, .005), v3(.070, .030, .070)), .03); d = smin(d, capsula(P, NUC + v3(0, -.08, 0), LA + v3(0, -.15, .02), .036, .042), .045)
+        for k in range(7): a = k * .9; d = smin(d, capsula(P, NUC + v3(.034 * np.cos(a), -.10, .034 * np.sin(a)), LA + v3(.066 * np.cos(a + .35), -.128, .066 * np.sin(a + .35)), .010, .007), .012)
+        for a, l in ((2.2, .13), (2.8, .16), (3.5, .15), (4.1, .10), (1.75, .06), (4.55, .07)): p = LA + v3(.099 * np.sin(a), -.06, -.099 * np.cos(a)); d = smin(d, capsula(P, p, p + v3(0, l, 0) * [1, 1, 1] + v3(-.02 * np.sin(a), 0, .02 * np.cos(a)) * (l > .12), .020, .007), .022)
+        return d + .0016 * ruido3(P, 60, 51) + .002 * ruido3(P, 25, 52)
+    tono = lambda v: .5 + .28 * ruido3(v, 6, 53)
+    cuerpo = [(abrigo, 0), (carne, 1), (botas, 2), (cordel, 4), (linternas, 4)]; cab = [(vidrio, 3), (jaula, 4), (dientes, 2 + 3), (quijada, 1)]
+    # linternas del cinturón con la pelvis; las del pecho, con el pecho
+    _termina('farolero', cuerpo, cab, tono, 34000, 20000, corte=2.13, rigidas=[(lambda v: linternas(v) + 9 * (v[:, 1] > 1.32), 0), (lambda v: linternas(v) + 9 * (v[:, 1] <= 1.32), 1)])
+
+
+def banista():
+    """Gorro y antiparras que ya son parte de la cara, traje de baño antiguo, piel de porcelana mojada y azulejos por dientes."""
+    boca = CAB + v3(0, -.088, -.088)
+    def piel(P):
+        Q = _q(P); d = elipse(P, PEL, v3(.135, .11, .092)); d = smin(d, capsula(P, v3(0, 1.34, .02), v3(0, 1.62, .035), .086, .10), .06); d = smin(d, elipse(P, PEC, v3(.175, .225, .108)), .05); d = smin(d, elipse(P, v3(0, 1.49, -.045), v3(.085, .12, .06)), .05)
+        d = smin(d, capsula(Q, v3(.03, 2.0, .03), HOM, .056, .052), .05); d = smin(d, capsula(P, CUE + v3(0, -.03, 0), NUC, .052, .046), .045); d = smin(d, capsula(Q, v3(.036, 2.02, -.024), v3(.030, 2.21, -.018), .012, .011), .02)
+        d = smin(d, capsula(Q, HOM, COD, .050, .034), .035); d = smin(d, elipse(Q, HOM + v3(.012, -.04, 0), v3(.055, .085, .055)), .03); d = smin(d, capsula(Q, COD, MUN, .037, .023), .02); d = _mano(Q, d, 1.05)
+        for (b, m, p), (b2, m2, p2) in zip(DED[:3], DED[1:4]):   # membrana entre los dedos
+            for u in (.25, .55, .85): d = smin(d, capsula(Q, b + (m - b) * u, b2 + (m2 - b2) * u, .0055, .0055), .010)
+        d = smin(d, capsula(Q, CAD, ROD, .080, .046), .045); d = smin(d, elipse(Q, ROD + v3(0, .01, -.008), v3(.047, .055, .048)), .025); d = smin(d, capsula(Q, ROD, TOB, .043, .026), .02); d = smin(d, elipse(Q, ROD + v3(0, -.17, .03), v3(.042, .14, .045)), .035); d = smin(d, capsula(Q, TOB + v3(0, -.03, .03), PUN, .038, .030), .03)
+        for k in range(5): d = smin(d, capsula(Q, PUN + v3(-.034 + k * .016, .004, .03), PUN + v3(-.038 + k * .018, -.004, -.045 + .008 * k), .012, .009), .008)
+        return d + .0010 * ruido3(P, 30, 61) + .0022 * ruido3(P, 9, 62)
+    def cara(P):
+        Q = _q(P); d = elipse(P, CAB + v3(0, .02, .012), v3(.086, .112, .104)); d = smin(d, elipse(P, CAB + v3(0, -.075, -.028), v3(.060, .080, .066)), .035); d = smin(d, elipse(Q, CAB + v3(.052, -.030, -.060), v3(.018, .016, .022)), .02); d = smin(d, capsula(P, NUC + v3(0, -.08, 0), NUC + v3(0, .04, .01), .042, .046), .03)
+        d = smin(d, capsula(P, CAB + v3(0, .015, -.098), CAB + v3(0, -.022, -.104), .009, .012), .020)
+        b = elipse(P, boca, v3(.056, .031, .05)); d = -smin(-d, b, .006)
+        for s in (-1, 1): d = -smin(-d, capsula(P, boca + v3(s * .050, .004, -.01), boca + v3(s * .070, .022, .022), .0045, .002), .004)
+        return d + .0007 * ruido3(P, 60, 63)
+    dl = [(boca + v3(.0118 * k, a * (.0165 - .0009 * k * k * .5), -.012 + .0017 * k * k), a) for a in (1, -1) for k in range(-3, 4)]
+    def dientes(P):   # azulejos cuadrados, con su fragüe
+        d = np.full(P.shape[:-1], 9.)
+        for c, a in dl: q = np.abs(P - c) - v3(.0052, .0098, .0036); d = np.minimum(d, np.linalg.norm(np.clip(q, 0, None), axis=-1) + np.clip(q.max(-1), None, 0) - .0006)
+        return d
+    def gorro(P):
+        d = elipse(P, CAB + v3(0, .026, .014), v3(.0935, .1185, .1115)); y = P[..., 1] - CAB[1] + (P[..., 2] - CAB[2]) * .35; d = np.maximum(d, .026 - y) + .0012 * np.sin(P[..., 0] * 260) * np.exp(-((y - .05) / .04)**2); bor = np.hypot(np.clip(elipse(P, CAB + v3(0, .026, .014), v3(.0935, .1185, .1115)), -.002, None), y - .026) - .0045
+        Q = _q(P); corr = np.minimum(capsula(Q, CAB + v3(.092, .00, .015), CAB + v3(.066, -.105, -.02), .0055, .0055), capsula(Q, CAB + v3(.066, -.105, -.02), CAB + v3(.0, -.163, -.060), .0055, .0055)); return np.minimum(np.minimum(d, bor), corr)
+    OJ = CAB + v3(.037, .010, -.094)
+    def aro(P):
+        Q = _q(P) - OJ; c, s = np.cos(.32), np.sin(.32); x = Q[..., 0] * c + Q[..., 2] * s * -1; z = Q[..., 0] * s + Q[..., 2] * c; r = np.hypot(x, Q[..., 1] * 1.12); d = np.maximum(np.abs(r - .0285) - .0055, np.abs(z) - .017) - .002
+        d = np.minimum(d, capsula(P, CAB + v3(-.012, .012, -.108), CAB + v3(.012, .012, -.108), .005, .005)); Q = _q(P); e = np.abs(elipse(P, CAB + v3(0, .020, .013), v3(.0945, .119, .1125))) - .004; tira = np.maximum(e, np.maximum(np.abs(P[..., 1] - CAB[1] - .012 - (P[..., 2] - CAB[2]) * .12) - .0085, .062 - Q[..., 0])); return np.minimum(d, tira)
+    def lente(P):
+        Q = _q(P) - OJ; c, s = np.cos(.32), np.sin(.32); q = np.stack([Q[..., 0] * c - Q[..., 2] * s, Q[..., 1] * 1.12, Q[..., 0] * s + Q[..., 2] * c], -1); return elipse(q, v3(0, 0, -.001), v3(.0275, .0275, .0135))
+    def traje(P):  # tirantes y hasta medio muslo: un pelo por encima de la piel
+        Q = _q(P); d = piel(P); y = P[..., 1]; ex = Q[..., 0]; z = P[..., 2]
+        esc = 1.80 + .10 * np.clip((ex - .05) / .08, 0, 1); den = np.minimum(np.minimum(y - 1.075, esc - y), .172 + .06 * np.clip((1.45 - y) / .08, 0, 1) - ex); tir = np.minimum(np.minimum(y - 1.70, 2.06 - y), .026 - np.abs(ex - .108)); m = np.maximum(den, tir)
+        return np.maximum(d - .0065 - .0014 * np.sin(y * 130 + 2 * ruido3(P, 8, 64)) * np.exp(-((y - 1.38) / .06)**2), -m)
+    tono = lambda v: .5 + .28 * ruido3(v, 6, 65)
+    _termina('banista', [(piel, 0), (traje, 1)], [(cara, 0), (gorro, 2), (lente, 3), (aro, 4), (dientes, 5)], tono, 32000, 20000, corte=2.12)
 
 
 if __name__ == '__main__':

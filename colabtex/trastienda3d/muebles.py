@@ -204,6 +204,121 @@ p.torno([(0, -.105), (.0155, -.105), (.0172, -.1), (RL, -.09), (RL, .055), (.018
 for i in range(11): p.torno([(RL, -.078 + i * .011), (RL + .0008, -.077 + i * .011), (RL + .0008, -.072 + i * .011), (RL, -.071 + i * .011)], NEGRO, .3, 28, M)
 p.torno([(.0268, .098), (.0278, .099), (.0278, .103), (.0268, .104)], ACERO, .6, 28, M); p.caja(0, RL - .002, -.066, .011, .005, .016, NEGRO, .55, .002)
 
+# ================================================================ nivel 2: los túneles
+p = Pieza('valvula', True)  # sobre el muro, plano z = 0; el eje de la llave sale hacia +z a 1,35 m
+p.tubo((0, 0, .11), (0, 1.17, .11), .07, METAL, .40, 22, None, False); p.tubo((0, 1.53, .11), (0, 2.55, .11), .07, METAL, .40, 22, None, False)
+for y in (1.17, 1.215, 1.485, 1.53, .30, .345): p.tubo((0, y - .016, .11), (0, y + .016, .11), .115, METAL, .34, 22)
+for y in (1.193, 1.507, .323):
+    for k in range(8): a = k * math.pi / 4; p.tubo((.095 * math.cos(a), y - .045, .11 + .095 * math.sin(a)), (.095 * math.cos(a), y + .045, .11 + .095 * math.sin(a)), .0085, ACERO, .4, 6)
+p.torno([(.066, 1.22), (.09, 1.25), (.108, 1.30), (.114, 1.35), (.108, 1.40), (.09, 1.45), (.066, 1.48)], METAL, .44, 24, Matrix.Translation((0, 0, .11)))
+p.tubo((0, 1.35, .17), (0, 1.35, .235), .062, METAL, .42, 20, .052); p.tubo((0, 1.35, .235), (0, 1.35, .255), .072, METAL, .36, 20)
+for s in (-1, 1): p.tubo((s * .032, 1.35, .25), (s * .032, 1.35, .32), .009, ACERO, .45, 8)
+p.tubo((0, 1.35, .25), (0, 1.35, .345), .012, ACERO, .72, 12); p.caja(0, 1.338, .322, .085, .024, .018, METAL, .4, .004)
+p.tubo((.115, 1.66, .11), (.115, 1.66, .20), .011, ACERO, .5, 8); p.tubo((0, 1.66, .11), (.115, 1.66, .11), .011, ACERO, .5, 8)          # manómetro
+p.tubo((.115, 1.66, .198), (.115, 1.66, .236), .052, NEGRO, .3, 24); p.tubo((.115, 1.66, .2365), (.115, 1.66, .2385), .045, PAPEL, .8, 24); p.caja(.108, 1.655, .239, .034, .004, .001, NEGRO, .05, 0, R(38, 'Z'))
+p.caja(-.17, 1.60, .012, .15, .11, .006, METAL, .8, .002); p.caja(-.17, 1.612, .0155, .13, .086, .001, PAPEL, .75, 0)
+for y in (.75, 2.05): p.caja(0, y, .04, .17, .035, .10, ACERO, .3, .004)
+p = Pieza('volante')  # gira sobre z, origen en el eje
+for k in range(28):
+    a, b = k * 2 * math.pi / 28, (k + 1) * 2 * math.pi / 28; p.tubo((.158 * math.cos(a), .158 * math.sin(a), .012), (.158 * math.cos(b), .158 * math.sin(b), .012), .0135, METAL, .5, 10, None, False)
+for k in range(5): a = k * 2 * math.pi / 5 + .3; p.tubo((.02 * math.cos(a), .02 * math.sin(a), 0), (.15 * math.cos(a), .15 * math.sin(a), .012), .010, METAL, .46, 8, .008)
+p.tubo((0, 0, -.014), (0, 0, .018), .031, METAL, .44, 18); p.tubo((0, 0, .018), (0, 0, .028), .015, ACERO, .6, 6)
+
+p = Pieza('herramienta', True)  # caja de herramientas; la tapa va aparte
+W, D, H = .56, .27, .21
+p.caja(0, .0, 0, W, .018, D, METAL, .42, .003)
+for s in (-1, 1): p.caja(s * (W / 2 - .004), .0, 0, .008, H, D, METAL, .46, .003); p.caja(0, 0, s * (D / 2 - .004), W, H, .008, METAL, .46, .003); p.caja(s * .17, H - .055, D / 2 + .004, .034, .05, .010, ACERO, .6, .003)
+p.caja(0, .10, 0, W - .02, .006, D - .02, NEGRO, .10, 0)
+for k in range(6): p.tubo((-.2 + k * .07, .115, -.09 + .02 * (k % 3)), (-.12 + k * .06, .12, .08 - .015 * (k % 2)), .007 + .002 * (k % 3), ACERO, .4 + .05 * (k % 4), 8)
+p.caja(.12, .106, .02, .16, .03, .05, METAL, .3, .004, R(24, 'Y')); p.caja(-.15, .106, -.05, .13, .02, .03, PLAST, .3, .004, R(-31, 'Y'))
+p = Pieza('herramientaTapa')  # bisagra atrás: origen en (0, .21, -.135)
+p.caja(0, 0, .135, .564, .012, .274, METAL, .48, .003); p.caja(0, .010, .135, .47, .055, .16, METAL, .48, .012)
+for s in (-1, 1): p.caja(s * .278, -.02, .135, .008, .035, .274, METAL, .46, .002)
+p.tubo((-.09, .092, .135), (.09, .092, .135), .010, NEGRO, .2, 10)
+for s in (-1, 1): p.tubo((s * .09, .06, .135), (s * .09, .096, .135), .008, ACERO, .5, 8)
+
+p = Pieza('lampara')  # cuelga del techo; el difusor va aparte
+p.caja(0, -.055, 0, 1.24, .05, .13, METAL, .52, .012); p.caja(0, -.062, 0, 1.18, .012, .15, NEGRO, .3, .003)
+for s in (-1, 1): p.caja(s * .60, -.135, 0, .035, .085, .15, METAL, .5, .008); p.tubo((s * .45, 0, 0), (s * .45, -.02, 0), .018, ACERO, .4, 10)
+for k in range(9): x = -.52 + k * .13; p.tubo((x, -.062, -.074), (x, -.135, -.060), .0032, ACERO, .5, 6); p.tubo((x, -.135, -.060), (x, -.150, 0), .0032, ACERO, .5, 6); p.tubo((x, -.150, 0), (x, -.135, .060), .0032, ACERO, .5, 6); p.tubo((x, -.135, .060), (x, -.062, .074), .0032, ACERO, .5, 6)
+for z in (-.06, 0, .06): p.tubo((-.59, -.137 - (.013 if z == 0 else 0), z), (.59, -.137 - (.013 if z == 0 else 0), z), .0032, ACERO, .5, 6)
+
+p = Pieza('canio'); p.tubo((0, 0, 0), (0, 0, 1), .085, METAL, .42, 18, None, False)   # un metro, en z
+p = Pieza('canioChico'); p.tubo((0, 0, 0), (0, 0, 1), .038, METAL, .46, 12, None, False)
+p = Pieza('brida'); p.tubo((0, 0, -.034), (0, 0, -.003), .125, METAL, .36, 22); p.tubo((0, 0, .003), (0, 0, .034), .125, METAL, .36, 22)
+for k in range(8): a = k * math.pi / 4; p.tubo((.105 * math.cos(a), .105 * math.sin(a), -.05), (.105 * math.cos(a), .105 * math.sin(a), .05), .0085, ACERO, .4, 6)
+p = Pieza('codoG'); p.torno([(0, -.12), (.06, -.115), (.10, -.07), (.112, 0), (.10, .07), (.06, .115), (0, .12)], METAL, .4, 20)
+p = Pieza('soporte'); p.caja(0, -.11, -.02, .24, .018, .035, ACERO, .3, .003); p.tubo((-.11, -.10, -.02), (-.11, .14, -.02), .006, ACERO, .4, 6); p.tubo((.11, -.10, -.02), (.11, .14, -.02), .006, ACERO, .4, 6)
+
+p = Pieza('caldera', True)
+p.torno([(0, .10), (.36, .10), (.40, .13), (.405, .16), (.405, 1.36), (.38, 1.46), (.28, 1.55), (.12, 1.585), (0, 1.59)], METAL, .40, 36)
+for y in (.32, .78, 1.24): p.torno([(.404, y - .022), (.416, y - .018), (.416, y + .018), (.404, y + .022)], METAL, .34, 36)
+for k in range(4): a = k * math.pi / 2 + .78; p.tubo((.32 * math.cos(a), 0, .32 * math.sin(a)), (.32 * math.cos(a), .14, .32 * math.sin(a)), .03, NEGRO, .3, 10)
+p.caja(0, .42, .385, .30, .27, .05, METAL, .30, .012); p.caja(.17, .5, .40, .03, .10, .035, ACERO, .5, .006); p.caja(0, .50, .412, .16, .05, .004, NEGRO, .0, 0)
+p.tubo((0, 1.08, .39), (0, 1.08, .445), .068, NEGRO, .3, 24); p.tubo((0, 1.08, .4455), (0, 1.08, .4475), .058, PAPEL, .8, 24); p.caja(.012, 1.078, .4482, .05, .004, .001, NEGRO, .0, 0, R(-35, 'Z'))
+p.tubo((0, 1.56, 0), (0, 2.55, 0), .075, METAL, .42, 18, None, False); p.tubo((.22, 1.48, 0), (.22, 1.72, 0), .02, ACERO, .5, 10); p.tubo((.22, 1.72, 0), (.22, 1.72, -.38), .02, ACERO, .5, 10)
+p.tubo((-.36, .3, .1), (-.44, .3, .1), .035, METAL, .4, 12); p.tubo((-.44, .0, .1), (-.44, .32, .1), .035, METAL, .4, 12)
+
+p = Pieza('bengala')  # acostada en x
+p.tubo((-.10, 0, 0), (.075, 0, 0), .0135, METAL, .55, 14); p.tubo((.075, 0, 0), (.108, 0, 0), .0155, ACERO, .5, 14); p.tubo((-.112, 0, 0), (-.10, 0, 0), .0145, NEGRO, .3, 14); p.caja(-.02, -.009, .0128, .085, .018, .0012, PAPEL, .9, 0)
+
+p = Pieza('hojaMetal'); W, H = .985, 2.06  # bisagra en x = 0
+p.caja(W / 2, .01, 0, W - .012, H - .02, .045, METAL, .42, .004)
+for s in (-1, 1):
+    for y, h in ((.10, .80), (1.02, .92)): p.caja(W / 2, y, s * .024, W - .16, h, .008, METAL, .38, .006)
+    p.tubo((W - .08, .96, s * .03), (W - .08, 1.12, s * .055), .010, ACERO, .55, 10); p.caja(W - .08, .93, s * .026, .05, .20, .008, ACERO, .45, .003)
+    for y in (.06, .98, 1.98):
+        for k in range(7): p.tubo((.09 + k * .134, y, s * .022), (.09 + k * .134, y, s * .029), .010, METAL, .36, 8)
+p = Pieza('marcoMetal')
+for s in (-1, 1): p.caja(s * .52, 0, 0, .045, 2.1, .25, METAL, .32, .004); p.caja(s * .545, 0, .118, .09, 2.15, .018, METAL, .30, .004); p.caja(s * .545, 0, -.118, .09, 2.15, .018, METAL, .30, .004)
+p.caja(0, 2.07, 0, 1.0, .035, .25, METAL, .32, .004); p.caja(0, 2.07, .118, 1.18, .09, .018, METAL, .30, .004); p.caja(0, 2.07, -.118, 1.18, .09, .018, METAL, .30, .004)
+p = Pieza('compuerta')  # la salida de los túneles; bisagra en x = 0
+p.caja(.5, .02, 0, .985, 2.07, .08, METAL, .5, .010)
+for x in (.10, .90): p.caja(x, .06, .045, .05, 1.99, .02, METAL, .42, .005)
+for y in (.16, .72, 1.34, 1.86): p.caja(.5, y, .045, .80, .05, .02, METAL, .42, .005)
+for y in (.35, 1.05, 1.75): p.caja(.02, y, .05, .10, .12, .05, ACERO, .4, .008); p.caja(.965, y, .05, .09, .05, .05, ACERO, .5, .008)
+for k in range(24): a, b = k * 2 * math.pi / 24, (k + 1) * 2 * math.pi / 24; p.tubo((.5 + .19 * math.cos(a), 1.06 + .19 * math.sin(a), .13), (.5 + .19 * math.cos(b), 1.06 + .19 * math.sin(b), .13), .014, ACERO, .55, 10, None, False)
+for k in range(4): a = k * math.pi / 2; p.tubo((.5, 1.06, .115), (.5 + .18 * math.cos(a), 1.06 + .18 * math.sin(a), .13), .010, ACERO, .5, 8)
+p.tubo((.5, 1.06, .03), (.5, 1.06, .14), .032, ACERO, .45, 16); p.tubo((.12, 1.035, .085), (.24, 1.035, .085), .014, ACERO, .5, 10)
+
+# ================================================================ nivel 3: las piscinas
+p = Pieza('silla_alta', True)  # de salvavidas: se sube por delante; asiento a 1,42
+for x in (-1, 1):
+    p.tubo((x * .31, 0, .34), (x * .23, 1.46, .13), .021, PLAST, .62, 14); p.tubo((x * .31, 0, -.36), (x * .23, 1.46, -.17), .021, PLAST, .62, 14); p.tubo((x * .23, 1.40, -.17), (x * .22, 1.98, -.235), .019, PLAST, .62, 14)
+    p.tubo((x * .285, .50, .27), (x * .285, .50, -.29), .015, PLAST, .6, 12); p.tubo((x * .255, 1.02, .19), (x * .255, 1.02, -.225), .015, PLAST, .6, 12)
+    p.tubo((x * .245, 1.64, .12), (x * .235, 1.66, -.20), .017, PLAST, .62, 12); p.tubo((x * .235, 1.42, .12), (x * .245, 1.65, .12), .015, PLAST, .6, 12)
+    for z in (.34, -.36): p.tubo((x * .31, 0, z), (x * .309, .035, z * .99), .030, NEGRO, .2, 14)
+for i in range(4): u = (i + .7) / 4.6; y = 1.46 * u; w = .31 - .08 * u; p.caja(0, y, .34 - .21 * u, w * 2, .022, .075, MADERA, .72, .005)
+for i in range(4): p.caja(0, 1.43, .12 - i * .085, .48, .022, .075, MADERA, .78, .006)
+for i in range(3): p.caja(0, 1.60 + i * .115, -.205 - i * .013, .47, .085, .018, MADERA, .78, .006, R(-7, 'X'))
+p.tubo((-.285, .50, -.29), (.285, .50, -.29), .013, PLAST, .6, 10); p.tubo((-.255, 1.02, -.225), (.255, 1.02, -.225), .013, PLAST, .6, 10)
+p = Pieza('banca', True)
+p.caja(0, .385, 0, 1.4, .065, .40, PLAST, .60, .012, None, 3)
+for x in (-.5, 0, .5): p.caja(x, 0, 0, .10, .39, .32, PLAST, .52, .006)
+p = Pieza('desague'); p.caja(0, -.030, 0, .60, .022, .60, NEGRO, .02, 0)    # el hueco; la rejilla va aparte
+for s in (-1, 1): p.caja(s * .30, -.006, 0, .035, .020, .635, ACERO, .5, .004); p.caja(0, -.006, s * .30, .60, .020, .035, ACERO, .5, .004)
+p = Pieza('desagueTapa')  # bisagra en z = 0, tapa hacia +z
+for i in range(9): p.caja(-.252 + i * .063, 0, .285, .034, .012, .56, ACERO, .55, .003)
+for z in (.02, .285, .55): p.caja(0, -.006, z, .55, .012, .025, ACERO, .5, .003)
+p = Pieza('bomba', True)  # bajo el tablero: motor, voluta y dos caños que bajan al agua
+p.tubo((-.20, .30, .20), (.12, .30, .20), .115, METAL, .55, 26); p.tubo((.12, .30, .20), (.20, .30, .20), .165, METAL, .42, 26); p.tubo((-.24, .30, .20), (-.20, .30, .20), .10, NEGRO, .3, 24)
+for k in range(9): p.torno([(.114, -.004), (.128, -.003), (.128, .003), (.114, .004)], METAL, .5, 26, Matrix.Translation((-.17 + k * .032, .30, .20)) @ R(90, 'Z'))
+for x in (-.14, .08): p.caja(x, 0, .20, .05, .20, .24, METAL, .4, .006)
+p.tubo((.16, .30, .20), (.16, .84, .06), .048, METAL, .5, 16); p.tubo((.20, .30, .20), (.31, .30, .20), .055, METAL, .5, 16); p.tubo((.31, .30, .20), (.31, .0, .20), .055, METAL, .5, 16)
+p.tubo((.31, .085, .20), (.31, .115, .20), .085, METAL, .42, 18); p.caja(0, 0, .19, .74, .03, .42, PLAST, .5, .008)
+p = Pieza('boya')  # pelota de carril
+p.torno([(0, -.10), (.045, -.094), (.080, -.066), (.099, -.024), (.102, 0), (.099, .024), (.080, .066), (.045, .094), (0, .10)], TELA, .5, 28); p.torno([(.1025, -.016), (.1045, -.013), (.1045, .013), (.1025, .016)], PLAST, .8, 28)
+p.tubo((0, .095, 0), (0, .122, 0), .018, PLAST, .6, 14); p.torno([(.0, .118), (.012, .118), (.012, .132), (0, .132)], NEGRO, .3, 12)
+p = Pieza('llave')  # de la bomba, con su flotador; acostada en x como el fusible
+p.tubo((-.055, 0, 0), (.012, 0, 0), .0055, ACERO, .8, 12); p.caja(-.048, -.012, 0, .016, .012, .004, ACERO, .8, .001); p.caja(-.030, -.010, 0, .010, .010, .004, ACERO, .8, .001); p.tubo((.012, -.026, 0), (.012, .026, 0), .006, ACERO, .8, 12)
+p.tubo((.014, .0, 0), (.034, -.002, 0), .002, NEGRO, .3, 6); p.tubo((.034, -.002, 0), (.095, -.002, 0), .021, TELA, .5, 18); p.tubo((.055, -.002, 0), (.066, -.002, 0), .0216, PLAST, .8, 18)
+p = Pieza('escalerilla')  # de piscina; el borde pasa por z = 0, el agua hacia +z
+for s in (-1, 1):
+    p.tubo((s * .23, -.78, .07), (s * .23, .56, .07), .019, ACERO, .85, 14)
+    for k in range(8): a, b = k * math.pi / 8, (k + 1) * math.pi / 8; p.tubo((s * .23, .56 + .17 * math.sin(a), .07 - .17 * (1 - math.cos(a))), (s * .23, .56 + .17 * math.sin(b), .07 - .17 * (1 - math.cos(b))), .019, ACERO, .85, 14, None, False)
+    p.tubo((s * .23, 0, -.27), (s * .23, .56, -.27), .019, ACERO, .85, 14); p.tubo((s * .23, .0, -.27), (s * .23, .014, -.27), .04, ACERO, .7, 16)
+for y in (-.62, -.38, -.14): p.caja(0, y, .075, .46, .022, .075, PLAST, .7, .006)
+
 
 def exporta():
     ix = {}; bv, bn, bc, bt = [], [], [], []; nv = nt = 0; rg = np.random.default_rng(1)
@@ -211,11 +326,11 @@ def exporta():
     for nom, p in PZ.items():
         b = p.b
         for _ in range(3):
-            l = [e for e in b.edges if e.calc_length() > (.3 if nom not in ('hoja', 'hojaSalida', 'ducto') else 9)]
+            l = [e for e in b.edges if e.calc_length() > (.3 if nom not in ('hoja', 'hojaSalida', 'ducto', 'canio', 'canioChico', 'hojaMetal', 'compuerta', 'silla_alta') else 9)]
             if l: bmesh.ops.subdivide_edges(b, edges=l, cuts=1, use_grid_fill=True)
         bmesh.ops.triangulate(b, faces=b.faces[:]); bmesh.ops.recalc_face_normals(b, faces=b.faces[:]) if nom not in () else None
         b.normal_update(); b.verts.ensure_lookup_table(); arb = BVHTree.FromBMesh(b)
-        zp = min(v.co.z for v in b.verts); suelo = nom in ('casillero', 'casilleroHueco', 'archivador', 'archivadorAbierto', 'archivadorHueco', 'escritorio', 'silla', 'cajas', 'estante', 'bidon')
+        zp = min(v.co.z for v in b.verts); suelo = nom in ('casillero', 'casilleroHueco', 'archivador', 'archivadorAbierto', 'archivadorHueco', 'escritorio', 'silla', 'cajas', 'estante', 'bidon', 'herramienta', 'caldera', 'silla_alta', 'banca', 'bomba')
         pts = {}; V, N, C, T = [], [], [], []
         for f in b.faces:
             tri = []
