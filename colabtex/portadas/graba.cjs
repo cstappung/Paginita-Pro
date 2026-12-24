@@ -23,6 +23,7 @@ const srv = http.createServer(async (q, r) => {
   const u = decodeURIComponent(q.url.split("?")[0]);
   if (u === "/_sala.html") { r.setHeader("content-type", "text/html; charset=utf-8"); return r.end(await pagSala()); }
   if (u === "/_sala.js") { await pagSala(); r.setHeader("content-type", "text/javascript; charset=utf-8"); return r.end(salaJs); }
+  if (u === "/_pag.html") { r.setHeader("content-type", "text/html; charset=utf-8"); return r.end(GUIONES[new URL(q.url, "http://x").searchParams.get("id")].pagina); }
   const f = path.join(RAIZ, path.normalize(u)); if (!f.startsWith(RAIZ) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.statusCode = 404; return r.end(); }
   const n = fs.statSync(f).size, m = /bytes=(\d+)-(\d*)/.exec(q.headers.range || ""); r.setHeader("content-type", TIPOS[path.extname(f)] || "application/octet-stream"); r.setHeader("accept-ranges", "bytes");
   if (m) { const a = +m[1], b = m[2] ? +m[2] : n - 1; r.statusCode = 206; r.setHeader("content-range", `bytes ${a}-${b}/${n}`); return fs.createReadStream(f, { start: a, end: b }).pipe(r); }
@@ -41,6 +42,13 @@ function paquete(n) {
 }
 const sirveCdn = async r => { const m = /(?:jsdelivr\.net\/npm|unpkg\.com)\/((?:@[^/]+\/)?[^/@]+(?:@[^/]+)?)\/([^?]+)/.exec(r.request().url()); try { const f = path.join(await paquete(m[1]), m[2]); await r.fulfill({ contentType: TIPOS[path.extname(f)] || "text/plain", headers: { "access-control-allow-origin": "*" }, body: fs.readFileSync(f) }); } catch (e) { await r.abort(); } };
 
+/* Los sprites de Pokémon que los juegos piden a GitHub, sacados de npm. Los
+   GIF andan con su propio reloj: `pintaGifs` los cambia por el cuadro que toca. */
+const SPR = m => paquete("pokeapi-sprites").then(d => path.join(d, "sprites/pokemon/versions/generation-v/black-white/animated", (/back\//.test(m) ? "back/" : "") + /(\d+)\.\w+(\?|$)/.exec(m)[1] + ".gif"));
+const sirveSprite = async r => { try { await r.fulfill({ contentType: "image/gif", headers: { "access-control-allow-origin": "*" }, body: fs.readFileSync(await SPR(r.request().url())) }); } catch (e) { await r.abort(); } };
+const cuadrosGif = async u => { const f = await SPR(u), d = fs.mkdtempSync(path.join(os.tmpdir(), "gif-")); spawnSync("ffmpeg", ["-loglevel", "error", "-i", f, "-vf", "fps=15", path.join(d, "%03d.png")]); const c = fs.readdirSync(d).sort().map(x => "data:image/png;base64," + fs.readFileSync(path.join(d, x)).toString("base64")); fs.rmSync(d, { recursive: true }); return c; };
+const pintaGifs = t => (async () => { const C = window.__gifs = window.__gifs || {}; for (const im of document.querySelectorAll("img")) { if (/\/PokeAPI\/sprites\/.*\.(gif|png)/.test(im.src)) im.__u = im.src; else if (!im.__u || !im.src.startsWith("data:")) continue; const c = C[im.__u] = C[im.__u] || await __cuadrosGif(im.__u); if (!c.length) continue; const oe = im.onerror; im.onerror = null; im.src = c[Math.floor(t * 15) % c.length]; await im.decode().catch(() => 0); im.onerror = oe; } })();
+
 /* Lo que un guion recibe para manejar la página. */
 async function escenario(b, g, W) {
   const vista = g.vista || [960, 720], c0 = g.dpr || Math.min(4, W / (g.anchoCorte || vista[0]));
@@ -55,8 +63,10 @@ async function escenario(b, g, W) {
   for (const [k, expr] of Object.entries(g.asoma || {})) await p.route("**/" + k + "*", async r => { const t = await (await r.fetch()).text(), i = /^(import|export)\b/m.test(t) ? t.length : t.lastIndexOf("})"); r.fulfill({ contentType: "text/javascript; charset=utf-8", body: t.slice(0, i) + `;window.__g=${expr};` + t.slice(i) }); });
   await p.route(/cdn\.jsdelivr\.net\/npm\/|unpkg\.com\//, sirveCdn);
   await p.route(/firebaseio|googletagmanager|google\.com\/recaptcha|google-analytics/, r => r.abort());
+  if (g.gifs) { await p.route(/githubusercontent\.com\/PokeAPI\/sprites/, sirveSprite); await p.exposeFunction("__cuadrosGif", cuadrosGif); }
+  if (g.rutas) await g.rutas(p);
   const base = `http://localhost:${srv.address().port}/`;
-  await p.goto(base + (g.sala ? "_sala.html" : g.url), { waitUntil: "load" });
+  await p.goto(base + (g.sala ? "_sala.html" : g.pagina ? "_pag.html?id=" + g.id : g.url), { waitUntil: "load" });
   await p.evaluate(({ o, css }) => { if (o) document.documentElement.dataset.tema = "oscuro"; if (css) document.head.appendChild(Object.assign(document.createElement("style"), { textContent: css })); }, { o: !!g.oscuro, css: g.css || "" });
   await p.evaluate(() => document.fonts.ready.then(() => 1));
   const marcos = () => p.frames().filter(f => f === p.mainFrame() || f.url().startsWith(base));
@@ -87,17 +97,17 @@ const caja = async (s, corte, prop) => {
 const corteCubre = c => c && c.cubre;
 
 async function filma(b, id, ancho) {
-  const g0 = GUIONES[id], g = ancho ? { ...g0, ...g0.banner } : g0, nom = path.join(sal, id + (ancho ? "-banner" : "")), mira = hay("mira");
+  const g0 = { ...GUIONES[id], id }, g = ancho ? { ...g0, ...g0.banner } : g0, nom = path.join(sal, id + (ancho ? "-banner" : "")), mira = hay("mira");
   const [W, H] = TAM[ancho ? "banner" : "tarjeta"], prop = g.prop || W / H, w = mira ? Math.round(W / 2.4 / 2) * 2 : W, anchoFoto = Math.round((ancho && g.prop ? H * g.prop : W) * (mira ? 1 / 2.4 : 1));
   const s = await escenario(b, g, mira ? w : g.prop ? H * g.prop : W); try {
   if (g.prepara) await g.prepara(s); if (await s.ev(() => __R.vivo)) await s.para();
-  const cdp = await s.p.context().newCDPSession(s.p), N = Math.round((g.dur || 5) * FPS), F = g.funde ?? 9, clip = await caja(s, g.corte, prop), sub = g.pasos || 2, P = Math.round((g.foto || 0) * FPS);
+  const cdp = await s.p.context().newCDPSession(s.p), N = Math.round((mira && g.lento ? 1 : g.dur || 5) * FPS), F = g.funde ?? 9, clip = await caja(s, g.corte, prop), sub = g.pasos || 2, P = Math.round((g.foto || 0) * FPS);
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "portada-")), dpr = await s.ev(() => devicePixelRatio);
   const cuadro = async (i, png) => { const { data } = await cdp.send("Page.captureScreenshot", { format: png ? "png" : "jpeg", ...(png ? {} : { quality: 96 }), clip: { ...clip, scale: anchoFoto / clip.width / dpr }, captureBeyondViewport: false }); fs.writeFileSync(path.join(tmp, `${String(i).padStart(4, "0")}.${png ? "png" : "jpg"}`), Buffer.from(data, "base64")); };
   const cada = mira ? Math.ceil(N / 6) : 1, soloFoto = hay("foto");
   for (let i = 0; i < N; i++) {
     if (g.cuadro) await g.cuadro(s, i / FPS, i);
-    await s.pasa(1000 / FPS, sub);
+    await s.pasa(1000 / FPS, sub); if (g.gifs) await s.p.evaluate(pintaGifs, i / FPS);
     if (i === P && !mira) await cuadro(9999, true);
     if (soloFoto) { if (i === P) break; continue; }
     if (i % cada === 0) await cuadro(i / cada);
