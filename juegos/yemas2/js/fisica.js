@@ -194,7 +194,7 @@ export class Caminos {
     this.x0 = x0; this.z0 = z0;
     this.nx = Math.ceil((x1 - x0) / PASO); this.nz = Math.ceil((z1 - z0) / PASO);
     this.en = new Array(this.nx * this.nz).fill(null); // celda → [nodos]
-    const X = [], Y = [], Z = [], P = [];
+    const X = [], Y = [], Z = [], P = [], S = []; // S: es peldaño
     // Con todas las puertas puestas y sin ellas: la celda que solo se ocupa
     // con la puerta cerrada recuerda cuál es.
     const l = [];
@@ -208,6 +208,7 @@ export class Caminos {
       };
       const bajo = l.filter(toca);
       const cimas = [...new Set(bajo.filter(c => !c.puerta && !c.soloJugador && !c.nopiso && x >= c.x0 - 0.12 && x <= c.x1 + 0.12 && z >= c.z0 - 0.12 && z <= c.z1 + 0.12).map(c => c.y1))].sort((a, b) => a - b);
+      const grada = y => bajo.some(c => c.escalera && Math.abs(c.y1 - y) < 0.01);
       for (const y of cimas) {
         let puerta = null, libre = true;
         for (const c of bajo) {
@@ -216,8 +217,11 @@ export class Caminos {
           if (c.puerta) puerta = c.puerta; else { libre = false; break; }
         }
         if (!libre) continue;
+        // Dos peldaños en la misma celda: vale el de arriba, o la escalera se corta.
+        const ant = this.en[k * this.nx + i]?.at(-1);
+        if (ant != null && y > Y[ant] && y - Y[ant] <= escalon) { Y[ant] = y; P[ant] ||= puerta; S[ant] ||= grada(y); continue; }
         const n = X.length;
-        X.push(x); Y.push(y); Z.push(z); P.push(puerta);
+        X.push(x); Y.push(y); Z.push(z); P.push(puerta); S.push(grada(y));
         (this.en[k * this.nx + i] ||= []).push(n);
       }
     }
@@ -230,12 +234,12 @@ export class Caminos {
       const aqui = this.en[k * this.nx + i];
       if (!aqui) continue;
       for (const a of aqui) LADOS.forEach(([di, dk, c], m) => {
-        const b = this.elige(i + di, k + dk, Y[a], escalon, caida);
+        const b = this.elige(i + di, k + dk, Y[a], S[a] ? Math.max(escalon, 0.65) : escalon, caida);
         if (b < 0) return;
         // En diagonal, solo si las dos rectas también se pueden.
         if (c === 7 && (this.elige(i + di, k, Y[a], escalon, escalon) < 0 || this.elige(i, k + dk, Y[a], escalon, escalon) < 0)) return;
         this.V[a * 8 + m] = b;
-        this.C[a * 8 + m] = c + (Y[a] - Y[b] > escalon ? 12 : 0);
+        this.C[a * 8 + m] = c + (Y[a] - Y[b] > 0.65 ? 12 : 0);
       });
     }
     // Al revés, para inundar desde la presa hacia afuera.

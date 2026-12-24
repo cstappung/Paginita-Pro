@@ -162,4 +162,4 @@ export class Muebles {
   }
 }
 
-export const estadoVacio = () => ({ ab: new Set(), luz: 0, tb: VENTANAS.map(() => TABLAS), cj: { s: 0, f: 0, t: 0, a: null }, pr: { f: 0, t: 0, a: null }, tr: [0, 0], cl: [0, 0, 0], cod: [3, 7, 10, 5], di: [0, 0, 0, 0], ga: [0, 0, 0], ni: [0, 0, 0], go: [0, 0, 0], pz: { bocina: 0, diapason: 0, sol: 0 }, mesa: 0, paso: 0 });
+export { estadoVacio } from './estado.js';

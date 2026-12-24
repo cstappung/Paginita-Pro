@@ -1,0 +1,19 @@
+// El estado compartido de la partida: lo mueve el navegador que dirige y
+// viaja a los demás dentro de su `zb`. Puro: se prueba desde Node.
+import { VENTANAS } from './mapa.js';
+export const TABLAS = 6;
+export const estadoVacio = () => ({
+  ab: new Set(), luz: 0, tb: VENTANAS.map(() => TABLAS),
+  cj: { s: 0, f: 0, t: 0, a: null, u: null }, pr: { f: 0, t: 0, a: null, u: null },
+  tr: [0, 0], cl: [0, 0, 0], cod: [3, 7, 10, 5], di: [0, 0, 0, 0], ga: [0, 0, 0],
+  ni: [0, 0, 0], go: [0, 0, 0], pz: { bocina: 0, diapason: 0, sol: 0 }, mesa: 0, paso: 0,
+  // jr: frascos en su orden; tor: segundos de forja del sol; alba: ya amaneció
+  jr: 0, tor: 0, alba: 0, fx: { doble: 0, mata: 0, venta: 0 },
+});
+export const cierraEstado = E => ({ ...E, ab: [...E.ab], tb: E.tb.join(''), tr: E.tr.map(t => Math.ceil(t)), fx: { doble: Math.ceil(E.fx.doble), mata: Math.ceil(E.fx.mata), venta: Math.ceil(E.fx.venta) }, tor: Math.ceil(E.tor), cj: { ...E.cj, t: +E.cj.t.toFixed(1) }, pr: { ...E.pr, t: +E.pr.t.toFixed(1) }, ni: E.ni.map(n => +n.toFixed(2)) });
+// Lo que llega por la red puede venir incompleto: se completa con el vacío.
+export function abreEstado(o) {
+  const v = estadoVacio(); if (!o || typeof o !== 'object') return v;
+  const tb = typeof o.tb === 'string' && o.tb.length === v.tb.length ? [...o.tb].map(c => Math.min(TABLAS, +c || 0)) : v.tb;
+  return { ...v, ...o, ab: new Set(Array.isArray(o.ab) ? o.ab : []), tb, cj: { ...v.cj, ...o.cj }, pr: { ...v.pr, ...o.pr }, pz: { ...v.pz, ...o.pz }, fx: { ...v.fx, ...o.fx } };
+}
