@@ -71,8 +71,8 @@ const BASE_BUILD = {
   f: { sw: 0.176, chest: 0.136, waist: 0.104, hip: 0.168, arm: 1.0, bust: 1, height: 0.96, neck: -0.005, shX: 0.86, shY: 0.066 },   // shX/shY: articulación del hombro (en la mujer más adentro y más baja: hombro caído, sin escalón)
 };
 const BASE_FACE = {
-  m: { eyeSize: 1.4, eyeGap: 0.95, nose: 1.3, noseW: 1, lips: 1.12, mouthW: 1.08, jaw: 1, chin: 1, cheek: 0.7, browThick: 1, browArch: 0.25, browRidge: 1 },
-  f: { eyeSize: 1.24, eyeGap: 0.95, nose: 0.75, noseW: 1.0, lips: 1.3, mouthW: 0.86, jaw: 0.25, chin: 0.55, cheek: 1, browThick: 0.85, browArch: 0.7, browRidge: 0.35 },
+  m: { eyeSize: 1.42, eyeGap: 0.95, nose: 1.05, noseW: 1, lips: 1.12, mouthW: 1.08, jaw: 1, chin: 1, cheek: 0.7, browThick: 1, browArch: 0.25, browRidge: 1 },
+  f: { eyeSize: 1.42, eyeGap: 0.95, nose: 0.62, noseW: 0.9, lips: 1.12, mouthW: 0.94, jaw: 0.25, chin: 0.55, cheek: 1, browThick: 0.85, browArch: 0.7, browRidge: 0.35 },
 };
 
 const BAND = {
@@ -453,8 +453,9 @@ function hairMat(color, o = {}, banda = 1) {
     if (rim) tono(sh, 'pelo');
     sh.vertexShader = 'attribute vec2 hu;\nvarying vec2 vHu;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvHu = hu;');
     sh.fragmentShader = 'varying vec2 vHu;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', (rim ? RIM_GLSL : '#include <emissivemap_fragment>') + `
-  { float hw1 = sin(vHu.x * 30.0 + sin(vHu.y * 5.0) * 1.2), hw2 = sin(vHu.x * 71.0 + 1.7 + sin(vHu.y * 3.0));
-    diffuseColor.rgb *= 1.0 - 0.2 * smoothstep(0.7, 0.97, hw1) - 0.09 * smoothstep(0.8, 0.98, hw2) + 0.12 * smoothstep(0.75, 0.98, -hw1); }
+  { float hf = fwidth(vHu.x), hk = 1.0 - smoothstep(0.05, 0.11, hf), hq = 1.0 - smoothstep(0.02, 0.046, hf);   // se apagan de lejos y donde se juntan (si no, titilaban)
+    float hw1 = sin(vHu.x * 30.0 + sin(vHu.y * 5.0) * 1.2), hw2 = sin(vHu.x * 71.0 + 1.7 + sin(vHu.y * 3.0));
+    diffuseColor.rgb *= 1.0 - 0.22 * hk * smoothstep(0.7, 0.97, hw1) - 0.09 * hq * smoothstep(0.8, 0.98, hw2) + 0.12 * hk * smoothstep(0.75, 0.98, -hw1); }
   { vec3 hn = normalize(normal); float hb = dot(hn, normalize(vec3(0.0, 0.78, 0.62)));
     float band = smoothstep(0.80, 0.85, hb) * (1.0 - smoothstep(0.925, 0.965, hb));
     diffuseColor.rgb = diffuseColor.rgb * (1.0 + ${(0.45 * banda).toFixed(2)} * band) + vec3(${(0.08 * banda).toFixed(3)}) * band;
@@ -679,7 +680,7 @@ function taperTube(pts, r0, r1, segs = 18, radial = 7, flat = 1) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 /* mechón plano (cinta gruesa de sección hexagonal): el ancho va tangente a la cabeza; punta afilada o cortada en recto */
-function ribbonGeo(pts, w0, w1, th, { tip = 'point', segs = 12, ctr = V(0, 0, -0.01), nrm = null } = {}) {
+function ribbonGeo(pts, w0, w1, th, { tip = 'point', segs = 12, ctr = V(0, 0, -0.01), nrm = null, comba = 0 } = {}) {   // `comba`: radio de la cabeza que abraza (0 = plano): plano y ancho, los bordes quedaban en el aire
   const curve = new THREE.CatmullRomCurve3(pts), pos = [], idx = [], SEC = [[1, 0], [0.55, 1], [-0.55, 1], [-1, 0], [-0.55, -1], [0.55, -1]], n = SEC.length, hu = [], HU = [0, 0.33, 0.67, 1, 0.67, 0.33];
   const N = V(), W = V();
   for (let i = 0; i <= segs; i++) {
@@ -690,7 +691,7 @@ function ribbonGeo(pts, w0, w1, th, { tip = 'point', segs = 12, ctr = V(0, 0, -0
     if (tip === 'round' && t > 0.8) { const k = (t - 0.8) / 0.2; w *= Math.sqrt(Math.max(0.02, 1 - k * k)); h *= lerp(1, 0.5, k); }
     if (tip === 'point' && t > 0.62) { const k = (t - 0.62) / 0.38; w *= lerp(1, 0.06, k * k * (3 - 2 * k)); h *= lerp(1, 0.3, k); }
     if (t < 0.08) { const k = t / 0.08; w *= lerp(0.7, 1, k); }
-    for (let j = 0; j < n; j++) { const [a, b] = SEC[j]; pos.push(P.x + W.x * a * w + N.x * b * h, P.y + W.y * a * w + N.y * b * h, P.z + W.z * a * w + N.z * b * h); hu.push(HU[j] * lerp(w0, w1, t) / 0.02, t); }
+    for (let j = 0; j < n; j++) { const [a, b] = SEC[j], n0 = b * h - (comba ? comba - Math.sqrt(Math.max(0, comba * comba - a * a * w * w)) : 0); pos.push(P.x + W.x * a * w + N.x * n0, P.y + W.y * a * w + N.y * n0, P.z + W.z * a * w + N.z * n0); hu.push(HU[j] * lerp(w0, w1, t) / 0.02, t); }
   }
   for (let i = 0; i < segs; i++) for (let j = 0; j < n; j++) { const a = i * n + j, b = i * n + (j + 1) % n, c = a + n, d = b + n; idx.push(a, c, b, b, c, d); }
   // tapas
@@ -1044,7 +1045,7 @@ function makeGuitar(c) {
 const _a = V(), _b = V(), _c = V(), _d = V(), _v2 = V(), _v3 = V(), _vc = V(), _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion();
 const DOWN = V(0, -1, 0), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion();
 /* de la mano en reposo (dedos abajo, palma hacia el muslo, pulgar adelante) al marco usado por las poses (dedos +y, palma +z) */
-const _hh = V(), _hv = V(), _hd1 = V(), _hd2 = V(), _hq = new THREE.Quaternion(), _hq2 = new THREE.Quaternion(), _hq3 = new THREE.Quaternion();
+const _hh = V(), _hv = V(), _hd1 = V(), _hd2 = V(), _hq = new THREE.Quaternion(), _hq2 = new THREE.Quaternion(), _hq3 = new THREE.Quaternion(), _hqY = new THREE.Quaternion(), _hmI = new THREE.Matrix4();
 const _q4 = new THREE.Quaternion(), _q5 = new THREE.Quaternion(), _hf = V(), _hp = V(), _hc = V(), _hm = new THREE.Matrix4();
 /* marco de mano: dedos hacia f, palma mirando hacia p (espacio del personaje) → cuaternión del hueso de la mano */
 const HAND_BT = [1, -1].map(s => new THREE.Matrix4().makeBasis(V(0, -1, 0), V(-s, 0, 0), V(0, 0, -s)).transpose());
@@ -1077,6 +1078,7 @@ const HAND_POSES = {
   fist: [[1.45, 1.75], [1.5, 1.75], [1.55, 1.75], [1.6, 1.75], [0.42, 1, 0.95]],
   // la mano abierta y firme, dedos juntos: aplaudir, saludar
   palma: [[0.08, 0.12, 0.05], [0.05, 0.1, 0.05], [0.07, 0.12, 0.05], [0.12, 0.14, 0.05], [0.12, 0.2, 0.15]],
+  medio: [[0.6, 0.8, 0.4], [0.65, 0.85, 0.4], [0.7, 0.9, 0.4], [0.8, 0.95, 0.4], [0.12, 0.4, 0.3]],   // a medio cerrar: «ven»
   tapeo: [[0.75, 0.75, 0.4], [0.5, 0.9, 0.5], [0.95, 0.9, 0.5], [1.1, 0.9, 0.5], [0.3, 0.9, 0.5]],
   open: [[0.15, 0.1], [0.1, 0.05], [0.12, 0.08], [0.2, 0.1], [0.1, 0.1]],
   point: [[0.05, 0.0], [1.5, 1.75], [1.55, 1.75], [1.6, 1.75], [0.2, 1.15, 0.95]],
@@ -1086,8 +1088,12 @@ const POSE0 = { rootX: 0, rootY: 0, rootZ: 0, rootYaw: 0, hipX: 0, hipZ: 0, hipD
   gx: 0, gy: 0, gz: 0, gpx: 0, gpy: 0, gpz: 0, stance: 0, fwdL: 0, fwdR: 0, liftL: 0, liftR: 0, mouth: 0, brow: 0, lid: 0.36, shake: 0, kneel: 0, ovS: 0, ovF: 0, lookCam: 0, lookOpp: 0, sneer: 0, handS: 'pick', handF: 'grip', tapL: 0, tapR: 0, suelto: 0,
   // piernas: corrimiento de lado y giro del pie de cada una; `rod` = las dos rodillas en el suelo, `sienta` = sobre los talones; `pegado` = los pies giran con el cuerpo
   xL: 0, xR: 0, pitL: 0, pitR: 0, rod: 0, sienta: 0, pegado: 0,
-  // manos libres (ver movimientos.js); `rapida` = la mano sigue el gesto sin suavizar; `tapeo` = la de la púa va al mástil; `traste` = dónde pisa
-  manoS: null, manoF: null, codoS: null, codoF: null, girS: 0, girF: 0, rapida: 0, tapeo: 0, traste: null, golpetea: 0 };
+  // manos libres (ver movimientos.js); `ori` = [hacia dónde van los dedos, hacia dónde mira la palma] en el torso; sin él la mano sigue al antebrazo; `rapida` = la mano sigue el gesto sin suavizar; `tapeo` = la de la púa va al mástil; `traste` = dónde pisa
+  manoS: null, manoF: null, codoS: null, codoF: null, girS: 0, girF: 0, oriS: null, oriF: null, rapida: 0, tapeo: 0, traste: null, golpetea: 0,
+  // la cara: alegre (1 sonrisa, -1 pena), redonda (labios juntos: «oh», «uh»), guino (cierra un ojo). mouth, brow, lid y sneer van arriba
+  alegre: 0, redonda: 0, guino: 0 };
+/* cuán rápido sigue la cara a lo que se le pide (1/s): la boca casi al tiro, la sonrisa y las cejas de a poco */
+const CARA_V = { mouth: 20, brow: 9, lid: 13, sneer: 8, alegre: 7, redonda: 14, guino: 16 };
 /* Inercia: el cuerpo no va clavado a la pose que piden las capas; cada parte la persigue como un resorte, con su
    propio peso: la cadera llega primero, el torso después, la cabeza y el mástil al final y se pasan un poco. Es lo
    que encadena un gesto con otro (sin esto cada movimiento empezaba y terminaba en seco). [rigidez rad/s, amortiguación] */
@@ -1273,11 +1279,11 @@ function buildBodySrc(fem, b, hipRest) {
   const GB = new GeoB(), ySp = hipRest + 0.06, { sw, chest, waist, hip } = b, bust = b.bust ?? 1, nkL = b.neck ?? 0;
   const K = fem ? [
     [-0.175, 0.02, 1, 1, 0], [-0.16, hip * 0.62, 0.8, 0.8, 0], [-0.12, hip * 1.0, 0.6, 0.72, 0], [-0.06, hip * 1.14, 0.58, 0.74, 0], [0.02, hip * 1.04, 0.6, 0.66, 0],
-    [0.1, waist * 1.07, 0.72, 0.6, 0.004], [0.17, waist, 0.78, 0.6, 0.008], [0.25, waist * 1.08, 0.78, 0.64, 0.005], [0.33, chest * 0.93, 0.68, 0.66, 0], [0.4, chest * 0.98, 0.6, 0.64, -0.003],   // de perfil: la espalda entra en la cintura y sale en los omóplatos
+    [0.1, waist * 1.07, 0.7, 0.56, 0.01], [0.17, waist, 0.74, 0.55, 0.016], [0.25, waist * 1.08, 0.74, 0.62, 0.01], [0.33, chest * 0.93, 0.67, 0.68, 0.001], [0.4, chest * 0.98, 0.6, 0.67, -0.005],   // de perfil: la espalda entra en la cintura y sale en los omóplatos
     // hombro → trapecio → cuello: una sola pendiente diagonal (el ancho baja parejo con la altura y el trapecio trepa al cuello);
     // con un hombro plano a y≈0.584 y el cuello recto encima, de frente se veía un escalón donde termina el pelo.
-    [0.46, chest, 0.58, 0.56, 0], [0.51, sw * 0.85, 0.5, 0.52, 0], [0.544, sw * 0.87, 0.47, 0.56, -0.002], [0.571, sw * 0.85, 0.45, 0.54, -0.003], [0.587, sw * 0.79, 0.44, 0.54, -0.004], [0.599, sw * 0.68, 0.46, 0.52, -0.005],
-    [0.609, sw * 0.57, 0.53, 0.6, -0.006], [0.618, sw * 0.45, 0.64, 0.72, -0.007], [0.625, 0.064, 0.76, 0.86, -0.008], [0.633, 0.049, 0.88, 0.98, -0.009], [0.644, 0.0385, 0.95, 1, -0.01], [0.662 + nkL / 2, 0.0345, 0.95, 1, -0.011], [0.69 + nkL, 0.034, 0.95, 1.05, -0.012], [0.72 + nkL, 0.038, 0.92, 1.05, -0.014], [0.755 + nkL, 0.038, 1, 1, -0.015], [0.77 + nkL, 0.002, 1, 1, -0.015]]
+    [0.46, chest, 0.58, 0.58, -0.003], [0.51, sw * 0.85, 0.5, 0.52, 0], [0.544, sw * 0.87, 0.47, 0.56, -0.002], [0.571, sw * 0.85, 0.45, 0.54, -0.003], [0.587, sw * 0.79, 0.44, 0.54, -0.004], [0.599, sw * 0.68, 0.46, 0.52, -0.005],
+    [0.609, sw * 0.57, 0.53, 0.6, -0.006], [0.618, sw * 0.45, 0.64, 0.72, -0.007], [0.625, 0.064, 0.76, 0.86, -0.008], [0.633, 0.049, 0.88, 0.98, -0.0095], [0.644, 0.0385, 0.95, 1, -0.0105], [0.662 + nkL / 2, 0.0345, 0.95, 1, -0.0105], [0.69 + nkL, 0.034, 0.95, 1.05, -0.0085], [0.72 + nkL, 0.0365, 0.95, 1.05, -0.006], [0.76 + nkL, 0.037, 1, 1, -0.003], [0.785 + nkL, 0.03, 1, 1, -0.002], [0.795 + nkL, 0.002, 1, 1, -0.002]]
     : [
     [-0.175, 0.02, 1, 1, 0], [-0.16, hip * 0.6, 0.8, 0.8, 0], [-0.12, hip * 0.96, 0.62, 0.68, 0], [-0.06, hip * 1.08, 0.6, 0.7, 0], [0.02, hip * 1.03, 0.6, 0.64, 0],
     [0.1, waist * 1.02, 0.7, 0.58, 0.004], [0.18, waist, 0.74, 0.58, 0.006], [0.27, waist * 1.14, 0.7, 0.6, 0.004], [0.35, chest * 0.95, 0.65, 0.62, 0.002], [0.42, chest, 0.62, 0.63, 0.002],
@@ -1319,7 +1325,7 @@ function buildBodySrc(fem, b, hipRest) {
   const frontZ = y => { const [, w, kf, , zo] = torsoAt(y); return w * kf + feat(0, y, 1) + zo; };
   const backZ = y => { const [, w, , kb, zo] = torsoAt(y); return w * kb - feat(0, y, -1) - zo; };
   // brazos: el tubo sigue sin cortes por la muñeca hasta la palma (que se aplana); los dedos son tubos con 3 falanges
-  const cH = fem ? 0.024 : 0.05, armK = [[cH, fem ? 0.006 : 0.003], [cH * 0.9, fem ? 0.018 : 0.03], [cH * 0.7, fem ? 0.026 : 0.047], [cH * 0.4, fem ? 0.033 : 0.055], [0, fem ? 0.038 : 0.059], /* mujer: cúpula más cónica, sigue la pendiente del trapecio (redonda salía como un lóbulo aparte con muesca) */ [-0.06, fem ? 0.042 : 0.06], [-0.12, fem ? 0.042 : 0.056], [-0.2, fem ? 0.039 : 0.05], [-0.27, fem ? 0.0365 : 0.0445], [-0.31, fem ? 0.0355 : 0.0415], [-0.35, fem ? 0.0385 : 0.0445], [-0.41, fem ? 0.0425 : 0.051], [-0.48, fem ? 0.039 : 0.047], [-0.56, fem ? 0.032 : 0.0385], [-0.615, fem ? 0.0275 : 0.0315], [-0.645, fem ? 0.0275 : 0.03], [-0.675, fem ? 0.0335 : 0.035], [-0.71, fem ? 0.0355 : 0.037], [-0.733, fem ? 0.0345 : 0.036], [-0.746, 0.03], [-0.754, 0.018], [-0.758, 0.003]];
+  const cH = fem ? 0.024 : 0.05, armK = [[cH, fem ? 0.006 : 0.003], [cH * 0.9, fem ? 0.018 : 0.03], [cH * 0.7, fem ? 0.026 : 0.047], [cH * 0.4, fem ? 0.033 : 0.055], [0, fem ? 0.038 : 0.059], /* mujer: cúpula más cónica, sigue la pendiente del trapecio (redonda salía como un lóbulo aparte con muesca) */ [-0.06, fem ? 0.042 : 0.06], [-0.12, fem ? 0.042 : 0.056], [-0.2, fem ? 0.039 : 0.05], [-0.27, fem ? 0.0345 : 0.0435], [-0.31, fem ? 0.0325 : 0.0405], [-0.35, fem ? 0.0352 : 0.0435], [-0.41, fem ? 0.0392 : 0.05], [-0.48, fem ? 0.0355 : 0.0455], [-0.56, fem ? 0.029 : 0.037], [-0.615, fem ? 0.0275 : 0.0315], [-0.645, fem ? 0.0275 : 0.03], [-0.675, fem ? 0.0335 : 0.035], [-0.71, fem ? 0.0355 : 0.037], [-0.733, fem ? 0.0345 : 0.036], [-0.746, 0.03], [-0.754, 0.018], [-0.758, 0.003]];
   const aRows = crRows(armK.slice().reverse(), 0.01), ak = b.arm ?? 1, fk = fem ? 0.88 : 0.93;
   const hs = fk, hand = [], NB = 30;
   // deltoides (afuera), bíceps (adelante), tríceps (atrás), la masa del antebrazo (afuera, bajo el codo) y la punta del codo
@@ -1413,6 +1419,7 @@ function cuerpoDe(fem, b, hipRest) {
 /* ---------- cabeza esculpida (nariz, labios, pómulos, mandíbula móvil) ---------- */
 const FACE_UV = { X: 0.085, Y0: -0.135, Y1: 0.075 };   // zona de la cara que cubre la textura pintada
 const HAIRLINE = [[0, 0.62], [0.5, 0.55], [0.9, 0.4], [1.18, 0.12], [1.36, -0.12], [1.48, 0.18], [1.8, 0.1], [2.2, -0.32], [Math.PI, -0.58]];
+const HAIRLINE_F = [[0, 0.6], [0.5, 0.55], [0.9, 0.42], [1.25, 0.22], [1.55, 0.12], [1.85, -0.02], [2.2, -0.3], [2.65, -0.5], [Math.PI, -0.56]];   // el pelo recogido: pasa por encima de la oreja y baja a la nuca, sin patilla
 const HAIRLINE_RAPADO = [[0, 0.62], [0.5, 0.55], [0.9, 0.4], [1.3, 0.16], [1.75, -0.04], [2.2, -0.32], [Math.PI, -0.58]];   // sin la patilla: en el rapado el quiebre junto a la oreja salía en escalera
 function hairlineAt(ph, tbl = HAIRLINE) { for (let i = 0; i < tbl.length - 1; i++) if (ph <= tbl[i + 1][0]) { const t = (ph - tbl[i][0]) / (tbl[i + 1][0] - tbl[i][0]); return lerp(tbl[i][1], tbl[i + 1][1], smooth(t)); } return tbl[tbl.length - 1][1]; }
 /* interpolación Catmull-Rom de una tabla [[x, y], ...] (x creciente) */
@@ -1423,20 +1430,20 @@ function crTab(T, x) {
   return 0.5 * (2 * P1 + (-P0 + P2) * t + (2 * P0 - 5 * P1 + 4 * P2 - P3) * t * t + (-P0 + 3 * P1 - 3 * P2 + P3) * t * t * t);
 }
 /* contorno de la cara bajo los pómulos (t = 0 a la altura de los ojos, 1 = punta del mentón): mujer en "V" estilizada, hombre más cuadrado */
-const JAW_F = [[0, 1], [0.14, 0.99], [0.28, 0.935], [0.42, 0.835], [0.56, 0.705], [0.7, 0.555], [0.82, 0.415], [0.91, 0.325], [0.97, 0.195], [1, 0]];   // mentón redondeado (terminaba en punta)
+const JAW_F = [[0, 1], [0.14, 0.998], [0.28, 0.972], [0.42, 0.91], [0.56, 0.805], [0.7, 0.655], [0.82, 0.5], [0.91, 0.365], [0.97, 0.225], [1, 0]];   // las mejillas llenas hasta la boca y de ahí una curva al mentón (en línea recta desde el pómulo la cara era un triángulo)
 const JAW_M = [[0, 1], [0.14, 0.995], [0.28, 0.96], [0.42, 0.9], [0.56, 0.82], [0.7, 0.715], [0.82, 0.585], [0.91, 0.43], [0.97, 0.235], [1, 0]];   // menos caja: el ángulo de la mandíbula baja en diagonal al mentón
 const CHIN_F = [[0, 1], [0.25, 0.99], [0.5, 0.955], [0.7, 0.9], [0.85, 0.83], [0.94, 0.68], [1, 0]];   // profundidad del frente (mentón adelantado)
 const CHIN_M = [[0, 1], [0.25, 0.99], [0.5, 0.94], [0.7, 0.86], [0.85, 0.76], [0.94, 0.58], [1, 0]];
 function buildHeadSrc(fem, F, look, off) {
-  const GB = new GeoB(), R0 = 0.13, lowK = (fem ? 0.93 : 1.03) * (F.faceLong ?? 1), wK = (fem ? 0.8 : 0.8) * (F.faceW ?? 1);
-  const mw = 0.027 * F.mouthW, vm = fem ? -0.066 : -0.064, eyeX = (fem ? 0.047 : 0.044) * F.eyeGap, eyeY = 0.014, er = 0.0215 * F.eyeSize;
-  const nl = F.nose, nwd = F.noseW, tY = -0.036 - 0.004 * nl;
+  const GB = new GeoB(), R0 = 0.13, lowK = (fem ? 0.9 : 0.99) * (F.faceLong ?? 1), wK = (fem ? 0.8 : 0.8) * (F.faceW ?? 1);
+  const mw = 0.027 * F.mouthW, vm = fem ? -0.0645 : -0.064, eyeX = (fem ? 0.048 : 0.044) * F.eyeGap, eyeY = fem ? 0.007 : 0.011, er = 0.0215 * F.eyeSize;
+  const nl = F.nose, nwd = F.noseW, tY = (fem ? -0.032 : -0.033) - 0.004 * nl;
   const jk = clamp((F.jaw - 0.25) / 0.75, -0.2, 1.3);
-  const Yof = ny => ny * R0 * 1.12 * (ny < 0 ? lowK : 1);
+  const upK = 1.07, Yof = ny => ny * R0 * (ny < 0 ? 1.12 * lowK : upK);
   const base = (nx, ny, nz) => {
     const Y = Yof(ny), rr = Math.sqrt(Math.max(1e-8, 1 - ny * ny)), ux = nx / rr, uz = nz / rr;
     // anchura y profundidad del contorno a esta altura
-    let W = R0 * wK * rr * (1 + 0.035 * Math.max(ny, 0)), D = R0 * rr;
+    const ra = Math.pow(rr, 0.86); let W = R0 * wK * ra * (1 + 0.02 * Math.max(ny, 0)), D = R0 * Math.pow(rr, 0.94);   // el cráneo redondo arriba (con la elipse justa la cabeza era un huevo)
     if (ny < 0) {
       const t = -ny; W = R0 * wK * lerp(crTab(JAW_F, t), crTab(JAW_M, t), jk) * (1 + 0.035 * (F.cheek - 0.7) * gauss(t, 0.2, 0.1));
       D = R0 * lerp(crTab(CHIN_F, t), crTab(CHIN_M, t), jk) * (1 + 0.05 * (F.chin - 0.8) * gauss(t, 0.85, 0.08));
@@ -1444,10 +1451,12 @@ function buildHeadSrc(fem, F, look, off) {
     // sección: frente más plano (superelipse) y nuca redonda
     let X, Z;
     if (uz > 0) { const e = fem ? 0.86 : 0.8; X = Math.sign(ux) * Math.pow(Math.abs(ux), e) * W; Z = Math.pow(uz, e) * D; }
-    else { X = ux * lerp(W, R0 * wK * rr, smooth(clamp(-uz / 0.6, 0, 1))); Z = uz * R0 * rr * 1.07 * (1 - 0.32 * smooth(clamp((-0.2 - ny) / 0.8, 0, 1))); }   // nuca redonda
+    else { X = ux * lerp(W, R0 * wK * (ny > 0 ? ra : rr), smooth(clamp(-uz / 0.6, 0, 1))); Z = uz * R0 * (ny > 0 ? Math.pow(rr, 0.86) : rr) * 1.07 * (1 - 0.32 * smooth(clamp((-0.2 - ny) / 0.8, 0, 1))); }   // nuca redonda
     const ax = Math.abs(nx), sx = Math.sign(nx);
-    if (nz > -0.2) X -= sx * 0.004 * Math.exp(-((ax - 0.85) ** 2 + (ny - 0.35) ** 2) / 0.03);   // sienes
-    return [X, Y, Z];
+    if (nz > -0.2) X -= sx * 0.0025 * Math.exp(-((ax - 0.85) ** 2 + (ny - 0.32) ** 2) / 0.06);   // sienes
+    // la mandíbula sube desde el mentón hacia la oreja (de perfil el borde de abajo era una caja recta hasta el cuello)
+    const sube = ny < 0 ? 0.034 * smooth(clamp((0.075 - Z) / 0.13, 0, 1)) * smooth(clamp((-ny - 0.35) / 0.6, 0, 1)) : 0;
+    return [X, Y + sube, Z];
   };
   const front = (X, Y, sock) => {
     const ax = Math.abs(X); let d = 0;
@@ -1507,12 +1516,12 @@ function buildHeadSrc(fem, F, look, off) {
   for (let b = 1; b < 13; b++) if (jaw[b] === 0) jaw[b] = jaw[b - 1];
   // Z de la superficie frontal en (X, Y): sirve para pegar el flequillo y accesorios a la cara
   const frontZ = (X, Y) => {
-    const ny = clamp(Y >= 0 ? Y / (R0 * 1.12) : Y / (R0 * 1.12 * lowK), -0.999, 0.999), rr = Math.sqrt(1 - ny * ny);
+    const ny = clamp(Y >= 0 ? Y / (R0 * upK) : Y / (R0 * 1.12 * lowK), -0.999, 0.999), rr = Math.sqrt(1 - ny * ny);
     const W = base(rr, ny, 0)[0], ux = Math.min(0.999, Math.pow(Math.min(1, Math.abs(X) / W), 1 / 0.8)), uz = Math.sqrt(1 - ux * ux);
     const p = base(Math.sign(X) * ux * rr, ny, uz * rr); return p[2] + fmask(uz * rr) * front(X, Y, true);
   };
-  const contour = Y => { const ny = Y >= 0 ? Y / (R0 * 1.12) : Y / (R0 * 1.12 * lowK); const n = clamp(ny, -0.999, 0.999); return base(Math.sqrt(1 - n * n), n, 0)[0]; };   // media anchura de la cara a la altura Y
-  return { ...out, eye: { x: eyeX, y: eyeY, hw: er }, mw, vm, tY, nwd, lf, jaw, contour, frontZ };
+  const contour = Y => { const ny = Y >= 0 ? Y / (R0 * upK) : Y / (R0 * 1.12 * lowK); const n = clamp(ny, -0.999, 0.999); return base(Math.sqrt(1 - n * n), n, 0)[0]; };   // media anchura de la cara a la altura Y
+  return { ...out, eye: { x: eyeX, y: eyeY, hw: er }, mw, vm, tY, nwd, lf, jaw, contour, frontZ, craneo: base };
 }
 
 /* ---------- cara pintada: textura estática (piel, labios, rubor, maquillaje) + ojos y cejas animados en el shader ---------- */
@@ -1530,7 +1539,7 @@ function paintFaceTex(fem, F, look, hs) {
   // pinceladas sutiles (aspecto pintado a mano)
   const rnd = rng(look.skin & 0xffff);
   for (let i = 0; i < 1400; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(255,242,228,0.035)' : 'rgba(130,55,35,0.028)'; g.beginPath(); g.ellipse(rnd() * S, rnd() * S, 8 + rnd() * 26, 3 + rnd() * 7, rnd() * 3, 0, 7); g.fill(); }
-  const E = hs.eye, hw = E.hw, s2 = [-1, 1], hU = hw * (fem ? 0.66 : 0.56) * (F.eyeOpen ?? 1), hL = hw * (fem ? 0.38 : 0.33) * (F.lowLid ?? 1);
+  const E = hs.eye, hw = E.hw, s2 = [-1, 1], hU = hw * (fem ? 0.74 : 0.56) * (F.eyeOpen ?? 1), hL = hw * (fem ? 0.38 : 0.33) * (F.lowLid ?? 1);
   const mk = F.makeup ?? (fem ? 0.6 : F.shadow ? 0.5 : 0), sc = F.shadow ?? 0xc07a90, dk = mixC(sc, 0x1a0820, 0.45);
   for (const s of s2) {
     blob(s * (E.x + 0.003), E.y + hw * 1.0, hw * 1.4, 0.009, shadeSk(0.5), 0.14);                 // cuenca bajo la ceja
@@ -1589,7 +1598,8 @@ function paintFaceTex(fem, F, look, hs) {
   // modelado pintado: sombra suave por dentro del contorno de la cara (más en el lado de la sombra) y bajo los pómulos
   for (let Y = 0.0; Y > -0.128; Y -= 0.004) {
     const W = hs.contour(Y), k = smooth(clamp(-Y / 0.04, 0, 1));
-    for (const s of s2) blob(s * (W - 0.006), Y, 0.011, 0.007, shadeSk(0.7), (s < 0 ? 0.13 : 0.07) * k * (fem ? 1 : 1.5));
+    const orilla = smooth(clamp((FX - 0.011 - (W - 0.006)) / 0.014, 0, 1));   // cerca del borde de la textura se apaga: su última columna se repite hasta la oreja y salían rayas
+    for (const s of s2) blob(s * (W - 0.006), Y, 0.011, 0.007, shadeSk(0.7), (s < 0 ? 0.13 : 0.07) * k * orilla * (fem ? 1 : 1.5));
   }
   for (const s of s2) blob(s * 0.06, -0.05, 0.012, 0.016, shadeSk(0.6), s < 0 ? 0.1 : 0.05);
   blob(0, -0.118, 0.016, 0.006, 0xffffff, 0.08);   // luz en el mentón
@@ -1756,7 +1766,8 @@ const FACE_GLSL = /* glsl */`
 varying vec2 vFuv; varying vec4 vOvr; varying float vFw;
 uniform sampler2D uFaceTex; uniform vec3 uSkin, uIris, uLash, uBrowC, uSclera;
 uniform vec4 uEyeA, uEyeB, uLid, uGaze, uBrow, uBrowS, uFace;
-uniform vec3 uIris2; uniform vec4 uIrisS, uBrowT;
+uniform vec3 uIris2; uniform vec4 uIrisS, uBrowT, uBoca;
+float gInc = 0.0, gAl = 0.0;   // de este ojo: el párpado inclinado por la ceja (enojo + / pena -) y el ojo que sonríe
 uniform float uT; uniform sampler2D uGlowTex; uniform vec4 uGlowS; uniform vec3 uGlowA;
 vec3 fEm;   // brillo propio (ojos y maquillaje legendarios)
 float fh2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -1767,16 +1778,18 @@ float fdot2(vec2 v) { return dot(v, v); }
 float fsdHeart(vec2 p) { p.x = abs(p.x); if (p.y + p.x > 1.0) return sqrt(fdot2(p - vec2(0.25, 0.75))) - 0.35355; return sqrt(min(fdot2(p - vec2(0.0, 1.0)), fdot2(p - 0.5 * max(p.x + p.y, 0.0)))) * sign(p.x - p.y); }
 // línea base entre lagrimal (más bajo) y rabillo (más alto)
 float baseC(float qn) { return mix(-0.14 * uEyeA.w, uEyeB.y, qn * 0.5 + 0.5); }
-float lidL0(float qn) { float e = max(0.0, 1.0 - qn * qn); return baseC(qn) - uEyeB.x * pow(e, 0.85) * (1.0 + 0.2 * qn); }
+float lidL0(float qn) { float e = max(0.0, 1.0 - qn * qn); return mix(baseC(qn) - uEyeB.x * pow(e, 0.85) * (1.0 + 0.2 * qn), baseC(qn) + uEyeA.w * 0.5 * pow(e, 0.7), gAl); }   // al sonreír sube la mejilla y el párpado de abajo; cerrado y contento, el ojo es un arco hacia arriba
 float lidU(float qn, float close) {
   float e = max(0.0, 1.0 - qn * qn);
   float u0 = baseC(qn) + uEyeA.w * pow(e, 0.62) * (1.0 - 0.1 * qn);
-  return mix(u0, lidL0(qn) - 0.0002, close);
+  u0 -= uEyeA.w * pow(e, 0.4) * (max(gInc, 0.0) * 0.5 * (0.62 - 0.38 * qn) + max(-gInc, 0.0) * 0.42 * (0.5 + 0.5 * qn));   // el enojo baja el párpado del lado de la nariz; la pena, el de afuera
+  return mix(max(u0, lidL0(qn)), lidL0(qn) - 0.0002, close);
 }
 float lidL(float qn, float squint) { return mix(lidL0(qn), mix(lidL0(qn), lidU(qn, 0.0), 0.35), squint); }
 float strokeD(vec2 p, vec2 a, vec2 dir, float L, out float h) { vec2 pa = p - a; h = clamp(dot(pa, dir) / L, 0.0, 1.0); return length(pa - dir * L * h); }
 vec3 faceEye(vec3 col, vec2 P, float s, float close, float squint, vec2 gz, float raise, float angry, float aa) {
   float hw = uEyeA.z, hU = uEyeA.w, lk = uFace.w;
+  gInc = angry; gAl = uBoca.w * (0.22 + 0.78 * smoothstep(0.3, 0.95, close));
   float q = (P.x - s * uEyeA.x) * s, y = P.y - uEyeA.y, qn = q / hw, qc = clamp(qn, -1.0, 1.0);
   float yU = lidU(qc, close), yU0 = lidU(qc, 0.0), yLo = lidL(qc, squint);
   float inX = 1.0 - aas(1.0, abs(qn), aa / hw);
@@ -1902,7 +1915,7 @@ vec3 faceEye(vec3 col, vec2 P, float s, float close, float squint, vec2 gz, floa
   // ceja: cabeza redondeada, arco alto, cola afilada, con textura de pelo
   float bq0 = -1.05 * hw, bq1 = 1.32 * hw * uBrowT.w, t = (q - bq0) / (bq1 - bq0), tc = clamp(t, 0.0, 1.0);
   float by = baseC(0.0) + hU + uBrowS.x + raise;
-  float yc = by + uBrowS.z * sin(3.14159 * pow(tc, 1.7)) - 0.0012 * tc - angry * (1.0 - tc) * 0.0055 + angry * 0.001 * tc;
+  float yc = by + uBrowS.z * sin(3.14159 * pow(tc, 1.7)) - 0.0012 * tc - angry * (1.0 - tc) * (angry > 0.0 ? 0.0095 : 0.0085) + angry * (angry > 0.0 ? 0.003 : 0.0045) * tc;
   float T = uBrowS.y * mix(0.6, 1.0, sqrt(clamp(tc / 0.14, 0.0, 1.0))) * mix(1.0, mix(0.16, 0.62, uBrowT.x), smoothstep(0.5, 1.0, tc));
   float rough = uBrowT.z * 0.0011 * (sin(q * 5200.0) * 0.6 + sin(q * 2900.0 + 1.3) * 0.4);   // ceja poblada: borde irregular
   float yl = yc - T * 0.42 - rough * 0.6, yh = yc + T * 0.58 + rough;
@@ -1935,7 +1948,7 @@ vec3 facePaint() {
     c2 = faceEye(c2, P, 1.0, uLid.y, uLid.w, uGaze.zw, uBrow.y, uBrow.w, aa);
     col = mix(col, c2, vFw); fEm = e0 + (fEm - e0) * vFw;
   }
-  return mix(col, vOvr.rgb, vOvr.a);
+  return mix(col, vOvr.rgb, vOvr.a * uBoca.z);   // cerrada no se ven los dientes (asomaba una raya blanca)
 }`;
 function faceMaterial(fem, F, look, hs) {
   const E = hs.eye, hw = E.hw, C = c => new THREE.Color(c), ft = paintFaceTex(fem, F, look, hs);
@@ -1943,19 +1956,28 @@ function faceMaterial(fem, F, look, hs) {
     uFaceTex: { value: ft }, uSkin: { value: C(look.skin) },
     uIris: { value: C(F.eyes ?? 0x3a2a18) }, uLash: { value: C(F.lash ?? (fem ? 0x1a0a14 : F.brow !== undefined ? shade(F.brow, 0.75) : shade(look.hair?.color ?? 0x2a1a10, 0.35))) },
     uBrowC: { value: C(F.brow ?? shade(look.hair?.color ?? 0x2a1a10, 0.7)) }, uSclera: { value: C(0xe6e0d8) },
-    uEyeA: { value: new THREE.Vector4(E.x, E.y, hw, hw * (fem ? 0.66 : 0.56) * (F.eyeOpen ?? 1)) },
-    uEyeB: { value: new THREE.Vector4(hw * (fem ? 0.38 : 0.33) * (F.lowLid ?? 1), (fem ? 0.0028 : 0.0012) + 0.001 * (F.tilt ?? 0), hw * (fem ? 0.56 : 0.47) * (F.irisK ?? 1), F.liner ?? (fem ? 1 : 0)) },
+    uEyeA: { value: new THREE.Vector4(E.x, E.y, hw, hw * (fem ? 0.74 : 0.56) * (F.eyeOpen ?? 1)) },
+    uEyeB: { value: new THREE.Vector4(hw * (fem ? 0.38 : 0.33) * (F.lowLid ?? 1), (fem ? 0.0028 : 0.0012) + 0.001 * (F.tilt ?? 0), hw * (fem ? 0.6 : 0.5) * (F.irisK ?? 1), F.liner ?? (fem ? 1 : 0)) },
     uLid: { value: new THREE.Vector4(0.2, 0.2, 0, 0) }, uGaze: { value: new THREE.Vector4(0, 0, 0, 0) }, uBrow: { value: new THREE.Vector4(0, 0, 0, 0) },
-    uBrowS: { value: new THREE.Vector4((fem ? 0.016 : 0.011) - (F.browDrop ?? 0), (fem ? 0.0092 : 0.0085) * F.browThick, (fem ? 0.0042 : 0.0022) * (0.4 + F.browArch) / 1.1, F.lashLen ?? 1) },
+    uBrowS: { value: new THREE.Vector4((fem ? 0.0165 : 0.0115) - (F.browDrop ?? 0), (fem ? 0.0078 : 0.0085) * F.browThick, (fem ? 0.0042 : 0.0022) * (0.4 + F.browArch) / 1.1, F.lashLen ?? 1) },
     uFace: { value: new THREE.Vector4(FACE_UV.X, FACE_UV.Y0, FACE_UV.Y1, F.lineW ?? (fem ? 1 : 0.8)) },
     uIris2: { value: C(F.eyes2 ?? 0xe8b020) }, uIrisS: { value: new THREE.Vector4(F.irisStyle ?? 0, 0, 0, 0) },
     uBrowT: { value: new THREE.Vector4(F.browStraight ?? 0, F.browSlit ?? 0, F.browBushy ?? 0, F.browLen ?? 1) },
+    uBoca: { value: new THREE.Vector4(0, 0, 0, 0) }, uBocaG: { value: new THREE.Vector4(0, 0, 0, 0) }, uBocaP: { value: new THREE.Vector4(hs.mw, hs.vm, look.beard?.type && look.beard.type !== 'none' && look.beard.type !== 'stubble' ? 0.45 : 1, 0) },
     uT: { value: 0 }, uGlowTex: { value: ft.userData.glow ?? BLACK_TEX }, uGlowS: { value: new THREE.Vector4(F.legMk ?? 0, 0, 0, 0) }, uGlowA: { value: C(F.shadow ?? 0x3affe0) },
   };
   const m = new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: GRAD_SOFT });
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U); pielShader(sh);
-    sh.vertexShader = 'attribute vec2 fuv; attribute vec4 fovr; attribute float ffw;\nvarying vec2 vFuv; varying vec4 vOvr; varying float vFw;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFuv = fuv; vOvr = fovr; vFw = ffw;');
+    sh.vertexShader = 'attribute vec2 fuv; attribute vec4 fovr; attribute float ffw;\nvarying vec2 vFuv; varying vec4 vOvr; varying float vFw; uniform vec4 uFace, uBocaG, uBocaP;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+vFuv = fuv; vOvr = fovr; vFw = ffw;
+/* los gestos: uBocaG = (cuánto sube la comisura izquierda, la derecha, cuánto se abre hacia los lados, cuánto se juntan los labios) */
+{ vec2 bp = vec2(mix(-uFace.x, uFace.x, fuv.x), mix(uFace.y, uFace.z, fuv.y)); float bl = bp.x < 0.0 ? -1.0 : 1.0, bx = abs(bp.x), bm = uBocaP.x, by = bp.y - uBocaP.y, bk = ffw * uBocaP.z;
+  float com = exp(-(bx - bm) * (bx - bm) / 0.00026 - by * by / 0.0003), lab = (1.0 - smoothstep(bm, bm + 0.016, bx)) * exp(-by * by / 0.00036), sb = bl > 0.0 ? uBocaG.x : uBocaG.y;
+  float mej = exp(-(bx - 0.056) * (bx - 0.056) / 0.0005 - (bp.y + 0.032) * (bp.y + 0.032) / 0.0004);
+  transformed.y += bk * (com * sb + mej * max(sb, 0.0) * 0.55);
+  transformed.x += bk * bl * (com * uBocaG.z - lab * bx * uBocaG.w);
+  transformed.z += bk * (mej * max(sb, 0.0) * 0.6 - com * max(uBocaG.z, 0.0) * 0.5 + lab * uBocaG.w * 0.016); }`);
     sh.fragmentShader = FACE_GLSL + '\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= facePaint();').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += fEm;');
   };
   m.customProgramCacheKey = () => 'facePaint';
@@ -2251,6 +2273,7 @@ class HuesoMedio extends THREE.Bone {
   constructor(brazo) { super(); this.brazo = brazo; this.position.copy(brazo.position); }
   updateMatrix() { if (this.brazo) this.quaternion.identity().slerp(this.brazo.quaternion, 0.5); super.updateMatrix(); }
 }
+const M_CUERO = () => toon(0x18141a, { side: THREE.DoubleSide });
 class Rocker {
   constructor(cfg, kind = 'guitar') {
     const antes = CONTORNO; CONTORNO = true;
@@ -2392,8 +2415,8 @@ class Rocker {
     }
     // orejas (los ojos y las cejas van pintados en el shader de la cara)
     for (const s of [-1, 1]) {
-      const ex = s * 0.112;
-      mesh(face, G('oreja' + s, () => { const g = oreja(); if (s < 0) { g.scale(-1, 1, 1); const ix = g.index.array; for (let q = 0; q < ix.length; q += 3) { const t = ix[q]; ix[q] = ix[q + 1]; ix[q + 1] = t; } g.computeVertexNormals(); } return g; }), M.skin, { pos: [ex - s * 0.004, -0.002, -0.012], rot: [0.12, s * -0.38, 0], outline: 0.0035 });
+      const ex = s * (hs.contour(-0.002) + 0.003);   // sobre la cabeza que tenga: a distancia fija quedaban flotando en las caras finas
+      mesh(face, G('oreja' + s, () => { const g = oreja(); if (s < 0) { g.scale(-1, 1, 1); const ix = g.index.array; for (let q = 0; q < ix.length; q += 3) { const t = ix[q]; ix[q] = ix[q + 1]; ix[q + 1] = t; } g.computeVertexNormals(); } return g; }), M.skin, { pos: [ex - s * 0.0055, -0.002, -0.012], rot: [0.12, s * -0.26, 0], outline: 0.0035 });
       const er = cfg.earrings?.type, eM = toon(cfg.earrings?.color ?? 0xc9ccd6), lob = [ex + s * 0.003, -0.031, -0.004], dang = () => mesh(face, G('echain', () => new THREE.CylinderGeometry(0.0009, 0.0009, 0.016, 4)), eM, { pos: [ex + s * 0.004, -0.039, -0.004], outline: 0 });
       if (er === 'argolla' && s < 0) mesh(face, G('ering', () => new THREE.TorusGeometry(0.011, 0.0025, 6, 14)), eM, { pos: lob, rot: [0, Math.PI / 2, 0], outline: 0 });
       if (er === 'arete') mesh(face, G('estud', () => new THREE.IcosahedronGeometry(0.0045, 0)), eM, { pos: [ex + s * 0.004, -0.027, -0.002], outline: 0.001 });
@@ -2413,7 +2436,7 @@ class Rocker {
     /* ---------- peinado: mechones planos y facetados (estilo pintado) sobre un casquete que sigue el cráneo ---------- */
     const hair = this.hair = new THREE.Group(); face.add(hair); this.tails = [];
     const HL = LEG_HAIR[hairCfg.style], st = HL ? HL.base : hairCfg.style;   // los legendarios usan mechones de otro estilo (o propios) con material animado
-    const capInf = (extra = 0) => m => 0.0045 + 0.009 * Math.max(0, m.ny) ** 1.5 + 0.006 * smooth(clamp((m.ny - 0.75) / 0.2, 0, 1)) + extra;   // un poco más alto en la coronilla: tapa las raíces de los mechones
+    const capInf = (extra = 0) => m => 0.0045 + 0.004 * Math.max(0, m.ny) ** 1.5 + extra;
     const cap = (mat, extra = 0, tbl) => { const cl = m => m.ny - hairlineAt(m.ph, tbl); this.skin(shellGeo(hs, m => cl(m) > -0.06, capInf(extra), false, cl).geo, clipMat(mat), 0.008); };   // borde recortado suave (sin escalones)
     let HA = hairMat(hairCfg.color), HB = hairMat(hairCfg.color2 || hairCfg.color), HC = hairMat(shade(hairCfg.color, 0.8));
     if (HL) {
@@ -2425,11 +2448,11 @@ class Rocker {
     /* la capa de encima va toda en un tono intermedio, el mismo del casquete: los mechones se cruzan entre sí, y con dos
        colores cada cruce se veía como un parche oscuro de borde dentado en la coronilla */
     const HX = HL ? HA : hairMat(new THREE.Color(hairCfg.color).lerp(new THREE.Color(hairCfg.color2 ?? hairCfg.color), 0.5).getHex());
-    const lock = (par, pts, w0, w1, mat, o = {}) => mesh(par, ribbonGeo(pts, w0, w1, o.th ?? 0.0095, o), mat, { outline: o.ol ?? 0.0042 });
+    const lock = (par, pts, w0, w1, mat, o = {}) => mesh(par, ribbonGeo(pts, w0, w1, o.th ?? 0.0095, { comba: 0.12, ...o }), mat, { outline: o.ol ?? 0.0042 });
     // mechón articulado: n huesos a lo largo de la curva; cada vértice se reparte entre los dos huesos más cercanos
     this.chains = [];
     const lockC = (par, pts, w0, w1, mat, o = {}) => {
-      const n = o.n ?? 4, segs = o.segs ?? 14, geo = ribbonGeo(pts, w0, w1, o.th ?? 0.0095, { ...o, segs }), curve = new THREE.CatmullRomCurve3(pts), J = [];
+      const n = o.n ?? 4, segs = o.segs ?? 14, geo = ribbonGeo(pts, w0, w1, o.th ?? 0.0095, { comba: 0.12, ...o, segs }), curve = new THREE.CatmullRomCurve3(pts), J = [];
       for (let k = 0; k <= n; k++) J.push(curve.getPointAt(k / n));
       const cnt = geo.attributes.position.count, si = new Uint16Array(cnt * 4), sw = new Float32Array(cnt * 4);
       for (let v = 0; v < cnt; v++) {
@@ -2442,100 +2465,168 @@ class Rocker {
       const m = new THREE.SkinnedMesh(geo, mat), ol = LIVIANO ? null : new THREE.SkinnedMesh(geo, outlineMat((o.ol ?? 0.0042) * 0.5)); m.frustumCulled = false; par.add(m); if (ol) { ol.frustumCulled = false; par.add(ol); }
       this.chains.push({ par, bones, J, meshes: ol ? [m, ol] : [m], stiff: o.stiff ?? 10, W: J.map(() => V()), P: null, Pp: null });
     };
-    // punto sobre el casquete: a = azimut (0 delante, + hacia la izquierda del personaje), e = elevación
-    const sp = (a, e, k = 1) => V(Math.sin(a) * Math.cos(e) * 0.122 * k, Math.sin(e) * 0.15 * k, Math.cos(a) * Math.cos(e) * (Math.cos(a) > 0 ? 0.13 : 0.142) * k);
-    const hang = (a, y, k) => V(Math.sin(a) * 0.128 * k, y, Math.cos(a) * (Math.cos(a) > 0 ? 0.13 : 0.145) * k);
+    /* punto sobre el cráneo de verdad, `o` metros por fuera. Los mechones se apoyan aquí: calculados sobre un huevo
+       aparte, la coronilla asomaba por encima del pelo */
+    const sobre = (d, o) => { const l = Math.hypot(d.x, d.y, d.z) || 1, [x, y, z] = hs.craneo(d.x / l, clamp(d.y / l, -0.9995, 0.9995), d.z / l), n = V(x / 0.0104, y / 0.0186, z / 0.0172).normalize(); return V(x, y, z).addScaledVector(n, o); };
+    const dirP = (a, e) => { const y = Math.sin(e), c = Math.cos(e); return V(Math.sin(a) * c, y, Math.cos(a) * c - 0.16 * Math.max(0, y) ** 3); };   // a = azimut (0 delante, + hacia la izquierda del personaje), e = elevación; el remolino queda un poco atrás de la coronilla
+    const sp = (a, e, k = 1) => sobre(dirP(a, e), 0.013 + (k - 1) * 0.13);
     const R2 = rng(Math.floor(this.seed * 1000));
     const rv = (a, b) => lerp(a, b, R2());
-    // flequillo: mechones finos de punta afilada, peinados apenas hacia un lado y de largo desigual (eran nueve bloques rectos)
-    const bangs = () => {
-      for (let k = -4; k <= 4; k++) {   // nacen de una raya al costado y barren la frente en diagonal, solapados como tejas
-        const x = k * 0.0185, yEnd = 0.046 + 0.0065 * (k + 4) / 8 + (k & 1 ? 0.004 : 0), dz = (k + 4) * 0.0012, xt = x + 0.012;
-        const fz = (xx, yy, o) => hs.frontZ(xx, yy) + o + dz;
-        lock(hair, [V(0.03 + x * 0.3, 0.134, 0.03), V(0.014 + x * 0.72, 0.131, fz(0.014 + x * 0.72, 0.133, 0.012)), V(x * 0.98 - 0.004, 0.098, fz(x * 0.98 - 0.004, 0.098, 0.01)), V(xt, yEnd, fz(xt, yEnd, 0.007))], 0.03, 0.027, HX, { th: 0.007, ol: 0.002, tip: 'round' });
+    /* LÁMINAS: el pelo peinado es una sola superficie con las hebras en relieve, no decenas de cintas cruzadas. `f(u, v)`
+       da el punto de afuera (u a lo ancho, v de la raíz a la punta); la cara de adentro va `gr` más abajo. `cs`: sus
+       cadenas de huesos, repartidas en u; lo que queda por encima de su primera articulación va fijo a la cabeza */
+    this.mantos = []; const hFijo = this.hFijo = new THREE.Bone(); hair.add(hFijo);
+    const LX = HL ? legMat(HL.fx, hairCfg.color, hairCfg.color2 ?? hairCfg.color, { scale: HL.sc, k: HL.k ?? 1, side: THREE.FrontSide }) : HX;
+    const LB = HL ? legMat(HL.fx, hairCfg.color2 ?? hairCfg.color, hairCfg.color, { scale: HL.sc, k: HL.k ?? 1, side: THREE.FrontSide }) : HB;
+    const cadena = (par, J, stiff, lado = 0) => { const bones = []; for (let k = 0; k < J.length - 1; k++) { const q = new THREE.Bone(); q.position.copy(k ? J[k].clone().sub(J[k - 1]) : J[0]); (k ? bones[k - 1] : par).add(q); bones.push(q); } const c = { par, bones, J, meshes: [], stiff, lado, W: J.map(() => V()), P: null, Pp: null }; this.chains.push(c); return c; };
+    const lamina = (par, f, NU, NV, mat, { gr = 0.007, cierra = false, ancho = 6.5, cs = null, ol = 0.004, vs = null } = {}) => {
+      const pos = [], hu = [], uv = [], idx = [], W = NU + 1, H = NV + 1, vv = i => vs ? vs[i] : i / NV, T = [];
+      for (let i = 0; i < H; i++) for (let j = 0; j < W; j++) { const p = f(cierra && j === NU ? 0 : j / NU, vv(i)); pos.push(p.x, p.y, p.z); hu.push(j / NU * ancho, vv(i)); uv.push(j / NU * 4, 1 - vv(i)); }
+      const cara = [], g0 = new THREE.BufferGeometry(); for (let i = 0; i < NV; i++) for (let j = 0; j < NU; j++) { const a = i * W + j, b2 = a + 1, c = a + W, d = c + 1; cara.push(a, c, b2, b2, c, d); }
+      g0.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g0.setIndex(cara); g0.computeVertexNormals();
+      const N = g0.attributes.normal, n = W * H, nor = []; if (cierra) for (let i = 0; i < H; i++) { const a = i * W, b2 = a + NU, q = V(N.getX(a) + N.getX(b2), N.getY(a) + N.getY(b2), N.getZ(a) + N.getZ(b2)).normalize(); N.setXYZ(a, q.x, q.y, q.z); N.setXYZ(b2, q.x, q.y, q.z); }
+      for (let q = 0; q < n; q++) nor.push(N.getX(q), N.getY(q), N.getZ(q));
+      for (let q = 0; q < n; q++) { const v = vv(Math.floor(q / W)), k = gr * (v > 0.85 ? lerp(1, 0.35, (v - 0.85) / 0.15) : 1); pos.push(pos[q * 3] - N.getX(q) * k, pos[q * 3 + 1] - N.getY(q) * k, pos[q * 3 + 2] - N.getZ(q) * k); nor.push(-N.getX(q), -N.getY(q), -N.getZ(q)); hu.push(hu[q * 2], hu[q * 2 + 1]); uv.push(uv[q * 2], uv[q * 2 + 1]); }
+      idx.push(...cara); for (let q = 0; q < cara.length; q += 3) idx.push(cara[q] + n, cara[q + 2] + n, cara[q + 1] + n);
+      const canto = (a, b2) => idx.push(a, a + n, b2, b2, a + n, b2 + n);
+      for (let j = 0; j < NU; j++) { canto(NV * W + j, NV * W + j + 1); canto(j + 1, j); }
+      if (!cierra) for (let i = 0; i < NV; i++) { canto(i * W, (i + 1) * W); canto((i + 1) * W + NU, i * W + NU); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('hu', new THREE.Float32BufferAttribute(hu, 2)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g0.dispose();
+      if (!cs) return mesh(par, g, mat, { outline: ol });
+      // pesos: entre las dos cadenas vecinas (en u) y las dos falanges vecinas (en largo)
+      const si = new Uint16Array(n * 8), sw = new Float32Array(n * 8), CN = cs.length;
+      for (let q = 0; q < n; q++) {
+        const u = (q % W) / NU, fu = clamp(u * CN - 0.5, 0, CN - 1), c0 = Math.min(Math.floor(fu), Math.max(0, CN - 2)), kc = CN > 1 ? fu - c0 : 0, p = V(pos[q * 3], pos[q * 3 + 1], pos[q * 3 + 2]), L = [];
+        [[c0, 1 - kc], [c0 + 1, kc]].forEach(([c, w]) => {
+          if (w < 1e-3 || !cs[c]) return; const J = cs[c].J, m = J.length - 1; let mejor = 1e9, t = 0;
+          for (let k = 0; k < m; k++) { const ab = V().subVectors(J[k + 1], J[k]), l2 = ab.lengthSq(), x = clamp(V().subVectors(p, J[k]).dot(ab) / l2, k ? 0 : -3, 1), d = V().copy(J[k]).addScaledVector(ab, x).distanceToSquared(p); if (d < mejor) { mejor = d; t = k + x; } }
+          if (t < 0.5) { const e = smooth(clamp(t / 0.5, 0, 1)); L.push([999, w * (1 - e)], [c << 4, w * e]); }
+          else { const x = t - 0.5, lo = Math.min(m - 1, Math.floor(x)), hi = Math.min(m - 1, lo + 1), fr = x - lo; L.push([(c << 4) | lo, w * (hi === lo ? 1 : 1 - fr)]); if (hi !== lo) L.push([(c << 4) | hi, w * fr]); }
+        });
+        let k = 0; for (const [b2, w] of L) if (w > 1e-4) { for (const o of [q, q + n]) { si[o * 4 + k] = b2; sw[o * 4 + k] = w; } k++; }
+        for (; k < 4; k++) for (const o of [q, q + n]) si[o * 4 + k] = 999;
       }
+      g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+      const m = new THREE.SkinnedMesh(g, mat), o2 = LIVIANO || !ol ? null : new THREE.SkinnedMesh(g, outlineMat(ol * 0.5)); m.castShadow = !LIVIANO; for (const x of [m, o2]) if (x) { x.frustumCulled = false; par.add(x); }
+      this.mantos.push({ cs, meshes: o2 ? [m, o2] : [m] }); return m;
     };
-    // mechones laterales hasta la mandíbula
-    const sideLocks = () => { for (const s of [-1, 1]) for (let k = 0; k < 2; k++)
-      lockC(hair, [V(s * 0.082, 0.112, 0.05), V(s * 0.108, 0.07, 0.07 - k * 0.01), V(s * (0.126 + k * 0.01), 0.0, 0.072 - k * 0.015), V(s * (0.128 + k * 0.01), -0.08, 0.055 - k * 0.018), V(s * (0.122 + k * 0.012), -0.135 - k * 0.025, 0.042 - k * 0.02)], 0.046, 0.034, k ? HB : HX, { n: 3, stiff: 18 }); };
-    if (st === 'long') {
+    // hebra número n de `ns`: `p` va de -1 a 1 dentro de ella; la cresta le da volumen y cada una tiene su alto y su largo
+    const hebra = (u, ns, k0 = 0) => { const x = clamp(u, 0, 0.99999) * ns, w = x + 0.16 * Math.sin(x * 2.1 + k0) * Math.sin(Math.PI * clamp(x / ns, 0, 1)), n = clamp(Math.floor(w), 0, ns - 1), p = clamp((w - n) * 2 - 1, -1, 1), r = Math.sin((n + 1) * 12.9898 + k0 * 78.233) * 43758.5453, az = r - Math.floor(r); return { p, az, alto: Math.sqrt(1 - 0.92 * p * p) - 0.55 + 0.5 * az }; };
+    /* la melena: del remolino, por encima del cráneo hasta la altura de los ojos, y de ahí cuelga. a0–a1: qué trozo de la
+       vuelta; `zF`: a qué profundidad llega al pasar los hombros (atrás de la espalda o delante del pecho) */
+    const melena = ({ a0, a1, L, ns, zF = null, xk = 1, vol = 0.019, puntas = 0.07, stiff = 13, nc = 1, mat = LX, nh = 5, lado = 0, k0 = 0, meta = 0, eIni = 1.5, relieve = 0.0068, extra = 0 }) => {
+      const camino = (a, v, h) => {
+        const Lh = L * (1 - puntas * (h ? 0.7 * h.p * h.p + 0.6 * h.az : 0.3)), alto = sobre(dirP(a, 0), vol).y, arco = 0.21, s0 = v * (arco + Lh), re = h ? relieve * h.alto * smooth(clamp(v / 0.3, 0, 1)) : 0;
+        if (s0 < arco) { const t = s0 / arco; return sobre(dirP(a, lerp(eIni, 0, t)), vol * lerp(0.82, 1, smooth(clamp(t * 1.6, 0, 1))) + re + extra); }
+        const S = sobre(dirP(a, 0), vol + re + extra), y = s0 - arco, q = smooth(clamp(y / 0.23, 0, 1)), r = clamp((y - 0.2) / Math.max(0.05, Lh - 0.2), 0, 1), r0 = clamp(y / Lh, 0, 1);
+        const x = S.x * lerp(1, xk, q) * (1 - 0.14 * r * r) * (1 - meta * smooth(clamp((r0 - 0.45) / 0.55, 0, 1))), z = (zF === null ? S.z * (1 - meta * smooth(clamp((r0 - 0.45) / 0.55, 0, 1))) : lerp(S.z, zF(a), q));
+        return V(x + Math.sign(S.x) * 0.006 * Math.sin(Math.PI * q), alto - y, z + (Lh > 0.25 ? 0.011 * Math.sin(y * 15 + 0.6) * smooth(clamp((y - 0.08) / 0.15, 0, 1)) * Math.sign(z) : 0));
+      };
+      const cs = []; for (let c = 0; c < nc; c++) { const a = lerp(a0, a1, (c + 0.5) / nc), J = []; for (let k = 0; k <= nh; k++) J.push(camino(a, lerp(0.19 / (0.21 + L), 0.97, k / nh), null)); cs.push(cadena(hair, J, stiff, lado)); }
+      lamina(hair, (u, v) => camino(lerp(a0, a1, u), v, hebra(u, ns, k0)), ns * 6, Math.round(12 + L * 34), mat, { cs, ancho: Math.abs(a1 - a0) * 6.5 });
+    };
+    /* flequillo: una lámina que baja del remolino a la frente; cada hebra termina en arco. `barre`: hacia qué lado se peina;
+       `abre`: se corta al medio y cae a los costados */
+    const flequillo = ({ A = 0.92, y = 0.046, ns = 7, barre = 0.12, abre = 0, vol = 0.0225, k0 = 3, sube = 0 }) => {
+      const eF = Math.asin(clamp(y / 0.139, -1, 1));
+      const f = (u, v) => {
+        const h = hebra(u, ns, k0), c = u * 2 - 1, m = Math.abs(c), eFin = eF + 0.13 * h.p * h.p + 0.07 * h.az - 0.16 * m ** 3 + abre * 0.55 * (1 - m) ** 1.5 + sube * (0.5 - 0.5 * c), k = smooth(v);
+        const a = c * lerp(0.55, A, Math.sqrt(v)) + barre * v * v + abre * 0.3 * Math.sign(c) * v * v * (1 - m * 0.5);
+        return sobre(dirP(a, lerp(1.25, eFin, v)), lerp(0.012, vol, smooth(clamp(v / 0.3, 0, 1))) * lerp(1, 0.62, smooth(clamp((v - 0.55) / 0.45, 0, 1))) + 0.0034 * h.alto * k);
+      };
+      lamina(hair, f, ns * 7, 16, LX, { ancho: A * 13, ol: 0.0032, gr: 0.006 });
+    };
+    // mechones finos que enmarcan la cara, delante de la oreja
+    const marco = (L, o = {}) => { for (const s of [-1, 1]) for (let k = 0; k < (o.n ?? 2); k++) {
+      const a = 0.98 + k * 0.17, y = -L + k * 0.022, x = S => V(S.x, S.y, S.z);
+      lockC(hair, [x(sobre(dirP(s * (a - 0.12), 0.95), 0.017)), x(sobre(dirP(s * a, 0.5), 0.0225)), x(sobre(dirP(s * (a + 0.06), 0.05), 0.024)), V(s * (0.117 + 0.006 * k), y * 0.55, 0.066 - k * 0.022), V(s * (0.104 + 0.006 * k), y, 0.07 - k * 0.024)], 0.021, 0.016, k ? LB : LX, { n: 3, stiff: 17, th: 0.006, comba: 0.05, ol: 0.0034 });
+    } };
+    /* pelo recogido: cada hebra va del nacimiento del pelo (`borde(u)`, una dirección) al elástico, pegada al cráneo */
+    const recogido = (borde, nudo, ns, k0, cierra) => {
+      const N = nudo.clone().normalize(), f = (u, v) => {
+        const h = hebra(u, ns, k0), A = borde(u).normalize(), t = v * 0.965, an = Math.acos(clamp(A.dot(N), -1, 1)), sn = Math.sin(an) || 1, d = an < 0.02 ? A : A.multiplyScalar(Math.sin((1 - t) * an) / sn).addScaledVector(N, Math.sin(t * an) / sn);
+        return sobre(d, 0.0035 + 0.0125 * smooth(clamp(v / 0.4, 0, 1)) + 0.0024 * h.alto * smooth(clamp(v / 0.25, 0, 1)) * (1 - 0.5 * v));
+      };
+      lamina(hair, f, ns * 6, 18, LX, { cierra, ancho: Math.round(ns * 0.62) * Math.PI / 5, ol: 0.0036, gr: 0.005 });
+    };
+    const nace = ph => { const y = Math.min(0.97, hairlineAt(Math.abs(wrapA(ph)), HAIRLINE_F) + 0.02), c = Math.sqrt(1 - y * y); return V(Math.sin(ph) * c, y, Math.cos(ph) * c); };   // el nacimiento del pelo en esa dirección
+    /* una cola: un huso de hebras con las puntas sueltas. `J`: por dónde cae, en el espacio de `par` */
+    const cola = (par, J, r, { ns = 9, stiff = 9, k0 = 0, mat = LX, nh = 6, lado = 0 } = {}) => {
+      const cv = new THREE.CatmullRomCurve3(J), pts = []; for (let k = 0; k <= nh; k++) pts.push(cv.getPointAt(lerp(0.04, 0.98, k / nh))); const cs = [cadena(par, pts, stiff, lado)], M = 24, FR = []; let n0 = V(1, 0, 0);
+      for (let k = 0; k <= M; k++) { const T = cv.getTangentAt(k / M).normalize(); n0 = n0.clone().addScaledVector(T, -n0.dot(T)).normalize(); FR.push([n0, V().crossVectors(T, n0)]); }
+      lamina(par, (u, v) => {
+        const h = hebra(u, ns, k0), t = v * (1 - 0.13 * h.p * h.p - 0.1 * h.az), i = Math.min(M - 1, Math.floor(t * M)), fr = t * M - i, a = u * Math.PI * 2, P = cv.getPointAt(t), X = FR[i][0].clone().lerp(FR[i + 1][0], fr), Y = FR[i][1].clone().lerp(FR[i + 1][1], fr);
+        const R0 = r * (0.42 + 0.58 * smooth(clamp(t / 0.22, 0, 1))) * (1 - 0.82 * smooth(clamp((t - 0.42) / 0.58, 0, 1))) + 0.11 * r * h.alto * smooth(clamp(t / 0.15, 0, 1));
+        return P.addScaledVector(X, Math.cos(a) * R0).addScaledVector(Y, Math.sin(a) * R0 * 0.8);
+      }, ns * 6, 26, mat, { cierra: true, cs, ancho: Math.round(r * 2 * Math.PI / 0.02 * 4.77) / 4.7746, gr: 0.004 });
+    };
+    // pelo corto: una lámina con las hebras en relieve, del remolino al nacimiento del pelo
+    const corto = vol => { const ns = 26; lamina(hair, (u, v) => { const h = hebra(u, ns, 9), a = u * Math.PI * 2 + Math.PI, y = hairlineAt(Math.abs(wrapA(a)), HAIRLINE_F), eF = Math.asin(clamp(y + 0.015, -0.95, 0.95)) + 0.05 * h.p * h.p - 0.03 * h.az;
+      return sobre(dirP(a, lerp(1.5, eF, v)), vol * lerp(1, 0.3, smooth(clamp((v - 0.35) / 0.65, 0, 1))) + 0.0038 * h.alto * smooth(clamp(v / 0.25, 0, 1)) * (1 - 0.5 * v)); }, ns * 6, 16, LX, { cierra: true, ancho: Math.round(6.5 * Math.PI * 2 * 0.62 * 4.77) / 4.7746, gr: 0.004, ol: 0.0032 }); };
+    if (st === 'long') {   // raya al medio: dos cortinas que bajan por las sienes y la melena atrás
       cap(M.hair);
-      for (let i = 0; i < 18; i++) {   // capa de abajo, larga
-        const a = lerp(1.2, Math.PI * 2 - 1.2, i / 17) + rv(-0.05, 0.05), L = rv(0.4, 0.5);
-        lockC(hair, [sp(a, 0.7, 1.0), sp(a, 0.2, 1.1), hang(a, -0.08, 1.13), hang(a, -0.22, 1.17), hang(a, -L, 1.12).add(V(0, 0, -0.03))], 0.056, 0.042, HM[i % 4], { n: 5, stiff: 14 });
+      melena({ a0: 1.42, a1: Math.PI * 2 - 1.42, L: 0.44, ns: 13, nc: 6, zF: () => -0.158, xk: 0.98, lado: -1, k0: 1 });
+      for (const s of [-1, 1]) {
+        const ns = 6, L = 0.36, camino = (u, v, h) => {   // u: de la frente a la coronilla
+          const Lh = L * (1 - (h ? 0.08 * h.p * h.p + 0.1 * h.az : 0.05)) * lerp(0.86, 1, u), arco = 0.2, s0 = v * (arco + Lh), re = h ? 0.004 * h.alto * smooth(clamp(v / 0.25, 0, 1)) : 0, a = s * lerp(0.98, 1.62, u);
+          const R = V(s * 0.03, lerp(0.8, 1, u), lerp(0.62, -0.2, u)).normalize(), D = dirP(a, 0), t = clamp(s0 / arco, 0, 1);
+          if (s0 < arco) return sobre(R.lerp(D, 1 - (1 - t) ** 1.15).normalize(), 0.0225 * lerp(0.7, 1, smooth(clamp(t * 2, 0, 1))) + re);
+          const S = sobre(D, 0.0225 + re), y = s0 - arco, q = smooth(clamp(y / 0.23, 0, 1)); return V(S.x * lerp(1, 0.96, q), S.y - y, lerp(S.z, lerp(0.1, 0.055, u), q));
+        }, cs = [0.25, 0.75].map(u => { const J = []; for (let k = 0; k <= 4; k++) J.push(camino(u, lerp(0.34, 0.97, k / 4), null)); return cadena(hair, J, 15, 1); });
+        lamina(hair, (u, v) => camino(s > 0 ? u : 1 - u, v, hebra(s > 0 ? u : 1 - u, ns, 2 + s)), ns * 6, 26, LX, { cs: s > 0 ? cs : cs.reverse(), ancho: 5 });
       }
-      for (let i = 0; i < 13; i++) {   // capa de encima, desde la coronilla
-        const a = lerp(1.0, Math.PI * 2 - 1.0, i / 12) + rv(-0.05, 0.05), L = rv(0.28, 0.4);
-        lockC(hair, [sp(a, 1.42, 0.9), sp(a, 0.95, 1.08), sp(a, 0.6, 1.13), sp(a, 0.0, 1.22), hang(a, -0.14, 1.22), hang(a, -L, 1.2).add(V(0, 0, -0.02))], 0.062, 0.046, HX, { n: 5, stiff: 15 });
+    } else if (st === 'longF') {
+      cap(M.hair);
+      melena({ a0: 1.36, a1: Math.PI * 2 - 1.36, L: 0.5, ns: 13, nc: 6, zF: () => -0.158, xk: 0.98, lado: -1, k0: 1 });
+      for (const s of [-1, 1]) melena({ a0: s > 0 ? 0.8 : -1.6, a1: s > 0 ? 1.6 : -0.8, L: 0.38, ns: 4, nc: 2, zF: a => lerp(0.105, 0.05, (Math.abs(a) - 0.8) / 0.8), xk: 0.94, vol: 0.021, lado: 1, puntas: 0.16, stiff: 15, nh: 4, k0: 5 + s });
+      flequillo({}); marco(0.15, { n: 1 });
+    } else if (st === 'bob') {
+      cap(M.hair);
+      melena({ a0: 0.86, a1: Math.PI * 2 - 0.86, L: 0.165, ns: 17, nc: 8, nh: 2, vol: 0.022, puntas: 0.05, stiff: 20, k0: 2, meta: 0.13 });
+      flequillo({ barre: 0.06, ns: 8, k0: 6 });
+    } else if (st === 'pigtails' || st === 'odango') {
+      cap(M.hair, 0, HAIRLINE_F);
+      const mono = st === 'odango', nudoD = s => mono ? V(s * 0.62, 0.86, -0.2) : V(s * 0.86, 0.5, -0.3);
+      for (const s of [-1, 1]) {   // cada mitad: del borde (nacimiento del pelo y raya al medio) a su elástico
+        const borde = u => { const q = s > 0 ? u : 1 - u; if (q < 0.55) return nace(s * lerp(0.02, Math.PI - 0.02, q / 0.55)); const t = lerp(Math.PI + 0.62, 0.7, (q - 0.55) / 0.45); return V(s * 0.012, Math.sin(t), Math.cos(t)); };
+        recogido(borde, nudoD(s), 15, 4 + s, true);
       }
-      for (const s of [-1, 1]) lock(hair, [V(s * 0.004, 0.149, -0.01), V(s * 0.012, 0.136, 0.058), V(s * 0.042, 0.112, 0.092), V(s * 0.082, 0.07, 0.094), V(s * 0.112, 0.01, 0.074)], 0.045, 0.034, HX);   // pegados al cráneo (flotaban 3 cm: hacían un tejado sobre la frente)
-      for (const s of [-1, 1]) for (let k = 0; k < 3; k++)   // raya al medio y mechones que enmarcan la cara
-        lockC(hair, [V(s * 0.006, 0.143, 0.045), V(s * (0.052 + k * 0.013), 0.128, 0.072 - k * 0.012), V(s * (0.1 + k * 0.01), 0.07, 0.084 - k * 0.014), V(s * (0.122 + k * 0.007), -0.04, 0.072 - k * 0.014), V(s * (0.13 + k * 0.007), -0.17 - k * 0.05, 0.055 - k * 0.012)], 0.042, 0.03, k === 2 ? HB : HX, { n: 4, stiff: 16 });
-    } else if (st === 'pigtails' || st === 'bob' || st === 'odango' || st === 'longF') {
-      cap(M.hair, 0.003); bangs(); sideLocks();
-      if (st === 'longF') {   // melena larga en dos capas que cae por la espalda + mechones delanteros
-        for (let i = 0; i < 18; i++) {
-          const a = lerp(1.25, Math.PI * 2 - 1.25, i / 17) + rv(-0.04, 0.04), L = rv(0.46, 0.56);
-          lockC(hair, [sp(a, 0.7, 1.0), sp(a, 0.2, 1.1), hang(a, -0.08, 1.13), hang(a, -0.24, 1.15), hang(a, -L, 1.1).add(V(0, 0, -0.02))], 0.056, 0.04, HM[i % 4], { n: 5, stiff: 13 });
+      flequillo(mono ? { abre: 0.5, ns: 8, y: 0.036, A: 0.95, barre: 0 } : { ns: 7 }); marco(mono ? 0.12 : 0.16);
+      for (const s of [-1, 1]) {
+        const p0 = sobre(nudoD(s), 0.012), pt = new THREE.Group(); hair.add(pt); this.tails.push(pt);
+        if (mono) {   // moños: el pelo enrollado en espiral, un aro de color y dos mechones sueltos
+          const c = sobre(nudoD(s), 0.05), Nn = c.clone().sub(p0).normalize(); pt.position.copy(p0); pt.quaternion.setFromUnitVectors(UP, Nn); pt.userData = { s: 0, k: 0, fijo: true };
+          lamina(pt, (u, v) => { const el = lerp(-1.25, 1.5, v), a = u * Math.PI * 2 + v * 2.6, h = hebra(u, 7, 2), r = (0.05 + 0.0045 * h.alto) * (1 - 0.18 * Math.exp(-((v - 1) ** 2) / 0.006)); return V(Math.cos(a) * Math.cos(el) * r, 0.04 + Math.sin(el) * r * 0.86, -Math.sin(a) * Math.cos(el) * r); }, 49, 20, LX, { cierra: true, gr: 0.004, ancho: 7.54, ol: 0.004 });
+          mesh(pt, G('bunRing', () => new THREE.TorusGeometry(0.031, 0.0068, 8, 28).rotateX(Math.PI / 2)), toon(hairCfg.accent ?? 0xff4a9a), { pos: [0, 0.0, 0], outline: 0.003 });
+        } else {
+          pt.position.copy(p0); pt.userData = { s, k: 0.3 };
+          mesh(pt, G('ligaP', () => new THREE.TorusGeometry(0.021, 0.0085, 10, 24)), HL ? legMat('glitter', 0xffffff, hairCfg.color2 ?? 0xffffff, { side: THREE.FrontSide }) : toon(hairCfg.accent ?? 0xff9a1a), { pos: [s * 0.007, 0.004, -0.003], rot: [0, s * 1.25, 0], outline: 0.004 });
+          cola(pt, [V(-s * 0.004, 0, 0), V(s * 0.035, 0.012, -0.018), V(s * 0.066, -0.05, -0.028), V(s * 0.082, -0.18, -0.022), V(s * 0.086, -0.33, -0.004), V(s * 0.078, -0.47, 0.012)], 0.042, { k0: s + 3, lado: 0 });
+          for (const r2 of [-0.25, 0.25]) mesh(pt, taperTube([V(s * 0.01, 0, 0.016), V(s * 0.03, -0.05, 0.036), V(s * (0.036 + r2 * 0.1), -0.13, 0.044), V(s * (0.034 + r2 * 0.15), -0.21, 0.036)], 0.006, 0.004, 10, 5, 0.3), HL ? legMat('neon', hairCfg.color2 ?? 0x3ad8ff, hairCfg.color, { scale: 60 }) : toon(hairCfg.ribbon ?? 0x42d64a), { outline: 0.0015 });
         }
-        for (let i = 0; i < 12; i++) {
-          const a = lerp(1.15, Math.PI * 2 - 1.15, i / 11) + rv(-0.04, 0.04), L = rv(0.3, 0.42);
-          lockC(hair, [sp(a, 1.42, 0.9), sp(a, 0.95, 1.08), sp(a, 0.55, 1.13), sp(a, 0.0, 1.2), hang(a, -0.14, 1.2), hang(a, -L, 1.17).add(V(0, 0, -0.015))], 0.06, 0.044, HX, { n: 5, stiff: 14 });
-        }
-        for (const s of [-1, 1]) for (let k = 0; k < 2; k++)
-          lockC(hair, [V(s * (0.096 + k * 0.008), 0.098, 0.048 - k * 0.012), V(s * (0.124 + k * 0.01), 0.0, 0.066 - k * 0.012), V(s * (0.138 + k * 0.01), -0.12, 0.07 - k * 0.012), V(s * (0.145 + k * 0.012), -0.23 - k * 0.03, 0.075 - k * 0.015)], 0.042, 0.03, HM[k + 1], { n: 4, stiff: 15 });
-      } else {
-        // resto de la melena (corta bajo las coletas y los moños, a la altura de la mandíbula en el bob)
-        const L = st === 'bob' ? 0.16 : st === 'odango' ? 0.075 : 0.1;
-        for (let i = 0; i < 14; i++) {
-          const a = lerp(1.25, Math.PI * 2 - 1.25, i / 13);
-          lock(hair, [sp(a, 1.2, 0.9), sp(a, 0.75, 1.07), sp(a, 0.3, 1.12), hang(a, -0.03, 1.16), hang(a, -L - rv(0, 0.015), 1.13)], 0.058, 0.05, HM[i % 4], { tip: st === 'bob' ? 'blunt' : 'point' });
-        }
-      }
-      if (st === 'odango') for (const s of [-1, 1]) {   // moños: bola de mechones enrollados + aro de color + puntas sueltas
-        const bn = new THREE.Group(); bn.position.set(s * 0.08, 0.142, -0.03); bn.rotation.z = -s * 0.5; hair.add(bn);
-        mesh(bn, G('bun', () => new THREE.IcosahedronGeometry(0.052, 1).scale(1, 0.9, 1)), HA, { outline: 0.005 });
-        for (let k = 0; k < 6; k++) {
-          const a0 = k / 6 * Math.PI * 2, pts = [];
-          for (let j = 0; j < 5; j++) { const an = a0 + j * 0.75, el = 1.25 - j * 0.5; pts.push(V(Math.cos(el) * Math.cos(an) * 0.056, Math.sin(el) * 0.056, Math.cos(el) * Math.sin(an) * 0.056)); }
-          lock(bn, pts, 0.03, 0.02, HM[k % 4], { ctr: V(0, 0, 0), th: 0.008, ol: 0.003 });
-        }
-        mesh(bn, G('bunRing', () => new THREE.TorusGeometry(0.034, 0.0075, 6, 20).rotateX(Math.PI / 2)), toon(hairCfg.accent ?? 0xff4a9a), { pos: [0, -0.034, 0], outline: 0.003 });
-        for (let j = 0; j < 3; j++) lockC(bn, [V((j - 1) * 0.012, -0.03, -0.02), V((j - 1) * 0.02, -0.08, -0.04), V((j - 1) * 0.025, -0.16, -0.035), V((j - 1) * 0.03, -0.24 - j * 0.02, -0.02)], 0.032, 0.024, HM[(j + 1) % 4], { ctr: V(0, -0.1, 0.1), n: 4, stiff: 10 });
-        bn.userData = { s, k: 0.12 }; this.tails.push(bn);
-      }
-      if (st === 'pigtails') for (const s of [-1, 1]) {
-        const pt = new THREE.Group(); pt.position.set(s * 0.085, 0.1, -0.03); hair.add(pt);
-        mesh(pt, G('bauble', () => new THREE.SphereGeometry(0.038, 14, 10)), HL ? legMat('glitter', 0xffffff, hairCfg.color2 ?? 0xffffff, { side: THREE.FrontSide }) : toon(hairCfg.accent ?? 0xff9a1a), { outline: 0.005 });
-        for (let j = 0; j < 6; j++) {   // coletas: cintas anchas que caen hasta el pecho
-          const o = V(rv(-0.02, 0.02), 0, rv(-0.025, 0.025)), L = 0.5 + j * 0.02 + rv(0, 0.04);
-          lockC(pt, [V(0, 0.01, 0), V(s * 0.05, 0.02, -0.03).add(o), V(s * 0.1, -0.06, -0.04).add(o), V(s * 0.13 + o.x, -0.2, -0.03 + o.z), V(s * 0.135 + o.x, -0.36, 0.0 + o.z), V(s * 0.125 + o.x, -L, 0.02)], 0.05, 0.038, HM[j % 4], { ctr: V(-s * 0.05, 0.05, 0), th: 0.011, n: 5, segs: 18, stiff: 9 + j * 0.6 });
-        }
-        for (const r2 of [-0.25, 0.25]) mesh(pt, taperTube([V(0, 0, 0.02), V(s * 0.03, -0.06, 0.04), V(s * (0.04 + r2 * 0.1), -0.16, 0.05), V(s * (0.03 + r2 * 0.15), -0.26, 0.04)], 0.006, 0.004, 10, 4, 0.3), HL ? legMat('neon', hairCfg.color2 ?? 0x3ad8ff, hairCfg.color, { scale: 60 }) : toon(hairCfg.ribbon ?? 0x42d64a), { outline: 0 });
-        pt.userData = { s, k: 0.35 }; this.tails.push(pt);
       }
     } else if (st === 'ponytail') {
-      cap(M.hair, 0.002); bangs();
-      for (const s of [-1, 1]) lock(hair, [V(s * 0.074, 0.114, 0.05), V(s * 0.104, 0.07, 0.07), V(s * 0.119, 0.0, 0.06), V(s * 0.117, -0.09, 0.045)], 0.036, 0.026, HX);
-      const pt = new THREE.Group(); pt.position.set(0, 0.085, -0.135); hair.add(pt);
-      mesh(pt, G('tie', () => new THREE.TorusGeometry(0.022, 0.008, 6, 14)), toon(hairCfg.accent ?? 0x222222), { rot: [0.6, 0, 0], outline: 0.003 });
-      for (let j = 0; j < 7; j++) { const o = V(rv(-0.025, 0.025), 0, rv(-0.015, 0.015)); lockC(pt, [V(0, 0, 0), V(o.x, 0.02, -0.05), V(o.x * 1.5, -0.08, -0.09 + o.z), V(o.x * 2, -0.25, -0.08 + o.z), V(o.x * 2, -0.38 - j * 0.015, -0.05)], 0.045, 0.034, HM[j % 4], { ctr: V(0, -0.1, 0.1), n: 4, stiff: 9 + j * 0.5 }); }
+      cap(M.hair, 0, HAIRLINE_F);
+      const nd = V(0, 0.62, -0.8), p0 = sobre(nd, 0.012);
+      recogido(u => nace(u * Math.PI * 2), nd, 26, 2, true);
+      flequillo({ barre: 0.3, ns: 6, sube: 0.35, A: 0.85, k0: 8 }); marco(0.15);
+      const pt = new THREE.Group(); pt.position.copy(p0); hair.add(pt);
+      mesh(pt, G('ligaC', () => new THREE.TorusGeometry(0.022, 0.009, 10, 26)), toon(hairCfg.accent ?? 0x222222), { pos: [0, 0.005, -0.007], rot: [0.66, 0, 0], outline: 0.003 });
+      cola(pt, [V(0, 0, 0), V(0, 0.034, -0.042), V(0, 0.012, -0.094), V(0, -0.1, -0.122), V(0, -0.27, -0.112), V(0, -0.45, -0.075)], 0.05, { ns: 11, k0: 5, lado: -1 });
       this.tails.push(pt);
     } else if (st === 'mohawk') {
       { const cl = m => m.ny - hairlineAt(m.ph, HAIRLINE_RAPADO); this.skin(shellGeo(hs, m => cl(m) > -0.06, 0.0025, false, cl).geo, clipMat(M.skinD), 0.006); }
       const XL = hairCfg.style === 'trueno', nB = XL ? 11 : 9;   // la cresta de trueno es más alta y ancha
       for (let i = 0; i < nB; i++) {   // cresta de cuchillas facetadas
-        const t2 = lerp(0.8, -1.55, i / (nB - 1)), len = XL ? 0.17 + Math.sin(i / (nB - 1) * Math.PI) * 0.2 : 0.13 + Math.sin(i / 8 * Math.PI) * 0.12;
-        const bse = V(0, Math.cos(t2) * 0.148, Math.sin(t2) * 0.148), dir = V(0, Math.cos(t2 - 0.4), Math.sin(t2 - 0.4));
-        lock(hair, [bse.clone().addScaledVector(dir, -0.02), bse.clone().addScaledVector(dir, len * 0.45), bse.clone().addScaledVector(dir, len)], XL ? 0.075 : 0.06, XL ? 0.045 : 0.04, HM[i % 4], { nrm: V(1, 0, 0), th: XL ? 0.013 : 0.01 });
+        const t2 = lerp(0.62, -1.5, i / (nB - 1)), len = XL ? 0.17 + Math.sin(i / (nB - 1) * Math.PI) * 0.2 : 0.13 + Math.sin(i / 8 * Math.PI) * 0.12;
+        const bse = sobre(V(0, Math.cos(t2), Math.sin(t2)), 0), dir = V(0, Math.cos(t2 - 0.4), Math.sin(t2 - 0.4));
+        lock(hair, [bse.clone().addScaledVector(dir, -0.02), bse.clone().addScaledVector(dir, len * 0.45), bse.clone().addScaledVector(dir, len)], XL ? 0.075 : 0.06, XL ? 0.045 : 0.04, HM[i % 4], { nrm: V(1, 0, 0), th: XL ? 0.022 : 0.018, comba: 0 });
       }
     } else if (st === 'spiky') {
-      cap(M.hair, 0.004);
-      for (let i = 0; i < 20; i++) {
-        const a = R2() * Math.PI * 2, el = rv(0.15, 1.05);
-        const d = V(Math.sin(a) * Math.sin(el), Math.cos(el), Math.cos(a) * Math.sin(el) * 0.9 - 0.15).normalize(), bse = d.clone().multiply(V(0.11, 0.14, 0.12));
-        lock(hair, [bse.clone().addScaledVector(d, -0.01), bse.clone().addScaledVector(d, 0.05), bse.clone().addScaledVector(d, rv(0.09, 0.14)).add(V(0, 0.02, 0))], 0.05, 0.035, HM[i % 4], { nrm: V().crossVectors(d, V(0.3, 0.2, 1)).normalize(), th: 0.012 });
-      }
+      cap(M.hair, 0, HAIRLINE_F); corto(0.014);
+      const pua = (a, e, largo, w, arriba, mat) => { const b0 = sobre(dirP(a, e), 0.002), n = sobre(dirP(a, e), 0.05).sub(b0).normalize(), d = n.clone().add(V(0, arriba, -0.12)).normalize(), p = k => b0.clone().addScaledVector(n, largo * 0.35 * k).addScaledVector(d, largo * 0.75 * k * k);
+        lock(hair, [p(0), p(0.4), p(0.75), p(1)], w, w * 0.8, mat, { nrm: V().crossVectors(d, V(d.z, 0, -d.x).normalize()).normalize(), th: 0.019, ol: 0.0034, comba: 0 }); };
+      [[1.3, 5, 0.13, 0.034, 0.3], [0.98, 9, 0.125, 0.034, 0.45], [0.66, 12, 0.1, 0.031, 0.4], [0.3, 13, 0.075, 0.026, 0.25]].forEach(([e, n, largo, w, up], q) => { for (let i = 0; i < n; i++) { const a = (i + 0.5 * (q % 2)) / n * Math.PI * 2 + rv(-0.09, 0.09); if (Math.cos(a) > 0.35 && e < 0.6) continue; pua(a, e + rv(-0.05, 0.05), largo * rv(0.88, 1.14), w, Math.cos(a) > 0.6 ? up + 0.35 : up, (i + q) % 4 === 3 ? HB : HX); } });
     } else if (st === 'furia') {   // pelo de energía: puntas gruesas que se levantan hacia arriba y atrás + dos mechones sobre la frente
       cap(M.hair, 0.004);
       const spike = (bse, d, len, w, mat) => { const tA = V(d.z, 0, -d.x); if (tA.lengthSq() < 1e-6) tA.set(1, 0, 0); tA.normalize(); lock(hair, [bse.clone().addScaledVector(d, -0.015), bse.clone().addScaledVector(d, len * 0.5), bse.clone().addScaledVector(d, len)], w, w * 0.6, mat, { nrm: V().crossVectors(tA, d).normalize(), th: 0.016 }); };
@@ -2546,11 +2637,12 @@ class Rocker {
       }
       for (const s of [-1, 1]) spike(sp(s * 0.2, 1.05, 0.98), V(s * 0.25, -0.75, 0.62).normalize(), 0.14, 0.04, HB);
     } else if (st === 'short') {
-      cap(M.hair, 0.004);
-      for (let i = 0; i < 16; i++) {   // mechones cortos peinados hacia delante y a los lados
-        const a = lerp(-2.6, 2.6, i / 15) + rv(-0.08, 0.08), e0 = rv(1.1, 1.35);
-        lock(hair, [sp(a * 0.25, e0, 0.9), sp(a * 0.6, e0 - 0.3, 1.08), sp(a, e0 - 0.75, 1.1)], 0.05, 0.038, HM[i % 4], { th: 0.011 });
-      }
+      cap(M.hair, 0, HAIRLINE_F);
+      corto(0.0155);
+      lamina(hair, (u, v) => {   // el tupé: nace en la frente, se levanta y cae hacia atrás y hacia un lado
+        const h = hebra(u, 9, 4), c = u * 2 - 1, m = Math.abs(c), alto = 0.034 * (1 - 0.55 * m ** 2.2), a = c * lerp(0.86, 0.62, v) + 0.34 * v * v, e = lerp(0.6 - 0.1 * m, 1.36, v ** 1.15) + 0.05 * h.az * v;
+        return sobre(dirP(a, e), 0.004 + alto * Math.sin(Math.PI * Math.min(1, 0.06 + 0.86 * v ** 0.62)) + 0.0052 * h.alto * Math.sin(Math.PI * clamp(v * 0.9 + 0.08, 0, 1)));
+      }, 63, 16, LX, { ancho: 9, gr: 0.006, ol: 0.0032 });
     }
     if (HL) this.auraQ.push({ kind: HL.fx, cols: [hairCfg.color, hairCfg.color2 ?? hairCfg.color, shade(hairCfg.color, 0.7)], a: hairCfg.color, b: hairCfg.color2 ?? hairCfg.color, bolt: HL.aura === 'bolt' });   // aura del peinado legendario
     if (acc.sweatband) mesh(face, G('sband', () => new THREE.TorusGeometry(0.128, 0.016, 8, 30).scale(0.93, 1, 1.04).rotateX(Math.PI / 2 - 0.3)), toon(0xffffff), { pos: [0, 0.078, -0.008], outline: 0.004 });
@@ -2569,7 +2661,7 @@ class Rocker {
       return { cin };
     };
     if (cfg.belt && cfg.bottom?.type !== 'shorts') {
-      const { cin } = banda(() => bY, 0.0165, skirt ? 0.021 : 0.0165, toon(cfg.belt, { side: THREE.DoubleSide }));
+      const { cin } = banda(() => bY, 0.0165, skirt ? 0.0125 : 0.0165, toon(cfg.belt, { side: THREE.DoubleSide }));
       const belM = toon(cfg.belt, { side: THREE.DoubleSide }), bb = new Batch(), belO = new THREE.Color(cfg.belt).lerp(new THREE.Color(0x0a0808), 0.55).getHex();
       const gira = (geo, a, o, y = 0, mat = M.metal, ol = 0) => { const p = cin(a, o, y), n = cin(a, o + 0.01, y).sub(p).normalize(); bb.add(mat, geo, p.toArray(), [0, Math.atan2(n.x, n.z), 0], [1, 1, 1], ol); };
       gira(hebilla(0.05, 0.044, 0.0036), 0, 0.0105, 0, M.metal, 0.0016);
@@ -2601,7 +2693,7 @@ class Rocker {
       GB.grid(NR + 1, NC, (r, j) => {
         const t = r / NR, sS = S0 - HL * t, a = ang[j], f = smooth(clamp((t - 0.24) / 0.5, 0, 1)) * (0.45 + 0.55 * t), q = (j / NC * NP) % 1;
         // se apoya en lo más ancho que va encontrando (nunca se mete bajo la cadera) y las tablas se abren desde la costura
-        ancho[j] = Math.max(NP ? ancho[j] : ancho[j] * 0.988, src.radioCadera(Math.max(sS, -0.12), a) + 0.012 + 0.008 * smooth(clamp(t / 0.2, 0, 1)));
+        ancho[j] = Math.max(NP ? ancho[j] : ancho[j] * 0.988, src.radioCadera(Math.max(sS, -0.12), a) + 0.0055 + 0.0145 * smooth(clamp(t / 0.24, 0, 1)));
         const tabla = NP ? (q < 0.8 ? q / 0.8 : (1 - q) / 0.2) - 0.5 : 0.35 * Math.sin(a * 5 + 1) * t, rad = ancho[j] + SK.flare * f + tabla * (NP ? 0.026 * f + 0.003 * smooth(clamp((t - 0.12) / 0.1, 0, 1)) : 0.012), x = Math.sin(a) * rad, z = Math.cos(a) * rad;
         const wt = 0.8 * smooth(clamp((-0.04 - sS) / 0.24, 0, 1)), pl = smooth(clamp(0.5 + x / 0.16, 0, 1)), W = new Map();
         for (const [bi, bw] of torsoW(sS, x)) W.set(bi, (W.get(bi) || 0) + bw * (1 - wt));
@@ -2822,8 +2914,7 @@ class Rocker {
       const tb = V(gt.T.tailBtn[0], gt.T.tailBtn[1], -0.02).applyMatrix4(gt.g.matrix), hb = V(gt.T.hornBtn[0], gt.T.hornBtn[1], -0.02).applyMatrix4(gt.g.matrix);
       const ti = ['leather', 'jacket', 'infernal', 'cromo'].includes(tt) ? 0.02 : 0.01;
       const conCuello = fem && (cfg.top.type === 'jacket' || cfg.top.type === 'chaquetaNeon') && cfg.top.accent;   // la correa pasa por encima del cuello bebé (si no, lo atraviesa)
-      const strap = [hb, V(sw * 0.5, 0.44, src.frontZ(0.44) + (fem ? BUST.h * (b.bust ?? 1) * bustZ(sw * 0.5, 0.44) : 0) + ti + 0.012), ...(conCuello ? [V(src.surfAt(0.6, 0.95)[0], 0.6, src.surfAt(0.6, 0.95)[1] + 0.034)] : []), V(sw * (fem ? 0.62 : 0.74), topY(sw * (fem ? 0.62 : 0.74)) + (conCuello ? 0.03 : 0.013), 0.0), ...(fem ? [V(src.surfAt(0.585, Math.PI - 0.95)[0], 0.585, src.surfAt(0.585, Math.PI - 0.95)[1] - 0.014)] : []), V(sw * 0.5, 0.5, -src.backZ(0.5) - ti - 0.012), V(sw * 0.22, 0.39, -src.backZ(0.39) - ti - 0.018), V(-0.04, 0.28, -src.backZ(0.28) - ti - 0.016), V(-waist * 0.6, 0.18, -src.backZ(0.18) - ti - 0.006), V(-waist * 1.1, 0.08, -src.backZ(0.08) * 0.6), tb];
-      this.correa = mesh(torso, taperTube(strap, 0.024, 0.024, 40, 6, 0.22), M.leather, { outline: 0.003 });
+      this.armaCorrea(src, [hb, tb], sw, waist, ti, conCuello, topY, gt.g, SK);
       mesh(this.arms[1].hand.g, G('plectrum', () => new THREE.CylinderGeometry(0.0125, 0.0125, 0.0014, 3).rotateX(Math.PI / 2)), toon(new THREE.Color(cfg.ui || '#ffffff').getHex()), { pos: [0.061, -0.0715, 0.0295], rot: [0, 0, Math.PI / 2], outline: 0.001 });
       this.ovS = new THREE.Object3D(); this.ovF = new THREE.Object3D(); torso.add(this.ovS, this.ovF);
     } else if (kind === 'singer') {
@@ -2839,8 +2930,11 @@ class Rocker {
     root.updateMatrixWorld(true);
     /* todos los mechones en UN solo esqueleto (índices desplazados): 1 subida de huesos a la GPU por personaje en vez de una por mechón */
     if (this.chains.length) {
-      const all = []; for (const c of this.chains) { const off = all.length, si = c.meshes[0].geometry.attributes.skinIndex; if (off) { for (let i = 0; i < si.array.length; i++) si.array[i] += off; si.needsUpdate = true; } all.push(...c.bones); }
+      this.perfil = []; for (let y = -0.12; y < 0.76; y += 0.03) { const [, w, f, b, zo] = src.torsoAt(y); this.perfil.push([w + 0.012, w * f + zo + 0.024, w * b - zo + 0.02]); }
+      const all = []; for (const c of this.chains) { const off = c.off = all.length; all.push(...c.bones); if (!c.meshes.length) continue; const si = c.meshes[0].geometry.attributes.skinIndex; if (off) { for (let i = 0; i < si.array.length; i++) si.array[i] += off; si.needsUpdate = true; } }
+      if (this.mantos.length) { const fijo = all.length; all.push(this.hFijo); for (const m of this.mantos) { const si = m.meshes[0].geometry.attributes.skinIndex; for (let i = 0; i < si.array.length; i++) { const q = si.array[i]; si.array[i] = q === 999 ? fijo : m.cs[q >> 4].off + (q & 15); } si.needsUpdate = true; } }
       this.chainSk = new THREE.Skeleton(all); for (const c of this.chains) for (const m of c.meshes) m.bind(this.chainSk);
+      for (const q of this.mantos) for (const m of q.meshes) m.bind(this.chainSk);
     }
     for (const q of this.auraQ) {   // aura: copia inflada de cada malla del objeto legendario (mismo esqueleto)
       const list = []; root.traverse(o => { const L = o.isMesh && !o.material?.userData?.ol && o.material?.userData?.legArgs; if (L && L[0] === q.kind && q.cols.includes(L[1])) list.push(o); });
@@ -2854,6 +2948,38 @@ class Rocker {
     this.p = { ...POSE0 }; this.moves = []; this.hs = { hw: 0, hv: 0, hz: 0, hzv: 0, tw: 0, tv: 0, tz: 0, tzv: 0, y: 0, yv: 0 };
     this.st = { strumT: -9, strumDir: 1, strumAmp: 0.07, fret: 5, fx: fretX(5), I: 0.5, conf: 0, blinkAt: 2, blinkT: -9, mouthS: 0, riffPtr: 0, sustainEnd: 0, bend: -9 };
   }
+  /* la correa: una banda plana acostada sobre el cuerpo (por el pecho, el hombro y la espalda en diagonal hasta la
+     cadera). Va con los mismos pesos que la piel, y en los dos tramos sueltos pasa de seguir al cuerpo a seguir a la
+     guitarra. Rígida y con puntos a ojo, de perfil flotaba a varios centímetros de la espalda */
+  armaCorrea(src, [hb, tb], sw, waist, ti, conCuello, topY, gg, falda) {
+    const fem = this.fem, P = [], N = [], A = [], ySp = this.hipRest + 0.06, pon = (x, y, z, n, k) => { P.push(V(x, y, z)); N.push(n); A.push(k); };
+    const xh = sw * (fem ? 0.6 : 0.66), o0 = ti + 0.0045 + (fem ? 0.001 : 0.004), G = 0.003;
+    const cae = this.cfg.top?.type && !['crop', 'corset', 'tank'].includes(this.cfg.top.type) ? 0.007 : 0;
+    const enFrente = (x, y) => src.frenteZ(x, y), enEspalda = (x, y) => { const [, w] = src.torsoAt(y), a = Math.PI - Math.asin(clamp(x / Math.max(w, Math.abs(x) + 1e-4), -0.98, 0.98)); return src.surfAt(y, a)[1]; };
+    const sale = (f, x, y, s, o) => { const e = 0.006, z = f(x, y), n = V(-(f(x + e, y) - f(x - e, y)) / (2 * e) * s, -(f(x, y + e) - f(x, y - e)) / (2 * e) * s, s).normalize(); n.y *= 0.6; n.normalize(); pon(x + n.x * o, y + n.y * o, z + n.z * o, n, 0); };
+    const y1 = fem ? 0.575 : 0.53, alto = topY(xh);
+    pon(hb.x, hb.y, hb.z, V(0.25, 0, 1).normalize(), 1);
+    for (const y of [0.4, 0.45, 0.5, y1]) sale(enFrente, lerp(sw * 0.44, xh, smooth((y - 0.4) / (y1 - 0.4))), y, 1, o0 + (conCuello && y > 0.5 ? 0.02 : 0) + (y < 0.46 ? 0.004 : 0));
+    const zA = P[P.length - 1].z; pon(xh, alto + o0 + (conCuello ? 0.016 : 0), lerp(zA, 0, 0.8), V(0.15, 1, 0.15).normalize(), 0);
+    for (const y of [y1 - 0.005, 0.5, 0.43, 0.36, 0.29, 0.22, 0.155, 0.1]) { const u = (y1 - y) / (y1 - 0.1); sale(enEspalda, lerp(xh * 0.96, -waist * (falda ? 0.86 : 0.9), Math.pow(u, 1.12)), y, -1, o0 + cae * smooth(clamp((0.4 - y) / 0.15, 0, 1)) + (y < 0.13 ? 0.01 : 0)); }
+    { const y = 0.05, rd = src.radioCadera(y, -1.75) + 0.03; pon(Math.sin(-1.75) * rd, y, Math.cos(-1.75) * rd, V(-1, 0, -0.1).normalize(), 0.25); }
+    pon(tb.x, tb.y, tb.z, V(-0.5, 0, 0.85).normalize(), 1);
+    // la banda: sección plana con los cantos redondeados
+    const cv = new THREE.CatmullRomCurve3(P, false, 'centripetal'), n = 72, pos = [], idx = [], si = [], sw2 = [], SEC = [[1, 0], [0.86, 1], [-0.86, 1], [-1, 0], [-0.86, -1], [0.86, -1]], w0 = 0.0235, m = P.length - 1, W = V();
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, f = t * m, k = Math.min(m - 1, Math.floor(f)), fr = f - k, p = cv.getPoint(t), T = cv.getTangent(t), nn = N[k].clone().lerp(N[k + 1], fr); nn.addScaledVector(T, -nn.dot(T)).normalize(); W.crossVectors(T, nn);
+      const g = lerp(A[k], A[k + 1], smooth(fr)), w = w0 * (g > 0.8 ? lerp(1, 0.6, (g - 0.8) / 0.2) : 1), pc = torsoW(clamp(p.y, -0.1, 0.62), p.x).filter(q => q[0] !== undefined).sort((a, b2) => b2[1] - a[1]).slice(0, 3), tot = pc.reduce((a, q) => a + q[1], 0) || 1;
+      for (const [a, b2] of SEC) { pos.push(p.x + W.x * a * w + nn.x * b2 * G, p.y + W.y * a * w + nn.y * b2 * G, p.z + W.z * a * w + nn.z * b2 * G); for (let q = 0; q < 3; q++) { si.push(pc[q] ? pc[q][0] : 0); sw2.push(pc[q] ? pc[q][1] / tot * (1 - g) : 0); } si.push(this.skel.bones.length); sw2.push(g); }
+    }
+    for (let i = 0; i < n; i++) for (let j = 0; j < 6; j++) { const a = i * 6 + j, b2 = i * 6 + (j + 1) % 6, c = a + 6, d = b2 + 6; idx.push(a, b2, c, b2, d, c); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw2, 4)); geo.setIndex(idx); geo.computeVertexNormals();
+    geo.translate(0, ySp, 0);
+    // el mismo esqueleto del cuerpo más la guitarra
+    this.root.updateMatrixWorld(true); const sk = new THREE.Skeleton([...this.skel.bones, gg], [...this.skel.boneInverses, gg.matrixWorld.clone().invert()]);
+    this.correa = new THREE.Group(); this.root.add(this.correa); this.correaSk = sk;
+    const cu = new THREE.SkinnedMesh(geo, M_CUERO()), ol = LIVIANO ? null : new THREE.SkinnedMesh(geo, outlineMat(0.0015)); cu.castShadow = !LIVIANO;
+    for (const x of [cu, ol]) if (x) { x.frustumCulled = false; this.correa.add(x); x.bind(sk, this._I); }
+  }
   skin(geo, mat, outline = 0.008) {
     const m = new THREE.SkinnedMesh(geo, mat); m.frustumCulled = false; m.castShadow = !LIVIANO; this.root.add(m); m.bind(this.skel, this._I);
     outline *= 0.48;
@@ -2862,13 +2988,33 @@ class Rocker {
   }
   /* física de mechones: la raíz sigue a la cabeza; cada articulación tiene inercia, algo de gravedad y vuelve a su forma (memoria);
      no entran en la cabeza. Los huesos se orientan hacia las partículas */
+  /* saca un punto del pelo de adentro del torso (tabla `perfil`: ancho, pecho y espalda a cada altura): el de atrás sale
+     por la espalda y los mechones del frente por el pecho. Lo que pasó por encima del hombro se deja */
+  fueraTorso(P, lado) {
+    const T = this.perfil, q = _hv.copy(P).applyMatrix4(_hmI), k = (q.y + 0.12) / 0.03; if (k < 0 || k >= T.length - 1) return;
+    const i = k | 0, t = k - i, A = T[i], B = T[i + 1], x = q.x / lerp(A[0], B[0], t); if (Math.abs(x) >= 1) return;
+    const c = Math.sqrt(1 - x * x), f = lerp(A[1], B[1], t) * c, b = -lerp(A[2], B[2], t) * c; if (q.z >= f || q.z <= b) return;
+    q.z = lado > 0 || (!lado && f - q.z < q.z - b) ? f : b; P.copy(q).applyMatrix4(this.torso.matrixWorld);
+  }
   simHair(dt) {
     if (!this.chains?.length || dt <= 0) return;
     const h = Math.min(dt, 1 / 30), dmp = Math.pow(0.8, h * 60), head = this.face.getWorldPosition(_hh), R = 0.118 * this.root.scale.x * this.head.scale.x;
+    this.torso.updateWorldMatrix(true, false); _hmI.copy(this.torso.matrixWorld).invert();
+    // la cabeza sin su inclinación (solo hacia dónde mira): por ahí cuelga el pelo largo cuando la agacha o la echa atrás
+    this.hair.getWorldQuaternion(_hq3); _hd1.set(1, 0, 0).applyQuaternion(_hq3); _hqY.setFromAxisAngle(UP, Math.atan2(-_hd1.z, _hd1.x));
     for (const c of this.chains) {
       const n = c.bones.length, W = c.W, P0 = c.P;
       c.par.updateWorldMatrix(true, false);
       for (let k = 0; k <= n; k++) W[k].copy(c.J[k]).applyMatrix4(c.par.matrixWorld);
+      if (n > 2) {   // el largo cuelga: cada tramo sigue menos a la cabeza y más a su peso
+        _hd2.copy(W[0]);
+        for (let k = 1; k <= n; k++) {
+          _hd1.subVectors(W[k], _hd2); _hd2.copy(W[k]); const L = _hd1.length(), libre = W[k].distanceTo(head) >= R; _hv.subVectors(c.J[k], c.J[k - 1]).applyQuaternion(_hqY).setLength(L);
+          _hd1.lerp(_hv, 0.85 * Math.min(1, k / (n - 1))).setLength(L); W[k].copy(W[k - 1]).add(_hd1);
+          if (libre) { _hv.subVectors(W[k], head); const d = _hv.length(); if (d < R) W[k].copy(head).addScaledVector(_hv, R / (d || 1)); }
+          this.fueraTorso(W[k], c.lado);
+        }
+      }
       if (!P0 || P0[0].distanceToSquared(W[0]) > 0.09) { c.P = W.map(v => v.clone()); c.Pp = W.map(v => v.clone()); }
       const P = c.P, Pp = c.Pp; P[0].copy(W[0]); Pp[0].copy(W[0]);
       for (let k = 1; k <= n; k++) {
@@ -2878,16 +3024,17 @@ class Rocker {
       for (let it = 0; it < 2; it++) for (let k = 1; k <= n; k++) {
         const L = W[k].distanceTo(W[k - 1]); _hv.subVectors(P[k], P[k - 1]); P[k].copy(P[k - 1]).addScaledVector(_hv, L / (_hv.length() || 1));
         _hv.subVectors(P[k], head); const d = _hv.length(); if (d < R && W[k].distanceTo(head) >= R) P[k].copy(head).addScaledVector(_hv, R / (d || 1));
+        this.fueraTorso(P[k], c.lado);
       }
       c.par.getWorldQuaternion(_hq); _hq2.copy(_hq);
       for (let k = 0; k < n; k++) {
-        _hd1.subVectors(W[k + 1], W[k]).normalize(); _hd2.subVectors(P[k + 1], P[k]).normalize();
+        _hd1.subVectors(c.J[k + 1], c.J[k]).applyQuaternion(_hq).normalize(); _hd2.subVectors(P[k + 1], P[k]).normalize();
         _hq3.setFromUnitVectors(_hd1, _hd2).multiply(_hq);
         c.bones[k].quaternion.copy(_hq2).invert().multiply(_hq3); _hq2.copy(_hq3);
       }
     }
   }
-  dispose() { this.chainSk?.dispose(); this.root.traverse(o => { if (o.geometry && !Object.values(geoCache).includes(o.geometry)) o.geometry.dispose(); }); this.faceU?.uFaceTex.value.userData.glow?.dispose(); this.faceU?.uFaceTex.value.dispose(); this.root.removeFromParent(); }
+  dispose() { this.chainSk?.dispose(); this.correaSk?.dispose(); this.root.traverse(o => { if (o.geometry && !Object.values(geoCache).includes(o.geometry)) o.geometry.dispose(); }); this.faceU?.uFaceTex.value.userData.glow?.dispose(); this.faceU?.uFaceTex.value.dispose(); this.root.removeFromParent(); }
   /* dedos: flexión en las 3 falanges (hacia la palma), separación al abrir; el pulgar se opone y se dobla.
      Van hacia la pose pedida en ~0,1 s (antes saltaban de golpe: de la púa al puño en un cuadro) */
   setHand(i, pose, extra = 0) {
@@ -2933,7 +3080,7 @@ class Rocker {
   animGuitar(t, mt, dt, K) {
     const p = this.p, st = this.st, c = st.conf, I = st.I;
     // en el editor (`quieto`) no toca ni se mece: lo están vistiendo y moverse molestaba; solo respira
-    if (st.quieto) { Object.assign(p, { hipDrop: PARADO, lean: 0.05 + 0.006 * Math.sin(t * 1.7), headPitch: 0.03 + 0.012 * Math.sin(t * 1.7 - 0.6), stance: 0.0, brow: 0.12, lid: 0.38, sneer: 0.12 }); st.sustainEnd = 0; st.bend = -9; st.riffPtr = 0; return; }
+    if (st.quieto) { Object.assign(p, { hipDrop: PARADO, lean: 0.05 + 0.006 * Math.sin(t * 1.7), headPitch: 0.03 + 0.012 * Math.sin(t * 1.7 - 0.6), stance: 0.0, brow: this.fem ? -0.06 : 0.06, lid: this.fem ? 0.3 : 0.36, sneer: 0.1, alegre: 0.42 }); st.sustainEnd = 0; st.bend = -9; st.riffPtr = 0; return; }
     const dip = nodCurve(K.gbp, 0.62) * 0.85, aire = Math.sin(t * 2.1 + this.seed);
     // en un tramo sin notas de la canción (`descanso`, en vivo) no toca: la mano de la púa baja y se mueve menos
     const rest = !!st.descanso;
@@ -2969,8 +3116,16 @@ class Rocker {
     p.gz += (0.03 - 0.075 * dip * reb - 0.06 * medio * GR[2]) * E + 0.035 * lado * bal; p.gy += 0.045 * lado * bal;
     p.brow = c > 0 ? 0.35 * c : 0.5 * c;
     p.lid = c > 0.2 ? 0.44 : 0.34;
-    p.sneer = Math.max(0, c) * 0.6;
-    p.mouth = (I > 0.9 && dip > 0.55 ? 0.45 * energy : 0) + Math.max(0, c - 0.3) * 0.15 + (fu > 0.5 && dip > 0.6 ? 0.3 * fu : 0);
+    p.sneer = Math.max(0, c) * 0.35;
+    const mv = smooth(clamp((dip - 0.45) / 0.4, 0, 1)); p.mouth = (0.4 * energy * smooth(clamp((I - 0.8) / 0.15, 0, 1)) + 0.3 * fu) * mv + Math.max(0, c - 0.3) * 0.15;
+    /* el ánimo de la cara cambia cada ocho pulsos (con una sola expresión parecía una máscara): sonríe, la mueca de
+       rockero, concentrado, y un «uh» que marca el pulso. Si le va mal, se le nota */
+    { const n = Math.floor(K.gb / 8), h = Math.abs(Math.sin(n * 78.233 + this.seed * 12.9898)) * 43758.5453, q = Math.floor((h - Math.floor(h)) * 5), bien = clamp(1 + c * 1.6, 0, 1);
+      if (c < -0.25) { p.alegre = -0.8 * clamp(-c * 1.4, 0, 1); }
+      else if (q < 2) { p.alegre = (0.62 + 0.3 * Math.max(0, c)) * bien; p.brow -= 0.12; if (q === 1) p.mouth = Math.max(p.mouth, 0.2); }
+      else if (q === 2) { p.sneer += 0.6 * bien; p.brow += 0.38; p.lid += 0.06; p.alegre = 0.12; }
+      else if (q === 3) { p.brow += 0.22; p.lid += 0.1; p.alegre = 0.08; p.redonda = 0.25; }
+      else { p.redonda = 0.75 * bien; p.mouth = Math.max(p.mouth, 0.1 + 0.22 * Math.exp(-K.gbp * 4)); p.brow -= 0.2; } }
     p.stance += 0.04 * fu; p.headRoll += Math.sin(K.gb * Math.PI * 0.5 + this.seed) * 0.06 * fu;
     /* lo que toca se le nota en el cuerpo: cada golpe de púa lleva el hombro (`rasg`), un acorde lo hace hundirse
        un instante (`acento`), una nota sostenida lo echa atrás con el mástil arriba y los ojos cerrados (`sus`), y
@@ -3036,7 +3191,7 @@ class Rocker {
     st.mouthS = damp(st.mouthS, sing ? clamp(0.25 + 0.75 * Math.abs(Math.sin(t * 9.3 + Math.sin(t * 2.1) * 3)), 0, 1) : 0.05, 14, dt);
     p.mouth = st.mouthS; p.lean = -0.05 - 0.14 * belt + 0.05 * dip;
     p.headPitch = -0.22 * belt + 0.16 * dip * (0.3 + I); p.headYaw = Math.sin(t * 0.6) * 0.1 + (K.lookTo || 0); p.headRoll = Math.sin(t * 0.8) * 0.08;
-    p.brow = 0.25 * belt - 0.1; p.lid = 0.3 + 0.4 * belt;
+    p.brow = 0.25 * belt - 0.1; p.lid = 0.3 + 0.4 * belt; { const v = 0.5 + 0.5 * Math.sin(t * 3.7 + 1.3 * Math.sin(t * 1.9)); p.redonda = sing * smooth(clamp((v - 0.55) / 0.35, 0, 1)) * (1 - belt * 0.7); p.alegre = sing ? 0.45 * (1 - v) : 0.5; }   // las vocales: unas abiertas y otras redondas
     /* sin voz deja el micro quieto y sigue a la banda: cabecea más hondo y mira a los guitarristas; en un tramo
        fuerte rebota en las puntas de los pies (poco: la mano no suelta el micrófono) */
     st.calla = damp(st.calla ?? 0, sing || K.ko ? 0 : 1, 4, dt); const ca = st.calla;
@@ -3045,7 +3200,7 @@ class Rocker {
     if (belt > 0.3) { p.fwdL += 0.1 * belt; p.hipDrop += 0.05 * belt; }
     const G = gestoCantante(p, { gb: K.gb, gbp: K.gbp, canta: !!sing, I, final: K.ko });
     this.tgt[0].position.lerp(_v2.fromArray(G.pos), 1 - Math.exp(-(G.nombre === st.gesto ? 14 : 7) * dt)); if (this.tgt[0].position.distanceTo(_v2) < 0.12) st.gesto = G.nombre;
-    this.handL = G.pose;
+    this.handL = G.pose; p.oriF = G.ori || null;
   }
   animDrummer(t, mt, dt, K) {
     const p = this.p, st = this.st, I = st.I + 0.6 * FUEGO.f, dip = nodCurve(K.bp, 0.62) * 0.85;
@@ -3140,15 +3295,20 @@ class Rocker {
     this.neck.rotation.set(hp * 0.35, hy * 0.4, hr * 0.35);
     this.head.rotation.set(hp * 0.65, hy * 0.6, hr * 0.65);
     // cara
-    if (t >= st.blinkAt) { st.blinkT = t; st.blinkAt = t + rr(1.8, 5); }
-    const blink = t - st.blinkT < 0.12 ? 1 : 0;
-    const lid = Math.max(p.lid, blink);
+    if (t >= st.blinkAt) { st.blinkT = t; st.blinkAt = t + (R() < 0.16 ? 0.24 : rr(1.8, 5)); }
+    // el pestañeo baja rápido y sube más lento (era un cuadro abierto y otro cerrado); a veces son dos seguidos
+    const bq = t - st.blinkT, blink = bq < 0.06 ? smooth(clamp(bq / 0.06, 0, 1)) : 1 - smooth(clamp((bq - 0.09) / 0.12, 0, 1));
+    { const Cr = st.cara ||= Object.fromEntries(Object.keys(CARA_V).map(k => [k, p[k]])); for (const k in CARA_V) p[k] = Cr[k] = dt > 0 ? damp(Cr[k], p[k], CARA_V[k], dt) : Cr[k]; }
+    const al = clamp(p.alegre, -1, 1), rd = clamp(p.redonda, 0, 1), lid = lerp(p.lid, 1, blink), gu = clamp(p.guino, 0, 1), sn = clamp(p.sneer, 0, 1), ld = this.side ? 0 : 1;
     const U = this.faceU, cl = clamp((lid - 0.2) / 0.8, -0.35, 1), sq = clamp(Math.max(0, p.brow) * 0.35 + p.sneer * 0.15, 0, 0.6);
-    U.uT.value = t; U.uLid.value.set(cl, cl, sq, sq * (1 - p.sneer * 0.6));
-    const raise = Math.max(0, -p.brow) * 0.004 + p.mouth * 0.0012, ang = clamp(p.brow, -1, 1);
-    U.uBrow.value.set(raise, raise + p.sneer * 0.003 * (this.side ? -1 : 1), ang, ang - p.sneer * 0.4);
+    U.uT.value = t; U.uLid.value.set(cl, lerp(cl, 1, gu), sq, Math.max(sq * (1 - p.sneer * 0.6), gu * 0.5));
+    const raise = Math.max(0, -p.brow) * 0.005 + p.mouth * 0.002 + Math.max(0, al) * 0.0016 + rd * 0.002, ang = clamp(p.brow, -1, 1);
+    U.uBrow.value.set(raise, raise + p.sneer * 0.0035 * (this.side ? -1 : 1) - gu * 0.003, ang, ang - p.sneer * 0.4);
+    // la boca: sonrisa o pena en las comisuras, la mueca levanta una sola, y «redonda» las junta
+    const sm = al > 0 ? 0.0078 * al : 0.0062 * al, mw = clamp(p.mouth, 0, 1), an = 0.0062 * Math.max(0, al) * (1 - rd) - 0.0016 * Math.max(0, -al) - 0.0022 * mw * (1 - Math.max(0, al));
+    U.uBocaG.value.set(sm + 0.0058 * sn * ld + 0.003 * gu, sm + 0.0058 * sn * (1 - ld), an + 0.0015 * sn, 0.34 * rd); U.uBoca.value.set(0, 0, smooth(clamp((mw - 0.07) / 0.1, 0, 1)), Math.max(0, al, gu * 0.9));
     const mo = clamp(p.mouth, 0, 1);
-    this.jaw.rotation.set(mo * 0.3, 0, p.sneer * 0.025 * (this.side ? -1 : 1));
+    this.jaw.rotation.set(mo * 0.27, 0, p.sneer * 0.025 * (this.side ? -1 : 1));
     // mirada (los iris se desplazan dentro del ojo pintado)
     let look = null;
     if (p.lookOpp > 0.3 && this.opp) look = this.opp.face.getWorldPosition(_c);
@@ -3168,7 +3328,7 @@ class Rocker {
     spr('hw', 'hv', tx, 140, 10); spr('hz', 'hzv', tz, 110, 9);    // pelo pegado a la cabeza
     spr('tw', 'tv', tx, 50, 4.5); spr('tz', 'tzv', tz, 40, 4);     // mechones largos y coletas: más lentos, se pasan y vuelven
     spr('y', 'yv', vy, 70, 5.5);                                    // rebote al saltar o al bajar la cadera
-    this.hair.rotation.x = clamp(hs.hw - tx, -0.7, 0.7) * 0.5; this.hair.rotation.z = clamp(hs.hz - tz, -0.6, 0.6) * 0.5;
+    this.hair.rotation.x = clamp(hs.hw - tx, -0.7, 0.7) * 0.07; this.hair.rotation.z = clamp(hs.hz - tz, -0.6, 0.6) * 0.07;   // apenas: el pelo pegado al cráneo no gira (con más, la cabeza lo atravesaba); se mueven las puntas
     const fl = clamp((hs.y - vy) * 5, -0.45, 0.45);
     for (const q of this.tails) {
       const s = q.userData.s ?? 0, k = q.userData.k ?? 1, ph = t * 1.9 + this.seed + s;
@@ -3213,11 +3373,12 @@ class Rocker {
       if (p.ovF > 0.05 && p.codoF) _v2.fromArray(p.codoF); else _v2.copy(this.poleRest[0]); cF.lerp(_v2, kC);
       this.poleMk[1].position.copy(cS); this.poleMk[0].position.copy(cF);
       p.ovS = st.ovS; p.ovF = st.ovF;
+      this.orienta(dt);
       if (p.ovS > 0.4 && p.handS !== 'pick') st.hS = p.handS; if (p.ovF > 0.4 && p.handF !== 'grip') st.hF = p.handF;
       this.setHand(1, p.ovS > 0.4 ? (st.hS === 'suelta' ? 'open' : st.hS || 'pick') : p.tapeo > 0.5 ? 'tapeo' : 'pick');
       this.setHand(0, p.ovF > 0.4 ? st.hF || 'open' : 'traste', p.ovF > 0.4 ? 0 : Math.sin(t * 9) * 0.05);
     } else if (this.kind === 'singer') {
-      this.setHand(0, this.handL || 'fist'); this.setHand(1, 'grip');
+      this.setHand(0, this.handL || 'fist'); this.setHand(1, 'grip'); this.orienta(dt);
       /* la mano del micrófono: el puño rodea el mango (sus nudillos a lo largo del micro), con la muñeca abajo y
          hacia afuera: el antebrazo sube desde el codo, que cuelga. El blanco es la muñeca, no el mango */
       this.root.updateMatrixWorld(true);
@@ -3225,6 +3386,14 @@ class Rocker {
       this.tgt[1].position.copy(this.torso.worldToLocal(_v3));
     } else { this.setHand(0, 'grip'); this.setHand(1, 'grip'); }
     this.dtSolve = this.st.quieto || K === MINI.K ? 0 : dt; this.solve(kneel);
+  }
+  /* hacia dónde miran las manos libres (`oriS` / `oriF`): entra y sale de a poco, y de un gesto a otro gira sin saltar */
+  orienta(dt) {
+    const p = this.p, st = this.st;
+    for (let i = 0; i < 2; i++) {
+      const o = i ? p.oriS : p.oriF, O = (st.ori ||= [null, null])[i] ||= { w: 0, f: V(0, 1, 0), p: V(0, 0, 1) }, k = O.w < 0.02 ? 1 : 1 - Math.exp(-(p.rapida ? 30 : 12) * dt);
+      O.w = damp(O.w, o ? 1 : 0, 10, dt); if (o) { O.f.lerp(_v2.fromArray(o[0]).normalize(), k); O.p.lerp(_v2.fromArray(o[1]).normalize(), k); }
+    }
   }
   /* orienta un hueso (que en reposo apunta hacia abajo) de "from" a "to" (espacio del personaje) */
   aim(bone, from, to) {
@@ -3263,6 +3432,8 @@ class Rocker {
       _d.subVectors(A.wrist, A.elbow).normalize();
       // orientación deseada de la mano (espacio del personaje): sigue al antebrazo, o se coloca respecto a la guitarra
       _qa.setFromUnitVectors(UP, _d).multiply(_q2.setFromAxisAngle(UP, A.side * (0.6 + (i ? p.girS : p.girF)))).multiply(HAND_C[i]);
+      const O = this.st.ori?.[i];
+      if (O && O.w > 0.01) { this.torso.getWorldQuaternion(_q4); r.getWorldQuaternion(_q5); _q4.premultiply(_q5.invert()); handFrame(_hf.copy(O.f).applyQuaternion(_q4), _hp.copy(O.p).applyQuaternion(_q4), i, _q5); _qa.slerp(_q5, smooth(clamp(O.w, 0, 1))); }
       if (this.kind === 'guitar') {
         const w = smooth(clamp(1 - (i === 0 ? p.ovF : p.ovS), 0, 1));
         if (w > 0) {
