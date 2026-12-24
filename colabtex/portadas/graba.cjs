@@ -23,7 +23,7 @@ const srv = http.createServer(async (q, r) => {
   const u = decodeURIComponent(q.url.split("?")[0]);
   if (u === "/_sala.html") { r.setHeader("content-type", "text/html; charset=utf-8"); return r.end(await pagSala()); }
   if (u === "/_sala.js") { await pagSala(); r.setHeader("content-type", "text/javascript; charset=utf-8"); return r.end(salaJs); }
-  if (u === "/_pag.html") { r.setHeader("content-type", "text/html; charset=utf-8"); return r.end(GUIONES[new URL(q.url, "http://x").searchParams.get("id")].pagina); }
+  if (u === "/_pag.html") { r.setHeader("content-type", "text/html; charset=utf-8"); const g = GUIONES[new URL(q.url, "http://x").searchParams.get("id")].pagina; return r.end(typeof g === "function" ? g() : g); }
   const f = path.join(RAIZ, path.normalize(u)); if (!f.startsWith(RAIZ) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.statusCode = 404; return r.end(); }
   const n = fs.statSync(f).size, m = /bytes=(\d+)-(\d*)/.exec(q.headers.range || ""); r.setHeader("content-type", TIPOS[path.extname(f)] || "application/octet-stream"); r.setHeader("accept-ranges", "bytes");
   if (m) { const a = +m[1], b = m[2] ? +m[2] : n - 1; r.statusCode = 206; r.setHeader("content-range", `bytes ${a}-${b}/${n}`); return fs.createReadStream(f, { start: a, end: b }).pipe(r); }
@@ -66,7 +66,7 @@ async function escenario(b, g, W) {
   if (g.gifs) { await p.route(/githubusercontent\.com\/PokeAPI\/sprites/, sirveSprite); await p.exposeFunction("__cuadrosGif", cuadrosGif); }
   if (g.rutas) await g.rutas(p);
   const base = `http://localhost:${srv.address().port}/`;
-  await p.goto(base + (g.sala ? "_sala.html" : g.pagina ? "_pag.html?id=" + g.id : g.url), { waitUntil: "load" });
+  await p.goto(base + (g.sala ? "_sala.html" : g.pagina ? "_pag.html?id=" + g.id + (g.query || "") : g.url), { waitUntil: "load" });
   await p.evaluate(({ o, css }) => { if (o) document.documentElement.dataset.tema = "oscuro"; if (css) document.head.appendChild(Object.assign(document.createElement("style"), { textContent: css })); }, { o: !!g.oscuro, css: g.css || "" });
   await p.evaluate(() => document.fonts.ready.then(() => 1));
   const marcos = () => p.frames().filter(f => f === p.mainFrame() || f.url().startsWith(base));

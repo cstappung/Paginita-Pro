@@ -1,6 +1,16 @@
 /* Los juegos de sala con cartas y dados. */
-const SALA = { sala: 1, vista: [1200, 1000] };
+const ROB = require("../robots.cjs");
+const SALA = { sala: 1, vista: [900, 900] };
+/* Una partida de los robots de los tests, vista desde la jugada `hasta`. */
+const vuelve = (pedido, hasta, cada, salta, mas = {}) => ({ ...SALA, dur: 6, foto: 2, ...mas,
+  async prepara(s) { const r = await pedido(); await s.ev(([r, h]) => { S.pon(r, h); S.monta(); }, [r, hasta]); await s.espera(500); await s.para(); await s.pasa(2500); if (process.env.CAJAS) console.log(await s.ev(() => [...document.querySelectorAll('#jgHost *')].map(e => [e, e.getBoundingClientRect()]).filter(([e, r]) => r.width > 200 && r.height > 90).map(([e, r]) => (e.id ? '#' + e.id : '') + '.' + (e.getAttribute('class') || e.tagName) + ' ' + [r.x, r.y, r.width, r.height].map(Math.round)).slice(0, 14).join('\n'))); },
+  cuadro: (s, t, i) => i % cada === 6 ? s.ev(x => S.sigue(x), salta) : 0 });
 module.exports = {
+  cacho: vuelve(() => ROB.cacho(), 30, 40, ["k"], { oscuro: 1, corte: [9, 67, 882, 661] }),
+  presidente: vuelve(() => ROB.presidente(), 60, 25, null, { corte: [38, 67, 824, 618] }),
+  spicy: vuelve(() => ROB.spicy(), 40, 30, null, { corte: [38, 67, 824, 618] }),
+  flip7: vuelve(() => ROB.flip7(), 40, 25, ["r"], { corte: [9, 67, 882, 661] }),
+  catan: vuelve(() => ROB.catan(), 260, 25, ["k"], { corte: [70, 188, 760, 570] }),
   uno: { ...SALA, vista: [620, 1000], dur: 7, foto: 5.2, css: ".jg-un-hist,.jg-un-historial{visibility:hidden}", corte: [0, 232, 620, 465],
     async prepara(s) {
       await s.ev(async () => { const M = S.motor, U = ["u0", "u1", "u2", "u3"], sec = {}; let z = 4; const az = () => (z = z * 16807 % 2147483647) / 2147483647;
