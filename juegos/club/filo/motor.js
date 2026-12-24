@@ -11,7 +11,7 @@
 })(typeof self !== 'undefined' ? self : this, function (mov, comb, inf) {
   'use strict';
   /* Sube cuando cambia el resultado de una carrera ya grabada. */
-  const VERSION = 1;
+  const VERSION = 2;
   const PASOS_S = 120, DT = 1 / PASOS_S;
   const MUERTE = 38;        // pasos entre morir y volver a correr (0,32 s)
   const FRENO = 0.08;       // cuánto corre el mundo durante est.congela
@@ -61,7 +61,7 @@
     mov.mueve(est, e, dt);
     comb.combate(est, e, dt);
     if (est.inf) inf.paso(est, dt);
-    if (est.y < fondo(est) || afuera(est)) est.herida = 'caida';
+    if (est.y < fondo(est) || est.fuera || afuera(est)) est.herida = 'caida';
     if (est.herida) {
       const c = est.herida; est.herida = '';
       if (!est.op.inmune || c === 'caida') { est.muerto = MUERTE; est.muertes++; if (est.inf && !est.op.inmune) inf.muere(est); est.ev.push(['muere', c]); return est; }

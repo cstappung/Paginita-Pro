@@ -189,7 +189,7 @@ one. A box may carry `sube: v` (fan that throws you up). **Ciudad dresses it wit
 - `niveles/<id>.bin/.json/-k.webp` are **generated** from the trazado: moving,
   adding or removing a box means running `hornea.py` again (`filo3d/LEEME.md`),
   else the drawn wall and the real one differ. Enemies, `va` and checkpoints
-  can move freely. Then always `chico.py`: «baja» downloads only
+  can move freely. Then always `node filo3d/solidos.cjs` and `chico.py`: «baja» downloads only
   `tex/m/` and `niveles/m/` (half-size images, a mesh without the small bits). A level without its `.json` shows grey boxes.
 - A whole level (tex + niveles) must fit in 8 MB.
 - `ctx.mundo.luces` = `[{p, n, c, pot, w, d}]` (rectangular lights of the level);
@@ -220,6 +220,10 @@ one. A box may carry `sube: v` (fan that throws you up). **Ciudad dresses it wit
 
 - **Only boxes with `muro: true` can be run on**, so what looks runnable is.
   Faces under 4 m (the ends of a wall) do not count: players stuck to them.
+- **Nobody leaves the route** (`junta`): `fachada`, `pantalla` and `marco` go on
+  upwards, unseen, for the player only (not with `bajo: true`: the route passes
+  over it). Drawn towers collide too (`trazado.solidos`, generated); stepping on
+  one is a fall. `filo-limites.test.cjs` tries to escape.
 - The same wall again only after jumping off it and losing height; otherwise a
   building could be climbed against its own side. Two facing walls do climb.
 - Speed above 10.5 m/s (slide, dash, wall) decays at 7 m/s² while running
@@ -251,8 +255,7 @@ one. A box may carry `sube: v` (fan that throws you up). **Ciudad dresses it wit
   Jumping back from x > `vecino` is safe until landed: no ducking in the air.
   The drawn beam must fill its collision box; colour lives only in the neon. Arms never close the right side: that is
   where you change trains. Scenery runs back at `trazado.tren.v` m/s.
-- If the mouse lock is refused, every click still cuts and looks.
-  Keys held through the pause count again on return.
+- With the mouse lock refused, clicks still cut.
 - Two falls in a row from the same checkpoint (`est.caidas`) make `muro` boxes
   pull you sideways in the air; a new checkpoint ends it. A `guia` hint for a
   wall goes 10 m or more before the jump.
@@ -262,16 +265,13 @@ one. A box may carry `sube: v` (fan that throws you up). **Ciudad dresses it wit
 
 ## Page (menu, HUD, runs, site)
 
-- **Published**: medal limits may only get easier, and any change of physics,
-  combat or a level bumps `motor.VERSION` (old proofs stop replaying).
+- **Published**: a medal time may only go up (coins and logros are computed again
+  from the saved time), and any change of physics, combat or a level bumps
+  `motor.VERSION` (the proof is the recorded input, run again).
 - `solo/filo-niveles.js` is what the site knows of each level (name, medals in
   ms, coins). A test ties it to the trazado. `enObra: true` = the city has not
   dressed it: no menu entry, no table, nothing saved. Dressing one: delete the
   flag, add its tab in `ranks.js`.
-- **After release a medal time may only go up**: coins and logros are computed
-  again from the saved time, so a harder medal takes away coins already spent.
-- **After release, any change of physics, combat or trazado bumps
-  `motor.VERSION`**: the proof is the recorded input, run again.
 - The recording starts at the first key. The engine must stay still until then
   (`est.partio`), movers included; a test waits before starting on every level.
 - Two deaths in a row in the same stretch: `marcador.consejo` picks a tip from
@@ -285,11 +285,11 @@ one. A box may carry `sube: v` (fan that throws you up). **Ciudad dresses it wit
   volume (`VolumenJuego`, the site's); the icon is also a button on phones.
 - Resuming waits 1 s (`vuelta` in `main.js`) with the engine **and**
   `carrera`'s clocks stopped: counting it would make the proof look slow.
-- `carga.webp` is a real frame (roof 10 of techos1): retake it if the city changes.
+- `carga.webp` is a real frame (roof 10 of techos1).
 - `marcador.ayuda(haz, con)`: hint text for each `guia` `haz`, for keyboard,
   gamepad and finger. Shown until the level is finished once, and again after
   two falls in the same stretch. A new `haz` needs its line there (tested).
 - New death cause: its text in `CAUSA` (`marcador.js`).
 - HUD and menu never create elements in a race; colours always go with a sign
   or a word. Always dark, whatever the site's theme.
-- Cheating limits: `docs/antitrampas/filo.md`.
+- Cheating: `docs/antitrampas/filo.md`.

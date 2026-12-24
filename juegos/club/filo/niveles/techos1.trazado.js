@@ -181,5 +181,6 @@ module.exports = {
   inicio: { x: 0, y: 0, z: 3, giro: 0 },
   cajas, malos, puntos, guia, ruta,
   meta: { x0: 0.5, y0: 5, z0: -443.4 + corre, x1: 9.5, y1: 14, z1: -441.8 + corre },
+  solidos: require('./solidos.js').techos1,
   fondo: -14, medallas: [60, 74, 98],
 };
