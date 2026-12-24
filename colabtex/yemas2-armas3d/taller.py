@@ -294,7 +294,7 @@ def hornea(o, tam=1024, muestras=16, ao=.05, filo=.0016):
         o.data.materials.clear(); o.data.materials.append(mt); N.active = t; bpy.ops.object.bake(type='EMIT', use_clear=True); a = np.empty(tam * tam * 4, 'f'); im.pixels.foreach_get(a); sal.append(np.clip(a.reshape(tam, tam, 4)[::-1, :, 0], 0, 1))
     e = sal[1]; s = lambda a, b: (lambda t: t * t * (3 - 2 * t))(np.clip((e - a) / (b - a), 0, 1)); sal[1] = s(.05, .42) * (1 - .75 * s(.62, .9)); return sal
 
-def exporta(arma, disena, tam=1024, muestras=16, calidad=62, ao=.05, filo=.0016, liviana=2300):
+def exporta(arma, disena, tam=1024, muestras=16, calidad=52, ao=.05, filo=.0016, liviana=2300):
     """La de primera persona con su textura, y al final del mismo archivo la liviana."""
     import cv2
     LOD.fino = True; limpia(); a = arma; G = destapa(junta(a), a); hs = list(a.huesos); o = piel(G); me = o.data; n = len(me.polygons)
