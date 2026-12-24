@@ -10,7 +10,7 @@ los récords quedan en el equipo). Falta: túneles, piscinas y clasificación.
 
 ## Dónde está cada cosa
 - `motor/` (sin pantalla, corre en Node): `mapa.js` (plano por semilla, celdas de 0,2 m), `motor.js` (reglas, 60 pasos/s, `est.jug[]`, `est.ev`), `red.js` (qué se cuentan los jugadores), `robot.js` (jugador de mentira y el compañero).
-- `colabtex/src/trastienda/` → `trastienda.js` con `npm run build:trastienda`. `luz*.js` calcula la luz con rebotes en workers; `materiales.js` los sombreadores; `mundo.js`, `criatura.js`, `cuerpo.js` (miedo, cansancio, respiración y pulso: una sola cuenta que leen la vista, el sonido y `salida.js`), `hojas.js` (las hojas y los planos, dibujados en canvas; la misma imagen va en el piso, en la mano y en el lector), `vista.js` (cámara, manos, linterna), `companeros.js` (los otros: traje, linterna, nombre), `enlinea.js` (habla con la sala), `salida.js` (post), `sonido.js`, `control.js`, `interfaz.js`, `textos.js` (notas de Nora).
+- `colabtex/src/trastienda/` → `trastienda.js` con `npm run build:trastienda`. `luz*.js` calcula la luz con rebotes en workers; `materiales.js` los sombreadores; `mundo.js`, `criatura.js`, `cuerpo.js` (miedo, cansancio, respiración y pulso: una sola cuenta que leen la vista, el sonido y `salida.js`), `hojas.js` (las hojas y los planos, dibujados en canvas; la misma imagen va en el piso, en la mano y en el lector), `vista.js` (cámara, manos, linterna), `companeros.js` (los otros: traje, linterna, nombre), `enlinea.js` (habla con la sala), `salida.js` (post), `sonido.js`, `cercania.js` (lo que el lugar hace cuando él se acerca), `control.js`, `interfaz.js`, `textos.js` (notas de Nora).
 - `colabtex/trastienda3d/`: `texturas.py`, `esculpe.py [inquilino|mano|traje]`, `muebles.py` (necesitan `pip install bpy numpy scipy scikit-image pillow`), `suelto.py` (un solo .html para probar).
 - La sala: cartero `colabtex/src/juegos/trastienda.js` (malla WebRTC, como Boxhead) y `redTrastienda` en `motor.js`.
 - `audio/fuente/sonidos.py` fabrica los tres mp3 y `voces.py` las voces (`voces.mp3` + `voces.json`: inicio y duración de cada frase). Orígenes y licencias: `ORIGEN.md`.
@@ -22,7 +22,7 @@ los récords quedan en el equipo). Falta: túneles, piscinas y clasificación.
 - La luz va separada por circuito (rojo, verde, azul = tableros 0, 1, 2; alfa = tubos que parpadean): apagar es multiplicar, no recalcular.
 - El brillo de los tubos se limita por la luz que llega al punto (`FIN`, `materiales.js`): sin ese tope los rincones oscuros chispean.
 - El reflejo de los tubos supone su grilla (x = 1,2 + 3a, z = 0,9 + 2,4b). Mover los tubos rompe el brillo.
-- Sonido: cada ruido entra por la esquina por la que llegaría (`dobla`, usa `jug.dist`). Los tubos solo zumban con corriente. No poner música: el silencio después de cortar es el susto.
+- Sonido: cada ruido entra por la esquina por la que llegaría (`porDonde` en `oido.js`, usa `jug.dist`): siguiendo el sonido se llega, y un test lo comprueba. Un parlante recién hecho se pone con `planta`, no con `pon` (ese desliza: el golpe partía sonando en la esquina 0,0 del plano). Ningún ruido de ambiente puede parecer golpes con dirección: la gente los seguía buscando a alguien. Los tubos solo zumban con corriente. No poner música: el silencio después de cortar es el susto.
 - La cabeza del Inquilino es una malla aparte más fina, pegada en el cuello; sus puntos van enteros con el hueso `cabeza` o la mandíbula se estira.
 - Cerca (menos de 8 m) la cara te sigue; al atraparte la cámara va a `criatura.cara()` y la linterna lo alumbra desde abajo.
 - Opciones para gente sensible: «tranquilo», sin destellos, sin sustos, menos movimiento, subtítulos de sonidos. Todo evento sonoro nuevo lleva su subtítulo con `dice()`.
@@ -35,6 +35,9 @@ los récords quedan en el equipo). Falta: túneles, piscinas y clasificación.
 - **Quién eres**: Ariel Vidal, de mantención; la orden de trabajo (`DE_ORDEN`) sale una vez. Las mangas llevan el color del traje (`vista.traje`).
 - **Sucesos** (`SUCESOS`): dos por partida, de la semilla, distintos de los anteriores (`op.evita`). El teléfono necesita `mapa.fono`.
 - `marcas.js` (`localStorage`, `jg.trastienda.marcas`): mejor tiempo por modo y hojas leídas. Las notas desde `ORDEN` no cuentan.
+- **Aguantar la respiración alcanza** (`K.aliento` 15 s, y llegas al menos con 9): si te escucha y no respiras, `desiste`, se va caminando a 13–19 m (`q.seva`) y recién ahí desaparece; sus pasos dicen cuándo soltar el aire. Con 9 s, y él rondando después de escuchar, encontraba a 43 de cada 100. Sigue costando que te vea entrar, respirar o el tercer uso del mismo casillero.
+- **Encerrados** (`golpes()` en `sonido.js`): suenan desde el frente del casillero (`fx, fz`; el centro cae a veces al otro lado del muro), casi sin eco (el eco no tiene lado), solos cada 4 s sin atraerlo, y la puerta tiembla (`mundo.tiembla`). De cerca se ve el nombre.
+- **Se siente venir** (`cercania.js`): manchas en muros y cielo (`uMal`), bajón de luz y polvo con cada pisada, sacudón (`vista.pisa`) y un golpe grave (`peso`). Sin destellos la luz solo decae despacio. Solo pantalla: el motor no sabe.
 - La dificultad y el ritmo se midieron y están bien: no subirlos ni bajarlos sin volver a medir.
 
 ## Tomás
