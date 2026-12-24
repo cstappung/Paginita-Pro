@@ -21,4 +21,16 @@ V.lado = async (id, { mejorada = false, giro = -90, alza = 0, cerca = 1, centro 
   const b = new THREE.Box3().setFromBufferAttribute((mundo ? M.geoMundo : M.geo).attributes.position), c = centro ? new THREE.Vector3(...centro) : b.getCenter(new THREE.Vector3()), t = b.getSize(new THREE.Vector3()), h = giro * Math.PI / 180, v0 = 0, an = Math.abs(t.z * Math.sin(h)) + Math.abs(t.x * Math.cos(h)), pr = Math.abs(t.z * Math.cos(h)) + Math.abs(t.x * Math.sin(h)), l = Math.max(an, t.y * cam.aspect), d = ((l / 2 / cam.aspect / Math.tan(cam.fov * Math.PI / 360)) * 1.12 + pr / 2) / cerca, v = alza * Math.PI / 180;
   cam.position.set(c.x + d * Math.sin(-h) * Math.cos(v), c.y + d * Math.sin(v), c.z + d * Math.cos(h) * Math.cos(v)); cam.lookAt(c); V.pinta(); return V.info();
 };
+// las manos puestas en el arma que está a la vista: V.manos({ der: 'gatillo', izq: 'apoyo' })
+V.manos = async (id, { der, izq, codos = {} }) => {
+  const H = V.H ??= await import('/juegos/yemas2/armas/manos.js'), J = V.J ??= await (await fetch('/juegos/yemas2/armas/modelos/poses.json')).json(), T = H.leeTomas(J[id]), M = await V.modelos.baja('manos'); V.g.updateMatrixWorld(true);
+  for (const [n, k] of [['der', der], ['izq', izq]]) if (k) { const m = new H.Mano(M, n === 'izq'), t = H.copia(H.tomaNueva(), T[k]); H.lleva(t, V.a.huesos[t.h].matrixWorld); m.pon(t, codos[n] ? new THREE.Vector3(...codos[n]) : undefined); V.g.add(m.fuera); }
+  V.pinta(); return V.info();
+};
+// La vista de verdad, a pasos fijos: V.vista({arma, mejorada}) y luego V.anda(segundos, estado|(t)=>estado, eventos [[t, fn]])
+V.vista = async (id, o = {}) => {
+  const A = V.A ??= await import('/juegos/yemas2/armas/armas.js'); if (!V.lista) { await A.prepara({ renderer: r, calidad: o.calidad ?? 'media' }); V.lista = true; } await A.carga([id]); if (V.g) e.remove(V.g); V.ruidos = [];
+  V.v ??= A.crearVista({ escena: e, camara: cam, calidad: 'media', alSonar: (n) => V.ruidos.push(n) }); cam.position.set(0, 0, 0); cam.rotation.set(0, 0, 0); V.v.equipa(id, o); return V.v;
+};
+V.anda = (seg, est = {}, ev = [], pinta = true) => { const dt = 1 / 60, n = Math.round(seg * 60); let k = 0; for (let i = 0; i < n; i++) { const t = i * dt; while (k < ev.length && ev[k][0] <= t) ev[k++][1](V.v); V.v.paso(dt, { ver: true, apunta: 0, mov: 0, sprint: 0, desliz: 0, agachado: 0, aire: false, lado: 0, adelante: 0, dyaw: 0, dpitch: 0, balas: 8, cargador: 8, gatillo: false, recarga: null, ...(typeof est === 'function' ? est(t) : est) }); } if (pinta) V.pinta(); return V.info(); };
 V.listo = true;

@@ -41,6 +41,11 @@ export function baja(id) {
   return pedidos.get(id);
 }
 export const listo = (id) => listos.get(id);
+
+// Cómo toma cada mano cada arma (lo calcula colabtex/yemas2-armas3d/poses.py).
+let todas = null, pidiendo = null;
+export const tomas = (id) => todas?.[id] ?? null;
+export const bajaTomas = (lee) => (pidiendo ??= pide('poses.json').then((r) => r.json()).then((J) => { todas = Object.fromEntries(Object.entries(J).map(([k, t]) => [k, lee(t)])); }).catch((e) => { pidiendo = null; throw e; }));
 const zBoca = (M) => M.puntos.boca?.[2] ?? -.3;
 
 // La de primera persona: cada hueso es un Object3D del que se puede colgar algo.
