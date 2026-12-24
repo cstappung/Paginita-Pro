@@ -43,7 +43,7 @@ export const RECETAS = {
     float z=azar(id), n=fbm(u,16.), g2=fbm(u+.3,64.);
     vec3 lad=mix(vec3(.23,.085,.055),vec3(.36,.15,.09),z); lad=mix(lad,vec3(.12,.06,.05),sm(.8,.95,azar(id+3.))); lad*=.65+.7*n;
     vec3 mor=vec3(.27,.25,.22)*(.6+.6*g2); c=mix(mor,lad,b);
-    float rev=sm(.52,.6,fbm(u+.61,3.)+.08*(g2-.5)); vec3 yes=vec3(.42,.40,.35)*(.7+.5*n); c=mix(c,yes,rev);
+    float rev=0.; vec3 yes=vec3(.42,.40,.35)*(.7+.5*n); c=mix(c,yes,rev);
     a=mix(b*(.5+.18*z+.25*(g2-.5)),.95+.1*(g2-.5),rev); r=.86-.1*b+.1*g2;` },
   chapa: { escala: 2.4, rel: 9, glsl: `
     float o=.5+.5*cos(u.x*6.28318*24.), n=fbm(u,5.), s=fbm3(u*vec2(1.,1.),40.), ch=ruido2(u,vec2(46.,3.))*.6+ruido2(u,vec2(90.,5.))*.4;
@@ -81,7 +81,7 @@ export const RECETAS = {
     c=mix(vec3(.15,.155,.16),vec3(.22,.22,.22),d); c=mix(c,vec3(.34,.34,.35),pic*.7); c=mix(c,mix(vec3(.13,.05,.025),vec3(.30,.13,.05),d),ox);
     a=.6-.07*pic+.05*ox*d+.02*ra; r=mix(.42,.9,ox)+.12*(ra-.5); m=mix(.85,.15,ox);` },
   pintura: { escala: 1.6, rel: 2.5, glsl: `
-    float n=fbm(u,5.), d=fbm(u+.3,60.), pic=sm(.63,.645,fbm(u+.9,11.)+.03*(d-.5)), ox=pic*sm(.35,.6,fbm3(u,9.)); float su=sm(.4,.85,n);
+    float n=fbm(u,5.), d=fbm(u+.3,60.), pic=sm(.7,.715,fbm(u+.9,11.)+.03*(d-.5)), ox=pic*sm(.35,.6,fbm3(u,9.)); float su=sm(.4,.85,n);
     c=vec3(.86)*(.86+.2*d)*(1.-.35*su); c=mix(c,mix(vec3(.4),vec3(.36,.15,.06),ox),pic); a=.7-.16*pic+.01*d; r=.34+.3*su+.3*pic; m=pic*(1.-ox)*.8;` },
   oxido: { escala: 1.4, rel: 4, glsl: `
     float n=fbm(u,5.), d=fbm(u+.4,34.); c=mix(vec3(.11,.045,.025),vec3(.40,.18,.07),n*.6+d*.45); c=mix(c,vec3(.10,.09,.085),sm(.55,.7,fbm(u+.6,8.))*.7);
