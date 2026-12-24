@@ -290,7 +290,7 @@ export function combinaLecturas(lecturas, moneda) {
   if (buenas.length < 2) return { lectura: buenas[0] || lecturas[0], cuadra: !!buenas[0] && cuadraLectura(buenas[0], moneda) };
   const base = buenas.reduce((a, b) => (b.items.length > a.items.length ? b : a));
   /* filas: el ítem de la base y lo que leyó cada pasada para él */
-  const filas = base.items.map(it => ({ it, votos: new Map([[it.total, 1]]), vistas: 1 }));
+  const filas = base.items.map(it => ({ it, votos: new Map([[it.total, 1]]), vistas: 1, leidos: [it] }));
   for (const l of buenas) {
     if (l === base) continue;
     let desde = 0;
@@ -302,9 +302,16 @@ export function combinaLecturas(lecturas, moneda) {
       }
       if (mejor >= 0) {
         const f = filas[mejor];
-        f.votos.set(it.total, (f.votos.get(it.total) || 0) + 1); f.vistas++; desde = mejor + 1;
-      } else { filas.splice(desde, 0, { it, votos: new Map([[it.total, 1]]), vistas: 1 }); desde++; }
+        f.votos.set(it.total, (f.votos.get(it.total) || 0) + 1); f.vistas++; f.leidos.push(it); desde = mejor + 1;
+      } else { filas.splice(desde, 0, { it, votos: new Map([[it.total, 1]]), vistas: 1, leidos: [it] }); desde++; }
     }
+  }
+  /* El nombre es el que más se parece a los de las otras pasadas: la basura
+     del borde («+ £ JUGU») cambia en cada una. */
+  for (const f of filas) {
+    const nota = a => f.leidos.reduce((s, b) => s + parecido(a.nombre, b.nombre), 0) - (/^\p{L}{3}/u.test(a.nombre) ? 0 : 0.5);
+    const x = f.leidos.reduce((a, b) => (nota(b) > nota(a) + 1e-9 ? b : a));
+    f.it = { ...x };
   }
   const n = buenas.length;
   const mas = campo => {                                // la cifra más leída de cada campo
