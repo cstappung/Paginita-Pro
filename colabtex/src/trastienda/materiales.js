@@ -5,7 +5,7 @@ import * as THREE from "three";
 
 export const COMUN = /* glsl */`
 uniform vec4 uSec; uniform vec4 uNegro; uniform vec4 uInq; uniform sampler2D tPlanoD, tPlanoI, tTubos, tMugre, tSondas;
-uniform float uN, uG, uK; uniform vec3 uOjos;
+uniform float uN, uG, uK, uMal; uniform vec3 uOjos;
 varying vec3 vMun; varying vec3 vNor;
 const vec3 TUBO = vec3(1.0, .972, .86), REB = vec3(1.0, .885, .63);
 vec4 secEn(vec3 p) { float d = distance(p.xz, uNegro.xy); return uSec * (1. - uNegro.w * smoothstep(uNegro.z, uNegro.z * .2, d)); }
@@ -44,6 +44,8 @@ vec3 brilloTubos(vec3 p, vec3 R, float rug) {
 }
 vec2 ambBRDF(float r, float nv) { vec4 q = r * vec4(-1., -.0275, -.572, .022) + vec4(1., .0425, 1.04, -.04); float a = min(q.x * q.x, exp2(-9.28 * nv)) * q.x + q.y; return vec2(-1.04, 1.04) * a + q.zw; }
 float h12(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+// La mancha que crece en muros y cielo cuando él anda cerca (cercania.js)
+float mancha(float m) { return smoothstep(.98 - uMal * .5, 1.12 - uMal * .5, m) * smoothstep(0., .2, uMal); }
 float pie(vec3 p) { vec2 d = p.xz - uInq.xy; return 1. - uInq.z * .72 * exp(-dot(d, d) * 5.5) * smoothstep(.6, 0., p.y); }
 `;
 const FIN = /* glsl */`
@@ -59,7 +61,7 @@ const FIN = /* glsl */`
 
 export function crea(ctx) {
   const U = {
-    uSec: { value: new THREE.Vector4(1, 1, 1, 1) }, uNegro: { value: new THREE.Vector4(0, 0, 1, 0) }, uInq: { value: new THREE.Vector4(0, 0, 0, 0) }, uK: { value: 1 }, uOjos: { value: new THREE.Vector3(0.0042, 0.0046, 0.0056) },
+    uSec: { value: new THREE.Vector4(1, 1, 1, 1) }, uNegro: { value: new THREE.Vector4(0, 0, 1, 0) }, uInq: { value: new THREE.Vector4(0, 0, 0, 0) }, uK: { value: 1 }, uMal: { value: 0 }, uOjos: { value: new THREE.Vector3(0.0042, 0.0046, 0.0056) },
     tPlanoD: { value: null }, tPlanoI: { value: null }, tMuroD: { value: null }, tMuroI: { value: null }, tSondas: { value: null }, tTubos: { value: null }, uN: { value: 1 }, uG: { value: 1 }, uT: { value: 0 }, uEncima: { value: 1 },
   };
   const carg = new THREE.TextureLoader(), listas = [];
@@ -98,7 +100,8 @@ export function crea(ctx) {
       vec3 mu = texture2D(tMugre, g).rgb; float mu2 = texture2D(tMugre, g * .37 + .21).r; float alt = vPlano.y;
       float hum = clamp(mu.r * .9 + mu2 * .8 - .1, 0., 1.); float baj = smoothstep(.75, .0, alt - mu.b * .5) ; float cho = mu.g * smoothstep(.2, 2.6, alt);
       c.rgb *= mix(vec3(1.), vec3(.62, .52, .36), hum * .75); c.rgb *= mix(vec3(1.), vec3(.60, .50, .36), cho * .6); c.rgb *= mix(vec3(1.), vec3(.58, .52, .42), baj * .55); c.rgb *= .93 + .14 * mu.b;
-      diffuseColor = vec4(c.rgb, 1.); rug = clamp(n.b - hum * .18 - cho * .16, .3, 1.);
+      float ma = mancha(mu.r * .4 + mu2 * .55 + mu.b * .35 + .12 * (1. - alt / 2.7)); c.rgb *= mix(vec3(1.), vec3(.20, .17, .12), ma * .85);
+      diffuseColor = vec4(c.rgb, 1.); rug = clamp(n.b - hum * .18 - cho * .16 - ma * .3, .3, 1.);
       vec3 T = normalize(cross(vec3(0., 1., 0.), nMun)); vec2 r = (n.xy * 2. - 1.) * (1. + hum * .6); nMun = normalize(nMun + T * r.x + vec3(0., 1., 0.) * r.y);
       E = irrad(texture2D(tMuroD, vLuz), texture2D(tMuroI, vLuz), vMun) * (.62 + .38 * smoothstep(0., .22, alt)) * pie(vMun);` });
 
@@ -125,7 +128,7 @@ export function crea(ctx) {
       vec2 id = floor(vMun.xz / .6), u = vMun.xz / 1.2; vec4 c = texture2D(tCieC, u); vec3 n = texture2D(tCieN, u).xyz; vec2 en = fract(vMun.xz / .6);
       float a = texture2D(tMugre, vMun.xz * .13 + .5).r, b = texture2D(tMugre, vMun.xz * .41).r, fi = texture2D(tMugre, vMun.zx * .5).b; float h = h12(id);
       float man = smoothstep(.25, .8, a * (.5 + h)) ; float an = smoothstep(.12, .3, b) * smoothstep(.7, .4, b);
-      c.rgb *= .88 + .14 * h; c.rgb *= mix(vec3(1.), vec3(.56, .43, .25), man * .72 + an * .22 * step(.6, h)); c.rgb *= .9 + .2 * fi;
+      c.rgb *= .88 + .14 * h; c.rgb *= mix(vec3(1.), vec3(.56, .43, .25), man * .72 + an * .22 * step(.6, h)); c.rgb *= .9 + .2 * fi; c.rgb *= mix(vec3(1.), vec3(.24, .19, .12), mancha(a * .55 + b * .4 + fi * .35) * .8);
       float bor = max(abs(en.x - .5), abs(en.y - .5)); 
       vec4 D, I; plano(vMun, 1., D, I); diffuseColor = vec4(c.rgb * vec3(1., .97, .87), 1.); rug = n.b;
       vec2 r = n.xy * 2. - 1. + (h12(id + 9.) - .5) * .03; nMun = normalize(vec3(r.x, vNor.y > 0. ? 1. : -1., -r.y));

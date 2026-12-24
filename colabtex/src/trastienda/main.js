@@ -14,6 +14,7 @@ import * as Compas from "./companeros.js";
 import * as EnLinea from "./enlinea.js";
 import * as Vista from "./vista.js";
 import * as Cuerpo from "./cuerpo.js";
+import * as Cercania from "./cercania.js";
 import { hoja, lista as letraLista } from "./hojas.js";
 import * as Salida from "./salida.js";
 import * as Control from "./control.js";
@@ -43,7 +44,7 @@ const ctx = {
 };
 const mat = Mat.crea(ctx), sal = Salida.crea(ctx), ctl = Control.crea(ctx), son = Sonido.crea(ctx);
 ctx.mando = () => ctl.conMando(); ctx.toque = () => son.despierta();
-const ui = Interfaz.crea(ctx), linea = EnLinea.crea(ctx, { empieza(c) { grupo = "linea"; confLinea = c; } }); let confLinea = null; let piezas, criatura, vista; const sec = [1, 1, 1, 1], U = mat.U; ctx.sub = (t, l) => ui.sub(t, l); ctx.sec = sec; ctx.cuerpo = cuerpo.c; ctx.hoja = n => hoja(n, ctx.mapa); ctx.negro = U.uNegro.value; ctx.coleccion = () => marcas.notas();
+const ui = Interfaz.crea(ctx), linea = EnLinea.crea(ctx, { empieza(c) { grupo = "linea"; confLinea = c; } }); let confLinea = null; let piezas, criatura, vista; const sec = [1, 1, 1, 1], U = mat.U; ctx.sub = (t, l) => ui.sub(t, l); ctx.sec = sec; ctx.cuerpo = cuerpo.c; ctx.hoja = n => hoja(n, ctx.mapa); ctx.negro = U.uNegro.value; ctx.parpa = 1; ctx.lugar = Cercania.crea(ctx, U); ctx.coleccion = () => marcas.notas();
 const misHojas = () => [ORDEN, ...yo().notas], portada = () => ui.portada(marcas.linea(), marcas.notas().length);
 
 function calidades(c) { calidad = c; const p = c === "alta" ? 1.5 : c === "media" ? 1.15 : 0.85, dpr = +par.get("dpr") || Math.min(devicePixelRatio || 1, p); render.setPixelRatio(dpr); if (vista) { const t = c === "alta" ? 1536 : c === "media" ? 1024 : 512; if (vista.foco.shadow.mapSize.x !== t) { vista.foco.shadow.mapSize.set(t, t); if (vista.foco.shadow.map) { vista.foco.shadow.map.dispose(); vista.foco.shadow.map = null; } } } mide(true); }
@@ -66,7 +67,7 @@ function empieza(s) {
     grupo === "robot" ? 2 : 1; red = null; bots = []; envio = 0;
   est = Motor.crea(s, { mapa: ctx.mapa, tranquilo: ajustes.tranquilo && grupo !== "linea", evita: grupo === "linea" ? "" : marcas.sucesos(), n, yo: mira ? n - 1 : grupo === "linea" ? c.yo : 0 }); if (mira) Object.assign(est.jug[n - 1], { vivo: false, ido: true }); mios = { b: 0, r: 0, v: 0 }; nombres = grupo === "linea" ? c.jugadores.map(j => j.nombre) : ["Tú", "Tomás"];
   if (grupo === "linea") { red = Red(est, 1 + Math.random() * 1e6 | 0); linea.une(red, est); } else if (grupo === "robot") bots[1] = robot(est, 1, 0.75, true, 0);
-  compas.arma(est); cuerpo.reinicia(); leer = null; porque = ""; sinFusible = []; avance = { k: "", t: 0 }; vista.traje(Compas.COLORES[grupo === "linea" ? est.yo % 4 : 1]); const j = yo(); ctl.pon(j.giro, 0); vista.reinicia(); acum = 0; sec.fill(1); est.usada = false; son.partida(ctx.mapa, est.yo); ui.grupo(grupo);
+  compas.arma(est); cuerpo.reinicia(); ctx.lugar.reinicia(); leer = null; porque = ""; sinFusible = []; avance = { k: "", t: 0 }; vista.traje(Compas.COLORES[grupo === "linea" ? est.yo % 4 : 1]); const j = yo(); ctl.pon(j.giro, 0); vista.reinicia(); acum = 0; sec.fill(1); est.usada = false; son.partida(ctx.mapa, est.yo); ui.grupo(grupo);
 }
 
 async function arranca() {
@@ -108,7 +109,10 @@ function rumbo(dt) { // siempre a la vista hasta el primer tablero; después vue
 
 function sucesos() { // lo que pasó en este paso
   for (const e of est.ev) {
+    if (e[0] === "pisa" || e[0] === "demas") ctx.pisada = ctx.lugar.paso(est.inq, est.jug[ojos()]); // antes que el sonido, que la usa
     son.evento(e, est);
+    if (e[0] === "pisa" || e[0] === "demas") { if (ctx.pisada) vista.pisa(ctx.pisada); continue; }
+    if (e[0] === "toca" || e[0] === "golpea") { const i = e[0] === "toca" ? est.jug[e[1]].dentro : e[1]; if (i >= 0 && i !== est.jug[ojos()].dentro) mundo.tiembla(i, 1); }
     const deK = e[0] === "rescata" ? e[2] : e[1], mio = deK === est.yo;
     if (e[0] === "corte" && mio) mios.b++; else if (e[0] === "rescata" && e[1] === est.yo) mios.r++; else if (e[0] === "atrapa" && mio) mios.v++;
     if (varios()) switch (e[0]) { // lo de los demás se cuenta; lo tuyo sigue abajo
@@ -144,6 +148,7 @@ function sucesos() { // lo que pasó en este paso
       case "atrapa": porque = PORQUE[e[2]] || ""; ui.aviso(""); if (ajustes.sustos) vista.sacude(1.4); else negQ = 1; break;
       case "despierta": neg = 1; negQ = 0; ctl.pon(yo().giro, -0.5); vista.reinicia(); ui.aviso(porque + (e[2] === 2 ? " Esta vez te soltó." : " Una vez más y no despiertas."), 7); break;
       case "golpea": if (yo().dentro === e[1]) { vista.sacude(0.6); ui.aviso("Sabe que estás ahí.", 1.6); } break;
+      case "desiste": if (yo().dentro === e[1]) ui.aviso("No te oyó. Se va: espera a que sus pasos se apaguen.", 5); break;
       case "dice": ui.dice(quien(e[1]), FRASES[e[2]] || ""); break;
       case "contesta": ui.dice("Nora", LLAMADAS[e[2]] || "", 5.5); break;
       case "orden": if (grupo === "robot") nombres[1] = e[2] ? "Tomás, esperando" : "Tomás"; break;
@@ -160,12 +165,12 @@ function electricidad(dt) { // cuánta luz da cada circuito en este instante
   const des = ajustes.destellos;
   for (let i = 0; i < 3; i++) { if (est.tab[i]) { apaga[i] += dt; const t = apaga[i] || 9; sec[i] = t > 0.62 ? Math.max(0, sec[i] - dt * 9) : des ? (ruido(Math.floor(t * 22) + i) > 0.45 ? 0.9 : 0.15) : 1 - t / 0.62; } else { sec[i] = 1; apaga[i] = 0; } }
   const k = Math.floor(T * 14), b = ruido(Math.floor(T * 0.7) + 3) > 0.45; const n = est.tab[0] + est.tab[1] + est.tab[2]; let f = des ? (b ? (ruido(k) > 0.35 ? 1 : 0.12) : 0.95) : 0.7; if (n === 3) f = 0; if (est.apagon > 0) { const v = est.apagon > 5.9 || est.apagon < 0.7 ? (des ? (ruido(Math.floor(T * 24) + 9) > 0.5 ? 0.8 : 0.05) : est.apagon < 0.7 ? 1 - est.apagon / 0.7 : (est.apagon - 5.9) / 0.6) : 0; for (let i = 0; i < 3; i++) sec[i] *= v; f *= v; } sec[3] += (f - sec[3]) * Math.min(1, dt * 45);
-  const q = est.inq, cer = q.fuera ? 0 : q.est === "asoma" ? 0.45 : q.est === "persigue" || q.est === "atrapa" ? 0.86 : 0.66, tem = des ? 0.86 + 0.24 * (ruido(Math.floor(T * 17) + 7) - 0.4) : 1; const o = U.uNegro.value; o.x = q.x; o.y = q.z; o.z = q.est === "persigue" ? 11 : 9; o.w += (Math.min(0.96, cer * tem) - o.w) * Math.min(1, dt * (des ? 18 : 2)); U.uSec.value.set(...sec); U.uInq.value.set(q.x, q.z, q.fuera ? 0 : 1, 0);
+  const q = est.inq, cer = q.fuera ? 0 : q.est === "asoma" ? 0.45 : q.est === "persigue" || q.est === "atrapa" ? 0.86 : 0.66, tem = des ? 0.86 + 0.24 * (ruido(Math.floor(T * 17) + 7) - 0.4) : 1; { const l = ctx.lugar.c.luz; for (let i = 0; i < 4; i++) U.uSec.value.setComponent(i, sec[i] * l); ctx.parpa = 0.45 + 0.55 * l; } const o = U.uNegro.value; o.x = q.x; o.y = q.z; o.z = q.est === "persigue" ? 11 : 9; o.w += (Math.min(0.96, cer * tem) - o.w) * Math.min(1, dt * (des ? 18 : 2)); U.uInq.value.set(q.x, q.z, q.fuera ? 0 : 1, 0);
 }
 
 function dibuja(dt, a) {
   const vo = ojos(), j = est.jug[vo], mira = vo === est.yo && !j.preso ? ctl.mira : vo === est.yo ? ctl.mira : { giro: j.giro, alza: j.alza }; ctx.giro = mira.giro;
-  T += dt; electricidad(dt); mundo.cuadro(est, T, dt, camara.position, camara); const cu = cuerpo.cuadro(est, j, dt, Motor.seVen, ajustes.tranquilo); vista.cuadro(est, j, a, dt, T, mira, ajustes, criatura, cu); criatura.cuadro(est, a, dt, T, camara.position); compas.cuadro(est, a, dt, T, camara, estado === "portada" ? est.yo : vo, nombres, ui);
+  T += dt; ctx.lugar.cuadro(est, j, dt, ajustes, vista.s.on); electricidad(dt); mundo.cuadro(est, T, dt, camara.position, camara); const cu = cuerpo.cuadro(est, j, dt, Motor.seVen, ajustes.tranquilo); vista.cuadro(est, j, a, dt, T, mira, ajustes, criatura, cu); criatura.cuadro(est, a, dt, T, camara.position); compas.cuadro(est, a, dt, T, camara, estado === "portada" ? est.yo : vo, nombres, ui);
   if (estado === "portada") { const g = j.giro + Math.sin(T * 0.13) * 0.35; camara.rotation.set(-0.02 + Math.sin(T * 0.21) * 0.02, g, 0, "YXZ"); vista.mano.visible = false; camara.updateMatrixWorld(); } 
   if (ctx.libre) ctx.libre(camara, criatura);
   // Los ojos: rápidos para encandilarse, lentos para acostumbrarse a lo oscuro

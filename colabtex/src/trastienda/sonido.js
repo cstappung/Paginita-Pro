@@ -3,13 +3,14 @@
    a través del muro), más opaco mientras más lejos o si hay una puerta
    cerrada entremedio. Los tubos zumban solo si su circuito tiene corriente.
    Las muestras las fabrica juegos/trastienda/audio/fuente/sonidos.py. */
+import { porDonde } from "./oido.js";
 import M from "../../../juegos/trastienda/motor/mapa.js";
 
 const { CEL, N } = M, mez = (a, b, t) => a + (b - a) * t, lim = (v, a, b) => Math.max(a, Math.min(b, v)), azar = (a, b) => a + Math.random() * (b - a);
 
 export function crea(ctx) {
   let ac = null, tira = null, ix = null, bTubo = null, bSala = null, voces = null, iv = {}, mudo = true, mapa = null, est = null, yo = 0, G = {}, tubos = [], roto = false;
-  const S = { aire: 0, fase: 0, lat: 0, edif: 20, gar: 3, ult: {}, cam: { x: 0, z: 0, g: 0 }, tT: 0, golpe: 0, tie: 3, sus: 0 };
+  const S = { aire: 0, fase: 0, lat: 0, edif: 20, gar: 3, ult: {}, cam: { x: 0, z: 0, g: 0 }, tT: 0, golpe: 0, tie: 3, sus: 0, pres: [] };
   const baja = async n => { const r = await fetch(ctx.url("audio/" + n)); if (!r.ok) throw new Error(n); return n.endsWith("json") ? r.json() : r.arrayBuffer(); };
   const Fuera = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   const listo = (async () => { // sin sonido se puede jugar igual
@@ -36,23 +37,14 @@ export function crea(ctx) {
     G.mundo.gain.linearRampToValueAtTime(1, ac.currentTime + 0.8); if (ac.state !== "running") ac.resume();
   }
   function panea(a) { const p = ac.createPanner(); p.panningModel = "HRTF"; p.distanceModel = "linear"; p.rolloffFactor = 0; p.connect(a); return p; }
+  const planta = (p, x, y, z) => { if (p.positionX) { p.positionX.value = x; p.positionY.value = y; p.positionZ.value = z; } else p.setPosition(x, y, z); }; // uno recién hecho nace en su sitio: si se desliza desde el origen, el ataque del golpe suena en otra parte
   const pon = (p, x, y, z) => { if (p.positionX) { const t = ac.currentTime; p.positionX.setTargetAtTime(x, t, 0.02); p.positionY.setTargetAtTime(y, t, 0.02); p.positionZ.setTargetAtTime(z, t, 0.02); } else p.setPosition(x, y, z); };
 
-  // Por dónde te llega un ruido: baja por el campo de distancias hasta la primera esquina que ves.
-  function dobla(x, z) {
-    const c = S.cam, j = est && est.jug[yo], recto = Math.hypot(x - c.x, z - c.z); if (recto < 0.6 || !j || !j.dist || M.ve(mapa.s, c.x, c.z, x, z)) return { x, z, d: recto, tapa: 0 };
-    let k = M.cerca(est.libreInq, Math.floor(x / CEL), Math.floor(z / CEL), 6); if (k < 0 || j.dist[k] < 0) return { x, z, d: recto * 1.4, tapa: 1 };
-    const d = j.dist[k] * CEL; let tapa = 0.35, px = x, pz = z;
-    for (let n = 0; n < 700; n++) {
-      let m = k, md = j.dist[k]; const i = k % N, q = (k / N) | 0; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { const h = (q + b) * N + i + a, v = j.dist[h]; if (v >= 0 && v < md) { md = v; m = h; } } if (m === k) break; k = m;
-      px = (k % N + 0.5) * CEL; pz = (((k / N) | 0) + 0.5) * CEL; if (n % 4 === 0) { for (let u = 0; u < est.puertas.length; u++) if (!est.puertas[u].ab) { const p = mapa.puertas[u]; if (Math.abs(p.x - px) < 0.5 && Math.abs(p.z - pz) < 0.5) tapa = 0.8; } if (M.ve(mapa.s, c.x, c.z, px, pz)) break; }
-    }
-    return { x: px, z: pz, d: Math.max(d, recto), tapa };
-  }
+  const dobla = (x, z) => porDonde(est, mapa, est && est.jug[yo], S.cam, x, z);
   function suena(n, o = {}) { // o: v volumen, r velocidad, en [x,y,z], d alcance, t espera, bus, eco
     if (!ac || mudo && o.bus !== G.ui || !(ix[n] || iv[n])) return null; const s = ac.createBufferSource(), [a, l] = ix[n] || iv[n], t = ac.currentTime + (o.t || 0), g = gan(0, null); s.buffer = ix[n] ? tira : voces; s.playbackRate.value = o.r || 1; s.connect(g); let v = o.v == null ? 1 : o.v, D = null;
     if (o.en) {
-      D = dobla(o.en[0], o.en[2]); const al = o.d || 3; v *= Math.pow(al / (al + D.d), 1.7) * (1 - D.tapa * 0.45); if (v < 0.0015) return D; const f = filtro(lim(15000 * Math.exp(-D.d / 15) * (1 - D.tapa * 0.72), 260, 16000), null), p = panea(G.mundo); pon(p, D.x, o.en[1], D.z); g.connect(f); f.connect(p);
+      D = dobla(o.en[0], o.en[2]); const al = o.d || 3; v *= Math.pow(al / (al + D.d), 1.7) * (1 - D.tapa * 0.45); if (v < 0.0015) return D; const f = filtro(lim(15000 * Math.exp(-D.d / 15) * (1 - D.tapa * 0.72), 260, 16000), null), p = panea(G.mundo); planta(p, D.x, o.en[1], D.z); g.connect(f); f.connect(p);
       f.connect(gan(0.3 * (o.eco || 1) * lim(1 - D.d / 26, 0.1, 1), G.pieza)); f.connect(gan(lim(D.d / 14, 0.04, 1.3) * 0.45 * (o.eco || 1), G.pasillo)); setTimeout(() => { p.disconnect(); f.disconnect(); }, ((o.t || 0) + l / (o.r || 1) + 0.6) * 1000);
     } else { g.connect(o.bus || G.mundo); if (o.eco) g.connect(gan(o.eco, G.pieza)); if (o.largo) g.connect(gan(o.largo, G.pasillo)); }
     g.gain.value = v; s.start(t, a, l); return D || { d: 0 };
@@ -63,6 +55,17 @@ export function crea(ctx) {
   }
   const moja = (x, z) => Math.sin(x * 0.41 + 1.3) * Math.sin(z * 0.37 + 0.6) + Math.sin(x * 0.17 - z * 0.23) * 0.5 > 0.62;
 
+  // El peso de su pisada: un golpe grave que llega por el piso (sin lado, ese es el trabajo del paso) y el tubo de arriba que tintinea.
+  function peso(e, ca) {
+    const f = ctx.pisada || 0; if (!(f > 0.04)) return; suena("edificio1", { v: f * (ca ? 1 : 0.95), r: azar(0.5, 0.56), en: [e[1], 0, e[2]], d: 20, eco: 0.5 }); suena("latido", { v: f * f * 0.75, r: azar(0.52, 0.58), bus: G.casa });
+    if (f > 0.35 && Math.random() < 0.6) suena("lata1", { v: 0.16 * f, r: azar(1.5, 1.8), en: [S.cam.x + azar(-1.5, 1.5), 2.6, S.cam.z + azar(-1.5, 1.5)], d: 3, t: 0.05 });
+  }
+  // Quien está encerrado golpea DESDE EL FRENTE de su casillero, y casi sin eco: el eco no tiene lado, y tapaba por dónde venía.
+  function golpes(j, k, f) {
+    const o = mapa.casilleros[j.dentro], mio = k === yo, en = mio || !o ? null : [o.fx, 1.3, o.fz], b = { en, d: 9, eco: 0.22 }; if (!mio && !o) return; S.pres[k] = azar(3.6, 4.8);
+    for (let n = 0; n < 3; n++) suena("golpe", { ...b, v: (mio ? 0.65 : 1) * f * (n === 2 ? 1 : 0.8), r: azar(1.42, 1.52), t: n * 0.21 }); const D = suena("manilla", { ...b, v: 0.45 * f, r: 1.25, t: 0.1 });
+    if (!mio) dice(D && D.d < 5 ? "golpes en un casillero, aquí al lado" : D && D.d < 12 ? "golpes en un casillero, cerca" : "golpes en un casillero, lejos", D, o.fx, o.fz);
+  }
   function evento(e, es) {
     est = es; if (!ac || !mapa) return; const q = est.inq, k = e[1], mio = k === yo, j = est.jug[k] || est.jug[yo], en = mio ? null : [j.x, 0.1, j.z];
     switch (e[0]) {
@@ -83,7 +86,7 @@ export function crea(ctx) {
       case "lanza": suena("tela", { v: 0.4, r: 1.3, en, bus: mio ? G.cuerpo : null }); break;
       case "cae": { const v = lim(e[4] / 7, 0.06, 1); dice("una lata que rebota", suena(e[4] > 3 ? "lata0" : "lata1", { v: 0.95 * v, r: azar(0.94, 1.08), en: [e[1], e[2], e[3]], d: 9, eco: 1 }), e[1], e[3]); break; }
       case "deslumbra": dice("un quejido, enceguecido", suena("grito", { v: 0.6, r: 1.25, en: [e[2], 1.9, e[3]], d: 9, eco: 0.8 }), e[2], e[3]); S.gar = 1.4; break;
-      case "toca": suena("golpe", { v: mio ? 0.7 : 1, r: azar(1.15, 1.3), en: mio ? null : [j.x, 1.2, j.z], d: 12, eco: 0.6 }); suena("golpe", { v: mio ? 0.6 : 0.9, r: azar(1.1, 1.3), en: mio ? null : [j.x, 1.2, j.z], d: 12, t: 0.24 }); if (!mio) dice("golpes de metal", dobla(j.x, j.z), j.x, j.z); break;
+      case "toca": golpes(j, k, 1); break;
       case "rescata": suena("casillero", { v: 0.8, en, eco: 0.6, d: 8 }); break;
       case "preso": if (mio) { suena("casillero", { v: 0.9, eco: 0.5 }); suena("jadeo", { v: 0.7, bus: G.cuerpo, t: 0.8 }); S.fase = 3; } break;
       case "trabada": if (!mio) break; suena("traba", { v: 0.6, eco: 0.5 }); break;
@@ -93,8 +96,8 @@ export function crea(ctx) {
       case "puerta": { const p = mapa.puertas[e[1]], D = suena(e[2] ? "abre" : "cierra", { v: e[4] ? 1 : 0.5, r: e[4] ? 1.18 : azar(0.95, 1.05), en: [p.x, 1, p.z], d: 6 }); if (e[4]) suena("golpe", { v: 0.6, en: [p.x, 1, p.z], d: 8 }); if (e[3] !== yo) dice("se abre una puerta", D, p.x, p.z); break; }
       case "golpe": { const p = mapa.puertas[e[1]]; dice("golpes en una puerta", suena("golpe", { v: 1, r: azar(0.9, 1.05), en: [p.x, 1.2, p.z], d: 9 }), p.x, p.z); break; }
       case "portazo": { const p = mapa.puertas[e[1]]; dice("revienta una puerta", suena("portazo", { v: 1, en: [p.x, 1.2, p.z], d: 13 }), p.x, p.z); break; }
-      case "pisa": { const d = e[5], ca = e[4], v = ca ? 1 : e[3] > 1.6 ? 0.7 : 0.48, D = suena(elige("suyo", 5), { v: v * azar(0.85, 1.1), r: (ca ? 1.1 : 0.94) * azar(0.96, 1.05), en: [e[1], 0.1, e[2]], d: ca ? 7 : 5 }); if (d < 22) dice(ca ? "pasos corriendo" : "pasos pesados", D, e[1], e[2]); break; }
-      case "demas": { const D = suena(elige("suyo", 5), { v: 0.62, r: 0.92, en: [e[1], 0.1, e[2]], d: 6 }); dice("un paso de más", D, e[1], e[2]); break; }
+      case "pisa": { const d = e[5], ca = e[4], v = ca ? 1.15 : e[3] > 1.6 ? 0.95 : 0.72, D = suena(elige("suyo", 5), { v: v * azar(0.85, 1.1), r: (ca ? 1.1 : 0.94) * azar(0.96, 1.05), en: [e[1], 0.1, e[2]], d: ca ? 9 : 7 }); peso(e, ca); if (d < 22) dice(ca ? "pasos corriendo" : "pasos pesados", D, e[1], e[2]); break; }
+      case "demas": { const D = suena(elige("suyo", 5), { v: 0.85, r: 0.92, en: [e[1], 0.1, e[2]], d: 7 }); peso(e, 0); dice("un paso de más", D, e[1], e[2]); break; }
       case "oyo": dice("algo te escuchó", suena("garganta2", { v: 0.75, r: azar(0.9, 1), en: [e[1], 1.9, e[2]], d: 8 }), e[1], e[2]); break;
       case "llamado": dice("un quejido lejano", suena("grito", { v: 0.55, r: 0.62, en: [e[1], 1.9, e[2]], d: 12, eco: 1.4 }), e[1], e[2]); break;
       case "ve": dice("grito", suena("grito", { v: ctx.ajustes.sustos ? 1.15 : 0.4, en: [e[2], 2, e[3]], d: 16, eco: 1.2 }), e[2], e[3]); if (mio) suena("grave", { v: 0.7 }); S.gar = 1.5; break;
@@ -102,8 +105,9 @@ export function crea(ctx) {
       case "asoma": suena("roce", { v: 0.4, en: [e[1], 1.6, e[2]], d: 5 }); break;
       case "perdio": suena("aliento", { v: 0.8, en: [e[1], 1.9, e[2]], d: 6 }); break;
       case "escucha": { const c = mapa.casilleros[e[1]], D = suena("aliento", { v: 1, r: 0.9, en: [c.fx, 1.8, c.fz], d: 7 }); dice("respira junto a un casillero", D, c.fx, c.fz); S.gar = 2.6; break; }
+      case "desiste": { const c = mapa.casilleros[e[1]]; dice("un bufido: se da por vencido", suena("garganta2", { v: 0.55, r: 0.8, en: [c.fx, 1.9, c.fz], d: 6 }), c.fx, c.fz); S.gar = 5; break; }
       case "atrapa": suena("atrapa", { v: ctx.ajustes.sustos ? 1.1 : 0.45, en: mio ? null : [j.x, 1.4, j.z], d: 12, eco: 0.3 }); suena("migrito", { v: ctx.ajustes.sustos ? 1 : 0.5, r: 1 + (e[1] % 4) * 0.09 - (e[1] ? 0.1 : 0), en: mio ? null : [j.x, 1.5, j.z], d: 17, t: 0.12, eco: 0.7, largo: 0.35 }); dice(mio ? "gritas" : "un grito", mio ? null : dobla(j.x, j.z), mio ? null : j.x, j.z); if (mio) S.fase = 9; break;
-      case "golpea": { const o = mapa.casilleros[e[1]], ad = es.jug[yo].dentro === e[1], D = suena("golpe", { v: ad ? 1 : 0.9, r: 1.12, en: ad ? null : [o.fx, 1.2, o.fz], d: 9, eco: 0.7 }); dice(ad ? "golpea tu casillero" : "golpes en un casillero", D, ad ? null : o.fx, o.fz); break; }
+      case "golpea": { const o = mapa.casilleros[e[1]], ad = es.jug[yo].dentro === e[1], D = suena("golpe", { v: ad ? 1 : 0.9, r: 1.12, en: ad ? null : [o.fx, 1.2, o.fz], d: 9, eco: 0.7 }); dice(ad ? "golpea tu casillero" : "él golpea un casillero", D, ad ? null : o.fx, o.fz); break; }
       case "dice": suena(e[2], { v: e[2] === "corre0" ? 1.15 : 0.95, en: [j.x, 1.55, j.z], d: 7, eco: 0.35 }); break;
       case "contesta": suena("manilla", { v: 0.35, r: 1.5, en }); suena("nora" + e[2], { v: mio ? 0.6 : 0.9, en: mio ? null : [mapa.fono.x, 1, mapa.fono.z], d: 3, t: 0.55 }); break;
       case "timbre": dice("suena un teléfono", suena("telefono", { v: 1, en: [mapa.fono.x, mapa.fono.y + 0.1, mapa.fono.z], d: 10 }), mapa.fono.x, mapa.fono.z); break;
@@ -138,17 +142,19 @@ export function crea(ctx) {
     if (j.hazQ === "tablero" && j.haz > 0) { if ((S.golpe -= dt) <= 0) { suena("rechina", { v: 0.3 + j.haz * 0.25, r: 0.8 + j.haz * 0.35, eco: 0.5, largo: 0.15 }); S.golpe = 0.62; } }
     // Él
     if (!q.fuera && !caido && (S.gar -= dt) <= 0) { const en = [q.x, 1.9, q.z]; if (caza) { suena("garganta2", { v: 0.9, r: azar(1, 1.25), en, d: 8 }); S.gar = azar(0.9, 1.7); } else if (q.cerca < 16 && q.est !== "acecha" && q.est !== "asoma") { dice(q.est === "busca" ? "respira, buscándote" : "un ronquido como de papel", suena(q.est === "busca" ? "aliento" : "garganta", { v: 0.75, r: azar(0.88, 1.05), en, d: 6 }), q.x, q.z); S.gar = azar(3, 6.5); } else S.gar = 1; }
-    // El edificio
+    // Los encerrados se oyen siempre, aunque no golpeen fuerte: es lo que hay que seguir. Esto no lo atrae a él.
+    est.jug.forEach((p, k) => { if (!p.preso || p.dentro < 0 || !p.vivo || k === yo) return; if ((S.pres[k] = (S.pres[k] || 1.2) - dt) > 0) return; golpes(p, k, 0.5); const o = mapa.casilleros[p.dentro]; if (Math.random() < 0.6) suena("tiembla", { v: 0.5, r: azar(0.95, 1.1), en: [o.fx, 1.4, o.fz], d: 3, t: 0.9 }); });
+    // El edificio. Nada que parezca un golpe con dirección: la gente seguía esos ruidos creyendo que era alguien encerrado.
     if ((S.edif -= dt) <= 0 && !caza) {
       S.edif = azar(16, 42) * (1 - te * 0.3); const a = S.cam.g + Math.PI + azar(-1.5, 1.5), r = azar(9, 20), en = [x - Math.sin(a) * r, 2, z - Math.cos(a) * r], d = Math.random();
       if (d < 0.12 && te < 0.5) suena("susurro", { v: 0.5, en: [x - Math.sin(a) * 2.5, 1.6, z - Math.cos(a) * 2.5], d: 2 });
-      else suena(d < 0.38 ? "edificio0" : d < 0.62 ? "edificio1" : d < 0.82 ? "edificio2" : "gota", { v: 0.6, r: azar(0.85, 1.1), en, d: 10, eco: 1.3 });
+      else if (d < 0.5) { if (!est.jug.some(p => p.preso)) suena("edificio0", { v: 0.13, r: azar(0.55, 0.7), eco: 0.35, largo: 0.5 }); } else suena(d < 0.75 ? "edificio2" : "gota", { v: 0.5, r: azar(0.85, 1.1), en, d: 10, eco: 1.3 });
     }
     void T;
   }
   return {
     listo, despierta, evento, cuadro, suena,
-    partida(m, k) { mapa = m; yo = k || 0; S.edif = 14; S.fase = 1; S.tie = 3; S.sus = 0; for (const h of tubos) h.i = -1; },
+    partida(m, k) { mapa = m; yo = k || 0; S.pres = []; S.edif = 14; S.fase = 1; S.tie = 3; S.sus = 0; for (const h of tubos) h.i = -1; },
     calla(b) { mudo = b; if (!ac) { if (!b) despierta(); return; } clearTimeout(S.para); const t = ac.currentTime; G.todo.gain.cancelScheduledValues(t); G.todo.gain.setTargetAtTime(b ? 0 : 1, t, b ? 0.12 : 0.25); if (b) S.para = setTimeout(() => { if (mudo) ac.suspend(); }, 1300); else ac.resume(); },
     get ac() { return ac; }, get G() { return G; },
   };

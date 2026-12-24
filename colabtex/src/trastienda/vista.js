@@ -40,7 +40,7 @@ export async function crea(ctx, mat, piezas) {
     vertexShader: "uniform float T, e; uniform vec3 o, d; varying float v; void main() { vec3 L = vec3(6., 2.7, 6.); vec3 p = position * L + vec3(sin(T * .11 + position.y * 20.) * .3, -T * .012, cos(T * .09 + position.x * 20.) * .3); p = mod(p - cameraPosition + L * .5, L) + cameraPosition - L * .5; vec3 q = p - o; float t = dot(q, d); float r = length(q - d * t) / max(t * .46, .02); v = step(0., t) * smoothstep(1., .1, r) / (1. + t * t * .35); vec4 m = viewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * m; gl_PointSize = clamp(e * (.7 + position.z) * 2.6 / -m.z, 1., 5. * e); v *= smoothstep(.15, .6, -m.z); }",
     fragmentShader: "uniform float I; varying float v; void main() { float r = length(gl_PointCoord - .5); gl_FragColor = vec4(vec3(1., .93, .78) * I * v * smoothstep(.5, .1, r), 1.); }" })); polvo.frustumCulled = false; ctx.escena.add(polvo);
 
-  const s = { giro: 0, alza: 0, y: 1.62, bal: 0, vel: 0, px: 0, py: 0, sube: 0, sac: 0, hg: 0, ha: 0, on: 0, roll: 0, golpe: 0, agarre: 0, imp: 0, vf: 0, vfV: 0, vfA: 0, vl: 0, izq: 0, lz: 0, tiembla: 0, ren: 0, vac: 0 }, v = new THREE.Vector3(), w = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, "YXZ");
+  const s = { giro: 0, alza: 0, y: 1.62, bal: 0, vel: 0, px: 0, py: 0, sube: 0, sac: 0, hg: 0, ha: 0, on: 0, roll: 0, golpe: 0, agarre: 0, imp: 0, vf: 0, vfV: 0, vfA: 0, vl: 0, izq: 0, lz: 0, tiembla: 0, ren: 0, vac: 0, pis: 0, pisT: 9 }, v = new THREE.Vector3(), w = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, "YXZ");
   let ini = true, gesto = null; const A = new THREE.Vector3(), B = new THREE.Vector3(), QA = new THREE.Quaternion(), QB = new THREE.Quaternion(), ev = new THREE.Euler(0, 0, 0, "YXZ"), inv = new THREE.Matrix4();
   const su = u => { u = lim(u, 0, 1); return u * u * (3 - 2 * u); }, tramo = (u, a, b, c2, d2) => su((u - a) / (b - a)) * (1 - su((u - c2) / (d2 - c2)));
   const enMueble = (o, x, y, z, sal) => { const G = M.GIROS[o.g]; return (sal || new THREE.Vector3()).set(o.x + G[1] * x + G[0] * z, y, o.z - G[0] * x + G[1] * z); }; // de las medidas del mueble al mundo
@@ -73,7 +73,7 @@ export async function crea(ctx, mat, piezas) {
   }
   const QA2 = new THREE.Quaternion().setFromEuler(new THREE.Euler(1.32, 0.06, 0.03, "YXZ")); // la hoja está modelada acostada: de pie, mirándote
   return {
-    foco, mano, s, sacude(x) { s.sac = Math.min(1.4, s.sac + x); }, reinicia() { ini = true; s.golpe = 0; gesto = null; s.izq = 0; papel.visible = false; },
+    foco, mano, s, pisa(f) { s.pis = Math.max(s.pis * Math.exp(-s.pisT * 9), f); s.pisT = 0; }, sacude(x) { s.sac = Math.min(1.4, s.sac + x); }, reinicia() { ini = true; s.golpe = 0; gesto = null; s.izq = 0; papel.visible = false; },
     izq, papel, traje(c) { uTela.value.setRGB(...c); },
     // Un gesto corto de la mano izquierda: tomar algo del piso, empujar una puerta, levantar una hoja.
     gesto(que, x, y, z, dur, m, g) { gesto = { que, g, p: new THREE.Vector3(x, y, z), t: 0, d: dur || 0.5 }; if (m) { papel.clear(); papel.add(m); papel.visible = true; } },
@@ -88,7 +88,7 @@ export async function crea(ctx, mat, piezas) {
       // cada pie, el cuerpo cede y vuelve a saltar: lo más bajo va justo después de la pisada.
       const lad = j.lado > 0 ? 1 : -1, f = (j.pie + (lad > 0 ? 0 : 1)) * Math.PI, an = lim(s.vel / 1.2, 0, 1); s.imp += ((j.modo === 3 ? lim((s.vel - 2.4) / 2, 0, 1) : 0) - s.imp) * k(0.16); const co = s.imp, amp = lim(s.vel / 4.5, 0, 1), can = cu.fatiga, mi = cu.miedo;
       const cae = Math.exp(-j.pie * 7) * co, by = (mz(-Math.abs(Math.sin(f)) * 0.024 * an, -0.012 - 0.034 * Math.cos((j.pie - 0.2) * 2 * Math.PI) * (1 + can * 0.35), co)) * mv, bx = Math.sin(f) * mz(0.013 * an, 0.042 + can * 0.016, co) * mv;
-      s.sac *= Math.exp(-dt * 3.2); const tem = mi * mi * 0.55 * mv, sx = (Math.sin(T * 31) + Math.sin(T * 47.3)) * 0.004 * s.sac * mv + (Math.sin(T * 23.1) + Math.sin(T * 34.7 + 1)) * 0.0011 * tem, sy = (Math.sin(T * 37.7) + Math.sin(T * 53.1)) * 0.004 * s.sac * mv + (Math.sin(T * 27.3) + Math.sin(T * 39.1 + 2)) * 0.0011 * tem;
+      s.sac *= Math.exp(-dt * 3.2); s.pisT += dt; const pis = s.pis * Math.exp(-s.pisT * 9) * Math.sin(s.pisT * 46) * mv; const tem = mi * mi * 0.55 * mv, sx = (Math.sin(T * 31) + Math.sin(T * 47.3)) * 0.004 * s.sac * mv + (Math.sin(T * 23.1) + Math.sin(T * 34.7 + 1)) * 0.0011 * tem, sy = (Math.sin(T * 37.7) + Math.sin(T * 53.1)) * 0.004 * s.sac * mv + pis * 0.011 + (Math.sin(T * 27.3) + Math.sin(T * 39.1 + 2)) * 0.0011 * tem;
       const res = cu.resp * mz(0.007, 0.034, Math.max(can, mi * 0.6) * (1 - co * 0.7)) * mv, hon = Math.max(can * (1 - co), mi * 0.5) * mv; // agotado, el pecho mueve los ojos y la vista se va
       const cs = Math.cos(giro), sn = Math.sin(giro);
       // Al partir el cuerpo se va hacia adelante; al frenar, la cabeza sigue de largo y vuelve
@@ -125,7 +125,7 @@ export async function crea(ctx, mat, piezas) {
       // Luz de la linterna
       let on = (j.linterna || j.caido > 1.1) && j.dentro < 0 && !(mete && u > 0.5) && !(saca && u < 0.55) && !(j.caido > 0 && j.caido < 1.1) ? 1 : 0; const b = j.bateria; if (on && b < 0.12) on *= 0.55 + 0.45 * Math.sin(T * 23) * Math.sin(T * 7.3) > 0.2 ? 0.75 : 0.35;
       const d2 = Math.hypot(est.inq.x - x, est.inq.z - z); if (on && !est.inq.fuera && d2 < 5.5) on *= 0.72 + 0.28 * (Math.sin(T * 41) * Math.sin(T * 13.7) > -0.3 ? 1 : 0); // se pone nerviosa con él cerca
-      s.on += (on - s.on) * k(0.025); const fu = mz(0.62, 1, Math.min(1, b * 2.2)), I = 30 * s.on * fu;
+      s.on += (on - s.on) * k(0.025); const fu = mz(0.62, 1, Math.min(1, b * 2.2)), I = 30 * s.on * fu * ctx.parpa;
       mano.localToWorld(v.set(0, 0, -0.13)); mano.getWorldQuaternion(q); w.set(0, 0, -1).applyQuaternion(q);
       // El haz apunta donde miras, aunque la mano esté al costado
       cam.getWorldDirection(foco.userData.d || (foco.userData.d = new THREE.Vector3())); const fr = foco.userData.d; const px = cam.position.x + fr.x * 7, py = cam.position.y + fr.y * 7, pz = cam.position.z + fr.z * 7;

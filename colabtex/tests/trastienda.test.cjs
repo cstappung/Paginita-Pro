@@ -117,7 +117,7 @@ function enGrupo(semilla, n, corta) {
 const foto = p => [p.e.fin, p.e.tab.join(""), p.e.jug.map(j => j.fuera ? "F" : j.vivo ? "v" : "x").join("")].join(" ");
 
 test("en grupo todos ven el mismo final aunque se pierdan paquetes, y se rescatan", () => {
-  const P = enGrupo(2, 2); assert.ok(P[0].e.fin); assert.deepEqual(P[0].e.caj, P[1].e.caj); assert.deepEqual(P[0].e.fus, P[1].e.fus); assert.equal(P[0].e.llevan, P[1].e.llevan); assert.equal(foto(P[0]), foto(P[1])); assert.ok(P[0].cuenta.rescata >= 1); assert.equal(P[0].cuenta.rescata, P[1].cuenta.rescata);
+  const P = enGrupo(1, 2); assert.ok(P[0].e.fin); assert.deepEqual(P[0].e.caj, P[1].e.caj); assert.deepEqual(P[0].e.fus, P[1].e.fus); assert.equal(P[0].e.llevan, P[1].e.llevan); assert.equal(foto(P[0]), foto(P[1])); assert.ok(P[0].cuenta.rescata >= 1); assert.equal(P[0].cuenta.rescata, P[1].cuenta.rescata);
 });
 test("si se va quien dirige, otro toma el relevo y la partida termina", () => {
   const P = enGrupo(8, 3, 60); assert.ok(P[1].e.fin); assert.equal(foto(P[1]), foto(P[2])); assert.equal(P.filter(p => !p.cae && p.e.rol === "dirige").length, 1); assert.equal(P[1].e.jug[0].vivo, false);
@@ -167,4 +167,30 @@ test("cada frase de Tomás y de Nora tiene su texto y su grabación", async () =
 });
 test("en una sala, el botón «Entrar» no te saca del grupo", () => {
   const m = fsT.readFileSync(path.join(__dirname, "../src/trastienda/main.js"), "utf8"); assert.match(m, /const g = grupo === "linea" \? grupo : /);
+});
+
+test("aguantar la respiración alcanza: escucha, se convence y se va caminando", () => {
+  let libres = 0, sinAguantar = 0, total = 0;
+  for (let s = 0; s < 4; s++) { const mapa = M.genera(500 + s); for (let v = 0; v < 3; v++) for (const aguanta of [true, false]) {
+    const e = T.crea(500 + s, { mapa }), j = e.jug[0], q = e.inq, i = (v * 5 + s) % mapa.casilleros.length, o = mapa.casilleros[i]; e.r = M.azar(s * 31 + v); e.suc = [];
+    Object.assign(j, { x: o.x, z: o.z, dentro: i, entro: -99, aliento: 0.6 }); T.paso(e, [{ giro: 0 }]); // llegó sin aire
+    const d = M.distancias(e.libreInq, M.cerca(e.libreInq, Math.floor(o.fx / CEL), Math.floor(o.fz / CEL), 4)), c = d.findIndex(x => Math.abs(x * CEL - 8) < 0.3);
+    Object.assign(q, { fuera: false, x: (c % N + 0.5) * CEL, z: ((c / N | 0) + 0.5) * CEL, est: "investiga", t: 0, duda: 0, meta: -1, ve: 0, sosp: { x: o.fx, z: o.fz, que: "casillero", t: 0 } });
+    let mal = false, seVa = 0, pasos = 0; for (let k = 0; k < 60 * 90 && !mal && !q.fuera; k++) { T.paso(e, [{ giro: 0, aguanta: aguanta && Math.hypot(q.x - o.x, q.z - o.z) < 9 && !j.sinAire }]); for (const x of e.ev) { if (x[0] === "atrapa") mal = true; if (x[0] === "desiste") seVa = 1; if (x[0] === "pisa" && seVa) pasos++; } }
+    if (aguanta) { total++; if (!mal) { libres++; assert.ok(seVa && pasos > 5, "se fue sin que se oyeran sus pasos"); } } else if (mal) sinAguantar++;
+  } }
+  assert.ok(libres >= total - 1, `libre ${libres} de ${total}`); assert.equal(sinAguantar, total, "respirar tiene que costar");
+});
+
+test("si sigues los golpes de un casillero, llegas a él", async () => {
+  const r = await require("esbuild").build({ entryPoints: [path.join(__dirname, "../src/trastienda/oido.js")], bundle: true, format: "cjs", write: false }), m = { exports: {} }; new Function("module", "exports", "require", r.outputFiles[0].text)(m, m.exports, require);
+  for (let s = 0; s < 4; s++) { const mapa = M.genera(500 + s), e = T.crea(500 + s, { mapa }), j = e.jug[0], x0 = j.x, z0 = j.z; mapa.casilleros.forEach((o, i) => {
+    let x = x0, z = z0, n = 0; for (; n < 60 && Math.hypot(x - o.fx, z - o.fz) > 1.2; n++) { j.dist = M.distancias(e.libreInq, M.cerca(e.libreInq, Math.floor(x / CEL), Math.floor(z / CEL), 6)); const D = m.exports.porDonde(e, mapa, j, { x, z }, o.fx, o.fz); assert.ok(Math.hypot(D.x - x, D.z - z) > 0.3, `casillero ${i}: suena encima de ti`); x = D.x; z = D.z; }
+    assert.ok(n < 60, `plano ${s}, casillero ${i}: el sonido no lleva`); }); }
+});
+
+test("quien no dirige también se entera de que él desiste", () => {
+  const a = MotorT.crea(5, { n: 2, yo: 0 }), b = MotorT.crea(5, { n: 2, yo: 1 }), ra = RedT(a), rb = RedT(b); let oyo = 0;
+  for (let k = 0; k < 90; k++) { MotorT.paso(a, [{ giro: 0 }]); if (k === 20) a.ev.push(["desiste", 1]); ra.anota(); ra.recoge(); MotorT.paso(b, [, { giro: 0 }]); rb.anota(); rb.recoge(); oyo += b.ev.filter(e => e[0] === "desiste").length; if (k % 4 === 0) rb.entra(0, JSON.parse(JSON.stringify(ra.sale()))); }
+  assert.equal(oyo, 1);
 });
