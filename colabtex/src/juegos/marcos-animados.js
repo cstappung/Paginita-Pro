@@ -568,6 +568,15 @@ function haxball() {
     C.map((c, i) => en(60, 45 + i * 90, disco(c, i))).join("") + gira(6, en(60, 0, pelota));
 }
 
+/* La Pinta: manos de pintura que palmotean alrededor y gotas que caen. */
+function pinta() {
+  const palma = (c, i) => an("hop", 1.5, `<g fill="${c}" stroke="#2b2140" stroke-width=".5"><ellipse cy="2" rx="4" ry="3.7"/><ellipse cx="-4" cy="-2.4" rx="1.2" ry="2.9" transform="rotate(-20-4-2.4)"/><ellipse cx="-1.4" cy="-4" rx="1.2" ry="3.1"/><ellipse cx="1.4" cy="-4" rx="1.2" ry="3.1"/><ellipse cx="4" cy="-2.4" rx="1.2" ry="2.9" transform="rotate(20 4-2.4)"/></g>`, n1(-i * .25));
+  const gota = ret => an("dr", 1.5, `<path d="M0-3Q2.4.4 0 2.2-2.4.4 0-3Z" fill="#ff3d81"/>`, ret);
+  const C = ["#ff3d81", "#25c26e", "#ff8a1f", "#8b5cf6", "#12b5cb", "#ffd21f"];
+  return aro(60, "#fff6e4", 15) + aro(52, "#ff3d81", 1.8) + aro(68, "#ff3d81", 1.8, `stroke-dasharray="14 5"`) +
+    C.map((c, i) => en(60, i * 60, palma(c, i), i * 60)).join("") + [0, 1, 2].map(i => en(67, 30 + i * 120, gota(-i * .5))).join("");
+}
+
 /* Budokai Tenkaichi 3: un aura de ki que late y siete esferas naranjas con estrellas que giran. */
 function bt3() {
   const esfera = (n, i) => an("hop", 1.8, `<circle r="5" fill="#f59e0b" stroke="#7c2d12" stroke-width=".9"/><circle cx="-1.6" cy="-1.8" r="1.4" fill="#fde68a" opacity=".8"/>` +
@@ -1241,7 +1250,7 @@ const DIBUJOS = {
   telectro: electro, tintegral: integral, tfrontera: frontera, tpokemon: pokemon, tescondite: escondite, tcartas: cartas,
   tcuadritos: cuadritos, treversi: reversi, tgato: gato, torbita: orbita, tcadena: cadena, tflip: flip, tcacho: cacho,
   tuno: uno, tcatan: catan, tpresidente: presidente, tspicy: spicy, tworms: worms, tyemas: yemas,
-  tzombis: zombis, tclue: clue, tajedrez: ajedrez, tmonedas: monedas, tprodrop: prodrop, tsudoku: sudoku, tfanal: fanal, tboxhead: boxhead, thaxball: haxball, tbt3: bt3, ttulones: tulones, tatasco: atasco, taleteo: aleteo, tdosmil: dosmil,
+  tzombis: zombis, tclue: clue, tajedrez: ajedrez, tmonedas: monedas, tprodrop: prodrop, tsudoku: sudoku, tfanal: fanal, tboxhead: boxhead, thaxball: haxball, tpinta: pinta, tbt3: bt3, ttulones: tulones, tatasco: atasco, taleteo: aleteo, tdosmil: dosmil,
   tmetrorush: metrorush, ttrigon: trigon, tprotiles: protiles, thero: hero, tmemazo: memazo, tbasta: basta, tgarabato: garabato, tpool: pool, ttopo: topo, ttrastienda: trastienda,
   cometa, vortice, sakura, plasma, mariposas,
   calabazas, murcielagos, telarana, fantasmas, caldero, parca, reycalabaza,

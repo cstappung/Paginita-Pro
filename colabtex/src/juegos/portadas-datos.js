@@ -51,6 +51,7 @@ export const FOTOS = {
   "minas": {"h":"8f464d","c":"#d1dab2","m":"e3f36f"},
   "mundosvivos-banner": {"h":"897954","c":"#294d8c","v":"#16294b","m":"dbb240"},
   "orbita": {"h":"3f8604","c":"#1b132f","m":"91fd01"},
+  "pinta": {"h":"296719","c":"#7a6e6a","m":"335d34"},
   "pokelike": {"h":"09b2a2","c":"#94c0a6","m":"b09ef1"},
   "pokemon": {"h":"1729cc","c":"#70747a","m":"d1ef51"},
   "pool": {"h":"c6c580","c":"#378652","m":"948493"},

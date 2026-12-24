@@ -194,6 +194,15 @@ const SALA = {
     { id: "largo", n: "Partido largo", d: "Gana una partida a 7 goles.", i: "⏱️", x: c => c.gano && c.est.motivo === "meta" && c.est.meta === 7 },
     { id: "tribuna", n: "Cancha llena", d: "Gana con 6 jugadores o más.", i: "🏟️", x: c => c.gano && c.n >= 6 }
   ],
+  /* La Pinta: `toques`, `aguantes`, `caidas` y `puntos` del estado. */
+  pinta: [
+    { id: "toque", n: "Mano larga", d: "Pinta a alguien.", i: "🖐️", x: c => ((c.est.toques || {})[c.me] || 0) >= 1 },
+    { id: "aguanta", n: "Pelaje limpio", d: "Aguanta sin pintura hasta que se acabe el tiempo.", i: "🐒", x: c => ((c.est.aguantes || {})[c.me] || 0) >= 1 },
+    { id: "brocha", n: "Brocha gorda", d: "Pinta a cinco en una partida.", i: "🖌️", x: c => ((c.est.toques || {})[c.me] || 0) >= 5 },
+    { id: "lleva", n: "No la quiero", d: "Gana una partida de La lleva de tres o más.", i: "🎨", m: "La lleva", x: c => c.gano && c.n >= 3 && c.est.variante === "lleva" },
+    { id: "intocable", n: "Ni una gota", d: "Gana sin que te pinten ni una vez, siendo tres o más.", i: "✨", x: c => c.gano && c.n >= 3 && c.est.motivo === "rondas" && !((c.est.caidas || {})[c.me]) },
+    { id: "cuadrilla", n: "Todo el cerro", d: "Gana una partida de seis o más.", i: "🏘️", x: c => c.gano && c.n >= 6 }
+  ],
   /* Budokai Tenkaichi 3: el juego no le cuenta a la página quién ganó (la sala no clasifica), así que
      no lleva los cuatro de la fila y sus diez salen de las peleas que abrió el vestíbulo (`hist`,
      sucesos `ronda` con anfitrión, batalla y tiempo; `ronda` es cuántas van en la sala). */

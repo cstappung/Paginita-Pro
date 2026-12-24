@@ -888,6 +888,33 @@ const REGLAS = {
       ])]
     ]
   },
+  pinta: {
+    lema: "Pillarse por los techos, en primera persona y moviéndote con las manos. De 2 a 10 titíes; uno parte con la pintura.",
+    secciones: [
+      ["Moverse", lista([
+        "<b>WASD</b> corre y <b>Espacio</b> salta; pegado a un muro, Espacio rebota.",
+        "<b>Clic izquierdo</b> y <b>clic derecho</b> (o <b>Q</b> y <b>E</b>) son tus dos manos. Mira algo cercano y mantén: la mano se agarra y te lleva hacia ella. Suelta y sales lanzado hacia donde miras.",
+        "Alternar las manos trepa cualquier muro. Contra el suelo, los manotazos corren más que tus patas.",
+        "Una mano aguanta agarrada poco más de dos segundos; después resbala.",
+        "<b>En el celular</b>: palanca a la izquierda, arrastra a la derecha para mirar y un botón por mano. <b>Con mando</b>: los gatillos son las manos."
+      ])],
+      ["La mancha", lista([
+        "Quien parte con pintura espera cinco segundos. A quien toque queda pintado y ayuda a pintar al resto.",
+        "Pintar a alguien da <b>2 puntos</b>. Cada vez que pintan a otro, los que siguen limpios suman <b>1</b>. Llegar limpio al final de la ronda da <b>3</b>."
+      ])],
+      ["La lleva", lista([
+        "Solo hay un pintado. Al tocar a otro le pasa la pintura, y quien se libró queda a salvo 2,5 segundos.",
+        "Pasarla da <b>1 punto</b>. Cuando se acaba el tiempo suman <b>3</b> todos menos quien la lleva."
+      ])],
+      ["Pistas", lista([
+        "Las manos con pintura dejan huellas en muros y suelo: dicen por dónde anduvo.",
+        "Un latido, y los bordes teñidos, avisan que la pintura está cerca."
+      ])],
+      ["Realidad virtual", "Con un visor (Quest y otros) aparece «Entrar en VR» al abrir el juego en su navegador. Ahí las manos son las tuyas: empújate del suelo y de los muros para avanzar, y suelta rápido para saltar. La palanca derecha gira la vista. Despeja el espacio a tu alrededor antes de jugar."],
+      ["Ganar", "Se juegan las rondas elegidas y cada una parte pintando otro. Gana quien junte más puntos; si dos quedan arriba iguales, es empate."],
+      ["Sin servidor", "Los titíes van de navegador a navegador, y cada uno avisa a quién tocó. Al registro de la sala solo van los toques y el fin de cada ronda."]
+    ]
+  },
   boxhead: {
     lema: "Acción vista desde arriba: zombis, diablos, rachas que dan armas y un multiplicador de chatarra. De 1 a 8 jugadores.",
     secciones: [
