@@ -68,7 +68,7 @@ function empieza(s) {
     grupo === "robot" ? 2 : 1; red = null; bots = []; envio = 0;
   est = Motor.crea(s, { mapa: ctx.mapa, tranquilo: ajustes.tranquilo && grupo !== "linea", evita: grupo === "linea" ? "" : marcas.sucesos(), n, yo: mira ? n - 1 : grupo === "linea" ? c.yo : 0 }); if (mira) Object.assign(est.jug[n - 1], { vivo: false, ido: true }); mios = { b: 0, r: 0, v: 0 }; nombres = grupo === "linea" ? c.jugadores.map(j => j.nombre) : ["Tú", "Tomás"];
   if (grupo === "linea") { red = Red(est, 1 + Math.random() * 1e6 | 0); linea.une(red, est); } else if (grupo === "robot") bots[1] = robot(est, 1, 0.75, true, 0);
-  compas.arma(est); cuerpo.reinicia(); ctx.lugar.reinicia(); leer = null; porque = ""; sinFusible = []; dichos = {}; avance = { k: "", t: 0 }; vista.traje(Compas.COLORES[grupo === "linea" ? est.yo % 4 : 1]); const j = yo(); ctl.pon(j.giro, 0); vista.reinicia(); acum = 0; sec.fill(1); est.usada = false; son.partida(ctx.mapa, est.yo); ui.grupo(grupo); ui.nivel(nivel);
+  compas.arma(est); cuerpo.reinicia(); ctx.lugar.reinicia(); leer = null; porque = ""; sinFusible = []; dichos = {}; avance = { k: "", t: 0 }; vista.traje(Compas.COLORES[grupo === "linea" ? est.yo % 4 : 1]); const j = yo(); ctl.pon(j.giro, 0); vista.reinicia(); acum = 0; sec.fill(1); est.usada = false; son.nivel(nivel); son.partida(ctx.mapa, est.yo); ui.grupo(grupo); ui.nivel(nivel);
 }
 
 async function arranca() {

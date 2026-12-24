@@ -9,7 +9,8 @@
   // `ciego`: no sabe dónde está nada; recorre salas y sigue lo que alcanza a ver.
   // `lider`: número de la persona a la que acompaña (en vez de jugar por su cuenta).
   // Como compañero habla en susurros (`e.di` → suceso "dice"), avisa antes de que te cacen, registra archivadores y obedece «espera» y «sígueme».
-  const FRASES = { hola: 1, oye: 3, detras: 2, ahi: 1, corre: 1, archivador: 2, fusible: 1, pila: 1, lata: 1, gracias: 2, saca: 2, tablero: 1, corte: 1, salida: 1, espera: 1, sigue: 1, sefue: 1 };
+  const FRASES = { hola: 1, oye: 3, detras: 2, ahi: 1, corre: 1, archivador: 2, fusible: 1, pila: 1, lata: 1, gracias: 2, saca: 2, tablero: 1, corte: 1, salida: 1, espera: 1, sigue: 1, sefue: 1,
+    oyeT: 2, apagaT: 2, archivadorT: 2, fusibleT: 1, lataT: 1, tableroT: 1, corteT: 1, salidaT: 1, oyeP: 2, debajoP: 2, correP: 1, archivadorP: 2, fusibleP: 1, lataP: 1, tableroP: 1, corteP: 1 }; // con T, solo en los túneles; con P, solo en las piscinas
   const robot = function (est, k, cuidado, ciego, lider) {
     const j = est.jug[k], m = est.mapa, libre = M.camina(m.s, m.muebles, 2), campo = {}, r = M.azar(est.semilla + 77 + k);
     let giro = j.giro, alza = 0, huye = 0, quieto = 0, dentroT = 0, pulso = 0, atasco = 0, vx = 0, vz = 0, notas = m.sueltos.map((o, i) => i).filter(i => m.sueltos[i].t === "nota"), cand = null, candT = 0;
@@ -27,13 +28,15 @@
     const mira = (x, z) => { giro = Math.atan2(j.x - x, j.z - z); };
     /* --- lo que nota y dice --- */
     const voz = { ult: -99, por: {}, va: null, cola: [], n: {} }; let apunta = null, cj2 = -1, cjT = 0, quietoL = 0, dt = 99, veo = false; const jefe = lider >= 0 ? est.jug[lider] : null;
-    const di = (id, cada, hueco) => { if (est.t - voz.ult < hueco || est.t - (voz.por[id] === undefined ? -999 : voz.por[id]) < cada) return false; const i = voz.n[id] = (voz.n[id] === undefined ? -1 : voz.n[id]) + 1; voz.va = id + i % FRASES[id]; voz.ult = voz.por[id] = est.t; return true; };
+    const propio = ["", "", "T", "P"][est.nivel || 1], di = (id0, cada, hueco) => { const id = FRASES[id0 + propio] ? id0 + propio : id0; if (!FRASES[id]) return false; if (est.t - voz.ult < hueco || est.t - (voz.por[id] === undefined ? -999 : voz.por[id]) < cada) return false; const i = voz.n[id] = (voz.n[id] === undefined ? -1 : voz.n[id]) + 1; voz.va = id + i % FRASES[id]; voz.ult = voz.por[id] = est.t; return true; };
     function atento() {
       const q = est.inq; if (!j.vivo || j.fuera || j.caido) return; if (lider < 0 || !jefe) return;
       for (const v of est.ev) switch (v[0]) { // est.ev trae todavía lo del paso anterior
         case "ve": di("corre", 6, 0.8); apunta = null; break;
         case "rescata": if (v[1] === k) voz.cola.push([est.t + 0.5, "saca"]); else if (v[2] === k) voz.cola.push([est.t + 1.4, "gracias"]); break;
         case "corte": voz.cola.push([est.t + 1.6, "corte"]); break;
+        case "apaga": if (dt < 24) di("apaga", 12, 1); break;
+        case "debajo": if (di("debajo", 10, 0.6)) apunta = null; break;
         case "perdio": voz.cola.push([est.t + 3, "sefue"]); break;
         case "registra": if (v[1] === k && v[3]) voz.cola.push([est.t + 0.3, v[3]]); break;
         case "orden": if (v[1] === lider) { voz.cola.push([est.t + 0.25, v[2] ? "espera" : "sigue"]); cj2 = -1; } break;

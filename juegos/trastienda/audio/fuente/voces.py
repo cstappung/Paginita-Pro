@@ -14,7 +14,10 @@ F = {
     'ahi': ["Ahí. No te muevas."], 'corre': ["¡Corre!"], 'archivador': ["Aquí hay un archivador.", "Yo reviso este."], 'fusible': ["Encontré un fusible."], 'pila': ["Toma, una pila."], 'lata': ["Toma, una lata."],
     'gracias': ["Gracias.", "Pensé que no venías."], 'saca': ["Te tengo. Vamos.", "Ya estás. No hagas ruido."], 'tablero': ["Un tablero. Bájalo tú, yo vigilo."], 'corte': ["Se cortó la luz. Vámonos de aquí."],
     'salida': ["La luz verde. Es la salida."], 'espera': ["Te espero aquí."], 'sigue': ["Voy contigo."], 'sefue': ["Creo que se fue."],
-    'nora': ["¿Aló? No bajes el último sin saber hacia dónde vas a correr.", "Cuelga rápido. Él también oye el teléfono.", "Ya no busco la salida. Encontré una escalera que baja."],
+    'nora': ["¿Aló? No bajes el último sin saber hacia dónde vas a correr.", "Cuelga rápido. Él también oye el teléfono.", "Ya no busco la salida. Encontré una escalera que baja.",
+             "¿Aló? Si se apaga su lámpara, apaga la tuya. Ya.", "No te mira a ti. Mira lo que llevas en la mano.", "Desde aquí se oye agua. Mucha agua."],
+    # con T, los túneles; con P, las piscinas
+    'oyeT': ["Viene una luz.", "Escucha. Son sus linternas."], 'apagaT': ["Se apagó su luz. Apaga la tuya.", "Ya nos vio. A oscuras, camina."], 'archivadorT': ["Una caja de herramientas.", "Yo reviso esta."], 'fusibleT': ["Encontré un volante."], 'lataT': ["Toma, una bengala."], 'tableroT': ["Una llave de vapor. Ciérrala tú, yo vigilo."], 'corteT': ["Ya no sale vapor de este lado. Cuidado."], 'salidaT': ["Una luz verde. Es la compuerta."], 'oyeP': ["El agua se movió sola.", "Mira el reflejo."], 'debajoP': ["No te muevas. Está debajo.", "Shh. Que no se mueva el agua."], 'correP': ["¡Corre! ¡Sal del agua!"], 'archivadorP': ["Hay algo en ese desagüe.", "Yo me meto en este."], 'fusibleP': ["Encontré una llave."], 'lataP': ["Toma, una boya."], 'tableroP': ["Una bomba. Enciéndela tú, yo vigilo."], 'corteP': ["Está subiendo el agua."],
 }
 t = s.OfflineTts(s.OfflineTtsConfig(model=s.OfflineTtsModelConfig(supertonic=s.OfflineTtsSupertonicModelConfig(duration_predictor=D + 'duration_predictor.onnx', text_encoder=D + 'text_encoder.onnx', vector_estimator=D + 'vector_estimator.onnx', vocoder=D + 'vocoder.onnx', tts_json=D + 'tts.json', unicode_indexer=D + 'unicode_indexer.bin', voice_style=D + 'voice.bin'), num_threads=4)))
 def habla(x, quien, v):
@@ -32,7 +35,7 @@ tira, ix, u = [], {}, 0
 for k, l in F.items():
     for i, x in enumerate(l):
         if k == 'nora': y = habla(x, NORA, .9); m = len(y); y = norma(y, .3) * .5 + norma(susurra(y), .3) * .8; y = np.tanh(pasa(y, 380, 2900) * 2.2); y = norma(y + pasa(rng.normal(size=m), 500, 3000) * .012, .26)
-        else: y = norma(susurra(habla(x, TOMAS, 1.12 if k == 'corre' else 1.0)), .24)
+        else: y = norma(susurra(habla(x, TOMAS, 1.12 if k[:5] == 'corre' else 1.0)), .24)
         h = min(400, len(y) // 4); y[:h] *= np.linspace(0, 1, h); y[-h:] *= np.linspace(1, 0, h); z = np.zeros(int(.05 * SR)); ix[k + str(i)] = [round((u + len(z)) / SR, 4), round(len(y) / SR, 4)]; tira += [z, y, z]; u += len(y) + 2 * len(z)
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-b:a', '64k', os.path.join(AQUI, '../voces.mp3')], input=np.concatenate(tira).astype('<f4').tobytes(), check=True)
 json.dump(ix, open(os.path.join(AQUI, '../voces.json'), 'w'), separators=(',', ':')); print(len(ix), 'frases', round(u / SR, 1), 's', os.path.getsize(os.path.join(AQUI, '../voces.mp3')) // 1024, 'KB')

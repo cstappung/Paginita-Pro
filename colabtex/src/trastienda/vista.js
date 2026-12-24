@@ -119,7 +119,7 @@ export async function crea(ctx, mat, piezas) {
         if (!mete) { g = base + lim(dg, -2.3, 2.3) + sx; al = lim(mira.alza, -1.25, 0.6) + sy; } cam.position.set(mz(x, o.x + G[0] * 0.16, p), mz(s.y + res, 2.34 + res * 0.7, p) - 0.12 * Math.abs(Math.sin(u * 13)) * (mete || saca ? 1 : 0) * p * (1 - p), mz(z, o.z + G[1] * 0.16, p)); s.giroSale = g; }
       else if (j.dentro >= 0 || saca || (mete && u > 0.8)) { const ic = j.dentro >= 0 ? j.dentro : j.trasI, pega = j.dentro >= 0 ? 1 : saca ? 1 - su(u / 0.12) : su((u - 0.86) / 0.14); s.ren = pega; const o = est.mapa.casilleros[ic], G = M.GIROS[o.g], base = Math.atan2(-G[0], -G[1]); const d2 = Math.atan2(Math.sin(mira.giro - base), Math.cos(mira.giro - base)); if (!mete) { g = base + lim(d2, -0.6, 0.6) + sx; al = lim(mira.alza, -0.35, 0.3) + sy; s.dentroX = lim(d2, -0.6, 0.6); s.dentroY = al; } else { s.dentroX = s.dentroY = 0; }
         const yy = mz(s.y + res, 1.52 + res, saca ? 1 - su((u - 0.2) / 0.5) : pega); cam.position.set(mz(x, o.x + G[0] * 0.34, pega), yy + (saca ? by - 0.06 * tramo(u, 0.3, 0.5, 0.55, 0.8) * mv : 0), mz(z, o.z + G[1] * 0.34, pega)); s.giroSale = g; }
-      s.ojo += ((NV === 2 && j.dentro >= 0 && j.aguanta ? 1 : 0) - s.ojo) * k(NV === 2 && j.aguanta ? 0.07 : 0.11); s.bajo = NV === 3 && cam.position.y < est.agua ? 1 : 0;
+      s.ojo += ((NV === 2 && j.dentro >= 0 && j.aguanta ? 1 : 0) - s.ojo) * k(NV === 2 && j.aguanta ? 0.07 : 0.11); ctx.bajo = s.bajo = NV === 3 && cam.position.y < est.agua ? 1 : 0;
       cam.quaternion.setFromEuler(e.set(al, g, ro));
       const fov = 68 + (co * 8.5 - can * co * 2.5 - mi * 5 + cu.pulso * mi * 1.6) * mv; if (Math.abs(cam.fov - fov) > 0.05) { cam.fov += (fov - cam.fov) * k(0.25); cam.updateProjectionMatrix(); }
 

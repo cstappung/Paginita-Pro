@@ -44,8 +44,13 @@ export const FRASES = {
   hola0: "Espérame. Voy contigo.", oye0: "Para. ¿Oíste eso?", oye1: "Shh. Escucha.", oye2: "Hay alguien más aquí.", detras0: "Está detrás de ti.", detras1: "No te des vuelta. Camina.", ahi0: "Ahí. No te muevas.", corre0: "¡Corre!",
   archivador0: "Aquí hay un archivador.", archivador1: "Yo reviso este.", fusible0: "Encontré un fusible.", pila0: "Toma, una pila.", lata0: "Toma, una lata.", gracias0: "Gracias.", gracias1: "Pensé que no venías.", saca0: "Te tengo. Vamos.", saca1: "Ya estás. No hagas ruido.",
   tablero0: "Un tablero. Bájalo tú, yo vigilo.", corte0: "Se cortó la luz. Vámonos de aquí.", salida0: "La luz verde. Es la salida.", espera0: "Te espero aquí.", sigue0: "Voy contigo.", sefue0: "Creo que se fue.",
+  // los túneles
+  oyeT0: "Viene una luz.", oyeT1: "Escucha. Son sus linternas.", apagaT0: "Se apagó su luz. Apaga la tuya.", apagaT1: "Ya nos vio. A oscuras, camina.", archivadorT0: "Una caja de herramientas.", archivadorT1: "Yo reviso esta.", fusibleT0: "Encontré un volante.", lataT0: "Toma, una bengala.", tableroT0: "Una llave de vapor. Ciérrala tú, yo vigilo.", corteT0: "Ya no sale vapor de este lado. Cuidado.", salidaT0: "Una luz verde. Es la compuerta.",
+  // las piscinas
+  oyeP0: "El agua se movió sola.", oyeP1: "Mira el reflejo.", debajoP0: "No te muevas. Está debajo.", debajoP1: "Shh. Que no se mueva el agua.", correP0: "¡Corre! ¡Sal del agua!", archivadorP0: "Hay algo en ese desagüe.", archivadorP1: "Yo me meto en este.", fusibleP0: "Encontré una llave.", lataP0: "Toma, una boya.", tableroP0: "Una bomba. Enciéndela tú, yo vigilo.", corteP0: "Está subiendo el agua.",
 };
-export const LLAMADAS = ["¿Aló? No bajes el último sin saber hacia dónde vas a correr.", "Cuelga rápido. Él también oye el teléfono.", "Ya no busco la salida. Encontré una escalera que baja."];
+export const LLAMADAS = ["¿Aló? No bajes el último sin saber hacia dónde vas a correr.", "Cuelga rápido. Él también oye el teléfono.", "Ya no busco la salida. Encontré una escalera que baja.",
+  "¿Aló? Si se apaga su lámpara, apaga la tuya. Ya.", "No te mira a ti. Mira lo que llevas en la mano.", "Desde aquí se oye agua. Mucha agua."]; // tres por nivel; en las piscinas no hay teléfono;
 export const PLANO = ["Un plano hecho a mano: el camino desde donde estaba esta hoja hasta un tablero. Los cuadros con una raya son casilleros."];
 /* Lo que cambia de un nivel a otro: cómo se llama cada cosa y qué se avisa.
    `cosa`: lo que hay que activar tres veces. `falta`: lo que les sacaron. `tira`: lo que se lanza. */
