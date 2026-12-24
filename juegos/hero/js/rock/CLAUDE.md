@@ -115,7 +115,7 @@ account». See also `juegos/hero/CLAUDE.md`,
 - Every box piece has a picture (default rocker wearing it, framed with
   `ED_FOCUS` + `MINI_ZOOM`), shot **in a worker** (photographer mode of
   `rock-trabajador.js`); fallback `miniProcesa`, one every 3 frames.
-- Cached in localStorage under `claveMini(v)` (`rock-mini-9:<id>`): **bump the
+- Cached in localStorage under `claveMini(v)` (`rock-mini-10:<id>`): **bump the
   number when the rocker's look changes**.
 - Outside the game: `colabtex/src/juegos/rock-fotos.js`, fallback
   `rock-visor.html`.
@@ -162,7 +162,8 @@ account». See also `juegos/hero/CLAUDE.md`,
   hugging the neck they made it a straight column between two bands. Female
   neck: `neck` −0.005, half-width 0.034. The choker tilts down slightly in front
   (`yA`); its charm takes the z of its own height (the neck flares below it).
-  The guitar strap goes over the baby collar (`conCuello`).
+  The guitar strap (`armaCorrea`) is a skinned band that hugs the body and
+  goes over the baby collar (`conCuello`).
 - **Hip welds** (`fundeCuerpo`): near a joint every vertex moves to the smooth
   union of both tubes and takes that union's normal; skin weights are blended
   too. It returns `radioCadera(y, a)`, the real hip surface: belts, chains and
@@ -187,12 +188,15 @@ account». See also `juegos/hero/CLAUDE.md`,
 - Rim light (`rimShader`): `toon()` adds it only while a `Rocker` is being
   built; not on skin. `clipMat` and `bustMat` chain the base material's
   `onBeforeCompile`.
-- Hair is `hairMat`; locks carry a `hu` attribute (`ribbonGeo`) for fine
-  strands. The cap has none (a strand texture stretched into blotches).
-- Hair lock roots must start **inside** the cap (`sp(a, e, 0.9)`): blunt
-  root ends on the surface showed as flaps and dark jagged patches. The top
-  layer, bangs and cap share one mid tone (`HX`): locks cross each other and
-  with two colours every crossing was a jagged patch.
+- **Hair is laminae, not loose locks**: `lamina` (a curved sheet with carved
+  strands), `melena`, `flequillo`, `marco`, `cola`, `corto`. Every root is
+  placed with `sobre(d, o)` on the **real skull** (`buildHeadSrc().craneo`):
+  change the head and the hair follows; a fixed ellipsoid let the skull poke
+  through. The hair group barely rotates (×0.07) for the same reason.
+- Long hair hangs from bone chains (`cadena`, `simHair`): each link follows
+  the head less and gravity more, and `fueraTorso` keeps it out of the torso
+  and neck (`lado` −1 = out the back, 1 = out the chest). Bone rotation is
+  measured from `c.J`, not from `W`, or bent hair stands out like a board.
 - The bust crease shade skips the arm (rest pose falls inside the ellipse).
 - Stubble is soft blobs along the jaw (a filled polygon read as a mask or as
   dirt); keep them inside `FACE_UV.X`.
@@ -262,6 +266,9 @@ account». See also `juegos/hero/CLAUDE.md`,
   finger. All ten nails are one skinned mesh. Moving the palm or the thumb
   means checking the plectrum, the drumsticks and the mic, which hang from
   the hand at fixed points.
+- **Face**: `mouth`, `brow`, `lid`, `sneer` plus `alegre` (−1 sad, 1 smile),
+  `redonda` («oh») and `guino` (wink), eased with `CARA_V`. What each move
+  feels is in `CARAS` (`movimientos.js`), not inside its function.
 - **Moves** (`movimientos.js`): each one is `{ent, sal, f(p, c)}` and only adds
   to the pose channels of `POSE0`; it never touches bones. A new move also needs
   its length in `DUR_MOV` and a place in the director (`battle.onBar`, or
@@ -269,7 +276,10 @@ account». See also `juegos/hero/CLAUDE.md`,
   rest. The director does not repeat any of the last three.
   - A free hand is asked for with `ovS`/`ovF` (S = plectrum, F = fretting) plus
     `manoS`/`manoF` in torso space (shoulders at y 0.5, x > 0 = the rocker's
-    left) and, if needed, the elbow direction `codoS`/`codoF`.
+    left) and, if needed, the elbow direction `codoS`/`codoF`
+    and `oriS`/`oriF` = [fingers, palm]. Without it the palm follows the forearm
+    and a clap or a wave shows its edge. In a full arm turn (`molinete`) the
+    elbow points out, perpendicular to the circle, or it flips halfway.
   - Raising the neck goes through `mastil(p, k)`: rotating the guitar alone puts
     the neck across the face.
   - `rod` = knees that really touch the floor, `sienta` = sits on the heels,
