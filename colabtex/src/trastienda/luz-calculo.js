@@ -9,7 +9,7 @@
    Corre en varios workers (luz-obrero.js) o en Node para las pruebas. */
 export const FILAS = 12; // puntos de luz en los 2,7 m de un muro
 const PI = Math.PI;
-const RHO = { muro: 0.6, cielo: 0.7, piso: 0.24, mueble: 0.35 };
+const RHOS = [null, { muro: 0.6, cielo: 0.7, piso: 0.24, mueble: 0.35 }, { muro: 0.34, cielo: 0.28, piso: 0.2, mueble: 0.3 }, { muro: 0.68, cielo: 0.6, piso: 0.52, mueble: 0.45 }]; // cuánta luz devuelve cada cosa, por nivel
 
 /* Las caras de muro, en tiras: cada tira es un rectángulo de la hoja de luz. */
 export function tiras(m) {
@@ -45,7 +45,7 @@ export function prepara(m, hoja) {
   });
   // Un escritorio, una silla o una mesa dejan pasar luz por debajo: solo cuenta la cubierta.
   const cajas = m.muebles.map(q => {
-    const hueco = { escritorio: 0.62, mesa: 0.66, silla: 0.4 }[q.t] || 0;
+    const hueco = { escritorio: 0.62, mesa: 0.66, silla: 0.4, silla_alta: 1.3 }[q.t] || 0;
     return [q.x - q.hx, hueco, q.z - q.hz, q.x + q.hx, q.t === "silla" ? 0.5 : q.h, q.z + q.hz];
   });
   // Puntos: piso (0..NN), cielo (NN..2NN), hoja de muros
@@ -65,13 +65,13 @@ export function prepara(m, hoja) {
     }
   });
   void DX; void DZ;
-  return { m, hoja, cara, cab, sig: Int32Array.from(sig), cual: Int32Array.from(cual), cajas, T, NN, px, py, pz, nor };
+  return { m, rho: RHOS[m.nivel || 1], hoja, cara, cab, sig: Int32Array.from(sig), cual: Int32Array.from(cual), cajas, T, NN, px, py, pz, nor };
 }
 
 /* Un rayo: deja en `gol` el punto de luz que toca y qué es. */
 const gol = { i: -1, rho: 0, t: 0 };
 function traza(P, ox, oy, oz, dx, dy, dz, max) {
-  const { N, CEL, s, ALTO, DINTEL } = P.m;
+  const { N, CEL, s, ALTO, DINTEL } = P.m, RHO = P.rho;
   let i = Math.floor(ox / CEL), j = Math.floor(oz / CEL);
   const si = dx > 0 ? 1 : -1, sj = dz > 0 ? 1 : -1, ix = dx ? 1 / dx : 1e9, iz = dz ? 1 / dz : 1e9;
   const ax = Math.abs(CEL * ix), az = Math.abs(CEL * iz);

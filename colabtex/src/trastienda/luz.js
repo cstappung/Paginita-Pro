@@ -5,7 +5,7 @@ import OBRERO from "obrero:luz";
 
 export async function calcula(m, avisa) {
   const hoja = tiras(m), P = prepara(m, hoja), G = Math.ceil(m.LADO / SONDA), T = P.T; marcaTubos(P);
-  const liviano = { N: m.N, CEL: m.CEL, s: m.s, ALTO: m.ALTO, DINTEL: m.DINTEL, LADO: m.LADO, muebles: m.muebles.map(q => ({ t: q.t, x: q.x, z: q.z, hx: q.hx, hz: q.hz, h: q.h })), tubos: m.tubos };
+  const liviano = { nivel: m.nivel, N: m.N, CEL: m.CEL, s: m.s, ALTO: m.ALTO, DINTEL: m.DINTEL, LADO: m.LADO, muebles: m.muebles.map(q => ({ t: q.t, x: q.x, z: q.z, hx: q.hx, hz: q.hz, h: q.h })), tubos: m.tubos };
   let ob = [];
   try {
     const u = URL.createObjectURL(new Blob([OBRERO], { type: "text/javascript" })), n = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 1));
