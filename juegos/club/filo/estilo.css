@@ -1,0 +1,280 @@
+/* FILO: menú, marcador y pantallas (Página). La ciudad ya pone la luz: aquí
+   casi todo es texto sobre la noche, sin cajas. Los colores significan lo
+   mismo que en el nivel: ámbar, desde donde se salta (la acción principal);
+   cian, donde se cae (tu marca); magenta, el peligro. El blanco puro es solo
+   de La Corona. Siempre oscuro, sea cual sea el tema del sitio. */
+:root{--fi-tinta:7,8,15;--fi-texto:#f1ecf5;--fi-suave:#b3abc4;--fi-raya:rgba(241,236,245,.16);--fi-ambar:#ffb84d;--fi-cian:#62d6e8;--fi-rosa:#ff4f8b;--fi-corte:cubic-bezier(.16,1,.3,1)}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#07080f!important;color:var(--fi-texto);overflow:hidden}
+.scorebar,.club-volver,.i18n-flota,.club-vol-flota{display:none!important}
+#filo{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-height:none;min-height:0;aspect-ratio:auto;font:500 16px/1.45 Archivo,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--fi-texto)}
+
+/* ---------- piezas ---------- */
+.fi-menu{position:absolute;inset:0;z-index:20;touch-action:auto;background:linear-gradient(90deg,rgba(var(--fi-tinta),.9),rgba(var(--fi-tinta),.62) 45%,rgba(var(--fi-tinta),.5))}
+.fi-menu h1,.fi-menu h2,.fi-menu p,.fi-menu ul,.fi-menu dl,.fi-menu dd{margin:0;padding:0;list-style:none}
+.fi-menu h2{font-size:clamp(26px,3.4vw,44px);line-height:1.04;font-weight:800;font-stretch:112%;letter-spacing:-.01em;text-wrap:balance}
+.fi-pan{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;padding:max(28px,env(safe-area-inset-top)) max(clamp(20px,5vw,84px),env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(clamp(20px,5vw,84px),env(safe-area-inset-left));display:flex;flex-direction:column;scrollbar-width:thin;scrollbar-color:#ffffff40 transparent}
+.fi-fila{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.fi-donde{color:var(--fi-cian);font-weight:600;font-size:15px}
+.fi-nota{color:var(--fi-suave);font-size:14px;max-width:46ch}
+.fi-b{font:650 17px/1 Archivo,system-ui,sans-serif;color:var(--fi-texto);background:rgba(241,236,245,.1);border:0;min-height:48px;padding:0 20px;cursor:pointer;clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%);transition:background .14s}
+.fi-b:hover{background:rgba(241,236,245,.2)}
+.fi-b.fi-ir{background:var(--fi-ambar);color:#1a1002;font-weight:800;font-stretch:112%;padding:0 30px}
+.fi-b.fi-ir:hover{background:#ffcb7a}
+.fi-b[aria-pressed=true]{background:var(--fi-cian);color:#04161a}
+.fi-t{font:600 15px/1 Archivo,system-ui,sans-serif;color:var(--fi-suave);background:none;border:0;padding:0 2px;min-height:44px;cursor:pointer}
+.fi-t:hover{color:var(--fi-texto);text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}
+.fi-menu :focus-visible{outline:3px solid var(--fi-cian);outline-offset:3px}
+.fi-b:focus-visible{outline-offset:-5px;outline-color:#07080f;box-shadow:inset 0 0 0 2px var(--fi-cian)}
+.fi-med{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.fi-med i{width:15px;height:15px;flex:none;transform:rotate(45deg);background:var(--m,transparent);box-shadow:inset 0 0 0 1.5px var(--m,rgba(241,236,245,.35))}
+.fi-med.oro{--m:#ffcf5c}.fi-med.plata{--m:#cfd8e6}.fi-med.bronce{--m:#d98a55}
+.fi-menu .vj-ctl{color:var(--fi-texto);background:none;border-color:var(--fi-raya)}
+
+/* ---------- portada ---------- */
+.fi-portada{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(250px,.75fr);gap:clamp(24px,6vw,100px);align-items:end;align-content:safe center}
+.fi-izq{display:flex;flex-direction:column;gap:clamp(12px,2.2vh,22px)}
+.fi-logo{position:relative;font-size:clamp(84px,min(17vw,30vh),230px);line-height:.76;font-weight:900;font-stretch:125%;letter-spacing:-.03em;margin-left:-.05em!important;width:max-content;user-select:none}
+.fi-logo span{display:block;color:#ffd9e6;text-shadow:0 0 .03em #ff9dbf,0 0 .16em rgba(255,79,139,.75),0 0 .5em rgba(255,79,139,.38)}
+.fi-logo span:first-child{clip-path:polygon(-20% -40%,120% -40%,120% 31%,-20% 65%)}
+.fi-logo span:last-child{position:absolute;inset:0;clip-path:polygon(-20% 69%,120% 35%,120% 140%,-20% 140%);transform:translate(.055em,.03em)}
+[data-en=portada] .fi-logo span:last-child{animation:fi-corta .7s .15s var(--fi-corte) backwards}
+@keyframes fi-corta{from{transform:none}}
+.fi-lema{font-size:clamp(16px,1.5vw,20px);max-width:38ch;color:#ded6e8}
+.fi-niveles{border-top:1px solid var(--fi-raya);max-width:620px}
+.fi-niv{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:10px;width:100%;min-height:58px;padding:7px 12px 7px 0;text-align:left;font:inherit;color:inherit;background:none;border:0;border-bottom:1px solid var(--fi-raya);cursor:pointer;transition:padding .25s var(--fi-corte),background .15s}
+.fi-niv b{display:block;font-size:19px;font-weight:700;line-height:1.2}.fi-niv small{font-size:14px;color:var(--fi-suave)}
+.fi-num{font-size:24px;font-weight:800;color:var(--fi-suave)}
+.fi-niv:hover:not(:disabled){background:rgba(241,236,245,.06)}
+.fi-niv[aria-checked=true]{padding-left:14px;background:linear-gradient(90deg,rgba(255,184,77,.2),transparent 75%)}
+.fi-niv[aria-checked=true] .fi-num{color:var(--fi-ambar)}
+.fi-niv:disabled{cursor:default}.fi-niv:disabled b,.fi-niv:disabled .fi-num{color:#8c859c}
+.fi-can{width:18px;height:18px;color:#8c859c}
+.fi-pie{gap:4px 22px}
+.fi-der{display:flex;flex-direction:column;gap:22px;min-width:0}
+.fi-metas{display:grid;gap:2px;margin-top:14px!important}
+.fi-metas li{display:flex;justify-content:space-between;align-items:center;padding:5px 0;color:var(--fi-suave)}
+.fi-metas li b{font-weight:700}.fi-metas li.si{color:var(--fi-texto)}
+.fi-metas li:not(.si) .fi-med i{background:none}
+#filo .fi-tabla .club-ranking{display:block!important;border:0;border-top:1px solid var(--fi-raya);border-radius:0;background:none;padding:16px 0 0;margin:0;color:var(--fi-suave);font:inherit;font-size:15px}
+#filo .fi-tabla .club-ranking h2{font-size:17px;font-stretch:100%;color:var(--fi-texto);margin:0 0 8px}
+#filo .fi-tabla .club-ranking ol{margin:0;padding-left:26px;line-height:1.75;font-size:15px;color:var(--fi-texto);max-height:24vh;overflow:auto}
+#filo .fi-tabla .club-ranking p{font-size:14px;line-height:1.45;margin:4px 0}
+#filo .fi-tabla .club-ranking button{font:600 14px Archivo,system-ui,sans-serif;background:none;border:0;color:var(--fi-suave);padding:8px 0;border-radius:0;text-decoration:underline;text-underline-offset:4px}
+
+/* ---------- carga, falla, pausa ---------- */
+.fi-carga,.fi-falla,.fi-lista,.fi-pausa,.fi-fin{justify-content:safe center;gap:14px;align-items:flex-start}
+.fi-carga h2,.fi-lista h2{font-size:clamp(38px,7vw,96px);font-stretch:120%;font-weight:900}
+/* La misma foto desde el primer instante: detrás del lienzo mientras llega
+   filo.js, y en la pantalla de carga después. */
+#filo,.fi-carga{background:linear-gradient(90deg,rgba(var(--fi-tinta),.88),rgba(var(--fi-tinta),.5) 48%,rgba(var(--fi-tinta),.12)),#07080f url(carga.webp) 62% 40%/cover no-repeat}
+.fi-barra{width:min(520px,100%);height:3px;background:var(--fi-raya);margin-top:14px;overflow:hidden}
+.fi-barra i{display:block;height:100%;background:var(--fi-ambar);transform:scaleX(0);transform-origin:left;transition:transform .25s linear}
+.fi-paso{color:var(--fi-suave);font-size:14px;min-height:1.45em}
+.fi-consejo{font-size:18px;max-width:44ch;margin-top:10px!important}
+.fi-lista .fi-b{margin-top:10px;min-height:58px;font-size:20px}
+.fi-col{display:flex;flex-direction:column;gap:8px;width:min(280px,100%)}.fi-col .fi-b{text-align:left;padding:0 20px}
+.fi-pausa{flex-flow:column}.fi-vol{margin-top:8px}
+
+/* ---------- llegada ---------- */
+.fi-tiempo{font-size:clamp(72px,min(17vw,32vh),220px);line-height:.86;font-weight:900;font-stretch:118%;letter-spacing:-.045em;color:var(--fi-texto)}
+[data-medalla=oro] .fi-tiempo{color:#ffcf5c}[data-medalla=plata] .fi-tiempo{color:#dbe3ef}[data-medalla=bronce] .fi-tiempo{color:#eda271}
+.fi-dif{font-size:20px;color:var(--fi-suave)}.fi-dif.si{color:var(--fi-cian);font-weight:650}
+.fi-fin .fi-metas{display:flex;flex-wrap:wrap;gap:6px 30px;margin:4px 0 0!important}.fi-fin .fi-metas li{gap:12px}
+.fi-datos{display:flex;flex-wrap:wrap;gap:8px 34px;margin:4px 0 12px!important}
+.fi-datos dt{color:var(--fi-suave);font-size:14px}.fi-datos dd{font-size:24px;font-weight:750}
+.fi-tramos{display:flex;flex-wrap:wrap;gap:6px 22px;margin:0 0 10px!important;padding:0;list-style:none;font-size:15px}
+.fi-tramos span{color:var(--fi-suave);margin-right:7px}.fi-tramos .bien b{color:var(--fi-cian)}.fi-tramos .mal b{color:#ff9fc0}
+.fi-aviso{border-left:0;color:#ffb3cb;max-width:56ch}
+
+/* El remate: la luz blanca de La Corona, el tiempo solo, y después lo demás. */
+.fi-llega::before{content:"";position:absolute;inset:0;background:#fff;animation:fi-luz .6s ease-out both;pointer-events:none}@keyframes fi-luz{from{opacity:.85}to{opacity:0}}
+.fi-llega{background:none}
+.fi-llega::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(var(--fi-tinta),.9),rgba(var(--fi-tinta),.62) 45%,rgba(var(--fi-tinta),.5));animation:fi-noche .5s .35s ease-out both}@keyframes fi-noche{from{opacity:0}}
+.fi-llega .fi-tiempo{animation:fi-golpe .45s var(--fi-corte) both}@keyframes fi-golpe{from{transform:scale(1.35);opacity:0}}
+.fi-llega .fi-fin>:not(.fi-tiempo){animation:fi-llegan .3s .6s ease-out both}@keyframes fi-llegan{from{opacity:0;transform:translateY(10px)}}
+.fi-fin .fi-tiempo{transform-origin:left}
+
+/* ---------- ajustes y controles ---------- */
+.fi-caja{gap:18px;background:rgba(var(--fi-tinta),.72)}
+.fi-caja>*{width:100%;max-width:760px}
+.fi-tapa{display:flex;justify-content:space-between;align-items:center;gap:20px}
+.fi-tapa .fi-t{color:var(--fi-ambar);font-size:17px}
+.fi-ajustes{display:grid}
+.fi-aj{display:grid;grid-template-columns:minmax(150px,1fr) minmax(130px,1.2fr) 56px;gap:16px;align-items:center;min-height:52px;border-bottom:1px solid var(--fi-raya)}
+.fi-aj>div{grid-column:2/-1}.fi-aj output{text-align:right;color:var(--fi-suave)}
+.fi-aj input[type=range]{width:100%;accent-color:var(--fi-cian);height:32px}
+.fi-tic{grid-template-columns:28px 1fr;cursor:pointer}.fi-tic input{width:20px;height:20px;accent-color:var(--fi-cian);margin:0}
+.fi-ajustes .fi-nota{margin-top:12px!important}
+.fi-seg{display:flex;flex-wrap:wrap;gap:4px;padding:6px 0}
+.fi-seg button{font:600 15px Archivo,system-ui,sans-serif;color:var(--fi-suave);background:none;border:0;min-height:40px;padding:0 12px;cursor:pointer}
+.fi-seg button[aria-pressed=true]{background:rgba(98,214,232,.2);color:#c9f4fb}
+.fi-ctl{border-collapse:collapse;font-size:16px}.fi-ctl th,.fi-ctl td{text-align:left;padding:10px 14px 10px 0;border-bottom:1px solid var(--fi-raya);vertical-align:middle}
+.fi-ctl thead th{color:var(--fi-suave);font-weight:600;font-size:14px}.fi-ctl tbody th{font-weight:700}
+/* Cada tecla es un botón: se aprieta y espera la nueva. */
+[data-pan=controles]{overflow:hidden}.fi-rueda{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:3px;margin:-3px;scrollbar-width:thin;scrollbar-color:#ffffff40 transparent}.fi-rueda>*{margin-top:16px!important}.fi-rueda>table{width:100%;margin-top:0!important}
+.fi-menu .fi-dice{color:var(--fi-suave);font-size:15px;min-height:2.9em;max-width:760px}.fi-menu .fi-dice.mal{color:var(--fi-ambar)}
+.fi-tecla{font:700 15px/1 Archivo,system-ui,sans-serif;min-width:44px;min-height:40px;padding:0 12px;margin:0 6px 0 0;border:1px solid transparent;background:rgba(241,236,245,.13);color:var(--fi-texto);cursor:pointer}
+.fi-seg .fi-otras{color:var(--fi-cian);text-decoration:underline;text-underline-offset:5px}
+.fi-tecla:hover{background:rgba(241,236,245,.24)}
+.fi-tecla.mas{background:none;border-color:var(--fi-raya);color:var(--fi-suave)}
+.fi-tecla.falta{background:none;border-color:var(--fi-ambar);color:var(--fi-ambar)}
+.fi-tecla.va{background:var(--fi-ambar);color:#1b1206}
+#filo:not(:has(.fi-dedo)) .fi-ctl{table-layout:fixed}.fi-ctl thead th:nth-child(1){width:28%}.fi-ctl thead th:nth-child(2){width:46%}
+.fi-ctl:has(.fi-tecla) :is(th,td){padding-top:6px;padding-bottom:6px}.fi-ctl td>kbd{font-size:15px!important;padding:8px 11px!important}
+.fi-menu .fi-fabrica{width:auto;align-self:flex-start}
+#filo kbd{display:inline-block;font:700 13px/1 Archivo,system-ui,sans-serif;padding:5px 8px;margin-right:4px;background:rgba(241,236,245,.13);color:var(--fi-texto)}
+
+/* ---------- mientras corres ---------- */
+.fi-hud{position:absolute;inset:0;z-index:8;pointer-events:none;contain:strict;text-shadow:0 0 10px rgba(var(--fi-tinta),.9),0 1px 3px rgba(var(--fi-tinta),.9)}
+.fi-hud>*{position:absolute}
+.fi-reloj{left:max(24px,env(safe-area-inset-left));top:max(18px,env(safe-area-inset-top))}
+.fi-reloj b{display:block;font-size:clamp(30px,3.4vw,46px);line-height:1;font-weight:800;font-stretch:112%;letter-spacing:-.02em}
+.fi-reloj .fi-med{margin-top:9px;font-size:15px;font-weight:600}.fi-reloj .fi-med i{width:10px;height:10px}
+.fi-quedan{right:max(24px,env(safe-area-inset-right));top:max(18px,env(safe-area-inset-top));text-align:right;font-weight:600;font-size:15px}
+.fi-quedan b{display:block;font-size:clamp(30px,3.4vw,46px);line-height:1;font-weight:800;color:var(--fi-rosa)}
+.fi-mira{left:50%;top:50%;width:48px;height:48px;margin:-24px;overflow:visible}
+.fi-mira circle{fill:none}.fi-mira .p{fill:#f1ecf5}.fi-mira .f{stroke:rgba(241,236,245,.16);stroke-width:1.5}
+.fi-mira .i{stroke:rgba(241,236,245,.6);stroke-width:2}.fi-mira.listo .f,.fi-mira.listo .i{opacity:.35}
+.balas{position:absolute;left:50%;top:calc(50% + 32px);display:flex;gap:3px;transform:translateX(-50%);opacity:0;transition:opacity .2s;pointer-events:none}.balas.ve{opacity:1}
+.balas i{width:3px;height:9px;border-radius:2px 2px 1px 1px;background:rgba(241,236,245,.20);box-shadow:0 0 0 1px rgba(8,6,14,.55),0 0 5px rgba(8,6,14,.6)}.balas i.si{background:#f1ecf5}.balas.pocas i.si{background:var(--fi-ambar)}
+.balas.recarga i{animation:fi-bala .12s ease-out both}.balas.recarga i:nth-child(n){animation-delay:calc(var(--t,.9s)*.55)}@keyframes fi-bala{from{background:rgba(241,236,245,.2);transform:translateY(5px)}to{background:#f1ecf5;transform:none}}
+.fi-mira.lento .i{stroke:var(--fi-ambar);stroke-width:3.5}
+.fi-mira.da{animation:fi-da .22s ease-out}@keyframes fi-da{from{transform:scale(1.7) rotate(38deg)}}
+.fi-peligro{left:50%;top:50%}
+.fi-peligro i{position:absolute;left:0;top:0;opacity:0;transform-origin:0 0}
+.fi-peligro i::before{content:"";position:absolute;left:-26px;top:calc(-1*min(30vh,30vw));width:52px;height:15px;background:var(--fi-rosa);clip-path:polygon(50% 0,100% 100%,50% 55%,0 100%)}
+.fi-racha{left:calc(50% + 48px);top:calc(50% - 44px);font-size:34px;line-height:1;font-weight:900;font-stretch:115%;color:var(--fi-texto);opacity:0}
+.fi-racha.va{animation:fi-racha 1s linear}@keyframes fi-racha{0%{opacity:1;transform:translate(-12px,8px) scale(1.35)}12%{transform:none}70%{opacity:1}to{opacity:0}}
+.fi-parcial{left:50%;top:15%;transform:translateX(-50%);text-align:center;opacity:0;white-space:nowrap}
+.fi-parcial b{font-size:26px;font-weight:800;display:block;line-height:1.1}.fi-parcial span{font-size:20px;font-weight:700}
+.fi-parcial.bien span{color:var(--fi-cian)}.fi-parcial.mal span{color:#ff9fc0}
+.fi-racha.voz{left:0;right:0;top:calc(50% - 25vh);text-align:center;font-size:32px}
+.fi-racha.mal{font-size:22px;font-weight:700;color:rgba(241,236,245,.72)}
+.fi-parcial.va{animation:fi-parcial 1.9s linear}@keyframes fi-parcial{0%{opacity:0}6%,75%{opacity:1}to{opacity:0}}
+.fi-ayuda{left:50%;top:76%;transform:translate(-50%,8px);width:max-content;max-width:min(88vw,600px);text-align:center;text-wrap:balance;padding:9px 18px;font-size:clamp(17px,1.7vw,22px);line-height:1.25;font-weight:700;background:rgba(var(--fi-tinta),.62);opacity:0;transition:opacity .16s,transform .25s var(--fi-corte)}
+.fi-ayuda.va{opacity:1;transform:translate(-50%,0)}
+.fi-poder{left:50%;bottom:max(26px,env(safe-area-inset-bottom));width:170px;margin-left:-85px;text-align:center;font-size:14px;font-weight:600;color:var(--fi-suave)}
+.fi-poder::before,.fi-poder i{content:"";display:block;height:4px;background:rgba(241,236,245,.2)}
+.fi-poder i{background:var(--fi-suave);margin:-4px 0 8px;transform:scaleX(0);transform-origin:left}
+.fi-poder.nada{opacity:.45}.fi-poder.listo{color:var(--fi-texto)}.fi-poder.listo i{background:var(--fi-rosa);box-shadow:0 0 12px var(--fi-rosa)}
+.fi-vel{right:max(24px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));font-size:14px;color:var(--fi-suave);font-weight:600}
+.fi-vel b{font-size:28px;font-weight:800;color:var(--fi-texto)}
+.fi-cae{inset:0;opacity:0;background:radial-gradient(rgba(255,79,139,.08) 35%,rgba(170,14,66,.6))}
+.fi-causa{left:0;right:0;top:calc(50% + 60px);text-align:center;font-size:clamp(28px,5vw,58px);line-height:1.05;font-weight:900;font-stretch:118%;opacity:0}
+/* Se queda un poco más que el rojo: medio segundo no alcanza para leerlo. */
+.fi-causa.va{animation:fi-causa 1.25s linear}@keyframes fi-causa{0%,72%{opacity:1}to{opacity:0}}
+.fi-vuelve{left:50%;top:50%;width:150px;margin:-75px 0 0 -75px;opacity:0;text-align:center;font-weight:700;font-size:17px}.fi-vuelve.va{opacity:1}
+.fi-vuelve svg{display:block;width:150px;height:150px}.fi-vuelve circle{fill:none;stroke:var(--fi-ambar);stroke-width:4;stroke-dasharray:1}
+.fi-vuelve.va circle{animation:fi-vuelve 1s linear forwards}@keyframes fi-vuelve{to{stroke-dashoffset:1}}
+.fi-son{right:max(24px,env(safe-area-inset-right));top:max(18px,env(safe-area-inset-top));display:flex;flex-direction:row-reverse;align-items:center;gap:6px;height:32px;padding:0;border:0;background:none;color:var(--fi-texto);opacity:.62;font:600 14px Archivo,system-ui,sans-serif;text-shadow:inherit;pointer-events:auto;cursor:pointer;touch-action:manipulation}
+.fi-son svg{width:24px;height:24px;overflow:visible;filter:drop-shadow(0 1px 3px rgba(var(--fi-tinta),.9))}.fi-son path+path{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
+.fi-son .n,.fi-son.no .s{display:none}.fi-son.no .n{display:inline}.fi-son b{display:none}.fi-son.ve,.fi-son.no,.fi-son:hover{opacity:1}.fi-son.ve b{display:inline}
+.fi-quedan{margin-top:44px}
+.fi-cae.va{animation:fi-cae .5s linear}@keyframes fi-cae{0%,55%{opacity:1}to{opacity:0}}
+.fi-calienta .fi-ayuda,.fi-calienta .fi-racha,.fi-calienta .fi-parcial,.fi-calienta .fi-cae,.fi-calienta .fi-causa,.fi-calienta .fi-vuelve,.fi-calienta .fi-peligro i{opacity:.004}
+.fi-enmenu .fi-hud,.fi-enmenu .tactil{display:none}
+.fi-gira{display:none}
+.fi-dedo .fi-vel{display:none}
+/* Con botones en pantalla, abajo están los pulgares: la ayuda sube. */
+.fi-dedo.fi-botones .fi-ayuda{left:43%;top:27%;bottom:auto;max-width:42vw;box-sizing:border-box}
+.fi-dedo .fi-ayuda{top:auto;bottom:max(20px,env(safe-area-inset-bottom));font-size:17px}
+.fi-dedo .fi-quedan{margin-top:58px}
+.fi-dedo .fi-son{right:calc(66px + env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));height:48px;min-width:48px;padding:0 12px}
+.fi-dedo .fi-ctl :is(th,td):is(:nth-child(2),:nth-child(3)),.fi-dedo .fi-ctl thead{display:none}
+.fi-dedo .fi-poder{left:max(24px,env(safe-area-inset-left));top:98px;bottom:auto;width:110px;margin:0;text-align:left}
+
+/* ---------- pantallas chicas ---------- */
+@media(max-width:820px) and (orientation:portrait){
+  .fi-portada{grid-template-columns:minmax(0,1fr);align-content:start;align-items:start;gap:30px}
+  .fi-logo{font-size:clamp(84px,30vw,190px);margin-top:12px!important}
+  .fi-menu{background:rgba(var(--fi-tinta),.76)}
+  .fi-dedo .fi-gira{display:block}
+  .fi-fila .fi-ir{flex:1 1 100%}.fi-fila .fi-b:not(.fi-ir){flex:1 1 auto}
+  .fi-aj:not(.fi-tic){grid-template-columns:1fr auto;padding:10px 0}.fi-aj>input[type=range]{grid-row:2;grid-column:1/-1}.fi-aj>div{grid-column:1/-1}
+  .fi-ctl{font-size:14px}.fi-ctl th,.fi-ctl td{padding-right:8px}
+}
+/* Notebook con la ventana baja: con cuatro niveles en fila no cabían ajustes ni volumen. */
+@media(min-height:481px) and (max-height:700px) and (min-width:821px){
+  .fi-pan{padding-top:22px;padding-bottom:18px}
+  .fi-logo{font-size:clamp(84px,24vh,150px)}.fi-izq{gap:12px}.fi-der{gap:14px}
+  .fi-niveles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+  .fi-niv{min-height:52px}.fi-niv b{font-size:17px}
+}
+@media(max-height:480px){
+  .fi-pan{padding-top:16px;padding-bottom:14px}
+  .fi-portada{align-items:start;gap:30px;align-content:start}.fi-izq{gap:10px}
+  .fi-logo{font-size:72px}.fi-lema{font-size:15px}.fi-pie{gap:0 18px;row-gap:0}.fi-pie .fi-t{font-size:14px}
+  .fi-pie .vj-ctl input{width:52px}
+  /* Acostado, los niveles van de a dos: uno bajo otro empujaban fuera el volumen y la salida. */
+  .fi-niveles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+  .fi-niv{min-height:44px;padding:4px 6px;grid-template-columns:auto 1fr auto;gap:8px}.fi-niv[aria-checked=true]{padding-left:8px}
+  .fi-niv b{font-size:15px;line-height:1.12;text-wrap:balance}.fi-niv small{display:none}.fi-num{font-size:20px}.fi-can{width:15px;height:15px}
+  .fi-tiempo{font-size:92px}.fi-tramos{order:9;margin-top:6px!important}.fi-fin,.fi-pausa{gap:8px}.fi-datos dd{font-size:19px}
+  .fi-pausa .fi-col{width:min(560px,100%);display:grid;grid-template-columns:1fr 1fr}
+  .fi-carga h2,.fi-lista h2{font-size:48px}.fi-consejo{font-size:16px}
+}
+@media(max-height:430px){.fi-lema{display:none}}
+@media(max-height:360px){.fi-pan{padding-top:10px;padding-bottom:8px}.fi-portada .fi-logo{font-size:60px}.fi-der{gap:8px}}
+@media(prefers-reduced-motion:reduce){.fi-llega::before{content:none}.fi-llega::after{animation:none!important}.fi-menu *,.fi-mira.da{animation:none!important;transition:none!important}}
+
+/* ---------- sin gráficos en 3D (main.js) ---------- */
+.falla{position:absolute;inset:0;margin:auto;height:max-content;padding:5vw;text-align:center}
+/* ---- Las lecciones de los tres primeros niveles (leccion.js) ---- */
+.fi-leccion{position:absolute;left:50%;top:max(20px,env(safe-area-inset-top));transform:translate(-50%,-14px);width:max-content;max-width:min(52vw,560px);box-sizing:border-box;padding:13px 24px 15px;text-align:center;background:rgba(var(--fi-tinta),.74);border-top:3px solid var(--fi-ambar);opacity:0;transition:opacity .18s,transform .3s var(--fi-corte),border-color .15s}
+.fi-leccion.va{opacity:1;transform:translate(-50%,0)}.fi-leccion small{display:block;font-size:13px;font-weight:600;color:var(--fi-suave)}
+.fi-leccion b{display:block;margin:2px 0 6px;font-size:clamp(24px,2.6vw,34px);line-height:1.05;font-weight:900;font-stretch:115%}.fi-leccion p{margin:0;font-size:clamp(16px,1.5vw,20px);line-height:1.4;font-weight:600;text-wrap:balance}
+#filo .fi-leccion kbd{margin:0 2px;font-size:.86em;background:var(--fi-ambar);color:#1b1206}
+.fi-pasos{display:flex;justify-content:center;gap:4px;margin-top:11px}.fi-pasos i{width:14px;height:3px;background:rgba(241,236,245,.24)}.fi-pasos .aqui{background:var(--fi-texto)}.fi-pasos .si{background:#7ff0c0}
+.fi-leccion svg{position:absolute;right:14px;top:12px;width:30px;height:30px;fill:none;stroke:#7ff0c0;stroke-width:4;stroke-dasharray:1;stroke-dashoffset:1}
+.fi-leccion.ya{border-color:#7ff0c0}.fi-leccion.ya svg{stroke-dashoffset:0;transition:stroke-dashoffset .22s}.fi-leccion.ya b{color:#7ff0c0}
+.fi-dedo .fi-leccion{max-width:50vw;padding:8px 18px 10px}.fi-dedo .fi-leccion b{font-size:21px;margin-bottom:3px}.fi-dedo .fi-leccion p{font-size:15px;line-height:1.25}.fi-dedo .fi-pasos{margin-top:7px}
+@media(orientation:portrait){.fi-dedo .fi-leccion{top:calc(max(18px,env(safe-area-inset-top)) + 118px);max-width:88vw}}
+@media(orientation:portrait){.fi-dedo .fi-leccion.lado{max-width:70vw}}
+.fi-hud:has(.fi-leccion.va) .fi-parcial{visibility:hidden}
+/* Con pistola se apunta hacia arriba: la tarjeta va al costado, bajo el reloj. */
+.fi-leccion.lado{left:max(24px,env(safe-area-inset-left));top:calc(max(18px,env(safe-area-inset-top)) + 84px);transform:translate(-14px,0);max-width:min(30vw,340px);text-align:left}.fi-leccion.lado.va{transform:none}.fi-leccion.lado .fi-pasos{justify-content:flex-start}.fi-leccion.lado b{padding-right:34px}
+.fi-ensena{margin:8px 0 0;font-weight:600;color:var(--fi-ambar)}
+/* ---- Sin fin: metros, vidas, brasas, arma y Apagón (vidas.js) ---- */
+.fi-coninf>.fi-reloj{display:none}
+.fi-inf{position:absolute;inset:0}.fi-inf>*{position:absolute}
+.fi-metros{left:max(24px,env(safe-area-inset-left));top:max(18px,env(safe-area-inset-top))}
+.fi-metros b{display:block;white-space:nowrap;font-size:clamp(30px,3.4vw,46px);line-height:1;font-weight:800;font-stretch:112%;letter-spacing:-.02em}
+.fi-metros span{display:block;margin-top:6px;font-size:14px;font-weight:600;color:var(--fi-suave)}
+.fi-cuenta{left:max(24px,env(safe-area-inset-left));top:calc(max(18px,env(safe-area-inset-top)) + 80px);display:grid;gap:7px;justify-items:start;box-sizing:border-box;margin-left:-12px;padding:8px 14px 10px 12px;background:rgba(var(--fi-tinta),.6)}
+.fi-vidas{display:flex;align-items:center;gap:7px;height:32px}
+.fi-vidas svg{width:21px;height:25px;fill:none;stroke-width:1.6;overflow:visible}
+.fi-vidas .si{fill:var(--fi-rosa);stroke:var(--fi-rosa);filter:drop-shadow(0 0 6px rgba(255,79,139,.7))}
+/* La próxima vida: se llena de abajo hacia arriba. */
+.fi-vidas .fi-prox{width:27px;height:32px;margin-left:3px;stroke:var(--fi-ambar);stroke-width:1.5}.fi-prox g{fill:var(--fi-ambar);stroke:none;transition:clip-path .5s var(--fi-corte) .45s}
+.fi-brasas{display:flex;gap:5px}.fi-brasas i{width:20px;height:5px;background:rgba(241,236,245,.26)}.fi-brasas .si{background:var(--fi-ambar);box-shadow:0 0 8px rgba(255,184,77,.8)}
+.fi-cuenta p{margin:0;font-size:15px;line-height:1.2;font-weight:700;color:var(--fi-ambar)}.fi-cuenta .fi-este{font-weight:600;color:var(--fi-texto)}.fi-cuenta .fi-este.si{color:#7ff0c0}.fi-cuenta .fi-este.mal{color:#ff9fc0}
+.fi-vidas.da .fi-prox{animation:fi-late .7s var(--fi-corte) .45s backwards}.fi-brasas.da{animation:fi-late .7s var(--fi-corte) .45s;transform-origin:left}@keyframes fi-late{0%{transform:scale(1.7)}to{transform:none}}
+/* La chispa que va del aviso al rombo. */
+.fi-vuela{left:50%;top:19%;width:14px;height:14px;margin:-7px;border-radius:50%;background:#ffe2ad;box-shadow:0 0 18px 6px var(--fi-ambar);opacity:0}
+.fi-vuela.va{animation:fi-vuela .55s cubic-bezier(.5,0,.8,.6)}@keyframes fi-vuela{0%{opacity:1;transform:scale(1.8)}80%{opacity:1}to{opacity:1;left:max(120px,calc(env(safe-area-inset-left) + 96px));top:calc(max(18px,env(safe-area-inset-top)) + 96px);transform:none}}
+.fi-gana{inset:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:21vh;opacity:0;text-align:center;box-shadow:inset 0 0 130px rgba(255,79,139,.75)}
+.fi-gana svg{width:62px;height:74px;fill:var(--fi-rosa);filter:drop-shadow(0 0 20px var(--fi-rosa))}.fi-gana b{font-size:clamp(34px,5vw,60px);line-height:1;font-weight:900;font-stretch:120%}.fi-gana span{font-size:17px;font-weight:600;text-shadow:0 1px 4px rgba(var(--fi-tinta),.9)}
+.fi-gana.va{animation:fi-gana 2.4s linear}@keyframes fi-gana{0%{opacity:0}6%,76%{opacity:1}to{opacity:0}}.fi-gana.va svg{animation:fi-late .5s var(--fi-corte)}
+.fi-lleva{left:max(24px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom));display:grid;grid-template-columns:auto 1fr;column-gap:11px;align-items:center}
+.fi-lleva svg{grid-row:1/3;width:30px;height:32px}.fi-inf svg path{stroke-linejoin:round;stroke-linecap:round}
+.fi-lleva svg,.fi-toma svg{fill:none;stroke:currentColor;stroke-width:1.9;overflow:visible}
+.fi-lleva b{font-size:19px;line-height:1.1;font-weight:800}.fi-lleva span{font-size:13px;font-weight:600;color:var(--fi-suave)}
+.fi-toma{left:0;right:0;top:24%;display:flex;flex-direction:column;align-items:center;gap:4px;opacity:0;text-align:center}
+.fi-toma svg{width:58px;height:62px;stroke-width:1.5;color:var(--fi-ambar);filter:drop-shadow(0 0 12px rgba(255,184,77,.7))}
+.fi-toma b{font-size:clamp(34px,5vw,60px);line-height:1;font-weight:900;font-stretch:120%}.fi-toma span{font-size:17px;font-weight:600;text-shadow:0 1px 4px rgba(var(--fi-tinta),.9)}
+.fi-toma.va{animation:fi-toma 2.6s linear}@keyframes fi-toma{0%{opacity:0;transform:scale(1.25)}7%{opacity:1;transform:none}78%{opacity:1}to{opacity:0}}
+.fi-anota{left:0;right:0;top:15%;text-align:center;font-size:20px;font-weight:700;color:var(--fi-ambar);opacity:0}.fi-anota.mal{color:#ff9fc0}
+.fi-anota.va{animation:fi-parcial 2.1s linear}
+.fi-apagon{left:50%;top:max(24px,env(safe-area-inset-top));width:220px;height:4px;margin-left:-110px;background:rgba(241,236,245,.16);opacity:0;transition:opacity .4s}
+.fi-apagon.ve{opacity:.8}.fi-apagon i{display:block;height:100%;background:#8f7bff;transform:scaleX(0)}.fi-apagon.ya{opacity:1}.fi-apagon.ya i{background:var(--fi-rosa);box-shadow:0 0 12px var(--fi-rosa)}
+.fi-apagon::after{content:"El Apagón";position:absolute;left:0;right:0;top:10px;text-align:center;font-size:13px;font-weight:600;color:var(--fi-suave)}.fi-apagon.ya::after{color:var(--fi-texto)}
+.fi-sombra{inset:0;opacity:0;background:radial-gradient(ellipse at center,transparent 38%,rgba(4,3,12,.72) 78%,rgba(4,3,12,.96))}
+.fi-calienta .fi-toma,.fi-calienta .fi-anota,.fi-calienta .fi-gana,.fi-calienta .fi-leccion{opacity:.004}
+.fi-dedo.fi-coninf .fi-metros b{font-size:28px}.fi-dedo .fi-metros span{display:none}
+.fi-dedo .fi-cuenta{top:calc(max(18px,env(safe-area-inset-top)) + 32px);gap:4px;padding:5px 10px 6px 12px}.fi-dedo .fi-vidas{height:26px}.fi-dedo .fi-vidas svg{width:17px;height:20px}.fi-dedo .fi-vidas .fi-prox{width:22px;height:26px}.fi-dedo .fi-cuenta p{font-size:13px}
+.fi-dedo.fi-coninf .fi-poder{top:calc(max(18px,env(safe-area-inset-top)) + 122px)}
+.fi-dedo .fi-lleva{bottom:auto;top:calc(max(18px,env(safe-area-inset-top)) + 158px)}.fi-dedo .fi-lleva svg{width:22px;height:24px}.fi-dedo .fi-lleva b{font-size:15px}.fi-dedo .fi-lleva span{font-size:12px}
+@media(orientation:portrait){.fi-dedo .fi-anota{top:calc(max(18px,env(safe-area-inset-top)) + 200px);font-size:17px}}
+.fi-reglas{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:12px;max-width:44ch}.fi-reglas b{display:block;font-weight:800}.fi-reglas span{color:var(--fi-suave);font-size:15px;line-height:1.4}
+@media (prefers-reduced-motion:reduce){.fi-vidas.da .fi-prox,.fi-brasas.da,.fi-vuela.va,.fi-gana.va svg{animation:none}.fi-toma.va{animation-name:fi-parcial}}

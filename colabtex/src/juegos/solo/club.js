@@ -32,7 +32,7 @@ import {verificaClub,DE_INVITADO,pruebaGuardable} from './verifica.js';
    de la fila). La fila guarda el nombre que tenía al batir el récord, y sin
    esto el ranking del juego mostraba el de Google donde el resto del sitio
    ya mostraba el apodo. Si el apodo llega después, `refresca()` repinta. */
-const PLENO=new Set(['prodefender']);
+const PLENO=new Set(['prodefender','filo']);
 export function crearSolo({juego,usuario,guardar,watch,volver,alResultado,partida,reportaSospecha,fantasma,logro,nombreDe,alInvitado,deInvitado,esAdmin,alTerminar}) {
   let host,frame,off,temaObserver,categoria='',muerto=false,pendientes={},guardando=false,propios={};
   /* El fantasma (Metro Rush, modos «Fantasma»): la tabla ordenada que ya
@@ -264,11 +264,11 @@ export function crearSolo({juego,usuario,guardar,watch,volver,alResultado,partid
   }
   function montar(el){
     host=el;ambientar(null);host.innerHTML='';
-    /* PRO DEFENDER es una pantalla entera (mapa, tienda, menús propios): el
+    /* PRO DEFENDER y FILO son una pantalla entera (mapa, tienda, menús propios): el
        iframe ocupa toda la ventana, como PRO HERO, y vuelve con su botón. */
     if(PLENO.has(juego))document.documentElement.classList.add('jg-club-pleno');
     for(const id of ['btnMusica','volMusica','btnSonido']){const el=document.getElementById(id);if(el){ocultos.push([el,el.style.display]);el.style.display='none';}}
-    frame=document.createElement('iframe');frame.title=juego==='boxhead'?'Pro BoxHead':juego==='minas'?'Mina Club — Buscaminas':juego==='tetris'?'Tetris Club':juego==='sortem'?'sortEm':juego==='bbtan'?'BBTAN':juego==='sopa'?'Sopa de letras':juego==='electro'?'Electrodle':juego==='integral'?'Integrodle':juego==='sudoku'?'Sudoku Arcade':juego==='fanal'?'FANAL':juego==='atasco'?'Atasco':juego==='aleteo'?'ALETEO':juego==='dosmil'?'2048':juego==='trigon'?'Trigon':juego==='typerace'?'Type Race':juego==='protiles'?'PRO TILES':juego==='pokelike'?'Pokelike':juego==='metrorush'?'Metro Rush':juego==='tulones'?'Tulones':juego==='prodefender'?'PRO DEFENDER':juego==='propac'?'PRO PACMAN':juego==='snaketd'?'Snake Club 3D':juego==='ajedrez'?'Ajedrez Club':'Snake Club';
+    frame=document.createElement('iframe');frame.title=juego==='boxhead'?'Pro BoxHead':juego==='minas'?'Mina Club — Buscaminas':juego==='tetris'?'Tetris Club':juego==='sortem'?'sortEm':juego==='bbtan'?'BBTAN':juego==='sopa'?'Sopa de letras':juego==='electro'?'Electrodle':juego==='integral'?'Integrodle':juego==='sudoku'?'Sudoku Arcade':juego==='fanal'?'FANAL':juego==='atasco'?'Atasco':juego==='aleteo'?'ALETEO':juego==='dosmil'?'2048':juego==='trigon'?'Trigon':juego==='typerace'?'Type Race':juego==='protiles'?'PRO TILES':juego==='pokelike'?'Pokelike':juego==='metrorush'?'Metro Rush':juego==='tulones'?'Tulones':juego==='prodefender'?'PRO DEFENDER':juego==='propac'?'PRO PACMAN':juego==='snaketd'?'Snake Club 3D':juego==='filo'?'FILO':juego==='ajedrez'?'Ajedrez Club':'Snake Club';
     frame.className='jg-solo-frame';
     frame.style.height=juego==='boxhead'?'720px':juego==='tetris'?'880px':juego==='sortem'||juego==='bbtan'||juego==='electro'||juego==='integral'||juego==='sudoku'||juego==='fanal'||juego==='atasco'||juego==='aleteo'||juego==='dosmil'||juego==='trigon'||juego==='typerace'||juego==='protiles'||juego==='pokelike'||juego==='tulones'||juego==='propac'||juego==='snaketd'||juego==='ajedrez'||juego==='metrorush'?'900px':'760px';
     const tema=()=>enviar({tipo:'tema',oscuro:document.documentElement.dataset.tema==='oscuro'});
@@ -283,7 +283,7 @@ export function crearSolo({juego,usuario,guardar,watch,volver,alResultado,partid
     /* Pro BoxHead no vive en juegos/club/: es el mismo marco de la sala, que con
        ?club=1 carga conexion.js y muestra la tabla en su menú (y no manda su alto:
        ocupa todo el marco). */
-    frame.src=(juego==='boxhead'?'juegos/boxhead/index.html?club=1&v=club-80':'juegos/club/'+juego+'/index.html?v=club-84')+'&embed=1&cuenta='+encodeURIComponent(cuenta)+(invitado?'&invitado=1':'')+(!invitado&&deInvitado?'&deinvitado=1':'');
+    frame.src=(juego==='boxhead'?'juegos/boxhead/index.html?club=1&v=club-80':'juegos/club/'+juego+'/index.html?v=club-86')+'&embed=1&cuenta='+encodeURIComponent(cuenta)+(invitado?'&invitado=1':'')+(!invitado&&deInvitado?'&deinvitado=1':'');
     host.appendChild(frame);
   }
   function destruir(){muerto=true;document.documentElement.classList.remove('jg-club-inm','jg-club-pleno');temaObserver?.disconnect();if(off)off();window.removeEventListener('message',mensaje);for(const [el,valor]of ocultos)el.style.display=valor;frame?.remove();host.innerHTML='';ambientar('');}

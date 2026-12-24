@@ -64,10 +64,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tt-ctl>button{background:#ffffff08;color:var(--apagado);border:1px solid var(--borde);border-radius:999px;padding:6px 12px;font-size:12px}.tt-ctl>button:hover{color:#fff;border-color:var(--acento)}
 .tt-ctl .vj-ctl{color:var(--tinta)}
 kbd{display:inline-block;min-width:20px;padding:1px 5px;border:1px solid var(--borde);border-bottom-width:2px;border-radius:5px;background:var(--caja);font:600 11px ui-monospace,monospace;color:var(--tinta)}
-.tt-tactil{display:none;justify-content:center;gap:6px;flex-wrap:wrap;margin:12px 0 0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none}
-.tt-tactil button{font-size:22px;min-width:48px;min-height:48px;border-radius:12px;border:1px solid var(--borde);background:var(--caja);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 /* En táctil sobran las teclas, no el volumen. */
-@media(pointer:coarse){.tt-tactil{display:flex}.tt-teclas,.tt-ctl>button{display:none}}
+@media(pointer:coarse){.tt-teclas,#teclas,.tt-con-teclas{display:none}}
+@media not all and (pointer:coarse){#tactilCfg{display:none}}
+.tt-capa-mas{display:none}
 
 /* La clasificación, dentro de la consola y con su mismo traje (conexion.css
    la pinta blanca para los juegos claros del club). */
@@ -112,36 +112,8 @@ kbd{display:inline-block;min-width:20px;padding:1px 5px;border:1px solid var(--b
 @keyframes avisoGrande{0%{opacity:0;transform:scale(2.2);filter:blur(4px)}12%{opacity:1;transform:scale(.92);filter:none}22%{transform:scale(1.06)}32%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-34px) scale(1.05)}}
 @media (prefers-reduced-motion:reduce){.tt-aviso.ve,.tt-aviso[data-k].ve{animation:aviso 1.4s linear}}
 
-/* Modo celular (CLAUDE.md, «Modo celular»): mientras se juega en un teléfono en
-   vertical, `club-inm` (conexion.js) deja solo el pozo, sus cajas, una barra
-   de datos encima y la franja de botones abajo. El pozo sigue siendo 300×600
-   lógicos: solo cambia la escala a la que se pinta. */
+/* La barra de datos y todo lo del teléfono están en movil.css. */
 .tt-hud{display:none}
-html.club-inm,html.club-inm body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-html.club-inm{--lado:58px;--franja:clamp(58px,11dvh,96px);--hueco:6px}
-html.club-inm .tt-cab,html.club-inm .tt-modos,html.club-inm .tt-pie,html.club-inm .tt-rank,html.club-inm .club-volver,html.club-inm .club-ranking,html.club-inm .tt-datos,html.club-inm .club-vol-flota{display:none!important}
-html.club-inm .shell{max-width:none;height:100dvh;box-sizing:border-box;margin:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-html.club-inm .tt-escena{height:100%;box-sizing:border-box;padding:4px 0 0;border:0;border-radius:0;box-shadow:none}
-html.club-inm .tt-layout,html.club-inm .tt-layout:has(.tt-rank:not(:empty)){display:block;height:100%}
-html.club-inm .tt-centro{height:100%;display:flex;flex-direction:column}
-html.club-inm .tt-juego{flex:1;min-height:0;gap:var(--hueco);align-items:flex-start}
-html.club-inm .tt-lado{width:var(--lado);gap:6px}
-html.club-inm .tt-caja{padding:5px 3px;border-radius:10px}
-html.club-inm .tt-caja small{font-size:8px;letter-spacing:.06em}
-html.club-inm .tt-caja canvas{width:100%;height:auto}
-html.club-inm .tt-pozo{padding:4px}
-html.club-inm .tt-pozo canvas{width:auto;height:min(calc(100dvh - var(--franja) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 20px),calc((100vw - 2*var(--lado) - 2*var(--hueco) - env(safe-area-inset-left) - env(safe-area-inset-right) - 8px)*2))}
-html.club-inm .tt-capa{inset:4px}
-html.club-inm .tt-hud{display:flex;position:absolute;top:4px;left:4px;right:4px;z-index:2;align-items:center;gap:6px;padding:3px 4px 3px 7px;background:#070b15b3;border-radius:9px 9px 0 0;font:600 11px/1.1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--tinta);pointer-events:none}
-html.club-inm .tt-hud span{display:flex;flex-direction:column;min-width:0}
-html.club-inm .tt-hud small{font-size:7px;letter-spacing:.08em;text-transform:uppercase;color:var(--apagado)}
-html.club-inm .tt-hud b{font-weight:700;white-space:nowrap}
-html.club-inm #hudPausa{margin-left:auto;pointer-events:auto;min-width:30px;min-height:28px;border-radius:8px;border:1px solid var(--borde);background:var(--caja);color:var(--tinta);font-size:11px;touch-action:manipulation}
-html.club-inm .tt-hud .tt-hud-vol{pointer-events:auto;flex-direction:row}
-html.club-inm .tt-hud .vj-ctl{padding:0;border:0;background:none}html.club-inm .tt-hud .vj-ctl :is(input,output){display:none}
-html.club-inm .tt-tactil{display:flex;flex-wrap:nowrap;height:var(--franja);box-sizing:border-box;margin:0;padding:6px 6px 4px;gap:5px}
-html.club-inm .tt-tactil button{flex:1;min-width:0;min-height:48px;height:100%;font-size:24px;color:var(--tinta)}
-html.club-inm .tt-tactil [data-a=contragira]{display:none}
 
 /* VS Bots (vs.js): la dificultad, debajo de los modos, y los tres pozos
    rivales en una columna a la derecha. `#tt.vs` está puesto mientras el
@@ -172,19 +144,9 @@ html.club-inm .tt-tactil [data-a=contragira]{display:none}
 /* En pantallas angostas los rivales bajan a una fila propia, debajo del
    pozo: game.js (`ubicaRivales`) saca la columna de `.tt-juego` y la pone
    detrás, así las tres columnas de siempre se encogen como antes. */
-.tt-centro>.tt-rivales{flex-direction:row;justify-content:center;width:100%;margin:12px 0 0}
-.tt-centro>.tt-rivales .tt-rival canvas{width:64px}
+:is(.tt-centro,.tt-mesa-caja)>.tt-rivales{flex-direction:row;justify-content:center;width:100%;margin:12px 0 0}
+:is(.tt-centro,.tt-mesa-caja)>.tt-rivales .tt-rival canvas{width:64px}
 @media(max-width:560px){.tt-modos{grid-template-columns:repeat(2,1fr)}}
-/* En el celular, los rivales son una tercera columna fina, y el pozo se
-   achica lo justo para que quepa. */
-html.club-inm .tt-difs{display:none!important}
-html.club-inm .tt-rivales{flex-direction:column;justify-content:flex-start;width:var(--lado);gap:5px}
-html.club-inm .tt-rival{padding:3px;border-radius:8px}
-html.club-inm .tt-rival canvas{width:100%}
-html.club-inm .tt-rival .dat{display:none}
-html.club-inm .tt-rival .nom{font-size:9px}
-html.club-inm .tt-rival.fuera::after{font-size:16px}
-html.club-inm #tt.vs .tt-pozo canvas{height:min(calc(100dvh - var(--franja) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 20px),calc((100vw - 3*var(--lado) - 3*var(--hueco) - env(safe-area-inset-left) - env(safe-area-inset-right) - 8px)*2))}
 
 /* VS Bots: quién ataca a quién (game.js, `pintaRivales`/`pintaBatalla`).
    Tu objetivo lleva una diana dorada (tu color) y el sello «Objetivo»;
@@ -233,24 +195,13 @@ html.club-inm #tt.vs .tt-pozo canvas{height:min(calc(100dvh - var(--franja) - en
 .tt-pozo[data-apuntan="3"]{box-shadow:0 0 0 3px #ff4a5e,0 0 44px #ff4a5e88,0 22px 50px #000b;animation:ttMira .8s ease-in-out infinite}
 @keyframes ttMira{50%{box-shadow:0 0 0 2px #ff4a5e66,0 0 18px #ff4a5e33,0 22px 50px #000b}}
 .tt-misil{position:fixed;left:0;top:0;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:radial-gradient(circle,#fff 0 22%,var(--c,#ff5a4a) 48%,transparent 72%);box-shadow:0 0 16px 5px var(--c,#ff5a4a);pointer-events:none;z-index:60}
-.tt-hud-obj{display:none!important}
-html.club-inm #tt.vs .tt-hud-obj{display:flex!important;max-width:64px}
-html.club-inm #tt.vs .tt-hud-obj b{overflow:hidden;text-overflow:ellipsis}
-html.club-inm .tt-batalla{display:none!important}
-html.club-inm .tt-rival .apunta{font-size:8px}
-html.club-inm .tt-sello{font-size:7px;top:-7px;padding:0 4px}
-html.club-inm .tt-diana i{width:9px;height:9px;border-width:2px}
 @media (prefers-reduced-motion:reduce){.tt-pozo[data-apuntan],.tt-bat-ap.peligro,.tt-rival.teapunta .apunta,.tt-rival.objetivo .tt-diana{animation:none}}
-html.club-inm .tt-lienzo{width:100%}
-html.club-inm #tt.vs .tt-hud-rec{display:none}
 /* Personalidades (vs.js, PERSONAS): la cara del ánimo junto al nombre y el
    rol con el porqué de su objetivo debajo. */
 .tt-rival .cara{font-style:normal;margin-right:3px;font-size:12px}
 .tt-rival .rol{font-size:9px;color:var(--apagado);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;letter-spacing:.02em}
 .tt-feed small{color:var(--apagado);font-size:11px}
 .tt-rival .porque{min-height:1.15em;font-size:9px;font-style:italic;color:#c9d3e6;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
-html.club-inm .tt-rival :is(.rol,.porque){display:none}
-html.club-inm .tt-rival .cara{font-size:9px;margin-right:1px}
 
 /* ---------- La Batalla ELO (game.js: ponElo, terminaElo) ----------
    El panel de arriba: tu ELO con su rango y su barra hacia el siguiente, tus
@@ -289,7 +240,7 @@ html.club-inm .tt-rival .cara{font-size:9px;margin-right:1px}
   .tt-elo{grid-template-columns:1fr;padding:10px;gap:10px}
   .tt-elo-rival em{display:none}
 }
-html.club-inm .tt-elo,html.tt-pleno .tt-elo{display:none!important}
+html.tt-pleno:where(:not(.club-inm)) .tt-elo{display:none!important}
 /* El ELO que cambia, en la capa del final. */
 .tt-capa-elo{display:flex;flex-direction:column;align-items:center;gap:2px;margin:4px 0}
 .tt-capa-elo[hidden]{display:none}
@@ -329,36 +280,33 @@ html.club-inm .tt-elo,html.tt-pleno .tt-elo{display:none!important}
 .tt-sello-grande small{margin-top:6px;font:800 13px system-ui,sans-serif;color:#fff;text-shadow:0 2px 0 #000;letter-spacing:.06em;text-transform:uppercase}
 .tt-sello-grande.ve{animation:ttSello 1.5s cubic-bezier(.2,.9,.3,1.2)}
 @keyframes ttSello{0%{opacity:0;transform:scale(2.6)}12%{opacity:1;transform:scale(.9)}20%{transform:scale(1.05)}28%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:scale(1.15)}}
-.tt-hud-furia{display:none!important}
-html.club-inm #tt.vs .tt-hud-furia{display:flex!important}
 @media (prefers-reduced-motion:reduce){.tt-sello-grande.ve{animation:aviso 1.4s linear}.tt-pozo[data-peligro]::after,#tt.en-batalla .tt-escena::after,.tt-bat-furia.arde{animation:none}}
 
 /* ---------- Pantalla completa (⛶ o F; game.js: alternaPc) ----------
-   `html.tt-pleno` mientras el documento está a pantalla completa: solo el
+   `html.tt-pleno:where(:not(.club-inm))` mientras el documento está a pantalla completa: solo el
    juego, el pozo a toda la altura sin deformarse y el pie con la salida. */
 .tt-pleno-btn[hidden]{display:none!important}
-html.club-inm #hudPleno{pointer-events:auto;min-width:30px;min-height:28px;border-radius:8px;border:1px solid var(--borde);background:var(--caja);color:var(--tinta);font-size:13px;touch-action:manipulation}
-html.tt-pleno,html.tt-pleno body{height:100%;overflow:hidden;background:#05070e}
-html.tt-pleno .tt-cab,html.tt-pleno .tt-modos,html.tt-pleno .tt-rank,html.tt-pleno .club-volver,html.tt-pleno .club-ranking,html.tt-pleno .tt-teclas,html.tt-pleno .club-vol-flota{display:none!important}
-html.tt-pleno .shell{max-width:none;height:100vh;height:100dvh;margin:0;padding:0}
-html.tt-pleno .tt-escena{height:100%;border:0;border-radius:0;padding:10px 16px 6px;display:flex;flex-direction:column}
-html.tt-pleno .tt-layout,html.tt-pleno .tt-layout:has(.tt-rank:not(:empty)){display:flex;flex:1;min-height:0}
-html.tt-pleno .tt-centro{flex:1;min-height:0;display:flex;flex-direction:column}
-html.tt-pleno .tt-batalla{margin:0 auto 8px}
-html.tt-pleno .tt-juego{flex:1;min-height:0;align-items:center}
-html.tt-pleno .tt-pozo canvas{width:auto;height:calc(100dvh - 120px);max-width:calc((100vw - 420px) * 1)}
-html.tt-pleno #tt.vs .tt-pozo canvas{height:calc(100dvh - 205px)}
-html.tt-pleno .tt-lado{width:clamp(110px,11vw,160px)}
-html.tt-pleno .tt-rivales{width:clamp(100px,10vw,150px)}
-html.tt-pleno .tt-rival canvas{width:100%}
-html.tt-pleno .tt-pie{margin:6px 0 0}
-html.tt-pleno .tt-capa h2{font-size:52px}
+html.tt-pleno:where(:not(.club-inm)),html.tt-pleno:where(:not(.club-inm)) body{height:100%;overflow:hidden;background:#05070e}
+html.tt-pleno:where(:not(.club-inm)) .tt-cab,html.tt-pleno:where(:not(.club-inm)) .tt-modos,html.tt-pleno:where(:not(.club-inm)) .tt-rank,html.tt-pleno:where(:not(.club-inm)) .club-volver,html.tt-pleno:where(:not(.club-inm)) .club-ranking,html.tt-pleno:where(:not(.club-inm)) .tt-teclas,html.tt-pleno:where(:not(.club-inm)) .club-vol-flota{display:none!important}
+html.tt-pleno:where(:not(.club-inm)) .shell{max-width:none;height:100vh;height:100dvh;margin:0;padding:0}
+html.tt-pleno:where(:not(.club-inm)) .tt-escena{height:100%;border:0;border-radius:0;padding:10px 16px 6px;display:flex;flex-direction:column}
+html.tt-pleno:where(:not(.club-inm)) .tt-layout,html.tt-pleno:where(:not(.club-inm)) .tt-layout:has(.tt-rank:not(:empty)){display:flex;flex:1;min-height:0}
+html.tt-pleno:where(:not(.club-inm)) .tt-centro{flex:1;min-height:0;display:flex;flex-direction:column}
+html.tt-pleno:where(:not(.club-inm)) .tt-batalla{margin:0 auto 8px}
+html.tt-pleno:where(:not(.club-inm)) .tt-juego{flex:1;min-height:0;align-items:center}
+html.tt-pleno:where(:not(.club-inm)) .tt-pozo canvas{width:auto;height:calc(100dvh - 120px);max-width:calc((100vw - 420px) * 1)}
+html.tt-pleno:where(:not(.club-inm)) #tt.vs .tt-pozo canvas{height:calc(100dvh - 205px)}
+html.tt-pleno:where(:not(.club-inm)) .tt-lado{width:clamp(110px,11vw,160px)}
+html.tt-pleno:where(:not(.club-inm)) .tt-rivales{width:clamp(100px,10vw,150px)}
+html.tt-pleno:where(:not(.club-inm)) .tt-rival canvas{width:100%}
+html.tt-pleno:where(:not(.club-inm)) .tt-pie{margin:6px 0 0}
+html.tt-pleno:where(:not(.club-inm)) .tt-capa h2{font-size:52px}
 /* Jugando, el panel del ELO se esconde: la barra de batalla toma su lugar. */
 #tt.en-batalla .tt-elo{display:none}
-html.tt-pleno .tt-juego{align-items:flex-start}
-html.tt-pleno .tt-feed{min-height:0}
-html.tt-pleno .tt-rival canvas{width:auto;max-width:100%;height:calc((100dvh - 330px) / 3)}
-html.tt-pleno .tt-rival :is(.porque,.dat){display:none}
+html.tt-pleno:where(:not(.club-inm)) .tt-juego{align-items:flex-start}
+html.tt-pleno:where(:not(.club-inm)) .tt-feed{min-height:0}
+html.tt-pleno:where(:not(.club-inm)) .tt-rival canvas{width:auto;max-width:100%;height:calc((100dvh - 330px) / 3)}
+html.tt-pleno:where(:not(.club-inm)) .tt-rival :is(.porque,.dat){display:none}
 /* La barra de batalla tiene alto fijo: antes el registro crecía de 0 a 3
    líneas y la fila de arriba se partía en dos cuando los textos se alargaban
    («Te apuntan X Y»), y todo el pozo de abajo saltaba con cada ataque. Ahora
@@ -367,7 +315,7 @@ html.tt-pleno .tt-rival :is(.porque,.dat){display:none}
 .tt-bat-fila{flex-wrap:nowrap;white-space:nowrap;overflow:hidden;height:24px}
 .tt-bat-fila>span{min-width:0;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
 .tt-bat-vivos,.tt-bat-furia{flex:none!important}
-.tt-feed,html.tt-pleno .tt-feed{display:block;height:calc(3 * 20px);min-height:0;overflow:hidden}
+.tt-feed,html.tt-pleno:where(:not(.club-inm)) .tt-feed{display:block;height:calc(3 * 20px);min-height:0;overflow:hidden}
 .tt-feed p{height:20px;line-height:20px}
 .tt-feed .tt-chip,.tt-bat-fila .tt-chip{line-height:16px}
 @media(max-width:900px){.tt-bat-obj small{display:none}}
@@ -413,9 +361,9 @@ html.tt-pleno .tt-rival :is(.porque,.dat){display:none}
 .tt-res-auto{display:inline-flex;align-items:center;gap:5px;margin-top:6px;font-size:11px;color:var(--apagado);cursor:pointer}
 .tt-res-auto input{accent-color:var(--acento)}
 .tt-capa.resultado button#jugar{margin-top:4px;min-width:210px}
-html.tt-pleno .tt-capa.resultado h2{font-size:36px}
-html.tt-pleno .tt-res-cuenta li{font-size:14px}
-html.tt-pleno .tt-res-nota{font-size:12px!important}
+html.tt-pleno:where(:not(.club-inm)) .tt-capa.resultado h2{font-size:36px}
+html.tt-pleno:where(:not(.club-inm)) .tt-res-cuenta li{font-size:14px}
+html.tt-pleno:where(:not(.club-inm)) .tt-res-nota{font-size:12px!important}
 
 /* ---------- La mesa (mesa.js) ----------
    Con `html.tt-mesa` cada bloque va suelto dentro de `#mesa`, siempre con su
@@ -491,10 +439,10 @@ html.tt-editando .tt-oculto{visibility:visible!important;opacity:.18}
 .tt-ed input[type=checkbox]{accent-color:var(--acento);width:16px;height:16px;margin:0}
 .tt-ed select{background:var(--caja);color:var(--tinta);border:1px solid var(--borde);border-radius:7px;padding:4px 6px;font:inherit}
 .tt-ed :focus-visible,.tt-asa:focus-visible{outline:2px solid #fff;outline-offset:2px}
-html.tt-pleno .tt-ed{position:fixed;right:16px;bottom:16px;width:310px;margin:0;z-index:40}
-html.tt-pleno .tt-ed-cab::after{content:"⠿";margin-left:auto;color:var(--apagado)}
-html.tt-pleno .tt-ed-cab{cursor:move;touch-action:none;-webkit-user-select:none;user-select:none}
-html.tt-pleno .tt-ed-fila>span{width:100%}
+html.tt-pleno:where(:not(.club-inm)) .tt-ed{position:fixed;right:16px;bottom:16px;width:310px;margin:0;z-index:40}
+html.tt-pleno:where(:not(.club-inm)) .tt-ed-cab::after{content:"⠿";margin-left:auto;color:var(--apagado)}
+html.tt-pleno:where(:not(.club-inm)) .tt-ed-cab{cursor:move;touch-action:none;-webkit-user-select:none;user-select:none}
+html.tt-pleno:where(:not(.club-inm)) .tt-ed-fila>span{width:100%}
 .tt-asas,.tt-guias{position:absolute;inset:0;z-index:10;pointer-events:none}
 .tt-asa{position:absolute;pointer-events:auto;cursor:move;touch-action:none;border:1px dashed #ffffff66;border-radius:10px;-webkit-user-select:none;user-select:none}
 .tt-asa:hover{border-color:#fff}

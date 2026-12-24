@@ -113,8 +113,10 @@ the page itself, so `tetris.js` toggles `html.jg-tt-inm` (only while
 `juego()`, i.e. playing and not out). The layout in all of them: a thin data
 bar on top, the game filling the rest without distortion (`100dvh`,
 safe-area insets, no scroll/zoom/selection), and a control strip of at most
-~15 % of the height with buttons ≥ 48 px — Tetris `◀ ▼ ▶ ⟳ ⤓ ⇄` (⟲ hidden),
-rival wells in a narrow right column in the room; ALETEO flaps on a tap
+~15 % of the height with buttons ≥ 48 px — Tetris is the exception: it also
+plays in landscape (`Club.inmersivo(on, {apaisado: true})`), stays immersive on
+pause and game over, and has its own layout, gestures and editor
+(`juegos/club/tetris/CLAUDE.md`, «En el teléfono»); ALETEO flaps on a tap
 anywhere; FANAL ◀ ▶ left and ✦ right; PRO PACMAN `⚡ ◀ ▲ ▼ ▶ ◎` plus swiping
 anywhere. Only the screen changes: the controls
 send the same actions as the keyboard, so proofs, `mando.js` and the

@@ -26,6 +26,7 @@
 import { tintaDe } from "./tintas.js";
 import { JUEGOS, ordenaRanks } from "./motor.js";
 import { LOGROS, SOLO_PREFIJO, reparto } from "./logros.js";
+import { nivelDeCategoriaFilo, marcaFilo } from "./solo/filo-niveles.js";
 import { TIENDA, HALLOWEEN, NAVIDAD, precioDe, tiendaHalloweenAbierta, tiendaNavidadAbierta, coleccionHalloween, coleccionNavidad, regalosHechos, edicionesDe } from "./tienda.js";
 
 export const LARGO_BIO = 120;
@@ -91,7 +92,7 @@ export const MARCOS = [
   ].map(([club, n]) => ({ id: "club" + club, n, req: { desafio: club } })),
   /* Uno por juego, para quien es n.º 1 en cualquiera de sus tablas. */
   ...[
-    ["tsnake", "snake", "Serpiente"], ["tsnaketd", "snaketd", "Serpiente que salta"], ["tminas", "minas", "Campo minado"], ["ttetris", "tetris", "Tetrominós"],
+    ["tsnake", "snake", "Serpiente"], ["tsnaketd", "snaketd", "Serpiente que salta"], ["tfilo", "filo", "Tajo de neón"], ["tminas", "minas", "Campo minado"], ["ttetris", "tetris", "Tetrominós"],
     ["tsortem", "sortem", "Bloques en orden"], ["tbbtan", "bbtan", "Bola retro"], ["tsopa", "sopa", "Sopa de letras"],
     ["telectro", "electro", "Circuito"], ["tintegral", "integral", "Integral dorada"], ["tfrontera", "frontera", "Símbolos de la Frontera"], ["tpokemon", "pokemon", "Poké Ball"],
     ["tescondite", "escondite", "Escondidos"], ["tcartas", "cartas", "Tres elementos"], ["tcuadritos", "cuadritos", "Puntos y cajas"],
@@ -101,7 +102,7 @@ export const MARCOS = [
     ["tworms", "worms", "Artillería"], ["tyemas", "yemas", "Huevos en guerra"], ["tzombis", "zombis", "Horda"],
     ["tclue", "clue", "Pistas"], ["tajedrez", "ajedrez", "Caballo de oro"], ["tmonedas", "monedas", "Tesoro"],
     ["tprodrop", "prodrop", "Coleccionista"], ["tsudoku", "sudoku", "Cuadrícula arcade"], ["tfanal", "fanal", "Última luz"], ["tboxhead", "boxhead", "Cabeza cuadrada"], ["thaxball", "haxball", "Arco de oro"], ["tbt3", "bt3", "Ki desbordante"], ["ttulones", "tulones", "Torre de tulones"], ["tatasco", "atasco", "Luz verde"], ["taleteo", "aleteo", "Ala negra"], ["tdosmil", "dosmil", "Ficha dorada"],
-    ["tmetrorush", "metrorush", "Maquinista"], ["ttrigon", "trigon", "Triángulos"], ["tprotiles", "protiles", "Teclas de piano"], ["thero", "hero", "Púa dorada"], ["tmemazo", "memazo", "Marco de meme"], ["tbasta", "basta", "¡Basta!"], ["tgarabato", "garabato", "Garabato de oro"], ["tpool", "pool", "Bola ocho"], ["ttopo", "topo", "Madriguera"]
+    ["tmetrorush", "metrorush", "Maquinista"], ["ttrigon", "trigon", "Triángulos"], ["tprotiles", "protiles", "Teclas de piano"], ["thero", "hero", "Púa dorada"], ["tmemazo", "memazo", "Marco de meme"], ["tbasta", "basta", "¡Basta!"], ["tgarabato", "garabato", "Garabato de oro"], ["tpool", "pool", "Bola ocho"], ["ttopo", "topo", "Madriguera"], ["ttrastienda", "trastienda", "Turno de noche"]
   ].map(([id, top, n]) => ({ id, n, anim: true, req: { top } }))
 ];
 
@@ -144,7 +145,7 @@ export const FONDOS = [
   { id: "nochebuena", n: "Nochebuena", oscuro: true, anim: true, nv: true, req: { coleccion: 13, t: "nv" }, css: () => "radial-gradient(ellipse at 50% 100%, #fbbf2444, transparent 60%), linear-gradient(180deg, #06051c 0%, #1a1046 55%, #3b1a3f 100%)" }
 ];
 
-const NOMBRES_EXTRA = { minas: "Mina Club", snake: "Snake Club", snaketd: "Snake Club 3D", tetrisclub: "Tetris Club", boxheadclub: "Pro BoxHead", ajedrezclub: "Ajedrez Club", sortem: "sortEm", bbtan: "BBTAN", sopa: "Sopa de letras", electro: "Electrodle", integral: "Integrodle", frontera: "Frontera Batalla", sudoku: "Sudoku Arcade", fanal: "FANAL", atasco: "Atasco", aleteo: "ALETEO", dosmil: "2048", trigon: "Trigon", typeraceclub: "Type Race", protiles: "PRO TILES", pokelike: "Pokelike", metrorush: "Metro Rush", prodefender: "PRO DEFENDER", propac: "PRO PACMAN" };
+const NOMBRES_EXTRA = { minas: "Mina Club", snake: "Snake Club", snaketd: "Snake Club 3D", filo: "FILO", tetrisclub: "Tetris Club", boxheadclub: "Pro BoxHead", ajedrezclub: "Ajedrez Club", sortem: "sortEm", bbtan: "BBTAN", sopa: "Sopa de letras", electro: "Electrodle", integral: "Integrodle", frontera: "Frontera Batalla", sudoku: "Sudoku Arcade", fanal: "FANAL", atasco: "Atasco", aleteo: "ALETEO", dosmil: "2048", trigon: "Trigon", typeraceclub: "Type Race", protiles: "PRO TILES", pokelike: "Pokelike", metrorush: "Metro Rush", prodefender: "PRO DEFENDER", propac: "PRO PACMAN" };
 export const nombreJuego = j => (JUEGOS[j] && JUEGOS[j].nombre) || NOMBRES_EXTRA[j] || j;
 
 /* Las partes de una categoría del club, para decirla en palabras. */
@@ -165,6 +166,7 @@ export const juegoDeCategoria = c => Object.keys(SOLO_PREFIJO).find(k => String(
 export function nombreCategoria(c) {
   const j = juegoDeCategoria(c);
   if (!j) return String(c);
+  if (j === "filo") { const n = nivelDeCategoriaFilo(c); return `FILO · ${n ? n.nombre : c}`; }
   const resto = String(c).slice(SOLO_PREFIJO[j].length).split("-").map(p => PARTES[p] || p);
   return `${nombreJuego(j)} · ${resto.join(", ")}`;
 }
@@ -186,6 +188,7 @@ const porTiempo = c => /^club-(minas|sortem)-/.test(c) || c === "club-tetris-spr
 export function valorMarca(c, f) {
   if (!f) return "";
   if (porTiempo(c)) return `${((f.tiempo || 0) / 1000).toFixed(2)} s`;
+  if (String(c).startsWith("club-filo-")) return marcaFilo(String(c), f);
   if (String(c).startsWith("club-bbtan-")) return `ronda ${f.puntos || 0}`;
   if (String(c).startsWith("club-frontera-")) return `${f.puntos || 0} ${f.puntos === 1 ? "victoria" : "victorias"}`;
   if (c === "club-fanal-jornadas") return `jornada ${f.puntos || 0}`;
@@ -209,7 +212,7 @@ export function valorMarca(c, f) {
   return `${(f.puntos || 0).toLocaleString("es-CL")} pts`;
 }
 // El mismo orden que la tabla del club (discord.js: ordenSolo).
-const ordenMarca = (a, b) => b.puntos - a.puntos || a.tiempo - b.tiempo || String(a.uid).localeCompare(String(b.uid));
+export const ordenMarca = (a, b) => b.puntos - a.puntos || a.tiempo - b.tiempo || String(a.uid).localeCompare(String(b.uid));
 
 /* Los n.º 1: uid → Set de tops (el juego, "zombis", "monedas" o
    "prodrop"). Solo cuentan las tablas de dos o más personas (ser primero

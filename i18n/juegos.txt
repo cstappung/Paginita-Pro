@@ -726,3 +726,79 @@ Sin premio || No win || Nessun premio
 Gana la casa || The house wins || Vince il banco
 El Casino, de gala || The Casino, dressed up || Il Casinò, in abito da sera
 Seis mesas en 3D y un pingüino de smoking || Six 3D tables and a penguin in black tie || Sei tavoli in 3D e un pinguino in smoking
+Controles táctiles || Touch controls || Comandi touch
+Mueve y estira cada parte a tu gusto || Move and stretch every part as you like || Sposta e allunga ogni parte a tuo gusto
+Cómo jugar || How to play || Come giocare
+Botones y gestos || Buttons and gestures || Pulsanti e gesti
+Solo botones || Buttons only || Solo pulsanti
+Solo gestos || Gestures only || Solo gesti
+Arrastre || Drag || Trascinamento
+Preciso || Precise || Preciso
+Normal || Normal || Normale
+Rápido || Fast || Veloce
+Girar y soltar || Rotate and drop || Ruota e lascia
+Con la derecha || Right hand || Con la destra
+Con la izquierda || Left hand || Con la sinistra
+Vibración || Vibration || Vibrazione
+Toca || Tap || Tocca
+gira (a la izquierda, al revés) || rotates (on the left, backwards) || ruota (a sinistra, al contrario)
+Arrastra || Drag || Trascina
+mueve la pieza || moves the piece || sposta il pezzo
+Baja y mantén || Pull down and hold || Giù e tieni premuto
+cae más rápido || falls faster || cade più veloce
+Golpe abajo || Flick down || Colpo in giù
+suelta de una || drops at once || lascia subito
+Desliza arriba || Swipe up || Scorri in su
+guarda la pieza || holds the piece || conserva il pezzo
+Izquierda || Left || Sinistra
+Derecha || Right || Destra
+Bajar || Down || Giù
+Soltar || Drop || Lascia
+Girar || Rotate || Ruota
+Girar al revés || Rotate backwards || Ruota al contrario
+Cambiar de objetivo || Change target || Cambia bersaglio
+Acomodar || Arrange || Disponi
+Arrastra un bloque para moverlo. Tócalo y tira de una esquina para estirarlo. || Drag a block to move it. Tap it and pull a corner to stretch it. || Trascina un blocco per spostarlo. Toccalo e tira un angolo per allungarlo.
+Elegido: || Selected: || Scelto:
+Original || Original || Originale
+Mostrar || Show || Mostra
+Mover || Move || Sposta
+Batalla ELO · de pie || ELO Battle · portrait || Battaglia ELO · verticale
+Batalla ELO · apaisado || ELO Battle · landscape || Battaglia ELO · orizzontale
+Maratón, Sprint y Ultra · de pie || Marathon, Sprint and Ultra · portrait || Maratona, Sprint e Ultra · verticale
+Maratón, Sprint y Ultra · apaisado || Marathon, Sprint and Ultra · landscape || Maratona, Sprint e Ultra · orizzontale
+Controles || Controls || Comandi
+Menú y clasificación || Menu and ranking || Menu e classifica
+Pausa || Paused || Pausa
+Seguir || Resume || Continua
+En pie || Standing || In piedi
+Líneas || Lines || Linee
+Te apuntan || Aiming at you || Ti puntano
+Ver la sala || Back to the room || Torna alla stanza
+Jugar en grande || Play full screen || Gioca a tutto schermo
+Para mover y estirar cada bloque: Tetris Club → Batalla ELO → Acomodar. Aquí vale el mismo arreglo. || To move and stretch every block: Tetris Club → ELO Battle → Arrange. The same layout is used here. || Per spostare e allungare ogni blocco: Tetris Club → Battaglia ELO → Disponi. Qui vale la stessa disposizione.
+en {}:{} || in {}:{} || tra {}:{}
+Tu año en Paginita || Your year on Paginita || Il tuo anno su Paginita
+Juntando tus partidas… || Gathering your games… || Raccolgo le tue partite…
+Empezar || Start || Inizia
+Sube el volumen: va con música. || Turn the volume up: it comes with music. || Alza il volume: c'è la musica.
+Este año jugaste || This year you played || Quest'anno hai giocato
+Todas tuyas || All yours || Tutte tue
+Cada cubito es una de tus partidas. || Every little cube is one of your games. || Ogni cubetto è una delle tue partite.
+Cada partida son {} cubitos. || Every game is {} little cubes. || Ogni partita sono {} cubetti.
+Cada cubito son unas {} partidas. || Every little cube is about {} games. || Ogni cubetto sono circa {} partite.
+¿Cuál fue tu juego del año? || What was your game of the year? || Qual è stato il tuo gioco dell'anno?
+Elige antes de que se llene la barra. || Choose before the bar fills up. || Scegli prima che la barra si riempia.
+¡Lo sabías! || You knew it! || Lo sapevi!
+Tu juego del año fue || Your game of the year was || Il tuo gioco dell'anno è stato
+Tus {} más jugados || Your {} most played || I tuoi {} più giocati
+Tu rival del año fue || Your rival of the year was || Il tuo rivale dell'anno è stato
+Tu mejor marca || Your best score || Il tuo miglior risultato
+Según cómo jugaste, || Judging by how you played, || Da come hai giocato,
+eres… || you are… || sei…
+Así fue tu {} || That was your {} || Così è stato il tuo {}
+Gracias por jugar. Nos vemos en {}. || Thanks for playing. See you in {}. || Grazie per aver giocato. Ci vediamo nel {}.
+Guardar imagen || Save image || Salva immagine
+Ver de nuevo || Watch again || Rivedi
+Escena anterior || Previous scene || Scena precedente
+Escena siguiente || Next scene || Scena successiva

@@ -94,7 +94,7 @@ test('la popularidad desempata pero no le gana al texto',()=>{
 
 test('cada juego se encuentra por su nombre y los apodos apuntan a juegos que existen',()=>{
  for(const e of todas) assert.ok(ids(e.nombre,{max:3}).includes(e.id),e.id+' no sale buscando «'+e.nombre+'»');
- const conocidos=new Set([...todas.map(e=>e.id),'mascotas','prodrop']);
+ const conocidos=new Set([...todas.map(e=>e.id),'mascotas','prodrop','filo']);   // FILO está escondido (beta)
  for(const k of Object.keys(B.APODOS)) assert.ok(conocidos.has(k),'apodo de un juego que no existe: '+k);
  for(const e of todas) if(e.modo!=='bots') assert.ok(B.APODOS[e.id],e.id+' sin apodos en APODOS');
 });

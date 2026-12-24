@@ -80,6 +80,15 @@ function snaketd() {
   return aro(56, "#2f9be0", 5) + aro(56, "#8fdcff", 1.4, `stroke-dasharray="5 7"`) + isla + gira(5, piezas + cabeza) + chispas([[66, 40, 3, 1.6, 0], [66, 160, 2.4, 2, .5], [66, 280, 3, 1.8, 1]], "#e8fbff");
 }
 
+/* FILO: un tajo de luz da la vuelta al aro de neón y lo parte; llueve. */
+function filo() {
+  const hoja = trazo(60, 0, 64, "#ff4f8b", 7, `stroke-linecap="round" opacity=".28"`) + trazo(60, 22, 66, "#62d6e8", 4.4, `stroke-linecap="round" opacity=".7"`) + trazo(60, 42, 68, "#f4fdff", 2.6, `stroke-linecap="round"`) +
+    en(60, 70, `<path d="M-15-1.7L6-1.2L10 0L6 1.4L-15 1.7Z" fill="#fff" stroke="#62d6e8" stroke-width=".6"/><rect x="-17.4" y="-3.6" width="2.4" height="7.2" rx=".8" fill="#ffb84d"/><rect x="-25" y="-1.4" width="7.6" height="2.8" rx="1" fill="#221d44" stroke="#8f83d6" stroke-width=".5"/>`, 70);
+  const ciudad = cada(24, (i, a) => { const h = [5, 9, 6.5, 11, 7, 8.5][i % 6]; return en(51, a, `<rect x="-5.6" y="${-h}" width="11.2" height="${h}" fill="#17142f" stroke="#3b3470" stroke-width=".5"/><rect x="-2.8" y="${2 - h}" width="1.8" height="1.8" fill="${["#ffb84d", "#ff7fb0", "#62d6e8"][i % 3]}"/><rect x="1.2" y="${3.4 - h}" width="1.8" height="1.8" fill="${["#62d6e8", "#ffb84d", "#ff7fb0"][i % 3]}"/>`, a); });
+  const lluvia = [[78, 20, 1.1, 0], [82, 52, 1.4, -.5], [76, 318, 1.2, -.8], [84, 292, 1.5, -.3], [80, 130, 1.3, -.9], [79, 226, 1.2, -.2]].map(([r, a, d, ret]) => en(r, a, an("dr", d, `<path d="M1-5L-1 4" stroke="#bfe6ff" stroke-width="1" stroke-linecap="round" opacity=".8"/>`, ret))).join("");
+  return aro(51.5, "#0d0b1e", 3) + ciudad + aro(66, "#ff4f8b", 1.2, `opacity=".75" stroke-dasharray="26 5"`) + gira(2.6, hoja) + lluvia + chispas([[67, 45, 2.6, 1.3, 0], [67, 165, 2.2, 1.7, -.6], [67, 285, 2.6, 1.5, -1]], "#fff");
+}
+
 function minas() {
   const num = ["", "1", "", "2", "", "", "3", "", "1", "", "2", "", "", "1", "", ""];
   const col = { 1: "#2563eb", 2: "#16a34a", 3: "#dc2626" };
@@ -624,6 +633,15 @@ function topo() {
     cada(5, (i, a) => en(60, a + 18, hoyo(i), a + 18)) +
     en(67, 180, an("b", 1.8, llave)) + en(66, 0, an("hx", 1.4, rayo)) +
     chispas([[68, 70, 2.2, 1.6, 0], [68, 250, 2.2, 1.9, -.6]], "#a7f3d0");
+}
+
+function trastienda() {
+  /* Papel mural amarillo, tubos de luz que fallan de a uno y una sombra larga que asoma. */
+  const tubo = i => rect(15, 4.2, 1.2, i % 3 === 1 ? "#6b6338" : "#fffbe0", `stroke="#7a6a24" stroke-width=".7"`);
+  const sombra = `<path d="M-2.4 8L-2-2L-6 5L-5-3Q0-8 5-3L6 5L2-2L2.4 8Z" fill="#0b0a06"/><ellipse cy="-6.6" rx="2.3" ry="3.3" fill="#0b0a06"/><circle cx="-.9" cy="-7" r=".5" fill="#fff"/><circle cx=".9" cy="-7" r=".5" fill="#fff"/>`;
+  return aro(60, "#b9a040", 17) + cada(36, (i, a) => en(60, a, `<path d="M0-8.4V8.4" stroke="#8d7826" stroke-width=".7" opacity=".7"/>`)) + aro(51.5, "#3f3510", 2) + aro(68.5, "#3f3510", 2.2) +
+    cada(6, (i, a) => en(60, a + 30, an(i % 3 === 1 ? "pp" : "l", 2.2, tubo(i), n1(-i * .37)))) +
+    en(60, 180, an("pp", 3.4, sombra)) + en(62, 0, rect(9, 13, 1, "#14532d", `stroke="#4ade80" stroke-width="1.1"`) + `<circle cx="2.4" cy="1" r=".9" fill="#4ade80"/>`);
 }
 
 function monedas() {
@@ -1219,12 +1237,12 @@ function envuelto() {
 }
 
 const DIBUJOS = {
-  tsnake: snake, tsnaketd: snaketd, tminas: minas, ttetris: tetris, tsortem: sortem, tbbtan: bbtan, tsopa: sopa,
+  tsnake: snake, tsnaketd: snaketd, tfilo: filo, tminas: minas, ttetris: tetris, tsortem: sortem, tbbtan: bbtan, tsopa: sopa,
   telectro: electro, tintegral: integral, tfrontera: frontera, tpokemon: pokemon, tescondite: escondite, tcartas: cartas,
   tcuadritos: cuadritos, treversi: reversi, tgato: gato, torbita: orbita, tcadena: cadena, tflip: flip, tcacho: cacho,
   tuno: uno, tcatan: catan, tpresidente: presidente, tspicy: spicy, tworms: worms, tyemas: yemas,
   tzombis: zombis, tclue: clue, tajedrez: ajedrez, tmonedas: monedas, tprodrop: prodrop, tsudoku: sudoku, tfanal: fanal, tboxhead: boxhead, thaxball: haxball, tbt3: bt3, ttulones: tulones, tatasco: atasco, taleteo: aleteo, tdosmil: dosmil,
-  tmetrorush: metrorush, ttrigon: trigon, tprotiles: protiles, thero: hero, tmemazo: memazo, tbasta: basta, tgarabato: garabato, tpool: pool, ttopo: topo,
+  tmetrorush: metrorush, ttrigon: trigon, tprotiles: protiles, thero: hero, tmemazo: memazo, tbasta: basta, tgarabato: garabato, tpool: pool, ttopo: topo, ttrastienda: trastienda,
   cometa, vortice, sakura, plasma, mariposas,
   calabazas, murcielagos, telarana, fantasmas, caldero, parca, reycalabaza,
   luces, gorro, bastones, acebo, reno, globonieve, trineo, angel, envuelto

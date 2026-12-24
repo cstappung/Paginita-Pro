@@ -52,6 +52,7 @@
    por construcción y no por confianza.
    ============================================================ */
 import { LOGROS, SOLO_PREFIJO, deFila, deMarca } from "./logros.js";
+import { monedasFilo } from "./solo/filo-niveles.js";
 import PM from "../../../juegos/prodrop/motor.js";
 import PR from "../../../juegos/prodrop/retos.js";
 import MM from "../../../juegos/mascotas/motor.js";
@@ -77,7 +78,7 @@ export const TARIFA = { partida: 20, victoria: 40, empate: 20 };
 export const PESO = {
   escondite: 1, gato: 1, cartas: 1, cuadritos: 1, cadena: 1, tetris: 1, reversi: 1.2, orbita: 1.2,
   yemas: 1.3, spicy: 1.4, flip7: 1.5, cacho: 1.5, uno: 1.5, ajedrez: 1.6,
-  boxhead: 1.3, haxball: 1.2, bt3: 1.5, mkw: 1.5, tulones: 1.6, hero: 1.2, memazo: 1.4, basta: 1.4, garabato: 1.4, pool: 1.6, typerace: 1, topo: 2, worms: 1.8, presidente: 1.8, pokemon: 1.8, clue: 2.5, catan: 3
+  boxhead: 1.3, trastienda: 1.8, haxball: 1.2, bt3: 1.5, mkw: 1.5, tulones: 1.6, hero: 1.2, memazo: 1.4, basta: 1.4, garabato: 1.4, pool: 1.6, typerace: 1, topo: 2, worms: 1.8, presidente: 1.8, pokemon: 1.8, clue: 2.5, catan: 3
 };
 
 /* Lo que vale un logro según su nivel: 1 fácil … 4 legendario. */
@@ -94,7 +95,7 @@ export const NIVEL = {
   cadena: F + "132232", worms: F + "132323", flip7: F + "221232",
   cacho: F + "212132", uno: F + "121223", catan: F + "122213",
   presidente: F + "113322", spicy: F + "122113", tetris: F + "131332",
-  yemas: F + "133243", clue: F + "321233", boxhead: F + "232223", haxball: F + "123223", tulones: F + "232323", memazo: F + "313222", basta: F + "122332", garabato: F + "222334", typerace: F + "322312", topo: F + "232223",
+  yemas: F + "133243", clue: F + "321233", boxhead: F + "232223", trastienda: F + "132243", haxball: F + "123223", tulones: F + "232323", memazo: F + "313222", basta: F + "122332", garabato: F + "222334", typerace: F + "322312", topo: F + "232223",
   /* BT3 no lleva los de la fila (no clasifica): primera anfitrion visita revancha maraton incansable
      equipo dp infinito relampago. */
   bt3: "1112342212",
@@ -131,6 +132,8 @@ export const NIVEL = {
   /* Snake Club 3D, en el orden de LOGROS.snaketd: i200 i750 i2k · l300 l1k
      l3k · chico500 grande1k · t5 · p5k. */
   snaketd: "1231232234",
+  /* FILO, en el orden de LOGROS.filo: n1 n2 n3 n4 · p · o1 o2 o3 o4 · x1. */
+  filo: "1122223334",
   /* Ajedrez Club, en el orden de LOGROS.ajedrezclub: b1 b2 b3 b4 r1 r4
      e30 e60 e120 e180. */
   ajedrezclub: "1234241234",
@@ -262,6 +265,9 @@ function extraRecord(cat, f) {
   if (cat === "club-propac-puntos") return Math.floor(Math.min(f.puntos || 0, 1000000) / 500);
   // Snake Club 3D: 1 por cada 50 puntos del récord de cada tabla, tope en 20 000 (400 monedas).
   if (cat.startsWith("club-snaketd-")) return Math.floor(Math.min(f.puntos || 0, 20000) / 50);
+  /* FILO: terminar cada nivel y cada una de sus medallas pagan una vez
+     (PAGO_FILO); repetirlo no, así que no está en PAGO_CLUB ni en RECORD. */
+  if (cat.startsWith("club-filo-")) return monedasFilo(cat, f.tiempo, f.puntos);
   /* Ajedrez Club: ganarle a cada bot paga una vez lo que cuesta (20, 60,
      150 y 400), y cada estrella de los puzles 4 (las 180 son 720). */
   { const b = /^club-ajedrez-bot([1-4])$/.exec(cat); if (b) return [0, 20, 60, 150, 400][+b[1]]; }
