@@ -1,7 +1,7 @@
 // Baja y arma los modelos: un archivo por arma con la malla de primera persona
 // y, al final, la liviana que llevan los demás jugadores.
 import * as THREE from 'three';
-const { creaMaterial, ponDetalle } = await import(new URL('./materiales.js' + new URL(import.meta.url).search, import.meta.url).href);
+const { creaMaterial, creaVidrio, ponDetalle } = await import(new URL('./materiales.js' + new URL(import.meta.url).search, import.meta.url).href);
 
 let base = new URL('./', import.meta.url).href, calidad = 'media', renderer = null;
 const sello = new URL(import.meta.url).search, pedidos = new Map(), listos = new Map();
@@ -36,7 +36,7 @@ export function baja(id) {
   if (!pedidos.has(id)) pedidos.set(id, (async () => {
     const [i, h] = await Promise.all([pide(`${id}.bin`).then(infla).then(lee), imagen(`${id}.webp`), detalleListo()]); const chica = calidad === 'baja' ? await createImageBitmap(h, { resizeWidth: h.width / 2, resizeHeight: h.height / 2, resizeQuality: 'medium' }) : h;
     const t = new THREE.Texture(chica); t.colorSpace = THREE.NoColorSpace; t.flipY = false; t.anisotropy = calidad === 'baja' ? 1 : 4; t.needsUpdate = true;
-    const M = { ...i, id, horno: t, geo: geometria(i.mallas[0], true), geoMundo: i.mallas[1] && geometria(i.mallas[1], false), mats: {} }; delete M.mallas; M.nombres = i.mallas[0].mats; M.nombresMundo = i.mallas[1]?.mats; listos.set(id, M); return M;
+    const M = { ...i, id, horno: t, geo: geometria(i.mallas[0], true), geoMundo: i.mallas[1] && geometria(i.mallas[1], false), geoVidrio: i.vidrio ? geometria(i.mallas[i.vidrio], true) : null, mats: {} }; delete M.mallas; M.nombres = i.mallas[0].mats; M.nombresMundo = i.mallas[1]?.mats; listos.set(id, M); return M;
   })().catch((e) => { pedidos.delete(id); throw e; }));
   return pedidos.get(id);
 }
@@ -52,6 +52,8 @@ const zBoca = (M) => M.puntos.boca?.[2] ?? -.3;
 export function arma(M, mejorada) {
   const mat = (M.mats[mejorada ? 'm' : 'n'] ??= Object.assign(creaMaterial(M.nombres, { horno: M.horno, mejorada, bocaZ: zBoca(M), cambia: M.cambia }))), hs = {}, L = [];
   for (const h of M.huesos) { const b = new THREE.Bone(); b.name = h.n; const d = h.padre ? M.huesos.find((q) => q.n === h.padre).p : [0, 0, 0]; b.position.set(h.p[0] - d[0], h.p[1] - d[1], h.p[2] - d[2]); b.userData.reposo = b.position.clone(); (h.padre ? hs[h.padre] : { add() {} }).add(b); hs[h.n] = b; L.push(b); }
-  const s = new THREE.SkinnedMesh(M.geo, mat); s.frustumCulled = false; s.add(L[0]); s.updateMatrixWorld(true); s.bind(new THREE.Skeleton(L)); const g = new THREE.Group(); g.add(s); return { grupo: g, malla: s, huesos: hs, puntos: M.puntos, M, mat };
+  const s = new THREE.SkinnedMesh(M.geo, mat); s.frustumCulled = false; s.add(L[0]); s.updateMatrixWorld(true); s.bind(new THREE.Skeleton(L)); const g = new THREE.Group(); g.add(s);
+  if (M.geoVidrio) { const v = new THREE.SkinnedMesh(M.geoVidrio, creaVidrio()); v.frustumCulled = false; v.renderOrder = 2; g.add(v); v.bind(s.skeleton, s.bindMatrix); }
+  return { grupo: g, malla: s, huesos: hs, puntos: M.puntos, M, mat };
 }
 export function mundo(M, mejorada) { const mat = (M.mats[mejorada ? 'wm' : 'w'] ??= creaMaterial(M.nombresMundo, { mejorada, bocaZ: zBoca(M) })); mat.userData.compartido = true; const g = new THREE.Mesh(M.geoMundo, mat); g.castShadow = true; return g; }

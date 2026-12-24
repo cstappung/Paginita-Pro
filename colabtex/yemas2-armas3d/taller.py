@@ -300,7 +300,7 @@ def hornea(o, tam=1024, muestras=16, ao=.05, filo=.0016):
 def exporta(arma, disena, tam=1024, muestras=16, calidad=52, ao=.05, filo=.0016, liviana=2300):
     """La de primera persona con su textura, y al final del mismo archivo la liviana."""
     import cv2
-    LOD.fino = True; limpia(); a = arma; G = destapa(junta(a), a); hs = list(a.huesos); o = piel(G); me = o.data; n = len(me.polygons)
+    LOD.fino = True; limpia(); a = arma; vid = [p for p in a.piezas if p.mat == 'vidrio']; G = destapa(junta(a, [p for p in a.piezas if p.mat != 'vidrio']), a); hs = list(a.huesos); o = piel(G); me = o.data; n = len(me.polygons)
     # las piezas que se sacan se hornean aparte, para que no salgan negras
     v0 = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', v0); v0 = v0.reshape(-1, 3); tri = np.empty(n * 3, 'i'); me.loops.foreach_get('vertex_index', tri); tri = tri.reshape(-1, 3)
     from scipy.spatial import cKDTree
@@ -310,7 +310,9 @@ def exporta(arma, disena, tam=1024, muestras=16, calidad=52, ao=.05, filo=.0016,
     me.vertices.foreach_set('co', v1.ravel()); me.update(); A = hornea(o, tam, muestras, ao, filo); uv = np.empty(n * 6, 'f'); me.uv_layers[0].data.foreach_get('uv', uv); uv = uv.reshape(-1, 3, 2); uv[..., 1] = 1 - uv[..., 1]
     im = (np.concatenate([A[0], A[1]], 1) * 255 + .5).astype('u1'); os.makedirs(SALIDA, exist_ok=True); cv2.imwrite(f'{SALIDA}/{a.id}.webp', im, [cv2.IMWRITE_WEBP_QUALITY, calidad])
     partes = [_empaca(v0, tri, N, uv, G)]; info = dict(id=a.id, huesos=[dict(n=h, p=[round(x, 5) for x in a.huesos[h]['p']], padre=a.huesos[h]['padre']) for h in hs], puntos={k: [round(x, 5) for x in p] for k, p in a.puntos.items()}, **a.extra)
-    LOD.fino = False; b = disena(); GL = destapa(junta(b), b); LOD.fino = True; GL = aligera(GL, liviana); NL = normales(GL, 35); partes.append(_empaca(GL['v'], GL['f'], NL, None, GL)); info['mallas'] = [p[0] for p in partes]; J = json.dumps(info, separators=(',', ':')).encode(); J += b' ' * (-len(J) % 4)
+    LOD.fino = False; b = disena(); GL = destapa(junta(b, [p for p in b.piezas if p.mat != 'vidrio']), b); LOD.fino = True; GL = aligera(GL, liviana); NL = normales(GL, 35); partes.append(_empaca(GL['v'], GL['f'], NL, None, GL))
+    if vid: Q = junta(a, vid); info['vidrio'] = len(partes); partes.append(_empaca(Q['v'], Q['f'], normales(Q), None, Q))      # lo transparente va aparte, sin hornear
+    info['mallas'] = [p[0] for p in partes]; J = json.dumps(info, separators=(',', ':')).encode(); J += b' ' * (-len(J) % 4)
     crudo = struct.pack('<I', len(J)) + J + b''.join(p[1] for p in partes); z = gzip.compress(crudo, 9, mtime=0); open(f'{SALIDA}/{a.id}.bin', 'wb').write(z)
     print(f"{a.id}: {n} triángulos, liviana {len(GL['f'])}, {len(z) // 1024} KB + textura {os.path.getsize(f'{SALIDA}/{a.id}.webp') // 1024} KB, materiales {G['mats']}"); return G
 

@@ -133,3 +133,15 @@ export function creaMaterial(nombres, { horno = null, mejorada = false, bocaZ = 
   };
   mat.customProgramCacheKey = () => 'arma2' + (horno ? 'h' : ''); return mat;
 }
+
+// Vidrio: casi invisible de frente, espejo de canto. Los reflejos se suman enteros.
+let vidrio = null;
+export function creaVidrio() {
+  if (vidrio) return vidrio;
+  vidrio = new THREE.MeshStandardMaterial({ color: 0xfff2dc, metalness: 0, roughness: .06, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+  vidrio.onBeforeCompile = (s) => {
+    s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `float canto = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.); float tapa = .05 + .30 * canto;
+      gl_FragColor = vec4((reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) * tapa + reflectedLight.directSpecular + reflectedLight.indirectSpecular * (1. + 3. * canto), tapa);`);
+  };
+  vidrio.customProgramCacheKey = () => 'vidrio2'; vidrio.userData.compartido = true; return vidrio;
+}
