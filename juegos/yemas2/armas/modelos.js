@@ -22,21 +22,21 @@ function malla(m, B) {
   const planos = (k, T, f) => { const a = new T(nv * k); for (let c = 0; c < k; c++) { let s = 0; const lo = o + c * nv, hi = o + (k + c) * nv; for (let i = 0; i < nv; i++) { s = (s + B[lo + i] + (B[hi + i] << 8)) & 65535; a[i * k + c] = f(s, c); } } o += 2 * k * nv; return a; };
   const pos = planos(3, Float32Array, (s, c) => m.lo[c] + (s / 65535) * m.esc[c]), nor = new Int8Array(nv * 4);
   for (let c = 0; c < 3; c++) { let s = 0; for (let i = 0; i < nv; i++) { s = (s + B[o + c * nv + i]) & 255; nor[i * 4 + c] = s; } } o += 3 * nv;
-  const uv = m.uv ? planos(2, Uint16Array, (s) => s) : null, hueso = B.slice(o, o + nv), mat = B.slice(o + nv, o + 2 * nv); o += 2 * nv; o += 0;
+  const uv = m.uv ? planos(2, Uint16Array, (s) => s) : null, hueso = B.slice(o, o + nv), mat = B.slice(o + nv, o + 2 * nv); o += 2 * nv; const hueso2 = m.piel ? B.slice(o, o + nv) : null, peso = m.piel ? B.slice(o + nv, o + 2 * nv) : null; if (m.piel) o += 2 * nv;
   const ix = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let alto = 0; for (let i = 0; i < ni; i++) { const d = B[o + i] | (B[o + ni + i] << 8) | (B[o + 2 * ni + i] << 16), q = alto - d; ix[i] = q; if (q === alto) alto++; }
-  return { nv, ni, pos, nor, uv, hueso, mat, ix, mats: m.mats };
+  return { nv, ni, pos, nor, uv, hueso, hueso2, peso, mat, ix, mats: m.mats };
 }
 export function geometria(m, conHuesos) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(m.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(m.nor, 4, true)); g.setAttribute('materia', new THREE.BufferAttribute(m.mat, 1));
   if (m.uv) g.setAttribute('uvA', new THREE.BufferAttribute(m.uv, 2, true));
-  if (conHuesos) { const a = new Uint8Array(m.nv * 4), p = new Uint8Array(m.nv * 4); for (let i = 0; i < m.nv; i++) { a[i * 4] = m.hueso[i]; p[i * 4] = 255; } g.setAttribute('skinIndex', new THREE.BufferAttribute(a, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(p, 4, true)); }
+  if (conHuesos) { const a = new Uint8Array(m.nv * 4), p = new Uint8Array(m.nv * 4); for (let i = 0; i < m.nv; i++) { a[i * 4] = m.hueso[i]; p[i * 4] = m.peso ? m.peso[i] : 255; if (m.peso) { a[i * 4 + 1] = m.hueso2[i]; p[i * 4 + 1] = 255 - m.peso[i]; } } g.setAttribute('skinIndex', new THREE.BufferAttribute(a, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(p, 4, true)); }
   g.setIndex(new THREE.BufferAttribute(m.ix, 1)); g.computeBoundingSphere(); g.userData.compartido = true; return g;
 }
 export function baja(id) {
   if (!pedidos.has(id)) pedidos.set(id, (async () => {
     const [i, h] = await Promise.all([pide(`${id}.bin`).then(infla).then(lee), imagen(`${id}.webp`), detalleListo()]); const chica = calidad === 'baja' ? await createImageBitmap(h, { resizeWidth: h.width / 2, resizeHeight: h.height / 2, resizeQuality: 'medium' }) : h;
     const t = new THREE.Texture(chica); t.colorSpace = THREE.NoColorSpace; t.flipY = false; t.anisotropy = calidad === 'baja' ? 1 : 4; t.needsUpdate = true;
-    const M = { ...i, id, horno: t, geo: geometria(i.mallas[0], true), geoMundo: geometria(i.mallas[1], false), mats: {} }; delete M.mallas; M.nombres = i.mallas[0].mats; M.nombresMundo = i.mallas[1].mats; listos.set(id, M); return M;
+    const M = { ...i, id, horno: t, geo: geometria(i.mallas[0], true), geoMundo: i.mallas[1] && geometria(i.mallas[1], false), mats: {} }; delete M.mallas; M.nombres = i.mallas[0].mats; M.nombresMundo = i.mallas[1]?.mats; listos.set(id, M); return M;
   })().catch((e) => { pedidos.delete(id); throw e; }));
   return pedidos.get(id);
 }

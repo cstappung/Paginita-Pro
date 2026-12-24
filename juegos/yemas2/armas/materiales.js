@@ -32,6 +32,9 @@ export const PALETA = {
   plastico: m(0x232323, 0, .58, 'plastico', { gasto: 0x4a4948, gastoMetal: 0, gastoAspereza: .4, gastado: .5, relieve: .8, baldosa: .035 }),
   goma: m(0x161616, 0, .8, 'plastico', { gasto: 0x34322f, gastoMetal: 0, gastoAspereza: .8, gastado: .4, relieve: 1, baldosa: .04 }),
   cuero: m(0x4a2c1a, 0, .55, 'cuero', { gasto: 0x9a6b43, gastoMetal: 0, gastoAspereza: .6, gastado: .7, relieve: .7, baldosa: .06, cambiaColor: .5 }),
+  guante: m(0x6e4c32, 0, .62, 'cuero', { gasto: 0xa8794e, gastoMetal: 0, gastoAspereza: .7, gastado: .3, relieve: .4, baldosa: .034, cambiaColor: .5 }),
+  cuero2: m(0x3a2418, 0, .5, 'cuero', { gasto: 0x7a5236, gastoMetal: 0, gastoAspereza: .55, gastado: .6, relieve: .6, baldosa: .05, cambiaColor: .5 }),
+  gamuza: m(0x8a6a44, 0, .92, 'cuero', { gasto: 0x5b4026, gastoMetal: 0, gastoAspereza: .8, gastado: .2, relieve: .45, baldosa: .035, cambiaColor: .5 }),
   tela: m(0x4d4a38, 0, .93, 'tela', { gasto: 0x7a7660, gastoMetal: 0, gastoAspereza: .95, gastado: .4, relieve: .9, baldosa: .03, cambiaColor: .6 }),
   carton: m(0x8a8272, 0, .95, 'fundido', { gasto: 0xb0a794, gastoMetal: 0, gastoAspereza: .95, gastado: .5, relieve: .8, baldosa: .045, cambiaColor: .5 }),
   interior: m(0x070707, .3, .8, 'pavon', { gastado: 0 }),
@@ -49,7 +52,7 @@ const HORNO = { metal: { color: 0x15120f, metal: .35, aspereza: .3, gasto: 0xffb
 const SIEMPRE = new Set(['yema', 'brasa', 'sol', 'filamento', 'interior', 'vaina', 'clara']);
 export function mejora(nombre) {
   const p = PALETA[nombre]; if (SIEMPRE.has(nombre)) return { ...p, fuerza: p.fuerza * 1.6 };
-  const claro = ['cascara', 'codorniz', 'laton', 'cobre', 'nogal', 'cromo', 'crema', 'cuero'].includes(nombre); return { ...p, ...(claro ? HORNO.claro : HORNO.metal), gastoMetal: 1 };
+  const claro = ['cascara', 'codorniz', 'laton', 'cobre', 'nogal', 'cromo', 'crema'].includes(nombre); return { ...p, ...(claro ? HORNO.claro : HORNO.metal), gastoMetal: 1 };
 }
 
 export const reloj = { value: 0 };                          // segundos, para lo que late

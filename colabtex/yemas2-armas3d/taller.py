@@ -318,19 +318,19 @@ def aligera(G, tope):
     for k in ('mat', 'hueso', 'pieza'): m.attributes.new(k, 'INT', 'FACE').data.foreach_set('value', G[k].astype('i'))
     w = o.modifiers.new('w', 'WELD'); w.merge_threshold = 1e-6; d = o.modifiers.new('d', 'DECIMATE'); d.ratio = tope / len(G['f']); d.use_collapse_triangulate = True; me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
     from scipy.spatial import cKDTree
-    v = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', v); v = v.reshape(-1, 3); f = np.array([list(q.vertices) for q in me.polygons]); ix = cKDTree(G['v'][G['f']].mean(1)).query(v[f].mean(1))[1]; return {**G, 'v': v, 'f': f, **{k: G[k][ix] for k in ('mat', 'hueso', 'pieza')}}
+    bpy.data.objects.remove(o); v = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', v); v = v.reshape(-1, 3); f = np.array([list(q.vertices) for q in me.polygons]); ix = cKDTree(G['v'][G['f']].mean(1)).query(v[f].mean(1))[1]; return {**G, 'v': v, 'f': f, **{k: G[k][ix] for k in ('mat', 'hueso', 'pieza')}}
 
 def _empaca(v, f, N, uv, G):
     """Vértices únicos por posición, normal, uv, hueso y material, ordenados para que se compriman bien."""
-    n = len(f) * 3; lo, hi = v[f].reshape(-1, 3).min(0), v[f].reshape(-1, 3).max(0); esc = np.maximum(hi - lo, 1e-9); P = np.round((v[f].reshape(-1, 3) - lo) / esc * 65535).astype('<u2'); No = np.round(N.reshape(-1, 3) * 127).astype('i1'); U = np.zeros((n, 2), '<u2') if uv is None else np.round(np.clip(uv.reshape(-1, 2), 0, 1) * 65535).astype('<u2'); B = np.repeat(G['hueso'], 3).astype('u1'); M = np.repeat(G['mat'], 3).astype('u1')
-    fila = np.c_[P.astype('i8'), No.astype('i8'), U.astype('i8'), B, M]; _, prim, inv = np.unique(fila, axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); visto = np.full(len(prim), -1); orden = []
+    n = len(f) * 3; lo, hi = v[f].reshape(-1, 3).min(0), v[f].reshape(-1, 3).max(0); esc = np.maximum(hi - lo, 1e-9); P = np.round((v[f].reshape(-1, 3) - lo) / esc * 65535).astype('<u2'); No = np.round(N.reshape(-1, 3) * 127).astype('i1'); U = np.zeros((n, 2), '<u2') if uv is None else np.round(np.clip(uv.reshape(-1, 2), 0, 1) * 65535).astype('<u2'); B = np.repeat(G['hueso'], 3).astype('u1'); M = np.repeat(G['mat'], 3).astype('u1'); D = G.get('piel2'); B, B2, W = (B, B * 0, B * 0 + 255) if D is None else (x.astype('u1') for x in D)      # con piel2, dos huesos por esquina y lo que pesa el primero
+    fila = np.c_[P.astype('i8'), No.astype('i8'), U.astype('i8'), B, M, B2, W]; _, prim, inv = np.unique(fila, axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); visto = np.full(len(prim), -1); orden = []
     for i in inv:
         if visto[i] < 0: visto[i] = len(orden); orden.append(i)
     q = prim[np.array(orden)]; I = visto[inv].astype('<u4' if len(orden) > 65535 else '<u2'); 
     def planos(A): d = np.diff(np.c_[np.zeros((A.shape[1], 1), 'i8'), A.T.astype('i8')], axis=1).astype('<u2'); return (d & 255).astype('u1').tobytes() + (d >> 8).astype('u1').tobytes()      # diferencias, byte bajo y alto por separado
     alto = np.maximum.accumulate(np.r_[-1, I.astype('i8')])[:-1] + 1; d = (alto - I.astype('i8')).astype('<u4'); dn = np.diff(np.c_[np.zeros((3, 1), 'i8'), No[q].T.astype('i8')], axis=1).astype('u1')
-    b = planos(P[q]) + dn.tobytes() + (planos(U[q]) if uv is not None else b'') + B[q].tobytes() + M[q].tobytes() + b''.join(((d >> (8 * k)) & 255).astype('u1').tobytes() for k in range(3))
-    return dict(nv=len(q), ni=len(I), i32=I.dtype.itemsize == 4, uv=uv is not None, lo=[float('%.6g' % x) for x in lo], esc=[float('%.6g' % x) for x in esc], mats=G['mats'], bytes=len(b)), b
+    b = planos(P[q]) + dn.tobytes() + (planos(U[q]) if uv is not None else b'') + B[q].tobytes() + M[q].tobytes() + (b'' if D is None else B2[q].tobytes() + W[q].tobytes()) + b''.join(((d >> (8 * k)) & 255).astype('u1').tobytes() for k in range(3))
+    return dict(nv=len(q), ni=len(I), i32=I.dtype.itemsize == 4, uv=uv is not None, lo=[float('%.6g' % x) for x in lo], esc=[float('%.6g' % x) for x in esc], mats=G['mats'], bytes=len(b), **({} if D is None else {'piel': True})), b
 
 
 def corre(id, disena, **k):
