@@ -228,7 +228,7 @@ const OPCIONES = {
   uno: [
     { clave: "cupo", etiqueta: "Jugadores", valores: cupos("uno") },
     { clave: "modo", etiqueta: "Versión", por: "clasico",
-      valores: Object.keys(MODOS_UNO).map(v => ({ v, t: MODOS_UNO[v], c: v === "nomercyx" ? "Sin piedad+" : MODOS_UNO[v] })) }
+      valores: Object.keys(MODOS_UNO).map(v => ({ v, t: MODOS_UNO[v], c: { nomercyx: "Sin piedad+", allwild: "Comodín" }[v] || MODOS_UNO[v] })) }
   ],
   /* Catan: de 2 a 6 (con 5 o 6 entra sola la ampliación: isla grande y
      fase especial de construcción), y cada expansión o variante en su
@@ -479,7 +479,7 @@ const RAPIDAS = {
   uno: [
     { id: "clasico", ico: "🃏", nombre: "Clásico", desc: "El de siempre", ops: { modo: "clasico" } },
     { id: "nomercy", ico: "💀", nombre: "Sin piedad", desc: "+10, ruleta y fuera con 25", ops: { modo: "nomercy" } },
-    { id: "nomercyx", ico: "☠️", nombre: "Sin piedad+", desc: "Con la expansión: monedas y muerte súbita", ops: { modo: "nomercyx" } },
+    { id: "nomercyx", ico: "☠️", nombre: "Sin piedad+", desc: "Con monedas y muerte súbita", ops: { modo: "nomercyx" } },
     { id: "allwild", ico: "🌈", nombre: "Todo comodín", desc: "Todas las cartas son comodín", ops: { modo: "allwild" } },
     { id: "liar", ico: "🤥", nombre: "Mentiroso", desc: "Boca abajo: se vale mentir", ops: { modo: "liar" } }
   ],
@@ -3400,10 +3400,6 @@ const porOmision = k => Object.fromEntries((OPCIONES[k] || []).map(o => [o.clave
    (juegos/prodrop/retos.js), que se abren dentro del abridor. */
 const ATAJO_RETOS = { ruta: "#cartas/retos", boton: "🏆 Desafío de plantilla" };
 const NOVEDADES = [
-  { id: "uno", color: "#ff3347", alta: "2026-12-24", titulo: "ONO",
-    gancho: "El clásico de soltar cartas, con nombre y mesa nuevos", datos: [["5", "versiones"], ["2–10", "jugadores"], ["🎨", "la mesa cambia de color"]],
-    lema: "Una mesa en 3D que se tiñe del color que manda, cartas que vuelan, giran y caen con peso, y tu mano en abanico: arrastra una carta y tírala. Los +4 sacuden la mesa y a quien se quede con una sin avisar lo pillan. Pensado también para el celular, de pie, acostado o a pantalla completa. Tus partidas, logros y monedas siguen igual.",
-    ficha: "uno", juego: "uno", boton: "Jugar", reglas: ["uno"], modo: "multi", jugadores: "2–10 jugadores" },
   { id: "anio", color: "#ff4fa3", alta: "2026-12-15", titulo: "Tu 2026 en Paginita",
     gancho: "Cada partida tuya es un cubito", datos: [["🧊", "tu año en 3D"], ["❓", "adivina tu juego"], ["⚔️", "tu rival del año"]],
     lema: "Todas tus partidas caen del cielo hechas cubitos y arman tu año al ritmo de la música: tu juego favorito, tus torres, tu copa, tu rival, tus monedas y tu personalidad. Al final te llevas un afiche para compartir. Hasta el 31 de enero.",
@@ -3412,6 +3408,10 @@ const NOVEDADES = [
     gancho: "Seis mesas en 3D y un pingüino de smoking", datos: [["6", "mesas en 3D"], ["🎩", "crupier de la casa"], ["⛶", "pantalla completa"]],
     lema: "Rehicimos el Casino entero: un salón de noche con seis mesas que giran, una ruleta de madera con su bola de verdad, un avión que cruza las nubes, naipes nuevos que se reparten sobre el paño y premios que se celebran como corresponde. Los premios y las apuestas son los de siempre. Si tu equipo va justo, elige gráficos «Simple».",
     ruta: "#casino", boton: "Entrar", cuenta: true },
+  { id: "uno", color: "#ff3347", alta: "2026-12-24", titulo: "ONO",
+    gancho: "El clásico de soltar cartas, con nombre y mesa nuevos", datos: [["5", "versiones"], ["2–10", "jugadores"], ["🎨", "la mesa cambia de color"]],
+    lema: "Una mesa en 3D que se tiñe del color que manda, cartas que vuelan, giran y caen con peso, y tu mano en abanico: arrastra una carta y tírala. Los +4 sacuden la mesa y a quien se quede con una sin avisar lo pillan. Pensado también para el celular, de pie, acostado o a pantalla completa. Tus partidas, logros y monedas siguen igual.",
+    ficha: "uno", juego: "uno", boton: "Jugar", reglas: ["uno"], modo: "multi", jugadores: "2–10 jugadores" },
   { id: "trastiendahondo", color: "#c9a227", alta: "2026-12-24", titulo: "Trastienda: dos niveles más abajo",
     gancho: "Los túneles y las piscinas, cada uno con su monstruo", datos: [["2", "niveles nuevos"], ["2", "monstruos nuevos"], ["🎧", "mejor con audífonos"]],
     lema: "En los túneles, el Farolero busca luces en lo oscuro: si su lámpara se apaga, te vio, y tienes un instante para apagar la tuya. En las piscinas el agua sube con cada bomba que enciendes, y el Bañista solo se ve en el reflejo: siente las olas, así que a veces lo único que sirve es quedarse inmóvil. Los tres niveles se eligen desde el principio, a solas, con Tomás o en una sala con hasta tres amigos.",
