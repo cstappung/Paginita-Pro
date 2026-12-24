@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Paginita Pro** (called «Laboratorio» until October 2026) — a static site
 (published to GitHub Pages) that hosts a small suite of browser-only tools.
-The brand lives in `marca/`: the logo (`paginita-pro.png` is the master,
+Brand in `marca/`: the logo (`paginita-pro.png` is the master,
 `-128` the header copy), the favicons every main page links, and the
 Halloween version (`paginita-pro-halloween.svg` + its favicons), which
 juegos.html swaps in with its Halloween mode. There is **no application backend**: everything
@@ -61,7 +61,7 @@ before the first edit. Read only the docs the task needs.
 | Crear un juego nuevo, agregar un juego | `docs/claude/juegos/crear-un-juego.md` |
 | Panel de administración | `docs/claude/juegos/admin.md` |
 | PRODROP, sobres, cartas coleccionables, mercado, fútbol, plantilla, desafíos de plantilla (retos semanales, álbum de clubes) | `juegos/prodrop/CLAUDE.md` |
-| Mascotas, crianza, mascota del perfil, regalos, comida, poción, Pueblo (plaza, vecinos, visitas, cariños) | `juegos/mascotas/CLAUDE.md` |
+| Mascotas, crianza, mascota del perfil, regalos, comida, Pueblo (plaza, vecinos, visitas, cariños) | `juegos/mascotas/CLAUDE.md` |
 | Tu año en Paginita, resumen anual, Wrapped, rewind, `#anio` | `docs/claude/juegos/tu-anio.md` |
 | Lienzo (r/place, píxeles, pintar entre todos, 5 por minuto) | `docs/claude/juegos/lienzo.md` |
 | Mercado (comprar, vender, intercambiar cartas y mascotas), visor 3D | `docs/claude/juegos/mercado.md` |
@@ -87,13 +87,14 @@ Room games (read `colabtex/src/juegos/CLAUDE.md` too):
 | Spicy | `docs/claude/juegos/spicy.md` |
 | Ajedrez | `docs/claude/juegos/ajedrez.md` |
 | Pool 8 (billar, 1 contra 1 y 2 contra 2, física, línea guía) | `docs/claude/juegos/pool.md` |
-| El Topo (estilo Among Us, impostor, tareas, mapa, tiempo real, sabotajes, topo) | `docs/claude/juegos/topo.md` (+ `topo-rediseno.md`, the module map) |
+| El Topo (estilo Among Us, impostor, tareas, mapa, tiempo real, sabotajes) | `docs/claude/juegos/topo.md` (+ `topo-rediseno.md`, the module map) |
 | Tetris (room and Tetris Club, Batalla ELO, ex VS Bots, furia, pantalla completa, acomodar pantalla) | `juegos/club/tetris/CLAUDE.md` |
 | Circuit Breakers (worms) | `juegos/worms/CLAUDE.md` |
 | Yemas (shooter, zombis, voz) | `juegos/yemas/CLAUDE.md` |
 | Clue | `juegos/clue/CLAUDE.md` |
 | Pro BoxHead (boxhead, zombis, diablos) | `juegos/boxhead/CLAUDE.md` |
 | HaxBall | `juegos/haxball/CLAUDE.md` |
+| Trastienda (Backrooms) | `juegos/trastienda/CLAUDE.md` |
 | Budokai Tenkaichi 3 (BT3, PS2 port, ISO, online rooms) | `juegos/bt3/CLAUDE.md` |
 | Mario Kart Wii (MKW, Retro Rewind, WiiCompiled port, online rooms, VR) | `juegos/mkw/CLAUDE.md` (the port) and `juegos/mkw/docs/en-linea.md` + the header of `colabtex/src/juegos/mkw.js` (the room) |
 | Pokémon (rooms, team editor) | `colabtex/src/juegos/pokemon/CLAUDE.md` |
@@ -125,18 +126,17 @@ Solo Club games (read `juegos/club/CLAUDE.md` too):
 | Mina Club (buscaminas) | `juegos/club/minas/CLAUDE.md` |
 | Frontera Batalla | `docs/claude/juegos/frontera.md` |
 | Tulones (hot-seat) | `juegos/club/tulones/CLAUDE.md` |
-| Pokelike (roguelike Pokémon, en construcción) | `juegos/club/pokelike/CLAUDE.md` |
+| Pokelike (roguelike Pokémon) | `juegos/club/pokelike/CLAUDE.md` |
 | PRO DEFENDER (tower defense, reinos, monedas por ronda, segunda, tercera y cuarta era, pactos, eventos, eventos de titanes, poder del reino, héroes a elección, mundos vivos) | `juegos/club/prodefender/CLAUDE.md` |
 | PRO PACMAN (pacman, laberinto, fantasmas, racha, turbo, pulso) | `juegos/club/propac/CLAUDE.md` |
 | FILO (espada, mazo, pistola, «Sin fin», Nimbo) | `juegos/club/filo/CLAUDE.md` |
 | Snake Club 3D (id `snaketd`: saltos, islas, Locura) | `juegos/club/snaketd/CLAUDE.md` |
-| Ajedrez Club (ajedrez solo, contra bots, puzles de mate) | `juegos/club/ajedrez/CLAUDE.md` |
+| Ajedrez Club (contra bots, puzles de mate) | `juegos/club/ajedrez/CLAUDE.md` |
 
 Snake and Gato have no doc yet; read their code.
 
 **Creating a new game?** Read `docs/claude/juegos/crear-un-juego.md` first:
-the checklist of every file and list a new room or Solo Club game must be
-added to. Then the docs it names.
+every place a new game must be added to. Then the docs it names.
 
 ### Keeping the docs small
 
@@ -168,12 +168,12 @@ added to. Then the docs it names.
 `colabtex/` is the build workspace for **both** web apps — it is the only
 web-side folder with `node_modules` (the other is `functions/`, the Cloud
 Function behind Pro Kingdoms online, deployed on merge by
-`funciones-firebase.yml`; see `juegos/prokingdoms/CLAUDE.md`), and duplicating it just for Firebase + Yjs would
+`funciones-firebase.yml`; see `juegos/prokingdoms/CLAUDE.md`), and duplicating it for Firebase + Yjs would
 cost ~200 MB. Run everything from there:
 
 ```
 cd colabtex
-npm install          # first time only
+npm install          # once
 npm run build        # bundle both apps + pdf worker, then stamp versions
 npm start            # static preview server at http://localhost:8123
 ```

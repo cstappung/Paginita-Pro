@@ -1,4 +1,4 @@
-import {cart, dados, tablero, orbes, reversi, cajas, paisaje, tiro, orbita, serpiente, tetris, isla, ajedrez, fanal, boxhead, haxball, bt3, mkw, atasco, metrorush, aleteo, dosmil, trigon, protiles, tulones, hero, defensa, memazo, pacman, pool, typerace, basta, garabato, filo, saltos} from './reglas-ilustraciones.js';
+import {cart, dados, tablero, orbes, reversi, cajas, paisaje, tiro, orbita, serpiente, tetris, isla, ajedrez, fanal, boxhead, haxball, bt3, mkw, atasco, metrorush, aleteo, dosmil, trigon, protiles, tulones, hero, defensa, memazo, pacman, pool, typerace, basta, garabato, filo, saltos, trastienda} from './reglas-ilustraciones.js';
 const p=(titulo,texto,imagen)=>({titulo,texto,imagen});
 const e=(id,titulo,...pasos)=>({id,titulo,pasos});
 const fichas=(titulo,...cs)=>cart([titulo,cs]);
@@ -140,6 +140,15 @@ pool:[e('efecto','Punto de golpe: seguir o retroceder',
   p('Cada uno en su mitad','Al empezar y después de cada gol todos vuelven a su lado. Saca el equipo que recibió el gol; solo él puede entrar al círculo hasta el primer toque.',haxball(0)),
   p('Patear, no empujar','Mantén Espacio o X junto a la pelota para patearla fuerte. Correr contra ella solo la empuja un poco.',haxball(1)),
   p('Gol','La pelota tiene que cruzar entera la línea entre los postes. El gol se lo lleva el último de tu equipo que la tocó.',haxball(2)))],
+ trastienda:[e('tableros','De la puerta a los tableros',
+  p('Sigue los tubos del cielo','Los tubos de acero que van por el cielo salen de la puerta verde y llegan a los tres tableros. Si te pierdes, busca uno y elige un lado.',trastienda(0)),
+  p('Bajar uno apaga su parte','La palanca suena fuerte y deja esa zona a oscuras. Aléjate: él va hacia el ruido. Si el tablero no responde, le falta un fusible.',trastienda(1))),
+ e('escuchar','Detenerse a escuchar',
+  p('El paso de más','Él camina mientras tú caminas. Cuando paras, da un último paso: por el sonido sabes si está lejos, cerca o detrás.',trastienda(2)),
+  p('Escuchar no sale gratis','Quieto no avanzas, pero tampoco haces ruido. Si el paso sonó cerca, agáchate o busca un casillero antes de seguir.',trastienda(3,1))),
+ e('rescate','Sacar a un compañero',
+  p('Sigue los golpes','A quien atrapa lo deja encerrado en un casillero. Si golpea la puerta, lo oyes desde lejos, y él también.',trastienda(3)),
+  p('Mantén para abrir','Ponte frente al casillero y mantén el botón de usar hasta que se abra. Si lo sueltas antes, empiezas de nuevo.',trastienda(4)))],
  boxhead:[e('combo','Encadenar bajas para subir el multiplicador',
   p('Cada baja suma uno','Cada zombi o diablo que cae sube el multiplicador en uno y llena la barra de combo. Los puntos de la baja se multiplican por él.',boxhead(0)),
   p('No dejes que la barra se vacíe','La barra baja sola y más rápido cuanto más alto vas. Si llega a cero, el multiplicador baja de a uno (con una barra más corta cada vez) hasta ×1. Las armas ya ganadas se quedan.',boxhead(2))),
