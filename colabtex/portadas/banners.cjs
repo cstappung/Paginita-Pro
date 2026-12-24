@@ -3,19 +3,22 @@
    que lo que importa queda a la derecha.
    Con `prop` la toma ocupa solo ese ancho, pegada a la derecha, y se funde a
    la izquierda con `fondo` (los juegos de tablero, que no son apaisados);
-   sin `prop`, la escena llena el banner entero (los de mundo abierto). */
+   sin `prop`, la escena llena el banner entero. Ojo: el computador muestra
+   solo los tres cuartos de la derecha y el texto tapa la mitad de eso, así que
+   lo que va al centro de la pantalla del juego necesita `prop` para verse. */
 const el = (sel, cubre = 1, mas = {}) => ({ sel, cubre, ...mas });
 const ancha = (vista = [1440, 504], mas = {}) => ({ vista, corte: null, ...mas });
 const BANNERS = {
+  anio: ancha([1200, 420], { css: ".jg-an-cab,.jg-an-barras,.jg-an-zona,.jg-an-esc{visibility:hidden!important}" }),
   basta: { prop: 1.6, fondo: "0xd9ccb6", corte: [22, 76, 780, 488] },
-  boxhead: ancha([1260, 441]),
+  boxhead: ancha([1000, 588], { prop: 1.7, fondo: "0x8f9a72" }),
   desafios: { prop: 1.7, fondo: "0x14672f", corte: [112, 192, 620, 365] },
-  electro: { prop: 1.7, fondo: "0x0c1a20" },
-  fanal: { prop: 1.7, fondo: "0x0f0a1c", corte: async s => { const b = await s.p.locator("canvas").first().boundingBox(); return [b.x, b.y + b.height * .42, b.width, b.width / 1.7]; } },
-  filo: ancha([1440, 504]),
+  electro: { prop: 1.4, fondo: "0x0c1a20" },
+  fanal: { prop: 1.45, fondo: "0x0f0a1c", corte: async s => { const b = await s.p.locator("canvas").first().boundingBox(); return [b.x, b.y + b.height * .99 - b.width / 1.45, b.width, b.width / 1.45]; } },
+  filo: ancha([1200, 706], { prop: 1.7, fondo: "0x120812" }),
   garabato: { prop: 1.5, fondo: "0x1f7a80", corte: [8, 84, 700, 467] },
   haxball: { prop: 1.9, fondo: "0x5b7f4a", corte: [50, 60, 1000, 526] },
-  hero: ancha([1440, 504]),
+  hero: ancha([1200, 706], { prop: 1.7, fondo: "0x160a24" }),
   lienzo: { prop: 1.8, fondo: "0xf4f4f4", corte: el(".jg-lz-marco") },
   mascotas: { prop: 1.7, fondo: "0xbfe3c0" },
   memazo: { prop: 1.6, fondo: "0x2c1257", corte: [70, 127, 760, 475] },
@@ -24,7 +27,7 @@ const BANNERS = {
   protiles: { prop: 1.5, fondo: "0x0b0d1a" },
   snaketd: { vista: [1440, 504], corte: el("canvas") },
   topo: { prop: 1.9, fondo: "0x2a1a45", vista: [1100, 760], corte: el(".jg-tp2-escena") },
-  trastienda: ancha([1440, 504]),
+  trastienda: ancha([1200, 706], { prop: 1.7, fondo: "0x0c0b07" }),
   trigon: { prop: 1.15, fondo: "0x352f45" }
 };
 /* Los que se anuncian con otro nombre que su tarjeta, o no tienen tarjeta. */

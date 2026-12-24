@@ -67,8 +67,8 @@ places.
   - optionally a `NOVEDADES` entry plus its id in `BANNER` (`salon-portadas.md`).
 - `juegos/salon-datos.js`: a `SOLOS` row (`tipo: "club"`, `ruta`, `reglas`,
   `popular`, `alta`) and `COLOR_SOLO`.
-- Its cover, for club **and** room games: a scene in `colabtex/portadas3d/`
-  and `npm run portadas -- <id>` (see `salon-portadas.md`).
+- Its cover, for club **and** room games: a script in
+  `colabtex/portadas/guiones/` that plays it, and `npm run portadas -- <id>` (see `salon-portadas.md`).
 - `fb-juegos.js`: the `club-(…)-` regex in `leerPopularidad`.
 - `juegos/discord.js`:
   - the `CLUBS` entry;

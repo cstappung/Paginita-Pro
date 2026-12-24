@@ -18,7 +18,7 @@ Published 2026-12-23. **This file is the contract**; art rules, limits and traps
 | Pistola | level 4 (`arma: 'pistola'`): read `J/PISTOLA.md`; `J/motor-disparo.js`, `S/pistola.js` |
 | Sin fin | `J/SINFIN.md`; hammer: `J/MARTILLO.md`; levels 1–3 teach: `J/LECCIONES.md` |
 | Sonido | `S/sonido.js`, `J/audio/` |
-| Página | `S/{menu,marcador,carrera,fantasma}.js`, `J/{estilo.css,repeticion.js}`, verifier, registrations |
+| Página | `S/{menu,marcador,teclas,carrera,fantasma}.js`, `J/{estilo.css,repeticion.js}`, verifier, registrations |
 
 A file starting with «PROVISORIO» is a stand-in: its owner **replaces it
 whole** and wins any conflict in it.
@@ -159,6 +159,10 @@ one. A box may carry `sube: v` (fan that throws you up). **Ciudad dresses it wit
   engine's `giro` is up to one step late. `ctx.mundo` is what `mundo.crea`
   returned (share materials there); enemies and sword are created after
   `mundo.listo`.
+- **Keys are the player's choice** (`S/teclas.js`, pure; `ajustes.teclas`, menu
+  «Controles»): never compare `e.code` nor write a key name in a text. Use
+  `BOTON.tecla` / `b.x` (`marcador.js`); lessons mark them as `<kbd>`. New
+  action → a row in `ACCIONES` and in `CONTROLES` (`menu.js`). Esc always pauses.
 - `control`: `lee() → entrada` once per step, `mira()`, `toma()` (lock the
   mouse / show the buttons), `deja()`.
 - `salida`: `pinta(est)`, `mide(w, h)`. Pixel ratio and canvas size are set by
@@ -277,7 +281,7 @@ one. A box may carry `sube: v` (fan that throws you up). **Ciudad dresses it wit
   passed: a stale colour kills. A new type needs its text.
 - Fight tips fire on the event (`enseña`: `para`, `descoloca`…): running, a
   floor `pista` lasts 0.5 s.
-- Mouse captured = no slider: while running, `M` mutes and `+`/`−` change the
+- Mouse captured = no slider: while running, `M` (or the chosen key) mutes and `+`/`−` change the
   volume (`VolumenJuego`, the site's); the icon is also a button on phones.
 - Resuming waits 1 s (`vuelta` in `main.js`) with the engine **and**
   `carrera`'s clocks stopped: counting it would make the proof look slow.

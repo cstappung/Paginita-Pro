@@ -34,7 +34,7 @@
  * refresca, abiertaPara}`; `ctx` trae lo que vive en `juegos-main.js`
  * (el arte de las portadas, las salas abiertas, crear y entrar, el login).
  */
-import { fotoPortada } from "./portadas-3d.js";
+import { fotoPortada } from "./portadas-foto.js";
 import { bloqueado, practicaDe, SALAS_EN_BETA } from "./salon-datos.js";
 import { parecidos } from "./ficha-datos.js";
 
@@ -93,7 +93,7 @@ export function crearSalon(ctx) {
 
   /* ---------- la miniatura ---------- */
 
-  /* El arte de la portada: la foto 3D de su juego (portadas-3d.js); una
+  /* El arte de la portada: la foto de su juego (portadas-foto.js); una
      práctica con bots usa la de su sala. Sin foto —un juego recién llegado
      o uno oculto— queda `ctx.arteSala` o, si no, el nombre sobre su color. */
   function arte(e, pista = "", lema = "") {

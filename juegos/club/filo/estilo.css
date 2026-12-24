@@ -111,6 +111,18 @@ html,body{margin:0;height:100%;background:#07080f!important;color:var(--fi-texto
 .fi-seg button[aria-pressed=true]{background:rgba(98,214,232,.2);color:#c9f4fb}
 .fi-ctl{border-collapse:collapse;font-size:16px}.fi-ctl th,.fi-ctl td{text-align:left;padding:10px 14px 10px 0;border-bottom:1px solid var(--fi-raya);vertical-align:middle}
 .fi-ctl thead th{color:var(--fi-suave);font-weight:600;font-size:14px}.fi-ctl tbody th{font-weight:700}
+/* Cada tecla es un botón: se aprieta y espera la nueva. */
+[data-pan=controles]{overflow:hidden}.fi-rueda{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:3px;margin:-3px;scrollbar-width:thin;scrollbar-color:#ffffff40 transparent}.fi-rueda>*{margin-top:16px!important}.fi-rueda>table{width:100%;margin-top:0!important}
+.fi-menu .fi-dice{color:var(--fi-suave);font-size:15px;min-height:2.9em;max-width:760px}.fi-menu .fi-dice.mal{color:var(--fi-ambar)}
+.fi-tecla{font:700 15px/1 Archivo,system-ui,sans-serif;min-width:44px;min-height:40px;padding:0 12px;margin:0 6px 0 0;border:1px solid transparent;background:rgba(241,236,245,.13);color:var(--fi-texto);cursor:pointer}
+.fi-seg .fi-otras{color:var(--fi-cian);text-decoration:underline;text-underline-offset:5px}
+.fi-tecla:hover{background:rgba(241,236,245,.24)}
+.fi-tecla.mas{background:none;border-color:var(--fi-raya);color:var(--fi-suave)}
+.fi-tecla.falta{background:none;border-color:var(--fi-ambar);color:var(--fi-ambar)}
+.fi-tecla.va{background:var(--fi-ambar);color:#1b1206}
+#filo:not(:has(.fi-dedo)) .fi-ctl{table-layout:fixed}.fi-ctl thead th:nth-child(1){width:28%}.fi-ctl thead th:nth-child(2){width:46%}
+.fi-ctl:has(.fi-tecla) :is(th,td){padding-top:6px;padding-bottom:6px}.fi-ctl td>kbd{font-size:15px!important;padding:8px 11px!important}
+.fi-menu .fi-fabrica{width:auto;align-self:flex-start}
 #filo kbd{display:inline-block;font:700 13px/1 Archivo,system-ui,sans-serif;padding:5px 8px;margin-right:4px;background:rgba(241,236,245,.13);color:var(--fi-texto)}
 
 /* ---------- mientras corres ---------- */

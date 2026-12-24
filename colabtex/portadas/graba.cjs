@@ -28,6 +28,8 @@ const srv = http.createServer(async (q, r) => {
   const f = path.join(RAIZ, path.normalize(u)); if (!f.startsWith(RAIZ) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.statusCode = 404; return r.end(); }
   const n = fs.statSync(f).size, m = /bytes=(\d+)-(\d*)/.exec(q.headers.range || ""); r.setHeader("content-type", TIPOS[path.extname(f)] || "application/octet-stream"); r.setHeader("accept-ranges", "bytes");
   if (m) { const a = +m[1], b = m[2] ? +m[2] : n - 1; r.statusCode = 206; r.setHeader("content-range", `bytes ${a}-${b}/${n}`); return fs.createReadStream(f, { start: a, end: b }).pipe(r); }
+  /* `sirve`: lo mismo que `cambia`, para lo que pide un trabajador (la página no lo ve pasar). */
+  const otro = Object.values(GUIONES).find(g => g.sirve && g.sirve[u]); if (otro) return r.end(otro.sirve[u](fs.readFileSync(f, "utf8")));
   fs.createReadStream(f).pipe(r);
 });
 const reloj = fs.readFileSync(path.join(__dirname, "reloj.js"), "utf8");
@@ -137,6 +139,25 @@ async function filma(b, id, ancho) {
   return ["webp", "mp4"].filter(x => fs.existsSync(nom + "." + x)).map(x => Math.round(fs.statSync(nom + "." + x).size / 1024) + " KB " + x).join(", ");
   } finally { await s.p.context().close(); }
 }
+/* Por foto: su huella (para el ?h=), el color de fondo mientras carga, la del
+   video y, en las anchas, el velo: el tono de su lado izquierdo, bien oscuro
+   pero vivo, para que el texto blanco se lea encima. */
+function velo(r, g, b) {
+  const M = Math.max(r, g, b) / 255, m = Math.min(r, g, b) / 255, d = M - m, l = (M + m) / 2, R = r / 255, G = g / 255, B = b / 255;
+  const h = !d ? 0 : M === R ? ((G - B) / d + 6) % 6 : M === G ? (B - R) / d + 2 : (R - G) / d + 4;
+  const L = Math.min(l, .19), S = Math.min(.72, Math.max(.5, d / (1 - Math.abs(2 * l - 1) || 1))), C = (1 - Math.abs(2 * L - 1)) * S;
+  const f = n => { const k = (n + h * 2) % 12; return L - C / 2 * Math.max(-1, Math.min(k - 3, 9 - k, 1)); };
+  return "#" + [f(0), f(8), f(4)].map(v => Math.round(v * 255).toString(16).padStart(2, "0")).join("");
+}
+function datos() {
+  const huella = f => crypto.createHash("sha1").update(fs.readFileSync(f)).digest("hex").slice(0, 6), out = [];
+  for (const a of fs.readdirSync(SALIDA).filter(x => x.endsWith(".webp")).sort()) {
+    const id = a.slice(0, -5), ancha = id.endsWith("-banner"), f = path.join(SALIDA, a), v = path.join(SALIDA, id + ".mp4");
+    const px = spawnSync("ffmpeg", ["-loglevel", "error", "-i", f, "-vf", (ancha ? "crop=iw/4:ih:0:0," : "") + "scale=1:1:flags=area", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]).stdout, [r, g, b] = px;
+    out.push(`  ${JSON.stringify(id)}: ${JSON.stringify({ h: huella(f), c: "#" + px.toString("hex", 0, 3), ...(ancha ? { v: velo(r, g, b) } : {}), ...(fs.existsSync(v) ? { m: huella(v) } : {}) })}`);
+  }
+  fs.writeFileSync(path.join(__dirname, "../src/juegos/portadas-datos.js"), "/* Lo escribe portadas/graba.cjs: no se edita a mano. */\nexport const FOTOS = {\n" + out.join(",\n") + "\n};\n");
+}
 module.exports = { GUIONES };
 if (require.main === module) (async () => {
   await new Promise(r => srv.listen(0, r));
@@ -144,4 +165,5 @@ if (require.main === module) (async () => {
   const obrero = async () => { for (let t; (t = tareas.shift());) { const t0 = Date.now(), b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--mute-audio", "--autoplay-policy=no-user-gesture-required"] }); try { console.log(t[0] + (t[1] ? "-banner" : ""), await filma(b, ...t), ((Date.now() - t0) / 1000).toFixed(0) + " s"); } catch (e) { console.log("FALLA", t[0], e.message.slice(0, 600)); process.exitCode = 1; } await b.close(); } };
   await Promise.all(Array.from({ length: Math.min(3, tareas.length) }, obrero));
   srv.close();
+  if (sal === SALIDA && !hay("mira")) datos();
 })();

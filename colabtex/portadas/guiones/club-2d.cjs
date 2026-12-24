@@ -98,7 +98,7 @@ module.exports = {
     async prepara(s) { await s.espera(400); await s.para(); await s.ev(() => { __g.open(33); window.robot = () => { const G = __g.game; const p = G.cells.map((c, i) => [c, i]); const m = p.find(([c, i]) => c.mine && !c.flag && G.neighbors(i).filter(n => G.cells[n].open).length >= 3); const q = p.filter(([c]) => !c.mine && !c.open).sort((a, b) => a[0].count - b[0].count)[0]; window.z = (window.z || 0) + 1; if (m && z % 2) __g.flag(m[1]); else if (q) { const k = p.filter(([c]) => !c.mine && !c.open); if (k.length > 2) __g.open(q[1]); } }; }); await s.pasa(1200); },
     cuadro: (s, t, i) => i % 26 === 10 ? s.ev(() => robot()) : 0 },
 
-  electro: { ...CLUB("electro"), vista: [760, 1200], dur: 6, foto: 4.6, corte: async s => { const b = await s.p.locator("#panel").boundingBox(); return [b.x, b.y + 45, b.width, b.width * .75]; }, asoma: { "electro/game.js": "{juego,intenta,ponModo,ponTipo,M}" },
+  electro: { ...CLUB("electro"), vista: [1000, 1300], dur: 6, foto: 4.6, corte: async s => { const b = await s.p.locator("#panel").boundingBox(); return [b.x, b.y + 45, b.width, b.width * .75]; }, asoma: { "electro/game.js": "{juego,intenta,ponModo,ponTipo,M}" },
     async prepara(s) { await s.espera(500); await s.para(); await s.ev(() => { const L = __g.M.MODOS[0].lista, o = __g.juego().obj, v = L.map(c => [c.id, __g.M.compara ? 0 : 0]); window.va = ["resistencia", "led", "zener"].map(x => (L.find(c => c.id === x) || L[(x.length * 7) % L.length]).id).concat(o); __g.intenta(va.shift()); }); await s.pasa(1800); await s.ev(() => document.querySelector("#panel") ? "" : [...document.querySelectorAll("[id]")].map(e => e.id).join()); },
     cuadro: (s, t, i) => i % 48 === 12 ? s.ev(() => { if (va.length) __g.intenta(va.shift()); }) : 0 },
   integral: { ...CLUB("integral"), vista: [640, 1200], dur: 6, foto: 2.8, corte: [0, 165, 640, 480], asoma: { "integral/juego.js": "{juego,pulsa,intenta,pon(t){const e=$('entrada');if(!e)return;e.value=t;cambia()}}" },
@@ -109,7 +109,7 @@ module.exports = {
     async prepara(s) { await s.espera(500); await s.ev(() => { __g.sinBot(); __g.empiezaBot(3, "blancas"); __g.empiezaBot(3, "b"); window.J = "e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d4 e5d4 c3d4 c5b4 b1c3 f6e4 e1g1 b4c3 d4d5 c3f6 f1e1 c6e7 e1e4 d7d6 c1g5 f6g5 f3g5 e8g8 g5h7 g8h7 d1h5 h7g8 e4h4 f7f5".split(" "); window.robot = () => { const m = J.length && __g.M.deUci(__g.P, J.shift()); if (m) __g.juegaVisual(m); }; for (let i = 0; i < 16; i++) robot(); }); await s.espera(300); await s.para(); await s.pasa(1500); },
     cuadro: (s, t, i) => i % 30 === 12 ? s.ev(() => robot()) : 0 },
 
-  protiles: { ...CLUB("protiles"), vista: [800, 900], dur: 6, foto: 2, corte: async s => { const b = await s.p.locator("canvas").filter({ visible: true }).first().boundingBox(); const w = 4 * await s.ev(() => __g.ancho); return [b.x + (b.width - w) / 2, b.y + b.height - w * .75, w, w * .75]; }, asoma: { "protiles/juego.js": "{get G(){return G},startGame,tryHit,M,get ancho(){return laneW}}" },
+  protiles: { ...CLUB("protiles"), vista: [960, 720], dur: 6, foto: 4, css: ".i18n-flota{display:none!important}html,body,body *{background-color:#020d18!important;box-shadow:none!important}", corte: async s => { const b = await s.p.locator("canvas").filter({ visible: true }).first().boundingBox(); const h = b.height * .84, w = h * 4 / 3; return [b.x + (b.width - w) / 2, b.y + b.height - h, w, h]; }, asoma: { "protiles/juego.js": "{get G(){return G},startGame,tryHit,M,get ancho(){return laneW}}" },
     async prepara(s) { await s.espera(700); await s.ev(() => { __g.startGame("marea"); }); await s.espera(6000); await s.para(); await s.pasa(200);
       await s.ev(() => { window.robot = () => { const n = __protiles.siguiente(), e = __protiles.estado(); if (!n || !e || e.fin) return; if (!__g.G.E.started || n.pos > n.s - .75) __g.tryHit(n.carril, null, { type: "key", id: "x", fiable: true }); }; }); for (let i = 0; i < 90; i++) { await s.ev(() => robot()); await s.pasa(1000 / 30, 2); } },
     cuadro: s => s.ev(() => robot()) },
@@ -127,12 +127,12 @@ module.exports = {
       await s.espera(300); await s.para(); await s.ev(() => { __g.startRound(); const g = __g.game, ya = new Set(); window.dura = () => { for (const e of g.enemies) if (!ya.has(e)) { ya.add(e); e.hp *= 5; e.maxHp *= 5; } }; }); for (let i = 0; i < 48; i++) { await s.pasa(330, 20); await s.ev(() => dura()); } },
     cuadro: s => s.ev(() => dura()) },
 
-  tulonesclub: { ...CLUB("tulones"), vista: [1100, 1000], dur: 6, foto: 2, corte: { sel: "canvas", cubre: 1 }, asoma: { "tulones/juego.js": "{M,get W(){return mundoW},get c(){return cuerpo},set c(v){cuerpo=v},arranca,get estado(){return estado}}" },
+  tulonesclub: { ...CLUB("tulones"), vista: [1100, 1000], dur: 6, foto: 1, corte: { sel: "canvas", cubre: 1 }, asoma: { "tulones/juego.js": "{M,get W(){return mundoW},get c(){return cuerpo},set c(v){cuerpo=v},arranca,get estado(){return estado}}" },
     async prepara(s) { await s.espera(700); await s.ev(() => { document.querySelectorAll("button").forEach(b => { if (b.offsetParent && /Jugar|Empezar|Entendido|Cerrar|^✕$/.test(b.textContent)) b.click(); }); }); await s.espera(400); await s.ev(() => document.getElementById("btnListo").click()); await s.espera(300); await s.para();
       await s.ev(() => { const { M } = __g, W = __g.W; const sube = (c, dy) => { for (let i = 0; i < M.N; i++) { c.p[i * 2 + 1] -= dy; c.q[i * 2 + 1] -= dy; } };
         /* La torre: cada uno cae donde puede y se queda congelado. */
         for (let k = 0; k < 3; k++) { const c = M.crea([0, 18, -30, 25, -12, 8][k], M.PRESETS[k + 1]); sube(c, M.alturaMundo(W) * 100 + 30); for (let i = 0; i < 500; i++) M.paso(c, W); if (M.valido(c)) M.congela(c, W); }
-        const c = M.crea(-20, M.PRESETS[0]); sube(c, M.alturaMundo(W) * 100 + 10); __g.c = c; window.robot = i => { const c = __g.c; if (!c) return; M.mueve(c, 0, Math.sin(i / 7) * 16, -Math.cos(i / 7) * 16); M.mueve(c, 1, Math.cos(i / 8) * 16, Math.sin(i / 8) * 16); }; });
-      await s.pasa(1500); },
+        const c = M.crea(-20, M.PRESETS[0]); sube(c, M.alturaMundo(W) * 100 + 230); __g.c = c; window.robot = i => { const c = __g.c; if (!c) return; M.mueve(c, 0, Math.sin(i / 7) * 16, -Math.cos(i / 7) * 16); M.mueve(c, 1, Math.cos(i / 8) * 16, Math.sin(i / 8) * 16); }; });
+      await s.pasa(60); },
     cuadro: (s, t, i) => s.ev(i => robot(i), i) }
 };

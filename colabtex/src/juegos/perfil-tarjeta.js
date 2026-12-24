@@ -212,7 +212,7 @@ export function valorMarca(c, f) {
   return `${(f.puntos || 0).toLocaleString("es-CL")} pts`;
 }
 // El mismo orden que la tabla del club (discord.js: ordenSolo).
-const ordenMarca = (a, b) => b.puntos - a.puntos || a.tiempo - b.tiempo || String(a.uid).localeCompare(String(b.uid));
+export const ordenMarca = (a, b) => b.puntos - a.puntos || a.tiempo - b.tiempo || String(a.uid).localeCompare(String(b.uid));
 
 /* Los n.º 1: uid → Set de tops (el juego, "zombis", "monedas" o
    "prodrop"). Solo cuentan las tablas de dos o más personas (ser primero

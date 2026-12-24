@@ -483,4 +483,4 @@ disponible hoy». `abre`: Dec 22, Dec 29, Jan 5, Jan 12, Jan 19 (Tuesdays, Chile
   (this bot plays the bridges badly). A gift per train kill made Navidad trivial: hence `cada`.
 - Kingdoms 1–20 replay identically (scripted games hashed equal before and after), so
   `VERSION` stayed at 8; the tag moved to `pd-17`.
-- The Novedades slide is `mundosvivos` (3D scene in `portadas3d/escenas-accion.js`).
+- The Novedades slide is `mundosvivos` (recorded in kingdom 21, `portadas/banners.cjs`).

@@ -9,8 +9,14 @@ const RIFF = [0, 2, 1, 3, 4, 3, 1, 2, 0, 1, 3, 2, 4, 2, 3, 1];
 const chart = seg => { const L = []; for (let i = 8; i < seg * 4; i++) { const t = i * 96, n = RIFF[i % 16]; if (i % 7 === 6) continue; L.push([t, `N ${n} ${i % 16 === 12 ? 90 : 0}`]); if (i % 8 === 0) L.push([t, `N ${(n + 2) % 5} 0`]); } for (let k = 1; k < seg / 8; k++) L.push([k * 16 * 96, "S 2 768"]); return `[Song]\n{\n  Name = "Prueba"\n  Resolution = 192\n}\n[SyncTrack]\n{\n  0 = TS 4\n  0 = B 120000\n}\n[Events]\n{\n}\n[ExpertSingle]\n{\n${L.sort((a, b) => a[0] - b[0]).map(([t, x]) => `  ${t} = ${x}`).join("\n")}\n}\n`; };
 const CANCION = { id: "x", folder: "x", v: 1, chartFile: "notes.chart", audio: { song: "song.wav" }, length: 60000, meta: { name: "Prueba", artist: "", charter: "", genre: "", year: "", album: "" }, parts: { guitar: { expert: 1 } }, diffs: {}, instruments: {} };
 const hero = rock => ({ url: "juegos/hero/index.html?fuente=servidor", vista: [960, 720], dur: 5, foto: 2, pasos: 1, css: QUITA,
+  /* El escenario siempre en su mejor nivel: aquí no hay tarjeta de video y se bajaría solo. */
+  sirve: { "/juegos/hero/rock-trabajador.js": t => t.replace(/escala:[\d.]+,fps:\d+,bloom:![01],sombra:\d+,publico:\d+/g, "escala:1.2,fps:30,bloom:!0,sombra:3,publico:160") },
   rutas: async p => { await p.route("**/api/library*", r => r.fulfill({ json: { songs: [CANCION], scanning: false, progress: 1 } })); await p.route("**/songs/x/notes.chart*", r => r.fulfill({ body: chart(60) })); await p.route("**/songs/x/song.wav*", r => r.fulfill({ body: wav(60), contentType: "audio/wav" })); },
-  async prepara(s) { await s.p.waitForFunction(() => window.app); await s.espera(500); await s.ev(async ([e, rock]) => { if (rock) (await import("./js/sitio/rock.js")).rockSitio.admin = true; await app.playLocal(e, [{ type: "local", bot: true, part: "guitar", diff: "expert", profileId: "kb1", mode: "normal" }]); }, [CANCION, rock]); await s.espera(1500); await s.para(); await s.pasa(9000, 180); } });
+  async prepara(s) { await s.p.waitForFunction(() => window.app); await s.espera(500); await s.ev(async ([e, rock]) => { if (rock) (await import("./js/sitio/rock.js")).rockSitio.admin = true; await app.playLocal(e, [{ type: "local", bot: true, part: "guitar", diff: "expert", profileId: "kb1", mode: "normal" }]); }, [CANCION, rock]); await s.espera(1500); await s.para(); await s.pasa(11600, 232);
+    /* El rockero de cerca se carga recién en su primera toma: se le da tiempo. */
+    if (rock) for (let i = 0; i < 14; i++) { await s.pasa(16, 1); await s.espera(700); } },
+  /* El escenario se pinta aparte, a su ritmo: se lo espera en cada cuadro. */
+  cuadro: s => rock ? s.espera(700) : 0 });
 
 /* El primer choque de espadas con el ronin, según el motor: si cambia el nivel, la escena lo sigue. */
 function choque() {
@@ -53,5 +59,5 @@ module.exports = {
       await s.ev(mar => { document.querySelectorAll(".modal-back").forEach(m => m.remove()); const tc = PK.Game.buildings.find(b => b.type === "tc" && b.owner === "p"); if (mar) PK.World.fog.fill(2); PK.Render.cam.z = mar ? 1.7 : 2; PK.Render.centerOn(tc.x + (mar ? 1 : 2), tc.y + (mar ? 6 : 2)); }, s.g.mar); await s.pasa(500, 5); } },
 
   pokelike: { url: "juegos/club/pokelike/index.html?debug=1", vista: [900, 760], dur: 6, foto: 2.5, gifs: 1, css: QUITA + "[class*=novedades],[id*=ovedades]{display:none!important}", asoma: { "pokelike/juego.js": "{M,opc,get run(){return run},set run(v){run=v},empiezaCombate,entrarNodo,cierraCapa}" }, corte: "#arena",
-    async prepara(s) { await s.espera(800); await s.para(); console.log(await s.ev(() => { const { M, opc } = __g; opc.auto = true; opc.vel = 1; for (let q = 1; q < 60; q++) { const r = M.debugEmpezarEn(q, 6, 3), C = r.mapa.capas; for (let c = 2; c < C.length; c++) for (const n of C[c]) if (n.tipo === "salvaje" || n.tipo === "entrenador") for (const a of C[c - 1]) { r.pos = a.id; if (M.siguientes(r).includes(n.id)) { __g.run = r; __g.entrarNodo(n.id); return q + n.tipo; } } } })); await s.pasa(5200); } }
+    async prepara(s) { await s.espera(800); await s.para(); await s.ev(() => { const { M, opc } = __g; opc.auto = true; opc.vel = 1; for (let q = 1; q < 60; q++) { const r = M.debugEmpezarEn(q, 6, 3), C = r.mapa.capas; for (let c = 2; c < C.length; c++) for (const n of C[c]) if (n.tipo === "salvaje" || n.tipo === "entrenador") for (const a of C[c - 1]) { r.pos = a.id; if (M.siguientes(r).includes(n.id)) { __g.run = r; __g.entrarNodo(n.id); return q + n.tipo; } } } }); await s.pasa(5200); } }
 };

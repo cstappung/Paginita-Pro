@@ -119,6 +119,7 @@ function accion(que, v) {
   else if (que === 'portada') { reinicia(); portada(); }
   else if (que === 'nivel') return pon(v);
   else if (que === 'ajuste') { Object.assign(ajustes, v); guarda(); if (v.calidad) { auto = v.calidad === 'auto'; ponCalidad(auto ? (TACTIL ? 'baja' : 'alta') : v.calidad); } for (const m of lista()) m.ajusta?.(ajustes); }
+  else if (que === 'silencia') M?.marcador.calla?.();
   else if (que === 'calidad') accion('ajuste', { calidad: v });
 }
 function ponCalidad(c) { calidad = c; if (!ctx) return; ctx.calidad = c; for (const m of lista()) m.calidad?.(c); tamano(); }

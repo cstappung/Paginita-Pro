@@ -257,7 +257,7 @@ project ("do not edit" — rebuild there); treat it as a vendored runtime.
 Plain `.html` files (`colabtex.html`, `index.html`) are ordinary pages.
 
 `Inicio.dc.html` (the landing): Juegos is the big card on top; its
-thumbnails are the lobby's covers, `juegos/portadas/3d/*.webp`. The game count is «más de 50» on purpose, so it does not go
+thumbnails are the lobby's covers, `juegos/portadas/*.webp`. The game count is «más de 50» on purpose, so it does not go
 stale. The i18n selector is moved to the header by CSS (`.i18n-flota`).
 
 `ColabTeX.dc.html` at the root is **dead** — a landing page from the very first

@@ -2,7 +2,7 @@
 const QUITA = ".i18n-flota,.club-volumen,[data-volumen]{display:none!important}";
 const toca = (s, re) => s.ev(x => { const b = [...document.querySelectorAll("button")].find(b => b.offsetParent && new RegExp(x, "i").test(b.textContent)); if (b) b.click(); return !!b; }, re);
 
-const boxhead = (mapa, semilla) => ({ url: "juegos/boxhead/index.html", vista: [660, 495], dur: 6, foto: 2, asoma: { "boxhead/js/juego.js": "{D}" }, css: QUITA + ".panel,#ayuda,#aviso,#banner,#premios,#eleccion,#consejo,#marca{display:none!important}", azar: semilla,
+const boxhead = (mapa, semilla) => ({ url: "juegos/boxhead/index.html", vista: [660, 495], dur: 6, foto: mapa === "patio" ? 4.8 : .6, asoma: { "boxhead/js/juego.js": "{D}" }, css: QUITA + ".panel,#ayuda,#aviso,#banner,#premios,#eleccion,#consejo,#marca{display:none!important}", azar: semilla,
   async prepara(s) { await s.espera(600); await s.ev(m => __boxhead.mapa(m), mapa); await s.ev(() => document.getElementById("jugar").click()); await s.espera(200); await s.para();
     await s.ev(() => { const B = __boxhead; B.inmortal(true); B.armas(); B.salta(8); let t = 0, arma = -1;
       window.robot = () => { if (B.estado().eleccion) document.querySelector("#elecCartas button").click(); const e = B.estado().yo, m = B.mundo(); t++; const cerca = m.E.map(z => [Math.hypot(z.x - e.x, z.y - e.y), z]).sort((a, b) => a[0] - b[0]); const z = cerca[0];

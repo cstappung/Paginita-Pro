@@ -1,6 +1,7 @@
-/* El taller de las portadas: un estudio de fotos en three.js para figuras de
-   arcilla. Lo usa solo `render.cjs`, en el Chromium de quien construye; el
-   sitio publica las fotos (juegos/portadas/3d/*.webp), nunca este código.
+/* El taller de los adornos de Navidad: un estudio de fotos en three.js para
+   figuras de arcilla. Lo usa solo `navidad/render.cjs`, en el Chromium de quien
+   construye; el sitio publica las fotos (juegos/navidad/*.webp), nunca este
+   código. (Las portadas de los juegos ya no salen de aquí: ver `portadas/`.)
 
    La luz: cada foto promedia muchas pasadas. En cada una se mueven la luz
    principal (sombra blanda) y una luz de cúpula desde un punto al azar del

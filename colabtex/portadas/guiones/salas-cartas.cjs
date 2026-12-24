@@ -3,7 +3,7 @@ const ROB = require("../robots.cjs");
 const SALA = { sala: 1, vista: [900, 900] };
 /* Una partida de los robots de los tests, vista desde la jugada `hasta`. */
 const vuelve = (pedido, hasta, cada, salta, mas = {}) => ({ ...SALA, dur: 6, foto: 2, ...mas,
-  async prepara(s) { const r = await pedido(); await s.ev(([r, h]) => { S.pon(r, h); S.monta(); }, [r, hasta]); await s.espera(500); await s.para(); await s.pasa(2500); if (process.env.CAJAS) console.log(await s.ev(() => [...document.querySelectorAll('#jgHost *')].map(e => [e, e.getBoundingClientRect()]).filter(([e, r]) => r.width > 200 && r.height > 90).map(([e, r]) => (e.id ? '#' + e.id : '') + '.' + (e.getAttribute('class') || e.tagName) + ' ' + [r.x, r.y, r.width, r.height].map(Math.round)).slice(0, 14).join('\n'))); },
+  async prepara(s) { const r = await pedido(); await s.ev(([r, h]) => { S.pon(r, h); S.monta(); }, [r, hasta]); await s.espera(500); await s.para(); await s.pasa(2500); },
   cuadro: (s, t, i) => i % cada === 6 ? s.ev(x => S.sigue(x), salta) : 0 });
 module.exports = {
   cacho: vuelve(() => ROB.cacho(), 30, 40, ["k"], { oscuro: 1, corte: [9, 67, 882, 661] }),

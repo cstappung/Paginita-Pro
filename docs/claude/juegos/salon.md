@@ -60,7 +60,7 @@ the rooms column (open rooms, top coins, your games) are never hidden.
   the photo `desafios`, and `build-controles.js` reads the folder in
   `codigo` (`juegos/prodrop`). `salon.test.cjs` checks that branch.
 - **One thumbnail for both modes** (`.jg-mn`, `tarjeta()`): a 4:3 cover
-  (a 3D model drawn as a cartoon, moving only under the cursor, `fotoPortada` in `juegos/portadas-3d.js`; how to
+  (the real game recorded, moving only under the cursor, `fotoPortada` in `juegos/portadas-foto.js`; how to
   make or change one: `salon-portadas.md`), the name, and one meta line (genre, then
   open rooms / «Duelo» / «En grupo» for multiplayer, «🏆 Ranking» / «📅 Reto
   diario» / «Sin ranking» for solo). What tells the modes apart at a glance

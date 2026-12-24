@@ -88,6 +88,77 @@ export function personalidad(porJuego, info) {
   return Object.assign({ k }, PERSONALIDADES[k]);
 }
 
+/* ---------- los cubitos ----------
+   La historia se arma con cubos: cada partida es uno, del color de su
+   juego. Con pocas partidas, cada una son varios cubos (una figura de 20 no
+   se entiende); con muchísimas, cada cubo son varias. `frase` lo dice tal
+   cual es, así que estos números no se redondean a mano. */
+export const CUBOS_MIN = 900;
+export function cubitos(cantidades, tope) {
+  const total = suma(cantidades), k = total ? Math.ceil(CUBOS_MIN / total) : 0;
+  if (!total) return { cada: 0, por: 0, n: [] };
+  if (total > tope) {
+    const por = Math.ceil(total / (tope * 0.96));
+    return { cada: 0, por, n: cantidades.map(x => Math.max(1, Math.round(x / por))) };
+  }
+  const cada = Math.max(1, Math.min(k, Math.floor(tope / total)));
+  return { cada, por: 1, n: cantidades.map(x => x * cada) };
+}
+/* El color de un cubo: el de su juego, pero siempre vivo (los hay casi
+   negros) y distinto del vecino. */
+function aHsl(hex) {
+  const n = parseInt(/^#?[0-9a-f]{6}$/i.test(hex || "") ? hex.replace("#", "") : "f6bc64", 16), r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+  const M = Math.max(r, g, b), m = Math.min(r, g, b), l = (M + m) / 2, d = M - m;
+  const h = !d ? 0 : M === r ? ((g - b) / d + 6) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, d ? d / (1 - Math.abs(2 * l - 1)) : 0, l];
+}
+export function deHsl(h, s, l) {
+  const f = n => { const k = (n + h / 30) % 12, a = s * Math.min(l, 1 - l); return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, "0"); };
+  return "#" + f(0) + f(8) + f(4);
+}
+export function coloresVivos(lista) {
+  const L = [];
+  for (const c of lista) {
+    let [h, s, l] = aHsl(c);
+    s = Math.max(0.68, s); l = Math.max(0.52, Math.min(0.64, l));
+    for (let v = 0; v < 6 && L.slice(-3).some(x => Math.abs(((h - x + 540) % 360) - 180) < 24); v++) h = (h + 47) % 360;
+    L.push(h); L["c" + (L.length - 1)] = deHsl(h, s, l);
+  }
+  return lista.map((_, i) => L["c" + i]);
+}
+/* Con qué tinta se lee encima de un color: casi negro o blanco. */
+export function tintaSobre(c) {
+  const n = parseInt(c.slice(1), 16), f = x => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); };
+  return 0.2126 * f(n >> 16 & 255) + 0.7152 * f(n >> 8 & 255) + 0.0722 * f(n & 255) > 0.2 ? "#1a1026" : "#ffffff";
+}
+
+/* El rival del año: la cuenta que aparece más veces cerca de la tuya en las
+   clasificaciones (las de sala y las vigentes del club), y cuántas veces
+   queda cada uno arriba. `orden` = {ranks(filas), club(a, b)}: los mismos
+   que usa la clasificación. Hacen falta al menos dos tablas en común. */
+export function rivalDelAnio(uid, d, orden) {
+  if (!d || !orden) return null;
+  const R = new Map();
+  const mira = filas => {
+    const yo = filas.findIndex(f => f.uid === uid);
+    if (yo < 0) return;
+    filas.forEach((f, i) => {
+      if (i === yo) return;
+      const r = R.get(f.uid) || { uid: f.uid, nombre: "", cerca: 0, tablas: 0, yo: 0, el: 0 };
+      r.nombre = r.nombre || f.nombre || ""; r.tablas++; r.cerca += 1 / Math.abs(i - yo);
+      if (yo < i) r.yo++; else r.el++;
+      R.set(f.uid, r);
+    });
+  };
+  for (const filas of Object.values(d.ranks || {})) mira(orden.ranks(Object.entries(filas || {}).filter(([, f]) => f).map(([u, f]) => Object.assign({}, f, { uid: u }))));
+  for (const [c, filas] of Object.entries(d.solo || {})) {
+    if (d.vigente && !d.vigente(c)) continue;
+    mira(Object.entries(filas || {}).filter(([, f]) => f).map(([u, f]) => Object.assign({ puntos: 0, tiempo: 0 }, f, { uid: u })).sort(orden.club));
+  }
+  const L = [...R.values()].filter(r => r.tablas >= 2 && r.nombre).sort((a, b) => b.cerca - a.cerca || b.tablas - a.tablas || a.uid.localeCompare(b.uid));
+  return L[0] || null;
+}
+
 /* El resumen entero: una lista de láminas, cada una solo si hay algo que
    contar. `ctx` = {uid, datos, est, mon, info, categoria, nombre, ahora}. */
 export function resumenAnio(ctx) {
@@ -105,11 +176,21 @@ export function resumenAnio(ctx) {
   if (total) {
     laminas.push({ tipo: "partidas", total, sala, club: total - sala, pct: percentil(uid, d) });
     const top = orden.slice(0, 5).map(juego);
+    /* «Adivina»: los tres más jugados, sin que el primero salga siempre en
+       el mismo lugar (y siempre igual para la misma cuenta). */
+    if (top.length >= 3) {
+      const g = [...String(uid)].reduce((a, c) => a + c.charCodeAt(0), total) % 3, op = top.slice(0, 3);
+      laminas.push({ tipo: "adivina", opciones: [op[g], op[(g + 1) % 3], op[(g + 2) % 3]], es: top[0].j });
+    }
     laminas.push({ tipo: "favorito", juego: top[0], top, pctFav: Math.round(top[0].n * 100 / total) });
-    laminas.push({ tipo: "variedad", n: orden.length, generos: [...new Set(orden.map(x => juego(x).genero).filter(Boolean))].length });
+    if (top.length > 1) laminas.push({ tipo: "torres", top });
+    const ultimo = orden.length > 5 ? juego(orden[orden.length - 1]) : null;
+    laminas.push({ tipo: "variedad", n: orden.length, juegos: orden.map(juego), joya: ultimo, generos: [...new Set(orden.map(x => juego(x).genero).filter(Boolean))].length });
   }
   const ganadas = num(est.victorias), jugadasSala = num(est.partidas);
   if (jugadasSala) laminas.push({ tipo: "victorias", ganadas, jugadas: jugadasSala, tasa: Math.round(ganadas * 100 / jugadasSala) });
+  const rival = rivalDelAnio(uid, d, ctx.orden);
+  if (rival) laminas.push(Object.assign({ tipo: "rival" }, rival));
   /* La mejor marca: el mejor puesto en una tabla del club con gente, y si
      no hay, cualquiera. */
   const tablas = (est.tablas || []).filter(t => t.tipo === "s");
@@ -133,11 +214,12 @@ export function resumenAnio(ctx) {
   const fav = laminas.find(l => l.tipo === "favorito");
   r.tarjeta = {
     anio, nombre, partidas: total, juegos: orden.length,
-    favorito: fav ? fav.juego.nombre : "", favColor: fav ? fav.juego.color : "#f6bc64", top: fav ? fav.top.slice(0, 3).map(x => x.nombre) : [],
+    favorito: fav ? fav.juego.nombre : "", favFoto: fav ? fav.juego.foto || "" : "", favN: fav ? fav.juego.n : 0, favColor: fav ? fav.juego.color : "#f6bc64", top: fav ? fav.top.slice(0, 3).map(x => x.nombre) : [],
     logros: num(est.nLogros), monedas: num(mon.total) + num(mon.premios), victorias: ganadas,
     marca: mejor ? { nombre: categoria(mejor.c), puesto: mejor.puesto, valor: mejor.valor } : null,
     personalidad: total ? personalidad(porJuego, info) : null
   };
+  r.juegos = orden.map(juego);
   laminas.push({ tipo: "final" });
   return r;
 }
