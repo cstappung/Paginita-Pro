@@ -99,7 +99,7 @@ module.exports = {
     cuadro: (s, t, i) => i % 26 === 10 ? s.ev(() => robot()) : 0 },
 
   electro: { ...CLUB("electro"), vista: [760, 1200], dur: 6, foto: 4.6, corte: async s => { const b = await s.p.locator("#panel").boundingBox(); return [b.x, b.y + 45, b.width, b.width * .75]; }, asoma: { "electro/game.js": "{juego,intenta,ponModo,ponTipo,M}" },
-    async prepara(s) { await s.espera(500); await s.para(); await s.ev(() => { const L = __g.M.MODOS[0].lista, o = __g.juego().obj, v = L.map(c => [c.id, __g.M.compara ? 0 : 0]); window.va = ["resistencia", "led", "zener"].map(x => (L.find(c => c.id === x) || L[(x.length * 7) % L.length]).id).concat(o); __g.intenta(va.shift()); }); await s.pasa(1800); console.log(await s.ev(() => document.querySelector("#panel") ? "" : [...document.querySelectorAll("[id]")].map(e => e.id).join())); },
+    async prepara(s) { await s.espera(500); await s.para(); await s.ev(() => { const L = __g.M.MODOS[0].lista, o = __g.juego().obj, v = L.map(c => [c.id, __g.M.compara ? 0 : 0]); window.va = ["resistencia", "led", "zener"].map(x => (L.find(c => c.id === x) || L[(x.length * 7) % L.length]).id).concat(o); __g.intenta(va.shift()); }); await s.pasa(1800); await s.ev(() => document.querySelector("#panel") ? "" : [...document.querySelectorAll("[id]")].map(e => e.id).join()); },
     cuadro: (s, t, i) => i % 48 === 12 ? s.ev(() => { if (va.length) __g.intenta(va.shift()); }) : 0 },
   integral: { ...CLUB("integral"), vista: [640, 1200], dur: 6, foto: 2.8, corte: [0, 165, 640, 480], asoma: { "integral/juego.js": "{juego,pulsa,intenta,pon(t){const e=$('entrada');if(!e)return;e.value=t;cambia()}}" },
     async prepara(s) { await s.espera(500); await s.para(); await s.pasa(500); },
@@ -120,11 +120,12 @@ module.exports = {
     cuadro: (s, t, i) => i % 7 === 3 ? s.ev(() => robot()) : 0 },
 
   prodefender: { ...CLUB("prodefender"), vista: [1300, 900], dur: 6, foto: 1.5, corte: async s => { const b = await s.p.locator("#cv").boundingBox(); return [b.x + b.width * .16, b.y + b.height * .2, b.width * .66, b.width * .495]; }, asoma: { "prodefender/js/main.js": "{get game(){return game},startGame,startRound,ui}" }, css: ".i18n-flota,#toasts,.club-volumen{display:none!important}",
-    async prepara(s) { await s.espera(900); await s.ev(() => { __g.startGame(0); const g = __g.game; g.money = 99999; g.round = 32;
+    async prepara(s) { await s.espera(900); await s.ev(() => { __g.startGame(0); const g = __g.game; g.money = 99999; g.round = 15;
         /* Torres junto al camino, algunas ya mejoradas. */
         const T = ["espinas", "voltaico", "heroeprado", "escarcha", "prisma", "dragon", "espinas", "mortero", "balista", "bumeran", "raices", "faro"]; let n = 0;
-        for (const [x, y] of [[300, 250], [395, 330], [300, 410], [610, 250], [700, 330], [500, 420], [180, 250], [610, 480], [420, 180], [800, 400], [520, 330], [240, 520]]) for (let r = 0; r < 60; r += 6) { let t = null; for (let a = 0; a < 6.3 && !t; a += .5) { const X = x + Math.cos(a) * r, Y = y + Math.sin(a) * r; if (g.canPlace(T[n], X, Y)) t = g.place(T[n], X, Y); } if (t) { const a = n++ % 2; for (let k = 0; k < 2; k++) g.upgrade(t, a); break; } } });
-      await s.espera(300); await s.para(); await s.ev(() => { __g.startRound(); }); await s.pasa(13000, 780); } },
+        for (const [x, y] of [[300, 250], [395, 330], [300, 410], [610, 250], [700, 330], [500, 420], [180, 250], [610, 480], [420, 180], [800, 400], [520, 330], [240, 520]]) for (let r = 0; r < 60; r += 6) { let t = null; for (let a = 0; a < 6.3 && !t; a += .5) { const X = x + Math.cos(a) * r, Y = y + Math.sin(a) * r; if (g.canPlace(T[n], X, Y)) t = g.place(T[n], X, Y); } if (t) { const a = n++ % 2; if (n % 2) g.upgrade(t, a); break; } } });
+      await s.espera(300); await s.para(); await s.ev(() => { __g.startRound(); const g = __g.game, ya = new Set(); window.dura = () => { for (const e of g.enemies) if (!ya.has(e)) { ya.add(e); e.hp *= 5; e.maxHp *= 5; } }; }); for (let i = 0; i < 48; i++) { await s.pasa(330, 20); await s.ev(() => dura()); } },
+    cuadro: s => s.ev(() => dura()) },
 
   tulonesclub: { ...CLUB("tulones"), vista: [1100, 1000], dur: 6, foto: 2, corte: { sel: "canvas", cubre: 1 }, asoma: { "tulones/juego.js": "{M,get W(){return mundoW},get c(){return cuerpo},set c(v){cuerpo=v},arranca,get estado(){return estado}}" },
     async prepara(s) { await s.espera(700); await s.ev(() => { document.querySelectorAll("button").forEach(b => { if (b.offsetParent && /Jugar|Empezar|Entendido|Cerrar|^✕$/.test(b.textContent)) b.click(); }); }); await s.espera(400); await s.ev(() => document.getElementById("btnListo").click()); await s.espera(300); await s.para();

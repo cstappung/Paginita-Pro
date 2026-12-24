@@ -1,6 +1,6 @@
 /* Los juegos de sala con tablero: la sala de verdad, sin red (`sala.js`). */
 /* El color de detrás del tablero, cuando no llena el cuadro. */
-const tras = c => `html,body{background:${c}!important}`;
+const tras = c => `html,body,#pantalla,#jgHost,#jgHost>*,#jgHost>*>:not(svg){background:${c}!important;box-shadow:none!important;border-color:transparent!important}`;
 const SALA = { sala: 1, vista: [1200, 1000] };
 /* Cada `cada` cuadros, el robot de la página hace una jugada. */
 const turnos = (cada, desde = 6) => (s, t, i) => i % cada === desde ? s.ev(() => robot()) : 0;

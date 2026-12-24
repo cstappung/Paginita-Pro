@@ -12,22 +12,28 @@ const hero = rock => ({ url: "juegos/hero/index.html?fuente=servidor", vista: [9
   rutas: async p => { await p.route("**/api/library*", r => r.fulfill({ json: { songs: [CANCION], scanning: false, progress: 1 } })); await p.route("**/songs/x/notes.chart*", r => r.fulfill({ body: chart(60) })); await p.route("**/songs/x/song.wav*", r => r.fulfill({ body: wav(60), contentType: "audio/wav" })); },
   async prepara(s) { await s.p.waitForFunction(() => window.app); await s.espera(500); await s.ev(async ([e, rock]) => { if (rock) (await import("./js/sitio/rock.js")).rockSitio.admin = true; await app.playLocal(e, [{ type: "local", bot: true, part: "guitar", diff: "expert", profileId: "kb1", mode: "normal" }]); }, [CANCION, rock]); await s.espera(1500); await s.para(); await s.pasa(9000, 180); } });
 
+/* El primer choque de espadas con el ronin, según el motor: si cambia el nivel, la escena lo sigue. */
+function choque() {
+  const J = "../../../juegos/club/filo/", M = require(J + "motor.js"), N = require(J + "niveles/indice.js").find(n => n.id === "techos1"), e = M.crea(N, {}), r = require(J + "robot.js").crea(N);
+  for (let i = 1; i < 120 * 90; i++) { M.paso(e, r.lee(e)); if (e.ev.some(v => v[0] === "cruza" && e.malos[v[1]].tipo === "ronin")) return i / 120 + .14; }
+  throw new Error("el robot no chocó espadas en techos1");
+}
 module.exports = {
   heroclub: hero(false), hero: hero(true),
 
   filo: { url: "juegos/club/filo/index.html?nivel=techos1&c=media&dpr=1&inmune", lento: 1, vista: [960, 720], dur: 5, foto: 2, css: QUITA,
     async prepara(s) { await s.p.waitForFunction(() => window.__filo && __filo.estado === "portada", null, { timeout: 120000 }); await s.p.addScriptTag({ url: "/juegos/club/filo/robot.js" });
-      await s.ev(() => { __filo.para = true; __filo.accion("juega"); const r = FiloRobot.crea(__filo.ctx.trazado); window.lee = e => r.lee(e); __filo.avanza(120 * 4, lee); }); },
+      await s.ev(n => { __filo.para = true; __filo.accion("juega"); const r = FiloRobot.crea(__filo.ctx.trazado); window.lee = e => r.lee(e); __filo.avanza(n, lee); }, Math.round((choque() - 2) * 120)); },
     cuadro: s => s.ev(() => __filo.avanza(4, lee)) },
 
-  trastienda: { url: "juegos/trastienda/index.html?semilla=22&c=media&dpr=1", lento: 1, vista: [960, 720], dur: 5, foto: 2, css: QUITA + ".ts-meta,.ts-aviso{display:none!important}",
-    async prepara(s) {
-      const entra = async () => { await s.p.waitForFunction(() => window.__trastienda && __trastienda.estado === "portada", null, { timeout: 120000 }); for (const f of ["mapa", "motor", "robot"]) await s.p.addScriptTag({ url: `/juegos/trastienda/motor/${f}.js` });
-        await s.ev(() => { const T = __trastienda; T.para = true; T.accion("solo"); T.accion("adentro"); const r = TrastiendaRobot(T.est, 0, 0); window.anda = n => { if (T.estado === "pausa") T.accion("sigue"); T.avanza(n, () => r()); }; T.ciego = true; }); };
-      /* Primero a ciegas, para saber cuándo se ve al Inquilino de frente; después, otra vez hasta ahí. */
-      await entra(); const [ini, dura] = await s.ev(() => { const T = __trastienda, M = TrastiendaMapa; let mejor = [600, 0], n0 = 0, c = 0; for (let i = 0; i < 60 * 170 / 2 && T.estado !== "fin"; i++) { anda(2); const e = T.est, j = e.jug[0], q = e.inq, dx = q.x - j.x, dz = q.z - j.z, d = Math.hypot(dx, dz), cs = (-Math.sin(j.giro) * dx - Math.cos(j.giro) * dz) / d; if (!q.fuera && d > 1.6 && d < 8 && cs > .85 && !j.caido && M.ve(e.mapa.s, j.x, j.z, q.x, q.z)) { if (!c) n0 = i; c++; if (c > mejor[1]) mejor = [n0, c]; } else c = 0; } return mejor; });
-      console.log("  se ve en", ini / 30, "s, por", dura / 30); await s.p.reload(); await entra(); await s.ev(n => { for (let i = 0; i < n; i++) anda(2); __trastienda.ciego = false; __trastienda.sinNegro(); }, Math.max(0, ini - 60)); },
-    cuadro: s => s.ev(() => anda(2)) },
+  /* El pasillo iluminado más despejado del mapa, con el Inquilino acercándose. */
+  trastienda: { url: "juegos/trastienda/index.html?semilla=22&c=media&dpr=1", lento: 1, vista: [960, 720], dur: 5, foto: 2.5, css: QUITA + ".ts-meta,.ts-aviso,.ts-usa{display:none!important}",
+    async prepara(s) { await s.p.waitForFunction(() => window.__trastienda && __trastienda.estado === "portada", null, { timeout: 120000 }); for (const f of ["mapa", "motor"]) await s.p.addScriptTag({ url: `/juegos/trastienda/motor/${f}.js` });
+      await s.ev(() => { const T = __trastienda; T.para = true; T.ciego = true; T.accion("solo"); T.accion("adentro"); T.avanza(60, {}); const M = TrastiendaMapa, m = T.est.mapa, S = m.s; let mejor = [-1e9];
+        for (let x = 2; x < M.LADO - 2; x += .6) for (let z = 2; z < M.LADO - 2; z += .6) { if (S[Math.floor(z / M.CEL) * M.N + Math.floor(x / M.CEL)] === 1) continue; for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const l = M.rayo(S, x, z, dx, dz, 18); if (l < 9 || l > 16) continue; let ancho = 0; for (let k = 1; k < 8; k++) ancho += Math.min(1.6, M.rayo(S, x + dx * k, z + dz * k, dz, dx, 3), M.rayo(S, x + dx * k, z + dz * k, -dz, -dx, 3)); if (ancho < 6) continue; const luz = m.tubos.filter(u => { const a = (u.x - x) * dx + (u.z - z) * dz, b = Math.abs((u.x - x) * dz - (u.z - z) * dx); return a > .5 && a < 9 && b < 1.6; }).length; const v = luz * 3 + ancho * .4 - Math.abs(l - 12) * .3; if (v > mejor[0]) mejor = [v, x, z, dx, dz, l, luz]; } }
+        const [, x, z, dx, dz] = mejor; window.MEJOR = mejor; T.ciego = false; T.ctx.muestraInq = true; T.est.jug[0].linterna = 1; let d = 7;
+        window.anda = () => { const q = T.est.inq, k = 1 / 30; d -= k; q.x = q.xa = x + dx * d; q.z = q.za = z + dz * d; q.giro = Math.atan2(dx, dz); q.anda = 1; q.est = "ronda"; q.fuera = false; T.est.t += k; T.pinta(k); }; T.pon(x, z, Math.atan2(-dx, -dz), .02); T.sinNegro(); for (let i = 0; i < 6; i++) anda(); }); },
+    cuadro: s => s.ev(() => anda()) },
 
   mascotas: { pagina: `<!doctype html><html lang="es"><body style="margin:0"><iframe id="f" src="juegos/mascotas/index.html" style="border:0;width:100vw;height:100vh;display:block"></iframe><script>
     const C = (k, i) => "ma:u~" + k + i, ahora = 1795014000000, E = (n, e, w) => ({ v: 1, n, e, g: 40, s: { hunger: 92, happiness: 95, energy: 90, hygiene: 96 }, ls: Date.now(), w });
