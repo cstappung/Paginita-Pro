@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<script src="i18n.js?v=202612242012"></script>
+<script src="i18n.js?v=202612242221"></script>
 <script src="juegos/audio/mando.js?v=mando-2"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Juegos — Paginita Pro</title>
@@ -1494,12 +1494,14 @@ try { var t = localStorage.getItem("jg.tema");
   @media(max-width:600px){main{padding:20px 16px 48px}.head{padding:12px 16px}.head-right{width:100%;margin:0;gap:8px}.head-nav{gap:20px;overflow:auto}.jg-portada{height:180px}.jg-tablero{padding:22px 10px}.jg-revancha{flex-direction:column;align-items:stretch}.jg-barra{padding:14px}.jg-enlace .inp{min-width:0}.jg-fin{padding:32px 22px 24px}.jg-fin-btns .btn2{width:100%}}
   @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
-/* ---------- UNO ----------
+/* ---------- la mesa de cartas de Presidente y Spicy ----------
+   Nació con el UNO (hoy ONO, que tiene su propia mesa y su propio estilo,
+   `.on-*`, en ono-estilo.js); de aquí solo quedó lo que usan esos dos.
    Una carta es un <span>: esquinas, el óvalo blanco inclinado y el
    símbolo en el color de la carta; el comodín lleva la rueda de cuatro
    colores dentro del óvalo. El tamaño lo dan tres clases: normal (mano),
    `mini` (anuncios, tapas) y `tope` (el descarte). */
-.jg-uno,.jg-un-vuelos{--un-R:#d72600;--un-A:#e8c300;--un-V:#379711;--un-Z:#0956bf;--un-N:#1b1b1f}
+.jg-uno{--un-R:#d72600;--un-A:#e8c300;--un-V:#379711;--un-Z:#0956bf;--un-N:#1b1b1f}
 .jg-un-modo{font:600 11px 'IBM Plex Mono',monospace;border-radius:100px;padding:3px 10px;background:#3a1d17;color:#ffb4a3}.jg-un-modo:empty{display:none}
 .jg-un-c{--k:var(--un-N);position:relative;display:inline-block;box-sizing:border-box;width:62px;height:92px;border-radius:9px;background:var(--k);border:3px solid #fff;box-shadow:0 0 0 1px #0002,0 4px 10px #0003;color:#fff;overflow:hidden;flex-shrink:0;vertical-align:middle;transition:transform .15s,box-shadow .15s,opacity .15s,filter .15s}
 .jg-un-c.c-R{--k:var(--un-R)}.jg-un-c.c-A{--k:var(--un-A)}.jg-un-c.c-V{--k:var(--un-V)}.jg-un-c.c-Z{--k:var(--un-Z)}.jg-un-c.c-N{--k:var(--un-N)}
@@ -1518,10 +1520,8 @@ try { var t = localStorage.getItem("jg.tema");
 .jg-un-c.dorso.mini .ov em{font-size:9px}
 .jg-un-c.tope{width:92px;height:136px;border-width:4px;border-radius:12px;box-shadow:0 0 0 1px #0003,0 10px 24px #0007}.jg-un-c.tope .ov em{font-size:32px}.jg-un-c.tope .esq{font-size:15px;left:6px;top:4px}.jg-un-c.tope .esq.b{right:6px;bottom:4px}
 .jg-un-c.anillo-R{box-shadow:0 0 0 4px var(--un-R),0 10px 24px #0007}.jg-un-c.anillo-A{box-shadow:0 0 0 4px var(--un-A),0 10px 24px #0007}.jg-un-c.anillo-V{box-shadow:0 0 0 4px var(--un-V),0 10px 24px #0007}.jg-un-c.anillo-Z{box-shadow:0 0 0 4px var(--un-Z),0 10px 24px #0007}
-.jg-un-punto{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--un-N);vertical-align:middle}
-.jg-un-punto.c-R{background:var(--un-R)}.jg-un-punto.c-A{background:var(--un-A)}.jg-un-punto.c-V{background:var(--un-V)}.jg-un-punto.c-Z{background:var(--un-Z)}
 
-/* La mesa del UNO es oscura en los dos temas, como el tapete de Flip 7:
+/* La mesa es oscura en los dos temas, como el tapete de Flip 7:
    una sala de luz baja con el fieltro en el centro. Por eso no tiene
    gemelos en el bloque oscuro del final, y lo compartido que cae dentro
    (barra, pie, notas) se reviste aquí con `:root .jg-uno`, que pesa más
@@ -1549,55 +1549,23 @@ try { var t = localStorage.getItem("jg.tema");
 .jg-un-sala.pena .jg-un-aura{--aura:#ff3b1f;animation:jgUnPulso 1.1s ease-in-out infinite}
 @keyframes jgUnPulso{50%{opacity:.62}}
 
-/* El anillo del sentido: gira como corre el turno, y se da la vuelta
-   (en espejo) cuando alguien juega un Reverse. */
-.jg-un-giro{position:absolute;left:50%;top:50%;width:360px;height:360px;margin:-180px 0 0 -180px;transform:scale(1,.6);opacity:0;pointer-events:none;transition:opacity .6s,transform .9s cubic-bezier(.6,0,.3,1)}
-.jg-un-sala.juega .jg-un-giro{opacity:.5}
-.jg-un-sala.inv .jg-un-giro{transform:scale(-1,.6)}
-.jg-un-giro svg{width:100%;height:100%;overflow:visible;animation:jgUnGira 26s linear infinite}
-.jg-un-giro circle{fill:none;stroke:#ffe9a8;stroke-width:1.6;stroke-dasharray:2 9;stroke-linecap:round}
-.jg-un-giro polygon{fill:#ffe9a8}
-@keyframes jgUnGira{to{transform:rotate(360deg)}}
-
-/* El foco: un haz desde el centro hacia quien tiene que mover. */
-.jg-un-foco{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;transition:opacity .45s}
-.jg-un-foco i{position:absolute;left:0;top:-45px;height:90px;width:var(--l,100px);transform-origin:0 50%;transform:rotate(var(--a,90deg));
-  background:linear-gradient(90deg,transparent 8%,color-mix(in srgb,var(--c,#ffd76a) 30%,transparent) 55%,color-mix(in srgb,var(--c,#ffd76a) 62%,transparent));
-  clip-path:polygon(0 47%,100% 0,100% 100%,0 53%);filter:blur(7px);mix-blend-mode:screen;opacity:.8;transition:transform .75s cubic-bezier(.5,0,.25,1),width .75s cubic-bezier(.5,0,.25,1)}
-.jg-un-foco.off{opacity:0}
-
-/* El centro: mazo y descarte. */
+/* El centro. */
 .jg-un-mesa{position:relative;z-index:1;display:grid;justify-items:center;gap:16px;color:#f0eaf8}
-.jg-un-aviso{display:grid;justify-items:center;gap:16px;font:600 14px 'IBM Plex Mono',monospace;color:#cfe8e0}
+
 .jg-un-baraja{position:relative;width:92px;height:136px}
 .jg-un-baraja .jg-un-c{position:absolute;left:0;top:0;animation:jgUnBaraja 1.1s ease-in-out infinite}
 .jg-un-baraja .jg-un-c+.jg-un-c{animation-delay:-.55s}
 @keyframes jgUnBaraja{25%{transform:translateX(-40px) rotate(-10deg)}75%{transform:translateX(40px) rotate(10deg)}}
-.jg-un-pilas{display:flex;align-items:center;gap:48px}
-.jg-un-mazo{position:relative;width:92px;height:136px;padding:0;border:0;background:none;cursor:default;border-radius:12px;color:inherit}
-.jg-un-mazo .jg-un-c{position:absolute;left:0;top:0}
-.jg-un-mazo .m3{transform:translate(-6px,6px)}.jg-un-mazo .m2{transform:translate(-3px,3px)}
-.jg-un-mazo .m1{transition:transform .25s cubic-bezier(.3,1.4,.5,1),box-shadow .25s}
-.jg-un-mazo.vivo{cursor:pointer;animation:jgUnFlota 2.4s ease-in-out infinite}
-.jg-un-mazo.vivo .m1{box-shadow:0 0 0 3px #ffe14d,0 0 26px #ffe14d99,0 10px 24px #0007}
-.jg-un-mazo.vivo:hover .m1{transform:translateY(-9px) rotate(-4deg)}
-@keyframes jgUnFlota{50%{transform:translateY(-4px)}}
-.jg-un-roba-t{position:absolute;left:50%;bottom:calc(100% + 12px);transform:translateX(-50%);font:700 11px 'IBM Plex Mono',monospace;letter-spacing:1.6px;text-transform:uppercase;color:#ffe14d;white-space:nowrap;text-shadow:0 0 10px #ffe14d99}
-.jg-un-descarte{position:relative;width:92px;height:136px}
-.jg-un-descarte .jg-un-c{position:absolute;left:0;top:0;transform:translate(var(--dx,0px),var(--dy,0px)) rotate(var(--g,0deg))}
-.jg-un-descarte .pila{filter:brightness(.72) saturate(.85);box-shadow:0 0 0 1px #0003,0 3px 8px #0006}
+
 .jg-un-c.arriba{z-index:2}
 .jg-un-c.llega{visibility:hidden}
 .jg-un-c.golpe{animation:jgUnGolpe .5s cubic-bezier(.3,1.7,.5,1)}
 @keyframes jgUnGolpe{from{scale:1.16}}
 .jg-un-c.oculta{border-style:dashed}
 .jg-un-c.oculta:after{content:"🎭";position:absolute;right:5px;top:5px;font-size:18px;filter:drop-shadow(0 1px 2px #000a)}
-.jg-un-info{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;min-height:26px}
-.jg-un-color{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:100px;background:#00000048;border:1px solid #ffffff1c;font:600 12px 'IBM Plex Mono',monospace;text-transform:capitalize;color:#f0eaf8}
-.jg-un-pena{padding:4px 12px;border-radius:100px;background:#d72600;color:#fff;font:700 13px 'IBM Plex Mono',monospace;box-shadow:0 0 18px #ff3b1f88;animation:jgUnLatido 1.2s ease-in-out infinite}.jg-un-pena small{font-weight:500;opacity:.85}
 
 /* Los asientos, en elipse alrededor del fieltro (`--x`/`--y` vienen de
-   uno.js). La placa no lleva transform propio: `sacude` lo anima. */
+   cada juego). La placa no lleva transform propio: `sacude` lo anima. */
 .jg-un-asientos{position:absolute;inset:62px max(70px,7%) 50px;pointer-events:none}
 .jg-un-asiento{--c:#888;position:absolute;left:var(--x);top:var(--y);width:124px;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:5px;pointer-events:auto;transition:opacity .4s,filter .4s,left .6s,top .6s}
 .jg-un-asientos[data-n="8"] .jg-un-asiento,.jg-un-asientos[data-n="9"] .jg-un-asiento,.jg-un-asientos[data-n="10"] .jg-un-asiento{width:106px}
@@ -1624,8 +1592,7 @@ try { var t = localStorage.getItem("jg.tema");
 .jg-un-marca.olvido{background:#3d3010;color:#ffd36b}
 .jg-un-marca.elim{background:#3d1418;color:#ff9da6}
 .jg-un-marca.moneda{background:#ffffff14;font-size:12px}.jg-un-marca.moneda.usada{opacity:.35;filter:grayscale(1)}
-.jg-un-pilla{font:700 11px 'IBM Plex Mono',monospace;padding:3px 9px;border-radius:100px;border:0;background:#d72600;color:#fff;cursor:pointer;box-shadow:0 0 14px #ff3b1f88;animation:jgUnLatido .8s ease-in-out infinite}.jg-un-pilla:disabled{opacity:.5;animation:none;cursor:default}
-.jg-un-tapa{display:flex;align-items:center;justify-content:center;gap:4px}.jg-un-tapa b{font-size:16px}.jg-un-tapa b.ok{color:#5fd38a}.jg-un-tapa b.no{color:#ff7a6b}
+
 @keyframes jgUnLatido{50%{transform:scale(1.2)}}
 
 /* La mano, en abanico. El botón se queda quieto (su sitio en el abanico)
@@ -1635,7 +1602,7 @@ try { var t = localStorage.getItem("jg.tema");
 .jg-un-mano.vacia{display:none}
 .jg-un-mano-t{display:flex;align-items:center;justify-content:center;gap:10px;font-size:13px;color:#efe8f7}
 .jg-un-mano-t span{font:600 11px 'IBM Plex Mono',monospace;color:#a89cbc}
-.jg-un-uno{font:800 12px 'IBM Plex Mono',monospace;padding:6px 14px;border-radius:100px;border:2px solid #ff7a5c;background:transparent;color:#ff7a5c;cursor:pointer;transition:background .15s,color .15s,box-shadow .15s}.jg-un-uno.on{background:#d72600;border-color:#d72600;color:#fff;box-shadow:0 0 18px #ff3b1f88}
+
 .jg-un-cartas{display:flex;justify-content:safe center;align-items:flex-start;padding:34px 0 22px;min-height:92px}
 .jg-un-cartas .jg-un-hueco{position:relative;flex-shrink:0;padding:0;border:0;background:none;border-radius:10px;cursor:pointer;transform-origin:50% 100%;transform:translateY(var(--y,0px)) rotate(var(--r,0deg));transition:transform .3s cubic-bezier(.3,1.3,.5,1)}
 .jg-un-cartas .jg-un-hueco:disabled{cursor:default}
@@ -1649,15 +1616,11 @@ try { var t = localStorage.getItem("jg.tema");
 .jg-un-cartas .jg-un-hueco.sel .jg-un-c{transform:translateY(-30px) rotate(calc(var(--r,0deg) * -1)) scale(1.12);box-shadow:0 0 0 3px #ffe14d,0 0 30px #ffe14daa,0 18px 28px #0009}
 .jg-un-c.nueva{animation:jgUnNueva .45s cubic-bezier(.3,1.5,.5,1) backwards}
 @keyframes jgUnNueva{from{transform:translateY(-34px) scale(.6);opacity:0}}
-.jg-un-anuncios .jg-un-hueco{padding:0;border:0;background:none;cursor:pointer;border-radius:8px}
-.jg-un-anuncios .jg-un-hueco:not(:disabled):hover .jg-un-c{transform:translateY(-5px)}
-.jg-un-anuncios .jg-un-hueco.verdad .jg-un-c{box-shadow:0 0 0 3px #5fd38a,0 4px 10px #0005}
 
 /* El pie: lo que me toca decidir. */
 .jg-un-panel{display:grid;justify-items:center;gap:10px;width:100%;max-width:780px;text-align:center}
 .jg-un-fila{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px}
-.jg-un-lbl{font:600 12px 'IBM Plex Mono',monospace;color:#a89cbc}
-.jg-un-anuncios{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+
 .jg-un-boton{font:600 13px system-ui,sans-serif;padding:9px 16px;border-radius:12px;border:1px solid #ffffff26;background:#ffffff10;color:#efe8f7;cursor:pointer;transition:transform .12s,background .15s,box-shadow .15s}
 .jg-un-boton:hover:not(:disabled){background:#ffffff20;transform:translateY(-1px)}.jg-un-boton:active:not(:disabled){transform:translateY(1px)}.jg-un-boton:disabled{opacity:.45;cursor:default}
 .jg-un-boton small{font-weight:400;color:#b3a8c4}
@@ -1666,10 +1629,6 @@ try { var t = localStorage.getItem("jg.tema");
 .jg-un-boton.suave{background:none;border-color:transparent;color:#a89cbc;box-shadow:none}
 .jg-un-boton.sel{background:#3d3010;border-color:#e8b64a}
 .jg-un-boton.moneda{display:grid;gap:2px;text-align:left;max-width:260px;padding:10px 14px}.jg-un-boton.moneda small{font-size:11px}
-.jg-un-bcol{--k:var(--un-N);min-width:78px;padding:9px 14px;border-radius:12px;border:0;background:var(--k);color:#fff;font:700 13px system-ui,sans-serif;text-transform:capitalize;cursor:pointer;box-shadow:inset 0 -3px 0 #0003,0 4px 14px color-mix(in srgb,var(--k) 45%,transparent);transition:transform .12s,box-shadow .15s}
-.jg-un-bcol.c-R{--k:var(--un-R)}.jg-un-bcol.c-A{--k:var(--un-A);color:#3a2e00}.jg-un-bcol.c-V{--k:var(--un-V)}.jg-un-bcol.c-Z{--k:var(--un-Z)}
-.jg-un-bcol:hover:not(:disabled){transform:translateY(-2px)}
-.jg-un-bcol.sel{box-shadow:0 0 0 3px #fff,0 0 22px var(--k)}.jg-un-bcol:disabled{opacity:.4;cursor:default}
 
 .jg-un-hist{display:grid;gap:3px;padding:12px 18px 16px;background:#110c19;border-top:1px solid #ffffff10;font-size:12px;color:#a89cbc}.jg-un-hist:empty{display:none}
 .jg-un-hist-t{font:600 10px 'IBM Plex Mono',monospace;letter-spacing:1.2px;text-transform:uppercase;color:#7d7291;margin-bottom:2px}
@@ -1679,17 +1638,6 @@ try { var t = localStorage.getItem("jg.tema");
 
 /* Lo que vuela: una capa fija sobre toda la página (fuera de .jg-uno, por
    eso repite los colores). */
-.jg-un-vuelos{position:fixed;inset:0;z-index:55;pointer-events:none;overflow:hidden}
-.jg-un-vuelo{position:absolute;width:0;height:0;will-change:transform}
-.jg-un-vuelo>.jg-un-c{position:absolute;left:0;top:0;transform:translate(-50%,-50%);box-shadow:0 0 0 1px #0003,0 18px 30px #000a}
-.jg-un-grito{position:absolute;padding:6px 14px;border-radius:100px;font:800 15px/1 system-ui,sans-serif;letter-spacing:.3px;white-space:nowrap;background:#efe8f7;color:#1a1422;box-shadow:0 8px 22px #0009}
-.jg-un-grito.oro{font-size:18px;background:linear-gradient(180deg,#ffe28a,#e8a93a);color:#2a1a05;box-shadow:0 0 26px #ffd76a88,0 8px 22px #0009}
-.jg-un-grito.malo{background:linear-gradient(180deg,#ff5a3c,#b31f00);color:#fff}
-.jg-un-grito.bien{background:linear-gradient(180deg,#5fd38a,#1d7a3a);color:#fff}
-.jg-un-grito.turno{background:#15101f;color:#ffd76a;border:1.5px solid #ffd76a;box-shadow:0 0 24px #ffd76a66}
-.jg-un-grito.suave{background:#2c2140;color:#d9cfe6;font-weight:600;font-size:13px}
-.jg-un-onda{--k:#c9a7ff;position:absolute;width:150px;height:150px;border-radius:50%;border:6px solid var(--k);box-shadow:0 0 30px var(--k),inset 0 0 24px var(--k)}
-.jg-un-onda.c-R{--k:var(--un-R)}.jg-un-onda.c-A{--k:var(--un-A)}.jg-un-onda.c-V{--k:var(--un-V)}.jg-un-onda.c-Z{--k:var(--un-Z)}
 
 /* En el teléfono la elipse no cabe: los asientos pasan a una tira arriba
    y el fieltro queda solo con las dos pilas. */
@@ -1704,18 +1652,17 @@ try { var t = localStorage.getItem("jg.tema");
   .jg-un-asiento,.jg-un-asientos[data-n] .jg-un-asiento{position:relative;left:auto;top:auto;transform:none;width:auto;min-width:96px;max-width:150px;flex-shrink:0;grid-template-columns:minmax(0,1fr)}
   .jg-un-abanico{height:30px}.jg-un-abanico i{width:18px;height:27px;left:calc(50% - 9px)}
   .jg-un-fieltro{position:relative;inset:auto;height:290px;margin:16px 18px 8px}
-  .jg-un-foco{display:none}
-  .jg-un-giro{transform:scale(.8,.5)}.jg-un-sala.inv .jg-un-giro{transform:scale(-.8,.5)}
+
   .jg-un-mano{margin-top:0}
   .jg-un-c{width:50px;height:74px}.jg-un-c .ov em{font-size:17px}
-  .jg-un-c.tope,.jg-un-mazo,.jg-un-descarte,.jg-un-baraja{width:76px;height:112px}.jg-un-c.tope .ov em{font-size:26px}
-  .jg-un-pilas{gap:30px}
+  .jg-un-c.tope,.jg-un-baraja{width:76px;height:112px}.jg-un-c.tope .ov em{font-size:26px}
+
   .jg-un-cartas{padding:30px 0 16px;min-height:74px}
 }
 
 /* Portada del vestíbulo */
 
-/* Presidente: baraja francesa sobre la misma mesa oscura que UNO */
+/* Presidente: baraja francesa sobre la misma mesa oscura */
 .jg-pr-c{background:#fbfaf6;border-color:#fbfaf6;color:#1b1b1f}
 .jg-pr-c.roja{color:#c8102e}
 .jg-pr-c .ov{background:none;transform:none}.jg-pr-c .ov em{transform:none;color:inherit;text-shadow:none;font-size:30px}
@@ -1764,7 +1711,7 @@ try { var t = localStorage.getItem("jg.tema");
 
 /* ---------- El Topo ----------
    La huerta es un canvas nocturno en los dos temas (es arte, como el paño
-   del UNO), así que no lleva gemelo oscuro. Lo de encima imita papel
+   de cartas), así que no lleva gemelo oscuro. Lo de encima imita papel
    recortado: crema, tinta morada (--tp-tinta) y sombra dura sin
    desenfoque, con la letra Grandstander. El HUD va sobre el canvas con
    pointer-events:none salvo sus botones. La capa de las misiones cuelga
@@ -4336,7 +4283,7 @@ html[data-tema=oscuro] .jg-cc-hist-t{color:var(--os-tx3)}
 html[data-tema=oscuro] .jg-cc-h{border-left-color:var(--os-borde2)}
 html[data-tema=oscuro] .jg-cc-hist-t+.jg-cc-h{color:var(--os-tx)}
 html[data-tema=oscuro] .jg-cc-h.h-ronda,html[data-tema=oscuro] .jg-cc-h.h-anula{color:var(--os-tx3)}
-/* El manual de reglas (la mesa del UNO es oscura en los dos temas) */
+/* El manual de reglas (la mesa del ONO es oscura en los dos temas) */
 html[data-tema=oscuro] .jg-reglas{background:var(--os-sup);color:var(--os-tx)}
 html[data-tema=oscuro] .jg-reglas-cab,html[data-tema=oscuro] .jg-reglas-tabs,html[data-tema=oscuro] .jg-reglas-pie{border-color:var(--os-borde)}
 html[data-tema=oscuro] .jg-reglas-cab small{color:var(--os-tx3)}
@@ -6354,7 +6301,7 @@ html[data-tema=oscuro] .jg-drop-quien:hover>b{color:#fff}
 
 /* ============================================================
    Pokémon (`juegos/pokemon.js` y `pokemon/equipos.js`)
-   La mesa y el editor son oscuros en los dos temas, como la del UNO:
+   La mesa y el editor son oscuros en los dos temas, como la del ONO:
    los sprites de Showdown están pensados para un fondo de hierba y
    cielo, y el panel de mandos imita al de un combate. Por eso no hay
    gemelo `html[data-tema=oscuro] .jg-pk-*`; lo compartido (`.jg-barra`,
@@ -9616,6 +9563,6 @@ html[data-tema=oscuro] .hw-tela{background-image:var(--hw-tela-b);opacity:.28}
     <div id="pantalla"></div>
   </main>
 </div>
-<script src="juegos-app.js?v=202612242012"></script>
+<script src="juegos-app.js?v=202612242221"></script>
 </body>
 </html>

@@ -107,8 +107,8 @@ export const JUEGOS = {
     alta: "2026-09-25"
   },
   uno: {
-    nombre: "UNO",
-    lema: "Clásico, No Mercy, All Wild o Liar's: quédate sin cartas antes que nadie",
+    nombre: "ONO",
+    lema: "Suelta tus cartas antes que nadie: clásico, sin piedad, todo comodín o mentiroso",
     color: "#e03a2f",
     minimo: 2,
     cupo: 10,
@@ -3467,7 +3467,11 @@ function redCacho(p, js, listos) {
 }
 
 /* ============================================================
-   UNO — cinco versiones sobre el mismo reductor
+   ONO (id `uno`) — cinco versiones sobre el mismo reductor
+
+   Hasta diciembre de 2026 se llamaba UNO, que es una marca. Por dentro
+   todo sigue diciendo `uno`: el id está en las salas, el ranking, los
+   logros y las reglas de Firebase. A la vista, nunca.
 
    El problema es el de siempre aquí, sin servidor: cada mano es
    secreta, nadie puede elegir qué roba y nadie puede saber lo que
@@ -3508,8 +3512,8 @@ function redCacho(p, js, listos) {
    ============================================================ */
 
 export const MODOS_UNO = {
-  clasico: "Clásico", nomercy: "No Mercy", nomercyx: "No Mercy + expansión",
-  allwild: "All Wild", liar: "Liar's"
+  clasico: "Clásico", nomercy: "Sin piedad", nomercyx: "Sin piedad + expansión",
+  allwild: "Todo comodín", liar: "Mentiroso"
 };
 export const modoUno = p => (p && Object.prototype.hasOwnProperty.call(MODOS_UNO, p.modo)) ? p.modo : "clasico";
 export const esNoMercy = modo => modo === "nomercy" || modo === "nomercyx";
@@ -4406,7 +4410,7 @@ export async function auditaUno(partida, estado) {
       tirada, no elegirla, y con dos en la mesa no hay suplente: la
       votación es el remedio, como con cualquier pestaña dormida.
    2. **Las cartas de desarrollo.** Cada uno roba de su propio mazo,
-      como en el UNO: la carta k que compra `u` sale de su semilla
+      como en el ONO: la carta k que compra `u` sale de su semilla
       privada y de la `mezcla` del arranque (`cartaCatan`), así que
       nadie más sabe qué tiene. Es un muestreo con reposición de las
       proporciones de la caja: lo que se pierde es que el mazo se
@@ -6128,7 +6132,7 @@ export async function auditaPresidente(est, hechas = {}) {
    el Fin del Mundo al robar, se cuenta: cartas ganadas + 10 por trofeo −
    cartas en la mano.
 
-   El reparto es el del UNO: cada uno roba de un mazo propio que sale de
+   El reparto es el del ONO: cada uno roba de un mazo propio que sale de
    su semilla privada (`cartaSp`, con reposición, con las proporciones
    de la caja de 100) y de una mezcla que nadie conoce hasta que todos
    han revelado su `arr` (`{t:"k"}`, prometido como `hcad` en la ficha).

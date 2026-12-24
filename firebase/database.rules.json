@@ -163,6 +163,7 @@
           "presupuesto": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 1000000000000000" },
           "simplificar": { ".validate": "newData.isBoolean()" },
           "archivado": { ".validate": "newData.isBoolean()" },
+          "tipo": { ".validate": "newData.val() === 'boleta'" },
           "token": { ".validate": "newData.isString() && newData.val().length <= 40" },
           "creado": { ".validate": "newData.isNumber()" },
           "creadoPor": { ".validate": "newData.isString() && newData.val().length <= 128" },

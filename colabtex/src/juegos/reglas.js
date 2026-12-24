@@ -9,13 +9,13 @@ import { montarGuia } from "./reglas-guia.js";
    del vestíbulo, antes de abrir la sala.
 
    El texto describe **lo que hace el motor**, no lo que dice la caja:
-   donde esta versión se aparta de la de mesa (el UNO no reparte de un
+   donde esta versión se aparta de la de mesa (el ONO no reparte de un
    mazo común, el cacho no tiene «ronda de salida», el Flip 7 no
    baraja) el manual cuenta lo que pasa aquí. Si cambia una regla en
    `motor.js`, cambia también aquí — un manual que miente es peor que
    ninguno.
 
-   Los juegos con variantes (UNO, Flip 7, cacho, Catan) llevan una pestaña por
+   Los juegos con variantes (ONO, Flip 7, cacho, Catan) llevan una pestaña por
    variante, y se abre en la de la sala: quien está jugando al No Mercy
    no tiene por qué leerse antes el clásico entero.
    ============================================================ */
@@ -33,11 +33,13 @@ const UNO_COMUN = [
   ["El objetivo", "Quedarte sin cartas antes que nadie. Se juega una sola mano: quien suelta su última carta gana la partida."],
   ["Tu turno", lista([
     "Juega una carta que coincida con la de arriba del descarte en <b>color</b>, en <b>número</b> o en <b>símbolo</b>. Los comodines (negros) valen siempre, y al jugarlos eliges el color que sigue.",
-    "Haz clic en la carta de tu mano; si hace falta elegir color o a quién, el panel de abajo te lo pregunta y la carta sale sola al completarlo."
+    "Toca una carta para jugarla, o arrástrala hacia la mesa y suéltala. En el celular también puedes deslizar el dedo por tu mano para verlas de cerca antes de elegir.",
+    "Si hay que elegir color o a quién, la mesa te lo pregunta y la carta sale sola al completarlo. Las que ahora no sirven se ven apagadas.",
+    "La mesa se tiñe del color que manda, y cada color lleva además su figura: ● rojo, ▲ amarillo, ■ verde y ◆ azul."
   ])],
-  ["¡UNO!", lista([
-    "Cuando vayas a quedarte con <b>una sola carta</b>, activa <b>«¿Decir ¡UNO!?»</b> antes de jugar la penúltima.",
-    "Si se te olvida, todavía puedes pulsar <b>¡UNO!</b> para arreglarlo… mientras nadie te pille.",
+  ["¡ONO!", lista([
+    "Cuando vayas a quedarte con <b>una sola carta</b>, pulsa el botón <b>ONO «¿Decirlo?»</b> antes de jugar la penúltima.",
+    "Si se te olvida, todavía puedes pulsar <b>ONO</b> para arreglarlo… mientras nadie te pille.",
     "Cualquiera puede pulsar <b>¡Pillado!</b> sobre quien se olvidó, hasta que el siguiente jugador actúe: el despistado roba <b>2</b>."
   ])],
   ["Las cartas son secretas de verdad", "Cada uno roba de su propio mazo barajado con una semilla que solo conoce su navegador, así que nadie —ni la página— puede ver tu mano. Al terminar todos revelan la semilla y se comprueba la partida entera: quien haya hecho trampa aparece en rojo en todas las pantallas."]
@@ -404,7 +406,7 @@ const REGLAS = {
     ]
   },
   uno: {
-    lema: "Cinco versiones del clásico, de 2 a 10 jugadores.",
+    lema: "Suelta tus cartas antes que nadie. Cinco versiones, de 2 a 10 jugadores.",
     secciones: UNO_COMUN,
     modos: {
       clasico: {
@@ -424,7 +426,7 @@ const REGLAS = {
         ]
       },
       nomercy: {
-        nombre: "No Mercy",
+        nombre: "Sin piedad",
         secciones: [
           ["Nada de piedad", lista([
             "Si no puedes jugar, <b>robas hasta que salga una carta jugable</b>, y tienes que jugarla.",
@@ -447,9 +449,9 @@ const REGLAS = {
         ]
       },
       nomercyx: {
-        nombre: "No Mercy + expansión",
+        nombre: "Sin piedad + expansión",
         secciones: [
-          ["Todo lo del No Mercy, y además", lista([
+          ["Todo lo de Sin piedad, y además", lista([
             "<b>10</b> de cada color (un número más).",
             "<b>✕ Descarte total</b> (comodín): eliges color y tiras todas las cartas de ese color que quieras.",
             "<b>⇄+8 Invierte +8</b>: como el Invierte +4, pero ocho.",
@@ -464,7 +466,7 @@ const REGLAS = {
         ]
       },
       allwild: {
-        nombre: "All Wild",
+        nombre: "Todo comodín",
         secciones: [
           ["Todo es comodín", "No hay colores ni números: cualquier carta se puede jugar sobre cualquier otra. Como siempre puedes jugar, nunca se roba por gusto."],
           ["Las cartas", lista([
@@ -478,7 +480,7 @@ const REGLAS = {
         ]
       },
       liar: {
-        nombre: "Liar's",
+        nombre: "Mentiroso",
         secciones: [
           ["Dos clases de cartas", lista([
             "Las cartas normales se juegan boca arriba, como en el clásico.",
@@ -2070,7 +2072,7 @@ export function abreReglas(juego, { modo, nombre } = {}) {
   const seccion = ([t, h]) => `<section><h3>${esc(t)}</h3>${h.startsWith("<") ? h : "<p>" + h + "</p>"}</section>`;
   const pinta = () => {
     /* La variante va primero: es lo que distingue esta sala; lo común
-       (el objetivo, el ¡UNO!) viene detrás. */
+       (el objetivo, el ¡ONO!) viene detrás. */
     const propio = actual ? r.modos[actual].secciones : [];
     guia?.destruir();
     cuerpo.innerHTML = '<div class="jg-reglas-visual"></div><h3 class="jg-reglas-lectura">Las reglas, en detalle</h3>' + propio.map(seccion).join("") + r.secciones.map(seccion).join("");

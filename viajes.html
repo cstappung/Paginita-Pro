@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<script src="i18n.js?v=202612242012"></script>
+<script src="i18n.js?v=202612242221"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b2540">
 <title>Viajes — Paginita Pro</title>
@@ -96,6 +96,7 @@
   .seg button{flex:1 0 auto;border:none;background:transparent;padding:7px 11px;border-radius:8px;font-weight:600;font-size:12.5px;color:var(--mut);cursor:pointer;white-space:nowrap}
   .seg button.on{background:#fff;color:var(--ac2);box-shadow:0 1px 3px #0f172a1f}
   .seg.ancho{margin-bottom:6px}
+  @media(max-width:560px){.seg.b-seg button{padding:8px 4px;font-size:12px}}
 
   .switch{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--tx2);cursor:pointer}
   .switch input{display:none}
@@ -417,6 +418,119 @@
   .elegir:hover{border-color:var(--ac);background:var(--acs)}
   .o{text-align:center;color:var(--mut2);margin:12px 0;font-size:12px}
 
+  /* ---------- dividir una boleta ---------- */
+  .lista-bot{display:flex;gap:10px;flex-wrap:wrap}
+  .btn2.grande{height:46px;padding:0 18px;font-size:15px;border-radius:12px}
+  .lista-h2{font-size:17px;margin:26px 0 12px}
+  .md-boleta{height:min(860px,calc(100vh - 40px));outline:none}
+  .md-boleta .md-cab{padding-bottom:4px}
+  .b-pasos{display:flex;gap:4px;padding:4px 20px 12px;border-bottom:1px solid var(--ln2)}
+  .b-pasos button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border:none;background:none;padding:6px 2px;border-bottom:3px solid var(--ln);font-weight:600;font-size:12.5px;color:var(--mut);cursor:pointer}
+  .b-pasos button:disabled{cursor:default}
+  .b-pasos i{font-style:normal;width:19px;height:19px;border-radius:50%;background:var(--ln);display:grid;place-items:center;font-size:11px}
+  .b-pasos .on,.b-pasos .ya{border-color:var(--ac)}
+  .b-pasos .on{color:var(--ac2)}
+  .b-pasos .on i,.b-pasos .ya i{background:var(--ac);color:#fff}
+  #bCuerpo{padding-top:14px;position:relative}
+  .b-fotos{display:flex;gap:12px}
+  .b-foto{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:26px 10px;border:2px dashed var(--acb);border-radius:16px;background:#f0f9ff;cursor:pointer;text-align:center}
+  .b-foto:hover,.b-foto.encima{border-color:var(--ac);background:var(--acs)}
+  .b-foto span{font-size:36px}
+  .b-foto b{font-size:15.5px}
+  .b-foto small{color:var(--mut)}
+  .b-tips{margin:16px 0 6px;padding-left:20px;color:var(--mut);line-height:1.8;font-size:13px}
+  .b-bor{margin:0 0 14px}
+  .b-aviso{background:#fffbeb;border:1px solid #fde68a;color:#78350f;border-radius:10px;padding:9px 12px;margin-bottom:12px;font-size:13px;line-height:1.5}
+  .b-leyendo{text-align:center;padding:10px 0 20px}
+  .b-leyendo .pres{max-width:260px;margin:14px auto}
+  .b-leyendo .pres span{background:var(--ac)}
+  .pres.sinfin span{width:35%;animation:b-va 1.2s ease-in-out infinite alternate}
+  @keyframes b-va{to{margin-left:65%}}
+  .b-foto-lee{position:relative;width:200px;height:270px;margin:0 auto 18px;border-radius:12px;overflow:hidden;background:var(--ln2)}
+  .b-foto-lee img{width:100%;height:100%;object-fit:cover;object-position:top}
+  .b-foto-lee span{position:absolute;left:0;right:0;height:46px;background:linear-gradient(180deg,#38bdf800,#38bdf88c);border-bottom:2px solid #0ea5e9;animation:b-lee 1.7s ease-in-out infinite alternate}
+  @keyframes b-lee{from{top:-46px}to{top:100%}}
+  .b-datos{display:flex;gap:12px;margin-bottom:14px}
+  .b-datos-c{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+  .b-fila2{display:flex;gap:8px}
+  .b-fila2>*{flex:1 1 0;width:0}
+  .b-mini{width:74px;height:92px;padding:0;border:1px solid var(--ln);border-radius:10px;overflow:hidden;cursor:zoom-in;background:var(--ln2);flex:none}
+  .b-mini img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+  .b-zoom{overflow:auto;padding:10px}
+  .b-zoom img{width:100%;display:block;border-radius:8px}
+  .b-lista{display:flex;flex-direction:column;gap:6px}
+  .b-ed{display:flex;gap:6px;align-items:center}
+  .b-ed .inp[data-d]{flex:1}
+  .inp.b-q{width:44px;padding:0;text-align:center;height:38px}
+  .b-ed .inp.num{height:38px}
+  .b-cierre{border-top:1px solid var(--ln2);margin-top:8px;padding-top:10px;display:flex;flex-direction:column;gap:6px}
+  .b-cierre label,.b-otra{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:500;color:var(--tx2)}
+  .b-otra{margin-top:10px}
+  .b-suma{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;padding:11px 14px;border-radius:12px;line-height:1.5}
+  .b-suma.ok{background:var(--poss);color:#065f46;font-weight:600}
+  .b-suma.ok b{font-size:17px}
+  .b-suma.mal{background:#fffbeb;color:#78350f;border:1px solid #fde68a}
+  .b-barra{position:sticky;top:-14px;margin:-14px -20px 10px;padding:12px 20px 8px;background:#fff;border-bottom:1px solid var(--ln);z-index:3}
+  .b-gente{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:3px 20px 8px}
+  .b-gente::-webkit-scrollbar{display:none}
+  .b-per{flex:0 0 76px;display:flex;flex-direction:column;align-items:center;gap:3px;border:2px solid transparent;border-radius:14px;background:none;padding:7px 3px 5px;cursor:pointer;font-weight:600;font-size:12px}
+  .b-per>span:not(.av){max-width:68px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .b-per small{color:var(--mut);font-weight:500;font-size:11px;white-space:nowrap}
+  .b-per.on{border-color:var(--ac);background:var(--acs);color:var(--ac2)}
+  .b-todos{width:38px;height:38px;background:var(--ln);font-size:18px}
+  .b-nueva{display:flex;gap:8px}
+  .b-nueva .inp{flex:1}
+  .b-sug{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-top:8px}
+  .b-sug .chip-p{flex:none;font-size:12px;padding:4px 10px}
+  .b-guia{margin:9px 0 0;color:var(--tx2);line-height:1.45}
+  .b-ed.duda [data-m]{border-color:#f59e0b;background:#fffbeb}
+  .b-items{display:flex;flex-direction:column;gap:6px}
+  .b-it{border:1.5px solid var(--ln);border-radius:12px;background:#fff}
+  .b-it.nadie{border-style:dashed;border-color:#f5c26b;background:#fffdf7}
+  .b-it.mio{border-style:solid;border-color:var(--ac);background:#f0f9ff}
+  .b-it-b{display:flex;align-items:center;gap:11px;width:100%;border:none;background:none;padding:10px 12px;text-align:left;cursor:pointer;min-height:54px}
+  .b-it-n{flex:1;min-width:0;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+  .b-it-p{display:flex;align-items:center;gap:3px;margin-top:4px;flex-wrap:wrap}
+  .b-it-p small{color:var(--mut);font-weight:500;font-size:11.5px;margin-left:4px}
+  .b-it-p small:first-child{margin-left:0}
+  .b-it.nadie .b-it-p small{color:#b45309}
+  .b-it-m{white-space:nowrap}
+  .b-sep{margin:-6px 0 6px 44px}
+  .b-prop-p{margin:10px 0 4px}
+  .b-cta-n{flex:1;min-width:0;display:flex;flex-direction:column}
+  .b-cta-n small{color:var(--mut);font-size:11.5px}
+  .b-prop-b{border:1px solid var(--ln);border-radius:10px;background:#fff;padding:4px 10px;cursor:pointer;display:flex;flex-direction:column;align-items:flex-end;font-weight:600;font-size:12.5px;min-width:84px}
+  .b-prop-b small{color:var(--mut);font-weight:500;font-size:11px}
+  .b-prop-b:hover{border-color:var(--ac)}
+  .b-prop-b.propia{background:var(--acs);border-color:var(--ac)}
+  .b-cta .prev{font-size:14.5px;color:var(--tx)}
+  .b-prop-ed{display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:var(--bg);border-radius:12px;padding:10px;margin:4px 0 8px}
+  .b-prop-ed label{display:flex;align-items:center;gap:8px;color:var(--tx2);font-size:13px}
+  .b-total{display:flex;gap:6px 18px;flex-wrap:wrap;align-items:baseline;background:#0c3354;color:#c9dcea;border-radius:12px;padding:12px 16px;margin:10px 0 14px}
+  .b-total b{color:#fff}
+  .b-total .gr{margin-left:auto;font-size:15px}
+  .b-total .gr b{font-size:20px}
+  .b-hero{display:flex;gap:12px 26px;flex-wrap:wrap;align-items:flex-end;margin:18px 0 14px;border-radius:18px;padding:18px 20px;color:#fff;background:linear-gradient(135deg,#0284c7,#4f46e5);box-shadow:0 8px 24px #0f172a24}
+  .b-hero div:first-child{flex:1 1 180px}
+  .b-hero small{display:block;opacity:.85;font-weight:600;font-size:12.5px}
+  .b-hero b{font-size:30px;letter-spacing:-.02em}
+  .b-hero span{font-size:16px;font-weight:600}
+  .b-acc{margin:0 0 16px}
+  .b-acc .btn{flex:1 1 200px}
+  .b-det{border-bottom:1px solid var(--ln2)}
+  .b-det:last-of-type{border-bottom:none}
+  .b-det summary{display:flex;align-items:center;gap:10px;padding:9px 0;cursor:pointer;list-style:none}
+  .b-det summary::-webkit-details-marker{display:none}
+  .b-det summary::after{content:"▾";color:var(--mut2)}
+  .b-det[open] summary::after{transform:rotate(180deg)}
+  .b-det summary b{font-size:15.5px}
+  .b-det>div{display:flex;gap:8px;padding:3px 22px 3px 42px;color:var(--tx2);font-size:13px}
+  .b-det>div>span:first-child{overflow-wrap:anywhere}
+  .b-det>div>span:last-child{margin-left:auto;white-space:nowrap}
+  .b-det>div small{color:var(--mut);white-space:nowrap}
+  .b-det>div:last-child{padding-bottom:11px}
+  .b-pago{width:100%;border:none;background:none;text-align:left}
+
   /* ---------- teléfono ---------- */
   @media(max-width:640px){
     .head{height:auto;flex-wrap:wrap;gap:6px 12px;padding:9px 14px}
@@ -451,6 +565,16 @@
     .md-pie{padding-bottom:calc(14px + env(safe-area-inset-bottom))}
     .md-pie .btn,.md-pie .btn2{flex:1}
     .md-pie .grow{display:none}
+    .md-boleta{height:94vh;height:94dvh}
+    .lista-bot{width:100%}
+    .lista-bot .btn2{width:100%}
+    .b-foto{padding:22px 8px}
+    .b-ed .inp.num{width:84px;padding:0 8px}
+    .b-ed .inp[data-d]{padding:0 9px}
+    .b-ed{gap:4px}
+    .b-ed .x{width:26px}
+    .md-boleta .inp{font-size:16px}
+    .prev{min-width:62px}
     .inp.num{width:92px}
     .prev{min-width:70px;font-size:12px}
   }
@@ -483,6 +607,7 @@
       <p>Divide los gastos de un viaje con tus amigos, como en Splitwise, pero gratis y sin límites.</p>
       <ul class="login-lista">
         <li><span>💱</span><span>Gastos en cualquier moneda, con el tipo de cambio del día.</span></li>
+        <li><span>📷</span><span>Sácale una foto a la boleta y marca qué pidió cada uno, con propina incluida.</span></li>
         <li><span>➗</span><span>Partes iguales, montos, porcentajes, partes o ítem por ítem de la boleta.</span></li>
         <li><span>🤝</span><span>Te dice quién le paga a quién con el mínimo de transferencias.</span></li>
         <li><span>🔗</span><span>Invita por WhatsApp con un enlace.</span></li>
@@ -495,6 +620,6 @@
 
   <div id="avisos"></div>
   <main id="main" style="display:none"></main>
-<script src="viajes-app.js?v=202612242012"></script>
+<script src="viajes-app.js?v=202612242221"></script>
 </body>
 </html>

@@ -1124,6 +1124,20 @@ console.log("— Radar Inmobiliario: estado, pedidos y lo de cada cuenta —");
   await allowed("B lee lo suyo", () => get(ref(db, `radarUsuarios/${ub.uid}`)));
 }
 
+console.log("— Viajes: una boleta suelta —");
+{
+  const ua = await loginAs(A);
+  const boleta = tipo => ({
+    meta: { nombre: "Liguria", moneda: "CLP", tipo, creado: Date.now(), creadoPor: ua.uid },
+    acceso: { [ua.uid]: { rol: "owner", at: Date.now() } }
+  });
+  await allowed("A guarda una boleta suelta", () => set(ref(db, "viajes/boleta1"), boleta("boleta")));
+  await denied("otro tipo de viaje no existe", () => set(ref(db, "viajes/boleta2"), boleta("fiesta")));
+  await allowed("la convierte en viaje", () => remove(ref(db, "viajes/boleta1/meta/tipo")));
+  await loginAs(B);
+  await denied("un extraño no ve la boleta", () => get(ref(db, "viajes/boleta1")));
+}
+
 await signOut(auth);
 await denied("sin sesión no se lee el informe", () => get(ref(db, "errors")));
 await denied("sin sesión no se escribe nada", () => set(ref(db, "feedback/x"), { tipo: "bug", titulo: "x", uid: "x" }));

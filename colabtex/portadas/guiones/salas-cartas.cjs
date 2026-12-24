@@ -11,7 +11,7 @@ module.exports = {
   spicy: vuelve(() => ROB.spicy(), 40, 30, null, { corte: [38, 67, 824, 618] }),
   flip7: vuelve(() => ROB.flip7(), 40, 25, ["r"], { corte: [9, 67, 882, 661] }),
   catan: vuelve(() => ROB.catan(), 260, 25, ["k"], { corte: [70, 188, 760, 570] }),
-  uno: { ...SALA, vista: [620, 1000], dur: 7, foto: 5.2, css: ".jg-un-hist,.jg-un-historial{visibility:hidden}", corte: [0, 232, 620, 465],
+  uno: { ...SALA, vista: [700, 620], dur: 7, foto: 5.2, css: ".on-hist,.on-alto,.on-pie,.on-grito.turno{display:none!important}.jg-ono{border-radius:0!important}.on-escena{height:520px!important}", corte: { sel: ".on-escena", cubre: 1 },
     async prepara(s) {
       await s.ev(async () => { const M = S.motor, U = ["u0", "u1", "u2", "u3"], sec = {}; let z = 4; const az = () => (z = z * 16807 % 2147483647) / 2147483647;
         S.crea("uno", 4, { modo: "clasico" }); for (const u of U) { sec[u] = { sem: 5000 + U.indexOf(u) * 77, sal: "s" + u }; Object.assign(S.p().jugadores[u], { hmazo: await M.compromiso(sec[u].sem, sec[u].sal), hcad: M.sha256hex(M.arrUno(sec[u].sem, sec[u].sal)), pk: M.dhPublica(sec[u].sem, sec[u].sal) }); }

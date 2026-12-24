@@ -9,6 +9,7 @@ import * as fb from "./fb-viajes.js";
 import { S, modelo, ir, render } from "./estado.js";
 import { esc, $, $$, avatar, nombreHtml, plata, aviso, fallo, confirmar, compartir, copiar, descargar, nombreArchivo } from "./ui.js";
 import * as F from "./formularios.js";
+import { editorBoleta, vistaBoleta } from "./boleta-ui.js";
 import { timeAgo } from "../util.js";
 
 const fmt = (n, c) => M.formato(n, c);
@@ -28,7 +29,9 @@ export function vistaLista(host) {
   const tids = Object.keys(S.mis).sort((a, b) => (S.mis[b] || 0) - (S.mis[a] || 0));
   const ms = tids.map(modelo).filter(Boolean);
   const cargando = !S.misListo || tids.some(t => !S.viajes[t] || (!S.viajes[t].datos && !S.viajes[t].error));
-  const activos = ms.filter(m => !m.meta.archivado);
+  const esBoleta = m => m.meta.tipo === "boleta";
+  const activos = ms.filter(m => !m.meta.archivado && !esBoleta(m));
+  const boletas = ms.filter(m => !m.meta.archivado && esBoleta(m));
   const archivados = ms.filter(m => m.meta.archivado);
 
   /* Lo que me deben y debo en total, por moneda (no se suman pesos con euros). */
@@ -47,8 +50,8 @@ export function vistaLista(host) {
     return `<a class="vcard" href="#/v/${esc(m.tid)}">
       <span class="vc-emoji">${esc(m.meta.emoji || "🧳")}</span>
       <span class="vc-info"><b translate="no">${esc(m.meta.nombre)}</b>
-        <small>${esc(C.rangoFechas(m.meta.desde, m.meta.hasta) || "Sin fechas")} · ${n} ${n === 1 ? "persona" : "personas"}</small>
-        <small>${m.est.n ? `${m.est.n} ${m.est.n === 1 ? "gasto" : "gastos"} · ${plata(m.est.total, m.base)}` : "Sin gastos todavía"}</small></span>
+        <small>${esBoleta(m) ? esc(C.fechaLarga((m.gastos.find(g => g.tipo !== "pago") || {}).fecha)) : esc(C.rangoFechas(m.meta.desde, m.meta.hasta) || "Sin fechas")} · ${n} ${n === 1 ? "persona" : "personas"}</small>
+        <small>${esBoleta(m) ? plata(m.est.total, m.base) : m.est.n ? `${m.est.n} ${m.est.n === 1 ? "gasto" : "gastos"} · ${plata(m.est.total, m.base)}` : "Sin gastos todavía"}</small></span>
       <span class="vc-saldo ${clase(m.miSaldo)}">${m.yo ? frase(m.miSaldo, m.base) : "<small>sin elegir</small><b>¿quién eres?</b>"}</span>
     </a>`;
   };
@@ -56,10 +59,10 @@ export function vistaLista(host) {
   host.innerHTML = `
     <div class="lista-top">
       <div><h1>Mis viajes</h1><p class="sub">Anota quién pagó qué y la app te dice quién le debe a quién. Gratis, sin límites y sin anuncios.</p></div>
-      <button class="btn grande" id="bNuevo">＋ Nuevo viaje</button>
+      <div class="lista-bot"><button class="btn2 grande" id="bBoleta">📷 Dividir una boleta</button><button class="btn grande" id="bNuevo">＋ Nuevo viaje</button></div>
     </div>
     ${resumen ? `<div class="resumen-global">${resumen}</div>` : ""}
-    ${activos.length ? `<div class="vgrid">${activos.map(tarjeta).join("")}</div>` : cargando ? '<div class="cargando"><span class="spin"></span> Cargando tus viajes…</div>' : `
+    ${activos.length ? `<div class="vgrid">${activos.map(tarjeta).join("")}</div>` : cargando ? '<div class="cargando"><span class="spin"></span> Cargando tus viajes…</div>' : boletas.length ? "" : `
       <div class="vacio-grande">
         <div class="vg-emoji">🧳✈️🏖️</div>
         <h2>Tu primer viaje</h2>
@@ -68,13 +71,16 @@ export function vistaLista(host) {
         <div class="features">
           <div><span>💱</span><b>Varias monedas</b><small>Cada gasto en la suya, con el tipo de cambio del día.</small></div>
           <div><span>➗</span><b>Como quieran</b><small>Iguales, montos, %, partes, ajustes o ítem por ítem.</small></div>
+          <div><span>📷</span><b>Lee la boleta</b><small>Sácale una foto, marca qué pidió cada uno y suma la propina.</small></div>
           <div><span>🔗</span><b>Invita con un enlace</b><small>Por WhatsApp; quien no tenga cuenta igual puede figurar.</small></div>
           <div><span>🤝</span><b>Menos transferencias</b><small>Simplifica las deudas al mínimo para quedar a mano.</small></div>
         </div>
       </div>`}
+    ${boletas.length ? `<h2 class="lista-h2">🧾 Boletas sueltas</h2><div class="vgrid">${boletas.map(tarjeta).join("")}</div>` : ""}
     ${archivados.length ? `<details class="archivados" ${S.verArchivados ? "open" : ""}><summary>🗄 Archivados (${archivados.length})</summary><div class="vgrid">${archivados.map(tarjeta).join("")}</div></details>` : ""}`;
   const nuevo = () => F.formularioViaje();
   $("#bNuevo", host).onclick = nuevo;
+  $("#bBoleta", host).onclick = () => editorBoleta(null);
   if ($("#bNuevo2", host)) $("#bNuevo2", host).onclick = nuevo;
   const det = $(".archivados", host);
   if (det) det.ontoggle = () => { S.verArchivados = det.open; };
@@ -95,6 +101,10 @@ export function vistaViaje(host) {
   }
   const m = modelo(tid);
   if (!m) { host.innerHTML = '<div class="cargando"><span class="spin"></span> Abriendo el viaje…</div>'; return; }
+  if (m.meta.tipo === "boleta" && vistaBoleta(host, m)) {
+    if ($("#vbQuien", host)) $("#vbQuien", host).onclick = () => F.elegirPersona(tid);
+    return;
+  }
   const meta = m.meta;
   const tu = m.yo ? m.est.consumo[m.yo] || 0 : 0;
   const dias = C.diasEntre(meta.desde, meta.hasta);
@@ -125,6 +135,7 @@ export function vistaViaje(host) {
     <div id="tabc"></div>
     <div class="fab">
       <button class="fab2" id="fabPago" title="Registrar un pago entre dos personas">💸 <span>Pago</span></button>
+      <button class="fab2" id="fabBoleta" title="Leer una boleta y dividirla por ítems">📷 <span>Boleta</span></button>
       <button class="fab1" id="fabGasto">＋ Agregar gasto</button>
     </div>`;
   $("#bInvitar", host).onclick = () => F.invitar(tid);
@@ -135,6 +146,7 @@ export function vistaViaje(host) {
     if (!m.personas.length) { aviso("Primero agrega a alguien al viaje"); return; }
     F.formularioGasto(tid);
   };
+  $("#fabBoleta", host).onclick = () => editorBoleta(tid);
   $("#fabPago", host).onclick = () => { if (m.personas.length < 2) aviso("Hacen falta al menos dos personas"); else F.formularioPago(tid); };
   const c = $("#tabc", host);
   ({ gastos: tabGastos, saldos: tabSaldos, resumen: tabResumen, actividad: tabActividad, grupo: tabGrupo }[tab] || tabGastos)(c, m);
@@ -145,7 +157,7 @@ function tabGastos(c, m) {
   const f = S.filtro;
   if (!m.gastos.length) {
     c.innerHTML = `<div class="vacio-grande chico"><div class="vg-emoji">🧾</div><h2>Sin gastos todavía</h2>
-      <p>Toca <b>＋ Agregar gasto</b> cada vez que alguien pague algo: el almuerzo, la bencina, el alojamiento…</p>
+      <p>Toca <b>＋ Agregar gasto</b> cada vez que alguien pague algo: el almuerzo, la bencina, el alojamiento… Con <b>📷</b> puedes leer una boleta y dividirla por ítems.</p>
       ${m.personas.length < 2 ? '<p class="pista">Consejo: primero agrega a los demás en la pestaña <a href="#/v/' + esc(m.tid) + '/grupo">Grupo</a> o invítalos con el enlace.</p>' : ""}</div>`;
     return;
   }
@@ -453,7 +465,7 @@ export async function vistaUnir(host) {
   if (S.ruta.token !== token) return;
   if (!inv || !inv.tid) {
     host.innerHTML = `<div class="vacio-grande"><div class="vg-emoji">🔗</div><h2>Este enlace ya no sirve</h2>
-      <p>Puede que lo hayan cambiado por uno nuevo o desactivado. Pídele a alguien del viaje que te mande el enlace otra vez.</p><a class="btn" href="#/">Ir a mis viajes</a></div>`;
+      <p>Puede que lo hayan cambiado por uno nuevo o desactivado. Pide que te manden el enlace otra vez.</p><a class="btn" href="#/">Ir a mis viajes</a></div>`;
     return;
   }
   if (await fb.soyMiembro(inv.tid, S.user.uid)) { ir({ vista: "viaje", tid: inv.tid }); return; }
@@ -461,8 +473,8 @@ export async function vistaUnir(host) {
     <div class="u-emoji">${esc(inv.emoji || "🧳")}</div>
     <p class="pista">${inv.por ? `<span translate="no">${esc(inv.por)}</span> te invitó a` : "Te invitaron a"}</p>
     <h1 translate="no">${esc(inv.nombre || "un viaje")}</h1>
-    <p>Para dividir los gastos del viaje entre todos.</p>
-    <button class="btn grande" id="uOk">Unirme al viaje</button>
+    <p>${inv.emoji === "🧾" ? "Para ver la cuenta y lo que le toca a cada uno." : "Para dividir los gastos del viaje entre todos."}</p>
+    <button class="btn grande" id="uOk">${inv.emoji === "🧾" ? "Ver la boleta" : "Unirme al viaje"}</button>
     <a class="lnk" href="#/">Ahora no</a></div>`;
   $("#uOk", host).onclick = async () => {
     $("#uOk", host).disabled = true;
