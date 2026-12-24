@@ -68,6 +68,7 @@ const baRondas = c => c.est.historial && c.est.historial[0] && c.est.historial[0
 const trMias = c => [...(c.est.historial || []).map(h => (h.metas || {})[c.me]), (c.est.metas || {})[c.me]].filter(Boolean);
 /* Pokémon: el resumen que el motor saca del registro de Showdown. */
 const pkDe = c => { const i = (c.est.lados || []).indexOf(c.me); return (i >= 0 && c.est.resumen && c.est.resumen[i]) || {}; };
+const trMio = c => (c.est.hechos || {})[c.me] || {};
 /* Pool: el bando de `me` (0 o 1) y las bolas que cada bando embolsó
    (`hist` guarda quién tiraba, no de qué grupo era la bola). */
 const plBando = c => ((c.est.equipos || {}).de || {})[c.me] === "a" ? 0 : ((c.est.equipos || {}).de || {})[c.me] === "b" ? 1 : -1;
@@ -176,6 +177,15 @@ const SALA = {
   ],
   /* HaxBall: el registro solo lleva los goles (equipo y autor), así que
      todo sale de `goles`, `puntos` y `equipos` del estado. */
+  /* (Trastienda) Todo sale de `hechos`: cómo le fue a cada uno. */
+  trastienda: [
+    { id: "salida", n: "Luz verde", d: "Sal por la puerta verde.", i: "🚪", x: c => trMio(c).q === "sale" },
+    { id: "todos", n: "Nadie se queda", d: "Que salgan todos los que entraron, siendo tres o más.", i: "🤝", x: c => c.n >= 3 && c.est.motivo === "todosafuera" },
+    { id: "rescate", n: "Oí los golpes", d: "Saca a un compañero del casillero y después sal.", i: "🔓", x: c => trMio(c).q === "sale" && trMio(c).r >= 1 },
+    { id: "limpio", n: "No me vio", d: "Sal sin que te atrape ni una vez.", i: "🤫", x: c => trMio(c).q === "sale" && trMio(c).v === 0 },
+    { id: "electrico", n: "Corte general", d: "Baja tú los tres tableros y sal.", i: "🔌", x: c => trMio(c).q === "sale" && trMio(c).b === 3 },
+    { id: "notas", n: "Turno de Nora", d: "Sal con cinco notas o más.", i: "📝", x: c => trMio(c).q === "sale" && trMio(c).n >= 5 }
+  ],
   haxball: [
     { id: "primero", n: "A la red", d: "Marca un gol.", i: "⚽", x: c => ((c.est.puntos || {})[c.me] || 0) >= 1 },
     { id: "triplete", n: "Triplete", d: "Marca tres goles en una partida.", i: "🎩", x: c => ((c.est.puntos || {})[c.me] || 0) >= 3 },

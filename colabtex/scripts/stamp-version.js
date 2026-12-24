@@ -21,6 +21,7 @@ const PAGES = [
   /* Pokelike: solo su puente a la cuenta (build:pokelike); el resto del
      juego son archivos planos con su ?v= a mano. */
   { html: "juegos/club/pokelike/index.html", bundle: "nube.js" },
+  { html: "juegos/trastienda/index.html", bundle: "trastienda.js", css: "estilo.css" },
   /* FILO: el juego entero (motor, niveles y pantalla) en un paquete. */
   { html: "juegos/club/filo/index.html", bundle: "filo.js" },
   /* Los motores de las herramientas .dc no pasan por esbuild, pero el

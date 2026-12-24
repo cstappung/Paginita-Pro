@@ -1,0 +1,561 @@
+/* TRASTIENDA · el plano de una partida, a partir de una semilla.
+   Puro: sin reloj, sin azar del navegador. La misma semilla da el mismo lugar
+   en todos los equipos (en una sala solo viaja la semilla).
+
+   La planta es una cuadrícula de celdas de 20 cm: 0 libre, 1 muro, 2 vano con
+   dintel (se pasa por debajo de 2,1 m). Los muros van en múltiplos de tres
+   celdas, para calzar con las palmetas de 60 cm del cielo raso. */
+(function (raiz, fabrica) {
+  if (typeof module === "object" && module.exports) module.exports = fabrica();
+  else raiz.TrastiendaMapa = fabrica();
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+  const CEL = 0.2, TEJ = 3, NT = 81, N = NT * TEJ + 1, LADO = N * CEL;
+  const ALTO = 2.7, DINTEL = 2.1;
+
+  function azar(semilla) {
+    let a = semilla >>> 0;
+    const r = () => {
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    r.ent = (a, b) => a + Math.floor(r() * (b - a + 1));
+    r.uno = l => l[Math.floor(r() * l.length)];
+    r.baraja = l => { for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
+    return r;
+  }
+
+  /* ---- piezas ---- */
+  // Medidas de cada mueble: medio ancho, medio fondo, alto. `luz`: hace sombra.
+  const MUEBLES = {
+    casillero: [0.4, 0.3, 1.95], archivador: [0.24, 0.31, 1.32], escritorio: [0.75, 0.38, 0.74],
+    silla: [0.27, 0.27, 0.88], cajas: [0.42, 0.36, 0.82], bidon: [0.17, 0.17, 1.05],
+    mesa: [0.6, 0.6, 0.72], estante: [0.5, 0.2, 1.85], tablero: [0.3, 0.09, 1.7],
+  };
+  const GIROS = [[0, 1], [1, 0], [0, -1], [-1, 0]]; // hacia dónde mira cada cuarto de vuelta
+
+  function genera(semilla) {
+    for (let k = 0; k < 90; k++) {
+      const m = intenta(((semilla >>> 0) + k * 104729) >>> 0);
+      if (m) { m.semilla = semilla >>> 0; m.vuelta = k; return m; }
+    }
+    throw new Error("sin plano para " + semilla);
+  }
+
+  function intenta(sem) {
+    const r = azar(sem);
+    const s = new Uint8Array(N * N);
+    const en = (x, z) => x < 0 || z < 0 || x >= N || z >= N ? 1 : s[z * N + x];
+
+    // 1. Partir la planta en salas. Todo en palmetas; el muro ocupa la primera celda.
+    const salas = [];
+    (function parte(x, z, w, h, prof) {
+      const area = w * h, puedeX = w >= 9, puedeZ = h >= 9;
+      const basta = (!puedeX && !puedeZ) || (prof > 3 && area < 150 && r() < 0.42) || (prof > 2 && area < 330 && Math.max(w, h) < 21 && r() < 0.16);
+      if (basta) { salas.push({ x, z, w, h }); return; }
+      const porX = puedeX && (!puedeZ || (w > h * 1.25 ? true : h > w * 1.25 ? false : r() < 0.5));
+      const L = porX ? w : h;
+      if (L >= 13 && r() < 0.24) { // un pasillo entre dos mitades
+        const c = r.ent(2, 3), a = r.ent(4, L - c - 4);
+        if (porX) { parte(x, z, a, h, prof + 1); salas.push({ x: x + a, z, w: c, h, pasillo: true }); parte(x + a + c, z, w - a - c, h, prof + 1); }
+        else { parte(x, z, w, a, prof + 1); salas.push({ x, z: z + a, w, h: c, pasillo: true }); parte(x, z + a + c, w, h - a - c, prof + 1); }
+        return;
+      }
+      const a = r.ent(4, L - 4);
+      if (porX) { parte(x, z, a, h, prof + 1); parte(x + a, z, w - a, h, prof + 1); }
+      else { parte(x, z, w, a, prof + 1); parte(x, z + a, w, h - a, prof + 1); }
+    })(0, 0, NT, NT, 0);
+    salas.forEach((q, i) => { q.i = i; q.cx = (q.x + q.w / 2) * 0.6 + 0.1; q.cz = (q.z + q.h / 2) * 0.6 + 0.1; q.ady = []; });
+
+    for (const q of salas) {
+      for (let i = q.x * TEJ; i <= (q.x + q.w) * TEJ; i++) { s[q.z * TEJ * N + i] = 1; s[(q.z + q.h) * TEJ * N + i] = 1; }
+      for (let i = q.z * TEJ; i <= (q.z + q.h) * TEJ; i++) { s[i * N + q.x * TEJ] = 1; s[i * N + (q.x + q.w) * TEJ] = 1; }
+    }
+
+    // 2. Qué salas se tocan, y por dónde se pasa: un árbol más vueltas de sobra.
+    const lados = [];
+    for (let i = 0; i < salas.length; i++) for (let j = i + 1; j < salas.length; j++) {
+      const a = salas[i], b = salas[j];
+      let ver = null;
+      if (a.x + a.w === b.x || b.x + b.w === a.x) {
+        const z0 = Math.max(a.z, b.z), z1 = Math.min(a.z + a.h, b.z + b.h);
+        if (z1 - z0 >= 2) ver = { eje: 0, p: a.x + a.w === b.x ? b.x : a.x, d: z0, h: z1 };
+      } else if (a.z + a.h === b.z || b.z + b.h === a.z) {
+        const x0 = Math.max(a.x, b.x), x1 = Math.min(a.x + a.w, b.x + b.w);
+        if (x1 - x0 >= 2) ver = { eje: 1, p: a.z + a.h === b.z ? b.z : a.z, d: x0, h: x1 };
+      }
+      if (ver) lados.push({ a: i, b: j, ...ver });
+    }
+    r.baraja(lados);
+    const jefe = salas.map((_, i) => i), raizDe = i => { while (jefe[i] !== i) i = jefe[i] = jefe[jefe[i]]; return i; };
+    const grado = salas.map(() => 0);
+    for (const l of lados) { const a = raizDe(l.a), b = raizDe(l.b); if (a !== b) { jefe[a] = b; l.pasa = true; grado[l.a]++; grado[l.b]++; } }
+    for (const l of lados) if (!l.pasa && (r() < 0.36 || grado[l.a] < 2 || grado[l.b] < 2)) { l.pasa = true; grado[l.a]++; grado[l.b]++; }
+
+    const puertas = [];
+    const pone = (l, i, v) => { if (l.eje === 0) s[i * N + l.p * TEJ] = v; else s[l.p * TEJ * N + i] = v; };
+    for (const l of lados) {
+      if (!l.pasa) continue;
+      salas[l.a].ady.push(l.b); salas[l.b].ady.push(l.a);
+      const d = l.d * TEJ + 1, h = l.h * TEJ - 1, largo = h - d + 1, t = r();
+      if (t < 0.34 || largo < 7) { // vano de puerta, 1 m
+        const w = Math.min(5, largo), i0 = d + r.ent(0, largo - w);
+        for (let i = i0; i < i0 + w; i++) pone(l, i, 2);
+        const c = (i0 + w / 2) * CEL, p = (l.p * TEJ + 0.5) * CEL;
+        if (w === 5) puertas.push({ x: l.eje === 0 ? p : c, z: l.eje === 0 ? c : p, eje: l.eje, ancho: 1, c0: i0, p: l.p * TEJ });
+      } else if (t < 0.72) { // paso abierto hasta el cielo
+        const w = r.ent(6, Math.min(15, largo)), i0 = d + r.ent(0, largo - w);
+        for (let i = i0; i < i0 + w; i++) pone(l, i, 0);
+      } else { // casi sin muro: quedan los dos muñones
+        const m = largo > 12 ? r.ent(1, 4) : 0;
+        for (let i = d + m; i <= h - m; i++) pone(l, i, 0);
+      }
+    }
+
+    // 3. Pilares y tabiques que no sirven para nada.
+    for (const q of salas) {
+      if (q.pasillo || q.w < 7 || q.h < 7) continue;
+      const t = r();
+      if (t < 0.42) {
+        const px = r.ent(4, 6), pz = r.ent(4, 6);
+        for (let z = q.z + 3; z <= q.z + q.h - 3; z += pz) for (let x = q.x + 3; x <= q.x + q.w - 3; x += px) {
+          if (r() < 0.12) continue;
+          for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) s[(z * TEJ + a) * N + x * TEJ + b] = 1;
+        }
+      } else if (t < 0.86) {
+        const n = r.ent(1, Math.max(1, Math.floor(q.w * q.h / 55)));
+        for (let k = 0; k < n; k++) {
+          const largo = r.ent(3, 6), porX = r() < 0.5, ele = r() < 0.35;
+          const x = q.x + r.ent(2, Math.max(2, q.w - (porX ? largo : 0) - 2)), z = q.z + r.ent(2, Math.max(2, q.h - (porX ? 0 : largo) - 2));
+          for (let i = 0; i <= largo * TEJ; i++) {
+            const cx = x * TEJ + (porX ? i : 0), cz = z * TEJ + (porX ? 0 : i);
+            if (cx < (q.x + q.w) * TEJ && cz < (q.z + q.h) * TEJ) s[cz * N + cx] = 1;
+          }
+          if (ele) for (let i = 0; i <= 2 * TEJ; i++) {
+            const cx = x * TEJ + (porX ? 0 : i), cz = z * TEJ + (porX ? i : 0);
+            if (cx < (q.x + q.w) * TEJ && cz < (q.z + q.h) * TEJ) s[cz * N + cx] = 1;
+          }
+        }
+      }
+    }
+
+    // Un vano no puede quedar tapado por un tabique: se despeja medio metro a cada lado.
+    for (const l of lados) {
+      if (!l.pasa) continue;
+      for (let i = l.d * TEJ + 1; i < l.h * TEJ; i++) {
+        const v = l.eje === 0 ? s[i * N + l.p * TEJ] : s[l.p * TEJ * N + i];
+        if (v === 1) continue;
+        for (let k = -4; k <= 4; k++) {
+          if (!k) continue;
+          const x = l.eje === 0 ? l.p * TEJ + k : i, z = l.eje === 0 ? i : l.p * TEJ + k;
+          if (x > 0 && z > 0 && x < N - 1 && z < N - 1 && x % TEJ + z % TEJ > 0 && esDeMuro(salas, x, z) === false) s[z * N + x] = 0;
+        }
+      }
+    }
+
+    // 4. Todo se tiene que poder caminar con holgura de hombros.
+    const paso = () => camina(s, null, 2);
+    // Se despierta en una sala con puerta: cerrarla detrás es lo primero que conviene aprender.
+    const partidas = salas.filter(q => !q.pasillo && q.w >= 5 && q.h >= 5 && q.w * q.h < 140), junto = (q, p) => p.x > q.x * 0.6 - 0.1 && p.x < (q.x + q.w) * 0.6 + 0.3 && p.z > q.z * 0.6 - 0.1 && p.z < (q.z + q.h) * 0.6 + 0.3;
+    const conPuerta = partidas.filter(q => puertas.some(p => junto(q, p))); let inicioSala = r.uno(conPuerta.length ? conPuerta : partidas);
+    if (!inicioSala) return null;
+    let libre = paso();
+    const cen = q => cerca(libre, Math.floor(q.cx / CEL), Math.floor(q.cz / CEL), 12);
+    const ini = cen(inicioSala);
+    if (ini < 0) return null;
+    let dist = distancias(libre, ini);
+    for (const q of salas) { q.c = cen(q); q.d = q.c < 0 ? -1 : dist[q.c]; if (q.d < 0 && q.w * q.h > 20) return null; }
+
+    // 5. La salida: una puerta en el muro de afuera, lejos del comienzo.
+    const borde = [];
+    for (const q of salas) {
+      if (q.d < 28 / CEL) continue;
+      if (q.x === 0 && q.h >= 4) borde.push([q, 1]);
+      if (q.x + q.w === NT && q.h >= 4) borde.push([q, 3]);
+      if (q.z === 0 && q.w >= 4) borde.push([q, 0]);
+      if (q.z + q.h === NT && q.w >= 4) borde.push([q, 2]);
+    }
+    if (!borde.length) return null;
+    let salida = null;
+    for (const [q, g] of r.baraja(borde)) {
+      const t = g % 2 ? (q.z + r.ent(1, q.h - 2)) * 0.6 + 0.4 : (q.x + r.ent(1, q.w - 2)) * 0.6 + 0.4;
+      const x = g === 1 ? CEL : g === 3 ? LADO - CEL : t, z = g === 0 ? CEL : g === 2 ? LADO - CEL : t;
+      const fx = x + GIROS[g][0] * 0.7, fz = z + GIROS[g][1] * 0.7, c = Math.floor(fz / CEL) * N + Math.floor(fx / CEL);
+      if (libre[c] && dist[c] > 0 && despejado(s, fx, fz, 0.5)) { salida = { x, z, g, sala: q.i, c }; break; }
+    }
+    if (!salida) return null;
+
+    // 6. Tres circuitos de luz: cada sala es del tablero que le queda más cerca caminando.
+    const dSal = distancias(libre, salida.c);
+    const cand = salas.filter(q => !q.pasillo && q.w >= 4 && q.h >= 4 && q.d > 14 / CEL && dSal[q.c] > 12 / CEL && q.i !== salida.sala);
+    if (cand.length < 6) return null;
+    let mejor = null;
+    for (let k = 0; k < 24; k++) {
+      const t = [r.uno(cand), r.uno(cand), r.uno(cand)];
+      if (t[0] === t[1] || t[1] === t[2] || t[0] === t[2]) continue;
+      const d0 = distancias(libre, t[0].c), d1 = distancias(libre, t[1].c);
+      const v = Math.min(d0[t[1].c], d0[t[2].c], d1[t[2].c]);
+      if (!mejor || v > mejor.v) mejor = { v, t };
+    }
+    if (!mejor || mejor.v < 17 / CEL) return null;
+    const dT = mejor.t.map(q => distancias(libre, q.c));
+    for (const q of salas) { let b = 0; for (let k = 1; k < 3; k++) if (dT[k][q.c] < dT[b][q.c]) b = k; q.sec = q.c < 0 ? 0 : b; }
+
+    // 7. Muebles contra los muros, y algunos donde no corresponde.
+    const muebles = [];
+    const ocupa = new Uint8Array(N * N);
+    const libreRect = (x, z, hx, hz, m) => {
+      for (let j = Math.floor((z - hz - m) / CEL); j <= Math.floor((z + hz + m) / CEL); j++)
+        for (let i = Math.floor((x - hx - m) / CEL); i <= Math.floor((x + hx + m) / CEL); i++)
+          if (en(i, j) || ocupa[j * N + i]) return false;
+      return true;
+    };
+    const marca = (x, z, hx, hz, v) => {
+      for (let j = Math.floor((z - hz) / CEL + 0.01); j <= Math.floor((z + hz) / CEL - 0.01); j++)
+        for (let i = Math.floor((x - hx) / CEL + 0.01); i <= Math.floor((x + hx) / CEL - 0.01); i++) ocupa[j * N + i] = v;
+    };
+    // Cerca de un vano no se pone nada.
+    for (const l of lados) if (l.pasa) for (let i = l.d * TEJ + 1; i < l.h * TEJ; i++) {
+      const v = l.eje === 0 ? s[i * N + l.p * TEJ] : s[l.p * TEJ * N + i];
+      if (v !== 1) for (let k = -5; k <= 5; k++) { const x = l.eje === 0 ? l.p * TEJ + k : i, z = l.eje === 0 ? i : l.p * TEJ + k; if (x >= 0 && z >= 0 && x < N && z < N) ocupa[z * N + x] = 2; }
+    }
+    marca(salida.x, salida.z, 1.1, 1.1, 2);
+    const ponMueble = (t, x, z, g, extra) => {
+      const [a, b, h] = MUEBLES[t], hx = g % 2 ? b : a, hz = g % 2 ? a : b;
+      marca(x, z, hx, hz, 1);
+      const q = { t, x, z, g, hx, hz, h, ...extra };
+      muebles.push(q); return q;
+    };
+    // Contra un muro de la sala: devuelve el sitio o null.
+    const contraMuro = (q, t, sep) => {
+      const [a, b] = MUEBLES[t];
+      for (let k = 0; k < 14; k++) {
+        const g = r.ent(0, 3), ancho = a + 0.05;
+        const x0 = q.x * 0.6 + CEL, x1 = (q.x + q.w) * 0.6, z0 = q.z * 0.6 + CEL, z1 = (q.z + q.h) * 0.6;
+        let x, z;
+        if (g === 0) { z = z0 + b + 0.03; x = x0 + ancho + r() * Math.max(0, x1 - x0 - 2 * ancho); }
+        else if (g === 2) { z = z1 - b - 0.03; x = x0 + ancho + r() * Math.max(0, x1 - x0 - 2 * ancho); }
+        else if (g === 1) { x = x0 + b + 0.03; z = z0 + ancho + r() * Math.max(0, z1 - z0 - 2 * ancho); }
+        else { x = x1 - b - 0.03; z = z0 + ancho + r() * Math.max(0, z1 - z0 - 2 * ancho); }
+        const hx = g % 2 ? b : a, hz = g % 2 ? a : b;
+        if (!libreRect(x, z, hx, hz, -0.02)) continue;
+        // Tiene que haber muro detrás, en todo el ancho, y aire delante.
+        let bien = true;
+        for (const u of [-a * 0.95, 0, a * 0.95]) {
+          const bx = x - GIROS[g][0] * (b + 0.14) + (g % 2 ? 0 : u), bz = z - GIROS[g][1] * (b + 0.14) + (g % 2 ? u : 0);
+          if (en(Math.floor(bx / CEL), Math.floor(bz / CEL)) !== 1) bien = false;
+        }
+        const f = sep || 0.75;
+        if (!bien || !libreRect(x + GIROS[g][0] * (b + f / 2), z + GIROS[g][1] * (b + f / 2), g % 2 ? f / 2 - 0.02 : a, g % 2 ? a : f / 2 - 0.02, -0.02)) continue;
+        return { x, z, g };
+      }
+      return null;
+    };
+    const frente = (p, d) => ({ x: p.x + GIROS[p.g][0] * d, z: p.z + GIROS[p.g][1] * d });
+
+    const tableros = [];
+    for (let k = 0; k < 3; k++) {
+      const p = contraMuro(mejor.t[k], "tablero", 1.0);
+      if (!p) return null;
+      ponMueble("tablero", p.x, p.z, p.g, { k });
+      const f = frente(p, 0.6); marca(f.x, f.z, 0.4, 0.4, 2);
+      tableros.push({ x: p.x, z: p.z, g: p.g, sala: mejor.t[k].i, fx: f.x, fz: f.z });
+    }
+
+    // Casilleros: repartidos, para que siempre haya uno a mano.
+    const casilleros = [];
+    for (const q of r.baraja(salas.slice())) {
+      if (casilleros.length >= 15) break;
+      if (q.w * q.h < 24 || q === inicioSala) continue;
+      if (casilleros.some(c => { const dx = c.x - q.cx, dz = c.z - q.cz; return dx * dx + dz * dz < 56; })) continue;
+      const p = contraMuro(q, "casillero", 0.9);
+      if (!p) continue;
+      ponMueble("casillero", p.x, p.z, p.g, { k: casilleros.length });
+      const f = frente(p, 0.75); marca(f.x, f.z, 0.3, 0.3, 2);
+      casilleros.push({ x: p.x, z: p.z, g: p.g, fx: f.x, fz: f.z });
+    }
+    if (casilleros.length < 9) return null;
+
+    const suelta = (q, t) => { // en medio de la sala, sola
+      const [a, b] = MUEBLES[t];
+      for (let k = 0; k < 10; k++) {
+        const x = (q.x + 1) * 0.6 + r() * Math.max(0.1, (q.w - 2) * 0.6), z = (q.z + 1) * 0.6 + r() * Math.max(0.1, (q.h - 2) * 0.6), m = Math.max(a, b);
+        if (libreRect(x, z, m, m, 0.65)) return { x, z, g: r.ent(0, 3) };
+      }
+      return null;
+    };
+    for (const q of salas) {
+      if (q.w * q.h < 20) continue;
+      const t = r(), pon = (tipo, n) => { for (let k = 0; k < n; k++) { const p = contraMuro(q, tipo); if (p) ponMueble(tipo, p.x, p.z, p.g, { v: r() }); } };
+      if (t < 0.34) { const p = suelta(q, "silla"); if (p && r() < 0.6) ponMueble("silla", p.x, p.z, p.g, { v: r(), gira: r() * 6.28 }); }
+      else if (t < 0.5) { pon("archivador", r.ent(1, 3)); if (r() < 0.5) pon("cajas", 1); }
+      else if (t < 0.68) {
+        const p = suelta(q, "escritorio");
+        if (p) { ponMueble("escritorio", p.x, p.z, p.g, { v: r() }); const f = frente(p, 0.72); if (libreRect(f.x, f.z, 0.27, 0.27, 0)) ponMueble("silla", f.x, f.z, (p.g + 2) % 4, { v: r(), gira: r() * 0.9 - 0.45 }); }
+        pon("archivador", r.ent(0, 2));
+      } else if (t < 0.8) { pon("cajas", r.ent(1, 3)); pon("estante", 1); }
+      else if (t < 0.9) { pon("bidon", 1); pon("silla", r.ent(1, 3)); }
+    }
+
+    // Los muebles no pueden cerrar el paso.
+    const conMuebles = camina(s, muebles, 2);
+    let iniC = cerca(conMuebles, Math.floor(inicioSala.cx / CEL), Math.floor(inicioSala.cz / CEL), 14);
+    if (iniC < 0) return null;
+    libre = conMuebles; dist = distancias(libre, iniC);
+    const llega = (x, z) => { const c = cerca(libre, Math.floor(x / CEL), Math.floor(z / CEL), 3); return c >= 0 && dist[c] >= 0; };
+    for (const t of tableros) if (!llega(t.fx, t.fz)) return null;
+    for (const t of casilleros) if (!llega(t.fx, t.fz)) return null;
+    if (!llega(salida.x + GIROS[salida.g][0] * 0.7, salida.z + GIROS[salida.g][1] * 0.7)) return null;
+    for (const q of salas) { q.c = cerca(libre, Math.floor(q.cx / CEL), Math.floor(q.cz / CEL), 12); q.d = q.c < 0 ? -1 : dist[q.c]; }
+
+    // Los tres ductos que salen de la salida: cada uno termina en su tablero.
+    const ductos = tableros.map((t, k) => ducto(s, salida, t, k)), guias = [];
+    if (ductos.some(d => !d)) return null;
+    for (const d of ductos) for (let i = 1; i < d.length; i++) { const [ax, az] = d[i - 1], [bx, bz] = d[i], n = Math.ceil((Math.abs(bx - ax) + Math.abs(bz - az)) / 0.5); for (let k = 0; k <= n; k++) guias.push([ax + (bx - ax) * k / n, az + (bz - az) * k / n]); }
+    const limpio = (x0, z0, x1, z1) => { const n = Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(z1 - z0)) / 0.1); for (let i = 0; i <= n; i++) if (en(Math.floor((x0 + (x1 - x0) * i / n) / CEL), Math.floor((z0 + (z1 - z0) * i / n) / CEL))) return false; return true; };
+    // El ducto es la guía: si desde la sala elegida no se ve ninguno, se despierta en otra que cumpla lo mismo.
+    const guia = q => guias.filter(g => Math.abs(g[0] - q.cx) < q.w * 0.3 + 4 && Math.abs(g[1] - q.cz) < q.h * 0.3 + 4 && limpio(q.cx, q.cz, g[0], g[1]));
+    if (!guia(inicioSala).length) {
+      let otra = null;
+      for (const q of r.baraja(conPuerta.slice())) {
+        if (q.c < 0 || q.d < 0 || !guia(q).length) continue; const d = distancias(libre, q.c);
+        if (d[salida.c] * CEL < 28 || tableros.some(t => { const c = cerca(libre, Math.floor(t.fx / CEL), Math.floor(t.fz / CEL), 3); return d[c] * CEL < 14; })) continue;
+        otra = q; dist = d; break;
+      }
+      if (!otra) return null; inicioSala = otra; iniC = otra.c; for (const q of salas) q.d = q.c < 0 ? -1 : dist[q.c];
+    }
+
+    // 8. Puertas de verdad: unas pocas, nunca dos seguidas. Se abren hacia el lado +.
+    // La primera es siempre la de la sala donde se despierta, y está abierta: para cerrarla al salir.
+    const hojas = []; r.baraja(puertas); { const i = puertas.findIndex(p => junto(inicioSala, p)); if (i > 0) puertas.unshift(...puertas.splice(i, 1)); }
+    for (const p of puertas) {
+      if (hojas.length >= 11) break;
+      if (hojas.some(h => (h.x - p.x) * (h.x - p.x) + (h.z - p.z) * (h.z - p.z) < 30)) continue;
+      hojas.push({ x: p.x, z: p.z, eje: p.eje, abierta: (r() < 0.55 || (!hojas.length && junto(inicioSala, p))) ? 1 : 0, bis: r() < 0.5 ? 1 : -1 });
+    }
+
+    // 9. Tubos del cielo: una trama regular, con muchos muertos y unos pocos que parpadean.
+    const deSala = new Int16Array(NT * NT).fill(-1);
+    for (const q of salas) for (let z = q.z; z < q.z + q.h; z++) for (let x = q.x; x < q.x + q.w; x++) deSala[z * NT + x] = q.i;
+    const tubos = [];
+    const des = salas.map(() => { const t = r(); return t < 0.13 ? 0 : t < 0.32 ? 0.45 : 0.86; });
+    des[inicioSala.i] = 1; des[salida.sala] = 0.9;
+    for (let z = 1; z < NT - 1; z += 4) for (let x = 1; x < NT - 2; x += 5) {
+      const q = salas[deSala[z * NT + x]];
+      let bien = q && deSala[z * NT + x + 1] === q.i;
+      for (let j = 0; j <= TEJ && bien; j++) for (let i = 0; i <= 2 * TEJ; i++) if (en(x * TEJ + i, z * TEJ + j)) { bien = false; break; }
+      if (!bien) continue;
+      const vive = r() < des[q.i], par = vive && r() < 0.055 && q !== inicioSala;
+      tubos.push({ x: (x + 1) * 0.6, z: (z + 0.5) * 0.6, sec: par ? 3 : q.sec, vive });
+    }
+
+    // 11. Papeles, pilas y la cinta de quien estuvo antes.
+    const sueltos = [];
+    const enPiso = (q, t, extra) => {
+      for (let k = 0; k < 20; k++) {
+        const x = (q.x + 0.8) * 0.6 + r() * (q.w - 1.2) * 0.6, z = (q.z + 0.8) * 0.6 + r() * (q.h - 1.2) * 0.6;
+        const c = Math.floor(z / CEL) * N + Math.floor(x / CEL);
+        if (libre[c] && dist[c] >= 0 && !sueltos.some(o => (o.x - x) * (o.x - x) + (o.z - z) * (o.z - z) < 1)) { sueltos.push({ t, x, z, y: 0.012, g: r() * 6.28, ...extra }); return true; }
+      }
+      return false;
+    };
+    // Se despierta con luz, mirando el primer papel y con un ducto del cielo a la vista: si no se puede, este plano no sirve.
+    const des0 = despierta(); if (!des0) return null;
+    sueltos.push({ t: "nota", x: des0.px, z: des0.pz, y: 0.012, g: des0.giro + r() * 0.3 - 0.15, n: 0 });
+    const orden = salas.filter(q => q !== inicioSala && q.d > 0 && q.w * q.h >= 16).sort((a, b) => a.d - b.d);
+    for (let n = 1; n < 7; n++) {
+      const f = [0, 0.1, 0.22, 0.38, 0.54, 0.72, 0.9][n], i = Math.min(orden.length - 1, Math.floor(f * orden.length) + r.ent(0, 2));
+      let j = i; while (j < orden.length && !enPiso(orden[j], "nota", { n })) j++;
+    }
+    let pilas = 0;
+    for (const q of r.baraja(orden.slice())) { if (pilas >= 7) break; if (enPiso(q, "pila", {})) pilas++; }
+
+    // 12. Lo que se busca: fusibles en los archivadores cerrados, latas para lanzar y dos planos hechos a mano.
+    const cajones = [];
+    for (const m of muebles) if (m.t === "archivador" && (m.v || 0) <= 0.6) {
+      const f = frente(m, 0.72), c = cerca(libre, Math.floor(f.x / CEL), Math.floor(f.z / CEL), 3);
+      if (c >= 0 && dist[c] >= 0) cajones.push({ x: m.x, z: m.z, g: m.g, fx: f.x, fz: f.z, d: dist[c], que: "", m });
+    }
+    if (cajones.length < 9) return null;
+    cajones.sort((a, b) => a.d - b.d);
+    const cerradura = [0, 1, 2].map(k => { const t = tableros[k], c = cerca(libre, Math.floor(t.fx / CEL), Math.floor(t.fz / CEL), 3); return dist[c]; });
+    const primero = cerradura.indexOf(Math.min(...cerradura)), faltan = [0, 1, 2].map(k => k === primero ? 0 : 1); // al más cercano no le falta nada
+    // Cuatro para dos tableros, repartidos: nunca hay que revisar el lugar entero.
+    for (const f of [0.12, 0.38, 0.62, 0.88]) { let i = Math.min(cajones.length - 1, Math.floor(f * cajones.length) + r.ent(-1, 1)); while (cajones[i].que) i = (i + 1) % cajones.length; cajones[i].que = "fusible"; }
+    { const l = r.baraja(cajones.filter(c => !c.que)); l.forEach((c, i) => { c.que = i < 3 ? "pila" : i < 6 ? "lata" : ""; }); }
+    let latas = 0;
+    for (const q of r.baraja(orden.slice())) { if (latas >= 6) break; if (enPiso(q, "lata", {})) latas++; }
+    [[0.16, 0], [0.5, 1]].forEach(([f, k]) => { // cada plano enseña el camino a un tablero, desde donde se encontró
+      let j = Math.floor(f * orden.length); while (j < orden.length && !enPiso(orden[j], "plano", { n: 100 + k })) j++;
+      const o = sueltos[sueltos.length - 1]; if (!o || o.n !== 100 + k) return;
+      const c = cerca(libre, Math.floor(o.x / CEL), Math.floor(o.z / CEL), 4), d = distancias(libre, c), v = tableros.map((t, i) => [d[cerca(libre, Math.floor(t.fx / CEL), Math.floor(t.fz / CEL), 3)], i]).sort((a, b) => a[0] - b[0]).map(a => a[1]);
+      const ya = sueltos.find(p => p !== o && p.t === "plano"); o.tab = ya && ya.tab === v[0] ? v[1] : v[0];
+    });
+
+    // 13. El teléfono: sobre un escritorio, o en el piso si no hay ninguno a mano.
+    let fono = null;
+    for (const m of r.baraja(muebles.filter(m => m.t === "escritorio"))) { const f = frente(m, 0.8), c = cerca(libre, Math.floor(f.x / CEL), Math.floor(f.z / CEL), 3); if (c >= 0 && dist[c] * CEL > 9) { fono = { x: m.x + GIROS[m.g][0] * 0.12, z: m.z + GIROS[m.g][1] * 0.12, y: 0.74, g: m.g, fx: (c % N + 0.5) * CEL, fz: ((c / N | 0) + 0.5) * CEL }; break; } }
+    if (!fono) for (const q of r.baraja(orden.slice())) if (dist[q.c] * CEL > 9 && !sueltos.some(o => Math.abs(o.x - (q.c % N) * CEL) + Math.abs(o.z - (q.c / N | 0) * CEL) < 1)) { const x = (q.c % N + 0.5) * CEL, z = ((q.c / N | 0) + 0.5) * CEL; fono = { x, z, y: 0, g: r.ent(0, 3), fx: x, fz: z }; break; }
+
+    // Dónde despiertas y dónde está el papel: a metro y medio, bajo un tubo que alumbra, y desde ahí se ve un ducto sin dintel de por medio.
+    function despierta() {
+      const luces = tubos.filter(t => t.vive && t.sec < 3 && deSala[Math.floor(t.z / 0.6) * NT + Math.floor(t.x / 0.6)] === inicioSala.i), cercanas = guias.filter(g => Math.abs(g[0] - inicioSala.cx) < 10 && Math.abs(g[1] - inicioSala.cz) < 10), sitios = [];
+      if (!luces.length) return null;
+      for (let j = inicioSala.z * TEJ + 2; j < (inicioSala.z + inicioSala.h) * TEJ; j++) for (let i = inicioSala.x * TEJ + 2; i < (inicioSala.x + inicioSala.w) * TEJ; i++) if (libre[j * N + i] && dist[j * N + i] >= 0) sitios.push([(i + 0.5) * CEL, (j + 0.5) * CEL]);
+      r.baraja(sitios); let pruebas = 0;
+      for (const [px, pz] of sitios) {
+        if (!luces.some(t => (t.x - px) * (t.x - px) + (t.z - pz) * (t.z - pz) < 1.7 && limpio(px, pz, t.x, t.z))) continue;
+        for (const [x, z] of sitios) {
+          const d = Math.hypot(px - x, pz - z); if (d < 1.4 || d > 1.9 || !limpio(x, z, px, pz)) continue; if (++pruebas > 240) return null;
+          if (cercanas.some(g => Math.hypot(g[0] - x, g[1] - z) < 7 && limpio(x, z, g[0], g[1]))) return { x, z, px, pz, giro: Math.atan2(x - px, z - pz) };
+        }
+      }
+      return null;
+    }
+
+    return {
+      N, CEL, ALTO, DINTEL, LADO, s, libre, salas, deSala, NT,
+      inicio: { x: des0.x, z: des0.z, giro: des0.giro, sala: inicioSala.i }, fono,
+      salida, tableros, casilleros, puertas: hojas, muebles, tubos, ductos, sueltos, cajones, faltan,
+    };
+  }
+
+  function esDeMuro(salas, x, z) {
+    if (x % TEJ && z % TEJ) return false;
+    for (const q of salas) {
+      const x0 = q.x * TEJ, x1 = (q.x + q.w) * TEJ, z0 = q.z * TEJ, z1 = (q.z + q.h) * TEJ;
+      if (x < x0 || x > x1 || z < z0 || z > z1) continue;
+      if (x === x0 || x === x1 || z === z0 || z === z1) return true;
+    }
+    return false;
+  }
+
+  // Celdas por donde cabe un cuerpo: libres, y con `m` celdas libres alrededor.
+  function camina(s, muebles, m) {
+    const o = new Uint8Array(N * N), t = new Uint8Array(N * N);
+    for (let i = 0; i < N * N; i++) t[i] = s[i] === 1 ? 1 : 0;
+    if (muebles) for (const q of muebles) {
+      for (let j = Math.floor((q.z - q.hz) / CEL + 0.2); j <= Math.floor((q.z + q.hz) / CEL - 0.2); j++)
+        for (let i = Math.floor((q.x - q.hx) / CEL + 0.2); i <= Math.floor((q.x + q.hx) / CEL - 0.2); i++) if (i >= 0 && j >= 0 && i < N && j < N) t[j * N + i] = 1;
+    }
+    for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
+      if (t[z * N + x]) continue;
+      let bien = 1;
+      for (let j = -m + 1; j < m && bien; j++) for (let i = -m + 1; i < m; i++) {
+        const a = x + i, b = z + j;
+        if (a < 0 || b < 0 || a >= N || b >= N || t[b * N + a]) { bien = 0; break; }
+      }
+      o[z * N + x] = bien;
+    }
+    return o;
+  }
+
+  function cerca(libre, x, z, radio) {
+    let mejor = -1, md = 1e9;
+    for (let j = -radio; j <= radio; j++) for (let i = -radio; i <= radio; i++) {
+      const a = x + i, b = z + j;
+      if (a < 0 || b < 0 || a >= N || b >= N || !libre[b * N + a]) continue;
+      const d = i * i + j * j;
+      if (d < md) { md = d; mejor = b * N + a; }
+    }
+    return mejor;
+  }
+
+  // Distancia a pie (en celdas) desde `c`, por cubetas: 5 de lado, 7 en diagonal.
+  const CUB = 8, VEC = [1, -1, N, -N, N + 1, N - 1, 1 - N, -1 - N], VX = [0, 0, 0, 0, 1, -1, 1, -1], VZ = [0, 0, 0, 0, N, N, -N, -N];
+  let colas = null; const marcas = new Int32Array(N * N);
+  function distancias(libre, c, tope, sal) {
+    const d = sal || new Float32Array(N * N);
+    d.fill(-1);
+    if (c < 0) return d;
+    if (!colas) { colas = []; for (let i = 0; i < CUB; i++) colas.push(new Int32Array(N * N)); }
+    const n = new Int32Array(CUB), t = marcas.fill(1 << 29);
+    const lim = tope ? tope / CEL * 5 : 1 << 28;
+    t[c] = 0; colas[0][n[0]++] = c;
+    let vacias = 0;
+    for (let v = 0; vacias < CUB && v < lim; v++) {
+      const k = v % CUB, q = colas[k];
+      if (!n[k]) { vacias++; continue; }
+      vacias = 0;
+      const cuantos = n[k]; n[k] = 0;
+      for (let i = 0; i < cuantos; i++) {
+        const a = q[i];
+        if (t[a] !== v || d[a] >= 0) continue;
+        d[a] = v / 5;
+        // El borde de la planta es siempre muro: los vecinos existen.
+        for (let e = 0; e < 8; e++) {
+          const b = a + VEC[e];
+          if (!libre[b] || d[b] >= 0) continue;
+          if (e >= 4 && (!libre[a + VX[e]] || !libre[a + VZ[e]])) continue;
+          const w = v + (e < 4 ? 5 : 7);
+          if (w < t[b]) { t[b] = w; const h = w & 7; colas[h][n[h]++] = b; }
+        }
+      }
+    }
+    return d;
+  }
+
+  // Cuántos metros hay libres desde un punto en una dirección (a la altura de los ojos).
+  function rayo(s, x, z, dx, dz, max) {
+    let i = Math.floor(x / CEL), j = Math.floor(z / CEL);
+    const pi = dx > 0 ? 1 : -1, pj = dz > 0 ? 1 : -1;
+    const ax = dx ? Math.abs(CEL / dx) : 1e9, az = dz ? Math.abs(CEL / dz) : 1e9;
+    let tx = dx ? ((dx > 0 ? (i + 1) * CEL - x : x - i * CEL) / Math.abs(dx)) : 1e9, tz = dz ? ((dz > 0 ? (j + 1) * CEL - z : z - j * CEL) / Math.abs(dz)) : 1e9, t = 0;
+    while (t < max) {
+      if (i < 0 || j < 0 || i >= N || j >= N || s[j * N + i] === 1) return t;
+      if (tx < tz) { t = tx; tx += ax; i += pi; } else { t = tz; tz += az; j += pj; }
+    }
+    return max;
+  }
+  function ve(s, x0, z0, x1, z1) {
+    const dx = x1 - x0, dz = z1 - z0, l = Math.sqrt(dx * dx + dz * dz);
+    return l < 0.01 || rayo(s, x0, z0, dx / l, dz / l, l) >= l;
+  }
+  function despejado(s, x, z, m) {
+    for (let j = Math.floor((z - m) / CEL); j <= Math.floor((z + m) / CEL); j++) for (let i = Math.floor((x - m) / CEL); i <= Math.floor((x + m) / CEL); i++) if (i > 0 && j > 0 && i < N - 1 && j < N - 1 && s[j * N + i] === 1) return false;
+    return true;
+  }
+
+  // Un ducto por el cielo, de la salida al tablero: camino con pocas vueltas, sobre palmetas.
+  function ducto(s, salida, t, k) {
+    const G = NT, cx = v => Math.max(0, Math.min(G - 1, Math.floor((v - 0.2) / 0.6)));
+    const a0 = [cx(salida.x + GIROS[salida.g][0] * 0.5), cx(salida.z + GIROS[salida.g][1] * 0.5)], b0 = [cx(t.fx), cx(t.fz)];
+    const des = (k - 1) * 0.13;
+    const pasa = (x, z, dx, dz) => { // del centro de una palmeta al de la vecina no hay muro entero
+      for (let i = 0; i <= 3; i++) if (s[(z * TEJ + 2 + dz * i) * N + x * TEJ + 2 + dx * i] === 1) return false;
+      return true;
+    };
+    const D = [[1, 0], [-1, 0], [0, 1], [0, -1]], costo = new Float32Array(G * G * 4).fill(1e9), de = new Int32Array(G * G * 4).fill(-1);
+    const cub = []; const mete = (c, e) => { (cub[c] || (cub[c] = [])).push(e); };
+    for (let d = 0; d < 4; d++) { const e = (a0[1] * G + a0[0]) * 4 + d; costo[e] = 0; mete(0, e); }
+    let fin = -1;
+    for (let c = 0; c < cub.length && fin < 0; c++) for (const e of cub[c] || []) {
+      if (costo[e] !== c) continue;
+      const d = e & 3, p = e >> 2, x = p % G, z = (p / G) | 0;
+      if (x === b0[0] && z === b0[1]) { fin = e; break; }
+      for (let q = 0; q < 4; q++) {
+        const nx = x + D[q][0], nz = z + D[q][1];
+        if (nx < 0 || nz < 0 || nx >= G || nz >= G || !pasa(x, z, D[q][0], D[q][1])) continue;
+        const f = (nz * G + nx) * 4 + q, w = c + 1 + (q === d ? 0 : 5);
+        if (w < costo[f]) { costo[f] = w; de[f] = e; mete(w, f); }
+      }
+    }
+    if (fin < 0) return null;
+    const pts = [];
+    for (let e = fin; e >= 0; e = de[e]) { const p = e >> 2; pts.push([(p % G + 0.5) * 0.6 + 0.2 + des, ((p / G | 0) + 0.5) * 0.6 + 0.2 + des]); }
+    pts.reverse();
+    // Solo las esquinas, y las dos puntas pegadas a su muro.
+    const o = [];
+    pts.forEach((p, i) => { const a = pts[i - 1], b = pts[i + 1]; if (!a || !b || Math.abs((p[0] - a[0]) * (b[1] - p[1]) - (p[1] - a[1]) * (b[0] - p[0])) > 1e-6) if (!a || Math.abs(p[0] - a[0]) + Math.abs(p[1] - a[1]) > 1e-6) o.push(p); });
+    const pega = (p, q, g) => g % 2 ? [q.x, p[1]] : [p[0], q.z];
+    const pIni = o[0], pFin = o[o.length - 1];
+    const m0 = pega(pIni, salida, salida.g), w = { x: t.x - GIROS[t.g][0] * 0.03, z: t.z - GIROS[t.g][1] * 0.03 };
+    // Al llegar al tablero, el ducto se alinea con él y baja.
+    const al = t.g % 2 ? [pFin[0], t.z] : [t.x, pFin[1]];
+    return [m0, ...o, al, [w.x, w.z]];
+  }
+
+  return { genera, azar, distancias, camina, cerca, rayo, ve, CEL, N, NT, LADO, ALTO, DINTEL, MUEBLES, GIROS, TEJ };
+});
