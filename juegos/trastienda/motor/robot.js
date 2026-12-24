@@ -54,6 +54,29 @@
         if (T3 === 3) { const G = M.GIROS[m.salida.g], x = m.salida.x + G[0] * 0.7, z = m.salida.z + G[1] * 0.7; if (Math.hypot(x - j.x, z - j.z) < 11 && T.seVen(est, j.x, j.z, x, z)) di("salida", 60, 4); }
       }
     }
+    /* --- túneles y piscinas: cuándo se da cuenta y qué hace --- */
+    let fijo = -1, papel = -1, nota = 0, sombra = -1, sombraT = 0, tieso = 0;
+    // Túneles: ve la lámpara (o que se apagó) y se sale del camino a oscuras.
+    function aOscuras(e, q, d) {
+      const amaga = !q.fuera && (q.est === "acecha" || (d < 21 && q.est !== "lejos" && T.seVen(est, j.x, j.z, q.x, q.z))); nota = Math.max(0, Math.min(1, nota + (amaga ? T.DT * (0.45 + cuidado * 1.6) : -T.DT * 0.25)));
+      if (nota < 0.8 && !(sombraT > est.t)) return null;
+      if (nota >= 0.8 && sombraT < est.t) sombra = -1; if (nota >= 0.8) sombraT = est.t + 3;
+      if (j.linterna && !e.linterna) e.linterna = !j.linA;
+      if (q.est !== "acecha" && d < 6 && !q.fuera && sombra >= 0 && T.seVen(est, j.x, j.z, q.x, q.z) && pulso % 40 === 0) sombra = -1; // viene para acá: otro rincón
+      if (sombra < 0) { // el rincón más cercano que no se vea desde donde está él
+        const a = M.cerca(libre, Math.floor(j.x / CEL), Math.floor(j.z / CEL), 5), D = M.distancias(libre, a); let mv = 1e9;
+        for (let n = 0; n < 160; n++) { const c = (r() * N * N) | 0; if (!libre[c] || D[c] < 0 || D[c] * CEL > 14 || D[c] * CEL < 3) continue; const x = (c % N + 0.5) * CEL, z = ((c / N | 0) + 0.5) * CEL; if (T.seVen(est, q.x, q.z, x, z)) continue; const v = D[c] * CEL - 0.8 * Math.hypot(x - q.x, z - q.z); if (v < mv) { mv = v; sombra = c; } }
+        if (sombra < 0) return null;
+      }
+      if (va((sombra % N + 0.5) * CEL, ((sombra / N | 0) + 0.5) * CEL) > 0.4) { e.giro = giro; e.az = -1; return abre(e); }
+      return e;
+    }
+    // Piscinas: si lo siente cerca y está en el agua, se queda inmóvil hasta que se va.
+    function quietud(e, q, d) {
+      const ve = !q.fuera && d < 12 && q.est !== "lejos"; nota = Math.max(0, Math.min(1, nota + (ve ? T.DT * (0.35 + cuidado * 1.7) : -T.DT * 0.5)));
+      if (nota < 0.8 || !(j.hasta > 0.02) || d > (cuidado > 0.4 ? 9 : 6)) { tieso = 0; return null; }
+      tieso += T.DT; if (q.est === "persigue" && d < 1.6 && q.pierde < 0.4) return null; return tieso > 26 ? null : e;
+    }
     const piensa = function () {
       const q = est.inq, e = { ax: 0, az: 0, giro, alza, agacha: false, corre: false, usa: false, aguanta: false, linterna: false };
       if (j.caido || !j.vivo || j.espera || j.fuera) { huye = 0; cand = null; return e; }
@@ -63,13 +86,14 @@
       if (j.tras > 0) return e;
       // Con él cerca, el compañero apaga la luz en cuanto deja de apuntar.
       const oscuro = T.claridad(est, j.x, j.z) < 0.12 && !(lider >= 0 && !(apunta && apunta.t > est.t) && !q.fuera && dt < 9);
-      if (!!j.linterna !== (oscuro && !caza && j.dentro < 0) && pulso % 30 === 0) e.linterna = true;
+      if (!(est.nivel === 2 && (nota > 0.5 || sombraT > est.t)) && !!j.linterna !== (oscuro && !caza && j.dentro < 0) && pulso % 30 === 0) e.linterna = true;
       if (j.dentro >= 0) {
         dentroT += T.DT; e.aguanta = d < 4.5 && j.aliento > 0.05; e.linterna = false;
         if (dentroT > 9 && (d > 9 || q.fuera) || dentroT > 45) { e.usa = pulso % 2 === 0; }
         return e;
       }
       dentroT = 0;
+      if (est.nivel > 1 && !(j.haz > 0 && !caza)) { if (est.nivel === 2) { if (!caza || (cuidado > 0.3 && d < 9)) { if (caza) { nota = 1; } const v = aOscuras(e, q, d); if (v) { v.corre = caza && v.az < 0; return v; } } } else { const v = quietud(e, q, d); if (v) { if (jefe) j.da = lider; return v; } } }
       if ((caza && cuidado > 0.15) || (lider >= 0 && jefe.dentro >= 0 && !jefe.preso && !q.fuera && dt < 11)) { // te cazan, o el jefe ya se escondió
         if (candT-- <= 0 || cand === null) { // un casillero a mano y que no esté hacia él
           candT = 40; let mv = 1e9; cand = -1;
@@ -112,16 +136,16 @@
         lejos = 0; sena(); e.agacha = !!L.agachado || L.dentro >= 0; return e;
       }
       j.da = -1; if (L && L.fuera) visto[3] = 1; // te vio salir
-      const n = notas.find(i => est.sueltos[i] && Math.hypot(m.sueltos[i].x - j.x, m.sueltos[i].z - j.z) < 5);
-      const ojo = (x, z) => !ciego || (Math.hypot(x - j.x, z - j.z) < 10 && T.seVen(est, j.x, j.z, x, z));
+      const n = est.nivel > 1 && papel >= 0 && est.sueltos[papel] ? papel : notas.find(i => est.sueltos[i] && Math.hypot(m.sueltos[i].x - j.x, m.sueltos[i].z - j.z) < 5 && (est.nivel < 2 || T.seVen(est, j.x, j.z, m.sueltos[i].x, m.sueltos[i].z))); papel = n === undefined ? -1 : n;
+      const ojo = (x, z) => !ciego || (Math.hypot(x - j.x, z - j.z) < (est.nivel === 3 ? 19 : 10) && T.seVen(est, j.x, j.z, x, z));
       m.tableros.forEach((o, i) => { if (ojo(o.fx, o.fz)) visto[i] = 1; });
       { const g = M.GIROS[m.salida.g]; if (ojo(m.salida.x + g[0] * 0.7, m.salida.z + g[1] * 0.7)) visto[3] = 1; }
       const aqui = m.deSala[Math.min(M.NT - 1, Math.floor(j.z / 0.6)) * M.NT + Math.min(M.NT - 1, Math.floor(j.x / 0.6))];
       if (aqui >= 0) fue[aqui] = 1;
       // Sin fusible a mano, primero los archivadores que tenga a la vista.
       const f = [0, 1, 2].filter(i => !est.tab[i] && visto[i] && (est.fus[i] || est.llevan > 0)), urge = est.fus.filter(v => !v).length > est.llevan; let cj = -1, cd = 1e9;
-      if (j.haz && j.hazQ === "registra") cj = j.mira ? j.mira.i : -1; else if (urge) m.cajones.forEach((o, i) => { const v = Math.hypot(o.fx - j.x, o.fz - j.z); if (est.caj[i] && v < cd && v < 8 && T.seVen(est, j.x, j.z, o.fx, o.fz)) { cd = v; cj = i; } });
-      const listo = est.tab[0] + est.tab[1] + est.tab[2] === 3;
+      if (j.haz && j.hazQ === "registra") cj = j.mira ? j.mira.i : -1; else if (est.nivel > 1 && urge && fijo >= 0 && est.caj[fijo]) cj = fijo; else if (urge) m.cajones.forEach((o, i) => { const v = Math.hypot(o.fx - j.x, o.fz - j.z); if (est.caj[i] && v < cd && v < 8 && T.seVen(est, j.x, j.z, o.fx, o.fz)) { cd = v; cj = i; } });
+      fijo = cj; const listo = est.tab[0] + est.tab[1] + est.tab[2] === 3;
       if (n !== undefined && !j.haz) { x = m.sueltos[n].x; z = m.sueltos[n].z; usa = [x, z]; }
       else if (cj >= 0 && !(j.haz && j.hazQ !== "registra")) { const o = m.cajones[cj]; x = o.fx; z = o.fz; usa = [o.x, o.z]; }
       else if (f.length) {
