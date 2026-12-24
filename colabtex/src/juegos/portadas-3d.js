@@ -19,6 +19,10 @@ const video = (nombre, d) => (d.m ? ` data-v="${RUTA}${nombre}?h=${d.m}"` : "");
 
 export const tieneFoto = id => !!FOTOS[id];
 
+/* La foto y el video de un juego, sueltos (para «Tu año en Paginita», que
+   los pone en 3D). null si todavía no tiene. */
+export const archivosPortada = id => { const n = FOTOS[id] ? id : MISMA[id], d = FOTOS[n]; return d ? { foto: url(n, d), video: d.m ? `${RUTA}${n}?h=${d.m}` : "" } : null; };
+
 /* La tarjeta (4:3). "" si el juego todavía no tiene foto. */
 export function fotoPortada(id, { ya = false } = {}) {
   const d = FOTOS[id];
