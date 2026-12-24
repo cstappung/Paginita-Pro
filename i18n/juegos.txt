@@ -778,3 +778,27 @@ Ver la sala || Back to the room || Torna alla stanza
 Jugar en grande || Play full screen || Gioca a tutto schermo
 Para mover y estirar cada bloque: Tetris Club → Batalla ELO → Acomodar. Aquí vale el mismo arreglo. || To move and stretch every block: Tetris Club → ELO Battle → Arrange. The same layout is used here. || Per spostare e allungare ogni blocco: Tetris Club → Battaglia ELO → Disponi. Qui vale la stessa disposizione.
 en {}:{} || in {}:{} || tra {}:{}
+Tu año en Paginita || Your year on Paginita || Il tuo anno su Paginita
+Juntando tus partidas… || Gathering your games… || Raccolgo le tue partite…
+Empezar || Start || Inizia
+Sube el volumen: va con música. || Turn the volume up: it comes with music. || Alza il volume: c'è la musica.
+Este año jugaste || This year you played || Quest'anno hai giocato
+Todas tuyas || All yours || Tutte tue
+Cada cubito es una de tus partidas. || Every little cube is one of your games. || Ogni cubetto è una delle tue partite.
+Cada partida son {} cubitos. || Every game is {} little cubes. || Ogni partita sono {} cubetti.
+Cada cubito son unas {} partidas. || Every little cube is about {} games. || Ogni cubetto sono circa {} partite.
+¿Cuál fue tu juego del año? || What was your game of the year? || Qual è stato il tuo gioco dell'anno?
+Elige antes de que se llene la barra. || Choose before the bar fills up. || Scegli prima che la barra si riempia.
+¡Lo sabías! || You knew it! || Lo sapevi!
+Tu juego del año fue || Your game of the year was || Il tuo gioco dell'anno è stato
+Tus {} más jugados || Your {} most played || I tuoi {} più giocati
+Tu rival del año fue || Your rival of the year was || Il tuo rivale dell'anno è stato
+Tu mejor marca || Your best score || Il tuo miglior risultato
+Según cómo jugaste, || Judging by how you played, || Da come hai giocato,
+eres… || you are… || sei…
+Así fue tu {} || That was your {} || Così è stato il tuo {}
+Gracias por jugar. Nos vemos en {}. || Thanks for playing. See you in {}. || Grazie per aver giocato. Ci vediamo nel {}.
+Guardar imagen || Save image || Salva immagine
+Ver de nuevo || Watch again || Rivedi
+Escena anterior || Previous scene || Scena precedente
+Escena siguiente || Next scene || Scena successiva

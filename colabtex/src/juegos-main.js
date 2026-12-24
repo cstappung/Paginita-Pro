@@ -85,7 +85,7 @@ import { fotoRock, pideFotosRock } from "./juegos/rock-fotos.js";
 import { crearHeroSala } from "./juegos/hero-sala.js";
 import { crearClue } from "./juegos/clue.js";
 import { abreReglas, tieneReglas } from "./juegos/reglas.js";
-import { fotoPortada, fotoBanner } from "./juegos/portadas-3d.js";
+import { fotoPortada, fotoBanner, archivosPortada } from "./juegos/portadas-3d.js";
 import { animaPortadas, repasaVideos } from "./juegos/portadas-video.js";
 import { crearRanks, categoriaVigente } from "./juegos/ranks.js";
 import { LOGROS, detecta, deFila, deMarca, SOLO_PREFIJO } from "./juegos/logros.js";
@@ -113,7 +113,7 @@ import { crearMercado } from "./juegos/mercado.js";
 import { mejoresDrops, miniCarta, cifras as cifrasCartas, MOTOR, rankingColeccion, fijaSerie1, veSerie1 } from "./juegos/prodrop-cartas.js";
 import { mezcla, abrePerfil, esFotoGoogle } from "./juegos/perfil.js";
 import { abreMini, cierraMini, miniAbierta, crearPaginaPerfil, avatarMarco, quien } from "./juegos/perfil-vista.js";
-import { estadisticas, nombreCategoria, marcoVisible, valorMarca, nombreJuego } from "./juegos/perfil-tarjeta.js";
+import { estadisticas, ordenMarca, nombreCategoria, marcoVisible, valorMarca, nombreJuego } from "./juegos/perfil-tarjeta.js";
 import { abreTuAnio } from "./juegos/tu-anio-vista.js";
 import { enTemporada as anioEnTemporada } from "./juegos/tu-anio.js";
 import { fotoSana, colorSano } from "./juegos/sano.js";
@@ -1114,6 +1114,7 @@ function infoJuegoAnio(j) {
   const s = SOLOS.find(x => x.id === j) || SOLOS.find(x => x.id === j + "club");
   const r = JUEGOS[j];
   return {
+    ...archivosPortada(r ? j : s ? s.id : j),
     nombre: r ? r.nombre : (s ? s.nombre : nombreJuego(j)),
     genero: GENERO[j] || (s && s.genero) || "",
     color: (r && r.color) || COLOR_SOLO[j] || (s && COLOR_SOLO[s.id]) || "#f6bc64",
@@ -1128,7 +1129,7 @@ function abreAnio() {
     datos: cb => u ? datosPerfil(cb) : (() => {}),
     perfil: uid => perfilDe(uid) || (u && uid === u.uid ? { nombre: u.name, foto: u.photo, color: u.color } : null),
     colorDe: colorForUid, est: d => estadisticas(u.uid, d), mon: d => monedasDe(u.uid, d),
-    info: infoJuegoAnio, categoria: nombreCategoria,
+    info: infoJuegoAnio, categoria: nombreCategoria, orden: { ranks: ordenaRanks, club: ordenMarca },
     entrar: () => entrarConGoogle("", "anio"),
     alCerrar: () => { cierraAnio = null; }
   });
@@ -3392,8 +3393,8 @@ const porOmision = k => Object.fromEntries((OPCIONES[k] || []).map(o => [o.clave
 const ATAJO_RETOS = { ruta: "#cartas/retos", boton: "🏆 Desafío de plantilla" };
 const NOVEDADES = [
   { id: "anio", color: "#ff4fa3", alta: "2026-12-15", titulo: "Tu 2026 en Paginita",
-    gancho: "Tu año, contado como una historia", datos: [["🎮", "tu juego del año"], ["🏆", "tus récords"], ["♪", "con música"]],
-    lema: "Las partidas que jugaste, tu juego del año, tu mejor marca, tus logros, tus monedas y tu personalidad gamer, en un resumen animado con música. Al final te llevas una imagen para compartir. Hasta el 31 de enero.",
+    gancho: "Cada partida tuya es un cubito", datos: [["🧊", "tu año en 3D"], ["❓", "adivina tu juego"], ["⚔️", "tu rival del año"]],
+    lema: "Todas tus partidas caen del cielo hechas cubitos y arman tu año al ritmo de la música: tu juego favorito, tus torres, tu copa, tu rival, tus monedas y tu personalidad. Al final te llevas un afiche para compartir. Hasta el 31 de enero.",
     ruta: "#anio", boton: "Ver mi año", cuenta: true },
   { id: "casino", color: "#e8b65a", alta: "2026-12-22", titulo: "El Casino, de gala",
     gancho: "Seis mesas en 3D y un pingüino de smoking", datos: [["6", "mesas en 3D"], ["🎩", "crupier de la casa"], ["⛶", "pantalla completa"]],
