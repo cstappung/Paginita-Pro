@@ -436,6 +436,41 @@ test('los movimientos: el guion solo pide los que existen, ninguno deja la pose 
   assert.deepEqual([...vistos].sort(), [...GESTOS_CANTANTE].sort());
 });
 
+test('el baterista: la baqueta cae sobre cada tambor, los brazos no se cruzan y el golpe llega acelerando', async () => {
+  const B = await import('../../juegos/hero/js/rock/baterista.js');
+  // el punto de cada golpe está sobre su pieza: dentro del radio y pegado al plano del parche o del platillo
+  for (const k of B.GOLPEABLES) for (const h of [0, 1]) {
+    const p = B.toque(k, h), q = B.TAMBORES[k] || B.PLATOS[k], rz = q.lado || 0;
+    assert.ok(Math.hypot(p.x - q.x, p.z - q.z) < q.r + 0.05, `${k}: fuera de la pieza`);
+    const n = [-Math.sin(rz), Math.cos(rz) * Math.cos(q.inc), Math.cos(rz) * Math.sin(q.inc)];
+    const alto = (p.x - q.x) * n[0] + (p.y - q.y) * n[1] + (p.z - q.z) * n[2] - (q.h ? q.h / 2 : 0);
+    assert.ok(alto > 0 && alto < 0.02, `${k}: la punta queda a ${alto} m`);
+    assert.ok(q.inc < 0, `${k}: el parche mira al baterista`);
+  }
+  // un compás con ride y caja, uno con charles y platillo, un remate y un final a dos platillos
+  const S = 60 / 140 / 4, g = [];
+  const pon = (c, pasos, k) => pasos.forEach((s) => g.push({ t: (c * 16 + s) * S, k }));
+  pon(0, [0, 6, 8], 'kick'); pon(0, [0, 2, 4, 6, 8, 10, 12, 14], 'ride'); pon(0, [4, 12], 'snare'); pon(0, [0], 'crash');
+  pon(1, [0, 2, 4, 6, 8, 10, 12, 14], 'hat'); pon(1, [4, 12], 'snare'); pon(1, [0], 'crash');
+  pon(2, [8, 9, 10, 11], 'snare'); pon(2, [12, 14], 'tom1'); pon(2, [13], 'tom2'); pon(2, [15], 'ftom'); pon(3, [0, 8], 'crash');
+  g.sort((a, b) => a.t - b.t);
+  const [izq, der, pie] = B.reparteManos(g);
+  assert.equal(pie.length, 3);
+  for (const m of [izq, der]) for (let i = 1; i < m.length; i++) assert.ok(m[i].t - m[i - 1].t > 1.5 * S, `una mano no da dos golpes a ${m[i].t - m[i - 1].t} s`);
+  assert.equal(der.at(-1).d, 'crash2'); assert.equal(der.at(-2).d, 'ftom'); assert.ok(der.at(-1).t > izq.at(-2).t, 'saliendo del remate, el platillo lo da una sola mano');
+  const donde = (m, h, t) => { const e = m.filter((x) => x.t <= t + 1e-6).at(-1); return e && B.toque(e.d, h).x; };
+  for (let t = 0; t < 57 * S; t += S) { const a = donde(izq, 0, t), b = donde(der, 1, t); if (a !== undefined && b !== undefined) assert.ok(a > b, `brazos cruzados en el paso ${Math.round(t / S)}`); }
+  // toca en el golpe, se separa después, y cae cada vez más rápido
+  for (const gap of [0.1, 0.2, 0.43, 0.86, 2]) {
+    const al = (a) => B.altura(a, gap - a);
+    assert.ok(al(0) < 1e-6 && al(gap) < 1e-6 && al(gap * 0.5) > 0.03, `hueco ${gap}`);
+    for (let a = 0, v = al(0); a < gap; a += 0.002) { const n = al(Math.min(gap, a + 0.002)); assert.ok(n >= 0 && Math.abs(n - v) < 0.06, `salto en ${a} de ${gap}`); v = n; }
+    assert.ok(al(gap - 0.01) - al(gap) > al(gap - 0.03) - al(gap - 0.02), 'el golpe llega acelerando');
+    assert.ok(B.viaje(0, gap) === 0 && B.viaje(gap, 0) === 1);
+  }
+  assert.ok(B.pisada(0) === 0 && B.pisada(1) === 0 && B.pisada(0.07) > 0.8);
+});
+
 test('los hombros: el brazo y el torso quedan cosidos, sin bordes abiertos en ninguna pose', async () => {
   const { pathToFileURL } = require('node:url'), raiz = path.join(__dirname, '../../juegos/hero');
   const THREE = await import(pathToFileURL(path.join(raiz, 'vendor/three-0.160.0/three.module.min.js')).href);
@@ -467,4 +502,78 @@ test('los hombros: el brazo y el torso quedan cosidos, sin bordes abiertos en ni
     let abiertas = 0; for (let q = 0; q < I.length; q++) { const a = I[q], b = I[q % 3 === 2 ? q - 2 : q + 1]; if (en[a] === en[b] || ari.has(en[b] + '>' + en[a])) continue; const punta = (v) => (M[v].part ? M[v].s < -0.59 : M[v].s < 0.01 || M[v].s > 0.585); if (!punta(a) || !punta(b)) abiertas++; }
     assert.equal(abiertas, 0, `aristas abiertas con ancho ${ancho}`);
   }
+});
+
+/* ---------- la boca que canta (canto.js) ---------- */
+const cantoMod = esbuild.buildSync({
+  stdin: { contents: `export * from '../../juegos/hero/js/rock/canto.js'; export { parseChart, parseMid } from '../../juegos/hero/js/core/songParser.js';`, resolveDir: path.join(__dirname, '..', 'src'), loader: 'js' },
+  bundle: true, write: false, format: 'cjs', platform: 'node', target: 'node20', logLevel: 'silent'
+});
+const MC = { exports: {} };
+new Function('module', 'exports', 'require', cantoMod.outputFiles[0].text)(MC, MC.exports, require);
+const CA = MC.exports;
+const CHART = (ev) => `[Song]\n{\n Resolution = 192\n}\n[SyncTrack]\n{\n 0 = TS 4\n 0 = B 120000\n}\n[Events]\n{\n${ev.map(([t, x]) => ` ${t} = E "${x}"`).join('\n')}\n}\n[ExpertSingle]\n{\n 0 = N 0 0\n 3840 = N 1 0\n}\n`;
+
+test('la boca: la letra de un .chart sale en segundos, con sus frases y sin tocar las notas', () => {
+  const s = CA.parseChart(CHART([[384, 'phrase_start'], [384, 'lyric Ma-'], [576, 'lyric ña-'], [768, 'lyric na'], [960, 'lyric <i>sol</i>'], [1152, 'phrase_end'], [1200, 'section Coro']]));
+  assert.deepEqual(s.letra.silabas, [{ t: 1, txt: 'Ma', une: true }, { t: 1.5, txt: 'ña', une: true }, { t: 2, txt: 'na', une: false }, { t: 2.5, txt: 'sol', une: false }]);
+  assert.deepEqual(s.letra.frases, [[1, 3]]);
+  assert.equal(s.sections[0].name, 'Coro');
+  assert.equal(s.parts.guitar.expert.notes.length, 2);
+  assert.equal(CA.parseChart(CHART([[0, 'section Intro']])).letra, null);
+});
+
+test('la boca: la letra de un .mid trae el final de cada nota, y «+» la alarga', () => {
+  const v = (n) => (n < 128 ? [n] : [128 | (n >> 7), n & 127]);
+  const pista = (ev) => { let u = 0; const b = []; for (const [t, ...d] of ev) { b.push(...v(t - u), ...d); u = t; } b.push(0, 0xff, 0x2f, 0); return [...Buffer.from('MTrk'), 0, 0, b.length >> 8, b.length & 255, ...b]; };
+  const txt = (t, tipo, x) => [t, 0xff, tipo, Buffer.byteLength(x), ...Buffer.from(x)];
+  const nota = (a, b, n) => [[a, 0x90, n, 100], [b, 0x80, n, 0]];
+  const ev = [txt(0, 3, 'PART VOCALS'), txt(0, 1, '[idle]'), ...nota(480, 2400, 105)];
+  [['Hel-', 480, 600], ['lo#', 720, 960], ['+', 960, 1200], ['the', 1440, 1500], ['moon^', 1920, 2300]].forEach(([x, a, b]) => ev.push(txt(a, 5, x), ...nota(a, b, 60)));
+  ev.sort((a, b) => a[0] - b[0] || (b[1] === 0x80) - (a[1] === 0x80));
+  const s = CA.parseMid(Uint8Array.from([...Buffer.from('MThd'), 0, 0, 0, 6, 0, 1, 0, 1, 1, 0xe0, ...pista(ev)]));
+  assert.deepEqual(s.letra.silabas.map((x) => [x.txt, x.t, x.fin, x.une]), [['Hel', 0.5, 0.625, true], ['lo', 0.75, 1.25, false], ['the', 1.5, 1.5625, false], ['moon', 2, 2300 / 960, false]]);
+  assert.deepEqual(s.letra.frases, [[0.5, 2.5]]);
+});
+
+test('la boca: cada vocal tiene su forma, en español y en inglés', () => {
+  const es = (x) => CA.formaSilaba(x), en = (x) => CA.formaSilaba(x, { en: true });
+  assert.equal(es('ma').ini, 'm');
+  assert.ok(es('ma').v[0][0] > 0.9);
+  assert.ok(es('lu').v[0][1] > 0.9, 'la «u» junta los labios');
+  assert.ok(es('mí').v[0][2] > 0.9, 'la «i» los estira');
+  assert.equal(es('que').v.length, 1);
+  assert.equal(es('cien').v.length, 2);
+  assert.equal(es('tam').fin, 'm');
+  assert.deepEqual(en('time').v, en('my').v);
+  assert.equal(en('time').fin, 'm');
+  assert.ok(en('you').v[0][1] > 0.9 && en('moon').v[0][1] > 0.9 && en('blue').v[0][1] > 0.9);
+  assert.ok(en('see').v[0][2] > 0.9 && en('me').v[0][2] > 0.9);
+  assert.equal(CA.idiomaDe('i want you to be with me'.split(' ')), 'en');
+  assert.equal(CA.idiomaDe('que bonito es el amor'.split(' ')), 'fo');
+  for (const x of ['', '…', '愛', "'", 'hmm', '♪', 'rhythm']) for (const f of [es(x), en(x)]) assert.ok(f.v.length && f.v.every((q) => q.length === 3), x);
+});
+
+test('la boca: se abre en la vocal, se cierra en la «m» y calla cuando nadie canta', () => {
+  const letra = { silabas: [{ t: 1, txt: 'la', une: false }, { t: 1.5, txt: 'ma', une: false }, { t: 2, txt: 'lu', une: false }, { t: 6, txt: 'sol', une: false }], frases: [[1, 2.5], [6, 7]] };
+  const c = CA.armaCanto({ letra, dur: 10 }), en = (k, t) => c[k][Math.round(t * c.fps)] / 255;
+  assert.ok(en('ab', 1.25) > 0.9);
+  assert.ok(en('ab', 1.488) < 0.1, 'labios juntos en la «m»: ' + en('ab', 1.488));
+  assert.ok(en('ab', 1.75) > 0.9);
+  assert.ok(en('re', 2.25) > 0.9);
+  assert.equal(en('vo', 4), 0);
+  assert.equal(en('ab', 4), 0);
+  assert.ok(en('vo', 1.5) === 1);
+  assert.equal(CA.armaCanto({ dur: 10 }), null);
+});
+
+test('la boca: con la pista de la voz, sin letra, sigue lo que suena; una pista vacía no es una voz', async () => {
+  const SR = 11025, L = new Float32Array(SR * 6);
+  // un «ah» de 1 a 2 s y un «ii» de 3 a 4 s: pulsos a 150 Hz por dos resonancias
+  for (const [a, f1, f2] of [[1, 750, 1200], [3, 280, 2300]]) for (let k = 0; k < 150; k++) for (let i = 0; i < 400; i++) { const t = i / SR; L[Math.round((a + k / 150) * SR) + i] += Math.exp(-t * 300) * (Math.sin(6.2832 * f1 * t) + 0.5 * Math.sin(6.2832 * f2 * t)) * 0.2; }
+  const voz = await CA.analizaVoz(L, null, SR), c = CA.armaCanto({ voz, dur: 6 }), en = (k, t) => c[k][Math.round(t * c.fps)] / 255;
+  assert.ok(en('ab', 1.5) > 0.7 && en('ab', 1.5) > en('ab', 3.5) + 0.2, en('ab', 1.5) + ' ' + en('ab', 3.5));
+  assert.ok(en('an', 3.5) > 0.4 && en('an', 1.5) < 0.1);
+  assert.equal(en('ab', 5.5), 0);
+  assert.equal(await CA.analizaVoz(new Float32Array(SR * 3), null, SR), null);
 });

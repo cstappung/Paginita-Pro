@@ -15,6 +15,7 @@ import { Tactil, TACTIL } from '../ui/tactil.js';
 import { vistas } from './orden.js';
 import { CURVA_N } from './carrera.js';
 import { rockSitio, cargaFondo } from '../sitio/rock.js';
+import { analizaVoz, armaCanto } from '../rock/canto.js';
 import { descansos, enDescanso, humorDe, fuegoDe, analizaMusica } from '../rock/ritmo.js';
 import { Batalla, PODERES, TIPOS, PODERES_BATERIA, MAX_PODERES, REPARA, FIN_KO, dobla } from './batalla.js';
 
@@ -301,6 +302,10 @@ export class GameSession {
     const musica = Promise.resolve(audio).then(() => this._musicaRock())
       .then((m) => { if (m && this.rock === rock) rock.musica(m); })
       .catch((err) => console.warn('[hero] Batalla de Rock: análisis de la música', err));
+    // y se busca quién canta, para que la boca del rockero siga la voz (también después de enVivo)
+    Promise.resolve(audio).then(() => this._cantoRock())
+      .then((d) => { if (d && this.rock === rock) rock.canto(d); })
+      .catch((err) => console.warn('[hero] Batalla de Rock: la voz', err));
     // el tope corre desde que la canción está abajo: con internet lento, la descarga sola pasaba de ahí
     await Promise.resolve(audio).catch(() => {});
     await Promise.race([Promise.all([vivo, musica]), new Promise((ok) => setTimeout(ok, 20000))])
@@ -342,6 +347,26 @@ export class GameSession {
     const out = await ctx.startRendering();
     this.rockMusica = analizaMusica([0, 1, 2].map((i) => out.getChannelData(i)), SR);
     return this.rockMusica;
+  }
+
+  // La boca de quien canta (rock/canto.js): de la letra del chart y de la pista de la voz. La canción no la
+  // espera. Una vez por canción.
+  async _cantoRock() {
+    if (this.rockCanto !== undefined) return this.rockCanto;
+    this.rockCanto = null;
+    const B = this.audio.buffers || {}, letra = this.song.letra, sola = Object.keys(B).filter((k) => k.startsWith('vocals')).map((k) => B[k]);
+    const Off = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext, SR = 11025;
+    const respira = () => new Promise((ok) => setTimeout(ok, 4));
+    const baja = async (bufs) => {
+      const ctx = new Off(2, Math.max(1, Math.ceil(Math.min(600, Math.max(...bufs.map((b) => b.duration))) * SR)), SR);
+      for (const b of bufs) { const s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start(0); }
+      const x = await ctx.startRendering();
+      return [x.getChannelData(0), x.getChannelData(1)];
+    };
+    let voz = null;
+    if (Off && sola.length) voz = await analizaVoz(...(await baja(sola)), SR, { respira });
+    this.rockCanto = armaCanto({ letra, voz, dur: Math.min(900, this.audio.duration || 0) });
+    return this.rockCanto;
   }
 
   // Desde la pausa: se apaga o se vuelve a montar sin salir de la canción

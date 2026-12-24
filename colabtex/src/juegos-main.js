@@ -45,7 +45,7 @@ import { watchAuth, logout, AVISO_RECAPTCHA, evento, esCuentaNueva, conRedirecci
 import { iniciarSesion, esCancelado, resultadoLogin } from "./inicio-sesion.js";
 import * as fb from "./fb-juegos.js";
 import { escapeHtml, timeAgo, colorForUid } from "./util.js";
-import { AJ_RITMOS, JUEGOS, TR_TEXTOS, TR_LARGOS, TR_FINALES, TR_TIEMPOS, TR_ETAPAS, reducir, jugadasDe, acumula, cupoDe, minimoDe, TAMANOS, etiquetaTamano, meToca, progreso, CR_MALLAS, mayoriaExpulsion, MODOS_F7, MODOS_UNO, CT_EXPANSIONES, YM_VARIANTES, YM_LARGOS, YM_MAPAS, mapaYemas, varianteYemas, ganoEn, ordenaRanks, BX_VARIANTES, BX_METAS, BX_MAPAS, BX_MUTADORES, varianteBoxhead, mapaBoxhead, rondaBoxhead, PT_VARIANTES, PT_MAPAS, PT_RONDAS, PT_TIEMPOS, HB_METAS, HB_CANCHAS, HB_TIEMPOS, equiposHaxball, GT_VARIANTES, TL_TIEMPOS, TL_RONDAS, MZ_TIEMPOS, MZ_RONDAS, MZ_FUENTES, BA_TEMAS_MODOS, BA_PROPIAS, BA_CUANTOS, BA_RONDAS, BA_TIEMPOS, BA_CIERRES, BA_JUECES, BA_LETRAS, BA_PUNTAJES, BA_MEJOR, BA_CHARLAS, BA_REVISIONES, salaInactiva, ultimaActividad, INACTIVA_MS, TP_TAREAS, TP_ENFRIAS, TP_VOTACIONES, TP_VISTAS, GB_VARIANTES, GB_TIEMPOS, GB_VUELTAS } from "./juegos/motor.js";
+import { AJ_RITMOS, TS_NIVELES, JUEGOS, TR_TEXTOS, TR_LARGOS, TR_FINALES, TR_TIEMPOS, TR_ETAPAS, reducir, jugadasDe, acumula, cupoDe, minimoDe, TAMANOS, etiquetaTamano, meToca, progreso, CR_MALLAS, mayoriaExpulsion, MODOS_F7, MODOS_UNO, CT_EXPANSIONES, YM_VARIANTES, YM_LARGOS, YM_MAPAS, mapaYemas, varianteYemas, ganoEn, ordenaRanks, BX_VARIANTES, BX_METAS, BX_MAPAS, BX_MUTADORES, varianteBoxhead, mapaBoxhead, rondaBoxhead, PT_VARIANTES, PT_MAPAS, PT_RONDAS, PT_TIEMPOS, HB_METAS, HB_CANCHAS, HB_TIEMPOS, equiposHaxball, GT_VARIANTES, TL_TIEMPOS, TL_RONDAS, MZ_TIEMPOS, MZ_RONDAS, MZ_FUENTES, BA_TEMAS_MODOS, BA_PROPIAS, BA_CUANTOS, BA_RONDAS, BA_TIEMPOS, BA_CIERRES, BA_JUECES, BA_LETRAS, BA_PUNTAJES, BA_MEJOR, BA_CHARLAS, BA_REVISIONES, salaInactiva, ultimaActividad, INACTIVA_MS, TP_TAREAS, TP_ENFRIAS, TP_VOTACIONES, TP_VISTAS, GB_VARIANTES, GB_TIEMPOS, GB_VUELTAS } from "./juegos/motor.js";
 import { crearEscondite } from "./juegos/escondite.js";
 import { crearCartas } from "./juegos/cartas.js";
 import { crearCuadritos } from "./juegos/cuadritos.js";
@@ -271,7 +271,10 @@ const OPCIONES = {
   gato: [{ clave: "variante", etiqueta: "Modo", por: "clasico",
     valores: Object.keys(GT_VARIANTES).map(v => ({ v, t: GT_VARIANTES[v], c: { clasico: "Clásico", super: "Super Gato" }[v] })) }],
   clue: [{ clave: "cupo", etiqueta: "Detectives", por: 4, valores: cupos("clue") }],
-  trastienda: [{ clave: "cupo", etiqueta: "Jugadores", por: 4, valores: cupos("trastienda") }],
+  /* Trastienda: `variante` es el nivel. La sala elige; adentro no se cambia. */
+  trastienda: [{ clave: "cupo", etiqueta: "Jugadores", por: 4, valores: cupos("trastienda") },
+    { clave: "variante", etiqueta: "Nivel", por: "oficinas",
+      valores: Object.keys(TS_NIVELES).map((v, i) => ({ v, t: `${i + 1}. ${TS_NIVELES[v]}`, c: TS_NIVELES[v] })) }],
   /* Boxhead: el cupo es cuántos caben; la partida arranca con los que
      hayan entrado (en cooperativo, incluso uno solo), y cuántos son
      decide cuántos enemigos salen por nivel. */
@@ -3419,9 +3422,9 @@ const NOVEDADES = [
     gancho: "Seis mesas en 3D y un pingüino de smoking", datos: [["6", "mesas en 3D"], ["🎩", "crupier de la casa"], ["⛶", "pantalla completa"]],
     lema: "Rehicimos el Casino entero: un salón de noche con seis mesas que giran, una ruleta de madera con su bola de verdad, un avión que cruza las nubes, naipes nuevos que se reparten sobre el paño y premios que se celebran como corresponde. Los premios y las apuestas son los de siempre. Si tu equipo va justo, elige gráficos «Simple».",
     ruta: "#casino", boton: "Entrar", cuenta: true },
-  { id: "trastienda", color: "#c9a227", alta: "2026-12-23", titulo: "Trastienda",
-    gancho: "Terror en los Backrooms. Algo camina cuando tú caminas", datos: [["1–4", "personas"], ["3", "tableros por bajar"], ["🎧", "mejor con audífonos"]],
-    lema: "Despiertas en unas oficinas amarillas que no terminan nunca. Para abrir la salida hay que bajar tres tableros, y cada uno apaga un pedazo del lugar. Cierra puertas, escóndete en los casilleros y escucha sus pasos. Juega sin compañía, con Tomás, que te habla en susurros, o en una sala con hasta tres amigos.",
+  { id: "trastiendahondo", color: "#c9a227", alta: "2026-12-24", titulo: "Trastienda: dos niveles más abajo",
+    gancho: "Los túneles y las piscinas, cada uno con su monstruo", datos: [["2", "niveles nuevos"], ["2", "monstruos nuevos"], ["🎧", "mejor con audífonos"]],
+    lema: "En los túneles, el Farolero busca luces en lo oscuro: si su lámpara se apaga, te vio, y tienes un instante para apagar la tuya. En las piscinas el agua sube con cada bomba que enciendes, y el Bañista solo se ve en el reflejo: siente las olas, así que a veces lo único que sirve es quedarse inmóvil. Los tres niveles se eligen desde el principio, a solas, con Tomás o en una sala con hasta tres amigos.",
     ficha: "trastienda", juego: "trastienda", boton: "Entrar", reglas: ["trastienda"], modo: "multi", jugadores: "1–4 jugadores" },
   { id: "filo", color: "#ff4f8b", alta: "2026-12-23", titulo: "FILO",
     gancho: "Corre, salta y corta bajo la lluvia", datos: [["4", "niveles por tiempo"], ["3", "armas"], ["∞", "modo sin fin"]],

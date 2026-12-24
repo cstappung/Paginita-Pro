@@ -1,17 +1,24 @@
-/* El Inquilino en pantalla: una piel con huesos y poses calculadas desde el
-   estado de la partida (nunca con reloj propio: todos ven lo mismo). */
+/* Los tres monstruos en pantalla (uno por nivel: el Inquilino, el Farolero y el
+   Bañista). Comparten huesos y poses, calculadas desde el estado de la partida
+   (nunca con reloj propio: todos ven lo mismo); cambian la piel y las manías. */
 import * as THREE from "three";
 import { lee } from "./mundo.js";
 import M from "../../../juegos/trastienda/motor/mapa.js";
+import Farolero from "../../../juegos/trastienda/motor/farolero.js";
+import { CAPA } from "./agua.js";
+import { bola } from "./vapor.js";
+const PARTES = /* glsl */`
+      int k = int(vCol.g * 255. / 48.); vec3 w = pow(abs(vNl), vec3(4.)); w /= w.x + w.y + w.z; vec3 q = vLoc * 1.9;
+      vec3 f = texture2D(tMugre, q.zy).rgb * w.x + texture2D(tMugre, q.xy + .3).rgb * w.z + texture2D(tMugre, q.xz + .6).rgb * w.y, f2 = texture2D(tMugre, q.zy * 4.7).rgb * w.x + texture2D(tMugre, q.xy * 4.7 + .3).rgb * w.z + texture2D(tMugre, q.xz * 4.7 + .6).rgb * w.y;`, CIERRE = /* glsl */`
+      diffuseColor = vec4(c * (.6 + .8 * vCol.b) * mix(.2, 1., smoothstep(.1, .75, vCol.r)), 1.); oc = vCol.r;
+      vec3 dx = dFdx(vMun), dy = dFdy(vMun), r1 = cross(dy, nMun), r2 = cross(nMun, dx); float de = dot(dx, r1); nMun = normalize(abs(de) * nMun - sign(de) * .0022 * (dFdx(gx) * r1 + dFdy(gx) * r2)); E = irrSonda(vMun + nMun * .1, nMun);`;
 const lim = (v, a, b) => (v < a ? a : v > b ? b : v), mz = (a, b, t) => a + (b - a) * t;
 
-export async function crea(ctx, mat) {
-  const [buf, j] = await Promise.all([fetch(ctx.url("mod/inquilino.bin")).then(r => r.arrayBuffer()), fetch(ctx.url("mod/inquilino.json")).then(r => r.json())]);
-  const d = lee(buf, j, true), g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.BufferAttribute(d.p, 3)); g.setAttribute("normal", new THREE.BufferAttribute(d.n, 3, true)); g.setAttribute("aCol", new THREE.BufferAttribute(d.c, 3, true));
-  g.setAttribute("skinIndex", new THREE.BufferAttribute(d.i, 4)); g.setAttribute("skinWeight", new THREE.BufferAttribute(d.w, 4, true)); g.setIndex(new THREE.BufferAttribute(d.t, 1));
-  const m = mat.hecho({}, {
-    vert: "attribute vec3 aCol; varying vec3 vCol; varying vec3 vLoc; varying vec3 vNl;\n", vertPos: "vCol = aCol; vLoc = position; vNl = normal;",
+const VERT = { vert: "attribute vec3 aCol; varying vec3 vCol; varying vec3 vLoc; varying vec3 vNl;\n", vertPos: "vCol = aCol; vLoc = position; vNl = normal;" };
+// Cada piel: la del Inquilino es el papel del muro; las otras dos van por partes (vCol.g dice cuál).
+const PIELES = {
+  inquilino: mat => mat.hecho({}, {
+    ...VERT,
     decl: "uniform sampler2D tPapC, tPapN; varying vec3 vCol; varying vec3 vLoc; varying vec3 vNl;\n", extra: { tPapC: { value: mat.X.papelC }, tPapN: { value: mat.X.papelN } },
     cuerpo: /* glsl */`
       vec3 w = pow(abs(vNl), vec3(5.)); w /= w.x + w.y + w.z; vec2 a = vLoc.zy / 1.2, b = vLoc.xy / 1.2, e = vLoc.xz / 1.2;
@@ -22,27 +29,68 @@ export async function crea(ctx, mat) {
       c = mix(pulpa, c, pa) * (1. - bor * .45); diffuseColor = vec4(c * mix(.12, 1., smoothstep(.12, .75, vCol.r)), 1.); rug = mix(.44 + .2 * f2.b, .78, pa); float di = smoothstep(.9, .98, vCol.b); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.44, .36, .22) * (.55 + .6 * f.b), di); rug = mix(rug, .36, di); oc = vCol.r * mix(.8, 1., pa);
       float gx = (f.b + f2.b * .6) * (1. - di); vec3 bump = vec3(dFdx(gx), dFdy(gx), 0.); vec3 dx = dFdx(vMun), dy = dFdy(vMun); vec3 r1 = cross(dy, nMun), r2 = cross(nMun, dx); float de = dot(dx, r1);
       nMun = normalize(abs(de) * nMun - sign(de) * .0042 * (bump.x * r1 + bump.y * r2)); E = irrSonda(vMun + nMun * .1, nMun);`,
-  });
-  // La normal y el lugar de verdad salen después de mover los huesos.
-  const antes = m.onBeforeCompile; m.onBeforeCompile = s => { antes(s); };
-  const H = {}, L = [], abs = j.huesos.map(h => h[2]);
-  j.huesos.forEach(([n, p, c], i) => { const b = new THREE.Bone(); b.name = n; const q = p >= 0 ? abs[p] : [0, 0, 0]; b.position.set(c[0] - q[0], c[1] - q[1], c[2] - q[2]); b.userData.p = b.position.clone(); if (p >= 0) L[p].add(b); L.push(b); H[n] = b; void i; });
-  const malla = new THREE.SkinnedMesh(g, m); malla.add(L[0]); malla.bind(new THREE.Skeleton(L)); malla.castShadow = malla.receiveShadow = true; malla.frustumCulled = false; ctx.escena.add(malla);
+  }),
+  // Impermeable aceitado, carne pálida, botas de goma, vidrio encendido, fierro con óxido y dientes viejos
+  farolero: (mat, uLam) => mat.hecho({}, {
+    ...VERT, decl: "uniform float uLam; varying vec3 vCol; varying vec3 vLoc; varying vec3 vNl;\n", extra: { uLam },
+    cuerpo: PARTES + /* glsl */`
+      vec3 c; float gx = f2.b;
+      if (k == 0) { float plie = f.b * .6 + f2.b * .4; c = mix(vec3(.105, .088, .036), vec3(.032, .028, .016), smoothstep(.35, .7, f.r + f.g * .4)) * (.6 + .8 * plie); c = mix(c, vec3(.10, .062, .032) * (.6 + .7 * f2.b), smoothstep(1.1, .2, vLoc.y + f.b * .6) * .75); rug = .20 + .34 * f2.b; gx = plie; }
+      else if (k == 1) { c = mix(vec3(.36, .25, .185), vec3(.20, .085, .062), smoothstep(.3, .75, f.b * .7 + f2.r * .5)) * (.65 + .6 * f2.b); c = mix(c, vec3(.13, .10, .11), smoothstep(.55, .9, f.r) * .5); rug = .34 + .2 * f2.b; }
+      else if (k == 2) { c = vec3(.020, .019, .017) * (.6 + f.b); c = mix(c, vec3(.085, .058, .032), smoothstep(.45, .1, vLoc.y + f2.b * .3) * .7); rug = .30 + .25 * f2.b; }
+      else if (k == 3) { c = vec3(1., .66, .30) * (.8 + .2 * f2.b); rug = .12; }
+      else if (k == 4) { float ox = smoothstep(.42, .66, f.b * .6 + f2.b * .5); c = mix(vec3(.26, .25, .22), vec3(.16, .062, .022), ox) * (.6 + .6 * f2.b); met = mix(.75, .05, ox); rug = mix(.34, .80, ox); }
+      else { c = vec3(.60, .49, .28) * (.5 + .7 * f2.b); rug = .28; }` + CIERRE + /* glsl */`
+      if (k == 3) { E = vec3(9.) * uLam + E; oc = 1.; } else if (k == 1 || k == 5) E += vec3(1., .55, .2) * uLam * .7 * smoothstep(2.15, 2.4, vLoc.y);`,
+  }),
+  // Piel de ahogado, traje a rayas, gorro de goma, antiparras negras y dientes de azulejo
+  banista: mat => mat.hecho({}, {
+    ...VERT, decl: "varying vec3 vCol; varying vec3 vLoc; varying vec3 vNl;\n",
+    cuerpo: PARTES + /* glsl */`
+      vec3 c; float gx = f2.b;
+      if (k == 0) { float ve = smoothstep(.46, .50, f2.g + (f.b - .5) * .3) * smoothstep(.56, .50, f2.g + (f.b - .5) * .3); c = mix(vec3(.56, .59, .54), vec3(.36, .40, .40), smoothstep(.3, .7, f.b)) * (.75 + .4 * f2.b); c = mix(c, vec3(.25, .27, .36), ve * .5); c = mix(c, vec3(.42, .24, .25), smoothstep(.6, .85, f.r) * .35); rug = .16 + .22 * f2.b; }
+      else if (k == 1) { float ra = smoothstep(.42, .5, abs(fract(vLoc.y * 9.) - .5) * 2. * .5 + .22); c = mix(vec3(.020, .030, .070), vec3(.48, .46, .40), ra) * (.6 + .6 * f2.b); rug = .38; }
+      else if (k == 2) { c = vec3(.62, .085, .055) * (.65 + .5 * f2.b); c = mix(c, vec3(.55, .50, .42), smoothstep(.62, .85, f.b + f2.r * .3) * .5); rug = .22; }
+      else if (k == 3) { c = vec3(.006, .009, .010); rug = .07; } else if (k == 4) { c = vec3(.030, .032, .034); rug = .32; }
+      else { c = vec3(.86, .90, .88) * (.6 + .5 * f2.b); rug = .12; }` + CIERRE + " E *= 1.5;",
+  }, "#include <dithering_fragment>\ngl_FragColor.a = 2.;"), // esa opacidad de más es la seña que lee el agua (agua.js)
+};
+
+export async function crea(ctx, mat) {
+  const uLam = { value: 0 }, NOMBRES = [null, "inquilino", "farolero", "banista"], hechos = {};
+  const nace = async nv => {
+    const nom = NOMBRES[nv], [buf, j] = await Promise.all([fetch(ctx.url(`mod/${nom}.bin`)).then(r => r.arrayBuffer()), fetch(ctx.url(`mod/${nom}.json`)).then(r => r.json())]);
+    const d = lee(buf, j, true), g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(d.p, 3)); g.setAttribute("normal", new THREE.BufferAttribute(d.n, 3, true)); g.setAttribute("aCol", new THREE.BufferAttribute(d.c, 3, true));
+    g.setAttribute("skinIndex", new THREE.BufferAttribute(d.i, 4)); g.setAttribute("skinWeight", new THREE.BufferAttribute(d.w, 4, true)); g.setIndex(new THREE.BufferAttribute(d.t, 1));
+    const H = {}, L = [], abs = j.huesos.map(h => h[2]);
+    j.huesos.forEach(([n, p, c]) => { const b = new THREE.Bone(); b.name = n; const q = p >= 0 ? abs[p] : [0, 0, 0]; b.position.set(c[0] - q[0], c[1] - q[1], c[2] - q[2]); if (p >= 0) L[p].add(b); L.push(b); H[n] = b; });
+    const malla = new THREE.SkinnedMesh(g, PIELES[nom](mat, uLam)); malla.add(L[0]); malla.bind(new THREE.Skeleton(L)); malla.castShadow = malla.receiveShadow = true; malla.frustumCulled = false; malla.visible = false; ctx.escena.add(malla); return { malla, H };
+  };
+  let malla, H, nv = 1;
+  // La lámpara del Farolero: un foco que sale de la jaula, su resplandor y el halo. Solo están en la escena en su nivel.
+  const foco = new THREE.SpotLight(0xffa24a, 0, 26, 0.86, 0.75, 1.45), meta = new THREE.Object3D(), cerca = new THREE.PointLight(0xff9a40, 0, 9, 1.6), halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: bola(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, color: 0 })), luces = new THREE.Group();
+  foco.target = meta; luces.add(foco, meta, cerca, halo); ctx.lampara = null; let lam = 0;
   const s = { fase: 0, lean: 0, corre: 0, anda: 0, agacha: 0, alza: 0, ladea: 0, cab: 0, giro: 0, tic: 0, ticT: 2, asoma: 0, tx: 0, toma: 0 }, sua = (k, v, dt, t) => { s[k] += (v - s[k]) * (1 - Math.exp(-dt / t)); };
   const v1 = new THREE.Vector3(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion(), mt = new THREE.Matrix4(), ARR = new THREE.Vector3(0, 1, 0), EJE = new THREE.Vector3(0, 0, 1), GIR = new THREE.Quaternion().setFromAxisAngle(ARR, Math.PI);
   const L1 = 0.571, L2 = 0.62;
 
   return {
-    malla, H,
+    get malla() { return malla; }, get H() { return H; },
+    // Trae al de este nivel (se descarga la primera vez que se juega) y guarda a los demás.
+    async pon(n) {
+      const c = await (hechos[n] || (hechos[n] = nace(n).catch(e => { delete hechos[n]; throw e; }))); if (malla) malla.visible = false; ({ malla, H } = c); nv = n; s.primera = 1;
+      if (nv === 2) ctx.escena.add(luces); else ctx.escena.remove(luces); ctx.lampara = nv === 2 ? { p: new THREE.Vector3(0, -50, 0), d: new THREE.Vector3(0, 0, -1), i: 0 } : null; lam = 0; uLam.value = 0;
+    },
     cuadro(est, a, dt, T, ojos) {
-      const q = est.inq, ve = ctx.muestraInq !== undefined ? ctx.muestraInq : !q.fuera || q.est === "atrapa"; malla.visible = ve; if (!ve) { s.primera = 1; return; }
+      const q = est.inq, ve = ctx.muestraInq !== undefined ? ctx.muestraInq : !q.fuera || q.est === "atrapa"; malla.visible = ve; if (nv === 2 && !ve) { lam = 0; foco.intensity = cerca.intensity = 0; halo.visible = false; ctx.lampara.i = 0; } if (!ve) { s.primera = 1; return; }
       const x = mz(q.xa === undefined ? q.x : q.xa, q.x, a), z = mz(q.za === undefined ? q.z : q.za, q.z, a);
       const mov = q.anda || 0, caza = q.est === "persigue", atr = q.est === "atrapa";
       s.fase += mov * dt / (caza ? 1.35 : 0.92) * Math.PI;
-      sua("anda", lim(mov / 1.0, 0, 1), dt, 0.15); sua("corre", caza && q.t > 0.5 ? 1 : 0, dt, 0.25); sua("alza", atr ? 1 : caza ? (q.t < 0.7 ? 0.2 : 0.88) : 0, dt, atr ? 0.09 : 0.3);
+      sua("anda", lim(mov / 1.0, 0, 1), dt, 0.15); sua("corre", caza && q.t > 0.5 ? 1 : 0, dt, 0.25); sua("alza", atr ? 1 : caza ? (q.t < 0.7 ? 0.2 : nv === 2 ? 0.7 : 0.88) : nv === 3 && q.oido > 0 && q.cas >= 0 ? 0.95 : 0, dt, atr ? 0.09 : 0.3);
       // Bajo un dintel se dobla
       let bajo = 0; const S = est.mapa.s, N = M.N; for (let i = -4; i <= 4; i++) for (let k = -4; k <= 4; k += 2) { const c = (Math.floor(z / 0.2) + i) * N + Math.floor(x / 0.2) + k; if (S[c] === 2) bajo = 1; }
-      sua("toma", atr ? 1 : 0, dt, 0.12); sua("agacha", bajo, dt, 0.2); sua("asoma", q.est === "asoma" ? 1 : 0, dt, 0.4);
+      sua("toma", atr ? 1 : 0, dt, 0.12); sua("agacha", Math.max(bajo, nv === 2 ? 0.42 : 0), dt, 0.2); // en los túneles el techo le queda bajo sua("asoma", q.est === "asoma" ? 1 : 0, dt, 0.4);
       let gd = q.giro - s.giro; gd = Math.atan2(Math.sin(gd), Math.cos(gd)); s.giro += gd * (1 - Math.exp(-dt / 0.09));
       if ((s.ticT -= dt) < 0) { s.ticT = 0.8 + (est.paso * 7919 % 100) / 28; s.tic = ((est.paso * 104729 % 200) / 100 - 1) * 0.35; }
       s.tx += (s.tic - s.tx) * (1 - Math.exp(-dt / 0.05));
@@ -56,8 +104,9 @@ export async function crea(ctx, mat) {
       H.lumbar.rotation.set(-doble * 0.55 - res * 0.015, Math.sin(f + 0.4) * -0.08 * s.anda, 0.05 + s.asoma * 0.18); H.pecho.rotation.set(-doble * 0.45 + res * 0.02, Math.sin(f + 0.7) * -0.1 * s.anda, -0.03 + s.asoma * 0.16);
       H.cuello.rotation.set(doble * 0.5 - 0.12, 0, 0.12 + s.tx * 0.3);
       // la cabeza busca a quien tiene cerca
-      let hx = 0, hy = 0; if (ojos) { const ang = Math.atan2(x - ojos.x, z - ojos.z) - s.giro; hy = lim(Math.atan2(Math.sin(ang), Math.cos(ang)), -1, 1) * (q.est === "busca" || q.est === "ronda" ? 0.15 : 0.75); hx = lim(Math.atan2(ojos.y - 2.0, Math.hypot(ojos.x - x, ojos.z - z)), -0.7, 0.4); }
+      let hx = 0, hy = 0; if (ojos) { const ang = Math.atan2(x - ojos.x, z - ojos.z) - s.giro; hy = lim(Math.atan2(Math.sin(ang), Math.cos(ang)), -1, 1) * (nv === 2 && q.est !== "persigue" && !atr ? 0 : q.est === "busca" || q.est === "ronda" ? 0.15 : 0.75); hx = lim(Math.atan2(ojos.y - 2.0, Math.hypot(ojos.x - x, ojos.z - z)), -0.7, 0.4); }
       H.cabeza.rotation.set(doble * 0.62 + hx * 0.7, hy, 0.2 * Math.sin(T * 0.6) + s.tx + s.asoma * 0.35);
+      if (nv === 2 && !atr) { H.cabeza.rotation.y += Math.sin(T * 0.9) * 0.22 * (caza ? 0.2 : 1); H.cabeza.rotation.x -= 0.06; } // barre con la luz
       for (const [l, sg, o] of [["I", 1, Math.PI], ["D", -1, 0]]) {
         const b = Math.sin(f + o) * mz(0.22, 0.35, s.corre) * s.anda, al = s.alza;
         H["brazo" + l].rotation.set(mz(0.12 + doble * 0.95 + b, 1.75 + doble * 0.85 + b * 0.5, al), 0, sg * mz(0.06, atr ? -0.22 : -0.06, al) + sg * 0.03 * res);
@@ -66,7 +115,9 @@ export async function crea(ctx, mat) {
       }
       s.sep = atr ? s.sep || 0 : 0;
       if (s.asoma > 0.05) { H.brazoI.rotation.x += s.asoma * 0.5; H.anteI.rotation.x += s.asoma * 0.9; }
-      malla.position.set(x, 0, z); if (atr && ojos) { const l = Math.hypot(x - ojos.x, z - ojos.z) || 1; malla.position.x += (x - ojos.x) / l * s.sep; malla.position.z += (z - ojos.z) / l * s.sep; } malla.rotation.y = s.giro; malla.receiveShadow = !atr;
+      malla.position.set(x, 0, z); if (nv === 3) { // de pie al otro lado del agua; solo al atraparte sale de ella
+        malla.layers.set(atr ? 0 : CAPA); malla.position.y = !atr ? est.agua : mz(est.agua - 1.9, Math.max(-M.HONDO, est.agua - 0.62), lim(q.t / 0.28, 0, 1)); }
+      s.primera = 0; if (atr && ojos) { const l = Math.hypot(x - ojos.x, z - ojos.z) || 1; malla.position.x += (x - ojos.x) / l * s.sep; malla.position.z += (z - ojos.z) / l * s.sep; } malla.rotation.y = s.giro; malla.receiveShadow = !atr;
       // De cerca la cara te sigue, sin importar cómo esté doblado el cuerpo
       // Encandilado: se encoge, da vuelta la cara y se la tapa con los brazos
       const lz = q.ciego > 0 ? 1 : 0; s.luz = (s.luz || 0) + (lz - (s.luz || 0)) * (1 - Math.exp(-dt / (lz ? 0.07 : 0.3))); if (s.luz > 0.01) { const w = s.luz, tb = Math.sin(T * 31) * 0.05 * w; H.brazoI.rotation.x = mz(H.brazoI.rotation.x, 1.85 + tb, w); H.brazoD.rotation.x = mz(H.brazoD.rotation.x, 1.65 - tb, w); H.anteI.rotation.x = mz(H.anteI.rotation.x, 1.55, w); H.anteD.rotation.x = mz(H.anteD.rotation.x, 1.75, w); H.brazoI.rotation.z += 0.28 * w; H.brazoD.rotation.z -= 0.28 * w; }
@@ -74,8 +125,16 @@ export async function crea(ctx, mat) {
       // Al atraparte se queda a la distancia en que la cara cabe entera; en un celular de pie, un poco más atrás.
       if (atr && ojos) { this.cara(v1); s.sep = lim(s.sep + (mz(0.80, 0.60, lim((ctx.camara.aspect - 0.5) / 0.7, 0, 1)) - 0.14 * lim(q.t / 1.6, 0, 1) - Math.hypot(v1.x - ojos.x, v1.z - ojos.z)) * (1 - Math.exp(-dt / 0.06)), 0, 0.75); }
     },
+    // La lámpara, cuando la cabeza ya está en su sitio
+    luz(est, dt, T, cam, des) {
+      if (nv !== 2 || !malla.visible) return; malla.updateMatrixWorld(true); const q = est.inq; let v = Farolero.lampara({ ...q, fuera: false }); const L = ctx.lampara;
+      if (des && v > 0) v *= q.est === "persigue" ? 0.86 + 0.14 * Math.sin(T * 47) * Math.sin(T * 31.3) : 0.95 + 0.05 * Math.sin(T * 11); lam += (v - lam) * (1 - Math.exp(-dt / (v > lam ? 0.16 : 0.045))); uLam.value = lam;
+      H.cabeza.localToWorld(L.p.set(0, 0.19, -0.06)); H.cabeza.localToWorld(L.d.set(0, 0.13, -1.1)).sub(L.p); L.d.y = Math.min(L.d.y, 0) - 0.22; L.d.normalize(); L.i = lam;
+      foco.position.copy(L.p).addScaledVector(L.d, 0.16); meta.position.copy(L.p).addScaledVector(L.d, 6); foco.intensity = 15 * lam * (q.est === "atrapa" ? 0.3 : 1); cerca.position.copy(L.p).addScaledVector(L.d, 0.35); cerca.intensity = (q.est === "atrapa" ? 0.35 : 0.8) * lam;
+      v1.copy(cam.position).sub(L.p); const l = v1.length() || 1, fr = Math.max(0, v1.dot(L.d) / l), b = lam * (0.10 + 0.9 * Math.pow(fr, 3)) * (q.est === "atrapa" ? 0.12 : 1); halo.visible = b > 0.003; halo.position.copy(L.p).addScaledVector(v1, 0.2 / l); halo.scale.setScalar(0.5 + 0.45 * fr); halo.material.color.setRGB(1.5 * b, 0.8 * b, 0.27 * b);
+    },
     // Dónde queda la cara, para el abrazo final
     cara(v) { return H.cabeza.localToWorld(v.set(0, 0.075, -0.13)); },
-    suelta() { ctx.escena.remove(malla); g.dispose(); },
+    suelta() { ctx.escena.remove(malla); malla.geometry.dispose(); },
   };
 }

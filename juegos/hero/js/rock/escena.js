@@ -31,6 +31,7 @@ import { fundeCuerpo, coseHombros, pesoCadera } from './cuerpo.js';
 import { telaShader, telaU } from './tela.js';
 import { creaMano } from './mano.js';
 import { aplica, gestoCantante } from './movimientos.js';
+import { toque, altura, viaje, pisada, reparteManos, ORDEN_PLATOS } from './baterista.js';
 import { zapato, hebilla, oreja, herrajes, mastil, clavijas, filete, reparto, CUERDA_Y } from './objetos.js';
 
 
@@ -1059,6 +1060,7 @@ function handFrame(f, p, i, out) {
    punta sobre las cuerdas (antes la palma apuntaba hacia afuera y los nudillos flotaban 5 cm delante del diapasón) */
 const HAND_G = [{ f: V(0.05, 0.55, 0.83), p: V(0, 0.83, -0.55) }, { f: V(0.3, -1, 0.05), p: V(0, 0.1, -1) }];
 const FRET_W = V(0, -0.104, -0.016);   // muñeca de la mano del mástil respecto del traste (espacio de la guitarra)
+const PALO = 0.75, PALO_L = 0.33;   // la baqueta del baterista: ángulo con los dedos y largo de la mano a la punta
 const HAND_C = [1, -1].map(s => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().set(0, 0, -s, 0, 0, -1, 0, 0, -s, 0, 0, 0, 0, 0, 0, 1)));
 function ik2(a, t, l1, l2, pole, outE, outT) {
   _v2.subVectors(t, a); let d = _v2.length(); _v2.divideScalar(d || 1);
@@ -1090,10 +1092,10 @@ const POSE0 = { rootX: 0, rootY: 0, rootZ: 0, rootYaw: 0, hipX: 0, hipZ: 0, hipD
   xL: 0, xR: 0, pitL: 0, pitR: 0, rod: 0, sienta: 0, pegado: 0,
   // manos libres (ver movimientos.js); `ori` = [hacia dónde van los dedos, hacia dónde mira la palma] en el torso; sin él la mano sigue al antebrazo; `rapida` = la mano sigue el gesto sin suavizar; `tapeo` = la de la púa va al mástil; `traste` = dónde pisa
   manoS: null, manoF: null, codoS: null, codoF: null, girS: 0, girF: 0, oriS: null, oriF: null, rapida: 0, tapeo: 0, traste: null, golpetea: 0,
-  // la cara: alegre (1 sonrisa, -1 pena), redonda (labios juntos: «oh», «uh»), guino (cierra un ojo). mouth, brow, lid y sneer van arriba
-  alegre: 0, redonda: 0, guino: 0 };
+  // la cara: alegre (1 sonrisa, -1 pena), redonda (labios juntos: «oh», «uh»), guino (cierra un ojo), ancha (labios estirados: «i», «e»). mouth, brow, lid y sneer van arriba
+  alegre: 0, redonda: 0, guino: 0, ancha: 0 };
 /* cuán rápido sigue la cara a lo que se le pide (1/s): la boca casi al tiro, la sonrisa y las cejas de a poco */
-const CARA_V = { mouth: 20, brow: 9, lid: 13, sneer: 8, alegre: 7, redonda: 14, guino: 16 };
+const CARA_V = { mouth: 20, brow: 9, lid: 13, sneer: 8, alegre: 7, redonda: 14, guino: 16, ancha: 14 };
 /* Inercia: el cuerpo no va clavado a la pose que piden las capas; cada parte la persigue como un resorte, con su
    propio peso: la cadera llega primero, el torso después, la cabeza y el mástil al final y se pasan un poco. Es lo
    que encadena un gesto con otro (sin esto cada movimiento empezaba y terminaba en seco). [rigidez rad/s, amortiguación] */
@@ -1110,6 +1112,7 @@ const RITMO = { r: 1, d: 1, prev: 0 };
 const B_HIPS = 0, B_SPINE = 1, B_CHEST = 2, B_NECK = 3, B_HEAD = 4, B_JAW = 5, B_UA = [6, 8], B_FA = [7, 9], B_TH = [10, 12], B_SH = [11, 13], B_FTW = [14, 31], B_HAND = [15, 32], B_MED = [48, 49];   // torsión del antebrazo + mano + 5 dedos × 3 falanges por lado
 const L_UP = 0.33, L_FO = 0.31, L_TH = 0.5, L_SH = 0.47;
 /* cabeceo: baja acelerando hasta el golpe (en el pulso) y sube suave; ph = fase 0..1 */
+const _golA = { q: new THREE.Quaternion(), w: V(), s: V(), p: V() }, _golB = { q: new THREE.Quaternion(), w: V(), s: V(), p: V() };
 const nodCurve = (ph, a = 0.6) => ph < a ? 1 - smooth(ph / a) : ((ph - a) / (1 - a)) ** 2;
 const wrapA = a => { a = (a + Math.PI) % (Math.PI * 2); if (a < 0) a += Math.PI * 2; return a - Math.PI; };
 const g2 = (x, y, cx, cy, sx, sy) => Math.exp(-((x - cx) ** 2) / (2 * sx * sx) - ((y - cy) ** 2) / (2 * sy * sy));
@@ -2901,7 +2904,7 @@ class Rocker {
        adelante, a la altura del hombro). El puño en alto del guitarrista lleva el codo afuera y adelante, más
        bajo que la mano (con el de la púa salía un ala de pollo: el brazo de lado y el antebrazo de pie) */
     if (kind === 'singer') { this.poleMk[0].position.set(sw + 0.5, 0.05, -0.3); this.poleMk[1].position.set(-sw - 0.4, -0.25, -0.12); }
-    if (kind === 'drummer') this.poleMk.forEach((o, i) => o.position.set((i ? -1 : 1) * (sw + 0.6), 0.05, 0.45));   // codos afuera y adelante: al cruzar el brazo, el codo no atraviesa el pecho ni salta de lado
+    if (kind === 'drummer') this.poleMk.forEach((o, i) => o.position.set((i ? -1 : 1) * (sw + 0.32), -0.2, -0.1));   // codos afuera, bajos y algo atrás, como quien toca sentado
     this.poleRest = this.poleMk.map(o => o.position.clone());
     this.poleAlto = V(-sw - 0.5, 0.35, 0.55);
 
@@ -2921,9 +2924,11 @@ class Rocker {
       torso.add(this.tgt[0]); this.tgt[0].position.set(0.35, 0.55, 0.4); torso.add(this.tgt[1]);
     } else if (kind === 'drummer') {
       root.add(this.tgt[0], this.tgt[1]);
-      this.palos = this.arms.map(A => mesh(A.hand.g, G('stick', () => new THREE.CylinderGeometry(0.008, 0.011, 0.42, 6).translate(0, 0.21, 0)), toon(0xe9cf9a), { pos: [-A.side * 0.027, -0.056, -0.06], rot: [Math.PI / 2 + 0.25, 0, 0], outline: 0.004 })); for (const q of this.palos) q.userData.r0 = q.rotation.x;
-      this.hipRest = 0.62; this.handPtr = [0, 0];
-      for (const L of this.legs) { L.ft.set(L.side * 0.24, this.ankleH, 0.42); L.cur.copy(L.ft); }
+      /* la baqueta cruza el puño en diagonal (PALO radianes entre los dedos y ella) y asoma por detrás de la mano */
+      this.palos = this.arms.map(A => mesh(A.hand.g, G('stick', () => new THREE.CylinderGeometry(0.007, 0.011, PALO_L + 0.09, 6).translate(0, PALO_L / 2 - 0.045, 0)), toon(0xe9cf9a), { pos: [-A.side * 0.027, -0.062, 0.012], rot: [Math.PI - PALO, 0, 0], outline: 0.004 })); for (const q of this.palos) q.userData.r0 = q.rotation.x;
+      this.hipRest = 0.62; this.handPtr = [0, 0, 0]; this.pega = [];
+      this.golpe = [0, 1].map(() => ({ q: new THREE.Quaternion(), w: V(), s: V(), p: V(), giro: 0, cae: 0, d: null, dg: 0, dc: 0, an: null }));
+      for (const L of this.legs) { L.ft.set(L.side * 0.33, this.ankleH, 0.44); L.cur.copy(L.ft); }
     }
     head.scale.setScalar(fem ? 0.9 : 0.9);   // cabeza ≈ 1/7 de la altura (con 0.86 se leía como cabeza de alfiler sobre un cuello largo)
     root.scale.setScalar(b.height ?? 1);
@@ -3073,9 +3078,22 @@ class Rocker {
     else if (this.kind === 'singer') this.animSinger(t, mt, dt, K);
     else this.animDrummer(t, mt, dt, K);
     this.applyMoves(t, mt, K);
+    this.canta(dt);
     this.inercia(dt);
     this.applyPose(t, dt, K);
     this.simHair(dt);
+  }
+  /* la boca sigue la voz de la canción (CANTO). Va después de los movimientos y les gana mientras canta: un grito o una
+     sonrisa de otro gesto tapaba las sílabas. En los huecos largos vuelve lo que estaba haciendo */
+  canta(dt) {
+    const p = this.p, st = this.st, w = !CANTO.hay || CANTO.quien !== this || st.quieto ? 0 : CANTO.vo;
+    st.canta = w; if (w <= 0.001) return;
+    const f = CANTO.fu, guitarra = this.kind === 'guitar';
+    p.mouth = lerp(p.mouth, Math.pow(CANTO.ab, 0.8) * (0.88 + 0.12 * f), w); p.redonda = lerp(p.redonda, CANTO.re, w); p.ancha = CANTO.an * w;
+    p.alegre = lerp(p.alegre, 0.1 * clamp(p.alegre, -1, 1), w); p.sneer *= 1 - 0.8 * w;
+    // las notas largas se cantan con toda la cara: cejas arriba, ojos que se cierran y la cabeza hacia atrás
+    p.brow = lerp(p.brow, 0.3 * f - 0.12, 0.7 * w); p.lid = lerp(p.lid, 0.34 + 0.5 * f, 0.8 * w);
+    if (guitarra && !p.rod && !p.sienta) p.headPitch = lerp(p.headPitch, Math.min(p.headPitch * 0.4, 0.12) - 0.16 * f, w);
   }
   animGuitar(t, mt, dt, K) {
     const p = this.p, st = this.st, c = st.conf, I = st.I;
@@ -3186,8 +3204,9 @@ class Rocker {
     const lado = Math.sin(K.gb * Math.PI * 0.5);
     p.hipDrop = PARADO + 0.055 * dip * (0.4 + I); p.bodyYaw = Math.sin(K.gb * Math.PI * 0.25) * 0.12; p.hipX = 0.035 * lado; p.bodyRoll = 0.05 * lado; p.torsoRoll = -0.07 * lado;
     { const tap = Math.pow(Math.max(0, Math.sin(K.gbp * Math.PI)), 2) * smooth(clamp((Math.abs(lado) - 0.2) / 0.4, 0, 1)); if (lado > 0) p.tapR = tap; else p.tapL = tap; }
-    const sing = K.vocal ? 1 : 0;
-    const belt = sing * Math.max(0, Math.sin(t * 0.7));
+    // con la voz de la canción analizada canta cuando canta de verdad (`canta` le mueve la boca); si no, la coreografía
+    const deVeras = CANTO.hay && CANTO.quien === this, sing = deVeras ? (CANTO.vo > 0.4 && !K.ko ? 1 : 0) : K.vocal ? 1 : 0;
+    const belt = deVeras ? (st.belt = damp(st.belt || 0, CANTO.fu, 7, dt)) : sing * Math.max(0, Math.sin(t * 0.7));
     st.mouthS = damp(st.mouthS, sing ? clamp(0.25 + 0.75 * Math.abs(Math.sin(t * 9.3 + Math.sin(t * 2.1) * 3)), 0, 1) : 0.05, 14, dt);
     p.mouth = st.mouthS; p.lean = -0.05 - 0.14 * belt + 0.05 * dip;
     p.headPitch = -0.22 * belt + 0.16 * dip * (0.3 + I); p.headYaw = Math.sin(t * 0.6) * 0.1 + (K.lookTo || 0); p.headRoll = Math.sin(t * 0.8) * 0.08;
@@ -3202,35 +3221,64 @@ class Rocker {
     this.tgt[0].position.lerp(_v2.fromArray(G.pos), 1 - Math.exp(-(G.nombre === st.gesto ? 14 : 7) * dt)); if (this.tgt[0].position.distanceTo(_v2) < 0.12) st.gesto = G.nombre;
     this.handL = G.pose; p.oriF = G.ori || null;
   }
+  /* La muñeca y el giro de la mano para que la punta de la baqueta quede en (x, y, z) con esos ángulos: `giro` hacia
+     adentro, `cae` = la punta más abajo que la mano. La palma mira abajo, con el pulgar algo arriba. Deja en `out`
+     la muñeca (w), la dirección de la baqueta (s) y hacia dónde mira la palma (p) */
+  baqueta(h, x, y, z, giro, cae, out) {
+    const sd = h ? -1 : 1, cc = Math.cos(cae), sc = Math.sin(cae), gx = -sd * Math.sin(giro), gz = Math.cos(giro);
+    out.s.set(gx * cc, -sc, gz * cc); out.p.set(-gx * sc, -cc, -gz * sc);
+    _hh.crossVectors(out.p, out.s).multiplyScalar(sd); out.p.multiplyScalar(Math.cos(0.5)).addScaledVector(_hh, Math.sin(0.5));
+    this.manoPalo(h, out);
+    out.w.set(x, y, z).addScaledVector(out.s, -PALO_L).sub(_hv.copy(this.palos[h].position).applyQuaternion(out.q)); return out;
+  }
+  /* el giro de la mano que lleva la baqueta hacia `s` con la palma hacia `p` */
+  manoPalo(h, o) { _hh.crossVectors(o.p, o.s).multiplyScalar(h ? -1 : 1); handFrame(_hd1.copy(o.s).multiplyScalar(Math.cos(PALO)).addScaledVector(_hh, -Math.sin(PALO)), _hd2.copy(o.p), h, o.q); }
+  /* El baterista. Lo que manda es la PUNTA de la baqueta: en cada golpe cae justo sobre el parche o el platillo
+     (`toque`) y de ahí salen la muñeca, la mano y el codo. Antes se apuntaba la muñeca y la baqueta seguía al
+     antebrazo: atravesaba los toms, pasaba lejos de los platillos y quedaba de pie delante de la cara. */
   animDrummer(t, mt, dt, K) {
-    const p = this.p, st = this.st, I = st.I + 0.6 * FUEGO.f, dip = nodCurve(K.bp, 0.62) * 0.85;
-    p.hipDrop = 0; p.bodyYaw = Math.sin(t * 0.7) * 0.06; p.lean = 0.12 + 0.06 * dip * (0.4 + I); p.torsoRoll = Math.sin(K.beat * Math.PI) * 0.03;
-    p.headPitch = 0.02 + 0.44 * dip * (0.3 + I); p.headRoll = 0.12 * Math.sin(K.beat * Math.PI / 2) * I; p.bodyRoll = 0.03 * Math.sin(K.beat * Math.PI / 2); p.headYaw = Math.sin(t * 0.5) * 0.3; p.mouth = I > 0.9 ? 0.45 : 0.08; p.lid = 0.35;
-    p.liftL = 0.05 * Math.exp(-K.bp * 10);
-    const hands = K.hands;
+    const p = this.p, st = this.st, I = st.I + 0.6 * FUEGO.f, dip = nodCurve(K.gbp, 0.62) * 0.85, vel = Math.max(0.2, RITMO.r / RITMO.d);
+    mt /= RITMO.d;   // en una canción muy rápida toca a medio tiempo, como el vaivén de los demás
+    p.hipDrop = 0.012 * dip * I; p.bodyYaw = Math.sin(t * 0.7) * 0.04; p.lean = 0.13 + 0.05 * dip * (0.4 + I); p.torsoRoll = Math.sin(K.gb * Math.PI) * 0.03;
+    p.headPitch = 0.02 + 0.36 * dip * (0.3 + I); p.headRoll = 0.09 * Math.sin(K.gb * Math.PI / 2) * I; p.bodyRoll = 0.025 * Math.sin(K.gb * Math.PI / 2); p.headYaw = Math.sin(t * 0.5) * 0.22; p.mouth = I > 0.9 ? 0.4 : 0.08; p.lid = 0.35; p.alegre = 0.35;
+    this.pega.length = 0;
+    const salto = st.mtB === undefined || mt < st.mtB || mt - st.mtB > 0.4; st.mtB = mt;
+    const busca = h => { const L = K.hands[h]; let i = this.handPtr[h]; if (i > 0 && L[i - 1] && L[i - 1].t > mt) i = 0; const i0 = i; while (i < L.length && L[i].t <= mt) i++; if (!salto && i > i0 && L[i - 1].d) this.pega.push(L[i - 1].d); this.handPtr[h] = i; return [L[i - 1], L[i]]; };
+    st.fin = damp(st.fin ?? 0, K.ko ? 1 : 0, 3, dt); const f = smooth(clamp(st.fin, 0, 1));
     for (let h = 0; h < 2; h++) {
-      const hits = hands[h]; let i = this.handPtr[h];
-      if (i > 0 && hits[i - 1] && hits[i - 1].t > mt) i = 0;
-      while (i < hits.length && hits[i].t <= mt) i++;
-      this.handPtr[h] = i;
-      const prev = hits[i - 1], next = hits[i];
-      const pa = DRUMPOS[prev ? prev.d : (h ? 'snare' : 'hat')], pb = DRUMPOS[next ? next.d : (h ? 'snare' : 'hat')];
-      const t0 = prev ? prev.t : mt - 1, t1 = next ? next.t : mt + 1;
-      const gap = Math.max(0.05, t1 - t0), q = clamp((mt - t0) / gap, 0, 1);
-      const lift = Math.min(0.36, gap * 0.6) * (0.7 + 0.45 * I) * Math.pow(Math.sin(Math.PI * q), 0.7);
-      // antes de un platillo el cuerpo se abre hacia él y el brazo sube del todo
-      if (next && next.d === 'crash') { const k = smooth(q); p.torsoYaw += 0.22 * k; p.lean -= 0.1 * Math.sin(Math.PI * q); p.headPitch -= 0.2 * Math.sin(Math.PI * q); }
-      // con tope de velocidad: entre dos tambores lejanos muy seguidos, o cuando la canción vuelve atrás, la mano no salta
-      _v2.set(lerp(pa.x, pb.x, smooth(q)), lerp(pa.y, pb.y, smooth(q)) + lift, lerp(pa.z, pb.z, smooth(q)) - lift * 0.3).sub(this.tgt[h].position);
-      this.tgt[h].position.addScaledVector(_v2, Math.min(1 - Math.exp(-50 * dt), 7 * dt / (_v2.length() || 1)));
-      // el cuerpo acompaña: el hombro va hacia el tambor que viene y la mano que sube lo levanta
-      p.torsoYaw += 0.14 * lerp(pa.x, pb.x, smooth(q)); p.torsoRoll += (h ? -1 : 1) * 0.22 * lift; p.headYaw += 0.12 * lerp(pa.x, pb.x, smooth(q));
-      // con tiempo entre dos golpes hace girar la baqueta entre los dedos
-      const P2 = this.palos[h], gi = gap > 0.42 && !K.ko ? smooth(clamp((q - 0.15) / 0.55, 0, 1)) * Math.PI * 2 * (gap > 0.9 ? 2 : 1) : 0; P2.rotation.x = P2.userData.r0 - gi;
+      const [prev, next] = busca(h), G = this.golpe[h], sd = h ? -1 : 1, casa = h ? 'snare' : 'hat';
+      const a = Math.min(9, prev ? (mt - prev.t) / vel : 9), b = Math.min(9, next ? (next.t - mt) / vel : 9), gap = a + b;
+      const A = toque(prev ? prev.d : next ? next.d : casa, h), B = toque(next ? next.d : prev ? prev.d : casa, h), q = viaje(a, b), plato = next && next.d.startsWith('crash');
+      const fz = (0.62 + 0.3 * I) * (plato ? 1.25 : next && next.d === 'hat' ? 0.7 : 1.1), al = altura(a, b, fz), am = altura(Math.min(gap, a + 0.02), Math.max(0, b - 0.02), fz);   // la muñeca va un poco antes que la punta: latiguea
+      const lejos = Math.hypot(B.x - A.x, B.y - A.y, B.z - A.z), arco = Math.sin(Math.PI * q) * lejos;
+      // con tres pulsos o más de espera sube la mano al costado y hace girar la baqueta
+      const gira = prev && next && next.t - prev.t > 2.5 * BEAT && !K.ko ? smooth(clamp((a - 0.12) / 0.22, 0, 1)) * smooth(clamp((b - 0.18) / 0.22, 0, 1)) : 0;
+      const giro = lerp(A.giro, B.giro, q), cae = lerp(A.cae, B.cae, q) - 0.95 * al - 0.25 * arco;
+      const W = this.baqueta(h, A.x, A.y, A.z, A.giro, A.cae, _golA).w, W2 = this.baqueta(h, B.x, B.y, B.z, B.giro, B.cae, _golB).w;
+      _v2.lerpVectors(W, W2, q); _v2.y += (plato ? 0.13 : 0.21) * am + 0.2 * arco; _v2.z -= 0.05 * am + 0.3 * Math.sin(Math.PI * q) * Math.abs(B.y - A.y); _v2.x += sd * 0.03 * am;
+      if (gira > 0) _v2.lerp(_c.set(sd * 0.42, 1.24, 0.3), gira);
+      G.giro = lerp(giro, 0.1, gira); G.cae = lerp(cae, -0.9, gira);
+      /* la canción de la escena volvió atrás o cambió el tempo: lo que falta por recorrer se apaga en un instante,
+         así la mano viaja y los golpes de después siguen cayendo donde deben (un tope de velocidad los dejaba cortos) */
+      if (salto && G.an) { (G.dw ||= V()).subVectors(G.an, _v2); G.dg = G.ang - G.giro; G.dc = G.anc - G.cae; }
+      if (G.dw) { const k = Math.exp(-11 * dt); _v2.add(G.dw); G.giro += G.dg; G.cae += G.dc; G.dw.multiplyScalar(k); G.dg *= k; G.dc *= k; }
+      (G.an ||= V()).copy(_v2); G.ang = G.giro; G.anc = G.cae;
+      this.baqueta(h, 0, 0, 0, G.giro, G.cae, G); G.w.copy(_v2);
+      // el cuerpo acompaña: gira hacia el tambor que viene y el hombro sube con la mano
+      const px = lerp(A.x, B.x, q); p.torsoYaw += 0.16 * px; p.torsoRoll += -sd * 0.05 * al; p.headYaw += 0.22 * px;
+      if (plato) { const k = q * al; p.lean -= 0.1 * k; p.headPitch -= 0.16 * k; p.torsoYaw += 0.1 * sd * k; }
+      this.palos[h].rotation.x = this.palos[h].userData.r0 - (gira > 0 ? smooth(clamp((a - 0.2) / Math.max(0.2, gap - 0.45), 0, 1)) * Math.PI * 2 * (gap > 1.5 ? 2 : 1) : 0);
+      /* el final: de brazos en alto, choca las baquetas sobre la cabeza con el pulso */
+      if (f > 0.005) {
+        const ab = Math.abs(Math.sin(K.beat * Math.PI));
+        G.w.lerp(_c.set(sd * (0.25 + 0.07 * ab), 1.52 - 0.04 * ab, 0.2), f);
+        G.s.lerp(_c.set(-sd * lerp(0.95, 0.25, ab), 0.78, 0.1), f).normalize(); G.p.lerp(_c.set(-sd * 0.5, -0.2, 0.85), f); G.p.addScaledVector(G.s, -G.p.dot(G.s)).normalize(); this.manoPalo(h, G);
+      }
+      this.tgt[h].position.copy(G.w);
     }
-    /* el final: de brazos en alto, choca las baquetas sobre la cabeza con el pulso */
-    st.fin = damp(st.fin ?? 0, K.ko ? 1 : 0, 3, dt);
-    if (st.fin > 0.01) { const ab = Math.abs(Math.sin(K.beat * Math.PI)), f = st.fin; for (let h = 0; h < 2; h++) this.tgt[h].position.lerp(_v2.set((h ? -1 : 1) * (0.1 + 0.2 * ab), 1.62 - 0.08 * ab, 0.2), f); p.headPitch = lerp(p.headPitch, -0.2, f); p.lean = lerp(p.lean, -0.06, f); p.mouth = Math.max(p.mouth, 0.8 * f); p.brow = 0.4 * f; p.torsoYaw *= 1 - f; }
+    // los pies: el derecho pisa el bombo con sus golpes y el izquierdo marca el pulso en el charles
+    { const n = busca(2)[1], k = n ? pisada((n.t - mt) / vel) : 0; p.pitR = 0.32 * k; p.liftR = 0.035 * k; const m = pisada((1 - K.gbp) * 0.43); p.pitL = -0.2 * m; }
+    if (f > 0.005) { p.headPitch = lerp(p.headPitch, -0.2, f); p.lean = lerp(p.lean, -0.06, f); p.mouth = Math.max(p.mouth, 0.8 * f); p.brow = 0.4 * f; p.alegre = lerp(p.alegre, 0.9, f); p.torsoYaw *= 1 - f; }
   }
   applyMoves(t, mt, K) {
     const p = this.p;
@@ -3298,14 +3346,14 @@ class Rocker {
     if (t >= st.blinkAt) { st.blinkT = t; st.blinkAt = t + (R() < 0.16 ? 0.24 : rr(1.8, 5)); }
     // el pestañeo baja rápido y sube más lento (era un cuadro abierto y otro cerrado); a veces son dos seguidos
     const bq = t - st.blinkT, blink = bq < 0.06 ? smooth(clamp(bq / 0.06, 0, 1)) : 1 - smooth(clamp((bq - 0.09) / 0.12, 0, 1));
-    { const Cr = st.cara ||= Object.fromEntries(Object.keys(CARA_V).map(k => [k, p[k]])); for (const k in CARA_V) p[k] = Cr[k] = dt > 0 ? damp(Cr[k], p[k], CARA_V[k], dt) : Cr[k]; }
+    { const Cr = st.cara ||= Object.fromEntries(Object.keys(CARA_V).map(k => [k, p[k]])); for (const k in CARA_V) p[k] = Cr[k] = dt > 0 ? damp(Cr[k], p[k], CARA_V[k] * (1 + 2 * (st.canta || 0)), dt) : Cr[k]; }
     const al = clamp(p.alegre, -1, 1), rd = clamp(p.redonda, 0, 1), lid = lerp(p.lid, 1, blink), gu = clamp(p.guino, 0, 1), sn = clamp(p.sneer, 0, 1), ld = this.side ? 0 : 1;
     const U = this.faceU, cl = clamp((lid - 0.2) / 0.8, -0.35, 1), sq = clamp(Math.max(0, p.brow) * 0.35 + p.sneer * 0.15, 0, 0.6);
     U.uT.value = t; U.uLid.value.set(cl, lerp(cl, 1, gu), sq, Math.max(sq * (1 - p.sneer * 0.6), gu * 0.5));
     const raise = Math.max(0, -p.brow) * 0.005 + p.mouth * 0.002 + Math.max(0, al) * 0.0016 + rd * 0.002, ang = clamp(p.brow, -1, 1);
     U.uBrow.value.set(raise, raise + p.sneer * 0.0035 * (this.side ? -1 : 1) - gu * 0.003, ang, ang - p.sneer * 0.4);
     // la boca: sonrisa o pena en las comisuras, la mueca levanta una sola, y «redonda» las junta
-    const sm = al > 0 ? 0.0078 * al : 0.0062 * al, mw = clamp(p.mouth, 0, 1), an = 0.0062 * Math.max(0, al) * (1 - rd) - 0.0016 * Math.max(0, -al) - 0.0022 * mw * (1 - Math.max(0, al));
+    const sm = al > 0 ? 0.0078 * al : 0.0062 * al, mw = clamp(p.mouth, 0, 1), an = 0.0062 * Math.max(0, al, p.ancha) * (1 - rd) - 0.0016 * Math.max(0, -al) - 0.0022 * mw * (1 - Math.max(0, al));
     U.uBocaG.value.set(sm + 0.0058 * sn * ld + 0.003 * gu, sm + 0.0058 * sn * (1 - ld), an + 0.0015 * sn, 0.34 * rd); U.uBoca.value.set(0, 0, smooth(clamp((mw - 0.07) / 0.1, 0, 1)), Math.max(0, al, gu * 0.9));
     const mo = clamp(p.mouth, 0, 1);
     this.jaw.rotation.set(mo * 0.27, 0, p.sneer * 0.025 * (this.side ? -1 : 1));
@@ -3432,6 +3480,7 @@ class Rocker {
       _d.subVectors(A.wrist, A.elbow).normalize();
       // orientación deseada de la mano (espacio del personaje): sigue al antebrazo, o se coloca respecto a la guitarra
       _qa.setFromUnitVectors(UP, _d).multiply(_q2.setFromAxisAngle(UP, A.side * (0.6 + (i ? p.girS : p.girF)))).multiply(HAND_C[i]);
+      if (this.kind === 'drummer') _qa.copy(this.golpe[i].q);   // la mano va donde la baqueta la necesita
       const O = this.st.ori?.[i];
       if (O && O.w > 0.01) { this.torso.getWorldQuaternion(_q4); r.getWorldQuaternion(_q5); _q4.premultiply(_q5.invert()); handFrame(_hf.copy(O.f).applyQuaternion(_q4), _hp.copy(O.p).applyQuaternion(_q4), i, _q5); _qa.slerp(_q5, smooth(clamp(O.w, 0, 1))); }
       if (this.kind === 'guitar') {
@@ -3466,7 +3515,6 @@ class Rocker {
     this.face.updateWorldMatrix(true, false); this.neckU.uFaceInv.value.copy(this.face.matrixWorld).invert();
   }
 }
-const DRUMPOS = { snare: V(0.2, 0.86, 0.26), hat: V(0.44, 0.98, 0.2), crash: V(0.52, 1.28, 0.42), ride: V(-0.5, 1.12, 0.36), tom1: V(0.1, 0.98, 0.44), tom2: V(-0.16, 0.98, 0.44), ftom: V(-0.42, 0.74, 0.24) };
 
 /* =====================================================================
    EFECTOS: partículas, rayos, pirotecnia, confeti, humo
@@ -3671,15 +3719,15 @@ function guitarBar(name, b, r, solo) {
 function drumBar(name, b, nb) {
   let H = []; const add = (steps, k) => steps.forEach(s => H.push([s, k])); const E = [0, 2, 4, 6, 8, 10, 12, 14];
   switch (name) {
-    case 'intro': if (b < 3) { add([0], 'crash'); add([0], 'kick'); if (b === 2) { add([8, 10], 'tom1'); add([12, 13], 'tom2'); add([14, 15], 'ftom'); } return H; } add([0, 8, 10], 'kick'); add([4, 12], 'snare'); add(E, 'hat'); if (b === 3) add([0], 'crash'); break;
+    case 'intro': if (b < 3) { add([0], 'crash'); add([0], 'kick'); if (b === 2) { add([8, 12], 'tom1'); add([10, 13], 'tom2'); add([14], 'snare'); add([15], 'ftom'); } return H; } add([0, 8, 10], 'kick'); add([4, 12], 'snare'); add(E, 'hat'); if (b === 3) add([0], 'crash'); break;
     case 'verse': add([0, 3, 8, 10], 'kick'); add([4, 12], 'snare'); add(E, 'hat'); if (b === 0 || b === 4) add([0], 'crash'); break;
     case 'pre': add(E, 'kick'); add([4, 12], 'snare'); add([0, 4, 8, 12], 'hat'); if (b === 0) add([0], 'crash'); break;
     case 'chorus': add([0, 6, 8, 14], 'kick'); add([4, 12], 'snare'); add(E, 'ride'); if (b % 2 === 0) add([0], 'crash'); break;
     case 'solo': add([0, 2, 8, 10, 11], 'kick'); add([4, 12], 'snare'); add(E, 'hat'); if (b % 4 === 0) add([0], 'crash'); break;
     case 'break': add([0, 3, 4, 8, 10], 'kick'); add([8], 'snare'); add([0], 'crash'); add([4, 12], 'hat'); return H;
-    case 'outro': if (b === 0) { add([0, 2, 4, 6, 8, 10], 'kick'); add([0, 4, 8], 'snare'); add([0], 'crash'); add([12, 13], 'tom1'); add([14, 15], 'ftom'); } else { add([0], 'kick'); add([0], 'crash'); } return H;
+    case 'outro': if (b === 0) { add([0, 2, 4, 6, 8, 10], 'kick'); add([0, 4, 8], 'snare'); add([0], 'crash'); add([12], 'tom1'); add([13], 'tom2'); add([14], 'snare'); add([15], 'ftom'); } else { add([0], 'kick'); add([0], 'crash'); } return H;
   }
-  if (b === nb - 1) { H = H.filter(([s, k]) => s < 8 || k === 'kick'); add([8, 9, 10, 11], 'snare'); add([12, 13], 'tom1'); add([14], 'tom2'); add([15], 'ftom'); }
+  if (b === nb - 1) { H = H.filter(([s, k]) => s < 8 || k === 'kick'); add([8, 9, 10, 11], 'snare'); add([12, 14], 'tom1'); add([13], 'tom2'); add([15], 'ftom'); }   // los remates van de izquierda a derecha en cada mano: no se cruzan
   return H;
 }
 function buildSong() {
@@ -3690,9 +3738,7 @@ function buildSong() {
     bar += nb;
   }
   notes.sort((a, b) => a.t - b.t); drums.sort((a, b) => a.t - b.t);
-  const hands = [[], []]; let alt = 0;
-  for (const e of drums) { if (e.k === 'kick') continue; if (e.k === 'snare') hands[1].push({ t: e.t, d: 'snare' }); else if (e.k === 'hat') hands[0].push({ t: e.t, d: 'hat' }); else if (e.k === 'crash') hands[0].push({ t: e.t, d: 'crash' }); else if (e.k === 'ride') hands[1].push({ t: e.t, d: 'ride' }); else hands[alt++ % 2 ? 0 : 1].push({ t: e.t, d: e.k }); }
-  for (const h of hands) for (let i = h.length - 1; i > 0; i--) if (h[i].t - h[i - 1].t < 0.03) h.splice(i, 1);
+  const hands = reparteManos(drums);
   return { sections, notes, drums, hands, len: bar * BAR };
 }
 
@@ -3784,6 +3830,26 @@ function oyeMusica(ed) {
   MUS.ult = i; MUS.hay = true;
   MUS.g = D.g[i] / 255; MUS.m = D.m[i] / 255; MUS.a = D.a[i] / 255; MUS.f = D.f[i] / 255;
   MUS.gg = gg / 255; MUS.gm = gm / 255; MUS.ga = ga / 255;
+}
+
+/* =====================================================================
+   CANTO — la boca sigue a quien canta en la canción (canto.js: la letra del chart y la voz). En una batalla canta el
+   cantante; si no está en el escenario (solo, o una sala de más de dos), canta tu rockero. Se mira ADELANTO segundos
+   más allá de lo que suena: la cara tarda eso en llegar, y una boca atrasada se nota mucho más que una adelantada
+   ===================================================================== */
+const CANTO = { d: null, ult: -1, hay: false, quien: null, ab: 0, re: 0, an: 0, vo: 0, fu: 0 }, ADELANTO = 0.08;
+function oyeCanto(ed) {
+  const D = CANTO.d; CANTO.hay = false; CANTO.vo = 0;
+  if (!D || ed || !VIVO.on) return;
+  CANTO.hay = true; CANTO.quien = SOLO() || EXTRAS.length ? PL() : elCantante();
+  const x = (MUS.ts + ADELANTO + Math.min(0.12, Math.max(0, ahoraS() - MUS.tsAt))) * D.fps, i = Math.floor(x), u = x - i;
+  if (i < 0 || i >= D.n - 1 || battle.ko) { CANTO.ult = i; return; }
+  for (const k of ['ab', 're', 'an', 'vo', 'fu']) CANTO[k] = lerp(D[k][i], D[k][i + 1], u) / 255;
+  // una «m» cierra los labios cuatro cuadros: a 15 o 30 por segundo se la saltaba. Si hubo un cierre desde la última vez, cuenta
+  const a = i - CANTO.ult > 0 && i - CANTO.ult < 8 ? CANTO.ult + 1 : i; let c = 255;
+  for (let k = a; k <= i; k++) if (D.ab[k] < c) c = D.ab[k];
+  if (c < 46) CANTO.ab = Math.min(CANTO.ab, c / 255);
+  CANTO.ult = i;
 }
 
 /* =====================================================================
@@ -3889,7 +3955,7 @@ const battle = {
     // con más de dos, el cantante deja el centro libre
     const canta = !SOLO() && !ex.length; if (canta) elCantante();
     S.micSet.visible = canta; if (singer) singer.root.visible = canta; drummer.root.visible = true;
-    for (const r of [L, Rk, singer, drummer, ...ex]) if (r) { r.clearMoves(); r.st.riffPtr = 0; r.st.conf = 0; r.st.descanso = false; r.st.real = false; r.st.golpes = []; r.st.ultGolpe = -9; if (r.handPtr) r.handPtr = [0, 0]; if (r.gtr) r.gtr.spAura.visible = false; }
+    for (const r of [L, Rk, singer, drummer, ...ex]) if (r) { r.clearMoves(); r.st.riffPtr = 0; r.st.conf = 0; r.st.descanso = false; r.st.real = false; r.st.golpes = []; r.st.ultGolpe = -9; if (r.handPtr) r.handPtr = [0, 0, 0]; if (r.gtr) r.gtr.spAura.visible = false; }
     if (bajista) { bajista.root.visible = conBajo(); if (SOLO()) { bajista.place(BAJO_SITIO[0], SY, BAJO_SITIO[1], BAJO_SITIO[2]); bajista.clearMoves(); Object.assign(bajista.st, { riffPtr: 0, conf: 0.35, descanso: false }); } }
     // ataques: al principio domina el que acabará perdiendo, luego remontada (en vivo los dispara la partida)
     const events = []; const n = ATTACK_BARS.length; let last = '';
@@ -3907,7 +3973,7 @@ const battle = {
   /* la canción volvió atrás (repetición del bucle o el retroceso tras la pausa): los punteros, de cero */
   rewound(d) {
     this.lastBar = -1; this.visPtr = 0;
-    for (const r of [...enEscena(), singer, drummer, bajista]) if (r) { r.st.riffPtr = 0; if (r.handPtr) r.handPtr = [0, 0]; r.correMoves(d); }
+    for (const r of [...enEscena(), singer, drummer, bajista]) if (r) { r.st.riffPtr = 0; if (r.handPtr) r.handPtr = [0, 0, 0]; r.correMoves(d); }
     this.seqs = [];
   },
   attack(from, kind) {
@@ -4896,25 +4962,29 @@ function step(dt) {
     // los colores cambian como en un show: cada 4 compases, cada 2 con el escenario en llamas, cada uno en leyenda
     if (bar % (FUEGO.nivel >= 4 ? 1 : FUEGO.nivel >= 3 ? 2 : 4) === 0) FUEGO.paleta++;
   }
-  oyeMusica(ed);
+  oyeMusica(ed); oyeCanto(ed);
   const K = { mt, beat, bp, gb, gbp, notes: SONG.notes, hands: SONG.hands, vocal: !ed && !battle.ko && ['verse', 'pre', 'chorus', 'outro', 'break'].includes(sec.name) && (beat % 8) < 6.5, ko: !ed && battle.ko, lookTo: battle.ko ? (battle.winner === 0 ? -0.5 : 0.5) : 0 };
   if (dt > 0 && !ed) battle.update(dt);
   const D = SONG.drums; if (battle.visPtr > 0 && D[battle.visPtr - 1].t > mt) battle.visPtr = 0;
-  // la batería de la coreografía mueve los platillos; las luces, si hay análisis, laten con la canción de verdad
-  while (battle.visPtr < D.length && D[battle.visPtr].t <= mt) { const e = D[battle.visPtr++]; if (e.k === 'kick' && !MUS.hay) kickPulse = 1; if (e.k === 'crash') { if (!MUS.hay) crashPulse = 1; S.cym[1].rotation.x = S.cym[1].userData.r0 + 0.25; } if (e.k === 'snare') S.cym[0].rotation.x = S.cym[0].userData.r0 + 0.08; }
+  // las luces, si hay análisis, laten con la canción de verdad; si no, con la batería de la coreografía
+  while (battle.visPtr < D.length && D[battle.visPtr].t <= mt) { const e = D[battle.visPtr++]; if (e.k === 'kick' && !MUS.hay) kickPulse = 1; if (e.k === 'crash' && !MUS.hay) crashPulse = 1; }
   if (MUS.hay) {
     if (MUS.gg > 0.3) kickPulse = Math.max(kickPulse, Math.min(1, MUS.gg * 1.15));
     if (MUS.ga > 0.75 && MUS.f > 0.45) crashPulse = Math.max(crashPulse, (MUS.ga - 0.6) * 1.6);
   }
   if (battle.ko) kickPulse = Math.max(kickPulse, Math.exp(-bp * 6) * 0.8);
   kickPulse = Math.max(0, kickPulse - dt * 7); crashPulse = Math.max(0, crashPulse - dt * 2.2); fxLight = Math.max(0, fxLight - dt * 2.5);
-  for (const c of S.cym) c.rotation.x = damp(c.rotation.x, c.userData.r0, 6, dt);
   S.kick.scale.setScalar(1 + kickPulse * 0.02);
   const act = ed ? (ED.rk ? [ED.rk] : []) : SOLO() ? [PL(), drummer, ...(conBajo() ? [bajista] : [])] : [PL(), PR(), elCantante(), drummer, ...EX()];
   for (const r of act) r.st.I = damp(r.st.I, ed ? 0.62 : MUS.hay ? lerp(0.55, 1, MUS.f) : secI, 2, dt);
   if (!ed) fuegoPaso(dt, sec, bar);
   const F = ed ? 0 : FUEGO.f;
   if (dt > 0) for (const r of act) r.update(t, mt, dt, K);
+  // los platillos se mecen cuando la baqueta los toca (no antes): un resorte que se apaga solo
+  if (dt > 0) {
+    for (const k of drummer.pega) { const c = S.cym[ORDEN_PLATOS.indexOf(k)]; if (c) c.userData.v = (c.userData.v || 0) + (k === 'hat' ? 0.7 : k === 'ride' ? 1 : 3.2); }
+    for (const c of S.cym) { const u = c.userData, h = Math.min(dt, 1 / 30); u.v = (u.v || 0) + (-150 * (c.rotation.x - u.r0) - 3.2 * (u.v || 0)) * h; c.rotation.x += u.v * h; }
+  }
   // pirotecnia en momentos clave
   if (dt > 0 && sec.name === 'chorus' && mt - sec.t0 < dt * 1.5) for (const p of pyros) p.fire(1.1);
   if (ed && sec.name === 'solo' && dt > 0 && R() < 0.5) for (const x of [-6.6, 6.6]) parts.emit(V(x, SY + 0.3, 2.7), 2, { color: 0xffd080, speed: 1.2, dir: V(0, 5.5, 0.3), life: 1.4, size: 0.045, grav: -7, drag: 0.4 });
@@ -5202,7 +5272,7 @@ export const rock = {
       return setRocker(k, o.look ? sanitizeLook(o.look) : deFabrica(o));
     });
     Object.assign(VIVO, { on: true, mt: 0, raw: -1, ko: null, fin: null, hype: 0, alto: !!alto, fuegos: null });
-    MUS.d = null; MUS.ult = -1; fuegoReset();
+    MUS.d = null; MUS.ult = -1; CANTO.d = null; CANTO.ult = -1; fuegoReset();
     OPT.bars = false; OPT.cam = 'auto';
     // con varios rockeros de más se empieza un nivel más abajo (el regulador sube si sobra)
     Object.assign(CAL, { nivel: Math.min(NIVELES.length - 1, (alto ? 2 : 1) + (EXTRAS.length >= 2 ? 1 : 0)), min: alto ? 2 : 0, ema: 1 / 60, malo: 0, bueno: 0, acum: 0, peor: 0, prueba: 0, inocente: false, alDemasiado, externo: false });
@@ -5240,6 +5310,11 @@ export const rock = {
     const ok = d && d.fps > 0 && d.n > 0 && ['g', 'm', 'a', 'gg', 'gm', 'ga', 'f'].every(k => d[k] && d[k].length >= d.n);
     MUS.d = ok ? d : null; MUS.ult = -1;
   },
+  /* la boca de quien canta (`armaCanto` de canto.js): {fps, n, ab, re, an, vo, fu}, bytes por cuadro, o null */
+  canto(d) {
+    const ok = d && d.fps > 0 && d.n > 1 && ['ab', 're', 'an', 'vo', 'fu'].every(k => d[k] && d[k].length >= d.n);
+    CANTO.d = ok ? d : null; CANTO.ult = -1;
+  },
   /* Star Power de `quien` (0 tú, 1 el rival, 2… los demás de la sala): una frase completa (`carga`) y el poder activado o no */
   carga(quien) { if (VIVO.on) battle.carga(Math.max(0, quien | 0)); },
   poder(quien, on) { if (VIVO.on) battle.poder(Math.max(0, quien | 0), on); },
@@ -5249,5 +5324,5 @@ export const rock = {
   /* fin de la canción: en batalla el ganador (0 tú, 1 el rival, 2… otro de la sala); solo, el título */
   fin(ganador = 0, texto = '') { if (!VIVO.on) return; VIVO.fin = texto || null; VIVO.ko = rockerDe(ganador | 0) ? ganador | 0 : 0; },
 };
-globalThis.__rock = { rock, Rocker, makeGuitar, miniEscena, CAL, TAM, MINI, FOTOGRAFO, get montada() { return montada; }, get raf() { return raf; }, battle, director, ED, BOX, VIVO, MUS, FUEGO, ROCKERS, rockers, scene, camera, renderer, composer, NIVELES, HAND_POSES, banda: () => [elCantante(), drummer], bajista: () => bajista, step, render };
+globalThis.__rock = { rock, Rocker, makeGuitar, miniEscena, CAL, TAM, CANTO, MINI, FOTOGRAFO, get montada() { return montada; }, get raf() { return raf; }, battle, director, ED, BOX, VIVO, MUS, FUEGO, ROCKERS, rockers, scene, camera, renderer, composer, NIVELES, HAND_POSES, banda: () => [elCantante(), drummer], bajista: () => bajista, step, render };
 $('#loading')?.remove();

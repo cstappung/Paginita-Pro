@@ -23,8 +23,10 @@ account». See also `juegos/hero/CLAUDE.md`,
   `tela.js` (the fabric shader) and `objetos.js` (shoes, buckles, guitar
   hardware). **Every module `escena.js` imports goes in the import maps of
   `index.html` and `rock-visor.html`** (a test checks it).
+- `baterista.js` — **pure**: the drum kit's table and how it is played.
 - `movimientos.js` — **pure**: every move of the guitarists (`MOVIMIENTOS`,
   37) and the singer's gestures. See Animation.
+- `canto.js` — **pure**: the singing mouth. See «The mouth sings».
 - `../sitio/rock.js` (frame glue), `../ui/rockero.js` («Tu rockero»).
 - Three.js **0.160.0** vendored in `juegos/hero/vendor/three-0.160.0/`,
   imported by relative path (workers have no import map); the addons were
@@ -288,10 +290,29 @@ account». See also `juegos/hero/CLAUDE.md`,
 - **Nothing may teleport.** Interrupt with `cortaMoves(mt)` (fades), never
   `clearMoves()` during a song; when the scene song loops, `correMoves(d)`
   shifts what is running (a victory used to vanish there). Hands have a top
-  speed (`va`, the drummer's `tgt`) and the elbow a top turn (`giraCodo`),
+  speed (`va`) and the elbow a top turn (`giraCodo`),
   because the IK flips sides when the hand crosses the shoulder–pole line.
-- Drummer: elbow poles sit out and forward (low, the crossing arm sank into
-  the chest; check it from the front); with a gap over 0.42 s a stick twirls (`palos`).
+- **Drummer** (`baterista.js`, pure; `animDrummer`): the **stick tip** leads. `toque(k, hand)`
+  gives where it lands and `baqueta()` derives wrist and hand from it; never aim the
+  wrist or let the stick follow the forearm (it went through the toms). The kit
+  meshes read the same table (`TAMBORES`, `PLATOS`): move a drum there only.
+  Open-handed (`reparteManos`): left = hi-hat, right = ride, snare in the middle, so
+  arms never cross; fills alternate hands with tom1 left, tom2 and floor right.
+  `altura` falls accelerating (easing into the drum read as a caress). No speed
+  cap on the hands: a jump of the scene song fades out (`G.dw`). Above ~165 BPM
+  she plays half time (`RITMO.d`).
+
+## The mouth sings (`canto.js`, `oyeCanto`, `Rocker.canta`)
+
+- `song.letra` (chart lyrics, `leeLetra` in `songParser.js`) gives time and
+  vowel; a `vocals*` stem, how wide. `armaCanto` → 60 fps bytes, sent once with
+  `rock.canto(d)` **after** `enVivo`, which clears it. Neither → null: the
+  singer mimes as before, your rocker does not sing.
+- Finding the voice inside a full mix was tried (stereo centre, small network):
+  it sang the guitar solos. Do not bring it back without real test songs.
+- Who sings: the singer in a battle of two, else your rocker (`CANTO.quien`).
+- `canta(dt)` runs after the moves and wins over their face. It reads
+  `ADELANTO` ahead (the face lags); lips closed between two scene frames count.
 
 ## Traps
 

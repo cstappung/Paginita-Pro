@@ -7,6 +7,7 @@
 // dibujo complicado cuesta lo mismo en pantalla completa que en una esquina.
 import * as THREE from '../../vendor/three-0.160.0/three.module.min.js';
 import { mergeGeometries } from '../../vendor/three-0.160.0/addons/utils/BufferGeometryUtils.js';
+import { TAMBORES, PLATOS, ORDEN_PLATOS } from './baterista.js';
 
 const LED_W = 320, LED_H = 120;
 /* dónde está la pantalla (el piso calcula su reflejo con estos números) */
@@ -295,11 +296,12 @@ export function creaEscenario(X) {
   mesh(bombo, new THREE.CircleGeometry(0.355, 32), toon(0xffffff, { map: TX.drumHead }), { pos: [0, 0, 0.226], outline: 0 });
   for (const z of [0.215, -0.2]) mesh(bombo, new THREE.TorusGeometry(0.37, 0.022, 8, 32), cromo, { pos: [0, 0, z], outline: 0 });
   const tambor = (x, y, z, r, h, tilt) => { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.x = tilt; kit.add(g); mesh(g, new THREE.CylinderGeometry(r, r, h, 22), casco, { outline: 0.01 }); mesh(g, new THREE.CylinderGeometry(r * 0.97, r * 0.97, 0.01, 22), parche, { pos: [0, h / 2 + 0.004, 0], outline: 0 }); for (const s of [-1, 1]) mesh(g, G('aro' + r, () => new THREE.TorusGeometry(r, 0.011, 6, 24).rotateX(Math.PI / 2)), cromo, { pos: [0, s * h / 2, 0], outline: 0 }); };
-  tambor(0.22, 0.62, 0.42, 0.17, 0.13, 0.25); tambor(0.13, 0.86, 0.72, 0.14, 0.17, 0.5); tambor(-0.19, 0.86, 0.72, 0.15, 0.19, 0.5); tambor(-0.5, 0.42, 0.42, 0.21, 0.4, 0.1); tambor(0.62, 0.4, 0.25, 0.2, 0.36, 0.1);
+  for (const k in TAMBORES) { const q = TAMBORES[k]; tambor(q.x, q.y, q.z, q.r, q.h, q.inc); }
   const fierro = (a, b) => mesh(kit, new THREE.CylinderGeometry(0.009, 0.012, 1, 6), cromo, { pos: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], scale: [1, Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), 1], outline: 0 });
-  const plato = (x, y, z, r, tilt) => { fierro([x, 0, z], [x, y, z]); for (const a of [0.5, 2.6, 4.7]) { const m = mesh(kit, G('patap', () => new THREE.CylinderGeometry(0.007, 0.007, 0.36, 5).translate(0, -0.18, 0)), cromo, { pos: [x, 0.3, z], outline: 0 }); m.rotation.set(Math.sin(a) * 0.6, 0, Math.cos(a) * 0.6); }
-    return mesh(kit, new THREE.LatheGeometry([[0, 0.03], [r * 0.2, 0.024], [r * 0.24, 0.008], [r, -0.012], [r, -0.016], [0, 0]].map(([a, b]) => new THREE.Vector2(a, b)), 28), platoM, { pos: [x, y, z], rot: [tilt, 0, x > 0 ? -0.2 : 0.2], outline: 0.006 }); };
-  S.cym = [plato(0.5, 0.95, 0.38, 0.18, 0.05), plato(0.64, 1.38, 0.72, 0.32, 0.3), plato(-0.64, 1.25, 0.62, 0.35, 0.25), plato(-0.95, 1.42, 0.3, 0.3, 0.2)]; S.cym.forEach(c => c.userData.r0 = c.rotation.x);
+  { const q = TAMBORES.snare; fierro([q.x, 0, q.z], [q.x, q.y, q.z]); }
+  const plato = ({ x, y, z, r, inc, lado }) => { fierro([x, 0, z], [x, y, z]); for (const a of [0.5, 2.6, 4.7]) { const m = mesh(kit, G('patap', () => new THREE.CylinderGeometry(0.007, 0.007, 0.36, 5).translate(0, -0.18, 0)), cromo, { pos: [x, 0.3, z], outline: 0 }); m.rotation.set(Math.sin(a) * 0.6, 0, Math.cos(a) * 0.6); }
+    return mesh(kit, new THREE.LatheGeometry([[0, 0.03], [r * 0.2, 0.024], [r * 0.24, 0.008], [r, -0.012], [r, -0.016], [0, 0]].map(([a, b]) => new THREE.Vector2(a, b)), 28), platoM, { pos: [x, y, z], rot: [inc, 0, lado], outline: 0.006 }); };
+  S.cym = ORDEN_PLATOS.map(k => plato(PLATOS[k])); S.cym.forEach(c => c.userData.r0 = c.rotation.x);
   mesh(kit, new THREE.CylinderGeometry(0.2, 0.22, 0.58, 14), negroM, { pos: [0, 0.29, -0.05], outline: 0.012 });
 
   /* ---------- focos móviles: haces con neblina ---------- */

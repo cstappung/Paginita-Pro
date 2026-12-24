@@ -3,17 +3,26 @@
 Primera persona, realista, de tensión. Idea central: para abrir la salida hay
 que bajar tres tableros, y cada uno apaga un tercio del lugar. El Inquilino
 camina cuando tú caminas y da **un paso de más** cuando te detienes.
-Estado: zona 1 (oficinas), publicada el 23 dic 2026: sala de 2 a 4
-(`JUEGOS.trastienda`) y para una persona, a solas o con Tomás
-(`bots-trastienda` en `SOLOS`: se abre en su propia página, sin clasificación;
-los récords quedan en el equipo). Falta: túneles, piscinas y clasificación.
+Tres niveles: 1 oficinas (el Inquilino), 2 túneles (el Farolero), 3 piscinas
+(el Bañista). Sala de 2 a 4 (`JUEGOS.trastienda`) y para una persona, a solas o
+con Tomás (`bots-trastienda` en `SOLOS`: se abre en su propia página, sin
+clasificación; los récords quedan en el equipo). Falta: clasificación.
 
 ## Dónde está cada cosa
-- `motor/` (sin pantalla, corre en Node): `mapa.js` (plano por semilla, celdas de 0,2 m), `motor.js` (reglas, 60 pasos/s, `est.jug[]`, `est.ev`), `red.js` (qué se cuentan los jugadores), `robot.js` (jugador de mentira y el compañero).
-- `colabtex/src/trastienda/` → `trastienda.js` con `npm run build:trastienda`. `luz*.js` calcula la luz con rebotes en workers; `materiales.js` los sombreadores; `mundo.js`, `criatura.js`, `cuerpo.js` (miedo, cansancio, respiración y pulso: una sola cuenta que leen la vista, el sonido y `salida.js`), `hojas.js` (las hojas y los planos, dibujados en canvas; la misma imagen va en el piso, en la mano y en el lector), `vista.js` (cámara, manos, linterna), `companeros.js` (los otros: traje, linterna, nombre), `enlinea.js` (habla con la sala), `salida.js` (post), `sonido.js`, `cercania.js` (lo que el lugar hace cuando él se acerca), `control.js`, `interfaz.js`, `textos.js` (notas de Nora).
+- `motor/` (sin pantalla, corre en Node): `mapa.js` (plano por semilla, celdas de 0,2 m), `motor.js` (reglas, 60 pasos/s, `est.jug[]`, `est.ev`), `red.js` (qué se cuentan los jugadores), `robot.js` (jugador de mentira y el compañero), `farolero.js` y `banista.js` (los monstruos 2 y 3).
+- `colabtex/src/trastienda/` → `trastienda.js` con `npm run build:trastienda`. `agua.js` (piscinas, reflejo, olas), `vapor.js` (túneles). `luz*.js` calcula la luz con rebotes en workers; `materiales.js` los sombreadores; `mundo.js`, `criatura.js`, `cuerpo.js` (miedo, cansancio, respiración y pulso: una sola cuenta que leen la vista, el sonido y `salida.js`), `hojas.js` (las hojas y los planos, dibujados en canvas; la misma imagen va en el piso, en la mano y en el lector), `vista.js` (cámara, manos, linterna), `companeros.js` (los otros: traje, linterna, nombre), `enlinea.js` (habla con la sala), `salida.js` (post), `sonido.js`, `cercania.js` (lo que el lugar hace cuando él se acerca), `control.js`, `interfaz.js`, `textos.js` (notas de Nora).
 - `colabtex/trastienda3d/`: `texturas.py`, `esculpe.py [inquilino|mano|traje]`, `muebles.py` (necesitan `pip install bpy numpy scipy scikit-image pillow`), `suelto.py` (un solo .html para probar).
 - La sala: cartero `colabtex/src/juegos/trastienda.js` (malla WebRTC, como Boxhead) y `redTrastienda` en `motor.js`.
-- `audio/fuente/sonidos.py` fabrica los tres mp3 y `voces.py` las voces (`voces.mp3` + `voces.json`: inicio y duración de cada frase). Orígenes y licencias: `ORIGEN.md`.
+- `audio/fuente/`: `sonidos.py` fabrica los tres mp3 de arriba, `sonidos_hondo.py` el de los niveles 2 y 3 (`hondo.mp3`, que se baja solo al elegirlos), `taller.py` lo que comparten y `voces.py` las voces (`voces.mp3` + `voces.json`: inicio y duración de cada frase). Orígenes y licencias: `ORIGEN.md`.
+
+## Los tres niveles (`est.nivel`)
+- **El mismo esqueleto con otros nombres.** Tablero, fusible, cajón, casillero y lata son en los túneles llave de vapor, volante, caja de herramientas, casillero y bengala; en las piscinas bomba, llave, desagüe, silla alta y boya. El motor usa siempre los nombres del nivel 1; lo que se lee está en `NIVELES` (`textos.js`) y lo que suena, en `OTRO` y `DICE` (`sonido.js`). Un suceso nuevo se pone una vez y se traduce ahí.
+- El nivel 1 no puede cambiar con la misma semilla: lo de abajo va siempre tras `nivel > 1`.
+- Las hojas van de 10 en 10 (0–6, 10–16, 20–26), los planos desde 100. Récords por nivel (`marcas.js`).
+- **Túneles**. El Farolero ve luces a 24 m; con su lámpara encendida solo ve lo que alumbra (8 m). Al ver una la **apaga** (`acecha`): 1,3 s inmóvil, que es el momento para apagar la tuya y moverse, y va a donde estabas. Una nube de vapor (`nube`, `tapa`) corta la vista de los dos; sopla 8 s y descansa 4, y cerrar una llave acaba las de su sector. La bengala lo deja `bobo` 22 s. En el casillero, «aguantar» es cerrar los ojos.
+- **Piscinas**. El Bañista no ve ni oye: siente `j.ola` (0 quieto o en lo seco, más con profundidad y velocidad). Vive en la capa `CAPA`, que solo dibuja el reflejo; el agua lee su opacidad 2 como seña para hacer el espejo casi entero ahí: **si se pierde, el nivel deja de tener monstruo**. Al llegar se para debajo de ti (`debajo`, 4,6 s): inmóvil se va, moverse es `movio`. `est.agua` es la altura del agua y sube 3 veces; `hondoEn` la del fondo; `j.hund`, cuánto bajaste. En la silla, «aguantar» es agarrarse mientras la sacude.
+- Medido con jugadores simulados (ganadas): túneles 12 de 24 descuidado, 15 de 24 cuidadoso, 4 de 8 con Tomás; piscinas 11 de 24, 16 de 16 y 8 de 8. Volver a medir antes de tocar números.
+- Niveles de abajo, sala: opción `variante` (`TS_NIVELES` y `nivelTrastienda` en `motor.js`); el cartero manda `nivel`.
 
 ## Reglas
 - El motor es determinista: nada de `Math.random` ni reloj ahí; todo lo que se ve u oye sale de `est` y `est.ev`. Es lo que permitirá que un anfitrión lleve la partida de varios.
@@ -38,12 +47,13 @@ los récords quedan en el equipo). Falta: túneles, piscinas y clasificación.
 - **Aguantar la respiración alcanza** (`K.aliento` 15 s, y llegas al menos con 9): si te escucha y no respiras, `desiste`, se va caminando a 13–19 m (`q.seva`) y recién ahí desaparece; sus pasos dicen cuándo soltar el aire. Con 9 s, y él rondando después de escuchar, encontraba a 43 de cada 100. Sigue costando que te vea entrar, respirar o el tercer uso del mismo casillero.
 - **Encerrados** (`golpes()` en `sonido.js`): suenan desde el frente del casillero (`fx, fz`; el centro cae a veces al otro lado del muro), casi sin eco (el eco no tiene lado), solos cada 4 s sin atraerlo, y la puerta tiembla (`mundo.tiembla`). De cerca se ve el nombre.
 - **Se siente venir** (`cercania.js`): manchas en muros y cielo (`uMal`), bajón de luz y polvo con cada pisada, sacudón (`vista.pisa`) y un golpe grave (`peso`). Sin destellos la luz solo decae despacio. Solo pantalla: el motor no sabe.
+- Las pisadas se fabrican sin el vaivén inaudible de la grabación (`lo=42`): se comía el volumen y unas salían al triple que otras.
 - La dificultad y el ritmo se midieron y están bien: no subirlos ni bajarlos sin volver a medir.
 
 ## Tomás
 - Cerebro en `robot.js`; con `lider` acompaña, sin él juega solo (lo usan las pruebas). Avisa solo de lo que puede ver u oír, a lo más cada 20 s. No baja tableros mientras vivas.
 - `T`, LB o su botón: esperar o seguir (`j.orden`). Escondido o esperando apaga la luz y se agacha. Pisa más suave que tú (`e.suave`), porque si no atrae al Inquilino.
-- Una frase nueva va en cuatro lados: `FRASES` de `robot.js` (cuántas), `FRASES` de `textos.js`, `voces.py` y volver a fabricar el audio. Una prueba los compara.
+- Una frase nueva va en cuatro lados: `FRASES` de `robot.js` (cuántas), `FRASES` de `textos.js`, `voces.py` y volver a fabricar el audio. Una prueba los compara. Terminada en `T` es solo de los túneles y en `P` solo de las piscinas; sin letra, sirve en los tres.
 
 ## Tu cuerpo y tus cosas
 - La carrera parte en `K.parte` y llega a `K.corre`; bajo 40 % de aire baja hasta `K.agota`. El aire vuelve tras `K.espera` quieto o caminando. Cansado jadeas (ruido que él oye) y aguantas menos la respiración.
@@ -68,5 +78,5 @@ los récords quedan en el equipo). Falta: túneles, piscinas y clasificación.
 - Varias pestañas sin sala: `?canal=x&n=2&yo=0`, `?canal=x&n=2&yo=1` (BroadcastChannel).
 - Sala de verdad: emuladores de Firebase y dos cuentas de prueba (`window.__FIREBASE_EMU`, ver `docs/claude/firebase.md`).
 - `window.__trastienda`: `para = true` detiene el dibujo; `avanza(n, entrada)`, `pinta()`, `pon(x, z, giro, alza)`, `sinNegro()`, `ciego = true` (no dibuja), `ctx.muestraInq`, `ctx.libre(camara, criatura)` para capturas.
-- `?semilla=`, `?c=alta|media|baja`, `?dpr=`, `?dedos` (controles táctiles), `?fps`.
+- `?nivel=2|3`, `?semilla=`, `?c=alta|media|baja`, `?dpr=`, `?dedos` (controles táctiles), `?fps`.
 - En la nube no hay tarjeta de video: con `c=alta` va a ~1 cuadro/s; sirve para mirar, no para medir fluidez.

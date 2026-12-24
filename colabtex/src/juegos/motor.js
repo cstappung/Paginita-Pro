@@ -7089,6 +7089,9 @@ export function redBoxhead(p, js = jugadoresDe(p), listos = true) {
    compañeros que sacó, `v` veces que lo atraparon). Termina cuando todos
    contaron la suya, o con el `cierra` de alguien que ya contó: cubre al que
    cerró la pestaña sin abandonar. Ganan juntos los que salieron. */
+export const TS_NIVELES = { oficinas: "Las oficinas", tuneles: "Los túneles", piscinas: "Las piscinas" };
+/* El nivel que eligió quien abrió la sala, 1 a 3. Una sala de antes no lo trae: son las oficinas. */
+export const nivelTrastienda = p => Math.max(0, Object.keys(TS_NIVELES).indexOf(p && p.variante)) + 1;
 export function redTrastienda(p, js = jugadoresDe(p), listos = true) {
   const ids = new Set(js.map(j => j.uid)), hechos = {}, fuera = {}, hist = [];
   const ent = (x, max) => Number.isInteger(x) && x >= 0 && x <= max ? x : 0;
@@ -7108,7 +7111,7 @@ export function redTrastienda(p, js = jugadoresDe(p), listos = true) {
   const equipos = {}, salieron = js.filter(j => hechos[j.uid]?.q === "sale").map(j => j.uid);
   for (const j of js) equipos[j.uid] = salieron.includes(j.uid) ? "afuera" : "adentro";
   return {
-    fase: !listos ? "espera" : fin ? "fin" : "jugando", turno: "", hechos, fuera, equipos, salieron, hist,
+    fase: !listos ? "espera" : fin ? "fin" : "jugando", turno: "", nivel: nivelTrastienda(p), hechos, fuera, equipos, salieron, hist,
     nombresEq: { afuera: "que encontró la salida", adentro: "que se quedó adentro" },
     ganador: !fin ? null : salieron.length ? "eq:afuera" : "",
     motivo: !fin ? "" : salieron.length ? (salieron.length === js.length ? "todosafuera" : "salida") : Object.keys(hechos).length ? "adentro" : "abandono"

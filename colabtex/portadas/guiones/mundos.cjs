@@ -40,6 +40,14 @@ module.exports = {
         const [, x, z, dx, dz] = mejor; window.MEJOR = mejor; T.ciego = false; T.ctx.muestraInq = true; T.est.jug[0].linterna = 1; let d = 7;
         window.anda = () => { const q = T.est.inq, k = 1 / 30; d -= k; q.x = q.xa = x + dx * d; q.z = q.za = z + dz * d; q.giro = Math.atan2(dx, dz); q.anda = 1; q.est = "ronda"; q.fuera = false; T.est.t += k; T.pinta(k); }; T.pon(x, z, Math.atan2(-dx, -dz), .02); T.sinNegro(); for (let i = 0; i < 6; i++) anda(); }); },
     cuadro: s => s.ev(() => anda()) },
+  /* Los niveles de abajo: el Farolero se acerca por el túnel más largo. Solo sale ancha, en Novedades. */
+  trastiendahondo: { url: "juegos/trastienda/index.html?semilla=7&nivel=2&c=baja&dpr=1", lento: 1, vista: [960, 720], dur: 5, foto: 3, css: QUITA + ".ts-meta,.ts-aviso,.ts-usa{display:none!important}",
+    async prepara(s) { await s.p.waitForFunction(() => window.__trastienda && __trastienda.estado === "portada", null, { timeout: 120000 });
+      await s.ev(() => { const T = __trastienda, M = T.M; T.para = true; T.ciego = true; T.accion("solo"); T.accion("adentro"); T.avanza(60, {}); const m = T.est.mapa; let b = [0];
+        for (const q of m.salas) if (q.c >= 0) for (const g of [0, 1, 2, 3]) { const x = (q.c % M.N + .5) * M.CEL, z = ((q.c / M.N | 0) + .5) * M.CEL, a = g * Math.PI / 2, d = M.rayo(m.s, x, z, -Math.sin(a), -Math.cos(a), 26); if (d > b[0]) b = [d, x, z, a]; }
+        const [, x, z, a] = b; T.ciego = false; T.est.jug[0].linterna = 0; T.vista.s.on = 0; T.est.dir.calma = 99; T.ctx.ajustes.movimiento = false; let d = 5.4;
+        window.anda = () => { const q = T.est.inq, k = 1 / 30; d -= k * .75; q.x = q.xa = x - Math.sin(a) * d; q.z = q.za = z - Math.cos(a) * d; q.giro = a + Math.PI; q.v = q.anda = .75; q.est = "ronda"; q.fuera = false; q.t = 3; T.est.t += k; T.est.dir.tension = 0; Object.assign(T.ctx.cuerpo, { miedo: 0, F: 0 }); T.pinta(k); }; T.pon(x, z, a, .02); T.sinNegro(); for (let i = 0; i < 6; i++) anda(); }); },
+    cuadro: s => s.ev(() => anda()) },
 
   mascotas: { pagina: `<!doctype html><html lang="es"><body style="margin:0"><iframe id="f" src="juegos/mascotas/index.html" style="border:0;width:100vw;height:100vh;display:block"></iframe><script>
     const C = (k, i) => "ma:u~" + k + i, ahora = 1795014000000, E = (n, e, w) => ({ v: 1, n, e, g: 40, s: { hunger: 92, happiness: 95, energy: 90, hygiene: 96 }, ls: Date.now(), w });
