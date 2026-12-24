@@ -112,30 +112,45 @@ const REGLAS = {
   trastienda: {
     lema: "Terror en los Backrooms: apaga la luz para poder salir.",
     secciones: [
-      ["La historia", "Entraste por una puerta que ya no está. Alrededor hay oficinas vacías, papel mural amarillo y tubos que zumban. No estás solo."],
-      ["El objetivo", "Baja la palanca de los <b>tres tableros eléctricos</b> y vuelve a la <b>puerta verde</b>. Los tubos de acero del cielo unen la puerta con cada tablero: síguelos. Cada tablero que bajas deja una parte del lugar a oscuras. A dos les falta el <b>fusible</b>: hay en los archivadores cerrados."],
+      ["La historia", "Entraste por una puerta que ya no está. Alrededor hay oficinas vacías, papel mural amarillo y tubos que zumban. No estás solo. Más abajo hay túneles, y debajo de los túneles, piscinas."],
+      ["Los tres niveles", "Puedes empezar por cualquiera. A solas o con Tomás lo eliges en la portada; en una sala, lo elige quien la abre. En todos hay <b>tres cosas que accionar</b>, a dos les falta una pieza, y al final se abre la salida con luz verde. Lo que cambia es el monstruo, y con él todo lo demás."],
+      ["Nivel 1, las oficinas", "Baja la palanca de los <b>tres tableros eléctricos</b> y vuelve a la <b>puerta verde</b>. Los tubos de acero del cielo unen la puerta con cada tablero: síguelos. Cada tablero que bajas deja una parte del lugar a oscuras. A dos les falta el <b>fusible</b>: hay en los archivadores cerrados."],
       ["El Inquilino", lista([
         "<b>Camina cuando tú caminas</b> y da un paso de más. Si te detienes a escuchar, ese paso lo delata.",
         "Oye los pasos, las carreras, las puertas y los tableros. Agachado casi no te oye.",
         "Si te ve, corre. Corta la vista, dobla esquinas y métete en un <b>casillero</b>. Adentro puedes contener la respiración, pero el aire se acaba, y si llegas cansado dura menos. Entrar toma un segundo: que no te vea, y no repitas siempre el mismo.",
         "De cerca, la <b>linterna en la cara</b> lo encandila un momento. Gasta pila, y no vuelve a servir enseguida."
       ])],
+      ["Nivel 2, los túneles", lista([
+        "Cierra <b>tres llaves de vapor</b>. A dos les falta el <b>volante</b>: está en las cajas de herramientas. Las cañerías llevan a cada llave.",
+        "<b>El Farolero</b> tiene una lámpara por cabeza y busca luces. Si <b>su lámpara se apaga, te vio</b>: apaga la tuya y muévete, porque viene a oscuras hacia donde estabas.",
+        "Las <b>nubes de vapor</b> tapan la vista: detrás de una no te ve. Cada llave que cierras apaga las de su lado.",
+        "En vez de latas hay <b>bengalas</b>: se queda mirándolas hasta que se consumen.",
+        "Dentro del casillero <b>cierra los ojos</b> cuando te alumbre (Espacio, mantenido): brillan con la luz."
+      ])],
+      ["Nivel 3, las piscinas", lista([
+        "Enciende <b>tres bombas</b>. Cada una hace <b>subir el agua</b>, y con la tercera se abre la salida.",
+        "A dos les falta la <b>llave</b>: está en los desagües del fondo, así que hay que sumergirse un momento.",
+        "<b>El Bañista</b> no se ve de pie: solo en el <b>reflejo del agua</b>, cabeza abajo. No oye ni mira: <b>siente las olas</b>. Correr en el agua lo trae; agachado, casi nada.",
+        "Si lo tienes cerca, <b>no te muevas</b>. Se va a parar justo debajo de ti, y si no haces olas, se va. Por el borde seco no te siente.",
+        "El refugio son las <b>sillas altas</b>. Si la sacude, agárrate (Espacio, mantenido). Las <b>boyas</b> hacen olas donde caen y lo llevan para allá."
+      ])],
       ["Lo que llevas", lista([
-        "<b>Linterna</b>: gasta pila y se ve de lejos. Las pilas están repartidas por las oficinas.",
-        "<b>Latas</b>: hasta tres. Tira una lejos y él va a ver qué sonó.",
-        "<b>Fusibles</b>: los que encuentra uno sirven para todos.",
+        "<b>Linterna</b>: gasta pila y se ve de lejos. Las pilas están repartidas por el lugar.",
+        "<b>Latas</b> (bengalas o boyas más abajo): hasta tres. Tira una lejos y él va a ver qué sonó.",
+        "<b>Fusibles</b>, volantes y llaves: los que encuentra uno sirven para todos.",
         "<b>Cinta</b>: tres marcas para el muro. Sirven para saber por dónde ya pasaste.",
         "<b>Notas</b>: las dejó Nora, que estuvo antes. Dicen cosas útiles, y dos son planos dibujados a mano."
       ])],
       ["En grupo", lista([
-        "Juegan de <b>2 a 4 personas</b> en el mismo lugar. Un tablero que baja uno vale para todos.",
-        "Si te atrapa, <b>te encierra en un casillero</b>. Golpea la puerta para que te encuentren; los golpes también los oye él.",
-        "Para sacar a alguien, mantén el botón de usar frente a su casillero.",
+        "Juegan de <b>2 a 4 personas</b> en el mismo lugar. Un tablero, una llave o una bomba que acciona uno vale para todos.",
+        "Si te atrapa, <b>te encierra en un casillero</b> (en las piscinas te deja en una silla alta). Golpea para que te encuentren; los golpes también los oye él.",
+        "Para sacar a alguien, mantén el botón de usar frente a donde está.",
         "Quedas fuera a la <b>tercera</b> vez que te atrapa, o si nadie te saca en dos minutos y medio. Después miras por los ojos de los demás.",
         "Cada uno sale por su cuenta: <b>ganan los que cruzan la puerta verde</b>."
       ])],
       ["Controles", lista([
-        "<b>Computador</b>: WASD para caminar, ratón para mirar, Shift para correr, C para agacharte, E o clic para usar, F linterna, G tirar una lata, Q cinta, Espacio para contener la respiración y Tab para las notas.",
+        "<b>Computador</b>: WASD para caminar, ratón para mirar, Shift para correr, C para agacharte, E o clic para usar, F linterna, G tirar una lata, Q cinta, Espacio para contener la respiración (o cerrar los ojos, o agarrarte) y Tab para las notas.",
         "<b>Celular</b>: palanca a la izquierda, arrastra a la derecha para mirar y usa los botones. Mejor en horizontal."
       ])],
       ["Si te da mucho miedo", "En Opciones puedes quitar los sustos de golpe, las luces que parpadean y el movimiento de cámara, o poner subtítulos que dicen qué suena y hacia dónde. El modo tranquilo es solo para una persona."]

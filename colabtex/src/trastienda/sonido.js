@@ -11,7 +11,7 @@ const { CEL, N } = M, mez = (a, b, t) => a + (b - a) * t, lim = (v, a, b) => Mat
 
 // En los túneles y las piscinas el mismo suceso suena a otra cosa: aquí está el cambio. `[nombre, cuántos]` cuando
 // hay varias tomas. Lo que no aparece suena igual que arriba. Las muestras: audio/fuente/sonidos_hondo.py.
-const OTRO = [null, null, {
+export const OTRO = [null, null, {
   pie: ["t_pie", 6], charco: ["t_charco", 4], agacha: ["t_agacha", 4], corre: ["t_corre", 4], suyo: ["faro", 5], gira: ["gira", 3], hurga: ["hurga", 2],
   garganta: "vgarganta", garganta2: "vgarganta2", aliento: "valiento", grito: "vgrito", roce: "tintineo", atrapa: "vatrapa",
   cajon: "caja", palanca: "llave", corte: "callan", encaja: "volante", lata0: "bengala0", lata1: "bengala1", salida: "compuerta", casillero: "casilleroT", edificio2: "edificio0",

@@ -77,6 +77,7 @@ export const FOTOS = {
   "topo": {"h":"b30a92","c":"#94654e","m":"ff2a02"},
   "trastienda-banner": {"h":"7c1f23","c":"#0c0a06","v":"#0d0b05","m":"2577fd"},
   "trastienda": {"h":"7e307a","c":"#695e3f","m":"2561e0"},
+  "trastiendahondo-banner": {"h":"03a145","c":"#0f0906","v":"#100905","m":"b4b345"},
   "trigon-banner": {"h":"6b2872","c":"#342e44","v":"#251849","m":"b70945"},
   "trigon": {"h":"ee5aec","c":"#5b4b5a","m":"97bfa0"},
   "tulones-banner": {"h":"415a3d","c":"#8ed5ef","v":"#0e4153","m":"d02561"},

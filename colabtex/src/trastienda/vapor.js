@@ -6,8 +6,8 @@ import { COMUN } from "./materiales.js";
 
 const POR = 22, CH = 6;
 let tb = null;
-export function bola() { // una mancha redonda y suave
-  if (tb) return tb; const c = document.createElement("canvas"); c.width = c.height = 128; const k = c.getContext("2d"), q = k.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, "rgba(255,255,255,1)"); q.addColorStop(0.12, "rgba(255,255,255,.55)"); q.addColorStop(0.4, "rgba(255,255,255,.10)"); q.addColorStop(1, "rgba(255,255,255,0)"); k.fillStyle = q; k.fillRect(0, 0, 128, 128); return tb = new THREE.CanvasTexture(c);
+export function bola() { // una mancha redonda que se apaga de a poco hasta el borde: en lo oscuro se notaba el disco
+  if (tb) return tb; const c = document.createElement("canvas"); c.width = c.height = 128; const k = c.getContext("2d"), q = k.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, "rgba(255,255,255,1)"); for (let i = 1; i < 17; i++) { const u = i / 16; q.addColorStop(u, `rgba(255,255,255,${(Math.pow(1 - u, 6) * 0.8).toFixed(4)})`); } k.fillStyle = q; k.fillRect(0, 0, 128, 128); return tb = new THREE.CanvasTexture(c);
 }
 
 export function crea(ctx, mapa, mat, G) {

@@ -28,6 +28,7 @@ const BANNERS = {
   snaketd: { vista: [1440, 504], corte: el("canvas") },
   topo: { prop: 1.9, fondo: "0x2a1a45", vista: [1100, 760], corte: el(".jg-tp2-escena") },
   trastienda: ancha([1200, 706], { prop: 1.7, fondo: "0x0c0b07" }),
+  trastiendahondo: ancha([1200, 706], { prop: 1.7, fondo: "0x0c0805" }),
   trigon: { prop: 1.15, fondo: "0x352f45" }
 };
 /* Los que se anuncian con otro nombre que su tarjeta, o no tienen tarjeta. */

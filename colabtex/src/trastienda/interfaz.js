@@ -58,6 +58,7 @@ export function crea(ctx) {
     // Lo que dice alguien: va siempre, no depende de los subtítulos de sonidos.
     dice(quien, t, s) { const d = $(".ts-dice"); d.innerHTML = quien ? `<b translate="no"></b> <span></span>` : "<span></span>"; if (quien) d.firstChild.textContent = quien; d.lastChild.textContent = t; d.classList.add("on"); diT = s || 1.8 + t.length * 0.055; },
     nivel(n) { // cambia de nivel todo lo escrito
+      c.classList.toggle("claro", n === 3); // sobre azulejo blanco, el texto necesita fondo
       nv = n; N = NIVELES[n]; $("[data-lema]").textContent = N.lema; c.querySelectorAll(".ts-niveles button").forEach(b => { const si = +b.dataset.n === n; b.setAttribute("aria-checked", si); b.classList.toggle("on", si); }); ["lat", "fus"].forEach((q, i) => { $(`.ts-${q} path`).setAttribute("d", DIBUJO[n][i]); }); if (ctx.nombraBotones) ctx.nombraBotones(n);
     },
     portada(marca, n, nivel, salio) { c.querySelectorAll(".ts-niveles button").forEach(b => { const i = +b.dataset.n, ya = salio(i); b.lastElementChild.textContent = ya ? "Escapaste" : i > 1 ? "Nuevo" : ""; b.classList.toggle("ya", ya); }); const m = $(".ts-marca"), b = $(".ts-colec"); m.hidden = !marca; m.textContent = marca || ""; b.hidden = !n; b.lastElementChild.textContent = n ? n + " de " + TOTAL : ""; },
