@@ -156,15 +156,15 @@ export const COSAS = [
 
 // ---- luces: la mitad espera la palanca ----
 const L = (tipo, x, y, z, color, fuerza, alcance, energia = false, mas) => ({ tipo, x, y, z, color, fuerza, alcance, energia, ...mas });
-const CAL = 0xffb067, FRI = 0xbfe0ff, ROJ = 0xff2a1c, VER = 0x7dff5a, AMB = 0xff8a2a;
+const CAL = 0xffb067, FRI = 0xbfe0ff, ROJ = 0xff4632, VER = 0xa6ff8c, AMB = 0xff8a2a;
 export const LAMPARAS = [
   L('farol', -13, 4.6, 24.6, CAL, 26, 15), L('farol', 6.6, 4.6, 14, CAL, 20, 13, false, { tiembla: 1 }), L('fuego', 3.6, 0.9, 31.4, AMB, 14, 11), L('faros', 11, 0.95, 19.4, 0xffe2b0, 9, 12, false, { dir: [0, -0.15, -1] }),
-  L('campana', -25.5, 3.7, 14.8, ROJ, 13, 11), L('campana', -20, 3.7, 7.4, CAL, 11, 10), L('campana', -31, 3.7, 26, ROJ, 11, 10, false, { tiembla: 1 }), L('campana', -25.5, 3.7, 22.8, CAL, 20, 12, true),
+  L('campana', -25.5, 3.7, 14.8, 0xffa468, 17, 13), L('campana', -20, 3.7, 7.4, CAL, 11, 10), L('campana', -31, 3.7, 26, 0xffa468, 15, 12, false, { tiembla: 1 }), L('campana', -25.5, 3.7, 22.8, CAL, 20, 12, true),
   L('tubo', 1, 3.4, 5, FRI, 11, 11, false, { tiembla: 1 }), L('bombilla', -10.6, 1.5, 6, CAL, 5, 6), L('tubo', -9, 3.4, 5, FRI, 18, 12, true), L('tubo', 10, 3.4, 6, FRI, 18, 12, true),
-  L('emergencia', -15.6, 3.0, -8, ROJ, 8, 10), L('emergencia', 15.6, 3.0, -3, ROJ, 8, 10), L('nucleo', 0, 1.9, -9, 0xffa030, 9, 12), L('nucleo', 0, 2.3, -9, 0xffb347, 40, 19, true),
-  L('campana', -8.5, 5.4, -8, CAL, 26, 14, true), L('campana', 8.5, 5.4, -8, CAL, 26, 14, true), L('campana', -9, 6.3, -18, CAL, 13, 9, true), L('campana', 7, 6.3, -18, CAL, 13, 9, true), L('emergencia', 0, 6.4, -19.6, ROJ, 9, 12),
+  L('emergencia', -15.6, 3.0, -8, ROJ, 4, 10), L('emergencia', 15.6, 3.0, -3, ROJ, 4, 10), L('nucleo', 0, 1.9, -9, 0xffa030, 9, 12), L('nucleo', 0, 2.3, -9, 0xffb347, 40, 19, true),
+  L('campana', -8.5, 5.4, -8, CAL, 26, 14, true), L('campana', 8.5, 5.4, -8, CAL, 26, 14, true), L('campana', -9, 6.3, -18, CAL, 13, 9, true), L('campana', 7, 6.3, -18, CAL, 13, 9, true), L('emergencia', 0, 6.4, -19.6, ROJ, 5, 12),
   L('tubo', -25, 3.8, -6, FRI, 12, 13), L('tubo', -21, 3.8, -15.5, FRI, 7, 10, false, { tiembla: 1 }), L('tubo', -30, 3.8, -1, FRI, 18, 12, true), L('tubo', -29, 3.8, -15, FRI, 18, 12, true),
-  L('caldera', 24, 1.2, -13.2, AMB, 16, 12), L('emergencia', 33.6, 3.4, -11, ROJ, 7, 10), L('campana', 21, 4.6, -8, CAL, 24, 14, true), L('campana', 30, 4.6, -3, CAL, 22, 13, true),
+  L('caldera', 24, 1.2, -13.2, AMB, 18, 13), L('bombilla', 19.2, 2.7, 2.9, CAL, 9, 8), L('bombilla', 31.2, 3, -18, CAL, 9, 8, false, { tiembla: 1 }), L('emergencia', 33.6, 3.4, -11, ROJ, 4, 10), L('campana', 21, 4.6, -8, CAL, 24, 14, true), L('campana', 30, 4.6, -3, CAL, 22, 13, true),
   L('frascos', 4, 1.6, -36.9, VER, 7, 9), L('frascos', -14.6, 1.6, -29.2, VER, 8, 10), L('frascos', 10, 1.6, -21.4, VER, 8, 9), L('tubo', -8, 3.8, -30, FRI, 20, 13, true), L('tubo', 6, 3.8, -30, FRI, 20, 13, true), L('tubo', -1, 3.8, -23, FRI, 10, 10, false, { tiembla: 1 }),
   L('farol', 18, 4.6, -24.2, CAL, 18, 13), L('fuego', 31.6, 0.9, -36.2, AMB, 14, 11), L('prensa', 26.6, 2.2, -29, 0xffc24a, 16, 9, true), L('farol', 32.4, 4.6, -31.4, FRI, 20, 13, true),
 ];

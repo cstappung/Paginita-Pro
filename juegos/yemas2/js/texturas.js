@@ -64,7 +64,7 @@ export const RECETAS = {
     a=mix(.2,.75+.05*z,b)-falta*.45*b-.1*gr+.012*fbm3(u+z,14.); r=mix(.9,.16+.2*sm(.4,.8,n),b*(1.-falta));` },
   panel: { escala: 2.4, rel: 4, glsl: `
     float x=fract(u.x*2.), ju=sm(.012,.004,min(x,1.-x)), ra=.5+.5*cos(u.x*6.28318*40.), n=fbm(u,5.), s=fbm(u+.2,40.);
-    float es=sm(.5,.75,ruido2(u,vec2(30.,2.))*.6+n*.5), ox=sm(.62,.7,n*.6+.4*fbm(u+.5,18.));
+    float es=sm(.5,.75,ruido2(u,vec2(30.,2.))*.6+n*.5), ox=sm(.66,.8,n*.6+.4*fbm(u+.5,18.));
     c=mix(vec3(.50,.54,.55),vec3(.58,.62,.62),s); c=mix(c,vec3(.32,.30,.25),es*.5); c=mix(c,vec3(.25,.11,.05),ox); c*=1.-.8*ju;
     a=.6+ra*.05-.4*ju+.03*s; r=.42+.35*es+.3*ox; m=.12;` },
   hormigon: { escala: 3, rel: 4, glsl: `
@@ -77,7 +77,7 @@ export const RECETAS = {
     float d=1.-sm(.05,.1,length(q*vec2(.32,1.6))); float n=fbm(u,6.), ox=sm(.52,.68,n);
     c=mix(vec3(.16,.165,.17),vec3(.23,.11,.05),ox)*(.7+.6*fbm(u,30.)); c+=.12*d*(1.-ox); a=.3+.5*d+.05*n; r=mix(.45,.85,ox)-.12*d; m=mix(.85,.3,ox);` },
   metal: { escala: 1.6, rel: 2.5, glsl: `
-    float n=fbm(u,5.), d=fbm(u+.3,48.), ra=ruido2(u,vec2(6.,180.)), ox=sm(.56,.66,n+.1*(d-.5)), pic=sm(.6,.63,fbm(u+.9,14.));
+    float n=fbm(u,5.), d=fbm(u+.3,48.), ra=ruido2(u,vec2(6.,180.)), ox=sm(.6,.78,n+.16*(d-.5)), pic=sm(.68,.7,fbm(u+.9,14.));
     c=mix(vec3(.15,.155,.16),vec3(.22,.22,.22),d); c=mix(c,vec3(.34,.34,.35),pic*.7); c=mix(c,mix(vec3(.13,.05,.025),vec3(.30,.13,.05),d),ox);
     a=.6-.07*pic+.05*ox*d+.02*ra; r=mix(.42,.9,ox)+.12*(ra-.5); m=mix(.85,.15,ox);` },
   pintura: { escala: 1.6, rel: 2.5, glsl: `

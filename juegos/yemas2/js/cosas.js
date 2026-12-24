@@ -167,7 +167,7 @@ export const DIBUJA = {
 export const maquina = (o, color) => {
   o.color(color); o.torno('pintura', 0, 0, 0, [[.5, 0], [.52, .04], [.52, .12]], 4 * 8);
   o.caja('pintura', 0, .06, -.06, 1.0, 1.42, .82, .07); o.caja('pintura', 0, 1.42, -.02, 1.06, .16, .94, .06); o.color('#ddd3b8'); o.caja('pintura', 0, .62, .36, .8, .78, .03, .02);
-  o.color('#2a2623'); o.caja('metal', 0, .16, .33, .5, .34, .12, .02); o.color('#c9b27a'); for (const x of [-.47, .47]) o.cano('metal', [[x, .1, .38], [x, 1.46, .38]], .022, { recto: true }); o.color(color); o.cil('brilloE', -.36, 1.02, .4, .02, .72, { eje: 'x', lados: 8 }); o.cil('brilloE', -.36, .72, .4, .02, .72, { eje: 'x', lados: 8 });
+  o.color('#2a2623'); o.caja('metal', 0, .16, .33, .5, .34, .12, .02); o.color('#c9b27a'); for (const x of [-.47, .47]) o.cano('metal', [[x, .1, .38], [x, 1.46, .38]], .022, { recto: true }); o.color(color); for (const y of [.595, 1.425]) o.cil('brilloE', 0, y, .385, .018, .78, { eje: 'x', lados: 8 }); for (const x of [-.415, .415]) o.cil('brilloE', x, .6, .385, .018, .82, { lados: 8 });
   // Un huevo de vidrio encima, con la bebida adentro.
   o.color('#c9b27a'); o.cil('metal', 0, 1.56, 0, .2, .06); o.color(color); o.torno('brilloE', 0, 1.6, 0, [[0, .01], [.14, .04], [.2, .16], [.19, .26], [0, .26]], 20); o.color(null); o.torno('vidrio', 0, 1.6, 0, [[.05, 0], [.17, .04], [.235, .17], [.215, .3], [.14, .42], [.05, .48], [0, .485]], 22); o.color(null);
 };

@@ -31,7 +31,7 @@ const FRAG = `
   vec3 luzN = inverseTransformDirection(normal, viewMatrix), luzG = inverseTransformDirection(nonPerturbedNormal, viewMatrix);
   vec3 luzU = (vLuzPos + luzG * .36 - uLuzMin) / uLuzTam;
   vec4 luzC = texture(uLuz, luzU), luzD = texture(uLuzDir, luzU);
-  vec3 luzE = luzC.rgb * mix(1., uTiembla, luzC.a) * uBrillo + vec3(.030,.036,.050);
+  vec3 luzE = luzC.rgb * mix(1., uTiembla, luzC.a) * uBrillo + vec3(.085,.098,.125);
   luzE += vec3(1.5,.72,.36) * uAlba * (.25 + luzD.w * 5.);
   float luzL = length(luzD.xyz), luzK = clamp(luzL, 0., 1.); vec3 luzV = luzD.xyz / max(luzL, .001);
   float luzNL = dot(luzN, luzV);

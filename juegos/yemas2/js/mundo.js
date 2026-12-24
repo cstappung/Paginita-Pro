@@ -8,6 +8,7 @@ import { Obra } from './taller.js';
 import { crearTexturas } from './texturas.js';
 import { crearMateriales } from './materiales.js';
 import { Luz, uniLuz } from './luz.js';
+import { Rotulos } from './rotulos.js';
 import { cielo, conos, neblina, llamas, uTiempo } from './ambiente.js';
 
 const respira = () => new Promise(r => setTimeout(r, 0));
@@ -36,8 +37,12 @@ export class Mundo {
     const s = this.luna = new THREE.DirectionalLight(0x9db8e8, 1.1); s.castShadow = this.calidad !== 'baja'; s.shadow.mapSize.setScalar(this.calidad === 'alta' ? 2048 : 1024);
     Object.assign(s.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 90 }); s.shadow.bias = -0.0006; s.shadow.normalBias = 0.05; e.add(s, s.target);
     this.dirLuna = new THREE.Vector3(0.42, 0.62, -0.5).normalize();
-    this.reflejo(); this.mat.enciende(0); avisa(0.95, 'Últimos detalles');
+    this.rotulos = new Rotulos(); this.rotulos.arma();
+    this.mat.enciende(0); avisa(0.95, 'Últimos detalles');
   }
+
+  // Después de colgar los muebles: cierra la lámina de rótulos y saca el reflejo.
+  termina() { const l = this.rotulos.cierra(); l.name = 'rotulos'; this.escena.add(l); this.reflejo(); }
 
   // Reflejos del lugar: una foto en redondo desde la sala grande.
   reflejo(x = -6, y = 3, z = -4) {
