@@ -81,7 +81,7 @@ export const RECETAS = {
     c=mix(vec3(.15,.155,.16),vec3(.22,.22,.22),d); c=mix(c,vec3(.34,.34,.35),pic*.7); c=mix(c,mix(vec3(.13,.05,.025),vec3(.30,.13,.05),d),ox);
     a=.6-.07*pic+.05*ox*d+.02*ra; r=mix(.42,.9,ox)+.12*(ra-.5); m=mix(.85,.15,ox);` },
   pintura: { escala: 1.6, rel: 2.5, glsl: `
-    float n=fbm(u,5.), d=fbm(u+.3,60.), pic=sm(.7,.715,fbm(u+.9,11.)+.03*(d-.5)), ox=pic*sm(.35,.6,fbm3(u,9.)); float su=sm(.4,.85,n);
+    float n=fbm(u,5.), d=fbm(u+.3,60.), pic=sm(.76,.785,fbm(u+.9,11.)+.03*(d-.5)), ox=pic*sm(.35,.6,fbm3(u,9.)); float su=sm(.4,.85,n);
     c=vec3(.86)*(.86+.2*d)*(1.-.35*su); c=mix(c,mix(vec3(.4),vec3(.36,.15,.06),ox),pic); a=.7-.16*pic+.01*d; r=.34+.3*su+.3*pic; m=pic*(1.-ox)*.8;` },
   oxido: { escala: 1.4, rel: 4, glsl: `
     float n=fbm(u,5.), d=fbm(u+.4,34.); c=mix(vec3(.11,.045,.025),vec3(.40,.18,.07),n*.6+d*.45); c=mix(c,vec3(.10,.09,.085),sm(.55,.7,fbm(u+.6,8.))*.7);

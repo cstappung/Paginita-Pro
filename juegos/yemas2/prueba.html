@@ -1,12 +1,12 @@
 <!doctype html><meta charset="utf-8"><style>body{margin:0;background:#000}canvas{display:block}</style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","yemas2/arsenal":"./js/arsenal.js"}}</script>
 <script type="module">
-import * as THREE from 'three'; import { Mundo } from './js/mundo.js'; import { Muebles, estadoVacio } from './js/muebles.js'; import * as armas from './js/armas-provisorias.js';
+import * as THREE from 'three'; import { Mundo } from './js/mundo.js'; import { Muebles, estadoVacio } from './js/muebles.js'; import { Horda } from './js/huevos.js'; import * as armas from './js/armas-provisorias.js';
 const r = new THREE.WebGLRenderer({antialias:true}); r.setSize(innerWidth,innerHeight); r.toneMapping=THREE.ACESFilmicToneMapping; r.shadowMap.enabled=true; r.shadowMap.type=THREE.PCFSoftShadowMap; document.body.append(r.domElement);
 const cam=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.05,400); const m=new Mundo(r); const t0=performance.now(); const T=[];
 await m.carga((p,s)=>T.push([p.toFixed(2),Math.round(performance.now()-t0)]));
 const mu=new Muebles(m,armas); mu.laminas=m.rotulos; mu.arma(); m.termina(); let E=estadoVacio(); window.mu=mu;
 window.est=(p)=>{ E={...estadoVacio(),...p,ab:new Set(p.ab||[])}; for(let i=0;i<150;i++)mu.paso(1/30,E); };
-window.T=T; window.m=m; window.r=r; window.ver=(x,y,z,a,b,e=0,p=null)=>{ if(p)est(p); mu.paso(.016,E); if(m.energia!==e)m.enciende(e); cam.position.set(x,y,z); cam.rotation.set(b,a,0,'YXZ'); m.paso(.016,cam); r.render(m.escena,cam); r.getContext().finish(); return r.info.render.calls+' '+r.info.render.triangles; };
+const ho=new Horda(m); window.ho=ho; let Z=[]; window.zom=l=>{Z=l;}; window.T=T; window.m=m; window.r=r; window.ver=(x,y,z,a,b,e=0,p=null)=>{ if(p)est(p); mu.paso(.016,E); if(m.energia!==e)m.enciende(e); cam.position.set(x,y,z); cam.rotation.set(b,a,0,'YXZ'); m.paso(.016,cam); for(let i=0;i<30;i++){ho.empieza(1/30);for(const z of Z)ho.pon(z);ho.termina();} r.render(m.escena,cam); r.getContext().finish(); return r.info.render.calls+' '+r.info.render.triangles; };
 window.listo=1;
 </script>
