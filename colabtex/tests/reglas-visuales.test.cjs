@@ -19,7 +19,7 @@ test('Cada manual y variante tiene ejemplos ilustrados y textos equivalentes',()
   }
  }
 });
-test('All Wild omite coincidencias; Super hereda Vengeance; Órbita usa gravedad',()=>{
+test('Todo comodín omite coincidencias; Super hereda Vengeance; Órbita usa gravedad',()=>{
  assert.ok(!ejemplosPara('uno','allwild').some(e=>e.id==='coincidir'));
  assert.ok(ejemplosPara('flip7','super').some(e=>e.id==='cero'));
  assert.ok(ejemplosPara('flip7','super').some(e=>e.id==='catorce'));

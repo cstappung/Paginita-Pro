@@ -291,12 +291,12 @@ const SALA = {
     { id: "siciliana", n: "Siciliano", d: "Gana una partida siciliana.", i: "🍋", m: "Siciliana", x: c => c.gano && !!c.est.sicil }
   ],
   uno: [
-    { id: "pilla", n: "¡Te pillé!", d: "Pilla a alguien que no cantó UNO.", i: "🫵", x: c => c.ev("pilla", h => h.uid === c.me) },
+    { id: "pilla", n: "¡Te pillé!", d: "Pilla a alguien que no cantó ONO.", i: "🫵", x: c => c.ev("pilla", h => h.uid === c.me) },
     { id: "diluvio", n: "Diluvio", d: "Roba 10 cartas o más de golpe.", i: "🌧️", x: c => c.ev("roba", h => h.uid === c.me && h.n >= 10) },
     { id: "clasico", n: "Purista", d: "Gana una partida clásica.", i: "🟥", m: "Clásico", x: c => c.gano && (c.p.modo || "clasico") === "clasico" },
-    { id: "nomercy", n: "Sin piedad", d: "Gana una partida de No Mercy.", i: "💀", m: "No Mercy", x: c => c.gano && /^nomercy/.test(c.p.modo || "") },
-    { id: "allwild", n: "Salvaje", d: "Gana una partida de All Wild.", i: "🃏", m: "All Wild", x: c => c.gano && c.p.modo === "allwild" },
-    { id: "liar", n: "Mentiroso profesional", d: "Gana una partida de Liar's.", i: "🤥", m: "Liar's", x: c => c.gano && c.p.modo === "liar" }
+    { id: "nomercy", n: "Sin piedad", d: "Gana una partida en Sin piedad.", i: "💀", m: "Sin piedad", x: c => c.gano && /^nomercy/.test(c.p.modo || "") },
+    { id: "allwild", n: "Salvaje", d: "Gana una partida en Todo comodín.", i: "🃏", m: "Todo comodín", x: c => c.gano && c.p.modo === "allwild" },
+    { id: "liar", n: "Mentiroso profesional", d: "Gana una partida en Mentiroso.", i: "🤥", m: "Mentiroso", x: c => c.gano && c.p.modo === "liar" }
   ],
   catan: [
     { id: "largo", n: "Gran ruta", d: "Consigue la ruta comercial más larga.", i: "🛤️", x: c => c.ev("largo", h => h.uid === c.me) || c.est.largoDe === c.me },

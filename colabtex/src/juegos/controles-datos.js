@@ -70,7 +70,7 @@ export const CONTROLES = {
   "tulonesclub": {"movil":false,"pc":true,"pide":"teclado y ratón","por":"@controles: raton teclado"},
   "typerace": {"movil":true,"pc":true,"pide":"","por":"@controles: tactil teclado"},
   "typeraceclub": {"movil":true,"pc":true,"pide":"","por":"@controles: tactil teclado"},
-  "uno": {"movil":true,"pc":true,"pide":"","por":"escucha clics"},
+  "uno": {"movil":true,"pc":true,"pide":"","por":"escucha toques"},
   "worms": {"movil":true,"pc":true,"pide":"","por":"escucha el puntero"},
   "yemas": {"movil":false,"pc":true,"pide":"teclado y ratón","por":"ratón de mira sin toque"}
 };

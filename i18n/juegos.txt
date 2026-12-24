@@ -225,7 +225,7 @@ Reacción en cadena || Chain Reaction || Reazione a catena
 Carga una celda hasta que estalle y conquista a sus vecinas en cadena || Load a cell until it bursts and conquer its neighbours in a chain || Carica una cella finché esplode e conquista le vicine a catena
 Pide carta o plántate: siete números distintos y te llevas el bono || Hit or stay: seven different numbers and you take the bonus || Chiedi carta o stai: sette numeri diversi e prendi il bonus
 Dudo o calzo: cinco dados en el vaso y gana el último que conserve alguno || Doubt or call: five dice in the cup and the last one with dice wins || Dubito o calzo: cinque dadi nel bicchiere e vince l'ultimo che ne conserva
-Clásico, No Mercy, All Wild o Liar's: quédate sin cartas antes que nadie || Classic, No Mercy, All Wild or Liar's: run out of cards first || Classico, No Mercy, All Wild o Liar's: resta senza carte per primo
+Suelta tus cartas antes que nadie: clásico, sin piedad, todo comodín o mentiroso || Shed your cards before anyone else: classic, no quarter, all jokers or bluff || Libera la mano prima di tutti: classico, senza pietà, tutto jolly o bugiardo
 Coloniza la isla, comercia y construye: el primero en llegar a la meta gana || Settle the island, trade and build: the first to reach the goal wins || Colonizza l'isola, commercia e costruisci: vince il primo che arriva alla meta
 Presidente || President || Presidente
 Deshazte de tus cartas primero: el Culo le da sus mejores al Presidente, ronda tras ronda || Get rid of your cards first: the Scum gives their best to the President, round after round || Liberati delle carte per primo: lo Schiavo dà le sue migliori al Presidente, round dopo round
@@ -252,7 +252,11 @@ Clásico || Classic || Classico
 Abierto || Open || Aperto
 Cerrado || Closed || Chiuso
 Torbellino || Whirlwind || Vortice
-No Mercy + expansión || No Mercy + expansion || No Mercy + espansione
+Sin piedad || No quarter || Senza pietà
+Sin piedad + expansión || No quarter + expansion || Senza pietà + espansione
+Sin piedad+ || No quarter+ || Senza pietà+
+Todo comodín || All jokers || Tutto jolly
+Mentiroso || Bluff || Bugiardo
 Caballero || Knight || Cavaliere
 Punto de victoria || Victory point || Punto vittoria
 Construcción de carreteras || Road building || Costruzione di strade
