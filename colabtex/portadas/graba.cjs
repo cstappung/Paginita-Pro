@@ -52,7 +52,7 @@ async function escenario(b, g, W) {
   p.on("pageerror", e => hay("mira") && console.log("  ERR", e.message.slice(0, 200))); p.on("console", m => { if (hay("mira") && m.type() === "error" && !/ERR_|Failed to load|WebSocket/.test(m.text())) console.log("  CON", m.text().slice(0, 200)); });
   for (const [k, f] of Object.entries(g.cambia || {})) await p.route(k, async r => r.fulfill({ contentType: k.endsWith(".js*") || k.endsWith(".js") ? "text/javascript; charset=utf-8" : "text/html; charset=utf-8", body: f(await (await r.fetch()).text()) }));
   /* `asoma`: deja a mano, en `window.__g`, lo que un juego guarda para sí. */
-  for (const [k, expr] of Object.entries(g.asoma || {})) await p.route("**/" + k + "*", async r => { const t = await (await r.fetch()).text(), i = t.lastIndexOf("})"); r.fulfill({ contentType: "text/javascript; charset=utf-8", body: t.slice(0, i) + `;window.__g=${expr};` + t.slice(i) }); });
+  for (const [k, expr] of Object.entries(g.asoma || {})) await p.route("**/" + k + "*", async r => { const t = await (await r.fetch()).text(), i = /^(import|export)\b/m.test(t) ? t.length : t.lastIndexOf("})"); r.fulfill({ contentType: "text/javascript; charset=utf-8", body: t.slice(0, i) + `;window.__g=${expr};` + t.slice(i) }); });
   await p.route(/cdn\.jsdelivr\.net\/npm\/|unpkg\.com\//, sirveCdn);
   await p.route(/firebaseio|googletagmanager|google\.com\/recaptcha|google-analytics/, r => r.abort());
   const base = `http://localhost:${srv.address().port}/`;
@@ -73,7 +73,7 @@ async function escenario(b, g, W) {
 const caja = async (s, corte, prop) => {
   let r = typeof corte === "function" ? await corte(s) : corte;
   if (typeof r === "string") r = { sel: r };
-  if (r && r.sel) { const b = await s.p.locator(r.sel).first().boundingBox(), m = r.margen || 0; r = [b.x - m + (r.dx || 0), b.y - m + (r.dy || 0), b.width + 2 * m, b.height + 2 * m]; }
+  if (r && r.sel) { const b = await s.p.locator(r.sel).filter({ visible: true }).first().boundingBox(), m = r.margen || 0; r = [b.x - m + (r.dx || 0), b.y - m + (r.dy || 0), b.width + 2 * m, b.height + 2 * m]; }
   if (!r) { const v = s.p.viewportSize(); r = [0, 0, v.width, v.height]; }
   let [x, y, w, h] = r; const cx = x + w / 2, cy = y + h / 2;
   if (corteCubre(corte)) { if (w / h > prop) w = h * prop; else h = w / prop; } else if (w / h > prop) h = w / prop; else w = h * prop;

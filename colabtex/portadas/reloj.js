@@ -36,6 +36,8 @@
     pasa(ms) { pasa(ms); R.css(); }
   };
   rSI(() => { if (!vivo) return; const h = real(), d = Math.min(100, h - ult); ult = h; pasa(d); }, 8);
+  /* Las semillas que un juego pide a `crypto` también. */
+  if (window.crypto) crypto.getRandomValues = a => { const b = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); for (let i = 0; i < b.length; i++) b[i] = Math.random() * 256; return a; };
   /* Azar repetible: la misma toma sale igual cada vez. */
   let s = window.__SEMILLA || 7; Math.random = () => { s = (s + 0x6D2B79F5) | 0; let q = Math.imul(s ^ (s >>> 15), 1 | s); q = (q + Math.imul(q ^ (q >>> 7), 61 | q)) ^ q; return ((q ^ (q >>> 14)) >>> 0) / 4294967296; };
 })();
