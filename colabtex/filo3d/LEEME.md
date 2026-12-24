@@ -10,6 +10,7 @@ navegador: su resultado queda en `juegos/club/filo/tex/` y `niveles/`.
 | `fondo.py <tex> 4096 24` | el horizonte `pano.webp` |
 | `cuartos.py <tex> [muestras]` | las 16 piezas con gente que se ven tras las ventanas, `cuartos.webp` |
 | `hornea.py <nivel.json> <niveles> [lado] [muestras] [sectores]` | viste el nivel (`viste.py`), calcula la luz y deja `<id>.bin`, `<id>.json`, `<id>-k.webp` (luz) y `<id>-kd.webp` (de dónde viene) |
+| `node solidos.cjs` | **después de cada `hornea.py`**: `niveles/solidos.js`, los edificios que se ven alrededor para que el motor los haga chocar (solo los alcanzables) |
 | `chico.py ../../juegos/club/filo` | **al final siempre**: copia todo a mitad de tamaño en `tex/m/` y `niveles/m/`, que es lo que baja la calidad «baja» |
 
 Preparar una vez: `python -m venv v && v/bin/pip install bpy opencv-python-headless numpy pillow`.

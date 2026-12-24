@@ -104,13 +104,32 @@
     L.length = n;
   }
 
+  // ---- lo que queda fuera del recorrido
+  // Las paredes siguen hacia arriba sin verse: nadie se sube a ellas para correr
+  // por fuera. Una caja con {bajo: true} no sigue: el camino pasa por encima.
+  const PARED = { fachada: 1, pantalla: 1, marco: 1 };
+  const CIELO = 4000, TOPE = { papel: 'tope' }, CANTO = { papel: 'tope', canto: true };
+  const pared = m => !!m && PARED[m.papel] === 1 && !m.bajo;
+  // Los edificios de la ciudad que no son parte del trazado (trazado.solidos, los
+  // saca filo3d/solidos.cjs): chocan igual que se ven, y pisar uno es caerse.
+  const FUERA = { papel: 'fuera' };
+  const esFuera = m => !!m && m.papel === 'fuera';
+
   // Solo las cajas que este paso puede tocar.
   function junta(e) {
-    const L = e.cerca, C = e.cajas; let n = 0;
+    const L = e.cerca, C = e.cajas, S = e.trazado && e.trazado.solidos, V = e.velos || (e.velos = []); let n = 0, k = 0;
+    const lado = b => b[0] < e.x + 1.6 && b[3] > e.x - 1.6 && b[2] < e.z + 1.6 && b[5] > e.z - 1.6;
+    const velo = (b, y0, y1, m) => {
+      const v = V[k] || (V[k] = [0, 0, 0, 0, 0, 0, null]); k++;
+      v[0] = b[0]; v[1] = y0; v[2] = b[2]; v[3] = b[3]; v[4] = y1; v[5] = b[5]; v[6] = m; L[n++] = v;
+    };
     for (let i = 0; i < C.length; i++) {
-      const b = C[i];
-      if (b[0] < e.x + 1.6 && b[3] > e.x - 1.6 && b[2] < e.z + 1.6 && b[5] > e.z - 1.6 &&
-          b[1] < e.y + 4 && b[4] > e.y - 2) L[n++] = b;
+      const b = C[i]; if (!lado(b) || b[1] >= e.y + 4) continue;
+      if (b[4] > e.y - 2) L[n++] = b;
+      if (pared(b[6])) velo(b, b[4], CIELO, b[6].muro ? CANTO : TOPE);
+    }
+    if (S) for (let i = 0; i < S.length; i++) {
+      const b = S[i]; if (lado(b) && b[1] < e.y + 4 && b[4] > e.y - 2) velo(b, b[1], b[4], FUERA);
     }
     L.length = n;
   }
@@ -135,7 +154,7 @@
     e.antSalta = e.antImpulso = e.reloj > 0; e.antDesliza = false;    // al revivir, lo que ya venía apretado no cuenta
     e.giro = e.giro | 0; e.alza = e.alza | 0;
     e.movilT = e.movilD = e.salvo = 0; e.cruza = false; e.movilZ = e.z; if (!e.moviles) e.moviles = [];
-    if (!e.cerca) e.cerca = [];
+    if (!e.cerca) e.cerca = []; e.fuera = false;
     if (!e.ev) e.ev = [];
   }
   const tranquilo = e => !!(e.op && e.op.tranquilo);
@@ -262,7 +281,7 @@
   // ---- desplazamiento con choques
   function trepaA(e, b, vx, vz, wx, wz, ex, s) {
     const sube = b[4] - e.y;
-    if (sube > K.trepa || e.trepa > 0) return;
+    if (sube > K.trepa || e.trepa > 0 || esFuera(b[6])) return;
     const v = largo(vx, vz) || 1, contra = (ex ? vx : vz) * s / v;
     if (contra < 0.5 || (ex ? wx : wz) * s < 0.2) return;
     if (!libre(e, e.x + (ex ? s * 0.5 : 0), b[4] + 0.02, e.z + (ex ? 0 : s * 0.5), K.bajo)) return;
@@ -289,7 +308,7 @@
       }
       // canto de un muro para correr: en el aire te corre al costado y sigues
       // con tu velocidad, así chocar de frente con él termina en engancharse
-      if (b[6] && b[6].muro && !e.suelo && min(a, c) < K.muroCanto + 2 * K.r && abs(ex ? e.vx : e.vz) > abs(ex ? e.vz : e.vx)) {
+      if (b[6] && (b[6].muro || b[6].canto) && !e.suelo && min(a, c) < K.muroCanto + 2 * K.r && abs(ex ? e.vx : e.vz) > abs(ex ? e.vz : e.vx)) {
         const q = min(min(a, c) + EPS, K.muroRoza * e.dtp) * (a < c ? -1 : 1), x0 = e.x, z0 = e.z;
         if (ex) { e.x = s > 0 ? b[0] - K.r - EPS : b[3] + K.r + EPS; e.z += q; }
         else { e.z = s > 0 ? b[2] - K.r - EPS : b[5] + K.r + EPS; e.x += q; }
@@ -311,10 +330,10 @@
     for (let i = 0; i < n; i++) {
       if (!eje(e, true, dx, wx, wz)) dx = 0;
       if (!eje(e, false, dz, wx, wz)) dz = 0;
-      e.y += dy;
+      e.y += dy; const baja = dy <= 0;          // con dos techos a la vez, el segundo no puede subirte encima
       for (let j = 0; j < L.length; j++) {
         const b = L[j]; if (!toca(b, e.x, e.y, e.z, e.h)) continue;
-        if (dy <= 0) { e.y = b[4] + EPS; suelo = true; e.piso = b[6] || null; } else e.y = b[1] - e.h - EPS;
+        if (baja) { e.y = b[4] + EPS; suelo = true; e.piso = b[6] || null; } else e.y = b[1] - e.h - EPS;
         dy = 0; e.choqueV = e.vy; e.vy = 0;
       }
     }
@@ -435,6 +454,7 @@
     // --- desplazamiento y contacto
     const antes = e.suelo, vy0 = e.vy;
     e.suelo = desplaza(e, dt, wx, wz);
+    if (e.suelo && esFuera(e.piso)) e.fuera = true;
     if (e.suelo && e.trepa > 0 && e.y < e.trepY) e.suelo = false;
     if (e.trepa > 0) { e.vx = e.tvx; e.vz = e.tvz; }     // trepar no corta la carrera
     if (e.suelo) {
@@ -463,5 +483,5 @@
     if (m <= a) { e.vx = tx; e.vz = tz; } else { e.vx += dx / m * a; e.vz += dz / m * a; }
   }
 
-  return { K, DT, VUELTA, seno, coseno, inicia, escala, mueve, recarga };
+  return { K, DT, VUELTA, seno, coseno, inicia, escala, mueve, recarga, pared };
 });
