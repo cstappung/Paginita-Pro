@@ -8,6 +8,7 @@ import { MEDALLAS_FILO, nivelFilo, relojFilo } from "../juegos/solo/filo-niveles
 import { marcas } from "./marcas.js";
 import { ARMA, crea as creaVidas } from "./vidas.js";
 import { crea as creaLeccion } from "./leccion.js";
+import { alReves, frases, lee as leeTeclas, rotulo } from "./teclas.js";
 
 const CAUSA = { bala: "Te dieron", culatazo: "Te golpeó el vigía", mastin: "Te alcanzó el mastín", escudo: "Te embistió el escudo", ronin: "Te alcanzó su espada", caida: "Al vacío", aplasta: "Te cayó encima", portico: "Chocaste con un pórtico", viga: "Chocaste con la viga", brazo: "Chocaste con el brazo", cable: "Chocaste con el cable", apagon: "Te alcanzó el Apagón" };
 const NOMBRE = { oro: "Oro", plata: "Plata", bronce: "Bronce" };
@@ -15,16 +16,20 @@ const RADIO = 17, LARGO = 2 * Math.PI * RADIO;
 const RACHA_S = 2.6;      // segundos entre cortes para que sigan contando juntos
 
 /* Las ayudas de `trazado.guia`: una línea, con el botón de lo que tengas en
-   las manos. Salen la primera vez que se corre un nivel, y vuelven si te caes
+   las manos (las teclas, las que eligió: `ponTeclas`). Salen la primera vez que se corre un nivel, y vuelven si te caes
    dos veces seguidas en el mismo tramo. */
 export const BOTON = {
-  tecla: { corre: "W", mira: "mouse", salta: "Espacio", desliza: "C", corta: "Clic", impulso: "Clic derecho o E", recarga: "R", sigue: "sin soltar W" },
-  mando: { corre: "Palanca izquierda", mira: "derecha", salta: "A", desliza: "B", corta: "Gatillo derecho", impulso: "Gatillo izquierdo", recarga: "X", sigue: "sin soltar la palanca" },
+  tecla: frases(),
+  mando: { corre: "Palanca izquierda", mira: "derecha", salta: "A", desliza: "B", corta: "Gatillo derecho", impulso: "Gatillo izquierdo", recarga: "X", poder: "Y", avanza: "la palanca", sigue: "sin soltar la palanca" },
   dedo: { corre: "Arrastra el dedo", salta: "Desliza hacia arriba", desliza: "Desliza hacia abajo", corta: "Toca", impulso: "Mantén el dedo y suelta", recarga: "Toca Recargar", sigue: "y corres por ella" }
 };
+export const ponTeclas = ajuste => { BOTON.tecla = frases(ajuste); };
+/* En medio de una frase, «Clic» va en minúscula y una tecla de una letra no. El
+   \x01 es la marca de leccion.js. */
+export const chico = t => t.replace(/^\x01?[A-ZÁÉÍÓÚÑ](?=[a-záéíóúñ])/, x => x.toLowerCase());
 /* Con pistola hay otras pistas, y las de pelear se dicen de otra forma. */
 const conPistola = (b, con) => {
-  const D = con === "dedo", tira = D ? "Toca" : con === "mando" ? "Gatillo derecho" : "Clic";
+  const D = con === "dedo", tira = b.corta;
   return {
     dispara: D ? "Toca lo que quieras darle: hacia ahí sale el tiro" : `${tira} para disparar: seis balas`,
     cerradura: `Dispárale a la caja ${D ? "verde: toca encima" : "verde"} y se abre la puerta`,
@@ -39,7 +44,7 @@ const conPistola = (b, con) => {
     cayendo: "Déjate caer y dispara mientras caes",
     recarga: `${b.impulso}: el impulso recarga al instante`,
     seco: `Sin balas: ${con === "dedo" ? "toca Recargar" : b.recarga + " recarga"}, y el impulso lo hace al instante`,
-    rafaga: D ? "Toca Ráfaga: les da a todos los que tengas al frente" : `${con === "mando" ? "Y" : "Q"}: les da a todos los que tengas al frente`
+    rafaga: D ? "Toca Ráfaga: les da a todos los que tengas al frente" : `${b.poder}: les da a todos los que tengas al frente`
   };
 };
 const PELEA_PISTOLA = {
@@ -50,12 +55,11 @@ const PELEA_PISTOLA = {
 /* Con la maza todo se dice antes: el golpe sale tarde. */
 const PELEA_MARTILLO = {
   corta: b => `${b.corta} un poco antes de llegar: el mazo demora en salir`, remata: b => `${b.corta} otra vez: con la guardia rota, cae`, duelo: b => `${b.corta} antes de tenerlo encima: el mazo le rompe la guardia`,
-  poder: (b, con) => `${con === "dedo" ? "Toca Terremoto" : con === "mando" ? "Y" : "Q"}: una grieta se lleva a todos los que tengas en línea`, escudo: b => `${b.corta} dos veces: el primer mazazo le abre el escudo`, ronin: () => "Pégale de lejos: el mazo llega más allá que su espada",
-  bala: b => `${b.corta} cuando dispare: el mazo tapa las balas al girar`, culatazo: () => "Pégale antes de tenerlo encima", mastin: b => `Salta y ${con_(b)}: caes sobre él con todo`, rompe: b => `${b.corta}: el mazo le rompe la guardia de frente`
+  poder: (b, con) => `${con === "dedo" ? "Toca Terremoto" : b.poder}: una grieta se lleva a todos los que tengas en línea`, escudo: b => `${b.corta} dos veces: el primer mazazo le abre el escudo`, ronin: () => "Pégale de lejos: el mazo llega más allá que su espada",
+  bala: b => `${b.corta} cuando dispare: el mazo tapa las balas al girar`, culatazo: () => "Pégale antes de tenerlo encima", mastin: b => `Salta y ${chico(b.corta)}: caes sobre él con todo`, rompe: b => `${b.corta}: el mazo le rompe la guardia de frente`
 };
-const con_ = b => b.corta === "Toca" ? "toca" : b.corta.toLowerCase();
-export function ayuda(haz, con, arma) {
-  const b = BOTON[con] || BOTON.tecla, pega = con === "dedo" ? "desliza hacia arriba y corres por ella" : `salta y no sueltes ${con === "mando" ? "la palanca" : "W"}`;
+export function ayuda(haz, con, arma, b = BOTON[con] || BOTON.tecla) {
+  const pega = con === "dedo" ? "desliza hacia arriba y corres por ella" : `salta y no sueltes ${b.avanza}`;
   if (arma === "martillo" && PELEA_MARTILLO[haz]) return PELEA_MARTILLO[haz](b, con);
   if (arma === "pistola" && PELEA_PISTOLA[haz]) { const t = PELEA_PISTOLA[haz]; return conPistola(b, con)[t] || t; }
   return ({
@@ -73,13 +77,13 @@ export function ayuda(haz, con, arma) {
     duelo: `${b.corta} cuando el aro se pone dorado`,
     impulso: `${b.impulso}: sales disparado hacia donde miras`,
     parte: con === "dedo" ? "Toca la pantalla para partir" : "",
-    poder: con === "dedo" ? "Toca Estocada y atraviesa a quienes tengas al frente" : `${con === "mando" ? "Y" : "Q"}: atraviesa a quienes tengas al frente`,
+    poder: con === "dedo" ? "Toca Estocada y atraviesa a quienes tengas al frente" : `${b.poder}: atraviesa a quienes tengas al frente`,
     ventila: "Entra al ventilador: te lanza hacia arriba",
     caida: "Déjate caer: desde arriba también se corta",
     // Los pórticos del tren: cada color se pasa de una sola forma (moviles.js).
     portico: con === "dedo" ? "Ámbar: desliza abajo. Rosado: a la derecha. Celeste: salta" : `Ámbar: ${b.desliza}. Rosado: a la derecha. Celeste: ${b.salta}`,
     viga: `Viga ámbar: ${con === "dedo" ? "desliza hacia abajo" : b.desliza + " para pasar por debajo"}`,
-    brazo: `Brazo rosado: ${con === "dedo" ? "arrastra a la derecha en el borde izquierdo" : con === "mando" ? "córrete a la derecha" : "D para correrte a la derecha"}`,
+    brazo: `Brazo rosado: ${con === "dedo" ? "arrastra a la derecha en el borde izquierdo" : con === "mando" ? "córrete a la derecha" : b.derecha + " para correrte a la derecha"}`,
     cable: `Cable celeste: ${con === "dedo" ? "desliza hacia arriba" : b.salta} para saltarlo`,
     cambio: `${b.salta} para cambiar de tren`,
     // Los consejos de quien ya cayó dos veces en el mismo tramo.
@@ -162,10 +166,10 @@ export function crea(ctx) {
     <div class="fi-racha" aria-hidden="true"></div>
     <div class="fi-parcial" aria-hidden="true"><b></b><span></span></div>
     <div class="fi-ayuda" role="status"></div>
-    <div class="fi-poder"><i></i><span>${ctx.tactil ? "Poder" : "<kbd>Q</kbd> <span class=\"fi-cual\">" + ARMA[T.arma || "katana"].poder + "</span>"}</span></div>
+    <div class="fi-poder"><i></i><span>${ctx.tactil ? "Poder" : "<kbd></kbd> <span class=\"fi-cual\">" + ARMA[T.arma || "katana"].poder + "</span>"}</span></div>
     <div class="fi-cae" aria-hidden="true"></div><div class="fi-causa" aria-hidden="true"></div>
     <div class="fi-vuelve" aria-hidden="true"><svg viewBox="-50 -50 100 100"><circle r="44" transform="rotate(-90)" pathLength="1"/></svg><span>Prepárate</span></div>
-    <button type="button" class="fi-son" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path class="s" d="M15 9.2a4 4 0 0 1 0 5.6M17.4 6.8a7.4 7.4 0 0 1 0 10.4"/><path class="n" d="m15.5 9.5 5 5m0-5-5 5"/></svg>${ctx.tactil ? "" : "<kbd>M</kbd>"}<b></b></button>
+    <button type="button" class="fi-son" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path class="s" d="M15 9.2a4 4 0 0 1 0 5.6M17.4 6.8a7.4 7.4 0 0 1 0 10.4"/><path class="n" d="m15.5 9.5 5 5m0-5-5 5"/></svg>${ctx.tactil ? "" : "<kbd></kbd>"}<b></b></button>
     <div class="fi-vel"><b>0</b> km/h</div>`;
   ctx.caja.appendChild(d);
   const $ = s => d.querySelector(s);
@@ -316,9 +320,16 @@ export function crea(ctx) {
     velV += (Math.sqrt(est.vx * est.vx + est.vz * est.vz) * 3.6 - velV) * Math.min(1, dt * 12);
     pon("v", Math.round(velV), x => { vel.textContent = x; });
   }
-  const ajusta = () => d.classList.toggle("fi-botones", !!(ctx.tactil && ctx.ajustes && ctx.ajustes.botones));
+  /* Las teclas que eligió: en las ayudas, en el poder y en el parlante. */
+  function teclas() {
+    const a = (ctx.ajustes || {}).teclas; ponTeclas(a); if (ctx.tactil) return;
+    const m = leeTeclas(a), pinta = (en, id) => { const k = en.querySelector("kbd"), c = m[id][0]; k.textContent = c ? rotulo(c, a && a.letras) : ""; k.hidden = !c; };
+    pinta(poder, "poder"); pinta(son, "silencia"); mias = alReves(m); lec?.ajusta(manos()); dada = null;
+  }
+  let mias = {};
+  const ajusta = () => { teclas(); d.classList.toggle("fi-botones", !!(ctx.tactil && ctx.ajustes && ctx.ajustes.botones)); };
   /* Volumen a la vista mientras se corre. Con el mouse capturado no hay cómo
-     tocarlo: M silencia y + o − lo mueven. Es el mismo del resto del sitio. */
+     tocarlo: M (o la que se eligió; llega por control.js) silencia y + o − lo mueven, si no son de otra acción. Es el mismo del resto del sitio. */
   const V = globalThis.VolumenJuego, viejo = new AbortController();
   let sonE = 0;
   function pintaSon(ver) {
@@ -327,17 +338,16 @@ export function crea(ctx) {
     if (!ver) return;
     sonT.textContent = no ? "Sin sonido" : V.volumen() + " %"; son.classList.add("ve"); clearTimeout(sonE); sonE = setTimeout(() => son.classList.remove("ve"), 1200);
   }
+  const calla = () => { if (!V) return; V.silenciar(!V.silenciado()); pintaSon(true); };
   if (V) {
-    const calla = () => { V.silenciar(!V.silenciado()); pintaSon(true); };
     son.addEventListener("click", e => { e.stopPropagation(); calla(); son.blur(); }, { signal: viejo.signal });
     addEventListener("keydown", e => {
-      if (d.hidden || ctx.estado() !== "juega" || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.code === "KeyM") { if (!e.repeat) calla(); }
-      else if (e.key === "+" || e.key === "-") { V.fijar(V.volumen() + (e.key === "+" ? 10 : -10)); pintaSon(true); }
+      if (d.hidden || ctx.estado() !== "juega" || e.ctrlKey || e.metaKey || e.altKey || mias[e.code]) return;
+      if (e.key === "+" || e.key === "-") { V.fijar(V.volumen() + (e.key === "+" ? 10 : -10)); pintaSon(true); }
     }, { signal: viejo.signal });
   } else son.hidden = true;
   ajusta(); reinicia();
-  return { ajusta, reinicia, evento, cuadro, ve(si) { d.hidden = !si; if (si && V) pintaSon(); }, suelta() { viejo.abort(); clearTimeout(sonE); d.remove(); },
+  return { ajusta, calla, reinicia, evento, cuadro, ve(si) { d.hidden = !si; if (si && V) pintaSon(); }, suelta() { viejo.abort(); clearTimeout(sonE); d.remove(); },
     /* La cuenta corta al volver de la pausa: un aro que se cierra. */
     vuelve(si) { vuelve.classList.toggle("va", !!si); if (!si) return; for (const e of [causa, cae, racha, parcial]) e.classList.remove("va"); lanza(vuelve.querySelector("circle")); },
     /* Antes de la primera carrera se pintan una vez los avisos, para que el navegador ya los tenga compuestos. */

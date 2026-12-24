@@ -1,12 +1,12 @@
 /* FILO — controles: teclado y mouse, mando y dedo → la entrada del motor.
    Dueño: Movimiento.
 
-   Computador: WASD o flechas, mouse para mirar, Espacio salta, C se desliza,
-   clic corta, clic derecho o E da el impulso (en el aire, mantenerlo frena el
-   tiempo), Q usa el poder, R recarga la pistola, Retroceso vuelve a empezar (lejos de
-   la mano: es fácil perder una carrera larga), P o Esc pausa. Nada importante
-   va en Ctrl (Ctrl+W cierra la pestaña) ni en Shift (cinco veces abre un aviso
-   de Windows).
+   Computador: cada quien elige sus teclas (teclas.js). De fábrica: WASD o
+   flechas, mouse para mirar, Espacio salta, C se desliza, clic corta, clic
+   derecho o E da el impulso (en el aire, mantenerlo frena el tiempo), Q usa el
+   poder, R recarga la pistola, Retroceso vuelve a empezar (lejos de la mano: es
+   fácil perder una carrera larga), P pausa. Esc pausa siempre. De fábrica nada
+   va en Shift (cinco veces abre un aviso de Windows).
 
    Celular: se corre solo. Arrastrar gira la vista; un golpe de dedo hacia
    arriba salta y hacia abajo desliza; tocar corta; mantener quieto y soltar da
@@ -17,10 +17,12 @@
    Con pistola el clic dispara y Q es la ráfaga; con dedo se dispara a donde
    se toca (punteria.js). */
 
+import { alReves, lee as leeTeclas } from './teclas.js';
+
 const DT = 1 / 120, VUELTA = 4096, TOPE_ALZA = 1000;
 const BOTONES = ['salta', 'desliza', 'impulso', 'tajo', 'poder', 'recarga'];
-const TECLA = { Space: 'salta', KeyC: 'desliza', KeyE: 'impulso', KeyQ: 'poder', KeyR: 'recarga', M0: 'tajo', M2: 'impulso' };
-const EJE = { KeyW: 'w', ArrowUp: 'w', KeyS: 's', ArrowDown: 's', KeyA: 'a', ArrowLeft: 'a', KeyD: 'd', ArrowRight: 'd' };
+const EJE = { adelante: 'w', atras: 's', izquierda: 'a', derecha: 'd' };
+const PIDE = new Set(['reinicia', 'pausa', 'silencia']);      // no son del motor: se le piden a main.js
 const SENS_MOUSE = 1.37;                       // unidades de giro por pixel (0,12°)
 const SENS_DEDO = 3.3, SENS_PALANCA = 2350;    // por pixel; por segundo
 const corto = a => ((a + VUELTA * 1.5) % VUELTA + VUELTA) % VUELTA - VUELTA / 2;
@@ -69,7 +71,11 @@ export function crea(ctx) {
   // Las teclas que el dedo sigue apretando, también en pausa: al volver no hay
   // que soltar W y apretarla de nuevo. Solo las que se mantienen.
   const fisicas = new Set();
-  function retoma() { for (const c of fisicas) if (EJE[c]) eje[EJE[c]].add(c); else if (TECLA[c] === 'desliza') baja('desliza', c); }
+  function retoma() { for (const c of fisicas) { const q = tecla[c]; if (EJE[q]) eje[EJE[q]].add(c); else if (q === 'desliza') baja(q, c); } }
+  // Lo que hace una tecla o un botón del mouse, según lo que eligió quien juega.
+  let tecla = alReves(leeTeclas(ajustes.teclas));
+  function aprieta(c) { const q = tecla[c]; if (!q) return; if (PIDE.has(q)) accion(q); else if (EJE[q]) eje[EJE[q]].add(c); else baja(q, c); }
+  function afloja(c) { const q = tecla[c]; if (EJE[q]) eje[EJE[q]].delete(c); else if (boton[q]) sube(q, c); }
 
   // ---------- mirada ----------
   function mira(dx, dy) { giro -= dx * ajustes.sens; alza = tope(alza - dy * ajustes.sens * (ajustes.invertir ? -1 : 1), TOPE_ALZA); }
@@ -78,14 +84,11 @@ export function crea(ctx) {
   addEventListener('keydown', e => {
     fisicas.add(e.code);
     if (!juega()) return;
-    if (TECLA[e.code] || EJE[e.code]) e.preventDefault();
+    if (tecla[e.code]) e.preventDefault();
     if (e.repeat) return;
-    if (e.code === 'Backspace') { e.preventDefault(); accion('reinicia'); }
-    else if (e.code === 'Escape' || e.code === 'KeyP') accion('pausa');
-    else if (TECLA[e.code]) baja(TECLA[e.code], e.code);
-    else if (EJE[e.code]) eje[EJE[e.code]].add(e.code);
+    if (e.code === 'Escape') accion('pausa'); else aprieta(e.code);
   }, op);
-  addEventListener('keyup', e => { fisicas.delete(e.code); if (TECLA[e.code]) sube(TECLA[e.code], e.code); else if (EJE[e.code]) eje[EJE[e.code]].delete(e.code); }, op);
+  addEventListener('keyup', e => { fisicas.delete(e.code); afloja(e.code); }, op);
   addEventListener('blur', () => { fisicas.clear(); suelta(); }, op);
   const preso = () => document.pointerLockElement === lienzo;
   function pideMouse() {
@@ -110,9 +113,10 @@ export function crea(ctx) {
     // El clic que captura el mouse no corta; si el navegador no deja
     // capturarlo (suelto), todos los clics cortan.
     if (!preso()) { const libre = suelto; pideMouse(); if (e.button === 0 && !libre) return; }
-    const b = TECLA['M' + e.button]; if (b) baja(b, 'M' + e.button);
+    aprieta('M' + e.button);
   }, op);
-  addEventListener('mouseup', e => { const b = TECLA['M' + e.button]; if (b) sube(b, 'M' + e.button); }, op);
+  // Los botones laterales van a la página anterior si no se frenan aquí.
+  addEventListener('mouseup', e => { if (e.button > 2 && juega()) e.preventDefault(); afloja('M' + e.button); }, op);
   addEventListener('contextmenu', e => { if (juega()) e.preventDefault(); }, op);
   document.addEventListener('pointerlockchange', () => {
     primero = true; if (preso()) suelto = false;
@@ -240,7 +244,7 @@ export function crea(ctx) {
     mira: () => ({ giro, alza }),
     reinicia(e) { est = e; giro = e.giro; alza = 0; arranco = false; suelta(); retoma(); },
     evento(ev, e) { est = e; if (ev[0] === 'revive') { giro = e.giro; alza = 0; apunta?.dado(); } else if (ev[0] === 'tiro') apunta?.dado(); else if (ev[0] === 'arma' && caja) { apunta?.dado(); const p = caja.querySelector('[data-b=poder]'), t = caja.querySelector('[data-b=tajo]'); if (p) p.textContent = nombre(1); if (t) t.textContent = nombre(0); } },
-    ajusta() { caja?.classList.toggle('con-botones', !!ajustes.botones); },
+    ajusta() { tecla = alReves(leeTeclas(ajustes.teclas)); caja?.classList.toggle('con-botones', !!ajustes.botones); },
     toma() { retoma(); if (caja) caja.hidden = false; else { lienzo.focus({ preventScroll: true }); if (!conMando()) pideMouse(); } },
     deja() { if (caja) caja.hidden = true; if (document.pointerLockElement) document.exitPointerLock(); suelta(); },
     suelta() { ab.abort(); Mando?.libera?.(cfg); caja?.remove(); },
