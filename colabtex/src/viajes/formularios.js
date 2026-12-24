@@ -13,6 +13,8 @@ import * as M from "./monedas.js";
 import * as fb from "./fb-viajes.js";
 import { S, modelo, tasaSugerida, monedasDelViaje, ir } from "./estado.js";
 import { esc, $, $$, modal, confirmar, aviso, fallo, avatar, nombreHtml, plata, copiar, compartir, comprimirImagen } from "./ui.js";
+import { editorBoleta, detallePersonas, textoBoleta } from "./boleta-ui.js";
+import { deGasto } from "./boleta.js";
 import { timeAgo } from "../util.js";
 
 const fmt = (n, cod) => M.formato(n, cod);
@@ -43,6 +45,7 @@ function lineaTasa(mon, base, tasa) {
 export function formularioGasto(tid, g0, { duplicar = false } = {}) {
   const m = modelo(tid);
   if (!m) return;
+  if (g0 && !duplicar && deGasto(g0)) return editorBoleta(tid, { gasto: g0 });
   const editando = g0 && !duplicar;
   const todos = m.personas.map(p => p.id);
   let ent = {};
@@ -266,6 +269,7 @@ export function formularioGasto(tid, g0, { duplicar = false } = {}) {
         <div class="chips peq">${m.personas.map(p => chipPersona(p, it.p.has(p.id), `data-ip="${i}"`)).join("")}</div>
       </div>`).join("")}</div>
       <button type="button" class="btn2 ancho" id="gItemMas">＋ Agregar ítem</button>
+      ${editando ? "" : '<button type="button" class="btn2 ancho" id="gLeer">📷 Leer los ítems de una foto</button>'}
       <div class="filas resumen-items">${m.personas.map(p => `<div class="fila" data-fila="${esc(p.id)}">${avatar(p, 22)}<span class="fn" translate="no">${esc(p.nombre)}</span><span class="prev" data-prev="${esc(p.id)}"></span></div>`).join("")}</div>
       <div class="pista" id="gExtra"></div>`;
     $$("[data-id]", h).forEach(x => x.oninput = () => { F.items[+x.dataset.id].d = x.value; });
@@ -276,6 +280,7 @@ export function formularioGasto(tid, g0, { duplicar = false } = {}) {
       it.p.has(id) ? it.p.delete(id) : it.p.add(id);
       b.classList.toggle("on", it.p.has(id)); actualizar();
     });
+    if (el("gLeer")) el("gLeer").onclick = () => { md.cerrar(); editorBoleta(tid); };
     el("gItemMas").onclick = () => {
       F.items.push({ d: "", m: "", p: new Set(todos) }); pintaItems(); actualizar();
       const ins = $$("[data-id]", h); ins[ins.length - 1].focus();
@@ -489,6 +494,7 @@ export function detalleGasto(tid, gid) {
     <div class="fila">${avatar(m.pmap[p], 26)}<span class="fn">${nombreHtml(m.pmap[p])}${p === m.yo ? ' <i class="tu">tú</i>' : ""}</span>
       <span class="monto-f">${plata(n, g.moneda)}${conv ? `<small>${plata(convertido[p] || 0, m.base)}</small>` : ""}</span></div>`).join("");
   let ent = {}; try { ent = JSON.parse(g.entrada || "{}"); } catch (e) { /* */ }
+  const bol = deGasto(g);
   const items = ent.modo === "items" && ent.r && ent.r.items ? ent.r.items.filter(i => i.m > 0) : [];
   const md = modal(`
     <div class="md-cab det-cab">
@@ -499,7 +505,8 @@ export function detalleGasto(tid, gid) {
     <div class="md-cuerpo">
       <div class="det-total">${plata(g.total, g.moneda)}${conv ? `<small>≈ ${plata(conv.total, m.base)} · ${esc(lineaTasa(g.moneda, m.base, g.tasa))}</small>` : ""}</div>
       ${esPago ? "" : `<div class="sec-t">Pagó</div><div class="filas">${lista(g.pagan, conv && conv.pagan)}</div>
-      <div class="sec-t">Le toca a cada uno <span class="pista">· ${esc((C.MODOS.find(x => x.id === g.modo) || { nombre: "montos" }).nombre.toLowerCase())}</span></div><div class="filas">${lista(g.deben, conv && conv.deben)}</div>`}
+      ${bol && !conv ? "" : `<div class="sec-t">Le toca a cada uno <span class="pista">· ${esc((C.MODOS.find(x => x.id === g.modo) || { nombre: "montos" }).nombre.toLowerCase())}</span></div><div class="filas">${lista(g.deben, conv && conv.deben)}</div>`}`}
+      ${bol ? `<div class="sec-t">🧾 Lo de cada uno</div>${detallePersonas(bol, m)}<button class="btn2 ancho" id="dComp">📤 Compartir el detalle</button>` : ""}
       ${items.length ? `<details class="sec"><summary>🧾 ${items.length} ítems</summary><div class="filas">${items.map(i => `<div class="fila"><span class="fn" translate="no">${esc(i.d || "Ítem")}</span><span class="pista" translate="no">${esc((i.p || []).map(m.nombre).join(", "))}</span><span class="monto-f">${plata(M.aMenor(i.m, g.moneda), g.moneda)}</span></div>`).join("")}</div></details>` : ""}
       ${g.nota ? `<div class="nota-g" translate="no">${esc(g.nota)}</div>` : ""}
       ${g.recibo ? '<div class="recibo-det" id="dRecibo"><span class="pista">Cargando la foto…</span></div>' : ""}
@@ -539,6 +546,7 @@ export function detalleGasto(tid, gid) {
     } else h.innerHTML = '<span class="pista">La foto no está disponible.</span>';
   }).catch(() => { const h = el("dRecibo"); if (h) h.innerHTML = '<span class="pista">No se pudo cargar la foto.</span>'; });
   el("dEditar").onclick = () => { md.cerrar(); esPago ? formularioPago(tid, { gasto: g }) : formularioGasto(tid, g); };
+  if (el("dComp")) el("dComp").onclick = () => compartir(g.desc, textoBoleta(g, bol, m));
   if (el("dDup")) el("dDup").onclick = () => { md.cerrar(); formularioGasto(tid, g, { duplicar: true }); };
   el("dBorrar").onclick = async () => {
     if (!await confirmar("¿Borrar?", `Se borrará <b translate="no">${esc(esPago ? "este pago" : g.desc)}</b> para todos los del viaje.`, { si: "Borrar", peligro: true })) return;
@@ -645,11 +653,12 @@ export async function invitar(tid) {
     catch (e) { fallo("No se pudo crear el enlace", e); return; }
   }
   const url = () => `${location.origin}${location.pathname}#/unir/${token}`;
-  const texto = () => `¡Únete a «${m.meta.nombre}» para dividir los gastos del viaje! ${m.meta.emoji || "🧳"}`;
+  const esBoleta = m.meta.tipo === "boleta";
+  const texto = () => esBoleta ? `Esta es la cuenta de «${m.meta.nombre}», con lo que le toca a cada uno 🧾` : `¡Únete a «${m.meta.nombre}» para dividir los gastos del viaje! ${m.meta.emoji || "🧳"}`;
   const md = modal(`
-    <div class="md-cab"><h3>Invitar al viaje</h3><button class="x" data-cerrar aria-label="Cerrar">✕</button></div>
+    <div class="md-cab"><h3>${esBoleta ? "Invitar a ver la boleta" : "Invitar al viaje"}</h3><button class="x" data-cerrar aria-label="Cerrar">✕</button></div>
     <div class="md-cuerpo">
-      <p class="txt">Manda este enlace a quien vaya contigo. Al abrirlo inicia sesión con Google, entra al viaje y elige quién es en la lista.</p>
+      <p class="txt">${esBoleta ? "Manda este enlace a los de la mesa. Al abrirlo inician sesión, eligen quiénes son y ven su parte." : "Manda este enlace a quien vaya contigo. Al abrirlo inicia sesión con Google, entra al viaje y elige quién es en la lista."}</p>
       <div class="enlace"><input class="inp" id="iUrl" readonly><button class="btn" id="iCopiar">Copiar</button></div>
       <div class="botones-inv">
         <a class="btn2 wa" id="iWa" target="_blank" rel="noopener">🟢 WhatsApp</a>

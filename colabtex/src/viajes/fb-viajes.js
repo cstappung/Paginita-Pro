@@ -7,7 +7,8 @@
 
      viajes/<tid>/
        meta        {nombre, emoji, moneda, desde, hasta, nota, presupuesto,
-                    simplificar, archivado, token, creado, creadoPor}
+                    simplificar, archivado, token, creado, creadoPor,
+                    tipo: "boleta" si es una boleta suelta (sin él, un viaje)}
        acceso/<uid>   {rol: "owner"|"miembro", via?, at}   quién puede ENTRAR
        personas/<pid> {nombre, uid?, color, pago?, at}      entre quiénes se reparte
        gastos/<gid>   el gasto o pago (forma en calc.js)
@@ -91,6 +92,29 @@ export async function crearViaje(meta, user, nombres) {
   await set(ref(db, `misViajes/${user.uid}/${tid}`), Date.now());
   await actividad(tid, user, "creó el viaje", "viaje");
   return tid;
+}
+
+/* Una boleta suelta: un «viaje» con meta.tipo = "boleta" y un solo gasto,
+   todo en una escritura (o queda entera o no queda). `personas` trae ids
+   de mentira; `gasto(ids)` recibe el mapa a los de verdad. */
+export async function crearBoleta(meta, user, personas, gasto, foto) {
+  const tid = nuevoId("viajes"), gid = nuevoId(`viajes/${tid}/gastos`), ids = {}, ps = {};
+  personas.forEach((p, i) => {
+    ids[p.id] = nuevoId(`viajes/${tid}/personas`);
+    ps[ids[p.id]] = { nombre: p.nombre.slice(0, 60), color: p.color, at: Date.now() + i };
+    if (p.uid === user.uid) ps[ids[p.id]].uid = user.uid;
+  });
+  const g = gasto(ids);
+  await set(ref(db, `viajes/${tid}`), {
+    meta: Object.assign({}, meta, { tipo: "boleta", emoji: "🧾", creado: Date.now(), creadoPor: user.uid, simplificar: true }),
+    acceso: { [user.uid]: { rol: "owner", at: Date.now() } }, personas: ps, gastos: { [gid]: g }
+  });
+  await set(ref(db, `misViajes/${user.uid}/${tid}`), Date.now());
+  actividad(tid, user, `dividió la boleta «${g.desc}»`, "viaje", gid);
+  /* La boleta ya está guardada: que falle la foto no la echa atrás. */
+  let sinFoto = null;
+  if (foto) await guardarRecibo(tid, gid, foto).catch(e => { sinFoto = e; });
+  return { tid, gid, sinFoto };
 }
 
 export const guardarMeta = (tid, cambios) => {

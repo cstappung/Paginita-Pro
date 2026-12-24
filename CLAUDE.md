@@ -48,7 +48,7 @@ before the first edit. Read only the docs the task needs.
 | ColabTeX ⇄ GitHub: repo, pull, push, commit, ramas, conflictos de mezcla | `docs/claude/colabtex-github.md` (+ `docs/claude/colabtex.md`) |
 | ColabDraw, dibujo, figuras, SVG | `colabtex/src/draw/CLAUDE.md` |
 | Informes, reportes, errores, ⚑ | `docs/claude/informes.md` |
-| Viajes, dividir gastos, Splitwise, saldos, monedas, tipo de cambio | `docs/claude/viajes.md` |
+| Viajes, dividir gastos, boletas, propina, Splitwise, saldos, monedas | `docs/claude/viajes.md` |
 | Radar Inmobiliario, propiedades, avisos, portales, rentabilidad, mapa de calor | `docs/claude/radar.md` |
 | Firebase rules, Storage, security, deploy, any new RTDB node | `docs/claude/firebase.md` |
 | Idiomas, traducción, i18n | `docs/claude/i18n.md` |
