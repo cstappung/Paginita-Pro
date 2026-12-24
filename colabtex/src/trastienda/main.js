@@ -20,11 +20,12 @@ import * as Salida from "./salida.js";
 import * as Control from "./control.js";
 import * as Interfaz from "./interfaz.js";
 import * as Sonido from "./sonido.js";
+import * as Voz from "./voz.js";
 import * as Marcas from "./marcas.js";
 import { FRASES, LLAMADAS, NIVELES, ORDEN, TOTAL, porque as porQue } from "./textos.js";
 
 const K_AJ = "jg.trastienda.ajustes", par = new URLSearchParams(location.search), caja = document.getElementById("trastienda"), lienzo = document.getElementById("lienzo");
-const ajustes = { sensibilidad: 1, calidad: "auto", tranquilo: false, destellos: true, movimiento: true, sustos: true, subtitulos: false, invertir: false };
+const ajustes = { sensibilidad: 1, calidad: "auto", tranquilo: false, destellos: true, movimiento: true, sustos: true, subtitulos: false, invertir: false, micro: "abierto", voces: 1 };
 try { Object.assign(ajustes, JSON.parse(localStorage.getItem(K_AJ) || "{}")); } catch (_) { /* sin guardado */ }
 if (matchMedia("(prefers-reduced-motion: reduce)").matches && !localStorage.getItem(K_AJ)) { ajustes.movimiento = false; ajustes.destellos = false; }
 const sello = (document.currentScript && document.currentScript.src || (document.querySelector("script[src*='trastienda.js']") || {}).src || "").split("?")[1] || "";
@@ -44,8 +45,9 @@ const ctx = {
   get calidad() { return calidad; }, url: p => p + (sello ? "?" + sello : ""), estado: () => estado, accion, prueba: par.has("prueba"),
 };
 const mat = Mat.crea(ctx), sal = Salida.crea(ctx), ctl = Control.crea(ctx), son = Sonido.crea(ctx);
-ctx.mando = () => ctl.conMando(); ctx.toque = () => son.despierta();
-const ui = Interfaz.crea(ctx), linea = EnLinea.crea(ctx, { empieza(c) { grupo = "linea"; confLinea = c; } }); let confLinea = null; let piezas, criatura, vista; const sec = [1, 1, 1, 1], U = mat.U; ctx.sub = (t, l) => ui.sub(t, l); ctx.sec = sec; ctx.cuerpo = cuerpo.c; ctx.hoja = n => hoja(n, ctx.mapa); ctx.negro = U.uNegro.value; ctx.parpa = 1; ctx.lugar = Cercania.crea(ctx, U); ctx.coleccion = () => marcas.notas(); ctx.nivel = () => nivel;
+ctx.mando = () => ctl.conMando(); ctx.toque = () => { son.despierta(); voz.toque(); };
+const ui = Interfaz.crea(ctx), linea = EnLinea.crea(ctx, { empieza(c) { grupo = "linea"; confLinea = c; } }); let confLinea = null;
+const voz = Voz.crea(ctx, { senal: linea.senal, conf: () => confLinea, est: () => est, ojos, ui, alMicro: (activa, abierto) => ctl.micro(activa, abierto) }); voz.camara(camara); let piezas, criatura, vista; const sec = [1, 1, 1, 1], U = mat.U; ctx.sub = (t, l) => ui.sub(t, l); ctx.sec = sec; ctx.cuerpo = cuerpo.c; ctx.hoja = n => hoja(n, ctx.mapa); ctx.negro = U.uNegro.value; ctx.parpa = 1; ctx.lugar = Cercania.crea(ctx, U); ctx.coleccion = () => marcas.notas(); ctx.nivel = () => nivel;
 const misHojas = () => [ORDEN, ...yo().notas], portada = () => ui.portada(marcas.linea(nivel), marcas.notas().length, nivel, marcas.salio);
 
 function calidades(c) { calidad = c; const p = c === "alta" ? 1.5 : c === "media" ? 1.15 : 0.85, dpr = +par.get("dpr") || Math.min(devicePixelRatio || 1, p); render.setPixelRatio(dpr); if (vista) { const t = c === "alta" ? 1536 : c === "media" ? 1024 : 512; if (vista.foco.shadow.mapSize.x !== t) { vista.foco.shadow.mapSize.set(t, t); if (vista.foco.shadow.map) { vista.foco.shadow.map.dispose(); vista.foco.shadow.map = null; } } } mide(true); }
@@ -76,7 +78,7 @@ async function arranca() {
     ui.carga(0.03, "Buscando la puerta"); calidades(ajustes.calidad === "auto" ? (ctx.tactil ? "baja" : "alta") : ajustes.calidad); if (par.get("c")) calidades(par.get("c"));
     [piezas] = await Promise.all([Mundo.bajaPiezas(ctx), mat.listo, son.listo]); criatura = await Criatura.crea(ctx, mat); vista = await Vista.crea(ctx, mat, piezas); compas = await Compas.crea(ctx, mat, piezas); calidades(calidad);
     if (linea.activa) { ui.carga(0.1, "Esperando a la sala"); await linea.lista; }
-    cargando = prepara(confLinea ? confLinea.semilla : +par.get("semilla") || (Math.random() * 1e9 | 0), confLinea ? confLinea.nivel || 1 : +par.get("nivel") || marcas.nivel()); await cargando; estado = "portada"; negQ = 0; portada(); ui.ve("portada");
+    cargando = prepara(confLinea ? confLinea.semilla : +par.get("semilla") || (Math.random() * 1e9 | 0), confLinea ? confLinea.nivel || 1 : +par.get("nivel") || marcas.nivel()); await cargando; estado = "portada"; negQ = 0; portada(); ui.ve("portada"); if (grupo === "linea") voz.lista();
   } catch (e) { console.error(e); ui.carga(0.5, "No se pudo abrir: este navegador no permite gráficos 3D, o falló la descarga. Recarga la página."); }
 }
 
@@ -93,9 +95,11 @@ function accion(a, d) {
   else if (a === "sigue") { if (estado !== "pausa") return; if (ui.actual() === "hoja" && d !== undefined) vista.gesto("guarda", 0, 0, 0, 0.45, mundo.hojaMalla(d, true)); estado = "juega"; ui.ve(null); ctl.toma(); son.calla(false); }
   else if (a === "notas") { if (estado !== "juega") return; estado = "pausa"; ctl.deja(); son.calla(true); ui.notas(misHojas(), null); }
   else if (a === "llena") { const d = document, f = d.fullscreenElement || d.webkitFullscreenElement; try { const r = f ? (d.exitFullscreen || d.webkitExitFullscreen).call(d) : (d.documentElement.requestFullscreen || d.documentElement.webkitRequestFullscreen).call(d.documentElement); if (r && r.catch) r.catch(() => {}); } catch (_) { /* no se puede aquí */ } }
+  else if (a === "voz") voz.alterna();
+  else if (a === "micro") voz.aprieta(d);
   else if (a === "mudo") { if (window.VolumenJuego) { VolumenJuego.silenciar(!VolumenJuego.silenciado()); ui.aviso(VolumenJuego.silenciado() ? "Sin sonido (M)" : "Con sonido (M)", 1.6); } }
   else if (a === "portada") { if (grupo === "linea") { estado = "portada"; est.usada = false; son.calla(true); ui.ve("portada"); return; } estado = "portada"; est.usada = true; son.calla(false); negQ = 0; portada(); ui.ve("portada"); }
-  else if (a === "ajuste") { Object.assign(ajustes, d); try { localStorage.setItem(K_AJ, JSON.stringify(ajustes)); } catch (_) { /* sin guardado */ } if (d.calidad) calidades(d.calidad === "auto" ? (ctx.tactil ? "baja" : "alta") : d.calidad); if ("tranquilo" in d && est) est.op.tranquilo = d.tranquilo; }
+  else if (a === "ajuste") { Object.assign(ajustes, d); try { localStorage.setItem(K_AJ, JSON.stringify(ajustes)); } catch (_) { /* sin guardado */ } if (d.calidad) calidades(d.calidad === "auto" ? (ctx.tactil ? "baja" : "alta") : d.calidad); if (d.micro) voz.ajusta(); if ("tranquilo" in d && est) est.op.tranquilo = d.tranquilo; }
 }
 function entra() { estado = "juega"; est.usada = true; neg = 1; negQ = 0; ui.ve(null); ctl.toma(); son.calla(false); marcas.entro(est.suc.join("+")); marcas.elige(nivel); const j = yo(); ctl.pon(j.giro, -0.5); ui.aviso(grupo === "linea" && nivel === 1 ? "Nora no volvió de su turno. Búsquenla: hay un papel en el piso." : Ni().entrada ? Ni().entrada : ctx.tactil ? "Hay un papel en el piso. Tómalo con el botón de la mano." : "Hay un papel en el piso. Léelo con E.", 6); }
 const cuantos = () => est.tab[0] + est.tab[1] + est.tab[2];
@@ -222,7 +226,7 @@ function cuadro(t) {
   // Calidad automática
   if (estado === "juega" && real < 0.5) { nf++; tf += real; if (mostrar && t - fpsT > 1000) { fpsT = t; ui.fps(Math.round(nf / tf) + " cuadros/s · " + calidad); } if (nf >= 150) { const m = tf / nf; if (ajustes.calidad === "auto" && !par.get("c") && m > 0.0225 && calidad !== "baja") calidades(calidad === "alta" ? "media" : "baja"); nf = tf = 0; } }
 }
-const api = window.__trastienda = { para: false, get est() { return est; }, get estado() { return estado; }, get calidad() { return calidad; }, ctl, ui, son, Motor, M, render, ctx, accion, get vista() { return vista; }, get mundo() { return mundo; }, get compas() { return compas; }, get red() { return red; }, get grupo() { return grupo; }, get criatura() { return criatura; }, camara,
+const api = window.__trastienda = { para: false, get est() { return est; }, get estado() { return estado; }, get calidad() { return calidad; }, ctl, ui, son, Motor, M, render, ctx, accion, voz, get vista() { return vista; }, get mundo() { return mundo; }, get compas() { return compas; }, get red() { return red; }, get grupo() { return grupo; }, get criatura() { return criatura; }, camara,
   avanza(n, e = {}, dt = 1 / 60) { for (let i = 0; i < n && corre(); i++) pasos(1, typeof e === "function" ? e(est) : { giro: ctl.mira.giro, alza: ctl.mira.alza, ...e }); this.pinta(dt * Math.min(n, 6)); return { t: est.t, dib: render.info.render.calls, tri: render.info.render.triangles }; },
   pinta(dt = 0) { ex = NaN; dibuja(dt || 0.016, 1); ui.cuadro(est, yo(), 0.016, estado === "juega"); if (estado === "juega") rumbo(0.016); }, pon(x, z, g, al) { const j = yo(); j.x = j.xa = x; j.z = j.za = z; j.dist = null; ctl.pon(g, al || 0); vista.reinicia(); }, sinNegro() { neg = negQ = 0; } };
 caja.classList.toggle("sin-llena", !(document.fullscreenEnabled || document.webkitFullscreenEnabled)); new ResizeObserver(() => mide()).observe(caja); document.addEventListener("visibilitychange", () => { if (document.hidden && estado === "juega") accion("pausa"); });

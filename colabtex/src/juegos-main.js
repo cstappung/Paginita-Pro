@@ -3414,7 +3414,7 @@ const NOVEDADES = [
     ficha: "uno", juego: "uno", boton: "Jugar", reglas: ["uno"], modo: "multi", jugadores: "2–10 jugadores" },
   { id: "trastiendahondo", color: "#c9a227", alta: "2026-12-24", titulo: "Trastienda: dos niveles más abajo",
     gancho: "Los túneles y las piscinas, cada uno con su monstruo", datos: [["2", "niveles nuevos"], ["2", "monstruos nuevos"], ["🎧", "mejor con audífonos"]],
-    lema: "En los túneles, el Farolero busca luces en lo oscuro: si su lámpara se apaga, te vio, y tienes un instante para apagar la tuya. En las piscinas el agua sube con cada bomba que enciendes, y el Bañista solo se ve en el reflejo: siente las olas, así que a veces lo único que sirve es quedarse inmóvil. Los tres niveles se eligen desde el principio, a solas, con Tomás o en una sala con hasta tres amigos.",
+    lema: "En los túneles, el Farolero busca luces en lo oscuro: si su lámpara se apaga, te vio, y tienes un instante para apagar la tuya. En las piscinas el agua sube con cada bomba que enciendes, y el Bañista solo se ve en el reflejo: siente las olas, así que a veces lo único que sirve es quedarse inmóvil. Los tres niveles se eligen desde el principio, a solas, con Tomás o en una sala con hasta tres amigos. Y en la sala ahora se habla por radio: solo oyes a quien está cerca.",
     ficha: "trastienda", juego: "trastienda", boton: "Entrar", reglas: ["trastienda"], modo: "multi", jugadores: "1–4 jugadores" },
   { id: "filo", color: "#ff4f8b", alta: "2026-12-23", titulo: "FILO",
     gancho: "Corre, salta y corta bajo la lluvia", datos: [["4", "niveles por tiempo"], ["3", "armas"], ["∞", "modo sin fin"]],

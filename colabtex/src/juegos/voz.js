@@ -20,6 +20,10 @@
    - **Los candidatos que llegan antes que la oferta esperan en cola**:
      `addIceCandidate` sin descripción remota falla.
 
+   `alSonar(uid, stream | null)` es para quien quiere pasar las voces por su
+   propio audio (Trastienda: distancia y radio). El `<audio>` se crea igual,
+   pero mudo: sin él, Chrome entrega silencio al contexto de audio.
+
    El límite honesto: solo hay STUN, no TURN. Entre dos redes que no dejan
    conectar directo (algunas de celular, algunas corporativas) la conexión
    no se arma y ese par no se oye; la barra lo dice en vez de quedarse muda. */
@@ -27,7 +31,7 @@
 const ICE = [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }];
 const UMBRAL = 0.02;     // RMS sobre el que se considera que alguien habla
 
-export function crearVoz({ uid, senal, pista, alCambiar = () => {} }) {
+export function crearVoz({ uid, senal, pista, alCambiar = () => {}, alSonar = null }) {
   let sesion = "", local = null, modo = "ptt", apretado = false, silencio = false;
   let offPresentes = null, offMensajes = null, ctx = null, medidor = null;
   const pares = new Map();          // uid → {pc, s, audio, cola, remota, analizador}
@@ -82,6 +86,7 @@ export function crearVoz({ uid, senal, pista, alCambiar = () => {} }) {
     const x = pares.get(u);
     if (!x) return;
     pares.delete(u);
+    if (alSonar) alSonar(u, null);
     try { x.pc.close(); } catch {}
     if (x.audio) { x.audio.srcObject = null; x.audio.remove(); }
   }
@@ -104,9 +109,10 @@ export function crearVoz({ uid, senal, pista, alCambiar = () => {} }) {
         document.body.append(x.audio);
       }
       x.audio.srcObject = stream;
-      x.audio.muted = silencio;
+      x.audio.muted = silencio || !!alSonar;
       x.audio.play?.().catch(() => {});
       x.analizador = analizador(stream);
+      if (alSonar) alSonar(u, stream);
     };
     pc.onconnectionstatechange = aviso;
     return x;
@@ -203,7 +209,7 @@ export function crearVoz({ uid, senal, pista, alCambiar = () => {} }) {
     hablar(on) { if (apretado === !!on) return; apretado = !!on; aplicaMicro(); aviso(); },
     silenciar(on) {
       silencio = !!on;
-      for (const x of pares.values()) if (x.audio) x.audio.muted = silencio;
+      for (const x of pares.values()) if (x.audio) x.audio.muted = silencio || !!alSonar;
       aviso();
     },
   };

@@ -151,6 +151,12 @@ const REGLAS = {
         "Quedas fuera a la <b>tercera</b> vez que te atrapa, o si nadie te saca en dos minutos y medio. Después miras por los ojos de los demás.",
         "Cada uno sale por su cuenta: <b>ganan los que cruzan la puerta verde</b>."
       ])],
+      ["La radio", lista([
+        "En una sala pueden <b>hablarse de verdad</b>: toca «Activar el chat de voz» en la portada o en la pausa y dale permiso al micrófono.",
+        "<b>Solo se oye a quien está cerca</b>, y viene de donde está. Mientras más lejos, más baja y con más estática; pasados unos 25 metros se pierde. A quien está encerrado se le oye desde su casillero.",
+        "Con la <b>V</b> (o el botón del micrófono) lo cierras y lo abres. En Opciones puedes dejarlo para hablar solo mientras la mantienes, y subir o bajar las voces.",
+        "Quien ya salió o quedó fuera oye a los demás, pero los de adentro no lo oyen a él."
+      ])],
       ["Controles", lista([
         "<b>Computador</b>: WASD para caminar, ratón para mirar, Shift para correr, C para agacharte, E o clic para usar, F linterna, G tirar una lata, Q cinta, Espacio para contener la respiración (o cerrar los ojos, o agarrarte) y Tab para las notas.",
         "<b>Celular</b>: palanca a la izquierda, arrastra a la derecha para mirar y usa los botones. Mejor en horizontal."

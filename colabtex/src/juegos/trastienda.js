@@ -9,6 +9,9 @@ import { crearDirecto, OK_MS } from "./yemas-red.js";
 
    - **El directo va de navegador a navegador** (`malla.js` + `yemas-red.js`):
      dónde está cada uno, lo que hizo y, de quien dirige, el Inquilino.
+   - **La voz también** (`voz.js`, dentro del marco: el micrófono y las
+     conexiones viven ahí, porque es el juego quien sabe a qué distancia está
+     cada uno). De aquí sale solo el buzón, `fb.senalVoz`, con `voz`.
    - **Al registro va solo cómo le fue a cada uno** (`hecho`, una vez, lo
      escribe su dueño) y el `cierra` de quien ve que ya no queda nadie
      adentro, por si a alguien se le cerró la pestaña.
@@ -21,6 +24,8 @@ export function crearTrastienda({ uid, pid, jugar, terminar, mirando }) {
   let partida = null, est = null, borrado = false;
   let malla = null, reloj = null, pendiente = null, parado = false, rosterFirma = "", sinMalla = false;
   const directo = crearDirecto({ uid, sano: u => !!malla?.sano(u), conectados: () => malla?.conectados() || [] });
+
+  let buzon = null, offMensajes = null, offPresentes = null;   // el de la voz
 
   const esJugador = u => !!est?.jugadores?.some(j => j.uid === u);
   const juego = () => esJugador(uid) && !mirando;
@@ -38,7 +43,7 @@ export function crearTrastienda({ uid, pid, jugar, terminar, mirando }) {
       if (!est.listos) return;
       configurado = true;
       enviar("config", {
-        yo: uid, mirando: !juego(), semilla: (partida.semilla >>> 0) || 1, nivel: est.nivel || 1,
+        yo: uid, sala: pid, origen: partida.origen || "", mirando: !juego(), semilla: (partida.semilla >>> 0) || 1, nivel: est.nivel || 1,
         jugadores: est.jugadores.map(j => ({ uid: j.uid, nombre: j.nombre || "Jugador" }))
       });
       programa();
@@ -50,11 +55,34 @@ export function crearTrastienda({ uid, pid, jugar, terminar, mirando }) {
     if (muerto || e.source !== frame?.contentWindow || e.origin !== location.origin || e.data?.canal !== HIJO) return;
     const d = e.data;
     if (d.tipo === "listo") { listo = true; reenvia(); return; }
+    if (d.tipo === "voz" && juego()) { vozDe(d); return; }   // se sigue hablando después del final
     if (partida?.fin || !juego()) return;   // un mirón no escribe
     const anota = j => jugar(j).catch(err => console.warn("[trastienda] no se pudo anotar", j.t, err));
     if (d.tipo === "estado" && d.e && typeof d.e === "object") malla?.envia(directo.sale(d.e));
     else if (d.tipo === "hecho" && (d.q === "sale" || d.q === "muere")) anota({ t: "hecho", uid, q: d.q, s: ent(d.s, 86400), n: ent(d.n, 7), b: ent(d.b, 3), r: ent(d.r, 99), v: ent(d.v, 99) });
     else if (d.tipo === "cierra") anota({ t: "cierra", uid });
+  }
+
+  // ---------- el buzón de la voz ----------
+  function cuelga() {
+    offMensajes?.(); offPresentes?.();
+    offMensajes = offPresentes = null;
+    buzon?.sale();
+    buzon = null;
+  }
+  function vozDe(d) {
+    if (d.q === "sale") cuelga();
+    else if (d.q === "envia") { if (buzon && d.para !== uid && esJugador(d.para) && d.m && typeof d.m === "object") buzon.envia(d.para, d.m); }
+    else if (d.q === "entra" && typeof d.s === "string" && /^[a-z0-9]{1,16}$/.test(d.s)) {
+      cuelga();
+      const b = buzon = fb.senalVoz(pid, uid);
+      offMensajes = b.alMensajes((de, m) => enviar("voz", { q: "mensaje", de, m }));
+      b.entra(d.s).then(() => {
+        if (buzon !== b) return;
+        enviar("voz", { q: "dentro" });
+        offPresentes = b.alPresentes(v => enviar("voz", { q: "presentes", v }));
+      }, err => { console.warn("[trastienda] voz", err); if (buzon === b) { cuelga(); enviar("voz", { q: "falla" }); } });
+    }
   }
 
   // ---------- el directo ----------
@@ -125,9 +153,9 @@ export function crearTrastienda({ uid, pid, jugar, terminar, mirando }) {
     frame = document.createElement("iframe");
     frame.title = "Trastienda, partida en línea";
     frame.className = "jg-yemas-marco jg-trastienda-marco";
-    frame.allow = "fullscreen; autoplay";
+    frame.allow = "fullscreen; autoplay; microphone";   // el micrófono, para la voz
     window.addEventListener("message", mensaje);
-    frame.src = "juegos/trastienda/index.html?modo=online&v=trastienda-5";
+    frame.src = "juegos/trastienda/index.html?modo=online&v=trastienda-6";
     host.append(aviso, redEl, frame);
   }
 
@@ -153,6 +181,7 @@ export function crearTrastienda({ uid, pid, jugar, terminar, mirando }) {
 
   function destruir() {
     muerto = true;
+    cuelga();
     paraDirecto();
     window.removeEventListener("message", mensaje);
     frame?.remove();
