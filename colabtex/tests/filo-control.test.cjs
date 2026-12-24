@@ -2,20 +2,20 @@
 /* FILO, los controles: gestos de un dedo de verdad, el mouse sin capturar y
    las teclas al volver de la pausa. Sin navegador: un suelo de mentira. */
 const test = require('node:test'), assert = require('node:assert'), path = require('path');
-// control.js es un módulo y esta carpeta no: se importa desde su texto.
-const RUTA = 'data:text/javascript,' + encodeURIComponent(require('fs').readFileSync(path.join(__dirname, '../src/filo/control.js'), 'utf8'));
+// control.js es un módulo y esta carpeta no: se importa armado, con sus teclas adentro.
+const RUTA = 'data:text/javascript,' + encodeURIComponent(require('esbuild').buildSync({ entryPoints: [path.join(__dirname, '../src/filo/control.js')], bundle: true, format: 'esm', write: false }).outputFiles[0].text);
 
-async function monta({ captura = false } = {}) {
+async function monta({ captura = false, teclas } = {}) {
   const oye = {}, pon = (q, f) => (oye[q] ||= []).push(f), manda = (q, e = {}) => { for (const f of oye[q] || []) f({ preventDefault() {}, ...e }); };
   const lienzo = { addEventListener: pon, focus() {}, requestPointerLock: () => { if (!captura) return Promise.reject(new Error('no')); document.pointerLockElement = lienzo; manda('pointerlockchange'); return Promise.resolve(); } };
   globalThis.addEventListener = pon; globalThis.document = { addEventListener: pon, pointerLockElement: null, exitPointerLock() { this.pointerLockElement = null; } };
-  const { crea } = await import(RUTA); let estado = 'juega';
-  const c = crea({ lienzo, accion() {}, ajustes: { sens: 1 }, estado: () => estado, tactil: false });
+  const { crea } = await import(RUTA); let estado = 'juega'; const pedido = [], ajustes = { sens: 1, teclas };
+  const c = crea({ lienzo, accion: q => pedido.push(q), ajustes, estado: () => estado, tactil: false });
   c.reinicia({ giro: 0 });
   const espera = () => new Promise(r => setImmediate(r));
   /* Lee unos pasos y dice qué botones se apretaron. */
-  const sale = () => { const o = new Set(); for (let i = 0; i < 6; i++) { const e = c.lee(); for (const b of ['salta', 'desliza', 'impulso', 'tajo']) if (e[b]) o.add(b); } return [...o].join(); };
-  return { c, manda, espera, sale, pausa() { estado = 'pausa'; c.deja(); }, sigue() { estado = 'juega'; c.toma(); } };
+  const sale = () => { const o = new Set(); for (let i = 0; i < 6; i++) { const e = c.lee(); for (const b of ['salta', 'desliza', 'impulso', 'tajo', 'poder', 'recarga']) if (e[b]) o.add(b); } return [...o].join(); };
+  return { c, ajustes, pedido, manda, espera, sale, pausa() { estado = 'pausa'; c.deja(); }, sigue() { estado = 'juega'; c.toma(); } };
 }
 /* Un dedo: puntos [dx, dy, ms] desde (600, 200) y cuándo suelta. */
 async function dedo(puntos, fin, x = 600) {
@@ -58,4 +58,18 @@ test('al volver de la pausa, W apretada sigue contando y soltada no', async () =
   m.pausa(); assert.strictEqual(m.c.lee().az, 0); m.sigue(); assert.strictEqual(m.c.lee().az, -1);
   m.pausa(); m.manda('keyup', { code: 'KeyW' }); m.sigue(); assert.strictEqual(m.c.lee().az, 0);
   m.manda('keydown', { code: 'KeyW' }); m.manda('blur'); m.sigue(); assert.strictEqual(m.c.lee().az, 0, 'perder la ventana suelta todo');
+});
+test('de fábrica: cada tecla hace lo suyo; Retroceso, P y Esc no son del motor', async () => {
+  const m = await monta({ captura: true });
+  for (const [code, q] of [['Space', 'salta'], ['KeyC', 'desliza'], ['KeyE', 'impulso'], ['KeyQ', 'poder'], ['KeyR', 'recarga']]) { m.manda('keydown', { code }); m.manda('keyup', { code }); assert.strictEqual(m.sale(), q); }
+  for (const code of ['Backspace', 'KeyP', 'Escape', 'KeyM']) m.manda('keydown', { code }); assert.deepStrictEqual(m.pedido, ['reinicia', 'pausa', 'pausa', 'silencia']); assert.strictEqual(m.sale(), '');
+});
+test('con teclas cambiadas mandan las nuevas, las viejas ya no, y se puede cambiar en la pausa', async () => {
+  const m = await monta({ captura: true, teclas: { mapa: { salta: ['M3'], impulso: ['ShiftLeft'], tajo: ['KeyJ'], adelante: ['KeyI'], pausa: ['KeyL'] } } });
+  const toca = code => { m.manda('keydown', { code }); m.manda('keyup', { code }); return m.sale(); }, clic = button => { m.manda('mousedown', { button }); m.manda('mouseup', { button }); return m.sale(); };
+  assert.strictEqual(toca('ShiftLeft'), 'impulso'); assert.strictEqual(toca('KeyJ'), 'tajo'); assert.strictEqual(toca('Space'), ''); assert.strictEqual(toca('KeyE'), '');
+  clic(0); assert.strictEqual(clic(0), '', 'el clic ya no corta'); assert.strictEqual(clic(3), 'salta', 'botón lateral');
+  m.manda('keydown', { code: 'KeyI' }); assert.strictEqual(m.c.lee().az, -1); m.manda('keyup', { code: 'KeyI' }); assert.strictEqual(m.c.lee().az, 0);
+  toca('KeyL'); toca('Escape'); assert.deepStrictEqual(m.pedido, ['pausa', 'pausa'], 'Esc pausa siempre');
+  m.pausa(); m.ajustes.teclas = { mapa: { salta: ['KeyF'] } }; m.c.ajusta(); m.sigue(); assert.strictEqual(toca('KeyF'), 'salta'); assert.strictEqual(toca('KeyC'), 'desliza', 'el resto, de fábrica');
 });

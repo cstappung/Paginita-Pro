@@ -13,6 +13,7 @@
 import { SINFIN_FILO, MEDALLAS_FILO, categoriaFilo, nivelFilo, relojFilo } from "../juegos/solo/filo-niveles.js";
 import { metros } from "./vidas.js";
 import { marcas as lasMarcas } from "./marcas.js";
+import { LUGARES, alReves, esDeFabrica, frases, lee as leeTeclas, letra, nombreDe, pon as ponTecla, rechazo, rotulo } from "./teclas.js";
 
 const NOMBRE_MEDALLA = { oro: "Oro", plata: "Plata", bronce: "Bronce" };
 const CONSEJOS = [
@@ -21,24 +22,30 @@ const CONSEJOS = [
   "Corta justo cuando llega la bala: vuelve a quien la disparó.",
   "En el aire, mantén el impulso para frenar el tiempo y elegir hacia dónde salir.",
   "Deslízate antes de un borde: llegas más rápido al salto.",
-  "Con pistola, R recarga; el impulso lo hace al instante.",
+  b => `Con pistola, ${b ? b.recarga + " recarga" : "toca Recargar"}; el impulso lo hace al instante.`,
   "Si te detienes, te apuntan. Nunca pares."
 ];
+/* [nombre, computador, mando, celular]. `@accion` son teclas que se pueden
+   cambiar (teclas.js); `null` en mando, que sigue la casilla de arriba. */
 const CONTROLES = [
-  ["Correr", "W A S D", "Palanca izquierda", "Corres sin tocar nada"],
+  ["Correr", "", "", "Corres sin tocar nada"],
+  ["Adelante", "@adelante", "Palanca izquierda", ""],
+  ["Atrás", "@atras", null, ""],
+  ["Izquierda", "@izquierda", null, ""],
+  ["Derecha", "@derecha", null, ""],
   ["Mirar", "Mouse", "Palanca derecha", "Arrastra el dedo"],
-  ["Saltar", "Espacio", "A", "Desliza hacia arriba"],
-  ["Deslizarte", "C", "B", "Desliza hacia abajo"],
-  ["Cortar o disparar", "Clic", "Gatillo derecho", "Toca"],
-  ["Impulso", "Clic derecho o E", "Gatillo izquierdo", "Mantén y suelta"],
+  ["Saltar", "@salta", "A", "Desliza hacia arriba"],
+  ["Deslizarte", "@desliza", "B", "Desliza hacia abajo"],
+  ["Cortar o disparar", "@tajo", "Gatillo derecho", "Toca"],
+  ["Impulso", "@impulso", "Gatillo izquierdo", "Mantén y suelta"],
   ["Correrte de lado", "", "", "Arrastra en el borde izquierdo"],
   ["Frenar", "", "", "En el borde izquierdo, hacia abajo"],
-  ["Poder", "Q", "Y", "El botón de la derecha, al cargarse"],
-  ["Recargar la pistola", "R", "X", "El botón de la derecha"],
-  ["Empezar de nuevo", "Retroceso", "", ""],
-  ["Silenciar", "M", "", "El parlante de arriba"],
-  ["Volumen", "+ −", "", ""],
-  ["Pausa", "P", "Start", "❚❚"]
+  ["Poder", "@poder", "Y", "El botón de la derecha, al cargarse"],
+  ["Recargar la pistola", "@recarga", "X", "El botón de la derecha"],
+  ["Empezar de nuevo", "@reinicia", "", ""],
+  ["Silenciar", "@silencia", "", "El parlante de arriba"],
+  ["Volumen", "<kbd>+</kbd><kbd>−</kbd>", "", ""],
+  ["Pausa", "@pausa", "Start", "❚❚"]
 ];
 const REGLAS = [
   ["Tres vidas", "Caer cuesta una y vuelves al comienzo del tramo."],
@@ -112,10 +119,10 @@ export function crea(ctx) {
       <div class="fi-ajustes"></div>
     </section>
     <section class="fi-pan fi-caja" data-pan="controles" role="dialog" aria-label="Controles" hidden>
-      <div class="fi-tapa"><h2>Controles</h2><button type="button" class="fi-t" data-a="cierra">Listo</button></div>
-      <table class="fi-ctl"><thead><tr><th scope="col"></th><th scope="col">Computador</th><th scope="col">Mando</th><th scope="col">Celular</th></tr></thead>
-      <tbody>${CONTROLES.filter(f => tactil ? f[3] : f[1]).map(f => `<tr><th scope="row">${f[0]}</th><td>${f[1].includes(" ") && f[1].length < 9 && !/^Clic/.test(f[1]) ? f[1].split(" ").map(k => `<kbd>${k}</kbd>`).join("") : /^(C|Q|R|P|M|Espacio)$/.test(f[1]) ? `<kbd>${f[1]}</kbd>` : f[1]}</td><td>${f[2]}</td><td>${f[3]}</td></tr>`).join("")}</tbody></table>
-      <p class="fi-nota">${tactil ? "En el aire, mantén el dedo para frenar el tiempo y suéltalo para salir disparado." : "En el aire, mantén el impulso para frenar el tiempo y suéltalo para salir disparado."}</p>
+      <div class="fi-tapa"><h2>Controles</h2><button type="button" class="fi-t" data-a="cierra">Listo</button></div>${tactil ? "" : '<p class="fi-dice" role="status"></p>'}
+      <div class="fi-rueda"><table class="fi-ctl"><thead><tr><th scope="col"></th><th scope="col">Computador</th><th scope="col">Mando</th>${tactil ? '<th scope="col">Celular</th>' : ""}</tr></thead><tbody></tbody></table>
+      ${tactil ? "" : '<button type="button" class="fi-b fi-fabrica" data-a="fabrica">Volver a las teclas de siempre</button>'}
+      <p class="fi-nota">${tactil ? "En el aire, mantén el dedo para frenar el tiempo y suéltalo para salir disparado." : "En el aire, mantén el impulso para frenar el tiempo y suéltalo para salir disparado."}</p></div>
     </section>`;
   host.appendChild(raiz);
   const $ = (s, el = raiz) => el.querySelector(s), pan = k => $(`[data-pan=${k}]`);
@@ -166,9 +173,58 @@ export function crea(ctx) {
       ${DESLIZA.map(([k, t, min, max, st, f]) => { const v = Number.isFinite(a[k]) ? a[k] : k === "sens" ? 1 : .7; return `<label class="fi-aj"><span>${t}</span><input type="range" data-aj="${k}" min="${min}" max="${max}" step="${st}" value="${v}"><output translate="no">${f(v)}</output></label>`; }).join("")}
       <div class="fi-aj"><span id="fiCal">Calidad de imagen</span><div class="fi-seg" role="group" aria-labelledby="fiCal">${[["auto", "Automática"], ["alta", "Alta"], ["media", "Media"], ["baja", "Baja"]].map(([v, t]) => `<button type="button" data-cal="${v}" aria-pressed="${(a.calidad || "auto") === v}">${t}</button>`).join("")}</div></div>
       ${TICA.map(([k, t]) => `<label class="fi-aj fi-tic"><input type="checkbox" data-aj="${k}"${a[k] === undefined ? (k === "invertir" || k === "botones" ? "" : " checked") : a[k] ? " checked" : ""}><span>${t}</span></label>`).join("")}
+      ${tactil ? "" : '<div class="fi-aj"><span>Teclas</span><div class="fi-seg"><button type="button" class="fi-otras" data-a="controles">Cambiar las teclas</button></div></div>'}
       <p class="fi-nota">Si te mareas, apaga el balanceo, la inclinación y la estela.</p>`;
     if (window.VolumenJuego) window.VolumenJuego.control($(".fi-ajustes [data-volumen]"));
   }
+  /* ---------- controles: cambiar las teclas ---------- */
+  /* `espera` = el lugar que aguarda una tecla: {id, i, desde}. */
+  const AYUDA = "Haz clic en una tecla para cambiarla. Con + agregas una segunda. Se guardan en este navegador.";
+  let espera = null;
+  const mapa = () => leeTeclas(aj().teclas), nombra = c => rotulo(c, (aj().teclas || {}).letras);
+  const dice = (t, mal) => { const p = $(".fi-dice"); if (p) { p.textContent = t; p.classList.toggle("mal", !!mal); } };
+  function casillas(id, m) {
+    return Array.from({ length: LUGARES }, (_, i) => {
+      const c = m[id][i], va = espera && espera.id === id && espera.i === i, falta = !c && !i, t = va ? "Aprieta una tecla" : c ? nombra(c) : falta ? "Sin tecla" : "+";
+      return `<button type="button" class="fi-tecla${va ? " va" : c ? "" : falta ? " falta" : " mas"}" data-tecla="${id}" data-lugar="${i}"${[...t].length === 1 ? ' translate="no"' : ""} aria-label="${esc(nombreDe(id) + ": " + (va ? "aprieta una tecla" : c ? nombra(c) + ", cambiar" : falta ? "sin tecla, elegir" : "agregar otra tecla"))}">${esc(t)}</button>`;
+    }).join("");
+  }
+  function pintaControles() {
+    const m = mapa(), L = CONTROLES.filter(f => tactil ? f[3] : f[1]);
+    $(".fi-ctl tbody").innerHTML = L.map((f, k) => {
+      let n = 1; while (L[k + n] && L[k + n][2] === null) n++;
+      return `<tr><th scope="row">${f[0]}</th><td>${tactil ? "" : f[1][0] === "@" ? casillas(f[1].slice(1), m) : f[1]}</td>${f[2] === null ? "" : `<td${n > 1 ? ` rowspan="${n}"` : ""}>${f[2]}</td>`}${tactil ? `<td>${f[3]}</td>` : ""}</tr>`;
+    }).join("");
+    if (!tactil) $(".fi-fabrica").hidden = esDeFabrica(m);
+  }
+  const casilla = () => $(`[data-tecla=${espera.id}][data-lugar="${espera.i}"]`);
+  function aguarda(id, i) {
+    espera = { id, i, desde: performance.now() }; pintaControles(); casilla().focus({ preventScroll: true });
+    dice(`${nombreDe(id)}: aprieta la tecla nueva${mapa()[id][i] ? ", o Supr para quitar la que está" : ""}. Para usar el botón izquierdo del mouse, haz clic ahí mismo. Esc cancela.`);
+  }
+  function deja(t, mal) { if (!espera) return; const b = espera; espera = null; pintaControles(); dice(t || AYUDA, mal); $(`[data-tecla=${b.id}][data-lugar="${b.i}"]`).focus({ preventScroll: true }); }
+  function asigna(c, l) {
+    const { id, i } = espera, no = c && rechazo(c); if (no) { dice(no + " Prueba con otra, o Esc para cancelar.", true); return; }
+    const antes = mapa(); if ((antes[id][i] || "") === c) return deja();
+    const { mapa: m, de } = ponTecla(antes, id, i, c), letras = { ...(aj().teclas || {}).letras }; if (c) { delete letras[c]; if (l) letras[c] = l; }
+    pide("ajuste", { teclas: { mapa: m, letras } }); suena("elige");
+    const quedo = !de ? "" : m[de].length ? ` Era de ${nombreDe(de)}, que ahora usa ${m[de].map(nombra).join(" o ")}.` : ` Era de ${nombreDe(de)}, que quedó sin tecla: elígele otra.`;
+    deja((c ? `${nombreDe(id)} ahora usa ${nombra(c)}.` : m[id].length ? `${nombreDe(id)} quedó con ${m[id].map(nombra).join(" o ")}.` : `${nombreDe(id)} quedó sin tecla: elígele otra.`) + quedo
+      + (/^Shift/.test(c) ? " Si Windows muestra un aviso al apretar Mayús cinco veces, desactívalo ahí mismo." : ""), !m[id].length || !!de && !m[de].length);
+  }
+  if (!tactil) {
+    addEventListener("mousedown", e => {
+      if (raiz.hidden || encima !== "controles") return;
+      if (e.button > 2) e.preventDefault();
+      if (!espera) return;
+      // El izquierdo solo vale sobre la casilla (en otra parte cancela, en `click`), y un doble clic no asigna.
+      if (!e.button && (!e.target.closest || e.target.closest("button") !== casilla())) return;
+      e.preventDefault(); e.stopPropagation(); if (performance.now() - espera.desde > 350) asigna("M" + e.button);
+    }, true);
+    addEventListener("mouseup", e => { if (encima === "controles" && e.button > 2) e.preventDefault(); }, true);
+    raiz.addEventListener("contextmenu", e => { if (encima === "controles") e.preventDefault(); });
+  }
+
   raiz.addEventListener("input", e => {
     const k = e.target.dataset && e.target.dataset.aj; if (!k) return;
     const v = e.target.type === "checkbox" ? e.target.checked : Number(e.target.value), d = DESLIZA.find(x => x[0] === k);
@@ -226,9 +282,9 @@ export function crea(ctx) {
     const b = $(".fi-ir:not([hidden])", p) || $("button", p); if (b) b.focus({ preventScroll: true });
   }
   function muestra(cual, d) {
-    pantalla = cual; encima = ""; dato = d || null;
+    pantalla = cual; encima = ""; espera = null; dato = d || null;
     if (cual === "portada") { if (llegada) { elegido = llegada; llegada = ""; } if (!marcas.abierto(elegido)) elegido = primero(); pintaNiveles(); pintaFicha(); pintaTranquilo(); tabla(); if (window.VolumenJuego) window.VolumenJuego.control($(".fi-portada [data-volumen]")); }
-    if (cual === "carga") { const n = info(dato && dato.trazado ? dato.trazado.id : elegido); $(".fi-carga .fi-donde").textContent = n.sector; $(".fi-carga h2").textContent = n.nombre; $(".fi-consejo").textContent = CONSEJOS[consejo++ % CONSEJOS.length]; carga(0, ""); }
+    if (cual === "carga") { const n = info(dato && dato.trazado ? dato.trazado.id : elegido); $(".fi-carga .fi-donde").textContent = n.sector; $(".fi-carga h2").textContent = n.nombre; $(".fi-consejo").textContent = (t => typeof t === "function" ? t(tactil ? null : frases(aj().teclas)) : t)(CONSEJOS[consejo++ % CONSEJOS.length]); carga(0, ""); }
     if (cual === "pausa") $("[data-a=calma]").textContent = aj().tranquilo ? "Salir del modo tranquilo" : "Modo tranquilo";
     if (cual === "pausa" && window.VolumenJuego) window.VolumenJuego.control($(".fi-pausa .fi-vol"));
     if (cual === "lista") { const n = info(dato && dato.trazado ? dato.trazado.id : elegido); $(".fi-lista .fi-donde").textContent = n.sector; $(".fi-lista h2").textContent = n.nombre; }
@@ -245,9 +301,9 @@ export function crea(ctx) {
     $(".fi-barra i").style.transform = `scaleX(${v})`; $(".fi-barra").setAttribute("aria-valuenow", String(Math.round(v * 100)));
     if (texto !== undefined) $(".fi-paso").textContent = texto;
   }
-  const esconde = () => { pantalla = encima = ""; ve(); if (document.activeElement && raiz.contains(document.activeElement)) document.activeElement.blur(); };
-  function abre(cual) { encima = cual; if (cual === "ajustes") pintaAjustes(); ve(); foco(); }
-  function cierra() { if (!encima) return false; const de = encima; encima = ""; ve(); const b = $(`[data-pan=${pantalla}] [data-a=${de}]`); if (b) b.focus({ preventScroll: true }); return true; }
+  const esconde = () => { pantalla = encima = ""; espera = null; ve(); if (document.activeElement && raiz.contains(document.activeElement)) document.activeElement.blur(); };
+  function abre(cual) { encima = cual; espera = null; if (cual === "ajustes") pintaAjustes(); else { pintaControles(); if (!tactil) dice(AYUDA); } ve(); pan(cual).scrollTop = $(".fi-rueda").scrollTop = 0; foco(); }
+  function cierra() { if (!encima) return false; const de = encima; encima = ""; espera = null; ve(); const b = $(`[data-pan=${pantalla}] [data-a=${de}]`); if (b) b.focus({ preventScroll: true }); return true; }
   function pleno() {
     const c = window.Club;
     if (c && c.pleno) c.pleno(!c.pleno());
@@ -255,9 +311,11 @@ export function crea(ctx) {
   }
 
   raiz.addEventListener("click", e => {
-    const b = e.target.closest("button"); if (!b || raiz.classList.contains("fi-llega")) return;
+    const b = e.target.closest("button"); if (espera && b !== casilla()) deja();
+    if (!b || raiz.classList.contains("fi-llega")) return;
     suena("elige");
     if (b.dataset.cal) { for (const x of b.parentNode.children) x.setAttribute("aria-pressed", String(x === b)); pide("ajuste", { calidad: b.dataset.cal }); return; }
+    if (b.dataset.tecla) { if (!espera) aguarda(b.dataset.tecla, +b.dataset.lugar); return; }
     const a = b.dataset.a;
     if (!a && b.dataset.nivel) { elige(b.dataset.nivel, true); return; }
     if (a === "juega") pide("juega", elegido);
@@ -266,6 +324,7 @@ export function crea(ctx) {
     else if (a === "calma") { pide("ajuste", { tranquilo: !aj().tranquilo }); pintaTranquilo(); pide("reinicia"); }
     else if (a === "ajustes" || a === "controles") abre(a);
     else if (a === "cierra") cierra();
+    else if (a === "fabrica") { pide("ajuste", { teclas: undefined }); pintaControles(); dice("Volvieron las teclas de siempre."); foco(); }
     else if (a === "pleno") pleno();
     else if (a === "recarga") location.reload();
     else if (a === "salir") { const v = document.querySelector(".club-volver"); if (v) v.click(); else location.href = "../../../juegos.html"; }
@@ -274,9 +333,14 @@ export function crea(ctx) {
   raiz.addEventListener("dblclick", e => { const b = e.target.closest("[data-nivel]"); if (b && !b.dataset.a) pide("juega", elegido); });
   let sobre = null;
   raiz.addEventListener("pointerover", e => { const b = e.target.closest("button:not(:disabled)"); if (b !== sobre) { sobre = b; if (b && e.pointerType === "mouse") suena("pasa"); } });
-  /* Las teclas del menú no llegan al juego: `Retroceso` o `Espacio` en la pausa no deben saltar. */
+  /* Las teclas del menú no llegan al juego: apretar la de saltar en la pausa no debe saltar. */
   addEventListener("keydown", e => {
     if (raiz.hidden) return;
+    if (espera) {
+      e.preventDefault(); e.stopPropagation(); if (e.repeat) return;
+      if (e.code === "Escape") deja(); else if (e.code === "Delete") asigna(""); else asigna(e.code, letra(e));
+      return;
+    }
     const n = e.target && e.target.dataset && !e.target.dataset.a && e.target.dataset.nivel;
     if (e.code === "Escape") { if (cierra()) { e.preventDefault(); e.stopPropagation(); } else if (pantalla === "pausa") { e.stopPropagation(); pide("sigue"); } return; }
     if (encima || /^(INPUT|SELECT)$/.test((e.target && e.target.tagName) || "")) { e.stopPropagation(); return; }
@@ -286,7 +350,7 @@ export function crea(ctx) {
     } else if (/^Arrow/.test(e.code)) {
       const l = [...pan(pantalla).querySelectorAll("button:not([disabled]):not([hidden])")].filter(b => b.tabIndex >= 0), i = l.indexOf(document.activeElement);
       const s = l[(i + (/Up|Left/.test(e.code) ? l.length - 1 : 1)) % l.length]; if (s) { s.focus(); e.preventDefault(); }
-    } else if (e.code === "Backspace" && (pantalla === "fin" || pantalla === "pausa") && !e.repeat) pide("reinicia");
+    } else if (!/^(Enter|Space|Tab)$/.test(e.code) && alReves(mapa())[e.code] === "reinicia" && (pantalla === "fin" || pantalla === "pausa") && !e.repeat) pide("reinicia");
     if (pantalla !== "carga") e.stopPropagation();
   }, true);
 

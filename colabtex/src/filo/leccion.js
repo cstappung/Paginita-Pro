@@ -4,7 +4,8 @@
    pasa de largo no vuelve sola, pero sí al caerse antes de haberla hecho.
 
    Lo crea marcador.js dentro del suyo. Durante la carrera solo cambia textos. */
-import { ayuda, lanza, BOTON } from "./marcador.js";
+import { ayuda, chico, lanza, BOTON } from "./marcador.js";
+import { frases } from "./teclas.js";
 
 /* Lo que se dice distinto que en la pista corta del nivel. */
 const DICE = {
@@ -24,7 +25,6 @@ const DICE = {
     cayendo: b => `Salta al vacío y ${chico(b.corta)} mientras caes: abajo te esperan tres`
   }
 };
-const chico = t => t[0].toLowerCase() + t.slice(1);
 /* Qué suceso del motor cuenta como hecha. */
 const uno = (...n) => q => n.includes(q[0]);
 const HECHA = {
@@ -34,10 +34,15 @@ const HECHA = {
   dispara: uno("tiro"), cerradura: uno("mueve"), recargaR: q => q[0] === "recarga" && q[1] > .5, recarga: q => q[0] === "recarga" && q[1] < .5, bidon: uno("explota"),
   gancho: uno("mueve"), vuelo: uno("mueve"), carga: uno("mueve"), tres: uno("mueve"), cayendo: uno("corta")
 };
-const TECLAS = { tecla: /Clic derecho|Clic|clic|Espacio|\b[CEQRWD](?![\wÀ-ÿ])/g, mando: /[Gg]atillo (?:derecho|izquierdo)|Palanca izquierda|\b[BXY]\b|^A\b/g };
+const MANDO = /[Gg]atillo (?:derecho|izquierdo)|Palanca izquierda|\b[BXY]\b|^A\b/g;
+/* Las teclas las elige quien juega («,» o «<» también sirven): no se buscan en
+   la frase, vienen marcadas con \x01 y \x02. */
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]), marca = t => "\x01" + t + "\x02";
+export const dibuja = (T, haz, con, ajuste) => con === "tecla" ? esc(texto(T, haz, con, frases(ajuste, marca))).replace(/\x01/g, "<kbd>").replace(/\x02/g, "</kbd>")
+  : con === "mando" ? texto(T, haz, con).replace(MANDO, k => `<kbd>${k}</kbd>`) : texto(T, haz, con);
 
 /* Lo que dice la tarjeta de una pista, y si el juego sabe cuándo la hiciste. */
-export const texto = (T, haz, con) => { const f = DICE[T.arma || "katana"][haz]; return f ? f(BOTON[con] || BOTON.tecla) : ayuda(haz, con, T.arma); };
+export const texto = (T, haz, con, b = BOTON[con] || BOTON.tecla) => { const f = DICE[T.arma || "katana"][haz]; return f ? f(b) : ayuda(haz, con, T.arma, b); };
 export const seMarca = haz => haz === "corre" || !!HECHA[haz];
 
 export function crea(ctx, d) {
@@ -47,16 +52,18 @@ export function crea(ctx, d) {
   d.appendChild(x);
   const [cual, titulo, dice, pasos] = x.children, hechas = new Set(); let ve = null, lista = 0, fuera = 0;
   const activa = () => (ctx.ajustes || {}).lecciones !== false;
+  const escribe = con => { dice.innerHTML = dibuja(T, ve.haz, con, (ctx.ajustes || {}).teclas); };
   const muestra = (g, con) => {
-    ve = g; lista = 0; const i = L.indexOf(g), t = texto(T, g.haz, con);
+    ve = g; lista = 0; const i = L.indexOf(g);
     cual.textContent = `Lección ${i + 1} de ${L.length}`; titulo.textContent = g.leccion;
-    dice.innerHTML = TECLAS[con] ? t.replace(TECLAS[con], k => `<kbd>${k}</kbd>`) : t;      // textos nuestros: no llevan nada escrito por personas
+    escribe(con);
     [...pasos.children].forEach((e, k) => { e.className = k === i ? "aqui" : hechas.has(L[k]) ? "si" : ""; });
     x.classList.remove("ya"); x.classList.add("va"); lanza(x);
   };
   const esconde = () => { ve = null; lista = 0; x.classList.remove("va"); };
   return {
     activa,
+    ajusta(con) { if (ve) escribe(con); },
     reinicia() { hechas.clear(); esconde(); x.classList.remove("ya"); },
     evento(q, est) {
       if (q[0] === "muere") { esconde(); return; }

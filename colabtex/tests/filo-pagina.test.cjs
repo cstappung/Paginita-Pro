@@ -154,8 +154,7 @@ test('los tres primeros niveles son lecciones: espada, martillo y pistola', () =
     }
   });
 });
-test('la R recarga, Retroceso empieza de nuevo y la grabación guarda la recarga', () => {
-  const src = lee('src/filo/control.js'); assert.match(src, /KeyR[^\n]*recarga/); assert.match(src, /Backspace[^\n]*reinicia/);
+test('una recarga por apretón, y la grabación la guarda', () => {
   const T = NIVELES.find(n => n.arma === 'pistola'), e = M.crea(T, {}), g = R.graba(), haz = i => ({ az: i ? 0 : -1, tajo: i === 2, recarga: i > 40 && i < 50 }); let con = 0;
   for (let i = 0; i < 200; i++) { const en = g.paso(haz(i)); M.paso(e, en); if (e.ev.some(v => v[0] === 'recarga')) con++; }
   assert.equal(con, 1, 'una recarga por apretón'); assert.equal(e.cargador, 6);
