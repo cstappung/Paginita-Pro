@@ -167,29 +167,32 @@ test('las novedades: las elegidas , en su orden, con su botón',()=>{
  assert.ok(!nov.includes('sala: {'),'el banner no abre salas de un toque');
 });
 
-/* Las fotos 3D (portadas-3d.js): todo lo que sale en el salón tiene la suya,
+/* Las fotos (portadas-foto.js): todo lo que sale en el salón tiene la suya,
    cada novedad su escena ancha, y los datos corresponden a los archivos que
    hay (si no, un navegador se queda con la foto vieja en caché). */
 test('cada juego y cada novedad tiene su foto',()=>{
  const c={};vm.createContext(c);
- vm.runInContext(sin('src/juegos/portadas-3d-datos.js')+'\n'+sin('src/juegos/portadas-3d.js')+'\n;globalThis.__P={FOTOS,fotoPortada,fotoBanner};',c);
+ vm.runInContext(sin('src/juegos/portadas-datos.js')+'\n'+sin('src/juegos/portadas-foto.js')+'\n;globalThis.__P={FOTOS,fotoPortada,fotoBanner};',c);
  const P=c.__P,ocultos=['bt3','mkw'];
- for(const s of S.SOLOS){const id=s.tipo==='bots'?s.juego:s.id;if(!ocultos.includes(id)) assert.match(P.fotoPortada(id),/^<img class="jg-foto3d" src="juegos\/portadas\/3d\//,s.id+' sin foto');}
+ for(const s of S.SOLOS){const id=s.tipo==='bots'?s.juego:s.id;if(!ocultos.includes(id)) assert.match(P.fotoPortada(id),/^<img class="jg-foto3d" src="juegos\/portadas\//,s.id+' sin foto');}
  for(const id of Object.keys(J)) if(!ocultos.includes(id)) assert.ok(P.fotoPortada(id),id+' sin foto');
  for(const id of ocultos) assert.equal(P.fotoPortada(id),'','un juego oculto no se publica');
  const nov=main.slice(main.indexOf('const NOVEDADES'),main.indexOf('];',main.indexOf('const NOVEDADES')));
  for(const [,id] of nov.matchAll(/^  \{ id: "(\w+)"/mg)){const b=P.fotoBanner(id);assert.ok(b,id+' sin escena ancha');assert.match(b.velo,/^#[0-9a-f]{6}$/);}
  assert.equal(P.fotoBanner('no-existe'),null);
- const dir='../juegos/portadas/3d/',huella=f=>require('node:crypto').createHash('sha1').update(fs.readFileSync(dir+f)).digest('hex').slice(0,6);
+ const dir='../juegos/portadas/',huella=f=>require('node:crypto').createHash('sha1').update(fs.readFileSync(dir+f)).digest('hex').slice(0,6);
  const hay=fs.readdirSync(dir).filter(f=>f.endsWith('.webp'));
  assert.deepEqual(hay.map(f=>f.slice(0,-5)).sort(),Object.keys(P.FOTOS).sort());
  for(const f of hay) assert.equal(P.FOTOS[f.slice(0,-5)].h,huella(f),f+': corre `npm run portadas -- --datos`');
- /* El video de cada una, en sus dos formatos, con su huella y del mismo motivo. */
- for(const [id,d] of Object.entries(P.FOTOS)){if(id==='filo-banner'){assert.ok(!d.m,'es una foto de la partida (foto-filo.cjs)');continue;}assert.equal(d.m,huella(id+'.webm'),id+' sin video: `npm run portadas -- '+id+'`');assert.ok(fs.existsSync(dir+id+'.mp4'),id+'.mp4');}
- assert.match(P.fotoPortada('uno'),/ data-v="juegos\/portadas\/3d\/uno\?h=[0-9a-f]{6}"/);
- assert.match(P.fotoBanner('topo').html,/ data-v="juegos\/portadas\/3d\/topo-banner\?h=/);
+ /* El video de cada una, con su huella; nada de más en la carpeta. */
+ for(const [id,d] of Object.entries(P.FOTOS)) assert.equal(d.m,huella(id+'.mp4'),id+' sin video: `npm run portadas -- '+id+'`');
+ assert.deepEqual(fs.readdirSync(dir).filter(f=>!/^[a-z0-9]+(-banner)?\.(webp|mp4)$/.test(f)),[]);
+ /* La sala que es el mismo juego que su versión del Club usa su partida. */
+ assert.match(P.fotoPortada('tulones'),/tulonesclub/);
+ assert.match(P.fotoPortada('uno'),/ data-v="juegos\/portadas\/uno\?h=[0-9a-f]{6}"/);
+ assert.match(P.fotoBanner('topo').html,/ data-v="juegos\/portadas\/topo-banner\?h=/);
  const inicio=fs.readFileSync('../Inicio.dc.html','utf8');
- for(const [,f] of inicio.matchAll(/juegos\/portadas\/3d\/([\w-]+\.webp)/g)) assert.ok(hay.includes(f),f);
+ for(const [,f] of inicio.matchAll(/juegos\/portadas\/([\w-]+\.webp)/g)) assert.ok(hay.includes(f),f);
 });
 
 /* Una portada solo se mueve mientras se la señala (portadas-video.js). */

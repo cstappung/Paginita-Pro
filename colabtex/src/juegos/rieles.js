@@ -33,7 +33,7 @@ import { mezcla } from "./perfil.js";
 import { verificaClub } from "./solo/verifica.js";
 import { crearRepro } from "./repeticion.js";
 import { crearMini } from "./lienzo/mini.js";
-import { fotoPortada } from "./portadas-3d.js";
+import { fotoPortada } from "./portadas-foto.js";
 import {
   alineacionDelDia, POR_DIA, etiquetaDia, PAUSA_FINAL_MS, formatoMarca,
   CHAT_VENTANA_MS, CHAT_LARGO, CHAT_MAX, CHAT_VIEJO_MS, chatVisibles, esperaChat, limpiaChat, sinLeer,

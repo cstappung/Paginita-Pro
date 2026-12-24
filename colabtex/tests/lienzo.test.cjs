@@ -86,7 +86,7 @@ test('el Lienzo está en el salón, el buscador, la ruta y el riel',()=>{
  assert.match(main,/id: "lienzo"[^\n]*alta: "2026-12-15"/,'está en las novedades');
  assert.match(rieles,/POR_DIA - 1/,'el Lienzo toma el hueco de una repetición');
  assert.match(fs.readFileSync('src/juegos/buscador.js','utf8'),/ lienzo: "/);
- assert.ok(fs.existsSync('../juegos/portadas/3d/lienzo.webp'),'tiene portada');
+ assert.ok(fs.existsSync('../juegos/portadas/lienzo.webp'),'tiene portada');
 });
 
 test('un admin pinta con el límite de todos salvo que pulse ∞',()=>{

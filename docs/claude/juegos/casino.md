@@ -53,8 +53,8 @@ Archivos (`colabtex/src/juegos/` salvo que se diga):
   de pie (`estrecho`).
 - El festejo es solo de lo ganado de verdad (`neto > 0`): recuperar parte de
   la apuesta no se celebra. El cartel grande es para ×8 u 800 monedas.
-- El banner de Novedades usa estos mismos modelos (`casino` en
-  `portadas3d/escenas-mundos.js`): si cambian, `npm run portadas -- casino`.
+- El banner de Novedades es este mismo salón grabado (`casino` en
+  `portadas/banners.cjs`): si cambia, `npm run portadas -- casino`.
 
 ## El azar decide el pasado (la regla que no hay que romper)
 

@@ -117,7 +117,7 @@ function textos(l, r) {
 
 /* Los números que necesita cada escena del 3D. */
 function datos3d(l, r) {
-  const video = v => { if (!v) return ""; const [ruta, h] = v.split("?"), e = document.createElement("video").canPlayType('video/mp4; codecs="avc1.64001f"') ? "mp4" : "webm"; return `${ruta}.${e}?${h}`; };
+  const video = v => (v && document.createElement("video").canPlayType('video/mp4; codecs="avc1.640028"') ? v.replace("?", ".mp4?") : "");
   switch (l.tipo) {
     case "portada": return { anio: l.anio };
     case "partidas": return { texto: formato(l.total) };

@@ -86,7 +86,7 @@ import { fotoRock, pideFotosRock } from "./juegos/rock-fotos.js";
 import { crearHeroSala } from "./juegos/hero-sala.js";
 import { crearClue } from "./juegos/clue.js";
 import { abreReglas, tieneReglas } from "./juegos/reglas.js";
-import { fotoPortada, fotoBanner, archivosPortada } from "./juegos/portadas-3d.js";
+import { fotoPortada, fotoBanner, archivosPortada } from "./juegos/portadas-foto.js";
 import { animaPortadas, repasaVideos } from "./juegos/portadas-video.js";
 import { crearRanks, categoriaVigente } from "./juegos/ranks.js";
 import { LOGROS, detecta, deFila, deMarca, SOLO_PREFIJO } from "./juegos/logros.js";
@@ -3523,7 +3523,7 @@ function selloNovedad(n, lista) {
   return diasDesde(n.alta, fb.ahora()) <= 14 ? "Nuevo" : "Destacado";
 }
 /* La escena de cada diapositiva: la foto ancha de su maqueta
-   (`portadas-3d.js`). Una novedad sin foto se queda con un fondo del color
+   (`portadas-foto.js`). Una novedad sin foto se queda con un fondo del color
    de su juego. */
 const escenaDe = (n, ya) => fotoBanner(n.id, ya) ||
   { velo: "#0b0716", html: `<div class="ep-gen" style="background:radial-gradient(circle at 75% 40%,${n.color},#0b0716 70%)"></div>` };

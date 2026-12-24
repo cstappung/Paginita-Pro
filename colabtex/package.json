@@ -16,7 +16,7 @@
     "build:i18n": "node scripts/build-i18n.js",
     "build:controles": "node scripts/build-controles.js -v",
     "build:math": "esbuild src/draw/math-engine.js --bundle --minify --format=iife --target=es2020 --define:PACKAGE_VERSION=\"'3.2.2'\" --outfile=../colabdraw-math.js",
-    "portadas": "node portadas3d/render.cjs",
+    "portadas": "node portadas/graba.cjs",
     "navidad3d": "node portadas3d/navidad/render.cjs",
     "start": "node server/static.js",
     "build:rules-test": "esbuild test-rules.mjs --bundle --platform=node --format=esm --packages=external --outfile=.rules-run.mjs",

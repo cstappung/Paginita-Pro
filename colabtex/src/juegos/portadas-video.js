@@ -1,4 +1,4 @@
-/* Las portadas en movimiento. Cada foto (`portadas-3d.js`) lleva en `data-v`
+/* Las portadas en movimiento. Cada foto (`portadas-foto.js`) lleva en `data-v`
    la dirección de su video sin extensión: unos segundos en bucle que parten
    justo en el cuadro de la foto, así que al empezar no se nota el cambio.
    Una portada se mueve SOLO mientras se la señala —el cursor encima, el foco
@@ -21,15 +21,11 @@ let zona = null, foto = null, video = null, turno = 0, vetado = false;
 const pide = q => { try { return matchMedia(q).matches; } catch (e) { return false; } };
 const sinVideos = () => vetado || document.hidden || pide("(prefers-reduced-motion: reduce)") || !!(navigator.connection && navigator.connection.saveData);
 
-/* H.264 primero (casi todos lo decodifican por hardware); webm para quien no lo trae. */
-let ext = null;
-function extension() {
-  if (ext === null) {
-    const v = document.createElement("video");
-    ext = !v.canPlayType ? "" : v.canPlayType('video/mp4; codecs="avc1.64001f"') ? "mp4" : v.canPlayType('video/webm; codecs="vp9"') ? "webm" : "";
-  }
-  return ext;
-}
+/* Solo H.264: lo decodifica por hardware casi cualquier equipo, y a este
+   tamaño otro formato duplicaría lo que pesa el sitio. Quien no lo trae se
+   queda con la foto. */
+let h264 = null;
+const sabe = () => { if (h264 === null) { const v = document.createElement("video"); h264 = !!(v.canPlayType && v.canPlayType('video/mp4; codecs="avc1.640028"')); } return h264; };
 
 /* La foto de una zona. En el banner, la de la diapositiva que se ve. */
 function fotoDe(z) {
@@ -49,8 +45,8 @@ function quita() {
   setTimeout(() => { v.pause(); v.remove(); v.removeAttribute("src"); v.load(); }, ADIOS);   // suelta el decodificador
 }
 function pone(img) {
-  const e = extension(), [ruta, huella] = img.dataset.v.split("?");
-  if (!e) return;
+  const [ruta, huella] = img.dataset.v.split("?");
+  if (!sabe()) return;
   const v = document.createElement("video");
   v.className = img.className + " jg-foto-v";
   v.muted = v.loop = v.playsInline = true;
@@ -59,7 +55,7 @@ function pone(img) {
   v.tabIndex = -1; v.preload = "auto";
   v.addEventListener("playing", () => { if (video === v) v.classList.add("va"); }, { once: true });
   v.addEventListener("error", () => { if (video === v) { delete img.dataset.v; quita(); } });
-  v.src = `${ruta}.${e}?${huella}`;
+  v.src = `${ruta}.mp4?${huella}`;
   foto = img; video = v;
   img.after(v);
   const p = v.play();

@@ -54,8 +54,8 @@ año en Paginita» in `juegos.html`, music `juegos/audio/tu-anio.mp3`. Route
   and paddings of the Christmas and Halloween modes) and broke the layout.
 - **Season**: `DESDE`/`HASTA` (15 Dec → 31 Jan, Chile time). Outside it the
   banner slide (`id: "anio"` in `NOVEDADES`) disappears, but `#anio` still
-  opens. The banner scene is `anio` in `colabtex/portadas3d/escenas-solo.js`
-  (hard-codes «2026»).
+  opens. The cover and the banner are this screen recorded (`anio` in
+  `colabtex/portadas/guiones/varios.cjs`): record them again if it changes.
 - **Route like the shops**: `revisaRutaAnio` in `juegos-main.js` runs before
   `revisaRutaTienda`, waits for `sesionResuelta`, then puts the previous hash
   back and opens the layer over whatever view was there.
