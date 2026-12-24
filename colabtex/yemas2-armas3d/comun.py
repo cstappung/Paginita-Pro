@@ -35,11 +35,3 @@ def bala(a, p, r=.0042, largo=.030, mat='laton', punta='cobre', hueso='bala', ej
     """Un cartucho apuntando a -z con la vaina atrás."""
     x, y, z = p; a.torno([(largo * .45, 0), (largo * .45, r, .0004), (largo * .40, r, .0002), (largo * .385, r * .86), (largo * .36, r * .99), (-largo * .16, r * .96, .002), (-largo * .26, r * .70, .002), (-largo * .34, r * .70), (-largo * .34, 0)], mat, hueso, (x, y, z), seg=18)
     a.torno([(-largo * .30, 0), (-largo * .30, r * .64), (-largo * .42, r * .62, .006), (-largo * .55, r * .30, .004), (-largo * .60, 0)], punta, hueso, (x, y, z), seg=18)
-
-def doblada(a, cont, grosor, radio, y, mat, hueso='raiz', huecos=(), **k):
-    """Una chapa plana (z a lo largo, u de lado a lado) enrollada sobre un caño a la altura `y`."""
-    p = a.solido([(q[0], q[1], *q[2:]) for q in cont], 0, grosor, mat, hueso, 'z', huecos=huecos, paso=6, **k); v = p.v; t = v[:, 1] / radio; r = radio + v[:, 2]; z = v[:, 0].copy()
-    p.v = np.c_[r * np.sin(t), y + r * np.cos(t), z]
-    if _vol(p) < 0: p.f = [q[::-1] for q in p.f]
-    return p
-from taller import _volumen as _vol

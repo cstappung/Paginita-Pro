@@ -271,7 +271,10 @@ def destapa(G, arma, rayos=36):
         ix = np.flatnonzero(G['hueso'] == h); T = BVHTree.FromPolygons(v.tolist(), f[ix].tolist(), all_triangles=True)
         for q in ix:
             a, b, c = v[f[q]]; dd = D[D @ n[q] > .08]; dd = dd[np.argsort(-(dd @ n[q]))].tolist()
-            for w in ((1 / 3, 1 / 3, 1 / 3), (.9, .05, .05), (.05, .9, .05), (.05, .05, .9)):
+            W = [(1 / 3, 1 / 3, 1 / 3), (.9, .05, .05), (.05, .9, .05), (.05, .05, .9)]; e = max(np.linalg.norm(a - b), np.linalg.norm(b - c), np.linalg.norm(c - a))
+            if e > .03:                                    # las largas pueden asomar solo por el medio
+                for t in np.linspace(.06, .94, min(14, int(e / .012))): W += [(.96 * t + .01, .96 * (1 - t) + .01, .02), (.02, .96 * t + .01, .96 * (1 - t) + .01), (.96 * t + .01, .02, .96 * (1 - t) + .01)]
+            for w in W:
                 o = (a * w[0] + b * w[1] + c * w[2] + n[q] * 2e-5).tolist()
                 if any(T.ray_cast(o, d, .4)[0] is None for d in dd): ok[q] = True; break
     return {**G, 'f': f[ok], **{k: G[k][ok] for k in ('mat', 'hueso', 'pieza')}}
