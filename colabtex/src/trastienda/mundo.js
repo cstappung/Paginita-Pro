@@ -150,7 +150,7 @@ export function crea(ctx, mapa, luz, mat, piezas) {
   };
   // Casilleros y archivadores se dibujan enteros y de a muchos; el que se abre se cambia por su versión con partes que se mueven
   const abiertos = [], cajas = [], latas = [];
-  const armaCas = i => { const o = mapa.casilleros[i], ry = o.g * Math.PI / 2, g = new THREE.Group(), c = suelta("casilleroHueco"), a = suelta("casilleroHojaI"), b = suelta("casilleroHojaD"); a.position.set(-0.392, 0, 0.278); b.position.set(0.392, 0, 0.278); g.add(c, a, b); g.position.set(o.x, 0, o.z); g.rotation.y = ry; G.add(g); g.visible = false; return { g, a, b }; };
+  const temblor = []; const armaCas = i => { const o = mapa.casilleros[i], ry = o.g * Math.PI / 2, g = new THREE.Group(), c = suelta("casilleroHueco"), a = suelta("casilleroHojaI"), b = suelta("casilleroHojaD"); a.position.set(-0.392, 0, 0.278); b.position.set(0.392, 0, 0.278); g.add(c, a, b); g.position.set(o.x, 0, o.z); g.rotation.y = ry; G.add(g); g.visible = false; return { g, a, b }; };
   const armaCaj = i => { const o = mapa.cajones[i], g = new THREE.Group(), t = VERDE[Math.floor((o.m.v || 0) * 3.99)], c = suelta("archivadorHueco", t), a = suelta("cajon", t); g.add(c, a); g.position.set(o.x, 0, o.z); g.rotation.y = o.g * Math.PI / 2; G.add(g); return { g, a, v: 0 }; };
   const oculta = (n, q, si) => { const m = lotes[n].find(l => l[2] === q); if (m && !!m[3] !== si) { m[3] = si; ux = 1e9; } };
   const gCinta = new THREE.PlaneGeometry(0.30, 0.036), matCinta = mat.hecho({ polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }, { cuerpo: "float a = texture2D(tMugre, vMun.xy * 1.7 + vMun.z).b; diffuseColor = vec4(vec3(.66, .10, .05) * (.7 + .5 * a), 1.); rug = .38; E = irrSonda(vMun + nMun * .15, nMun);" });
@@ -160,6 +160,7 @@ export function crea(ctx, mapa, luz, mat, piezas) {
   return {
     hojaMalla, grupo: G, marcasHechas: () => marcas,
     // Ajusta lo que se mueve al estado de la partida
+    tiembla(i, f) { temblor[i] = f; }, // alguien golpea ese casillero
     cuadro(est, T, dt, p, cam) {
       if (est.sillas && cam) for (let i = 0; i < 3; i++) giraSillas(est, p, cam);
       if (fono) { const a = fono.userData.a, s2 = est.fono > 0 && est.fono % 4 > 2.1 ? 1 : 0; const descolgado = est.descolgado; a.rotation.set(0, descolgado ? 0.5 : 0, s2 * Math.sin(T * 90) * 0.05); a.position.set(descolgado ? 0.17 : 0, descolgado ? 0.016 : 0.112 + s2 * Math.abs(Math.sin(T * 70)) * 0.004, descolgado ? 0.03 : -0.03); }
@@ -173,7 +174,7 @@ export function crea(ctx, mapa, luz, mat, piezas) {
       hojaS.rotation.y = g0 + (est.abre ? Math.min(1.25, (hojaS.userData.t = (hojaS.userData.t || 0) + dt) * 1.1) : 0);
       sueltos.forEach((q, i) => { q.visible = !!est.sueltos[i]; });
       fusibles.forEach((q, i) => { q.visible = !!est.fus[i]; });
-      mapa.casilleros.forEach((o, i) => { const v = Motor.hojaCas(est, i), hay = v > 0.001 || est.jug.some(p => p.tras > 0 && p.trasI === i); if (!hay && !abiertos[i]) return; const q = abiertos[i] || (abiertos[i] = armaCas(i)); if (q.g.visible !== hay) { q.g.visible = hay; oculta("casillero", mapa.muebles.find(m => m.t === "casillero" && m.k === i), hay); elige(p); } q.a.rotation.y = -Math.max(0, v * 1.12 - 0.12) * 1.75; q.b.rotation.y = v * 1.92; });
+      mapa.casilleros.forEach((o, i) => { const v = Motor.hojaCas(est, i), te = temblor[i] = temblor[i] > 0.01 ? temblor[i] * Math.exp(-dt * 4.5) : 0, hay = v > 0.001 || te > 0 || est.jug.some(p => p.tras > 0 && p.trasI === i); if (!hay && !abiertos[i]) return; const q = abiertos[i] || (abiertos[i] = armaCas(i)); if (q.g.visible !== hay) { q.g.visible = hay; oculta("casillero", mapa.muebles.find(m => m.t === "casillero" && m.k === i), hay); elige(p); } q.a.rotation.y = -Math.max(0, v * 1.12 - 0.12) * 1.75; q.b.rotation.y = v * 1.92; const z = Math.abs(Math.sin(T * 26)) * te; q.a.rotation.y -= z * 0.075; q.b.rotation.y += Math.abs(Math.sin(T * 26 + 0.7)) * te * 0.06; q.g.position.set(o.x + Math.sin(T * 61) * 0.006 * te, 0, o.z + Math.sin(T * 53) * 0.006 * te); });
       const reg = []; for (const p of est.jug) if (p.haz > 0 && p.hazQ === "registra" && p.mira) reg[p.mira.i] = p.haz;
       mapa.cajones.forEach((o, i) => { const h = reg[i]; if (est.caj[i] && h === undefined && !cajas[i]) return; let q = cajas[i]; if (!q) { q = cajas[i] = armaCaj(i); oculta("archivador", o.m, true); elige(p); } let m = est.caj[i] ? 0 : 0.33; if (h !== undefined) { const u = Math.max(0, Math.min(1, (h - 0.12) / 0.36)); m = 0.33 * u * u * (3 - 2 * u); } q.v += (m - q.v) * (1 - Math.exp(-dt * (h !== undefined ? 22 : 9))); q.a.position.z = q.v; });
       est.latas.forEach((l, i) => { let q = latas[i]; if (!q) { q = latas[i] = suelta("lata", col0); q.userData.g = i * 1.7; } q.visible = true; q.position.set(l.x, l.y, l.z); const w = Math.hypot(l.vx, l.vz); if (l.y > 0.05) { q.rotation.set(q.rotation.x + dt * 13, q.userData.g, q.rotation.z + dt * 7); } else { q.userData.r = (q.userData.r || 0) + w * dt / 0.033; q.rotation.set(Math.PI / 2, 0, w > 0.05 ? Math.atan2(l.vx, l.vz) + Math.PI / 2 : q.rotation.z); } }); for (let i = est.latas.length; i < latas.length; i++) latas[i].visible = false;

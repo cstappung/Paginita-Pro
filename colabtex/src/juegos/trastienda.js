@@ -127,7 +127,7 @@ export function crearTrastienda({ uid, pid, jugar, terminar, mirando }) {
     frame.className = "jg-yemas-marco jg-trastienda-marco";
     frame.allow = "fullscreen; autoplay";
     window.addEventListener("message", mensaje);
-    frame.src = "juegos/trastienda/index.html?modo=online&v=trastienda-3";
+    frame.src = "juegos/trastienda/index.html?modo=online&v=trastienda-4";
     host.append(aviso, redEl, frame);
   }
 

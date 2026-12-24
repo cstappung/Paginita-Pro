@@ -76,7 +76,8 @@ export async function crea(ctx, mat, piezas) {
         const al = lim(j.alza, -1.2, 1.2), dx = -Math.sin(j.giro) * Math.cos(al), dy = Math.sin(al), dz = -Math.cos(j.giro) * Math.cos(al); p.li.localToWorld(v.set(0, 0, -0.14)); if (p.foco) { p.foco.position.copy(v); p.meta.position.set(v.x + dx * 6, v.y + dy * 6 - 0.3, v.z + dz * 6); p.foco.intensity = 15 * p.on; }
         v2.copy(cam.position).sub(v); const di = v2.length(), fr = Math.max(0, (v2.x * dx + v2.y * dy + v2.z * dz) / (di || 1)), br = p.on * (0.05 + Math.pow(fr, 5) * 2.4); p.spr.visible = br > 0.004; p.spr.position.copy(v).addScaledVector(v2, 0.06 / (di || 1)); p.spr.scale.setScalar(0.22 + Math.pow(fr, 5) * 0.75); p.spr.material.color.setRGB(br * 5, br * 4.4, br * 3.2);
         // El nombre, solo de cerca y si lo tienes a la vista
-        const cerca = di < 7 && !j.preso && j.dentro < 0 && M.ve(est.mapa.s, cam.position.x, cam.position.z, x, z); if (cerca) { v2.set(x, p.o.position.y + mz(1.98, 1.5, p.ag), z).project(cam); ui.nombre(p.k, v2.z < 1 && Math.abs(v2.x) < 1.1 ? { x: v2.x * 50 + 50, y: 50 - v2.y * 50, t: nombres[p.k], o: lim((7 - di) / 2, 0, 1) } : null); } else ui.nombre(p.k, null);
+        // También el de quien está encerrado, frente a su casillero.
+        const cas = j.preso ? est.mapa.casilleros[j.dentro] : null, cerca = di < 7 && (cas ? M.ve(est.mapa.s, cam.position.x, cam.position.z, cas.fx, cas.fz) : j.dentro < 0 && M.ve(est.mapa.s, cam.position.x, cam.position.z, x, z)); if (cerca) { v2.set(x, p.o.position.y + mz(1.98, 1.5, p.ag), z).project(cam); ui.nombre(p.k, v2.z < 1 && Math.abs(v2.x) < 1.1 ? { x: v2.x * 50 + 50, y: 50 - v2.y * 50, t: nombres[p.k], o: lim((7 - di) / 2, 0, 1) } : null); } else ui.nombre(p.k, null);
       }
     },
     get gente() { return gente; },
