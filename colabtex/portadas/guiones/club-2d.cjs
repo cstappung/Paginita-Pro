@@ -120,10 +120,10 @@ module.exports = {
     cuadro: (s, t, i) => i % 7 === 3 ? s.ev(() => robot()) : 0 },
 
   prodefender: { ...CLUB("prodefender"), vista: [1300, 900], dur: 6, foto: 1.5, corte: async s => { const b = await s.p.locator("#cv").boundingBox(); return [b.x + b.width * .16, b.y + b.height * .2, b.width * .66, b.width * .495]; }, asoma: { "prodefender/js/main.js": "{get game(){return game},startGame,startRound,ui}" }, css: ".i18n-flota,#toasts,.club-volumen{display:none!important}",
-    async prepara(s) { await s.espera(900); await s.ev(() => { __g.startGame(0); const g = __g.game; g.money = 99999; g.round = 15;
+    async prepara(s) { await s.espera(900); await s.ev(li => { __g.startGame(li); const g = __g.game; g.money = 99999; g.round = 15;
         /* Torres junto al camino, algunas ya mejoradas. */
         const T = ["espinas", "voltaico", "heroeprado", "escarcha", "prisma", "dragon", "espinas", "mortero", "balista", "bumeran", "raices", "faro"]; let n = 0;
-        for (const [x, y] of [[300, 250], [395, 330], [300, 410], [610, 250], [700, 330], [500, 420], [180, 250], [610, 480], [420, 180], [800, 400], [520, 330], [240, 520]]) for (let r = 0; r < 60; r += 6) { let t = null; for (let a = 0; a < 6.3 && !t; a += .5) { const X = x + Math.cos(a) * r, Y = y + Math.sin(a) * r; if (g.canPlace(T[n], X, Y)) t = g.place(T[n], X, Y); } if (t) { const a = n++ % 2; if (n % 2) g.upgrade(t, a); break; } } });
+        for (const [x, y] of [[300, 250], [395, 330], [300, 410], [610, 250], [700, 330], [500, 420], [180, 250], [610, 480], [420, 180], [800, 400], [520, 330], [240, 520]]) for (let r = 0; r < 60; r += 6) { let t = null; for (let a = 0; a < 6.3 && !t; a += .5) { const X = x + Math.cos(a) * r, Y = y + Math.sin(a) * r; if (g.canPlace(T[n], X, Y)) t = g.place(T[n], X, Y); } if (t) { const a = n++ % 2; if (n % 2) g.upgrade(t, a); break; } } }, s.g.reino || 0);
       await s.espera(300); await s.para(); await s.ev(() => { __g.startRound(); const g = __g.game, ya = new Set(); window.dura = () => { for (const e of g.enemies) if (!ya.has(e)) { ya.add(e); e.hp *= 5; e.maxHp *= 5; } }; }); for (let i = 0; i < 48; i++) { await s.pasa(330, 20); await s.ev(() => dura()); } },
     cuadro: s => s.ev(() => dura()) },
 

@@ -30,6 +30,7 @@ import { crearGarabato } from "../src/juegos/garabato.js";
 import { crearHaxball } from "../src/juegos/haxball.js";
 import { crearClue } from "../src/juegos/clue.js";
 import { crearHeroSala } from "../src/juegos/hero-sala.js";
+import { crearCasino } from "../src/juegos/casino.js";
 import { crearFrontera } from "../src/juegos/frontera.js";
 import { crearLienzo } from "../src/juegos/lienzo/vista.js";
 import * as lienzo from "../src/juegos/lienzo/datos.js";
@@ -40,7 +41,7 @@ const FAB = { escondite: crearEscondite, cartas: crearCartas, cuadritos: crearCu
 const NOM = ["Cata", "Tomás", "Javi", "Sofi", "Benja", "Maca", "Nacho", "Vale", "Diego", "Ema"], COL = ["#e8515f", "#2f8fe0", "#2fae66", "#f2a52b", "#8d5bd6", "#e35ba7", "#1fb5ac", "#6b7a90", "#c9733a", "#4b61d1"];
 let ctl = null, p = null, yo = "u0"; const secretos = {};
 const S = window.S = {
-  motor, NOM, crearFrontera, crearLienzo, lienzo, abreTuAnio, codificaTrazos, p: () => p, est: () => motor.reducir(p), ctl: () => ctl,
+  motor, NOM, crearCasino, crearFrontera, crearLienzo, lienzo, abreTuAnio, codificaTrazos, p: () => p, est: () => motor.reducir(p), ctl: () => ctl,
   /* Una partida ya empezada con n personas; u0 es quien mira la pantalla. */
   crea(juego, n, extra = {}) { p = { juego, semilla: extra.semilla || 1, estado: "jugando", cupo: n, creada: Date.now() - 6e4, at: Date.now() - 6e4, anfitrion: "u0", jugadores: {}, jugadas: {}, ...extra }; for (let i = 0; i < n; i++) p.jugadores["u" + i] = { nombre: NOM[i], color: COL[i], foto: "", orden: i, at: Date.now() - 6e4 + i, ...(extra.jug ? extra.jug[i] : {}) }; delete p.jug; return p; },
   /* Una partida ya jugada (`robots.cjs`): entran las primeras `hasta` jugadas

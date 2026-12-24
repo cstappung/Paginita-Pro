@@ -9,6 +9,7 @@ const RAIZ = path.join(__dirname, "../.."), SALIDA = path.join(RAIZ, "juegos/por
 const TAM = { tarjeta: [960, 720], banner: [1920, 672] };
 const args = process.argv.slice(2), hay = a => args.includes("--" + a), sal = (args.find(a => a.startsWith("--salida=")) || "").slice(9) || SALIDA, pedidos = args.filter(a => !a.startsWith("--"));
 const GUIONES = Object.assign({}, ...fs.readdirSync(path.join(__dirname, "guiones")).filter(f => f.endsWith(".cjs")).map(f => require("./guiones/" + f)));
+require("./banners.cjs")(GUIONES);
 const TIPOS = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".json": "application/json", ".wasm": "application/wasm", ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".m4a": "audio/mp4", ".glb": "model/gltf-binary" };
 
 /* La página de una sala: la hoja de estilos de juegos.html y el juego
@@ -70,7 +71,7 @@ async function escenario(b, g, W) {
   await p.evaluate(({ o, css }) => { if (o) document.documentElement.dataset.tema = "oscuro"; if (css) document.head.appendChild(Object.assign(document.createElement("style"), { textContent: css })); }, { o: !!g.oscuro, css: g.css || "" });
   await p.evaluate(() => document.fonts.ready.then(() => 1));
   const marcos = () => p.frames().filter(f => f === p.mainFrame() || f.url().startsWith(base));
-  const s = {
+  const s = { g,
     p, base, marcos, espera: ms => p.waitForTimeout(ms),
     para: async () => { for (const f of marcos()) await f.evaluate(() => window.__R && __R.para()); },
     sigue: async () => { for (const f of marcos()) await f.evaluate(() => window.__R && __R.sigue()); },

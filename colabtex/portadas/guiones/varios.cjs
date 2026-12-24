@@ -32,6 +32,13 @@ const DIB = [
   [73, 25, "....kkkkkk..../..kkrrrrwwkk../.krrwwrrwwwrk./.krwwwwrrrrrk./krrwwwwrrrwwrk/krrrwwrrrrwwrk/krrrrrrrrrrrrk/.kkkkkkkkkkkk./..kwwkwwkwwk../..kwwkwwkwwk../..kwwwwwwwwk../...kkkkkkkk..."],
   [38, 42, "cccccccccccccccc/cccyyccccccwwccc/ccyyyyccccwwwwcc/ccyyyyccccccccccc/cccyyccccccccccc/ccccccccgccccccc/cccccccgggcccccc/ccccccggggglcccc/gggcgggggggglcgg/gggggggggggggggg/mmmmmmmmmmmmmmmm"],
   [58, 40, "bbb.o..rr...yy/..b.ooo.rr..yy/..b...o......../.............../vv..ggg.cccc.bb/.vv..g.......bb"],
+  [38, 8, "k..k.kkk.k...kkk/k..k.k.k.k...k.k/kkkk.k.k.k...kkk/k..k.k.k.k...k.k/k..k.kkk.kkk.k.k"],
+  [60, 5, "bbbbwwwwwwwwww/bwwbwwwwwwwwww/bwwbwwwwwwwwww/bbbbwwwwwwwwww/rrrrrrrrrrrrrr/rrrrrrrrrrrrrr/rrrrrrrrrrrrrr/rrrrrrrrrrrrrr"],
+  [80, 4, "...vvvv.../..vvvvvv../.vwwvvwwv./.vwbvvwbv./.vvvvvvvv./.vvvvvvvv./.vvvvvvvv./.v.vv.vv.v"],
+  [40, 58, "gggggggggggggggggggggggggggggggggggggggggggggggggggg/llggllgggllggllgggllggllgggllggllgggllggllgggllggllgg/mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm/mmsmmmmmmsmmmmmmmsmmmmmmsmmmmmmsmmmmmmmsmmmmmmsmmmmm"],
+  [58, 48, "c.c.c.c.c.c.c/.a.a.a.a.a.a./p.p.p.p.p.p.p/.v.v.v.v.v.v."],
+  [92, 24, "..o..o../.oooooo./oykooyko/oooooooo/.orrrro./..oooo../.o.oo.o."], [92, 40, "yyyyyyyy/ykyyyyky/yyyyyyyy/ykkkkkky/yyyyyyyy"],
+  [22, 26, ".rr.rr./rrrrrrr/rrrrrrr/.rrrrr./..rrr../...r..."], [22, 42, "gggggg/gkggkg/gggggg/ggkkgg/gkkkkg/gkggkg"],
   [76, 41, ".oo.....oo./.ooo...ooo./.ooooooooo./.ookoookoo./.oooopoooo./.oowwkwwoo./..ooooooo../...ooooo.o./...ooooo.oo/...oo.oo..."]];
 
 module.exports = {
@@ -43,7 +50,7 @@ module.exports = {
       window.lote = () => { const x = L.shift(); if (!x) return; S.mete(d, { t: "tz", k, d: S.codificaTrazos(x) }); if (window.lista) S.pinta(); }; for (let i = 0; i < 9; i++) lote(); window.lista = 1; S.monta(); }, GATO); await s.espera(500); await s.para(); await s.pasa(6000); await cajas(s); },
     cuadro: (s, t, i) => i % 5 === 0 ? s.ev(() => lote()) : 0 },
 
-  memazo: { ...SALA, vista: [900, 900], dur: 8, foto: 1, corte: [70, 127, 760, 570],
+  memazo: { ...SALA, vista: [900, 900], dur: 8, foto: 1, corte: [70, 127, 760, 570], css: "html,body,#pantalla,.jg-memazo{background:#24104a!important;color:#cdbcf0!important}",
     async prepara(s) { await s.ev(() => { const X = { botones: ["Estudiar", "Una partidita más", "Yo, domingo 23:59"], mariposa: ["Yo", "5 minutos de siesta", "¿Esto es descansar?"], cachetada: ["Es solo un jueguito…", "¡ES EL RANKING!"], uno25: ["Decir quién se comió el pan", "Yo"], incendio: ["Tengo todo bajo control", "Mi cocina"], exito: ["Me dormí en la micro", "Desperté justo en mi paradero"], piensa: ["No hay que lavar la loza", "si pides pizza"], gritogato: ["¡¿Quién rompió esto?!", "El gato, obvio"], dolor: ["Modo difícil, dijo", "«Va a ser entretenido»"] };
       let ok = 0; for (let sem = 1; sem < 4000 && !ok; sem++) { S.crea("memazo", 4, { semilla: sem }); S.mete("u0", { t: "arranca" }); const r = S.est().r, usa = new Set(), M = []; for (let i = 0; i < 4; i++) { const o = S.motor.ofertasMemazo(sem, r, i).find(x => X[x] && !usa.has(x)); if (o) { usa.add(o); M.push(o); } } if (M.length === 4 && usa.has("mariposa") && usa.has("cachetada")) { ok = 1; M.forEach((o, i) => S.mete("u" + i, { t: "meme", r, p: o, x: X[o] })); } }
       window.robot = () => { const e = S.est(); if (e.etapa === "votar" && e.debe.length) { const u = e.debe[e.debe.length - 1]; S.mete(u, { t: "nota", r: e.r, m: e.m, v: 4 + (u === "u1") }); S.pinta(); } }; S.monta(); }); await s.espera(400); await s.para(); await s.pasa(2500); await cajas(s); },
@@ -55,8 +62,10 @@ module.exports = {
       let a = 7; const az = () => (a = a * 16807 % 2147483647) / 2147483647; const ya = [], va = []; for (const q of Q) (az() < .62 ? ya : va).push(q); va.sort(() => az() - .5); let cb = null, n = 0; const manda = ([x, y, c]) => cb(L.claveDe(y * L.LADO + x), { c, t: Date.now() - 9000 + (n++) });
       window.pinta = k => { for (let i = 0; i < k; i++) { const q = va.shift(); if (q) manda(q); } };
       const no = () => Promise.resolve(null), fb = { ahora: () => Date.now(), watchLienzo: (d, f) => { cb = f; setTimeout(() => ya.forEach(manda), 0); return () => {}; }, desconecta() {}, leerTizasLienzo: no, leerPixelLienzo: no, claveHistoriaLienzo: () => "x", marcaServidor: () => 0, pintaLienzo: no };
-      window.V = S.crearLienzo({ fb, usuario: () => ({ uid: "u0", name: "Cata" }), esAdmin: () => false, nombre: () => "Cata", volver() {}, suena() {}, silenciado: () => true, silenciar() {} }); V.montar(document.getElementById("jgHost")); }, { D: DIB, P: PIX }); await s.espera(700); const c = await s.p.locator(".jg-lz-marco canvas").boundingBox(); await s.p.mouse.move(c.x + c.width / 2 - c.height * .38, c.y + c.height * .075); for (let i = 0; i < 2; i++) { await s.p.mouse.wheel(0, -240); await s.espera(60); } await s.p.mouse.move(c.x + (c.width - c.height * 4 / 3) / 2 + 4, c.y + 6); await s.p.mouse.wheel(0, -90); await s.para(); await s.pasa(1500); await cajas(s); },
-    cuadro: (s, t, i) => i > 4 ? s.ev(() => pinta(1)) : 0 },
+      window.V = S.crearLienzo({ fb, usuario: () => ({ uid: "u0", name: "Cata" }), esAdmin: () => false, nombre: () => "Cata", volver() {}, suena() {}, silenciado: () => true, silenciar() {} }); V.montar(document.getElementById("jgHost")); }, { D: DIB, P: PIX }); await s.espera(700); 
+      /* De una rueda: que el dibujo (64, 41) quede al centro, a `px` por píxel. */
+      await s.ev(px => { const c = document.querySelector(".jg-lz-marco canvas"), b = c.getBoundingClientRect(), k = Math.min(b.width, b.height) / 500, f = px / k, C = [b.x + b.width / 2, b.y + b.height / 2], T = [C[0] + (64 - 250) * k, C[1] + (35 - 250) * k], P = T.map((t, i) => t + (t - C[i]) / (f - 1)); c.dispatchEvent(new WheelEvent("wheel", { deltaY: -Math.log(f) / .0018, clientX: P[0], clientY: P[1], bubbles: true, cancelable: true })); }, s.px || 11.5); await s.espera(200); await s.para(); await s.pasa(1500); await cajas(s); },
+    cuadro: (s, t, i) => i > 4 ? s.ev(() => pinta(2)) : 0 },
 
   frontera: { ...SALA, azar: 5, vista: [660, 1000], gifs: 1, dur: 8, foto: 2, corte: CAMPO,
     async prepara(s) { await s.ev(() => { window.F = S.crearFrontera({ usuario: { uid: "u0", name: "Cata", nombre: "Cata" }, guardar: async () => ({ estado: "ok" }), watch: (c, f) => { f([]); return () => {}; }, partida: null, volver() {} }); F.montar(document.getElementById("jgHost")); }); await s.p.waitForSelector('[data-x="nueva"][data-i="fabrica"]', { timeout: 20000 });
