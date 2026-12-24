@@ -25,6 +25,7 @@ account». See also `juegos/hero/CLAUDE.md`,
   `index.html` and `rock-visor.html`** (a test checks it).
 - `movimientos.js` — **pure**: every move of the guitarists (`MOVIMIENTOS`,
   37) and the singer's gestures. See Animation.
+- `canto.js` — **pure**: the singing mouth. See «The mouth sings».
 - `../sitio/rock.js` (frame glue), `../ui/rockero.js` («Tu rockero»).
 - Three.js **0.160.0** vendored in `juegos/hero/vendor/three-0.160.0/`,
   imported by relative path (workers have no import map); the addons were
@@ -292,6 +293,18 @@ account». See also `juegos/hero/CLAUDE.md`,
   because the IK flips sides when the hand crosses the shoulder–pole line.
 - Drummer: elbow poles sit out and forward (low, the crossing arm sank into
   the chest; check it from the front); with a gap over 0.42 s a stick twirls (`palos`).
+
+## The mouth sings (`canto.js`, `oyeCanto`, `Rocker.canta`)
+
+- `song.letra` (chart lyrics, `leeLetra` in `songParser.js`) gives time and
+  vowel; a `vocals*` stem, how wide. `armaCanto` → 60 fps bytes, sent once with
+  `rock.canto(d)` **after** `enVivo`, which clears it. Neither → null: the
+  singer mimes as before, your rocker does not sing.
+- Finding the voice inside a full mix was tried (stereo centre, small network):
+  it sang the guitar solos. Do not bring it back without real test songs.
+- Who sings: the singer in a battle of two, else your rocker (`CANTO.quien`).
+- `canta(dt)` runs after the moves and wins over their face. It reads
+  `ADELANTO` ahead (the face lags); lips closed between two scene frames count.
 
 ## Traps
 
