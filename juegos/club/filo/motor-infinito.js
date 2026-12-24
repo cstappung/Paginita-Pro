@@ -46,7 +46,7 @@
   function trazado(T) {
     if (T.vivo) return T;
     const malos = []; for (const [tipo, n] of RANURAS) for (let i = 0; i < n; i++) malos.push({ tipo, x: 0, y: -400, z: 0, giro: 2048 });
-    return { ...T, vivo: true, cajas: [], ruta: [], guia: [], malos, puntos: [{ x: 0, y: 0, z: 0, r: 8, giro: 0, fondo: -10 }] };
+    return { ...T, vivo: true, cajas: [], solidos: [], ruta: [], guia: [], malos, puntos: [{ x: 0, y: 0, z: 0, r: 8, giro: 0, fondo: -10 }] };
   }
 
   // Lehmer: enteros de 31 bits, exactos en cualquier equipo
@@ -110,10 +110,11 @@
   const suma = (r, l) => r[3] ? [r[0] + l.x, r[1] + l.y, r[2] + l.z, r[3]] : [r[0] + l.x, r[1] + l.y, r[2] + l.z];
   /* Vuelve a llenar cajas y ruta con los tramos puestos. */
   function junta(e) {
-    const g = e.inf, T = e.trazado; T.cajas.length = T.ruta.length = 0;
+    const g = e.inf, T = e.trazado; T.cajas.length = T.solidos.length = T.ruta.length = 0;
     for (const p of g.puestos) {
       const t = T.tramos[p.k];
       for (const c of t.cajas) T.cajas.push([c[0] + p.x, c[1] + p.y, c[2] + p.z, c[3] + p.x, c[4] + p.y, c[5] + p.z, c[6]]);
+      for (const c of t.solidos) T.solidos.push([c[0] + p.x, c[1] + p.y, c[2] + p.z, c[3] + p.x, c[4] + p.y, c[5] + p.z]);
       const R = t.ruta.map(r => suma(r, p)); let sale = [suma([t.sale[0], t.sale[1], 0.9 - t.L, 'salta'], p)];
       for (const i of p.mods) {
         const m = T.modulos[i], l = g.modulos[i], r = m.ruta.map(q => suma(q, l)); for (const c of m.cajas) T.cajas.push([c[0] + l.x, c[1] + l.y, c[2] + l.z, c[3] + l.x, c[4] + l.y, c[5] + l.z, c[6]]);
