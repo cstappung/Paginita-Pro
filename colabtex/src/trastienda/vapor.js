@@ -4,7 +4,7 @@ import * as THREE from "three";
 import Motor from "../../../juegos/trastienda/motor/motor.js";
 import { COMUN } from "./materiales.js";
 
-const POR = 16, CH = 6;
+const POR = 22, CH = 6;
 let tb = null;
 export function bola() { // una mancha redonda y suave
   if (tb) return tb; const c = document.createElement("canvas"); c.width = c.height = 128; const k = c.getContext("2d"), q = k.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, "rgba(255,255,255,1)"); q.addColorStop(0.12, "rgba(255,255,255,.55)"); q.addColorStop(0.4, "rgba(255,255,255,.10)"); q.addColorStop(1, "rgba(255,255,255,0)"); k.fillStyle = q; k.fillRect(0, 0, 128, 128); return tb = new THREE.CanvasTexture(c);
@@ -25,7 +25,7 @@ export function crea(ctx, mapa, mat, G) {
     fragmentShader: COMUN + /* glsl */`uniform float uHora, uFi, uLi; uniform vec3 uFp, uFd, uLp, uLd; varying vec2 vQ; varying float vF, vS;
       float haz(vec3 a, vec3 d, float c0, float c1) { vec3 q = vMun - a; float l = length(q); return smoothstep(c0, c1, dot(q / max(l, .01), d)) / (.6 + l * l * .35); }
       void main() { float r = length(vQ); if (r > 1.) discard; float an = vS + uHora * .12; vec2 q = mat2(cos(an), sin(an), -sin(an), cos(an)) * vQ; float b = texture2D(tMugre, q * .16 + vS + uHora * .012).b, b2 = texture2D(tMugre, q * .34 - uHora * .02 + vS).b;
-        float a = smoothstep(1., .1, r) * smoothstep(.22, .72, b * .7 + b2 * .5) * vF * .50; vec3 L = irrSonda(vMun, vec3(0., 1., 0.)) * .55 + vec3(1., .88, .66) * uFi * haz(uFp, uFd, .86, .97) * .055 + vec3(1., .62, .26) * uLi * (haz(uLp, uLd, .55, .95) + .25 / (.8 + dot(vMun - uLp, vMun - uLp))) * .5;
+        float a = smoothstep(1., .1, r) * smoothstep(.12, .60, b * .7 + b2 * .5) * vF * .62; vec3 L = irrSonda(vMun, vec3(0., 1., 0.)) * 1.1 + vec3(1., .88, .66) * uFi * haz(uFp, uFd, .86, .97) * .34 + vec3(1., .62, .26) * uLi * (haz(uLp, uLd, .55, .95) + .25 / (.8 + dot(vMun - uLp, vMun - uLp))) * .5;
         gl_FragColor = vec4(L * vec3(.62, .61, .58) * (.7 + .6 * b), a); }` })); m.frustumCulled = false; m.renderOrder = 6; G.add(m);
   const fr = new Float32Array(V.length);
   return {

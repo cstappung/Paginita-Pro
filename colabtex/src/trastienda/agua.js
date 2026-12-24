@@ -22,10 +22,10 @@ export function crea(ctx, mapa, mat, G) {
         g += .010 * vec2(cos(p.x * 5.1 + p.y * 2.3 + T * 1.3), cos(p.y * 4.7 - p.x * 1.9 - T * 1.1)); g += .008 * vec2(cos(p.x * 11.3 - p.y * 7.1 - T * 1.9), cos(p.y * 12.7 + p.x * 6.3 + T * 2.2)); g += .005 * vec2(cos(p.x * 23. + p.y * 17. + T * 2.9), cos(p.y * 27. - p.x * 13. - T * 3.1));
         g *= 1. + uMar * 6.; g += uMar * .05 * vec2(sin(p.x * 2.1 + T * 3.), sin(p.y * 1.8 - T * 2.6));
         for (int i = 0; i < ${ONDAS}; i++) { vec4 o = uOnda[i]; float t = T - o.z; if (t > 4.5) continue; vec2 d = p - o.xy; float r = length(d) + 1e-3, f = r - t * 1.35, k = o.w * exp(-t * .85) * exp(-f * f * 9.) * smoothstep(0., .12, t); g += d / r * k * cos(f * 26.) * .34; br += k * smoothstep(.6, 1., sin(f * 26.)) * .5; }
-        vec3 nA = normalize(vec3(-g.x, 1., -g.y)); float nv = abs(dot(nA, V)); vec2 q = vRef.xy / vRef.w + g * vec2(.55, .9) / (1. + dis * .16); vec3 ref = texture2D(tRef, clamp(q, .002, .998)).rgb;
+        vec3 nA = normalize(vec3(-g.x, 1., -g.y)); float nv = abs(dot(nA, V)); vec2 q = vRef.xy / vRef.w + g * vec2(.55, .9) / (1. + dis * .16); vec4 re = texture2D(tRef, clamp(q, .002, .998)); vec3 ref = re.rgb; float el = clamp(re.a - 1., 0., 1.); // el: donde está el Bañista el espejo es casi entero
         vec4 D, I; plano(vec3(p.x, 0., p.y), 0., D, I); vec3 L = irrad(D, I, vMun);
         if (cameraPosition.y < uAgua) { gl_FragColor = vec4(L * vec3(.10, .30, .32) * (.5 + 3. * abs(g.x + g.y) * 6.), .62); return; }
-        float F = .30 + .70 * pow(1. - nv, 2.6); // más espejo que el agua de verdad: ahí es donde se le ve
+        float F = mix(.34 + .66 * pow(1. - nv, 2.4), .88, el); // más espejo que el agua de verdad: ahí es donde se le ve
         gl_FragColor = vec4(ref * F * vec3(.93, 1., .99) + L * br * .12, F);
       }`,
   });
@@ -39,13 +39,13 @@ export function crea(ctx, mapa, mat, G) {
       mapa.sueltos.forEach((o, i) => { const q = sueltos[i]; if (q.userData.boya) { const h = hondo[Math.floor(o.z / CEL) * N + Math.floor(o.x / CEL)]; q.position.y = h || est.agua > 0.08 ? est.agua + 0.03 + Math.sin(T * 1.7 + i) * 0.012 : 0.1; q.rotation.x = Math.sin(T * 1.2 + i) * 0.2; } else if (est.agua > 0.02) q.position.y = est.agua + 0.006 + Math.sin(T * 1.1 + i) * 0.004; }); void p; void c; // lo suelto flota
     },
     refleja(R, escena, c) { // el mismo lugar, visto desde debajo del espejo
-      R.getDrawingBufferSize(tam); const f = ctx.calidad === "alta" ? 0.6 : ctx.calidad === "media" ? 0.45 : 0.34, a = Math.max(2, tam.x * f | 0), b = Math.max(2, tam.y * f | 0); if (rt.width !== a || rt.height !== b) rt.setSize(a, b);
+      R.getDrawingBufferSize(tam); const f = ctx.calidad === "alta" ? 0.6 : ctx.calidad === "media" ? 0.5 : 0.42, a = Math.max(2, tam.x * f | 0), b = Math.max(2, tam.y * f | 0); if (rt.width !== a || rt.height !== b) rt.setSize(a, b);
       const y = U.uAgua.value; if (c.position.y < y + 0.02) return; c.updateMatrixWorld();
       cam.position.set(c.position.x, 2 * y - c.position.y, c.position.z); c.getWorldDirection(v); w.set(v.x, -v.y, v.z).add(cam.position); cam.up.set(0, 1, 0).applyQuaternion(c.quaternion); cam.up.y *= -1; cam.up.negate(); cam.lookAt(w); cam.updateMatrixWorld(); cam.projectionMatrix.copy(c.projectionMatrix);
       mR.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
       // plano cercano torcido: corta todo lo que está bajo el agua (Lengyel)
       pl.setFromNormalAndCoplanarPoint(v.set(0, 1, 0), w.set(0, y + 0.004, 0)).applyMatrix4(cam.matrixWorldInverse); c4.set(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant); const e = cam.projectionMatrix.elements; q4.set((Math.sign(c4.x) + e[8]) / e[0], (Math.sign(c4.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); c4.multiplyScalar(2 / c4.dot(q4)); e[2] = c4.x; e[6] = c4.y; e[10] = c4.z + 1; e[14] = c4.w;
-      const au = R.shadowMap.autoUpdate, hi = c.children.map(h => h.visible); poza.visible = false; const tv = todo.visible; todo.visible = false; c.children.forEach(h => { h.visible = false; }); R.shadowMap.autoUpdate = false;
+      const au = R.shadowMap.autoUpdate, hi = c.children.map(h => h.visible); poza.visible = false; const tv = todo.visible; todo.visible = false; c.children.forEach(h => { h.visible = false; }); if (!ctx.foco || !ctx.foco.visible || ctx.foco.shadow.map) R.shadowMap.autoUpdate = false; // la sombra de la linterna es la del cuadro anterior, si ya hubo uno
       R.setRenderTarget(rt); R.clear(); R.render(escena, cam); R.setRenderTarget(null); R.shadowMap.autoUpdate = au; c.children.forEach((h, i) => { h.visible = hi[i]; }); poza.visible = true; todo.visible = tv;
     },
     suelta() { rt.dispose(); m.dispose(); },

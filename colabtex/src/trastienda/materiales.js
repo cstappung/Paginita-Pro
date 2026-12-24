@@ -76,7 +76,7 @@ export function crea(ctx) {
   U.tMugre = { value: X.mugre };
 
   // `cuerpo`: deja diffuseColor, rug, nMun, E, oc y espej. Va antes de las luces.
-  function hecho(base, { vert = "", decl = "", cuerpo, extra = {}, vertPos = "" }) {
+  function hecho(base, { vert = "", decl = "", cuerpo, extra = {}, vertPos = "" }, final) {
     const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, ...base });
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, U, extra);
@@ -92,9 +92,9 @@ export function crea(ctx) {
         .replace("#include <map_fragment>", `float rug = .8, met = 0., oc = 1., espej = 1.; vec3 nMun = normalize(vNor), E = vec3(0.);\n${cuerpo}`)
         .replace("#include <roughnessmap_fragment>", "{ vec3 dn = fwidth(nMun); rug = sqrt(min(1., rug * rug + min(.35, 1.2 * dot(dn, dn)))); } float roughnessFactor = clamp(rug, .08, 1.);").replace("#include <metalnessmap_fragment>", "float metalnessFactor = met;")
         .replace("#include <normal_fragment_maps>", "normal = normalize((viewMatrix * vec4(nMun, 0.)).xyz);")
-        .replace("#include <lights_fragment_end>", FIN);
+        .replace("#include <lights_fragment_end>", FIN); if (final) s.fragmentShader = s.fragmentShader.replace("#include <dithering_fragment>", final);
     };
-    m.customProgramCacheKey = () => cuerpo + vert + vertPos;
+    m.customProgramCacheKey = () => cuerpo + vert + vertPos + (final || "");
     return m;
   }
 
@@ -189,7 +189,7 @@ export function crea(ctx) {
       c.rgb *= mix(vec3(1.), vec3(.40, .37, .33), max(hum * .8, baj * .85)); c.rgb = mix(c.rgb, c.rgb * vec3(1.0, .50, .24), cho * smoothstep(.4, .7, mu2 + mu.b * .3) * .9); c.rgb *= mix(1., .6, cho);
       float ma = mancha(mu.r * .4 + mu2 * .55 + mu.b * .35 + .12 * alt / 2.7); c.rgb *= mix(1., .16, ma * .9); // hollín
       diffuseColor = vec4(c.rgb * .92, 1.); float mj = max(max(hum * .8, baj), cho); rug = mix(n.b, .30, mj * .8);
-      vec3 T = normalize(cross(vec3(0., 1., 0.), nMun)); vec2 r = (n.xy * 2. - 1.) * mix(1., .55, mj); nMun = normalize(nMun + T * r.x + vec3(0., 1., 0.) * r.y);
+      vec3 T = normalize(cross(vec3(0., 1., 0.), nMun)); vec2 r = (n.xy * 2. - 1.) * mix(.36, .22, mj); nMun = normalize(nMun + T * r.x + vec3(0., 1., 0.) * r.y);
       E = irrad(texture2D(tMuroD, vLuz), texture2D(tMuroI, vLuz), vMun) * (.6 + .4 * smoothstep(0., .25, alt)) * (.75 + .25 * smoothstep(0., .22, uTecho - alt)) * pie(vMun);` });
   const zocalo2 = () => hecho({}, { vert: "attribute vec2 aLuz; varying vec2 vLuz;\n", vertPos: "vLuz = aLuz;", decl: "uniform sampler2D tMuroD, tMuroI; varying vec2 vLuz;\n",
     cuerpo: /* glsl */`float s = texture2D(tMugre, vMun.xz * .5 + vMun.y).b; diffuseColor = vec4(vec3(.17, .16, .145) * (.6 + .8 * s), 1.); rug = .5 + .25 * s; E = irrad(texture2D(tMuroD, vLuz), texture2D(tMuroI, vLuz), vMun) * .75 * pie(vMun);` });
@@ -199,12 +199,12 @@ export function crea(ctx) {
       float moj = smoothstep(.10, .45, a + b * .5 + (fi - .5) * .4), charco = smoothstep(.52, .66, a + b * .5 + (fi - .5) * .16);
       c.rgb *= (.55 + .5 * fi) * (.75 + .5 * gr); c.rgb *= mix(vec3(1.), vec3(.42, .39, .35), moj); c.rgb *= mix(1., .5, charco);
       vec4 D, I; plano(vMun, 0., D, I); diffuseColor = vec4(c.rgb, 1.); rug = mix(mix(n.b, .42, moj), .085, charco);
-      vec2 r = (n.xy * 2. - 1.) * mix(1., .5, moj) * (1. - charco); r += charco * .010 * vec2(sin(vMun.x * 19. + uT * 1.3 + 3. * fi), cos(vMun.z * 17. - uT * 1.1 + 3. * gr)); nMun = normalize(vec3(r.x, 1., -r.y)); espej = mix(.5, 1., moj);
+      vec2 r = (n.xy * 2. - 1.) * mix(.7, .4, moj) * (1. - charco); r += charco * .010 * vec2(sin(vMun.x * 19. + uT * 1.3 + 3. * fi), cos(vMun.z * 17. - uT * 1.1 + 3. * gr)); nMun = normalize(vec3(r.x, 1., -r.y)); espej = mix(.5, 1., moj);
       E = irrad(D, I, vMun) * pie(vMun);` });
   const cielo2 = () => hecho({}, { decl: DHOR, extra: HOR, cuerpo: /* glsl */`
       vec2 u = vMun.xz / 2.4 + .37; vec4 c = texture2D(tHorC, u); vec3 n = texture2D(tHorN, u).xyz; float a = texture2D(tMugre, vMun.xz * .13 + .5).r, b = texture2D(tMugre, vMun.xz * .41).r, fi = texture2D(tMugre, vMun.zx * .5).b;
       c.rgb *= (.6 + .5 * fi) * mix(1., .45, smoothstep(.2, .8, a)); c.rgb = mix(c.rgb, c.rgb * vec3(1.1, .62, .34), smoothstep(.35, .75, b) * .7); c.rgb *= mix(1., .15, mancha(a * .55 + b * .4 + fi * .35) * .9);
-      vec4 D, I; plano(vMun, 1., D, I); diffuseColor = vec4(c.rgb * .8, 1.); rug = n.b; vec2 r = n.xy * 2. - 1.; nMun = normalize(vec3(r.x, vNor.y > 0. ? 1. : -1., -r.y)); E = irrad(D, I, vMun);` });
+      vec4 D, I; plano(vMun, 1., D, I); diffuseColor = vec4(c.rgb * .8, 1.); rug = n.b; vec2 r = (n.xy * 2. - 1.) * .6; nMun = normalize(vec3(r.x, vNor.y > 0. ? 1. : -1., -r.y)); E = irrad(D, I, vMun);` });
 
   /* --- nivel 3: azulejo. Se dibuja por fórmula: siempre nítido y sin textura --- */
   const AZU = /* glsl */`

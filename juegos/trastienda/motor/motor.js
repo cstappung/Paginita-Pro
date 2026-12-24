@@ -352,17 +352,18 @@
     const topa = (x, z) => {
       if (est.mapa.s[celda(x, z)] === 1 || (est.mapa.s[celda(x, z)] === 2 && y > 2.05)) return true;
       if (est.mapa.puertas.some((p, i) => est.puertas[i].v < 0.4 && Math.abs(p.x - x) < (p.eje ? 0.5 : 0.06) && Math.abs(p.z - z) < (p.eje ? 0.06 : 0.5))) return true;
+      if (y < -0.02 && est.nivel === 3 && !hondoEn(est, x, z)) return true; // el borde de la piscina, por dentro
       return y < 1.2 && est.mapa.muebles.some(m => Math.abs(m.x - x) < m.hx && Math.abs(m.z - z) < m.hz);
     };
     let f = 0;
     if (topa(nx, l.z)) { f = Math.abs(l.vx); l.vx *= -0.32; l.vz *= 0.7; } else l.x = nx;
     if (topa(l.x, nz)) { f = Math.max(f, Math.abs(l.vz)); l.vz *= -0.32; l.vx *= 0.7; } else l.z = nz;
-    l.y = y; if (l.y > 2.62) { l.y = 2.62; f = Math.max(f, l.vy); l.vy *= -0.3; }
+    l.y = y; const cielo = est.mapa.ALTO - 0.08, piso = 0.034 - hondoEn(est, l.x, l.z); if (l.y > cielo) { l.y = cielo; f = Math.max(f, l.vy); l.vy *= -0.3; }
     if (est.nivel === 3 && l.y < est.agua + 0.03 && cuantaAgua(est, l.x, l.z) > 0.06) { // cae al agua: chapotea y queda flotando
       if (!l.n++) { est.ev.push(["cae", l.x, est.agua, l.z, Math.max(3, -l.vy)]); if (est.rol !== "sigue") estallo(est, l.x, l.z, K.oyeLata + 3, "boya"); } l.y = est.agua + 0.03; l.vy = 0; l.vx *= 0.94; l.vz *= 0.94; if (l.t > 6 || h2(l.vx, l.vz) < 0.06) l.fin = 1; return; }
-    if (l.y < 0.034) { l.y = 0.034; f = Math.max(f, -l.vy); l.vy = l.vy < -0.9 ? -l.vy * 0.36 : 0; l.vx *= l.vy ? 0.62 : 0.93; l.vz *= l.vy ? 0.62 : 0.93; }
+    if (l.y < piso) { l.y = piso; f = Math.max(f, -l.vy); l.vy = l.vy < -0.9 ? -l.vy * 0.36 : 0; l.vx *= l.vy ? 0.62 : 0.93; l.vz *= l.vy ? 0.62 : 0.93; }
     if (f > 0.9) { est.ev.push(["cae", l.x, l.y, l.z, f]); if (!l.n++ && est.rol !== "sigue") estallo(est, l.x, l.z, K.oyeLata, "lata"); }
-    if (l.t > 6 || (l.y < 0.04 && !l.vy && h2(l.vx, l.vz) < 0.08)) l.fin = 1;
+    if (l.t > 6 || (l.y < piso + 0.006 && !l.vy && h2(l.vx, l.vz) < 0.08)) l.fin = 1;
   }
   function abreCajon(est, i) { if (!est.caj[i]) return false; est.caj[i] = 0; if (est.mapa.cajones[i].que === "fusible") est.llevan++; return true; }
 
@@ -433,6 +434,7 @@
       case "muere": if (!j) return false; j.caido = 0; j.vivo = false; j.preso = 0; j.espera = 0; break;
       case "suceso": suceso(est, e[1]); break;
       case "contesta": est.fono = 0; est.descolgado = 1; break;
+      case "sacude": est.inq.cas = e[1]; est.inq.oido = 1; break; // solo para dibujar la silla que se mueve
       case "portazo": if (est.puertas[e[1]]) { est.puertas[e[1]].ab = 1; est.puertas[e[1]].cuando = est.t; } break;
       default: break;
     }
@@ -796,7 +798,7 @@
 
   // Quien no dirige: el Inquilino llega por la red.
   function sigueInquilino(est) {
-    const q = est.inq, r = q.red, ox = q.x, oz = q.z; q.t += DT; if (!r) return;
+    const q = est.inq, r = q.red, ox = q.x, oz = q.z; q.t += DT; q.oido = Math.max(0, (q.oido || 0) - DT); if (!r) return;
     const a = Math.min(0.25, est.t - r.t), tx = r.x + r.vx * a, tz = r.z + r.vz * a, d = h2(tx - q.x, tz - q.z), f = 1 - Math.exp(-DT * 11);
     if (d > 2.5) { q.x = tx; q.z = tz; } else { q.x += (tx - q.x) * f; q.z += (tz - q.z) * f; }
     q.giro += Math.atan2(Math.sin(r.giro - q.giro), Math.cos(r.giro - q.giro)) * f; q.v = h2(r.vx, r.vz); pisa(est, ox, oz);

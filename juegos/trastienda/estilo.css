@@ -85,3 +85,10 @@ html,body{margin:0;height:100%;background:#050402;color:#e9e0c4;overflow:hidden;
 .ts-nombres{position:absolute;inset:0;overflow:hidden;pointer-events:none}.ts-nombres span{position:absolute;transform:translate(-50%,-100%);font-size:14px;font-weight:600;color:#f3ead0;text-shadow:0 1px 4px #000,0 0 2px #000;white-space:nowrap}
 .linea .ts-juntos,.linea .ts-fin .ts-bot{display:none}.abierto .ts-nombres{visibility:hidden}
 .i18n-flota{left:auto!important;right:10px}
+.ts-niveles{display:flex;gap:8px;margin:0 0 18px}
+.ts-ui .ts-niveles button{position:relative;flex:1 1 0;min-width:0;padding:12px 12px 11px;text-align:left;background:#1a160bcc;box-shadow:inset 0 0 0 1.5px #efe4bd2e;display:flex;flex-direction:column;gap:5px;line-height:1.15}
+.ts-ui .ts-niveles button:hover{background:#2f2816}.ts-ui .ts-niveles .on{background:#efe4bd;color:#1a1504;box-shadow:none}.ts-ui .ts-niveles .on:hover{background:#fff3cf}
+.ts-niveles b{font-size:22px;font-weight:800;letter-spacing:-.03em}.ts-niveles span{font-size:15px}
+.ts-niveles em{position:absolute;right:9px;top:11px;font-size:12px;font-weight:700;font-style:normal;color:#e3c766}.ts-niveles .on em{color:#6b5310}.ts-niveles .ya em{color:#9fd6a8}.ts-niveles .ya.on em{color:#1f5c33}
+.linea .ts-niveles{pointer-events:none}.linea .ts-niveles button:not(.on){display:none}
+@media (max-width:400px){.ts-niveles em{position:static}}

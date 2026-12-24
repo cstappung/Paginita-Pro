@@ -459,6 +459,7 @@
       return null;
     }
 
+    if (nv > 1) for (const o of sueltos) if (o.t === "nota") o.n += (nv - 1) * 10; // cada nivel tiene sus hojas: textos.js
     return {
       nivel: nv, hondo, pozas, vapor,
       N, CEL, ALTO: ALTOS[nv], DINTEL, LADO, s, libre, salas, deSala, NT,

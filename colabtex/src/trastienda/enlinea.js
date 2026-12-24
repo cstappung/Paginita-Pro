@@ -8,11 +8,11 @@ export function crea(ctx, { empieza }) {
   const manda = (tipo, d) => { if (enSala) window.parent.postMessage({ canal: HIJO, tipo, ...d }, location.origin); };
   const config = c => { if (conf) return; conf = c; empieza(c); lista(); };
   const llega = (k, o) => { if (red && k >= 0) red.entra(k, o); };
-  if (canal) { bc = new BroadcastChannel("trastienda-" + canal); bc.onmessage = ({ data }) => llega(data.k, data.o); const n = +par.get("n") || 2; setTimeout(() => config({ yo: +par.get("yo") || 0, semilla: +par.get("semilla") || 7, jugadores: Array.from({ length: n }, (_, i) => ({ uid: "p" + i, nombre: "Persona " + (i + 1) })) }), 0); }
+  if (canal) { bc = new BroadcastChannel("trastienda-" + canal); bc.onmessage = ({ data }) => llega(data.k, data.o); const n = +par.get("n") || 2; setTimeout(() => config({ yo: +par.get("yo") || 0, semilla: +par.get("semilla") || 7, nivel: +par.get("nivel") || 1, jugadores: Array.from({ length: n }, (_, i) => ({ uid: "p" + i, nombre: "Persona " + (i + 1) })) }), 0); }
   if (enSala) {
     addEventListener("message", e => {
       if (e.source !== window.parent || e.origin !== location.origin || !e.data || e.data.canal !== PADRE) return; const d = e.data;
-      if (d.tipo === "config" && Array.isArray(d.jugadores)) { const yo = d.jugadores.findIndex(j => j.uid === d.yo); config({ yo, mira: !!d.mirando || yo < 0, semilla: d.semilla >>> 0 || 1, jugadores: d.jugadores.slice(0, 4) }); }
+      if (d.tipo === "config" && Array.isArray(d.jugadores)) { const yo = d.jugadores.findIndex(j => j.uid === d.yo); config({ yo, mira: !!d.mirando || yo < 0, semilla: d.semilla >>> 0 || 1, nivel: d.nivel === 2 || d.nivel === 3 ? d.nivel : 1, jugadores: d.jugadores.slice(0, 4) }); }
       else if (d.tipo === "vivo" && d.v && conf) { for (const u in d.v) { const o = d.v[u], k = conf.jugadores.findIndex(j => j.uid === u); if (!o || vistos[u] === o.q) continue; vistos[u] = o.q; llega(k, o); } }
       else if (d.tipo === "marcador" && conf) { ya = d; aparta(); cuenta(); }
     });
