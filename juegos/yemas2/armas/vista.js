@@ -7,6 +7,8 @@ const sello = new URL(import.meta.url).search, trae = (r) => import(new URL(r + 
 const [{ baja, arma, listo, tomas }, { Mano, tomaNueva, copia, mezcla, lleva }, { Particulas, Caidos, HUMO, CHISPA, ESTRELLA, HALO, LENGUA }, { evalua, tramo, suave, tope, hacia, Resorte }, { guion, SACA, BAJA }] = await Promise.all(['./modelos.js', './manos.js', './efectos.js', './pistas.js', './guiones.js'].map(trae));
 
 const G = Math.PI / 180, V3 = () => new THREE.Vector3(), CERO = [0, 0, 0, 0, 0, 0], IDENT = new THREE.Quaternion(), azar = (a, b) => a + (b - a) * Math.random();
+// Por dónde queda el codo izquierdo: al tirar de algo el brazo viene de lado y no tapa el arma.
+const CODO = [-.25, -.46, .02], CODOS = { tira: [-.62, -.30, -.16], tiraya: [-.60, -.34, -.10] };
 const FUEGO = new THREE.Color(5, 2.1, .55), FUEGO_M = new THREE.Color(4.6, 1.0, 2.4), HUMOC = new THREE.Color(.30, .29, .28);
 // La malla de unos huesos sueltos (un cargador que cae, un cartucho): comparte vértices con el arma.
 export function trozo(M, nombres) {
@@ -119,9 +121,10 @@ export function crearVista({ escena, camara, calidad = 'media', alSonar = () => 
         const qa = pista?.der ? tramo(pista.der, p) : null; if (qa) { toma(qa[0][1], tD); if (qa[2] > 0) mezcla(tD, toma(qa[1][1], tB), suave(qa[2])); } else { toma(spr > .5 || (R && !g.recarga?.dedo) ? 'fuera' : 'gatillo', tD); }
         const fu = Math.max(spr, recPeso, bajando >= 0 ? 1 : 0); toma('gatillo', tA); mezcla(tA, toma('aprieta', tB), 0, aprieta); mezcla(tA, tD, qa ? recPeso : 0, qa ? recPeso : suave(fu * 1.4)); der.pon(tA, codo.set(.27, -.44, .02));
         if (T.apoyo) {
-          if (pista?.izq) { const [k0, k1, q] = tramo(pista.izq, p); toma(k0[1], tI); if (q > 0 && k0[1] !== k1[1]) { toma(k1[1], tB); const s = suave(q), ab = Math.sin(Math.PI * q); mezcla(tI, tB, s, suave(q * 1.25 - .12)); tI.p.x += (k1[2] || 0) * ab; tI.p.y += (k1[3] || 0) * ab; tI.p.z += (k1[4] || 0) * ab; for (const f of tI.d) f.slerp(IDENT, ab * .42); } }
+            codo.fromArray(CODO);
+          if (pista?.izq) { const [k0, k1, q] = tramo(pista.izq, p); toma(k0[1], tI); codo.fromArray(CODOS[k0[1]] ?? CODO).lerp(u.fromArray(CODOS[k1[1]] ?? CODO), suave(q)); if (q > 0 && k0[1] !== k1[1]) { toma(k1[1], tB); const s = suave(q), ab = Math.sin(Math.PI * q); mezcla(tI, tB, s, suave(q * 1.25 - .12)); tI.p.x += (k1[2] || 0) * ab; tI.p.y += (k1[3] || 0) * ab; tI.p.z += (k1[4] || 0) * ab; for (const f of tI.d) f.slerp(IDENT, ab * .42); } }
           else { toma('apoyo', tI); if (vuelve > 0) { vuelve = Math.max(0, vuelve - dt * 4.5); mezcla(tI, tUlt, suave(vuelve)); } }
-          izq.fuera.visible = true; izq.pon(tI, codo.set(-.25, -.46, .02));
+          izq.fuera.visible = true; izq.pon(tI, codo);
         } else izq.fuera.visible = false;
       }
     },
