@@ -1092,10 +1092,10 @@ const POSE0 = { rootX: 0, rootY: 0, rootZ: 0, rootYaw: 0, hipX: 0, hipZ: 0, hipD
   xL: 0, xR: 0, pitL: 0, pitR: 0, rod: 0, sienta: 0, pegado: 0,
   // manos libres (ver movimientos.js); `ori` = [hacia dónde van los dedos, hacia dónde mira la palma] en el torso; sin él la mano sigue al antebrazo; `rapida` = la mano sigue el gesto sin suavizar; `tapeo` = la de la púa va al mástil; `traste` = dónde pisa
   manoS: null, manoF: null, codoS: null, codoF: null, girS: 0, girF: 0, oriS: null, oriF: null, rapida: 0, tapeo: 0, traste: null, golpetea: 0,
-  // la cara: alegre (1 sonrisa, -1 pena), redonda (labios juntos: «oh», «uh»), guino (cierra un ojo). mouth, brow, lid y sneer van arriba
-  alegre: 0, redonda: 0, guino: 0 };
+  // la cara: alegre (1 sonrisa, -1 pena), redonda (labios juntos: «oh», «uh»), guino (cierra un ojo), ancha (labios estirados: «i», «e»). mouth, brow, lid y sneer van arriba
+  alegre: 0, redonda: 0, guino: 0, ancha: 0 };
 /* cuán rápido sigue la cara a lo que se le pide (1/s): la boca casi al tiro, la sonrisa y las cejas de a poco */
-const CARA_V = { mouth: 20, brow: 9, lid: 13, sneer: 8, alegre: 7, redonda: 14, guino: 16 };
+const CARA_V = { mouth: 20, brow: 9, lid: 13, sneer: 8, alegre: 7, redonda: 14, guino: 16, ancha: 14 };
 /* Inercia: el cuerpo no va clavado a la pose que piden las capas; cada parte la persigue como un resorte, con su
    propio peso: la cadera llega primero, el torso después, la cabeza y el mástil al final y se pasan un poco. Es lo
    que encadena un gesto con otro (sin esto cada movimiento empezaba y terminaba en seco). [rigidez rad/s, amortiguación] */
@@ -3078,9 +3078,22 @@ class Rocker {
     else if (this.kind === 'singer') this.animSinger(t, mt, dt, K);
     else this.animDrummer(t, mt, dt, K);
     this.applyMoves(t, mt, K);
+    this.canta(dt);
     this.inercia(dt);
     this.applyPose(t, dt, K);
     this.simHair(dt);
+  }
+  /* la boca sigue la voz de la canción (CANTO). Va después de los movimientos y les gana mientras canta: un grito o una
+     sonrisa de otro gesto tapaba las sílabas. En los huecos largos vuelve lo que estaba haciendo */
+  canta(dt) {
+    const p = this.p, st = this.st, w = !CANTO.hay || CANTO.quien !== this || st.quieto ? 0 : CANTO.vo;
+    st.canta = w; if (w <= 0.001) return;
+    const f = CANTO.fu, guitarra = this.kind === 'guitar';
+    p.mouth = lerp(p.mouth, Math.pow(CANTO.ab, 0.8) * (0.88 + 0.12 * f), w); p.redonda = lerp(p.redonda, CANTO.re, w); p.ancha = CANTO.an * w;
+    p.alegre = lerp(p.alegre, 0.1 * clamp(p.alegre, -1, 1), w); p.sneer *= 1 - 0.8 * w;
+    // las notas largas se cantan con toda la cara: cejas arriba, ojos que se cierran y la cabeza hacia atrás
+    p.brow = lerp(p.brow, 0.3 * f - 0.12, 0.7 * w); p.lid = lerp(p.lid, 0.34 + 0.5 * f, 0.8 * w);
+    if (guitarra && !p.rod && !p.sienta) p.headPitch = lerp(p.headPitch, Math.min(p.headPitch * 0.4, 0.12) - 0.16 * f, w);
   }
   animGuitar(t, mt, dt, K) {
     const p = this.p, st = this.st, c = st.conf, I = st.I;
@@ -3191,8 +3204,9 @@ class Rocker {
     const lado = Math.sin(K.gb * Math.PI * 0.5);
     p.hipDrop = PARADO + 0.055 * dip * (0.4 + I); p.bodyYaw = Math.sin(K.gb * Math.PI * 0.25) * 0.12; p.hipX = 0.035 * lado; p.bodyRoll = 0.05 * lado; p.torsoRoll = -0.07 * lado;
     { const tap = Math.pow(Math.max(0, Math.sin(K.gbp * Math.PI)), 2) * smooth(clamp((Math.abs(lado) - 0.2) / 0.4, 0, 1)); if (lado > 0) p.tapR = tap; else p.tapL = tap; }
-    const sing = K.vocal ? 1 : 0;
-    const belt = sing * Math.max(0, Math.sin(t * 0.7));
+    // con la voz de la canción analizada canta cuando canta de verdad (`canta` le mueve la boca); si no, la coreografía
+    const deVeras = CANTO.hay && CANTO.quien === this, sing = deVeras ? (CANTO.vo > 0.4 && !K.ko ? 1 : 0) : K.vocal ? 1 : 0;
+    const belt = deVeras ? (st.belt = damp(st.belt || 0, CANTO.fu, 7, dt)) : sing * Math.max(0, Math.sin(t * 0.7));
     st.mouthS = damp(st.mouthS, sing ? clamp(0.25 + 0.75 * Math.abs(Math.sin(t * 9.3 + Math.sin(t * 2.1) * 3)), 0, 1) : 0.05, 14, dt);
     p.mouth = st.mouthS; p.lean = -0.05 - 0.14 * belt + 0.05 * dip;
     p.headPitch = -0.22 * belt + 0.16 * dip * (0.3 + I); p.headYaw = Math.sin(t * 0.6) * 0.1 + (K.lookTo || 0); p.headRoll = Math.sin(t * 0.8) * 0.08;
@@ -3332,14 +3346,14 @@ class Rocker {
     if (t >= st.blinkAt) { st.blinkT = t; st.blinkAt = t + (R() < 0.16 ? 0.24 : rr(1.8, 5)); }
     // el pestañeo baja rápido y sube más lento (era un cuadro abierto y otro cerrado); a veces son dos seguidos
     const bq = t - st.blinkT, blink = bq < 0.06 ? smooth(clamp(bq / 0.06, 0, 1)) : 1 - smooth(clamp((bq - 0.09) / 0.12, 0, 1));
-    { const Cr = st.cara ||= Object.fromEntries(Object.keys(CARA_V).map(k => [k, p[k]])); for (const k in CARA_V) p[k] = Cr[k] = dt > 0 ? damp(Cr[k], p[k], CARA_V[k], dt) : Cr[k]; }
+    { const Cr = st.cara ||= Object.fromEntries(Object.keys(CARA_V).map(k => [k, p[k]])); for (const k in CARA_V) p[k] = Cr[k] = dt > 0 ? damp(Cr[k], p[k], CARA_V[k] * (1 + 2 * (st.canta || 0)), dt) : Cr[k]; }
     const al = clamp(p.alegre, -1, 1), rd = clamp(p.redonda, 0, 1), lid = lerp(p.lid, 1, blink), gu = clamp(p.guino, 0, 1), sn = clamp(p.sneer, 0, 1), ld = this.side ? 0 : 1;
     const U = this.faceU, cl = clamp((lid - 0.2) / 0.8, -0.35, 1), sq = clamp(Math.max(0, p.brow) * 0.35 + p.sneer * 0.15, 0, 0.6);
     U.uT.value = t; U.uLid.value.set(cl, lerp(cl, 1, gu), sq, Math.max(sq * (1 - p.sneer * 0.6), gu * 0.5));
     const raise = Math.max(0, -p.brow) * 0.005 + p.mouth * 0.002 + Math.max(0, al) * 0.0016 + rd * 0.002, ang = clamp(p.brow, -1, 1);
     U.uBrow.value.set(raise, raise + p.sneer * 0.0035 * (this.side ? -1 : 1) - gu * 0.003, ang, ang - p.sneer * 0.4);
     // la boca: sonrisa o pena en las comisuras, la mueca levanta una sola, y «redonda» las junta
-    const sm = al > 0 ? 0.0078 * al : 0.0062 * al, mw = clamp(p.mouth, 0, 1), an = 0.0062 * Math.max(0, al) * (1 - rd) - 0.0016 * Math.max(0, -al) - 0.0022 * mw * (1 - Math.max(0, al));
+    const sm = al > 0 ? 0.0078 * al : 0.0062 * al, mw = clamp(p.mouth, 0, 1), an = 0.0062 * Math.max(0, al, p.ancha) * (1 - rd) - 0.0016 * Math.max(0, -al) - 0.0022 * mw * (1 - Math.max(0, al));
     U.uBocaG.value.set(sm + 0.0058 * sn * ld + 0.003 * gu, sm + 0.0058 * sn * (1 - ld), an + 0.0015 * sn, 0.34 * rd); U.uBoca.value.set(0, 0, smooth(clamp((mw - 0.07) / 0.1, 0, 1)), Math.max(0, al, gu * 0.9));
     const mo = clamp(p.mouth, 0, 1);
     this.jaw.rotation.set(mo * 0.27, 0, p.sneer * 0.025 * (this.side ? -1 : 1));
@@ -3816,6 +3830,26 @@ function oyeMusica(ed) {
   MUS.ult = i; MUS.hay = true;
   MUS.g = D.g[i] / 255; MUS.m = D.m[i] / 255; MUS.a = D.a[i] / 255; MUS.f = D.f[i] / 255;
   MUS.gg = gg / 255; MUS.gm = gm / 255; MUS.ga = ga / 255;
+}
+
+/* =====================================================================
+   CANTO — la boca sigue a quien canta en la canción (canto.js: la letra del chart y la voz). En una batalla canta el
+   cantante; si no está en el escenario (solo, o una sala de más de dos), canta tu rockero. Se mira ADELANTO segundos
+   más allá de lo que suena: la cara tarda eso en llegar, y una boca atrasada se nota mucho más que una adelantada
+   ===================================================================== */
+const CANTO = { d: null, ult: -1, hay: false, quien: null, ab: 0, re: 0, an: 0, vo: 0, fu: 0 }, ADELANTO = 0.08;
+function oyeCanto(ed) {
+  const D = CANTO.d; CANTO.hay = false; CANTO.vo = 0;
+  if (!D || ed || !VIVO.on) return;
+  CANTO.hay = true; CANTO.quien = SOLO() || EXTRAS.length ? PL() : elCantante();
+  const x = (MUS.ts + ADELANTO + Math.min(0.12, Math.max(0, ahoraS() - MUS.tsAt))) * D.fps, i = Math.floor(x), u = x - i;
+  if (i < 0 || i >= D.n - 1 || battle.ko) { CANTO.ult = i; return; }
+  for (const k of ['ab', 're', 'an', 'vo', 'fu']) CANTO[k] = lerp(D[k][i], D[k][i + 1], u) / 255;
+  // una «m» cierra los labios cuatro cuadros: a 15 o 30 por segundo se la saltaba. Si hubo un cierre desde la última vez, cuenta
+  const a = i - CANTO.ult > 0 && i - CANTO.ult < 8 ? CANTO.ult + 1 : i; let c = 255;
+  for (let k = a; k <= i; k++) if (D.ab[k] < c) c = D.ab[k];
+  if (c < 46) CANTO.ab = Math.min(CANTO.ab, c / 255);
+  CANTO.ult = i;
 }
 
 /* =====================================================================
@@ -4928,7 +4962,7 @@ function step(dt) {
     // los colores cambian como en un show: cada 4 compases, cada 2 con el escenario en llamas, cada uno en leyenda
     if (bar % (FUEGO.nivel >= 4 ? 1 : FUEGO.nivel >= 3 ? 2 : 4) === 0) FUEGO.paleta++;
   }
-  oyeMusica(ed);
+  oyeMusica(ed); oyeCanto(ed);
   const K = { mt, beat, bp, gb, gbp, notes: SONG.notes, hands: SONG.hands, vocal: !ed && !battle.ko && ['verse', 'pre', 'chorus', 'outro', 'break'].includes(sec.name) && (beat % 8) < 6.5, ko: !ed && battle.ko, lookTo: battle.ko ? (battle.winner === 0 ? -0.5 : 0.5) : 0 };
   if (dt > 0 && !ed) battle.update(dt);
   const D = SONG.drums; if (battle.visPtr > 0 && D[battle.visPtr - 1].t > mt) battle.visPtr = 0;
@@ -5238,7 +5272,7 @@ export const rock = {
       return setRocker(k, o.look ? sanitizeLook(o.look) : deFabrica(o));
     });
     Object.assign(VIVO, { on: true, mt: 0, raw: -1, ko: null, fin: null, hype: 0, alto: !!alto, fuegos: null });
-    MUS.d = null; MUS.ult = -1; fuegoReset();
+    MUS.d = null; MUS.ult = -1; CANTO.d = null; CANTO.ult = -1; fuegoReset();
     OPT.bars = false; OPT.cam = 'auto';
     // con varios rockeros de más se empieza un nivel más abajo (el regulador sube si sobra)
     Object.assign(CAL, { nivel: Math.min(NIVELES.length - 1, (alto ? 2 : 1) + (EXTRAS.length >= 2 ? 1 : 0)), min: alto ? 2 : 0, ema: 1 / 60, malo: 0, bueno: 0, acum: 0, peor: 0, prueba: 0, inocente: false, alDemasiado, externo: false });
@@ -5276,6 +5310,11 @@ export const rock = {
     const ok = d && d.fps > 0 && d.n > 0 && ['g', 'm', 'a', 'gg', 'gm', 'ga', 'f'].every(k => d[k] && d[k].length >= d.n);
     MUS.d = ok ? d : null; MUS.ult = -1;
   },
+  /* la boca de quien canta (`armaCanto` de canto.js): {fps, n, ab, re, an, vo, fu}, bytes por cuadro, o null */
+  canto(d) {
+    const ok = d && d.fps > 0 && d.n > 1 && ['ab', 're', 'an', 'vo', 'fu'].every(k => d[k] && d[k].length >= d.n);
+    CANTO.d = ok ? d : null; CANTO.ult = -1;
+  },
   /* Star Power de `quien` (0 tú, 1 el rival, 2… los demás de la sala): una frase completa (`carga`) y el poder activado o no */
   carga(quien) { if (VIVO.on) battle.carga(Math.max(0, quien | 0)); },
   poder(quien, on) { if (VIVO.on) battle.poder(Math.max(0, quien | 0), on); },
@@ -5285,5 +5324,5 @@ export const rock = {
   /* fin de la canción: en batalla el ganador (0 tú, 1 el rival, 2… otro de la sala); solo, el título */
   fin(ganador = 0, texto = '') { if (!VIVO.on) return; VIVO.fin = texto || null; VIVO.ko = rockerDe(ganador | 0) ? ganador | 0 : 0; },
 };
-globalThis.__rock = { rock, Rocker, makeGuitar, miniEscena, CAL, TAM, MINI, FOTOGRAFO, get montada() { return montada; }, get raf() { return raf; }, battle, director, ED, BOX, VIVO, MUS, FUEGO, ROCKERS, rockers, scene, camera, renderer, composer, NIVELES, HAND_POSES, banda: () => [elCantante(), drummer], bajista: () => bajista, step, render };
+globalThis.__rock = { rock, Rocker, makeGuitar, miniEscena, CAL, TAM, CANTO, MINI, FOTOGRAFO, get montada() { return montada; }, get raf() { return raf; }, battle, director, ED, BOX, VIVO, MUS, FUEGO, ROCKERS, rockers, scene, camera, renderer, composer, NIVELES, HAND_POSES, banda: () => [elCantante(), drummer], bajista: () => bajista, step, render };
 $('#loading')?.remove();

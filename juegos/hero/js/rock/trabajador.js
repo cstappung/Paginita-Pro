@@ -8,6 +8,7 @@
 //   {t:'prepara', yo, alto} (por adelantado, desde el menú: arma tu rockero y compila)
 //   {t:'vivo', n, yo, rival, otros, alto} · {t:'pulso', beats, animo, humor, hype, dtJuego, toca, solo, confs, golpes, seg, fuego}
 //   {t:'musica', d} (la canción analizada, ritmo.js: analizaMusica)
+//   {t:'canto', d} (la boca de quien canta, canto.js: armaCanto)
 //   {t:'carga', quien} · {t:'poder', quien, on} · {t:'ataque', quien} · {t:'hype', kind, text, color} · {t:'fin', ganador, texto}
 // El worker contesta {t:'listo'}, {t:'error', m}, {t:'preparado', n} (la canción ya puede empezar) y {t:'demasiado'}
 // (el juego no da ni con el mínimo).
@@ -49,6 +50,7 @@ function atiende(d) {
     case 'poder': rock.poder(d.quien, d.on); break;
     case 'pulso': rock.pulso(d); break;
     case 'musica': rock.musica(d.d); break;
+    case 'canto': rock.canto(d.d); break;
     case 'ataque': rock.ataque(d.quien); break;
     case 'hype': rock.hype(d.kind, d.text, d.color); break;
     case 'fin': rock.fin(d.ganador, d.texto); break;

@@ -23,7 +23,7 @@ export function cargaEscena() {
 // El fondo de una canción: la escena en un worker con un OffscreenCanvas (no le quita tiempo al hilo del
 // juego) o, si el navegador no lo permite o el worker falla, en la página. Las dos dan la misma API:
 // monta(host), desmonta(), enVivo({yo, rival, otros, alto, alDemasiado}) → promesa (cuando el escenario está listo),
-// pulso(d), musica(d), carga(q), poder(q, on), ataque(q), hype(k, t, c), fin(g, t).
+// pulso(d), musica(d), canto(d), carga(q), poder(q, on), ataque(q), hype(k, t, c), fin(g, t).
 let fondo = null;
 const puedeTrabajador = () => typeof OffscreenCanvas !== 'undefined' && typeof Worker !== 'undefined' && 'transferControlToOffscreen' in HTMLCanvasElement.prototype;
 export function cargaFondo() {
@@ -78,6 +78,7 @@ function fondoEnTrabajador() {
       // segundo de la canción, que se llamaba `t`: el worker no reconocía ningún pulso y la escena quedaba quieta)
       pulso(d) { w.postMessage({ ...d, t: 'pulso' }); },
       musica(d) { w.postMessage({ t: 'musica', d }); },
+      canto(d) { w.postMessage({ t: 'canto', d }); },
       carga(quien) { w.postMessage({ t: 'carga', quien }); },
       poder(quien, on) { w.postMessage({ t: 'poder', quien, on }); },
       ataque(quien) { w.postMessage({ t: 'ataque', quien }); },

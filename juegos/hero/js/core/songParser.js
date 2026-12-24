@@ -3,7 +3,7 @@
 // star power, solos, batería pro / 5 carriles).
 import { TempoMap } from './tempoMap.js';
 import { parseMidi } from './midiFile.js';
-import { decodeText } from './text.js';
+import { decodeText, stripTags } from './text.js';
 import { iniNum, iniBool } from './ini.js';
 import { NOTE_STRUM, NOTE_HOPO, NOTE_TAP } from './constants.js';
 
@@ -179,6 +179,57 @@ function finishSong(song) {
   return song;
 }
 
+// ---------- La letra ----------
+// Sílabas con su segundo y frases, para la boca de los rockeros (rock/canto.js): {silabas: [{t, fin?, txt, une}],
+// frases: [[a, b]]}. `ev` = [{tick, end?, txt}] y `fr` = rangos en ticks. Las marcas de Rock Band no son letra: «-» al
+// final une con la sílaba que sigue, «=» es un guion de verdad, «+» alarga la sílaba anterior, «#», «^», «*», «$»,
+// «%» y «§» son de cómo se canta o se puntúa.
+export function leeLetra(ev, fr, tempo) {
+  const silabas = [];
+  for (const e of ev.slice().sort((a, b) => a.tick - b.tick)) {
+    const crudo = stripTags(e.txt).replace(/[#^*$%"]/g, '').replace(/[_§]/g, ' ').trim();
+    const t = tempo.tickToSec(e.tick), fin = e.end > e.tick ? tempo.tickToSec(e.end) : undefined;
+    if (/^\+-?$/.test(crudo)) {
+      const ant = silabas[silabas.length - 1];
+      if (ant?.fin && fin) ant.fin = fin;
+      if (ant && crudo === '+-') ant.une = true;
+      continue;
+    }
+    const une = /-$/.test(crudo), txt = crudo.replace(/-+$/, '').replace(/=/g, '-').replace(/\+/g, '').trim();
+    if (!txt || /^\[.*\]$/.test(txt)) continue;
+    silabas.push({ t, ...(fin ? { fin } : {}), txt, une });
+  }
+  if (silabas.length < 4) return null;   // un «¡eh!» suelto no es la letra
+  return { silabas, frases: sortRanges(fr).map((r) => [tempo.tickToSec(r.start), tempo.tickToSec(r.end)]) };
+}
+
+// Eventos «lyric …», «phrase_start» y «phrase_end» ([Events] del .chart; algunos .mid los traen en EVENTS)
+function letraDeEventos(lista, tempo) {
+  const ev = [], fr = [];
+  let desde = -1;
+  for (const { tick, txt } of lista) {
+    const m = txt.match(/^\[?lyric[ _]?(.*?)\]?$/);
+    if (m) ev.push({ tick, txt: m[1] });
+    else if (/^\[?phrase_start\]?$/.test(txt)) {
+      if (desde >= 0) fr.push({ start: desde, end: tick });
+      desde = tick;
+    } else if (/^\[?phrase_end\]?$/.test(txt) && desde >= 0) {
+      fr.push({ start: desde, end: tick });
+      desde = -1;
+    }
+  }
+  return leeLetra(ev, fr, tempo);
+}
+
+// La pista de voz de un .mid: las notas 36 a 84 son lo cantado (y 96 y 97, percusión), 105 y 106 las frases
+function letraDeMidi(tr, tempo) {
+  const notas = new Map();
+  for (const n of tr.notes) if (n.note >= 36 && n.note <= 84) notas.set(n.tick, n.end);
+  const ev = tr.texts.filter((t) => (t.type === 5 || t.type === 1) && !/^\[.*\]$/.test(t.text.trim()))
+    .map((t) => ({ tick: t.tick, end: notas.get(t.tick), txt: t.text }));
+  return leeLetra(ev, [...noteRanges(tr.notes, 105), ...noteRanges(tr.notes, 106)], tempo);
+}
+
 // ======================= .chart =======================
 const CHART_DIFF = { Expert: 'expert', Hard: 'hard', Medium: 'medium', Easy: 'easy' };
 const CHART_INST = {
@@ -234,10 +285,12 @@ export function parseChart(text, ini = {}) {
   const tempo = new TempoMap(res, tempos, timeSigs, offset);
 
   const sections = [];
+  const eventos = [];
   for (const line of S.Events || []) {
     const m = line.match(TRACK_LINE);
     if (!m || m[2] !== 'E') continue;
     const txt = m[3].replace(/^"|"$/g, '').trim();
+    eventos.push({ tick: +m[1], txt });
     const sm = txt.match(/^section\s+(.*)$/);
     if (sm) sections.push({ time: tempo.tickToSec(+m[1]), name: sm[1].replace(/_/g, ' ') });
   }
@@ -319,7 +372,7 @@ export function parseChart(text, ini = {}) {
     if (track.notes.length) (parts[inst] ??= {})[diff] = track;
   }
 
-  return finishSong({ format: 'chart', resolution: res, tempo, sections, parts, chartFields: fields });
+  return finishSong({ format: 'chart', resolution: res, tempo, sections, parts, chartFields: fields, letra: letraDeEventos(eventos, tempo) });
 }
 
 // ======================= .mid =======================
@@ -378,6 +431,12 @@ export function parseMid(bytes, ini = {}) {
     const m = t.text.trim().match(/^\[?(?:section|prc)[ _](.*?)\]?$/);
     if (m) sections.push({ time: tempo.tickToSec(t.tick), name: m[1].replace(/_/g, ' ') });
   }
+
+  // la voz: la pista de Rock Band (o la primera armonía), y si no trae letra, los eventos
+  const voces = ['PART VOCALS', 'HARM1', 'PART HARM1'].map((n) => mid.tracks.find((t) => t.name.toUpperCase() === n)).filter(Boolean);
+  let letra = null;
+  for (const v of voces) letra ||= letraDeMidi(v, tempo);
+  letra ||= letraDeEventos((events?.texts || []).map((t) => ({ tick: t.tick, txt: t.text.trim() })), tempo);
 
   const hopoThreshold = hopoThresholdFor(ini, res, true);
   const susCutoff = ini.sustain_cutoff_threshold !== undefined && ini.sustain_cutoff_threshold !== ''
@@ -440,7 +499,7 @@ export function parseMid(bytes, ini = {}) {
     }
   }
 
-  return finishSong({ format: 'mid', resolution: res, tempo, sections, parts, chartFields: {} });
+  return finishSong({ format: 'mid', resolution: res, tempo, sections, parts, chartFields: {}, letra });
 }
 
 // Punto de entrada: recibe los bytes del chart (y el song.ini ya parseado)
