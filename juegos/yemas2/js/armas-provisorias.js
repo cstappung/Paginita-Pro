@@ -6,6 +6,7 @@ import { ARSENAL, LANZABLES } from 'yemas2/arsenal';
 
 export const VERSION = 1;
 export async function prepara() {}
+export async function carga() {}
 
 const comp = m => { m.userData.compartido = true; return m; };
 const ACERO = comp(new THREE.MeshStandardMaterial({ color: '#4a4e55', metalness: 0.9, roughness: 0.38 }));

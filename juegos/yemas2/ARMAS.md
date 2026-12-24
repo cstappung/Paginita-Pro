@@ -37,7 +37,8 @@ el mapa. Todo es original: ni nombres, ni siluetas copiadas, ni sonidos de otros
 
 ```js
 export const VERSION = 1;
-export async function prepara({ renderer, calidad })      // texturas y materiales; una vez
+export async function prepara({ renderer, calidad, base }) // lo común; una vez. `base`: URL de armas/, optativa
+export async function carga(ids)                          // baja esos modelos; la promesa termina con todos
 export function crearVista({ escena, camara, calidad, alSonar })  // primera persona
 export function modeloMundo(id, { mejorada })             // tercera persona, pared y caja
 export function piezaAlborada(cual)                       // 'bocina' | 'diapason' | 'sol'
@@ -47,11 +48,15 @@ export function crearSonidos(ctx, salida)                 // WebAudio
 `calidad` es `'baja' | 'media' | 'alta'`. En `baja` (celulares) no usar `transmission` ni
 texturas de más de 512.
 
+Cada arma se descarga cuando hace falta. El juego llama a `carga(ids)` al entrar al mapa, con
+las de pared y la caja. Si `equipa` recibe una que no ha llegado, la vista la pide sola;
+`modeloMundo` devuelve al tiro un `Object3D` que se llena cuando llega.
+
 ### Primera persona: `crearVista`
 
 `escena` y `camara` son solo del arma: se dibuja encima del mundo, cámara quieta en el
 origen mirando a `-z`, 55° de campo, metros reales. El juego pone en la escena un mapa de
-ambiente y una luz que imita la del lugar; la vista no agrega luces fijas, solo el
+ambiente (`escena.environment` está **siempre**, en todas las calidades) y una luz que imita la del lugar; la vista no agrega luces fijas, solo el
 fogonazo. Devuelve:
 
 ```js
@@ -88,7 +93,8 @@ con un reloj propio, porque una mejora del mapa acorta la recarga a la mitad.
 
 Al apuntar, el centro de la mira queda en el centro exacto de la pantalla con `apunta = 1`:
 ahí pega la bala. El juego mueve la cámara (retroceso, campo de visión); la vista mueve solo
-el arma. Con `optica: true` el juego tapa la pantalla con la mira desde `apunta > .95`.
+el arma. Mundo y arma se dibujan en el mismo lienzo lineal; al final va el brillo (*bloom*) y
+después ACES + sRGB, exposición 1. Con `optica: true` el juego tapa la pantalla con la mira desde `apunta > .95`.
 
 `alSonar(nombre)` avisa los ruidos de la animación en su momento justo: `peine-fuera`,
 `peine-dentro`, `corredera`, `cerrojo`, `cartucho`, `bomba`, `sacar`, `seco`…
@@ -109,6 +115,7 @@ granadas y cohetes también: `suena('explosion', { destino })`.
 
 ## Presupuesto
 
-Menos de 40.000 triángulos por arma en primera persona, 12 llamadas de dibujo, 1 MB de
-archivos entre todas y nada descargado de otra parte que Three. Al menos un vistazo a
+Menos de 40.000 triángulos por arma en primera persona, 12 llamadas de dibujo, unos
+350 KB de archivos por arma, 5 MB entre todas, cerca de 1 MB al partir (cascarita, sartén,
+manos y texturas comunes) y nada descargado de otra parte que Three. Al menos un vistazo a
 `crearVista` con las trece armas debe correr sin errores en Node o en el navegador del test.
