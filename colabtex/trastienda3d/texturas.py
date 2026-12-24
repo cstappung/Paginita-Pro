@@ -1,5 +1,5 @@
 """Materiales de Trastienda, hechos por programa (nada bajado de internet).
-   python texturas.py   → ../../juegos/trastienda/tex/*.webp
+   python texturas.py [nombre…]  → ../../juegos/trastienda/tex/*.webp
    *_c: color. *_n: rg = relieve, b = aspereza. Todas se repiten sin costura."""
 import os
 import numpy as np
@@ -135,7 +135,21 @@ def lisos():  # pintura, cartón, madera: r = tono, g = aspereza, b = relieve (p
     tres('madera', .5 + .1 * np.sin(vet * 4.2) + .05 * ruido(80, 2, .7, 62, .06, 1, s), .5 + .06 * vet, .5 + .08 * ruido(90, 2, .7, 63, .05, 1, s))
 
 
+def hormigon():  # 2,4 m de lado: tablones de encofrado de 20 cm, poros, grietas y salitre
+    y = Y * 2.4; x = X * 2.4; k = np.floor(y / .2); v = (y / .2) % 1; r = np.random.default_rng(71); T = r.normal(size=12); C = r.uniform(0, 2.4, 12)
+    tono = T[k.astype(int) % 12]; j = np.minimum(v, 1 - v) * .2; jun = np.exp(-(j / .0022)**2); reb = np.exp(-(j / .006)**2) * sm(-.4, 1.3, ruido(9, 4, .6, 72))
+    dx = np.abs((x - C[k.astype(int) % 12] + 1.2) % 2.4 - 1.2); tope = np.exp(-(dx / .0025)**2)                      # donde termina un tablón
+    vet = ruido(30, 4, .7, 73, 6, 1); gra = ruido(3, 6, .62, 74); fin = ruido(150, 2, .8, 75)
+    por = np.clip(ruido(45, 2, .8, 76) - 2.0, 0, .9) / .9; por2 = np.clip(ruido(110, 1, 1, 77) - 2.3, 0, .7) / .7
+    g = np.abs(ruido(2.4, 5, .7, 78)); gri = np.exp(-(g / .020)**2) * sm(.5, 1.5, ruido(2, 3, .6, 79)); sal2 = sm(1.0, 2.3, ruido(4, 6, .7, 80) + .5 * gri)
+    h = -jun * 1.5 + reb * 1.1 - tope * 1.2 + vet * .10 + gra * .10 - por * 2.2 - por2 * .9 - gri * 1.8 + fin * .07 + tono * .10 + sal2 * .25
+    c = np.array([.44, .425, .395]) * (1 + .055 * tono + .075 * gra + .03 * vet + .025 * fin)[..., None]
+    c *= (1 - .40 * jun - .30 * tope - .55 * por - .35 * por2 - .55 * gri)[..., None]; c = c * (1 - .45 * sal2[..., None]) + np.array([.62, .60, .55]) * .45 * sal2[..., None]
+    guarda('hormigon', c, h, 1.6, .80 + .05 * gra - .06 * vet - .1 * jun, 84)
+
+
 if __name__ == '__main__':
     os.makedirs(SAL, exist_ok=True)
-    for f in (papel, alfombra, cielo, mugre, lisos): f(); print(f.__name__)
+    import sys
+    for f in ([globals()[n] for n in sys.argv[1:]] or (papel, alfombra, cielo, mugre, lisos, hormigon)): f(); print(f.__name__)
     for f in sorted(os.listdir(SAL)): print(f, os.path.getsize(SAL + f) // 1024, 'KB')

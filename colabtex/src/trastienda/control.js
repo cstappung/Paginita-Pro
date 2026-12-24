@@ -36,6 +36,9 @@ export function crea(ctx) {
     addEventListener("pointermove", e => { if (D.pal && e.pointerId === D.pal.id) { let x = (e.clientX - D.pal.x) / 52, y = (e.clientY - D.pal.y) / 52; const l = Math.hypot(x, y); D.pal.l = l; if (l > 1) { x /= l; y /= l; } D.pal.dx = x; D.pal.dy = y; bola.style.transform = `translate(${x * 40}px,${y * 40}px)`; palo.classList.toggle("corre", l > 1.45 && y < -0.5); } else if (D.mira && e.pointerId === D.mira.id) { mueve(e.clientX - D.mira.x, e.clientY - D.mira.y, 0.0062); D.mira.x = e.clientX; D.mira.y = e.clientY; } });
     const fin = e => { if (D.pal && e.pointerId === D.pal.id) { D.pal = null; palo.hidden = true; palo.classList.remove("corre"); } if (D.mira && e.pointerId === D.mira.id) D.mira = null; }; addEventListener("pointerup", fin); addEventListener("pointercancel", fin);
   }
+  // El botón que se mantiene dentro del escondite cambia con el nivel: respirar, cerrar los ojos, agarrarse.
+  const MANT = [null, ["Contener la respiración", "M4 9h10a3 3 0 1 0-3-3M4 13h14a3 3 0 1 1-3 3M4 17h6"], ["Cerrar los ojos", "M3 10c5 6 13 6 18 0M6 14l-2 3M12 15v3.500M18 14l2 3"], ["Agarrarte", "M7 12V7a1.500 1.500 0 0 1 3 0v4M10 10V5a1.500 1.500 0 0 1 3 0v5M13 10V6a1.500 1.500 0 0 1 3 0v6M16 10a1.500 1.500 0 0 1 3 0v4a7 7 0 0 1-7 7c-4 0-5-3-7-7a1.500 1.500 0 0 1 2-2"]], TIRA = [null, "Lanzar una lata", "Lanzar una bengala", "Lanzar una boya"];
+  ctx.nombraBotones = n => { if (!bot.aguanta) return; bot.aguanta.setAttribute("aria-label", MANT[n][0]); bot.aguanta.querySelector("path").setAttribute("d", MANT[n][1]); bot.lanza.setAttribute("aria-label", TIRA[n]); };
   const zona = v => (Math.abs(v) < 0.16 ? 0 : (v - Math.sign(v) * 0.16) / 0.84); let antes = [];
   return {
     mira: m, pon(g, a) { m.giro = g; m.alza = a || 0; }, bot, tac,

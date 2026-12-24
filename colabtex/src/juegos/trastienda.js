@@ -38,7 +38,7 @@ export function crearTrastienda({ uid, pid, jugar, terminar, mirando }) {
       if (!est.listos) return;
       configurado = true;
       enviar("config", {
-        yo: uid, mirando: !juego(), semilla: (partida.semilla >>> 0) || 1,
+        yo: uid, mirando: !juego(), semilla: (partida.semilla >>> 0) || 1, nivel: est.nivel || 1,
         jugadores: est.jugadores.map(j => ({ uid: j.uid, nombre: j.nombre || "Jugador" }))
       });
       programa();
@@ -127,7 +127,7 @@ export function crearTrastienda({ uid, pid, jugar, terminar, mirando }) {
     frame.className = "jg-yemas-marco jg-trastienda-marco";
     frame.allow = "fullscreen; autoplay";
     window.addEventListener("message", mensaje);
-    frame.src = "juegos/trastienda/index.html?modo=online&v=trastienda-4";
+    frame.src = "juegos/trastienda/index.html?modo=online&v=trastienda-5";
     host.append(aviso, redEl, frame);
   }
 

@@ -25,14 +25,16 @@ export async function crea(ctx, mat, piezas) {
 
   // La izquierda es la misma mano en espejo; lleva lo que tomas
   const izq = new THREE.Group(), izqM = new THREE.Mesh(g, cuero); izqM.scale.x = -1; izqM.frustumCulled = false; izqM.renderOrder = -1; izq.add(izqM); izq.visible = false; cam.add(izq);
-  const enMano = {}; for (const [n, tinte] of [["lata", [1.9, 0.5, 0.34]], ["fusible", [1, 1, 1]], ["pila", [1, 1, 1]]]) { const h = piezas[n].clone(), k = h.attributes.position.count, t = new Float32Array(k * 3); for (let i = 0; i < k; i++) t.set(tinte, i * 3); h.setAttribute("aTinte", new THREE.BufferAttribute(t, 3)); const q = enMano[n] = new THREE.Mesh(h, mat.enMano); q.frustumCulled = false; q.renderOrder = -1; q.visible = false; izq.add(q); }
+  const enMano = {}; for (const [n, tinte] of [["lata", [1.9, 0.5, 0.34]], ["fusible", [1, 1, 1]], ["pila", [1, 1, 1]], ["bengala", [2.0, 0.30, 0.16]], ["volante", [2.0, 0.30, 0.16]], ["boya", [9, 2.4, 0.9]], ["llave", [9, 2.4, 0.9]]]) { const h = piezas[n].clone(), k = h.attributes.position.count, t = new Float32Array(k * 3); for (let i = 0; i < k; i++) t.set(tinte, i * 3); h.setAttribute("aTinte", new THREE.BufferAttribute(t, 3)); const q = enMano[n] = new THREE.Mesh(h, mat.enMano); q.frustumCulled = false; q.renderOrder = -1; q.visible = false; izq.add(q); }
   enMano.lata.rotation.x = -Math.PI / 2; enMano.lata.position.set(0.004, 0.002, -0.012); enMano.fusible.rotation.y = Math.PI / 2; enMano.fusible.position.z = -0.07; enMano.pila.rotation.x = -Math.PI / 2; enMano.pila.position.z = -0.03;
+  enMano.bengala.rotation.y = Math.PI / 2; enMano.bengala.position.set(0.004, 0.002, -0.05); enMano.volante.position.set(0, 0.02, -0.13); enMano.volante.rotation.x = -0.5; enMano.boya.position.set(0.03, 0.02, -0.11); enMano.boya.scale.setScalar(0.72); enMano.llave.rotation.y = Math.PI / 2; enMano.llave.position.z = -0.06;
+  const COSAS = [null, { lata: "lata", fusible: "fusible", pila: "pila" }, { lata: "bengala", fusible: "volante", pila: "pila" }, { lata: "boya", fusible: "llave", pila: "pila" }]; // qué se lleva en la mano en cada nivel
   const papel = new THREE.Group(); papel.visible = false; cam.add(papel);
 
   // El haz: un dibujo con aro y centro, como una linterna de verdad
   const c = document.createElement("canvas"); c.width = c.height = 256; { const k = c.getContext("2d"), im = k.createImageData(256, 256); for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) { const r = Math.hypot(x - 127.5, y - 127.5) / 127.5, a = Math.atan2(y - 127.5, x - 127.5); let v = 0.95 * Math.exp(-((r / 0.24) ** 2)) + 0.34 * (1 - Math.min(1, Math.max(0, (r - 0.55) / 0.35))) + 0.09 * Math.exp(-(((r - 0.62) / 0.05) ** 2)); v *= 1 + 0.05 * Math.sin(a * 3 + r * 9) + 0.03 * Math.sin(a * 11); v *= r > 0.98 ? 0 : 1; const i = (y * 256 + x) * 4; im.data[i] = im.data[i + 1] = im.data[i + 2] = 255 * Math.min(1, v); im.data[i + 3] = 255; } k.putImageData(im, 0, 0); }
   const cook = new THREE.CanvasTexture(c); cook.colorSpace = THREE.SRGBColorSpace;
-  const foco = new THREE.SpotLight(0xfff0d2, 0, 28, 0.58, 0.4, 1.75), meta = new THREE.Object3D(); foco.map = cook; foco.castShadow = true; foco.shadow.mapSize.set(1024, 1024); foco.shadow.camera.near = 0.25; foco.shadow.bias = -0.0006; foco.shadow.normalBias = 0.02; foco.shadow.radius = 2.2; foco.target = meta; ctx.escena.add(foco, meta);
+  const foco = new THREE.SpotLight(0xfff0d2, 0, 28, 0.58, 0.4, 1.75), meta = new THREE.Object3D(); foco.map = cook; foco.castShadow = true; foco.shadow.mapSize.set(1024, 1024); foco.shadow.camera.near = 0.25; foco.shadow.bias = -0.0006; foco.shadow.normalBias = 0.02; foco.shadow.radius = 2.2; foco.target = meta; ctx.escena.add(foco, meta); ctx.foco = foco;
   const reb = new THREE.PointLight(0xffe6b4, 0, 12, 1.35); ctx.escena.add(reb);
   // Polvo: puntos que solo se ven dentro del haz
   const NP = 420, gp = new THREE.BufferGeometry(), pp = new Float32Array(NP * 3); for (let i = 0; i < NP * 3; i++) pp[i] = Math.random(); gp.setAttribute("position", new THREE.BufferAttribute(pp, 3));
@@ -40,8 +42,8 @@ export async function crea(ctx, mat, piezas) {
     vertexShader: "uniform float T, e; uniform vec3 o, d; varying float v; void main() { vec3 L = vec3(6., 2.7, 6.); vec3 p = position * L + vec3(sin(T * .11 + position.y * 20.) * .3, -T * .012, cos(T * .09 + position.x * 20.) * .3); p = mod(p - cameraPosition + L * .5, L) + cameraPosition - L * .5; vec3 q = p - o; float t = dot(q, d); float r = length(q - d * t) / max(t * .46, .02); v = step(0., t) * smoothstep(1., .1, r) / (1. + t * t * .35); vec4 m = viewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * m; gl_PointSize = clamp(e * (.7 + position.z) * 2.6 / -m.z, 1., 5. * e); v *= smoothstep(.15, .6, -m.z); }",
     fragmentShader: "uniform float I; varying float v; void main() { float r = length(gl_PointCoord - .5); gl_FragColor = vec4(vec3(1., .93, .78) * I * v * smoothstep(.5, .1, r), 1.); }" })); polvo.frustumCulled = false; ctx.escena.add(polvo);
 
-  const s = { giro: 0, alza: 0, y: 1.62, bal: 0, vel: 0, px: 0, py: 0, sube: 0, sac: 0, hg: 0, ha: 0, on: 0, roll: 0, golpe: 0, agarre: 0, imp: 0, vf: 0, vfV: 0, vfA: 0, vl: 0, izq: 0, lz: 0, tiembla: 0, ren: 0, vac: 0, pis: 0, pisT: 9 }, v = new THREE.Vector3(), w = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, "YXZ");
-  let ini = true, gesto = null; const A = new THREE.Vector3(), B = new THREE.Vector3(), QA = new THREE.Quaternion(), QB = new THREE.Quaternion(), ev = new THREE.Euler(0, 0, 0, "YXZ"), inv = new THREE.Matrix4();
+  const s = { giro: 0, alza: 0, y: 1.62, bal: 0, vel: 0, px: 0, py: 0, sube: 0, sac: 0, hg: 0, ha: 0, on: 0, ojo: 0, buzo: 0, bajo: 0, roll: 0, golpe: 0, agarre: 0, imp: 0, vf: 0, vfV: 0, vfA: 0, vl: 0, izq: 0, lz: 0, tiembla: 0, ren: 0, vac: 0, pis: 0, pisT: 9 }, v = new THREE.Vector3(), w = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, "YXZ");
+  ctx.haz = { p: new THREE.Vector3(), d: new THREE.Vector3(0, 0, -1), i: 0 }; let ini = true, gesto = null; const A = new THREE.Vector3(), B = new THREE.Vector3(), QA = new THREE.Quaternion(), QB = new THREE.Quaternion(), ev = new THREE.Euler(0, 0, 0, "YXZ"), inv = new THREE.Matrix4();
   const su = u => { u = lim(u, 0, 1); return u * u * (3 - 2 * u); }, tramo = (u, a, b, c2, d2) => su((u - a) / (b - a)) * (1 - su((u - c2) / (d2 - c2)));
   const enMueble = (o, x, y, z, sal) => { const G = M.GIROS[o.g]; return (sal || new THREE.Vector3()).set(o.x + G[1] * x + G[0] * z, y, o.z - G[0] * x + G[1] * z); }; // de las medidas del mueble al mundo
   const manilla = (o, v, dentro) => { const a = v * 1.92, x = -0.357, z = dentro ? -0.035 : 0.045; return enMueble(o, 0.392 + x * Math.cos(a) + z * Math.sin(a), 1.02, 0.278 - x * Math.sin(a) + z * Math.cos(a)); };
@@ -50,9 +52,12 @@ export async function crea(ctx, mat, piezas) {
     // En reposo no se ve; corriendo bracea, y con él encima la llevas adelante, temblando
     const alerta = mi > 0.5 && !j.linterna ? (mi - 0.5) * 2 : mi > 0.6 ? (mi - 0.6) * 1.6 : 0; s.izq += (Math.max(co, alerta * 0.8 * (1 - co)) - s.izq) * k(0.13);
     const b = br * co, fuera = 1 - su(s.izq * 1.6); A.set(-0.170 + b * 0.030 - lg * 0.1 - tx * 2 + (1 - co) * 0.02, -0.180 + b * 0.052 - fuera * 0.30 + by * 0.35 - la * 0.1 + ty * 2 - (1 - co) * 0.03, -0.335 - b * 0.065 + cae * 0.012); QA.setFromEuler(ev.set(mz(0.55, 0.62, co) + b * 0.26 + ty * 8, -0.12 - b * 0.12, 0.10 - b * 0.08 + tx * 8));
-    const q = j.haz > 0 ? j.hazQ : "", i = j.mira ? j.mira.i : -1;
+    const q = j.haz > 0 ? j.hazQ : "", i = j.mira ? j.mira.i : -1, nv = est.nivel;
     if (j.lanz > 0) s.lz = 0.001; if (s.lz > 0) { s.lz += dt; if (s.lz > 0.55) s.lz = 0; }
-    if (mete || saca) { const c = m.casilleros[j.trasI], v1 = Motor.hojaCas(est, j.trasI), a1 = mete ? tramo(u, 0.0, 0.10, 0.24, 0.36) : tramo(u, 0.0, 0.05, 0.16, 0.30), a2 = mete ? tramo(u, 0.64, 0.74, 0.95, 1) : tramo(u, 0.72, 0.80, 0.92, 1) * 0; W = Math.max(a1, a2); P = manilla(c, v1, mete ? u > 0.5 : true); rx = 0.95; }
+    if (nv === 3 && (mete || saca)) { const c = m.casilleros[j.trasI], h = mete ? u : 1 - u; W = tramo(u, 0.05, 0.2, 0.75, 0.95); P = enMueble(c, -0.24, 0.9 + 1.0 * h + 0.12 * Math.sin(u * 19), 0.36 - 0.1 * h); rx = 0.7; } // sube agarrándose de la escalerilla de la silla
+    else if (mete || saca) { const c = m.casilleros[j.trasI], v1 = Motor.hojaCas(est, j.trasI), a1 = mete ? tramo(u, 0.0, 0.10, 0.24, 0.36) : tramo(u, 0.0, 0.05, 0.16, 0.30), a2 = mete ? tramo(u, 0.64, 0.74, 0.95, 1) : tramo(u, 0.72, 0.80, 0.92, 1) * 0; W = Math.max(a1, a2); P = manilla(c, v1, mete ? u > 0.5 : true); rx = 0.95; }
+    else if (nv === 2 && (q === "tablero" || q === "fusible") && i >= 0) { const c = m.tableros[i], a = q === "tablero" ? 0.5 - (est.baja[i] * 7.5) % 1.1 : 0.4, z = q === "tablero" ? 0.36 : 0.52 - 0.13 * su((j.haz - 0.3) * 2); P = enMueble(c, -Math.sin(a) * 0.16, 1.35 + Math.cos(a) * 0.16 - 0.02, z + 0.03); W = su(j.haz * 9); rx = 0.8; ry = -0.3; if (q === "fusible") lleva = "fusible"; }
+    else if (nv > 1 && q === "registra" && i >= 0) { const c = m.cajones[i], e2 = su((j.haz - 0.3) * 5); P = new THREE.Vector3(c.x + Math.sin(T * 8) * 0.05 * e2, nv === 2 ? 0.30 - 0.12 * e2 + Math.sin(T * 13) * 0.015 * e2 : -M.HONDO + 0.13 - 0.07 * e2, c.z + Math.sin(T * 6) * 0.05 * e2); W = su(j.haz * 8); rx = nv === 2 ? -0.1 : -0.3; ry = -0.25; }
     else if (q === "tablero" && i >= 0) { const c = m.tableros[i], h = est.baja[i], v1 = h < 0.12 ? h : Math.min(1, 0.05 + h * h * 0.95), a = -1 + v1 * 2; P = enMueble(c, 0, 1.35 - Math.sin(a) * 0.125 - 0.004, 0.075 + Math.cos(a) * 0.125); W = su(j.haz * 12); rx = 0.75 - v1 * 0.55; ry = -0.35; }
     else if (q === "fusible" && i >= 0) { P = enMueble(m.tableros[i], -0.185, 1.335, 0.13 - 0.045 * su((j.haz - 0.35) * 2)); W = su(j.haz * 5); lleva = "fusible"; rx = 0.55; ry = -0.1; }
     else if (q === "registra" && i >= 0) { const v1 = su((j.haz - 0.12) / 0.36), e2 = su((j.haz - 0.5) * 8); P = enMueble(m.cajones[i], Math.sin(T * 9) * 0.05 * e2 - 0.02, 0.90 + 0.04 * e2 + Math.sin(T * 13) * 0.016 * e2, 0.31 + 0.33 * v1 + 0.03 - 0.12 * e2 + Math.sin(T * 6) * 0.05 * e2); W = su(j.haz * 9); rx = mz(0.25, 0.42, e2); ry = -0.3 - 0.15 * e2; }
@@ -69,7 +74,7 @@ export async function crea(ctx, mat, piezas) {
     } else if (s.lz > 0) { // lanzar: atrás de la oreja y adelante
       const t = s.lz, a = su(t / 0.12), h = su((t - 0.12) / 0.12), fin2 = su((t - 0.30) / 0.24); B.set(mz(mz(-0.2, -0.23, a), -0.05, h), mz(mz(-0.42, 0.055, a), 0.015, h) - fin2 * 0.55, mz(mz(-0.3, -0.36, a), -0.54, h)); W = 1; rx = mz(1.55, -0.25, h); ry = -0.1; if (j.lanz > 0) lleva = "lata"; }
     if (W > 0) { QB.setFromEuler(ev.set(rx, ry, rz)); A.lerp(B, W); QA.slerp(QB, W); }
-    izq.position.copy(A); izq.quaternion.copy(QA); izq.visible = (W > 0.01 || s.izq > 0.03) && !(j.caido > 0) && !(j.dentro >= 0); for (const n in enMano) enMano[n].visible = lleva === n;
+    izq.position.copy(A); izq.quaternion.copy(QA); izq.visible = (W > 0.01 || s.izq > 0.03) && !(j.caido > 0) && !(j.dentro >= 0) && s.bajo < 0.5; const cosa = COSAS[nv][lleva]; for (const n in enMano) enMano[n].visible = cosa === n;
   }
   const QA2 = new THREE.Quaternion().setFromEuler(new THREE.Euler(1.32, 0.06, 0.03, "YXZ")); // la hoja está modelada acostada: de pie, mirándote
   return {
@@ -82,8 +87,8 @@ export async function crea(ctx, mat, piezas) {
       const x = mz(j.xa === undefined ? j.x : j.xa, j.x, a), z = mz(j.za === undefined ? j.z : j.za, j.z, a);
       const mete = j.tras > 0 && j.trasQ > 0, saca = j.tras > 0 && j.trasQ < 0, u = j.tras > 0 ? 1 - j.tras / j.trasD : 0;
       const giro = j.dentro >= 0 || j.caido || mete ? j.giro : mira.giro, alza = j.caido ? 0 : mete ? mz(mz(mira.alza, -0.48, su(u * 7)), -0.06, su((u - 0.2) / 0.2)) - 0.34 * tramo(u, 0.62, 0.76, 0.84, 0.98) : mira.alza;
-      if (ini) { s.hg = giro; s.ha = alza; s.y = j.alto; ini = false; }
-      s.y += (j.alto - s.y) * k(0.06); s.vel += ((j.v || 0) - s.vel) * k(0.12);
+      if (ini) { s.hg = giro; s.ha = alza; s.y = j.alto - (j.hund || 0); s.buzo = 0; ini = false; }
+      const NV = est.nivel, hund = NV === 3 ? j.hund || 0 : 0; s.y += (j.alto - hund - s.y) * k(0.06); s.vel += ((j.v || 0) - s.vel) * k(0.12);
       // El pie manda (j.pie avanza con cada paso; lado > 0 es el derecho). Caminando, un arco suave; corriendo, caes sobre
       // cada pie, el cuerpo cede y vuelve a saltar: lo más bajo va justo después de la pisada.
       const lad = j.lado > 0 ? 1 : -1, f = (j.pie + (lad > 0 ? 0 : 1)) * Math.PI, an = lim(s.vel / 1.2, 0, 1); s.imp += ((j.modo === 3 ? lim((s.vel - 2.4) / 2, 0, 1) : 0) - s.imp) * k(0.16); const co = s.imp, amp = lim(s.vel / 4.5, 0, 1), can = cu.fatiga, mi = cu.miedo;
@@ -96,7 +101,7 @@ export async function crea(ctx, mat, piezas) {
       const incl = lim(s.vfA, -0.09, 0.09) * mv;
       cam.position.set(x + cs * bx - sn * co * 0.05, s.y + by + res, z - sn * bx - cs * co * 0.05);
       s.roll += (lim(-(j.vx * cs - j.vz * sn) * mz(0.006, 0.013, co), -0.045, 0.045) * mv - s.roll) * k(0.1);
-      const baja3 = j.haz > 0 ? { registra: -0.88, fusible: -0.26, tablero: -0.2 }[j.hazQ] : undefined; s.aten = (s.aten || 0) + ((baja3 !== undefined ? Math.min(0, baja3 - alza) : 0) - (s.aten || 0)) * k(0.16); // baja la vista hacia lo que haces con las manos
+      const baja3 = j.haz > 0 ? { registra: NV === 2 ? -1.02 : -0.88, fusible: -0.26, tablero: -0.2 }[j.hazQ] : undefined; s.aten = (s.aten || 0) + ((baja3 !== undefined ? Math.min(0, baja3 - alza) : 0) - (s.aten || 0)) * k(0.16); // baja la vista hacia lo que haces con las manos
       let g = giro + sx - Math.sin(f) * 0.009 * co * mv + Math.sin(T * 0.83) * 0.012 * hon, al = alza + s.aten + sy + incl - co * 0.012 - cae * 0.019 * mv + Math.sin(f * 2) * 0.002 * (1 - co) * an * mv + (cu.resp * 0.022 + Math.sin(T * 1.27) * 0.010) * hon, ro = s.roll + Math.sin(f) * mz(0.003 * an, 0.0145, co) * mv + Math.sin(T * 0.61) * 0.014 * hon;
       s.ren = 0; if (mete) { ro += 0.05 * tramo(u, 0.3, 0.5, 0.55, 0.8) * mv; cam.position.y -= 0.07 * tramo(u, 0.28, 0.48, 0.52, 0.75) * mv; }
       const est1 = est.inq.est === "atrapa" && j.caido > 0;
@@ -106,25 +111,32 @@ export async function crea(ctx, mat, piezas) {
         const dx = v.x - cam.position.x, dy = v.y - cam.position.y, dz = v.z - cam.position.z, gg = Math.atan2(-dx, -dz), aa = Math.atan2(dy, Math.hypot(dx, dz)), tie = Math.min(1, cam.aspect), dg = Math.atan2(Math.sin(gg - giro), Math.cos(gg - giro));
         g = giro + dg * gb + sx * 2 * tie; al = mz(alza, aa, gb) + sy * 2; ro = ro * (1 - gb) + 0.07 * gb * Math.sin(T * 9);
       } else s.golpe = 0;
-      if (j.dentro >= 0 || saca || (mete && u > 0.8)) { const ic = j.dentro >= 0 ? j.dentro : j.trasI, pega = j.dentro >= 0 ? 1 : saca ? 1 - su(u / 0.12) : su((u - 0.86) / 0.14); s.ren = pega; const o = est.mapa.casilleros[ic], G = M.GIROS[o.g], base = Math.atan2(-G[0], -G[1]); const d2 = Math.atan2(Math.sin(mira.giro - base), Math.cos(mira.giro - base)); if (!mete) { g = base + lim(d2, -0.6, 0.6) + sx; al = lim(mira.alza, -0.35, 0.3) + sy; s.dentroX = lim(d2, -0.6, 0.6); s.dentroY = al; } else { s.dentroX = s.dentroY = 0; }
+      // Bucear: la cabeza baja hasta el desagüe mientras registras, y vuelve sola al soltar.
+      s.buzo += ((NV === 3 && j.haz > 0 && j.hazQ === "registra" ? 1 : 0) - s.buzo) * k(0.2); if (s.buzo > 0.01 && j.mira && j.mira.q === "registra") { const o = est.mapa.cajones[j.mira.i]; s.bx = o.x; s.bz = o.z; }
+      if (s.buzo > 0.01 && s.bx !== undefined) { const b = su(s.buzo * 1.15), d2 = Math.hypot(s.bx - x, s.bz - z) || 1, av = Math.max(0, d2 - 0.66) * b; cam.position.x += (s.bx - x) / d2 * av; cam.position.z += (s.bz - z) / d2 * av; cam.position.y = mz(cam.position.y, -M.HONDO + 0.29 + Math.sin(T * 1.9) * 0.012, b); al = mz(al, -0.62 + Math.sin(T * 1.3) * 0.03, b); ro += Math.sin(T * 1.1) * 0.05 * b; }
+      if (NV === 3 && (j.dentro >= 0 || saca || (mete && u > 0.3))) { // arriba de la silla del salvavidas: se ve todo, y él te ve a ti
+        const o = est.mapa.casilleros[j.dentro >= 0 ? j.dentro : j.trasI], G = M.GIROS[o.g], base = Math.atan2(-G[0], -G[1]), p = j.dentro >= 0 ? 1 : saca ? 1 - su((u - 0.12) / 0.6) : su((u - 0.3) / 0.6), dg = Math.atan2(Math.sin(mira.giro - base), Math.cos(mira.giro - base)); s.dentroX = s.dentroY = 0;
+        if (!mete) { g = base + lim(dg, -2.3, 2.3) + sx; al = lim(mira.alza, -1.25, 0.6) + sy; } cam.position.set(mz(x, o.x + G[0] * 0.16, p), mz(s.y + res, 2.34 + res * 0.7, p) - 0.12 * Math.abs(Math.sin(u * 13)) * (mete || saca ? 1 : 0) * p * (1 - p), mz(z, o.z + G[1] * 0.16, p)); s.giroSale = g; }
+      else if (j.dentro >= 0 || saca || (mete && u > 0.8)) { const ic = j.dentro >= 0 ? j.dentro : j.trasI, pega = j.dentro >= 0 ? 1 : saca ? 1 - su(u / 0.12) : su((u - 0.86) / 0.14); s.ren = pega; const o = est.mapa.casilleros[ic], G = M.GIROS[o.g], base = Math.atan2(-G[0], -G[1]); const d2 = Math.atan2(Math.sin(mira.giro - base), Math.cos(mira.giro - base)); if (!mete) { g = base + lim(d2, -0.6, 0.6) + sx; al = lim(mira.alza, -0.35, 0.3) + sy; s.dentroX = lim(d2, -0.6, 0.6); s.dentroY = al; } else { s.dentroX = s.dentroY = 0; }
         const yy = mz(s.y + res, 1.52 + res, saca ? 1 - su((u - 0.2) / 0.5) : pega); cam.position.set(mz(x, o.x + G[0] * 0.34, pega), yy + (saca ? by - 0.06 * tramo(u, 0.3, 0.5, 0.55, 0.8) * mv : 0), mz(z, o.z + G[1] * 0.34, pega)); s.giroSale = g; }
+      s.ojo += ((NV === 2 && j.dentro >= 0 && j.aguanta ? 1 : 0) - s.ojo) * k(NV === 2 && j.aguanta ? 0.07 : 0.11); ctx.bajo = s.bajo = NV === 3 && cam.position.y < est.agua ? 1 : 0;
       cam.quaternion.setFromEuler(e.set(al, g, ro));
       const fov = 68 + (co * 8.5 - can * co * 2.5 - mi * 5 + cu.pulso * mi * 1.6) * mv; if (Math.abs(cam.fov - fov) > 0.05) { cam.fov += (fov - cam.fov) * k(0.25); cam.updateProjectionMatrix(); }
 
       // La mano sigue a la vista con retraso
       s.hg += Math.atan2(Math.sin(g - s.hg), Math.cos(g - s.hg)) * k(0.07); s.ha += (al - s.ha) * k(0.07);
       const lg = lim(Math.atan2(Math.sin(s.hg - g), Math.cos(s.hg - g)), -0.25, 0.25), la = lim(s.ha - al, -0.2, 0.2);
-      const usa = j.haz > 0 ? 1 : 0; s.agarre += (usa - s.agarre) * k(0.15); const baja2 = s.agarre * 0.25 + (j.dentro >= 0 || (mete && u > 0.42) || (saca && u < 0.6) ? 1.6 : 0) + (j.caido ? 0.5 : 0); s.sube += (baja2 - s.sube) * k(0.13);
+      const usa = j.haz > 0 ? 1 : 0; s.agarre += (usa - s.agarre) * k(0.15); const baja2 = s.agarre * 0.25 + (j.dentro >= 0 && NV !== 3 || (mete && u > 0.42 && !(NV === 3 && u > 0.9)) || (saca && u < 0.6) ? 1.6 : 0) + (j.caido ? 0.5 : 0); s.sube += (baja2 - s.sube) * k(0.13);
       // Braceo: el brazo va con el pie contrario, sube hacia el centro y se recoge atrás
       const br = Math.sin(f + 0.35), brD = -br * co, tx = (Math.sin(T * 29) + Math.sin(T * 41.3)) * 0.0011 * mi * mi, ty = (Math.sin(T * 33.7) + Math.sin(T * 47.9)) * 0.0012 * mi * mi;
       mano.position.set(0.165 + lg * 0.12 + bx * 0.5 - brD * 0.022 + co * 0.012 + tx, -0.165 - la * 0.12 - s.sube * 0.16 + by * 0.35 + brD * 0.046 - co * 0.020 + cu.resp * 0.006 * can + Math.sin(f * 2 + 0.6) * 0.004 * an * (1 - co) + ty, -0.335 + s.sube * 0.05 - brD * 0.060 + cae * 0.012);
-      mano.rotation.set(0.05 + la * 1.1 - s.sube * 0.35 + brD * 0.20 + co * 0.07 + Math.sin(f * 2) * 0.012 * an - can * (1 - co) * 0.05 + ty * 6, 0.055 + lg * 1.1 + co * 0.10 + brD * 0.09 + tx * 6, -0.06 + lg * 0.5 + brD * 0.08); mano.visible = !(j.dentro >= 0) && s.sube < 1.45;
+      mano.rotation.set(0.05 + la * 1.1 - s.sube * 0.35 + brD * 0.20 + co * 0.07 + Math.sin(f * 2) * 0.012 * an - can * (1 - co) * 0.05 + ty * 6, 0.055 + lg * 1.1 + co * 0.10 + brD * 0.09 + tx * 6, -0.06 + lg * 0.5 + brD * 0.08); mano.visible = (!(j.dentro >= 0) || NV === 3) && s.sube < 1.45;
       izquierda(est, j, dt, T, { u, mete, saca, co, br, cae, mi, tx, ty, k, by, lg, la });
       cam.updateMatrixWorld();
 
       // Luz de la linterna
-      let on = (j.linterna || j.caido > 1.1) && j.dentro < 0 && !(mete && u > 0.5) && !(saca && u < 0.55) && !(j.caido > 0 && j.caido < 1.1) ? 1 : 0; const b = j.bateria; if (on && b < 0.12) on *= 0.55 + 0.45 * Math.sin(T * 23) * Math.sin(T * 7.3) > 0.2 ? 0.75 : 0.35;
-      const d2 = Math.hypot(est.inq.x - x, est.inq.z - z); if (on && !est.inq.fuera && d2 < 5.5) on *= 0.72 + 0.28 * (Math.sin(T * 41) * Math.sin(T * 13.7) > -0.3 ? 1 : 0); // se pone nerviosa con él cerca
+      let on = (j.linterna || j.caido > 1.1) && (j.dentro < 0 || NV === 3) && !(mete && u > 0.5) && !(saca && u < 0.55) && !(j.caido > 0 && j.caido < 1.1) ? 1 : 0; const b = j.bateria; if (on && b < 0.12) on *= 0.55 + 0.45 * Math.sin(T * 23) * Math.sin(T * 7.3) > 0.2 ? 0.75 : 0.35;
+      const d2 = Math.hypot(est.inq.x - x, est.inq.z - z); if (on && !est.inq.fuera && d2 < 5.5 && NV < 3) on *= 0.72 + 0.28 * (Math.sin(T * 41) * Math.sin(T * 13.7) > -0.3 ? 1 : 0); // se pone nerviosa con él cerca
       s.on += (on - s.on) * k(0.025); const fu = mz(0.62, 1, Math.min(1, b * 2.2)), I = 30 * s.on * fu * ctx.parpa;
       mano.localToWorld(v.set(0, 0, -0.13)); mano.getWorldQuaternion(q); w.set(0, 0, -1).applyQuaternion(q);
       // El haz apunta donde miras, aunque la mano esté al costado
@@ -133,8 +145,9 @@ export async function crea(ctx, mat, piezas) {
       foco.position.copy(v); foco.intensity = I; if (est1 && criatura) { criatura.cara(meta.position); foco.position.copy(cam.position).addScaledVector(fr, -0.3); foco.position.y -= 0.22; foco.intensity = I * 0.055; } // de abajo y a un palmo: la cara completa
       foco.visible = I > 0.01; foco.color.setRGB(1, mz(0.74, 0.9, fu), mz(0.46, 0.72, fu)); lente.material.color.setRGB(0.05 + 16 * s.on, 0.05 + 14 * s.on, 0.05 + 10 * s.on);
       // Un rebote de mentira donde pega el haz: es lo que hace creíble una linterna
-      const dx = meta.position.x - v.x, dy = meta.position.y - v.y, dz = meta.position.z - v.z, l = Math.hypot(dx, dy, dz) || 1, hz = Math.hypot(dx, dz) / l; let D = M.rayo(est.mapa.s, x, z, dx / l / (hz || 1), dz / l / (hz || 1), 12) / Math.max(hz, 0.05); if (dy < 0) D = Math.min(D, -v.y / (dy / l)); else if (dy > 0) D = Math.min(D, (2.7 - v.y) / (dy / l)); D = lim(D, 0.3, 12);
+      const dx = meta.position.x - v.x, dy = meta.position.y - v.y, dz = meta.position.z - v.z, l = Math.hypot(dx, dy, dz) || 1, hz = Math.hypot(dx, dz) / l; let D = M.rayo(est.mapa.s, x, z, dx / l / (hz || 1), dz / l / (hz || 1), 12) / Math.max(hz, 0.05); if (dy < 0) D = Math.min(D, Math.max(0.1, v.y + hund) / (-dy / l)); else if (dy > 0) D = Math.min(D, (est.mapa.ALTO - v.y) / (dy / l)); D = lim(D, 0.3, 12);
       reb.position.set(v.x + dx / l * (D - 0.22), v.y + dy / l * (D - 0.22), v.z + dz / l * (D - 0.22)); const ri = I * 0.17 * lim(1.3 - D / 11, 0, 1); reb.intensity += (ri - reb.intensity) * k(0.05); reb.visible = reb.intensity > 0.005;
+      if (ctx.haz) { ctx.haz.p.copy(v); ctx.haz.d.set(dx / l, dy / l, dz / l); ctx.haz.i = s.on * fu; }
       const up = polvo.material.uniforms; up.T.value = T; up.o.value.copy(v); up.d.value.set(dx / l, dy / l, dz / l); up.I.value = 0.16 * s.on; up.e.value = ctx.alto / 700; polvo.visible = s.on > 0.02;
     },
   };

@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { COMUN } from "./materiales.js";
 
-const lim = (v, a, b) => (v < a ? a : v > b ? b : v), GRANOS = 140, TECHO = 2.62;
+const lim = (v, a, b) => (v < a ? a : v > b ? b : v), GRANOS = 140;
 
 export function crea(ctx, U) {
   const c = { mal: 0, baja: 0, luz: 1, pisada: 0 }; let turno = 0, T = 0;
@@ -12,8 +12,8 @@ export function crea(ctx, U) {
   g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(GRANOS * 3), 3)); g.setAttribute("aCae", new THREE.BufferAttribute(a, 4)); g.attributes.aCae.usage = THREE.DynamicDrawUsage;
   const u = { ...U, uHora: { value: 0 }, uAlto: { value: 1 }, uLin: { value: 0 } };
   const caspa = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: u,
-    vertexShader: `attribute vec4 aCae; uniform float uHora, uAlto; varying vec3 vMun, vNor; varying float vA;
-      void main() { float t = uHora - aCae.w, k = fract(aCae.x * 7.3 + aCae.z * 3.1), y = ${TECHO} - t * (.55 + k * .5) - t * t * .5; vNor = vec3(0., 1., 0.);
+    vertexShader: `attribute vec4 aCae; uniform float uHora, uAlto, uTecho; varying vec3 vMun, vNor; varying float vA;
+      void main() { float t = uHora - aCae.w, k = fract(aCae.x * 7.3 + aCae.z * 3.1), y = uTecho - .08 - t * (.55 + k * .5) - t * t * .5; vNor = vec3(0., 1., 0.);
         vMun = vec3(aCae.x + sin(t * 3. + k * 20.) * .05 * t, y, aCae.z + cos(t * 2.6 + k * 30.) * .05 * t); vec4 m = viewMatrix * vec4(vMun, 1.);
         vA = step(0., t) * step(.02, y) * smoothstep(.25, .7, -m.z); gl_Position = projectionMatrix * m; gl_PointSize = vA > 0. ? clamp(uAlto * (.010 + .016 * k * k) / -m.z, 1.5, 7.) : 0.; }`,
     fragmentShader: COMUN + `uniform float uLin; varying float vA; void main() { vec2 q = gl_PointCoord - .5; if (vA <= 0. || dot(q, q) > .25) discard; vec4 D, I; plano(vMun, 0., D, I);
@@ -33,7 +33,7 @@ export function crea(ctx, U) {
       return f;
     },
     cuadro(est, j, dt, aj, lin) {
-      const q = est.inq, si = j.vivo && !j.fuera && !(j.caido > 0) && !q.fuera && q.est !== "asoma"; T += dt;
+      const q = est.inq, si = j.vivo && !j.fuera && !(j.caido > 0) && !q.fuera && q.est !== "asoma" && est.nivel !== 3; T += dt;
       const meta = si ? cuanto(q, j) * (q.est === "acecha" ? 0.6 : 1) : 0; c.mal += (meta - c.mal) * (1 - Math.exp(-dt / (meta > c.mal ? 1.3 : 4.5)));
       c.baja *= Math.exp(-dt * 6.5); c.luz = aj.destellos ? 1 - c.baja : 1 - c.mal * 0.28; // sin destellos, la luz solo decae despacio
       U.uMal.value = c.mal; u.uHora.value = T; u.uAlto.value = ctx.alto || 700; u.uLin.value = lin; caspa.visible = T - a[turno * 4 + 3] < 2.5;
