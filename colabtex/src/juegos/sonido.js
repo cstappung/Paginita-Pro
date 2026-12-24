@@ -392,6 +392,23 @@ const REPERTORIO = {
   giro:     (a, t) => { soplo(a, t, 0.9, 0.06, { f: 300, f1: 1300, q: 1.2, ataque: 0.15 }); seno(a, t, 70, 110, 0.8, 0.06, "triangle"); },
   bola:     (a, t, v = 1) => { const k = Math.max(0, Math.min(1, v));
                                soplo(a, t, 0.018, 0.1 + 0.08 * k, { f: 3200 + 2600 * k, q: 4 }); seno(a, t, 1900 + 900 * k, 1500, 0.025, 0.03, "triangle"); },
+  /* ONO: la carta que sale de la mano (un roce que sube), la que cae —más
+     peso cuanto más dura la carta—, cada una que se roba (sube medio tono
+     por carta, y así un +10 se oye crecer) y las de acción. */
+  onVuela:  (a, t) => { soplo(a, t, 0.2, 0.07, { f: 700, f1: 3200, q: 0.9, ataque: 0.05 }); },
+  onCae:    (a, t, k = 1) => { const f = Math.min(2.4, k || 1);
+                               if (!muestra(a, "carta", t, { vol: 0.75 + f * 0.2, vel: 1.08 - f * 0.1 })) soplo(a, t, 0.07, 0.16, { f: 2600, f1: 900, q: 0.8 });
+                               seno(a, t, 170 - f * 22, 58, 0.1 + f * 0.05, 0.13 * f); },
+  onRoba:   (a, t, i = 0) => { if (!muestra(a, "carta", t, { vol: 0.5, vel: 1.12 + Math.min(12, i || 0) * 0.05 })) soplo(a, t, 0.06, 0.09, { f: 2600 + (i || 0) * 180, q: 1 }); },
+  onNo:     (a, t) => { P(a, t, 180, 0.07, { onda: "p50", vol: 0.06 }); P(a, t + 0.08, 150, 0.09, { onda: "p50", vol: 0.06 }); },
+  onSalta:  (a, t) => { P(a, t, H(67), 0.08, { f1: H(79), onda: "p50", vol: 0.08 }); P(a, t + 0.12, H(55), 0.16, { f1: H(48), onda: "tri", vol: 0.14 }); },
+  onInvierte: (a, t) => { soplo(a, t, 0.5, 0.12, { f: 3200, f1: 380, q: 1.4, ataque: 0.08 }); soplo(a, t + 0.24, 0.45, 0.1, { f: 380, f1: 3200, q: 1.4, ataque: 0.1 });
+                          [76, 72, 69, 72, 76].forEach((n, k) => P(a, t + k * 0.07, H(n), 0.06, { onda: "p25", vol: 0.05 })); },
+  onMas:    (a, t, n = 2) => { const k = Math.min(10, Math.max(2, n || 2)); seno(a, t, 120, 40, 0.5, 0.2 + k * 0.02); N(a, t, 0.35, { vol: 0.08 + k * 0.012, tono: 1.1, tono1: 0.2 });
+                               for (let i = 0; i < Math.min(5, k); i++) P(a, t + 0.05 + i * 0.055, H(58 + i * 3), 0.07, { onda: "p25", vol: 0.055 }); },
+  onColor:  (a, t) => [72, 76, 79, 84, 88].forEach((n, k) => campana(a, t + k * 0.05, H(n), 0.045, 0.7)),
+  onOno:    (a, t) => { [[79, 0], [74, 0.13], [79, 0.26]].forEach(([n, d], k) => { P(a, t + d, H(n), k === 2 ? 0.3 : 0.1, { onda: "p50", vol: 0.1, sus: 0.7 }); P(a, t + d, H(n - 12), k === 2 ? 0.3 : 0.1, { onda: "tri", vol: 0.12 }); });
+                        campana(a, t + 0.26, H(91), 0.05, 1); },
   pone:     (a, t) => { soplo(a, t, 0.03, 0.14, { f: 2600, q: 2.5 }); seno(a, t, 1300, 900, 0.05, 0.05, "triangle"); },
   clavo:    (a, t, k = 0) => P(a, t, H(72 + Math.min(16, k || 0)), 0.035, { onda: "p25", vol: 0.035 }),
   cae:      (a, t, v = 0) => { const k = Math.max(0, Math.min(4, v || 0));
@@ -511,7 +528,7 @@ export const CANCIONES = [
   { id: "worms-menu", nombre: "Taller", grupo: "De los juegos", desc: "Circuit Breakers · menú", chip: "worms-menu" },
   { id: "worms-combate", nombre: "Al ataque", grupo: "De los juegos", desc: "Circuit Breakers · combate", chip: "worms-combate" },
   { id: "midnight", nombre: "Midnight Pulse", grupo: "De los juegos", desc: "Escondite · grabación", url: "juegos/audio/escondite-midnight-pulse.mp3", vol: 1, juegos: ["escondite"] },
-  { id: "poker", nombre: "Poker Night", grupo: "De los juegos", desc: "Zane Little · Flip 7, Cacho, UNO, Presidente, Spicy y el Casino", url: POKER.url, fin: POKER.fin, vol: 0.65, juegos: ["flip7", "cacho", "uno", "presidente", "spicy", "casino"] },
+  { id: "poker", nombre: "Poker Night", grupo: "De los juegos", desc: "Zane Little · Flip 7, Cacho, ONO, Presidente, Spicy y el Casino", url: POKER.url, fin: POKER.fin, vol: 0.65, juegos: ["flip7", "cacho", "uno", "presidente", "spicy", "casino"] },
   { id: "topo", nombre: "La Huerta de Abajo", grupo: "De los juegos", desc: "El Topo · silbido de puntillas, Re menor con swing", url: "juegos/topo/audio/partida.mp3", bucle: 82.75862, vol: 0.62, juegos: ["topo"] },
   { id: "topo-reunion", nombre: "¿Quién fue?", grupo: "De los juegos", desc: "El Topo · la reunión, creada en colaboración con ElevenLabs (Eleven Music)", url: "juegos/topo/audio/reunion.mp3", bucle: 41.37678, vol: 0.6 },
   { id: "topo-peligro", nombre: "¡Se apagan las luciérnagas!", grupo: "De los juegos", desc: "El Topo · a correr, 152", url: "juegos/topo/audio/peligro.mp3", bucle: 25.26315, vol: 0.55 },

@@ -82,7 +82,7 @@ export const APODOS = {
   cadena: "chain reaction reaccion atomos explosiones",
   flip7: "flip seven cartas numeros suerte",
   cacho: "dados dudo calzo perudo cachito",
-  uno: "uno no mercy cartas colores",
+  uno: "ono uno no mercy sin piedad all wild todo comodin liars mentiroso cartas colores",
   catan: "colonos colonizar isla recursos comercio",
   presidente: "culo cartas presidente",
   spicy: "faroleo mentir picante bluff",
@@ -173,7 +173,7 @@ export function distancia(a, b, max = 2) {
 
 /* Cuánto se parece la palabra buscada `t` a la palabra del índice `w`,
    de 0 a 1. `corta` deja que una sola letra cuente como principio (solo
-   en el nombre: «u» → UNO, pero no cualquier lema con «u»). */
+   en el nombre: «o» → ONO, pero no cualquier lema con «o»). */
 export function parecido(t, w, corta = false) {
   if (t === w) return 1;
   if (w.startsWith(t) && (t.length >= 2 || corta)) return 0.85;
@@ -199,7 +199,7 @@ export function buscaJuegos(indice, consulta, { popular = () => 0, nuevo = () =>
   const todas = palabras(consulta);
   const ts = todas.filter(t => !VACIAS.has(t));
   /* Una sola palabra vacía puede ser el principio de un nombre que se
-     está escribiendo («u» → UNO); varias, no dicen nada. */
+     está escribiendo («o» → ONO); varias, no dicen nada. */
   const q = ts.length ? ts : todas.length === 1 ? todas : [];
   if (!q.length) return [];
   const juntas = q.join("");

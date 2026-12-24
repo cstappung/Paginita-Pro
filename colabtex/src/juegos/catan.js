@@ -15,7 +15,7 @@
  * - **Los puntos ocultos se revelan solos** cuando bastan para ganar: una
  *   carta de punto de victoria no sirve para otra cosa.
  * - **Al acabar**, la semilla se publica para la auditoría y se cierra la
- *   sala, como en el UNO.
+ *   sala, como en el ONO.
  *
  * El tablero es un SVG en capas: el fondo (mar, terrenos, fichas y
  * puertos) se pinta una vez; los caminos, barcos y edificios se repintan

@@ -29,7 +29,7 @@ test('la distancia cuenta una transposición como un error',()=>{
 });
 
 test('el nombre exacto va primero',()=>{
- for(const [q,id] of [['tetris','tetris'],['uno','uno'],['gato','gato'],['2048','dosmil'],['pro tiles','protiles'],['protiles','protiles'],['flip 7','flip7'],['Órbita','orbita']])
+ for(const [q,id] of [['tetris','tetris'],['ono','uno'],['uno','uno'],['gato','gato'],['2048','dosmil'],['pro tiles','protiles'],['protiles','protiles'],['flip 7','flip7'],['Órbita','orbita']])
   assert.equal(ids(q)[0],id,q);
 });
 
@@ -60,7 +60,7 @@ test('lo difuso no trae ruido de palabras cortas',()=>{
  assert.equal(ids('xqzw').length,0);
  assert.equal(ids('   ').length,0);
  assert.equal(ids('el de los').length,0,'solo palabras vacías: nada');
- assert.equal(ids('u')[0],'uno','una letra es el principio de un nombre');
+ assert.equal(ids('y')[0],'yemas','una letra es el principio de un nombre');
 });
 
 test('las etiquetas salen de la entrada: modo, celular, duelo',()=>{

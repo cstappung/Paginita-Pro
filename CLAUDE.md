@@ -81,7 +81,7 @@ Room games (read `colabtex/src/juegos/CLAUDE.md` too):
 | Chain Reaction (cadena) | `docs/claude/juegos/cadena.md` |
 | Flip 7 | `docs/claude/juegos/flip7.md` |
 | Cacho | `docs/claude/juegos/cacho.md` |
-| UNO | `docs/claude/juegos/uno.md` |
+| ONO, ex UNO | `docs/claude/juegos/ono.md` |
 | Catan | `docs/claude/juegos/catan.md` |
 | Presidente | `docs/claude/juegos/presidente.md` |
 | Spicy | `docs/claude/juegos/spicy.md` |
