@@ -184,6 +184,10 @@ export const SOLOS = [
     url: "juegos/haxball/index.html", reglas: "haxball",
     lema: "Fútbol de discos contra bots, o con alguien a tu lado en el mismo teclado.",
     modos: ["Contra bots", "2 en un teclado"] },
+  { id: "bots-pinta", tipo: "bots", juego: "pinta", nombre: "La Pinta · práctica", genero: "Persecución", icono: "🐒", alta: "2026-12-24",
+    url: "juegos/pinta/index.html", reglas: "pinta",
+    lema: "Trepa por los techos con las manos y escapa de los titíes pintados, en dos mapas y contra bots. También en realidad virtual.",
+    modos: ["La mancha", "La lleva", "VR"] },
   { id: "bots-trastienda", tipo: "bots", juego: "trastienda", nombre: "Trastienda · un jugador", genero: "Terror", icono: "🚪", alta: "2026-12-23",
     url: "juegos/trastienda/index.html", reglas: "trastienda",
     lema: "Terror en los Backrooms en tres niveles, cada uno con su monstruo: a solas o con Tomás, que te acompaña y te avisa en susurros. Tus mejores tiempos quedan guardados en este equipo.",
@@ -214,7 +218,7 @@ export const GENERO = {
   worms: "Artillería", reversi: "Tablero", gato: "Tablero", cadena: "Estrategia", flip7: "Cartas",
   cacho: "Dados", uno: "Cartas", catan: "Tablero", presidente: "Cartas",
   spicy: "Faroleo", tetris: "Reflejos", yemas: "Acción", clue: "Deducción",
-  ajedrez: "Tablero", pokemon: "Combate", boxhead: "Acción", trastienda: "Terror", haxball: "Deporte", bt3: "Pelea", mkw: "Carreras", tulones: "Física", hero: "Ritmo", memazo: "Fiesta", basta: "Fiesta", garabato: "Fiesta", typerace: "Teclado", pool: "Deporte", topo: "Deducción"
+  ajedrez: "Tablero", pokemon: "Combate", boxhead: "Acción", trastienda: "Terror", haxball: "Deporte", pinta: "Persecución", bt3: "Pelea", mkw: "Carreras", tulones: "Física", hero: "Ritmo", memazo: "Fiesta", basta: "Fiesta", garabato: "Fiesta", typerace: "Teclado", pool: "Deporte", topo: "Deducción"
 };
 
 /* La práctica contra bots de un multijugador, si la tiene: la ficha la

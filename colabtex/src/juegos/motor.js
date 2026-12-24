@@ -218,6 +218,14 @@ export const JUEGOS = {
     cupo: 8,
     alta: "2026-10-12"
   },
+  pinta: {
+    nombre: "La Pinta",
+    lema: "Titíes por los techos de un cerro: trepa y sáltales con las manos, y que no te toque quien lleva la pintura",
+    color: "#ff3d81",
+    minimo: 2,
+    cupo: 10,
+    alta: "2026-12-24"
+  },
   bt3: {
     nombre: "Budokai Tenkaichi 3",
     lema: "El juego de PS2 en el navegador: duelos uno contra uno o un torneo de eliminación directa, con tus amigos o contra la CPU",
@@ -1097,6 +1105,7 @@ export function reducir(p) {
   if (p.juego === "tulones") return { ...base, ...redTulones(p, js, listos) };
   if (p.juego === "hero") return { ...base, ...redHero(p, js, listos) };
   if (p.juego === "haxball") return { ...base, ...redHaxball(p, js, listos) };
+  if (p.juego === "pinta") return { ...base, ...redPinta(p, js, listos) };
   if (p.juego === "bt3") return { ...base, ...redBt3(p, js) };
   if (p.juego === "memazo") return { ...base, ...redMemazo(p, js, listos) };
   if (p.juego === "mkw") return { ...base, ...redMkw(p, js) };
@@ -1202,6 +1211,8 @@ export function progreso(est, juego) {
   if (juego === "boxhead" && est.bajas) return c(Math.max(0, ...Object.values(est.bajas)) / (est.meta || BX_METAS[1]));
   /* En HaxBall, cuánto le falta al equipo que va ganando. */
   if (juego === "haxball" && est.goles) return c(Math.max(0, ...Object.values(est.goles)) / (est.meta || 5));
+  /* En La Pinta, las rondas jugadas y lo pintada que va la de ahora. */
+  if (juego === "pinta" && est.pintados) return c((est.ronda + (est.variante === "mancha" ? est.pintados.length / Math.max(1, (est.jugadores || []).length) : 0.5)) / (est.rondas || 4));
   /* En el ajedrez, el material que ya salió del tablero: con las damas
      cambiadas y media docena de piezas fuera es un final. */
   if (juego === "ajedrez" && est.material) return c(1 - (est.material.w + est.material.b) / 78);
@@ -7441,6 +7452,69 @@ export function redHaxball(p, js = jugadoresDe(p), listos = true) {
     fase: !empezo ? "equipos" : ganador !== null ? "fin" : "jugando", turno: "",
     meta, cancha, tiempo, sprint, oro, ronda, equipos, nombresEq, anfitrion, goles, puntos, fuera, hist: hist.slice(-40), ganador, motivo
   };
+}
+
+/* ---------- La Pinta ----------
+   El pillarse de toda la vida, por los techos y con las manos, en un iframe
+   (`juegos/pinta/`) con la malla WebRTC de Yemas. Al registro van dos cosas:
+   - `{t:"pinta", uid, a, r}`: `uid`, que lleva pintura en la ronda `r`, tocó
+     a `a`. Vale si a esa altura `uid` está pintado y `a` limpio, así que un
+     toque repetido, o uno de la ronda anterior, no existe.
+   - `{t:"tiempo", uid, r}`: se acabó el reloj de la ronda `r`.
+   Empieza pintado el siguiente de un orden sorteado con la semilla.
+   **La mancha**: los pintados se acumulan; cada toque da 2 puntos a quien
+   pinta y 1 a cada uno que sigue limpio; aguantar hasta el final, 3.
+   **La lleva**: la pintura pasa de mano en mano (1 punto por pasarla) y al
+   final de la ronda suman 3 todos menos quien la lleva. */
+export const PT_VARIANTES = { mancha: "La mancha", lleva: "La lleva" };
+export const PT_MAPAS = { cerro: "El Cerro", astillero: "El Astillero" };
+export const PT_RONDAS = [2, 4, 6, 8];
+export const PT_TIEMPOS = [60, 90, 120, 180];
+export function redPinta(p, js = jugadoresDe(p), listos = true) {
+  const elige = (lista, v, d) => lista.includes(Number(v)) ? Number(v) : d;
+  const variante = tiene(PT_VARIANTES, p && p.variante) ? p.variante : "mancha", mapa = tiene(PT_MAPAS, p && p.mapa) ? p.mapa : "cerro";
+  const rondas = elige(PT_RONDAS, p && p.rondas, 4), tiempo = elige(PT_TIEMPOS, p && p.tiempo, 90);
+  const ids = js.map(j => j.uid), puntos = {}, toques = {}, aguantes = {}, caidas = {}, fuera = {}, hist = [];
+  for (const u of ids) puntos[u] = toques[u] = aguantes[u] = caidas[u] = 0;
+  // El orden de quién parte: Fisher-Yates con la semilla.
+  const orden = [...ids]; let s = (Number(p && p.semilla) >>> 0) || 1;
+  for (let i = orden.length - 1; i > 0; i--) { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; const k = Math.floor(s / 4294967296 * (i + 1)); [orden[i], orden[k]] = [orden[k], orden[i]]; }
+  let ronda = 0, ganador = null, motivo = "", motivoAnterior = "", pintados = new Set();
+  const presentes = () => ids.filter(u => !fuera[u]);
+  const parte = r => { for (let i = 0; i < orden.length; i++) { const u = orden[(r + i) % orden.length]; if (!fuera[u]) return new Set([u]); } return new Set(); };
+  const gana = m => {
+    const q = presentes(), max = Math.max(...q.map(u => puntos[u])), top = q.filter(u => puntos[u] === max);
+    ganador = top.length === 1 ? top[0] : ""; motivo = top.length === 1 ? m : "empate";
+  };
+  const cierra = m => {
+    if (m === "tiempo") for (const u of presentes()) if (!pintados.has(u)) { puntos[u] += 3; aguantes[u]++; }
+    hist.push({ e: "ronda", r: ronda, m }); motivoAnterior = m;
+    if (ronda + 1 >= rondas) { gana("rondas"); return; }
+    ronda++; pintados = parte(ronda);
+  };
+  if (listos) pintados = parte(0);
+  if (listos) for (const j of jugadasDe(p)) {
+    if (ganador !== null) break;
+    const u = j.uid;
+    if (!ids.includes(u) || fuera[u]) continue;
+    if (j.t === "abandona") {
+      fuera[u] = true; pintados.delete(u); hist.push({ e: "sale", uid: u });
+      const q = presentes();
+      if (q.length < 2) { ganador = q[0] || ""; motivo = "abandono"; }
+      else if (!pintados.size) pintados = parte(ronda);          // se fue la pintura: la toma otro
+      else if (variante === "mancha" && q.every(x => pintados.has(x))) cierra("todos");
+      continue;
+    }
+    if (j.r !== ronda) continue;
+    if (j.t === "tiempo") { cierra("tiempo"); continue; }
+    if (j.t !== "pinta" || !pintados.has(u) || !ids.includes(j.a) || fuera[j.a] || pintados.has(j.a)) continue;
+    toques[u]++; caidas[j.a]++; hist.push({ e: "pinta", uid: u, a: j.a, r: ronda });
+    if (variante === "lleva") { pintados = new Set([j.a]); puntos[u]++; continue; }
+    pintados.add(j.a); puntos[u] += 2;
+    for (const x of presentes()) if (!pintados.has(x)) puntos[x]++;
+    if (presentes().every(x => pintados.has(x))) cierra("todos");
+  }
+  return { fase: !listos ? "espera" : ganador !== null ? "fin" : "jugando", turno: "", variante, mapa, rondas, tiempo, ronda, pintados: [...pintados], puntos, toques, aguantes, caidas, fuera, hist: hist.slice(-120), ganador, motivo, motivoAnterior };
 }
 
 /* ---------- Budokai Tenkaichi 3 ----------

@@ -1,4 +1,4 @@
-import {cart, dados, tablero, orbes, reversi, cajas, paisaje, tiro, orbita, serpiente, tetris, isla, ajedrez, fanal, boxhead, haxball, bt3, mkw, atasco, metrorush, aleteo, dosmil, trigon, protiles, tulones, hero, defensa, memazo, pacman, pool, typerace, basta, garabato, filo, saltos, trastienda} from './reglas-ilustraciones.js';
+import {cart, dados, tablero, orbes, reversi, cajas, paisaje, tiro, orbita, serpiente, tetris, isla, ajedrez, fanal, boxhead, haxball, bt3, mkw, atasco, metrorush, aleteo, dosmil, trigon, protiles, tulones, hero, defensa, memazo, pacman, pool, typerace, basta, garabato, filo, saltos, trastienda, pinta} from './reglas-ilustraciones.js';
 const p=(titulo,texto,imagen)=>({titulo,texto,imagen});
 const e=(id,titulo,...pasos)=>({id,titulo,pasos});
 const fichas=(titulo,...cs)=>cart([titulo,cs]);
@@ -140,6 +140,10 @@ pool:[e('efecto','Punto de golpe: seguir o retroceder',
   p('Cada uno en su mitad','Al empezar y después de cada gol todos vuelven a su lado. Saca el equipo que recibió el gol; solo él puede entrar al círculo hasta el primer toque.',haxball(0)),
   p('Patear, no empujar','Mantén Espacio o X junto a la pelota para patearla fuerte. Correr contra ella solo la empuja un poco.',haxball(1)),
   p('Gol','La pelota tiene que cruzar entera la línea entre los postes. El gol se lo lleva el último de tu equipo que la tocó.',haxball(2)))],
+ pinta:[e('manos','Moverse con las manos',
+  p('Agárrate','Mira una pared cercana y mantén un clic: esa mano se agarra y te lleva hacia ella. Cada clic es una mano.',pinta(0)),
+  p('Suelta y vuela','Al soltar sales lanzado hacia donde miras. Alternando las dos manos trepas cualquier muro.',pinta(1)),
+  p('Que no te toque','Quien lleva la pintura te mancha con cualquiera de sus manos. En La mancha pasas a ayudarle; en La lleva, ahora la llevas tú.',pinta(2)))],
  trastienda:[e('tableros','De la puerta a los tableros',
   p('Sigue los tubos del cielo','Los tubos de acero que van por el cielo salen de la puerta verde y llegan a los tres tableros. Si te pierdes, busca uno y elige un lado.',trastienda(0)),
   p('Bajar uno apaga su parte','La palanca suena fuerte y deja esa zona a oscuras. Aléjate: él va hacia el ruido. Si el tablero no responde, le falta un fusible.',trastienda(1))),

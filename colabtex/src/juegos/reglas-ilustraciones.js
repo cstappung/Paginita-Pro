@@ -201,6 +201,17 @@ export const haxball=etapa=>{
  else c+=d(380,110,'#e56e56')+d(420,170,'#5689e5')+p(470,125)+txt(240,215,'¡Gol del rojo! 1 – 0',16,C.oro,'middle');
  return svg(nombres[etapa],c);
 };
+/* La Pinta: un muro con techo y los titíes; `etapa` 0 agarrarse, 1 lanzarse, 2 el toque. */
+export const pinta=etapa=>{
+ const nombre=['Una mano se agarra del muro','Al soltar, el tití sale volando hacia el techo','El tití pintado toca a otro y lo mancha'][etapa];
+ const mono=(x,y,c,mx,my,nx,ny)=>line(x-8,y-4,mx,my,c,8)+line(x+8,y-4,nx,ny,c,8)+circle(mx,my,7,'#d99a78')+circle(nx,ny,7,'#d99a78')+`<path d="M${x+10} ${y+14}q26 10 22-18" stroke="${c}" stroke-width="6" fill="none" stroke-linecap="round"/>`+`<ellipse cx="${x}" cy="${y+6}" rx="15" ry="19" fill="${c}"/>`+`<path d="M${x-12} ${y-22}l-14-8 6 14zM${x+12} ${y-22}l14-8-6 14z" fill="#fff"/>`+circle(x,y-20,13,c)+circle(x-5,y-22,2.5,'#1d1626')+circle(x+5,y-22,2.5,'#1d1626');
+ let c=rect(0,214,480,36,'#b9a184','none',0);
+ if(etapa<2)c+=rect(300,96,150,118,'#1c7c8c','#ffffff33',4)+rect(290,84,170,14,'#8fa3ad','#ffffff33',4)+rect(350,124,40,46,'#33506b','#fff6e4',3);
+ if(etapa===0)c+=mono(250,160,'#7a5638',290,132,214,178)+txt(30,40,'Mantén el clic: esa mano se agarra',16);
+ else if(etapa===1)c+=`<path d="M250 170Q270 60 366 52" stroke="${C.oro}" stroke-width="3" stroke-dasharray="7 7" fill="none"/>`+mono(368,58,'#7a5638',398,34,336,34)+txt(24,40,'Suelta: sales hacia donde miras',16);
+ else c+=mono(150,166,'#ff3d81',232,150,112,192)+mono(262,166,'#7a5638',300,120,236,192)+circle(236,146,9,'#ff3d81')+circle(250,132,4,'#ff3d81')+circle(228,128,5,'#ff3d81')+txt(240,40,'¡Pintado!',20,'#ff9cbf','middle');
+ return svg(nombre,c);
+};
 /* Atasco: el estacionamiento de 6×6 visto desde arriba, con la salida a la
    derecha de la 3.ª fila. Un ejemplo de cuatro movidas: `etapa` 0 el auto
    rojo encerrado, 1 el camino abierto (tres movidas), 2 el rojo saliendo. */

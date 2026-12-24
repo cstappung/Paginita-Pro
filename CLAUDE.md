@@ -87,13 +87,14 @@ Room games (read `colabtex/src/juegos/CLAUDE.md` too):
 | Spicy | `docs/claude/juegos/spicy.md` |
 | Ajedrez | `docs/claude/juegos/ajedrez.md` |
 | Pool 8 (billar, 1 contra 1 y 2 contra 2, física, línea guía) | `docs/claude/juegos/pool.md` |
-| El Topo (estilo Among Us, impostor, tareas, mapa, tiempo real, sabotajes) | `docs/claude/juegos/topo.md` (+ `topo-rediseno.md`, the module map) |
+| El Topo (impostor, tareas, sabotajes) | `docs/claude/juegos/topo.md` (+ `topo-rediseno.md`, the module map) |
 | Tetris (room and Tetris Club, Batalla ELO, ex VS Bots, furia, pantalla completa, acomodar pantalla) | `juegos/club/tetris/CLAUDE.md` |
 | Circuit Breakers (worms) | `juegos/worms/CLAUDE.md` |
 | Yemas (shooter, zombis, voz) | `juegos/yemas/CLAUDE.md` |
 | Clue | `juegos/clue/CLAUDE.md` |
 | Pro BoxHead (boxhead, zombis, diablos) | `juegos/boxhead/CLAUDE.md` |
 | HaxBall | `juegos/haxball/CLAUDE.md` |
+| La Pinta (monos, tag) | `juegos/pinta/CLAUDE.md` |
 | Trastienda (Backrooms) | `juegos/trastienda/CLAUDE.md` |
 | Budokai Tenkaichi 3 (BT3, PS2 port, ISO, online rooms) | `juegos/bt3/CLAUDE.md` |
 | Mario Kart Wii (MKW, Retro Rewind, WiiCompiled port, online rooms, VR) | `juegos/mkw/CLAUDE.md` (the port) and `juegos/mkw/docs/en-linea.md` + the header of `colabtex/src/juegos/mkw.js` (the room) |

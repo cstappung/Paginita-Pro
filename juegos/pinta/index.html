@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<script src="../../i18n.js?v=202612241206"></script>
+<script src="../audio/mando.js?v=mando-2"></script>
+<script src="../audio/volumen.js?v=vol-1"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>La Pinta</title>
+<link rel="stylesheet" href="estilo.css?v=pinta-1">
+</head>
+<body>
+<canvas id="lienzo"></canvas>
+<div id="borde"></div>
+<div id="mira"></div>
+<div id="arriba" hidden><b id="reloj">2:00</b><span id="estado"></span></div>
+<ol id="tabla" translate="no" hidden></ol>
+<div id="aviso" role="status"></div>
+<div id="vol" data-volumen></div>
+<p id="ayuda" hidden><kbd>WASD</kbd> correr · <kbd>clic izq.</kbd> <kbd>clic der.</kbd> una mano cada uno: agarra y suelta para lanzarte · <kbd>Espacio</kbd> saltar · <kbd>Esc</kbd> soltar el ratón</p>
+<div id="tactil" hidden>
+  <div id="palanca"><i></i></div>
+  <button id="tI" aria-label="Mano izquierda">🫲</button><button id="tD" aria-label="Mano derecha">🫱</button><button id="tS" aria-label="Saltar">⤒</button>
+</div>
+<div id="menu" class="capa" hidden>
+  <div class="caja">
+    <h1>La Pinta</h1>
+    <p class="sub">Titíes por los techos. Uno lleva la pintura: que no te toque.</p>
+    <h2>Mapa</h2><div class="fila" data-op="mapa"><button data-v="cerro">El Cerro</button><button data-v="astillero">El Astillero</button></div>
+    <h2>Modo</h2><div class="fila" data-op="variante"><button data-v="mancha">La mancha</button><button data-v="lleva">La lleva</button></div>
+    <p class="nota" id="notaModo"></p>
+    <h2>Rivales</h2><div class="fila" data-op="bots"><button data-v="3">3</button><button data-v="5">5</button><button data-v="7">7</button></div>
+    <h2>Nivel</h2><div class="fila" data-op="nivel"><button data-v="0">Tranquilo</button><button data-v="1">Vivo</button><button data-v="2">Feroz</button></div>
+    <div class="fila pie"><button id="jugar" class="btn">Jugar</button><button id="vr" class="btn2" hidden>Jugar en VR</button></div>
+    <p class="nota" id="comoVa">Mira una pared, mantén un clic para agarrarte y suéltalo para salir lanzado. Alterna las dos manos para trepar.</p>
+  </div>
+</div>
+<div id="entra" class="capa" hidden><div class="caja chica"><h1>La Pinta</h1><p class="sub" id="entraTxt">Haz clic para tomar el control.</p><div class="fila pie"><button id="tomar" class="btn">Entrar</button><button id="vr2" class="btn2" hidden>Entrar en VR</button></div></div></div>
+<div id="fin" class="capa" hidden><div class="caja chica"><h1 id="finTit"></h1><ol id="finTabla" translate="no"></ol><div class="fila pie"><button id="otra" class="btn">Otra vez</button><button id="alMenu" class="btn2">Menú</button></div></div></div>
+<script src="js/motor.js?v=pinta-1"></script>
+<script src="js/mapas.js?v=pinta-1"></script>
+<script type="module" src="js/juego.js?v=pinta-1"></script>
+</body>
+</html>

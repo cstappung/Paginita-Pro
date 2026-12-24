@@ -792,6 +792,13 @@ los sobres de PRODROP: el saldo de todos sale de ahí. Sin publicar, apostar
 falla con PERMISSION_DENIED. Pegar `firebase/database.rules.json` entero y
 **Publicar**.
 
+### La Pinta (2026-12-24)
+
+`'pinta'` entra en la lista del campo `juego` y en la de `logros`. No hay
+nodo nuevo: toques y fin de ronda van por `jugadas` (`pinta`, `tiempo`), las
+opciones por `$otro` y el directo por la malla de `vivo/<pid>/rtc`. Se publica
+sola al fusionar en `main` (`reglas-firebase.yml`).
+
 ### ⚠ HaxBall pide publicar otra vez (2026-10-13)
 
 `'haxball'` tiene que estar en la lista del campo `juego` y en la de
