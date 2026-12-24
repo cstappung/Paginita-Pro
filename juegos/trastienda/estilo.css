@@ -12,6 +12,7 @@ html,body{margin:0;height:100%;background:#050402;color:#e9e0c4;overflow:hidden;
 .ts-panel h2{font-size:clamp(32px,5vw,52px);line-height:1;font-weight:800;letter-spacing:-.035em;margin:0 0 12px;color:#efe4bd}
 .ts-lema{font-size:19px;margin:0 0 26px;color:#d9cda4;text-wrap:balance}
 .ts-ojo{font-size:14px;line-height:1.5;color:#b5aa88;margin:28px 0 0;max-width:44ch}
+.ts-volver{position:fixed;top:max(18px,env(safe-area-inset-top));right:max(20px,env(safe-area-inset-right));padding:10px 14px;border-radius:4px;background:#2a2412;color:#efe4bd;font-size:15px;text-decoration:none}.ts-volver:hover,.ts-volver:focus-visible{background:#3a3218}
 .ts-bot{display:flex;flex-wrap:wrap;gap:10px}
 .ts-ui button{font:600 16px/1 inherit;font-family:inherit;color:#e9e0c4;background:#2a2415;border:0;border-radius:3px;padding:15px 20px;min-height:46px;cursor:pointer;pointer-events:auto}
 .ts-ui button:hover{background:#3b331f}

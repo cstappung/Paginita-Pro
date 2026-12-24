@@ -25,3 +25,5 @@ auditoria/
 
 # copias de trabajo de los agentes
 .claude/worktrees/
+
+colabtex/filo3d/**/__pycache__/

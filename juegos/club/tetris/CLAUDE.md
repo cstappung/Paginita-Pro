@@ -143,6 +143,41 @@ and «🎛 Acomodar pantalla» replaces it with the player's own arrangement
 - Purely visual: nothing reaches the game, `pulsos` or the proof. Opening the
   editor pauses. Test: `tests/tetris-mesa.test.cjs`.
 
+## En el teléfono (`tactil.js`, `acomodo.js`, `movil.css`)
+
+**The Club and the room share the whole touch layer**, so a change in one of
+these files changes both. Portrait or landscape, smaller side ≤ 600 px:
+
+- `TT.reparte(W, H, {elo, botones})` (pure) picks the shape and every size:
+  `lados` (columns beside the well), `tira` (a strip above it, tall screens
+  without buttons) or `apaisado`. `TT.medidas` turns it into CSS variables and
+  canvas sizes (`--pw`, `--lado`, `--mini`…; more than three rivals go two per
+  row, `muchos`). CSS only places by `data-forma`: `movil.css` under
+  `html.club-inm`, and the block `html.jg-tt-inm` of `juegos.html` for the
+  room. **Never put HUD on top of the well**, and never give `.tt-pozo` a
+  `z-index`: the pause sheet lives inside it.
+- Buttons are `TT.crear`'s (`.tp-pad`, three groups: move, hold/target,
+  rotate/drop); gestures are `crearGestos` (tap, drag by columns, pull and
+  hold, flick, swipe up). Every action goes through the same `accion`/`mando`
+  as the keyboard, with origin `T` in the proof, and dragging is capped at
+  `PASOS_SEG` (34 columns/s), so one swipe cannot
+  teleport the piece (the held arrow key repeats 22 times/s).
+- Settings («🎮 Controles») are per device: `jg.tetris.tactil`.
+- **«🎛 Acomodar pantalla» on a phone is `acomodo.js`**, not `mesa.js` (that
+  one is for ≥ 560 px). Blocks are real elements, dragged and stretched;
+  rectangles are saved as fractions of the screen in `jg.tetris.acomodo`, one
+  per mode, position and with/without buttons (`TA.cual`). `coloca` keeps
+  minimum sizes and the screen edges; `fijo` blocks cannot be hidden. The room
+  only **reads** the ELO battle's arrangement (blocks `batalla` ↔ `#ttHist`):
+  it cannot be edited during a live match. A saved arrangement = `data-forma=suelto`.
+- Pause and game over stay immersive; the menu and ranking are one button
+  away. Turning the phone while playing pauses the Club (the room cannot
+  pause: it just re-lays). In the Club measure turns with `deLado()`
+  (`window.top`): the frame resizes later and gave false pauses.
+- In the room, ☰ goes back to the room (chat, rules) and «📱 Jugar en grande»
+  returns; its bar carries the mute, because the page header is hidden.
+- Test: `tests/tetris-tactil.test.cjs`.
+
 ## Pantalla completa
 
 **Club**: ⛶ in the footer and the phone HUD, or **F** (unless F is bound to an

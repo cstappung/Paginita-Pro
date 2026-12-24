@@ -165,3 +165,6 @@ test("cada frase de Tomás y de Nora tiene su texto y su grabación", async () =
   assert.deepEqual(Object.keys(FRASES).sort(), ids.sort()); for (const k of ids) assert.ok(voz[k] && voz[k][1] > 0.2, "sin voz: " + k);
   LLAMADAS.forEach((_, i) => assert.ok(Object.keys(voz).some(k => !ids.includes(k) && k.endsWith(String(i))), "llamada sin voz: " + i));
 });
+test("en una sala, el botón «Entrar» no te saca del grupo", () => {
+  const m = fsT.readFileSync(path.join(__dirname, "../src/trastienda/main.js"), "utf8"); assert.match(m, /const g = grupo === "linea" \? grupo : /);
+});

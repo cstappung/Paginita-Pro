@@ -80,7 +80,7 @@ async function arranca() {
 
 function accion(a, d) {
   const j = est && yo();
-  if (a === "solo" || a === "juntos") { const g = a === "juntos" ? "robot" : null; if (estado === "carga" || estado === "nueva") return; if (g !== grupo) { grupo = g; if (est) empieza(est.semilla); } a = "juega"; }
+  if (a === "solo" || a === "juntos") { const g = grupo === "linea" ? grupo : a === "juntos" ? "robot" : null; if (estado === "carga" || estado === "nueva") return; if (g !== grupo) { grupo = g; if (est) empieza(est.semilla); } a = "juega"; }
   if (a === "juega") {
     if (grupo === "linea" && est.usada) return; if (estado === "carga" || estado === "nueva") return; son.despierta(); if (!est.usada && !est.fin) { if (grupo !== "linea" && !ordenVista && !marcas.sabe()) { ordenVista = true; ui.notas([ORDEN], ORDEN, "entra"); return; } entra(); return; } estado = "nueva"; negQ = 1; son.calla(true); ui.ve("portada"); cargando = prepara(Math.random() * 1e9 | 0).then(() => entra()); }
   else if (a === "adentro") { if (estado === "portada" && !est.usada) entra(); }

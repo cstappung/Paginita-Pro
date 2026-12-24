@@ -289,7 +289,6 @@ export const JUEGOS = {
     color: "#c9a227",
     minimo: 2,
     cupo: 4,
-    beta: true,   // oculto en el salón salvo para beta testers y admins (salonVe, juegos-main.js)
     alta: "2026-12-23"
   }
 };

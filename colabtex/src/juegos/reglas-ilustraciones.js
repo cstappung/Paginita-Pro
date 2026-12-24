@@ -650,6 +650,22 @@ export const pool=(nombre,bolas,trazos=[],marcas=[],troneras=[])=>{
 };
 
 /* Snake Club 3D, vista de lado: casillas de 48, la serpiente como un tubo. */
+/* FILO: 0 correr por la pantalla, 1 deslizarse bajo el ducto, 2 devolver la bala (los tres de lado) y 3 el escudo desde arriba. */
+export const filo=etapa=>{
+ const nombre=['Centella salta desde el tubo ámbar, corre por una pantalla gigante y cae en el tubo cian','Centella se desliza por debajo de un ducto y sale más rápido','Centella corta justo cuando llega la bala y la bala vuelve al vigía','Visto desde arriba: el escudo tapa el frente y se le corta por el lado o por detrás'][etapa];
+ const AM='#ffb84d',CI='#62d6e8',MA='#ff4f8b',AC='#c9cfe6';
+ const techo=(x,w,y=190)=>rect(x,y,w,70,'#33305c','#51458c',3);
+ /* Quien corre: cabeza, pañuelo, cuerpo inclinado y piernas. */
+ const corre=(x,y,g=12)=>`<g transform="translate(${x} ${y}) rotate(${g})">`+line(-8,-46,-34,-50,MA,6)+line(0,-22,-14,0,'#8f83d6',7)+line(0,-22,12,-6,'#8f83d6',7)+line(0,-44,0,-22,'#6c5cc4',13)+line(2,-40,20,-30,'#8f83d6',6)+line(20,-30,42,-46,'#f1ecf5',4)+circle(3,-58,10,'#221d44','#8f83d6')+line(6,-59,13,-59,CI,5)+'</g>';
+ const vigia=(x,y,ojo='#ff5a5a')=>rect(x-11,y-52,22,30,AC,'#8f97bd',5)+rect(x-9,y-72,18,18,'#8f97bd','#c9cfe6',5)+line(x-5,y-63,x+3,y-63,ojo,5)+line(x-5,y-20,x-6,y,'#8f97bd',7)+line(x+5,y-20,x+6,y,'#8f97bd',7)+line(x-8,y-40,x-30,y-40,'#5d6390',7);
+ const punta=(x,y,g,c)=>`<path d="M0 0L-13 -7L-13 7Z" fill="${c}" transform="translate(${x} ${y}) rotate(${g})"/>`;
+ const curva=(d,c)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="4" stroke-dasharray="2 9" stroke-linecap="round"/>`;
+ if(etapa===0)return svg(nombre,techo(0,120)+techo(372,108)+rect(134,52,222,92,'#3a1740',MA,4)+line(150,72,340,72,'#ff4f8b55',3)+line(150,124,340,124,'#ff4f8b55',3)+line(98,188,120,188,AM,7)+line(372,188,396,188,CI,7)+curva('M70 150C110 100 150 98 190 100L300 100C340 100 370 130 398 160',CI)+corre(52,188)+corre(246,136,4)+txt(109,222,'salta',16,AM,'middle')+txt(420,222,'cae',16,CI,'middle')+txt(245,40,'por la pantalla se corre',16,'#e6edf9','middle'));
+ if(etapa===1)return svg(nombre,techo(0,480)+rect(176,70,130,84,'#4a4478','#8f83d6',6)+line(190,92,292,92,'#6c62a8',4)+line(190,130,292,130,'#6c62a8',4)+corre(70,188)+`<g transform="translate(236 186) rotate(-72)">`+line(0,-22,-9,0,'#8f83d6',7)+line(0,-22,5,2,'#8f83d6',7)+line(0,-44,0,-22,'#6c5cc4',13)+circle(3,-58,10,'#221d44','#8f83d6')+line(6,-59,13,-59,CI,5)+'</g>'+line(316,176,372,176,CI)+line(330,164,372,164,CI,3)+punta(392,170,0,CI)+txt(241,54,'desliza',17,CI,'middle'));
+ if(etapa===2)return svg(nombre,techo(0,480)+corre(96,188)+vigia(396,190)+`<path d="M138 96A66 66 0 0 1 150 176" fill="none" stroke="${CI}" stroke-width="9" stroke-linecap="round"/>`+line(356,144,196,136,'#ff5a5a',3)+circle(188,136,7,'#ffd08a','#ff5a5a')+punta(202,136,184,'#ff5a5a')+curva('M176 122C230 84 310 84 368 126',CI)+punta(380,136,40,CI)+txt(270,72,'corta al llegar y vuelve',17,CI,'middle'));
+ /* Desde arriba: el que tapa mira hacia la izquierda. */
+ return svg(nombre,rect(20,20,440,210,'#2a2750','#51458c',6)+circle(290,125,25,AC,'#8f97bd')+circle(290,125,12,'#8f97bd')+`<path d="M258 82A54 54 0 0 0 258 168" fill="none" stroke="#ffd08a" stroke-width="13" stroke-linecap="round"/>`+circle(70,125,17,'#6c5cc4','#8f83d6')+line(70,125,98,125,'#f1ecf5',5)+curva('M108 125L216 125',MA)+line(208,113,226,137,MA,6)+line(226,113,208,137,MA,6)+curva('M92 106C150 44 240 38 290 80',CI)+punta(298,88,52,CI)+txt(160,152,'de frente, no',16,'#ff9fc0','middle')+txt(330,56,'por el lado, sí',16,CI,'middle'));
+};
 export const saltos=etapa=>{
  const nombre=['La serpiente salta por encima de su propio cuerpo y cae al otro lado','El cuerpo queda arqueado y la cabeza vuelve por debajo del arco','La serpiente cruza tres casillas de agua de un salto','La serpiente sube a un bloque y alcanza una fruta que flota'][etapa];
  const L='#a4ea4c',X=i=>48+i*48,Y=z=>172-z*48;

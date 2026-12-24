@@ -3,10 +3,10 @@
 Primera persona, realista, de tensión. Idea central: para abrir la salida hay
 que bajar tres tableros, y cada uno apaga un tercio del lugar. El Inquilino
 camina cuando tú caminas y da **un paso de más** cuando te detienes.
-Estado: zona 1 (oficinas) para una persona, con un compañero simulado y en sala
-de 2 a 4. **A prueba**: `beta: true` en `JUEGOS.trastienda`; en el salón solo lo
-ven los beta testers y los admins (`salonVe`, `juegos-main.js`), y no se avisa en
-Discord. Falta: túneles, piscinas, tarjeta de un jugador con récords, Novedades.
+Estado: zona 1 (oficinas), publicada el 23 dic 2026: sala de 2 a 4
+(`JUEGOS.trastienda`) y para una persona, a solas o con Tomás
+(`bots-trastienda` en `SOLOS`: se abre en su propia página, sin clasificación;
+los récords quedan en el equipo). Falta: túneles, piscinas y clasificación.
 
 ## Dónde está cada cosa
 - `motor/` (sin pantalla, corre en Node): `mapa.js` (plano por semilla, celdas de 0,2 m), `motor.js` (reglas, 60 pasos/s, `est.jug[]`, `est.ev`), `red.js` (qué se cuentan los jugadores), `robot.js` (jugador de mentira y el compañero).
@@ -57,6 +57,7 @@ Discord. Falta: túneles, piscinas, tarjeta de un jugador con récords, Novedade
 - Al recargar la página cambia `marca` y la cuenta parte de cero; sin eso se ignoraba todo lo que hacía quien volvía.
 - Atrapado: encerrado en un casillero (`preso`) hasta que otro lo saque. A la tercera, o a los 150 s, o si no queda nadie libre: fuera.
 - A la base va solo `hecho` (sale o muere, una vez por persona) y `cierra`. Ganan los que salen (`eq:afuera`).
+- En una sala, «Entrar» de la portada (`accion("solo")`) no cambia `grupo`: si pasa a `null`, cada quien queda jugando solo sin aviso. Probar la sala con ese botón, no llamando a `accion`.
 - En línea nunca se pausa: con el menú abierto el mundo sigue. Solo y con Tomás sí (`corre()`, `main.js`).
 - Los nombres van en `.ts-nombres` con `translate="no"`.
 

@@ -1016,7 +1016,8 @@ const REGLAS = {
     secciones: [
       ["Cómo se juega", lista([
         "Todos reciben las <b>mismas piezas</b> en el mismo orden; cada uno juega en su propio pozo.",
-        "<b>← →</b> mover · <b>↑ o X</b> girar · <b>Z</b> girar al revés · <b>↓</b> bajar rápido · <b>Espacio</b> soltar · <b>C o Mayús</b> guardar una pieza · <b>E o Tab</b> cambiar de objetivo. En el móvil, los botones de abajo.",
+        "<b>← →</b> mover · <b>↑ o X</b> girar · <b>Z</b> girar al revés · <b>↓</b> bajar rápido · <b>Espacio</b> soltar · <b>C o Mayús</b> guardar una pieza · <b>E o Tab</b> cambiar de objetivo.",
+        "<b>En el teléfono</b>, de pie o apaisado: los botones de abajo, o los dedos sobre el pozo. <b>Toca</b> para girar (a la izquierda, al revés), <b>arrastra</b> para mover, <b>baja y mantén</b> para que caiga rápido, <b>golpe hacia abajo</b> para soltarla y <b>desliza hacia arriba</b> (o toca la caja «Guardada») para guardarla. En <b>🎮</b> eliges botones, gestos o ambos, y con qué mano; <b>☰</b> vuelve a la sala y al chat.",
         "Cada <b>20 segundos</b> sube el nivel y las piezas caen más rápido.",
         "Desde el <b>minuto</b> llega la <b>furia</b>: cada 20 s la basura que mandas pega un 20 % más (hasta el triple). Lo ves en la barra de arriba («🔥 Furia ×1,4»). Así ninguna sala se eterniza."
       ])],
@@ -1271,13 +1272,18 @@ const REGLAS = {
     lema: "Tetris Club: para ti solo, en cuatro modos (uno contra bots, con ELO).",
     secciones: [
       ["Cómo se juega", "<b>← →</b> mover · <b>↑ o X</b> girar · <b>Z</b> girar al revés · <b>↓</b> bajar rápido · <b>Espacio</b> soltar · <b>C</b> guardar · <b>E o Tab</b> cambiar de objetivo (Batalla ELO) · <b>P</b> pausa · <b>F</b> o <b>⛶</b> pantalla completa. Completa filas para limpiarlas."],
+      ["En el teléfono", lista([
+        "Se juega de pie o apaisado, con los botones, con gestos sobre el pozo o con ambos: <b>🎮 Controles</b> (en el menú y en la pausa) lo cambia, y también la mano, la velocidad del arrastre y la vibración.",
+        "Los gestos: <b>toca</b> para girar (en la mitad izquierda, al revés), <b>arrastra</b> para mover, <b>baja y mantén</b> para caer más rápido, <b>golpe hacia abajo</b> para soltar y <b>desliza hacia arriba</b> (o toca la caja «Guardada») para guardar.",
+        "<b>🎛 Acomodar pantalla</b>, dentro de Controles, muestra cada parte como un bloque: arrástralo para moverlo y tira de una esquina para estirarlo. Por ejemplo, puedes agrandar «Girar y soltar» y llevar «Siguientes» al otro lado. «Original» lo deja como venía. Se guarda en ese teléfono, con un arreglo para cada modo y cada posición, y el de la Batalla ELO vale también en la sala de Tetris."
+      ])],
       ["Los modos", lista([
         "<b>Maratón</b>: hasta que el pozo se llene; el nivel sube cada 10 líneas.",
         "<b>Sprint</b>: 40 líneas lo más rápido posible. Cuenta el tiempo.",
         "<b>Ultra</b>: dos minutos para hacer tantos puntos como puedas.",
         "<b>Batalla ELO</b>: tú contra tres bots, todos contra todos, como una sala de cuatro. Lo que limpias le cae a tu <b>objetivo</b> (la diana dorada): lo cambias tocando su pozo o con <b>E / Tab</b>. Cada bot también tiene el suyo, y lo ves debajo de su pozo («→ TÚ» en rojo si eres tú). El nivel sube cada 20 segundos y desde el minuto la <b>furia</b> hace que la basura pegue cada vez más fuerte."
       ])],
-      ["Tu pantalla", "Con <b>🎛 Acomodar pantalla</b> (debajo del pozo) mueves y agrandas cada bloque: el pozo, la guardada, las siguientes, los datos y, en la Batalla ELO, los rivales y la barra. También puedes esconderlos o ponerlos a lo ancho. Hay una pantalla para la Batalla ELO y otra para los demás modos, y se guardan en este navegador."],
+      ["Tu pantalla en el computador", "Con <b>🎛 Acomodar pantalla</b> (debajo del pozo) mueves y agrandas cada bloque: el pozo, la guardada, las siguientes, los datos y, en la Batalla ELO, los rivales y la barra. También puedes esconderlos o ponerlos a lo ancho. Hay una pantalla para la Batalla ELO y otra para los demás modos, y se guardan en este navegador."],
       ["El ELO", lista([
         "Todos parten con <b>1000</b>. Cada batalla te empareja con tres bots de ELO parecido: uno algo más débil, uno parejo y uno algo más fuerte.",
         "Antes de empezar ves a tus rivales y cuánto ganarías o perderías si quedas 1.º, 2.º, 3.º o 4.º. Contra cada bot cuenta si caíste antes o después que él, y lo que se esperaba según los ELO: ganarle a uno más fuerte da más.",
@@ -1697,6 +1703,65 @@ const REGLAS = {
       ["Clasificación y monedas", "Una tabla para cada modo y tamaño, seis en total, por puntos (a igualdad, la partida más corta). Tu récord en cada una paga 1 moneda por cada 50 puntos. Cada partida se rehace con su semilla y sus jugadas antes de guardarse, así que solo cuenta lo que de verdad se jugó."]
     ]
   },
+  /* FILO (juegos/club/filo/): lo que dice aquí tiene que coincidir con
+     motor-*.js, control.js y solo/filo-niveles.js (medallas y monedas). */
+  filo: {
+    lema: "FILO: cruza los techos de Nimbo corriendo, saltando y cortando, contra el reloj.",
+    secciones: [
+      ["Cómo se juega", "Llueve siempre en Nimbo, y eres Centella. Corre de un extremo al otro de cada nivel lo más rápido que puedas. <b>Un golpe te derriba</b>, y a los enemigos también: vuelves al último punto que pisaste, el reloj no se detiene y los que ya cortaste siguen caídos. Los tres primeros niveles enseñan paso a paso: el 1, lo básico con la katana; el 2, el mazo; el 3, la pistola (las lecciones se apagan en Ajustes)."],
+      ["Moverse", lista([
+        "<b>Correr por los muros</b>: salta hacia una pantalla gigante sin soltar el avance y correrás por ella. Salta otra vez para salir disparado hacia el otro lado.",
+        "<b>Deslizarse</b>: pasas por debajo de los ductos y tomas velocidad. Hazlo antes de un borde y tu salto llega más lejos.",
+        "<b>Impulso</b>: un tirón hacia donde miras. En el aire, mantenlo apretado para frenar el tiempo, esquivar de lado y elegir la salida; al soltarlo, sales.",
+        "Un tubo <b>ámbar</b> marca desde dónde saltar, y uno <b>cian</b>, dónde caer."
+      ])],
+      ["La espada", lista([
+        "Un corte basta, si el rival no se está cubriendo.",
+        "<b>Rompe la guardia</b> con el cuerpo: deslízate contra él, embístelo con el impulso o cáele encima. Sale volando y queda abierto.",
+        "<b>Remata</b>: con un corte vuelas hasta un rival abierto que tengas cerca. Cuando cae uno, los que están a su lado se descuidan un momento: sigue cortando y arma una cadena.",
+        "Si cortas justo cuando llega una bala, <b>vuelve a quien la disparó</b>.",
+        "Cada corte carga la <b>Estocada</b>. Cuando se llena, atraviesas de un tirón a quienes estén en línea recta."
+      ])],
+      ["El mazo (nivel 2)", lista([
+        "Pega tarde, pero más lejos: haz clic <b>un poco antes</b> de llegar. Un golpe se lleva a todos los que tengas delante.",
+        "Al del escudo y al ronin el primer golpe les <b>rompe la guardia</b> y el segundo los termina.",
+        "<b>En el aire</b>, caes con todo sobre ellos: mientras más alto, más ancha es la onda.",
+        "Mientras golpeas, el mazo <b>tapa las balas</b> de frente.",
+        "El poder es el <b>Terremoto</b>: una grieta que se lleva a los que tengas en línea."
+      ])],
+      ["La pistola (nivel 3)", lista([
+        "En «A quemarropa» no llevas espada: el mismo botón <b>dispara</b>. Son seis balas; <b>R</b> las recarga, sin balas se recarga sola, y el <b>impulso las repone al instante</b>.",
+        "Lo que brilla en <b>verde</b> se dispara: abre puertas y hace caer las pantallas y el contenedor por los que sigues. Sin esos tiros no se avanza.",
+        "Un <b>bidón rojo</b> se lleva a todos los que tenga cerca. También puedes romper una bala en el aire con la tuya.",
+        "El del escudo aguanta dos tiros y el tercero lo abre. El ronin desvía las balas: dispárale cuando el aro se ponga <b>dorado</b>.",
+        "El poder es la <b>Ráfaga</b>: un tiro para cada uno de los que tienes al frente.",
+        "En el celular, el tiro sale hacia donde tocas. Con mando, la mira se arrima un poco a lo que tienes cerca."
+      ])],
+      ["Los enemigos", lista([
+        "Antes de disparar se les enciende una luz. Si te quedas quieto, te dan; si no paras de moverte, casi nunca.",
+        "Una punta magenta alrededor de la mira avisa que te apunta alguien que no estás viendo.",
+        "El <b>vigía</b> dispara. De cerca se cubre y un corte de frente rebota: rómpele la guardia, o corta cuando el aro de su golpe se pone <b>dorado</b>. También puedes devolverle la bala, si cortas justo cuando llega; hacer clic sin parar no la devuelve.",
+        "El del <b>escudo</b> tapa el frente: deslízate contra él, pásalo por el lado o cae desde arriba. Una bala devuelta también le abre la guardia un momento.",
+        "El <b>mastín</b> te persigue, se agacha y salta. Córtalo en el salto.",
+        "El <b>ronin</b> viene con espada y de frente tapa tus cortes. Cuando va a atacar lo rodea un aro rojo: corta apenas se ponga <b>dorado</b> y las espadas chocan; queda abierto un segundo para rematarlo. A algunos hay que ganarles dos choques. También cae por el lado, por detrás, desde arriba o si lo esquivas con impulso o deslizándote. Hacer clic sin parar no sirve."
+      ])],
+      ["Sin fin", lista([
+        "Se abre al terminar el nivel 1. La ciudad se arma sola, distinta cada vez, y compiten los <b>metros</b> que avanzas.",
+        "Partes con <b>tres vidas</b> y puedes juntar hasta cinco. Un tramo <b>limpio</b> es el que terminas con todos los rivales abajo y sin caer: cuatro seguidos son una vida, y cada vida pide un tramo más que la anterior. Si caes, la cuenta vuelve a cero.",
+        "Cada tres tramos <b>cambia el arma</b>: katana, mazo, pistola, y después al azar. Con la pistola hay que abrir a tiros los portones y las salidas.",
+        "El <b>Apagón</b> te sigue por detrás: si te alcanza, pierdes una vida."
+      ])],
+      ["El reloj y las medallas", "El reloj parte con tu primera tecla: puedes mirar el nivel con calma antes de salir. Cada nivel tiene un tiempo de bronce, uno de plata y uno de oro. Terminar un nivel abre el siguiente. Desde tu segunda carrera te acompaña una <b>silueta</b> celeste, que repite tu mejor carrera tal como fue (se apaga en Ajustes)."],
+      ["Modo tranquilo", "El tiempo va más lento y el juego perdona más. Sirve para aprender y también abre el nivel siguiente, pero sus tiempos no entran en la clasificación ni dan medallas."],
+      ["Controles", lista([
+        "Computador: WASD para correr, mouse para mirar, Espacio salta, C se desliza, clic corta (o dispara), clic derecho o E da el impulso, Q usa el poder, R recarga la pistola, Retroceso empieza de nuevo y P o Esc pausa.",
+        "Celular: corres sin tocar nada. Arrastra el dedo para mirar, deslízalo rápido hacia arriba para saltar y hacia abajo para deslizarte, toca para cortar o disparar, y mantén y suelta para el impulso. Cuando el poder se carga, aparece su botón a la derecha; con la pistola, también el de recargar. En el borde izquierdo, arrastra de lado para correrte y hacia abajo para frenar.",
+        "Mando: palancas para correr y mirar, A salta, B se desliza, gatillo derecho corta o dispara, gatillo izquierdo da el impulso, Y usa el poder y X recarga la pistola.",
+        "Si te mareas, apaga en Ajustes el balanceo, la inclinación y la estela."
+      ])],
+      ["Clasificación y monedas", "Una tabla para cada nivel, por tiempo, y otra de «Sin fin», por metros. Terminar un nivel paga 40 monedas; el bronce suma 30, la plata 60 y el oro 120, una sola vez cada uno. «Sin fin» paga 30, 50, 80 y 120 monedas al llegar a 250, 600, 1.200 y 2.500 metros, también una vez. Cada carrera se vuelve a correr entera, tecla por tecla, antes de guardarse, así que solo cuenta lo que de verdad se corrió."]
+    ]
+  },
   /* PRO TILES (juegos/club/protiles/): lo que dice aquí tiene que coincidir
      con motor.js (fichas, escape, largas, velocidad) y juego.js (controles). */
   protiles: {
@@ -1956,7 +2021,7 @@ const REGLAS = {
   }
 };
 
-const NOMBRES_SOLO = { minas: "Mina Club", snake: "Snake Club", snaketd: "Snake Club 3D", tetrisclub: "Tetris Club", boxheadclub: "Pro BoxHead", ajedrezclub: "Ajedrez Club", sortem: "sortEm", bbtan: "BBTAN", sopa: "Sopa de letras", electro: "Electrodle", integral: "Integrodle", frontera: "Frontera Batalla", sudoku: "Sudoku Arcade", fanal: "FANAL", atasco: "Atasco", aleteo: "ALETEO", dosmil: "2048", trigon: "Trigon", typeraceclub: "Type Race", protiles: "PRO TILES", pokelike: "Pokelike", metrorush: "Metro Rush", tulones: "Tulones", hero: "PRO HERO", prodefender: "PRO DEFENDER", propac: "PRO PACMAN" };
+const NOMBRES_SOLO = { minas: "Mina Club", snake: "Snake Club", snaketd: "Snake Club 3D", filo: "FILO", tetrisclub: "Tetris Club", boxheadclub: "Pro BoxHead", ajedrezclub: "Ajedrez Club", sortem: "sortEm", bbtan: "BBTAN", sopa: "Sopa de letras", electro: "Electrodle", integral: "Integrodle", frontera: "Frontera Batalla", sudoku: "Sudoku Arcade", fanal: "FANAL", atasco: "Atasco", aleteo: "ALETEO", dosmil: "2048", trigon: "Trigon", typeraceclub: "Type Race", protiles: "PRO TILES", pokelike: "Pokelike", metrorush: "Metro Rush", tulones: "Tulones", hero: "PRO HERO", prodefender: "PRO DEFENDER", propac: "PRO PACMAN" };
 
 export const tieneReglas = juego => Object.prototype.hasOwnProperty.call(REGLAS, juego);
 
