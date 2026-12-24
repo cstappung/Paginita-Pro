@@ -11,7 +11,7 @@
    devolver, levantarse, votar el final — espera al jugador.
 
    Mismo latido (LATIDO_MS) y mismo tope por escritura (ENVIO_MAX) que
-   UNO, Flip 7 y el cacho, por las mismas razones: un temporizador
+   ONO, Flip 7 y el cacho, por las mismas razones: un temporizador
    perdido o una escritura sin red no pueden dejar la mesa parada.
    ============================================================ */
 import {

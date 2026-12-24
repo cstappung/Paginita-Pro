@@ -84,7 +84,8 @@ export const FOTOS = {
   "tulonesclub": {"h":"24600d","c":"#85bedc","m":"480337"},
   "typerace-banner": {"h":"3be900","c":"#0e2330","v":"#0e2330","m":"6e9859"},
   "typeraceclub": {"h":"24854b","c":"#a6b9b0","m":"077673"},
-  "uno": {"h":"ba8941","c":"#3b4639","m":"c76f4c"},
+  "uno-banner": {"h":"bdeb73","c":"#0c0717","v":"#0c0717","m":"611897"},
+  "uno": {"h":"40e9db","c":"#674f32","m":"0d2f8d"},
   "worms": {"h":"1060a2","c":"#7b5445","m":"da8643"},
   "yemas": {"h":"8dfe97","c":"#c1c4c3","m":"f05940"}
 };

@@ -22,7 +22,7 @@ goes to `est.falsas`. Things that follow:
   *suplente* answers after `SUPLENCIA_MS` + `SUPLENCIA_PASO` per seat
   (screen-only timing), which re-rolls it without choosing it. In a duel
   there is no suplente and the vote is the remedy.
-- **Development cards come from a private deck per player**, like UNO:
+- **Development cards come from a private deck per player**, like ONO:
   card k of `u` is `cartaCatan(sem, sal, mezcla, k)`, sampling with
   replacement from the box's proportions (14/5/2/2/2, or 20/5/3/3/3 for
   5–6). The `mezcla` comes from the **arranque**, where everyone reveals

@@ -57,7 +57,7 @@ test('elegir una rápida la deja marcada, sea cual sea lo de antes',()=>{
  }
 });
 
-test('UNO, El Topo, Flip 7, Yemas, Boxhead y Pokémon tienen rápidas',()=>{
+test('ONO, El Topo, Flip 7, Yemas, Boxhead y Pokémon tienen rápidas',()=>{
  for(const id of ['uno','topo','flip7','yemas','boxhead','pokemon'])assert.ok((RAPIDAS[id]||[]).length>=3,id);
 });
 

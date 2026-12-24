@@ -80,7 +80,7 @@ solo y 25 multijugador.
 
 **👥 Salas en línea** — juega con amigos
 
-Ajedrez · Pool 8 · UNO · Catan · Clue · Cacho · Presidente · Spicy ·
+Ajedrez · Pool 8 · ONO · Catan · Clue · Cacho · Presidente · Spicy ·
 Flip 7 · Reversi · Cuadritos · Órbita · Chain Reaction · Cartas
 (Card‑Jitsu) · Escondite · Gato (y Super Gato) · Tetris · Memazo · Pokémon · Tulones ·
 HaxBall · Circuit Breakers · Yemas · Pro BoxHead · PRO HERO ·

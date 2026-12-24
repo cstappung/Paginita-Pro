@@ -61,7 +61,7 @@ import { crearWorms } from "./juegos/worms.js";
 import { crearCadena } from "./juegos/cadena.js";
 import { crearFlip7 } from "./juegos/flip7.js";
 import { crearCacho } from "./juegos/cacho.js";
-import { crearUno } from "./juegos/uno.js";
+import { crearOno } from "./juegos/ono.js";
 import { crearCatan } from "./juegos/catan.js";
 import { crearPresidente } from "./juegos/presidente.js";
 import { crearSpicy } from "./juegos/spicy.js";
@@ -153,7 +153,7 @@ const VER = (document.currentScript && document.currentScript.src.split("?v=")[1
 const FABRICAS = {
   orbita: crearOrbita, escondite: crearEscondite, cartas: crearCartas,
   cuadritos: crearCuadritos, reversi: crearReversi, worms: crearWorms,
-  cadena: crearCadena, flip7: crearFlip7, cacho: crearCacho, uno: crearUno, catan: crearCatan,
+  cadena: crearCadena, flip7: crearFlip7, cacho: crearCacho, uno: crearOno, catan: crearCatan,
   presidente: crearPresidente, spicy: crearSpicy, tetris: crearTetris, yemas: crearYemas, clue: crearClue,
   ajedrez: crearAjedrez, pokemon: crearPokemon, boxhead: crearBoxhead, trastienda: crearTrastienda, gato: crearGato, tulones: crearTulones, hero: crearHeroSala, haxball: crearHaxball, bt3: crearBt3, memazo: crearMemazo, mkw: crearMkw, pool: crearPool, typerace: crearTyperace, topo: crearTopo, basta: crearBasta, garabato: crearGarabato
 };
@@ -228,7 +228,7 @@ const OPCIONES = {
   uno: [
     { clave: "cupo", etiqueta: "Jugadores", valores: cupos("uno") },
     { clave: "modo", etiqueta: "Versión", por: "clasico",
-      valores: Object.keys(MODOS_UNO).map(v => ({ v, t: MODOS_UNO[v], c: v === "nomercyx" ? "No Mercy+" : MODOS_UNO[v] })) }
+      valores: Object.keys(MODOS_UNO).map(v => ({ v, t: MODOS_UNO[v], c: v === "nomercyx" ? "Sin piedad+" : MODOS_UNO[v] })) }
   ],
   /* Catan: de 2 a 6 (con 5 o 6 entra sola la ampliación: isla grande y
      fase especial de construcción), y cada expansión o variante en su
@@ -473,15 +473,15 @@ const RAPIDAS = {
     { id: "normal", ico: "🩲", nombre: "Normal", desc: "Turnos de 45 s, sin fin", ops: { tiempo: 45, rondas: 0, acumula: 0 } },
     { id: "aguante", ico: "⏳", nombre: "Aguante", desc: "El tiempo se acumula", ops: { tiempo: 45, rondas: 0, acumula: 1 } }
   ],
-  /* Un juego de una sola perilla (UNO, Flip 7) recibe igual sus rápidas:
+  /* Un juego de una sola perilla (ONO, Flip 7) recibe igual sus rápidas:
      el botón dice el nombre de la versión y la tarjeta qué la hace
      distinta, que es lo que no sabe quien nunca la jugó. */
   uno: [
-    { id: "clasico", ico: "🃏", nombre: "Clásico", desc: "El de la caja, de siempre", ops: { modo: "clasico" } },
-    { id: "nomercy", ico: "💀", nombre: "No Mercy", desc: "+10, ruleta y fuera con 25", ops: { modo: "nomercy" } },
-    { id: "nomercyx", ico: "☠️", nombre: "No Mercy+", desc: "No Mercy con la expansión", ops: { modo: "nomercyx" } },
-    { id: "allwild", ico: "🌈", nombre: "All Wild", desc: "Todas las cartas son comodín", ops: { modo: "allwild" } },
-    { id: "liar", ico: "🤥", nombre: "Liar's", desc: "Boca abajo: se vale mentir", ops: { modo: "liar" } }
+    { id: "clasico", ico: "🃏", nombre: "Clásico", desc: "El de siempre", ops: { modo: "clasico" } },
+    { id: "nomercy", ico: "💀", nombre: "Sin piedad", desc: "+10, ruleta y fuera con 25", ops: { modo: "nomercy" } },
+    { id: "nomercyx", ico: "☠️", nombre: "Sin piedad+", desc: "Con la expansión: monedas y muerte súbita", ops: { modo: "nomercyx" } },
+    { id: "allwild", ico: "🌈", nombre: "Todo comodín", desc: "Todas las cartas son comodín", ops: { modo: "allwild" } },
+    { id: "liar", ico: "🤥", nombre: "Mentiroso", desc: "Boca abajo: se vale mentir", ops: { modo: "liar" } }
   ],
   /* El Topo: lo que cambia el ritmo son las tareas. Los dos topos no van
      en ninguna: solo valen con siete o más, y con menos `sana` las
@@ -2406,7 +2406,7 @@ async function crear(juego, extra) {
    revancha también crea una partida, pero es para los mismos que ya
    jugaban y no hace falta llamar a nadie. Las opciones se traducen con
    la misma tabla que pinta los desplegables, así que el mensaje dice
-   «No Mercy» y no «nomercy». */
+   «Sin piedad» y no «nomercy». */
 function salaParaDiscord(pid, juego, extra, u) {
   const j = JUEGOS[juego] || {};
   const todo = Object.assign(porOmision(juego), extra || {});
@@ -3203,7 +3203,7 @@ function armazon() {
     $("jgVolver").onclick = salirDeLaPartida;
     $("jgAbandonar").onclick = abandonar;
     /* Las reglas se abren en la versión de esta sala: quien entra a un
-       No Mercy no tiene por qué leer primero las del clásico. */
+       Sin piedad no tiene por qué leer primero las del clásico. */
     $("jgReglas").onclick = () => {
       const p = state.partida;
       if (!p || !tieneReglas(p.juego)) return;
@@ -3400,6 +3400,10 @@ const porOmision = k => Object.fromEntries((OPCIONES[k] || []).map(o => [o.clave
    (juegos/prodrop/retos.js), que se abren dentro del abridor. */
 const ATAJO_RETOS = { ruta: "#cartas/retos", boton: "🏆 Desafío de plantilla" };
 const NOVEDADES = [
+  { id: "uno", color: "#ff3347", alta: "2026-12-24", titulo: "ONO",
+    gancho: "El clásico de soltar cartas, con nombre y mesa nuevos", datos: [["5", "versiones"], ["2–10", "jugadores"], ["🎨", "la mesa cambia de color"]],
+    lema: "Una mesa en 3D que se tiñe del color que manda, cartas que vuelan, giran y caen con peso, y tu mano en abanico: arrastra una carta y tírala. Los +4 sacuden la mesa y a quien se quede con una sin avisar lo pillan. Pensado también para el celular, de pie, acostado o a pantalla completa. Tus partidas, logros y monedas siguen igual.",
+    ficha: "uno", juego: "uno", boton: "Jugar", reglas: ["uno"], modo: "multi", jugadores: "2–10 jugadores" },
   { id: "anio", color: "#ff4fa3", alta: "2026-12-15", titulo: "Tu 2026 en Paginita",
     gancho: "Cada partida tuya es un cubito", datos: [["🧊", "tu año en 3D"], ["❓", "adivina tu juego"], ["⚔️", "tu rival del año"]],
     lema: "Todas tus partidas caen del cielo hechas cubitos y arman tu año al ritmo de la música: tu juego favorito, tus torres, tu copa, tu rival, tus monedas y tu personalidad. Al final te llevas un afiche para compartir. Hasta el 31 de enero.",
@@ -4557,7 +4561,7 @@ const FANFARRIA = { gano: "victoria", perdi: "derrota", empate: "empate", mirand
    En cartas es el choque entero (`CHOQUE`, 2,6 s): la ronda que gana
    el trío se enseña igual que las demás. Worms no pone fanfarria — el
    marco tiene su propio audio y su propio final. */
-const PAUSA_FIN = { trastienda: 2500, cuadritos: 1400, reversi: 1500, orbita: 1300, cartas: 2800, escondite: 1700, worms: 2500, cadena: 800, flip7: 1000, cacho: 900, uno: 1000, catan: 1300, presidente: 1200, spicy: 1200, tetris: 1500, yemas: 1500, clue: 1800, ajedrez: 1300, pokemon: 1500, boxhead: 1500, haxball: 1500, bt3: 1200, mkw: 1200, gato: 1200, tulones: 1800, hero: 1500, memazo: 1200, pool: 1600, typerace: 7000, topo: 1500, basta: 900, garabato: 900 };
+const PAUSA_FIN = { trastienda: 2500, cuadritos: 1400, reversi: 1500, orbita: 1300, cartas: 2800, escondite: 1700, worms: 2500, cadena: 800, flip7: 1000, cacho: 900, uno: 1800, catan: 1300, presidente: 1200, spicy: 1200, tetris: 1500, yemas: 1500, clue: 1800, ajedrez: 1300, pokemon: 1500, boxhead: 1500, haxball: 1500, bt3: 1200, mkw: 1200, gato: 1200, tulones: 1800, hero: 1500, memazo: 1200, pool: 1600, typerace: 7000, topo: 1500, basta: 900, garabato: 900 };
 
 function pintaFin(p, est) {
   const caja = $("jgFin");
@@ -4891,7 +4895,7 @@ function ponInmersivo(si) {
   }
   pintaInmersivo();
   refrescaChat();
-  /* Los juegos que miden su mesa (Flip 7, UNO, Catan) lo hacen al
+  /* Los juegos que miden su mesa (Flip 7, ONO, Catan) lo hacen al
      cambiar el tamaño de la ventana. */
   window.dispatchEvent(new Event("resize"));
   reajusta();

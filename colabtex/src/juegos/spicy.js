@@ -10,7 +10,7 @@
    espera —, igual que la llave del arranque y la semilla del final.
 
    Mismo latido (LATIDO_MS) y mismo tope por escritura (ENVIO_MAX) que
-   UNO, Flip 7, el cacho y el Presidente, por las mismas razones.
+   ONO, Flip 7, el cacho y el Presidente, por las mismas razones.
    ============================================================ */
 import {
   SP_NOMBRE, SP_MANO, sha256hex, numeroSp, especiaSp, anunciablesSp, verdadSp,
