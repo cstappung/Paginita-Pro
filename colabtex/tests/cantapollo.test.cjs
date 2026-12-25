@@ -41,7 +41,13 @@ test('las escenas duran lo que dice el motor, y todos los sonidos existen',()=>{
  for(const k of [...M.IDS,...Object.keys(M.MANAS)])assert.match(g,new RegExp('^\\s*(GAGS\\.)?'+k+'\\b','m'),k+' sin escena');
  const son={document:{addEventListener(){}},localStorage:{getItem:()=>null,setItem(){}},addEventListener(){}};son.globalThis=son;son.window=son;vm.runInNewContext(lee('sonido.js'),son);
  const hay=new Set(son.CantaPolloSonido.NOMBRES);assert.ok(hay.size>=90);
- for(const f of ['gags.js','teatro.js','main.js'])for(const m of lee(f).matchAll(/\bsuena\(\s*"([\w-]+)"/g))assert.ok(hay.has(m[1]),f+': no existe el sonido '+m[1]);
+ for(const f of ['gags.js','teatro.js','main.js','manos.js'])for(const m of lee(f).matchAll(/\bsuena\(\s*"([\w-]+)"/g))assert.ok(hay.has(m[1]),f+': no existe el sonido '+m[1]);
+});
+
+test('la mesa: cada herramienta y cada maña tiene su dibujo, y cada módulo su sello',()=>{
+ const i=lee('iconos.js'),h=require('node:fs').readFileSync(require('node:path').join(__dirname,'../../juegos/cantapollo/index.html'),'utf8');
+ for(const k of [...M.IDS,...Object.keys(M.MANAS),'charchazo','megafono'])assert.match(i,new RegExp('\\b'+k+': \\['),k+' sin dibujo');
+ for(const f of ['main.js','manos.js','iconos.js','gags.js','teatro.js','objetos.js','escena.js','cuerpo.js'])for(const m of lee(f).matchAll(/from "(\.\/[a-z]+\.js)"/g))assert.ok(h.includes('"./js/'+m[1].slice(2)+'":"./js/'+m[1].slice(2)+'?v='),f+': '+m[1]+' no está en el importmap');
 });
 
 test('robots: la partida siempre termina, con dos, tres y cuatro, y nadie sale tramposo',()=>{

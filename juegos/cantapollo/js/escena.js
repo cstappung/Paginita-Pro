@@ -217,18 +217,22 @@ export function crearEscena(canvas, { liviano = false } = {}) {
   E.plano = (pl, vel = 3.2) => { const q = typeof pl === "string" ? PLANO[pl] : pl; D.p.set(...q.p); D.m.set(...q.m); D.f = q.f || 31; D.a = q.a || 5; v = vel; if (vel >= 99) { C.p.copy(D.p); C.m.copy(D.m); C.f = D.f; C.a = D.a; } };
   E.golpe = f => { sac = Math.max(sac, f); };
   E.ladea = g => { giro = g; };
-  E.mide = (w, h, dpr) => { ren.setPixelRatio(dpr); ren.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
-  E.franja = 0;      // parte de abajo tapada por el panel (0..1), para subir el encuadre
+  /* La libreta tapa un pedazo del lienzo. `ventana` dice qué rectángulo se ve de
+     verdad (desde la esquina de arriba a la izquierda): el encuadre se calcula
+     para ese y el resto del lienzo es solo lo que sobra hacia los lados. */
+  const Q = { W: 1, H: 1, w: 1, h: 1 };
+  E.mide = (W, H, dpr, w = W, h = H) => { ren.setPixelRatio(dpr); ren.setSize(W, H, false); Q.W = W; Q.H = H; E.ventana(w, h); };
+  E.ventana = (w, h) => { Q.w = w; Q.h = h; cam.aspect = w / h; cam.updateProjectionMatrix(); };
   let gir = 0, tt = 0;
   E.pasoCamara = dt => {
     const k = 1 - Math.exp(-v * dt); C.p.lerp(D.p, k); C.m.lerp(D.m, k); C.f += (D.f - C.f) * k; C.a += (D.a - C.a) * k; gir += (giro - gir) * Math.min(1, dt * 6);
     tt += dt; sac *= Math.exp(-dt * 5.5); sacT += dt * 47;
-    const d = C.p.clone().sub(C.m), l = d.length(), asp = aspecto() || 1, tan = Math.tan(C.f * Math.PI / 360), falta = Math.max(1, C.a / (2 * l * tan * asp));
+    const d = C.p.clone().sub(C.m), l = d.length(), asp = aspecto() || 1, tan = Math.tan(C.f * Math.PI / 360), falta = Math.max(1, C.a * acota(.44 + asp * .56, .77, 1) / (2 * l * tan * asp));
     cam.fov = C.f; cam.position.copy(C.m).addScaledVector(d, Math.min(falta, 2.4));
     if (falta > 2.4) cam.fov = 2 * Math.atan(C.a / (2 * l * 2.4 * asp)) * 180 / Math.PI;
     cam.position.x += Math.sin(tt * .5) * .06 + Math.sin(sacT) * sac * .16; cam.position.y += Math.sin(tt * .37) * .04 + Math.cos(sacT * 1.3) * sac * .16;
     cam.lookAt(C.m); cam.rotateZ(gir + Math.sin(sacT * .9) * sac * .03);
-    if (E.franja) cam.setViewOffset(1000, 1000 / asp, 0, E.franja * 500 / asp, 1000, 1000 / asp); else if (cam.view) cam.clearViewOffset();
+    if (Q.w < Q.W || Q.h < Q.H) cam.setViewOffset(Q.w, Q.h, 0, 0, Q.W, Q.H); else if (cam.view) cam.clearViewOffset();
     cam.updateProjectionMatrix();
   };
   E.paso = dt => {

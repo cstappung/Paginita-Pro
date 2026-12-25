@@ -1197,16 +1197,16 @@ const REGLAS = {
     secciones: [
       ["El objetivo", "Alguien robó algo y está en la silla: es <b>el pollo</b>. Solo él sabe tres cosas: <b>qué</b> robó, <b>dónde</b> lo escondió y <b>quién</b> lo ayudó. Los demás son detectives y se lo tienen que sacar. Todos pasan una vez por la silla y gana quien junte más puntos."],
       ["Preguntar", lista([
-        "Los detectives se turnan. Quien tiene el turno elige una pregunta de <b>sí o no</b> de cualquiera de las tres carpetas.",
-        "La carpeta tacha sola lo que ya no calza con las respuestas. Lo que está con timbre es seguro; lo demás es lo que él dijo.",
+        "Los detectives se turnan. Quien tiene el turno abre la <b>libreta</b> y elige una pregunta de <b>sí o no</b> de cualquiera de las tres hojas. En el celular, la libreta se sube y se baja con el dedo.",
+        "La libreta tacha sola lo que ya no calza con las respuestas. Lo que está con 🔒 es seguro; lo demás es lo que él dijo.",
         "Hay 11 preguntas por ronda con un detective, 10 con dos y 9 con tres."
       ])],
       ["Pegarle", lista([
-        "Cada detective recibe <b>herramientas</b> al azar de un cajón de catorce: la merluza, la chancla de la mamá, el piano, la micro, los porotos… Se usan cuando toca preguntar, aunque no sea tu turno, y una sola vez.",
+        "Cada detective recibe <b>herramientas</b> al azar de un cajón de catorce: la merluza, la chancla de la mamá, el piano, la micro, los porotos… Se arrastran o se lanzan desde la mesa hasta el pollo (o se tocan dos veces). Se usan cuando toca preguntar, aunque no sea tu turno, y una sola vez.",
         "Cada una <b>ablanda</b> al pollo. Al llegar a cien se le sale una <b>pista segura</b>.",
         "También acercan al <b>abogado</b>. Si su barra se llena, irrumpe y prohíbe pegar por un turno.",
         "Algunas dejan secuelas: la chancla lo obliga a decir la verdad en la próxima; las cosquillas no lo dejan hacerse el loco; el temblor, la tía y la cinta le quitan pulso.",
-        "Los <b>charchazos</b> son gratis: tres por detective en cada turno."
+        "Los <b>charchazos</b> son gratis: toca al pollo. Tres por detective en cada turno."
       ])],
       ["Responder con cara de palo", lista([
         "El pollo puede decir la <b>verdad</b>, mentir (<b>chamullar</b>) o <b>hacerse el loco</b>, tres veces por ronda.",
@@ -1214,11 +1214,11 @@ const REGLAS = {
         "Sus mañas, una vez cada una: <b>llorar a mares</b> para endurecerse, <b>el silencioso</b> para que nadie se acerque a pegar, y <b>hacerse el muerto</b> para llamar al abogado."
       ])],
       ["¡Chamullo!", lista([
-        "Si no le crees, grita <b>«¡Chamullo!»</b>. Hay tres por ronda entre todos.",
+        "Empuja la tarjeta hacia un lado para creerle, o hacia el otro para gritar <b>«¡Chamullo!»</b>. Hay tres gritos por ronda entre todos.",
         "Si mentía, la respuesta se corrige, queda segura y él se ablanda. Si decía la verdad, el abogado se acerca y pierdes un punto.",
         "Si sus respuestas se contradicen, se pone nervioso solo y suelta cuál era mentira."
       ])],
-      ["Acusar", "En tu turno, en vez de preguntar, acusa: qué, dónde y quién. Hay <b>dos intentos</b> por ronda. Si fallas, te dicen cuántas de las tres estaban bien, pero no cuáles."],
+      ["Acusar", "Toca las fotos de la libreta para marcar a tus sospechosos: qué, dónde y quién. Con las tres marcadas, en tu turno puedes acusar en vez de preguntar. Hay <b>dos intentos</b> por ronda. Si fallas, te dicen cuántas de las tres estaban bien, pero no cuáles."],
       ["Los puntos", lista([
         "<b>Si canta:</b> cada detective gana de 5 a 8 (más mientras antes) y quien acusó, 2 extra. El pollo gana hasta 9 según cuánto aguantó.",
         "<b>Si se libra:</b> el pollo gana 12 y los detectives, lo que acertó su mejor acusación.",

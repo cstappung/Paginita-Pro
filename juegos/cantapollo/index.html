@@ -11,14 +11,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Titan+One&display=swap">
-<link rel="stylesheet" href="estilo.css?v=8e613c90">
+<link rel="stylesheet" href="estilo.css?v=dev1">
 <script type="importmap">{"imports":{
   "three":"../hero/vendor/three-0.160.0/three.module.min.js",
-  "./js/cuerpo.js":"./js/cuerpo.js?v=8e613c90",
-  "./js/escena.js":"./js/escena.js?v=8e613c90",
-  "./js/objetos.js":"./js/objetos.js?v=8e613c90",
-  "./js/gags.js":"./js/gags.js?v=8e613c90",
-  "./js/teatro.js":"./js/teatro.js?v=8e613c90"
+  "./js/cuerpo.js":"./js/cuerpo.js?v=dev1",
+  "./js/escena.js":"./js/escena.js?v=dev1",
+  "./js/objetos.js":"./js/objetos.js?v=dev1",
+  "./js/gags.js":"./js/gags.js?v=dev1",
+  "./js/teatro.js":"./js/teatro.js?v=dev1",
+  "./js/iconos.js":"./js/iconos.js?v=dev1",
+  "./js/manos.js":"./js/manos.js?v=dev1"
 }}</script>
 </head>
 <body>
@@ -31,8 +33,8 @@
       <div id="izq">
         <div id="fichas"></div>
         <div id="medidores" hidden>
-          <div class="medidor ablande" title="Cuando se llena, el pollo suelta una pista segura"><i>🥵</i><span><b>Ablande</b><em><u></u></em></span></div>
-          <div class="medidor abogado" title="Cuando se llena, llega el abogado y no se puede pegar por un turno"><i>🕊️</i><span><b>Abogado</b><em><u></u></em></span></div>
+          <div class="medidor ablande" title="Cuando se llena, el pollo suelta una pista segura"><i>🥵</i><span><b>Ablande</b><em><u></u><s></s></em></span></div>
+          <div class="medidor abogado" title="Cuando se llena, llega el abogado y no se puede pegar por un turno"><i>🕊️</i><span><b>Abogado</b><em><u></u><s></s></em></span></div>
         </div>
       </div>
       <div id="reloj" hidden></div>
@@ -43,10 +45,15 @@
         <button id="b-entera" type="button" title="Pantalla completa" aria-label="Pantalla completa">⛶</button>
       </div>
     </header>
+    <div id="sobre">
+      <div id="mira" hidden></div>
+      <button id="manitos" type="button" hidden></button>
+    </div>
     <div id="abajo">
-      <div id="centro"></div>
       <div id="estado" role="status" aria-live="polite" hidden></div>
-      <div id="cinturon" hidden></div>
+      <div id="centro"></div>
+      <div id="ficha" hidden></div>
+      <div id="mesada" hidden></div>
     </div>
     <div id="nivel" hidden></div>
   </section>
@@ -55,13 +62,13 @@
 </div>
 <div id="hoja" hidden></div>
 
-<script src="js/casos.js?v=8e613c90"></script>
-<script src="js/motor.js?v=8e613c90"></script>
-<script src="js/bots.js?v=8e613c90"></script>
-<script src="js/mesa.js?v=8e613c90"></script>
-<script src="js/red.js?v=8e613c90"></script>
-<script src="js/cara.js?v=8e613c90"></script>
-<script src="js/sonido.js?v=8e613c90"></script>
-<script type="module" src="js/main.js?v=8e613c90"></script>
+<script src="js/casos.js?v=dev1"></script>
+<script src="js/motor.js?v=dev1"></script>
+<script src="js/bots.js?v=dev1"></script>
+<script src="js/mesa.js?v=dev1"></script>
+<script src="js/red.js?v=dev1"></script>
+<script src="js/cara.js?v=dev1"></script>
+<script src="js/sonido.js?v=dev1"></script>
+<script type="module" src="js/main.js?v=dev1"></script>
 </body>
 </html>
