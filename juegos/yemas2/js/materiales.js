@@ -15,14 +15,14 @@ float mvH(vec3 p){ return fract(sin(dot(p,vec3(41.3,289.1,97.7)))*43758.5); }
 float mvN(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); vec2 e=vec2(0,1);
  return mix(mix(mix(mvH(i),mvH(i+e.yxx),f.x),mix(mvH(i+e.xyx),mvH(i+e.yyx),f.x),f.y),mix(mix(mvH(i+e.xxy),mvH(i+e.yxy),f.x),mix(mvH(i+e.xyy),mvH(i+e.yyy),f.x),f.y),f.z); }
 float mvF(vec3 p){ return mvN(p)*.55+mvN(p*2.1+3.)*.28+mvN(p*4.3+7.)*.17; }
-void main() { vec3 mvG = inverseTransformDirection(normalize(vNormal), viewMatrix); float mvA = mvF(vLuzPos*.55), chA = 0., rvA = 0.;`;
+void main() { vec3 mvG = inverseTransformDirection(normalize(vNormal), viewMatrix); float mvA = mvF(vLuzPos*.55), chA = 0., rvA = 0., rvB = 0.;`;
 const variado = clase => {
   const f = s => {
     Object.assign(s.uniforms, uniObra);
-    s.fragmentShader = s.fragmentShader.replace('void main() {', RUIDO + (clase === 'charco' ? 'chA = smoothstep(.55,.63, mvF(vec3(vLuzPos.xz*.38,2.))) * uMojado * step(.6, mvG.y);' : clase === 'revoque' ? 'rvA = smoothstep(.0,.05, mvF(vLuzPos*.7+11.)-.56+.10*smoothstep(1.5,4.,vLuzPos.y));' : ''))
+    s.fragmentShader = s.fragmentShader.replace('void main() {', RUIDO + (clase === 'charco' ? 'chA = smoothstep(.55,.63, mvF(vec3(vLuzPos.xz*.38,2.))) * uMojado * step(.6, mvG.y);' : clase === 'revoque' ? 'float rvN = mvF(vLuzPos*.62+11.)+.075*(mvN(vLuzPos*8.)-.5)+.035*(mvN(vLuzPos*27.)-.5)-.625+.08*smoothstep(1.5,4.,vLuzPos.y); rvA = smoothstep(0.,.008,rvN); rvB = smoothstep(-.022,0.,rvN)*(1.-rvA);' : ''))
       .replace('#include <map_fragment>', `#include <map_fragment>
         diffuseColor.rgb *= .62 + .72*mvA; diffuseColor.rgb *= mix(vec3(.55,.5,.45), vec3(1.), max(smoothstep(-.05,.7,vLuzPos.y+(mvA-.5)*.9), step(.6,abs(mvG.y))));
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.30,.28,.235)*(.6+.8*mvN(vLuzPos*3.1))*(.86+.28*mvN(vLuzPos*38.)), rvA*(1.-.0));`)
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.30,.28,.235)*(.6+.8*mvN(vLuzPos*3.1))*(.86+.28*mvN(vLuzPos*38.)), rvA); diffuseColor.rgb *= 1.-.6*rvB;`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .07, chA); roughnessFactor = mix(roughnessFactor, .92, rvA); diffuseColor.rgb *= mix(1., .5, chA);')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, nonPerturbedNormal, max(chA*.95, rvA*.8)));');
   };

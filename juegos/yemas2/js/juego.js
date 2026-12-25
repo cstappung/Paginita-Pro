@@ -7,7 +7,7 @@
 // también a quien dirige: así hay un solo camino para efectos y puntos.
 import * as THREE from 'three';
 import { Solidos, Caminos } from './fisica.js';
-import { LIMITES, INICIO, NIDOS, TRAMPAS, PRENSA, CAJAS, GRANINCUBADORA } from './mapa.js';
+import { LIMITES, INICIO, NIDOS, TRAMPAS, PRENSA, CAJAS, GRANINCUBADORA, BEBIDAS } from './mapa.js';
 import { Direccion, MEJORAS } from './direccion.js';
 import { estadoVacio, abreEstado } from './estado.js';
 import { abreZombi, aire, CLASES } from './zombis.js';
@@ -435,7 +435,7 @@ export class Juego {
     if (n) this.suena(n);
     if (h === 'cancion') this.sonido.cancion();
     if (h === 'cayo') { v1.set(GRANINCUBADORA.x, 2, GRANINCUBADORA.z); this.fx.explosion(v1, 6, 0xffb040); this.sacude(1); }
-    if (h === 'amanece') this.finos.flash = 1;
+    if (h === 'amanece') { this.finos.flash = 1; if (!this.red.mirando) this.yo.brinda(Object.keys(BEBIDAS)); }
   }
 
   // Lo que cambia de estado y suena una vez.

@@ -76,7 +76,7 @@ export class Uso {
   }
   /** Elige lo que se tiene delante. Devuelve lo que muestra la pantalla o null. */
   paso(dt, control) {
-    const pa = this.pa, yo = pa.yo; this.espera = Math.max(0, this.espera - dt);
+    const pa = this.pa, yo = pa.yo, usa = control.pulso('usa'); this.espera = Math.max(0, this.espera - dt); // el apretón se gasta siempre: si no, el que se dio lejos compraba al pasar junto a algo
     if (yo.est !== 'pie' || pa.congelado) { this.t = 0; this.que = null; return null; }
     const fx = -Math.sin(yo.yaw), fz = -Math.cos(yo.yaw), alto = yo.p.y + 1.3; let mejor = null, m = Infinity, ver = null;
     for (const c of pa.companeros()) { if (c.est !== 'caido') continue; const l = cerca(c, yo.p); if (l > 2 || Math.abs(c.y - yo.p.y) > 1.5) continue; if (l - 5 < m) { m = l - 5; mejor = c; ver = { v: 'Revivir a', q: c.nombre, persona: true, dura: yo.tiene('segundo') ? 2 : 4, revive: c.uid, f: () => pa.revive(c.uid) }; } }
@@ -89,8 +89,8 @@ export class Uso {
     pa.reviviendo = null; if (!ver) return null;
     if (!ver.no && ver.f) {
       if (ver.dura) { if (control.on.usa) { this.t += dt; if (ver.revive) pa.reviviendo = ver.revive; if (this.t >= ver.dura) { this.t = 0; if (this.espera <= 0) { ver.f(); this.espera = .15; } } } else this.t = 0; }
-      else if (this.espera <= 0 && control.pulso('usa')) { this.espera = .3; if (ver.c && yo.puntos < ver.c) pa.suena('nopuedo'); else ver.f(); }
-    } else control.pulso('usa');
+      else if (this.espera <= 0 && usa) { this.espera = .3; if (ver.c && yo.puntos < ver.c) pa.suena('nopuedo'); else ver.f(); }
+    }
     return ver.mudo ? null : { ...ver, p: ver.dura ? this.t / ver.dura : 0, falta: !!ver.c && yo.puntos < ver.c };
   }
 }

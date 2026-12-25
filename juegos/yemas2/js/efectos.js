@@ -71,7 +71,7 @@ export class Efectos {
     // marcas
     const pl = new THREE.PlaneGeometry(1, 1); const marca = (mat) => { const m = new THREE.InstancedMesh(pl, mat, MAXM); m.frustumCulled = false; m.renderOrder = 2; M.makeScale(0, 0, 0); for (let i = 0; i < MAXM; i++) m.setMatrixAt(i, M); m.userData.i = 0; E.add(m); return m; };
     const op = { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 };
-    this.mYema = marca(conLuz(new THREE.MeshStandardMaterial({ map: mancha('#fff'), color: 0xd98a08, roughness: .18, metalness: 0, ...op }))); this.mClara = marca(conLuz(new THREE.MeshStandardMaterial({ map: mancha('#fff'), color: 0x6d7a2c, roughness: .22, opacity: .85, ...op })));
+    this.mYema = marca(conLuz(new THREE.MeshStandardMaterial({ map: mancha('#fff'), color: 0xc9780a, roughness: .24, metalness: 0, ...op }))); this.mClara = marca(conLuz(new THREE.MeshStandardMaterial({ map: mancha('#fff'), color: 0x5a5226, roughness: .26, opacity: .8, ...op })));
     this.mHoyo = marca(new THREE.MeshBasicMaterial({ map: lienzo(64, (x, l) => { const q = x.createRadialGradient(32, 32, 2, 32, 32, 30); q.addColorStop(0, 'rgba(8,7,6,1)'); q.addColorStop(.22, 'rgba(14,12,10,.95)'); q.addColorStop(.32, 'rgba(60,54,48,.55)'); q.addColorStop(1, 'rgba(60,54,48,0)'); x.fillStyle = q; x.fillRect(0, 0, l, l); }), ...op }));
     this.mQuema = marca(new THREE.MeshBasicMaterial({ map: lienzo(128, (x, l) => { const q = x.createRadialGradient(64, 64, 4, 64, 64, 62); q.addColorStop(0, 'rgba(6,5,4,.85)'); q.addColorStop(.55, 'rgba(10,8,7,.55)'); q.addColorStop(1, 'rgba(10,8,7,0)'); x.fillStyle = q; x.fillRect(0, 0, l, l); }), ...op }));
     // trazos y anillos

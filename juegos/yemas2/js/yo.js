@@ -45,6 +45,8 @@ export class Yo {
   }
   quita() { const a = this.arma; this.armas.splice(this.sel, 1); if (!this.armas.length) this.armas.push({ id: 'sarten', pap: 0, bal: 1, res: 0 }); this.sel = 0; this.saca(); return a; }
   llena() { for (const a of this.armas) { const d = datos(a.id, !!a.pap); a.res = d.reserva; } this.duros = LANZABLES.duro.lleva; }
+  /** El premio del amanecer: todas las bebidas, sin el tope de cuatro. */
+  brinda(ids) { if (this.est === 'fuera') return; for (const id of ids) this.bebidas.add(id); this.max = this.vida = 250; }
   bebe(id, color) { this.bebidas.add(id); if (id === 'dura') { this.max = 250; this.vida = 250; } this.fase = 'bebe'; this.t = 2.4; this.pa.vista.bebe(color); this.pa.suena('beber'); }
 
   recarga() {
