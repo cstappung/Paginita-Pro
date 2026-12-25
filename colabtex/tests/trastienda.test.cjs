@@ -182,6 +182,13 @@ test("aguantar la respiración alcanza: escucha, se convence y se va caminando",
   assert.ok(libres >= total - 1, `libre ${libres} de ${total}`); assert.equal(sinAguantar, total, "respirar tiene que costar");
 });
 
+test("el aire dura y vuelve pronto: agotado aguantas 20 s, y en 2,5 s lo recuperas entero", () => {
+  const e = quieto(5), o = e.mapa.casilleros[0], j = e.jug[0], [gx, gz] = M.GIROS[o.g], g = Math.atan2(gx, gz); j.x = o.fx; j.z = o.fz; j.giro = g; j.aire = 0; T.paso(e, [{ giro: g }]);
+  T.paso(e, [{ giro: g, usa: true }]); for (let k = 0; k < 120 && j.dentro < 0; k++) T.paso(e, [{ giro: g }]); assert.equal(j.dentro, 0);
+  let s = 0; while (!j.sinAire && s < 60) { T.paso(e, [{ giro: 0, aguanta: true }]); s += T.DT; } assert.ok(s > 20 && s < 26, `aguantó ${s.toFixed(1)} s`);
+  let r = 0; while (j.aliento < 1 && r < 60) { T.paso(e, [{ giro: 0 }]); r += T.DT; } assert.ok(r < 2.6, `tardó ${r.toFixed(1)} s en volver`); assert.equal(j.sinAire, 0);
+});
+
 test("si sigues los golpes de un casillero, llegas a él", async () => {
   const r = await require("esbuild").build({ entryPoints: [path.join(__dirname, "../src/trastienda/oido.js")], bundle: true, format: "cjs", write: false }), m = { exports: {} }; new Function("module", "exports", "require", r.outputFiles[0].text)(m, m.exports, require);
   for (let s = 0; s < 4; s++) { const mapa = M.genera(500 + s), e = T.crea(500 + s, { mapa }), j = e.jug[0], x0 = j.x, z0 = j.z; mapa.casilleros.forEach((o, i) => {
