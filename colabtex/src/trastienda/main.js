@@ -59,7 +59,7 @@ async function prepara(semilla, nv = nivel) { // un lugar nuevo, con su luz. `nv
   const bicho = criatura.pon(nv || 1), mas = nv > 3 ? altas() : null, m = nv ? M.genera(semilla, nv) : M.sala(semilla); ui.carga(0.2, D[1]); await espera();
   const l = await calcula(m, p => { if (turno === cuenta) ui.carga(0.2 + p * 0.6, D[1]); }); await bicho;
   if (turno !== cuenta) { l.suelta(); return false; } await criatura.pon(nv || 1); await mas;
-  if (mundo) mundo.suelta(); luz = l; ctx.mapa = m; ui.carga(0.84, D[2]); await letraLista(); await espera();
+  if (mundo) { mundo.suelta(); mundo = null; } luz = l; ctx.mapa = m; ui.carga(0.84, D[2]); await letraLista(); await espera(); if (turno !== cuenta) return false;
   mundo = Mundo.crea(ctx, m, l, mat, piezas); empieza(semilla);
   // Compilar todo antes de jugar: linterna prendida y el Inquilino a la vista.
   ctx.muestraInq = true; const j = yo(); j.linterna = 1; est.inq.x = j.x; est.inq.z = j.z - 3; for (let i = 0; i < 3; i++) { dibuja(0.05, 0); await espera(); } delete ctx.muestraInq; empieza(semilla);
@@ -84,15 +84,19 @@ async function arranca() {
     [piezas] = await Promise.all([Mundo.bajaPiezas(ctx), mat.listo, son.listo]); criatura = await Criatura.crea(ctx, mat); vista = await Vista.crea(ctx, mat, piezas); compas = await Compas.crea(ctx, mat, piezas); calidades(calidad);
     if (linea.activa) { ui.carga(0.1, "Esperando a la sala"); await linea.lista; }
     cargando = prepara(confLinea ? confLinea.semilla : +par.get("semilla") || (Math.random() * 1e9 | 0), confLinea ? confLinea.nivel : par.has("nivel") ? +par.get("nivel") : comienzo()); await cargando; estado = "portada"; negQ = 0; portada(); ui.ve("portada"); if (grupo === "linea") { voz.lista(); alDia(); }
-  } catch (e) { console.error(e); ui.carga(0.5, "No se pudo abrir: este navegador no permite gráficos 3D, o falló la descarga. Recarga la página."); }
+  } catch (e) { console.error(e); ui.carga(0.5, "No se pudo abrir: falló la descarga, o este navegador no permite gráficos 3D."); otraVez = () => location.reload(); ui.reintenta(true); }
 }
 
+let otraVez = null; // qué hace «Probar de nuevo» cuando una carga falla
 // Por dónde se parte: quien no ha salido nunca, directo a las oficinas; después, por la antesala.
 const comienzo = () => (marcas.hasta() > 1 ? 0 : 1);
 /* A otro lugar sin pasar por la portada (de la antesala a un nivel, o a jugar de nuevo). El ratón sigue capturado. `sigue`: entrar apenas esté. */
 async function viaja(semilla, nv, sigue) {
   son.calla(true); if (sigue) son.despierta(); estado = "nueva"; negQ = 1; ui.meta(""); ui.aviso(""); ui.destino(NIVELES[nv].nombre); ui.nivel(nv); ui.carga(0.05, ""); ui.ve("portada");
-  const v = await (cargando = prepara(semilla, nv)); if (!v) return; ui.destino("");
+  let v; const turno = cuenta + 1; try { v = await (cargando = prepara(semilla, nv)); } catch (e) { // se cortó internet a medio camino: antes quedaba la barra quieta para siempre
+    if (turno !== cuenta) return; console.error(e); ui.carga(0.5, "Se cortó la descarga. Revisa tu conexión."); ctl.deja(); otraVez = () => viaja(semilla, nv, sigue); ui.reintenta(true); return;
+  }
+  if (!v) return; ui.destino("");
   if (sigue) entra(); else { estado = "portada"; negQ = 0; portada(); ui.ve("portada"); } alDia();
 }
 const alDia = () => { if (grupo === "linea" && nivel === 0 && linea.elegido()) baja(linea.elegido()); };
@@ -110,8 +114,10 @@ async function reempieza(c) {
   const dentro = estado !== "portada" && estado !== "carga"; try { await cargando; } catch (_) { /* se prepara otra */ }
   confLinea = c; grupo = "linea"; clearTimeout(relevo); voz.muda(); viaja(c.semilla, c.nivel, dentro);
 }
-function falla(que) { ui.ocupa(false); if (que === "nivel") { if (est) est.elige = 0; negQ = 0; ui.aviso("No se pudo abrir la puerta. Prueba otra vez.", 4); } else ui.turno("No se pudo partir de nuevo. Prueba otra vez."); }
-let relevo = 0;
+function falla(que) { clearTimeout(sinRespuesta); ui.ocupa(false); if (que === "nivel") { if (est) est.elige = 0; negQ = 0; ui.aviso("No se pudo abrir la puerta. Prueba otra vez.", 4); } else ui.turno("No se pudo partir de nuevo. Prueba otra vez."); }
+let relevo = 0, sinRespuesta = 0;
+// Lo que se le pide a la sala (abrir una puerta, partir de nuevo) puede no contestarse nunca si se cayó internet: a los 15 s se devuelve el control.
+const plazo = (que, sigue) => { clearTimeout(sinRespuesta); sinRespuesta = setTimeout(() => { if (sigue()) falla(que); }, 15000); };
 const lugarDe = n => NIVELES[n].nombre.toLowerCase();
 ctx.puerta = i => { // lo que se lee al mirar una puerta de la antesala
   const P = Ni().pistas, n = i + 1, k = Motor.quienAbre(est); if (n > Motor.hastaDe(est)) return `${P.falta} ${lugarDe(Motor.hastaDe(est))}`.replace(" de el ", " del ");
@@ -119,12 +125,13 @@ ctx.puerta = i => { // lo que se lee al mirar una puerta de la antesala
 };
 function accion(a, d) {
   const j = est && yo();
+  if (a === "reintenta") { const f = otraVez; otraVez = null; ui.reintenta(false); if (f) f(); return; }
   if (a === "solo" || a === "juntos") { const g = grupo === "linea" ? grupo : a === "juntos" ? "robot" : null; if (estado === "carga" || estado === "nueva") return; if (g !== grupo) { grupo = g; if (est) empieza(est.semilla); } if (g !== "linea" && (est.usada || est.fin)) { viaja(azarSem(), comienzo(), true); return; } a = "juega"; }
   if (a === "juega") {
     if (grupo === "linea" && est.usada) return; if (estado === "carga" || estado === "nueva") return; son.despierta(); if (!est.usada && !est.fin) { if (grupo !== "linea" && nivel === 1 && !ordenVista && !marcas.sabe()) { ordenVista = true; ui.notas([ORDEN], ORDEN, "entra"); return; } entra(); } }
   else if (a === "otra" || a === "puertas") { // desde el final: el mismo nivel de nuevo, o volver a elegir
     if (estado !== "fin") return; if (grupo !== "linea") { viaja(azarSem(), a === "otra" ? nivel : 0, true); return; }
-    son.despierta(); ui.ocupa(true); ui.turno("Preparando la partida…"); linea.otra(a === "otra" ? nivel : 0);
+    son.despierta(); ui.ocupa(true); ui.turno("Preparando la partida…"); linea.otra(a === "otra" ? nivel : 0); plazo("otra", () => estado === "fin");
   }
   else if (a === "sale") linea.sale();
   else if (a === "adentro") { if (estado === "portada" && !est.usada) entra(); }
@@ -156,7 +163,10 @@ function rumbo(dt) { // siempre a la vista hasta el primer tablero; después vue
 
 function sucesos() { // lo que pasó en este paso
   const A = Ni().avisos, ag = mundo.agua;
-  for (const e of est.ev) {
+  for (const e of est.ev.slice()) try { suceso(e, A, ag); } catch (x) { queja(x); }
+}
+function suceso(e, A, ag) {
+  do { // `continue`: ese suceso ya se contó
     // En las piscinas todo lo que toca el agua hace un anillo; los de él, aunque no se le vea, lo delatan.
     if (ag) { const q = e[0]; if (q === "pie" && Motor.cuantaAgua(est, e[3], e[4]) > 0.02) { const m = e[2]; ag.onda(e[3], e[4], m === 3 ? 1.1 : m === 1 ? 0.25 : 0.6); } else if (q === "pisa" || q === "demas") ag.onda(e[1], e[2], q === "pisa" && e[4] ? 1 : 0.5); else if (q === "cae") ag.onda(e[1], e[3], 1.4); else if (q === "debajo") { const p = est.jug[e[1]]; ag.onda(p.x, p.z, 0.3); } }
     if (e[0] === "pisa" || e[0] === "demas") ctx.pisada = ctx.lugar.paso(est.inq, est.jug[ojos()]); // antes que el sonido, que la usa
@@ -213,16 +223,18 @@ function sucesos() { // lo que pasó en este paso
       case "dice": ui.dice(quien(e[1]), FRASES[e[2]] || ""); break;
       case "contesta": ui.dice("Nora", llamada(e[2], nivel), 5.5); break;
       case "orden": if (grupo === "robot") nombres[1] = e[2] ? "Tomás, esperando" : "Tomás"; break;
-      case "elige": if (mio) { vista.sacude(0.25); if (grupo === "linea") { negQ = 1; linea.elige(e[2]); } else baja(e[2]); } break;
+      case "elige": if (mio) { vista.sacude(0.25); if (grupo === "linea") { negQ = 1; const s = est; linea.elige(e[2]); plazo("nivel", () => est === s && !bajando && (estado === "juega" || estado === "pausa")); } else baja(e[2]); } break;
       case "cerrada": ui.aviso(ctx.puerta(e[2]) + ".", 3); break;
       case "ocupado": ui.aviso(A.ocupado || "Ya hay alguien adentro.", 2); break;
       case "lejos": ui.aviso("Acércate a un muro para pegar la cinta.", 2); break;
       case "cinta": if (yo().cintas === 3) ui.aviso("Te quedan 3 cintas.", 2); break;
-      case "fin": linea.hecho(yo().fuera ? "sale" : "muere", mios); linea.cierra(); estado = "fin"; negQ = 1; ctl.deja(); ui.meta(""); ui.aviso(""); setTimeout(() => { if (estado !== "fin") return; const j = yo(), gana = varios() ? j.fuera : e[1] === "sale", n = j.notas.filter(n => n < ORDEN).length; if (grupo === "linea") for (const q of j.notas) marcas.leyo(q); const N = Ni(), m = marcas.termina(grupo || "solo", gana, est.t, cuantos(), nivel, N);
+      case "fin": linea.hecho(yo().fuera ? "sale" : "muere", mios); linea.cierra(); despide(); estado = "fin"; negQ = 1; ctl.deja(); ui.meta(""); ui.aviso(""); setTimeout(() => { if (estado !== "fin") return; const j = yo(), gana = varios() ? j.fuera : e[1] === "sale", n = j.notas.filter(n => n < ORDEN).length; if (grupo === "linea") for (const q of j.notas) marcas.leyo(q); const N = Ni(), m = marcas.termina(grupo || "solo", gana, est.t, cuantos(), nivel, N);
         ui.fin(gana, [["Tu marca", m], ...(varios() ? [["Salieron", est.jug.map((p, k) => p.fuera ? (grupo === "robot" ? ["Tú", "Tomás"][k] : quien(k)) : "").filter(Boolean).join(", ") || "Nadie"]] : []), ["Tiempo", Marcas.dura(est.t)], [N.cosa[1][0].toUpperCase() + N.cosa[1].slice(1), cuantos() + " de 3"], ["Hojas de Nora", `${n} de 7. Ya conoces ${marcas.notas().length} de ${TOTAL}`], ["Veces que te atrapó", String(3 - j.vidas)]], gana ? "" : porque, N, alFinal()); }, e[1] === "sale" ? 2200 : 1400); break;
     }
-  }
+  } while (false);
 }
+// Lo último que hiciste (salir, casi siempre) ocurre en el mismo instante en que esto se detiene: se repite un rato, o los demás no se enteran.
+function despide() { if (!red) return; const r = red; let n = 0; const id = setInterval(() => { if (red !== r || ++n > 16) clearInterval(id); else linea.envia(r.sale()); }, 250); }
 // Qué se ofrece al terminar. En la sala parte el anfitrión; si a los 25 s no lo hizo (cerró, se fue), puede partir cualquiera.
 function alFinal() {
   const hay = marcas.hasta() > 1; if (grupo !== "linea") return { puertas: hay, manda: true }; const c = confLinea, manda = !c.mira && c.yo === c.anfitrion;
@@ -264,10 +276,13 @@ function dibuja(dt, a) {
 }
 
 const corre = () => estado === "juega" || (grupo === "linea" && est.varios && estado !== "fin");
+/* Un error en un paso se repetía en todos los siguientes y dejaba la imagen congelada. Se manda al monstruo a su
+   rincón, que es de donde vienen casi todos, y la partida sigue. En la consola queda qué fue. */
+let quejas = 0; const queja = e => { if (quejas++ < 20) console.error("[trastienda]", e); };
+function salva(e) { queja(e); const q = est.inq; Object.assign(q, { est: "lejos", t: 0, meta: -1, campoC: -2, sosp: null, ultimo: null, ben: null, bobo: 0, oido: 0, espera: 0, sabe: 0, ve: 0, fuera: true }); if (!isFinite(q.x + q.z)) q.x = q.z = 1; est.dir.calma = 20; est.dir.corte = 0; }
 function pasos(n, ent) {
   for (let i = 0; i < n; i++) {
-    const q = est.inq, en = []; for (const j of est.jug) { j.xa = j.x; j.za = j.z; } q.xa = q.x; q.za = q.z; en[est.yo] = ent; bots.forEach((b, k) => { en[k] = b(); });
-    Motor.paso(est, en); if (red) { red.anota(); red.recoge(); if (++envio % 4 === 0) linea.envia(red.sale()); }
+    const q = est.inq, en = []; for (const j of est.jug) { j.xa = j.x; j.za = j.z; } q.xa = q.x; q.za = q.z; en[est.yo] = ent; try { bots.forEach((b, k) => { en[k] = b(); }); Motor.paso(est, en); } catch (e) { salva(e); } if (red) { red.anota(); red.recoge(); if (++envio % 4 === 0) linea.envia(red.sale()); }
     for (const j of est.jug) if (Math.hypot(j.x - j.xa, j.z - j.za) > 0.5) { j.xa = j.x; j.za = j.z; } if (Math.hypot(q.x - q.xa, q.z - q.za) > 0.5) { q.xa = q.x; q.za = q.z; }
     sucesos(); if (leer && (leer.t -= Motor.DT) <= 0) { const n = leer.n; leer = null; if (estado === "juega" && !(yo().caido > 0) && est.inq.est !== "persigue") { estado = "pausa"; ctl.deja(); ui.notas(misHojas(), n); } } if (!corre()) break;
   }
@@ -277,7 +292,7 @@ function cuadro(t) {
   requestAnimationFrame(cuadro); if (api.para || !est || !mundo) { antes = t; return; } const real = (t - antes) / 1000, dt = Math.min(0.1, real || 0.016); antes = t; if (estado === "carga" || estado === "nueva") return;
   if (corre()) { const e = estado === "juega" ? ctl.lee(dt) : { giro: ctl.mira.giro, alza: ctl.mira.alza }; acum = Math.min(acum + dt, 0.12); const n = Math.floor(acum * 60 + 1e-6); acum -= n / 60; pasos(n, e); }
   if (estado === "pausa" && grupo !== "linea" && ui.actual() !== "hoja" && lento.quieto) return; lento.quieto = estado === "pausa";
-  document.documentElement.classList.toggle("ts-jugando", estado === "juega"); if (ctl.tac) ctl.tac.classList.toggle("on", estado === "juega"); dibuja(dt, Math.min(1, acum * 60)); son.cuadro(est, est.jug[ojos()], dt, T, camara); ui.cuadro(est, yo(), dt, estado === "juega"); if (estado === "juega") rumbo(dt);
+  document.documentElement.classList.toggle("ts-jugando", estado === "juega"); if (ctl.tac) ctl.tac.classList.toggle("on", estado === "juega"); dibuja(dt, Math.min(1, acum * 60)); try { son.cuadro(est, est.jug[ojos()], dt, T, camara); } catch (e) { queja(e); } ui.cuadro(est, yo(), dt, estado === "juega"); if (estado === "juega") rumbo(dt);
   // Calidad automática
   if (estado === "juega" && real < 0.5) { nf++; tf += real; if (mostrar && t - fpsT > 1000) { fpsT = t; ui.fps(Math.round(nf / tf) + " cuadros/s · " + calidad); } if (nf >= 150) { const m = tf / nf; if (ajustes.calidad === "auto" && !par.get("c") && m > 0.0225 && calidad !== "baja") calidades(calidad === "alta" ? "media" : "baja"); nf = tf = 0; } }
 }

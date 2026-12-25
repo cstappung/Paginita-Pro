@@ -35,7 +35,7 @@
         if (va) cola.push([++id, reloj, e.slice()]);
       }
       while (cola.length && reloj - cola[0][1] > VIVE) cola.shift();
-      for (let k = 0; k < n; k++) if (k !== yo && reloj - ult[k] > SEFUE) va(k); // cerró la pestaña y no volvió
+      for (let k = 0; k < n; k++) if (k !== yo && reloj - ult[k] > SEFUE && !est.jug[k].ido) falta(k); // no se sabe nada de esa persona: puede volver
       if (est.rol !== "dirige" && reloj - ult[jefe] > CALLA && !est.fin) { // el que dirigía se calló
         let m = yo; for (let k = 0; k < n; k++) if (k !== jefe && k !== yo && reloj - ult[k] < 1 && ult[k] && k < m) m = k;
         if (m === yo) releva();
@@ -53,7 +53,7 @@
       // el estado entero, por si a alguien se le perdió algo más de tres segundos
       o.w = [est.tab.join(""), est.sueltos.join(""), est.jug[yo].fuera ? 1 : 0, est.jug[yo].notas.length, est.caj.join(""), est.fus.join("")];
       if (est.sala) { o.h = est.hastas[yo]; return o; }
-      if (est.rol === "dirige") o.m = { i: [d2(q.x), d2(q.z), d3(q.giro), q.est, d2(q.t), q.fuera ? 1 : 0, q.quien || 0, d2((q.x - (q.ax === undefined ? q.x : q.ax)) / Math.max(0.001, reloj - (q.at || 0))), d2((q.z - (q.az === undefined ? q.z : q.az)) / Math.max(0.001, reloj - (q.at || 0))), d2(q.ve || 0)], v: est.jug.map(p => [p.vidas, p.vivo ? 1 : 0, p.preso ? p.dentro : -1, p.fuera ? 1 : 0]), pu: est.puertas.map(p => p.ab).join(""), c: d2(est.dir.calma), t: d2(est.t) };
+      if (est.rol === "dirige") o.m = { i: [d2(q.x), d2(q.z), d3(q.giro), q.est, d2(q.t), q.fuera ? 1 : 0, q.quien || 0, d2((q.x - (q.ax === undefined ? q.x : q.ax)) / Math.max(0.001, reloj - (q.at || 0))), d2((q.z - (q.az === undefined ? q.z : q.az)) / Math.max(0.001, reloj - (q.at || 0))), d2(q.ve || 0)], v: est.jug.map(p => [p.vidas, p.vivo ? 1 : p.falta ? 2 : 0, p.preso ? p.dentro : p.falta ? p.falta.dentro : -1, p.fuera ? 1 : 0]), pu: est.puertas.map(p => p.ab).join(""), c: d2(est.dir.calma), t: d2(est.t) };
       if (est.rol === "dirige") { q.ax = q.x; q.az = q.z; q.at = reloj; }
       return o;
     }
@@ -62,7 +62,7 @@
     // Un paquete de otro. Lo que hizo queda en est.ev para que se vea y se oiga.
     function entra(k, o) {
       if (!(k >= 0 && k < n) || k === yo || !o || (o.l || "") !== lugar || !Array.isArray(o.p) || !o.p.every(num)) return;
-      const j = est.jug[k], p = o.p; if (est.sala && num(o.h)) est.hastas[k] = o.h; ult[k] = reloj; par[k] = o; llego = true; if (o.s !== marcas[k]) { marcas[k] = o.s; oido[k] = -1; }
+      const j = est.jug[k], p = o.p; if (est.sala && num(o.h)) est.hastas[k] = o.h; ult[k] = reloj; par[k] = o; llego = true; if (o.s !== marcas[k]) { marcas[k] = o.s; oido[k] = -1; } if (j.falta) vuelve(k);
       if (num(o.ep) && (o.ep > ep || (o.ep === ep && o.m && k < jefe))) { ep = o.ep; jefe = num(o.je) && o.je < n ? o.je : k; est.rol = jefe === yo ? "dirige" : "sigue"; if (est.rol === "sigue") ult[jefe] = Math.max(ult[jefe], reloj - 1); }
       if (!j.preso && !(j.caido > 0) && j.vivo) { j.red = { x: p[0], z: p[1], giro: p[2], alza: p[3], vx: p[8] || 0, vz: p[9] || 0, t: est.t }; j.modo = p[4] | 0; j.agachado = !!(p[5] & 1); j.linterna = p[5] & 2 ? 1 : 0; j.aguanta = p[5] & 4 ? 1 : 0; if (j.tras > 0) { /* entrando o saliendo: lo cuenta el suceso */ } else if (p[6] < 0 && j.dentro >= 0 && !j.preso) j.dentro = -1; else if (p[6] >= 0 && p[6] < est.mapa.casilleros.length) j.dentro = p[6] | 0; j.haz = p[7] || 0; }
       for (const c of Array.isArray(o.e) ? o.e : []) {
@@ -79,7 +79,12 @@
       }
     }
     const nuevos = [];
-    function va(k) { const j = est.jug[k]; if (j && k !== yo && j.vivo && !j.fuera) { j.vivo = false; j.caido = 0; j.preso = 0; j.ido = true; } if (k === jefe && est.rol !== "dirige") ult[k] = -99; }
+    /* Callar 45 s (una llamada en el celular, otra pestaña, una carga lenta) te saca de la cuenta, para que los
+       demás no esperen a nadie; pero al primer paquete vuelves como estabas. Antes te daban por muerto y al volver morías. */
+    function falta(k) { const j = est.jug[k], v = j.vivo && !j.fuera && { dentro: j.preso ? j.dentro : -1, presoT: j.presoT }; va(k); if (v) j.falta = v; }
+    function vuelve(k) { const j = est.jug[k], f = j.falta; j.falta = null; j.vivo = true; j.ido = false; j.dentro = -1; if (f.dentro >= 0) { Motor.aplica(est, ["preso", k, f.dentro]); j.presoT = f.presoT; } }
+    // Se fue de verdad: dejó la sala.
+    function va(k) { const j = est.jug[k]; if (j && k !== yo) j.falta = null; if (j && k !== yo && j.vivo && !j.fuera) { j.vivo = false; j.caido = 0; j.preso = 0; j.ido = true; } if (k === jefe && est.rol !== "dirige") ult[k] = -99; }
     return {
       anota, sale, entra, get dirige() { return est.rol === "dirige"; }, get jefe() { return jefe; }, get oyo() { return llego; },
       callado: k => k !== yo && reloj - ult[k] > 4,

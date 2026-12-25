@@ -54,10 +54,12 @@ export function crea(ctx) {
   const MANT = [null, ["Contener la respiración", "M4 9h10a3 3 0 1 0-3-3M4 13h14a3 3 0 1 1-3 3M4 17h6"], ["Cerrar los ojos", "M3 10c5 6 13 6 18 0M6 14l-2 3M12 15v3.500M18 14l2 3"], ["Agarrarte", "M7 12V7a1.500 1.500 0 0 1 3 0v4M10 10V5a1.500 1.500 0 0 1 3 0v5M13 10V6a1.500 1.500 0 0 1 3 0v6M16 10a1.500 1.500 0 0 1 3 0v4a7 7 0 0 1-7 7c-4 0-5-3-7-7a1.500 1.500 0 0 1 2-2"], ["Vigilarlo por la persiana", "M2 12c5-7 15-7 20 0-5 7-15 7-20 0zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"], ["Cerrar los ojos", "M3 10c5 6 13 6 18 0M6 14l-2 3M12 15v3.500M18 14l2 3"]], TIRA = [null, "Lanzar una lata", "Lanzar una bengala", "Lanzar una boya", "Lanzar un espejo", "Lanzar una caja de aplausos"];
   ctx.nombraBotones = n => { if (!bot.aguanta) return; bot.aguanta.setAttribute("aria-label", MANT[n][0]); bot.aguanta.querySelector("path").setAttribute("d", MANT[n][1]); bot.lanza.setAttribute("aria-label", TIRA[n]); };
   const zona = v => (Math.abs(v) < 0.16 ? 0 : (v - Math.sign(v) * 0.16) / 0.84); let antes = [];
+  // Al abrir un panel se suelta todo, también los dedos: si el dedo se levantaba con el panel encima, al volver seguías caminando solo.
+  const suelta = () => { K.clear(); D.pal = D.mira = null; if (tac) { const p = tac.querySelector(".ts-palo"); p.hidden = true; p.classList.remove("corre"); tac.querySelectorAll(".ap").forEach(b => b.classList.remove("ap")); if (bot.agacha) bot.agacha.classList.toggle("on", agachado); } };
   return {
     mira: m, pon(g, a) { m.giro = g; m.alza = a || 0; }, bot, tac,
-    toma() { K.clear(); pulso = {}; pide(); },
-    deja() { K.clear(); if (document.pointerLockElement) document.exitPointerLock(); },
+    toma() { suelta(); pulso = {}; pide(); },
+    deja() { suelta(); if (document.pointerLockElement) document.exitPointerLock(); },
     micro(activa, abierto) { el.classList.toggle("en-voz", activa); if (bot.micro) { bot.micro.classList.toggle("on", abierto); bot.micro.setAttribute("aria-pressed", abierto); } },
     conMando: () => !!(navigator.getGamepads && [...navigator.getGamepads()].find(p => p && p.connected)),
     lee(dt) {

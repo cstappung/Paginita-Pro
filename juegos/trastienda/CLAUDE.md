@@ -79,7 +79,7 @@ clasificación; los récords quedan en el equipo). Falta: clasificación.
 - El grito (`migrito`) es una grabación de Freedoom (BSD, licencia en `audio/fuente/voz/`), no síntesis.
 
 ## En grupo
-- **Cada uno mueve su cuerpo; uno solo dirige** (`est.rol`): mueve al Inquilino y decide a quién atrapa. Si se calla 2,2 s lo releva el de menor número; `ep` crece y manda el más alto. Quien calla 45 s deja de contar.
+- **Cada uno mueve su cuerpo; uno solo dirige** (`est.rol`): mueve al Inquilino y decide a quién atrapa. Si se calla 2,2 s lo releva el de menor número; `ep` crece y manda el más alto. Quien calla 45 s sale de la cuenta (`falta`) pero **vuelve como estaba** al primer paquete (`vuelve`); solo `va` (dejó la sala) es para siempre. Confundirlos mataba al que contestaba una llamada o cargaba lento.
 - Lo que alguien hace va numerado y se repite 3 s, porque el canal pierde paquetes. Un suceso nuevo del motor tiene que entrar en `MIOS` o `SUYOS` (`red.js`) y en `aplica` (`motor.js`), o los demás no se enteran.
 - Al recargar la página cambia `marca` y la cuenta parte de cero; sin eso se ignoraba todo lo que hacía quien volvía.
 - Atrapado: encerrado en un casillero (`preso`) hasta que otro lo saque. A la tercera, o a los 150 s, o si no queda nadie libre: fuera.
@@ -87,6 +87,16 @@ clasificación; los récords quedan en el equipo). Falta: clasificación.
 - En una sala, «Entrar» de la portada (`accion("solo")`) no cambia `grupo`: si pasa a `null`, cada quien queda jugando solo sin aviso. Probar la sala con ese botón, no llamando a `accion`.
 - En línea nunca se pausa: con el menú abierto el mundo sigue. Solo y con Tomás sí (`corre()`, `main.js`).
 - Los nombres van en `.ts-nombres` con `translate="no"`.
+
+## Que nadie quede pegado (`tests/trastienda-trabas.test.cjs`)
+- **Choques** (`empuja`): se saca primero del más hondo y se vuelve a mirar; si no cabe, resbala por un eje o se queda donde estaba. En orden de lista, una rendija entre mueble y muro clavaba para siempre.
+- Un mueble puesto tarde puede tapar un cajón: `alcanza` (`mapa.js`) lo quita y pasa lo que guardaba a otro, **sin usar el azar** (los planos no cambian).
+- Lo mantenido se cuenta por cosa (`hazQ` y `hazI`): cambiar de cosa parte de cero, y la que ya tienes gana al mover la vista.
+- Quien toma el relevo no sabe lo que el otro monstruo guardaba (`q.sosp`): cada estado tiene que aguantar que falte.
+- **Todo archivo se baja con `baja.js`** (cuatro intentos), nunca `fetch` a secas. Si igual falla, `ui.reintenta` ofrece el botón, y antes hay que soltar el mouse (`ctl.deja()`) o no se puede apretar.
+- Todo lo que se le pide a la sala lleva `plazo` (15 s): si no contesta, los botones vuelven.
+- `salva` y el `try` por suceso (`main.js`): un error de dibujo o de sonido no detiene el cuadro. `despide` sigue mandando 4 s después del final, o los demás no se enteran del último suceso.
+- Al pausar, `control.js` suelta teclas y dedos (`suelta`): si no, se volvía caminando solo.
 
 ## La voz (solo en sala)
 - La conexión es `colabtex/src/juegos/voz.js` (la de Yemas y Basta) **dentro del marco**; el cartero solo presta el buzón (`fb.senalVoz`, mensajes `voz`). Sin reglas de Firebase nuevas. El marco necesita `microphone` en `allow`.

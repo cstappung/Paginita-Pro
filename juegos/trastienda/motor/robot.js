@@ -59,6 +59,7 @@
       }
     }
     /* --- túneles y piscinas: cuándo se da cuenta y qué hace --- */
+    const malos = {}; let terco = 0; // lo que no consigue alcanzar desde donde se para: a los 4 s lo deja
     let fijo = -1, papel = -1, nota = 0, sombra = -1, sombraT = 0, tieso = 0;
     // Túneles: ve la lámpara (o que se apagó) y se sale del camino a oscuras.
     function aOscuras(e, q, d) {
@@ -119,11 +120,13 @@
       if ((caza && cuidado > 0.15 && est.nivel !== 4) || (lider >= 0 && jefe.dentro >= 0 && !jefe.preso && !q.fuera && dt < 11)) { // te cazan, o el jefe ya se escondió
         if (candT-- <= 0 || cand === null) { // un casillero a mano y que no esté hacia él
           candT = 40; let mv = 1e9; cand = -1;
-          m.casilleros.forEach((o, i) => { const v = llega(o.fx, o.fz)[M.cerca(libre, Math.floor(j.x / CEL), Math.floor(j.z / CEL), 5)] * CEL, w = Math.hypot(o.fx - q.x, o.fz - q.z); const p = v + (w < v ? 14 : 0) + (T.seVen(est, q.x, q.z, o.fx, o.fz) ? 7 : 0); if (p < mv) { mv = p; cand = i; } });
+          m.casilleros.forEach((o, i) => { if (est.jug.some(p => p !== j && (p.dentro === i || p.tras > 0 && p.trasQ > 0 && p.trasI === i))) return; const v = llega(o.fx, o.fz)[M.cerca(libre, Math.floor(j.x / CEL), Math.floor(j.z / CEL), 5)] * CEL, w = Math.hypot(o.fx - q.x, o.fz - q.z); const p = v + (w < v ? 14 : 0) + (T.seVen(est, q.x, q.z, o.fx, o.fz) ? 7 : 0); if (p < mv) { mv = p; cand = i; } });
         }
-        const o = m.casilleros[cand], f = va(o.fx, o.fz);
+        const o = m.casilleros[cand], f = o ? va(o.fx, o.fz) : 0;
+        if (o) {
         if (f < 0.45) { mira(o.x, o.z); e.giro = giro; e.usa = pulso % 2 === 0; return e; }
         e.giro = giro; e.az = -1; e.corre = caza; e.suave = !caza; return abre(e);
+        } // sin escondite a la vista sigue con lo suyo
       }
       cand = null;
       // Los que no se cuidan corren; los cuidadosos paran a oír.
@@ -166,13 +169,13 @@
       if (aqui >= 0) fue[aqui] = 1;
       // Sin fusible a mano, primero los archivadores que tenga a la vista.
       const f = [0, 1, 2].filter(i => !est.tab[i] && visto[i] && (est.fus[i] || est.llevan > 0)), urge = est.fus.filter(v => !v).length > est.llevan; let cj = -1, cd = 1e9;
-      if (j.haz && j.hazQ === "registra") cj = j.mira ? j.mira.i : -1; else if (est.nivel > 1 && urge && fijo >= 0 && est.caj[fijo]) cj = fijo; else if (urge) m.cajones.forEach((o, i) => { const v = Math.hypot(o.fx - j.x, o.fz - j.z); if (est.caj[i] && v < cd && v < 8 && T.seVen(est, j.x, j.z, o.fx, o.fz)) { cd = v; cj = i; } });
+      if (j.haz && j.hazQ === "registra") cj = j.mira && j.mira.q === "registra" ? j.mira.i : -1; else if (est.nivel > 1 && urge && fijo >= 0 && est.caj[fijo] && !malos[fijo]) cj = fijo; else if (urge) m.cajones.forEach((o, i) => { const v = Math.hypot(o.fx - j.x, o.fz - j.z); if (est.caj[i] && !malos[i] && v < cd && v < 8 && T.seVen(est, j.x, j.z, o.fx, o.fz)) { cd = v; cj = i; } });
       fijo = cj; const listo = est.tab[0] + est.tab[1] + est.tab[2] === 3;
       if (n !== undefined && !j.haz) { x = m.sueltos[n].x; z = m.sueltos[n].z; usa = [x, z]; }
       else if (cj >= 0 && !(j.haz && j.hazQ !== "registra")) { const o = m.cajones[cj]; x = o.fx; z = o.fz; usa = [o.x, o.z]; }
       else if (f.length) {
         const a = M.cerca(libre, Math.floor(j.x / CEL), Math.floor(j.z / CEL), 5);
-        const i = j.haz ? j.mira.i : f.sort((p, s) => llega(m.tableros[p].fx, m.tableros[p].fz)[a] - llega(m.tableros[s].fx, m.tableros[s].fz)[a])[0];
+        const i = j.haz && j.mira && (j.mira.q === "tablero" || j.mira.q === "fusible") ? j.mira.i : f.sort((p, s) => llega(m.tableros[p].fx, m.tableros[p].fz)[a] - llega(m.tableros[s].fx, m.tableros[s].fz)[a])[0];
         x = m.tableros[i].fx; z = m.tableros[i].fz; usa = [m.tableros[i].x, m.tableros[i].z];
       } else if (!listo || !visto[3]) { // a la sala sin conocer más cercana, a veces a otra
         if (sala < 0 || fue[sala]) {
@@ -186,6 +189,7 @@
         return abre(e);
       } else if (est.varios && est.jug.some(p => p.preso)) return e; else { const g = M.GIROS[m.salida.g]; x = m.salida.x + g[0] * 0.7; z = m.salida.z + g[1] * 0.7; usa = [m.salida.x, m.salida.z]; }
       const falta = va(x, z);
+      if (falta < 0.5 && !j.haz) { if ((terco += T.DT) > 4) { terco = 0; if (cj >= 0) { malos[cj] = 1; fijo = -1; } else if (n !== undefined) { notas = notas.filter(i => i !== n); papel = -1; } } } else terco = 0;
       if (falta < 0.5 || j.haz) { mira(usa[0], usa[1]); e.giro = giro; e.usa = j.haz ? true : pulso % 12 > 0; return e; }
       e.giro = giro; e.az = -1;
       e.agacha = cuidado > 0.6 && !q.fuera && q.cerca < 9;

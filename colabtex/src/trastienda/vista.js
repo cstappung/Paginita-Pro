@@ -1,4 +1,5 @@
 /* Los ojos y la mano: cámara con peso, linterna con sombra y rebote. */
+import { baja } from "./baja.js";
 import * as THREE from "three";
 import { lee } from "./mundo.js";
 import M from "../../../juegos/trastienda/motor/mapa.js";
@@ -6,7 +7,7 @@ import Motor from "../../../juegos/trastienda/motor/motor.js";
 const lim = (v, a, b) => (v < a ? a : v > b ? b : v), mz = (a, b, t) => a + (b - a) * t;
 
 export async function crea(ctx, mat, piezas) {
-  const [buf, j] = await Promise.all([fetch(ctx.url("mod/mano.bin")).then(r => r.arrayBuffer()), fetch(ctx.url("mod/mano.json")).then(r => r.json())]);
+  const [buf, j] = await Promise.all([baja(ctx.url("mod/mano.bin"), "arrayBuffer"), baja(ctx.url("mod/mano.json"), "json")]);
   const cam = ctx.camara, d = lee(buf, j), g = new THREE.BufferGeometry(), mano = new THREE.Group(); ctx.escena.add(cam); cam.add(mano);
   g.setAttribute("position", new THREE.BufferAttribute(d.p, 3)); g.setAttribute("normal", new THREE.BufferAttribute(d.n, 3, true)); g.setAttribute("aCol", new THREE.BufferAttribute(d.c, 3, true)); g.setIndex(new THREE.BufferAttribute(d.t, 1));
   const enc = "gl_Position.z = (gl_Position.z / gl_Position.w * .04 - .96) * gl_Position.w;";

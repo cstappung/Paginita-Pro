@@ -1,4 +1,5 @@
 /* El lugar: arma la geometría desde el plano y la viste. No decide nada. */
+import { baja } from "./baja.js";
 import * as THREE from "three";
 import M from "../../../juegos/trastienda/motor/mapa.js";
 import Motor from "../../../juegos/trastienda/motor/motor.js";
@@ -18,7 +19,7 @@ export function lee(buf, j, piel) { // .bin de esculpe.py / muebles.py
 
 // `alto`: las del hotel y la fiesta van aparte (piezas_alto) y se bajan recién al jugar uno de esos niveles.
 export async function bajaPiezas(ctx, o = {}, archivo = "piezas") {
-  const [b, j] = await Promise.all([fetch(ctx.url(`mod/${archivo}.bin`)).then(r => r.arrayBuffer()), fetch(ctx.url(`mod/${archivo}.json`)).then(r => r.json())]);
+  const [b, j] = await Promise.all([baja(ctx.url(`mod/${archivo}.bin`), "arrayBuffer"), baja(ctx.url(`mod/${archivo}.json`), "json")]);
   const d = lee(b, j);
   for (const [k, [v0, vn, t0, tn]] of Object.entries(j.piezas)) {
     const g = new THREE.BufferGeometry();

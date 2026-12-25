@@ -4,6 +4,7 @@
    cerrada entremedio. Los tubos zumban solo si su circuito tiene corriente.
    Las muestras las fabrica juegos/trastienda/audio/fuente/sonidos.py. */
 import { porDonde } from "./oido.js";
+import { baja as pide } from "./baja.js";
 import M from "../../../juegos/trastienda/motor/mapa.js";
 import Motor from "../../../juegos/trastienda/motor/motor.js";
 
@@ -38,7 +39,7 @@ const DICE = [null, { cae: "una lata que rebota", pasos: ["pasos pesados", "paso
 export function crea(ctx) {
   let ac = null, tira = null, ix = null, bTubo = null, bSala = null, voces = null, iv = {}, tiraH = null, ih = {}, nv = 1, abajo = {}, mudo = true, mapa = null, est = null, yo = 0, G = {}, tubos = [], roto = false;
   const S = { aire: 0, fase: 0, lat: 0, edif: 20, gar: 3, ult: {}, cam: { x: 0, z: 0, g: 0 }, tT: 0, golpe: 0, tie: 3, sus: 0, pres: [] };
-  const baja = async n => { const r = await fetch(ctx.url("audio/" + n)); if (!r.ok) throw new Error(n); return n.endsWith("json") ? r.json() : r.arrayBuffer(); };
+  const baja = n => pide(ctx.url("audio/" + n), n.endsWith("json") ? "json" : "arrayBuffer");
   const Fuera = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   // Los sonidos de abajo se bajan recién cuando se elige un nivel de abajo.
   const bajaHondo = () => { // "hondo" para el 2 y el 3, "alto" para el 4 y el 5: una tira por pareja, y suena la del nivel en que estás
