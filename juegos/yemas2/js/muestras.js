@@ -3,6 +3,17 @@
 // suena el mismo efecto hecho con osciladores en `audio.js`.
 // nombre → [tomas, volumen]. Los archivos salen de `portadas/sonidos-yemas2.cjs`.
 export const MUESTRAS = {
+  podrido: [4, 0.5],
+  corre: [5, 0.55],
+  ataca: [2, 0.7],
+  revienta: [4, 0.75],
+  cabeza: [1, 0.85],
+  explosion: [1, 1.1],
+  't-pistola': [1, 0.7],
+  't-magnum': [1, 0.95],
+  't-subfusil': [1, 0.55],
+  't-fusil': [1, 0.65],
+  't-escopeta': [1, 0.95],
 };
 // qué grabación usa cada arma y a qué velocidad: dos armas parecidas comparten
 // disparo y se distinguen por el tono. La Alborada se queda con su acorde.

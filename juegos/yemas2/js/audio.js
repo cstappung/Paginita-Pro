@@ -54,10 +54,11 @@ export class Audio {
     n.connect(q).connect(g).connect(sal || this.fx); n.start(t, R() * 1.5); n.stop(t + o.d + .03); return n;
   }
   suena(n, f = 1) { if (!this.ctx) return; const k = typeof f === 'number' ? f : 1; if (!this.mue.toca(n, this.fx, k)) S[n]?.(this, this.fx, k); }
-  // desde un punto del mapa; k multiplica el volumen
+  // desde un punto del mapa; k multiplica el volumen. Las explosiones mandan su
+  // radio (hasta 6): una grabación ya viene llena y a ese volumen se satura, de ahí el tope
   suenaEn(n, p, k = 1) {
     if (!this.ctx || !p || this.vivas > 26) return; const u = S[n]; if (!u) return;
-    const l = this.lugar(p, n === 'explosion' ? 9 : 2.4); this.vivas++; const m = this.mue.toca(n, l, k); if (!m) u(this, l, k); setTimeout(() => { this.vivas--; l.disconnect(); }, Math.max(2600, m ? m.buffer.duration * 1100 : 0));
+    const l = this.lugar(p, n === 'explosion' ? 9 : 2.4); this.vivas++; const m = this.mue.toca(n, l, Math.min(k, 1.6)); if (!m) u(this, l, k); setTimeout(() => { this.vivas--; l.disconnect(); }, Math.max(2600, m ? m.buffer.duration * 1100 : 0));
   }
   // no más de una vez cada `cada` segundos
   raro(n, cada) { const t = performance.now(), v = this.lento.get(n) || 0; if (t - v < cada * 1000) return false; this.lento.set(n, t); return true; }
