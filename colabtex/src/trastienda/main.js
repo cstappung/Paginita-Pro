@@ -20,11 +20,13 @@ import * as Salida from "./salida.js";
 import * as Control from "./control.js";
 import * as Interfaz from "./interfaz.js";
 import * as Sonido from "./sonido.js";
+import { candado } from "../juegos/candado.js";
+import * as Voz from "./voz.js";
 import * as Marcas from "./marcas.js";
 import { FRASES, LLAMADAS, NIVELES, ORDEN, TOTAL, porque as porQue } from "./textos.js";
 
 const K_AJ = "jg.trastienda.ajustes", par = new URLSearchParams(location.search), caja = document.getElementById("trastienda"), lienzo = document.getElementById("lienzo");
-const ajustes = { sensibilidad: 1, calidad: "auto", tranquilo: false, destellos: true, movimiento: true, sustos: true, subtitulos: false, invertir: false };
+const ajustes = { sensibilidad: 1, calidad: "auto", tranquilo: false, destellos: true, movimiento: true, sustos: true, subtitulos: false, invertir: false, micro: "abierto", voces: 1 };
 try { Object.assign(ajustes, JSON.parse(localStorage.getItem(K_AJ) || "{}")); } catch (_) { /* sin guardado */ }
 if (matchMedia("(prefers-reduced-motion: reduce)").matches && !localStorage.getItem(K_AJ)) { ajustes.movimiento = false; ajustes.destellos = false; }
 const sello = (document.currentScript && document.currentScript.src || (document.querySelector("script[src*='trastienda.js']") || {}).src || "").split("?")[1] || "";
@@ -44,8 +46,9 @@ const ctx = {
   get calidad() { return calidad; }, url: p => p + (sello ? "?" + sello : ""), estado: () => estado, accion, prueba: par.has("prueba"),
 };
 const mat = Mat.crea(ctx), sal = Salida.crea(ctx), ctl = Control.crea(ctx), son = Sonido.crea(ctx);
-ctx.mando = () => ctl.conMando(); ctx.toque = () => son.despierta();
-const ui = Interfaz.crea(ctx), linea = EnLinea.crea(ctx, { empieza(c) { grupo = "linea"; confLinea = c; } }); let confLinea = null; let piezas, criatura, vista; const sec = [1, 1, 1, 1], U = mat.U; ctx.sub = (t, l) => ui.sub(t, l); ctx.sec = sec; ctx.cuerpo = cuerpo.c; ctx.hoja = n => hoja(n, ctx.mapa); ctx.negro = U.uNegro.value; ctx.parpa = 1; ctx.lugar = Cercania.crea(ctx, U); ctx.coleccion = () => marcas.notas(); ctx.nivel = () => nivel;
+ctx.mando = () => ctl.conMando(); ctx.toque = () => { son.despierta(); voz.toque(); };
+const ui = Interfaz.crea(ctx), linea = EnLinea.crea(ctx, { empieza(c) { grupo = "linea"; confLinea = c; } }); let confLinea = null;
+const voz = Voz.crea(ctx, { senal: linea.senal, conf: () => confLinea, est: () => est, ojos, ui, alMicro: (activa, abierto) => ctl.micro(activa, abierto) }); voz.camara(camara); let piezas, criatura, vista; const sec = [1, 1, 1, 1], U = mat.U; ctx.sub = (t, l) => ui.sub(t, l); ctx.sec = sec; ctx.cuerpo = cuerpo.c; ctx.hoja = n => hoja(n, ctx.mapa); ctx.negro = U.uNegro.value; ctx.parpa = 1; ctx.lugar = Cercania.crea(ctx, U); ctx.coleccion = () => marcas.notas(); ctx.nivel = () => nivel;
 const misHojas = () => [ORDEN, ...yo().notas], portada = () => ui.portada(marcas.linea(nivel), marcas.notas().length, nivel, marcas.salio);
 
 function calidades(c) { calidad = c; const p = c === "alta" ? 1.5 : c === "media" ? 1.15 : 0.85, dpr = +par.get("dpr") || Math.min(devicePixelRatio || 1, p); render.setPixelRatio(dpr); if (vista) { const t = c === "alta" ? 1536 : c === "media" ? 1024 : 512; if (vista.foco.shadow.mapSize.x !== t) { vista.foco.shadow.mapSize.set(t, t); if (vista.foco.shadow.map) { vista.foco.shadow.map.dispose(); vista.foco.shadow.map = null; } } } mide(true); }
@@ -76,7 +79,7 @@ async function arranca() {
     ui.carga(0.03, "Buscando la puerta"); calidades(ajustes.calidad === "auto" ? (ctx.tactil ? "baja" : "alta") : ajustes.calidad); if (par.get("c")) calidades(par.get("c"));
     [piezas] = await Promise.all([Mundo.bajaPiezas(ctx), mat.listo, son.listo]); criatura = await Criatura.crea(ctx, mat); vista = await Vista.crea(ctx, mat, piezas); compas = await Compas.crea(ctx, mat, piezas); calidades(calidad);
     if (linea.activa) { ui.carga(0.1, "Esperando a la sala"); await linea.lista; }
-    cargando = prepara(confLinea ? confLinea.semilla : +par.get("semilla") || (Math.random() * 1e9 | 0), confLinea ? confLinea.nivel || 1 : +par.get("nivel") || marcas.nivel()); await cargando; estado = "portada"; negQ = 0; portada(); ui.ve("portada");
+    cargando = prepara(confLinea ? confLinea.semilla : +par.get("semilla") || (Math.random() * 1e9 | 0), confLinea ? confLinea.nivel || 1 : +par.get("nivel") || marcas.nivel()); await cargando; estado = "portada"; negQ = 0; portada(); ui.ve("portada"); if (grupo === "linea") voz.lista();
   } catch (e) { console.error(e); ui.carga(0.5, "No se pudo abrir: este navegador no permite gráficos 3D, o falló la descarga. Recarga la página."); }
 }
 
@@ -93,9 +96,12 @@ function accion(a, d) {
   else if (a === "sigue") { if (estado !== "pausa") return; if (ui.actual() === "hoja" && d !== undefined) vista.gesto("guarda", 0, 0, 0, 0.45, mundo.hojaMalla(d, true)); estado = "juega"; ui.ve(null); ctl.toma(); son.calla(false); }
   else if (a === "notas") { if (estado !== "juega") return; estado = "pausa"; ctl.deja(); son.calla(true); ui.notas(misHojas(), null); }
   else if (a === "llena") { const d = document, f = d.fullscreenElement || d.webkitFullscreenElement; try { const r = f ? (d.exitFullscreen || d.webkitExitFullscreen).call(d) : (d.documentElement.requestFullscreen || d.documentElement.webkitRequestFullscreen).call(d.documentElement); if (r && r.catch) r.catch(() => {}); } catch (_) { /* no se puede aquí */ } }
+  else if (a === "voz") voz.alterna();
+  else if (a === "micro") voz.aprieta(d);
+  else if (a === "ctrl") { if (una("ctrl", 2)) ui.aviso("Para agacharte usa la C. Ctrl con otra tecla puede cerrar la pestaña.", 4); }
   else if (a === "mudo") { if (window.VolumenJuego) { VolumenJuego.silenciar(!VolumenJuego.silenciado()); ui.aviso(VolumenJuego.silenciado() ? "Sin sonido (M)" : "Con sonido (M)", 1.6); } }
   else if (a === "portada") { if (grupo === "linea") { estado = "portada"; est.usada = false; son.calla(true); ui.ve("portada"); return; } estado = "portada"; est.usada = true; son.calla(false); negQ = 0; portada(); ui.ve("portada"); }
-  else if (a === "ajuste") { Object.assign(ajustes, d); try { localStorage.setItem(K_AJ, JSON.stringify(ajustes)); } catch (_) { /* sin guardado */ } if (d.calidad) calidades(d.calidad === "auto" ? (ctx.tactil ? "baja" : "alta") : d.calidad); if ("tranquilo" in d && est) est.op.tranquilo = d.tranquilo; }
+  else if (a === "ajuste") { Object.assign(ajustes, d); try { localStorage.setItem(K_AJ, JSON.stringify(ajustes)); } catch (_) { /* sin guardado */ } if (d.calidad) calidades(d.calidad === "auto" ? (ctx.tactil ? "baja" : "alta") : d.calidad); if (d.micro) voz.ajusta(); if ("tranquilo" in d && est) est.op.tranquilo = d.tranquilo; }
 }
 function entra() { estado = "juega"; est.usada = true; neg = 1; negQ = 0; ui.ve(null); ctl.toma(); son.calla(false); marcas.entro(est.suc.join("+")); marcas.elige(nivel); const j = yo(); ctl.pon(j.giro, -0.5); ui.aviso(grupo === "linea" && nivel === 1 ? "Nora no volvió de su turno. Búsquenla: hay un papel en el piso." : Ni().entrada ? Ni().entrada : ctx.tactil ? "Hay un papel en el piso. Tómalo con el botón de la mano." : "Hay un papel en el piso. Léelo con E.", 6); }
 const cuantos = () => est.tab[0] + est.tab[1] + est.tab[2];
@@ -144,7 +150,7 @@ function sucesos() { // lo que pasó en este paso
       case "falta": sinFusible[e[2]] = 1; ui.aviso(A.falta, 4.5); break;
       case "fusible": ui.aviso(A.puesto, 3); break;
       case "registra": ui.aviso(e[3] === "fusible" ? A.hallo : e[3] === "pila" ? "Una pila para la linterna." : e[3] === "lata" ? A.hay : A.nada, e[3] ? 3.5 : 1.6); break;
-      case "adentro": ctl.pon(yo().giro, 0); if (e[3] === 2) ui.aviso(A.repite, 4); else if (yo().aliento < 0.7 && A.sinAire) ui.aviso(A.sinAire, 3); else if (A.adentro && una("adentro", 1)) ui.aviso(A.adentro, 5); break;
+      case "adentro": ctl.pon(yo().giro, 0); if (e[3] === 2) ui.aviso(A.repite, 4); else if (A.adentro && una("adentro", 1)) ui.aviso(A.adentro, 5); break;
       case "afuera": ctl.pon(vista.s.giroSale === undefined ? yo().giro : vista.s.giroSale, ctl.mira.alza * 0.5); break;
       case "deslumbra": ui.aviso("Lo encandilaste. ¡Corre!", 2); break;
       case "puerta": if (e[3] === est.yo) { const p = ctx.mapa.puertas[e[1]]; vista.gesto("puerta", p.x, 1.05, p.z, 0.42); } break;
@@ -189,7 +195,7 @@ function corriente(dt, des) {
 function brasa() { const L = ctx.lampara, p = camara.position; if (!L || !(L.i > 0.02)) return 0; const x = p.x - L.p.x, z = p.z - L.p.z, d = Math.hypot(x, z) || 1; return L.i * Math.max(0.12, (x * L.d.x + z * L.d.z) / d) * Math.min(1, 9 / (d * d)) * (d < 2.2 || M.ve(ctx.mapa.s, L.p.x, L.p.z, p.x, p.z) ? 1 : 0); }
 
 function dibuja(dt, a) {
-  const vo = ojos(), j = est.jug[vo], mira = vo === est.yo && !j.preso ? ctl.mira : vo === est.yo ? ctl.mira : { giro: j.giro, alza: j.alza }; ctx.giro = mira.giro;
+  const vo = ojos(), j = est.jug[vo], mira = vo === est.yo ? ctl.mira : { giro: j.giro, alza: j.alza }; if (vo === est.yo && j.dentro >= 0 && nivel !== 3) vista.topa(est.mapa.casilleros[j.dentro], mira); ctx.giro = mira.giro;
   T += dt; ctx.lugar.cuadro(est, j, dt, ajustes, vista.s.on); electricidad(dt); mundo.cuadro(est, T, dt, camara.position, camara); const cu = cuerpo.cuadro(est, j, dt, Motor.seVen, ajustes.tranquilo); vista.cuadro(est, j, a, dt, T, mira, ajustes, criatura, cu); criatura.cuadro(est, a, dt, T, camara.position); criatura.luz(est, dt, T, camara, ajustes.destellos); compas.cuadro(est, a, dt, T, camara, estado === "portada" ? est.yo : vo, nombres, ui);
   if (estado === "portada") { const g = j.giro + Math.sin(T * 0.13) * 0.35; camara.rotation.set(-0.02 + Math.sin(T * 0.21) * 0.02, g, 0, "YXZ"); vista.mano.visible = false; camara.updateMatrixWorld(); } 
   if (ctx.libre) ctx.libre(camara, criatura);
@@ -199,7 +205,7 @@ function dibuja(dt, a) {
   { const L = ctx.lampara; if (L && L.i > 0.02) { const x = camara.position.x - L.p.x, z = camara.position.z - L.p.z, r = Math.hypot(x, z) || 1; if (r < 16 && (r < 2 || M.ve(ctx.mapa.s, L.p.x, L.p.z, camara.position.x, camara.position.z))) l += L.i * 2.2 / (1 + r * r * 0.06) * (0.35 + 0.65 * Math.max(0, (x * L.d.x + z * L.d.z) / r)); } l += Math.min(1, ctx.bengala || 0) * 0.25; } // su lámpara también encandila
   l = l * d * (nivel === 3 ? 1.35 : 1) + vista.s.on * (nivel === 2 ? 0.42 : 0.2), meta = Math.min(15, 2.5 / Math.pow(l + 0.05, 0.62)); ex += (meta - ex) * (1 - Math.exp(-dt / (meta > ex ? 2.6 : 0.35))); if (!isFinite(ex) || dt === 0) ex = meta;
   neg += (negQ - neg) * (1 - Math.exp(-dt / (negQ > neg ? 0.35 : 0.9))); const te = est.dir.tension; alarmado = Math.max(0, alarmado - dt * 0.8);
-  const u = sal.u; u.ex.value = ex * (vista.s.bajo ? 1.7 : 1); u.T.value = T % 100; u.alr.value = Math.min(1, te * 0.8 + alarmado * 0.5) * (ajustes.movimiento ? 1 : 0.5); u.grano.value = 0.024 + Math.min(0.045, Math.max(0, ex - 2) * 0.005); u.rend.value = vista.s.ren; { const m = ajustes.movimiento ? 1 : 0.4; u.mie.value = estado === "portada" ? 0 : cu.miedo * m * (j.caido > 0 ? 0.45 : 1); u.lat.value = cu.pulso * m; u.can.value = Math.max(0, cu.fatiga - 0.35) * 1.5 * (0.85 + 0.3 * cu.resp); } u.mir.value.set(vista.s.dentroX || 0, -(vista.s.dentroY || 0)); u.neg.value = Math.min(1, neg + (j.caido > 0 && j.caido < 0.7 ? 1 - j.caido / 0.7 : 0)); u.rojo.value = j.caido > 0 ? Math.min(0.5, Math.max(0, 1.7 - j.caido) * 0.5) : 0;
+  const u = sal.u; u.ex.value = ex * (vista.s.bajo ? 1.7 : 1); u.T.value = T % 100; u.alr.value = Math.min(1, te * 0.8 + alarmado * 0.5) * (ajustes.movimiento ? 1 : 0.5); u.grano.value = 0.024 + Math.min(0.045, Math.max(0, ex - 2) * 0.005); u.rend.value = vista.s.ren; { const m = ajustes.movimiento ? 1 : 0.4; u.mie.value = estado === "portada" ? 0 : cu.miedo * m * (j.caido > 0 ? 0.45 : 1); u.lat.value = cu.pulso * m; u.can.value = Math.max(0, cu.fatiga - 0.35) * 1.5 * (0.85 + 0.3 * cu.resp); } u.cab.value.copy(vista.cab); u.cas.value.copy(vista.cas); u.tg.value = 2 * Math.tan(camara.fov * Math.PI / 360); u.llega.value += (Math.min(1.6, l * ex) - u.llega.value) * (dt ? 1 - Math.exp(-dt / 0.12) : 1); u.neg.value = Math.min(1, neg + (j.caido > 0 && j.caido < 0.7 ? 1 - j.caido / 0.7 : 0)); u.rojo.value = j.caido > 0 ? Math.min(0.5, Math.max(0, 1.7 - j.caido) * 0.5) : 0;
   { const s = vista.s, L = ctx.lampara; u.ojo.value = s.ojo; if (s.ojo > 0.01 || u.brasa.value > 0) u.brasa.value += ((L ? brasa() * 3 : 0) - u.brasa.value) * Math.min(1, dt * 8); u.bajo.value = estado === "portada" ? 0 : s.bajo; }
   render.info.reset(); if (!api.ciego) { if (mundo.agua) mundo.agua.refleja(render, escena, camara); sal.pinta(escena, camara); }
 }
@@ -222,8 +228,9 @@ function cuadro(t) {
   // Calidad automática
   if (estado === "juega" && real < 0.5) { nf++; tf += real; if (mostrar && t - fpsT > 1000) { fpsT = t; ui.fps(Math.round(nf / tf) + " cuadros/s · " + calidad); } if (nf >= 150) { const m = tf / nf; if (ajustes.calidad === "auto" && !par.get("c") && m > 0.0225 && calidad !== "baja") calidades(calidad === "alta" ? "media" : "baja"); nf = tf = 0; } }
 }
-const api = window.__trastienda = { para: false, get est() { return est; }, get estado() { return estado; }, get calidad() { return calidad; }, ctl, ui, son, Motor, M, render, ctx, accion, get vista() { return vista; }, get mundo() { return mundo; }, get compas() { return compas; }, get red() { return red; }, get grupo() { return grupo; }, get criatura() { return criatura; }, camara,
+const api = window.__trastienda = { para: false, get est() { return est; }, get estado() { return estado; }, get calidad() { return calidad; }, ctl, ui, son, Motor, M, render, ctx, accion, voz, get vista() { return vista; }, get mundo() { return mundo; }, get compas() { return compas; }, get red() { return red; }, get grupo() { return grupo; }, get criatura() { return criatura; }, camara,
   avanza(n, e = {}, dt = 1 / 60) { for (let i = 0; i < n && corre(); i++) pasos(1, typeof e === "function" ? e(est) : { giro: ctl.mira.giro, alza: ctl.mira.alza, ...e }); this.pinta(dt * Math.min(n, 6)); return { t: est.t, dib: render.info.render.calls, tri: render.info.render.triangles }; },
   pinta(dt = 0) { ex = NaN; dibuja(dt || 0.016, 1); ui.cuadro(est, yo(), 0.016, estado === "juega"); if (estado === "juega") rumbo(0.016); }, pon(x, z, g, al) { const j = yo(); j.x = j.xa = x; j.z = j.za = z; j.dist = null; ctl.pon(g, al || 0); vista.reinicia(); }, sinNegro() { neg = negQ = 0; } };
 caja.classList.toggle("sin-llena", !(document.fullscreenEnabled || document.webkitFullscreenEnabled)); new ResizeObserver(() => mide()).observe(caja); document.addEventListener("visibilitychange", () => { if (document.hidden && estado === "juega") accion("pausa"); });
+if (window.top === window) candado(e => !!e); // en la sala lo pide la página de arriba
 requestAnimationFrame(cuadro); arranca();

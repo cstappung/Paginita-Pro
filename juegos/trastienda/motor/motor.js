@@ -15,7 +15,7 @@
   const K = {
     radio: 0.26, cuclillas: 1.15, anda: 2.15, corre: 4.8, parte: 3.1, agota: 3.75, aire: 8, repone: 10, espera: 0.9, ahogo: 3.2,
     oyeCuclillas: 1.6, oyeAnda: 6.2, oyeCorre: 17,
-    bateria: 330, pila: 0.55, cintas: 14, vidas: 3, bajar: 2.4, abrir: 2.6, aliento: 15,
+    bateria: 330, pila: 0.55, cintas: 14, vidas: 3, bajar: 2.4, abrir: 2.6, aliento: 25, toma: 2.5, // aguantas 25 s y lo recuperas en 2,5
     alcance: 0.95, rescata: 1.7, preso: 150, registra: 1.5, fusible: 0.95, latas: 3, tira: 9.5, oyeLata: 16,
     mete: 1.3, meteCorre: 0.85, saca: 0.95,
     ronda: 1.15, investiga: 2.3, persigue: 4.2, extra: 0.16,
@@ -248,8 +248,8 @@
     // Contener la respiración (solo vale escondido)
     if (j.dentro >= 0 && e.aguanta && !j.sinAire) {
       j.aguanta = 1; j.aliento = Math.max(0, j.aliento - DT / (est.nivel === 2 ? 60 : K.aliento)); // cerrar los ojos casi no cansa
-      if (!j.aliento) { j.sinAire = 2.5; j.aguanta = 0; est.ev.push(["jadeo", k]); estallo(est, j.x, j.z, 7, "jadeo"); }
-    } else { j.aguanta = 0; j.aliento = Math.min(1, j.aliento + DT / 4); if (j.sinAire) j.sinAire = Math.max(0, j.sinAire - DT); }
+      if (!j.aliento) { j.sinAire = 1.5; j.aguanta = 0; est.ev.push(["jadeo", k]); estallo(est, j.x, j.z, 7, "jadeo"); }
+    } else { j.aguanta = 0; j.aliento = Math.min(1, j.aliento + DT / K.toma); if (j.sinAire) j.sinAire = Math.max(0, j.sinAire - DT); }
 
     // Lanzar una lata: medio gesto y sale
     if (e.lanza && !j.lanA && j.dentro < 0 && !j.lanz && !j.haz) { if (j.latas > 0) j.lanz = 0.23; else est.ev.push(["sinlata", k]); }
@@ -333,7 +333,7 @@
     j.v = h2(j.x - ox, j.z - oz) / DT; j.modo = 0; j.vx = (j.x - ox) / DT; j.vz = (j.z - oz) / DT; j.ruido = 0; j.alto += (1.62 - j.alto) * 0.12; j.agachado = false; j.pie += j.v * DT / 0.76; if (j.pie >= 1) { j.pie -= 1; j.lado = -j.lado; }
     if (j.tras > 0) return;
     j.vx = j.vz = 0; j.v = 0; j.giro = D;
-    if (j.trasQ > 0) { j.dentro = j.trasI; j.x = o.x; j.z = o.z; j.entro = est.t; j.aliento = 0.6 + 0.4 * j.aire; j.sinAire = 0; est.usos[j.trasI]++; est.ev.push(["adentro", k, j.trasI, est.usos[j.trasI]]); } else est.ev.push(["afuera", k]);
+    if (j.trasQ > 0) { j.dentro = j.trasI; j.x = o.x; j.z = o.z; j.entro = est.t; j.aliento = 0.85 + 0.15 * j.aire; j.sinAire = 0; est.usos[j.trasI]++; est.ev.push(["adentro", k, j.trasI, est.usos[j.trasI]]); } else est.ev.push(["afuera", k]);
   }
   // Cuánto está abierta la puerta del casillero i: 0 cerrada, 1 de par en par.
   function hojaCas(est, i) {
