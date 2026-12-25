@@ -3426,9 +3426,9 @@ const NOVEDADES = [
     gancho: "El clásico de soltar cartas, con nombre y mesa nuevos", datos: [["5", "versiones"], ["2–10", "jugadores"], ["🎨", "la mesa cambia de color"]],
     lema: "Una mesa en 3D que se tiñe del color que manda, cartas que vuelan, giran y caen con peso, y tu mano en abanico: arrastra una carta y tírala. Los +4 sacuden la mesa y a quien se quede con una sin avisar lo pillan. Pensado también para el celular, de pie, acostado o a pantalla completa. Tus partidas, logros y monedas siguen igual.",
     ficha: "uno", juego: "uno", boton: "Jugar", reglas: ["uno"], modo: "multi", jugadores: "2–10 jugadores" },
-  { id: "trastiendahondo", color: "#c9a227", alta: "2026-12-24", titulo: "Trastienda: dos niveles más abajo",
-    gancho: "Los túneles y las piscinas, cada uno con su monstruo", datos: [["2", "niveles nuevos"], ["2", "monstruos nuevos"], ["🎧", "mejor con audífonos"]],
-    lema: "En los túneles, el Farolero busca luces en lo oscuro: si su lámpara se apaga, te vio, y tienes un instante para apagar la tuya. En las piscinas el agua sube con cada bomba que enciendes, y el Bañista solo se ve en el reflejo: siente las olas, así que a veces lo único que sirve es quedarse inmóvil. Saliendo de un nivel se abre el siguiente, y desde entonces partes en una sala con tres puertas: caminas hasta la que quieras. Con amigos cuentan los niveles de quien abre la sala, y al terminar se vuelve a jugar con un botón. Y en la sala se habla por radio: solo oyes a quien está cerca.",
+  { id: "trastiendafiesta", color: "#c9a227", alta: "2026-12-25", titulo: "Trastienda: el hotel y la fiesta",
+    gancho: "A uno no hay que perderlo de vista. Al otro, no hay que mirarlo", datos: [["2", "niveles nuevos"], ["5", "en total"], ["🎧", "mejor con audífonos"]],
+    lema: "En el hotel, el Botones solo camina cuando nadie lo mira, y toca su campanilla justo antes de tomarte. En la fiesta es al revés: el Animador tiene un globo por cabeza, y mientras lo miras se infla; cuando no le cabe más aire, corre. Ahí se puede cerrar los ojos y seguirlo por lo que tararea. El letrero de cumpleaños tiene tu nombre, y las hojas de Nora llegan a su final. Se abren saliendo de los niveles anteriores, y sus puertas están en la misma antesala que las otras tres. A solas, con Tomás o en una sala con hasta tres amigos, donde cuentan los niveles de quien la abre.",
     ficha: "trastienda", juego: "trastienda", boton: "Entrar", reglas: ["trastienda"], modo: "multi", jugadores: "1–4 jugadores" },
   { id: "filo", color: "#ff4f8b", alta: "2026-12-23", titulo: "FILO",
     gancho: "Corre, salta y corta bajo la lluvia", datos: [["4", "niveles por tiempo"], ["3", "armas"], ["∞", "modo sin fin"]],
@@ -5157,6 +5157,7 @@ function wire() {
       if (offMonedas) { offMonedas(); offMonedas = null; datosMonedas = null; }
       if (referidosUi) referidosUi.cierra();
       limpiaInvitado();
+      try { sessionStorage.removeItem("jg.nombre"); } catch (e) { /* nada */ }
       mostrar(); pintaUsuario();
       const r = leerRuta();
       state.vista = r.vista; state.pid = r.pid; state.perfilUid = r.uid || "";
@@ -5185,6 +5186,8 @@ function wire() {
       color: colorForUid(user.uid)
     };
     state.user = Object.assign({}, state.base);
+    /* Trastienda escribe este nombre en el letrero de la fiesta (se abre en esta misma pestaña). No sale del navegador. */
+    try { sessionStorage.setItem("jg.nombre", state.base.name); } catch (e) { /* sin nombre, el letrero dice «a ti» */ }
     /* El castigo de esta cuenta, en vivo (otra pestaña u otro aparato
        puede ponerlo), y medido con el reloj del servidor: cuando llega la
        corrección se vuelve a mirar, así adelantar el reloj no lo acorta. */

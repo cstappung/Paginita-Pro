@@ -6,12 +6,12 @@
    entrada = {ax, az (−1..1; az −1 = adelante), giro, alza (radianes), corre,
               agacha, usa (mantenido), linterna, cinta, lanza, aguanta} */
 (function (raiz, fabrica) {
-  if (typeof module === "object" && module.exports) module.exports = fabrica(require("./mapa.js"), require("./farolero.js"), require("./banista.js"));
-  else raiz.TrastiendaMotor = fabrica(raiz.TrastiendaMapa, raiz.TrastiendaFarolero, raiz.TrastiendaBanista);
-})(typeof self !== "undefined" ? self : this, function (M, Farolero, Banista) {
+  if (typeof module === "object" && module.exports) module.exports = fabrica(require("./mapa.js"), require("./farolero.js"), require("./banista.js"), require("./botones.js"), require("./animador.js"));
+  else raiz.TrastiendaMotor = fabrica(raiz.TrastiendaMapa, raiz.TrastiendaFarolero, raiz.TrastiendaBanista, raiz.TrastiendaBotones, raiz.TrastiendaAnimador);
+})(typeof self !== "undefined" ? self : this, function (M, Farolero, Banista, Botones, Animador) {
   "use strict";
   const { CEL, N, GIROS } = M;
-  const DT = 1 / 60, VERSION = 2;
+  const DT = 1 / 60, VERSION = 3;
   const K = {
     radio: 0.26, cuclillas: 1.15, anda: 2.15, corre: 4.8, parte: 3.1, agota: 3.75, aire: 8, repone: 10, espera: 0.9, ahogo: 3.2,
     oyeCuclillas: 1.6, oyeAnda: 6.2, oyeCorre: 17,
@@ -22,6 +22,8 @@
     bengala: 22, // segundos que arde
     agua: [-0.5, -0.2, 0.07, 0.32], // nivel 3: altura del agua sobre el borde, con 0, 1, 2 y 3 bombas andando
     olaCuclillas: 3.4, olaAnda: 12, olaCorre: 22,
+    hora: 38, avisaHora: 2, negro: [0, 1.2, 2, 2.8], // nivel 4: cada cuánto dan la hora los relojes, cuánto antes suena, y lo que dura el corte con 0, 1, 2 y 3 andando
+    ciegas: 0.62, // nivel 5: a qué paso se anda con los ojos cerrados
   };
   const suave = u => { u = u < 0 ? 0 : u > 1 ? 1 : u; return u * u * (3 - 2 * u); };
   const h2 = (a, b) => Math.sqrt(a * a + b * b);
@@ -54,10 +56,10 @@
 
   /* ---------- lo distinto de cada partida: dos sucesos de cuatro ----------
      No cambian las reglas: llegan en los ratos de calma. `evita`: los de la partida anterior. */
-  const SUCESOS = ["apagon", "puertas", "telefono", "sillas"], SUC2 = ["calderas", "puertas", "telefono"], SUC3 = ["apagon", "puertas", "oleaje"];
+  const SUCESOS = ["apagon", "puertas", "telefono", "sillas"], SUC2 = ["calderas", "puertas", "telefono"], SUC3 = ["apagon", "puertas", "oleaje"], SUC4 = ["apagon", "puertas", "telefono"], SUC5 = ["apagon", "puertas", "silencio"], SUC = [null, null, SUC2, SUC3, SUC4, SUC5];
   function eligeSucesos(semilla, evita, mapa) {
     const r = M.azar((semilla ^ 0x77e1) >>> 0), pares = [];
-    if (mapa.nivel > 1) { const l = (mapa.nivel === 2 ? SUC2 : SUC3).filter(s => s !== "telefono" || mapa.fono); r.baraja(l); let p = l.slice(0, 2); if (p.join("+") === evita) p = [p[1], p[0]]; return Object.assign(p, { pausa: r() * 40, cual: r.ent(0, 2) }); }
+    if (mapa.nivel > 1) { const l = SUC[mapa.nivel].filter(s => s !== "telefono" || mapa.fono); r.baraja(l); let p = l.slice(0, 2); if (p.join("+") === evita) p = [p[1], p[0]]; return Object.assign(p, { pausa: r() * 40, cual: r.ent(0, 2) }); }
     for (let a = 0; a < 4; a++) for (let b = a + 1; b < 4; b++) { const p = [SUCESOS[a], SUCESOS[b]]; if (p.join("+") !== evita && (mapa.fono || b !== 2 && a !== 2)) pares.push(p); }
     return Object.assign(r.uno(pares).slice(), { pausa: r() * 40, cual: r.ent(0, 2) });
   }
@@ -65,16 +67,26 @@
     const q = est.inq, T = est.tab[0] + est.tab[1] + est.tab[2], n = est.sucN;
     if (n >= est.suc.length || est.t < 70 + est.suc.pausa || est.t - est.sucT < 50 || !(n ? T > 1 || est.t > 230 : T || est.t > 120)) return;
     if (q.est === "persigue" || q.est === "atrapa" || est.dir.corte > 0 || !(q.fuera || q.cerca > 13) || est.jug.some(j => j.haz > 0 || j.caido > 0)) return;
-    est.sucN++; est.sucT = est.t; let s = est.suc[n]; if (s === "apagon" && T === 3 && est.nivel === 1) s = "sillas"; // sin luz no hay qué apagar
+    est.sucN++; est.sucT = est.t; let s = est.suc[n]; if (s === "apagon" && T === 3 && cortaLuz(est)) s = est.nivel === 1 ? "sillas" : "silencio"; // sin luz no hay qué apagar
     est.ev.push(["suceso", s]); suceso(est, s);
     if (s === "puertas") est.mapa.puertas.forEach((p, i) => { if (est.puertas[i].ab && !est.jug.some(j => h2(j.x - p.x, j.z - p.z) < 1.3) && h2(q.x - p.x, q.z - p.z) > 1.3) mueve(est, i, false, 11, -1); });
   }
-  function suceso(est, s) { if (s === "apagon") est.apagon = 6.5; else if (s === "telefono") est.fono = 32; else if (s === "sillas") est.sillas = 1; else if (s === "calderas") est.calla = 15; else if (s === "oleaje") est.oleaje = 9; }
+  function suceso(est, s) { if (s === "apagon") est.apagon = 6.5; else if (s === "telefono") est.fono = 32; else if (s === "sillas") est.sillas = 1; else if (s === "calderas") est.calla = 15; else if (s === "oleaje") est.oleaje = 9; else if (s === "silencio") est.mudo = 16; }
   function pasaSucesos(est) { // lo que dura
     if (est.apagon > 0) est.apagon = Math.max(0, est.apagon - DT);
-    if (est.calla > 0) est.calla = Math.max(0, est.calla - DT); if (est.oleaje > 0) est.oleaje = Math.max(0, est.oleaje - DT);
+    if (est.calla > 0) est.calla = Math.max(0, est.calla - DT); if (est.oleaje > 0) est.oleaje = Math.max(0, est.oleaje - DT); if (est.mudo > 0) est.mudo = Math.max(0, est.mudo - DT); if (est.nivel === 4) daLaHora(est);
     if (est.fono > 0) { if (Math.floor(est.fono / 4) !== Math.floor((est.fono - DT) / 4) || est.fono === 32) { est.ev.push(["timbre"]); if (est.rol !== "sigue") estallo(est, est.mapa.fono.fx, est.mapa.fono.fz, 14, "timbre"); } est.fono = Math.max(0, est.fono - DT); }
   }
+
+  /* Hotel: los relojes que andan dan la hora todos juntos, con un aviso, y la luz se
+     va un momento. Sale del tiempo de la partida: en grupo, a todos les toca igual. */
+  function daLaHora(est) {
+    const T = est.tab[0] + est.tab[1] + est.tab[2], u = (est.t + (est.desfase || 0)) % K.hora, antes = est.horaU === undefined ? u : est.horaU; est.horaU = u;
+    if (!T) { est.negro = 0; return; }
+    const da = K.hora - 6; if (antes < da - K.avisaHora && u >= da - K.avisaHora) est.ev.push(["campanadas", T]);
+    est.negro = u >= da && u < da + K.negro[T] ? 1 : 0;
+  }
+  const cortaLuz = est => est.nivel === 1 || est.nivel === 5; // donde cada tablero apaga su parte del lugar
 
   function lugar(est, i, k) { // en ronda alrededor de donde se despierta
     if (!k) return i;
@@ -84,7 +96,7 @@
   /* ---------- la antesala: ahí solo se camina y se elige una puerta ----------
      Abre el anfitrión, y valen los niveles que él pasó. Si se fue, abre el siguiente que quede, con los suyos. */
   function quienAbre(est) { const va = k => est.jug[k] && !est.jug[k].ido && !est.jug[k].mudo; if (va(est.anfitrion)) return est.anfitrion; const k = est.jug.findIndex((_, i) => va(i)); return k < 0 ? est.yo : k; }
-  const hastaDe = est => lim(est.hastas[quienAbre(est)] || 1, 1, 3);
+  const hastaDe = est => lim(est.hastas[quienAbre(est)] || 1, 1, est.mapa.niveles.length);
   const puedeAbrir = (est, k, i) => est.sala && !est.elige && quienAbre(est) === k && est.mapa.niveles[i].n <= hastaDe(est);
 
   /* ---------- lo propio de los túneles y de las piscinas ---------- */
@@ -110,9 +122,9 @@
 
   /* ---------- la luz que hay en un punto, a ojo (para saber si te ven) ---------- */
   function claridad(est, x, z) {
-    let l = 0; if (est.apagon > 0) return 0;
+    let l = 0; if (est.apagon > 0 || est.negro > 0) return 0;
     for (const t of est.mapa.tubos) {
-      if (!t.vive || est.nivel === 1 && (t.sec < 3 ? est.tab[t.sec] : est.tab[0] + est.tab[1] + est.tab[2] === 3)) continue;
+      if (!t.vive || cortaLuz(est) && (t.sec < 3 ? est.tab[t.sec] : est.tab[0] + est.tab[1] + est.tab[2] === 3)) continue;
       const d = (t.x - x) * (t.x - x) + (t.z - z) * (t.z - z);
       if (d < 30 && M.ve(est.mapa.s, x, z, t.x, t.z)) l += 3.2 / (2.4 + d);
     }
@@ -227,11 +239,11 @@
     let ax = lim(e.ax || 0, -1, 1), az = lim(e.az || 0, -1, 1), l = h2(ax, az);
     if (l > 1) { ax /= l; az /= l; l = 1; }
     const agachado = !!e.agacha;
-    let corre = !!e.corre && !agachado && az < -0.3 && !j.ahogo && l > 0.5;
+    const ciegas = est.nivel === 5 && j.dentro < 0 && j.aguanta; let corre = !!e.corre && !agachado && az < -0.3 && !j.ahogo && l > 0.5 && !ciegas;
     if (j.dentro >= 0 || j.haz > 0) { ax = az = l = 0; corre = false; }
     // Correr toma impulso, y las piernas pesan antes de que se acabe el aire.
     j.imp = lim(j.imp + (corre ? DT / 0.9 : -DT / 0.45), 0, 1);
-    const vel0 = agachado ? K.cuclillas : corre ? Math.min(K.parte + (K.corre - K.parte) * suave(j.imp), K.agota + (K.corre - K.agota) * suave(j.aire / 0.4)) : K.anda * (az > 0.2 ? 0.8 : 1) * (j.ahogo > 0 ? 0.78 : 1), vel = vel0 * (est.nivel === 3 ? (1 - 0.56 * Math.min(1, j.hasta || 0)) * (j.trepa ? 0.5 : 1) : 1); // el agua frena
+    const vel0 = agachado ? K.cuclillas : corre ? Math.min(K.parte + (K.corre - K.parte) * suave(j.imp), K.agota + (K.corre - K.agota) * suave(j.aire / 0.4)) : K.anda * (az > 0.2 ? 0.8 : 1) * (j.ahogo > 0 ? 0.78 : 1), vel = vel0 * (est.nivel === 3 ? (1 - 0.56 * Math.min(1, j.hasta || 0)) * (j.trepa ? 0.5 : 1) : ciegas ? K.ciegas : 1); // el agua frena, y a ciegas se tantea
     const s = Math.sin(j.giro), c = Math.cos(j.giro);
     const qx = (ax * c + az * s) * vel, qz = (-ax * s + az * c) * vel, f = 1 - Math.exp(-DT * (j.imp > 0.3 ? 6 : l > 0 ? 9 : 12)); // lanzado, cuesta doblar y frenar
     j.vx += (qx - j.vx) * f; j.vz += (qz - j.vz) * f;
@@ -254,10 +266,10 @@
     if (e.suave) j.ruido *= 0.5; j.suave = e.suave ? 1 : 0; // el compañero que te sigue pisa donde pisas
     if (j.aire < 0.35 && j.dentro < 0) j.ruido = Math.max(j.ruido, 7 * (1 - j.aire / 0.35)); // jadeas, aunque estés quieto
 
-    // Contener la respiración (solo vale escondido)
-    if (j.dentro >= 0 && e.aguanta && !j.sinAire) {
-      j.aguanta = 1; j.aliento = Math.max(0, j.aliento - DT / (est.nivel === 2 ? 60 : K.aliento)); // cerrar los ojos casi no cansa
-      if (!j.aliento) { j.sinAire = 1.5; j.aguanta = 0; est.ev.push(["jadeo", k]); estallo(est, j.x, j.z, 7, "jadeo"); }
+    // Contener la respiración (solo vale escondido; en la fiesta es cerrar los ojos, y vale en cualquier parte)
+    if ((j.dentro >= 0 || est.nivel === 5 && !j.haz) && e.aguanta && !j.sinAire) {
+      j.aguanta = 1; j.aliento = Math.max(0, j.aliento - DT / (est.nivel === 2 || est.nivel === 5 ? 60 : est.nivel === 4 ? 40 : K.aliento)); // cerrar los ojos casi no cansa
+      if (!j.aliento) { j.sinAire = 1.5; j.aguanta = 0; est.ev.push(["jadeo", k]); if (est.nivel !== 5) estallo(est, j.x, j.z, 7, "jadeo"); }
     } else { j.aguanta = 0; j.aliento = Math.min(1, j.aliento + DT / K.toma); if (j.sinAire) j.sinAire = Math.max(0, j.sinAire - DT); }
 
     // Lanzar una lata: medio gesto y sale
@@ -284,7 +296,7 @@
     j.cinA = e.cinta ? 1 : 0;
 
     // Usar
-    j.mira = objetivo(est, j);
+    j.mira = est.nivel === 5 && j.dentro < 0 && j.aguanta ? null : objetivo(est, j);
     const usa = !!e.usa, toca = usa && !j.usaA;
     if (toca && j.mira) {
       const { q, i } = j.mira;
@@ -595,6 +607,25 @@
     if ((llego && q.pierde > 1.1) || q.pierde > 9) { est.ev.push(["perdio", q.x, q.z]); q.sosp = null; pon(q, "busca"); q.meta = -1; q.vueltas = 0; q.ve = 0; }
     return 0;
   }
+  const DESCUIDO = [0, 0, "brilla", 0, "descuida", "mirada"]; // por qué te saca del escondite: ojos que brillan, dejar de vigilarlo, mirarlo
+  /* Lo que se lanza para entretenerlos (el espejo del hotel, la caja de aplausos): van y se quedan
+     hasta que se acaba. Devuelve si está en eso. La bengala del Farolero es anterior y lleva su propia cuenta. */
+  function senuelo(est, q, activo) {
+    if (!activo) { q.bobo = 0; return false; }
+    if (!(q.bobo > 0)) {
+      if (q.est === "persigue" && q.t < 0.6) return false;
+      for (const l of est.latas) {
+        const queda = K.bengala - (est.t - l.t0); if (queda < 1.5 || l.t < 0.5 && !l.fin) continue; const d = h2(l.x - q.x, l.z - q.z);
+        if (d < 22 && seVen(est, q.x, q.z, l.x, l.z) || d < 9) { q.ben = l; q.sosp = { x: l.x, z: l.z, que: "bengala", t: est.t }; pon(q, "investiga"); q.duda = 0.5; q.bobo = 1; q.oido = 0; q.harto = 0; est.ev.push(["embobado", l.x, l.z]); break; }
+      }
+      if (!(q.bobo > 0)) return false;
+    }
+    const l = q.ben; if (!l || est.t - l.t0 > K.bengala) { q.v *= 0.8; q.duda2 = (q.duda2 || 0) + DT; if (q.duda2 > 1.6) { q.duda2 = 0; q.bobo = 0; q.ben = null; retira(est, 25 - (est.tab[0] + est.tab[1] + est.tab[2]) * 5 + est.r() * 10); } return true; }
+    if (q.duda > 0) { q.duda -= DT; q.v *= 0.8; return true; }
+    if (h2(l.x - q.x, l.z - q.z) > 1.1) camina(est, M.cerca(est.libreInq, Math.floor(l.x / CEL), Math.floor(l.z / CEL), 10), 2.2);
+    else { q.v *= 0.7; const g = Math.atan2(q.x - l.x, q.z - l.z) - q.giro; q.giro += lim(Math.atan2(Math.sin(g), Math.cos(g)), -DT * 3, DT * 3); }
+    return true;
+  }
   // Revisa alrededor; junto a un casillero, se queda oyendo. 1: terminó el turno, 2: nada más que hacer en este paso.
   function buscar(est, vivos, T, tranq) {
     const q = est.inq;
@@ -603,7 +634,7 @@
       const o = est.mapa.casilleros[q.cas]; let g = Math.atan2(q.x - o.x, q.z - o.z) - q.giro; g = Math.atan2(Math.sin(g), Math.cos(g)); q.giro += lim(g, -DT * 3, DT * 3);
       const p = vivos.find(v => v.dentro === q.cas);
       /* el que usas siempre, lo abre */ if (p && q.forza && q.oido < 1.2) { q.forza = 0; q.oyendo = 0; q.oido = 0; atrapa(est, p, "abre"); return 1; }
-      if (p && !p.aguanta) { q.oyendo = (q.oyendo || 0) + DT; if (q.oyendo > (tranq ? 2 : 1.3)) { q.oyendo = 0; q.oido = 0; atrapa(est, p, est.nivel === 2 ? "brilla" : "respira"); return 1; } }
+      if (p && !p.aguanta) { q.oyendo = (q.oyendo || 0) + DT; if (q.oyendo > (tranq ? 2 : 1.3)) { q.oyendo = 0; q.oido = 0; atrapa(est, p, DESCUIDO[est.nivel] || "respira"); return 1; } }
       if (q.oido <= 0) {
         q.oyendo = 0; q.revisados = (q.revisados || []).concat(q.cas).slice(-4);
         if (p) { // aguantaste: se convence y se va caminando, y sus pasos dicen cuándo puedes soltar el aire
@@ -625,10 +656,10 @@
     return 0;
   }
   // Lo que las otras criaturas (farolero.js, banista.js) usan del motor.
-  const H = { M, K, DT, h2, lim, celda, suave, pon, activos, camina, manda, lejano, cercaDe: (...a) => cercaDe(...a), aDistancia: (...a) => aDistancia(...a), vecina: (...a) => vecina(...a), retira: (...a) => retira(...a), atrapa: (...a) => atrapa(...a), animo: p => animo(p), pisa: (...a) => pisa(...a), seVen, loMira, camino, buscar, cazar, tapa, nube, cuantaAgua };
+  const H = { M, K, DT, h2, lim, celda, suave, pon, activos, camina, manda, lejano, cercaDe: (...a) => cercaDe(...a), aDistancia: (...a) => aDistancia(...a), vecina: (...a) => vecina(...a), retira: (...a) => retira(...a), atrapa: (...a) => atrapa(...a), animo: p => animo(p), pisa: (...a) => pisa(...a), seVen, loMira, camino, buscar, cazar, tapa, nube, cuantaAgua, claridad, senuelo };
 
   function pasoInquilino(est) {
-    if (est.nivel === 2) return Farolero.paso(est, H); if (est.nivel === 3) return Banista.paso(est, H);
+    const otro = [0, 0, Farolero, Banista, Botones, Animador][est.nivel]; if (otro) return otro.paso(est, H);
     const q = est.inq, D = est.dir, T = est.tab[0] + est.tab[1] + est.tab[2], tranq = est.op.tranquilo ? 1 : 0;
     const ox = q.x, oz = q.z;
     q.t += DT;

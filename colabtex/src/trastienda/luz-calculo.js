@@ -9,7 +9,7 @@
    Corre en varios workers (luz-obrero.js) o en Node para las pruebas. */
 export const FILAS = 12; // puntos de luz en los 2,7 m de un muro
 const PI = Math.PI;
-const RHOS = [null, { muro: 0.6, cielo: 0.7, piso: 0.24, mueble: 0.35 }, { muro: 0.34, cielo: 0.28, piso: 0.2, mueble: 0.3 }, { muro: 0.68, cielo: 0.6, piso: 0.52, mueble: 0.45 }]; // cuánta luz devuelve cada cosa, por nivel
+const RHOS = [null, { muro: 0.6, cielo: 0.7, piso: 0.24, mueble: 0.35 }, { muro: 0.34, cielo: 0.28, piso: 0.2, mueble: 0.3 }, { muro: 0.68, cielo: 0.6, piso: 0.52, mueble: 0.45 }, { muro: 0.3, cielo: 0.62, piso: 0.16, mueble: 0.28 }, { muro: 0.62, cielo: 0.7, piso: 0.42, mueble: 0.5 }]; // cuánta luz devuelve cada cosa, por nivel
 
 /* Las caras de muro, en tiras: cada tira es un rectángulo de la hoja de luz. */
 export function tiras(m) {
@@ -45,8 +45,8 @@ export function prepara(m, hoja) {
   });
   // Un escritorio, una silla o una mesa dejan pasar luz por debajo: solo cuenta la cubierta.
   const cajas = m.muebles.map(q => {
-    const hueco = { escritorio: 0.62, mesa: 0.66, silla: 0.4, silla_alta: 1.3 }[q.t] || 0;
-    return [q.x - q.hx, hueco, q.z - q.hz, q.x + q.hx, q.t === "silla" ? 0.5 : q.h, q.z + q.hz];
+    const hueco = { escritorio: 0.62, mesa: 0.66, silla: 0.4, silla_alta: 1.3, caballito: 0.3 }[q.t] || 0;
+    return [q.x - q.hx, hueco, q.z - q.hz, q.x + q.hx, q.t === "silla" ? 0.5 : q.t === "cama" ? 0.55 : q.h, q.z + q.hz];
   });
   // Puntos: piso (0..NN), cielo (NN..2NN), hoja de muros
   const T = NN * 2 + hoja.W * hoja.H;

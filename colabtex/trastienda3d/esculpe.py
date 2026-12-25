@@ -1,5 +1,5 @@
 """Formas orgánicas de Trastienda por campos de distancia: el Inquilino y la
-   mano con la linterna.  python esculpe.py [inquilino|mano|traje|farolero|banista]
+   mano con la linterna.  python esculpe.py [inquilino|mano|traje|farolero|banista|botones|animador]
    Salen a juegos/trastienda/mod/<x>.bin + .json: posición, normal, color
    (r = oclusión, g = cuánto papel queda pegado, b = tono) y huesos con peso."""
 import json, os, sys
@@ -473,6 +473,113 @@ def banista():
         return np.maximum(d - .0065 - .0014 * np.sin(y * 130 + 2 * ruido3(P, 8, 64)) * np.exp(-((y - 1.38) / .06)**2), -m)
     tono = lambda v: .5 + .28 * ruido3(v, 6, 65)
     _termina('banista', [(piel, 0), (traje, 1)], [(cara, 0), (gorro, 2), (lente, 3), (aro, 4), (dientes, 5)], tono, 32000, 20000, corte=2.12)
+
+
+# ---------------------------------------------------------------- las de los niveles 4 y 5
+def _caja(P, c, h, R=0.): q = np.abs(P - c) - h; return np.linalg.norm(np.clip(q, 0, None), axis=-1) + np.clip(q.max(-1), None, 0) - R
+def _disco(P, c, eje, r, e):   # un botón: cilindro chato de radio r y medio grosor e, mirando hacia `eje`
+    q = P - c; h = q @ eje; return np.maximum(np.linalg.norm(q - h[..., None] * eje, axis=-1) - r, np.abs(h) - e) - .0012
+def _uni(*a): a = v3(*a); return a / np.linalg.norm(a)
+
+
+def botones():
+    """Uniforme de botones de hotel, entallado y larguísimo, y una cara de tela con dos botones cosidos por ojos."""
+    def paño(P): return .0016 * ruido3(P, 22, 71) + .0007 * ruido3(P, 70, 72)
+    def saco(P):
+        Q = _q(P); ex, y, z = P[..., 0], P[..., 1], P[..., 2]; a = np.arctan2(z - .01, ex)
+        d = elipse(P, PEL + v3(0, .02, .005), v3(.142, .13, .108)); d = smin(d, capsula(P, v3(0, 1.36, .02), v3(0, 1.60, .032), .098, .112), .05); d = smin(d, elipse(P, PEC, v3(.180, .235, .126)), .05); d = smin(d, capsula(Q, v3(.04, 2.0, .03), HOM + v3(.004, .004, 0), .064, .062), .05)
+        d = smin(d, capsula(Q, HOM, COD, .060, .045), .035); d = smin(d, capsula(Q, COD, MUN + v3(0, .085, 0), .047, .036), .025)
+        d = smin(d, np.maximum(np.abs(np.hypot(ex / 1.05, (z - .012) / .98) - .062 + .05 * (y - 2.02)) - .007, np.abs(y - 2.065) - .058) - .004, .015)   # cuello parado
+        fa = np.maximum(np.abs(np.hypot(ex / 1.10, (z - .012) / .86) - .128 - .10 * np.clip(1.30 - y, 0, 1)) - .006, np.maximum(1.165 + .02 * np.clip(-z / .1, -1, 1) - y, y - 1.32)); d = smin(d, fa - .002, .02)
+        pl = .0045 * np.sin(y * 105 + 2 * ruido3(P, 7, 73)) * np.exp(-((y - 1.40) / .05)**2) * (np.abs(ex) > .28) + .003 * np.sin(y * 70 + a * 2) * np.exp(-((y - 1.45) / .07)**2) * (np.abs(ex) < .2)
+        d = np.minimum(d, np.maximum(np.abs(np.hypot(Q[..., 0] - .404, (z + .012)) - .038) - .006, np.abs(y - .945) - .042) - .002)     # puño vuelto
+        return d + pl + paño(P)
+    def pantalon(P):
+        Q = _q(P); y = P[..., 1]; d = elipse(P, PEL + v3(0, -.03, .005), v3(.128, .13, .098)); d = smin(d, capsula(Q, CAD, ROD, .082, .058), .04); d = smin(d, capsula(Q, ROD, TOB + v3(0, .055, 0), .056, .052), .03)
+        return np.maximum(d, .098 - y) + .0040 * np.sin(y * 85 + 2 * ruido3(P, 7, 74)) * (np.exp(-((y - .70) / .05)**2) + np.exp(-((y - .16) / .05)**2)) + paño(P)
+    def zapatos(P):
+        Q = _q(P); d = capsula(Q, TOB + v3(0, -.028, .025), PUN + v3(.0, .004, -.02), .046, .037); d = smin(d, elipse(Q, TOB + v3(0, .005, .01), v3(.044, .045, .052)), .02); return np.maximum(d, .002 - P[..., 1])
+    def guantes(P): Q = _q(P); d = _mano(Q, capsula(Q, MUN + v3(-.002, .075, .004), MUN, .034, .026), 1.16); return d + .0008 * ruido3(P, 60, 75) - .0022 * np.exp(-((Q[..., 1] - MUN[1] - .02) / .004)**2)
+    dor = []                                                        # bronce: dos hileras de botones, charreteras y la campanilla
+    for y in np.linspace(1.36, 1.88, 7):
+        for s in (-1, 1): x = s * (.050 + .035 * (y - 1.36) / .52); dor.append((y, x))
+    def frente(y, x): return .02 - (.098 + .030 * np.exp(-((y - 1.82) / .18)**2) + .010 * np.clip((1.42 - y) / .1, 0, 1)) * np.sqrt(max(0, 1 - (x / .20)**2)) - .006
+    bot = [(v3(x, y, frente(y, x)), _uni(x * 3, .0, -.35)) for y, x in dor]; CAMP = v3(-.165, 1.17, -.03)
+    def bronce(P):
+        Q = _q(P); d = np.full(P.shape[:-1], 9.)
+        for c, e in bot: d = np.minimum(d, elipse(P, c, v3(.0135, .0135, .0085)))
+        for u in np.linspace(-.04, .04, 9): d = np.minimum(d, capsula(Q, HOM + v3(.052, .030, u), HOM + v3(.075, -.035, u * 1.25), .0052, .0045))   # flecos
+        d = np.minimum(d, elipse(Q, HOM + v3(.012, .054, 0), v3(.062, .012, .050)))
+        d = np.minimum(d, np.maximum(np.abs(np.hypot(Q[..., 0] - .404, P[..., 2] + .012) - .046) - .003, np.abs(np.abs(P[..., 1] - .945) - .036) - .004))
+        q = P - CAMP; r = np.hypot(q[..., 0], q[..., 2]); y = q[..., 1]; d = np.minimum(d, np.maximum(np.abs(r - np.interp(-y, [0, .02, .06, .085], [.008, .024, .031, .045])) - .0035, np.abs(y + .043) - .043)); d = np.minimum(d, capsula(P, CAMP, CAMP + v3(0, .055, .0), .006, .009)); return np.minimum(d, elipse(P, CAMP + v3(0, -.088, 0), v3(.010, .010, .010)))
+    def negro(P):   # galón del pantalón, cordel de la campanilla y cinturón
+        y, z = P[..., 1], P[..., 2]; d = np.hypot(np.clip(np.abs(y - 1.338) - .017, 0, None), np.hypot(P[..., 0] / 1.10, (z - .018) / .90) - .118) - .008
+        return np.minimum(d, capsula(P, CAMP + v3(0, .05, 0), v3(-.128, 1.335, -.02), .0035, .0035))
+
+    # la cara: saco de tela relleno, costuras y una sonrisa cosida
+    CR = CAB + v3(0, .005, .0); OJ = CR + v3(.036, .016, -.0985); EO = _uni(.30, .02, -1)
+    boca = [CR + v3(.066 * np.sin(a), -.066 + .040 * np.sin(a)**2, -.004 - .092 * np.cos(a) + .006 * np.sin(a)**2) for a in np.linspace(-1.15, 1.15, 15)]
+    def cara(P):
+        Q = _q(P); d = elipse(P, CR + v3(0, .020, .006), v3(.088, .118, .100)); d = smin(d, elipse(P, CR + v3(0, -.070, -.020), v3(.068, .080, .072)), .04); d = smin(d, elipse(Q, CR + v3(.050, -.030, -.060), v3(.026, .022, .026)), .025)
+        d = smin(d, capsula(P, CR + v3(0, .002, -.103), CR + v3(0, -.022, -.112), .0085, .0125), .016); d = smin(d, capsula(P, NUC + v3(0, -.12, .01), NUC + v3(0, .05, .015), .038, .044), .03); d = smin(d, elipse(Q, CR + v3(.092, -.004, .008), v3(.010, .028, .017)), .010)
+        d = -smin(-d, elipse(Q, OJ + v3(0, 0, .004), v3(.030, .030, .018)), .010)
+        for a, b in zip(boca, boca[1:]): d = -smin(-d, capsula(P, a, b, .0062, .0062), .007)
+        co = np.abs(P[..., 0] - .004 * np.sin(P[..., 1] * 90)) ; d = d + .0022 * np.exp(-(co / .0022)**2) * (P[..., 1] > CR[1] + .03)          # costura de la frente
+        return d + .0010 * ruido3(P, 45, 76) + .0016 * ruido3(P, 16, 77)
+    def ojos(P):
+        Q = _q(P); d = _disco(Q, OJ, EO, .0245, .0030); q = Q - OJ; h = q @ EO; r = np.linalg.norm(q - h[..., None] * EO, axis=-1); d = np.minimum(d, np.maximum(np.abs(r - .0215) - .0030, np.abs(h - .0035) - .0022))
+        U = _uni(1, 0, .30); V = np.cross(EO, U); x, y = np.abs(q @ U), np.abs(q @ V); return -np.minimum(-d, np.hypot(x - .0062, y - .0062) - .0030)
+    def hilo(P):    # lo que cierra la boca y sujeta los botones
+        Q = _q(P); q = Q - OJ; h = q @ EO; U = _uni(1, 0, .30); V = np.cross(EO, U); d = np.full(P.shape[:-1], 9.)
+        for s in (-1, 1): a = OJ + EO * .0042 + U * .0062 * s + V * .0062; b = OJ + EO * .0042 - U * .0062 * s - V * .0062; d = np.minimum(d, capsula(Q, a, b, .0014, .0014))
+        for k in range(1, 14): m = boca[k]; o = v3(m[0], 0, m[2] - CR[2]) / np.linalg.norm(m[[0, 2]] - CR[[0, 2]]); i = .0022 * (-1)**k; d = np.minimum(d, capsula(P, m + o * .0036 + v3(i, .0130, 0), m + o * .0036 - v3(i, .0130, 0), .0015, .0015))
+        for k in range(4): y = .040 + k * .011; z = -.094 + .9 * max(0, y - .05)**1.6; d = np.minimum(d, capsula(P, CR + v3(-.006, y, z), CR + v3(.006, y + .003, z), .0012, .0012))
+        barb = np.minimum(capsula(Q, CR + v3(.086, .055, -.010), CR + v3(.074, -.060, -.026), .0042, .0042), capsula(Q, CR + v3(.074, -.060, -.026), CR + v3(.0, -.148, -.050), .0042, .0042)); return np.minimum(d, barb)
+    TP, TG = CR + v3(.012, .118, .010), _uni(.22, 1, -.10)
+    def gorra(P): q = P - TP; h = q @ TG; r = np.linalg.norm(q - h[..., None] * TG, axis=-1); return np.maximum(r - .083 - .10 * h, np.abs(h) - .034) - .004 + .0006 * ruido3(P, 60, 78)
+    def cinta(P): q = P - TP; h = q @ TG; r = np.linalg.norm(q - h[..., None] * TG, axis=-1); d = np.minimum(np.hypot(r - .0835, h + .030), np.hypot(r - .0905, h - .034)) - .0042; return np.minimum(d, elipse(P, TP + TG * .040, v3(.012, .012, .012)))
+    tono = lambda v: .5 + .24 * ruido3(v, 6, 79)
+    _termina('botones', [(saco, 0), (pantalon, 2), (zapatos, 4), (guantes, 5), (bronce, 3), (negro, 4)], [(cara, 1), (ojos, 4), (hilo, 4), (gorra, 0), (cinta, 3)], tono, 34000, 22000, corte=2.13, alto=2.60, rigidas=[(lambda v: np.minimum(bronce(v), negro(v)) + 9 * ((np.linalg.norm(v - CAMP, axis=1) > .16)), 0)])
+
+
+def animador():
+    """Traje de fiesta a rayas con pompones, gola de papel y, donde iba la cabeza, el cuello amarrado con una cinta. El globo va aparte (criatura.js)."""
+    def tela(P): return .0030 * ruido3(P, 11, 81) + .0010 * ruido3(P, 40, 82)
+    def traje(P):
+        Q = _q(P); ex, y, z = P[..., 0], P[..., 1], P[..., 2]; a = np.arctan2(z - .01, ex)
+        d = elipse(P, PEL + v3(0, -.01, .0), v3(.185, .17, .150)); d = smin(d, elipse(P, v3(0, 1.52, -.012), v3(.170, .20, .150)), .07); d = smin(d, elipse(P, PEC, v3(.185, .23, .130)), .06); d = smin(d, capsula(Q, v3(.04, 1.99, .03), HOM, .066, .066), .05)
+        d = smin(d, capsula(Q, HOM, COD, .074, .072), .04); d = smin(d, capsula(Q, COD, MUN + v3(0, .13, 0), .074, .088), .03); d = smin(d, capsula(Q, CAD + v3(.01, 0, 0), ROD, .112, .108), .06); d = smin(d, capsula(Q, ROD, TOB + v3(.0, .15, 0), .106, .112), .03)
+        fr = .0075 * np.sin(y * 78 + 2.4 * np.sin(a * 2) + 2.2 * ruido3(P, 6, 83)) * (np.exp(-((y - 1.42) / .06)**2) + np.exp(-((y - .98) / .05)**2) * (np.abs(ex) > .28) + np.exp(-((y - .27) / .06)**2) + .7 * np.exp(-((y - .72) / .08)**2) * (np.abs(ex) < .28))
+        return d + fr + tela(P)
+    def guantes(P): Q = _q(P); d = _mano(Q, capsula(Q, MUN + v3(-.004, .13, .01), MUN, .036, .028), 1.42); return d + .0008 * ruido3(P, 60, 84)
+    def zapatos(P):
+        Q = _q(P); d = capsula(Q, TOB + v3(0, -.020, .030), PUN + v3(.012, .010, -.02), .058, .056); d = smin(d, elipse(Q, PUN + v3(.012, .022, -.055), v3(.074, .056, .072)), .03); d = smin(d, capsula(Q, TOB, TOB + v3(0, .10, 0), .046, .050), .02); return np.maximum(d, .002 - P[..., 1])
+    pom = [v3(0, y, -.012 - r) for y, r in ((1.86, .118), (1.66, .132), (1.46, .140))] + [PUN + v3(.012, .085, -.045), PUN * [-1, 1, 1] + v3(-.012, .085, -.045)]
+    def pompon(P):
+        d = np.full(P.shape[:-1], 9.)
+        for c in pom: q = np.linalg.norm(P - c, axis=-1); m = q < .09; d = np.where(m, np.minimum(d, q - .034 - .0045 * ruido3(P, 95, 85)), np.minimum(d, q - .040))
+        return d
+    def gola(P, c=v3(0, 2.045, .022), r0=.215, k=13, e=.038, al=.0):   # papel plisado
+        q = P - c; a = np.arctan2(q[..., 2], q[..., 0]); r = np.hypot(q[..., 0], q[..., 2]); u = np.clip(r / r0, 0, 1); y = q[..., 1] - al * u + .03 * u * u - e * u * np.sin(a * k + .6 * np.sin(a * 3)); return np.maximum(np.abs(y) * .55 - .0030, np.maximum(r - r0 - .010 * np.sin(a * 5), .034 - r)) - .0006
+    def golas(P):
+        Q = _q(P); d = np.minimum(gola(P), gola(P, v3(0, 2.088, .016), .160, 11, .030, .02))
+        for y, x, z, r0 in ((.955, .398, -.010, .092), (.215, .118, .015, .118)):
+            q = Q - v3(x, y, z); a = np.arctan2(q[..., 2], q[..., 0]); r = np.hypot(q[..., 0], q[..., 2]); u = r / r0; d = np.minimum(d, np.maximum(np.abs(q[..., 1] + .02 * u - .014 * u * np.sin(a * 9)) * .6 - .0026, np.maximum(r - r0, .030 - r)))
+        return d
+    N0 = NUC + v3(0, .055, .0)
+    def cuello(P):   # la piel, retorcida y amarrada como la boca de una bolsa
+        a = np.arctan2(P[..., 2] - NUC[2], P[..., 0]); y = P[..., 1]; r = np.interp(y, [2.02, 2.12, 2.20, N0[1], N0[1] + .03, N0[1] + .065], [.056, .050, .036, .0135, .020, .030]); f = np.exp(-((y - N0[1]) / .06)**2)
+        d = np.hypot(P[..., 0], P[..., 2] - np.interp(y, [2.02, 2.2], [.03, NUC[2]])) - r * (1 + .16 * f * np.sin(a * 11 + (y - 2.1) * 26)); return np.maximum(d * .8, np.maximum(2.0 - y, y - N0[1] - .062)) + .0006 * ruido3(P, 70, 86)
+    def cinta(P):
+        q = P - N0; d = np.hypot(np.hypot(q[..., 0], q[..., 2]) - .0155, np.clip(np.abs(q[..., 1]) - .006, 0, None)) - .0042
+        for s in (-1, 1):   # moño y dos colas largas
+            E = np.array([1, 1, .42]); R = P * E; f = lambda t: (N0 + v3(s * (.040 - .040 * np.cos(t)), .021 * np.sin(t) + .006 * (1 - np.cos(t)), -.019 - .008 * np.sin(t))) * E      # cinta ancha y delgada
+            for i in range(12): d = np.minimum(d, capsula(R, f(i * .5236), f((i + 1) * .5236), .0062, .0062))
+            g = lambda i: (N0 + v3(s * (.004 + .009 * i), -.020 * i, -.022 - .013 * i + .005 * np.sin(i * 2 + s))) * E
+            for i in range(7): d = np.minimum(d, capsula(R, g(i), g(i + 1), .0062, .0066))
+        return d
+    tono = lambda v: .5 + .26 * ruido3(v, 6, 87)
+    _termina('animador', [(traje, 0), (guantes, 1), (zapatos, 2), (pompon, 3), (golas, 5)], [(cuello, 1), (cinta, 4), (golas, 5)], tono, 40000, 9000, corte=2.125, alto=2.36)
 
 
 if __name__ == '__main__':
