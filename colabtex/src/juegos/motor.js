@@ -7093,17 +7093,24 @@ export function redBoxhead(p, js = jugadoresDe(p), listos = true) {
    contaron la suya, o con el `cierra` de alguien que ya contó: cubre al que
    cerró la pestaña sin abandonar. Ganan juntos los que salieron. */
 export const TS_NIVELES = { oficinas: "Las oficinas", tuneles: "Los túneles", piscinas: "Las piscinas", hotel: "El hotel", fiesta: "La fiesta" };
-/* El nivel que eligió quien abrió la sala, 1 a 5. Una sala de antes no lo trae: son las oficinas. */
-export const nivelTrastienda = p => Math.max(0, Object.keys(TS_NIVELES).indexOf(p && p.variante)) + 1;
+/* Dónde parte la sala: 1 a 5 un nivel, 0 la antesala («puertas»), donde el
+   anfitrión camina hasta la puerta que quiere y la jugada `nivel` dice cuál
+   abrió. Quien nunca salió de las oficinas abre la sala directo en ellas.
+   Una sala de antes no trae nada: son las oficinas. */
+export const nivelTrastienda = p => p && p.variante === "puertas" ? 0 : Math.max(0, Object.keys(TS_NIVELES).indexOf(p && p.variante)) + 1;
+export const varianteTrastienda = nivel => ["puertas", ...Object.keys(TS_NIVELES)][nivel] || "oficinas";
 export function redTrastienda(p, js = jugadoresDe(p), listos = true) {
   const ids = new Set(js.map(j => j.uid)), hechos = {}, fuera = {}, hist = [];
   const ent = (x, max) => Number.isInteger(x) && x >= 0 && x <= max ? x : 0;
-  let fin = false, porCierre = false;
+  let fin = false, porCierre = false, nivel = nivelTrastienda(p);
   const completo = () => js.length > 0 && js.every(j => fuera[j.uid] || hechos[j.uid]);
   for (const j of jugadasDe(p)) {
     if (fin || !ids.has(j.uid) || fuera[j.uid]) continue;
     if (j.t === "abandona") { if (!hechos[j.uid]) { fuera[j.uid] = true; hist.push({ e: "abandona", uid: j.uid }); } }
     else if (!listos) continue;
+    /* La primera puerta que se abre vale. No se exige que sea el anfitrión: si
+       se le cae la conexión, abre otro, y quién puede lo decide el juego. */
+    else if (!nivel) { if (j.t !== "nivel" || ![1, 2, 3, 4, 5].includes(j.n)) continue; nivel = j.n; hist.push({ e: "nivel", uid: j.uid, n: j.n }); }
     else if (j.t === "hecho" && !hechos[j.uid] && (j.q === "sale" || j.q === "muere")) {
       hechos[j.uid] = { q: j.q, s: ent(j.s, 86400), n: ent(j.n, 7), b: ent(j.b, 3), r: ent(j.r, 99), v: ent(j.v, 99) };
       hist.push({ e: j.q, uid: j.uid });
@@ -7114,7 +7121,7 @@ export function redTrastienda(p, js = jugadoresDe(p), listos = true) {
   const equipos = {}, salieron = js.filter(j => hechos[j.uid]?.q === "sale").map(j => j.uid);
   for (const j of js) equipos[j.uid] = salieron.includes(j.uid) ? "afuera" : "adentro";
   return {
-    fase: !listos ? "espera" : fin ? "fin" : "jugando", turno: "", nivel: nivelTrastienda(p), hechos, fuera, equipos, salieron, hist,
+    fase: !listos ? "espera" : fin ? "fin" : "jugando", turno: "", nivel, hechos, fuera, equipos, salieron, hist,
     nombresEq: { afuera: "que encontró la salida", adentro: "que se quedó adentro" },
     ganador: !fin ? null : salieron.length ? "eq:afuera" : "",
     motivo: !fin ? "" : salieron.length ? (salieron.length === js.length ? "todosafuera" : "salida") : Object.keys(hechos).length ? "adentro" : "abandono"

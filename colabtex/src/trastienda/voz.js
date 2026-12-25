@@ -71,6 +71,8 @@ export function crea(ctx, { senal, conf, est, ojos, ui, alMicro }) {
     toque() { if (ac && ac.state !== "running") ac.resume(); }, // si volvió a entrar sola, suena desde el primer toque
     ajusta() { tecla = false; cerrado = false; micro(); },
     camara(c) { cam = c; },
+    // Partida nueva con los mismos: el buzón es otro, así que se sale del viejo y se entra al nuevo sin pedir nada.
+    muda() { if (!activa()) { pinta(); return; } for (const u of [...gente.keys()]) pon(u, null); voz.salir(); estado = null; voz = null; entra(); },
     // Al saber quiénes son. Quien ya estaba en la voz de esta sala, o de la que pidió la revancha, vuelve sin apretar nada.
     lista() { pinta(); let q = ""; try { q = sessionStorage.getItem(RECUERDA) || ""; } catch (_) { /* sin guardado */ } if (q && conf() && (q === conf().sala || q === conf().origen)) entra(); },
   };

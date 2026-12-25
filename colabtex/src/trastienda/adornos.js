@@ -34,6 +34,18 @@ const retratos = () => lienzo(1024, 640, c => {
   }
 });
 
+/* Globos: `l` es una lista de [x, y, z, giro, tamaño, color]. */
+function globos(mat, G, l) {
+  const perfil = Array.from({ length: 23 }, (_, i) => { const u = i / 22 * Math.PI, y = -Math.cos(u); return new THREE.Vector2(Math.max(0.0001, Math.sin(u) * 0.135 * (y < 0 ? 1 - 0.24 * y * y : 1)), y * 0.165); });
+  const g = new THREE.LatheGeometry(perfil, 22), nudo = new THREE.ConeGeometry(0.016, 0.03, 10).translate(0, -0.172, 0), junta = (a, b) => { const o = new THREE.BufferGeometry(); for (const n of ["position", "normal"]) { const x = new Float32Array(a.attributes[n].array.length + b.attributes[n].array.length); x.set(a.attributes[n].array); x.set(b.attributes[n].array, a.attributes[n].array.length); o.setAttribute(n, new THREE.BufferAttribute(x, 3)); } o.setIndex([...a.index.array, ...Array.from(b.index.array, i => i + a.attributes.position.count)]); return o; };
+  const geo = junta(g, nudo), q = new THREE.InstancedMesh(geo, mat.globo(), l.length), tin = new Float32Array(l.length * 3), m = new THREE.Matrix4(), e = new THREE.Euler(), Q = new THREE.Quaternion(); l.forEach(([x, y, z, ry, t, c], i) => { q.setMatrixAt(i, m.compose(new THREE.Vector3(x, y, z), Q.setFromEuler(e.set(0, ry, 0)), new THREE.Vector3(t, t, t))); tin.set(c, i * 3); }); geo.setAttribute("aTinte", new THREE.InstancedBufferAttribute(tin, 3)); q.frustumCulled = false; q.castShadow = true; G.add(q);
+}
+/* Lo que se cuela de la fiesta en su nicho de la antesala: tres globos con su cordel. Sin las piezas de arriba, que pesan. */
+export function racimo(mat, G, { x1, z0 }, alto) {
+  const l = [[0.42, 0.5, 0, 0], [0.66, 0.78, 0.05, 1], [0.36, 0.98, 0.02, 2]].map(([a, b, y, c]) => [x1 - a, alto - 0.17 - y, z0 + b, a * 9, 1, LATEX[c]]); globos(mat, G, l);
+  const hilo = new THREE.CylinderGeometry(0.0018, 0.0018, 1.1, 4), m = new THREE.MeshBasicMaterial({ color: 0x4a4436 }); for (const [x, y, z] of l) { const q = new THREE.Mesh(hilo, m); q.position.set(x, y - 0.73, z); G.add(q); }
+}
+
 export function crea({ ctx, mapa, luz, mat, G, pon, r, NV }) {
   const telas = [], { s, salas, deSala, NT, ALTO } = mapa, en = (x, z) => { const i = Math.floor(x / CEL), j = Math.floor(z / CEL); return i < 0 || j < 0 || i >= N || j >= N ? 1 : s[j * N + i]; }, sala = (x, z) => salas[deSala[Math.floor(z / 0.6) * NT + Math.floor(x / 0.6)]];
   const caras = luz.hoja.lista.filter(t => t.tipo === 1), pared = (t, b, d) => { const n = GIROS[t.g], p = (t.a + (t.g < 2 ? 1 : 0)) * CEL; return t.g % 2 ? [p + n[0] * d, b] : [b, p + n[1] * d]; };
@@ -57,9 +69,7 @@ export function crea({ ctx, mapa, luz, mat, G, pon, r, NV }) {
     const l = [], suelto = (x, z, c, y = 0, h = 0.9 + r() * 0.5) => { const t = 0.9 + r() * 0.22; l.push([x, ALTO - 0.165 * t - y, z, r() * TAU, t, c]); pon("cordel", x, ALTO - 0.345 * t - y, z, 0, [1, 1, 1], [1, 1, h], Math.PI / 2); };
     for (const q of salas) { if (q.pasillo || q.c < 0 || r() < 0.45) continue; const n = r.ent(2, 5); for (let k = 0; k < n; k++) { const x = (q.x + 1 + r() * (q.w - 2)) * 0.6, z = (q.z + 1 + r() * (q.h - 2)) * 0.6; let bien = true; for (const [a, b] of [[0, 0], [0.22, 0], [-0.22, 0], [0, 0.22], [0, -0.22]]) if (en(x + a, z + b)) bien = false; if (bien && !l.some(g => (g[0] - x) ** 2 + (g[2] - z) ** 2 < 0.12)) suelto(x, z, r.uno(LATEX)); } }
     mapa.tableros.forEach((t, k) => { const d = GIROS[t.g], e = lado(t.g); for (const [a, b, y] of [[-0.17, 0.05, 0], [0.16, 0.0, 0.04], [0, 0.26, 0.02]]) suelto(t.x + e[0] * a + d[0] * b, t.z + e[1] * a + d[1] * b, LATEX[k], y, 1.25); });
-    const perfil = Array.from({ length: 23 }, (_, i) => { const u = i / 22 * Math.PI, y = -Math.cos(u); return new THREE.Vector2(Math.max(0.0001, Math.sin(u) * 0.135 * (y < 0 ? 1 - 0.24 * y * y : 1)), y * 0.165); });
-    const g = new THREE.LatheGeometry(perfil, 22), nudo = new THREE.ConeGeometry(0.016, 0.03, 10).translate(0, -0.172, 0), junta = (a, b) => { const o = new THREE.BufferGeometry(); for (const n of ["position", "normal"]) { const x = new Float32Array(a.attributes[n].array.length + b.attributes[n].array.length); x.set(a.attributes[n].array); x.set(b.attributes[n].array, a.attributes[n].array.length); o.setAttribute(n, new THREE.BufferAttribute(x, 3)); } o.setIndex([...a.index.array, ...Array.from(b.index.array, i => i + a.attributes.position.count)]); return o; };
-    const geo = junta(g, nudo), q = new THREE.InstancedMesh(geo, mat.globo(), l.length), tin = new Float32Array(l.length * 3), m = new THREE.Matrix4(), e = new THREE.Euler(), Q = new THREE.Quaternion(); l.forEach(([x, y, z, ry, t, c], i) => { q.setMatrixAt(i, m.compose(new THREE.Vector3(x, y, z), Q.setFromEuler(e.set(0, ry, 0)), new THREE.Vector3(t, t, t))); tin.set(c, i * 3); }); geo.setAttribute("aTinte", new THREE.InstancedBufferAttribute(tin, 3)); q.frustumCulled = false; q.castShadow = true; G.add(q);
+    globos(mat, G, l);
 
     /* El letrero, con el nombre de quien juega, en el muro que más tiene de frente al despertar */
     const I = mapa.inicio, dx = -Math.sin(I.giro), dz = -Math.cos(I.giro); let mejor = null, mv = -9;

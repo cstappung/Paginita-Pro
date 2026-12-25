@@ -16,7 +16,7 @@
     radio: 0.26, cuclillas: 1.15, anda: 2.15, corre: 4.8, parte: 3.1, agota: 3.75, aire: 8, repone: 10, espera: 0.9, ahogo: 3.2,
     oyeCuclillas: 1.6, oyeAnda: 6.2, oyeCorre: 17,
     bateria: 330, pila: 0.55, cintas: 14, vidas: 3, bajar: 2.4, abrir: 2.6, aliento: 25, toma: 2.5, // aguantas 25 s y lo recuperas en 2,5
-    alcance: 0.95, rescata: 1.7, preso: 150, registra: 1.5, fusible: 0.95, latas: 3, tira: 9.5, oyeLata: 16,
+    alcance: 0.95, rescata: 1.7, preso: 150, registra: 1.5, fusible: 0.95, nivel: 1.1, latas: 3, tira: 9.5, oyeLata: 16,
     mete: 1.3, meteCorre: 0.85, saca: 0.95,
     ronda: 1.15, investiga: 2.3, persigue: 4.2, extra: 0.16,
     bengala: 22, // segundos que arde
@@ -39,11 +39,12 @@
       caj: mapa.cajones.map(() => 1), fus: mapa.faltan.map(v => v ? 0 : 1), llevan: 0, latas: [], usos: mapa.casilleros.map(() => 0), // `llevan`: los fusibles son del grupo
       r: M.azar((semilla ^ 0x51ab3) >>> 0),
       suc: eligeSucesos(semilla, op && op.evita, mapa), sucN: 0, sucT: 0, fono: 0, apagon: 0, sillas: 0, // lo distinto de esta partida
+      sala: !!mapa.sala, hastas: [], anfitrion: op && op.anfitrion || 0, elige: 0, // la antesala: hasta qué nivel tiene abierto cada uno, quién abre la sala y la puerta que se abrió
     };
     est.libreInq = est.pisaInq = M.camina(mapa.s, mapa.muebles, 2); // `pisaInq`: por dónde puede ir él (el Bañista, solo por el agua)
     // `yo`: a quién maneja esta pantalla. `rol`: "dirige" mueve al Inquilino y decide a quién atrapa; "sigue" lo recibe (red.js).
     const n = lim(op && op.n || 1, 1, 4); est.yo = op && op.yo || 0; est.rol = op && op.rol || "dirige"; est.varios = n > 1;
-    for (let k = 0; k < n; k++) est.jug.push(jugador(lugar(est, mapa.inicio, k)));
+    for (let k = 0; k < n; k++) { est.jug.push(jugador(lugar(est, mapa.inicio, k))); est.hastas.push(k === est.yo && op && op.hasta || 1); }
     est.inq = {
       x: 1, z: 1, giro: 0, v: 0, est: "lejos", t: 0, meta: -1, campo: new Float32Array(N * N), campoT: 0, campoC: -2,
       ve: 0, sigue: 0, sosp: null, ira: 0, pie: 0, quieto: 0, fuera: true, ultimo: null, px: 0, pz: 0, asomo: 0, hx: 0, hz: 0,
@@ -92,6 +93,12 @@
     const a = i.giro + [0, 2.1, -2.1, 3.14][k], c = M.cerca(est.libreInq, Math.floor((i.x - Math.sin(a) * 0.9) / CEL), Math.floor((i.z - Math.cos(a) * 0.9) / CEL), 9);
     return c < 0 ? i : { x: (c % N + 0.5) * CEL, z: ((c / N | 0) + 0.5) * CEL, giro: i.giro };
   }
+  /* ---------- la antesala: ahí solo se camina y se elige una puerta ----------
+     Abre el anfitrión, y valen los niveles que él pasó. Si se fue, abre el siguiente que quede, con los suyos. */
+  function quienAbre(est) { const va = k => est.jug[k] && !est.jug[k].ido && !est.jug[k].mudo; if (va(est.anfitrion)) return est.anfitrion; const k = est.jug.findIndex((_, i) => va(i)); return k < 0 ? est.yo : k; }
+  const hastaDe = est => lim(est.hastas[quienAbre(est)] || 1, 1, est.mapa.niveles.length);
+  const puedeAbrir = (est, k, i) => est.sala && !est.elige && quienAbre(est) === k && est.mapa.niveles[i].n <= hastaDe(est);
+
   /* ---------- lo propio de los túneles y de las piscinas ---------- */
   // Cuánto vapor sale ahora de la fuga i: 0..1. Sopla ocho segundos y descansa cuatro; cerrada su llave, no sale más.
   function nube(est, i) { const v = est.mapa.vapor[i]; if (est.tab[v.sec] || est.calla > 0) return 0; const u = (est.t + (est.desfase || 0) + v.fase + 1200) % 12; return suave(u / 1.2) * (1 - suave((u - 8) / 1.4)); }
@@ -179,6 +186,7 @@
     m.cajones.forEach((o, i) => { if (est.caj[i]) prueba("registra", i, o.x, o.z, 1.3, 0, o); });
     m.casilleros.forEach((o, i) => prueba(est.varios && est.jug.some(p => p.preso && p.dentro === i) ? "rescate" : "casillero", i, o.x, o.z, 1.35, 0, o));
     m.puertas.forEach((o, i) => prueba("puerta", i, o.x, o.z, 1.45, -0.1, o));
+    if (m.sala) { m.niveles.forEach((o, i) => prueba("nivel", i, o.x, o.z, 1.6, 0.1, o)); return mejor; }
     prueba("salida", 0, m.salida.x, m.salida.z, 1.4, 0.1, m.salida);
     if (est.fono > 0) prueba("telefono", 0, m.fono.x, m.fono.z, 1.6, 0.4, { t: "fono" });
     return mejor;
@@ -194,6 +202,7 @@
     est.jug.forEach((j, i) => pasoJugador(est, j, i, entradas[i] || {}));
     est.puertas.forEach(p => { p.v += lim(p.ab - p.v, -DT * 2.6, DT * 2.6); });
     for (const l of est.latas) if (!l.fin) vuela(est, l);
+    if (est.sala) return est; // aquí no hay nadie más, y no se gana ni se pierde
     pasaSucesos(est); if (est.nivel === 3) sube(est);
     if (est.rol === "sigue") sigueInquilino(est); else { pasoInquilino(est); encierros(est); sucesos(est); }
     siente(est);
@@ -303,13 +312,14 @@
       } else if (q === "sale") sale(est, j, k);
       else if (q === "telefono") { est.fono = 0; est.descolgado = 1; est.ev.push(["contesta", k, est.suc.cual]); }
       else if (q === "salida" && est.tab[0] + est.tab[1] + est.tab[2] < 3) est.ev.push(["trabada", k]);
+      else if (q === "nivel" && !puedeAbrir(est, k, i)) est.ev.push(["cerrada", k, i]);
     }
     // Lo que se mantiene: la palanca, la salida, registrar un archivador, poner un fusible.
-    const q = j.mira && !(j.tras > 0) && j.mira.q, sost = usa && (q === "tablero" || q === "rescate" || q === "registra" || (q === "fusible" && est.llevan > 0) || (q === "salida" && est.tab[0] + est.tab[1] + est.tab[2] === 3)) && l < 0.3;
+    const q = j.mira && !(j.tras > 0) && j.mira.q, sost = usa && (q === "tablero" || q === "rescate" || q === "registra" || (q === "nivel" && puedeAbrir(est, k, j.mira.i)) || (q === "fusible" && est.llevan > 0) || (q === "salida" && est.tab[0] + est.tab[1] + est.tab[2] === 3)) && l < 0.3;
     if (sost) {
       if (j.haz === 0) est.ev.push(["agarra", k, q, j.mira.i]);
       if (j.haz === 0 && q === "registra") estallo(est, j.x, j.z, 4, "cajon");
-      j.haz += DT / (q === "tablero" ? K.bajar : q === "rescate" ? K.rescata : q === "registra" ? K.registra : q === "fusible" ? K.fusible : K.abrir); j.hazQ = q;
+      j.haz += DT / (q === "tablero" ? K.bajar : q === "rescate" ? K.rescata : q === "registra" ? K.registra : q === "fusible" ? K.fusible : q === "nivel" ? K.nivel : K.abrir); j.hazQ = q;
       if (q === "tablero") est.baja[j.mira.i] = j.haz;
       if (j.haz >= 1) {
         j.haz = 0; j.hazQ = null;
@@ -317,6 +327,7 @@
         else if (q === "registra") { const i = j.mira.i, h = est.mapa.cajones[i].que, a = j.da >= 0 && est.jug[j.da].vivo ? est.jug[j.da] : j; abreCajon(est, i); if (h === "pila") a.bateria = Math.min(1, a.bateria + K.pila); if (h === "lata" && a.latas < K.latas) a.latas++; est.ev.push(["registra", k, i, h]); estallo(est, j.x, j.z, 5, "cajon"); }
         else if (q === "fusible") { est.fus[j.mira.i] = 1; est.llevan = Math.max(0, est.llevan - 1); est.ev.push(["fusible", k, j.mira.i]); estallo(est, j.x, j.z, 4, "cajon"); }
         else if (q === "rescate") { const p = est.jug.findIndex(p => p.preso && p.dentro === j.mira.i); if (p >= 0) { suelta(est, p); est.ev.push(["rescata", k, p]); estallo(est, j.x, j.z, 6, "casillero"); } }
+        else if (q === "nivel") { est.elige = est.mapa.niveles[j.mira.i].n; est.ev.push(["elige", k, est.elige]); }
         else { j.fuera = true; est.abre = 1; est.ev.push(["escapa", k]); }
       }
     } else if (j.haz > 0) { if (j.hazQ === "tablero") est.baja.forEach((v, i) => { if (!est.tab[i]) est.baja[i] = 0; }); est.ev.push(["suelta", k]); j.haz = 0; j.hazQ = null; }
@@ -899,5 +910,5 @@
     return null;
   }
 
-  return { crea, paso, aplica, despierta, jugador, claridad, objetivo, seVen, camino, SUCESOS, hojaCas, haciaFuera, nube, tapa, cuantaAgua, K, DT, VERSION, celda };
+  return { quienAbre, hastaDe, puedeAbrir, crea, paso, aplica, despierta, jugador, claridad, objetivo, seVen, camino, SUCESOS, hojaCas, haciaFuera, nube, tapa, cuantaAgua, K, DT, VERSION, celda };
 });
