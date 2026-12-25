@@ -95,7 +95,7 @@ export function crea({ ctx, mapa, luz, mat, G, pon, r, NV }) {
 export function relojes(mapa, suelta) {
   const l = mapa.tableros.map((t, k) => {
     const d = GIROS[t.g], ry = t.g * Math.PI / 2, pone = (n, f, y) => { const q = suelta(n); q.castShadow = false; q.rotation.order = "YXZ"; q.rotation.y = ry; q.position.set(t.x + d[0] * f, y, t.z + d[1] * f); return q; };
-    const cuerda = pone("cuerda", 0.200, 1.555), hora = pone("relojAguja", 0.176, 1.64), min = pone("relojAguja", 0.180, 1.64), pend = pone("relojPendulo", 0, 1.27); cuerda.rotation.y = ry - Math.PI / 2; hora.scale.set(1.2, 0.100, 1); min.scale.set(0.9, 0.150, 1); return { cuerda, hora, min, pend, m: [0.83, 0.25, 0.66][k], h: [2.83, 7.25, 10.66][k] / 12 };
+    const cuerda = pone("cuerda", 0.200, 1.555), hora = pone("relojAguja", 0.176, 1.64), min = pone("relojAguja", 0.180, 1.64), pend = pone("relojPendulo", 0, 1.27); cuerda.rotation.y = ry - Math.PI / 2; hora.scale.set(0.26, 0.100, 1); min.scale.set(0.19, 0.150, 1); return { cuerda, hora, min, pend, m: [0.83, 0.25, 0.66][k], h: [2.83, 7.25, 10.66][k] / 12 };
   });
   return { cuerdas: l.map(q => q.cuerda), cuadro(est, T) { const u = est.horaU || 0, v = est.negro ? 0 : (u - 32) / 38; l.forEach((q, i) => { q.cuerda.rotation.x = -est.baja[i] * 7.5; if (est.tab[i]) { q.min.rotation.z = -v * TAU; q.hora.rotation.z = -v * TAU / 12; q.pend.rotation.z = Math.sin(T * Math.PI) * 0.065; } else { q.min.rotation.z = -(q.m + est.baja[i] * 0.6) * TAU; q.hora.rotation.z = -q.h * TAU; } }); } };
 }

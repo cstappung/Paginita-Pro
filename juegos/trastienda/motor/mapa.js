@@ -473,6 +473,11 @@
       return null;
     }
 
+    if (T4 || T5) for (const t of tableros) { // un reloj o una torta a oscuras no se encuentra: su sala siempre tiene al menos una lámpara
+      const v = deSala[Math.floor(t.fz / 0.6) * NT + Math.floor(t.fx / 0.6)], l = tubos.filter(u => deSala[Math.floor(u.z / 0.6) * NT + Math.floor(u.x / 0.6)] === v);
+      if (l.length && !l.some(u => u.vive)) l.sort((a, b) => (a.x - t.x) ** 2 + (a.z - t.z) ** 2 - (b.x - t.x) ** 2 - (b.z - t.z) ** 2)[0].vive = true;
+    }
+
     if (nv > 1) for (const o of sueltos) if (o.t === "nota") o.n += (nv - 1) * 10; // cada nivel tiene sus hojas: textos.js
     return {
       nivel: nv, hondo, pozas, vapor,
