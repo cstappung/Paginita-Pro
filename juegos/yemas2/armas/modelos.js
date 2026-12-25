@@ -3,9 +3,9 @@
 import * as THREE from 'three';
 const { creaMaterial, creaVidrio, ponDetalle } = await import(new URL('./materiales.js' + new URL(import.meta.url).search, import.meta.url).href);
 
-let base = new URL('./', import.meta.url).href, calidad = 'media', renderer = null;
+let base = new URL('./', import.meta.url).href, calidad = 'media', renderer = null, luz = null;
 const sello = new URL(import.meta.url).search, pedidos = new Map(), listos = new Map();
-export function ajusta(o) { if (o.base) base = o.base.endsWith('/') ? o.base : o.base + '/'; calidad = o.calidad ?? calidad; renderer = o.renderer ?? renderer; }
+export function ajusta(o) { if (o.base) base = o.base.endsWith('/') ? o.base : o.base + '/'; calidad = o.calidad ?? calidad; renderer = o.renderer ?? renderer; luz = o.luz ?? luz; }
 const pide = async (r) => { for (let i = 0; ; i++) try { const x = await fetch(`${base}modelos/${r}${sello}`); if (!x.ok) throw Error(`${r}: ${x.status}`); return x; } catch (e) { if (i > 1) throw e; await new Promise((s) => setTimeout(s, 500 << i)); } };
 const infla = async (r) => { const b = await r.arrayBuffer(), u = new Uint8Array(b); return u[0] === 0x1f && u[1] === 0x8b ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b; };
 const imagen = async (r) => createImageBitmap(await (await pide(r)).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
@@ -56,4 +56,17 @@ export function arma(M, mejorada) {
   if (M.geoVidrio) { const v = new THREE.SkinnedMesh(M.geoVidrio, creaVidrio()); v.frustumCulled = false; v.renderOrder = 2; g.add(v); v.bind(s.skeleton, s.bindMatrix); }
   return { grupo: g, malla: s, huesos: hs, puntos: M.puntos, M, mat };
 }
-export function mundo(M, mejorada) { const mat = (M.mats[mejorada ? 'wm' : 'w'] ??= creaMaterial(M.nombresMundo, { mejorada, bocaZ: zBoca(M) })); mat.userData.compartido = true; const g = new THREE.Mesh(M.geoMundo, mat); g.castShadow = true; return g; }
+// Lo que se ve en el mapa recibe la luz horneada del juego, si la pasó en `prepara`.
+function deMapa(mat) { mat.userData.compartido = true; if (!luz) return mat; const mia = mat.onBeforeCompile; mia.clave = 'arma-' + mat.customProgramCacheKey(); return luz(mat, mia) ?? mat; }
+export function mundo(M, mejorada) { const mat = (M.mats[mejorada ? 'wm' : 'w'] ??= deMapa(creaMaterial(M.nombresMundo, { mejorada, bocaZ: zBoca(M) }))), g = new THREE.Mesh(M.geoMundo, mat); g.castShadow = true; return g; }
+
+// Un solo hueso del arma como pieza suelta, centrada en el origen.
+export function pieza(M, hueso) {
+  const k = 'p:' + hueso; if (!M.mats[k]) {
+    const n = M.huesos.findIndex((h) => h.n === hueso), G = M.geo, si = G.attributes.skinIndex, ix = G.index, nuevo = new Map(), I = [];
+    for (let i = 0; i < ix.count; i += 3) if (si.getX(ix.getX(i)) === n) for (let j = 0; j < 3; j++) { const v = ix.getX(i + j); if (!nuevo.has(v)) nuevo.set(v, nuevo.size); I.push(nuevo.get(v)); }
+    const g = new THREE.BufferGeometry(); for (const [a, T] of [['position', Float32Array], ['normal', Int8Array], ['materia', Uint8Array], ['uvA', Uint16Array]]) { const A = G.attributes[a], c = A.itemSize, d = new T(nuevo.size * c); for (const [v, w] of nuevo) for (let j = 0; j < c; j++) d[w * c + j] = A.array[v * c + j]; g.setAttribute(a, new THREE.BufferAttribute(d, c, A.normalized)); }
+    g.setIndex(I); g.computeBoundingBox(); g.computeBoundingSphere(); g.userData.compartido = true; M.mats[k] = { g, m: deMapa(creaMaterial(M.nombres, { horno: M.horno, bocaZ: zBoca(M) })) };
+  }
+  const { g, m } = M.mats[k], r = new THREE.Mesh(g, m); r.castShadow = true; g.boundingBox.getCenter(r.position).negate(); return r;
+}

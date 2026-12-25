@@ -90,15 +90,15 @@ export function crearVista({ escena, camara, calidad = 'media', alSonar = () => 
     raiz, par, get arma() { return a; },
     equipa(n, { mejorada: m = false } = {}) {
       if (!ARSENAL[n]) return; if (a) a.grupo.visible = false; a = null; id = n; mejorada = m; clave = n + (m ? '+' : ''); g = guion(n); d = { ...ARSENAL[n], ...(m ? ARSENAL[n].mejorada : null) };
-      saca = 0; bajando = -1; rec = null; tr = null; recPeso = 0; abierto = false; ciclo = 9; calor = 0; humea = 0; atras = 0; vuelve = 0; golpe.quieto(); muestra(); alSonar('sacar');
+      saca = 0; bajando = -1; rec = null; tr = null; recPeso = 0; abierto = false; ciclo = 9; calor = 0; humea = 0; atras = 0; vuelve = 0; golpe.quieto(); muestra(); alSonar('sacar', id);
     },
-    guarda() { if (bajando < 0) { bajando = 0; alSonar('guardar'); } },
+    guarda() { if (bajando < 0) { bajando = 0; alSonar('guardar', id); } },
     dispara({ ultima = false } = {}) {
       if (!a || !g) return; tiro++; ciclo = 0; aprieta = 1; calor = Math.min(1, calor + (d.modo === 'auto' ? .035 : .09)); humea = .9; if (ultima && g.abre && !g.noQueda) abierto = true; if (g.tras && !(ultima && g.trasNoUltima)) { const L = [g.tras].flat(); tr = { K: L[tiro % L.length], t: 0 }; rec = null; }
       const s = 1 - ap * .45, q = 1 - ap * .72, l = azar(-1, 1), K = g.pat; golpe.empuja([l * .3 * q + K[0] * q, K[1] * (1 - ap * .8), K[2] * s, K[3] * q * azar(.85, 1.1), K[4] * q * (l * .8 + .2), K[5] * q * (l * .7 - .3)]);
       cuerpo.updateMatrixWorld(true); fogon(); if (g.vaina && !g.guardaVaina) casquete(); g.alTiro?.(vista);
     },
-    enSeco() { aprieta = 1; golpe.empuja([0, 0, .06, 12, 0, 4]); alSonar('seco'); },
+    enSeco() { aprieta = 1; golpe.empuja([0, 0, .06, 12, 0, 4]); alSonar('seco', id); },
     golpea() { if (g?.golpe) { tiro = ciclo < 1.1 ? tiro + 1 : 0; ciclo = 0; tr = { K: g.tras[tiro % g.tras.length], t: 0 }; rec = null; } else haz('golpea'); },
     lanza(tipo) { haz(tipo); },
     bebe(color) { haz('bebe', color); },
@@ -126,7 +126,7 @@ export function crearVista({ escena, camara, calidad = 'media', alSonar = () => 
       else if (tr) { tr.t += dt; p = tr.t / tr.K.dura; if (p < 1) { pista = tr.K; flojo = tr.K.flojo ?? .6; } else tr = null; }
       if (pista && (rec !== pista || p < pAntes)) { pAntes = 0; rec = pista; }
       if (pista) {
-        recPeso = 1; evalua(pista.arma, p, capa); for (const [n, H] of Object.entries(pista.huesos ?? {})) hueso(n, H, p); for (const v of pista.ev ?? []) if (v[0] > pAntes && v[0] <= p) { v[1] && alSonar(v[1]); v[2] && golpe.empuja(v[2]); v[3] && ACCION[v[3]]?.(); } if (R?.vacia && p < .5) abierto = !!g.abre && !g.noQueda; pAntes = p; atras = p;
+        recPeso = 1; evalua(pista.arma, p, capa); for (const [n, H] of Object.entries(pista.huesos ?? {})) hueso(n, H, p); for (const v of pista.ev ?? []) if (v[0] > pAntes && v[0] <= p) { v[1] && alSonar(v[1], id); v[2] && golpe.empuja(v[2]); v[3] && ACCION[v[3]]?.(); } if (R?.vacia && p < .5) abierto = !!g.abre && !g.noQueda; pAntes = p; atras = p;
       } else {
         if (rec) { rec = null; vuelve = atras > .9 ? 0 : 1; copia(tUlt, tI); for (const [n, b] of Object.entries(a.huesos)) if (n !== 'raiz' && n !== g.abre) { b.position.copy(b.userData.reposo); b.quaternion.identity(); } if (atras > .9) abierto = false; }
         recPeso *= Math.exp(-dt * 16);
@@ -142,7 +142,7 @@ export function crearVista({ escena, camara, calidad = 'media', alSonar = () => 
       calor *= Math.exp(-dt * .55); a.mat.userData.u.caliente.value = Math.max(0, calor - .35) * 1.2; cuerpo.updateMatrixWorld(true);
       // --- humo que queda saliendo del cañón ---
       if (humea > 0) { const antes = humea; humea -= dt; if (g.humo && calor > .25 && Math.floor(antes * 14) !== Math.floor(humea * 14)) { punto('boca', u); par.echa({ t: HUMO, p: u, v: new THREE.Vector3(azar(-.03, .03), azar(.12, .24), azar(-.03, .03)), vida: .8, tam: .012, crece: .07, color: HUMOC, alfa: .30 * Math.min(1, humea * 2), freno: 1 }); } }
-      if (ex) { mueveObjeto(q); for (const v of ex.K.ev) if (v[0] > ex.antes && v[0] <= q) { v[1] && alSonar(v[1]); v[2] && golpe.empuja(v[2]); v[3] && ex.o && echa(ex.o, ex.K.que, [v[3][0]], v[3][1], raiz); } ex.antes = q; }
+      if (ex) { mueveObjeto(q); for (const v of ex.K.ev) if (v[0] > ex.antes && v[0] <= q) { v[1] && alSonar(v[1], id); v[2] && golpe.empuja(v[2]); v[3] && ex.o && echa(ex.o, ex.K.que, [v[3][0]], v[3][1], raiz); } ex.antes = q; }
       par.paso(dt); caidos.paso(dt);
       // --- manos ---
       if (der && T) {
