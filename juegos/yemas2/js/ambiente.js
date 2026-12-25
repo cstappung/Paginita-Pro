@@ -45,7 +45,7 @@ void main(){ vA=-position.y; mat4 M=modelMatrix*instanceMatrix; vec4 w=M*vec4(po
     fragmentShader: `varying vec4 vC; varying vec3 vN,vV,vW; varying float vA; uniform float uTiempo;
 float h(vec3 p){ return fract(sin(dot(p,vec3(41.3,289.1,97.7)))*43758.5); }
 float n(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); float a=mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),b=mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y); return mix(a,b,f.z); }
-void main(){ float f=abs(dot(normalize(vN),normalize(vV))); f=pow(f,2.2); float c=smoothstep(0.,.05,vA)*pow(1.-vA,1.5); float d=length(vV);
+void main(){ float f=abs(dot(vN/max(length(vN),1e-4),vV/max(length(vV),1e-4))); f=pow(max(f,1e-4),2.2); float c=smoothstep(0.,.05,vA)*pow(max(1.-vA,0.),1.5); float d=length(vV);
   float p=n(vW*1.1+vec3(uTiempo*.1,-uTiempo*.05,0.))*.7+.45; gl_FragColor=vec4(vC.rgb*vC.a*f*c*p*smoothstep(.4,2.5,d),1.);
   #include <colorspace_fragment>
 }`,

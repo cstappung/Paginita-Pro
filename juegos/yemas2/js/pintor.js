@@ -58,6 +58,11 @@ export class Pintor {
     if (this.directo) return;
     this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: calidad === 'alta' ? 4 : 2, stencilBuffer: false });
     this.brillo = new UnrealBloomPass(new THREE.Vector2(256, 256), calidad === 'alta' ? .42 : .36, .55, .92);
+    // Un solo píxel inválido (NaN) se reparte con el desenfoque y deja la pantalla
+    // en negro: el filtro de brillos lo descarta antes.
+    const alto = this.brillo.materialHighPassFilter;
+    const lee = 'texture2D( tDiffuse, vUv )', con = 'limpio( texture2D( tDiffuse, vUv ) )';
+    alto.fragmentShader = alto.fragmentShader.replace(lee, con).replace('void main()', 'vec4 limpio(vec4 c){ return c.r+c.g+c.b < 4e4 && c.r+c.g+c.b >= 0. ? c : vec4(0.); }\nvoid main()');
     this.mat = new THREE.ShaderMaterial({
       uniforms: {
         tCuadro: { value: this.rt.texture }, uPx: { value: new THREE.Vector2() }, uT: { value: 0 }, uExpo: { value: 1 },

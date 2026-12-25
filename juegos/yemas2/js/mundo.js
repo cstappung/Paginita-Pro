@@ -41,13 +41,15 @@ export class Mundo {
     this.mat.enciende(0); avisa(0.95, 'Últimos detalles');
   }
 
-  // Después de colgar los muebles: cierra la lámina de rótulos y saca el reflejo.
-  termina() { const l = this.rotulos.cierra(); l.name = 'rotulos'; this.escena.add(l); this.reflejo(); }
+  // Después de colgar los muebles: cierra la lámina de rótulos. El reflejo lo saca Juego.calienta, con todas las luces ya puestas.
+  termina() { const l = this.rotulos.cierra(); l.name = 'rotulos'; this.escena.add(l);
+    // Un reflejo vacío mientras tanto: sin él los materiales se compilarían dos veces (sin reflejo y con reflejo).
+    const r = new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType }); this.pm = new THREE.PMREMGenerator(this.renderer); this.env = this.pm.fromCubemap(r.texture); this.escena.environment = this.env.texture; r.dispose(); }
 
   // Reflejos del lugar: una foto en redondo desde la sala grande.
   reflejo(x = -6, y = 3, z = -4) {
     const r = new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), c = new THREE.CubeCamera(0.1, 120, r), tm = this.renderer.toneMapping; c.position.set(x, y, z);
-    this.renderer.toneMapping = THREE.NoToneMapping; c.update(this.renderer, this.escena); this.renderer.toneMapping = tm; this.pm ??= new THREE.PMREMGenerator(this.renderer);
+    this.renderer.toneMapping = THREE.NoToneMapping; c.update(this.renderer, this.escena); this.renderer.toneMapping = tm; 
     const v = this.env; this.env = this.pm.fromCubemap(r.texture); this.escena.environment = this.env.texture; r.dispose(); v?.dispose();
   }
 
