@@ -132,23 +132,34 @@
   }
 
   /* ---------- choques ---------- */
-  function empuja(est, q, r) {
-    const s = est.mapa.s;
-    for (let v = 0; v < 2; v++) {
-      const i0 = Math.floor((q.x - r) / CEL), i1 = Math.floor((q.x + r) / CEL), j0 = Math.floor((q.z - r) / CEL), j1 = Math.floor((q.z + r) / CEL);
-      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-        if (i >= 0 && j >= 0 && i < N && j < N && s[j * N + i] !== 1) continue;
-        fuera(q, r, i * CEL, j * CEL, (i + 1) * CEL, (j + 1) * CEL);
-      }
-      for (const m of est.mapa.muebles) {
-        if (Math.abs(m.x - q.x) > 1.4 || Math.abs(m.z - q.z) > 1.4) continue;
-        fuera(q, r, m.x - m.hx, m.z - m.hz, m.x + m.hx, m.z + m.hz);
-      }
-      est.mapa.puertas.forEach((p, k) => {
-        if (est.puertas[k].v > 0.35 || Math.abs(p.x - q.x) > 1.4 || Math.abs(p.z - q.z) > 1.4) return;
-        if (p.eje === 0) fuera(q, r, p.x - 0.05, p.z - 0.5, p.x + 0.05, p.z + 0.5); else fuera(q, r, p.x - 0.5, p.z - 0.05, p.x + 0.5, p.z + 0.05);
-      });
+  /* Se resuelve primero el choque más hondo y se vuelve a mirar: de a uno y en orden, las esquinas de las
+     celdas vecinas empujaban de lado, y en una rendija entre un mueble y el muro el cuerpo quedaba clavado. */
+  function empuja(est, q, r, ox, oz) {
+    const cajas = estorbos(est, q, r);
+    let queda = suelto(cajas, q, r);
+    // No cabe: se prueba resbalar por un eje, y si tampoco, se queda donde estaba. Nadie entra a una rendija de la que no sale.
+    if (queda > 0.02 && ox !== undefined) {
+      const antes = hondura(cajas, ox, oz, r); if (queda <= antes) return;
+      const nx = q.x, nz = q.z;
+      for (const [x, z] of [[nx, oz], [ox, nz]]) { const p = { x, z }; queda = suelto(cajas, p, r); if (queda <= 0.02) { q.x = p.x; q.z = p.z; return; } }
+      q.x = ox; q.z = oz;
     }
+  }
+  function estorbos(est, q, r) { // lo que hay a mano, en cajas
+    const s = est.mapa.s, o = [], R = r + 0.25, i0 = Math.floor((q.x - R) / CEL), i1 = Math.floor((q.x + R) / CEL), j0 = Math.floor((q.z - R) / CEL), j1 = Math.floor((q.z + R) / CEL);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (!(i >= 0 && j >= 0 && i < N && j < N && s[j * N + i] !== 1)) o.push([i * CEL, j * CEL, (i + 1) * CEL, (j + 1) * CEL]);
+    for (const m of est.mapa.muebles) if (Math.abs(m.x - q.x) < m.hx + R && Math.abs(m.z - q.z) < m.hz + R) o.push([m.x - m.hx, m.z - m.hz, m.x + m.hx, m.z + m.hz]);
+    est.mapa.puertas.forEach((p, k) => { if (!(est.puertas[k].v > 0.35 || Math.abs(p.x - q.x) > 1.4 || Math.abs(p.z - q.z) > 1.4)) o.push(p.eje === 0 ? [p.x - 0.05, p.z - 0.5, p.x + 0.05, p.z + 0.5] : [p.x - 0.5, p.z - 0.05, p.x + 0.5, p.z + 0.05]); });
+    return o;
+  }
+  const dentroDe = (c, x, z, r) => { const cx = x - lim(x, c[0], c[2]), cz = z - lim(z, c[1], c[3]), d = cx * cx + cz * cz; return d >= r * r ? 0 : d > 1e-9 ? r - Math.sqrt(d) : r + Math.min(x - c[0], c[2] - x, z - c[1], c[3] - z); };
+  function hondura(cajas, x, z, r) { let m = 0; for (const c of cajas) m = Math.max(m, dentroDe(c, x, z, r)); return m; }
+  function suelto(cajas, q, r) { // devuelve cuánto queda metido al terminar
+    for (let v = 0; v < 6; v++) {
+      let peor = null, m = 1e-6; for (const c of cajas) { const h = dentroDe(c, q.x, q.z, r); if (h > m) { m = h; peor = c; } }
+      if (!peor) return 0; fuera(q, r, ...peor);
+    }
+    return hondura(cajas, q.x, q.z, r);
   }
   function fuera(q, r, x0, z0, x1, z1) {
     const cx = lim(q.x, x0, x1), cz = lim(q.z, z0, z1), dx = q.x - cx, dz = q.z - cz, d = dx * dx + dz * dz;
@@ -178,7 +189,7 @@
       if (d > alc) return;
       const cara = d < 0.25 ? 1 : (dx * mx + dz * mz) / d;
       if (cara < 0.55) return;
-      const v = cara * 1.4 - d * 0.35 + (y || 0);
+      const v = cara * 1.4 - d * 0.35 + (y || 0) + (j.haz > 0 && j.hazQ === q && j.hazI === i ? 0.5 : 0); // lo que ya estás haciendo no se te va por mover la vista
       if (v > mv && alFrente(o, x, z)) { mv = v; mejor = { q, i }; }
     };
     m.sueltos.forEach((o, i) => { if (est.sueltos[i]) prueba(o.t, i, o.x, o.z, 1.6, j.alza < -0.25 ? 0.3 : 0, o); });
@@ -248,7 +259,7 @@
     const qx = (ax * c + az * s) * vel, qz = (-ax * s + az * c) * vel, f = 1 - Math.exp(-DT * (j.imp > 0.3 ? 6 : l > 0 ? 9 : 12)); // lanzado, cuesta doblar y frenar
     j.vx += (qx - j.vx) * f; j.vz += (qz - j.vz) * f;
     const ox = j.x, oz = j.z;
-    if (j.dentro < 0) { j.x += j.vx * DT; j.z += j.vz * DT; empuja(est, j, K.radio); } if (est.nivel === 3) pisoDe(est, j);
+    if (j.dentro < 0) { j.x += j.vx * DT; j.z += j.vz * DT; empuja(est, j, K.radio, ox, oz); } if (est.nivel === 3) pisoDe(est, j);
     const real = h2(j.x - ox, j.z - oz) / DT;
     j.v = real;
     j.modo = real < 0.25 ? 0 : agachado ? 1 : corre ? 3 : 2;
@@ -317,9 +328,10 @@
     // Lo que se mantiene: la palanca, la salida, registrar un archivador, poner un fusible.
     const q = j.mira && !(j.tras > 0) && j.mira.q, sost = usa && (q === "tablero" || q === "rescate" || q === "registra" || (q === "nivel" && puedeAbrir(est, k, j.mira.i)) || (q === "fusible" && est.llevan > 0) || (q === "salida" && est.tab[0] + est.tab[1] + est.tab[2] === 3)) && l < 0.3;
     if (sost) {
+      if (j.haz > 0 && (j.hazQ !== q || j.hazI !== j.mira.i)) { est.ev.push(["suelta", k]); j.haz = 0; if (j.hazQ === "tablero" && !est.tab[j.hazI]) est.baja[j.hazI] = 0; } // otra cosa: se empieza de nuevo
       if (j.haz === 0) est.ev.push(["agarra", k, q, j.mira.i]);
       if (j.haz === 0 && q === "registra") estallo(est, j.x, j.z, 4, "cajon");
-      j.haz += DT / (q === "tablero" ? K.bajar : q === "rescate" ? K.rescata : q === "registra" ? K.registra : q === "fusible" ? K.fusible : q === "nivel" ? K.nivel : K.abrir); j.hazQ = q;
+      j.haz += DT / (q === "tablero" ? K.bajar : q === "rescate" ? K.rescata : q === "registra" ? K.registra : q === "fusible" ? K.fusible : q === "nivel" ? K.nivel : K.abrir); j.hazQ = q; j.hazI = j.mira.i;
       if (q === "tablero") est.baja[j.mira.i] = j.haz;
       if (j.haz >= 1) {
         j.haz = 0; j.hazQ = null;
@@ -455,7 +467,7 @@
       case "atrapa": if (!j) return false; cae(j, e[2], e[3]); break;
       case "preso": if (!j || !est.mapa.casilleros[e[2]]) return false; j.caido = 0; encierra(est, e[1], e[2]); break;
       case "muere": if (!j) return false; j.caido = 0; j.vivo = false; j.preso = 0; j.espera = 0; break;
-      case "suceso": suceso(est, e[1]); break;
+      case "suceso": suceso(est, e[1]); est.sucN++; est.sucT = est.t; break; // contarlo: si después le toca dirigir, no lo repite
       case "contesta": est.fono = 0; est.descolgado = 1; break;
       case "sacude": est.inq.cas = e[1]; est.inq.oido = 1; break; // solo para dibujar la silla que se mueve
       case "portazo": if (est.puertas[e[1]]) { est.puertas[e[1]].ab = 1; est.puertas[e[1]].cuando = est.t; } break;

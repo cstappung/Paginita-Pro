@@ -64,7 +64,7 @@ export function crearTrastienda({ uid, pid, jugar, terminar, mirando, otra, empe
   function mensaje(e) {
     if (muerto || e.source !== frame?.contentWindow || e.origin !== location.origin || e.data?.canal !== HIJO) return;
     const d = e.data;
-    if (d.tipo === "listo") { listo = true; reenvia(); return; }
+    if (d.tipo === "listo") { if (listo) configurado = false; listo = true; reenvia(); return; } // otra vez: el marco se recargó solo, y sin su configuración se quedaba esperando a la sala
     if (d.tipo === "voz" && juego()) { vozDe(d); return; }   // se sigue hablando después del final
     if (d.tipo === "salir") { salir?.(); return; }
     if (d.tipo === "otra" && juego()) { // vuelve a partir, con el nivel que se acaba de jugar o por la antesala

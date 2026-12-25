@@ -444,6 +444,10 @@
       const ya = sueltos.find(p => p !== o && p.t === "plano"); o.tab = ya && ya.tab === v[0] ? v[1] : v[0];
     });
 
+    // Un mueble puesto después puede tapar lo que se registra: ese no se ofrece, y lo que guardaba pasa a otro.
+    const alcanza = o => { const i0 = Math.floor(o.x / CEL), j0 = Math.floor(o.z / CEL), G = GIROS[o.g], fx = o.x + (o.t ? 0 : G[0] * 0.42), fz = o.z + (o.t ? 0 : G[1] * 0.42); for (let j = j0 - 6; j <= j0 + 6; j++) for (let i = i0 - 6; i <= i0 + 6; i++) { const c = j * N + i, x = (i + 0.5) * CEL, z = (j + 0.5) * CEL; if (i > 0 && j > 0 && i < N && j < N && libre[c] && dist[c] >= 0 && Math.hypot(x - o.x, z - o.z) < 1.25 && ve(s, x, z, fx, fz)) return true; } return false; };
+    for (let i = cajones.length - 1; i >= 0; i--) if (!alcanza(cajones[i])) { const [o] = cajones.splice(i, 1), v = o.que && cajones.find(c => !c.que && alcanza(c)); if (v) v.que = o.que; }
+
     // 13. El teléfono: sobre un escritorio, o en el piso si no hay ninguno a mano.
     let fono = null;
     if (!T3 && !T5) for (const m of r.baraja(muebles.filter(m => m.t === "escritorio"))) { const f = frente(m, 0.8), c = cerca(libre, Math.floor(f.x / CEL), Math.floor(f.z / CEL), 3); if (c >= 0 && dist[c] * CEL > 9) { fono = { x: m.x + GIROS[m.g][0] * 0.12, z: m.z + GIROS[m.g][1] * 0.12, y: 0.74, g: m.g, fx: (c % N + 0.5) * CEL, fz: ((c / N | 0) + 0.5) * CEL }; break; } }

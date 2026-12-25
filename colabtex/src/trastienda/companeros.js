@@ -1,5 +1,6 @@
 /* Tus compañeros: traje de protección con huesos, linterna y nombre. La pose
    sale del estado de la partida, como la del Inquilino. */
+import { baja } from "./baja.js";
 import * as THREE from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { lee } from "./mundo.js";
@@ -17,7 +18,7 @@ function ciclo(P, u) { // curva cerrada que pasa por los puntos
 }
 
 export async function crea(ctx, mat, piezas) {
-  const [buf, j] = await Promise.all([fetch(ctx.url("mod/traje.bin")).then(r => r.arrayBuffer()), fetch(ctx.url("mod/traje.json")).then(r => r.json())]), d = lee(buf, j, true), g = new THREE.BufferGeometry();
+  const [buf, j] = await Promise.all([baja(ctx.url("mod/traje.bin"), "arrayBuffer"), baja(ctx.url("mod/traje.json"), "json")]), d = lee(buf, j, true), g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.BufferAttribute(d.p, 3)); g.setAttribute("normal", new THREE.BufferAttribute(d.n, 3, true)); g.setAttribute("aCol", new THREE.BufferAttribute(d.c, 3, true));
   g.setAttribute("skinIndex", new THREE.BufferAttribute(d.i, 4)); g.setAttribute("skinWeight", new THREE.BufferAttribute(d.w, 4, true)); g.setIndex(new THREE.BufferAttribute(d.t, 1));
   const tela = c => mat.hecho({}, {

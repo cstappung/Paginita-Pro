@@ -32,7 +32,7 @@ export function crea(ctx, { empieza, reempieza, baja, espera: alEsperar, falla }
     });
     manda("listo", {});
   }
-  function aparta() { if (red && ya) for (const u of ya.fuera || []) { const k = conf.jugadores.findIndex(j => j.uid === u); if (k >= 0 && !est.jug[k].ido) red.va(k); } }
+  function aparta() { if (red && ya) for (const u of ya.fuera || []) { const k = conf.jugadores.findIndex(j => j.uid === u); if (k >= 0 && (!est.jug[k].ido || est.jug[k].falta)) red.va(k); } }
   // Lo que ya quedó escrito en la sala manda: sirve al que recarga y al que se perdió un aviso.
   function cuenta() {
     if (!est || !ya || !ya.hechos) return;
