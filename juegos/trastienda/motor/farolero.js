@@ -69,6 +69,7 @@
         break;
       }
       case "acecha": { // a oscuras, derecho hacia donde vio la luz
+        if (!q.sosp) q.sosp = { x: q.x, z: q.z, que: "luz", t: est.t }; // en grupo, quien toma el relevo no sabe qué luz seguía el otro
         if (luz) { q.sosp.x = luz.x; q.sosp.z = luz.z; }
         let g = Math.atan2(q.x - q.sosp.x, q.z - q.sosp.z) - q.giro; g = Math.atan2(Math.sin(g), Math.cos(g));
         if (q.t < 1.3) { q.v *= 0.8; q.giro += H.lim(g, -DT * 3, DT * 3); break; } // apagado e inmóvil: tu momento para apagar la tuya

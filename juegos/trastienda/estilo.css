@@ -22,7 +22,7 @@ html,body{margin:0;height:100%;background:#050402;color:#e9e0c4;overflow:hidden;
 .ts-pausa .ts-bot,.ts-portada .ts-bot{flex-direction:column;align-items:flex-start}
 .ts-pausa .ts-bot button,.ts-portada .ts-bot button{min-width:230px;text-align:left}
 .ts-carga i{display:block;height:3px;width:min(300px,70vw);background:linear-gradient(90deg,#e3c766 calc(var(--p,0)*100%),#3a321d 0)}
-.ts-carga span{display:block;margin-top:12px;font-size:15px;color:#cbbf98}
+.ts-carga span{display:block;margin-top:12px;font-size:15px;color:#cbbf98}.ts-rein{margin-top:18px}
 .ts-panel dl{display:grid;grid-template-columns:auto 1fr;gap:9px 22px;margin:0 0 28px;font-size:16px}
 .ts-panel dt{color:#cbbf98}.ts-panel dd{margin:0;font-weight:600}
 .ts-como dt{font-weight:700;color:#efe4bd}.ts-como dd{font-weight:400;color:#d9cda4}
@@ -81,7 +81,7 @@ html,body{margin:0;height:100%;background:#050402;color:#e9e0c4;overflow:hidden;
 @media (pointer:coarse){.ts-meta{top:max(52px,calc(env(safe-area-inset-top) + 40px));font-size:15px}.ts-dice{max-width:46vw;font-size:16px}.ts-bolso{right:auto;left:max(20px,env(safe-area-inset-left));bottom:auto;top:max(16px,env(safe-area-inset-top))}.ts-aviso{max-width:min(480px,46vw)}}
 /* Con los dedos, los botones ocupan la esquina derecha: el texto va a su izquierda, o arriba de ellos con el celular parado */
 @media (pointer:coarse) and (orientation:landscape){.ts-aviso,.ts-dice{left:35%}.ts-dice{max-width:52vw}}
-@media (pointer:coarse) and (orientation:portrait){.ts-aviso{bottom:calc(256px + env(safe-area-inset-bottom));max-width:86vw}.ts-dice{bottom:auto;top:calc(150px + env(safe-area-inset-top));max-width:86vw}}
+@media (pointer:coarse) and (orientation:portrait){.ts-aviso{bottom:calc(50% + 26px);max-width:86vw}.ts-dice{bottom:auto;top:calc(150px + env(safe-area-inset-top));max-width:86vw}}
 .sin-llena .ts-llena{display:none}
 .ts-nombres{position:absolute;inset:0;overflow:hidden;pointer-events:none}.ts-nombres span{position:absolute;transform:translate(-50%,-100%);font-size:14px;font-weight:600;color:#f3ead0;text-shadow:0 1px 4px #000,0 0 2px #000;white-space:nowrap}
 .linea .ts-juntos{display:none}.ts-turno{margin:20px 0 0;color:#d9cda4;max-width:44ch}.ts-ui button:disabled{opacity:.55;cursor:default}

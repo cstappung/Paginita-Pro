@@ -1,6 +1,7 @@
 /* Los cinco monstruos en pantalla (uno por nivel: el Inquilino, el Farolero, el
    Bañista, el Botones y el Animador). Comparten huesos y poses, calculadas desde el estado de la partida
    (nunca con reloj propio: todos ven lo mismo); cambian la piel y las manías. */
+import { baja } from "./baja.js";
 import * as THREE from "three";
 import { lee } from "./mundo.js";
 import M from "../../../juegos/trastienda/motor/mapa.js";
@@ -98,7 +99,7 @@ function cabezaGlobo(mat, uAire) {
 export async function crea(ctx, mat) {
   const uLam = { value: 0 }, uAire = { value: 0 }, NOMBRES = [null, "inquilino", "farolero", "banista", "botones", "animador"], hechos = {};
   const nace = async nv => {
-    const nom = NOMBRES[nv], [buf, j] = await Promise.all([fetch(ctx.url(`mod/${nom}.bin`)).then(r => r.arrayBuffer()), fetch(ctx.url(`mod/${nom}.json`)).then(r => r.json())]);
+    const nom = NOMBRES[nv], [buf, j] = await Promise.all([baja(ctx.url(`mod/${nom}.bin`), "arrayBuffer"), baja(ctx.url(`mod/${nom}.json`), "json")]);
     const d = lee(buf, j, true), g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(d.p, 3)); g.setAttribute("normal", new THREE.BufferAttribute(d.n, 3, true)); g.setAttribute("aCol", new THREE.BufferAttribute(d.c, 3, true));
     g.setAttribute("skinIndex", new THREE.BufferAttribute(d.i, 4)); g.setAttribute("skinWeight", new THREE.BufferAttribute(d.w, 4, true)); g.setIndex(new THREE.BufferAttribute(d.t, 1));
@@ -132,7 +133,8 @@ export async function crea(ctx, mat) {
       sua("anda", lim(mov / 1.0, 0, 1), dt, 0.15); sua("corre", caza && q.t > 0.5 ? 1 : 0, dt, 0.25); sua("alza", atr ? 1 : caza ? (q.t < 0.7 ? 0.2 : nv === 2 ? 0.7 : 0.88) : nv === 3 && q.oido > 0 && q.cas >= 0 ? 0.95 : nv === 4 && q.est === "acecha" ? 0.85 * lim((6.5 - (q.cerca || 9)) / 4.5, 0, 1) : 0, dt, atr ? 0.09 : 0.3);
       // Bajo un dintel se dobla
       let bajo = 0; const S = est.mapa.s, N = M.N; for (let i = -4; i <= 4; i++) for (let k = -4; k <= 4; k += 2) { const c = (Math.floor(z / 0.2) + i) * N + Math.floor(x / 0.2) + k; if (S[c] === 2) bajo = 1; }
-      sua("toma", atr ? 1 : 0, dt, 0.12); sua("agacha", Math.max(bajo, nv === 2 ? 0.42 : 0), dt, 0.2); // en los túneles el techo le queda bajo sua("asoma", q.est === "asoma" ? 1 : 0, dt, 0.4);
+      sua("toma", atr ? 1 : 0, dt, 0.12); sua("agacha", Math.max(bajo, nv === 2 ? 0.42 : 0), dt, 0.2); // en los túneles el techo le queda bajo
+      sua("asoma", q.est === "asoma" ? 1 : 0, dt, 0.4);
       let gd = q.giro - s.giro; gd = Math.atan2(Math.sin(gd), Math.cos(gd)); s.giro += gd * (1 - Math.exp(-dt / 0.09));
       if ((s.ticT -= dt) < 0) { s.ticT = 0.8 + (est.paso * 7919 % 100) / 28; s.tic = ((est.paso * 104729 % 200) / 100 - 1) * 0.35; }
       s.tx += (s.tic - s.tx) * (1 - Math.exp(-dt / 0.05));
