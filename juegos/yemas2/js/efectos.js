@@ -86,8 +86,10 @@ export class Efectos {
   marca(m, p, n, tam, giro = Math.random() * 6.3) { const i = m.userData.i; m.userData.i = (i + 1) % MAXM; Q.setFromUnitVectors(Z, n); const q = new THREE.Quaternion().setFromAxisAngle(Z, giro); Q.multiply(q); M.compose(a.copy(p).addScaledVector(n, .006 + (i % 9) * .0008), Q, S.set(tam, tam, tam)); m.setMatrixAt(i, M); m.instanceMatrix.needsUpdate = true; }
   cascara(p, v, s, color) { const i = this.casI; this.casI = (i + 1) % MAXC; const k = this.casD[i]; k.t = 0; k.v = 2.2 + Math.random() * 1.6; k.p.copy(p); k.w.copy(v); k.q.random(); k.e.set(r(14), r(14), r(14)); k.s = s; k.y = this.solidos.suelo(p.x, p.z, .02, p.y + .1) || 0; this.cas.setColorAt(i, col.set(color)); this.cas.instanceColor.needsUpdate = true; }
 
-  fogonazo(p, dir, dat, pap) {
+  // `mio`: el del propio jugador ya lo dibuja la vista del arma; aquí solo alumbra el mundo.
+  fogonazo(p, dir, dat, pap, mio = false) {
     const gordo = dat.clase === 'escopeta' || dat.perdigones ? 1.5 : dat.clase === 'pistola' ? .8 : 1, color = dat.proyectil === 'plasma' ? 0x30ffc8 : dat.proyectil === 'onda' ? 0xffd070 : pap ? 0xb070ff : 0xffb050;
+    if (mio) { this.luz(p, color, 26 * gordo, .07, 11); return; }
     this.luzP.fuerza = 5; this.luzP.pon(p, dir.x, dir.y, dir.z, .05, .3 * gordo, .42 * gordo, color, .9, 0); this.luzP.fuerza = 7; this.luzP.pon(p, 0, 0, 0, .04, .2 * gordo, .3 * gordo, color, 1, 3);
     for (let i = 0; i < 3 * gordo; i++) { this.luzP.fuerza = 4; this.luzP.pon(p, dir.x * 9 + r(1.6), dir.y * 9 + r(1.6), dir.z * 9 + r(1.6), .1 + Math.random() * .08, .022, .006, color, 1, 0, 6); }
     this.humo.pon(p, dir.x * 1.4, dir.y * 1.4 + .35, dir.z * 1.4, .5, .06, .42 * gordo, 0x55585c, .13, 1, -.2, 2.5);

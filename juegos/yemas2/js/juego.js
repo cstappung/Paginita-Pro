@@ -92,8 +92,11 @@ export class Juego {
     this.mundo.escena.add(L, L.target);
     this.solArma = new THREE.DirectionalLight(0xffffff, 1);
     this.cieloArma = new THREE.HemisphereLight(0x9fb4d0, 0x3a2c1c, .5);
-    this.escArma.add(this.solArma, this.cieloArma);
-    this.escArma.environmentIntensity = .7;
+    // Un relleno fijo desde atrás de la cámara: sin él, de noche el arma es una mancha negra.
+    const relleno = new THREE.DirectionalLight(0xc4d2e8, 2.8);
+    relleno.position.set(-.8, 1, 1.5);
+    this.escArma.add(this.solArma, this.cieloArma, relleno);
+    this.escArma.environmentIntensity = 1.3;
 
     const orden = Math.max(0, this.red.orden(this.uid));
     this.asiento = orden % ASIENTOS.length;
@@ -596,7 +599,11 @@ export class Juego {
 
     // La linterna va pegada al hombro y se cansa cuando hay luz.
     const L = this.linterna, vivo = yo.est !== 'fuera' && !this.red.mirando;
-    L.intensity = vivo ? 26 * (1 - .55 * this.ener) * (1 - mundo.alba) : 0;
+    // Contra un muro el haz lo quemaba: se cierra según lo que tiene delante.
+    v2.set(0, 0, -1).applyQuaternion(camara.quaternion);
+    const cerca = lim(this.solidos.rayo(camara.position, v2, 4, GOLPE) / 3.4, .16, 1);
+    this.haz = (this.haz ?? 1) + (cerca * cerca - (this.haz ?? 1)) * Math.min(1, dt * 9);
+    L.intensity = vivo ? 26 * this.haz * (1 - .55 * this.ener) * (1 - mundo.alba) : 0;
     v1.set(.22, -.16, .1).applyQuaternion(camara.quaternion);
     L.position.copy(camara.position).add(v1);
     v1.set(0, -.02, -1).applyQuaternion(camara.quaternion);

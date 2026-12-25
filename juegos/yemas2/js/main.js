@@ -1,6 +1,7 @@
 // Arranque: carga el mundo, muestra el menú y mueve la partida.
 import * as THREE from 'three';
 import { Mundo } from './mundo.js';
+import { conLuz } from './luz.js';
 import { Muebles } from './muebles.js';
 import { Pintor } from './pintor.js';
 import { Control } from './control.js';
@@ -54,11 +55,7 @@ function avance(p, texto) {
 }
 
 async function traeArmas() {
-  try {
-    const m = await import('../armas/armas.js');
-    if (m.VERSION) return m;
-  } catch { /* todavía no están: van las provisorias */ }
-  return import('./armas-provisorias.js');
+  return import('../armas/armas.js');
 }
 
 async function carga() {
@@ -69,7 +66,7 @@ async function carga() {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   avance(.02, 'Prendiendo la incubadora');
   armas = await traeArmas();
-  await armas.prepara({ renderer, calidad, base: new URL('../armas/', import.meta.url).href });
+  await armas.prepara({ renderer, calidad, luz: conLuz, base: new URL('../armas/', import.meta.url).href });
   await armas.carga(['cascarita', 'sarten', ...PARED.map((p) => p.id).filter((id) => ARSENAL[id])]);
   avance(.12, 'Armando la granja');
   mundo = new Mundo(renderer, calidad);

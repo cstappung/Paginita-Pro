@@ -30,7 +30,7 @@ export class Yo {
   cupo() { return this.bebidas.has('canasta') ? 3 : 2; }
 
   // ---- armas ----
-  saca(ya) { const a = this.arma; this.d = datos(a.id, !!a.pap); this.fase = 'saca'; this.t = this.d.sacar * (ya ? .6 : 1); this.t0 = this.t; this.rafaga = 0; this.espera = 0; this.pa.vista.equipa(a.id, { mejorada: !!a.pap }); this.pa.suena('sacar'); }
+  saca(ya) { const a = this.arma; this.d = datos(a.id, !!a.pap); this.fase = 'saca'; this.t = this.d.sacar * (ya ? .6 : 1); this.t0 = this.t; this.rafaga = 0; this.espera = 0; this.pa.vista.equipa(a.id, { mejorada: !!a.pap }); }
   cambia(i) {
     if (this.armas.length < 2 || this.fase === 'guarda' || this.ocupada() || this.est !== 'pie') return;
     const n = i === undefined ? (this.sel + 1) % this.armas.length : i; if (n === this.sel || !this.armas[n]) return;
@@ -47,7 +47,7 @@ export class Yo {
   llena() { for (const a of this.armas) { const d = datos(a.id, !!a.pap); a.res = d.reserva; } this.duros = LANZABLES.duro.lleva; }
   /** El premio del amanecer: todas las bebidas, sin el tope de cuatro. */
   brinda(ids) { if (this.est === 'fuera') return; for (const id of ids) this.bebidas.add(id); this.max = this.vida = 250; }
-  bebe(id, color) { this.bebidas.add(id); if (id === 'dura') { this.max = 250; this.vida = 250; } this.fase = 'bebe'; this.t = 2.4; this.pa.vista.bebe(color); this.pa.suena('beber'); }
+  bebe(id, color) { this.bebidas.add(id); if (id === 'dura') { this.max = 250; this.vida = 250; } this.fase = 'bebe'; this.t = 2.4; this.pa.vista.bebe(color); }
 
   recarga() {
     const a = this.arma, d = this.d; if (this.fase || !(a.res > 0) || a.bal >= d.cargador || d.clase === 'cuerpo') return;
@@ -76,7 +76,7 @@ export class Yo {
     if (recien) this.guardado = .14; else this.guardado -= dt;
     if (!quiere || this.espera > 0) return;
     this.guardado = 0;
-    if (a.bal <= 0) { if (recien) { this.pa.vista.enSeco(); this.pa.suena('seco'); } if (a.res > 0) this.recarga(); return; }
+    if (a.bal <= 0) { if (recien) this.pa.vista.enSeco(); if (a.res > 0) this.recarga(); return; }
     if (d.modo === 'rafaga') this.rafaga = d.rafaga - 1;
     this.tiro(0);
   }
@@ -154,7 +154,7 @@ export class Yo {
     this.sinDano += dt; this.salvado -= dt; this.dano = Math.max(0, this.dano - dt * (this.sinDano > 3.5 ? .8 : .22)); if (this.vida < this.max * .4 && !caido) this.dano = Math.max(this.dano, .42);
     if (this.est === 'pie' && this.sinDano > 3.5) this.vida = Math.min(this.max, this.vida + dt * 70);
     if (caido) {
-      if (this.revive <= 0) this.t2 -= dt;
+      if (this.revive > 0) this.revive -= dt; else this.t2 -= dt;
       if (this.auxilio > 0 && (this.auxilio -= dt) <= 0) this.levanta(); else if (this.t2 <= 0) return this.muere();
     }
     // Armas.
@@ -162,7 +162,7 @@ export class Yo {
     const libre = !quieto && this.desliz <= .3, recien = c.pulso('fuego');
     this.apunta0 = !!on.apunta && this.d.clase !== 'cuerpo' && !this.fase && !quieto || (this.fase === 'recarga' && this.d.porCartucho && this.rec.para && on.apunta);
     if (this.apunta0) this.corriendo = false;
-    this.apunta = lim(this.apunta + (this.apunta0 ? dt : -dt) / this.d.apuntar);
+    this.apunta = lim(this.apunta + (this.apunta0 ? dt : -dt) / (this.d.apuntar || .2));
     if (this.fase === 'recarga') this.pasoRecarga(dt);
     else if (this.fase) {
       this.t -= dt;

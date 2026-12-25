@@ -122,7 +122,7 @@ export class Muebles {
   geoHuevo(r, n = 32) { const g = new THREE.SphereGeometry(r, n, n * 0.75 | 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i) / r, k = y > 0 ? 1 - 0.2 * y * y : 1; p.setXYZ(i, p.getX(i) * k, y * r * (y > 0 ? 1.38 : 1.12), p.getZ(i) * k); } g.computeVertexNormals(); return g; }
 
   // ---- armas en la pared: el modelo colgado sobre su silueta en tiza ----
-  modelo(id, mejorada = false) { const k = id + (mejorada ? '+' : ''); let g = this.muestra.get(k); if (!g) { g = new THREE.Group(); try { const m = this.armas.modeloMundo(id, { mejorada }), b = new THREE.Box3().setFromObject(m), c = b.getCenter(new THREE.Vector3()); m.position.sub(c); g.add(m); } catch (e) { console.warn('sin modelo', id, e); } this.muestra.set(k, g); } return g; }
+  modelo(id, mejorada = false) { const k = id + (mejorada ? '+' : ''); let g = this.muestra.get(k); if (!g) { g = new THREE.Group(); try { const m = this.armas.modeloMundo(id, { mejorada }), centra = () => { m.position.set(0, 0, 0); m.position.sub(new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3())); g.add(m); }; if (m.userData.lista) m.userData.lista.then(centra); else centra(); } catch (e) { console.warn('sin modelo', id, e); } this.muestra.set(k, g); } return g; }
   paredes() {
     const L = this.laminas; this.par = PARED.map(p => {
       const g = new THREE.Group(); g.position.set(p.x, (p.y || 0) + 1.45, p.z); g.rotation.y = p.giro * P / 2; this.raiz.add(g); let m; try { m = this.armas.modeloMundo(p.id); } catch { /* aún no existe */ } if (!m) { m = new THREE.Group(); for (const k of [-0.13, 0, 0.13]) { const h = new THREE.Mesh(this.geoHuevo(0.06, 20), this.m.mat.pide('cascara')); h.position.z = k; m.add(h); } }

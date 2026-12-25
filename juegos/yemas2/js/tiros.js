@@ -76,7 +76,7 @@ export function dispara(pa, yo, dat) {
   mirada(pa);
   if (dat.clase === 'cuerpo') return golpe(pa, dat);
   bocaMundo(pa, boca);
-  const pap = !!dat.pap; pa.fx.fogonazo(boca, eje, dat, pap); pa.alSonarTiro(dat);
+  const pap = !!dat.pap; pa.fx.fogonazo(boca, eje, dat, pap, true); pa.alSonarTiro(dat);
   if (dat.modo === 'onda' || dat.clase === 'onda' || dat.proyectil === 'onda') return onda(pa, yo, dat);
   const abre = yo.abre();
   if (dat.proyectil) {

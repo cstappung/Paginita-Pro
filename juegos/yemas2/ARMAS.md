@@ -10,9 +10,7 @@ animaciones, el fogonazo, las vainas y los sonidos. Para no chocar:
 | `colabtex/tests/yemas2-armas.test.cjs` | armas |
 | todo lo demás de `juegos/yemas2/`, y el registro en la página | juego |
 
-El juego hace `import('./armas/armas.js')`; si no existe todavía, usa
-`js/armas-provisorias.js`, que cumple este mismo trato y sirve de ejemplo. Por eso basta
-agregar la carpeta: no hay que tocar nada del juego. Los módulos internos de `armas/` se
+El juego hace `import('./armas/armas.js')`. Los módulos internos de `armas/` se
 importan entre sí con ruta relativa y heredan el `?v=` así:
 `import(new URL('./x.js' + new URL(import.meta.url).search, import.meta.url))`.
 Three es `three@0.160.0` (`three`, `three/addons/…`), desde el import map de la página.
