@@ -12,7 +12,8 @@ test('la misión secreta se puede cumplir de principio a fin',async()=>{
  for(const p of M.PUERTAS)if(p.id!=='silo')assert.equal(pide('puerta:'+p.id),'ok');assert.equal(pide('puerta:frio'),'no','ya estaba abierta');
  pide('luz');for(const i of [0,1,2])pide('calor:'+i);assert.ok(Q.E.ab.has('silo'));
  assert.equal(pide('caja:cascarita'),'ok');assert.equal(pide('toma'),'no','todavía gira');corre(3.6);assert.equal(pide('toma','b'),'no','no es de b');
- pide('bocina');pide('pieza:bocina');for(const i of [0,1,2])pide('frasco:'+i);pide('pieza:diapason');pide('forja');corre(46);pide('pieza:sol');pide('mesa');assert.equal(Q.E.paso,3,'la Alborada');
+ pide('bocina');pide('pieza:bocina');for(const i of [0,1,2])pide('frasco:'+i);pide('pieza:diapason');pide('forja');corre(46);pide('pieza:sol');
+ for(let k=0;k<Q.E.cod[0];k++)pide('dial:0');assert.equal(Q.E.di[0],Q.E.cod[0]);pide('mesa');assert.equal(Q.E.paso,3,'la Alborada');
  for(let i=0;i<4;i++)for(let k=0;k<12&&Q.E.di[i]!==Q.E.cod[i];k++)pide('dial:'+i);assert.equal(Q.E.paso,5,'los diales');
  for(const i of [0,1,2]){J[0].x=M.NIDOS[i].x+1.5;J[0].z=M.NIDOS[i].z+1.5;J[1].x=J[0].x+.5;J[1].z=J[0].z;for(let t=0;t<60&&Q.E.go[i]<1;t++)corre(5);assert.equal(Q.E.go[i],1,'nido '+i);pide('oro:'+i)}
  J[0].x=0;J[0].z=-3;J[1].x=2;J[1].z=-3;const b=JSON.parse(JSON.stringify(Q.cierra())),r0=Q.ronda;assert.ok(JSON.stringify(b).length<2600);
@@ -53,4 +54,8 @@ test('la sala: llegar a la ronda 10 o ver el amanecer es victoria de todos los q
 test('la sala: su récord tiene nombre y las reglas lo dejan pasar',()=>{
  assert.equal(M.nombreZombis('yemas-zombis-nidal'),'Yemas 2 · El Nidal');assert.match(M.nombreZombis('yemas-zombis-kino'),/Kino/);
  const r=fs.readFileSync('../firebase/database.rules.json','utf8');assert.ok(r.includes("newData.val() === 'yemas2'"));assert.ok(r.includes('|pueblo|nidal)'));assert.ok(r.includes('|yemas|yemas2|'));
+});
+test('Yemas 2: los diales puestos antes de armar la Alborada también sirven',async()=>{
+ const M=await import(D+'mapa.js'),F=await import(D+'fisica.js'),{Direccion}=await import(D+'direccion.js'),s=new F.Solidos(M.construye().cajas);
+ const Q=new Direccion({solidos:s,caminos:new F.Caminos(s,M.LIMITES,{}),semilla:42}),E=Q.E;E.luz=1;E.di=[...E.cod];E.pz={bocina:2,diapason:2,sol:3};Q.pide('a',1,'mesa');assert.equal(E.paso,5);
 });

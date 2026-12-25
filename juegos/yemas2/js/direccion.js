@@ -52,15 +52,17 @@ export class Direccion {
       case 'frasco': return this.frasco(i);
       case 'forja': if (!E.luz || E.pz.sol !== 0) return false; E.pz.sol = 1; E.tor = FORJA; this.suceso(['h', 'forja']); return true;
       case 'pieza': { const q = { bocina: 1, diapason: 1, sol: 2 }[a]; if (!q || E.pz[a] !== q) return false; E.pz[a] = q + 1; return { pieza: a }; }
-      case 'mesa': if (E.mesa || E.pz.bocina !== 2 || E.pz.diapason !== 2 || E.pz.sol !== 3) return false; E.mesa = 1; this.avanza(3); this.suceso(['h', 'alborada']); return true;
+      case 'mesa': if (E.mesa || E.pz.bocina !== 2 || E.pz.diapason !== 2 || E.pz.sol !== 3) return false; E.mesa = 1; this.avanza(3); this.suceso(['h', 'alborada']); this.diales(); return true;
       // El amanecer
-      case 'dial': if (E.paso >= 5 || !E.luz || !(i >= 0 && i < 4)) return false; E.di[i] = (E.di[i] + 1) % 12; if (E.mesa && E.di.every((d, k) => d === E.cod[k])) { this.avanza(5); this.suceso(['h', 'dial']); } return true;
+      case 'dial': if (E.paso >= 5 || !E.luz || !(i >= 0 && i < 4)) return false; E.di[i] = (E.di[i] + 1) % 12; this.diales(); return true;
       case 'oro': if (E.go[i] !== 1) return false; E.go[i] = 2; if (E.go.every(g => g === 2)) this.avanza(6); return { oro: i };
       case 'incubar': if (E.paso !== 6) return false; this.avanza(7); this.jefe(); return true;
       case 'veleta': if (E.paso !== 8) return false; this.amanece(); return true;
     }
     return false;
   }
+  // Se miran al girar uno y al armar la Alborada: quien los dejó listos antes no tiene que repetirlos.
+  diales() { const E = this.E; if (E.mesa && E.paso < 5 && E.di.every((d, k) => d === E.cod[k])) { this.avanza(5); this.suceso(['h', 'dial']); } }
   avanza(p) { if (p > this.E.paso) this.E.paso = p; }
   // De izquierda a derecha: del que menos líquido tiene al que más (salas.js › frasco).
   frasco(i) { const E = this.E; if (E.pz.diapason !== 0 || !(i >= 0 && i < 3)) return true; if (i === E.jr) { if (++E.jr >= 3) { E.pz.diapason = 1; this.suceso(['h', 'diapason']); } } else E.jr = i === 0 ? 1 : 0; return true; }
