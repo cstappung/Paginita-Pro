@@ -91,7 +91,7 @@ html,body{margin:0;height:100%;background:#050402;color:#e9e0c4;overflow:hidden;
 .ts-niveles b{font-size:22px;font-weight:800;letter-spacing:-.03em}.ts-niveles span{font-size:15px}
 .ts-niveles em{position:absolute;right:9px;top:11px;font-size:12px;font-weight:700;font-style:normal;color:#e3c766}.ts-niveles .on em{color:#6b5310}.ts-niveles .ya em{color:#9fd6a8}.ts-niveles .ya.on em{color:#1f5c33}
 .linea .ts-niveles{pointer-events:none}.linea .ts-niveles button:not(.on){display:none}
-@media (max-width:400px){.ts-niveles em{position:static}}
+@media (max-width:480px){.ts-niveles{gap:5px}.ts-ui .ts-niveles button{padding:10px 7px 9px}.ts-niveles span{font-size:12.5px;letter-spacing:-.01em}.ts-niveles em{position:static;font-size:11px;letter-spacing:-.02em}}
 @media (min-height:481px) and (max-height:760px) and (min-width:601px){.ts-panel h1{font-size:64px}.ts-portada .ts-lema{margin-bottom:16px}.ts-portada .ts-col{width:min(100%,560px)}.ts-portada .ts-bot{flex-direction:row}.ts-portada .ts-bot button{min-width:0}}
 .claro .ts-meta,.claro .ts-aviso,.claro .ts-dice{background:#04100fa6;box-shadow:0 0 0 7px #04100fa6;border-radius:2px;color:#fffbea}.claro .ts-aviso:empty,.claro .ts-dice:empty,.claro .ts-meta:empty{display:none}
 /* El chat de voz: solo en sala */

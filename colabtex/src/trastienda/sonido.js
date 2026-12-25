@@ -76,8 +76,9 @@ export function crea(ctx) {
   // Arriba: los relojes que andan, el tarareo (sale de él) y las cajas de aplausos.
   function bucles() {
     if (!ac || !tiraH || G[nv > 3 ? "tarareo" : "fuga"]) return; const l = (n, v, a) => { const [i, d] = ih[n], s = ac.createBufferSource(); s.buffer = tiraH; s.loop = true; s.loopStart = i + 0.25; s.loopEnd = i + d - 0.75; const g = gan(v, a); s.connect(g); s.start(0, i + 0.25 + Math.random() * (d - 1.2)); return g; };
-    G.corriente = l("l_corriente", 0, G.mundo); G.agua = l("l_agua", 0, G.mundo); G.hondo = l("l_hondo", 0, G.todo); const fijo = n => { const p = panea(G.mundo), f = filtro(9000, p), g = l(n, 0, f); g.connect(gan(0.3, G.pieza)); return { p, f, g }; };
+    const fijo = n => { const p = panea(G.mundo), f = filtro(9000, p), g = l(n, 0, f); g.connect(gan(0.3, G.pieza)); return { p, f, g }; };
     if (nv > 3) { G.tictac = [0, 1, 2].map(() => fijo("l_reloj")); G.aplauso = [0, 1, 2].map(() => fijo("l_aplausos")); G.tarareo = fijo("l_tarareo"); return; }
+    G.corriente = l("l_corriente", 0, G.mundo); G.agua = l("l_agua", 0, G.mundo); G.hondo = l("l_hondo", 0, G.todo);
     G.fuga = [0, 1, 2].map(() => fijo("l_vapor")); G.motor = [0, 1, 2].map(() => fijo("l_bomba")); G.fuego = [0, 1, 2].map(() => fijo("l_bengala"));
   }
   const alli = (h, x, y, z, v, al) => { const t = ac.currentTime; if (v <= 0.001) { h.g.gain.setTargetAtTime(0, t, 0.12); h.de = null; return; } const D = dobla(x, z); h.g.gain.setTargetAtTime(v * Math.pow(al / (al + D.d), 1.7) * (1 - D.tapa * 0.45), t, h.de ? 0.12 : 0.03); h.f.frequency.setTargetAtTime(lim(14000 * Math.exp(-D.d / 13) * (1 - D.tapa * 0.7), 260, 14000), t, 0.1); if (h.de) pon(h.p, D.x, y, D.z); else planta(h.p, D.x, y, D.z); h.de = 1; };
