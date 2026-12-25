@@ -1,5 +1,6 @@
 import * as fb from "../fb-juegos.js";
 import { crearMalla } from "./malla.js";
+import { candado } from "./candado.js";
 import { crearDirecto, OK_MS } from "./yemas-red.js";
 
 /* Trastienda — el cartero entre la sala y el juego, hermano del de Boxhead.
@@ -144,6 +145,7 @@ export function crearTrastienda({ uid, pid, jugar, terminar, mirando }) {
     return true;
   }
 
+  let quitaCandado = null;
   function montar(el) {
     host = el; host.innerHTML = "";
     const parrafo = clase => { const p = document.createElement("p"); p.className = clase; p.setAttribute("role", "status"); p.hidden = true; return p; };
@@ -157,6 +159,7 @@ export function crearTrastienda({ uid, pid, jugar, terminar, mirando }) {
     window.addEventListener("message", mensaje);
     frame.src = "juegos/trastienda/index.html?modo=online&v=trastienda-6";
     host.append(aviso, redEl, frame);
+    quitaCandado = candado(e => e === frame);
   }
 
   function actualizar(p, estado) {
@@ -182,6 +185,7 @@ export function crearTrastienda({ uid, pid, jugar, terminar, mirando }) {
   function destruir() {
     muerto = true;
     cuelga();
+    quitaCandado?.();
     paraDirecto();
     window.removeEventListener("message", mensaje);
     frame?.remove();

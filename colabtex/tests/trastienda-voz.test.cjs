@@ -31,3 +31,12 @@ test("el marco puede pedir el micrófono, y la voz no suena dos veces", () => {
   assert.match(c, /frame\.allow = "[^"]*microphone/); assert.match(c, /muerto = true;\s+cuelga\(\);/, "salir de la sala cuelga");
   assert.equal(v.match(/muted = silencio \|\| !!alSonar/g).length, 2, "el <audio> queda mudo cuando la voz va por la radio");
 });
+
+test("el candado de teclas dura lo que dura la pantalla completa del juego", async () => {
+  const { candado, TECLAS } = await carga("../juegos/candado.js"); let oye = null; const dicho = [], doc = { fullscreenElement: null, addEventListener: (_, f) => { oye = f; }, removeEventListener: () => { oye = null; } }, nav = { keyboard: { lock: async t => { dicho.push(t); }, unlock: () => dicho.push("suelta") } }, yo = {};
+  const quita = candado(e => e === yo, doc, nav); doc.fullscreenElement = {}; oye(); assert.deepEqual(dicho, [], "la pantalla completa de otra cosa no cuenta");
+  doc.fullscreenElement = yo; oye(); oye(); assert.deepEqual(dicho, [TECLAS]); doc.fullscreenElement = null; oye(); assert.deepEqual(dicho, [TECLAS, "suelta"]); quita(); assert.equal(oye, null);
+  assert.ok(!TECLAS.includes("Tab"), "Alt+Tab sigue siendo de la persona"); candado(() => true, doc, {})();
+});
+
+test("ninguna acción del juego vive en Ctrl", () => assert.doesNotMatch(fs.readFileSync(S("trastienda/control.js"), "utf8"), /Control(Left|Right): "/));

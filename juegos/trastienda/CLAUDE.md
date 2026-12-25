@@ -82,6 +82,12 @@ clasificación; los récords quedan en el equipo). Falta: clasificación.
 - La voz va 60 ms detrás de quien detecta si alguien habla: sin eso la llave se come la primera sílaba. Nivel de cerca, unos −16 dB: como Tomás; más alto tapa los pasos.
 - **Hablar no atrae a los monstruos** (decisión pendiente de Pía): cambiaría la dificultad medida.
 
+## Teclas: que nada saque del juego
+- Una tecla que abre un panel **corta el evento** (`control.js`): el mismo Tab llegaba a `interfaz.js`, cerraba las notas y acababa en la pausa. Las que abren o cierran ignoran la repetición.
+- Agacharse es solo C. Nunca volver a poner una acción en Ctrl: Ctrl+W cierra la pestaña y Ctrl+Tab la cambia, y no se puede evitar en ventana.
+- A pantalla completa, `juegos/candado.js` pide Escape, Ctrl+W y Windows (solo Chrome y Edge, y solo la página de arriba: en sala lo hace el cartero). Los permisos de Alt+Tab no se tocan.
+- En la pausa el foco da la vuelta dentro del panel; en la portada incrustada no, para no atrapar a quien navega con teclado.
+
 ## Probar
 - Varias pestañas sin sala: `?canal=x&n=2&yo=0`, `?canal=x&n=2&yo=1` (BroadcastChannel).
 - Sala de verdad: emuladores de Firebase y dos cuentas de prueba (`window.__FIREBASE_EMU`, ver `docs/claude/firebase.md`).

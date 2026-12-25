@@ -20,6 +20,7 @@ import * as Salida from "./salida.js";
 import * as Control from "./control.js";
 import * as Interfaz from "./interfaz.js";
 import * as Sonido from "./sonido.js";
+import { candado } from "../juegos/candado.js";
 import * as Voz from "./voz.js";
 import * as Marcas from "./marcas.js";
 import { FRASES, LLAMADAS, NIVELES, ORDEN, TOTAL, porque as porQue } from "./textos.js";
@@ -97,6 +98,7 @@ function accion(a, d) {
   else if (a === "llena") { const d = document, f = d.fullscreenElement || d.webkitFullscreenElement; try { const r = f ? (d.exitFullscreen || d.webkitExitFullscreen).call(d) : (d.documentElement.requestFullscreen || d.documentElement.webkitRequestFullscreen).call(d.documentElement); if (r && r.catch) r.catch(() => {}); } catch (_) { /* no se puede aquí */ } }
   else if (a === "voz") voz.alterna();
   else if (a === "micro") voz.aprieta(d);
+  else if (a === "ctrl") { if (una("ctrl", 2)) ui.aviso("Para agacharte usa la C. Ctrl con otra tecla puede cerrar la pestaña.", 4); }
   else if (a === "mudo") { if (window.VolumenJuego) { VolumenJuego.silenciar(!VolumenJuego.silenciado()); ui.aviso(VolumenJuego.silenciado() ? "Sin sonido (M)" : "Con sonido (M)", 1.6); } }
   else if (a === "portada") { if (grupo === "linea") { estado = "portada"; est.usada = false; son.calla(true); ui.ve("portada"); return; } estado = "portada"; est.usada = true; son.calla(false); negQ = 0; portada(); ui.ve("portada"); }
   else if (a === "ajuste") { Object.assign(ajustes, d); try { localStorage.setItem(K_AJ, JSON.stringify(ajustes)); } catch (_) { /* sin guardado */ } if (d.calidad) calidades(d.calidad === "auto" ? (ctx.tactil ? "baja" : "alta") : d.calidad); if (d.micro) voz.ajusta(); if ("tranquilo" in d && est) est.op.tranquilo = d.tranquilo; }
@@ -230,4 +232,5 @@ const api = window.__trastienda = { para: false, get est() { return est; }, get 
   avanza(n, e = {}, dt = 1 / 60) { for (let i = 0; i < n && corre(); i++) pasos(1, typeof e === "function" ? e(est) : { giro: ctl.mira.giro, alza: ctl.mira.alza, ...e }); this.pinta(dt * Math.min(n, 6)); return { t: est.t, dib: render.info.render.calls, tri: render.info.render.triangles }; },
   pinta(dt = 0) { ex = NaN; dibuja(dt || 0.016, 1); ui.cuadro(est, yo(), 0.016, estado === "juega"); if (estado === "juega") rumbo(0.016); }, pon(x, z, g, al) { const j = yo(); j.x = j.xa = x; j.z = j.za = z; j.dist = null; ctl.pon(g, al || 0); vista.reinicia(); }, sinNegro() { neg = negQ = 0; } };
 caja.classList.toggle("sin-llena", !(document.fullscreenEnabled || document.webkitFullscreenEnabled)); new ResizeObserver(() => mide()).observe(caja); document.addEventListener("visibilitychange", () => { if (document.hidden && estado === "juega") accion("pausa"); });
+if (window.top === window) candado(e => !!e); // en la sala lo pide la página de arriba
 requestAnimationFrame(cuadro); arranca();

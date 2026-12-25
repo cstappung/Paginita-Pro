@@ -1,16 +1,27 @@
 /* Teclado y ratón, mando y dedos → la entrada de la partida. */
 export function crea(ctx) {
   const K = new Set(), S = ctx.ajustes, m = { giro: 0, alza: 0 }; let captura = false, pulso = {}, tac = null; const el = ctx.caja;
-  const TEC = { KeyW: "ad", ArrowUp: "ad", KeyS: "at", ArrowDown: "at", KeyA: "iz", ArrowLeft: "iz", KeyD: "de", ArrowRight: "de", ShiftLeft: "corre", ShiftRight: "corre", ControlLeft: "agacha", KeyC: "agachaF", KeyE: "usa", KeyF: "linterna", KeyQ: "cinta", KeyG: "lanza", KeyT: "orden", Space: "aguanta" };
+  const TEC = { KeyW: "ad", ArrowUp: "ad", KeyS: "at", ArrowDown: "at", KeyA: "iz", ArrowLeft: "iz", KeyD: "de", ArrowRight: "de", ShiftLeft: "corre", ShiftRight: "corre", KeyC: "agachaF", KeyE: "usa", KeyF: "linterna", KeyQ: "cinta", KeyG: "lanza", KeyT: "orden", Space: "aguanta" };
   let agachado = false;
   const mueve = (x, y, f) => { m.giro -= x * f * S.sensibilidad; m.alza = Math.max(-1.45, Math.min(1.45, m.alza - y * f * S.sensibilidad * (S.invertir ? -1 : 1))); };
+  /* Mientras se juega, ninguna tecla hace lo suyo en el navegador (buscar, guardar, ir atrás, el menú de Alt), salvo recargar,
+     pantalla completa y las del sistema. Agacharse NO va en Ctrl: Ctrl+W, agachado y caminando, cierra la pestaña y no se puede evitar.
+     Lo que abre un panel corta el evento: si no, la misma tecla llegaba a interfaz.js, que lo cerraba al instante, y Tab terminaba en la pausa. */
+  const delSistema = e => e.metaKey || /^F(5|11|12)$/.test(e.code) || e.altKey && e.code === "F4";
   addEventListener("keydown", e => {
-    if (ctx.estado() !== "juega") return; const q = TEC[e.code];
-    if (e.code === "Escape" || e.code === "KeyP") { ctx.accion("pausa"); return; }
-    if (e.code === "Tab" || e.code === "KeyJ") { e.preventDefault(); ctx.accion("notas"); return; }
-    if (e.code === "KeyM") { ctx.accion("mudo"); return; }
-    if (q) { if (!(e.ctrlKey && q !== "agacha" && ["KeyW", "KeyS"].includes(e.code) === false && q === "linterna")) e.preventDefault(); if (q === "agachaF" && !e.repeat) agachado = !agachado; K.add(q); }
+    if (ctx.estado() !== "juega") return; const q = TEC[e.code]; if (!delSistema(e)) e.preventDefault();
+    const abre = e.code === "Escape" || e.code === "KeyP" ? "pausa" : e.code === "Tab" || e.code === "KeyJ" ? "notas" : "";
+    if (abre) { e.stopImmediatePropagation(); if (!e.repeat && !e.altKey) ctx.accion(abre); return; }
+    if (e.code === "ControlLeft" && !e.repeat) ctx.accion("ctrl");
+    if (e.code === "KeyM") { if (!e.repeat) ctx.accion("mudo"); return; }
+    if (q) { if (q === "agachaF" && !e.repeat) agachado = !agachado; K.add(q); }
   });
+  addEventListener("keyup", e => { if (ctx.estado() === "juega" && e.key === "Alt") e.preventDefault(); });
+  // Los botones «atrás» y «adelante» del ratón y la rueda (que movía la página de la sala por detrás)
+  for (const t of ["mousedown", "mouseup", "auxclick"]) addEventListener(t, e => { if (e.button > 2) e.preventDefault(); });
+  addEventListener("wheel", e => { if (ctx.estado() === "juega" || e.ctrlKey) e.preventDefault(); }, { passive: false });
+  // Cerrar o recargar en plena partida pregunta antes: es lo único que frena a Ctrl+W en una ventana.
+  addEventListener("beforeunload", e => { if (ctx.estado() === "juega" && !ctx.prueba) { e.preventDefault(); e.returnValue = ""; } });
   addEventListener("keyup", e => { const q = TEC[e.code]; if (q) K.delete(q); });
   addEventListener("blur", () => { K.clear(); if (ctx.estado() === "juega" && !ctx.prueba) ctx.accion("pausa"); });
   let salta = 0; document.addEventListener("pointerlockchange", () => { salta = 2; }); // al capturar el ratón, Chrome manda a veces un salto enorme
@@ -18,7 +29,10 @@ export function crea(ctx) {
   document.addEventListener("mousedown", e => { if (ctx.estado() !== "juega" || !captura) return; if (e.button === 0) K.add("usa"); if (e.button === 2) K.add("aguanta"); if (e.button === 1) { e.preventDefault(); K.add("lanza"); } });
   document.addEventListener("mouseup", e => { if (e.button === 0) K.delete("usa"); if (e.button === 2) K.delete("aguanta"); if (e.button === 1) K.delete("lanza"); });
   el.addEventListener("contextmenu", e => e.preventDefault());
-  document.addEventListener("pointerlockchange", () => { const c = document.pointerLockElement === el; if (captura && !c && ctx.estado() === "juega") ctx.accion("pausa"); captura = c; });
+  document.addEventListener("pointerlockchange", () => { const c = document.pointerLockElement === el; if (captura && !c && ctx.estado() === "juega") ctx.accion("pausa"); captura = c; if (c && ctx.estado() !== "juega") document.exitPointerLock(); });
+  const pide = () => { if (!ctx.tactil && el.requestPointerLock && !document.pointerLockElement) { try { const p = el.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (_) { /* se mira arrastrando */ } } };
+  // Tras Escape el navegador niega el ratón un segundo: el primer clic lo vuelve a tomar, o el puntero se saldría de la ventana.
+  el.addEventListener("mousedown", e => { if (ctx.estado() === "juega" && !captura && !ctx.prueba) { e.preventDefault(); pide(); } });
   // Sin captura del ratón (a veces el navegador la niega), se mira arrastrando
   let arr = null; el.addEventListener("pointerdown", e => { if (e.pointerType === "mouse" && !captura && ctx.estado() === "juega") arr = [e.clientX, e.clientY]; });
   addEventListener("pointermove", e => { if (arr && !captura) { mueve(e.clientX - arr[0], e.clientY - arr[1], 0.004); arr = [e.clientX, e.clientY]; } }); addEventListener("pointerup", () => { arr = null; });
@@ -42,12 +56,12 @@ export function crea(ctx) {
   const zona = v => (Math.abs(v) < 0.16 ? 0 : (v - Math.sign(v) * 0.16) / 0.84); let antes = [];
   return {
     mira: m, pon(g, a) { m.giro = g; m.alza = a || 0; }, bot, tac,
-    toma() { K.clear(); pulso = {}; if (!ctx.tactil && el.requestPointerLock) { try { const p = el.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (_) { /* se mira arrastrando */ } } },
+    toma() { K.clear(); pulso = {}; pide(); },
     deja() { K.clear(); if (document.pointerLockElement) document.exitPointerLock(); },
     micro(activa, abierto) { el.classList.toggle("en-voz", activa); if (bot.micro) { bot.micro.classList.toggle("on", abierto); bot.micro.setAttribute("aria-pressed", abierto); } },
     conMando: () => !!(navigator.getGamepads && [...navigator.getGamepads()].find(p => p && p.connected)),
     lee(dt) {
-      const e = { ax: (K.has("de") ? 1 : 0) - (K.has("iz") ? 1 : 0), az: (K.has("at") ? 1 : 0) - (K.has("ad") ? 1 : 0), corre: K.has("corre"), agacha: K.has("agacha") && !ctx.tactil || agachado, usa: K.has("usa"), linterna: K.has("linterna"), cinta: K.has("cinta"), lanza: K.has("lanza"), orden: K.has("orden"), aguanta: K.has("aguanta") };
+      const e = { ax: (K.has("de") ? 1 : 0) - (K.has("iz") ? 1 : 0), az: (K.has("at") ? 1 : 0) - (K.has("ad") ? 1 : 0), corre: K.has("corre"), agacha: agachado, usa: K.has("usa"), linterna: K.has("linterna"), cinta: K.has("cinta"), lanza: K.has("lanza"), orden: K.has("orden"), aguanta: K.has("aguanta") };
       if (D.pal) { e.ax = D.pal.dx; e.az = D.pal.dy; if (Math.hypot(e.ax, e.az) < 0.18) e.ax = e.az = 0; e.corre = D.pal.l > 1.45 && D.pal.dy < -0.5; if (e.corre) { e.az = -1; } }
       const p = navigator.getGamepads && [...navigator.getGamepads()].find(q => q && q.connected && q.axes.length > 3);
       if (p) {
