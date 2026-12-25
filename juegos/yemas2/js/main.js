@@ -112,6 +112,7 @@ function mide() {
 const corre = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 function menu(enPausa = false) {
   tapa.hidden = false;
+  document.body.classList.remove('jugando');
   tapa.classList.toggle('pausa', enPausa);
   $('#cargando').hidden = true;
   fin.hidden = true;
@@ -128,6 +129,7 @@ function entra() {
   if (juego.fin) return deNuevo();
   sonido.arranca(armas);
   tapa.hidden = true;
+  document.body.classList.add('jugando');
   jugando = true;
   juego.pausado = false;
   juego.oculto = false;
@@ -149,6 +151,7 @@ function pausa() {
 
 function termino(r) {
   tapa.hidden = false;
+  document.body.classList.remove('jugando');
   acciones.hidden = false;
   fin.hidden = false;
   ajustes.hidden = true;

@@ -132,3 +132,5 @@ button{font-family:var(--txt)}
   #tactil .t-recarga{bottom:58px}#tactil .t-usa{bottom:124px}#tactil .t-golpe,#tactil .t-cambia{top:14px}#tactil .t-duro,#tactil .t-gallina{top:64px}
   .toca #ronda{height:36px;font-size:42px}.toca #ronda svg{height:32px}#panel h1{font-size:46px;margin-bottom:12px}#tapa{padding-top:12px}}
 @media (prefers-reduced-motion:reduce){#ronda.nueva,#bebidas svg,#fx .poco{animation:none}}
+/* El selector de idioma tapa el contador de rondas: jugando se guarda. */
+.jugando .i18n-flota{display:none}
