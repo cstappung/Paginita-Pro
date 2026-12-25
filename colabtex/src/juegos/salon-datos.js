@@ -190,7 +190,7 @@ export const SOLOS = [
     modos: ["Contra bots", "2 en un teclado"] },
   { id: "bots-trastienda", tipo: "bots", juego: "trastienda", nombre: "Trastienda · un jugador", genero: "Terror", icono: "🚪", alta: "2026-12-23",
     url: "juegos/trastienda/index.html", reglas: "trastienda",
-    lema: "Terror en los Backrooms en tres niveles, cada uno con su monstruo: a solas o con Tomás, que te acompaña y te avisa en susurros. Tus mejores tiempos quedan guardados en este equipo.",
+    lema: "Terror en los Backrooms en cinco niveles, cada uno con su monstruo: a solas o con Tomás, que te acompaña y te avisa en susurros. Tus mejores tiempos quedan guardados en este equipo.",
     modos: ["A solas", "Con Tomás"] },
   { id: "bots-bt3", tipo: "bots", juego: "bt3", nombre: "Tenkaichi 3 · un jugador", genero: "Pelea", icono: "🐉", alta: "2026-10-14",
     url: "juegos/bt3/index.html", ruta: "#solo/bt3", reglas: "bt3",   // (se juega dentro de Juegos: la página del juego necesita la sesión para el disco privado)

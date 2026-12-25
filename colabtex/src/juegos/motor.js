@@ -7092,8 +7092,8 @@ export function redBoxhead(p, js = jugadoresDe(p), listos = true) {
    compañeros que sacó, `v` veces que lo atraparon). Termina cuando todos
    contaron la suya, o con el `cierra` de alguien que ya contó: cubre al que
    cerró la pestaña sin abandonar. Ganan juntos los que salieron. */
-export const TS_NIVELES = { oficinas: "Las oficinas", tuneles: "Los túneles", piscinas: "Las piscinas" };
-/* El nivel que eligió quien abrió la sala, 1 a 3. Una sala de antes no lo trae: son las oficinas. */
+export const TS_NIVELES = { oficinas: "Las oficinas", tuneles: "Los túneles", piscinas: "Las piscinas", hotel: "El hotel", fiesta: "La fiesta" };
+/* El nivel que eligió quien abrió la sala, 1 a 5. Una sala de antes no lo trae: son las oficinas. */
 export const nivelTrastienda = p => Math.max(0, Object.keys(TS_NIVELES).indexOf(p && p.variante)) + 1;
 export function redTrastienda(p, js = jugadoresDe(p), listos = true) {
   const ids = new Set(js.map(j => j.uid)), hechos = {}, fuera = {}, hist = [];

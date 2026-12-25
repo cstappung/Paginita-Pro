@@ -22,7 +22,7 @@
     bengala: 22, // segundos que arde
     agua: [-0.5, -0.2, 0.07, 0.32], // nivel 3: altura del agua sobre el borde, con 0, 1, 2 y 3 bombas andando
     olaCuclillas: 3.4, olaAnda: 12, olaCorre: 22,
-    hora: 38, avisaHora: 2, negro: [0, 1, 1.7, 2.4], // nivel 4: cada cuánto dan la hora los relojes, cuánto antes suena, y lo que dura el corte con 0, 1, 2 y 3 andando
+    hora: 38, avisaHora: 2, negro: [0, 1.2, 2, 2.8], // nivel 4: cada cuánto dan la hora los relojes, cuánto antes suena, y lo que dura el corte con 0, 1, 2 y 3 andando
     ciegas: 0.62, // nivel 5: a qué paso se anda con los ojos cerrados
   };
   const suave = u => { u = u < 0 ? 0 : u > 1 ? 1 : u; return u * u * (3 - 2 * u); };

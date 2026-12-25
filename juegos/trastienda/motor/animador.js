@@ -45,7 +45,7 @@
     /* --- el globo --- */
     const mira = activo ? publico(est, H) : null, antes = q.ve || 0;
     if (mira) {
-      const d = h2(mira.x - q.x, mira.z - q.z); q.ve = Math.min(1, antes + DT * (q.est === "persigue" ? 0.55 : (0.36 + 0.55 * Math.max(0, 1 - d / 14)) * (1 + T * 0.15)) * (tranq ? 0.68 : 1));
+      const d = h2(mira.x - q.x, mira.z - q.z); q.ve = Math.min(1, antes + DT * (q.est === "persigue" ? 0.55 : (0.42 + 0.6 * Math.max(0, 1 - d / 14)) * (1 + T * 0.15)) * (tranq ? 0.68 : 1));
       q.aburre = Math.min(q.aburre || 0, 3); mira.vistoT = 0; if (!q.saluda) { q.saluda = 1; est.ev.push(["visto", q.x, q.z, cerca]); }
       if (Math.floor(antes * 5) !== Math.floor(q.ve * 5)) est.ev.push(["infla", q.x, q.z, Math.floor(q.ve * 5)]);
     } else q.ve = Math.max(0, antes - DT * (q.est === "persigue" ? 0.15 - T * 0.012 : 0.06));
@@ -72,7 +72,7 @@
         const p = est.jug[q.quien]; if (!p || !p.vivo || p.fuera || p.caido || p.preso) { pon2("ronda"); q.meta = -1; q.vueltas = 3; break; }
         const d = h2(p.x - q.x, p.z - q.z), s = p.dentro < 0 && seVen(est, q.x, q.z, p.x, p.z); if (s) q.pierde = 0; else q.pierde += DT;
         if (p.dentro >= 0) { revisa(q.pierde < 1.2 ? p : null); break; }
-        if (!mira && d < 9) q.aburre = (q.aburre || 0) + DT; if (q.aburre > (13 + T * 2) * (tranq ? 0.75 : 1)) { est.ev.push(["aburrido", q.x, q.z]); H.retira(est, 17 - T * 3 + est.r() * 8); break; }
+        if (!mira && d < 9) q.aburre = (q.aburre || 0) + DT; if (q.aburre > (14 + T * 2) * (tranq ? 0.75 : 1)) { est.ev.push(["aburrido", q.x, q.z]); H.retira(est, 14 - T * 2 + est.r() * 7); break; }
         if (q.pierde > 8) { revisa(null); break; }
         if (est.paso % 18 === 0 || q.meta < 0) { // un sitio donde se le vea bien
           const lejos = p.aguanta ? 1.35 : 2.7; q.meta = -1; for (const a of [0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3]) { const g = p.giro + a, x = p.x - Math.sin(g) * lejos, z = p.z - Math.cos(g) * lejos, c = H.celda(x, z); if (est.libreInq[c] && seVen(est, p.x, p.z, x, z)) { q.meta = c; break; } }
@@ -88,7 +88,7 @@
         if (p.dentro >= 0) { revisa(q.pierde < 1.2 ? p : null); break; }
         if (q.t < PAUSA) { q.v = 0; q.ve = 1; gira(p.x, p.z, 8); break; }
         if (s && h2(p.x - q.x, p.z - q.z) < H.K.alcance) { H.atrapa(est, p, p.tras > 0 && p.trasQ > 0 ? "casillero" : "alcanza"); return; }
-        camina(est, p.distC, (2.6 + 2.65 * q.ve + T * 0.12) * (tranq ? 0.9 : 1));
+        camina(est, p.distC, (2.6 + 2.8 * q.ve + T * 0.12) * (tranq ? 0.9 : 1));
         if (q.ve < 0.14 || q.pierde > 6) { est.ev.push(["perdio", q.x, q.z]); H.retira(est, 24 - T * 5 + est.r() * 9); } // se quedó sin aire
         break;
       }

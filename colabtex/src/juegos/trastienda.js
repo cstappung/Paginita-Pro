@@ -157,7 +157,7 @@ export function crearTrastienda({ uid, pid, jugar, terminar, mirando }) {
     frame.className = "jg-yemas-marco jg-trastienda-marco";
     frame.allow = "fullscreen; autoplay; microphone";   // el micrófono, para la voz
     window.addEventListener("message", mensaje);
-    frame.src = "juegos/trastienda/index.html?modo=online&v=trastienda-6";
+    frame.src = "juegos/trastienda/index.html?modo=online&v=trastienda-7";
     host.append(aviso, redEl, frame);
     quitaCandado = candado(e => e === frame);
   }

@@ -114,8 +114,8 @@ const REGLAS = {
   trastienda: {
     lema: "Terror en los Backrooms: apaga la luz para poder salir.",
     secciones: [
-      ["La historia", "Entraste por una puerta que ya no está. Alrededor hay oficinas vacías, papel mural amarillo y tubos que zumban. No estás solo. Más abajo hay túneles, y debajo de los túneles, piscinas."],
-      ["Los tres niveles", "Puedes empezar por cualquiera. A solas o con Tomás lo eliges en la portada; en una sala, lo elige quien la abre. En todos hay <b>tres cosas que accionar</b>, a dos les falta una pieza, y al final se abre la salida con luz verde. Lo que cambia es el monstruo, y con él todo lo demás."],
+      ["La historia", "Entraste por una puerta que ya no está. Alrededor hay oficinas vacías, papel mural amarillo y tubos que zumban. No estás solo. Más abajo hay túneles, y debajo de los túneles, piscinas. De ahí sube una escalera a un hotel, y en el hotel hay un ascensor que llega a una fiesta."],
+      ["Los cinco niveles", "Puedes empezar por cualquiera. A solas o con Tomás lo eliges en la portada; en una sala, lo elige quien la abre. En todos hay <b>tres cosas que accionar</b>, a dos les falta una pieza, y al final se abre la salida con luz verde. Lo que cambia es el monstruo, y con él todo lo demás."],
       ["Nivel 1, las oficinas", "Baja la palanca de los <b>tres tableros eléctricos</b> y vuelve a la <b>puerta verde</b>. Los tubos de acero del cielo unen la puerta con cada tablero: síguelos. Cada tablero que bajas deja una parte del lugar a oscuras. A dos les falta el <b>fusible</b>: hay en los archivadores cerrados."],
       ["El Inquilino", lista([
         "<b>Camina cuando tú caminas</b> y da un paso de más. Si te detienes a escuchar, ese paso lo delata.",
@@ -137,16 +137,29 @@ const REGLAS = {
         "Si lo tienes cerca, <b>no te muevas</b>. Se va a parar justo debajo de ti, y si no haces olas, se va. Por el borde seco no te siente.",
         "El refugio son las <b>sillas altas</b>. Si la sacude, agárrate (Espacio, mantenido). Las <b>boyas</b> hacen olas donde caen y lo llevan para allá."
       ])],
+      ["Nivel 4, el hotel", lista([
+        "Dales cuerda a <b>tres relojes de pie</b> para que llegue el ascensor. A dos les falta la <b>llave de cuerda</b>: está en las maletas. Los caños de bronce del techo llevan a cada reloj.",
+        "<b>El Botones</b> solo camina <b>cuando nadie lo mira</b>. Mientras lo tengas a la vista y con luz, es un muñeco. Si lo miras un buen rato se cansa, y se va en cuanto le das la espalda.",
+        "Llega por detrás y, antes de tomarte, <b>toca su campanilla</b>: date vuelta de inmediato.",
+        "Los relojes andando <b>dan la hora y cortan la luz</b> un momento, y a oscuras avanza. Mientras más relojes, más dura el corte. Suenan dos segundos antes.",
+        "Un <b>espejo</b> en el piso lo deja quieto mirándose. Dentro de un <b>ropero</b> hay que seguir vigilándolo por la persiana (Espacio, mantenido). En grupo, basta con que lo mire uno."
+      ])],
+      ["Nivel 5, la fiesta", lista([
+        "Sopla las velas de <b>tres tortas</b> y vuelve a la puerta verde. A dos les falta la <b>vela grande</b>: está en los regalos. Los banderines llevan a cada torta, y cada una que soplas apaga su lado.",
+        "<b>El Animador</b> tiene un globo por cabeza y quiere público. <b>Mientras lo miras, el globo se infla</b>; cuando no le cabe más aire, corre. Baja la vista y se desinfla. Si ya corre, escapa <b>sin darte vuelta</b>.",
+        "Puedes <b>cerrar los ojos</b> en cualquier parte (Espacio, mantenido) y caminar a tientas: su <b>tarareo</b> dice dónde está. Si nadie lo mira, se aburre y se va.",
+        "Una <b>caja de aplausos</b> lo entretiene hasta que se le acaba la cuerda. Bajo las <b>mesas largas</b> cabe una persona: cuando se agache a mirar, ten los ojos cerrados."
+      ])],
       ["Lo que llevas", lista([
         "<b>Linterna</b>: gasta pila y se ve de lejos. Las pilas están repartidas por el lugar.",
-        "<b>Latas</b> (bengalas o boyas más abajo): hasta tres. Tira una lejos y él va a ver qué sonó.",
-        "<b>Fusibles</b>, volantes y llaves: los que encuentra uno sirven para todos.",
+        "<b>Latas</b> (bengalas, boyas, espejos o cajas de aplausos, según el nivel): hasta tres. Tira una lejos y él va para allá.",
+        "<b>Fusibles</b>, volantes, llaves y velas: los que encuentra uno sirven para todos.",
         "<b>Cinta</b>: tres marcas para el muro. Sirven para saber por dónde ya pasaste.",
         "<b>Notas</b>: las dejó Nora, que estuvo antes. Dicen cosas útiles, y dos son planos dibujados a mano."
       ])],
       ["En grupo", lista([
-        "Juegan de <b>2 a 4 personas</b> en el mismo lugar. Un tablero, una llave o una bomba que acciona uno vale para todos.",
-        "Si te atrapa, <b>te encierra en un casillero</b> (en las piscinas te deja en una silla alta). Golpea para que te encuentren; los golpes también los oye él.",
+        "Juegan de <b>2 a 4 personas</b> en el mismo lugar. Lo que acciona uno (un tablero, una bomba, un reloj, una torta) vale para todos.",
+        "Si te atrapa, <b>te encierra en un casillero</b> (o en un ropero, bajo una mesa o en una silla alta). Golpea para que te encuentren; los golpes también los oye él.",
         "Para sacar a alguien, mantén el botón de usar frente a donde está.",
         "Quedas fuera a la <b>tercera</b> vez que te atrapa, o si nadie te saca en dos minutos y medio. Después miras por los ojos de los demás.",
         "Cada uno sale por su cuenta: <b>ganan los que cruzan la puerta verde</b>."
@@ -158,7 +171,7 @@ const REGLAS = {
         "Quien ya salió o quedó fuera oye a los demás, pero los de adentro no lo oyen a él."
       ])],
       ["Controles", lista([
-        "<b>Computador</b>: WASD para caminar, ratón para mirar, Shift para correr, C para agacharte, E o clic para usar, F linterna, G tirar una lata, Q cinta, Espacio para contener la respiración (o cerrar los ojos, o agarrarte) y Tab para las notas.",
+        "<b>Computador</b>: WASD para caminar, ratón para mirar, Shift para correr, C para agacharte, E o clic para usar, F linterna, G tirar una lata, Q cinta, Espacio para contener la respiración (o cerrar los ojos, agarrarte o vigilar, según el nivel) y Tab para las notas.",
         "<b>Celular</b>: palanca a la izquierda, arrastra a la derecha para mirar y usa los botones. Mejor en horizontal."
       ])],
       ["Si te da mucho miedo", "En Opciones puedes quitar los sustos de golpe, las luces que parpadean y el movimiento de cámara, o poner subtítulos que dicen qué suena y hacia dónde. El modo tranquilo es solo para una persona."]

@@ -1,4 +1,4 @@
-/* Trastienda, los niveles de abajo: túneles (2) y piscinas (3). Que se puedan
+/* Trastienda, del nivel 2 en adelante: túneles, piscinas, hotel (4) y fiesta (5). Que se puedan
    ganar, que sus reglas se cumplan y que nada quede sin texto ni sonido. */
 const test = require("node:test"), assert = require("node:assert"), path = require("node:path"), fs = require("node:fs"), vm = require("node:vm");
 const R = path.join(__dirname, "../../juegos/trastienda/motor/"), A = path.join(__dirname, "../../juegos/trastienda/audio/");
@@ -7,20 +7,21 @@ const carga = async f => { const r = await require("esbuild").build({ entryPoint
 const centro = c => [(c % N + 0.5) * CEL, ((c / N | 0) + 0.5) * CEL], nada = { giro: 0 };
 
 test("todo plano de abajo se puede ganar, y cada nivel trae sus propias hojas", () => {
-  for (const nv of [2, 3]) for (let s = 100; s < 107; s++) {
+  for (const nv of [2, 3, 4, 5]) for (let s = 100; s < 107; s++) {
     const m = M.genera(s, nv), anda = M.camina(m.s, m.muebles, 2), celda = (x, z) => M.cerca(anda, Math.floor(x / CEL), Math.floor(z / CEL), 7), d = M.distancias(anda, celda(m.inicio.x, m.inicio.z));
     const llega = (x, z, q) => { const c = celda(x, z); assert.ok(c >= 0 && d[c] >= 0, `nivel ${nv}, semilla ${s}: no se llega a ${q}`); return d[c] * CEL; };
     assert.equal(m.nivel, nv); assert.equal(m.tableros.length, 3); assert.ok(llega(m.salida.x, m.salida.z, "la salida") > 15);
     m.tableros.forEach((t, i) => llega(t.fx, t.fz, "lo que se acciona " + i)); m.cajones.forEach((o, i) => llega(o.fx, o.fz, "cajón " + i)); m.casilleros.forEach((c, i) => llega(c.fx, c.fz, "escondite " + i)); m.sueltos.forEach(o => llega(o.x, o.z, o.t));
     assert.ok(m.cajones.filter(o => o.que === "fusible").length >= 3, `nivel ${nv}, semilla ${s}: faltan piezas`);
     const notas = m.sueltos.filter(o => o.t === "nota").map(o => o.n).sort((a, b) => a - b); assert.deepEqual(notas, [0, 1, 2, 3, 4, 5, 6].map(n => n + (nv - 1) * 10));
-    if (nv === 2) assert.ok(m.vapor.length > 5); else assert.ok(m.pozas.length > 2);
+    if (nv === 2) assert.ok(m.vapor.length > 5); else if (nv === 3) assert.ok(m.pozas.length > 2);
+    else m.tableros.forEach(t => assert.ok(m.tubos.some(u => u.vive && m.deSala[Math.floor(u.z / 0.6) * m.NT + Math.floor(u.x / 0.6)] === m.deSala[Math.floor(t.fz / 0.6) * m.NT + Math.floor(t.fx / 0.6)]) || !m.tubos.some(u => m.deSala[Math.floor(u.z / 0.6) * m.NT + Math.floor(u.x / 0.6)] === m.deSala[Math.floor(t.fz / 0.6) * m.NT + Math.floor(t.fx / 0.6)]), `nivel ${nv}, semilla ${s}: ${t.t || "reloj o torta"} a oscuras`));
   }
 });
 test("la misma semilla y las mismas entradas dan la misma partida, también abajo", () => {
-  for (const nv of [2, 3]) { const corre = () => { const e = T.crea(41, { nivel: nv }), b = robot(e, 0, 0.5, true); for (let i = 0; i < 60 * 60 && !e.fin; i++) T.paso(e, [b()]); return JSON.stringify([e.t, e.tab, e.agua, e.jug[0].x, e.jug[0].z, e.inq.x, e.inq.z, e.inq.est]); }; assert.equal(corre(), corre()); }
+  for (const nv of [2, 3, 4, 5]) { const corre = () => { const e = T.crea(41, { nivel: nv }), b = robot(e, 0, 0.5, true); for (let i = 0; i < 60 * 60 && !e.fin; i++) T.paso(e, [b()]); return JSON.stringify([e.t, e.tab, e.agua, e.jug[0].x, e.jug[0].z, e.inq.x, e.inq.z, e.inq.est]); }; assert.equal(corre(), corre()); }
 });
-for (const nv of [2, 3]) test(`nivel ${nv}: con cuidado se sale, y sin que nada se trabe`, () => {
+for (const nv of [2, 3, 4, 5]) test(`nivel ${nv}: con cuidado se sale, y sin que nada se trabe`, () => {
   let sale = 0; for (let s = 0; s < 4; s++) { const e = T.crea(s * 7919 + 13, { nivel: nv }), b = robot(e, 0, 0.9, true); while (!e.fin && e.t < 1500) T.paso(e, [b()]); assert.ok(e.fin, `semilla ${s}: sigue a los 25 minutos`); if (e.fin === "sale") { sale++; assert.deepEqual(e.tab, [1, 1, 1]); } } assert.ok(sale >= 2, `solo ${sale} de 4`);
 });
 
@@ -64,25 +65,67 @@ test("el Bañista: correr en el agua lo llama, y por el borde seco no te siente"
   const s = T.crea(9, { nivel: 3 }), k = s.jug[0]; s.suc = []; const seco = M.camina(s.mapa.s, s.mapa.muebles, 2).findIndex((v, i) => v && T.cuantaAgua(s, ...centro(i)) === 0); [k.x, k.z] = centro(seco); T.paso(s, [{ giro: 0, az: 1, corre: true }]); assert.equal(k.ola || 0, 0);
 });
 
+/* ---------- hotel ---------- */
+// Quien juega y el monstruo, a `d` metros, en un sitio con luz. `mira`: 1 de frente, 0 de espaldas.
+function frente(nv, d, mira, s = 9) {
+  const e = T.crea(s, { nivel: nv }), j = e.jug[0], q = e.inq, m = e.mapa; e.suc = []; e.dir.calma = 0; let b = null;
+  for (const u of m.tubos) { if (b || !u.vive || u.sec > 2) continue; for (let g = 0; g < 4 && !b; g++) { const a = g * Math.PI / 2, x2 = u.x - Math.sin(a) * d, z2 = u.z - Math.cos(a) * d, ce = (x, z) => e.libreInq[Math.floor(z / CEL) * N + Math.floor(x / CEL)]; if (M.rayo(m.s, u.x, u.z, -Math.sin(a), -Math.cos(a), d + 1) > d + 0.6 && ce(u.x, u.z) && ce(x2, z2) && T.claridad(e, x2, z2) > 0.15) b = { x: u.x, z: u.z, a, x2, z2 }; } }
+  assert.ok(b, "sin sitio con luz"); const giro = mira ? b.a : b.a + Math.PI; Object.assign(j, { x: b.x, z: b.z, xa: b.x, za: b.z, giro, linterna: 0 }); Object.assign(q, { x: b.x2, z: b.z2, giro: b.a + Math.PI, est: "acecha", quien: 0, fuera: false, t: 1, meta: -1, ve: 0, pierde: 0, tregua: 0, harto: 0, aburre: 0 });
+  const corre = (n, en) => { const v = []; for (let i = 0; i < n; i++) { T.paso(e, [{ giro, ...(typeof en === "function" ? en(i) : en) }]); v.push(...e.ev.map(x => x)); } return v; }; return { e, j, q, b, giro, corre };
+}
+test("el Botones: mirado no da un paso; de espaldas llega, toca la campanilla y espera antes de tomarte", () => {
+  const a = frente(4, 6, 1); a.corre(120); assert.ok(Math.hypot(a.q.x - a.b.x2, a.q.z - a.b.z2) < 0.05, "se movió mientras lo miraban");
+  const b = frente(4, 6, 0); let suena = -1, toma = -1; for (let i = 0; i < 60 * 12 && toma < 0; i++) for (const v of b.corre(1)) { if (v[0] === "ve" && suena < 0) suena = i; if (v[0] === "atrapa") { toma = i; assert.equal(v[2], "espalda"); } }
+  assert.ok(suena > 0, "no tocó la campanilla"); assert.ok(toma - suena > 45, `solo dio ${toma - suena} pasos de aviso`);
+});
+test("el Botones: si te das vuelta con la campanilla se detiene, y si lo miras mucho se va", () => {
+  const { e, j, q, b, corre } = frente(4, 5, 0); let i = 0; while (q.est !== "persigue" && i++ < 900) corre(1); assert.equal(q.est, "persigue"); const de = () => ({ giro: Math.atan2(j.x - q.x, j.z - q.z) }); corre(2, de); const x = q.x, z = q.z; const v = corre(60 * 9, de).map(k => k[0]);
+  assert.ok(Math.hypot(q.x - x, q.z - z) < 0.05); assert.ok(!v.includes("atrapa")); assert.ok(v.includes("cede"), "no se cansó de que lo miren"); corre(40, { giro: Math.atan2(j.x - q.x, j.z - q.z) + Math.PI }); assert.equal(q.est, "lejos"); void e; void b;
+});
+test("hotel: los relojes andando dan la hora con aviso y cortan la luz, más largo mientras más relojes", () => {
+  const largo = n => { const e = T.crea(9, { nivel: 4 }); e.suc = []; e.dir.calma = 9999; for (let i = 0; i < n; i++) e.tab[i] = 1; let aviso = -1, da = -1, dura = 0; for (let i = 0; i < 60 * 45; i++) { T.paso(e, [nada]); e.dir.calma = 9999; if (e.ev.some(v => v[0] === "campanadas")) aviso = i; if (e.negro > 0) { if (da < 0) da = i; dura++; } } return { aviso, da, dura }; };
+  const l = [0, 1, 2, 3].map(largo); assert.equal(l[0].aviso, -1); assert.equal(l[0].dura, 0); for (const n of [1, 2, 3]) { assert.ok(l[n].dura > l[n - 1].dura); assert.ok(Math.abs((l[n].da - l[n].aviso) / 60 - T.K.avisaHora) < 0.1); }
+});
+test("hotel: a oscuras avanza aunque lo mires, y un espejo en el piso lo deja quieto", () => {
+  const a = frente(4, 6, 1); a.e.tab[0] = 1; a.e.desfase = T.K.hora - 6 - a.e.t; a.corre(50); assert.ok(Math.hypot(a.q.x - a.b.x2, a.q.z - a.b.z2) > 0.8, "la oscuridad no lo soltó");
+  const b = frente(4, 5, 0); b.e.latas.push({ x: b.b.x2, y: 0.03, z: b.b.z2, vx: 0, vy: 0, vz: 0, k: 0, t0: b.e.t, t: 1, n: 1, fin: 1 }); const v = b.corre(60 * 8).map(k => k[0]); assert.ok(v.includes("embobado")); assert.ok(!v.includes("atrapa"));
+});
+
+/* ---------- fiesta ---------- */
+test("el Animador: mirarlo infla el globo hasta que corre; mirar al piso o cerrar los ojos, no", () => {
+  const a = frente(5, 4, 1), v = a.corre(60 * 6, () => ({ giro: Math.atan2(a.j.x - a.q.x, a.j.z - a.q.z) })).map(k => k[0]); assert.ok(v.includes("infla") && v.includes("ve"), v.join());
+  for (const en of [{ alza: -1.25 }, { aguanta: true }]) { const b = frente(5, 4, 1), w = b.corre(60 * 6, en).map(k => k[0]); assert.ok(!w.includes("ve") && !w.includes("atrapa"), w.join()); assert.ok(b.q.ve < 0.1); }
+});
+test("el Animador: sin público se aburre y se va; si corre y no lo miras, se desinfla", () => {
+  const a = frente(5, 4, 1), v = a.corre(60 * 30, { aguanta: true }).map(k => k[0]); assert.ok(v.includes("aburrido"), v.join());
+  const b = frente(5, 9, 0); Object.assign(b.q, { est: "persigue", t: 0, ve: 1 }); let como = ""; for (let i = 0; i < 60 * 14 && b.q.est === "persigue"; i++) { b.q.x = b.b.x2; b.q.z = b.b.z2; for (const k of b.corre(1)) if (k[0] === "perdio") como = "aire"; } assert.equal(como, "aire");
+});
+test("fiesta: con los ojos cerrados se camina a tientas, y una caja de aplausos lo entretiene", () => {
+  const paso = en => { const a = frente(5, 3, 0), x = a.j.x, z = a.j.z; a.q.est = "lejos"; a.q.fuera = true; a.e.dir.calma = 999; for (let i = 0; i < 30; i++) a.corre(1, { az: -1, ...en }); return Math.hypot(a.j.x - x, a.j.z - z); }; const ab = paso({}), ce = paso({ aguanta: true }); assert.ok(ce > 0.1 && ce < ab * 0.8, `${ce} de ${ab}`);
+  const b = frente(5, 5, 0); b.e.latas.push({ x: b.b.x2, y: 0.03, z: b.b.z2, vx: 0, vy: 0, vz: 0, k: 0, t0: b.e.t, t: 1, n: 1, fin: 1 }); assert.ok(b.corre(120).some(k => k[0] === "embobado"));
+});
+
 /* ---------- en grupo, textos, sonidos y la sala ---------- */
-for (const nv of [2, 3]) test(`nivel ${nv}: en grupo todos ven el mismo final aunque se pierdan paquetes`, () => {
+for (const nv of [2, 3, 4, 5]) test(`nivel ${nv}: en grupo todos ven el mismo final aunque se pierdan paquetes`, () => {
   const mapa = M.genera(3, nv); let az = 22, t = 0; const azar = () => (az = (az * 16807) % 2147483647) / 2147483647, P = [0, 1].map(k => { const e = T.crea(3, { n: 2, yo: k, mapa, nivel: nv }); return { e, r: Red(e, k + 1), b: robot(e, k, 0.6, true), in: [] }; });
   while (t < 60 * 60 * 15 && P.some(p => !p.e.fin)) { t++; P.forEach((p, k) => { while (p.in.length && p.in[0][0] <= t) { const m = p.in.shift(); p.r.entra(m[1], JSON.parse(m[2])); } const en = []; en[k] = p.b(); T.paso(p.e, en); p.r.anota(); p.r.recoge(); if ((t + k) % 4 === 0 && azar() > 0.12) P[1 - k].in.push([t + 3 + (azar() * 5 | 0), k, JSON.stringify(p.r.sale())]); }); }
   const f = p => [p.e.fin, p.e.tab.join(""), p.e.llevan, p.e.fus.join(""), p.e.jug.map(j => j.fuera ? "F" : j.vivo ? "v" : "x").join("")].join(" "); assert.ok(P[0].e.fin); assert.equal(f(P[0]), f(P[1])); if (nv === 3) assert.ok(Math.abs(P[0].e.agua - P[1].e.agua) < 0.02);
 });
 test("cada nivel tiene sus textos: hojas, avisos y por qué te atrapó", async () => {
-  const X = await carga("textos.js"); assert.equal(X.TOTAL, 21); assert.equal(X.LLAMADAS.length, 6);
-  for (const nv of [1, 2, 3]) { const n = X.NIVELES[nv]; assert.ok(n.nombre && n.lema && n.sale && n.queda && n.cosa.length === 2); for (let i = 0; i < 7; i++) assert.ok(X.texto((nv - 1) * 10 + i), `sin hoja ${nv}/${i}`); assert.deepEqual(Object.keys(n.avisos).filter(k => !n.avisos[k] && k !== "sinAire"), []); }
-  const causas = nv => new Set([...fs.readFileSync(R + (nv === 2 ? "farolero.js" : "banista.js"), "utf8").matchAll(/atrapa\(est, \w+, ([^;]+)\);/g)].flatMap(m => [...m[1].matchAll(/(?<!=== )"(\w+)"/g)].map(x => x[1])));
-  for (const nv of [2, 3]) { const c = causas(nv); assert.ok(c.size > 1); for (const k of c) assert.ok((X.porque(k, nv) || "").length > 10, `nivel ${nv}: sin explicación para «${k}»`); }
+  const X = await carga("textos.js"); assert.equal(X.TOTAL, 35); assert.equal(X.LLAMADAS.length, 9);
+  for (const nv of [1, 2, 3, 4, 5]) { const n = X.NIVELES[nv]; assert.ok(n.nombre && n.lema && n.sale && n.queda && n.cosa.length === 2); for (let i = 0; i < 7; i++) assert.ok(X.texto((nv - 1) * 10 + i), `sin hoja ${nv}/${i}`); assert.deepEqual(Object.keys(n.avisos).filter(k => !n.avisos[k] && k !== "sinAire"), []); }
+  for (const nv of [1, 2, 4]) for (let i = 0; i < 3; i++) assert.ok(X.llamada(i, nv).length > 10);
+  const causas = nv => new Set([...fs.readFileSync(R + ["", "", "farolero.js", "banista.js", "botones.js", "animador.js"][nv], "utf8").matchAll(/atrapa\(est, \w+, ([^;]+)\);/g)].flatMap(m => [...m[1].matchAll(/(?<!=== )"(\w+)"/g)].map(x => x[1])));
+  for (const nv of [4, 5]) for (const k of ["abre", nv === 4 ? "descuida" : "mirada"]) assert.ok((X.porque(k, nv) || "").length > 10, `nivel ${nv}: sin explicación para «${k}»`);
+  for (const nv of [2, 3, 4, 5]) { const c = causas(nv); assert.ok(c.size > 1); for (const k of c) assert.ok((X.porque(k, nv) || "").length > 10, `nivel ${nv}: sin explicación para «${k}»`); }
 });
-test("cada sonido de abajo existe en la grabación", async () => {
-  const { OTRO } = await carga("sonido.js"), h = JSON.parse(fs.readFileSync(A + "hondo.json", "utf8")), arriba = JSON.parse(fs.readFileSync(A + "efectos.json", "utf8")), hay = n => h[n] || arriba[n];
-  for (const nv of [2, 3]) for (const [k, v] of Object.entries(OTRO[nv])) { if (v === "") continue; if (Array.isArray(v)) for (let i = 0; i < v[1]; i++) assert.ok(hay(v[0] + i), `${k}: falta ${v[0]}${i}`); else assert.ok(hay(v), `${k}: falta ${v}`); }
-  const fuente = fs.readFileSync(path.join(__dirname, "../src/trastienda/sonido.js"), "utf8"), usados = [...fuente.matchAll(/(?:suena|fijo|l)\("([a-z_A-Z0-9]+)"/g)].map(m => m[1]); for (const n of usados) if (n !== "nora") assert.ok(hay(n) || OTRO[2][n] || OTRO[3][n], "no existe: " + n);
+test("cada sonido de cada nivel existe en su grabación", async () => {
+  const { OTRO } = await carga("sonido.js"), lee = n => JSON.parse(fs.readFileSync(A + n + ".json", "utf8")), h = lee("hondo"), alto = lee("alto"), arriba = lee("efectos"), hay = (n, nv) => arriba[n] || (nv !== undefined ? nv > 3 ? alto : h : h[n] ? h : alto)[n];
+  for (const nv of [2, 3, 4, 5]) for (const [k, v] of Object.entries(OTRO[nv])) { if (v === "") continue; if (Array.isArray(v)) for (let i = 0; i < v[1]; i++) assert.ok(hay(v[0] + i, nv), `${k}: falta ${v[0]}${i}`); else assert.ok(hay(v, nv), `${k}: falta ${v}`); }
+  const fuente = fs.readFileSync(path.join(__dirname, "../src/trastienda/sonido.js"), "utf8"), usados = [...fuente.matchAll(/(?:suena|fijo|l)\("([a-z_A-Z0-9]+)"/g)].map(m => m[1]); for (const n of usados) if (n !== "nora") assert.ok(hay(n) || OTRO.some(o => o && o[n]), "no existe: " + n);
 });
 test("la sala reparte el nivel que eligió quien la abrió; una sala de antes son las oficinas", () => {
   const src = fs.readFileSync(path.join(__dirname, "../src/juegos/motor.js"), "utf8").replace(/^export /gm, "").replace(/^import .*$/gm, ""), i = src.indexOf("const TS_NIVELES"), j = src.indexOf("function redTrastienda"), c = {}; vm.runInNewContext(src.slice(i, j) + ";this.f = nivelTrastienda;", c);
-  assert.deepEqual(["oficinas", "tuneles", "piscinas", undefined, "otro"].map(v => c.f({ variante: v })), [1, 2, 3, 1, 1]);
+  assert.deepEqual(["oficinas", "tuneles", "piscinas", "hotel", "fiesta", undefined, "otro"].map(v => c.f({ variante: v })), [1, 2, 3, 4, 5, 1, 1]);
   assert.match(fs.readFileSync(path.join(__dirname, "../src/juegos/trastienda.js"), "utf8"), /nivel: est\.nivel/);
 });
