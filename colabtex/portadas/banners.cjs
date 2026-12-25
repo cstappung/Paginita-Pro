@@ -30,6 +30,7 @@ const BANNERS = {
   trastienda: ancha([1200, 706], { prop: 1.7, fondo: "0x0c0b07" }),
   trastiendahondo: ancha([1200, 706], { prop: 1.7, fondo: "0x0c0805" }),
   uno: ancha([1200, 706], { prop: 1.7, fondo: "0x0d0818", css: ".on-hist,.on-alto,.on-pie,.on-grito.turno{display:none!important}.jg-ono{border-radius:0!important}.on-escena{height:700px!important}", corte: { sel: ".on-escena", cubre: 1 } }),
+  yemas2: ancha([1200, 706], { prop: 1.7, fondo: "0x140c06" }),
   trigon: { prop: 1.15, fondo: "0x352f45" }
 };
 /* Los que se anuncian con otro nombre que su tarjeta, o no tienen tarjeta. */

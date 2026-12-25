@@ -1,5 +1,6 @@
-// Todo lo que suena menos las armas, hecho con osciladores y ruido: sin
-// archivos que bajar. `volumen.js` envuelve el destino, así que el volumen y el
+import { Muestras, TIRO } from './muestras.js';
+// Todo lo que suena. Cada efecto está hecho con osciladores y ruido, y encima
+// van los grabados de `muestras.js`: si uno no está, suena el de aquí. `volumen.js` envuelve el destino, así que el volumen y el
 // silencio de la página mandan también aquí.
 const R = Math.random, A = (a, b) => a + (b - a) * R();
 const nota = n => 440 * 2 ** ((n - 69) / 12);
@@ -23,6 +24,12 @@ export class Audio {
     const x = b.getChannelData(0), z = m.getChannelData(0); let q = 0; for (let i = 0; i < N; i++) { x[i] = A(-1, 1); q = (q + .02 * x[i]) / 1.02; z[i] = q * 3.5; }
     try { this.armas = armas?.crearSonidos?.(c, this.arm); } catch (e) { console.warn('sonido de armas', e); }
     this.ambiente();
+    this.mue = new Muestras(c); this.mue.baja().then(() => this.aire());
+  }
+  // el aire grabado entra de a poco sobre el viento de siempre, que baja
+  aire() {
+    if (!this.mue.tiene('ambiente') || this.air) return; const g = this.air = this.ctx.createGain(); g.gain.value = 0; g.connect(this.amb); g.gain.setTargetAtTime(1, this.t, 2);
+    const s = this.mue.toca('ambiente', g, 1, 1, 0); s.loop = true; this.viento?.gain.setTargetAtTime(.35, this.t, 2);
   }
   get t() { return this.ctx.currentTime; }
   oye(cam) {
@@ -46,22 +53,24 @@ export class Audio {
     g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(o.g, t + (o.a || .003)); g.gain.exponentialRampToValueAtTime(.0001, t + o.d);
     n.connect(q).connect(g).connect(sal || this.fx); n.start(t, R() * 1.5); n.stop(t + o.d + .03); return n;
   }
-  suena(n, f = 1) { if (this.ctx) S[n]?.(this, this.fx, typeof f === 'number' ? f : 1); }
+  suena(n, f = 1) { if (!this.ctx) return; const k = typeof f === 'number' ? f : 1; if (!this.mue.toca(n, this.fx, k)) S[n]?.(this, this.fx, k); }
   // desde un punto del mapa; k multiplica el volumen
   suenaEn(n, p, k = 1) {
     if (!this.ctx || !p || this.vivas > 26) return; const u = S[n]; if (!u) return;
-    const l = this.lugar(p, n === 'explosion' ? 9 : 2.4); this.vivas++; u(this, l, k); setTimeout(() => { this.vivas--; l.disconnect(); }, 2600);
+    const l = this.lugar(p, n === 'explosion' ? 9 : 2.4); this.vivas++; const m = this.mue.toca(n, l, k); if (!m) u(this, l, k); setTimeout(() => { this.vivas--; l.disconnect(); }, Math.max(2600, m ? m.buffer.duration * 1100 : 0));
   }
   // no más de una vez cada `cada` segundos
   raro(n, cada) { const t = performance.now(), v = this.lento.get(n) || 0; if (t - v < cada * 1000) return false; this.lento.set(n, t); return true; }
   dispara(id, pap, p) {
     if (!this.armas) return; let d; if (p) { d = this.lugar(p, 5, 1.1); d.disconnect(); d.connect(this.arm); setTimeout(() => d.disconnect(), 3000); }
+    // el arma mejorada suma, bajito, el brillo de su disparo sintetizado
+    const t = TIRO[id]; if (t && this.mue.toca(t[0], d || this.arm, 1, t[1] * (pap ? .94 : 1), .03)) { if (!pap) return; const g = this.ctx.createGain(); g.gain.value = .4; g.connect(d || this.arm); d = g; setTimeout(() => g.disconnect(), 3000); }
     try { this.armas.dispara(id, { mejorada: !!pap, destino: d }); } catch { /* un sonido no corta el juego */ }
   }
   mano(n, id) { try { this.armas?.suena(n, { id }); } catch { /* igual */ } }
 
   ambiente() {
-    const c = this.ctx, lz = (b, f, q, g) => { const n = c.createBufferSource(), k = c.createBiquadFilter(), v = c.createGain(); n.buffer = b; n.loop = true; k.type = 'bandpass'; k.frequency.value = f; k.Q.value = q; v.gain.value = g; n.connect(k).connect(v).connect(this.amb); n.start(); return [k, v]; };
+    const c = this.ctx; this.viento = c.createGain(); this.viento.connect(this.amb); const lz = (b, f, q, g) => { const n = c.createBufferSource(), k = c.createBiquadFilter(), v = c.createGain(); n.buffer = b; n.loop = true; k.type = 'bandpass'; k.frequency.value = f; k.Q.value = q; v.gain.value = g; n.connect(k).connect(v).connect(this.viento); n.start(); return [k, v]; };
     const [vf, vg] = lz(this.marron, 320, .8, .5); lz(this.marron, 90, .6, .5);
     const lfo = (f, k, a) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f; g.gain.value = k; o.connect(g).connect(a); o.start(); };
     lfo(.07, 140, vf.frequency); lfo(.11, .22, vg.gain);
