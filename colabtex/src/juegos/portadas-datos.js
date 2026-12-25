@@ -14,6 +14,8 @@ export const FOTOS = {
   "boxheadclub": {"h":"e134c5","c":"#c7bfb4","m":"4e0908"},
   "cacho": {"h":"0bc349","c":"#273e2e","m":"e41b20"},
   "cadena": {"h":"a09c6d","c":"#473f33","m":"0a9d04"},
+  "cantapollo-banner": {"h":"6e6a21","c":"#19363a","v":"#15393e","m":"8efd4b"},
+  "cantapollo": {"h":"5389c1","c":"#7f725d","m":"ef4f33"},
   "cartas": {"h":"5ced4f","c":"#3a374c","m":"91d140"},
   "casino-banner": {"h":"039864","c":"#2a0c16","v":"#2a0c16","m":"965746"},
   "catan": {"h":"aed997","c":"#7d8e79","m":"321662"},

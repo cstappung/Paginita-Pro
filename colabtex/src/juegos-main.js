@@ -87,6 +87,7 @@ import { fijaVeRock, veRock, fichaRock } from "./juegos/rock-datos.js";
 import { fotoRock, pideFotosRock } from "./juegos/rock-fotos.js";
 import { crearHeroSala } from "./juegos/hero-sala.js";
 import { crearClue } from "./juegos/clue.js";
+import { crearCantapollo } from "./juegos/cantapollo.js";
 import { abreReglas, tieneReglas } from "./juegos/reglas.js";
 import { fotoPortada, fotoBanner, archivosPortada } from "./juegos/portadas-foto.js";
 import { animaPortadas, repasaVideos } from "./juegos/portadas-video.js";
@@ -156,11 +157,11 @@ const FABRICAS = {
   orbita: crearOrbita, escondite: crearEscondite, cartas: crearCartas,
   cuadritos: crearCuadritos, reversi: crearReversi, worms: crearWorms,
   cadena: crearCadena, flip7: crearFlip7, cacho: crearCacho, uno: crearOno, catan: crearCatan,
-  presidente: crearPresidente, spicy: crearSpicy, tetris: crearTetris, yemas: crearYemas, yemas2: crearYemas2, clue: crearClue,
+  presidente: crearPresidente, spicy: crearSpicy, tetris: crearTetris, yemas: crearYemas, yemas2: crearYemas2, clue: crearClue, cantapollo: crearCantapollo,
   ajedrez: crearAjedrez, pokemon: crearPokemon, boxhead: crearBoxhead, trastienda: crearTrastienda, gato: crearGato, tulones: crearTulones, hero: crearHeroSala, haxball: crearHaxball, bt3: crearBt3, memazo: crearMemazo, mkw: crearMkw, pool: crearPool, typerace: crearTyperace, topo: crearTopo, basta: crearBasta, garabato: crearGarabato
 };
 
-const ICONO = { trastienda: "🚪", basta: "✋", orbita: "✦", escondite: "🔍", cartas: "🔥", cuadritos: "▦", reversi: "⚫", worms: "💥", cadena: "⚛", flip7: "🃏", cacho: "🎲", uno: "🟥", catan: "⬢", presidente: "👑", spicy: "🌶", tetris: "▤", yemas: "🥚", yemas2: "🐔", clue: "🕵️", ajedrez: "♞", pokemon: "◓", boxhead: "▣", gato: "#", tulones: "🩲", hero: "🎸", haxball: "⚽", bt3: "🐉", memazo: "🖼️", mkw: "🏁", pool: "🎱", typerace: "⌨" , topo: "🕳️", garabato: "✏️" };
+const ICONO = { trastienda: "🚪", basta: "✋", orbita: "✦", escondite: "🔍", cartas: "🔥", cuadritos: "▦", reversi: "⚫", worms: "💥", cadena: "⚛", flip7: "🃏", cacho: "🎲", uno: "🟥", catan: "⬢", presidente: "👑", spicy: "🌶", tetris: "▤", yemas: "🥚", yemas2: "🐔", clue: "🕵️", cantapollo: "🐥", ajedrez: "♞", pokemon: "◓", boxhead: "▣", gato: "#", tulones: "🩲", hero: "🎸", haxball: "⚽", bt3: "🐉", memazo: "🖼️", mkw: "🏁", pool: "🎱", typerace: "⌨" , topo: "🕳️", garabato: "✏️" };
 /* Los clubes de un jugador, con sus claves de la clasificación y los
    mismos signos que llevan en su tarjeta del vestíbulo. */
 const ICONO_TODOS = { ...ICONO, mascotas: "🐣", prokingdoms: "👑", general: "★", minas: "✦", snake: "ϟ", snaketd: "◆", filo: "🗡️", tetrisclub: "▤", sortem: "↔", bbtan: "●", sopa: "🔤", electro: "⚡", integral: "∫", frontera: "🏰", sudoku: "🔢", fanal: "🪔", atasco: "🚗", aleteo: "🐦", dosmil: "🟨", trigon: "🔺", typeraceclub: "⌨️", boxheadclub: "🧟", ajedrezclub: "♞", protiles: "🎹", pokelike: "◓", metrorush: "🚇", tulones: "🩲", hero: "🎸", prodefender: "🛡️", propac: "🟡", yzombis: "🧟" };
@@ -273,6 +274,12 @@ const OPCIONES = {
   gato: [{ clave: "variante", etiqueta: "Modo", por: "clasico",
     valores: Object.keys(GT_VARIANTES).map(v => ({ v, t: GT_VARIANTES[v], c: { clasico: "Clásico", super: "Super Gato" }[v] })) }],
   clue: [{ clave: "cupo", etiqueta: "Detectives", por: 4, valores: cupos("clue") }],
+  /* ¡Canta, Pollo!: todos pasan una vez por la silla; el ritmo estira o encoge los relojes. */
+  cantapollo: [
+    { clave: "cupo", etiqueta: "Jugadores", por: 4, valores: cupos("cantapollo") },
+    { clave: "ritmo", etiqueta: "Ritmo", por: "normal",
+      valores: [{ v: "tranquilo", t: "Tranquilo" }, { v: "normal", t: "Normal" }, { v: "rapido", t: "Rápido" }] }
+  ],
   /* Trastienda: el nivel no se elige aquí, sino caminando en la antesala (`crear` decide si se parte en ella). */
   trastienda: [{ clave: "cupo", etiqueta: "Jugadores", por: 4, valores: cupos("trastienda") }],
   /* Boxhead: el cupo es cuántos caben; la partida arranca con los que
@@ -3410,6 +3417,10 @@ const porOmision = k => Object.fromEntries((OPCIONES[k] || []).map(o => [o.clave
    (juegos/prodrop/retos.js), que se abren dentro del abridor. */
 const ATAJO_RETOS = { ruta: "#cartas/retos", boton: "🏆 Desafío de plantilla" };
 const NOVEDADES = [
+  { id: "cantapollo", color: "#e2592b", alta: "2026-12-25", titulo: "¡Canta, Pollo!",
+    gancho: "Un interrogatorio donde todo sale mal", datos: [["2–4", "jugadores"], ["14", "formas de pegar"], ["🐟", "merluza incluida"]],
+    lema: "Uno robó algo y no quiere hablar. Los demás se lo sacan a preguntas, a merluzazos, con la chancla de la mamá, un piano del quinto piso o la micro que atraviesa la pieza. El pollo miente poniendo cara de palo, llora a mares o se hace el muerto. Todos pasan por la silla y gana quien mejor pregunta y mejor chamulla.",
+    ficha: "cantapollo", juego: "cantapollo", boton: "Jugar", reglas: ["cantapollo"], modo: "multi", jugadores: "2–4 jugadores" },
   { id: "yemas2", color: "#e0862a", alta: "2026-12-25", titulo: "Yemas 2",
     gancho: "Zombis en una granja de huevos abandonada", datos: [["1–4", "jugadores"], ["13", "armas"], ["🤫", "una misión secreta"]],
     lema: "Los huevos volvieron, ahora de noche y con cáscara de verdad. En El Nidal cada zombi te da puntos: abre puertas, compra armas en las paredes, prende la luz, toma bebidas que te mejoran y prueba suerte con la caja. Cada ronda llegan más, y más duros. Y si escuchas bien, la granja guarda secretos.",
@@ -4591,7 +4602,7 @@ const FANFARRIA = { gano: "victoria", perdi: "derrota", empate: "empate", mirand
    En cartas es el choque entero (`CHOQUE`, 2,6 s): la ronda que gana
    el trío se enseña igual que las demás. Worms no pone fanfarria — el
    marco tiene su propio audio y su propio final. */
-const PAUSA_FIN = { trastienda: 2500, cuadritos: 1400, reversi: 1500, orbita: 1300, cartas: 2800, escondite: 1700, worms: 2500, cadena: 800, flip7: 1000, cacho: 900, uno: 1800, catan: 1300, presidente: 1200, spicy: 1200, tetris: 1500, yemas: 1500, yemas2: 4500, clue: 1800, ajedrez: 1300, pokemon: 1500, boxhead: 1500, haxball: 1500, bt3: 1200, mkw: 1200, gato: 1200, tulones: 1800, hero: 1500, memazo: 1200, pool: 1600, typerace: 7000, topo: 1500, basta: 900, garabato: 900 };
+const PAUSA_FIN = { trastienda: 2500, cuadritos: 1400, reversi: 1500, orbita: 1300, cartas: 2800, escondite: 1700, worms: 2500, cadena: 800, flip7: 1000, cacho: 900, uno: 1800, catan: 1300, presidente: 1200, spicy: 1200, tetris: 1500, yemas: 1500, yemas2: 4500, clue: 1800, cantapollo: 900, ajedrez: 1300, pokemon: 1500, boxhead: 1500, haxball: 1500, bt3: 1200, mkw: 1200, gato: 1200, tulones: 1800, hero: 1500, memazo: 1200, pool: 1600, typerace: 7000, topo: 1500, basta: 900, garabato: 900 };
 
 function pintaFin(p, est) {
   const caja = $("jgFin");
@@ -4711,6 +4722,7 @@ const RAZONES = {
   puntos: "Cerró más cajas que nadie.",
   fichas: "Acabó con más fichas sobre el tablero.",
   empate: "Nadie sacó ventaja.",
+  canto: "Sumó más puntos que nadie entre preguntar, pegar y mentir.",
   risas: "Sus memes sumaron más puntos que los de nadie.",
   tecleo: "Cruzó la meta antes que nadie.",
   cronometro: "Cuando se cortó la carrera, era quien iba más lejos.",

@@ -12,6 +12,7 @@ const BANNERS = {
   anio: ancha([1200, 420], { css: ".jg-an-cab,.jg-an-barras,.jg-an-zona,.jg-an-esc{visibility:hidden!important}" }),
   basta: { prop: 1.6, fondo: "0xd9ccb6", corte: [22, 76, 780, 488] },
   boxhead: ancha([1000, 588], { prop: 1.7, fondo: "0x8f9a72" }),
+  cantapollo: ancha([1000, 588], { prop: 1.7, fondo: "0x17363c", dur: 6, foto: 5, cuadro: (s, t, i) => i === 6 ? s.ev(() => gag("micro", "a")) : 0 }),
   desafios: { prop: 1.7, fondo: "0x14672f", corte: [112, 192, 620, 365] },
   electro: { prop: 1.4, fondo: "0x0c1a20" },
   fanal: { prop: 1.45, fondo: "0x0f0a1c", corte: async s => { const b = await s.p.locator("canvas").first().boundingBox(); return [b.x, b.y + b.height * .99 - b.width / 1.45, b.width, b.width / 1.45]; } },

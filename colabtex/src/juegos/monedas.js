@@ -78,7 +78,7 @@ export const TARIFA = { partida: 20, victoria: 40, empate: 20 };
 export const PESO = {
   escondite: 1, gato: 1, cartas: 1, cuadritos: 1, cadena: 1, tetris: 1, reversi: 1.2, orbita: 1.2,
   yemas: 1.3, yemas2: 1.8, spicy: 1.4, flip7: 1.5, cacho: 1.5, uno: 1.5, ajedrez: 1.6,
-  boxhead: 1.3, trastienda: 1.8, haxball: 1.2, bt3: 1.5, mkw: 1.5, tulones: 1.6, hero: 1.2, memazo: 1.4, basta: 1.4, garabato: 1.4, pool: 1.6, typerace: 1, topo: 2, worms: 1.8, presidente: 1.8, pokemon: 1.8, clue: 2.5, catan: 3
+  boxhead: 1.3, trastienda: 1.8, haxball: 1.2, bt3: 1.5, mkw: 1.5, tulones: 1.6, hero: 1.2, memazo: 1.4, basta: 1.4, garabato: 1.4, pool: 1.6, typerace: 1, topo: 2, worms: 1.8, presidente: 1.8, pokemon: 1.8, cantapollo: 1.8, clue: 2.5, catan: 3
 };
 
 /* Lo que vale un logro según su nivel: 1 fácil … 4 legendario. */
@@ -95,7 +95,7 @@ export const NIVEL = {
   cadena: F + "132232", worms: F + "132323", flip7: F + "221232",
   cacho: F + "212132", uno: F + "121223", catan: F + "122213",
   presidente: F + "113322", spicy: F + "122113", tetris: F + "131332",
-  yemas: F + "133243", yemas2: F + "124234", clue: F + "321233", boxhead: F + "232223", trastienda: F + "132243", haxball: F + "123223", tulones: F + "232323", memazo: F + "313222", basta: F + "122332", garabato: F + "222334", typerace: F + "322312", topo: F + "232223",
+  yemas: F + "133243", yemas2: F + "124234", clue: F + "321233", cantapollo: F + "122133", boxhead: F + "232223", trastienda: F + "132243", haxball: F + "123223", tulones: F + "232323", memazo: F + "313222", basta: F + "122332", garabato: F + "222334", typerace: F + "322312", topo: F + "232223",
   /* BT3 no lleva los de la fila (no clasifica): primera anfitrion visita revancha maraton incansable
      equipo dp infinito relampago. */
   bt3: "1112342212",

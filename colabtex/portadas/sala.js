@@ -29,6 +29,7 @@ import { crearTopo } from "../src/juegos/topo.js";
 import { crearGarabato } from "../src/juegos/garabato.js";
 import { crearHaxball } from "../src/juegos/haxball.js";
 import { crearClue } from "../src/juegos/clue.js";
+import { crearCantapollo } from "../src/juegos/cantapollo.js";
 import { crearHeroSala } from "../src/juegos/hero-sala.js";
 import { crearCasino } from "../src/juegos/casino.js";
 import { crearFrontera } from "../src/juegos/frontera.js";
@@ -38,7 +39,7 @@ import { abreTuAnio } from "../src/juegos/tu-anio-vista.js";
 import { archivosPortada } from "../src/juegos/portadas-foto.js";
 import { codificaTrazos } from "../src/juegos/garabato-trazos.js";
 import { avatarMarco } from "../src/juegos/perfil-vista.js";
-const FAB = { escondite: crearEscondite, cartas: crearCartas, cuadritos: crearCuadritos, orbita: crearOrbita, reversi: crearReversi, pool: crearPool, gato: crearGato, ajedrez: crearAjedrez, pokemon: crearPokemon, worms: crearWorms, cadena: crearCadena, flip7: crearFlip7, cacho: crearCacho, uno: crearOno, catan: crearCatan, presidente: crearPresidente, spicy: crearSpicy, tetris: crearTetris, yemas: crearYemas, boxhead: crearBoxhead, tulones: crearTulones, memazo: crearMemazo, typerace: crearTyperace, basta: crearBasta, topo: crearTopo, garabato: crearGarabato, haxball: crearHaxball, clue: crearClue, hero: crearHeroSala };
+const FAB = { escondite: crearEscondite, cartas: crearCartas, cuadritos: crearCuadritos, orbita: crearOrbita, reversi: crearReversi, pool: crearPool, gato: crearGato, ajedrez: crearAjedrez, pokemon: crearPokemon, worms: crearWorms, cadena: crearCadena, flip7: crearFlip7, cacho: crearCacho, uno: crearOno, catan: crearCatan, presidente: crearPresidente, spicy: crearSpicy, tetris: crearTetris, yemas: crearYemas, boxhead: crearBoxhead, tulones: crearTulones, memazo: crearMemazo, typerace: crearTyperace, basta: crearBasta, topo: crearTopo, garabato: crearGarabato, haxball: crearHaxball, clue: crearClue, cantapollo: crearCantapollo, hero: crearHeroSala };
 const NOM = ["Cata", "Tomás", "Javi", "Sofi", "Benja", "Maca", "Nacho", "Vale", "Diego", "Ema"], COL = ["#e8515f", "#2f8fe0", "#2fae66", "#f2a52b", "#8d5bd6", "#e35ba7", "#1fb5ac", "#6b7a90", "#c9733a", "#4b61d1"];
 let ctl = null, p = null, yo = "u0"; const secretos = {};
 const S = window.S = {

@@ -515,6 +515,14 @@ hora del servidor). No hay nodo nuevo: frases, dibujos (texto codificado, en
 `$otro`. Se publican solas al fusionar en `main` (workflow «Publicar reglas de
 Firebase»); sin eso, la sala no se puede crear.
 
+### ⚠ ¡Canta, Pollo! pide publicar otra vez (2026-12-25)
+
+`'cantapollo'` entra en la lista del campo `juego` de `partidas`, en la de
+`logros` y en la de `jugadas/$n/at` (los relojes de cada pregunta se juzgan con
+la hora del servidor). No hay nodo nuevo; el ritmo entra como `ritmo` por
+`$otro`. Se publican solas al fusionar en `main` (workflow «Publicar reglas de
+Firebase»); sin eso, la sala no se puede crear.
+
 ### ⚠ Yemas 2 pide publicar otra vez (2026-12-25)
 
 `'yemas2'` entra en la lista del campo `juego` de `partidas` y en la de

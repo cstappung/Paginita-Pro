@@ -1,4 +1,4 @@
-import {cart, dados, tablero, orbes, reversi, cajas, paisaje, tiro, orbita, serpiente, tetris, isla, ajedrez, fanal, boxhead, haxball, bt3, mkw, atasco, metrorush, aleteo, dosmil, trigon, protiles, tulones, hero, defensa, memazo, pacman, pool, typerace, basta, garabato, filo, saltos, trastienda} from './reglas-ilustraciones.js';
+import {cart, dados, tablero, orbes, reversi, cajas, paisaje, tiro, orbita, serpiente, tetris, isla, ajedrez, fanal, boxhead, haxball, bt3, mkw, atasco, metrorush, aleteo, dosmil, trigon, protiles, tulones, hero, defensa, memazo, pacman, pool, typerace, basta, garabato, filo, saltos, trastienda, pollo} from './reglas-ilustraciones.js';
 const p=(titulo,texto,imagen)=>({titulo,texto,imagen});
 const e=(id,titulo,...pasos)=>({id,titulo,pasos});
 const fichas=(titulo,...cs)=>cart([titulo,cs]);
@@ -33,6 +33,13 @@ export const EJEMPLOS={
  cuadritos:[e('caja','Cerrar una caja y volver a jugar',
   p('Tres lados todavía no puntúan','Una raya une puntos vecinos. Si trazas el tercer lado y no cierras otra caja, dejas una oportunidad al siguiente jugador.',cajas(false)),
   p('El cuarto lado es tuyo','La raya dorada cierra la caja: sumas uno y repites turno. Si tu siguiente raya cierra otra, puedes seguir encadenando cajas.',cajas(true)))],
+ cantapollo:[e('preguntar','Preguntar, dudar y pillar un chamullo',
+  p('Pregunta de sí o no','Preguntas si lo que robó tiene patas. Él contesta que no, y la carpeta tacha todo lo que tiene patas. Todavía no es seguro: puede estar mintiendo.',pollo(0)),
+  p('Mírale la cara','Mientras responde aguanta la burbuja en el centro. Si se le va, suda y se le nota. Aquí va mal, pero también pasa diciendo la verdad.',pollo(1)),
+  p('¡Chamullo!','No le crees y lo gritas. Era mentira: la respuesta se da vuelta, queda con timbre de segura y ganas un punto. Si fuera verdad, perderías uno.',pollo(2))),
+ e('pegar','Ablandarlo sin llamar al abogado',
+  p('Cada golpe mueve dos barras','El merluzazo ablanda 34 y acerca al abogado 14. El piano ablanda 52, pero al abogado lo acerca 34.',pollo(3)),
+  p('A cien, suelta una pista','Al llenarse la barra de ablande dice una verdad que queda segura en la carpeta. Si se llena la del abogado, nadie puede pegar por un turno.',pollo(4)))],
  clue:[e('sugerir','Sugerir, ver una carta y tachar',
   p('Sugiere desde la sala','Entraste al laboratorio. Sugieres un sospechoso y un arma en esa sala: aquí, la sospechosa Roja con el capacitor en el laboratorio.',fichas('Tu sugerencia',['Roja','rojo','QUIÉN'],['Cap.','azul','CON QUÉ'],['Lab.','verde','DÓNDE'])),
   p('El primero que tenga te enseña una','Los demás responden en orden. El segundo jugador tiene el capacitor y te lo enseña solo a ti; el resto solo ve que te enseñó algo.',fichas('Lo que ves tú',['?','gris','ROJA'],['Cap.','oro','ENSEÑADA'],['?','gris','LAB.'])),

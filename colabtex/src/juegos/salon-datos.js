@@ -177,6 +177,10 @@ export const SOLOS = [
     url: "juegos/clue/index.html", reglas: "clue",
     lema: "Resuelve el crimen del edificio contra detectives automáticos.",
     modos: ["Contra bots"] },
+  { id: "bots-cantapollo", tipo: "bots", juego: "cantapollo", nombre: "¡Canta, Pollo! · práctica", genero: "Fiesta", icono: "🐥", alta: "2026-12-25",
+    url: "juegos/cantapollo/index.html", reglas: "cantapollo",
+    lema: "Interroga a un pollo automático, o siéntate tú en la silla y aguanta.",
+    modos: ["De detective", "De pollo"] },
   /* Pro BoxHead solo: era una práctica sin tabla (bots-boxhead); desde la fase 2
      de la mega actualización es del Solo Club, con una tabla por mapa del nivel
      más alto al que se llega, verificado rehaciendo la partida. */
@@ -218,7 +222,7 @@ export const GENERO = {
   worms: "Artillería", reversi: "Tablero", gato: "Tablero", cadena: "Estrategia", flip7: "Cartas",
   cacho: "Dados", uno: "Cartas", catan: "Tablero", presidente: "Cartas",
   spicy: "Faroleo", tetris: "Reflejos", yemas: "Acción", yemas2: "Zombis", clue: "Deducción",
-  ajedrez: "Tablero", pokemon: "Combate", boxhead: "Acción", trastienda: "Terror", haxball: "Deporte", bt3: "Pelea", mkw: "Carreras", tulones: "Física", hero: "Ritmo", memazo: "Fiesta", basta: "Fiesta", garabato: "Fiesta", typerace: "Teclado", pool: "Deporte", topo: "Deducción"
+  ajedrez: "Tablero", pokemon: "Combate", boxhead: "Acción", trastienda: "Terror", haxball: "Deporte", bt3: "Pelea", mkw: "Carreras", tulones: "Física", hero: "Ritmo", memazo: "Fiesta", basta: "Fiesta", garabato: "Fiesta", typerace: "Teclado", cantapollo: "Fiesta", pool: "Deporte", topo: "Deducción"
 };
 
 /* La práctica contra bots de un multijugador, si la tiene: la ficha la

@@ -516,6 +516,24 @@ export const memazo=etapa=>{
  }
  return svg(nombre,c);
 };
+/* ¡Canta, Pollo!: 0 la respuesta tacha fichas, 1 la cara de palo, 2 el
+   chamullo pillado, 3 lo que hace un golpe, 4 la barra llena. */
+export const pollo=etapa=>{
+ const nombre=['El pollo contesta que no y la carpeta tacha las fichas con patas','La burbuja de la cara de palo se sale del centro y el pollo suda','El detective grita chamullo y la respuesta se corrige','La merluza sube la barra de ablande y un poco la del abogado','La barra de ablande llena suelta una pista segura'][etapa];
+ const ave=(x,y,cara)=>`<ellipse cx="${x}" cy="${y}" rx="46" ry="44" fill="#fde047" stroke="#a16207" stroke-width="3"/><path d="M${x-14} ${y-40}Q${x-9} ${y-64} ${x} ${y-46}Q${x+9} ${y-64} ${x+14} ${y-40}Z" fill="#ef4444"/>`+
+  circle(x-16,y-10,11,'#fff','#a16207')+circle(x+16,y-10,11,'#fff','#a16207')+circle(x-14+(cara==='mal'?-5:0),y-8,5,'#1c1917')+circle(x+14+(cara==='mal'?5:0),y-8,5,'#1c1917')+
+  `<path d="M${x-10} ${y+6}H${x+10}L${x} ${y+20}Z" fill="#f97316"/>`+(cara==='mal'?[[-52,-24],[54,-30],[-50,8],[50,6]].map(([a,b])=>`<path d="M${x+a} ${y+b}q-6 10 0 13q6 -3 0 -13z" fill="#88caff"/>`).join(''):'');
+ const globo=(x,y,w,t,c)=>rect(x,y,w,44,'#fff','#17243b',14)+txt(x+w/2,y+29,t,19,c||'#17243b','middle');
+ const ficha=(x,y,t,no)=>rect(x,y,86,52,no?'#46506a':'#f6ead0','#17243b',8)+txt(x+43,y+33,t,24,'#17243b','middle')+(no?line(x+8,y+44,x+78,y+8,C.rojo,5):'');
+ const barra=(y,t,v,antes,c)=>txt(200,y-8,t,14,C.gris)+rect(200,y,250,26,'#0d1626','#465773',13)+`<rect x="203" y="${y+3}" width="${Math.max(12,244*v)}" height="20" rx="10" fill="${c}"/>`+(antes<v&&antes>0?line(203+244*antes,y+2,203+244*antes,y+24,'#fff',3):'');
+ let c='';
+ if(etapa===0){c=ave(90,140)+globo(24,26,140,'«No»')+txt(320,40,'¿Tiene patas?',18,C.oro,'middle')+ficha(200,62,'🐓',true)+ficha(294,62,'🚲')+ficha(388,62,'🐐',true)+ficha(200,126,'📺')+ficha(294,126,'🗿')+ficha(388,126,'🪑',true)+txt(337,220,'Tachadas, pero no seguras',15,C.gris,'middle');}
+ else if(etapa===1){c=ave(100,140,'mal')+txt(320,60,'Cara de palo',18,C.oro,'middle')+rect(200,84,240,50,'#0d1626','#465773',25)+rect(290,88,60,42,'#8cddb344',C.verde,10)+circle(408,109,17,'#ffd23f','#fff')+txt(320,172,'Se le escapa la burbuja',15,C.rojo,'middle')+txt(320,200,'Todos lo ven sudar',15,C.gris,'middle');}
+ else if(etapa===2){c=ave(100,140,'mal')+globo(200,28,240,'¡CHAMULLO!','#c0392b')+ficha(200,96,'🐓')+ficha(294,96,'🚲',true)+ficha(388,96,'🐐')+rect(232,170,176,40,'#8cddb322',C.verde,8)+txt(320,196,'SÍ tiene patas · seguro',15,C.verde,'middle')+txt(320,232,'+1 punto',16,C.oro,'middle');}
+ else if(etapa===3){c=ave(90,150,'mal')+txt(90,66,'🐟',42,'#fff','middle')+barra(56,'Ablande  +34',.62,.28,'#ff8a4c')+barra(118,'Abogado  +14',.3,.16,'#88caff')+txt(325,190,'Pega harto… pero no todo de una',15,C.gris,'middle');}
+ else{c=ave(90,150,'mal')+globo(20,30,150,'«¡Ya, ya!»')+barra(56,'Ablande',1,0,'#ff8a4c')+rect(200,112,250,78,'#8cddb322',C.verde,10)+txt(325,142,'📼 PISTA SEGURA',16,C.verde,'middle')+txt(325,170,'«Está bajo techo: SÍ»',17,'#fff','middle');}
+ return svg(nombre,c);
+};
 /* Dibuja Pro: la cadena de un cuaderno. 0 escribir la frase, 1 dibujarla,
    2 adivinar el dibujo, 3 abrir el cuaderno y darle ❤ a la mejor parte;
    4 un turno En vivo, con las respuestas al lado; 5 las tres palabras. */

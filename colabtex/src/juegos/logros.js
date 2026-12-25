@@ -73,6 +73,8 @@ const trMio = c => (c.est.hechos || {})[c.me] || {};
    (`hist` guarda quién tiraba, no de qué grupo era la bola). */
 const plBando = c => ((c.est.equipos || {}).de || {})[c.me] === "a" ? 0 : ((c.est.equipos || {}).de || {})[c.me] === "b" ? 1 : -1;
 const plRacha = c => { const t = plBando(c); let m = 0, r = 0; for (const h of c.hist) { r = h.t === t && h.id !== 8 ? r + 1 : 0; if (r > m) m = r; } return m; };
+/* ¡Canta, Pollo!: mis cuentas de toda la partida (el motor las lleva en `stats`). */
+const cpDe = c => (c.est.stats || {})[c.me] || {};
 const SALA = {
   orbita: [
     { id: "racimo", n: "Racimo", d: "Captura 3 estrellas o más con un solo lanzamiento.", i: "✨", x: c => orEv(c, e => e.k === "estrella" && e.nueva && e.u === c.me && e.n >= 3) },
@@ -354,6 +356,15 @@ const SALA = {
     { id: "cien", n: "Tortilla para cien", d: "Acaba con 100 zombis en una partida.", i: "🍳", x: c => ((c.est.zombis || {})[c.me] || 0) >= 100 },
     { id: "unavez", n: "Una sola vez", d: "Llega a la ronda 10 sin haber quedado afuera antes del final.", i: "🛡️", x: c => c.fin && c.est.ronda >= 10 && ((c.est.muertes || {})[c.me] || 0) <= 1 },
     { id: "alba", n: "Que cante el gallo", d: "Cumple la misión secreta y ve amanecer en El Nidal.", i: "🌅", x: c => c.est.alba > 0 }
+  ],
+  /* `est.stats` lo lleva el motor (juegos/cantapollo/js/motor.js); a la silla se pasa una vez. */
+  cantapollo: [
+    { id: "canto", n: "¡Cantó!", d: "Resuelve un caso acusando tú.", i: "🎤", x: c => cpDe(c).resolvio > 0 },
+    { id: "zafe", n: "Yo no fui", d: "Sal libre de la silla.", i: "🕊️", x: c => cpDe(c).zafo > 0 },
+    { id: "olfato", n: "Olfato de mamá", d: "Pilla tres chamullos en una partida.", i: "👃", x: c => cpDe(c).chamullos >= 3 },
+    { id: "caja", n: "Caja de herramientas", d: "Usa cinco herramientas en una partida.", i: "🧰", x: c => cpDe(c).golpes >= 5 },
+    { id: "palo", n: "Cara de palo", d: "Sal libre sin que te pillen ni una mentira.", i: "🗿", x: c => cpDe(c).zafo > 0 && !cpDe(c).mentiras },
+    { id: "rayo", n: "Al seco", d: "Resuelve un caso en seis preguntas o menos.", i: "⚡", x: c => (c.est.rondas || []).some(r => r.res && r.res.gano && r.res.por === c.me && r.res.usadas <= 6) }
   ],
   clue: [
     { id: "ojo", n: "Ojo clínico", d: "Resuelve el caso con 4 sugerencias o menos.", i: "🔎", x: c => c.gano && c.est.motivo === "acierto" && (c.est.sugerencias || []).filter(s => s.uid === c.me).length <= 4 },
