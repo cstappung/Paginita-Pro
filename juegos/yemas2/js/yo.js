@@ -20,7 +20,7 @@ export class Yo {
     this.renace();
   }
   renace() {
-    this.est = 'pie'; this.vida = this.max = VIDA; this.bebidas = new Set(); this.armas = [{ id: 'cascarita', pap: 0, bal: 8, res: 32 }];
+    this.est = 'pie'; this.vida = this.max = VIDA; this.bebidas = new Set(); this.armas = [{ id: 'cascarita', pap: 0, bal: 8, res: 48 }];
     this.sel = 0; this.duros = 2; this.gallinas = 0; this.alto = PIE; this.sinDano = 9; this.dano = 0; this.fase = ''; this.t = 0; this.apunta = 0; this.sprint = 0;
     this.espera = 0; this.rafaga = 0; this.revive = 0; this.carga = 0; this.salvado = 0; Object.assign(this, cuerpo()); this.balance = this.hundido = 0; this.v.x = this.v.y = this.v.z = 0;
     this.d = datos('cascarita', false);
@@ -107,13 +107,13 @@ export class Yo {
     if (this.vida <= 0) this.cae();
   }
   cae() {
-    this.vida = 0; this.caidas++; this.est = 'caido'; this.t2 = CAIDO; this.corta(); this.fase = ''; this.apunta = 0; this.auxilio = this.pa.solo() && this.bebidas.has('segundo') ? 8 : 0;
+    this.vida = 0; this.caidas++; this.est = 'caido'; this.t2 = CAIDO; this.corta(); this.fase = ''; this.apunta = 0; this.auxilio = this.pa.solo() && this.bebidas.has('segundo') ? 5 : 0;
     this.perdidas = this.armas; this.selP = this.sel;
     const pist = this.armas.find(a => ARSENAL[a.id].clase === 'pistola'); this.armas = [pist || { id: 'cascarita', pap: 0, bal: 8, res: 24 }]; this.sel = 0; this.saca(true);
     this.puntos = Math.round(this.puntos * .95 / 10) * 10; this.bebidas.clear(); this.max = VIDA; this.pa.alCaer();
   }
   levanta() {
-    this.est = 'pie'; this.vida = this.max; this.dano = 0; this.salvado = 1.6; this.armas = this.perdidas; if (this.armas.length > 2) this.armas.length = 2;
+    this.est = 'pie'; this.vida = this.max; this.dano = 0; this.salvado = 3; this.armas = this.perdidas; if (this.armas.length > 2) this.armas.length = 2;
     this.sel = Math.min(this.selP, this.armas.length - 1); this.fase = ''; this.saca(); this.pa.alLevantar();
   }
   muere() { this.est = 'fuera'; this.pa.alMorir(); }

@@ -10,6 +10,7 @@ Co-op zombies for 1 to 4, one map («El Nidal», an abandoned egg hatchery), pho
 | `fisica.js` | boxes, rays, and `Caminos` (the walking graph, two floors) |
 | `zombis.js`, `direccion.js`, `estado.js` | the horde, the rounds and purchases, the shared state. **Pure: no Three, no DOM**, the tests run them in Node |
 | `arsenal.js` | every weapon number (also pure; the weapons module reads it) |
+| `retos.js` | the errand of the round (also pure): each player's own, pays points, every third one gives a drink (`juego.cumple`) |
 | `juego.js` | ties all of it to the screen: `pa` in the other files is this object |
 | `movil.js` | how the player moves (also pure): start and stop, sprint ramp, air momentum, coyote time and jump buffer, slide, slide-jump, climbing. `mueve()` returns the events of the step and `yo.js` turns them into camera, weapon and sound |
 | `yo.js`, `control.js`, `tiros.js`, `uso.js` | the player, input (keyboard, touch, pad), shooting, everything you press E on |
@@ -34,6 +35,20 @@ Co-op zombies for 1 to 4, one map («El Nidal», an abandoned egg hatchery), pho
 - Outside the baked light grid (`luz.js`) the shader fades to plain night; it used to stretch the last value for ever.
 - `Obra.fino` (0.62 in `baja`) lowers the sides of every round piece and `detalle` (0.45) the amount of scenery: check both after adding a lot. In `baja` the whole map is around 850,000 triangles before culling.
 
+## The horde
+
+- `CLASES` and `ESTADOS` travel by index in `zb`: **append only**.
+- **`GRACIA` (0.35 s) is the least time between two bites on the same player**, whoever bites. Without it eight chicks took 120 of health in a third of a second, and nobody learned anything from dying.
+- Every special warns before it hurts, with a pose of its own (`carga`, `escupe`): the bloated one swells .95 s and bursts (it hurts its neighbours too), the ostrich lowers its head and charges in a straight line, the spitter fills its crop. Keep the warning if you touch the times.
+- The ostrich (`esAvestruz`, round 8 and every 4) is the boss of its round: bar on top (`GRANDES`), stunned 2.8 s and double damage if it crashes, always drops a power-up. Its head is where `cabezaAve()` says, **shared by the drawing, the aim and the bite**.
+- `TIPOS.esc` in `huevos.js` (how big it is drawn) must match `FORMA.k` in `tiros.js` (how big it is to a bullet).
+- `aire` in `zombis.js` is how close each one gets. Less than that and the face goes behind the camera.
+- **Three bite at a time**; the rest wait a step back (`fila`, set in `aparta`). With everyone on top the faces went through each other and the camera ended up inside a shell.
+- Getting up pushes and stuns whoever is within 5 m (`p:aparto`) and gives 3 s without damage. Without it Segundo Hervor only delayed the fall 5 s.
+- Who wears a helmet is `conCasco(id)`, shared by drawing and rules: from round 4 it absorbs the first headshot.
+- The first plague is small and staggered on purpose, and pauses are 6 s before round 4: the evaluator that played the first version found the start slow and round 5 a wall.
+- Rounds under 6 speed the last ones up, so nobody waits for a straggler.
+
 ## Recorded sounds
 
 - `sonidos/<name>-<n>.mp3` are ElevenLabs effects laid over the synth in `audio.js`; `js/muestras.js` says how many takes each has and its volume. **Never remove the synth version**: it plays until the file arrives, if it fails, and for every sound with no recording.
@@ -42,6 +57,10 @@ Co-op zombies for 1 to 4, one map («El Nidal», an abandoned egg hatchery), pho
 - A changed file with the same name needs `V` raised in `muestras.js`. The credit line in the menu (`.cred`) is required by the free plan.
 
 ## Traps
+
+- The light of your own shot weakens with what is in front (`juego.haz`): at point-blank it left the zombie blank white.
+- `node --check` does not see errors of modules here: use `node --input-type=module --check < file`.
+- `luz.js` adds a constant to the baked light. It is what lets you see the floor of the barn before the power is on; lower it and three rooms go black.
 
 - **Power-ups travel by name** (`MEJORAS`), and `efectos.js` keeps their figures in that order. Looking them up by name as if it were an index crashed the game each time one fell.
 - **`Uso` spends the E press every frame**, used or not. If it is kept, a press given far away buys the next thing you walk past.
@@ -62,6 +81,6 @@ Co-op zombies for 1 to 4, one map («El Nidal», an abandoned egg hatchery), pho
 
 ## Testing it
 
-- `tests/yemas2-{mapa,zombis,partida,armas,movil}.test.cjs`: every usable thing can be reached, no furniture inside another, the horde reaches every room, the whole mission, the reducer.
+- `tests/yemas2-{mapa,zombis,especiales,partida,armas,movil}.test.cjs`: every usable thing can be reached, no furniture inside another, the horde reaches every room, the whole mission, the reducer.
 - In the browser, `window.__y2`: `manual = true` stops the clock, `entra()`, `paso(dt, n)`, `juego`. `?calidad=alta|media|baja`; touch starts in `baja`.
 - The cover is `portadas/guiones/yemas2.cjs`. `graba.cjs` draws with the processor, which is too slow for this game on Windows: preload a script that launches Chrome with `--use-angle=d3d11`.

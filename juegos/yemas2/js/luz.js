@@ -31,10 +31,10 @@ const FRAG = `
   vec3 luzN = inverseTransformDirection(normal, viewMatrix), luzG = inverseTransformDirection(nonPerturbedNormal, viewMatrix);
   vec3 luzU = (vLuzPos + luzG * .36 - uLuzMin) / uLuzTam;
   vec4 luzC = texture(uLuz, luzU); vec4 luzD = texture(uLuzDir, luzU);
-  vec3 luzE = luzC.rgb * mix(1., uTiembla, luzC.a) * uBrillo + vec3(.085,.098,.125);
+  vec3 luzE = luzC.rgb * mix(1., uTiembla, luzC.a) * uBrillo + vec3(.25,.275,.32);
   // Fuera de la rejilla no hay nada horneado: solo la noche, no el último valor estirado.
   vec3 luzA = max(abs(luzU - .5) - .5, 0.) * uLuzTam; float luzQ = 1. - exp(-dot(luzA, luzA) * .11);
-  luzE = mix(luzE, vec3(.18,.25,.38) * uBrillo + vec3(.085,.098,.125), luzQ); luzD = mix(luzD, vec4(0., .25, 0., 1.), luzQ);
+  luzE = mix(luzE, vec3(.18,.25,.38) * uBrillo + vec3(.25,.275,.32), luzQ); luzD = mix(luzD, vec4(0., .25, 0., 1.), luzQ);
   luzE += vec3(1.5,.72,.36) * uAlba * (.25 + luzD.w * 5.);
   float luzL = length(luzD.xyz), luzK = clamp(luzL, 0., 1.); vec3 luzV = luzD.xyz / max(luzL, .001);
   float luzNL = dot(luzN, luzV);

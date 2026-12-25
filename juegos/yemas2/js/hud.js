@@ -24,7 +24,7 @@ export const NOMBRE_MEJORA = { despensa: 'Despensa llena', mata: 'Un solo golpe'
 export class Hud {
   constructor() {
     this.f = {}; this.mapa = new Map(); this.toca = false;
-    this.e = {}; for (const id of ['hud', 'danos', 'mira', 'marca', 'marcas', 'fx', 'anuncio', 'aviso', 'caido', 'equipo', 'puntos', 'sumas', 'ronda', 'bebidas', 'arma', 'municion', 'lanza', 'dice', 'tabla', 'nota']) this.e[id] = $('#' + id);
+    this.e = {}; for (const id of ['hud', 'danos', 'mira', 'marca', 'marcas', 'fx', 'anuncio', 'aviso', 'caido', 'equipo', 'puntos', 'sumas', 'ronda', 'bebidas', 'arma', 'municion', 'lanza', 'dice', 'tabla', 'nota', 'reto', 'grande']) this.e[id] = $('#' + id);
     this.cola = []; this.tA = 0; this.tD = 0; this.ver = 500; this.notaI = -1;
   }
   // pinta solo si cambió
@@ -89,9 +89,16 @@ export class Hud {
     this.si('fx', lista.map(k => k + Math.ceil(fx[k])).join(), x => x.innerHTML = lista.map(k => `<div class="${fx[k] < 6 ? 'poco' : ''}">${k === 'doble' ? X2 : medalla(k, k === 'mata' ? '#ff6a4a' : '#8fd0ff')}${Math.ceil(fx[k])}</div>`).join(''));
     this.si('equipo', s.otros.map(o => [o.nombre, o.puntos, o.est].join()).join('|'), x => x.innerHTML = s.otros.map(o => `<div class="${o.est === 'pie' ? '' : o.est}" style="--c:${hex(o.color)}"><b>${o.puntos}</b><span translate="no">${esc(o.nombre)}</span></div>`).join(''));
     this.aviso(s.aviso);
+    const q = s.reto; this.si('reto', q && vivo ? [q.texto, q.van, q.listo, s.hechos].join('|') : '', x => {
+      x.hidden = !(q && vivo); if (x.hidden) return; x.className = q.listo ? 'listo' : '';
+      x.innerHTML = `<b>${esc(q.texto)}</b><span>${q.listo ? `Cumplido, +${q.paga}` : `${q.van} de ${q.n}, paga ${q.paga}`}</span><div class="barra"><i style="--p:${Math.min(1, q.van / q.n)}"></i></div><em>${[0, 1, 2].map(i => `<i class="${i < (s.hechos % 3 || (s.hechos && q.listo ? 3 : 0)) ? 'va' : ''}"></i>`).join('')}</em>`;
+    });
+    const g = s.grande; this.si('grande', g ? [g.nombre, g.queda.toFixed(2), g.abre, g.pista].join('|') : '', x => {
+      x.hidden = !g; if (!g) return; x.className = g.abre ? 'abre' : ''; x.innerHTML = `<b>${esc(g.nombre)}</b><div class="barra"><i style="--p:${g.queda.toFixed(3)}"></i></div><span>${esc(g.pista)}</span>`;
+    });
     // la cruz se abre con la puntería y desaparece al apuntar
     const c = Math.round(s.cruz); this.si('mira', vivo && yo.est === 'pie' || yo.est === 'caido' ? (s.apunta > .5 || s.sinCruz ? -1 : c) : -1, (x, v) => { x.style.opacity = v < 0 ? 0 : 1; if (v >= 0) x.style.setProperty('--s', v + 'px'); });
-    const cae = yo.est === 'caido'; this.si('caido', cae ? (s.revive > 0 ? 'v' : yo.auxilio ? 'a' : 'c') : '', (x, v) => { x.hidden = !v; if (v) { x.className = v === 'v' ? 'viene' : ''; x.children[1].textContent = v === 'v' ? 'Te están pegando la cáscara, aguanta' : v === 'a' ? 'Segundo Hervor te levanta en un momento' : 'Dispara y espera a que te levanten'; } });
+    const cae = yo.est === 'caido'; this.si('caido', cae ? (yo.auxilio > 0 ? 'a' : s.revive > 0 ? 'v' : 'c') : '', (x, v) => { x.hidden = !v; if (v) { x.className = v === 'v' ? 'viene' : ''; x.children[1].textContent = v === 'v' ? 'Te están pegando la cáscara, aguanta' : v === 'a' ? 'Segundo Hervor te levanta en un momento' : 'Dispara y espera a que te levanten'; } });
     if (cae) e.caido.lastElementChild.firstChild.style.setProperty('--p', (s.revive > 0 ? s.revive : s.queda).toFixed(3));
     for (const [k, el] of this.mapa) if (!s.marcas.some(m => m.id === k)) { el.remove(); this.mapa.delete(k); }
     for (const m of s.marcas) {

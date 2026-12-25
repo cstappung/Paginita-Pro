@@ -18,7 +18,7 @@ test('la primera ronda y la de cuatro jugadores se pueden terminar',async()=>{
  const a=await caso([],[j(0,0,25)],1,200);assert.ok(a.fin);
  const b=await caso([],[j(0,0,25),j(5,0,20,'b'),j(-8,0,30,'c'),j(9,0,31,'d')],8,300);assert.ok(b.fin);assert.ok(b.max<=24);
 });
-for(const [n,x,y,z] of [['el galpón',-25,0,17],['la incubadora por arriba',9,3.6,-18.5],['la cámara fría',-25,0,-8],['las máquinas',25,0,-5],['el laboratorio',4,0,-28],['el silo',20,0,-33]])
+for(const [n,x,y,z] of [['el galpón',-25,0,17],['la incubadora por arriba',9,3.6,-18.5],['la cámara fría',-23,0,-8],['las máquinas',25,0,-5],['el laboratorio',4,0,-28],['el silo',20,0,-33]])
  test('la horda llega hasta '+n+' y no se atasca',async()=>{const r=await caso('todas',[j(x,y,z)],14,400);assert.ok(r.fin,'quedaron zombis sin llegar');assert.ok(r.rec<6,r.rec+' atascos')});
 test('con 24 vivos el estado de la red cabe, y nadie se mete encima del jugador',async()=>{
  const r=await caso('todas',[j(0,0,-3),j(20,0,-5,'b')],20,40,false);assert.equal(r.max,24);assert.ok(JSON.stringify(r.h.cierra()).length<2200);assert.ok(r.cerca>.55,'a '+r.cerca.toFixed(2)+' m de la cámara');

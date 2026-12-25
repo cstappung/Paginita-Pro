@@ -1164,8 +1164,8 @@ const REGLAS = {
         "Reponer las <b>tablas</b> de una ventana da 10 por tabla, hasta un tope en cada ronda."
       ])],
       ["La luz y las bebidas", lista([
-        "La <b>palanca general</b> está al fondo de la sala de máquinas. Sin luz no funcionan las bebidas (salvo Segundo Hervor), los cercos ni la Prensa.",
-        "<b>Segundo Hervor</b> levanta más rápido a los caídos, y si juegas a solas te levanta a ti (hasta tres veces). <b>Cáscara Dura</b> te hace aguantar mucho más. <b>Mano Batida</b> recarga en la mitad del tiempo.",
+        "La <b>palanca general</b> está al fondo de la sala de máquinas. Sin luz no funcionan las bebidas (salvo Segundo Hervor y Cáscara Dura), los cercos ni la Prensa.",
+        "<b>Segundo Hervor</b> levanta más rápido a los caídos, y si juegas a solas te levanta a ti (hasta tres veces), botando a los que tengas encima. <b>Cáscara Dura</b> te hace aguantar mucho más. <b>Mano Batida</b> recarga en la mitad del tiempo.",
         "<b>Doble Yema</b> dispara más rápido y más fuerte, <b>Patas Ligeras</b> corre sin cansarse y <b>Tres Canastas</b> te deja llevar una tercera arma. Caben <b>cuatro</b>, y se pierden al caer."
       ])],
       ["La caja, los cercos y la Prensa", lista([
@@ -1174,11 +1174,13 @@ const REGLAS = {
         "La <b>Prensa</b> mejora el arma que llevas en la mano por 5.000. Está dentro del silo, que hay que averiguar cómo abrir."
       ])],
       ["Quiénes vienen", lista([
-        "El <b>podrido</b> de siempre, que en las rondas altas corre. Si le rompes las piernas, se arrastra.",
-        "El <b>hinchado</b> suelta gas al reventar: no lo mates en la cara.",
-        "El huevo de <b>avestruz</b> tiene un casco grueso: hay que romperlo antes de que le duela.",
+        "El <b>podrido</b> de siempre, que en las rondas altas corre. Si le rompes las piernas, se arrastra. Desde la ronda 4, el casco de los que lo llevan aguanta el primer tiro a la cabeza.",
+        "El <b>hinchado</b> se infla cuando te alcanza y revienta. Aléjate, o reviéntalo entre los demás: les duele a ellos también.",
+        "El <b>avestruz</b> llega desde la ronda 8 y es el grande: baja la cabeza y embiste derecho. Córrete a un lado; si se estrella queda atontado y ahí le duele el doble. Siempre suelta una mejora.",
+        "El <b>escupidor</b> aparece desde la ronda 7 y ataca de lejos. Se le hincha el buche antes de escupir: eso te da tiempo de esquivar.",
         "Cada cierto número de rondas hay <b>plaga de polluelos</b>: chicos, rápidos y muchos. Al terminarla queda munición para todos."
       ])],
+      ["El reto de la ronda", "Desde la ronda 2 hay un encargo arriba a la derecha: a la cabeza, con el sartén, de lejos, sin que te toquen. Es tuyo, no del grupo. Cumplirlo <b>paga puntos</b> y cada <b>tres</b> te regala una bebida."],
       ["Lo que sueltan", "A veces un zombi deja una mejora verde que sirve para todo el grupo: <b>munición llena</b>, <b>un solo golpe</b>, <b>puntos dobles</b>, una <b>bomba</b>, las <b>ventanas reparadas</b> o la <b>caja en liquidación</b>. Duran unos segundos en el suelo."],
       ["Caer y volver", lista([
         "Sin vida quedas <b>en el suelo</b> 30 segundos y puedes seguir disparando. Un compañero te levanta manteniendo E a tu lado.",

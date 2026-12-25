@@ -4,6 +4,8 @@
 
 import * as THREE from 'three';
 import { PUERTAS, VENTANAS, PARED, BEBIDAS, MAQUINAS, CAJAS, PRENSA, LUZ, MESA, TRAMPAS, CALENTADORES, NIDOS, PIEZAS, FRASCOS, RELOJES, DIALES, GALLINITAS, NOTAS, VELETA } from './mapa.js';
+import { DE_CAJA } from './direccion.js';
+const RULETA = Object.keys(DE_CAJA);
 import { Obra } from './taller.js';
 import { maquina, cajaSorpresa, prensa, mesa, calentador, palanca, nido, huevo, dado } from './cosas.js';
 import { veleta, reloj, frasco } from './salas.js';
@@ -140,7 +142,10 @@ export class Muebles {
     const c = E.cj, si = CAJAS[c.s]; if (this.sitioCaja !== c.s) { this.sitioCaja = c.s; this.caja.position.set(si.x, si.y || 0, si.z); this.caja.rotation.y = si.giro * P / 2; this.vacias.forEach((v, i) => { v.visible = i !== c.s; }); }
     this.tapa.rotation.x = suave(this.tapa.rotation.x, c.f ? -1.9 : 0, 7, dt); this.haz.material.uniforms.uF.value = 0.75 + 0.25 * Math.sin(t * 2.1);
     const vuela = c.f === 3 ? tope(c.t / 3) : 0; this.caja.position.y = (si.y || 0) + vuela * vuela * 7; this.caja.rotation.z = c.f === 3 ? Math.sin(t * 22) * 0.05 * (1 + vuela) : 0; this.caja.scale.setScalar(1 - tope(vuela * 3 - 2) * 0.98);
-    this.cuelga(this.colgador, c.f === 1 || c.f === 2 ? c.a : null); this.colgador.position.y = c.f === 1 ? 0.45 + curva(tope(c.t / 3.4)) * 0.75 : 1.2 - (c.f === 2 ? tope(c.t / 10) * 0.7 : 0);
+    // Mientras gira pasan todas, cada vez más lento, y la última es la que toca.
+    const va = tope(1 - c.t / 3.4), cual = Math.floor((1 - (1 - va) ** 2.4) * 22), fija = c.f === 2 || cual >= 21; this.cuelga(this.colgador, c.f === 1 ? (fija ? (c.a === 'pluma' ? 'gallina' : c.a) : RULETA[(cual * 5 + c.s * 3) % RULETA.length]) : c.f === 2 ? c.a : null);
+    this.colgador.position.y = c.f === 1 ? 0.5 + curva(tope(va * 1.5)) * 0.85 : 1.35 - (c.f === 2 ? tope(1 - c.t / 10) ** 2 * 0.65 : 0); this.colgador.position.z = 0.22; this.colgador.scale.setScalar(1.55 * (c.f === 1 ? 0.92 + 0.08 * Math.abs(Math.sin(cual * 1.7)) : 1)); this.colgador.rotation.y = c.f === 2 ? Math.sin(t * 1.3) * 0.22 : 0;
+    if (c.f === 1 || c.f === 2) this.haz.material.uniforms.uF.value = 3.2 + Math.sin(t * 9) * 0.5;
     // prensa: f 0 libre, 1 trabajando, 2 lista
     const pr = E.pr; this.cuelga(this.enPrensa, pr.f ? pr.a : null, pr.f === 2); this.embolo.position.y = suave(this.embolo.position.y, pr.f === 1 ? 0.86 + 0.3 * Math.abs(Math.sin(pr.t * 3.2)) : 1.24, 14, dt); this.enPrensa.position.z = pr.f === 2 ? 0.34 : 0.12; this.enPrensa.position.y = pr.f === 2 ? 0.82 + Math.sin(t * 2) * 0.02 : 0.66;
     this.mango.rotation.x = suave(this.mango.rotation.x, E.luz ? 0 : 2.3, 9, dt);
