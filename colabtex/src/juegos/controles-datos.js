@@ -16,6 +16,7 @@ export const CONTROLES = {
   "bots-trastienda": {"movil":true,"pc":true,"pide":"","por":"@controles: tactil raton teclado"},
   "bots-worms": {"movil":true,"pc":true,"pide":"","por":"escucha el puntero"},
   "bots-yemas": {"movil":false,"pc":true,"pide":"teclado y ratón","por":"ratón de mira sin toque"},
+  "bots-yemas2": {"movil":true,"pc":true,"pide":"","por":"@controles: tactil raton teclado"},
   "boxhead": {"movil":true,"pc":true,"pide":"","por":"@controles: tactil teclado"},
   "boxheadclub": {"movil":true,"pc":true,"pide":"","por":"@controles: tactil teclado"},
   "bt3": {"movil":true,"pc":true,"pide":"","por":"@controles: tactil teclado"},
@@ -72,5 +73,6 @@ export const CONTROLES = {
   "typeraceclub": {"movil":true,"pc":true,"pide":"","por":"@controles: tactil teclado"},
   "uno": {"movil":true,"pc":true,"pide":"","por":"escucha toques"},
   "worms": {"movil":true,"pc":true,"pide":"","por":"escucha el puntero"},
-  "yemas": {"movil":false,"pc":true,"pide":"teclado y ratón","por":"ratón de mira sin toque"}
+  "yemas": {"movil":false,"pc":true,"pide":"teclado y ratón","por":"ratón de mira sin toque"},
+  "yemas2": {"movil":true,"pc":true,"pide":"","por":"@controles: tactil raton teclado"}
 };

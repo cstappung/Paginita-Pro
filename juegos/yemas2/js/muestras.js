@@ -1,0 +1,34 @@
+// Los efectos grabados (carpeta `sonidos/`). Son un lujo, no un requisito: se
+// bajan después del primer gesto y, mientras un archivo no llega o si falla,
+// suena el mismo efecto hecho con osciladores en `audio.js`.
+// nombre → [tomas, volumen]. Los archivos salen de `portadas/sonidos-yemas2.cjs`.
+export const MUESTRAS = {
+};
+// qué grabación usa cada arma y a qué velocidad: dos armas parecidas comparten
+// disparo y se distinguen por el tono. La Alborada se queda con su acorde.
+export const TIRO = {
+  cascarita: ['t-pistola', 1], codorniz: ['t-magnum', 1], batidora: ['t-subfusil', .94], merengue: ['t-subfusil', 1.14],
+  omelet: ['t-fusil', 1], benedictina: ['t-fusil', 1.12], docena: ['t-fusil', .84], revuelta: ['t-escopeta', 1],
+  poche: ['t-precision', 1], volcan: ['t-lanzador', 1], fotonica: ['t-plasma', 1],
+};
+const V = 1;
+
+export class Muestras {
+  constructor(ctx) { this.ctx = ctx; this.b = new Map(); this.ult = new Map(); }
+  // de a tres, para no competir con lo que el juego todavía está bajando
+  async baja() {
+    const cola = Object.entries(MUESTRAS).flatMap(([n, [t]]) => Array.from({ length: t }, (_, i) => [n, i]));
+    const uno = async () => { for (let x; (x = cola.shift());) try {
+      const r = await fetch(new URL(`../sonidos/${x[0]}-${x[1] + 1}.mp3?v=${V}`, import.meta.url)); if (!r.ok) continue;
+      const d = await this.ctx.decodeAudioData(await r.arrayBuffer()); let l = this.b.get(x[0]); if (!l) this.b.set(x[0], l = []); l.push(d);
+    } catch { /* queda el sonido de respaldo */ } };
+    await Promise.all([uno(), uno(), uno()]);
+  }
+  tiene(n) { return this.b.has(n); }
+  // no repite la última toma si hay otra; devuelve null si aún no llegó
+  toca(n, sal, k = 1, vel = 1, baile = .05) {
+    const l = this.b.get(n); if (!l) return null; let i = Math.random() * l.length | 0; if (l.length > 1 && i === this.ult.get(n)) i = (i + 1) % l.length; this.ult.set(n, i);
+    const s = this.ctx.createBufferSource(), g = this.ctx.createGain(); s.buffer = l[i]; s.playbackRate.value = vel * (1 + (Math.random() - .5) * 2 * baile); g.gain.value = MUESTRAS[n][1] * k;
+    s.connect(g).connect(sal); s.onended = () => g.disconnect(); s.start(); return s;
+  }
+}

@@ -515,6 +515,13 @@ hora del servidor). No hay nodo nuevo: frases, dibujos (texto codificado, en
 `$otro`. Se publican solas al fusionar en `main` (workflow «Publicar reglas de
 Firebase»); sin eso, la sala no se puede crear.
 
+### ⚠ Yemas 2 pide publicar otra vez (2026-12-25)
+
+`'yemas2'` entra en la lista del campo `juego` de `partidas` y en la de
+`logros`, y `soloRanks` acepta la tabla `yemas-zombis-nidal` (la ronda a la que
+llegó la sala). No hay nodo nuevo. Se publican solas al fusionar en `main`
+(workflow «Publicar reglas de Firebase»); sin eso, la sala no se puede crear.
+
 ### ⚠ El Topo pide publicar otra vez (2026-12-04, y otra vez el 2026-12-06)
 
 `'topo'` tiene que estar en la lista del campo `juego` de `partidas` y en la

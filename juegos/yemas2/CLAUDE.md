@@ -1,0 +1,48 @@
+# Yemas 2 — notes for Claude
+
+Co-op zombies for 1 to 4, one map («El Nidal», an abandoned egg hatchery), photo-ish look. A game of its own: `juegos/yemas/` is untouched and shares no code with it, only the mesh and postman pattern (read its `CLAUDE.md` for `malla.js` and `yemas-red.js`). Black Ops zombies is the reference **for the feel only**: names, map, weapons, texts and sounds are original and must stay so. The room side is `colabtex/src/juegos/yemas2.js` (postman) and `redYemas2` in `motor.js`. Weapons are a separate module, `armas/` (its own `CLAUDE.md`); `ARMAS.md` is the contract between both.
+
+## Where things are (`js/`)
+
+| Files | What |
+|---|---|
+| `mapa.js` | all the map as data: rooms, doors, windows, prices, secrets, lamps, and `construye()` (the boxes). Axes: +x east, +z south; yaw 0 looks at -z |
+| `fisica.js` | boxes, rays, and `Caminos` (the walking graph, two floors) |
+| `zombis.js`, `direccion.js`, `estado.js` | the horde, the rounds and purchases, the shared state. **Pure: no Three, no DOM**, the tests run them in Node |
+| `arsenal.js` | every weapon number (also pure; the weapons module reads it) |
+| `juego.js` | ties all of it to the screen: `pa` in the other files is this object |
+| `yo.js`, `control.js`, `tiros.js`, `uso.js` | the player, input (keyboard, touch, pad), shooting, everything you press E on |
+| `mundo.js`, `salas.js`, `cosas.js`, `muebles.js`, `texturas.js`, `taller.js`, `luz.js`, `ambiente.js`, `materiales.js`, `rotulos.js` | the scene. Textures are painted on the GPU at load; there are no image files |
+| `huevos.js`, `jugadores.js`, `efectos.js`, `pintor.js`, `hud.js`, `audio.js` | zombies (instanced), players, effects, post-processing, HUD, sound |
+
+## The room
+
+- **One frame directs** (the lowest seat present, `Red.dirige`): it runs `Direccion` and its state travels in `zb`. If it leaves, the next seat `adopta`s the last `zb`. Everybody else asks with hits: `z:<id>` for damage, `p:<what>` for a purchase, `u:<uid>` for a revive done. The answer comes back as an `ok`/`no` event, so **points are only charged on `ok`**.
+- The log carries only what decides the end: `ronda` (only the next one counts), `muere` (with points and kills), `alba`. It ends when everyone is out at once. Round 10 (`Y2_META`) or the dawn is a win for the whole team (`eq:granja`), except whoever left.
+- The record is `soloRanks/yemas-zombis-nidal` (round, then time), apart from the room's row in `ranks/yemas2`. Playing outside a room is not ranked.
+- A hit in `g` must start with a ms timestamp, and `q`, `n`, `x2` belong to `yemas-red.js`: do not use those names in the state for anything else.
+
+## Traps
+
+- **Power-ups travel by name** (`MEJORAS`), and `efectos.js` keeps their figures in that order. Looking them up by name as if it were an index crashed the game each time one fell.
+- **`Uso` spends the E press every frame**, used or not. If it is kept, a press given far away buys the next thing you walk past.
+- Who is being revived is remembered by uid, never by the object: `companeros()` makes new ones each frame and the hold timer never got to the end.
+- The weapon scene always needs `environment`, plus the fixed fill light: without it a gun at night is a black shape.
+- The player's own muzzle flash is drawn by the weapon view; `fogonazo(..., true)` only lights the world.
+- The view of a wall up close: the torch narrows its power with distance (`haz`), or the wall burns white.
+- A model that arrives late has `userData.lista` (a promise). Centring with `Box3` before it resolves measures nothing.
+- `Direccion` is created on the first step, not in the constructor.
+- Every module gets its `?v=` from the import map in `index.html`, **written by `scripts/stamp-version.js`**: after editing any file here run the build (or that script). A new file needs nothing else.
+
+## The secrets (do not put them in the manual)
+
+1. Three china hens sing together when all are awake.
+2. The «Alborada», built at the bench from three pieces: the horn (shoot it down in reception), the tuning fork (the three jars, from fullest to emptiest) and the sun (forged in the boiler).
+3. The mission, `E.paso`: 1 power, 2 the three heaters (opens the silo and the Prensa), 3 the Alborada, 5 the four dials with the times of the four clocks, 6 three nests filled with 18 souls each within 7 m, 7 the boss «La Clueca», 8 it falls, 9 fire the Alborada at the weathercock: dawn, and all six drinks.
+4. Six notes that tell the story and hint at the above (`NOTAS_TEXTO`).
+
+## Testing it
+
+- `tests/yemas2-{mapa,zombis,partida,armas}.test.cjs`: every usable thing can be reached, no furniture inside another, the horde reaches every room, the whole mission, the reducer.
+- In the browser, `window.__y2`: `manual = true` stops the clock, `entra()`, `paso(dt, n)`, `juego`. `?calidad=alta|media|baja`; touch starts in `baja`.
+- The cover is `portadas/guiones/yemas2.cjs`. `graba.cjs` draws with the processor, which is too slow for this game on Windows: preload a script that launches Chrome with `--use-angle=d3d11`.

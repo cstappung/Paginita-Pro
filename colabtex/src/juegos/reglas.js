@@ -1135,6 +1135,48 @@ const REGLAS = {
       ])]] }
     }
   },
+  yemas2: {
+    lema: "Zombis en una granja de huevos abandonada, de 1 a 4 jugadores.",
+    secciones: [
+      ["De qué se trata", "Están encerrados en <b>El Nidal</b>, una planta de incubación donde los huevos ya no duermen. Llegan por <b>rondas</b>, cada vez más y más duros. No hay salida: se trata de aguantar. Si llegan a la <b>ronda 10</b>, o cumplen la misión secreta, cuenta como victoria para todo el equipo."],
+      ["Controles", lista([
+        "<b>WASD</b> para moverte, el mouse para mirar, <b>click</b> dispara y <b>click derecho</b> apunta. <b>Shift</b> corre; <b>C</b> te agacha, y corriendo te deslizas. <b>Espacio</b> salta.",
+        "<b>E</b> usa, compra o repara (algunas cosas piden mantenerla). <b>R</b> recarga, <b>1 2 3</b>, <b>Q</b> o la rueda cambian de arma, <b>F</b> pega con el sartén.",
+        "<b>G</b> tira un huevo duro (explota) y <b>T</b> una gallina de cuerda, que se lleva a la horda un rato. <b>Tab</b> muestra la tabla.",
+        "En el celular hay palanca y botones en pantalla: gíralo para jugar acostado. También sirve un mando."
+      ])],
+      ["Los puntos", lista([
+        "Partes con <b>500</b>. Cada bala que acierta da <b>10</b>, y acabar con un zombi <b>60</b>; <b>100</b> si fue a la cabeza y <b>130</b> con el sartén.",
+        "Son tuyos, no del grupo. Compran <b>puertas</b> (750 a 1.500), <b>armas</b> dibujadas en las paredes, <b>munición</b> de las que ya tienes y todo lo demás.",
+        "Reponer las <b>tablas</b> de una ventana da 10 por tabla, hasta un tope en cada ronda."
+      ])],
+      ["La luz y las bebidas", lista([
+        "La <b>palanca general</b> está al fondo de la sala de máquinas. Sin luz no funcionan las bebidas (salvo Segundo Hervor), los cercos ni la Prensa.",
+        "<b>Segundo Hervor</b> levanta más rápido a los caídos, y si juegas a solas te levanta a ti (hasta tres veces). <b>Cáscara Dura</b> te hace aguantar mucho más. <b>Mano Batida</b> recarga en la mitad del tiempo.",
+        "<b>Doble Yema</b> dispara más rápido y más fuerte, <b>Patas Ligeras</b> corre sin cansarse y <b>Tres Canastas</b> te deja llevar una tercera arma. Caben <b>cuatro</b>, y se pierden al caer."
+      ])],
+      ["La caja, los cercos y la Prensa", lista([
+        "La <b>caja sorpresa</b> cuesta 950 y saca un arma al azar. Si sale una pluma, la caja se va volando a otro lugar.",
+        "Los <b>cercos eléctricos</b> (1.000) fríen todo lo que pase por la parrilla durante un rato. A ti también te duelen.",
+        "La <b>Prensa</b> mejora el arma que llevas en la mano por 5.000. Está dentro del silo, que hay que averiguar cómo abrir."
+      ])],
+      ["Quiénes vienen", lista([
+        "El <b>podrido</b> de siempre, que en las rondas altas corre. Si le rompes las piernas, se arrastra.",
+        "El <b>hinchado</b> suelta gas al reventar: no lo mates en la cara.",
+        "El huevo de <b>avestruz</b> tiene un casco grueso: hay que romperlo antes de que le duela.",
+        "Cada cierto número de rondas hay <b>plaga de polluelos</b>: chicos, rápidos y muchos. Al terminarla queda munición para todos."
+      ])],
+      ["Lo que sueltan", "A veces un zombi deja una mejora verde que sirve para todo el grupo: <b>munición llena</b>, <b>un solo golpe</b>, <b>puntos dobles</b>, una <b>bomba</b>, las <b>ventanas reparadas</b> o la <b>caja en liquidación</b>. Duran unos segundos en el suelo."],
+      ["Caer y volver", lista([
+        "Sin vida quedas <b>en el suelo</b> 30 segundos y puedes seguir disparando. Un compañero te levanta manteniendo E a tu lado.",
+        "Si nadie llega, quedas afuera hasta la <b>ronda siguiente</b>, y vuelves con tus puntos y la pistola.",
+        "La partida termina cuando están todos afuera a la vez."
+      ])],
+      ["Los secretos", "Hay <b>seis notas</b> repartidas, tres gallinitas de loza, un arma que no sale en la caja y una misión que termina con el amanecer. No lo contamos aquí: léelas."],
+      ["En línea", "La partida va directo de navegador a navegador. Uno de los jugadores mueve la horda; si se va, sigue otro sin que se corte. Si dos redes no se dejan conectar y no hay un tercero en común, la sala lo avisa."],
+      ["Para jugar solo", "Desde la ficha se entra directo contra la horda, sin sala ni cuenta; esa partida no va a la tabla. Una sala para uno sí cuenta: ábrela y aprieta Empezar."]
+    ]
+  },
   clue: {
     lema: "Un crimen en el edificio, de 2 a 6 detectives.",
     secciones: [
