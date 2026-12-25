@@ -21,7 +21,7 @@ def disena():
         for i in range(3): z = .0100 - i * .0210; a.solido(huevo(z, YC - .0010, .0072, 1.35, giro_=.35, n=26), .0180, .0268, 'cromo', bisel=.0010, huecos=[huevo(z, YC - .0010, .0050, 1.35, giro_=.35, n=22)]).escala(x=q); a.solido(huevo(z, YC - .0010, .0051, 1.35, giro_=.35, n=20), .0180, .0258, 'brasa', bisel=.0014).escala(x=q)
         a.tubo([(q * .0160, .0660, -.0700), (q * .0190, .0660, -.0900), (q * .0190, .0670, -.1500), (q * .0150, .0720, -.1720), (q * .0080, .0790, -.1800)], .0030, 'laton', suave=5); a.cil((q * .0190, .0665, -.1180), .0046, .0070, 'cobre', eje='z', seg=6, bisel=.0006)
         a.tornillo((q * .0115, .0580, -.0060), .0030, q, 'laton'); a.tornillo((q * .0115, .0600, .0220), .0030, q, 'laton')
-    a.texto('FOTÓNICA', (-.0117, .0600, -.088), .0060, 'laton', lado=-1, hondo=.0004)
+    a.texto('FOTÓNICA', (-.0117, .0585, -.030), .0062, 'laton', lado=-1, hondo=.0004)
     # --- aletas y emisor ---
     a.cil((0, YC, -.1400), .0088, .0900, 'brasa', seg=20)
     for i in range(7): z = -.1045 - i * .0115; r = .0208 - i * .0011; aro(a, z, z - .0038, r, .0080, 'cobre', b=.0010)
