@@ -87,9 +87,10 @@ export class Efectos {
   cascara(p, v, s, color) { const i = this.casI; this.casI = (i + 1) % MAXC; const k = this.casD[i]; k.t = 0; k.v = 2.2 + Math.random() * 1.6; k.p.copy(p); k.w.copy(v); k.q.random(); k.e.set(r(14), r(14), r(14)); k.s = s; k.y = this.solidos.suelo(p.x, p.z, .02, p.y + .1) || 0; this.cas.setColorAt(i, col.set(color)); this.cas.instanceColor.needsUpdate = true; }
 
   // `mio`: el del propio jugador ya lo dibuja la vista del arma; aquí solo alumbra el mundo.
-  fogonazo(p, dir, dat, pap, mio = false) {
+  // `mio` trae cuánto aire hay adelante (1: despejado): a quemarropa la luz del tiro dejaba en blanco al zombi.
+  fogonazo(p, dir, dat, pap, mio = 0) {
     const gordo = dat.clase === 'escopeta' || dat.perdigones ? 1.5 : dat.clase === 'pistola' ? .8 : 1, color = dat.proyectil === 'plasma' ? 0x30ffc8 : dat.proyectil === 'onda' ? 0xffd070 : pap ? 0xb070ff : 0xffb050;
-    if (mio) { this.luz(p, color, 26 * gordo, .07, 11); return; }
+    if (mio) { this.luz(p, color, 26 * gordo * Math.max(.06, Math.min(1, mio)), .07, 11); return; }
     this.luzP.fuerza = 5; this.luzP.pon(p, dir.x, dir.y, dir.z, .05, .3 * gordo, .42 * gordo, color, .9, 0); this.luzP.fuerza = 7; this.luzP.pon(p, 0, 0, 0, .04, .2 * gordo, .3 * gordo, color, 1, 3);
     for (let i = 0; i < 3 * gordo; i++) { this.luzP.fuerza = 4; this.luzP.pon(p, dir.x * 9 + r(1.6), dir.y * 9 + r(1.6), dir.z * 9 + r(1.6), .1 + Math.random() * .08, .022, .006, color, 1, 0, 6); }
     this.humo.pon(p, dir.x * 1.4, dir.y * 1.4 + .35, dir.z * 1.4, .5, .06, .42 * gordo, 0x55585c, .13, 1, -.2, 2.5);
@@ -150,12 +151,14 @@ export class Efectos {
   }
   /** La caja sorpresa abierta: brillo que sube y luz que tiembla. */
   cajaViva(p, gira) { this.luz(p, 0xffc050, gira ? 26 : 15, .34, 8); for (let i = 0; i < (gira ? 5 : 2); i++) { this.luzP.fuerza = 4; this.luzP.pon(a.set(p.x + r(.7), p.y - .4 + r(.2), p.z + r(.35)), r(.2), .9 + Math.random() * 1.1, r(.2), .9, .06, .012, 0xffc860, 1, 0); } }
-  explosion(p, radio, color = 0xffa030) {
-    const k = radio / 4, P = this.luzP, piso = this.solidos.suelo(p.x, p.z, .05, p.y + .3) ?? -99, bajo = piso > -50 && p.y - piso < 1.3; this.luz(p, color, 210 * k, .5, radio * 5);
+  empujon(p) { this.anillo(p, Y, 0x5fa8ff, .3, 5, .45); this.anillo(a.set(p.x, p.y + .5, p.z), Y, 0xbfe0ff, .2, 3.4, .35); this.luz(p, 0x5fa8ff, 60, .4, 9); for (let i = 0; i < 18 * this.poco; i++) { const g = Math.random() * 6.28; this.luzP.fuerza = 4; this.luzP.pon(p, Math.cos(g) * 7, 1 + Math.random() * 2, Math.sin(g) * 7, .5, .05, .01, 0x9fd0ff, 1, 0, 6, 1); } }
+  /** `tapa`: cuánto tapa la vista (el que revienta en la cara no puede dejar ciego). */
+  explosion(p, radio, color = 0xffa030, tapa = 1) {
+    const k = radio / 4, P = this.luzP, piso = this.solidos.suelo(p.x, p.z, .05, p.y + .3) ?? -99, bajo = piso > -50 && p.y - piso < 1.3; this.luz(p, color, 210 * k * tapa, .5, radio * 5);
     // El fuego parte arriba del suelo y sube: un círculo grande contra el piso se veía cortado con regla.
     const h = bajo ? piso + .55 * k : p.y, q = V().set(p.x, h + .35 * k, p.z);
-    P.fuerza = 3.2; P.pon(q, 0, 0, 0, .12, radio * .3, radio * .5, color, .8, 0); P.pon(q, 0, 0, 0, .07, radio * .3, radio * .5, 0xffffff, .7, 3);
-    for (let i = 0; i < 26 * this.poco; i++) { const g = Math.random() * 6.28, s = Math.random(), t = .3 + Math.random() * .55 * k; P.fuerza = 1.7; P.pon(a.set(p.x + Math.cos(g) * s * .7 * k, h + t * .4, p.z + Math.sin(g) * s * .7 * k), Math.cos(g) * (1.4 + s * 3.4) * k, (1.4 + (1 - s) * 5) * k, Math.sin(g) * (1.4 + s * 3.4) * k, .34 + Math.random() * .34, t * .55, t * 1.6, i % 3 ? color : col.set(color).offsetHSL(-.04, .1, -.18).getHex(), .5, 1, -1.5, 3.6); }
+    P.fuerza = 3.2; P.pon(q, 0, 0, 0, .12, radio * .3 * tapa, radio * .5 * tapa, color, .8, 0); P.pon(q, 0, 0, 0, .07, radio * .3 * tapa, radio * .5 * tapa, 0xffffff, .7, 3);
+    for (let i = 0; i < 26 * this.poco; i++) { const g = Math.random() * 6.28, s = Math.random(), t = .3 + Math.random() * .55 * k; P.fuerza = 1.7; P.pon(a.set(p.x + Math.cos(g) * s * .7 * k, h + t * .4, p.z + Math.sin(g) * s * .7 * k), Math.cos(g) * (1.4 + s * 3.4) * k, (1.4 + (1 - s) * 5) * k, Math.sin(g) * (1.4 + s * 3.4) * k, .34 + Math.random() * .34, t * .55, t * 1.6, i % 3 ? color : col.set(color).offsetHSL(-.04, .1, -.18).getHex(), .5 * tapa, 1, -1.5, 3.6); }
     if (bajo) for (let i = 0; i < 16 * this.poco; i++) { const g = i / 16 * 6.28 + r(.2); this.humo.pon(a.set(p.x + Math.cos(g) * .5, piso + .3, p.z + Math.sin(g) * .5), Math.cos(g) * 7 * k, .5, Math.sin(g) * 7 * k, .9 + Math.random() * .4, .45, 1.7 * k, 0x6b6153, .34, 1, -.1, 3.4); this.humo.pon(a, r(6) * k, 3 + Math.random() * 5, r(6) * k, .9, .05 + Math.random() * .08, .04, 0x3a2f24, 1, 2, 12); }
     for (let i = 0; i < 20 * this.poco; i++) { P.fuerza = 6; P.pon(p, r(10), 3 + r(8), r(10), .5 + Math.random() * .5, .035, .006, color, 1, 0, 12, .6); }
     for (let i = 0; i < 14 * this.poco; i++) this.humo.pon(a.set(p.x + r(.5), h + .4 + Math.random() * .6, p.z + r(.5)), r(1.8) * k, 1.1 + Math.random() * 2.2, r(1.8) * k, 1.6 + Math.random() * 1.3, .7 * k, 2.8 * k, 0x2b2927, .5, 1, -.35, 1.9);

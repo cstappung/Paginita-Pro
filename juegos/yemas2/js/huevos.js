@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { conLuz, uniLuz } from './luz.js';
 import { uTiempo } from './ambiente.js';
 import { dado } from './cosas.js';
-import { cabezaAve } from './zombis.js';
+import { conCasco, cabezaAve } from './zombis.js';
 
 const P = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const CUERPO = { R: 0.4, H: 0.57, cadera: 0.64 };
@@ -227,7 +227,7 @@ export class Horda {
   }
   _hueso(a, b, r, c) { const d = _d.subVectors(b, a), l = d.length() || 1e-4; _q.setFromUnitVectors(ABAJO, d.multiplyScalar(1 / l)); _m.compose(a, _q, _s.set(r, l, r)); this.hueso.setMatrixAt(this.nh, _m); this.hueso.setColorAt(this.nh++, c); }
   // El mismo azar que reparte los cascos en `pon`.
-  conCasco(id) { const s = Math.sin((id + 1) * 91.7 + 12 * 47.3) * 9137.1; return s - Math.floor(s) < 0.22; }
+  conCasco(id) { return conCasco(id); }
   // Cuello, cabeza, alas y cola: van colgados del huevo `MB` ya puesto en su sitio.
   _ave(z, e, k, T, cae, est, p) {
     if (this.nv >= 4) return; const i = this.nv++, [h, w] = cabezaAve(est, p, est === 'anda' ? e.fase : T), R = _R;

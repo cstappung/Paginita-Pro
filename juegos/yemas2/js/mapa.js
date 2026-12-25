@@ -189,6 +189,8 @@ export const LAMPARAS = [
   L('caldera', 24, 1.2, -13.2, AMB, 18, 13), L('bombilla', 19.2, 2.7, 2.9, CAL, 9, 8), L('bombilla', 31.2, 3, -18, CAL, 9, 8, false, { tiembla: 1 }), L('emergencia', 33.6, 3.4, -11, ROJ, 6, 11), L('campana', 20.5, 4.6, 0.6, CAL, 17, 12, false, { tiembla: 1 }), L('campana', 21, 4.6, -8, CAL, 24, 14, true), L('campana', 30, 4.6, -3, CAL, 22, 13, true),
   L('frascos', 4, 1.6, -36.9, VER, 7, 9), L('frascos', -14.6, 1.6, -29.2, VER, 8, 10), L('frascos', 10, 1.6, -21.4, VER, 8, 9), L('tubo', -8, 3.8, -30, FRI, 20, 13, true), L('tubo', 6, 3.8, -30, FRI, 20, 13, true), L('tubo', -1, 3.8, -23, FRI, 10, 10, false, { tiembla: 1 }),
   L('farol', 18, 4.6, -24.2, CAL, 18, 13), L('fuego', 31.6, 0.9, -36.2, AMB, 14, 11), L('prensa', 26.6, 2.2, -29, 0xffc24a, 16, 9, true), L('farol', 32.4, 4.6, -31.4, FRI, 20, 13, true),
+  // Con la luz, los patios se encienden también: ampolletas de lado a lado.
+  L('guirnalda', 0, 4.1, 21, CAL, 34, 17, true, { largo: 31.4 }), L('guirnalda', 0, 4.1, 30.6, CAL, 22, 14, true, { largo: 31.4 }), L('guirnalda', 25, 4.1, -22.6, CAL, 30, 14, true, { largo: 17.4 }), L('guirnalda', 25, 4.1, -36, CAL, 20, 12, true, { largo: 17.4 }),
 ];
 
 // ---- de los datos a las cajas ----

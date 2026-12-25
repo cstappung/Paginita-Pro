@@ -2,6 +2,8 @@
 // ni red, así las pruebas juegan rondas enteras desde Node.
 import { VENTANAS, BROTES, TRAMPAS, zonasActivas, zonaDe } from './mapa.js';
 // Distancia mínima entre el centro de un zombie y el de un jugador.
+/** Quién salió con casco: lo decide el número, así todos los navegadores ven lo mismo. */
+export const conCasco = id => { const s = Math.sin((id + 1) * 91.7 + 12 * 47.3) * 9137.1; return s - Math.floor(s) < 0.22; };
 export const aire = tipo => (tipo === 'polluelo' ? 0.7 : tipo === 'avestruz' ? 2.3 : 0.7 + RADIO[tipo]);
 // Viajan por número: lo nuevo va al final.
 export const CLASES = ['podrido', 'hinchado', 'avestruz', 'polluelo', 'clueca', 'escupidor'];
@@ -94,6 +96,7 @@ export class Enjambre {
   golpea(id, dano, como, uid) {
     const z = this.l.find(z => z.id === id); if (!z || z.est === 'muere' || !(dano > 0)) return 0; z.ult = uid;
     if (z.tipo === 'avestruz' && !z.pelado) { if (como === 'c' || como === 'e') { z.casco = (z.casco ?? 1) - dano / (z.max * 0.35); if (z.casco <= 0) z.pelado = 1; } dano *= como === 'o' || z.est === 'aturde' ? 1 : 0.35; }
+    if (como === 'c' && z.tipo === 'podrido' && this.ronda >= 4 && !z.pelado && conCasco(z.id)) { z.pelado = 1; dano *= 0.35; } // el casco se lleva el primer tiro a la cabeza
     if (z.est === 'aturde') dano *= 2;
     if (z.tipo === 'clueca' && !this.cluecaAbierta) dano *= 0.15;
     if (this.E.fx.mata > 0 && z.tipo !== 'clueca' && z.tipo !== 'avestruz') dano = Infinity;
@@ -132,6 +135,7 @@ export class Enjambre {
       if (z.p >= 1) { z.est = 'anda'; z.p = 0; } z.sp *= 0.8; return;
     }
     if (!m) { z.sp = 0; return; }
+    if (z.fila && d < 2.6) { this.gira(z, Math.atan2(m.x - z.x, m.z - z.z), dt * 5); z.sp *= 0.8; return; }
     if (this.alcanza(z, m)) { if (m.uid) { z.est = 'ataca'; z.p = 0; } z.sp = 0; return; }
     // Cerca y a la vista va derecho; si no, por el campo de distancias.
     let tx = m.x, tz = m.z; const n = this.c.nodo(z.x, z.y, z.z), lleg = n >= 0 && this.dist[n] < 1e8;
@@ -161,7 +165,7 @@ export class Enjambre {
       if (z.est === 'muere') return true;
       if (a < z.sp * dt * 0.35) { z.est = 'aturde'; z.p = 0; z.sp = 0; z.cd = 3.5; this.avisa(['c', dos(z.x + z.ex * 0.6), dos(z.y), dos(z.z + z.ez * 0.6)]); } else if (z.queda <= 0) { z.est = 'anda'; z.p = 0; z.sp = 1; z.cd = 4.5; } return true;
     }
-    if (z.est === 'aturde') { z.sp = 0; if ((z.p += dt / 2.8) >= 1) { z.est = 'anda'; z.p = 0; } return true; }
+    if (z.est === 'aturde') { z.sp = 0; if ((z.p += dt / (z.tipo === 'avestruz' ? 2.8 : 1.9)) >= 1) { z.est = 'anda'; z.p = 0; } return true; }
     if (z.est === 'escupe') {
       const a = z.p; z.sp = 0; z.p += dt / 1.15; if (z.p < 0.45) mira(8); if (m && z.p < 0.5) z.blanco = [m.x, m.y + 1.1, m.z];
       if (a < 0.62 && z.p >= 0.62 && z.blanco) this.escupe(z, z.blanco); if (z.p >= 1) { z.est = 'anda'; z.p = 0; z.cd = 2.4 + this.azar(); } return true;
@@ -216,13 +220,24 @@ export class Enjambre {
   gira(z, a, k) { let d = a - z.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); z.yaw += d * Math.min(1, k); }
   separa(dt) {
     const l = this.l; for (let i = 0; i < l.length; i++) { const a = l[i]; if (a.est !== 'anda' && a.est !== 'ataca' || a.ven != null) continue;
-      for (let k = i + 1; k < l.length; k++) { const b = l[k]; if (b.est !== 'anda' && b.est !== 'ataca' || b.ven != null || Math.abs(a.y - b.y) > 1) continue; const dx = b.x - a.x, dz = b.z - a.z, m = RADIO[a.tipo] + RADIO[b.tipo] + 0.06, d = Math.hypot(dx, dz); if (d >= m) continue;
+      for (let k = i + 1; k < l.length; k++) { const b = l[k]; if (b.est !== 'anda' && b.est !== 'ataca' || b.ven != null || Math.abs(a.y - b.y) > 1) continue; const dx = b.x - a.x, dz = b.z - a.z, m = RADIO[a.tipo] + RADIO[b.tipo] + (a.tipo === 'polluelo' ? 0.06 : 0.2), d = Math.hypot(dx, dz); if (d >= m) continue;
         const e = Math.min(m - d, dt * 3) / 2, ux = d > 1e-3 ? dx / d : 1, uz = d > 1e-3 ? dz / d : 0; this.empuja(a, -ux * e, -uz * e); this.empuja(b, ux * e, uz * e); } }
   }
   // Nadie se mete dentro de un jugador: se le deja aire para que se vea entero.
+  // Y muerden de a tres: el resto espera su turno un paso más atrás (`fila`).
   aparta(dt, pie) {
-    for (const z of this.l) { if (z.est !== 'anda' && z.est !== 'ataca' || z.ven != null) continue; const m = aire(z.tipo);
+    for (const z of this.l) z.fila = 0;
+    for (const j of pie) this.l.filter(z => (z.tipo === 'podrido' || z.tipo === 'escupidor') && (z.est === 'anda' || z.est === 'ataca') && z.ven == null && Math.abs(j.y - z.y) < 1.2 && Math.hypot(z.x - j.x, z.z - j.z) < 2.6)
+      .sort((a, b) => (b.est === 'ataca') - (a.est === 'ataca') || Math.hypot(a.x - j.x, a.z - j.z) - Math.hypot(b.x - j.x, b.z - j.z)).forEach((z, i) => { if (i > 2 && z.est === 'anda') z.fila = 1; });
+    for (const z of this.l) { if (z.est !== 'anda' && z.est !== 'ataca' || z.ven != null) continue; const m = aire(z.tipo) + (z.fila ? 0.75 : 0);
       for (const j of pie) { if (Math.abs(j.y - z.y) > 1.2) continue; const dx = z.x - j.x, dz = z.z - j.z, d = Math.hypot(dx, dz); if (d >= m) continue; const e = Math.min(m - d, dt * 3.5), k = d > 1e-3 ? e / d : 0; this.empuja(z, k ? dx * k : e, dz * k); } }
+  }
+  // El que se levanta bota a los que tenía encima: sin aire, volvía a caer al tiro.
+  aparto(x, y, zz, radio = 5) {
+    for (const z of this.l) {
+      if (z.ven != null || !['anda', 'ataca', 'carga', 'escupe'].includes(z.est) || z.tipo === 'clueca' || Math.abs(z.y - y) > 2) continue; const dx = z.x - x, dz = z.z - zz, d = Math.hypot(dx, dz) || 1e-3; if (d > radio) continue;
+      for (let i = 0; i < 10 && d + i * 0.25 < 3.2; i++) this.empuja(z, dx / d * 0.25, dz / d * 0.25); z.est = 'aturde'; z.p = 0; z.sp = 0;
+    }
   }
   empuja(z, x, zz) { if (z.tipo === 'clueca') return; if (this.s.cabe(z.x + x, z.y + 0.05, z.z + zz, 0.26, 1.2)) { z.x += x; z.z += zz; } }
   trampas() { this.E.tr.forEach((t, i) => { if (t <= 0) return; const p = TRAMPAS[i], g = p.giro % 2; for (const z of this.l) if (z.est !== 'muere' && z.y < 1.5 && Math.abs(g ? z.z - p.z : z.x - p.x) < p.ancho / 2 + 0.1 && Math.abs(g ? z.x - p.x : z.z - p.z) < 0.6 && z.tipo !== 'clueca') { if (z.tipo === 'avestruz') { z.hp -= z.max * 0.012; if (z.hp > 0) continue; } this.mata(z, '', 't'); } }); }

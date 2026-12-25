@@ -43,11 +43,16 @@ Co-op zombies for 1 to 4, one map («El Nidal», an abandoned egg hatchery), pho
 - The ostrich (`esAvestruz`, round 8 and every 4) is the boss of its round: bar on top (`GRANDES`), stunned 2.8 s and double damage if it crashes, always drops a power-up. Its head is where `cabezaAve()` says, **shared by the drawing, the aim and the bite**.
 - `TIPOS.esc` in `huevos.js` (how big it is drawn) must match `FORMA.k` in `tiros.js` (how big it is to a bullet).
 - `aire` in `zombis.js` is how close each one gets. Less than that and the face goes behind the camera.
+- **Three bite at a time**; the rest wait a step back (`fila`, set in `aparta`). With everyone on top the faces went through each other and the camera ended up inside a shell.
+- Getting up pushes and stuns whoever is within 5 m (`p:aparto`) and gives 3 s without damage. Without it Segundo Hervor only delayed the fall 5 s.
+- Who wears a helmet is `conCasco(id)`, shared by drawing and rules: from round 4 it absorbs the first headshot.
 - The first plague is small and staggered on purpose, and pauses are 6 s before round 4: the evaluator that played the first version found the start slow and round 5 a wall.
 - Rounds under 6 speed the last ones up, so nobody waits for a straggler.
 
 ## Traps
 
+- The light of your own shot weakens with what is in front (`juego.haz`): at point-blank it left the zombie blank white.
+- `node --check` does not see errors of modules here: use `node --input-type=module --check < file`.
 - `luz.js` adds a constant to the baked light. It is what lets you see the floor of the barn before the power is on; lower it and three rooms go black.
 
 - **Power-ups travel by name** (`MEJORAS`), and `efectos.js` keeps their figures in that order. Looking them up by name as if it were an index crashed the game each time one fell.

@@ -219,10 +219,16 @@ export class Juego {
   alCaer() {
     this.agonia = 0;
     this.suena('caido');
-    this.hud.di(this.yo.auxilio > 0 ? 'El Segundo Hervor te levanta, aguanta' : this.solo() ? 'Se acabó' : 'Caíste. Un compañero puede levantarte');
+    // Quién te levanta lo dice el panel de caído; aquí se encimaba con lo mismo.
+    if (this.solo() && !(this.yo.auxilio > 0)) this.hud.di('Se acabó');
   }
 
-  alLevantar() { this.suena('reanima'); this.hud.di('De pie otra vez'); }
+  alLevantar() {
+    this.suena('reanima');
+    this.hud.di('De pie otra vez');
+    this.pide('aparto');
+    this.fx.empujon(v1.set(this.yo.p.x, this.yo.p.y + .15, this.yo.p.z));
+  }
 
   alMorir() {
     if (this.red.local) return this.termina();
@@ -396,7 +402,7 @@ export class Juego {
     else if (t === 'x') {
       const [x, y, z, r, d] = a;
       v1.set(x, y + .8, z);
-      this.fx.explosion(v1, r, 0x9fd04a);
+      this.fx.explosion(v1, r, 0x9fd04a, .45);
       this.suenaEn('explosion', v1, .8);
       const q = v1.distanceTo(v2.set(yo.p.x, yo.p.y + .9, yo.p.z));
       if (q < r) { yo.hiere(d * (1 - q / r * .7), x, z); this.sacude(.6); }
@@ -441,7 +447,7 @@ export class Juego {
 
   // Un reto cumplido: puntos al tiro y, cada tres, una bebida que falte.
   cumple(r) {
-    const yo = this.yo, falta = Object.keys(BEBIDAS).filter((b) => !yo.bebidas.has(b) && b !== 'segundo');
+    const yo = this.yo, falta = yo.bebidas.size >= 4 ? [] : Object.keys(BEBIDAS).filter((b) => !yo.bebidas.has(b) && b !== 'segundo');
     this.gana(r.paga);
     this.suena('mejora');
     if (!r.regalo) { this.hud.anuncia('Reto cumplido', `+${r.paga} puntos`, 'yema', 2.4); return; }
@@ -601,7 +607,7 @@ export class Juego {
       o.sinPiernas = z.sinPiernas; o.hoyos = e.hoyos; o.golpe = e.golpe; o.abre = z.tipo === 'clueca' && E.cluecaAb > 0;
       o.casco = z.tipo === 'avestruz' ? !z.pelado : z.tipo === 'podrido' ? (e.sinCasco ? false : undefined) : false;
       if (dt > 0 && z.est === 'sale' && z.p < .8 && Math.hypot(z.x - yo.p.x, z.z - yo.p.z) < 24) this.fx.tierra(z.x, z.y, z.z, z.tipo === 'polluelo' ? .5 : z.tipo === 'avestruz' ? 1.6 : 1);
-      if (dt > 0 && z.est === 'aturde') { const [h, w] = cabezaAve('aturde', 0); this.fx.estrellas(v1.set(z.x + Math.sin(z.yaw) * w, z.y + h + .45, z.z + Math.cos(z.yaw) * w)); }
+      if (dt > 0 && z.est === 'aturde') { const [h, w] = z.tipo === 'avestruz' ? cabezaAve('aturde', 0) : [1.35, .1]; if (z.tipo === 'avestruz' || Math.random() < .5) this.fx.estrellas(v1.set(z.x + Math.sin(z.yaw) * w, z.y + h + .45, z.z + Math.cos(z.yaw) * w)); }
       this.horda.pon(o);
     }
     this.horda.termina();

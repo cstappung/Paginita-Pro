@@ -1165,7 +1165,7 @@ const REGLAS = {
       ])],
       ["La luz y las bebidas", lista([
         "La <b>palanca general</b> está al fondo de la sala de máquinas. Sin luz no funcionan las bebidas (salvo Segundo Hervor y Cáscara Dura), los cercos ni la Prensa.",
-        "<b>Segundo Hervor</b> levanta más rápido a los caídos, y si juegas a solas te levanta a ti (hasta tres veces). <b>Cáscara Dura</b> te hace aguantar mucho más. <b>Mano Batida</b> recarga en la mitad del tiempo.",
+        "<b>Segundo Hervor</b> levanta más rápido a los caídos, y si juegas a solas te levanta a ti (hasta tres veces), botando a los que tengas encima. <b>Cáscara Dura</b> te hace aguantar mucho más. <b>Mano Batida</b> recarga en la mitad del tiempo.",
         "<b>Doble Yema</b> dispara más rápido y más fuerte, <b>Patas Ligeras</b> corre sin cansarse y <b>Tres Canastas</b> te deja llevar una tercera arma. Caben <b>cuatro</b>, y se pierden al caer."
       ])],
       ["La caja, los cercos y la Prensa", lista([
@@ -1174,7 +1174,7 @@ const REGLAS = {
         "La <b>Prensa</b> mejora el arma que llevas en la mano por 5.000. Está dentro del silo, que hay que averiguar cómo abrir."
       ])],
       ["Quiénes vienen", lista([
-        "El <b>podrido</b> de siempre, que en las rondas altas corre. Si le rompes las piernas, se arrastra.",
+        "El <b>podrido</b> de siempre, que en las rondas altas corre. Si le rompes las piernas, se arrastra. Desde la ronda 4, el casco de los que lo llevan aguanta el primer tiro a la cabeza.",
         "El <b>hinchado</b> se infla cuando te alcanza y revienta. Aléjate, o reviéntalo entre los demás: les duele a ellos también.",
         "El <b>avestruz</b> llega desde la ronda 8 y es el grande: baja la cabeza y embiste derecho. Córrete a un lado; si se estrella queda atontado y ahí le duele el doble. Siempre suelta una mejora.",
         "El <b>escupidor</b> aparece desde la ronda 7 y ataca de lejos. Se le hincha el buche antes de escupir: eso te da tiempo de esquivar.",

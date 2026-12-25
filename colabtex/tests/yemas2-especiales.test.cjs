@@ -58,3 +58,20 @@ test('los retos: se cumplen, pagan una vez y cada tres regalan',async()=>{
  R.actual={id:'racha',n:3,van:0,marcas:[]};R.baja(b);R.paso(11);assert.equal(R.actual.van,0,'la racha se enfría');R.actual={id:'ileso',n:5,van:3,marcas:[]};R.herido();assert.equal(R.actual.van,0);
  R.actual={id:'lejos',n:2,van:0,marcas:[]};R.baja({...b,dist:5});assert.equal(R.actual.van,0);
 });
+
+test('muerden de a tres: el resto espera un paso más atrás y entra cuando hay lugar',async()=>{
+ const {h}=await horda();h.ronda=8;for(let i=0;i<8;i++)h.nuevo('podrido',(i-3.5)*.9,0,19);const l=[J(0,25)];corre(h,8,l);let mas=0;
+ const lejos=()=>h.l.filter(z=>z.est!=='muere').map(z=>Math.hypot(z.x-l[0].x,z.z-l[0].z)).sort((a,b)=>a-b);
+ corre(h,4,l,()=>{mas=Math.max(mas,h.l.filter(z=>z.est==='ataca').length)});assert.ok(mas>=2&&mas<=3,'muerden '+mas);assert.ok(lejos()[5]>1.5,'los de atrás dejan ver: '+lejos().map(d=>d.toFixed(1)));
+ for(const z of h.l.filter(z=>z.est==='ataca'))h.golpea(z.id,1e9,'n','a');let entra=0;corre(h,3,l,()=>{entra=Math.max(entra,h.l.filter(z=>z.est==='ataca').length)});assert.ok(entra>=2,'los que esperaban toman el lugar');
+});
+test('levantarse bota a los que estaban encima y da un respiro, sin mover a La Clueca',async()=>{
+ const {h}=await horda();h.ronda=8;const p=[0,1,2,3].map(i=>h.nuevo('podrido',Math.sin(i*1.6),0,24+Math.cos(i*1.6))),f=h.nuevo('podrido',0,0,14),c=h.nuevo('clueca',2,0,24),x=c.x;
+ h.aparto(0,0,24);for(const z of p){assert.equal(z.est,'aturde');assert.ok(Math.hypot(z.x,z.z-24)>2,'quedó lejos')}assert.equal(f.est,'anda');assert.notEqual(c.est,'aturde');assert.equal(c.x,x);
+ const l=[J(0,24)];let t=0;corre(h,6,l,()=>{t+=1/60;return !h.l.some(z=>z.est==='ataca'&&z.tipo==='podrido')});assert.ok(t>1.8,'respiro de '+t.toFixed(1)+' s');
+});
+test('el casco se lleva el primer tiro a la cabeza desde la ronda 4',async()=>{
+ const {h,Z}=await horda();h.ronda=5;let a,b;for(let i=0;i<60&&!(a&&b);i++){const z=h.nuevo('podrido',0,0,20);if(Z.conCasco(z.id))a||=z;else b||=z}
+ const da=z=>{const v=z.hp;h.golpea(z.id,100,'c','yo');return Math.round(v-z.hp)};assert.equal(da(a),35);assert.equal(da(a),100);assert.equal(da(b),100);
+ h.ronda=2;const c=h.l.find(z=>z!==a&&Z.conCasco(z.id)&&!z.pelado)||h.l.at(-1);if(Z.conCasco(c.id)){c.hp=1e4;assert.equal(da(c),100)}
+});

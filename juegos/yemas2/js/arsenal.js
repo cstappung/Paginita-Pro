@@ -32,7 +32,7 @@ export const ARSENAL = {
   },
   merengue: {
     n: 4, nombre: 'Merengue', clase: 'subfusil', modo: 'auto',
-    danio: 70, cabeza: 2, perdigones: 1, cadencia: 0.055, cargador: 40, reserva: 240,
+    danio: 80, cabeza: 2, perdigones: 1, cadencia: 0.055, cargador: 40, reserva: 200,
     recarga: 2.1, vacia: 2.5, sacar: 0.45, guardar: 0.3,
     dispersion: 0.036, apuntada: 0.011, alcance: 40, retroceso: 0.010, apuntar: 0.18, fov: 60,
     mejorada: { nombre: 'Punto de Nieve', danio: 160, cargador: 64, reserva: 384 },

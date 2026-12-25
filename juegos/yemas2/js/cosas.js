@@ -87,7 +87,7 @@ export const DIBUJA = {
   },
   mostrador(o) {
     o.color('#6b4a30'); o.caja('madera', 0, 0, .3, 4.9, 1.02, .06); for (let i = 0; i < 9; i++) { o.color(i % 2 ? '#7a5638' : '#6f4d32'); o.caja('madera', -2.18 + i * .545, .12, .345, .5, .82, .025, .01); } o.color('#4a3423'); o.caja('madera', 0, 0, .34, 4.96, .12, .04); for (const x of [-2.45, 2.45]) o.caja('madera', x, 0, -.02, .06, 1.02, .7);
-    o.color('#c9c2ae'); o.caja('baldosa', 0, 1.02, 0, 5, .06, .9, .015); o.color('#6b4a30'); o.caja('madera', 0, .5, -.1, 4.8, .03, .6);
+    o.color('#8a5a34'); o.caja('madera', 0, 1.02, 0, 5, .06, .9, .015); o.color('#6b4a30'); o.caja('madera', 0, .5, -.1, 4.8, .03, .6);
     o.color('#b08d3f'); o.torno('metal', -1.7, 1.08, .15, [[0, 0], [.07, 0], [.07, .012], [.055, .04], [.02, .06], [0, .062]], 16); o.color('#d8d0ba'); o.en(.9, 1.082, .1, .3); o.caja('carton', 0, 0, 0, .42, .03, .3, .003); o.fuera(); o.color('#2b2b2b'); o.caja('goma', 1.75, 1.08, -.05, .24, .07, .2, .015); o.cano('goma', [[1.65, 1.17, .02], [1.75, 1.2, .02], [1.85, 1.17, .02]], .02, { lados: 8 }); o.color(null);
   },
   banca(o) {

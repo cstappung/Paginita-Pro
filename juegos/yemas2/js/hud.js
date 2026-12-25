@@ -98,7 +98,7 @@ export class Hud {
     });
     // la cruz se abre con la puntería y desaparece al apuntar
     const c = Math.round(s.cruz); this.si('mira', vivo && yo.est === 'pie' || yo.est === 'caido' ? (s.apunta > .5 || s.sinCruz ? -1 : c) : -1, (x, v) => { x.style.opacity = v < 0 ? 0 : 1; if (v >= 0) x.style.setProperty('--s', v + 'px'); });
-    const cae = yo.est === 'caido'; this.si('caido', cae ? (s.revive > 0 ? 'v' : yo.auxilio ? 'a' : 'c') : '', (x, v) => { x.hidden = !v; if (v) { x.className = v === 'v' ? 'viene' : ''; x.children[1].textContent = v === 'v' ? 'Te están pegando la cáscara, aguanta' : v === 'a' ? 'Segundo Hervor te levanta en un momento' : 'Dispara y espera a que te levanten'; } });
+    const cae = yo.est === 'caido'; this.si('caido', cae ? (yo.auxilio > 0 ? 'a' : s.revive > 0 ? 'v' : 'c') : '', (x, v) => { x.hidden = !v; if (v) { x.className = v === 'v' ? 'viene' : ''; x.children[1].textContent = v === 'v' ? 'Te están pegando la cáscara, aguanta' : v === 'a' ? 'Segundo Hervor te levanta en un momento' : 'Dispara y espera a que te levanten'; } });
     if (cae) e.caido.lastElementChild.firstChild.style.setProperty('--p', (s.revive > 0 ? s.revive : s.queda).toFixed(3));
     for (const [k, el] of this.mapa) if (!s.marcas.some(m => m.id === k)) { el.remove(); this.mapa.delete(k); }
     for (const m of s.marcas) {

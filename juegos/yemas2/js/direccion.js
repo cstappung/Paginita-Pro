@@ -38,6 +38,7 @@ export class Direccion {
     switch (c) {
       case 'puerta': if (E.ab.has(a) || a === 'silo') return false; E.ab.add(a); this.s.abre(a); return true;
       case 'luz': if (E.luz) return false; E.luz = 1; this.avanza(1); return true;
+      case 'aparto': this.h.aparto(j.x, j.y, j.z); return undefined;
       case 'tabla': if (!(E.tb[i] < TABLAS)) return false; E.tb[i]++; return true;
       case 'caja': return this.abreCaja(uid, a);
       case 'toma': if (E.cj.f !== 2 || E.cj.u !== uid) return false; { const w = E.cj.a; E.cj = { ...E.cj, f: 0, t: 0, a: null, u: null }; return { toma: w }; }

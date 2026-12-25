@@ -167,6 +167,10 @@ function lamparas(o) {
       o.color('#33383a'); o.cil('metal', l.x + 0.9, 0, l.z, 0.16, 0.5, { r2: 0.09 }); o.cil('metal', l.x + 0.9, 0.5, l.z, 0.07, 4.2, { r2: 0.05 });
       o.cano('metal', [[l.x + 0.9, 4.6, l.z], [l.x + 0.6, 4.95, l.z], [l.x, 4.95, l.z]], 0.035); o.torno('metal', l.x, 4.68, l.z, [[0.3, 0], [0.27, 0.06], [0.1, 0.2], [0.05, 0.3], [0, 0.3]], 24);
       o.color(l.color); o.esfera(br, l.x, 4.68, l.z, 0.1, { lados: 12 });
+    } else if (l.tipo === 'guirnalda') {
+      const n = Math.round(l.largo / 1.3), en = i => { const t = i / n * 2 - 1; return [l.x + t * l.largo / 2, l.y + 0.12 + t * t * 0.75, l.z]; };
+      o.color('#16140f'); o.cano('goma', Array.from({ length: 9 }, (_, i) => en(i * n / 8)), 0.011, { lados: 5 });
+      for (let i = 1; i < n; i++) { const [x, y] = en(i); o.color('#16140f'); o.cil('goma', x, y - 0.09, l.z, 0.022, 0.09, { lados: 8 }); o.color(l.color); o.esfera(br, x, y - 0.13, l.z, 0.05, { lados: 10 }); }
     } else if (l.tipo === 'campana') {
       o.color('#16140f'); o.cano('goma', [[l.x, l.y + 0.3, l.z], [l.x, techo - 0.02, l.z]], 0.012, { recto: true, lados: 5 });
       o.color('#355044'); o.torno('pintura', l.x, l.y + 0.02, l.z, [[0.34, 0], [0.33, 0.03], [0.2, 0.14], [0.08, 0.2], [0.06, 0.32], [0, 0.33]], 26); o.color('#e8e2cc'); o.torno('pintura', l.x, l.y + 0.01, l.z, [[0.03, 0.2], [0.19, 0.13], [0.33, 0]], 26);
