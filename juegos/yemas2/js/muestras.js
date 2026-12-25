@@ -10,6 +10,7 @@ export const MUESTRAS = {
   cabeza: [1, 0.85],
   explosion: [1, 1.1],
   't-pistola': [1, 0.7],
+  't-magnum': [1, 0.95],
   't-subfusil': [1, 0.55],
   't-fusil': [1, 0.65],
   't-escopeta': [1, 0.95],
