@@ -251,7 +251,7 @@ function trampas(o) {
 export function levanta(o, { cajas, pisos: ps, detalle = 1 }) {
   muros(o, cajas); pisos(o, ps); marcos(o); techos(o); canerias(o); baranda(o); lamparas(o); grande(o); diales(o); silo(o); trampas(o); afuera(o, detalle); detalles(o, cajas, detalle);
   const pon = (zona, x, y, z, giro, f, ...a) => { o.zona = zona; o.en(x, y, z, G(giro)); f(o, ...a); o.fuera().color(null); };
-  let n = 0; for (const c of COSAS) pon(zonaDe(c.x, c.z) || '', c.x, c.y || 0, c.z, c.giro, (q, R) => DIBUJA[c.tipo](q, R), dado(100 + n++ * 17));
+  let n = 0; for (const c of COSAS) pon(zonaDe(c.x, c.z) || '', c.x, c.y || 0, c.z, c.giro, (q, R) => DIBUJA[c.tipo](q, R, c), dado(100 + n++ * 17));
   pon('maquinas', MESA.x, 0, MESA.z, MESA.giro, mesa); pon('silo', PRENSA.x, 0, PRENSA.z, PRENSA.giro, prensa);
   for (const c of CALENTADORES) pon(zonaDe(c.x, c.z), c.x, 0, c.z, c.giro || 0, calentador);
   NIDOS.forEach((c, k) => pon(zonaDe(c.x, c.z), c.x, 0, c.z, 0, nido, dado(k + 5)));

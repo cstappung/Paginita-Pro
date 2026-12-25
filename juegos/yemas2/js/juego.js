@@ -10,7 +10,8 @@ import { Solidos, Caminos } from './fisica.js';
 import { LIMITES, INICIO, NIDOS, TRAMPAS, PRENSA, CAJAS, GRANINCUBADORA, BEBIDAS } from './mapa.js';
 import { Direccion, MEJORAS } from './direccion.js';
 import { estadoVacio, abreEstado } from './estado.js';
-import { abreZombi, aire, CLASES } from './zombis.js';
+import { abreZombi, aire, CLASES, cabezaAve } from './zombis.js';
+import { Retos, CADA } from './retos.js';
 import { Horda } from './huevos.js';
 import { Jugador, ASIENTOS, huevoFrito } from './jugadores.js';
 import { Yo, CAIDO } from './yo.js';
@@ -22,7 +23,9 @@ import { ARSENAL, PORNUM, datos } from './arsenal.js';
 import { COMO } from './red.js';
 
 const EST = ['pie', 'agacha', 'desliza', 'caido', 'fuera'];
-const YEMA = { podrido: 0x8a7a1c, hinchado: 0x68702a, avestruz: 0xc98a1a, polluelo: 0xb8923a, clueca: 0xe08a10 };
+const YEMA = { podrido: 0x8a7a1c, hinchado: 0x68702a, avestruz: 0xc98a1a, polluelo: 0xb8923a, clueca: 0xe08a10, escupidor: 0x86c81e };
+const VOZ = { escupidor: 'hinchado' }; // el que no tiene voz propia usa la de otro
+const GRANDES = { avestruz: 'El avestruz', clueca: 'La Clueca' };
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3();
 const F = {}, LUZ = {}, GOLPE = {};
 const lim = (n, a = 0, b = 1) => Math.max(a, Math.min(b, n));
@@ -36,6 +39,7 @@ const HITOS = {
   alborada: ['La Alborada', 'tómala en la mesa de trabajo', 'yema', 'aparece'],
   dial: ['La hora es correcta', 'los nidos tienen hambre de almas', 'azul', 'energia'],
   nido: ['Un nido se llenó', 'hay un huevo de oro', 'yema', 'alma'],
+  avestruz: ['Viene el avestruz', 'córrete cuando agache la cabeza', 'rojo', 'plaga'],
   clueca: ['La Clueca despertó', 'dispárale cuando abra las alas', 'rojo', 'clueca'],
   cayo: ['La Clueca cayó', 'despierta al gallo de la veleta', 'yema', 'revienta'],
   amanece: ['Amaneció en El Nidal', 'misión cumplida', 'yema', 'amanece'],
@@ -104,6 +108,7 @@ export class Juego {
     [this.yo.p.x, this.yo.p.z] = INICIO[orden % INICIO.length];
     if (this.red.mirando) this.yo.est = 'fuera';
     this.uso = new Uso(this);
+    this.retos = new Retos();
   }
 
   // ---- lo que piden yo, tiros y uso ----
@@ -159,6 +164,7 @@ export class Juego {
     // Diez puntos por zombie y por disparo, no por perdigón.
     if (e.pag !== this.golpeado || como === 'm') { e.pag = this.golpeado; this.gana(10); }
     this.hud.marca(cab ? 'c' : '');
+    if (cab && !e.sinCasco && (z.tipo === 'podrido' || z.tipo === 'avestruz' && z.pelado)) { e.sinCasco = true; if (z.tipo === 'podrido' && this.horda.conCasco(z.id) && punto) this.fx.saltaCasco(punto, dir); }
     if (this.sonido.raro('hito', .05)) this.suena('hito', cab ? 1.3 : 1);
     if (this.D) this.D.h.golpea(z.id, dano, como, this.uid);
     else this.red.golpea('z:' + z.id, dano, como);
@@ -373,11 +379,20 @@ export class Juego {
       if (uid === this.uid) {
         yo.bajas++;
         if (cab) yo.cabezas++;
-        this.gana(cab ? 90 : como === 'm' ? 120 : 50);
+        this.gana(tipo === 'avestruz' ? 500 : cab ? 90 : como === 'm' ? 120 : 50);
         this.hud.marca('k');
+        const z = this.zombis().find((q) => q.id === id), r = this.retos.baja({ como, x, z: a[5], dist: Math.hypot(x - yo.p.x, a[5] - yo.p.z), asomado: !!z && z.ven != null });
+        if (r) this.cumple(r);
       }
       this.ex.delete(id);
-    } else if (t === 'b') { if (a[0] === this.uid) yo.hiere(a[1], a[2], a[3]); }
+    } else if (t === 'b') { if (a[0] === this.uid) { yo.hiere(a[1], a[2], a[3]); this.retos.herido(); } }
+    else if (t === 'g') { this.fx.gargajo(v1.set(a[0], a[1], a[2]), v2.set(a[3], a[4], a[5])); this.suenaEn('ataca', v1, .8); }
+    else if (t === 'c') { // el avestruz se estrelló
+      v1.set(a[0], a[1] + 1, a[2]);
+      this.fx.choque(v1);
+      this.suenaEn('puerta', v1);
+      this.sacude(Math.max(0, .7 - this.lejos(v1) * .035));
+    }
     else if (t === 'x') {
       const [x, y, z, r, d] = a;
       v1.set(x, y + .8, z);
@@ -418,9 +433,22 @@ export class Juego {
     this.suena(plaga ? 'plaga' : 'ronda');
     if (plaga) this.hud.anuncia('Plaga de polluelos', 'son chicos, rápidos y muchos', 'rojo');
     if (this.D) this.red.accion('ronda', { r });
+    if (!this.red.mirando) this.retos.ronda(r, this.E.ab, { plaga: !!plaga, duros: this.yo.duros, gallinas: this.yo.gallinas });
     for (const g of this.fritos.values()) this.mundo.escena.remove(g);
     this.fritos.clear();
     if (this.yo.est === 'fuera' && !this.red.mirando && r > 1) this.vuelve();
+  }
+
+  // Un reto cumplido: puntos al tiro y, cada tres, una bebida que falte.
+  cumple(r) {
+    const yo = this.yo, falta = Object.keys(BEBIDAS).filter((b) => !yo.bebidas.has(b) && b !== 'segundo');
+    this.gana(r.paga);
+    this.suena('mejora');
+    if (!r.regalo) { this.hud.anuncia('Reto cumplido', `+${r.paga} puntos`, 'yema', 2.4); return; }
+    if (yo.est !== 'pie' || !falta.length) { yo.llena(); this.hud.anuncia('Reto cumplido', 'munición completa', 'yema', 3); return; }
+    const b = falta[Math.random() * falta.length | 0];
+    yo.bebe(b, BEBIDAS[b].color);
+    this.hud.anuncia(`${CADA} retos cumplidos`, `te ganaste ${BEBIDAS[b].nombre}: ${BEBIDAS[b].corto.toLowerCase()}`, 'yema', 4.5);
   }
 
   vuelve() {
@@ -448,6 +476,11 @@ export class Juego {
       this.vistas.add(id);
       this.solidos.abre(id);
       if (this.tiempo > 1) this.suena('puerta');
+    }
+    if (E.cj.f === 1 || E.cj.f === 2) { // la caja abierta alumbra la sala
+      const c = CAJAS[E.cj.s] || CAJAS[0];
+      this.brasa = (this.brasa || 0) - dt;
+      if (this.brasa <= 0) { this.brasa = .16; this.fx.cajaViva(v1.set(c.x, (c.y || 0) + 1.1, c.z), E.cj.f === 1); }
     }
     if (E.cj.f !== a.caja) { if (E.cj.f === 1) { const c = CAJAS[E.cj.s] || CAJAS[0]; this.suenaEn('caja', v1.set(c.x, 1, c.z)); } a.caja = E.cj.f; }
     if (E.pr.f !== a.prensa) { if (E.pr.f === 1) this.suenaEn('prensa', v1.set(PRENSA.x, 1.4, PRENSA.z)); a.prensa = E.pr.f; }
@@ -481,10 +514,10 @@ export class Juego {
     const z = l[Math.random() * l.length | 0], d = Math.hypot(z.x - this.yo.p.x, z.z - this.yo.p.z);
     for (const q of l) {
       const e = this.extra(q.id);
-      if (e.est !== q.est) { if (q.est === 'ataca') this.suenaEn('ataca', v1.set(q.x, q.y + 1.2, q.z), .8); e.est = q.est; }
+      if (e.est !== q.est) { if (q.est === 'ataca') this.suenaEn('ataca', v1.set(q.x, q.y + 1.2, q.z), .8); if (q.est === 'carga') this.suenaEn(q.tipo, v1.set(q.x, q.y + 1.2, q.z), 1.3); e.est = q.est; }
     }
     if (z.est === 'muere' || d > 26) return;
-    const n = z.tipo === 'podrido' ? (z.vel > 3 ? 'corre' : 'podrido') : z.tipo;
+    const n = z.tipo === 'podrido' ? (z.vel > 3 ? 'corre' : 'podrido') : VOZ[z.tipo] || z.tipo;
     if (this.sonido.raro('voz-' + n, n === 'clueca' ? 5 : .55 + Math.random() * .9)) this.suenaEn(n, v1.set(z.x, z.y + 1.2, z.z));
   }
 
@@ -499,6 +532,7 @@ export class Juego {
       this.dirige(dt);
       this.cambios(dt);
       this.agoniza(dt);
+      this.retos.paso(dt);
       this.proyectiles.paso(dt);
       this.voces();
       for (const [k, p] of this.pend) if ((p.t -= dt) <= 0) this.pend.delete(k);
@@ -565,7 +599,9 @@ export class Juego {
       const o = e.o || (e.o = {});
       o.id = o.sem = z.id; o.tipo = z.tipo; o.x = z.x; o.y = z.y; o.z = z.z; o.yaw = z.yaw; o.vel = z.vel; o.est = z.est; o.p = z.p; o.dan = z.dan;
       o.sinPiernas = z.sinPiernas; o.hoyos = e.hoyos; o.golpe = e.golpe; o.abre = z.tipo === 'clueca' && E.cluecaAb > 0;
-      o.casco = z.tipo === 'avestruz' ? !z.pelado : z.tipo === 'podrido' ? undefined : false;
+      o.casco = z.tipo === 'avestruz' ? !z.pelado : z.tipo === 'podrido' ? (e.sinCasco ? false : undefined) : false;
+      if (dt > 0 && z.est === 'sale' && z.p < .8 && Math.hypot(z.x - yo.p.x, z.z - yo.p.z) < 24) this.fx.tierra(z.x, z.y, z.z, z.tipo === 'polluelo' ? .5 : z.tipo === 'avestruz' ? 1.6 : 1);
+      if (dt > 0 && z.est === 'aturde') { const [h, w] = cabezaAve('aturde', 0); this.fx.estrellas(v1.set(z.x + Math.sin(z.yaw) * w, z.y + h + .45, z.z + Math.cos(z.yaw) * w)); }
       this.horda.pon(o);
     }
     this.horda.termina();
@@ -595,13 +631,20 @@ export class Juego {
     this.fx.mejoras(this.po || []);
     this.muebles.paso(dt, E);
     mundo.paso(dt, camara);
+    this.fx.ojo = yo.est === 'pie' ? camara.position : null;
     this.fx.paso(dt, this.lienzo.height);
 
     // La linterna va pegada al hombro y se cansa cuando hay luz.
     const L = this.linterna, vivo = yo.est !== 'fuera' && !this.red.mirando;
     // Contra un muro el haz lo quemaba: se cierra según lo que tiene delante.
     v2.set(0, 0, -1).applyQuaternion(camara.quaternion);
-    const cerca = lim(this.solidos.rayo(camara.position, v2, 4, GOLPE) / 3.4, .16, 1);
+    // Los huevos que tiene encima cuentan igual: la cáscara clara se volvía un foco.
+    let frente = this.solidos.rayo(camara.position, v2, 4, GOLPE);
+    for (const z of this.zombis()) {
+      const dx = z.x - camara.position.x, dz = z.z - camara.position.z, q = Math.hypot(dx, dz);
+      if (q < 4.4 && z.est !== 'sale' && Math.abs(z.y - yo.p.y) < 1.5 && (dx * v2.x + dz * v2.z) / (q || 1) > .55) frente = Math.min(frente, Math.max(.3, q - .45));
+    }
+    const cerca = lim(frente / 3.4, .16, 1);
     this.haz = (this.haz ?? 1) + (cerca * cerca - (this.haz ?? 1)) * Math.min(1, dt * 9);
     L.intensity = vivo ? 26 * this.haz * (1 - .55 * this.ener) * (1 - mundo.alba) : 0;
     v1.set(.22, -.16, .1).applyQuaternion(camara.quaternion);
@@ -666,6 +709,7 @@ export class Juego {
     const ab = Math.tan(yo.abre()) / Math.tan(camara.fov * Math.PI / 360) * h / 2;
     hud.paso(dt, {
       yo, ronda: this.ronda, fx: E.fx, otros, aviso, cruz: ab, apunta: yo.apunta, sinCruz: !!this.mira || yo.est === 'fuera',
+      reto: this.retos.actual, hechos: this.retos.hechos, grande: this.grande(),
       revive: yo.auxilio > 0 ? 1 - yo.auxilio / 8 : this.socorro, queda: lim(yo.t2 / CAIDO), marcas,
     });
     const tabla = !this.fin && control.on.tabla;
@@ -678,6 +722,15 @@ export class Juego {
       hud.tabla(tabla, filas, `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
     }
     this.sonido.paso(dt, { luz: this.ener, jefe: E.paso === 7, ronda: this.ronda });
+  }
+
+  // La barra de los que se pelean aparte.
+  grande() {
+    for (const z of this.zombis()) if (GRANDES[z.tipo] && z.est !== 'muere' && z.est !== 'sale') {
+      const abre = z.tipo === 'clueca' ? this.E.cluecaAb > 0 : z.est === 'aturde';
+      return { nombre: GRANDES[z.tipo], queda: 1 - z.dan, abre, pista: abre ? 'Ahora, dispárale' : z.est === 'carga' ? 'Va a embestir, córrete' : '' };
+    }
+    return null;
   }
 
   // Deja todo listo antes de entrar: los sombreadores se compilan en la carga.

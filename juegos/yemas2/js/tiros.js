@@ -5,11 +5,12 @@
 import * as THREE from 'three';
 import { LANZABLES } from 'yemas2/arsenal';
 import { VELETA, PIEZAS } from './mapa.js';
+import { cabezaAve } from './zombis.js';
 
 /** Tamaño de cada clase: k estatura, a ancho. Lo usa también huevos.js. */
 export const FORMA = {
-  podrido: { k: 1, a: 1 }, hinchado: { k: 1.12, a: 1.28 }, avestruz: { k: 1.75, a: 1 },
-  polluelo: { k: .55, a: 1.1 }, clueca: { k: 2.6, a: 1.25 },
+  podrido: { k: 1.13, a: 1 }, hinchado: { k: 1.16, a: 1.42 }, avestruz: { k: 1.5, a: 1.12, y: 1.8 },
+  polluelo: { k: .6, a: 1.1 }, clueca: { k: 2.6, a: 1.25 }, escupidor: { k: 1.12, a: .86 },
 };
 const suave = (t) => t * t * (3 - 2 * t);
 const V = () => new THREE.Vector3();
@@ -19,7 +20,7 @@ const choque = { caja: null, t: 0, nx: 0, ny: 0, nz: 0 };
 /** Centro de la cáscara y sus radios. */
 export function forma(z, sal = {}) {
   const f = FORMA[z.tipo] || FORMA.podrido, k = f.k;
-  let y = z.y + (z.sinPiernas ? .72 * k : 1.13 * k);
+  let y = z.y + (z.sinPiernas ? .72 * k : f.y || 1.13 * k);
   if (z.est === 'sale') y -= (1 - suave(Math.min(1, z.p || 0))) * 1.75 * k;
   sal.y = y; sal.r = .4 * k * f.a; sal.h = .57 * k; sal.k = k; return sal;
 }
@@ -28,12 +29,16 @@ const F = {};
 export function toca(z, o, d, max) {
   forma(z, F);
   const dx = z.x - o.x, dz = z.z - o.z, dy = F.y - o.y, a = dx * d.x + dy * d.y + dz * d.z, R = F.h * 1.9;
-  if (a < -R || a > max + R || dx * dx + dy * dy + dz * dz - a * a > R * R) return Infinity;
+  if (z.tipo !== 'avestruz' && (a < -R || a > max + R || dx * dx + dy * dy + dz * dz - a * a > R * R)) return Infinity;
   const ir = 1 / F.r, ih = 1 / F.h;
   const ox = -dx * ir, oy = -dy * ih, oz = -dz * ir, vx = d.x * ir, vy = d.y * ih, vz = d.z * ir;
   const A = vx * vx + vy * vy + vz * vz, B = ox * vx + oy * vy + oz * vz, C = ox * ox + oy * oy + oz * oz - 1, D = B * B - A * C;
   let t = Infinity; F.cab = false;
   if (D >= 0) { const s = (-B - Math.sqrt(D)) / A; if (s > 0 && s < max) { t = s; F.cab = (oy + vy * s) > .3; } }
+  if (z.tipo === 'avestruz') { // la cabeza va lejos del cuerpo
+    const [h, w] = cabezaAve(z.est, z.p || 0), x = z.x + Math.sin(z.yaw) * w - o.x, y = z.y + h - o.y, q = z.z + Math.cos(z.yaw) * w - o.z, m = x * d.x + y * d.y + q * d.z, e = x * x + y * y + q * q - m * m;
+    if (m > 0 && e < .1) { const s = m - Math.sqrt(.1 - e); if (s < Math.min(t, max)) { t = s; F.cab = true; } else F.cab = false; } else F.cab = false;
+  }
   if (!z.sinPiernas) { // las piernas, como un poste corto
     const r = .22 * F.k, a2 = d.x * d.x + d.z * d.z, b2 = -(dx * d.x + dz * d.z), c2 = dx * dx + dz * dz - r * r, d2 = b2 * b2 - a2 * c2;
     if (d2 >= 0 && a2 > 1e-6) { const s = (-b2 - Math.sqrt(d2)) / a2, y = o.y + d.y * s; if (s > 0 && s < Math.min(t, max) && y > z.y - .05 && y < F.y) { t = s; F.cab = false; } }

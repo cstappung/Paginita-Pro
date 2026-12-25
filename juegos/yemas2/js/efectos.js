@@ -79,7 +79,7 @@ export class Efectos {
     const tg = new THREE.CylinderGeometry(.007, .012, 1, 5, 1, true).rotateX(Math.PI / 2).translate(0, 0, .5);
     this.tr = Array.from({ length: MAXT }, () => { const m = new THREE.Mesh(tg, brillo(0xffffff)); m.visible = false; m.frustumCulled = false; m.renderOrder = 13; E.add(m); return m; }); this.trI = 0;
     const ag = new THREE.RingGeometry(.86, 1, 48); this.an = Array.from({ length: 10 }, () => { const m = new THREE.Mesh(ag, brillo(0xffffff)); m.visible = false; m.renderOrder = 13; m.userData = { t: 0 }; E.add(m); return m; }); this.anI = 0;
-    this.brillo = brillo; this.molde(); this.mej = new Map(); this.alm = [];
+    this.brillo = brillo; this.molde(); this.mej = new Map(); this.alm = []; this.gar = [];
     this.gota = 0;
   }
   luz(p, color, f, vida, alcance = 9) { const l = this.luces.reduce((x, y) => (y.intensity < x.intensity ? y : x)); l.position.copy(p); l.color.set(color); l.distance = alcance; l.userData = { t: 0, v: vida, f }; l.intensity = f; }
@@ -121,13 +121,45 @@ export class Efectos {
     for (let i = 0; i < 9 * k; i++) this.cascara(p, c.set(r(3), 1.5 + Math.random() * 3, r(3)), .8 + Math.random() * 1.6 * k, casc);
     const y = this.solidos.suelo(p.x, p.z, .05, p.y); if (y != null && y > -50) { a.set(p.x, y, p.z); this.marca(this.mClara, a.clone(), Y, 1.5 * k); this.marca(this.mYema, a.set(p.x + r(.2), y, p.z + r(.2)).clone(), Y, 1 * k); }
   }
+  /** Revienta la tierra por donde sale uno. */
+  tierra(x, y, z, k = 1) {
+    if (Math.random() > .4 * this.poco) return; a.set(x + r(.35) * k, y + .05, z + r(.35) * k);
+    for (let i = 0; i < 2; i++) this.humo.pon(a, r(1.6), 1.6 + Math.random() * 2.2, r(1.6), .6, .05 + Math.random() * .07 * k, .04, i ? 0x4a3826 : 0x2e241a, 1, 2, 10);
+    this.humo.pon(a, r(.5), .5, r(.5), .9, .25 * k, 1.1 * k, 0x5c4c3a, .3, 1, .2, 2);
+  }
+  choque(p) {
+    for (let i = 0; i < 14; i++) this.humo.pon(p, r(3.4), .4 + Math.random() * 2, r(3.4), .8 + Math.random() * .5, .3, 1.5, 0x7a7064, .4, 1, .5, 2.4);
+    for (let i = 0; i < 16 * this.poco; i++) this.humo.pon(p, r(5), 1 + Math.random() * 4, r(5), .8, .05 + Math.random() * .06, .04, 0x6d5a49, 1, 2, 12);
+    for (let i = 0; i < 6; i++) this.cascara(p, c.set(r(4), 2 + Math.random() * 3, r(4)), 1 + Math.random() * 1.4, 0xe2d8bd); this.anillo(p, Y, 0xffe0a0, .3, 2.6, .3);
+  }
+  estrellas(p) { if (Math.random() > .5) return; const t = this.t * 5 + Math.random() * .4; for (let i = 0; i < 3; i++) { const q = t + i * 2.094; this.luzP.fuerza = 4; this.luzP.pon(b.set(p.x + Math.cos(q) * .42, p.y + Math.sin(q * 2) * .05, p.z + Math.sin(q) * .42), 0, 0, 0, .16, .13, .05, 0xffd860, 1, 3); } }
+  /** Le vuela el casco: cuatro pedazos grandes. */
+  saltaCasco(p, dir) { for (let i = 0; i < 4; i++) this.cascara(p, c.set(dir.x * 2.5 + r(1.6), 2.6 + Math.random() * 1.6, dir.z * 2.5 + r(1.6)), 2.6, 0xd9a41c); for (let i = 0; i < 6; i++) { this.luzP.fuerza = 5; this.luzP.pon(p, r(3), 1 + r(2), r(3), .25, .02, .004, 0xffd090, 1, 0, 10); } }
+  /** El escupitajo: vuela, deja hilo y salpica donde cae. El daño lo decide quien dirige. */
+  gargajo(p, v) { this.gar.push({ p: p.clone(), v: v.clone(), t: 0 }); for (let i = 0; i < 6; i++) this.humo.pon(p, v.x * .3 + r(1.2), v.y * .3 + r(1.2), v.z * .3 + r(1.2), .35, .05, .02, 0x9ad324, 1, 2, 9); }
+  pasoGargajos(dt) {
+    for (let i = this.gar.length - 1; i >= 0; i--) {
+      const g = this.gar[i]; g.t += dt; b.copy(g.p); g.v.y -= 9 * dt; g.p.addScaledVector(g.v, dt);
+      const ojo = this.ojo && Math.hypot(this.ojo.x - g.p.x, this.ojo.z - g.p.z) < .55 && Math.abs(g.p.y - this.ojo.y + .8) < 1.1;
+      if (!ojo && g.t < 3 && this.solidos.ve(b.x, b.y, b.z, g.p.x, g.p.y, g.p.z)) {
+        this.humo.pon(g.p, 0, 0, 0, .07, .24, .24, 0xa6dc2a, 1, 2); this.luzP.pon(g.p, 0, 0, 0, .06, .42, .3, 0x9ad324, .22, 0); if (Math.random() < .7) this.humo.pon(g.p, r(.4), r(.4), r(.4), .4, .07, .03, 0x86c81e, 1, 2, 7); continue;
+      }
+      this.gar.splice(i, 1); for (let k = 0; k < 18 * this.poco; k++) this.humo.pon(b, r(3.2), .6 + Math.random() * 2.6, r(3.2), .5 + Math.random() * .3, .025 + Math.random() * .035, .012, k % 3 ? 0x86c81e : 0xd0e040, 1, 2, 11);
+      this.humo.pon(b, 0, .3, 0, .5, .3, 1.2, 0x86c81e, .2, 1, .3, 2); const y = this.solidos.suelo(b.x, b.z, .05, b.y + .4) ?? -99; if (y > -50 && b.y - y < 1) this.marca(this.mClara, a.set(b.x, y, b.z).clone(), Y, 1.7); this.luz(b, 0x9ad324, 7, .2, 5);
+    }
+  }
+  /** La caja sorpresa abierta: brillo que sube y luz que tiembla. */
+  cajaViva(p, gira) { this.luz(p, 0xffc050, gira ? 26 : 15, .34, 8); for (let i = 0; i < (gira ? 5 : 2); i++) { this.luzP.fuerza = 4; this.luzP.pon(a.set(p.x + r(.7), p.y - .4 + r(.2), p.z + r(.35)), r(.2), .9 + Math.random() * 1.1, r(.2), .9, .06, .012, 0xffc860, 1, 0); } }
   explosion(p, radio, color = 0xffa030) {
-    const k = radio / 4, P = this.luzP; this.luz(p, color, 150 * k, .4, radio * 4);
-    P.fuerza = 6; P.pon(p, 0, 0, 0, .16, radio * .7, radio * 1.4, color, 1, 0); P.fuerza = 3; P.pon(p, 0, 0, 0, .09, radio * .9, radio * 1.1, 0xffffff, .9, 3);
-    for (let i = 0; i < 12 * this.poco; i++) { P.fuerza = 3.2; P.pon(a.set(p.x + r(.3), p.y + r(.3), p.z + r(.3)), r(5) * k, 1 + r(3) * k, r(5) * k, .28 + Math.random() * .22, .5 * k, 1.5 * k, i % 3 ? color : 0xff5a18, .5, 1, -1, 4); }
+    const k = radio / 4, P = this.luzP, piso = this.solidos.suelo(p.x, p.z, .05, p.y + .3) ?? -99, bajo = piso > -50 && p.y - piso < 1.3; this.luz(p, color, 210 * k, .5, radio * 5);
+    // El fuego parte arriba del suelo y sube: un círculo grande contra el piso se veía cortado con regla.
+    const h = bajo ? piso + .55 * k : p.y, q = V().set(p.x, h + .35 * k, p.z);
+    P.fuerza = 3.2; P.pon(q, 0, 0, 0, .12, radio * .3, radio * .5, color, .8, 0); P.pon(q, 0, 0, 0, .07, radio * .3, radio * .5, 0xffffff, .7, 3);
+    for (let i = 0; i < 26 * this.poco; i++) { const g = Math.random() * 6.28, s = Math.random(), t = .3 + Math.random() * .55 * k; P.fuerza = 1.7; P.pon(a.set(p.x + Math.cos(g) * s * .7 * k, h + t * .4, p.z + Math.sin(g) * s * .7 * k), Math.cos(g) * (1.4 + s * 3.4) * k, (1.4 + (1 - s) * 5) * k, Math.sin(g) * (1.4 + s * 3.4) * k, .34 + Math.random() * .34, t * .55, t * 1.6, i % 3 ? color : col.set(color).offsetHSL(-.04, .1, -.18).getHex(), .5, 1, -1.5, 3.6); }
+    if (bajo) for (let i = 0; i < 16 * this.poco; i++) { const g = i / 16 * 6.28 + r(.2); this.humo.pon(a.set(p.x + Math.cos(g) * .5, piso + .3, p.z + Math.sin(g) * .5), Math.cos(g) * 7 * k, .5, Math.sin(g) * 7 * k, .9 + Math.random() * .4, .45, 1.7 * k, 0x6b6153, .34, 1, -.1, 3.4); this.humo.pon(a, r(6) * k, 3 + Math.random() * 5, r(6) * k, .9, .05 + Math.random() * .08, .04, 0x3a2f24, 1, 2, 12); }
     for (let i = 0; i < 20 * this.poco; i++) { P.fuerza = 6; P.pon(p, r(10), 3 + r(8), r(10), .5 + Math.random() * .5, .035, .006, color, 1, 0, 12, .6); }
-    for (let i = 0; i < 9 * this.poco; i++) this.humo.pon(a.set(p.x + r(.5), p.y + .2, p.z + r(.5)), r(2.4) * k, .7 + Math.random() * 1.2, r(2.4) * k, 1.3 + Math.random() * .9, .7 * k, 2.8 * k, 0x2b2927, .5, 1, -.35, 1.9);
-    this.anillo(p, Y, color, .3, radio * 1.1, .28);
+    for (let i = 0; i < 14 * this.poco; i++) this.humo.pon(a.set(p.x + r(.5), h + .4 + Math.random() * .6, p.z + r(.5)), r(1.8) * k, 1.1 + Math.random() * 2.2, r(1.8) * k, 1.6 + Math.random() * 1.3, .7 * k, 2.8 * k, 0x2b2927, .5, 1, -.35, 1.9);
+    this.anillo(a.set(p.x, h - .4 * k, p.z), Y, color, .3, radio * .9, .2);
     const y = this.solidos.suelo(p.x, p.z, .05, p.y + .2); if (y != null && p.y - y < 1.4) this.marca(this.mQuema, a.set(p.x, y, p.z).clone(), Y, radio * .9);
   }
   anillo(p, n, color, r0, r1, vida, dir = null, vel = 0) { const m = this.an[this.anI]; this.anI = (this.anI + 1) % this.an.length; m.position.copy(p); m.quaternion.setFromUnitVectors(Z, n); m.material.color.set(color).multiplyScalar(2.4); m.userData = { t: 0, vida, r0, r1, dir: dir && dir.clone(), vel }; m.visible = true; }
@@ -173,7 +205,7 @@ export class Efectos {
   trazo2(p, q, color) { const m = this.tr[this.trI]; this.trI = (this.trI + 1) % MAXT; m.position.copy(p); m.lookAt(q); m.scale.set(1, 1, p.distanceTo(q)); m.material.color.set(color).multiplyScalar(4); m.userData = { t: 0, v: .06, fijo: true }; m.visible = true; }
 
   paso(dt, alto) {
-    this.t += dt; this.luzP.paso(dt, alto); this.humo.paso(dt, alto);
+    this.t += dt; this.pasoGargajos(dt); this.luzP.paso(dt, alto); this.humo.paso(dt, alto);
     for (const l of this.luces) if (l.intensity > 0) { const u = l.userData; u.t += dt; l.intensity = Math.max(0, u.f * (1 - u.t / u.v)); }
     for (const m of this.tr) if (m.visible) { const u = m.userData; u.t += dt; if (u.t > u.v) { m.visible = false; continue; } if (u.fijo) continue; const k = u.t / u.v, l = Math.min(u.l, 5); m.position.copy(u.p).addScaledVector(u.d, Math.min(u.l - l, u.l * k)); m.material.opacity = 1 - k * k; }
     for (const m of this.an) if (m.visible) { const u = m.userData; u.t += dt; const k = u.t / u.vida; if (k >= 1) { m.visible = false; continue; } const s = u.r0 + (u.r1 - u.r0) * (1 - (1 - k) * (1 - k)); m.scale.set(s, s, 1); m.material.opacity = (1 - k) * .55; if (u.dir) m.position.addScaledVector(u.dir, u.vel * dt); }

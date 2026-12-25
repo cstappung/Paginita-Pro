@@ -21,7 +21,7 @@ export class Uso {
   constructor(pa) {
     this.pa = pa; this.t = 0; this.que = null; this.espera = 0; this.tablas = 0; this.segundos = 0; this.l = [];
     const yo = pa.yo, E = () => pa.E, mas = (x, y, z, r, ver, extra) => this.l.push({ x, y, z, r, ver, ...extra });
-    MP.PUERTAS.forEach((p) => { if (p.id === 'silo') { mas(p.x, 1.2, p.z, 2.6, () => (E().ab.has('silo') ? null : { v: 'Portón sellado', q: 'necesita luz y los tres calentadores', no: true })); return; }
+    MP.PUERTAS.forEach((p) => { if (p.id === 'silo') { mas(p.x, 1.2, p.z, 2.6, () => (E().ab.has('silo') ? null : { v: 'Portón sellado', q: E().luz ? `calentadores encendidos: ${E().cl.filter(Boolean).length} de 3` : 'necesita luz y los tres calentadores', no: true })); return; }
       mas(p.x, 1.2, p.z, 2.5, () => (E().ab.has(p.id) ? null : { v: 'Abrir', q: this.haciaDonde(p), c: p.costo, f: () => pa.pide('puerta:' + p.id, p.costo, () => pa.suena('comprar')) })); });
     MP.VENTANAS.forEach((v, i) => mas(v.ix, 1.1, v.iz, 1.7, () => (E().tb[i] >= 6 ? null : { v: 'Reponer tablas', q: `${E().tb[i]} de 6`, dura: .62, sigue: true, f: () => pa.pide('tabla:' + i, 0, () => { if (this.tablas++ < 12) pa.gana(10); pa.suena('martillo'); }) }), { mira: { x: v.x, z: v.z } }));
     MP.PARED.forEach((w) => mas(w.x, w.y || 1.4, w.z, 2, () => this.pared(w)));

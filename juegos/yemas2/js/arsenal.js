@@ -105,7 +105,7 @@ export const ARSENAL = {
 
 // Lo que se lanza. `mecha` corre desde que se tira.
 export const LANZABLES = {
-  duro: { n: 20, nombre: 'Huevo duro', lleva: 4, danio: 420, radio: 5, mecha: 2.2, lanzar: 0.55 },
+  duro: { n: 20, nombre: 'Huevo duro', lleva: 4, danio: 460, radio: 5, mecha: 1.7, lanzar: 0.55 },
   // La gallina de cuerda: camina, cacarea y se lleva a todos los zombis.
   gallina: { n: 21, nombre: 'Gallina de cuerda', lleva: 3, danio: 2500, radio: 6, mecha: 7.5, lanzar: 0.9 },
 };

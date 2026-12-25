@@ -27,7 +27,7 @@ document.body.classList.toggle('toca', toca);
 
 let renderer, mundo, muebles, armas, vista, pintor, juego = null, listo = false, jugando = false, anterior = 0;
 const sonido = new Sonido();
-const camArma = new THREE.PerspectiveCamera(55, 1, .01, 20);
+const camArma = new THREE.PerspectiveCamera(63, 1, .01, 20); // más angosto y el arma tapaba un cuarto de la pantalla
 const escArma = new THREE.Scene();
 
 const control = new Control(lienzo, {

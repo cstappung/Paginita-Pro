@@ -20,7 +20,7 @@ export class Yo {
     this.renace();
   }
   renace() {
-    this.est = 'pie'; this.vida = this.max = VIDA; this.bebidas = new Set(); this.armas = [{ id: 'cascarita', pap: 0, bal: 8, res: 32 }];
+    this.est = 'pie'; this.vida = this.max = VIDA; this.bebidas = new Set(); this.armas = [{ id: 'cascarita', pap: 0, bal: 8, res: 48 }];
     this.sel = 0; this.duros = 2; this.gallinas = 0; this.alto = PIE; this.sinDano = 9; this.dano = 0; this.fase = ''; this.t = 0; this.apunta = 0; this.sprint = 0;
     this.espera = 0; this.rafaga = 0; this.revive = 0; this.carga = 0; this.salvado = 0; Object.assign(this, cuerpo()); this.balance = this.hundido = 0; this.v.x = this.v.y = this.v.z = 0;
     this.d = datos('cascarita', false);

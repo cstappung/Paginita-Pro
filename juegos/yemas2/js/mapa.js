@@ -80,7 +80,7 @@ export const PARED = [
 ];
 export const BEBIDAS = {
   segundo: { nombre: 'Segundo Hervor', costo: 1500, solo: 500, color: 0x3f8cff, corto: 'Levanta más rápido; a solas, te levanta', sinLuz: true },
-  dura: { nombre: 'Cáscara Dura', costo: 2500, color: 0xff3b30, corto: 'Aguantas mucho más' },
+  dura: { nombre: 'Cáscara Dura', costo: 2500, color: 0xff3b30, corto: 'Aguantas mucho más', sinLuz: true },
   batida: { nombre: 'Mano Batida', costo: 3000, color: 0x35d46a, corto: 'Recargas en la mitad del tiempo' },
   doble: { nombre: 'Doble Yema', costo: 2000, color: 0xffb020, corto: 'Disparas más rápido y más fuerte' },
   patas: { nombre: 'Patas Ligeras', costo: 2000, color: 0xf2d36b, corto: 'Corres más y sin cansarte' },
@@ -140,6 +140,7 @@ export const TAM = {
   tractor: [2, 2.3, 3.8], bloque: [2, 0.9, 0.7], cajon: [1.1, 1.1, 1.1], tablero: [2.4, 2.1, 0.5], tubo: [0.5, 0, 0.5],
   auto: [1.9, 1.45, 4.3], neumaticos: [0.9, 0.96, 0.9], carretilla: [0.8, 0.72, 1.8], bidones: [1.1, 0.6, 0.45], maceta: [0.55, 1.1, 0.55], bandejas: [1.2, 1.0, 0.6],
   sofa: [2.1, 0.85, 0.95], expendedora: [1.05, 1.95, 0.8], cinta: [5, 0.95, 0.9], congelador: [1.9, 0.94, 0.86], pileta: [1.6, 0.95, 0.66], casilleros: [2.12, 1.95, 0.46], pozo: [1.9, 2.6, 1.9],
+  pilar: [0.8, 0, 0.8], vitrina: [2.2, 2.05, 0.8],
 };
 const C = (tipo, x, z, giro = 0, mas) => ({ tipo, x, z, giro, y: 0, ...mas });
 export const COSAS = [
@@ -152,15 +153,20 @@ export const COSAS = [
   C('carretilla', -19.6, 14.2), C('bidones', -33.3, 14.2, 1), C('bandejas', -16.8, 13.2, 1), C('bandejas', -20.6, 29.2),
   // recepción
   C('mostrador', 0.5, 7), C('escritorio', -10.6, 6.2), C('archivador', -14.9, 7.6, 1), C('archivador', -12.6, 0.7), C('banca', 11.8, 10.9, 2), C('banca', 8.7, 0.9), C('escritorio', 11, 5.4, 1), C('estante', -13.7, 11.4, 2, { alto: 1.9 }), C('cajon', 14.9, 3.4),
+  // Al medio, para tener algo que rodear: pilares, la vitrina del huevo campeón y bancas.
+  C('pilar', -6.6, 3.6, 0, { alto: 3.6 }), C('pilar', 7, 3.8, 0, { alto: 3.6 }), C('pilar', -6.6, 8.2, 0, { alto: 3.6 }), C('vitrina', 7, 7.4, 1), C('banca', 1.6, 3.3), C('banca', 1.6, 2.7, 2),
   C('sofa', -6.4, 11.1, 2), C('expendedora', 5.6, 0.75), C('maceta', -15.3, 9.7), C('maceta', 14.9, 1.2),
   // incubación
   C('incubadora', -8.5, -6), C('incubadora', -8.5, -10.8), C('incubadora', 8.5, -6), C('incubadora', 8.5, -10.8), C('mesalab', 8, -1.2), C('barril', -15.2, -1), C('bombona', 3, -19.2), C('tanque', -4, -19), C('tanque', 5, -19), C('tablero', 11, -19.4),
   C('cinta', 0, -15), C('bandejas', -15.2, -8.4, 1), C('bandejas', 14.7, -1), C('bidones', -11.4, -0.8),
   // cámara fría
   C('ganchos', -25, -6, 1), C('ganchos', -21.6, -2, 1), C('ganchos', -28.6, -2, 1), C('ganchos', -28.4, -12, 1), C('hielo', -30.6, -10.6), C('hielo', -19, 1.6), C('estante', -17, -11, 3), C('estante', -17, -15.5, 3), C('estante', -20.6, -19.4), C('hielo', -32.8, 2.6), C('camilla', -24.2, -16.6), C('tarima', -29.4, 2.8),
+  // Dos pasillos de estantes en medio de la cámara.
+  C('estante', -25.5, -2.2, 3), C('estante', -24.9, -2.2, 1), C('estante', -25.5, -7.6, 3), C('estante', -24.9, -7.6, 1), C('hielo', -21.4, -1.6, 1), C('hielo', -29.4, -1.2),
   C('congelador', -29.6, -6.4, 1), C('congelador', -24.6, -11.6), C('bandejas', -18.8, -13.4, 1),
   // máquinas
   C('generador', 23, -2.4), C('caldera', 24, -15.2), C('bombona', 33.2, -4.6), C('bombona', 33.2, -5.6), C('tablero', 29.4, -19.4), C('barril', 17, -1), C('barril', 17.9, -0.75), C('barril', 17.1, 0.1), C('generador', 28.4, -9.6, 1), C('estante', 17, -15.4, 1), C('cajon', 21, -19.1),
+  C('pilar', 21.2, -7, 0, { alto: 5.6 }), C('pilar', 26, -5.6, 0, { alto: 5.6 }),
   C('pileta', 33.4, -11.2, 3), C('bidones', 20.6, -11), C('neumaticos', 18.8, -9.2), C('casilleros', 22.6, 3.5, 2),
   // laboratorio
   C('mesalab', -3.2, -29.4), C('mesalab', 4.6, -29.4), C('mesalab', 9.6, -30.4, 1), C('mesalab', -9.6, -29.4), C('tanque', -14.8, -29.2), C('camilla', -11.4, -23.6, 1), C('camilla', -7.4, -23.6, 1), C('estante', 13, -37.4), C('estante', 4, -37.4), C('estante', 0.6, -37.4), C('tanque', 9, -21.2), C('tanque', 11.2, -21.2), C('escritorio', -14.8, -36, 1), C('tablero', 5.4, -20.6, 2),
@@ -175,12 +181,12 @@ const L = (tipo, x, y, z, color, fuerza, alcance, energia = false, mas) => ({ ti
 const CAL = 0xffb067, FRI = 0xbfe0ff, ROJ = 0xff4632, VER = 0xa6ff8c, AMB = 0xff8a2a;
 export const LAMPARAS = [
   L('farol', -13, 4.6, 24.6, CAL, 26, 15), L('farol', 6.6, 4.6, 14, CAL, 20, 13, false, { tiembla: 1 }), L('farol', 14.9, 4.6, 29.3, CAL, 20, 14), L('fuego', 3.6, 0.9, 31.4, AMB, 14, 11), L('farol', -4.6, 4.6, 36.4, CAL, 22, 13), L('faros', 1.2, 0.7, 40.4, 0xffe2b0, 12, 13, false, { dir: [-0.38, -0.06, -0.92] }), L('faros', 11, 0.95, 19.4, 0xffe2b0, 9, 12, false, { dir: [0, -0.15, -1] }),
-  L('campana', -25.5, 3.7, 14.8, 0xffa468, 17, 13), L('campana', -20, 3.7, 7.4, CAL, 11, 10), L('campana', -31, 3.7, 26, 0xffa468, 15, 12, false, { tiembla: 1 }), L('campana', -25.5, 3.7, 22.8, CAL, 20, 12, true),
+  L('campana', -25.5, 3.7, 14.8, 0xffa468, 26, 14), L('campana', -20, 3.7, 7.4, CAL, 18, 12), L('campana', -31, 3.7, 26, 0xffa468, 22, 13, false, { tiembla: 1 }), L('campana', -25.5, 3.7, 22.8, CAL, 34, 14, true), L('campana', -19.5, 3.7, 17, CAL, 30, 13, true), L('campana', -31, 3.7, 9.5, CAL, 30, 13, true), L('campana', -20, 3.7, 27, CAL, 22, 12, true),
   L('tubo', 1, 3.4, 5, FRI, 11, 11, false, { tiembla: 1 }), L('bombilla', -10.6, 1.5, 6, CAL, 5, 6), L('tubo', -9, 3.4, 5, FRI, 18, 12, true), L('tubo', 10, 3.4, 6, FRI, 18, 12, true),
   L('emergencia', -15.6, 3.0, -8, ROJ, 4, 10), L('emergencia', 15.6, 3.0, -3, ROJ, 4, 10), L('nucleo', 0, 1.9, -9, 0xffa030, 9, 12), L('nucleo', 0, 2.3, -9, 0xffb347, 40, 19, true),
-  L('campana', -8.5, 5.4, -8, CAL, 26, 14, true), L('campana', 8.5, 5.4, -8, CAL, 26, 14, true), L('campana', -9, 6.3, -18, CAL, 13, 9, true), L('campana', 7, 6.3, -18, CAL, 13, 9, true), L('emergencia', 0, 6.4, -19.6, ROJ, 5, 12),
+  L('campana', -8.5, 5.4, -8, CAL, 26, 14, true), L('campana', 8.5, 5.4, -8, CAL, 26, 14, true), L('campana', -9, 6.3, -18, CAL, 13, 9, true), L('campana', 7, 6.3, -18, CAL, 13, 9, true), L('emergencia', 0, 6.4, -19.6, ROJ, 7, 13), L('bombilla', -12, 6.2, -18.2, CAL, 8, 9), L('bombilla', 12, 6.2, -18.2, CAL, 8, 9, false, { tiembla: 1 }),
   L('tubo', -25, 3.8, -6, FRI, 12, 13), L('tubo', -21, 3.8, -15.5, FRI, 7, 10, false, { tiembla: 1 }), L('tubo', -30, 3.8, -1, FRI, 18, 12, true), L('tubo', -29, 3.8, -15, FRI, 18, 12, true),
-  L('caldera', 24, 1.2, -13.2, AMB, 18, 13), L('bombilla', 19.2, 2.7, 2.9, CAL, 9, 8), L('bombilla', 31.2, 3, -18, CAL, 9, 8, false, { tiembla: 1 }), L('emergencia', 33.6, 3.4, -11, ROJ, 4, 10), L('campana', 21, 4.6, -8, CAL, 24, 14, true), L('campana', 30, 4.6, -3, CAL, 22, 13, true),
+  L('caldera', 24, 1.2, -13.2, AMB, 18, 13), L('bombilla', 19.2, 2.7, 2.9, CAL, 9, 8), L('bombilla', 31.2, 3, -18, CAL, 9, 8, false, { tiembla: 1 }), L('emergencia', 33.6, 3.4, -11, ROJ, 6, 11), L('campana', 20.5, 4.6, 0.6, CAL, 17, 12, false, { tiembla: 1 }), L('campana', 21, 4.6, -8, CAL, 24, 14, true), L('campana', 30, 4.6, -3, CAL, 22, 13, true),
   L('frascos', 4, 1.6, -36.9, VER, 7, 9), L('frascos', -14.6, 1.6, -29.2, VER, 8, 10), L('frascos', 10, 1.6, -21.4, VER, 8, 9), L('tubo', -8, 3.8, -30, FRI, 20, 13, true), L('tubo', 6, 3.8, -30, FRI, 20, 13, true), L('tubo', -1, 3.8, -23, FRI, 10, 10, false, { tiembla: 1 }),
   L('farol', 18, 4.6, -24.2, CAL, 18, 13), L('fuego', 31.6, 0.9, -36.2, AMB, 14, 11), L('prensa', 26.6, 2.2, -29, 0xffc24a, 16, 9, true), L('farol', 32.4, 4.6, -31.4, FRI, 20, 13, true),
 ];
@@ -253,7 +259,9 @@ export function construye() {
     caja(x0, 0, z1 - 0.42, x0 + 1.9, (n + 1) * 0.3, z1, { mat: 'hormigon', escalera: true });
   }
   // Baranda: tapa el paso, no las balas.
-  caja(-13.9, 3.6, -16.5, 13.9, 4.6, -16.4, { soloJugador: true, muro: true, invisible: true, baranda: true });
+  // Llega más afuera de lo que se ve: por el filo del piso cabía un polluelo, que
+  // se quedaba pegado del otro lado de la baranda.
+  caja(-13.9, 3.6, -16.5, 13.9, 4.6, -15.9, { soloJugador: true, muro: true, invisible: true, baranda: true });
   for (const x of [-11, -5, 5, 11]) caja(x - 0.15, 0, -16.8, x + 0.15, 3.35, -16.5, { mat: 'metal' });
 
   // La gran incubadora: un tambor hecho de cajas.
@@ -271,7 +279,7 @@ export function construye() {
   caja(S.x - S.r, S.alto, S.z - S.r, S.x + S.r, S.alto + 0.4, S.z + S.r, { invisible: true, nopiso: true });
 
   for (const c of COSAS) {
-    if (c.oculto || !TAM[c.tipo][1]) continue;
+    if (c.oculto || !(c.alto || TAM[c.tipo][1])) continue;
     caja(...(({ x0, y0, z0, x1, y1, z1 }) => [x0, y0, z0, x1, y1, z1])(cajaDe(c)), { invisible: true, cosa: c.tipo, nopiso: true });
   }
   for (const m of MAQUINAS) caja(m.x - 0.55, m.y || 0, m.z - 0.55, m.x + 0.55, (m.y || 0) + 2.1, m.z + 0.55, { invisible: true, nopiso: true });

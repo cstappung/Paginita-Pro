@@ -32,7 +32,7 @@ void main(){
   k=mix(k,k*vec3(1.05,1.0,.93),smoothstep(.35,.9,l)*.6);
   k=mix(vec3(l),k,mix(1.06,.22,uCaido));
   k*=1.-smoothstep(.12,.62,r2)*(.55+uCaido*.4);
-  float borde=smoothstep(.06,.42,r2);
+  float borde=smoothstep(.12,.46,r2);
   k=mix(k,vec3(.42,.02,.01)*(.25+l),borde*clamp(uDano,0.,1.)*.85);
   k=mix(k,k*uTinte,borde*.6);
   k=mix(k,vec3(1.),uFlash);

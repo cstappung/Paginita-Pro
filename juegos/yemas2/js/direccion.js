@@ -6,13 +6,13 @@
 // respuesta como suceso ['ok'|'no', uid, idPedido, dato]. El que pide paga al
 // recibir el «ok», nunca antes.
 import { VENTANAS, CAJAS, NIDOS, GRANINCUBADORA, zonasActivas } from './mapa.js';
-import { Enjambre, esPlaga, vidaZombi } from './zombis.js';
+import { Enjambre, esPlaga, vidaZombi, CLASES } from './zombis.js';
 import { TABLAS, estadoVacio, cierraEstado, abreEstado } from './estado.js';
 import { ARSENAL } from './arsenal.js';
 
 export const MEJORAS = ['despensa', 'mata', 'doble', 'bomba', 'tablas', 'venta'];
 export const DURA_SUCESO = 2.5, GIRA_CAJA = 3.4, OFRECE_CAJA = 10, SE_VA = 3, PRENSA_TARDA = 4, PRENSA_ESPERA = 18;
-export const TRAMPA_DURA = 25, TRAMPA_ENFRIA = 45, ALMAS = 18, FORJA = 45, ENTRE_RONDAS = 9;
+export const TRAMPA_DURA = 25, TRAMPA_ENFRIA = 45, ALMAS = 18, FORJA = 45, ENTRE_RONDAS = 9, ENTRE_PRIMERAS = 6;
 // La caja no da lo que cuelga de la pared más barato ni la Alborada, que se arma.
 export const DE_CAJA = { batidora: 3, merengue: 3, omelet: 3, benedictina: 3, revuelta: 3, docena: 3, poche: 3, codorniz: 2, volcan: 2, fotonica: 1, gallina: 2 };
 const BORDE = 14;
@@ -78,6 +78,7 @@ export class Direccion {
     const E = this.E;
     if (E.paso === 5) NIDOS.forEach((n, i) => { if (E.ni[i] < 1 && Math.hypot(n.x - x, n.z - z) < 7) { E.ni[i] = Math.min(1, E.ni[i] + 1 / ALMAS); this.suceso(['a', i, x, y, z]); if (E.ni[i] > 0.999) { E.ni[i] = 1; E.go[i] = 1; this.suceso(['h', 'nido']); } } });
     if (this.fase === 'jefe' && this.h.jefe && id === this.h.jefe.id) return this.cae();
+    if (CLASES[tipo] === 'avestruz' && como !== 'bomba') return this.suelta(E.fx.doble > 0 ? 'despensa' : ['despensa', 'mata', 'doble'][Math.floor(this.azar() * 3)], x, y, z);
     if (como === 't' || como === 'bomba' || this.fase === 'jefe') return;
     if (esPlaga(this.ronda)) { if (!this.h.quedan && !this.h.vivos()) this.suelta('despensa', x, y, z); return; }
     if (this.caidas < 4 && this.azar() < 0.032) { const m = this.azar() < 0.2 ? 'despensa' : MEJORAS[Math.floor(this.azar() * MEJORAS.length)]; this.suelta(m === 'venta' && this.ronda < 5 ? 'doble' : m, x, y, z); }
@@ -108,7 +109,7 @@ export class Direccion {
     this.caja(dt); this.prensa(dt);
     this.po = this.po.filter(p => { p.t -= dt; const j = J.find(j => j.pie && Math.hypot(j.x - p.x, j.z - p.z) < 1.15 && Math.abs(j.y - p.y) < 1.4); if (j) this.aplica(p.m, j.uid); return !j && p.t > 0; });
     if (this.fase === 'pausa') { if ((this.t -= dt) <= 0) this.nueva(J.length); }
-    else if (this.fase === 'ronda') { if (!this.h.quedan && !this.h.vivos()) { this.fase = 'pausa'; this.t = ENTRE_RONDAS; this.suceso(['f', this.ronda]); } }
+    else if (this.fase === 'ronda') { if (!this.h.quedan && !this.h.vivos()) { this.fase = 'pausa'; this.t = this.ronda < 4 ? ENTRE_PRIMERAS : ENTRE_RONDAS; this.suceso(['f', this.ronda]); } }
     else this.peleaJefe(dt, J);
     this.ev = this.ev.filter(e => this.T - e.T < DURA_SUCESO).slice(-60);
   }
