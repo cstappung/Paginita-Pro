@@ -618,6 +618,18 @@ function clue() {
     gira(10, en(60, 90, lupa)) + en(64, 0, an("l", 1.4, tx("?", 13, "#b91c1c", `font-family="Georgia,serif" stroke="#fde68a" stroke-width="1" paint-order="stroke"`)));
 }
 
+function cantapollo() {
+  /* Una reja de calabozo, la ampolleta que se balancea y el pollo mirando, con las patas que se escaparon. */
+  const barrotes = cada(12, (i, a) => en(60, a, `<rect x="-1.5" y="-8" width="3" height="16" rx="1.4" fill="#94a3b8" stroke="#334155" stroke-width=".6"/>`, a));
+  const pata = `<path d="M0 3V-1M0-1L-3-4M0-1L0-5M0-1L3-4" stroke="#f59e0b" stroke-width="1.5" fill="none" stroke-linecap="round"/>`;
+  const pollo = `<ellipse cy="2" rx="8" ry="7.4" fill="#fde047" stroke="#a16207" stroke-width=".9"/><path d="M-3-6Q-2-10 0-6.6Q2-10 3-6" fill="#ef4444"/><circle cx="-3" cy="0" r="2.3" fill="#fff"/><circle cx="3" cy="0" r="2.3" fill="#fff"/>` +
+    an("f", 1.8, `<circle cx="-3" r="1" fill="#1c1917"/><circle cx="3" r="1" fill="#1c1917"/>`) + `<path d="M-1.8 2.6H1.8L0 5.4Z" fill="#f97316"/>`;
+  const foco = `<path d="M0-7V-3" stroke="#e2e8f0" stroke-width="1.2"/><path d="M-3.4-3H3.4L5.6 1H-5.6Z" fill="#15803d"/>` + an("l", 1.6, `<circle cy="2.4" r="2.8" fill="#fef9c3"/>`);
+  return aro(60, "#292524", 19) + aro(50.6, "#e2592b", 1.8) + aro(69.4, "#e2592b", 1.8) + barrotes +
+    gira(16, en(60, 95, an("ft", 2.4, pata), 95) + en(60, 130, an("ft", 2.4, pata, -.8), 130) + en(60, 265, an("ft", 2.4, pata, -1.4), 265)) +
+    en(62, 180, foco) + en(64, 0, an("hop", 1.4, pollo));
+}
+
 function ajedrez() {
   const c = 2 * Math.PI * 60 / 24;
   const caballo = `<path d="M-5 7H5L4 3C4.4 0 3.6-2.6 2-4.4C2.6-6 1.6-8-.4-8.4L-1.4-6.4C-4-5.6-6-2.6-6-.4L-3.6-.2L-1.6-1.6L-3.6 3Z" fill="#fde047" stroke="#8a5a0a" stroke-width=".9" stroke-linejoin="round"/><circle cx="-.4" cy="-4.6" r=".7" fill="#8a5a0a"/><rect x="-6" y="6.4" width="12" height="2" rx=".8" fill="#d4a017" stroke="#8a5a0a" stroke-width=".6"/>`;
@@ -1252,7 +1264,7 @@ const DIBUJOS = {
   tcuadritos: cuadritos, treversi: reversi, tgato: gato, torbita: orbita, tcadena: cadena, tflip: flip, tcacho: cacho,
   tuno: uno, tcatan: catan, tpresidente: presidente, tspicy: spicy, tworms: worms, tyemas: yemas,
   tzombis: zombis, tclue: clue, tajedrez: ajedrez, tmonedas: monedas, tprodrop: prodrop, tsudoku: sudoku, tfanal: fanal, tboxhead: boxhead, thaxball: haxball, tbt3: bt3, ttulones: tulones, tatasco: atasco, taleteo: aleteo, tdosmil: dosmil,
-  tmetrorush: metrorush, ttrigon: trigon, tprotiles: protiles, thero: hero, tmemazo: memazo, tbasta: basta, tgarabato: garabato, tpool: pool, ttopo: topo, ttrastienda: trastienda, tyemas2: yemas2,
+  tmetrorush: metrorush, ttrigon: trigon, tprotiles: protiles, thero: hero, tmemazo: memazo, tbasta: basta, tgarabato: garabato, tpool: pool, ttopo: topo, ttrastienda: trastienda, tyemas2: yemas2, tcantapollo: cantapollo,
   cometa, vortice, sakura, plasma, mariposas,
   calabazas, murcielagos, telarana, fantasmas, caldero, parca, reycalabaza,
   luces, gorro, bastones, acebo, reno, globonieve, trineo, angel, envuelto

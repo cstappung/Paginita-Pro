@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<script src="../../i18n.js?v=202612252105"></script>
+<script src="../audio/mando.js?v=mando-2"></script>
+<script src="../audio/volumen.js?v=vol-1"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14111f">
+<title>¡Canta, Pollo!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Titan+One&display=swap">
+<link rel="stylesheet" href="estilo.css?v=1175fb69">
+<script type="importmap">{"imports":{
+  "three":"../hero/vendor/three-0.160.0/three.module.min.js",
+  "./js/cuerpo.js":"./js/cuerpo.js?v=1175fb69",
+  "./js/escena.js":"./js/escena.js?v=1175fb69",
+  "./js/objetos.js":"./js/objetos.js?v=1175fb69",
+  "./js/gags.js":"./js/gags.js?v=1175fb69",
+  "./js/teatro.js":"./js/teatro.js?v=1175fb69",
+  "./js/iconos.js":"./js/iconos.js?v=1175fb69",
+  "./js/manos.js":"./js/manos.js?v=1175fb69"
+}}</script>
+</head>
+<body>
+<div id="app" data-vista="carga">
+  <section id="escena" aria-label="Sala de interrogatorios">
+    <canvas id="lienzo"></canvas>
+    <div id="letreros" aria-hidden="true"></div>
+    <div id="salpicas" aria-hidden="true"></div>
+    <header id="arriba">
+      <div id="izq">
+        <div id="fichas"></div>
+        <div id="medidores" hidden>
+          <div class="medidor ablande" title="Cuando se llena, el pollo suelta una pista segura"><i>🥵</i><span><b>Ablande</b><em><u></u><s></s></em></span></div>
+          <div class="medidor abogado" title="Cuando se llena, llega el abogado y no se puede pegar por un turno"><i>🕊️</i><span><b>Abogado</b><em><u></u><s></s></em></span></div>
+        </div>
+      </div>
+      <div id="reloj" hidden></div>
+      <div id="utiles">
+        <button id="b-ayuda" type="button" title="Cómo se juega" aria-label="Cómo se juega">?</button>
+        <button id="b-musica" type="button" title="Música de fondo" aria-label="Música de fondo">♫</button>
+        <span data-volumen></span>
+        <button id="b-entera" type="button" title="Pantalla completa" aria-label="Pantalla completa">⛶</button>
+      </div>
+    </header>
+    <div id="sobre">
+      <div id="mira" hidden></div>
+      <button id="manitos" type="button" hidden></button>
+    </div>
+    <div id="abajo">
+      <div id="estado" role="status" aria-live="polite" hidden></div>
+      <div id="centro"></div>
+      <div id="ficha" hidden></div>
+      <div id="mesada" hidden></div>
+    </div>
+    <div id="nivel" hidden></div>
+  </section>
+  <aside id="carpeta" hidden></aside>
+  <section id="tapa" hidden></section>
+</div>
+<div id="hoja" hidden></div>
+
+<script src="js/casos.js?v=1175fb69"></script>
+<script src="js/motor.js?v=1175fb69"></script>
+<script src="js/bots.js?v=1175fb69"></script>
+<script src="js/mesa.js?v=1175fb69"></script>
+<script src="js/red.js?v=1175fb69"></script>
+<script src="js/cara.js?v=1175fb69"></script>
+<script src="js/sonido.js?v=1175fb69"></script>
+<script type="module" src="js/main.js?v=1175fb69"></script>
+</body>
+</html>

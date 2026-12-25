@@ -162,6 +162,14 @@ export const JUEGOS = {
     cupo: 6,
     alta: "2026-09-29"
   },
+  cantapollo: {
+    nombre: "¡Canta, Pollo!",
+    lema: "Un interrogatorio en 3D: uno sabe qué se robó y los demás se lo sacan a merluzazos",
+    color: "#e2592b",
+    minimo: 2,
+    cupo: 4,
+    alta: "2026-12-25"
+  },
   ajedrez: {
     nombre: "Ajedrez",
     lema: "El de siempre: enroque, al paso, coronación, tablas y jaque mate",
@@ -1098,6 +1106,7 @@ export function reducir(p) {
   if (p.juego === "tetris") return { ...base, ...redTetris(p, js, listos) };
   if (p.juego === "yemas") return { ...base, ...redYemas(p, js, listos) };
   if (p.juego === "clue") return { ...base, ...redClue(p, js, listos) };
+  if (p.juego === "cantapollo") return { ...base, ...redCantapollo(p, js, listos) };
   if (p.juego === "ajedrez") return { ...base, ...redAjedrez(p, js) };
   if (p.juego === "pokemon") return { ...base, ...redPokemon(p, js, listos) };
   if (p.juego === "boxhead") return { ...base, ...redBoxhead(p, js, listos) };
@@ -1197,6 +1206,7 @@ export function progreso(est, juego) {
   if (juego === "tetris" && est.caidos) return c(est.caidos.length / Math.max(1, (est.jugadores || []).length - 1));
   /* En Yemas, lo cerca de la meta que está quien más bajas lleva. */
   if (juego === "clue" && est.sugerencias && globalThis.ClueMotor) return c(globalThis.ClueMotor.progreso(est));
+  if (juego === "cantapollo" && est.rondasTotal && globalThis.CantaPolloMotor) return c(globalThis.CantaPolloMotor.progreso(est));
   /* En zombis, cuántos están caídos: el apuro sube cuando quedan pocos. */
   if (juego === "yemas2" && est.caidos) return c(est.caidos.length / Math.max(1, (est.vivos || []).length));
   if (juego === "yemas" && est.variante === "zombis") return c((est.caidos || []).length / Math.max(1, (est.vivos || []).length));
@@ -1562,6 +1572,15 @@ export function redClue(p, js = jugadoresDe(p), listos = true) {
     js.map(j => ({ uid: j.uid, nombre: j.nombre, hmazo: j.hmazo || "" })),
     { semilla: p.semilla, cripto: true });
   return est;
+}
+
+/* ---------- ¡Canta, Pollo! ----------
+   Como Clue: el motor vive en `juegos/cantapollo/js/motor.js` y llega por
+   `globalThis.CantaPolloMotor`, que deja puesto `cantapollo.js`. */
+export function redCantapollo(p, js = jugadoresDe(p), listos = true) {
+  const CP = globalThis.CantaPolloMotor;
+  if (!listos || !CP) return { fase: "espera", turno: "", debe: [], ganador: null, motivo: "" };
+  return CP.reducir(jugadasDe(p), js.map(j => ({ uid: j.uid })), { semilla: p.semilla, ritmo: p.ritmo });
 }
 
 /* ---------- escondite ---------- */

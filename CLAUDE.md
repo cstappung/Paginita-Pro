@@ -92,6 +92,7 @@ Room games (read `colabtex/src/juegos/CLAUDE.md` too):
 | Yemas (shooter, zombis, voz) | `juegos/yemas/CLAUDE.md` |
 | Yemas 2 | `juegos/yemas2/CLAUDE.md` |
 | Clue | `juegos/clue/CLAUDE.md` |
+| ¡Canta, Pollo! (interrogatorio) | `juegos/cantapollo/CLAUDE.md` |
 | Pro BoxHead (boxhead, zombis, diablos) | `juegos/boxhead/CLAUDE.md` |
 | HaxBall | `juegos/haxball/CLAUDE.md` |
 | Trastienda (Backrooms) | `juegos/trastienda/CLAUDE.md` |
@@ -173,9 +174,9 @@ cost ~200 MB. Run everything from there:
 
 ```
 cd colabtex
-npm install          # once
-npm run build        # bundle both apps + pdf worker, then stamp versions
-npm start            # static preview server at http://localhost:8123
+npm install      # once
+npm run build    # bundle both apps + pdf worker, then stamp versions
+npm start        # preview at http://localhost:8123
 ```
 
 - `npm run build` runs esbuild several times (IIFE bundles of `src/main.js` →
@@ -232,7 +233,7 @@ must be bundled first): steps in `docs/claude/firebase.md`.
   `firebase.json` into `main` runs `.github/workflows/reglas-firebase.yml`:
   `test-rules.mjs` in the emulators, a `--dry-run` on the real project, then
   `firebase deploy --only database,storage` with the secret
-  `FIREBASE_SERVICE_ACCOUNT` (set, and verified working 2026-12-14). To
+  `FIREBASE_SERVICE_ACCOUNT` (set 2026-12-14). To
   republish without a change: Actions → «Publicar reglas de Firebase» → Run
   workflow on `main`. After a merge that touches rules, check that run is
   green instead of listing «publicar reglas» as a manual step; if it is red,
@@ -257,8 +258,7 @@ project ("do not edit" — rebuild there); treat it as a vendored runtime.
 Plain `.html` files (`colabtex.html`, `index.html`) are ordinary pages.
 
 `Inicio.dc.html` (the landing): Juegos is the big card on top; its
-thumbnails are the lobby's covers, `juegos/portadas/*.webp`. The game count is «más de 50» on purpose, so it does not go
-stale. The i18n selector is moved to the header by CSS (`.i18n-flota`).
+thumbnails are the lobby's covers, `juegos/portadas/*.webp`. The game count is «más de 50» on purpose. The i18n selector is moved to the header by CSS (`.i18n-flota`).
 
 `ColabTeX.dc.html` at the root is **dead** — a landing page from the very first
 ColabTeX commit, never touched since, linked from nowhere and absent from

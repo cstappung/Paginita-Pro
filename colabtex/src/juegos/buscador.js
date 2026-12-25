@@ -89,6 +89,7 @@ export const APODOS = {
   tetris: "tetris versus bloques",
   yemas: "huevos shooter disparos primera persona zombis fps",
   yemas2: "yemas dos huevos zombis zombies cod call of duty black ops shooter disparos primera persona fps rondas nidal granja easter egg cooperativo",
+  cantapollo: "canta pollo interrogatorio interrogar interrogado detective policia policía sospechoso pegar golpes cachetada merluza chancla mentir mentira chamullo humor chileno risa chistoso fiesta party gang beasts",
   clue: "cluedo detective misterio asesinato crimen",
   ajedrez: "chess jaque mate",
   typerace: "carrera copa etapas podio turbo teclas chile monkeytype monkey type typeracer mecanografia mecanografía escribir rapido rápido teclado palabras por minuto ppm wpm carrera tipeo",

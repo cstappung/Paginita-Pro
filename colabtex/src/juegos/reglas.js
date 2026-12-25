@@ -1192,6 +1192,43 @@ const REGLAS = {
       ["Para jugar solo", "Desde la ficha se entra directo contra la horda, sin sala ni cuenta; esa partida no va a la tabla. Una sala para uno sí cuenta: ábrela y aprieta Empezar."]
     ]
   },
+  cantapollo: {
+    lema: "Un interrogatorio donde todo sale mal, de 2 a 4 jugadores.",
+    secciones: [
+      ["El objetivo", "Alguien robó algo y está en la silla: es <b>el pollo</b>. Solo él sabe tres cosas: <b>qué</b> robó, <b>dónde</b> lo escondió y <b>quién</b> lo ayudó. Los demás son detectives y se lo tienen que sacar. Todos pasan una vez por la silla y gana quien junte más puntos."],
+      ["Preguntar", lista([
+        "Los detectives se turnan. Quien tiene el turno abre la <b>libreta</b> y elige una pregunta de <b>sí o no</b> de cualquiera de las tres hojas. En el celular, la libreta se sube y se baja con el dedo.",
+        "La libreta tacha sola lo que ya no calza con las respuestas. Lo que está con 🔒 es seguro; lo demás es lo que él dijo.",
+        "Hay 11 preguntas por ronda con un detective, 10 con dos y 9 con tres."
+      ])],
+      ["Pegarle", lista([
+        "Cada detective recibe <b>herramientas</b> al azar de un cajón de catorce: la merluza, la chancla de la mamá, el piano, la micro, los porotos… Se arrastran o se lanzan desde la mesa hasta el pollo (o se tocan dos veces). Se usan cuando toca preguntar, aunque no sea tu turno, y una sola vez.",
+        "Cada una <b>ablanda</b> al pollo. Al llegar a cien se le sale una <b>pista segura</b>.",
+        "También acercan al <b>abogado</b>. Si su barra se llena, irrumpe y prohíbe pegar por un turno.",
+        "Algunas dejan secuelas: la chancla lo obliga a decir la verdad en la próxima; las cosquillas no lo dejan hacerse el loco; el temblor, la tía y la cinta le quitan pulso.",
+        "Los <b>charchazos</b> son gratis: toca al pollo. Tres por detective en cada turno."
+      ])],
+      ["Responder con cara de palo", lista([
+        "El pollo puede decir la <b>verdad</b>, mentir (<b>chamullar</b>) o <b>hacerse el loco</b>, tres veces por ronda.",
+        "Después aguanta la cara: hay que mantener la burbuja al centro. Mintiendo cuesta más, y todos ven qué tan mal le fue. Ojo: con mala suerte, hasta la verdad se ve sospechosa.",
+        "Sus mañas, una vez cada una: <b>llorar a mares</b> para endurecerse, <b>el silencioso</b> para que nadie se acerque a pegar, y <b>hacerse el muerto</b> para llamar al abogado."
+      ])],
+      ["¡Chamullo!", lista([
+        "Empuja la tarjeta hacia un lado para creerle, o hacia el otro para gritar <b>«¡Chamullo!»</b>. Hay tres gritos por ronda entre todos.",
+        "Si mentía, la respuesta se corrige, queda segura y él se ablanda. Si decía la verdad, el abogado se acerca y pierdes un punto.",
+        "Si sus respuestas se contradicen, se pone nervioso solo y suelta cuál era mentira."
+      ])],
+      ["Acusar", "Toca las fotos de la libreta para marcar a tus sospechosos: qué, dónde y quién. Con las tres marcadas, en tu turno puedes acusar en vez de preguntar. Hay <b>dos intentos</b> por ronda. Si fallas, te dicen cuántas de las tres estaban bien, pero no cuáles."],
+      ["Los puntos", lista([
+        "<b>Si canta:</b> cada detective gana de 5 a 8 (más mientras antes) y quien acusó, 2 extra. El pollo gana hasta 9 según cuánto aguantó.",
+        "<b>Si se libra:</b> el pollo gana 12 y los detectives, lo que acertó su mejor acusación.",
+        "Cada chamullo pillado vale 1 punto; gritarlo en falso resta 1.",
+        "En empate manda quien pilló más chamullos."
+      ])],
+      ["Sin trampas", "Lo que el pollo sabe no lo conoce nadie más, ni quien abrió la sala. Al terminar, cada pantalla revisa la partida entera: si alguien contestó lo que no era donde no se podía mentir, sale su nombre."],
+      ["Para practicar", "El juego suelto (<code>juegos/cantapollo/</code>) se juega contra bots, de detective o de pollo, sin sala."]
+    ]
+  },
   clue: {
     lema: "Un crimen en el edificio, de 2 a 6 detectives.",
     secciones: [
