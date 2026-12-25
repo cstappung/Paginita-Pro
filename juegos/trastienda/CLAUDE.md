@@ -10,7 +10,7 @@ clasificación; los récords quedan en el equipo). Falta: clasificación.
 
 ## Dónde está cada cosa
 - `motor/` (sin pantalla, corre en Node): `mapa.js` (plano por semilla, celdas de 0,2 m), `motor.js` (reglas, 60 pasos/s, `est.jug[]`, `est.ev`), `red.js` (qué se cuentan los jugadores), `robot.js` (jugador de mentira y el compañero), `farolero.js` y `banista.js` (los monstruos 2 y 3).
-- `colabtex/src/trastienda/` → `trastienda.js` con `npm run build:trastienda`. `agua.js` (piscinas, reflejo, olas), `vapor.js` (túneles). `luz*.js` calcula la luz con rebotes en workers; `materiales.js` los sombreadores; `mundo.js`, `criatura.js`, `cuerpo.js` (miedo, cansancio, respiración y pulso: una sola cuenta que leen la vista, el sonido y `salida.js`), `hojas.js` (las hojas y los planos, dibujados en canvas; la misma imagen va en el piso, en la mano y en el lector), `vista.js` (cámara, manos, linterna), `companeros.js` (los otros: traje, linterna, nombre), `enlinea.js` (habla con la sala), `salida.js` (post), `sonido.js`, `cercania.js` (lo que el lugar hace cuando él se acerca), `control.js`, `interfaz.js`, `textos.js` (notas de Nora).
+- `colabtex/src/trastienda/` → `trastienda.js` con `npm run build:trastienda`. `agua.js` (piscinas, reflejo, olas), `vapor.js` (túneles). `luz*.js` calcula la luz con rebotes en workers; `materiales.js` los sombreadores; `mundo.js`, `criatura.js`, `cuerpo.js` (miedo, cansancio, respiración y pulso: una sola cuenta que leen la vista, el sonido y `salida.js`), `hojas.js` (las hojas y los planos, dibujados en canvas; la misma imagen va en el piso, en la mano y en el lector), `vista.js` (cámara, manos, linterna), `companeros.js` (los otros: traje, linterna, nombre), `enlinea.js` (habla con la sala), `salida.js` (post), `sonido.js`, `cercania.js` (lo que el lugar hace cuando él se acerca), `control.js`, `interfaz.js`, `textos.js` (notas de Nora), `voz.js` (chat de voz; `voz-reglas.js` quién oye a quién, `radio.js` el efecto).
 - `colabtex/trastienda3d/`: `texturas.py`, `esculpe.py [inquilino|mano|traje]`, `muebles.py` (necesitan `pip install bpy numpy scipy scikit-image pillow`), `suelto.py` (un solo .html para probar).
 - La sala: cartero `colabtex/src/juegos/trastienda.js` (malla WebRTC, como Boxhead) y `redTrastienda` en `motor.js`.
 - `audio/fuente/`: `sonidos.py` fabrica los tres mp3 de arriba, `sonidos_hondo.py` el de los niveles 2 y 3 (`hondo.mp3`, que se baja solo al elegirlos), `taller.py` lo que comparten y `voces.py` las voces (`voces.mp3` + `voces.json`: inicio y duración de cada frase). Orígenes y licencias: `ORIGEN.md`.
@@ -74,6 +74,20 @@ clasificación; los récords quedan en el equipo). Falta: clasificación.
 - En una sala, «Entrar» de la portada (`accion("solo")`) no cambia `grupo`: si pasa a `null`, cada quien queda jugando solo sin aviso. Probar la sala con ese botón, no llamando a `accion`.
 - En línea nunca se pausa: con el menú abierto el mundo sigue. Solo y con Tomás sí (`corre()`, `main.js`).
 - Los nombres van en `.ts-nombres` con `translate="no"`.
+
+## La voz (solo en sala)
+- La conexión es `colabtex/src/juegos/voz.js` (la de Yemas y Basta) **dentro del marco**; el cartero solo presta el buzón (`fb.senalVoz`, mensajes `voz`). Sin reglas de Firebase nuevas. El marco necesita `microphone` en `allow`.
+- Para `voz.js` el micrófono siempre es «pulsar»: abrir, cerrar o mantener lo decide `abierto()` en `voz.js` de aquí.
+- Contexto de audio propio: el del juego se duerme en el menú (`calla`) y ahí se sigue hablando. El `<audio>` de cada par existe pero mudo: sin él, Chrome entrega silencio.
+- Distancia caminando (`porDonde`), no en línea recta; a 26 m se pierde. Quien salió o murió no se oye adentro (soplaría dónde está él); al terminar, todos con todos.
+- La voz va 60 ms detrás de quien detecta si alguien habla: sin eso la llave se come la primera sílaba. Nivel de cerca, unos −16 dB: como Tomás; más alto tapa los pasos.
+- **Hablar no atrae a los monstruos** (decisión pendiente de Pía): cambiaría la dificultad medida.
+
+## Teclas: que nada saque del juego
+- Una tecla que abre un panel **corta el evento** (`control.js`): el mismo Tab llegaba a `interfaz.js`, cerraba las notas y acababa en la pausa. Las que abren o cierran ignoran la repetición.
+- Agacharse es solo C. Nunca volver a poner una acción en Ctrl: Ctrl+W cierra la pestaña y Ctrl+Tab la cambia, y no se puede evitar en ventana.
+- A pantalla completa, `juegos/candado.js` pide Escape, Ctrl+W y Windows (solo Chrome y Edge, y solo la página de arriba: en sala lo hace el cartero). Los permisos de Alt+Tab no se tocan.
+- En la pausa el foco da la vuelta dentro del panel; en la portada incrustada no, para no atrapar a quien navega con teclado.
 
 ## Probar
 - Varias pestañas sin sala: `?canal=x&n=2&yo=0`, `?canal=x&n=2&yo=1` (BroadcastChannel).
