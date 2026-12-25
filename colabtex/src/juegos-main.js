@@ -45,7 +45,7 @@ import { watchAuth, logout, AVISO_RECAPTCHA, evento, esCuentaNueva, conRedirecci
 import { iniciarSesion, esCancelado, resultadoLogin } from "./inicio-sesion.js";
 import * as fb from "./fb-juegos.js";
 import { escapeHtml, timeAgo, colorForUid } from "./util.js";
-import { AJ_RITMOS, TS_NIVELES, JUEGOS, TR_TEXTOS, TR_LARGOS, TR_FINALES, TR_TIEMPOS, TR_ETAPAS, reducir, jugadasDe, acumula, cupoDe, minimoDe, TAMANOS, etiquetaTamano, meToca, progreso, CR_MALLAS, mayoriaExpulsion, MODOS_F7, MODOS_UNO, CT_EXPANSIONES, YM_VARIANTES, YM_LARGOS, YM_MAPAS, mapaYemas, varianteYemas, ganoEn, ordenaRanks, BX_VARIANTES, BX_METAS, BX_MAPAS, BX_MUTADORES, varianteBoxhead, mapaBoxhead, rondaBoxhead, HB_METAS, HB_CANCHAS, HB_TIEMPOS, equiposHaxball, GT_VARIANTES, TL_TIEMPOS, TL_RONDAS, MZ_TIEMPOS, MZ_RONDAS, MZ_FUENTES, BA_TEMAS_MODOS, BA_PROPIAS, BA_CUANTOS, BA_RONDAS, BA_TIEMPOS, BA_CIERRES, BA_JUECES, BA_LETRAS, BA_PUNTAJES, BA_MEJOR, BA_CHARLAS, BA_REVISIONES, salaInactiva, ultimaActividad, INACTIVA_MS, TP_TAREAS, TP_ENFRIAS, TP_VOTACIONES, TP_VISTAS, GB_VARIANTES, GB_TIEMPOS, GB_VUELTAS } from "./juegos/motor.js";
+import { AJ_RITMOS, varianteTrastienda, JUEGOS, TR_TEXTOS, TR_LARGOS, TR_FINALES, TR_TIEMPOS, TR_ETAPAS, reducir, jugadasDe, acumula, cupoDe, minimoDe, TAMANOS, etiquetaTamano, meToca, progreso, CR_MALLAS, mayoriaExpulsion, MODOS_F7, MODOS_UNO, CT_EXPANSIONES, YM_VARIANTES, YM_LARGOS, YM_MAPAS, mapaYemas, varianteYemas, ganoEn, ordenaRanks, BX_VARIANTES, BX_METAS, BX_MAPAS, BX_MUTADORES, varianteBoxhead, mapaBoxhead, rondaBoxhead, HB_METAS, HB_CANCHAS, HB_TIEMPOS, equiposHaxball, GT_VARIANTES, TL_TIEMPOS, TL_RONDAS, MZ_TIEMPOS, MZ_RONDAS, MZ_FUENTES, BA_TEMAS_MODOS, BA_PROPIAS, BA_CUANTOS, BA_RONDAS, BA_TIEMPOS, BA_CIERRES, BA_JUECES, BA_LETRAS, BA_PUNTAJES, BA_MEJOR, BA_CHARLAS, BA_REVISIONES, salaInactiva, ultimaActividad, INACTIVA_MS, TP_TAREAS, TP_ENFRIAS, TP_VOTACIONES, TP_VISTAS, GB_VARIANTES, GB_TIEMPOS, GB_VUELTAS } from "./juegos/motor.js";
 import { crearEscondite } from "./juegos/escondite.js";
 import { crearCartas } from "./juegos/cartas.js";
 import { crearCuadritos } from "./juegos/cuadritos.js";
@@ -69,6 +69,7 @@ import { crearTetris } from "./juegos/tetris.js";
 import { crearYemas } from "./juegos/yemas.js";
 import { crearBoxhead } from "./juegos/boxhead.js";
 import { crearTrastienda } from "./juegos/trastienda.js";
+import { avanceTrastienda } from "./juegos/trastienda-avance.js";
 import { crearTulones } from "./juegos/tulones.js";
 import { crearMemazo } from "./juegos/memazo.js";
 import { crearTyperace } from "./juegos/typerace.js";
@@ -270,10 +271,8 @@ const OPCIONES = {
   gato: [{ clave: "variante", etiqueta: "Modo", por: "clasico",
     valores: Object.keys(GT_VARIANTES).map(v => ({ v, t: GT_VARIANTES[v], c: { clasico: "Clásico", super: "Super Gato" }[v] })) }],
   clue: [{ clave: "cupo", etiqueta: "Detectives", por: 4, valores: cupos("clue") }],
-  /* Trastienda: `variante` es el nivel. La sala elige; adentro no se cambia. */
-  trastienda: [{ clave: "cupo", etiqueta: "Jugadores", por: 4, valores: cupos("trastienda") },
-    { clave: "variante", etiqueta: "Nivel", por: "oficinas",
-      valores: Object.keys(TS_NIVELES).map((v, i) => ({ v, t: `${i + 1}. ${TS_NIVELES[v]}`, c: TS_NIVELES[v] })) }],
+  /* Trastienda: el nivel no se elige aquí, sino caminando en la antesala (`crear` decide si se parte en ella). */
+  trastienda: [{ clave: "cupo", etiqueta: "Jugadores", por: 4, valores: cupos("trastienda") }],
   /* Boxhead: el cupo es cuántos caben; la partida arranca con los que
      hayan entrado (en cooperativo, incluso uno solo), y cuántos son
      decide cuántos enemigos salen por nivel. */
@@ -2395,6 +2394,8 @@ async function crear(juego, extra) {
   if (!u) return;
   if (salaEnObra(juego)) return;                    // «trabajando para usted»: la ficha ya no lo ofrece; esto cierra los demás caminos
   try {
+    // Trastienda: a quien ya salió de un nivel la sala le parte en la antesala; a quien no, en el primero.
+    if (juego === "trastienda") extra = { ...extra, variante: varianteTrastienda(await avanceTrastienda(u.uid) > 1 ? 0 : 1) };
     const pid = await fb.crearPartida(juego,
       { uid: u.uid, nombre: u.name, foto: fotoBreve(u.photo), color: u.color }, extra);
     if (juego !== "bt3" && juego !== "mkw") anunciaSala(!(JUEGOS[juego] || {}).beta && salaParaDiscord(pid, juego, extra, u));   // BT3 es privado y lo que está a prueba no se cuenta: ni en Discord
@@ -2435,7 +2436,8 @@ async function entrar(pid) {
   try {
     await fb.unirse(pid, { uid: u.uid, nombre: u.name, foto: fotoBreve(u.photo), color: u.color });
     ir("#p/" + pid);
-  } catch (e) { avisa(e); }
+    return true;
+  } catch (e) { avisa(e); return false; }
 }
 
 /* ---------- cuando la base dice que no ---------- */
@@ -3414,7 +3416,7 @@ const NOVEDADES = [
     ficha: "uno", juego: "uno", boton: "Jugar", reglas: ["uno"], modo: "multi", jugadores: "2–10 jugadores" },
   { id: "trastiendahondo", color: "#c9a227", alta: "2026-12-24", titulo: "Trastienda: dos niveles más abajo",
     gancho: "Los túneles y las piscinas, cada uno con su monstruo", datos: [["2", "niveles nuevos"], ["2", "monstruos nuevos"], ["🎧", "mejor con audífonos"]],
-    lema: "En los túneles, el Farolero busca luces en lo oscuro: si su lámpara se apaga, te vio, y tienes un instante para apagar la tuya. En las piscinas el agua sube con cada bomba que enciendes, y el Bañista solo se ve en el reflejo: siente las olas, así que a veces lo único que sirve es quedarse inmóvil. Los tres niveles se eligen desde el principio, a solas, con Tomás o en una sala con hasta tres amigos. Y en la sala ahora se habla por radio: solo oyes a quien está cerca.",
+    lema: "En los túneles, el Farolero busca luces en lo oscuro: si su lámpara se apaga, te vio, y tienes un instante para apagar la tuya. En las piscinas el agua sube con cada bomba que enciendes, y el Bañista solo se ve en el reflejo: siente las olas, así que a veces lo único que sirve es quedarse inmóvil. Saliendo de un nivel se abre el siguiente, y desde entonces partes en una sala con tres puertas: caminas hasta la que quieras. Con amigos cuentan los niveles de quien abre la sala, y al terminar se vuelve a jugar con un botón. Y en la sala se habla por radio: solo oyes a quien está cerca.",
     ficha: "trastienda", juego: "trastienda", boton: "Entrar", reglas: ["trastienda"], modo: "multi", jugadores: "1–4 jugadores" },
   { id: "filo", color: "#ff4f8b", alta: "2026-12-23", titulo: "FILO",
     gancho: "Corre, salta y corta bajo la lluvia", datos: [["4", "niveles por tiempo"], ["3", "armas"], ["∞", "modo sin fin"]],
@@ -4438,7 +4440,10 @@ function pintaPartida() {
   if (modulo) modulo.actualizar(p, est);
   pintaRevancha(p, est);
   pintaFin(p, est);
+  /* El anfitrión partió de nuevo: en un juego que sigue solo, se va con él sin preguntar. Una vez por sala. */
+  if (p.revancha && modulo?.sigue?.() && seguida !== state.pid && !pidiendoRevancha) { seguida = state.pid; revancha(p, est); }
 }
+let seguida = "";
 
 /* Una sala de dos se cierra sola al llenarse, así que ahí no hay nada
    que decidir. Una de más de dos no se llena nunca — cuatro dentro de
@@ -4481,6 +4486,11 @@ function montaJuego(p) {
   /* Quien mira y se sienta (el Presidente deja entrar con la partida en
      marcha) necesita la pantalla de jugador, no la de mirón. */
   if (pidMontado === state.pid && modulo && mirandoMontado === !soyJugador()) return;
+  if (salto && salto === state.pid && modulo?.pasa && soyJugador()) {   // la revancha de un juego que sigue en el mismo marco
+    salto = ""; modulo.pasa(state.pid); pidMontado = state.pid; mirandoMontado = false;
+    return;
+  }
+  salto = "";
   desmontaJuego();
   const fab = FABRICAS[p.juego];
   if (!fab) { $("jgHost").innerHTML = `<div class="vacio">Ese juego no existe en esta versión.</div>`; return; }
@@ -4493,6 +4503,9 @@ function montaJuego(p) {
        un juego cuyo marco tapa la página (BT3 a pantalla completa) y que
        ofrece su propio botón de salida. */
     salir: salirDeLaPartida,
+    /* Partir de nuevo con los mismos, desde dentro del juego, y empezar una sala que espera (Trastienda). */
+    otra: cambios => revancha(state.partida, state.estado, cambios),
+    empezar: () => fb.setEstado(state.pid, "jugando"),
     /* El modo inmersivo de la sala (la pantalla completa del sitio, con el chat flotante): Mario Kart lo pone solo al
        empezar la copa y lo saca al volver al vestíbulo. */
     inmersivo: si => ponInmersivo(si),
@@ -4526,7 +4539,12 @@ function montaJuego(p) {
   if (enInmersivo()) reajusta();
 }
 
+/* La sala a la que se está pasando sin desmontar el juego (Trastienda: «Volver
+   a jugar» conserva el marco, y con él la pantalla completa y lo cargado). Vale
+   desde que se entra en ella hasta que su pantalla la toma, en `montaJuego`. */
+let salto = "";
 function desmontaJuego() {
+  if (salto && salto === state.pid && modulo) return;
   if (modulo) { try { modulo.destruir(); } catch (e) {} modulo = null; }
   pidMontado = "";
   const h = $("jgHost");
@@ -5250,8 +5268,8 @@ function arteSala(k) {
 }
 
 let pidiendoRevancha = false;
-async function revancha(p, est) {
-  if (pidiendoRevancha) return;
+async function revancha(p, est, cambios) {   // devuelve si se llegó a la sala nueva
+  if (pidiendoRevancha || !p) return false;
   pidiendoRevancha = true;
   const pid = state.pid, u = state.user;
   for (const b of document.querySelectorAll("#jgOtra, #jgRevanchaBtn")) { b.disabled = true; b.textContent = "Preparando revancha…"; }
@@ -5260,9 +5278,13 @@ async function revancha(p, est) {
     if (!p.fin) await fb.terminar(pid, fin.ganador, fin.motivo);
     const destino = p.revancha || await fb.pedirRevancha(pid, {
       uid: u.uid, nombre: u.name, foto: fotoBreve(u.photo), color: u.color
-    });
-    if (state.pid === pid) await entrar(destino);
-  } catch (e) { avisa(e, p.juego); }
+    }, cambios);
+    if (state.pid !== pid) return false;
+    if (modulo?.sigue?.()) salto = destino;
+    const llego = await entrar(destino);
+    if (!llego && salto === destino) salto = "";
+    return !!llego;
+  } catch (e) { avisa(e, p.juego); return false; }
   finally {
     pidiendoRevancha = false;
     if (state.pid === pid && state.partida && $("jgFin")) {

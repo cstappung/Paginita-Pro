@@ -22,7 +22,16 @@ clasificación; los récords quedan en el equipo). Falta: clasificación.
 - **Túneles**. El Farolero ve luces a 24 m; con su lámpara encendida solo ve lo que alumbra (8 m). Al ver una la **apaga** (`acecha`): 1,3 s inmóvil, que es el momento para apagar la tuya y moverse, y va a donde estabas. Una nube de vapor (`nube`, `tapa`) corta la vista de los dos; sopla 8 s y descansa 4, y cerrar una llave acaba las de su sector. La bengala lo deja `bobo` 22 s. En el casillero, «aguantar» es cerrar los ojos.
 - **Piscinas**. El Bañista no ve ni oye: siente `j.ola` (0 quieto o en lo seco, más con profundidad y velocidad). Vive en la capa `CAPA`, que solo dibuja el reflejo; el agua lee su opacidad 2 como seña para hacer el espejo casi entero ahí: **si se pierde, el nivel deja de tener monstruo**. Al llegar se para debajo de ti (`debajo`, 4,6 s): inmóvil se va, moverse es `movio`. `est.agua` es la altura del agua y sube 3 veces; `hondoEn` la del fondo; `j.hund`, cuánto bajaste. En la silla, «aguantar» es agarrarse mientras la sacude.
 - Medido con jugadores simulados (ganadas): túneles 12 de 24 descuidado, 15 de 24 cuidadoso, 4 de 8 con Tomás; piscinas 11 de 24, 16 de 16 y 8 de 8. Volver a medir antes de tocar números.
-- Niveles de abajo, sala: opción `variante` (`TS_NIVELES` y `nivelTrastienda` en `motor.js`); el cartero manda `nivel`.
+
+## La antesala y los niveles abiertos (Pía, 25 dic 2026)
+- **`nivel` 0 es la antesala** en `main.js`, la sala y los textos; en el motor es `est.sala` (plano `M.sala`, no `genera`) y `est.nivel` queda en 1. Ahí `paso` retorna antes del monstruo y del final.
+- **Abiertos = el más hondo pasado + 1.** Lo decide solo `trastienda/avance.js`: cuenta `paso` y también los récords viejos (`mejor`), para no quitarle nada a quien ya había salido. `juegos/trastienda-avance.js` lo junta con la cuenta (`users/<uid>/club/trastienda`, sin reglas nuevas).
+- **En una sala mandan los niveles de quien la abrió** (`est.hastas`, `quienAbre`); los demás no necesitan ninguno. Si se va, o calla 25 s (`mudo`), abre otro con los suyos.
+- La sala nace con `variante` «puertas» (antesala) o «oficinas» (quien la abre no ha salido nunca): lo pone `crear()`, no hay opción en la ficha. La puerta es la jugada `nivel`; vale la primera, y mientras no llegue el reductor ignora `hecho` y `cierra`.
+- **«Volver a jugar» es una revancha que nadie pide**: el anfitrión lo aprieta en el final, la página crea la sala nueva y los demás van solos (`sigue()`); parte cuando llegan todos o a los 10 s con dos. A los 25 s sin respuesta puede partir cualquiera.
+- **El marco no se desmonta en ese salto** (`salto` en `juegos-main.js`, `pasa()` en el cartero, `reempieza()` adentro): se perderían la pantalla completa y la voz. Al agregar estado al cartero, reiniciarlo en `pasa()`.
+- `red.js` recibe `lugar` (partida y nivel) y bota lo que llega de otro: uno puede seguir en la antesala o en la partida anterior mientras otro ya bajó.
+- `ui.fin` tiene que soltar los botones (`ocupa(false)`): el marco es el mismo, y quedaban apagados en la segunda vuelta.
 
 ## Reglas
 - El motor es determinista: nada de `Math.random` ni reloj ahí; todo lo que se ve u oye sale de `est` y `est.ev`. Es lo que permitirá que un anfitrión lleve la partida de varios.

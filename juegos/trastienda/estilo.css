@@ -46,6 +46,7 @@ html,body{margin:0;height:100%;background:#050402;color:#e9e0c4;overflow:hidden;
 .ts-hud{position:absolute;inset:0;opacity:0;transition:opacity .3s}.juega .ts-hud{opacity:1}
 .ts-punto{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#fff8;box-shadow:0 0 3px #000}
 .ts-usa{position:absolute;left:50%;top:calc(50% + 46px);transform:translateX(-50%);display:flex;align-items:center;gap:11px;font-size:16px;font-weight:600;color:#fff6d8;text-shadow:0 1px 5px #000,0 0 2px #000;white-space:nowrap}
+@media (pointer:coarse){.ts-usa span{white-space:normal;width:max-content;max-width:min(27vw,230px)}.ts-usa svg{flex:none}}
 .ts-usa svg{width:36px;height:36px;transform:rotate(-90deg)}.ts-usa circle{fill:#0009;stroke:#fff6d855;stroke-width:2.4}.ts-usa .v{fill:none;stroke:#e3c766;stroke-width:3.6;stroke-dasharray:100;stroke-dashoffset:100}
 .ts-usa b{position:absolute;left:0;width:36px;text-align:center;font-size:15px}
 .ts-aliento{position:absolute;left:50%;bottom:17%;transform:translateX(-50%);text-align:center;font-size:15px;color:#e9e0c4;text-shadow:0 1px 4px #000}
@@ -83,14 +84,14 @@ html,body{margin:0;height:100%;background:#050402;color:#e9e0c4;overflow:hidden;
 @media (pointer:coarse) and (orientation:portrait){.ts-aviso{bottom:calc(256px + env(safe-area-inset-bottom));max-width:86vw}.ts-dice{bottom:auto;top:calc(150px + env(safe-area-inset-top));max-width:86vw}}
 .sin-llena .ts-llena{display:none}
 .ts-nombres{position:absolute;inset:0;overflow:hidden;pointer-events:none}.ts-nombres span{position:absolute;transform:translate(-50%,-100%);font-size:14px;font-weight:600;color:#f3ead0;text-shadow:0 1px 4px #000,0 0 2px #000;white-space:nowrap}
-.linea .ts-juntos,.linea .ts-fin .ts-bot{display:none}.abierto .ts-nombres{visibility:hidden}
+.linea .ts-juntos{display:none}.ts-turno{margin:20px 0 0;color:#d9cda4;max-width:44ch}.ts-ui button:disabled{opacity:.55;cursor:default}
+.viaja .ts-portada{background:#050402}.viaja .ts-portada h1,.viaja .ts-niveles,.viaja .ts-ojo,.viaja .ts-volver,.viaja .ts-voz-e,.viaja .ts-marca{display:none}.abierto .ts-nombres{visibility:hidden}
 .i18n-flota{left:auto!important;right:10px}
-.ts-niveles{display:flex;gap:8px;margin:0 0 18px}
-.ts-ui .ts-niveles button{position:relative;flex:1 1 0;min-width:0;padding:12px 12px 11px;text-align:left;background:#1a160bcc;box-shadow:inset 0 0 0 1.5px #efe4bd2e;display:flex;flex-direction:column;gap:5px;line-height:1.15}
-.ts-ui .ts-niveles button:hover{background:#2f2816}.ts-ui .ts-niveles .on{background:#efe4bd;color:#1a1504;box-shadow:none}.ts-ui .ts-niveles .on:hover{background:#fff3cf}
+.ts-niveles{display:flex;gap:8px;margin:0 0 18px;padding:0;list-style:none}
+.ts-niveles li{position:relative;border-radius:3px;font-weight:600;color:#b5aa88;flex:1 1 0;min-width:0;padding:12px 12px 11px;text-align:left;background:#1a160bcc;box-shadow:inset 0 0 0 1.5px #efe4bd2e;display:flex;flex-direction:column;gap:5px;line-height:1.15}
+.ts-niveles .on{color:#efe4bd;box-shadow:inset 0 0 0 1.5px #e3c76699}
 .ts-niveles b{font-size:22px;font-weight:800;letter-spacing:-.03em}.ts-niveles span{font-size:15px}
-.ts-niveles em{position:absolute;right:9px;top:11px;font-size:12px;font-weight:700;font-style:normal;color:#e3c766}.ts-niveles .on em{color:#6b5310}.ts-niveles .ya em{color:#9fd6a8}.ts-niveles .ya.on em{color:#1f5c33}
-.linea .ts-niveles{pointer-events:none}.linea .ts-niveles button:not(.on){display:none}
+.ts-niveles em{position:absolute;right:9px;top:11px;font-size:12px;font-weight:700;font-style:normal;color:#b5aa88}.ts-niveles .on em{color:#e3c766}.ts-niveles .ya em{color:#9fd6a8}
 @media (max-width:400px){.ts-niveles em{position:static}}
 @media (min-height:481px) and (max-height:760px) and (min-width:601px){.ts-panel h1{font-size:64px}.ts-portada .ts-lema{margin-bottom:16px}.ts-portada .ts-col{width:min(100%,560px)}.ts-portada .ts-bot{flex-direction:row}.ts-portada .ts-bot button{min-width:0}}
 .claro .ts-meta,.claro .ts-aviso,.claro .ts-dice{background:#04100fa6;box-shadow:0 0 0 7px #04100fa6;border-radius:2px;color:#fffbea}.claro .ts-aviso:empty,.claro .ts-dice:empty,.claro .ts-meta:empty{display:none}

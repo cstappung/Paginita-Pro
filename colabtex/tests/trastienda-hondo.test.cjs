@@ -83,6 +83,6 @@ test("cada sonido de abajo existe en la grabación", async () => {
 });
 test("la sala reparte el nivel que eligió quien la abrió; una sala de antes son las oficinas", () => {
   const src = fs.readFileSync(path.join(__dirname, "../src/juegos/motor.js"), "utf8").replace(/^export /gm, "").replace(/^import .*$/gm, ""), i = src.indexOf("const TS_NIVELES"), j = src.indexOf("function redTrastienda"), c = {}; vm.runInNewContext(src.slice(i, j) + ";this.f = nivelTrastienda;", c);
-  assert.deepEqual(["oficinas", "tuneles", "piscinas", undefined, "otro"].map(v => c.f({ variante: v })), [1, 2, 3, 1, 1]);
+  assert.deepEqual(["puertas", "oficinas", "tuneles", "piscinas", undefined, "otro"].map(v => c.f({ variante: v })), [0, 1, 2, 3, 1, 1]);
   assert.match(fs.readFileSync(path.join(__dirname, "../src/juegos/trastienda.js"), "utf8"), /nivel: est\.nivel/);
 });
