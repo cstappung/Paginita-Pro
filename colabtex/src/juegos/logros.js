@@ -347,6 +347,14 @@ const SALA = {
     { id: "intacto", n: "Cáscara intacta", d: "Gana sin morir ni una vez.", i: "🥚", x: c => c.gano && ((c.est.muertes || {})[c.me] || 0) === 0 },
     { id: "multitud", n: "Omelette gigante", d: "Gana con 5 jugadores o más.", i: "🍽️", x: c => c.gano && c.n >= 5 }
   ],
+  yemas2: [
+    { id: "ronda5", n: "Primer hervor", d: "Llega a la ronda 5.", i: "🐣", x: c => c.est.ronda >= 5 },
+    { id: "ronda10", n: "Huevo duro", d: "Llega a la ronda 10.", i: "🥚", x: c => c.est.ronda >= 10 },
+    { id: "ronda20", n: "Diez minutos más", d: "Llega a la ronda 20.", i: "🌑", x: c => c.est.ronda >= 20 },
+    { id: "cien", n: "Tortilla para cien", d: "Acaba con 100 zombis en una partida.", i: "🍳", x: c => ((c.est.zombis || {})[c.me] || 0) >= 100 },
+    { id: "unavez", n: "Una sola vez", d: "Llega a la ronda 10 sin haber quedado afuera antes del final.", i: "🛡️", x: c => c.fin && c.est.ronda >= 10 && ((c.est.muertes || {})[c.me] || 0) <= 1 },
+    { id: "alba", n: "Que cante el gallo", d: "Cumple la misión secreta y ve amanecer en El Nidal.", i: "🌅", x: c => c.est.alba > 0 }
+  ],
   clue: [
     { id: "ojo", n: "Ojo clínico", d: "Resuelve el caso con 4 sugerencias o menos.", i: "🔎", x: c => c.gano && c.est.motivo === "acierto" && (c.est.sugerencias || []).filter(s => s.uid === c.me).length <= 4 },
     { id: "callejon", n: "Callejón sin salida", d: "Haz una sugerencia que nadie pueda refutar.", i: "🧱", x: c => c.ev("nadie", h => h.uid === c.me) },

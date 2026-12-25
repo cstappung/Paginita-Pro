@@ -34,8 +34,7 @@ This root file is deliberately short: it is loaded in every conversation. The
 detailed notes (decisions, traps, "do not break this") live next to the code,
 **one doc per app and per game**. Before editing an area, **Read its doc(s)
 with the Read tool** — do it as soon as the request names the app or game
-(«el tetris», «arregla Metro Rush», «las monedas»…), without waiting to be told
-which file. A `CLAUDE.md` inside a subfolder is also loaded automatically when
+(«el tetris», «arregla Metro Rush», «las monedas»…). A `CLAUDE.md` inside a subfolder is also loaded automatically when
 you read a file in that folder, but read it up front anyway: you need it
 before the first edit. Read only the docs the task needs.
 
@@ -91,6 +90,7 @@ Room games (read `colabtex/src/juegos/CLAUDE.md` too):
 | Tetris (room and Tetris Club, Batalla ELO, ex VS Bots, furia, pantalla completa, acomodar pantalla) | `juegos/club/tetris/CLAUDE.md` |
 | Circuit Breakers (worms) | `juegos/worms/CLAUDE.md` |
 | Yemas (shooter, zombis, voz) | `juegos/yemas/CLAUDE.md` |
+| Yemas 2 | `juegos/yemas2/CLAUDE.md` |
 | Clue | `juegos/clue/CLAUDE.md` |
 | Pro BoxHead (boxhead, zombis, diablos) | `juegos/boxhead/CLAUDE.md` |
 | HaxBall | `juegos/haxball/CLAUDE.md` |
