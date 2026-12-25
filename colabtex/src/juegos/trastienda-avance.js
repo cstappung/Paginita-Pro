@@ -4,7 +4,7 @@
    también lo esté en el celular. Va en `users/<uid>/club/trastienda`, que solo
    escribe su dueño. No es un récord: solo abre puertas. */
 import * as fb from "../fb-juegos.js";
-import { CLAVE, abiertos, pasado } from "../trastienda/avance.js";
+import { CLAVE, TOPE, abiertos, pasado } from "../trastienda/avance.js";
 
 const lee = () => { try { return JSON.parse(localStorage.getItem(CLAVE) || "{}") || {}; } catch (_) { return {}; } };
 
@@ -13,7 +13,7 @@ export async function avanceTrastienda(uid, paso = 0) {
   let p = Math.max(paso, pasado(lee()));
   try {
     const n = await Promise.race([fb.leerPartidaClub(uid, "trastienda"), new Promise((_, no) => setTimeout(() => no(new Error("la nube no contestó")), 4000))]);
-    const nube = Math.min(3, Math.max(0, n?.d?.paso | 0));
+    const nube = Math.min(TOPE, Math.max(0, n?.d?.paso | 0));
     if (p > nube) fb.guardarPartidaClub(uid, "trastienda", { paso: p }).catch(() => {});
     p = Math.max(p, nube);
   } catch (e) { console.warn("[trastienda] sin el avance de la cuenta", e); }

@@ -68,10 +68,11 @@ const FIN = /* glsl */`
 export function crea(ctx) {
   const U = {
     uSec: { value: new THREE.Vector4(1, 1, 1, 1) }, uNegro: { value: new THREE.Vector4(0, 0, 1, 0) }, uInq: { value: new THREE.Vector4(0, 0, 0, 0) }, uK: { value: 1 }, uMal: { value: 0 }, uOjos: { value: new THREE.Vector3(0.0042, 0.0046, 0.0056) },
-    tPlanoD: { value: null }, tPlanoI: { value: null }, tMuroD: { value: null }, tMuroI: { value: null }, tSondas: { value: null }, tTubos: { value: null }, uN: { value: 1 }, uG: { value: 1 }, uT: { value: 0 }, uTecho: { value: 2.7 }, uAgua: { value: -9 }, uTubo: { value: new THREE.Vector3(1, .972, .86) }, uReb: { value: new THREE.Vector3(1, .885, .63) }, uTam: { value: new THREE.Vector2(.6, .3) }, uEncima: { value: 1 },
+    tPlanoD: { value: null }, tPlanoI: { value: null }, tMuroD: { value: null }, tMuroI: { value: null }, tSondas: { value: null }, tTubos: { value: null }, uN: { value: 1 }, uG: { value: 1 }, uT: { value: 0 }, uTecho: { value: 2.7 }, uAgua: { value: -9 }, uTubo: { value: new THREE.Vector3(1, .972, .86) }, uReb: { value: new THREE.Vector3(1, .885, .63) }, uTam: { value: new THREE.Vector2(.6, .3) }, uEncima: { value: 1 }, uBronce: { value: 0 },
   };
   const carg = new THREE.TextureLoader(), listas = [];
   const tex = (n, color) => { let si; listas.push(new Promise(r => { si = r; })); const t = carg.load(ctx.url("tex/" + n + ".webp"), si, undefined, si); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (color) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, ctx.render.capabilities.getMaxAnisotropy()); return t; };
+  const doble = o => o.side === THREE.DoubleSide ? " if (!gl_FrontFacing) nMun = -nMun;" : ""; // una tela se ve por los dos lados
   const X = { papelC: tex("papel_c", 1), papelN: tex("papel_n"), alfC: tex("alfombra_c", 1), alfN: tex("alfombra_n"), cieC: tex("cielo_c", 1), cieN: tex("cielo_n"), hormC: tex("hormigon_c", 1), hormN: tex("hormigon_n"), mugre: tex("mugre"), pintura: tex("pintura"), carton: tex("carton"), madera: tex("madera") };
   U.tMugre = { value: X.mugre };
 
@@ -89,12 +90,12 @@ export function crea(ctx) {
           vMun = (modelMatrix * pw).xyz; vNor = normalize(mat3(modelMatrix) * nw); }
           ${vertPos}`);
       s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\n" + COMUN + decl)
-        .replace("#include <map_fragment>", `float rug = .8, met = 0., oc = 1., espej = 1.; vec3 nMun = normalize(vNor), E = vec3(0.);\n${cuerpo}`)
+        .replace("#include <map_fragment>", `float rug = .8, met = 0., oc = 1., espej = 1.; vec3 nMun = normalize(vNor), E = vec3(0.);${doble(base)}\n${cuerpo}`)
         .replace("#include <roughnessmap_fragment>", "{ vec3 dn = fwidth(nMun); rug = sqrt(min(1., rug * rug + min(.35, 1.2 * dot(dn, dn)))); } float roughnessFactor = clamp(rug, .08, 1.);").replace("#include <metalnessmap_fragment>", "float metalnessFactor = met;")
         .replace("#include <normal_fragment_maps>", "normal = normalize((viewMatrix * vec4(nMun, 0.)).xyz);")
         .replace("#include <lights_fragment_end>", FIN); if (final) s.fragmentShader = s.fragmentShader.replace("#include <dithering_fragment>", final);
     };
-    m.customProgramCacheKey = () => cuerpo + vert + vertPos + (final || "");
+    m.customProgramCacheKey = () => doble(base) + cuerpo + vert + vertPos + (final || "");
     return m;
   }
 
@@ -143,21 +144,21 @@ export function crea(ctx) {
   const PAL = /* glsl */`
     const vec3 PAL[8] = vec3[8](vec3(.40, .385, .30), vec3(.44, .30, .165), vec3(.34, .205, .10), vec3(.74, .73, .67), vec3(.17, .125, .065), vec3(.09, .088, .082), vec3(.56, .55, .52), vec3(.72, .69, .58));
     const vec3 RUM[8] = vec3[8](vec3(.46, 0., 0.), vec3(.9, 0., 1.), vec3(.5, 0., 2.), vec3(.42, 0., 0.), vec3(.95, 0., 1.), vec3(.62, 0., 0.), vec3(.36, 1., 0.), vec3(.88, 0., 1.));\n`;
-  const objeto = (encima) => hecho({}, {
+  const objeto = (encima, base = {}) => hecho(base, {
     vert: "attribute vec3 aCol; attribute vec3 aTinte; varying vec3 vCol; varying vec3 vTin; varying vec3 vLoc; varying vec3 vNl; varying float vSem;\n" + (encima ? "uniform float uEncima;\n" : ""),
     vertPos: `vCol = aCol; vTin = aTinte; vLoc = position; vNl = normal; vSem = 0.;
       #ifdef USE_INSTANCING
         vSem = fract(instanceMatrix[3].x * 1.37 + instanceMatrix[3].z * 2.11);
       #endif
       ${encima ? "gl_Position.z = (gl_Position.z / gl_Position.w * .04 - .96) * gl_Position.w;" : ""}`,
-    decl: PAL + "uniform sampler2D tPin, tCar, tMad; varying vec3 vCol; varying vec3 vTin; varying vec3 vLoc; varying vec3 vNl; varying float vSem;\n",
+    decl: PAL + "uniform float uBronce; uniform sampler2D tPin, tCar, tMad; varying vec3 vCol; varying vec3 vTin; varying vec3 vLoc; varying vec3 vNl; varying float vSem;\n",
     extra: { tPin: { value: X.pintura }, tCar: { value: X.carton }, tMad: { value: X.madera } },
     cuerpo: /* glsl */`
       int k = int(vCol.g * 255. / 32.); vec3 w = pow(abs(vNl), vec3(4.)); w /= w.x + w.y + w.z; vec3 q = vLoc * 1.1 + vSem * 7.; vec3 R = RUM[k], d;
       if (R.z > 1.5) d = texture2D(tMad, q.zx * vec2(1.3, .8)).rgb * w.y + texture2D(tMad, q.xy).rgb * w.z + texture2D(tMad, q.zy).rgb * w.x;
       else if (R.z > .5) d = texture2D(tCar, q.xz * 1.6).rgb * w.y + texture2D(tCar, q.xy * 1.6).rgb * w.z + texture2D(tCar, q.zy * 1.6).rgb * w.x;
       else d = texture2D(tPin, q.xz).rgb * w.y + texture2D(tPin, q.xy).rgb * w.z + texture2D(tPin, q.zy).rgb * w.x;
-      vec3 c = PAL[k] * (vCol.b * 2.) * (.35 + 1.3 * d.r); if (k == 0 || k == 4) c *= mix(vec3(1.), vTin, 1.); 
+      vec3 c = PAL[k] * (vCol.b * 2.) * (.35 + 1.3 * d.r); if (k == 0 || k == 4) c *= mix(vec3(1.), vTin, 1.); ${encima ? "" : "if (k == 6) c *= mix(vec3(1.), vec3(1.30, .82, .30), uBronce);"}
       if (k == 0) { // óxido que sube del piso, chorrea del borde y se asoma en las picaduras
         vec2 ug = vec2(vMun.x + vMun.z, vMun.y); vec3 m1 = texture2D(tMugre, ug * .55 + vSem).rgb, m2 = texture2D(tMugre, vec2(ug.x * 1.7, ug.y * .35) + vSem * 3.).rgb;
         float ox = smoothstep(.50, .80, m1.b * .55 + d.g * .25 + smoothstep(.42, .0, vMun.y) * .38 + m2.g * .30); c *= .72 + .4 * m1.b; c = mix(c, vec3(.17, .085, .035) * (.6 + .9 * m2.b), ox * .82); d.g += ox * .7; }
@@ -173,7 +174,8 @@ export function crea(ctx) {
         float t = exp(-pow((abs(vUv.y - .5) - .23) / .085, 2.)); float fin = smoothstep(.0, .06, vUv.x) * smoothstep(1., .94, vUv.x);
         vec2 pr = abs(fract(vUv * vec2(96., 46.)) - .5); float pris = mix(.84 + .32 * max(pr.x, pr.y), .95, smoothstep(.2, .6, max(fwidth(vUv.x) * 96., fwidth(vUv.y) * 46.))); float muj = texture2D(tMugre, vUv * .4 + vMun.xz * .3).b;
         vec4 D, I; plano(vMun, 1., D, I); vec3 lej = irrad(D, I, vMun) * .2;
-        if (uTam.y < .2) { t = exp(-pow((vUv.y - .5) / .30, 2.)); on *= 1.5; }
+        if (uTam.x < .4) { vec2 r = vUv - .5; float d = dot(r, r) * 4.; t = .62 + .5 * exp(-d * 5.); fin = 1.; pris = .95; on *= smoothstep(1., .9, d) * .8; } // el globo de vidrio del hotel
+        else if (uTam.y < .2) { t = exp(-pow((vUv.y - .5) / .30, 2.)); on *= 1.5; }
         vec3 c = TUBO * uK * on * (3.6 + 9.5 * t * fin) * pris * (.8 + .4 * muj) + lej * vec3(.9, .88, .78) * pris * .7; gl_FragColor = vec4(c, 1.); }`,
   });
   tuboMat.uniforms = { ...U };
@@ -245,9 +247,73 @@ export function crea(ctx) {
       float a = texture2D(tMugre, vMun.xz * .13 + .5).r, b = texture2D(tMugre, vMun.xz * .41).r, fi = texture2D(tMugre, vMun.zx * .5).b, p = texture2D(tPin, vMun.xz * .7).r; vec2 q = abs(fract(vMun.xz / vec2(3., 2.4) + vec2(.1, .125)) - .5); float viga = smoothstep(.488, .492, max(q.x, q.y));
       vec3 c = vec3(.66, .70, .67) * (.8 + .35 * fi) * (.85 + .3 * p); c *= mix(vec3(1.), vec3(.42, .43, .27), smoothstep(.2, .85, a) * .8); c = mix(c, vec3(.12, .14, .10), smoothstep(.55, .85, b * .7 + a * .5) * .7); c *= mix(1., .45, viga); c *= mix(vec3(1.), vec3(.12, .14, .10), mancha(a * .55 + b * .4 + fi * .35) * .85);
       vec4 D, I; plano(vMun, 1., D, I); diffuseColor = vec4(c, 1.); rug = .62; nMun = vec3(0., vNor.y > 0. ? 1. : -1., 0.); E = irrad(D, I, vMun);` });
-  const NV = { 2: { muro: muro2, zocalo: zocalo2, piso: piso2, cielo: cielo2 }, 3: { muro: muro3, zocalo: zocalo3, piso: piso3, cielo: cielo3, poza, borde } }, hechos = {};
+
+  /* --- nivel 4: el hotel. Papel con medallones, friso de madera y alfombra de rombos: todo por fórmula, gastado --- */
+  const MAD = { tMad: { value: X.madera } }, DMAD = "uniform sampler2D tMad;\n";
+  const DAM = /* glsl */`
+    float ba(float d, float w) { return smoothstep(w, -w, d); }
+    // un medallón con hojas y las guías que los unen; van de a medio salto
+    float damasco(vec2 p) { vec2 c = vec2(.30, .52), q = p / c; q.x += .5 * floor(mod(q.y, 2.)); vec2 f = (fract(q) - .5) * c; float w = max(fwidth(p.x), fwidth(p.y)) * .8 + .0008, ax = abs(f.x), a = atan(f.x, f.y), r = length(f * vec2(1.25, .82));
+      float m = ba(abs(r - .118 - .012 * cos(a * 8.)) - .005, w); m = max(m, ba(r - .080 * (.62 + .38 * abs(cos(a * 3.))), w)); m = max(m, 0.) - ba(r - .020, w); m = max(m, ba(r - .010, w));
+      vec2 h = vec2(ax - .052, abs(f.y) - .182); m = max(m, ba(length(h * mat2(.8, .6, -.6, .8) * vec2(2.6, 1.)) - .040, w)); float t = abs(f.y) - .13; m = max(m, ba(abs(ax - .030 * sin(t * 24.)) - .0035, w) * step(0., t)); return clamp(m, 0., 1.) * clamp(1.5 - w * 60., .25, 1.); }\n`;
+  const muro4 = () => hecho({}, { vert: VMU, vertPos: PMU, decl: DMU + DMAD + DAM, extra: MAD, cuerpo: /* glsl */`
+      float alt = vPlano.y, cara = floor(vNor.x * 3. + vNor.z * 7. + .5) * .37; vec2 g = vec2(vPlano.x * .25 + cara, alt * .25); vec3 mu = texture2D(tMugre, g).rgb; float mu2 = texture2D(tMugre, g * .37 + .21).r, me = texture2D(tMugre, g * 3.7).b; vec3 T = normalize(cross(vec3(0., 1., 0.), nMun)); vec2 r = vec2(0.);
+      float hum = clamp(mu.r + mu2 * .8 - .15, 0., 1.), cho = mu.g * smoothstep(.9, 2.7, alt); vec3 c;
+      if (alt > .96) { // el papel: vino sobre verde botella, con el dibujo apenas brillante
+        float d = damasco(vPlano + vec2(cara, .04)); float raya = .5 + .5 * sin(vPlano.x * 1500.) * clamp(1. - fwidth(vPlano.x) * 500., 0., 1.);
+        c = mix(vec3(.150, .034, .040), vec3(.330, .125, .070), d) * (.78 + .30 * me) * (.95 + .08 * raya); c = mix(c, c * vec3(1.25, 1.05, .72), hum * .6); c *= mix(1., .55, cho); float ju = smoothstep(.004, .0015, abs(fract(vPlano.x / .6 + cara) - .5) * .6); c *= 1. - .35 * ju;
+        float des = smoothstep(.80, .84, mu.b * .5 + mu2 * .5 + .12 * smoothstep(2.4, 2.9, alt)); c = mix(c, vec3(.36, .31, .23) * (.6 + .5 * me), des); rug = mix(.66 - .20 * d, .9, des); r = (vec2(me, mu.b) - .5) * .10; r.x += ju * .3; }
+      else { // el friso: tableros hundidos, zócalo y guardasilla
+        vec2 q = vec2(mod(vPlano.x + cara, .60) - .30, alt - .52); vec2 b = vec2(.225, .30) - abs(q); float d = min(b.x, b.y), dentro = smoothstep(0., .006, d), bis = dentro * smoothstep(.040, .034, d); vec3 ma = texture2D(tMad, (d > 0. ? vPlano.yx * vec2(.9, 1.4) : abs(b.x) < abs(b.y) ? vPlano.yx : vPlano.xy) * 1.1 + cara).rgb;
+        c = vec3(.130, .056, .026) * (.35 + 1.4 * ma.r) * (.8 + .4 * me); c *= mix(1., .62, bis * .6); c *= mix(1., .30, smoothstep(.006, .0, abs(d)) * .8); vec2 lado = b.x < b.y ? vec2(-sign(q.x), 0.) : vec2(0., -sign(q.y)); r = lado * bis * -.55 + (ma.gb - .5) * .06;
+        float gu = smoothstep(.885, .889, alt); if (alt > .885) { float u = (alt - .885) / .075; c = vec3(.150, .066, .030) * (.4 + 1.3 * ma.r); r = vec2(0., (u - .5) * 1.5); } c *= mix(vec3(1.), vec3(.6, .55, .45), hum * .4); rug = .30 + .22 * me + .1 * gu; }
+      float mn = mancha(mu.r * .4 + mu2 * .55 + mu.b * .35 + .12 * (1. - alt / 2.9)); c *= mix(vec3(1.), vec3(.20, .16, .14), mn * .85); diffuseColor = vec4(c, 1.); nMun = normalize(nMun + T * r.x + vec3(0., 1., 0.) * r.y);
+      E = irrad(texture2D(tMuroD, vLuz), texture2D(tMuroI, vLuz), vMun) * (.62 + .38 * smoothstep(0., .22, alt)) * pie(vMun);` });
+  const zocalo4 = () => hecho({}, { vert: "attribute vec2 aLuz; varying vec2 vLuz;\n", vertPos: "vLuz = aLuz;", decl: "uniform sampler2D tMuroD, tMuroI; varying vec2 vLuz;\n" + DMAD, extra: MAD,
+    cuerpo: /* glsl */`float s = texture2D(tMad, vec2(vMun.x + vMun.z, vMun.y * 3.)).r; diffuseColor = vec4(vMun.y > 1. ? vec3(.40, .33, .22) * (.7 + .5 * s) : vec3(.085, .036, .018) * (.5 + 1.2 * s), 1.); rug = .34 + .2 * s; E = irrad(texture2D(tMuroD, vLuz), texture2D(tMuroI, vLuz), vMun) * (vMun.y > 1. ? 1. : .8) * pie(vMun);` });
+  const piso4 = () => hecho({}, { decl: "uniform sampler2D tAlfC, tAlfN;\n", extra: { tAlfC: { value: X.alfC }, tAlfN: { value: X.alfN } }, cuerpo: /* glsl */`
+      float a = texture2D(tMugre, vMun.xz * .083).r, b = texture2D(tMugre, vMun.zx * .19 + .4).r, fi = texture2D(tMugre, vMun.xz * .6).b; vec3 n = texture2D(tAlfN, vMun.xz / .7).xyz; float pe = texture2D(tAlfC, vMun.xz / .5).g;
+      vec2 p = vMun.xz / vec2(.80, .80), q = abs(fract(p) - .5), q2 = abs(fract(p + .5) - .5); float d = min(q.x + q.y, 1. - q.x - q.y), w = max(fwidth(p.x), fwidth(p.y)) * .8 + .002, lej = clamp(1.4 - w * 9., 0., 1.); float s = q.x + q.y; // rombos dentro de rombos
+      float r1 = smoothstep(w, -w, s - .5), r2 = smoothstep(w, -w, abs(s - .5) - .045), r3 = smoothstep(w, -w, abs(s - .30) - .018), r4 = smoothstep(w, -w, s - .13), r5 = smoothstep(w, -w, q2.x + q2.y - .11), r6 = smoothstep(w, -w, abs(q2.x + q2.y - .24) - .020);
+      vec3 c = mix(vec3(.060, .062, .052), vec3(.215, .028, .030), r1); c = mix(c, vec3(.36, .205, .075), max(r2, max(r3 * r1, r5)) * lej * .9); c = mix(c, vec3(.05, .055, .048), r4 * r1); c = mix(c, vec3(.18, .045, .035), r6 * (1. - r1));
+      c *= .45 + 1.1 * pe; float gas = smoothstep(.25, .8, fi * .6 + a * .7), moj = smoothstep(.45, .75, a + b * .45 + (fi - .5) * .35); c = mix(c, vec3(dot(c, vec3(.4))) * vec3(1.5, 1.3, 1.05), gas * .45); c *= mix(vec3(1.), vec3(.42, .37, .32), moj);
+      vec4 D, I; plano(vMun, 0., D, I); diffuseColor = vec4(c, 1.); rug = mix(n.b, .55, moj * .7); vec2 r = (n.xy * 2. - 1.) * mix(1., .5, moj); nMun = normalize(vec3(r.x, 1., -r.y)); espej = .4; E = irrad(D, I, vMun) * pie(vMun);` });
+  const cielo4 = () => hecho({}, { decl: "uniform sampler2D tPin;\n", extra: { tPin: { value: X.pintura } }, cuerpo: /* glsl */`
+      float a = texture2D(tMugre, vMun.xz * .13 + .5).r, b = texture2D(tMugre, vMun.xz * .41).r, fi = texture2D(tMugre, vMun.zx * .5).b, p = texture2D(tPin, vMun.xz * .7).r; vec2 cc = (vMun.xz - vec2(1.2, .9)) / vec2(3., 2.4), q = (fract(cc + .5) - .5) * vec2(3., 2.4); vec2 bo = vec2(1.5, 1.2) - abs(q); float d = min(bo.x, bo.y), ro = length(q), an = atan(q.x, q.y);
+      float mo = smoothstep(.030, .020, abs(d - .26)) + smoothstep(.012, .006, abs(d - .19)); float flo = smoothstep(.012, -.012, abs(ro - .46 - .03 * cos(an * 12.)) - .016) + smoothstep(.01, -.01, ro - .40 * (.80 + .20 * abs(cos(an * 6.)))) * .5;
+      vec3 c = vec3(.60, .53, .41) * (.78 + .35 * fi) * (.85 + .3 * p); c *= mix(vec3(1.), vec3(.55, .40, .24), smoothstep(.2, .85, a) * .75); c *= mix(vec3(1.), vec3(.5, .38, .25), smoothstep(.5, .8, b * .7 + a * .4) * .7); float gr = smoothstep(.985, .995, 1. - abs(texture2D(tMugre, vMun.xz * .09).g - .30)); c *= 1. - .5 * gr; c *= mix(vec3(1.), vec3(.20, .16, .12), mancha(a * .55 + b * .4 + fi * .35) * .85);
+      vec4 D, I; plano(vMun, 1., D, I); diffuseColor = vec4(c, 1.); rug = .75; float h = min(mo, 1.) * .012 + min(flo, 1.) * .010; vec3 x1 = dFdx(vMun), x2 = dFdy(vMun); vec3 N0 = vec3(0., vNor.y > 0. ? 1. : -1., 0.), r1 = cross(x2, N0), r2 = cross(N0, x1); float de = dot(x1, r1); nMun = normalize(abs(de) * N0 - sign(de) * (dFdx(h) * r1 + dFdy(h) * r2)); E = irrad(D, I, vMun) * (1. - .22 * min(1., mo + flo) * step(.5, fi + .3));` });
+
+  /* --- nivel 5: la fiesta. Rayas de carpa, globos pintados, baldosas de colores con challa --- */
+  const PAS = /* glsl */`vec3 pastel(float h) { h = fract(h) * 5.; return h < 1. ? vec3(.80, .20, .24) : h < 2. ? vec3(.86, .60, .13) : h < 3. ? vec3(.17, .47, .62) : h < 4. ? vec3(.30, .55, .27) : vec3(.62, .30, .56); }\n`;
+  const muro5 = () => hecho({}, { vert: VMU, vertPos: PMU, decl: DMU + PAS, cuerpo: /* glsl */`
+      float alt = vPlano.y, cara = floor(vNor.x * 3. + vNor.z * 7. + .5) * .37; vec2 g = vec2(vPlano.x * .25 + cara, alt * .25); vec3 mu = texture2D(tMugre, g).rgb; float mu2 = texture2D(tMugre, g * .37 + .21).r, me = texture2D(tMugre, g * 3.7).b, w = max(fwidth(vPlano.x), fwidth(alt)) * .8 + .0006; vec3 c;
+      float pl = smoothstep(-w, w, abs(fract(vPlano.x / .40) - .5) * .40 - .10); vec3 bajo = mix(vec3(.80, .74, .60), vec3(.70, .24, .23), pl); // carpa de circo hasta el pecho
+      vec2 q = vec2(vPlano.x, alt) / vec2(.62, .56); q.x += .5 * floor(mod(q.y, 2.)); vec2 id = floor(q), f = (fract(q) - .5) * vec2(.62, .56); float h = h12(id + cara * 9.); vec3 alto = vec3(.80, .71, .52); // y globos pintados arriba
+      float bl = length((f - vec2((h - .5) * .16, .06)) * vec2(1.12, .96)) - .092, hi = abs(f.x - (h - .5) * .16 - .012 * sin(f.y * 34.)) - .0022; alto = mix(alto, vec3(.50, .43, .30), smoothstep(w, -w, hi) * step(f.y, -.03) * .8); float bi = smoothstep(w, -w, bl); alto = mix(alto, pastel(h * 3.7), bi * .85); alto = mix(alto, vec3(.95, .9, .8), bi * smoothstep(.022, .010, length(f - vec2((h - .5) * .16 - .032, .105))) * .7);
+      float on = 1.12 + .035 * abs(sin(vPlano.x * 3.14159 / .20)); c = mix(bajo, alto, smoothstep(-w, w, alt - on)); c = mix(c, vec3(.80, .58, .16), smoothstep(w, -w, abs(alt - on - .012) - .014)); c *= .80 + .30 * me;
+      float hum = clamp(mu.r + mu2 * .8 - .15, 0., 1.), cho = mu.g * smoothstep(.2, 2.9, alt), baj = smoothstep(.7, 0., alt - mu.b * .5); c *= mix(vec3(1.), vec3(.66, .56, .40), hum * .7); c *= mix(vec3(1.), vec3(.62, .52, .38), cho * .7); c *= mix(vec3(1.), vec3(.55, .48, .40), baj * .6);
+      float des = smoothstep(.78, .82, mu.b * .5 + mu2 * .5); c = mix(c, vec3(.52, .49, .42) * (.6 + .6 * me), des * .85); float mn = mancha(mu.r * .4 + mu2 * .55 + mu.b * .35 + .12 * (1. - alt / 3.1)); c *= mix(vec3(1.), vec3(.22, .16, .16), mn * .85);
+      diffuseColor = vec4(c, 1.); rug = .52 + .2 * me + des * .2; vec3 T = normalize(cross(vec3(0., 1., 0.), nMun)); vec2 r = (vec2(me, mu.b) - .5) * .10; nMun = normalize(nMun + T * r.x + vec3(0., 1., 0.) * r.y);
+      E = irrad(texture2D(tMuroD, vLuz), texture2D(tMuroI, vLuz), vMun) * (.62 + .38 * smoothstep(0., .22, alt)) * pie(vMun);` });
+  const zocalo5 = () => hecho({}, { vert: "attribute vec2 aLuz; varying vec2 vLuz;\n", vertPos: "vLuz = aLuz;", decl: "uniform sampler2D tMuroD, tMuroI; varying vec2 vLuz;\n",
+    cuerpo: /* glsl */`float s = texture2D(tMugre, vMun.xz * .31 + vMun.y).b; diffuseColor = vec4((vMun.y > 1. ? vec3(.68, .60, .44) : vec3(.14, .33, .42)) * (.65 + .6 * s), 1.); rug = .36 + .2 * s; E = irrad(texture2D(tMuroD, vLuz), texture2D(tMuroI, vLuz), vMun) * .9 * pie(vMun);` });
+  const piso5 = () => hecho({}, { decl: PAS, cuerpo: /* glsl */`
+      float a = texture2D(tMugre, vMun.xz * .083).r, b = texture2D(tMugre, vMun.zx * .19 + .4).r, fi = texture2D(tMugre, vMun.xz * .6).b, me = texture2D(tMugre, vMun.zx * 2.3).b; vec2 p = vMun.xz / .40, id = floor(p), f = fract(p) - .5; float w = max(fwidth(p.x), fwidth(p.y)) * .7 + .002, dam = mod(id.x + id.y, 2.);
+      vec3 c = mix(vec3(.74, .66, .48), vec3(.20, .40, .43), dam); c = mix(c, vec3(.66, .24, .20), step(.93, h12(id + 3.)) * dam); c *= .82 + .18 * h12(id) + .14 * (me - .5); float ju = smoothstep(.488 - w, .496, max(abs(f.x), abs(f.y))); c *= 1. - .55 * ju * clamp(1.5 - w * 12., 0., 1.);
+      float su = smoothstep(.2, .85, a + b * .5 + (fi - .5) * .3); c *= mix(vec3(1.), vec3(.55, .48, .38), su * .8); float challa = 0.; vec3 cc = c; // challa pisoteada: papelitos sueltos, más donde hubo más fiesta
+      float dens = smoothstep(.30, .75, texture2D(tMugre, vMun.zx * .11 + .7).r + fi * .35); for (int k = 0; k < 2; k++) { vec2 u = vMun.xz / (k == 0 ? .050 : .071) + float(k) * 7.3, i = floor(u), o = vec2(h12(i + 5.), h12(i + 11.)); float h = h12(i + 23.), an = h * 40.; vec2 z = (fract(u) - .5 - (o - .5) * .5); z = vec2(z.x * cos(an) - z.y * sin(an), z.x * sin(an) + z.y * cos(an)); float s = step(h, dens * .5) * smoothstep(.02, -.02, max(abs(z.x) - .17, abs(z.y) - .11) - fwidth(u.x) * .3) * clamp(1.6 - fwidth(u.x) * 1.6, 0., 1.); cc = mix(cc, pastel(h * 17.) * (.75 + .3 * me), s); challa = max(challa, s); }
+      c = cc; vec4 D, I; plano(vMun, 0., D, I); diffuseColor = vec4(c, 1.); rug = mix(.26 + .22 * me + su * .22, .85, max(challa, ju * .6)); vec2 r = (vec2(h12(id + 9.), h12(id + 19.)) - .5) * .014 + (vec2(me, fi) - .5) * .02; nMun = normalize(vec3(r.x, 1., r.y)); espej = .8; E = irrad(D, I, vMun) * pie(vMun);` });
+  const cielo5 = () => hecho({}, { decl: "uniform sampler2D tCieC, tCieN;\n", extra: { tCieC: { value: X.cieC }, tCieN: { value: X.cieN } }, cuerpo: /* glsl */`
+      vec2 id = floor(vMun.xz / .6), u = vMun.xz / 1.2, en = fract(vMun.xz / .6); vec4 c = texture2D(tCieC, u); vec3 n = texture2D(tCieN, u).xyz; float a = texture2D(tMugre, vMun.xz * .13 + .5).r, b = texture2D(tMugre, vMun.xz * .41).r, fi = texture2D(tMugre, vMun.zx * .5).b, h = h12(id), nu = texture2D(tMugre, vMun.xz * .16 + .13).b * .6 + texture2D(tMugre, vMun.xz * .47).b * .4;
+      vec3 cel = mix(vec3(.36, .60, .74), vec3(.92, .90, .84), smoothstep(.44, .62, nu)); c.rgb *= mix(vec3(1.), cel, .85) * (.88 + .14 * h); c.rgb *= mix(vec3(1.), vec3(.60, .47, .30), smoothstep(.25, .8, a * (.5 + h)) * .7); c.rgb *= .9 + .2 * fi; c.rgb *= mix(vec3(1.), vec3(.24, .18, .18), mancha(a * .55 + b * .4 + fi * .35) * .8); // un cielo pintado, con nubes
+      float bor = max(abs(en.x - .5), abs(en.y - .5)); vec4 D, I; plano(vMun, 1., D, I); diffuseColor = vec4(c.rgb, 1.); rug = n.b; vec2 r = n.xy * 2. - 1. + (h12(id + 9.) - .5) * .03; nMun = normalize(vec3(r.x, vNor.y > 0. ? 1. : -1., -r.y)); E = irrad(D, I, vMun); if (h12(id + 31.) < .010 && bor < .475) { diffuseColor.rgb *= .015; E *= .25; }` });
+  const NV = { 2: { muro: muro2, zocalo: zocalo2, piso: piso2, cielo: cielo2 }, 3: { muro: muro3, zocalo: zocalo3, piso: piso3, cielo: cielo3, poza, borde }, 4: { muro: muro4, zocalo: zocalo4, piso: piso4, cielo: cielo4 }, 5: { muro: muro5, zocalo: zocalo5, piso: piso5, cielo: cielo5 } }, hechos = {};
   // Lo propio de cada nivel: sus superficies (se arman al pedirlas), el color de su luz y el alto de su cielo.
-  const LUZ = { 1: [[1, .972, .86], [1, .885, .63], 1, [.6, .3]], 2: [[1, .66, .30], [1, .62, .34], .62, [.55, .055]], 3: [[.84, .97, 1], [.70, .94, .93], 1.12, [.6, .3]] };
-  const nivel = (nv, alto) => { const [a, b, k, t] = LUZ[nv]; U.uTubo.value.set(...a); U.uReb.value.set(...b); U.uK.value = k; U.uTam.value.set(...t); U.uTecho.value = alto; U.uAgua.value = -9; if (nv === 1) return { muro, zocalo, piso, cielo }; return hechos[nv] || (hechos[nv] = Object.fromEntries(Object.entries(NV[nv]).map(([n, f]) => [n, f()]))); };
-  return { U, X, muro, zocalo, piso, cielo, objeto: objeto(false), enMano: objeto(true), tubo: tuboMat, nivel, hecho, listo: Promise.all(listas) };
+  const LUZ = { 1: [[1, .972, .86], [1, .885, .63], 1, [.6, .3]], 2: [[1, .66, .30], [1, .62, .34], .62, [.55, .055]], 3: [[.84, .97, 1], [.70, .94, .93], 1.12, [.6, .3]], 4: [[1, .78, .46], [1, .62, .36], .92, [.22, .22]], 5: [[1, .94, .84], [1, .84, .72], 1, [.6, .3]] };
+  const nivel = (nv, alto) => { const [a, b, k, t] = LUZ[nv]; U.uTubo.value.set(...a); U.uReb.value.set(...b); U.uK.value = k; U.uTam.value.set(...t); U.uTecho.value = alto; U.uAgua.value = -9; U.uBronce.value = nv === 4 ? 1 : 0; if (nv === 1) return { muro, zocalo, piso, cielo }; return hechos[nv] || (hechos[nv] = Object.fromEntries(Object.entries(NV[nv]).map(([n, f]) => [n, f()]))); };
+  // Un globo: látex brillante que deja pasar algo de luz. El color va por instancia (aTinte) o en `tinte`.
+  const globo = tinte => hecho({}, { vert: tinte ? "varying vec3 vLoc;\n" : "attribute vec3 aTinte; varying vec3 vTin; varying vec3 vLoc;\n", vertPos: (tinte ? "" : "vTin = aTinte; ") + "vLoc = position;", decl: tinte ? "uniform vec3 uTinte; varying vec3 vLoc;\n" : "varying vec3 vTin; varying vec3 vLoc;\n", extra: tinte ? { uTinte: { value: tinte } } : {}, cuerpo: /* glsl */`
+      vec3 V = normalize(cameraPosition - vMun); float bor = 1. - clamp(dot(nMun, V), 0., 1.), pol = texture2D(tMugre, vLoc.xy * 1.3 + vLoc.z).b; diffuseColor = vec4(${tinte ? "uTinte" : "vTin"} * (.70 + .5 * pol) * mix(1., .62, bor * bor), 1.); rug = .13 + .10 * pol; E = irrSonda(vMun + nMun * .1, nMun) * .8 + irrSonda(vMun, -nMun) * .45 * (.4 + bor);` });
+  return { U, X, muro, zocalo, piso, cielo, objeto: objeto(false), tela: objeto(false, { side: THREE.DoubleSide }), globo, enMano: objeto(true), tubo: tuboMat, nivel, hecho, listo: Promise.all(listas) };
 }

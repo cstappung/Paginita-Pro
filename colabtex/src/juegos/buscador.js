@@ -95,7 +95,7 @@ export const APODOS = {
   pool: "billar pool ocho bolas 8 ball bola ocho mesa taco lisas rayadas",
   topo: "impostor among us traidor topo tareas sabotaje deduccion deducción mafia infiltrado",
   pokemon: "pokemon showdown combates equipos entrenador",
-  trastienda: "backrooms back rooms terror miedo horror susto oficinas pasillos amarillo inquilino tuneles vapor farolero lampara piscinas agua bañista reflejo poolrooms",
+  trastienda: "backrooms back rooms terror miedo horror susto oficinas pasillos amarillo inquilino tuneles vapor farolero lampara piscinas agua bañista reflejo poolrooms hotel ascensor botones reloj maleta fiesta cumpleaños globo payaso animador torta",
   boxhead: "box head zombis demonios disparos armas",
   haxball: "futbol soccer pelota arco goles",
   bt3: "dragon ball budokai tenkaichi goku pelea ps2",

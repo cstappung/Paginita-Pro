@@ -49,6 +49,14 @@ module.exports = {
         window.anda = () => { const q = T.est.inq, k = 1 / 30; d -= k * .75; q.x = q.xa = x - Math.sin(a) * d; q.z = q.za = z - Math.cos(a) * d; q.giro = a + Math.PI; q.v = q.anda = .75; q.est = "ronda"; q.fuera = false; q.t = 3; T.est.t += k; T.est.dir.tension = 0; Object.assign(T.ctx.cuerpo, { miedo: 0, F: 0 }); T.pinta(k); }; T.pon(x, z, a, .02); T.sinNegro(); for (let i = 0; i < 6; i++) anda(); }); },
     cuadro: s => s.ev(() => anda()) },
 
+  /* El Animador viene por la sala de la fiesta y la cabeza se le infla de tanto mirarlo. */
+  trastiendafiesta: { url: "juegos/trastienda/index.html?semilla=4242&nivel=5&c=baja&dpr=1", lento: 1, vista: [960, 720], dur: 5, foto: 3.6, css: QUITA + ".ts-meta,.ts-aviso,.ts-dice,.ts-usa{display:none!important}",
+    async prepara(s) { await s.p.waitForFunction(() => window.__trastienda && __trastienda.estado === "portada", null, { timeout: 120000 });
+      await s.ev(() => { const T = __trastienda, M = T.M; T.para = true; T.ciego = true; T.accion("solo"); T.accion("adentro"); T.avanza(60, {});
+        const x = 44.35, z = 29.41, a = Math.PI / 2; T.ciego = false; T.est.jug[0].linterna = 0; T.vista.s.on = 0; T.est.dir.calma = 99; T.ctx.ajustes.movimiento = false; let d = 2.95, ve = .25;
+        window.anda = () => { const q = T.est.inq, k = 1 / 30; d -= k * .14; ve = Math.min(.96, ve + k * .16); q.x = q.xa = x - Math.sin(a) * d; q.z = q.za = z - Math.cos(a) * d; q.giro = a + Math.PI; q.v = q.anda = .22; q.ve = ve; q.est = "acecha"; q.fuera = false; q.t = 3; T.est.t += k; T.est.dir.tension = 0; Object.assign(T.ctx.cuerpo, { miedo: 0, F: 0 }); T.pinta(k); }; T.pon(x, z, a, .2); T.sinNegro(); for (let i = 0; i < 6; i++) anda(); }); },
+    cuadro: s => s.ev(() => anda()) },
+
   mascotas: { pagina: `<!doctype html><html lang="es"><body style="margin:0"><iframe id="f" src="juegos/mascotas/index.html" style="border:0;width:100vw;height:100vh;display:block"></iframe><script>
     const C = (k, i) => "ma:u~" + k + i, ahora = 1795014000000, E = (n, e, w) => ({ v: 1, n, e, g: 40, s: { hunger: 92, happiness: 95, energy: 90, hygiene: 96 }, ls: Date.now(), w });
     const DECO = [["rug", 0], ["bed", 0], ["lamp", 0], ["sunflower", 0], ["ball", 0], ["house", 0], ["duck", 0], ["table", 0], ["crown", 0, "hat"], ["cape", 0, "outfit"]];

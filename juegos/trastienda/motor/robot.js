@@ -10,7 +10,8 @@
   // `lider`: número de la persona a la que acompaña (en vez de jugar por su cuenta).
   // Como compañero habla en susurros (`e.di` → suceso "dice"), avisa antes de que te cacen, registra archivadores y obedece «espera» y «sígueme».
   const FRASES = { hola: 1, oye: 3, detras: 2, ahi: 1, corre: 1, archivador: 2, fusible: 1, pila: 1, lata: 1, gracias: 2, saca: 2, tablero: 1, corte: 1, salida: 1, espera: 1, sigue: 1, sefue: 1,
-    oyeT: 2, apagaT: 2, archivadorT: 2, fusibleT: 1, lataT: 1, tableroT: 1, corteT: 1, salidaT: 1, oyeP: 2, debajoP: 2, correP: 1, archivadorP: 2, fusibleP: 1, lataP: 1, tableroP: 1, corteP: 1 }; // con T, solo en los túneles; con P, solo en las piscinas
+    oyeT: 2, apagaT: 2, archivadorT: 2, fusibleT: 1, lataT: 1, tableroT: 1, corteT: 1, salidaT: 1, oyeP: 2, debajoP: 2, correP: 1, archivadorP: 2, fusibleP: 1, lataP: 1, tableroP: 1, corteP: 1,
+    oyeH: 2, correH: 1, archivadorH: 2, fusibleH: 1, lataH: 1, tableroH: 1, corteH: 1, salidaH: 1, oyeF: 2, ahiF: 1, correF: 1, sefueF: 1, archivadorF: 2, fusibleF: 1, lataF: 1, tableroF: 1, corteF: 1, salidaF: 1 }; // con T, solo en los túneles; P, piscinas; H, hotel; F, fiesta
   const robot = function (est, k, cuidado, ciego, lider) {
     const j = est.jug[k], m = est.mapa, libre = M.camina(m.s, m.muebles, 2), campo = {}, r = M.azar(est.semilla + 77 + k);
     let giro = j.giro, alza = 0, huye = 0, quieto = 0, dentroT = 0, pulso = 0, atasco = 0, vx = 0, vz = 0, notas = m.sueltos.map((o, i) => i).filter(i => m.sueltos[i].t === "nota"), cand = null, candT = 0;
@@ -28,7 +29,7 @@
     const mira = (x, z) => { giro = Math.atan2(j.x - x, j.z - z); };
     /* --- lo que nota y dice --- */
     const voz = { ult: -99, por: {}, va: null, cola: [], n: {} }; let apunta = null, cj2 = -1, cjT = 0, quietoL = 0, dt = 99, veo = false; const jefe = lider >= 0 ? est.jug[lider] : null;
-    const propio = ["", "", "T", "P"][est.nivel || 1], di = (id0, cada, hueco) => { const id = FRASES[id0 + propio] ? id0 + propio : id0; if (!FRASES[id]) return false; if (est.t - voz.ult < hueco || est.t - (voz.por[id] === undefined ? -999 : voz.por[id]) < cada) return false; const i = voz.n[id] = (voz.n[id] === undefined ? -1 : voz.n[id]) + 1; voz.va = id + i % FRASES[id]; voz.ult = voz.por[id] = est.t; return true; };
+    const propio = ["", "", "T", "P", "H", "F"][est.nivel || 1], di = (id0, cada, hueco) => { const id = FRASES[id0 + propio] ? id0 + propio : id0; if (!FRASES[id]) return false; if (est.t - voz.ult < hueco || est.t - (voz.por[id] === undefined ? -999 : voz.por[id]) < cada) return false; const i = voz.n[id] = (voz.n[id] === undefined ? -1 : voz.n[id]) + 1; voz.va = id + i % FRASES[id]; voz.ult = voz.por[id] = est.t; return true; };
     function atento() {
       const q = est.inq; if (!j.vivo || j.fuera || j.caido) return; if (lider < 0 || !jefe) return;
       for (const v of est.ev) switch (v[0]) { // est.ev trae todavía lo del paso anterior
@@ -80,6 +81,23 @@
       if (nota < 0.8 || !(j.hasta > 0.02) || d > (cuidado > 0.4 ? 9 : 6)) { tieso = 0; return null; }
       tieso += T.DT; if (q.est === "persigue" && d < 1.6 && q.pierde < 0.4) return null; return tieso > 26 ? null : e;
     }
+    // Hotel: lo oye detrás (la campanilla) o se lo topa, y le sostiene la mirada. El descuidado se cansa antes.
+    let vig = 0, vigT = 0, vigR = 0.6;
+    function vigila(e, q, d) {
+      const suena = q.est === "persigue" && q.quien === k, topa = !q.fuera && q.est !== "lejos" && d < 11 && T.seVen(est, j.x, j.z, q.x, q.z) && Math.cos(Math.atan2(j.x - q.x, j.z - q.z) - j.giro) > 0.55;
+      if (q.fuera || q.bobo > 0 || est.nivel !== 4) { vig = 0; vigT = 0; return null; }
+      if (vig <= 0) { vigT = suena || topa || vigT < 0 ? vigT + T.DT : 0; if (suena && vigT < 0) vigT = 0; if (vigT < vigR) return null; vigT = 0; vigR = 0.35 + r() * 0.5 + (1 - cuidado) * r() * 1.5; vig = lider >= 0 ? 1.3 : 1.2 + cuidado * 8; }
+      vig -= T.DT; if (vig <= 0) { vigT = -1.2; return null; }
+      if (!T.seVen(est, j.x, j.z, q.x, q.z)) { vig = Math.min(vig, 0.6); }
+      mira(q.x, q.z); e.giro = giro; e.linterna = !j.linterna && !j.linA && pulso % 20 === 0; if (d < 2.2 && cuidado > 0.4) e.az = 0.8; return e;
+    }
+    // Fiesta: en cuanto lo nota baja la vista y sigue de memoria, mirando el piso.
+    let baja = 0, bajaT = 0;
+    function esquiva(e, q, d) {
+      const ve = !q.fuera && q.est !== "lejos" && d < 17 && T.seVen(est, j.x, j.z, q.x, q.z) && Math.cos(Math.atan2(j.x - q.x, j.z - q.z) - j.giro) > 0.6;
+      if (baja > 0) baja -= T.DT; else { bajaT = ve ? bajaT + T.DT : 0; if (bajaT > 0.3 + (1 - cuidado) * 1.7) { bajaT = 0; baja = 1 + cuidado * 3; } }
+      if (baja > 0) e.alza = -1.25;
+    }
     const piensa = function () {
       const q = est.inq, e = { ax: 0, az: 0, giro, alza, agacha: false, corre: false, usa: false, aguanta: false, linterna: false };
       if (j.caido || !j.vivo || j.espera || j.fuera) { huye = 0; cand = null; return e; }
@@ -96,8 +114,9 @@
         return e;
       }
       dentroT = 0;
-      if (est.nivel > 1 && !(j.haz > 0 && !caza)) { if (est.nivel === 2) { if (!caza || (cuidado > 0.3 && d < 9)) { if (caza) { nota = 1; } const v = aOscuras(e, q, d); if (v) { v.corre = caza && v.az < 0; return v; } } } else { const v = quietud(e, q, d); if (v) { if (jefe) j.da = lider; return v; } } }
-      if ((caza && cuidado > 0.15) || (lider >= 0 && jefe.dentro >= 0 && !jefe.preso && !q.fuera && dt < 11)) { // te cazan, o el jefe ya se escondió
+      if (est.nivel === 4) { const v = vigila(e, q, d); if (v) return v; } if (est.nivel === 5) esquiva(e, q, d);
+      if ((est.nivel === 2 || est.nivel === 3) && !(j.haz > 0 && !caza)) { if (est.nivel === 2) { if (!caza || (cuidado > 0.3 && d < 9)) { if (caza) { nota = 1; } const v = aOscuras(e, q, d); if (v) { v.corre = caza && v.az < 0; return v; } } } else { const v = quietud(e, q, d); if (v) { if (jefe) j.da = lider; return v; } } }
+      if ((caza && cuidado > 0.15 && est.nivel !== 4) || (lider >= 0 && jefe.dentro >= 0 && !jefe.preso && !q.fuera && dt < 11)) { // te cazan, o el jefe ya se escondió
         if (candT-- <= 0 || cand === null) { // un casillero a mano y que no esté hacia él
           candT = 40; let mv = 1e9; cand = -1;
           m.casilleros.forEach((o, i) => { const v = llega(o.fx, o.fz)[M.cerca(libre, Math.floor(j.x / CEL), Math.floor(j.z / CEL), 5)] * CEL, w = Math.hypot(o.fx - q.x, o.fz - q.z); const p = v + (w < v ? 14 : 0) + (T.seVen(est, q.x, q.z, o.fx, o.fz) ? 7 : 0); if (p < mv) { mv = p; cand = i; } });

@@ -320,17 +320,17 @@ for s in (-1, 1):
 for y in (-.62, -.38, -.14): p.caja(0, y, .075, .46, .022, .075, PLAST, .7, .006)
 
 
-def exporta():
+def exporta(archivo, suelos, largas):
     ix = {}; bv, bn, bc, bt = [], [], [], []; nv = nt = 0; rg = np.random.default_rng(1)
     d = rg.normal(size=(40, 3)); d /= np.linalg.norm(d, axis=1, keepdims=True)
     for nom, p in PZ.items():
         b = p.b
         for _ in range(3):
-            l = [e for e in b.edges if e.calc_length() > (.3 if nom not in ('hoja', 'hojaSalida', 'ducto', 'canio', 'canioChico', 'hojaMetal', 'compuerta', 'silla_alta') else 9)]
+            l = [e for e in b.edges if e.calc_length() > (.3 if nom not in largas else 9)]
             if l: bmesh.ops.subdivide_edges(b, edges=l, cuts=1, use_grid_fill=True)
         bmesh.ops.triangulate(b, faces=b.faces[:]); bmesh.ops.recalc_face_normals(b, faces=b.faces[:]) if nom not in () else None
         b.normal_update(); b.verts.ensure_lookup_table(); arb = BVHTree.FromBMesh(b)
-        zp = min(v.co.z for v in b.verts); suelo = nom in ('casillero', 'casilleroHueco', 'archivador', 'archivadorAbierto', 'archivadorHueco', 'escritorio', 'silla', 'cajas', 'estante', 'bidon', 'herramienta', 'caldera', 'silla_alta', 'banca', 'bomba')
+        zp = min(v.co.z for v in b.verts); suelo = nom in suelos
         pts = {}; V, N, C, T = [], [], [], []
         for f in b.faces:
             tri = []
@@ -354,7 +354,10 @@ def exporta():
         ix[nom] = [nv, len(V), nt, len(T)]; bv.append(V); bn.append(N); bc.append(C); bt.append(T); nv += len(V); nt += len(T); print(nom, len(V), len(T))
     o = np.vstack(bv).astype('<f4').tobytes() + (np.vstack(bn) * 127).round().astype('i1').tobytes() + (np.clip(np.vstack(bc), 0, 1) * 255).round().astype('u1').tobytes()
     while len(o) % 4: o += b'\0'
-    o += np.vstack(bt).astype('<u4').tobytes(); open(SAL + 'piezas.bin', 'wb').write(o); json.dump({'v': nv, 't': nt, 'piezas': ix}, open(SAL + 'piezas.json', 'w')); print(nv, nt, len(o) // 1024, 'KB')
+    o += np.vstack(bt).astype('<u4').tobytes(); open(SAL + archivo + '.bin', 'wb').write(o); json.dump({'v': nv, 't': nt, 'piezas': ix}, open(SAL + archivo + '.json', 'w')); print(nv, nt, len(o) // 1024, 'KB')
 
 
-exporta()
+
+if __name__ == '__main__':
+    exporta('piezas', ('casillero', 'casilleroHueco', 'archivador', 'archivadorAbierto', 'archivadorHueco', 'escritorio', 'silla', 'cajas', 'estante', 'bidon', 'herramienta', 'caldera', 'silla_alta', 'banca', 'bomba'),
+            ('hoja', 'hojaSalida', 'ducto', 'canio', 'canioChico', 'hojaMetal', 'compuerta', 'silla_alta'))
