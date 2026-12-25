@@ -800,13 +800,13 @@ const opcionesDe = p => Object.fromEntries(["mapa", "escuadra", "tiempo", "malla
   .filter(k => p[k] !== undefined && p[k] !== null).map(k => [k, p[k]]));
 
 /* Una única invitación por partida; las solicitudes simultáneas convergen. */
-export async function pedirRevancha(pid, quien) {
+export async function pedirRevancha(pid, quien, cambios) {   // `cambios`: lo que esta vez va distinto (Trastienda: el nivel)
   const original = (await get(ref(db, P + "/" + pid))).val();
   if (!original?.fin || !original.jugadores?.[quien.uid]) throw new Error("La partida debe terminar antes de pedir revancha.");
   if (original.revancha) return original.revancha;
   const candidata = await crearPartida(original.juego, quien, {
     origen: pid, cupo: cupoDe(original), lado: original.lado || LADO,
-    ...opcionesDe(original)
+    ...opcionesDe(original), ...(cambios || {})
   });
   let res;
   try {

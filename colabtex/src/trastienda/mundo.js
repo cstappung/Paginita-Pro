@@ -29,14 +29,14 @@ export async function bajaPiezas(ctx) {
 }
 
 export function crea(ctx, mapa, luz, mat, piezas) {
-  const NV = mapa.nivel || 1, ALTO = mapa.ALTO, T2 = NV === 2, T3 = NV === 3, sup = mat.nivel(NV, ALTO), hondo = mapa.hondo; // cada nivel, sus superficies
+  const NV = mapa.nivel || 1, ALTO = mapa.ALTO, T2 = NV === 2, T3 = NV === 3, abajo = mapa.sala ? [null, null, mat.nivel(2, ALTO), mat.nivel(3, ALTO)] : null, sup = mat.nivel(NV, ALTO), hondo = mapa.hondo; // cada nivel, sus superficies; en la antesala, cada nicho las de su puerta
   const G = new THREE.Group(), U = mat.U, r = azar(mapa.semilla + 5), s = mapa.s; ctx.escena.add(G);
   U.tPlanoD.value = luz.planoD; U.tPlanoI.value = luz.planoI; U.tMuroD.value = luz.muroD; U.tMuroI.value = luz.muroI; U.tSondas.value = luz.sondas; U.uN.value = N; U.uG.value = luz.G;
   // El tablero de tubos que lee el reflejo
   { const a = new Uint8Array(32 * 64 * 4); for (const t of mapa.tubos) if (t.vive) a[(Math.round((t.z - 0.9) / 2.4) * 32 + Math.round((t.x - 1.2) / 3)) * 4 + t.sec] = 255; const t = new THREE.DataTexture(a, 32, 64); t.needsUpdate = true; U.tTubos.value = t; }
 
   /* --- muros, zócalos, piso y cielo, en trozos de 8 m para no dibujar lo que no se ve --- */
-  const trozos = new Map(), en = (que, x, z) => { const k = que + "," + Math.floor(x / TROZO) + "," + Math.floor(z / TROZO); let t = trozos.get(k); if (!t) trozos.set(k, t = { que, p: [], n: [], l: [], a: [], i: [] }); return t; };
+  const trozos = new Map(), en = (que, x, z) => { const zo = abajo ? mapa.zona(x, z) : 0, k = que + zo + "," + Math.floor(x / TROZO) + "," + Math.floor(z / TROZO); let t = trozos.get(k); if (!t) trozos.set(k, t = { que, zo, p: [], n: [], l: [], a: [], i: [] }); return t; };
   const cuadro = (t, P, n, L, A) => { const b = t.p.length / 3; for (const p of P) t.p.push(...p); for (let i = 0; i < 4; i++) t.n.push(...n); if (L) for (const l of L) t.l.push(...l); if (A) for (const a of A) t.a.push(...a); t.i.push(b, b + 1, b + 2, b, b + 2, b + 3); };
   const W = luz.hoja.W, H = luz.hoja.H, vac = (x, z) => x >= 0 && z >= 0 && x < N && z < N && s[z * N + x] !== 1;
   const NOR = [[0, 0, 1], [1, 0, 0], [0, 0, -1], [-1, 0, 0]];
@@ -63,7 +63,8 @@ export function crea(ctx, mapa, luz, mat, piezas) {
     }
   }
   // Piso y cielo: un cuadro por trozo (los muros tapan lo demás); el cielo baja en los vanos.
-  for (let z = 0; z < N; z += 40) for (let x = 0; x < N; x += 40) {
+  if (abajo) { const q = mapa.salas[0], x0 = q.x * 0.6, z0 = q.z * 0.6 + CEL; for (const [a, b, c, d] of [[x0, x0 + q.w * 0.6 + CEL, z0, z0 + q.h * 0.6], ...mapa.nichos.map(n => [n.x0, n.x1, n.z0, n.z1])]) { cuadro(en("piso", (a + b) / 2, (c + d) / 2), [[a, 0, d], [b, 0, d], [b, 0, c], [a, 0, c]], [0, 1, 0]); cuadro(en("cielo", (a + b) / 2, (c + d) / 2), [[a, ALTO, c], [b, ALTO, c], [b, ALTO, d], [a, ALTO, d]], [0, -1, 0]); } }
+  else for (let z = 0; z < N; z += 40) for (let x = 0; x < N; x += 40) {
     const x0 = x * CEL, z0 = z * CEL, x1 = Math.min(N, x + 40) * CEL, z1 = Math.min(N, z + 40) * CEL;
     if (!T3) cuadro(en("piso", x0 + 1, z0 + 1), [[x0, 0, z1], [x1, 0, z1], [x1, 0, z0], [x0, 0, z0]], [0, 1, 0]);
     cuadro(en("cielo", x0 + 1, z0 + 1), [[x0, ALTO, z0], [x1, ALTO, z0], [x1, ALTO, z1], [x0, ALTO, z1]], [0, -1, 0]);
@@ -82,7 +83,7 @@ export function crea(ctx, mapa, luz, mat, piezas) {
     } }
   }
   const arma = t => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(t.p, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(t.n, 3)); if (t.l.length) g.setAttribute("aLuz", new THREE.Float32BufferAttribute(t.l, 2)); if (t.a.length) g.setAttribute("aPlano", new THREE.Float32BufferAttribute(t.a, 2)); g.setIndex(t.i); return g; };
-  for (const t of trozos.values()) { const q = new THREE.Mesh(arma(t), sup[t.que]); q.castShadow = t.que === "muro"; q.receiveShadow = true; q.matrixAutoUpdate = false; G.add(q); }
+  for (const t of trozos.values()) { const q = new THREE.Mesh(arma(t), (t.zo > 1 ? abajo[t.zo] : sup)[t.que]); q.castShadow = t.que === "muro"; q.receiveShadow = true; q.matrixAutoUpdate = false; G.add(q); }
 
   /* --- piezas repetidas --- */
   const lotes = {}, m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e3 = new THREE.Euler(), v3 = new THREE.Vector3(), u3 = new THREE.Vector3();
@@ -94,7 +95,12 @@ export function crea(ctx, mapa, luz, mat, piezas) {
   }
   mapa.puertas.forEach(p => pon(NV > 1 ? "marcoMetal" : "marco", p.x, 0, p.z, p.eje === 0 ? Math.PI / 2 : 0, T3 ? [1.5, 1.9, 1.95] : [1, 1, 1]));
   for (const t of mapa.tubos) pon(T2 ? "lampara" : "tubo", t.x, ALTO, t.z);
-  { const q = mapa.salida; pon("salida", q.x, 0, q.z, q.g * Math.PI / 2); }
+  for (const q of mapa.niveles || [mapa.salida]) pon("salida", q.x, 0, q.z, q.g * Math.PI / 2);
+  if (mapa.sala) { // lo que se cuela de abajo: caños en el nicho de los túneles, una boya en el de las piscinas
+    const [, b, c] = mapa.nichos, T = [[0.95, 0.62, 0.42], [0.62, 0.72, 0.62], [0.75, 0.70, 0.62]];
+    [[b.x0 + 0.34, b.z0 + 0.36, 0], [b.x0 + 0.34, b.z0 + 0.74, 1], [b.x1 - 0.34, b.z0 + 0.36, 2]].forEach(([x, z, k]) => { pon("canio", x, 0, z, 0, T[k], [1, 1, ALTO], -Math.PI / 2); pon("brida", x, 0.5 + k * 0.7, z, 0, T[k], 1, Math.PI / 2); });
+    pon("boya", c.x1 - 0.5, 0, c.z0 + 0.62, 0.5, [9, 2.4, 0.9]); pon("escalerilla", c.x0 + 0.24, 0.55, c.z0 + 0.95, Math.PI / 2);
+  }
   // Caños gruesos a lo largo de los túneles; escalerillas, bombas y desagües en las piscinas
   if (T2) for (const t of luz.hoja.lista) {
     if (t.tipo !== 1 || t.n < 11 || r() < 0.35) continue; const n = NOR[t.g], p = (t.a + (t.g < 2 ? 1 : 0)) * CEL, l = t.n * CEL - 0.1, b0 = t.b0 * CEL + 0.05, ry = t.g % 2 ? 0 : Math.PI / 2, y = 2.18 + r() * 0.12, d = 0.15, X = (b, d) => t.g % 2 ? [p + n[0] * d, b] : [b, p + n[2] * d], T = [[0.75, 0.70, 0.62], [0.95, 0.62, 0.42], [0.62, 0.72, 0.62]][r.ent(0, 2)];
@@ -140,23 +146,27 @@ export function crea(ctx, mapa, luz, mat, piezas) {
   const suelta = (n, tinte = [1, 1, 1]) => { const g = piezas[n].clone(), c = g.attributes.position.count, t = new Float32Array(c * 3); for (let i = 0; i < c; i++) t.set(tinte, i * 3); g.setAttribute("aTinte", new THREE.BufferAttribute(t, 3)); const q = new THREE.Mesh(g, mat.objeto); q.castShadow = q.receiveShadow = true; G.add(q); return q; };
   const hojas = mapa.puertas.map(p => { const q = suelta(NV > 1 ? "hojaMetal" : "hoja", T2 ? [0.62, 0.70, 0.62] : T3 ? [1.3, 2.0, 2.1] : [1, 1, 1]); if (p.eje === 0) { q.position.set(p.x, 0, p.z + 0.4925 * p.bis); q.userData.g = p.bis > 0 ? Math.PI / 2 : -Math.PI / 2; } else { q.position.set(p.x - 0.4925 * p.bis, 0, p.z); q.userData.g = p.bis > 0 ? 0 : Math.PI; } return q; });
   const palancas = mapa.tableros.map(t => { if (T2) { const q = suelta("volante", ROJO); q.position.set(t.x + GIROS[t.g][0] * 0.352, 1.35, t.z + GIROS[t.g][1] * 0.352); q.rotation.order = "YXZ"; q.rotation.y = t.g * Math.PI / 2; return q; } const q = suelta("palanca"); q.castShadow = false; q.position.set(t.x + GIROS[t.g][0] * 0.075, 1.35, t.z + GIROS[t.g][1] * 0.075); q.rotation.order = "YXZ"; q.rotation.y = t.g * Math.PI / 2; return q; });
-  const sal = mapa.salida, hojaS = suelta(T2 ? "compuerta" : "hojaSalida", [0.62, 0.8, 0.66]); { const d = GIROS[sal.g], l = [d[1], -d[0]]; hojaS.position.set(sal.x - l[0] * 0.5 + d[0] * 0.02, 0, sal.z - l[1] * 0.5 + d[1] * 0.02); hojaS.rotation.y = sal.g * Math.PI / 2; }
+  const cuelga = (sal, n, tinte) => { const q = suelta(n, tinte), d = GIROS[sal.g], l = [d[1], -d[0]]; q.position.set(sal.x - l[0] * 0.5 + d[0] * 0.02, 0, sal.z - l[1] * 0.5 + d[1] * 0.02); q.rotation.y = sal.g * Math.PI / 2; return q; };
+  const sal = mapa.salida, hojaS = cuelga(sal, T2 ? "compuerta" : "hojaSalida", mapa.sala ? [1.25, 1.0, 0.62] : [0.62, 0.8, 0.66]), hojasN = mapa.sala ? [hojaS, cuelga(mapa.niveles[1], "compuerta", [0.62, 0.70, 0.62]), cuelga(mapa.niveles[2], "hojaSalida", [0.75, 1.6, 1.7])] : [];
 
   /* --- luces chicas: pilotos y el letrero --- */
   const emis = (geo, x, y, z, ry, color) => { const q = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color })); q.position.set(x, y, z); q.rotation.y = ry; G.add(q); return q; };
   const D = GIROS[sal.g], Lx = D[1], Lz = -D[0], luzP = new THREE.SphereGeometry(0.014, 10, 8), g0 = sal.g * Math.PI / 2;
-  const pilotos = [0, 1, 2].map(i => emis(luzP, sal.x + Lx * 0.78 + D[0] * 0.056, 1.38 - i * 0.075, sal.z + Lz * 0.78 + D[1] * 0.056, g0, 0xff0000));
+  const pilotos = mapa.sala ? [] : [0, 1, 2].map(i => emis(luzP, sal.x + Lx * 0.78 + D[0] * 0.056, 1.38 - i * 0.075, sal.z + Lz * 0.78 + D[1] * 0.056, g0, 0xff0000));
   const luzTab = T2 ? [] : mapa.tableros.map(t => emis(luzP, t.x + GIROS[t.g][0] * 0.07 + GIROS[t.g][1] * 0.17, 1.62, t.z + GIROS[t.g][1] * 0.07 - GIROS[t.g][0] * 0.17, 0, 0xff0000));
   const letra = document.createElement("canvas"); letra.width = 256; letra.height = 116; { const c = letra.getContext("2d"); c.fillStyle = "#021a0a"; c.fillRect(0, 0, 256, 116); c.fillStyle = "#c8ffd8"; c.font = "800 70px Arial, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("SALIDA", 128, 62, 230); }
   const tl = new THREE.CanvasTexture(letra); tl.colorSpace = THREE.SRGBColorSpace;
-  const letrero = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.19), new THREE.MeshBasicMaterial({ map: tl })); letrero.position.set(sal.x + D[0] * 0.067, 2.37, sal.z + D[1] * 0.067); letrero.rotation.y = g0; G.add(letrero);
+  const letrero = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.19), new THREE.MeshBasicMaterial({ map: tl })); letrero.position.set(sal.x + D[0] * 0.067, 2.37, sal.z + D[1] * 0.067); letrero.rotation.y = g0; if (!mapa.sala) G.add(letrero);
+  // Sobre cada puerta de la antesala, su letrero: verde si se puede abrir, rojo si todavía no.
+  const telas = [], letreros = (mapa.niveles || []).map((p, i) => { const l = document.createElement("canvas"); l.width = 768; l.height = 224; const t = new THREE.CanvasTexture(l); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; telas.push(t); const q = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.379), new THREE.MeshBasicMaterial({ map: t })); q.position.set(p.x, 2.43, p.z + 0.069); G.add(q); return { q, l, t, i, va: -1 }; });
+  const escribeLetrero = (o, abierta) => { if (o.va === abierta) return; o.va = abierta; const c = o.l.getContext("2d"), n = o.i + 1; c.fillStyle = abierta ? "#02200d" : "#1c0403"; c.fillRect(0, 0, 768, 224); c.fillStyle = c.strokeStyle = abierta ? "#c8ffd8" : "#ff9a86"; c.lineWidth = 7; c.strokeRect(9, 9, 750, 206); c.textBaseline = "middle"; c.textAlign = "center"; c.font = "800 168px Arial, sans-serif"; c.fillText(n, 92, 122); c.fillRect(172, 34, 6, 156); c.textAlign = "left"; c.font = "800 78px Arial, sans-serif"; c.fillText(["OFICINAS", "TÚNELES", "PISCINAS"][o.i], 206, abierta ? 118 : 84, 530); if (!abierta) { c.font = "700 46px Arial, sans-serif"; c.fillText("CERRADA", 208, 158, 530); } o.t.needsUpdate = true; o.q.material.color.setRGB(...(abierta ? [0.55, 1.15, 0.7] : [0.95, 0.3, 0.24])); };
   const verde = new THREE.PointLight(0x35ff7a, 0, 16, 1.7); verde.position.set(sal.x + D[0] * 0.55, 2.25, sal.z + D[1] * 0.55); G.add(verde);
 
   /* --- tubos --- */
   { const g = new THREE.PlaneGeometry(T2 ? 1.12 : 1.156, T2 ? 0.105 : 0.556).rotateX(Math.PI / 2), q = new THREE.InstancedMesh(g, mat.tubo, mapa.tubos.length), a = new Float32Array(mapa.tubos.length * 2); mapa.tubos.forEach((t, i) => { q.setMatrixAt(i, m4.makeTranslation(t.x, ALTO - (T2 ? 0.069 : 0.004), t.z)); a[i * 2] = t.sec; a[i * 2 + 1] = t.vive ? 1 : 0; }); g.setAttribute("aSec", new THREE.InstancedBufferAttribute(a, 2)); q.frustumCulled = false; G.add(q); }
 
   /* --- papeles, pilas, cintas --- */
-  const col0 = [1.9, 0.5, 0.34], TIRA = T2 ? ["bengala", ROJO] : T3 ? ["boya", [9, 2.4, 0.9]] : ["lata", col0], VER = "varying vec2 vU;\n", tapa = "gl_Position.z = (gl_Position.z / gl_Position.w * .04 - .96) * gl_Position.w;", telas = [];
+  const col0 = [1.9, 0.5, 0.34], TIRA = T2 ? ["bengala", ROJO] : T3 ? ["boya", [9, 2.4, 0.9]] : ["lata", col0], VER = "varying vec2 vU;\n", tapa = "gl_Position.z = (gl_Position.z / gl_Position.w * .04 - .96) * gl_Position.w;";
   // El papel deja pasar un poco de luz: por eso la cara de atrás no es negra
   const matHoja = (n, mano) => { const t = new THREE.CanvasTexture(chica(n, mapa, mano ? 768 : 512)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; telas.push(t); return mat.hecho({ side: THREE.DoubleSide }, { vert: VER, vertPos: "vU = uv;" + (mano ? tapa : ""), decl: "uniform sampler2D tHoja; varying vec2 vU;\n", extra: { tHoja: { value: t } }, cuerpo: "vec4 h = texture2D(tHoja, vU); if (h.a < .5) discard; diffuseColor = vec4(h.rgb * .92, 1.); rug = .82; " + (mano ? "E = irrSonda(cameraPosition, nMun);" : "vec4 D, I; plano(vMun, 0., D, I); E = irrad(D, I, vMun);") }); };
   const hojaMalla = (n, mano) => { const q = new THREE.Mesh(forma(THREE, n), matHoja(n, mano)); q.receiveShadow = !mano; return q; };
@@ -211,7 +221,8 @@ export function crea(ctx, mapa, luz, mat, piezas) {
       pilotos.forEach((q, i) => q.material.color.copy(i < n ? col.setRGB(0.1, 2.4, 0.5) : col.setRGB(2.6 * pul, 0.06, 0.03)));
       luzTab.forEach((q, i) => q.material.color.copy(est.tab[i] ? col.setRGB(0.02, 0.02, 0.02) : col.setRGB(2.4, 0.08, 0.03)));
       const v = n === 3 ? 1 : 0; verde.intensity += (v * 5.5 - verde.intensity) * Math.min(1, dt * 2); const e = 0.03 + verde.intensity * 0.5; letrero.material.color.setRGB(e * 0.5, e, e * 0.6);
-      hojaS.rotation.y = g0 + (est.abre ? Math.min(1.25, (hojaS.userData.t = (hojaS.userData.t || 0) + dt) * 1.1) : 0);
+      if (mapa.sala) { const h = Motor.hastaDe(est); letreros.forEach((o, i) => escribeLetrero(o, i < h ? 1 : 0)); hojasN.forEach((q, i) => { q.rotation.y = est.elige === i + 1 ? Math.min(1.25, (q.userData.t = (q.userData.t || 0) + dt) * 1.5) : (q.userData.t = 0); }); }
+      else hojaS.rotation.y = g0 + (est.abre ? Math.min(1.25, (hojaS.userData.t = (hojaS.userData.t || 0) + dt) * 1.1) : 0);
       sueltos.forEach((q, i) => { q.visible = !!est.sueltos[i]; });
       fusibles.forEach((q, i) => { q.visible = !!est.fus[i]; }); if (agua) agua.cuadro(est, T, dt, p, cam, sueltos); if (vapor) vapor.cuadro(est, T, dt, cam); if (T2) bengalas(est, T);
       if (T3) sacudida(est, T, dt);

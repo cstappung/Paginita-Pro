@@ -54,7 +54,13 @@ export const LLAMADAS = ["¿Aló? No bajes el último sin saber hacia dónde vas
 export const PLANO = ["Un plano hecho a mano: el camino desde donde estaba esta hoja hasta un tablero. Los cuadros con una raya son casilleros."];
 /* Lo que cambia de un nivel a otro: cómo se llama cada cosa y qué se avisa.
    `cosa`: lo que hay que activar tres veces. `falta`: lo que les sacaron. `tira`: lo que se lanza. */
-export const NIVELES = [null, {
+export const NIVELES = [{
+  nombre: "La antesala", lema: "Una sala de espera con tres puertas. Detrás de cada una se baja un poco más.", carga: ["Abriendo la antesala", "Encendiendo los tubos", "Ordenando las sillas"],
+  cosa: ["puerta", "puertas"], usa: { lata: "Tomar la lata" }, aguanta: ["", "", "", ""],
+  entrada: "Camina hacia la puerta del nivel que quieras jugar.",
+  pistas: { abre: "Elige una puerta y mantenla para abrirla.", espera: "elige el nivel. Acompaña a quien abre hasta la puerta.", ajeno: "Solo abre", abierta: "abrió", falta: "Está cerrada. Primero hay que salir de" },
+  avisos: { lata: ["Una lata", "aquí no hay a quién distraer"], llenas: "No puedes cargar más latas.", sin: "No tienes latas." },
+}, {
   nombre: "Las oficinas", lema: "Nora no volvió del turno de noche y te mandaron a buscarla. Para salir tienes que apagar la luz.", carga: ["Dibujando los pasillos", "Encendiendo los tubos", "Colgando el papel mural"],
   cosa: ["tablero", "tableros"], falta1: "Falta uno", hizo: "Bajaste", tira: "lata",
   pistas: { todo: "La puerta se soltó. Busca su letrero verde.", llevas: "Llevas un fusible. Ponlo en el tablero que no tiene.", falta: "Falta un fusible. Busca en los archivadores cerrados.", inicio: "Baja los tres tableros. Sigue los tubos del cielo.", sigue: "Sigue los tubos del cielo." },
@@ -77,7 +83,9 @@ export const NIVELES = [null, {
   aguanta: ["Agarrándote", "Sin fuerzas", "Espacio para agarrarte", "Mantén el botón de la mano para agarrarte"], entrada: "Hay un papel en el piso. Camina sin hacer olas.", sale: "Arriba está amaneciendo. En la escalera hay huellas mojadas, frescas, que suben delante de ti.", queda: "El agua vuelve a quedar quieta. En el reflejo hay alguien más, con tu ropa.",
 }];
 // Qué dice la hoja de instrucciones en cada nivel
-export const REGLAS = [null, [
+export const REGLAS = [[
+  "Camina hacia una puerta y mantén el botón de usar para abrirla. Al salir de un nivel se abre el siguiente. En una sala abre el anfitrión y vale lo que haya pasado esa persona: el resto entra igual, aunque sea su primera vez.",
+], [
   "Baja las palancas de los tres tableros y vuelve a la puerta verde. Los tubos de acero del cielo unen la puerta con cada tablero. A dos les falta el fusible: búscalos en los archivadores cerrados. Algo camina cuando tú caminas: detente a escuchar.",
   "Si te persigue, cruza una puerta y ciérrala: se detiene a abrirla. Si corres hasta agotarte, jadeas y te oye. Una lata lanzada lejos lo distrae, y la linterna en la cara lo frena una vez.",
 ], [
@@ -94,4 +102,4 @@ export const COMO = {
 };
 // Las mismas teclas, con el nombre que toman en cada nivel
 const CAMBIA = [[], [], [["una lata, para que vaya a mirar allá", "una bengala, para que se quede mirándola"], ["Lanzar una lata", "Lanzar una bengala"], ["lanzar una lata", "lanzar una bengala"], ["Contener la respiración", "Cerrar los ojos"], ["contener la respiración", "cerrar los ojos"]], [["una lata, para que vaya a mirar allá", "una boya, para que se vaya hacia ella"], ["Lanzar una lata", "Lanzar una boya"], ["lanzar una lata", "lanzar una boya"], ["Contener la respiración, dentro de un casillero", "Agarrarte, arriba de una silla"], ["Contener la respiración", "Agarrarte"], ["contener la respiración", "agarrarte"]]];
-export const como = (tipo, nv) => COMO[tipo].map(([a, b]) => [a, CAMBIA[nv].reduce((t, [x, y]) => t.replace(x, y), b)]);
+export const como = (tipo, nv) => COMO[tipo].map(([a, b]) => [a, CAMBIA[nv || 1].reduce((t, [x, y]) => t.replace(x, y), b)]);

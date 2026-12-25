@@ -468,6 +468,37 @@
     };
   }
 
+  /* La antesala: donde se elige el nivel caminando. Una sala de espera con tres
+     nichos al frente, cada uno hecho de lo que hay detrás de su puerta. No hay
+     tableros, escondites ni nadie más. Es siempre la misma: solo la luz cambia
+     (cada nicho es un circuito, y el de una puerta cerrada está apagado). */
+  function sala(semilla) {
+    const s = new Uint8Array(N * N).fill(1), X = 29, Z = 35, W = 16, H = 14, F = 3, NX = [30, 35, 40];
+    const cava = (i0, i1, j0, j1) => { for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) s[j * N + i] = 0; };
+    cava(X * TEJ + 1, (X + W) * TEJ, Z * TEJ + 1, (Z + H) * TEJ); for (const x of NX) cava(x * TEJ + 1, (x + 4) * TEJ, (Z - F) * TEJ + 1, Z * TEJ + 1);
+    const z0 = ((Z - F) * TEJ + 1) * CEL, niveles = NX.map((x, i) => ({ x: (x + 2) * 0.6 + 0.1, z: z0, g: 0, n: i + 1 }));
+    const izq = X * 0.6 + CEL, der = (X + W) * 0.6, fondo = (Z + H) * 0.6, muebles = [];
+    const pon = (t, x, z, g, extra) => { const [a, b, h] = MUEBLES[t]; muebles.push({ t, x, z, g, hx: g % 2 ? b : a, hz: g % 2 ? a : b, h, v: 0.4, ...extra }); };
+    [24.0, 24.62, 25.24, 26.5].forEach((z, i) => pon("silla", izq + 0.32, z, 1, { v: [0.2, 0.8, 0.8, 0.2][i], gira: [0, 0.06, -0.05, 0.5][i] }));
+    pon("bidon", izq + 0.24, 27.4, 1); pon("archivador", izq + 0.36, 22.3, 1, { v: 0.2 }); pon("archivador", izq + 0.36, 22.82, 1, { v: 0.9 });
+    pon("banca", der - 0.25, 23.1, 3); pon("banca", der - 0.25, 24.9, 3); pon("cajas", der - 0.42, 28.6, 3); pon("estante", 20.2, fondo - 0.24, 2); pon("silla", 24.9, 26.7, 2, { v: 0.7, gira: 0.7 });
+    const deSala = new Int16Array(NT * NT).fill(-1); for (let z = Z - F; z < Z + H; z++) for (let x = X; x < X + W; x++) if (z >= Z || NX.some(n => x >= n && x < n + 4)) deSala[z * NT + x] = 0;
+    const q = { i: 0, x: X, z: Z, w: W, h: H, ady: [], sec: 3, d: 0 }; q.cx = (q.x + q.w / 2) * 0.6 + 0.1; q.cz = (q.z + q.h / 2) * 0.6 + 0.1;
+    const libre = camina(s, muebles, 2); q.c = cerca(libre, Math.floor(q.cx / CEL), Math.floor(q.cz / CEL), 12);
+    const muertos = [[41, 45], [31, 37]], tubos = [];
+    for (const z of [37, 41, 45]) for (const x of [31, 36, 41]) tubos.push({ x: (x + 1) * 0.6, z: (z + 0.5) * 0.6, sec: 3, vive: !muertos.some(m => m[0] === x && m[1] === z) });
+    NX.forEach((x, i) => tubos.push({ x: (x + 2) * 0.6, z: (Z - F + 1.5) * 0.6, sec: i, vive: true }));
+    const sueltos = [[20.3, 27.6], [25.6, 23.4], [19.2, 24.9]].map(([x, z], i) => ({ t: "lata", x, z, y: 0.012, g: i * 2.1 }));
+    return {
+      sala: true, niveles, nivel: 1, hondo: null, pozas: [], vapor: [], semilla: semilla >>> 0, vuelta: 0,
+      // De qué nivel es el suelo que hay en un punto: 1 a 3 en los nichos, 0 en la sala.
+      zona: (x, z) => (z > Z * 0.6 + 0.15 ? 0 : x < (NX[1] * 0.6 + 0.1) ? 1 : x < (NX[2] * 0.6 + 0.1) ? 2 : 3),
+      nichos: NX.map((x, i) => ({ x0: x * 0.6, x1: (x + 4) * 0.6 + CEL, z0: z0 - CEL, z1: Z * 0.6 + CEL, n: i + 1 })),
+      N, CEL, ALTO, DINTEL, LADO, s, libre, salas: [q], deSala, NT, inicio: { x: 22.3, z: 28, giro: 0, sala: 0 }, fono: null,
+      salida: niveles[0], tableros: [], casilleros: [], puertas: [], muebles, tubos, ductos: [], sueltos, cajones: [], faltan: [0, 0, 0],
+    };
+  }
+
   /* Los túneles: una reja torcida de galerías de 1,6 m con algunos tramos
      derrumbados y salas entre medio. */
   function tuneles(r, salas) {
@@ -623,5 +654,5 @@
     return [m0, ...o, al, [w.x, w.z]];
   }
 
-  return { genera, azar, distancias, camina, cerca, rayo, ve, CEL, N, NT, LADO, ALTO, ALTOS, HONDO, DINTEL, MUEBLES, GIROS, TEJ };
+  return { genera, sala, azar, distancias, camina, cerca, rayo, ve, CEL, N, NT, LADO, ALTO, ALTOS, HONDO, DINTEL, MUEBLES, GIROS, TEJ };
 });
