@@ -79,7 +79,7 @@ export class Uso {
     const pa = this.pa, yo = pa.yo, usa = control.pulso('usa'); this.espera = Math.max(0, this.espera - dt); // el apretón se gasta siempre: si no, el que se dio lejos compraba al pasar junto a algo
     if (yo.est !== 'pie' || pa.congelado) { this.t = 0; this.que = null; return null; }
     const fx = -Math.sin(yo.yaw), fz = -Math.cos(yo.yaw), alto = yo.p.y + 1.3; let mejor = null, m = Infinity, ver = null;
-    for (const c of pa.companeros()) { if (c.est !== 'caido') continue; const l = cerca(c, yo.p); if (l > 2 || Math.abs(c.y - yo.p.y) > 1.5) continue; if (l - 5 < m) { m = l - 5; mejor = c.uid; ver = { v: 'Revivir', q: c.nombre, persona: true, dura: yo.tiene('segundo') ? 2 : 4, revive: c.uid, f: () => pa.revive(c.uid) }; } }
+    for (const c of pa.companeros()) { if (c.est !== 'caido') continue; const l = cerca(c, yo.p); if (l > 2 || Math.abs(c.y - yo.p.y) > 1.5) continue; if (l - 5 < m) { m = l - 5; mejor = c.uid; ver = { v: 'Revivir', q: c.nombre, persona: true, dura: yo.bebidas.has('segundo') ? 2 : 4, revive: c.uid, f: () => pa.revive(c.uid) }; } }
     for (const o of this.l) {
       const dx = (o.mira || o).x - yo.p.x, dz = (o.mira || o).z - yo.p.z, l = cerca(o, yo.p); if (l > o.r || Math.abs(o.y - alto) > 1.9) continue;
       const h = Math.hypot(dx, dz) || 1, c = (dx * fx + dz * fz) / h; if (!o.ancho && h > .55 && c < .45) continue;

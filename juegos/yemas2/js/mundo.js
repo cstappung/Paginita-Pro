@@ -9,8 +9,9 @@ import { crearTexturas } from './texturas.js';
 import { crearMateriales } from './materiales.js';
 import { Luz, uniLuz } from './luz.js';
 import { Rotulos } from './rotulos.js';
-import { cielo, conos, neblina, llamas, uTiempo } from './ambiente.js';
+import { cielo, bandada, conos, neblina, llamas, uTiempo } from './ambiente.js';
 
+const NOCHE = new THREE.Color(0x0b1016), ALBA = new THREE.Color(0x8a6a68);
 const respira = () => new Promise(r => setTimeout(r, 0));
 
 export class Mundo {
@@ -21,7 +22,7 @@ export class Mundo {
     e.fog = new THREE.FogExp2(0x0b1016, 0.017);
     avisa(0.02, 'Amasando el cemento'); await respira();
     this.tex = crearTexturas(this.renderer, this.calidad === 'baja' ? 512 : 1024); this.mat = crearMateriales(this.tex, { calidad: this.calidad });
-    const o = new Obra(); levanta(o, { cajas, pisos }); const piezas = o.cierra(); this.zonas = new Map();
+    const o = new Obra(); if (this.calidad === 'baja') o.fino = 0.62; levanta(o, { cajas, pisos, detalle: this.calidad === 'baja' ? 0.45 : 1 }); const piezas = o.cierra(); this.zonas = new Map();
     let k = 0;
     for (const p of piezas) {
       const m = new THREE.Mesh(p.geo, this.mat.pide(p.mat)); m.name = `${p.zona}:${p.mat}`; m.matrixAutoUpdate = false;
@@ -31,7 +32,7 @@ export class Mundo {
     }
     this.luz = new Luz(cajas); let ant = 0;
     for (const p of this.luz.hornea(LAMPARAS)) if (p - ant > 0.03) { ant = p; avisa(0.4 + 0.5 * p, 'Encendiendo los faroles'); await respira(); }
-    this.cielo = cielo(); this.conos = conos(); this.neblina = neblina(this.calidad === 'baja' ? 18 : 46); e.add(this.cielo, this.conos, this.neblina);
+    this.cielo = cielo(); this.conos = conos(); this.neblina = neblina(this.calidad === 'baja' ? 18 : 46); e.add(this.cielo, bandada(this.calidad === 'baja' ? 9 : 18), this.conos, this.neblina);
     this.llamas = llamas(LAMPARAS.filter(l => l.tipo === 'fuego').map(l => ({ x: l.x, y: l.y - 0.25, z: l.z, s: 0.8 }))); e.add(this.llamas);
     // La luna es la única luz con sombra del mapa; su caja sigue al jugador.
     const s = this.luna = new THREE.DirectionalLight(0x9db8e8, 1.1); s.castShadow = this.calidad !== 'baja'; s.shadow.mapSize.setScalar(this.calidad === 'alta' ? 2048 : 1024);
@@ -58,7 +59,7 @@ export class Mundo {
     // Parpadeo de tubo gastado: casi siempre prendido, con cortes en ráfaga.
     const raf = Math.sin(t * 0.7) + Math.sin(t * 1.9 + 2) > 0.9; uniLuz.uTiembla.value = raf ? (Math.sin(t * 47) + Math.sin(t * 31) > 0.2 ? 1 : 0.12) : 0.94 + 0.06 * Math.sin(t * 60);
     this.mat.enciende(this.energia); this.conos.material.uniforms.uE.value = this.energia; uniLuz.uAlba.value = this.alba;
-    this.cielo.position.copy(p);
+    this.cielo.position.copy(p); this.escena.fog.color.copy(NOCHE).lerp(ALBA, this.alba);
     const paso = 44 / this.luna.shadow.mapSize.x * 8, cx = Math.round(p.x / paso) * paso, cz = Math.round(p.z / paso) * paso; this.luna.target.position.set(cx, 0, cz); this.luna.position.set(cx, 0, cz).addScaledVector(this.dirLuna, 45);
   }
   enciende(e) { this.energia = e; this.luz.mezcla(e); }

@@ -95,6 +95,7 @@ async function carga() {
 
 function arma() {
   juego = new Juego({ mundo, muebles, armas, vista, pintor, hud, sonido, control, red, calidad, escArma, camArma, lienzo });
+  balancea();
   juego.alFin = (r) => { jugando = false; control.activo = false; control.libera(); setTimeout(() => termino(r), 1700); };
 }
 
@@ -174,10 +175,14 @@ $('#full').addEventListener('click', () => {
   if (document.fullscreenElement) document.exitFullscreen();
   else document.documentElement.requestFullscreen?.().catch(() => {});
 });
-const sens = $('#sens'), inv = $('#inv'), cal = $('#calidad');
+const sens = $('#sens'), inv = $('#inv'), vai = $('#vaiven'), cal = $('#calidad');
 sens.value = control.sens;
 inv.checked = !!control.invierte;
 cal.value = calidad;
+// Sin elegir nada, manda lo que la persona pidió en su sistema.
+vai.checked = lee('y2.vaiven') ? lee('y2.vaiven') === '1' : !matchMedia('(prefers-reduced-motion:reduce)').matches;
+const balancea = () => { if (juego) juego.vaiven = vai.checked ? 1 : 0; };
+vai.addEventListener('change', () => { guarda('y2.vaiven', vai.checked ? '1' : '0'); balancea(); });
 sens.addEventListener('input', () => { control.sens = +sens.value; guarda('y2.sens', sens.value); });
 inv.addEventListener('change', () => { control.invierte = inv.checked; guarda('y2.inv', inv.checked ? '1' : ''); });
 cal.addEventListener('change', () => { guarda('y2.calidad', cal.value); if (listo && !jugando && juego.tiempo < 1) location.reload(); });

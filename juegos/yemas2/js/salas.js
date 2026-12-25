@@ -3,6 +3,8 @@
 // una Obra; las cajas de choque ya vienen de mapa.js y acá no se inventan.
 
 import { ZONAS, PUERTAS, VENTANAS, LAMPARAS, COSAS, GRANINCUBADORA, SILO, VELETA, RELOJES, DIALES, FRASCOS, TRAMPAS, NIDOS, CALENTADORES, MESA, PRENSA, zonaDe } from './mapa.js';
+import { afuera } from './afuera.js';
+import { detalles } from './detalles.js';
 import { DIBUJA, dado, mesa, prensa, calentador, palanca, nido, huevo, rueda, pernos } from './cosas.js';
 
 const P = Math.PI, G = g => (g * P) / 2;
@@ -77,9 +79,6 @@ function pisos(o, lista) {
     o.zona = p.zona; o.color(T[p.mat]);
     cuad(o, p.mat, [p.x0, 0, p.z1], [p.x1, 0, p.z1], [p.x1, 0, p.z0], [p.x0, 0, p.z0], [0, 1, 0]);
   }
-  o.zona = 'fuera'; o.color('#6f624f');
-  const Q = [[-90, 34, 90, 90], [-90, -90, 90, -38], [-90, -38, -34, 34], [34, -38, 90, 34], [16, 4, 34, 34], [-34, 30, -16, 34]];
-  for (const [a, b, c, d] of Q) cuad(o, 'tierra', [a, 0, d], [c, 0, d], [c, 0, b], [a, 0, b], [0, 1, 0]);
   o.color(null);
 }
 
@@ -249,19 +248,8 @@ function trampas(o) {
   }
 }
 
-function afuera(o) { // lo que se ve por encima de los muros y por las ventanas
-  const R = dado(1234); o.zona = 'fuera';
-  const rama = (x, y, z, dx, dy, dz, l, r, n) => { const X = x + dx * l, Y = y + dy * l, Z = z + dz * l; o.cano('madera', [[x, y, z], [(x + X) / 2 + (R() - 0.5) * l * 0.2, (y + Y) / 2, (z + Z) / 2 + (R() - 0.5) * l * 0.2], [X, Y, Z]], r, { lados: 5, tramos: 3 }); if (n) for (let k = 0; k < 3; k++) { const a = R() * P * 2; rama(X, Y, Z, dx * 0.5 + Math.cos(a) * 0.6, dy * 0.7 + 0.25, dz * 0.5 + Math.sin(a) * 0.6, l * 0.66, r * 0.6, n - 1); } };
-  o.color('#3b3128'); for (const [x, z] of [[-21, 36.5], [22, 25], [27, 12], [-7, 43], [14, 41], [-41, 21], [-42, -9], [43, -27], [41, -2], [-22, -43], [9, -45], [30, -46], [-28, 45]]) rama(x, -0.2, z, 0, 1, 0, 2 + R(), 0.2, 3);
-  // postes y alambrada
-  o.color('#5a4a38'); for (let a = 0; a < 44; a++) { const t = (a / 44) * P * 2, x = Math.cos(t) * 56, z = Math.sin(t) * 56; o.caja('madera', x, 0, z, 0.14, 1.4, 0.14); }
-  // vallas y restos junto a las ventanas del galpón y de máquinas
-  for (const [x, z, g] of [[-36.4, 12, 1], [-36.6, 25, 1], [37, -14, 1], [36.6, -2, 1], [23, 5.8, 0], [-27, 32, 0]]) { o.en(x, 0, z, G(g) + 0.2); DIBUJA.cajon(o, R); o.fuera(); }
-  o.color(null);
-}
-
-export function levanta(o, { cajas, pisos: ps }) {
-  muros(o, cajas); pisos(o, ps); marcos(o); techos(o); canerias(o); baranda(o); lamparas(o); grande(o); diales(o); silo(o); trampas(o); afuera(o);
+export function levanta(o, { cajas, pisos: ps, detalle = 1 }) {
+  muros(o, cajas); pisos(o, ps); marcos(o); techos(o); canerias(o); baranda(o); lamparas(o); grande(o); diales(o); silo(o); trampas(o); afuera(o, detalle); detalles(o, cajas, detalle);
   const pon = (zona, x, y, z, giro, f, ...a) => { o.zona = zona; o.en(x, y, z, G(giro)); f(o, ...a); o.fuera().color(null); };
   let n = 0; for (const c of COSAS) pon(zonaDe(c.x, c.z) || '', c.x, c.y || 0, c.z, c.giro, (q, R) => DIBUJA[c.tipo](q, R), dado(100 + n++ * 17));
   pon('maquinas', MESA.x, 0, MESA.z, MESA.giro, mesa); pon('silo', PRENSA.x, 0, PRENSA.z, PRENSA.giro, prensa);

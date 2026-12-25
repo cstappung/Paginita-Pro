@@ -62,7 +62,7 @@ export class Direccion {
     return false;
   }
   avanza(p) { if (p > this.E.paso) this.E.paso = p; }
-  // De grave a agudo: del más lleno al más vacío.
+  // De izquierda a derecha: del que menos líquido tiene al que más (salas.js › frasco).
   frasco(i) { const E = this.E; if (E.pz.diapason !== 0 || !(i >= 0 && i < 3)) return true; if (i === E.jr) { if (++E.jr >= 3) { E.pz.diapason = 1; this.suceso(['h', 'diapason']); } } else E.jr = i === 0 ? 1 : 0; return true; }
   abreCaja(uid, tiene) {
     const E = this.E, cj = E.cj; if (cj.f) return false; const ya = new Set(String(tiene || '').split(','));

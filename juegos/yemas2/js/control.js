@@ -19,9 +19,11 @@ export class Control {
       if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
       if (e.code === 'Escape' || e.code === 'KeyP') { if (this.activo) this.alPausar(); return; }
       const b = TECLA[e.code]; if (!b || !this.activo) return;
-      e.preventDefault(); if (!e.repeat) abajo(b, true);
+      e.preventDefault(); if (e.repeat) return;
+      if (b === 'w' && !this.on.w) { const t = performance.now(); if (t - (this.tW || -1e4) < 260) this.dobleW = this.p.corre = 1; this.tW = t; } // dos toques: correr
+      abajo(b, true);
     });
-    addEventListener('keyup', e => { const b = TECLA[e.code]; if (b) abajo(b, false); });
+    addEventListener('keyup', e => { const b = TECLA[e.code]; if (b) abajo(b, false); if (b === 'w') this.dobleW = 0; });
     addEventListener('blur', () => this.suelta());
     lienzo.addEventListener('mousedown', e => {
       if (!this.activo) return; e.preventDefault();
@@ -45,7 +47,8 @@ export class Control {
   }
   toma() { if (!this.tactil) try { const q = this.l.requestPointerLock(); q && q.catch && q.catch(() => {}); } catch { /* sin gesto */ } }
   libera() { this.suelta(); if (document.pointerLockElement) document.exitPointerLock(); }
-  suelta() { for (const b in this.on) { if (b === 'habla' && this.on[b]) this.alHablar(false); this.on[b] = false; } this.p = {}; this.dedo.x = this.dedo.y = 0; }
+  suelta() { for (const b in this.on) { if (b === 'habla' && this.on[b]) this.alHablar(false); this.on[b] = false; } this.p = {}; this.dobleW = 0; this.dedo.x = this.dedo.y = 0; }
+  get corre() { return !!(this.on.corre || this.dobleW); }
   pulso(b) { const v = this.p[b]; this.p[b] = 0; return !!v; }
 
   paso(dt, apunta) {

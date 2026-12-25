@@ -23,6 +23,9 @@ export function pasoZombi(r, azar) { // m/s
 export const esPlaga = r => r >= 5 && r % 6 === 5;
 const VIDA = { hinchado: 1.6, avestruz: 14, polluelo: 0.35, clueca: 1 }, RADIO = { podrido: 0.34, hinchado: 0.42, avestruz: 0.62, polluelo: 0.22, clueca: 1.3 };
 const MUERDE = { podrido: 45, hinchado: 45, avestruz: 75, polluelo: 30, clueca: 90 }, ALCANCE = { podrido: 1.15, hinchado: 1.25, avestruz: 1.8, polluelo: 0.95, clueca: 3 };
+// Desde el suelo alcanzan los pies de quien está subido a algo (mapa.js no deja
+// subirse a nada más alto que esto).
+export const ALZA = 1.95;
 const TARDA = { podrido: 0.85, hinchado: 0.95, avestruz: 1.1, polluelo: 0.55, clueca: 1.5 };
 
 export class Enjambre {
@@ -91,21 +94,20 @@ export class Enjambre {
     if (z.est === 'sale') { z.p += dt / (z.tipo === 'polluelo' ? 0.5 : 1.7); if (z.p >= 1) { z.est = 'anda'; z.p = 0; } return; }
     if (z.ven != null) return this.ventana(z, dt, pie);
     let m = null, d = 1e9; for (const j of metas) { const e = Math.hypot(j.x - z.x, j.z - z.z) + Math.abs(j.y - z.y) * 2; if (e < d) { d = e; m = j; } }
-    const alc = ALCANCE[z.tipo];
     if (z.est === 'ataca') {
       const a = z.p; z.p += dt / TARDA[z.tipo]; if (m) this.gira(z, Math.atan2(m.x - z.x, m.z - z.z), dt * 5);
-      if (a < 0.5 && z.p >= 0.5) for (const j of pie) if (Math.hypot(j.x - z.x, j.z - z.z) < alc + 0.4 && Math.abs(j.y - z.y) < 1.3 && (z.tipo === 'clueca' || j === m)) this.avisa(['b', j.uid, MUERDE[z.tipo], dos(z.x), dos(z.z)]);
+      if (a < 0.5 && z.p >= 0.5) for (const j of pie) if ((z.tipo === 'clueca' || j === m) && this.alcanza(z, j, 0.4)) this.avisa(['b', j.uid, MUERDE[z.tipo], dos(z.x), dos(z.z)]);
       if (z.p >= 1) { z.est = 'anda'; z.p = 0; } z.sp *= 0.8; return;
     }
     if (!m) { z.sp = 0; return; }
-    if (d < alc && Math.abs(m.y - z.y) < 1.1) { if (m.uid) { z.est = 'ataca'; z.p = 0; } z.sp = 0; return; }
+    if (this.alcanza(z, m)) { if (m.uid) { z.est = 'ataca'; z.p = 0; } z.sp = 0; return; }
     // Cerca y a la vista va derecho; si no, por el campo de distancias.
     let tx = m.x, tz = m.z; const n = this.c.nodo(z.x, z.y, z.z), lleg = n >= 0 && this.dist[n] < 1e8;
-    if (!(d < 5 && Math.abs(m.y - z.y) < 0.5 && this.s.ve(z.x, z.y + 0.5, z.z, m.x, m.y + 0.5, m.z)) && n >= 0) {
+    if (!(d < 5 && Math.abs(m.y - z.y) < 0.5 && this.derecho(z, m)) && n >= 0) {
       let b = this.c.sigue(n, this.dist); if (b >= 0) { const b2 = this.c.sigue(b, this.dist); if (b2 >= 0 && Math.abs(this.c.Y[b2] - z.y) < 0.6) b = b2; const o = d > 6 ? z.des * 0.16 : 0; tx = this.c.X[b] + o; tz = this.c.Z[b] - o; }
     }
     const vmax = z.vel * (z.freno > 0 && z.tipo === 'podrido' ? 0.35 : 1) * (this.lento || 1), dx = tx - z.x, dz = tz - z.z, h = Math.hypot(dx, dz) || 1; z.sp += (vmax - z.sp) * Math.min(1, dt * 5); this.gira(z, Math.atan2(dx, dz), dt * 7);
-    const v = { x: dx / h * z.sp, y: z.vy, z: dz / h * z.sp }, ax = z.x, az = z.z, q = this.s.mueve(z, v, dt, { r: Math.min(0.42, RADIO[z.tipo]), alto: z.sinPiernas ? 0.7 : 1.4, escalon: 0.55, jugador: false, enSuelo: z.vy <= 0 && z.piso !== false }); z.vy = q.suelo ? 0 : v.y; z.piso = q.suelo;
+    const v = { x: dx / h * z.sp, y: z.vy, z: dz / h * z.sp }, ax = z.x, az = z.z, q = this.s.mueve(z, v, dt, { r: Math.min(0.32, RADIO[z.tipo]), alto: z.sinPiernas ? 0.7 : 1.4, escalon: 0.55, jugador: false, enSuelo: z.vy <= 0 && z.piso !== false }); z.vy = q.suelo ? 0 : v.y; z.piso = q.suelo;
     // Atascado o demasiado lejos: vuelve a salir por otro lado.
     if (Math.hypot(z.x - ax, z.z - az) < z.sp * dt * 0.2 || !lleg) z.lejos += dt; else if (d < 34) z.lejos = Math.max(0, z.lejos - dt * 2); else z.lejos += dt * 0.4;
     if (z.lejos > 5 || z.y < -9) { z.fuera = 1; if (z.tipo === 'clueca') { z.lejos = 0; z.fuera = 0; z.x = 0; z.z = -4; z.y = 0; } }
@@ -121,6 +123,19 @@ export class Enjambre {
       if (z.tira <= 0) { E.tb[z.ven]--; z.tira = Math.max(0.55, 1.7 - this.ronda * 0.05) * (0.8 + this.azar() * 0.5); this.avisa(['t', z.ven]); }
       if ((z.zarpa = (z.zarpa || 1) - dt) <= 0 && E.tb[z.ven] <= 3) { z.zarpa = 1.3; for (const j of pie) if (Math.hypot(j.x - v.x, j.z - v.z) < 1.25 && j.y < 0.6) { this.avisa(['b', j.uid, 30, dos(z.x), dos(z.z)]); break; } }
     } else if (this.trepa[z.ven] <= 0) { this.trepa[z.ven] = 0.75; z.est = 'sube'; z.p = 0; z.x0 = z.x; z.z0 = z.z; } else z.est = 'anda';
+  }
+  // ¿Lo tiene a mano? Con la distancia por el suelo y la altura aparte: juntas,
+  // bastaba subirse a un cajón o parar en la escalera para ser intocable.
+  alcanza(z, j, mas = 0) {
+    const dy = j.y - z.y, h = Math.hypot(j.x - z.x, j.z - z.z); if (dy > ALZA || dy < -1.5 || h > ALCANCE[z.tipo] + mas + (Math.abs(dy) > 0.45 ? 0.5 : 0)) return false;
+    return this.s.ve(z.x, z.y + 1.25, z.z, j.x, j.y + 0.95, j.z) || this.s.ve(z.x, z.y + 1.25, z.z, j.x, j.y + 0.3, j.z);
+  }
+  // Camino derecho para el cuerpo entero, no solo para la mirada: por el puro
+  // centro se quedaban rozando las esquinas.
+  derecho(z, m) {
+    const dx = m.x - z.x, dz = m.z - z.z, d = Math.hypot(dx, dz) || 1, a = dz / d * 0.3, b = -dx / d * 0.3;
+    for (const s of [1, -1]) if (!this.s.ve(z.x + a * s, z.y + 0.6, z.z + b * s, m.x + a * s, m.y + 0.6, m.z + b * s)) return false;
+    return true;
   }
   gira(z, a, k) { let d = a - z.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); z.yaw += d * Math.min(1, k); }
   separa(dt) {

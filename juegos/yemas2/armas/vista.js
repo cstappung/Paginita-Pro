@@ -28,9 +28,9 @@ export function crearVista({ escena, camara, calidad = 'media', alSonar = () => 
   const par = new Particulas(calidad === 'baja' ? 36 : 80), caidos = new Caidos(raiz); raiz.add(par.m);
   const armas = new Map(); let id = null, clave = '', a = null, g = null, d = null, T = null, der = null, izq = null, vivo = true;
   const golpe = new Resorte(6, 330, 25), vaiven = new Resorte(6, 120, 15), arrastre = new Resorte(2, 90, 13); vaiven.x[1] = 0;
-  let saca = 1, bajando = -1, ap = 0, t = 0, fase = 0, rec = null, recPeso = 0, pAntes = 0, ciclo = 9, abierto = false, aprieta = 0, calor = 0, humea = 0, mejorada = false, tiro = 0, enElAire = false, atras = 0, luzT = 9, tr = null, ex = null;
+  let saca = 1, bajando = -1, ap = 0, t = 0, fase = 0, rec = null, recPeso = 0, pAntes = 0, ciclo = 9, abierto = false, aprieta = 0, calor = 0, humea = 0, mejorada = false, tiro = 0, enElAire = false, atras = 0, luzT = 9, tr = null, ex = null, sube = null, gacho = 0;
   const capa = new Float64Array(6), w6 = new Float64Array(6), h6 = new Float64Array(6), P = V3(), E = new THREE.Euler(0, 0, 0, 'YXZ'), Q = new THREE.Quaternion(), B = new THREE.Matrix4(), codo = V3(), u = V3(), w = V3();
-  const tI = tomaNueva(), tA = tomaNueva(), tB = tomaNueva(), tD = tomaNueva(), tUlt = tomaNueva(); let vuelve = 0;
+  const tI = tomaNueva(), tA = tomaNueva(), tB = tomaNueva(), tD = tomaNueva(), tUlt = tomaNueva(); let vuelve = 0, amS = 0;
 
   function manos() { const M = listo('manos'); if (!M || der) return; der = new Mano(M, false); izq = new Mano(M, true); raiz.add(der.fuera, izq.fuera); }
   function muestra() {
@@ -102,21 +102,27 @@ export function crearVista({ escena, camara, calidad = 'media', alSonar = () => 
     golpea() { if (g?.golpe) { tiro = ciclo < 1.1 ? tiro + 1 : 0; ciclo = 0; tr = { K: g.tras[tiro % g.tras.length], t: 0 }; rec = null; } else haz('golpea'); },
     lanza(tipo) { haz(tipo); },
     bebe(color) { haz('bebe', color); },
+    despega() { vaiven.empuja([0, -.24, .03, -9, 0, 3]); },
+    trepa(dura = .4) { sube = { t: 0, dura }; },
     aterriza(f = 1) { vaiven.empuja([0, -.62 * f, .05 * f, -34 * f, 0, 10 * f]); },
     paso(dt, e) {
       dt = Math.min(dt, .1); t += dt; if (!a && id && listo(id)) muestra(); const ver = !!e.ver && !!a && bajando < 1; raiz.visible = ver; luzT += dt; luz.intensity = ver && luzT < .07 ? (1.5 - ap * 1.05) * (g.fuego ?? .17) / .17 * (1 - luzT / .07) ** 2 : 0; if (!a) return;
       ap = e.apunta || 0; const A = suave(ap), L = 1 - A, mov = (e.mov || 0), spr = suave(e.sprint || 0) * L, des = suave(e.desliz || 0) * L, dgr = Math.max(dt, 1 / 240);
       // --- capas suaves: andar, girar, respirar, caer ---
-      fase += dt * (5.2 + 3.6 * mov + 3.2 * spr) * (mov > .02 ? 1 : 0); const am = mov * (L * .92 + .08) * (e.aire || des > .5 ? .15 : 1), s1 = Math.sin(fase), s2 = Math.sin(fase * 2), c2 = Math.cos(fase * 2), r = L * .93 + .07;
+      // Con la zancada del jugador, el arma pisa junto con los pies y con la cámara.
+      if (e.fase !== undefined) fase = e.fase + Math.PI / 2; else fase += dt * (5.2 + 3.6 * mov + 3.2 * spr) * (mov > .02 ? 1 : 0);
+      amS += (Math.min(1, mov) * (e.aire || des > .5 ? .12 : 1) - amS) * Math.min(1, dt * 11); const am = amS * (e.vaiven ?? 1) * (L * .92 + .08), s1 = Math.sin(fase), s2 = Math.sin(fase * 2), c2 = Math.cos(fase * 2), r = L * .93 + .07;
       arrastre.m[0] = tope((e.dyaw || 0) / dgr, -5, 5); arrastre.m[1] = tope((e.dpitch || 0) / dgr, -4, 4); arrastre.paso(dt); const gx = arrastre.x[0], gy = arrastre.x[1], la = e.lado || 0, ad = e.adelante || 0;
-      const M = vaiven.m; M[0] = -la * .006 * L; M[1] = (e.aire ? .010 : 0) - (e.agachado || 0) * .006 * L; M[2] = ad * .007 * L; M[3] = e.aire ? 2.2 * L : 0; M[4] = 0; M[5] = -la * 2.6 * (L * .8 + .2) - (e.agachado || 0) * 4 * L; vaiven.paso(dt); golpe.paso(dt); const X = vaiven.x, K = golpe.x, C = g.cadera, an = tope((camara?.aspect || 1.78) / 1.6, .55, 1);
+      const M = vaiven.m; M[0] = -la * .006 * L; M[1] = (e.aire ? .010 : 0) - (e.agachado || 0) * .006 * L; M[2] = ad * .007 * L; M[3] = e.aire ? 2.2 * L : 0; if (e.vy) { const q = tope(-e.vy, -7, 9) * L; M[1] += q * .0024; M[3] += q * .55; } if (!!e.agachado !== !!gacho) { gacho = e.agachado ? 1 : 0; vaiven.empuja([0, gacho ? .14 : -.16, 0, gacho ? 7 : -8, 0, gacho ? -9 : 7]); } M[4] = 0; M[5] = -la * 2.6 * (L * .8 + .2) - (e.agachado || 0) * 4 * L; vaiven.paso(dt); golpe.paso(dt); const X = vaiven.x, K = golpe.x, C = g.cadera, an = tope((camara?.aspect || 1.78) / 1.6, .55, 1);
       const mi = a.puntos.mira ?? [0, .09, 0], ar = Math.sin(Math.PI * A);
       P.set(C[0] * an * L - mi[0] * A, C[1] * L - mi[1] * A - ar * .008, C[2] * L + (-g.ojo - mi[2]) * A);
-      P.x += s1 * .0062 * am * (1 + spr) + X[0] + gx * .0042 * r + Math.sin(t * .9) * .0011 * r; P.y += -Math.abs(c2) * .0052 * am * (1 + spr) + .003 * am + X[1] - gy * .0040 * r + Math.sin(t * 1.7) * .0013 * r; P.z += X[2] + s2 * .002 * am;
-      let rx = C[3] * L + X[3] + s2 * .55 * am + gy * 1.15 * r + Math.sin(t * 1.7 + .6) * .22 * r, ry = C[4] * L + X[4] - gx * 1.25 * r + s1 * .7 * am, rz = C[5] * L + X[5] + s1 * 1.1 * am + gx * 1.5 * L - ar * 5;
+      P.x += s1 * .0062 * am * (1 + spr) + X[0] + gx * .0042 * r + Math.sin(t * .9) * .0011 * r; P.y += (c2 - 1) * .0042 * am * (1 + spr * .9) + .003 * am + X[1] - gy * .0040 * r + Math.sin(t * 1.7) * .0013 * r; P.z += X[2] + s2 * .002 * am;
+      let rx = C[3] * L + X[3] + s2 * .75 * am + gy * 1.15 * r + Math.sin(t * 1.7 + .6) * .22 * r, ry = C[4] * L + X[4] - gx * 1.25 * r + s1 * .7 * am, rz = C[5] * L + X[5] + s1 * 1.1 * am + gx * 1.5 * L - ar * 5;
       // --- correr y deslizarse ---
-      const S = g.corre ?? [-.035, -.035, .055, -14, 34, 16]; if (spr > 0) { P.x += S[0] * spr + s1 * .016 * spr; P.y += S[1] * spr - Math.abs(s1) * .012 * spr; P.z += S[2] * spr; rx += S[3] * spr + c2 * 2.4 * spr; ry += S[4] * spr + s1 * 4 * spr; rz += S[5] * spr + s1 * 3 * spr; }
+      const S = g.corre ?? [-.035, -.035, .055, -14, 34, 16]; if (spr > 0) { P.x += S[0] * spr + s1 * .016 * spr; P.y += S[1] * spr - (1 - c2) * .007 * spr; P.z += S[2] * spr; rx += S[3] * spr + c2 * 2.4 * spr; ry += S[4] * spr + s1 * 4 * spr; rz += S[5] * spr + s1 * 3 * spr; }
       if (des > 0) { P.x -= .03 * des; P.y += .012 * des; rx += 4 * des; rz += 24 * des; ry += 5 * des; }
+      // Al encaramarse el arma se hace a un lado: las manos van al borde.
+      if (sube) { sube.t += dt / sube.dura; if (sube.t >= 1.25) sube = null; else { const q = Math.sin(Math.PI * Math.min(1, sube.t / 1.25)) ** .8; P.x += .05 * q; P.y -= .17 * q; P.z += .07 * q; rx -= 22 * q; ry += 16 * q; rz -= 30 * q; } }
       // --- sacar y guardar ---
       const suma = (Z, f = 1) => { P.x += Z[0] * f; P.y += Z[1] * f; P.z += Z[2] * f; rx += Z[3] * f; ry += Z[4] * f; rz += Z[5] * f; };
       if (saca < 1) { saca = Math.min(1, saca + dt / (d.sacar || .4)); suma(evalua(SACA, saca, w6)); } if (bajando >= 0) { bajando = Math.min(1, bajando + dt / (d.guardar || .3)); suma(evalua(BAJA, bajando, w6)); }

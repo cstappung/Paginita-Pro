@@ -19,7 +19,7 @@ void main() { vec3 mvG = inverseTransformDirection(normalize(vNormal), viewMatri
 const variado = clase => {
   const f = s => {
     Object.assign(s.uniforms, uniObra);
-    s.fragmentShader = s.fragmentShader.replace('void main() {', RUIDO + (clase === 'charco' ? 'chA = smoothstep(.55,.63, mvF(vec3(vLuzPos.xz*.38,2.))) * uMojado * step(.6, mvG.y);' : clase === 'revoque' ? 'float rvN = mvF(vLuzPos*.62+11.)+.075*(mvN(vLuzPos*8.)-.5)+.035*(mvN(vLuzPos*27.)-.5)-.625+.08*smoothstep(1.5,4.,vLuzPos.y); rvA = smoothstep(0.,.008,rvN); rvB = smoothstep(-.022,0.,rvN)*(1.-rvA);' : ''))
+    s.fragmentShader = s.fragmentShader.replace('void main() {', RUIDO + (clase === 'charco' ? 'chA = smoothstep(.55,.63, mvF(vec3(vLuzPos.xz*.38,2.))) * uMojado * step(.6, mvG.y) * (1. - .85*smoothstep(35.,41., max(abs(vLuzPos.x), abs(vLuzPos.z))));' : clase === 'revoque' ? 'float rvN = mvF(vLuzPos*.62+11.)+.075*(mvN(vLuzPos*8.)-.5)+.035*(mvN(vLuzPos*27.)-.5)-.625+.08*smoothstep(1.5,4.,vLuzPos.y); rvA = smoothstep(0.,.008,rvN); rvB = smoothstep(-.022,0.,rvN)*(1.-rvA);' : ''))
       .replace('#include <map_fragment>', `#include <map_fragment>
         diffuseColor.rgb *= .62 + .72*mvA; diffuseColor.rgb *= mix(vec3(.55,.5,.45), vec3(1.), max(smoothstep(-.05,.7,vLuzPos.y+(mvA-.5)*.9), step(.6,abs(mvG.y))));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.30,.28,.235)*(.6+.8*mvN(vLuzPos*3.1))*(.86+.28*mvN(vLuzPos*38.)), rvA); diffuseColor.rgb *= 1.-.6*rvB;`)
