@@ -99,12 +99,12 @@ export function crearVista({ escena, camara, calidad = 'media', alSonar = () => 
       cuerpo.updateMatrixWorld(true); fogon(); if (g.vaina && !g.guardaVaina) casquete(); g.alTiro?.(vista);
     },
     enSeco() { aprieta = 1; golpe.empuja([0, 0, .06, 12, 0, 4]); alSonar('seco'); },
-    golpea() { if (g?.golpe) { tr = { K: g.tras[++tiro % g.tras.length], t: 0 }; rec = null; } else haz('golpea'); },
+    golpea() { if (g?.golpe) { tiro = ciclo < 1.1 ? tiro + 1 : 0; ciclo = 0; tr = { K: g.tras[tiro % g.tras.length], t: 0 }; rec = null; } else haz('golpea'); },
     lanza(tipo) { haz(tipo); },
     bebe(color) { haz('bebe', color); },
     aterriza(f = 1) { vaiven.empuja([0, -.62 * f, .05 * f, -34 * f, 0, 10 * f]); },
     paso(dt, e) {
-      dt = Math.min(dt, .1); t += dt; if (!a && id && listo(id)) muestra(); const ver = !!e.ver && !!a && bajando < 1; raiz.visible = ver; luzT += dt; luz.intensity = ver && luzT < .07 ? 1.5 * (g.fuego ?? .17) / .17 * (1 - luzT / .07) ** 2 : 0; if (!a) return;
+      dt = Math.min(dt, .1); t += dt; if (!a && id && listo(id)) muestra(); const ver = !!e.ver && !!a && bajando < 1; raiz.visible = ver; luzT += dt; luz.intensity = ver && luzT < .07 ? (1.5 - ap * 1.05) * (g.fuego ?? .17) / .17 * (1 - luzT / .07) ** 2 : 0; if (!a) return;
       ap = e.apunta || 0; const A = suave(ap), L = 1 - A, mov = (e.mov || 0), spr = suave(e.sprint || 0) * L, des = suave(e.desliz || 0) * L, dgr = Math.max(dt, 1 / 240);
       // --- capas suaves: andar, girar, respirar, caer ---
       fase += dt * (5.2 + 3.6 * mov + 3.2 * spr) * (mov > .02 ? 1 : 0); const am = mov * (L * .92 + .08) * (e.aire || des > .5 ? .15 : 1), s1 = Math.sin(fase), s2 = Math.sin(fase * 2), c2 = Math.cos(fase * 2), r = L * .93 + .07;
@@ -122,7 +122,7 @@ export function crearVista({ escena, camara, calidad = 'media', alSonar = () => 
       if (saca < 1) { saca = Math.min(1, saca + dt / (d.sacar || .4)); suma(evalua(SACA, saca, w6)); } if (bajando >= 0) { bajando = Math.min(1, bajando + dt / (d.guardar || .3)); suma(evalua(BAJA, bajando, w6)); }
       // --- recarga: todo sale de e.recarga.p ---
       const R = e.recarga; let pista = null, p = 0, flojo = .15;
-      if (R) { const n = R.fase === 'entera' ? (R.vacia ? 'vacia' : 'entera') : R.fase; pista = (R.vacia && g.recarga?.[n + '-vacia']) || (g.recarga?.[n] ?? null); p = tope(R.p, 0, 1); tr = null; }
+      if (R) { const n = R.fase === 'entera' ? (R.vacia ? 'vacia' : 'entera') : R.fase; pista = (R.vacia && g.recarga?.[n + '-vacia']) || (g.recarga?.[n] ?? g.recarga?.entera ?? null); p = tope(R.p, 0, 1); tr = null; }
       else if (tr) { tr.t += dt; p = tr.t / tr.K.dura; if (p < 1) { pista = tr.K; flojo = tr.K.flojo ?? .6; } else tr = null; }
       if (pista && (rec !== pista || p < pAntes)) { pAntes = 0; rec = pista; }
       if (pista) {

@@ -18,7 +18,7 @@ const ABAJO = new THREE.Vector3(0, -1, 0), v = new THREE.Vector3(), q = new THRE
 export class Mano {
   constructor(M, izquierda) {
     this.izq = izquierda; this.a = arma(M, false); this.fuera = new THREE.Group(); this.dentro = new THREE.Group(); this.fuera.add(this.dentro); this.dentro.add(this.a.grupo); if (izquierda) this.dentro.scale.x = -1; else this.a.huesos.reloj.scale.setScalar(0);
-    this.dedos = Array.from({ length: 15 }, (_, i) => this.a.huesos['d' + i]); this.codo = new THREE.Vector3(izquierda ? -.24 : .24, -.36, .16); this.giroMax = .8; this.aguja = this.a.huesos.aguja;
+    this.dedos = Array.from({ length: 15 }, (_, i) => this.a.huesos['d' + i]); this.codo = new THREE.Vector3(izquierda ? -.24 : .24, -.36, .16); this.giroMax = 1; this.aguja = this.a.huesos.aguja;
   }
   // `t` ya en el espacio del padre de la mano; `codo` también.
   pon(t, codo = this.codo) {

@@ -59,7 +59,7 @@ def omelet(H, T):
 def merengue(H, T):
     s = der(H, T); s['apoyo'] = agarra(H, T, 'raiz', (0, .036, -.110), (.30, .22, -.93), (-.80, -.25, .54), sin=('cargador',))
     s['carga'] = agarra(H, T, 'cargador', (0, -.135, .046), (.35, .30, -.88), (-.55, -.80, -.25), solo=('cargador',))
-    s['tira'] = agarra(H, T, 'cerrojo', (0, .124, -.032), (.62, -.10, -.78), (-.10, .98, -.18), GANCHO, al=.120); return s
+    s['tira'] = agarra(H, T, 'cerrojo', (0, .124, -.032), (.84, .02, -.54), (-.10, .98, -.18), GANCHO, al=.120); return s
 
 def benedictina(H, T):
     s = der(H, T); s['apoyo'] = cuna(H, T, .056, -.265)
@@ -69,7 +69,7 @@ def benedictina(H, T):
 def codorniz(H, T):
     P, A, s = P_.derecha(H, T); s['apoyo'] = P_.pose(H, *MP.sosten(H, P, A))
     s['canon'] = agarra(H, T, 'basculante', (0, .070, -.150), (.55, .20, -.80), (-.45, -.89, 0), sin=('cargador',))
-    s['carga'] = agarra(H, T, 'cargador', (0, .088, .006), (.25, -.10, -.96), (-.50, .86, -.10), YEMAS, al=.160, lejos=.022, solo=('cargador',), quieta=True); return s
+    s['carga'] = agarra(H, T, 'cargador', (0, .088, .006), (.80, .52, -.30), (-.25, -.16, .95), al=.128, lejos=.034, solo=('cargador',)); return s
 
 def docena(H, T):
     s = der(H, T); s['apoyo'] = cuna(H, T, .052, -.245, sin=('cargador', 'caja', 'cinta'))
@@ -85,18 +85,18 @@ def poche(H, T):
 
 def volcan(H, T):
     s = der(H, T); s['apoyo'] = cuna(H, T, .046, -.180, 'canones')
-    s['carga'] = agarra(H, T, 'carga1', (0, .118, -.062), (.32, -.12, -.94), (-.25, .96, -.10), al=.125, solo=('carga1', 'carga2')); return s
+    s['carga'] = agarra(H, T, 'carga1', (0, .118, -.062), (.80, .42, -.42), (-.35, .10, .93), al=.118, solo=('carga1', 'carga2')); return s
 
 def fotonica(H, T):
     P, A, s = P_.derecha(H, T); s['apoyo'] = P_.pose(H, *MP.sosten(H, P, A))
-    s['tira'] = agarra(H, T, 'palanca', (-.030, .100, .023), (.50, .15, -.85), (-.72, .68, -.10), YEMAS, al=.140, lejos=.030, solo=('palanca',))
+    s['tira'] = agarra(H, T, 'palanca', (-.030, .100, .023), (.78, .34, -.52), (-.60, .60, .52), YEMAS, al=.140, lejos=.030, solo=('palanca',))
     s['carga'] = agarra(H, T, 'cargador', (0, .131, -.018), (.78, -.18, -.60), (-.18, .96, -.20), al=.112, solo=('cargador',)); return s
 
 def alborada(H, T):
     s = der(H, T); s['apoyo'] = cuna(H, T, .028, -.165)
     s['jaula'] = agarra(H, T, 'jaula', (0, .122, -.060), (.78, -.10, -.60), (-.10, .98, -.16), al=.115, solo=('jaula',))
     s['carga'] = agarra(H, T, 'corazon', (0, .114, -.062), (.60, -.15, -.78), (-.25, .95, -.20), al=.112, solo=('corazon',))
-    s['tira'] = agarra(H, T, 'manivela', (-.053, .121, .032), (.10, -.15, -.98), (-.35, .92, -.18), YEMAS, al=.128, lejos=.030, solo=('manivela',), fija=(-.053, .115, .032)); return s
+    s['tira'] = agarra(H, T, 'manivela', (-.053, .121, .032), (.66, .20, -.72), (-.55, .78, -.28), YEMAS, al=.128, lejos=.030, solo=('manivela',), fija=(-.053, .115, .032)); return s
 
 def sarten(H, T):
     P, A, s = P_.derecha(H, T); G = [list(q) for q in A]
