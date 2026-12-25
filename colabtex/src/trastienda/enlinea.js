@@ -22,7 +22,7 @@ export function crea(ctx, { empieza }) {
   if (enSala) {
     addEventListener("message", e => {
       if (e.source !== window.parent || e.origin !== location.origin || !e.data || e.data.canal !== PADRE) return; const d = e.data;
-      if (d.tipo === "config" && Array.isArray(d.jugadores)) { const yo = d.jugadores.findIndex(j => j.uid === d.yo); config({ yo, sala: String(d.sala || ""), origen: String(d.origen || ""), mira: !!d.mirando || yo < 0, semilla: d.semilla >>> 0 || 1, nivel: d.nivel === 2 || d.nivel === 3 ? d.nivel : 1, jugadores: d.jugadores.slice(0, 4) }); }
+      if (d.tipo === "config" && Array.isArray(d.jugadores)) { const yo = d.jugadores.findIndex(j => j.uid === d.yo); config({ yo, sala: String(d.sala || ""), origen: String(d.origen || ""), mira: !!d.mirando || yo < 0, semilla: d.semilla >>> 0 || 1, nivel: d.nivel >= 2 && d.nivel <= 5 ? d.nivel | 0 : 1, jugadores: d.jugadores.slice(0, 4) }); }
       else if (d.tipo === "vivo" && d.v && conf) { for (const u in d.v) { const o = d.v[u], k = conf.jugadores.findIndex(j => j.uid === u); if (!o || vistos[u] === o.q) continue; vistos[u] = o.q; llega(k, o); } }
       else if (d.tipo === "voz") vozSala(d);
       else if (d.tipo === "marcador" && conf) { ya = d; aparta(); cuenta(); }

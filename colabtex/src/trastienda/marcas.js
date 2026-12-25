@@ -1,7 +1,7 @@
 /* Lo que queda entre una partida y otra, en este navegador: tu mejor salida, las
    hojas de Nora que ya leíste y los sucesos de la última partida (para que la
    siguiente traiga otros). No es un récord oficial: eso lo hará la tarjeta. */
-import { ORDEN } from "./textos.js";
+import { NIVELES, ORDEN } from "./textos.js";
 const K = "jg.trastienda.marcas";
 export const dura = s => { s = Math.floor(s); return s < 60 ? s + " s" : Math.floor(s / 60) + " min " + (s % 60) + " s"; };
 export function crea() {
@@ -12,7 +12,7 @@ export function crea() {
     sabe: () => !!m.orden, sucesos: () => m.suc, notas: () => m.hojas.slice().sort((a, b) => a - b),
     entro(suc) { m.orden = 1; m.suc = suc; guarda(); },
     leyo(n) { if (n < ORDEN && !m.hojas.includes(n)) { m.hojas.push(n); guarda(); } },
-    nivel: () => Math.max(1, Math.min(3, m.nivel | 0)), elige(nv) { m.nivel = nv; guarda(); },
+    nivel: () => Math.max(1, Math.min(NIVELES.length - 1, m.nivel | 0)), elige(nv) { m.nivel = nv; guarda(); },
     salio: nv => ["solo", "robot", "linea"].some(k => m.mejor[de(k, nv)] !== undefined),
     linea(nv) { const t = Math.min(...["solo", "robot", "linea"].map(k => m.mejor[de(k, nv)]).filter(v => v !== undefined)); return isFinite(t) ? "Tu mejor salida: " + dura(t) : ""; },
     // Devuelve la frase que dice si mejoraste. Solo, con Tomás y en sala van por separado.

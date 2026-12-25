@@ -9,8 +9,8 @@ import Motor from "../../../juegos/trastienda/motor/motor.js";
 
 const { CEL, N } = M, mez = (a, b, t) => a + (b - a) * t, lim = (v, a, b) => Math.max(a, Math.min(b, v)), azar = (a, b) => a + Math.random() * (b - a);
 
-// En los túneles y las piscinas el mismo suceso suena a otra cosa: aquí está el cambio. `[nombre, cuántos]` cuando
-// hay varias tomas. Lo que no aparece suena igual que arriba. Las muestras: audio/fuente/sonidos_hondo.py.
+// Del nivel 2 en adelante el mismo suceso suena a otra cosa: aquí está el cambio. `[nombre, cuántos]` cuando
+// hay varias tomas. Lo que no aparece suena igual que arriba. Las muestras: audio/fuente/sonidos_hondo.py (2 y 3) y sonidos_alto.py (4 y 5).
 export const OTRO = [null, null, {
   pie: ["t_pie", 6], charco: ["t_charco", 4], agacha: ["t_agacha", 4], corre: ["t_corre", 4], suyo: ["faro", 5], gira: ["gira", 3], hurga: ["hurga", 2],
   garganta: "vgarganta", garganta2: "vgarganta2", aliento: "valiento", grito: "vgrito", roce: "tintineo", atrapa: "vatrapa",
@@ -19,19 +19,32 @@ export const OTRO = [null, null, {
   pie: ["p_pie", 4], charco: ["p_pie", 4], agacha: ["p_pie", 4], corre: ["p_corre", 4], suyo: ["ola", 4], hurga: ["busca", 2],
   garganta: "bgarganta", garganta2: "bgarganta2", aliento: "bgarganta", grito: "bgrito", roce: "dientes", atrapa: "batrapa",
   cajon: "reja", palanca: "bomba", corte: "sube", encaja: "conecta", lata0: "boya0", lata1: "boya1", salida: "flotador", casillero: "silla", manilla: "", edificio2: "bombeo",
+}, { // el hotel. El Botones no tiene voz: cruje como tela cosida, y toca su campanilla
+  charco: ["pie", 6], suyo: ["charol", 5], gira: ["cuerda", 3], hurga: ["ropa", 2],
+  garganta: "costura0", garganta2: "costura1", aliento: "costura0", grito: "campanilla", roce: "costura1", atrapa: "hatrapa",
+  cajon: "maleta", palanca: "engrana", corte: "arranca", encaja: "mariposa", lata0: "espejo0", lata1: "espejo1", salida: "ascensor", casillero: "ropero", manilla: "pomo", edificio2: "vigas",
+}, { // la fiesta. El Animador tararea sin boca; todo lo demás lo dice el globo
+  charco: ["pie", 6], suyo: ["zapaton", 5], hurga: ["papel", 2],
+  garganta: "goma0", garganta2: "goma1", aliento: "goma0", grito: "chillido", roce: "goma1", atrapa: "revienta",
+  cajon: "regalo", palanca: "sopla", corte: "seapagan", encaja: "clava", lata0: "cajita0", lata1: "cajita1", casillero: "mantel", manilla: "", edificio2: "corneta",
 }];
 // Lo que se lee en pantalla cuando algo suena
 const DICE = [null, { cae: "una lata que rebota", pasos: ["pasos pesados", "pasos corriendo"], oyo: "algo te escuchó", llamado: "un quejido lejano", perdio: "", corte: "se corta la corriente", escucha: "respira junto a un casillero", desiste: "un bufido: se da por vencido", busca: "respira, buscándote", ronca: "un ronquido como de papel", ciego: "un quejido, enceguecido" },
   { cae: "una bengala que rueda", pasos: ["pasos, y linternas que chocan", "pasos corriendo, vidrio que choca"], oyo: "las linternas se dan vuelta", llamado: "un quejido de vidrio, lejos", corte: "el vapor se calla", escucha: "vidrio que roza un casillero", desiste: "las linternas se alejan", busca: "respira, buscándote", ronca: "un ronquido dentro de un vidrio", ciego: "un quejido de vidrio" },
-  { cae: "una boya cae al agua", pasos: ["el agua se mueve sola", "algo corre por el agua"], oyo: "una ola cambia de rumbo", llamado: "una voz bajo el agua, lejos", corte: "arranca una bomba: el agua sube", escucha: "algo se agarra de la silla", desiste: "el agua se calma", busca: "algo gira bajo el agua", ronca: "una voz bajo el agua", ciego: "" }];
+  { cae: "una boya cae al agua", pasos: ["el agua se mueve sola", "algo corre por el agua"], oyo: "una ola cambia de rumbo", llamado: "una voz bajo el agua, lejos", corte: "arranca una bomba: el agua sube", escucha: "algo se agarra de la silla", desiste: "el agua se calma", busca: "algo gira bajo el agua", ronca: "una voz bajo el agua", ciego: "" },
+  { cae: "un espejo cae en la alfombra", pasos: ["zapatos de charol", "zapatos que corren"], oyo: "unos zapatos cambian de rumbo", llamado: "cruje una costura, lejos", corte: "un reloj echa a andar", escucha: "una tela que roza el ropero", desiste: "los zapatos se alejan", busca: "cruje una costura", ronca: "un hilo que se estira", ciego: "" },
+  { cae: "una caja de plástico que rebota", pasos: ["zapatones", "zapatones que corren"], oyo: "los zapatones cambian de rumbo", llamado: "un globo que se frota, lejos", corte: "se apagan las velas", escucha: "alguien se agacha junto a la mesa", desiste: "los zapatones se alejan", busca: "un globo roza el mantel", ronca: "tararea", ciego: "" }];
 
 export function crea(ctx) {
-  let ac = null, tira = null, ix = null, bTubo = null, bSala = null, voces = null, iv = {}, tiraH = null, ih = {}, nv = 1, hondo = null, mudo = true, mapa = null, est = null, yo = 0, G = {}, tubos = [], roto = false;
+  let ac = null, tira = null, ix = null, bTubo = null, bSala = null, voces = null, iv = {}, tiraH = null, ih = {}, nv = 1, abajo = {}, mudo = true, mapa = null, est = null, yo = 0, G = {}, tubos = [], roto = false;
   const S = { aire: 0, fase: 0, lat: 0, edif: 20, gar: 3, ult: {}, cam: { x: 0, z: 0, g: 0 }, tT: 0, golpe: 0, tie: 3, sus: 0, pres: [] };
   const baja = async n => { const r = await fetch(ctx.url("audio/" + n)); if (!r.ok) throw new Error(n); return n.endsWith("json") ? r.json() : r.arrayBuffer(); };
   const Fuera = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   // Los sonidos de abajo se bajan recién cuando se elige un nivel de abajo.
-  const bajaHondo = () => hondo || (hondo = (async () => { await listo; if (roto) return; try { const [j, b] = await Promise.all(["hondo.json", "hondo.mp3"].map(baja)), o = new Fuera(1, 1, 44100); tiraH = await new Promise((s, n) => { const p = o.decodeAudioData(b, s, n); if (p && p.then) p.then(s, n); }); ih = j; } catch (e) { hondo = null; console.warn("Trastienda: sin los sonidos de abajo", e); } })());
+  const bajaHondo = () => { // "hondo" para el 2 y el 3, "alto" para el 4 y el 5: una tira por pareja, y suena la del nivel en que estás
+    const cual = nv > 3 ? "alto" : "hondo", usa = t => { if ((nv > 3 ? "alto" : "hondo") === cual) { tiraH = t.b; ih = t.j; } }; if (abajo[cual] && abajo[cual].t) usa(abajo[cual].t); else { tiraH = null; ih = {}; }
+    return (abajo[cual] || (abajo[cual] = { p: (async () => { await listo; if (roto) return; try { const [j, b] = await Promise.all([cual + ".json", cual + ".mp3"].map(baja)), o = new Fuera(1, 1, 44100); abajo[cual].t = { j, b: await new Promise((s, n) => { const p = o.decodeAudioData(b, s, n); if (p && p.then) p.then(s, n); }) }; usa(abajo[cual].t); } catch (e) { delete abajo[cual]; console.warn("Trastienda: sin los sonidos de este nivel", e); } })() })).p;
+  };
   const listo = (async () => { // sin sonido se puede jugar igual
     try { const [i, a, b, c] = await Promise.all(["efectos.json", "efectos.mp3", "tubo.mp3", "sala.mp3"].map(baja)); const o = new Fuera(1, 1, 44100), d = x => new Promise((s, n) => { const p = o.decodeAudioData(x, s, n); if (p && p.then) p.then(s, n); }); ix = i; [tira, bTubo, bSala] = await Promise.all([d(a), d(b), d(c)]); try { const [j, v] = await Promise.all(["voces.json", "voces.mp3"].map(baja)); voces = await d(v); iv = j; } catch (_) { /* sin voces quedan los textos */ } }
     catch (e) { roto = true; console.warn("Trastienda: sin sonido", e); }
@@ -40,8 +53,8 @@ export function crea(ctx) {
   const gan = (v, a) => { const g = ac.createGain(); g.gain.value = v; if (a) g.connect(a); return g; };
   const filtro = (f, a, t = "lowpass") => { const q = ac.createBiquadFilter(); q.type = t; q.frequency.value = f; q.Q.value = 0.4; if (a) q.connect(a); return q; };
   // La pieza y el pasillo de cada nivel [largo, brillo]: alfombra, hormigón, azulejo con agua
-  const CUARTO = [null, [[0.75, 0.42], [2.4, 0.2]], [[1.5, 0.34], [3.6, 0.22]], [[2.6, 0.62], [4.2, 0.4]]], ecos = {};
-  function cuarto() { if (!ac || G.cual === nv) return; G.cual = nv; const e = ecos[nv] || (ecos[nv] = [rebote(...CUARTO[nv][0], 77), rebote(...CUARTO[nv][1], 991)]); G.pieza.buffer = e[0]; G.pasillo.buffer = e[1]; G.vPieza.gain.value = nv === 1 ? 1.5 : nv === 2 ? 1.7 : 2.1; }
+  const CUARTO = [null, [[0.75, 0.42], [2.4, 0.2]], [[1.5, 0.34], [3.6, 0.22]], [[2.6, 0.62], [4.2, 0.4]], [[0.9, 0.24], [2.8, 0.18]], [[1.1, 0.46], [2.6, 0.26]]], ecos = {};
+  function cuarto() { if (!ac || G.cual === nv) return; G.cual = nv; const e = ecos[nv] || (ecos[nv] = [rebote(...CUARTO[nv][0], 77), rebote(...CUARTO[nv][1], 991)]); G.pieza.buffer = e[0]; G.pasillo.buffer = e[1]; G.vPieza.gain.value = [0, 1.5, 1.7, 2.1, 1.3, 1.6][nv]; }
   function rebote(d, tono, sem) { // cola que se apaga y se va poniendo opaca
     const n = Math.floor(d * ac.sampleRate), b = ac.createBuffer(2, n, ac.sampleRate); let s = sem;
     for (let c = 0; c < 2; c++) { const o = b.getChannelData(c); let y = 0; for (let i = 0; i < n; i++) { s = (s * 16807) % 2147483647; const t = i / n, k = tono * Math.pow(1 - t, 1.6) + 0.02; y += (((s / 2147483647) * 2 - 1) - y) * k; o[i] = y * Math.exp(-t * 5.5) * Math.min(1, i / 200); } }
@@ -60,9 +73,11 @@ export function crea(ctx) {
     G.mundo.gain.linearRampToValueAtTime(1, ac.currentTime + 0.8); if (ac.state !== "running") ac.resume();
   }
   // Lo que suena sin parar abajo: la corriente de aire o el agua, y las tres fugas (o bombas) que tienes más cerca.
+  // Arriba: los relojes que andan, el tarareo (sale de él) y las cajas de aplausos.
   function bucles() {
-    if (!ac || !tiraH || G.fuga) return; const l = (n, v, a) => { const [i, d] = ih[n], s = ac.createBufferSource(); s.buffer = tiraH; s.loop = true; s.loopStart = i + 0.25; s.loopEnd = i + d - 0.75; const g = gan(v, a); s.connect(g); s.start(0, i + 0.25 + Math.random() * (d - 1.2)); return g; };
+    if (!ac || !tiraH || G[nv > 3 ? "tarareo" : "fuga"]) return; const l = (n, v, a) => { const [i, d] = ih[n], s = ac.createBufferSource(); s.buffer = tiraH; s.loop = true; s.loopStart = i + 0.25; s.loopEnd = i + d - 0.75; const g = gan(v, a); s.connect(g); s.start(0, i + 0.25 + Math.random() * (d - 1.2)); return g; };
     G.corriente = l("l_corriente", 0, G.mundo); G.agua = l("l_agua", 0, G.mundo); G.hondo = l("l_hondo", 0, G.todo); const fijo = n => { const p = panea(G.mundo), f = filtro(9000, p), g = l(n, 0, f); g.connect(gan(0.3, G.pieza)); return { p, f, g }; };
+    if (nv > 3) { G.tictac = [0, 1, 2].map(() => fijo("l_reloj")); G.aplauso = [0, 1, 2].map(() => fijo("l_aplausos")); G.tarareo = fijo("l_tarareo"); return; }
     G.fuga = [0, 1, 2].map(() => fijo("l_vapor")); G.motor = [0, 1, 2].map(() => fijo("l_bomba")); G.fuego = [0, 1, 2].map(() => fijo("l_bengala"));
   }
   const alli = (h, x, y, z, v, al) => { const t = ac.currentTime; if (v <= 0.001) { h.g.gain.setTargetAtTime(0, t, 0.12); h.de = null; return; } const D = dobla(x, z); h.g.gain.setTargetAtTime(v * Math.pow(al / (al + D.d), 1.7) * (1 - D.tapa * 0.45), t, h.de ? 0.12 : 0.03); h.f.frequency.setTargetAtTime(lim(14000 * Math.exp(-D.d / 13) * (1 - D.tapa * 0.7), 260, 14000), t, 0.1); if (h.de) pon(h.p, D.x, y, D.z); else planta(h.p, D.x, y, D.z); h.de = 1; };
@@ -95,7 +110,7 @@ export function crea(ctx) {
   function golpes(j, k, f) {
     const o = mapa.casilleros[j.dentro], mio = k === yo, en = mio || !o ? null : [o.fx, 1.3, o.fz], b = { en, d: 9, eco: 0.22 }; if (!mio && !o) return; S.pres[k] = azar(3.6, 4.8);
     for (let n = 0; n < 3; n++) suena("golpe", { ...b, v: (mio ? 0.65 : 1) * f * (n === 2 ? 1 : 0.8), r: azar(1.42, 1.52), t: n * 0.21 }); const D = suena("manilla", { ...b, v: 0.45 * f, r: 1.25, t: 0.1 });
-    const Q = nv === 3 ? "golpes en una silla alta" : "golpes en un casillero", D2 = D || dobla(o ? o.fx : 0, o ? o.fz : 0); if (!mio) dice(Q + (D2.d < 5 ? ", aquí al lado" : D2.d < 12 ? ", cerca" : ", lejos"), D2, o.fx, o.fz);
+    const Q = ["", "golpes en un casillero", "golpes en un casillero", "golpes en una silla alta", "golpes en un ropero", "golpes bajo una mesa"][nv], D2 = D || dobla(o ? o.fx : 0, o ? o.fz : 0); if (!mio) dice(Q + (D2.d < 5 ? ", aquí al lado" : D2.d < 12 ? ", cerca" : ", lejos"), D2, o.fx, o.fz);
   }
   function evento(e, es) {
     est = es; if (!ac || !mapa) return; const q = est.inq, k = e[1], mio = k === yo, j = est.jug[k] || est.jug[yo], en = mio ? null : [j.x, 0.1, j.z];
@@ -132,23 +147,28 @@ export function crea(ctx) {
       case "demas": { const D = suena(elige("suyo", 5), { v: 0.85, r: 0.92, en: [e[1], 0.1, e[2]], d: 7 }); peso(e, 0); dice("un paso de más", D, e[1], e[2]); break; }
       case "oyo": dice(X.oyo, suena("garganta2", { v: 0.75, r: azar(0.9, 1), en: [e[1], 1.9, e[2]], d: 8 }), e[1], e[2]); break;
       case "llamado": dice(X.llamado, suena("grito", { v: 0.55, r: 0.62, en: [e[1], 1.9, e[2]], d: 12, eco: 1.4 }), e[1], e[2]); break;
-      case "ve": dice("grito", suena("grito", { v: ctx.ajustes.sustos ? 1.15 : 0.4, en: [e[2], 2, e[3]], d: 16, eco: 1.2 }), e[2], e[3]); if (mio) suena("grave", { v: 0.7 }); S.gar = 1.5; break;
+      // El hotel y la fiesta
+      case "campanadas": for (let n = 0; n < e[1]; n++) mapa.tableros.forEach((o, i) => { if (est.tab[i]) suena("gong", { v: 0.75, r: 1 + i * 0.012, en: [o.x, 1.7, o.z], d: 15, eco: 1.3, t: n * 0.62 + i * 0.05 }); }); dice("los relojes dan la hora"); break;
+      case "cede": dice("cruje una costura", suena("costura1", { v: 0.7, en: [e[1], 1.9, e[2]], d: 7 }), e[1], e[2]); break;
+      case "infla": dice("se infla un globo", suena(elige("infla", 3), { v: 0.5 + e[3] * 0.1, r: 0.9 + e[3] * 0.07, en: [e[1], 2.3, e[2]], d: 8 }), e[1], e[2]); break;
+      case "aburrido": dice("los zapatones se alejan", suena("goma0", { v: 0.5, r: 0.85, en: [e[1], 2, e[2]], d: 7 }), e[1], e[2]); S.gar = 5; break;
+      case "ve": if (nv > 3) { dice(nv === 4 ? "una campanilla, justo detrás" : "el globo no da más", suena("grito", { v: nv === 4 ? 1.1 : ctx.ajustes.sustos ? 1.1 : 0.45, en: [e[2], nv === 4 ? 1.2 : 2.3, e[3]], d: 16, eco: 0.9 }), e[2], e[3]); if (mio && ctx.ajustes.sustos) suena("grave", { v: 0.55 }); S.gar = 2; break; } dice("grito", suena("grito", { v: ctx.ajustes.sustos ? 1.15 : 0.4, en: [e[2], 2, e[3]], d: 16, eco: 1.2 }), e[2], e[3]); if (mio) suena("grave", { v: 0.7 }); S.gar = 1.5; break;
       case "visto": if (ctx.ajustes.sustos) suena("grave", { v: 0.6, r: 1.3 }); suena("roce", { v: 0.6, en: [e[1], 1.6, e[2]], d: 6, t: 0.1 }); break;
       case "asoma": suena("roce", { v: 0.4, en: [e[1], 1.6, e[2]], d: 5 }); break;
-      case "perdio": suena("aliento", { v: 0.8, en: [e[1], 1.9, e[2]], d: 6 }); break;
+      case "perdio": if (nv === 5) { dice("se desinfla", suena("desinfla", { v: 0.9, en: [e[1], 2, e[2]], d: 9 }), e[1], e[2]); S.gar = 4; break; } suena("aliento", { v: 0.8, en: [e[1], 1.9, e[2]], d: 6 }); break;
       case "escucha": { const c = mapa.casilleros[e[1]], D = suena("aliento", { v: 1, r: 0.9, en: [c.fx, 1.8, c.fz], d: 7 }); dice(X.escucha, D, c.fx, c.fz); S.gar = 2.6; break; }
       case "desiste": { const c = e[1] >= 0 ? mapa.casilleros[e[1]] : { fx: q.x, fz: q.z }; dice(X.desiste, suena("garganta2", { v: nv === 3 ? 0.35 : 0.55, r: 0.8, en: [c.fx, nv === 3 ? 0 : 1.9, c.fz], d: 6 }), c.fx, c.fz); S.gar = 5; break; }
       // Los túneles: su lámpara
       case "apaga": dice("se apaga una lámpara", suena("lapaga", { v: 1, en: [e[1], 2, e[2]], d: 14, eco: 1.2 }), e[1], e[2]); if (ctx.ajustes.sustos && Math.hypot(e[1] - S.cam.x, e[2] - S.cam.z) < 26) suena("grave", { v: 0.55, r: 1.2 }); S.gar = 3; break;
       case "prende": dice("se enciende una lámpara", suena("lprende", { v: 0.7, en: [e[1], 2, e[2]], d: 9 }), e[1], e[2]); break;
-      case "embobado": dice("arrulla a la bengala", suena("arrullo", { v: 0.8, en: [q.x, 1.9, q.z], d: 7 }), q.x, q.z); S.gar = 3; break;
+      case "embobado": if (nv > 3) { dice(nv === 4 ? "se encontró en el espejo" : "le da las gracias a su público", suena(nv === 4 ? "costura0" : "goma0", { v: 0.6, en: [q.x, 1.9, q.z], d: 7 }), q.x, q.z); S.gar = 4; break; } dice("arrulla a la bengala", suena("arrullo", { v: 0.8, en: [q.x, 1.9, q.z], d: 7 }), q.x, q.z); S.gar = 3; break;
       // Las piscinas: planta con planta, y la silla que se mueve
       case "debajo": { const p = es.jug[e[1]]; dice("dientes, bajo el agua", suena("dientes", { v: mio ? 0.75 : 0.9, en: [p.x, -0.6, p.z], d: 4 }), p.x, p.z); if (mio) suena("latido", { v: 0.7, r: 0.6, bus: G.casa }); S.gar = 1.6; break; }
       case "sacude": { const c = mapa.casilleros[e[1]], ad = es.jug[yo].dentro === e[1]; dice(ad ? "sacude tu silla" : "sacuden una silla", suena("sacude", { v: ad ? 0.9 : 1, r: azar(0.92, 1.08), en: ad ? null : [c.fx, 0.6, c.fz], d: 9, eco: 0.7 }), ad ? null : c.fx, c.fz); break; }
       case "atrapa": suena("atrapa", { v: ctx.ajustes.sustos ? 1.1 : 0.45, en: mio ? null : [j.x, 1.4, j.z], d: 12, eco: 0.3 }); suena("migrito", { v: ctx.ajustes.sustos ? 1 : 0.5, r: 1 + (e[1] % 4) * 0.09 - (e[1] ? 0.1 : 0), en: mio ? null : [j.x, 1.5, j.z], d: 17, t: 0.12, eco: 0.7, largo: 0.35 }); dice(mio ? "gritas" : "un grito", mio ? null : dobla(j.x, j.z), mio ? null : j.x, j.z); if (mio) S.fase = 9; break;
-      case "golpea": { const o = mapa.casilleros[e[1]], ad = es.jug[yo].dentro === e[1], D = suena("golpe", { v: ad ? 1 : 0.9, r: 1.12, en: ad ? null : [o.fx, 1.2, o.fz], d: 9, eco: 0.7 }); dice(nv === 3 ? ad ? "golpea tu silla" : "golpean una silla" : ad ? "golpea tu casillero" : "él golpea un casillero", D, ad ? null : o.fx, o.fz); break; }
+      case "golpea": { const o = mapa.casilleros[e[1]], ad = es.jug[yo].dentro === e[1], D = suena("golpe", { v: ad ? 1 : 0.9, r: 1.12, en: ad ? null : [o.fx, 1.2, o.fz], d: 9, eco: 0.7 }); dice(nv === 3 ? ad ? "golpea tu silla" : "golpean una silla" : nv === 4 ? ad ? "golpea tu ropero" : "él golpea un ropero" : nv === 5 ? ad ? "golpea tu mesa" : "él golpea una mesa" : ad ? "golpea tu casillero" : "él golpea un casillero", D, ad ? null : o.fx, o.fz); break; }
       case "dice": suena(e[2], { v: e[2] === "corre0" ? 1.15 : 0.95, en: [j.x, 1.55, j.z], d: 7, eco: 0.35 }); break;
-      case "contesta": suena("manilla", { v: 0.35, r: 1.5, en }); suena("nora" + (e[2] + (nv - 1) * 3), { v: mio ? 0.6 : 0.9, en: mio ? null : [mapa.fono.x, 1, mapa.fono.z], d: 3, t: 0.55 }); break;
+      case "contesta": suena("manilla", { v: 0.35, r: 1.5, en }); suena("nora" + (e[2] + (nv === 4 ? 6 : (nv - 1) * 3)), { v: mio ? 0.6 : 0.9, en: mio ? null : [mapa.fono.x, 1, mapa.fono.z], d: 3, t: 0.55 }); break;
       case "timbre": dice("suena un teléfono", suena("telefono", { v: 1, en: [mapa.fono.x, mapa.fono.y + 0.1, mapa.fono.z], d: 10 }), mapa.fono.x, mapa.fono.z); break;
       case "suceso": if (e[1] === "apagon") { suena("corte", { v: 0.6, eco: 0.3, largo: 0.5 }); dice("se va la luz"); } else if (e[1] === "sillas") suena("edificio2", { v: 0.5, r: 1.2, eco: 1 }); break;
       case "despierta": if (mio) { suena("zumbaoidos", { v: 0.5, bus: G.cuerpo }); suena("jadeo", { v: 0.7, bus: G.cuerpo, t: 0.7 }); S.fase = 2.8; } break;
@@ -160,7 +180,7 @@ export function crea(ctx) {
     est = es; if (!ac || !mapa || mudo) return; const t = ac.currentTime, jug = ctx.estado() === "juega", q = est.inq, te = est.dir.tension, m = cam.matrixWorld.elements, x = m[12], y = m[13], z = m[14]; S.cam.x = x; S.cam.z = z; S.cam.g = Math.atan2(m[8], m[10]);
     const L = ac.listener, fx = -m[8], fy = -m[9], fz = -m[10]; if (L.positionX) { L.positionX.value = x; L.positionY.value = y; L.positionZ.value = z; L.forwardX.value = fx; L.forwardY.value = fy; L.forwardZ.value = fz; L.upX.value = m[4]; L.upY.value = m[5]; L.upZ.value = m[6]; } else { L.setPosition(x, y, z); L.setOrientation(fx, fy, fz, m[4], m[5], m[6]); }
     const dentro = jug && j.dentro >= 0, caido = jug && j.caido > 0, va = (p, v, s = 0.12) => p.setTargetAtTime(v, t, s);
-    const buzo = nv === 3 && jug && ctx.bajo ? 1 : 0; va(G.casa.frequency, caido ? 700 : buzo ? 420 : dentro && nv < 3 ? 3400 : 19000, buzo ? 0.04 : 0.09); va(G.mundo.gain, ctx.estado() === "fin" ? 0.15 : 1, 0.6);
+    const buzo = nv === 3 && jug && ctx.bajo ? 1 : 0; va(G.casa.frequency, caido ? 700 : buzo ? 420 : dentro && nv !== 3 ? 3400 : 19000, buzo ? 0.04 : 0.09); va(G.mundo.gain, ctx.estado() === "fin" ? 0.15 : 1, 0.6);
     const n3 = est.tab[0] + est.tab[1] + est.tab[2]; va(G.sala.gain, nv === 1 ? 0.2 + n3 * 0.05 + (dentro ? -0.06 : 0) : 0.10, 0.5);
     if (G.fuga) {
       va(G.corriente.gain, nv === 2 ? 0.34 : 0, 0.6); va(G.agua.gain, nv === 3 ? 0.20 + 0.05 * n3 + (jug && j.hasta > 0.02 ? 0.10 : 0) : 0, 0.5); va(G.hondo.gain, buzo ? 0.8 : 0, buzo ? 0.05 : 0.15);
@@ -170,6 +190,13 @@ export function crea(ctx) {
         sitio(G.fuga, mapa.vapor || [], nv === 2 ? cerca(mapa.vapor, i => Motor.nube(est, i)) : [], 0.5, 3.4, i => 0.95 * Motor.nube(est, i));
         sitio(G.motor, mapa.tableros, nv === 3 ? cerca(mapa.tableros, i => est.tab[i]) : [], 0.6, 4, () => 0.6);
         const ar = est.latas; sitio(G.fuego, ar, nv === 2 ? cerca(ar, i => est.t - ar[i].t0 < Motor.K.bengala ? 1 : 0) : [], 0.1, 4, i => 0.9 * lim((Motor.K.bengala - est.t + ar[i].t0) / 2, 0, 1));
+      }
+    }
+    if (G.tarareo) {
+      if ((S.tA = (S.tA || 0) - dt) <= 0) {
+        S.tA = 0.12; const en = (h, l, si, y, al, v) => h.forEach((u, i) => { const o = l[l.length > h.length ? l.length - 1 - i : i]; alli(u, o ? o.x : 0, y, o ? o.z : 0, o && si(o, i) ? v : 0, al); });
+        en(G.tictac, mapa.tableros, (_, i) => nv === 4 && est.tab[i] && !est.negro, 1.5, 2.6, 0.55); en(G.aplauso, est.latas, l => nv === 5 && l.fin && est.t - l.t0 < Motor.K.bengala, 0.1, 5, 0.7);
+        const tara = nv === 5 && jug && !q.fuera && !(est.mudo > 0) && q.est !== "persigue" && q.est !== "atrapa"; alli(G.tarareo, q.x, 2.3, q.z, tara ? 0.85 : 0, 4.5);
       }
     } va(G.fondo.gain, jug ? 0.15 + te * te * 1.5 : 0.15, 0.8);
     // Los tubos más cercanos
@@ -190,9 +217,9 @@ export function crea(ctx) {
     if (mi > 0.5 && C.sube && S.sus <= 0 && !caido && !j.aguanta) { suena("susto", { v: 0.75, r: azar(0.96, 1.06), bus: G.cuerpo }); S.sus = 26; S.fase = 0.5; } else if (mi < 0.25) S.sus = Math.max(0, S.sus - dt);
     if (C.late) { const p = C.fuerza, v = Math.pow(lim((p - 0.22) / 0.78, 0, 1), 1.3) * (j.aguanta || dentro ? 1 : 0.72); if (v > 0.02) { suena("latido", { v, bus: G.cuerpo }); if (v > 0.35) dice("tu corazón"); } }
     if (j.hazQ === "registra" && j.haz > 0.5) { if ((S.golpe -= dt) <= 0) { suena(nv > 1 ? elige("hurga", 2) : "revuelve", { v: nv === 3 ? 0.7 : 0.4, r: azar(0.9, 1.15), eco: 0.3, bus: nv === 3 ? G.cuerpo : null }); S.golpe = nv === 3 ? 0.75 : 0.6; } }
-    if (j.hazQ === "tablero" && j.haz > 0) { if ((S.golpe -= dt) <= 0) { suena(nv === 2 ? elige("gira", 3) : "rechina", { v: 0.3 + j.haz * 0.25, r: 0.8 + j.haz * 0.35, eco: 0.5, largo: 0.15 }); S.golpe = nv === 2 ? 0.8 : 0.62; } }
+    if (j.hazQ === "tablero" && j.haz > 0) { if ((S.golpe -= dt) <= 0) { suena(nv === 2 || nv === 4 ? elige("gira", 3) : nv === 5 ? "soplido" : "rechina", { v: 0.3 + j.haz * 0.25, r: 0.8 + j.haz * 0.35, eco: 0.5, largo: 0.15 }); S.golpe = nv === 2 || nv === 4 ? 0.8 : nv === 5 ? 0.95 : 0.62; } }
     // Él
-    if (!q.fuera && !caido && (S.gar -= dt) <= 0) { const en = [q.x, nv === 3 ? 0 : 1.9, q.z]; if (caza) { suena("garganta2", { v: 0.9, r: azar(1, 1.25), en, d: 8 }); S.gar = azar(0.9, 1.7); } else if (q.cerca < 16 && q.est !== "acecha" && q.est !== "asoma") { dice(q.est === "busca" ? DICE[nv].busca : DICE[nv].ronca, suena(q.est === "busca" ? "aliento" : "garganta", { v: 0.75, r: azar(0.88, 1.05), en, d: 6 }), q.x, q.z); S.gar = azar(3, 6.5); } else S.gar = 1; }
+    if (!q.fuera && !caido && (S.gar -= dt) <= 0) { const en = [q.x, nv === 3 ? 0 : 1.9, q.z]; if (caza) { suena("garganta2", { v: 0.9, r: azar(1, 1.25), en, d: 8 }); S.gar = azar(0.9, 1.7); } else if (q.cerca < 16 && (nv === 5 || q.est !== "acecha") && q.est !== "asoma" && !(nv === 4 && !(q.anda > 0.02))) { dice(q.est === "busca" ? DICE[nv].busca : DICE[nv].ronca, suena(q.est === "busca" ? "aliento" : "garganta", { v: 0.75, r: azar(0.88, 1.05), en, d: 6 }), q.x, q.z); S.gar = azar(3, 6.5); } else S.gar = 1; }
     // Los encerrados se oyen siempre, aunque no golpeen fuerte: es lo que hay que seguir. Esto no lo atrae a él.
     est.jug.forEach((p, k) => { if (!p.preso || p.dentro < 0 || !p.vivo || k === yo) return; if ((S.pres[k] = (S.pres[k] || 1.2) - dt) > 0) return; golpes(p, k, 0.5); const o = mapa.casilleros[p.dentro]; if (Math.random() < 0.6) suena("tiembla", { v: 0.5, r: azar(0.95, 1.1), en: [o.fx, 1.4, o.fz], d: 3, t: 0.9 }); });
     // El edificio. Nada que parezca un golpe con dirección: la gente seguía esos ruidos creyendo que era alguien encerrado.
@@ -206,7 +233,7 @@ export function crea(ctx) {
   }
   return {
     listo, despierta, evento, cuadro, suena, get abajo() { return !!tiraH; },
-    nivel(n) { nv = n || 1; cuarto(); return nv > 1 ? bajaHondo().then(bucles) : listo; }, // antes de `partida`; se puede jugar sin esperarla
+    nivel(n) { nv = n || 1; if (ac) { for (const h of [...(G.fuga || []), ...(G.motor || []), ...(G.fuego || []), ...(G.tictac || []), ...(G.aplauso || []), G.tarareo]) if (h) { alli(h, 0, 0, 0, 0); h.i = -1; } for (const g of [G.corriente, G.agua, G.hondo]) if (g) g.gain.setTargetAtTime(0, ac.currentTime, 0.3); } cuarto(); return nv > 1 ? bajaHondo().then(bucles) : listo; }, // antes de `partida`; se puede jugar sin esperarla
     partida(m, k) { mapa = m; yo = k || 0; S.moj = S.buzo = undefined; S.pres = []; S.edif = 14; S.fase = 1; S.tie = 3; S.sus = 0; for (const h of tubos) h.i = -1; },
     calla(b) { mudo = b; if (!ac) { if (!b) despierta(); return; } clearTimeout(S.para); const t = ac.currentTime; G.todo.gain.cancelScheduledValues(t); G.todo.gain.setTargetAtTime(b ? 0 : 1, t, b ? 0.12 : 0.25); if (b) S.para = setTimeout(() => { if (mudo) ac.suspend(); }, 1300); else ac.resume(); },
     get ac() { return ac; }, get G() { return G; },

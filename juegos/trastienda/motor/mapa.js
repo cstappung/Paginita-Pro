@@ -478,7 +478,7 @@
       nivel: nv, hondo, pozas, vapor,
       N, CEL, ALTO: ALTOS[nv], DINTEL, LADO, s, libre, salas, deSala, NT,
       inicio: { x: des0.x, z: des0.z, giro: des0.giro, sala: inicioSala.i }, fono,
-      salida, tableros, casilleros, puertas: hojas, muebles, tubos, ductos, sueltos, cajones, faltan,
+      salida, tableros, casilleros, puertas: hojas, vanos: T4 ? puertas.map(p => ({ x: p.x, z: p.z, eje: p.eje })) : undefined, muebles, tubos, ductos, sueltos, cajones, faltan,
     };
   }
 
