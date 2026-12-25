@@ -71,8 +71,8 @@ export function canieria() { const g = grupo(), m = new THREE.MeshStandardMateri
 export function olla() { const g = grupo(), m = new THREE.MeshStandardMaterial({ color: 0x9aa3b0, roughness: .3, metalness: .5 }); g.add(cil(.46, .4, .56, m, 32), en(toro(.46, .035, m), 0, .28, 0, Math.PI / 2), en(toro(.1, .03, m), .52, .1, 0), en(toro(.1, .03, m), -.52, .1, 0), en(cil(.43, .43, .02, goma(0x7b3a22), 30), 0, .23, 0)); for (let i = 0; i < 26; i++) g.add(en(esf(.05, goma(i % 3 ? 0xa04a2b : 0xe8d27a), 1.4, .8, .9), Math.cos(i * 2.4) * .08 * (i % 5), .25, Math.sin(i * 2.4) * .08 * (i % 5), 0, i)); return g; }
 export function cuchara() { const m = goma(0xb98450); return grupo(cil(.02, .025, .6, m, 8), en(esf(.1, m, 1, .35, 1.3), 0, .34, 0, Math.PI / 2)); }
 export function completo(n = 1) {
-  const g = grupo(), pan = goma(0xe0a45a), cap = (r, l, m) => { const c = new THREE.Mesh(new THREE.CapsuleGeometry(r, l, 8, 22), m); c.rotation.x = Math.PI / 2; c.castShadow = true; return c; };
-  g.add(en(cap(.27, 1.25, pan), .2, 0, 0), en(cap(.27, 1.25, pan), -.2, 0, 0), en(cap(.3, 1.0, pan), 0, -.14, 0)); g.vienesa = en(cap(.17, 1.75, brillante(0xc9452f)), 0, .2, 0); g.add(g.vienesa);
+  const g = grupo(), pan = goma(0xe0a45a), cap = (r, l, m) => { const c = new THREE.Mesh(new THREE.CapsuleGeometry(r, l, 8, 22), m); c.castShadow = true; return c; };
+  g.add(en(cap(.27, 1.25, pan), .2, 0, 0, Math.PI / 2), en(cap(.27, 1.25, pan), -.2, 0, 0, Math.PI / 2), en(cap(.3, 1.0, pan), 0, -.14, 0, Math.PI / 2)); g.vienesa = en(cap(.17, 1.75, brillante(0xc9452f)), 0, .2, 0, Math.PI / 2); g.add(g.vienesa);
   for (let i = 0; i < 13; i++) { const z = -.8 + i * .13; g.add(en(esf(.1, goma(0x9ccf4a), 1.5, .8, 1), .08 * (i % 2 ? 1 : -1), .33, z), en(caja(.09, .08, .09, goma(0xe33b2e), .02), .2 * (i % 2 ? -1 : 1), .33, z + .04, i, i, 0)); }
   g.add(tubo([...Array(12)].map((_, i) => [(i % 2 ? .12 : -.12), .43, -.85 + i * .155]), .045, goma(0xfffbe8), 90)); if (n !== 1) g.scale.setScalar(n); return g;
 }

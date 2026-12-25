@@ -336,6 +336,7 @@ export class Cuerpo {
     this.art = {}; for (const h of HUESOS) this.art[h] = new Resorte(3, /cabeza/.test(h) ? 90 : /torso|cadera/.test(h) ? 110 : 130, /cabeza/.test(h) ? 7 : 10);
     this.des = new Resorte(3, 140, 13);         // corrimiento de la cadera
     this.apl = new Resorte(2, 260, 9).pon(1, 1);   // alto y, de lado, ancho extra
+    this.bra = {}; for (const l of ["L", "R"]) this.bra[l] = [this.H["codo" + l].position.clone(), this.H["mano" + l].position.clone()];
     this.flojo = 0; this.t = Math.random() * 9; this.vida = 1; this.ondas = [0, 1, 2].map(() => ({ t: 9, d: V(0, 0, 0) })); this.ion = 0;
     this.agarra = { L: null, R: null, wL: 0, wR: 0 }; this.pegado = []; this.habla = 0; this.temblor = 0;
     this.caraDe = new Resorte(8, 210, 15); this.mira = new Resorte(2, 160, 12); this.sim = "";
@@ -354,6 +355,7 @@ export class Cuerpo {
     const blanco = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .25, emissive: 0xffffff, emissiveIntensity: .12 }), negro = new THREE.MeshStandardMaterial({ color: 0x15121a, roughness: .15 });
     const tapa = this.tapa = new THREE.MeshStandardMaterial({ color: new THREE.Color(piel).multiplyScalar(.9), roughness: .6, side: THREE.DoubleSide });
     const ex = pollo ? .185 : .165, ey = (pollo ? 2.06 : 1.93) - y0, ez = pollo ? .4 : .345, r = pollo ? .165 : .13;
+    this.frente = pollo ? [2.02 - y0, .46, ex, ey, ez] : [1.92 - y0, .4, ex, ey, ez];
     this.ojos = [1, -1].map(s => {
       const o = new THREE.Group(); o.position.set(s * ex, ey, ez); o.rotation.y = s * .2; g.add(o);
       const b = parte(bola, blanco, 0, 0, 0, r, r * 1.12, r * .8); o.add(b);
@@ -467,6 +469,7 @@ export class Cuerpo {
     for (const l of ["L", "R"]) {
       this.agarra["w" + l] += ((this.agarra["o" + l] || 0) - this.agarra["w" + l]) * Math.min(1, dt * 14);
       const p = this.agarra[l] || this.agarra["u" + l], w = this.agarra["w" + l];
+      H["codo" + l].position.copy(this.bra[l][0]); H["mano" + l].position.copy(this.bra[l][1]);
       if (this.agarra[l]) this.agarra["u" + l] = this.agarra[l];
       if (p && w > .01) this.alcanza(l, p, w);
     }
@@ -486,6 +489,8 @@ export class Cuerpo {
     const H = this.H, s = l === "L" ? 1 : -1, ho = H["hombro" + l], co = H["codo" + l], ma = H["mano" + l];
     H.torso.updateWorldMatrix(true, false);
     const T = V1.copy(mundo).applyMatrix4(M1.copy(H.torso.matrixWorld).invert()).sub(ho.position);
+    /* Si no alcanza, el brazo se estira como goma hasta llegar. */
+    const pide = mezcla(1, acota(T.length() / (co.position.length() + ma.position.length() + .06), 1, 3), w); co.position.multiplyScalar(pide); ma.position.multiplyScalar(pide);
     const a = co.position.length(), b = ma.position.length() + .08, d = acota(T.length(), .12, a + b - .01), u = V2.copy(T).normalize();
     const ca = acota((a * a + d * d - b * b) / (2 * a * d), -1, 1), sa = Math.sqrt(1 - ca * ca);
     const polo = V3.set(s * .5, -1, -.35); polo.addScaledVector(u, -polo.dot(u)).normalize();
@@ -501,13 +506,17 @@ export class Cuerpo {
     const cierra = this.pest < 0 && !this.sim ? 1 : 0;
     for (const o of this.ojos) {
       const esc = Math.max(.3, c[0]) * (o.tam || 1); o.o.scale.setScalar(esc);
-      const r = o.r, px = acota(m[0], -1, 1) * r * .42, py = acota(m[1], -1, 1) * r * .4;
-      o.p.position.set(px, py, r * .66 - (px * px + py * py) * 2.2); const pu = Math.max(.2, c[7]); o.p.scale.set(r * .48 * pu, r * .52 * pu, r * .2);
-      o.br.position.set(px + r * .15 * pu, py + r * .2 * pu, r * .85 - (px * px + py * py) * 2.2);
+      /* La pupila va apoyada en la superficie del ojo y girada con ella: metida
+         adentro, al achicarse (susto) quedaba asomando apenas una rayita. */
+      const r = o.r, pu = Math.max(.2, c[7]), X = acota(m[0], -1, 1) * .42, Y = acota(m[1], -1, 1) * .38, Z = Math.sqrt(1 - X * X - Y * Y);
+      o.p.position.set(X * r, Y * r * 1.12, Z * r * .8); o.p.rotation.set(-Math.asin(Y) * .8, Math.asin(X) * .8, 0); o.p.scale.set(r * .5 * pu, r * .54 * pu, r * (.05 + .08 * pu));
+      o.br.position.set(X * r + r * .16 * pu, Y * r * 1.12 + r * .2 * pu, Z * r * .8 + r * .07); o.br.scale.setScalar(r * .15 * Math.max(.45, pu));
       if (this.sim === "espiral") o.si.rotation.z = -t * 9 * o.s;
       const p = acota(Math.max(c[1], cierra) + (o.guino || 0), 0, 1);
       o.pa.rotation.x = mezcla(-1.45, .62, p); o.pa.rotation.z = -o.s * c[2] * .8;
-      o.ce.position.y = r * (1.45 + c[3] * .55); o.ce.rotation.z = -o.s * c[4] * .75;
+      /* La ceja se posa en la frente: sigue al ojo cuando crece, pero no se despega de la cabeza. */
+      const [cy, cr, ex, ey, ez] = this.frente, h = r * (Math.max(1.32, 1.12 * esc + .14) + c[3] * .2), hz = Math.sqrt(Math.max(.012, cr * cr - (ey + h - cy) ** 2 - ex * ex)) + .055 - ez;
+      o.ce.position.set(0, h / esc, Math.max(hz, -.16) / esc); o.ce.rotation.z = -o.s * c[4] * .6; o.ce.scale.set(r * .85 / Math.sqrt(esc), r * .2 / Math.sqrt(esc), r * .24 / Math.sqrt(esc));
     }
     const hab = this.habla > 0 ? .35 + .5 * Math.abs(Math.sin(t * 19) * Math.sin(t * 7.3 + 1)) : 0;
     if (this.habla > 0) this.habla -= dt;

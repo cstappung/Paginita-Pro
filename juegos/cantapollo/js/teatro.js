@@ -96,6 +96,13 @@ export function crearTeatro(E, { suena = () => {}, letrero = () => {}, burbuja =
         }, o.suave || "suave");
         return G.a(t + d + .01, () => { c.raiz.position.y = o.y || 0; c.pose({ pL: [0, 0, 0], pR: [0, 0, 0], torso: [0, 0, 0] }, true); if (mira) c.ry = Math.atan2(mira[0] - x, mira[1] - z); });
       },
+      /* Se desmaya: tieso, de lado y hacia el centro, con la cara a la cámara (de espaldas, en escorzo, no se entendía). */
+      desmaya: (t, c) => {
+        const s = c.casa ? Math.sign(c.casa[0]) || 1 : 1;
+        G.a(t, () => { c.cara("muerto"); c.ry = s * -.25; c.pose({ L: [.55, .1, .1, 0], R: [.55, .1, .1, 0], pL: [.1, .25, .1], pR: [.1, .25, .1], cabeza: [-.1, 0, 0] }); c.vida = 0; });
+        G.en(t + .06, .55, k => { c.raiz.rotation.z = s * 1.5 * k; c.raiz.position.y = .42 * k; }, "rebote"); G.a(t + .28, () => { c.aplasta(-3); E.humo(V(c.raiz.position.x - s * 1.1, .15, c.raiz.position.z + .2), 6, .7); }); G.a(t + 1.0, () => { c.pose({ [s > 0 ? "L" : "R"]: [-1.2, .1, .2, 0] }, true); }); G.termina(() => { c.vida = 1; });
+        return G.son(t + .26, "caida");
+      },
       gira: (t, c, ry) => G.a(t, () => { c.ry = ry; }),
       /* El golpe tipo: goma, cabeza, plumas, sacudida y la palabra. dx: hacia dónde sale la cabeza. */
       pega: (t, o = {}) => G.a(t, () => {
@@ -114,7 +121,7 @@ export function crearTeatro(E, { suena = () => {}, letrero = () => {}, burbuja =
     L.G = G; return L;
   }
   function avanza(L, dt) {
-    const t0 = L.t; L.t += dt;
+    const t0 = L.t; L.t += dt; L.G.dt = dt;
     /* El último cuadro de lo que ya venía corriendo va antes que los actos: si no,
        pisaría lo que el acto de ese mismo instante acaba de dejar puesto. */
     for (const q of L.tiras) if (!q.fin && q.t < t0 && L.t >= q.t + q.d) { q.fin = true; seguro(() => q.f(q.s(1), 1)); }
@@ -123,16 +130,30 @@ export function crearTeatro(E, { suena = () => {}, letrero = () => {}, burbuja =
     return L.t < L.dura;
   }
   const seguro = f => { try { f(); } catch (e) { console.warn("[cantapollo] escena", e); } };
+  /* Al cerrar una escena nadie salta a su sitio: lo que quedó corrido, volcado o
+     en el aire se acomoda en un tercio de segundo. Si empieza otra, se salta. */
+  let asienta = null;
+  const vuelta = a => Math.atan2(Math.sin(a), Math.cos(a));
+  function acomoda(l) { asienta = { t: 0, l }; pasoAsienta(0); }
+  function pasoAsienta(dt) {
+    if (!asienta) return; const k = SUAVE.suave(acota((asienta.t += dt) / .34));
+    for (const q of asienta.l) { q.o.position.lerpVectors(q.p0, q.p1, k); q.o.position.y += Math.sin(k * Math.PI) * q.salto; q.o.rotation.x = q.r0[0] * (1 - k); q.o.rotation.z = q.r0[2] * (1 - k); if (q.y) q.o.rotation.y = q.r0[1] * (1 - k); }
+    if (k >= 1) asienta = null;
+  }
+  const saltaAsienta = () => { if (asienta) { asienta.t = 9; pasoAsienta(0); } };
   function cierra(L) {
     for (const f of L.fines || []) seguro(f);
     for (const o of L.puestos) o.parent && o.parent.remove(o);
     extras = extras.filter(c => !(L.actores || []).includes(c));
     if (L.chica) return;
     vel = 1; frenado = 0;
-    P.raiz.position.set(0, 0, 0); P.raiz.rotation.set(0, 0, 0); P.ry = 0; P.raiz.scale.setScalar(1); P.raiz.visible = true; P.alto(1); P.flojo = 0; P.temblor = 0; P.mano("L", null).mano("R", null); P.jala(0, 0, 0, 0, 0, 0, 0); P.jala(1, 0, 0, 0, 0, 0, 0); P.sentado(); P.cara(T.caraBase());
+    const l = [], junta = (o, x, z, y, visto = true) => { const p1 = V(x, 0, z), r = o.rotation, lejos = !visto || o.position.distanceTo(p1) > 3.2; l.push({ o, y, p0: lejos ? p1.clone() : o.position.clone(), p1, r0: lejos ? [0, 0, 0] : [vuelta(r.x), vuelta(r.y), vuelta(r.z)], salto: lejos ? 0 : Math.min(.18, o.position.distanceTo(p1) * .3) }); };
+    junta(P.raiz, 0, 0, true, P.raiz.visible); junta(E.silla, 0, 0, true, E.silla.visible);
+    P.ry = 0; P.vida = 1; P.raiz.scale.setScalar(1); P.raiz.visible = true; P.alto(1); P.flojo = 0; P.temblor = 0; P.mano("L", null).mano("R", null); P.jala(0, 0, 0, 0, 0, 0, 0); P.jala(1, 0, 0, 0, 0, 0, 0); P.sentado(); P.cara(T.caraBase());
     for (const o of P.ojos) o.tam = 1;
-    E.silla.visible = true; E.silla.position.set(0, 0, 0); E.silla.rotation.set(0, 0, 0); E.silla.scale.setScalar(1); E.hoja.rotation.y = 0; E.fiesta = false; E.ladea(0); E.haz.visible = true; E.hemi.intensity = 1.15; E.llave.intensity = 72; E.frente.intensity = 1.25;
-    for (const d of T.dets) { const [x, z] = d.casa, p = d.raiz.position; d.raiz.visible = true; d.flojo = 0; d.temblor = 0; d.alto(1); d.raiz.rotation.x = d.raiz.rotation.z = 0; d.mano("L", null).mano("R", null); d.mat.userData.u.verde.value = 0; if (p.distanceTo(V(x, 0, z)) > .3) vuelve(d); else p.set(x, 0, z); d.ry = haciaPollo(x, z); parado(d); d.cara("serio"); }
+    E.silla.visible = true; E.silla.scale.setScalar(1); E.lampara.position.y = E.lampY; E.hoja.rotation.y = 0; E.fiesta = false; E.ladea(0); E.haz.visible = true; E.hemi.intensity = 1.15; E.llave.intensity = 72; E.frente.intensity = 1.25;
+    for (const d of T.dets) { const [x, z] = d.casa, p = d.raiz.position; d.raiz.visible = true; d.flojo = 0; d.vida = 1; d.temblor = 0; d.alto(1); d.mano("L", null).mano("R", null); d.mat.userData.u.verde.value = 0; if (Math.hypot(p.x - x, p.z - z) > .3 && Math.abs(d.raiz.rotation.z) < .4) { d.raiz.rotation.x = d.raiz.rotation.z = 0; vuelve(d); } else junta(d.raiz, x, z, false); d.ry = haciaPollo(x, z); parado(d); d.cara("serio"); }
+    acomoda(l);
     if (!cola.length) E.plano(T.plano(), 2.6);
     T.alTerminar && T.alTerminar(L.hecho);
   }
@@ -149,6 +170,8 @@ export function crearTeatro(E, { suena = () => {}, letrero = () => {}, burbuja =
     if (chica) { if (escena || cola.length) return 0; seguro(() => g(L.G, L.hecho)); mini.push(L); } else cola.push(L);
     return d;
   };
+  /* El tercer detective trabaja del mismo lado que el primero: ese se corre. */
+  function hazlugar(L) { const a = T.dets[0], h = L.hecho; if (!T.dets[2] || L.G.D !== T.dets[2] || !["golpe", "pregunta", "acusa", "chamullo"].includes(h.tipo) || ["micro", "temblor", "torta"].includes(h.g)) return; L.G.anda(0, .4, a, 3.35, 1.75, [0, .4]); }
   T.libre = () => !escena && !cola.length;
   T.vacia = () => { if (escena) { escena.actos.forEach(a => { a.ya = 1; }); cierra(escena); escena = null; } cola = []; for (const L of mini) cierra(L); mini = []; };
   T.ahora = () => escena ? escena.hecho : null;
@@ -157,7 +180,8 @@ export function crearTeatro(E, { suena = () => {}, letrero = () => {}, burbuja =
     let dt = Math.min(dtReal, .05);
     if (frenado > 0) { frenado -= dt; dt *= .04; } else dt *= vel;
     reloj += dt;
-    if (!escena && cola.length) { escena = cola.shift(); mini.forEach(cierra); mini = []; if (T.alEmpezar) T.alEmpezar(escena.hecho); seguro(() => escena.arma(escena.G, escena.hecho)); }
+    if (!escena) pasoAsienta(dt);
+    if (!escena && cola.length) { saltaAsienta(); escena = cola.shift(); mini.forEach(cierra); mini = []; if (T.alEmpezar) T.alEmpezar(escena.hecho); seguro(() => escena.arma(escena.G, escena.hecho)); hazlugar(escena); }
     if (escena && !avanza(escena, dt)) { const L = escena; escena = null; cierra(L); }
     mini = mini.filter(L => { if (avanza(L, dt)) return true; cierra(L); return false; });
     /* reposo */

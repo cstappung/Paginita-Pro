@@ -196,7 +196,7 @@ export function crearEscena(canvas, { liviano = false } = {}) {
   for (const k in P) sc.add(P[k].m);
   const az = (a, b) => a + Math.random() * (b - a);
   const E = {
-    THREE, ren, sc, cam, pieza, P, silla, lampara, puerta, hoja, mesa, telefono, vent, espejo, mirones, taza, hazSilla, haz, llave, hemi, frente, contra, contra2, met, metO, mad, madO, cuerda, fondo, izq, der, aguja, luz,
+    THREE, ren, sc, cam, pieza, P, silla, lampara, lampY: 6.05, puerta, hoja, mesa, telefono, vent, espejo, mirones, taza, hazSilla, haz, llave, hemi, frente, contra, contra2, met, metO, mad, madO, cuerda, fondo, izq, der, aguja, luz,
     plumas(p, n = 14, f = 1, c) { for (let i = 0; i < n; i++) P.pluma.saca({ x: p.x + az(-.2, .2), y: p.y + az(-.2, .2), z: p.z + az(-.1, .25), vx: az(-3, 3) * f, vy: az(1, 5) * f, vz: az(-1, 3) * f, g: 1.6, roce: 1.7, wx: az(-6, 6), wy: az(-6, 6), wz: az(-6, 6), vida: az(1.8, 3.6), vaiven: .8, c: c || [0xffd84a, 0xffe989, 0xffc52b, 0xffffff][i % 4], e: az(.7, 1.2) }); },
     estrellas(p, n = 8, f = 1) { for (let i = 0; i < n; i++) { const a = i / n * 6.283 + az(0, .4); P.estrella.saca({ x: p.x, y: p.y, z: p.z + .3, vx: Math.cos(a) * 4.2 * f, vy: Math.sin(a) * 4.2 * f, vz: az(0, 1.5), g: 3, roce: 2.5, rx: 0, ry: 0, wx: 0, wy: 0, wz: az(-9, 9), vida: az(.5, .9), c: [0xffe14a, 0xffffff, 0xff9d2e][i % 3], e: az(.8, 1.5) }); } },
     humo(p, n = 10, f = 1, c = 0xf3ece2, o = {}) { for (let i = 0; i < n; i++) P.humo.saca(Object.assign({ x: p.x + az(-.2, .2) * f, y: p.y + az(-.1, .2) * f, z: p.z + az(-.2, .2) * f, vx: az(-2, 2) * f, vy: az(.2, 1.8) * f, vz: az(-1.4, 1.4) * f, g: -.4, roce: 2.6, wx: 1, wy: 1, wz: 0, vida: az(.4, .85), crece: .8, c, e: az(.45, 1.0) * Math.sqrt(f) }, o)); },
