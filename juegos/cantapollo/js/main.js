@@ -91,8 +91,9 @@ function quitaGlobo(g) { g.el.remove(); globos.splice(globos.indexOf(g), 1); }
 function sigueGlobos() {
   const W = escena.clientWidth, H = escena.clientHeight, t = performance.now(), arriba = pantallaChica() ? 44 : 58;
   for (const g of globos.slice()) {
-    if (t > g.hasta || !g.c.raiz.parent) { quitaGlobo(g); continue; }
-    const q = E.aPantalla(g.c.punto("cabeza", 0, .95, .1)), x = q.x * W, px = acota(x, g.w / 2 + 8, W - g.w / 2 - 8), py = acota(q.y * H - g.h - 14, arriba, H - g.h - 130);
+    const o = g.c.raiz || g.c;   // un actor, o un objeto suelto que habla (el pollito, el pianista)
+    if (t > g.hasta || !o.parent) { quitaGlobo(g); continue; }
+    const q = E.aPantalla(g.c.punto ? g.c.punto("cabeza", 0, .95, .1) : o.localToWorld(o.position.clone().set(0, .4, 0))), x = q.x * W, px = acota(x, g.w / 2 + 8, W - g.w / 2 - 8), py = acota(q.y * H - g.h - 14, arriba, H - g.h - 130);
     g.el.style.transform = `translate(${(px - g.w / 2).toFixed(1)}px,${py.toFixed(1)}px)`; g.el.style.setProperty("--cx", acota(x - px, -g.w / 2 + 24, g.w / 2 - 24).toFixed(0) + "px");
   }
 }

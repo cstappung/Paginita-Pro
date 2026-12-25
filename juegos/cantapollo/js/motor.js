@@ -57,7 +57,7 @@
     micro:    { n: "Pasó la micro", i: "🚌", a: 58, l: 42, ms: 5400, ef: "", d: "Atraviesa la pieza, no para y no lleva sencillo." },
     temblor:  { n: "Temblorcito", i: "🫨", a: 24, l: 0, ms: 5600, ef: "pulso", d: "Grado nueve. Los detectives siguen tomando té. A él le tiembla el pulso." },
     guater:   { n: "Tirar la cadena", i: "🚽", a: 42, l: 26, ms: 5600, ef: "", d: "Se va entero y vuelve por la cañería del techo." },
-    tia:      { n: "La tía de los cachetes", i: "💋", a: 30, l: 0, ms: 5600, ef: "pulso", d: "«¡Qué está grande, mijito! ¿Y la polola?»" },
+    tia:      { n: "Tía de los cachetes", i: "💋", a: 30, l: 0, ms: 5600, ef: "pulso", d: "«¡Qué está grande, mijito! ¿Y la polola?»" },
     porotos:  { n: "Porotos con riendas", i: "🫘", a: 16, l: -45, ms: 5600, ef: "", d: "Un arma química. Se desmaya hasta el abogado." },
     completo: { n: "Completo con todo", i: "🌭", a: 40, l: 22, ms: 4600, ef: "crema", d: "A cañonazos, con palta, tomate y harta mayo." },
     cinta:    { n: "Depilación con cinta", i: "🩹", a: 32, l: 16, ms: 5000, ef: "pulso", d: "De un tirón. Duele más escucharlo." },
