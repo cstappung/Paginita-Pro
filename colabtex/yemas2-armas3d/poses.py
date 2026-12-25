@@ -10,6 +10,7 @@ import importlib
 from taller import *
 sys.path.insert(1, f'{AQUI}/../filo3d/combate')
 import huesosmano as HM, manopistola as MP
+sys.modules.pop('comun', None); sys.path.pop(1)      # el `comun` de allá no es el de acá
 from scipy.spatial import cKDTree
 from scipy.ndimage import map_coordinates
 from mathutils import Matrix
@@ -40,16 +41,37 @@ def pulgar(H, G, P, sdf, meta=None, casa=(14, 14), hunde=.0008, peso=1.):
         return c + .004 * (x[3] - casa[0]) ** 2 + .004 * (x[4] - casa[1]) ** 2 + MP.fuera(x, (-30, -45, -35, -5, -10), (50, 50, 35, 60, 70))
     x, c = MP.busca(f, ([10, 0, 0, 15, 15], [30, 20, 0, 10, 10], [-10, -20, 10, 25, 20], [0, 38, -30, 5, 20], [-25, 30, 20, 30, 20])); G[12], G[13], G[14] = list(x[:3]), [x[3], 0, 0], [x[4], 0, 0]; return c
 
+def junta(H, G, P, sdf, dedos, hunde=.0010, ritmo=(1, 1.15, .7), tope=(88, 105, 70)):
+    """Las tres falanges se cierran a la vez, como en una mano de verdad: la que
+    toca se queda, con las de más atrás, y las de adelante siguen."""
+    for d in dedos:
+        n = 0
+        for _ in range(140):
+            if n > 2: break
+            for k in range(2, n - 1, -1):
+                i = d * 3 + k; a = [G[d * 3 + j][0] for j in range(n, k + 1)]
+                for j in range(n, k + 1): G[d * 3 + j][0] = min(tope[j], G[d * 3 + j][0] + ritmo[j])
+                toca = sdf(P.a(HM.dobla(H, G, MP.vert(H, i + 1)))).min() - HM.GUANTE < -hunde
+                for j, q in zip(range(n, k + 1), a): G[d * 3 + j][0] = q
+                if toca: n = k + 1; break
+            else:
+                b = [G[d * 3 + j][0] for j in range(3)]
+                for j in range(n, 3): G[d * 3 + j][0] = min(tope[j], b[j] + ritmo[j])
+                if b == [G[d * 3 + j][0] for j in range(3)]: break
+    return G
+
 def toma(H, sdf, dedos, dorso, p, dire, G0, espejo=True, hunde=.002, cierra=(0, 1, 2, 3), meta=None, casa=(14, 14), tope=.05, dedo_gordo=True):
     """Una mano que se acerca en `dire` hasta tocar con la palma y cierra los dedos.
     `dedos` y `dorso` dicen hacia dónde miran, en el mundo real."""
-    E = V(-1, 1, 1) if espejo else V(1, 1, 1); G = [list(map(float, q)) for q in G0]; P = MP.Puesta(MP.base(V(*dedos) * E, V(*dorso) * E, V(*p) * E), espejo); MP.arrima(H, G, P, sdf, dire, hunde=hunde, tope=tope); MP.cierra(H, G, P, sdf, cierra); c = pulgar(H, G, P, sdf, meta, casa) if dedo_gordo else 0
+    E = V(-1, 1, 1) if espejo else V(1, 1, 1); G = [list(map(float, q)) for q in G0]; P = MP.Puesta(MP.base(V(*dedos) * E, V(*dorso) * E, V(*p) * E), espejo)
+    if dire is not None: MP.arrima(H, G, P, sdf, dire, hunde=hunde, tope=tope)
+    junta(H, G, P, sdf, cierra); c = pulgar(H, G, P, sdf, meta, casa) if dedo_gordo else 0
     print('   toma', np.round(P.a(np.zeros((1, 3)))[0], 3), 'pulgar %.1f' % c, 'dobla', [round(G[k][0]) for k in range(12)]); return P, G
 
 def cuat(R): q = Matrix(R.tolist()).to_quaternion(); return [q.x, q.y, q.z, q.w]
 def pose(H, P, G, hueso='raiz', origen=(0, 0, 0)):
     """De la cuenta a lo que se guarda."""
-    E = np.diag(P.e); R = E @ P.M[:3, :3] @ E; p = P.M[:3, 3] * P.e - V(*origen); D = [cuat(HM.local(H, i, G[i])) for i in range(15)]; e = lambda L: [int(round(x * 1e4)) for x in L]; return dict(h=hueso, p=e(p), q=e(cuat(R)), d=sum((e(q) for q in D), []))
+    E = np.diag(P.e); R = E @ P.M[:3, :3] @ E; p = P.M[:3, 3] * P.e - V(*origen); D = [cuat(HM.local(H, i, G[i])) for i in range(15)]; e = lambda L: [int(round(x * 1e4)) for x in L]; return dict(h=hueso, p=e(p), q=e(cuat(R)), d=sum((e(q) for q in D), []), **({'o': e(origen)} if any(origen) else {}))
 
 def mano():
     H = HM.lee(); v, f = H['v'], H['f']; n = np.zeros_like(v); c = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
@@ -59,7 +81,7 @@ def mano():
 class Taza:
     """El arma lista para tomarla: sus campos y el origen de sus huesos."""
     def __init__(s, id):
-        limpia(); LOD.fino = True; s.a = importlib.import_module(id).disena(); s.pz = [p for p in s.a.piezas if not p.menor]
+        limpia(); LOD.fino = True; s.a = importlib.import_module(id).disena() if id not in ('duro', 'gallina', 'botella') else importlib.import_module('cosas').COSAS[id](); s.pz = [p for p in s.a.piezas if not p.menor]
     def campo(s, lo, hi, solo=None, sin=()): return Campo([p for p in s.pz if (solo is None or p.hueso in solo) and p.hueso not in sin], lo, hi)
     def o(s, h): return s.a.huesos[h]['p']
 

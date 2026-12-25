@@ -5,9 +5,9 @@ const sello = new URL(import.meta.url).search, trae = (r) => import(new URL(r + 
 const { arma } = await trae('./modelos.js');
 
 export function leeTomas(J) {
-  const r = {}; for (const [n, t] of Object.entries(J)) { const x = (i, k) => t[k][i] / 1e4, q = (k, i) => new THREE.Quaternion(x(i, k), x(i + 1, k), x(i + 2, k), x(i + 3, k)).normalize(); r[n] = { h: t.h, p: new THREE.Vector3(x(0, 'p'), x(1, 'p'), x(2, 'p')), q: q('q', 0), d: Array.from({ length: 15 }, (_, i) => q('d', i * 4)) }; }
+  const r = {}; for (const [n, t] of Object.entries(J)) { const x = (i, k) => t[k][i] / 1e4, q = (k, i) => new THREE.Quaternion(x(i, k), x(i + 1, k), x(i + 2, k), x(i + 3, k)).normalize(); r[n] = { h: t.h, o: t.o && new THREE.Vector3(x(0, 'o'), x(1, 'o'), x(2, 'o')), g: t.g && new THREE.Vector3(x(0, 'g'), x(1, 'g'), x(2, 'g')), p: new THREE.Vector3(x(0, 'p'), x(1, 'p'), x(2, 'p')), q: q('q', 0), d: Array.from({ length: 15 }, (_, i) => q('d', i * 4)) }; }
   // al soltar la corredera la mano sigue de largo hacia atrás mientras la corredera vuelve
-  if (r.tira) { const o = r.tira; r.tiraya = { h: 'raiz', p: o.p.clone().add(new THREE.Vector3(-.006, .012, .075)), q: o.q, d: o.d.map((q) => q.clone().slerp(new THREE.Quaternion(), .35)) }; }
+  if (r.tira) { const o = r.tira; r.tiraya = { h: 'raiz', p: o.p.clone().add(o.o || new THREE.Vector3()).add(new THREE.Vector3(-.006, .012, .075)), q: o.q, d: o.d.map((q) => q.clone().slerp(new THREE.Quaternion(), .35)) }; }
   return r;
 }
 export const tomaNueva = () => ({ h: 'raiz', p: new THREE.Vector3(), q: new THREE.Quaternion(), d: Array.from({ length: 15 }, () => new THREE.Quaternion()) });
