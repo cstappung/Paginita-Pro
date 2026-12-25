@@ -45,7 +45,7 @@ import { watchAuth, logout, AVISO_RECAPTCHA, evento, esCuentaNueva, conRedirecci
 import { iniciarSesion, esCancelado, resultadoLogin } from "./inicio-sesion.js";
 import * as fb from "./fb-juegos.js";
 import { escapeHtml, timeAgo, colorForUid } from "./util.js";
-import { AJ_RITMOS, TS_NIVELES, JUEGOS, TR_TEXTOS, TR_LARGOS, TR_FINALES, TR_TIEMPOS, TR_ETAPAS, reducir, jugadasDe, acumula, cupoDe, minimoDe, TAMANOS, etiquetaTamano, meToca, progreso, CR_MALLAS, mayoriaExpulsion, MODOS_F7, MODOS_UNO, CT_EXPANSIONES, YM_VARIANTES, YM_LARGOS, YM_MAPAS, mapaYemas, varianteYemas, ganoEn, ordenaRanks, BX_VARIANTES, BX_METAS, BX_MAPAS, BX_MUTADORES, varianteBoxhead, mapaBoxhead, rondaBoxhead, HB_METAS, HB_CANCHAS, HB_TIEMPOS, equiposHaxball, GT_VARIANTES, TL_TIEMPOS, TL_RONDAS, MZ_TIEMPOS, MZ_RONDAS, MZ_FUENTES, BA_TEMAS_MODOS, BA_PROPIAS, BA_CUANTOS, BA_RONDAS, BA_TIEMPOS, BA_CIERRES, BA_JUECES, BA_LETRAS, BA_PUNTAJES, BA_MEJOR, BA_CHARLAS, BA_REVISIONES, salaInactiva, ultimaActividad, INACTIVA_MS, TP_TAREAS, TP_ENFRIAS, TP_VOTACIONES, TP_VISTAS, GB_VARIANTES, GB_TIEMPOS, GB_VUELTAS } from "./juegos/motor.js";
+import { AJ_RITMOS, TS_NIVELES, JUEGOS, TR_TEXTOS, TR_LARGOS, TR_FINALES, TR_TIEMPOS, TR_ETAPAS, reducir, jugadasDe, acumula, cupoDe, minimoDe, TAMANOS, etiquetaTamano, meToca, progreso, CR_MALLAS, mayoriaExpulsion, MODOS_F7, MODOS_UNO, CT_EXPANSIONES, YM_VARIANTES, YM_LARGOS, YM_MAPAS, nombreZombis, mapaYemas, varianteYemas, ganoEn, ordenaRanks, BX_VARIANTES, BX_METAS, BX_MAPAS, BX_MUTADORES, varianteBoxhead, mapaBoxhead, rondaBoxhead, HB_METAS, HB_CANCHAS, HB_TIEMPOS, equiposHaxball, GT_VARIANTES, TL_TIEMPOS, TL_RONDAS, MZ_TIEMPOS, MZ_RONDAS, MZ_FUENTES, BA_TEMAS_MODOS, BA_PROPIAS, BA_CUANTOS, BA_RONDAS, BA_TIEMPOS, BA_CIERRES, BA_JUECES, BA_LETRAS, BA_PUNTAJES, BA_MEJOR, BA_CHARLAS, BA_REVISIONES, salaInactiva, ultimaActividad, INACTIVA_MS, TP_TAREAS, TP_ENFRIAS, TP_VOTACIONES, TP_VISTAS, GB_VARIANTES, GB_TIEMPOS, GB_VUELTAS } from "./juegos/motor.js";
 import { crearEscondite } from "./juegos/escondite.js";
 import { crearCartas } from "./juegos/cartas.js";
 import { crearCuadritos } from "./juegos/cuadritos.js";
@@ -67,6 +67,7 @@ import { crearPresidente } from "./juegos/presidente.js";
 import { crearSpicy } from "./juegos/spicy.js";
 import { crearTetris } from "./juegos/tetris.js";
 import { crearYemas } from "./juegos/yemas.js";
+import { crearYemas2 } from "./juegos/yemas2.js";
 import { crearBoxhead } from "./juegos/boxhead.js";
 import { crearTrastienda } from "./juegos/trastienda.js";
 import { crearTulones } from "./juegos/tulones.js";
@@ -154,11 +155,11 @@ const FABRICAS = {
   orbita: crearOrbita, escondite: crearEscondite, cartas: crearCartas,
   cuadritos: crearCuadritos, reversi: crearReversi, worms: crearWorms,
   cadena: crearCadena, flip7: crearFlip7, cacho: crearCacho, uno: crearOno, catan: crearCatan,
-  presidente: crearPresidente, spicy: crearSpicy, tetris: crearTetris, yemas: crearYemas, clue: crearClue,
+  presidente: crearPresidente, spicy: crearSpicy, tetris: crearTetris, yemas: crearYemas, yemas2: crearYemas2, clue: crearClue,
   ajedrez: crearAjedrez, pokemon: crearPokemon, boxhead: crearBoxhead, trastienda: crearTrastienda, gato: crearGato, tulones: crearTulones, hero: crearHeroSala, haxball: crearHaxball, bt3: crearBt3, memazo: crearMemazo, mkw: crearMkw, pool: crearPool, typerace: crearTyperace, topo: crearTopo, basta: crearBasta, garabato: crearGarabato
 };
 
-const ICONO = { trastienda: "🚪", basta: "✋", orbita: "✦", escondite: "🔍", cartas: "🔥", cuadritos: "▦", reversi: "⚫", worms: "💥", cadena: "⚛", flip7: "🃏", cacho: "🎲", uno: "🟥", catan: "⬢", presidente: "👑", spicy: "🌶", tetris: "▤", yemas: "🥚", clue: "🕵️", ajedrez: "♞", pokemon: "◓", boxhead: "▣", gato: "#", tulones: "🩲", hero: "🎸", haxball: "⚽", bt3: "🐉", memazo: "🖼️", mkw: "🏁", pool: "🎱", typerace: "⌨" , topo: "🕳️", garabato: "✏️" };
+const ICONO = { trastienda: "🚪", basta: "✋", orbita: "✦", escondite: "🔍", cartas: "🔥", cuadritos: "▦", reversi: "⚫", worms: "💥", cadena: "⚛", flip7: "🃏", cacho: "🎲", uno: "🟥", catan: "⬢", presidente: "👑", spicy: "🌶", tetris: "▤", yemas: "🥚", yemas2: "🐔", clue: "🕵️", ajedrez: "♞", pokemon: "◓", boxhead: "▣", gato: "#", tulones: "🩲", hero: "🎸", haxball: "⚽", bt3: "🐉", memazo: "🖼️", mkw: "🏁", pool: "🎱", typerace: "⌨" , topo: "🕳️", garabato: "✏️" };
 /* Los clubes de un jugador, con sus claves de la clasificación y los
    mismos signos que llevan en su tarjeta del vestíbulo. */
 const ICONO_TODOS = { ...ICONO, mascotas: "🐣", prokingdoms: "👑", general: "★", minas: "✦", snake: "ϟ", snaketd: "◆", filo: "🗡️", tetrisclub: "▤", sortem: "↔", bbtan: "●", sopa: "🔤", electro: "⚡", integral: "∫", frontera: "🏰", sudoku: "🔢", fanal: "🪔", atasco: "🚗", aleteo: "🐦", dosmil: "🟨", trigon: "🔺", typeraceclub: "⌨️", boxheadclub: "🧟", ajedrezclub: "♞", protiles: "🎹", pokelike: "◓", metrorush: "🚇", tulones: "🩲", hero: "🎸", prodefender: "🛡️", propac: "🟡", yzombis: "🧟" };
@@ -266,6 +267,7 @@ const OPCIONES = {
     { clave: "mapa", etiqueta: "Mapa", por: "nacht", si: o => o.variante === "zombis",
       valores: Object.keys(YM_MAPAS).map(v => ({ v, t: YM_MAPAS[v], c: { nacht: "Nacht", kino: "Kino", nuketown: "Nuketown", riese: "Der Riese", pueblo: "Pueblo" }[v] })) }
   ],
+  yemas2: [{ clave: "cupo", etiqueta: "Jugadores", por: 4, valores: cupos("yemas2") }],
   /* Gato: la variante, no `modo` (las reglas lo restringen). */
   gato: [{ clave: "variante", etiqueta: "Modo", por: "clasico",
     valores: Object.keys(GT_VARIANTES).map(v => ({ v, t: GT_VARIANTES[v], c: { clasico: "Clásico", super: "Super Gato" }[v] })) }],
@@ -1871,6 +1873,12 @@ async function anotar(p) {
     if (r) guardaConPodio(`club-boxhead-${mapaBoxhead(p)}`, u.uid, { nombre: u.name, puntos: r.ronda, tiempo: r.tiempo, partida: state.pid, con: r.con }, false)
       .catch(e => console.warn("[juegos] no se pudo apuntar la ronda de Pro BoxHead", e));
   }
+  /* Yemas 2: la fila de la sala y, aparte, la ronda a la que llegaron. */
+  if (p.juego === "yemas2") {
+    const ronda = (reducir(p) || {}).ronda || 0, tiempo = Math.min(604800000, Math.max(1, Math.round((+p.fin.at || 0) - (+p.at || 0)) || 1));
+    if (ronda >= 1) guardaConPodio("yemas-zombis-nidal", u.uid, { nombre: u.name, puntos: ronda, tiempo, partida: state.pid }, false)
+      .catch(e => console.warn("[juegos] no se pudo apuntar la ronda de Yemas 2", e));
+  }
   const g = p.fin.ganador || "";
   const res = !g ? "empate" : (ganoEn(p, g, u.uid) ? "ganada" : "perdida");
   try {
@@ -2705,7 +2713,7 @@ async function guardaConPodio(categoria, uid, dato, anunciar = true) {
        el récord que se acaba de guardar sea el que nombra esta partida. */
     if (sitio && sitio.uid && sitio.uid !== uid && dato.partida && /^[-_A-Za-z0-9]{6,80}$/.test(dato.partida)) {
       fb.cobraPodio(uid, dato.partida, { c: categoria, p: puesto, q: sitio.uid }).then(() =>
-        avisaMonedas(["", "👑", "🥈", "🥉"][puesto], `¡Le quitaste el puesto ${puesto} a ${sitio.nombre || "alguien"}!`, categoria.startsWith("yemas-zombis-") ? `Yemas zombis · ${YM_MAPAS[categoria.slice(13)] || categoria.slice(13)}` : nombreCategoria(categoria), PODIO[puesto], "podio"),
+        avisaMonedas(["", "👑", "🥈", "🥉"][puesto], `¡Le quitaste el puesto ${puesto} a ${sitio.nombre || "alguien"}!`, categoria.startsWith("yemas-zombis-") ? nombreZombis(categoria) : nombreCategoria(categoria), PODIO[puesto], "podio"),
         e => console.warn("[juegos] no se pudo cobrar el podio", e));
     }
     if (anunciar && !enPrueba(categoria.split("-")[1])) {
@@ -3400,6 +3408,10 @@ const porOmision = k => Object.fromEntries((OPCIONES[k] || []).map(o => [o.clave
    (juegos/prodrop/retos.js), que se abren dentro del abridor. */
 const ATAJO_RETOS = { ruta: "#cartas/retos", boton: "🏆 Desafío de plantilla" };
 const NOVEDADES = [
+  { id: "yemas2", color: "#e0862a", alta: "2026-12-25", titulo: "Yemas 2",
+    gancho: "Zombis en una granja de huevos abandonada", datos: [["1–4", "jugadores"], ["13", "armas"], ["🤫", "una misión secreta"]],
+    lema: "Los huevos volvieron, ahora de noche y con cáscara de verdad. En El Nidal cada zombi te da puntos: abre puertas, compra armas en las paredes, prende la luz, toma bebidas que te mejoran y prueba suerte con la caja. Cada ronda llegan más, y más duros. Y si escuchas bien, la granja guarda secretos.",
+    ficha: "yemas2", juego: "yemas2", boton: "Entrar", reglas: ["yemas2"], modo: "multi", jugadores: "1–4 jugadores" },
   { id: "anio", color: "#ff4fa3", alta: "2026-12-15", titulo: "Tu 2026 en Paginita",
     gancho: "Cada partida tuya es un cubito", datos: [["🧊", "tu año en 3D"], ["❓", "adivina tu juego"], ["⚔️", "tu rival del año"]],
     lema: "Todas tus partidas caen del cielo hechas cubitos y arman tu año al ritmo de la música: tu juego favorito, tus torres, tu copa, tu rival, tus monedas y tu personalidad. Al final te llevas un afiche para compartir. Hasta el 31 de enero.",
@@ -3817,7 +3829,7 @@ function topsLista(d) {
   };
   return l.map(x => {
     const q = nom(x.uid, x.c), o = nom(x.q, x.c);
-    const tabla = x.c.startsWith("yemas-zombis-") ? `Yemas zombis · ${YM_MAPAS[x.c.slice(13)] || x.c.slice(13)}` : nombreCategoria(x.c);
+    const tabla = x.c.startsWith("yemas-zombis-") ? nombreZombis(x.c) : nombreCategoria(x.c);
     const marca = x.fila ? valorMarca(x.c, x.fila) : "";
     return `<li class="jg-top p${x.p}">
           <span class="jg-top-med" aria-label="Puesto ${x.p}">${MEDALLA[x.p]}</span>
@@ -4561,7 +4573,7 @@ const FANFARRIA = { gano: "victoria", perdi: "derrota", empate: "empate", mirand
    En cartas es el choque entero (`CHOQUE`, 2,6 s): la ronda que gana
    el trío se enseña igual que las demás. Worms no pone fanfarria — el
    marco tiene su propio audio y su propio final. */
-const PAUSA_FIN = { trastienda: 2500, cuadritos: 1400, reversi: 1500, orbita: 1300, cartas: 2800, escondite: 1700, worms: 2500, cadena: 800, flip7: 1000, cacho: 900, uno: 1800, catan: 1300, presidente: 1200, spicy: 1200, tetris: 1500, yemas: 1500, clue: 1800, ajedrez: 1300, pokemon: 1500, boxhead: 1500, haxball: 1500, bt3: 1200, mkw: 1200, gato: 1200, tulones: 1800, hero: 1500, memazo: 1200, pool: 1600, typerace: 7000, topo: 1500, basta: 900, garabato: 900 };
+const PAUSA_FIN = { trastienda: 2500, cuadritos: 1400, reversi: 1500, orbita: 1300, cartas: 2800, escondite: 1700, worms: 2500, cadena: 800, flip7: 1000, cacho: 900, uno: 1800, catan: 1300, presidente: 1200, spicy: 1200, tetris: 1500, yemas: 1500, yemas2: 4500, clue: 1800, ajedrez: 1300, pokemon: 1500, boxhead: 1500, haxball: 1500, bt3: 1200, mkw: 1200, gato: 1200, tulones: 1800, hero: 1500, memazo: 1200, pool: 1600, typerace: 7000, topo: 1500, basta: 900, garabato: 900 };
 
 function pintaFin(p, est) {
   const caja = $("jgFin");
@@ -4595,7 +4607,7 @@ function pintaFin(p, est) {
   const yo = state.user.uid, g = f.ganador;
   const juega = !!(p.jugadores || {})[yo] && (p.juego !== "haxball" || !!(est.equipos || {})[yo]);
   const clase = !g ? "empate" : ganoEn(p, g, yo) ? "gano" : juega ? "perdi" : "mirando";
-  const titulo = f.motivo === "inactiva" ? "Sala cerrada" : f.motivo === "adentro" ? "Nadie salió"
+  const titulo = f.motivo === "inactiva" ? "Sala cerrada" : f.motivo === "adentro" ? "Nadie salió" : f.motivo === "cocinados" ? "Los cocinaron"
     : clase === "gano" ? "¡Has ganado!"
     : clase === "perdi" ? "Has perdido"
     : clase === "empate" ? "Empate"
@@ -4716,6 +4728,9 @@ const RAZONES = {
   todosafuera: "Salieron todos por la puerta verde.",
   salida: "Encontraron la puerta verde. No todos llegaron.",
   adentro: "Nadie encontró la salida.",
+  cocinados: "La horda pudo con todos antes de la ronda 10.",
+  aguante: "Aguantaron hasta la ronda 10 o más.",
+  amanecio: "Cumplieron la misión: amaneció en El Nidal.",
   eterna: "La partida duró demasiado y se cortó en tablas."
 };
 const razon = m => RAZONES[m] || "";

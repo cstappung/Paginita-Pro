@@ -169,6 +169,10 @@ export const SOLOS = [
     url: "juegos/yemas/index.html", reglas: "yemas",
     lema: "El shooter de huevos contra cuatro bots, o las oleadas de zombis en cinco mapas.",
     modos: ["Todos contra todos", "Zombis"] },
+  { id: "bots-yemas2", tipo: "bots", juego: "yemas2", nombre: "Yemas 2 · un jugador", genero: "Zombis", icono: "🐔", alta: "2026-12-25",
+    url: "juegos/yemas2/index.html", reglas: "yemas2",
+    lema: "Tú solo contra la horda de El Nidal: puntos, armas, bebidas, trampas y una misión secreta. Tu mejor ronda queda guardada en este equipo.",
+    modos: ["El Nidal"] },
   { id: "bots-clue", tipo: "bots", juego: "clue", nombre: "Clue · práctica", genero: "Deducción", icono: "🕵️", alta: "2026-09-29",
     url: "juegos/clue/index.html", reglas: "clue",
     lema: "Resuelve el crimen del edificio contra detectives automáticos.",
@@ -213,7 +217,7 @@ export const GENERO = {
   orbita: "Física", escondite: "Búsqueda", cartas: "Cartas", cuadritos: "Tablero",
   worms: "Artillería", reversi: "Tablero", gato: "Tablero", cadena: "Estrategia", flip7: "Cartas",
   cacho: "Dados", uno: "Cartas", catan: "Tablero", presidente: "Cartas",
-  spicy: "Faroleo", tetris: "Reflejos", yemas: "Acción", clue: "Deducción",
+  spicy: "Faroleo", tetris: "Reflejos", yemas: "Acción", yemas2: "Zombis", clue: "Deducción",
   ajedrez: "Tablero", pokemon: "Combate", boxhead: "Acción", trastienda: "Terror", haxball: "Deporte", bt3: "Pelea", mkw: "Carreras", tulones: "Física", hero: "Ritmo", memazo: "Fiesta", basta: "Fiesta", garabato: "Fiesta", typerace: "Teclado", pool: "Deporte", topo: "Deducción"
 };
 

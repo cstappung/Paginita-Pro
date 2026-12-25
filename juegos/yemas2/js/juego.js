@@ -435,7 +435,7 @@ export class Juego {
     if (n) this.suena(n);
     if (h === 'cancion') this.sonido.cancion();
     if (h === 'cayo') { v1.set(GRANINCUBADORA.x, 2, GRANINCUBADORA.z); this.fx.explosion(v1, 6, 0xffb040); this.sacude(1); }
-    if (h === 'amanece') { this.finos.flash = 1; if (!this.red.mirando) this.yo.brinda(Object.keys(BEBIDAS)); }
+    if (h === 'amanece') { this.finos.flash = 1; if (this.D) this.red.accion('alba'); if (!this.red.mirando) this.yo.brinda(Object.keys(BEBIDAS)); }
   }
 
   // Lo que cambia de estado y suena una vez.

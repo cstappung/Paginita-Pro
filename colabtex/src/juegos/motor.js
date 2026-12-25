@@ -290,6 +290,14 @@ export const JUEGOS = {
     minimo: 2,
     cupo: 4,
     alta: "2026-12-23"
+  },
+  yemas2: {
+    nombre: "Yemas 2",
+    lema: "Zombis en una granja de huevos abandonada: aguanten las rondas y descubran qué esconde El Nidal",
+    color: "#e0862a",
+    minimo: 1,
+    cupo: 4,
+    alta: "2026-12-25"
   }
 };
 
@@ -1106,6 +1114,7 @@ export function reducir(p) {
   if (p.juego === "topo") return { ...base, ...redTopo(p, js, listos) };
   if (p.juego === "garabato") return { ...base, ...redGarabato(p, js, listos) };
   if (p.juego === "trastienda") return { ...base, ...redTrastienda(p, js, listos) };
+  if (p.juego === "yemas2") return { ...base, ...redYemas2(p, js, listos) };
   return base;
 }
 
@@ -1189,6 +1198,7 @@ export function progreso(est, juego) {
   /* En Yemas, lo cerca de la meta que está quien más bajas lleva. */
   if (juego === "clue" && est.sugerencias && globalThis.ClueMotor) return c(globalThis.ClueMotor.progreso(est));
   /* En zombis, cuántos están caídos: el apuro sube cuando quedan pocos. */
+  if (juego === "yemas2" && est.caidos) return c(est.caidos.length / Math.max(1, (est.vivos || []).length));
   if (juego === "yemas" && est.variante === "zombis") return c((est.caidos || []).length / Math.max(1, (est.vivos || []).length));
   if (juego === "yemas" && est.bajas) {
     const lider = est.puntosEq ? Math.max(0, ...Object.values(est.puntosEq)) : Math.max(0, ...Object.values(est.bajas));
@@ -1398,7 +1408,7 @@ export function ganoEn(p, ganador, uid) {
   if (!ganador || !uid) return false;
   if (ganador === uid) return true;
   if (!String(ganador).startsWith("eq:") || !p) return false;
-  const eq = p.juego === "yemas" ? equiposYemas(p) : p.juego === "haxball" ? equiposHaxball(p) : p.juego === "pool" ? equiposPool(p) : p.juego === "boxhead" ? equiposBoxhead(p) : p.juego === "topo" ? equiposTopo(p) : p.juego === "trastienda" ? redTrastienda(p).equipos : null;
+  const eq = p.juego === "yemas" ? equiposYemas(p) : p.juego === "haxball" ? equiposHaxball(p) : p.juego === "pool" ? equiposPool(p) : p.juego === "boxhead" ? equiposBoxhead(p) : p.juego === "topo" ? equiposTopo(p) : p.juego === "trastienda" ? redTrastienda(p).equipos : p.juego === "yemas2" ? equiposYemas2(p) : null;
   return !!eq && eq[uid] === ganador.slice(3);
 }
 
@@ -7108,6 +7118,46 @@ export function redTrastienda(p, js = jugadoresDe(p), listos = true) {
     nombresEq: { afuera: "que encontró la salida", adentro: "que se quedó adentro" },
     ganador: !fin ? null : salieron.length ? "eq:afuera" : "",
     motivo: !fin ? "" : salieron.length ? (salieron.length === js.length ? "todosafuera" : "salida") : Object.keys(hechos).length ? "adentro" : "abandono"
+  };
+}
+
+/* ---------- Yemas 2 ----------
+   Zombis en grupo, de uno a cuatro. La partida corre en el iframe
+   (`juegos/yemas2/`), de navegador a navegador; aquí llega lo que decide el
+   final: `ronda` (la escribe quien dirige la horda, y solo vale la que
+   sigue), `muere` (cada uno la suya, con sus puntos `pts`, sus zombis `zk`
+   y la ronda) y `alba` (la misión secreta cumplida). Termina cuando todos
+   están afuera a la vez. Es una victoria de todos si llegaron a la ronda
+   `Y2_META` o vieron amanecer: gana el equipo entero, también quien estaba
+   caído al final, pero no quien abandonó. */
+export const Y2_META = 10;
+export const nombreZombis = c => c === "yemas-zombis-nidal" ? "Yemas 2 · El Nidal" : `Yemas zombis · ${YM_MAPAS[String(c).slice(13)] || String(c).slice(13)}`;
+const equiposYemas2 = p => { const e = {}, f = redYemas2(p).fuera; for (const j of jugadoresDe(p)) e[j.uid] = f[j.uid] ? "fuera" : "granja"; return e; };
+export function redYemas2(p, js = jugadoresDe(p), listos = true) {
+  const ids = new Set(js.map(j => j.uid)), fuera = {}, caidos = {}, muertes = {}, puntos = {}, zombis = {}, hist = [];
+  for (const u of ids) { muertes[u] = 0; puntos[u] = 0; zombis[u] = 0; }
+  const ent = (x, max) => Number.isInteger(x) && x >= 0 && x <= max ? x : 0;
+  let ronda = 1, alba = 0, fin = false;
+  for (const j of jugadasDe(p)) {
+    if (fin || !ids.has(j.uid) || fuera[j.uid]) continue;
+    const u = j.uid;
+    if (j.t === "abandona") { fuera[u] = true; hist.push({ e: "sale", uid: u }); }
+    else if (!listos) continue;
+    else if (j.t === "ronda" && j.r === ronda + 1) { ronda = j.r; for (const k of Object.keys(caidos)) delete caidos[k]; hist.push({ e: "ronda", r: ronda }); }
+    else if (j.t === "alba" && !alba) { alba = ronda; hist.push({ e: "alba", r: ronda }); }
+    else if (j.t === "muere" && !caidos[u]) {
+      caidos[u] = true; muertes[u]++;
+      puntos[u] = Math.max(puntos[u], ent(j.pts, 1e8)); zombis[u] = Math.max(zombis[u], ent(j.zk, 1e6));
+      hist.push({ e: "baja", uid: "", v: u });
+    } else continue;
+    if (listos && js.every(x => fuera[x.uid] || caidos[x.uid])) fin = true;
+  }
+  const vivos = js.filter(x => !fuera[x.uid]).map(x => x.uid), logro = vivos.length > 0 && (alba > 0 || ronda >= Y2_META);
+  return {
+    fase: !listos ? "espera" : fin ? "fin" : "jugando", turno: "", ronda, alba, caidos: Object.keys(caidos).filter(u => !fuera[u]),
+    fuera, vivos, muertes, puntos, zombis, hist: hist.slice(-40), nombresEq: { granja: "de la granja" },
+    ganador: !fin ? null : logro ? "eq:granja" : "",
+    motivo: !fin ? "" : !vivos.length ? "abandono" : alba ? "amanecio" : logro ? "aguante" : "cocinados"
   };
 }
 
