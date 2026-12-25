@@ -3,6 +3,7 @@
 // desde el principio: nada se crea ni compila en mitad de una partida.
 import * as THREE from 'three';
 import { conLuz } from './luz.js';
+import { MEJORAS } from './direccion.js';
 
 const MAXP = 900, MAXC = 200, MAXM = 110, MAXT = 26;
 const V = () => new THREE.Vector3();
@@ -157,7 +158,7 @@ export class Efectos {
   quita(g) { this.escena.remove(g); }
   /** Las mejoras que hay en el suelo: lista [{id, m, x, y, z, t}] (t = edad). */
   mejoras(l) {
-    const hay = new Set(); for (const p of l) { hay.add(p.id); let g = this.mej.get(p.id); if (!g) { g = this.mejM[p.m].clone(); g.userData.y = p.y; this.mej.set(p.id, g); this.escena.add(g); }
+    const hay = new Set(); for (const p of l) { hay.add(p.id); let g = this.mej.get(p.id); if (!g) { g = this.mejM[MEJORAS.indexOf(p.m)].clone(); g.userData.y = p.y; this.mej.set(p.id, g); this.escena.add(g); }
       g.position.set(p.x, p.y + .95 + Math.sin(this.t * 2.2 + p.id) * .06, p.z); g.rotation.y = this.t * 1.7; g.visible = p.t < 18 || Math.sin(this.t * (p.t > 23 ? 26 : 13)) > -.2;
       if (g.visible && Math.random() < .45 * this.poco) { this.luzP.fuerza = 2.2; this.luzP.pon(a.set(p.x + r(.32), p.y + .7 + r(.3), p.z + r(.32)), r(.1), .5, r(.1), .8, .07, .01, 0x5dff7a, .9, 0); }
       this.luzP.fuerza = .5; if (Math.random() < .3) this.luzP.pon(g.position, 0, 0, 0, .3, .9, 1.05, 0x3dff6a, .22, 0); }

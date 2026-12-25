@@ -10,7 +10,7 @@ import { Solidos, Caminos } from './fisica.js';
 import { LIMITES, INICIO, NIDOS, TRAMPAS, PRENSA, CAJAS, GRANINCUBADORA } from './mapa.js';
 import { Direccion, MEJORAS } from './direccion.js';
 import { estadoVacio, abreEstado } from './estado.js';
-import { abreZombi, CLASES } from './zombis.js';
+import { abreZombi, aire, CLASES } from './zombis.js';
 import { Horda } from './huevos.js';
 import { Jugador, ASIENTOS, huevoFrito } from './jugadores.js';
 import { Yo, CAIDO } from './yo.js';
@@ -22,8 +22,7 @@ import { ARSENAL, PORNUM, datos } from './arsenal.js';
 import { COMO } from './red.js';
 
 const EST = ['pie', 'agacha', 'desliza', 'caido', 'fuera'];
-const RADIO = { podrido: .34, hinchado: .42, avestruz: .62, polluelo: .22, clueca: 1.3 };
-const YEMA = { podrido: 0xa8a020, hinchado: 0x7fae2a, avestruz: 0xc98a1a, polluelo: 0xd8b030, clueca: 0xe08a10 };
+const YEMA = { podrido: 0x8a7a1c, hinchado: 0x68702a, avestruz: 0xc98a1a, polluelo: 0xb8923a, clueca: 0xe08a10 };
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3();
 const F = {}, LUZ = {}, GOLPE = {};
 const lim = (n, a = 0, b = 1) => Math.max(a, Math.min(b, n));
@@ -171,7 +170,7 @@ export class Juego {
   empuja(p, r) {
     for (const z of this.zombis()) {
       if (z.est === 'muere' || Math.abs(z.y - p.y) > 1.5) continue;
-      const m = r + (RADIO[z.tipo] || .34) * .85, dx = p.x - z.x, dz = p.z - z.z, d = Math.hypot(dx, dz);
+      const m = r + aire(z.tipo) - .4, dx = p.x - z.x, dz = p.z - z.z, d = Math.hypot(dx, dz);
       if (d >= m || d < 1e-4) continue;
       const nx = p.x + dx / d * (m - d), nz = p.z + dz / d * (m - d);
       if (this.solidos.cabe(nx, p.y + .02, nz, r, 1.2, true)) { p.x = nx; p.z = nz; }
@@ -662,7 +661,7 @@ export class Juego {
       yo, ronda: this.ronda, fx: E.fx, otros, aviso, cruz: ab, apunta: yo.apunta, sinCruz: !!this.mira || yo.est === 'fuera',
       revive: yo.auxilio > 0 ? 1 - yo.auxilio / 8 : this.socorro, queda: lim(yo.t2 / CAIDO), marcas,
     });
-    const tabla = control.on.tabla || !!this.fin;
+    const tabla = !this.fin && control.on.tabla;
     if (tabla !== this.conTabla || tabla) {
       this.conTabla = tabla;
       const mio = { nombre: this.red.nombre(this.uid), color: ASIENTOS[this.asiento].pinta, puntos: yo.puntos, bajas: yo.bajas, cabezas: yo.cabezas, caidas: yo.caidas, revividos: yo.revividos };

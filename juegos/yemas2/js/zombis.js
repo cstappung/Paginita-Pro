@@ -1,6 +1,8 @@
 // La horda, simulada por un solo navegador (el que dirige). Puro: ni pantalla
 // ni red, así las pruebas juegan rondas enteras desde Node.
 import { VENTANAS, BROTES, TRAMPAS, zonasActivas, zonaDe } from './mapa.js';
+// Distancia mínima entre el centro de un zombie y el de un jugador.
+export const aire = tipo => (tipo === 'polluelo' ? 0.7 : 0.6 + RADIO[tipo]);
 export const CLASES = ['podrido', 'hinchado', 'avestruz', 'polluelo', 'clueca'];
 export const ESTADOS = ['anda', 'ataca', 'rompe', 'sube', 'sale', 'muere'];
 export const VIVOS_MAX = 24, DURA_MUERTO = 2.6;
@@ -80,7 +82,7 @@ export class Enjambre {
     if ((this.campo -= dt) <= 0 && metas.length) { this.campo = 0.28; this.c.inunda(metas, this.dist); }
     for (let i = 0; i < this.trepa.length; i++) if (this.trepa[i] > 0) this.trepa[i] -= dt;
     for (const z of this.l) this.uno(z, dt, metas, pie);
-    this.separa(dt); this.trampas();
+    this.separa(dt); this.aparta(dt, pie); this.trampas();
     this.l = this.l.filter(z => z.est !== 'muere' || z.p < DURA_MUERTO);
   }
   uno(z, dt, metas, pie) {
@@ -125,6 +127,11 @@ export class Enjambre {
     const l = this.l; for (let i = 0; i < l.length; i++) { const a = l[i]; if (a.est !== 'anda' && a.est !== 'ataca' || a.ven != null) continue;
       for (let k = i + 1; k < l.length; k++) { const b = l[k]; if (b.est !== 'anda' && b.est !== 'ataca' || b.ven != null || Math.abs(a.y - b.y) > 1) continue; const dx = b.x - a.x, dz = b.z - a.z, m = RADIO[a.tipo] + RADIO[b.tipo] + 0.06, d = Math.hypot(dx, dz); if (d >= m) continue;
         const e = Math.min(m - d, dt * 3) / 2, ux = d > 1e-3 ? dx / d : 1, uz = d > 1e-3 ? dz / d : 0; this.empuja(a, -ux * e, -uz * e); this.empuja(b, ux * e, uz * e); } }
+  }
+  // Nadie se mete dentro de un jugador: se le deja aire para que se vea entero.
+  aparta(dt, pie) {
+    for (const z of this.l) { if (z.est !== 'anda' && z.est !== 'ataca' || z.ven != null) continue; const m = aire(z.tipo);
+      for (const j of pie) { if (Math.abs(j.y - z.y) > 1.2) continue; const dx = z.x - j.x, dz = z.z - j.z, d = Math.hypot(dx, dz); if (d >= m) continue; const e = Math.min(m - d, dt * 3.5), k = d > 1e-3 ? e / d : 0; this.empuja(z, k ? dx * k : e, dz * k); } }
   }
   empuja(z, x, zz) { if (z.tipo === 'clueca') return; if (this.s.cabe(z.x + x, z.y + 0.05, z.z + zz, 0.26, 1.2)) { z.x += x; z.z += zz; } }
   trampas() { this.E.tr.forEach((t, i) => { if (t <= 0) return; const p = TRAMPAS[i], g = p.giro % 2; for (const z of this.l) if (z.est !== 'muere' && z.y < 1.5 && Math.abs(g ? z.z - p.z : z.x - p.x) < p.ancho / 2 + 0.1 && Math.abs(g ? z.x - p.x : z.z - p.z) < 0.6 && z.tipo !== 'clueca') { if (z.tipo === 'avestruz') { z.hp -= z.max * 0.012; if (z.hp > 0) continue; } this.mata(z, '', 't'); } }); }

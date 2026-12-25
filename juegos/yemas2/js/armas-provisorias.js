@@ -9,8 +9,8 @@ export async function prepara() {}
 export async function carga() {}
 
 const comp = m => { m.userData.compartido = true; return m; };
-const ACERO = comp(new THREE.MeshStandardMaterial({ color: '#4a4e55', metalness: 0.9, roughness: 0.38 }));
-const POLIMERO = comp(new THREE.MeshStandardMaterial({ color: '#1b1c1f', metalness: 0.1, roughness: 0.7 }));
+const ACERO = comp(new THREE.MeshStandardMaterial({ color: '#8d8f92', metalness: 0.75, roughness: 0.42 }));
+const POLIMERO = comp(new THREE.MeshStandardMaterial({ color: '#3a3936', metalness: 0.05, roughness: 0.7 }));
 const MADERA = comp(new THREE.MeshStandardMaterial({ color: '#6b3f22', roughness: 0.55 }));
 const LATON = comp(new THREE.MeshStandardMaterial({ color: '#c79a43', metalness: 1, roughness: 0.3 }));
 const PAP = comp(new THREE.MeshStandardMaterial({ color: '#ff9b2f', metalness: 0.7, roughness: 0.25, emissive: '#ff6a00', emissiveIntensity: 0.35 }));
@@ -134,7 +134,7 @@ export function crearVista({ escena, alSonar = () => {} }) {
       const paso = t * (e.sprint > 0.5 ? 13 : 9);
       const bx = Math.sin(paso) * 0.008 * (e.mov || 0) * libre, by = Math.abs(Math.cos(paso)) * 0.009 * (e.mov || 0) * libre;
       const mira = ARSENAL[id]?.optica ? 0.105 : 0.09;
-      pivote.position.set(mezcla(0.13, 0, a) + bx + sx, mezcla(-0.15, -mira, a) - by - caida * 0.05 + sy, mezcla(-0.32, -0.26, a) + patada * 0.035);
+      pivote.position.set(mezcla(0.17, 0, a) + bx + sx, mezcla(-0.19, -mira, a) - by - caida * 0.05 + sy, mezcla(-0.46, -0.3, a) + patada * 0.035);
       pivote.rotation.set(patada * 0.05 * libre, 0, sx * -2);
       const abajo = Math.max(1 - suave(saca), suave(baja));
       pivote.position.y -= abajo * 0.32; pivote.rotation.x -= abajo * 0.9;

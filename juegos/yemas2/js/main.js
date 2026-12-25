@@ -151,6 +151,7 @@ function pausa() {
 
 function termino(r) {
   tapa.hidden = false;
+  $('#hud').hidden = true;
   document.body.classList.remove('jugando');
   acciones.hidden = false;
   fin.hidden = false;

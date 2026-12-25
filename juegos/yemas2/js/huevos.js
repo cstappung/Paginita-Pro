@@ -92,13 +92,13 @@ function matCascara() {
         float raja = (1. - ss(.02, .05 + dano * .07, hg.r)) * ss(.62 - dano * .7, .7 - dano * .6, hf.b + hg.b * .25);
         float col = hf.b * .5 + hg.b * .5, ang = atan(hn.x, hn.z), tira = abs(fract(ang * 2.9 + vA.x * 9. + sin(hy * 7. + ang * 3.) * .05) - .5) * 2., azt = fract(sin(floor(ang * 2.9 + vA.x * 9.) * 91.7 + vA.x * 50.) * 437.5), chorro = ss(.3, .12, tira) * ss(vB.w - .25 - azt * 1.1, vB.w - .1 - azt * 1.1, hy) * step(.35, azt); chorro = max(chorro, 1. - ss(.0, .13, vB.w - hy - (hg.b - .4) * .25));
         vec3 piel = vB.rgb * (.62 + .5 * col); piel *= 1. - .3 * ss(.55, .75, hGri(hn, vA.x * 5.).b) * vec3(.4, .8, 1.); piel *= .93 + .14 * fract(sin(dot(floor(hn * 90.), vec3(12.9, 78.2, 37.7))) * 4375.5); piel *= mix(vec3(1.), vec3(.55, .5, .38), mugre * .75); piel = mix(piel, vec3(.13, .1, .06), abajo * (.45 + .5 * mugre));
-        piel = mix(piel, vec3(.12, .135, .02), chorro * .8); piel *= 1. - .35 * ss(.62, .7, hf.r * hf.g + .1);
+        piel = mix(piel, vec3(.13, .115, .035), chorro * .75); piel *= 1. - .35 * ss(.62, .7, hf.r * hf.g + .1);
         piel = mix(piel, vec3(.05, .055, .03), raja); piel = mix(piel, vec3(.62, .58, .46), filo * .6);
         if (!gl_FrontFacing) piel = vec3(.24, .22, .15) * (.6 + col * .5);
         diffuseColor.rgb = piel;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.62, .3, chorro) + mugre * .2;')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = hBulto(-vViewPosition, normal, (hf.b * .012 + hg.b * .006 - raja * .012 - filo * .008) * faceDirection);')
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vec3(.3, .62, .05) * raja * vA.w * (.12 + dano * .55) * (gl_FrontFacing ? 1. : 0.);');
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vec3(.42, .36, .06) * raja * vA.w * (.05 + dano * .3) * (gl_FrontFacing ? 1. : 0.);');
   }; extra.clave = 'cascara'; return conLuz(m, extra);
 }
 function matCarne() {
@@ -109,9 +109,9 @@ function matCarne() {
     s.fragmentShader = F_CUERPO + s.fragmentShader
       .replace('#include <color_fragment>', `
         vec3 hn = hDir(); vec4 hg = hGri(hn, vA.x * 2.), hf = hGri(hn.yzx, vA.x); float vena = ss(.42, .5, hf.b) * ss(.6, .52, hf.b), pulso = .75 + .25 * sin(uHora * 3.1 + vA.x * 40.);
-        float hondo = ss(.0, .22, hg.r); vec3 carne = mix(vec3(.05, .07, .012), vec3(.30, .27, .035), hg.b * .6 + hondo * .4), brilla = vec3(0.);
+        float hondo = ss(.0, .22, hg.r); vec3 carne = mix(vec3(.06, .045, .014), vec3(.33, .215, .045), hg.b * .6 + hondo * .4), brilla = vec3(0.);
         carne = mix(carne, vec3(.22, .045, .03), vena * .7); float boca = hn.z > 0. ? exp(-hn.x * hn.x * 6. - (hn.y + .2) * (hn.y + .2) * 34.) : 0.;
-        carne = mix(carne, vec3(.09, .012, .01), boca * .9); brilla = vec3(.34, .62, .03) * (ss(.45, 1.05, hn.y) * .34 + .03 + vA.y * .06) * pulso * vA.w * hondo * (.2 + hf.b * 1.1); brilla *= 1. - boca;
+        carne = mix(carne, vec3(.09, .012, .01), boca * .9); brilla = vec3(.5, .33, .05) * .55 * (ss(.45, 1.05, hn.y) * .34 + .03 + vA.y * .06) * pulso * vA.w * hondo * (.2 + hf.b * 1.1); brilla *= 1. - boca;
         if (vQ > .5) { vec3 oc = vL - vec3(sign(vL.x) * .142, .142, .268); vec2 q = vec2(oc.x + sign(vL.x) * .012, oc.y - .002) / .078; float d = length(q); if (oc.z < 0.) d = 2.;
           carne = mix(vec3(.62, .55, .34), vec3(.5, .08, .04), ss(.45, 1., d) * ss(.35, .65, hf.b) + .15); float iris = 1. - ss(.42, .5, d), pup = 1. - ss(.13, .2, d);
           brilla = mix(vec3(0.), vec3(1.6, .62, .06) * (1.3 - d), iris) * (1. - pup) * vA.w * 2.4 + vec3(.5, .16, .01) * exp(-d * 2.5) * vA.w; carne *= 1. - pup; }
@@ -153,14 +153,28 @@ const matSimple = o => conLuz(new THREE.MeshStandardMaterial({ vertexColors: tru
 
 // ---- ropa ----
 const geoCasco = () => { const L = p => new THREE.LatheGeometry(p.map(q => new THREE.Vector2(q[0], q[1])), 26), t = L([[0.29, 0], [0.33, -0.012], [0.335, 0], [0.275, 0.03], [0.265, 0.1], [0.22, 0.18], [0.13, 0.235], [0, 0.25]]), v = L([[0.2, 0], [0.37, -0.02], [0.375, -0.008], [0.25, 0.02]]); const viz = v; const p = viz.attributes.position; for (let i = 0; i < p.count; i++) if (p.getZ(i) < 0) p.setZ(i, p.getZ(i) * 0.7); const c = new THREE.TorusGeometry(0.25, 0.018, 6, 20, P); c.scale(1, 1, 1.6); c.rotateY(P / 2); c.translate(0, 0.02, 0); const f = new THREE.CylinderGeometry(0.045, 0.05, 0.05, 14); f.rotateX(P / 2); f.translate(0, 0.1, 0.275); return junta([{ g: t }, { g: viz }, { g: c }, { g: f, c: [0.12, 0.12, 0.12] }]); };
+// Lo que distingue a La Clueca: cresta, pico, barbas y una cola de plumas rotas.
+const geoGala = () => {
+  const bola = (x, y, z, a, b, c, gx = 0) => { const g = new THREE.SphereGeometry(1, 14, 10); g.scale(a, b, c); if (gx) g.rotateX(gx); g.translate(x, y, z); return g; };
+  const rojo = [0.36, 0.035, 0.025], cuerno = [0.42, 0.27, 0.09], l = [];
+  [[0.27, 0.5, 0.07], [0.15, 0.6, 0.1], [0, 0.66, 0.12], [-0.14, 0.6, 0.1], [-0.25, 0.49, 0.075]].forEach(([z, y, h], i) => l.push({ g: bola(0, y, z, 0.03, h, 0.062, (i - 2) * -0.28), c: rojo }));
+  for (const s of [-1, 1]) l.push({ g: bola(s * 0.055, -0.17, 0.43, 0.032, 0.085, 0.022), c: rojo });
+  l.push({ g: curvo([[0, 0.06, 0.32, 0.1], [0, 0.045, 0.42, 0.082], [0, 0.005, 0.5, 0.046], [0, -0.05, 0.545, 0.006]], 12), c: cuerno }, { g: curvo([[0, -0.03, 0.32, 0.08], [0, -0.06, 0.41, 0.056], [0, -0.085, 0.47, 0.006]], 10), c: [0.3, 0.17, 0.06] });
+  for (let i = 0; i < 9; i++) { const a = (i - 4) * 0.27, L = 0.42 - Math.abs(i - 4) * 0.035 - (i % 3 === 1 ? 0.1 : 0), g = new THREE.PlaneGeometry(0.1, L, 2, 6), p = g.attributes.position; for (let k = 0; k < p.count; k++) { const v = p.getY(k) / L + 0.5; p.setXYZ(k, p.getX(k) * (0.5 + Math.sin(Math.min(1, v * 1.1) * 2.6) * 0.75), v * L, -v * v * 0.16 + Math.abs(p.getX(k)) * 0.35); } g.computeVertexNormals(); g.rotateX(-0.75); g.rotateZ(-a); g.translate(Math.sin(a) * 0.1, -0.12 + Math.cos(a) * 0.06, -0.34); const q = 0.05 + (i % 2) * 0.05; l.push({ g, c: [q * 1.5, q * 0.8, q * 0.45] }); }
+  return junta(l);
+};
 const geoOverol = () => { const pr = []; for (let i = 0; i <= 16; i++) { const y = -1 + i / 16 * 0.62, s = Math.sqrt(Math.max(0, 1 - y * y)); pr.push(new THREE.Vector2(CUERPO.R * anchoEn(y) * s * 1.035 + 0.004, CUERPO.H * y * 1.03)); } const g = new THREE.LatheGeometry(pr, 40), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getX(i), p.getZ(i)), k = p.getY(i) / CUERPO.H; if (k > -0.42) p.setY(i, p.getY(i) + 0.02 * Math.sin(a * 5) + 0.014 * Math.sin(a * 13)); }
   const tira = s => curvo(Array.from({ length: 13 }, (_, i) => { const a = i / 12, y = mez(-0.08, 0.55, Math.sin(a * P)), z = Math.cos(a * P), x = s * 0.52, q = Math.sqrt(Math.max(0.02, 1 - y * y - x * x)), k = CUERPO.R * anchoEn(y) * 1.03; return [x * k, y * CUERPO.H, z * q * k, 0.02]; }), 6);
   g.computeVertexNormals(); return junta([{ g }]); };
 
 export const TIPOS = {
   podrido: { esc: 1, brazo: 0.36, pierna: 0.34, corona: 0.72 },
-  hinchado: { esc: 1.12, ancho: 1.28, brazo: 0.36, pierna: 0.34, corona: 1.2, color: [0.5, 0.53, 0.2] },
-  avestruz: { esc: 1.75, brazo: 0.4, pierna: 0.4, corona: 1.2, color: [0.62, 0.56, 0.42] },
+  hinchado: { esc: 1.12, ancho: 1.28, brazo: 0.36, pierna: 0.34, corona: 1.2, color: [0.5, 0.49, 0.29] },
+  avestruz: { esc: 1.75, brazo: 0.4, pierna: 0.4, grueso: 1.35, corona: 1.2, color: [0.62, 0.56, 0.42] },
+  // El pollito que no alcanzó a nacer: medio huevo con patas, todo boca.
+  polluelo: { esc: 0.55, ancho: 1.08, brazo: 0.24, pierna: 0.4, corona: 0.3, color: [0.66, 0.6, 0.45] },
+  // La jefa. Acorazada: solo le duele cuando abre el pecho.
+  clueca: { esc: 2.6, ancho: 1.22, brazo: 0.36, pierna: 0.36, grueso: 1.7, corona: 1.05, color: [0.4, 0.2, 0.12] },
 };
 const TONOS = [[0.78, 0.63, 0.42], [0.6, 0.34, 0.18], [0.74, 0.62, 0.44], [0.5, 0.25, 0.12], [0.7, 0.6, 0.38], [0.55, 0.47, 0.28]];
 const ROPA = [0x56606b, 0x6a6048, 0x6b4a3c, 0x4c5a48, 0x59503f], CASCOS = [0xd9a41c, 0xc8c0a8, 0xa83a22, 0x2f5f86];
@@ -175,14 +189,14 @@ export class Horda {
     this.casc = I(casc, matCascara(), max); this.carne = I(carne, matCarne(), max, false); this.carne.instanceMatrix = this.casc.instanceMatrix;
     const piel = this.piel = matPiel(); this.hueso = I(geoHueso(), piel, max * 8); this.mano = I(geoMano(), piel, max * 2); this.pata = I(geoPata(), piel, max * 2);
     const tela = mundo?.tex?.hornea?.('arpillera'), pint = mundo?.tex?.hornea?.('pintura');
-    this.overol = I(geoOverol(), matTela(), max); this.casco = I(geoCasco(), matSimple({ roughness: 0.42 }), max);
+    this.overol = I(geoOverol(), matTela(), max); this.casco = I(geoCasco(), matSimple({ roughness: 0.42 }), max); this.gala = I(geoGala(), matSimple({ roughness: 0.55, side: THREE.DoubleSide }), 2);
     const c = new THREE.Color(); for (const q of [this.overol, this.casco, this.hueso, this.mano, this.pata]) for (let i = 0; i < q.instanceMatrix.count; i++) q.setColorAt(i, c.set(0xffffff));
     mundo?.escena?.add(this.grupo);
   }
   // Cada cuadro: empieza(dt), pon(z) por zombie, termina().
-  empieza(dt) { this.T += dt; this.dt = dt; this.n = this.nh = this.nm = this.np = this.no = this.nc = 0; }
+  empieza(dt) { this.T += dt; this.dt = dt; this.n = this.nh = this.nm = this.np = this.no = this.nc = this.ng = 0; }
   termina() {
-    this.casc.count = this.carne.count = this.n; this.hueso.count = this.nh; this.mano.count = this.nm; this.pata.count = this.np; this.overol.count = this.no; this.casco.count = this.nc;
+    this.casc.count = this.carne.count = this.n; this.hueso.count = this.nh; this.mano.count = this.nm; this.pata.count = this.np; this.overol.count = this.no; this.casco.count = this.nc; this.gala.count = this.ng; this.gala.instanceMatrix.needsUpdate = true;
     for (const q of [this.casc, this.hueso, this.mano, this.pata, this.overol, this.casco]) { q.instanceMatrix.needsUpdate = true; if (q.instanceColor) q.instanceColor.needsUpdate = true; } for (const k in this.a) this.a[k].needsUpdate = true;
   }
   _hueso(a, b, r, c) { const d = _d.subVectors(b, a), l = d.length() || 1e-4; _q.setFromUnitVectors(ABAJO, d.multiplyScalar(1 / l)); _m.compose(a, _q, _s.set(r, l, r)); this.hueso.setMatrixAt(this.nh, _m); this.hueso.setColorAt(this.nh++, c); }
@@ -190,7 +204,7 @@ export class Horda {
   // est: 'anda' | 'ataca' (p 0..1) | 'rompe' (p ciclo) | 'sube' (p) | 'sale' (p) | 'muere' (p segundos)
   pon(z) {
     if (this.n >= this.max) return; const t = TIPOS[z.tipo] || TIPOS.podrido, k = t.esc, sem = z.sem || 0, az = i => { const s = Math.sin((sem + 1) * 91.7 + i * 47.3) * 9137.1; return s - Math.floor(s); };
-    let e = this.vivos.get(z.id); if (!e) this.vivos.set(z.id, e = { fase: az(1) * 6, boca: 0, inc: 0, vel: 0, golpe: 0 }); e.visto = this.T;
+    let e = this.vivos.get(z.id); if (!e) this.vivos.set(z.id, e = { fase: az(1) * 6, boca: 0, inc: 0, vel: 0, golpe: 0 }); e.visto = this.T; e.pecho = (e.pecho || 0) + ((z.abre ? 1 : 0) - (e.pecho || 0)) * Math.min(1, this.dt * 5);
     e.vel += ((z.vel || 0) - e.vel) * Math.min(1, this.dt * 8); e.golpe = Math.max(z.golpe || 0, e.golpe - this.dt * 5); const corre = lim((e.vel - 2.4) / 2.6), paso = mez(0.42, 0.95, lim(e.vel / 5.5)) * k; e.fase += e.vel * this.dt / paso * P * 0.62;
     const f = e.fase, T = this.T + az(2) * 20, cojo = az(3) > 0.55 ? 0.55 : 1, est = z.est || 'anda', bajo = z.sinPiernas ? 1 : 0; let p = z.p || 0;
     let alto = CUERPO.cadera * k * (z.sinPiernas ? 0.42 : 1), cab = 0.1 + 0.05 * Math.sin(T * 1.3), lado = Math.sin(f) * mez(0.11, 0.05, corre), boca = 0.18 + 0.16 * Math.sin(T * 1.9) + corre * 0.4, hy = 0, sx = 1, sy = 1, dan = z.dan || 0, brillo = 1, inc = 0.06 + corre * 0.34 + cab * 0.4, giro = 0, sub = 0;
@@ -206,13 +220,14 @@ export class Horda {
     if (!cae) { _d.set(0, CUERPO.H * 0.86 * k, 0); _pos.sub(_d).add(_d.applyQuaternion(QB)); }
     if (cae) _pos.add(_d.set(0, 0, dc * 0.45 * cae * k).applyQuaternion(QY));
     MB.compose(_pos, QB, _s.set(k * (t.ancho || 1) * sx, k * sy, k * (t.ancho || 1) * mez(1, 0.42, plano)));
-    const i = this.n++, tono = t.color || TONOS[az(6) * TONOS.length | 0], h = z.hoyos || [], w = 0.85 + az(7) * 0.3; this.casc.setMatrixAt(i, MB);
-    this.a.aA.setXYZW(i, az(8), dan, e.boca, brillo * (z.brillo || 1)); this.a.aB.setXYZW(i, tono[0] * w, tono[1] * w, tono[2] * w, t.corona + (az(9) - 0.5) * 0.22);
+    const i = this.n++, tono = t.color || TONOS[az(6) * TONOS.length | 0], h = z.tipo === 'clueca' ? [e.pecho > 0.02 ? [0, -0.5, 0.87, 0.66 * e.pecho] : null, (z.hoyos || [])[0]] : z.hoyos || [], w = 0.85 + az(7) * 0.3; this.casc.setMatrixAt(i, MB);
+    this.a.aA.setXYZW(i, az(8), dan, e.boca, brillo * (z.brillo || 1) * (1 + e.pecho * 2.2)); this.a.aB.setXYZW(i, tono[0] * w, tono[1] * w, tono[2] * w, t.corona + (az(9) - 0.5) * 0.22);
     for (const [q, a] of [[0, 'aC'], [1, 'aD']]) h[q] ? this.a[a].setXYZW(i, ...h[q]) : this.a[a].setXYZW(i, 0, 5, 0, 0);
     if (az(10) < 0.5 && t === TIPOS.podrido) { this.overol.setMatrixAt(this.no, MB); this.overol.setColorAt(this.no++, _c.set(ROPA[az(11) * 5 | 0])); }
     if (z.casco ?? (az(12) < 0.22 && t === TIPOS.podrido)) { _m.compose(_d.set(0.01, 0.4, -0.02), _q.setFromEuler(_e.set(-0.12, 0, 0.1)), _s.set(0.98, 0.98, 0.98)).premultiply(MB); this.casco.setMatrixAt(this.nc, _m); this.casco.setColorAt(this.nc++, _c.set(CASCOS[az(13) * 4 | 0])); }
     // extremidades
-    _c.setRGB(0.42 + az(14) * 0.16, 0.28 + az(14) * 0.1, 0.09 + az(15) * 0.06); const L1 = t.brazo * k, G1 = t.pierna * k, an = t.ancho || 1;
+    _c.setRGB(0.42 + az(14) * 0.16, 0.28 + az(14) * 0.1, 0.09 + az(15) * 0.06); const L1 = t.brazo * k, G1 = t.pierna * k, an = t.ancho || 1, gr = (t.grueso || 1) * k;
+    if (z.tipo === 'clueca' && this.ng < 2) this.gala.setMatrixAt(this.ng++, MB);
     for (const s of [-1, 1]) {
       A.set(s * 0.375 * an, -0.02, 0.06).applyMatrix4(MB); // hombro
       const fb = f + (s > 0 ? P : 0); let m;
@@ -221,13 +236,13 @@ export class Horda {
       else if (bajo) { const q = Math.sin(fb); m = T1.set(s * 0.42, 0.06 + Math.max(0, Math.cos(fb)) * 0.16, 0.62 + q * 0.28); }
       else { const al = 0.16 * Math.sin(T * 1.1 + s * 1.7), br = az(16) > 0.4 ? 1 : (s > 0 ? 0.25 : 1); m = T1.set(s * (0.27 + 0.05 * Math.sin(T * 0.9 + s)), mez(0.72, 1.16, br * (1 - corre * 0.35)) + al * 0.4 + corre * 0.2 * Math.sin(fb), mez(0.22, 0.66, br) + 0.07 * Math.sin(fb) + corre * 0.28 * Math.sin(fb)); }
       m.multiplyScalar(k); if (cae) { _d.set(s * (0.62 + az(17) * 0.2) * k, 0.04 * k, dc * (0.35 + az(18 + s) * 0.6) * k); m.lerp(_d, cae); } m.applyQuaternion(QY); m.x += z.x; m.y += z.y + sub; m.z += z.z;
-      B.copy(m); _pole.set(s * 0.8, -0.55, -0.35).applyQuaternion(QY); dosHuesos(A, B, C, L1, L1 * 0.98, _pole); this._hueso(A, C, 0.056 * k, _c); this._hueso(C, B, 0.046 * k, _c);
+      B.copy(m); _pole.set(s * 0.8, -0.55, -0.35).applyQuaternion(QY); dosHuesos(A, B, C, L1, L1 * 0.98, _pole); this._hueso(A, C, 0.056 * gr, _c); this._hueso(C, B, 0.046 * gr, _c);
       _d.subVectors(B, C).normalize(); _q.setFromUnitVectors(ABAJO, _d); _q2.setFromAxisAngle(_d, 0); T2.set(0, 0, 1).applyQuaternion(QY); _x.crossVectors(_d, T2).normalize(); T2.crossVectors(_x, _d).normalize(); base(_m, _x.negate(), _d.clone().negate(), T2, B, k); if (s < 0) { _m2.makeScale(-1, 1, 1); } this.mano.setMatrixAt(this.nm, _m); this.mano.setColorAt(this.nm++, _c);
       if (bajo) continue;
       A.set(s * 0.17 * an, -0.47, 0).applyMatrix4(MB); const fp = f + (s > 0 ? 0 : P), ck = s > 0 ? cojo : 1, zp = Math.sin(fp) * paso * 0.55 * ck * lim(e.vel * 1.4), yp = Math.max(0, Math.cos(fp)) * mez(0.09, 0.26, corre) * ck * lim(e.vel * 1.4);
       T1.set(s * 0.19 * k * an, yp + 0.075 * k, zp + 0.02); let alza = Math.max(0, Math.cos(fp)) * 0.5;
       if (est === 'sube') { const q = lim(p * 1.6 - (s > 0 ? 0 : 0.5)); T1.y += Math.sin(q * P) * 0.55; T1.z += Math.sin(q * P) * 0.25; } if (cae) { _d.set(s * (0.22 + az(20) * 0.2) * k, 0.07 * k, -dc * (0.42 + az(22 + s) * 0.35) * k); T1.lerp(_d, cae); alza = mez(alza, 1.1, cae); }
-      T1.applyQuaternion(QY); B.set(z.x + T1.x, z.y + sub + T1.y, z.z + T1.z); _pole.set(s * 0.25, 0.1, 1).applyQuaternion(QY); dosHuesos(A, B, C, G1, G1, _pole); this._hueso(A, C, 0.074 * k, _c); this._hueso(C, B, 0.052 * k, _c);
+      T1.applyQuaternion(QY); B.set(z.x + T1.x, z.y + sub + T1.y, z.z + T1.z); _pole.set(s * 0.25, 0.1, 1).applyQuaternion(QY); dosHuesos(A, B, C, G1, G1, _pole); this._hueso(A, C, 0.074 * gr, _c); this._hueso(C, B, 0.052 * gr, _c);
       _q.setFromEuler(_e.set(alza, s * 0.18, 0, 'YXZ')).premultiply(QY); _d.set(0, -0.055 * k, 0).applyQuaternion(_q).add(B); _m.compose(_d, _q, _s.set(k, k, k)); this.pata.setMatrixAt(this.np, _m); this.pata.setColorAt(this.np++, _c);
     }
   }
