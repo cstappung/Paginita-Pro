@@ -11,7 +11,9 @@ Co-op zombies for 1 to 4, one map («El Nidal», an abandoned egg hatchery), pho
 | `zombis.js`, `direccion.js`, `estado.js` | the horde, the rounds and purchases, the shared state. **Pure: no Three, no DOM**, the tests run them in Node |
 | `arsenal.js` | every weapon number (also pure; the weapons module reads it) |
 | `juego.js` | ties all of it to the screen: `pa` in the other files is this object |
+| `movil.js` | how the player moves (also pure): start and stop, sprint ramp, air momentum, coyote time and jump buffer, slide, slide-jump, climbing. `mueve()` returns the events of the step and `yo.js` turns them into camera, weapon and sound |
 | `yo.js`, `control.js`, `tiros.js`, `uso.js` | the player, input (keyboard, touch, pad), shooting, everything you press E on |
+| `afuera.js`, `detalles.js` | what nobody touches: the land past the walls (road, forest, farms, towers), roofs and gates; and wall, ceiling and floor clutter. No collisions, zone `fuera` or the room's |
 | `mundo.js`, `salas.js`, `cosas.js`, `muebles.js`, `texturas.js`, `taller.js`, `luz.js`, `ambiente.js`, `materiales.js`, `rotulos.js` | the scene. Textures are painted on the GPU at load; there are no image files |
 | `huevos.js`, `jugadores.js`, `efectos.js`, `pintor.js`, `hud.js`, `audio.js` | zombies (instanced), players, effects, post-processing, HUD, sound |
 
@@ -21,6 +23,16 @@ Co-op zombies for 1 to 4, one map («El Nidal», an abandoned egg hatchery), pho
 - The log carries only what decides the end: `ronda` (only the next one counts), `muere` (with points and kills), `alba`. It ends when everyone is out at once. Round 10 (`Y2_META`) or the dawn is a win for the whole team (`eq:granja`), except whoever left.
 - The record is `soloRanks/yemas-zombis-nidal` (round, then time), apart from the room's row in `ranks/yemas2`. Playing outside a room is not ranked.
 - A hit in `g` must start with a ms timestamp, and `q`, `n`, `x2` belong to `yemas-red.js`: do not use those names in the state for anything else.
+
+## Movement and reach
+
+- **The player and the horde walk by different rules, and every spot the player can stand on must be bitable.** `COSAS` up to `SUBIBLE` (1.75 m) can be climbed; above that, and over walls and roofs, `construye()` puts invisible player-only boxes (`soloJugador`), or people climb out of the map. `alcanza()` in `zombis.js` measures the bite flat plus a separate height (`ALZA`), always with line of sight: a plain 3D distance made anyone on a crate or on the stairs untouchable.
+- `Caminos.inunda` starts from the cells that *see* the player, not the nearest one: next to a wall the nearest cell was in the other room and the whole horde went there.
+- New furniture goes in `COSAS` with its size in `TAM` and its drawing in `cosas.js`. Leave 1.1 m or nothing between it and the wall: a narrower slot fits the player and not the zombie.
+- `REJAS` are openings in the outer wall that you see through and nobody crosses.
+- Camera sway follows the steps (`zancada`) and is multiplied by `juego.vaiven` (the «Balanceo de la cámara» setting, off by default with reduced motion).
+- Outside the baked light grid (`luz.js`) the shader fades to plain night; it used to stretch the last value for ever.
+- `Obra.fino` (0.62 in `baja`) lowers the sides of every round piece and `detalle` (0.45) the amount of scenery: check both after adding a lot. In `baja` the whole map is around 850,000 triangles before culling.
 
 ## Traps
 
@@ -37,12 +49,12 @@ Co-op zombies for 1 to 4, one map («El Nidal», an abandoned egg hatchery), pho
 ## The secrets (do not put them in the manual)
 
 1. Three china hens sing together when all are awake.
-2. The «Alborada», built at the bench from three pieces: the horn (shoot it down in reception), the tuning fork (the three jars, from fullest to emptiest) and the sun (forged in the boiler).
+2. The «Alborada», built at the bench from three pieces: the horn (shoot it down in reception), the tuning fork (the three jars, left to right, from the least liquid to the most) and the sun (forged in the boiler).
 3. The mission, `E.paso`: 1 power, 2 the three heaters (opens the silo and the Prensa), 3 the Alborada, 5 the four dials with the times of the four clocks, 6 three nests filled with 18 souls each within 7 m, 7 the boss «La Clueca», 8 it falls, 9 fire the Alborada at the weathercock: dawn, and all six drinks.
 4. Six notes that tell the story and hint at the above (`NOTAS_TEXTO`).
 
 ## Testing it
 
-- `tests/yemas2-{mapa,zombis,partida,armas}.test.cjs`: every usable thing can be reached, no furniture inside another, the horde reaches every room, the whole mission, the reducer.
+- `tests/yemas2-{mapa,zombis,partida,armas,movil}.test.cjs`: every usable thing can be reached, no furniture inside another, the horde reaches every room, the whole mission, the reducer.
 - In the browser, `window.__y2`: `manual = true` stops the clock, `entra()`, `paso(dt, n)`, `juego`. `?calidad=alta|media|baja`; touch starts in `baja`.
 - The cover is `portadas/guiones/yemas2.cjs`. `graba.cjs` draws with the processor, which is too slow for this game on Windows: preload a script that launches Chrome with `--use-angle=d3d11`.

@@ -9,7 +9,7 @@ export const NOTAS_TEXTO = [
   ['Libro de turnos, recepción', 'Tercera noche sin luz. Los del galpón dicen que los huevos que retiramos del frío se están moviendo.\n\nLes dije que apilaran cajas contra las ventanas y que no abrieran a nadie. La palanca general está al fondo de la sala de máquinas, por si alguien se atreve.'],
   ['Papel clavado en la paja', 'Si estás leyendo esto, escuché cantar a las gallinitas de loza. Son tres. Mi abuela las repartió por la planta para que se hicieran compañía.\n\nCuando las tres están despiertas, cantan juntas.'],
   ['Ficha de la cámara de frío', 'Lote 0. No eclosiona, no se pudre, no se rompe.\n\nEl doctor pidió subir los tres calentadores al máximo: dice que el huevo madre necesita calor antes que nada. Sin los tres encendidos, el portón del silo no cede.'],
-  ['Hoja de mantención', 'La Alborada no es un arma, es un despertador. Una bocina que grite, un diapasón que dé la nota y un sol chiquito que forjé en la caldera.\n\nLa bocina quedó colgada en recepción. Habrá que bajarla de alguna forma poco elegante. El banco de armado está al lado de la caldera.'],
+  ['Hoja de mantención', 'La Alborada no es un arma, es un despertador. Una bocina que grite, un diapasón que dé la nota y un sol chiquito que forjé en la caldera.\n\nLa bocina quedó colgada en recepción. Habrá que bajarla de alguna forma poco elegante. El banco de armado está en la otra punta de la sala, lejos del calor.'],
   ['Cuaderno del laboratorio', 'Los tres frascos suenan distinto. De menor a mayor abren la vitrina del diapasón.\n\nY dejé los relojes parados a propósito: cuatro relojes, cuatro diales, el mismo orden. La gran incubadora solo escucha a quien trae la Alborada.'],
   ['Escrito con carbón, en el silo', 'Los nidos tienen hambre. Se llenan con lo que cae cerca de ellos. Tres nidos llenos dan tres huevos de oro, y los tres van a la gran incubadora.\n\nLo que nazca ahí no se va a ir solo. Cuando caiga, apúntale con la Alborada al gallo de la veleta. Que cante. Que amanezca.'],
 ];
@@ -79,7 +79,7 @@ export class Uso {
     const pa = this.pa, yo = pa.yo, usa = control.pulso('usa'); this.espera = Math.max(0, this.espera - dt); // el apretón se gasta siempre: si no, el que se dio lejos compraba al pasar junto a algo
     if (yo.est !== 'pie' || pa.congelado) { this.t = 0; this.que = null; return null; }
     const fx = -Math.sin(yo.yaw), fz = -Math.cos(yo.yaw), alto = yo.p.y + 1.3; let mejor = null, m = Infinity, ver = null;
-    for (const c of pa.companeros()) { if (c.est !== 'caido') continue; const l = cerca(c, yo.p); if (l > 2 || Math.abs(c.y - yo.p.y) > 1.5) continue; if (l - 5 < m) { m = l - 5; mejor = c.uid; ver = { v: 'Revivir', q: c.nombre, persona: true, dura: yo.tiene('segundo') ? 2 : 4, revive: c.uid, f: () => pa.revive(c.uid) }; } }
+    for (const c of pa.companeros()) { if (c.est !== 'caido') continue; const l = cerca(c, yo.p); if (l > 2 || Math.abs(c.y - yo.p.y) > 1.5) continue; if (l - 5 < m) { m = l - 5; mejor = c.uid; ver = { v: 'Revivir', q: c.nombre, persona: true, dura: yo.bebidas.has('segundo') ? 2 : 4, revive: c.uid, f: () => pa.revive(c.uid) }; } }
     for (const o of this.l) {
       const dx = (o.mira || o).x - yo.p.x, dz = (o.mira || o).z - yo.p.z, l = cerca(o, yo.p); if (l > o.r || Math.abs(o.y - alto) > 1.9) continue;
       const h = Math.hypot(dx, dz) || 1, c = (dx * fx + dz * fz) / h; if (!o.ancho && h > .55 && c < .45) continue;

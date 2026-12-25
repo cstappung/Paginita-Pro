@@ -2,58 +2,61 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<script src="../../i18n.js?v=202612250621"></script>
+<script src="../../i18n.js?v=202612250633"></script>
 <script src="../audio/mando.js?v=mando-2"></script>
 <script src="../audio/volumen.js?v=vol-1"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <script>/* @controles: tactil raton teclado mando */</script>
 <title>Yemas 2 · El Nidal</title>
-<link rel="stylesheet" href="estilo.css?v=f8f14aec">
+<link rel="stylesheet" href="estilo.css?v=313f9b02">
 <script type="importmap">
 {"imports":{
 "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
 "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
-"yemas2/arsenal":"./js/arsenal.js?v=f8f14aec",
-"./armas/acciones.js":"./armas/acciones.js?v=f8f14aec",
-"./armas/armas.js":"./armas/armas.js?v=f8f14aec",
-"./armas/efectos.js":"./armas/efectos.js?v=f8f14aec",
-"./armas/guiones.js":"./armas/guiones.js?v=f8f14aec",
-"./armas/manos.js":"./armas/manos.js?v=f8f14aec",
-"./armas/materiales.js":"./armas/materiales.js?v=f8f14aec",
-"./armas/modelos.js":"./armas/modelos.js?v=f8f14aec",
-"./armas/pistas.js":"./armas/pistas.js?v=f8f14aec",
-"./armas/sonidos.js":"./armas/sonidos.js?v=f8f14aec",
-"./armas/vista.js":"./armas/vista.js?v=f8f14aec",
-"./js/ambiente.js":"./js/ambiente.js?v=f8f14aec",
-"./js/arsenal.js":"./js/arsenal.js?v=f8f14aec",
-"./js/audio.js":"./js/audio.js?v=f8f14aec",
-"./js/control.js":"./js/control.js?v=f8f14aec",
-"./js/cosas.js":"./js/cosas.js?v=f8f14aec",
-"./js/direccion.js":"./js/direccion.js?v=f8f14aec",
-"./js/efectos.js":"./js/efectos.js?v=f8f14aec",
-"./js/estado.js":"./js/estado.js?v=f8f14aec",
-"./js/fisica.js":"./js/fisica.js?v=f8f14aec",
-"./js/hud.js":"./js/hud.js?v=f8f14aec",
-"./js/huevos.js":"./js/huevos.js?v=f8f14aec",
-"./js/juego.js":"./js/juego.js?v=f8f14aec",
-"./js/jugadores.js":"./js/jugadores.js?v=f8f14aec",
-"./js/luz.js":"./js/luz.js?v=f8f14aec",
-"./js/main.js":"./js/main.js?v=f8f14aec",
-"./js/mapa.js":"./js/mapa.js?v=f8f14aec",
-"./js/materiales.js":"./js/materiales.js?v=f8f14aec",
-"./js/muebles.js":"./js/muebles.js?v=f8f14aec",
-"./js/muestras.js":"./js/muestras.js?v=f8f14aec",
-"./js/mundo.js":"./js/mundo.js?v=f8f14aec",
-"./js/pintor.js":"./js/pintor.js?v=f8f14aec",
-"./js/red.js":"./js/red.js?v=f8f14aec",
-"./js/rotulos.js":"./js/rotulos.js?v=f8f14aec",
-"./js/salas.js":"./js/salas.js?v=f8f14aec",
-"./js/taller.js":"./js/taller.js?v=f8f14aec",
-"./js/texturas.js":"./js/texturas.js?v=f8f14aec",
-"./js/tiros.js":"./js/tiros.js?v=f8f14aec",
-"./js/uso.js":"./js/uso.js?v=f8f14aec",
-"./js/yo.js":"./js/yo.js?v=f8f14aec",
-"./js/zombis.js":"./js/zombis.js?v=f8f14aec"
+"yemas2/arsenal":"./js/arsenal.js?v=313f9b02",
+"./armas/acciones.js":"./armas/acciones.js?v=313f9b02",
+"./armas/armas.js":"./armas/armas.js?v=313f9b02",
+"./armas/efectos.js":"./armas/efectos.js?v=313f9b02",
+"./armas/guiones.js":"./armas/guiones.js?v=313f9b02",
+"./armas/manos.js":"./armas/manos.js?v=313f9b02",
+"./armas/materiales.js":"./armas/materiales.js?v=313f9b02",
+"./armas/modelos.js":"./armas/modelos.js?v=313f9b02",
+"./armas/pistas.js":"./armas/pistas.js?v=313f9b02",
+"./armas/sonidos.js":"./armas/sonidos.js?v=313f9b02",
+"./armas/vista.js":"./armas/vista.js?v=313f9b02",
+"./js/afuera.js":"./js/afuera.js?v=313f9b02",
+"./js/ambiente.js":"./js/ambiente.js?v=313f9b02",
+"./js/arsenal.js":"./js/arsenal.js?v=313f9b02",
+"./js/audio.js":"./js/audio.js?v=313f9b02",
+"./js/control.js":"./js/control.js?v=313f9b02",
+"./js/cosas.js":"./js/cosas.js?v=313f9b02",
+"./js/detalles.js":"./js/detalles.js?v=313f9b02",
+"./js/direccion.js":"./js/direccion.js?v=313f9b02",
+"./js/efectos.js":"./js/efectos.js?v=313f9b02",
+"./js/estado.js":"./js/estado.js?v=313f9b02",
+"./js/fisica.js":"./js/fisica.js?v=313f9b02",
+"./js/hud.js":"./js/hud.js?v=313f9b02",
+"./js/huevos.js":"./js/huevos.js?v=313f9b02",
+"./js/juego.js":"./js/juego.js?v=313f9b02",
+"./js/jugadores.js":"./js/jugadores.js?v=313f9b02",
+"./js/luz.js":"./js/luz.js?v=313f9b02",
+"./js/main.js":"./js/main.js?v=313f9b02",
+"./js/mapa.js":"./js/mapa.js?v=313f9b02",
+"./js/materiales.js":"./js/materiales.js?v=313f9b02",
+"./js/movil.js":"./js/movil.js?v=313f9b02",
+"./js/muebles.js":"./js/muebles.js?v=313f9b02",
+"./js/muestras.js":"./js/muestras.js?v=313f9b02",
+"./js/mundo.js":"./js/mundo.js?v=313f9b02",
+"./js/pintor.js":"./js/pintor.js?v=313f9b02",
+"./js/red.js":"./js/red.js?v=313f9b02",
+"./js/rotulos.js":"./js/rotulos.js?v=313f9b02",
+"./js/salas.js":"./js/salas.js?v=313f9b02",
+"./js/taller.js":"./js/taller.js?v=313f9b02",
+"./js/texturas.js":"./js/texturas.js?v=313f9b02",
+"./js/tiros.js":"./js/tiros.js?v=313f9b02",
+"./js/uso.js":"./js/uso.js?v=313f9b02",
+"./js/yo.js":"./js/yo.js?v=313f9b02",
+"./js/zombis.js":"./js/zombis.js?v=313f9b02"
 }}
 </script>
 </head>
@@ -116,16 +119,17 @@
       <label>Volumen <span data-volumen></span></label>
       <label>Sensibilidad <input id="sens" type="range" min="0.2" max="3" step="0.05"></label>
       <label>Invertir la mirada vertical <input id="inv" type="checkbox"></label>
+      <label>Balanceo de la cámara <input id="vaiven" type="checkbox"></label>
       <label>Calidad de imagen <select id="calidad"><option value="alta">Alta</option><option value="media">Media</option><option value="baja">Baja</option></select></label>
     </div>
     <details id="teclas" hidden><summary>Controles</summary><dl>
-      <dt>W A S D</dt><dd>moverte</dd><dt>Shift</dt><dd>correr</dd><dt>Ctrl o C</dt><dd>agacharte, o deslizarte si corres</dd>
-      <dt>Espacio</dt><dd>saltar</dd><dt>Clic</dt><dd>disparar</dd><dt>Clic derecho</dt><dd>apuntar</dd>
+      <dt>W A S D</dt><dd>moverte</dd><dt>Shift o W dos veces</dt><dd>correr</dd><dt>Ctrl o C</dt><dd>agacharte, o deslizarte si corres</dd>
+      <dt>Espacio</dt><dd>saltar, o trepar si hay algo delante</dd><dt>Clic</dt><dd>disparar</dd><dt>Clic derecho</dt><dd>apuntar</dd>
       <dt>R</dt><dd>recargar</dd><dt>Q o rueda</dt><dd>cambiar de arma</dd><dt>E (mantener)</dt><dd>comprar, reparar, reanimar</dd>
       <dt>F</dt><dd>sartenazo</dd><dt>G</dt><dd>huevo duro</dd><dt>T</dt><dd>gallina de cuerda</dd><dt>V</dt><dd>hablar</dd><dt>Tab</dt><dd>puntajes</dd>
     </dl></details>
   </section>
 </div>
-<script type="module" src="js/main.js?v=f8f14aec"></script>
+<script type="module" src="js/main.js?v=313f9b02"></script>
 </body>
 </html>

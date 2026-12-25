@@ -1153,7 +1153,7 @@ const REGLAS = {
     secciones: [
       ["De qué se trata", "Están encerrados en <b>El Nidal</b>, una planta de incubación donde los huevos ya no duermen. Llegan por <b>rondas</b>, cada vez más y más duros. No hay salida: se trata de aguantar. Si llegan a la <b>ronda 10</b>, o cumplen la misión secreta, cuenta como victoria para todo el equipo."],
       ["Controles", lista([
-        "<b>WASD</b> para moverte, el mouse para mirar, <b>click</b> dispara y <b>click derecho</b> apunta. <b>Shift</b> corre; <b>C</b> te agacha, y corriendo te deslizas. <b>Espacio</b> salta.",
+        "<b>WASD</b> para moverte, el mouse para mirar, <b>click</b> dispara y <b>click derecho</b> apunta. <b>Shift</b> o dos toques de <b>W</b> corren; <b>C</b> te agacha, y corriendo te deslizas (si saltas al deslizarte llegas más lejos). <b>Espacio</b> salta, y frente a sacos, cajas o un tractor te subes. Ojo: los zombis te alcanzan igual ahí arriba.",
         "<b>E</b> usa, compra o repara (algunas cosas piden mantenerla). <b>R</b> recarga, <b>1 2 3</b>, <b>Q</b> o la rueda cambian de arma, <b>F</b> pega con el sartén.",
         "<b>G</b> tira un huevo duro (explota) y <b>T</b> una gallina de cuerda, que se lleva a la horda un rato. <b>Tab</b> muestra la tabla.",
         "En el celular hay palanca y botones en pantalla: gíralo para jugar acostado. También sirve un mando."

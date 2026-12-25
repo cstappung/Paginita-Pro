@@ -30,8 +30,11 @@ const FRAG = `
 {
   vec3 luzN = inverseTransformDirection(normal, viewMatrix), luzG = inverseTransformDirection(nonPerturbedNormal, viewMatrix);
   vec3 luzU = (vLuzPos + luzG * .36 - uLuzMin) / uLuzTam;
-  vec4 luzC = texture(uLuz, luzU), luzD = texture(uLuzDir, luzU);
+  vec4 luzC = texture(uLuz, luzU); vec4 luzD = texture(uLuzDir, luzU);
   vec3 luzE = luzC.rgb * mix(1., uTiembla, luzC.a) * uBrillo + vec3(.085,.098,.125);
+  // Fuera de la rejilla no hay nada horneado: solo la noche, no el último valor estirado.
+  vec3 luzA = max(abs(luzU - .5) - .5, 0.) * uLuzTam; float luzQ = 1. - exp(-dot(luzA, luzA) * .11);
+  luzE = mix(luzE, vec3(.18,.25,.38) * uBrillo + vec3(.085,.098,.125), luzQ); luzD = mix(luzD, vec4(0., .25, 0., 1.), luzQ);
   luzE += vec3(1.5,.72,.36) * uAlba * (.25 + luzD.w * 5.);
   float luzL = length(luzD.xyz), luzK = clamp(luzL, 0., 1.); vec3 luzV = luzD.xyz / max(luzL, .001);
   float luzNL = dot(luzN, luzV);
@@ -129,7 +132,7 @@ export class Luz {
       }
       if (z % 8 === 0) yield 0.55 + 0.2 * (z / nz);
     }
-    const noche = [0.105, 0.15, 0.245];
+    const noche = [0.18, 0.25, 0.38];
     for (let i = 0; i < this.n; i++) { const s = this.cielo[i]; if (!s) continue; const K = this.capas[0]; for (let k = 0; k < 3; k++) K.c[i * 3 + k] += noche[k] * s; K.d[i * 3 + 1] += 0.03 * s; }
     // Rebote: lo que llega se reparte entre celdas vecinas que se ven.
     const pasa = new Uint8Array(this.n), dx = [1, 0, 0], dy = [0, 1, 0], dz = [0, 0, 1];

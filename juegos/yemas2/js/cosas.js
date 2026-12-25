@@ -3,6 +3,8 @@
 // Materiales especiales además de los de texturas.js: 'vidrio', 'brillo'
 // (emite siempre), 'brilloE' (emite con la luz puesta).
 
+import { auto as sedan } from './afuera.js';
+
 const P = Math.PI;
 // Azar fijo por objeto: el mapa es igual en todas las pantallas.
 export const dado = s => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
@@ -159,6 +161,48 @@ export const DIBUJA = {
   },
   tablero(o, R) {
     o.color('#5c6a64'); o.caja('pintura', 0, 0, -.05, 2.38, 2.08, .38, .015); for (let i = 0; i < 3; i++) { o.color('#68776f'); o.caja('pintura', -.78 + i * .78, .1, .15, .72, 1.88, .02, .01); for (let k = 0; k < 2; k++) { o.color('#ece4cc'); o.cil('carton', -.95 + i * .78 + k * .34, 1.7, .16, .11, .012, { eje: 'z' }); o.color('#222'); o.aro('metal', -.95 + i * .78 + k * .34, 1.7, .172, .11, .012, { eje: 'z' }); o.en(-.95 + i * .78 + k * .34, 1.7, .178, 0, 0, R() * 2 - 1); o.caja('metal', 0, 0, 0, .008, .085, .003, .001); o.fuera(); } for (let k = 0; k < 6; k++) { o.color(['#ff4b30', '#ffb02e', '#6fe07a'][R() * 3 | 0]); o.cil(R() < .35 ? 'brillo' : 'brilloE', -1 + i * .78 + (k % 3) * .2, 1.35 - (k > 2 ? .13 : 0), .16, .022, .02, { eje: 'z', lados: 9 }); } o.color('#1d1d1d'); for (let k = 0; k < 3; k++) o.caja('metal', -.98 + i * .78 + k * .2, .75, .17, .05, .16, .05, .008); } o.color(null);
+  },
+  auto(o) { sedan(o, { color: '#4b5f62', sinRueda: true }); },
+  neumaticos(o, R) {
+    for (let k = 0; k < 4; k++) { o.en(R() * .1 - .05, .02 + k * .235, R() * .1 - .05, R() * 3).color(k % 2 ? '#262421' : '#1f1d1b'); o.torno('goma', 0, 0, 0, [[.24, .03], [.27, 0], [.4, .01], [.43, .05], [.43, .18], [.4, .22], [.27, .23], [.24, .2], [.24, .03]], 24); o.fuera(); } o.color(null);
+  },
+  carretilla(o, R) {
+    o.color('#5b6a55'); o.mete('chapa', [-.3, .34, .55, .3, .34, .55, .38, .7, .78, -.38, .7, .78, -.3, .34, -.3, .3, .34, -.3, .38, .66, -.5, -.38, .66, -.5], [0, .3, .9, 0, .3, .9, 0, .3, .9, 0, .3, .9, 0, .3, -.9, 0, .3, -.9, 0, .3, -.9, 0, .3, -.9], [0, 1, 2, 0, 2, 3, 5, 4, 7, 5, 7, 6, 4, 0, 3, 4, 3, 7, 1, 5, 6, 1, 6, 2]); o.color('#4a3a28'); o.esfera('tierra', 0, .5, .12, .33, { ry: .16, rz: .5, lados: 14 }); rueda(o, 0, .19, .74, .19, .09);
+    o.color('#7a5a38'); for (const s of [-1, 1]) o.cano('madera', [[s * .08, .2, .74], [s * .28, .36, -.1], [s * .31, .5, -.84]], .022, { recto: true, lados: 6 }); o.color('#4d4a44'); for (const s of [-1, 1]) o.cano('metal', [[s * .27, .36, -.05], [s * .27, 0, -.2], [s * .27, .36, -.34]], .016, { recto: true, lados: 5 }); o.color(null);
+  },
+  bidones(o, R) {
+    for (const x of [-.36, .02, .38]) { o.en(x, 0, R() * .1 - .05, R() - .5).color(['#8f959a', '#7d8387'][R() * 2 | 0]); o.torno('chapa', 0, 0, 0, [[0, 0], [.155, 0], [.165, .02], [.165, .38], [.1, .49], [.09, .56], [.115, .57], [.115, .6], [0, .6]], 18); o.color('#5d6266'); for (const s of [-1, 1]) o.cano('metal', [[s * .15, .36, 0], [s * .2, .43, 0], [s * .11, .49, 0]], .012, { lados: 5 }); o.fuera(); } o.color(null);
+  },
+  maceta(o, R) {
+    o.color('#8a4e36'); o.torno('pintura', 0, 0, 0, [[0, 0], [.17, 0], [.24, .36], [.27, .37], [.27, .44], [.22, .44], [.2, .38], [0, .38]], 18); o.color('#2c2118'); o.cil('tierra', 0, .37, 0, .21, .02, { lados: 14 }); o.color('#4a3a26'); for (let k = 0; k < 7; k++) { const a = k * .9 + R(), h = .4 + R() * .45, r = .14 + R() * .16; o.cano('madera', [[0, .38, 0], [Math.cos(a) * r * .4, .38 + h * .6, Math.sin(a) * r * .4], [Math.cos(a) * r, .38 + h, Math.sin(a) * r]], .009, { lados: 4, tramos: 5 }); for (let i = 0; i < 3; i++) { o.en(Math.cos(a) * r * (.5 + i * .25), .38 + h * (.6 + i * .18), Math.sin(a) * r * (.5 + i * .25), R() * 6, R(), R()).color(['#6b5a2c', '#5b4a24', '#4a5228'][R() * 3 | 0]); o.mete('paja', [-.07, 0, 0, 0, .02, .025, .07, 0, 0, 0, .02, -.025], [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]); o.fuera(); } o.color('#4a3a26'); } o.color(null);
+  },
+  bandejas(o, R) {
+    // Rumas de bandejas de cartón llenas de huevos.
+    for (const x of [-.3, .3]) for (const z of [-.18]) { const n = 9 + R() * 4 | 0; for (let k = 0; k < n; k++) { o.en(x + R() * .02, k * .085, z + .18 + R() * .02, R() * .08 - .04).color(k % 2 ? '#a59a84' : '#978c76'); o.caja('carton', 0, 0, 0, .54, .05, .54, .012); if (k === n - 1) for (let i = 0; i < 25; i++) { if (R() < .3) continue; huevo(o, -.2 + (i % 5) * .1, .075, -.2 + Math.floor(i / 5) * .1, .038, R() < .5 ? '#d9b48c' : '#e8dcc6'); } else { o.color('#d9c3a4'); for (const s of [-1, 1]) for (let i = 0; i < 5; i++) o.esfera('cascara', -.2 + i * .1, .066, s * .235, .034, { lados: 7 }); } o.fuera(); } } o.color(null);
+  },
+  sofa(o) {
+    o.color('#5a2f28'); o.caja('arpillera', 0, .14, .04, 1.9, .28, .8, .07); for (const s of [-1, 1]) { o.caja('arpillera', s * .93, .1, .02, .22, .55, .86, .09); o.caja('arpillera', s * .42, .38, .1, .82, .14, .64, .06); } o.color('#532a24'); o.en(0, .36, -.32, 0, -.16); o.caja('arpillera', 0, 0, 0, 1.78, .5, .2, .08); o.fuera(); o.color('#c9b88a'); o.esfera('paja', .3, .53, .2, .13, { ry: .03, rz: .09, lados: 9 }); o.esfera('paja', -.55, .7, -.2, .1, { ry: .06, rz: .05, lados: 8 }); o.color('#33241a'); for (const x of [-.85, .85]) for (const z of [-.3, .34]) o.cil('madera', x, 0, z, .035, .12, { lados: 8 }); o.color(null);
+  },
+  expendedora(o, R) {
+    o.color('#7c2a20'); o.caja('pintura', 0, 0, -.03, 1, 1.92, .7, .05); o.color('#e2d6b4'); o.caja('pintura', 0, 1.5, .33, .86, .34, .02, .01); o.color('#7c2a20'); huevo(o, 0, 1.66, .34, .1, '#c9962a'); o.color('#15181a'); o.caja('goma', -.12, .62, .325, .62, .8, .015, .004);
+    for (let k = 0; k < 4; k++) { const y = .66 + k * .19; o.color('#8d8a80'); o.caja('metal', -.12, y, .345, .6, .012, .05, .002); for (let i = 0; i < 5; i++) if (R() < .6) huevo(o, -.35 + i * .115, y + .06, .35, .04, ['#d9b48c', '#e8dcc6', '#c96f4a'][R() * 3 | 0]); } o.color(null); o.caja('vidrio', -.12, .62, .385, .62, .8, .006, .001); o.color('#c9b27a'); o.caja('metal', .34, 1.05, .33, .13, .3, .02, .006); o.color('#1c1a18'); o.caja('goma', .34, 1.22, .345, .07, .012, .01, .001); o.caja('goma', -.1, .2, .325, .52, .2, .02, .004); o.color('#ffdf9a'); o.caja('brilloE', 0, 1.85, .335, .8, .03, .02, .004); o.color(null);
+  },
+  cinta(o, R) {
+    // Cinta que llevaba los huevos a clasificar.
+    o.color('#4d5a55'); for (const x of [-2.2, -.75, .75, 2.2]) for (const s of [-1, 1]) o.caja('pintura', x, 0, s * .34, .07, .82, .07, .006); for (const s of [-1, 1]) { o.color('#5f6e68'); o.caja('pintura', 0, .76, s * .4, 4.96, .2, .05, .01); } o.color('#1f1e1c'); o.caja('goma', 0, .86, 0, 4.8, .035, .72, .01); o.caja('goma', 0, .72, 0, 4.7, .02, .7, .006); o.color('#8d8a80'); for (let k = 0; k <= 8; k++) o.cil('metal', -2.4 + k * .6, .81, 0, .045, .74, { eje: 'z', lados: 10 });
+    for (let k = 0; k < 26; k++) { const x = -2.3 + R() * 4.6, z = R() * .56 - .28; huevo(o, x, .93, z, .045, R() < .5 ? '#d9b48c' : '#e8dcc6', R() * 6, 1.35, R()); } o.color('#8a4a2a'); o.caja('pintura', 2.1, .3, .47, .5, .42, .1, .02); o.color('#2a2a28'); o.cil('metal', 1.98, .5, .53, .07, .03, { eje: 'z', lados: 12 }); o.color(null);
+  },
+  congelador(o) {
+    o.color('#c3cac8'); o.caja('pintura', 0, .06, 0, 1.86, .78, .8, .05); o.color('#aeb7b6'); o.caja('pintura', 0, .85, 0, 1.9, .09, .84, .035); o.color('#5a6260'); o.caja('metal', 0, .78, .42, .26, .07, .04, .012); o.color('#2e3231'); for (let k = 0; k < 6; k++) o.caja('goma', .62, .14 + k * .035, .405, .36, .014, .01, .002); o.color('#e2eef2'); o.caja('hielo', -.5, .7, .36, .5, .16, .12, .05); o.color('#7a4a30'); for (const x of [-.7, .3]) o.esfera('oxido', x, .3, .4, .13, { ry: .17, rz: .012, lados: 9 }); o.color(null);
+  },
+  pileta(o) {
+    o.color('#b9bfb6'); for (const x of [-.72, .72]) for (const z of [-.24, .24]) o.cil('metal', x, 0, z, .025, .7, { lados: 7 }); for (const s of [-1, 1]) { o.caja('pintura', 0, .62, s * .29, 1.58, .27, .05, .014); o.caja('pintura', s * .77, .62, 0, .05, .27, .6, .014); } o.caja('pintura', 0, .62, 0, .05, .25, .56, .01); o.color('#8a9088'); o.caja('pintura', 0, .62, 0, 1.52, .04, .56, .01); o.color('#a9b0a8'); o.caja('pintura', 0, .86, -.31, 1.58, .09, .05, .01); o.color('#a8713d'); for (const x of [-.38, .38]) o.cano('metal', [[x, .92, -.3], [x, .95, -.22], [x, .95, -.1], [x, .9, -.08]], .016, { lados: 7 }); o.color('#4a2a14'); o.esfera('mojado', -.38, .665, .02, .22, { ry: .012, rz: .17, lados: 12 }); o.color(null);
+  },
+  casilleros(o, R) {
+    for (let k = 0; k < 5; k++) { const x = -.84 + k * .42, a = R() < .3 ? .5 + R() * .7 : 0; o.color(k % 2 ? '#51645c' : '#5a6d64'); o.caja('pintura', x, 0, -.03, .41, 1.94, .42, .006); o.color('#161a18'); if (a) o.caja('goma', x, .08, .185, .36, 1.78, .01, .002); o.en(x - .19, .05, .19, -a).color(k % 2 ? '#5b7067' : '#637a70'); o.caja('pintura', .19, 0, 0, .385, 1.84, .02, .005); o.color('#252b28'); for (let i = 0; i < 4; i++) o.caja('goma', .19, 1.58 + i * .05, .011, .22, .018, .004, .001); o.color('#a8a394'); o.caja('metal', .33, .92, .018, .025, .1, .02, .004); o.fuera(); } o.color(null);
+  },
+  pozo(o) {
+    for (let y = 0; y < 5; y++) for (let k = 0; k < 14; k++) { const a = (k + (y % 2) * .5) / 14 * P * 2; o.en(Math.sin(a) * .76, y * .16, Math.cos(a) * .76, a).color(['#7f7a70', '#8d877c', '#6f6a62'][(k * 7 + y * 3) % 3]); o.caja('hormigon', 0, 0, 0, .335, .152, .26, .03); o.fuera(); } o.color('#070808'); o.cil('goma', 0, .5, 0, .66, .01, { lados: 24 }); o.color('#5d432c'); for (const s of [-1, 1]) o.caja('madera', s * .78, .5, 0, .12, 1.7, .12, .012); o.cil('madera', 0, 1.62, 0, .07, 1.5, { eje: 'x', lados: 12 }); o.color('#4a3a28'); for (const s of [-1, 1]) { o.en(0, 2.34, s * .36, 0, s * .72); o.caja('madera', 0, 0, 0, 1.86, .05, .96, .01); o.fuera(); } o.color('#8a7a55'); for (let k = 0; k < 6; k++) o.aro('arpillera', -.15 + k * .05, 1.62, 0, .085, .014, { eje: 'x', lados: 12 }); o.cano('arpillera', [[.1, 1.55, .07], [.1, .95, .07]], .012, { recto: true, lados: 5 }); o.color('#6b4c31'); o.torno('madera', .1, .72, .07, [[0, 0], [.1, 0], [.125, .22]], 12); o.color('#4d443c'); o.aro('metal', .1, .88, .07, .122, .01, { lados: 14 }); o.color(null);
   },
   tubo(o) { o.color('#6d6559'); o.cano('oxido', [[0, 0, 0], [0, 5.5, 0]], .13, { recto: true, lados: 14 }); for (const y of [.6, 2.4, 4.2]) o.cil('oxido', 0, y, 0, .19, .07, { lados: 14 }); o.color(null); },
 };

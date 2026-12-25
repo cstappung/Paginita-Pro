@@ -2,7 +2,8 @@
 // desde Node). Todo lo sólido son cajas alineadas a los ejes:
 //   { x0, y0, z0, x1, y1, z1, puerta?, vidrio?, soloJugador?, material? }
 // `puerta`: id de la puerta que la quita al abrirse. `soloJugador`: tapa el
-// paso a los huevos pero no a las balas ni a los zombis (las ventanas).
+// paso a los huevos pero no a las balas ni a los zombis (las ventanas); con
+// `muro` tampoco pasan los zombis (baranda y rejas).
 
 const CELDA = 4;
 const clave = (i, k) => i * 4096 + k;
@@ -58,7 +59,7 @@ export class Solidos {
   // ¿Cabe un cilindro parado aquí?
   cabe(x, y, z, r, alto, jugador = false) {
     for (const c of this.cerca(x - r, z - r, x + r, z + r, _l2)) {
-      if (c.soloJugador && !jugador) continue;
+      if (c.soloJugador && !jugador && !c.muro) continue;
       if (c.y1 <= y + 0.02 || c.y0 >= y + alto) continue;
       const dx = x - Math.max(c.x0, Math.min(x, c.x1)), dz = z - Math.max(c.z0, Math.min(z, c.z1));
       if (dx * dx + dz * dz < r * r) return false;
@@ -79,7 +80,7 @@ export class Solidos {
       for (let vuelta = 0; vuelta < 3; vuelta++) {
         let toco = false;
         for (const c of lista) {
-          if (c.soloJugador && !jugador) continue;
+          if (c.soloJugador && !jugador && !c.muro) continue;
           if (c.y0 >= p.y + alto || c.y1 <= p.y + 0.02) continue;
           // Un escalón: se sube si arriba cabe.
           const px = Math.max(c.x0, Math.min(p.x, c.x1)), pz = Math.max(c.z0, Math.min(p.z, c.z1));
@@ -125,6 +126,23 @@ export class Solidos {
     }
     p.y = y;
     return { suelo, choco };
+  }
+
+  // ¿Hay algo a lo que encaramarse justo delante? Devuelve dónde quedarían los
+  // pies, o null. `piso` es el último suelo pisado: desde ahí se cuenta lo
+  // alto, para que saltar y trepar no se sumen. Si la cosa es angosta y del
+  // otro lado hay piso, se pasa por encima.
+  trepa(p, dx, dz, { r = 0.36, piso = p.y, min = 0.55, max = 1.5, alto = 1.05 } = {}) {
+    for (const a of [r + 0.12, r + 0.32, r + 0.55]) {
+      const x = p.x + dx * a, z = p.z + dz * a, y = this.suelo(x, z, 0.12, piso + max);
+      if (y - p.y < min || y - piso > max) continue;
+      if (!this.cabe(p.x, y + 0.02, p.z, r * 0.8, alto, true)) return null; // un techo encima
+      for (const b of [a + 0.3, a + 0.12, a]) {
+        const X = p.x + dx * b, Z = p.z + dz * b;
+        if (this.cabe(X, y + 0.02, Z, r * 0.85, alto, true) && this.suelo(X, Z, r * 0.8, y + 0.06) > y - 0.05) return { x: X, y, z: Z };
+      }
+    }
+    return null;
   }
 
   // Rayo contra lo sólido. Devuelve la distancia (o `max`) y deja en `golpe`
@@ -284,16 +302,31 @@ export class Caminos {
       }
     return mejor;
   }
+  // Desde dónde se alcanza a alguien: su celda o, si está subido a algo o muy
+  // pegado a un muro, las que lo tienen a la vista. La más cercana a secas
+  // podía quedar al otro lado de la pared, y la horda se iba a la otra sala.
+  alrededor(f) {
+    const i = Math.floor((f.x - this.x0) / PASO), k = Math.floor((f.z - this.z0) / PASO), sal = [];
+    for (const n of (i >= 0 && k >= 0 && i < this.nx && k < this.nz && this.en[k * this.nx + i]) || []) if (Math.abs(this.Y[n] - f.y) < 0.35) return [[n, 0]];
+    for (let dk = -4; dk <= 4; dk++) for (let di = -4; di <= 4; di++) {
+      if (i + di < 0 || k + dk < 0 || i + di >= this.nx || k + dk >= this.nz) continue;
+      for (const n of this.en[(k + dk) * this.nx + i + di] || []) {
+        const h = Math.hypot(this.X[n] - f.x, this.Z[n] - f.z), dy = f.y - this.Y[n];
+        if (h > 2.1 || dy > 2.4 || dy < -0.9 || !this.s.ve(f.x, f.y + 0.9, f.z, this.X[n], this.Y[n] + 1.3, this.Z[n])) continue;
+        sal.push([n, Math.round((h + Math.abs(dy) * 0.5) * 10)]);
+      }
+    }
+    if (sal.length) return sal;
+    const n = this.nodo(f.x, f.y, f.z);
+    return n >= 0 ? [[n, 0]] : [];
+  }
   pasa(n) { const p = this.P[n]; return !p || this.s.abiertas.has(p); }
   // Inunda desde varios puntos: this.dist queda con el costo (5 = una celda).
   inunda(fuentes, dist = this.dist) {
     dist.fill(1e9);
     const cubos = []; // cola por costo (Dial)
     const mete = (n, d) => { (cubos[d] ||= []).push(n); };
-    for (const f of fuentes) {
-      const n = this.nodo(f.x, f.y, f.z);
-      if (n >= 0) { dist[n] = 0; mete(n, 0); }
-    }
+    for (const f of fuentes) for (const [n, d] of this.alrededor(f)) if (d < dist[n]) { dist[n] = d; mete(n, d); }
     for (let d = 0; d < cubos.length; d++) {
       const l = cubos[d];
       if (!l) continue;
