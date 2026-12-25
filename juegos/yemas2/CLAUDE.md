@@ -53,7 +53,7 @@ Co-op zombies for 1 to 4, one map («El Nidal», an abandoned egg hatchery), pho
 
 - `sonidos/<name>-<n>.mp3` are ElevenLabs effects laid over the synth in `audio.js`; `js/muestras.js` says how many takes each has and its volume. **Never remove the synth version**: it plays until the file arrives, if it fails, and for every sound with no recording.
 - They are cut by `colabtex/portadas/sonidos-yemas2.cjs <folder with the originals>`, which prints the lines of the table. The prompts of all 30 are the nodes of the ElevenLabs flow `gWgTBI09KBm3Oxon2gHC`, one per name; a node with a finished take must not be run again, it costs credits. Run them with `generations_count: 1` (the default is 4 and costs four times more).
-- Asking for «three separate shots» gives one shot, so guns ask for a single short one. Voices do come out as several takes.
+- All 30 are done. Asking for «three separate shots» gives one shot, so guns ask for a single short one. Voices do come out as several takes; takes that come glued are cut by hand in `CORTES`. Levels were set against the synth version, not by ear.
 - A changed file with the same name needs `V` raised in `muestras.js`. The credit line in the menu (`.cred`) is required by the free plan.
 
 ## Traps
