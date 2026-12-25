@@ -1,4 +1,5 @@
-/* La barra de voz de una sala pintada por la página (hoy, Basta).
+/* La barra de voz de una sala pintada por la página (Basta, el Topo y
+   Yemas 2).
 
    El chat de voz es el mismo de Yemas (`voz.js`: WebRTC entre navegadores,
    la base solo de buzón en `vivo/<pid>/voz`); esto es solo la barra con
@@ -19,7 +20,7 @@ import { crearVoz } from "./voz.js";
 
 const esc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
-export function crearBarraVoz({ uid, pid, clave = "voz", nota = "Habla con la sala mientras juegan.", nombre = u => u }) {
+export function crearBarraVoz({ uid, pid, clave = "voz", nota = "Habla con la sala mientras juegan.", nombre = u => u, alCambiar = null }) {
   const RECUERDA = clave + ".voz";
   const recuerda = v => { try { if (v) sessionStorage.setItem(RECUERDA, v); else sessionStorage.removeItem(RECUERDA); } catch {} };
   const recordada = () => { try { return sessionStorage.getItem(RECUERDA) || ""; } catch { return ""; } };
@@ -61,7 +62,7 @@ export function crearBarraVoz({ uid, pid, clave = "voz", nota = "Habla con la sa
 
   async function entrar() {
     if (muerto) return;
-    if (!voz) voz = crearVoz({ uid, senal: fb.senalVoz(pid, uid), alCambiar: s => { estado = s; pinta(); } });
+    if (!voz) voz = crearVoz({ uid, senal: fb.senalVoz(pid, uid), alCambiar: s => { estado = s; pinta(); alCambiar?.(s); } });
     try {
       await voz.entrar();
       if (!estado || estado.modo !== "abierto") voz.ponModo("abierto");
@@ -93,6 +94,8 @@ export function crearBarraVoz({ uid, pid, clave = "voz", nota = "Habla con la sa
   const abajo = teclaV(true), arriba = teclaV(false);
 
   return {
+    /* Para un juego en un marco, que tiene el foco y avisa él la V. */
+    hablar: on => voz?.hablar(on),
     /* La barra va donde diga la pantalla. */
     montar(el) {
       barra = el;

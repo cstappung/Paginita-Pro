@@ -65,6 +65,29 @@ for (const page of PAGES) {
   console.log(`stamp-version: ${page.bundle}?v=${v}`);
 }
 
+/* Yemas 2 son módulos sueltos, sin paquete: el mapa de imports le pone a cada
+   uno su ?v= (la huella de todos juntos, así solo cambia si cambió el juego).
+   Sin esto el navegador mezclaba módulos nuevos con viejos de la caché. */
+{
+  const dir = path.join(ROOT, "juegos/yemas2"), file = path.join(dir, "index.html");
+  const lista = ["js", "armas"].filter((d) => fs.existsSync(path.join(dir, d)))
+    .flatMap((d) => fs.readdirSync(path.join(dir, d), { recursive: true }).map((f) => d + "/" + String(f).replace(/\\/g, "/")))
+    .filter((f) => f.endsWith(".js")).sort();
+  const huella = require("crypto").createHash("sha1");
+  for (const f of [...lista, "estilo.css"]) huella.update(f + fs.readFileSync(path.join(dir, f), "utf8").replace(/\r\n/g, "\n"));
+  const sello = huella.digest("hex").slice(0, 8), src = fs.readFileSync(file, "utf8"), nl = src.includes("\r\n") ? "\r\n" : "\n";
+  const mapa = [
+    ["three", "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"],
+    ["three/addons/", "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"],
+    ["yemas2/arsenal", `./js/arsenal.js?v=${sello}`],
+    ...lista.map((f) => ["./" + f, `./${f}?v=${sello}`]),
+  ].map((x) => x.map((t) => JSON.stringify(t)).join(":")).join("," + nl);
+  const out = src.replace(/(<script type="importmap">)[\s\S]*?(<\/script>)/, (_, a, b) => `${a}${nl}{"imports":{${nl}${mapa}${nl}}}${nl}${b}`)
+    .replace(/(estilo\.css|js\/main\.js)\?v=[^"]*/g, `$1?v=${sello}`);
+  if (out !== src) fs.writeFileSync(file, out);
+  console.log(`stamp-version: yemas2 (${lista.length} módulos)?v=${sello}`);
+}
+
 /* i18n.js y su diccionario (i18n-datos.js hereda este mismo ?v=) van en
    todas las páginas, también en las de los juegos que viven en un iframe,
    con la ruta relativa que les toque. */

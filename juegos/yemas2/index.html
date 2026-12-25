@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<script src="../../i18n.js?v=202612250528"></script>
+<script src="../audio/mando.js?v=mando-2"></script>
+<script src="../audio/volumen.js?v=vol-1"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<script>/* @controles: tactil raton teclado mando */</script>
+<title>Yemas 2 · El Nidal</title>
+<link rel="stylesheet" href="estilo.css?v=f8f14aec">
+<script type="importmap">
+{"imports":{
+"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+"yemas2/arsenal":"./js/arsenal.js?v=f8f14aec",
+"./armas/acciones.js":"./armas/acciones.js?v=f8f14aec",
+"./armas/armas.js":"./armas/armas.js?v=f8f14aec",
+"./armas/efectos.js":"./armas/efectos.js?v=f8f14aec",
+"./armas/guiones.js":"./armas/guiones.js?v=f8f14aec",
+"./armas/manos.js":"./armas/manos.js?v=f8f14aec",
+"./armas/materiales.js":"./armas/materiales.js?v=f8f14aec",
+"./armas/modelos.js":"./armas/modelos.js?v=f8f14aec",
+"./armas/pistas.js":"./armas/pistas.js?v=f8f14aec",
+"./armas/sonidos.js":"./armas/sonidos.js?v=f8f14aec",
+"./armas/vista.js":"./armas/vista.js?v=f8f14aec",
+"./js/ambiente.js":"./js/ambiente.js?v=f8f14aec",
+"./js/arsenal.js":"./js/arsenal.js?v=f8f14aec",
+"./js/audio.js":"./js/audio.js?v=f8f14aec",
+"./js/control.js":"./js/control.js?v=f8f14aec",
+"./js/cosas.js":"./js/cosas.js?v=f8f14aec",
+"./js/direccion.js":"./js/direccion.js?v=f8f14aec",
+"./js/efectos.js":"./js/efectos.js?v=f8f14aec",
+"./js/estado.js":"./js/estado.js?v=f8f14aec",
+"./js/fisica.js":"./js/fisica.js?v=f8f14aec",
+"./js/hud.js":"./js/hud.js?v=f8f14aec",
+"./js/huevos.js":"./js/huevos.js?v=f8f14aec",
+"./js/juego.js":"./js/juego.js?v=f8f14aec",
+"./js/jugadores.js":"./js/jugadores.js?v=f8f14aec",
+"./js/luz.js":"./js/luz.js?v=f8f14aec",
+"./js/main.js":"./js/main.js?v=f8f14aec",
+"./js/mapa.js":"./js/mapa.js?v=f8f14aec",
+"./js/materiales.js":"./js/materiales.js?v=f8f14aec",
+"./js/muebles.js":"./js/muebles.js?v=f8f14aec",
+"./js/muestras.js":"./js/muestras.js?v=f8f14aec",
+"./js/mundo.js":"./js/mundo.js?v=f8f14aec",
+"./js/pintor.js":"./js/pintor.js?v=f8f14aec",
+"./js/red.js":"./js/red.js?v=f8f14aec",
+"./js/rotulos.js":"./js/rotulos.js?v=f8f14aec",
+"./js/salas.js":"./js/salas.js?v=f8f14aec",
+"./js/taller.js":"./js/taller.js?v=f8f14aec",
+"./js/texturas.js":"./js/texturas.js?v=f8f14aec",
+"./js/tiros.js":"./js/tiros.js?v=f8f14aec",
+"./js/uso.js":"./js/uso.js?v=f8f14aec",
+"./js/yo.js":"./js/yo.js?v=f8f14aec",
+"./js/zombis.js":"./js/zombis.js?v=f8f14aec"
+}}
+</script>
+</head>
+<body>
+<canvas id="lienzo"></canvas>
+
+<div id="hud" hidden>
+  <div id="danos"></div>
+  <div id="mira"><i></i><i></i><i></i><i></i><b></b></div>
+  <div id="marca"><i></i><i></i><i></i><i></i></div>
+  <div id="marcas"></div>
+  <div id="arriba"><div id="fx"></div></div>
+  <div id="anuncio"><strong></strong><span></span></div>
+  <div id="aviso"></div>
+  <div id="caido" hidden><strong>Te rompieron la cáscara</strong><span></span><div class="barra"><i></i></div></div>
+  <div id="izq">
+    <div id="equipo"></div>
+    <div id="mio"><span id="puntos">500</span><div id="sumas"></div></div>
+    <div id="ronda"></div>
+  </div>
+  <div id="bebidas"></div>
+  <div id="der">
+    <div id="arma"></div>
+    <div id="municion"><b>8</b><span>80</span></div>
+    <div id="lanza"></div>
+  </div>
+  <div id="dice"></div>
+</div>
+
+<div id="tabla" hidden></div>
+<div id="nota" hidden><article><h2></h2><div></div><button type="button">Guardar la nota</button></article></div>
+
+<div id="tactil" hidden>
+  <div class="fondo"></div>
+  <div class="palo"><div class="bola"></div></div>
+  <button data-b="fuego" class="t-fuego" aria-label="Disparar"><svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="5"/></svg></button>
+  <button data-b="apunta" class="t-apunta" aria-label="Apuntar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="1.5"/></svg></button>
+  <button data-b="salta" class="t-salta" aria-label="Saltar"><svg viewBox="0 0 24 24"><path d="M6 14l6-7 6 7M6 19h12"/></svg></button>
+  <button data-b="agacha" class="t-agacha" aria-label="Agacharse"><svg viewBox="0 0 24 24"><path d="M6 8l6 7 6-7M6 19h12"/></svg></button>
+  <button data-b="usa" class="t-usa">Usar</button>
+  <button data-b="recarga" class="t-recarga" aria-label="Recargar"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2-5M17 3v4h-4"/></svg></button>
+  <button data-b="cambia" class="t-cambia" aria-label="Cambiar de arma"><svg viewBox="0 0 24 24"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg></button>
+  <button data-b="golpe" class="t-golpe" aria-label="Sartenazo"><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="5.5"/><path d="M13 13l7 7"/></svg></button>
+  <button data-b="duro" class="t-duro" aria-label="Lanzar huevo duro"><svg viewBox="0 0 24 24"><path d="M12 4c3 0 6 5 6 9a6 6 0 0 1-12 0c0-4 3-9 6-9z"/></svg></button>
+  <button data-b="gallina" class="t-gallina" aria-label="Lanzar gallina de cuerda"><svg viewBox="0 0 24 24"><path d="M5 12c0 5 3 7 7 7s7-3 7-8l-4 1-3-6-3-1-1 3-2 1z"/></svg></button>
+  <button data-b="pausa" class="t-pausa" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg></button>
+</div>
+
+<div id="tapa">
+  <section id="panel">
+    <header><p>Yemas 2</p><h1>El Nidal</h1></header>
+    <div id="cargando"><div class="barra"><i></i></div><span>Preparando la granja</span></div>
+    <div id="acciones" hidden>
+      <button type="button" id="jugar">Entrar a la granja</button>
+      <button type="button" id="otra" class="sec" hidden>Empezar de nuevo</button>
+      <button type="button" id="full" class="sec">Pantalla completa</button>
+    </div>
+    <div id="fin" hidden></div>
+    <div id="ajustes" hidden>
+      <label>Volumen <span data-volumen></span></label>
+      <label>Sensibilidad <input id="sens" type="range" min="0.2" max="3" step="0.05"></label>
+      <label>Invertir la mirada vertical <input id="inv" type="checkbox"></label>
+      <label>Calidad de imagen <select id="calidad"><option value="alta">Alta</option><option value="media">Media</option><option value="baja">Baja</option></select></label>
+    </div>
+    <details id="teclas" hidden><summary>Controles</summary><dl>
+      <dt>W A S D</dt><dd>moverte</dd><dt>Shift</dt><dd>correr</dd><dt>Ctrl o C</dt><dd>agacharte, o deslizarte si corres</dd>
+      <dt>Espacio</dt><dd>saltar</dd><dt>Clic</dt><dd>disparar</dd><dt>Clic derecho</dt><dd>apuntar</dd>
+      <dt>R</dt><dd>recargar</dd><dt>Q o rueda</dt><dd>cambiar de arma</dd><dt>E (mantener)</dt><dd>comprar, reparar, reanimar</dd>
+      <dt>F</dt><dd>sartenazo</dd><dt>G</dt><dd>huevo duro</dd><dt>T</dt><dd>gallina de cuerda</dd><dt>V</dt><dd>hablar</dd><dt>Tab</dt><dd>puntajes</dd>
+    </dl></details>
+  </section>
+</div>
+<script type="module" src="js/main.js?v=f8f14aec"></script>
+</body>
+</html>

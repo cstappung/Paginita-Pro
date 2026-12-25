@@ -537,6 +537,16 @@ function yemas() {
     C.map((c, i) => en(62, 72 + i * 54, huevo(c, i))).join("") + en(64, 0, frito) + gira(7, en(60, 40, mira));
 }
 
+/* Yemas 2: paja trenzada, huevos rotos con los ojos prendidos y el sol que sale arriba. */
+function yemas2() {
+  const paja = cada(48, (i, a) => en(60, a, `<path d="M-3-7Q1 0-2 8" stroke="${i % 3 ? "#a8792f" : "#d9b35c"}" stroke-width="1.5" fill="none" stroke-linecap="round"/>`, a + (i % 2 ? 24 : -20)));
+  const podrido = i => an(i % 2 ? "f" : "hop", 1.9 + i * .2, `<path d="M-4.8 1L-3.6-4L-2-2.4L0-6L1.6-3L3.8-4.4L4.8 1C4.8 8-4.8 8-4.8 1Z" fill="#d8d3bd" stroke="#3b3320" stroke-width=".7"/><circle cx="-1.7" cy="1" r="1.1" fill="#ffb347"/><circle cx="1.7" cy="1" r="1.1" fill="#ffb347"/>`, n1(-i * .35));
+  const sol = `<circle r="7.6" fill="#ffb347" opacity=".35"/><circle r="5.4" fill="#ffd57a" stroke="#c96a12" stroke-width=".8"/>` + cada(8, (i, a) => `<path d="M0-6.6V-9.4" transform="rotate(${a})" stroke="#ffb347" stroke-width="1.5" stroke-linecap="round"/>`);
+  return aro(60, "#4a3012", 17) + paja + aro(51.5, "#2a1a08", 2) + aro(68.5, "#c96a12", 2) +
+    [70, 125, 180, 235, 290].map((a, i) => en(61, a, podrido(i))).join("") + en(62, 0, an("l", 2.4, sol)) +
+    chispas([[68, 40, 2.4, 1.5, 0], [68, 320, 2.4, 1.8, -.6]], "#ffe0a0");
+}
+
 /* Boxhead: cabezas cuadradas en el anillo, un barril que tiembla y
    casquillos que caen. */
 function gato() {
@@ -1242,7 +1252,7 @@ const DIBUJOS = {
   tcuadritos: cuadritos, treversi: reversi, tgato: gato, torbita: orbita, tcadena: cadena, tflip: flip, tcacho: cacho,
   tuno: uno, tcatan: catan, tpresidente: presidente, tspicy: spicy, tworms: worms, tyemas: yemas,
   tzombis: zombis, tclue: clue, tajedrez: ajedrez, tmonedas: monedas, tprodrop: prodrop, tsudoku: sudoku, tfanal: fanal, tboxhead: boxhead, thaxball: haxball, tbt3: bt3, ttulones: tulones, tatasco: atasco, taleteo: aleteo, tdosmil: dosmil,
-  tmetrorush: metrorush, ttrigon: trigon, tprotiles: protiles, thero: hero, tmemazo: memazo, tbasta: basta, tgarabato: garabato, tpool: pool, ttopo: topo, ttrastienda: trastienda,
+  tmetrorush: metrorush, ttrigon: trigon, tprotiles: protiles, thero: hero, tmemazo: memazo, tbasta: basta, tgarabato: garabato, tpool: pool, ttopo: topo, ttrastienda: trastienda, tyemas2: yemas2,
   cometa, vortice, sakura, plasma, mariposas,
   calabazas, murcielagos, telarana, fantasmas, caldero, parca, reycalabaza,
   luces, gorro, bastones, acebo, reno, globonieve, trineo, angel, envuelto

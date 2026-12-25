@@ -38,7 +38,7 @@ export function codigoSugerido(nombre) {
 }
 
 const juegoDeMarca = c => Object.keys(SOLO_PREFIJO).find(k => String(c).startsWith(SOLO_PREFIJO[k])) ||
-  (String(c).startsWith("yemas-zombis-") ? "yemas" : "");
+  (c === "yemas-zombis-nidal" ? "yemas2" : String(c).startsWith("yemas-zombis-") ? "yemas" : "");
 
 /* Los juegos en los que `uid` tiene al menos una partida. */
 export function juegosJugados(uid, datos) {

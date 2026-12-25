@@ -37,7 +37,7 @@ const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, c =>
 /* Los tres metales, en el orden del puesto. */
 const METAL = ["oro", "plata", "bronce"];
 const TITULO = ["Campeón", "Subcampeón", "Tercer puesto"];
-const EXTRA = { yzombis: { nombre: "Yemas zombis", color: "#7bd34a", sala: true }, minas: { nombre: "Mina Club", color: "#eeb765" }, snake: { nombre: "Snake Club", color: "#4be9bc" }, snaketd: { nombre: "Snake Club 3D", color: "#35b6ff" }, filo: { nombre: "FILO", color: "#ff4f8b" }, boxheadclub: { nombre: "Pro BoxHead", color: "#c9733a" }, ajedrezclub: { nombre: "Ajedrez Club", color: "#e3b44f" }, tetrisclub: { nombre: "Tetris Club", color: "#b04ee8" }, sortem: { nombre: "sortEm", color: "#ff006e" }, bbtan: { nombre: "BBTAN", color: "#c4f568" }, sopa: { nombre: "Sopa de letras", color: "#5b8cff" }, electro: { nombre: "Electrodle", color: "#f5a524" }, integral: { nombre: "Integrodle", color: "#2c5aa8" }, frontera: { nombre: "Frontera Batalla", color: "#e0743a" }, sudoku: { nombre: "Sudoku Arcade", color: "#ff2fb4" }, fanal: { nombre: "FANAL", color: "#d9a85b" }, atasco: { nombre: "Atasco", color: "#e8322f" }, aleteo: { nombre: "ALETEO", color: "#3fb6f5" }, dosmil: { nombre: "2048", color: "#edc22e" }, trigon: { nombre: "Trigon", color: "#f6d23c" }, typeraceclub: { nombre: "Type Race", color: "#e2b714" }, protiles: { nombre: "PRO TILES", color: "#ff5a36" }, pokelike: { nombre: "Pokelike", color: "#e3350d" }, metrorush: { nombre: "Metro Rush", color: "#ff6a3d" } , hero: { nombre: "PRO HERO", color: "#ffb21e" }, prodefender: { nombre: "PRO DEFENDER", color: "#ffcf4d" }, propac: { nombre: "PRO PACMAN", color: "#ffe14d" }};
+const EXTRA = { yzombis: { nombre: "Yemas zombis", color: "#7bd34a", sala: true }, yzombis2: { nombre: "Yemas 2 · rondas", color: "#e0862a", sala: true }, minas: { nombre: "Mina Club", color: "#eeb765" }, snake: { nombre: "Snake Club", color: "#4be9bc" }, snaketd: { nombre: "Snake Club 3D", color: "#35b6ff" }, filo: { nombre: "FILO", color: "#ff4f8b" }, boxheadclub: { nombre: "Pro BoxHead", color: "#c9733a" }, ajedrezclub: { nombre: "Ajedrez Club", color: "#e3b44f" }, tetrisclub: { nombre: "Tetris Club", color: "#b04ee8" }, sortem: { nombre: "sortEm", color: "#ff006e" }, bbtan: { nombre: "BBTAN", color: "#c4f568" }, sopa: { nombre: "Sopa de letras", color: "#5b8cff" }, electro: { nombre: "Electrodle", color: "#f5a524" }, integral: { nombre: "Integrodle", color: "#2c5aa8" }, frontera: { nombre: "Frontera Batalla", color: "#e0743a" }, sudoku: { nombre: "Sudoku Arcade", color: "#ff2fb4" }, fanal: { nombre: "FANAL", color: "#d9a85b" }, atasco: { nombre: "Atasco", color: "#e8322f" }, aleteo: { nombre: "ALETEO", color: "#3fb6f5" }, dosmil: { nombre: "2048", color: "#edc22e" }, trigon: { nombre: "Trigon", color: "#f6d23c" }, typeraceclub: { nombre: "Type Race", color: "#e2b714" }, protiles: { nombre: "PRO TILES", color: "#ff5a36" }, pokelike: { nombre: "Pokelike", color: "#e3350d" }, metrorush: { nombre: "Metro Rush", color: "#ff6a3d" } , hero: { nombre: "PRO HERO", color: "#ffb21e" }, prodefender: { nombre: "PRO DEFENDER", color: "#ffcf4d" }, propac: { nombre: "PRO PACMAN", color: "#ffe14d" }};
 
 /* Las categorías de los juegos individuales, como botones y no como un
    desplegable: son pocas, se leen de un vistazo y cambiar de una a otra
@@ -49,6 +49,7 @@ const SOLO = {
      a la que llegó la sala, una tabla por mapa. */
   yzombis: { filas: [{ k: "n", t: "Mapa", ops: [["nacht", "Nacht der Untoten"], ["kino", "Kino der Toten"], ["nuketown", "Nuketown"], ["riese", "Der Riese"], ["pueblo", "Pueblo"]] }],
     cat: s => `yemas-zombis-${s.n}` },
+  yzombis2: { filas: [{ k: "n", t: "Mapa", ops: [["nidal", "El Nidal"]] }], cat: s => `yemas-zombis-${s.n}` },
   minas: { filas: [{ k: "n", t: "Dificultad", ops: [["easy", "Fácil"], ["medium", "Medio"], ["hard", "Difícil"]] }],
     cat: s => `club-minas-${s.n}` },
   tetrisclub: { filas: [{ k: "n", t: "Modo", ops: [["maraton", "Maratón"], ["sprint", "Sprint 40"], ["ultra", "Ultra 2 min"], ["elo", "Batalla ELO"]] }],
@@ -337,7 +338,7 @@ export function crearRanks(ctx) {
     const boton = (k, j) => `<button class="jg-rk-sel${k === juego ? " on" : ""}" data-juego="${k}" style="--c:${j.color}"
          ${k === juego ? 'aria-current="true"' : ""}><i aria-hidden="true">${esc(icono[k] || "●")}</i>${esc(j.nombre)}</button>`;
     el.innerHTML = boton("general", { nombre: "General", color: "#7c5cff" }) +
-      `<span class="jg-rk-sep">En sala</span>` + orden.map(k => boton(k, JUEGOS[k]) + (k === "yemas" ? boton("yzombis", EXTRA.yzombis) : "")).join("") +
+      `<span class="jg-rk-sep">En sala</span>` + orden.map(k => boton(k, JUEGOS[k]) + (k === "yemas" ? boton("yzombis", EXTRA.yzombis) : k === "yemas2" ? boton("yzombis2", EXTRA.yzombis2) : "")).join("") +
       `<span class="jg-rk-sep">Un jugador</span>` + Object.entries(EXTRA).filter(([, j]) => !j.sala).map(([k, j]) => boton(k, j)).join("") +
       (ctx.datos ? `<span class="jg-rk-sep">PRODROP</span>` + boton(CARTAS, { nombre: "Cartas", color: "#c084fc" }) : "");
     const on = el.querySelector(".on");
