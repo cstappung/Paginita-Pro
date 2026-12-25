@@ -68,11 +68,12 @@ function mide() { const r = escena.getBoundingClientRect(); if (r.width > 4 && r
 /* ---------- lo que se ve ----------
    El lienzo ocupa todo y la libreta va encima: al lado en ancho, y en vertical
    abajo, como una hoja que se sube y se baja. `Z` es el pedazo que queda libre;
-   la cámara lo sigue de a poco y lo que va encima se acomoda con --vw y --sobra. */
-const Z = { W: 1, H: 1, w: 1, h: 1, sobra: 0 }, ASOMA = 74; let alta = false, aMano = null, grande = false;
+   la cámara lo sigue de a poco y lo que va encima se acomoda con --vw y --sobra.
+   Lo que asoma de la hoja (58 o 74) es lo mismo que en estilo.css. */
+const Z = { W: 1, H: 1, w: 1, h: 1, sobra: 0 }, bajita = matchMedia("(max-width: 760px) and (max-height: 700px) and (orientation: portrait)"); let alta = false, aMano = null, grande = false;
 function acomodaZona() {
   const W = escena.clientWidth, H = escena.clientHeight; let w = W, h = H, sobra = 0;
-  if (!carpeta.hidden) { if (retrato.matches) { sobra = alta ? carpeta.offsetHeight : ASOMA; h = H - sobra + (alta ? 14 : 0); } else w = carpeta.offsetLeft - 6; if (!alta && !mesada.hidden) h -= mesada.offsetHeight * .62; }
+  if (!carpeta.hidden) { if (retrato.matches) { sobra = alta ? carpeta.offsetHeight : bajita.matches ? 58 : 74; h = H - sobra + (alta ? 14 : 0); } else w = carpeta.offsetLeft - 6; if (!alta && !mesada.hidden) h -= mesada.offsetHeight * .62; }
   Z.W = Math.max(60, w); Z.H = Math.max(60, h); Z.sobra = sobra; app.style.setProperty("--vw", w + "px"); app.style.setProperty("--sobra", sobra + "px");
 }
 function sigueZona(dt) { const k = 1 - Math.exp(-dt * 9), a = Z.W - Z.w, b = Z.H - Z.h; if (!a && !b) return; Z.w = Math.abs(a) < .6 ? Z.W : Z.w + a * k; Z.h = Math.abs(b) < .6 ? Z.H : Z.h + b * k; E.ventana(Z.w, Z.h); }
@@ -104,7 +105,7 @@ function ponLetrero(s, p, o = {}) {
   if (el.offsetWidth > W - 16) el.style.fontSize = parseFloat(getComputedStyle(el).fontSize) * (W - 16) / el.offsetWidth + "px";
   const w = el.offsetWidth / 2; el.style.left = (w * 2 < W ? acota(x, w + 8, W - w - 8) : W / 2) + "px";
   /* Uno grande encima de otro no se lee ninguno: el que llega saca al que estaba. */
-  if (!o.chico) { const r = el.getBoundingClientRect(); for (const v of letreros.querySelectorAll(".letrero:not(.chico)")) { const q = v.getBoundingClientRect(); if (v !== el && Math.abs(q.top + q.height / 2 - r.top - r.height / 2) < (q.height + r.height) / 2 && Math.abs(q.left + q.width / 2 - r.left - r.width / 2) < (q.width + r.width) / 2) v.remove(); } }
+  if (!o.chico) for (const v of letreros.querySelectorAll(".letrero:not(.chico)")) if (v !== el && Math.abs(v.offsetTop - el.offsetTop) < (v.offsetHeight + el.offsetHeight) / 2 && Math.abs(v.offsetLeft - el.offsetLeft) < (v.offsetWidth + el.offsetWidth) / 2) v.remove();
   setTimeout(() => el.remove(), d * 1000 + 50); while (letreros.querySelectorAll(".letrero").length > 7) letreros.querySelector(".letrero").remove();
 }
 const acota = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -262,7 +263,7 @@ function pintaCentro(jugando) {
       `<button type="button" class="lado si" data-t="cree" ${dis}><i>🤝</i><b>Le creo</b><small>y pasa el turno</small></button></div>`;
   } else if (jugando && vis.etapa === "respuesta" && soyPollo() && quieto) {
     const P = R.preg, sec = M.secretoDe(cx.sec, R.r), real = M.vale(R.caso, P.c, sec[P.c], P.q), f = M.CASOS[R.caso].cat[P.c].fichas[sec[P.c]];
-    const di = v => { const verdad = v === real, no = !verdad && R.ef.verdad; return `<button type="button" class="habla ${verdad ? "verdad" : "chamullo"}" data-resp="${v ? "s" : "n"}" ${no ? "disabled" : dis}><b>${v ? "¡SÍ!" : "¡NO!"}</b><small>${verdad ? `Es la verdad ${f.i}` : no ? "🩴 A la mamá no se le miente" : "🤥 Chamullo: cuesta más"}</small></button>`; };
+    const di = v => { const verdad = v === real, no = !verdad && R.ef.verdad; return `<button type="button" class="habla ${verdad ? "verdad" : "chamullo"}" data-resp="${v ? "s" : "n"}" ${no ? "disabled" : dis}><b>${v ? "¡SÍ!" : "¡NO!"}</b><small>${verdad ? `Es la verdad ${f.i}` : no ? "🩴 A la mamá no se le miente" : "🤥 Es chamullo"}</small></button>`; };
     h = `<div class="dichos ${R.ef.mareo ? "mareo" : ""}">${di(true)}${di(false)}<button type="button" class="habla loco" data-resp="l" ${R.locos > 0 && !R.ef.cuerdo ? dis : "disabled"}><b>🤪 Agú</b><small>${R.ef.cuerdo ? "Con cosquillas no sale" : R.locos > 0 ? "Hacerse el loco: " + (R.locos === 1 ? "queda 1" : "quedan " + R.locos) : "Ya no te creen el loco"}</small></button></div>`;
   }
   pon(centro, h);
@@ -286,7 +287,7 @@ function puedeCosa(id) {
 }
 function pintaMesada(jugando) {
   const R = vis.R; let h = "", quieta = true, aviso = "";
-  if (jugando && vis.etapa !== "cierre" && !(vis.etapa === "duda" && mia() && T.libre()) && !cx.mirando && !vis.fuera[cx.yo]) {
+  if (jugando && vis.etapa !== "cierre" && !(mia() && T.libre() && (vis.etapa === "duda" || vis.etapa === "respuesta" && bajita.matches)) && !cx.mirando && !vis.fuera[cx.yo]) {
     const l = soyDet() ? (R.manos[cx.yo] || []).filter(g => !R.usados[g]) : soyPollo() ? Object.keys(M.MANAS).filter(g => R.manas[g]) : [];
     quieta = !l.some(puedeCosa); aviso = quieta && T.libre() && soyDet() && l.length && vis.etapa === "pregunta" && R.veto === R.turno ? "🕊️ El abogado está mirando: este turno no se pega" : "";
     h = `<div class="tabla-m">${l.map((g, i) => `<button type="button" class="cosa" data-cosa="${g}" style="--i:${i - (l.length - 1) / 2}" aria-disabled="${!puedeCosa(g)}" aria-label="${esc(dato(g).n)}"><kbd>${i + 1}</kbd>${icono(g)}<b>${dato(g).n}</b></button>`).join("") || `<p>${soyDet() ? "Ya le tiraste todo lo que había. Quedan las manos." : "Se te acabaron las mañas. Aguanta."}</p>`}</div><button type="button" class="muecas" data-gestos aria-label="Hacer una morisqueta" title="Hacer una morisqueta">😜</button>${aviso ? `<div class="veto">${aviso}</div>` : ""}`;
@@ -301,7 +302,9 @@ manitos.setAttribute("aria-label", "Darle un charchazo");
 function charchazo() { if (puedeMano()) cx.jugar({ t: "charchazo", r: est.R.r }); }
 
 /* La ficha de lo que tengo en la mano, y cuánto movería las dos barras. */
+let olvidaFicha = 0;
 function previa(id, mira) {
+  clearTimeout(olvidaFicha); if (id && !puedeCosa(id)) olvidaFicha = setTimeout(() => previa(null), 2200);
   const G = id && dato(id), R = vis && vis.R; ficha.hidden = !G;
   if (G) pon(ficha, `<b>${G.n}</b><span>${G.d}</span>${mira ? "" : `<em>${soyPollo() ? "Tócala otra vez o arrástrala hasta ti" : "Arrástrala hasta el pollo o tócala otra vez"}</em>`}`);
   for (const [n, v, d] of [["ablande", R ? R.ablande : 0, G && G.a || 0], ["abogado", R ? R.abogado : 0, G && G.l || 0]]) { const s = $(`.medidor.${n} s`), a = Math.min(100, v), b = acota(v + d, 0, 100); s.style.left = Math.min(a, b) + "%"; s.style.width = Math.abs(b - a) + "%"; s.className = d < 0 ? "baja" : ""; s.hidden = !d; }

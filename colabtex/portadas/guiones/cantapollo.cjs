@@ -12,7 +12,7 @@ const prepara = async s => {
   });
   await s.pasa(1200, 8);
 };
-const css = "#tapa,#arriba,#abajo,#carpeta,#hoja,.i18n-flota{display:none!important}";
+const css = "#tapa,#arriba,#sobre,#abajo,#carpeta,#hoja,.i18n-flota{display:none!important}";
 module.exports = {
   cantapollo: { url: "juegos/cantapollo/index.html", vista: [640, 480], dpr: 1, dur: 4.8, foto: 4, css, prepara,
     cuadro: (s, t, i) => i === 6 ? s.ev(() => gag("merluza", "a")) : 0 }
