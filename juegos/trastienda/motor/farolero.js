@@ -14,7 +14,7 @@
   const LUZ = 24, CONO = 8; // desde dónde ve una linterna; hasta dónde alumbra la suya
 
   function paso(est, H) {
-    const { M, DT, h2, pon, camina, seVen, K } = H, q = est.inq, D = est.dir, T = est.tab[0] + est.tab[1] + est.tab[2], tranq = est.op.tranquilo ? 1 : 0, ox = q.x, oz = q.z;
+    const { M, DT, h2, pon, camina, seVen, K } = H, q = est.inq, D = est.dir, F = H.Fuego, T = F.avance(est), tranq = est.op.tranquilo ? 1 : 0, ox = q.x, oz = q.z;
     q.t += DT; const vivos = H.activos(est);
     if (q.est === "atrapa") { if (q.t > 2.7) H.retira(est, est.varios ? 24 - T * 4 : 45 - T * 6); return; }
     if (!vivos.length) { q.v = 0; return; }
@@ -23,7 +23,7 @@
     const frente = (x, z) => ((x - q.x) * -Math.sin(q.giro) + (z - q.z) * -Math.cos(q.giro)) / (h2(x - q.x, z - q.z) || 1);
     const activo = q.est !== "lejos";
 
-    /* --- el golpe de vapor al cerrar una llave lo llama --- */
+    /* --- que le roben el farol de su rincón, o que prendan la caldera, lo llama --- */
     if (D.corte > 0) { D.corte -= DT; if (D.corte <= 0 && q.est !== "persigue") {
       D.calma = 0; q.fuera = false; if (cerca > 38 || cerca < 15) { const c = H.aDistancia(est, j, 22, 34); if (c >= 0) H.manda(est, c); }
       q.sosp = { x: D.donde.x, z: D.donde.z, que: "corte", t: est.t }; pon(q, "investiga"); q.duda = 0.4; est.ev.push(["llamado", q.x, q.z]);
@@ -45,6 +45,11 @@
       if (d < 26 && claro(l.x, l.z) || d < 9) { ben = l; break; }
     }
     if (ben && !(q.est === "investiga" && q.sosp && q.sosp.que === "bengala") && (q.est !== "persigue" || q.t > 0.6)) { q.sosp = { x: ben.x, z: ben.z, que: "bengala", t: est.t }; q.ben = ben; pon(q, "investiga"); q.duda = 0.5; q.ve = 0; q.bobo = 1; est.ev.push(["embobado", ben.x, ben.z]); }
+
+    /* --- un farol en el piso o un mechero encendido también lo llevan (fuego.js) --- */
+    if (activo && !(q.bobo > 0) && (q.est === "ronda" || q.est === "busca" && !(q.oido > 0) || q.est === "investiga") && est.paso % 6 === 0) {
+      const c = F.tienta(est, q, claro), s = q.sosp; if (c && !(s && s.que === c.que && s.i === c.i) && !(s && s.que === "corte" && c.que === "mechero")) { q.sosp = { ...c, t: est.t }; pon(q, "investiga"); q.duda = 0.6; q.toma = 0; est.ev.push(["tentado", q.x, q.z]); }
+    }
 
     /* --- atrapar --- */
     if (activo && !(q.bobo > 0)) for (const p of vivos) if (p.dentro < 0 && h2(p.x - q.x, p.z - q.z) < (q.est === "persigue" ? K.alcance : 0.9) && seVen(est, q.x, q.z, p.x, p.z)) { H.atrapa(est, p, p.tras > 0 && p.trasQ > 0 ? "casillero" : q.est === "persigue" ? "alcanza" : "roza"); return; }
@@ -84,6 +89,11 @@
           if (q.duda > 0) { q.duda -= DT; q.v *= 0.8; break; } if (h2(l.x - q.x, l.z - q.z) > 1.25) camina(est, celda(l.x, l.z, 10), 2.1); else { q.v *= 0.7; const g = Math.atan2(q.x - l.x, q.z - l.z) - q.giro; q.giro += H.lim(Math.atan2(Math.sin(g), Math.cos(g)), -DT * 3, DT * 3); } break;
         }
         if (luz) { apaga(luz); break; } if (q.ve > 0.6) { persigue(visto || j); break; }
+        if (s && s.fx !== undefined && (!F.sigueAhi(est, s) || q.t > 45)) { q.sosp = null; pon(q, "busca"); q.meta = -1; q.vueltas = 0; break; } // se lo llevaron, o ya se apagó
+        if (s && s.fx !== undefined && !(q.duda > 0) && (h2(q.x - s.fx, q.z - s.fz) < 0.9 || camina(est, celda(s.fx, s.fz, 12), 2.1 + T * 0.1))) { // llegó: lo mira un rato y lo toma
+          q.toma = (q.toma || 0) + DT; q.v *= 0.7; const g = Math.atan2(q.x - s.x, q.z - s.z) - q.giro; q.giro += H.lim(Math.atan2(Math.sin(g), Math.cos(g)), -DT * 3, DT * 3);
+          if (q.toma > F.K.tienta) { q.toma = 0; q.sosp = null; if (F.toma(est, s)) H.retira(est, 26 - T * 4 + est.r() * 8); else { pon(q, "busca"); q.meta = -1; q.vueltas = 0; } } break;
+        } else if (s && s.fx !== undefined && !(q.duda > 0)) break;
         if (q.duda > 0) { q.duda -= DT; q.v *= 0.85; if (s) { const g = Math.atan2(q.x - s.x, q.z - s.z) - q.giro; q.giro += H.lim(Math.atan2(Math.sin(g), Math.cos(g)), -DT * 2.6, DT * 2.6); } }
         else if (!s || camina(est, celda(s.x, s.z, 12), s.que === "corte" ? 2.7 : 2.2 + T * 0.12) || q.t > 28) { q.sosp = null; pon(q, "busca"); q.meta = -1; q.vueltas = 0; }
         break;

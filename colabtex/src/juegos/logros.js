@@ -185,7 +185,7 @@ const SALA = {
     { id: "todos", n: "Nadie se queda", d: "Que salgan todos los que entraron, siendo tres o más.", i: "🤝", x: c => c.n >= 3 && c.est.motivo === "todosafuera" },
     { id: "rescate", n: "Oí los golpes", d: "Saca a un compañero de donde lo dejó encerrado y después sal.", i: "🔓", x: c => trMio(c).q === "sale" && trMio(c).r >= 1 },
     { id: "limpio", n: "No me vio", d: "Sal sin que te atrape ni una vez.", i: "🤫", x: c => trMio(c).q === "sale" && trMio(c).v === 0 },
-    { id: "electrico", n: "Corte general", d: "Baja tú los tres tableros (o las tres llaves, bombas o relojes; en la fiesta, no te salgas de la fila) y sal.", i: "🔌", x: c => trMio(c).q === "sale" && trMio(c).b === 3 },
+    { id: "electrico", n: "Corte general", d: "Baja tú los tres tableros (o las tres bombas o relojes; en la fiesta, no te salgas de la fila) y sal.", i: "🔌", x: c => trMio(c).q === "sale" && trMio(c).b === 3 },
     { id: "notas", n: "Turno de Nora", d: "Sal con cinco notas o más.", i: "📝", x: c => trMio(c).q === "sale" && trMio(c).n >= 5 }
   ],
   haxball: [

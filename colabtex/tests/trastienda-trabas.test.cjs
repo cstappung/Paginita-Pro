@@ -25,7 +25,7 @@ test("todo lo que se registra se alcanza, y los fusibles siguen alcanzando", () 
     m.cajones.forEach((o, i) => { const c0 = Math.floor(o.x / CEL), f0 = Math.floor(o.z / CEL); let ok = false;
       for (let f = f0 - 6; f <= f0 + 6 && !ok; f++) for (let c = c0 - 6; c <= c0 + 6 && !ok; c++) { if (!e.libreInq[f * N + c]) continue; j.x = (c + 0.5) * CEL; j.z = (f + 0.5) * CEL; j.giro = Math.atan2(j.x - o.x, j.z - o.z); for (const alza of [-0.9, 0]) { j.alza = alza; const q = T.objetivo(e, j); if (q && q.q === "registra" && q.i === i) ok = true; } }
       assert.ok(ok, `nivel ${nivel} semilla ${nivel * 1000 + s}: el cajón ${i} no se puede abrir`); });
-    assert.ok(m.cajones.filter(o => o.que === "fusible").length >= 3);
+    if (nivel !== 2) assert.ok(m.cajones.filter(o => o.que === "fusible").length >= 3); // en los túneles no hay fusibles: se lleva una llama
   }
 });
 test("lo que llevas de una cosa no se le abona a otra", () => {

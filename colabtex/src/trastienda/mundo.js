@@ -6,6 +6,7 @@ import Motor from "../../../juegos/trastienda/motor/motor.js";
 import { chica, forma } from "./hojas.js";
 import * as Agua from "./agua.js";
 import * as Vapor from "./vapor.js";
+import * as Fuego from "./fuego.js";
 import * as Adornos from "./adornos.js";
 import * as Fila from "./fila.js";
 
@@ -206,12 +207,13 @@ export function crea(ctx, mapa, luz, mat, piezas) {
   /* --- lo propio de cada nivel --- */
   const agua = T3 ? Agua.crea(ctx, mapa, mat, G) : null, vapor = T2 ? Vapor.crea(ctx, mapa, mat, G) : null;
   // Las bengalas: hasta tres con luz a la vez. Las luces existen siempre (en cero) para no recompilar en plena partida.
-  const fuegos = T2 ? [0, 1, 2].map(() => { const l = new THREE.PointLight(0xff3a1c, 0, 15, 1.5); G.add(l); return l; }) : [], chispa = T2 ? fuegos.map(() => { const q = new THREE.Sprite(new THREE.SpriteMaterial({ map: Vapor.bola(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, color: 0x000000 })); G.add(q); return q; }) : [];
+  const fuegos = T2 ? [0, 1, 2, 3].map(() => { const l = new THREE.PointLight(0xff3a1c, 0, 15, 1.5); G.add(l); return l; }) : [], chispa = T2 ? fuegos.map(() => { const q = new THREE.Sprite(new THREE.SpriteMaterial({ map: Vapor.bola(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, color: 0x000000 })); G.add(q); return q; }) : [];
   const bengalas = (est, T) => {
-    const v = est.latas.filter(l => est.t - l.t0 < Motor.K.bengala).slice(-3); let luzB = 0;
-    fuegos.forEach((f, i) => { const l = v[i], s = chispa[i]; if (!l) { f.intensity = 0; s.visible = false; return; } const u = est.t - l.t0, k = Math.min(1, u * 4) * Math.min(1, (Motor.K.bengala - u) / 2.5), t = 0.82 + 0.18 * Math.sin(T * 37 + i) * Math.sin(T * 23.7); f.position.set(l.x, l.y + 0.22, l.z); f.intensity = 26 * k * t; s.visible = true; s.position.set(l.x, l.y + 0.03, l.z); s.scale.setScalar(0.5 + 0.12 * t); s.material.color.setRGB(26 * k * t, 5.5 * k * t, 2.2 * k * t); luzB += k; }); ctx.bengala = luzB;
+    const v = est.latas.filter(l => est.t - l.t0 < Motor.K.bengala).slice(-3), libres = fuegos.slice(v.length); let luzB = 0;
+    fuegos.forEach((f, i) => { const l = v[i], s = chispa[i]; if (!l) { s.visible = false; return; } f.color.setHex(0xff3a1c); f.distance = 15; const u = est.t - l.t0, k = Math.min(1, u * 4) * Math.min(1, (Motor.K.bengala - u) / 2.5), t = 0.82 + 0.18 * Math.sin(T * 37 + i) * Math.sin(T * 23.7); f.position.set(l.x, l.y + 0.22, l.z); f.intensity = 26 * k * t; s.visible = true; s.position.set(l.x, l.y + 0.03, l.z); s.scale.setScalar(0.5 + 0.12 * t); s.material.color.setRGB(26 * k * t, 5.5 * k * t, 2.2 * k * t); luzB += k; }); ctx.bengala = luzB; return libres;
   };
   const fila = T5 ? Fila.crea(ctx, mapa, mat, G) : null; // los invitados
+  const llama = T2 ? Fuego.crea(ctx, mapa, mat, G, suelta) : null; // el farol y todo lo que arde
   let sacu = null; const sacudida = (est, T, dt) => { // el Bañista remece la silla donde estás
     const q = est.inq, i = q.oido > 0 && q.cas >= 0 ? q.cas : -1; if (i >= 0) { const m = lotes.silla_alta.find(l => l[2].k === i) || lotes.silla_alta[i]; if (!m) return; sacu = m; const o = m[2]; m[0].compose(v3.set(o.x + Math.sin(T * 27) * 0.015, 0, o.z + Math.cos(T * 23) * 0.015), q4.setFromEuler(e3.set(Math.sin(T * 25) * 0.022, o.g * Math.PI / 2, Math.sin(T * 21) * 0.022, "YXZ")), u3.set(1, 1, 1)); ux = 1e9; }
     else if (sacu) { const o = sacu[2]; sacu[0].compose(v3.set(o.x, 0, o.z), q4.setFromEuler(e3.set(0, o.g * Math.PI / 2, 0, "YXZ")), u3.set(1, 1, 1)); sacu = null; ux = 1e9; } void dt;
@@ -234,7 +236,7 @@ export function crea(ctx, mapa, luz, mat, piezas) {
       if (mapa.sala) { const h = Motor.hastaDe(est); letreros.forEach((o, i) => escribeLetrero(o, i < h ? 1 : 0)); hojasN.forEach((q, i) => { q.rotation.y = est.elige === i + 1 ? Math.min(1.25, (q.userData.t = (q.userData.t || 0) + dt) * 1.5) : (q.userData.t = 0); }); }
       else hojaS.rotation.y = g0 + (est.abre ? Math.min(1.25, (hojaS.userData.t = (hojaS.userData.t || 0) + dt) * 1.1) : 0);
       sueltos.forEach((q, i) => { q.visible = !!est.sueltos[i]; });
-      fusibles.forEach((q, i) => { q.visible = !!est.fus[i]; }); if (agua) agua.cuadro(est, T, dt, p, cam, sueltos); if (vapor) vapor.cuadro(est, T, dt, cam); if (T2) bengalas(est, T);
+      fusibles.forEach((q, i) => { q.visible = !!est.fus[i]; }); if (agua) agua.cuadro(est, T, dt, p, cam, sueltos); if (vapor) vapor.cuadro(est, T, dt, cam); if (T2) llama.cuadro(est, T, dt, cam || ctx.camara, bengalas(est, T));
       if (T3) sacudida(est, T, dt);
       if (!T3) mapa.casilleros.forEach((o, i) => { const v = Motor.hojaCas(est, i), te = temblor[i] = temblor[i] > 0.01 ? temblor[i] * Math.exp(-dt * 4.5) : 0, hay = v > 0.001 || te > 0 || T5 && est.jug[ctx.vo || 0].dentro === i || est.jug.some(p => p.tras > 0 && p.trasI === i); if (!hay && !abiertos[i]) return; const q = abiertos[i] || (abiertos[i] = armaCas(i)); if (q.g.visible !== hay) { q.g.visible = hay; oculta(REF, mapa.muebles.find(m => m.t === REF && m.k === i), hay); elige(p); } if (T5) { q.a.scale.y = est.jug[ctx.vo || 0].dentro === i ? 0.76 : 1; q.a.rotation.x = -v * 1.45 - Math.abs(Math.sin(T * 26)) * te * 0.12; q.g.position.set(o.x + Math.sin(T * 61) * 0.006 * te, 0, o.z); return; } q.a.rotation.y = -Math.max(0, v * 1.12 - 0.12) * 1.75; q.b.rotation.y = v * 1.92; const z = Math.abs(Math.sin(T * 26)) * te; q.a.rotation.y -= z * 0.075; q.b.rotation.y += Math.abs(Math.sin(T * 26 + 0.7)) * te * 0.06; q.g.position.set(o.x + Math.sin(T * 61) * 0.006 * te, 0, o.z + Math.sin(T * 53) * 0.006 * te); });
       const reg = []; for (const p of est.jug) if (p.haz > 0 && p.hazQ === "registra" && p.mira) reg[p.mira.i] = p.haz;
@@ -242,6 +244,6 @@ export function crea(ctx, mapa, luz, mat, piezas) {
       est.latas.forEach((l, i) => { let q = latas[i]; if (!q) { q = latas[i] = suelta(TIRA[0], TIRA[1]); q.userData.g = i * 1.7; } q.visible = true; q.position.set(l.x, l.y, l.z); if (T3) { if (l.fin || l.n) q.position.y = Math.max(-M.HONDO + 0.1, est.agua + 0.03 + Math.sin(T * 1.9 + i) * 0.012); q.rotation.set(Math.sin(T * 1.3 + i) * 0.25, q.userData.g, Math.cos(T * 1.1 + i) * 0.25); return; } if ((T2 || T4 || T5) && l.y < 0.05) { const u = est.t - l.t0, suena = T5 && u < Motor.K.bengala && l.fin ? Math.abs(Math.sin(T * 24)) * 0.012 : 0; q.position.y = REPOSA + suena; q.rotation.set(0, q.userData.g, suena * 6); return; } const w = Math.hypot(l.vx, l.vz); if (l.y > 0.05) { q.rotation.set(q.rotation.x + dt * 13, q.userData.g, q.rotation.z + dt * 7); } else { q.userData.r = (q.userData.r || 0) + w * dt / 0.033; q.rotation.set(Math.PI / 2, 0, w > 0.05 ? Math.atan2(l.vx, l.vz) + Math.PI / 2 : q.rotation.z); } }); for (let i = est.latas.length; i < latas.length; i++) latas[i].visible = false;
       while (marcas < est.marcas.length) { const o = est.marcas[marcas++], d = GIROS[o.g]; for (const a of [0.72, -0.78]) { const q = new THREE.Mesh(gCinta, matCinta); q.position.set(o.x + d[0] * 0.004, o.y, o.z + d[1] * 0.004); q.rotation.set(0, o.g * Math.PI / 2, a + (marcas % 5) * 0.03, "YXZ"); q.receiveShadow = true; G.add(q); } }
     },
-    suelta() { if (agua) agua.suelta(); if (adornos) adornos.suelta(); if (fila) fila.suelta(); telas.forEach(t => t.dispose()); ctx.escena.remove(G); G.traverse(o => { if (o.geometry && !Object.values(piezas).includes(o.geometry)) o.geometry.dispose(); }); luz.suelta(); },
+    suelta() { if (agua) agua.suelta(); if (llama) llama.suelta(); if (adornos) adornos.suelta(); if (fila) fila.suelta(); telas.forEach(t => t.dispose()); ctx.escena.remove(G); G.traverse(o => { if (o.geometry && !Object.values(piezas).includes(o.geometry)) o.geometry.dispose(); }); luz.suelta(); },
   };
 }

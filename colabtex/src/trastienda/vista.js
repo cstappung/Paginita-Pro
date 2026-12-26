@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { lee } from "./mundo.js";
 import M from "../../../juegos/trastienda/motor/mapa.js";
 import Motor from "../../../juegos/trastienda/motor/motor.js";
+import * as Fuego from "./fuego.js";
 const lim = (v, a, b) => (v < a ? a : v > b ? b : v), mz = (a, b, t) => a + (b - a) * t;
 
 export async function crea(ctx, mat, piezas) {
@@ -48,6 +49,7 @@ export async function crea(ctx, mat, piezas) {
     vertexShader: "uniform float T, e; uniform vec3 o, d; varying float v; void main() { vec3 L = vec3(6., 2.7, 6.); vec3 p = position * L + vec3(sin(T * .11 + position.y * 20.) * .3, -T * .012, cos(T * .09 + position.x * 20.) * .3); p = mod(p - cameraPosition + L * .5, L) + cameraPosition - L * .5; vec3 q = p - o; float t = dot(q, d); float r = length(q - d * t) / max(t * .46, .02); v = step(0., t) * smoothstep(1., .1, r) / (1. + t * t * .35); vec4 m = viewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * m; gl_PointSize = clamp(e * (.7 + position.z) * 2.6 / -m.z, 1., 5. * e); v *= smoothstep(.15, .6, -m.z); }",
     fragmentShader: "uniform float I; varying float v; void main() { float r = length(gl_PointCoord - .5); gl_FragColor = vec4(vec3(1., .93, .78) * I * v * smoothstep(.5, .1, r), 1.); }" })); polvo.frustumCulled = false; ctx.escena.add(polvo);
 
+  const farol = Fuego.enMano(ctx, mat, cam); // el de los túneles
   const s = { giro: 0, alza: 0, y: 1.62, bal: 0, vel: 0, px: 0, py: 0, sube: 0, sac: 0, hg: 0, ha: 0, on: 0, ojo: 0, buzo: 0, bajo: 0, roll: 0, golpe: 0, agarre: 0, imp: 0, vf: 0, vfV: 0, vfA: 0, vl: 0, izq: 0, lz: 0, tiembla: 0, ren: 0, vac: 0, pis: 0, pisT: 9, asoX: 0, asoZ: 0 }, v = new THREE.Vector3(), w = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, "YXZ");
   const cab = new THREE.Vector3(0, 0, 0.26), cas = new THREE.Matrix3(), giraC = new THREE.Matrix4(), LADO = 0.6, ABAJO = -0.35, ARRIBA = 0.3; // adentro del casillero: los ojos, hacia dónde miran y hasta dónde
   ctx.haz = { p: new THREE.Vector3(), d: new THREE.Vector3(0, 0, -1), i: 0 }; let ini = true, gesto = null; const A = new THREE.Vector3(), B = new THREE.Vector3(), QA = new THREE.Quaternion(), QB = new THREE.Quaternion(), ev = new THREE.Euler(0, 0, 0, "YXZ"), inv = new THREE.Matrix4();
@@ -64,7 +66,7 @@ export async function crea(ctx, mat, piezas) {
     if (nv === 3 && (mete || saca)) { const c = m.casilleros[j.trasI], h = mete ? u : 1 - u; W = tramo(u, 0.05, 0.2, 0.75, 0.95); P = enMueble(c, -0.24, 0.9 + 1.0 * h + 0.12 * Math.sin(u * 19), 0.36 - 0.1 * h); rx = 0.7; } // sube agarrándose de la escalerilla de la silla
     else if (nv === 5 && (mete || saca)) { W = mete ? tramo(u, 0.0, 0.12, 0.5, 0.65) : tramo(u, 0.0, 0.08, 0.3, 0.45); P = enMueble(m.casilleros[j.trasI], -0.12, 0.30 + 0.25 * su(u * 3), 0.42 + 0.2 * su(u * 3)); rx = 0.3; } // levanta el mantel
     else if (mete || saca) { const c = m.casilleros[j.trasI], v1 = Motor.hojaCas(est, j.trasI), a1 = mete ? tramo(u, 0.0, 0.10, 0.24, 0.36) : tramo(u, 0.0, 0.05, 0.16, 0.30), a2 = mete ? tramo(u, 0.64, 0.74, 0.95, 1) : tramo(u, 0.72, 0.80, 0.92, 1) * 0; W = Math.max(a1, a2); P = manilla(c, v1, mete ? u > 0.5 : true); rx = 0.95; }
-    else if (nv === 2 && (q === "tablero" || q === "fusible") && i >= 0) { const c = m.tableros[i], a = q === "tablero" ? 0.5 - (est.baja[i] * 7.5) % 1.1 : 0.4, z = q === "tablero" ? 0.36 : 0.52 - 0.13 * su((j.haz - 0.3) * 2); P = enMueble(c, -Math.sin(a) * 0.16, 1.35 + Math.cos(a) * 0.16 - 0.02, z + 0.03); W = su(j.haz * 9); rx = 0.8; ry = -0.3; if (q === "fusible") lleva = "fusible"; }
+    else if (nv === 2 && q === "farol") { if (ctx.farolEn) { P = v.copy(ctx.farolEn).clone(); W = su(j.haz * 4); rx = P.y < 0.6 ? -0.2 : 0.8; ry = -0.2; } }
     else if (nv === 4 && (q === "tablero" || q === "fusible") && i >= 0) { P = enMueble(m.tableros[i], 0, 1.545, 0.27 - (q === "fusible" ? 0.04 * su((j.haz - 0.3) * 2) : 0)); W = su(j.haz * 9); rx = 0.75; ry = -0.15; rz = q === "tablero" ? 0.15 + Math.sin(est.baja[i] * 7.5 * 2) * 0.55 : 0.15; if (q === "fusible") lleva = "fusible"; } // la mariposa del reloj
     else if (nv === 5 && q === "fusible" && i >= 0) { P = enMueble(m.tableros[i], 0.02, 1.17 - 0.09 * su((j.haz - 0.4) * 2), 0.03); W = su(j.haz * 6); lleva = "fusible"; rx = 0.1; ry = 0; }
     else if (nv === 5 && q === "tablero") { /* sopla: las manos no hacen nada */ }
@@ -90,7 +92,7 @@ export async function crea(ctx, mat, piezas) {
   }
   const QA2 = new THREE.Quaternion().setFromEuler(new THREE.Euler(1.32, 0.06, 0.03, "YXZ")); // la hoja está modelada acostada: de pie, mirándote
   return {
-    foco, mano, s, pisa(f) { s.pis = Math.max(s.pis * Math.exp(-s.pisT * 9), f); s.pisT = 0; }, sacude(x) { s.sac = Math.min(1.4, s.sac + x); }, reinicia() { ini = true; s.golpe = 0; gesto = null; s.izq = 0; papel.visible = false; },
+    foco, mano, s, farol, pisa(f) { s.pis = Math.max(s.pis * Math.exp(-s.pisT * 9), f); s.pisT = 0; }, sacude(x) { s.sac = Math.min(1.4, s.sac + x); }, reinicia() { ini = true; s.golpe = 0; gesto = null; s.izq = 0; papel.visible = false; },
     cab, cas, izq, papel, traje(c) { uTela.value.setRGB(...c); },
     // Adentro, la mirada se topa con el costado: si siguiera girando a escondidas, al volver habría que deshacer lo que no se vio.
     topa(o, m) { const G = M.GIROS[o.g], b = Math.atan2(-G[0], -G[1]); m.giro = b + lim(Math.atan2(Math.sin(m.giro - b), Math.cos(m.giro - b)), -LADO, LADO); m.alza = lim(m.alza, ABAJO, ARRIBA); },
@@ -115,7 +117,7 @@ export async function crea(ctx, mat, piezas) {
       const incl = lim(s.vfA, -0.09, 0.09) * mv;
       cam.position.set(x + cs * bx - sn * co * 0.05, s.y + by + res, z - sn * bx - cs * co * 0.05);
       s.roll += (lim(-(j.vx * cs - j.vz * sn) * mz(0.006, 0.013, co), -0.045, 0.045) * mv - s.roll) * k(0.1);
-      const baja3 = j.haz > 0 ? (NV === 5 ? { registra: -0.86, fusible: -0.62, tablero: -0.60 } : NV === 4 ? { registra: -1.0 } : { registra: NV === 2 ? -1.02 : -0.88, fusible: -0.26, tablero: -0.2 })[j.hazQ] : undefined; s.aten = (s.aten || 0) + ((baja3 !== undefined ? Math.min(0, baja3 - alza) : 0) - (s.aten || 0)) * k(0.16); // baja la vista hacia lo que haces con las manos
+      const baja3 = j.haz > 0 ? (NV === 5 ? { registra: -0.86, fusible: -0.62, tablero: -0.60 } : NV === 4 ? { registra: -1.0 } : { caldera: -0.38, deja: -0.75, registra: NV === 2 ? -1.02 : -0.88, fusible: -0.26, tablero: -0.2 })[j.hazQ] : undefined; s.aten = (s.aten || 0) + ((baja3 !== undefined ? Math.min(0, baja3 - alza) : 0) - (s.aten || 0)) * k(0.16); // baja la vista hacia lo que haces con las manos
       let g = giro + sx - Math.sin(f) * 0.009 * co * mv + Math.sin(T * 0.83) * 0.012 * hon, al = alza + s.aten + sy + incl - co * 0.012 - cae * 0.019 * mv + Math.sin(f * 2) * 0.002 * (1 - co) * an * mv + (cu.resp * 0.022 + Math.sin(T * 1.27) * 0.010) * hon, ro = s.roll + Math.sin(f) * mz(0.003 * an, 0.0145, co) * mv + Math.sin(T * 0.61) * 0.014 * hon;
       s.ren = 0; if (mete) { ro += 0.05 * tramo(u, 0.3, 0.5, 0.55, 0.8) * mv; cam.position.y -= 0.07 * tramo(u, 0.28, 0.48, 0.52, 0.75) * mv; }
       const est1 = est.inq.est === "atrapa" && j.caido > 0;
@@ -154,10 +156,11 @@ export async function crea(ctx, mat, piezas) {
       mano.position.set(0.165 + lg * 0.12 + bx * 0.5 - brD * 0.022 + co * 0.012 + tx, -0.165 - la * 0.12 - s.sube * 0.16 + by * 0.35 + brD * 0.046 - co * 0.020 + cu.resp * 0.006 * can + Math.sin(f * 2 + 0.6) * 0.004 * an * (1 - co) + ty, -0.335 + s.sube * 0.05 - brD * 0.060 + cae * 0.012);
       mano.rotation.set(0.05 + la * 1.1 - s.sube * 0.35 + brD * 0.20 + co * 0.07 + Math.sin(f * 2) * 0.012 * an - can * (1 - co) * 0.05 + ty * 6, 0.055 + lg * 1.1 + co * 0.10 + brD * 0.09 + tx * 6, -0.06 + lg * 0.5 + brD * 0.08); mano.visible = (!(j.dentro >= 0) || NV === 3) && s.sube < 1.45;
       izquierda(est, j, dt, T, { u, mete, saca, co, br, cae, mi, tx, ty, k, by, lg, la });
+      const conF = NV === 2 ? farol.cuadro(est, j, ctx.vo === undefined ? est.yo : ctx.vo, dt, T, { giro: g, alza: al, by, br, co, mano, izq }) : (farol.fuera(), false); m2.visible = lente.visible = !conF;
       cam.updateMatrixWorld();
 
       // Luz de la linterna
-      let on = (j.linterna || j.caido > 1.1) && (j.dentro < 0 || NV === 3) && !(mete && u > 0.5) && !(saca && u < 0.55) && !(j.caido > 0 && j.caido < 1.1) ? 1 : 0; const b = j.bateria; if (est.negro > 0) on = 0; if (on && b < 0.12) on *= 0.55 + 0.45 * Math.sin(T * 23) * Math.sin(T * 7.3) > 0.2 ? 0.75 : 0.35;
+      let on = (j.linterna || j.caido > 1.1) && (j.dentro < 0 || NV === 3) && !(mete && u > 0.5) && !(saca && u < 0.55) && !(j.caido > 0 && j.caido < 1.1) ? 1 : 0; const b = j.bateria; if (est.negro > 0 || conF) on = 0; if (on && b < 0.12) on *= 0.55 + 0.45 * Math.sin(T * 23) * Math.sin(T * 7.3) > 0.2 ? 0.75 : 0.35;
       const d2 = Math.hypot(est.inq.x - x, est.inq.z - z); if (on && !est.inq.fuera && d2 < 5.5 && NV !== 3 && NV !== 5) on *= 0.72 + 0.28 * (Math.sin(T * 41) * Math.sin(T * 13.7) > -0.3 ? 1 : 0); // se pone nerviosa con él cerca
       s.on += (on - s.on) * k(0.025); const fu = mz(0.62, 1, Math.min(1, b * 2.2)), I = 30 * s.on * fu * ctx.parpa;
       mano.localToWorld(v.set(0, 0, -0.13)); mano.getWorldQuaternion(q); w.set(0, 0, -1).applyQuaternion(q);
@@ -169,7 +172,8 @@ export async function crea(ctx, mat, piezas) {
       // Un rebote de mentira donde pega el haz: es lo que hace creíble una linterna
       const dx = meta.position.x - v.x, dy = meta.position.y - v.y, dz = meta.position.z - v.z, l = Math.hypot(dx, dy, dz) || 1, hz = Math.hypot(dx, dz) / l; let D = M.rayo(est.mapa.s, x, z, dx / l / (hz || 1), dz / l / (hz || 1), 12) / Math.max(hz, 0.05); if (dy < 0) D = Math.min(D, Math.max(0.1, v.y + hund) / (-dy / l)); else if (dy > 0) D = Math.min(D, (est.mapa.ALTO - v.y) / (dy / l)); D = lim(D, 0.3, 12);
       reb.position.set(v.x + dx / l * (D - 0.22), v.y + dy / l * (D - 0.22), v.z + dz / l * (D - 0.22)); const ri = I * 0.17 * lim(1.3 - D / 11, 0, 1); reb.intensity += (ri - reb.intensity) * k(0.05); reb.visible = reb.intensity > 0.005;
-      if (ctx.haz) { ctx.haz.p.copy(v); ctx.haz.d.set(dx / l, dy / l, dz / l); ctx.haz.i = s.on * fu; }
+      if (conF || farol.k > 0) farol.alumbra(foco, meta, reb, cam); else if (foco.map !== cook) { reb.color.setHex(0xffe6b4); foco.map = cook; foco.angle = 0.58; foco.penumbra = 0.4; foco.decay = 1.75; }
+      if (ctx.haz) { ctx.haz.p.copy(v); ctx.haz.d.set(dx / l, dy / l, dz / l); ctx.haz.i = s.on * fu; ctx.haz.a = 0; if (farol.k > 0) { ctx.haz.p.copy(farol.p); ctx.haz.i = farol.k; ctx.haz.a = 1; } }
       const up = polvo.material.uniforms; up.T.value = T; up.o.value.copy(v); up.d.value.set(dx / l, dy / l, dz / l); up.I.value = 0.16 * s.on; up.e.value = ctx.alto / 700; polvo.visible = s.on > 0.02;
     },
   };

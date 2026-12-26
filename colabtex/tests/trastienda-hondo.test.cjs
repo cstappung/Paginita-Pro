@@ -10,16 +10,16 @@ test("todo plano de abajo se puede ganar, y cada nivel trae sus propias hojas", 
   for (const nv of [2, 3, 4, 5]) for (let s = 100; s < 107; s++) {
     const m = M.genera(s, nv), anda = M.camina(m.s, m.muebles, 2), celda = (x, z) => M.cerca(anda, Math.floor(x / CEL), Math.floor(z / CEL), 7), d = M.distancias(anda, celda(m.inicio.x, m.inicio.z));
     const llega = (x, z, q) => { const c = celda(x, z); assert.ok(c >= 0 && d[c] >= 0, `nivel ${nv}, semilla ${s}: no se llega a ${q}`); return d[c] * CEL; };
-    assert.equal(m.nivel, nv); assert.equal(m.tableros.length, 3); assert.ok(llega(m.salida.x, m.salida.z, "la salida") > 15);
+    assert.equal(m.nivel, nv); assert.equal(m.tableros.length, nv === 2 ? 0 : 3); assert.ok(llega(m.salida.x, m.salida.z, "la salida") > 15);
     m.tableros.forEach((t, i) => llega(t.fx, t.fz, "lo que se acciona " + i)); m.cajones.forEach((o, i) => llega(o.fx, o.fz, "cajón " + i)); m.casilleros.forEach((c, i) => llega(c.fx, c.fz, "escondite " + i)); m.sueltos.forEach(o => llega(o.x, o.z, o.t));
-    assert.ok(m.cajones.filter(o => o.que === "fusible").length >= 3, `nivel ${nv}, semilla ${s}: faltan piezas`);
+    if (nv > 2) assert.ok(m.cajones.filter(o => o.que === "fusible").length >= 3, `nivel ${nv}, semilla ${s}: faltan piezas`);
     const notas = m.sueltos.filter(o => o.t === "nota").map(o => o.n).sort((a, b) => a - b); assert.deepEqual(notas, [0, 1, 2, 3, 4, 5, 6].map(n => n + (nv - 1) * 10));
     if (nv === 2) assert.ok(m.vapor.length > 5); else if (nv === 3) assert.ok(m.pozas.length > 2);
     else m.tableros.forEach(t => assert.ok(m.tubos.some(u => u.vive && m.deSala[Math.floor(u.z / 0.6) * m.NT + Math.floor(u.x / 0.6)] === m.deSala[Math.floor(t.fz / 0.6) * m.NT + Math.floor(t.fx / 0.6)]) || !m.tubos.some(u => m.deSala[Math.floor(u.z / 0.6) * m.NT + Math.floor(u.x / 0.6)] === m.deSala[Math.floor(t.fz / 0.6) * m.NT + Math.floor(t.fx / 0.6)]), `nivel ${nv}, semilla ${s}: ${t.t || "reloj o torta"} a oscuras`));
   }
 });
 test("la misma semilla y las mismas entradas dan la misma partida, también abajo", () => {
-  for (const nv of [2, 3, 4, 5]) { const corre = () => { const e = T.crea(41, { nivel: nv }), b = robot(e, 0, 0.5, true); for (let i = 0; i < 60 * 60 && !e.fin; i++) T.paso(e, [b()]); return JSON.stringify([e.t, e.tab, e.agua, e.jug[0].x, e.jug[0].z, e.inq.x, e.inq.z, e.inq.est]); }; assert.equal(corre(), corre()); }
+  for (const nv of [2, 3, 4, 5]) { const corre = () => { const e = T.crea(41, { nivel: nv }), b = robot(e, 0, 0.5, true); for (let i = 0; i < 60 * 60 && !e.fin; i++) T.paso(e, [b()]); return JSON.stringify([e.t, e.tab, e.fue, e.agua, e.jug[0].x, e.jug[0].z, e.inq.x, e.inq.z, e.inq.est]); }; assert.equal(corre(), corre()); }
 });
 for (const nv of [2, 3, 4, 5]) test(`nivel ${nv}: con cuidado se sale, y sin que nada se trabe`, () => {
   let sale = 0; for (let s = 0; s < 4; s++) { const e = T.crea(s * 7919 + 13, { nivel: nv }), b = robot(e, 0, 0.9, true); while (!e.fin && e.t < 1500) T.paso(e, [b()]); assert.ok(e.fin, `semilla ${s}: sigue a los 25 minutos`); if (e.fin === "sale") { sale++; assert.deepEqual(e.tab, [1, 1, 1]); } } assert.ok(sale >= 2, `solo ${sale} de 4`);
@@ -37,9 +37,9 @@ test("el Farolero: una bengala lo deja mirándola, y mientras tanto no atrapa", 
   const { e, j, q, t } = tunel(0); e.latas.push({ x: t.x2, y: 0.03, z: t.z2, vx: 0, vy: 0, vz: 0, k: 0, t0: e.t, t: 1, n: 1, fin: 1 }); let em = 0;
   for (let i = 0; i < 60 * 8; i++) { T.paso(e, [{ giro: t.a }]); if (e.ev.some(v => v[0] === "embobado")) em++; } assert.equal(em, 1); assert.ok(q.bobo > 0); assert.ok(!j.caido); assert.ok(Math.hypot(q.x - t.x2, q.z - t.z2) < 2);
 });
-test("túneles: el vapor tapa la vista, y cerrar una llave apaga el de su lado", () => {
+test("túneles: el vapor tapa la vista", () => {
   const e = T.crea(9, { nivel: 2 }), V = e.mapa.vapor, i = 0, v = V[i]; let u = 0; while (T.nube(e, i) < 0.99 && u++ < 900) e.t += 1 / 60; assert.ok(T.nube(e, i) > 0.99);
-  assert.ok(T.tapa(e, v.x - 3, v.z, v.x + 3, v.z)); e.tab[v.sec] = 1; for (let k = 0; k < V.length; k++) if (V[k].sec === v.sec) assert.equal(T.nube(e, k), 0);
+  assert.ok(T.tapa(e, v.x - 3, v.z, v.x + 3, v.z));
 });
 test("túneles: en el casillero, los ojos cerrados no brillan y abiertos sí", () => {
   let cerrados = 0, abiertos = 0; for (let s = 0; s < 3; s++) for (const cierra of [true, false]) {
@@ -109,7 +109,7 @@ test("fiesta: con los ojos cerrados se camina a tientas, y una caja de aplausos 
 for (const nv of [2, 3, 4, 5]) test(`nivel ${nv}: en grupo todos ven el mismo final aunque se pierdan paquetes`, () => {
   const mapa = M.genera(3, nv); let az = 22, t = 0; const azar = () => (az = (az * 16807) % 2147483647) / 2147483647, P = [0, 1].map(k => { const e = T.crea(3, { n: 2, yo: k, mapa, nivel: nv }); return { e, r: Red(e, k + 1), b: robot(e, k, 0.6, true), in: [] }; });
   while (t < 60 * 60 * 15 && P.some(p => !p.e.fin)) { t++; P.forEach((p, k) => { while (p.in.length && p.in[0][0] <= t) { const m = p.in.shift(); p.r.entra(m[1], JSON.parse(m[2])); } const en = []; en[k] = p.b(); T.paso(p.e, en); p.r.anota(); p.r.recoge(); if ((t + k) % 4 === 0 && azar() > 0.12) P[1 - k].in.push([t + 3 + (azar() * 5 | 0), k, JSON.stringify(p.r.sale())]); }); }
-  const f = p => [p.e.fin, p.e.tab.join(""), p.e.llevan, p.e.fus.join(""), p.e.jug.map(j => j.fuera ? "F" : j.vivo ? "v" : "x").join("")].join(" "); assert.ok(P[0].e.fin); assert.equal(f(P[0]), f(P[1])); if (nv === 3) assert.ok(Math.abs(P[0].e.agua - P[1].e.agua) < 0.02);
+  const f = p => [p.e.fin, nv === 2 && p.e.fin === "muere" ? p.e.fue.e : p.e.tab.join(""), p.e.llevan, p.e.fus.join(""), p.e.jug.map(j => j.fuera ? "F" : j.vivo ? "v" : "x").join("")].join(" "); assert.ok(P[0].e.fin); assert.equal(f(P[0]), f(P[1])); if (nv === 3) assert.ok(Math.abs(P[0].e.agua - P[1].e.agua) < 0.02);
 });
 test("cada nivel tiene sus textos: hojas, avisos y por qué te atrapó", async () => {
   const X = await carga("textos.js"); assert.equal(X.TOTAL, 35); assert.equal(X.LLAMADAS.length, 9);
