@@ -197,12 +197,12 @@
   }
   function objetivo(est, j, prueba) {
     const o = est.hos, m = est.mapa; m.tumbables.forEach((t, i) => { if (!o.tum[i]) prueba("tumba", i, t.x, t.z, 1.9, 0.3, { t: "tumba" }); });
-    m.cortes.forEach((c, i) => { if (o.cor[i] === 2) return; const p = c.eje === 0 ? { t: 1 } : { t: 1 }; if (o.cor[i] === 1) prueba("destraba", i, c.x - DIR[c.d][0] * 0.12 * (lado(c, j.x, j.z) > 0 ? -1 : 1), c.z - DIR[c.d][1] * 0.12 * (lado(c, j.x, j.z) > 0 ? -1 : 1), 1.5, 0, p); else if (lado(c, j.x, j.z) > 0.35) prueba("cortafuego", i, c.x, c.z, 1.75, 0, p); });
+    m.cortes.forEach((c, i) => { if (o.cor[i] === 2) return; const p = c.eje === 0 ? { t: 1 } : { t: 1 }; if (o.cor[i] === 1 && est.t - (j.cerroT || -9) < 3) return; /* quien sigue apretando después de cerrarla no la abre de nuevo */ if (o.cor[i] === 1) prueba("destraba", i, c.x - DIR[c.d][0] * 0.12 * (lado(c, j.x, j.z) > 0 ? -1 : 1), c.z - DIR[c.d][1] * 0.12 * (lado(c, j.x, j.z) > 0 ? -1 : 1), 1.5, 0, p); else if (lado(c, j.x, j.z) > 0.35) prueba("cortafuego", i, c.x, c.z, 1.75, 0, p); });
   }
   const bota = (est, i, H, j) => { const o = est.hos; if (o.tum[i]) return false; o.tum[i] = 1; o.tumT[i] = est.t; if (j) void H; return true; };
   function toca(est, j, k, q, i, H) { if (q === "tumba" && bota(est, i, H, j)) est.ev.push(["hace", k, "tumba", i]); }
   const sostiene = (est, j, q) => (q === "cortafuego" ? R.cierra : q === "destraba" ? R.destraba : 0);
-  function hecho(est, j, k, q, i) { const v = q === "cortafuego" ? 1 : 0; if (est.hos.cor[i] === 2) return; est.hos.cor[i] = v; topes(est); est.ev.push(["hace", k, v ? "cierra" : "abre", i]); }
+  function hecho(est, j, k, q, i) { const v = q === "cortafuego" ? 1 : 0; if (est.hos.cor[i] === 2) return; if (v) j.cerroT = est.t; est.hos.cor[i] = v; topes(est); est.ev.push(["hace", k, v ? "cierra" : "abre", i]); }
   function aplica(est, e, H) {
     const o = est.hos, [, a, que, i] = e; if (e[0] === "hace") { if (que === "tumba") return bota(est, i, H); if (que === "cierra" || que === "abre") { if (!(i in o.cor) || o.cor[i] === 2) return false; o.cor[i] = que === "cierra" ? 1 : 0; topes(est); return true; } return false; }
     if (a === "alarma") o.alarma = o.alarma || est.t; else if (a === "rompe") { o.cor[que] = 2; topes(est); } else if (a === "choca") { o.tum[que] = 1; } else if (a === "aparta") o.tum[que] = 2;

@@ -112,7 +112,7 @@ for (const nv of [2, 3, 4, 5]) test(`nivel ${nv}: en grupo todos ven el mismo fi
   const f = p => [p.e.fin, p.e.tab.join(""), p.e.llevan, p.e.fus.join(""), p.e.jug.map(j => j.fuera ? "F" : j.vivo ? "v" : "x").join("")].join(" "); assert.ok(P[0].e.fin); assert.equal(f(P[0]), f(P[1])); if (nv === 3) assert.ok(Math.abs(P[0].e.agua - P[1].e.agua) < 0.02);
 });
 test("cada nivel tiene sus textos: hojas, avisos y por qué te atrapó", async () => {
-  const X = await carga("textos.js"); assert.equal(X.TOTAL, 35); assert.equal(X.LLAMADAS.length, 9);
+  const X = await carga("textos.js"); assert.equal(X.TOTAL, 49); assert.equal(X.LLAMADAS.length, 9);
   for (const nv of [1, 2, 3, 4, 5]) { const n = X.NIVELES[nv]; assert.ok(n.nombre && n.lema && n.sale && n.queda && n.cosa.length === 2); for (let i = 0; i < 7; i++) assert.ok(X.texto((nv - 1) * 10 + i), `sin hoja ${nv}/${i}`); assert.deepEqual(Object.keys(n.avisos).filter(k => !n.avisos[k] && k !== "sinAire"), []); }
   for (const nv of [1, 2, 4]) for (let i = 0; i < 3; i++) assert.ok(X.llamada(i, nv).length > 10);
   const causas = nv => new Set([...fs.readFileSync(R + ["", "", "farolero.js", "banista.js", "botones.js", "animador.js"][nv], "utf8").matchAll(/atrapa\(est, \w+, ([^;]+)\);/g)].flatMap(m => [...m[1].matchAll(/(?<!=== )"(\w+)"/g)].map(x => x[1])));
@@ -126,6 +126,6 @@ test("cada sonido de cada nivel existe en su grabación", async () => {
 });
 test("la sala reparte el nivel que eligió quien la abrió; una sala de antes son las oficinas", () => {
   const src = fs.readFileSync(path.join(__dirname, "../src/juegos/motor.js"), "utf8").replace(/^export /gm, "").replace(/^import .*$/gm, ""), i = src.indexOf("const TS_NIVELES"), j = src.indexOf("function redTrastienda"), c = {}; vm.runInNewContext(src.slice(i, j) + ";this.f = nivelTrastienda;", c);
-  assert.deepEqual(["puertas", "oficinas", "tuneles", "piscinas", "hotel", "fiesta", undefined, "otro"].map(v => c.f({ variante: v })), [0, 1, 2, 3, 4, 5, 1, 1]);
+  assert.deepEqual(["puertas", "oficinas", "tuneles", "piscinas", "hotel", "fiesta", "hospital", "supermercado", undefined, "otro"].map(v => c.f({ variante: v })), [0, 1, 2, 3, 4, 5, 6, 7, 1, 1]);
   assert.match(fs.readFileSync(path.join(__dirname, "../src/juegos/trastienda.js"), "utf8"), /nivel: est\.nivel/);
 });

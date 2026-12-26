@@ -81,6 +81,7 @@ export const FOTOS = {
   "trastienda": {"h":"7e307a","c":"#695e3f","m":"2561e0"},
   "trastiendafiesta-banner": {"h":"ee954d","c":"#130b0e","v":"#17070d","m":"7ffe0a"},
   "trastiendahondo-banner": {"h":"03a145","c":"#0f0906","v":"#100905","m":"b4b345"},
+  "trastiendaurgencias-banner": {"h":"f2b6f3","c":"#0b100e","v":"#07140f","m":"f81a9e"},
   "trigon-banner": {"h":"6b2872","c":"#342e44","v":"#251849","m":"b70945"},
   "trigon": {"h":"ee5aec","c":"#5b4b5a","m":"97bfa0"},
   "tulones-banner": {"h":"415a3d","c":"#8ed5ef","v":"#0e4153","m":"d02561"},

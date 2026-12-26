@@ -3,8 +3,8 @@
 Primera persona, realista, de tensión. Idea central: para abrir la salida hay
 que bajar tres tableros, y cada uno apaga un tercio del lugar. El Inquilino
 camina cuando tú caminas y da **un paso de más** cuando te detienes.
-Cinco niveles: 1 oficinas (el Inquilino), 2 túneles (el Farolero), 3 piscinas
-(el Bañista), 4 hotel (el Botones), 5 fiesta (el Animador). Sala de 2 a 4 (`JUEGOS.trastienda`) y para una persona, a solas o
+Siete niveles: 1 oficinas (el Inquilino), 2 túneles (el Farolero), 3 piscinas
+(el Bañista), 4 hotel (el Botones), 5 fiesta (el Animador), 6 hospital (el Camillero), 7 supermercado (la Rastrera; estos dos, en `CLAUDE-DETALLE.md`). Sala de 2 a 4 (`JUEGOS.trastienda`) y para una persona, a solas o
 con Tomás (`bots-trastienda` en `SOLOS`: se abre en su propia página, sin
 clasificación; los récords quedan en el equipo). Falta: clasificación.
 
@@ -15,7 +15,7 @@ clasificación; los récords quedan en el equipo). Falta: clasificación.
 - La sala: cartero `colabtex/src/juegos/trastienda.js` (malla WebRTC, como Boxhead) y `redTrastienda` en `motor.js`.
 - `audio/fuente/`: `sonidos.py` fabrica los tres mp3 de arriba, `sonidos_hondo.py` el de los niveles 2 y 3 (`hondo.mp3`, que se baja solo al elegirlos), `sonidos_alto.py` el de los 4 y 5 (`alto.mp3`), `taller.py` lo que comparten y `voces.py` las voces (`voces.mp3` + `voces.json`: inicio y duración de cada frase). Orígenes y licencias: `ORIGEN.md`.
 
-## Los cinco niveles (`est.nivel`)
+## Los niveles 1 a 5 (`est.nivel`)
 - **El mismo esqueleto con otros nombres.** Tablero, fusible, cajón, casillero y lata son en los túneles llave de vapor, volante, caja de herramientas, casillero y bengala; en las piscinas bomba, llave, desagüe, silla alta y boya; en el hotel reloj de pie, manivela, maleta, ropero y espejo; en la fiesta torta, vela, regalo, mesa con mantel y caja de aplausos. El motor usa siempre los nombres del nivel 1; lo que se lee está en `NIVELES` (`textos.js`) y lo que suena, en `OTRO` y `DICE` (`sonido.js`). Un suceso nuevo se pone una vez y se traduce ahí.
 - El nivel 1 no puede cambiar con la misma semilla: lo de abajo va siempre tras `nivel > 1`.
 - Las hojas van de 10 en 10 (0–6, 10–16… 40–46), los planos desde 100. Récords por nivel (`marcas.js`).
@@ -27,7 +27,7 @@ clasificación; los récords quedan en el equipo). Falta: clasificación.
 - Medido con jugadores simulados (ganadas): túneles 12 de 24 descuidado, 15 de 24 cuidadoso, 4 de 8 con Tomás; piscinas 11 de 24, 16 de 16 y 8 de 8; hotel 15 de 16, 5 de 5 y 3 de 3 (el más amable: atrapa menos de una vez por partida); fiesta 13 de 16, 6 de 6 y 3 de 3. Volver a medir antes de tocar números.
 
 ## La antesala y los niveles abiertos (Pía, 25 dic 2026)
-- **Cinco nichos y cuatro circuitos de luz**: el primero va con la sala, 4 y 5 comparten uno, y al quinto cerrado lo tapa la mancha de `uNegro` (`main.js`). Un sexto necesita otra solución.
+- **Siete nichos y cuatro circuitos de luz**: el primero va con la sala y los demás de a dos (2-3, 4-5, 6-7); si de un par solo hay uno abierto, al cerrado lo tapa la mancha de `uNegro` (`main.js`).
 - **`nivel` 0 es la antesala** en `main.js`, la sala y los textos; en el motor es `est.sala` (plano `M.sala`, no `genera`) y `est.nivel` queda en 1. Ahí `paso` retorna antes del monstruo y del final.
 - **Abiertos = el más hondo pasado + 1.** Lo decide solo `trastienda/avance.js`: cuenta `paso` y también los récords viejos (`mejor`), para no quitarle nada a quien ya había salido. `juegos/trastienda-avance.js` lo junta con la cuenta (`users/<uid>/club/trastienda`, sin reglas nuevas).
 - **En una sala mandan los niveles de quien la abrió** (`est.hastas`, `quienAbre`); los demás no necesitan ninguno. Si se va, o calla 25 s (`mudo`), abre otro con los suyos.

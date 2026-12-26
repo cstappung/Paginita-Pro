@@ -48,7 +48,7 @@ export function crea(h) {
         case "duda": suena("rgarg", { v: 0.6, r: 1.1, en: [a, 0.6, b], d: 7 }); S.gar = 1.6; break;
         case "pierde": di("olfatea sin encontrar nada", suena("olf0", { v: 0.9, r: 1.1, en: [a, 0.5, b], d: 8 }), { x: a, z: b }); S.gar = 2; break;
         case "come": di("algo termina de comer", suena("rgarg", { v: 0.6, r: 0.8, en: [a, 0.5, b], d: 8 }), { x: a, z: b }); break;
-        case "lava": if (a === yo) suena("aguaq0", { v: 0.4 }); break;
+        case "lava": if (a === yo) suena("charco0", { v: 0.4, igual: 1 }); break;
         case "vuelve": if (a === yo) { suena("zumbaoidos", { v: 0.5, bus: G.cuerpo }); suena("jadeo", { v: 0.7, bus: G.cuerpo, t: 0.7 }); S.fase = 2.8; } break;
       } return true;
     },

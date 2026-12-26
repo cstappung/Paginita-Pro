@@ -141,7 +141,7 @@
   function aplica(est, e) {
     const o = est.sup, [t, a, b, c, d] = e;
     if (t === "hace") { if (b === "cortina") { if (!o.cam[c] || o.cam[c].st) return false; pasaA(est, c, 1); return true; } if (b === "nevera") { if (!o.nev[c]) return false; o.nev[c] = 0; return true; } return false; }
-    if (a === "abre" || a === "revienta" || a === "hiela" || a === "arregla") { if (!o.cam[b]) return false; const st = { abre: 0, revienta: 3, hiela: 2, arregla: 0 }[a]; if (o.cam[b].st !== st) pasaA(est, b, st); if (a === "hiela") { o.presas = Math.max(o.presas, c); if (c > 1) o.gana = o.gana || est.t; } }
+    if (a === "abre" || a === "revienta" || a === "hiela" || a === "arregla") { if (!o.cam[b]) return false; const st = { abre: 0, revienta: 3, hiela: 2, arregla: 0 }[a]; if (o.cam[b].st !== st) pasaA(est, b, st); if (a === "hiela") { o.cam[b].quien = c > 1 ? 1 : 0; o.presas = Math.max(o.presas, c); if (c > 1) o.gana = o.gana || est.t; } }
     else if (a === "madre") { o.madre = 1; est.inq.madre = 1; } else if (a === "come") { const l = est.latas.filter(l => !l.comida).sort((p, q) => H2(p.x - b, p.z - c) - H2(q.x - b, q.z - c))[0]; if (l) l.comida = est.t; } else if (a === "vuelve") { const j = est.jug[b]; if (!j) return false; pone(j, c, d, e[5]); } else if (a === "encierra") est.inq.cam = b;
     return true;
   }

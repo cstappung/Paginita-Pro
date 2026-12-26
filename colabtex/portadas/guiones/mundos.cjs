@@ -56,6 +56,15 @@ module.exports = {
         const x = 44.35, z = 29.41, a = Math.PI / 2; T.ciego = false; T.est.jug[0].linterna = 0; T.vista.s.on = 0; T.est.dir.calma = 99; T.ctx.ajustes.movimiento = false; let d = 2.95, ve = .25;
         window.anda = () => { const q = T.est.inq, k = 1 / 30; d -= k * .14; ve = Math.min(.96, ve + k * .16); q.x = q.xa = x - Math.sin(a) * d; q.z = q.za = z - Math.cos(a) * d; q.giro = a + Math.PI; q.v = q.anda = .22; q.ve = ve; q.est = "acecha"; q.fuera = false; q.t = 3; T.est.t += k; T.est.dir.tension = 0; Object.assign(T.ctx.cuerpo, { miedo: 0, F: 0 }); T.pinta(k); }; T.pon(x, z, a, .2); T.sinNegro(); for (let i = 0; i < 6; i++) anda(); }); },
     cuadro: s => s.ev(() => anda()) },
+  trastiendaurgencias: { url: "juegos/trastienda/index.html?semilla=9&nivel=6&c=baja&dpr=1", lento: 1, vista: [960, 720], dur: 5, foto: 3.4, css: QUITA + ".ts-meta,.ts-aviso,.ts-dice,.ts-usa,.ts-pila{display:none!important}",
+    async prepara(s) { await s.p.waitForFunction(() => window.__trastienda && __trastienda.estado === "portada", null, { timeout: 120000 });
+      await s.ev(() => { const T = __trastienda; T.para = true; T.ciego = true; T.accion("solo"); T.accion("adentro"); T.avanza(60, {}); T.ciego = false;
+        const m = T.est.mapa; let i0 = 0, n0 = 0; for (let i = 0; i < m.dirs.length; i++) { let n = 0; while (m.dirs[i + n] === m.dirs[i]) n++; if (n > n0) { n0 = n; i0 = i; } }
+        const D = [[1, 0], [0, 1], [-1, 0], [0, -1]][m.dirs[i0]], a = m.ruta[i0], q = T.est.inq, e = T.est; let u = 4, d = 4.9, t = 0; e.hos.alarma = .01; e.hos.hito = 1; e.jug[0].linterna = 1; T.vista.s.on = 1; T.ctx.ajustes.movimiento = false;
+        window.anda = () => { const k = 1 / 30; t += k; u += k * 1.5; d -= k * .4; const x = a.x + D[0] * u, z = a.z + D[1] * u; T.pon(x, z, Math.atan2(D[0], D[1]) + Math.sin(t * 2.5) * .02, .02 + Math.sin(t * 5) * .008);
+          Object.assign(q, { fuera: false, est: "viene", x: x - D[0] * d, z: z - D[1] * d, giro: Math.atan2(-D[0], -D[1]), v: 2.05, anda: 2.05, ve: .9, t: 3 }); q.xa = q.x; q.za = q.z; e.t += k; e.dir.tension = 0; Object.assign(T.ctx.cuerpo, { miedo: 0, F: 0 }); T.pinta(k); };
+        T.sinNegro(); for (let i = 0; i < 24; i++) anda(); }); },
+    cuadro: s => s.ev(() => anda()) },
 
   mascotas: { pagina: `<!doctype html><html lang="es"><body style="margin:0"><iframe id="f" src="juegos/mascotas/index.html" style="border:0;width:100vw;height:100vh;display:block"></iframe><script>
     const C = (k, i) => "ma:u~" + k + i, ahora = 1795014000000, E = (n, e, w) => ({ v: 1, n, e, g: 40, s: { hunger: 92, happiness: 95, energy: 90, hygiene: 96 }, ls: Date.now(), w });

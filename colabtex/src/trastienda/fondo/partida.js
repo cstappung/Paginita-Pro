@@ -64,7 +64,7 @@ let bajon = 0; export const apaga = () => { bajon = 3.4; };
 export function luces(est, sec, dt, des, T, j, ruido) {
   const m = [1, 1, 1, 1], q = est.inq; bajon = Math.max(0, bajon - dt);
   if (est.hos) { const al = est.hos.alarma; for (let i = 0; i < 4; i++) m[i] = i < est.hos.hito && (j.falta || 0) < Hospital.faltaDe(est, est.mapa.cortes[i].x, est.mapa.cortes[i].z) ? 0.05 : al ? 0.54 : 0.92; }
-  else for (let i = 0; i < 4; i++) m[i] = est.sup.gana ? 1 : est.sup.presas ? 0.6 : 0.8;
+  else for (let i = 0; i < 4; i++) m[i] = est.sup.gana ? 1 : est.sup.presas ? [0.10, 0.62, 0.42, 1][i] : 0.8; // con la madre, media sala queda a oscuras
   if (bajon > 0) { const v = bajon > 2.9 ? (des ? (ruido(Math.floor(T * 22)) > 0.5 ? 0.8 : 0.1) : (bajon - 2.9) * 2) : bajon < 0.6 ? 1 - bajon / 0.6 : 0.03; for (let i = 0; i < 4; i++) m[i] *= v; }
   for (let i = 0; i < 4; i++) sec[i] += (m[i] - sec[i]) * Math.min(1, dt * (bajon > 0 ? 26 : 2.2));
   // la mancha que apaga los tubos alrededor de él
