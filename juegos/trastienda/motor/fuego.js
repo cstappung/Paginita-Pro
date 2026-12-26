@@ -68,7 +68,7 @@
     if (f.e === "fogon") prueba("farol", 0, F.fogon.x, F.fogon.z, 1.75, 0.2, F.fogon);
     else if (f.e === "nido") prueba("farol", 1, F.nido.x, F.nido.z, 1.5, 0.2, F.nido);
     else if (f.e === "piso") prueba("farol", 2, f.x, f.z, 1.7, abajo, { t: "farol" });
-    if (f.e !== "caldera") prueba(mio && f.l ? "caldera" : "fria", 0, F.caldera.x, F.caldera.z, 1.45, 0.1, F.caldera);
+    if (f.e !== "caldera") prueba(mio && f.l ? "caldera" : "fria", 0, F.caldera.x, F.caldera.z, 1.75, 0.1, F.caldera);
     if (!mio) return;
     if (f.l) F.mecheros.forEach((o, i) => { if (!prendido(est, i)) prueba("mechero", i, o.x, o.z, 1.5, 0, o); });
     else {

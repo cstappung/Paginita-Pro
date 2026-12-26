@@ -116,7 +116,7 @@ export function crea(ctx) {
   }
   function evento(e, es) {
     est = es; if (!ac || !mapa) return; const q = est.inq, k = e[1], mio = k === yo, j = est.jug[k] || est.jug[yo], en = mio ? null : [j.x, 0.1, j.z];
-    const X = DICE[nv];
+    const X = DICE[nv]; if (nv === 2) delFarol(e, es);
     switch (e[0]) {
       case "pie": { if (nv === 3 && Motor.cuantaAgua(es, e[3], e[4]) > 0.02 && j.dentro < 0) { const m = e[2], h = Math.min(1, j.hasta || 0.3); suena(m === 1 ? elige("aguaq", 3) : m === 3 ? elige("aguac", 3) : elige("agua", 5), { v: (m === 1 ? 0.2 : m === 3 ? 0.85 : 0.46) * (0.6 + 0.6 * h) * azar(0.88, 1.08), r: azar(0.92, 1.08) * (1.1 - 0.2 * h), en: mio ? null : [e[3], 0.05, e[4]], eco: mio ? 0.45 : 1, d: 6, largo: mio && m === 3 ? 0.3 : 0 }); break; } const m = e[2], ag = m === "agacha" || m === 1, co = m === "corre" || m === 3; const n = ag ? elige("agacha", 4) : co ? elige("corre", 4) : moja(e[3], e[4]) ? elige("charco", 4) : elige("pie", 6); suena(n, { v: (ag ? 0.16 : co ? 0.62 : 0.34) * azar(0.85, 1.1), r: azar(0.94, 1.07), en: mio ? null : [e[3], 0.05, e[4]], eco: mio ? co ? 0.5 : 0.28 : 1, d: 4, largo: mio && co ? 0.16 : 0 }); break; }
       case "linterna": suena("linterna", { v: 0.4, r: e[2] ? 1 : 0.88, en, eco: 0.2 }); break;
@@ -177,6 +177,24 @@ export function crea(ctx) {
     }
     void q;
   }
+  // Los túneles: la llama que hay que traer (motor/fuego.js)
+  function delFarol(e, es) {
+    const F = mapa.fuego, f = es.fue; if (!F || !f) return;
+    if (e[0] === "tapa") { const mio = e[1] === yo, j = es.jug[e[1]]; suena("cajon", { v: 0.20, r: e[2] ? 2.1 : 1.8, en: mio ? null : [j.x, 0.9, j.z], eco: 0.2, largo: 0.12 }); return; }
+    if (e[0] === "tentado") { dice("arrulla a la llama", suena("arrullo", { v: 0.8, en: [es.inq.x, 1.9, es.inq.z], d: 8 }), es.inq.x, es.inq.z); S.gar = 3; return; }
+    if (e[0] === "mechero") { const o = F.mecheros[e[1]], en = [o.x, 1.6, o.z]; if (e[2]) suena("bocanada", { v: 0.35, r: 1.9, en, d: 4, eco: 0.3 }); else dice("sopla un mechero", suena("seapaga", { v: 0.7, r: 1.3, en, d: 9, eco: 0.6 }), o.x, o.z); return; }
+    if (e[0] === "suelta_puerta") { const o = F.caldera; dice("se suelta la compuerta", suena("callan", { v: 1, r: 0.9, en: [mapa.salida.x, 1.4, mapa.salida.z], d: 22, eco: 1.2 }), o.x, o.z); suena("llave", { v: 0.8, r: 0.7, en: [mapa.salida.x, 1.2, mapa.salida.z], d: 18, t: 0.3 }); return; }
+    if (e[0] !== "farol") return; const mio = e[2] === yo, x = e[3], z = e[4], en = mio ? null : [x, 0.9, z], q = es.inq;
+    switch (e[1]) {
+      case "toma": case "roba": suena("tintineo", { v: 0.55, r: 1.15, en, eco: 0.5 }); suena("toma", { v: 0.5, en }); if (e[1] === "toma" && f.n === 1) { suena("corte", { v: 0.7, t: 0.5, eco: 0.5, largo: 0.8 }); suena("grave", { v: 0.4, t: 1.4 }); dice("se apagan las lámparas"); } break;
+      case "deja": suena("tintineo", { v: 0.4, r: 0.95, en: [x, 0.1, z], d: 4 }); suena("pila", { v: 0.4, r: 0.7, en: [x, 0.1, z] }); break;
+      case "apaga": dice("se apaga la llama", suena("seapaga", { v: 0.6, r: 1.6, en, eco: 0.3, d: 5 }), mio ? null : x, z); if (mio) suena("grave", { v: 0.35, r: 1.3 }); break;
+      case "prende": suena("bocanada", { v: 0.5, r: 1.6, en, eco: 0.3 }); break;
+      case "quita": dice("se lleva el farol", suena("arrullo", { v: 0.7, r: 1.1, en: [q.x, 1.7, q.z], d: 9 }), q.x, q.z); suena("tintineo", { v: 0.8, en: [q.x, 1, q.z], d: 9, t: 0.2 }); break;
+      case "cuelga": dice("cuelgan un farol, lejos", suena("tintineo", { v: 1, r: 0.9, en: [F.nido.x, 1.5, F.nido.z], d: 14, eco: 1.2 }), F.nido.x, F.nido.z); break;
+      case "caldera": { const o = F.caldera, p = [o.x, 1.1, o.z]; suena("bocanada", { v: 1.1, r: 0.8, en: p, d: 14, eco: 1 }); suena("sube", { v: 0.8, en: p, d: 14, t: 0.6 }); suena("tren", { v: 0.5, r: 0.7, en: p, d: 14, t: 1.2 }); dice("prende la caldera", null, o.x, o.z); break; }
+    }
+  }
 
   function cuadro(es, j, dt, T, cam) {
     est = es; if (!ac || !mapa || mudo) return; const t = ac.currentTime, jug = ctx.estado() === "juega", q = est.inq, te = est.dir.tension, m = cam.matrixWorld.elements, x = m[12], y = m[13], z = m[14]; S.cam.x = x; S.cam.z = z; S.cam.g = Math.atan2(m[8], m[10]);
@@ -191,7 +209,7 @@ export function crea(ctx) {
         const sitio = (h, l, vivo, y, al, k) => { for (const u of h) if (u.i >= 0 && !vivo.includes(u.i)) { alli(u, 0, 0, 0, 0); u.i = -1; } for (const i of vivo) { let u = h.find(w => w.i === i); if (!u) { u = h.find(w => !(w.i >= 0)); if (!u) continue; u.i = i; } alli(u, l[i].x, y, l[i].z, k(i), al); } };
         sitio(G.fuga, mapa.vapor || [], nv === 2 ? cerca(mapa.vapor, i => Motor.nube(est, i)) : [], 0.5, 3.4, i => 0.95 * Motor.nube(est, i));
         sitio(G.motor, mapa.tableros, nv === 3 ? cerca(mapa.tableros, i => est.tab[i]) : [], 0.6, 4, () => 0.6);
-        const ar = est.latas; sitio(G.fuego, ar, nv === 2 ? cerca(ar, i => est.t - ar[i].t0 < Motor.K.bengala ? 1 : 0) : [], 0.1, 4, i => 0.9 * lim((Motor.K.bengala - est.t + ar[i].t0) / 2, 0, 1));
+        const ar = mapa.fuego ? [...[["fogon", 0.55], ["caldera", est.fue && est.fue.e === "caldera" ? 1 : 0]].map(([n, v]) => ({ x: mapa.fuego[n].x, z: mapa.fuego[n].z, v })), ...est.latas] : est.latas; sitio(G.fuego, ar, nv === 2 ? cerca(ar, i => ar[i].v !== undefined ? ar[i].v : est.t - ar[i].t0 < Motor.K.bengala ? 1 : 0) : [], 0.1, 4, i => ar[i].v !== undefined ? ar[i].v : 0.9 * lim((Motor.K.bengala - est.t + ar[i].t0) / 2, 0, 1));
       }
     }
     if (G.tarareo) {

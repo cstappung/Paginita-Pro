@@ -285,8 +285,8 @@
     function elFuego() {
       const lejos = q => dSal[q.c] + q.d * 0.7, l = cand.slice().sort((a, b) => lejos(b) - lejos(a)), f0 = l[r.ent(0, 1)], dF = distancias(libre, f0.c), o = {}; if (dSal[f0.c] < 52 / CEL || f0.d < 30 / CEL) return null; // hay que ir lejos, y volver
       const otros = mejor.t.filter(q => dF[q.c] > 14 / CEL).sort((a, b) => dF[a.c] + dSal[a.c] - dF[b.c] - dSal[b.c]);
-      for (const [n, q, t, hueco, d] of [["fogon", f0, "caldera", 0.9, 0.85], ["nido", otros[0], "estante", 0.9, 0.62], ["caldera", salas[salida.sala], "tablero", 1.0, 0.6], ["llegada", inicioSala, "tablero", 1.0, 0.6]]) {
-        const p = contraMuro(q, t, hueco); if (!p) return null; if (n !== "llegada") ponMueble(t, p.x, p.z, p.g, { que: n }); const f = frente(p, d); marca(f.x, f.z, 0.4, 0.4, 2); o[n] = { x: p.x, z: p.z, g: p.g, sala: q.i, fx: f.x, fz: f.z };
+      for (const [n, q, t, hueco, d] of [["fogon", f0, "caldera", 0.9, 0.85], ["nido", otros[0], "estante", 0.9, 0.62], ["caldera", salas[salida.sala], "caldera", 0.7, 0.85], ["llegada", inicioSala, "tablero", 1.0, 0.6]]) {
+        let p = null; for (let v = 0; v < 5 && !p; v++) p = contraMuro(q, t, hueco); if (!p) return null; if (n !== "llegada") ponMueble(t, p.x, p.z, p.g, { que: n }); const f = frente(p, d); marca(f.x, f.z, 0.4, 0.4, 2); o[n] = { x: p.x, z: p.z, g: p.g, sala: q.i, fx: f.x, fz: f.z };
       }
       return o;
     }
@@ -359,7 +359,7 @@
 
     // Los tres ductos que salen de la salida: cada uno termina en su tablero.
     // En los túneles son dos: el que va de donde se despierta a la caldera, para saber qué hay que encender, y el que va de ahí al fogón.
-    const ductos = T2 ? [ducto(s, fuego.caldera, fuego.fogon, 0), ducto(s, fuego.llegada, fuego.caldera, 2)] : tableros.map((t, k) => ducto(s, salida, t, k)), guias = [];
+    const ductos = T2 ? [ducto(s, fuego.caldera, fuego.fogon, 0), ducto(s, fuego.caldera, fuego.nido, 1), ducto(s, fuego.llegada, fuego.caldera, 2)] : tableros.map((t, k) => ducto(s, salida, t, k)), guias = [];
     if (ductos.some(d => !d)) return null;
     for (const d of ductos) for (let i = 1; i < d.length; i++) { const [ax, az] = d[i - 1], [bx, bz] = d[i], n = Math.ceil((Math.abs(bx - ax) + Math.abs(bz - az)) / 0.5); for (let k = 0; k <= n; k++) guias.push([ax + (bx - ax) * k / n, az + (bz - az) * k / n]); }
     const limpio = (x0, z0, x1, z1) => { const n = Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(z1 - z0)) / 0.1); for (let i = 0; i <= n; i++) if (en(Math.floor((x0 + (x1 - x0) * i / n) / CEL), Math.floor((z0 + (z1 - z0) * i / n) / CEL))) return false; return true; };
