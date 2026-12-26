@@ -8,11 +8,12 @@
    (`q.harto`) se va en cuanto le quitas los ojos de encima.
 
    Estados: `ronda` busca huéspedes; `acecha` va a tu espalda; `persigue` es
-   desde la campanilla hasta que te alcanza; `investiga`, un reloj o un espejo. */
+   desde la campanilla hasta que te alcanza; `investiga`, el timbre del mesón, sus cosas o un espejo;
+   `libre`: le mostraste su retrato y te lleva al ascensor (`guia`, hotel.js). */
 (function (raiz, fabrica) {
-  if (typeof module === "object" && module.exports) module.exports = fabrica();
-  else raiz.TrastiendaBotones = fabrica();
-})(typeof self !== "undefined" ? self : this, function () {
+  if (typeof module === "object" && module.exports) module.exports = fabrica(require("./hotel.js"));
+  else raiz.TrastiendaBotones = fabrica(raiz.TrastiendaHotel);
+})(typeof self !== "undefined" ? self : this, function (Hotel) {
   "use strict";
   const AVISO = 1.1, AQUI = 2.3; // lo que espera después de la primera campanilla (cada una apura la siguiente); a qué distancia la toca
 
@@ -33,6 +34,7 @@
   const paciencia = (est, T) => (5 + T * 2.5) * (est.op.tranquilo ? 0.7 : 1);
 
   function paso(est, H) {
+    if (est.hotel.libre) return Hotel.guia(est, H);
     const { M, DT, h2, lim, pon, camina, seVen } = H, q = est.inq, D = est.dir, T = est.tab[0] + est.tab[1] + est.tab[2], tranq = est.op.tranquilo ? 1 : 0, ox = q.x, oz = q.z;
     q.t += DT; const vivos = H.activos(est);
     if (q.est === "atrapa") { if (q.t > 2.7) H.retira(est, est.varios ? 24 - T * 4 : 36 - T * 6); return; }
@@ -43,14 +45,14 @@
     /* --- lo miran: ni un dedo --- */
     if (activo && mirado(est, H)) {
       if (!(q.fijo > 0) && est.t - (q.vistoT || -99) > 7 && cerca < 16) est.ev.push(["visto", q.x, q.z, cerca]);
-      q.vistoT = est.t; q.fijo = 0.22; q.harto = (q.harto || 0) + DT;
+      q.vistoT = est.t; q.fijo = 0.22; if (!vivos.some(p => p.haz > 0 && Hotel.DURA[p.hazQ || p.mira && p.mira.q])) q.harto = (q.harto || 0) + DT; // que lo miren de cerca o le muestren algo lo distrae
       if (q.est === "persigue") { pon(q, "acecha"); q.tregua = 2.5 - T * 0.5; } else if (q.oido > 0) q.oido = 0;
       if (q.harto > paciencia(est, T) && !q.irse) { q.irse = 1; est.ev.push(["cede", q.x, q.z]); }
     }
     if (activo && q.fijo > 0) { q.fijo -= DT; q.v = 0; q.anda = 0; if (D.corte > 0.5) D.corte -= DT; return; } // un parpadeo de gracia
     if (activo && q.irse) { q.irse = 0; q.harto = 0; q.bobo = 0; H.retira(est, 14 - T * 2 + est.r() * 7); return; } // dejas de mirar, y ya no está
 
-    /* --- la campana de un reloj lo llama --- */
+    /* --- el timbre, o sus maletas abiertas, lo llaman --- */
     if (D.corte > 0) { D.corte -= DT; if (D.corte <= 0 && q.est !== "persigue") {
       D.calma = 0; q.fuera = false; if (cerca > 36 || cerca < 14) { const c = H.aDistancia(est, j, 20, 32); if (c >= 0) H.manda(est, c); }
       q.sosp = { x: D.donde.x, z: D.donde.z, que: "corte", t: est.t }; pon(q, "investiga"); q.duda = 0.4; est.ev.push(["llamado", q.x, q.z]);
@@ -65,7 +67,8 @@
 
     switch (q.est) {
       case "lejos": {
-        D.calma -= DT; if (q.meta < 0 || camina(est, q.meta, 1.15)) q.meta = H.lejano(est, 30);
+        D.calma -= DT * (vivos.some(p => p.cua >= 0) ? 2.2 : 1); if (q.meta < 0 || // con un retrato en la mano, vuelve antes
+          camina(est, q.meta, 1.15)) q.meta = H.lejano(est, 30);
         if (D.calma <= 0) { const c = H.aDistancia(est, j, 15, 28); if (c >= 0) H.manda(est, c); q.fuera = false; q.harto = 0; q.irse = 0; q.fijo = 0; q.toques = 0; pon(q, "ronda"); q.meta = -1; q.vueltas = 0; }
         break;
       }

@@ -75,6 +75,7 @@ export async function crea(ctx, mat, piezas) {
     else if (q === "tablero" && i >= 0) { const c = m.tableros[i], h = est.baja[i], v1 = h < 0.12 ? h : Math.min(1, 0.05 + h * h * 0.95), a = -1 + v1 * 2; P = enMueble(c, 0, 1.35 - Math.sin(a) * 0.125 - 0.004, 0.075 + Math.cos(a) * 0.125); W = su(j.haz * 12); rx = 0.75 - v1 * 0.55; ry = -0.35; }
     else if (q === "fusible" && i >= 0) { P = enMueble(m.tableros[i], -0.185, 1.335, 0.13 - 0.045 * su((j.haz - 0.35) * 2)); W = su(j.haz * 5); lleva = "fusible"; rx = 0.55; ry = -0.1; }
     else if (q === "registra" && i >= 0) { const v1 = su((j.haz - 0.12) / 0.36), e2 = su((j.haz - 0.5) * 8); P = enMueble(m.cajones[i], Math.sin(T * 9) * 0.05 * e2 - 0.02, 0.90 + 0.04 * e2 + Math.sin(T * 13) * 0.016 * e2, 0.31 + 0.33 * v1 + 0.03 - 0.12 * e2 + Math.sin(T * 6) * 0.05 * e2); W = su(j.haz * 9); rx = mz(0.25, 0.42, e2); ry = -0.3 - 0.15 * e2; }
+    else if (q === "muestra") { P = B.set(-0.10, -0.165, -0.40).applyMatrix4(cam.matrixWorld); W = su(j.haz * 8); rx = 0.9; ry = -0.2; } // sostiene el retrato
     else if (q === "salida") { P = enMueble(m.salida, -0.12, 1.06, 0.13); W = su(j.haz * 6); rx = 0.5; }
     else if (q === "rescate" && i >= 0) { P = manilla(m.casilleros[i], Math.sin(T * 26) * 0.02 + 0.02, false); W = su(j.haz * 6); rx = 0.95; }
     if (P) B.copy(P).applyMatrix4(inv.copy(cam.matrixWorld).invert());
@@ -117,7 +118,7 @@ export async function crea(ctx, mat, piezas) {
       const incl = lim(s.vfA, -0.09, 0.09) * mv;
       cam.position.set(x + cs * bx - sn * co * 0.05, s.y + by + res, z - sn * bx - cs * co * 0.05);
       s.roll += (lim(-(j.vx * cs - j.vz * sn) * mz(0.006, 0.013, co), -0.045, 0.045) * mv - s.roll) * k(0.1);
-      const baja3 = j.haz > 0 ? (NV === 5 ? { registra: -0.86, fusible: -0.62, tablero: -0.60 } : NV === 4 ? { registra: -1.0 } : { caldera: -0.38, deja: -0.75, registra: NV === 2 ? -1.02 : -0.88, fusible: -0.26, tablero: -0.2 })[j.hazQ] : undefined; s.aten = (s.aten || 0) + ((baja3 !== undefined ? Math.min(0, baja3 - alza) : 0) - (s.aten || 0)) * k(0.16); // baja la vista hacia lo que haces con las manos
+      const baja3 = j.haz > 0 ? (NV === 5 ? { registra: -0.86, fusible: -0.62, tablero: -0.60 } : NV === 4 ? { registra: -1.0, examina: 0.1, muestra: 0.06 } : { caldera: -0.38, deja: -0.75, registra: NV === 2 ? -1.02 : -0.88, fusible: -0.26, tablero: -0.2 })[j.hazQ] : undefined; s.aten = (s.aten || 0) + ((baja3 !== undefined ? baja3 > 0 ? (baja3 - alza) * 0.8 : Math.min(0, baja3 - alza) : 0) - (s.aten || 0)) * k(0.16); // baja la vista hacia lo que haces con las manos
       let g = giro + sx - Math.sin(f) * 0.009 * co * mv + Math.sin(T * 0.83) * 0.012 * hon, al = alza + s.aten + sy + incl - co * 0.012 - cae * 0.019 * mv + Math.sin(f * 2) * 0.002 * (1 - co) * an * mv + (cu.resp * 0.022 + Math.sin(T * 1.27) * 0.010) * hon, ro = s.roll + Math.sin(f) * mz(0.003 * an, 0.0145, co) * mv + Math.sin(T * 0.61) * 0.014 * hon;
       s.ren = 0; if (mete) { ro += 0.05 * tramo(u, 0.3, 0.5, 0.55, 0.8) * mv; cam.position.y -= 0.07 * tramo(u, 0.28, 0.48, 0.52, 0.75) * mv; }
       const est1 = est.inq.est === "atrapa" && j.caido > 0;

@@ -9,6 +9,7 @@ import * as Vapor from "./vapor.js";
 import * as Fuego from "./fuego.js";
 import * as Adornos from "./adornos.js";
 import * as Fila from "./fila.js";
+import * as Hotel from "./hotel.js";
 
 const { CEL, N, GIROS, azar } = M, TROZO = 8, ZOC = 0.095, SAL = 0.014;
 
@@ -98,6 +99,7 @@ export function crea(ctx, mapa, luz, mat, piezas) {
   const TINTES = Adornos.TINTES[NV] || {}, tinteDe = q => { const l = TINTES[q.t]; return l && l[Math.floor((q.v === undefined ? (q.k || 0) * 0.31 % 1 : q.v) * 3.99)]; };
   const TAPA = { maleta: ["maletaTapa", 0.185, -0.195], regalo: ["regaloTapa", 0.33, 0] }[mapa.cajones[0] && mapa.cajones[0].m && mapa.cajones[0].m.t];
   for (const q of mapa.muebles) {
+    if (q.t === "meson") continue; // la recepción: hotel.js
     const ry = q.g * Math.PI / 2, v = q.v || 0; let n = q.t; if (T2 && n === "tablero") n = "valvula"; if (n === "herramienta") { pon("herramientaTapa", q.x - Math.sin(ry) * 0.135, 0.212, q.z - Math.cos(ry) * 0.135, ry, [1.5, 0.34, 0.22]); lotes.herramientaTapa[lotes.herramientaTapa.length - 1][2] = q; } if (n === "archivador" && v > 0.6) n = "archivadorAbierto"; if (n === "mesa" && !T5) continue; if (TAPA && (n === "maleta" || n === "regalo")) { pon(TAPA[0], q.x + Math.sin(ry) * TAPA[2], TAPA[1], q.z + Math.cos(ry) * TAPA[2], ry, tinteDe(q)); lotes[TAPA[0]][lotes[TAPA[0]].length - 1][2] = q; }
     pon(n, q.x, 0, q.z, ry + (q.gira || (n === "silla" ? v * 0.5 - 0.25 : 0)), tinteDe(q) || (n === "silla" ? (v > 0.5 ? [1.5, 0.9, 0.5] : [0.8, 1, 0.75]) : n === "herramienta" ? [1.5, 0.34, 0.22] : n === "caldera" ? [0.78, 0.86, 0.80] : VERDE[n === "casillero" ? 0 : Math.floor(v * 3.99)])); lotes[n][lotes[n].length - 1][2] = q;
   }
@@ -156,6 +158,7 @@ export function crea(ctx, mapa, luz, mat, piezas) {
   const hojas = mapa.puertas.map(p => { const q = suelta(FIERRO ? "hojaMetal" : "hoja", T2 ? [0.62, 0.70, 0.62] : T3 ? [1.3, 2.0, 2.1] : [1, 1, 1]); if (p.eje === 0) { q.position.set(p.x, 0, p.z + 0.4925 * p.bis); q.userData.g = p.bis > 0 ? Math.PI / 2 : -Math.PI / 2; } else { q.position.set(p.x - 0.4925 * p.bis, 0, p.z); q.userData.g = p.bis > 0 ? 0 : Math.PI; } return q; });
   const relojes = T4 ? Adornos.relojes(mapa, suelta) : null, tortas = T5 ? Adornos.tortas(mapa, G, suelta, tinteDe) : null; // los "tableros" de estos niveles
   const palancas = T4 ? relojes.cuerdas : T5 ? [] : mapa.tableros.map(t => { if (T2) { const q = suelta("volante", ROJO); q.position.set(t.x + GIROS[t.g][0] * 0.352, 1.35, t.z + GIROS[t.g][1] * 0.352); q.rotation.order = "YXZ"; q.rotation.y = t.g * Math.PI / 2; return q; } const q = suelta("palanca"); q.castShadow = false; q.position.set(t.x + GIROS[t.g][0] * 0.075, 1.35, t.z + GIROS[t.g][1] * 0.075); q.rotation.order = "YXZ"; q.rotation.y = t.g * Math.PI / 2; return q; });
+  const hotel = T4 ? Hotel.crea({ ctx, mapa, mat, G, suelta }) : null;
   const cuelga = (sal, n, tinte) => { const q = suelta(n, tinte), d = GIROS[sal.g], l = [d[1], -d[0]]; q.position.set(sal.x - l[0] * 0.5 + d[0] * 0.02, 0, sal.z - l[1] * 0.5 + d[1] * 0.02); q.rotation.y = sal.g * Math.PI / 2; return q; };
   const sal = mapa.salida, ascensor = T4 ? Adornos.ascensor(sal, suelta, G) : null, hojaS = T4 ? new THREE.Group() : cuelga(sal, T2 ? "compuerta" : "hojaSalida", mapa.sala ? [1.25, 1.0, 0.62] : [0.62, 0.8, 0.66]), hojasN = mapa.sala ? [hojaS, cuelga(mapa.niveles[1], "compuerta", [0.62, 0.70, 0.62]), cuelga(mapa.niveles[2], "hojaSalida", [0.75, 1.6, 1.7]), cuelga(mapa.niveles[3], "hoja", [0.62, 0.30, 0.22]), cuelga(mapa.niveles[4], "hojaSalida", [1.9, 0.55, 0.6])] : [];
 
@@ -220,7 +223,7 @@ export function crea(ctx, mapa, luz, mat, piezas) {
   };
   const col = new THREE.Color();
   return {
-    hojaMalla, grupo: G, agua, vapor, fila, get sup() { return sup; }, marcasHechas: () => marcas,
+    hojaMalla, grupo: G, agua, vapor, fila, hotel, get sup() { return sup; }, marcasHechas: () => marcas,
     // Ajusta lo que se mueve al estado de la partida
     tiembla(i, f) { temblor[i] = f; }, // alguien golpea ese casillero
     cuadro(est, T, dt, p, cam) {
@@ -228,7 +231,7 @@ export function crea(ctx, mapa, luz, mat, piezas) {
       if (fono) { const a = fono.userData.a, s2 = est.fono > 0 && est.fono % 4 > 2.1 ? 1 : 0; const descolgado = est.descolgado; a.rotation.set(0, descolgado ? 0.5 : 0, s2 * Math.sin(T * 90) * 0.05); a.position.set(descolgado ? 0.17 : 0, descolgado ? 0.016 : 0.112 + s2 * Math.abs(Math.sin(T * 70)) * 0.004, descolgado ? 0.03 : -0.03); }
       elige(p);
       hojas.forEach((q, i) => { const v = est.puertas[i].v; q.rotation.y = q.userData.g + v * v * (3 - 2 * v) * 1.62; });
-      if (relojes) relojes.cuadro(est, T); if (tortas) tortas.cuadro(est, T, dt); if (fila && cam) fila.cuadro(est, T, dt, cam, ctx.vo || 0); if (ascensor) ascensor(est, dt); if (T2) palancas.forEach((q, i) => { q.rotation.z = -est.baja[i] * 7.5; }); else if (!T4) palancas.forEach((q, i) => { const b = est.baja[i], v = b < 0.12 ? b : Math.min(1, 0.05 + b * b * 0.95); q.rotation.x = -1.0 + v * 2.0; });
+      if (relojes) relojes.cuadro(est, T); if (hotel) hotel.cuadro(est, T, dt); if (tortas) tortas.cuadro(est, T, dt); if (fila && cam) fila.cuadro(est, T, dt, cam, ctx.vo || 0); if (ascensor) ascensor(est, dt); if (T2) palancas.forEach((q, i) => { q.rotation.z = -est.baja[i] * 7.5; }); else if (!T4) palancas.forEach((q, i) => { const b = est.baja[i], v = b < 0.12 ? b : Math.min(1, 0.05 + b * b * 0.95); q.rotation.x = -1.0 + v * 2.0; });
       const n = est.tab[0] + est.tab[1] + est.tab[2], pul = 0.6 + 0.4 * Math.sin(T * 3);
       pilotos.forEach((q, i) => q.material.color.copy(i < n ? col.setRGB(0.1, 2.4, 0.5) : col.setRGB(2.6 * pul, 0.06, 0.03)));
       luzTab.forEach((q, i) => q.material.color.copy(est.tab[i] ? col.setRGB(0.02, 0.02, 0.02) : col.setRGB(2.4, 0.08, 0.03)));
@@ -244,6 +247,6 @@ export function crea(ctx, mapa, luz, mat, piezas) {
       est.latas.forEach((l, i) => { let q = latas[i]; if (!q) { q = latas[i] = suelta(TIRA[0], TIRA[1]); q.userData.g = i * 1.7; } q.visible = true; q.position.set(l.x, l.y, l.z); if (T3) { if (l.fin || l.n) q.position.y = Math.max(-M.HONDO + 0.1, est.agua + 0.03 + Math.sin(T * 1.9 + i) * 0.012); q.rotation.set(Math.sin(T * 1.3 + i) * 0.25, q.userData.g, Math.cos(T * 1.1 + i) * 0.25); return; } if ((T2 || T4 || T5) && l.y < 0.05) { const u = est.t - l.t0, suena = T5 && u < Motor.K.bengala && l.fin ? Math.abs(Math.sin(T * 24)) * 0.012 : 0; q.position.y = REPOSA + suena; q.rotation.set(0, q.userData.g, suena * 6); return; } const w = Math.hypot(l.vx, l.vz); if (l.y > 0.05) { q.rotation.set(q.rotation.x + dt * 13, q.userData.g, q.rotation.z + dt * 7); } else { q.userData.r = (q.userData.r || 0) + w * dt / 0.033; q.rotation.set(Math.PI / 2, 0, w > 0.05 ? Math.atan2(l.vx, l.vz) + Math.PI / 2 : q.rotation.z); } }); for (let i = est.latas.length; i < latas.length; i++) latas[i].visible = false;
       while (marcas < est.marcas.length) { const o = est.marcas[marcas++], d = GIROS[o.g]; for (const a of [0.72, -0.78]) { const q = new THREE.Mesh(gCinta, matCinta); q.position.set(o.x + d[0] * 0.004, o.y, o.z + d[1] * 0.004); q.rotation.set(0, o.g * Math.PI / 2, a + (marcas % 5) * 0.03, "YXZ"); q.receiveShadow = true; G.add(q); } }
     },
-    suelta() { if (agua) agua.suelta(); if (llama) llama.suelta(); if (adornos) adornos.suelta(); if (fila) fila.suelta(); telas.forEach(t => t.dispose()); ctx.escena.remove(G); G.traverse(o => { if (o.geometry && !Object.values(piezas).includes(o.geometry)) o.geometry.dispose(); }); luz.suelta(); },
+    suelta() { if (agua) agua.suelta(); if (llama) llama.suelta(); if (adornos) adornos.suelta(); if (fila) fila.suelta(); if (hotel) hotel.suelta(); telas.forEach(t => t.dispose()); ctx.escena.remove(G); G.traverse(o => { if (o.geometry && !Object.values(piezas).includes(o.geometry)) o.geometry.dispose(); }); luz.suelta(); },
   };
 }

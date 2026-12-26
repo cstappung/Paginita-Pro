@@ -6,9 +6,9 @@
    dintel (se pasa por debajo de 2,1 m). Los muros van en múltiplos de tres
    celdas, para calzar con las palmetas de 60 cm del cielo raso. */
 (function (raiz, fabrica) {
-  if (typeof module === "object" && module.exports) module.exports = fabrica();
-  else raiz.TrastiendaMapa = fabrica();
-})(typeof self !== "undefined" ? self : this, function () {
+  if (typeof module === "object" && module.exports) module.exports = fabrica(require("./hotel.js"));
+  else raiz.TrastiendaMapa = fabrica(raiz.TrastiendaHotel);
+})(typeof self !== "undefined" ? self : this, function (Hotel) {
   "use strict";
   const CEL = 0.2, TEJ = 3, NT = 81, N = NT * TEJ + 1, LADO = N * CEL;
   const ALTO = 2.7, DINTEL = 2.1;
@@ -517,12 +517,13 @@
     }
 
     if (nv > 1) for (const o of sueltos) if (o.t === "nota") o.n += (nv - 1) * 10; // cada nivel tiene sus hojas: textos.js
-    return {
+    const mapa = {
       nivel: nv, hondo, pozas, vapor,
       N, CEL, ALTO: ALTOS[nv], DINTEL, LADO, s, libre, salas, deSala, NT,
       inicio: { x: des0.x, z: des0.z, giro: des0.giro, sala: inicioSala.i }, fono,
       salida, tableros, fuego, casilleros, puertas: hojas, vanos: T4 ? puertas.map(p => ({ x: p.x, z: p.z, eje: p.eje })) : undefined, muebles, tubos, ductos, sueltos, cajones, faltan,
     };
+    return T4 && !Hotel.prepara(mapa, { CEL, N, GIROS, azar, camina, cerca, distancias, ve }, sem) ? null : mapa; // el hotel no tiene tableros: hotel.js pone la recepción, los retratos y las pistas
   }
 
   /* La antesala: donde se elige el nivel caminando. Una sala de espera con cinco
