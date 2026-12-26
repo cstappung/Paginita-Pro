@@ -10,9 +10,9 @@ test("todo plano de abajo se puede ganar, y cada nivel trae sus propias hojas", 
   for (const nv of [2, 3, 4, 5]) for (let s = 100; s < 107; s++) {
     const m = M.genera(s, nv), anda = M.camina(m.s, m.muebles, 2), celda = (x, z) => M.cerca(anda, Math.floor(x / CEL), Math.floor(z / CEL), 7), d = M.distancias(anda, celda(m.inicio.x, m.inicio.z));
     const llega = (x, z, q) => { const c = celda(x, z); assert.ok(c >= 0 && d[c] >= 0, `nivel ${nv}, semilla ${s}: no se llega a ${q}`); return d[c] * CEL; };
-    assert.equal(m.nivel, nv); assert.equal(m.tableros.length, 3); assert.ok(llega(m.salida.x, m.salida.z, "la salida") > 15);
+    assert.equal(m.nivel, nv); assert.equal(m.tableros.length, nv === 3 ? 0 : 3); assert.ok(llega(m.salida.x, m.salida.z, "la salida") > 15);
     m.tableros.forEach((t, i) => llega(t.fx, t.fz, "lo que se acciona " + i)); m.cajones.forEach((o, i) => llega(o.fx, o.fz, "cajón " + i)); m.casilleros.forEach((c, i) => llega(c.fx, c.fz, "escondite " + i)); m.sueltos.forEach(o => llega(o.x, o.z, o.t));
-    assert.ok(m.cajones.filter(o => o.que === "fusible").length >= 3, `nivel ${nv}, semilla ${s}: faltan piezas`);
+    if (nv !== 3) assert.ok(m.cajones.filter(o => o.que === "fusible").length >= 3, `nivel ${nv}, semilla ${s}: faltan piezas`);
     const notas = m.sueltos.filter(o => o.t === "nota").map(o => o.n).sort((a, b) => a - b); assert.deepEqual(notas, [0, 1, 2, 3, 4, 5, 6].map(n => n + (nv - 1) * 10));
     if (nv === 2) assert.ok(m.vapor.length > 5); else if (nv === 3) assert.ok(m.pozas.length > 2);
     else m.tableros.forEach(t => assert.ok(m.tubos.some(u => u.vive && m.deSala[Math.floor(u.z / 0.6) * m.NT + Math.floor(u.x / 0.6)] === m.deSala[Math.floor(t.fz / 0.6) * m.NT + Math.floor(t.fx / 0.6)]) || !m.tubos.some(u => m.deSala[Math.floor(u.z / 0.6) * m.NT + Math.floor(u.x / 0.6)] === m.deSala[Math.floor(t.fz / 0.6) * m.NT + Math.floor(t.fx / 0.6)]), `nivel ${nv}, semilla ${s}: ${t.t || "reloj o torta"} a oscuras`));
@@ -49,18 +49,15 @@ test("túneles: en el casillero, los ojos cerrados no brillan y abiertos sí", (
   assert.equal(cerrados, 0); assert.ok(abiertos >= 2, `abiertos: ${abiertos} de 3`);
 });
 
-/* ---------- piscinas ---------- */
-test("piscinas: cada bomba sube el agua, y con la tercera se abre la salida", () => {
-  const e = T.crea(9, { nivel: 3 }), n = [e.agua]; e.dir.calma = 9999; for (let i = 0; i < 3; i++) { e.tab[i] = 1; for (let k = 0; k < 60 * 20; k++) T.paso(e, [nada]); n.push(e.agua); } assert.ok(n[0] < 0 && n[0] < n[1] && n[1] < n[2] && n[2] < n[3] && n[3] > 0.2, n.join());
-});
-function enAgua(s) { const e = T.crea(s, { nivel: 3 }), m = e.mapa, j = e.jug[0], anda = M.camina(m.s, m.muebles, 2); e.suc = []; const c = anda.findIndex((v, i) => { if (!v) return false; const [x, z] = centro(i); return [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].every(([a, b]) => T.cuantaAgua(e, x + a, z + b) > 0.05); }); assert.ok(c >= 0); const [x, z] = centro(c); Object.assign(j, { x, z, xa: x, za: z }); for (let i = 0; i < 90; i++) T.paso(e, [nada]); return { e, j, q: e.inq, x, z }; }
+/* ---------- piscinas (el agua, los tapones y las rejas: trastienda-piscinas.test.cjs) ---------- */
+function enAgua(s) { const e = T.crea(s, { nivel: 3 }), m = e.mapa, j = e.jug[0], anda = M.camina(m.s, m.muebles, 2); e.suc = []; const c = anda.findIndex((v, i) => { if (!v || m.hondo[i] !== 1) return false; const [x, z] = centro(i); return [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].every(([a, b]) => T.cuantaAgua(e, x + a, z + b) > 0.05); }); assert.ok(c >= 0); const [x, z] = centro(c); Object.assign(j, { x, z, xa: x, za: z }); for (let i = 0; i < 90; i++) T.paso(e, [nada]); return { e, j, q: e.inq, x, z }; }
 test("el Bañista: quieto se para debajo de ti y se va; si te mueves, te atrapa", () => {
   for (const mueve of [false, true]) { const { e, j, q, x, z } = enAgua(9), dicho = []; e.dir.calma = 0; Object.assign(q, { fuera: false, x: x + 1.2, z, est: "busca", t: 0, meta: -1, vueltas: 0, oido: 0, cas: -1 });
     let como = "", bajo = 0; for (let k = 0; k < 60 * 12 && !como && q.est !== "lejos"; k++) { T.paso(e, [{ giro: 0, az: mueve && bajo > 40 ? -1 : 0 }]); if (bajo) bajo++; for (const v of e.ev) { dicho.push(v[0]); if (v[0] === "debajo") bajo = 1; if (v[0] === "atrapa") como = v[2]; } }
     assert.ok(dicho.includes("debajo"), dicho.join()); if (mueve) assert.ok(como === "movio" || como.startsWith("alcanza"), como); else { assert.equal(como, ""); assert.ok(dicho.includes("desiste")); } }
 });
 test("el Bañista: correr en el agua lo llama, y por el borde seco no te siente", () => {
-  const { e, j, q, x, z } = enAgua(9); e.dir.calma = 0; let c = -1; for (let i = 0; i < e.pisaInq.length && c < 0; i++) if (e.pisaInq[i]) { const [a, b] = centro(i), d = Math.hypot(a - x, b - z); if (d > 5 && d < 6) c = i; } assert.ok(c >= 0); const [a, b] = centro(c); Object.assign(q, { fuera: false, x: a, z: b, est: "ronda", t: 0, meta: -1 });
+  const { e, j, q, x, z } = enAgua(9); e.dir.calma = 0; let c = -1; for (let i = 0; i < e.pisaInq.length && c < 0; i++) if (e.pisaInq[i]) { const [a, b] = centro(i), d = Math.hypot(a - x, b - z); if (d > 2.6 && d < 3.6 && e.mapa.poza[i] === e.mapa.poza[M.cerca(e.pisaInq, Math.floor(x / CEL), Math.floor(z / CEL), 2)]) c = i; } assert.ok(c >= 0); const [a, b] = centro(c); Object.assign(q, { fuera: false, x: a, z: b, est: "ronda", t: 0, meta: -1 });
   let oyo = 0; for (let k = 0; k < 90 && !oyo; k++) { T.paso(e, [{ giro: 0, az: k % 40 < 20 ? 1 : -1, corre: true }]); oyo += e.ev.filter(v => v[0] === "oyo" || v[0] === "ve").length; } assert.ok(oyo);
   const s = T.crea(9, { nivel: 3 }), k = s.jug[0]; s.suc = []; const seco = M.camina(s.mapa.s, s.mapa.muebles, 2).findIndex((v, i) => v && T.cuantaAgua(s, ...centro(i)) === 0); [k.x, k.z] = centro(seco); T.paso(s, [{ giro: 0, az: 1, corre: true }]); assert.equal(k.ola || 0, 0);
 });

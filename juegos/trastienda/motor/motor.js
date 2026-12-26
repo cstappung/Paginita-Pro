@@ -91,7 +91,8 @@
   function lugar(est, i, k) { // en ronda alrededor de donde se despierta
     if (!k) return i;
     const a = i.giro + [0, 2.1, -2.1, 3.14][k], c = M.cerca(est.libreInq, Math.floor((i.x - Math.sin(a) * 0.9) / CEL), Math.floor((i.z - Math.cos(a) * 0.9) / CEL), 9);
-    return c < 0 ? i : { x: (c % N + 0.5) * CEL, z: ((c / N | 0) + 0.5) * CEL, giro: i.giro };
+    const p = c < 0 ? i : { x: (c % N + 0.5) * CEL, z: ((c / N | 0) + 0.5) * CEL, giro: i.giro };
+    return est.rejas && !M.ve(est.mapa.s, i.x, i.z, p.x, p.z) ? i : p; // en las piscinas, nunca del otro lado de un muro: podría quedar detrás de una reja
   }
   /* ---------- la antesala: ahí solo se camina y se elige una puerta ----------
      Abre el anfitrión, y valen los niveles que él pasó. Si se fue, abre el siguiente que quede, con los suyos. */
@@ -504,6 +505,7 @@
       const v = Math.min(h2(x - est.inq.x, z - est.inq.z), 24) + Math.min(h2(x - j.x, z - j.z), 18) + Math.min(h2(x - est.mapa.salida.x, z - est.mapa.salida.z), 10) + est.r() * 5;
       if (v > mv) { mv = v; mejor = { x, z }; }
     }
+    if (!mejor) mejor = est.mapa.inicio;
     j.x = mejor.x; j.z = mejor.z; j.giro = est.r() * 6.28; j.alza = 0; j.bateria = Math.max(0.12, j.bateria - 0.25); j.linterna = 0; j.aire = 0.5; j.dentro = -1; j.vistoT = 9; j.dist = null;
     est.ev.push(["despierta", k, j.vidas]);
   }

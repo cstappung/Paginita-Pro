@@ -37,7 +37,7 @@
       for (const v of est.ev) switch (v[0]) { // est.ev trae todavía lo del paso anterior
         case "ve": di("corre", 6, 0.8); apunta = null; break;
         case "rescata": if (v[1] === k) voz.cola.push([est.t + 0.5, "saca"]); else if (v[2] === k) voz.cola.push([est.t + 1.4, "gracias"]); break;
-        case "corte": voz.cola.push([est.t + 1.6, "corte"]); break;
+        case "rebalsa": case "corte": voz.cola.push([est.t + 1.6, "corte"]); break;
         case "apaga": if (dt < 24) di("apaga", 12, 1); break;
         case "debajo": if (di("debajo", 10, 0.6)) apunta = null; break;
         case "perdio": voz.cola.push([est.t + 3, "sefue"]); break;
