@@ -9,7 +9,7 @@
    Corre en varios workers (luz-obrero.js) o en Node para las pruebas. */
 export const FILAS = 12; // puntos de luz en los 2,7 m de un muro
 const PI = Math.PI;
-const RHOS = [null, { muro: 0.6, cielo: 0.7, piso: 0.24, mueble: 0.35 }, { muro: 0.34, cielo: 0.28, piso: 0.2, mueble: 0.3 }, { muro: 0.68, cielo: 0.6, piso: 0.52, mueble: 0.45 }, { muro: 0.3, cielo: 0.62, piso: 0.16, mueble: 0.28 }, { muro: 0.62, cielo: 0.7, piso: 0.42, mueble: 0.5 }]; // cuánta luz devuelve cada cosa, por nivel
+const RHOS = [null, { muro: 0.6, cielo: 0.7, piso: 0.24, mueble: 0.35 }, { muro: 0.34, cielo: 0.28, piso: 0.2, mueble: 0.3 }, { muro: 0.68, cielo: 0.6, piso: 0.52, mueble: 0.45 }, { muro: 0.3, cielo: 0.62, piso: 0.16, mueble: 0.28 }, { muro: 0.62, cielo: 0.7, piso: 0.42, mueble: 0.5 }, { muro: 0.5, cielo: 0.68, piso: 0.36, mueble: 0.45 }, { muro: 0.6, cielo: 0.5, piso: 0.5, mueble: 0.4 }]; // cuánta luz devuelve cada cosa, por nivel
 
 /* Las caras de muro, en tiras: cada tira es un rectángulo de la hoja de luz. */
 export function tiras(m) {

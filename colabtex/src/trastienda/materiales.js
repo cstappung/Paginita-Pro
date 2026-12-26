@@ -2,6 +2,7 @@
    linterna y su sombra) y suman la luz calculada del lugar, el reflejo de los
    tubos y la mugre. */
 import * as THREE from "three";
+import * as Fondo from "./fondo/materiales.js";
 
 export const COMUN = /* glsl */`
 uniform vec4 uSec; uniform vec4 uNegro; uniform vec4 uInq; uniform sampler2D tPlanoD, tPlanoI, tTubos, tMugre, tSondas;
@@ -73,7 +74,7 @@ export function crea(ctx) {
   const carg = new THREE.TextureLoader(), listas = [];
   const tex = (n, color) => { let si; listas.push(new Promise(r => { si = r; })); const t = carg.load(ctx.url("tex/" + n + ".webp"), si, undefined, si); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (color) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, ctx.render.capabilities.getMaxAnisotropy()); return t; };
   const doble = o => o.side === THREE.DoubleSide ? " if (!gl_FrontFacing) nMun = -nMun;" : ""; // una tela se ve por los dos lados
-  const X = { papelC: tex("papel_c", 1), papelN: tex("papel_n"), alfC: tex("alfombra_c", 1), alfN: tex("alfombra_n"), cieC: tex("cielo_c", 1), cieN: tex("cielo_n"), hormC: tex("hormigon_c", 1), hormN: tex("hormigon_n"), mugre: tex("mugre"), pintura: tex("pintura"), carton: tex("carton"), madera: tex("madera") };
+  const X = { papelC: tex("papel_c", 1), papelN: tex("papel_n"), alfC: tex("alfombra_c", 1), alfN: tex("alfombra_n"), cieC: tex("cielo_c", 1), cieN: tex("cielo_n"), hormC: tex("hormigon_c", 1), hormN: tex("hormigon_n"), mugre: tex("mugre"), pintura: tex("pintura"), carton: tex("carton"), madera: tex("madera"), mojado: { value: Array.from({ length: 12 }, () => new THREE.Vector4(0, 0, 0, 0)) } };
   U.tMugre = { value: X.mugre };
 
   // `cuerpo`: deja diffuseColor, rug, nMun, E, oc y espej. Va antes de las luces.
@@ -308,9 +309,9 @@ export function crea(ctx) {
       vec2 id = floor(vMun.xz / .6), u = vMun.xz / 1.2, en = fract(vMun.xz / .6); vec4 c = texture2D(tCieC, u); vec3 n = texture2D(tCieN, u).xyz; float a = texture2D(tMugre, vMun.xz * .13 + .5).r, b = texture2D(tMugre, vMun.xz * .41).r, fi = texture2D(tMugre, vMun.zx * .5).b, h = h12(id), nu = texture2D(tMugre, vMun.xz * .16 + .13).b * .6 + texture2D(tMugre, vMun.xz * .47).b * .4;
       vec3 cel = mix(vec3(.36, .60, .74), vec3(.92, .90, .84), smoothstep(.44, .62, nu)); c.rgb *= mix(vec3(1.), cel, .85) * (.88 + .14 * h); c.rgb *= mix(vec3(1.), vec3(.60, .47, .30), smoothstep(.25, .8, a * (.5 + h)) * .7); c.rgb *= .9 + .2 * fi; c.rgb *= mix(vec3(1.), vec3(.24, .18, .18), mancha(a * .55 + b * .4 + fi * .35) * .8); // un cielo pintado, con nubes
       float bor = max(abs(en.x - .5), abs(en.y - .5)); vec4 D, I; plano(vMun, 1., D, I); diffuseColor = vec4(c.rgb, 1.); rug = n.b; vec2 r = n.xy * 2. - 1. + (h12(id + 9.) - .5) * .03; nMun = normalize(vec3(r.x, vNor.y > 0. ? 1. : -1., -r.y)); E = irrad(D, I, vMun); if (h12(id + 31.) < .010 && bor < .475) { diffuseColor.rgb *= .015; E *= .25; }` });
-  const NV = { 2: { muro: muro2, zocalo: zocalo2, piso: piso2, cielo: cielo2 }, 3: { muro: muro3, zocalo: zocalo3, piso: piso3, cielo: cielo3, poza, borde }, 4: { muro: muro4, zocalo: zocalo4, piso: piso4, cielo: cielo4 }, 5: { muro: muro5, zocalo: zocalo5, piso: piso5, cielo: cielo5 } }, hechos = {};
+  const NV = { 2: { muro: muro2, zocalo: zocalo2, piso: piso2, cielo: cielo2 }, 3: { muro: muro3, zocalo: zocalo3, piso: piso3, cielo: cielo3, poza, borde }, 4: { muro: muro4, zocalo: zocalo4, piso: piso4, cielo: cielo4 }, 5: { muro: muro5, zocalo: zocalo5, piso: piso5, cielo: cielo5 } }, ...Fondo.superficies({ hecho, X, VMU, PMU, DMU }) }, hechos = {};
   // Lo propio de cada nivel: sus superficies (se arman al pedirlas), el color de su luz y el alto de su cielo.
-  const LUZ = { 1: [[1, .972, .86], [1, .885, .63], 1, [.6, .3]], 2: [[1, .66, .30], [1, .62, .34], .62, [.55, .055]], 3: [[.84, .97, 1], [.70, .94, .93], 1.12, [.6, .3]], 4: [[1, .78, .46], [1, .62, .36], .92, [.22, .22]], 5: [[1, .94, .84], [1, .84, .72], 1, [.6, .3]] };
+  const LUZ = { 1: [[1, .972, .86], [1, .885, .63], 1, [.6, .3]], 2: [[1, .66, .30], [1, .62, .34], .62, [.55, .055]], 3: [[.84, .97, 1], [.70, .94, .93], 1.12, [.6, .3]], 4: [[1, .78, .46], [1, .62, .36], .92, [.22, .22]], 5: [[1, .94, .84], [1, .84, .72], 1, [.6, .3]], ...Fondo.LUZ };
   const nivel = (nv, alto) => { const [a, b, k, t] = LUZ[nv]; U.uTubo.value.set(...a); U.uReb.value.set(...b); U.uK.value = k; U.uTam.value.set(...t); U.uTecho.value = alto; U.uAgua.value = -9; U.uBronce.value = nv === 4 ? 1 : 0; if (nv === 1) return { muro, zocalo, piso, cielo }; return hechos[nv] || (hechos[nv] = Object.fromEntries(Object.entries(NV[nv]).map(([n, f]) => [n, f()]))); };
   // Un globo: látex brillante que deja pasar algo de luz. El color va por instancia (aTinte) o en `tinte`.
   const globo = tinte => hecho({}, { vert: tinte ? "varying vec3 vLoc;\n" : "attribute vec3 aTinte; varying vec3 vTin; varying vec3 vLoc;\n", vertPos: (tinte ? "" : "vTin = aTinte; ") + "vLoc = position;", decl: tinte ? "uniform vec3 uTinte; varying vec3 vLoc;\n" : "varying vec3 vTin; varying vec3 vLoc;\n", extra: tinte ? { uTinte: { value: tinte } } : {}, cuerpo: /* glsl */`
