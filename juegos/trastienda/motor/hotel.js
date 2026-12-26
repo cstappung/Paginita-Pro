@@ -104,6 +104,7 @@
     h.culpa = gente.indexOf(el); h.cuadros = col.map((o, i) => ({ x: o.x, z: o.z, g: o.g, fx: o.fx, fz: o.fz, ap: nombres[i], ras: gente[i] }));
     // Qué rasgo cuenta cada pista. El que lleva puesto (4) tiene que poder verse en el uniforme: la humita o el clavel.
     const suyo = r() < 0.5 ? 3 : 4; h.orden = [...r.baraja([0, 1, 2, 3, 4].filter(t => t !== suyo)), suyo];
+    m.ductos = []; // los caños del techo llevaban a los relojes, y a los relojes ya no hay que ir
     return true;
   }
 
