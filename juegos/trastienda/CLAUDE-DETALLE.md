@@ -22,11 +22,12 @@ tableros, fusibles ni escondites.
 
 ### 6, el hospital: el Camillero
 - Un corredor de 208 tramos que dobla sobre sí mismo. La alarma suena sola: no se puede esperar al comienzo.
-- No se cansa y va más rápido que quien camina. Se le gana botando cosas (`tum`), cerrando cortafuegos (`cor`, `vida` 11, 9,5 y 8 s) y no siguiendo los letreros chuecos (`miente`), que llevan a un fondo ciego.
+- No se cansa y va más rápido que quien camina. Se le gana botando cosas (`tum`), cerrando cortafuegos (`cor`, `vida` 8,5, 7 y 6 s) y no siguiendo los letreros chuecos (`miente`), que llevan a un fondo ciego.
 - El letrero derecho siempre dice la verdad y el chueco siempre miente: es la única pista, una prueba lo comprueba. Nunca van tres iguales seguidos.
 - Después de cerrar un cortafuego hay 3 s en que seguir apretando no lo abre (`cerroT`): la misma tecla hace las dos cosas y la gente la deja apretada.
 - Al atraparte se despierta en el último cortafuego que alguien pasó (`hito`).
-- Medido (12 partidas): sin cuidado 2, cuidado medio 11, mucho 12, de a dos 12. Dura cerca de 2 min 40 s.
+- Si una puerta está entre él y alguien se decide por el camino a pie (`medio`), no por el lado: el pasillo da la vuelta y él cruzaba puertas cerradas.
+- Medido (12 partidas): sin cuidado 1, cuidado medio 10, mucho 12, de a dos 12. Dura cerca de 2 min 40 s.
 
 ### 7, el supermercado: la Rastrera
 - No ve ni oye: sigue las pisadas unos segundos detrás. El piso mojado no las guarda y lava los zapatos; la carne de los congeladores la distrae.

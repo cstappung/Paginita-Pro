@@ -22,7 +22,7 @@
 })(typeof self !== "undefined" ? self : this, function (M) {
   "use strict";
   const { CEL, N, NT, GIROS, TEJ } = M, CX = 16, CZ = 20, PX = 5, PZ = 4, LARGO = 208;
-  const R = { cierra: 1.25, destraba: 1.1, vida: [11, 9.5, 8], choca: 2.1, cae: 0.55, frente: 1.45, tramo: 3 };
+  const R = { cierra: 1.25, destraba: 1.1, vida: [8.5, 7, 6], choca: 2.1, cae: 0.55, frente: 1.45, tramo: 3 };
   const DIR = [[1, 0], [0, 1], [-1, 0], [0, -1]];
   const centro = c => ({ x: (c % CX) * 3 + 1.6, z: (c / CX | 0) * 2.4 + 1.3 });
   const celda = (x, z) => Math.floor(z / CEL) * N + Math.floor(x / CEL);
@@ -179,6 +179,8 @@
   const cajaDe = c => { const a = c.ancho / 2; return c.eje === 0 ? [c.x - 0.06, c.z - a, c.x + 0.06, c.z + a] : [c.x - a, c.z - 0.06, c.x + a, c.z + 0.06]; };
   const topes = est => { est.topes = est.mapa.cortes.filter((_, i) => est.hos.cor[i] === 1).map(cajaDe); };
   // ¿Se interpone un cortafuego cerrado?
+  // ¿El cortafuego está en el camino de él a `j`? No sirve mirar a qué lado queda: el pasillo da la vuelta, y él cruzaba la puerta cerrada como si nada.
+  function medio(est, c, q, j) { if (!j.dist) return lado(c, j.x, j.z) > 0; const d = (x, z) => { const k = M.cerca(est.libreInq, Math.floor(x / CEL), Math.floor(z / CEL), 5); return k < 0 ? 1e9 : j.dist[k]; }; return d(c.x, c.z) < d(q.x, q.z); }
   function entre(est, a, b) { return est.mapa.cortes.findIndex((c, i) => est.hos.cor[i] === 1 && lado(c, a.x, a.z) * lado(c, b.x, b.z) < 0 && Math.min(Math.hypot(a.x - c.x, a.z - c.z), Math.hypot(b.x - c.x, b.z - c.z)) < 2.2); }
 
   function siempre(est, H) {
@@ -226,7 +228,6 @@
     const m = est.mapa; let peor = 0; for (const p of H.activos(est)) peor = Math.max(peor, p.falta || 0); for (const p of est.jug) if (p.caido > 0 || p.espera) { const h = est.hos.hito, i = h ? m.cortes[h - 1].i + 2 : 1; peor = Math.max(peor, faltaDe(est, m.ruta[i].x, m.ruta[i].z)); }
     let mejor = null, md = 1e9; m.ruta.forEach(p => { const c = M.cerca(est.libreInq, Math.floor(p.x / CEL), Math.floor(p.z / CEL), 5); if (c < 0) return; const d = Math.abs(m.falta[c] * CEL - peor - metros); if (d < md) { md = d; mejor = c; } });
     if (peor + metros > m.total + 4) mejor = M.cerca(est.libreInq, Math.floor(m.pabellon.cx / CEL), Math.floor(m.pabellon.cz / CEL), 5); H.manda(est, mejor); est.inq.v = 0;
-    m.cortes.forEach((c, i) => { if (est.hos.cor[i] === 1 && lado(c, est.inq.x, est.inq.z) > 0) return; });
   }
   function paso(est, H) {
     const { DT, h2, lim, pon, camina } = H, q = est.inq, o = est.hos, m = est.mapa, tranq = est.op.tranquilo ? 1 : 0, ox = q.x, oz = q.z; q.t += DT; q.ciego = 0;
@@ -240,7 +241,7 @@
     let j = vivos[0], dc = 1e9; for (const p of vivos) { const d = H.camino(est, p); if (d < dc) { dc = d; j = p; } } q.cerca = dc; q.quien = est.jug.indexOf(j); for (const p of vivos) p.vistoT = H.seVen(est, q.x, q.z, p.x, p.z) ? 0 : p.vistoT + DT;
 
     // Un cortafuego cerrado: a golpes
-    const k = m.cortes.findIndex((c, i) => o.cor[i] === 1 && h2(c.x - q.x, c.z - q.z) < R.frente + 0.55 && lado(c, q.x, q.z) < 0 && lado(c, j.x, j.z) > 0);
+    const k = m.cortes.findIndex((c, i) => o.cor[i] === 1 && h2(c.x - q.x, c.z - q.z) < R.frente + 0.55 && lado(c, q.x, q.z) < 0 && medio(est, c, q, j));
     if (k >= 0) {
       if (q.est !== "golpea") { pon(q, "golpea"); q.cual = k; est.ev.push(["pasa", "topa", k]); } q.v = 0; const a = o.vida[k]; o.vida[k] -= DT * (tranq ? 0.75 : 1);
       if (Math.floor(a / 1.3) !== Math.floor(o.vida[k] / 1.3)) est.ev.push(["pasa", "golpe", k, Math.max(0, o.vida[k] / R.vida[k])]);
@@ -258,7 +259,7 @@
     /* A qué paso viene. De lejos trota para no perderse; de cerca afloja un poco: se tiene que
        poder escapar por las piernas, y perder por los errores. */
     const T = o.hito, cerca = dc < 11 && q.est !== "lejos"; if (cerca && q.est !== "persigue") { pon(q, "persigue"); if (est.t - (q.gritoT || -99) > 14) { q.gritoT = est.t; est.dir.persecuciones++; H.animo(j); est.ev.push(["ve", q.quien, q.x, q.z]); } } else if (dc > 15 && q.est === "persigue") pon(q, "viene");
-    const v = (dc > 26 ? 5.6 : dc > 16 ? 4.6 + T * 0.08 : dc > 8 ? 3.9 + T * 0.10 : 3.5 + T * 0.12) * (tranq ? 0.88 : 1) * lim(0.45 + q.t * 0.6, 0, 1), g0 = q.giro;
+    const v = (dc > 24 ? 6.4 : dc > 15 ? 4.9 + T * 0.08 : dc > 8 ? 3.9 + T * 0.10 : 3.5 + T * 0.12) * (tranq ? 0.88 : 1) * lim(0.45 + q.t * 0.6, 0, 1), g0 = q.giro;
     camina(est, j.distC, v); const gd = Math.abs(Math.atan2(Math.sin(q.giro - g0), Math.cos(q.giro - g0))) / DT; if (gd > 2.2) { q.v *= 0.955; if (est.t - (q.chilla || -9) > 1.6) { q.chilla = est.t; est.ev.push(["pasa", "curva", q.x, q.z]); } } // en las esquinas derrapa
     H.pisa(est, ox, oz);
   }

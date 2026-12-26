@@ -83,3 +83,10 @@ test("en celular cada nivel nombra sus botones, y los que no sirven se van", () 
   const f = fs.readFileSync(path.join(__dirname, "../src/trastienda/control.js"), "utf8"), T = new Function("return " + /TIRA = (\[[^\]]*\])/.exec(f)[1])();
   assert.equal(T[6], null); assert.match(T[7], /carne/); assert.match(f, /bot\.aguanta\.hidden = !m/); // sin esto los niveles 6 y 7 no abrían con pantalla táctil
 });
+
+test("hospital: el Camillero no cruza una puerta cerrada en toda una partida", () => {
+  for (const s of [2, 5]) { const e = T.crea(s, { nivel: 6 }), r = H.robot(e, 0, 0.8), m = e.mapa, DD = [[1, 0], [0, 1], [-1, 0], [0, -1]]; let cerradas = 0;
+    const lado = c => (e.inq.x - c.x) * DD[c.d][0] + (e.inq.z - c.z) * DD[c.d][1];
+    while (!e.fin && e.t < 400) { const antes = m.cortes.map(lado), cor = [...e.hos.cor]; T.paso(e, [r()]); m.cortes.forEach((c, i) => { if (cor[i] === 1 && e.hos.cor[i] === 1 && Math.hypot(e.inq.x - c.x, e.inq.z - c.z) < 2.2 && !e.inq.fuera) { cerradas++; assert.ok(!(antes[i] < 0 && lado(c) > 0), `semilla ${s}, puerta ${i}`); } }); }
+    assert.ok(cerradas > 0); }
+});

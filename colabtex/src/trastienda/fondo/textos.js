@@ -5,7 +5,7 @@
 export const NOTAS6 = [
   ["Nos subieron a dos camillas y la tuya dobló para el otro lado.", "Va a sonar una alarma. Cuando suene, corre, y sigue las flechas verdes hasta urgencias.", "— Nora"],
   ["El camillero es muy alto y muy correcto. Empuja una camilla con las correas abiertas, y la camilla va vacía.", "Leí la etiqueta. Tiene tu nombre."],
-  ["Las puertas cortafuego se cierran desde este lado. Mantén la mano en la barra hasta que baje entera.", "La rompe igual. Pero son diez segundos, y diez segundos son un pasillo completo."],
+  ["Las puertas cortafuego se cierran desde este lado. Mantén la mano en la barra hasta que baje entera.", "La rompe igual. Pero son ocho segundos, y ocho segundos son un pasillo completo."],
   ["Los letreros derechos dicen la verdad. El que está chueco, no.", "Le hice caso a uno. Terminaba en una pieza con una cama hecha."],
   ["Bota lo que puedas a tu espalda: percheros, estantes, biombos.", "Las ruedas se traban. Se detiene, lo aparta con mucho cuidado, y recién ahí sigue."],
   ["Me escondí a descansar y oí las ruedas. No se apura: sabe que la que se cansa soy yo.", "No gastes todo el aire de una vez. Corre, camina, corre."],
