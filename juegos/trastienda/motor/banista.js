@@ -2,8 +2,8 @@
    Vive del otro lado del agua: solo se ve en el reflejo. No ve ni oye; siente
    las olas (`j.ola`, metros a la redonda). Si dejas de moverte antes de que
    llegue, te pierde y se para debajo de ti, planta con planta, hasta que se
-   aburre. Al principio solo puede ir por las piscinas; con dos bombas andando
-   el agua cubre los bordes y va a cualquier parte.
+   aburre. Solo va donde hay agua (piscinas.js): vaciar una piscina se la quita,
+   pero mientras los caños rebalsan los bordes quedan mojados y va a cualquier parte.
 
    `q.oido` corre mientras espera debajo de alguien o sacude una silla. */
 (function (raiz, fabrica) {
@@ -14,16 +14,23 @@
 
   // Por dónde puede ir, y qué piscina es cada una (no se comunican, salvo por los desagües: él aparece en otra).
   function mascara(est, H) {
-    const { M } = H, N = M.N, L = est.libreInq, h = est.mapa.hondo, mar = est.agua > 0.02, o = new Uint8Array(N * N), de = new Int16Array(N * N).fill(-1); let n = 0;
-    for (let i = 0; i < N * N; i++) o[i] = L[i] && (mar || h[i]) ? 1 : 0;
+    const { M } = H, N = M.N, L = est.libreInq, h = est.mapa.hondo, mar = est.agua > 0.02, moja = [...firma(est, H)].map(Number), o = new Uint8Array(N * N), de = new Int16Array(N * N).fill(-1); let n = 0;
+    for (let i = 0; i < N * N; i++) o[i] = L[i] && (h[i] ? mar && h[i] === 1 || moja[est.mapa.poza[i] - 1] : mar) ? 1 : 0;
     for (let i = 0; i < N * N; i++) { if (!o[i] || de[i] >= 0) continue; const p = [i]; de[i] = n; let c = 0; while (p.length) { const a = p.pop(); c++; for (const b of [a - 1, a + 1, a - N, a + N]) if (o[b] && de[b] < 0) { de[b] = n; p.push(b); } } void c; n++; }
-    est.pisaInq = o; est.charco = de; est.mar = mar; est.inq.campoC = -2; est.inq.meta = -1;
+    est.pisaInq = o; est.charco = de; est.mar = mar; est.moja = firma(est, H); est.inq.campoC = -2; est.inq.meta = -1;
   }
+  // Qué piscinas le sirven ahora: si cambia, hay que volver a mirar por dónde puede ir.
+  const firma = (est, H) => est.mapa.pozas.map((p, i) => p.honda ? est.nada : est.poz[i] + H.M.HONDO > 0.32 ? 1 : 0).join("");
   const empieza = (est, H) => mascara(est, H);
+  // Le vaciaron el agua: si alcanza, se mete en la que tenga al lado; si no, se va por los caños.
+  function cambia(est, H) {
+    mascara(est, H); const q = est.inq, { CEL, N } = H.M; if (q.est === "atrapa") return; const c = H.M.cerca(est.pisaInq, Math.floor(q.x / CEL), Math.floor(q.z / CEL), 12), x = (c % N + 0.5) * CEL, z = ((c / N | 0) + 0.5) * CEL;
+    if (c < 0) { H.retira(est, 14 + est.r() * 8); H.manda(est, 0); const l = est.pisaInq.indexOf(1); if (l >= 0) H.manda(est, l); } else if (H.h2(x - q.x, z - q.z) > 0.4) { q.x = x; q.z = z; }
+  }
 
   function paso(est, H) {
     const { M, DT, h2, lim, pon, camina, K } = H, { CEL, N } = M, q = est.inq, D = est.dir, T = est.tab[0] + est.tab[1] + est.tab[2], tranq = est.op.tranquilo ? 1 : 0, ox = q.x, oz = q.z;
-    if (est.agua > 0.02 !== est.mar) mascara(est, H);
+    if (est.agua > 0.02 !== est.mar || est.paso % 12 === 0 && firma(est, H) !== est.moja) cambia(est, H);
     q.t += DT; const vivos = H.activos(est);
     if (q.est === "atrapa") { if (q.t > 2.7) H.retira(est, est.varios ? 24 - T * 4 : 45 - T * 6); return; }
     if (!vivos.length) { q.v = 0; return; }

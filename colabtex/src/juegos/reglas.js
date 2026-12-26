@@ -114,8 +114,8 @@ const REGLAS = {
   trastienda: {
     lema: "Terror en los Backrooms: apaga la luz para poder salir.",
     secciones: [
-      ["La historia", "Entraste por una puerta que ya no está. Alrededor hay oficinas vacías, papel mural amarillo y tubos que zumban. No estás solo. Más abajo hay túneles, y debajo de los túneles, piscinas. De ahí sube una escalera a un hotel, y en el hotel hay un ascensor que llega a una fiesta."],
-      ["Los cinco niveles", "Se parte en el primero, y <b>al salir de uno se abre el siguiente</b>. Desde que sales de las oficinas, el juego empieza en una sala tranquila con <b>cinco puertas</b>: camina hasta la del nivel que quieras y mantenla para bajar; las cerradas tienen el letrero en rojo. En una sala con amigos <b>cuentan los niveles de quien la abrió</b>, y es quien elige la puerta: los demás no necesitan haber pasado ninguno. En todos los niveles hay <b>tres cosas que accionar</b>, a dos les falta una pieza, y al final se abre la salida con luz verde. Lo que cambia es el monstruo, y con él todo lo demás."],
+      ["La historia", "Entraste por una puerta que ya no está. Alrededor hay oficinas vacías, papel mural amarillo y tubos que zumban. No estás solo. Más abajo hay túneles, y debajo de los túneles, piscinas. De ahí sube una escalera a un hotel, y en el hotel hay un ascensor que llega a una fiesta. Detrás de la fiesta hay un hospital, y desde el hospital alguien corrió hasta un supermercado abierto toda la noche."],
+      ["Los siete niveles", "Se parte en el primero, y <b>al salir de uno se abre el siguiente</b>. Desde que sales de las oficinas, el juego empieza en una sala tranquila con <b>siete puertas</b>: camina hasta la del nivel que quieras y mantenla para bajar; las cerradas tienen el letrero en rojo. En una sala con amigos <b>cuentan los niveles de quien la abrió</b>, y es quien elige la puerta: los demás no necesitan haber pasado ninguno. Cada nivel tiene su monstruo y <b>su propia manera de abrir la salida</b>: en unos hay que ayudar al lugar, en otros esconderse, correr o poner una trampa. La salida es siempre la de luz verde."],
       ["Nivel 1, las oficinas", "Baja la palanca de los <b>tres tableros eléctricos</b> y vuelve a la <b>puerta verde</b>. Los tubos de acero del cielo unen la puerta con cada tablero: síguelos. Cada tablero que bajas deja una parte del lugar a oscuras. A dos les falta el <b>fusible</b>: hay en los archivadores cerrados."],
       ["El Inquilino", lista([
         "<b>Camina cuando tú caminas</b> y da un paso de más. Si te detienes a escuchar, ese paso lo delata.",
@@ -124,41 +124,62 @@ const REGLAS = {
         "De cerca, la <b>linterna en la cara</b> lo encandila un momento. Gasta pila, y no vuelve a servir enseguida."
       ])],
       ["Nivel 2, los túneles", lista([
-        "Cierra <b>tres llaves de vapor</b>. A dos les falta el <b>volante</b>: está en las cajas de herramientas. Las cañerías llevan a cada llave.",
-        "<b>El Farolero</b> tiene una lámpara por cabeza y busca luces. Si <b>su lámpara se apaga, te vio</b>: apaga la tuya y muévete, porque viene a oscuras hacia donde estabas.",
-        "Las <b>nubes de vapor</b> tapan la vista: detrás de una no te ve. Cada llave que cierras apaga las de su lado.",
+        "La compuerta sube con vapor y su caldera está fría. Queda <b>una sola llama</b>: el farol que cuelga del fogón viejo, al otro lado. Tráela, enciende la caldera, aguanta veinte segundos y sal. Las cañerías guían: cinta <b>azul</b> a la caldera, <b>roja</b> al fogón, <b>blanca</b> al rincón de él.",
+        "La tecla de la linterna <b>tapa el farol</b>. Tapado no se ve, pero la llama <b>se ahoga</b> en unos veinte segundos. Destapado, <b>correr o cruzar vapor lo apaga</b>.",
+        "Si se apaga, enciéndelo de nuevo en el fogón, en una bengala o en un <b>mechero</b> de los muros que hayas prendido al pasar.",
+        "Si te atrapa con el farol, <b>se lo lleva a su rincón</b> y hay que quitárselo. También puedes dejarlo en el piso, mirando hacia abajo: es el mejor señuelo, pero se lo lleva.",
+        "<b>El Farolero</b> tiene una lámpara por cabeza y busca luces. Si <b>su lámpara se apaga, te vio</b>: apaga o tapa la tuya y muévete, porque viene a oscuras hacia donde estabas.",
+        "Las <b>nubes de vapor</b> tapan la vista: detrás de una no te ve.",
         "En vez de latas hay <b>bengalas</b>: se queda mirándolas hasta que se consumen.",
         "Dentro del casillero <b>cierra los ojos</b> cuando te alumbre (Espacio, mantenido): brillan con la luz."
       ])],
       ["Nivel 3, las piscinas", lista([
-        "Enciende <b>tres bombas</b>. Cada una hace <b>subir el agua</b>, y con la tercera se abre la salida.",
-        "A dos les falta la <b>llave</b>: está en los desagües del fondo, así que hay que sumergirse un momento.",
+        "La salida es una <b>escalera cortada</b> sobre una piscina honda y vacía. Bucea y saca los <b>tapones</b> de las demás: su agua se junta ahí, y con la honda llena <b>nadas hasta la escalera</b>. Tú eliges cuáles; las grandes suben más.",
+        "Las <b>rejas</b> flotan en el agua de la piscina que lleva su número: vacíala y se hunden.",
+        "Con cada tapón los caños <b>rebalsan</b> y el agua tapa los bordes un rato. Mientras dura, el monstruo llega a cualquier parte y no puedes sacar otro.",
         "<b>El Bañista</b> no se ve de pie: solo en el <b>reflejo del agua</b>, cabeza abajo. No oye ni mira: <b>siente las olas</b>. Correr en el agua lo trae; agachado, casi nada.",
-        "Si lo tienes cerca, <b>no te muevas</b>. Se va a parar justo debajo de ti, y si no haces olas, se va. Por el borde seco no te siente.",
+        "Si lo tienes cerca, <b>no te muevas</b>. Se va a parar justo debajo de ti, y si no haces olas, se va. Por el borde seco no te siente, y <b>donde no hay agua no puede estar</b>: una piscina vacía es terreno tuyo.",
         "El refugio son las <b>sillas altas</b>. Si la sacude, agárrate (Espacio, mantenido). Las <b>boyas</b> hacen olas donde caen y lo llevan para allá."
       ])],
       ["Nivel 4, el hotel", lista([
-        "Dales cuerda a <b>tres relojes de pie</b> para que llegue el ascensor. A dos les falta la <b>llave de cuerda</b>: está en las maletas. Los caños de bronce del techo llevan a cada reloj.",
+        "Aquí hay que <b>averiguar quién era el Botones</b>. Fue uno de los ocho huéspedes de los retratos. Empieza por el <b>libro de registro</b> del mostrador: dice cuál era su pieza. En su <b>ropero</b> y en dos <b>maletas con un botón negro</b> hay más pistas, y la última la lleva puesta él.",
+        "Las pistas quedan en tu <b>libreta</b> (Tab, o el botón de notas): tacha a los que no calzan. Con cuatro queda uno solo.",
+        "<b>Descuelga su retrato y muéstraselo</b> de frente. Si acertaste, te guía hasta el ascensor; si no, se ofende y viene por ti. El <b>timbre</b> del mostrador lo llama.",
         "<b>El Botones</b> solo camina <b>cuando nadie lo mira</b>. Mientras lo tengas a la vista y con luz, es un muñeco. Si lo miras un buen rato se cansa, y se va en cuanto le das la espalda.",
         "Llega por detrás y, antes de tomarte, <b>toca su campanilla</b>: date vuelta de inmediato.",
-        "Los relojes andando <b>dan la hora y cortan la luz</b> un momento, y a oscuras avanza. Mientras más relojes, más dura el corte. Suenan dos segundos antes.",
+        "Mientras más averiguas, más despierta el hotel: los relojes echan a andar solos, <b>dan la hora y cortan la luz</b> un momento, y a oscuras avanza. Suenan dos segundos antes.",
         "Un <b>espejo</b> en el piso lo deja quieto mirándose. Dentro de un <b>ropero</b> hay que seguir vigilándolo por la persiana (Espacio, mantenido). En grupo, basta con que lo mire uno."
       ])],
       ["Nivel 5, la fiesta", lista([
-        "Sopla las velas de <b>tres tortas</b> y vuelve a la puerta verde. A dos les falta la <b>vela grande</b>: está en los regalos. Los banderines llevan a cada torta, y cada una que soplas apaga su lado.",
-        "<b>El Animador</b> tiene un globo por cabeza y quiere público. <b>Mientras lo miras, el globo se infla</b>; cuando no le cabe más aire, corre. Baja la vista y se desinfla. Si ya corre, escapa <b>sin darte vuelta</b>.",
-        "Puedes <b>cerrar los ojos</b> en cualquier parte (Espacio, mantenido) y caminar a tientas: su <b>tarareo</b> dice dónde está. Si nadie lo mira, se aburre y se va.",
+        "Aquí no hay nada que activar: hay que <b>irse escondido entre los invitados</b>. Busca una <b>careta</b> en los regalos (una sirve para todo el grupo), sigue la música hasta la <b>fila</b> y métete en el <b>hueco</b>.",
+        "La fila pasa por las tres tortas, las sopla y sale por la puerta verde. <b>Haz lo mismo que ellos</b>: camina cuando caminan, quédate quieto cuando se quedan quietos y agáchate cuando se agachan. La música a veces engaña: fíjate en ellos.",
+        "<b>El Animador</b> va detrás y los revisa en cada parada. Moverte, correr, prender la linterna, salirte de la fila o <b>mirarlo</b> le infla el globo; cuando no le cabe más aire, te corre a ti. Escapa <b>sin darte vuelta</b> y vuelve a buscar la fila: lo que ya soplaron no se pierde.",
+        "Puedes <b>cerrar los ojos</b> en cualquier parte (Espacio, mantenido): su <b>tarareo</b> dice dónde está. Sin careta, no te acerques a los invitados: lo llaman.",
         "Una <b>caja de aplausos</b> lo entretiene hasta que se le acaba la cuerda. Bajo las <b>mesas largas</b> cabe una persona: cuando se agache a mirar, ten los ojos cerrados."
+      ])],
+      ["Nivel 6, el hospital", lista([
+        "Aquí no se busca nada: <b>suena la alarma y hay que correr</b> hasta urgencias. <b>El Camillero</b> viene detrás con una camilla y no se rinde.",
+        "Sigue los <b>letreros verdes</b>. Los que cuelgan derechos dicen la verdad; <b>los chuecos mienten</b> y llevan a piezas sin salida.",
+        "El <b>aire</b> se acaba: corre en las rectas y camina un momento cuando lo tengas lejos.",
+        "<b>Bota percheros, estantes y biombos</b> a tu espalda: choca con ellos y pierde tiempo.",
+        "Hay <b>tres puertas cortafuego</b>. Ciérralas desde el otro lado (mantén la barra) y lo demoras. Si te alcanza, despiertas en la última que cruzaste."
+      ])],
+      ["Nivel 7, el supermercado", lista([
+        "Las puertas no se abren mientras <b>la Rastrera</b> ande suelta: hay que <b>encerrarla y congelarla</b>.",
+        "No ve. <b>Sigue tus pisadas</b>, una por una, por el mismo camino que hiciste. Si te acercas a menos de cinco pasos te huele y corre, aunque se cansa pronto.",
+        "Cruza una <b>cámara de frío</b>, sal por el otro lado y espera junto a la palanca. Cuando la luz se ponga <b>roja</b>, está adentro: bájala. Después <b>mantenla</b> hasta que deje de golpear, o rompe la cortina.",
+        "El <b>piso mojado</b> borra tu rastro por unos pasos. En los congeladores hay <b>carne</b>: tírasela y se queda comiendo, también dentro de una cámara.",
+        "Con la primera congelada llega <b>la madre</b>: más grande, más rápida y más desconfiada."
       ])],
       ["Lo que llevas", lista([
         "<b>Linterna</b>: gasta pila y se ve de lejos. Las pilas están repartidas por el lugar.",
-        "<b>Latas</b> (bengalas, boyas, espejos o cajas de aplausos, según el nivel): hasta tres. Tira una lejos y él va para allá.",
-        "<b>Fusibles</b>, volantes, llaves y velas: los que encuentra uno sirven para todos.",
+        "<b>Latas</b> (bengalas, boyas, espejos, cajas de aplausos o carne, según el nivel): hasta tres. Tira una lejos y él va para allá.",
+        "<b>Fusibles</b> y caretas: los que encuentra uno sirven para todos.",
         "<b>Cinta</b>: tres marcas para el muro. Sirven para saber por dónde ya pasaste.",
         "<b>Notas</b>: las dejó Nora, que estuvo antes. Dicen cosas útiles, y dos son planos dibujados a mano."
       ])],
       ["En grupo", lista([
-        "Juegan de <b>2 a 4 personas</b> en el mismo lugar. Lo que acciona uno (un tablero, una bomba, un reloj, una torta) vale para todos.",
+        "Juegan de <b>2 a 4 personas</b> en el mismo lugar. Lo que acciona uno (un tablero, un tapón, una pista) vale para todos.",
         "Si te atrapa, <b>te encierra en un casillero</b> (o en un ropero, bajo una mesa o en una silla alta). Golpea para que te encuentren; los golpes también los oye él.",
         "Para sacar a alguien, mantén el botón de usar frente a donde está.",
         "Quedas fuera a la <b>tercera</b> vez que te atrapa, o si nadie te saca en dos minutos y medio. Después miras por los ojos de los demás.",

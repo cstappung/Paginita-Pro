@@ -161,7 +161,7 @@ test("Tomás espera cuando se lo piden, y te sigue cuando lo llamas", () => {
   da(1, i => ({ giro: j.giro, orden: i > 5 && i < 9 })); assert.equal(ords.length, 2); assert.notEqual(ords[0], ords[1]);
 });
 test("cada frase de Tomás y de Nora tiene su texto y su grabación", async () => {
-  const { FRASES, LLAMADAS } = await textosT(), voz = JSON.parse(fsT.readFileSync(path.join(__dirname, "../../juegos/trastienda/audio/voces.json"), "utf8")), ids = []; for (const k in robot.FRASES) for (let i = 0; i < robot.FRASES[k]; i++) ids.push(k + i);
+  const { FRASES, LLAMADAS } = await textosT(), lee = f => JSON.parse(fsT.readFileSync(path.join(__dirname, "../../juegos/trastienda/audio/" + f), "utf8")), voz = { ...lee("voces.json"), ...lee("hotel.json") }, ids = []; for (const k in robot.FRASES) for (let i = 0; i < robot.FRASES[k]; i++) ids.push(k + i);
   assert.deepEqual(Object.keys(FRASES).sort(), ids.sort()); for (const k of ids) assert.ok(voz[k] && voz[k][1] > 0.2, "sin voz: " + k);
   LLAMADAS.forEach((_, i) => assert.ok(Object.keys(voz).some(k => !ids.includes(k) && k.endsWith(String(i))), "llamada sin voz: " + i));
 });

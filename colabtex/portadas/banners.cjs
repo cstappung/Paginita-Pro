@@ -30,6 +30,7 @@ const BANNERS = {
   topo: { prop: 1.9, fondo: "0x2a1a45", vista: [1100, 760], corte: el(".jg-tp2-escena") },
   trastienda: ancha([1200, 706], { prop: 1.7, fondo: "0x0c0b07" }),
   trastiendahondo: ancha([1200, 706], { prop: 1.7, fondo: "0x0c0805" }),
+  trastiendaurgencias: ancha([1200, 706], { prop: 1.7, fondo: "0x0a0f0e" }),
   trastiendafiesta: ancha([1200, 706], { prop: 1.7, fondo: "0x120b0a" }),
   uno: ancha([1200, 706], { prop: 1.7, fondo: "0x0d0818", css: ".on-hist,.on-alto,.on-pie,.on-grito.turno{display:none!important}.jg-ono{border-radius:0!important}.on-escena{height:700px!important}", corte: { sel: ".on-escena", cubre: 1 } }),
   yemas2: ancha([1200, 706], { prop: 1.7, fondo: "0x140c06" }),

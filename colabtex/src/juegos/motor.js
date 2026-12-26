@@ -7111,8 +7111,8 @@ export function redBoxhead(p, js = jugadoresDe(p), listos = true) {
    compañeros que sacó, `v` veces que lo atraparon). Termina cuando todos
    contaron la suya, o con el `cierra` de alguien que ya contó: cubre al que
    cerró la pestaña sin abandonar. Ganan juntos los que salieron. */
-export const TS_NIVELES = { oficinas: "Las oficinas", tuneles: "Los túneles", piscinas: "Las piscinas", hotel: "El hotel", fiesta: "La fiesta" };
-/* Dónde parte la sala: 1 a 5 un nivel, 0 la antesala («puertas»), donde el
+export const TS_NIVELES = { oficinas: "Las oficinas", tuneles: "Los túneles", piscinas: "Las piscinas", hotel: "El hotel", fiesta: "La fiesta", hospital: "El hospital", supermercado: "El supermercado" };
+/* Dónde parte la sala: 1 a 7 un nivel, 0 la antesala («puertas»), donde el
    anfitrión camina hasta la puerta que quiere y la jugada `nivel` dice cuál
    abrió. Quien nunca salió de las oficinas abre la sala directo en ellas.
    Una sala de antes no trae nada: son las oficinas. */
@@ -7129,7 +7129,7 @@ export function redTrastienda(p, js = jugadoresDe(p), listos = true) {
     else if (!listos) continue;
     /* La primera puerta que se abre vale. No se exige que sea el anfitrión: si
        se le cae la conexión, abre otro, y quién puede lo decide el juego. */
-    else if (!nivel) { if (j.t !== "nivel" || ![1, 2, 3, 4, 5].includes(j.n)) continue; nivel = j.n; hist.push({ e: "nivel", uid: j.uid, n: j.n }); }
+    else if (!nivel) { if (j.t !== "nivel" || ![1, 2, 3, 4, 5, 6, 7].includes(j.n)) continue; nivel = j.n; hist.push({ e: "nivel", uid: j.uid, n: j.n }); }
     else if (j.t === "hecho" && !hechos[j.uid] && (j.q === "sale" || j.q === "muere")) {
       hechos[j.uid] = { q: j.q, s: ent(j.s, 86400), n: ent(j.n, 7), b: ent(j.b, 3), r: ent(j.r, 99), v: ent(j.v, 99) };
       hist.push({ e: j.q, uid: j.uid });

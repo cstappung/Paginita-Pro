@@ -2,10 +2,11 @@
    linterna y su sombra) y suman la luz calculada del lugar, el reflejo de los
    tubos y la mugre. */
 import * as THREE from "three";
+import * as Fondo from "./fondo/materiales.js";
 
 export const COMUN = /* glsl */`
 uniform vec4 uSec; uniform vec4 uNegro; uniform vec4 uInq; uniform sampler2D tPlanoD, tPlanoI, tTubos, tMugre, tSondas;
-uniform float uN, uG, uK, uMal, uTecho, uAgua, uT; uniform vec3 uOjos, uTubo, uReb; uniform vec2 uTam;
+uniform float uN, uG, uK, uMal, uTecho, uAgua, uT; uniform vec3 uOjos, uTubo, uReb; uniform vec2 uTam; uniform sampler2D tPoza; uniform vec2 uPoza[32];
 varying vec3 vMun; varying vec3 vNor;
 #define TUBO uTubo
 #define REB uReb
@@ -48,9 +49,11 @@ float h12(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.
 // La mancha que crece en muros y cielo cuando él anda cerca (cercania.js)
 float mancha(float m) { return smoothstep(.98 - uMal * .5, 1.12 - uMal * .5, m) * smoothstep(0., .2, uMal); }
 // El agua del nivel 3: lo que se come de la luz, y el dibujo que hace en el fondo y en el cielo. Sin agua, uAgua = -9.
+// Cada piscina tiene su altura (uPoza.x) y cuánto resplandece (uPoza.y). Devuelve: hasta dónde llega el agua aquí (−9: seco), y la altura y el resplandor de la piscina más cercana.
+vec3 aguaEn(vec3 p) { if (uAgua < -5.) return vec3(-9., -9., 0.); vec4 t = texelFetch(tPoza, ivec2(clamp(p.xz / .2, vec2(0.), vec2(uN - 1.))), 0); int a = int(t.r * 255. + .5), b = int(t.g * 255. + .5); return vec3(a > 0 ? uPoza[a - 1].x : uAgua > 0. ? uAgua : -9., b > 0 ? uPoza[b - 1] : vec2(-9., 0.)); }
 float red(vec2 q) { vec2 i = q; float c = 0.; for (int n = 1; n < 4; n++) { float t = uT * (1.2 - .35 * float(n)); i = q + vec2(cos(t - i.x) + sin(t + i.y), sin(t - i.y) + cos(t + i.x)); c += 1. / length(vec2(q.x / (sin(i.x + t) / .0062), q.y / (cos(i.y + t) / .0062))); } c = 1.17 - pow(c / 3., 1.4); return clamp(pow(abs(c), 8.), 0., 3.); }
-float caustica(vec3 p) { if (uAgua < -5.) return 1.; float h = uAgua - p.y; vec2 q = mod((p.xz + p.y * vec2(.35, .2)) * 2.6, 6.2831) - 250.; return h > 0. ? .72 + 1.1 * red(q) * smoothstep(0., .25, h) : 1. + (.55 * red(q * .55) - .16) * exp(h * .55); }
-vec3 comeAgua(vec3 p) { float h = uAgua - p.y; if (h <= 0.) return vec3(1.); float l = cameraPosition.y > uAgua ? h / max(.3, normalize(cameraPosition - p).y) : distance(cameraPosition, p); return exp(-vec3(.70, .17, .13) * l); }
+float caustica(vec3 p, vec3 a) { if (uAgua < -5.) return 1.; float h = a.x - p.y; vec2 q = mod((p.xz + p.y * vec2(.35, .2)) * 2.6, 6.2831) - 250.; return h > 0. ? .72 + 1.1 * red(q) * smoothstep(0., .25, h) : 1. + (.55 * red(q * .55) - .16) * a.z * exp(min(0., a.y - p.y) * .55); }
+vec3 comeAgua(vec3 p, float a) { float h = a - p.y; if (h <= 0.) return vec3(1.); float l = cameraPosition.y > a ? h / max(.3, normalize(cameraPosition - p).y) : distance(cameraPosition, p); return exp(-vec3(.70, .17, .13) * l); }
 float pie(vec3 p) { vec2 d = p.xz - uInq.xy; return 1. - uInq.z * .72 * exp(-dot(d, d) * 5.5) * smoothstep(.6, 0., p.y); }
 `;
 const FIN = /* glsl */`
@@ -58,22 +61,22 @@ const FIN = /* glsl */`
 { vec3 Vw = normalize(cameraPosition - vMun), gN = normalize(vNor);
   // De refilo el relieve chispea en vez de brillar: ahí el reflejo usa la cara lisa y se apaga un poco en los muros.
   float ref = smoothstep(.04, .5, abs(dot(gN, Vw))); vec3 Rw = reflect(-Vw, normalize(mix(gN, nMun, .12 + .88 * ref))); float nv = clamp(dot(nMun, Vw), 0., 1.);
-  E *= caustica(vMun); reflectedLight.indirectDiffuse += E * oc * diffuseColor.rgb * (1. - metalnessFactor) * RECIPROCAL_PI;
+  vec3 aA = aguaEn(vMun + gN * .1); E *= caustica(vMun, aA); reflectedLight.indirectDiffuse += E * oc * diffuseColor.rgb * (1. - metalnessFactor) * RECIPROCAL_PI;
   vec3 f0 = mix(vec3(.04), diffuseColor.rgb, metalnessFactor); vec2 ab = ambBRDF(roughnessFactor, nv);
   vec3 br = E * RECIPROCAL_PI * .55 * REB; br += min(brilloTubos(vMun + nMun * .01, Rw, roughnessFactor), E * mix(26., 1.6, smoothstep(.22, .6, roughnessFactor))); // un rincón oscuro no puede chispear más que la luz que le llega
   reflectedLight.indirectSpecular += br * (f0 * ab.x + ab.y * mix(1., mix(.3, 1., ref), 1. - abs(gN.y))) * oc * espej;
-  if (vMun.y < uAgua) { vec3 ca = comeAgua(vMun); reflectedLight.directDiffuse *= ca; reflectedLight.directSpecular *= ca * .15; reflectedLight.indirectSpecular *= ca * .1; reflectedLight.indirectDiffuse = reflectedLight.indirectDiffuse * ca + (1. - ca) * vec3(.010, .075, .085) * (E + .02); } }
+  if (vMun.y < aA.x) { vec3 ca = comeAgua(vMun, aA.x); reflectedLight.directDiffuse *= ca; reflectedLight.directSpecular *= ca * .15; reflectedLight.indirectSpecular *= ca * .1; reflectedLight.indirectDiffuse = reflectedLight.indirectDiffuse * ca + (1. - ca) * vec3(.010, .075, .085) * (E + .02); } }
 `;
 
 export function crea(ctx) {
   const U = {
     uSec: { value: new THREE.Vector4(1, 1, 1, 1) }, uNegro: { value: new THREE.Vector4(0, 0, 1, 0) }, uInq: { value: new THREE.Vector4(0, 0, 0, 0) }, uK: { value: 1 }, uMal: { value: 0 }, uOjos: { value: new THREE.Vector3(0.0042, 0.0046, 0.0056) },
-    tPlanoD: { value: null }, tPlanoI: { value: null }, tMuroD: { value: null }, tMuroI: { value: null }, tSondas: { value: null }, tTubos: { value: null }, uN: { value: 1 }, uG: { value: 1 }, uT: { value: 0 }, uTecho: { value: 2.7 }, uAgua: { value: -9 }, uTubo: { value: new THREE.Vector3(1, .972, .86) }, uReb: { value: new THREE.Vector3(1, .885, .63) }, uTam: { value: new THREE.Vector2(.6, .3) }, uEncima: { value: 1 }, uBronce: { value: 0 },
+    tPlanoD: { value: null }, tPlanoI: { value: null }, tMuroD: { value: null }, tMuroI: { value: null }, tSondas: { value: null }, tTubos: { value: null }, uN: { value: 1 }, uG: { value: 1 }, uT: { value: 0 }, uTecho: { value: 2.7 }, uAgua: { value: -9 }, tPoza: { value: null }, uPoza: { value: Array.from({ length: 32 }, () => new THREE.Vector2(-9, 0)) }, uTubo: { value: new THREE.Vector3(1, .972, .86) }, uReb: { value: new THREE.Vector3(1, .885, .63) }, uTam: { value: new THREE.Vector2(.6, .3) }, uEncima: { value: 1 }, uBronce: { value: 0 },
   };
   const carg = new THREE.TextureLoader(), listas = [];
   const tex = (n, color) => { let si; listas.push(new Promise(r => { si = r; })); const t = carg.load(ctx.url("tex/" + n + ".webp"), si, undefined, si); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (color) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, ctx.render.capabilities.getMaxAnisotropy()); return t; };
   const doble = o => o.side === THREE.DoubleSide ? " if (!gl_FrontFacing) nMun = -nMun;" : ""; // una tela se ve por los dos lados
-  const X = { papelC: tex("papel_c", 1), papelN: tex("papel_n"), alfC: tex("alfombra_c", 1), alfN: tex("alfombra_n"), cieC: tex("cielo_c", 1), cieN: tex("cielo_n"), hormC: tex("hormigon_c", 1), hormN: tex("hormigon_n"), mugre: tex("mugre"), pintura: tex("pintura"), carton: tex("carton"), madera: tex("madera") };
+  const X = { papelC: tex("papel_c", 1), papelN: tex("papel_n"), alfC: tex("alfombra_c", 1), alfN: tex("alfombra_n"), cieC: tex("cielo_c", 1), cieN: tex("cielo_n"), hormC: tex("hormigon_c", 1), hormN: tex("hormigon_n"), mugre: tex("mugre"), pintura: tex("pintura"), carton: tex("carton"), madera: tex("madera"), mojado: { value: Array.from({ length: 12 }, () => new THREE.Vector4(0, 0, 0, 0)) } };
   U.tMugre = { value: X.mugre };
 
   // `cuerpo`: deja diffuseColor, rug, nMun, E, oc y espej. Va antes de las luces.
@@ -239,7 +242,9 @@ export function crea(ctx) {
       vec3 c = mix(vec3(.50, .72, .73), vec3(.05, .19, .27), step(4., fila)) * (.9 + .18 * z.y); c = mix(c, vec3(.33, .33, .29), z.x); c *= mix(vec3(1.), vec3(.45, .5, .36), smoothstep(.2, .9, mu) * .6);
       float li = smoothstep(.05, .0, abs(vMun.y + .16 + .02 * me)); c *= mix(vec3(1.), vec3(.42, .46, .30), li * .7); // la marca del agua de antes
       vec4 D, I; plano(vMun + vNor * .25, 0., D, I); diffuseColor = vec4(c, 1.); rug = mix(.12 + .1 * me, .8, z.x); vec3 T = normalize(cross(vec3(0., 1., 0.), nMun)); vec2 r = la + ca; nMun = normalize(nMun + T * r.x + vec3(0., 1., 0.) * r.y);
-      E = irrad(D, I, vMun) * mix(.38, .62, smoothstep(-.8, 0., vMun.y)) * pie(vMun);` });
+      E = irrad(D, I, vMun) * mix(.38, .62, smoothstep(-.8, 0., vMun.y)) * pie(vMun);
+      // Cuando rebalsa, el agua cae por las paredes de las piscinas vacías.
+      if (uAgua > .003) { float al = aguaEn(vMun + vNor * .1).x; if (al < -.3 && vMun.y > al) { vec2 cq = vec2(pl.x * .9, vMun.y * .10 + uT * .55 - vMun.y * vMun.y * .1); float ca = texture2D(tMugre, cq).b * .65 + texture2D(tMugre, cq * vec2(3.1, 1.7) + .3).b * .55, k = smoothstep(.36, .80, ca) * smoothstep(.0, .05, uAgua); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.80, .93, .92), k * .85); rug = mix(rug, .22, k); nMun = normalize(nMun + T * (ca - .6) * .5); E *= 1. + k * .7; } }` });
   const borde = () => hecho({}, { cuerpo: /* glsl */`
       float s = texture2D(tMugre, vMun.xz * .8).b, m2 = texture2D(tMugre, vMun.zx * .21).r; vec2 q = fract(vMun.xz / .6 + .5) - .5; float ju = smoothstep(.006, .002, (abs(vNor.x) + abs(vNor.z) > .5 ? 1. : min(abs(q.x), abs(q.y))) * .6);
       diffuseColor = vec4(vec3(.66, .67, .62) * (.75 + .4 * s) * mix(1., .6, m2 * .8) * mix(1., .4, ju), 1.); rug = .3 + .25 * s; vec4 D, I; plano(vMun, 0., D, I); E = irrad(D, I, vMun) * mix(.7, 1., vNor.y);` });
@@ -308,9 +313,9 @@ export function crea(ctx) {
       vec2 id = floor(vMun.xz / .6), u = vMun.xz / 1.2, en = fract(vMun.xz / .6); vec4 c = texture2D(tCieC, u); vec3 n = texture2D(tCieN, u).xyz; float a = texture2D(tMugre, vMun.xz * .13 + .5).r, b = texture2D(tMugre, vMun.xz * .41).r, fi = texture2D(tMugre, vMun.zx * .5).b, h = h12(id), nu = texture2D(tMugre, vMun.xz * .16 + .13).b * .6 + texture2D(tMugre, vMun.xz * .47).b * .4;
       vec3 cel = mix(vec3(.36, .60, .74), vec3(.92, .90, .84), smoothstep(.44, .62, nu)); c.rgb *= mix(vec3(1.), cel, .85) * (.88 + .14 * h); c.rgb *= mix(vec3(1.), vec3(.60, .47, .30), smoothstep(.25, .8, a * (.5 + h)) * .7); c.rgb *= .9 + .2 * fi; c.rgb *= mix(vec3(1.), vec3(.24, .18, .18), mancha(a * .55 + b * .4 + fi * .35) * .8); // un cielo pintado, con nubes
       float bor = max(abs(en.x - .5), abs(en.y - .5)); vec4 D, I; plano(vMun, 1., D, I); diffuseColor = vec4(c.rgb, 1.); rug = n.b; vec2 r = n.xy * 2. - 1. + (h12(id + 9.) - .5) * .03; nMun = normalize(vec3(r.x, vNor.y > 0. ? 1. : -1., -r.y)); E = irrad(D, I, vMun); if (h12(id + 31.) < .010 && bor < .475) { diffuseColor.rgb *= .015; E *= .25; }` });
-  const NV = { 2: { muro: muro2, zocalo: zocalo2, piso: piso2, cielo: cielo2 }, 3: { muro: muro3, zocalo: zocalo3, piso: piso3, cielo: cielo3, poza, borde }, 4: { muro: muro4, zocalo: zocalo4, piso: piso4, cielo: cielo4 }, 5: { muro: muro5, zocalo: zocalo5, piso: piso5, cielo: cielo5 } }, hechos = {};
+  const NV = { 2: { muro: muro2, zocalo: zocalo2, piso: piso2, cielo: cielo2 }, 3: { muro: muro3, zocalo: zocalo3, piso: piso3, cielo: cielo3, poza, borde }, 4: { muro: muro4, zocalo: zocalo4, piso: piso4, cielo: cielo4 }, 5: { muro: muro5, zocalo: zocalo5, piso: piso5, cielo: cielo5 }, ...Fondo.superficies({ hecho, X, VMU, PMU, DMU }) }, hechos = {};
   // Lo propio de cada nivel: sus superficies (se arman al pedirlas), el color de su luz y el alto de su cielo.
-  const LUZ = { 1: [[1, .972, .86], [1, .885, .63], 1, [.6, .3]], 2: [[1, .66, .30], [1, .62, .34], .62, [.55, .055]], 3: [[.84, .97, 1], [.70, .94, .93], 1.12, [.6, .3]], 4: [[1, .78, .46], [1, .62, .36], .92, [.22, .22]], 5: [[1, .94, .84], [1, .84, .72], 1, [.6, .3]] };
+  const LUZ = { 1: [[1, .972, .86], [1, .885, .63], 1, [.6, .3]], 2: [[1, .66, .30], [1, .62, .34], .62, [.55, .055]], 3: [[.84, .97, 1], [.70, .94, .93], 1.12, [.6, .3]], 4: [[1, .78, .46], [1, .62, .36], .92, [.22, .22]], 5: [[1, .94, .84], [1, .84, .72], 1, [.6, .3]], ...Fondo.LUZ };
   const nivel = (nv, alto) => { const [a, b, k, t] = LUZ[nv]; U.uTubo.value.set(...a); U.uReb.value.set(...b); U.uK.value = k; U.uTam.value.set(...t); U.uTecho.value = alto; U.uAgua.value = -9; U.uBronce.value = nv === 4 ? 1 : 0; if (nv === 1) return { muro, zocalo, piso, cielo }; return hechos[nv] || (hechos[nv] = Object.fromEntries(Object.entries(NV[nv]).map(([n, f]) => [n, f()]))); };
   // Un globo: látex brillante que deja pasar algo de luz. El color va por instancia (aTinte) o en `tinte`.
   const globo = tinte => hecho({}, { vert: tinte ? "varying vec3 vLoc;\n" : "attribute vec3 aTinte; varying vec3 vTin; varying vec3 vLoc;\n", vertPos: (tinte ? "" : "vTin = aTinte; ") + "vLoc = position;", decl: tinte ? "uniform vec3 uTinte; varying vec3 vLoc;\n" : "varying vec3 vTin; varying vec3 vLoc;\n", extra: tinte ? { uTinte: { value: tinte } } : {}, cuerpo: /* glsl */`

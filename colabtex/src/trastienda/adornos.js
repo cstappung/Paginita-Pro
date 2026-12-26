@@ -2,6 +2,7 @@
    mueven: relojes, ascensor, tortas. mundo.js arma el lugar y llama aquí. */
 import * as THREE from "three";
 import M from "../../../juegos/trastienda/motor/mapa.js";
+import Hotel from "../../../juegos/trastienda/motor/hotel.js";
 import { bola } from "./vapor.js";
 const { CEL, N, GIROS } = M, TAU = Math.PI * 2, lim = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lado = g => [GIROS[g][1], -GIROS[g][0]]; // hacia la derecha del mueble, visto desde el muro
@@ -20,17 +21,15 @@ function laminas(mat, G, t, lista) {
 }
 const pintada = (mat, t, rug, base = {}) => mat.hecho(base, { vert: "varying vec2 vU;\n", vertPos: "vU = uv;", decl: "uniform sampler2D tHoja; varying vec2 vU;\n", extra: { tHoja: { value: t } }, cuerpo: `vec4 h = texture2D(tHoja, vU); if (h.a < .5) discard; float su = texture2D(tMugre, vMun.xy * .7 + vMun.z).b; diffuseColor = vec4(h.rgb * (.72 + .36 * su), 1.); rug = ${rug}; E = irrSonda(vMun + nMun * .15, nMun);` });
 
-/* Los huéspedes del hotel, retratados: a todos les cosieron los ojos. */
-const retratos = () => lienzo(1024, 640, c => {
+/* Los cuadros de relleno son paisajes: las caras se guardan para los ocho huéspedes (hotel.js), que son los que importan. */
+const paisajes = () => lienzo(1024, 640, c => {
   for (let k = 0; k < 8; k++) {
-    const r = M.azar(k * 77 + 5), x = (k % 4) * 256, y = (k >> 2) * 320; c.save(); c.translate(x, y); c.beginPath(); c.rect(0, 0, 256, 320); c.clip();
-    let g = c.createRadialGradient(128, 130, 20, 128, 160, 230); g.addColorStop(0, ["#4a3a24", "#2f3a30", "#44302a", "#33343c"][k % 4]); g.addColorStop(1, "#0e0a07"); c.fillStyle = g; c.fillRect(0, 0, 256, 320);
-    const hombro = 74 + r() * 22, cx = 124 + r() * 8; c.fillStyle = ["#15110f", "#241214", "#121a17", "#1c1710"][k * 3 % 4]; c.beginPath(); c.moveTo(cx - hombro, 330); c.bezierCurveTo(cx - hombro, 230, cx - 36, 232, cx - 22, 208); c.lineTo(cx + 22, 208); c.bezierCurveTo(cx + 36, 232, cx + hombro, 230, cx + hombro, 330); c.fill();
-    c.fillStyle = "#b9ab8c"; c.beginPath(); c.moveTo(cx - 20, 216); c.lineTo(cx, 268); c.lineTo(cx + 20, 216); c.fill(); g = c.createLinearGradient(cx - 40, 0, cx + 46, 0); g.addColorStop(0, "#c6a883"); g.addColorStop(1, "#5d452f"); c.fillStyle = g; c.fillRect(cx - 15, 180, 30, 42);
-    const w = 37 + r() * 8, h = 52 + r() * 9; c.beginPath(); c.ellipse(cx, 142, w, h, 0, 0, 7); c.fill(); c.fillStyle = ["#1d130c", "#5b5146", "#2b1a10", "#120d0a"][r.ent(0, 3)]; c.beginPath(); c.ellipse(cx, 112, w + 5, 34 + r() * 8, 0, Math.PI, 0); c.fill(); if (k % 2) { c.fillRect(cx - w - 5, 110, 12, 78); c.fillRect(cx + w - 7, 110, 12, 78); }
-    for (const s of [-1, 1]) { const ex = cx + s * 15, ey = 138; c.fillStyle = "#0b0a0a"; c.beginPath(); c.arc(ex, ey, 9.5, 0, 7); c.fill(); c.strokeStyle = "#4b463d"; c.lineWidth = 1.5; c.beginPath(); c.arc(ex - 1, ey - 1, 7, 2.6, 5); c.stroke(); c.fillStyle = "#8d8063"; for (const [a, b] of [[-2.6, -2.6], [2.6, -2.6], [-2.6, 2.6], [2.6, 2.6]]) c.fillRect(ex + a - 1, ey + b - 1, 2, 2); }
-    c.strokeStyle = "#3c2416"; c.lineWidth = 2; c.beginPath(); c.moveTo(cx - 11, 172); c.quadraticCurveTo(cx, 170 + r() * 8, cx + 11, 172); c.stroke(); c.beginPath(); c.moveTo(cx - 1, 142); c.lineTo(cx - 5, 158); c.lineTo(cx + 2, 159); c.stroke();
-    c.globalAlpha = 0.16; for (let i = 0; i < 46; i++) { c.strokeStyle = r() < 0.5 ? "#000" : "#a88f60"; c.lineWidth = 0.7; const a = r() * 256, b = r() * 320; c.beginPath(); c.moveTo(a, b); c.lineTo(a + r() * 24 - 12, b + r() * 30 - 15); c.stroke(); } c.restore();
+    const r = M.azar(k * 77 + 5), x = (k % 4) * 256, y = (k >> 2) * 320, ho = 130 + r() * 70; c.save(); c.translate(x, y); c.beginPath(); c.rect(0, 0, 256, 320); c.clip();
+    let g = c.createLinearGradient(0, 0, 0, ho + 20); g.addColorStop(0, ["#2b3440", "#3d3226", "#26352f", "#40302e"][k % 4]); g.addColorStop(1, ["#8e8a70", "#b08a52", "#7f8d74", "#a8765a"][k % 4]); c.fillStyle = g; c.fillRect(0, 0, 256, 320); c.fillStyle = "rgba(232,214,160,.55)"; c.beginPath(); c.arc(60 + r() * 140, ho - 34 - r() * 40, 9 + r() * 7, 0, 7); c.fill();
+    for (let n = 0; n < 3; n++) { c.fillStyle = [["#4c5348", "#333b32", "#1c221b"], ["#5a4a34", "#3d3222", "#211a10"]][k % 2][n]; c.beginPath(); c.moveTo(0, 320); const h = ho + n * 32, f = r() * 6; for (let a = 0; a <= 256; a += 8) c.lineTo(a, h - (26 - n * 7) * Math.abs(Math.sin(a * 0.016 * (n + 1) + f)) - 5 * Math.sin(a * 0.09 + f)); c.lineTo(256, 320); c.fill(); }
+    if (k % 2) { g = c.createLinearGradient(0, 236, 0, 320); g.addColorStop(0, "#77806f"); g.addColorStop(1, "#20272a"); c.fillStyle = g; c.fillRect(0, 238, 256, 82); c.fillStyle = "#120d08"; const b = 70 + r() * 110; c.beginPath(); c.moveTo(b - 26, 254); c.lineTo(b + 26, 254); c.lineTo(b + 17, 264); c.lineTo(b - 17, 264); c.fill(); c.fillRect(b - 1, 214, 2, 40); c.fillStyle = "#c8b98e"; c.beginPath(); c.moveTo(b + 2, 217); c.lineTo(b + 21, 249); c.lineTo(b + 2, 249); c.fill(); }
+    else for (let n = 0; n < 7; n++) { const a = 16 + r() * 224, b = 262 + r() * 44, h = 34 + r() * 46; c.fillStyle = "#0f130d"; c.fillRect(a - 1.5, b - 8, 3, 12); c.beginPath(); c.moveTo(a, b - h); c.lineTo(a + h * 0.24, b - 6); c.lineTo(a - h * 0.24, b - 6); c.fill(); }
+    g = c.createRadialGradient(128, 160, 80, 128, 160, 215); g.addColorStop(0, "rgba(20,12,4,0)"); g.addColorStop(1, "rgba(14,8,3,.75)"); c.fillStyle = g; c.fillRect(0, 0, 256, 320); c.globalAlpha = 0.16; for (let i = 0; i < 46; i++) { c.strokeStyle = r() < 0.5 ? "#000" : "#a88f60"; c.lineWidth = 0.7; const a = r() * 256, b = r() * 320; c.beginPath(); c.moveTo(a, b); c.lineTo(a + r() * 24 - 12, b + r() * 30 - 15); c.stroke(); } c.restore();
   }
 });
 
@@ -52,16 +51,12 @@ export function crea({ ctx, mapa, luz, mat, G, pon, r, NV }) {
 
   if (NV === 4) {
     /* Número al lado de cada puerta, por el pasillo */
-    const placas = [], num = new Map();
-    for (const v of mapa.vanos) for (const sg of [-1, 1]) {
-      const nx = v.eje === 0 ? sg : 0, nz = v.eje === 0 ? 0 : sg, af = sala(v.x + nx * 0.5, v.z + nz * 0.5), ad = sala(v.x - nx * 0.5, v.z - nz * 0.5); if (!af || !ad || !af.pasillo || ad.pasillo || num.size >= 64 && !num.has(ad.i)) continue;
-      for (const l of [0.8, -0.8]) { const x = v.x + nz * l, z = v.z + nx * l; if (en(x, z) !== 1 || en(x + nx * 0.2, z + nz * 0.2) || en(x + nx * 0.2 + nz * 0.1 * Math.sign(l), z + nz * 0.2 + nx * 0.1 * Math.sign(l))) continue; if (!num.has(ad.i)) num.set(ad.i, num.size); const k = num.get(ad.i), ry = Math.atan2(nx, nz), u = (k % 8) / 8, w = 1 - ((k >> 3) + 1) / 8; pon("chapaNumero", x + nx * 0.1, 1.62, z + nz * 0.1, ry); placas.push({ x: x + nx * 0.1095, y: 1.62, z: z + nz * 0.1095, ry, w: 0.13, h: 0.08, u: [u, w, u + 1 / 8, w + 1 / 8] }); break; }
-    }
-    const tn = lienzo(1024, 640, c => { c.fillStyle = "#120b04"; c.font = "700 58px Georgia, 'Times New Roman', serif"; c.textAlign = "center"; c.textBaseline = "middle"; for (let k = 0; k < 64; k++) { const n = 401 + k * 3 % 97 + (k >> 5) * 100; c.save(); c.translate((k % 8) * 128 + 64, (k >> 3) * 80 + 42); if (k === 7) c.rotate(Math.PI); c.fillText(String(n), 0, 0, 112); c.restore(); } });
+    const placas = mapa.hotel.placas.map(({ x, z, nx, nz, k }) => { const ry = Math.atan2(nx, nz), u = (k % 8) / 8, w = 1 - ((k >> 3) + 1) / 8; pon("chapaNumero", x + nx * 0.1, 1.62, z + nz * 0.1, ry); return { x: x + nx * 0.1095, y: 1.62, z: z + nz * 0.1095, ry, w: 0.13, h: 0.08, u: [u, w, u + 1 / 8, w + 1 / 8] }; });
+    const tn = lienzo(1024, 640, c => { c.fillStyle = "#120b04"; c.font = "700 58px Georgia, 'Times New Roman', serif"; c.textAlign = "center"; c.textBaseline = "middle"; for (let k = 0; k < 64; k++) { const n = Hotel.numero(k); c.save(); c.translate((k % 8) * 128 + 64, (k >> 3) * 80 + 42); if (k === 7) c.rotate(Math.PI); c.fillText(String(n), 0, 0, 112); c.restore(); } });
     telas.push(tn); if (placas.length) laminas(mat, G, tn, placas);
-    /* Retratos en los muros */
-    const fotos = []; for (let k = 0; k < 90 && fotos.length < 30; k++) { const t = r.uno(caras); if (t.n < 8) continue; const b = (t.b0 + 3 + r() * (t.n - 6)) * CEL, [x, z] = pared(t, b, 0); if (fotos.some(f => (f.x - x) ** 2 + (f.z - z) ** 2 < 4) || placas.some(f => (f.x - x) ** 2 + (f.z - z) ** 2 < 0.4) || mapa.muebles.some(q => q.h > 1.2 && Math.abs(q.x - x) < q.hx + 0.35 && Math.abs(q.z - z) < q.hz + 0.35)) continue; const n = GIROS[t.g], ry = t.g * Math.PI / 2, i = r.ent(0, 7); pon("cuadro", x, 1.66, z, ry, [1, 1, 1], 1, 0, r() < 0.2 ? 0.09 : 0); fotos.push({ x: x + n[0] * 0.012, y: 1.66, z: z + n[1] * 0.012, ry, w: 0.43, h: 0.54, u: [(i % 4) / 4 + 0.002, 1 - ((i >> 2) + 1) / 2 + 0.002, (i % 4 + 1) / 4 - 0.002, 1 - (i >> 2) / 2 - 0.002] }); }
-    const tr = retratos(); telas.push(tr); if (fotos.length) laminas(mat, G, tr, fotos);
+    /* Paisajes en los muros */
+    const fotos = []; for (let k = 0; k < 90 && fotos.length < 30; k++) { const t = r.uno(caras); if (t.n < 8) continue; const b = (t.b0 + 3 + r() * (t.n - 6)) * CEL, [x, z] = pared(t, b, 0); if (fotos.some(f => (f.x - x) ** 2 + (f.z - z) ** 2 < 4) || placas.some(f => (f.x - x) ** 2 + (f.z - z) ** 2 < 0.4) || [...mapa.hotel.cuadros, mapa.hotel.libro].some(f => (f.x - x) ** 2 + (f.z - z) ** 2 < 2) || mapa.muebles.some(q => q.h > 1.2 && Math.abs(q.x - x) < q.hx + 0.35 && Math.abs(q.z - z) < q.hz + 0.35)) continue; const n = GIROS[t.g], ry = t.g * Math.PI / 2, i = r.ent(0, 7); pon("cuadro", x, 1.66, z, ry, [1, 1, 1], 1, 0, r() < 0.2 ? 0.09 : 0); fotos.push({ x: x + n[0] * 0.012, y: 1.66, z: z + n[1] * 0.012, ry, w: 0.43, h: 0.54, u: [(i % 4) / 4 + 0.002, 1 - ((i >> 2) + 1) / 2 + 0.002, (i % 4 + 1) / 4 - 0.002, 1 - (i >> 2) / 2 - 0.002] }); }
+    const tr = paisajes(); telas.push(tr); if (fotos.length) laminas(mat, G, tr, fotos);
   }
 
   if (NV === 5) {
