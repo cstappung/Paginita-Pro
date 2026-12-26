@@ -7,6 +7,7 @@ import { chica, forma } from "./hojas.js";
 import * as Agua from "./agua.js";
 import * as Vapor from "./vapor.js";
 import * as Adornos from "./adornos.js";
+import * as Fila from "./fila.js";
 
 const { CEL, N, GIROS, azar } = M, TROZO = 8, ZOC = 0.095, SAL = 0.014;
 
@@ -210,13 +211,14 @@ export function crea(ctx, mapa, luz, mat, piezas) {
     const v = est.latas.filter(l => est.t - l.t0 < Motor.K.bengala).slice(-3); let luzB = 0;
     fuegos.forEach((f, i) => { const l = v[i], s = chispa[i]; if (!l) { f.intensity = 0; s.visible = false; return; } const u = est.t - l.t0, k = Math.min(1, u * 4) * Math.min(1, (Motor.K.bengala - u) / 2.5), t = 0.82 + 0.18 * Math.sin(T * 37 + i) * Math.sin(T * 23.7); f.position.set(l.x, l.y + 0.22, l.z); f.intensity = 26 * k * t; s.visible = true; s.position.set(l.x, l.y + 0.03, l.z); s.scale.setScalar(0.5 + 0.12 * t); s.material.color.setRGB(26 * k * t, 5.5 * k * t, 2.2 * k * t); luzB += k; }); ctx.bengala = luzB;
   };
+  const fila = T5 ? Fila.crea(ctx, mapa, mat, G) : null; // los invitados
   let sacu = null; const sacudida = (est, T, dt) => { // el Bañista remece la silla donde estás
     const q = est.inq, i = q.oido > 0 && q.cas >= 0 ? q.cas : -1; if (i >= 0) { const m = lotes.silla_alta.find(l => l[2].k === i) || lotes.silla_alta[i]; if (!m) return; sacu = m; const o = m[2]; m[0].compose(v3.set(o.x + Math.sin(T * 27) * 0.015, 0, o.z + Math.cos(T * 23) * 0.015), q4.setFromEuler(e3.set(Math.sin(T * 25) * 0.022, o.g * Math.PI / 2, Math.sin(T * 21) * 0.022, "YXZ")), u3.set(1, 1, 1)); ux = 1e9; }
     else if (sacu) { const o = sacu[2]; sacu[0].compose(v3.set(o.x, 0, o.z), q4.setFromEuler(e3.set(0, o.g * Math.PI / 2, 0, "YXZ")), u3.set(1, 1, 1)); sacu = null; ux = 1e9; } void dt;
   };
   const col = new THREE.Color();
   return {
-    hojaMalla, grupo: G, agua, vapor, get sup() { return sup; }, marcasHechas: () => marcas,
+    hojaMalla, grupo: G, agua, vapor, fila, get sup() { return sup; }, marcasHechas: () => marcas,
     // Ajusta lo que se mueve al estado de la partida
     tiembla(i, f) { temblor[i] = f; }, // alguien golpea ese casillero
     cuadro(est, T, dt, p, cam) {
@@ -224,11 +226,11 @@ export function crea(ctx, mapa, luz, mat, piezas) {
       if (fono) { const a = fono.userData.a, s2 = est.fono > 0 && est.fono % 4 > 2.1 ? 1 : 0; const descolgado = est.descolgado; a.rotation.set(0, descolgado ? 0.5 : 0, s2 * Math.sin(T * 90) * 0.05); a.position.set(descolgado ? 0.17 : 0, descolgado ? 0.016 : 0.112 + s2 * Math.abs(Math.sin(T * 70)) * 0.004, descolgado ? 0.03 : -0.03); }
       elige(p);
       hojas.forEach((q, i) => { const v = est.puertas[i].v; q.rotation.y = q.userData.g + v * v * (3 - 2 * v) * 1.62; });
-      if (relojes) relojes.cuadro(est, T); if (tortas) tortas.cuadro(est, T, dt); if (ascensor) ascensor(est, dt); if (T2) palancas.forEach((q, i) => { q.rotation.z = -est.baja[i] * 7.5; }); else if (!T4) palancas.forEach((q, i) => { const b = est.baja[i], v = b < 0.12 ? b : Math.min(1, 0.05 + b * b * 0.95); q.rotation.x = -1.0 + v * 2.0; });
+      if (relojes) relojes.cuadro(est, T); if (tortas) tortas.cuadro(est, T, dt); if (fila && cam) fila.cuadro(est, T, dt, cam, ctx.vo || 0); if (ascensor) ascensor(est, dt); if (T2) palancas.forEach((q, i) => { q.rotation.z = -est.baja[i] * 7.5; }); else if (!T4) palancas.forEach((q, i) => { const b = est.baja[i], v = b < 0.12 ? b : Math.min(1, 0.05 + b * b * 0.95); q.rotation.x = -1.0 + v * 2.0; });
       const n = est.tab[0] + est.tab[1] + est.tab[2], pul = 0.6 + 0.4 * Math.sin(T * 3);
       pilotos.forEach((q, i) => q.material.color.copy(i < n ? col.setRGB(0.1, 2.4, 0.5) : col.setRGB(2.6 * pul, 0.06, 0.03)));
       luzTab.forEach((q, i) => q.material.color.copy(est.tab[i] ? col.setRGB(0.02, 0.02, 0.02) : col.setRGB(2.4, 0.08, 0.03)));
-      const v = n === 3 ? 1 : 0; verde.intensity += (v * 5.5 - verde.intensity) * Math.min(1, dt * 2); const e = 0.03 + verde.intensity * 0.5; letrero.material.color.setRGB(e * 0.5, e, e * 0.6);
+      const v = est.fila ? est.abre ? 1 : 0.12 : n === 3 ? 1 : 0; verde.intensity += (v * 5.5 - verde.intensity) * Math.min(1, dt * 2); const e = 0.03 + verde.intensity * 0.5; letrero.material.color.setRGB(e * 0.5, e, e * 0.6);
       if (mapa.sala) { const h = Motor.hastaDe(est); letreros.forEach((o, i) => escribeLetrero(o, i < h ? 1 : 0)); hojasN.forEach((q, i) => { q.rotation.y = est.elige === i + 1 ? Math.min(1.25, (q.userData.t = (q.userData.t || 0) + dt) * 1.5) : (q.userData.t = 0); }); }
       else hojaS.rotation.y = g0 + (est.abre ? Math.min(1.25, (hojaS.userData.t = (hojaS.userData.t || 0) + dt) * 1.1) : 0);
       sueltos.forEach((q, i) => { q.visible = !!est.sueltos[i]; });
@@ -240,6 +242,6 @@ export function crea(ctx, mapa, luz, mat, piezas) {
       est.latas.forEach((l, i) => { let q = latas[i]; if (!q) { q = latas[i] = suelta(TIRA[0], TIRA[1]); q.userData.g = i * 1.7; } q.visible = true; q.position.set(l.x, l.y, l.z); if (T3) { if (l.fin || l.n) q.position.y = Math.max(-M.HONDO + 0.1, est.agua + 0.03 + Math.sin(T * 1.9 + i) * 0.012); q.rotation.set(Math.sin(T * 1.3 + i) * 0.25, q.userData.g, Math.cos(T * 1.1 + i) * 0.25); return; } if ((T2 || T4 || T5) && l.y < 0.05) { const u = est.t - l.t0, suena = T5 && u < Motor.K.bengala && l.fin ? Math.abs(Math.sin(T * 24)) * 0.012 : 0; q.position.y = REPOSA + suena; q.rotation.set(0, q.userData.g, suena * 6); return; } const w = Math.hypot(l.vx, l.vz); if (l.y > 0.05) { q.rotation.set(q.rotation.x + dt * 13, q.userData.g, q.rotation.z + dt * 7); } else { q.userData.r = (q.userData.r || 0) + w * dt / 0.033; q.rotation.set(Math.PI / 2, 0, w > 0.05 ? Math.atan2(l.vx, l.vz) + Math.PI / 2 : q.rotation.z); } }); for (let i = est.latas.length; i < latas.length; i++) latas[i].visible = false;
       while (marcas < est.marcas.length) { const o = est.marcas[marcas++], d = GIROS[o.g]; for (const a of [0.72, -0.78]) { const q = new THREE.Mesh(gCinta, matCinta); q.position.set(o.x + d[0] * 0.004, o.y, o.z + d[1] * 0.004); q.rotation.set(0, o.g * Math.PI / 2, a + (marcas % 5) * 0.03, "YXZ"); q.receiveShadow = true; G.add(q); } }
     },
-    suelta() { if (agua) agua.suelta(); if (adornos) adornos.suelta(); telas.forEach(t => t.dispose()); ctx.escena.remove(G); G.traverse(o => { if (o.geometry && !Object.values(piezas).includes(o.geometry)) o.geometry.dispose(); }); luz.suelta(); },
+    suelta() { if (agua) agua.suelta(); if (adornos) adornos.suelta(); if (fila) fila.suelta(); telas.forEach(t => t.dispose()); ctx.escena.remove(G); G.traverse(o => { if (o.geometry && !Object.values(piezas).includes(o.geometry)) o.geometry.dispose(); }); luz.suelta(); },
   };
 }

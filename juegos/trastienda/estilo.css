@@ -44,6 +44,8 @@ html,body{margin:0;height:100%;background:#050402;color:#e9e0c4;overflow:hidden;
 .ts-hoja footer{position:sticky;bottom:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;font-size:15px;color:#d9cda4}
 .ts-hoja footer [data-a=ant],.ts-hoja footer [data-a=sig]{font-size:24px;padding:8px 18px}
 .ts-hud{position:absolute;inset:0;opacity:0;transition:opacity .3s}.juega .ts-hud{opacity:1}
+/* Nivel 5: la careta puesta. Un cartón con dos agujeros que al centro se juntan, para que casi no estorbe. */
+.ts-careta{--a:radial-gradient(ellipse 44% 63% at 33% 49%,transparent 88%,#000 100%);--b:radial-gradient(ellipse 44% 63% at 67% 49%,transparent 88%,#000 100%);position:absolute;inset:0;opacity:0;transition:opacity .6s;pointer-events:none;background:#140c07;-webkit-mask-image:var(--a),var(--b);mask-image:var(--a),var(--b);-webkit-mask-composite:source-in;mask-composite:intersect}.juega .ts-careta.on{opacity:.93}
 .ts-punto{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#fff8;box-shadow:0 0 3px #000}
 .ts-usa{position:absolute;left:50%;top:calc(50% + 46px);transform:translateX(-50%);display:flex;align-items:center;gap:11px;font-size:16px;font-weight:600;color:#fff6d8;text-shadow:0 1px 5px #000,0 0 2px #000;white-space:nowrap}
 @media (pointer:coarse){.ts-usa span{white-space:normal;width:max-content;max-width:min(27vw,230px)}.ts-usa svg{flex:none}}

@@ -12,7 +12,7 @@
 })(typeof self !== "undefined" ? self : this, function (Motor) {
   "use strict";
   const MIOS = new Set(["puerta", "nota", "pila", "cinta", "corte", "entra", "sale", "jadeo", "ahogo", "toca", "agarra", "rescata", "escapa", "linterna", "lata", "lanza", "registra", "fusible", "contesta"]);
-  const SUYOS = new Set(["atrapa", "preso", "muere", "ve", "oyo", "llamado", "demas", "visto", "portazo", "golpe", "perdio", "escucha", "desiste", "asoma", "puerta", "deslumbra", "golpea", "suceso", "apaga", "prende", "embobado", "debajo", "sacude", "infla", "aburrido", "cede"]);
+  const SUYOS = new Set(["atrapa", "preso", "muere", "ve", "oyo", "llamado", "demas", "visto", "portazo", "golpe", "perdio", "escucha", "desiste", "asoma", "puerta", "deslumbra", "golpea", "suceso", "apaga", "prende", "embobado", "debajo", "sacude", "infla", "aburrido", "cede", "musica", "para", "marcha", "deshace", "espera", "cantan", "sopla", "senala", "desfila", "revienta", "sospecha", "puertaF", "salen"]);
   const VIVE = 3, CALLA = 2.2, SEFUE = 45, d2 = v => Math.round(v * 100) / 100, d3 = v => Math.round(v * 1000) / 1000;
 
   return function red(est, marca, lugar) { // `marca`: cambia si recargas la página, y con ella la cuenta de lo que hiciste. `lugar`: qué partida y qué nivel; lo que llega de otro (alguien que todavía carga, o que sigue en la antesala) no cuenta
@@ -54,6 +54,7 @@
       o.w = [est.tab.join(""), est.sueltos.join(""), est.jug[yo].fuera ? 1 : 0, est.jug[yo].notas.length, est.caj.join(""), est.fus.join("")];
       if (est.sala) { o.h = est.hastas[yo]; return o; }
       if (est.rol === "dirige") o.m = { i: [d2(q.x), d2(q.z), d3(q.giro), q.est, d2(q.t), q.fuera ? 1 : 0, q.quien || 0, d2((q.x - (q.ax === undefined ? q.x : q.ax)) / Math.max(0.001, reloj - (q.at || 0))), d2((q.z - (q.az === undefined ? q.z : q.az)) / Math.max(0.001, reloj - (q.at || 0))), d2(q.ve || 0)], v: est.jug.map(p => [p.vidas, p.vivo ? 1 : p.falta ? 2 : 0, p.preso ? p.dentro : p.falta ? p.falta.dentro : -1, p.fuera ? 1 : 0]), pu: est.puertas.map(p => p.ab).join(""), c: d2(est.dir.calma), t: d2(est.t) };
+      if (est.rol === "dirige" && est.fila) o.m.f = Motor.Fila.cuenta(est);
       if (est.rol === "dirige") { q.ax = q.x; q.az = q.z; q.at = reloj; }
       return o;
     }
@@ -73,6 +74,7 @@
       if (Array.isArray(o.w)) { const [tb, su, fu, , cj, fs] = o.w; if (cj && cj.length === est.caj.length) for (let i = 0; i < cj.length; i++) if (cj[i] === "0" && est.caj[i]) { Motor.aplica(est, ["registra", k, i]); } if (fs && fs.length === 3) for (let i = 0; i < 3; i++) if (fs[i] === "1" && !est.fus[i]) Motor.aplica(est, ["fusible", k, i]); for (let i = 0; i < 3; i++) if (tb && tb[i] === "1" && !est.tab[i]) { est.tab[i] = est.baja[i] = 1; nuevos.push(["corte", k, i]); } if (su && su.length === est.sueltos.length) for (let i = 0; i < su.length; i++) if (su[i] === "0") est.sueltos[i] = 0; if (fu && !j.fuera) { j.fuera = true; est.abre = 1; } }
       if (o.m && k === jefe && est.rol === "sigue" && Array.isArray(o.m.i)) {
         const q = est.inq, i = o.m.i; q.red = { x: i[0], z: i[1], giro: i[2], vx: i[7] || 0, vz: i[8] || 0, t: est.t }; if (q.est !== i[3]) { q.est = String(i[3]); q.t = i[4]; } q.fuera = !!i[5]; q.quien = i[6] | 0; if (est.nivel === 5) q.ve = +i[9] || 0; // cuánto tiene inflado el globo
+        if (est.fila && o.m.f) Motor.Fila.recibe(est, o.m.f);
         est.dir.calma = o.m.c || 0; if (num(o.m.t) && Math.abs(o.m.t - est.t - (est.desfase || 0)) > 0.4) est.desfase = o.m.t - est.t;
         (o.m.v || []).forEach((v, a) => { const h = est.jug[a]; if (!h || !Array.isArray(v)) return; if (v[0] < h.vidas && !(h.caido > 0)) h.vidas = v[0]; if (!v[1] && h.vivo) { Motor.aplica(est, ["muere", a]); nuevos.push(["muere", a]); } if (v[2] >= 0 && !h.preso && h.vivo && !(h.caido > 0) && reloj - (h.salvo || -9) > 1.5) { Motor.aplica(est, ["preso", a, v[2]]); nuevos.push(["preso", a, v[2]]); } if (v[2] < 0 && h.preso && h.presoT > 1.5) { Motor.aplica(est, ["rescata", k, a]); nuevos.push(["rescata", k, a]); } });
         if (o.m.pu && o.m.pu.length === est.puertas.length) est.puertas.forEach((u, a) => { if (est.t - (u.cuando || -9) > 1.5) u.ab = o.m.pu[a] === "1" ? 1 : 0; });

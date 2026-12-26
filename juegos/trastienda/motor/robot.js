@@ -11,7 +11,7 @@
   // Como compañero habla en susurros (`e.di` → suceso "dice"), avisa antes de que te cacen, registra archivadores y obedece «espera» y «sígueme».
   const FRASES = { hola: 1, oye: 3, detras: 2, ahi: 1, corre: 1, archivador: 2, fusible: 1, pila: 1, lata: 1, gracias: 2, saca: 2, tablero: 1, corte: 1, salida: 1, espera: 1, sigue: 1, sefue: 1,
     oyeT: 2, apagaT: 2, archivadorT: 2, fusibleT: 1, lataT: 1, tableroT: 1, corteT: 1, salidaT: 1, oyeP: 2, debajoP: 2, correP: 1, archivadorP: 2, fusibleP: 1, lataP: 1, tableroP: 1, corteP: 1,
-    oyeH: 2, correH: 1, archivadorH: 2, fusibleH: 1, lataH: 1, tableroH: 1, corteH: 1, salidaH: 1, oyeF: 2, ahiF: 1, correF: 1, sefueF: 1, archivadorF: 2, fusibleF: 1, lataF: 1, tableroF: 1, corteF: 1, salidaF: 1 }; // con T, solo en los túneles; P, piscinas; H, hotel; F, fiesta
+    oyeH: 2, correH: 1, archivadorH: 2, fusibleH: 1, lataH: 1, tableroH: 1, corteH: 1, salidaH: 1, oyeF: 2, ahiF: 1, correF: 1, sefueF: 1, archivadorF: 2, lataF: 1, corteF: 1, salidaF: 1 }; // con T, solo en los túneles; P, piscinas; H, hotel; F, fiesta
   const robot = function (est, k, cuidado, ciego, lider) {
     const j = est.jug[k], m = est.mapa, libre = M.camina(m.s, m.muebles, 2), campo = {}, r = M.azar(est.semilla + 77 + k);
     let giro = j.giro, alza = 0, huye = 0, quieto = 0, dentroT = 0, pulso = 0, atasco = 0, vx = 0, vz = 0, notas = m.sueltos.map((o, i) => i).filter(i => m.sueltos[i].t === "nota"), cand = null, candT = 0;
@@ -35,11 +35,11 @@
       for (const v of est.ev) switch (v[0]) { // est.ev trae todavía lo del paso anterior
         case "ve": di("corre", 6, 0.8); apunta = null; break;
         case "rescata": if (v[1] === k) voz.cola.push([est.t + 0.5, "saca"]); else if (v[2] === k) voz.cola.push([est.t + 1.4, "gracias"]); break;
-        case "corte": voz.cola.push([est.t + 1.6, "corte"]); break;
+        case "sopla": case "corte": voz.cola.push([est.t + 1.6, "corte"]); break;
         case "apaga": if (dt < 24) di("apaga", 12, 1); break;
         case "debajo": if (di("debajo", 10, 0.6)) apunta = null; break;
         case "perdio": voz.cola.push([est.t + 3, "sefue"]); break;
-        case "registra": if (v[1] === k && v[3]) voz.cola.push([est.t + 0.3, v[3]]); break;
+        case "registra": if (v[1] === k && v[3] && !(est.fila && v[3] === "fusible")) voz.cola.push([est.t + 0.3, v[3]]); break;
         case "orden": if (v[1] === lider) { voz.cola.push([est.t + 0.25, v[2] ? "espera" : "sigue"]); cj2 = -1; } break;
         case "demas": case "oyo": if (dt < 18) { if (di("oye", 18, 4)) apunta = { x: q.x, z: q.z, t: est.t + 2.4 }; } break;
         case "suceso": if (v[1] === "puertas" || v[1] === "apagon") di("oye", 14, 3); break;
@@ -54,7 +54,7 @@
         if (di(g < -0.3 && (veo || dt < 8) ? "detras" : g > 0.6 && veo ? "ahi" : "oye", 20, 7)) apunta = { x: q.x, z: q.z, t: est.t + 2.4 };
       }
       if (q.fuera || dt > 16) {
-        const T3 = est.tab[0] + est.tab[1] + est.tab[2], a = m.tableros.findIndex((o, i) => !est.tab[i] && est.fus[i] && Math.hypot(o.fx - j.x, o.fz - j.z) < 7 && T.seVen(est, j.x, j.z, o.fx, o.fz)); if (a >= 0) di("tablero", 70, 8);
+        const T3 = est.tab[0] + est.tab[1] + est.tab[2], a = m.tableros.findIndex((o, i) => !est.fila && !est.tab[i] && est.fus[i] && Math.hypot(o.fx - j.x, o.fz - j.z) < 7 && T.seVen(est, j.x, j.z, o.fx, o.fz)); if (a >= 0) di("tablero", 70, 8);
         if (T3 === 3) { const G = M.GIROS[m.salida.g], x = m.salida.x + G[0] * 0.7, z = m.salida.z + G[1] * 0.7; if (Math.hypot(x - j.x, z - j.z) < 11 && T.seVen(est, j.x, j.z, x, z)) di("salida", 60, 4); }
       }
     }
@@ -99,6 +99,19 @@
       if (baja > 0) baja -= T.DT; else { bajaT = ve ? bajaT + T.DT : 0; if (bajaT > 0.3 + (1 - cuidado) * 1.7) { bajaT = 0; baja = 1 + cuidado * 3; } }
       if (baja > 0) e.alza = -1.25;
     }
+    // Fiesta, con la careta puesta: a la fila, y a hacer lo que hagan ellos. El descuidado tarda más en darse cuenta.
+    let hace = "anda", rea = 0, vio = "anda";
+    function imita(e, q) {
+      const f = est.fila; if (!f || !(est.llevan > 0) || q.est === "persigue" || f.modo === "mira") return null;
+      const s = f.sit[j.filaS || 0], d = Math.hypot(s.x - j.x, s.z - j.z), L = lider >= 0 && est.jug[lider]; if (L && !(L.fila >= 0) && !L.fuera && !(j.fila >= 0 && f.modo !== "espera")) return null;
+      if (ciego && f.modo !== "sale" && d > 15 && !(d < 24 && T.seVen(est, j.x, j.z, s.x, s.z))) return null; if (f.modo === "sale" && !(j.fila >= 0) && !(d < 20)) return null;
+      const ya = f.modo === "marcha" ? f.v > 0.2 ? "anda" : f.fase : "anda"; if (ya !== vio) { vio = ya; rea = 0.16 + r() * 0.22 + (1 - cuidado) * r() * 0.75; } if (rea > 0) rea -= T.DT; else hace = vio;
+      e.linterna = !!j.linterna && !j.linA; const para = hace === "quieto" || hace === "agacha";
+      if (para && d < 4) { e.agacha = hace === "agacha"; e.giro = giro; if (!q.fuera && Math.hypot(q.x - j.x, q.z - j.z) < 5) e.alza = cuidado > 0.3 ? -1.25 : e.alza; return e; }
+      if (f.modo === "sale" && d < 2.5 && f.v > 0) { const o = m.salida; if (Math.hypot(o.x - j.x, o.z - j.z) < 1.6) { mira(o.x, o.z); e.giro = giro; e.az = -1; return e; } }
+      if (d < 0.22) { e.giro = giro; return e; }
+      if (d < 3 && T.seVen(est, j.x, j.z, s.x, s.z)) mira(s.x, s.z); else va(s.x, s.z); e.giro = giro; e.az = -1; return abre(e);
+    }
     const piensa = function () {
       const q = est.inq, e = { ax: 0, az: 0, giro, alza, agacha: false, corre: false, usa: false, aguanta: false, linterna: false };
       if (j.caido || !j.vivo || j.espera || j.fuera) { huye = 0; cand = null; return e; }
@@ -128,7 +141,7 @@
         e.giro = giro; e.az = -1; e.corre = caza; e.suave = !caza; return abre(e);
         } // sin escondite a la vista sigue con lo suyo
       }
-      cand = null;
+      cand = null; if (est.fila) { const v = imita(e, q); if (v) return v; }
       // Los que no se cuidan corren; los cuidadosos paran a oír.
       if (quieto > 0) { quieto -= T.DT; return e; }
       if (r() < T.DT * 0.12 * cuidado) quieto = 1.5;
@@ -168,9 +181,9 @@
       const aqui = m.deSala[Math.min(M.NT - 1, Math.floor(j.z / 0.6)) * M.NT + Math.min(M.NT - 1, Math.floor(j.x / 0.6))];
       if (aqui >= 0) fue[aqui] = 1;
       // Sin fusible a mano, primero los archivadores que tenga a la vista.
-      const f = [0, 1, 2].filter(i => !est.tab[i] && visto[i] && (est.fus[i] || est.llevan > 0)), urge = est.fus.filter(v => !v).length > est.llevan; let cj = -1, cd = 1e9;
+      const f = [0, 1, 2].filter(i => !est.fila && !est.tab[i] && visto[i] && (est.fus[i] || est.llevan > 0)), urge = est.fila ? est.llevan < 1 : est.fus.filter(v => !v).length > est.llevan; let cj = -1, cd = 1e9;
       if (j.haz && j.hazQ === "registra") cj = j.mira && j.mira.q === "registra" ? j.mira.i : -1; else if (est.nivel > 1 && urge && fijo >= 0 && est.caj[fijo] && !malos[fijo]) cj = fijo; else if (urge) m.cajones.forEach((o, i) => { const v = Math.hypot(o.fx - j.x, o.fz - j.z); if (est.caj[i] && !malos[i] && v < cd && v < 8 && T.seVen(est, j.x, j.z, o.fx, o.fz)) { cd = v; cj = i; } });
-      fijo = cj; const listo = est.tab[0] + est.tab[1] + est.tab[2] === 3;
+      fijo = cj; const listo = !est.fila && est.tab[0] + est.tab[1] + est.tab[2] === 3;
       if (n !== undefined && !j.haz) { x = m.sueltos[n].x; z = m.sueltos[n].z; usa = [x, z]; }
       else if (cj >= 0 && !(j.haz && j.hazQ !== "registra")) { const o = m.cajones[cj]; x = o.fx; z = o.fz; usa = [o.x, o.z]; }
       else if (f.length) {

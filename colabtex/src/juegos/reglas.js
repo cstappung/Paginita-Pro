@@ -145,20 +145,21 @@ const REGLAS = {
         "Un <b>espejo</b> en el piso lo deja quieto mirándose. Dentro de un <b>ropero</b> hay que seguir vigilándolo por la persiana (Espacio, mantenido). En grupo, basta con que lo mire uno."
       ])],
       ["Nivel 5, la fiesta", lista([
-        "Sopla las velas de <b>tres tortas</b> y vuelve a la puerta verde. A dos les falta la <b>vela grande</b>: está en los regalos. Los banderines llevan a cada torta, y cada una que soplas apaga su lado.",
-        "<b>El Animador</b> tiene un globo por cabeza y quiere público. <b>Mientras lo miras, el globo se infla</b>; cuando no le cabe más aire, corre. Baja la vista y se desinfla. Si ya corre, escapa <b>sin darte vuelta</b>.",
-        "Puedes <b>cerrar los ojos</b> en cualquier parte (Espacio, mantenido) y caminar a tientas: su <b>tarareo</b> dice dónde está. Si nadie lo mira, se aburre y se va.",
+        "Aquí no hay nada que activar: hay que <b>irse escondido entre los invitados</b>. Busca una <b>careta</b> en los regalos (una sirve para todo el grupo), sigue la música hasta la <b>fila</b> y métete en el <b>hueco</b>.",
+        "La fila pasa por las tres tortas, las sopla y sale por la puerta verde. <b>Haz lo mismo que ellos</b>: camina cuando caminan, quédate quieto cuando se quedan quietos y agáchate cuando se agachan. La música a veces engaña: fíjate en ellos.",
+        "<b>El Animador</b> va detrás y los revisa en cada parada. Moverte, correr, prender la linterna, salirte de la fila o <b>mirarlo</b> le infla el globo; cuando no le cabe más aire, te corre a ti. Escapa <b>sin darte vuelta</b> y vuelve a buscar la fila: lo que ya soplaron no se pierde.",
+        "Puedes <b>cerrar los ojos</b> en cualquier parte (Espacio, mantenido): su <b>tarareo</b> dice dónde está. Sin careta, no te acerques a los invitados: lo llaman.",
         "Una <b>caja de aplausos</b> lo entretiene hasta que se le acaba la cuerda. Bajo las <b>mesas largas</b> cabe una persona: cuando se agache a mirar, ten los ojos cerrados."
       ])],
       ["Lo que llevas", lista([
         "<b>Linterna</b>: gasta pila y se ve de lejos. Las pilas están repartidas por el lugar.",
         "<b>Latas</b> (bengalas, boyas, espejos o cajas de aplausos, según el nivel): hasta tres. Tira una lejos y él va para allá.",
-        "<b>Fusibles</b>, volantes, llaves y velas: los que encuentra uno sirven para todos.",
+        "<b>Fusibles</b>, volantes, llaves y caretas: los que encuentra uno sirven para todos.",
         "<b>Cinta</b>: tres marcas para el muro. Sirven para saber por dónde ya pasaste.",
         "<b>Notas</b>: las dejó Nora, que estuvo antes. Dicen cosas útiles, y dos son planos dibujados a mano."
       ])],
       ["En grupo", lista([
-        "Juegan de <b>2 a 4 personas</b> en el mismo lugar. Lo que acciona uno (un tablero, una bomba, un reloj, una torta) vale para todos.",
+        "Juegan de <b>2 a 4 personas</b> en el mismo lugar. Lo que acciona uno (un tablero, una bomba, un reloj) vale para todos.",
         "Si te atrapa, <b>te encierra en un casillero</b> (o en un ropero, bajo una mesa o en una silla alta). Golpea para que te encuentren; los golpes también los oye él.",
         "Para sacar a alguien, mantén el botón de usar frente a donde está.",
         "Quedas fuera a la <b>tercera</b> vez que te atrapa, o si nadie te saca en dos minutos y medio. Después miras por los ojos de los demás.",
