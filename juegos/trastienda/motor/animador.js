@@ -9,9 +9,9 @@
 
    Estados: `acecha` busca tus ojos; `persigue` corre con lo que le quede de aire. */
 (function (raiz, fabrica) {
-  if (typeof module === "object" && module.exports) module.exports = fabrica();
-  else raiz.TrastiendaAnimador = fabrica();
-})(typeof self !== "undefined" ? self : this, function () {
+  if (typeof module === "object" && module.exports) module.exports = fabrica(require("./fila.js"));
+  else raiz.TrastiendaAnimador = fabrica(raiz.TrastiendaFila);
+})(typeof self !== "undefined" ? self : this, function (Fila) {
   "use strict";
   const PAUSA = 0.8;
 
@@ -34,6 +34,13 @@
     if (!vivos.length) { q.v = 0; return; }
     let j = vivos[0], dc = 1e9; for (const p of vivos) { const d = H.camino(est, p); if (d < dc) { dc = d; j = p; } } const cerca = q.cerca = dc, activo = q.est !== "lejos";
     for (const p of vivos) p.vistoT += DT; q.ciego = 0;
+
+    // Con la fila en marcha es otro: va detrás de ella y la revisa (fila.js).
+    if (est.fila && (est.fila.modo === "marcha" || est.fila.modo === "sale") && q.est !== "persigue") {
+      if (H.senuelo(est, q, !q.fuera)) q.ve = Math.max(0, q.ve - DT * 0.3); else if (Fila.vigila(est, H)) Fila.duda(est, H, q.fuera ? null : publico(est, H));
+      H.pisa(est, ox, oz); return;
+    }
+    if (q.est === "desfila" || q.est === "revista") H.retira(est, 14);
 
     /* --- un corte de luz lo llama --- */
     if (D.corte > 0) { D.corte -= DT; if (D.corte <= 0 && q.est !== "persigue") {

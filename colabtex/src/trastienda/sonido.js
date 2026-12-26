@@ -7,6 +7,7 @@ import { porDonde } from "./oido.js";
 import { baja as pide } from "./baja.js";
 import M from "../../../juegos/trastienda/motor/mapa.js";
 import Motor from "../../../juegos/trastienda/motor/motor.js";
+import * as Cajita from "./sonido-fila.js";
 
 const { CEL, N } = M, mez = (a, b, t) => a + (b - a) * t, lim = (v, a, b) => Math.max(a, Math.min(b, v)), azar = (a, b) => a + Math.random() * (b - a);
 
@@ -78,7 +79,7 @@ export function crea(ctx) {
   function bucles() {
     if (!ac || !tiraH || G[nv > 3 ? "tarareo" : "fuga"]) return; const l = (n, v, a) => { const [i, d] = ih[n], s = ac.createBufferSource(); s.buffer = tiraH; s.loop = true; s.loopStart = i + 0.25; s.loopEnd = i + d - 0.75; const g = gan(v, a); s.connect(g); s.start(0, i + 0.25 + Math.random() * (d - 1.2)); return g; };
     const fijo = n => { const p = panea(G.mundo), f = filtro(9000, p), g = l(n, 0, f); g.connect(gan(0.3, G.pieza)); return { p, f, g }; };
-    if (nv > 3) { G.tictac = [0, 1, 2].map(() => fijo("l_reloj")); G.aplauso = [0, 1, 2].map(() => fijo("l_aplausos")); G.tarareo = fijo("l_tarareo"); return; }
+    if (nv > 3) { G.tictac = [0, 1, 2].map(() => fijo("l_reloj")); G.aplauso = [0, 1, 2].map(() => fijo("l_aplausos")); G.tarareo = fijo("l_tarareo"); const p = panea(G.mundo), f = filtro(9000, p), g = gan(0, f); g.connect(gan(0.35, G.pieza)); G.cajita = { p, f, g, m: Cajita.crea(ac, g, gan) }; return; }
     G.corriente = l("l_corriente", 0, G.mundo); G.agua = l("l_agua", 0, G.mundo); G.hondo = l("l_hondo", 0, G.todo);
     G.fuga = [0, 1, 2].map(() => fijo("l_vapor")); G.motor = [0, 1, 2].map(() => fijo("l_bomba")); G.fuego = [0, 1, 2].map(() => fijo("l_bengala"));
   }
@@ -150,6 +151,13 @@ export function crea(ctx) {
       case "oyo": dice(X.oyo, suena("garganta2", { v: 0.75, r: azar(0.9, 1), en: [e[1], 1.9, e[2]], d: 8 }), e[1], e[2]); break;
       case "llamado": dice(X.llamado, suena("grito", { v: 0.55, r: 0.62, en: [e[1], 1.9, e[2]], d: 12, eco: 1.4 }), e[1], e[2]); break;
       // El hotel y la fiesta
+      // La fila de invitados
+      case "sopla": suena("sopla", { v: 0.9, en: [e[2], 1.3, e[3]], d: 10, eco: 0.7 }); suena("corte", { v: 0.8, t: 0.5, eco: 0.3, largo: 0.8 }); suena("grave", { v: 0.4, t: 1.6 }); dice(X.corte); break;
+      case "musica": if (!e[1]) dice("se corta la música"); break;
+      case "para": for (const g of es.fila.inv) if (g.vivo && !g.sale) suena(e[1] ? "tela" : elige("agacha", 4), { v: 0.4, r: azar(0.85, 1.1), en: [g.x, 0.2, g.z], d: 3, t: azar(0, 0.18) }); break;
+      case "revienta": if (G.cajita) { const D = dobla(e[2], e[3]); if (D.d < 26) G.cajita.m.revienta(); dice("revienta un globo", D, e[2], e[3]); } break;
+      case "senala": suena("goma1", { v: 0.9, eco: 0.6 }); suena("edificio1", { v: 0.5, r: 0.6 }); dice("la música se corta y todos se dan vuelta"); break;
+      case "puertaF": { const s = mapa.salida; suena("salida", { v: 0.8, en: [s.x, 1.2, s.z], d: 10, eco: 0.8 }); break; }
       case "campanadas": for (let n = 0; n < e[1]; n++) mapa.tableros.forEach((o, i) => { if (est.tab[i]) suena("gong", { v: 0.75, r: 1 + i * 0.012, en: [o.x, 1.7, o.z], d: 15, eco: 1.3, t: n * 0.62 + i * 0.05 }); }); dice("los relojes dan la hora"); break;
       case "cede": dice("cruje una costura", suena("costura1", { v: 0.7, en: [e[1], 1.9, e[2]], d: 7 }), e[1], e[2]); break;
       case "infla": dice("se infla un globo", suena(elige("infla", 3), { v: 0.5 + e[3] * 0.1, r: 0.9 + e[3] * 0.07, en: [e[1], 2.3, e[2]], d: 8 }), e[1], e[2]); break;
@@ -199,7 +207,9 @@ export function crea(ctx) {
         S.tA = 0.12; const en = (h, l, si, y, al, v) => h.forEach((u, i) => { const o = l[l.length > h.length ? l.length - 1 - i : i]; alli(u, o ? o.x : 0, y, o ? o.z : 0, o && si(o, i) ? v : 0, al); });
         en(G.tictac, mapa.tableros, (_, i) => nv === 4 && est.tab[i] && !est.negro, 1.5, 2.6, 0.55); en(G.aplauso, est.latas, l => nv === 5 && l.fin && est.t - l.t0 < Motor.K.bengala, 0.1, 5, 0.7);
         const tara = nv === 5 && jug && !q.fuera && !(est.mudo > 0) && q.est !== "persigue" && q.est !== "atrapa"; alli(G.tarareo, q.x, 2.3, q.z, tara ? 0.85 : 0, 4.5);
+        if (nv === 5 && est.fila) { let c = null, m = 1e9; for (const g of est.fila.inv) if (g.vivo && !g.sale) { const d = (g.x - x) ** 2 + (g.z - z) ** 2; if (d < m) { m = d; c = g; } } alli(G.cajita, c ? c.x : 0, 1.7, c ? c.z : 0, c && ctx.estado() !== "fin" ? 0.8 : 0, 6.5); } else alli(G.cajita, 0, 0, 0, 0);
       }
+      if (nv === 5 && est.fila && ctx.estado() !== "pausa") G.cajita.m.cuadro(jug || est.varios ? est.fila.mus : 1, est.fila.fase === "canta");
     } va(G.fondo.gain, jug ? 0.15 + te * te * 1.5 : 0.15, 0.8);
     // Los tubos más cercanos
     if ((S.tT -= dt) <= 0) {

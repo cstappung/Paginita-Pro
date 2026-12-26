@@ -150,6 +150,7 @@ function entra() { estado = "juega"; est.usada = true; neg = 1; negQ = 0; ui.ve(
 const cuantos = () => est.tab[0] + est.tab[1] + est.tab[2];
 function pista() { // una sola frase: lo que falta hacer ahora
   if (!nivel) { const k = Motor.quienAbre(est); return k === est.yo ? Ni().pistas.abre : `${quien(k)} ${Ni().pistas.espera}`; }
+  if (est.fila) { const P = Ni().pistas, f = est.fila, j = yo(); return !(est.llevan > 0) ? P.careta : f.modo === "sale" ? P.puerta : j.fila >= 0 ? P.dentro : j.filaD < 9 ? P.hueco : P.fila; }
   const n = cuantos(), P = Ni().pistas, f = [0, 1, 2].some(i => sinFusible[i] && !est.fus[i] && !est.tab[i]);
   if (n === 3) return P.todo;
   if (est.llevan > 0 && est.fus.some((v, i) => !v && !est.tab[i])) return P.llevas;
@@ -158,7 +159,7 @@ function pista() { // una sola frase: lo que falta hacer ahora
 }
 function rumbo(dt) { // siempre a la vista hasta el primer tablero; después vuelve si pasa un minuto sin avanzar
   const j = yo(), n = cuantos(), k = [n, est.llevan, est.fus.join(""), est.caj.join(""), j.notas.length].join(); if (k !== avance.k) avance = { k, t: 0 }; else avance.t += dt;
-  const libre = j.vivo && !j.fuera && !j.preso && !(j.caido > 0) && est.inq.est !== "persigue", ve = n === 0 ? est.t > (nivel ? 7 : 4) : avance.t > 60 && avance.t % 60 < 15; ui.meta(libre && ve ? pista() : "");
+  const libre = j.vivo && !j.fuera && !j.preso && !(j.caido > 0) && est.inq.est !== "persigue", ve = est.fila ? est.t > 7 && !(yo().fila >= 0 && est.fila.t > 12) : n === 0 ? est.t > (nivel ? 7 : 4) : avance.t > 60 && avance.t % 60 < 15; ui.meta(libre && ve ? pista() : "");
 }
 
 function sucesos() { // lo que pasó en este paso
@@ -175,7 +176,7 @@ function suceso(e, A, ag) {
     if (e[0] === "toca" || e[0] === "golpea") { const i = e[0] === "toca" ? est.jug[e[1]].dentro : e[1]; if (i >= 0 && i !== est.jug[ojos()].dentro) mundo.tiembla(i, 1); }
     if (e[0] === "sacude" && est.jug[ojos()].dentro === e[1]) { vista.sacude(0.7); if (una("sacude", 3)) ui.aviso(A.sacude, 2); }
     const deK = e[0] === "rescata" ? e[2] : e[1], mio = deK === est.yo;
-    if (e[0] === "corte" && mio) mios.b++; else if (e[0] === "rescata" && e[1] === est.yo) mios.r++; else if (e[0] === "atrapa" && mio) mios.v++;
+    if (e[0] === "corte" && mio || e[0] === "sopla" && yo().fila >= 0) mios.b++; else if (e[0] === "rescata" && e[1] === est.yo) mios.r++; else if (e[0] === "atrapa" && mio) mios.v++;
     if (varios()) switch (e[0]) { // lo de los demás se cuenta; lo tuyo sigue abajo
       case "atrapa": if (!mio) { ui.aviso(`Atrapó a ${quien(e[1])}.`, 4); continue; } break;
       case "orden": if (!mio) continue; break;
@@ -212,7 +213,19 @@ function suceso(e, A, ag) {
       case "cede": if (Motor.seVen(est, yo().x, yo().z, e[1], e[2]) && una("cede", 3)) ui.aviso(A.cede, 4); break;
       case "infla": if (e[3] === 3 && una("infla", 3)) ui.aviso(A.infla, 2.5); break;
       case "aburrido": if (una("aburrido", 3)) ui.aviso(A.aburrido, 4); break;
-      case "suceso": if (e[1] === "silencio") ui.aviso(A.silencio, 3); break;
+      // La fiesta: la fila de invitados
+      case "espera": if (una("espera", 3) && yo().filaD < 12) ui.aviso(A.espera, 5); break;
+      case "marcha": if (yo().fila >= 0) { ui.aviso(A.marcha, 5); if (yo().linterna) una("luz", 1) && ui.aviso(A.sospecha.luz, 5); } break;
+      case "para": if (yo().fila >= 0 && una(e[1] ? "agacha" : "para", 4)) ui.aviso(e[1] ? A.agacha : A.para, 3); break;
+      case "cantan": if (yo().fila >= 0 && una("cantan", 1)) ui.aviso(A.cantan, 4); break;
+      case "desfila": if (yo().fila >= 0 && una("desfila", 2)) ui.aviso(A.desfila, 4); break;
+      case "revienta": mundo.fila.revienta(e[1], e[2], e[3]); if (yo().fila >= 0) { if (ajustes.sustos) vista.sacude(0.5); if (una("revienta", 2)) ui.aviso(A.revienta, 4); } break;
+      case "sospecha": if (mio && est.fila.modo !== "espera" && una("s" + e[2], 5)) ui.aviso(A.sospecha[e[2]], 2.5); break;
+      case "senala": if (mio) ui.aviso(A.senala, 4); break;
+      case "deshace": if (e[1] < 0 && (yo().sin || 0) < 40) ui.aviso(A.deshace, 5); break;
+      case "puertaF": if (e[1] ? yo().fila >= 0 : true) ui.aviso(e[1] ? A.cuenta : A.cierra, 5); break;
+      case "salen": if (yo().fila >= 0) ui.aviso(A.salen, 5); break;
+      case "sopla": { apaga[e[1]] = 0.0001; if (yo().fila >= 0) vista.sacude(0.3); const n = cuantos(); ui.aviso(n === 3 ? A.corte3 : n === 1 ? A.corte1 : A.corte2, 4); break; }
       case "atrapa": porque = porQue(e[2], nivel); ui.aviso(""); if (ajustes.sustos) vista.sacude(1.4); else negQ = 1; break;
       case "despierta": neg = 1; negQ = 0; ctl.pon(yo().giro, -0.5); vista.reinicia(); ui.aviso(porque + (e[2] === 2 ? " Esta vez te soltó." : " Una vez más y no despiertas."), 7); break;
       case "golpea": if (yo().dentro === e[1]) { vista.sacude(0.6); ui.aviso("Sabe que estás ahí.", 1.6); } break;
@@ -267,7 +280,7 @@ function dibuja(dt, a) {
   // Los ojos: rápidos para encandilarse, lentos para acostumbrarse a lo oscuro
   let d = 0; { const o = U.uNegro.value, r = Math.hypot(camara.position.x - o.x, camara.position.z - o.y), t = Math.max(0, Math.min(1, (o.z - r) / (o.z * 0.8))); d = 1 - o.w * t * t * (3 - 2 * t); }
   let l = 0; { const g = estado === "portada" ? camara.rotation.y : ctx.giro, mx = -Math.sin(g), mz = -Math.cos(g), cx = camara.position.x, cz = camara.position.z, al = Math.min(3, M.rayo(ctx.mapa.s, cx, cz, mx, mz, 3) - 0.15); for (const [f, w, s] of [[0, 0.2, 0], [0.4, 0.2, 0], [0.8, 0.2, 0], [0.6, 0.2, 0.5], [0.6, 0.2, -0.5]]) l += w * luz.en(cx + (mx - mz * s) * al * f, cz + (mz + mx * s) * al * f, sec); }
-  { const L = ctx.lampara; if (L && L.i > 0.02) { const x = camara.position.x - L.p.x, z = camara.position.z - L.p.z, r = Math.hypot(x, z) || 1; if (r < 16 && (r < 2 || M.ve(ctx.mapa.s, L.p.x, L.p.z, camara.position.x, camara.position.z))) l += L.i * 2.2 / (1 + r * r * 0.06) * (0.35 + 0.65 * Math.max(0, (x * L.d.x + z * L.d.z) / r)); } l += Math.min(1, ctx.bengala || 0) * 0.25; } // su lámpara también encandila
+  { const L = ctx.lampara; if (L && L.i > 0.02) { const x = camara.position.x - L.p.x, z = camara.position.z - L.p.z, r = Math.hypot(x, z) || 1; if (r < 16 && (r < 2 || M.ve(ctx.mapa.s, L.p.x, L.p.z, camara.position.x, camara.position.z))) l += L.i * 2.2 / (1 + r * r * 0.06) * (0.35 + 0.65 * Math.max(0, (x * L.d.x + z * L.d.z) / r)); } l += Math.min(1, ctx.bengala || 0) * 0.25; if (est.fila) { const s = est.mapa.salida; l += (ctx.velas || 0) * 0.42 + (est.abre ? 0.9 * Math.max(0, 1 - Math.hypot(camara.position.x - s.x, camara.position.z - s.z) / 9) : 0); } } // su lámpara también encandila
   l = l * d * (nivel === 3 ? 1.35 : nivel === 5 ? 1.3 : 1) + vista.s.on * (nivel === 2 ? 0.42 : 0.2), meta = Math.min(15, 2.5 / Math.pow(l + 0.05, 0.62)); ex += (meta - ex) * (1 - Math.exp(-dt / (meta > ex ? 2.6 : 0.35))); if (!isFinite(ex) || dt === 0) ex = meta;
   neg += (negQ - neg) * (1 - Math.exp(-dt / (negQ > neg ? 0.35 : 0.9))); const te = est.dir.tension; alarmado = Math.max(0, alarmado - dt * 0.8);
   const u = sal.u; u.ex.value = ex * (vista.s.bajo ? 1.7 : 1); u.T.value = T % 100; u.alr.value = Math.min(1, te * 0.8 + alarmado * 0.5) * (ajustes.movimiento ? 1 : 0.5); u.grano.value = 0.024 + Math.min(0.045, Math.max(0, ex - 2) * 0.005); u.rend.value = vista.s.ren; { const m = ajustes.movimiento ? 1 : 0.4; u.mie.value = estado === "portada" ? 0 : cu.miedo * m * (j.caido > 0 ? 0.45 : 1); u.lat.value = cu.pulso * m; u.can.value = Math.max(0, cu.fatiga - 0.35) * 1.5 * (0.85 + 0.3 * cu.resp); } u.cab.value.copy(vista.cab); u.cas.value.copy(vista.cas); u.tg.value = 2 * Math.tan(camara.fov * Math.PI / 360); u.llega.value += (Math.min(1.6, l * ex) - u.llega.value) * (dt ? 1 - Math.exp(-dt / 0.12) : 1); u.neg.value = Math.min(1, neg + (j.caido > 0 && j.caido < 0.7 ? 1 - j.caido / 0.7 : 0)); u.rojo.value = j.caido > 0 ? Math.min(0.5, Math.max(0, 1.7 - j.caido) * 0.5) : 0;
