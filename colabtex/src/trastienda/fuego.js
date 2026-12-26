@@ -40,11 +40,11 @@ function farol(mat, mano) {
   piezasFarol(); const g = new THREE.Group(), b = q => (mano ? deMano(q) : q), m = mano ? mat.enMano : mat.objeto, malla = new THREE.Mesh(cuerpoG, m), tapa = new THREE.Mesh(tapaG, m), vid = new THREE.Mesh(vidrioG, b(new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0, side: THREE.DoubleSide }))), fl = new THREE.Mesh(llamaG, b(new THREE.MeshBasicMaterial({ color: 0 })));
   tapa.position.y = -0.096; fl.position.y = -0.196; g.add(malla, tapa, fl, vid); const halo = new THREE.Sprite(b(new THREE.SpriteMaterial({ map: bola(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, color: 0 }))); halo.position.y = -0.165; g.add(halo);
   if (mano) for (const q of [malla, tapa, vid, fl, halo]) { q.frustumCulled = false; q.renderOrder = q === halo ? 3 : q === vid ? 2 : -1; } else malla.castShadow = false;
-  let ab = 0;
-  return { g, brillo: 0, cuadro(v, abierto, T, dt, sem = 0) { // v: cuánta llama (0 apagado); abierto: destapado
+  let ab = 0; const de = mano ? 0.38 : 1;
+  return { g, brillo: 0, cuadro(v, abierto, T, dt, sem = 0) { // v: cuánta llama (0 apagado); abierto: destapado. El de la mano está a un palmo de los ojos: brilla menos, o se quema la imagen
     ab += ((abierto ? 1 : 0) - ab) * Math.min(1, dt * 11 || 1); tapa.scale.y = mz(0.103, 0.010, ab); const t = v > 0 ? tiembla(T, sem, v) : 0, vis = v > 0;
-    fl.visible = vis && ab > 0.05; const h = mz(0.45, 1, v); fl.scale.set(mz(0.7, 1, v) * (0.95 + 0.1 * t), h * (0.72 + 0.4 * t), mz(0.7, 1, v)); fl.position.x = Math.sin(T * 7 + sem) * 0.0012 / Math.max(0.3, v); fl.material.color.setRGB(5.5 * t * h, 2.3 * t * h, 0.5 * t * h);
-    const k = ab * t * h * (vis ? 1 : 0); vid.material.color.setRGB(0.17 * k + 0.006, 0.062 * k + 0.006, 0.014 * k + 0.006); halo.visible = k > 0.01; halo.scale.setScalar(0.30 + 0.10 * h); halo.material.color.setRGB(0.95 * k, 0.42 * k, 0.11 * k); this.brillo = k; return k; } };
+    fl.visible = vis && ab > 0.05; const h = mz(0.45, 1, v); fl.scale.set(mz(0.7, 1, v) * (0.95 + 0.1 * t), h * (0.72 + 0.4 * t), mz(0.7, 1, v)); fl.position.x = Math.sin(T * 7 + sem) * 0.0012 / Math.max(0.3, v); fl.material.color.setRGB(5.5 * t * h * de, 2.3 * t * h * de, 0.5 * t * h * de);
+    const k = ab * t * h * (vis ? 1 : 0); vid.material.color.setRGB(0.17 * k * de + 0.006, 0.062 * k * de + 0.006, 0.014 * k * de + 0.006); halo.visible = k > 0.01; halo.scale.setScalar(0.30 + 0.10 * h); halo.material.color.setRGB(0.95 * k * de, 0.42 * k * de, 0.11 * k * de); this.brillo = k; return k; } };
 }
 const tiembla = (T, s, v) => 0.86 + 0.09 * Math.sin(T * 9.1 + s) + 0.05 * Math.sin(T * 23.7 + s * 3) - (v < 0.5 ? (0.5 - v) * 0.9 * (0.5 + 0.5 * Math.sin(T * 31 + s) * Math.sin(T * 17.3)) : 0); // ahogándose parpadea
 
@@ -92,7 +92,7 @@ export function crea(ctx, mapa, mat, G, suelta) {
       { const t = 0.85 + 0.15 * Math.sin(T * 7.3) * Math.sin(T * 3.1); ap = mz(ap, f.n ? 0.55 : 1, Math.min(1, dt * 0.7)); uB.v.value = ap * t; chF.material.color.setRGB(1.5 * ap * t, 0.45 * ap * t, 0.09 * ap * t); luz(en(F.fogon, 0, 0.75, 1.15), 2.6 * ap * t, 10); }
       { const on = f.e === "caldera", v = on ? lim(f.sube * 4 + 0.3, 0, 1) : 0, t = 0.85 + 0.15 * Math.sin(T * 9.3) * Math.sin(T * 4.1); uC.T.value = T % 500; uC.v.value = v * 1.25 * t; chC.material.color.setRGB(1.7 * v * t, 0.55 * v * t, 0.11 * v * t); if (on) luz(en(F.caldera, 0, 0.85, 1.15), 5.5 * v * t, 13); aguja.rotation.z = (135 - 270 * lim(f.sube + (on && f.sube < 1 ? Math.sin(T * 19) * 0.012 : 0), 0, 1)) * Math.PI / 180; }
       botin.forEach((q, i) => q.cuadro(i % 3 === 1 ? 0 : 0.16 + 0.06 * (i % 2), 1, T, dt, i * 1.7)); chN.material.color.setRGB(0.20, 0.085, 0.022); luz(en(F.nido, 0, 1.0, 0.75), 1.3, 6);
-      mech.forEach((o, i) => { const si = Fu.prendido(est, i); o.k += ((si ? 1 : 0) - o.k) * Math.min(1, dt * (si ? 6 : 14)); const k = o.k * tiembla(T, o.s, 1); o.f.visible = o.k > 0.03; o.f.material.color.setRGB(8 * k, 4.3 * k, 1.4 * k); o.v.material.color.setRGB(0.012 + 0.32 * k, 0.012 + 0.16 * k, 0.012 + 0.05 * k); o.h.material.color.setRGB(1.1 * k, 0.5 * k, 0.14 * k); luz(o.p, 4.4 * k, 8.5); });
+      mech.forEach((o, i) => { const si = Fu.prendido(est, i); o.k += ((si ? 1 : 0) - o.k) * Math.min(1, dt * (si ? 6 : 14)); const k = o.k * tiembla(T, o.s, 1); o.f.visible = o.k > 0.03; o.f.material.color.setRGB(8 * k, 4.3 * k, 1.4 * k); o.v.material.color.setRGB(0.004 + 0.32 * k, 0.003 + 0.16 * k, 0.002 + 0.05 * k); o.h.material.color.setRGB(1.1 * k, 0.5 * k, 0.14 * k); luz(o.p, 4.4 * k, 8.5); });
       // Dónde está el farol
       let p = null, v = f.l ? f.v : 0, ab = 1, r = 0; const q = est.inq;
       if (f.e === "fogon") { p = lugarFogon; r = F.fogon.g * Math.PI / 2; } else if (f.e === "nido") { p = lugarNido; r = F.nido.g * Math.PI / 2; }
@@ -135,7 +135,7 @@ export function enMano(ctx, mat, cam) {
     // Alumbra en redondo hacia donde miras (con sombras), y un poco a tu alrededor
     alumbra(foco, meta, reb, cam) {
       if (foco.map !== haz) { foco.map = haz; foco.angle = 1.22; foco.penumbra = 0.8; foco.decay = 1.35; } cam.getWorldDirection(A); A.y = A.y * 0.6 - 0.05; foco.position.copy(p).lerp(cam.position, 0.12 + cerca * 0.5); meta.position.copy(p).addScaledVector(A.normalize(), 5); foco.color.setRGB(1, 0.45, 0.15); foco.intensity = 15 * this.k * (1 - cerca * 0.78); foco.visible = this.k > 0.01;
-      reb.color.setRGB(1, 0.42, 0.13); reb.position.copy(p); reb.position.y += 0.05; reb.intensity = 2.6 * brasa * (1 - cerca * 0.7); reb.visible = brasa > 0.004;
+      reb.color.setRGB(1, 0.42, 0.13); reb.position.copy(p).lerp(cam.position, 0.24); reb.position.y += 0.02; reb.intensity = 1.9 * brasa * (1 - cerca * 0.7); reb.visible = brasa > 0.004;
     },
   };
 }
@@ -149,7 +149,7 @@ function meta(est, mapa, q, i, sal, j) {
 
 /* --- lo que se dice: la frase de arriba y los avisos (textos.js, nivel 2) --- */
 export function pista(est, P, quien) {
-  const f = est.fue, F = est.mapa.fuego, j = est.jug[est.yo]; if (est.tab[0]) return P.todo; if (f.e === "caldera") return `${P.presion}: ${Math.floor(f.sube * 100)} %`;
+  const f = est.fue, F = est.mapa.fuego, j = est.jug[est.yo]; if (est.tab[0]) return P.todo; if (f.e === "caldera") return P.presion;
   if (f.e === "mano") return f.k !== est.yo ? `${quien(f.k)} ${P.otro}` : !f.l ? P.apagado : j.linterna || j.dentro >= 0 ? P.lleva : P.tapa; if (f.e !== "fogon") return P[f.e];
   if (!est.vioCaldera && Math.hypot(j.x - F.caldera.fx, j.z - F.caldera.fz) < 5 && Motor.seVen(est, j.x, j.z, F.caldera.fx, F.caldera.fz)) est.vioCaldera = 1; return est.vioCaldera ? P.busca : P.inicio;
 }
@@ -163,7 +163,7 @@ export function avisa(e, est, A, quien, una, tecla) {
   if (e[0] === "mechero") { const o = est.mapa.fuego.mecheros[e[1]], j = est.jug[est.yo], d = Math.hypot(o.x - j.x, o.z - j.z); return e[2] ? d < 1.8 && una("mechero", 2) ? [A.mechero, 4] : null : d < 26 && una("sopla", 2) ? [A.sopla, 3] : null; }
   if (e[0] !== "farol") return null;
   switch (e[1]) {
-    case "toma": return !mio ? [`${quien(e[2])} ${A.tomo}`, 4] : una("toma", 1) ? [`${A.toma} Con ${tecla} ${A.tapar}`, 8] : null;
+    case "toma": return !mio ? [`${quien(e[2])} ${A.tomo}`, 4] : una("toma", 1) ? [`${est.fue.n === 1 ? A.toma + " " : ""}Con ${tecla} ${A.tapar}`, 8] : null;
     case "roba": return mio ? [A.roba, 3] : [`${quien(e[2])} ${A.robo}`, 4];
     case "deja": return est.fue.w === est.yo && est.fue.l ? una("deja", 3) ? [A.deja, 4] : null : est.fue.w !== est.yo ? [`${quien(est.fue.w)} ${A.dejaOtro}`, 4] : null;
     case "apaga": return mio ? [`${A[e[5]] || A.seapago} ${una("vuelve", 3) ? A.vuelve : ""}`.trim(), 6] : [A.seapago, 3];

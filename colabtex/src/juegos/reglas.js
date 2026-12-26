@@ -115,7 +115,7 @@ const REGLAS = {
     lema: "Terror en los Backrooms: apaga la luz para poder salir.",
     secciones: [
       ["La historia", "Entraste por una puerta que ya no está. Alrededor hay oficinas vacías, papel mural amarillo y tubos que zumban. No estás solo. Más abajo hay túneles, y debajo de los túneles, piscinas. De ahí sube una escalera a un hotel, y en el hotel hay un ascensor que llega a una fiesta."],
-      ["Los cinco niveles", "Se parte en el primero, y <b>al salir de uno se abre el siguiente</b>. Desde que sales de las oficinas, el juego empieza en una sala tranquila con <b>cinco puertas</b>: camina hasta la del nivel que quieras y mantenla para bajar; las cerradas tienen el letrero en rojo. En una sala con amigos <b>cuentan los niveles de quien la abrió</b>, y es quien elige la puerta: los demás no necesitan haber pasado ninguno. En todos los niveles hay <b>tres cosas que accionar</b>, a dos les falta una pieza, y al final se abre la salida con luz verde. Lo que cambia es el monstruo, y con él todo lo demás."],
+      ["Los cinco niveles", "Se parte en el primero, y <b>al salir de uno se abre el siguiente</b>. Desde que sales de las oficinas, el juego empieza en una sala tranquila con <b>cinco puertas</b>: camina hasta la del nivel que quieras y mantenla para bajar; las cerradas tienen el letrero en rojo. En una sala con amigos <b>cuentan los niveles de quien la abrió</b>, y es quien elige la puerta: los demás no necesitan haber pasado ninguno. Cada nivel tiene su monstruo y <b>su propia manera de abrir la salida</b>, que siempre es la de luz verde."],
       ["Nivel 1, las oficinas", "Baja la palanca de los <b>tres tableros eléctricos</b> y vuelve a la <b>puerta verde</b>. Los tubos de acero del cielo unen la puerta con cada tablero: síguelos. Cada tablero que bajas deja una parte del lugar a oscuras. A dos les falta el <b>fusible</b>: hay en los archivadores cerrados."],
       ["El Inquilino", lista([
         "<b>Camina cuando tú caminas</b> y da un paso de más. Si te detienes a escuchar, ese paso lo delata.",
@@ -124,9 +124,12 @@ const REGLAS = {
         "De cerca, la <b>linterna en la cara</b> lo encandila un momento. Gasta pila, y no vuelve a servir enseguida."
       ])],
       ["Nivel 2, los túneles", lista([
-        "Cierra <b>tres llaves de vapor</b>. A dos les falta el <b>volante</b>: está en las cajas de herramientas. Las cañerías llevan a cada llave.",
-        "<b>El Farolero</b> tiene una lámpara por cabeza y busca luces. Si <b>su lámpara se apaga, te vio</b>: apaga la tuya y muévete, porque viene a oscuras hacia donde estabas.",
-        "Las <b>nubes de vapor</b> tapan la vista: detrás de una no te ve. Cada llave que cierras apaga las de su lado.",
+        "La compuerta sube con vapor y su caldera está fría. Queda <b>una sola llama</b>: el farol que cuelga del fogón viejo, al otro lado. Tráela, enciende la caldera, aguanta veinte segundos y sal. Las cañerías guían: cinta <b>azul</b> a la caldera, <b>roja</b> al fogón, <b>blanca</b> al rincón de él.",
+        "La tecla de la linterna <b>tapa el farol</b>. Tapado no se ve, pero la llama <b>se ahoga</b> en unos veinte segundos. Destapado, <b>correr o cruzar vapor lo apaga</b>.",
+        "Si se apaga, enciéndelo de nuevo en el fogón, en una bengala o en un <b>mechero</b> de los muros que hayas prendido al pasar.",
+        "Si te atrapa con el farol, <b>se lo lleva a su rincón</b> y hay que quitárselo. También puedes dejarlo en el piso, mirando hacia abajo: es el mejor señuelo, pero se lo lleva.",
+        "<b>El Farolero</b> tiene una lámpara por cabeza y busca luces. Si <b>su lámpara se apaga, te vio</b>: apaga o tapa la tuya y muévete, porque viene a oscuras hacia donde estabas.",
+        "Las <b>nubes de vapor</b> tapan la vista: detrás de una no te ve.",
         "En vez de latas hay <b>bengalas</b>: se queda mirándolas hasta que se consumen.",
         "Dentro del casillero <b>cierra los ojos</b> cuando te alumbre (Espacio, mantenido): brillan con la luz."
       ])],

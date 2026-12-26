@@ -177,7 +177,7 @@ function suceso(e, A, ag) {
     if (e[0] === "toca" || e[0] === "golpea") { const i = e[0] === "toca" ? est.jug[e[1]].dentro : e[1]; if (i >= 0 && i !== est.jug[ojos()].dentro) mundo.tiembla(i, 1); }
     if (e[0] === "sacude" && est.jug[ojos()].dentro === e[1]) { vista.sacude(0.7); if (una("sacude", 3)) ui.aviso(A.sacude, 2); }
     const deK = e[0] === "rescata" ? e[2] : e[1], mio = deK === est.yo;
-    if (est.fue) { const a = Llama.avisa(e, est, A, quien, una, ctx.tactil ? "el botón de la linterna" : ctx.mando() ? "Y" : "F"); if (a) ui.aviso(...a); if (e[0] === "farol" && e[1] === "caldera") { vista.sacude(0.5); if (e[2] === est.yo) mios.b++; } }
+    if (est.fue) { const a = Llama.avisa(e, est, A, quien, una, ctx.tactil ? "el botón de la linterna" : ctx.mando() ? "Y" : "F"); if (a) ui.aviso(...a); if (e[0] === "farol" && e[1] === "caldera") { vista.sacude(0.5); if (est.fue.w === est.yo) mios.b = 3; } }
     if (e[0] === "corte" && mio) mios.b++; else if (e[0] === "rescata" && e[1] === est.yo) mios.r++; else if (e[0] === "atrapa" && mio) mios.v++;
     if (varios()) switch (e[0]) { // lo de los demás se cuenta; lo tuyo sigue abajo
       case "atrapa": if (!mio) { ui.aviso(`Atrapó a ${quien(e[1])}.`, 4); continue; } break;
