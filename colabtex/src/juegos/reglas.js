@@ -114,8 +114,8 @@ const REGLAS = {
   trastienda: {
     lema: "Terror en los Backrooms: apaga la luz para poder salir.",
     secciones: [
-      ["La historia", "Entraste por una puerta que ya no está. Alrededor hay oficinas vacías, papel mural amarillo y tubos que zumban. No estás solo. Más abajo hay túneles, y debajo de los túneles, piscinas. De ahí sube una escalera a un hotel, y en el hotel hay un ascensor que llega a una fiesta."],
-      ["Los cinco niveles", "Se parte en el primero, y <b>al salir de uno se abre el siguiente</b>. Desde que sales de las oficinas, el juego empieza en una sala tranquila con <b>cinco puertas</b>: camina hasta la del nivel que quieras y mantenla para bajar; las cerradas tienen el letrero en rojo. En una sala con amigos <b>cuentan los niveles de quien la abrió</b>, y es quien elige la puerta: los demás no necesitan haber pasado ninguno. En todos los niveles hay <b>tres cosas que accionar</b>, a dos les falta una pieza, y al final se abre la salida con luz verde. Lo que cambia es el monstruo, y con él todo lo demás."],
+      ["La historia", "Entraste por una puerta que ya no está. Alrededor hay oficinas vacías, papel mural amarillo y tubos que zumban. No estás solo. Más abajo hay túneles, y debajo de los túneles, piscinas. De ahí sube una escalera a un hotel, y en el hotel hay un ascensor que llega a una fiesta. Detrás de la fiesta hay un hospital, y desde el hospital alguien corrió hasta un supermercado abierto toda la noche."],
+      ["Los siete niveles", "Se parte en el primero, y <b>al salir de uno se abre el siguiente</b>. Desde que sales de las oficinas, el juego empieza en una sala tranquila con <b>siete puertas</b>: camina hasta la del nivel que quieras y mantenla para bajar; las cerradas tienen el letrero en rojo. En una sala con amigos <b>cuentan los niveles de quien la abrió</b>, y es quien elige la puerta: los demás no necesitan haber pasado ninguno. En los cinco primeros hay <b>tres cosas que accionar</b>, a dos les falta una pieza, y al final se abre la salida con luz verde. En el hospital solo se corre, y en el supermercado eres tú quien pone la trampa. Lo que cambia es el monstruo, y con él todo lo demás."],
       ["Nivel 1, las oficinas", "Baja la palanca de los <b>tres tableros eléctricos</b> y vuelve a la <b>puerta verde</b>. Los tubos de acero del cielo unen la puerta con cada tablero: síguelos. Cada tablero que bajas deja una parte del lugar a oscuras. A dos les falta el <b>fusible</b>: hay en los archivadores cerrados."],
       ["El Inquilino", lista([
         "<b>Camina cuando tú caminas</b> y da un paso de más. Si te detienes a escuchar, ese paso lo delata.",
@@ -150,9 +150,23 @@ const REGLAS = {
         "Puedes <b>cerrar los ojos</b> en cualquier parte (Espacio, mantenido) y caminar a tientas: su <b>tarareo</b> dice dónde está. Si nadie lo mira, se aburre y se va.",
         "Una <b>caja de aplausos</b> lo entretiene hasta que se le acaba la cuerda. Bajo las <b>mesas largas</b> cabe una persona: cuando se agache a mirar, ten los ojos cerrados."
       ])],
+      ["Nivel 6, el hospital", lista([
+        "Aquí no se busca nada: <b>suena la alarma y hay que correr</b> hasta urgencias. <b>El Camillero</b> viene detrás con una camilla y no se rinde.",
+        "Sigue los <b>letreros verdes</b>. Los que cuelgan derechos dicen la verdad; <b>los chuecos mienten</b> y llevan a piezas sin salida.",
+        "El <b>aire</b> se acaba: corre en las rectas y camina un momento cuando lo tengas lejos.",
+        "<b>Bota percheros, estantes y biombos</b> a tu espalda: choca con ellos y pierde tiempo.",
+        "Hay <b>tres puertas cortafuego</b>. Ciérralas desde el otro lado (mantén la barra) y lo demoras. Si te alcanza, despiertas en la última que cruzaste."
+      ])],
+      ["Nivel 7, el supermercado", lista([
+        "Las puertas no se abren mientras <b>la Rastrera</b> ande suelta: hay que <b>encerrarla y congelarla</b>.",
+        "No ve. <b>Sigue tus pisadas</b>, una por una, por el mismo camino que hiciste. Si te acercas a menos de cinco pasos te huele y corre, aunque se cansa pronto.",
+        "Cruza una <b>cámara de frío</b>, sal por el otro lado y espera junto a la palanca. Cuando la luz se ponga <b>roja</b>, está adentro: bájala. Después <b>mantenla</b> hasta que deje de golpear, o rompe la cortina.",
+        "El <b>piso mojado</b> borra tu rastro por unos pasos. En los congeladores hay <b>carne</b>: tírasela y se queda comiendo, también dentro de una cámara.",
+        "Con la primera congelada llega <b>la madre</b>: más grande, más rápida y más desconfiada."
+      ])],
       ["Lo que llevas", lista([
         "<b>Linterna</b>: gasta pila y se ve de lejos. Las pilas están repartidas por el lugar.",
-        "<b>Latas</b> (bengalas, boyas, espejos o cajas de aplausos, según el nivel): hasta tres. Tira una lejos y él va para allá.",
+        "<b>Latas</b> (bengalas, boyas, espejos, cajas de aplausos o carne, según el nivel): hasta tres. Tira una lejos y él va para allá.",
         "<b>Fusibles</b>, volantes, llaves y velas: los que encuentra uno sirven para todos.",
         "<b>Cinta</b>: tres marcas para el muro. Sirven para saber por dónde ya pasaste.",
         "<b>Notas</b>: las dejó Nora, que estuvo antes. Dicen cosas útiles, y dos son planos dibujados a mano."

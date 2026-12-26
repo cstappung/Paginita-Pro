@@ -123,12 +123,15 @@ p = Pieza('baranda')  # pasamanos de pasillo, 1 m a lo largo de x
 p.caja(0, .86, .055, 1.0, .13, .030, PLAST, .52, .012, None, 3); p.caja(-.25, .89, .02, .05, .07, .05, METAL, .5, .003); p.caja(.25, .89, .02, .05, .07, .05, METAL, .5, .003)
 
 # ================================================================ nivel 7: el supermercado
-p = Pieza('gondola')  # módulo de 1,2 (x) por dos caras (±z), sin mercadería
 W, D, H = 1.2, .88, 1.86; REP = (.16, .54, .90, 1.26)
-p.caja(0, 0, 0, W, .13, D - .02, METAL, .42, .004); p.caja(0, .13, 0, W - .01, H - .13, .030, METAL, .80, .003); p.caja(0, H - .02, 0, W, .030, .10, METAL, .5, .004)
-for s in (-1, 1): p.tubo((s * (W / 2 - .02), .13, 0), (s * (W / 2 - .02), H, 0), .018, METAL, .6, 8)
-for i, y in enumerate(REP):
-    for s in (-1, 1): d = .40 if i == 0 else .34; p.caja(0, y - .018, s * (.015 + d / 2), W - .006, .018, d, METAL, .76, .003); p.caja(0, y - .030, s * (.015 + d + .004), W - .006, .040, .007, PLAST, .55, .002); [p.caja(-.45 + k * .225 + .03 * (i % 2), y - .026, s * (.015 + d + .0085), .055, .030, .001, PAPEL, .95, 0) for k in range(5)]
+for nom, b in (('gondola', 1), ('gondolaLejos', 0)):  # módulo de 1,2 (x) por dos caras (±z), sin mercadería; el segundo es el que se ve de lejos
+    p = Pieza(nom)
+    p.caja(0, 0, 0, W, .13, D - .02, METAL, .42, .004 * b); p.caja(0, .13, 0, W - .01, H - .13, .030, PLAST, .40, .003 * b); p.caja(0, H - .02, 0, W, .030, .10, PLAST, .30, .004 * b)
+    if b: [p.tubo((s * (W / 2 - .02), .13, 0), (s * (W / 2 - .02), H, 0), .018, METAL, .6, 8) for s in (-1, 1)]
+    for i, y in enumerate(REP):
+        for s in (-1, 1):
+            d = .40 if i == 0 else .34; p.caja(0, y - .018, s * (.015 + d / 2), W - .006, .018, d, PLAST, .43, .003 * b); p.caja(0, y - .030, s * (.015 + d + .004), W - .006, .040, .007, PLAST, .55, .002 * b)
+            if b: [p.caja(-.45 + k * .225 + .03 * (i % 2), y - .026, s * (.015 + d + .0085), .055, .030, .001, PAPEL, .95, 0) for k in range(5)]
 def fila(nom, f):  # una hilera de mercadería de 1,12 m: va sobre la repisa, el frente hacia +z
     p = Pieza(nom); x = -.56; k = 0
     while x < .54: x += f(p, x, k); k += 1
@@ -136,13 +139,20 @@ fila('filaCajas', lambda p, x, k: ((p.caja(x + .06, 0, -.012 * (k * 5 % 3), .108
 fila('filaLatas', lambda p, x, k: ([p.torno([(0, y), (.034, y), (.037, y + .004), (.037, y + .102), (.034, y + .106), (0, y + .106)], TELA, .45 + .1 * (k // 4 % 3), 12, T((x + .04, 0, 0))) or p.torno([(.0374, y + .02), (.0374, y + .085)], PAPEL, .6, 12, T((x + .04, 0, 0))) for y in ((0, .108) if k % 5 else (0,))] if k % 11 != 6 else 0, .082)[1])
 fila('filaBotellas', lambda p, x, k: ((p.torno([(0, 0), (.036, 0), (.039, .010), (.039, .15), (.030, .185), (.014, .215), (.014, .235), (0, .235)], TELA, .5, 12, T((x + .045, 0, 0))), p.tubo((x + .045, .232, 0), (x + .045, .252, 0), .017, PLAST, .8, 10), p.tubo((x + .045, .05, 0), (x + .045, .125, 0), .0396, PAPEL, .8, 12, None, False)) if k % 7 != 3 else 0, .092)[1])
 fila('filaBolsas', lambda p, x, k: ((p.caja(x + .075, 0, -.01, .135, .21, .060, TELA, .45 + .1 * (k // 2 % 3), .026, R((k * 7 % 5 - 2) * 3, 'Z'), 4), p.caja(x + .075, .205, -.01, .130, .028, .006, TELA, .7, .002, R((k * 7 % 5 - 2) * 3, 'Z'))) if k % 6 != 5 else 0, .150)[1])
+# Las mismas hileras vistas de lejos: el bulto y la etiqueta, sin nada redondo
+for nom, n, paso, w, h, d, ef in (('filaCajasLejos', 9, .118, .108, .22, .055, .08), ('filaLatasLejos', 13, .082, .074, .21, .070, .15), ('filaBotellasLejos', 12, .092, .074, .20, .070, .075), ('filaBolsasLejos', 7, .150, .135, .22, .060, 0)):
+    p = Pieza(nom)
+    for k in range(n):
+        if k % 9 == 4: continue
+        x = -.56 + k * paso + w / 2; p.caja(x, 0, 0, w, h * (1 if k % 5 else .8), d, TELA, .45 + .10 * (k // 3 % 3), 0)
+        if ef: p.caja(x, .05, d / 2, w * .8, ef, .002, PAPEL, .75, 0)
 p = Pieza('neveraFondo')  # congelador de isla, sin tapa; la tapa corre hacia −x
 W, D, H = 1.70, .84, .86
 p.caja(0, 0, 0, W - .06, .07, D - .06, NEGRO, .3, .003); p.caja(0, .07, 0, W, .10, D, METAL, .82, .008)
-for s in (-1, 1): p.caja(0, .17, s * (D / 2 - .035), W, .64, .07, METAL, .84, .008); p.caja(s * (W / 2 - .035), .17, 0, .07, .64, D, METAL, .84, .008); p.caja(0, .81, s * (D / 2 - .030), W + .01, .045, .075, ACERO, .6, .006); p.caja(s * (W / 2 - .030), .81, 0, .075, .045, D + .01, ACERO, .6, .006); p.caja(0, .42, s * (D / 2 + .002), W - .05, .10, .006, TELA, .6, .002)
+for s in (-1, 1): p.caja(0, .17, s * (D / 2 - .035), W, .64, .07, PLAST, .44, .008); p.caja(s * (W / 2 - .035), .17, 0, .07, .64, D, PLAST, .44, .008); p.caja(0, .81, s * (D / 2 - .030), W + .01, .045, .075, ACERO, .6, .006); p.caja(s * (W / 2 - .030), .81, 0, .075, .045, D + .01, ACERO, .6, .006); p.caja(0, .42, s * (D / 2 + .002), W - .05, .10, .006, TELA, .6, .002)
 p.caja(0, .40, 0, W - .14, .03, D - .14, PLAST, .95, 0)
-for k in range(26): x, z = (g(k * 3 + 1) - .5) * 1.4, (g(k * 5 + 2) - .5) * .56; p.caja(x, .43 + .03 * g(k + 9), z, .16 + .08 * g(k), .05 + .05 * g(k + 3), .12, (PLAST, PAPEL, TELA, PLAST)[k % 4], .6 + .35 * g(k + 7), .014, R(g(k + 11) * 180, 'Y'), 3)
-for k in range(40): p.torno([(0, -1), (.8, -.6), (1, 0), (.7, .6), (0, 1)], PLAST, .97, 7, T(((g(k * 7) - .5) * 1.5, .435, (g(k * 11 + 3) - .5) * .62)) @ Matrix.Diagonal((.045 + .04 * g(k), .022, .045 + .04 * g(k + 5), 1)))
+for k in range(18): x, z = (g(k * 3 + 1) - .5) * 1.4, (g(k * 5 + 2) - .5) * .56; p.caja(x, .43 + .03 * g(k + 9), z, .16 + .08 * g(k), .05 + .05 * g(k + 3), .12, (PLAST, PAPEL, TELA, PLAST)[k % 4], .6 + .35 * g(k + 7), .014, R(g(k + 11) * 180, 'Y'), 1)
+for k in range(22): p.torno([(0, -1), (1, 0), (0, 1)], PLAST, .97, 6, T(((g(k * 7) - .5) * 1.5, .435, (g(k * 11 + 3) - .5) * .62)) @ Matrix.Diagonal((.045 + .04 * g(k), .022, .045 + .04 * g(k + 5), 1)))
 p = Pieza('neveraTapa')  # media tapa de vidrio, 0,84 × 0,74: escarchada
 p.caja(0, 0, 0, .84, .012, .74, NEGRO, .55, .002)
 for s in (-1, 1): p.caja(0, -.004, s * .362, .85, .026, .030, ACERO, .6, .004); p.caja(s * .412, -.004, 0, .030, .026, .75, ACERO, .6, .004)
@@ -158,7 +168,7 @@ for x in (-.29, .29):
     p.tubo((x + (.20 if x < 0 else -.20), .75, D / 2 + .035), (x + (.20 if x < 0 else -.20), 1.25, D / 2 + .035), .010, ACERO, .65, 10)
 p = Pieza('cajera')  # caja: cinta, lector, registradora y el panel del número. Se pasa por +x
 D = 2.3
-p.caja(-.06, 0, 0, .66, .80, D, METAL, .60, .010); p.caja(-.06, .10, D / 2 + .001, .60, .60, .006, TELA, .5, .003); p.caja(-.06, .80, .42, .52, .018, 1.36, NEGRO, .22, .004); p.caja(-.06, .80, -.72, .60, .022, .80, ACERO, .55, .006)
+p.caja(-.06, 0, 0, .66, .80, D, PLAST, .40, .010); p.caja(-.06, .10, D / 2 + .001, .60, .60, .006, TELA, .5, .003); p.caja(-.06, .80, .42, .52, .018, 1.36, NEGRO, .22, .004); p.caja(-.06, .80, -.72, .60, .022, .80, ACERO, .55, .006)
 for s in (-1, 1): p.caja(-.06 + s * .30, .80, .10, .06, .045, D - .1, ACERO, .6, .008)
 for z in (1.09, -.27): p.tubo((-.32, .812, z), (.20, .812, z), .012, ACERO, .5, 10)
 p.caja(.0, .822, -.12, .24, .006, .20, NEGRO, .05, .002); p.caja(-.24, .82, -.62, .30, .10, .32, PLAST, .50, .012, None, 3); p.caja(-.24, .92, -.70, .26, .20, .05, PLAST, .30, .012, R(-14, 'X'), 3); p.caja(-.24, .945, -.672, .20, .12, .002, NEGRO, .05, 0, R(-14, 'X')); p.caja(.13, .82, -.50, .09, .05, .16, NEGRO, .35, .010, R(18, 'X'), 3)
@@ -196,8 +206,8 @@ for k in range(17):
     y = (.238, 1.198, 2.158)[k % 3]; x = -.95 + (k // 3) * .38; w = .30 + .05 * g(k); h = (.38 + .30 * g(k + 2)) * (.85 if k % 3 == 2 else 1)
     if g(k + 31) > .2: p.caja(x, y, (g(k + 5) - .5) * .18, w, h, .62 + .15 * g(k + 7), (CARTON, CARTON, CARTON, PLAST)[k % 4], .42 + .2 * g(k + 8), .006, R((g(k + 9) - .5) * 8, 'Y'))
 p = Pieza('mando', True)  # tablero de la cámara de frío: la palanca va aparte (gira en y = 1,18, z = .05)
-p.caja(0, .92, -.03, .34, .50, .07, METAL, .62, .008); p.caja(0, .94, .008, .30, .46, .008, METAL, .70, .003); p.caja(0, 1.05, .014, .060, .26, .012, NEGRO, .1, .004); p.tubo((0, 1.42, -.05), (0, 2.2, -.05), .017, ACERO, .5, 10)
-p.caja(.105, 1.30, .012, .060, .045, .006, PAPEL, .85, .001); p.caja(0, .955, .0125, .24, .055, .002, PAPEL, .8, 0); p.tubo((0, 1.475, -.02), (0, 1.475, .016), .046, METAL, .4, 18)
+p.caja(0, .84, -.03, .40, .76, .07, METAL, .75, .010); p.caja(0, .88, .008, .34, .68, .008, PLAST, .34, .003); [p.caja(-.15 + k * .06, .885, .0125, .026, .05, .002, NEGRO, .15, 0, R(-24, 'Z')) for k in range(6)]; p.caja(0, 1.05, .014, .060, .26, .012, NEGRO, .1, .004); p.tubo((0, 1.42, -.05), (0, 2.2, -.05), .017, ACERO, .5, 10)
+p.caja(.105, 1.30, .012, .060, .045, .006, PAPEL, .85, .001); p.caja(0, .955, .0125, .24, .055, .002, PAPEL, .8, 0); p.tubo((0, 1.475, -.02), (0, 1.475, .020), .064, NEGRO, .3, 20)
 p = Pieza('mandoPalanca')
 p.tubo((-.045, 0, 0), (.045, 0, 0), .016, ACERO, .5, 12)
 for s in (-1, 1): p.tubo((s * .030, 0, 0), (s * .030, .02, .19), .008, ACERO, .55, 8)
@@ -207,7 +217,7 @@ for k in range(24): p.caja(0, .06 + k * .085, 0, 1.84, .080, .030, METAL, .72 + 
 p.caja(0, 0, 0, 1.86, .06, .050, METAL, .50, .008); p.caja(0, .012, 0, 1.84, .02, .056, NEGRO, .15, .004)
 p = Pieza('persianaCaja')  # guías, cajón de arriba y tiras de plástico corridas a los lados; el frente hacia +z
 for s in (-1, 1): p.caja(s * .955, 0, .04, .06, 2.16, .10, ACERO, .5, .004)
-p.caja(0, 2.14, .06, 2.06, .34, .30, METAL, .62, .012); p.caja(0, 2.16, .212, 1.96, .26, .004, METAL, .72, .002)
+p.caja(0, 2.14, .06, 2.06, .34, .30, PLAST, .34, .012); p.caja(0, 2.16, .212, 1.96, .26, .004, PLAST, .38, .002)
 for s in (-1, 1): [p.caja(s * (.88 - k * .035), .05, -.02 - .012 * (k % 3), .115, 2.05, .004, PLAST, .62, 0, R(s * (52 + 7 * (k % 3)), 'Y')) for k in range(6)]
 p = Pieza('evaporador')  # el ventilador de la cámara de frío, colgado del cielo
 p.caja(0, -.52, 0, 1.30, .44, .42, METAL, .78, .012)
@@ -221,5 +231,11 @@ p.torno([(0, -.115), (.05, -.105), (.078, -.05), (.082, .01), (.066, .07), (.036
 for s in (-1, 1): p.torno([(0, -1), (.8, -.6), (1, 0), (.8, .6), (0, 1)], PLAST, .88, 10, T((-.222, .055 + s * .011, 0)) @ Matrix.Diagonal((.018, .015, .018, 1)))
 p.caja(.02, .092, 0, .12, .006, .05, PLAST, .8, .003, None, 3)
 
-SUELO = ('percha', 'repisa', 'biombo', 'camilla', 'ruedas', 'carro', 'catre', 'gondola', 'neveraFondo', 'vitrina', 'cajera', 'carrito', 'pallet', 'rack')
+p = Pieza('aviso')  # el caballete amarillo de «piso mojado»
+for s in (-1, 1):
+    for a, b in (((-.13, .01, s * .15), (-.10, .62, s * .02)), ((.13, .01, s * .15), (.10, .62, s * .02))): p.tubo(a, b, .012, TELA, .5, 8)
+    p.caja(0, .12, s * .082, .23, .42, .008, TELA, .5, .003, R(s * -12, 'X')); p.caja(0, .22, s * .088, .15, .16, .002, NEGRO, .15, 0, R(s * -12, 'X'))
+p.caja(0, .60, 0, .22, .03, .05, TELA, .45, .008)
+
+SUELO = ('percha', 'repisa', 'biombo', 'camilla', 'ruedas', 'carro', 'catre', 'aviso', 'gondola', 'gondolaLejos', 'neveraFondo', 'vitrina', 'cajera', 'carrito', 'pallet', 'rack')
 exporta('piezas_fondo', SUELO, ('letrero', 'persiana', 'persianaCaja', 'hojaFuego', 'marcoFuego', 'traba', 'baranda', 'rack', 'gondola', 'vitrina', 'filaCajas', 'filaLatas', 'filaBotellas', 'filaBolsas'))

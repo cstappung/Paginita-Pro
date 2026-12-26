@@ -30,8 +30,9 @@ export async function crea(ctx, mat, piezas) {
   for (const [n, tinte] of [["lata", [1.9, 0.5, 0.34]], ["fusible", [1, 1, 1]], ["pila", [1, 1, 1]], ["bengala", [2.0, 0.30, 0.16]], ["volante", [2.0, 0.30, 0.16]], ["boya", [9, 2.4, 0.9]], ["llave", [9, 2.4, 0.9]]]) lleva1(n, tinte);
   enMano.lata.rotation.x = -Math.PI / 2; enMano.lata.position.set(0.004, 0.002, -0.012); enMano.fusible.rotation.y = Math.PI / 2; enMano.fusible.position.z = -0.07; enMano.pila.rotation.x = -Math.PI / 2; enMano.pila.position.z = -0.03;
   enMano.bengala.rotation.y = Math.PI / 2; enMano.bengala.position.set(0.004, 0.002, -0.05); enMano.volante.position.set(0, 0.02, -0.13); enMano.volante.rotation.x = -0.5; enMano.boya.position.set(0.03, 0.02, -0.11); enMano.boya.scale.setScalar(0.72); enMano.llave.rotation.y = Math.PI / 2; enMano.llave.position.z = -0.06;
-  const COSAS = [null, { lata: "lata", fusible: "fusible", pila: "pila" }, { lata: "bengala", fusible: "volante", pila: "pila" }, { lata: "boya", fusible: "llave", pila: "pila" }, { lata: "espejo", fusible: "cuerda", pila: "pila" }, { lata: "aplausos", fusible: "vela", pila: "pila" }]; // qué se lleva en la mano en cada nivel
-  const suben = () => { // las del hotel y la fiesta llegan después, con sus muebles (main.js: altas)
+  const COSAS = [null, { lata: "lata", fusible: "fusible", pila: "pila" }, { lata: "bengala", fusible: "volante", pila: "pila" }, { lata: "boya", fusible: "llave", pila: "pila" }, { lata: "espejo", fusible: "cuerda", pila: "pila" }, { lata: "aplausos", fusible: "vela", pila: "pila" }, {}, { lata: "carne" }]; // qué se lleva en la mano en cada nivel
+  const suben = () => { // las del hotel y la fiesta llegan después, con sus muebles (main.js: altas); la carne del supermercado, con los suyos
+    if (!enMano.carne && piezas.carne) { const q = lleva1("carne", [3.4, 0.55, 0.75]); q.position.set(0.02, 0.0, -0.07); q.scale.setScalar(0.62); }
     if (enMano.espejo || !piezas.espejo) return; let q = lleva1("espejo", [1, 1, 1]); q.rotation.set(1.1, -Math.PI / 2, 0); q.position.set(0.004, 0.05, -0.05); q = lleva1("cuerda", [1, 1, 1]); q.rotation.y = Math.PI / 2; q.position.z = -0.06;
     q = lleva1("aplausos", [3.4, 0.7, 0.8]); q.position.set(0.02, 0.0, -0.10); q.scale.setScalar(0.8); q = lleva1("vela", [3.6, 0.8, 0.8]); q.rotation.z = Math.PI / 2; q.position.set(0.004, 0.02, -0.03);
   };

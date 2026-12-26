@@ -8,6 +8,7 @@ import M from "../../../juegos/trastienda/motor/mapa.js";
 import Farolero from "../../../juegos/trastienda/motor/farolero.js";
 import { CAPA } from "./agua.js";
 import { bola } from "./vapor.js";
+import * as Bestias from "./fondo/bestias.js";
 const PARTES = /* glsl */`
       int k = int(vCol.g * 255. / 48.); vec3 w = pow(abs(vNl), vec3(4.)); w /= w.x + w.y + w.z; vec3 q = vLoc * 1.9;
       vec3 f = texture2D(tMugre, q.zy).rgb * w.x + texture2D(tMugre, q.xy + .3).rgb * w.z + texture2D(tMugre, q.xz + .6).rgb * w.y, f2 = texture2D(tMugre, q.zy * 4.7).rgb * w.x + texture2D(tMugre, q.xy * 4.7 + .3).rgb * w.z + texture2D(tMugre, q.xz * 4.7 + .6).rgb * w.y;`, CIERRE = /* glsl */`
@@ -80,6 +81,7 @@ const PIELES = {
       else { c = vec3(.70, .64, .52) * (.7 + .5 * f2.b); c = mix(c, vec3(.32, .20, .11), smoothstep(.5, .85, f.r) * .6); rug = .85; }` + CIERRE,
   }),
 };
+Object.assign(PIELES, Bestias.pieles({ VERT, PARTES, CIERRE })); // los de los niveles 6 y 7, en fondo/
 // La cabeza del Animador: un globo con la cara pintada. Al inflarse, la pintura se estira y se aclara.
 function cabezaGlobo(mat, uAire) {
   const perfil = Array.from({ length: 29 }, (_, i) => { const u = i / 28 * Math.PI, y = -Math.cos(u); return new THREE.Vector2(Math.max(0.0001, Math.sin(u) * 0.165 * (y < 0 ? 1 - 0.30 * y * y : 1)), (y + 1) * 0.195); }), g = new THREE.LatheGeometry(perfil, 36);
@@ -96,8 +98,8 @@ function cabezaGlobo(mat, uAire) {
   m.castShadow = true; m.frustumCulled = false; m.position.set(0, 0.092, 0); return m;
 }
 
-export async function crea(ctx, mat) {
-  const uLam = { value: 0 }, uAire = { value: 0 }, NOMBRES = [null, "inquilino", "farolero", "banista", "botones", "animador"], hechos = {};
+export async function crea(ctx, mat, piezas) {
+  const uLam = { value: 0 }, uAire = { value: 0 }, NOMBRES = [null, "inquilino", "farolero", "banista", "botones", "animador", Bestias.NOMBRES[6], Bestias.NOMBRES[7]], hechos = {}, fondo = Bestias.crea(ctx, mat, piezas);
   const nace = async nv => {
     const nom = NOMBRES[nv], [buf, j] = await Promise.all([baja(ctx.url(`mod/${nom}.bin`), "arrayBuffer"), baja(ctx.url(`mod/${nom}.json`), "json")]);
     const d = lee(buf, j, true), g = new THREE.BufferGeometry();
@@ -115,22 +117,24 @@ export async function crea(ctx, mat) {
   const v1 = new THREE.Vector3(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion(), mt = new THREE.Matrix4(), ARR = new THREE.Vector3(0, 1, 0), EJE = new THREE.Vector3(0, 0, 1), GIR = new THREE.Quaternion().setFromAxisAngle(ARR, Math.PI);
   const L1 = 0.571, L2 = 0.62;
 
+  ctx.congela = (G, C, k, quien, boca) => { const e = malla.scale.x; if (quien !== undefined && e === 1 && quien) malla.scale.setScalar(1.36); fondo.congela(malla, G, C, boca); malla.scale.setScalar(e); };
   return {
-    get malla() { return malla; }, get H() { return H; },
+    fondo, get malla() { return malla; }, get H() { return H; },
     // Trae al de este nivel (se descarga la primera vez que se juega) y guarda a los demás.
     async pon(n) {
-      const c = await (hechos[n] || (hechos[n] = nace(n).catch(e => { delete hechos[n]; throw e; }))); if (malla) malla.visible = false; ({ malla, H, globo } = c); nv = n; s.primera = 1;
+      const c = await (hechos[n] || (hechos[n] = nace(n).catch(e => { delete hechos[n]; throw e; }))); if (malla) malla.visible = false; ({ malla, H, globo } = c); nv = n; fondo.esconde(); s.primera = 1;
       if (nv === 2) ctx.escena.add(luces); else ctx.escena.remove(luces); ctx.lampara = nv === 2 ? { p: new THREE.Vector3(0, -50, 0), d: new THREE.Vector3(0, 0, -1), i: 0 } : null; lam = 0; uLam.value = 0;
     },
     cuadro(est, a, dt, T, ojos) {
-      const q = est.inq, ve = ctx.muestraInq !== undefined ? ctx.muestraInq : !q.fuera || q.est === "atrapa"; malla.visible = ve; if (nv === 2 && !ve) { lam = 0; foco.intensity = cerca.intensity = 0; halo.visible = false; ctx.lampara.i = 0; } if (!ve) { s.primera = 1; return; }
+      const q = est.inq, ve = ctx.muestraInq !== undefined ? ctx.muestraInq : !q.fuera || q.est === "atrapa"; malla.visible = ve; if (nv === 2 && !ve) { lam = 0; foco.intensity = cerca.intensity = 0; halo.visible = false; ctx.lampara.i = 0; } if (!ve) { s.primera = 1; if (nv === 6) fondo.esconde(); return; }
       const x = mz(q.xa === undefined ? q.x : q.xa, q.x, a), z = mz(q.za === undefined ? q.z : q.za, q.z, a);
+      if (nv === 7) { fondo.rastrea(est, malla, H, x, z, dt, T, ojos, s.primera); s.primera = 0; return; }
       // El Botones no se mece ni respira: quieto es un muñeco, con la pose en que lo pillaste.
       if (nv === 4 && !s.primera && q.est !== "atrapa" && q.est !== "persigue" && !((q.anda || 0) > 0.02) && ctx.muestraInq === undefined) { malla.position.set(x, 0, z); return; }
       if (nv === 4 && s.primera) { s.giro = q.giro; s.alza = 0; }
       const mov = q.anda || 0, caza = q.est === "persigue", atr = q.est === "atrapa";
       s.fase += mov * dt / (caza ? 1.35 : 0.92) * Math.PI;
-      sua("anda", lim(mov / 1.0, 0, 1), dt, 0.15); sua("corre", caza && q.t > 0.5 ? 1 : 0, dt, 0.25); sua("alza", atr ? 1 : caza ? (q.t < 0.7 ? 0.2 : nv === 2 ? 0.7 : 0.88) : nv === 3 && q.oido > 0 && q.cas >= 0 ? 0.95 : nv === 4 && q.est === "acecha" ? 0.85 * lim((6.5 - (q.cerca || 9)) / 4.5, 0, 1) : 0, dt, atr ? 0.09 : 0.3);
+      sua("anda", lim(mov / 1.0, 0, 1), dt, 0.15); sua("corre", caza && q.t > 0.5 ? 1 : 0, dt, 0.25); sua("alza", atr ? 1 : caza ? (nv === 6 ? 0 : q.t < 0.7 ? 0.2 : nv === 2 ? 0.7 : 0.88) : nv === 3 && q.oido > 0 && q.cas >= 0 ? 0.95 : nv === 4 && q.est === "acecha" ? 0.85 * lim((6.5 - (q.cerca || 9)) / 4.5, 0, 1) : 0, dt, atr ? 0.09 : 0.3);
       // Bajo un dintel se dobla
       let bajo = 0; const S = est.mapa.s, N = M.N; for (let i = -4; i <= 4; i++) for (let k = -4; k <= 4; k += 2) { const c = (Math.floor(z / 0.2) + i) * N + Math.floor(x / 0.2) + k; if (S[c] === 2) bajo = 1; }
       sua("toma", atr ? 1 : 0, dt, 0.12); sua("agacha", Math.max(bajo, nv === 2 ? 0.42 : 0), dt, 0.2); // en los túneles el techo le queda bajo
@@ -148,7 +152,7 @@ export async function crea(ctx, mat) {
       H.lumbar.rotation.set(-doble * 0.55 - res * 0.015, Math.sin(f + 0.4) * -0.08 * s.anda, 0.05 + s.asoma * 0.18); H.pecho.rotation.set(-doble * 0.45 + res * 0.02, Math.sin(f + 0.7) * -0.1 * s.anda, -0.03 + s.asoma * 0.16);
       H.cuello.rotation.set(doble * 0.5 - 0.12, 0, 0.12 + s.tx * 0.3);
       // la cabeza busca a quien tiene cerca
-      let hx = 0, hy = 0; if (ojos) { const ang = Math.atan2(x - ojos.x, z - ojos.z) - s.giro; hy = lim(Math.atan2(Math.sin(ang), Math.cos(ang)), -1, 1) * (nv === 2 && q.est !== "persigue" && !atr ? 0 : q.est === "busca" || q.est === "ronda" ? 0.15 : 0.75); hx = lim(Math.atan2(ojos.y - 2.0, Math.hypot(ojos.x - x, ojos.z - z)), -0.7, 0.4); }
+      let hx = 0, hy = 0; if (ojos) { const ang = Math.atan2(x - ojos.x, z - ojos.z) - s.giro; hy = lim(Math.atan2(Math.sin(ang), Math.cos(ang)), -1, 1) * (nv === 2 && q.est !== "persigue" && !atr ? 0 : nv === 6 ? 0.9 : q.est === "busca" || q.est === "ronda" ? 0.15 : 0.75); hx = lim(Math.atan2(ojos.y - 2.0, Math.hypot(ojos.x - x, ojos.z - z)), -0.7, 0.4); }
       H.cabeza.rotation.set(doble * 0.62 + hx * 0.7, hy, 0.2 * Math.sin(T * 0.6) + s.tx + s.asoma * 0.35);
       if (nv === 2 && !atr) { H.cabeza.rotation.y += Math.sin(T * 0.9) * 0.22 * (caza ? 0.2 : 1); H.cabeza.rotation.x -= 0.06; } // barre con la luz
       if (globo) { const v = atr ? 1 : lim(q.ve || 0, 0, 1); s.aire = (s.aire || 0) + (v - (s.aire || 0)) * (1 - Math.exp(-dt / 0.18)); uAire.value = s.aire; const k = 0.78 + 0.88 * s.aire, t = s.aire > 0.7 ? Math.sin(T * 41) * 0.012 * (s.aire - 0.7) : 0; globo.scale.set(k * (1 + t), k * (0.92 + 0.08 * s.aire - t), k * (1 + t)); globo.rotation.set(Math.sin(T * 1.9) * 0.06 - mov * 0.05, 0, Math.sin(T * 1.3) * 0.09 * (1.3 - s.aire)); } // se bambolea sobre el nudo
@@ -162,6 +166,7 @@ export async function crea(ctx, mat) {
       if (s.asoma > 0.05) { H.brazoI.rotation.x += s.asoma * 0.5; H.anteI.rotation.x += s.asoma * 0.9; }
       malla.position.set(x, 0, z); if (nv === 3) { // de pie al otro lado del agua; solo al atraparte sale de ella
         malla.layers.set(atr ? 0 : CAPA); malla.position.y = !atr ? est.agua : mz(est.agua - 1.9, Math.max(-M.HONDO, est.agua - 0.62), lim(q.t / 0.28, 0, 1)); }
+      if (nv === 6) { malla.position.set(x, 0, z); malla.rotation.y = s.giro; fondo.empuja(est, malla, H, x, z, s.giro, dt, T, atr); }
       s.primera = 0; if (atr && ojos) { const l = Math.hypot(x - ojos.x, z - ojos.z) || 1; malla.position.x += (x - ojos.x) / l * s.sep; malla.position.z += (z - ojos.z) / l * s.sep; } malla.rotation.y = s.giro; malla.receiveShadow = !atr;
       // De cerca la cara te sigue, sin importar cómo esté doblado el cuerpo
       // Encandilado: se encoge, da vuelta la cara y se la tapa con los brazos
@@ -179,7 +184,7 @@ export async function crea(ctx, mat) {
       v1.copy(cam.position).sub(L.p); const l = v1.length() || 1, fr = Math.max(0, v1.dot(L.d) / l), b = lam * (0.10 + 0.9 * Math.pow(fr, 3)) * (q.est === "atrapa" ? 0.12 : 1); halo.visible = b > 0.003; halo.position.copy(L.p).addScaledVector(v1, 0.2 / l); halo.scale.setScalar(0.5 + 0.45 * fr); halo.material.color.setRGB(1.5 * b, 0.8 * b, 0.27 * b);
     },
     // Dónde queda la cara, para el abrazo final
-    cara(v) { return globo ? globo.localToWorld(v.set(0, 0.195, -0.13)) : H.cabeza.localToWorld(v.set(0, nv === 4 ? 0.12 : 0.075, -0.13)); },
+    cara(v) { return globo ? globo.localToWorld(v.set(0, 0.195, -0.13)) : H.cabeza.localToWorld(nv === 7 ? v.set(0, -0.10, -0.20) : v.set(0, nv === 4 ? 0.12 : 0.075, -0.13)); },
     suelta() { ctx.escena.remove(malla); malla.geometry.dispose(); },
   };
 }

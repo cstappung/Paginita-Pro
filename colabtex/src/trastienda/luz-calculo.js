@@ -45,6 +45,7 @@ export function prepara(m, hoja) {
   });
   // Un escritorio, una silla o una mesa dejan pasar luz por debajo: solo cuenta la cubierta.
   const cajas = m.muebles.map(q => {
+    if (q.mio || q.t === "percha" || q.t === "carrito" || q.t === "mando") return [-9, -9, -9, -9.01, -9, -9]; // lo que se bota, o es puro alambre, no deja sombra fija
     const hueco = { escritorio: 0.62, mesa: 0.66, silla: 0.4, silla_alta: 1.3, caballito: 0.3 }[q.t] || 0;
     return [q.x - q.hx, hueco, q.z - q.hz, q.x + q.hx, q.t === "silla" ? 0.5 : q.t === "cama" ? 0.55 : q.h, q.z + q.hz];
   });
