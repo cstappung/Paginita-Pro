@@ -6,9 +6,9 @@
    entrada = {ax, az (−1..1; az −1 = adelante), giro, alza (radianes), corre,
               agacha, usa (mantenido), linterna, cinta, lanza, aguanta} */
 (function (raiz, fabrica) {
-  if (typeof module === "object" && module.exports) module.exports = fabrica(require("./mapa.js"), require("./farolero.js"), require("./banista.js"), require("./botones.js"), require("./animador.js"));
-  else raiz.TrastiendaMotor = fabrica(raiz.TrastiendaMapa, raiz.TrastiendaFarolero, raiz.TrastiendaBanista, raiz.TrastiendaBotones, raiz.TrastiendaAnimador);
-})(typeof self !== "undefined" ? self : this, function (M, Farolero, Banista, Botones, Animador) {
+  if (typeof module === "object" && module.exports) module.exports = fabrica(require("./mapa.js"), require("./farolero.js"), require("./banista.js"), require("./botones.js"), require("./animador.js"), require("./fuego.js"));
+  else raiz.TrastiendaMotor = fabrica(raiz.TrastiendaMapa, raiz.TrastiendaFarolero, raiz.TrastiendaBanista, raiz.TrastiendaBotones, raiz.TrastiendaAnimador, raiz.TrastiendaFuego);
+})(typeof self !== "undefined" ? self : this, function (M, Farolero, Banista, Botones, Animador, Fuego) {
   "use strict";
   const { CEL, N, GIROS } = M;
   const DT = 1 / 60, VERSION = 3;
@@ -49,7 +49,7 @@
       x: 1, z: 1, giro: 0, v: 0, est: "lejos", t: 0, meta: -1, campo: new Float32Array(N * N), campoT: 0, campoC: -2,
       ve: 0, sigue: 0, sosp: null, ira: 0, pie: 0, quieto: 0, fuera: true, ultimo: null, px: 0, pz: 0, asomo: 0, hx: 0, hz: 0,
     };
-    est.dir = { tension: 0, calma: 60, acechos: 0, asomos: 0, proximoAsomo: 95, persecuciones: 0 };
+    est.dir = { tension: 0, calma: 60, acechos: 0, asomos: 0, proximoAsomo: 95, persecuciones: 0 }; Fuego.crea(est); // túneles: la llama que hay que traer (est.fue)
     manda(est, lejano(est, 26)); if (est.nivel === 3) Banista.empieza(est, H);
     return est;
   }
@@ -198,9 +198,10 @@
     m.casilleros.forEach((o, i) => prueba(est.varios && est.jug.some(p => p.preso && p.dentro === i) ? "rescate" : "casillero", i, o.x, o.z, 1.35, 0, o));
     m.puertas.forEach((o, i) => prueba("puerta", i, o.x, o.z, 1.45, -0.1, o));
     if (m.sala) { m.niveles.forEach((o, i) => prueba("nivel", i, o.x, o.z, 1.6, 0.1, o)); return mejor; }
+    if (est.fue) Fuego.objetivo(est, est.jug.indexOf(j), j, prueba);
     prueba("salida", 0, m.salida.x, m.salida.z, 1.4, 0.1, m.salida);
     if (est.fono > 0) prueba("telefono", 0, m.fono.x, m.fono.z, 1.6, 0.4, { t: "fono" });
-    return mejor;
+    return mejor || (est.fue ? Fuego.dejar(est, est.jug.indexOf(j), j) : null);
   }
 
   const estallo = (est, x, z, radio, que) => { est.ruidos.push({ x, z, radio, que }); };
@@ -214,7 +215,7 @@
     est.puertas.forEach(p => { p.v += lim(p.ab - p.v, -DT * 2.6, DT * 2.6); });
     for (const l of est.latas) if (!l.fin) vuela(est, l);
     if (est.sala) return est; // aquí no hay nadie más, y no se gana ni se pierde
-    pasaSucesos(est); if (est.nivel === 3) sube(est);
+    pasaSucesos(est); if (est.nivel === 3) sube(est); Fuego.paso(est);
     if (est.rol === "sigue") sigueInquilino(est); else { pasoInquilino(est); encierros(est); sucesos(est); }
     siente(est);
     if (est.jug.every(j => j.fuera || (!j.vivo && !j.caido)) && !est.fin) {
@@ -241,10 +242,11 @@
       if (e.usa && !j.usaA && !j.tocaT) { j.tocaT = 0.9; est.ev.push(["toca", k]); estallo(est, j.x, j.z, 8, "toca"); }
       j.usaA = e.usa ? 1 : 0; j.linA = e.linterna ? 1 : 0; campo(est, j, k); return;
     }
-    if (j.tras > 0) { j.usaA = e.usa ? 1 : 0; j.linA = e.linterna ? 1 : 0; j.lanA = e.lanza ? 1 : 0; j.mira = null; pasoTras(est, j, k); repone(j); campo(est, j, k); return; }
-    if (e.linterna && !j.linA && j.bateria > 0) { j.linterna = j.linterna ? 0 : 1; est.ev.push(["linterna", k, j.linterna]); }
+    if (j.tras > 0) { j.usaA = e.usa ? 1 : 0; j.linA = e.linterna ? 1 : 0; j.lanA = e.lanza ? 1 : 0; j.mira = null; pasoTras(est, j, k); repone(j); if (est.fue) Fuego.cuida(est, j, k, e, nube); campo(est, j, k); return; }
+    const llama = Fuego.llama(est, k); // con el farol encendido en la mano, la misma tecla lo tapa y lo destapa
+    if (e.linterna && !j.linA && (j.bateria > 0 || llama) && !(llama && j.dentro >= 0)) { j.linterna = j.linterna ? 0 : 1; est.ev.push([llama ? "tapa" : "linterna", k, j.linterna]); }
     j.linA = e.linterna ? 1 : 0;
-    if (j.linterna) { j.bateria = Math.max(0, j.bateria - DT / K.bateria); if (!j.bateria) { j.linterna = 0; est.ev.push(["sinpila", k]); } }
+    if (j.linterna && !llama) { j.bateria = Math.max(0, j.bateria - DT / K.bateria); if (!j.bateria) { j.linterna = 0; est.ev.push(["sinpila", k]); } }
 
     // Moverse
     let ax = lim(e.ax || 0, -1, 1), az = lim(e.az || 0, -1, 1), l = h2(ax, az);
@@ -268,6 +270,7 @@
     if (corre && real > 1) { j.quietoT = 0; j.aire = Math.max(0, j.aire - DT / K.aire); if (!j.aire) { j.ahogo = K.ahogo; est.ev.push(["ahogo", k]); } }
     else repone(j);
 
+    if (est.fue) Fuego.cuida(est, j, k, e, nube);
     // Pisadas
     j.pie += real * DT / (corre ? 1.18 : agachado ? 0.62 : 0.76);
     if (j.pie >= 1) { j.pie -= 1; j.lado = -j.lado; est.ev.push(["pie", k, j.modo, j.x, j.z, j.lado]); }
@@ -326,12 +329,12 @@
       else if (q === "nivel" && !puedeAbrir(est, k, i)) est.ev.push(["cerrada", k, i]);
     }
     // Lo que se mantiene: la palanca, la salida, registrar un archivador, poner un fusible.
-    const q = j.mira && !(j.tras > 0) && j.mira.q, sost = usa && (q === "tablero" || q === "rescate" || q === "registra" || (q === "nivel" && puedeAbrir(est, k, j.mira.i)) || (q === "fusible" && est.llevan > 0) || (q === "salida" && est.tab[0] + est.tab[1] + est.tab[2] === 3)) && l < 0.3;
+    const q = j.mira && !(j.tras > 0) && j.mira.q, fuego = Fuego.dura(est, q, j.mira && j.mira.i), sost = usa && (fuego > 0 || q === "tablero" || q === "rescate" || q === "registra" || (q === "nivel" && puedeAbrir(est, k, j.mira.i)) || (q === "fusible" && est.llevan > 0) || (q === "salida" && est.tab[0] + est.tab[1] + est.tab[2] === 3)) && l < 0.3;
     if (sost) {
       if (j.haz > 0 && (j.hazQ !== q || j.hazI !== j.mira.i)) { est.ev.push(["suelta", k]); j.haz = 0; if (j.hazQ === "tablero" && !est.tab[j.hazI]) est.baja[j.hazI] = 0; } // otra cosa: se empieza de nuevo
       if (j.haz === 0) est.ev.push(["agarra", k, q, j.mira.i]);
       if (j.haz === 0 && q === "registra") estallo(est, j.x, j.z, 4, "cajon");
-      j.haz += DT / (q === "tablero" ? K.bajar : q === "rescate" ? K.rescata : q === "registra" ? K.registra : q === "fusible" ? K.fusible : q === "nivel" ? K.nivel : K.abrir); j.hazQ = q; j.hazI = j.mira.i;
+      j.haz += DT / (q === "tablero" ? K.bajar : q === "rescate" ? K.rescata : q === "registra" ? K.registra : q === "fusible" ? K.fusible : q === "nivel" ? K.nivel : fuego || K.abrir); j.hazQ = q; j.hazI = j.mira.i;
       if (q === "tablero") est.baja[j.mira.i] = j.haz;
       if (j.haz >= 1) {
         j.haz = 0; j.hazQ = null;
@@ -339,6 +342,7 @@
         else if (q === "registra") { const i = j.mira.i, h = est.mapa.cajones[i].que, a = j.da >= 0 && est.jug[j.da].vivo ? est.jug[j.da] : j; abreCajon(est, i); if (h === "pila") a.bateria = Math.min(1, a.bateria + K.pila); if (h === "lata" && a.latas < K.latas) a.latas++; est.ev.push(["registra", k, i, h]); estallo(est, j.x, j.z, 5, "cajon"); }
         else if (q === "fusible") { est.fus[j.mira.i] = 1; est.llevan = Math.max(0, est.llevan - 1); est.ev.push(["fusible", k, j.mira.i]); estallo(est, j.x, j.z, 4, "cajon"); }
         else if (q === "rescate") { const p = est.jug.findIndex(p => p.preso && p.dentro === j.mira.i); if (p >= 0) { suelta(est, p); est.ev.push(["rescata", k, p]); estallo(est, j.x, j.z, 6, "casillero"); } }
+        else if (fuego) Fuego.hecho(est, j, k, q, j.mira.i);
         else if (q === "nivel") { est.elige = est.mapa.niveles[j.mira.i].n; est.ev.push(["elige", k, est.elige]); }
         else { j.fuera = true; est.abre = 1; est.ev.push(["escapa", k]); }
       }
@@ -668,7 +672,7 @@
     return 0;
   }
   // Lo que las otras criaturas (farolero.js, banista.js) usan del motor.
-  const H = { M, K, DT, h2, lim, celda, suave, pon, activos, camina, manda, lejano, cercaDe: (...a) => cercaDe(...a), aDistancia: (...a) => aDistancia(...a), vecina: (...a) => vecina(...a), retira: (...a) => retira(...a), atrapa: (...a) => atrapa(...a), animo: p => animo(p), pisa: (...a) => pisa(...a), seVen, loMira, camino, buscar, cazar, tapa, nube, cuantaAgua, claridad, senuelo };
+  const H = { M, K, DT, h2, lim, celda, suave, pon, activos, camina, manda, lejano, cercaDe: (...a) => cercaDe(...a), aDistancia: (...a) => aDistancia(...a), vecina: (...a) => vecina(...a), retira: (...a) => retira(...a), atrapa: (...a) => atrapa(...a), animo: p => animo(p), pisa: (...a) => pisa(...a), seVen, loMira, camino, buscar, cazar, tapa, nube, cuantaAgua, claridad, senuelo, Fuego };
 
   function pasoInquilino(est) {
     const otro = [0, 0, Farolero, Banista, Botones, Animador][est.nivel]; if (otro) return otro.paso(est, H);
@@ -865,7 +869,7 @@
   function atrapa(est, p, como) {
     const q = est.inq, k = est.jug.indexOf(p); est.dir.corte = 0;
     if (p.dentro >= 0) { const o = est.mapa.casilleros[p.dentro]; p.x = o.x; p.z = o.z; }
-    cae(p, como, p.vidas - 1);
+    Fuego.cae(est, k); cae(p, como, p.vidas - 1);
     pon(q, "atrapa"); q.v = 0; q.giro = Math.atan2(q.x - p.x, q.z - p.z); q.sabe = 0; q.oido = 0;
     est.baja.forEach((v, i) => { if (!est.tab[i]) est.baja[i] = 0; });
     est.ev.push(["atrapa", k, como, p.vidas]);
@@ -922,5 +926,5 @@
     return null;
   }
 
-  return { quienAbre, hastaDe, puedeAbrir, crea, paso, aplica, despierta, jugador, claridad, objetivo, seVen, camino, SUCESOS, hojaCas, haciaFuera, nube, tapa, cuantaAgua, K, DT, VERSION, celda };
+  return { Fuego, quienAbre, hastaDe, puedeAbrir, crea, paso, aplica, despierta, jugador, claridad, objetivo, seVen, camino, SUCESOS, hojaCas, haciaFuera, nube, tapa, cuantaAgua, K, DT, VERSION, celda };
 });

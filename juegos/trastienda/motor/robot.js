@@ -108,7 +108,8 @@
       if (j.tras > 0) return e;
       // Con él cerca, el compañero apaga la luz en cuanto deja de apuntar.
       const oscuro = T.claridad(est, j.x, j.z) < 0.12 && !(lider >= 0 && !(apunta && apunta.t > est.t) && !q.fuera && dt < 9);
-      if (!(est.nivel === 2 && (nota > 0.5 || sombraT > est.t)) && !!j.linterna !== (oscuro && !caza && j.dentro < 0) && pulso % 30 === 0) e.linterna = true;
+      const Fu = T.Fuego, carga = est.fue && Fu.lleva(est, k), viva = carga && !!est.fue.l; if (viva) tapa(e, Fu, caza);
+      else if (!(est.nivel === 2 && (nota > 0.5 || sombraT > est.t)) && !!j.linterna !== (oscuro && !caza && j.dentro < 0) && pulso % 30 === 0) e.linterna = true;
       if (j.dentro >= 0) {
         dentroT += T.DT; e.aguanta = d < 4.5 && j.aliento > 0.05; e.linterna = false;
         if (dentroT > 9 && (d > 9 || q.fuera) || dentroT > 45) { e.usa = pulso % 2 === 0; }
@@ -171,7 +172,9 @@
       const f = [0, 1, 2].filter(i => !est.tab[i] && visto[i] && (est.fus[i] || est.llevan > 0)), urge = est.fus.filter(v => !v).length > est.llevan; let cj = -1, cd = 1e9;
       if (j.haz && j.hazQ === "registra") cj = j.mira && j.mira.q === "registra" ? j.mira.i : -1; else if (est.nivel > 1 && urge && fijo >= 0 && est.caj[fijo] && !malos[fijo]) cj = fijo; else if (urge) m.cajones.forEach((o, i) => { const v = Math.hypot(o.fx - j.x, o.fz - j.z); if (est.caj[i] && !malos[i] && v < cd && v < 8 && T.seVen(est, j.x, j.z, o.fx, o.fz)) { cd = v; cj = i; } });
       fijo = cj; const listo = est.tab[0] + est.tab[1] + est.tab[2] === 3;
-      if (n !== undefined && !j.haz) { x = m.sueltos[n].x; z = m.sueltos[n].z; usa = [x, z]; }
+      const fg = est.fue && !listo ? conLaLlama(e, Fu, q, carga, viva) : null; if (fg && fg.e) return fg.e;
+      if (fg) { x = fg.x; z = fg.z; usa = fg.usa; }
+      else if (n !== undefined && !j.haz) { x = m.sueltos[n].x; z = m.sueltos[n].z; usa = [x, z]; }
       else if (cj >= 0 && !(j.haz && j.hazQ !== "registra")) { const o = m.cajones[cj]; x = o.fx; z = o.fz; usa = [o.x, o.z]; }
       else if (f.length) {
         const a = M.cerca(libre, Math.floor(j.x / CEL), Math.floor(j.z / CEL), 5);
@@ -193,9 +196,24 @@
       if (falta < 0.5 || j.haz) { mira(usa[0], usa[1]); e.giro = giro; e.usa = j.haz ? true : pulso % 12 > 0; return e; }
       e.giro = giro; e.az = -1;
       e.agacha = cuidado > 0.6 && !q.fuera && q.cerca < 9;
-      e.corre = cuidado < 0.2 && j.aire > 0.3;
+      e.corre = cuidado < 0.2 && j.aire > 0.3 && !viva;
       return abre(e);
     };
+    /* --- túneles: traer la llama --- */
+    // La tapa al cruzar una nube y mientras él anda cerca; si se está ahogando, la destapa igual. El descuidado se acuerda menos.
+    let vioCaldera = 0, olvida = 0; function tapa(e, Fu, caza) {
+      if (j.dentro >= 0) return; const v = est.fue.v, V = m.vapor; let nube = false; for (let i = 0; i < V.length; i++) if (Math.hypot(V[i].x - j.x, V[i].z - j.z) < 1.75 && T.nube(est, i) > 0.2) nube = true;
+      if (!nube) olvida = -1; else if (olvida < 0) olvida = r() < 0.12 + cuidado * 0.85 ? 0 : 1;
+      const quiere = v < 0.22 && !nube ? 1 : nube && !olvida || caza || nota > 0.5 || sombraT > est.t ? 0 : 1; if (quiere !== j.linterna && pulso % 10 === 0) e.linterna = !j.linA;
+    }
+    function conLaLlama(e, Fu, q, carga, viva) {
+      const f = est.fue, F = m.fuego, a = M.cerca(libre, Math.floor(j.x / CEL), Math.floor(j.z / CEL), 5), queda = o => { const v = llega(o.fx, o.fz)[a]; return v < 0 ? 1e9 : v; }, ve = o => ({ x: o.fx, z: o.fz, usa: [o.x, o.z] }); if (j.haz && j.hazQ === "registra") return null;
+      if (f.e === "caldera") { const c = F.caldera; if (Math.hypot(c.fx - j.x, c.fz - j.z) > 6) return ve(c); return { e }; } // sube la compuerta: espera cerca
+      if (viva) { const i = F.mecheros.findIndex((o, i) => !Fu.prendido(est, i) && Math.hypot(o.fx - j.x, o.fz - j.z) < 1.6 && T.seVen(est, j.x, j.z, o.fx, o.fz)); if (i >= 0 && cuidado > 0.4 && (q.fuera || q.cerca > 14)) return ve(F.mecheros[i]); return ve(F.caldera); }
+      if (carga) return ve([F.fogon, F.nido, ...F.mecheros.filter((_, i) => Fu.prendido(est, i))].sort((a, b) => queda(a) - queda(b))[0]);
+      if (f.e === "mano" || f.e === "el") { const p = f.e === "mano" ? est.jug[f.k] : null; if (p && Math.hypot(p.x - j.x, p.z - j.z) > 4) return { x: p.x, z: p.z, usa: [p.x, p.z] }; return { e }; }
+      if (f.e === "piso") { e.alza = -0.5; return { x: f.x, z: f.z, usa: [f.x, f.z] }; } if (f.e === "fogon" && !vioCaldera) { const c = F.caldera; if (Math.hypot(c.fx - j.x, c.fz - j.z) < 3) vioCaldera = 1; return ve(c); } return ve(F[f.e]);
+    }
     return function () { atento(); const e = piensa(); if (voz.va) { e.di = voz.va; voz.va = null; } return e; };
     function abre(e) {
       if (Math.abs(j.x - vx) + Math.abs(j.z - vz) < 0.004) atasco++; else atasco = 0;
