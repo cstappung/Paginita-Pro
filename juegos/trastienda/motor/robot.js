@@ -201,15 +201,15 @@
       const aqui = m.deSala[Math.min(M.NT - 1, Math.floor(j.z / 0.6)) * M.NT + Math.min(M.NT - 1, Math.floor(j.x / 0.6))];
       if (aqui >= 0) fue[aqui] = 1;
       // Sin fusible a mano, primero los archivadores que tenga a la vista.
-      const f = [0, 1, 2].filter(i => !est.fila && !est.tab[i] && visto[i] && (est.fus[i] || est.llevan > 0)), urge = !est.hotel && est.fila ? est.llevan < 1 : est.fus.filter(v => !v).length > est.llevan; let cj = -1, cd = 1e9;
+      const f = [0, 1, 2].filter(i => !est.fila && !est.tab[i] && visto[i] && (est.fus[i] || est.llevan > 0)), urge = est.fila ? est.llevan < 1 : !est.hotel && est.fus.filter(v => !v).length > est.llevan; let cj = -1, cd = 1e9;
       if (j.haz && j.hazQ === "registra") cj = j.mira && j.mira.q === "registra" ? j.mira.i : -1; else if (est.nivel === 3) { if (est.lleno < 1 || !P3.abierta(est, 2)) { const a = M.cerca(libre, Math.floor(j.x / CEL), Math.floor(j.z / CEL), 5); let mv = 1e9; m.cajones.forEach((o, i) => { if (!est.caj[i] || !tapon[i] || malos[i] || !P3.llega(est, o.x, o.z) || est.lleno >= 1 && !m.rejas.some((p, n) => !est.rejas[n].ab && p.poza === o.poza)) return; const w = llega(o.fx, o.fz)[a]; if (w < 0) return; const v = w * CEL - (m.rejas.some((p, n) => !est.rejas[n].ab && p.poza === o.poza) ? 14 : 0) - m.pozas[o.poza].v * 0.06 - (fijo === i ? 3 : 0); if (v < mv) { mv = v; cj = i; } }); } }
       else if (est.nivel > 1 && urge && fijo >= 0 && est.caj[fijo] && !malos[fijo]) cj = fijo; else if (urge) m.cajones.forEach((o, i) => { const v = Math.hypot(o.fx - j.x, o.fz - j.z); if (est.caj[i] && !malos[i] && v < cd && v < 8 && T.seVen(est, j.x, j.z, o.fx, o.fz)) { cd = v; cj = i; } });
-      fijo = cj; const listo = !est.fila && est.nivel === 3 ? !!est.nada : est.tab[0] + est.tab[1] + est.tab[2] === 3;
+      fijo = cj; const listo = est.nivel === 3 ? !!est.nada : est.tab[0] + est.tab[1] + est.tab[2] === 3;
       const fg = est.fue && !listo ? conLaLlama(e, Fu, q, carga, viva) : null; if (fg && fg.e) return fg.e;
-      if (fg) { x = fg.x; z = fg.z; usa = fg.usa; }
-      else const pis = est.hotel && !listo && (n === undefined || j.haz) ? investiga() : null; if (est.hotel && est.hotel.libre) visto[3] = 1; // él lo lleva
+      const pis = est.hotel && !listo && (n === undefined || j.haz) ? investiga() : null; if (est.hotel && est.hotel.libre) visto[3] = 1; // él lo lleva
       if (pis && pis.espera) { giro += T.DT * 1.6; e.giro = giro; e.linterna = !j.linterna && !j.linA && pulso % 20 === 0; return e; }
-      if (pis) { x = pis.x; z = pis.z; usa = pis.usa; }
+      if (fg) { x = fg.x; z = fg.z; usa = fg.usa; }
+      else if (pis) { x = pis.x; z = pis.z; usa = pis.usa; }
       else if (n !== undefined && !j.haz) { x = m.sueltos[n].x; z = m.sueltos[n].z; usa = [x, z]; }
       else if (cj >= 0 && !(j.haz && j.hazQ !== "registra")) { const o = m.cajones[cj]; x = o.fx; z = o.fz; usa = [o.x, o.z]; }
       else if (f.length) {

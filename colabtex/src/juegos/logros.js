@@ -181,11 +181,11 @@ const SALA = {
      todo sale de `goles`, `puntos` y `equipos` del estado. */
   /* (Trastienda) Todo sale de `hechos`: cómo le fue a cada uno. */
   trastienda: [
-    { id: "salida", n: "Luz verde", d: "Sal de cualquiera de los cinco niveles.", i: "🚪", x: c => trMio(c).q === "sale" },
+    { id: "salida", n: "Luz verde", d: "Sal de cualquiera de los siete niveles.", i: "🚪", x: c => trMio(c).q === "sale" },
     { id: "todos", n: "Nadie se queda", d: "Que salgan todos los que entraron, siendo tres o más.", i: "🤝", x: c => c.n >= 3 && c.est.motivo === "todosafuera" },
     { id: "rescate", n: "Oí los golpes", d: "Saca a un compañero de donde lo dejó encerrado y después sal.", i: "🔓", x: c => trMio(c).q === "sale" && trMio(c).r >= 1 },
     { id: "limpio", n: "No me vio", d: "Sal sin que te atrape ni una vez.", i: "🤫", x: c => trMio(c).q === "sale" && trMio(c).v === 0 },
-    { id: "electrico", n: "Corte general", d: "Baja tú los tres tableros (o las tres bombas o relojes; en la fiesta, no te salgas de la fila) y sal.", i: "🔌", x: c => trMio(c).q === "sale" && trMio(c).b === 3 },
+    { id: "electrico", n: "Corte general", d: "Haz tú todo lo que abre la salida (los tres tableros, la caldera, los tapones, el retrato, los cortafuegos o las cortinas; en la fiesta, no te salgas de la fila) y sal.", i: "🔌", x: c => trMio(c).q === "sale" && trMio(c).b === 3 },
     { id: "notas", n: "Turno de Nora", d: "Sal con cinco notas o más.", i: "📝", x: c => trMio(c).q === "sale" && trMio(c).n >= 5 }
   ],
   haxball: [

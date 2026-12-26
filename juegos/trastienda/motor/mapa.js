@@ -16,7 +16,7 @@
      Comparten todo lo que sigue (tres cortes, salida, escondites, cajones); lo que
      cambia lleva T2..T5. Los niveles que ya existen tienen que salir idénticos con
      la misma semilla: nada de azar nuevo en su camino (hay una prueba). */
-  const NIVELES = 5, ALTOS = [0, ALTO, 2.55, 3.9, 2.9, 3.1], HONDO = Piscinas.HONDURA[1];
+  const NIVELES = 7, ALTOS = [0, ALTO, 2.55, 3.9, 2.9, 3.1, 2.7, 3.9], HONDO = Piscinas.HONDURA[1];
 
   function azar(semilla) {
     let a = semilla >>> 0;
@@ -44,8 +44,10 @@
   };
   const GIROS = [[0, 1], [1, 0], [0, -1], [-1, 0]]; // hacia dónde mira cada cuarto de vuelta
 
+  const EXTRA = {}; // planos que se dibujan en su propio archivo (hospital.js, super.js): nivel → función de la semilla
   function genera(semilla, nivel) {
-    const nv = nivel >= 2 && nivel <= NIVELES ? nivel | 0 : 1;
+    if (EXTRA[nivel]) return EXTRA[nivel](semilla >>> 0);
+    const nv = nivel >= 2 && nivel <= 5 ? nivel | 0 : 1;
     for (let k = 0; k < (nv > 1 ? 400 : 90); k++) {
       const m = intenta(((semilla >>> 0) + k * 104729) >>> 0, nv);
       if (m) { m.semilla = semilla >>> 0; m.vuelta = k; return m; }
@@ -536,7 +538,7 @@
      primer nicho va con la sala, porque siempre está abierto, y los dos últimos
      comparten el suyo; main.js apaga aparte el quinto. */
   function sala(semilla) {
-    const s = new Uint8Array(N * N).fill(1), X = 24, Z = 35, W = 26, H = 14, F = 3, NX = [25, 30, 35, 40, 45];
+    const s = new Uint8Array(N * N).fill(1), X = 24, Z = 35, W = 36, H = 14, F = 3, NX = [25, 30, 35, 40, 45, 50, 55];
     const cava = (i0, i1, j0, j1) => { for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) s[j * N + i] = 0; };
     cava(X * TEJ + 1, (X + W) * TEJ, Z * TEJ + 1, (Z + H) * TEJ); for (const x of NX) cava(x * TEJ + 1, (x + 4) * TEJ, (Z - F) * TEJ + 1, Z * TEJ + 1);
     const z0 = ((Z - F) * TEJ + 1) * CEL, niveles = NX.map((x, i) => ({ x: (x + 2) * 0.6 + 0.1, z: z0, g: 0, n: i + 1 }));
@@ -548,13 +550,13 @@
     const deSala = new Int16Array(NT * NT).fill(-1); for (let z = Z - F; z < Z + H; z++) for (let x = X; x < X + W; x++) if (z >= Z || NX.some(n => x >= n && x < n + 4)) deSala[z * NT + x] = 0;
     const q = { i: 0, x: X, z: Z, w: W, h: H, ady: [], sec: 3, d: 0 }; q.cx = (q.x + q.w / 2) * 0.6 + 0.1; q.cz = (q.z + q.h / 2) * 0.6 + 0.1;
     const libre = camina(s, muebles, 2); q.c = cerca(libre, Math.floor(q.cx / CEL), Math.floor(q.cz / CEL), 12);
-    const muertos = [[41, 45], [31, 37], [26, 41]], tubos = [];
-    for (const z of [37, 41, 45]) for (const x of [26, 31, 36, 41, 46]) tubos.push({ x: (x + 1) * 0.6, z: (z + 0.5) * 0.6, sec: 3, vive: !muertos.some(m => m[0] === x && m[1] === z) });
-    NX.forEach((x, i) => tubos.push({ x: (x + 2) * 0.6, z: (Z - F + 1.5) * 0.6, sec: [3, 0, 1, 2, 2][i], vive: true }));
+    const muertos = [[41, 45], [31, 37], [26, 41], [51, 41], [56, 37]], tubos = [];
+    for (const z of [37, 41, 45]) for (const x of [26, 31, 36, 41, 46, 51, 56]) tubos.push({ x: (x + 1) * 0.6, z: (z + 0.5) * 0.6, sec: 3, vive: !muertos.some(m => m[0] === x && m[1] === z) });
+    NX.forEach((x, i) => tubos.push({ x: (x + 2) * 0.6, z: (Z - F + 1.5) * 0.6, sec: [3, 0, 0, 1, 1, 2, 2][i], vive: true })); // de a dos por circuito: main.js (electricidad) tapa el que sobra
     const sueltos = [[20.3, 27.6], [25.6, 23.4], [19.2, 24.9]].map(([x, z], i) => ({ t: "lata", x, z, y: 0.012, g: i * 2.1 }));
     return {
       sala: true, niveles, nivel: 1, hondo: null, pozas: [], vapor: [], semilla: semilla >>> 0, vuelta: 0,
-      // De qué nivel es el suelo que hay en un punto: 1 a 5 en los nichos, 0 en la sala.
+      // De qué nivel es el suelo que hay en un punto: 1 a 7 en los nichos, 0 en la sala.
       zona: (x, z) => (z > Z * 0.6 + 0.15 ? 0 : 1 + NX.slice(1).filter(n => x >= n * 0.6 + 0.1).length),
       nichos: NX.map((x, i) => ({ x0: x * 0.6, x1: (x + 4) * 0.6 + CEL, z0: z0 - CEL, z1: Z * 0.6 + CEL, n: i + 1 })),
       N, CEL, ALTO, DINTEL, LADO, s, libre, salas: [q], deSala, NT, inicio: { x: 22.3, z: 28, giro: 0, sala: 0 }, fono: null,
@@ -740,5 +742,5 @@
     return [m0, ...o, al, [w.x, w.z]];
   }
 
-  return { genera, sala, azar, distancias, camina, cerca, rayo, ve, CEL, N, NT, LADO, ALTO, ALTOS, NIVELES, HONDO, HONDURA: Piscinas.HONDURA, DINTEL, MUEBLES, GIROS, TEJ };
+  return { EXTRA, genera, sala, azar, distancias, camina, cerca, rayo, ve, CEL, N, NT, LADO, ALTO, ALTOS, NIVELES, HONDO, HONDURA: Piscinas.HONDURA, DINTEL, MUEBLES, GIROS, TEJ };
 });

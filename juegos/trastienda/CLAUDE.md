@@ -3,8 +3,8 @@
 Primera persona, realista, de tensión. Idea central: para abrir la salida hay
 que bajar tres tableros, y cada uno apaga un tercio del lugar. El Inquilino
 camina cuando tú caminas y da **un paso de más** cuando te detienes.
-Cinco niveles: 1 oficinas (el Inquilino), 2 túneles (el Farolero), 3 piscinas
-(el Bañista), 4 hotel (el Botones), 5 fiesta (el Animador). Sala de 2 a 4 (`JUEGOS.trastienda`) y para una persona, a solas o
+Siete niveles: 1 oficinas (el Inquilino), 2 túneles (el Farolero), 3 piscinas
+(el Bañista), 4 hotel (el Botones), 5 fiesta (el Animador), 6 hospital (el Camillero), 7 supermercado (la Rastrera; estos dos, en `CLAUDE-DETALLE.md`). Sala de 2 a 4 (`JUEGOS.trastienda`) y para una persona, a solas o
 con Tomás (`bots-trastienda` en `SOLOS`: se abre en su propia página, sin
 clasificación; los récords quedan en el equipo). Falta: clasificación.
 
@@ -15,12 +15,12 @@ clasificación; los récords quedan en el equipo). Falta: clasificación.
 - La sala: cartero `colabtex/src/juegos/trastienda.js` (malla WebRTC, como Boxhead) y `redTrastienda` en `motor.js`.
 - `audio/fuente/`: `sonidos.py` fabrica los tres mp3 de arriba, `sonidos_hondo.py` el de los niveles 2 y 3 (`hondo.mp3`, que se baja solo al elegirlos), `sonidos_alto.py` el de los 4 y 5 (`alto.mp3`), `taller.py` lo que comparten y `voces.py` las voces (`voces.mp3` + `voces.json`: inicio y duración de cada frase). Orígenes y licencias: `ORIGEN.md`.
 
-## Los cinco niveles (`est.nivel`)
-- **El mismo esqueleto con otros nombres.** Tablero, fusible, cajón, casillero y lata son en los túneles (que no tienen tableros ni fusibles: ver abajo) caja de herramientas, casillero y bengala; en las piscinas no hay tableros ni fusibles, el cajón es un tapón y el resto es silla alta y boya; en el hotel maleta, ropero y espejo (no hay tablero ni fusible: su objetivo es otro); en la fiesta torta, careta, regalo, mesa con mantel y caja de aplausos. El motor usa siempre los nombres del nivel 1; lo que se lee está en `NIVELES` (`textos.js`) y lo que suena, en `OTRO` y `DICE` (`sonido.js`). Un suceso nuevo se pone una vez y se traduce ahí.
+## Los niveles 1 a 5 (`est.nivel`)
+- **El motor usa los nombres del nivel 1** (tablero, fusible, cajón, casillero, lata) para lo que hace lo mismo en otro nivel: caja de herramientas y bengala en los túneles, tapón, silla alta y boya en las piscinas, maleta, ropero y espejo en el hotel, careta, regalo, mesa y caja de aplausos en la fiesta. Lo que se lee está en `NIVELES` (`textos.js`) y lo que suena, en `OTRO` y `DICE` (`sonido.js`). Un suceso nuevo se pone una vez y se traduce ahí.
+- **Ningún nivel repite el objetivo de otro** (Pía, 25 dic 2026): 1 cortar la luz, 2 traer la llama, 3 llenar la honda, 4 averiguar quién era, 5 irse en la fila, 6 escapar, 7 cazar. «Activar tres cosas y salir» es solo del 1. Un nivel nuevo va en su propio archivo del motor. `est.tab` sigue siendo la cuenta de avance que leen la luz, los sucesos y el final.
 - El nivel 1 no puede cambiar con la misma semilla: lo de abajo va siempre tras `nivel > 1`.
 - Las hojas van de 10 en 10 (0–6, 10–16… 40–46), los planos desde 100. Récords por nivel (`marcas.js`).
 - **Túneles**. El Farolero ve luces a 24 m; con su lámpara encendida solo ve lo que alumbra (8 m). Al ver una la **apaga** (`acecha`): 1,3 s inmóvil, que es el momento para apagar la tuya y moverse, y va a donde estabas. Una nube de vapor (`nube`, `tapa`) corta la vista de los dos; sopla 8 s y descansa 4. La bengala lo deja `bobo` 22 s. En el casillero, «aguantar» es cerrar los ojos.
-- **Túneles, el objetivo: traer la llama** (`motor/fuego.js`, reglas en su cabecera; `src/trastienda/fuego.js` lo dibuja y lo dice). Del fogón (`mapa.fuego.fogon`) a la caldera junto a la compuerta; tapar el farol es la tecla de la linterna. `mapa.tableros` va **vacío** y `est.tab` pasa de golpe a [1,1,1] cuando la presión llega a 1: así todo lo de la salida sirve igual. Todo cambio pasa por `cambia` (lo cuenta en `est.fue.n`); por la red viaja el estado entero y manda el `n` más alto. Al sacar la llama se apagan las lámparas (`oscuro`, `main.js`): el farol tiene que ser lo que alumbra. `ductos` va en el orden de los colores de `CINTA`: fogón rojo, rincón blanco, caldera azul. Las luces de lo que arde son 4 y se comparten con las bengalas.
 - **Piscinas**. El Bañista no ve ni oye: siente `j.ola` (0 quieto o en lo seco, más con profundidad y velocidad). Vive en la capa `CAPA`, que solo dibuja el reflejo; el agua lee su opacidad 2 como seña para hacer el espejo casi entero ahí: **si se pierde, el nivel deja de tener monstruo**. Al llegar se para debajo de ti (`debajo`, 4,6 s): inmóvil se va, moverse es `movio`. `hondoEn` es la altura del fondo; `j.hund`, cuánto bajaste. **Objetivo propio** (Pía, 25 dic 2026: ningún nivel debe repetir «activa tres cosas y sal»): llenar la piscina honda, en `motor/piscinas.js`; reglas y trampas en `CLAUDE-DETALLE.md`. En la silla, «aguantar» es agarrarse mientras la sacude.
 - **Hotel**. El Botones solo camina si nadie lo ve: verlo es tenerlo delante **con luz** (`mirado`, `botones.js`). Antes de tomarte toca la campanilla y espera (`AVISO`): sin ese segundo no hay cómo salvarse. Mirarlo harto (`q.harto`) lo hace irse. Los relojes andando cortan la luz (`est.negro`) y ahí avanza. El espejo lo deja quieto. **Objetivo: averiguar quién era**: libro del mostrador, ropero de su pieza, dos maletas y él mismo dan 5 pistas; se descuelga su retrato, se le muestra y él guía al ascensor. `est.tab` ahí no lo toca nadie: cuenta cuánto se sabe (1 con dos pistas, 2 con cuatro o un error, tres cuando recuerda). Reglas y trampas: `CLAUDE-DETALLE.md`, «El hotel».
 - **Fiesta: el trencito** (`motor/fila.js`, dibujo `fila.js`, música `sonido-fila.js`). Aquí no se activa nada: con una careta de los regalos (`est.llevan`, vale por todo el grupo) te metes en el hueco de la fila de invitados (`est.fila.sit`, uno por persona) y haces lo mismo que ellos hasta la puerta. Las tortas las soplan **ellos** (`sopla`, no `corte`); la puerta se abre solo con la fila. El detalle, en `CLAUDE-DETALLE.md`.
@@ -29,7 +29,7 @@ clasificación; los récords quedan en el equipo). Falta: clasificación.
 - Medido con jugadores simulados (ganadas): túneles 11 de 12 descuidado, 21 de 24 cuidadoso, 4 de 8 con Tomás (el robot sabe el camino; lo atrapa 1,6 veces por partida, igual que con el objetivo viejo); piscinas 5 de 12, 12 de 12 y 20 de 20; hotel 11 de 12, 12 de 12 y 6 de 6 (el más amable); fiesta (con la fila) 6 de 12, 4 de 4 y 4 de 4, unos cinco minutos. Volver a medir antes de tocar números.
 
 ## La antesala y los niveles abiertos (Pía, 25 dic 2026)
-- **Cinco nichos y cuatro circuitos de luz**: el primero va con la sala, 4 y 5 comparten uno, y al quinto cerrado lo tapa la mancha de `uNegro` (`main.js`). Un sexto necesita otra solución.
+- **Siete nichos y cuatro circuitos de luz**: el primero va con la sala y los demás de a dos (2-3, 4-5, 6-7); si de un par solo hay uno abierto, al cerrado lo tapa la mancha de `uNegro` (`main.js`).
 - **`nivel` 0 es la antesala** en `main.js`, la sala y los textos; en el motor es `est.sala` (plano `M.sala`, no `genera`) y `est.nivel` queda en 1. Ahí `paso` retorna antes del monstruo y del final.
 - **Abiertos = el más hondo pasado + 1.** Lo decide solo `trastienda/avance.js`: cuenta `paso` y también los récords viejos (`mejor`), para no quitarle nada a quien ya había salido. `juegos/trastienda-avance.js` lo junta con la cuenta (`users/<uid>/club/trastienda`, sin reglas nuevas).
 - **En una sala mandan los niveles de quien la abrió** (`est.hastas`, `quienAbre`); los demás no necesitan ninguno. Si se va, o calla 25 s (`mudo`), abre otro con los suyos.
@@ -100,23 +100,11 @@ clasificación; los récords quedan en el equipo). Falta: clasificación.
 - `salva` y el `try` por suceso (`main.js`): un error de dibujo o de sonido no detiene el cuadro. `despide` sigue mandando 4 s después del final, o los demás no se enteran del último suceso.
 - Al pausar, `control.js` suelta teclas y dedos (`suelta`): si no, se volvía caminando solo.
 
-## La voz (solo en sala)
-- La conexión es `colabtex/src/juegos/voz.js` (la de Yemas y Basta) **dentro del marco**; el cartero solo presta el buzón (`fb.senalVoz`, mensajes `voz`). Sin reglas de Firebase nuevas. El marco necesita `microphone` en `allow`.
-- Para `voz.js` el micrófono siempre es «pulsar»: abrir, cerrar o mantener lo decide `abierto()` en `voz.js` de aquí.
-- Contexto de audio propio: el del juego se duerme en el menú (`calla`) y ahí se sigue hablando. El `<audio>` de cada par existe pero mudo: sin él, Chrome entrega silencio.
-- Distancia caminando (`porDonde`), no en línea recta; a 26 m se pierde. Quien salió o murió no se oye adentro (soplaría dónde está él); al terminar, todos con todos.
-- La voz va 60 ms detrás de quien detecta si alguien habla: sin eso la llave se come la primera sílaba. Nivel de cerca, unos −16 dB: como Tomás; más alto tapa los pasos.
-- **Hablar no atrae a los monstruos** (decisión pendiente de Pía): cambiaría la dificultad medida.
-
-## Teclas: que nada saque del juego
-- Una tecla que abre un panel **corta el evento** (`control.js`): el mismo Tab llegaba a `interfaz.js`, cerraba las notas y acababa en la pausa. Las que abren o cierran ignoran la repetición.
-- Agacharse es solo C. Nunca volver a poner una acción en Ctrl: Ctrl+W cierra la pestaña y Ctrl+Tab la cambia, y no se puede evitar en ventana.
-- A pantalla completa, `juegos/candado.js` pide Escape, Ctrl+W y Windows (solo Chrome y Edge, y solo la página de arriba: en sala lo hace el cartero). Los permisos de Alt+Tab no se tocan.
-- En la pausa el foco da la vuelta dentro del panel; en la portada incrustada no, para no atrapar a quien navega con teclado.
-
 ## Probar
 - Varias pestañas sin sala: `?canal=x&n=2&yo=0`, `?canal=x&n=2&yo=1` (BroadcastChannel).
 - Sala de verdad: emuladores de Firebase y dos cuentas de prueba (`window.__FIREBASE_EMU`, ver `docs/claude/firebase.md`).
 - `window.__trastienda`: `para = true` detiene el dibujo; `avanza(n, entrada)`, `pinta()`, `pon(x, z, giro, alza)`, `sinNegro()`, `ciego = true` (no dibuja), `ctx.muestraInq`, `ctx.libre(camara, criatura)` para capturas.
-- `?nivel=0` a `5`, `?semilla=`, `?c=alta|media|baja`, `?dpr=`, `?dedos` (controles táctiles), `?fps`.
+- `?nivel=0` a `7`, `?semilla=`, `?c=alta|media|baja`, `?dpr=`, `?dedos` (controles táctiles), `?fps`.
 - En la nube no hay tarjeta de video: con `c=alta` va a ~1 cuadro/s; sirve para mirar, no para medir fluidez.
+
+Más en `CLAUDE-DETALLE.md` (`grep -n` el tema): cada nivel del 2 al 7, la voz de la sala, y las teclas (que nada saque del juego: nunca una acción en Ctrl).

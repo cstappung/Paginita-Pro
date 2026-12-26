@@ -68,14 +68,14 @@ export function crearTrastienda({ uid, pid, jugar, terminar, mirando, otra, empe
     if (d.tipo === "voz" && juego()) { vozDe(d); return; }   // se sigue hablando después del final
     if (d.tipo === "salir") { salir?.(); return; }
     if (d.tipo === "otra" && juego()) { // vuelve a partir, con el nivel que se acaba de jugar o por la antesala
-      Promise.resolve(otra?.({ variante: varianteTrastienda(ent(d.nivel, 5)) })).then(ok => { if (!ok) enviar("falla", { que: "otra" }); });
+      Promise.resolve(otra?.({ variante: varianteTrastienda(ent(d.nivel, 7)) })).then(ok => { if (!ok) enviar("falla", { que: "otra" }); });
       return;
     }
     if (partida?.fin || !juego()) return;   // un mirón no escribe
     const anota = j => jugar(j).catch(err => console.warn("[trastienda] no se pudo anotar", j.t, err));
     if (d.tipo === "estado" && d.e && typeof d.e === "object") malla?.envia(directo.sale(d.e));
     else if (d.tipo === "hecho" && (d.q === "sale" || d.q === "muere")) anota({ t: "hecho", uid, q: d.q, s: ent(d.s, 86400), n: ent(d.n, 7), b: ent(d.b, 3), r: ent(d.r, 99), v: ent(d.v, 99) });
-    else if (d.tipo === "nivel" && ent(d.n, 5)) jugar({ t: "nivel", uid, n: ent(d.n, 5) }).catch(() => false).then(ok => { if (!ok) enviar("falla", { que: "nivel" }); });
+    else if (d.tipo === "nivel" && ent(d.n, 7)) jugar({ t: "nivel", uid, n: ent(d.n, 7) }).catch(() => false).then(ok => { if (!ok) enviar("falla", { que: "nivel" }); });
     else if (d.tipo === "cierra") anota({ t: "cierra", uid });
   }
 

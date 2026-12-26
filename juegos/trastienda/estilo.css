@@ -52,6 +52,7 @@ html,body{margin:0;height:100%;background:#050402;color:#e9e0c4;overflow:hidden;
 .ts-usa svg{width:36px;height:36px;transform:rotate(-90deg)}.ts-usa circle{fill:#0009;stroke:#fff6d855;stroke-width:2.4}.ts-usa .v{fill:none;stroke:#e3c766;stroke-width:3.6;stroke-dasharray:100;stroke-dashoffset:100}
 .ts-usa b{position:absolute;left:0;width:36px;text-align:center;font-size:15px}
 .ts-aliento{position:absolute;left:50%;bottom:17%;transform:translateX(-50%);text-align:center;font-size:15px;color:#e9e0c4;text-shadow:0 1px 4px #000}
+.ts-aliento.alto{bottom:auto;top:15%} /* niveles 6 y 7: abajo quedaba debajo del aviso de la tecla */
 .ts-aliento i{display:block;width:190px;height:4px;margin:0 auto 9px;background:linear-gradient(90deg,#d7e6ea calc(var(--p)*100%),#ffffff2e 0)}
 .ts-pila{position:absolute;right:max(20px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));width:34px;height:15px;border:2px solid #e9e0c4aa;border-radius:3px;box-sizing:border-box;padding:2px}
 .ts-pila:after{content:"";position:absolute;right:-5px;top:2px;width:3px;height:7px;background:#e9e0c4aa}.ts-pila i{display:block;height:100%;background:#e9e0c4cc;width:calc(var(--p)*100%)}.ts-pila.poca i{background:#ff7a4d}
@@ -66,7 +67,7 @@ html,body{margin:0;height:100%;background:#050402;color:#e9e0c4;overflow:hidden;
 .ts-fps{position:absolute;left:12px;top:max(10px,env(safe-area-inset-top));font-size:12px;color:#fff9;text-shadow:0 1px 2px #000}
 .ts-tactil{position:absolute;inset:0;pointer-events:none;opacity:0;visibility:hidden}.ts-tactil.on{opacity:1;visibility:visible}
 .ts-tactil button{position:absolute;pointer-events:auto;width:58px;height:58px;border-radius:50%;border:0;background:#14100799;color:#efe4bd;display:grid;place-items:center;touch-action:none;box-shadow:inset 0 0 0 1.5px #efe4bd55}
-.ts-tactil svg{width:27px;height:27px}.ts-tactil .ap,.ts-tactil .on{background:#e3c766cc;color:#1a1504}
+.ts-tactil [hidden]{display:none!important}.ts-tactil svg{width:27px;height:27px}.ts-tactil .ap,.ts-tactil .on{background:#e3c766cc;color:#1a1504}
 .ts-tactil [data-b=usa]{right:calc(22px + env(safe-area-inset-right));bottom:calc(92px + env(safe-area-inset-bottom));width:74px;height:74px}
 .ts-tactil [data-b=linterna]{right:calc(108px + env(safe-area-inset-right));bottom:calc(68px + env(safe-area-inset-bottom))}
 .ts-tactil [data-b=agacha]{right:calc(24px + env(safe-area-inset-right));bottom:calc(180px + env(safe-area-inset-bottom))}

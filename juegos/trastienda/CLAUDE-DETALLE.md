@@ -44,9 +44,6 @@ Pedido de diciembre de 2026: que cada nivel tenga un objetivo distinto, no «act
 - El Botones lleva puesto **siempre** su cuello y su clavel verdaderos (`puesto`, colgado de `ctx.huesos()`).
 - Medido (12 semillas): descuidado 11 de 12 en 46 a 106 s, cuidadoso 12 de 12 en 127 a 188 s, con Tomás 6 de 6; atrapa entre 0,1 y 0,3 veces por partida.
 - Pruebas: `colabtex/tests/trastienda-hotel.test.cjs`.
-# Trastienda: detalle
-
-No se carga solo: busca el tema con `grep -n` y lee esa parte.
 
 ## Piscinas (nivel 3): llenar la honda
 - **El recorrido**: la salida es una escalera cortada sobre la honda (2,2 m, `hondo` = 2). Cada otra piscina tiene un tapón (`mapa.cajones`, `t: "desague"`); sacarlo manda su agua (`v`, su superficie) a la honda. Hace falta `mapa.cuota` (`P.cuota`, 30 % del total). Con la cuota y el paso abierto, `est.nada` = 1: se nada y se sube.
@@ -57,3 +54,61 @@ No se carga solo: busca el tema con `grep -n` y lee esa parte.
 - **Dibujo**: la altura del agua es por piscina (`uPoza`, y `tPoza` dice de cuál es cada celda); no uses `uAgua` para una piscina, es la lámina de los bordes. El reflejo se calcula a una sola altura, la de la piscina con agua más cercana.
 - La sala de la honda no tiene tubos encendidos: la luz viene de la escotilla y los ojos se ajustan con `ctx.bengala`. Sin eso la pantalla se quema en blanco.
 - Pruebas: `tests/trastienda-piscinas.test.cjs`.
+
+## Niveles 6 y 7, el hospital y el supermercado (Pía, 26 dic 2026)
+
+Pedido: que cada nivel tenga un objetivo distinto, y no «activar tres cosas y
+salir por una puerta». El 6 es **escapar** y el 7 es **cazar**. Ninguno usa
+tableros, fusibles ni escondites.
+
+- **Dónde está.** Motor: `motor/hospital.js` y `motor/super.js` (plano, monstruo,
+  robot, avisos por la red). Pantalla: `src/trastienda/fondo/` (`mundo.js` reparte;
+  `hospital.js` y `super.js` ponen las cosas; `bestias.js`, los dos monstruos;
+  `partida.js`, sucesos y luz; `sonido.js`; `textos.js`). Modelos: `trastienda3d/esculpe_fondo.py`
+  y `muebles_fondo.py` (`piezas_fondo`, se baja al entrar). Sonido: `sonidos_fondo.py` → `audio/fondo.mp3`.
+  En lo compartido solo hay enganches: `propio(est)` en `motor.js`, `deFondo` en
+  `main.js`. Un nivel nuevo con reglas propias se agrega igual.
+- **Dos sucesos para todo**: `hace` (lo de una persona) y `pasa` (lo que decide
+  quien dirige). Van por la red y los aplica `aplica` de cada nivel; lo nuevo entra ahí,
+  no en `MIOS`/`SUYOS`.
+- **Los niveles 1 a 5 no cambian con la misma semilla** por culpa de estos dos: se comparó plano y partida.
+
+### 6, el hospital: el Camillero
+- Un corredor de 208 tramos que dobla sobre sí mismo. La alarma suena sola: no se puede esperar al comienzo.
+- No se cansa y va más rápido que quien camina. Se le gana botando cosas (`tum`), cerrando cortafuegos (`cor`, `vida` 8,5, 7 y 6 s) y no siguiendo los letreros chuecos (`miente`), que llevan a un fondo ciego.
+- El letrero derecho siempre dice la verdad y el chueco siempre miente: es la única pista, una prueba lo comprueba. Nunca van tres iguales seguidos.
+- Después de cerrar un cortafuego hay 3 s en que seguir apretando no lo abre (`cerroT`): la misma tecla hace las dos cosas y la gente la deja apretada.
+- Al atraparte se despierta en el último cortafuego que alguien pasó (`hito`).
+- Si una puerta está entre él y alguien se decide por el camino a pie (`medio`), no por el lado: el pasillo da la vuelta y él cruzaba puertas cerradas.
+- Medido (12 partidas): sin cuidado 1, cuidado medio 10, mucho 12, de a dos 12. Dura cerca de 2 min 40 s.
+
+### 7, el supermercado: la Rastrera
+- No ve ni oye: sigue las pisadas unos segundos detrás. El piso mojado no las guarda y lava los zapatos; la carne de los congeladores la distrae.
+- Ganar: que cruce una cámara de frío detrás de ti, bajar la palanca con ella adentro y **mantener** el frío (6,5 s la cría, 9 la madre). Si se suelta, rompe la cortina y esa cámara no sirve más un rato (`rota` 40 s).
+- La puerta de calle no se abre con la primera: era la cría. La segunda es más grande y sale a los 13 s.
+- Cada cámara tiene palanca en las dos bocas. Sin eso no hay por dónde salir y volver.
+- Es la escena más pesada (680 mil triángulos): lo lejano usa piezas simples, `DESDE` y `LEJOS` en `fondo/mundo.js`. Mueble nuevo con detalle: necesita su versión `…Lejos`.
+- Medido: 7 a 8 de 8 con cuidado, una o dos personas.
+
+### Trampas
+- `aTinte` solo tiñe metal y tela.
+- La captura mueve huesos que otros cuadros también mueven: las posiciones se ponen, no se suman (la Rastrera salía volando).
+- La barra de «Aire» y «Frío» (`N.barra`) va arriba (`.ts-aliento.alto`): abajo quedaba debajo del aviso de la tecla.
+- Pruebas: `tests/trastienda-fondo.test.cjs`. Escena de Novedades: `trastiendaurgencias`.
+
+## Túneles (nivel 2): traer la llama
+- **Túneles, el objetivo: traer la llama** (`motor/fuego.js`, reglas en su cabecera; `src/trastienda/fuego.js` lo dibuja y lo dice). Del fogón (`mapa.fuego.fogon`) a la caldera junto a la compuerta; tapar el farol es la tecla de la linterna. `mapa.tableros` va **vacío** y `est.tab` pasa de golpe a [1,1,1] cuando la presión llega a 1: así todo lo de la salida sirve igual. Todo cambio pasa por `cambia` (lo cuenta en `est.fue.n`); por la red viaja el estado entero y manda el `n` más alto. Al sacar la llama se apagan las lámparas (`oscuro`, `main.js`): el farol tiene que ser lo que alumbra. `ductos` va en el orden de los colores de `CINTA`: fogón rojo, rincón blanco, caldera azul. Las luces de lo que arde son 4 y se comparten con las bengalas.
+
+## La voz (solo en sala)
+- La conexión es `colabtex/src/juegos/voz.js` (la de Yemas y Basta) **dentro del marco**; el cartero solo presta el buzón (`fb.senalVoz`, mensajes `voz`). Sin reglas de Firebase nuevas. El marco necesita `microphone` en `allow`.
+- Para `voz.js` el micrófono siempre es «pulsar»: abrir, cerrar o mantener lo decide `abierto()` en `voz.js` de aquí.
+- Contexto de audio propio: el del juego se duerme en el menú (`calla`) y ahí se sigue hablando. El `<audio>` de cada par existe pero mudo: sin él, Chrome entrega silencio.
+- Distancia caminando (`porDonde`), no en línea recta; a 26 m se pierde. Quien salió o murió no se oye adentro (soplaría dónde está él); al terminar, todos con todos.
+- La voz va 60 ms detrás de quien detecta si alguien habla: sin eso la llave se come la primera sílaba. Nivel de cerca, unos −16 dB: como Tomás; más alto tapa los pasos.
+- **Hablar no atrae a los monstruos** (decisión pendiente de Pía): cambiaría la dificultad medida.
+
+## Teclas: que nada saque del juego
+- Una tecla que abre un panel **corta el evento** (`control.js`): el mismo Tab llegaba a `interfaz.js`, cerraba las notas y acababa en la pausa. Las que abren o cierran ignoran la repetición.
+- Agacharse es solo C. Nunca volver a poner una acción en Ctrl: Ctrl+W cierra la pestaña y Ctrl+Tab la cambia, y no se puede evitar en ventana.
+- A pantalla completa, `juegos/candado.js` pide Escape, Ctrl+W y Windows (solo Chrome y Edge, y solo la página de arriba: en sala lo hace el cartero). Los permisos de Alt+Tab no se tocan.
+- En la pausa el foco da la vuelta dentro del panel; en la portada incrustada no, para no atrapar a quien navega con teclado.
