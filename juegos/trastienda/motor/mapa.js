@@ -16,7 +16,7 @@
      Comparten todo lo que sigue (tres cortes, salida, escondites, cajones); lo que
      cambia lleva T2..T5. Los niveles que ya existen tienen que salir idénticos con
      la misma semilla: nada de azar nuevo en su camino (hay una prueba). */
-  const NIVELES = 5, ALTOS = [0, ALTO, 2.55, 3.9, 2.9, 3.1], HONDO = 0.8;
+  const NIVELES = 7, ALTOS = [0, ALTO, 2.55, 3.9, 2.9, 3.1, 2.7, 3.9], HONDO = 0.8;
 
   function azar(semilla) {
     let a = semilla >>> 0;
@@ -44,8 +44,10 @@
   };
   const GIROS = [[0, 1], [1, 0], [0, -1], [-1, 0]]; // hacia dónde mira cada cuarto de vuelta
 
+  const EXTRA = {}; // planos que se dibujan en su propio archivo (hospital.js, super.js): nivel → función de la semilla
   function genera(semilla, nivel) {
-    const nv = nivel >= 2 && nivel <= NIVELES ? nivel | 0 : 1;
+    if (EXTRA[nivel]) return EXTRA[nivel](semilla >>> 0);
+    const nv = nivel >= 2 && nivel <= 5 ? nivel | 0 : 1;
     for (let k = 0; k < (nv > 1 ? 400 : 90); k++) {
       const m = intenta(((semilla >>> 0) + k * 104729) >>> 0, nv);
       if (m) { m.semilla = semilla >>> 0; m.vuelta = k; return m; }
@@ -702,5 +704,5 @@
     return [m0, ...o, al, [w.x, w.z]];
   }
 
-  return { genera, sala, azar, distancias, camina, cerca, rayo, ve, CEL, N, NT, LADO, ALTO, ALTOS, NIVELES, HONDO, DINTEL, MUEBLES, GIROS, TEJ };
+  return { EXTRA, genera, sala, azar, distancias, camina, cerca, rayo, ve, CEL, N, NT, LADO, ALTO, ALTOS, NIVELES, HONDO, DINTEL, MUEBLES, GIROS, TEJ };
 });
