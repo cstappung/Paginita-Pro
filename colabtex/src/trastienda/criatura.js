@@ -5,6 +5,7 @@ import { baja } from "./baja.js";
 import * as THREE from "three";
 import { lee } from "./mundo.js";
 import M from "../../../juegos/trastienda/motor/mapa.js";
+import Piscinas from "../../../juegos/trastienda/motor/piscinas.js";
 import Farolero from "../../../juegos/trastienda/motor/farolero.js";
 import { CAPA } from "./agua.js";
 import { bola } from "./vapor.js";
@@ -161,7 +162,7 @@ export async function crea(ctx, mat) {
       s.sep = atr ? s.sep || 0 : 0;
       if (s.asoma > 0.05) { H.brazoI.rotation.x += s.asoma * 0.5; H.anteI.rotation.x += s.asoma * 0.9; }
       malla.position.set(x, 0, z); if (nv === 3) { // de pie al otro lado del agua; solo al atraparte sale de ella
-        malla.layers.set(atr ? 0 : CAPA); malla.position.y = !atr ? est.agua : mz(est.agua - 1.9, Math.max(-M.HONDO, est.agua - 0.62), lim(q.t / 0.28, 0, 1)); }
+        malla.layers.set(atr ? 0 : CAPA); const ag = Math.max(-0.75, Piscinas.altura(est, x, z)); malla.position.y = !atr ? ag : mz(ag - 1.9, Math.max(-Piscinas.fondo(est, x, z), ag - 0.62), lim(q.t / 0.28, 0, 1)); }
       s.primera = 0; if (atr && ojos) { const l = Math.hypot(x - ojos.x, z - ojos.z) || 1; malla.position.x += (x - ojos.x) / l * s.sep; malla.position.z += (z - ojos.z) / l * s.sep; } malla.rotation.y = s.giro; malla.receiveShadow = !atr;
       // De cerca la cara te sigue, sin importar cómo esté doblado el cuerpo
       // Encandilado: se encoge, da vuelta la cara y se la tapa con los brazos

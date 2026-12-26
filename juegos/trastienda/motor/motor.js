@@ -6,9 +6,9 @@
    entrada = {ax, az (−1..1; az −1 = adelante), giro, alza (radianes), corre,
               agacha, usa (mantenido), linterna, cinta, lanza, aguanta} */
 (function (raiz, fabrica) {
-  if (typeof module === "object" && module.exports) module.exports = fabrica(require("./mapa.js"), require("./farolero.js"), require("./banista.js"), require("./botones.js"), require("./animador.js"), require("./fila.js"), require("./fuego.js"), require("./hotel.js"));
-  else raiz.TrastiendaMotor = fabrica(raiz.TrastiendaMapa, raiz.TrastiendaFarolero, raiz.TrastiendaBanista, raiz.TrastiendaBotones, raiz.TrastiendaAnimador, raiz.TrastiendaFila, raiz.TrastiendaFuego, raiz.TrastiendaHotel);
-})(typeof self !== "undefined" ? self : this, function (M, Farolero, Banista, Botones, Animador, Fila, Fuego, Hotel) {
+  if (typeof module === "object" && module.exports) module.exports = fabrica(require("./mapa.js"), require("./farolero.js"), require("./banista.js"), require("./botones.js"), require("./animador.js"), require("./fila.js"), require("./fuego.js"), require("./hotel.js"), require("./piscinas.js"));
+  else raiz.TrastiendaMotor = fabrica(raiz.TrastiendaMapa, raiz.TrastiendaFarolero, raiz.TrastiendaBanista, raiz.TrastiendaBotones, raiz.TrastiendaAnimador, raiz.TrastiendaFila, raiz.TrastiendaFuego, raiz.TrastiendaHotel, raiz.TrastiendaPiscinas);
+})(typeof self !== "undefined" ? self : this, function (M, Farolero, Banista, Botones, Animador, Fila, Fuego, Hotel, Piscinas) {
   "use strict";
   const { CEL, N, GIROS } = M;
   const DT = 1 / 60, VERSION = 3;
@@ -20,7 +20,6 @@
     mete: 1.3, meteCorre: 0.85, saca: 0.95,
     ronda: 1.15, investiga: 2.3, persigue: 4.2, extra: 0.16,
     bengala: 22, // segundos que arde
-    agua: [-0.5, -0.2, 0.07, 0.32], // nivel 3: altura del agua sobre el borde, con 0, 1, 2 y 3 bombas andando
     olaCuclillas: 3.4, olaAnda: 12, olaCorre: 22,
     hora: 38, avisaHora: 2, negro: [0, 1.2, 2, 2.8], // nivel 4: cada cuánto dan la hora los relojes, cuánto antes suena, y lo que dura el corte con 0, 1, 2 y 3 andando
     ciegas: 0.62, // nivel 5: a qué paso se anda con los ojos cerrados
@@ -33,7 +32,7 @@
   function crea(semilla, op) {
     const mapa = op && op.mapa || M.genera(semilla, op && op.nivel);
     const est = {
-      semilla, mapa, nivel: mapa.nivel || 1, agua: mapa.nivel === 3 ? K.agua[0] : -9, op: { tranquilo: false, ...op, mapa: undefined }, t: 0, paso: 0, ev: [], fin: null,
+      semilla, mapa, nivel: mapa.nivel || 1, agua: -9, op: { tranquilo: false, ...op, mapa: undefined }, t: 0, paso: 0, ev: [], fin: null,
       tab: [0, 0, 0], baja: [0, 0, 0], puertas: mapa.puertas.map(p => ({ ab: p.abierta, v: p.abierta ? 1 : 0 })),
       sueltos: mapa.sueltos.map(() => 1), marcas: [], jug: [], abre: 0,
       caj: mapa.cajones.map(() => 1), fus: mapa.faltan.map(v => v ? 0 : 1), llevan: 0, latas: [], usos: mapa.casilleros.map(() => 0), // `llevan`: los fusibles son del grupo
@@ -41,6 +40,7 @@
       suc: eligeSucesos(semilla, op && op.evita, mapa), sucN: 0, sucT: 0, fono: 0, apagon: 0, sillas: 0, // lo distinto de esta partida
       sala: !!mapa.sala, hastas: [], anfitrion: op && op.anfitrion || 0, elige: 0, // la antesala: hasta qué nivel tiene abierto cada uno, quién abre la sala y la puerta que se abrió
     };
+    if (est.nivel === 3) Piscinas.empieza(est); // el agua, las rejas y la piscina honda
     est.libreInq = est.pisaInq = M.camina(mapa.s, mapa.muebles, 2); // `pisaInq`: por dónde puede ir él (el Bañista, solo por el agua)
     // `yo`: a quién maneja esta pantalla. `rol`: "dirige" mueve al Inquilino y decide a quién atrapa; "sigue" lo recibe (red.js).
     const n = lim(op && op.n || 1, 1, 4); est.yo = op && op.yo || 0; est.rol = op && op.rol || "dirige"; est.varios = n > 1;
@@ -93,7 +93,8 @@
   function lugar(est, i, k) { // en ronda alrededor de donde se despierta
     if (!k) return i;
     const a = i.giro + [0, 2.1, -2.1, 3.14][k], c = M.cerca(est.libreInq, Math.floor((i.x - Math.sin(a) * 0.9) / CEL), Math.floor((i.z - Math.cos(a) * 0.9) / CEL), 9);
-    return c < 0 ? i : { x: (c % N + 0.5) * CEL, z: ((c / N | 0) + 0.5) * CEL, giro: i.giro };
+    const p = c < 0 ? i : { x: (c % N + 0.5) * CEL, z: ((c / N | 0) + 0.5) * CEL, giro: i.giro };
+    return est.rejas && !M.ve(est.mapa.s, i.x, i.z, p.x, p.z) ? i : p; // en las piscinas, nunca del otro lado de un muro: podría quedar detrás de una reja
   }
   /* ---------- la antesala: ahí solo se camina y se elige una puerta ----------
      Abre el anfitrión, y valen los niveles que él pasó. Si se fue, abre el siguiente que quede, con los suyos. */
@@ -109,11 +110,12 @@
     for (let i = 0; i < V.length; i++) { const v = V[i], u = lim(((v.x - x0) * dx + (v.z - z0) * dz) / l, 0, 1), a = x0 + dx * u - v.x, b = z0 + dz * u - v.z; if (a * a + b * b < 1.7 && nube(est, i) > 0.45) return true; }
     return false;
   }
-  const hondoEn = (est, x, z) => est.mapa.hondo && est.mapa.hondo[celda(x, z)] ? M.HONDO : 0;
-  const cuantaAgua = (est, x, z) => est.nivel === 3 ? Math.max(0, est.agua + hondoEn(est, x, z)) : 0; // metros de agua en ese punto
-  function sube(est) { const m = K.agua[est.tab[0] + est.tab[1] + est.tab[2]]; est.agua += lim(m - est.agua, -DT * 0.07, DT * 0.07); }
+  const hondoEn = (est, x, z) => est.mapa.hondo ? Piscinas.fondo(est, x, z) : 0;
+  const alturaAgua = (est, x, z) => est.nivel === 3 ? Piscinas.altura(est, x, z) : -9; // hasta dónde llega ahí
+  const cuantaAgua = (est, x, z) => est.nivel === 3 ? Math.max(0, Piscinas.altura(est, x, z) + hondoEn(est, x, z)) : 0; // metros de agua en ese punto
   // Bajar a la piscina es rápido y salir cuesta: el cuerpo trepa el borde.
-  function pisoDe(est, j) { const h = hondoEn(est, j.x, j.z), a = j.hund || 0; j.hund = a + lim(h - a, -DT * 1.25, DT * 2.6); j.trepa = a - h > 0.12 ? 1 : 0; j.hasta = Math.max(0, est.agua + j.hund); }
+  // Donde no se toca fondo se nada: los pies quedan a `P.nada` de la superficie y la cabeza afuera.
+  function pisoDe(est, j) { const y = alturaAgua(est, j.x, j.z), h = Math.min(hondoEn(est, j.x, j.z), Math.max(0, Piscinas.P.nada - y)), a = j.hund || 0; j.nada = h < hondoEn(est, j.x, j.z) - 0.05 ? 1 : 0; j.hund = a + lim(h - a, -DT * 1.25, DT * 2.6); j.trepa = a - h > 0.12 ? 1 : 0; j.hasta = Math.max(0, y + j.hund); }
 
   const jugador = i => ({
     x: i.x, z: i.z, giro: i.giro, alza: 0, vx: 0, vz: 0, modo: 0, aire: 1, ahogo: 0, alto: 1.62, linterna: 0, bateria: 1,
@@ -149,9 +151,10 @@
   }
   function estorbos(est, q, r) { // lo que hay a mano, en cajas
     const s = est.mapa.s, o = [], R = r + 0.25, i0 = Math.floor((q.x - R) / CEL), i1 = Math.floor((q.x + R) / CEL), j0 = Math.floor((q.z - R) / CEL), j1 = Math.floor((q.z + R) / CEL);
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (!(i >= 0 && j >= 0 && i < N && j < N && s[j * N + i] !== 1)) o.push([i * CEL, j * CEL, (i + 1) * CEL, (j + 1) * CEL]);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (!(i >= 0 && j >= 0 && i < N && j < N && s[j * N + i] !== 1) || est.poz && Piscinas.tapado(est, j * N + i)) o.push([i * CEL, j * CEL, (i + 1) * CEL, (j + 1) * CEL]);
     for (const m of est.mapa.muebles) if (Math.abs(m.x - q.x) < m.hx + R && Math.abs(m.z - q.z) < m.hz + R) o.push([m.x - m.hx, m.z - m.hz, m.x + m.hx, m.z + m.hz]);
     est.mapa.puertas.forEach((p, k) => { if (!(est.puertas[k].v > 0.35 || Math.abs(p.x - q.x) > 1.4 || Math.abs(p.z - q.z) > 1.4)) o.push(p.eje === 0 ? [p.x - 0.05, p.z - 0.5, p.x + 0.05, p.z + 0.5] : [p.x - 0.5, p.z - 0.05, p.x + 0.5, p.z + 0.05]); });
+    if (est.rejas) est.mapa.rejas.forEach((p, k) => { if (!est.rejas[k].ab && Math.abs(p.x - q.x) < 1.4 && Math.abs(p.z - q.z) < 1.4) o.push(Piscinas.cajaReja(p)); });
     return o;
   }
   const dentroDe = (c, x, z, r) => { const cx = x - lim(x, c[0], c[2]), cz = z - lim(z, c[1], c[3]), d = cx * cx + cz * cz; return d >= r * r ? 0 : d > 1e-9 ? r - Math.sqrt(d) : r + Math.min(x - c[0], c[2] - x, z - c[1], c[3] - z); };
@@ -201,7 +204,8 @@
     m.puertas.forEach((o, i) => prueba("puerta", i, o.x, o.z, 1.45, -0.1, o));
     if (m.sala) { m.niveles.forEach((o, i) => prueba("nivel", i, o.x, o.z, 1.6, 0.1, o)); return mejor; }
     if (est.fue) Fuego.objetivo(est, est.jug.indexOf(j), j, prueba);
-    prueba("salida", 0, m.salida.x, m.salida.z, 1.4, 0.1, m.salida);
+    if (est.rejas) m.rejas.forEach((o, i) => { if (!est.rejas[i].ab) prueba("reja", i, o.x, o.z, 1.6, -0.2, o); });
+    if (est.nivel !== 3 || est.nada) prueba("salida", 0, m.salida.x, m.salida.z, 1.4, 0.1, m.salida);
     if (est.fono > 0) prueba("telefono", 0, m.fono.x, m.fono.z, 1.6, 0.4, { t: "fono" });
     return mejor || (est.fue ? Fuego.dejar(est, est.jug.indexOf(j), j) : null);
   }
@@ -219,7 +223,7 @@
     if (est.fila) Fila.paso(est, H);
     for (const l of est.latas) if (!l.fin) vuela(est, l);
     if (est.sala) return est; // aquí no hay nadie más, y no se gana ni se pierde
-    pasaSucesos(est); if (est.nivel === 3) sube(est); Fuego.paso(est);
+    pasaSucesos(est); if (est.nivel === 3) Piscinas.paso(est, DT); Fuego.paso(est);
     if (est.rol === "sigue") sigueInquilino(est); else { pasoInquilino(est); encierros(est); sucesos(est); }
     siente(est);
     if (est.jug.every(j => j.fuera || (!j.vivo && !j.caido)) && !est.fin) {
@@ -255,7 +259,7 @@
     // Moverse
     let ax = lim(e.ax || 0, -1, 1), az = lim(e.az || 0, -1, 1), l = h2(ax, az);
     if (l > 1) { ax /= l; az /= l; l = 1; }
-    const agachado = !!e.agacha;
+    const agachado = !!e.agacha && !j.nada;
     const ciegas = est.nivel === 5 && j.dentro < 0 && j.aguanta; let corre = !!e.corre && !agachado && az < -0.3 && !j.ahogo && l > 0.5 && !ciegas;
     if (j.dentro >= 0 || j.haz > 0) { ax = az = l = 0; corre = false; }
     // Correr toma impulso, y las piernas pesan antes de que se acabe el aire.
@@ -280,7 +284,7 @@
     if (j.pie >= 1) { j.pie -= 1; j.lado = -j.lado; est.ev.push(["pie", k, j.modo, j.x, j.z, j.lado]); }
     j.ruido = j.modo === 0 ? 0 : j.modo === 1 ? K.oyeCuclillas : j.modo === 2 ? K.oyeAnda : K.oyeCorre * (0.6 + 0.4 * j.imp);
     // En el agua, lo que cuenta es la ola: `ola` es hasta dónde la siente el Bañista.
-    if (est.nivel === 3) { const h = j.hasta > 0.02 && j.dentro < 0 ? 0.7 + 0.5 * Math.min(1, j.hasta) : 0; j.ola = h * (j.modo === 0 ? 0 : j.modo === 1 ? K.olaCuclillas : j.modo === 2 ? K.olaAnda : K.olaCorre); if (e.suave) j.ola *= 0.6; j.quieto = j.modo ? 0 : (j.quieto || 0) + DT; }
+    if (est.nivel === 3) { const h = j.hasta > 0.02 && j.dentro < 0 ? 0.7 + 0.5 * Math.min(1, j.hasta) : 0; j.ola = h * (j.modo === 0 ? 0 : j.modo === 1 ? K.olaCuclillas : j.modo === 2 ? K.olaAnda : K.olaCorre); if (e.suave) j.ola *= 0.6; if (j.haz > 0 && j.hazQ === "salida") j.ola = Piscinas.P.olaTrepa; /* colgarse de la escalera mueve el agua */ j.quieto = j.modo ? 0 : (j.quieto || 0) + DT; }
     if (e.suave) j.ruido *= 0.5; j.suave = e.suave ? 1 : 0; // el compañero que te sigue pisa donde pisas
     if (j.aire < 0.35 && j.dentro < 0) j.ruido = Math.max(j.ruido, 7 * (1 - j.aire / 0.35)); // jadeas, aunque estés quieto
 
@@ -331,17 +335,18 @@
         else { const r = j.v > 2.9 ? 1 : 0; mete(est, j, i, r); est.ev.push(["entra", k, i, r]); estallo(est, o.x, o.z, r ? 9 : 4, "casillero"); }
       } else if (q === "sale") sale(est, j, k);
       else if (q === "telefono") { est.fono = 0; est.descolgado = 1; est.ev.push(["contesta", k, est.suc.cual]); }
+      else if (q === "registra" && est.nivel === 3 && !Piscinas.cede(est)) est.ev.push(["nocede", k]);
       else if (q === "salida" && !abierta(est)) est.ev.push(["trabada", k]);
       else if (q === "nivel" && !puedeAbrir(est, k, i)) est.ev.push(["cerrada", k, i]);
       else if (est.hotel) Hotel.toca(est, j, k, q, i, H);
     }
     // Lo que se mantiene: la palanca, la salida, registrar un archivador, poner un fusible.
-    const q = j.mira && !(j.tras > 0) && j.mira.q, fuego = Fuego.dura(est, q, j.mira && j.mira.i), sost = usa && (fuego > 0 || q === "tablero" || q === "rescate" || Hotel.DURA[q] || q === "registra" || (q === "nivel" && puedeAbrir(est, k, j.mira.i)) || (q === "fusible" && est.llevan > 0) || (q === "salida" && abierta(est))) && l < 0.3;
+    const q = j.mira && !(j.tras > 0) && j.mira.q, fuego = Fuego.dura(est, q, j.mira && j.mira.i), sost = usa && (fuego > 0 || q === "tablero" || q === "rescate" || Hotel.DURA[q] || q === "registra" && (est.nivel !== 3 || Piscinas.cede(est)) || (q === "nivel" && puedeAbrir(est, k, j.mira.i)) || (q === "fusible" && est.llevan > 0) || (q === "salida" && abierta(est))) && l < 0.3;
     if (sost) {
       if (j.haz > 0 && (j.hazQ !== q || j.hazI !== j.mira.i)) { est.ev.push(["suelta", k]); j.haz = 0; if (j.hazQ === "tablero" && !est.tab[j.hazI]) est.baja[j.hazI] = 0; } // otra cosa: se empieza de nuevo
       if (j.haz === 0) est.ev.push(["agarra", k, q, j.mira.i]);
       if (j.haz === 0 && q === "registra") estallo(est, j.x, j.z, 4, "cajon");
-      j.haz += DT / (Hotel.DURA[q] || (q === "tablero" ? K.bajar : q === "rescate" ? K.rescata : q === "registra" ? K.registra : q === "fusible" ? K.fusible : q === "nivel" ? K.nivel : fuego || K.abrir)); j.hazQ = q; j.hazI = j.mira.i;
+      j.haz += DT / (Hotel.DURA[q] || (q === "tablero" ? K.bajar : q === "rescate" ? K.rescata : q === "registra" ? est.nivel === 3 ? Piscinas.P.tapon : K.registra : q === "fusible" ? K.fusible : q === "nivel" ? K.nivel : fuego || est.nivel === 3 ? Piscinas.P.trepa : K.abrir)); j.hazQ = q; j.hazI = j.mira.i;
       if (q === "tablero") est.baja[j.mira.i] = j.haz;
       if (j.haz >= 1) {
         j.haz = 0; j.hazQ = null;
@@ -406,13 +411,13 @@
     if (topa(nx, l.z)) { f = Math.abs(l.vx); l.vx *= -0.32; l.vz *= 0.7; } else l.x = nx;
     if (topa(l.x, nz)) { f = Math.max(f, Math.abs(l.vz)); l.vz *= -0.32; l.vx *= 0.7; } else l.z = nz;
     l.y = y; const cielo = est.mapa.ALTO - 0.08, piso = 0.034 - hondoEn(est, l.x, l.z); if (l.y > cielo) { l.y = cielo; f = Math.max(f, l.vy); l.vy *= -0.3; }
-    if (est.nivel === 3 && l.y < est.agua + 0.03 && cuantaAgua(est, l.x, l.z) > 0.06) { // cae al agua: chapotea y queda flotando
-      if (!l.n++) { est.ev.push(["cae", l.x, est.agua, l.z, Math.max(3, -l.vy)]); if (est.rol !== "sigue") estallo(est, l.x, l.z, K.oyeLata + 3, "boya"); } l.y = est.agua + 0.03; l.vy = 0; l.vx *= 0.94; l.vz *= 0.94; if (l.t > 6 || h2(l.vx, l.vz) < 0.06) l.fin = 1; return; }
+    const agua = alturaAgua(est, l.x, l.z); if (est.nivel === 3 && l.y < agua + 0.03 && cuantaAgua(est, l.x, l.z) > 0.06) { // cae al agua: chapotea y queda flotando
+      if (!l.n++) { est.ev.push(["cae", l.x, agua, l.z, Math.max(3, -l.vy)]); if (est.rol !== "sigue") estallo(est, l.x, l.z, K.oyeLata + 3, "boya"); } l.y = agua + 0.03; l.vy = 0; l.vx *= 0.94; l.vz *= 0.94; if (l.t > 6 || h2(l.vx, l.vz) < 0.06) l.fin = 1; return; }
     if (l.y < piso) { l.y = piso; f = Math.max(f, -l.vy); l.vy = l.vy < -0.9 ? -l.vy * 0.36 : 0; l.vx *= l.vy ? 0.62 : 0.93; l.vz *= l.vy ? 0.62 : 0.93; }
     if (f > 0.9) { est.ev.push(["cae", l.x, l.y, l.z, f]); if (!l.n++ && est.rol !== "sigue") estallo(est, l.x, l.z, K.oyeLata, "lata"); }
     if (l.t > 6 || (l.y < piso + 0.006 && !l.vy && h2(l.vx, l.vz) < 0.08)) l.fin = 1;
   }
-  function abreCajon(est, i) { if (!est.caj[i]) return false; est.caj[i] = 0; if (est.mapa.cajones[i].que === "fusible") est.llevan++; return true; }
+  function abreCajon(est, i) { if (!est.caj[i]) return false; est.caj[i] = 0; if (est.mapa.cajones[i].que === "fusible") est.llevan++; if (est.nivel === 3) Piscinas.saca(est, i, est.mapa.cajones[i]); return true; }
 
   // Cuánto falta caminar desde aquí a cualquier parte: sirve al oído de todos.
   function campo(est, j, k) {
@@ -450,7 +455,7 @@
   function celdaPreso(est, j) { // un casillero libre, lejos de él y a unos 20 m de quien pueda venir
     let mejor = -1, mv = -1e9; const van = est.jug.filter(p => p !== j && p.vivo && !p.fuera && !p.preso);
     est.mapa.casilleros.forEach((o, i) => {
-      if (est.jug.some(p => p.dentro === i)) return; const c = M.cerca(est.libreInq, Math.floor(o.fx / CEL), Math.floor(o.fz / CEL), 4); if (c < 0) return;
+      if (est.jug.some(p => p.dentro === i) || est.rejas && !Piscinas.llega(est, o.fx, o.fz)) return; const c = M.cerca(est.libreInq, Math.floor(o.fx / CEL), Math.floor(o.fz / CEL), 4); if (c < 0) return;
       let d = 99; for (const p of van) if (p.dist && p.dist[c] >= 0) d = Math.min(d, p.dist[c] * CEL);
       const v = -Math.abs(d - 22) + Math.min(14, h2(o.x - est.inq.x, o.z - est.inq.z)) * 0.8 + est.r() * 6; if (v > mv) { mv = v; mejor = i; }
     });
@@ -510,9 +515,11 @@
       const q = est.r.uno(est.mapa.salas);
       if (q.c < 0 || q.d < 0) continue;
       const x = (q.c % N + 0.5) * CEL, z = ((q.c / N | 0) + 0.5) * CEL;
+      if (est.rejas && !Piscinas.llega(est, x, z)) continue; // nunca detrás de una reja que todavía no se abre
       const v = Math.min(h2(x - est.inq.x, z - est.inq.z), 24) + Math.min(h2(x - j.x, z - j.z), 18) + Math.min(h2(x - est.mapa.salida.x, z - est.mapa.salida.z), 10) + est.r() * 5;
       if (v > mv) { mv = v; mejor = { x, z }; }
     }
+    if (!mejor) mejor = est.mapa.inicio;
     j.x = mejor.x; j.z = mejor.z; j.giro = est.r() * 6.28; j.alza = 0; j.bateria = Math.max(0.12, j.bateria - 0.25); j.linterna = 0; j.aire = 0.5; j.dentro = -1; j.vistoT = 9; j.dist = null;
     est.ev.push(["despierta", k, j.vidas]);
   }
@@ -682,7 +689,7 @@
     return 0;
   }
   // Lo que las otras criaturas (farolero.js, banista.js) usan del motor.
-  const H = { M, K, DT, h2, lim, celda, suave, pon, activos, camina, manda, lejano, cercaDe: (...a) => cercaDe(...a), aDistancia: (...a) => aDistancia(...a), vecina: (...a) => vecina(...a), retira: (...a) => retira(...a), atrapa: (...a) => atrapa(...a), animo: p => animo(p), pisa: (...a) => pisa(...a), seVen, loMira, camino, buscar, cazar, tapa, nube, cuantaAgua, claridad, senuelo, mueve, Fuego, estallo };
+  const H = { M, K, DT, h2, lim, celda, suave, pon, activos, camina, manda, lejano, cercaDe: (...a) => cercaDe(...a), aDistancia: (...a) => aDistancia(...a), vecina: (...a) => vecina(...a), retira: (...a) => retira(...a), atrapa: (...a) => atrapa(...a), animo: p => animo(p), pisa: (...a) => pisa(...a), seVen, loMira, camino, buscar, cazar, tapa, nube, cuantaAgua, alturaAgua, hondoEn, claridad, senuelo, mueve, Fuego, estallo };
 
   function pasoInquilino(est) {
     const otro = [0, 0, Farolero, Banista, Botones, Animador][est.nivel]; if (otro) return otro.paso(est, H);
@@ -936,5 +943,5 @@
     return null;
   }
 
-  return { Fila, Fuego, quienAbre, hastaDe, puedeAbrir, crea, paso, aplica, despierta, jugador, claridad, objetivo, seVen, camino, SUCESOS, hojaCas, haciaFuera, nube, tapa, cuantaAgua, K, DT, VERSION, celda, H };
+  return { Fila, Fuego, quienAbre, hastaDe, puedeAbrir, crea, paso, aplica, despierta, jugador, claridad, objetivo, seVen, camino, SUCESOS, hojaCas, haciaFuera, nube, tapa, cuantaAgua, alturaAgua, Piscinas, K, DT, VERSION, celda, H };
 });

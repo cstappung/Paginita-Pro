@@ -134,10 +134,11 @@ const REGLAS = {
         "Dentro del casillero <b>cierra los ojos</b> cuando te alumbre (Espacio, mantenido): brillan con la luz."
       ])],
       ["Nivel 3, las piscinas", lista([
-        "Enciende <b>tres bombas</b>. Cada una hace <b>subir el agua</b>, y con la tercera se abre la salida.",
-        "A dos les falta la <b>llave</b>: está en los desagües del fondo, así que hay que sumergirse un momento.",
+        "La salida es una <b>escalera cortada</b> sobre una piscina honda y vacía. Bucea y saca los <b>tapones</b> de las demás: su agua se junta ahí, y con la honda llena <b>nadas hasta la escalera</b>. Tú eliges cuáles; las grandes suben más.",
+        "Las <b>rejas</b> flotan en el agua de la piscina que lleva su número: vacíala y se hunden.",
+        "Con cada tapón los caños <b>rebalsan</b> y el agua tapa los bordes un rato. Mientras dura, el monstruo llega a cualquier parte y no puedes sacar otro.",
         "<b>El Bañista</b> no se ve de pie: solo en el <b>reflejo del agua</b>, cabeza abajo. No oye ni mira: <b>siente las olas</b>. Correr en el agua lo trae; agachado, casi nada.",
-        "Si lo tienes cerca, <b>no te muevas</b>. Se va a parar justo debajo de ti, y si no haces olas, se va. Por el borde seco no te siente.",
+        "Si lo tienes cerca, <b>no te muevas</b>. Se va a parar justo debajo de ti, y si no haces olas, se va. Por el borde seco no te siente, y <b>donde no hay agua no puede estar</b>: una piscina vacía es terreno tuyo.",
         "El refugio son las <b>sillas altas</b>. Si la sacude, agárrate (Espacio, mantenido). Las <b>boyas</b> hacen olas donde caen y lo llevan para allá."
       ])],
       ["Nivel 4, el hotel", lista([
@@ -162,7 +163,7 @@ const REGLAS = {
         "<b>Notas</b>: las dejó Nora, que estuvo antes. Dicen cosas útiles, y dos son planos dibujados a mano."
       ])],
       ["En grupo", lista([
-        "Juegan de <b>2 a 4 personas</b> en el mismo lugar. Lo que acciona uno (un tablero, una bomba, un reloj) vale para todos.",
+        "Juegan de <b>2 a 4 personas</b> en el mismo lugar. Lo que acciona uno (un tablero, un tapón, un reloj) vale para todos.",
         "Si te atrapa, <b>te encierra en un casillero</b> (o en un ropero, bajo una mesa o en una silla alta). Golpea para que te encuentren; los golpes también los oye él.",
         "Para sacar a alguien, mantén el botón de usar frente a donde está.",
         "Quedas fuera a la <b>tercera</b> vez que te atrapa, o si nadie te saca en dos minutos y medio. Después miras por los ojos de los demás.",
