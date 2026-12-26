@@ -23,6 +23,9 @@ import * as Sonido from "./sonido.js";
 import { candado } from "../juegos/candado.js";
 import * as Voz from "./voz.js";
 import * as Marcas from "./marcas.js";
+import Hotel from "../../../juegos/trastienda/motor/hotel.js";
+import * as Libreta from "./libreta.js";
+import { AVISOS as AH, PISTAS as PH } from "./textos-hotel.js";
 import { FRASES, llamada, NIVELES, ORDEN, TOTAL, porque as porQue } from "./textos.js";
 
 const K_AJ = "jg.trastienda.ajustes", par = new URLSearchParams(location.search), caja = document.getElementById("trastienda"), lienzo = document.getElementById("lienzo");
@@ -48,7 +51,7 @@ const ctx = {
 const mat = Mat.crea(ctx), sal = Salida.crea(ctx), ctl = Control.crea(ctx), son = Sonido.crea(ctx);
 ctx.mando = () => ctl.conMando(); ctx.toque = () => { son.despierta(); voz.toque(); };
 const ui = Interfaz.crea(ctx), linea = EnLinea.crea(ctx, { empieza(c) { grupo = "linea"; confLinea = c; }, reempieza, baja: n => baja(n), espera(t) { ui.turno(t); }, falla }); let confLinea = null;
-const voz = Voz.crea(ctx, { senal: linea.senal, conf: () => confLinea, est: () => est, ojos, ui, alMicro: (activa, abierto) => ctl.micro(activa, abierto) }); voz.camara(camara); let piezas, criatura, vista; const sec = [1, 1, 1, 1], U = mat.U; ctx.sub = (t, l) => ui.sub(t, l); ctx.sec = sec; ctx.cuerpo = cuerpo.c; ctx.hoja = n => hoja(n, ctx.mapa); ctx.negro = U.uNegro.value; ctx.parpa = 1; ctx.lugar = Cercania.crea(ctx, U); ctx.coleccion = () => marcas.notas(); ctx.nivel = () => nivel;
+const voz = Voz.crea(ctx, { senal: linea.senal, conf: () => confLinea, est: () => est, ojos, ui, alMicro: (activa, abierto) => ctl.micro(activa, abierto) }); voz.camara(camara); let piezas, criatura, vista; const sec = [1, 1, 1, 1], U = mat.U; ctx.sub = (t, l) => ui.sub(t, l); ctx.sec = sec; ctx.cuerpo = cuerpo.c; ctx.hoja = n => hoja(n, ctx.mapa); ctx.negro = U.uNegro.value; ctx.parpa = 1; ctx.lugar = Cercania.crea(ctx, U); ctx.coleccion = () => marcas.notas(); ctx.nivel = () => nivel; ctx.huesos = () => nivel === 4 && criatura && criatura.H.pecho; ctx.nombreDe = k => quien(k);
 const misHojas = () => [ORDEN, ...yo().notas], portada = () => ui.portada(marcas.linea(nivel || 1), marcas.notas().length, marcas.salio, grupo !== "linea" ? marcas.hasta() : confLinea.yo === confLinea.anfitrion ? marcas.hasta() : 0, grupo === "linea" ? nivel : 0);
 
 function calidades(c) { calidad = c; const p = c === "alta" ? 1.5 : c === "media" ? 1.15 : 0.85, dpr = +par.get("dpr") || Math.min(devicePixelRatio || 1, p); render.setPixelRatio(dpr); if (vista) { const t = c === "alta" ? 1536 : c === "media" ? 1024 : 512; if (vista.foco.shadow.mapSize.x !== t) { vista.foco.shadow.mapSize.set(t, t); if (vista.foco.shadow.map) { vista.foco.shadow.map.dispose(); vista.foco.shadow.map = null; } } } mide(true); }
@@ -135,9 +138,9 @@ function accion(a, d) {
   }
   else if (a === "sale") linea.sale();
   else if (a === "adentro") { if (estado === "portada" && !est.usada) entra(); }
-  else if (a === "pausa") { if (estado !== "juega") return; estado = "pausa"; ctl.deja(); son.calla(true); ui.pausa(misHojas(), pista()); }
+  else if (a === "pausa") { if (estado !== "juega") return; estado = "pausa"; ctl.deja(); son.calla(true); ui.pausa(misHojas(), pista(), est); }
   else if (a === "sigue") { if (estado !== "pausa") return; if (ui.actual() === "hoja" && d !== undefined) vista.gesto("guarda", 0, 0, 0, 0.45, mundo.hojaMalla(d, true)); estado = "juega"; ui.ve(null); ctl.toma(); son.calla(false); }
-  else if (a === "notas") { if (estado !== "juega") return; estado = "pausa"; ctl.deja(); son.calla(true); ui.notas(misHojas(), null); }
+  else if (a === "notas") { if (estado !== "juega") return; estado = "pausa"; ctl.deja(); son.calla(true); if (est.hotel && est.hotel.pis[0]) ui.libreta(est, misHojas()); else ui.notas(misHojas(), null); }
   else if (a === "llena") { const d = document, f = d.fullscreenElement || d.webkitFullscreenElement; try { const r = f ? (d.exitFullscreen || d.webkitExitFullscreen).call(d) : (d.documentElement.requestFullscreen || d.documentElement.webkitRequestFullscreen).call(d.documentElement); if (r && r.catch) r.catch(() => {}); } catch (_) { /* no se puede aquí */ } }
   else if (a === "voz") voz.alterna();
   else if (a === "micro") voz.aprieta(d);
@@ -147,18 +150,26 @@ function accion(a, d) {
   else if (a === "ajuste") { Object.assign(ajustes, d); try { localStorage.setItem(K_AJ, JSON.stringify(ajustes)); } catch (_) { /* sin guardado */ } if (d.calidad) calidades(d.calidad === "auto" ? (ctx.tactil ? "baja" : "alta") : d.calidad); if (d.micro) voz.ajusta(); if ("tranquilo" in d && est) est.op.tranquilo = d.tranquilo; }
 }
 function entra() { estado = "juega"; est.usada = true; neg = 1; negQ = 0; ui.ve(null); ctl.toma(); son.calla(false); if (nivel) marcas.entro(est.suc.join("+")); const j = yo(); ctl.pon(j.giro, nivel ? -0.5 : 0); ui.aviso(grupo === "linea" && nivel === 1 ? "Nora no volvió de su turno. Búsquenla: hay un papel en el piso." : Ni().entrada ? Ni().entrada : ctx.tactil ? "Hay un papel en el piso. Tómalo con el botón de la mano." : "Hay un papel en el piso. Léelo con E.", 6); }
+const logro = () => (est.hotel ? Hotel.cuantas(est) : cuantos()); // lo que se cuenta al final
 const cuantos = () => est.tab[0] + est.tab[1] + est.tab[2];
 function pista() { // una sola frase: lo que falta hacer ahora
   if (!nivel) { const k = Motor.quienAbre(est); return k === est.yo ? Ni().pistas.abre : `${quien(k)} ${Ni().pistas.espera}`; }
+  if (est.hotel) return pistaHotel();
   const n = cuantos(), P = Ni().pistas, f = [0, 1, 2].some(i => sinFusible[i] && !est.fus[i] && !est.tab[i]);
   if (n === 3) return P.todo;
   if (est.llevan > 0 && est.fus.some((v, i) => !v && !est.tab[i])) return P.llevas;
   if (f) return P.falta;
   return n ? `${Ni().hizo} ${n} de 3 ${Ni().cosa[1]}. ${P.sigue}` : P.inicio;
 }
+// En el hotel: la siguiente huella del rastro, o qué hacer con el retrato que llevas.
+const apellido = i => est.mapa.hotel.cuadros[i].ap;
+function pistaHotel() {
+  const h = est.hotel, p = h.pis, L = k => Libreta.lugar(est.mapa, k), llevo = yo().cua; if (h.libre) return PH.libre; if (!p[0]) return PH.libro; if (llevo >= 0) return PH.lleva(apellido(llevo));
+  if (Hotel.cuantas(est) > 3) return PH.sabes; if (!p[3]) return PH.ropero(L(3)[0]); if (!p[1]) return PH.maleta(...L(1)); if (!p[2]) return PH.maleta(...L(2)); return p[4] ? PH.sabes : PH.el;
+}
 function rumbo(dt) { // siempre a la vista hasta el primer tablero; después vuelve si pasa un minuto sin avanzar
-  const j = yo(), n = cuantos(), k = [n, est.llevan, est.fus.join(""), est.caj.join(""), j.notas.length].join(); if (k !== avance.k) avance = { k, t: 0 }; else avance.t += dt;
-  const libre = j.vivo && !j.fuera && !j.preso && !(j.caido > 0) && est.inq.est !== "persigue", ve = n === 0 ? est.t > (nivel ? 7 : 4) : avance.t > 60 && avance.t % 60 < 15; ui.meta(libre && ve ? pista() : "");
+  const j = yo(), n = cuantos(), k = [n, est.llevan, est.fus.join(""), est.caj.join(""), j.notas.length, est.hotel ? est.hotel.pis.join("") + j.cua + est.hotel.libre : ""].join(), H = est.hotel; if (k !== avance.k) avance = { k, t: 0 }; else avance.t += dt;
+  const libre = j.vivo && !j.fuera && !j.preso && !(j.caido > 0) && est.inq.est !== "persigue", ve = H ? !H.pis[0] ? est.t > 7 : avance.t < 9 && avance.t > 1.5 || avance.t % 60 > 45 : n === 0 ? est.t > (nivel ? 7 : 4) : avance.t > 60 && avance.t % 60 < 15; ui.meta(libre && ve ? pista() : "");
 }
 
 function sucesos() { // lo que pasó en este paso
@@ -183,7 +194,11 @@ function suceso(e, A, ag) {
       case "rescata": if (mio) { ctl.pon(yo().giro, 0); vista.reinicia(); ui.aviso(`${quien(e[1])} te sacó.`, 5); } else ui.aviso(e[1] === est.yo ? `Sacaste a ${quien(e[2])}.` : `${quien(e[1])} sacó a ${quien(e[2])}.`, 4); continue;
       case "muere": if (!est.jug.some(p => p.vivo && !p.fuera)) continue; if (mio) { neg = 1; negQ = 0; vista.reinicia(); } ui.aviso(mio ? porque + " No despertaste: ahora miras por los ojos de los demás." : `${quien(e[1])} no despertó.`, 7); linea.hecho(mio && "muere", mios); continue;
       case "escapa": if (mio) { marcas.paso(nivel); linea.hecho("sale", mios); } if (!est.jug.some(p => p.vivo && !p.fuera)) continue; if (mio) { neg = 1; negQ = 0; vista.reinicia(); } ui.aviso(mio ? "Saliste. Quedan otros adentro." : `${quien(e[1])} salió.`, 6); continue;
-      case "corte": if (!mio) { apaga[e[2]] = 0.0001; vista.sacude(0.3); const n = est.tab.reduce((a, b) => a + b); ui.aviso(n === 3 ? A.corte3 : `${quien(e[1])} ${A.otro}.`, 5); continue; } break;
+      case "pista": if (!mio) { ui.aviso(`${quien(e[1])} ${AH.otro}`, 5); if (e[2]) ui.dice("", Libreta.dice(ctx.mapa, e[2]), 6); continue; } break;
+      case "descuelga": if (!mio) { ui.aviso(`${quien(e[1])} ${AH.otroDescuelga} ${apellido(e[2])}.`, 3); continue; } break;
+      case "muestra": if (!mio && !e[3]) { vista.sacude(0.4); ui.aviso(AH.otroNo(quien(e[1]), apellido(e[2])), 5); continue; } break;
+      case "llama": mundo.hotel.timbre(); if (!mio) continue; break;
+      case "corte": if (est.hotel) break; if (!mio) { apaga[e[2]] = 0.0001; vista.sacude(0.3); const n = est.tab.reduce((a, b) => a + b); ui.aviso(n === 3 ? A.corte3 : `${quien(e[1])} ${A.otro}.`, 5); continue; } break;
       case "ve": if (!mio) continue; break;
       case "fusible": if (!mio) { ui.aviso(`${quien(e[1])} ${A.puso}.`, 3); continue; } break;
       case "registra": if (!mio) { if (e[3] === "fusible") ui.aviso(`${quien(e[1])} ${A.hallaron}.`, 3); else if (e[3] && est.jug[e[1]].da === est.yo) ui.aviso(e[3] === "pila" ? `${quien(e[1])} te pasó una pila.` : `${quien(e[1])} te pasó ${A.paso}.`, 3); continue; } break;
@@ -196,14 +211,19 @@ function suceso(e, A, ag) {
       case "sinlata": ui.aviso(A.sin, 1.6); break;
       case "falta": sinFusible[e[2]] = 1; ui.aviso(A.falta, 4.5); break;
       case "fusible": ui.aviso(A.puesto, 3); break;
-      case "registra": ui.aviso(e[3] === "fusible" ? A.hallo : e[3] === "pila" ? "Una pila para la linterna." : e[3] === "lata" ? A.hay : A.nada, e[3] ? 3.5 : 1.6); break;
+      case "registra": if (e[3] === "pista") break; ui.aviso(e[3] === "fusible" ? A.hallo : e[3] === "pila" ? "Una pila para la linterna." : e[3] === "lata" ? A.hay : A.nada, e[3] ? 3.5 : 1.6); break;
       case "adentro": ctl.pon(yo().giro, 0); if (e[3] === 2) ui.aviso(A.repite, 4); else if (A.adentro && una("adentro", 1)) ui.aviso(A.adentro, 5); break;
       case "afuera": ctl.pon(vista.s.giroSale === undefined ? yo().giro : vista.s.giroSale, ctl.mira.alza * 0.5); break;
       case "deslumbra": ui.aviso("Lo encandilaste. ¡Corre!", 2); break;
       case "puerta": if (e[3] === est.yo) { const p = ctx.mapa.puertas[e[1]]; vista.gesto("puerta", p.x, 1.05, p.z, 0.42); } break;
       case "pila": { const o = ctx.mapa.sueltos[e[2]]; vista.gesto("pila", o.x, 0.03, o.z, 0.5); ui.aviso("Pila nueva en la linterna.", 2.5); break; }
       case "sinpila": ui.aviso("La linterna se agotó. Busca pilas.", 4); break;
-      case "corte": { apaga[e[2]] = 0.0001; vista.sacude(0.7); const n = est.tab.reduce((a, b) => a + b); ui.aviso(n === 3 ? A.corte3 : n === 1 ? A.corte1 : A.corte2, 5); break; }
+      // El hotel: lo que se averigua queda en la libreta (libreta.js)
+      case "pista": { const t = AH.anotaTecla[ctx.tactil ? 1 : 0]; ui.aviso(`${AH.pista[e[2]]} ${AH.anota} (${t}).`, 5.5); ui.dice("", Libreta.dice(ctx.mapa, e[2]), 7); if (!e[2] && grupo !== "linea") leer = { n: "libreta", t: 0.7 }; break; }
+      case "descuelga": { const o = ctx.mapa.hotel.cuadros[e[2]]; vista.gesto("toma", o.x, 1.5, o.z, 0.5); ui.aviso(e[3] >= 0 ? `${AH.descuelga} ${apellido(e[2])}. ${AH.cambia} ${apellido(e[3])}.` : `${AH.descuelga} ${apellido(e[2])}.${una("lleva", 2) ? " " + AH.lleva : ""}`, 4); break; }
+      case "muestra": if (e[3]) ui.aviso(AH.si, 7); else { alarmado = 1; if (ajustes.sustos) vista.sacude(1); ui.aviso(AH.no(apellido(e[2])), 5); } break;
+      case "llama": mundo.hotel.timbre(); if (mio && una("llama", 3)) ui.aviso(AH.timbre, 3); break;
+      case "corte": if (est.hotel) { vista.sacude(0.2); if (!est.hotel.libre) setTimeout(() => { if (est && est.hotel && estado !== "fin") ui.aviso(cuantos() > 1 ? AH.reloj2 : AH.reloj, 5); }, 5600); break; } { apaga[e[2]] = 0.0001; vista.sacude(0.7); const n = est.tab.reduce((a, b) => a + b); ui.aviso(n === 3 ? A.corte3 : n === 1 ? A.corte1 : A.corte2, 5); break; }
       case "ve": alarmado = 1; if (nivel === 4) ui.aviso(A.campanilla, 1.8); else if (nivel === 5) ui.aviso(A.corre, 2); if (ajustes.sustos) vista.sacude(0.8); break;
       case "portazo": vista.sacude(0.4); break;
       // El hotel y la fiesta: lo que hay que aprender se dice las primeras veces
@@ -228,8 +248,8 @@ function suceso(e, A, ag) {
       case "ocupado": ui.aviso(A.ocupado || "Ya hay alguien adentro.", 2); break;
       case "lejos": ui.aviso("Acércate a un muro para pegar la cinta.", 2); break;
       case "cinta": if (yo().cintas === 3) ui.aviso("Te quedan 3 cintas.", 2); break;
-      case "fin": linea.hecho(yo().fuera ? "sale" : "muere", mios); linea.cierra(); despide(); estado = "fin"; negQ = 1; ctl.deja(); ui.meta(""); ui.aviso(""); setTimeout(() => { if (estado !== "fin") return; const j = yo(), gana = varios() ? j.fuera : e[1] === "sale", n = j.notas.filter(n => n < ORDEN).length; if (grupo === "linea") for (const q of j.notas) marcas.leyo(q); const N = Ni(), m = marcas.termina(grupo || "solo", gana, est.t, cuantos(), nivel, N);
-        ui.fin(gana, [["Tu marca", m], ...(varios() ? [["Salieron", est.jug.map((p, k) => p.fuera ? (grupo === "robot" ? ["Tú", "Tomás"][k] : quien(k)) : "").filter(Boolean).join(", ") || "Nadie"]] : []), ["Tiempo", Marcas.dura(est.t)], [N.cosa[1][0].toUpperCase() + N.cosa[1].slice(1), cuantos() + " de 3"], ["Hojas de Nora", `${n} de 7. Ya conoces ${marcas.notas().length} de ${TOTAL}`], ["Veces que te atrapó", String(3 - j.vidas)]], gana ? "" : porque, N, alFinal()); }, e[1] === "sale" ? 2200 : 1400); break;
+      case "fin": linea.hecho(yo().fuera ? "sale" : "muere", mios); linea.cierra(); despide(); estado = "fin"; negQ = 1; ctl.deja(); ui.meta(""); ui.aviso(""); setTimeout(() => { if (estado !== "fin") return; const j = yo(), gana = varios() ? j.fuera : e[1] === "sale", n = j.notas.filter(n => n < ORDEN).length; if (grupo === "linea") for (const q of j.notas) marcas.leyo(q); const N = Ni(), m = marcas.termina(grupo || "solo", gana, est.t, logro(), nivel, N);
+        ui.fin(gana, [["Tu marca", m], ...(varios() ? [["Salieron", est.jug.map((p, k) => p.fuera ? (grupo === "robot" ? ["Tú", "Tomás"][k] : quien(k)) : "").filter(Boolean).join(", ") || "Nadie"]] : []), ["Tiempo", Marcas.dura(est.t)], [N.cosa[1][0].toUpperCase() + N.cosa[1].slice(1), `${logro()} de ${N.total || 3}`], ...(est.hotel ? [["Retratos equivocados", String(est.hotel.fallos)]] : []), ["Hojas de Nora", `${n} de 7. Ya conoces ${marcas.notas().length} de ${TOTAL}`], ["Veces que te atrapó", String(3 - j.vidas)]], gana ? "" : porque, N, alFinal()); }, e[1] === "sale" ? 2200 : 1400); break;
     }
   } while (false);
 }
@@ -284,7 +304,7 @@ function pasos(n, ent) {
   for (let i = 0; i < n; i++) {
     const q = est.inq, en = []; for (const j of est.jug) { j.xa = j.x; j.za = j.z; } q.xa = q.x; q.za = q.z; en[est.yo] = ent; try { bots.forEach((b, k) => { en[k] = b(); }); Motor.paso(est, en); } catch (e) { salva(e); } if (red) { red.anota(); red.recoge(); if (++envio % 4 === 0) linea.envia(red.sale()); }
     for (const j of est.jug) if (Math.hypot(j.x - j.xa, j.z - j.za) > 0.5) { j.xa = j.x; j.za = j.z; } if (Math.hypot(q.x - q.xa, q.z - q.za) > 0.5) { q.xa = q.x; q.za = q.z; }
-    sucesos(); if (leer && (leer.t -= Motor.DT) <= 0) { const n = leer.n; leer = null; if (estado === "juega" && !(yo().caido > 0) && est.inq.est !== "persigue") { estado = "pausa"; ctl.deja(); ui.notas(misHojas(), n); } } if (!corre()) break;
+    sucesos(); if (leer && (leer.t -= Motor.DT) <= 0) { const n = leer.n; leer = null; if (estado === "juega" && !(yo().caido > 0) && est.inq.est !== "persigue") { estado = "pausa"; ctl.deja(); if (n === "libreta") ui.libreta(est, misHojas(), null, 0); else ui.notas(misHojas(), n); } } if (!corre()) break;
   }
 }
 let nf = 0, tf = 0, fpsT = 0, mostrar = par.has("fps") || !!window.TRASTIENDA_SUELTA;

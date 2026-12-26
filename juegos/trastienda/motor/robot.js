@@ -1,9 +1,9 @@
 /* Un jugador de mentira, para las pruebas: baja los tres tableros y se va.
    `cuidado` 0..1: cuánto se agacha, se detiene a oír y se esconde. */
 (function (raiz, fabrica) {
-  if (typeof module === "object" && module.exports) module.exports = fabrica(require("./mapa.js"), require("./motor.js"));
-  else raiz.TrastiendaRobot = fabrica(raiz.TrastiendaMapa, raiz.TrastiendaMotor);
-})(typeof self !== "undefined" ? self : this, function (M, T) {
+  if (typeof module === "object" && module.exports) module.exports = fabrica(require("./mapa.js"), require("./motor.js"), require("./hotel.js"));
+  else raiz.TrastiendaRobot = fabrica(raiz.TrastiendaMapa, raiz.TrastiendaMotor, raiz.TrastiendaHotel);
+})(typeof self !== "undefined" ? self : this, function (M, T, Hotel) {
   "use strict";
   const { CEL, N } = M;
   // `ciego`: no sabe dónde está nada; recorre salas y sigue lo que alcanza a ver.
@@ -11,7 +11,7 @@
   // Como compañero habla en susurros (`e.di` → suceso "dice"), avisa antes de que te cacen, registra archivadores y obedece «espera» y «sígueme».
   const FRASES = { hola: 1, oye: 3, detras: 2, ahi: 1, corre: 1, archivador: 2, fusible: 1, pila: 1, lata: 1, gracias: 2, saca: 2, tablero: 1, corte: 1, salida: 1, espera: 1, sigue: 1, sefue: 1,
     oyeT: 2, apagaT: 2, archivadorT: 2, fusibleT: 1, lataT: 1, tableroT: 1, corteT: 1, salidaT: 1, oyeP: 2, debajoP: 2, correP: 1, archivadorP: 2, fusibleP: 1, lataP: 1, tableroP: 1, corteP: 1,
-    oyeH: 2, correH: 1, archivadorH: 2, fusibleH: 1, lataH: 1, tableroH: 1, corteH: 1, salidaH: 1, oyeF: 2, ahiF: 1, correF: 1, sefueF: 1, archivadorF: 2, fusibleF: 1, lataF: 1, tableroF: 1, corteF: 1, salidaF: 1 }; // con T, solo en los túneles; P, piscinas; H, hotel; F, fiesta
+    oyeH: 2, correH: 1, archivadorH: 2, libroH: 1, pistaH: 2, retratoH: 1, libreH: 1, noeraH: 1, lataH: 1, corteH: 1, salidaH: 1, oyeF: 2, ahiF: 1, correF: 1, sefueF: 1, archivadorF: 2, fusibleF: 1, lataF: 1, tableroF: 1, corteF: 1, salidaF: 1 }; // con T, solo en los túneles; P, piscinas; H, hotel; F, fiesta
   const robot = function (est, k, cuidado, ciego, lider) {
     const j = est.jug[k], m = est.mapa, libre = M.camina(m.s, m.muebles, 2), campo = {}, r = M.azar(est.semilla + 77 + k);
     let giro = j.giro, alza = 0, huye = 0, quieto = 0, dentroT = 0, pulso = 0, atasco = 0, vx = 0, vz = 0, notas = m.sueltos.map((o, i) => i).filter(i => m.sueltos[i].t === "nota"), cand = null, candT = 0;
@@ -36,10 +36,13 @@
         case "ve": di("corre", 6, 0.8); apunta = null; break;
         case "rescata": if (v[1] === k) voz.cola.push([est.t + 0.5, "saca"]); else if (v[2] === k) voz.cola.push([est.t + 1.4, "gracias"]); break;
         case "corte": voz.cola.push([est.t + 1.6, "corte"]); break;
+        case "pista": voz.cola.push([est.t + (v[2] ? 2.2 : 3), v[2] ? "pista" : "libro"]); break;
+        case "descuelga": if (v[1] === lider && v[3] < 0) voz.cola.push([est.t + 0.9, "retrato"]); break;
+        case "muestra": voz.cola.push([est.t + (v[3] ? 1.6 : 0.3), v[3] ? "libre" : "noera"]); break;
         case "apaga": if (dt < 24) di("apaga", 12, 1); break;
         case "debajo": if (di("debajo", 10, 0.6)) apunta = null; break;
         case "perdio": voz.cola.push([est.t + 3, "sefue"]); break;
-        case "registra": if (v[1] === k && v[3]) voz.cola.push([est.t + 0.3, v[3]]); break;
+        case "registra": if (v[1] === k && v[3] && v[3] !== "pista") voz.cola.push([est.t + 0.3, v[3]]); break;
         case "orden": if (v[1] === lider) { voz.cola.push([est.t + 0.25, v[2] ? "espera" : "sigue"]); cj2 = -1; } break;
         case "demas": case "oyo": if (dt < 18) { if (di("oye", 18, 4)) apunta = { x: q.x, z: q.z, t: est.t + 2.4 }; } break;
         case "suceso": if (v[1] === "puertas" || v[1] === "apagon") di("oye", 14, 3); break;
@@ -54,7 +57,7 @@
         if (di(g < -0.3 && (veo || dt < 8) ? "detras" : g > 0.6 && veo ? "ahi" : "oye", 20, 7)) apunta = { x: q.x, z: q.z, t: est.t + 2.4 };
       }
       if (q.fuera || dt > 16) {
-        const T3 = est.tab[0] + est.tab[1] + est.tab[2], a = m.tableros.findIndex((o, i) => !est.tab[i] && est.fus[i] && Math.hypot(o.fx - j.x, o.fz - j.z) < 7 && T.seVen(est, j.x, j.z, o.fx, o.fz)); if (a >= 0) di("tablero", 70, 8);
+        const T3 = est.tab[0] + est.tab[1] + est.tab[2], a = est.hotel ? -1 : m.tableros.findIndex((o, i) => !est.tab[i] && est.fus[i] && Math.hypot(o.fx - j.x, o.fz - j.z) < 7 && T.seVen(est, j.x, j.z, o.fx, o.fz)); if (a >= 0) di("tablero", 70, 8);
         if (T3 === 3) { const G = M.GIROS[m.salida.g], x = m.salida.x + G[0] * 0.7, z = m.salida.z + G[1] * 0.7; if (Math.hypot(x - j.x, z - j.z) < 11 && T.seVen(est, j.x, j.z, x, z)) di("salida", 60, 4); }
       }
     }
@@ -86,10 +89,12 @@
     let vig = 0, vigT = 0, vigR = 0.6;
     function vigila(e, q, d) {
       const suena = q.est === "persigue" && q.quien === k, topa = !q.fuera && q.est !== "lejos" && d < 11 && T.seVen(est, j.x, j.z, q.x, q.z) && Math.cos(Math.atan2(j.x - q.x, j.z - q.z) - j.giro) > 0.55;
-      if (q.fuera || q.bobo > 0 || est.nivel !== 4) { vig = 0; vigT = 0; return null; }
+      if (q.fuera || q.bobo > 0 || est.hotel.libre) { vig = 0; vigT = 0; return null; }
       if (vig <= 0) { vigT = suena || topa || vigT < 0 ? vigT + T.DT : 0; if (suena && vigT < 0) vigT = 0; if (vigT < vigR) return null; vigT = 0; vigR = 0.35 + r() * 0.5 + (1 - cuidado) * r() * 1.5; vig = lider >= 0 ? 1.3 : 1.2 + cuidado * 8; }
       vig -= T.DT; if (vig <= 0) { vigT = -1.2; return null; }
       if (!T.seVen(est, j.x, j.z, q.x, q.z)) { vig = Math.min(vig, 0.6); }
+      const algo = !(lider >= 0) && est.hotel.pis[0] && (j.cua >= 0 || !est.hotel.pis[4]) && q.est !== "persigue"; // le falta verlo de cerca, o trae su retrato: se acerca
+      if (algo && T.seVen(est, j.x, j.z, q.x, q.z)) { mira(q.x, q.z); e.giro = giro; vig = Math.max(vig, 0.4); e.linterna = !j.linterna && !j.linA && pulso % 20 === 0; if (d > 2.6) e.az = -1; else e.usa = !!j.mira && !!Hotel.DURA[j.mira.q]; return abre(e); }
       mira(q.x, q.z); e.giro = giro; e.linterna = !j.linterna && !j.linA && pulso % 20 === 0; if (d < 2.2 && cuidado > 0.4) e.az = 0.8; return e;
     }
     // Fiesta: en cuanto lo nota baja la vista y sigue de memoria, mirando el piso.
@@ -98,6 +103,16 @@
       const ve = !q.fuera && q.est !== "lejos" && d < 17 && T.seVen(est, j.x, j.z, q.x, q.z) && Math.cos(Math.atan2(j.x - q.x, j.z - q.z) - j.giro) > 0.6;
       if (baja > 0) baja -= T.DT; else { bajaT = ve ? bajaT + T.DT : 0; if (bajaT > 0.3 + (1 - cuidado) * 1.7) { bajaT = 0; baja = 1 + cuidado * 3; } }
       if (baja > 0) e.alza = -1.25;
+    }
+    /* Hotel: sigue el rastro del libro a las maletas, y cuando cree saber quién es descuelga el retrato, vuelve
+       al mesón y toca el timbre. El descuidado se la juega con dos posibles. Devuelve a dónde ir y qué usar. */
+    let apuesta = -1;
+    function investiga() {
+      const h = est.hotel, H = m.hotel, p = h.pis, L = H.libro, van = Hotel.quedan(est), timbro = h.llama || -99, meson = { x: L.fx, z: L.fz, usa: [L.x, L.z] };
+      if (!p[0]) return meson; if (j.cua >= 0) { if (van.includes(j.cua)) return est.t - timbro > 25 ? { ...meson, timbre: 1 } : { espera: 1 }; }
+      if (van.length <= (cuidado > 0.4 ? 1 : 2)) { if (!van.includes(apuesta)) apuesta = van[(r() * van.length) | 0]; const o = H.cuadros[apuesta]; if (!Hotel.enMano(est, apuesta)) return { x: o.fx, z: o.fz, usa: [o.x, o.z] }; return { espera: 1 }; }
+      for (const k of [3, 1, 2]) if (!p[k] && Hotel.sabe(est, k)) { const o = k === 3 ? m.casilleros[H.cas] : m.cajones[H.maletas[k - 1]]; return { x: o.fx, z: o.fz, usa: [o.x, o.z] }; }
+      return est.t - timbro > 25 ? { ...meson, timbre: 1 } : { espera: 1 }; // falta mirarlo a él: que venga
     }
     const piensa = function () {
       const q = est.inq, e = { ax: 0, az: 0, giro, alza, agacha: false, corre: false, usa: false, aguanta: false, linterna: false };
@@ -168,10 +183,13 @@
       const aqui = m.deSala[Math.min(M.NT - 1, Math.floor(j.z / 0.6)) * M.NT + Math.min(M.NT - 1, Math.floor(j.x / 0.6))];
       if (aqui >= 0) fue[aqui] = 1;
       // Sin fusible a mano, primero los archivadores que tenga a la vista.
-      const f = [0, 1, 2].filter(i => !est.tab[i] && visto[i] && (est.fus[i] || est.llevan > 0)), urge = est.fus.filter(v => !v).length > est.llevan; let cj = -1, cd = 1e9;
+      const f = [0, 1, 2].filter(i => !est.tab[i] && visto[i] && (est.fus[i] || est.llevan > 0)), urge = !est.hotel && est.fus.filter(v => !v).length > est.llevan; let cj = -1, cd = 1e9;
       if (j.haz && j.hazQ === "registra") cj = j.mira && j.mira.q === "registra" ? j.mira.i : -1; else if (est.nivel > 1 && urge && fijo >= 0 && est.caj[fijo] && !malos[fijo]) cj = fijo; else if (urge) m.cajones.forEach((o, i) => { const v = Math.hypot(o.fx - j.x, o.fz - j.z); if (est.caj[i] && !malos[i] && v < cd && v < 8 && T.seVen(est, j.x, j.z, o.fx, o.fz)) { cd = v; cj = i; } });
       fijo = cj; const listo = est.tab[0] + est.tab[1] + est.tab[2] === 3;
-      if (n !== undefined && !j.haz) { x = m.sueltos[n].x; z = m.sueltos[n].z; usa = [x, z]; }
+      const pis = est.hotel && !listo && (n === undefined || j.haz) ? investiga() : null; if (est.hotel && est.hotel.libre) visto[3] = 1; // él lo lleva
+      if (pis && pis.espera) { giro += T.DT * 1.6; e.giro = giro; e.linterna = !j.linterna && !j.linA && pulso % 20 === 0; return e; }
+      if (pis) { x = pis.x; z = pis.z; usa = pis.usa; }
+      else if (n !== undefined && !j.haz) { x = m.sueltos[n].x; z = m.sueltos[n].z; usa = [x, z]; }
       else if (cj >= 0 && !(j.haz && j.hazQ !== "registra")) { const o = m.cajones[cj]; x = o.fx; z = o.fz; usa = [o.x, o.z]; }
       else if (f.length) {
         const a = M.cerca(libre, Math.floor(j.x / CEL), Math.floor(j.z / CEL), 5);

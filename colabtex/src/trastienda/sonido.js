@@ -37,12 +37,13 @@ const DICE = [null, { cae: "una lata que rebota", pasos: ["pasos pesados", "paso
   { cae: "una caja de plástico que rebota", pasos: ["zapatones", "zapatones que corren"], oyo: "los zapatones cambian de rumbo", llamado: "un globo que se frota, lejos", corte: "se apagan las velas", escucha: "alguien se agacha junto a la mesa", desiste: "los zapatones se alejan", busca: "un globo roza el mantel", ronca: "tararea", ciego: "" }];
 
 export function crea(ctx) {
-  let ac = null, tira = null, ix = null, bTubo = null, bSala = null, voces = null, iv = {}, tiraH = null, ih = {}, nv = 1, abajo = {}, mudo = true, mapa = null, est = null, yo = 0, G = {}, tubos = [], roto = false;
+  let ac = null, tira = null, ix = null, bTubo = null, bSala = null, voces = null, iv = {}, tiraH = null, ih = {}, tHotel = null, bHotel = null, iw = {}, nv = 1, abajo = {}, mudo = true, mapa = null, est = null, yo = 0, G = {}, tubos = [], roto = false;
   const S = { aire: 0, fase: 0, lat: 0, edif: 20, gar: 3, ult: {}, cam: { x: 0, z: 0, g: 0 }, tT: 0, golpe: 0, tie: 3, sus: 0, pres: [] };
   const baja = n => pide(ctx.url("audio/" + n), n.endsWith("json") ? "json" : "arrayBuffer");
   const Fuera = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   // Los sonidos de abajo se bajan recién cuando se elige un nivel de abajo.
-  const bajaHondo = () => { // "hondo" para el 2 y el 3, "alto" para el 4 y el 5: una tira por pareja, y suena la del nivel en que estás
+  const bajaHondo = () => { if (nv === 4 && !tHotel) tHotel = Promise.all(["hotel.json", "hotel.mp3"].map(baja)).then(async ([j, b]) => { const o = new Fuera(1, 1, 44100); bHotel = await new Promise((s, n) => { const p = o.decodeAudioData(b, s, n); if (p && p.then) p.then(s, n); }); iw = j; }).catch(() => { tHotel = null; }); // lo que Tomás dice solo en el hotel
+    // "hondo" para el 2 y el 3, "alto" para el 4 y el 5: una tira por pareja, y suena la del nivel en que estás
     const cual = nv > 3 ? "alto" : "hondo", usa = t => { if ((nv > 3 ? "alto" : "hondo") === cual) { tiraH = t.b; ih = t.j; } }; if (abajo[cual] && abajo[cual].t) usa(abajo[cual].t); else { tiraH = null; ih = {}; }
     return (abajo[cual] || (abajo[cual] = { p: (async () => { await listo; if (roto) return; try { const [j, b] = await Promise.all([cual + ".json", cual + ".mp3"].map(baja)), o = new Fuera(1, 1, 44100); abajo[cual].t = { j, b: await new Promise((s, n) => { const p = o.decodeAudioData(b, s, n); if (p && p.then) p.then(s, n); }) }; usa(abajo[cual].t); } catch (e) { delete abajo[cual]; console.warn("Trastienda: sin los sonidos de este nivel", e); } })() })).p;
   };
@@ -90,7 +91,7 @@ export function crea(ctx) {
   const dobla = (x, z) => porDonde(est, mapa, est && est.jug[yo], S.cam, x, z);
   function suena(n, o = {}) { // o: v volumen, r velocidad, en [x,y,z], d alcance, t espera, bus, eco
     if (nv > 1 && tiraH && !o.igual) { const T = OTRO[nv]; let q = T[n]; if (q === "") return null; if (q === undefined) { const m = /^([a-z]+)(\d)$/.exec(n); q = m && Array.isArray(T[m[1]]) ? T[m[1]] : null; if (q) q = q[0] + (+m[2] % q[1]); } if (q) n = q; }
-    if (!ac || mudo && o.bus !== G.ui || !(ix[n] || iv[n] || ih[n])) return null; const s = ac.createBufferSource(), [a, l] = ix[n] || iv[n] || ih[n], t = ac.currentTime + (o.t || 0), g = gan(0, null); s.buffer = ix[n] ? tira : iv[n] ? voces : tiraH; s.playbackRate.value = o.r || 1; s.connect(g); let v = o.v == null ? 1 : o.v, D = null;
+    if (!ac || mudo && o.bus !== G.ui || !(ix[n] || iv[n] || ih[n] || iw[n])) return null; const s = ac.createBufferSource(), [a, l] = ix[n] || iv[n] || ih[n] || iw[n], t = ac.currentTime + (o.t || 0), g = gan(0, null); s.buffer = ix[n] ? tira : iv[n] ? voces : ih[n] ? tiraH : bHotel; s.playbackRate.value = o.r || 1; s.connect(g); let v = o.v == null ? 1 : o.v, D = null;
     if (o.en) {
       D = dobla(o.en[0], o.en[2]); const al = o.d || 3; v *= Math.pow(al / (al + D.d), 1.7) * (1 - D.tapa * 0.45); if (v < 0.0015) return D; const f = filtro(lim(15000 * Math.exp(-D.d / 15) * (1 - D.tapa * 0.72), 260, 16000), null), p = panea(G.mundo); planta(p, D.x, o.en[1], D.z); g.connect(f); f.connect(p);
       f.connect(gan(0.3 * (o.eco || 1) * lim(1 - D.d / 26, 0.1, 1), G.pieza)); f.connect(gan(lim(D.d / 14, 0.04, 1.3) * 0.45 * (o.eco || 1), G.pasillo)); setTimeout(() => { p.disconnect(); f.disconnect(); }, ((o.t || 0) + l / (o.r || 1) + 0.6) * 1000);
@@ -141,6 +142,11 @@ export function crea(ctx) {
       case "trabada": if (!mio) break; suena("traba", { v: 0.6, eco: 0.5 }); break;
       case "agarra": if (e[2] === "registra") { suena("cajon", { v: 0.6, eco: 0.5, en }); S.golpe = nv === 3 ? 0.55 : 0.1; if (nv === 3 && mio) suena("zambulle", { v: 0.55, eco: 0.4, t: 0.12 }); break; } if (e[2] === "fusible") { suena("pila", { v: 0.4, en }); break; } suena("traba", { v: 0.42, eco: 0.4, en }); S.golpe = 0.3; break;
       case "corte": { const t = mapa.tableros[e[2]]; suena("palanca", { v: 0.95, eco: 0.7, largo: 0.4, en: mio ? null : [t.x, 1.3, t.z], d: 9 }); suena("corte", { v: 0.95, t: 0.12, eco: 0.3, largo: 0.8 }); suena("grave", { v: 0.4, t: 1.6 }); dice(X.corte); break; }
+      // El hotel: las pistas, los retratos y el timbre del mostrador
+      case "pista": if (mio) { suena("nota", { v: 0.6, bus: G.ui }); suena("grave", { v: 0.3, r: 1.5, t: 0.1 }); } else suena("despliega", { v: 0.6, en }); break;
+      case "descuelga": suena("encaja", { igual: 1, v: 0.5, r: 0.8, en, eco: 0.4 }); suena("tela", { v: 0.3, en, t: 0.12 }); break;
+      case "llama": { const o = mapa.hotel.libro; dice("el timbre de recepción", suena("gong", { v: 0.75, r: 3.4, en: [o.x, 1.1, o.z], d: 16, eco: 1 }), o.x, o.z); break; }
+      case "muestra": if (e[3]) { dice("un hilo que se suelta", suena("costura0", { v: 0.8, r: 0.7, en: [q.x, 1.9, q.z], d: 9 }), q.x, q.z); suena("gong", { v: 0.6, r: 0.75, t: 0.5, eco: 1 }); } else { dice("se corta la luz", suena("costura1", { v: 1, r: 0.8, en: [q.x, 1.9, q.z], d: 9 }), q.x, q.z); suena("corte", { igual: 1, v: 0.8, eco: 0.4, largo: 0.6 }); if (ctx.ajustes.sustos) suena("grave", { v: 0.8 }); } break;
       case "escapa": suena("salida", { v: 0.9, eco: 0.6, largo: 0.6, en, d: 10 }); break;
       case "puerta": { const p = mapa.puertas[e[1]], D = suena(e[2] ? "abre" : "cierra", { v: e[4] ? 1 : 0.5, r: e[4] ? 1.18 : azar(0.95, 1.05), en: [p.x, 1, p.z], d: 6 }); if (e[4]) suena("golpe", { v: 0.6, en: [p.x, 1, p.z], d: 8 }); if (e[3] !== yo) dice("se abre una puerta", D, p.x, p.z); break; }
       case "golpe": { const p = mapa.puertas[e[1]]; dice("golpes en una puerta", suena("golpe", { v: 1, r: azar(0.9, 1.05), en: [p.x, 1.2, p.z], d: 9 }), p.x, p.z); break; }

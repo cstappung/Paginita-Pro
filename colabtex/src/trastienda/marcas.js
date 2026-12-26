@@ -22,7 +22,7 @@ export function crea() {
     termina(quienes, gana, t, tab, nv, N) {
       const modo = de(quienes, nv), a = m.mejor[modo], b = m.tab[modo], primera = b === undefined; let f;
       if (gana) { f = a === undefined ? "Es la primera vez que sales" : t < a ? `¡Tu mejor tiempo! ${dura(a - t)} menos que antes` : `${dura(t - a)} más que tu mejor (${dura(a)})`; if (a === undefined || t < a) m.mejor[modo] = Math.floor(t); }
-      else f = a !== undefined ? "Tu mejor salida sigue siendo " + dura(a) : primera ? (tab ? `Llegaste a ${tab} de 3 ${N.cosa[1]}` : "Tu primer intento") : tab > b ? `Llegaste más lejos que nunca: ${tab} de 3 ${N.cosa[1]}` : `Tu mejor intento: ${b} de 3 ${N.cosa[1]}`;
+      else f = a !== undefined ? "Tu mejor salida sigue siendo " + dura(a) : primera ? (tab ? `Llegaste a ${tab} de ${N.total || 3} ${N.cosa[1]}` : "Tu primer intento") : tab > b ? `Llegaste más lejos que nunca: ${tab} de ${N.total || 3} ${N.cosa[1]}` : `Tu mejor intento: ${b} de ${N.total || 3} ${N.cosa[1]}`;
       m.tab[modo] = Math.max(b || 0, tab); m.n++; guarda(); return f;
     },
   };
