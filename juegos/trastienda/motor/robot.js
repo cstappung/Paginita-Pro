@@ -13,9 +13,11 @@
     oyeT: 2, apagaT: 2, archivadorT: 2, fusibleT: 1, lataT: 1, tableroT: 1, corteT: 1, salidaT: 1, oyeP: 2, debajoP: 2, correP: 1, archivadorP: 2, fusibleP: 1, lataP: 1, tableroP: 1, corteP: 1,
     oyeH: 2, correH: 1, archivadorH: 2, fusibleH: 1, lataH: 1, tableroH: 1, corteH: 1, salidaH: 1, oyeF: 2, ahiF: 1, correF: 1, sefueF: 1, archivadorF: 2, fusibleF: 1, lataF: 1, tableroF: 1, corteF: 1, salidaF: 1 }; // con T, solo en los túneles; P, piscinas; H, hotel; F, fiesta
   const robot = function (est, k, cuidado, ciego, lider) {
-    const j = est.jug[k], m = est.mapa, libre = M.camina(m.s, m.muebles, 2), campo = {}, r = M.azar(est.semilla + 77 + k);
+    const j = est.jug[k], m = est.mapa, todo = M.camina(m.s, m.muebles, 2), libre = todo.slice(), r = M.azar(est.semilla + 77 + k);
+    // Piscinas: las rejas que siguen arriba y el hoyo de la honda no se cruzan. Cambian con el agua, y con ellas los caminos.
+    let campo = {}, paso3 = ""; const P3 = T.Piscinas, mide3 = () => { const v = est.nada + est.rejas.map(q => q.ab).join(""); if (v === paso3) return; paso3 = v; campo = {}; for (let c = 0; c < N * N; c++) libre[c] = todo[c] && !P3.tapado(est, c) ? 1 : 0; m.rejas.forEach((o, i) => { if (est.rejas[i].ab) return; const [a, b, x, z] = P3.cajaReja(o); for (let q = Math.floor(b / CEL) - 1; q <= Math.floor(z / CEL) + 1; q++) for (let p = Math.floor(a / CEL) - 1; p <= Math.floor(x / CEL) + 1; p++) libre[q * N + p] = 0; }); };
     let giro = j.giro, alza = 0, huye = 0, quieto = 0, dentroT = 0, pulso = 0, atasco = 0, vx = 0, vz = 0, notas = m.sueltos.map((o, i) => i).filter(i => m.sueltos[i].t === "nota"), cand = null, candT = 0;
-    const visto = [0, 0, 0, 0], fue = m.salas.map(q => q.c < 0 ? 1 : 0); let sala = -1;
+    const visto = [0, 0, 0, 0], tapon = [], fue = m.salas.map(q => q.c < 0 ? 1 : 0); let sala = -1;
     const llega = (x, z) => { const c = M.cerca(libre, Math.floor(x / CEL), Math.floor(z / CEL), 6); return campo[c] || (campo[c] = M.distancias(libre, c)); };
     let lejos = 0, guia = null, guiaT = -99;
     const va = (x, z) => vaCampo(llega(x, z)), vaCampo = d => {
@@ -55,7 +57,7 @@
       }
       if (q.fuera || dt > 16) {
         const T3 = est.tab[0] + est.tab[1] + est.tab[2], a = m.tableros.findIndex((o, i) => !est.tab[i] && est.fus[i] && Math.hypot(o.fx - j.x, o.fz - j.z) < 7 && T.seVen(est, j.x, j.z, o.fx, o.fz)); if (a >= 0) di("tablero", 70, 8);
-        if (T3 === 3) { const G = M.GIROS[m.salida.g], x = m.salida.x + G[0] * 0.7, z = m.salida.z + G[1] * 0.7; if (Math.hypot(x - j.x, z - j.z) < 11 && T.seVen(est, j.x, j.z, x, z)) di("salida", 60, 4); }
+        if (est.nivel === 3 ? est.nada : T3 === 3) { const G = M.GIROS[m.salida.g], x = m.salida.x + G[0] * 0.7, z = m.salida.z + G[1] * 0.7; if (Math.hypot(x - j.x, z - j.z) < 11 && T.seVen(est, j.x, j.z, x, z)) di("salida", 60, 4); }
       }
     }
     /* --- túneles y piscinas: cuándo se da cuenta y qué hace --- */
@@ -103,6 +105,7 @@
       const q = est.inq, e = { ax: 0, az: 0, giro, alza, agacha: false, corre: false, usa: false, aguanta: false, linterna: false };
       if (j.caido || !j.vivo || j.espera || j.fuera) { huye = 0; cand = null; return e; }
       if (j.preso) { pulso++; e.usa = pulso % 150 < 3; return e; }
+      if (est.nivel === 3) mide3();
       const caza = q.est === "persigue", d = Math.hypot(q.x - j.x, q.z - j.z);
       pulso++;
       if (j.tras > 0) return e;
@@ -149,7 +152,7 @@
         if (cj2 >= 0 && (!est.caj[cj2] || riesgo || Math.hypot(m.cajones[cj2].fx - L.x, m.cajones[cj2].fz - L.z) > 13 || est.t > cjT)) cj2 = -1;
         if (cj2 < 0 && !riesgo && est.t > cjT && pulso % 20 === 0 && (quietoL < 0.3 || quietoL > 3)) {
           const a = M.cerca(libre, Math.floor(j.x / CEL), Math.floor(j.z / CEL), 5); let mv = 7;
-          m.cajones.forEach((o, i) => { if (!est.caj[i] || Math.hypot(o.fx - j.x, o.fz - j.z) > 6 || Math.hypot(o.fx - L.x, o.fz - L.z) > 9 || est.jug.some(p => p !== j && p.haz > 0 && p.hazQ === "registra" && p.mira && p.mira.i === i)) return; const v = llega(o.fx, o.fz)[a] * CEL; if (v >= 0 && v < mv) { mv = v; cj2 = i; } });
+          m.cajones.forEach((o, i) => { if (est.nivel === 3 /* los tapones los sacas tú: rebalsa todo */ || !est.caj[i] || Math.hypot(o.fx - j.x, o.fz - j.z) > 6 || Math.hypot(o.fx - L.x, o.fz - L.z) > 9 || est.jug.some(p => p !== j && p.haz > 0 && p.hazQ === "registra" && p.mira && p.mira.i === i)) return; const v = llega(o.fx, o.fz)[a] * CEL; if (v >= 0 && v < mv) { mv = v; cj2 = i; } });
           if (cj2 >= 0) { cjT = est.t + 9; di("archivador", 25, 5); }
         }
         if (cj2 >= 0) { const o = m.cajones[cj2]; if (va(o.fx, o.fz) < 0.5 || j.haz) { mira(o.x, o.z); e.giro = giro; e.usa = j.haz ? true : pulso % 12 > 0; if (!j.haz && est.t > cjT - 1) cj2 = -1; return e; } e.giro = giro; e.az = -1; return abre(e); }
@@ -165,12 +168,14 @@
       const ojo = (x, z) => !ciego || (Math.hypot(x - j.x, z - j.z) < (est.nivel === 3 ? 19 : 10) && T.seVen(est, j.x, j.z, x, z));
       m.tableros.forEach((o, i) => { if (ojo(o.fx, o.fz)) visto[i] = 1; });
       { const g = M.GIROS[m.salida.g]; if (ojo(m.salida.x + g[0] * 0.7, m.salida.z + g[1] * 0.7)) visto[3] = 1; }
+      if (est.nivel === 3) m.cajones.forEach((o, i) => { if (ojo(o.x, o.z)) tapon[i] = 1; });
       const aqui = m.deSala[Math.min(M.NT - 1, Math.floor(j.z / 0.6)) * M.NT + Math.min(M.NT - 1, Math.floor(j.x / 0.6))];
       if (aqui >= 0) fue[aqui] = 1;
       // Sin fusible a mano, primero los archivadores que tenga a la vista.
       const f = [0, 1, 2].filter(i => !est.tab[i] && visto[i] && (est.fus[i] || est.llevan > 0)), urge = est.fus.filter(v => !v).length > est.llevan; let cj = -1, cd = 1e9;
-      if (j.haz && j.hazQ === "registra") cj = j.mira && j.mira.q === "registra" ? j.mira.i : -1; else if (est.nivel > 1 && urge && fijo >= 0 && est.caj[fijo] && !malos[fijo]) cj = fijo; else if (urge) m.cajones.forEach((o, i) => { const v = Math.hypot(o.fx - j.x, o.fz - j.z); if (est.caj[i] && !malos[i] && v < cd && v < 8 && T.seVen(est, j.x, j.z, o.fx, o.fz)) { cd = v; cj = i; } });
-      fijo = cj; const listo = est.tab[0] + est.tab[1] + est.tab[2] === 3;
+      if (j.haz && j.hazQ === "registra") cj = j.mira && j.mira.q === "registra" ? j.mira.i : -1; else if (est.nivel === 3) { if (est.lleno < 1 || !P3.abierta(est, 2)) { const a = M.cerca(libre, Math.floor(j.x / CEL), Math.floor(j.z / CEL), 5); let mv = 1e9; m.cajones.forEach((o, i) => { if (!est.caj[i] || !tapon[i] || malos[i] || !P3.llega(est, o.x, o.z) || est.lleno >= 1 && !m.rejas.some((p, n) => !est.rejas[n].ab && p.poza === o.poza)) return; const w = llega(o.fx, o.fz)[a]; if (w < 0) return; const v = w * CEL - (m.rejas.some((p, n) => !est.rejas[n].ab && p.poza === o.poza) ? 14 : 0) - m.pozas[o.poza].v * 0.06 - (fijo === i ? 3 : 0); if (v < mv) { mv = v; cj = i; } }); } }
+      else if (est.nivel > 1 && urge && fijo >= 0 && est.caj[fijo] && !malos[fijo]) cj = fijo; else if (urge) m.cajones.forEach((o, i) => { const v = Math.hypot(o.fx - j.x, o.fz - j.z); if (est.caj[i] && !malos[i] && v < cd && v < 8 && T.seVen(est, j.x, j.z, o.fx, o.fz)) { cd = v; cj = i; } });
+      fijo = cj; const listo = est.nivel === 3 ? !!est.nada : est.tab[0] + est.tab[1] + est.tab[2] === 3;
       if (n !== undefined && !j.haz) { x = m.sueltos[n].x; z = m.sueltos[n].z; usa = [x, z]; }
       else if (cj >= 0 && !(j.haz && j.hazQ !== "registra")) { const o = m.cajones[cj]; x = o.fx; z = o.fz; usa = [o.x, o.z]; }
       else if (f.length) {
@@ -180,15 +185,16 @@
       } else if (!listo || !visto[3]) { // a la sala sin conocer más cercana, a veces a otra
         if (sala < 0 || fue[sala]) {
           const a = M.cerca(libre, Math.floor(j.x / CEL), Math.floor(j.z / CEL), 5), d = M.distancias(libre, a); let mv = 1e9;
-          if (fue.every(v => v)) fue.fill(0);
-          m.salas.forEach(o => { if (fue[o.i] || o.c < 0) return; const v = d[o.c] * CEL + r() * 14; if (v < mv) { mv = v; sala = o.i; } });
+          if (fue.every((v, i) => v || est.nivel === 3 && d[m.salas[i].c] < 0)) fue.fill(0);
+          m.salas.forEach(o => { if (fue[o.i] || o.c < 0 || est.nivel === 3 && d[o.c] < 0) return; const v = d[o.c] * CEL + r() * 14; if (v < mv) { mv = v; sala = o.i; } });
         }
         const o = m.salas[sala]; x = (o.c % N + 0.5) * CEL; z = ((o.c / N | 0) + 0.5) * CEL;
         if (va(x, z) < 0.5) fue[sala] = 1;
         e.giro = giro; e.az = -1; e.agacha = cuidado > 0.6 && !q.fuera && q.cerca < 9; e.corre = cuidado < 0.2 && j.aire > 0.3;
         return abre(e);
-      } else if (est.varios && est.jug.some(p => p.preso)) return e; else { const g = M.GIROS[m.salida.g]; x = m.salida.x + g[0] * 0.7; z = m.salida.z + g[1] * 0.7; usa = [m.salida.x, m.salida.z]; }
-      const falta = va(x, z);
+      } else if (est.varios && est.jug.some(p => p.preso)) return e; else { const g = est.nivel === 3 ? [0, 0] : M.GIROS[m.salida.g]; x = m.salida.x + g[0] * 0.7; z = m.salida.z + g[1] * 0.7; usa = [m.salida.x, m.salida.z]; }
+      const falta = va(x, z), espera3 = est.nivel === 3 && cj >= 0 && !P3.cede(est);
+      if (espera3 && falta < 3.5) return e; // rebalsa: el tapón todavía no cede
       if (falta < 0.5 && !j.haz) { if ((terco += T.DT) > 4) { terco = 0; if (cj >= 0) { malos[cj] = 1; fijo = -1; } else if (n !== undefined) { notas = notas.filter(i => i !== n); papel = -1; } } } else terco = 0;
       if (falta < 0.5 || j.haz) { mira(usa[0], usa[1]); e.giro = giro; e.usa = j.haz ? true : pulso % 12 > 0; return e; }
       e.giro = giro; e.az = -1;

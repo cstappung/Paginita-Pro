@@ -7,6 +7,7 @@ import Motor from "../../../juegos/trastienda/motor/motor.js";
 import { calcula } from "./luz.js";
 import * as Mat from "./materiales.js";
 import * as Mundo from "./mundo.js";
+import * as Pozas from "./piscinas-juego.js";
 import Red from "../../../juegos/trastienda/motor/red.js";
 import robot from "../../../juegos/trastienda/motor/robot.js";
 import * as Criatura from "./criatura.js";
@@ -149,6 +150,7 @@ function accion(a, d) {
 function entra() { estado = "juega"; est.usada = true; neg = 1; negQ = 0; ui.ve(null); ctl.toma(); son.calla(false); if (nivel) marcas.entro(est.suc.join("+")); const j = yo(); ctl.pon(j.giro, nivel ? -0.5 : 0); ui.aviso(grupo === "linea" && nivel === 1 ? "Nora no volvió de su turno. Búsquenla: hay un papel en el piso." : Ni().entrada ? Ni().entrada : ctx.tactil ? "Hay un papel en el piso. Tómalo con el botón de la mano." : "Hay un papel en el piso. Léelo con E.", 6); }
 const cuantos = () => est.tab[0] + est.tab[1] + est.tab[2];
 function pista() { // una sola frase: lo que falta hacer ahora
+  if (nivel === 3) return Pozas.pista(est);
   if (!nivel) { const k = Motor.quienAbre(est); return k === est.yo ? Ni().pistas.abre : `${quien(k)} ${Ni().pistas.espera}`; }
   const n = cuantos(), P = Ni().pistas, f = [0, 1, 2].some(i => sinFusible[i] && !est.fus[i] && !est.tab[i]);
   if (n === 3) return P.todo;
@@ -158,7 +160,7 @@ function pista() { // una sola frase: lo que falta hacer ahora
 }
 function rumbo(dt) { // siempre a la vista hasta el primer tablero; después vuelve si pasa un minuto sin avanzar
   const j = yo(), n = cuantos(), k = [n, est.llevan, est.fus.join(""), est.caj.join(""), j.notas.length].join(); if (k !== avance.k) avance = { k, t: 0 }; else avance.t += dt;
-  const libre = j.vivo && !j.fuera && !j.preso && !(j.caido > 0) && est.inq.est !== "persigue", ve = n === 0 ? est.t > (nivel ? 7 : 4) : avance.t > 60 && avance.t % 60 < 15; ui.meta(libre && ve ? pista() : "");
+  const libre = j.vivo && !j.fuera && !j.preso && !(j.caido > 0) && est.inq.est !== "persigue", ve = nivel === 3 && est.nada ? true : n === 0 ? est.t > (nivel ? 7 : 4) : avance.t > 60 && avance.t % 60 < 15; ui.meta(libre && ve ? pista() : ""); if (nivel === 3 && libre) { const b = Pozas.borde(est, j); if (b && una("honda", 2)) ui.aviso(b, 6); }
 }
 
 function sucesos() { // lo que pasó en este paso
@@ -175,7 +177,8 @@ function suceso(e, A, ag) {
     if (e[0] === "toca" || e[0] === "golpea") { const i = e[0] === "toca" ? est.jug[e[1]].dentro : e[1]; if (i >= 0 && i !== est.jug[ojos()].dentro) mundo.tiembla(i, 1); }
     if (e[0] === "sacude" && est.jug[ojos()].dentro === e[1]) { vista.sacude(0.7); if (una("sacude", 3)) ui.aviso(A.sacude, 2); }
     const deK = e[0] === "rescata" ? e[2] : e[1], mio = deK === est.yo;
-    if (e[0] === "corte" && mio) mios.b++; else if (e[0] === "rescata" && e[1] === est.yo) mios.r++; else if (e[0] === "atrapa" && mio) mios.v++;
+    if ((e[0] === "corte" || nivel === 3 && e[0] === "registra") && mio) mios.b++; else if (e[0] === "rescata" && e[1] === est.yo) mios.r++; else if (e[0] === "atrapa" && mio) mios.v++;
+    if (nivel === 3) { const a = Pozas.aviso(est, e, mio, varios() && !mio ? quien(e[1]) : ""); if (a) { if (!a[2] || una(a[2], a[3])) ui.aviso(a[0], a[1]); if (e[0] === "reja" || e[0] === "rebalsa") vista.sacude(0.25); continue; } }
     if (varios()) switch (e[0]) { // lo de los demás se cuenta; lo tuyo sigue abajo
       case "atrapa": if (!mio) { ui.aviso(`Atrapó a ${quien(e[1])}.`, 4); continue; } break;
       case "orden": if (!mio) continue; break;
@@ -229,7 +232,7 @@ function suceso(e, A, ag) {
       case "lejos": ui.aviso("Acércate a un muro para pegar la cinta.", 2); break;
       case "cinta": if (yo().cintas === 3) ui.aviso("Te quedan 3 cintas.", 2); break;
       case "fin": linea.hecho(yo().fuera ? "sale" : "muere", mios); linea.cierra(); despide(); estado = "fin"; negQ = 1; ctl.deja(); ui.meta(""); ui.aviso(""); setTimeout(() => { if (estado !== "fin") return; const j = yo(), gana = varios() ? j.fuera : e[1] === "sale", n = j.notas.filter(n => n < ORDEN).length; if (grupo === "linea") for (const q of j.notas) marcas.leyo(q); const N = Ni(), m = marcas.termina(grupo || "solo", gana, est.t, cuantos(), nivel, N);
-        ui.fin(gana, [["Tu marca", m], ...(varios() ? [["Salieron", est.jug.map((p, k) => p.fuera ? (grupo === "robot" ? ["Tú", "Tomás"][k] : quien(k)) : "").filter(Boolean).join(", ") || "Nadie"]] : []), ["Tiempo", Marcas.dura(est.t)], [N.cosa[1][0].toUpperCase() + N.cosa[1].slice(1), cuantos() + " de 3"], ["Hojas de Nora", `${n} de 7. Ya conoces ${marcas.notas().length} de ${TOTAL}`], ["Veces que te atrapó", String(3 - j.vidas)]], gana ? "" : porque, N, alFinal()); }, e[1] === "sale" ? 2200 : 1400); break;
+        ui.fin(gana, [["Tu marca", m], ...(varios() ? [["Salieron", est.jug.map((p, k) => p.fuera ? (grupo === "robot" ? ["Tú", "Tomás"][k] : quien(k)) : "").filter(Boolean).join(", ") || "Nadie"]] : []), ["Tiempo", Marcas.dura(est.t)], nivel === 3 ? Pozas.cifra(est) : [N.cosa[1][0].toUpperCase() + N.cosa[1].slice(1), cuantos() + " de 3"], ["Hojas de Nora", `${n} de 7. Ya conoces ${marcas.notas().length} de ${TOTAL}`], ["Veces que te atrapó", String(3 - j.vidas)]], gana ? "" : porque, N, alFinal()); }, e[1] === "sale" ? 2200 : 1400); break;
     }
   } while (false);
 }

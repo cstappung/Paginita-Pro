@@ -73,6 +73,7 @@ export async function crea(ctx, mat, piezas) {
     else if (q === "tablero" && i >= 0) { const c = m.tableros[i], h = est.baja[i], v1 = h < 0.12 ? h : Math.min(1, 0.05 + h * h * 0.95), a = -1 + v1 * 2; P = enMueble(c, 0, 1.35 - Math.sin(a) * 0.125 - 0.004, 0.075 + Math.cos(a) * 0.125); W = su(j.haz * 12); rx = 0.75 - v1 * 0.55; ry = -0.35; }
     else if (q === "fusible" && i >= 0) { P = enMueble(m.tableros[i], -0.185, 1.335, 0.13 - 0.045 * su((j.haz - 0.35) * 2)); W = su(j.haz * 5); lleva = "fusible"; rx = 0.55; ry = -0.1; }
     else if (q === "registra" && i >= 0) { const v1 = su((j.haz - 0.12) / 0.36), e2 = su((j.haz - 0.5) * 8); P = enMueble(m.cajones[i], Math.sin(T * 9) * 0.05 * e2 - 0.02, 0.90 + 0.04 * e2 + Math.sin(T * 13) * 0.016 * e2, 0.31 + 0.33 * v1 + 0.03 - 0.12 * e2 + Math.sin(T * 6) * 0.05 * e2); W = su(j.haz * 9); rx = mz(0.25, 0.42, e2); ry = -0.3 - 0.15 * e2; }
+    else if (nv === 3 && q === "salida") { const h = (j.haz * 5) % 1; P = enMueble(m.salida, -0.15, cam.position.y + 0.42 - 0.75 * h, 0.04); W = su(j.haz * 9); rx = 0.9; } // sube por la escalera, mano sobre mano
     else if (q === "salida") { P = enMueble(m.salida, -0.12, 1.06, 0.13); W = su(j.haz * 6); rx = 0.5; }
     else if (q === "rescate" && i >= 0) { P = manilla(m.casilleros[i], Math.sin(T * 26) * 0.02 + 0.02, false); W = su(j.haz * 6); rx = 0.95; }
     if (P) B.copy(P).applyMatrix4(inv.copy(cam.matrixWorld).invert());
@@ -128,6 +129,8 @@ export async function crea(ctx, mat, piezas) {
       // Bucear: la cabeza baja hasta el desagüe mientras registras, y vuelve sola al soltar.
       s.buzo += ((NV === 3 && j.haz > 0 && j.hazQ === "registra" ? 1 : 0) - s.buzo) * k(0.2); if (s.buzo > 0.01 && j.mira && j.mira.q === "registra") { const o = est.mapa.cajones[j.mira.i]; s.bx = o.x; s.bz = o.z; }
       if (s.buzo > 0.01 && s.bx !== undefined) { const b = su(s.buzo * 1.15), d2 = Math.hypot(s.bx - x, s.bz - z) || 1, av = Math.max(0, d2 - 0.66) * b; cam.position.x += (s.bx - x) / d2 * av; cam.position.z += (s.bz - z) / d2 * av; cam.position.y = mz(cam.position.y, -M.HONDO + 0.29 + Math.sin(T * 1.9) * 0.012, b); al = mz(al, -0.62 + Math.sin(T * 1.3) * 0.03, b); ro += Math.sin(T * 1.1) * 0.05 * b; }
+      // La escalera de la piscina honda: sube al encuentro de la luz, y vuelve al agua si se suelta.
+      s.trepa = (s.trepa || 0) + ((NV === 3 && j.haz > 0 && j.hazQ === "salida" ? su(j.haz * 1.02) : j.fuera && NV === 3 ? 1 : 0) - (s.trepa || 0)) * k(0.12); if (s.trepa > 0.002) { const o = est.mapa.salida, d2 = Math.hypot(o.x - x, o.z - z) || 1, av = (d2 - 0.42) * su(s.trepa * 4), gb = Math.atan2(-(o.x - x), -(o.z - z)), dg = Math.atan2(Math.sin(gb - giro), Math.cos(gb - giro)); cam.position.x += (o.x - x) / d2 * av; cam.position.z += (o.z - z) / d2 * av; cam.position.y += s.trepa * (3.35 - cam.position.y) - 0.05 * Math.abs(Math.sin(j.haz * 15.7)); g += dg * su(s.trepa * 3) * 0.7; al = mz(al, 0.95, su(s.trepa * 2.5)); }
       if (NV === 3 && (j.dentro >= 0 || saca || (mete && u > 0.3))) { // arriba de la silla del salvavidas: se ve todo, y él te ve a ti
         const o = est.mapa.casilleros[j.dentro >= 0 ? j.dentro : j.trasI], G = M.GIROS[o.g], base = Math.atan2(-G[0], -G[1]), p = j.dentro >= 0 ? 1 : saca ? 1 - su((u - 0.12) / 0.6) : su((u - 0.3) / 0.6), dg = Math.atan2(Math.sin(mira.giro - base), Math.cos(mira.giro - base));
         if (!mete) { g = base + lim(dg, -2.3, 2.3) + sx; al = lim(mira.alza, -1.25, 0.6) + sy; } cam.position.set(mz(x, o.x + G[0] * 0.16, p), mz(s.y + res, 2.34 + res * 0.7, p) - 0.12 * Math.abs(Math.sin(u * 13)) * (mete || saca ? 1 : 0) * p * (1 - p), mz(z, o.z + G[1] * 0.16, p)); s.giroSale = g; }
@@ -141,7 +144,7 @@ export async function crea(ctx, mat, piezas) {
         const vg = Math.atan2(Math.sin(g - base), Math.cos(g - base)), la = vg / LADO; s.asoX += (0.045 * la - s.asoX) * k(0.16); s.asoZ += (0.05 * la * la - s.asoZ) * k(0.16);
         cab.set(s.asoX, res - 0.012 - al * 0.14, 0.26 - s.asoZ + cu.resp * 0.004 * mv); cas.setFromMatrix4(giraC.makeRotationFromEuler(e.set(al, vg, ro)));
         cam.position.x += Math.cos(base) * s.asoX * pega; cam.position.z -= Math.sin(base) * s.asoX * pega; }
-      { const cie = (NV === 2 && j.dentro >= 0 || NV === 5) && j.aguanta && !(j.caido > 0); s.ojo += ((cie ? 1 : 0) - s.ojo) * k(cie ? 0.07 : 0.11); } ctx.bajo = s.bajo = NV === 3 && cam.position.y < est.agua ? 1 : 0;
+      { const cie = (NV === 2 && j.dentro >= 0 || NV === 5) && j.aguanta && !(j.caido > 0); s.ojo += ((cie ? 1 : 0) - s.ojo) * k(cie ? 0.07 : 0.11); } ctx.bajo = s.bajo = NV === 3 && cam.position.y < Motor.alturaAgua(est, cam.position.x, cam.position.z) ? 1 : 0;
       cam.quaternion.setFromEuler(e.set(al, g, ro));
       const fov = 68 + (co * 8.5 - can * co * 2.5 - mi * 5 + cu.pulso * mi * 1.6) * mv; if (Math.abs(cam.fov - fov) > 0.05) { cam.fov += (fov - cam.fov) * k(0.25); cam.updateProjectionMatrix(); }
 

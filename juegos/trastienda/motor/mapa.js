@@ -6,9 +6,9 @@
    dintel (se pasa por debajo de 2,1 m). Los muros van en múltiplos de tres
    celdas, para calzar con las palmetas de 60 cm del cielo raso. */
 (function (raiz, fabrica) {
-  if (typeof module === "object" && module.exports) module.exports = fabrica();
-  else raiz.TrastiendaMapa = fabrica();
-})(typeof self !== "undefined" ? self : this, function () {
+  if (typeof module === "object" && module.exports) module.exports = fabrica(require("./piscinas.js"));
+  else raiz.TrastiendaMapa = fabrica(raiz.TrastiendaPiscinas);
+})(typeof self !== "undefined" ? self : this, function (Piscinas) {
   "use strict";
   const CEL = 0.2, TEJ = 3, NT = 81, N = NT * TEJ + 1, LADO = N * CEL;
   const ALTO = 2.7, DINTEL = 2.1;
@@ -16,7 +16,7 @@
      Comparten todo lo que sigue (tres cortes, salida, escondites, cajones); lo que
      cambia lleva T2..T5. Los niveles que ya existen tienen que salir idénticos con
      la misma semilla: nada de azar nuevo en su camino (hay una prueba). */
-  const NIVELES = 5, ALTOS = [0, ALTO, 2.55, 3.9, 2.9, 3.1], HONDO = 0.8;
+  const NIVELES = 5, ALTOS = [0, ALTO, 2.55, 3.9, 2.9, 3.1], HONDO = Piscinas.HONDURA[1];
 
   function azar(semilla) {
     let a = semilla >>> 0;
@@ -106,17 +106,19 @@
     if (T2 || T4) for (const l of lados) if (salas[l.a].pasillo && salas[l.b].pasillo && !l.pasa) { l.pasa = true; grado[l.a]++; grado[l.b]++; }
     for (const l of lados) if (!l.pasa && (r() < (T2 ? 0.12 : T4 ? 0.13 : 0.36) || !T4 && (grado[l.a] < 2 || grado[l.b] < 2))) { l.pasa = true; grado[l.a]++; grado[l.b]++; }
 
+    const honda = T3 ? Piscinas.reparte(r, salas, lados) : null, rejas = []; if (T3 && !honda) return null; // tres zonas separadas por rejas
     const puertas = [];
     const pone = (l, i, v) => { if (l.eje === 0) s[i * N + l.p * TEJ] = v; else s[l.p * TEJ * N + i] = v; };
     for (const l of lados) {
       if (!l.pasa) continue;
       salas[l.a].ady.push(l.b); salas[l.b].ady.push(l.a);
-      const d = l.d * TEJ + 1, h = l.h * TEJ - 1, largo = h - d + 1, t = T2 || T4 ? (salas[l.a].pasillo && salas[l.b].pasillo ? 1 : salas[l.a].salon || salas[l.b].salon ? 0.5 : 0) : r();
+      const d = l.d * TEJ + 1, h = l.h * TEJ - 1, largo = h - d + 1, t = l.reja ? 0 : T2 || T4 ? (salas[l.a].pasillo && salas[l.b].pasillo ? 1 : salas[l.a].salon || salas[l.b].salon ? 0.5 : 0) : r();
       if (t < 0.34 || largo < 7) { // vano de puerta, 1 m
         const w = Math.min(5, largo), i0 = d + r.ent(0, largo - w);
         for (let i = i0; i < i0 + w; i++) pone(l, i, 2);
         const c = (i0 + w / 2) * CEL, p = (l.p * TEJ + 0.5) * CEL;
-        if (w === 5) puertas.push({ x: l.eje === 0 ? p : c, z: l.eje === 0 ? c : p, eje: l.eje, ancho: 1, c0: i0, p: l.p * TEJ });
+        if (l.reja) rejas.push({ x: l.eje === 0 ? p : c, z: l.eje === 0 ? c : p, eje: l.eje, zona: Math.min(salas[l.a].zona, salas[l.b].zona) });
+        else if (w === 5) puertas.push({ x: l.eje === 0 ? p : c, z: l.eje === 0 ? c : p, eje: l.eje, ancho: 1, c0: i0, p: l.p * TEJ });
       } else if (t < 0.72) { // paso abierto hasta el cielo
         const w = r.ent(6, Math.min(15, largo)), i0 = d + r.ent(0, largo - w);
         for (let i = i0; i < i0 + w; i++) pone(l, i, 0);
@@ -128,7 +130,7 @@
 
     // 3. Pilares y tabiques que no sirven para nada.
     if (!T2) for (const q of salas) {
-      if (q.pasillo || q.w < 7 || q.h < 7 || T4 && !q.salon) continue;
+      if (q.pasillo || q.w < 7 || q.h < 7 || T4 && !q.salon || q === honda) continue;
       const t = T4 ? 0 : AMPLIO ? (r() < 0.72 ? 0 : 1) : r();
       if (t < 0.42) {
         const px = r.ent(4, 6), pz = r.ent(4, 6);
@@ -168,20 +170,21 @@
     }
 
     // Las piscinas: un hueco de 80 cm con borde seco alrededor; en los pasillos, un canal de lado a lado que hay que cruzar.
-    const hondo = T3 ? new Uint8Array(N * N) : null, pozas = [];
+    const hondo = T3 ? new Uint8Array(N * N) : null, poza = T3 ? new Uint8Array(N * N) : undefined, pozas = [];
     if (T3) for (const q of salas) {
       let p = null;
-      if (q.pasillo) { if (r() < 0.62) { const b = r.ent(3, 4); p = q.w < q.h ? { x: q.x, z: q.z + b, w: q.w, h: q.h - 2 * b } : { x: q.x + b, z: q.z, w: q.w - 2 * b, h: q.h }; } }
+      if (q === honda) p = { x: q.x + 3, z: q.z + 3, w: q.w - 6, h: q.h - 6, honda: true };
+      else if (q.pasillo) { if (r() < 0.62) { const b = r.ent(3, 4); p = q.w < q.h ? { x: q.x, z: q.z + b, w: q.w, h: q.h - 2 * b } : { x: q.x + b, z: q.z, w: q.w - 2 * b, h: q.h }; } }
       else if (q.w >= 9 && q.h >= 9 && r() < 0.86) { const a = () => r.ent(2, 3); const x0 = a(), z0 = a(); p = { x: q.x + x0, z: q.z + z0, w: q.w - x0 - a(), h: q.h - z0 - a() }; }
       if (!p || p.w < 3 || p.h < 3) continue;
-      q.agua = true; pozas.push(p); p.sala = q.i;
-      for (let j = p.z * TEJ + (p.z === q.z ? 1 : 0); j < (p.z + p.h) * TEJ; j++) for (let i = p.x * TEJ + (p.x === q.x ? 1 : 0); i < (p.x + p.w) * TEJ; i++) hondo[j * N + i] = 1;
+      q.agua = true; pozas.push(p); p.sala = q.i; p.zona = q.zona;
+      for (let j = p.z * TEJ + (p.z === q.z ? 1 : 0); j < (p.z + p.h) * TEJ; j++) for (let i = p.x * TEJ + (p.x === q.x ? 1 : 0); i < (p.x + p.w) * TEJ; i++) { hondo[j * N + i] = p.honda ? 2 : 1; poza[j * N + i] = pozas.length; }
     }
 
     // 4. Todo se tiene que poder caminar con holgura de hombros.
     const paso = () => camina(s, null, 2);
     // Se despierta en una sala con puerta: cerrarla detrás es lo primero que conviene aprender.
-    const partidas = salas.filter(q => !q.pasillo && q.w >= 5 && q.h >= 5 && q.w * q.h < 140 && !q.agua), junto = (q, p) => p.x > q.x * 0.6 - 0.1 && p.x < (q.x + q.w) * 0.6 + 0.3 && p.z > q.z * 0.6 - 0.1 && p.z < (q.z + q.h) * 0.6 + 0.3;
+    const partidas = salas.filter(q => !q.pasillo && q.w >= 5 && q.h >= 5 && q.w * q.h < 140 && !q.agua && !q.zona), junto = (q, p) => p.x > q.x * 0.6 - 0.1 && p.x < (q.x + q.w) * 0.6 + 0.3 && p.z > q.z * 0.6 - 0.1 && p.z < (q.z + q.h) * 0.6 + 0.3;
     const conPuerta = partidas.filter(q => puertas.some(p => junto(q, p))); let inicioSala = r.uno(conPuerta.length ? conPuerta : partidas);
     if (!inicioSala) return null;
     let libre = paso();
@@ -201,9 +204,10 @@
       if (q.z === 0 && q.w >= an) borde.push([q, 0]);
       if (q.z + q.h === NT && q.w >= an) borde.push([q, 2]);
     }
-    if (!borde.length) return null;
+    if (!borde.length && !T3) return null;
     let salida = null;
-    for (const [q, g] of r.baraja(borde)) {
+    if (T3) { const x = Math.floor(honda.cx / CEL), z = Math.floor(honda.cz / CEL), c = z * N + x; if (libre[c] && dist[c] > 28 / CEL) salida = { x: (x + 0.5) * CEL, z: (z + 0.5) * CEL, g: r.ent(0, 3), sala: honda.i, c, t: "escotilla" }; } // la escalera cortada, sobre la piscina honda
+    else for (const [q, g] of r.baraja(borde)) {
       const t = g % 2 ? (q.z + r.ent(1, q.h - 2)) * 0.6 + 0.4 : (q.x + r.ent(1, q.w - 2)) * 0.6 + 0.4;
       const x = g === 1 ? CEL : g === 3 ? LADO - CEL : t, z = g === 0 ? CEL : g === 2 ? LADO - CEL : t;
       const fx = x + GIROS[g][0] * 0.7, fz = z + GIROS[g][1] * 0.7, c = Math.floor(fz / CEL) * N + Math.floor(fx / CEL);
@@ -281,7 +285,7 @@
     const frente = (p, d) => ({ x: p.x + GIROS[p.g][0] * d, z: p.z + GIROS[p.g][1] * d });
 
     const tableros = [];
-    for (let k = 0; k < 3; k++) {
+    for (let k = 0; k < 3 && !T3; k++) {
       const que = T4 ? "reloj" : T5 ? "torta" : "tablero", p = contraMuro(mejor.t[k], que, 1.0);
       if (!p) return null;
       ponMueble(que, p.x, p.z, p.g, { k });
@@ -348,8 +352,11 @@
     if (!llega(salida.x + GIROS[salida.g][0] * 0.7, salida.z + GIROS[salida.g][1] * 0.7)) return null;
     for (const q of salas) { q.c = cerca(libre, Math.floor(q.cx / CEL), Math.floor(q.cz / CEL), 12); q.d = q.c < 0 ? -1 : dist[q.c]; }
 
+    // Las piscinas: los tapones, y las tres que muestran los planos y los caños (la de la primera reja, la de la honda y la primera).
+    const aguas = T3 ? Piscinas.termina({ CEL, N, distancias, cerca }, rejas, pozas, libre, dist) : null; if (T3 && !aguas) return null;
+    const metas = T3 ? [rejas.find(j => j.zona === 0).poza, rejas.find(j => j.zona === 1).poza, aguas.tapones.find(t => !rejas.some(j => j.poza === t.poza)).poza].map(i => { const t = aguas.tapones[pozas[i].tapon]; return { x: t.x, z: t.z, g: 0, fx: t.x, fz: t.z, n: pozas[i].n }; }) : tableros;
     // Los tres ductos que salen de la salida: cada uno termina en su tablero.
-    const ductos = tableros.map((t, k) => ducto(s, salida, t, k)), guias = [];
+    const ductos = metas.map((t, k) => ducto(s, salida, t, k)), guias = [];
     if (ductos.some(d => !d)) return null;
     for (const d of ductos) for (let i = 1; i < d.length; i++) { const [ax, az] = d[i - 1], [bx, bz] = d[i], n = Math.ceil((Math.abs(bx - ax) + Math.abs(bz - az)) / 0.5); for (let k = 0; k <= n; k++) guias.push([ax + (bx - ax) * k / n, az + (bz - az) * k / n]); }
     const limpio = (x0, z0, x1, z1) => { const n = Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(z1 - z0)) / 0.1); for (let i = 0; i <= n; i++) if (en(Math.floor((x0 + (x1 - x0) * i / n) / CEL), Math.floor((z0 + (z1 - z0) * i / n) / CEL))) return false; return true; };
@@ -379,7 +386,7 @@
     for (const q of salas) for (let z = q.z; z < q.z + q.h; z++) for (let x = q.x; x < q.x + q.w; x++) deSala[z * NT + x] = q.i;
     const tubos = [];
     const des = salas.map(q => { const t = r(); return T2 ? (q.pasillo ? 0.5 : t < 0.55 ? 0 : 0.5) : T4 ? (q.pasillo ? 0.74 : t < 0.3 ? 0 : 0.85) : AMPLIO ? (t < 0.08 ? 0.3 : 0.95) : t < 0.13 ? 0 : t < 0.32 ? 0.45 : 0.86; });
-    des[inicioSala.i] = 1; des[salida.sala] = 0.9;
+    des[inicioSala.i] = 1; des[salida.sala] = T3 ? 0 : 0.9; // la honda, a oscuras: la única luz entra por la escotilla
     for (let z = 1; z < NT - 1; z += 4) for (let x = 1; x < NT - 2; x += 5) {
       const q = salas[deSala[z * NT + x]];
       let bien = q && deSala[z * NT + x + 1] === q.i;
@@ -419,34 +426,30 @@
       const f = frente(m, 0.6), c = cerca(libre, Math.floor(f.x / CEL), Math.floor(f.z / CEL), 3);
       if (c >= 0 && dist[c] >= 0) cajones.push({ x: m.x, z: m.z, g: m.g, fx: f.x, fz: f.z, d: dist[c], que: "", m });
     }
-    if (T3) for (const p of pozas) for (let n = p.w * p.h > 60 ? 2 : 1, k = 0; n > 0 && k < 40; k++) { // los desagües: en el fondo, hay que meter la cabeza
-      const x = (p.x + 1.2 + r() * (p.w - 2.4)) * 0.6 + 0.1, z = (p.z + 1.2 + r() * (p.h - 2.4)) * 0.6 + 0.1, c = Math.floor(z / CEL) * N + Math.floor(x / CEL);
-      if (!libre[c] || !(dist[c] >= 0) || !hondo[c] || cajones.some(o => Math.abs(o.x - x) + Math.abs(o.z - z) < 3) || sueltos.some(o => Math.abs(o.x - x) + Math.abs(o.z - z) < 1)) continue;
-      cajones.push({ x, z, g: 0, t: "desague", fx: x, fz: z, d: dist[c], que: "", m: null }); n--;
-    }
+    if (T3) cajones.push(...aguas.tapones); // cada tapón, en el fondo de su piscina: hay que meter la cabeza
     if (nv === 1) for (const m of muebles) if (m.t === "archivador" && (m.v || 0) <= 0.6) {
       const f = frente(m, 0.72), c = cerca(libre, Math.floor(f.x / CEL), Math.floor(f.z / CEL), 3);
       if (c >= 0 && dist[c] >= 0) cajones.push({ x: m.x, z: m.z, g: m.g, fx: f.x, fz: f.z, d: dist[c], que: "", m });
     }
-    if (cajones.length < 9) return null;
+    if (cajones.length < (T3 ? 6 : 9)) return null;
     cajones.sort((a, b) => a.d - b.d);
-    const cerradura = [0, 1, 2].map(k => { const t = tableros[k], c = cerca(libre, Math.floor(t.fx / CEL), Math.floor(t.fz / CEL), 3); return dist[c]; });
-    const primero = cerradura.indexOf(Math.min(...cerradura)), faltan = [0, 1, 2].map(k => k === primero ? 0 : 1); // al más cercano no le falta nada
+    const cerradura = T3 ? [0, 0, 0] : [0, 1, 2].map(k => { const t = tableros[k], c = cerca(libre, Math.floor(t.fx / CEL), Math.floor(t.fz / CEL), 3); return dist[c]; });
+    const primero = cerradura.indexOf(Math.min(...cerradura)), faltan = [0, 1, 2].map(k => T3 || k === primero ? 0 : 1); // al más cercano no le falta nada
     // Cuatro para dos tableros, repartidos: nunca hay que revisar el lugar entero.
-    for (const f of [0.12, 0.38, 0.62, 0.88]) { let i = Math.min(cajones.length - 1, Math.floor(f * cajones.length) + r.ent(-1, 1)); while (cajones[i].que) i = (i + 1) % cajones.length; cajones[i].que = "fusible"; }
-    { const l = r.baraja(cajones.filter(c => !c.que)); l.forEach((c, i) => { c.que = i < 3 ? "pila" : i < 6 ? "lata" : ""; }); }
+    if (!T3) for (const f of [0.12, 0.38, 0.62, 0.88]) { let i = Math.min(cajones.length - 1, Math.floor(f * cajones.length) + r.ent(-1, 1)); while (cajones[i].que) i = (i + 1) % cajones.length; cajones[i].que = "fusible"; }
+    if (!T3) { const l = r.baraja(cajones.filter(c => !c.que)); l.forEach((c, i) => { c.que = i < 3 ? "pila" : i < 6 ? "lata" : ""; }); }
     let latas = 0;
-    for (const q of r.baraja(orden.slice())) { if (latas >= 6) break; if (enPiso(q, "lata", {})) latas++; }
+    for (const q of r.baraja(orden.slice())) { if (latas >= (T3 ? 8 : 6)) break; if (enPiso(q, "lata", {})) latas++; }
     [[0.16, 0], [0.5, 1]].forEach(([f, k]) => { // cada plano enseña el camino a un tablero, desde donde se encontró
       let j = Math.floor(f * orden.length); while (j < orden.length && !enPiso(orden[j], "plano", { n: 100 + k })) j++;
       const o = sueltos[sueltos.length - 1]; if (!o || o.n !== 100 + k) return;
-      const c = cerca(libre, Math.floor(o.x / CEL), Math.floor(o.z / CEL), 4), d = distancias(libre, c), v = tableros.map((t, i) => [d[cerca(libre, Math.floor(t.fx / CEL), Math.floor(t.fz / CEL), 3)], i]).sort((a, b) => a[0] - b[0]).map(a => a[1]);
+      const c = cerca(libre, Math.floor(o.x / CEL), Math.floor(o.z / CEL), 4), d = distancias(libre, c), v = metas.map((t, i) => [d[cerca(libre, Math.floor(t.fx / CEL), Math.floor(t.fz / CEL), 3)], i]).sort((a, b) => a[0] - b[0]).map(a => a[1]);
       const ya = sueltos.find(p => p !== o && p.t === "plano"); o.tab = ya && ya.tab === v[0] ? v[1] : v[0];
     });
 
     // Un mueble puesto después puede tapar lo que se registra: ese no se ofrece, y lo que guardaba pasa a otro.
     const alcanza = o => { const i0 = Math.floor(o.x / CEL), j0 = Math.floor(o.z / CEL), G = GIROS[o.g], fx = o.x + (o.t ? 0 : G[0] * 0.42), fz = o.z + (o.t ? 0 : G[1] * 0.42); for (let j = j0 - 6; j <= j0 + 6; j++) for (let i = i0 - 6; i <= i0 + 6; i++) { const c = j * N + i, x = (i + 0.5) * CEL, z = (j + 0.5) * CEL; if (i > 0 && j > 0 && i < N && j < N && libre[c] && dist[c] >= 0 && Math.hypot(x - o.x, z - o.z) < 1.25 && ve(s, x, z, fx, fz)) return true; } return false; };
-    for (let i = cajones.length - 1; i >= 0; i--) if (!alcanza(cajones[i])) { const [o] = cajones.splice(i, 1), v = o.que && cajones.find(c => !c.que && alcanza(c)); if (v) v.que = o.que; }
+    for (let i = cajones.length - 1; i >= 0; i--) if (!alcanza(cajones[i])) { if (T3) return null; const [o] = cajones.splice(i, 1), v = o.que && cajones.find(c => !c.que && alcanza(c)); if (v) v.que = o.que; }
 
     // 13. El teléfono: sobre un escritorio, o en el piso si no hay ninguno a mano.
     let fono = null;
@@ -484,7 +487,7 @@
 
     if (nv > 1) for (const o of sueltos) if (o.t === "nota") o.n += (nv - 1) * 10; // cada nivel tiene sus hojas: textos.js
     return {
-      nivel: nv, hondo, pozas, vapor,
+      nivel: nv, hondo, pozas, vapor, ...(T3 ? { poza, rejas, metas, cuota: aguas.cuota } : {}),
       N, CEL, ALTO: ALTOS[nv], DINTEL, LADO, s, libre, salas, deSala, NT,
       inicio: { x: des0.x, z: des0.z, giro: des0.giro, sala: inicioSala.i }, fono,
       salida, tableros, casilleros, puertas: hojas, vanos: T4 ? puertas.map(p => ({ x: p.x, z: p.z, eje: p.eje })) : undefined, muebles, tubos, ductos, sueltos, cajones, faltan,
@@ -702,5 +705,5 @@
     return [m0, ...o, al, [w.x, w.z]];
   }
 
-  return { genera, sala, azar, distancias, camina, cerca, rayo, ve, CEL, N, NT, LADO, ALTO, ALTOS, NIVELES, HONDO, DINTEL, MUEBLES, GIROS, TEJ };
+  return { genera, sala, azar, distancias, camina, cerca, rayo, ve, CEL, N, NT, LADO, ALTO, ALTOS, NIVELES, HONDO, HONDURA: Piscinas.HONDURA, DINTEL, MUEBLES, GIROS, TEJ };
 });
