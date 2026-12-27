@@ -80,8 +80,9 @@ export function crea(ctx) {
   // Lo que suena sin parar abajo: la corriente de aire o el agua, y las tres fugas (o bombas) que tienes más cerca.
   // Arriba: los relojes que andan, el tarareo (sale de él) y las cajas de aplausos.
   function bucles() {
-    if (!ac || !tiraH || nv < 6 && G[nv > 3 ? "tarareo" : "fuga"]) return; const l = (n, v, a) => { const [i, d] = ih[n], s = ac.createBufferSource(); s.buffer = tiraH; s.loop = true; s.loopStart = i + 0.25; s.loopEnd = i + d - 0.75; const g = gan(v, a); g.src = s; s.connect(g); s.start(0, i + 0.25 + Math.random() * (d - 1.2)); return g; };
-    const fijo = n => { const p = panea(G.mundo), f = filtro(9000, p), g = l(n, 0, f); g.connect(gan(0.3, G.pieza)); return { p, f, g, s: g.src }; };
+    if (!ac || !tiraH || nv < 6 && G[nv > 3 ? "tarareo" : "fuga"]) return; const l = (n, v, a, de, t) => { // `de` y `t`: desde qué segundo y en qué instante parte (dos copias de lo mismo tienen que ir juntas)
+      const [i, d] = ih[n], s = ac.createBufferSource(); s.buffer = tiraH; s.loop = true; s.loopStart = i + 0.25; s.loopEnd = i + d - 0.75; const g = gan(v, a); g.src = s; s.connect(g); s.start(t || 0, i + 0.25 + (de === undefined ? Math.random() * (d - 1.2) : de)); return g; };
+    const fijo = (n, de, t) => { const p = panea(G.mundo), f = filtro(9000, p), g = l(n, 0, f, de, t); g.connect(gan(0.3, G.pieza)); return { p, f, g, s: g.src }; };
     if (nv > 5) { G.fijo = fijo; G.bucle = l; abajito().bucles(); return; }
     if (nv > 3) { G.tictac = [0, 1, 2].map(() => fijo("l_reloj")); G.aplauso = [0, 1, 2].map(() => fijo("l_aplausos")); G.tarareo = fijo("l_tarareo"); const p = panea(G.mundo), f = filtro(9000, p), g = gan(0, f); g.connect(gan(0.35, G.pieza)); G.cajita = { p, f, g, m: Cajita.crea(ac, g, gan) }; return; }
     G.corriente = l("l_corriente", 0, G.mundo); G.agua = l("l_agua", 0, G.mundo); G.hondo = l("l_hondo", 0, G.todo);
@@ -119,7 +120,7 @@ export function crea(ctx) {
     for (let n = 0; n < 3; n++) suena("golpe", { ...b, v: (mio ? 0.65 : 1) * f * (n === 2 ? 1 : 0.8), r: azar(1.42, 1.52), t: n * 0.21 }); const D = suena("manilla", { ...b, v: 0.45 * f, r: 1.25, t: 0.1 });
     const Q = ["", "golpes en un casillero", "golpes en un casillero", "golpes en una silla alta", "golpes en un ropero", "golpes bajo una mesa"][nv], D2 = D || dobla(o ? o.fx : 0, o ? o.fz : 0); if (!mio) dice(Q + (D2.d < 5 ? ", aquí al lado" : D2.d < 12 ? ", cerca" : ", lejos"), D2, o.fx, o.fz);
   }
-  const util = { suena, elige, azar, dice, alli: (...a) => alli(...a), fijo: n => G.fijo(n), bucle: (...a) => G.bucle(...a), G, S, ctx }, deFondo = Fondo.crea(util), deNieve = Nieve.crea(util), abajito = () => (nv === 7 ? deNieve : deFondo);
+  const util = { suena, elige, azar, dice, alli: (...a) => alli(...a), fijo: (...a) => G.fijo(...a), hay: n => !!ih[n], bucle: (...a) => G.bucle(...a), G, S, ctx }, deFondo = Fondo.crea(util), deNieve = Nieve.crea(util), abajito = () => (nv === 7 ? deNieve : deFondo);
   function evento(e, es) {
     est = es; if (!ac || !mapa) return; if (abajito().evento(e, es, yo)) return; const q = est.inq, k = e[1], mio = k === yo, j = est.jug[k] || est.jug[yo], en = mio ? null : [j.x, 0.1, j.z];
     const X = DICE[nv]; if (nv === 2) delFarol(e, es);

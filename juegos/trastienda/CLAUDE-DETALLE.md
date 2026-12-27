@@ -104,7 +104,7 @@ plumaje; **no difícil, sino de muy mal rollo**. Va entre el hospital y el super
 - **Dónde está.** Motor: `motor/nieve.js` (cerro, reglas, robot; se lee desde su cabecera).
   Pantalla: `src/trastienda/nieve/`: `ave.js` el pájaro y su plumaje, `cerro.js` la malla, `cielo.js`,
   `gente.js` (los que se quedaron, y las dos puertas), `partida.js`, `sonido.js`, `textos.js`, `umbral.js` (su puerta en la antesala).
-  Sonido: `sonidos_nieve.py` → `audio/nieve.mp3`. No usa texturas ni modelos bajados: abre en unos 6 s.
+  Sonido: `sonidos_nieve.py` y después `cancion_nieve.py <mp3>` → `audio/nieve.mp3`. No usa texturas ni modelos bajados: abre en unos 6 s.
 - **El motor sigue siendo plano**: la altura (`mapa.alto`) es solo para dibujar y la cámara.
 - **Nada hace daño si haces caso.** Los pájaros no persiguen; se mueven solo en lo blanco y eso es el susto. No agregar un perseguidor.
 - El canto manda: es la única pista cuando no se ve. Sale del pájaro que canta más cercano y la prueba exige uno por tramo.
@@ -120,7 +120,10 @@ plumaje; **no difícil, sino de muy mal rollo**. Va entre el hospital y el super
 ### Medido y probado
 - Con jugadores simulados se llega casi siempre (la prueba pide 5 de 6 con cuidado y 3 de 6 sin él); dura unos 3 min 20 s.
 - Pruebas: `tests/trastienda-nieve.test.cjs`. Escena de Novedades: `trastiendacumbre` (reemplazó a `trastiendaurgencias`).
-- **El audio de los videos no está en el repo**: es la canción de un tercero sin licencia conocida. El canto (`l_canto`) es melodía propia, por síntesis.
+- **La canción** (`l_cancion`, 80 s de «Interface», de Sgarz) la puso Pía el 27 dic 2026 sabiendo que no se le conoce licencia. Para sacarla: volver a correr `sonidos_nieve.py` sin `cancion_nieve.py`; el juego vuelve solo al canto propio (`l_canto`).
+- Suena dos veces a compás: pareja en todo el cerro (`lecho`) y desde el pájaro más cercano, que guía. Con solo la segunda no se oía: se parte a 17 m.
+- Casi toda su fuerza está bajo 150 Hz y un parlante chico no la da: `cancion_nieve.py` la ecualiza. Una grabación nueva se compara de 200 a 6000 Hz, no por volumen total.
+- Medido en la mezcla (200–6000 Hz): al partir, la canción va unos 10 dB sobre el viento; en el viento blanco, casi parejos. Pía pidió el viento más bajo: no subirlo.
 
 ## Túneles (nivel 2): traer la llama
 - **Túneles, el objetivo: traer la llama** (`motor/fuego.js`, reglas en su cabecera; `src/trastienda/fuego.js` lo dibuja y lo dice). Del fogón (`mapa.fuego.fogon`) a la caldera junto a la compuerta; tapar el farol es la tecla de la linterna. `mapa.tableros` va **vacío** y `est.tab` pasa de golpe a [1,1,1] cuando la presión llega a 1: así todo lo de la salida sirve igual. Todo cambio pasa por `cambia` (lo cuenta en `est.fue.n`); por la red viaja el estado entero y manda el `n` más alto. Al sacar la llama se apagan las lámparas (`oscuro`, `main.js`): el farol tiene que ser lo que alumbra. `ductos` va en el orden de los colores de `CINTA`: fogón rojo, rincón blanco, caldera azul. Las luces de lo que arde son 4 y se comparten con las bengalas.

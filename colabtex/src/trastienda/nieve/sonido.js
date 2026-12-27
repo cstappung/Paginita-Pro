@@ -11,9 +11,17 @@ export function crea(h) {
   return {
     bucles() { // el viento pasa por un filtro propio: debajo de las plumas se oye como desde adentro de una frazada
       if (L) return; const ac = G.fin.context, f = ac.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 12000; f.Q.value = 0.3; f.connect(G.casa); R = cero();
-      L = { f, viento: h.bucle("l_viento", 0, f), silba: h.bucle("l_silba", 0, f), blanco: h.bucle("l_blanco", 0, f), abrigo: h.bucle("l_abrigo", 0, G.cuerpo), canto: [h.fijo("l_canto"), h.fijo("l_canto")] };
+      L = { f, viento: h.bucle("l_viento", 0, f), silba: h.bucle("l_silba", 0, f), blanco: h.bucle("l_blanco", 0, f), abrigo: h.bucle("l_abrigo", 0, G.cuerpo), canto: [] };
     },
-    calla() { if (!L) return; const t = G.fin.context.currentTime; for (const g of [L.viento, L.silba, L.blanco, L.abrigo]) g.gain.setTargetAtTime(0, t, 0.3); L.canto.forEach(u => alli(u, 0, 0, 0, 0, 1)); },
+    /* El canto suena dos veces, en el mismo compás: en todo el cerro, parejo y bajo
+       (`lecho`), y desde el pájaro más cercano (`canto[0]`), que es el que guía. Solo con
+       el segundo, al partir quedaba a 17 m y el viento lo tapaba. Parte al empezar a jugar,
+       desde su comienzo. `l_cancion`: una canción que reemplaza al canto propio, si la tira la trae. */
+    canta() {
+      const ac = G.fin.context, t = ac.currentTime + 0.06, voz = h.hay("l_cancion") ? "l_cancion" : "l_canto", f = ac.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 9000; f.Q.value = 0.3; f.connect(G.casa);
+      L.afina = voz === "l_canto" ? 0.944 : 1.0595; /* la segunda garganta: desafinada del canto propio, o en el tono de la canción */ L.fl = f; L.lecho = h.bucle(voz, 0, f, 0, t); L.canto = [h.fijo(voz, 0, t), h.fijo("l_canto")];
+    },
+    calla() { if (!L) return; const t = G.fin.context.currentTime; for (const g of [L.viento, L.silba, L.blanco, L.abrigo, L.lecho]) if (g) g.gain.setTargetAtTime(0, t, 0.3); L.canto.forEach(u => alli(u, 0, 0, 0, 0, 1)); },
     evento(e, est, yo) {
       const m = est.mapa, o = est.nie, j = est.jug[yo];
       if (e[0] === "hace") { const [, k, que, i] = e, mio = k === yo, a = o.aves[i], P = mio ? null : a && en(a, 1.4);
@@ -24,9 +32,9 @@ export function crea(h) {
       if (e[0] !== "pasa") return false; const [, que, a, b, c] = e;
       if (que === "modo") {
         if (!R) return true; R.modo = a;
-        if (a === "aviso") { suena("llega", { v: 0.95, bus: G.casa }); R.calla = 2.6; dice("se levanta viento"); } // se callan todos a la vez, y eso avisa antes que el viento
+        if (a === "aviso") { suena("llega", { v: 0.55, bus: G.casa }); R.calla = 2.6; dice("se levanta viento"); } // se callan todos a la vez, y eso avisa antes que el viento
         else if (a === "blanco") { suena("grave", { v: h.ctx.ajustes.sustos ? 0.6 : 0.3 }); dice("el canto, muy cerca"); }
-        else if (a === "calma") { suena("silencio", { v: 0.7, bus: G.casa }); R.calla = 3.2; }
+        else if (a === "calma") { suena("silencio", { v: 0.45, bus: G.casa }); R.calla = 3.2; }
         else if (a === "cima") { suena("silencio", { v: 0.9, bus: G.casa }); dice("el viento se corta"); R.cu = 2.5; }
       } else if (que === "molesta") { di("un gruñido", suena("grune", { v: 0.95, r: azar(0.92, 1.05), en: [b, 4.4, c], d: 8, eco: 0.6 }), { x: b, z: c }); suena("sacude", { v: 0.7, en: [b, 3, c], d: 6, t: 0.3 }); }
       else if (que === "sigue" || que === "torna") { const v = o.aves[a]; if (v && D2(v, j.x, j.z) < 16) suena("pluma2", { v: 0.8, r: 0.7, en: en(v), d: 6 }); }
@@ -37,10 +45,13 @@ export function crea(h) {
       if (!L || (S.tB = (S.tB || 0) - dt) > 0) return; S.tB = 0.1; dt = 0.1; const m = est.mapa, o = est.nie, t = G.fin.context.currentTime, va = (g, v, s = 0.5) => g.setTargetAtTime(v, t, s), jug = h.ctx.estado() === "juega" || est.varios, debajo = j.bajo >= 0, sube = m.cerro.donde(j.x, j.z).u;
       if ((R.tR -= dt) <= 0) { R.rafM = Math.random() < 0.3 ? azar(0.75, 1) : azar(0.1, 0.6); R.tR = azar(1.2, 4.5); } R.raf += (R.rafM - R.raf) * 0.09; const r = R.raf; R.calla = Math.max(0, R.calla - dt);
       const sopla = o.modo === "blanco" ? 1 : o.modo === "aviso" ? Math.min(1, 0.25 + o.mt / 9) : 0, quieto = o.modo === "cima" ? 0.10 : 1;
-      va(L.viento.gain, (0.26 + 0.12 * sube + 0.24 * r) * quieto * (1 - 0.4 * sopla)); va(L.silba.gain, (0.02 + 0.17 * r * r * (0.5 + sube)) * quieto * (debajo ? 0.4 : 1)); va(L.blanco.gain, sopla * sopla * (0.62 + 0.30 * r) * (debajo ? 0.62 : 1), 0.7); va(L.abrigo.gain, debajo ? 0.85 : 0, debajo ? 0.5 : 0.18); va(L.f.frequency, debajo ? 380 : 12000, debajo ? 0.25 : 0.12);
+      if (!L.lecho) { if (!jug) return; this.canta(); }
+      // El viento va por debajo del canto (Pía, 27 dic 2026: «está muy fuerte»). Al subirlo, volver a medir los dos.
+      va(L.viento.gain, (0.09 + 0.04 * sube + 0.09 * r) * quieto * (1 - 0.4 * sopla)); va(L.silba.gain, (0.01 + 0.07 * r * r * (0.5 + sube)) * quieto * (debajo ? 0.4 : 1)); va(L.blanco.gain, sopla * sopla * (0.18 + 0.08 * r) * (debajo ? 0.62 : 1), 0.7); va(L.abrigo.gain, debajo ? 0.6 : 0, debajo ? 0.5 : 0.18); va(L.f.frequency, debajo ? 380 : 12000, debajo ? 0.25 : 0.12);
       // El canto. Dos gargantas a la vez como mucho: las más cercanas de los que cobijan.
-      const lej = o.aves.map((a, i) => [D2(a, x, z), a, i]).sort((a, b) => a[0] - b[0]), can = lej.filter(a => m.aves[a[2]].t === "canta"), con = R.calla > 0 || o.modo === "cima" || est.fin ? 0 : o.modo === "blanco" ? 1.05 : o.modo === "aviso" ? 0.9 : 0.42;
-      L.canto.forEach((u, i) => { const c = can[i]; if (!c || !con || debajo && i) { alli(u, 0, 0, 0, 0, 1); return; } alli(u, c[1].x, debajo ? 3 : 4.6, c[1].z, con * (i ? 0.55 : 1) * (debajo ? 0.62 : 1), o.modo === "calma" ? 6.5 : 9); if (u.s) u.s.playbackRate.setTargetAtTime((i ? 0.944 : 1) * (debajo ? 0.97 : 1) * (1 - 0.05 * sube), t, 1.2); });
+      const lej = o.aves.map((a, i) => [D2(a, x, z), a, i]).sort((a, b) => a[0] - b[0]), can = lej.filter(a => m.aves[a[2]].t === "canta"), con = R.calla > 0 || o.modo === "cima" || est.fin ? 0 : o.modo === "blanco" ? 1.5 : o.modo === "aviso" ? 1.1 : 0.9;
+      va(L.lecho.gain, con ? (o.modo === "calma" ? 0.25 : 0.2) : 0, con ? 0.8 : 0.15); va(L.fl.frequency, debajo ? 1500 : 9000, 0.3); const tasa = (debajo ? 0.97 : 1) * (1 - 0.05 * sube); L.lecho.src.playbackRate.setTargetAtTime(tasa, t, 1.2);
+      L.canto.forEach((u, i) => { const c = can[i]; if (!c || !con || debajo && i) { alli(u, 0, 0, 0, 0, 1); return; } alli(u, c[1].x, debajo ? 3 : 4.6, c[1].z, con * (i ? 0.3 : 1) * (debajo ? 0.62 : 1), o.modo === "calma" ? 9 : 12); if (u.s) u.s.playbackRate.setTargetAtTime(tasa * (i ? L.afina : 1), t, 1.2); });
       if (!jug || est.fin || j.caido > 0) return;
       const mud = lej.find(a => m.aves[a[2]].t === "mudo"), cer = lej[0];
       if ((R.mu -= dt) <= 0) { R.mu = azar(5, 10); if (mud && mud[0] < 9) { const D = suena(elige("mudo", 2), { v: 0.9, r: azar(0.85, 1.05), en: en(mud[1], 4.5), d: 5, eco: 0.5 }); if (mud[0] < 6) di("algo chasquea la garganta", D, mud[1]); } }

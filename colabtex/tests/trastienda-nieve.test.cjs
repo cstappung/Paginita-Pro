@@ -59,6 +59,9 @@ test("cumbre: están sus textos, sus letreros y cada sonido que pide", async () 
   assert.ok(n.pista(e).length > 10); assert.ok(n.resumen(e).every(a => a.length === 2)); for (const k of ["frio", "mudo", "ojos", "corre", "luz"]) assert.ok((X.porque(k, 7) || "").length > 10, "sin explicación: " + k);
   for (const [, k] of fs.readFileSync(R + "nieve.js", "utf8").matchAll(/prueba\("(\w+)"/g)) assert.ok(n.usa[k], "sin letrero para usar: " + k);
   const A = path.join(__dirname, "../../juegos/trastienda/audio/"), lee = q => JSON.parse(fs.readFileSync(A + q + ".json", "utf8")), a = { ...lee("efectos"), ...lee("nieve") }, { OTRO } = await carga("sonido.js");
+  // Cada nombre que pide el código, y que ningún sonido apunte más allá del final de la tira
+  const src = fs.readFileSync(path.join(__dirname, "../src/trastienda/nieve/sonido.js"), "utf8"); for (const [, q] of src.matchAll(/(?:suena|bucle|fijo)\("([a-z_A-Z0-9]+)"/g)) assert.ok(a[q] || OTRO[7][q], "no existe: " + q);
+  const nv = lee("nieve"), fin = Math.max(...Object.values(nv).map(q => q[0] + q[1])), largo = fs.statSync(A + "nieve.mp3").size * 8 / 80000; assert.ok(!nv.l_cancion || Math.abs(largo - fin) < 1, `la tira dura ${largo.toFixed(1)} s y el índice llega a ${fin.toFixed(1)}`);
   for (const [k, v] of Object.entries(OTRO[7])) if (Array.isArray(v)) for (let i = 0; i < v[1]; i++) assert.ok(a[v[0] + i], `${k}: falta ${v[0]}${i}`); else assert.ok(a[v], `${k}: falta ${v}`);
 });
 test("cumbre: lo que se jugó cuando el supermercado era el 7 pasa al 8, una sola vez", async () => {
