@@ -25,6 +25,23 @@ not the key: every write is re-checked by the rules. The tabs:
   `auditados/<cat>/<uid>` (`pruebasPendientes`); each verdict is written
   there, so no admin downloads the same proof twice. Rows marked by hand
   (`h: true`) stop showing their signals.
+- **Videos** (`shorts.js`, December 2026): the real replays of the club
+  records as 1080 × 1920 videos for TikTok, Reels and Shorts. `shorts-datos.js`
+  (pure: tables, order, the stretch shown), `shorts-escena.js` (the frame,
+  canvas only), `shorts-video.js` (WebCodecs + `mp4-muxer`, frame by frame,
+  never a screen recording); `tests/shorts.test.cjs`. Rules:
+  - It covers every game `crearRepro` knows, ALETEO and BBTAN included. A new
+    game there needs its row in `TABLAS`, its phrase in `POR_JUEGO` and its
+    `PIEL`. Tetris ELO and bots stay out: `reproTetris` only draws one well.
+  - The proof goes through `verificaClub` before it is shown, and nothing is
+    written to `auditados`.
+  - **The player's name starts off**: publishing it needs their permission.
+  - Text stays between y 150 and 1600: the apps cover the rest. The game's
+    video always ends under 3 minutes (Shorts' limit).
+  - The tab lives in its own node (`videos.el`): `pinta()` moves it whole, and
+    with it open `datos` updates only its list, or an open `<select>` closes.
+  - No sound: replays carry none. H.264 first; VP9 is the fallback and the
+    tab says that TikTok and Instagram may refuse it.
 - **Monedas**: `ajustesMonedas/<uid>/<id>` = `{n, m, por, at}`, write-once,
   never deleted, read by everyone (it is part of every balance:
   `watchLogros` listens to it and `ganadoDe` adds it as `partes.ajustes`).
