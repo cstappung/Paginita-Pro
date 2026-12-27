@@ -1032,7 +1032,11 @@
 
   // Para probar desde la consola. Cambiar el estado a mano no sirve para la clasificación: el verificador rehace la partida.
   window.__trigon = { estado: () => E, motor: M, sonidos, repinta: () => { pintaTablero(); pintaMano(); pintaMarcador(); } };
-  if (!retoma()) {
+  // `?repite=1`: la página la abrió la pestaña «Videos» del panel; no se juega aquí (repite.js).
+  if (/[?&]repite=1(&|$)/.test(location.search)) {
+    E = null;
+    const s = document.createElement('script'); s.src = 'repite.js?v=trigon-1'; document.head.append(s);
+  } else if (!retoma()) {
     const s = new Uint32Array(1); crypto.getRandomValues(s);
     E = M.nueva(s[0], CUENTA, dificultad);
     eligeModo(dificultad);

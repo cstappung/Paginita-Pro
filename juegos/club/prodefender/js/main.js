@@ -1527,6 +1527,49 @@
     AU.setIntensity(game.bosses.length && !game.over ? 1 : 0);
   }
 
+  // ------------------------------ Repetición ------------------------------
+  // Una partida guardada, rehecha en este mismo lienzo y al ritmo de quien la pide (el
+  // panel de Videos): sin bucle propio, sin sonido y sin guardar ni mandar nada.
+  if (PARAMS.get('repite') === '1') {
+    window.__repite = p => {
+      const vista = { vt: 0, selected: null, placing: null, mouse: null, lw: 1 };
+      let R, resto, cartel;
+      cv.width = W * 1.2; cv.height = H * 1.2;
+      const avisa = () => {
+        for (const ev of R.game.events) {
+          if (ev.type === 'roundStart') cartel = { t: `Ronda ${ev.round}`, v: 1.6 };
+          else if (ev.type === 'boss') cartel = { t: `☠ ${ev.enemy.name || ev.enemy.d.name}`, v: 2.4 };
+        }
+        R.game.events.length = 0;
+      };
+      const rep = {
+        ancho: cv.width, alto: cv.height,
+        reinicia() { R = PR.repite(p); resto = 0; cartel = null; vista.vt = 0; PD.Render.lastT = 0; PD.Render.bgKey = ''; },
+        avanza(ms) {
+          resto += ms / 1000; vista.vt += ms / 1000;
+          if (cartel && (cartel.v -= ms / 1000) <= 0) cartel = null;
+          while (resto >= STEP) { resto -= STEP; if (!R.paso()) { resto = 0; break; } if (R.game.events.length) avisa(); }
+        },
+        pinta() {
+          PD.Render.frame(ctx, R.game, vista);
+          if (cartel) {
+            ctx.save(); ctx.globalAlpha = Math.min(1, cartel.v / 0.4);
+            ctx.font = '700 54px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+            ctx.lineWidth = 10; ctx.strokeStyle = 'rgba(12,6,20,0.85)'; ctx.fillStyle = '#ffe14d';
+            ctx.strokeText(cartel.t, W / 2, H * 0.26); ctx.fillText(cartel.t, W / 2, H * 0.26);
+            ctx.restore();
+          }
+          return cv;
+        },
+        marcador: () => [['Ronda', R.game.active ? R.game.round + 1 : R.game.round], ['Vidas', R.game.lives], ['Oro', Math.floor(R.game.money)]]
+      };
+      rep.reinicia();
+      rep.dur = R.total * 1000 / 60 + 1200;
+      return rep;
+    };
+    return;
+  }
+
   // ---------------------------- Bucle principal ---------------------------
   let last = performance.now(), acc = 0, slowT = 0;
   function loop(now) {

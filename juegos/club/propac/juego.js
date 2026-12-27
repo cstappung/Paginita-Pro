@@ -14,6 +14,8 @@
   const M = window.PropacMotor, Club = window.Club;
   const $ = id => document.getElementById(id);
   const CATEGORIA = 'club-propac-puntos';
+  // `?repite=1`: la página la abrió la pestaña «Videos» del panel (juegos/club/CLAUDE.md, «Repeticiones»).
+  const REPITE = /[?&]repite=1(&|$)/.test(location.search);
   const TS = 24, HUD = 34;                       // px lógicos por casilla y franjas del lienzo
   // La letra chica del marcador dibujado: en el teléfono el lienzo se encoge y con 8 px no se leía.
   const CHICA = (document.documentElement.classList.contains('club-cel') ? 10 : 8) + 'px "Press Start 2P", monospace';
@@ -38,6 +40,7 @@
   const lienzo = $('lienzo'), ctx = lienzo.getContext('2d'), escenario = $('escenario');
   let k = 1, ox = 0, oy = 0, dpr = 1;
   function mide() {
+    if (REPITE) return;
     const caja = lienzo.getBoundingClientRect();
     dpr = Math.min(2.5, window.devicePixelRatio || 1);
     const w = Math.max(1, Math.round(caja.width * dpr)), h = Math.max(1, Math.round(caja.height * dpr));
@@ -815,20 +818,50 @@
         if (E.estado === 'fin') { termina(false); break; }
       }
     }
-    const s = dt / 1000;
-    if (!pausado) {
-      for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.x += q.vx; q.y += q.vy; q.vx *= 0.92; q.vy *= 0.92; if ((q.v -= s) <= 0) parts.splice(i, 1); }
-      for (let i = textos.length - 1; i >= 0; i--) if ((textos[i].v -= s * 0.9) <= 0) textos.splice(i, 1);
-      for (let i = ondas.length - 1; i >= 0; i--) if ((ondas[i].v -= s * 1.8) <= 0) ondas.splice(i, 1);
-      for (let i = rastro.length - 1; i >= 0; i--) if ((rastro[i].v -= s * 3.5) <= 0) rastro.splice(i, 1);
-      sacudida = Math.max(0, sacudida - s * 1.6); destello = Math.max(0, destello - s * 1.5);
-    }
+    if (!pausado) pasaEfectos(dt / 1000);
     dibuja(t, estado === 'jugando' && !pausado ? clamp(acc / PASO_MS, 0, 1) : 1);
     musica();
     suenaOjos(t);
     pintaMarcador();
     requestAnimationFrame(frame);
   }
+  function pasaEfectos(s) {
+    for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.x += q.vx; q.y += q.vy; q.vx *= 0.92; q.vy *= 0.92; if ((q.v -= s) <= 0) parts.splice(i, 1); }
+    for (let i = textos.length - 1; i >= 0; i--) if ((textos[i].v -= s * 0.9) <= 0) textos.splice(i, 1);
+    for (let i = ondas.length - 1; i >= 0; i--) if ((ondas[i].v -= s * 1.8) <= 0) ondas.splice(i, 1);
+    for (let i = rastro.length - 1; i >= 0; i--) if ((rastro[i].v -= s * 3.5) <= 0) rastro.splice(i, 1);
+    sacudida = Math.max(0, sacudida - s * 1.6); destello = Math.max(0, destello - s * 1.5);
+  }
+
+  /* ---------- Repetición ----------
+     Una partida guardada, rehecha en este mismo lienzo y a paso de quien la
+     pide: sin bucle propio, sin sonido y sin mandar ni guardar nada. */
+  if (REPITE) window.__repite = p => {
+    const jugadas = M.decodifica(p.j);
+    if (!jugadas) throw new Error('jugadas ilegibles');
+    k = 2; ox = oy = 0; lienzo.width = LW * k; lienzo.height = LH * k;
+    let j, sig;
+    const R = {
+      dur: p.n * PASO_MS + 900, ancho: lienzo.width, alto: lienzo.height,
+      reinicia() {
+        E = M.nueva(p.s, p.u, p.v); estado = 'jugando'; jug = []; ult = 0; cola = []; acc = 0; antes = null; banner = null; paredes = null;
+        parts.length = textos.length = ondas.length = 0; rastro = []; sacudida = destello = 0; j = 0; sig = jugadas.length ? jugadas[0][0] : Infinity;
+        eventos();
+      },
+      avanza(ms) {
+        acc += ms;
+        while (acc >= PASO_MS && E.tick < p.n && E.estado !== 'fin') {
+          acc -= PASO_MS;
+          while (sig === E.tick) { M.entrada(E, jugadas[j][1]); sig = ++j < jugadas.length ? sig + jugadas[j][0] : Infinity; }
+          tic(); pasaEfectos(1 / M.TPS);
+        }
+      },
+      pinta(t) { dibuja(t, clamp(acc / PASO_MS, 0, 1)); return lienzo; },
+      marcador: () => [['Puntos', E.puntos], ['Nivel', E.nivel]]
+    };
+    R.reinicia();
+    return R;
+  };
 
   /* ---------- Mando ---------- */
   if (window.Mando) {
@@ -887,5 +920,5 @@
   if (Club) Club.category(CATEGORIA);
   mide();
   pintaMarcador();
-  requestAnimationFrame(t => { ultimo = t; frame(t); });
+  if (!REPITE) requestAnimationFrame(t => { ultimo = t; frame(t); });
 })();

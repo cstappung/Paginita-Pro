@@ -153,6 +153,16 @@ const VIGENTES = (() => {
   }
   return s;
 })();
+/* Las tablas de un juego con sus nombres, en el orden de los botones:
+   [{cat, modo}]. La usa la pestaña «Videos» (shorts-datos.js), para que un
+   reino, un mapa o una canción nueva salga ahí sin tocar nada más. */
+export function tablasDe(k) {
+  const d = SOLO[k];
+  if (!d) return [];
+  let combos = [{ e: Object.assign({}, d.def || {}), n: [] }];
+  for (const f of d.filas) combos = combos.flatMap(c => f.ops.map(([v, t]) => ({ e: Object.assign({}, c.e, { [f.k]: v }), n: [...c.n, t] })));
+  return combos.map(c => ({ cat: d.cat(c.e), modo: c.n.join(" · ") }));
+}
 export const categoriaVigente = c => VIGENTES.has(String(c));
 
 /* La corona es SVG dibujado, no un emoji: cada sistema pinta 👑 a su

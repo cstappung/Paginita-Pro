@@ -69,3 +69,6 @@ effects (`trigon.mudo`). The melody drops out in the menu and after the end.
 if they sign in afterwards, and the game adopts what it left under the
 `invitado` account through `Club.deInvitado` (`docs/claude/juegos/salon.md`).
 Its proof may carry `u: "invitado"` for any owner (`DE_INVITADO`).
+
+`repite.js`, loaded only with `?repite=1`, replays a proof for the admin's
+videos (`juegos/club/CLAUDE.md`, «Repeticiones»).

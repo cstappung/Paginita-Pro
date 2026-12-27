@@ -8207,6 +8207,9 @@ html[data-tema=oscuro] .jg-adm-tabs .btn2.on{background:#ab8bff;color:#171522;bo
 .jg-sh-visor{aspect-ratio:9/16;max-height:78vh;max-width:100%;margin:0 auto;display:grid;place-items:center;overflow:hidden}
 .jg-sh-visor canvas{display:block;border-radius:16px}
 .jg-sh-cierra{display:none}
+.jg-sh-visor{position:relative}
+.jg-sh-prep{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;padding:10px 16px;border-radius:12px;background:#0d0b16e6;color:#fff;font-weight:600;font-size:14px;text-align:center;width:max-content;max-width:88%}
+.jg-sh-marco{position:fixed;left:0;top:0;width:1000px;height:1000px;border:0;opacity:0;pointer-events:none;z-index:-1}
 .jg-sh-visor.grande{position:fixed;inset:0;z-index:1000;max-height:none;aspect-ratio:auto;background:#000}
 .jg-sh-visor.grande canvas{border-radius:0}
 .jg-sh-visor.grande .jg-sh-cierra{display:block;position:absolute;top:max(10px,env(safe-area-inset-top));right:10px;width:44px;height:44px;border:0;border-radius:50%;background:#0008;color:#fff;font-size:18px;opacity:.55}
@@ -9557,7 +9560,7 @@ html[data-tema=oscuro] .hw-tela{background-image:var(--hw-tela-b);opacity:.28}
 }
 
 </style>
-<link rel="stylesheet" href="juegos/celular.css?v=202612272316">
+<link rel="stylesheet" href="juegos/celular.css?v=202612272342">
 </head>
 <body>
 <div id="app">
@@ -9607,6 +9610,6 @@ html[data-tema=oscuro] .hw-tela{background-image:var(--hw-tela-b);opacity:.28}
     <div id="pantalla"></div>
   </main>
 </div>
-<script src="juegos-app.js?v=202612272316"></script>
+<script src="juegos-app.js?v=202612272342"></script>
 </body>
 </html>

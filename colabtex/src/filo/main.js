@@ -3,6 +3,7 @@
    nada del juego: solo se reparte el paso del motor y el cuadro de pantalla. */
 import * as THREE from 'three';
 import motor from '../../../juegos/club/filo/motor.js';
+import grabacion from '../../../juegos/club/filo/repeticion.js';
 import NIVELES from '../../../juegos/club/filo/niveles/indice.js';
 import * as control from './control.js';
 import * as punteria from './punteria.js';
@@ -25,6 +26,8 @@ const DPR = { baja: 1, media: 1, alta: 1.5 };
 const caja = document.getElementById('filo'), lienzo = document.getElementById('lienzo');
 const TACTIL = matchMedia('(pointer:coarse)').matches;
 const Q = new URLSearchParams(location.search);
+/* Abierto solo para rehacer una carrera guardada (ver «Repetición», abajo). */
+const REPITE = Q.get('repite') === '1';
 
 // ---------- ajustes ----------
 /* Quien pide menos movimiento parte sin vaivén, pero no en modo tranquilo: ese
@@ -32,10 +35,10 @@ const Q = new URLSearchParams(location.search);
 const QUIETO = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const FABRICA = { sens: 1, invertir: false, volumen: 1, musica: 1, balanceo: !QUIETO, estela: !QUIETO, inclinacion: !QUIETO, tranquilo: false, silueta: true, calidad: 'auto' };
 let guardado = {}; try { guardado = JSON.parse(localStorage.getItem('filo.ajustes')) || {}; } catch (_) {}
-const ajustes = { ...FABRICA, ...guardado };
+const ajustes = REPITE ? { ...FABRICA, balanceo: true, estela: true, inclinacion: true, volumen: 0, musica: 0, silueta: false } : { ...FABRICA, ...guardado };
 const guarda = () => { try { localStorage.setItem('filo.ajustes', JSON.stringify(ajustes)); } catch (_) {} };
 /* En «auto» se parte de lo que el equipo parece aguantar y se baja si no llega. */
-let auto = ajustes.calidad === 'auto', calidad = ORDEN.includes(Q.get('c')) ? Q.get('c') : auto ? (TACTIL ? 'baja' : 'alta') : ajustes.calidad;
+let auto = ajustes.calidad === 'auto', calidad = ORDEN.includes(Q.get('c')) ? Q.get('c') : REPITE ? 'alta' : auto ? (TACTIL ? 'baja' : 'alta') : ajustes.calidad;
 
 // ---------- dibujante ----------
 let render;
@@ -52,8 +55,8 @@ const cambia = e => { estado = e; for (const m of lista()) m.cambia?.(e); };
 const oido = sonido.crea({ ajustes, url });            // el audio sobrevive al cambio de nivel
 
 function tamano() {
-  const w = caja.clientWidth || innerWidth, h = caja.clientHeight || innerHeight;
-  render.setPixelRatio(+Q.get('dpr') || Math.min(devicePixelRatio, DPR[calidad]));
+  const w = REPITE ? 720 : caja.clientWidth || innerWidth, h = REPITE ? 900 : caja.clientHeight || innerHeight;
+  render.setPixelRatio(REPITE ? 1.5 : +Q.get('dpr') || Math.min(devicePixelRatio, DPR[calidad]));
   render.setSize(w, h, false);
   if (ctx) { ctx.camara.aspect = w / h; ctx.camara.updateProjectionMatrix(); M.salida.mide(w, h); }
 }
@@ -85,7 +88,7 @@ async function pon(id) {
   cuadroDe(.016, 0); for (const q of lista()) q.calienta?.(false);
   portada();
 }
-const lista = () => M ? [M.control, M.camara, M.mundo, M.moviles, M.enemigos, M.cortes, M.puerta, M.espada, M.sonido, M.marcador, M.fantasma, M.salida].filter(Boolean) : [];
+const lista = () => M ? [M.control, M.camara, M.mundo, M.moviles, M.enemigos, M.cortes, M.puerta, M.espada, M.sonido, M.marcador, M.fantasma, M.salida].filter(m => m && !(REPITE && (m === M.sonido || m === M.marcador))) : [];
 
 function reinicia() {
   /* «Sin fin» sale distinto cada vez: la semilla va en la prueba para poder repetirlo. */
@@ -103,7 +106,7 @@ function espera1(dt) { if ((vuelta -= dt) > 0) return; vuelta = 0; corre.pausa(f
 /* En el celular se juega a pantalla completa y, si el teléfono deja, apaisado.
    Tiene que salir de un toque: por eso va aquí y no al cargar. */
 function completa(si) {
-  if (!TACTIL || !window.Club) return;
+  if (!TACTIL || REPITE || !window.Club) return;
   Club.pleno(si); const o = screen.orientation;
   try { if (si) setTimeout(() => o?.lock?.('landscape')?.catch?.(() => {}), 300); else o?.unlock?.(); } catch (_) {}
 }
@@ -114,7 +117,7 @@ function espera() { cambia('pausa'); corre.pausa(true); menus.muestra('lista', {
 function accion(que, v) {
   if (que === 'juega') { if (v && v !== ctx?.nivel) return pon(v).then(() => { if (ctx.nivel !== v || estado !== 'portada') return; reinicia(); if (TACTIL || !navigator.userActivation || navigator.userActivation.isActive) juega(); else espera(); }); reinicia(); juega(); }
   else if (que === 'sigue') { if (estado === 'pausa') est.partio ? sigue() : juega(); }
-  else if (que === 'pausa') { if (estado !== 'juega') return; cambia('pausa'); corre.pausa(true); M.control.deja?.(); menus.muestra('pausa', { ajustes, calidad }); }
+  else if (que === 'pausa') { if (estado !== 'juega' || REPITE) return; cambia('pausa'); corre.pausa(true); M.control.deja?.(); menus.muestra('pausa', { ajustes, calidad }); }
   else if (que === 'reinicia') { if (estado === 'carga') return; reinicia(); juega(); }
   else if (que === 'portada') { reinicia(); portada(); }
   else if (que === 'nivel') return pon(v);
@@ -165,5 +168,42 @@ addEventListener('gira', e => { if (e.detail.puesta) accion('pausa'); });
 window.__filo = { para: false, motor, NIVELES, accion, get est() { return est; }, get ctx() { return ctx; }, get M() { return M; }, get estado() { return estado; }, get calidad() { return calidad; },
   /* `avanza(n, lee)`: n pasos con la entrada que devuelva lee(est), y pinta uno (con `mudo`, ninguno). */
   avanza(n, lee, mudo) { const l = M.control.lee, mi = ctx.mira; if (lee) { let u = null; M.control.lee = () => u = motor.limpia(lee(est)); ctx.mira = () => u || est; } for (let i = 0; i < n && estado === 'juega'; i++) { acc = DT; pasos(0); } M.control.lee = l; if (!mudo) cuadroDe(n * DT, 1); ctx.mira = mi; return { dibujos: render.info.render.calls, triangulos: render.info.render.triangles, programas: render.info.programs.length }; } };
-requestAnimationFrame(cuadro);
-pon(Q.get('nivel') || NIVELES[0].id).catch(e => { console.error(e); menus.muestra('falla', { error: String(e && e.message || e) }); });
+/* ---------- Repetición ----------
+   Una carrera guardada, vuelta a correr en este mismo mundo y al ritmo de quien
+   la pide (el panel de Videos): vertical, sin bucle propio, sin sonido, sin
+   silueta y sin pasar por `carrera.js`, que es quien guarda y manda. */
+if (REPITE) window.__repite = async p => {
+  if (!p || p.v !== motor.VERSION) throw new Error('La carrera es de otra versión de FILO.');
+  await pon(p.l);
+  if (!ctx || ctx.nivel !== p.l) throw new Error('Ese nivel de FILO no se pudo abrir.');
+  let L, entrada, n, dt;
+  ctx.mira = () => entrada || est;
+  const reloj = ms => `${Math.floor(ms / 60000)}:${(ms % 60000 / 1000).toFixed(2).padStart(5, '0').replace('.', ',')}`;
+  const R = {
+    dur: p.n * DT * 1000 + 900, ancho: lienzo.width, alto: lienzo.height,
+    reinicia() {
+      est = motor.crea(ctx.trazado, ctx.trazado.tramos ? { semilla: p.o.semilla } : { poder: p.o.poder || '' });
+      L = grabacion.lee(p.j); entrada = null; n = acc = dt = 0;
+      for (const m of lista()) m.reinicia?.(est);
+      if (estado !== 'juega') cambia('juega');
+    },
+    avanza(ms) {
+      acc += ms / 1000; dt += ms / 1000;
+      for (; acc >= DT && n < p.n && !est.fin; n++) {
+        acc -= DT; entrada = L.paso();
+        if (L.error) throw new Error(L.error);
+        motor.paso(est, entrada);
+        for (const ev of est.ev) for (const m of lista()) m.evento?.(ev, est);
+      }
+      if (n >= p.n || est.fin) acc = DT;
+    },
+    pinta() { cuadroDe(Math.min(.1, dt), Math.min(1, acc / DT)); dt = 0; return lienzo; },
+    marcador: () => est.inf ? [['Metros', Math.floor(est.inf.metros)], ['Enemigos', est.inf.bajas]] : [['Tiempo', reloj(motor.tiempo(est))], ['Enemigos', est.malos.filter(q => !q.vivo).length]]
+  };
+  R.reinicia();
+  return R;
+};
+else {
+  requestAnimationFrame(cuadro);
+  pon(Q.get('nivel') || NIVELES[0].id).catch(e => { console.error(e); menus.muestra('falla', { error: String(e && e.message || e) }); });
+}

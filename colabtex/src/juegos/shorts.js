@@ -4,7 +4,8 @@
 
    Se elige juego, tabla y récord; se baja la prueba de esa partida (la
    única descarga), se verifica como en el riel y se rehace con el motor del
-   juego (repeticion.js). La escena está en shorts-escena.js, el tramo en
+   juego (repeticion.js), o lo rehace el propio juego en un marco oculto
+   (shorts-juegos.js, las tablas con `dentro`). La escena está en shorts-escena.js, el tramo en
    shorts-datos.js y el archivo lo arma shorts-video.js.
 
    El nombre del jugador empieza apagado: publicarlo es decisión de quien
@@ -12,10 +13,11 @@
 
    Vive en su propio nodo (`el`): el panel se repinta cada vez que alguien
    juega y lo mueve entero, sin cortar la vista ni la grabación. */
-import { TABLAS, tablaDe, mejores, marcaDe, POR_JUEGO, VELOCIDADES, DURACIONES, FRASE_MAX, guion, nombreArchivo } from "./shorts-datos.js";
+import { TABLAS, tablaDe, mejores, marcaDe, POR_JUEGO, VELOCIDADES, DURACIONES, FRASE_MAX, guion, instante, nombreArchivo } from "./shorts-datos.js";
 import { ANCHO, ALTO, pintaVideo } from "./shorts-escena.js";
 import { formatoPosible, grabaVideo } from "./shorts-video.js";
 import { crearRepro } from "./repeticion.js";
+import { abreEnJuego } from "./shorts-juegos.js";
 import { verificaClub } from "./solo/verifica.js";
 import { formatoTiempo } from "./rieles-datos.js";
 
@@ -30,6 +32,7 @@ export function crearShorts(ctx) {
   let solo = null, cat = "", fila = null, repro = null, estado = "", turno = 0, muerto = false;
   let segundos = 30, vel = 1, desde = NaN, frase = "", conNombre = false;
   let g = null, v = 0, corre = true, antes = 0, raf = 0, logo = null;
+  let prepara = null, demora = 0;                 // {meta} mientras se rehace la partida hasta ahí; lo que tardó la vez más larga
   let grabando = null, archivo = null;            // {p} mientras graba; {url, nombre, file, peso, formato} al terminar
 
   el.innerHTML = `<div class="jg-adm-caja jg-sh-elige">
@@ -38,6 +41,7 @@ export function crearShorts(ctx) {
       <ol class="jg-sh-lista"></ol></div>
     <div class="jg-sh-taller" hidden>
       <div class="jg-sh-visor"><canvas aria-label="Vista previa del video"></canvas>
+        <p class="jg-sh-prep" role="status" hidden></p>
         <button type="button" class="jg-sh-cierra" data-chico aria-label="Cerrar">✕</button></div>
       <div class="jg-adm-caja jg-sh-mandos">
         <div class="jg-adm-ctl"><button type="button" class="btn2" data-pp aria-label="Pausa">❚❚</button>
@@ -67,7 +71,7 @@ export function crearShorts(ctx) {
   function pintaFilas() {
     const t = tablaDe(cat);
     q(".jg-sh-lista").innerHTML = filasDe(cat).map(f => `<li><button type="button" class="btn2${fila && fila.partida === f.partida && fila.uid === f.uid ? " on" : ""}" data-uid="${esc(f.uid)}">
-      <b>${f.puesto}</b> <span translate="no">${esc(ctx.nombre(f.uid) || f.nombre || "Jugador")}</span> <small>${esc(marcaDe(t, f))}${t.menor ? "" : ` · ${formatoTiempo(f.tiempo)}`}</small></button></li>`).join("");
+      <b>${f.puesto}</b> <span translate="no">${esc(ctx.nombre(f.uid) || f.nombre || "Jugador")}</span> <small>${esc(marcaDe(t, f))}${t.menor || t.sinTiempo ? "" : ` · ${formatoTiempo(f.tiempo)}`}</small></button></li>`).join("");
   }
   /* Las tablas nuevas que manda el panel. Con un <select> abierto o el
      video a medias no se tocan los menús: solo la lista. */
@@ -80,7 +84,7 @@ export function crearShorts(ctx) {
   async function elige(f) {
     if (grabando) return;
     const mio = ++turno, tabla = tablaDe(cat);
-    fila = Object.assign({ cat }, f); repro = null; suelta();
+    fila = Object.assign({ cat }, f); cierraRepro(); suelta();
     pintaFilas();
     taller.hidden = true; di("Bajando la partida…");
     let r = null, error = "";
@@ -89,17 +93,20 @@ export function crearShorts(ctx) {
       const prueba = pr && pr.d ? JSON.parse(pr.d) : null;
       if (!prueba) error = "Esta partida es de antes de que se guardaran las repeticiones. Prueba con otra.";
       else {
-        const motivo = await verificaClub(tabla.juego, { categoria: cat, puntos: f.puntos, tiempo: f.tiempo, partida: f.partida }, prueba, { uid: f.uid, ahora: Number.isFinite(pr.at) ? pr.at : undefined });
+        const motivo = await verificaClub(tabla.verifica || tabla.juego, { categoria: cat, puntos: f.puntos, tiempo: f.tiempo, partida: f.partida }, prueba, { uid: f.uid, ahora: Number.isFinite(pr.at) ? pr.at : undefined });
         if (motivo) error = "El verificador no acepta esta partida: " + motivo;
+        else if (muerto || mio !== turno) return;
+        else if (tabla.dentro) { di("Abriendo el juego…"); r = await abreEnJuego(tabla.juego, prueba, fila, () => !muerto && mio === turno); }
         else if (!(r = crearRepro(tabla.juego, prueba))) error = "Esta partida no se puede rehacer.";
       }
-    } catch (e) { error = "No se pudo bajar la partida: " + (e && e.message || e); }
-    if (muerto || mio !== turno) return;
+    } catch (e) { error = "No se pudo abrir la partida: " + (e && e.message || e); }
+    const sobra = () => { if (!muerto && mio === turno) return false; if (r && r.destruir) r.destruir(); return true; };
+    if (sobra()) return;
     di(error);
     if (!r) return;
     await Promise.all([cargaLogo(), ...FUENTES.map(x => document.fonts ? document.fonts.load(x).catch(() => {}) : null)]);
-    if (muerto || mio !== turno) return;
-    repro = r;
+    if (sobra()) return;
+    repro = r; demora = 0;
     const base = POR_JUEGO[tabla.juego];
     vel = base.vel; frase = base.frase; desde = NaN;
     q("[data-vel]").value = String(vel); q("[data-seg]").value = String(segundos); q("[data-frase]").value = frase; q("[data-nombre]").checked = conNombre;
@@ -115,7 +122,24 @@ export function crearShorts(ctx) {
   }
   const cargaLogo = () => logo ? Promise.resolve() : new Promise(r => { const i = new Image(); i.onload = () => { logo = i; r(); }; i.onerror = () => r(); i.src = "marca/paginita-pro.png"; });
 
+  function cierraRepro() { prepara = null; dicePrep(-1); if (repro && repro.destruir) repro.destruir(); repro = null; }
+
   /* ---------- la vista previa ---------- */
+  /* Los juegos que se muestran a sí mismos no saltan: llegar al minuto
+     veinte es jugar veinte minutos. Se hace de a pedazos, con su avance a la
+     vista. true cuando la partida quedó en `meta`. */
+  async function llega(meta, sigue = () => true) {
+    const r = repro, yo = prepara = { meta }, desde = performance.now();
+    let ok = false;
+    try { ok = await r.prepara(meta, p => { if (performance.now() - desde > 300) dicePrep(p); }, () => prepara === yo && !muerto && sigue()); }
+    catch (e) { if (prepara === yo) { console.warn("[videos]", e); taller.hidden = true; cierraRepro(); di("La partida no se pudo rehacer: " + (e && e.message || e)); } return false; }
+    if (prepara !== yo) return false;
+    prepara = null; dicePrep(-1);
+    if (ok) demora = Math.max(demora, performance.now() - desde);
+    antes = performance.now();
+    return ok;
+  }
+  function dicePrep(p) { const e = q(".jg-sh-prep"); e.hidden = p < 0; if (p >= 0) e.textContent = `Preparando la partida… ${Math.floor(p * 100)} %`; }
   const escena = () => { const t = tablaDe(fila.cat); return { repro, guion: g, juego: t.juego, titulo: t.titulo, modo: t.modo, frase, marca: marcaDe(t, fila), puesto: fila.puesto, nombre: conNombre ? ctx.nombre(fila.uid) || fila.nombre : "", logo }; };
   /* Rehace el guion tras cambiar algo; el video ya creado deja de valer. */
   function arma() {
@@ -132,7 +156,12 @@ export function crearShorts(ctx) {
     raf = muerto || !repro ? 0 : requestAnimationFrame(cuadro);
     const dt = Math.min(200, ahora - antes); antes = ahora;
     if (!raf || grabando || !el.isConnected || taller.hidden) return;
-    if (corre) { v += dt; if (v >= g.total) v = 0; }
+    if (corre && !prepara) { v += dt; if (v >= g.total) { if (demora > 1500) { v = g.total; pausa(true); } else v = 0; } }   // si volver al principio es lento, se queda al final
+    if (repro.prepara) {
+      const meta = instante(g, v).juego;
+      if (prepara ? Math.abs(meta - prepara.meta) > 1 : meta < repro.ahora - 1 || meta > repro.ahora + 4000 * Math.max(1, vel)) llega(meta);
+      if (prepara || !repro) return;
+    }
     const w = visor.clientWidth, h = visor.clientHeight, k = Math.min(w / ANCHO, h / ALTO), dpr = Math.min(2, window.devicePixelRatio || 1);
     if (!(k > 0)) return;
     const pw = Math.round(ANCHO * k * dpr), ph = Math.round(ALTO * k * dpr);
@@ -143,7 +172,7 @@ export function crearShorts(ctx) {
     q("[data-v]").value = String(Math.round(v));
     q(".jg-adm-t").textContent = `${formatoTiempo(v)} / ${formatoTiempo(g.total)}`;
   }
-  function pausa(si) { corre = !si; const b = q("[data-pp]"); b.textContent = corre ? "❚❚" : "▶"; b.setAttribute("aria-label", corre ? "Pausa" : "Ver"); }
+  function pausa(si) { corre = !si; if (corre && g && v >= g.total - 1) v = 0; const b = q("[data-pp]"); b.textContent = corre ? "❚❚" : "▶"; b.setAttribute("aria-label", corre ? "Pausa" : "Ver"); }
   function grande(si) {
     if (visor.classList.contains("grande") === si) return;
     visor.classList.toggle("grande", si);
@@ -169,7 +198,8 @@ export function crearShorts(ctx) {
       else {
         salida.innerHTML = `<progress max="1" value="0"></progress>`;
         const barra = q("progress"), c = canvas.getContext("2d");
-        const blob = await grabaVideo({ ancho: ANCHO, alto: ALTO, total: g.total, formato, sigue: () => yo.sigue && !muerto,
+        const listo = !repro.prepara || await llega(g.ini, () => yo.sigue);
+        const blob = listo && yo.sigue && await grabaVideo({ ancho: ANCHO, alto: ALTO, total: g.total, formato, sigue: () => yo.sigue && !muerto,
           pinta: (cx, ms) => pintaVideo(cx, d, ms),
           avance: (p, cv) => { barra.value = p; c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(cv, 0, 0, canvas.width, canvas.height); } });
         if (blob && !muerto) {
@@ -217,7 +247,7 @@ export function crearShorts(ctx) {
   return {
     el, datos,
     destruir() {
-      muerto = true; if (raf) cancelAnimationFrame(raf);
+      muerto = true; cierraRepro(); if (raf) cancelAnimationFrame(raf);
       grande(false); suelta();
       document.removeEventListener("fullscreenchange", alSalirPantalla);
       document.removeEventListener("keydown", alTecla);

@@ -954,6 +954,12 @@
   });
   pintaPc();
 
+  // `?repite=1`: la página la abrió la pestaña «Videos» del panel; aquí no se juega (repite.js).
+  if (/[?&]repite=1(&|$)/.test(location.search)) {
+    const q = document.createElement('script'); q.src = 'repite.js?v=repite-1'; document.head.append(q);
+    return;
+  }
+
   $('sonido').textContent = sonido ? '🔊' : '🔈';
   ponModo();
   /* Una batalla que quedó a medias se cobra al saber el ELO de la nube; para

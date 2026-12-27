@@ -3,7 +3,12 @@
    caja de 1080 × 1920 sin salirse ni decir el nombre si no se pidió. */
 const {test}=require('node:test'),assert=require('node:assert/strict'),esbuild=require('esbuild'),fs=require('node:fs');
 const carga=entry=>{const mod={exports:{}};new Function('module','exports','require',esbuild.buildSync({entryPoints:[entry],bundle:true,format:'cjs',platform:'node',write:false}).outputFiles[0].text)(mod,mod.exports,require);return mod.exports;};
-const D=carga('src/juegos/shorts-datos.js'),E=carga('src/juegos/shorts-escena.js');
+/* Las tablas salen de la clasificación (ranks.js), que al cargar escucha a la
+   ventana: se le presta una mientras carga. */
+const VENTANA={window:globalThis,document:{addEventListener(){},documentElement:{}},addEventListener(){}};
+Object.assign(globalThis,VENTANA);
+const D=carga('src/juegos/shorts-datos.js'),E=carga('src/juegos/shorts-escena.js'),J=carga('src/juegos/shorts-juegos.js');
+for(const k in VENTANA)delete globalThis[k];
 
 test('El video muestra el final de la partida y dura lo pedido',()=>{
   const g=D.guion({dur:200000,segundos:30,vel:1});
@@ -31,7 +36,7 @@ test('Los récords salen en orden, sin vetados ni filas sin partida',()=>{
 });
 test('Cada tabla tiene su juego en repeticion.js y su frase',()=>{
   const src=fs.readFileSync('src/juegos/repeticion.js','utf8'),fab=/const FABRICAS = \{([^}]*)\}/.exec(src)[1];
-  for(const t of D.TABLAS){assert.ok(fab.includes(t.juego+':'),t.juego);assert.ok(D.POR_JUEGO[t.juego].frase.length<=D.FRASE_MAX);assert.ok(D.VELOCIDADES.includes(D.POR_JUEGO[t.juego].vel));}
+  for(const t of D.TABLAS){assert.ok(t.dentro?J.DENTRO[t.juego]:fab.includes(t.juego+':'),t.juego);assert.ok(D.POR_JUEGO[t.juego].frase.length<=D.FRASE_MAX);assert.ok(D.VELOCIDADES.includes(D.POR_JUEGO[t.juego].vel));}
   assert.equal(new Set(D.TABLAS.map(t=>t.cat)).size,D.TABLAS.length);
 });
 test('El nombre del archivo no lleva tildes ni signos',()=>{
@@ -60,4 +65,43 @@ test('La escena: la partida cabe en su caja y el nombre solo sale si se pide',()
     const f=lienzo();E.pintaVideo(f,d,guion.total);
     assert.ok(f.textos.some(x=>x.t==='paginita-pro.cl'));
   }
+});
+
+/* Los que se muestran dentro del propio juego (shorts-juegos.js). */
+test('Los juegos que se muestran a sí mismos: página, gancho y verificador de cada uno',()=>{
+  const juegos=[...new Set(D.TABLAS.filter(t=>t.dentro).map(t=>t.juego))];
+  assert.deepEqual(juegos.sort(),Object.keys(J.DENTRO).sort());
+  const V=fs.readFileSync('src/juegos/solo/verifica.js','utf8'),verif=/VERIFICADORES = \{([^}]*)\}/.exec(V)[1].split(',').map(x=>x.trim());
+  for(const j of juegos){
+    const html=J.DENTRO[j].split('?')[0],dir=html.replace(/[^/]*$/,'');
+    const pagina=fs.readFileSync('../'+html,'utf8');
+    /* El gancho puede venir en un script de la página o en `repite.js`, que ese script carga solo para esto. */
+    const srcs=[...pagina.matchAll(/<script[^>]*src="([^"?]+)/g)].map(m=>'../'+dir+m[1]).filter(x=>fs.existsSync(x));
+    const con=srcs.filter(x=>/repite=1|['"]repite['"]|REPITE/.test(fs.readFileSync(x,'utf8')));
+    assert.ok(con.length,j+': la página no mira ?repite=1');
+    const todo=[...con,...con.map(x=>x.replace(/[^/]*$/,'repite.js')).filter(x=>fs.existsSync(x))].map(x=>fs.readFileSync(x,'utf8')).join('');
+    assert.ok(todo.includes('window.__repite'),j+': falta window.__repite');
+    const t=D.TABLAS.find(x=>x.dentro&&x.juego===j);
+    assert.ok(verif.includes(t.verifica||t.juego),j+': sin verificador');
+  }
+});
+test('Las marcas se dicen como en la clasificación',()=>{
+  const m=(cat,puntos,tiempo)=>D.marcaDe(D.tablaDe(cat),{puntos,tiempo});
+  assert.equal(m('club-filo-techos1',1,48350),'0:48,35');assert.equal(m('club-filo-sinfin',372,1),'372 m');
+  assert.equal(m('club-boxhead-patio',23,1),'ronda 23');assert.equal(m('club-tetris-elo',1523,12),'1.523 ELO');assert.equal(m('club-typerace-en-50',90,1),'90 ppm');
+  assert.equal(D.tablaDe('club-filo-techos1').menor,true);assert.equal(D.tablaDe('club-filo-sinfin').menor,false);
+});
+test('Una marca hecha en sala no tiene repetición, pero su puesto cuenta',()=>{
+  const l=D.mejores({a:{puntos:9,tiempo:1,partida:'x',con:['b']},b:{puntos:5,tiempo:1,partida:'y'}},{});
+  assert.deepEqual(l.map(x=>[x.uid,x.puesto]),[['b',2]]);
+});
+test('El juego de adentro avanza a pedazos, vuelve a empezar para retroceder y se puede cortar',async()=>{
+  let t=0,vueltas=0,mayor=0;
+  const r=J.envuelve({dur:90000,ancho:100,alto:100,reinicia(){t=0;vueltas++;},avanza(ms){t+=ms;mayor=Math.max(mayor,ms);},pinta(){},marcador:()=>[['a',1]]},()=>{});
+  const avances=[];
+  assert.equal(await r.prepara(60000,p=>avances.push(p)),true);
+  assert.equal(t,60000);assert.equal(r.ahora,60000);assert.equal(vueltas,0);assert.ok(mayor<=1000);assert.equal(avances.at(-1),1);
+  r.en(60500);assert.equal(t,60500);r.en(1000);assert.equal(t,1000);assert.equal(vueltas,1);r.en(1e9);assert.equal(t,90000);assert.ok(r.fin);
+  let n=0;const lento=J.envuelve({dur:9e6,ancho:1,alto:1,reinicia(){},avanza(){const h=performance.now()+40;while(performance.now()<h);},pinta(){},marcador:()=>[]},()=>{});
+  assert.equal(await lento.prepara(9e6,null,()=>++n<2),false,'elegir otra partida corta la preparación');
 });

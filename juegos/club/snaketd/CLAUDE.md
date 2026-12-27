@@ -52,3 +52,5 @@ speed**. Do not add a speed selector or a third mode without asking her.
 Six tables, `club-snaketd-(isla|locura)-(chico|mediano|grande)`. Each record
 pays 1 coin per 50 points (`extraRecord`). Guest scores pass to the account
 (`DE_INVITADO`).
+
+`?repite=1` (`window.__repite` in `juego.js`) replays a proof for the admin's videos (`juegos/club/CLAUDE.md`, «Repeticiones»).

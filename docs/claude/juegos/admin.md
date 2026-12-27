@@ -30,9 +30,15 @@ not the key: every write is re-checked by the rules. The tabs:
   (pure: tables, order, the stretch shown), `shorts-escena.js` (the frame,
   canvas only), `shorts-video.js` (WebCodecs + `mp4-muxer`, frame by frame,
   never a screen recording); `tests/shorts.test.cjs`. Rules:
-  - It covers every game `crearRepro` knows, ALETEO and BBTAN included. A new
-    game there needs its row in `TABLAS`, its phrase in `POR_JUEGO` and its
-    `PIEL`. Tetris ELO and bots stay out: `reproTetris` only draws one well.
+  - Seven games are drawn by `crearRepro` (`repeticion.js`); the other nine
+    **draw themselves** in a hidden frame (`shorts-juegos.js`, contract in
+    `juegos/club/CLAUDE.md`, «Repeticiones»). Another game needs its row in
+    `TABLAS` (or `DENTRO`, whose tables come from `tablasDe` in `ranks.js`),
+    its phrase in `POR_JUEGO` and its `PIEL`.
+  - Replays cannot seek: reaching minute N replays N minutes, so `prepara`
+    does it in pieces with «Preparando la partida… N %» on screen.
+  - Rows made in a room (`con`) have no proof: they are not listed, but they
+    keep their place in the ranking.
   - The proof goes through `verificaClub` before it is shown, and nothing is
     written to `auditados`.
   - **The player's name starts off**: publishing it needs their permission.

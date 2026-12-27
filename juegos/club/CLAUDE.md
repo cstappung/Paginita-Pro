@@ -87,6 +87,29 @@ moving the clock forward does not shorten it) and in `localStorage`
 not **another account** on the same browser. Both are the player's own, so
 a console can delete them: the punishment deters, the rejection protects.
 
+## Repeticiones: the game shows its own replay (`?repite=1`)
+
+The admin's «Videos» tab (`docs/claude/juegos/admin.md`) opens these games in a
+hidden frame and copies their canvas (`colabtex/src/juegos/shorts-juegos.js`,
+`DENTRO`): PRO PACMAN, Snake Club 3D, PRO TILES, Trigon, Type Race, Tetris
+Batalla ELO, PRO DEFENDER, FILO and Pro BoxHead. The contract:
+
+- `window.__repite(prueba, fila)` returns, maybe through a promise, `{dur,
+  ancho, alto, reinicia(), avanza(ms), pinta(reloj) → canvas, marcador() →
+  [[name, value]…]}`. It rebuilds the proof with the game's own engine and
+  draws it with the game's own drawing.
+- With `?repite=1` the game has **no loop of its own, no sound, no saving and
+  never calls `Club.result`**. `pinta` animates with the clock it receives,
+  not `performance.now()`: the video is recorded frame by frame.
+- `avanza` must not draw: jumping to minute N replays N minutes in one go.
+- The hook lives in the game's script, or in a `repite.js` beside it that the
+  script loads only for this (Trigon, Type Race, Tetris).
+- **Changing how a game draws, or its proof format, can break its replay and
+  nothing in the game itself will show it**: open the tab and look. A proof
+  from an engine version the game no longer replays fails with a message.
+- Another game: its line in `DENTRO`, its row in `shorts-datos.js` and `PIEL`
+  (`shorts-escena.js`). After changing only a game's page, bump `v=videos-N`.
+
 ## Retos diarios: compartir y cuenta regresiva (`juegos/club/diario.js`)
 
 Sopa, Sudoku and Electrodle load `../diario.js` (before their game script,

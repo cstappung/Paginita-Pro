@@ -34,6 +34,8 @@
      una tabla por mapa con el nivel más alto al que llegaste, y cada partida
      manda su prueba para que la página la rehaga antes de guardarla. */
   const CLUB = !ONLINE && qs.get('club') === '1' && !!window.Club;
+  // Abierto para rehacer una partida guardada (ver «Repetición», al final): sin bucle propio.
+  const REPITE = !ONLINE && qs.get('repite') === '1';
   const CUENTA = qs.get('cuenta') || 'local';
   const catClub = m => 'club-boxhead-' + m;
   const PALETA = ['#e74c3c', '#3d8fe0', '#37c25b', '#f1c40f', '#a66bd6', '#e67e22', '#1abc9c', '#ecf0f1'];
@@ -2634,16 +2636,18 @@
   }
 
   let camX = 0, camY = 0, W = 0, H = 0, esc = 1, dpr = 1, leadX = 0, leadY = 0;
+  let cartel = null;              // solo en la repetición: el cartel de la ronda
+  const REPITE_W = 1080, REPITE_H = 1200, REPITE_ESC = REPITE_W / (13 * TS);   // 13 casillas de ancho: se ve bien en un video vertical
   function dibuja() {
-    dpr = Math.min(2, window.devicePixelRatio || 1);
-    const w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr);
+    dpr = REPITE ? 1 : Math.min(2, window.devicePixelRatio || 1);
+    const w = REPITE ? REPITE_W : Math.round(innerWidth * dpr), h = REPITE ? REPITE_H : Math.round(innerHeight * dpr);
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     W = w; H = h;
     cx.setTransform(1, 0, 0, 1, 0, 0);
     cx.fillStyle = '#1b1916'; cx.fillRect(0, 0, W, H);
     if (!M) { fondoMenu(); return; }
     // un hito del multiplicador acerca la cámara un instante
-    esc = clamp(Math.min(innerWidth / (22 * TS), innerHeight / (14 * TS)), 0.6, 3) * dpr * (1 + 0.07 * pulso * pulso);
+    esc = (REPITE ? REPITE_ESC : clamp(Math.min(innerWidth / (22 * TS), innerHeight / (14 * TS)), 0.6, 3) * dpr) * (1 + 0.07 * pulso * pulso);
     // cámara: se adelanta un poco hacia donde mira el personaje (18/14 px;
     // con 34/26 se movía demasiado al girar)
     let tx = M.ancho * TS / 2, ty = M.alto * TS / 2;
@@ -3170,6 +3174,7 @@
 
   let bannerT = null;
   function banner(t) {
+    if (REPITE) { cartel = { t, vida: 2.2 }; return; }   // la repetición lo pinta en el lienzo
     const b = $('banner');
     b.textContent = t; b.classList.add('ver');
     clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove('ver'), 2200);
@@ -3217,7 +3222,7 @@
   try { vistosC = new Set(JSON.parse(lee('boxhead.consejos', '[]'))); } catch {}
   const colaC = [];
   function consejo(id) {
-    if (!consejosOn || vistosC.has(id) || !CONSEJOS[id] || (cfg && cfg.mirando)) return;
+    if (REPITE || !consejosOn || vistosC.has(id) || !CONSEJOS[id] || (cfg && cfg.mirando)) return;
     vistosC.add(id);
     guarda('boxhead.consejos', JSON.stringify([...vistosC]));
     colaC.push(id);
@@ -3378,9 +3383,22 @@
     }
     requestAnimationFrame(cuadro);
   }
-  requestAnimationFrame(cuadro);
+  if (!REPITE) requestAnimationFrame(cuadro);
   // Con la pestaña oculta requestAnimationFrame se para: el mundo sigue igual.
   setInterval(() => { if (document.hidden && ONLINE) { ultimo = performance.now(); paso(0.1); } }, 100);
+
+  // Las jugadas de la prueba que tocan en este paso, desde la `i`; devuelve por dónde va.
+  function jugadasDelPaso(p, i) {
+    for (; i < p.j.length && p.j[i][0] === pasoN; i++) {
+      const j = p.j[i];
+      if (!Array.isArray(j) || !j.every(Number.isSafeInteger)) throw new Error('Una jugada de la prueba no tiene la forma esperada.');
+      if (j[1] === 0) repite.ent = entradaDe(j);
+      else if (ACCIONES[j[1]]) ACCIONES[j[1]](j[2]);
+      else throw new Error('Una jugada de la prueba no existe.');
+    }
+    if (i < p.j.length && !(p.j[i][0] > pasoN)) throw new Error('Las jugadas de la prueba no van en orden.');
+    return i;
+  }
 
   /* Rehace una partida de práctica desde su prueba, sin dibujar ni sonar
      (en el verificador del Club, que carga este archivo en un trabajador o
@@ -3394,20 +3412,55 @@
     repite = { ent: { dx: 0, dy: 0, vel: 1, mira: -1, fija: false, disp: false } };
     try {
       let i = 0;
-      while (!terminado && pasoN <= p.k) {
-        for (; i < p.j.length && p.j[i][0] === pasoN; i++) {
-          const j = p.j[i];
-          if (!Array.isArray(j) || !j.every(Number.isSafeInteger)) throw new Error('Una jugada de la prueba no tiene la forma esperada.');
-          if (j[1] === 0) repite.ent = entradaDe(j);
-          else if (ACCIONES[j[1]]) ACCIONES[j[1]](j[2]);
-          else throw new Error('Una jugada de la prueba no existe.');
-        }
-        if (i < p.j.length && !(p.j[i][0] > pasoN)) throw new Error('Las jugadas de la prueba no van en orden.');
-        paso(PASO);
-      }
+      while (!terminado && pasoN <= p.k) { i = jugadasDelPaso(p, i); paso(PASO); }
       return { nivel: nivelLocal, pasos: finPaso, pasoNivel, terminada: terminado, pts: yo.pts, k: yo.k, mul: yo.maxMul, jefes: yo.st.jefes };
     } finally { repite = null; }
   }
+  /* ---------- Repetición ----------
+     Una partida guardada, rehecha en este mismo lienzo y al ritmo de quien la
+     pide (el panel de Videos): sin bucle propio, sin sonido y sin guardar.
+     `repite` queda puesto: es lo que apaga las medallas, el récord y el envío. */
+  if (REPITE) window.__repite = p => {
+    const mapa = p && D.ORDEN_MAPAS[p.m];
+    if (!mapa || p.v !== 1 || p.ve !== VE || !Array.isArray(p.j)) throw new Error('La partida es de otra versión de Pro BoxHead.');
+    let i = 0;
+    const R = {
+      dur: (p.k + 1) * PASO * 1000 + 1200, ancho: REPITE_W, alto: REPITE_H,
+      reinicia() {
+        i = 0; mapaElegido = mapa; cartel = null; hs = 0;
+        practica(p.s >>> 0, false, p.u);
+        repite = { ent: { dx: 0, dy: 0, vel: 1, mira: -1, fija: false, disp: false } };
+        camX = NaN;
+      },
+      avanza(ms) {
+        acumula += ms / 1000;
+        while (acumula >= PASO) {
+          acumula -= PASO;
+          if (!terminado && pasoN <= p.k) { i = jugadasDelPaso(p, i); paso(PASO); }
+          else { T += PASO; efectos(PASO); }     // la muerte termina de verse
+          if (cartel && (cartel.vida -= PASO) <= 0) cartel = null;
+        }
+      },
+      pinta() {
+        dibuja();
+        if (cartel) {
+          cx.setTransform(1, 0, 0, 1, 0, 0);
+          cx.globalAlpha = clamp(cartel.vida / 0.35, 0, 1);
+          cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineJoin = 'round';
+          let t = 84;
+          do cx.font = '900 ' + (t -= 4) + 'px system-ui,sans-serif'; while (t > 34 && cx.measureText(cartel.t).width > W * 0.88);
+          cx.lineWidth = t / 5; cx.strokeStyle = '#000'; cx.fillStyle = '#ffd34d';
+          cx.strokeText(cartel.t, W / 2, H * 0.2); cx.fillText(cartel.t, W / 2, H * 0.2);
+          cx.globalAlpha = 1;
+        }
+        return cv;
+      },
+      marcador: () => [['Ronda', nivelLocal], ['Bajas', yo.k], ['Puntos', yo.pts | 0]],
+    };
+    R.reinicia();
+    return R;
+  };
+
   // La prueba de la última partida de práctica (sin el dato interno `ult`).
   const prueba = () => graba && { v: graba.v, ve: graba.ve, u: graba.u, m: graba.m, s: graba.s, j: graba.j, k: graba.k };
 

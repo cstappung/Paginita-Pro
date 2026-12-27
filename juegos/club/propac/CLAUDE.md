@@ -61,3 +61,5 @@ One table, `club-propac-puntos`; proof and verifier in
 `clubJugadas` rules were widened, so they must be re-published. Its guest score
 passes to the account on login (`DE_INVITADO`), though it is not a guest
 destacado and no champion frame or novedad yet.
+
+`?repite=1` (`window.__repite` in `juego.js`) replays a proof for the admin's videos (`juegos/club/CLAUDE.md`, «Repeticiones»).

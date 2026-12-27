@@ -14,6 +14,8 @@ const M = window.SnakeTDMotor, Club = window.Club;
 const $ = id => document.getElementById(id), raiz = document.documentElement;
 const clamp = (n, a, b) => n < a ? a : n > b ? b : n;
 const num = n => Number(n).toLocaleString('es-CL');
+// `?repite=1`: la página la abrió la pestaña «Videos» del panel (juegos/club/CLAUDE.md, «Repeticiones»).
+const REPITE = /[?&]repite=1(&|$)/.test(location.search);
 
 /* ---------- Guardado ---------- */
 const CUENTA = Club && Club.storageKey ? Club.storageKey('').replace(/^\.cuenta\./, '') : 'local';
@@ -124,7 +126,7 @@ try { mundo = crearMundo(lienzo, { movil: tactil }); } catch (e) {
   console.error(e); $('btnJugar').disabled = true; $('pista').textContent = 'Este navegador no pudo abrir el 3D. Prueba con otro navegador o activa la aceleración por hardware.';
 }
 function mide() { const r = escenario.getBoundingClientRect(); if (mundo && r.width && r.height) mundo.mide(Math.round(r.width), Math.round(r.height)); }
-new ResizeObserver(mide).observe(escenario);
+if (!REPITE) new ResizeObserver(mide).observe(escenario);
 
 /* ---------- Estado de la pantalla ---------- */
 let estado = 'menu', pausado = false;                          // menu · listo · jugando · muriendo · fin
@@ -361,6 +363,44 @@ function pintaCuadro(dt) {
   pasaTextos(dt); pintaHud(a); pintaMarcador();
 }
 
+/* ---------- Repetición ----------
+   Una partida guardada, rehecha en este mismo mundo y a paso de quien la
+   pide: sin bucle propio, sin sonido y sin mandar ni guardar nada. Los
+   textos que en el juego flotan sobre el lienzo se dibujan encima. */
+function repite(p) {
+  const jugadas = M.decodifica(p.j); if (!jugadas) throw new Error('jugadas ilegibles');
+  prog.camara = 'alto'; mundo.mide(900, 900);
+  const c = document.createElement('canvas'), g = c.getContext('2d'), k = lienzo.width / 900; c.width = lienzo.width; c.height = lienzo.height;
+  let j, sig, dt;
+  const juega = () => E.tick < p.n && E.estado === 'jugando';
+  const entradas = () => { while (sig === E.tick) { M.entrada(E, jugadas[j][1]); sig = ++j < jugadas.length ? sig + jugadas[j][0] : Infinity; } };
+  const letrero = (t, x, y, px, color) => { g.font = `800 ${px * k}px "Baloo 2", "Trebuchet MS", sans-serif`; g.lineWidth = px * k * 0.2; g.strokeStyle = 'rgba(20,24,40,.7)'; g.strokeText(t, x * k, y * k); g.fillStyle = color; g.fillText(t, x * k, y * k); };
+  const R = {
+    dur: p.n * M.PASO_MS + 1300, ancho: c.width, alto: c.height,
+    reinicia() {
+      E = M.nueva({ modo: p.m, tam: p.t, semilla: p.s, cuenta: p.u }); estado = 'jugando'; jug = []; ult = 0; pend = []; acc = reloj = dt = 0; colaIda = null; rivalMovio = false;
+      for (const q of textos.splice(0)) q.el.remove();
+      j = 0; sig = jugadas.length ? jugadas[0][0] : Infinity; mundo.nuevaIsla(E);
+    },
+    avanza(ms) {
+      acc += ms; dt += ms / 1000; reloj += ms / 1000;
+      // Un salto largo no se dibuja: el mundo se arma de nuevo donde quedó.
+      if (acc > 3000) { while (acc >= 2 * M.PASO_MS && E.tick < p.n - 1 && juega()) { acc -= M.PASO_MS; entradas(); M.paso(E); E.ev.length = 0; } mundo.nuevaIsla(E); }
+      while (acc >= M.PASO_MS && juega()) { acc -= M.PASO_MS; entradas(); tic(); }
+      if (!juega()) { estado = 'muriendo'; acc = M.PASO_MS; }
+    },
+    pinta() {
+      pintaCuadro(Math.min(0.1, dt)); dt = 0;
+      g.drawImage(lienzo, 0, 0); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+      for (const q of textos) { const s = mundo.enPantalla(q.p, 1.5 + q.v * 1.6); g.globalAlpha = clamp((1 - q.v) * 3, 0, 1); letrero(q.el.textContent, s.x, s.y, 34, q.el.className === 'truco' ? '#a8f0ff' : q.el.className === 'oro' ? '#ffe066' : '#ffffff'); }
+      g.globalAlpha = 1; if (E.rareza) letrero(RAREZA[E.rareza.id].slice(0, 2).join(' '), 450, 44, 42, '#ffffff');
+      return c;
+    },
+    marcador: () => [['Puntos', E.puntos], ['Largo', E.cuerpo.length]]
+  };
+  R.reinicia(); return R;
+}
+
 /* ---------- Mando ---------- */
 if (window.Mando) window.Mando.configura({
   botones: { a: 'Space', b: 'Space', rb: 'Space', y: 'KeyC', start: 'KeyP' }, objetivo: () => lienzo, menu: () => (estado !== 'jugando' && estado !== 'listo') || pausado,
@@ -391,5 +431,7 @@ function ajustaPantalla() {
 }
 ajustaPantalla(); addEventListener('resize', ajustaPantalla); addEventListener('orientationchange', ajustaPantalla);
 try { if (window.top !== window) window.top.addEventListener('resize', ajustaPantalla); } catch { /* nada */ }
-pintaSonido(); pintaMenu(); vitrina(); mide(); if (Club) Club.category(categoria()); pintaMarcador(true);
-requestAnimationFrame(t => { ultimo = t; cuadro(t); });
+if (REPITE) { if (mundo) window.__repite = repite; } else {
+  pintaSonido(); pintaMenu(); vitrina(); mide(); if (Club) Club.category(categoria()); pintaMarcador(true);
+  requestAnimationFrame(t => { ultimo = t; cuadro(t); });
+}

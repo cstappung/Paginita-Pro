@@ -21,7 +21,16 @@ const PIEL = {
   snake: { a: "#2c5a38", b: "#0d1c13", m: "#c1f45a", tinta: "#f7ffe8", p: "#c1f45a", pt: "#17271e" },
   sortem: { a: "#4b1a86", b: "#12061f", m: "#ff006e", tinta: "#ffffff", p: "#00f5ff", pt: "#1a0a2e" },
   minas: { a: "#3f6b3a", b: "#152a1a", m: "#e8e5cd", tinta: "#fbfcf6", p: "#f6c56b", pt: "#253c30" },
-  dosmil: { a: "#8a6a4c", b: "#2f2219", m: "#edc22e", tinta: "#fff8ec", p: "#edc22e", pt: "#3b2b1f" }
+  dosmil: { a: "#8a6a4c", b: "#2f2219", m: "#edc22e", tinta: "#fff8ec", p: "#edc22e", pt: "#3b2b1f" },
+  filo: { a: "#3a1f5c", b: "#080611", m: "#35e0ff", tinta: "#ffffff", p: "#35e0ff", pt: "#0b0716" },
+  boxhead: { a: "#5a1a1a", b: "#140808", m: "#ffd34d", tinta: "#ffffff", p: "#ffd34d", pt: "#1c0d0a" },
+  prodefender: { a: "#2a2358", b: "#0c0a1e", m: "#ffcf4d", tinta: "#ffffff", p: "#ffcf4d", pt: "#17122e" },
+  snaketd: { a: "#1f7fa8", b: "#0c2f4d", m: "#a8f06a", tinta: "#ffffff", p: "#a8f06a", pt: "#10293d" },
+  propac: { a: "#1c2470", b: "#070a22", m: "#ffe14d", tinta: "#ffffff", p: "#ffe14d", pt: "#0c1030" },
+  protiles: { a: "#43207a", b: "#0d0720", m: "#ff8ad8", tinta: "#ffffff", p: "#ff8ad8", pt: "#1a0d33" },
+  "tetris-elo": { a: "#1b2b55", b: "#080c18", m: "#ffd23f", tinta: "#ffffff", p: "#ffd23f", pt: "#0a1020" },
+  typerace: { a: "#5a2d6e", b: "#150f24", m: "#ffc443", tinta: "#ffffff", p: "#ffc443", pt: "#1a1420" },
+  trigon: { a: "#24344f", b: "#0a101c", m: "#7fe0ff", tinta: "#ffffff", p: "#7fe0ff", pt: "#0f1828" }
 };
 
 const caja = (ctx, x, y, w, h, r) => { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); };

@@ -114,3 +114,5 @@ Traps:
   tile stays in `E.tiles`, so they were never freed).
 
 `tests/protiles.test.cjs` covers the engine, the replay and the verifier.
+
+`?repite=1` (`window.__repite` in `juego.js`) replays a proof for the admin's videos (`juegos/club/CLAUDE.md`, «Repeticiones»).

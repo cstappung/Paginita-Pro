@@ -86,3 +86,6 @@ Covers and banner: `colabtex/src/juegos/typerace-arte.js` (SVG twins of the canv
 - The result buttons ignore clicks for 0.5 s: the last space of the race pressed them.
 
 Tests: `colabtex/tests/typerace.test.cjs` and `typerace-club.test.cjs`.
+
+`repite.js`, loaded only with `?repite=1`, replays a proof for the admin's videos
+(`juegos/club/CLAUDE.md`, «Repeticiones»). It draws the words letter by letter: ligatures moved the text.

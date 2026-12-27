@@ -18,6 +18,8 @@ const { SONGS, NUEVAS, TODAS, DIFF, STAR_AT, level, TICK_MS } = M;
 const TECLAS_BASE = ['KeyD', 'KeyF', 'KeyJ', 'KeyK'];
 const PROHIBIDAS = new Set(['Escape', 'Tab', 'MetaLeft', 'MetaRight', 'OSLeft', 'OSRight', 'ContextMenu', 'CapsLock', 'F5', 'F11', 'F12']);
 let teclas = TECLAS_BASE.slice();
+// `?repite=1`: la página la abrió la pestaña «Videos» del panel (juegos/club/CLAUDE.md, «Repeticiones»).
+const REPITE = /[?&]repite=1(&|$)/.test(location.search);
 const carrilDe = code => teclas.indexOf(code);
 const NOMBRE_TECLA = { Space: 'Espacio', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Semicolon: ';', Quote: "'", Comma: ',', Period: '.',
   Slash: '/', Backslash: '\\', BracketLeft: '[', BracketRight: ']', Minus: '-', Equal: '=', Backquote: '`', IntlBackslash: '<', Enter: 'Intro',
@@ -351,6 +353,7 @@ function brilloCarril() {
 }
 const enCel = () => document.documentElement.classList.contains('club-cel');
 function layout() {
+  if (REPITE) return;
   const vw = app.clientWidth, vh = app.clientHeight;
   if (!vw || !vh) return;
   const hudH = $('hud').offsetHeight + 3 || 67;
@@ -510,7 +513,7 @@ function fail(kind, lane, y, h) {
   sfxFail();
   if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) try { navigator.vibrate(120); } catch (e) { /* sin vibración */ }
   enviaResultado(g);
-  setTimeout(() => { if (G === g) showResult(); }, 1500);
+  if (!REPITE) setTimeout(() => { if (G === g) showResult(); }, 1500);
 }
 
 /* La partida terminó: al Club con su prueba (solo si sumó algo). */
@@ -585,6 +588,7 @@ function update(dt) {
   g.acc += dt * 1000;
   while (g.acc >= TICK_MS) {
     g.acc -= TICK_MS;
+    if (g.guion && !g.guion(E)) { g.acc = 0; break; }
     const h = E.hold, r = M.paso(E);
     if (r && r.larga) cierraLarga(r.larga);
     if (r && r.fallo) { g.vp = E.pos; fail('miss', 0, 0, r.larga ? null : h); return; }
@@ -706,6 +710,47 @@ function frame(ts) {
   if (screen !== 'menu') render(dt);
   requestAnimationFrame(frame);
 }
+
+/* =========================================================
+   REPETICIÓN: una partida guardada, rehecha en este mismo lienzo y a paso
+   de quien la pide. Sin bucle propio, sin sonido y sin mandar ni guardar
+   nada: cada toque entra por `hit`, en su tick, como si lo diera la mano.
+   ========================================================= */
+if (REPITE) window.__repite = p => {
+  const acciones = M.decodifica(p.g);
+  if (!acciones) throw new Error('jugadas ilegibles');
+  mode = 'touch'; H = 860; W = Math.round(H * .8); DPR = 1.5; cv.width = W * DPR; cv.height = H * DPR; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); rowH = H / M.FILAS; laneW = W / 4;
+  let i = 0, visto = 0;
+  const aplica = E => {
+    for (; i < acciones.length && acciones[i].t === E.t; i++) {
+      const a = acciones[i];
+      if (a.r) { cierraLarga(M.suelta(E)); continue; }
+      const t = M.apunta(E, a.l);
+      hit(t, { id: 0, fiable: true }, a.dc == null ? null : tileBotL(t) - t.len * rowH + a.dc / 100 * rowH);
+    }
+    return E.t < p.n;
+  };
+  const R = {
+    dur: p.n * TICK_MS + 1300, ancho: cv.width, alto: cv.height,
+    reinicia() {
+      const E = M.nueva(p.m, p.s, p.u, p.v), S = E.tiles[0].S;
+      G = { E, modo: p.m, vp: 0, acc: 0, lv: 0, countdown: 0, paused: false, failT: 0, failFrom: 0, failTo: 0, wrong: null, acciones: [], fiable: true,
+        enviado: true, frame: 0, esc: S.nueva ? ESCENAS[S.id] || null : null, arr: 'brk', energia: .2, tEsc: 0, destello: 0, guion: aplica };
+      FX.ripples.length = FX.texts.length = FX.chispas.length = 0; laneFlash.fill(0); i = visto = 0;
+      pintaPaleta(G.esc ? G.esc.tema : TEMAS.clasico); aplica(E);
+    },
+    avanza(ms) {
+      update(ms / 1000); visto += ms / 1000;
+      const E = G.E;
+      while (E.evq.length && E.evq[0].row - 1 <= G.vp) { const e = E.evq.shift(); if (e.arr) G.arrT = { arr: e.arr, row: e.row }; }
+      if (ms > 1000) FX.ripples.length = FX.texts.length = FX.chispas.length = 0;
+    },
+    pinta() { render(visto); visto = 0; return cv; },
+    marcador: () => [['Puntos', G.E.score]]
+  };
+  R.reinicia();
+  return R;
+};
 
 /* =========================================================
    HUD / RESULTADOS / PAUSA
@@ -1048,6 +1093,7 @@ $('nota').innerHTML = (tactil
     ? 'Cada nivel tiene su propio top, y la mezcla el suyo.'
     : 'Tus récords viven en este navegador; juega desde Juegos para entrar en la clasificación.');
 
+if (REPITE) return;
 aplicaTema(save.tema);
 buildMenu();
 pintaTeclas();
