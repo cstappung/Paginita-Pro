@@ -6,7 +6,7 @@ import { mira as mirando } from "./piscinas-juego.js";
 // Lo que llevas en el bolso, dibujado: la lata y el fusible, la bengala y el volante, la boya y la llave
 const DIBUJO = [null, ["M7 7h10v13H7zM8.5 4h7L17 7H7z", "M2 9h5v6H2zM17 9h5v6h-5zM7 10h10v4H7z"], ["M4 20 14 10l2 2L6 22zM16 9l1-5M18 11l5-1M17.5 6.500l4-3.500", "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 3v7M12 14v7M3 12h7M14 12h7"], ["M12 3v4M12 7a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM5 14h14", "M8 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 12h10M18 12v4M22 12v3"],
   ["M9 2a6.500 7 0 1 0 0 14 6.500 7 0 0 0 0-14zM12.500 15l6 7M6 7l3-2", "M2 11h9v2H2zM15 12a3.500 4 0 1 0 0-8 3.500 4 0 0 0 0 8zM15 20a3.500 4 0 1 0 0-8 3.500 4 0 0 0 0 8z"], ["M3 11h18v10H3zM12 13a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM8 11V6M16 11V6M6 3h4v4H6zM14 3h4v4h-4z", "M4 6c5-3 11-3 16 0 1 8-2 14-8 16-6-2-9-8-8-16zM7 10.500c1.500-1.200 2.800-1.200 4 0M13 10.500c1.500-1.200 2.800-1.200 4 0M8 15c2.500 2.500 5.500 2.500 8 0"],
-  ["M0 0", "M0 0"], ["M5 9c0-5 14-5 14 1 0 5-5 9-9 9-5 0-5-5-5-10zM10 9a2 2 0 1 0 0 4 2 2 0 0 0 0-4z", "M0 0"]]; // en el hospital no se lleva nada
+  ["M0 0", "M0 0"], ["M0 0", "M0 0"], ["M5 9c0-5 14-5 14 1 0 5-5 9-9 9-5 0-5-5-5-10zM10 9a2 2 0 1 0 0 4 2 2 0 0 0 0-4z", "M0 0"]]; // en el hospital y en la cumbre no se lleva nada
 // Lo que se lee al mirar algo del farol (nivel 2)
 const llamaUsa = (est, q, i, N, t) => (q === "farol" && i === 1 ? N.usa.robar : q === "fria" && Llama.lleva(est, est.yo) ? N.usa.friaCon : q === "salida" && est.fue.sube < 1 ? est.fue.e === "caldera" ? N.trabando : N.trabada : t);
 export function crea(ctx) {

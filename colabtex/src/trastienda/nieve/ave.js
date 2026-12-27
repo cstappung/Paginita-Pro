@@ -23,7 +23,7 @@ const peso = y => { for (let i = 1; i < 6; i++) if (y < HUESOS[i][1]) return [i 
 
 /* ---------- los sombreadores ---------- */
 const PIEL = /* glsl */`
-uniform mat4 uH[${NH}]; uniform sampler2D uGuias; uniform vec4 uPiso; uniform vec3 uYo; uniform float uAncho, uGuia, uTalla, uErizo;
+uniform mat4 uH[${NH}]; uniform sampler2D uGuias; uniform vec4 uPiso, uVe; uniform vec3 uYo; uniform float uAncho, uGuia, uTalla, uErizo;
 mat4 hueso(vec3 w) { return uH[int(w.x)] * (1. - w.z) + uH[int(w.y)] * w.z; }
 vec3 guiaEn(vec2 g) { float f = clamp(g.y, 0., ${(FIL - 1).toFixed(1)}), f0 = floor(f), k = f - f0; ivec2 q = ivec2(int(g.x), int(f0)); int r1 = min(q.y + 1, ${FIL - 1}); vec3 a, b;
   if (g.x >= ${COL}.) { a = texelFetch(uGuias, ivec2(q.x, q.y), 0).xyz; b = texelFetch(uGuias, ivec2(q.x, r1), 0).xyz; }
@@ -50,6 +50,8 @@ void main() {
     d -= n * min(0., dot(d, n) + .02 - .35 * max(0., s - .5)) ; d = normalize(d); p += d * paso; }
   // Se apartan de quien pasa entre ellas
   { vec3 q = p - uYo; float y = clamp(q.y, -1.5, .22); q.y -= y; float l = length(q), R = .40; if (l < R) { float e = (R - l) * smoothstep(.0, 1., t) * 1.25; vec3 f = normalize(vec3(q.x, 0., q.z) + n * .02); p += f * e; d = normalize(d + f * e * 1.6); } }
+  // y se abren como una cortina entre tus ojos y la cara que baja a mirarte
+  if (uVe.w > .001) { vec3 a = uVe.xyz - uYo; float k = clamp(dot(p - uYo, a) / dot(a, a), .0, .80); vec3 q = p - uYo - a * k; q.y *= .55; float l = length(q), R = (.16 + .30 * k) * uVe.w * smoothstep(.34, .60, distance(r, uVe.xyz)); if (l < R) { vec3 la2 = normalize(vec3(a.z, 0., -a.x)); float s = dot(q, la2) < 0. ? -1. : 1.; p += (la2 * s * .9 + vec3(0., .1, 0.)) * (R - l) * 1.6 * smoothstep(.0, .5, t); } }
   // y se tienden en la nieve
   { float y0 = uPiso.w + dot(p.xz - uH[0][3].xz, uPiso.xy) + .012 + .03 * h11(se * 9.); if (p.y < y0) { float e = y0 - p.y; p.y = y0; p.xz += (n.xz + uViento.xz * .12) * e * .75; d = normalize(vec3(d.x + n.x * .6, d.y * .12, d.z + n.z * .6)); } }
   vec3 V = normalize(cameraPosition - p); vec3 lado = normalize(cross(d, V) + 1e-5); float w = aPelo.y * uAncho * uTalla * mix(.16, 1., smoothstep(.15, .9, distance(cameraPosition, p))) * smoothstep(-.03, .24, t) * pow(max(0., 1. - t), .55) * (1. - .35 * t);
@@ -58,12 +60,14 @@ void main() {
 }`;
 const FPLUMA = /* glsl */`
 ${GLSL}
-uniform float uMudo, uCobijo;
+uniform float uMudo, uCobijo, uDura;
 varying vec3 vP, vN, vD, vB; varying vec2 vU; varying vec4 vS; varying float vM;
 void main() {
   float x = vU.x, t = vU.y, se = vS.x, fi = vn(vec2(x * 7. + se * 91., t * 2.6 + se * 13.)), f2 = vn(vec2(x * 19. + se * 57., t * 6. + se * 3.));
   // Las barbas: en la orilla y hacia la punta el mechón se abre en hebras
-  float bo = 1. - abs(x), ab = smoothstep(.35, 1., t); float al = smoothstep(.0, .42, bo + (f2 - .55) * .50) * mix(1., smoothstep(.06, .42, fi + (1. - t) * .75 - .18), ab); if (al < .30) discard;
+  float bo = 1. - abs(x), ab = smoothstep(.35, 1., t); float al = smoothstep(.0, .42, bo + (f2 - .55) * .50) * mix(1., smoothstep(.06, .42, fi + (1. - t) * .75 - .18), ab);
+  // Orilla de un píxel de ancho, repartida entre las muestras; sin ellas (calidad baja), corte seco
+  float cu = clamp((al - .36) / max(fwidth(al), 1e-3) + .5, 0., 1.); if (cu < mix(.02, .5, uDura)) discard;
   vec3 N = normalize(mix(vN, vB, .42)), V = normalize(cameraPosition - vP), T = normalize(vD); float raiz = smoothstep(.0, .62, t + (fi - .5) * .16);
   vec3 c = mix(vec3(.50, .475, .47), vec3(.83, .805, .78), .22 + .45 * vS.y + .38 * fi); c = mix(c, vec3(.56, .48, .385), smoothstep(.45, 1., vS.z) * .5 * (.4 + t)); c *= .74 + .36 * f2; float so = fract(vS.y * 7.31 + vS.x * 3.7); c = mix(c, c * vec3(.70, .70, .74), uMudo * .55);
   float oc = mix(.17, 1., raiz) * mix(.40, 1., smoothstep(.02, .55, so + t * .35)) * (1. - .30 * pow(abs(x), 2.)); oc *= mix(.50, 1., clamp(vB.y * .6 + .72, 0., 1.)) * (1. - .62 * smoothstep(.05, .30, vM) * (1. - .75 * t)); oc *= .82 + .36 * fract(vS.w * 5.17);
@@ -71,7 +75,7 @@ void main() {
   vec3 E = luzCielo() * mix(.56, 1.02, N.y * .5 + .5) + vec3(.10, .115, .14) * (1. - uTarde * .5) * smoothstep(.3, -.7, N.y); vec3 o = c * oc * (E + luzSol() * (dif * 1.0 * (.35 + .65 * sn) + tr * .9 * raiz));
   vec3 H = normalize(L + V); float th = dot(T, H); o += luzSol() * pow(max(0., 1. - th * th), 46.) * .10 * oc * (.3 + f2) + luzCielo() * pow(1. - max(dot(vN, V), 0.), 3.) * .10 * oc;
   if (uCobijo > .001) { float l = distance(vP, cameraPosition); float de = dot(vB, V); o *= mix(1., mix(.10, .52, smoothstep(.1, 1.1, l)) * (de < 0. ? .85 : .6), uCobijo); o += uCobijo * vec3(.66, .64, .66) * pow(max(0., 1. - bo * 1.1), 2.) * .05 * raiz; }
-  gl_FragColor = vec4(enAire(o, vP), smoothstep(.30, .55, al));
+  gl_FragColor = vec4(enAire(o, vP), cu);
 }`;
 const VLISO = /* glsl */`
 ${GLSL}${PIEL}
@@ -151,7 +155,7 @@ export async function molde(ctx) {
 const seguro = new THREE.Vector3(0, -99, 0);
 export function crea(mo, op = {}) {
   const G = new THREE.Group(), H = Array.from({ length: NH }, () => new THREE.Matrix4()), mudo = op.mudo ? 1 : 0, guias = new Float32Array(NG * FIL * 4), tG = new THREE.DataTexture(guias, NG, FIL, THREE.RGBAFormat, THREE.FloatType); tG.needsUpdate = true;
-  const u = { ...U, uH: { value: H }, uGuias: { value: tG }, uPiso: { value: new THREE.Vector4() }, uYo: { value: new THREE.Vector3(0, -99, 0) }, uAncho: { value: 1 }, uGuia: { value: 1 }, uTalla: { value: op.talla || 1 }, uErizo: { value: 0 }, uMudo: { value: mudo }, uCobijo: { value: 0 }, uBoca: { value: 0 } };
+  const u = { ...U, uH: { value: H }, uGuias: { value: tG }, uPiso: { value: new THREE.Vector4() }, uYo: { value: new THREE.Vector3(0, -99, 0) }, uVe: { value: new THREE.Vector4() }, uAncho: { value: 1 }, uGuia: { value: 1 }, uTalla: { value: op.talla || 1 }, uErizo: { value: 0 }, uMudo: { value: mudo }, uCobijo: { value: 0 }, uBoca: { value: 0 } };
   const mat = (v, f, o) => new THREE.ShaderMaterial({ vertexShader: v, fragmentShader: f, uniforms: u, ...o }), pon = (g, m) => { const q = new THREE.Mesh(g, m); q.frustumCulled = false; G.add(q); return q; };
   const S1 = 7, S2 = 3, plumas = [[mo.cinta(S1), S1], [mo.cinta(S2), S2]].map(([g, s]) => pon(g, mat(VPLUMA(s), FPLUMA, { side: THREE.DoubleSide, alphaToCoverage: true })));
   const fondo = pon(mo.gFondo, mat(VLISO, FFONDO)), mc = mat(VLISO, FCARA), cara = pon(mo.gCab, mc), uQ = { ...u, uH: { value: H.map(() => new THREE.Matrix4()) } }, quij = pon(mo.gQui, new THREE.ShaderMaterial({ vertexShader: VLISO, fragmentShader: FCARA, uniforms: uQ })), manI = pon(mo.gManI, mc), manD = pon(mo.gManD, mc);
@@ -201,7 +205,7 @@ export function crea(mo, op = {}) {
     G, m, s, u, H, mudo, get cabeza() { return H[5]; },
     // `d`: a cuántos metros está de quien mira. De eso depende cuánto detalle lleva.
     cuadro(dt, T, d, cal, yo) {
-      pose(dt, T); const cer = d < 38; if (cer) guia(dt, T); u.uGuia.value = cer ? 1 : 0; nuevo = false; if (yo) u.uYo.value.copy(yo); else u.uYo.value.copy(seguro);
+      pose(dt, T); const cer = d < 38; if (cer) guia(dt, T); u.uGuia.value = cer ? 1 : 0; nuevo = false; if (yo) u.uYo.value.copy(yo); else u.uYo.value.copy(seguro); if (yo && m.dentro && m.cara) u.uVe.value.set(m.cara.x, m.cara.y, m.cara.z, m.cerca); else u.uVe.value.w = 0;
       const de = lim((cal === "alta" ? 1 : cal === "media" ? 0.62 : 0.34) * 4.6 / Math.max(d / (op.talla || 1), 4.6), 0.045, 1), n = Math.floor(mo.N * Math.pow(de, 0.92)); plumas[0].visible = de > 0.38; plumas[1].visible = !plumas[0].visible; plumas.forEach(p => { p.geometry.instanceCount = n; }); u.uAncho.value = Math.pow(1 / Math.pow(de, 0.92), 0.62); const f = d < 60; quij.visible = f; manI.visible = manD.visible = d < 22; fondo.visible = !m.dentro;
     },
     cara(v) { return v.set(0, 3.27, -0.42).applyMatrix4(H[5]); }, ojoEn(v) { return v.set(0, 3.34, -0.34).applyMatrix4(H[5]); }, renace() { nuevo = true; },

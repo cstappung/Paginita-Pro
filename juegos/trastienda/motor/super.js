@@ -1,4 +1,4 @@
-/* TRASTIENDA · nivel 7, el supermercado: cazar.
+/* TRASTIENDA · nivel 8, el supermercado: cazar.
    La salida no se abre con nada: se abre cuando la bestia deja de andar suelta.
    La Rastrera no ve. Sigue el rastro que dejan tus pies, paso por paso, unos
    segundos detrás de ti. Eso la hace peligrosa y también la hace tonta: si
@@ -82,18 +82,18 @@
     const salas = [], deSala = new Int16Array(NT * NT).fill(-1), sala = (x, z, w, h, sec, extra) => { const q = { i: salas.length, x, z, w, h, ady: [], sec, ...extra }; q.cx = (x + w / 2) * P6 + 0.1; q.cz = (z + h / 2) * P6 + 0.1; q.c = M.cerca(libre, Math.floor(q.cx / CEL), Math.floor(q.cz / CEL), 9); q.d = q.c < 0 ? -1 : dist[q.c]; salas.push(q); for (let j = z; j < z + h; j++) for (let i = x; i < x + w; i++) deSala[j * NT + i] = q.i; };
     for (const [z, h] of [[0, 14], [14, 18], [32, 14], [46, 10]]) for (let x = 0; x < 80; x += 20) sala(x, z, x === 60 ? 21 : 20, h, x < 40 ? 0 : 1); for (let x = 0; x < 81; x += 27) sala(x, BODEGA, 27, 15, 2); camaras.forEach((c, k) => sala(sitios[k * 2], BANDA, 6, BODEGA - BANDA, 2, { camara: k }));
 
-    const sueltos = [{ t: "nota", x: ini.x, z: ini.z + 1.5, y: 0.012, g: Math.PI + 0.1, n: 70 }], hay = (x, z, t, extra) => { const c = M.cerca(libre, Math.floor(x / CEL), Math.floor(z / CEL), 6); if (c < 0 || dist[c] < 0) return false; const a = (c % N + 0.5) * CEL, b = ((c / N | 0) + 0.5) * CEL; if (sueltos.some(o => H2(o.x - a, o.z - b) < 1)) return false; sueltos.push({ t, x: a, z: b, y: 0.012, g: r() * 6.28, ...extra }); return true; };
+    const sueltos = [{ t: "nota", x: ini.x, z: ini.z + 1.5, y: 0.012, g: Math.PI + 0.1, n: 80 }], hay = (x, z, t, extra) => { const c = M.cerca(libre, Math.floor(x / CEL), Math.floor(z / CEL), 6); if (c < 0 || dist[c] < 0) return false; const a = (c % N + 0.5) * CEL, b = ((c / N | 0) + 0.5) * CEL; if (sueltos.some(o => H2(o.x - a, o.z - b) < 1)) return false; sueltos.push({ t, x: a, z: b, y: 0.012, g: r() * 6.28, ...extra }); return true; };
     { const c = r.baraja(camaras.slice()), cs = c.slice().sort((a, b) => Math.abs(a.x - ini.x) - Math.abs(b.x - ini.x));
-      const donde = [[ini.x + 3 * r.uno([-1, 1]), 8.2], [cs[0].x - 1.5, cs[0].za - 1.2], [cs[0].x, cs[0].zb + 2.2], [1.2 + 3 * r.ent(1, 14), 20.4], [1.2 + 3 * r.ent(1, 14), 14], [cs[2].x, cs[2].zb + 3.5]]; for (let k = 0; k < 6; k++) if (!hay(donde[k][0], donde[k][1], "nota", { n: 71 + k })) return null; }
+      const donde = [[ini.x + 3 * r.uno([-1, 1]), 8.2], [cs[0].x - 1.5, cs[0].za - 1.2], [cs[0].x, cs[0].zb + 2.2], [1.2 + 3 * r.ent(1, 14), 20.4], [1.2 + 3 * r.ent(1, 14), 14], [cs[2].x, cs[2].zb + 3.5]]; for (let k = 0; k < 6; k++) if (!hay(donde[k][0], donde[k][1], "nota", { n: 81 + k })) return null; }
     for (let k = 0, n = 0; k < 50 && n < 5; k++) if (hay(1.2 + 3 * r.ent(0, 15), 8 + r() * 24, "pila", {})) n++; for (let k = 0, n = 0; k < 50 && n < 3; k++) if (hay(1.2 + 3 * r.ent(0, 15), 9 + r() * 38, "lata", {})) n++;
     const salida = { x: cx, z: CEL, g: 0, sala: 0, c: ci, fx: cx, fz: CEL + 0.7 };
     return {
-      nivel: 7, hondo: null, pozas: [], vapor: [], N, CEL, ALTO: M.ALTOS[7], DINTEL: M.DINTEL, LADO: M.LADO, s, sv, libre, salas, deSala, NT,
+      nivel: 8, hondo: null, pozas: [], vapor: [], N, CEL, ALTO: M.ALTOS[8], DINTEL: M.DINTEL, LADO: M.LADO, s, sv, libre, salas, deSala, NT,
       inicio: { x: ini.x, z: ini.z, giro: Math.PI, sala: 0 }, fono: null, salida, tableros: [], casilleros: [], puertas: [], muebles, tubos, ductos: [], sueltos, cajones: [], faltan: [0, 0, 0],
       camaras, pasos, neveras: nev, mojado,
     };
   }
-  M.EXTRA[7] = genera;
+  M.EXTRA[8] = genera;
 
   /* ================= LAS REGLAS ================= */
   function empieza(est) {

@@ -1,4 +1,4 @@
-/* El nivel 8 en pantalla: el cerro, el cielo, los pájaros y la gente. Reemplaza a
+/* El nivel 7 en pantalla: el cerro, el cielo, los pájaros y la gente. Reemplaza a
    mundo.js (no hay muros, ni tubos, ni luz calculada) y entrega lo mismo que él.
    Nada decide: todo sale de `est.nie`. Lo único propio es a qué pájaro se le va
    la cabeza hacia ti, que no cambia la partida. */
@@ -39,11 +39,11 @@ export function crea(ctx, mapa, luz, mat, mo) {
     const k = 1 - Math.exp(-dt / 0.6); bl += (b - bl) * (dt > 0.2 ? 1 : k); fz += (f - fz) * (dt > 0.2 ? 1 : k * 0.8); U.uBlanco.value = bl; U.uViento.value.copy(w0).multiplyScalar(fz); U.uT.value = T; const t = 0.50 + 0.48 * su((u - 0.08) / 0.8); U.uTarde.value += (t - U.uTarde.value) * (dt > 0.2 ? 1 : Math.min(1, dt * 0.5));
   }
   return {
-    grupo: G, hojaMalla, aves: vivos, quietos, tiembla() {}, cerro, arriba, get blanco() { return bl; }, get viento() { return fz; }, get tarde() { return U.uTarde.value; }, get adentro() { return ade; },
+    grupo: G, hojaMalla, aves: vivos, quietos, tiembla() {}, cerro, arriba, get blanco() { return bl; }, get viento() { return fz; }, get tarde() { return U.uTarde.value; }, get adentro() { return ade; }, get dia() { return 2.6 * (1 - 0.62 * U.uTarde.value) * (1 - 0.86 * ade); }, // cuánta luz de día les llega a las manos y a los compañeros
     cara(x) { const o = vivos[ult < 0 ? 0 : ult]; return o.q.cara(x); },
     cuadro(est, T, dt, p, cam) {
       const o = est.nie, vo = ctx.vo || 0, j = est.jug[vo], q = est.inq, cae = q.est === "atrapa" && est.jug.some(z => z.caido > 0) ? q.ave : -1; dt = Math.min(dt, 0.25); void cam;
-      const d = mapa.cerro.donde(p.x, p.z).u; tiempo(est, T, dt, d); const bajo = j.bajo >= 0 ? j.bajo : -1; ade += ((bajo >= 0 ? su(j.bajoT / 0.7) : 0) - ade) * (dt > 0.2 ? 1 : 1 - Math.exp(-dt / 0.15)); U.uAdentro.value = ade;
+      const d = mapa.cerro.donde(p.x, p.z).u; tiempo(est, T, dt, d); const bajo = j.bajo >= 0 ? j.bajo : -1; ade += ((bajo >= 0 ? su(j.bajoT / 0.7) : 0) - ade) * (dt > 0.2 ? 1 : 1 - Math.exp(-dt / 0.15)); U.uAdentro.value = ade; U.uDura.value = ctx.calidad === "baja" ? 1 : 0;
       if (cae >= 0) { if (cae !== ult) { ult = cae; atrapa = 0; } atrapa += dt; } else atrapa = 0; yo.copy(p);
       const cima = o.modo === "cima";
       vivos.forEach((z, i) => {

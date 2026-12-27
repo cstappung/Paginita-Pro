@@ -16,7 +16,7 @@
      Comparten todo lo que sigue (tres cortes, salida, escondites, cajones); lo que
      cambia lleva T2..T5. Los niveles que ya existen tienen que salir idénticos con
      la misma semilla: nada de azar nuevo en su camino (hay una prueba). */
-  const NIVELES = 8, ALTOS = [0, ALTO, 2.55, 3.9, 2.9, 3.1, 2.7, 3.9, 60], HONDO = Piscinas.HONDURA[1];
+  const NIVELES = 8, ALTOS = [0, ALTO, 2.55, 3.9, 2.9, 3.1, 2.7, 60, 3.9], HONDO = Piscinas.HONDURA[1];
 
   function azar(semilla) {
     let a = semilla >>> 0;
@@ -552,7 +552,7 @@
     const libre = camina(s, muebles, 2); q.c = cerca(libre, Math.floor(q.cx / CEL), Math.floor(q.cz / CEL), 12);
     const muertos = [[41, 45], [31, 37], [26, 41], [51, 41], [56, 37]], tubos = [];
     for (const z of [37, 41, 45]) for (const x of [26, 31, 36, 41, 46, 51, 56, 61]) tubos.push({ x: (x + 1) * 0.6, z: (z + 0.5) * 0.6, sec: 3, vive: !muertos.some(m => m[0] === x && m[1] === z) });
-    NX.forEach((x, i) => i < 7 && tubos.push({ x: (x + 2) * 0.6, z: (Z - F + 1.5) * 0.6, sec: [3, 0, 0, 1, 1, 2, 2][i], vive: true })); // de a dos por circuito: main.js (electricidad) tapa el que sobra. El de la cumbre no tiene tubo: lo alumbra la nieve (nieve/umbral.js)
+    NX.forEach((x, i) => i !== 6 && tubos.push({ x: (x + 2) * 0.6, z: (Z - F + 1.5) * 0.6, sec: [3, 0, 0, 1, 1, 2, 2, 2][i], vive: true })); // de a dos por circuito: main.js (electricidad) tapa el que sobra. El de la cumbre no tiene tubo: lo alumbra la nieve (nieve/umbral.js)
     const sueltos = [[20.3, 27.6], [25.6, 23.4], [19.2, 24.9]].map(([x, z], i) => ({ t: "lata", x, z, y: 0.012, g: i * 2.1 }));
     return {
       sala: true, niveles, nivel: 1, hondo: null, pozas: [], vapor: [], semilla: semilla >>> 0, vuelta: 0,

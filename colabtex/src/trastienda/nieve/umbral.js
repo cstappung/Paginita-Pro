@@ -1,4 +1,4 @@
-/* La octava puerta de la antesala: la nieve que se cuela por debajo y el
+/* La séptima puerta de la antesala: la nieve que se cuela por debajo y el
    resplandor por las rendijas. `p`: la puerta (x, z). */
 import * as THREE from "three";
 export function crea(G, p) {

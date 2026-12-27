@@ -1,4 +1,4 @@
-/* Lo que se ve en los niveles 6 y 7 además de muros, piso y tubos. mundo.js
+/* Lo que se ve en los niveles 6 y 8 además de muros, piso y tubos. mundo.js
    llama a `crea` antes de armar sus lotes (para poner piezas repetidas), a
    `monta` cuando ya puede entregar piezas sueltas, y a `cuadro` en cada cuadro.
    Aquí nada decide: todo se lee del estado de la partida. */

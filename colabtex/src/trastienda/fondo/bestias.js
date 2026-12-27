@@ -1,4 +1,4 @@
-/* El Camillero (nivel 6) y la Rastrera (nivel 7) en pantalla. El primero usa el
+/* El Camillero (nivel 6) y la Rastrera (nivel 8) en pantalla. El primero usa el
    cuerpo y las poses de criatura.js, y aquí se le ponen las manos en la camilla.
    La segunda anda en cuatro patas y se mueve entera desde aquí. Todo sale del
    estado de la partida y del reloj de la pantalla: nada decide. */
@@ -6,7 +6,7 @@ import * as THREE from "three";
 import M from "../../../../juegos/trastienda/motor/mapa.js";
 const lim = (v, a, b) => (v < a ? a : v > b ? b : v), mz = (a, b, t) => a + (b - a) * t;
 
-export const NOMBRES = { 6: "camillero", 7: "rastrera" };
+export const NOMBRES = { 6: "camillero", 8: "rastrera" };
 const DECL = "varying vec3 vCol; varying vec3 vLoc; varying vec3 vNl;\n";
 export const pieles = ({ VERT, PARTES, CIERRE }) => ({
   // Túnica manchada, piel sin sol, goma del delantal y los guantes, metal, zuecos y la mascarilla húmeda

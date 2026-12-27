@@ -48,9 +48,9 @@ void main() {
   // destellos sueltos
   if (l < 9.) { vec2 q = vP.xz * 130.; float h = h21(floor(q)); vec3 mn = normalize(vec3(h - .5, 1.1, h21(floor(q) + 7.) - .5)); float b = pow(max(dot(reflect(-V, mn), uSol), 0.), 60.); c += luzSol() * b * step(.86, h21(floor(q) + 3.)) * 1.6 * smoothstep(9., 2., l) * ao; }
   if (ro > .01) { vec3 p = mix(vec3(.040, .043, .052), vec3(.185, .18, .182), clamp(rh * .75 + (rb - .5) * .5, 0., 1.)); p *= 1. - .72 * gri; p = mix(p, vec3(.12, .095, .075), smoothstep(.55, .75, vn3(vP * .9 + 30.)) * .5); vec3 o = p * (luzCielo() * (.5 + .5 * N.y) + luzSol() * dif * 1.2) * mix(.35, 1., ao); float pol = smoothstep(.55, .80, N.y + (rb - .5) * .55 + (vn3(vP * 1.4 + 11.) - .5) * .28); pol = max(pol, smoothstep(.50, .75, rb) * .30); o = mix(o, c * .92, pol * .85); c = mix(c, o, ro); }
-  // la linterna, y la luz amarilla que sale de la puerta
+  // la linterna, y la luz de tubo que sale de la puerta
   { vec3 q = vP - uLampara.xyz; float d = length(q); c += nie * vec3(1., .86, .62) * uLampara.w * smoothstep(.86, .985, dot(q / d, uHaz)) * max(dot(N, -q / d), 0.) / (1. + d * d * .12); }
-  if (uPuerta.w > 0.) { vec2 q = vP.xz - uPuerta.xz; float u = dot(q, uFrente), v = dot(q, vec2(-uFrente.y, uFrente.x)); c += nie * vec3(1.15, .86, .34) * uPuerta.w * smoothstep(-.02, .3, u) * smoothstep(.55 + u * .55, .30 + u * .25, abs(v)) / (1. + u * u * .32); }
+  if (uPuerta.w > 0.) { vec2 q = vP.xz - uPuerta.xz; float u = dot(q, uFrente), v = dot(q, vec2(-uFrente.y, uFrente.x)); c += nie * vec3(1.02, 1., .78) * uPuerta.w * smoothstep(-.02, .3, u) * smoothstep(.55 + u * .55, .30 + u * .25, abs(v)) / (1. + u * u * .32); }
   // nieve que corre a ras del suelo
   { vec2 wi = normalize(uViento.xz + 1e-4); vec2 q = vec2(dot(vP.xz, wi) * .35 - uT * (1.5 + length(uViento) * 1.7), dot(vP.xz, vec2(-wi.y, wi.x)) * 1.7 + vn(vP.xz * .5) * 1.5); float a = vn(q) * vn(q * vec2(2.1, 2.7) + 5.); c = mix(c, bruma(-V) * .98, smoothstep(.22, .62, a) * clamp(length(uViento) * .42 + uBlanco * .3, 0., .8) * N0y); }
   gl_FragColor = vec4(enAire(c, vP), 1.);

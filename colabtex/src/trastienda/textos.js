@@ -1,6 +1,6 @@
 /* Lo que dejó escrito Nora, que entró antes. Las notas son el manual. */
 import * as F from "./fondo/textos.js";
-import * as N8 from "./nieve/textos.js";
+import * as N7 from "./nieve/textos.js";
 // Siete por nivel: la hoja n es la n % 10 del nivel (n / 10 | 0) + 1. Del 6 al 8 la decena es la del nivel: el 50 es de la orden.
 export const NOTAS = [[
   ["Se sale por la puerta verde, pero está trabada. Baja los tres tableros. Sigue los tubos del cielo: cada uno llega a un tablero.", "A dos les falta el fusible. Hay en los archivadores.", "— Nora"],
@@ -42,7 +42,7 @@ export const NOTAS = [[
   ["Bajo las mesas largas cabe una persona. Levanta el mantel, métete y cierra los ojos.", "En la fila también puedes cerrarlos. Tararea: mientras lo oigas, sabes por dónde va."],
   ["No le creas a la música: a veces se calla y ellos siguen. Haz lo que hagan ellos, no lo que oigas. Con cada torta queda menos luz.", "En los regalos hay cajas de aplausos. Tira una lejos: se inclina y da las gracias hasta que se le acaba la cuerda."],
   ["Ya entendí. Ese hueco de la fila lo dejan para quien cumple años. Sin esa persona, la puerta no se abre.", "Te guardé un pedazo de torta. Te espero al lado de la puerta verde. Apúrate, que me da miedo.", "— Nora"],
-], [], F.NOTAS6, F.NOTAS7, N8.NOTAS8];
+], [], F.NOTAS6, N7.NOTAS7, F.NOTAS8];
 export const TOTAL = NOTAS.flat().length;
 // La orden con la que entraste: va siempre entre tus hojas.
 export const esNota = n => n !== ORDEN && n < 100;
@@ -50,7 +50,7 @@ export const ORDEN = 50, DE_ORDEN = ["Para: Ariel Vidal, mantención.", "Nora ba
 export const texto = n => (n > 99 ? PLANO : n === ORDEN ? DE_ORDEN : NOTAS[n / 10 | 0][n % 10]);
 // Por qué te atrapó. Las claves son las del suceso «atrapa».
 export const PORQUE = {
-  ...F.PORQUE_FONDO, ...N8.PORQUE_NIEVE, casillero: "Te vio entrar al casillero.", respira: "Te oyó respirar.", abre: "Ya conocía ese casillero.",
+  ...F.PORQUE_FONDO, ...N7.PORQUE_NIEVE, casillero: "Te vio entrar al casillero.", respira: "Te oyó respirar.", abre: "Ya conocía ese casillero.",
   alcanza: "Corriendo derecho te alcanza. Cierra puertas o dale la luz en la cara.", roza: "Se topó contigo. Si lo oyes cerca, aléjate.",
   brilla: "Vio brillar tus ojos por las rendijas.", movio: "Te moviste, y sintió la ola.", suelta: "Te soltaste de la silla.",
   // las mismas, dichas para quien está en los túneles (2) o en las piscinas (3)
@@ -124,7 +124,7 @@ export const NIVELES = [{
     espera: "Te dejaron un hueco. Métete en la fila.", marcha: "Ya eres parte de la fila. Haz lo mismo que ellos.", para: "Se quedaron quietos. No te muevas.", agacha: "Se agacharon. Agáchate y no te muevas.", cantan: "Le cantan a la torta. Quédate en tu lugar.", desfila: "Él viene detrás de la fila, mirando.", revienta: "Reventó a uno. Quedan menos entre quienes esconderse.", senala: "Te vieron sin careta. Lo están llamando.", deshace: "La fila se fue sin ti. Vuelve a buscarla: no se pierde lo que ya soplaron.", cuenta: "Los está contando en la puerta. No te muevas.", salen: "Ahora. Camina con ellos y no lo mires.", cierra: "La puerta se cerró. La fila va a volver.",
     sospecha: { mueve: "Te moviste. Se le infla el globo.", parado: "¡Agáchate como ellos!", mira: "¡No lo mires! Baja la vista.", corre: "¡No corras!", luz: "Apaga la linterna: ellos no llevan.", fuera: "Te saliste de la fila. ¡Vuelve a tu lugar!" } },
   aguanta: ["Con los ojos cerrados", "No puedes más: los abres", "Espacio para cerrar los ojos", "Mantén el botón del ojo para cerrarlos"], entrada: "Hay un papel en el piso. Y un letrero.", sale: "Detrás de la puerta está la trastienda de siempre: el balde, la escoba, un tubo que parpadea. Nora está sentada en una caja, con un gorro de fiesta. «Te demoraste», dice. Afuera ya es de día.", queda: "Alguien ata un globo nuevo en la entrada. Tiene tu cara, y sonríe.",
-}, F.NIVEL6, F.NIVEL7, N8.NIVEL8];
+}, F.NIVEL6, N7.NIVEL7, F.NIVEL8];
 // Qué dice la hoja de instrucciones en cada nivel
 export const REGLAS = [[
   "Camina hacia una puerta y mantén el botón de usar para abrirla. Al salir de un nivel se abre el siguiente. En una sala abre el anfitrión y vale lo que haya pasado esa persona: el resto entra igual, aunque sea su primera vez.",
@@ -143,7 +143,7 @@ export const REGLAS = [[
 ], [
   "La puerta verde solo se abre para los invitados. Busca una careta en los regalos, sigue la música hasta la fila y métete en el hueco. La fila pasa por las tres tortas y después sale. Haz lo mismo que ellos: si se quedan quietos, no te muevas; si se agachan, agáchate. La música a veces engaña.",
   "El Animador va detrás y los revisa en cada parada. Moverte, correr, prender la linterna o mirarlo le infla el globo, y cuando se llena, te corre a ti: escapa sin darte vuelta. Baja la vista o cierra los ojos y se desinfla. Una caja de aplausos lo entretiene, y bajo las mesas largas te puedes esconder.",
-], F.REGLAS6, F.REGLAS7, N8.REGLAS8];
+], F.REGLAS6, N7.REGLAS7, F.REGLAS8];
 export const COMO = {
   teclado: [["W A S D", "Caminar"], ["Ratón", "Mirar"], ["Shift", "Correr"], ["C", "Agacharse"], ["E o clic", "Usar"], ["F", "Linterna"], ["G", "Lanzar una lata, para que vaya a mirar allá"], ["Q", "Marcar el muro con cinta"], ["Espacio", "Contener la respiración, dentro de un casillero"], ["T", "Pedirle a tu compañero que te espere o te siga"], ["Tab", "Leer tus notas"], ["Esc", "Pausa"]],
   dedos: [["Izquierda", "Arrastra para caminar; lejos hacia arriba, corres"], ["Derecha", "Arrastra para mirar"], ["Botones", "Usar, linterna, agacharse, contener la respiración, lanzar una lata, cinta y pedirle a tu compañero que espere"]],
@@ -152,5 +152,5 @@ export const COMO = {
 // Las mismas teclas, con el nombre que toman en cada nivel
 const CAMBIA = [[], [], [["Linterna", "Linterna. Con el farol, taparlo y destaparlo"], ["una lata, para que vaya a mirar allá", "una bengala, para que se quede mirándola"], ["Lanzar una lata", "Lanzar una bengala"], ["lanzar una lata", "lanzar una bengala"], ["Contener la respiración", "Cerrar los ojos"], ["contener la respiración", "cerrar los ojos"]], [["una lata, para que vaya a mirar allá", "una boya, para que se vaya hacia ella"], ["Lanzar una lata", "Lanzar una boya"], ["lanzar una lata", "lanzar una boya"], ["Contener la respiración, dentro de un casillero", "Agarrarte, arriba de una silla"], ["Contener la respiración", "Agarrarte"], ["contener la respiración", "agarrarte"]],
   [["una lata, para que vaya a mirar allá", "un espejo, para que se quede mirándose"], ["Lanzar una lata", "Lanzar un espejo"], ["lanzar una lata", "lanzar un espejo"], ["Contener la respiración, dentro de un casillero", "Vigilarlo por la persiana, dentro de un ropero"], ["Contener la respiración", "Vigilarlo por la persiana"], ["contener la respiración", "vigilarlo por la persiana"], ["Leer tus notas", "Abrir tu libreta: sospechosos, pistas y plano"]],
-  [["una lata, para que vaya a mirar allá", "una caja de aplausos, para que vaya a dar las gracias"], ["Lanzar una lata", "Lanzar una caja de aplausos"], ["lanzar una lata", "lanzar una caja de aplausos"], ["Contener la respiración, dentro de un casillero", "Cerrar los ojos, en cualquier parte"], ["Contener la respiración", "Cerrar los ojos"], ["contener la respiración", "cerrar los ojos"]], F.CAMBIA6, F.CAMBIA7, N8.CAMBIA8];
+  [["una lata, para que vaya a mirar allá", "una caja de aplausos, para que vaya a dar las gracias"], ["Lanzar una lata", "Lanzar una caja de aplausos"], ["lanzar una lata", "lanzar una caja de aplausos"], ["Contener la respiración, dentro de un casillero", "Cerrar los ojos, en cualquier parte"], ["Contener la respiración", "Cerrar los ojos"], ["contener la respiración", "cerrar los ojos"]], F.CAMBIA6, N7.CAMBIA7, F.CAMBIA8];
 export const como = (tipo, nv) => COMO[tipo].filter(([, b]) => !F.SOBRA[nv] || !F.SOBRA[nv].test(b) || b.length > 60).map(([a, b]) => [a, CAMBIA[nv || 1].reduce((t, [x, y]) => t.replace(x, y), F.SOBRA[nv] ? F.quita(b, nv) : b)]);

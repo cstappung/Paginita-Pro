@@ -1,6 +1,6 @@
-/* Las superficies del hospital (6) y del supermercado (7), por fórmula, y el
+/* Las superficies del hospital (6) y del supermercado (8), por fórmula, y el
    color de su luz. materiales.js las suma a las suyas. */
-export const LUZ = { 6: [[.90, 1, .93], [.80, .96, .84], 1.02, [.6, .3]], 7: [[1, .985, .93], [.96, .93, .84], 1.10, [.6, .3]] };
+export const LUZ = { 6: [[.90, 1, .93], [.80, .96, .84], 1.02, [.6, .3]], 8: [[1, .985, .93], [.96, .93, .84], 1.10, [.6, .3]] };
 export function superficies({ hecho, X, VMU, PMU, DMU }) {
   const VZO = { vert: "attribute vec2 aLuz; varying vec2 vLuz;\n", vertPos: "vLuz = aLuz;", decl: "uniform sampler2D tMuroD, tMuroI; varying vec2 vLuz;\n" }, CIE = { tCieC: { value: X.cieC }, tCieN: { value: X.cieN } }, HOR = { tHorC: { value: X.hormC }, tHorN: { value: X.hormN } };
   const MUGRE = /* glsl */`float cara = floor(vNor.x * 3. + vNor.z * 7. + .5) * .37, alt = vPlano.y; vec2 g = vec2(vPlano.x * .25 + cara, alt * .25); vec3 mu = texture2D(tMugre, g).rgb; float mu2 = texture2D(tMugre, g * .37 + .21).r, me = texture2D(tMugre, g * 3.7).b, fino = texture2D(tMugre, vec2(vPlano.x * .9, alt * 5.) + cara).b;\n`;
@@ -51,5 +51,5 @@ export function superficies({ hecho, X, VMU, PMU, DMU }) {
       float a = texture2D(tMugre, vMun.xz * .13 + .5).r, b = texture2D(tMugre, vMun.xz * .41).r, fi = texture2D(tMugre, vMun.zx * .5).b, q = fract(vMun.x / .22), on = smoothstep(.0, .16, q) * smoothstep(.62, .46, q), v = abs(fract((vMun.z - 2.1) / 4.8 + .5) - .5) * 4.8, viga = smoothstep(.11, .10, v), lej = clamp(1.7 - fwidth(vMun.x) * 14., 0., 1.);
       vec3 c = mix(vec3(.50, .51, .49), vec3(.70, .73, .74), cam) * (.82 + .3 * fi) * mix(.86, .70 + .34 * on, lej); c *= mix(vec3(1.), vec3(.46, .34, .20), smoothstep(.35, .85, a * .8 + b * .4) * .75); c *= mix(1., .42, viga); c *= mix(vec3(1.), vec3(.15, .14, .13), mancha(a * .55 + b * .4 + fi * .35) * .85); // plancha acanalada, vigas y óxido
       vec4 D, I; plano(vMun, 1., D, I); diffuseColor = vec4(c, 1.); rug = .55; float s = (smoothstep(.0, .16, q) - smoothstep(.46, .62, q)); s = (q < .16 ? 1. : q > .46 && q < .62 ? -1. : 0.) * .5 * lej; nMun = normalize(vec3(s, vNor.y > 0. ? 1. : -1., 0.)); E = irrad(D, I, vMun);` });
-  return { 6: { muro: muro6, zocalo: zocalo6, piso: piso6, cielo: panel("vec3(1., 1.02, .96)", ".6", ".012") }, 7: { muro: muro7, zocalo: zocalo7, piso: piso7, cielo: cielo7 } };
+  return { 6: { muro: muro6, zocalo: zocalo6, piso: piso6, cielo: panel("vec3(1., 1.02, .96)", ".6", ".012") }, 8: { muro: muro7, zocalo: zocalo7, piso: piso7, cielo: cielo7 } };
 }

@@ -1,4 +1,4 @@
-/* TRASTIENDA · nivel 8, la cumbre: cobijarse.
+/* TRASTIENDA · nivel 7, la cumbre: cobijarse.
    Afuera de la última cámara de frío hay un cerro. Se sube por una huella que da
    dos vueltas y termina en una puerta parada en la nieve. Nadie te persigue. Cada
    tanto se viene el viento blanco: no se ve nada, y a la intemperie te congelas.
@@ -105,17 +105,17 @@
     const caja = en(0.004); // la cámara de frío de la que se sale
     // Las hojas de quien pasó antes, al borde de la huella
     const sueltos = [], hoja = (u, lado, n) => { const p = en(u, lado); sueltos.push({ t: "nota", x: p.x, z: p.z, y: 0.02, g: r() * 6.28, n }); };
-    { const p = en(0.034, 0.1); sueltos.push({ t: "nota", x: p.x, z: p.z, y: 0.02, g: g0 + 0.15, n: 80 }); }
+    { const p = en(0.034, 0.1); sueltos.push({ t: "nota", x: p.x, z: p.z, y: 0.02, g: g0 + 0.15, n: 70 }); }
     [0.09, 0.25, 0.42, 0.59, 0.76, 0.93].forEach((u, i) => hoja(u, (r() - 0.5) * 1.6, 81 + i));
     const a = giroP, sal = { x: px, z: pz, g: 0, giro: Math.atan2(Math.cos(a), Math.sin(a)), sala: 0, fx: px + Math.cos(a) * 1.4, fz: pz + Math.sin(a) * 1.4 }; sal.c = M.cerca(libre, Math.floor(sal.fx / CEL), Math.floor(sal.fz / CEL), 5);
     const salas = Array.from({ length: 8 }, (_, i) => { const p = en(0.03 + i * 0.13), c = M.cerca(libre, Math.floor(p.x / CEL), Math.floor(p.z / CEL), 6); return { i, x: 0, z: 0, w: 1, h: 1, ady: [], sec: 0, cx: p.x, cz: p.z, c, d: c < 0 ? -1 : dist[c] }; });
     return {
-      nivel: 8, semilla, vuelta: 0, hondo: null, pozas: [], vapor: [], N, CEL, ALTO: M.ALTOS[8], DINTEL: M.DINTEL, LADO: M.LADO, s, sv: new Uint8Array(N * N), libre, salas, deSala: new Int16Array(M.NT * M.NT), NT: M.NT,
+      nivel: 7, semilla, vuelta: 0, hondo: null, pozas: [], vapor: [], N, CEL, ALTO: M.ALTOS[7], DINTEL: M.DINTEL, LADO: M.LADO, s, sv: new Uint8Array(N * N), libre, salas, deSala: new Int16Array(M.NT * M.NT), NT: M.NT,
       inicio: { x: ini.x, z: ini.z, giro: g0, sala: 0 }, fono: null, salida: sal, tableros: [], casilleros: [], puertas: [], muebles, tubos: [], ductos: [], sueltos, cajones: [], faltan: [0, 0, 0],
       cerro: C, alto: C.alto, ruta: { pts, largo, en, rumbo }, aves, lejos, gigantes, gente, caja: { x: caja.x, z: caja.z, g: g0 },
     };
   }
-  M.EXTRA[8] = genera;
+  M.EXTRA[7] = genera;
 
   /* ================= LAS REGLAS ================= */
   const carril = (est, u, i) => (i % 2 ? 1 : -1) * (est.mapa.cerro.ancho(u) - 1.2); // por el borde de la huella, para que siempre quede paso al lado

@@ -15,7 +15,7 @@
      enchufan aquí. Todo es opcional: empieza, paso (el monstruo), siempre (cada paso, dirija
      quien dirija), objetivo, topes (lo que cierra el paso), velocidad, toca, sostiene (cuántos
      segundos se mantiene), hecho, aplica, estado y lee (lo que viaja por la red), despierta. */
-  const PROPIO = { 6: Hospital, 7: Super, 8: Nieve }, propio = est => PROPIO[est.nivel];
+  const PROPIO = { 6: Hospital, 7: Nieve, 8: Super }, propio = est => PROPIO[est.nivel];
   const DT = 1 / 60, VERSION = 4;
   const K = {
     radio: 0.26, cuclillas: 1.15, anda: 2.15, corre: 4.8, parte: 3.1, agota: 3.75, aire: 8, repone: 10, espera: 0.9, ahogo: 3.2,
@@ -704,7 +704,7 @@
   const H = { M, K, DT, h2, lim, celda, suave, pon, activos, camina, manda, lejano, cercaDe: (...a) => cercaDe(...a), aDistancia: (...a) => aDistancia(...a), vecina: (...a) => vecina(...a), retira: (...a) => retira(...a), atrapa: (...a) => atrapa(...a), animo: p => animo(p), pisa: (...a) => pisa(...a), seVen, loMira, camino, buscar, cazar, tapa, nube, cuantaAgua, alturaAgua, hondoEn, claridad, senuelo, mueve, Fuego, estallo: (...a) => estallo(...a), propio };
 
   function pasoInquilino(est) {
-    const otro = [0, 0, Farolero, Banista, Botones, Animador, Hospital, Super, Nieve][est.nivel]; if (otro) return otro.paso(est, H);
+    const otro = [0, 0, Farolero, Banista, Botones, Animador, Hospital, Nieve, Super][est.nivel]; if (otro) return otro.paso(est, H);
     const q = est.inq, D = est.dir, T = est.tab[0] + est.tab[1] + est.tab[2], tranq = est.op.tranquilo ? 1 : 0;
     const ox = q.x, oz = q.z;
     q.t += DT;

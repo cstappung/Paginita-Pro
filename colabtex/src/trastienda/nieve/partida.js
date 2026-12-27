@@ -1,5 +1,5 @@
 /* La cumbre en la partida: qué se avisa con cada suceso y a quién mueve el
-   compañero. main.js pregunta por aquí en el nivel 8, como con fondo/partida.js. */
+   compañero. main.js pregunta por aquí en el nivel 7, como con fondo/partida.js. */
 import Nieve from "../../../../juegos/trastienda/motor/nieve.js";
 export const compañero = (est, k, habil, lider) => Nieve.robot(est, k, habil, lider);
 

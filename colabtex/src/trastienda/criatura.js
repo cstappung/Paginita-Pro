@@ -82,7 +82,7 @@ const PIELES = {
       else { c = vec3(.70, .64, .52) * (.7 + .5 * f2.b); c = mix(c, vec3(.32, .20, .11), smoothstep(.5, .85, f.r) * .6); rug = .85; }` + CIERRE,
   }),
 };
-Object.assign(PIELES, Bestias.pieles({ VERT, PARTES, CIERRE })); // los de los niveles 6 y 7, en fondo/
+Object.assign(PIELES, Bestias.pieles({ VERT, PARTES, CIERRE })); // los de los niveles 6 y 8, en fondo/
 // La cabeza del Animador: un globo con la cara pintada. Al inflarse, la pintura se estira y se aclara.
 function cabezaGlobo(mat, uAire) {
   const perfil = Array.from({ length: 29 }, (_, i) => { const u = i / 28 * Math.PI, y = -Math.cos(u); return new THREE.Vector2(Math.max(0.0001, Math.sin(u) * 0.165 * (y < 0 ? 1 - 0.30 * y * y : 1)), (y + 1) * 0.195); }), g = new THREE.LatheGeometry(perfil, 36);
@@ -100,7 +100,7 @@ function cabezaGlobo(mat, uAire) {
 }
 
 export async function crea(ctx, mat, piezas) {
-  const uLam = { value: 0 }, uAire = { value: 0 }, NOMBRES = [null, "inquilino", "farolero", "banista", "botones", "animador", Bestias.NOMBRES[6], Bestias.NOMBRES[7]], hechos = {}, fondo = Bestias.crea(ctx, mat, piezas);
+  const uLam = { value: 0 }, uAire = { value: 0 }, NOMBRES = [null, "inquilino", "farolero", "banista", "botones", "animador", Bestias.NOMBRES[6], "", Bestias.NOMBRES[8]], hechos = {}, fondo = Bestias.crea(ctx, mat, piezas);
   const nace = async nv => {
     const nom = NOMBRES[nv], [buf, j] = await Promise.all([baja(ctx.url(`mod/${nom}.bin`), "arrayBuffer"), baja(ctx.url(`mod/${nom}.json`), "json")]);
     const d = lee(buf, j, true), g = new THREE.BufferGeometry();
@@ -123,15 +123,15 @@ export async function crea(ctx, mat, piezas) {
     fondo, get malla() { return malla; }, get H() { return H; },
     // Trae al de este nivel (se descarga la primera vez que se juega) y guarda a los demás.
     async pon(n) {
-      if (n === 8) { if (malla) malla.visible = false; nv = 8; fondo.esconde(); ctx.escena.remove(luces); ctx.lampara = null; return; } // los pájaros los lleva nieve/mundo.js
+      if (n === 7) { if (malla) malla.visible = false; nv = 7; fondo.esconde(); ctx.escena.remove(luces); ctx.lampara = null; return; } // los pájaros los lleva nieve/mundo.js
       const c = await (hechos[n] || (hechos[n] = nace(n).catch(e => { delete hechos[n]; throw e; }))); if (malla) malla.visible = false; ({ malla, H, globo } = c); nv = n; fondo.esconde(); s.primera = 1;
       if (nv === 2) ctx.escena.add(luces); else ctx.escena.remove(luces); ctx.lampara = nv === 2 ? { p: new THREE.Vector3(0, -50, 0), d: new THREE.Vector3(0, 0, -1), i: 0 } : null; lam = 0; uLam.value = 0;
     },
     cuadro(est, a, dt, T, ojos) {
-      if (nv === 8) return;
+      if (nv === 7) return;
       const q = est.inq, ve = ctx.muestraInq !== undefined ? ctx.muestraInq : !q.fuera || q.est === "atrapa"; malla.visible = ve; if (nv === 2 && !ve) { lam = 0; foco.intensity = cerca.intensity = 0; halo.visible = false; ctx.lampara.i = 0; } if (!ve) { s.primera = 1; if (nv === 6) fondo.esconde(); return; }
       const x = mz(q.xa === undefined ? q.x : q.xa, q.x, a), z = mz(q.za === undefined ? q.z : q.za, q.z, a);
-      if (nv === 7) { fondo.rastrea(est, malla, H, x, z, dt, T, ojos, s.primera); s.primera = 0; return; }
+      if (nv === 8) { fondo.rastrea(est, malla, H, x, z, dt, T, ojos, s.primera); s.primera = 0; return; }
       // El Botones no se mece ni respira: quieto es un muñeco, con la pose en que lo pillaste.
       if (nv === 4 && !s.primera && q.est !== "atrapa" && q.est !== "persigue" && !((q.anda || 0) > 0.02) && ctx.muestraInq === undefined) { malla.position.set(x, 0, z); return; }
       if (nv === 4 && s.primera) { s.giro = q.giro; s.alza = 0; }
@@ -187,7 +187,7 @@ export async function crea(ctx, mat, piezas) {
       v1.copy(cam.position).sub(L.p); const l = v1.length() || 1, fr = Math.max(0, v1.dot(L.d) / l), b = lam * (0.10 + 0.9 * Math.pow(fr, 3)) * (q.est === "atrapa" ? 0.12 : 1); halo.visible = b > 0.003; halo.position.copy(L.p).addScaledVector(v1, 0.2 / l); halo.scale.setScalar(0.5 + 0.45 * fr); halo.material.color.setRGB(1.5 * b, 0.8 * b, 0.27 * b);
     },
     // Dónde queda la cara, para el abrazo final
-    cara(v) { return nv === 8 ? ctx.caraAve(v) : globo ? globo.localToWorld(v.set(0, 0.195, -0.13)) : H.cabeza.localToWorld(nv === 7 ? v.set(0, -0.10, -0.20) : v.set(0, nv === 4 ? 0.12 : 0.075, -0.13)); },
+    cara(v) { return nv === 7 ? ctx.caraAve(v) : globo ? globo.localToWorld(v.set(0, 0.195, -0.13)) : H.cabeza.localToWorld(nv === 8 ? v.set(0, -0.10, -0.20) : v.set(0, nv === 4 ? 0.12 : 0.075, -0.13)); },
     suelta() { if (!malla) return; ctx.escena.remove(malla); malla.geometry.dispose(); },
   };
 }
