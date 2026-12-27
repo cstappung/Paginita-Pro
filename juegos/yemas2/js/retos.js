@@ -1,7 +1,7 @@
 // Los retos: un encargo chico por ronda, de cada huevo por su cuenta. Cumplirlo
 // paga puntos y cada tres regala una bebida, así una ronda tranquila también
 // tiene algo que perseguir. Puro: ni pantalla ni red, se prueba desde Node.
-import { ZONAS, zonaDe, zonasActivas } from './mapa.js';
+import { ZONAS, ZONA0, zonaDe, zonasActivas } from './mapa.js';
 
 export const CADA = 3; // retos cumplidos por regalo
 const S = (n, a, b) => (n === 1 ? a : b);
@@ -14,7 +14,7 @@ export const RETOS = {
   ileso: { n: r => Math.min(16, 5 + r), t: n => `Mata ${n} seguidos sin que te toquen`, cuenta: () => true, intacto: true },
   asomado: { n: r => Math.min(6, 2 + Math.floor(r / 2)), t: n => `Mata ${n} antes de que crucen la ventana`, cuenta: b => b.asomado },
   estallido: { n: r => Math.min(5, 1 + Math.floor(r / 4)), t: n => `Mata ${n} con una explosión`, cuenta: b => b.como === 'e' },
-  zona: { n: r => Math.min(12, 3 + r), t: (n, z) => `Mata ${n} en ${ZONAS[z].nombre.toLowerCase()}`, cuenta: (b, q) => zonaDe(b.x, b.z) === q.zona },
+  zona: { n: r => Math.min(12, 3 + r), t: (n, z) => `Mata ${n} en ${ZONA0 === 'patio' ? ZONAS[z].nombre.toLowerCase() : ZONAS[z].nombre}`, cuenta: (b, q) => zonaDe(b.x, b.z) === q.zona },
 };
 export const premio = r => Math.min(1500, 200 + 100 * r);
 
@@ -25,7 +25,7 @@ export class Retos {
     this.actual = null; if (r < 2) return null;
     let l = plaga ? ['ileso', 'racha'] : Object.keys(RETOS).filter(k => k !== this.ultimo && (k !== 'estallido' || duros + gallinas > 0) && (k !== 'zona' || abiertas.size > 0) && (r > 2 || !['asomado', 'racha'].includes(k)));
     const id = l[Math.floor(this.azar() * l.length) % l.length], R = RETOS[id], q = { id, r, van: 0, n: R.n(r), paga: premio(r), marcas: [], zona: null };
-    if (id === 'zona') { l = [...zonasActivas(abiertas)].filter(z => z !== 'patio'); q.zona = l[Math.floor(this.azar() * l.length) % l.length] || 'patio'; }
+    if (id === 'zona') { l = [...zonasActivas(abiertas)].filter(z => z !== ZONA0); q.zona = l[Math.floor(this.azar() * l.length) % l.length] || ZONA0; }
     q.texto = R.t(q.n, q.zona); this.ultimo = id; return this.actual = q;
   }
   // Una baja propia: {como, dist, x, z, asomado}. Devuelve el reto si se cumplió con ella.

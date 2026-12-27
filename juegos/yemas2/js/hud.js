@@ -24,7 +24,7 @@ export const NOMBRE_MEJORA = { despensa: 'Despensa llena', mata: 'Un solo golpe'
 export class Hud {
   constructor() {
     this.f = {}; this.mapa = new Map(); this.toca = false;
-    this.e = {}; for (const id of ['hud', 'danos', 'mira', 'marca', 'marcas', 'fx', 'anuncio', 'aviso', 'caido', 'equipo', 'puntos', 'sumas', 'ronda', 'bebidas', 'arma', 'municion', 'lanza', 'dice', 'tabla', 'nota', 'reto', 'grande']) this.e[id] = $('#' + id);
+    this.e = {}; for (const id of ['hud', 'danos', 'mira', 'marca', 'marcas', 'fx', 'anuncio', 'aviso', 'caido', 'equipo', 'puntos', 'sumas', 'ronda', 'bebidas', 'arma', 'municion', 'lanza', 'dice', 'tabla', 'nota', 'reto', 'grande', 'meta', 'chaleco']) this.e[id] = $('#' + id);
     this.cola = []; this.tA = 0; this.tD = 0; this.ver = 500; this.notaI = -1;
   }
   // pinta solo si cambió
@@ -93,6 +93,8 @@ export class Hud {
       x.hidden = !(q && vivo); if (x.hidden) return; x.className = q.listo ? 'listo' : '';
       x.innerHTML = `<b>${esc(q.texto)}</b><span>${q.listo ? `Cumplido, +${q.paga}` : `${q.van} de ${q.n}, paga ${q.paga}`}</span><div class="barra"><i style="--p:${Math.min(1, q.van / q.n)}"></i></div><em>${[0, 1, 2].map(i => `<i class="${i < (s.hechos % 3 || (s.hechos && q.listo ? 3 : 0)) ? 'va' : ''}"></i>`).join('')}</em>`;
     });
+    const me = s.meta; this.si('meta', me && vivo ? me.join('|') : '', x => { x.hidden = !(me && vivo); if (x.hidden) return; x.innerHTML = `<b>${esc(me[0])}</b><span>${esc(me[1])}</span>${me[2] == null ? '' : `<div class="barra"><i style="--p:${me[2].toFixed(3)}"></i></div>`}`; });
+    this.si('chaleco', vivo && yo.chaleco > 0 ? Math.ceil(yo.chaleco / 5) : '', (x, v) => { x.hidden = v === ''; if (!x.hidden) x.firstElementChild.style.setProperty('--p', Math.min(1, yo.chaleco / 100)); });
     const g = s.grande; this.si('grande', g ? [g.nombre, g.queda.toFixed(2), g.abre, g.pista].join('|') : '', x => {
       x.hidden = !g; if (!g) return; x.className = g.abre ? 'abre' : ''; x.innerHTML = `<b>${esc(g.nombre)}</b><div class="barra"><i style="--p:${g.queda.toFixed(3)}"></i></div><span>${esc(g.pista)}</span>`;
     });

@@ -1,6 +1,6 @@
 // La horda, simulada por un solo navegador (el que dirige). Puro: ni pantalla
 // ni red, así las pruebas juegan rondas enteras desde Node.
-import { VENTANAS, BROTES, TRAMPAS, zonasActivas, zonaDe } from './mapa.js';
+import { ID, VENTANAS, BROTES, TRAMPAS, JEFE, zonasActivas, zonaDe } from './mapa.js';
 // Distancia mínima entre el centro de un zombie y el de un jugador.
 /** Quién salió con casco: lo decide el número, así todos los navegadores ven lo mismo. */
 export const conCasco = id => { const s = Math.sin((id + 1) * 91.7 + 12 * 47.3) * 9137.1; return s - Math.floor(s) < 0.22; };
@@ -9,7 +9,8 @@ export const aire = tipo => (tipo === 'polluelo' ? 0.7 : tipo === 'avestruz' ? 2
 export const CLASES = ['podrido', 'hinchado', 'avestruz', 'polluelo', 'clueca', 'escupidor'];
 // carga: avisa que viene lo malo (el avestruz agacha la cabeza, el hinchado se
 // infla); embiste: corre derecho; aturde: chocó y está vendido; escupe: a distancia.
-export const ESTADOS = ['anda', 'ataca', 'rompe', 'sube', 'sale', 'muere', 'carga', 'embiste', 'aturde', 'escupe'];
+// trepa: sube desde el mar hasta el vano; salta: se tira encima (solo en el balneario).
+export const ESTADOS = ['anda', 'ataca', 'rompe', 'sube', 'sale', 'muere', 'carga', 'embiste', 'aturde', 'escupe', 'trepa', 'salta'];
 export const VIVOS_MAX = 24, DURA_MUERTO = 2.6;
 const lim = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), dos = n => Math.round(n * 100) / 100;
 // Vida, cantidad y paso de cada ronda.
@@ -44,6 +45,9 @@ export function cabezaAve(est, p, baile = 0) {
 // Entre todos no muerden al mismo huevo más seguido que esto: rodeado se cae en
 // un segundo largo, no en un parpadeo.
 export const GRACIA = 0.35;
+// Los saltos del balneario: a qué distancia, cuánto duran y qué tan rápido van.
+export const SALTO = { polluelo: { min: 1.6, max: 4.2, dura: 0.55, vel: 7.4, cada: 2.6 }, podrido: { min: 2.1, max: 3.9, dura: 0.7, vel: 6.4, cada: 5 }, clueca: { min: 5.5, max: 15, dura: 1.25, vel: 0, cada: 8.5 } };
+export const PISOTON = { radio: 6.5, danio: 60, alto: 0.35 }; // la onda del jefe al caer: saltando no toca
 export const GARGAJO = { vel: 11, g: 9, danio: 25, radio: 1.25 }; // lo que tira el escupidor
 // Desde el suelo alcanzan los pies de quien está subido a algo (mapa.js no deja
 // subirse a nada más alto que esto).
@@ -79,9 +83,9 @@ export class Enjambre {
     const s = this.sitio(J); if (!s) return false; let tipo = 'podrido';
     if (this.plaga) tipo = 'polluelo'; else if (this.avest > 0 && this.quedan < this.total * 0.6) { tipo = 'avestruz'; this.avest--; } else if (this.ronda >= 6 && this.azar() < 0.07) tipo = 'hinchado'; else if (this.ronda >= 7 && this.azar() < 0.11 && this.l.filter(z => z.tipo === 'escupidor' && z.est !== 'muere').length < 1 + J.length) tipo = 'escupidor';
     const o = {}; if (tipo === 'podrido' && this.corren > 0 && this.quedan < this.total * 0.75) { this.corren--; o.vel = 4 + this.azar() * 0.5; }
-    if (tipo === 'avestruz' && s.v) { const b = BROTES.filter(b => this.zonas.has(b.zona))[0]; if (b) { this.nuevo(tipo, b.x, 0, b.z, { est: 'sale' }); this.avisa(['h', 'avestruz']); return true; } } else if (tipo === 'avestruz') this.avisa(['h', 'avestruz']);
-    if (s.b || this.plaga) { const [x, z] = s.b ? [s.b.x, s.b.z] : [s.v.ix, s.v.iz], n = this.c.nodo(x, 0, z); this.nuevo(tipo, x, n < 0 ? 0 : this.c.Y[n], z, { est: 'sale', ...o }); }
-    else { const v = s.v, k = this.azar() * 4 - 2; this.nuevo(tipo, v.ox + v.nz * k, 0, v.oz + v.nx * k, { ven: s.i, yaw: Math.atan2(v.nx, v.nz), carril: (this.l.length % 3 - 1) * 0.55, ...o }); }
+    if (tipo === 'avestruz' && s.v) { const b = BROTES.filter(b => this.zonas.has(b.zona))[0]; if (b) { this.nuevo(tipo, b.x, b.y || 0, b.z, { est: 'sale' }); this.avisa(['h', 'avestruz']); return true; } } else if (tipo === 'avestruz') this.avisa(['h', 'avestruz']);
+    if (s.b || this.plaga) { const [x, z] = s.b ? [s.b.x, s.b.z] : [s.v.ix, s.v.iz], y = s.b ? s.b.y || 0 : s.v.b, n = this.c.nodo(x, y, z); this.nuevo(tipo, x, n < 0 ? y : this.c.Y[n], z, { est: 'sale', ...o }); }
+    else { const v = s.v, carril = (this.l.length % 3 - 1) * 0.55, k = v.hondo ? carril : this.azar() * 4 - 2; this.nuevo(tipo, v.ox + v.nz * k, v.b - v.hondo, v.oz + v.nx * k, { ven: s.i, yaw: Math.atan2(v.nx, v.nz), carril, ...(v.hondo ? { est: 'trepa' } : {}), ...o }); }
     return true;
   }
   mata(z, uid, como = 'n') {
@@ -146,7 +150,7 @@ export class Enjambre {
     const v = { x: dx / h * z.sp, y: z.vy, z: dz / h * z.sp }, ax = z.x, az = z.z, q = this.s.mueve(z, v, dt, { r: Math.min(0.32, RADIO[z.tipo]), alto: z.sinPiernas ? 0.7 : 1.4, escalon: 0.55, jugador: false, enSuelo: z.vy <= 0 && z.piso !== false }); z.vy = q.suelo ? 0 : v.y; z.piso = q.suelo;
     // Atascado o demasiado lejos: vuelve a salir por otro lado.
     if (Math.hypot(z.x - ax, z.z - az) < z.sp * dt * 0.2 || !lleg) z.lejos += dt; else if (d < 34) z.lejos = Math.max(0, z.lejos - dt * 2); else z.lejos += dt * 0.4;
-    if (z.lejos > 5 || z.y < -9) { z.fuera = 1; if (z.tipo === 'clueca') { z.lejos = 0; z.fuera = 0; z.x = 0; z.z = -4; z.y = 0; } }
+    if (z.lejos > 5 || z.y < -9) { z.fuera = 1; if (z.tipo === 'clueca') { z.lejos = 0; z.fuera = 0; z.x = JEFE.x; z.z = JEFE.z; z.y = JEFE.y; } }
   }
   // Lo que cada uno hace distinto. Devuelve true si ya se ocupó de él en este paso.
   especial(z, dt, m, d, pie) {
@@ -170,7 +174,9 @@ export class Enjambre {
       const a = z.p; z.sp = 0; z.p += dt / 1.15; if (z.p < 0.45) mira(8); if (m && z.p < 0.5) z.blanco = [m.x, m.y + 1.1, m.z];
       if (a < 0.62 && z.p >= 0.62 && z.blanco) this.escupe(z, z.blanco); if (z.p >= 1) { z.est = 'anda'; z.p = 0; z.cd = 2.4 + this.azar(); } return true;
     }
+    if (z.est === 'salta') return this.vuela(z, dt, m, pie);
     if (z.est !== 'anda' || !m || !m.uid) return false;
+    if (ID === 'balneario' && this.quiereSaltar(z, m, d)) return true;
     if (z.tipo === 'hinchado' && this.alcanza(z, m, 0.7)) { z.est = 'carga'; z.p = 0; return true; }
     if (z.tipo === 'avestruz' && !(z.cd > 0) && d > 3.6 && d < 15 && Math.abs(m.y - z.y) < 0.5 && this.derecho(z, m)) { z.est = 'carga'; z.p = 0; return true; }
     // Escupe tres veces de lejos y después se acerca como los demás: así nadie
@@ -179,6 +185,20 @@ export class Enjambre {
       if (!(z.cd > 0)) { z.est = 'escupe'; z.p = 0; z.salivas = (z.salivas || 0) + 1; return true; } if (d < 11) { z.sp = 0; mira(5); return true; }
     }
     return false;
+  }
+  // Se abalanza. El cangrejo salta siempre que puede; el ahogado, solo si viene corriendo.
+  quiereSaltar(z, m, d) {
+    const S = SALTO[z.tipo]; if (!S || z.cd > 0 || z.sinPiernas || z.fila || d < S.min || d > S.max || (z.tipo === 'podrido' && z.vel < 3.4) || Math.abs(m.y - z.y) > 0.5 || !this.derecho(z, m)) return false;
+    if (z.tipo === 'podrido' && this.azar() > 0.3) { z.cd = 1.5; return false; } // no todos, ni siempre
+    const a = Math.atan2(m.x - z.x, m.z - z.z); z.est = 'salta'; z.p = 0; z.ex = Math.sin(a); z.ez = Math.cos(a); z.toco = new Set(); z.va = z.tipo === 'clueca' ? Math.max(0, d - 2.2) / (S.dura * 0.6) : S.vel; return true;
+  }
+  vuela(z, dt, m, pie) {
+    const S = SALTO[z.tipo], a = z.p; if (!S || z.ex === undefined) { z.est = 'anda'; return false; } z.p += dt / S.dura; this.gira(z, Math.atan2(z.ex, z.ez), dt * 12); const aire = z.p > 0.28 && z.p < 0.88; z.sp = aire ? z.va : 0;
+    if (aire) { const v = { x: z.ex * z.va, y: 0, z: z.ez * z.va }; this.s.mueve(z, v, dt, { r: Math.min(0.5, RADIO[z.tipo]), alto: 1.4, escalon: 0.55, jugador: false, enSuelo: true }); }
+    if (z.tipo === 'clueca') { if (a < 0.88 && z.p >= 0.88) { this.avisa(['s', dos(z.x), dos(z.y), dos(z.z), PISOTON.radio]); this.piso = true; } }
+    else if (aire) for (const j of pie) if (!z.toco.has(j.uid) && Math.abs(j.y - z.y) < 1.2 && Math.hypot(j.x - z.x, j.z - z.z) < 0.95 + RADIO[z.tipo] * 0.6) { z.toco.add(j.uid); this.muerde(j.uid, MUERDE[z.tipo], z.x, z.z); }
+    // El que se tiró y no agarró a nadie queda en el suelo un momento.
+    if (z.p >= 1) { z.cd = S.cada * (0.8 + this.azar() * 0.4); const erro = z.tipo === 'podrido' && !z.toco.size; z.est = erro ? 'aturde' : 'anda'; z.p = erro ? 0.35 : 0; z.sp = 0; } return true;
   }
   escupe(z, [x, y, w]) {
     const ox = z.x + Math.sin(z.yaw) * 0.5, oy = z.y + 1.35, oz = z.z + Math.cos(z.yaw) * 0.5, dx = x - ox, dz = w - oz, h = Math.hypot(dx, dz) || 1, t = Math.max(0.25, h / GARGAJO.vel), v = [dx / t, (y - oy) / t + GARGAJO.g * t / 2, dz / t];
@@ -194,14 +214,15 @@ export class Enjambre {
   }
   ventana(z, dt, pie) {
     const v = VENTANAS[z.ven], E = this.E, c = z.carril || 0, fx = v.x - v.nx * 0.85 + v.nz * c, fz = v.z - v.nz * 0.85 + v.nx * c, yaw = Math.atan2(v.nx, v.nz);
-    if (z.est === 'sube') { z.p += dt / (z.vel > 3.5 ? 0.8 : 1.25); const k = lim(z.p); z.x = z.x0 + (v.ix - z.x0) * k; z.z = z.z0 + (v.iz - z.z0) * k; z.y = Math.sin(k * Math.PI) * 0.8; z.yaw = yaw; if (k >= 1) { z.ven = null; z.est = 'anda'; z.p = 0; z.y = 0; z.sp = z.vel * 0.5; } return; }
+    if (z.est === 'trepa') { z.p += dt / (z.vel > 3.5 ? 1.2 : 2.1); const k = lim(z.p), q = lim((k - 0.62) / 0.38); z.yaw = yaw; z.sp = 0; z.y = v.b - v.hondo * (1 - lim(k / 0.86)); z.x = v.ox + v.nz * c + (fx - v.ox - v.nz * c) * q; z.z = v.oz + v.nx * c + (fz - v.oz - v.nx * c) * q; if (k >= 1) { z.est = 'anda'; z.p = 0; z.y = v.b; } return; }
+    if (z.est === 'sube') { z.p += dt / (z.vel > 3.5 ? 0.8 : 1.25); const k = lim(z.p); z.x = z.x0 + (v.ix - z.x0) * k; z.z = z.z0 + (v.iz - z.z0) * k; z.y = v.b + Math.sin(k * Math.PI) * 0.8; z.yaw = yaw; if (k >= 1) { z.ven = null; z.est = 'anda'; z.p = 0; z.y = v.b; z.sp = z.vel * 0.5; } return; }
     const dx = fx - z.x, dz = fz - z.z, d = Math.hypot(dx, dz);
     if (d > 0.12) { z.est = 'anda'; z.sp = z.vel; const m = Math.min(d, z.vel * dt); z.x += dx / d * m; z.z += dz / d * m; this.gira(z, Math.atan2(dx, dz), dt * 6); return; }
     z.sp = 0; this.gira(z, yaw, dt * 8);
     if (E.tb[z.ven] > 0) {
       z.est = 'rompe'; z.p = (z.p + dt / 1.35) % 1; z.tira = (z.tira ?? 0.9 + this.azar() * 0.5) - dt;
       if (z.tira <= 0) { E.tb[z.ven]--; z.tira = Math.max(0.55, 1.7 - this.ronda * 0.05) * (0.8 + this.azar() * 0.5); this.avisa(['t', z.ven]); }
-      if ((z.zarpa = (z.zarpa || 1) - dt) <= 0 && E.tb[z.ven] <= 3) { z.zarpa = 1.3; for (const j of pie) if (Math.hypot(j.x - v.x, j.z - v.z) < 1.25 && j.y < 0.6) { this.muerde(j.uid, 30, z.x, z.z); break; } }
+      if ((z.zarpa = (z.zarpa || 1) - dt) <= 0 && E.tb[z.ven] <= 3) { z.zarpa = 1.3; for (const j of pie) if (Math.hypot(j.x - v.x, j.z - v.z) < 1.25 && j.y < v.b + 0.6) { this.muerde(j.uid, 30, z.x, z.z); break; } }
     } else if (this.trepa[z.ven] <= 0) { this.trepa[z.ven] = 0.75; z.est = 'sube'; z.p = 0; z.x0 = z.x; z.z0 = z.z; } else z.est = 'anda';
   }
   // ¿Lo tiene a mano? Con la distancia por el suelo y la altura aparte: juntas,
@@ -240,7 +261,9 @@ export class Enjambre {
     }
   }
   empuja(z, x, zz) { if (z.tipo === 'clueca') return; if (this.s.cabe(z.x + x, z.y + 0.05, z.z + zz, 0.26, 1.2)) { z.x += x; z.z += zz; } }
-  trampas() { this.E.tr.forEach((t, i) => { if (t <= 0) return; const p = TRAMPAS[i], g = p.giro % 2; for (const z of this.l) if (z.est !== 'muere' && z.y < 1.5 && Math.abs(g ? z.z - p.z : z.x - p.x) < p.ancho / 2 + 0.1 && Math.abs(g ? z.x - p.x : z.z - p.z) < 0.6 && z.tipo !== 'clueca') { if (z.tipo === 'avestruz') { z.hp -= z.max * 0.012; if (z.hp > 0) continue; } this.mata(z, '', 't'); } }); }
+  trampas() { this.E.tr.forEach((t, i) => { if (t <= 0) return; const p = TRAMPAS[i], g = p.giro % 2; if (p.tipo === 'sillas') return this.barrenSillas(p); for (const z of this.l) if (z.est !== 'muere' && z.y < 1.5 && Math.abs(g ? z.z - p.z : z.x - p.x) < p.ancho / 2 + 0.1 && Math.abs(g ? z.x - p.x : z.z - p.z) < 0.6 && z.tipo !== 'clueca') { if (z.tipo === 'avestruz') { z.hp -= z.max * 0.012; if (z.hp > 0) continue; } this.mata(z, '', 't'); } }); }
+  // Las sillas voladoras: al que esté dentro del ruedo le toca una tarde o temprano.
+  barrenSillas(p) { for (const z of this.l) { if (z.est === 'muere' || z.tipo === 'clueca' || z.ven != null || z.y > 1.5) continue; const d = Math.hypot(z.x - p.x, z.z - p.z); if (d > p.r || d < 1.8 || this.azar() > 0.09) continue; if (z.tipo === 'avestruz') { z.hp -= z.max * 0.03; if (z.hp > 0) continue; } this.mata(z, '', 't'); } }
   // Quita a los que se pidió volver a sacar y los devuelve a la cuenta.
   recicla() { let n = 0; this.l = this.l.filter(z => { if (z.fuera && z.est !== 'muere') { n++; return false; } return true; }); this.quedan += n; }
   cierra() { return this.l.map(z => [z.id, CLASES.indexOf(z.tipo), dos(z.x), dos(z.y), dos(z.z), dos(z.yaw), ESTADOS.indexOf(z.est), dos(z.p), dos(z.dan), (z.sinPiernas ? 1 : 0) | (z.pelado ? 2 : 0), dos(z.sp), z.ven ?? -1, Math.min(9e6, Math.round(z.hp)), dos(z.vel)]); }

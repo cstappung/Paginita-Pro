@@ -20,28 +20,41 @@ const tomar = 'Tomar', listo = null;
 export class Uso {
   constructor(pa) {
     this.pa = pa; this.t = 0; this.que = null; this.espera = 0; this.tablas = 0; this.segundos = 0; this.l = [];
-    const yo = pa.yo, E = () => pa.E, mas = (x, y, z, r, ver, extra) => this.l.push({ x, y, z, r, ver, ...extra });
+    const mar = MP.ID === 'balneario', yo = pa.yo, E = () => pa.E, mas = (x, y, z, r, ver, extra) => this.l.push({ x, y, z, r, ver, ...extra });
     MP.PUERTAS.forEach((p) => { if (p.id === 'silo') { mas(p.x, 1.2, p.z, 2.6, () => (E().ab.has('silo') ? null : { v: 'Portón sellado', q: E().luz ? `calentadores encendidos: ${E().cl.filter(Boolean).length} de 3` : 'necesita luz y los tres calentadores', no: true })); return; }
-      mas(p.x, 1.2, p.z, 2.5, () => (E().ab.has(p.id) ? null : { v: 'Abrir', q: this.haciaDonde(p), c: p.costo, f: () => pa.pide('puerta:' + p.id, p.costo, () => pa.suena('comprar')) })); });
-    MP.VENTANAS.forEach((v, i) => mas(v.ix, 1.1, v.iz, 1.7, () => (E().tb[i] >= 6 ? null : { v: 'Reponer tablas', q: `${E().tb[i]} de 6`, dura: .62, sigue: true, f: () => pa.pide('tabla:' + i, 0, () => { if (this.tablas++ < 12) pa.gana(10); pa.suena('martillo'); }) }), { mira: { x: v.x, z: v.z } }));
+      mas(p.x, (p.y || 0) + 1.2, p.z, 2.5, () => (E().ab.has(p.id) ? null : { v: 'Abrir', q: this.haciaDonde(p), c: p.costo, f: () => pa.pide('puerta:' + p.id, p.costo, () => pa.suena('comprar')) })); });
+    MP.VENTANAS.forEach((v, i) => mas(v.ix, v.b + 1.1, v.iz, 1.7, () => (E().tb[i] >= 6 ? null : { v: 'Reponer tablas', q: `${E().tb[i]} de 6`, dura: .62, sigue: true, f: () => pa.pide('tabla:' + i, 0, () => { if (this.tablas++ < 12) pa.gana(10); pa.suena('martillo'); }) }), { mira: { x: v.x, z: v.z } }));
     MP.PARED.forEach((w) => mas(w.x, w.y || 1.4, w.z, 2, () => this.pared(w)));
     MP.MAQUINAS.forEach((m) => mas(m.x, (m.y || 0) + 1.2, m.z, 2.1, () => this.bebida(m.id)));
     MP.CAJAS.forEach((c, i) => mas(c.x, (c.y || 0) + .8, c.z, 2.3, () => this.caja(i)));
     mas(MP.PRENSA.x, 1.2, MP.PRENSA.z, 2.7, () => this.prensa());
     mas(MP.LUZ.x, 1.3, MP.LUZ.z, 2, () => (E().luz ? null : { v: 'Subir la palanca', q: 'enciende la planta', f: () => pa.pide('luz') }));
-    MP.TRAMPAS.forEach((t, i) => mas(t.palanca.x, 1.3, t.palanca.z, 1.6, () => (!E().luz ? { v: 'Cerco eléctrico', q: 'sin luz', no: true } : E().tr[i] > 0 ? null : E().tr[i] < 0 ? { v: 'Enfriándose', q: `${Math.ceil(-E().tr[i])} s`, no: true } : { v: 'Activar el cerco eléctrico', c: MP.COSTO_TRAMPA, f: () => pa.pide('trampa:' + i, MP.COSTO_TRAMPA, () => pa.suena('palanca')) })));
+    MP.TRAMPAS.forEach((t, i) => mas(t.palanca.x, 1.3, t.palanca.z, 1.6, () => (!E().luz ? { v: t.tipo === 'sillas' ? 'Sillas voladoras' : 'Cerco eléctrico', q: 'sin luz', no: true } : E().tr[i] > 0 ? null : E().tr[i] < 0 ? { v: 'Enfriándose', q: `${Math.ceil(-E().tr[i])} s`, no: true } : { v: t.tipo === 'sillas' ? 'Echar a andar las sillas voladoras' : 'Activar el cerco eléctrico', c: MP.COSTO_TRAMPA, f: () => pa.pide('trampa:' + i, MP.COSTO_TRAMPA, () => pa.suena('palanca')) })));
     MP.CALENTADORES.forEach((c, i) => mas(c.x, 1.1, c.z, 2, () => (E().cl[i] ? null : E().luz ? { v: 'Encender el calentador', dura: 1, f: () => pa.pide('calor:' + i) } : { v: 'Calentador', q: 'sin luz', no: true })));
+    if (mar) this.balneario(mas);
     const pz = MP.PIEZAS;
+    if (pz) {
     mas(pz.bocina.x, .3, pz.bocina.z, 2.3, () => (E().pz.bocina === 1 ? { v: tomar, q: 'la bocina', f: () => pa.pide('pieza:bocina', 0, () => pa.pieza('la bocina')) } : null));
     mas(pz.diapason.x, pz.diapason.y, pz.diapason.z, 1.9, () => (E().pz.diapason === 1 ? { v: tomar, q: 'el diapasón', f: () => pa.pide('pieza:diapason', 0, () => pa.pieza('el diapasón')) } : null));
     mas(pz.sol.x, pz.sol.y, pz.sol.z, 2.4, () => { const s = E().pz.sol; if (s === 0) return E().luz ? { v: 'Forjar', q: 'un sol en la caldera', dura: 1.2, f: () => pa.pide('forja') } : { v: 'Caldera', q: 'sin luz', no: true }; if (s === 1) return { v: 'Forjando', q: 'aguanta un poco', no: true }; return s === 2 ? { v: tomar, q: 'el sol', f: () => pa.pide('pieza:sol', 0, () => pa.pieza('el sol')) } : null; });
     mas(MP.MESA.x, 1.1, MP.MESA.z, 2.2, () => { const e = E(); if (e.mesa) return yo.armas.some((a) => a.id === 'alborada') ? null : { v: tomar, q: ARSENAL.alborada.nombre, f: () => { yo.recibe('alborada', false); pa.suena('tomar'); } }; const n = (e.pz.bocina === 2) + (e.pz.diapason === 2) + (e.pz.sol === 3); return n === 3 ? { v: 'Armar', q: 'la Alborada', dura: 2, f: () => pa.pide('mesa') } : { v: 'Banco de armado', q: `${n} de 3 piezas`, no: true }; });
+    }
     MP.DIALES.forEach((d, i) => mas(d.x, 1.2, d.z, 1.7, () => (E().paso >= 5 ? null : E().luz ? { v: 'Girar el dial', q: `marca las ${E().di[i] || 12}`, f: () => pa.pide('dial:' + i, 0, () => pa.suena('dial')) } : null)));
     MP.NIDOS.forEach((n, i) => mas(n.x, .7, n.z, 2.1, () => (E().go[i] === 1 ? { v: tomar, q: 'el huevo de oro', f: () => pa.pide('oro:' + i, 0, () => pa.pieza('un huevo de oro')) } : null)));
-    const g = MP.GRANINCUBADORA; mas(g.x, 1.5, g.z, g.r + 2.2, () => (E().paso === 6 ? { v: 'Poner los huevos de oro', q: 'prepárate', dura: 2.5, f: () => pa.pide('incubar') } : null), { ancho: true });
+    const g = MP.GRANINCUBADORA; if (g) mas(g.x, 1.5, g.z, g.r + 2.2, () => (E().paso === 6 ? { v: 'Poner los huevos de oro', q: 'prepárate', dura: 2.5, f: () => pa.pide('incubar') } : null), { ancho: true });
     MP.GALLINITAS.forEach((h, i) => mas(h.x, h.y, h.z, 2.4, () => (E().ga[i] ? null : { mudo: true, f: () => pa.pide('gallinita:' + i, 0, () => pa.suena('gallinita')) })));
     MP.FRASCOS.forEach((f, i) => mas(f.x, f.y, f.z, 1.9, () => ({ mudo: true, f: () => pa.pide('frasco:' + i, 0, () => pa.frasco(i)) })));
     MP.NOTAS.forEach((n, i) => mas(n.x, n.y, n.z, 1.7, () => ({ v: 'Leer', q: 'la nota', f: () => pa.leeNota(i) })));
+  }
+  // Lo que solo hay en el balneario. Nada de esto es secreto: la pantalla dice qué falta y dónde.
+  balneario(mas) {
+    const pa = this.pa, yo = pa.yo, E = () => pa.E;
+    MP.LENTES.forEach((l, i) => mas(l.x, l.y + .3, l.z, 2.2, () => (E().le[i] ? null : { v: tomar, q: 'la lente del faro', f: () => pa.pide('lente:' + i, 0, () => pa.pieza('una lente del faro')) })));
+    const F = MP.FARO; mas(F.x, 1.3, F.z, 2.4, () => { const e = E(), n = e.le.filter(Boolean).length; if (e.paso === 8) return { v: 'Tocar la sirena', q: 'que amanezca', dura: 1.5, f: () => pa.pide('sirena') }; if (e.fa.f) return null; if (n < e.le.length) return { v: 'El faro', q: `lleva ${n} de ${e.le.length} lentes`, no: true }; return e.luz ? { v: 'Encender el faro', q: 'prepárate: van a venir todos', dura: 1.6, f: () => pa.pide('faro') } : { v: 'El faro', q: 'sin luz', no: true }; });
+    MP.CANONES.forEach((c) => mas(c.x, 1.1, c.z, 2.5, () => { const h = c.hacia; if (!E().luz) return { v: 'Hombre bala', q: 'sin luz', no: true }; if (pa.canonFrio > 0) return { v: 'Hombre bala', q: `se enfría: ${Math.ceil(pa.canonFrio)} s`, no: true }; return { v: 'Volar', q: 'hasta ' + h, c: MP.MAPAS.balneario.COSTO_CANON, dura: .5, f: () => pa.paga(MP.MAPAS.balneario.COSTO_CANON, () => pa.dispara(c)) }; }));
+    const g = MP.GARRA; mas(g.x, 1.2, g.z, 2.2, () => (!E().luz ? { v: 'La Garra', q: 'sin luz', no: true } : E().gr === pa.ronda ? { v: 'La Garra', q: 'vuelve la próxima ronda', no: true } : { v: 'Jugar a la Garra', q: 'suelta una mejora', c: g.costo, f: () => pa.pide('garra', g.costo, () => pa.suena('caja')) }));
+    const h = MP.CHALECO; mas(h.x, h.y + 1.2, h.z, 2.1, () => (yo.chaleco >= 100 ? { v: 'Chaleco salvavidas', q: 'ya llevas uno entero', no: true } : { v: 'Ponerte', q: 'un chaleco salvavidas: aguanta 100 de daño', c: h.costo, f: () => pa.paga(h.costo, () => { yo.chaleco = 100; pa.suena('tomar'); }) }));
+    const m = MP.MUNICION; mas(m.x, 1.1, m.z, 2.2, () => (yo.armas.every((a) => a.id === 'sarten' || a.res >= datos(a.id, a.pap).reserva) && yo.duros >= LANZABLES.duro.lleva ? { v: 'Munición', q: 'llevas todo lleno', no: true } : { v: 'Llenar', q: 'la munición de todas tus armas', c: m.costo, f: () => pa.paga(m.costo, () => { yo.llena(); pa.suena('comprar'); }) }));
   }
   haciaDonde(p) { const aqui = MP.zonaDe(this.pa.yo.p.x, this.pa.yo.p.z), otra = p.une.find((z) => z !== aqui) || p.une[1]; const n = MP.ZONAS[otra]?.nombre || ''; return n ? 'hacia ' + n : 'el paso'; }
   pared(w) {
@@ -55,7 +68,7 @@ export class Uso {
   bebida(id) {
     const pa = this.pa, yo = pa.yo, b = MP.BEBIDAS[id]; if (yo.bebidas.has(id)) return null;
     if (!b.sinLuz && !pa.E.luz) return { v: b.nombre, q: 'sin luz', no: true };
-    if (yo.bebidas.size >= 4) return { v: b.nombre, q: 'ya tomaste cuatro bebidas', no: true };
+    if (yo.bebidas.size >= MP.MAXBEBIDAS) return { v: b.nombre, q: `ya tomaste ${['', '', '', '', 'cuatro', 'cinco', 'seis'][MP.MAXBEBIDAS]} bebidas`, no: true };
     const solo = pa.solo(); if (id === 'segundo' && solo && this.segundos >= 3) return { v: b.nombre, q: 'agotado', no: true };
     const c = solo && b.solo ? b.solo : b.costo;
     return { v: 'Beber', q: `${b.nombre}: ${b.corto}`, c, f: () => pa.paga(c, () => { if (id === 'segundo') this.segundos++; yo.bebe(id, b.color); pa.suena('comprar'); }) };
@@ -68,11 +81,12 @@ export class Uso {
   }
   recibe(id) { const yo = this.pa.yo; if (id === 'gallina') yo.gallinas = LANZABLES.gallina.lleva; else if (id === 'duro') yo.duros = LANZABLES.duro.lleva; else yo.recibe(id, false); this.pa.suena('tomar'); }
   prensa() {
-    const pa = this.pa, e = pa.E, yo = pa.yo, pr = e.pr; if (!e.ab.has('silo')) return null;
-    if (pr.f === 2) return pr.u === pa.uid ? { v: tomar, q: datos(pr.a, true).nombre, f: () => pa.pide('saca', 0, (r) => { yo.recibe(r.saca, true); pa.suena('tomar'); }) } : null;
+    const pa = this.pa, e = pa.E, yo = pa.yo, pr = e.pr, mar = MP.ID === 'balneario'; if (!mar && !e.ab.has('silo')) return null;
+    if (pr.f === 2) return pr.u === pa.uid ? { v: tomar, q: datos(pr.a, pr.n || 1).nombre, f: () => pa.pide('saca', 0, (r) => { yo.recibe(r.saca, r.n || 1); pa.suena('tomar'); }) } : null;
     if (pr.f === 1) return { v: 'Prensando', q: 'un momento', no: true };
-    const a = yo.arma; if (!a || a.pap || !ARSENAL[a.id].mejorada) return { v: 'La Prensa', q: a?.pap ? 'esta arma ya pasó por aquí' : 'esta arma no se puede prensar', no: true };
-    return { v: 'Prensar', q: datos(a.id).nombre, c: MP.COSTO_PRENSA, f: () => pa.pide('prensa:' + a.id, MP.COSTO_PRENSA, () => { yo.quita(); pa.suena('prensa'); }) };
+    const a = yo.arma, n = (+a?.pap || 0) + 1; if (!a || n > MP.NIVELES || !ARSENAL[a.id].mejorada) return { v: 'La Prensa', q: a?.pap ? (mar ? 'esta arma ya no da más' : 'esta arma ya pasó por aquí') : 'esta arma no se puede prensar', no: true };
+    const c = mar ? MP.MAPAS.balneario.PRECIOS_PRENSA[n - 1] : MP.COSTO_PRENSA;
+    return { v: 'Prensar', q: datos(a.id, a.pap).nombre + (mar ? `, nivel ${n} de ${MP.NIVELES}` : ''), c, f: () => pa.pide(`prensa:${a.id}:${n}`, c, () => { yo.quita(); pa.suena('prensa'); }) };
   }
   /** Elige lo que se tiene delante. Devuelve lo que muestra la pantalla o null. */
   paso(dt, control) {

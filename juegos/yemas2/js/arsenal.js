@@ -113,9 +113,16 @@ export const LANZABLES = {
 export const PORNUM = Object.fromEntries(
   [...Object.entries(ARSENAL), ...Object.entries(LANZABLES)].map(([id, a]) => [a.n, id]));
 
-// Los números de un arma tal como está en la mano.
+
+
+// Lo que hace de más cada pasada por la Prensa (la 2 y la 3, solo en el balneario).
+export const NIVEL = [null, null, { danio: 1.7, reserva: 1.25, sello: ' II' }, { danio: 2.7, reserva: 1.5, sello: ' III' }];
+/** Los números de un arma. `mejorada`: 0/false tal cual sale, 1/true prensada, 2 y 3 prensada otra vez. */
 export function datos(id, mejorada = false) {
   const a = ARSENAL[id];
   if (!a) return null;
-  return mejorada && a.mejorada ? { ...a, ...a.mejorada, id, pap: true } : { ...a, id, pap: false };
+  if (!mejorada || !a.mejorada) return { ...a, id, pap: false };
+  const d = { ...a, ...a.mejorada, id, pap: true }, n = NIVEL[+mejorada];
+  if (n) { d.pap = +mejorada; d.nombre += n.sello; if (Number.isFinite(d.danio)) d.danio = Math.round(d.danio * n.danio); d.reserva = Math.round(d.reserva * n.reserva); }
+  return d;
 }
