@@ -179,7 +179,7 @@ class TocTocScraper(BaseScraper):
         avisos = (self._parse(r, operation, ptype, comuna.nombre if comuna else None, now) for r in results)
         return "ok", [a for a in avisos if a is not None], total
 
-    def dividir(self, corte: str) -> tuple[str, ...]:
+    def dividir(self, corte: str, comuna_slug: str, barrios: list[str]) -> tuple[str, ...]:
         return () if corte else self._barrios
 
     def search(self, operation: str, ptype: str, comuna_slug: str, max_pages: int,

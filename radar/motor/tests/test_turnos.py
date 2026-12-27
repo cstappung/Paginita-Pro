@@ -39,6 +39,8 @@ class Portal:
         partes = url.split("portalinmobiliario.com/")[1].split("/")
         page = (int(partes.pop().split("_")[-1]) - 1) // 48 if partes[-1].startswith("_Desde") else 0
         comuna, corte = partes[-1].replace("-metropolitana", ""), partes[2] if len(partes) == 4 else ""
+        if comuna.endswith("-santiago"):                    # por barrio: el lugar va en el corte
+            comuna, corte = comuna.split("-")[-2], f"{partes[2]}/{partes[3]}"
         ids = self.avisos.get((partes[0], partes[1], comuna, corte), [])
         ver = ids[page * 48:(page + 1) * 48] if page < self.tope else []
         r = pagina(ver, len(ids))
@@ -102,17 +104,93 @@ class TurnosTest(DBTest):
         k = (*VD, "providencia")
         p = Portal({(*k, ""): todos, (*k, "1-dormitorio"): todos[:140], (*k, "2-dormitorios"): todos[140:280],
                     (*k, "3-dormitorios"): todos,                               # como si el portal ignorara el filtro
-                    (*k, "4-dormitorios"): todos[280:420]}, tope=3)
+                    (*k, "mas-de-4-dormitorios"): todos[280:420]}, tope=3)
         self.leer(p, 100)
         self.assertEqual(self.turno()["tope"], 3)
         self.assertEqual(self.turno(corte="3-dormitorios")["descartada"], 1)
-        self.assertEqual(self.turno(corte="5-dormitorios")["descartada"], 0)    # vacía hoy, no descartada
+        self.assertEqual(self.turno(corte="sin-dormitorios")["descartada"], 0)  # vacía hoy, no descartada
         self.assertEqual(len(self.activos()), 420)
         self.envejecer()
         p.pedidas.clear()
         self.leer(p, 100)
         self.assertEqual(sum("dormitorio" in u for u in p.pedidas if "providencia" in u and "venta/dep" in u), 10)
         self.assertEqual(len(self.activos()), 420)                              # con tope no se da de baja a nadie
+
+    def test_si_no_cabe_se_divide_sin_gastar_las_42_y_lo_grande_va_por_barrio(self):
+        todos = list(range(10000, 12500))                                       # 53 páginas
+        dos = todos[:2100]                                                      # 44 páginas: tampoco cabe
+        k, dd = (*VD, "providencia"), "2-dormitorios"
+        p = Portal({(*k, ""): todos, (*k, "1-dormitorio"): todos[2100:], (*k, dd): dos,
+                    (*k, f"{dd}/barrio-x-providencia-santiago-metropolitana"): dos[1000:]}, tope=42)
+        self.leer(p, 400)
+        url = [u.split("/venta/departamento/")[1] for u in p.pedidas if "/venta/departamento/" in u and "providencia" in u]
+        self.assertEqual(sum(u.startswith("providencia-") for u in url), turnos.PAGINAS_CON_CORTES)
+        self.assertEqual((self.turno()["tope"], self.turno(corte=dd)["tope"]), (42, 42))
+        self.assertEqual(sum(u.startswith(f"{dd}/providencia-") for u in url), 42)      # ni una de más
+        self.assertEqual(len(self.activos()), 2500)
+        self.envejecer()
+        p.pedidas.clear()
+        self.leer(p, 400)
+        self.assertEqual(sum(f"/{dd}/providencia-" in u for u in p.pedidas), turnos.PAGINAS_CON_CORTES)
+
+    def test_si_deja_de_filtrar_a_mitad_se_corta(self):
+        class Vuelve(Portal):
+            def fetch(self, url, retries=3):
+                return super().fetch(url.replace("/1-dormitorio/", "/") if "_Desde_" in url else url)
+        k = (*VD, "providencia")
+        p = Vuelve({(*k, ""): list(range(1000, 1480)), (*k, "1-dormitorio"): list(range(1000, 1200))}, tope=3)
+        self.leer(p, 100)
+        self.assertEqual(self.turno(corte="1-dormitorio")["tope"], 1)
+
+    def test_olvida_las_divisiones_viejas_y_divide_lo_que_ya_estaba_topado(self):
+        turnos.preparar("portalinmobiliario")
+        with db.session() as c:
+            c.execute("UPDATE turnos SET tope=42, total=6197, cerrada_at=? WHERE comuna='providencia' AND ptype='departamento' "
+                      "AND operation='venta'", (db.now_iso(),))
+            c.execute("INSERT INTO turnos(source, comuna, operation, ptype, corte, desde, pagina) VALUES"
+                      "('portalinmobiliario','providencia','venta','departamento','4-dormitorios','2026-12-26',9)")
+        p = Portal({})
+        self.leer(p, 5)
+        self.assertIsNone(self.turno(corte="4-dormitorios"))
+        self.assertIsNotNone(self.turno(corte="mas-de-4-dormitorios"))
+        self.assertFalse(any("/4-dormitorios" in u for u in p.pedidas))
+
+    def test_barrios_como_los_escribe_el_portal(self):
+        s = PortalInmobiliarioScraper(None)
+        d = "3-dormitorios"
+        self.assertEqual(s.dividir(d, "santiago", ["Parque O'Higgins", "Franklin - Biobío", "Centro Histórico De Santiago",
+                                                   "Santiago", "Chile", "2400 - 2700", "Parque O’Higgins"]),
+                         tuple(f"{d}/{b}-santiago-santiago-metropolitana" for b in
+                               ("parque-ohiggins", "franklin-biobio", "centro-historico-de-santiago")))
+        self.assertEqual(s.dividir("", "santiago", ["X"]), s.cortes)
+        self.assertEqual(s.dividir(f"{d}/x", "santiago", ["X"]), ())
+        self.assertEqual(s.search_url("venta", "casa", "nunoa", 1, corte=f"{d}/plaza-nunoa-santiago-metropolitana"),
+                         "https://www.portalinmobiliario.com/venta/casa/3-dormitorios/plaza-nunoa-santiago-metropolitana/_Desde_49")
+        self.assertEqual(s.otra_forma(f"{d}/plaza-nunoa-nunoa-santiago-metropolitana", "nunoa"),
+                         f"{d}/plaza-nunoa-santiago-metropolitana")
+        self.assertEqual(s.otra_forma(f"{d}/parque-almagro-santiago-santiago-metropolitana", "santiago"),
+                         f"{d}/rm-metropolitana/santiago/parque-almagro")
+        self.assertIsNone(s.otra_forma(f"{d}/rm-metropolitana/santiago/parque-almagro", "santiago"))
+        self.assertIsNone(s.otra_forma("sin-dormitorios", "santiago"))
+
+    def test_cada_aviso_de_la_pagina_se_cuenta_una_vez(self):
+        class Triple(Portal):
+            def fetch(self, url, retries=3):
+                r = super().fetch(url)
+                r.text = r.text * 3
+                return r
+        s = PortalInmobiliarioScraper(Triple({(*VD, "providencia", ""): list(range(100))}))
+        self.assertEqual(len(s.pagina(*VD, "providencia", 1)[1]), 48)
+
+    def test_un_barrio_que_trae_avisos_de_otra_comuna_no_sirve(self):
+        k = "2-dormitorios/barrio-x-nunoa-santiago-metropolitana"               # las tarjetas dicen Providencia
+        p = Portal({(*VD, "nunoa", k): list(range(9))})
+        s = PortalInmobiliarioScraper(p)
+        self.assertEqual(s.pagina(*VD, "nunoa", 0, k), ("gone", [], None))
+        k = k.replace("nunoa", "providencia")
+        p.avisos[(*VD, "providencia", k)] = list(range(9))
+        estado, avisos, total = s.pagina(*VD, "providencia", 0, k)
+        self.assertEqual((estado, len(avisos), total, avisos[0].comuna), ("ok", 9, 9, "Providencia"))
 
     def test_pagina_repetida_cuenta_como_tope(self):
         class Repite(Portal):
@@ -167,12 +245,14 @@ class TurnosTest(DBTest):
         ids = list(range(1000, 1480))                                      # 10 páginas
         p = Portal({(*VD, "providencia", ""): ids, (*VD, "providencia", "2-dormitorios"): ids[:100]}, tope=7)
         s = turnos.sondear("portalinmobiliario", p)
-        self.assertEqual((s["estado"], s["total"], s["paginas"], len(p.pedidas)), ("ok", 480, 10, 4))
+        self.assertEqual((s["estado"], s["total"], s["paginas"], len(p.pedidas)), ("ok", 480, 10, 6))
         self.assertEqual([(x["pagina"], x["avisos"]) for x in s["pruebas"]], [(5, 48), (10, 0)])
-        self.assertTrue(s["corte"]["filtra"])
+        self.assertEqual([(x["nombre"], x["filtra"]) for x in s["cortes"]], [
+            ("2-dormitorios", True), ("mas-de-4-dormitorios", False),
+            ("2-dormitorios/las-lilas-providencia-santiago-metropolitana", False)])
         self.assertEqual(self.activos(), set())                            # no guarda nada
         p.avisos[(*VD, "providencia", "2-dormitorios")] = ids
-        self.assertFalse(turnos.sondear("portalinmobiliario", p)["corte"]["filtra"])
+        self.assertFalse(turnos.sondear("portalinmobiliario", p)["cortes"][0]["filtra"])
 
     def test_sondeo_se_detiene_con_el_primer_muro(self):
         for muro, pedidas in ((0, 1), (1, 2), (3, 4)):

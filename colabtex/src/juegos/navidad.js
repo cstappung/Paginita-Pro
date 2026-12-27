@@ -69,7 +69,8 @@ function aplica(estado) {
 const ESTRELLAS = Array.from({ length: 40 }, (_, i) => `<i style="left:${(i * 37 + 11) % 100}%;top:${(i * 53 + 7) % 97}%;opacity:${(.25 + (i * 7 % 10) / 14).toFixed(2)}"></i>`).join("");
 /* La nieve de atrás va entre el valle y el contenido; delante, dos franjas
    angostas a los lados: un copo encima de un texto parecía una mancha. */
-const FONDO = `<div class="nv-aurora"></div><div class="nv-cielo">${ESTRELLAS}</div><div class="nv-luna"></div><div class="nv-valle"></div><div class="nv-cae lejos"></div><div class="nv-cae cerca"></div>`;
+const FONDO = `<div class="nv-aurora"></div><div class="nv-cielo">${ESTRELLAS}</div><div class="nv-luna"></div><div class="nv-valle"></div>`;
+const NIEVE = `<div class="nv-cae lejos"></div><div class="nv-cae cerca"></div>`;
 const FRENTE = `<div class="nv-lado"><div class="nv-cae cerca"></div></div><div class="nv-lado d"><div class="nv-cae cerca"></div></div>`;
 
 /* La cinta del salón. Se escribe siempre que es temporada (también
@@ -103,12 +104,16 @@ export function montaNavidad() {
   const fondo = document.createElement("div");
   fondo.className = "jg-nv-fondo";
   fondo.setAttribute("aria-hidden", "true");
+  const nieve = document.createElement("div");
+  nieve.className = "jg-nv-nieve";
+  nieve.setAttribute("aria-hidden", "true");
   const frente = document.createElement("div");
   frente.className = "jg-nv";
   frente.setAttribute("aria-hidden", "true");
   const llena = () => {
     if (document.documentElement.dataset.navidad === "on" && !fondo.firstChild) {
       fondo.innerHTML = FONDO;
+      nieve.innerHTML = NIEVE;
       frente.innerHTML = FRENTE;
       /* El trineo cruza la cabecera por detrás de los botones. */
       const cab = document.querySelector(".head");
@@ -117,6 +122,10 @@ export function montaNavidad() {
   };
   llena();
   document.body.prepend(fondo);
+  /* Encima de la luz del salón (paisaje-salon.js), que así se pinta en la
+     misma capa que el valle: entre la nieve y la página era otra pantalla
+     entera que mezclar en cada cuadro. */
+  (document.querySelector("body > .jg-ps-luz") || fondo).after(nieve);
   document.body.appendChild(frente);
 
   document.addEventListener("click", ev => {

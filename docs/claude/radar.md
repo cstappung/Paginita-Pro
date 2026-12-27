@@ -131,10 +131,20 @@ by turns. Portal Inmobiliario: **only** by turns (300 pages) + 60 fichas.
   resumes where it stopped (table `turnos`; ~2,000 pages = all of Portal
   Inmobiliario in a week). Read to the end → `registrar_ausencias`. If the
   portal stops before its own total (empty or repeated page) the search
-  gets `tope` and is split by bedrooms (`scraper.cortes`); a split that
-  reports the whole total did not filter and is dropped by itself. The
-  portal shows 42 pages per search and the bedroom split does filter (seen
-  live on Dec 22); one bedroom part can still exceed 42 pages (Las Condes).
+  gets `tope` and is split (`scraper.dividir`); a part that reports its
+  parent's total did not filter and is dropped by itself, on any page.
+- **Splits of Portal Inmobiliario** (42 pages per search, seen live Dec 22):
+  by bedrooms — the 4+ part is `mas-de-4-dormitorios`; `4-` and
+  `5-dormitorios` return the whole search and wasted 84 pages a night — and
+  what still does not fit, by barrio:
+  `2-dormitorios/estadio-nacional-nunoa-santiago-metropolitana`. Barrio
+  names come from the ads already stored; the address pattern from pages
+  indexed by search engines (`otra_forma` holds the two exceptions seen).
+  An unknown barrio could become a nationwide text search, so `pagina`
+  checks the comuna each ad states. A comuna search that does not fit is
+  split after 5 pages instead of reading its 42. Confirmed live on Dec 26
+  (Providencia: 3,159 → 1,129 with 2 bedrooms → 146 in Las Lilas; page 66
+  does not exist). Each page embeds every ad three times: `_leer` dedupes.
   A part read whole also retires ads: in its previous lap, missing now and
   not seen elsewhere since = one absence (`turnos_antes`), two = inactive.
 - **Never go back to one ficha per listing**: on Dec 2 it was 5,559 fichas
@@ -153,8 +163,8 @@ by turns. Portal Inmobiliario: **only** by turns (300 pages) + 60 fichas.
   ficha and turned approximate points into exact ones.
 
 - **What the portals answered, without access to the VM**: `radar-ayudante
-  probar` runs `turnos.sondear()` (≤ 4 pages: first, middle, last, one
-  bedroom split; skipped while the portal rests) for the owner to paste,
+  probar` runs `turnos.sondear()` (≤ 6 pages: first, middle, last, two
+  bedroom splits, a barrio; skipped while the portal rests) for the owner to paste,
   and every snapshot carries `informe` (`avance`, `topes`, last `sondeo`),
   which `nube.py` writes to the Actions log («Cómo le respondieron…»).
 - It forces IPv4 (`RADAR_AYUDANTE_RED`, urllib3 `HAS_IPV6=False`) and waits

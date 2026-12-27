@@ -347,6 +347,8 @@ class BaseScraper:
     # que el portal no deja recorrer hasta el final
     page_size: int = 0
     cortes: tuple[str, ...] = ()
+    cortes_viejos: tuple[str, ...] = ()     # divisiones que se dejaron de usar: turnos.py las olvida
+    max_paginas: int | None = None          # páginas que deja ver el portal por búsqueda, si se sabe
     una_pagina = False      # el portal entrega un solo bloque por búsqueda (page_size avisos como máximo)
 
     def __init__(self, session: PoliteSession):
@@ -358,9 +360,14 @@ class BaseScraper:
         devuelve False no se pide la página siguiente (la diaria corta al toparse con conocidos)."""
         raise NotImplementedError
 
-    def dividir(self, corte: str) -> tuple[str, ...]:
-        """En qué partes se divide una búsqueda que el portal no deja leer entera (recién leída con `pagina`)."""
+    def dividir(self, corte: str, comuna_slug: str, barrios: list[str]) -> tuple[str, ...]:
+        """En qué partes se divide una búsqueda que el portal no deja leer entera (recién leída con `pagina`).
+        `barrios`: los que nombran los avisos de esa búsqueda que ya están en la base."""
         return () if corte else self.cortes
+
+    def otra_forma(self, corte: str, comuna_slug: str) -> str | None:
+        """Otra manera de escribir una parte que el portal no reconoció, o None."""
+        return None
 
     def pagina(self, operation: str, ptype: str, comuna_slug: str, page: int, corte: str = ""
                ) -> tuple[str, list[Listing], int | None]:

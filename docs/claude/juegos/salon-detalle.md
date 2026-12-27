@@ -427,6 +427,35 @@ cards); now ~160. So the still frames and names, `.jg-mn.dormida`,
 `animation-name:none`; their loops restart from zero when they come back.
 Count with CDP `LayerTree.enable` (and `LayerTree.compositingReasons`).
 
+## One write by anyone must not freeze the lobby
+
+`watchLogros` fires on every write of any of its twenty nodes (someone else's
+club game, pack, casino round), and each one redid everybody's coins, the
+n.º 1s and the tops: 50–150 ms with the page frozen, measured with 150
+accounts on the emulator. In the lobby `preparaDatosP` (juegos-main.js) now
+warms the memos of the **new** object in separate turns (`economia`,
+`topMonedas`, `lideres`, `campeones`, own `estadisticas`), then swaps `datosP`
+and calls each listener in its own turn. So:
+
+- In the lobby `datosP` may lag a few tenths of a second behind Firebase.
+  Every other view still gets it at once. A new costly memo keyed by `datos`
+  that the lobby paints goes in that list of steps.
+- `ordenDe` (perfil-tarjeta.js) sorts each table once per arrival and
+  `topMonedas` is memoized: every avatar on screen used to re-sort every table.
+- Profiles arrive by the dozen at entry; `repintaPerfiles` paints once per
+  batch (60 ms), not once per profile.
+- `--jg-scroll` is set on the two rails and registered with `inherits:false`.
+  On `<html>`, each scroll step near the top restyled the whole page (3,500
+  elements, 40 ms). Never write a changing custom property on the root.
+- A `filter` never goes on the element that moves: the aurora's blur is on a
+  still `::before`, so it is not redone every frame. The back snow is its own
+  box (`.jg-nv-nieve`), above `.jg-ps-luz`, so sky, valley and light share one
+  layer.
+
+To measure with a session: Firebase emulators + a session written in
+IndexedDB + `window.__FIREBASE_EMU`, and trace the main thread while writing
+to the database with `Authorization: Bearer owner`.
+
 ## Room options in the ficha (`OPCIONES` + `RAPIDAS`, `salon.js`)
 
 Each game's options are rows of `OPCIONES` in `juegos-main.js` (`{clave, etiqueta, por, valores:[{v, t, c?, si?}],
