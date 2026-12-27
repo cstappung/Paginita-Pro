@@ -32,7 +32,7 @@ export function montarPinguino(h, api) {
       <div class="jg-cs-fila">
         <label class="jg-cs-lbl">Dificultad</label>
         <div class="jg-cs-difs" data-difs>${PINGUINO.map((x, i) => `<button type="button" data-d="${i}">
-          <b>${x.nombre}</b><small>se rompe 1 de cada ${Math.round(1 / x.cae)}</small><em>hasta ${formatoMult(multPinguino(i, x.n))}</em></button>`).join("")}</div>
+          <b>${x.nombre}</b><small>se rompe 1 de cada ${Math.round(1 / x.cae)}</small><em><span data-hasta>hasta </span>${formatoMult(multPinguino(i, x.n))}</em></button>`).join("")}</div>
       </div>
       <div class="jg-cs-fila">
         <label class="jg-cs-lbl">Apuesta <small data-tope></small></label>

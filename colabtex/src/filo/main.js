@@ -159,6 +159,8 @@ function cuadro(t) {
 const menus = menu.crea({ caja, ajustes, tactil: TACTIL, url, accion, niveles: NIVELES, suena: n => oido.toca?.(n) });
 addEventListener('resize', tamano); document.addEventListener('fullscreenchange', tamano);
 document.addEventListener('visibilitychange', () => { if (document.hidden) accion('pausa'); });
+/* «Gira el celular» (../../gira.js) tapa la pantalla: la carrera espera. */
+addEventListener('gira', e => { if (e.detail.puesta) accion('pausa'); });
 /* Gancho de pruebas y capturas: avanza el juego sin reloj ni pantalla. */
 window.__filo = { para: false, motor, NIVELES, accion, get est() { return est; }, get ctx() { return ctx; }, get M() { return M; }, get estado() { return estado; }, get calidad() { return calidad; },
   /* `avanza(n, lee)`: n pasos con la entrada que devuelva lee(est), y pinta uno (con `mudo`, ninguno). */

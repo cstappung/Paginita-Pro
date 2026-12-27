@@ -300,3 +300,51 @@ html.club-pleno:not(.club-inm) .scorebar{flex:none;width:min(100%,900px);margin:
 html.club-pleno:not(.club-inm) .pantalla{flex:none;box-sizing:border-box;width:min(100vw - 16px,(100dvh - 92px) * .75);margin:auto 0}
 /* Con dedo (celular o tablet apaisados): ◀ ▶ y ✦ flotan abajo a los lados del lienzo, que queda angosto en el medio. */
 @media (pointer:coarse){html.club-pleno:not(.club-inm) .tactil{position:fixed;left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));bottom:calc(8px + env(safe-area-inset-bottom));margin:0;justify-content:space-between;pointer-events:none;z-index:5}html.club-pleno:not(.club-inm) .tactil button{pointer-events:auto;min-width:64px;min-height:56px;font-size:24px}html.club-pleno:not(.club-inm) .tactil button.fuego{margin-left:auto}html.club-pleno:not(.club-inm).sin-franja .tactil{display:none}}
+
+
+/* --- En el teléfono (html.club-cel, conexion.js): también la portada, la pausa y
+   el final ocupan el marco: el marcador en una fila y el lienzo con el resto; la
+   clasificación asoma debajo. Acostado, el lienzo va al centro, el marcador y los
+   remos a la izquierda y ✦ a la derecha; las capas usan todo el ancho. --- */
+html.club-cel body{padding:0;border-radius:0}
+html.club-cel .dato small{font-size:10px;letter-spacing:.04em}
+html.club-cel .dato strong{font-size:16px}
+html.club-cel .icono{width:40px;height:40px}
+html.club-cel .hud-sup{font-size:clamp(10.5px,2.95vw,12.5px);letter-spacing:0;white-space:nowrap}
+html.club-cel .records,html.club-cel .portada .pre,html.club-cel .seguir,html.club-cel .opcion small,html.club-cel .mejora .desc,html.club-cel .taller .evo{font-size:12px}
+html.club-cel .mejora{padding:8px 10px;font-size:13.5px;min-height:44px}
+html.club-cel .opcion{min-height:44px;font-size:15px}
+html.club-cel .capa{padding:12px}
+html.club-cel .caja{padding:14px 14px 12px}
+/* El final trae doce datos: los botones quedan siempre a la vista. */
+html.club-cel :is(#capaFin,#capaBitacora,#capaAyuda,#capaOpciones,#capaPausa) .menu{position:sticky;bottom:-12px;padding:8px 0 12px;margin-bottom:-12px;background:var(--panel)}
+html.club-cel #capaFin .estadisticas{gap:2px 14px}
+html.club-cel.club-inm{--marcador:48px;--franja:clamp(64px,15dvh,100px)}
+html.club-cel:not(.club-inm) .tactil{display:none}
+html.club-cel:not(.club-inm) .scorebar{flex-wrap:nowrap;gap:12px;padding:4px 10px;border-width:0 0 1px;margin:0 -8px 6px}
+@media (orientation:portrait){
+  html.club-cel:not(.club-inm) .pantalla{width:min(100%,(100dvh - 84px) * .75);aspect-ratio:auto;height:calc(100dvh - 84px);margin:0 auto}
+  html.club-cel:not(.club-inm) #lienzo{object-fit:cover}
+}
+@media (orientation:landscape){
+  html.club-cel .pantalla{overflow:visible;margin:auto}
+  html.club-cel .capa{position:fixed;inset:0;z-index:8}
+  html.club-cel:not(.club-inm) .scorebar{display:none}
+  html.club-cel:not(.club-inm) .pantalla{width:calc((100dvh - 12px) * .75);aspect-ratio:3/4}
+  html.club-cel .caja{width:min(100%,600px)}
+  html.club-cel :is(.portada-txt){width:min(100%,560px)}
+  html.club-cel .titulo{font-size:44px;margin-bottom:8px}
+  html.club-cel :is(.portada,#capaPausa,#capaFin) .menu{grid-template-columns:1fr 1fr}
+  html.club-cel :is(.portada,#capaPausa) .principal{grid-column:1/-1;text-align:center}
+  html.club-cel .taller .ramas{grid-template-columns:1fr 1fr}
+  html.club-cel #capaFin .estadisticas{grid-template-columns:1fr auto 1fr auto;font-size:12.5px}
+  html.club-inm.club-cel .pantalla{width:calc((100dvh - var(--sa-t) - var(--sa-b)) * .75)}
+  html.club-cel .portada .menu:has(#btnContinuar[hidden]) .opcion:last-child{grid-column:1/-1}
+  html.club-inm.club-cel .hud-sup{position:fixed;left:auto;right:calc(12px + var(--sa-r));top:8px;padding:0;background:none;flex-direction:column;align-items:flex-end;font-size:12px;width:calc((100vw - 100dvh * .75) / 2 - 20px);white-space:normal;text-align:right}
+  html.club-inm.club-cel .hud-sup .der{flex-direction:column;align-items:flex-end;gap:4px}
+  html.club-inm.club-cel.club-integrado[data-tema] .scorebar{position:fixed;left:var(--sa-l);top:0;z-index:4;width:calc((100vw - 100dvh * .75) / 2 - 8px);height:auto;flex-wrap:wrap;gap:6px 12px;border:0;background:none;padding:8px 10px}
+  html.club-inm.club-cel .botones{margin-left:0}
+  html.club-inm.club-cel .tactil{position:fixed;left:0;right:0;bottom:var(--sa-b);height:auto;padding:0 calc(10px + var(--sa-r)) 14px calc(10px + var(--sa-l));pointer-events:none;z-index:4}
+  html.club-inm.club-cel .tactil button{width:92px;height:84px;pointer-events:auto}
+  html.club-inm.club-cel .tactil button.fuego{width:130px;height:110px}
+}

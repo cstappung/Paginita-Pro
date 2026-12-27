@@ -838,6 +838,15 @@ export function crearBasta(ctx) {
     const ancho = campos.clientWidth, n = est.temas.length;
     const arriba = campos.getBoundingClientRect().top - caja.getBoundingClientRect().top + caja.scrollTop;
     const libre = caja.clientHeight - arriba - 84;
+    /* En el celular todos los temas tienen que verse sin deslizar: dos columnas
+       de pie, tres o cuatro acostado, y el renglón, lo que alcance. */
+    if (document.documentElement.classList.contains("jg-cel")) {
+      const lado = host.querySelector(".jg-ba-lado"), debajo = lado && getComputedStyle(lado).position === "sticky" && lado.offsetWidth > ancho ? lado.offsetHeight : 0;
+      const cs = n <= 4 && ancho < 500 ? 1 : Math.min(n, Math.max(2, Math.floor(ancho / 150)));
+      const alto = document.documentElement.classList.contains("jg-cel-teclado") ? 48 : Math.floor((caja.clientHeight - arriba - debajo - 22) / Math.ceil(n / cs));
+      ponRenglones(cs, Math.max(23, Math.min(50, Math.floor(alto / 2))));
+      return;
+    }
     /* Las menos columnas que dejen renglones cómodos (≥ 44 px): campos
        anchos y letra grande; si no alcanza, las más que quepan. */
     const tope = Math.max(1, Math.min(4, Math.floor((ancho + 30) / 270), n));
@@ -846,7 +855,10 @@ export function crearBasta(ctx) {
     for (let c = 1; c <= tope; c++) if (alto(c) >= 44) { cols = c; break; }
     if (cols === 1 && tope > 1 && n > 4) cols = 2;
     const r = Math.max(34, Math.min(60, alto(cols)));
-    const firma = cols + "|" + r;
+    ponRenglones(cols, r);
+  }
+  function ponRenglones(cols, r) {
+    const mesa = host.querySelector(".jg-basta"), firma = cols + "|" + r;
     if (firma === renglonFirma) return;
     renglonFirma = firma;
     mesa.style.setProperty("--ba-r", r + "px");

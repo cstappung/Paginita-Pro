@@ -172,15 +172,43 @@
   }
   function acomodar() {
     if (!game) return;
+    if (enCelular()) return acomodarCelular();
+    $('field').classList.remove('con-lupa', 'ampliado');
     const ancho = $('board-scroll').clientWidth - 10, max = CASILLA_MAX[level];
     const trasponer = game.rows < game.cols && vertical() && ancho / game.cols < max;
     board.style.setProperty('--max-cell', `${max}px`); board.style.setProperty('--min-cell', `${MIN_CASILLA}px`);
+    ponTraspuesto(trasponer);
+  }
+  function ponTraspuesto(trasponer) {
     if (trasponer === traspuesto) return;
     traspuesto = trasponer; board.classList.toggle('traspuesto', traspuesto);
     board.style.setProperty('--cols', traspuesto ? game.rows : game.cols); board.style.setProperty('--rows', traspuesto ? game.cols : game.rows);
     board.setAttribute('aria-rowcount', traspuesto ? game.cols : game.rows); board.setAttribute('aria-colcount', traspuesto ? game.rows : game.cols);
     $('field-size').textContent = traspuesto ? `${game.rows} × ${game.cols}` : `${game.cols} × ${game.rows}`;
   }
+  /* En el teléfono (html.club-cel) la caja tiene alto fijo y el tablero entero
+     cabe en ella. Donde así las casillas quedan bajo CASILLA_DEDO, una lupa
+     las agranda y el tablero se arrastra dentro de su caja; el difícil parte
+     ampliado, porque entero sus casillas miden 16 px. */
+  const CASILLA_DEDO = 38, enCelular = () => document.documentElement.classList.contains('club-cel');
+  let lupa = read('mina-lupa', {}) || {};
+  const ampliado = () => lupa[level] ?? level !== 'easy';
+  function acomodarCelular() {
+    const caja = $('board-scroll'), an = caja.clientWidth - 12, al = caja.clientHeight - 18;
+    if (an < 60 || al < 60) return;
+    const trasponer = (game.rows < game.cols) === vertical() && game.rows !== game.cols, c = trasponer ? game.rows : game.cols, f = trasponer ? game.cols : game.rows;
+    const justo = Math.floor(Math.min(an / c, al / f) * 4) / 4, chica = justo < CASILLA_DEDO - 2, zoom = chica && ampliado();
+    const celda = Math.min(CASILLA_MAX.easy, zoom ? CASILLA_DEDO : justo);
+    board.style.setProperty('--max-cell', `${celda}px`); board.style.setProperty('--min-cell', `${celda}px`);
+    ponTraspuesto(trasponer);
+    $('field').classList.toggle('con-lupa', chica); $('field').classList.toggle('ampliado', zoom);
+    $('lupa').setAttribute('aria-pressed', String(zoom)); $('lupa').setAttribute('aria-label', zoom ? 'Ver el tablero entero' : 'Agrandar las casillas');
+    $('lupa').textContent = zoom ? '▦' : '🔍';
+  }
+  $('lupa').addEventListener('click', () => { lupa = { ...lupa, [level]: !ampliado() }; save('mina-lupa', lupa); acomodar(); });
+  // Antes de DOMContentLoaded: conexion.js ve que ya hay control y no pone el flotante.
+  if (window.VolumenJuego && !document.querySelector('.vj-ctl')) VolumenJuego.control(document.querySelector('.toolbar-actions'));
+  $('nivel-cel').addEventListener('change', e => reset(e.target.value));
   new ResizeObserver(() => acomodar()).observe($('board-scroll'));
   window.addEventListener('resize', () => acomodar());
   const canvas = $('effects'), ctx = canvas.getContext('2d');
@@ -241,6 +269,7 @@
     });
     board.replaceChildren(fragment); traspuesto = null; acomodar(); $('board-scroll').scrollLeft = 0;
     document.querySelectorAll('[data-level]').forEach(b => { const active = b.dataset.level === level; b.classList.toggle('active',active); b.setAttribute('aria-pressed',String(active)); });
+    $('nivel-cel').value = level;
     updateHUD(); soundtrack.updateUI();
   }
   function paint(i, delay = 0) {

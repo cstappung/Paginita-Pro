@@ -139,3 +139,29 @@ html.apaisado .nota{grid-area:nota;width:auto}
   .ficha.nueva b,.ficha.fusion b,.nuevo,.pop-suma.sube,.capa{animation:none}
   .pop-suma.sube{opacity:0}
 }
+
+/* ===== En el teléfono (html.club-cel) =====
+   Marcador en una fila, el tablero a todo el ancho y, debajo, una zona para
+   deslizar con el pulgar sin tapar las fichas. */
+.zona-cel{display:none}
+html.club-cel .shell{padding:0 6px max(8px,env(safe-area-inset-bottom))!important}
+html.club-cel .cab{display:none}
+html.club-cel[data-tema] .scorebar,html.club-cel .scorebar{width:100%;flex-wrap:nowrap;gap:5px;margin:4px 0 8px;padding:5px 6px;box-shadow:none}
+html.club-cel .dato{flex:1 1 auto;padding:5px 6px}
+html.club-cel .dato small{font-size:12px;letter-spacing:0}
+html.club-cel .mini{padding:0 10px;white-space:nowrap}
+html.club-cel .tarjeta small{font-size:12px}
+html.club-cel .nota{width:auto;margin:6px 8px 0}
+@media (orientation:portrait){
+html.club-cel .escenario{width:min(100%,100dvh - 130px)}
+html.club-cel .zona-cel{display:grid;place-items:center;height:calc(100dvh - 72px - min(100vw - 12px,100dvh - 130px));min-height:50px;margin-top:6px;border:2px dashed color-mix(in srgb,var(--panel) 60%,transparent);border-radius:12px;
+  color:var(--panel);font:700 15px/1.3 system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+html.club-cel[data-tema=oscuro] .zona-cel{color:#a39383}
+}
+@media (orientation:landscape){
+html.club-cel.apaisado main{gap:0 14px;padding-top:6px}
+html.club-cel.apaisado .escenario{width:calc(100dvh - 12px)}
+html.club-cel .scorebar,html.club-cel[data-tema] .scorebar{flex-wrap:wrap;margin:0}
+html.club-cel .capa{gap:6px;padding:3%}
+}
+@media (orientation:landscape){html.club-cel.apaisado main{grid-template-areas:"esc mar" "esc nota";grid-template-rows:auto 1fr}}

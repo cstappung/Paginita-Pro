@@ -128,7 +128,7 @@ import { crearRieles } from "./juegos/rieles.js";
 import { crearLienzo } from "./juegos/lienzo/vista.js";
 import { crearMini } from "./juegos/lienzo/mini.js";
 import { crearMas } from "./juegos/mas-movil.js";
-import { crearCelular, esTelefono, CEL_PROPIO, alternaPantalla, pintaPantalla } from "./juegos/celular.js";
+import { crearCelular, esTelefono, CEL_PROPIO, alternaPantalla, pintaPantalla, abreSonido, iconoSonido } from "./juegos/celular.js";
 import { crearCazas } from "./juegos/cazas-vista.js";
 import { repDe, entradaRep, mejoraRep } from "./juegos/rieles-datos.js";
 import { anunciaSala, anunciaPodio, puestoSolo, conRecord, ordenSolo } from "./juegos/discord.js";
@@ -3222,7 +3222,7 @@ function armazon() {
     h.innerHTML = "";
     casinoVista = crearCasino({ uid: state.user.uid, fb, datos: datosPerfil, ahora: fb.ahora,
       nombreDe: u => (perfilDe(u) && perfilDe(u).nombre) || (datosP && nombreEnDatos(u, datosP)) || "Alguien",
-      ir: juego => ir(juego ? "#casino/" + juego : "#casino") });
+      ir: juego => ir(juego ? "#casino/" + juego : "#casino"), salir: () => ir("") });
     casinoVista.montar(h, state.perfilUid);
     return;
   }
@@ -3256,6 +3256,7 @@ function armazon() {
         <span id="jgQuienes" class="jg-quienes"></span>
         <button class="btn2" id="jgReglas" title="Cómo se juega">📖<span class="jg-cab-txt"> Reglas</span></button>
         <button class="btn2 jg-cab-chat" id="jgCabChat" type="button" title="Chat de la sala" aria-label="Chat de la sala">💬</button>
+        <button class="btn2 jg-cab-chat" id="jgCabSon" type="button" title="Sonido y volumen" aria-label="Sonido y volumen">${iconoSonido()}</button>
         <button class="btn2" id="jgAbandonar" style="display:none" title="Abandonar" aria-label="Abandonar">Abandonar</button>
         <button class="btn2 jg-inm-btn" id="jgInm" type="button"></button>
       </div>
@@ -3311,6 +3312,7 @@ function armazon() {
       if (enInmersivo()) chatAbierto(!$("jgChat").classList.contains("abierto"));
       else { $("jgChat").scrollIntoView({ behavior: "smooth", block: "end" }); $("jgChatTxt").focus({ preventScroll: true }); }
     };
+    $("jgCabSon").onclick = () => abreSonido($("jgCabSon"), pintaSonido);
     chatVistos = -1;
     /* El campo se cierra solo al perder el foco vacío; con algo escrito
        se queda, que es texto que alguien quería mandar. */

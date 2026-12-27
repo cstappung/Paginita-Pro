@@ -5435,7 +5435,7 @@
   let inmVisto = null;
   function sincronizaInmersivo() {
     const v = EN_TRAVESIA.has(estado) && !panel;
-    if (v !== inmVisto) { inmVisto = v; if (Club && Club.inmersivo) Club.inmersivo(v); }
+    if (v !== inmVisto) { inmVisto = v; if (Club && Club.inmersivo) Club.inmersivo(v, { apaisado: true }); }
     html.classList.toggle("sin-franja", estado !== "juego");
   }
   function paso(dt) {

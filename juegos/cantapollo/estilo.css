@@ -278,4 +278,22 @@ button.preg:hover:not(:disabled), .preg.sel { background: var(--amarillo); color
   .titulo { font-size: 42px; } #tapa { padding-top: 42px; } #tapa.clara { padding-top: 12px; } .menu { gap: 6px; } .fila { padding: 5px 8px 7px; } .fila > b { font-size: 12px; margin-bottom: 3px; } .op { padding: 5px; font-size: 13px; } .lema { margin: 7px 0 6px; font-size: 13px; }
   .tubo { height: 54px; } .tubo .burbuja { height: 34px; width: 60px; margin-left: -30px; } .tubo .burbuja::after { font-size: 19px; } .cuenta { margin-top: 20px; } #nivel p { margin-bottom: 8px; font-size: 14px; }
 }
+/* ---------- celular: toque de 40 px y letra de 11,5 px para arriba ---------- */
+@media (pointer: coarse) and (max-width: 760px) and (orientation: portrait) {
+  #utiles { max-width: 88px; } #utiles > button { width: 40px; height: 40px; } #utiles .vj-ctl { height: 40px; min-width: 40px; }
+  .preg { min-height: 40px !important; } .op { min-height: 42px; } .fotos .foto b { font-size: 11.5px; line-height: 1.15; } .marco b { font-size: 11.5px; } .medidor b { font-size: 12px; }
+}
+/* En la sala el marco mide ~605 px: la carpeta abierta sube para que las cinco preguntas quepan sin deslizar */
+@media (pointer: coarse) and (max-width: 760px) and (max-height: 700px) and (orientation: portrait) {
+  #carpeta { height: min(80%, 500px); } .preguntas { gap: 4px; margin-top: 6px; }
+}
+@media (pointer: coarse) and (max-height: 520px) and (orientation: landscape) {
+  #carpeta { width: clamp(290px, 45vw, 370px); } #utiles > button { width: 38px; height: 38px; } #utiles .vj-ctl { height: 38px; min-width: 38px; }
+  .marcos { padding-top: 3px; } .marco { padding: 1px 3px 2px; } .marco small { white-space: nowrap; } .marco i { width: 24px; height: 22px; } .marco b { font-size: 11px; line-height: 1.05; }
+  .car-hoja { padding: 5px 8px; } .fotos { gap: 4px; } .fotos .foto { min-height: 42px; padding: 0 2px 2px; } .fotos .foto i { font-size: 15px; line-height: 1.25; } .fotos .foto b { font-size: 11px; line-height: 1.08; }
+  .preguntas { margin-top: 5px; } .preg { min-height: 40px; } .car-pie { padding: 3px 8px 4px; font-size: 11.5px; } .medidor b { font-size: 11px; }
+  #tapa.clara { align-items: start; padding-bottom: 0; } #tapa .menu { grid-template-columns: 1fr 1fr; width: min(620px, 92vw); } #tapa .menu > .grande { grid-column: 1 / -1; } #tapa .lema { display: none; }
+  #tapa.clara .titulo { margin-bottom: 14px; } #tapa .titulo span { display: inline; }
+  #tapa.clara .titulo { font-size: 34px; } .op { min-height: 40px; }
+}
 @media (prefers-reduced-motion: reduce) { .jug.turno, .asa.llama, .dicho, #manitos b, .preg .va, .mareo .habla, #reloj.poco { animation: none; } }

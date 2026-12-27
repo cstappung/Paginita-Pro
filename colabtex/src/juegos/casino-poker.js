@@ -82,8 +82,8 @@ export function montarPoker(h, api) {
     ap.bloquea(estado !== "libre");
     bAccion.disabled = estado === "reparte" || estado === "cambia";
     bAccion.className = "jg-cs-boton" + (estado === "elige" ? " retira" : "");
-    bAccion.innerHTML = estado === "elige" ? `Cambiar ${5 - popcount(guarda) ? `${5 - popcount(guarda)} carta${5 - popcount(guarda) === 1 ? "" : "s"}` : "nada"} <small>Espacio</small>`
-      : estado === "libre" ? `Repartir · <b>${formatoMonedas(ap.valor())}</b> ${MONEDA} <small>Espacio</small>`
+    bAccion.innerHTML = estado === "elige" ? `Cambiar ${5 - popcount(guarda) ? `${5 - popcount(guarda)} carta${5 - popcount(guarda) === 1 ? "" : "s"}` : "nada"} <small data-tecla>Espacio</small>`
+      : estado === "libre" ? `Repartir · <b>${formatoMonedas(ap.valor())}</b> ${MONEDA} <small data-tecla>Espacio</small>`
         : estado === "reparte" ? "Repartiendo…" : "Cambiando…";
     slots.forEach((s, i) => {
       const g = !!((guarda >> i) & 1);
@@ -132,7 +132,7 @@ export function montarPoker(h, api) {
   function elige() {
     estado = "elige";
     pintaTabla(-1, res.jugada);
-    ponMsg(res.jugada >= 0 ? `Tienes ${POKER.tabla[res.jugada][1].toLowerCase()}. Guarda las cartas que quieras y cambia el resto.` : "Toca las cartas que quieres guardar (o 1–5) y cambia el resto.", "info");
+    ponMsg(res.jugada >= 0 ? `Tienes ${POKER.tabla[res.jugada][1].toLowerCase()}. Guarda las cartas que quieras y cambia el resto.` : document.documentElement.classList.contains("jg-cel") ? "Toca las cartas que quieres guardar." : "Toca las cartas que quieres guardar (o 1–5) y cambia el resto.", "info");
     pinta();
   }
   function alterna(i) {

@@ -91,3 +91,4 @@ Ver `docs/claude/juegos/crear-un-juego.md` (juego de sala). Lugares tocados:
 - Dibujo: `dibujaTaco` / `dibujaTacoMini` en `pool-vista.js`. Para un taco nuevo: una entrada en `TACOS` (y su veta en `vetas` si es nueva).
 - Menú del juego: `pool-menu.js` (🎁 Tacos y cofres, 📋 Novedades). Para una versión nueva, agregar un bloque al inicio de `NOVEDADES_POOL` en `pool-novedades.js` y subir `VERSION_POOL`.
 - Las reglas de Firebase hay que volver a publicarlas a mano (nodo `cofres`).
+- Celular de pie: `dePie` gira el lienzo −90° por CSS (cabecera abajo) y `aMesa` deshace el giro; la fuerza va en `#plFv`. «Golpear» dispara también en `pointerup` táctil: el navegador se come el clic que llega justo tras deslizar.

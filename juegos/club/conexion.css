@@ -39,7 +39,10 @@ html.club-pleno :is(.game-layout,.layout)>aside:not(:has(>:not(.club-ranking))){
    una fila y la clasificación al final, después del juego. */
 html.club-cel{-webkit-text-size-adjust:100%}
 html.club-cel body{overscroll-behavior:contain}
-html.club-cel :is(.site-shell,.shell){padding:0 8px max(10px,env(safe-area-inset-bottom))!important}
+/* Jugando (club-inm) no hay margen: cada juego pone el suyo, si no el escenario perdía 16 px de ancho. */
+html.club-cel:not(.club-inm) :is(.site-shell,.shell){padding:0 8px max(10px,env(safe-area-inset-bottom))!important}
+/* Un solo parlante: el del juego vuelve a verse si quedó apagado, para poder prenderlo. */
+html.club-cel .scorebar:has(.vj-ctl) #sound-button[aria-pressed=true]{display:none!important}
 html.club-cel :is(.game-layout,.layout){gap:12px}
 html.club-cel .club-ranking{margin-top:16px;padding:14px}
 html.club-cel .i18n-flota{display:none!important}

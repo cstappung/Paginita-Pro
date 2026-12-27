@@ -149,7 +149,7 @@ button{font-family:var(--txt)}
 .toca #puntos{font-size:25px}.toca #municion b{font-size:40px}.toca #municion span{font-size:20px}.toca #der{bottom:calc(8px + var(--ab))}.toca #arma{font-size:15px}
 .toca #lado{right:auto;left:calc(150px + var(--iz));top:calc(12px + var(--ar));width:190px;gap:6px}.toca #reto,.toca #meta{text-align:left;font-size:15px}.toca #meta span{font-size:13px}.toca #meta .barra{margin:4px 0}.toca #reto span{font-size:13px}.toca #reto em{justify-content:flex-start}.toca #reto .barra{margin:4px 0}.toca #grande{position:relative;left:100px;width:min(300px,calc(100vw - 500px));font-size:16px}.toca #grande span{font-size:14px}
 .toca #bebidas svg{width:30px;height:30px}.toca #equipo{font-size:14px}.toca #lanza,.toca #lanza svg{height:14px}
-@media (max-height:430px){#tactil .palo{bottom:calc(74px + var(--ab));width:104px;height:104px}#tactil .t-fuego{bottom:76px}#tactil .t-apunta{bottom:62px}#tactil .t-salta{bottom:162px}#tactil .t-agacha{bottom:140px}
+@media (max-height:430px){#tactil .palo{bottom:calc(74px + var(--ab));width:104px;height:104px}#tactil .t-fuego{bottom:88px}#tactil .t-apunta{bottom:62px}#tactil .t-salta{bottom:174px}#tactil .t-agacha{bottom:152px}
   #tactil .t-recarga{bottom:58px}#tactil .t-usa{bottom:124px}#tactil .t-golpe,#tactil .t-cambia{top:14px}#tactil .t-duro,#tactil .t-gallina{top:64px}
   .toca #ronda{height:36px;font-size:42px}.toca #ronda svg{height:32px}#panel h1,#panel h1.largo{font-size:38px;margin-bottom:10px}#mapas img{aspect-ratio:21/9}#tapa{padding-top:12px}}
 @media (prefers-reduced-motion:reduce){#ronda.nueva,#bebidas svg,#fx .poco{animation:none}}
@@ -158,3 +158,8 @@ button{font-family:var(--txt)}
 body:not(.jugando) #tactil,body:has(#tapa:not([hidden])) #tactil{display:none}
 .toca .i18n-flota{left:auto!important;bottom:auto!important;right:12px!important;top:12px!important}
 .cred{margin:14px 0 0;font-size:12px;opacity:.6}.cred a{color:inherit}
+/* Celular: interruptores y opciones con sitio para el dedo; acostado, el menú usa las dos mitades y «Entrar» se ve sin bajar */
+.toca #ajustes label{min-height:44px}.toca #ajustes input[type=checkbox]{width:26px;height:26px}.toca #ajustes input[type=range]{height:40px}.toca #ajustes select{min-height:42px;font-size:16px}.toca #teclas{display:none}
+@media (pointer:coarse) and (max-height:430px){#tapa{padding:10px calc(14px + var(--de)) 10px calc(18px + var(--iz))}#panel{width:min(100%,680px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 22px;align-items:start}
+#panel header{grid-column:1/3}#panel header p{display:inline;font-size:18px;margin-right:10px}#panel h1,#panel h1.largo{display:inline;font-size:28px}
+#mapas,#cargando,#acciones{grid-column:1;margin-top:8px}#mapas{margin-bottom:0}#mapas b{font-size:16px;padding:5px 8px 0}#mapas span{padding:0 8px 6px;font-size:12px}#ajustes{grid-column:2;grid-row:2/6;margin-top:4px}#fin{grid-column:2;grid-row:2/6;margin:8px 0}#fin:not([hidden])~#ajustes{grid-column:1/3;grid-row:auto}.cred{grid-column:1/3;margin-top:6px}#acciones{gap:6px}#acciones button,#acciones .sec{padding:10px 14px;min-height:44px}}

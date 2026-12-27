@@ -17,6 +17,7 @@ import {
   arrSp, salSp, tapaSp, manoSp, ocultasSp, auditaSpicy
 } from "./motor.js";
 import { suena } from "./sonido.js";
+import { filaMano } from "./presidente.js";
 
 const LATIDO_MS = 2000;
 const ENVIO_MAX = 12000;
@@ -72,6 +73,7 @@ export function crearSpicy(ctx) {
     </div>`;
     host.addEventListener("click", alClic);
     document.addEventListener("visibilitychange", alVolver);
+    globalThis.addEventListener?.("resize", alGirar);
     latido = setInterval(late, LATIDO_MS);
     pideSecreto();
   }
@@ -82,6 +84,7 @@ export function crearSpicy(ctx) {
     for (const t of temporizadores) clearTimeout(t);
     temporizadores.clear();
     document.removeEventListener("visibilitychange", alVolver);
+    globalThis.removeEventListener?.("resize", alGirar);
     if (host) { host.removeEventListener("click", alClic); host.innerHTML = ""; }
     host = null;
   }
@@ -183,6 +186,8 @@ export function crearSpicy(ctx) {
   }
 
   /* ---------- pintar ---------- */
+  /* Al girar el celular la mano se vuelve a repartir en filas. */
+  const alGirar = () => { if (est && !muerto && document.documentElement.classList.contains("jg-cel")) pintaMano(); };
   function pinta() {
     if (!host || !est) return;
     pintaCabeza(); pintaAsientos(); pintaMesa(); pintaMano(); pintaPie(); pintaMarcador(); pintaHist(); pintaTrampa();
@@ -285,13 +290,16 @@ export function crearSpicy(ctx) {
     const mano = m.mano, n = mano.length;
     const puedo = juego() && !!est.espera && est.espera.k === "turno" && est.turno === uid;
     const W = Math.min(900, (host.clientWidth || 700) - 20), cw = W < 520 ? 50 : 62;
-    const g = n > 1 ? Math.max(-0.76 * cw, Math.min(8, (Math.max(120, W - 40) - n * cw) / (n - 1))) : 0;
+    /* En el celular, si a cada carta le tocan menos de 34 px a la vista, la mano va en dos o tres filas. */
+    const fila = filaMano(n, W, cw), filas = fila < n;
+    const g = filas ? Math.min(6, (W - 6 - fila * cw) / (fila - 1)) : n > 1 ? Math.max(-0.76 * cw, Math.min(8, (Math.max(120, W - 40) - n * cw) / (n - 1))) : 0;
     const paso = Math.min(5, 48 / Math.max(1, n));
-    let h = `<div class="jg-un-mano-t"><b>Tu mano</b> <span>${nc(n)}</span></div><div class="jg-un-cartas" style="--n:${n}">`;
+    let h = `<div class="jg-un-mano-t"><b>Tu mano</b> <span>${nc(n)}</span></div><div class="jg-un-cartas${filas ? " filas" : ""}" style="--n:${n}">`;
     mano.forEach((c, i) => {
-      const r = (i - (n - 1) / 2) * paso, y = 420 * (1 - Math.cos(r * Math.PI / 180));
+      if (filas && i && i % fila === 0) h += `</div><div class="jg-un-cartas filas">`;
+      const r = filas ? 0 : (i - (n - 1) / 2) * paso, y = 420 * (1 - Math.cos(r * Math.PI / 180));
       const cls = ["jg-un-hueco", sel === i ? "sel" : puedo ? "ok" : ""].filter(Boolean).join(" ");
-      h += `<button class="${cls}" data-carta="${i}" ${puedo ? "" : "disabled"} style="--r:${r.toFixed(2)}deg;--y:${y.toFixed(1)}px;margin-left:${i ? g.toFixed(1) : 0}px;z-index:${i + 1}">${naipeSp(c)}</button>`;
+      h += `<button class="${cls}" data-carta="${i}" ${puedo ? "" : "disabled"} style="--r:${r.toFixed(2)}deg;--y:${y.toFixed(1)}px;margin-left:${i % fila ? g.toFixed(1) : 0}px;z-index:${i + 1}">${naipeSp(c)}</button>`;
     });
     pon("spMano", h + "</div>");
   }

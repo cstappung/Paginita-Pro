@@ -228,6 +228,16 @@ bottom of the window instead. A new game that sizes itself for `jg-inm`
 must join `SIN_AJUSTE`; a new iframe game, `MARCOS`. Tested by
 `tests/ajuste.test.cjs`.
 
+## Phones (`celular.js` + `juegos/celular.css`)
+
+Phone = touch and short side ≤600 px → `html.jg-cel` (+ `-solo`, `-sala`,
+`-mundo`); in a Club frame, `html.club-cel`. A 44 px bar and the game takes the
+rest, so **⛶ on a phone only calls the browser API and never changes the
+layout**. All phone CSS goes under those classes: PC must not change. The site
+header is hidden, so the bar's 🔊 (`abreSonido`) is the mute/volume. A game
+that needs landscape loads `juegos/gira.js` («Gira el celular»). Tetris, BT3
+and MKW have their own mode (`CEL_PROPIO`).
+
 ## Every game can be muted and turned down (a rule, not a nicety)
 
 **Every game must offer both a mute and a volume control that are visible

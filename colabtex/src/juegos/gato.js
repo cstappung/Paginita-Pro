@@ -19,6 +19,7 @@
  */
 import { gtLinea } from "./motor.js";
 import { suena } from "./sonido.js";
+import { apuntaDedo } from "./apunta-dedo.js";
 
 const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, c =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -70,6 +71,7 @@ export function crearGato(ctx) {
   const { uid, jugar, terminar } = ctx;
   let host = null, muerto = false, est = null, p = null, enviando = false, vistas = -1;
   const firmas = {};
+  let offDedo = () => {};
 
   function montar(donde) {
     host = donde;
@@ -84,10 +86,16 @@ export function crearGato(ctx) {
         <div class="jg-pie" id="gtPie"></div>
       </div>`;
     host.addEventListener("click", alClic);
+    offDedo = apuntaDedo(host, {
+      activo: () => est && est.fase === "jugando" && est.turno === uid && !enviando,
+      sel: ".jg-gt-libre", tope: svg => svg.getBoundingClientRect().width / (est.variante === "super" ? 14 : 5),
+      suelta: el => alClic({ target: el })
+    });
   }
 
   function destruir() {
     muerto = true;
+    offDedo();
     if (host) { host.removeEventListener("click", alClic); host.innerHTML = ""; }
     host = null;
   }

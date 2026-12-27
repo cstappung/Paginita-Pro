@@ -30,3 +30,5 @@ and nothing depends on frame rate. Things that are easy to break:
   nova worth 5.
 - The reducer is memoised (`orCache`, keyed by the log) because a whole
   replay is ~400 steps × every move, and a repaint happens on every tick.
+- On an upright phone the field is drawn rotated with the own base at the bottom
+  (`giro` in `orbita.js`): drawing and touch only, never the physics or the log.

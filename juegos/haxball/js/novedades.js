@@ -103,5 +103,7 @@
 
   let visto = null;
   try { visto = localStorage.getItem(K_VISTO); } catch (_) { /* sin almacenamiento */ }
-  if (!ONLINE && visto !== firma(NOVEDADES[0])) abre();
+  // en el celular tapaba el menú entero al llegar: ahí se abren solo desde su botón
+  const TELEFONO = matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) <= 600;
+  if (!ONLINE && !TELEFONO && visto !== firma(NOVEDADES[0])) abre();
 })();

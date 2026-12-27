@@ -205,7 +205,7 @@ document.addEventListener('click', e => {
   if (!b.dataset.piel && Club) Club.category(categoria());
 });
 function cambiaCamara() { prog.camara = prog.camara === 'alto' ? 'detras' : 'alto'; guarda('snaketd.progreso', prog); if (estado !== 'menu') avisa(prog.camara === 'alto' ? 'Cámara de arriba' : 'Cámara de atrás', 900); }
-const inmersivo = v => { if (Club && Club.inmersivo) Club.inmersivo(v); };
+const inmersivo = v => { if (Club && Club.inmersivo) Club.inmersivo(v, { apaisado: true }); };
 $('btnCamara').addEventListener('click', () => { cambiaCamara(); $('btnCamara').blur(); });
 $('btnJugar').addEventListener('click', () => empieza()); $('btnOtra').addEventListener('click', () => empieza());
 $('btnMenu').addEventListener('click', () => { estado = 'menu'; mapaVisto = ''; $('fin').hidden = true; $('inicio').hidden = false; $('hud').hidden = true; vitrina(); pintaMarcador(true); $('btnJugar').focus({ preventScroll: true }); });

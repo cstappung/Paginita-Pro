@@ -99,3 +99,5 @@ before. Rules that matter:
 - If this ships after `RENOVACION`, move the date (and the test's `82`)
   before merging: a day already played can never change target. New
   symbols only for new components (drawing an old one moves Símbolo's past).
+
+**On the phone** (`html.club-cel`, end of the `<style>`): no logo; attempts are 4-column cards whose heading is the `data-col` of each `<td>`, so a new column needs nothing else.

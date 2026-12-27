@@ -33,3 +33,5 @@ from cdnjs. Tests: `colabtex/tests/integral.test.cjs`.
   `users/<uid>/club/integral` through `M.mezcla`; the day in progress is
   `prog = {fecha, i, ms, t, u, mc}` with the anti-cheat form.
 - No sound: it does not load `volumen.js`.
+
+**On the phone** (`html.club-cel`, end of the `<style>`): `.hoja` scrolls inside the frame, with the statement sticky on top and `.escribir` (keypad) sticky at the bottom; the last attempt goes first by `order`.

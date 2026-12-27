@@ -22,3 +22,8 @@ best streak) and `club-frontera-victorias`. Each win pays
 `monedasCombate(n)` (4 + 2 per streak step up to 10, +10 every seventh). The
 regexes for `soloRanks` and `clubJugadas` were widened, so the rules must be
 re-published. `tests/frontera.test.cjs` covers it.
+
+**Phone**: `html.jg-cel-frontera` (`celular.js`; CSS in `juegos/celular.css`)
+hides the site header, so its header carries `.jg-fr-son`, which clicks the
+page's `#btnSonido`; the battle uses the same `html.jg-cel .jg-pk` block as the
+Pokémon room (`pokemon` is in `LLENO`: the scene takes the spare height).

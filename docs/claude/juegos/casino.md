@@ -183,7 +183,10 @@ hacían caro, en cada pestaña abierta, jugara o no:
 - El historial no se pinta mientras la bola rueda (cantaba el número), y
   después del primer giro `reposa` ya no mueve la bola.
 - El paño va de pie al lado de la rueda; entre 561 y 980 px se acuesta
-  (`--vr/--vc` y `--hr/--hc`), y en el celular la rueda queda fija arriba.
+  (`--vr/--vc` y `--hr/--hc`), y en el celular el paño ocupa la mesa y,
+  al girar (`.girando`), se corre para mostrar la rueda. En el teléfono
+  (`html.jg-cel-mundo`, final de `juegos/celular.css`) cada mesa cabe sin
+  desplazarse y volumen y gráficos van tras el botón 🔊.
 - El paño (`.jg-cs-rl-mesa`) lleva `overflow-y:hidden` y la casilla que
   sale late sin `transform`: crecerla desbordaba el paño y, con barras de
   desplazamiento clásicas (Windows), el paño saltaba en cada latido.

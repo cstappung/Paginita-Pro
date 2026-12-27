@@ -309,13 +309,17 @@
   // Deslizar: con el dedo o arrastrando el ratón sobre el tablero.
   const escenario = $('escenario');
   let toque = null;
-  escenario.addEventListener('pointerdown', e => {
+  const empieza = e => {
     if (e.button > 0 || e.target.closest('button')) return;
     toque = { x: e.clientX, y: e.clientY, id: e.pointerId };
     try { escenario.setPointerCapture(e.pointerId); } catch (_) { /* nada */ }
     escenario.focus({ preventScroll: true });
     arranca();
-  });
+  };
+  escenario.addEventListener('pointerdown', empieza);
+  // La zona bajo el tablero (solo se ve en el teléfono): el gesto lo captura el tablero.
+  $('zonaCel').addEventListener('pointerdown', empieza);
+  $('zonaCel').addEventListener('touchstart', e => e.preventDefault(), { passive: false });
   function suelta(e) {
     if (!toque || e.pointerId !== toque.id) return;
     const dx = e.clientX - toque.x, dy = e.clientY - toque.y;

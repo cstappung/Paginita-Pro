@@ -2,12 +2,12 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<script src="../../i18n.js?v=202612270357"></script>
+<script src="../../i18n.js?v=202612272121"></script>
 <script src="../audio/mando.js?v=mando-2"></script>
 <script src="../audio/volumen.js?v=vol-2"></script>
 <!-- En el Solo Club (solo/club.js abre este archivo con ?club=1): el puente con la página y su tabla. -->
 <script>if (/[?&]club=1(&|$)/.test(location.search)) document.write('<link rel="stylesheet" href="../club/conexion.css?v=club-31"><script src="../club/conexion.js?v=club-33"><\/script>');</script>
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pro BoxHead</title>
 <style>
 :root{--fondo:#16130f;--panel:rgba(20,17,13,.86);--borde:#5b4a35;--txt:#f3ead8;--tenue:#b9a98c;--oro:#f2c14e;--rojo:#d94b3d}
@@ -198,6 +198,46 @@ kbd{background:#2c251c;border:1px solid var(--borde);border-radius:3px;padding:0
   #tBotones{grid-template-columns:repeat(3,52px);gap:6px}#tBotones button{height:46px}
 }
 @media (max-width:640px),(max-height:520px){html.tactil #armas{bottom:6px;left:12px;transform:none}html.tactil #armas .slot{width:34px;height:32px}}
+/* ---- Celular acostado (de pie, jugando, sale «Gira el celular») ----
+   Los botones van en arco alrededor de Disparar, pegados a la esquina; las armas
+   se eligen tocándolas en la barra de abajo y los datos caben en una línea. */
+html.tactil,html.tactil body{touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;overscroll-behavior:none}
+html.tactil .capa{touch-action:pan-y;overscroll-behavior:contain}
+@media (pointer:coarse){#pcHud,.pc{display:none!important}}
+@media (pointer:coarse) and (max-height:500px) and (orientation:landscape){
+  #info{left:6px;top:6px;padding:3px 9px;font-size:12px;border-width:1px;box-shadow:none;background:rgba(20,17,13,.62);white-space:normal;max-width:calc(50% - 60px);line-height:1.3}#metas{font-size:11px;margin:0}
+  #marca{top:2px;transform:translateX(-50%) scale(.62);transform-origin:top center}#rachaN{font-size:19px;min-height:0}#ptsN{font-size:28px}
+  @keyframes hito{0%,100%{transform:translateX(-50%) scale(.62)}25%{transform:translateX(-50%) scale(.8)}}
+  #vol{right:58px;top:6px;padding:0;background:none;border:0;box-shadow:none}
+  #hud:has(#eleccion:not([hidden])) #tienda{display:none}
+  #tabla{display:block;left:6px;right:auto;top:70px;min-width:0;padding:3px 7px;font-size:11px;border-width:1px;box-shadow:none;background:rgba(20,17,13,.55)}
+  #tabla:not(:has(div+div)){display:none}
+  #jefeBar{top:76px;width:min(300px,42vw);font-size:12px}#banner{top:30%;font-size:22px}#premios{top:40%}#premios div{font-size:14px}
+  #consejo{bottom:auto;top:78px;max-width:330px;font-size:12px;padding:4px 10px}#aviso{bottom:62px;font-size:13px}
+  html.tactil #armas{left:50%;bottom:5px;transform:translateX(-58%);max-width:calc(100% - 370px);overflow:auto hidden;scrollbar-width:none;touch-action:pan-x;pointer-events:auto;z-index:1;gap:3px;padding:3px;border-width:1px;box-shadow:none;background:rgba(20,17,13,.55)}
+  html.tactil #armas .slot{flex:none;width:44px;height:42px}#armas .slot.falta{display:none!important}.slot canvas{width:32px;height:19px}.slot span{font-size:11px;white-space:nowrap}.slot.no span{font-size:10px;letter-spacing:-.3px}.slot b{display:none}
+  #tZona{width:46%;height:78%}
+  #tBotones{right:0;bottom:0;top:0;width:200px;display:block;pointer-events:none}
+  #tBotones button{position:absolute;pointer-events:auto;width:52px;height:52px;border-radius:50%;font-size:11px;background:rgba(20,17,13,.5)}
+  #tBotones [data-t=ant],#tBotones [data-t=sig]{display:none}
+  #tBotones [data-t=pausa]{right:8px;top:6px;width:44px;height:44px;border-radius:10px;font-size:15px}
+  #tBotones .disp{right:12px;bottom:12px;width:100px;height:100px;font-size:15px}
+  #tBotones [data-t=fija]{right:122px;bottom:12px}#tBotones [data-t=muro]{right:112px;bottom:76px}#tBotones [data-t=det]{right:50px;bottom:120px}
+  /* sobre Disparar, sin taparlo: se compra y se sigue peleando */
+  #tienda{left:auto;right:8px;top:54px;transform:none;width:336px;max-height:calc(100vh - 170px);padding:4px 5px;touch-action:pan-y;z-index:3}.t-cab+.t-sec,.con-teclas,.art .lleva{display:none}.t-sec{margin:2px 2px 1px}
+  #hud:has(#tienda:not([hidden])) #consejo{display:none}
+  .t-fila{gap:4px}.art{width:61px;min-height:60px;padding:3px 1px}.art .nom{font-size:10.5px}.art .det,.art kbd{display:none}.art .ico,.art .ico svg{width:24px;height:24px}.art .ico canvas{width:40px;height:23px}.t-sec{font-size:11px;letter-spacing:.04em}
+  #eleccion{top:84px;bottom:auto;width:min(560px,calc(100vw - 150px))}.el-carta{padding:8px;min-height:96px}.el-carta span{font-size:12px}.el-carta b{font-size:14px}
+  .capa{padding:6px}.caja{padding:10px 14px;max-width:680px}.logo{font-size:30px}.sub{margin-bottom:6px}.fila{margin:4px 0 8px}h3{margin:4px 0 0}
+  .opciones{grid-template-columns:1fr 1fr;max-width:460px;align-items:center;margin-bottom:8px}.opciones label{min-height:36px}.opciones input[type=checkbox]{width:22px;height:22px}.opciones input[type=range]{margin:0;height:36px}
+  .stats{grid-template-columns:1fr 1fr;max-width:520px;gap:2px 20px;margin-bottom:8px}
+}
+/* El menú con el dedo: «¡A jugar!» a la vista sin bajar, y nada de teclas */
+@media (pointer:coarse){
+  #menu{padding:8px;place-items:start center}#menu .caja{padding:12px 12px 0}#menu kbd,#menuAyuda{display:none}
+  #menu .botones{position:sticky;bottom:0;padding:8px 0;background:#17130e;z-index:2}#menu .botones .btn{width:100%;min-height:50px;font-size:16px}
+  .btn{min-height:46px}.btn2{min-height:44px}#medallasCaja summary{padding:12px 0}
+}
 </style>
 </head>
 <body>
@@ -232,7 +272,7 @@ kbd{background:#2c251c;border:1px solid var(--borde);border-radius:3px;padding:0
     <div class="t-cab"><b>$ Tienda</b><span>Chatarra: <b id="tPts" translate="no">0</b></span></div>
     <div class="t-sec">Suministros · <span id="tAyuda">clic o tecla</span></div>
     <div class="t-fila" id="tSum"></div>
-    <div class="t-sec">Mejorar armas · clic, o <kbd id="tAyudaU">U</kbd> la que llevas</div>
+    <div class="t-sec">Mejorar armas<span class="con-teclas"> · clic, o <kbd id="tAyudaU">U</kbd> la que llevas</span></div>
     <div class="t-fila" id="tArmas"></div>
   </div>
   <div id="armas" class="panel"></div>
@@ -290,9 +330,10 @@ kbd{background:#2c251c;border:1px solid var(--borde);border-radius:3px;padding:0
   </div>
 </div>
 
-<script src="js/datos.js?v=boxhead-31"></script>
-<script src="js/grafico.js?v=boxhead-31"></script>
-<script src="js/audio.js?v=boxhead-31"></script>
-<script src="js/juego.js?v=boxhead-31"></script>
+<script src="js/datos.js?v=boxhead-32"></script>
+<script src="js/grafico.js?v=boxhead-32"></script>
+<script src="js/audio.js?v=boxhead-32"></script>
+<script src="js/juego.js?v=boxhead-32"></script>
+<script src="../gira.js?v=2" data-juego="Pro BoxHead" data-cuando="#hud:not([hidden]):not(:has(~#fin:not([hidden])))"></script>
 </body>
 </html>

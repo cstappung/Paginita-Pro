@@ -605,10 +605,12 @@
      mismo tamaño en todas. Si la cancha no cabe (la grande), la cámara
      sigue a tu disco (o a la pelota si miras o son dos en el teclado) con
      una zona muerta al centro, y se detiene en los bordes. */
-  const ARRIBA = 54, ZONA_MUERTA = 0.22;
-  let escala = 1, ox = 0, oy = 0, cam = { x: 0, y: 0 };
+  const ZONA_MUERTA = 0.22;
+  let ARRIBA = 54, escala = 1, ox = 0, oy = 0, cam = { x: 0, y: 0 };
   function ajusta() {
     const r = devicePixelRatio || 1, K = M.CANCHAS.clasica;
+    // En el celular el marcador va sobre la franja de afuera: la cancha usa todo el alto.
+    ARRIBA = TACTIL && innerHeight <= 500 ? 0 : 54;
     lienzo.width = Math.round(innerWidth * r); lienzo.height = Math.round(innerHeight * r);
     escala = Math.min(innerWidth / (2 * K.LIM_X + 20), (innerHeight - ARRIBA) / (2 * K.LIM_Y + 20)) * r;
   }
@@ -683,6 +685,7 @@
     }
     // jugadores
     g.textAlign = 'center'; g.textBaseline = 'middle';
+    const letra = Math.min(16, Math.max(11, 11 * (devicePixelRatio || 1) / escala)); // que el nombre no baje de 11 px en una pantalla chica
     for (const [u, j] of m.J) {
       const d = j.d;
       if (u === YO || u === YO2) { circulo(d.x, d.y, d.r + 6); g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 2; g.stroke(); }
@@ -691,16 +694,20 @@
       const n = nombres[u] || '', dorsal = dorsales[u];
       g.fillStyle = '#fff'; g.font = 'bold ' + (dorsal && grafemas(dorsal).length > 1 ? 11 : 13) + 'px system-ui,sans-serif';
       g.fillText(dorsal || (n[0] || '?').toUpperCase(), d.x, d.y + 1);
-      g.font = '11px system-ui,sans-serif'; g.fillStyle = 'rgba(255,255,255,.85)';
-      g.fillText(n.slice(0, MAX_NOMBRE), d.x, d.y + d.r + 12);
-      if (esHumano(u) && haySprint()) barraEnergia(j, d.x, d.y + d.r + 21);
+      g.font = letra + 'px system-ui,sans-serif'; g.fillStyle = 'rgba(255,255,255,.85)';
+      g.fillText(n.slice(0, MAX_NOMBRE), d.x, d.y + d.r + 1 + letra);
+      if (esHumano(u) && haySprint()) barraEnergia(j, d.x, d.y + d.r + 10 + letra);
     }
     // pelota
     circulo(m.b.x, m.b.y, m.b.r); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#111'; g.stroke();
     // joystick táctil: fijo y tenue mientras no se toca, para que se vea dónde va
     const verTactil = TACTIL && jugando && !terminado && YO && !capaAbierta();
-    $('tactil').hidden = !verTactil;
-    $('tSprint').hidden = !haySprint();
+    if ($('tactil').hidden === verTactil) $('tactil').hidden = !verTactil;
+    if ($('tSprint').hidden === haySprint()) $('tSprint').hidden = !haySprint();
+    const verPausa = verTactil && !ONLINE;
+    if ($('tPausa').hidden === verPausa) $('tPausa').hidden = !verPausa;
+    // para el estilo y para «Gira el celular» (gira.js)
+    if (document.body.classList.contains('jugando') !== (jugando && !terminado && !capaAbierta())) document.body.classList.toggle('jugando');
     if (verTactil && !toque) {
       const r = devicePixelRatio || 1;
       g.setTransform(r, 0, 0, r, 0, 0);
@@ -758,6 +765,7 @@
   $('jugar').addEventListener('click', () => { audio(); if (!ONLINE) practicaNueva(); });
   $('otra').addEventListener('click', () => { audio(); practicaNueva(); });
   $('menuFin').addEventListener('click', () => { $('fin').hidden = true; jugando = false; $('menu').hidden = false; });
+  $('tPausa').addEventListener('click', () => { if (jugando && !terminado) pausa(true); });
   $('seguir').addEventListener('click', () => pausa(false));
   $('aMenu').addEventListener('click', () => { pausa(false); jugando = false; $('menu').hidden = false; });
   if (ONLINE) {

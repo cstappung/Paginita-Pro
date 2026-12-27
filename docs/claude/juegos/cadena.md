@@ -46,7 +46,7 @@ board of record; `cadena.js` says *when* and *which cell*, `fx` says *how*.
   `.jg-cr-viva` hides the SVG's. `empuje` must be ~0 when a wave expires (0.95 s)
   or the grid jumps on the handover (the test pins it).
 - **The canvas covers `.jg-tablero` by undoing its padding** (`left/top` of
-  `.jg-cr-fx`, twice: desktop and ≤600 px). Change that padding and those move too.
+  `.jg-cr-fx`, desktop and ≤600 px in `juegos.html`, plus phone in `celular.css`). Change that padding and those move too.
 - **The camera moves `#crCamara`** (SVG and canvas together). `mide` straightens
   it, so mid-chain it only re-measures when the size really changed.
 - **Time is real, not frames**: a slow machine skips frames but the chain lasts

@@ -1,7 +1,7 @@
 /* «Gira el celular» para los juegos que viven en su propia página o marco y se
    juegan en horizontal: la misma pantalla de PRO HERO.
 
-     <script src="../gira.js?v=1" data-juego="HaxBall"></script>
+     <script src="../gira.js?v=2" data-juego="HaxBall"></script>
 
    Sale solo en un teléfono (táctil, lado corto ≤ 600 px) puesto de pie, y se va
    al girarlo. Al tocarla pide pantalla completa y bloquea la orientación donde
@@ -19,7 +19,7 @@
   function crea() {
     const s = document.createElement('style');
     s.textContent = '.gira-capa{position:fixed;inset:0;z-index:2147482000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;box-sizing:border-box;text-align:center;color:#f2efff;background:radial-gradient(ellipse at center,#1b1430,#050508);font-family:system-ui,sans-serif;touch-action:none}' +
-      '.gira-capa[hidden]{display:none}.gira-capa i{box-sizing:border-box;width:46px;height:80px;border:4px solid #ffb21e;border-radius:10px;margin-bottom:14px;animation:giraCel 2.2s ease-in-out infinite}' +
+      '.gira-capa[hidden]{display:none}body:has(>.gira-capa:not([hidden])) .i18n-flota{display:none!important}.gira-capa i{box-sizing:border-box;width:46px;height:80px;border:4px solid #ffb21e;border-radius:10px;margin-bottom:14px;animation:giraCel 2.2s ease-in-out infinite}' +
       '.gira-capa b{font-size:1.7rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em}.gira-capa span{color:#a9a3c4;font-size:1.05rem}' +
       '.gira-capa button{all:unset;box-sizing:border-box;margin-top:14px;min-height:44px;padding:11px 18px;border-radius:12px;border:1px solid #ffffff40;background:#ffffff14;color:#fff;font:600 15px system-ui,sans-serif}' +
       '@keyframes giraCel{0%,25%{transform:rotate(0)}55%,100%{transform:rotate(-90deg)}}@media(prefers-reduced-motion:reduce){.gira-capa i{animation:none;transform:rotate(-90deg)}}';
@@ -42,7 +42,8 @@
   function mira() {
     const v = telefono() && dePie() && !libre && (!d.cuando || !!document.querySelector(d.cuando));
     if (v && !capa) crea();
-    if (capa) capa.hidden = !v;
+    // solo si cambia: escribir `hidden` despierta al observador de abajo, y repetirlo era un ciclo sin fin que colgaba la página al girar
+    if (capa && capa.hidden === v) capa.hidden = !v;
     if (v !== puesta) { puesta = v; dispatchEvent(new CustomEvent('gira', { detail: { puesta } })); }
   }
   window.Gira = { puesta: () => puesta, mira, acuesta };

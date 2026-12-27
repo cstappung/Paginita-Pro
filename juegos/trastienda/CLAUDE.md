@@ -108,3 +108,5 @@ clasificación; los récords quedan en el equipo). Falta: clasificación.
 - En la nube no hay tarjeta de video: con `c=alta` va a ~1 cuadro/s; sirve para mirar, no para medir fluidez.
 
 Más en `CLAUDE-DETALLE.md` (`grep -n` el tema): cada nivel del 2 al 8, la voz de la sala, y las teclas (que nada saque del juego: nunca una acción en Ctrl).
+
+- Celular: `../gira.js` mientras se juega (con «Seguir así»); el evento `gira` pausa, salvo en línea.

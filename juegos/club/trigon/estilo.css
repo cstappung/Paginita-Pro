@@ -287,3 +287,40 @@ kbd{font:700 11px/1 ui-monospace,monospace;padding:2px 5px;border-radius:5px;bor
   .estalla,.racha.sube,.pop-suma.sube,.nuevo,.capa{animation:none}
   .racha.sube,.pop-suma.sube{opacity:0}
 }
+
+/* ===== En el teléfono (html.club-cel) =====
+   Una fila de marcador (puntos, ☰ y 🔊), el hexágono a todo el ancho, los
+   poderes y la mano, sin deslizar. Temas, música y «Nueva» salen con el menú. */
+html.club-cel .shell{padding:0 6px max(8px,env(safe-area-inset-bottom))!important}
+html.club-cel .cab{display:none}
+html.club-cel[data-tema] .scorebar,html.club-cel .scorebar{flex-wrap:nowrap;gap:5px;padding:4px 6px;margin:4px auto 6px;box-shadow:none}
+html.club-cel .dato{padding:4px 8px;flex:0 1 auto}
+html.club-cel .dato small{font-size:11px;letter-spacing:0}
+html.club-cel .dato strong{font-size:18px}
+html.club-cel main:has(#menu[hidden]) :is(#btnTema,#btnNueva,#music-button){display:none}
+html.club-cel main:has(#menu:not([hidden])) .scorebar{flex-wrap:wrap;justify-content:space-around}
+html.club-cel .poder-nombre{font-size:10px;letter-spacing:0}
+html.club-cel .aviso{font-size:14px}
+html.club-cel .tarjeta small{font-size:12px}
+html.club-cel :is(.chico,.tabla,.como){font-size:14px}
+html.club-cel .enlace{min-height:44px;font-size:15px}
+html.club-cel .modo button{min-height:44px;font-size:15px}
+@media (orientation:portrait){
+html.club-cel{--ancho-juego:min(100%,calc((100dvh - 146px)*.867))}
+html.club-cel .mesa{min-height:calc(100dvh - 66px);display:flex;flex-direction:column;justify-content:space-evenly}
+html.club-cel :is(.poderes,.mano){margin-top:0}
+html.club-cel .menu{justify-content:flex-start}
+html.club-cel .menu .tit{display:none}
+}
+/* Acostado: marcador en una columna a la izquierda y la mesa con todo el alto. */
+@media (orientation:landscape){
+html.club-cel{--ancho-mano:min(92px,calc((100dvh - 40px)/3));--tablero:calc((100dvh - 12px)*1.14)}
+html.club-cel.apaisado{--tablero:calc((100dvh - 12px)*1.14)}
+html.club-cel main{display:grid;grid-template-columns:minmax(104px,170px) auto;justify-content:center;gap:0 12px;align-items:start}
+html.club-cel[data-tema] .scorebar,html.club-cel .scorebar{width:100%;height:calc(100dvh - 12px);margin:6px 0 0;flex-wrap:wrap;align-content:space-evenly;justify-content:center;gap:6px}
+html.club-cel .dato{flex:1 1 100%}
+html.club-cel .mesa{margin-top:6px;gap:12px;justify-content:start;align-items:start;height:calc(100dvh - 12px)}html.club-cel .mano{gap:8px}
+html.club-cel .menu .tit{display:none}html.club-cel .menu-paneles{grid-template-columns:1fr 1fr}
+html.club-cel .nota{grid-column:1/-1;width:auto}
+html.club-cel .fin{gap:6px;padding:8px}html.club-cel .fin .tit{font-size:24px}html.club-cel .tarjeta{padding:6px 14px}html.club-cel .tarjeta strong{font-size:18px}html.club-cel .frase{font-size:13px}
+}

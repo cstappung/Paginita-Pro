@@ -352,3 +352,125 @@ p { margin: 0 0 8px; }
 .acu-solo { font: 700 clamp(13px, 2.2vh, 16px) var(--sans); color: #ffd36b; text-align: center; letter-spacing: .5px; }
 .acu-pista { position: absolute; right: 14px; bottom: 8px; margin: 0; font-size: 11px; color: #6b6656; }
 @media (prefers-reduced-motion: reduce) { .env.redoble { animation: none; } }
+
+/* ---------- celular (html.clue-cel, main.js) ----------
+   Todo el turno en una pantalla: quién juega, el tablero entero, los botones que
+   sirven ahora y los jugadores. Lo demás sube en un cajón. */
+html.clue-cel{-webkit-text-size-adjust:100%;overscroll-behavior:none}
+html.clue-cel body{overflow-x:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+html.clue-cel #app{padding:0}
+html.clue-cel .i18n-flota{display:none}
+html.clue-cel #pantalla{padding:12px 14px 20px}
+html.clue-cel .elige .logo{display:none}
+html.clue-cel .elige .mi-color{display:none}
+html.clue-cel .cab-eleccion{margin:0 0 10px}
+html.clue-cel .cab-eleccion h2{font-size:22px;margin:0 0 4px}
+html.clue-cel .cab-eleccion .estado{font-size:14px;margin:0}
+html.clue-cel .chip-j{font-size:12px;padding:3px 8px}
+html.clue-cel .rejilla-pers{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+html.clue-cel .pers{flex-direction:row;align-items:center;min-height:76px}
+html.clue-cel .pers-foto{flex:none;width:76px;height:76px;align-self:center}
+html.clue-cel .pers-nom{padding:4px 8px;font-size:15px;line-height:1.15}
+html.clue-cel .pers-desc{display:none}
+html.clue-cel .pers-etq{top:4px;left:4px;right:4px;font-size:12px}
+html.clue-cel .confirma-pers{position:sticky;bottom:0;z-index:4;margin:10px 0 0}
+html.clue-cel .confirma-pers .btn{width:100%}
+html.clue-cel #juego{height:100dvh;overflow:hidden;position:relative}
+html.clue-cel #rejilla{display:flex;flex-direction:column;gap:5px;height:100%;box-sizing:border-box;padding:4px 0 calc(4px + env(safe-area-inset-bottom))}
+html.clue-cel #accion{display:contents}
+html.clue-cel .turno{order:1;flex:none;margin:0;padding:2px 10px 4px;gap:10px;min-height:40px;box-sizing:border-box}
+html.clue-cel .turno .av{width:34px!important;height:34px!important;font-size:14px!important}
+html.clue-cel .turno .sub{display:none}
+html.clue-cel .quien{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.clue-cel .turno.fin h2{font-size:18px;margin:0}
+html.clue-cel .turno.fin p{margin:0;font-size:14px}
+html.clue-cel .dado{width:32px;height:32px;padding:3px}
+html.clue-cel #accion .estado,html.clue-cel #accion .nota{order:2;flex:none;margin:0;padding:0 10px;min-height:0;font-size:13.5px;line-height:1.25}
+html.clue-cel #caja-tablero{order:3;flex:1 1 0;min-height:0;width:100%}
+html.clue-cel #tablero{width:100%;height:100%;border:0;border-radius:0;box-shadow:none;background:none;touch-action:manipulation}
+html.clue-cel .botones{order:4;flex:none;display:flex;gap:6px;margin:0;padding:0 8px}
+html.clue-cel #accion .botones .btn{flex:1 1 0;min-width:0;min-height:46px;padding:4px 6px;font-size:15px;line-height:1.1}
+html.clue-cel #accion .botones .btn:disabled{display:none}
+html.clue-cel .sug{order:5;flex:none;margin:0 8px;padding:6px 10px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;align-items:center}
+html.clue-cel .sug-tit{grid-column:1/-1;margin:0}
+html.clue-cel .sug .carta{width:54px}
+html.clue-cel .sug .carta .foto{aspect-ratio:4/3}
+html.clue-cel .sug .carta .pie{font-size:10px;min-height:2.3em;padding:2px}
+html.clue-cel .sug-res{margin:0}
+html.clue-cel .jugadores{order:6;flex:none;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0;padding:0 8px}
+html.clue-cel .jugadores li{flex:none;padding:1px 9px 1px 1px;font-size:13px;gap:5px}
+html.clue-cel .jugadores li .av{width:26px!important;height:26px!important;font-size:11px!important}
+html.clue-cel #accion:has(.sug) .jugadores{display:none}
+html.clue-cel #nav-cel{order:7;flex:none;display:flex;gap:6px;padding:0 8px;position:relative;z-index:21}
+html.clue-cel #nav-cel button{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--borde);background:var(--panel2);color:inherit;font:600 13.5px var(--sans);touch-action:manipulation}
+html.clue-cel #nav-cel button[aria-pressed=true]{background:var(--oro);color:#2a1e08;border-color:var(--oro)}
+/* El cajón: siempre en su sitio (abajo, fuera de la vista) para que las cartas del reparto vuelen hacia él */
+html.clue-cel #resto{position:absolute;left:0;right:0;bottom:calc(52px + env(safe-area-inset-bottom));z-index:20;max-height:calc(100% - 100px);overflow-y:auto;overscroll-behavior:contain;background:var(--panel);border-top:2px solid var(--oro2);border-radius:16px 16px 0 0;box-shadow:0 -14px 40px #000c;transform:translateY(calc(100% + 60px));visibility:hidden;transition:transform .2s,visibility .2s}
+html.clue-cel[data-cajon]:not([data-cajon=""]) #resto{transform:none;visibility:visible}
+html.clue-cel #resto .tarjeta{border:0;border-radius:0;background:none}
+html.clue-cel #tabs,html.clue-cel:not([data-cajon=mano]) #mano,html.clue-cel[data-cajon=mano] #cuaderno{display:none}
+html.clue-cel #mano h3{margin:0 0 8px}
+html.clue-cel .mano{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr))}
+html.clue-cel .mano .carta{width:auto}
+html.clue-cel .carta .pie,html.clue-cel .carta.t-a .pie,html.clue-cel .carta.mini.t-a .pie,html.clue-cel .carta.mini .pie{font-size:11.5px}
+html.clue-cel .carta .foto{aspect-ratio:4/3.6}
+html.clue-cel #hist{max-height:none;padding:8px 14px}
+html.clue-cel #libreta{padding:4px 6px 8px}
+html.clue-cel .lib td.cel{height:38px;width:38px;font-size:16px}
+html.clue-cel .lib td.nom{font-size:13px;max-width:128px}
+html.clue-cel .lib tr.grupo td{padding-top:6px}
+html.clue-cel .prop circle{fill:none;stroke:#fff;stroke-width:5}
+html.clue-cel .prop circle+circle{fill:var(--oro);stroke:#fff;stroke-width:3}
+html.clue-cel .velo{padding:8px}
+html.clue-cel .dialogo{padding:12px}
+html.clue-cel .dialogo h2{font-size:20px;margin:0 0 4px}
+html.clue-cel .dialogo h4{margin:8px 0 4px}
+html.clue-cel .dialogo .botones{bottom:-12px;padding:8px 0 4px}
+html.clue-cel .grilla-op,html.clue-cel .dialogo .grilla-op{grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:5px}
+html.clue-cel .opcion{width:100%}
+html.clue-cel .grilla-op .carta{width:100%}
+html.clue-cel .grilla-op .carta .foto{aspect-ratio:4/2.9}
+html.clue-cel .etq-mio{font-size:11px}
+html.clue-cel #toast{bottom:116px;max-width:90vw}
+@media (max-height:500px) and (orientation:landscape){
+html.clue-cel #rejilla{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto auto;grid-template-areas:none;gap:5px 8px;padding:4px 0}
+html.clue-cel #caja-tablero{grid-area:1/1/7/2;height:calc(100dvh - 8px);width:calc((100dvh - 8px)*.96)}
+html.clue-cel .turno,html.clue-cel #accion .estado,html.clue-cel #accion .nota,html.clue-cel .botones,html.clue-cel .sug,html.clue-cel .jugadores,html.clue-cel #nav-cel{grid-column:2}
+html.clue-cel .botones{flex-wrap:wrap}
+html.clue-cel #accion .botones .btn{flex:1 1 40%}
+html.clue-cel .jugadores{grid-row:5}html.clue-cel #nav-cel{grid-row:6}
+html.clue-cel #resto{left:calc((100dvh - 8px)*.96 + 8px);max-height:calc(100% - 60px)}
+html.clue-cel .grilla-op,html.clue-cel .dialogo .grilla-op{grid-template-columns:repeat(9,minmax(0,1fr))}
+html.clue-cel .rejilla-pers{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+html.clue-cel #rejilla{align-items:stretch}
+html.clue-cel .turno.mio{border-bottom:0}html.clue-cel .turno{border-bottom:0}
+html.clue-cel .pers.cand .pers-etq{display:none}
+html.clue-cel .jugadores .e-turno{font-size:11px;padding:0 6px}
+
+html.clue-cel .opcion{width:auto}
+html.clue-cel .grilla-op,html.clue-cel .dialogo .grilla-op{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+html.clue-cel .grilla-op .opcion{width:100%;padding:2px}
+html.clue-cel .grilla-op .carta .foto{aspect-ratio:4/2.6}
+html.clue-cel .grilla-op .carta .pie{font-size:11px;min-height:2.4em;padding:2px 1px;hyphens:auto;overflow-wrap:break-word}
+html.clue-cel .etq-mio{top:auto;bottom:2.6em;left:3px;padding:0 4px;font-size:10.5px}
+html.clue-cel .d-refuta .cartas-fila{flex-wrap:nowrap;gap:8px;margin:6px 0}
+html.clue-cel .d-refuta .opcion .carta{width:min(104px,27vw)}
+html.clue-cel .d-refuta .cartas-fila.elegibles .opcion{border-color:#e6b85c88}
+html.clue-cel .sug .carta .pie{hyphens:auto;overflow-wrap:break-word}
+@media (max-height:500px) and (orientation:landscape){
+html.clue-cel .grilla-op,html.clue-cel .dialogo .grilla-op{grid-template-columns:repeat(9,minmax(0,1fr))}
+html.clue-cel .d-refuta .cartas-fila:not(.elegibles){display:none}
+html.clue-cel .d-sugiere .sub2,html.clue-cel .d-acusa .sub2{display:none}
+html.clue-cel .dialogo{width:min(720px,100%)}
+}
+
+html.clue-cel .grilla-op,html.clue-cel .dialogo .grilla-op{grid-template-columns:repeat(4,minmax(0,1fr))}
+html.clue-cel .grilla-op .carta .foto{aspect-ratio:4/2.1}
+html.clue-cel .grilla-op .carta .pie,html.clue-cel .sug .carta .pie{hyphens:manual;min-height:2.3em;font-size:11px;letter-spacing:-.2px}
+html.clue-cel .etq-mio{top:4px;bottom:auto;left:4px}
+html.clue-cel .dialogo .botones .btn{flex:1}
+@media (max-height:640px){html.clue-cel .d-sugiere .sub2{display:none}}
+@media (max-height:500px) and (orientation:landscape){html.clue-cel .grilla-op,html.clue-cel .dialogo .grilla-op{grid-template-columns:repeat(9,minmax(0,1fr))}html.clue-cel .grilla-op .carta .pie{font-size:10.5px}html.clue-cel .dialogo h4{margin:4px 0 2px}html.clue-cel .dialogo h2{font-size:17px}}
+@media (max-height:500px) and (orientation:landscape){html.clue-cel .env{width:100px}html.clue-cel .acu-centro{margin-top:8px;min-height:0}html.clue-cel .acu{--cw:62px}html.clue-cel .acu-sello,html.clue-cel .acu-falso{font-size:28px}}
+html.clue-cel .sala-nom{font-size:19.5px!important}

@@ -88,3 +88,1358 @@ html.jg-cel-gira .jg-gira{position:fixed;inset:calc(44px + env(safe-area-inset-t
 @media(prefers-reduced-motion:reduce){.jg-gira i{animation:none;transform:rotate(-90deg)}}
 
 /* ---------- 4. Cada juego ---------- */
+
+/* ---------- Juegos de acción en marco ----------
+   Acostado el alto es lo que falta y el ancho sobra: la barra se pone de pie a
+   la izquierda y el juego usa los 342 px enteros (antes 294). Vale para toda
+   sala en marco y, en el club, para los que se juegan en horizontal. */
+html.jg-cel-sala.jg-inm .jg-partida-layout:has(#jgHost[data-marco]){padding:0!important}
+html.jg-cel-sala.jg-inm #jgHost[data-marco] iframe{border-radius:0!important;border:0!important;box-shadow:none!important;display:block}
+/* Barra de voz (Yemas, Yemas 2): parada, una fila de 40 px; acostada, flota arriba al centro, porque se comía 80 px de los 342 */
+html.jg-cel-sala.jg-inm #jgHost[data-marco] .jg-voz:not([hidden]){margin:0;padding:3px 8px;gap:6px;flex-wrap:nowrap;border:0;border-radius:0;font-size:12px;overflow:auto hidden;scrollbar-width:none}
+html.jg-cel-sala.jg-inm #jgHost[data-marco] .jg-voz>*{flex:none}
+html.jg-cel-sala.jg-inm #jgHost[data-marco] .jg-voz :is(.btn2,select){height:40px;min-height:0;padding:0 10px;font-size:13px}
+html.jg-cel-sala.jg-inm #jgHost[data-marco] .jg-voz select{max-width:120px;font-size:16px}
+html.jg-cel-sala.jg-inm #jgHost[data-marco] .jg-voz-gente{flex-wrap:nowrap;white-space:nowrap}
+@media(max-height:500px) and (orientation:landscape){
+html.jg-cel-sala.jg-inm #pantalla:has(#jgHost[data-marco]),html.jg-cel-solo #pantalla:has(>.jg-solo-frame:is([src*="club/filo"],[src*="boxhead/"],[src*="hero/"])){flex-direction:row;align-items:stretch;background:#14121c}
+html.jg-cel-sala.jg-inm #pantalla:has(#jgHost[data-marco])>.jg-cab,html.jg-cel-solo #pantalla:has(>.jg-solo-frame:is([src*="club/filo"],[src*="boxhead/"],[src*="hero/"]))>.jg-solo-barra{position:relative;top:auto;flex:0 0 44px;width:44px;height:auto;min-height:0;flex-direction:column;gap:5px;margin:0;padding:4px 2px;border:0;background:#14121c;backdrop-filter:none;-webkit-backdrop-filter:none;overflow:hidden}
+html.jg-cel-sala.jg-inm #pantalla:has(#jgHost[data-marco])>.jg-cab .btn2,html.jg-cel-solo #pantalla:has(>.jg-solo-frame:is([src*="club/filo"],[src*="boxhead/"],[src*="hero/"]))>.jg-solo-barra :is(a.btn2,nav>button){width:40px;min-width:40px;height:40px;padding:0;background:#ffffff14;border-color:#ffffff1f;color:#fff}
+html.jg-cel-solo #pantalla:has(>.jg-solo-frame:is([src*="club/filo"],[src*="boxhead/"],[src*="hero/"]))>.jg-solo-barra :is(.jg-solo-titulo,.jg-solo-entrar){display:none}
+html.jg-cel-solo #pantalla:has(>.jg-solo-frame:is([src*="club/filo"],[src*="boxhead/"],[src*="hero/"]))>.jg-solo-barra nav{flex-direction:column;margin:auto 0 0;gap:5px}
+html.jg-cel-solo #pantalla:has(>.jg-solo-frame:is([src*="club/filo"],[src*="boxhead/"],[src*="hero/"]))>.jg-solo-barra nav>a{display:none}
+/* De los jugadores queda la cara (y su voto de expulsión, si lo hay) */
+html.jg-cel-sala.jg-inm #pantalla:has(#jgHost[data-marco]) .jg-quienes{flex-direction:column;align-items:center;overflow:hidden auto;width:40px}
+html.jg-cel-sala.jg-inm #pantalla:has(#jgHost[data-marco]) .jg-quien-chip{padding:1px;background:none;border-color:transparent;flex-direction:column}
+html.jg-cel-sala.jg-inm #pantalla:has(#jgHost[data-marco]) .jg-quien-chip>span[translate=no]{display:none}
+html.jg-cel-sala.jg-inm #pantalla:has(#jgHost[data-marco])>.jg-partida-layout{flex:1 1 0;min-width:0}
+html.jg-cel-sala.jg-inm #jgHost[data-marco] .jg-voz:not([hidden]){position:fixed;z-index:6;top:calc(4px + env(safe-area-inset-top));left:calc(50% + 22px);transform:translateX(-50%);max-width:300px;padding:0;background:none;opacity:.8}
+html.jg-cel-sala.jg-inm #jgHost[data-marco] .jg-voz :is(.btn2,select){background:#14121ccc;color:#fff;border-color:#ffffff40}
+html.jg-cel-sala.jg-inm #jgHost[data-marco] .jg-voz :is(.jg-voz-nota:not(.mal),.jg-voz-gente){display:none}
+html.jg-cel-sala.jg-inm #jgHost[data-marco] .jg-voz-nota.mal{background:#14121ccc;color:#ff9d9d;padding:6px 10px;border-radius:9px}
+html.jg-cel-sala.jg-inm #pantalla:has(#jgHost[data-marco]) .jg-chat{left:calc(52px + env(safe-area-inset-left))!important;width:min(320px,calc(100vw - 60px))!important}
+}
+
+/* PRO HERO va a pantalla entera por su cuenta: la burbuja del chat le quedaba encima */
+@media(pointer:coarse){html.jg-hero .jg-cg-fab{display:none!important}}
+
+/* ---------- El Lienzo y el Casino (html.jg-cel-mundo) ----------
+   Los pinta la página, sin marco: fuera la cabecera, las pestañas y las
+   burbujas, y su propia cabecera hace de barra de 44 px. */
+html.jg-cel-mundo,html.jg-cel-mundo body{overflow:hidden;height:100%;overscroll-behavior:none}
+html.jg-cel-mundo :is(.head,.bar,.rp-fab,.jg-cg-fab,.jg-riel,.i18n-flota){display:none!important}
+html.jg-cel-mundo #pantalla{position:fixed;inset:0;z-index:5;margin:0;max-width:none;padding:0}
+html.jg-cel-mundo.jg-sin-pantalla :is(.jg-lz-pleno,.jg-cs-plena-b){display:none}
+html.jg-cel-mundo :is(.jg-lz,.jg-cs) button{touch-action:manipulation}
+/* Lienzo: barra con las tizas, el tablero entero y la paleta en dos filas que se deslizan */
+html.jg-cel-mundo .jg-lz{position:absolute;inset:0;height:auto;min-height:0;gap:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:#f5f4fa;user-select:none;-webkit-user-select:none}
+html[data-tema=oscuro].jg-cel-mundo .jg-lz{background:var(--os-fondo)}
+html.jg-cel-mundo .jg-lz-cab{flex:none;flex-wrap:nowrap;gap:8px;height:44px;padding:0 6px}
+html.jg-cel-mundo .jg-lz-cab .btn2{flex:none;min-width:40px;width:40px;height:38px;padding:0;display:grid;place-items:center}
+html.jg-cel-mundo .jg-lz .btn2.jg-lz-volver{font-size:0}
+html.jg-cel-mundo .jg-lz-volver::before{content:"←";font-size:18px}
+html.jg-cel-mundo .jg-lz-tit{flex:none;min-width:0}
+html.jg-cel-mundo .jg-lz-tit small{display:none}
+html.jg-cel-mundo .jg-lz-tit h1{font-size:16px;white-space:nowrap}
+html.jg-cel-mundo .jg-lz-tizas{order:0;width:auto;flex:1;justify-content:flex-end;min-width:0;gap:4px;font-size:12.5px}
+html.jg-cel-mundo .jg-lz-marco{border-radius:0}
+html.jg-cel-mundo .jg-lz-zum{gap:6px;right:8px;top:8px}
+html.jg-cel-mundo .jg-lz-zum button{width:42px;height:42px}
+html.jg-cel-mundo .jg-lz-pie{flex:none;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;padding:6px 8px 8px}
+html.jg-cel-mundo .jg-lz-info{grid-column:1;grid-row:1;font-size:13px;line-height:1.25;white-space:normal;max-height:2.5em}
+html.jg-cel-mundo .jg-lz-ayuda{font-size:12.5px}
+html.jg-cel-mundo .jg-lz .btn.jg-lz-pintar{grid-column:2;grid-row:1;min-width:140px;width:auto;height:44px;padding:0 14px}
+html.jg-cel-mundo .jg-lz-paleta{grid-column:1/-1;grid-row:2;grid-template-columns:none;grid-template-rows:42px 42px;grid-auto-flow:column;grid-auto-columns:42px;gap:5px;margin:0 -8px;padding:5px 8px 6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+html.jg-cel-mundo .jg-lz-paleta::-webkit-scrollbar{display:none}
+html.jg-cel-mundo .jg-lz-paleta button{width:42px;height:42px;border-radius:9px;touch-action:pan-x}
+@media(orientation:landscape){
+html.jg-cel-mundo .jg-lz{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 262px}
+html.jg-cel-mundo .jg-lz-marco{grid-row:1/3;grid-column:1}
+html.jg-cel-mundo .jg-lz-cab{grid-column:2;gap:5px}
+html.jg-cel-mundo .jg-lz-tit{display:none}
+html.jg-cel-mundo .jg-lz-tiza{width:10px;height:10px}
+html.jg-cel-mundo .jg-lz-pie{grid-column:2;min-height:0;grid-template:auto minmax(0,1fr) 44px/minmax(0,1fr);padding-top:0;align-items:stretch}
+html.jg-cel-mundo .jg-lz-paleta{grid-row:2;grid-template:none/repeat(5,1fr);grid-auto-flow:row;grid-auto-rows:42px;overflow:hidden auto}
+html.jg-cel-mundo .jg-lz-paleta button{width:auto;touch-action:pan-y}
+html.jg-cel-mundo .jg-lz .btn.jg-lz-pintar{grid-column:1;grid-row:3;width:100%}
+}
+/* Casino: la escena llena lo que dejan los mandos (--cs-panel, casino.js) y
+   las reglas y los premios quedan deslizando hacia arriba */
+html.jg-cel-mundo .jg-cs{position:absolute;inset:0;display:flex;flex-direction:column;margin:0;border:0;border-radius:0;box-shadow:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);--cs-barra:44px;--cs-util:calc(100dvh - var(--cs-barra) - env(safe-area-inset-top) - env(safe-area-inset-bottom));--cs-alto:max(190px,calc(var(--cs-util) - var(--cs-panel,190px)));user-select:none;-webkit-user-select:none}
+html.jg-cel-mundo .jg-cs :is(.jg-cs-rl,.jg-cs-vp){--cs-alto:inherit}
+html.jg-cel-mundo .jg-cs::before,html.jg-cel-mundo .jg-cs::after{display:none}
+html.jg-cel-mundo .jg-cs-cab{flex:none;flex-wrap:nowrap;gap:6px;height:var(--cs-barra);margin:0;padding:0 6px;position:relative;z-index:30}
+html.jg-cel-mundo .jg-cs-cab::before{display:none}
+html.jg-cel-mundo .jg-cs-volver{width:40px;height:38px;padding:0;justify-content:center;font-size:22px}
+html.jg-cel-mundo .jg-cs-volver span{display:none}
+html.jg-cel-mundo .jg-cs-volver[hidden]{display:inline-flex}
+html.jg-cel-mundo .jg-cs-marca i{display:none}
+html.jg-cel-mundo .jg-cs-marca b{font-size:20px;overflow:hidden;text-overflow:ellipsis}
+html.jg-cel-mundo .jg-cs-cab>.jg-cs-der{display:flex;flex-wrap:nowrap;gap:6px}
+html.jg-cel-mundo .jg-cs-saldo{height:36px;padding:0 10px;font-size:15px}
+html.jg-cel-mundo :is(.jg-cs-ajustes,.jg-cs-plena-b){flex:none;width:40px;height:38px;border:1px solid var(--cs-borde);background:var(--cs-sup);color:var(--cs-tx);border-radius:12px;font-size:17px;line-height:1;padding:0}
+html.jg-cel-mundo .jg-cs-ajustes{display:block}
+html.jg-cel-mundo :is(.jg-cs-son,.jg-cs-graf){display:none}
+html.jg-cel-mundo .jg-cs.ajustando :is(.jg-cs-son,.jg-cs-graf){display:flex;position:absolute;right:6px;top:calc(100% + 2px);width:230px;height:52px;z-index:31;border-radius:12px 12px 0 0;box-shadow:0 14px 30px #000a}
+html.jg-cel-mundo .jg-cs.ajustando .jg-cs-graf{top:calc(100% + 53px);border-radius:0 0 12px 12px;font-size:14px;justify-content:space-between;padding-right:8px}
+html.jg-cel-mundo .jg-cs-son button{height:44px;min-width:44px;font-size:20px}
+html.jg-cel-mundo .jg-cs-son input{flex:1;width:0;height:40px}
+html.jg-cel-mundo .jg-cs-graf select{height:40px;font-size:16px}
+html.jg-cel-mundo .jg-cs-marco{flex:1;min-height:0;border-radius:0;overflow:hidden}
+html.jg-cel-mundo .jg-cs-telon{border-radius:0}
+html.jg-cel-mundo .jg-cs-cuerpo{height:100%;min-height:0;overflow:hidden auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+html.jg-cel-mundo :is(.jg-cs-juego,.jg-cs-rl){position:relative;gap:0;grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:"escena" "panel" "lado" "reglas"}
+html.jg-cel-mundo .jg-cs-escena,html.jg-cel-mundo .jg-cs-rl .jg-cs-escena{position:relative;top:auto;z-index:0;height:var(--cs-alto);min-height:0;border-radius:0;box-shadow:none}
+html.jg-cel-mundo .jg-cs-panel,html.jg-cel-mundo .jg-cs-rl .jg-cs-panel{position:relative;z-index:1;border:0;border-top:2px solid var(--j);border-radius:0;padding:8px;gap:7px}
+html.jg-cel-mundo :is(.jg-cs-lado,.jg-cs-reglas){margin:8px 8px 0}
+html.jg-cel-mundo .jg-cs-reglas{margin-bottom:12px}
+html.jg-cel-mundo .jg-cs-reglas summary{min-height:36px;display:flex;align-items:center}
+/* Los mandos: la apuesta y sus atajos en una sola fila */
+html.jg-cel-mundo .jg-cs-fila{gap:6px;flex-wrap:nowrap}
+html.jg-cel-mundo .jg-cs-fila:has(>.jg-cs-monto)>.jg-cs-lbl:not(.jg-cs-auto){display:none}
+html.jg-cel-mundo .jg-cs-monto{flex:1 1 48%}
+html.jg-cel-mundo .jg-cs-monto button{width:44px;height:44px}
+html.jg-cel-mundo .jg-cs-monto span{padding:0 4px;gap:4px}
+html.jg-cel-mundo .jg-cs-monto input{height:44px;font-size:19px;user-select:text;-webkit-user-select:text}
+html.jg-cel-mundo .jg-cs-monto.chico input{height:42px;font-size:17px}
+html.jg-cel-mundo .jg-cs-chips{flex:1 1 52%;gap:5px}
+html.jg-cel-mundo .jg-cs-chips button{height:44px;padding:0 2px;font-size:13.5px}
+html.jg-cel-mundo .jg-cs-auto{min-height:42px;font-size:14px;white-space:nowrap}
+html.jg-cel-mundo .jg-cs-monto.chico{flex:0 0 130px}
+html.jg-cel-mundo .jg-cs-auto input{width:24px;height:24px}
+html.jg-cel-mundo .jg-cs-seg button{height:40px}
+html.jg-cel-mundo .jg-cs-boton{min-height:52px;padding:6px 10px;font-size:17px}
+html.jg-cel-mundo .jg-cs-acciones{gap:7px}
+html.jg-cel-mundo .jg-cs-bj .jg-cs-acciones{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+html.jg-cel-mundo .jg-cs-bj .jg-cs-acciones>[data-t]{font-size:15.5px;padding:4px 2px}
+html.jg-cel-mundo .jg-cs-difs [data-hasta]{display:none}
+/* sin teclado no hay atajos que anunciar */
+html.jg-cel-mundo .jg-cs-boton [data-tecla]{display:none}
+/* El aviso flota sobre la escena: si ocupara un renglón, la escena saltaría */
+html.jg-cel-mundo .jg-cs-msg{position:absolute;left:8px;right:8px;bottom:calc(100% + 8px);z-index:4;min-height:0;padding:7px 12px;border-radius:10px;background:#12060ae0;text-align:center;pointer-events:none}
+html.jg-cel-mundo .jg-cs-rl .jg-cs-msg:empty{display:none}
+html.jg-cel-mundo .jg-cs-rl .jg-cs-msg{left:50px;bottom:calc(100% + var(--cs-alto) - 34px);padding:5px 10px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.jg-cel-mundo .jg-cs-rl .jg-cs-hist{top:5px;left:6px}
+html.jg-cel-mundo .jg-cs-difs{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+html.jg-cel-mundo .jg-cs-difs small{display:none}
+html.jg-cel-mundo .jg-cs-difs button{padding:6px 2px;align-items:center;text-align:center;min-height:46px;justify-content:center}
+html.jg-cel-mundo .jg-cs-difs b{font-size:14px}
+html.jg-cel-mundo .jg-cs-difs em{font-size:12px;white-space:nowrap}
+html.jg-cel-mundo .jg-cs-fila:has(>.jg-cs-difs)>.jg-cs-lbl{display:none}
+/* Plinko: riesgo y filas en la misma línea */
+html.jg-cel-mundo .jg-cs-pl .jg-cs-panel{display:grid;grid-template-columns:3fr 2fr;gap:7px}
+html.jg-cel-mundo .jg-cs-pl .jg-cs-panel>.jg-cs-fila:not([data-apuesta]){flex-direction:column;align-items:stretch;gap:2px}
+html.jg-cel-mundo .jg-cs-pl .jg-cs-panel>.jg-cs-fila:not([data-apuesta]) .jg-cs-seg{flex:none}
+html.jg-cel-mundo .jg-cs-pl .jg-cs-panel>.jg-cs-fila:not([data-apuesta]) .jg-cs-lbl{font-size:12px;color:var(--cs-mu)}
+html.jg-cel-mundo .jg-cs-pl .jg-cs-panel>:is([data-apuesta],.jg-cs-acciones){grid-column:1/-1}
+/* Póker: la tabla de pagos en dos columnas, sin el ×n (queda lo que se cobra) */
+html.jg-cel-mundo .jg-cs-vp-tabla{order:0}
+html.jg-cel-mundo .jg-cs-vp-tabla tbody{display:grid;grid-template-columns:1.15fr 1fr;column-gap:1px}
+html.jg-cel-mundo .jg-cs-vp-tabla tr{display:flex;align-items:center;justify-content:space-between;min-height:23px}
+html.jg-cel-mundo .jg-cs-vp-tabla td.m{display:none}
+html.jg-cel-mundo .jg-cs-vp-tabla th{font-size:12.5px;padding:2px 0 2px 8px;white-space:nowrap}
+html.jg-cel-mundo .jg-cs-vp-tabla td.v{width:auto;padding:2px 8px 2px 4px;font-size:13px}
+html.jg-cel-mundo .jg-cs-vp-slot kbd{display:none}
+/* Ruleta: el paño tapa la rueda mientras se apuesta, y al girar se corre */
+html.jg-cel-mundo .jg-cs-rl-mesa{position:absolute;left:4px;right:4px;bottom:calc(100% + 6px);height:calc(var(--cs-alto) - 40px);z-index:2;overflow:hidden;padding:4px;transition:opacity .3s,transform .35s,visibility 0s}
+html.jg-cel-mundo .jg-cs-rl.girando .jg-cs-rl-mesa{opacity:0;transform:translateY(24px);visibility:hidden;transition:opacity .25s,transform .3s,visibility 0s .3s}
+html.jg-cel-mundo .jg-cs-rl-pano,html.jg-cel-mundo .jg-cs-rl-pano:not(#x){height:100%;min-width:0;grid-template-rows:repeat(14,minmax(0,1fr));gap:2px}
+html.jg-cel-mundo .jg-cs-rl .jg-cs-boton{min-height:48px}
+html.jg-cel-mundo .jg-cs-rl-c{touch-action:manipulation}
+html.jg-cel-mundo .jg-cs-rl-fila{gap:4px}
+html.jg-cel-mundo .jg-cs-rl-fichas{flex:0 1 auto;padding:0;gap:0}
+html.jg-cel-mundo .jg-cs-rl-fichas button{padding:3px 1px}
+html.jg-cel-mundo .jg-cs-rl-fichas .jg-cs-rl-ficha{width:38px;height:38px;font-size:13px}
+html.jg-cel-mundo .jg-cs-rl-fila .jg-cs-chips{flex:1 1 0;gap:4px}
+html.jg-cel-mundo .jg-cs-rl-fila .jg-cs-chips button{font-size:0}
+html.jg-cel-mundo .jg-cs-rl-fila .jg-cs-chips button::before{font-size:18px}
+html.jg-cel-mundo .jg-cs-rl-fila [data-acc=deshacer]::before{content:"↶"}
+html.jg-cel-mundo .jg-cs-rl-fila [data-acc=borrar]::before{content:"🗑"}
+html.jg-cel-mundo .jg-cs-rl-fila [data-acc=doblar]::before{content:"2×"}
+html.jg-cel-mundo .jg-cs-rl-fila [data-acc=repetir]::before{content:"↻"}
+/* El salón: la ronda de mesas llena la pantalla */
+html.jg-cel-mundo .jg-cs-menu .jg-cs-hero{height:max(230px,calc(var(--cs-util) - 128px));border-radius:0}
+html.jg-cel-mundo .jg-cs-mesas{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 8px 0}
+html.jg-cel-mundo .jg-cs-mesas button{padding:7px 9px;min-height:52px}
+html.jg-cel-mundo .jg-cs-mesas b{font-size:14px}
+html.jg-cel-mundo .jg-cs-mesas small{font-size:12px}
+html.jg-cel-mundo :is(.jg-cs-nota,.jg-cs-bajo){margin:12px 10px}
+html.jg-cel-mundo .jg-cs-fichas{padding:8px}
+@media(orientation:landscape){
+html.jg-cel-mundo .jg-cs{--cs-barra:38px;--cs-alto:var(--cs-util)}
+html.jg-cel-mundo :is(.jg-cs-volver,.jg-cs-saldo,.jg-cs-ajustes,.jg-cs-plena-b){height:34px}
+html.jg-cel-mundo :is(.jg-cs-juego,.jg-cs-rl){grid-template-columns:minmax(0,1fr) 318px;grid-template-areas:"escena panel" "lado lado" "reglas reglas"}
+html.jg-cel-mundo .jg-cs-panel,html.jg-cel-mundo .jg-cs-rl .jg-cs-panel{border-top:0;border-left:2px solid var(--j);max-height:none;height:var(--cs-alto);overflow:visible;justify-content:center}
+html.jg-cel-mundo .jg-cs-pl .jg-cs-panel{align-content:center}
+html.jg-cel-mundo .jg-cs-msg{bottom:auto;top:calc(100% - 44px)}
+html.jg-cel-mundo .jg-cs-vp-tabla tr{min-height:21px}
+html.jg-cel-mundo .jg-cs-rl .jg-cs-panel{justify-content:flex-end}
+html.jg-cel-mundo .jg-cs-rl-mesa{left:auto;right:calc(100% + 6px);bottom:4px;width:calc(100vw - 334px - env(safe-area-inset-left) - env(safe-area-inset-right))}
+html.jg-cel-mundo .jg-cs-rl-pano,html.jg-cel-mundo .jg-cs-rl-pano:not(#x){grid-template-columns:30px repeat(12,minmax(0,1fr)) 34px;grid-template-rows:repeat(3,minmax(0,1.2fr)) repeat(2,minmax(0,1fr))}
+html.jg-cel-mundo .jg-cs-rl-c{grid-row:var(--hr);grid-column:var(--hc)}
+html.jg-cel-mundo .jg-cs-rl-c.cero{border-radius:18px 6px 6px 18px}
+html.jg-cel-mundo .jg-cs-rl-c.fuera:not(.col){writing-mode:horizontal-tb}
+html.jg-cel-mundo .jg-cs-menu .jg-cs-hero{height:var(--cs-util)}
+html.jg-cel-mundo .jg-cs-hero-txt{padding:24px 12px 10px;gap:4px}
+html.jg-cel-mundo .jg-cs-hero-txt p{display:none}
+html.jg-cel-mundo .jg-cs-hero-txt h2{font-size:28px}
+html.jg-cel-mundo .jg-cs-rl-fila{flex-wrap:wrap}
+html.jg-cel-mundo .jg-cs-rl-fila>*{flex:1 1 100%!important;justify-content:space-between}
+html.jg-cel-mundo .jg-cs-monto span .jg-moneda{display:none}
+html.jg-cel-mundo .jg-cs-marcador{top:15%}
+}
+/* Solo Club: el aviso de logro va arriba y chico; abajo tapaba los botones del
+   juego unos segundos y un toque ahí sacaba de la partida (abre los logros): se mira y no se toca. */
+html.jg-cel-solo .jg-logro-toast{top:calc(50px + env(safe-area-inset-top));bottom:auto;right:8px;max-width:min(300px,calc(100vw - 16px));padding:6px 12px;gap:8px;pointer-events:none}
+html.jg-cel-solo .jg-logro-toast .i{font-size:24px}html.jg-cel-solo .jg-logro-toast b{font-size:14px}
+
+/* ---------- Mesas de cartas y dados (Flip 7, Cacho, Presidente, Spicy) ----------
+   La sala es una columna del alto justo de la pantalla: la mesa se queda con lo
+   que dejan la mano y los botones, y el historial cuelga debajo (se desliza). */
+html.jg-cel-sala.jg-inm .jg-partida-layout:has(:is(.jg-f7,.jg-cc,.jg-pr)){padding:0}
+html.jg-cel-sala.jg-inm :is(.jg-f7,.jg-cc,.jg-pr){--cel-alto:calc(var(--vv,100dvh) - 45px - env(safe-area-inset-top) - env(safe-area-inset-bottom));position:relative;display:flex;flex-direction:column;height:var(--cel-alto);min-height:420px;border-radius:0;overflow:visible;box-shadow:none;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+html.jg-cel-sala.jg-inm :is(.jg-f7,.jg-cc,.jg-pr) .jg-barra{flex:none;min-height:34px;padding:3px 10px;border-radius:0;border-width:0 0 1px;gap:6px}
+html.jg-cel-sala.jg-inm :is(.jg-f7,.jg-cc,.jg-pr) .jg-fase{font-size:14px;line-height:1.2}
+html.jg-cel-sala.jg-inm :is(.jg-f7,.jg-cc)>.jg-tablero{flex:1 1 0;min-height:0;border:0}
+html.jg-cel-sala.jg-inm :is(.jg-f7,.jg-cc,.jg-pr) .jg-pie{flex:none;border-radius:0;border-width:1px 0 0;box-sizing:border-box}
+html.jg-cel-sala.jg-inm :is(.jg-f7,.jg-cc)>:is(.jg-f7-hist,.jg-cc-hist){position:absolute;top:100%;left:0;right:0;max-height:none;border-radius:0;margin:0}
+@media(max-height:500px){html.jg-cel-sala.jg-inm :is(.jg-f7,.jg-cc,.jg-pr){--cel-alto:calc(var(--vv,100dvh) - 37px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:250px}html.jg-cel-sala.jg-inm :is(.jg-f7,.jg-cc,.jg-pr) .jg-barra{min-height:28px;padding:1px 10px}}
+
+/* Flip 7: arriba el crupier con las pilas, abajo un asiento por celda; las
+   cartas miden lo que da la celda (cqh), también acostado. */
+html.jg-cel-sala.jg-inm .jg-f7-sala{height:100%;min-height:0;box-sizing:border-box;display:grid;grid-template:78px minmax(0,1fr)/96px minmax(0,1fr);gap:4px;padding:0 6px 7px;justify-items:stretch}
+html.jg-cel-sala.jg-inm .jg-f7-crup{position:relative;inset:auto;transform:none;grid-area:1/1;width:92px;height:75px;margin:0;align-self:end}
+html.jg-cel-sala.jg-inm .jg-f7-mesa-o{top:66px;left:4px;right:4px;bottom:4px;border-radius:8px 8px 20px 20px;box-shadow:0 0 0 3px #9a6434,0 0 0 4px #5b3419}
+html.jg-cel-sala.jg-inm .jg-f7-mesa-o::after,html.jg-cel-sala.jg-inm :is(.jg-f7-lema-m,.jg-f7-info){display:none}
+html.jg-cel-sala.jg-inm .jg-f7-riel{position:relative;inset:auto;margin:0;grid-area:1/2;gap:30px;align-items:center;padding-right:30px}
+html.jg-cel-sala.jg-inm .jg-f7-pila{margin:0;zoom:.82}
+html.jg-cel-sala.jg-inm .jg-f7-vitrina{zoom:.74}
+html.jg-cel-sala.jg-inm .jg-f7-cuenta{bottom:-6px;font-size:13px;z-index:3}
+html.jg-cel-sala.jg-inm #f7Mazo{order:-1}
+html.jg-cel-sala.jg-inm #f7Asientos{position:relative;z-index:4;grid-area:2/1/3/3;width:100%;height:100%;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:5px}
+html.jg-cel-sala.jg-inm .jg-f7-sala:is([data-n="8"],[data-n="9"],[data-n="10"]) #f7Asientos{grid-template-columns:repeat(3,minmax(0,1fr))}
+html.jg-cel-sala.jg-inm .jg-f7-sala[data-n] .jg-f7-asiento{position:static;transform:none;width:auto;min-width:0;min-height:0;container-type:size}
+html.jg-cel-sala.jg-inm .jg-f7-sala[data-n] .jg-f7-yo{order:99;grid-column:auto}
+html.jg-cel-sala.jg-inm .jg-f7-sala:is([data-n="1"],[data-n="2"],[data-n="3"],[data-n="5"],[data-n="7"],[data-n="10"]) .jg-f7-yo{grid-column:1/-1}
+html.jg-cel-sala.jg-inm .jg-f7-sala[data-n="8"] .jg-f7-yo{grid-column:span 2}
+html.jg-cel-sala.jg-inm .jg-f7-sala[data-n="2"] #f7Asientos{grid-template-columns:minmax(0,1fr)}
+html.jg-cel-sala.jg-inm .jg-f7-jug{--ex:0px;box-sizing:border-box;height:100%;padding:5px 7px 5px;border-radius:11px;gap:2px;grid-template:31px minmax(0,1fr)/minmax(0,1fr) auto;-webkit-backdrop-filter:none;backdrop-filter:none}
+html.jg-cel-sala.jg-inm .jg-f7-jug:has(.jg-f7-extras){--ex:32px}
+html.jg-cel-sala.jg-inm .jg-f7-jug:has(.jg-f7-extras>:nth-child(3)){--ex:62px}
+html.jg-cel-sala.jg-inm .jg-f7-placa{grid-column:1/-1;gap:5px;align-items:flex-start}
+/* Lo que vale la ronda, bajo el total: un renglón menos y las cartas crecen */
+html.jg-cel-sala.jg-inm .jg-f7-pie-j{position:absolute;right:8px;top:21px;gap:5px;font-size:12.5px;line-height:15px}
+html.jg-cel-sala.jg-inm :is(.jg-f7-asiento:not(.jg-f7-yo),.jg-f7-sala:is([data-n="4"],[data-n="6"],[data-n="8"],[data-n="9"]) .jg-f7-yo) .jg-f7-siete-p{display:none}
+html.jg-cel-sala.jg-inm .jg-f7-barra{position:absolute;left:8px;right:8px;bottom:1px;height:3px}
+html.jg-cel-sala.jg-inm .jg-f7-turno::before{display:none}
+html.jg-cel-sala.jg-inm .jg-f7-mano{--w:clamp(22px,min(calc((100cqh - 50px) * .71),calc((100cqw - 20px - var(--ex)) / (1 + max(0,var(--n) - 1) * .66))),66px);--h:calc(var(--w) * 1.41);grid-area:2/1;min-height:0;min-width:0;padding:0;align-items:center}
+html.jg-cel-sala.jg-inm .jg-f7-extras{grid-area:2/2;flex-flow:column wrap;align-content:center;justify-content:center;gap:2px;max-height:100%;margin:0}
+html.jg-cel-sala.jg-inm .jg-f7-mano .jg-f7-c:not(.jg-f7-sel){transform:rotate(calc(var(--r,0deg) * .5))}
+html.jg-cel-sala.jg-inm .jg-f7-sala[data-n] .jg-f7-asiento .jg-f7-mano :is(.jg-f7-c,.jg-f7-vacia){width:var(--w);height:var(--h)}
+html.jg-cel-sala.jg-inm .jg-f7-sala[data-n] .jg-f7-asiento .jg-f7-mano .jg-f7-c+.jg-f7-c{margin-left:calc(min(var(--w) * 1.04,(100cqw - 20px - var(--ex) - var(--w)) / max(1,var(--n) - 1)) - var(--w))!important}
+html.jg-cel-sala.jg-inm .jg-f7-sala[data-n] .jg-f7-asiento .jg-f7-mano .jg-f7-cifra{font-size:calc(var(--h) * .38)}
+html.jg-cel-sala.jg-inm .jg-f7-asiento .jg-f7-mano .jg-f7-icono{font-size:calc(var(--h) * .34)}
+html.jg-cel-sala.jg-inm .jg-f7-asiento .jg-f7-mano :is(.jg-f7-lema,.jg-f7-esq2){display:none}
+@container (max-height:125px){html.jg-cel-sala.jg-inm .jg-f7-asiento .jg-f7-mano .jg-f7-esq{display:none}}
+html.jg-cel-sala.jg-inm .jg-f7-est{font-size:12px}
+html.jg-cel-sala.jg-inm .jg-f7-quien b{font-size:13px}
+html.jg-cel-sala.jg-inm .jg-f7-total{font-size:12px}
+html.jg-cel-sala.jg-inm .jg-f7-sala[data-n] .jg-f7-extras .jg-f7-cifra{font-size:12px}
+html.jg-cel-sala.jg-inm .jg-f7-sala[data-n] .jg-f7-asiento:not(.jg-f7-yo) .jg-f7-total{font-size:0}
+html.jg-cel-sala.jg-inm .jg-f7-sala[data-n] .jg-f7-asiento:not(.jg-f7-yo) .jg-f7-total b{font-size:14px}
+html.jg-cel-sala.jg-inm :is(.jg-f7-meta,.jg-f7 .jg-barra>*){white-space:nowrap}
+@media(max-width:380px){html.jg-cel-sala.jg-inm .jg-f7 .jg-f7-modo{display:none}}
+/* Señalar a alguien: toda la celda es el botón, y el rótulo va encima de su pie */
+html.jg-cel-sala.jg-inm .jg-f7-apunta{position:absolute;left:5px;right:5px;bottom:5px;width:auto;max-width:none;height:30px;padding:0 6px;font-size:13px;z-index:20}
+/* Tocar cartas (cambios, comodines): los modificadores crecen a tamaño de dedo */
+html.jg-cel-sala.jg-inm .jg-f7-extras .jg-f7-elegible{width:32px;height:44px}
+html.jg-cel-sala.jg-inm .jg-f7 .jg-pie{min-height:66px;padding:8px 10px 10px;gap:8px;line-height:1.3}
+html.jg-cel-sala.jg-inm .jg-f7 .jg-pie .jg-nota{font-size:13px}
+html.jg-cel-sala.jg-inm :is(.jg-f7-pide,.jg-f7-planta,.jg-f7-castiga){flex:1;height:46px;padding:0 8px;font-size:15px}
+/* Los temas de Navidad y Halloween pintan todo .jg-btn: «Plantarme» quedaba café sobre rojo */
+html.jg-cel-sala.jg-inm .jg-f7-pide{background:linear-gradient(#b27743,#7a4724)}
+html.jg-cel-sala.jg-inm :is(.jg-f7-planta,.jg-f7-apunta){background:linear-gradient(#f8d98a,#dba73a)}
+html.jg-cel-sala.jg-inm .jg-f7-apunta-sel{background:linear-gradient(#a78bfa,#7c3aed)}
+html.jg-cel-sala.jg-inm .jg-f7-comv .jg-btn:not(.jg-f7-comv-mal){background:#efe9ff;color:#4c1d95}
+html.jg-cel-sala.jg-inm .jg-f7-comv{gap:6px;width:100%}html.jg-cel-sala.jg-inm .jg-f7-comv .jg-btn{flex:1 0 13%;height:42px;font-size:15px}
+html.jg-cel-sala.jg-inm .jg-f7-resumen{padding:8px;overflow:auto}
+html.jg-cel-sala.jg-inm .jg-f7-res-in{padding:12px 10px;gap:5px;box-sizing:border-box}
+html.jg-cel-sala.jg-inm .jg-f7-res-f{grid-template-columns:minmax(0,1fr) auto 38px 58px;gap:6px;padding:5px 8px}html.jg-cel-sala.jg-inm .jg-f7-res-c{display:none}
+html.jg-cel-sala.jg-inm .jg-f7-res-tag,html.jg-cel-sala.jg-inm .jg-f7-res-pie{font-size:12px}
+@media(max-height:500px) and (orientation:landscape){
+html.jg-cel-sala.jg-inm .jg-f7{display:grid;grid-template:auto auto minmax(0,1fr)/minmax(0,1fr) 150px}
+html.jg-cel-sala.jg-inm .jg-f7>:is(.jg-barra,#f7Trampa){grid-column:1/-1}
+html.jg-cel-sala.jg-inm .jg-f7>.jg-tablero{grid-area:3/1}
+html.jg-cel-sala.jg-inm .jg-f7 .jg-pie{grid-area:3/2;flex-direction:column;flex-wrap:nowrap;align-items:stretch;justify-content:center;border-width:0 0 0 1px;overflow:auto}
+html.jg-cel-sala.jg-inm .jg-f7 .jg-pie>.jg-grow{display:none}
+html.jg-cel-sala.jg-inm :is(.jg-f7-pide,.jg-f7-planta,.jg-f7-castiga){flex:0 0 52px}
+html.jg-cel-sala.jg-inm .jg-f7-sala{grid-template:72px minmax(0,1fr)/92px minmax(0,1fr);padding:0 6px 6px}
+html.jg-cel-sala.jg-inm .jg-f7-crup{height:70px;align-self:start}
+html.jg-cel-sala.jg-inm .jg-f7-mesa-o{top:5px}
+html.jg-cel-sala.jg-inm .jg-f7-riel{grid-area:2/1;flex-direction:column;justify-content:center;gap:12px;padding:0}
+html.jg-cel-sala.jg-inm :is(.jg-f7-bandeja,.jg-f7-yo .jg-f7-siete-p){display:none}
+html.jg-cel-sala.jg-inm #f7Asientos{grid-area:1/2/3/3;padding-top:5px;box-sizing:border-box}
+html.jg-cel-sala.jg-inm .jg-f7-sala:is([data-n="5"],[data-n="6"]) #f7Asientos{grid-template-columns:repeat(3,minmax(0,1fr))}
+html.jg-cel-sala.jg-inm .jg-f7-sala:is([data-n="7"],[data-n="8"],[data-n="9"],[data-n="10"]) #f7Asientos{grid-template-columns:repeat(4,minmax(0,1fr))}
+html.jg-cel-sala.jg-inm .jg-f7-sala[data-n] .jg-f7-yo{grid-column:auto}
+html.jg-cel-sala.jg-inm .jg-f7-sala[data-n="2"] #f7Asientos{grid-template-columns:1fr 1fr}
+html.jg-cel-sala.jg-inm .jg-f7-sala:is([data-n="3"],[data-n="5"],[data-n="7"]) .jg-f7-yo{grid-column:auto/span 2}
+html.jg-cel-sala.jg-inm .jg-f7-sala[data-n="9"] #f7Asientos{grid-template-columns:repeat(5,minmax(0,1fr))}
+html.jg-cel-sala.jg-inm .jg-f7-sala[data-n="10"] #f7Asientos{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+
+/* Cacho: los vasos en dos filas como mucho; abajo, siempre a mano, tus dados,
+   las seis pintas en una fila, la cantidad y los botones. */
+html.jg-cel-sala.jg-inm .jg-cc-mesa[data-n]{height:100%;min-height:0;max-width:none;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-evenly;gap:4px;padding:9px 8px 10px;container-type:size;--f:1}
+html.jg-cel-sala.jg-inm .jg-cc-mesa:is([data-n="5"],[data-n="6"],[data-n="7"],[data-n="8"]){--f:2}
+html.jg-cel-sala.jg-inm .jg-cc-pano{inset:0;border-radius:0;box-shadow:inset 0 0 0 5px #5b3319,inset 0 0 40px #0007}html.jg-cel-sala.jg-inm .jg-cc-pano::after{display:none}
+html.jg-cel-sala.jg-inm .jg-cc-centro{position:relative;inset:auto;transform:none;width:100%;padding:0;gap:3px 10px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center}
+html.jg-cel-sala.jg-inm .jg-cc-centro :is(.jg-cc-veredicto,.jg-cc-meta){margin:0}
+/* Dados en la mesa y ronda ya están en la barra */
+html.jg-cel-sala.jg-inm .jg-cc-meta>span:not(.jg-cc-ob):not(:nth-child(2)){display:none}
+html.jg-cel-sala.jg-inm .jg-cc-grito{font-size:24px}
+html.jg-cel-sala.jg-inm .jg-cc-ap.grande{padding:7px 16px}
+html.jg-cel-sala.jg-inm .jg-cc-meta span{font-size:12px}
+html.jg-cel-sala.jg-inm #ccAsientos{position:relative;inset:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;--v:clamp(34px,calc((100cqh - var(--c,74px)) / var(--f) - 40px),76px)}
+html.jg-cel-sala.jg-inm .jg-cc-mesa[data-n="2"] #ccAsientos{grid-template-columns:1fr 1fr}
+html.jg-cel-sala.jg-inm .jg-cc-mesa:is([data-n="4"],[data-n="7"],[data-n="8"]) #ccAsientos{grid-template-columns:repeat(4,minmax(0,1fr))}
+html.jg-cel-sala.jg-inm .jg-cc-asiento{position:relative;transform:none;inset:auto!important;width:auto;min-width:0;gap:3px}
+html.jg-cel-sala.jg-inm .jg-cc-globo{position:absolute;top:-6px;left:50%;transform:translateX(-50%);z-index:3;min-height:0}
+html.jg-cel-sala.jg-inm .jg-cc-globo span{font-size:12px;padding:2px 7px}
+html.jg-cel-sala.jg-inm :is(.jg-cc-vasito,.jg-cc-vasw){height:var(--v)}
+html.jg-cel-sala.jg-inm .jg-cc-vasw,html.jg-cel-sala.jg-inm .jg-cc-vasito{width:100%}
+html.jg-cel-sala.jg-inm .jg-cc-vaso{height:var(--v);width:calc(var(--v) * .84);margin-left:calc(var(--v) * -.42)}
+html.jg-cel-sala.jg-inm .jg-cc-vaso b::after{top:calc(var(--v) * -.6)}
+html.jg-cel-sala.jg-inm .jg-cc-dados{width:auto;max-width:min(88px,calc(var(--v) * 1.6));gap:2px;padding:0}
+html.jg-cel-sala.jg-inm .jg-cc-dados .jg-cc-dado{width:calc(var(--v) * .46);height:calc(var(--v) * .46);max-width:27px;max-height:27px;padding:3px}
+html.jg-cel-sala.jg-inm .jg-cc-quien{max-width:100%;padding:1px 8px 1px 1px;gap:4px;box-sizing:border-box}
+html.jg-cel-sala.jg-inm .jg-cc-mios{flex:none;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:0 10px;min-height:58px;padding:5px 10px;border-width:1px 0 0;box-sizing:border-box}
+html.jg-cel-sala.jg-inm .jg-cc-mios-t{font-size:12px;grid-column:1/-1}
+html.jg-cel-sala.jg-inm .jg-cc-mios:has(.jg-cc-mios-d) .jg-cc-mios-t{display:none}
+html.jg-cel-sala.jg-inm .jg-cc-mios-d{grid-row:1/span 3;gap:5px;padding:7px 9px}
+html.jg-cel-sala.jg-inm .jg-cc-mios-d .jg-cc-dado{width:34px;height:34px}
+html.jg-cel-sala.jg-inm .jg-cc-mios-n{font-size:13px;line-height:1.25;justify-self:start}
+html.jg-cel-sala.jg-inm .jg-cc .jg-pie{min-height:166px;padding:7px 8px 10px;border-top:0}
+html.jg-cel-sala.jg-inm .jg-cc-panel{gap:8px}
+html.jg-cel-sala.jg-inm .jg-cc-pintas{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+/* Al destapar no hay nada que tocar abajo: el alto es de la mesa, y el vaso levantado no tapa los dados */
+html.jg-cel-sala.jg-inm .jg-cc-mesa:has(.jg-cc-grito){--c:116px}
+html.jg-cel-sala.jg-inm .jg-cc:has(.jg-cc-grito) .jg-pie{min-height:44px}
+html.jg-cel-sala.jg-inm .jg-cc-vasw.alzado .jg-cc-vaso{transform:translate(calc(var(--v) * .75),calc(var(--v) * -.3)) rotate(28deg) scale(.5);opacity:.75}
+html.jg-cel-sala.jg-inm .jg-cc-pinta{padding:5px 0;gap:2px;font-size:12px;border-radius:10px;min-width:0}html.jg-cel-sala.jg-inm .jg-cc-pinta .jg-cc-dado{width:26px;height:26px}
+html.jg-cel-sala.jg-inm .jg-cc-fila{gap:7px;flex-wrap:nowrap}
+html.jg-cel-sala.jg-inm .jg-cc-paso{flex:1;justify-content:space-between}
+html.jg-cel-sala.jg-inm .jg-cc-mm{width:64px;height:38px;touch-action:manipulation}
+html.jg-cel-sala.jg-inm .jg-cc-tog{height:44px;padding:0 10px;flex:1}
+html.jg-cel-sala.jg-inm .jg-cc-boton{flex:1 1 auto;min-width:0;height:46px;padding:0 6px;font-size:14px;line-height:1.1}
+html.jg-cel-sala.jg-inm .jg-cc-apuesta{flex-grow:3}
+html.jg-cel-sala.jg-inm .jg-cc-panel .jg-nota{font-size:12.5px;line-height:1.3}
+@media(max-height:500px) and (orientation:landscape){
+html.jg-cel-sala.jg-inm .jg-cc{display:grid;grid-template:auto auto auto minmax(0,1fr)/minmax(0,1fr) 340px}
+html.jg-cel-sala.jg-inm .jg-cc>*{grid-column:1/-1}
+html.jg-cel-sala.jg-inm .jg-cc>.jg-tablero{grid-area:3/1/5/2}
+html.jg-cel-sala.jg-inm .jg-cc-mios{grid-area:3/2;min-height:50px}
+html.jg-cel-sala.jg-inm .jg-cc .jg-pie{grid-area:4/2;min-height:0;overflow:auto}
+}
+
+/* Presidente y Spicy: jugadores en fichas arriba, el fieltro se estira y la mano
+   llena baja a dos filas para que cada carta se pueda tocar. */
+html.jg-cel-sala.jg-inm .jg-pr{height:auto}
+html.jg-cel-sala.jg-inm .jg-pr .jg-un-escena{flex:none;height:calc(var(--cel-alto) - 35px);min-height:385px;display:flex;flex-direction:column}
+html.jg-cel-sala.jg-inm .jg-pr .jg-un-sala{flex:1 1 0;min-height:0;height:auto;display:flex;flex-direction:column;padding:0}
+html.jg-cel-sala.jg-inm .jg-pr .jg-un-asientos{position:static;order:-1;flex:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:8px 8px;overflow:visible;padding:12px 8px 0}
+html.jg-cel-sala.jg-inm .jg-pr .jg-un-asientos:is([data-n="3"],[data-n="6"],[data-n="7"],[data-n="8"],[data-n="9"],[data-n="10"]){grid-template-columns:repeat(3,minmax(0,1fr))}
+html.jg-cel-sala.jg-inm .jg-pr:not(.jg-sp) .jg-un-asientos[data-n="3"]{grid-template-columns:1fr 1fr}
+html.jg-cel-sala.jg-inm .jg-pr:not(.jg-sp) .jg-un-asientos[data-n="4"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+html.jg-cel-sala.jg-inm .jg-pr .jg-un-asientos[data-n] .jg-un-asiento{position:relative;inset:auto;transform:none;width:auto;min-width:0;max-width:none;gap:0;grid-template-columns:minmax(0,1fr)}
+/* Tu ficha sobra en Presidente: tu turno lo dice la barra, y tu rol y tus cartas, la mano */
+html.jg-cel-sala.jg-inm .jg-pr:not(.jg-sp) .jg-un-asiento.yo,html.jg-cel-sala.jg-inm .jg-pr .jg-un-abanico{display:none}
+html.jg-cel-sala.jg-inm .jg-pr .jg-un-placa{padding:3px 7px 3px 4px;gap:6px}
+html.jg-cel-sala.jg-inm .jg-pr .jg-un-marcas{position:relative;z-index:1;margin-top:-5px;gap:3px}
+html.jg-cel-sala.jg-inm .jg-pr .jg-un-marca{font-size:11px;padding:0 6px;background-color:#4a3d5e;line-height:15px}html.jg-cel-sala.jg-inm .jg-pr .jg-un-marca.jg-pr-rol{background:#ffd76a}
+html.jg-cel-sala.jg-inm .jg-pr .jg-un-fieltro{position:relative;inset:auto;flex:1 1 0;min-height:0;height:auto;margin:14px 14px 10px;border-radius:min(46%,120px)}
+html.jg-cel-sala.jg-inm .jg-pr .jg-un-mesa{max-height:100%;gap:6px;padding:0 12px}
+html.jg-cel-sala.jg-inm .jg-pr .jg-un-modo{white-space:nowrap;letter-spacing:-.2px}html.jg-cel-sala.jg-inm .jg-pr .jg-fase{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.jg-cel-sala.jg-inm .jg-pr .jg-un-mano{flex:none;margin:0;padding:0 4px;touch-action:manipulation}
+html.jg-cel-sala.jg-inm .jg-pr .jg-un-cartas{padding:16px 0 12px;min-height:74px}
+html.jg-cel-sala.jg-inm .jg-pr .jg-un-cartas .jg-un-c{width:50px;height:74px}
+html.jg-cel-sala.jg-inm .jg-pr .jg-un-cartas .esq{font-size:14px}
+html.jg-cel-sala.jg-inm .jg-pr .jg-un-cartas.filas{padding:12px 0 0;min-height:64px}
+html.jg-cel-sala.jg-inm .jg-pr .jg-un-mano-t+.jg-un-cartas.filas{padding-top:18px}
+@media(min-height:640px){html.jg-cel-sala.jg-inm .jg-pr .jg-un-mesa .jg-un-c:not(.mini,.tope){width:62px;height:92px}}
+html.jg-cel-sala.jg-inm .jg-pr .jg-un-cartas.filas:last-child{padding-bottom:6px}
+html.jg-cel-sala.jg-inm .jg-pr .jg-un-cartas.filas .jg-un-c{height:64px}
+html.jg-cel-sala.jg-inm .jg-pr .jg-un-cartas .jg-un-hueco.sel .jg-un-c{transform:translateY(-14px) scale(1.06)}
+html.jg-cel-sala.jg-inm .jg-pr .jg-un-cartas .jg-un-hueco.ok{transform:translateY(calc(var(--y,0px) - 5px)) rotate(var(--r,0deg))}
+/* el dedo no «pasa por encima»: sin esto la última carta tocada se quedaba levantada */
+@media(hover:none){html.jg-cel-sala .jg-pr .jg-un-cartas .jg-un-hueco:not(.sel):not(:disabled):hover .jg-un-c{transform:none;box-shadow:0 0 0 1px #0002,0 0 16px #ffe14d4d,0 6px 14px #0007}html.jg-cel-sala .jg-pr .jg-un-cartas .jg-un-hueco:not(.sel):not(:disabled):hover{z-index:auto}}
+:root.jg-cel-sala.jg-inm .jg-pr .jg-pie{min-height:104px;padding:6px 8px 10px;align-content:center}
+html.jg-cel-sala.jg-inm .jg-pr .jg-un-panel{gap:7px}
+html.jg-cel-sala.jg-inm .jg-pr .jg-nota{font-size:12.5px;line-height:1.3}
+html.jg-cel-sala.jg-inm .jg-pr .jg-un-fila{width:100%;gap:8px}
+html.jg-cel-sala.jg-inm .jg-pr .jg-un-fila .jg-un-boton{flex:1 1 0;min-height:46px;padding:4px 8px;font-size:15px}
+html.jg-cel-sala.jg-inm .jg-pr .jg-un-boton.suave{background:#ffffff14;border-color:#ffffff24;color:#efe8f7}
+html.jg-cel-sala.jg-inm .jg-pr .jg-sp-anuncios{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+html.jg-cel-sala.jg-inm .jg-pr .jg-sp-anuncios:has([data-num="1"]){grid-template-columns:repeat(3,minmax(0,1fr))}
+/* Mientras dices qué carta es, dudar espera (se vuelve con «Otra carta»); y en tu turno la mesa ya dice qué se dudaría */
+html.jg-cel-sala.jg-inm .jg-sp .jg-un-panel:has(.jg-sp-anuncios)~.jg-un-panel,html.jg-cel-sala.jg-inm .jg-sp .jg-un-panel+.jg-un-panel .jg-nota{display:none}
+html.jg-cel-sala.jg-inm .jg-sp .jg-pr-mesa{flex-flow:row wrap;justify-content:center;align-content:center;gap:6px 14px}
+html.jg-cel-sala.jg-inm .jg-sp .jg-sp-dice{padding:5px 14px}
+html.jg-cel-sala.jg-inm .jg-sp .jg-sp-dice small{font-size:12px}
+html.jg-cel-sala.jg-inm .jg-sp .jg-sp-destape{padding:5px 12px}
+html.jg-cel-sala.jg-inm .jg-sp .jg-sp-c.comodin .ov em{font-size:12px}
+html.jg-cel-sala.jg-inm .jg-pr .jg-sp-anuncios .jg-un-boton{min-height:42px;font-size:14px}
+html.jg-cel-sala.jg-inm .jg-pr .jg-pr-control{margin:0;padding:8px;background:#110c19}
+@media(max-height:500px) and (orientation:landscape){
+html.jg-cel-sala.jg-inm .jg-pr .jg-un-escena{height:calc(var(--cel-alto) - 29px);min-height:240px;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr) 236px}
+html.jg-cel-sala.jg-inm .jg-pr .jg-un-sala{grid-area:1/1;flex-direction:row}
+html.jg-cel-sala.jg-inm .jg-pr .jg-un-asientos[data-n]{width:236px;grid-template-columns:1fr 1fr;align-content:center;padding:4px 6px;gap:6px}
+html.jg-cel-sala.jg-inm .jg-pr .jg-un-fieltro{margin:8px 10px}
+html.jg-cel-sala.jg-inm .jg-pr .jg-un-mano{grid-area:2/1/3/3}
+html.jg-cel-sala.jg-inm .jg-pr .jg-pie{grid-area:1/2;min-height:0;overflow:auto}
+html.jg-cel-sala.jg-inm .jg-pr .jg-un-fila{flex-wrap:wrap}
+html.jg-cel-sala.jg-inm .jg-pr .jg-un-fila .jg-un-boton{min-height:40px;font-size:14px}
+html.jg-cel-sala.jg-inm .jg-pr .jg-un-panel:has(.jg-sp-anuncios) .jg-nota{display:none}
+html.jg-cel-sala.jg-inm .jg-pr .jg-sp-anuncios{grid-template-columns:repeat(4,minmax(0,1fr))}
+html.jg-cel-sala.jg-inm .jg-pr .jg-sp-anuncios .jg-un-boton{min-height:36px;padding:2px}
+html.jg-cel-sala.jg-inm .jg-pr .jg-un-cartas{padding:12px 0 6px}
+html.jg-cel-sala.jg-inm .jg-pr .jg-un-cartas .jg-un-hueco[class]{transform:none}
+}
+
+/* ===== Tableros: salas que se reparten solas el alto (html.jg-cel-lleno) ===== */
+/* Reversi, Cuadritos, Gato, Chain Reaction, Órbita, Escondite, Cartas, Ajedrez,
+   Pool y Catan. En partida la sala es una columna de alto fijo: el tablero se
+   lleva lo que sobra y nada queda bajo el pliegue. Sin zoom de la página. */
+html.jg-cel-lleno.jg-inm .jg-partida-layout{display:flex;align-items:stretch;flex-direction:column;flex:1 1 0;min-height:0}
+html.jg-cel-lleno.jg-inm .jg-partida-juego{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+html.jg-cel-lleno.jg-inm #jgHost{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+html.jg-cel-lleno.jg-inm #jgHost>*{flex:1 1 0;min-height:0;min-width:0;width:100%;box-sizing:border-box}
+html.jg-cel-lleno.jg-inm #jgHost{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html.jg-cel-lleno.jg-inm .jg-revancha{flex:none;flex-direction:row;align-items:center;margin-top:6px;padding:8px 12px;gap:10px;border-radius:12px}
+html.jg-cel-lleno.jg-inm .jg-revancha p{display:none}
+html.jg-cel-lleno.jg-inm .jg-revancha .btn{width:auto;min-height:40px}
+html.jg-cel-sala .jg-fin-x{width:40px;height:40px;font-size:16px}
+
+/* ----- Tablero solo: Reversi, Cuadritos, Gato y Chain Reaction ----- */
+html.jg-cel-lleno.jg-inm :is(.jg-rev,.jg-cuad,.jg-gato,.jg-cr){display:flex;flex-direction:column}
+html.jg-cel-lleno.jg-inm :is(.jg-rev,.jg-cuad,.jg-gato,.jg-cr)>.jg-barra{flex:none;flex-direction:column;align-items:stretch;gap:7px;padding:9px 8px 8px;border-radius:14px 14px 0 0}
+html.jg-cel-lleno.jg-inm :is(.jg-rev,.jg-cuad,.jg-gato,.jg-cr) .jg-grow{display:none}
+html.jg-cel-lleno.jg-inm :is(.jg-rev,.jg-cuad,.jg-gato,.jg-cr) .jg-fase{justify-content:center;text-align:center;font-size:15px;line-height:1.25;min-height:20px}
+html.jg-cel-lleno.jg-inm :is(.jg-rev,.jg-cuad,.jg-gato,.jg-cr) .jg-marcador{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:6px;min-height:0}
+html.jg-cel-lleno.jg-inm :is(.jg-rev,.jg-cuad,.jg-gato,.jg-cr) .jg-m{justify-content:center;min-width:0;min-height:42px;padding:0 6px;gap:7px;border:1px solid color-mix(in srgb,var(--c,#888) 35%,transparent);border-left:4px solid var(--c,#888);border-radius:10px;font-size:13.5px;box-sizing:border-box}
+html.jg-cel-lleno.jg-inm :is(.jg-rev,.jg-cuad,.jg-gato,.jg-cr) .jg-m>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.jg-cel-lleno.jg-inm :is(.jg-rev,.jg-cuad,.jg-gato,.jg-cr) .jg-m b{font-size:24px;line-height:1}
+/* Con tres o más, el nombre baja a su propia línea: en 80 px no cabe al lado */
+html.jg-cel-lleno.jg-inm :is(.jg-rev,.jg-cuad,.jg-gato,.jg-cr) .jg-marcador:has(.jg-m:nth-child(3)) .jg-m{flex-wrap:wrap;align-content:center;gap:1px 6px;min-height:50px}
+html.jg-cel-lleno.jg-inm :is(.jg-rev,.jg-cuad,.jg-gato,.jg-cr) .jg-marcador:has(.jg-m:nth-child(3)) .jg-m>span:last-child{flex:0 0 100%;text-align:center;font-size:12.5px;line-height:1.2}
+html.jg-cel-lleno.jg-inm :is(.jg-rev,.jg-cuad,.jg-gato,.jg-cr) .jg-m-turno{background:color-mix(in srgb,var(--c,#888) 14%,transparent)}
+html.jg-cel-lleno.jg-inm :is(.jg-rev,.jg-cuad,.jg-gato,.jg-cr)>.jg-tablero{flex:1 1 0;min-height:0;padding:5px;container-type:size;border-width:0 1px}
+html.jg-cel-lleno.jg-inm :is(.jg-rev,.jg-cuad) .jg-svg{width:min(100cqw,100cqh);max-width:none;height:auto;aspect-ratio:1;box-sizing:border-box}
+/* Alto fijo de dos líneas: si el pie cambia de alto, el tablero salta de tamaño en plena partida */
+html.jg-cel-lleno.jg-inm :is(.jg-rev,.jg-cuad,.jg-gato,.jg-cr)>.jg-pie{flex:none;min-height:52px;box-sizing:border-box;padding:8px 12px;justify-content:center;text-align:center;border-radius:0 0 14px 14px}
+html.jg-cel-lleno.jg-inm :is(.jg-rev,.jg-cuad,.jg-gato,.jg-cr) .jg-nota{font-size:13px;line-height:1.35}
+html.jg-cel-lleno.jg-inm .jg-punto-t{flex:none}
+html.jg-cel-lleno.jg-inm .jg-cr-punto{margin:0 2px}
+html.jg-cel-lleno.jg-inm .jg-rev-svg{border-width:6px;border-radius:14px}
+html.jg-cel-lleno.jg-inm .jg-rev-chip{width:18px;height:18px}
+html.jg-cel-lleno.jg-inm .jg-cuad .jg-svg{padding:0;touch-action:none}
+html.jg-cel .jg-hueco.jg-dedo{stroke:var(--turno,#0f62fe);stroke-opacity:.75;stroke-width:13}
+html.jg-cel-lleno.jg-inm .jg-gt-marco{width:min(100cqw,100cqh);aspect-ratio:1;padding:10px;box-sizing:border-box}
+html.jg-cel-lleno.jg-inm .jg-gt-svg{touch-action:none;max-width:none}
+/* Super Gato: el gato obligado se ve de lejos, no solo por un filo punteado */
+html.jg-cel .jg-gt-aqui{fill:#f6dc7430;stroke-width:9;stroke-dasharray:none;opacity:1}
+html.jg-cel .jg-gt-aqui.jg-gt-suyo{fill:#ff9c9c1c;stroke-width:6}
+html.jg-cel-lleno.jg-inm .jg-gato .jg-m>span:last-child{padding-right:4px}
+html.jg-cel .jg-gt-libre.jg-dedo{fill:#f6dc7455}
+html.jg-cel-lleno.jg-inm :is(.jg-gt-fase,.jg-gt-m){font-size:20px}
+html.jg-cel-lleno.jg-inm .jg-gato .jg-m{font-size:20px}
+html.jg-cel-lleno.jg-inm .jg-gt-turno{box-shadow:0 0 0 2px #f6dc74;border-radius:10px}
+html.jg-cel-lleno.jg-inm .jg-cr .jg-barra{min-height:0}
+html.jg-cel-lleno.jg-inm .jg-cr :is(.jg-fase,#crFase){font-size:13.5px;min-height:20px;height:22px}
+html.jg-cel-lleno.jg-inm .jg-cr :is(.jg-cr-marco,.jg-cr-camara,.jg-cr-lienzo){width:100%;height:100%;min-height:0}
+html.jg-cel-lleno.jg-inm .jg-cr-svg{width:min(100cqw,calc(100cqh * var(--prop,1)));max-width:none!important;max-height:none;height:auto;touch-action:none}
+html.jg-cel-lleno.jg-inm .jg-cr-fx{left:-5px;top:-5px;width:calc(100% + 10px);height:calc(100% + 10px)}
+html.jg-cel .jg-cr-celda.jg-dedo .jg-cr-cas{fill:var(--t);fill-opacity:.45}
+@media(orientation:landscape){
+html.jg-cel-lleno.jg-inm :is(.jg-rev,.jg-cuad,.jg-gato,.jg-cr){display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(210px,34%)}
+html.jg-cel-lleno.jg-inm :is(.jg-rev,.jg-cuad,.jg-gato,.jg-cr)>.jg-tablero{grid-area:1/1/3/2;border-radius:14px 0 0 14px;padding:4px}
+html.jg-cel-lleno.jg-inm :is(.jg-rev,.jg-cuad,.jg-gato,.jg-cr)>.jg-barra{grid-area:1/2;border-radius:0 14px 0 0}
+html.jg-cel-lleno.jg-inm :is(.jg-rev,.jg-cuad,.jg-gato,.jg-cr)>.jg-pie{grid-area:2/2;border-radius:0 0 14px 0}
+html.jg-cel-lleno.jg-inm .jg-cr-fx{left:-4px;top:-4px;width:calc(100% + 8px);height:calc(100% + 8px)}
+}
+
+/* ----- Órbita: el campo se dibuja de pie (orbita.js) y llena el alto ----- */
+.jg-orb-paso{display:none}
+html.jg-cel-lleno.jg-inm .jg-orb{display:flex;flex-direction:column;border-radius:14px}
+html.jg-cel-lleno.jg-inm .jg-orb-hud{flex:none;padding:8px 10px 4px;gap:8px;font-size:13.5px}
+html.jg-cel-lleno.jg-inm .jg-orb-marcador{flex:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:5px;padding:2px 6px 6px}
+html.jg-cel-lleno.jg-inm .jg-orb-chip{padding:4px 9px;min-width:0}
+html.jg-cel-lleno.jg-inm .jg-orb-chip .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.jg-cel-lleno.jg-inm .jg-orb-chip small{font-size:12px;white-space:nowrap;margin-left:auto}
+html.jg-cel-lleno.jg-inm .jg-orb-lienzo{flex:1 1 0;min-height:0;max-width:none;margin:0;display:grid;place-items:center;overflow:hidden;background:#0c0922}
+html.jg-cel-lleno.jg-inm .jg-orb-mando{flex:none;display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:4px 8px;padding:6px 8px 8px;font-size:12.5px}
+html.jg-cel-lleno.jg-inm .jg-orb-mando label{display:grid;grid-template-columns:0 40px minmax(0,1fr) 40px 42px;column-gap:4px;margin-left:-4px;align-items:center;font-size:0}
+html.jg-cel-lleno.jg-inm .jg-orb-mando label b{font-size:13px;min-width:0;text-align:right}
+html.jg-cel-lleno.jg-inm .jg-orb-paso{display:grid;place-items:center;height:40px;border-radius:10px;border:1px solid #ffffff26;background:#1f1938;color:#e9e0fa;font-size:20px;touch-action:none}
+html.jg-cel-lleno.jg-inm .jg-orb-mando input[type=range]{width:100%;height:40px;margin:0;touch-action:none}
+html.jg-cel-lleno.jg-inm .jg-orb-lanza{grid-area:1/2/3/3;align-self:stretch;width:auto;padding:0 4px;font-size:15px;white-space:normal}
+html.jg-cel-lleno.jg-inm .jg-orb-aviso{top:44px;bottom:auto;width:max-content;max-width:90%;font-size:13px;text-align:center}
+@media(orientation:landscape){
+html.jg-cel-lleno.jg-inm .jg-orb{display:grid;grid-template:auto auto minmax(0,1fr)/minmax(0,1fr) 238px}
+html.jg-cel-lleno.jg-inm .jg-orb-lienzo{grid-area:1/1/4/2}
+html.jg-cel-lleno.jg-inm .jg-orb-hud{flex-direction:column;align-items:flex-start;gap:2px;font-size:14px}
+html.jg-cel-lleno.jg-inm .jg-orb-marcador{grid-template-columns:minmax(0,1fr)}
+html.jg-cel-lleno.jg-inm .jg-orb-mando{align-self:end;grid-template-columns:minmax(0,1fr);border-top:0}
+html.jg-cel-lleno.jg-inm .jg-orb-mando label{grid-template-columns:0 38px minmax(0,1fr) 38px 40px}
+html.jg-cel-lleno.jg-inm .jg-orb-lanza{grid-area:auto;min-height:48px}
+}
+
+/* ----- Escondite: la escena llena el visor y se recorre con el dedo ----- */
+.esc-lupas{display:none}
+html.jg-cel-lleno.jg-inm .esc-rework{display:grid;grid-template:auto auto minmax(0,1fr) auto/92px minmax(0,1fr);border-radius:14px;position:relative}
+html.jg-cel-lleno.jg-inm .esc-rework :is(.esc-titular,.esc-ayuda,.esc-herramientas>label){display:none}
+html.jg-cel-lleno.jg-inm .esc-editorial{grid-area:2/1;padding:4px;background:#203e38;justify-content:center}
+html.jg-cel-lleno.jg-inm .esc-cartel{width:78px;padding:4px;transform:none}
+html.jg-cel-lleno.jg-inm .esc-cartel figcaption{font-size:0;line-height:0}
+html.jg-cel-lleno.jg-inm .esc-cartel canvas{width:68px;height:84px;margin:0 auto}
+html.jg-cel-lleno.jg-inm .esc-cartel small{display:none}
+html.jg-cel-lleno.jg-inm .esc-herramientas{grid-area:2/2;padding:5px 6px;border:0;background:#f7f5ed}
+html[data-tema=oscuro].jg-cel-lleno.jg-inm .esc-herramientas{background:var(--os-sup)}
+html.jg-cel-lleno.jg-inm .esc-prendas{gap:4px;min-width:0}
+html.jg-cel-lleno.jg-inm .esc-fila{flex-wrap:nowrap;gap:5px;justify-content:space-between}
+html.jg-cel-lleno.jg-inm .esc-fila b{display:none}
+html.jg-cel-lleno.jg-inm .esc-chip{width:38px;height:38px;flex:none}
+html.jg-cel-lleno.jg-inm .esc-chip.txt{flex:1 1 auto;width:auto;height:36px;padding:0 6px;font-size:13px;border-radius:12px}
+html.jg-cel-lleno.jg-inm .esc-rework>.jg-barra{grid-area:1/1/2/3;padding:6px 10px;gap:6px;min-height:36px;box-sizing:border-box;border-radius:0;flex-wrap:wrap}
+html.jg-cel-lleno.jg-inm .esc-rework .jg-fase{font-size:14px;display:block}
+html.jg-cel-lleno.jg-inm .esc-rival:empty{display:none}
+html.jg-cel-lleno.jg-inm .esc-rival{order:9;flex:0 0 100%;margin:0;font-size:12.5px}
+html.jg-cel-lleno.jg-inm .esc-rework>.esc-visor{grid-area:3/1/4/3;max-height:none;height:100%;min-height:0;scrollbar-width:none}
+html.jg-cel-lleno.jg-inm .esc-rework .jg-lienzo{border:0}
+html.jg-cel-lleno.jg-inm .esc-rework>.jg-pie{grid-area:4/1/5/3;padding:6px 10px;min-height:52px;box-sizing:border-box;gap:10px;flex-wrap:nowrap;border-radius:0}
+html.jg-cel-lleno.jg-inm .esc-rework>.jg-pie .jg-btn{flex:none;height:44px;font-size:15px}
+html.jg-cel-lleno.jg-inm .esc-rework>.jg-pie .jg-nota{font-size:13px;line-height:1.3}
+html.jg-cel-lleno.jg-inm .esc-lupas{grid-area:3/1/4/3;z-index:2;align-self:end;justify-self:end;display:flex;gap:6px;margin:8px;pointer-events:none}
+html.jg-cel-lleno.jg-inm .esc-lupas button{pointer-events:auto;width:44px;height:44px;border-radius:12px;border:1px solid #ffffff66;background:#1d2a26d9;color:#fff;font-size:22px}
+/* Ya vestido, o buscando: el cartel con su texto y sin las prendas */
+html.jg-cel-lleno.jg-inm .esc-rework.vestido .esc-herramientas{display:none}
+html.jg-cel-lleno.jg-inm .esc-rework.vestido .esc-editorial{grid-column:1/3;justify-content:flex-start;gap:10px;padding:5px 10px}
+html.jg-cel-lleno.jg-inm .esc-rework.vestido .esc-titular{display:block}
+html.jg-cel-lleno.jg-inm .esc-rework.vestido .esc-titular :is(span,h2){display:none}
+html.jg-cel-lleno.jg-inm .esc-rework.vestido .esc-titular p{font-size:14px;line-height:1.35;color:#f3edd9}
+html.jg-cel-lleno.jg-inm .esc-rework.vestido .esc-cartel{order:-1;width:60px}
+html.jg-cel-lleno.jg-inm .esc-rework.vestido .esc-cartel canvas{width:52px;height:64px}
+@media(orientation:landscape){
+html.jg-cel-lleno.jg-inm .esc-rework,html.jg-cel-lleno.jg-inm .esc-rework.vestido{grid-template:auto auto minmax(0,1fr)/minmax(0,1fr) 262px}
+html.jg-cel-lleno.jg-inm .esc-rework>.esc-visor,html.jg-cel-lleno.jg-inm .esc-lupas{grid-area:1/1/4/2}
+html.jg-cel-lleno.jg-inm .esc-rework>.jg-barra{grid-area:1/2;flex-wrap:nowrap}
+html.jg-cel-lleno.jg-inm .esc-rework:has(.esc-rival:not(:empty))>.jg-barra{flex-wrap:wrap}
+html.jg-cel-lleno.jg-inm .esc-rework .jg-fase{font-size:13px}
+html.jg-cel-lleno.jg-inm .esc-rework .jg-barra>*{white-space:nowrap}
+html.jg-cel-lleno.jg-inm .esc-rework .jg-barra>.jg-fase{white-space:normal}
+html.jg-cel-lleno.jg-inm .esc-rework>.jg-pie .jg-btn{height:42px}
+html.jg-cel-lleno.jg-inm .esc-herramientas{grid-area:2/2}
+html.jg-cel-lleno.jg-inm .esc-chip:not(.txt){width:36px;height:36px}
+html.jg-cel-lleno.jg-inm .esc-fila{gap:3px}
+html.jg-cel-lleno.jg-inm .esc-rework:not(.vestido) .esc-editorial{display:none}
+html.jg-cel-lleno.jg-inm .esc-rework.vestido .esc-editorial{grid-area:2/2}
+html.jg-cel-lleno.jg-inm .esc-rework>.jg-pie{grid-area:3/2;flex-direction:column;justify-content:center;align-items:stretch;text-align:center}
+}
+
+/* ----- Cartas: las dos mesas, el choque y la mano, sin desplazar ----- */
+html.jg-cel-lleno.jg-inm .jg-cartas{border-radius:14px;overflow:hidden}
+html.jg-cel-lleno.jg-inm .jg-cartas>.jg-barra{flex:none;padding:7px 12px;min-height:34px;box-sizing:border-box;border-radius:0}
+html.jg-cel-lleno.jg-inm .jg-cartas .jg-fase{font-size:14.5px}
+html.jg-cel-lleno.jg-inm .jg-cartas .jg-mesa{flex:1 1 0;min-height:0;padding:6px 6px 4px;gap:5px;border:0}
+html.jg-cel-lleno.jg-inm .jg-ley{flex:none;flex-wrap:nowrap;gap:4px}
+html.jg-cel-lleno.jg-inm .jg-ley-r{padding:3px 5px;font-size:12px;gap:2px;white-space:nowrap;transform:none!important}
+html.jg-cel-lleno.jg-inm .jg-ley-r i{font-size:13px}
+html.jg-cel-lleno.jg-inm .jg-ley-n{font-size:0}
+html.jg-cel-lleno.jg-inm .jg-ley-n::before{content:"= n.º mayor";font-size:12px}
+html.jg-cel-lleno.jg-inm .jg-ca-fila{flex:none;gap:5px}
+html.jg-cel-lleno.jg-inm .jg-ca-otro .jg-mano-otro{display:none}
+html.jg-cel-lleno.jg-inm .jg-tb{padding:5px 8px 6px;border-radius:11px}
+html.jg-cel-lleno.jg-inm .jg-tb-cab{margin-bottom:4px;font-size:13px}
+html.jg-cel-lleno.jg-inm .jg-tb-cab span:last-child{font-size:12px}
+html.jg-cel-lleno.jg-inm .jg-tb-col{min-height:28px;padding:3px 4px;display:flex;align-items:center;gap:5px}
+html.jg-cel-lleno.jg-inm .jg-tb-ico{margin:0}
+html.jg-cel-lleno.jg-inm .jg-tb-fichas{justify-content:flex-start}
+html.jg-cel-lleno.jg-inm .jg-ficha{font-size:13px}
+html.jg-cel-lleno.jg-inm .jg-tb-col .jg-ficha{padding:2px 6px}
+html.jg-cel-lleno.jg-inm .jg-tb-col .jg-ficha i{display:none}
+html.jg-cel-lleno.jg-inm .jg-tb-falta{margin-top:5px;gap:4px;font-size:12px;flex-wrap:nowrap;overflow:hidden}
+html.jg-cel-lleno.jg-inm .jg-tb-f{padding:1px 6px;white-space:nowrap}
+html.jg-cel-lleno.jg-inm .jg-duelo{flex:1 1 0;min-height:0;gap:6px;container-type:size}
+html.jg-cel-lleno.jg-inm .jg-duelo .jg-hueco,html.jg-cel-lleno.jg-inm .jg-duelo .jg-pequena{--al:min(118px,calc(100cqh - 62px));box-sizing:border-box;height:var(--al);width:calc(var(--al)*.678);font-size:12px;padding:2px;overflow-wrap:anywhere}
+html.jg-cel-lleno.jg-inm .jg-duelo .jg-c-palo{font-size:9px}
+html.jg-cel-lleno.jg-inm .jg-plaza{font-size:13px;gap:4px}
+html.jg-cel-lleno.jg-inm .jg-ultima{font-size:12.5px;padding:3px 10px;flex-wrap:nowrap;white-space:nowrap}
+html.jg-cel-lleno.jg-inm .jg-choque{--ch:min(170px,calc(100cqh - 34px))}
+html.jg-cel-lleno.jg-inm .jg-choque :is(.jg-ch-carta .jg-carta,.jg-flip){height:var(--ch);width:calc(var(--ch) * .678)}
+html.jg-cel-lleno.jg-inm .jg-ch-porque{font-size:12.5px}
+html.jg-cel-lleno.jg-inm .jg-remate{gap:4px}
+html.jg-cel-lleno.jg-inm .jg-remate-t{font-size:24px}
+html.jg-cel-lleno.jg-inm .jg-remate-trio .jg-carta{height:min(118px,calc(100cqh - 78px));width:auto;aspect-ratio:164/242}
+/* Acabada la partida la mano sobra: su sitio es para el trío ganador */
+html.jg-cel-lleno.jg-inm .jg-cartas:has(.jg-remate) #caManoYo{display:none!important}
+html.jg-cel-lleno.jg-inm .jg-mano:not(.jg-mano-otro){gap:4px;min-height:0;padding:22px 5px 2px 0;align-items:flex-end}
+html.jg-cel-lleno.jg-inm .jg-mano:not(.jg-mano-otro) .jg-carta{flex:0 1 72px;width:auto;height:auto;aspect-ratio:164/242;min-width:0}
+html.jg-cel-lleno.jg-inm .jg-mano .jg-c-palo{font-size:9px}
+html.jg-cel-lleno.jg-inm .jg-mano :is(.jg-elegida,.jg-elegida:hover){transform:translateY(-14px) scale(1.04)}
+html.jg-cel-lleno.jg-inm .jg-mano .jg-jugable:not(.jg-elegida):hover{transform:none}
+html.jg-cel-lleno.jg-inm .jg-c-cinta{font-size:12px}
+html.jg-cel-lleno.jg-inm .jg-cartas>.jg-pie{flex:none;min-height:60px;padding:6px 10px;gap:10px;flex-wrap:nowrap;box-sizing:border-box;border-radius:0}
+html.jg-cel-lleno.jg-inm .jg-cartas>.jg-pie .jg-btn{flex:none;height:46px;font-size:15px}
+html.jg-cel-lleno.jg-inm .jg-cartas>.jg-pie .jg-nota{font-size:12.5px;line-height:1.3}
+@media(orientation:landscape){
+html.jg-cel-lleno.jg-inm .jg-cartas .jg-mesa{display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) minmax(0,1.25fr);gap:4px 10px}
+html.jg-cel-lleno.jg-inm .jg-ley{grid-area:3/1;flex-wrap:wrap;align-self:end;padding-bottom:4px}
+html.jg-cel-lleno.jg-inm .jg-ca-otro{grid-area:1/1}
+html.jg-cel-lleno.jg-inm .jg-ca-yo{display:contents}
+html.jg-cel-lleno.jg-inm #caTbYo{grid-area:2/1;align-self:start}
+html.jg-cel-lleno.jg-inm .jg-duelo{grid-area:1/2/3/3}
+html.jg-cel-lleno.jg-inm #caManoYo{grid-area:3/2;padding-top:12px}
+html.jg-cel-lleno.jg-inm .jg-duelo .jg-hueco{font-size:0;--al:calc(100cqh - 52px)}
+html.jg-cel-lleno.jg-inm .jg-mano:not(.jg-mano-otro) .jg-carta{flex-basis:62px}
+html.jg-cel-lleno.jg-inm .jg-mano :is(.jg-elegida,.jg-elegida:hover){transform:translateY(-10px)}
+html.jg-cel-lleno.jg-inm .jg-cartas>.jg-pie{min-height:44px;padding:3px 10px}
+html.jg-cel-lleno.jg-inm .jg-cartas>.jg-pie .jg-btn{height:38px}
+html.jg-cel-lleno.jg-inm .jg-cartas>.jg-barra{min-height:26px;padding:3px 12px}
+}
+
+/* ----- Ajedrez: el tablero a todo el ancho y las jugadas en una tira ----- */
+html.jg-cel-lleno.jg-inm .jg-aj{display:flex;flex-direction:column}
+html.jg-cel-lleno.jg-inm .jg-aj>.jg-barra{flex:none;flex-wrap:nowrap;padding:5px 8px;gap:6px;border-radius:14px 14px 0 0}
+html.jg-cel-lleno.jg-inm .jg-aj .jg-fase{font-size:14.5px;min-width:0;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.jg-cel-lleno.jg-inm .jg-aj .jg-fase .jg-punto-t{display:inline-block;margin-right:7px}
+html.jg-cel-lleno.jg-inm .jg-aj .jg-grow{flex:1}
+html.jg-cel-lleno.jg-inm .jg-aj-btns{flex-wrap:nowrap;gap:6px}
+html.jg-cel-lleno.jg-inm .jg-aj-btns .btn2{height:40px;min-width:40px;padding:0 10px;font-size:13px;white-space:nowrap}
+html.jg-cel-lleno.jg-inm .jg-aj .jg-tablero.jg-aj-mesa{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:6px;padding:0 5px 5px;border-width:0 1px}
+html.jg-cel-lleno.jg-inm .jg-aj-col{flex:1 1 0;min-height:0;max-width:none;margin:0;gap:0;container-type:size;align-items:center;justify-content:center}
+html.jg-cel-lleno.jg-inm .jg-aj-placa{width:100%;min-height:48px;box-sizing:border-box}
+html.jg-cel-lleno.jg-inm .jg-aj-tab{width:min(100cqw,calc(100cqh - 96px))}
+html.jg-cel-lleno.jg-inm .jg-aj .jg-aj-svg{box-shadow:0 0 0 3px #5b3d24;max-width:none}
+html.jg-cel-lleno.jg-inm .jg-aj-bando{font-size:12.5px}
+html.jg-cel-lleno.jg-inm .jg-aj-reloj{font-size:20px}
+html.jg-cel-lleno.jg-inm .jg-aj-lado{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+html.jg-cel-lleno.jg-inm #ajOferta{grid-column:1/3}
+html.jg-cel-lleno.jg-inm .jg-aj-aviso{flex-direction:row;align-items:center;justify-content:space-between;padding:6px 10px;font-size:13px}
+html.jg-cel-lleno.jg-inm .jg-aj-aviso :is(.btn,.btn2){min-height:40px}
+html.jg-cel-lleno.jg-inm .jg-aj-hoja{border-radius:10px}
+html.jg-cel-lleno.jg-inm .jg-aj-hoja-t{display:none}
+html.jg-cel-lleno.jg-inm .jg-aj-movs{display:flex;max-height:none;height:36px;padding:0 4px;overflow:auto hidden;scrollbar-width:none;font-size:14px;align-items:center}
+html.jg-cel-lleno.jg-inm .jg-aj-movs li{display:flex;flex:none;gap:6px;padding:4px 7px;border-radius:7px}
+html.jg-cel-lleno.jg-inm .jg-aj-movs .jg-aj-vacia{font-size:13px}
+html.jg-cel-lleno.jg-inm .jg-aj-piezas span{display:none}
+html.jg-cel-lleno.jg-inm .jg-aj-piezas select{width:104px;height:38px;font-size:16px}
+html.jg-cel-lleno.jg-inm .jg-aj>.jg-pie{flex:none;min-height:0;height:44px;box-sizing:border-box;padding:4px 10px;justify-content:center;text-align:center;overflow:hidden;border-radius:0 0 14px 14px}
+html.jg-cel-lleno.jg-inm .jg-aj .jg-nota{font-size:12.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* La oferta de tablas ocupa el sitio de la tira de jugadas: el tablero no cambia de tamaño */
+@media(orientation:portrait){
+html.jg-cel-lleno.jg-inm .jg-aj-lado:has(.jg-aj-aviso){display:block}
+html.jg-cel-lleno.jg-inm .jg-aj-lado:has(.jg-aj-aviso)>:not(#ajOferta){display:none}
+html.jg-cel-lleno.jg-inm .jg-aj-aviso{min-height:38px;box-sizing:border-box;padding:0 4px 0 10px}
+html.jg-cel-lleno.jg-inm .jg-aj-aviso :is(.btn,.btn2){min-height:36px;height:36px}
+}
+/* Teléfono bajo: el tablero recupera el ancho completo a costa de los marcos */
+@media(orientation:portrait) and (max-height:640px){
+html.jg-cel-lleno.jg-inm .jg-aj>.jg-barra{padding:3px 8px}
+html.jg-cel-lleno.jg-inm .jg-aj .jg-tablero.jg-aj-mesa{gap:3px;padding-bottom:3px}
+html.jg-cel-lleno.jg-inm .jg-aj-placa{min-height:40px;padding-block:0}
+html.jg-cel-lleno.jg-inm .jg-aj-tab{width:min(100cqw,calc(100cqh - 80px))}
+html.jg-cel-lleno.jg-inm .jg-aj>.jg-pie{height:24px;padding:0 8px}
+html.jg-cel-lleno.jg-inm .jg-aj .jg-nota{-webkit-line-clamp:1}
+}
+@media(orientation:landscape){
+html.jg-cel-lleno.jg-inm .jg-aj{display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) minmax(250px,38%)}
+html.jg-cel-lleno.jg-inm .jg-aj .jg-tablero.jg-aj-mesa{display:contents}
+html.jg-cel-lleno.jg-inm .jg-aj-col{display:grid;grid-area:1/1/4/2;grid-template:auto minmax(0,1fr) auto/minmax(0,100cqh) 108px;align-items:center;justify-content:center;gap:0 6px}
+html.jg-cel-lleno.jg-inm .jg-aj-tab{grid-area:1/1/4/2;width:calc(100cqh - 8px);justify-self:center}
+html.jg-cel-lleno.jg-inm .jg-aj-placa{flex-wrap:wrap;gap:4px;padding:2px}
+html.jg-cel-lleno.jg-inm #ajArriba{grid-area:1/2}
+html.jg-cel-lleno.jg-inm #ajAbajo{grid-area:3/2}
+html.jg-cel-lleno.jg-inm .jg-aj-placa .jg-grow{display:none}
+html.jg-cel-lleno.jg-inm .jg-aj-quien{max-width:66px}
+html.jg-cel-lleno.jg-inm .jg-aj-bando{display:none}
+html.jg-cel-lleno.jg-inm .jg-aj>.jg-barra{grid-area:1/2;flex-wrap:wrap;border-radius:0 14px 0 0}
+html.jg-cel-lleno.jg-inm .jg-aj-lado{grid-area:2/2;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);background:#fff;padding:0 8px;min-height:0}
+html[data-tema=oscuro].jg-cel-lleno.jg-inm .jg-aj-lado{background:var(--os-sup)}
+html.jg-cel-lleno.jg-inm #ajOferta{grid-column:1}
+html.jg-cel-lleno.jg-inm .jg-aj-hoja{display:flex;min-height:0}
+html.jg-cel-lleno.jg-inm .jg-aj-movs{display:block;height:auto;flex:1;overflow:hidden auto}
+html.jg-cel-lleno.jg-inm .jg-aj-movs li:not(.jg-aj-vacia){display:grid;grid-template-columns:34px 1fr 1fr;padding:3px 8px}
+html.jg-cel-lleno.jg-inm .jg-aj-piezas{max-width:none}
+html.jg-cel-lleno.jg-inm .jg-aj-piezas select{width:100%}
+html.jg-cel-lleno.jg-inm .jg-aj>.jg-pie{grid-area:3/2;border-radius:0 0 14px 0}
+}
+
+/* ----- Pool: la mesa de pie (pool.js gira el lienzo) y los mandos al lado ----- */
+.jg-pl-fv{display:none}
+html.jg-cel-lleno.jg-inm .jg-pool{display:grid;grid-template:auto auto minmax(0,1fr)/minmax(0,1fr) 78px;gap:4px 6px;max-width:none;margin:0}
+html.jg-cel-lleno.jg-inm .jg-pl-barra{grid-area:2/2;gap:4px;flex-wrap:nowrap;justify-content:space-between}
+html.jg-cel-lleno.jg-inm .jg-pl-ver{display:none}
+html.jg-cel-lleno.jg-inm .jg-pl-barra .jg-pl-mn{flex:1;height:36px;padding:0;font-size:0;overflow:hidden}
+html.jg-cel-lleno.jg-inm .jg-pl-mn::before{content:"🎁";font-size:17px}
+html.jg-cel-lleno.jg-inm .jg-pl-mn[data-menu=nov]::before{content:"📋"}
+html.jg-cel-lleno.jg-inm .jg-pl-hud{grid-area:1/1/2/3;flex-wrap:nowrap;gap:5px}
+html.jg-cel-lleno.jg-inm .jg-pl-vs{display:none}
+html.jg-cel-lleno.jg-inm .jg-pl-equipo{flex:1 1 0;min-width:0;padding:4px 7px;gap:3px;border-radius:11px;min-height:50px;box-sizing:border-box;justify-content:center}
+html.jg-cel-lleno.jg-inm .jg-pl-equipo.turno{box-shadow:none;background:color-mix(in srgb,#1f8a4c 12%,#fff)}
+html[data-tema=oscuro].jg-cel-lleno.jg-inm .jg-pl-equipo.turno{background:color-mix(in srgb,#1f8a4c 22%,var(--os-sup2))}
+html.jg-cel-lleno.jg-inm .jg-pl-nombres{font-size:13.5px;gap:2px 8px;line-height:1.15}
+html.jg-cel-lleno.jg-inm .jg-pl-grupo{font-size:12px;letter-spacing:0;text-transform:none;min-height:0}
+html.jg-cel-lleno.jg-inm .jg-pl-equipo:has(.jg-pl-mb) .jg-pl-grupo{display:none}
+html.jg-cel-lleno.jg-inm .jg-pl-bolas{min-height:0;gap:1px;flex-wrap:nowrap}
+html.jg-cel-lleno.jg-inm .jg-pl-mb{width:auto;flex:1 1 0;max-width:22px;aspect-ratio:1;height:auto}
+html.jg-cel-lleno.jg-inm .jg-pl-mb b{width:62%;height:62%;font-size:9.5px;line-height:1}
+html.jg-cel-lleno.jg-inm .jg-pl-estado{grid-area:2/1;display:grid;place-items:center;min-height:36px;font-size:13.5px;line-height:1.25}
+html.jg-cel-lleno.jg-inm .jg-pl-mesa{grid-area:3/1;position:relative;min-height:0;overflow:hidden;display:block}
+html.jg-cel-lleno.jg-inm .jg-pl-mesa canvas{position:absolute;left:50%;top:50%;max-width:none;transform:translate(-50%,-50%);border-radius:14px;box-shadow:none}
+html.jg-cel-lleno.jg-inm .jg-pl-mesa.de-pie canvas{transform:translate(-50%,-50%) rotate(-90deg)}
+html.jg-cel-lleno.jg-inm .jg-pl-pie{display:none}
+html.jg-cel-lleno.jg-inm .jg-pl-ctl{grid-area:3/2;display:grid;grid-template:auto minmax(0,1fr) auto auto/minmax(0,1fr);gap:6px;min-height:0}
+html.jg-cel-lleno.jg-inm .jg-pl-caja{padding:4px;gap:3px;border-radius:12px;min-width:0}
+html.jg-cel-lleno.jg-inm .jg-pl-et{font-size:12px;letter-spacing:0;text-transform:none}
+html.jg-cel-lleno.jg-inm .jg-pl-efecto-caja canvas{width:66px;height:66px}
+html.jg-cel-lleno.jg-inm .jg-pl-fuerza-caja input{display:none}
+html.jg-cel-lleno.jg-inm .jg-pl-fuerza-v{font-size:17px}
+html.jg-cel-lleno.jg-inm .jg-pl-fv{display:block;flex:1 1 0;width:44px;min-height:60px;position:relative;touch-action:none;border-radius:12px;padding:8px 0;box-sizing:border-box;background:linear-gradient(0deg,#34c070,#f2c94c 55%,#e2504a) 50%/14px calc(100% - 16px) no-repeat,#0000000d}
+html.jg-cel-lleno.jg-inm .jg-pl-fv i{position:absolute;left:3px;right:3px;height:22px;margin-bottom:-11px;bottom:calc(8px + (100% - 16px) * var(--f,.5));border-radius:8px;background:#fff;border:3px solid #232137;box-sizing:border-box}
+html.jg-cel-lleno.jg-inm .jg-pl-fino .jg-pl-et{display:none}
+html.jg-cel-lleno.jg-inm .jg-pl-fino{border:0;background:none;padding:0}
+html.jg-cel-lleno.jg-inm .jg-pl-fila{display:grid;grid-template-columns:1fr 1fr;gap:5px;width:100%}
+html.jg-cel-lleno.jg-inm .jg-pl-b{width:auto;height:42px;touch-action:none}
+/* Lo secundario, en claro: el único botón rojo es «Golpear» */
+html.jg-cel-lleno.jg-inm :is(.jg-pl-b,.jg-pl-mn,.jg-pl-mover){background:#fff;color:#232137;border:1px solid #cfcadd;box-shadow:none;text-shadow:none;font-size:18px}
+html[data-tema=oscuro].jg-cel-lleno.jg-inm :is(.jg-pl-b,.jg-pl-mn,.jg-pl-mover){background:var(--os-sup2);color:#eee;border-color:#ffffff2b}
+html.jg-cel-lleno.jg-inm .jg-pl-b:nth-child(1){order:3}
+html.jg-cel-lleno.jg-inm .jg-pl-b:nth-child(4){order:4}
+html.jg-cel-lleno.jg-inm .jg-pl-acciones{padding:0;gap:5px;align-items:stretch}
+html.jg-cel-lleno.jg-inm .jg-pl-golpe{height:58px;padding:0;font-size:14.5px;width:100%}
+html.jg-cel-lleno.jg-inm .jg-pl-acciones .jg-pl-mover{min-height:40px;height:auto;padding:4px;font-size:12px;line-height:1.15;white-space:normal}
+html.jg-cel-lleno.jg-inm .jg-pl-ctl.mirando{display:none}
+html.jg-cel-lleno.jg-inm .jg-pool:has(.jg-pl-ctl.mirando) .jg-pl-mesa{grid-column:1/3}
+@media(orientation:landscape){
+html.jg-cel-lleno.jg-inm .jg-pool{grid-template:auto auto minmax(0,1fr)/minmax(0,1fr) 196px}
+html.jg-cel-lleno.jg-inm .jg-pl-mesa{grid-area:1/1/4/2}
+html.jg-cel-lleno.jg-inm .jg-pool:has(.jg-pl-ctl.mirando) .jg-pl-mesa{grid-column:1}
+html.jg-cel-lleno.jg-inm .jg-pl-hud{grid-area:1/2;flex-direction:column;gap:3px}
+html.jg-cel-lleno.jg-inm .jg-pl-equipo{flex:none;min-height:0;padding:3px 7px;gap:2px}
+html.jg-cel-lleno.jg-inm .jg-pl-nombres{font-size:12.5px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden}
+html.jg-cel-lleno.jg-inm .jg-pl-estado{grid-area:2/2;min-height:34px;font-size:12.5px}
+html.jg-cel-lleno.jg-inm .jg-pl-barra{display:none}
+html.jg-cel-lleno.jg-inm .jg-pl-ctl{grid-area:3/2;grid-template:minmax(0,1fr) auto auto/56px minmax(0,1fr);gap:4px}
+html.jg-cel-lleno.jg-inm .jg-pl-fuerza-caja{grid-area:1/1/4/2}
+html.jg-cel-lleno.jg-inm .jg-pl-efecto-caja{grid-area:1/2}
+html.jg-cel-lleno.jg-inm .jg-pl-efecto-caja .jg-pl-et{display:none}
+html.jg-cel-lleno.jg-inm .jg-pl-fila{grid-template-columns:repeat(4,1fr);gap:3px}
+html.jg-cel-lleno.jg-inm .jg-pl-b:nth-child(1){order:0}
+html.jg-cel-lleno.jg-inm .jg-pl-b:nth-child(4){order:0}
+html.jg-cel-lleno.jg-inm .jg-pl-b{height:40px}
+html.jg-cel-lleno.jg-inm .jg-pl-golpe{height:44px}
+html.jg-cel-lleno.jg-inm .jg-pl-mover{min-height:32px}
+}
+
+/* ----- Catan: la isla entera; jugadores arriba, acciones y mano abajo ----- */
+.jg-ct-lupa{display:none}
+html.jg-cel-lleno.jg-inm .jg-ct{display:grid;grid-template:auto auto auto minmax(0,1fr) auto auto/minmax(0,1fr);position:relative}
+html.jg-cel-lleno.jg-inm .jg-ct>svg{display:none}
+html.jg-cel-lleno.jg-inm .jg-ct>.jg-barra{grid-row:1;padding:3px 10px;min-height:30px;box-sizing:border-box;border-radius:14px 14px 0 0}
+html.jg-cel-lleno.jg-inm .jg-ct .jg-fase{font-size:14px}
+html.jg-cel-lleno.jg-inm .jg-ct-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;min-width:0;justify-content:flex-start}
+html.jg-cel-lleno.jg-inm .jg-ct-chip{font-size:12px;padding:3px 8px;flex:none}
+html.jg-cel-lleno.jg-inm #ctTrampa{grid-row:2;max-height:46px;overflow:auto}
+html.jg-cel-lleno.jg-inm .jg-ct>.jg-ct-tablero{grid-row:3/5;min-height:0;border-width:0}
+html.jg-cel-lleno.jg-inm .jg-ct-mesa{display:flex;flex-direction:column;min-height:0;height:100%}
+html.jg-cel-lleno.jg-inm .jg-ct-lado{order:-1;flex:none;grid-template-columns:repeat(auto-fit,minmax(58px,1fr));gap:4px;padding:4px;border:0}
+html.jg-cel-lleno.jg-inm .jg-ct-jug{padding:4px 4px 4px 8px;border-radius:9px;min-width:0}
+html.jg-cel-lleno.jg-inm .jg-ct-jug::before{top:6px;bottom:6px}
+html.jg-cel-lleno.jg-inm .jg-ct-jug :is(.jg-ct-av,.jg-ct-meta,.jg-ct-cab small){display:none}
+html.jg-cel-lleno.jg-inm .jg-ct-cab{gap:3px}
+html.jg-cel-lleno.jg-inm .jg-ct-vp{height:22px;min-width:22px;padding:0 3px;font-size:16px;border-radius:6px}
+html.jg-cel-lleno.jg-inm .jg-ct-cifras{flex-wrap:nowrap;gap:0 4px;font-size:12px;margin-top:2px}
+html.jg-cel-lleno.jg-inm .jg-ct-cifras span:nth-child(n+3){display:none}
+html.jg-cel-lleno.jg-inm .jg-ct-cifras span{gap:2px}
+html.jg-cel-lleno.jg-inm .jg-ct-jug .jg-ct-ico{width:14px;height:14px}
+html.jg-cel-lleno.jg-inm .jg-ct-insignias{position:absolute;right:3px;bottom:3px;margin:0;gap:1px;flex-wrap:nowrap}
+html.jg-cel-lleno.jg-inm .jg-ct-jug:has(.jg-ct-estado) .jg-ct-insignias{display:none}
+html.jg-cel-lleno.jg-inm .jg-ct-ins{padding:0;background:none;font-size:0;gap:0}
+html.jg-cel-lleno.jg-inm .jg-ct-ins .jg-ct-ico{width:17px;height:17px}
+/* Con cinco o seis, dos filas de tres: en una sola no se lee ni el nombre */
+html.jg-cel-lleno.jg-inm .jg-ct-lado:has(.jg-ct-jug:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr))}
+html.jg-cel-lleno.jg-inm .jg-ct-ins{flex:none}
+/* Encima de las cifras, no debajo: si la ficha crece, la isla salta de tamaño */
+html.jg-cel-lleno.jg-inm .jg-ct-estado{position:absolute;left:8px;right:3px;bottom:3px;padding:2px 0;background:#173a5c;margin:0;font-size:12px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.jg-cel-lleno.jg-inm .jg-ct-isla{flex:1 1 0;min-height:0;padding:0;place-items:stretch}
+html.jg-cel-lleno.jg-inm .jg-ct-scroll{width:100%;height:100%;min-height:0;padding:0;container-type:size;place-items:center;overflow:clip;position:relative}
+html.jg-cel-lleno.jg-inm .jg-ct-lienzo,html.jg-cel-lleno.jg-inm .jg-ct-isla.ancha .jg-ct-lienzo{min-width:0;max-width:none;width:min(100cqw,calc(100cqh * var(--prop,1)))}
+/* Sin Navegantes el mar del borde es adorno: se recorta y la isla crece un quinto */
+html.jg-cel-lleno.jg-inm .jg-ct-isla:not(.cerca) .jg-ct-lienzo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+html.jg-cel-lleno.jg-inm .jg-ct-isla:not(.mar,.cerca) .jg-ct-lienzo{width:min(121cqw,calc(121cqh * var(--prop,1)))}
+html.jg-cel-lleno.jg-inm .jg-ct-isla.cerca .jg-ct-scroll{overflow:auto;place-items:start;overscroll-behavior:contain}
+html.jg-cel-lleno.jg-inm .jg-ct-isla.cerca .jg-ct-lienzo{width:max(190cqw,calc(100cqh * var(--prop,1)))}
+html.jg-cel-lleno.jg-inm .jg-ct-isla.mar.cerca .jg-ct-lienzo{width:max(270cqw,calc(100cqh * var(--prop,1)))}
+html.jg-cel-lleno.jg-inm .jg-ct-svg{max-height:none!important;filter:none}
+html.jg-cel-lleno.jg-inm .jg-ct-lupa{display:grid;place-items:center;position:absolute;right:6px;bottom:6px;z-index:2;width:42px;height:42px;border-radius:12px;border:1px solid #ffffff55;background:#08223bcc;color:#fff;font-size:18px}
+html.jg-cel-lleno.jg-inm .jg-ct-lupa[aria-pressed=true]{background:#d9822b}
+html.jg-cel-lleno.jg-inm .ct-hit{r:20}
+html.jg-cel-lleno.jg-inm .ct-sitio-v .ct-anillo{r:9}
+html.jg-cel-lleno.jg-inm .ct-sitio-e .ct-hit{stroke-width:22}
+html.jg-cel-lleno.jg-inm .ct-sitio-e .ct-anillo{stroke-width:6}
+html.jg-cel-lleno.jg-inm .ct-ficha text{font-size:14px}
+html.jg-cel-lleno.jg-inm .jg-ct-dados{left:6px;top:6px;gap:6px}
+html.jg-cel-lleno.jg-inm .jg-ct-toasts{bottom:6px}
+/* La mano, en una fila al pie: cinco recursos y, si hay, las cartas de desarrollo */
+html.jg-cel-lleno.jg-inm .jg-ct-mano{grid-row:6;display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:5px;padding:5px 6px 6px;border-radius:0 0 14px 14px}
+html.jg-cel-lleno.jg-inm .jg-ct-mano[hidden]{display:none}
+html.jg-cel-lleno.jg-inm .jg-ct-mano-t{display:none}
+html.jg-cel-lleno.jg-inm .jg-ct-cartas{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+html.jg-cel-lleno.jg-inm .jg-ct-carta{width:auto;height:44px;border-width:0;border-radius:9px;display:flex;align-items:center;justify-content:center;gap:4px;box-shadow:none}
+html.jg-cel-lleno.jg-inm .jg-ct-carta .jg-ct-ico{width:28px;height:28px}
+html.jg-cel-lleno.jg-inm .jg-ct-carta b{position:static;min-width:0;height:auto;padding:0;background:none;border:0;font-size:20px;line-height:1;text-shadow:0 1px 3px #000a}
+html.jg-cel-lleno.jg-inm .jg-ct-carta small{display:none}
+html.jg-cel-lleno.jg-inm .jg-ct-deses{flex-wrap:nowrap;gap:5px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+html.jg-cel-lleno.jg-inm .jg-ct-des{flex:none;padding:3px 6px;gap:6px;max-width:none;min-height:38px;box-sizing:border-box}
+html.jg-cel-lleno.jg-inm .jg-ct-des>.jg-ct-ico{width:26px;height:26px}
+html.jg-cel-lleno.jg-inm .jg-ct-des small{display:none}
+html.jg-cel-lleno.jg-inm .jg-ct-des b{font-size:13px;white-space:nowrap}
+html.jg-cel-lleno.jg-inm .jg-ct-jugar{padding:0 12px;height:34px;font-size:13px}
+html.jg-cel-lleno.jg-inm .jg-ct-oculto{font-size:12px}
+/* Las acciones: construir en una fila; comerciar y terminar en otra */
+html.jg-cel-lleno.jg-inm .jg-ct>.jg-pie{grid-row:5;position:relative;min-height:108px;box-sizing:border-box;padding:6px 6px 2px;border-radius:0;display:flex;flex-direction:column;justify-content:center;gap:5px}
+html.jg-cel-lleno.jg-inm .jg-ct-guia{margin:0;font-size:14px;line-height:1.35;text-align:center}
+html.jg-cel-lleno.jg-inm .jg-ct>.jg-pie>.jg-nota{font-size:13px;line-height:1.3;text-align:center}
+html.jg-cel-lleno.jg-inm .jg-ct>.jg-pie>*{max-width:100%}
+html.jg-cel-lleno.jg-inm .jg-ct-acciones{width:100%;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(60px,1fr));gap:5px}
+/* Con Barco son cinco: sin el dibujo de la pieza cabe el coste */
+html.jg-cel-lleno.jg-inm .jg-ct-acciones:has(>:nth-child(5)) .pieza{display:none}
+html.jg-cel-lleno.jg-inm .jg-ct-accion{padding:3px 2px;gap:3px;height:50px;min-width:0;justify-content:center;border-radius:10px;font-size:12.5px}
+html.jg-cel-lleno.jg-inm .jg-ct-accion:disabled{opacity:.62}
+html.jg-cel-lleno.jg-inm .jg-ct-accion>span{gap:1px;text-align:center;justify-items:center}
+html.jg-cel-lleno.jg-inm .jg-ct-accion .jg-ct-ico.pieza{width:20px;height:20px}
+html.jg-cel-lleno.jg-inm .jg-ct-accion small{font-size:12px}
+html.jg-cel-lleno.jg-inm .jg-ct-accion .jg-ct-coste .jg-ct-ico{width:13px;height:13px;margin-left:-3px}
+html.jg-cel-lleno.jg-inm .jg-ct-fila{margin:0;gap:6px;justify-content:center}
+html.jg-cel-lleno.jg-inm .jg-ct>.jg-pie :is(.jg-btn,.btn2,.jg-ct-tog,.jg-ct-victima){min-height:44px}
+html.jg-cel-lleno.jg-inm .jg-ct-link{min-height:40px;font-size:13px}
+html.jg-cel-lleno.jg-inm .jg-ct-tirar{min-height:52px}
+html.jg-cel-lleno.jg-inm .jg-ct>.jg-pie:has(>.jg-ct-fin){display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center}
+html.jg-cel-lleno.jg-inm .jg-ct>.jg-pie:has(>.jg-ct-fin)>:is(.jg-ct-acciones,.jg-nota){grid-column:1/3}
+html.jg-cel-lleno.jg-inm .jg-ct-fin{border:0;padding:0}
+html.jg-cel-lleno.jg-inm .jg-ct-fin .jg-btn{padding:0 12px;font-size:13.5px}
+html.jg-cel-lleno.jg-inm .jg-ct-comercio{margin:0;padding:0;border:0;background:none}
+html.jg-cel-lleno.jg-inm .jg-ct-comercio .jg-ct-tabs{display:grid;grid-template-columns:1.25fr 1fr;gap:5px}
+html.jg-cel-lleno.jg-inm .jg-ct-tab{min-height:44px;padding:0 4px;justify-content:center;font-size:13px}
+/* El trato y la carta que pide algo suben como una hoja sobre la isla: la mano sigue a la vista */
+html.jg-cel-lleno.jg-inm :is(.jg-ct-hoja,.jg-ct-panel){position:absolute;left:0;right:0;bottom:100%;z-index:6;margin:0;padding:8px;border-radius:14px 14px 0 0;background:#fff;border:0;border-top:2px solid #d9822b;box-shadow:0 -10px 26px #0006;max-height:46vh;overflow:auto;display:grid;gap:7px}
+html[data-tema=oscuro].jg-cel-lleno.jg-inm :is(.jg-ct-hoja,.jg-ct-panel){background:var(--os-sup2)}
+html.jg-cel-lleno.jg-inm .jg-ct-panel>b{margin:0}
+html.jg-cel-lleno.jg-inm .jg-ct-trato-f{margin:0;flex-wrap:nowrap;gap:5px}
+html.jg-cel-lleno.jg-inm .jg-ct-lbl{min-width:48px;font-size:12px;letter-spacing:0;text-transform:none}
+html.jg-cel-lleno.jg-inm .jg-ct-trato-f>.jg-ct-res{flex:1 1 0;min-width:0;min-height:44px;padding:2px;justify-content:center}
+html.jg-cel-lleno.jg-inm .jg-ct-contadores{flex:none;width:100%;min-width:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+html.jg-cel-lleno.jg-inm .jg-ct-contador{display:grid;grid-template-columns:1fr 1fr;justify-items:center;align-items:center;gap:2px;padding:3px}
+html.jg-cel-lleno.jg-inm .jg-ct-contador button{width:100%;height:42px;font-size:20px;order:2}
+/* En cero no hay nada que quitar: el «+» se queda con todo el ancho */
+html.jg-cel-lleno.jg-inm .jg-ct-contador button:first-of-type:disabled{display:none}
+html.jg-cel-lleno.jg-inm .jg-ct-contador button:first-of-type:disabled~button{grid-column:1/3}
+html.jg-cel-lleno.jg-inm .jg-ct-trato-f:has(.jg-ct-contadores){display:grid;gap:3px}
+html.jg-cel-lleno.jg-inm .jg-ct-hoja{padding:7px}
+html.jg-cel-lleno.jg-inm .jg-ct-contador b{font-size:16px}
+html.jg-cel-lleno.jg-inm .jg-ct-trato{margin:0;padding:6px 9px;gap:5px}
+html.jg-cel-lleno.jg-inm .jg-ct-resp{font-size:13px}
+html.jg-cel-lleno.jg-inm .jg-ct-hist{display:none}
+@media(orientation:landscape){
+html.jg-cel-lleno.jg-inm .jg-ct{grid-template:auto auto auto minmax(0,1fr) auto/minmax(0,1fr) minmax(320px,47%)}
+html.jg-cel-lleno.jg-inm .jg-ct>.jg-ct-tablero{display:contents}
+html.jg-cel-lleno.jg-inm .jg-ct-mesa{display:contents}
+html.jg-cel-lleno.jg-inm .jg-ct-isla{grid-area:1/1/6/2;border-radius:14px 0 0 14px;background:radial-gradient(ellipse 80% 65% at 45% 35%,#2f7fbd,#17507f 58%,#0c2d4d)}
+html.jg-cel-lleno.jg-inm .jg-ct>.jg-barra{grid-area:1/2;border-radius:0 14px 0 0;min-height:26px;padding:2px 10px}
+html.jg-cel-lleno.jg-inm #ctTrampa{grid-area:2/2}
+html.jg-cel-lleno.jg-inm .jg-ct-lado{grid-area:3/2;background:#0c2d4d}
+html.jg-cel-lleno.jg-inm .jg-ct>.jg-pie{grid-area:4/2;min-height:0}
+html.jg-cel-lleno.jg-inm .jg-ct-mano{grid-area:5/2;border-radius:0 0 14px 0}
+html.jg-cel-lleno.jg-inm :is(.jg-ct-hoja,.jg-ct-panel){bottom:0;right:auto;width:53%;border-radius:0 0 0 14px;max-height:100%}
+html.jg-cel-lleno.jg-inm .jg-ct>.jg-pie{position:static;padding:4px 6px;flex-direction:column;flex-wrap:nowrap;align-items:center}
+html.jg-cel-lleno.jg-inm .jg-ct>.jg-pie:has(>.jg-ct-acciones)>.jg-ct-guia{display:none}
+html.jg-cel-lleno.jg-inm .jg-ct .jg-fase{white-space:nowrap}
+/* Descartar: contadores y botón en una fila, que aquí falta alto */
+html.jg-cel-lleno.jg-inm .jg-ct>.jg-pie:has(>.jg-ct-contadores){display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:center}
+html.jg-cel-lleno.jg-inm .jg-ct>.jg-pie:has(>.jg-ct-contadores)>.jg-ct-guia{grid-column:1/3}
+html.jg-cel-lleno.jg-inm .jg-ct>.jg-pie:has(>.jg-ct-contadores) .jg-btn{padding:0 9px;font-size:13px;white-space:normal;width:86px}
+}
+/* ===== fin de Tableros ===== */
+
+/* HaxBall: el vestíbulo de equipos. Rojo y Azul lado a lado; los sin equipo, arriba. */
+html.jg-cel .jg-hx-vest{padding:8px;margin-bottom:8px}
+html.jg-cel .jg-hx-cols{grid-template-columns:1fr 1fr;gap:6px}
+html.jg-cel .jg-hx-col{min-height:0;padding:6px}
+html.jg-cel .jg-hx-sin{grid-column:1/3;grid-row:1}
+html.jg-cel .jg-hx-mv,html.jg-cel .jg-hx-lapiz{min-width:40px;min-height:40px;font-size:15px;padding:0}
+html.jg-cel .jg-hx-col li{padding:2px}
+html.jg-cel .jg-hx-col li em{display:none}
+html.jg-cel .jg-hx-col header{padding:0 4px;min-height:40px}
+html.jg-cel .jg-hx-col .jg-hx-unir,html.jg-cel .jg-hx-herr .btn2{height:42px;font-size:14px}
+html.jg-cel .jg-hx-ajustes{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:13px}
+html.jg-cel .jg-hx-ajustes label:not(.jg-hx-check){display:grid;gap:2px}
+html.jg-cel .jg-hx-ajustes select{height:42px;font-size:16px;width:100%}
+html.jg-cel .jg-hx-check input{width:24px;height:24px}
+html.jg-cel .jg-hx-info{margin-top:6px}
+html.jg-cel .jg-hx-empieza{position:sticky;bottom:8px;width:100%;min-height:48px;z-index:2}
+html.jg-cel .jg-hx-empieza:disabled{position:static}
+html.jg-cel .jg-hx-vest:not([hidden])~iframe{height:270px;min-height:0}
+@media(max-height:500px){html.jg-cel .jg-hx-cols{grid-template-columns:repeat(3,minmax(0,1fr))}html.jg-cel .jg-hx-sin{grid-column:2;grid-row:1}html.jg-cel .jg-hx-ajustes{grid-template-columns:repeat(4,1fr)}}
+
+/* ONO: el aviso no se pone sobre tu ficha, que dice cuántas cartas llevas */
+html.jg-cel-sala .on-escena.chico .on-dice{margin-left:112px}
+html.jg-cel-sala .on-escena.bajo .on-pregunta{font-size:17px;line-height:1.1;margin:0}
+
+/* Con el teclado abierto la sala mide lo que se ve (--vv, celular.js) */
+html.jg-cel-teclado.jg-inm #pantalla{top:var(--vv-y,0px);bottom:auto;height:var(--vv)}
+
+/* Memazo: el meme se queda con todo el alto que dejan los textos y «¡Listo!» */
+html.jg-cel-sala.jg-inm .jg-partida-layout:has(.jg-memazo){padding:0}
+html.jg-cel-sala.jg-inm .jg-memazo{--cel-alto:calc(var(--vv,100dvh) - 45px - env(safe-area-inset-top) - env(safe-area-inset-bottom));position:relative;display:flex;flex-direction:column;height:var(--cel-alto);touch-action:manipulation}
+html.jg-cel-sala.jg-inm .jg-memazo .jg-barra{flex:none;min-height:34px;padding:3px 10px;border-radius:0;border-width:0 0 1px}
+html.jg-cel-sala.jg-inm .jg-memazo .jg-fase{font-size:14px}
+html.jg-cel-sala.jg-inm .jg-memazo>.jg-pie{position:absolute;top:100%;left:0;right:0}
+html.jg-cel-sala.jg-inm .jg-mz-escenario{flex:1 1 0;min-height:0;display:flex;flex-direction:column;padding:6px 8px 8px;border:0}
+html.jg-cel-sala.jg-inm .jg-mz-asientos{flex:none;flex-wrap:nowrap;justify-content:safe center;overflow-x:auto;scrollbar-width:none;gap:5px;margin:0 -8px 6px;padding:0 8px}
+html.jg-cel-sala.jg-inm .jg-mz-chip{flex:none;padding:1px 8px 1px 1px;gap:4px}
+html.jg-cel-sala.jg-inm .jg-mz-escena{flex:1 1 0;min-height:0;overflow:hidden auto;overscroll-behavior:contain}
+/* El meme entero dentro de su hueco, sea ancho o alto (--ar, su proporción) */
+html.jg-cel-sala.jg-inm :is(.jg-mz-lienzo,.jg-mz-voto .jg-mz-grande,.jg-mz-revela .jg-mz-grande){container-type:size;display:grid;place-items:center;min-height:120px;width:100%;max-width:none;margin:0}
+html.jg-cel-sala.jg-inm :is(.jg-mz-lienzo,.jg-mz-voto .jg-mz-grande,.jg-mz-revela .jg-mz-grande)>.jg-mz-meme{width:min(100cqw,calc(100cqh * (var(--ar))))}
+html.jg-cel-sala.jg-inm .jg-mz-editor{height:100%;display:grid;grid-template:minmax(120px,1fr) auto/minmax(0,1fr);gap:6px;align-items:stretch}
+html.jg-cel-sala.jg-inm .jg-mz-panel{gap:5px;min-width:0}
+html.jg-cel-sala.jg-inm .jg-mz-tit{font-size:12px}
+html.jg-cel-sala.jg-inm .jg-mz-tit:not(:first-child):not(:has(.jg-mz-cajas)){display:none}
+html.jg-cel-sala.jg-inm .jg-mz-mini{min-height:32px;font-size:13px;padding:4px 12px}
+html.jg-cel-sala.jg-inm .jg-mz-cajas .jg-mz-mini{min-width:44px}
+html.jg-cel-sala.jg-inm .jg-mz-ofertas{display:flex;overflow-x:auto;gap:6px;scrollbar-width:none;margin:0 -8px;padding:0 8px}
+html.jg-cel-sala.jg-inm .jg-mz-oferta{flex:none;padding:3px;touch-action:pan-x}
+html.jg-cel-sala.jg-inm .jg-mz-oferta .jg-mz-meme{height:54px;width:calc(54px * (var(--ar)))}
+html.jg-cel-sala.jg-inm .jg-mz-oferta>span{display:none}
+html.jg-cel-sala.jg-inm .jg-mz-falla{padding:4px 8px;line-height:1.25}
+html.jg-cel-sala.jg-inm .jg-mz-busca{font-size:16px;min-height:40px;box-sizing:border-box}
+html.jg-cel-sala.jg-inm .jg-mz-campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:5px 8px}
+html.jg-cel-sala.jg-inm .jg-mz-campos label{gap:1px}
+html.jg-cel-sala.jg-inm .jg-mz-campos textarea{box-sizing:border-box;width:100%;height:50px;min-height:0;resize:none;font-size:16px;line-height:1.2;padding:5px 9px;user-select:text;-webkit-user-select:text}
+html.jg-cel-sala.jg-inm .jg-mz-asa{width:26px;height:26px;border-radius:8px 0 4px;opacity:.85}
+html.jg-cel-sala.jg-inm .jg-mz-envio{flex-wrap:nowrap;margin:0}
+html.jg-cel-sala.jg-inm .jg-mz-envio .btn{flex:1 0 46%;min-height:46px;font-size:16px;background:#ff3d8b}
+html.jg-cel-sala.jg-inm .jg-mz-estado{line-height:1.25}
+html.jg-cel-sala.jg-inm .jg-mz-cuenta{flex:none;margin:0 0 4px;font-size:18px}
+html.jg-cel-sala.jg-inm :is(.jg-mz-voto,.jg-mz-revela){height:100%;max-width:none;display:flex;flex-direction:column;gap:8px}
+html.jg-cel-sala.jg-inm :is(.jg-mz-voto,.jg-mz-revela) .jg-mz-grande{flex:1 1 0}
+html.jg-cel-sala.jg-inm :is(.jg-mz-botones,.jg-mz-faltan,.jg-mz-autor,.jg-mz-voto>.jg-mz-aviso){flex:none;margin:0}
+html.jg-cel-sala.jg-inm .jg-mz-botones{flex-wrap:nowrap;gap:6px}
+html.jg-cel-sala.jg-inm .jg-mz-nota{flex:1 1 0;min-width:0;min-height:72px;padding:6px 2px;font-size:12px;touch-action:manipulation}
+html.jg-cel-sala.jg-inm .jg-mz-nota i{font-size:32px}
+html.jg-cel-sala.jg-inm .jg-mz-autor{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 12px;text-align:left}
+html.jg-cel-sala.jg-inm .jg-mz-quien{flex-direction:row;margin:2px 0;font-size:18px}
+html.jg-cel-sala.jg-inm .jg-mz-notas-vistas{justify-content:flex-start;font-size:24px}
+html.jg-cel-sala.jg-inm .jg-mz-suma{grid-area:1/2/4/3}
+html.jg-cel-teclado.jg-inm .jg-memazo :is(.jg-mz-asientos,.jg-mz-tit,.jg-mz-ofertas,.jg-mz-buscador,.jg-mz-credito,.jg-mz-falla,.jg-mz-ayuda,.jg-mz-estado){display:none}
+html.jg-cel-teclado.jg-inm .jg-memazo .jg-mz-panel:has(.jg-mz-busca:focus) :is(.jg-mz-ofertas,.jg-mz-buscador){display:flex}
+html.jg-cel-teclado.jg-inm .jg-memazo .jg-mz-panel:has(.jg-mz-busca:focus) :is(.jg-mz-campos,.jg-mz-envio){display:none}
+html.jg-cel-teclado.jg-inm .jg-mz-editor{grid-template-rows:minmax(70px,1fr) auto}
+html.jg-cel-teclado.jg-inm .jg-mz-lienzo{min-height:0}
+@media(max-height:500px) and (min-width:560px){
+html.jg-cel-sala.jg-inm .jg-memazo{--cel-alto:calc(var(--vv,100dvh) - 37px)}
+html.jg-cel-sala.jg-inm .jg-memazo .jg-barra{min-height:28px;padding:1px 10px}
+html.jg-cel-sala.jg-inm .jg-mz-escenario{padding:4px 8px 6px}
+html.jg-cel-sala.jg-inm .jg-mz-asientos{display:none}
+html.jg-cel-sala.jg-inm .jg-mz-editor{grid-template:minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr);gap:10px}
+html.jg-cel-sala.jg-inm .jg-mz-panel{overflow:hidden auto;justify-content:safe center}
+html.jg-cel-sala.jg-inm .jg-mz-voto{display:grid;grid-template:auto auto auto/minmax(0,1.3fr) minmax(0,1fr);align-content:center;gap:10px}
+html.jg-cel-sala.jg-inm .jg-mz-voto .jg-mz-grande{grid-area:1/1/4/2;height:calc(var(--cel-alto) - 42px)}
+html.jg-cel-sala.jg-inm .jg-mz-nota i{font-size:26px}
+html.jg-cel-sala.jg-inm .jg-mz-revela{flex-direction:row;align-items:stretch}
+html.jg-cel-sala.jg-inm .jg-mz-botones{align-self:center}
+html.jg-cel-sala.jg-inm .jg-mz-autor{align-content:center}
+html.jg-cel-sala.jg-inm .jg-mz-autor{flex:0 0 40%}
+}
+
+/* Basta: al escribir, la hoja son los temas (dos columnas, ajustaRenglones en
+   basta.js) y la barra de abajo cabe en una fila; con el teclado, igual. */
+html.jg-cel-sala.jg-inm .jg-partida-layout:has(.jg-basta){padding:0}
+html.jg-cel-sala.jg-inm .jg-basta{min-height:calc(var(--vv,100dvh) - 45px - env(safe-area-inset-top));border-radius:0;padding:6px 6px 0;gap:6px;box-sizing:border-box}
+html.jg-cel-sala.jg-inm .jg-ba-cab{gap:5px 8px;min-height:34px}
+html.jg-cel-sala.jg-inm .jg-basta .jg-voz .btn2{height:34px;min-height:0;padding:0 10px;font-size:12.5px;border-radius:17px}
+html.jg-cel-sala.jg-inm .jg-ba-asientos{padding-bottom:1px}
+html.jg-cel-sala.jg-inm .jg-ba-lado{margin:0 -6px}
+html.jg-cel-sala.jg-inm .jg-basta .jg-ba-escena .jg-ba-empieza{white-space:nowrap;font-size:22px}
+html.jg-cel-sala.jg-inm .jg-ba-tema button,html.jg-cel-sala.jg-inm .jg-ba-tablero .jg-ba-tema button{min-width:36px;min-height:36px;margin:-4px -6px -4px 0}
+html.jg-cel-sala.jg-inm .jg-basta[data-vista=escribir] :is(.jg-ba-asientos,.jg-ba-membrete,.jg-ba-sub,.jg-ba-garab,.jg-ba-pie){display:none}
+html.jg-cel-sala.jg-inm .jg-ba-papel.limpio{min-height:0;padding:6px 10px 14px 12px;background-image:var(--ba-grano),linear-gradient(var(--ba-papel),var(--ba-papel))}
+html.jg-cel-sala.jg-inm .jg-ba-papel.limpio::before{display:none}
+html.jg-cel-sala.jg-inm .jg-ba-campos{gap:0 12px}
+html.jg-cel-sala.jg-inm .jg-ba-campo>span{font-size:clamp(14px,calc(var(--ba-r) * .56),18px)}
+html.jg-cel-sala.jg-inm .jg-ba-campo input{user-select:text;-webkit-user-select:text;font-size:clamp(20px,calc(var(--ba-r) * .86),28px)}
+html.jg-cel-sala.jg-inm .jg-basta[data-vista=escribir] .jg-ba-lado{flex-wrap:nowrap;gap:6px;padding:7px 8px calc(7px + env(safe-area-inset-bottom))}
+html.jg-cel-sala.jg-inm .jg-basta[data-vista=escribir] .jg-ba-lado .jg-ba-letra.grande{flex:none;width:44px;height:42px;font-size:30px}
+html.jg-cel-sala.jg-inm .jg-basta[data-vista=escribir] .jg-ba-lado-reloj{font-size:24px}
+html.jg-cel-sala.jg-inm .jg-basta[data-vista=escribir] .jg-ba-prog{flex:1 1 40px;min-width:36px}
+html.jg-cel-sala.jg-inm .jg-basta[data-vista=escribir] .jg-ba-basta{flex:none;margin:0;min-height:44px;font-size:21px;padding:2px 9px}
+html.jg-cel-sala.jg-inm .jg-basta[data-vista=escribir] .jg-ba-lado>.btn2{flex:none;min-height:44px;padding:0 9px;font-size:17px}
+html.jg-cel-sala.jg-inm .jg-basta[data-vista=escribir] .jg-ba-estado{display:none}
+html.jg-cel-teclado.jg-inm .jg-basta[data-vista=escribir] .jg-ba-cab{display:none}
+html.jg-cel-teclado.jg-inm .jg-ba-campo{scroll-margin:70px}
+@media(max-height:500px) and (min-width:560px){
+html.jg-cel-sala.jg-inm .jg-basta{min-height:calc(var(--vv,100dvh) - 37px)}
+html.jg-cel-sala.jg-inm .jg-ba-asientos{order:0;flex:1 1 0;min-width:0}
+html.jg-cel-sala.jg-inm .jg-ba-dos{display:grid;grid-template-columns:minmax(0,1fr) 168px;gap:8px}
+html.jg-cel-sala.jg-inm .jg-ba-papel{padding-top:10px}
+html.jg-cel-sala.jg-inm .jg-ba-lado{position:sticky;top:42px;bottom:auto;align-self:start;margin:0;border-radius:12px;padding:8px;gap:6px;max-height:calc(var(--vv,100dvh) - 50px);overflow:auto}
+html.jg-cel-sala.jg-inm .jg-basta[data-vista=escribir] .jg-ba-lado{flex-direction:row;flex-wrap:wrap;justify-content:center}
+html.jg-cel-sala.jg-inm .jg-basta[data-vista=escribir] .jg-ba-prog{flex-basis:100%}
+html.jg-cel-sala.jg-inm .jg-basta[data-vista=escribir] .jg-ba-lado>.btn2{flex:1 1 100%}
+}
+
+/* ===== Pokémon: el combate de la sala y el de la Frontera (pokemon.js) =====
+   La escena se estira con el alto que sobra y los ataques quedan siempre a la
+   vista; el relato, que repite el cuadro de texto, es una tira de dos líneas. */
+html.jg-cel .jg-pk{display:flex;flex-direction:column;overflow:hidden auto;overscroll-behavior:contain;border-radius:0;touch-action:manipulation}
+html.jg-cel .jg-pk .jg-barra{flex:none;display:flex;flex-wrap:nowrap;align-items:center;gap:6px;min-height:44px;margin:0;padding:2px 8px}
+html.jg-cel .jg-pk .jg-fase{font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.jg-cel .jg-pk-fmt{font-size:12px}
+html.jg-cel .jg-pk-barbot{display:flex;flex:none;gap:6px}
+html.jg-cel .jg-pk-barbot .btn2{min-height:40px;padding:0 10px;font-size:13px;white-space:nowrap}
+html.jg-cel .jg-pk-escena{flex:1 0 auto;min-height:0;display:flex;flex-direction:column}
+html.jg-cel .jg-pk-escena>*{flex:1 0 auto}
+html.jg-cel .jg-pk-tira{flex:none;flex-wrap:nowrap;padding:3px 6px}
+html.jg-cel .jg-pk-entren{flex-wrap:nowrap;min-width:0;font-size:12px;gap:4px;padding:2px 6px 2px 2px}html.jg-cel .jg-pk-entren.suya{padding:2px 2px 2px 6px}
+html.jg-cel .jg-pk-bolas{gap:1px}html.jg-cel .jg-pk-bola{width:20px;height:20px}
+html.jg-cel .jg-pk-entren>b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.jg-cel .jg-pk-entren .jg-pk-ent{width:28px;height:28px}
+html.jg-cel .jg-pk-campo{flex:1 1 190px;height:auto;min-height:190px}
+html.jg-cel .jg-pk-ficha{width:54%;font-size:12px;padding:4px 9px 5px}
+html.jg-cel .jg-pk-ficha.mia{bottom:62px}
+html.jg-cel .jg-pk-ficha.suya{top:6px}
+html.jg-cel .jg-pk-vnum{font-size:12px;margin-top:1px}
+html.jg-cel .jg-pk-clima{top:auto;bottom:60px;left:8px;transform:none}
+html.jg-cel .jg-pk-cuadro{min-height:44px;padding:5px 12px;line-height:1.25}
+html.jg-cel .jg-pk-abajo{flex:none;display:flex;flex-direction:column}
+html.jg-cel .jg-pk-control{padding:6px 8px;min-height:0}
+html.jg-cel .jg-pk-control h4{margin:5px 0 4px}
+html.jg-cel .jg-pk :is(.jg-pk-movs){grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+html.jg-cel .jg-pk-mov{min-height:52px;padding:6px 10px;align-content:center}
+html.jg-cel .jg-pk-mov b{padding-right:40px;line-height:1.15}
+html.jg-cel .jg-pk-mov :is(small,.pp){font-size:12px}
+html.jg-cel .jg-pk-mov .ef{font-size:12px;bottom:6px}
+html.jg-cel .jg-pk-extras{margin-top:6px}html.jg-cel .jg-pk-extras label{min-height:40px}
+html.jg-cel .jg-pk-cambios{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:5px}
+html.jg-cel .jg-pk-cambio{min-height:44px;padding:2px 6px 5px 2px;min-width:0}
+html.jg-cel .jg-pk-cambio b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* La ficha de a quién se cambia sube sobre los ataques, en vez de empujarlos fuera */
+html.jg-cel .jg-pk-fcambio{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:20;margin:0;max-height:94dvh;box-sizing:border-box;overflow:auto;box-shadow:0 0 0 100vmax #0009}
+html.jg-cel .jg-pk-facc button{min-height:46px;flex:1}html.jg-cel .jg-pk-fstats small{font-size:12px}
+html.jg-cel .jg-pk-relato{height:50px;max-height:none;padding:5px 12px;border-left:0;border-top:1px solid #ffffff12}
+html.jg-cel .jg-pk>.jg-pie:empty{display:none}
+/* En la batalla el alto es de la escena: fuera el formato, «Mis equipos», el pie y (salvo en la Frontera, con 2 de banca) el relato */
+html.jg-cel .jg-pk:not(:has(.jg-pk-campo)) :is(.jg-pk-relato,.jg-pie),html.jg-cel .jg-pk:has(.jg-pk-campo) :is(.jg-pk-fmt,.jg-pie,[data-x=equipos]),html.jg-cel .jg-pk:not(:has(.jg-pk-campo)) .jg-pk-abajo:has(.jg-pk-control:empty){display:none}
+html.jg-cel .jg-pk-movs~h4{display:none}
+html.jg-cel .jg-pk-movs~.jg-pk-cambios{margin-top:8px}
+html.jg-cel .jg-pk-cambios:has(>:nth-child(4)){grid-template-columns:repeat(5,minmax(0,1fr))}
+html.jg-cel .jg-pk-cambios:has(>:nth-child(6)){grid-template-columns:repeat(3,minmax(0,1fr))}
+html.jg-cel .jg-pk-cambios:has(>:nth-child(4)):not(:has(>:nth-child(6))) .jg-pk-cambio{flex-direction:column;gap:0;padding:0 2px 5px}
+html.jg-cel .jg-pk-cambios:has(>:nth-child(4)):not(:has(>:nth-child(6))) .jg-pk-cambio b{max-width:100%;font-weight:600}
+html.jg-cel .jg-pk-cambios:has(>:nth-child(4)):not(:has(>:nth-child(6))) img.mini{height:32px}
+@media(orientation:portrait){html.jg-cel-sala .jg-pk-relato{display:none}}
+@media(max-height:619px) and (orientation:portrait){html.jg-cel .jg-pk-relato{display:none}html.jg-cel .jg-pk-spr.mia img{transform:scale(1.5) translateY(var(--pie,0px))}html.jg-cel .jg-pk-spr.suya img{transform:scale(1.2) translateY(var(--pie,0px))}html.jg-cel .jg-pk-mov{min-height:46px}}
+/* Elegir equipo: el entrenador en una tira, los equipos grandes, «Listo» siempre abajo */
+html.jg-cel .jg-pk-elige{display:flex;flex-direction:column;gap:10px;padding:8px 8px 0}
+html.jg-cel .jg-pk-tarjeta-ent{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;padding:8px 10px;align-items:center;border-radius:12px}
+html.jg-cel .jg-pk-te-cab small{font-size:12px;letter-spacing:.06em}html.jg-cel .jg-pk-te-cab b{font-size:19px}
+html.jg-cel .jg-pk-te-img{height:76px;width:84px;overflow:hidden}
+html.jg-cel .jg-pk-te-img .jg-pk-ent.enorme{width:76px;height:76px}html.jg-cel .jg-pk-te-img .jg-pk-ent.enorme b{width:64px;height:64px;font-size:32px}
+html.jg-cel .jg-pk-ents{grid-column:1/-1;display:flex;overflow-x:auto;scrollbar-width:none;margin:0 -10px;padding:2px 10px}
+html.jg-cel .jg-pk-entop{flex:none;touch-action:pan-x}
+html.jg-cel .jg-pk-te-equipos{flex:1 0 auto}
+html.jg-cel .jg-pk-eqcartas{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+html.jg-cel :is(.jg-pk-eqcab small,.jg-pk-eqcab em,.jg-pk-eqerr,.jg-pk-previa-pk small){font-size:12px}
+html.jg-cel .jg-pk-previa{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+html.jg-cel .jg-pk-previa-pk img{height:56px}
+html.jg-cel .jg-pk-elige-pie{position:sticky;bottom:0;z-index:5;flex-wrap:nowrap;gap:10px;margin:0 -8px;padding:6px 10px calc(8px + env(safe-area-inset-bottom));background:#121826}
+html.jg-cel .jg-pk-elige-pie .jg-pk-vs{gap:6px;min-width:0}
+html.jg-cel .jg-pk-elige-pie .jg-pk-ent.grande{width:38px;height:38px;border-radius:10px}html.jg-cel .jg-pk-elige-pie .jg-pk-ent.grande b{font-size:18px}
+html.jg-cel .jg-pk-elige-pie .jg-pk-vs-x{font-size:15px}
+html.jg-cel .jg-pk-listo{flex:1;min-width:0;padding:0 10px;height:50px}
+@media(orientation:landscape){
+html.jg-cel .jg-pk:has(.jg-pk-campo){display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1.15fr) minmax(0,1fr);overflow:hidden}
+html.jg-cel .jg-pk:has(.jg-pk-campo) .jg-barra{grid-column:2;grid-row:1;min-height:38px}
+html.jg-cel .jg-pk:has(.jg-pk-campo) .jg-pk-barbot .btn2{min-height:34px}
+html.jg-cel .jg-pk:has(.jg-pk-campo) .jg-pk-escena{grid-column:1;grid-row:1/3}
+html.jg-cel .jg-pk:has(.jg-pk-campo) .jg-pk-abajo{grid-column:2;grid-row:2;min-height:0;overflow-y:auto}
+html.jg-cel .jg-pk:has(.jg-pk-campo) .jg-pie{display:none}
+html.jg-cel .jg-pk:has(.jg-pk-campo) .jg-pk-relato{display:block;flex:1 0 40px}
+html.jg-cel .jg-pk-mov{min-height:46px}
+html.jg-cel .jg-pk-ficha{width:50%}
+html.jg-cel .jg-pk-fcambio{padding:6px 10px}html.jg-cel .jg-pk-fcab img.mini{width:40px;height:40px}html.jg-cel :is(.jg-pk-fmovs,.jg-pk-fstats,.jg-pk-facc){margin-top:5px}
+html.jg-cel .jg-pk-elige{display:grid;grid-template-columns:230px minmax(0,1fr)}
+html.jg-cel .jg-pk-previa{grid-template-columns:repeat(6,minmax(0,1fr))}
+html.jg-cel .jg-pk-elige-pie .jg-pk-vs-lado small{display:none}
+}
+/* El editor de equipos: hoja completa; primero la lista en una fila, luego el equipo */
+html.jg-cel .jg-pk-capa{padding:0;place-items:stretch}
+html.jg-cel .jg-pk-ed{width:100%;max-width:none;height:100dvh;max-height:none;border:0;border-radius:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);box-sizing:border-box}
+html.jg-cel .jg-pk-edcab{flex:none;gap:8px;padding:4px 6px 4px 12px}
+html.jg-cel .jg-pk-edcab h2{font-size:17px;white-space:nowrap}
+html.jg-cel .jg-pk-entsel{min-width:0;flex:0 1 auto}html.jg-cel .jg-pk-entsel select{max-width:130px}
+html.jg-cel .jg-pk-x{flex:none;width:44px;height:44px}
+/* 16 px: con menos, el iPhone agranda la página al escribir */
+html.jg-cel .jg-pk-ed :is(select,input:not([type=checkbox]):not([type=radio]),textarea){height:40px;font-size:16px;width:100%;box-sizing:border-box}
+html.jg-cel .jg-pk-ed textarea{height:auto}
+html.jg-cel .jg-pk-ed input[type=checkbox]{width:26px;height:26px}
+html.jg-cel .jg-pk-ed :is(.btn,.btn2){min-height:42px}
+html.jg-cel .jg-pk-ed :is(.jg-pk-edfila label,.jg-pk-movs label,.jg-pk-setdatos>label,.jg-pk-hueco,.jg-pk-eqfila small,.jg-pk-movs small){font-size:12px}
+html.jg-cel .jg-pk-ed :is(.jg-pk-edfila,.jg-pk-movs,.jg-pk-setdatos) label{min-width:0}
+html.jg-cel .jg-pk-edfila{flex-wrap:nowrap}
+html.jg-cel .jg-pk-edfila label.corto{min-width:58px}
+html.jg-cel .jg-pk-set{padding:8px;min-width:0}
+html.jg-cel .jg-pk-setcab{gap:8px;align-items:flex-start}
+html.jg-cel .jg-pk-setspr{width:64px;height:64px}
+html.jg-cel .jg-pk-stats :is(th,td){padding:3px}html.jg-cel .jg-pk-stats input{width:68px!important}
+html.jg-cel .jg-pk-stats td:last-child{min-width:84px}
+html.jg-cel .jg-pk-eqed{padding:8px 8px 0;min-width:0}
+html.jg-cel .jg-pk-eqed>.jg-pk-edacc{position:sticky;min-height:58px;box-sizing:border-box;bottom:0;z-index:3;margin:0 -8px;padding:6px 8px 8px;background:#121826;border-top:1px solid #ffffff14;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+html.jg-cel .jg-pk-edacc>button{flex:none}
+html.jg-cel .jg-pk-eqfila .jg-pk-minis{display:flex}html.jg-cel .jg-pk-eqfila .jg-pk-minis img{width:25px;height:25px;object-fit:contain}
+@media(orientation:portrait){
+html.jg-cel .jg-pk-edcuerpo{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+html.jg-cel .jg-pk-eqlista{display:flex;flex-wrap:nowrap;align-items:stretch;padding:8px;border-right:0;border-bottom:1px solid #ffffff14;overflow:auto hidden;scrollbar-width:none;max-height:none}
+html.jg-cel .jg-pk-eqlista:has(>.jg-nota){flex-wrap:wrap}
+html.jg-cel .jg-pk-eqbotones{flex:none;flex-wrap:nowrap;margin:0;align-items:center}
+html.jg-cel .jg-pk-eqbotones .btn2{max-width:104px;white-space:normal;line-height:1.1;font-size:13px}
+html.jg-cel .jg-pk-eqlista:has(>.jg-nota) .jg-pk-eqbotones .btn2{max-width:none}
+html.jg-cel .jg-pk-eqfila{flex:none;width:172px}
+}
+@media(orientation:landscape){html.jg-cel .jg-pk-edcuerpo{grid-template-columns:220px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}html.jg-cel .jg-pk-huecos{grid-template-columns:repeat(6,minmax(0,1fr))}html.jg-cel .jg-pk-eqlista{max-height:none}}
+
+/* ===== Frontera Batalla (html.jg-cel-frontera) =====
+   Es del club pero la pinta la página: sin marco no le tocaba `jg-cel-solo` y
+   seguía con la cabecera del sitio y las burbujas encima. Su cabecera es la barra. */
+html:not(.jg-cel-frontera) .jg-fr-son{display:none}
+html.jg-cel-frontera,html.jg-cel-frontera body{overflow:hidden;height:100%;overscroll-behavior:none}
+html.jg-cel-frontera :is(.head,.bar,.rp-fab,.jg-cg-fab,.jg-riel,.i18n-flota){display:none!important}
+html.jg-cel-frontera #pantalla{position:fixed;inset:0;z-index:5;margin:0;max-width:none;padding:0}
+html.jg-cel-frontera .jg-fr{position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;margin:0;border:0;border-radius:0;box-sizing:border-box;overflow:hidden auto;overscroll-behavior:contain;padding:env(safe-area-inset-top) calc(8px + env(safe-area-inset-right)) 0 calc(8px + env(safe-area-inset-left));touch-action:manipulation}
+html.jg-cel-frontera .jg-fr>*{flex:none}
+html.jg-cel-frontera .jg-fr-cab{position:sticky;top:0;z-index:6;flex-wrap:nowrap;gap:6px;height:44px;margin:0 -8px;padding:0 6px;background:#121826;border-bottom:1px solid #ffffff14}
+html.jg-cel-frontera .jg-fr-cab>div{min-width:0}
+html.jg-cel-frontera .jg-fr-cab small{display:none}
+html.jg-cel-frontera .jg-fr-cab h2{margin:0;font-size:16px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.jg-cel-frontera .jg-fr-cab p{font-size:12px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.jg-cel-frontera :is(.jg-fr-cab .btn2,.jg-fr-son){flex:none;width:40px;height:38px;padding:0;font-size:0;display:grid;place-items:center}
+html.jg-cel-frontera .jg-fr-cab .btn2:first-child::before{content:"←";font-size:18px}
+html.jg-cel-frontera .jg-fr-cab .btn2[data-x=reglas]::before{content:"📖";font-size:17px}
+html.jg-cel-frontera .btn2.jg-fr-son{font-size:17px}
+html.jg-cel-frontera .jg-fr-nivel{flex-wrap:nowrap}html.jg-cel-frontera .jg-fr-nivel .btn2{flex:1;min-height:42px}
+html.jg-cel-frontera .jg-fr-insts{gap:8px}
+html.jg-cel-frontera .jg-fr-inst{grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;padding:10px;align-items:center}
+html.jg-cel-frontera .jg-fr-inst-ico{font-size:30px}
+html.jg-cel-frontera .jg-fr-inst>:is(p,.btn,.jg-nota){grid-column:1/-1}
+html.jg-cel-frontera .jg-fr-inst>p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+html.jg-cel-frontera .jg-fr-inst dl{grid-column:3;grid-row:1;margin:0;gap:12px;text-align:center}
+html.jg-cel-frontera .jg-fr-inst dt{font-size:12px;letter-spacing:0;text-transform:none}
+html.jg-cel-frontera .jg-fr-inst dd{font-size:18px;line-height:1}
+html.jg-cel-frontera .jg-fr-inst>.btn{min-height:44px}
+html.jg-cel-frontera .jg-fr-inst>.jg-fr-mini{grid-column:1/-1;min-height:40px;justify-self:stretch}
+html.jg-cel-frontera .jg-fr-info{margin-bottom:12px}
+html.jg-cel-frontera .jg-fr-equipos{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}html.jg-cel-frontera .jg-fr-equipos .btn2{flex:none;min-height:42px}
+html.jg-cel-frontera .jg-fr-sets{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+html.jg-cel-frontera .jg-fr-set{padding:4px;gap:2px;align-content:start;min-width:0}
+html.jg-cel-frontera .jg-fr-set .jg-fr-spr{width:60px;height:60px}
+html.jg-cel-frontera .jg-fr-set b{font-size:13.5px}
+html.jg-cel-frontera .jg-fr-set small{font-size:12px;line-height:1.25;overflow-wrap:anywhere}
+html.jg-cel-frontera .jg-fr-h4{margin:0}
+html.jg-cel-frontera .jg-fr-pie{position:sticky;bottom:0;z-index:5;flex-wrap:nowrap;gap:6px;margin:auto -8px 0;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#121826;border-top:1px solid #ffffff14}
+html.jg-cel-frontera .jg-fr-pie>button{flex:1 1 auto;min-height:48px;padding:0 8px}
+html.jg-cel-frontera .jg-fr-duelo{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:4px;padding:12px 6px;flex:1 0 auto}
+html.jg-cel-frontera .jg-fr-duelo .jg-pk-ent.enorme{width:120px;height:120px}html.jg-cel-frontera .jg-fr-duelo .jg-pk-ent.enorme b{width:100px;height:100px}
+html.jg-cel-frontera .jg-fr-mis .jg-fr-spr{width:44px;height:44px}
+html.jg-cel-frontera .jg-fr-res{padding:16px;flex:1 0 auto;align-content:center}
+/* El combate: tira de datos y el resto para la batalla */
+html.jg-cel-frontera .jg-fr:has(#frPelea){overflow:hidden;gap:0;padding-bottom:env(safe-area-inset-bottom)}
+html.jg-cel-frontera .jg-fr-hud{flex-wrap:nowrap;align-items:center;gap:8px;height:40px;font-size:12.5px;padding:0;white-space:nowrap}
+html.jg-cel-frontera .jg-fr-hud>span:first-child{overflow:hidden;text-overflow:ellipsis}
+html.jg-cel-frontera #frPelea{flex:1 1 0;min-height:0;margin:0 -8px;display:flex}
+html.jg-cel-frontera #frPelea>.jg-pk{flex:1;min-width:0;border:0}
+html.jg-cel-frontera #frPelea .jg-pk-fmt{display:none}
+@media(orientation:landscape){
+html.jg-cel-frontera .jg-fr-cab{height:38px}html.jg-cel-frontera :is(.jg-fr-cab .btn2,.jg-fr-son){height:34px}
+html.jg-cel-frontera .jg-fr{gap:5px}
+html.jg-cel-frontera .jg-fr-hud{height:34px}
+html.jg-cel-frontera .jg-fr-nivel .btn2{min-height:36px}
+html.jg-cel-frontera .jg-fr-insts{grid-template-columns:repeat(3,minmax(0,1fr))}
+html.jg-cel-frontera .jg-fr-inst{align-content:space-between;gap:4px 6px}
+html.jg-cel-frontera .jg-fr-inst h3{font-size:15px}
+html.jg-cel-frontera .jg-fr-inst dl{grid-column:1/-1;grid-row:auto;justify-content:center}html.jg-cel-frontera .jg-fr-inst dl div{display:flex;gap:5px;align-items:baseline}
+html.jg-cel-frontera .jg-fr-sets{grid-template-columns:repeat(6,minmax(0,1fr))}
+html.jg-cel-frontera .jg-fr-set .jg-fr-spr{width:48px;height:48px}
+html.jg-cel-frontera .jg-fr-pie{padding-top:4px;padding-bottom:4px}html.jg-cel-frontera .jg-fr-pie>button{min-height:42px}
+html.jg-cel-frontera .jg-fr-duelo{padding:4px}html.jg-cel-frontera .jg-fr-duelo .jg-pk-ent.enorme{width:90px;height:90px}html.jg-cel-frontera .jg-fr-duelo .jg-pk-ent.enorme b{width:80px;height:80px;font-size:40px}
+}
+/* Basta, revisión: el voto con el dedo y sin perder media pantalla en la explicación */
+html.jg-cel-sala.jg-inm .jg-ba-voto button,html.jg-cel-sala.jg-inm .jg-ba-r.con-votos .jg-ba-voto button{width:42px;height:42px;min-height:0}
+html.jg-cel-sala.jg-inm .jg-basta[data-vista=revisar] .jg-ba-sub{display:none}
+html.jg-cel-sala.jg-inm .jg-ba-papel.suave{padding-left:44px;padding-right:8px}
+html.jg-cel-sala.jg-inm .jg-ba-revisar :is(.jg-ba-tit,.jg-ba-cual){display:none}
+html.jg-cel-sala.jg-inm .jg-basta[data-vista=revisar] .jg-ba-papel.suave{padding:14px 8px 14px 12px;background-image:var(--ba-grano),linear-gradient(var(--ba-papel),var(--ba-papel))}
+html.jg-cel-sala.jg-inm .jg-basta[data-vista=revisar] .jg-ba-papel.suave::before{display:none}
+html.jg-cel-sala.jg-inm .jg-ba-tit.grande{font-size:28px;margin-top:0}
+html.jg-cel-sala.jg-inm .jg-ba-resumen{min-height:0;padding-top:0}
+@media(max-height:500px) and (min-width:560px){
+html.jg-cel-sala.jg-inm .jg-basta[data-vista=revisar] :is(.jg-ba-pasos,.jg-ba-sumas){display:none}
+html.jg-cel-sala.jg-inm .jg-ba-lado .jg-ba-letra.grande{width:64px;height:60px;font-size:44px}
+html.jg-cel-sala.jg-inm .jg-ba-uno .jg-ba-tarjeta h4{font-size:24px}
+}
+html.jg-cel-sala.jg-inm .jg-ba-asientos{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none}
+html.jg-cel-sala.jg-inm .jg-ba-cab{flex-wrap:wrap}
+html.jg-cel-sala.jg-inm .jg-ba-reloj{font-size:20px;padding:2px 8px;gap:4px;min-height:0}
+@media(max-height:500px) and (min-width:560px){html.jg-cel-sala.jg-inm .jg-ba-cab{flex-wrap:nowrap}}
+html.jg-cel-sala.jg-inm .jg-ba-lado>.btn{white-space:nowrap;font-size:19px;padding-inline:6px}
+html.jg-cel-sala.jg-inm .jg-ba-nom{white-space:nowrap}
+
+/* Dibuja Pro: la mesa de borde a borde, colores que el dedo acierta, y con el
+   teclado abierto lo que se escribe (y lo que se adivina) queda a la vista. */
+html.jg-cel-sala.jg-inm .jg-partida-layout:has(.jg-garabato){padding:0}
+html.jg-cel-sala.jg-inm .jg-garabato{min-height:calc(var(--vv,100dvh) - 45px - env(safe-area-inset-top));border-radius:0;padding:2px 10px 6px}
+html.jg-cel-sala.jg-inm .jg-gb-cabeza{top:0;min-height:40px;margin:0 -10px;padding:0 12px;border-radius:0}
+html.jg-cel-sala.jg-inm .jg-gb-reloj{width:38px;height:38px}
+html.jg-cel-sala.jg-inm .jg-gb-taller{gap:6px;touch-action:manipulation}
+html.jg-cel-sala.jg-inm .jg-gb-taller .jg-gb-envio{padding:4px 10px calc(4px + env(safe-area-inset-bottom));margin:0 -10px;background:none}
+html.jg-cel-sala.jg-inm .jg-gb-taller .jg-gb-boton{min-height:46px}
+html.jg-cel-sala.jg-inm .jg-gb-responde{bottom:6px}
+html.jg-cel-sala.jg-inm .jg-gb-colores{padding:4px 6px;gap:4px 10px}
+html.jg-cel-sala.jg-inm .jg-gb-paleta{gap:0}
+html.jg-cel-sala.jg-inm .jg-gb-paleta .jg-gb-c{width:100%;height:36px;aspect-ratio:auto;border:0;border-radius:0;background-clip:content-box;padding:0;box-shadow:none;clip-path:inset(1.5px 1px round 9px)}
+html.jg-cel-sala.jg-inm .jg-gb-paleta .jg-gb-c:not(.sel){box-shadow:inset 0 0 0 2.5px #0000001f}
+html.jg-cel-sala.jg-inm .jg-gb-paleta .jg-gb-c.sel{box-shadow:inset 0 0 0 4px var(--gb-tinta),inset 0 0 0 6.5px var(--gb-papel)}
+html.jg-cel-sala.jg-inm .jg-gb-tonos .jg-gb-c{height:34px;aspect-ratio:auto}
+html.jg-cel-sala.jg-inm .jg-gb-grosor input{height:36px}
+html.jg-cel-sala.jg-inm .jg-gb-idea,html.jg-cel-sala.jg-inm .jg-gb-escrito .jg-gb-mini{min-height:42px}
+html.jg-cel-sala.jg-inm .jg-gb-reac button{min-width:46px;min-height:46px}
+html.jg-cel-sala.jg-inm .jg-gb-escrito textarea{user-select:text;-webkit-user-select:text}
+html.jg-cel-teclado.jg-inm .jg-gb-cabeza{min-height:34px}
+html.jg-cel-teclado.jg-inm :is(.jg-gb-asientos,.jg-gb-pie,.jg-gb-escrito .jg-gb-estado,.jg-gb-escrito .jg-gb-consigna>span){display:none}
+html.jg-cel-teclado.jg-inm .jg-gb-escena,html.jg-cel-teclado.jg-inm .jg-gb-escrito{min-height:0}
+html.jg-cel-teclado.jg-inm .jg-gb-escrito .jg-gb-papel{padding:8px 12px;gap:6px;transform:none}
+html.jg-cel-teclado.jg-inm .jg-gb-escrito .jg-gb-consigna>b{font-size:16px}
+html.jg-cel-teclado.jg-inm .jg-gb-escrito .jg-gb-cita{margin:0;font-size:22px}
+html.jg-cel-teclado.jg-inm .jg-gb-escrito textarea{font-size:27px;line-height:34px;height:68px;background:repeating-linear-gradient(transparent 0 32px,var(--gb-borde) 32px 34px)}
+html.jg-cel-teclado.jg-inm .jg-gb-ideas{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+html.jg-cel-teclado.jg-inm .jg-gb-ideas>*{flex:none;white-space:nowrap}
+html.jg-cel-teclado.jg-inm .jg-gb-escrito.adivina{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:center;gap:8px}
+html.jg-cel-teclado.jg-inm .jg-gb-escrito.adivina .jg-gb-lamina{width:100%;min-width:0}
+html.jg-cel-teclado.jg-inm .jg-gb-mesa-vivo{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+html.jg-cel-teclado.jg-inm .jg-gb-mesa-vivo>.jg-gb-lamina{width:100%;max-width:none;align-self:center}
+html.jg-cel-teclado.jg-inm .jg-gb-lado{padding:6px;gap:5px;height:calc(var(--vv) - 92px);box-sizing:border-box}
+html.jg-cel-teclado.jg-inm .jg-gb-mesa-vivo .jg-gb-dicen{height:auto;flex:1 1 0;font-size:13px}
+html.jg-cel-teclado.jg-inm .jg-gb-responde{gap:4px;bottom:0}
+html.jg-cel-teclado.jg-inm .jg-gb-responde .jg-gb-boton{padding:0 9px}
+@media(max-height:640px) and (orientation:portrait){
+html.jg-cel-sala.jg-inm .jg-gb-taller .jg-gb-hoja{max-width:calc((100dvh - 330px)*4/3)}
+html.jg-cel-sala.jg-inm .jg-gb-paleta .jg-gb-c{height:32px}
+}
+@media(max-height:500px) and (min-width:560px){
+html.jg-cel-sala.jg-inm .jg-garabato{min-height:calc(var(--vv,100dvh) - 37px);padding:0 10px 4px}
+html.jg-cel-sala.jg-inm .jg-gb-cabeza{min-height:32px}
+html.jg-cel-sala.jg-inm .jg-gb-cabeza .jg-gb-logo{font-size:19px}
+html.jg-cel-sala.jg-inm .jg-gb-reloj{width:30px;height:30px}
+html.jg-cel-sala.jg-inm :is(.jg-gb-asientos,.jg-gb-pie){display:none}
+html.jg-cel-sala.jg-inm .jg-gb-taller{--gb-hoja:calc((100dvh - 80px)*4/3);grid-template-columns:auto minmax(0,var(--gb-hoja)) minmax(150px,190px);grid-template-areas:"h hoja con" "h hoja col" "h hoja env";grid-template-rows:auto 1fr auto;gap:4px 8px}
+html.jg-cel-sala.jg-inm .jg-gb-taller .jg-gb-hoja,html.jg-cel-sala.jg-inm .jg-gb-taller .jg-gb-sitio .jg-gb-hoja{max-width:var(--gb-hoja)}
+html.jg-cel-sala.jg-inm .jg-gb-taller .jg-gb-consigna{flex-direction:column;gap:0;text-align:center}
+html.jg-cel-sala.jg-inm .jg-gb-taller .jg-gb-cita{font-size:20px;line-height:1.05}
+html.jg-cel-sala.jg-inm .jg-gb-taller .jg-gb-envio{position:static;margin:0;padding:0}
+html.jg-cel-sala.jg-inm .jg-gb-taller .jg-gb-envio .jg-gb-boton{width:100%;min-height:42px}
+html.jg-cel-sala.jg-inm .jg-gb-herr{gap:4px;max-height:calc(100dvh - 78px)}
+html.jg-cel-sala.jg-inm .jg-gb-herr :is(.jg-gb-panel,.jg-gb-suelto){grid-template-columns:repeat(4,36px);gap:0;padding:2px}
+html.jg-cel-sala.jg-inm .jg-gb-herr .jg-gb-h{width:36px;height:36px}
+html.jg-cel-sala.jg-inm .jg-gb-colores{width:100%;max-height:none;box-sizing:border-box;padding:4px;gap:2px}
+html.jg-cel-sala.jg-inm .jg-gb-paleta{grid-template-columns:repeat(8,1fr)}
+html.jg-cel-sala.jg-inm .jg-gb-paleta .jg-gb-c{height:32px}
+html.jg-cel-sala.jg-inm .jg-gb-tonos{padding-top:3px}
+html.jg-cel-sala.jg-inm .jg-gb-tonos .jg-gb-c{height:26px}
+html.jg-cel-sala.jg-inm .jg-gb-grosor{grid-template-columns:28px 1fr;align-items:center}
+html.jg-cel-sala.jg-inm .jg-gb-grosor .jg-gb-muestra{height:28px;width:28px}
+html.jg-cel-sala.jg-inm .jg-gb-grosor input{height:28px}
+html.jg-cel-sala.jg-inm .jg-gb-escrito{min-height:0;align-content:start}
+html.jg-cel-sala.jg-inm .jg-gb-escrito .jg-gb-papel{padding:10px 16px;gap:8px;transform:none}
+html.jg-cel-sala.jg-inm .jg-gb-escrito.adivina{grid-template-columns:minmax(0,calc((100dvh - 84px)*4/3)) minmax(220px,1fr);gap:12px;align-items:center}
+html.jg-cel-sala.jg-inm .jg-gb-escrito.adivina .jg-gb-lamina{width:100%}
+html.jg-cel-sala.jg-inm .jg-gb-acto{--gb-alto:calc(100dvh - 210px);min-height:0}
+html.jg-cel-sala.jg-inm .jg-gb-dicho{min-height:calc(100dvh - 230px);padding:12px 24px;font-size:36px}
+html.jg-cel-sala.jg-inm .jg-gb-mesa-vivo{grid-template-columns:minmax(0,calc((100dvh - 80px)*4/3)) minmax(220px,1fr);gap:8px}
+html.jg-cel-sala.jg-inm .jg-gb-mesa-vivo>.jg-gb-lamina{max-width:none}
+html.jg-cel-sala.jg-inm .jg-gb-lado{padding:8px;gap:6px}
+}
+@media(max-height:500px) and (min-width:560px){
+html.jg-cel-sala.jg-inm .jg-gb-escrito .jg-gb-ideas{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+html.jg-cel-sala.jg-inm .jg-gb-ideas>*{flex:none}
+}
+
+/* ---------- El panel de sonido (celular.js, abreSonido) ---------- */
+.jg-son-cel{position:fixed;right:8px;z-index:95;display:grid;gap:8px;width:min(290px,calc(100vw - 16px));box-sizing:border-box;padding:10px 12px;border-radius:14px;background:#171a26;color:#fff;border:1px solid #ffffff33;box-shadow:0 10px 30px #0008;font:600 13px system-ui,sans-serif}
+.jg-son-cel>div{display:flex;align-items:center;gap:10px}
+.jg-son-cel button{flex:none;width:44px;height:44px;border:0;border-radius:10px;background:#ffffff1f;color:#fff;font-size:19px}
+.jg-son-cel label{flex:1;min-width:0;display:grid;gap:2px}
+.jg-son-cel input{width:100%;height:28px;margin:0;accent-color:#ffd35c}
+html.jg-cel-sala.jg-inm .jg-garabato:has(.jg-gb-taller.en-vivo) .jg-gb-asientos{display:none}
+html.jg-cel-sala.jg-inm .jg-gb-taller .jg-gb-palabra b{font-size:30px;line-height:1}
+@media(max-height:640px) and (orientation:portrait){html.jg-cel-sala.jg-inm .jg-gb-mesa-vivo .jg-gb-dicen{height:66px}}
+
+/* Type Race: de borde a borde; con el teclado, la carrera cabe justa y no se corre */
+html.jg-cel-sala.jg-inm .jg-partida-layout:has(.jg-tr){padding:0}
+html.jg-cel-sala.jg-inm .jg-tr .trc{border-radius:0;min-height:calc(var(--vv,100dvh) - 45px - env(safe-area-inset-top))}
+html.jg-cel-sala.jg-inm .jg-tr .trc.apretada{height:calc(var(--vv,100dvh) - 45px);min-height:0}
+html.jg-cel-sala.jg-inm .jg-tr .trc.apretada .trc-escena{height:calc(var(--vv,100dvh) - 230px)}
+html.jg-cel-sala.jg-inm .jg-tr .trc-datos{gap:0 12px}
+@media(max-height:500px) and (min-width:560px){html.jg-cel-sala.jg-inm .jg-tr .trc.apretada{height:calc(var(--vv,100dvh) - 37px)}}
+html.jg-cel-sala.jg-inm .jg-tr .trc.apretada .trc-panel{flex:1 1 0;min-height:0;overflow-y:auto}
+html.jg-cel-sala.jg-inm .jg-tr .trc.apretada .trc-pista-txt{display:none}
+html.jg-cel-sala.jg-inm .jg-tr .trc.apretada:has(.trc-tabla) .trc-escena{height:96px}
+html.jg-cel-sala.jg-inm .jg-tr .trc-tabla small{font-size:0}
+html.jg-cel-sala.jg-inm .jg-tr .trc.apretada .trc-escena{height:max(0px,calc(var(--vv,100dvh) - 230px))}
+@media(min-width:560px){html.jg-cel-teclado.jg-inm .jg-tr .trc.apretada :is(.trc-cab,.trc-ruta){display:none}}
+
+/* El Topo: la huerta mide lo que deja la barra (medía la pantalla entera y los
+   botones de Usar y Reportar quedaban cortados bajo el borde) */
+html.jg-cel-sala.jg-inm .jg-partida-layout:has(.jg-tp2){padding:0}
+html.jg-cel-sala.jg-inm .jg-tp2-escena{height:calc(var(--vv,100dvh) - 45px - env(safe-area-inset-top))}
+html.jg-cel-sala.jg-inm .jg-tp2-arriba{left:8px;right:8px;top:8px;gap:8px}
+html.jg-cel-sala.jg-inm .jg-tp2-lista summary{padding:7px 0 5px;margin:-3px 0 -6px}
+html.jg-cel-sala.jg-inm .jg-tp2-rol{min-height:42px}
+html.jg-cel-sala.jg-inm .jg-tp2-botones{right:10px;bottom:calc(10px + env(safe-area-inset-bottom));gap:9px}
+html.jg-cel-sala.jg-inm .jg-tp2-reu .escribe input{font-size:16px;user-select:text;-webkit-user-select:text}
+html.jg-cel-sala.jg-inm .jg-tp2-reu .voz button{min-height:36px}
+html.jg-cel-sala.jg-inm .jg-tp2-acc small{overflow:visible;max-width:none;font-size:11.5px}
+html.jg-cel-sala.jg-inm .jg-tp2-acc.grande small{max-width:86px;font-size:12.5px}
+html.jg-cel-sala.jg-inm .jg-tp2-acc.chico small{font-size:11px}
+@media(max-height:500px) and (min-width:560px){
+html.jg-cel-sala.jg-inm .jg-tp2-escena{height:calc(var(--vv,100dvh) - 37px)}
+html.jg-cel-sala.jg-inm .jg-tp2-tareas{flex-basis:280px}
+html.jg-cel-sala.jg-inm .jg-tp2-cine .txt{padding:8px 16px}
+html.jg-cel-sala.jg-inm .jg-tp2-cine h2{font-size:38px}
+}
+/* En la reunión el chat del juego ya muestra lo mismo: las líneas flotantes tapaban «Saltar» */
+html.jg-cel-sala.jg-inm .jg-partida-layout:has(.jg-tp2-reu)>.jg-chat:not(.abierto){display:none}
+html.jg-cel-sala.jg-inm .jg-tp2-reu .voz .jg-voz-nota:not(.mal){display:none}
+html.jg-cel-teclado.jg-inm .jg-tp2-reu-mesa :is(.retratos,.voz,.pie){display:none}
+html.jg-cel-teclado.jg-inm .jg-tp2-reu-mesa .cuerpo{grid-template:minmax(0,1fr)/minmax(0,1fr)}
+@media(max-height:500px) and (min-width:560px){
+html.jg-cel-sala.jg-inm .jg-tp2-reu-mesa{gap:4px;padding:5px 8px}
+html.jg-cel-sala.jg-inm .jg-tp2-reu-mesa .cuerpo{grid-template-columns:minmax(0,1fr) minmax(250px,42%)}
+html.jg-cel-sala.jg-inm .jg-tp2-reu .charla{position:relative;padding:6px;gap:4px}
+html.jg-cel-sala.jg-inm .jg-tp2-reu .voz{position:absolute;right:8px;top:-17px;z-index:2}
+html.jg-cel-sala.jg-inm .jg-tp2-reu .voz .jg-voz{padding:0;background:none}
+html.jg-cel-sala.jg-inm .jg-tp2-reu .ret .globo{max-width:88px;font-size:11px;padding:3px 6px}
+html.jg-cel-sala.jg-inm .jg-tp2-reu-mesa .titulo>.jg-tp2-ico{width:32px;height:32px;padding:5px}
+}
+html.jg-cel-sala.jg-inm:not(.jg-cel-teclado) .jg-tp2-reu .charla .msgs{padding-top:16px}
+html.jg-cel-sala.jg-inm .jg-partida-layout:has(.jg-tp2)>.jg-chat:not(.abierto){bottom:104px;width:46vw}
+html.jg-cel-sala.jg-inm .jg-mz-panel>*{flex:none}
+@media(max-height:500px) and (min-width:560px){html.jg-cel-sala.jg-inm .jg-mz-falla{display:none}}

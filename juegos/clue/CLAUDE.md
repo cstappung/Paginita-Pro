@@ -74,3 +74,9 @@ is only the postman, like Yemas'. Things that hold it together:
 end to end; `tests/clue-bots.test.cjs` plays full practice games;
 `tests/clue-red.test.cjs` runs several `red.js` frames against a fake room
 through a whole online game and checks the audit comes out clean.
+- **Phone (`html.clue-cel`, set in `main.js`, rules at the end of
+  `estilo.css`):** the whole turn fits one screen; hand, notebook and history
+  live in `#resto`, a drawer opened from `#nav-cel` (kept off-screen, not
+  `display:none`, because the deal animation flies the cards to it). Squares
+  are ~16 px, so a tap only marks the nearest one (`propone`, `ui.prop`) and
+  «Mover aquí» or a second tap confirms; rooms move at once.

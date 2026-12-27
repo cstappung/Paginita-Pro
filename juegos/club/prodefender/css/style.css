@@ -522,3 +522,32 @@ html.pd-horiz .btn.pacto .pc-txt b { font-size: 15px; }
 html.pd-horiz .btn.pacto .pc-b, html.pd-horiz .btn.pacto .pc-m { font-size: 12px; }
 html.pd-horiz .modal-box h2 { font-size: 20px; margin-bottom: 2px; }
 .vol label[hidden] { display: none; }
+
+/* Fuera de la partida, en el teléfono: un solo control de sonido, y la tarjeta del
+   reino entera en la pantalla (con «Jugar» a la vista) sin tener que bajar. */
+html.pd-movil .pd-vol:has(.vj-ctl) { order: 1; }
+html.pd-movil #btn-mute-menu:has(+ .pd-vol .vj-ctl) { display: none; }
+html.pd-movil .btn.small, html.pd-movil .tab { min-height: 40px; }
+html.pd-movil .scr-head { padding: 6px 10px; gap: 6px 10px; }
+html.pd-movil .scr-head h2 { font-size: 21px; }
+html.pd-movil .scr-head .hint { order: 3; flex-basis: 100%; font-size: 12px; }
+html.pd-movil .scr-head .tabs { flex-wrap: nowrap; gap: 5px; }
+html.pd-movil .scr-head .tab { padding: 4px 12px; font-size: 13px; }
+html.pd-movil :is(.lvl-card .lc-actions .btn) { flex: 1; min-height: 46px; }
+html.pd-vert .lvl-card canvas, html.pd-vert .lvl-card .lock { aspect-ratio: 1000 / 440; object-fit: cover; }
+html.pd-horiz .lvl-card canvas, html.pd-horiz .lvl-card .lock { aspect-ratio: 1000 / 190; object-fit: cover; }
+html.pd-horiz .scr-head .hint { display: none; }
+html.pd-horiz .lvl-card .lc-body { padding: 6px 12px 10px; gap: 3px; }
+html.pd-horiz .lvl-card .lc-body > p { display: none; }
+html.pd-horiz .lvl-card .lc-new { flex-wrap: nowrap; overflow: hidden; }
+html.pd-horiz .pd-lado { width: 210px; }
+/* Los avisos tapaban media pantalla justo donde se está poniendo la torre. */
+html.pd-movil #game-main:has(#coloca:not([hidden]):not(.hidden)) #toasts { opacity: 0; pointer-events: none; }
+html.pd-vert .shop-item .nm, html.pd-horiz .shop-item .nm { font-size: 11px; line-height: 1.1; overflow-wrap: anywhere; }
+html.pd-movil .toast { font-size: 12px; }
+html.pd-vert .hud-sis .btn.sq { height: 40px; min-width: 40px; }
+html.pd-horiz #stage > .hud-sis .btn.sq { height: 38px; min-width: 40px; }
+html.pd-horiz .modal-box { padding: 10px 14px; }
+html.pd-horiz .modal-box p { margin: 3px 0; }
+html.pd-horiz .modal-box .acts { margin-top: 6px; gap: 6px; }
+html.pd-movil .modal-box .acts .btn { min-height: 44px; }

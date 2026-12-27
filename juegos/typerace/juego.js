@@ -202,7 +202,7 @@
     $("inicio").hidden = true; $("carrera").hidden = false;
     if (escena) escena.para();
     raiz.classList.add("tr-corriendo"); raiz.classList.toggle("tr-con-tabla", !!rank);
-    if (Club) { if (rank) Club.category(rank); if (Club.inmersivo) Club.inmersivo(true); }
+    if (Club) { if (rank) Club.category(rank); if (Club.inmersivo) Club.inmersivo(true, { apaisado: true }); }
     const tab = run.tab = T.crear($("carrera"), { tu: "Tú", alSalir: sale, salir: viajeM ? "‹ Mapa" : "‹ Volver" });
     const mudo = document.createElement("button"); mudo.type = "button"; mudo.className = "trc-salir tr-mudo";
     const pintaMudo = () => { const m = window.VolumenJuego && VolumenJuego.silenciado(); mudo.textContent = m ? "🔇" : "🔊"; mudo.setAttribute("aria-label", m ? "Activar el sonido" : "Silenciar"); };

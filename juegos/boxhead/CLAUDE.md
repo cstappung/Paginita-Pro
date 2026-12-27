@@ -162,6 +162,8 @@ standing directs the enemies, as in Yemas' zombies. Things to keep:
 - Site logros stay at ten per game (a test pins it), so the goals past 40 are
   the game's own medals.
 
+- **Phone**: landscape only (`../gira.js` over the HUD; its `gira` event pauses the practice). Tapping a weapon slot picks it (`accion(2, id)`).
+
 ## More detail: `CLAUDE-DETALLE.md` (not auto-loaded)
 
 These parts were moved to `CLAUDE-DETALLE.md` next to this file to keep the context small. Never Read it whole: `grep -n` a word from the list, then Read just that part with `offset`/`limit` (`grep -n "^#" CLAUDE-DETALLE.md` lists every section). New delivery notes and long explanations go there; this file keeps only what every edit needs.

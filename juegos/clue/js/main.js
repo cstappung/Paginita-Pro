@@ -497,6 +497,7 @@
     const lay = distribuye(est);
     let h = "";
     const al = destinos();
+    if (ui.prop != null && !(al && al.casillas.has(ui.prop))) ui.prop = null;
     if (al) {
       al.casillas.forEach((_, p) => {
         const [x, y] = M.xy(p);
@@ -520,6 +521,10 @@
       const p = anim[i] || lay.tok[i];
       if (p) h += tokenSvg(i, p.x, p.y, (lay.tok[i] || p).r || S * 0.43, i === turnoI);
     });
+    if (ui.prop != null) {
+      const [x, y] = M.xy(ui.prop);
+      h += '<g class="prop" pointer-events="none"><circle cx="' + (x + .5) * S + '" cy="' + (y + .5) * S + '" r="' + S * .95 + '"/><circle cx="' + (x + .5) * S + '" cy="' + (y + .5) * S + '" r="' + S * .3 + '"/></g>';
+    }
     $("dina").innerHTML = h;
   }
 
@@ -1172,7 +1177,7 @@
     const pasoLibre = est.paso === "inicio" || est.paso === "accion" || est.paso === "tras";
     const pas = miTurno && est.paso === "inicio" && f >= 0 && M.enSala(est.fichas[f]) ? M.pasadizoDe(M.salaDe(est.fichas[f])) : null;
     const dadosVis = est.dados && est.fase === "jugando" && (est.paso !== "inicio" || tirado());
-    const firma = JSON.stringify([est.fase, est.turno, est.paso, est.puedeSugerir, est.dados, ui.rolling, ui.falsos, tirado(), ui.busy, est.debe, est.sug && [est.sug.espera, est.sug.mostro, est.sug.pasaron], Object.keys(est.eliminados), Object.keys(est.fuera), est.ganador, conn.mirando, f >= 0 ? est.fichas[f] : 0, est.personajes, ui.finCerrado, priv.mano && priv.mano.length]);
+    const firma = JSON.stringify([ui.prop, est.fase, est.turno, est.paso, est.puedeSugerir, est.dados, ui.rolling, ui.falsos, tirado(), ui.busy, est.debe, est.sug && [est.sug.espera, est.sug.mostro, est.sug.pasaron], Object.keys(est.eliminados), Object.keys(est.fuera), est.ganador, conn.mirando, f >= 0 ? est.fichas[f] : 0, est.personajes, ui.finCerrado, priv.mano && priv.mano.length]);
     if (firma === firmas.accion) return;
     firmas.accion = firma;
 
@@ -1196,6 +1201,7 @@
       if (soyJ) {
         const b = ui.busy;
         h += '<div class="botones">' +
+          (ui.prop != null ? '<button class="btn primario" data-act="mover" data-ok="1" data-a="' + ui.prop + '">Mover aquí</button>' : "") +
           '<button class="btn primario" data-act="tirar"' + (miTurno && est.paso === "inicio" && !tirado() && !ui.rolling && !b ? "" : " disabled") + ">Tirar dados</button>" +
           '<button class="btn" data-act="pasadizo"' + (pas && !b ? "" : " disabled") + ">Usar pasadizo" + (pas ? " (" + esc(M.PASADIZOS.find(q => q.a === M.salaDe(est.fichas[f]) || q.b === M.salaDe(est.fichas[f])).n) + ")" : "") + "</button>" +
           '<button class="btn" data-act="abre-sug"' + (miTurno && est.puedeSugerir && !b ? "" : " disabled") + ">Sugerir</button>" +
@@ -1536,9 +1542,41 @@
     pinta();
   }
 
+  /* ---------- celular ----------
+     `html.clue-cel` (estilo.css): el tablero entero y los botones de una vez, y
+     cartas, historial y libreta en un cajón que sube desde abajo. La casilla
+     mide 16 px: el toque marca la más cercana y se confirma con «Mover aquí»
+     (o tocándola otra vez); las salas, que son grandes, van directo. */
+  const CEL = (() => { const m = w => w.matchMedia("(pointer:coarse)").matches && Math.min(w.innerWidth, w.innerHeight) <= 600; try { return m(window.top); } catch (e) { return m(window); } })();
+  if (CEL) {
+    document.documentElement.classList.add("clue-cel");
+    const nav = document.createElement("nav");
+    nav.id = "nav-cel";
+    nav.innerHTML = [["mano", "🂠 Mis cartas"], ["lib", "📒 Libreta"], ["hist", "📜 Historial"]].map(x => '<button type="button" data-act="cajon" data-c="' + x[0] + '">' + x[1] + "</button>").join("");
+    $("rejilla").appendChild(nav);
+  }
+  function abreCajon(c) {
+    document.documentElement.dataset.cajon = c;
+    document.querySelectorAll("#nav-cel button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.c === c)));
+    if (c === "lib" || c === "hist") { ui.tab = c; firmas.libreta = ""; pintaTabs(); pintaLibreta(); }
+  }
+  function propone(ev) {
+    const al = destinos(), T = $("tablero"), m = T.getScreenCTM();
+    if (!al || !m || ui.busy) return;
+    let mejor = null, dd = 34;
+    al.casillas.forEach((_, p) => {
+      const [x, y] = M.xy(p), d = Math.hypot(m.a * (x + .5) * S + m.e - ev.clientX, m.d * (y + .5) * S + m.f - ev.clientY);
+      if (d < dd) { dd = d; mejor = p; }
+    });
+    if (mejor == null) return;
+    if (mejor === ui.prop) { ui.prop = null; hacer({ t: "mueve", a: mejor, v: "dado" }); return; }
+    ui.prop = mejor; pintaDinamico(); pintaAccion();
+  }
+
   document.addEventListener("click", ev => {
     const el = ev.target.closest && ev.target.closest("[data-act]");
-    if (!el) return;
+    if (CEL && document.documentElement.dataset.cajon && ev.target.closest && ev.target.closest("#caja-tablero")) { abreCajon(""); return; }
+    if (!el) { if (CEL && ev.target.closest && ev.target.closest("#tablero")) propone(ev); return; }
     const act = el.dataset.act;
     try {
       switch (act) {
@@ -1569,7 +1607,12 @@
         case "tab": ui.tab = el.dataset.tab; firmas.libreta = ""; pintaTabs(); pintaLibreta(); return;
         case "marca": ciclaMarca(el.dataset.k); return;
         case "tirar": tirar(); return;
-        case "mover": hacer({ t: "mueve", a: Number(el.dataset.a), v: "dado" }); return;
+        case "mover": {
+          const a = Number(el.dataset.a);
+          if (CEL && a < M.SALA && !el.dataset.ok) { propone(ev); return; }
+          ui.prop = null; hacer({ t: "mueve", a, v: "dado" }); return;
+        }
+        case "cajon": abreCajon(document.documentElement.dataset.cajon === el.dataset.c ? "" : el.dataset.c); return;
         case "pasadizo": {
           const f = miAsiento(), q = M.pasadizoDe(M.salaDe(est.fichas[f]));
           if (q) hacer({ t: "mueve", a: M.SALA + q.a, v: "pasadizo" });

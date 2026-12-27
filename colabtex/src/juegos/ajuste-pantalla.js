@@ -15,9 +15,12 @@
    con un mínimo de 520-560 px, se estira o encoge hasta el borde de abajo
    de la ventana; con el celular apaisado ese mínimo dejaba medio juego fuera. */
 import AjustePantalla from "../../../juegos/club/ajuste.js";
+import { LLENO } from "./celular.js";
 
 export const MARCOS = new Set(["yemas", "yemas2", "boxhead", "trastienda", "tulones", "hero", "haxball", "worms", "clue", "cantapollo"]);
 export const SIN_AJUSTE = new Set(["tetris", "basta", "topo", "garabato", "typerace", "uno", "mkw", "bt3", ...MARCOS]);
+/* Cartas y dados: en el celular reparten ellos mismos el alto (juegos/celular.css, «Mesas de cartas y dados»). */
+export const MESA_LLENA = new Set(["flip7", "cacho", "presidente", "spicy", "memazo"]);
 /* El alto del marco: lo que queda desde su borde de arriba hasta el de abajo de la ventana. */
 export const altoMarco = (altoVentana, arribaDelMarco) => Math.max(240, Math.round(altoVentana - arribaDelMarco - 8));
 
@@ -38,7 +41,7 @@ function altoSecundario(host) {
 
 export function crearAjuste({ host, pantalla, activo, juego }) {
   let propio = false, observador = null, espera = 0, anchoLleno = 0;
-  const fuera = () => !activo() || SIN_AJUSTE.has(juego());
+  const fuera = () => !activo() || SIN_AJUSTE.has(juego()) || (enCel() && (LLENO.has(juego()) || MESA_LLENA.has(juego())));
   /* Lo que sobra (o falta, negativo) bajo el juego. No vale `scrollHeight`
      solo, que nunca baja del alto de la ventana: no diría cuánto hueco queda
      para crecer. Se mide el borde de abajo del contenedor del juego más el
@@ -85,7 +88,9 @@ export function crearAjuste({ host, pantalla, activo, juego }) {
     if (!f || !f.offsetParent) return;
     host.dataset.marco = "1";
     const arriba = f.getBoundingClientRect().top - pantalla.getBoundingClientRect().top + pantalla.scrollTop;
-    f.style.setProperty("height", altoMarco(pantalla.clientHeight, arriba) + "px", "important");
+    // En el celular, hasta el borde: solo se guarda el sitio de la barra del sistema.
+    const alto = enCel() ? pantalla.clientHeight + 8 - (parseFloat(getComputedStyle(pantalla).paddingBottom) || 0) : pantalla.clientHeight;
+    f.style.setProperty("height", altoMarco(alto, arriba) + "px", "important");
     f.style.setProperty("min-height", "0px", "important");
   }
 

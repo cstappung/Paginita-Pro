@@ -144,3 +144,35 @@ html.club-pleno .tr-carrera .tr-caja{--tr-tam:clamp(22px,2.6vw,38px)}
 html.club-pleno.tr-corriendo .tr-barra{margin-bottom:8px}
 @media(max-height:560px){html.club-pleno.tr-corriendo .tr-barra{display:none}html.club-pleno .tr-carrera .trc{min-height:calc(100dvh - 12px)}html.club-pleno .tr-carrera .trc-escena{flex-basis:120px;min-height:100px}html.club-pleno .tr-carrera .tr-caja{--tr-tam:20px;--tr-filas:2}html.club-pleno .tr-atajo{display:none}}
 @media(max-width:760px){html.club-pleno .tr-carrera .tr-caja{--tr-tam:22px}}
+/* Celular (html.club-cel, conexion.js): marca, modos y sonido en una fila, y «Correr»
+   siempre bajo el pulgar. Con el teclado abierto la carrera ocupa justo lo que se ve. */
+html.club-cel .tr-hoja{padding:0}
+html.club-cel .tr-marca{display:none}
+html.club-cel .tr-barra{display:flex;flex-wrap:nowrap;gap:6px;padding:5px 8px;margin:0;border-radius:0;min-height:0}
+html.club-cel .tr-modos{flex:1 1 0;min-width:0;order:0;width:auto;margin:0}
+html.club-cel .tr-modos button{padding-inline:4px;min-height:40px;font-size:13.5px;white-space:nowrap}
+html.club-cel .tr-vol{flex:none;margin:0}
+html.club-cel .tr-parada{margin-top:0;border-radius:0}
+html.club-cel .tr-accion{position:sticky;bottom:0;z-index:3;padding:6px 0 calc(6px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--tr-papel,#fffaf0) 22%)}
+html.club-cel .trc{border-radius:0}
+html.club-cel.tr-corriendo .tr-barra{display:none}
+html.club-cel .trc.apretada .trc-panel{overflow-y:auto}
+html.club-cel .trc-pista-txt{font-size:13px;margin-top:4px}
+@media(max-height:500px) and (min-width:560px){
+html.club-cel .tr-parada{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
+html.club-cel .tr-escena{height:auto;min-height:0}
+html.club-cel .tr-ficha{padding:6px 12px}
+html.club-cel .tr-rivales li{min-height:0;padding:0}
+html.club-cel .tr-rivales canvas{height:38px;width:auto}
+html.club-cel #pNota{display:none}
+}
+html.club-inm .trc.apretada{height:var(--tr-alto)}
+html.club-inm .trc.apretada .trc-escena{height:clamp(0px,calc(var(--tr-alto) - 186px),230px);min-height:0}
+html.club-inm .trc.apretada .trc-pista-txt{display:none}
+@media(max-height:500px) and (min-width:560px){
+html.club-inm .trc-extra :is(.trc-llegada,h3){margin-block:0}
+html.club-inm .trc-escena{height:calc(100dvh - 190px)}
+html.club-inm .trc-panel{overflow-y:auto}
+}
+html.club-cel .trc-llegada{gap:4px 14px}html.club-cel .trc-llegada p b{font-size:19px}html.club-cel .trc-llegada .gran{font-size:28px}
+@media(max-height:500px) and (min-width:560px){html.club-cel:not(.club-inm) .trc-escena{height:78px}}

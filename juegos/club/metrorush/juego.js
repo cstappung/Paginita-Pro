@@ -24,10 +24,10 @@
    - Se perdona el salto un poco antes de tocar el suelo y un poco después
      de dejarlo (búfer y "tiempo de coyote"): sin eso el salto se siente
      "comido" a toda velocidad. */
-import { crearMundo, PALETAS } from './mundo.js?v=metrorush-16';
-import { Sonido } from './audio.js?v=metrorush-16';
-import './mundo-city.js?v=metrorush-16';                        // CITY: el dibujo de City (se engancha a mundo.js por GANCHOS)
-import { crearCiudad } from './ciudad.js?v=metrorush-16';       // CITY: lo que la carrera hace distinto en City
+import { crearMundo, PALETAS } from './mundo.js?v=metrorush-17';
+import { Sonido } from './audio.js?v=metrorush-17';
+import './mundo-city.js?v=metrorush-17';                        // CITY: el dibujo de City (se engancha a mundo.js por GANCHOS)
+import { crearCiudad } from './ciudad.js?v=metrorush-17';       // CITY: lo que la carrera hace distinto en City
 
 const M = window.MetroRushMotor;                               // el motor (motor.js)
 const MP = window.MetroRushPrueba;                            // la prueba de la carrera, para el antitrampas (prueba.js)
@@ -1295,7 +1295,7 @@ function empezar() {
   $('hud').hidden = false;
   pintaModoHud();                                               // la insignia del modo y lo que el modo no tiene (patinetas)
   mundo.monedasPeligro(!!c.modo.monedasMatan);                  // en «Sin monedas» las monedas se ven rojas: son un peligro
-  if (Club && Club.inmersivo) Club.inmersivo(true);             // en un teléfono vertical, la carrera ocupa toda la pantalla
+  if (Club && Club.inmersivo) Club.inmersivo(true, { apaisado: true });             // en un teléfono vertical, la carrera ocupa toda la pantalla
   sonido.tocaTema(c.estacion.musica);
   bannerEstacion(c.estacion, false);                            // al largar no sale el aviso de Opciones (ya hay bastante que leer)
   if (esTactil && progreso.totales.carreras < 3) aviso('Desliza el dedo: ← → carril · ↑ saltar · ↓ rodar');
@@ -1315,7 +1315,7 @@ function seguirJugando() {
   if (estado !== 'pausa') return;
   cierraPanel(); muestraCapa(null);
   estado = 'jugando'; sonido.tocaTema(c.estacion.musica);
-  if (Club && Club.inmersivo) Club.inmersivo(true);
+  if (Club && Club.inmersivo) Club.inmersivo(true, { apaisado: true });
   if (c.poderes.mochila > 0) sonido.mochila(true);
   prevT = performance.now();
 }
@@ -2077,11 +2077,16 @@ for (const [id, k] of [['optCalidad', 'calidad'], ['optEstilo', 'estilo'], ['opt
     if (k === 'estilo' && (estado === 'portada')) aPortada();
   });
 }
+function pintaMudo() { const b = $('sound-button'); b.setAttribute('aria-pressed', String(!opciones.mudo)); b.classList.toggle('apagado', opciones.mudo); }
 function alternaSonido() {
   opciones.mudo = !opciones.mudo; guardaOpciones();
   sonido.ponMudo(opciones.mudo);
-  const b = $('sound-button'); b.setAttribute('aria-pressed', String(!opciones.mudo)); b.classList.toggle('apagado', opciones.mudo);
+  pintaMudo();
 }
+pintaMudo();
+/* En el teléfono no hay franja del marcador (repetía lo de la portada y la
+   carrera): el 🔊 común va en el lugar del ⛶ de la portada y bajo la pausa. */
+if (document.documentElement.classList.contains('club-cel') && window.VolumenJuego) for (const donde of [document.querySelector('.p-der'), document.querySelector('.hud-der')]) VolumenJuego.control(donde);
 $('sound-button').addEventListener('click', () => { sonido.iniciar(); alternaSonido(); });
 $('btnPausa').addEventListener('click', () => { if (estado === 'jugando') pausar(); else if (estado === 'pausa') seguirJugando(); });
 $('hudPausa').addEventListener('click', () => pausar());

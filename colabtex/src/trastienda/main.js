@@ -352,5 +352,7 @@ const api = window.__trastienda = { para: false, get est() { return est; }, get 
   avanza(n, e = {}, dt = 1 / 60) { for (let i = 0; i < n && corre(); i++) pasos(1, typeof e === "function" ? e(est) : { giro: ctl.mira.giro, alza: ctl.mira.alza, ...e }); this.pinta(dt * Math.min(n, 6)); return { t: est.t, dib: render.info.render.calls, tri: render.info.render.triangles }; },
   pinta(dt = 0) { ex = NaN; dibuja(dt || 0.016, 1); ui.cuadro(est, yo(), 0.016, estado === "juega"); if (estado === "juega") rumbo(0.016); }, pon(x, z, g, al) { const j = yo(); j.x = j.xa = x; j.z = j.za = z; j.dist = null; ctl.pon(g, al || 0); vista.reinicia(); }, sinNegro() { neg = negQ = 0; } };
 caja.classList.toggle("sin-llena", !(document.fullscreenEnabled || document.webkitFullscreenEnabled)); new ResizeObserver(() => mide()).observe(caja); document.addEventListener("visibilitychange", () => { if (document.hidden && estado === "juega") accion("pausa"); });
+/* «Gira el celular» (../gira.js) tapa la pantalla: que nadie te cace detrás. En línea la partida sigue. */
+addEventListener("gira", e => { if (e.detail.puesta && estado === "juega" && grupo !== "linea") accion("pausa"); });
 if (window.top === window) candado(e => !!e); // en la sala lo pide la página de arriba
 requestAnimationFrame(cuadro); arranca();

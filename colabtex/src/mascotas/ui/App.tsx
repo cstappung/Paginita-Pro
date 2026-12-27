@@ -126,7 +126,7 @@ function LightButton({ pet, hint }: { pet: Pet; hint?: string }) {
   const lightsOn = useLuz(pet.id)
   const setLights = useGame((s) => s.setLights)
   return (
-    <button className={`care tone-${lightsOn ? 'night' : 'sun'}`} onClick={() => (setLights(pet.id, !lightsOn), play('tap'))}>
+    <button className={`care luz tone-${lightsOn ? 'night' : 'sun'}`} onClick={() => (setLights(pet.id, !lightsOn), play('tap'))}>
       <span className="care-badge" aria-hidden>
         {lightsOn ? '🌙' : '💡'}
       </span>

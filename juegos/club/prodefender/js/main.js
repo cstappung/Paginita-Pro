@@ -147,7 +147,7 @@
   function toast(html, cls, icon, dur) {
     const box = $('#toasts');
     if (movil.on) {
-      if (box.querySelectorAll('.toast:not(.out)').length >= 2) { colaToast.push([html, cls, icon, dur]); if (colaToast.length > 4) colaToast.shift(); return; }
+      if (box.querySelectorAll('.toast:not(.out)').length >= (movil.vert ? 1 : 2)) { colaToast.push([html, cls, icon, dur]); if (colaToast.length > 4) colaToast.shift(); return; }
       dur = Math.min(dur || 4200, 4500);
     }
     while (box.children.length >= 4) box.firstChild.remove();

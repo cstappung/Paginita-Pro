@@ -74,7 +74,7 @@ export class Control {
     const base = zona.querySelector('.fondo');
     base.addEventListener('pointerdown', e => {
       base.setPointerCapture(e.pointerId);
-      if (e.clientX < innerWidth * .45 && id === null) { id = e.pointerId; x0 = e.clientX; y0 = e.clientY; palo.style.cssText = `left:${x0}px;top:${y0}px;opacity:1`; }
+      if (e.clientX < innerWidth * .45 && id === null) { id = e.pointerId; x0 = e.clientX; y0 = e.clientY; palo.style.cssText = `left:${x0}px;top:${y0}px;bottom:auto;margin:${-palo.offsetWidth / 2}px;opacity:1`; /* centrada en el dedo */ }
       else if (mira === null) { mira = e.pointerId; mx = e.clientX; my = e.clientY; }
     });
     base.addEventListener('pointermove', e => {
@@ -83,7 +83,7 @@ export class Control {
         if (l > 1) { x /= l; y /= l; } this.dedo.x = x; this.dedo.y = -y; bola.style.transform = `translate(${x * 32}px,${y * 32}px)`;
       } else if (e.pointerId === mira) { this.gx += (e.clientX - mx) * .0056 * this.sens; this.gy += (e.clientY - my) * .0046 * this.sens; mx = e.clientX; my = e.clientY; }
     });
-    const fin = e => { if (e.pointerId === id) { id = null; this.dedo.x = this.dedo.y = 0; this.on.corre = false; palo.style.opacity = 0; bola.style.transform = ''; } if (e.pointerId === mira) mira = null; };
+    const fin = e => { if (e.pointerId === id) { id = null; this.dedo.x = this.dedo.y = 0; this.on.corre = false; palo.style.cssText = ''; bola.style.transform = ''; } if (e.pointerId === mira) mira = null; };
     base.addEventListener('pointerup', fin); base.addEventListener('pointercancel', fin);
     for (const b of zona.querySelectorAll('[data-b]')) {
       const n = b.dataset.b; let q = null;
