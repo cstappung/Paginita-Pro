@@ -1,12 +1,13 @@
 # Yemas 2 — notes for Claude
 
-Co-op zombies for 1 to 4, one map («El Nidal», an abandoned egg hatchery), photo-ish look. A game of its own: `juegos/yemas/` is untouched and shares no code with it, only the mesh and postman pattern (read its `CLAUDE.md` for `malla.js` and `yemas-red.js`). Black Ops zombies is the reference **for the feel only**: names, map, weapons, texts and sounds are original and must stay so. The room side is `colabtex/src/juegos/yemas2.js` (postman) and `redYemas2` in `motor.js`. Weapons are a separate module, `armas/` (its own `CLAUDE.md`); `ARMAS.md` is the contract between both.
+Co-op zombies for 1 to 4, two maps («El Nidal», an abandoned egg hatchery, and «Balneario Cáscara Brava», a seaside town in a storm), photo-ish look. A game of its own: `juegos/yemas/` is untouched and shares no code with it, only the mesh and postman pattern (read its `CLAUDE.md` for `malla.js` and `yemas-red.js`). Black Ops zombies is the reference **for the feel only**: names, map, weapons, texts and sounds are original and must stay so. The room side is `colabtex/src/juegos/yemas2.js` (postman) and `redYemas2` in `motor.js`. Weapons are a separate module, `armas/` (its own `CLAUDE.md`); `ARMAS.md` is the contract between both.
 
 ## Where things are (`js/`)
 
 | Files | What |
 |---|---|
-| `mapa.js` | all the map as data: rooms, doors, windows, prices, secrets, lamps, and `construye()` (the boxes). Axes: +x east, +z south; yaw 0 looks at -z |
+| `mapa.js`, `mapas/{comun,nidal,balneario}.js` | the maps as data: rooms, doors, windows, prices, secrets, lamps, and `construye()` (the boxes). `usaMapa(id)` picks one. Axes: +x east, +z south; yaw 0 looks at -z |
+| `balneario/` | everything only the second map draws: buildings, signs, sea and rain, the skinned enemies, the soap bubbles, the secret mission |
 | `fisica.js` | boxes, rays, and `Caminos` (the walking graph, two floors) |
 | `zombis.js`, `direccion.js`, `estado.js` | the horde, the rounds and purchases, the shared state. **Pure: no Three, no DOM**, the tests run them in Node |
 | `arsenal.js` | every weapon number (also pure; the weapons module reads it) |
@@ -22,7 +23,8 @@ Co-op zombies for 1 to 4, one map («El Nidal», an abandoned egg hatchery), pho
 
 - **One frame directs** (the lowest seat present, `Red.dirige`): it runs `Direccion` and its state travels in `zb`. If it leaves, the next seat `adopta`s the last `zb`. Everybody else asks with hits: `z:<id>` for damage, `p:<what>` for a purchase, `u:<uid>` for a revive done. The answer comes back as an `ok`/`no` event, so **points are only charged on `ok`**.
 - The log carries only what decides the end: `ronda` (only the next one counts), `muere` (with points and kills), `alba`. It ends when everyone is out at once. Round 10 (`Y2_META`) or the dawn is a win for the whole team (`eq:granja`), except whoever left.
-- The record is `soloRanks/yemas-zombis-nidal` (round, then time), apart from the room's row in `ranks/yemas2`. Playing outside a room is not ranked.
+- The map is the room option `mapa` (`Y2_MAPAS`, `mapaYemas2` in `motor.js`), so the postman sets the frame's `src` only once the game is known. Alone, the menu picks it (`y2.mapa`) and **reloads**: nothing swaps maps live.
+- The record is `soloRanks/yemas-zombis-<nidal|balneario>` (round, then time), apart from the room's row in `ranks/yemas2`. Playing outside a room is not ranked.
 - A hit in `g` must start with a ms timestamp, and `q`, `n`, `x2` belong to `yemas-red.js`: do not use those names in the state for anything else.
 
 ## Movement and reach
@@ -34,6 +36,19 @@ Co-op zombies for 1 to 4, one map («El Nidal», an abandoned egg hatchery), pho
 - Camera sway follows the steps (`zancada`) and is multiplied by `juego.vaiven` (the «Balanceo de la cámara» setting, off by default with reduced motion).
 - Outside the baked light grid (`luz.js`) the shader fades to plain night; it used to stretch the last value for ever.
 - `Obra.fino` (0.62 in `baja`) lowers the sides of every round piece and `detalle` (0.45) the amount of scenery: check both after adding a lot. In `baja` the whole map is around 850,000 triangles before culling.
+
+## The second map (`balneario`)
+
+- **Nothing that depends on the map may be computed when a module loads.** `mapa.js` exports `let`s that `usaMapa` fills; a constant built from `ID` at import time takes El Nidal's value. That is why `deCaja()` is a function.
+- What one map lacks is exported empty (`BOTELLAS = []`, `PARARRAYOS = null`), so shared code loops over it and does nothing. El Nidal must look and play exactly as before: check it after touching shared files.
+- **The Prensa works from the start** (no power, no mission) and has three levels, `prensa:<weapon>:<level>`. Pía asked for this: do not put a mission in front of it again.
+- Enemies are the same six `CLASES` with the same rules, drawn by `balneario/bichos.js` instead of `huevos.js`: skinned models sculpted by code in `colabtex/yemas3d/` (`LEEME.md`), posed by `animos.js`, bones and planted steps in `huesos.js` (pure). The «clueca» is the Admiral, the «avestruz» the Diver.
+- **The room for signs is a few sheets (`Laminas`)**. The console says «lámina llena» with the id of what did not fit: that thing is simply not drawn.
+- Photo textures are in `mapas/tex/` (`ORIGEN.md`: all CC0). The map's lights are baked like El Nidal's; a light added after loading recompiles every material and freezes the game.
+- **La Burbujera** (box only here) shuts up to three enemies in a bubble: state `burbuja`, which floats, bites nobody and bursts alone, by touch or by any hit (`pincha`), hurting those near. The Admiral and the Diver do not fit (`CABE`).
+- **La Centella** (secret mission only, never in the box) fires a harpoon whose lightning jumps between enemies (`cadena` in `tiros.js`) and stays stuck a while (`b.fijo`).
+- Events of the director used by this map: `w` bubble burst, `m` bell, `z` lightning. `p` was already the power-up.
+- The visible mission: power, three lenses, hold the lighthouse 60 s within `FARO_CERCA`, the Admiral, the siren: dawn.
 
 ## The horde
 
@@ -77,10 +92,11 @@ Co-op zombies for 1 to 4, one map («El Nidal», an abandoned egg hatchery), pho
 1. Three china hens sing together when all are awake.
 2. The «Alborada», built at the bench from three pieces: the horn (shoot it down in reception), the tuning fork (the three jars, left to right, from the least liquid to the most) and the sun (forged in the boiler).
 3. The mission, `E.paso`: 1 power, 2 the three heaters (opens the silo and the Prensa), 3 the Alborada, 5 the four dials with the times of the four clocks, 6 three nests filled with 18 souls each within 7 m, 7 the boss «La Clueca», 8 it falls, 9 fire the Alborada at the weathercock: dawn, and all six drinks.
-4. Six notes that tell the story and hint at the above (`NOTAS_TEXTO`).
+4. Six notes that tell the story and hint at the above (`NOTAS_TEXTO`; the second map has its own, `NOTAS_MAR`).
+5. Balneario, `E.mi`: shoot three bottles with messages (kiosk roof, a shelf in the arcade, the red boat), ring the four pier bells in the order the buoys light up (`cancion(semilla)`, a wrong one starts over), take the old harpoon that comes up at the end of the pier, set it on the beach lightning rod and stay within 11 m for 40 s, then build the Centella at the shipyard bench. Rules in `direccion.js`, drawing in `balneario/secreto.js`.
 
 ## Testing it
 
-- `tests/yemas2-{mapa,zombis,especiales,partida,armas,movil}.test.cjs`: every usable thing can be reached, no furniture inside another, the horde reaches every room, the whole mission, the reducer.
-- In the browser, `window.__y2`: `manual = true` stops the clock, `entra()`, `paso(dt, n)`, `juego`. `?calidad=alta|media|baja`; touch starts in `baja`.
+- `tests/yemas2-{mapa,zombis,especiales,partida,armas,movil,balneario,balneario-reglas}.test.cjs`: every usable thing can be reached, no furniture inside another, the horde reaches every room, the whole mission, the reducer.
+- In the browser, `window.__y2`: `manual = true` stops the clock, `entra()`, `paso(dt, n)`, `juego`. `?mapa=nidal|balneario`, `?calidad=alta|media|baja`; touch starts in `baja`.
 - The cover is `portadas/guiones/yemas2.cjs`. `graba.cjs` draws with the processor, which is too slow for this game on Windows: preload a script that launches Chrome with `--use-angle=d3d11`.

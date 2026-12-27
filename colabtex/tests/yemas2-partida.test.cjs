@@ -53,7 +53,7 @@ test('la sala: llegar a la ronda 10 o ver el amanecer es victoria de todos los q
 });
 test('la sala: su récord tiene nombre y las reglas lo dejan pasar',()=>{
  assert.equal(M.nombreZombis('yemas-zombis-nidal'),'Yemas 2 · El Nidal');assert.match(M.nombreZombis('yemas-zombis-kino'),/Kino/);
- const r=fs.readFileSync('../firebase/database.rules.json','utf8');assert.ok(r.includes("newData.val() === 'yemas2'"));assert.ok(r.includes('|pueblo|nidal)'));assert.ok(r.includes('|yemas|yemas2|'));
+ const r=fs.readFileSync('../firebase/database.rules.json','utf8');assert.ok(r.includes("newData.val() === 'yemas2'"));assert.ok(r.includes('|pueblo|nidal|balneario)'));assert.ok(r.includes('|yemas|yemas2|'));
 });
 test('Yemas 2: los diales puestos antes de armar la Alborada también sirven',async()=>{
  const M=await import(D+'mapa.js'),F=await import(D+'fisica.js'),{Direccion}=await import(D+'direccion.js'),s=new F.Solidos(M.construye().cajas);

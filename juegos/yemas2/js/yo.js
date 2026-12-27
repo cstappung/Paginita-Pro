@@ -21,7 +21,7 @@ export class Yo {
   }
   renace() {
     this.est = 'pie'; this.vida = this.max = VIDA; this.bebidas = new Set(); this.armas = [{ id: 'cascarita', pap: 0, bal: 8, res: 48 }];
-    this.sel = 0; this.duros = 2; this.gallinas = 0; this.alto = PIE; this.sinDano = 9; this.dano = 0; this.fase = ''; this.t = 0; this.apunta = 0; this.sprint = 0;
+    this.sel = 0; this.chaleco = 0; this.vuelo = null; this.duros = 2; this.gallinas = 0; this.alto = PIE; this.sinDano = 9; this.dano = 0; this.fase = ''; this.t = 0; this.apunta = 0; this.sprint = 0;
     this.espera = 0; this.rafaga = 0; this.revive = 0; this.carga = 0; this.salvado = 0; Object.assign(this, cuerpo()); this.balance = this.hundido = 0; this.v.x = this.v.y = this.v.z = 0;
     this.d = datos('cascarita', false);
     if (this.pa.vista) this.saca(true);
@@ -31,7 +31,7 @@ export class Yo {
   cupo() { return this.bebidas.has('canasta') ? 3 : 2; }
 
   // ---- armas ----
-  saca(ya) { const a = this.arma; this.d = datos(a.id, !!a.pap); this.fase = 'saca'; this.t = this.d.sacar * (ya ? .6 : 1); this.t0 = this.t; this.rafaga = 0; this.espera = 0; this.pa.vista.equipa(a.id, { mejorada: !!a.pap }); }
+  saca(ya) { const a = this.arma; this.d = datos(a.id, a.pap); this.fase = 'saca'; this.t = this.d.sacar * (ya ? .6 : 1); this.t0 = this.t; this.rafaga = 0; this.espera = 0; this.pa.vista.equipa(a.id, { mejorada: a.pap }); }
   cambia(i) {
     if (this.armas.length < 2 || this.fase === 'guarda' || this.ocupada() || this.est !== 'pie') return;
     const n = i === undefined ? (this.sel + 1) % this.armas.length : i; if (n === this.sel || !this.armas[n]) return;
@@ -40,12 +40,12 @@ export class Yo {
   ocupada() { return this.fase === 'lanza' || this.fase === 'bebe' || this.fase === 'golpe'; }
   // Pone un arma nueva en la mano: en un hueco si queda, o en lugar de la actual.
   recibe(id, pap = 0) {
-    const d = datos(id, !!pap), a = { id, pap, bal: d.cargador, res: d.reserva }, ya = this.armas.findIndex(q => q.id === id);
+    const d = datos(id, pap), a = { id, pap, bal: d.cargador, res: d.reserva }, ya = this.armas.findIndex(q => q.id === id);
     if (ya >= 0) { this.armas[ya] = a; this.sel = ya; } else if (this.armas.length < this.cupo()) { this.armas.push(a); this.sel = this.armas.length - 1; } else this.armas[this.sel] = a;
     this.saca();
   }
   quita() { const a = this.arma; this.armas.splice(this.sel, 1); if (!this.armas.length) this.armas.push({ id: 'sarten', pap: 0, bal: 1, res: 0 }); this.sel = 0; this.saca(); return a; }
-  llena() { for (const a of this.armas) { const d = datos(a.id, !!a.pap); a.res = d.reserva; } this.duros = LANZABLES.duro.lleva; }
+  llena() { for (const a of this.armas) { const d = datos(a.id, a.pap); a.res = d.reserva; } this.duros = LANZABLES.duro.lleva; }
   /** El premio del amanecer: todas las bebidas, sin el tope de cuatro. */
   brinda(ids) { if (this.est === 'fuera') return; for (const id of ids) this.bebidas.add(id); this.max = this.vida = 250; }
   bebe(id, color) { this.bebidas.add(id); if (id === 'dura') { this.max = 250; this.vida = 250; } this.fase = 'bebe'; this.t = 2.4; this.pa.vista.bebe(color); }
@@ -83,7 +83,7 @@ export class Yo {
   }
   tiro(pausa) {
     const a = this.arma, d = this.d; if (a.bal <= 0) { this.rafaga = 0; return; }
-    a.bal--; this.espera = Math.max(this.espera, -.02) + d.cadencia + pausa; this.pa.vista.dispara({ ultima: a.bal === 0 });
+    a.bal--; this.espera = Math.max(this.espera, -.02) + (d.cadencia + pausa) * (this.bebidas.has('doble') ? .75 : 1); this.pa.vista.dispara({ ultima: a.bal === 0 });
     const quieto = 1 - .35 * this.apunta, r = d.retroceso * quieto; this.patada.vx += r * 9 * (.8 + Math.random() * .4); this.patada.vy += (Math.random() - .5) * r * 7;
     this.calor = Math.min(1, (this.calor || 0) + .16);
     this.disparos = (this.disparos || 0) + 1; this.pa.alDisparar(d);
@@ -101,7 +101,8 @@ export class Yo {
 
   // ---- vida ----
   hiere(n, x, z) {
-    if (this.est !== 'pie' || this.salvado > 0) return;
+    if (this.est !== 'pie' || this.salvado > 0 || this.vuelo) return;
+    if (this.chaleco > 0) { const c = Math.min(this.chaleco, n); this.chaleco -= c; n -= c; if (this.chaleco <= 0) this.pa.suena('revienta'); if (n <= 0) { this.sinDano = Math.min(this.sinDano, 2); this.pa.alHerir(4, x, z); return; } }
     this.vida -= n; this.sinDano = 0; this.dano = Math.min(1, this.dano + .35 + n / 200); this.pa.alHerir(n, x, z);
     this.patada.vx += .5; this.patada.vy += (Math.random() - .5) * .8;
     if (this.vida <= 0) this.cae();
@@ -116,16 +117,23 @@ export class Yo {
     this.est = 'pie'; this.vida = this.max; this.dano = 0; this.salvado = 3; this.armas = this.perdidas; if (this.armas.length > 2) this.armas.length = 2;
     this.sel = Math.min(this.selP, this.armas.length - 1); this.fase = ''; this.saca(); this.pa.alLevantar();
   }
+  // Hombre bala: una parábola por encima de los techos, sin choques ni daño.
+  lanzate(a) { const p = this.p, d = Math.hypot(a.x - p.x, a.z - p.z); this.corta(); this.fase = ''; this.vuelo = { de: { ...p }, a, t: 0, dura: 1.5 + d / 60, alto: 9 + d * .12, x: p.x, y: p.y, z: p.z }; }
+  vuela(dt) {
+    const f = this.vuelo, k = Math.min(1, (f.t += dt / f.dura)); f.x = f.de.x + (f.a.x - f.de.x) * k; f.z = f.de.z + (f.a.z - f.de.z) * k; f.y = f.de.y + (f.a.y - f.de.y) * k + 4 * f.alto * k * (1 - k);
+    if (k < 1) return; this.p.x = f.a.x; this.p.y = f.a.y; this.p.z = f.a.z; this.v.x = this.v.y = this.v.z = 0; this.vuelo = null; this.salvado = Math.max(this.salvado, 1.2); this.balance -= 2.6; this.pa.aterriza?.(this.p);
+  }
   muere() { this.est = 'fuera'; this.pa.alMorir(); }
 
   paso(dt, c) {
-    const pa = this.pa, p = this.p, v = this.v, on = c.on, caido = this.est === 'caido', quieto = pa.congelado;
+    const pa = this.pa, p = this.p, v = this.v, on = c.on, caido = this.est === 'caido', quieto = pa.congelado || !!this.vuelo;
     if (this.est === 'fuera') return;
     // Mirar.
     const lento = 1 - this.apunta * (this.d.fov < 30 ? .72 : .4), gx = c.gx * lento, gy = c.gy * lento; c.gx = c.gy = 0;
     this.dyaw = gx; this.dpitch = gy; this.yaw -= gx; this.pitch = lim(this.pitch - gy, -1.5, 1.5);
     const k = this.patada; k.x += k.vx * dt; k.y += k.vy * dt; k.vx += (-k.x * 130 - k.vx * 17) * dt; k.vy += (-k.y * 130 - k.vy * 17) * dt;
     // Moverse (movil.js pone las reglas; aquí solo lo que cambia con el arma y la vida).
+    if (this.vuelo) { this.vuela(dt); }
     const patas = this.bebidas.has('patas'), usa = this.fase === 'bebe' ? .7 : 1, mx = this.mx = quieto ? 0 : c.mov.x, my = this.my = quieto ? 0 : c.mov.y;
     const m = mueve(this, dt, { x: mx, y: my, corre: c.corre, correYa: c.pulso('corre'), agacha: on.agacha, agachaYa: c.pulso('agacha'), salta: c.pulso('salta') }, {
       solidos: pa.solidos, caido, quieto, patas,
@@ -137,7 +145,8 @@ export class Yo {
     if (m.trepa) { pa.vista.trepa(this.sube.dura); this.balance -= .7; pa.suena('salta'); }
     if (m.arriba) { this.balance -= .5; pa.suena('cae', .3); }
     if (m.cae > .12) { pa.vista.aterriza(m.cae); this.balance -= 2.3 * m.cae; pa.suena('cae', m.cae); }
-    if (m.golpe > 0) this.hiere(m.golpe);
+    if (this.vuelo) { p.x = this.vuelo.x; p.y = this.vuelo.y; p.z = this.vuelo.z; this.v.x = this.v.y = this.v.z = 0; this.caida = 0; }
+    else if (m.golpe > 0) this.hiere(m.golpe);
     if (m.paso) pa.suena('paso', this.agachado ? .3 : this.corriendo ? 1 : .6);
     if (!this.sube) pa.empuja(p, .36);
     const real = this.real || 0; this.vel = acerca(this.vel || 0, Math.min(real, 12), dt * 12);

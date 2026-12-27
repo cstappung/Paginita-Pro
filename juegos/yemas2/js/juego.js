@@ -7,10 +7,10 @@
 // también a quien dirige: así hay un solo camino para efectos y puntos.
 import * as THREE from 'three';
 import { Solidos, Caminos } from './fisica.js';
-import { LIMITES, INICIO, NIDOS, TRAMPAS, PRENSA, CAJAS, GRANINCUBADORA, BEBIDAS } from './mapa.js';
-import { Direccion, MEJORAS } from './direccion.js';
+import { CAMPANAS, ID, LIMITES, INICIO, NIDOS, TRAMPAS, PRENSA, CAJAS, JEFE, BEBIDAS, MAQUINAS, MAXBEBIDAS, LENTES, FARO } from './mapa.js';
+import { Direccion, MEJORAS, FARO_CERCA } from './direccion.js';
 import { estadoVacio, abreEstado } from './estado.js';
-import { abreZombi, aire, CLASES, cabezaAve } from './zombis.js';
+import { abreZombi, aire, CLASES, cabezaAve, GARGAJO, PISOTON } from './zombis.js';
 import { Retos, CADA } from './retos.js';
 import { Horda } from './huevos.js';
 import { Jugador, ASIENTOS, huevoFrito } from './jugadores.js';
@@ -26,6 +26,17 @@ const EST = ['pie', 'agacha', 'desliza', 'caido', 'fuera'];
 const YEMA = { podrido: 0x8a7a1c, hinchado: 0x68702a, avestruz: 0xc98a1a, polluelo: 0xb8923a, clueca: 0xe08a10, escupidor: 0x86c81e };
 const VOZ = { escupidor: 'hinchado' }; // el que no tiene voz propia usa la de otro
 const GRANDES = { avestruz: 'El avestruz', clueca: 'La Clueca' };
+// El balneario tiene sus propios bichos: mismas reglas, otro cuerpo, otra sangre y otro nombre.
+const MAR = {
+  yema: { podrido: 0x6f8f4a, hinchado: 0xb07a3a, avestruz: 0xc98a1a, polluelo: 0xd0713a, clueca: 0xe0902a, escupidor: 0x3a2a5a },
+  grandes: { avestruz: 'El Buzo', clueca: 'El Almirante' },
+  hitos: {
+    avestruz: ['Viene el Buzo', 'córrete cuando baje el ancla', 'rojo', 'plaga'],
+    clueca: ['Despertó el Almirante', 'dispárale cuando se asome; salta cuando caiga', 'rojo', 'clueca'],
+    cayo: ['Cayó el Almirante', 'vuelve al faro y toca la sirena', 'yema', 'revienta'],
+    amanece: ['Amaneció en Cáscara Brava', 'misión cumplida', 'yema', 'amanece'],
+  },
+};
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3();
 const F = {}, LUZ = {}, GOLPE = {};
 const lim = (n, a = 0, b = 1) => Math.max(a, Math.min(b, n));
@@ -43,6 +54,16 @@ const HITOS = {
   clueca: ['La Clueca despertó', 'dispárale cuando abra las alas', 'rojo', 'clueca'],
   cayo: ['La Clueca cayó', 'despierta al gallo de la veleta', 'yema', 'revienta'],
   amanece: ['Amaneció en El Nidal', 'misión cumplida', 'yema', 'amanece'],
+  botella: ['Una botella con un mensaje', '«quedan más: quiébralas todas»', 'azul', 'alma'],
+  botellas: ['Los tres mensajes dicen lo mismo', '«las boyas cantan: repítelo en las campanas del muelle»', 'yema', 'aparece'],
+  arpon: ['El mar devolvió algo', 'está clavado en la punta del muelle', 'yema', 'puerta'],
+  clava: ['El arpón llama a la tormenta', 'cuida el pararrayos hasta que caiga el rayo', 'azul', 'energia'],
+  rayo: ['¡Le cayó el rayo!', 'llévalo caliente al banco del astillero', 'yema', null],
+  centella: ['La Centella', 'tómala en el banco del astillero', 'yema', 'aparece'],
+  lente: ['Una lente del faro', 'en pantalla dice dónde están las que faltan', 'azul', 'alma'],
+  lentes: ['Tienes las tres lentes', 'llévalas al faro', 'yema', 'alma'],
+  faro: ['El faro se está calentando', 'quédense cerca y aguanten', 'azul', 'energia'],
+  prendido: ['El faro alumbra otra vez', 'y algo muy grande lo vio', 'yema', 'energia'],
   pluma: ['La caja sorpresa voló', 'búscala en otra parte', 'azul', 'cacareo'],
 };
 
@@ -54,7 +75,9 @@ export class Juego {
     this.caminos = new Caminos(this.solidos, LIMITES, {});
     this.camara = new THREE.PerspectiveCamera(75, 1, .05, 400);
     this.fx = new Efectos(this.mundo, this.solidos, this.calidad);
-    this.horda = new Horda(this.mundo, 44);
+    this.mar = ID === 'balneario' ? MAR : null;
+    this.horda = new (this.Horda || Horda)(this.mundo, 44, this);
+    this.yema = this.mar?.yema || YEMA; this.grandes = this.mar?.grandes || GRANDES;
     this.proyectiles = new Proyectiles(this);
     this.E = estadoVacio();
     this.D = null;
@@ -80,7 +103,9 @@ export class Juego {
     this.golpeado = 0;
     this.temblor = 0;
     this.finos = { dano: 0, caido: 0, flash: 0 };
-    this.previa = { caja: 0, prensa: 0, tr: [0, 0] };
+    this.previa = { caja: 0, prensa: 0, tr: TRAMPAS.map(() => 0) };
+    this.canonFrio = 0; this.garraT = 0;
+    if (this.mundo.rayos) this.mundo.rayos.alTrueno = (f) => this.suena('trueno', .35 + f * .4);
     this.toque = 0;
 
     // Las luces existen desde el principio: agregar una después obliga a
@@ -114,6 +139,8 @@ export class Juego {
   // ---- lo que piden yo, tiros y uso ----
   suena(n, f) { this.sonido.suena(n, f); }
   suenaEn(n, p, k) { this.sonido.suenaEn(n, p, k); }
+  // Cada pisada del Almirante se siente en el suelo.
+  pisoton(z, lejos) { this.sacude(Math.max(0, .22 - lejos * .01)); this.suenaEn('pisoton', v1.set(z.x, z.y + .2, z.z), .8); }
   sacude(f) { this.temblor = Math.min(1, this.temblor + f); }
   alDisparar(d) { this.golpeado++; this.tiro = { i: Date.now(), n: (this.tiro?.n || 0) + 1, a: ARSENAL[d.id].n, p: d.pap ? 1 : 0 }; }
   alSonarTiro(d) { this.sonido.dispara(d.id, d.pap); }
@@ -151,10 +178,13 @@ export class Juego {
   }
 
   pega(z, dano, como, punto, dir) {
-    const e = this.extra(z.id), cab = como === 'c';
+    const e = this.extra(z.id), cab = como === 'c', b = this.yo.bebidas;
+    if ((como === 'n' || cab) && b.has('doble')) dano *= 1.33;
+    if (cab && b.has('gaviota')) dano *= 1.6;
     e.golpe = 1;
+    this.horda.golpea?.(z.id, punto, dir, como);
     if (punto) {
-      if (como !== 'e' && como !== 'o' && this.lejos(punto) < 34) this.fx.salpica(punto, dir, cab ? 1.4 : 1, YEMA[z.tipo]);
+      if (!'eobr'.includes(como) && this.lejos(punto) < 34) this.fx.salpica(punto, dir, cab ? 1.4 : 1, this.yema[z.tipo]);
       if (como === 'n' || cab) {
         forma(z, F);
         const c = Math.cos(z.yaw), s = Math.sin(z.yaw), x = punto.x - z.x, y = punto.y - F.y, w = punto.z - z.z;
@@ -164,7 +194,7 @@ export class Juego {
     // Diez puntos por zombie y por disparo, no por perdigón.
     if (e.pag !== this.golpeado || como === 'm') { e.pag = this.golpeado; this.gana(10); }
     this.hud.marca(cab ? 'c' : '');
-    if (cab && !e.sinCasco && (z.tipo === 'podrido' || z.tipo === 'avestruz' && z.pelado)) { e.sinCasco = true; if (z.tipo === 'podrido' && this.horda.conCasco(z.id) && punto) this.fx.saltaCasco(punto, dir); }
+    if (cab && !e.sinCasco && (z.tipo === 'podrido' || z.tipo === 'avestruz' && z.pelado)) { e.sinCasco = true; if (z.tipo === 'podrido' && !this.mar && this.horda.conCasco(z.id) && punto) this.fx.saltaCasco(punto, dir); }
     if (this.sonido.raro('hito', .05)) this.suena('hito', cab ? 1.3 : 1);
     if (this.D) this.D.h.golpea(z.id, dano, como, this.uid);
     else this.red.golpea('z:' + z.id, dano, como);
@@ -380,7 +410,9 @@ export class Juego {
     if (t === 'k') {
       const [uid, como, id, x, y, z, c] = a, tipo = CLASES[c] || 'podrido', k = FORMA[tipo].k, cab = como === 'c';
       v1.set(x, y + 1.13 * k, z);
-      if (this.lejos(v1) < 40) this.fx.revienta(v1, k, cab, YEMA[tipo]);
+      if (this.lejos(v1) < 40) this.fx.revienta(v1, k, cab, this.yema[tipo]);
+      this.horda.muere?.(id, como, x, y, z, this);
+      if (como === 'r' && this.lejos(v1) < 40) for (let i = 0; i < 3; i++) this.fx.rayo(v1, v2.set(x + (Math.random() - .5) * 1.4, y + Math.random() * 1.9, z + (Math.random() - .5) * 1.4), 0x7cc4ff, !i, 4);
       this.suenaEn(cab ? 'cabeza' : 'revienta', v1);
       if (uid === this.uid) {
         yo.bajas++;
@@ -391,7 +423,16 @@ export class Juego {
         if (r) this.cumple(r);
       }
       this.ex.delete(id);
-    } else if (t === 'b') { if (a[0] === this.uid) { yo.hiere(a[1], a[2], a[3]); this.retos.herido(); } }
+    } else if (t === 'b') { if (a[0] === this.uid) this.muerden(a[1], a[2], a[3]); }
+    else if (t === 's') { // cayó el Almirante: la onda corre por el suelo
+      v1.set(a[0], a[1] + .2, a[2]); this.fx.empujon(v1); this.fx.choque(v1); this.suenaEn('explosion', v1); this.sacude(Math.max(0, 1 - this.lejos(v1) * .03));
+      const q = Math.hypot(yo.p.x - a[0], yo.p.z - a[2]); if (q < a[3] && yo.p.y - a[1] < PISOTON.alto) this.muerden(PISOTON.danio * (1 - q / a[3] * .5), a[0], a[2]);
+    }
+    else if (t === 'm') { const c = CAMPANAS[a[0]]; if (c) { this.muebles.secreto?.toca(a[0]); this.suenaEn('camp' + a[0], v1.set(c.x, 2, c.z), 1.2); if (a[1] === 0) setTimeout(() => this.suenaEn('nopuedo', v1.set(c.x, 2, c.z), 1), 260); } }
+    else if (t === 'z') { // el rayo en el pararrayos
+      const p = new THREE.Vector3(a[0], a[1] + 9, a[2]), q = v2.set(a[0], a[1] + 1.4, a[2]).clone(), l = this.lejos(q); for (let i = 0; i < 3; i++) this.fx.rayo(new THREE.Vector3(a[0] + 4 - i * 3, a[1] + 42, a[2] - 5), p, 0xbfe0ff, true, 16); this.fx.rayo(p, q, 0xbfe0ff, true, 10); this.fx.descarga(q); this.fx.empujon(q); this.finos.flash = Math.max(this.finos.flash || 0, Math.min(1, 14 / Math.max(8, l))); this.sacude(Math.max(0, 1 - l * .02)); this.suena('trueno');
+    }
+    else if (t === 'w') { v1.set(a[0], a[1], a[2]); this.fx.pompaRompe(v1, a[3]); this.suenaEn('pompa', v1, 1); }
     else if (t === 'g') { this.fx.gargajo(v1.set(a[0], a[1], a[2]), v2.set(a[3], a[4], a[5])); this.suenaEn('ataca', v1, .8); }
     else if (t === 'c') { // el avestruz se estrelló
       v1.set(a[0], a[1] + 1, a[2]);
@@ -432,12 +473,41 @@ export class Juego {
     }
   }
 
+  muerden(dano, x, z) {
+    const yo = this.yo, vivo = yo.est === 'pie' && !(yo.salvado > 0) && !yo.vuelo;
+    yo.hiere(dano, x, z); this.retos.herido();
+    if (!vivo) return;
+    if (this.mar && dano === GARGAJO.danio) this.finos.tinta = 1;
+    // Piel de Erizo: al que muerde le sale caro.
+    if (yo.bebidas.has('erizo')) for (const q of this.zombis()) if (q.est !== 'muere' && Math.hypot(q.x - x, q.z - z) < .4 && Math.hypot(q.x - yo.p.x, q.z - yo.p.z) < 4) { this.pega(q, 400 + 60 * this.ronda, 'e', v1.set(q.x, q.y + 1, q.z).clone(), v2.set(q.x - yo.p.x, .3, q.z - yo.p.z).normalize().clone()); break; }
+  }
+
+  // Hombre bala.
+  dispara(c) {
+    v1.set(c.x, 1.6, c.z); this.canonFrio = 20; this.suena('explosion'); this.sacude(.7);
+    this.fx.explosion(v1.clone(), 1.6, 0xffc070, .4); this.yo.lanzate(c.a);
+  }
+  aterriza(p) { this.sacude(.6); this.suena('cae', 1); this.pide('aparto'); this.fx.empujon(v1.set(p.x, p.y + .15, p.z)); }
+
+  // Lo que falta para el amanecer, dicho sin misterio.
+  meta(E) {
+    if (!LENTES.length || this.fin) return null;
+    const faltan = LENTES.filter((l, i) => !E.le[i]), n = LENTES.length - faltan.length;
+    if (E.paso >= 9) return null;
+    if (E.paso === 8) return ['Toca la sirena del faro', 'y amanece'];
+    if (E.paso === 7) return ['Derrota al Almirante', 'en la plaza de la rueda'];
+    if (E.fa.f === 1) return Math.hypot(this.yo.p.x - FARO.x, this.yo.p.z - FARO.z) < FARO_CERCA ? ['Aguanta junto al faro', `faltan ${Math.ceil(E.fa.t)} s`, 1 - E.fa.t / FARO.dura] : ['Vuelve junto al faro', 'solo se calienta si alguien lo cuida', 1 - E.fa.t / FARO.dura];
+    if (!E.luz) return ['Da la luz', 'la palanca está en el astillero'];
+    if (faltan.length) return [`Lentes del faro: ${n} de ${LENTES.length}`, 'en ' + faltan[0].donde, n / LENTES.length];
+    return ['Enciende el faro', 'la caja está al pie de la torre'];
+  }
+
   nuevaRonda(r, plaga) {
     this.ronda = r;
     this.uso.tablas = 0;
     this.hud.ronda?.(r);
     this.suena(plaga ? 'plaga' : 'ronda');
-    if (plaga) this.hud.anuncia('Plaga de polluelos', 'son chicos, rápidos y muchos', 'rojo');
+    if (plaga) this.hud.anuncia(this.mar ? 'Marea de cangrejos' : 'Plaga de polluelos', this.mar ? 'saltan: dispárales en el aire' : 'son chicos, rápidos y muchos', 'rojo');
     if (this.D) this.red.accion('ronda', { r });
     if (!this.red.mirando) this.retos.ronda(r, this.E.ab, { plaga: !!plaga, duros: this.yo.duros, gallinas: this.yo.gallinas });
     for (const g of this.fritos.values()) this.mundo.escena.remove(g);
@@ -447,7 +517,7 @@ export class Juego {
 
   // Un reto cumplido: puntos al tiro y, cada tres, una bebida que falte.
   cumple(r) {
-    const yo = this.yo, falta = yo.bebidas.size >= 4 ? [] : Object.keys(BEBIDAS).filter((b) => !yo.bebidas.has(b) && b !== 'segundo');
+    const yo = this.yo, falta = yo.bebidas.size >= MAXBEBIDAS ? [] : Object.keys(BEBIDAS).filter((b) => MAQUINAS.some((m) => m.id === b) && !yo.bebidas.has(b) && b !== 'segundo');
     this.gana(r.paga);
     this.suena('mejora');
     if (!r.regalo) { this.hud.anuncia('Reto cumplido', `+${r.paga} puntos`, 'yema', 2.4); return; }
@@ -466,13 +536,13 @@ export class Juego {
   }
 
   hito(h) {
-    const [t, s, c, n] = HITOS[h] || [];
+    const [t, s, c, n] = this.mar?.hitos[h] || HITOS[h] || [];
     if (!t) return;
     this.hud.anuncia(t, s, c, h === 'amanece' ? 7 : 4);
     if (n) this.suena(n);
     if (h === 'cancion') this.sonido.cancion();
-    if (h === 'cayo') { v1.set(GRANINCUBADORA.x, 2, GRANINCUBADORA.z); this.fx.explosion(v1, 6, 0xffb040); this.sacude(1); }
-    if (h === 'amanece') { this.finos.flash = 1; if (this.D) this.red.accion('alba'); if (!this.red.mirando) this.yo.brinda(Object.keys(BEBIDAS)); }
+    if (h === 'cayo') { v1.set(JEFE.x, 2, JEFE.z); this.fx.explosion(v1, 6, 0xffb040); this.sacude(1); }
+    if (h === 'amanece') { this.finos.flash = 1; if (this.D) this.red.accion('alba'); if (!this.red.mirando) this.yo.brinda(MAQUINAS.map((m) => m.id)); }
   }
 
   // Lo que cambia de estado y suena una vez.
@@ -492,9 +562,9 @@ export class Juego {
     if (E.pr.f !== a.prensa) { if (E.pr.f === 1) this.suenaEn('prensa', v1.set(PRENSA.x, 1.4, PRENSA.z)); a.prensa = E.pr.f; }
     TRAMPAS.forEach((t, i) => {
       const va = E.tr[i] > 0;
-      if (va && !a.tr[i]) this.suenaEn('trampa', v1.set(t.x, 1.4, t.z));
+      if (va && !a.tr[i]) this.suenaEn(t.tipo === 'sillas' ? 'sillas' : 'trampa', v1.set(t.x, 1.4, t.z));
       a.tr[i] = va;
-      if (!va || this.yo.est !== 'pie') return;
+      if (!va || this.yo.est !== 'pie' || t.tipo === 'sillas') return;
       const dx = this.yo.p.x - t.x, dz = this.yo.p.z - t.z, lar = t.giro % 2 ? dz : dx, an = t.giro % 2 ? dx : dz;
       if (Math.abs(lar) < t.ancho / 2 && Math.abs(an) < .45 && (this.toque -= dt) <= 0) { this.toque = .45; this.yo.hiere(45, t.x, t.z); }
     });
@@ -569,8 +639,9 @@ export class Juego {
     if (!this.tiempo && !this.red.mirando) { // detrás del menú: el patio, con la cámara a la deriva
       this.deriva = (this.deriva || 0) + dt;
       const k = this.deriva * .09;
+      if (this.mar) { c.position.set(7.4 + Math.sin(k) * 1.6, 2.2 + Math.sin(k * 1.7) * .25, 25.6); c.lookAt(-3 + Math.sin(k * .8) * .8, 3.6, 4); } else {
       c.position.set(-4.6 + Math.sin(k) * 1.6, 1.9 + Math.sin(k * 1.7) * .25, 29.5);
-      c.lookAt(-6.5 + Math.sin(k * .8) * .8, 2.3, 14);
+      c.lookAt(-6.5 + Math.sin(k * .8) * .8, 2.3, 14); }
       c.fov = c.aspect < 1 ? 78 : 58;
     } else if (yo.est === 'fuera' || this.red.mirando) {
       const l = this.companeros().filter((x) => x.est === 'pie');
@@ -607,7 +678,7 @@ export class Juego {
       o.sinPiernas = z.sinPiernas; o.hoyos = e.hoyos; o.golpe = e.golpe; o.abre = z.tipo === 'clueca' && E.cluecaAb > 0;
       o.casco = z.tipo === 'avestruz' ? !z.pelado : z.tipo === 'podrido' ? (e.sinCasco ? false : undefined) : false;
       if (dt > 0 && z.est === 'sale' && z.p < .8 && Math.hypot(z.x - yo.p.x, z.z - yo.p.z) < 24) this.fx.tierra(z.x, z.y, z.z, z.tipo === 'polluelo' ? .5 : z.tipo === 'avestruz' ? 1.6 : 1);
-      if (dt > 0 && z.est === 'aturde') { const [h, w] = z.tipo === 'avestruz' ? cabezaAve('aturde', 0) : [1.35, .1]; if (z.tipo === 'avestruz' || Math.random() < .5) this.fx.estrellas(v1.set(z.x + Math.sin(z.yaw) * w, z.y + h + .45, z.z + Math.cos(z.yaw) * w)); }
+      if (dt > 0 && z.est === 'aturde') { const ave = z.tipo === 'avestruz' && !this.mar, [h, w] = ave ? cabezaAve('aturde', 0) : z.tipo === 'avestruz' ? [2.5, .2] : [1.35, .1]; if (ave || Math.random() < .5) this.fx.estrellas(v1.set(z.x + Math.sin(z.yaw) * w, z.y + h + .45, z.z + Math.cos(z.yaw) * w)); }
       this.horda.pon(o);
     }
     this.horda.termina();
@@ -634,8 +705,10 @@ export class Juego {
       j.m.pon(p, dt);
     }
 
+    this.canonFrio = Math.max(0, this.canonFrio - dt); this.garraT = Math.max(0, this.garraT - dt * .8);
     this.fx.mejoras(this.po || []);
     this.muebles.paso(dt, E);
+    mundo.vivo?.paso(dt, E, this);
     mundo.paso(dt, camara);
     this.fx.ojo = yo.est === 'pie' ? camara.position : null;
     this.fx.paso(dt, this.lienzo.height);
@@ -676,6 +749,8 @@ export class Juego {
     const f = this.finos, o = this.pintor.fino, d = datos(yo.arma.id, yo.arma.pap);
     f.dano = Math.max(0, f.dano - dt * 1.6);
     f.flash = Math.max(0, f.flash - dt * 1.4);
+    f.tinta = Math.max(0, (f.tinta || 0) - dt * .28);
+    o.tinta = f.tinta;
     f.caido += ((yo.est === 'caido' ? 1 : 0) - f.caido) * Math.min(1, dt * 4);
     o.dano = lim(Math.max(f.dano * .7, vivo && yo.est === 'pie' ? (1 - yo.vida / yo.max) * 1.05 - .15 : 0));
     o.caido = f.caido;
@@ -715,7 +790,7 @@ export class Juego {
     const ab = Math.tan(yo.abre()) / Math.tan(camara.fov * Math.PI / 360) * h / 2;
     hud.paso(dt, {
       yo, ronda: this.ronda, fx: E.fx, otros, aviso, cruz: ab, apunta: yo.apunta, sinCruz: !!this.mira || yo.est === 'fuera',
-      reto: this.retos.actual, hechos: this.retos.hechos, grande: this.grande(),
+      reto: this.retos.actual, meta: this.meta(E), hechos: this.retos.hechos, grande: this.grande(),
       revive: yo.auxilio > 0 ? 1 - yo.auxilio / 8 : this.socorro, queda: lim(yo.t2 / CAIDO), marcas,
     });
     const tabla = !this.fin && control.on.tabla;
@@ -732,9 +807,9 @@ export class Juego {
 
   // La barra de los que se pelean aparte.
   grande() {
-    for (const z of this.zombis()) if (GRANDES[z.tipo] && z.est !== 'muere' && z.est !== 'sale') {
+    for (const z of this.zombis()) if (this.grandes[z.tipo] && z.est !== 'muere' && z.est !== 'sale') {
       const abre = z.tipo === 'clueca' ? this.E.cluecaAb > 0 : z.est === 'aturde';
-      return { nombre: GRANDES[z.tipo], queda: 1 - z.dan, abre, pista: abre ? 'Ahora, dispárale' : z.est === 'carga' ? 'Va a embestir, córrete' : '' };
+      return { nombre: this.grandes[z.tipo], queda: 1 - z.dan, abre, pista: abre ? 'Ahora, dispárale' : z.est === 'carga' ? 'Va a embestir, córrete' : '' };
     }
     return null;
   }

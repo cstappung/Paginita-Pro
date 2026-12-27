@@ -958,6 +958,9 @@ console.log("— Administración: revisiones, auditoría, ajustes y suspensiones
   await set(ref(db, `soloPruebas/club-bbtan-rondas/${ub.uid}/partidaB9`), { v: 1, d: "{}", at: serverTimestamp() }).catch(() => {});
   await remove(ref(db, `soloRanks/club-bbtan-rondas/${ub.uid}`)).catch(() => {});
   await allowed("B guarda su récord", () => set(ref(db, `soloRanks/club-bbtan-rondas/${ub.uid}`), { nombre: "B", puntos: 900, tiempo: 1000, partida: "partidaB9" }));
+  // Yemas 2: una tabla de rondas por mapa, y ninguna para un mapa que no existe.
+  for (const m of ["nidal", "balneario"]) await allowed(`B guarda su ronda de Yemas 2 en ${m}`, () => set(ref(db, `soloRanks/yemas-zombis-${m}/${ub.uid}`), { nombre: "B", puntos: 12, tiempo: 1000, partida: "partidaY2" }));
+  await denied("Yemas 2: una tabla de un mapa inventado no existe", () => set(ref(db, `soloRanks/yemas-zombis-lago/${ub.uid}`), { nombre: "B", puntos: 12, tiempo: 1000, partida: "partidaY2" }));
   const rev = (u, x) => set(ref(db, `revisiones/club-bbtan-rondas/${u}`), Object.assign({ p: "partidaB9", pts: 900, t: 1000, l: 1, n: "B", at: serverTimestamp() }, x));
   await denied("una revisión no nombra otra partida", () => rev(ub.uid, { p: "otraPartida" }));
   await denied("ni la escribe otro", () => rev(ua.uid, {}));

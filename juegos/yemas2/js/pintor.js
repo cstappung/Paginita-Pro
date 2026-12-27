@@ -3,11 +3,13 @@
 //
 // En «baja» se dibuja directo a la pantalla, sin nada de lo anterior.
 import * as THREE from 'three';
+import { ID } from './mapa.js';
+import { Hueco } from './hueco.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 
 const FINAL = /* glsl */`
 precision highp float;
-uniform sampler2D tCuadro; uniform vec2 uPx; uniform float uT, uExpo, uDano, uCaido, uAlbaF, uFlash, uGrano, uMira, uAspecto;
+uniform sampler2D tCuadro; uniform vec2 uPx; uniform float uT, uExpo, uDano, uCaido, uAlbaF, uFlash, uGrano, uMira, uAspecto, uTinta;
 uniform vec3 uTinte;
 varying vec2 vUv;
 vec3 ajuste(vec3 v){ vec3 a=v*(v+0.0245786)-0.000090537; vec3 b=v*(0.983729*v+0.4329510)+0.238081; return a/b; }
@@ -36,6 +38,13 @@ void main(){
   k=mix(k,vec3(.42,.02,.01)*(.25+l),borde*clamp(uDano,0.,1.)*.85);
   k=mix(k,k*uTinte,borde*.6);
   k=mix(k,vec3(1.),uFlash);
+  // La tinta del pulpo: chorros negros que resbalan por la vista.
+  if(uTinta>0.){ vec2 q=c*vec2(uAspecto,1.)*3.; float s=0.; q+=.05*vec2(sin(q.y*3.1+1.),sin(q.x*2.7));
+    for(int j=0;j<8;j++){ float w=float(j); vec2 p=(vec2(azar(vec2(w,1.7)),azar(vec2(w,4.1)))-.5)*vec2(4.4,2.5),e=q-p; float r=(.16+.34*azar(vec2(w,2.9)))*sqrt(uTinta),a=atan(e.y,e.x),cae=(1.-uTinta)*(.6+1.6*azar(vec2(w,8.3)));
+      float m=length(e)-r*(1.+.07*sin(a*3.+w*2.)+.05*sin(a*5.-w)); // la mancha
+      float x=abs(e.x-r*.25*sin(w*5.)),y=clamp(-e.y,0.,r+cae); m=min(m,length(vec2(x,-e.y-y))-r*mix(.34,.12,y/(r+cae))); // y el chorro que cae
+      s+=smoothstep(.05,-.05,m)+.35*smoothstep(.02,-.16,m); }
+    float b=smoothstep(.55,.95,s)*(1.-smoothstep(.95,1.25,s)); k=mix(k,vec3(.0022,.0014,.0048)+vec3(.010,.009,.018)*b,smoothstep(0.,.9,s)*.97); }
   k=mix(k*12.92,1.055*pow(max(k,vec3(1e-5)),vec3(1./2.4))-.055,step(vec3(.0031308),k));
   k+=(azar(gl_FragCoord.xy+fract(uT)*vec2(311.,173.))-.5)*uGrano;
   // Mira telescópica.
@@ -53,10 +62,11 @@ export class Pintor {
     this.r = renderer; this.calidad = calidad;
     this.directo = calidad === 'baja';
     this.escala = 1;
-    this.fino = { dano: 0, caido: 0, alba: 0, flash: 0, mira: 0, tinte: new THREE.Color(1, 1, 1) };
+    this.fino = { dano: 0, caido: 0, alba: 0, flash: 0, mira: 0, tinta: 0, tinte: new THREE.Color(1, 1, 1) };
     renderer.autoClear = false;
     if (this.directo) return;
     this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: calidad === 'alta' ? 4 : 2, stencilBuffer: false });
+    if (ID !== 'nidal') this.hueco = new Hueco(renderer, this.rt, calidad); // sombra de rincones y espejos de agua
     this.brillo = new UnrealBloomPass(new THREE.Vector2(256, 256), calidad === 'alta' ? .42 : .36, .55, .92);
     // Un solo píxel inválido (NaN) se reparte con el desenfoque y deja la pantalla
     // en negro: el filtro de brillos lo descarta antes.
@@ -65,9 +75,9 @@ export class Pintor {
     alto.fragmentShader = alto.fragmentShader.replace(lee, con).replace('void main()', 'vec4 limpio(vec4 c){ return c.r+c.g+c.b < 4e4 && c.r+c.g+c.b >= 0. ? c : vec4(0.); }\nvoid main()');
     this.mat = new THREE.ShaderMaterial({
       uniforms: {
-        tCuadro: { value: this.rt.texture }, uPx: { value: new THREE.Vector2() }, uT: { value: 0 }, uExpo: { value: 1 },
+        tCuadro: { value: this.rt.texture }, uPx: { value: new THREE.Vector2() }, uT: { value: 0 }, uExpo: { value: ID === 'nidal' ? 1 : 1.32 },
         uDano: { value: 0 }, uCaido: { value: 0 }, uAlbaF: { value: 0 }, uFlash: { value: 0 }, uGrano: { value: .035 },
-        uMira: { value: 0 }, uAspecto: { value: 1 }, uTinte: { value: this.fino.tinte },
+        uMira: { value: 0 }, uAspecto: { value: 1 }, uTinta: { value: 0 }, uTinte: { value: this.fino.tinte },
       },
       vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }',
       fragmentShader: FINAL, depthTest: false, depthWrite: false, toneMapped: false,
@@ -86,7 +96,7 @@ export class Pintor {
     this.r.setPixelRatio(px); this.r.setSize(w, h, false);
     if (this.directo) return;
     const W = Math.max(2, Math.round(w * px)), H = Math.max(2, Math.round(h * px));
-    this.rt.setSize(W, H); this.brillo.setSize(W, H);
+    this.rt.setSize(W, H); this.hueco?.mide(W, H); this.brillo.setSize(W, H);
     this.mat.uniforms.uPx.value.set(1 / W, 1 / H); this.mat.uniforms.uAspecto.value = w / h;
   }
 
@@ -110,10 +120,11 @@ export class Pintor {
     const u = this.mat.uniforms;
     r.setRenderTarget(this.rt); r.clear(); r.render(mundo, camara);
     const calls = r.info.render.calls, tri = r.info.render.triangles;
+    this.hueco?.pinta(camara, dt);
     if (arma) { r.setRenderTarget(this.rt); r.clearDepth(); r.render(arma, camaraArma); }
     this.info = { calls: calls + r.info.render.calls, tri: tri + r.info.render.triangles };
     this.brillo.render(r, null, this.rt, dt, false);
-    u.uT.value += dt; u.uDano.value = f.dano; u.uCaido.value = f.caido; u.uAlbaF.value = f.alba; u.uFlash.value = f.flash; u.uMira.value = f.mira;
+    u.uT.value += dt; u.uDano.value = f.dano; u.uCaido.value = f.caido; u.uAlbaF.value = f.alba; u.uFlash.value = f.flash; u.uMira.value = f.mira; u.uTinta.value = f.tinta;
     r.setRenderTarget(null); r.render(this.hoja, this.cam);
   }
 }

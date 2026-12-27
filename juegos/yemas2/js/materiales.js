@@ -29,7 +29,7 @@ const variado = clase => {
   f.clave = 'v-' + clase; return f;
 };
 
-export function crearMateriales(tex, { calidad = 'alta' } = {}) {
+export function crearMateriales(tex, { calidad = 'alta', otros = null } = {}) {
   const hechos = {}, aniso = calidad === 'baja' ? 2 : 8;
   const luz = (color, k) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k), vertexColors: true, toneMapped: true });
   const propios = {
@@ -40,6 +40,7 @@ export function crearMateriales(tex, { calidad = 'alta' } = {}) {
   function pide(id) {
     if (hechos[id]) return hechos[id];
     let m;
+    if (otros?.tiene(id)) return (hechos[id] = otros.pide(id));
     if (propios[id]) m = propios[id]();
     else {
       if (!RECETAS[id]) { console.warn('material sin receta', id); id = 'metal'; }

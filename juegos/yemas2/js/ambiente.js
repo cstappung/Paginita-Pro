@@ -144,8 +144,8 @@ export class Laminas {
     this.tex = new THREE.CanvasTexture(this.c); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 8;
     this.p = []; this.n = []; this.u = []; this.i = []; this.sitio = new Map();
   }
-  hueco(w, h) { if (this.x + w > this.L) { this.x = 0; this.y += this.alto + 4; this.alto = 0; } if (this.y + h > this.L) { console.warn('lámina llena'); return null; } const r = [this.x, this.y]; this.x += w + 4; this.alto = Math.max(this.alto, h); return r; }
-  dibuja(id, w, h, f) { if (this.sitio.has(id)) return this.sitio.get(id); const s = this.hueco(w, h); if (!s) return null; const g = this.g; g.save(); g.translate(...s); g.beginPath(); g.rect(0, 0, w, h); g.clip(); f(g, w, h); g.restore(); const uv = [s[0] / this.L, 1 - (s[1] + h) / this.L, (s[0] + w) / this.L, 1 - s[1] / this.L]; this.sitio.set(id, uv); return uv; }
+  hueco(w, h, id) { if (this.x + w > this.L) { this.x = 0; this.y += this.alto + 4; this.alto = 0; } if (this.y + h > this.L) { console.warn('lámina llena', id); return null; } const r = [this.x, this.y]; this.x += w + 4; this.alto = Math.max(this.alto, h); return r; }
+  dibuja(id, w, h, f) { if (this.sitio.has(id)) return this.sitio.get(id); const s = this.hueco(w, h, id); if (!s) return null; const g = this.g; g.save(); g.translate(...s); g.beginPath(); g.rect(0, 0, w, h); g.clip(); f(g, w, h); g.restore(); const uv = [s[0] / this.L, 1 - (s[1] + h) / this.L, (s[0] + w) / this.L, 1 - s[1] / this.L]; this.sitio.set(id, uv); return uv; }
   // Pega el dibujo centrado en x,y,z mirando a giro; suelo=true lo acuesta.
   pega(id, x, y, z, giro, w, h, { suelo = false, rot = 0 } = {}) {
     const uv = this.sitio.get(id); if (!uv) return; const M = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(suelo ? -P / 2 : 0, giro * P / 2, rot, 'YXZ')), new THREE.Vector3(1, 1, 1)), b = this.p.length / 3, v = new THREE.Vector3();

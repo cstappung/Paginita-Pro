@@ -28,7 +28,7 @@ export class Audio {
   }
   // el aire grabado entra de a poco sobre el viento de siempre, que baja
   aire() {
-    if (!this.mue.tiene('ambiente') || this.air) return; const g = this.air = this.ctx.createGain(); g.gain.value = 0; g.connect(this.amb); g.gain.setTargetAtTime(1, this.t, 2);
+    if (this.mar || !this.mue.tiene('ambiente') || this.air) return; const g = this.air = this.ctx.createGain(); g.gain.value = 0; g.connect(this.amb); g.gain.setTargetAtTime(1, this.t, 2);
     const s = this.mue.toca('ambiente', g, 1, 1, 0); s.loop = true; this.viento?.gain.setTargetAtTime(.35, this.t, 2);
   }
   get t() { return this.ctx.currentTime; }
@@ -75,6 +75,10 @@ export class Audio {
     const [vf, vg] = lz(this.marron, 320, .8, .5); lz(this.marron, 90, .6, .5);
     const lfo = (f, k, a) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f; g.gain.value = k; o.connect(g).connect(a); o.start(); };
     lfo(.07, 140, vf.frequency); lfo(.11, .22, vg.gain);
+    if (this.mar) { // lluvia pareja y olas que vienen y se van
+      const [, l1] = lz(this.blanco, 5200, .35, .10), [l2f, l2] = lz(this.blanco, 1500, .5, .07), [o1f, o1] = lz(this.blanco, 620, .5, .09), [, o2] = lz(this.marron, 180, .5, .5);
+      lfo(.05, .03, l1.gain); lfo(.083, .02, l2.gain); lfo(.031, 300, l2f.frequency); lfo(.115, .075, o1.gain); lfo(.115, 260, o1f.frequency); lfo(.071, .3, o2.gain);
+    }
     // el zumbido de la granja: nace cuando vuelve la luz
     const z = this.zum = c.createGain(); z.gain.value = 0; z.connect(this.amb); for (const [f, g] of [[50, .16], [100, .1], [200, .03]]) { const o = c.createOscillator(), v = c.createGain(); o.frequency.value = f; v.gain.value = g; o.connect(v).connect(z); o.start(); }
     this.sig = 6;
@@ -82,7 +86,11 @@ export class Audio {
   paso(dt, { luz, jefe, ronda }) {
     if (!this.ctx) return; this.zum.gain.setTargetAtTime(luz ? 1 : 0, this.t, 1.5);
     if ((this.sig -= dt) < 0) { this.sig = A(9, 22); const p = [A(-1, 1) * 18, 3, A(-1, 1) * 18], l = this.ctx.createStereoPanner(); l.pan.value = A(-.9, .9); l.connect(this.amb); setTimeout(() => l.disconnect(), 5000);
-      const q = R(); if (q < .35) { this.tono({ f: [410, 360], d: .4, g: .1, a: .06 }, l); this.tono({ f: [430, 340], d: .8, g: .12, a: .08, en: .6 }, l); } // búho
+      const q = R(); if (this.mar) {
+        if (q < .3) { for (const f of [87, 131]) this.tono({ t: 'sawtooth', f: [f * .97, f], d: 3.4, g: .1, a: .7, lp: 420 }, l); } // la bocina de un barco, lejos
+        else if (q < .6) { for (let i = 0; i < 3; i++) campana(this, l, 494, .05, 2.4, i * A(.7, 1.1)); } // una boya
+        else for (let i = 0; i < 4; i++) this.tono({ t: 'sawtooth', f: [A(240, 330), A(180, 230)], d: .34, g: .05, a: .08, lp: 1100, lt: 'bandpass', q: 6, en: i * .42 }, l); // fierro que cruje
+      } else if (q < .35) { this.tono({ f: [410, 360], d: .4, g: .1, a: .06 }, l); this.tono({ f: [430, 340], d: .8, g: .12, a: .08, en: .6 }, l); } // búho
       else if (q < .7) { for (let i = 0; i < 5; i++) this.ruido({ f: A(500, 900), q: 14, d: .09, g: .2, en: i * .07 + R() * .03 }, l); } // madera que cruje
       else this.tono({ t: 'triangle', f: [A(60, 80), 48], d: 3, g: .2, a: 1 }, l); }
     if (jefe && !this.sec) this.secuencia(); if (!jefe && this.sec) { clearInterval(this.sec); this.sec = 0; }
@@ -125,6 +133,13 @@ const S = {
   beber: (a, s) => { for (let i = 0; i < 4; i++) a.tono({ f: [230 + i * 24, 480 + i * 30], d: .13, g: .22, en: .35 + i * .28 }, s); },
   sartenazo: (a, s) => { campana(a, s, 410, .3, .7); a.tono({ f: [150, 60], d: .13, g: .6 }, s); cruje(a, s, .7); }, sartenpared: (a, s) => campana(a, s, 520, .16, .4),
   explosion: (a, s, k) => { a.ruido({ m: 1, t: 'lowpass', f: [2600, 90], d: 1.1, g: 2.2 * k, q: .3 }, s); a.tono({ f: [110, 28], d: .8, g: 1 * k }, s); a.ruido({ f: 3000, d: .07, g: .7 * k }, s); },
+  ...Object.fromEntries([62, 66, 69, 74].map((n, i) => ['camp' + i, (a, s, k) => { campana(a, s, nota(n), .5 * k, 3.2); a.ruido({ f: 2600, q: 2, d: .03, g: .3 * k }, s); }])),
+  pisoton: (a, s, k) => { a.tono({ f: [84, 26], d: .55, g: 1.3 * k }, s); a.ruido({ m: 1, t: 'lowpass', f: [900, 80], d: .5, g: 1.6 * k }, s); cruje(a, s, .5 * k, 5); },
+  // el organillo de las sillas voladoras: un vals que se apura
+  sillas: (a, s, k) => { let t = .5, p = .34; const M = [76, 79, 84, 83, 79, 76, 77, 81, 86, 84, 81, 77, 74, 77, 83, 81, 77, 74, 76, 79, 84, 88, 84, 79], B = [48, 53, 55, 48]; for (let v = 0; v < 3; v++) M.forEach((n, i) => { const b = B[i / 6 | 0]; a.tono({ t: 'square', f: nota(n), d: p * .9, g: .10 * k, lp: 2600, en: t }, s); a.tono({ t: 'triangle', f: nota(n + 12), d: p * .8, g: .10 * k, en: t }, s); if (i % 3 === 0) a.tono({ t: 'triangle', f: nota(b), d: p, g: .34 * k, en: t }, s); else for (const x of [4, 7]) a.tono({ t: 'square', f: nota(b + 12 + x), d: p * .5, g: .05 * k, lp: 1500, en: t }, s); t += p; p = Math.max(.22, p * .99); }); },
+  pompa: (a, s, k) => { a.tono({ f: [420, 1300], d: .07, g: .5 * k }, s); a.ruido({ f: 3600, q: 1.5, d: .05, g: .5 * k }, s); for (let i = 0; i < 5; i++) a.tono({ f: [A(900, 1700), A(1700, 2800)], d: .05, g: .1 * k, en: .04 + i * .035 }, s); },
+  rayo: (a, s, k) => { for (let i = 0; i < 9; i++) a.ruido({ f: A(2200, 7000), q: 1.6, d: A(.02, .07), g: .9 * k, en: i * A(.012, .035) }, s); a.tono({ t: 'sawtooth', f: [130, 92], d: .42, g: .34 * k, lp: 2400 }, s); a.ruido({ t: 'lowpass', f: [1800, 120], d: .7, g: .8 * k, en: .03 }, s); },
+  trueno: (a, s, k) => { a.ruido({ f: A(2000, 4200), q: .8, d: .12, g: .7 * k }, s); for (let i = 0; i < 6; i++) a.ruido({ m: 1, t: 'lowpass', f: [A(240, 620), 60], d: A(.7, 1.8), g: A(.7, 1.5) * k, en: i * A(.12, .42), a: .05 }, s); a.tono({ f: [62, 30], d: 2.6, g: .7 * k, a: .05 }, s); },
   cloc: (a, s, k) => { a.tono({ f: [900, 620], d: .05, g: .3 * k }, s); a.ruido({ f: 2600, q: 3, d: .03, g: .2 * k }, s); }, toc: (a, s, k) => a.tono({ f: [520, 300], d: .06, g: .3 * k }, s),
   cacareo: (a, s, k) => { [0, .16, .3].forEach((en, i) => a.tono({ t: 'sawtooth', f: i === 2 ? [520, 860] : [560, 420], d: i === 2 ? .34 : .1, g: .2 * k, lp: 1500, lt: 'bandpass', q: 3, en }, s)); },
   comprar: (a, s) => { campana(a, s, 1568, .16, .5); campana(a, s, 2093, .16, .8, .08); a.ruido({ f: 3400, d: .05, g: .16 }, s); }, nopuedo: (a, s) => { a.tono({ t: 'square', f: 150, d: .1, g: .13, lp: 600 }, s); a.tono({ t: 'square', f: 118, d: .16, g: .13, lp: 600, en: .11 }, s); },

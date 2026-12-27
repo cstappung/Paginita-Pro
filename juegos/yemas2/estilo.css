@@ -58,7 +58,10 @@ html,body{height:100%;overflow:hidden;background:var(--noche);color:var(--tiza);
 #grande{width:min(46vw,460px);text-align:center;font-size:21px;line-height:1.1}
 #grande b,#reto b{font-weight:400}#grande .barra{height:9px;background:#000a;border-radius:2px;overflow:hidden;margin:6px 0 4px}
 #grande .barra i{background:var(--rojo)}#grande.abre .barra i{background:var(--yema)}#grande span{display:block;min-height:20px;font-size:17px;color:var(--tenue)}#grande.abre span{color:var(--yema)}
-#reto{text-shadow:0 1px 3px #000,0 0 10px #000c;position:absolute;right:calc(28px + var(--de));top:calc(20px + var(--ar));width:230px;text-align:right;font-size:20px;line-height:1.15}
+#lado{position:absolute;right:calc(28px + var(--de));top:calc(20px + var(--ar));width:240px;display:flex;flex-direction:column;gap:18px}
+#meta{text-shadow:0 1px 3px #000,0 0 10px #000c;text-align:right;font-size:20px;line-height:1.15}#meta b{font-weight:400;color:#9fe6ff}#meta span{display:block;font-size:16px;color:var(--tenue);margin-top:3px}#meta .barra{height:4px;background:#0009;border-radius:2px;overflow:hidden;margin:7px 0}#meta .barra i{background:#9fe6ff}
+#chaleco{width:120px;height:6px;margin-top:6px;background:#000a;border-radius:3px;overflow:hidden}#chaleco i{display:block;height:100%;background:#ff8a3a;transform-origin:left;transform:scaleX(var(--p,1))}
+#reto{text-shadow:0 1px 3px #000,0 0 10px #000c;text-align:right;font-size:20px;line-height:1.15}
 #reto span{display:block;font-size:16px;color:var(--tenue);margin-top:3px;font-variant-numeric:tabular-nums}
 #reto .barra{height:4px;background:#0009;border-radius:2px;overflow:hidden;margin:7px 0 7px}#reto .barra i{transition:transform .2s}
 #reto em{display:flex;gap:5px;justify-content:flex-end}#reto em i{width:10px;height:13px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;border:1.5px solid var(--tenue)}#reto em .va{background:var(--yema);border-color:var(--yema)}
@@ -100,6 +103,14 @@ html,body{height:100%;overflow:hidden;background:var(--noche);color:var(--tiza);
 #panel{width:min(100%,400px);margin:auto 0}
 #panel header p{color:var(--yema);font:400 24px/1 var(--num)}
 #panel h1{font:400 clamp(56px,8vw,96px)/.92 var(--num);margin:2px 0 24px;letter-spacing:-.015em}
+#panel h1.largo{font-size:clamp(40px,5.2vw,62px)}
+#mapas{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 18px}#mapas[hidden]{display:none}
+#mapas button{padding:0;border:0;border-radius:6px;overflow:hidden;background:#10161c;color:var(--tiza);text-align:left;cursor:pointer;display:grid;box-shadow:inset 0 0 0 1px #ffffff26}
+#mapas img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;filter:saturate(.55) brightness(.62);transition:filter .2s}
+#mapas button:hover img,#mapas [aria-pressed=true] img{filter:none}
+#mapas b{font:400 19px/1.05 var(--num);padding:9px 10px 2px}#mapas span{font-size:13px;color:var(--tenue);padding:0 10px 9px}
+#mapas [aria-pressed=true]{box-shadow:0 0 0 3px var(--yema)}#mapas [aria-pressed=true] b{color:var(--yema)}
+@media (max-height:820px){#panel h1{font-size:60px;margin-bottom:14px}#panel h1.largo{font-size:44px}#mapas img{aspect-ratio:2/1}#mapas{margin-bottom:12px}#acciones .sec{padding:9px 18px}#ajustes{margin-top:12px}#ajustes label{min-height:34px}#tapa{padding-bottom:52px}}
 #cargando .barra{height:6px;background:#ffffff24;border-radius:3px;overflow:hidden;margin-bottom:9px}#cargando .barra i{transition:transform .25s}
 #cargando span{color:var(--tenue)}
 #acciones{display:grid;gap:10px}
@@ -136,11 +147,11 @@ button{font-family:var(--txt)}
 
 .toca #izq{left:calc(18px + var(--iz));bottom:calc(8px + var(--ab))}.toca #ronda{font-size:58px;height:52px}.toca #ronda svg{height:46px}
 .toca #puntos{font-size:25px}.toca #municion b{font-size:40px}.toca #municion span{font-size:20px}.toca #der{bottom:calc(8px + var(--ab))}.toca #arma{font-size:15px}
-.toca #reto{right:auto;left:calc(150px + var(--iz));top:calc(12px + var(--ar));text-align:left;width:190px;font-size:15px}.toca #reto span{font-size:13px}.toca #reto em{justify-content:flex-start}.toca #reto .barra{margin:4px 0}.toca #grande{position:relative;left:100px;width:min(300px,calc(100vw - 500px));font-size:16px}.toca #grande span{font-size:14px}
+.toca #lado{right:auto;left:calc(150px + var(--iz));top:calc(12px + var(--ar));width:190px;gap:6px}.toca #reto,.toca #meta{text-align:left;font-size:15px}.toca #meta span{font-size:13px}.toca #meta .barra{margin:4px 0}.toca #reto span{font-size:13px}.toca #reto em{justify-content:flex-start}.toca #reto .barra{margin:4px 0}.toca #grande{position:relative;left:100px;width:min(300px,calc(100vw - 500px));font-size:16px}.toca #grande span{font-size:14px}
 .toca #bebidas svg{width:30px;height:30px}.toca #equipo{font-size:14px}.toca #lanza,.toca #lanza svg{height:14px}
 @media (max-height:430px){#tactil .palo{bottom:calc(74px + var(--ab));width:104px;height:104px}#tactil .t-fuego{bottom:76px}#tactil .t-apunta{bottom:62px}#tactil .t-salta{bottom:162px}#tactil .t-agacha{bottom:140px}
   #tactil .t-recarga{bottom:58px}#tactil .t-usa{bottom:124px}#tactil .t-golpe,#tactil .t-cambia{top:14px}#tactil .t-duro,#tactil .t-gallina{top:64px}
-  .toca #ronda{height:36px;font-size:42px}.toca #ronda svg{height:32px}#panel h1{font-size:46px;margin-bottom:12px}#tapa{padding-top:12px}}
+  .toca #ronda{height:36px;font-size:42px}.toca #ronda svg{height:32px}#panel h1,#panel h1.largo{font-size:38px;margin-bottom:10px}#mapas img{aspect-ratio:21/9}#tapa{padding-top:12px}}
 @media (prefers-reduced-motion:reduce){#ronda.nueva,#bebidas svg,#fx .poco{animation:none}}
 /* El selector de idioma tapa el contador de rondas: jugando se guarda. */
 .jugando .i18n-flota{display:none}

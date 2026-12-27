@@ -45,7 +45,7 @@ import { watchAuth, logout, AVISO_RECAPTCHA, evento, esCuentaNueva, conRedirecci
 import { iniciarSesion, esCancelado, resultadoLogin } from "./inicio-sesion.js";
 import * as fb from "./fb-juegos.js";
 import { escapeHtml, timeAgo, colorForUid } from "./util.js";
-import { AJ_RITMOS, varianteTrastienda, JUEGOS, TR_TEXTOS, TR_LARGOS, TR_FINALES, TR_TIEMPOS, TR_ETAPAS, reducir, jugadasDe, acumula, cupoDe, minimoDe, TAMANOS, etiquetaTamano, meToca, progreso, CR_MALLAS, mayoriaExpulsion, MODOS_F7, MODOS_UNO, CT_EXPANSIONES, YM_VARIANTES, YM_LARGOS, YM_MAPAS, nombreZombis, mapaYemas, varianteYemas, ganoEn, ordenaRanks, BX_VARIANTES, BX_METAS, BX_MAPAS, BX_MUTADORES, varianteBoxhead, mapaBoxhead, rondaBoxhead, HB_METAS, HB_CANCHAS, HB_TIEMPOS, equiposHaxball, GT_VARIANTES, TL_TIEMPOS, TL_RONDAS, MZ_TIEMPOS, MZ_RONDAS, MZ_FUENTES, BA_TEMAS_MODOS, BA_PROPIAS, BA_CUANTOS, BA_RONDAS, BA_TIEMPOS, BA_CIERRES, BA_JUECES, BA_LETRAS, BA_PUNTAJES, BA_MEJOR, BA_CHARLAS, BA_REVISIONES, salaInactiva, ultimaActividad, INACTIVA_MS, TP_TAREAS, TP_ENFRIAS, TP_VOTACIONES, TP_VISTAS, GB_VARIANTES, GB_TIEMPOS, GB_VUELTAS } from "./juegos/motor.js";
+import { AJ_RITMOS, varianteTrastienda, Y2_MAPAS, mapaYemas2, JUEGOS, TR_TEXTOS, TR_LARGOS, TR_FINALES, TR_TIEMPOS, TR_ETAPAS, reducir, jugadasDe, acumula, cupoDe, minimoDe, TAMANOS, etiquetaTamano, meToca, progreso, CR_MALLAS, mayoriaExpulsion, MODOS_F7, MODOS_UNO, CT_EXPANSIONES, YM_VARIANTES, YM_LARGOS, YM_MAPAS, nombreZombis, mapaYemas, varianteYemas, ganoEn, ordenaRanks, BX_VARIANTES, BX_METAS, BX_MAPAS, BX_MUTADORES, varianteBoxhead, mapaBoxhead, rondaBoxhead, HB_METAS, HB_CANCHAS, HB_TIEMPOS, equiposHaxball, GT_VARIANTES, TL_TIEMPOS, TL_RONDAS, MZ_TIEMPOS, MZ_RONDAS, MZ_FUENTES, BA_TEMAS_MODOS, BA_PROPIAS, BA_CUANTOS, BA_RONDAS, BA_TIEMPOS, BA_CIERRES, BA_JUECES, BA_LETRAS, BA_PUNTAJES, BA_MEJOR, BA_CHARLAS, BA_REVISIONES, salaInactiva, ultimaActividad, INACTIVA_MS, TP_TAREAS, TP_ENFRIAS, TP_VOTACIONES, TP_VISTAS, GB_VARIANTES, GB_TIEMPOS, GB_VUELTAS } from "./juegos/motor.js";
 import { crearEscondite } from "./juegos/escondite.js";
 import { crearCartas } from "./juegos/cartas.js";
 import { crearCuadritos } from "./juegos/cuadritos.js";
@@ -269,7 +269,12 @@ const OPCIONES = {
     { clave: "mapa", etiqueta: "Mapa", por: "nacht", si: o => o.variante === "zombis",
       valores: Object.keys(YM_MAPAS).map(v => ({ v, t: YM_MAPAS[v], c: { nacht: "Nacht", kino: "Kino", nuketown: "Nuketown", riese: "Der Riese", pueblo: "Pueblo" }[v] })) }
   ],
-  yemas2: [{ clave: "cupo", etiqueta: "Jugadores", por: 4, valores: cupos("yemas2") }],
+  yemas2: [
+    { clave: "mapa", etiqueta: "Mapa", por: "nidal",
+      ayuda: o => o.mapa === "balneario" ? "Un pueblo de playa en plena tormenta: el doble de grande, con enemigos propios y mejoras sin misión." : "La granja abandonada: más chica y a oscuras.",
+      valores: Object.keys(Y2_MAPAS).map(v => ({ v, t: Y2_MAPAS[v], c: { nidal: "El Nidal", balneario: "Balneario" }[v] })) },
+    { clave: "cupo", etiqueta: "Jugadores", por: 4, valores: cupos("yemas2") }
+  ],
   /* Gato: la variante, no `modo` (las reglas lo restringen). */
   gato: [{ clave: "variante", etiqueta: "Modo", por: "clasico",
     valores: Object.keys(GT_VARIANTES).map(v => ({ v, t: GT_VARIANTES[v], c: { clasico: "Clásico", super: "Super Gato" }[v] })) }],
@@ -1929,7 +1934,7 @@ async function anotar(p) {
   /* Yemas 2: la fila de la sala y, aparte, la ronda a la que llegaron. */
   if (p.juego === "yemas2") {
     const ronda = (reducir(p) || {}).ronda || 0, tiempo = Math.min(604800000, Math.max(1, Math.round((+p.fin.at || 0) - (+p.at || 0)) || 1));
-    if (ronda >= 1) guardaConPodio("yemas-zombis-nidal", u.uid, { nombre: u.name, puntos: ronda, tiempo, partida: state.pid }, false)
+    if (ronda >= 1) guardaConPodio(`yemas-zombis-${mapaYemas2(p)}`, u.uid, { nombre: u.name, puntos: ronda, tiempo, partida: state.pid }, false)
       .catch(e => console.warn("[juegos] no se pudo apuntar la ronda de Yemas 2", e));
   }
   const g = p.fin.ganador || "";
@@ -3464,6 +3469,10 @@ const porOmision = k => Object.fromEntries((OPCIONES[k] || []).map(o => [o.clave
    (juegos/prodrop/retos.js), que se abren dentro del abridor. */
 const ATAJO_RETOS = { ruta: "#cartas/retos", boton: "🏆 Desafío de plantilla" };
 const NOVEDADES = [
+  { id: "balneario", color: "#2fa8b8", alta: "2026-12-27", titulo: "Balneario Cáscara Brava",
+    gancho: "El segundo mapa de Yemas 2, en plena tormenta", datos: [["12", "lugares"], ["2", "armas nuevas"], ["🤫", "otra misión secreta"]],
+    lema: "Un pueblo de playa abandonado, con muelle, rueda, faro y casa del terror, el doble de grande que la granja. Los huevos volvieron del fondo del mar: ahogados, cangrejos, erizos que se inflan, pulpos que te llenan la vista de tinta y un Almirante gigante. La Prensa mejora tus armas desde el primer minuto, sin misión de por medio.",
+    ficha: "yemas2", juego: "yemas2", boton: "Entrar", reglas: ["yemas2"], modo: "multi", jugadores: "1–4 jugadores" },
   { id: "cantapollo", color: "#e2592b", alta: "2026-12-25", titulo: "¡Canta, Pollo!",
     gancho: "Un interrogatorio donde todo sale mal", datos: [["2–4", "jugadores"], ["14", "formas de pegar"], ["🐟", "merluza incluida"]],
     lema: "Uno robó algo y no quiere hablar. Los demás se lo sacan a preguntas, a merluzazos, con la chancla de la mamá, un piano del quinto piso o la micro que atraviesa la pieza. El pollo miente poniendo cara de palo, llora a mares o se hace el muerto. Todos pasan por la silla y gana quien mejor pregunta y mejor chamulla.",

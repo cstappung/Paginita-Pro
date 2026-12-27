@@ -1,11 +1,12 @@
 // Todo lo que dura un instante: fogonazos, trazos, yema, cáscaras, humo,
 // explosiones, marcas en la pared, mejoras flotando y almas. Cantidades fijas
 // desde el principio: nada se crea ni compila en mitad de una partida.
+import { pompa, relojPompa } from './balneario/pompas.js';
 import * as THREE from 'three';
 import { conLuz } from './luz.js';
 import { MEJORAS } from './direccion.js';
 
-const MAXP = 900, MAXC = 200, MAXM = 110, MAXT = 26;
+const MAXP = 900, MAXC = 200, MAXM = 110, MAXT = 90;
 const V = () => new THREE.Vector3();
 const a = V(), b = V(), c = V(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = V(), Z = new THREE.Vector3(0, 0, 1), Y = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
 const r = (x = 1) => (Math.random() - .5) * 2 * x;
@@ -89,7 +90,7 @@ export class Efectos {
   // `mio`: el del propio jugador ya lo dibuja la vista del arma; aquí solo alumbra el mundo.
   // `mio` trae cuánto aire hay adelante (1: despejado): a quemarropa la luz del tiro dejaba en blanco al zombi.
   fogonazo(p, dir, dat, pap, mio = 0) {
-    const gordo = dat.clase === 'escopeta' || dat.perdigones ? 1.5 : dat.clase === 'pistola' ? .8 : 1, color = dat.proyectil === 'plasma' ? 0x30ffc8 : dat.proyectil === 'onda' ? 0xffd070 : pap ? 0xb070ff : 0xffb050;
+    const gordo = dat.clase === 'escopeta' || dat.perdigones ? 1.5 : dat.clase === 'pistola' ? .8 : 1, color = dat.proyectil === 'plasma' ? 0x30ffc8 : dat.proyectil === 'onda' ? 0xffd070 : dat.proyectil === 'burbuja' ? 0x9fd8ff : dat.proyectil === 'arpon' ? (pap ? 0xb070ff : 0x6ab8ff) : pap ? 0xb070ff : 0xffb050;
     if (mio) { this.luz(p, color, 26 * gordo * Math.max(.06, Math.min(1, mio)), .07, 11); return; }
     this.luzP.fuerza = 5; this.luzP.pon(p, dir.x, dir.y, dir.z, .05, .3 * gordo, .42 * gordo, color, .9, 0); this.luzP.fuerza = 7; this.luzP.pon(p, 0, 0, 0, .04, .2 * gordo, .3 * gordo, color, 1, 3);
     for (let i = 0; i < 3 * gordo; i++) { this.luzP.fuerza = 4; this.luzP.pon(p, dir.x * 9 + r(1.6), dir.y * 9 + r(1.6), dir.z * 9 + r(1.6), .1 + Math.random() * .08, .022, .006, color, 1, 0, 6); }
@@ -168,7 +169,17 @@ export class Efectos {
   anillo(p, n, color, r0, r1, vida, dir = null, vel = 0) { const m = this.an[this.anI]; this.anI = (this.anI + 1) % this.an.length; m.position.copy(p); m.quaternion.setFromUnitVectors(Z, n); m.material.color.set(color).multiplyScalar(2.4); m.userData = { t: 0, vida, r0, r1, dir: dir && dir.clone(), vel }; m.visible = true; }
   onda(p, dir, alcance) { for (let i = 0; i < 4; i++) { this.anillo(a.copy(p).addScaledVector(dir, .3 + i * .7), dir, i % 2 ? 0xff9a3c : 0xffe2a0, .15 + i * .1, 5.5 + i, .55 + i * .05, dir, alcance * 1.7); } for (let i = 0; i < 26 * this.poco; i++) { this.luzP.fuerza = 4; this.luzP.pon(p, dir.x * 20 + r(8), dir.y * 20 + r(6), dir.z * 20 + r(8), .45 + Math.random() * .3, .06, .02, 0xffd890, 1, 0, 0, 1.5); } this.luz(a.copy(p).addScaledVector(dir, 2), 0xffc060, 120, .35, 18); }
   chispa(p, k) { if (Math.random() < k) { this.luzP.fuerza = 4; this.luzP.pon(p, r(.6), .6, r(.6), .25, .025, .005, 0xffb050, 1, 0, 4); } }
-  estela(o2) { if (o2.que === 'plasma') { this.luzP.fuerza = 4; this.luzP.pon(o2.p, r(.4), r(.4), r(.4), .3, .2, .02, o2.pap ? 0xb070ff : 0x30ffc8, .8, 0); } else { this.humo.pon(o2.p, r(.3), .2, r(.3), .7, .1, .5, 0x8a8782, .3, 1, -.1, 1); this.luzP.fuerza = 4; this.luzP.pon(o2.p, 0, 0, 0, .1, .3, .1, 0xff9030, .8, 0); } }
+  /** Un rayo de verdad: quebrado, con ramas y luz en la punta. */
+  rayo(p, q, color = 0x7cc4ff, luz = true, n = 7) {
+    const l = p.distanceTo(q), k = Math.min(.55, .10 + l * .06); let x = p.clone(); for (let i = 1; i <= n; i++) { const y = p.clone().lerp(q, i / n); if (i < n) y.add(a.set(r(k), r(k), r(k))); this.trazo2(x, y, color, .16); if (i > 1 && i < n && Math.random() < .35) this.trazo2(y, a.set(y.x + r(k * 2.4), y.y + r(k * 2.4), y.z + r(k * 2.4)), color, .09); x = y; }
+    if (luz) this.luz(q, color, 60, .22, 9); for (let i = 0; i < 8 * this.poco; i++) { this.luzP.fuerza = 5; this.luzP.pon(q, r(5), 1 + r(4), r(5), .3 + Math.random() * .3, .035, .006, color, 1, 0, 9, .8); }
+  }
+  descarga(p, pap) { const c2 = pap ? 0xb070ff : 0x6ab8ff; this.luz(p, c2, 150, .4, 13); this.anillo(p, Y, c2, .2, 3.4, .35); this.luzP.fuerza = 3; this.luzP.pon(p, 0, 0, 0, .1, .7, 1.4, c2, .8, 0); for (let i = 0; i < 22 * this.poco; i++) { this.luzP.fuerza = 6; this.luzP.pon(p, r(9), 2 + r(7), r(9), .35 + Math.random() * .4, .035, .006, c2, 1, 0, 12, .6); } }
+  /** El arpón clavado chisporrotea hasta gastarse. */
+  clavado(o2, dt) { if (Math.random() < dt * 14) { const c2 = o2.pap ? 0xb070ff : 0x7cc4ff, q = V().set(o2.p.x + r(1.1), o2.p.y + r(.5), o2.p.z + r(1.1)); this.rayo(o2.p, q, c2, false, 4); if (Math.random() < .4) this.luz(o2.p, c2, 26, .16, 6); } }
+  quiebra(p) { this.luz(p, 0x9affc8, 16, .2, 5); for (let i = 0; i < 26; i++) this.humo.pon(p, r(4), 1 + Math.random() * 3, r(4), .6 + Math.random() * .4, .03 + Math.random() * .03, .01, i % 3 ? 0x5fc88a : 0xf0e4c0, 1, 2, 11); }
+  pompaRompe(p, radio, pap) { this.anillo(p, Y, pap ? 0xffa8e8 : 0xa8e4ff, .2, radio, .3); this.luz(p, 0x9fd0ff, 22, .25, 6); for (let i = 0; i < 30 * this.poco; i++) { const g = Math.random() * 6.28, s = r(1), k = Math.sqrt(1 - s * s) * 2.6; this.luzP.fuerza = 1.6; this.luzP.pon(a.set(p.x + Math.cos(g) * k * .2, p.y + s * .5, p.z + Math.sin(g) * k * .2), Math.cos(g) * k, s * 2.6 + .6, Math.sin(g) * k, .45 + Math.random() * .5, .05 + Math.random() * .05, .01, [0xffb8ee, 0xa8f0ff, 0xd8ffb0, 0xffffff][i % 4], .8, 0, 5, 2); } }
+  estela(o2) { if (o2.que === 'burbuja') { if (Math.random() < .5) { this.luzP.fuerza = 1.2; this.luzP.pon(o2.p, r(.6), r(.6), r(.6), .5, .05, .02, Math.random() < .5 ? 0xffc0f0 : 0xb0ecff, .7, 0, -1, 1); } } else if (o2.que === 'arpon') { const c2 = o2.pap ? 0xb070ff : 0x7cc4ff; this.luzP.fuerza = 4; this.luzP.pon(o2.p, r(.3), r(.3), r(.3), .22, .16, .02, c2, .9, 0); if (o2.ult) this.trazo2(o2.ult, o2.p, c2, .12); (o2.ult ||= o2.p.clone()).copy(o2.p); } else if (o2.que === 'plasma') { this.luzP.fuerza = 4; this.luzP.pon(o2.p, r(.4), r(.4), r(.4), .3, .2, .02, o2.pap ? 0xb070ff : 0x30ffc8, .8, 0); } else { this.humo.pon(o2.p, r(.3), .2, r(.3), .7, .1, .5, 0x8a8782, .3, 1, -.1, 1); this.luzP.fuerza = 4; this.luzP.pon(o2.p, 0, 0, 0, .1, .3, .1, 0xff9030, .8, 0); } }
 
   molde() {
     const st = (color, o2 = {}) => conLuz(new THREE.MeshStandardMaterial({ color, roughness: .5, ...o2 })), huevo = (R) => { const g = new THREE.SphereGeometry(R, 20, 14), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i) / R, k = 1 - .16 * Math.max(0, y); p.setXYZ(i, p.getX(i) * k, p.getY(i) * 1.3, p.getZ(i) * k); } g.computeVertexNormals(); return g; };
@@ -182,6 +193,10 @@ export class Efectos {
       duro: G(me(huevo(.065), crema), me(new THREE.TorusGeometry(.055, .012, 6, 18).rotateX(Math.PI / 2), rojo), me(new THREE.CylinderGeometry(.008, .008, .05, 6), madera, 0, .1)),
       gallina: G(me(huevo(.13).rotateX(.9), crema, 0, .13), me(new THREE.SphereGeometry(.07, 12, 9), crema, 0, .29, .1), me(new THREE.ConeGeometry(.02, .06, 6).rotateX(Math.PI / 2), oro, 0, .28, .19), me(new THREE.SphereGeometry(.03, 8, 6), rojo, 0, .37, .1), me(new THREE.TorusGeometry(.045, .012, 6, 14), met, 0, .17, -.17), me(new THREE.CylinderGeometry(.1, .12, .03, 14), met)),
     };
+    const az = vivo(0x8ecbff, 4), asta = cil(.009, .5, met); asta.position.z = -.2;
+    const pua = [0, 1, 2].map((i) => { const q = me(new THREE.ConeGeometry(.007, .09, 5).rotateX(-Math.PI / 2), met, 0, .022, .02); const g = new THREE.Group(); g.add(q); g.rotation.z = i * 2.094; return g; });
+    this.mol.arpon = G(asta, me(new THREE.ConeGeometry(.016, .11, 10).rotateX(Math.PI / 2), met, 0, 0, .1), me(new THREE.CylinderGeometry(.016, .016, .07, 10).rotateX(Math.PI / 2), az, 0, 0, -.01), ...pua);
+    this.mol.burbuja = G(me(new THREE.SphereGeometry(.34, 28, 20), pompa())); this.mol.burbuja.children[0].renderOrder = 6;
     const verde = vivo(0x5dff7a, 1.6), placa = (g) => new THREE.ExtrudeGeometry(g, { depth: .07, bevelEnabled: true, bevelSize: .012, bevelThickness: .012, bevelSegments: 2 }).translate(0, 0, -.035);
     const dos = new THREE.Shape([[-.17, .17], [-.1, .24], [.06, .24], [.15, .15], [.15, .05], [-.04, -.13], [.16, -.13], [.16, -.23], [-.18, -.23], [-.18, -.13], [.04, .07], [.04, .12], [0, .15], [-.06, .15], [-.1, .11]].map(([x, y]) => new THREE.Vector2(x, y)));
     const eti = new THREE.Shape([[-.2, .12], [.08, .12], [.22, 0], [.08, -.12], [-.2, -.12]].map(([x, y]) => new THREE.Vector2(x, y))); eti.holes.push(new THREE.Path().absarc(.1, 0, .03, 0, 6.3, true));
@@ -205,10 +220,10 @@ export class Efectos {
   /** Yema hirviendo, vapor: para bebidas y para revivir. */
   aura(p, color, n = 1) { for (let i = 0; i < n; i++) { this.luzP.fuerza = 2; this.luzP.pon(a.set(p.x + r(.4), p.y + Math.random() * 1.2, p.z + r(.4)), 0, .8, 0, .7, .09, .01, color, .8, 0); } }
   electrico(p, q, color = 0x8fd0ff) { let x = b.copy(p).clone(); for (let i = 1; i <= 6; i++) { c.copy(p).lerp(q, i / 6); if (i < 6) c.add(a.set(r(.25), r(.25), r(.25))); this.trazo2(x, c, color); x = c.clone(); } }
-  trazo2(p, q, color) { const m = this.tr[this.trI]; this.trI = (this.trI + 1) % MAXT; m.position.copy(p); m.lookAt(q); m.scale.set(1, 1, p.distanceTo(q)); m.material.color.set(color).multiplyScalar(4); m.userData = { t: 0, v: .06, fijo: true }; m.visible = true; }
+  trazo2(p, q, color, v = .06) { const m = this.tr[this.trI]; this.trI = (this.trI + 1) % MAXT; m.position.copy(p); m.lookAt(q); m.scale.set(1, 1, p.distanceTo(q)); m.material.color.set(color).multiplyScalar(4); m.userData = { t: 0, v, fijo: true }; m.visible = true; }
 
   paso(dt, alto) {
-    this.t += dt; this.pasoGargajos(dt); this.luzP.paso(dt, alto); this.humo.paso(dt, alto);
+    this.t += dt; relojPompa.value = this.t; this.pasoGargajos(dt); this.luzP.paso(dt, alto); this.humo.paso(dt, alto);
     for (const l of this.luces) if (l.intensity > 0) { const u = l.userData; u.t += dt; l.intensity = Math.max(0, u.f * (1 - u.t / u.v)); }
     for (const m of this.tr) if (m.visible) { const u = m.userData; u.t += dt; if (u.t > u.v) { m.visible = false; continue; } if (u.fijo) continue; const k = u.t / u.v, l = Math.min(u.l, 5); m.position.copy(u.p).addScaledVector(u.d, Math.min(u.l - l, u.l * k)); m.material.opacity = 1 - k * k; }
     for (const m of this.an) if (m.visible) { const u = m.userData; u.t += dt; const k = u.t / u.vida; if (k >= 1) { m.visible = false; continue; } const s = u.r0 + (u.r1 - u.r0) * (1 - (1 - k) * (1 - k)); m.scale.set(s, s, 1); m.material.opacity = (1 - k) * .55; if (u.dir) m.position.addScaledVector(u.dir, u.vel * dt); }
