@@ -12,8 +12,8 @@ const cuad = (o, mat, a, b, c, d, n) => o.mete(mat, [...a, ...b, ...c, ...d], [.
 
 // Con qué color va cada pared según dónde mira.
 const PINTURA = {
-  terminal: { f_yeso: '#d8b27a', f_ladrillo: '#c9b8a8' }, costanera: { f_yeso: '#c98f78', f_ladrillo: '#c9b8a8' }, hotel: { f_papel: '#4c6a5c' }, mercado: { f_madera: '#5b7f8c', f_ladrillo: '#b8a898' },
-  juegos: { f_neon: '#33285a' }, termas: { f_muroazul: '#5fb0ac' }, casa: { f_tabique: '#4a3550', f_madera: '#4a3550' }, playa: { f_ladrillo: '#b5a290', f_madera: '#8f9c94' }, muelle: { f_madera: '#a8a08c' }, faro: { f_madera: '#54485c' }, astillero: { f_chapa: '#7f97a0' }, rueda: { chapa: '#8a7a6c' }, '': { f_yeso: '#a89878', f_madera: '#6a6058', chapa: '#75685a' },
+  terminal: { f_yeso: '#d8b27a', f_ladrillo: '#c9b8a8' }, costanera: { f_yeso: '#c98f78', f_ladrillo: '#c9b8a8' }, hotel: { f_papel: '#86a58c' }, mercado: { f_madera: '#5b7f8c', f_ladrillo: '#b8a898' },
+  juegos: { f_neon: '#33285a' }, termas: { f_muroazul: '#5fb0ac' }, casa: { f_tabique: '#6d5478', f_madera: '#6d5478' }, playa: { f_ladrillo: '#b5a290', f_madera: '#8f9c94' }, muelle: { f_madera: '#a8a08c' }, faro: { f_madera: '#54485c' }, astillero: { f_chapa: '#7f97a0' }, rueda: { chapa: '#8a7a6c' }, '': { f_yeso: '#a89878', f_madera: '#6a6058', chapa: '#75685a' },
 };
 const tinta = (z, m) => (PINTURA[z] || PINTURA[''])[m] || PINTURA[''][m] || null;
 
@@ -41,9 +41,9 @@ function muros(o, cajas) {
     } else if (c.escalera || c.descanso) {
       const z = zonaDe(mx, mz) || ''; o.zona = z; o.color(c.mat === 'f_tablon' ? '#c9b89c' : c.mat === 'f_azulejo' ? '#9fd4cc' : '#e0d6c4');
       const pie = c.mat === 'f_tablon' && z !== 'hotel'; if (pie) { o.caja(c.mat, mx, y1 - .07, mz, w, .07, d + .04, .012); for (const s of [-1, 1]) o.caja('madera', mx + (w > d ? s * (w / 2 - .12) : 0), y0, mz + (w > d ? 0 : s * (d / 2 - .12)), .1, h - .07, .1, .006); }
-      else { o.caja(c.mat, mx, y0, mz, w, h, d, .012); if (c.mat === 'f_marmol' && c.escalera) { o.color('#8a1f22'); o.caja('f_felpa', mx, y1, mz, w + .01, .012, 1.7, .004); o.color('#c79a3a'); o.cil('metal', x1 - .02, y1 + .02, mz, .012, 1.8, { eje: 'z', lados: 6 }); } }
+      else { o.caja(c.mat, mx, y0, mz, w, h, d, .012); if (c.mat === 'f_marmol' && c.escalera) { o.color('#8a1f22'); o.caja('f_felpa', mx + .012, y1 - .3, mz, w, .314, 1.8, .008); o.color('#c79a3a'); o.cil('metal', x1 - .02, y1 + .02, mz, .012, 1.8, { eje: 'z', lados: 6 }); } }
     } else {
-      o.zona = zonaDe(mx, mz) || ''; o.color(c.losa ? '#b8ac92' : '#d9cfba'); o.caja(c.mat, mx, y0, mz, w, h, d, .02);
+      o.zona = zonaDe(mx, mz) || ''; o.color(c.losa ? '#b8ac92' : '#d9cfba'); o.caja(c.mat, mx, y0, mz, w, h - (c.losa ? .03 : 0), d, .02);
       if (c.losa) { o.color('#6a4a30'); o.caja('madera', mx, y0 - .12, mz, w - .02, .12, d - .02, .02); }
     }
     o.color(null);

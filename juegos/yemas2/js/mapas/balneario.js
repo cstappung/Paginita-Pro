@@ -221,6 +221,8 @@ export const LAMPARAS = [
   // astillero
   L('campana', -34, 5.6, -36, CAL, 26, 15), L('campana', -48, 5.6, -46, CAL, 22, 14, false, T1), L('campana', -30, 5.6, -46, CAL, 34, 16, true), L('campana', -46, 5.6, -56, CAL, 30, 15, true), L('campana', -50, 5.6, -36, CAL, 28, 15, true), L('emergencia', -20.6, 3.2, -41.6, ROJ, 9, 12), L('lampara', -31.2, 1.6, -57.2, CAL, 8, 9), L('fuego', -26, 0.95, -55.2, AMB, 15, 12), L('emergencia', -40.6, 7.6, -30.8, ROJ, 7, 12),
 ];
+// Los lugares cerrados se comen la luz: se les da más.
+for (const l of LAMPARAS) l.fuerza *= { casa: 1.9, hotel: 1.45, astillero: 1.4, mercado: 1.3, playa: 1.25 }[zonaDeMapa(l.x, l.z)] || 1;
 
 export function construye() {
   const cajas = [], pisos = [];
@@ -315,4 +317,4 @@ export function construye() {
   for (const c of [...cajas]) { const sub = (Z[zonaDeMapa((c.x0 + c.x1) / 2, (c.z0 + c.z1) / 2)]?.y || 0), pie = c.y0 > 3 && !c.mat ? c.y0 : sub; if (!c.soloJugador && !c.puerta && !c.escalera && !c.losa && !c.piso && !c.descanso && c.mat !== 'tierra' && c.y1 - pie > SUBIBLE && c.y1 < 14) caja(c.x0, c.y1, c.z0, c.x1, Math.max(14, c.y1 + 1), c.z1, { soloJugador: true, invisible: true, nopiso: true }); }
   return { cajas, pisos };
 }
-const zonaDeMapa = (x, z) => Object.keys(ZONAS).find(id => { const q = ZONAS[id]; return x >= q.x0 && x < q.x1 && z >= q.z0 && z < q.z1; });
+function zonaDeMapa(x, z) { return Object.keys(ZONAS).find(id => { const q = ZONAS[id]; return x >= q.x0 && x < q.x1 && z >= q.z0 && z < q.z1; }); }

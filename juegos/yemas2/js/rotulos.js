@@ -15,7 +15,7 @@ export function gasta(g, w, h, r, cuanto = 1) {
   for (let i = 0; i < 16 * cuanto; i++) { g.strokeStyle = `rgba(0,0,0,${0.2 + r() * 0.4})`; g.lineWidth = 0.5 + r() * 1.5; const x = r() * w, y = r() * h; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 60, y + (r() - 0.3) * 50); g.stroke(); }
   g.globalCompositeOperation = 'source-over';
 }
-function sucio(g, w, h, r, color = '60,38,18') { // óxido y polvo que chorrea desde arriba
+export function sucio(g, w, h, r, color = '60,38,18') { // óxido y polvo que chorrea desde arriba
   for (let i = 0; i < 14; i++) { const x = r() * w, l = h * (0.2 + r() * 0.8), d = g.createLinearGradient(0, 0, 0, l); d.addColorStop(0, `rgba(${color},${0.12 + r() * 0.25})`); d.addColorStop(1, `rgba(${color},0)`); g.fillStyle = d; g.fillRect(x, 0, 2 + r() * 10, l); }
 }
 export const cabe = (g, t, fam, w, px, peso = '') => { g.font = `${peso} ${px}px ${fam}`; const m = g.measureText(t).width; if (m > w) g.font = `${peso} ${px * w / m}px ${fam}`; };
