@@ -21,6 +21,21 @@ export const SIN_AJUSTE = new Set(["tetris", "basta", "topo", "garabato", "typer
 /* El alto del marco: lo que queda desde su borde de arriba hasta el de abajo de la ventana. */
 export const altoMarco = (altoVentana, arribaDelMarco) => Math.max(240, Math.round(altoVentana - arribaDelMarco - 8));
 
+/* En el celular (html.jg-cel, celular.js) encoger todo hasta que cupiera hasta
+   el historial dejaba Catan, Ajedrez o Flip 7 al 50 %, ilegibles. Ahí solo
+   tiene que caber lo que se usa para jugar: lo secundario (historial, ayudas,
+   lo marcado con data-cel-abajo) queda debajo, a un deslizamiento, y nunca se
+   achica a menos de ZOOM_CEL. */
+export const ZOOM_CEL = 0.82;
+export const SECUNDARIO = "[data-cel-abajo]";
+const enCel = () => document.documentElement.classList.contains("jg-cel");
+/* Lo que ocupa lo secundario: solo cuenta lo que está al final, uno debajo de otro. */
+function altoSecundario(host) {
+  let alto = 0;
+  for (const e of host.querySelectorAll(SECUNDARIO)) if (e.offsetParent && !e.parentElement.closest(SECUNDARIO)) alto += e.getBoundingClientRect().height;
+  return alto;
+}
+
 export function crearAjuste({ host, pantalla, activo, juego }) {
   let propio = false, observador = null, espera = 0, anchoLleno = 0;
   const fuera = () => !activo() || SIN_AJUSTE.has(juego());
@@ -34,7 +49,8 @@ export function crearAjuste({ host, pantalla, activo, juego }) {
     const abajo = juegoEl.getBoundingClientRect().bottom - caja.top + pantalla.scrollTop + relleno;
     let s = pantalla.clientHeight - abajo;
     if (pantalla.scrollHeight > pantalla.clientHeight) s = Math.min(s, pantalla.clientHeight - pantalla.scrollHeight);
-    return { s, h: host.getBoundingClientRect().height };
+    const bajo = enCel() ? altoSecundario(host) : 0;
+    return { s: s + bajo, h: host.getBoundingClientRect().height - bajo };
   };
   const motor = AjustePantalla.crear({
     medir,
@@ -46,7 +62,7 @@ export function crearAjuste({ host, pantalla, activo, juego }) {
     },
     limites: () => {
       const lleno = anchoLleno || pantalla.clientWidth;
-      return { zMax: AjustePantalla.zoomMaximo(pantalla.clientWidth), anchoLleno: lleno, anchoMin: Math.min(lleno, AjustePantalla.anchoMinimo(pantalla.clientWidth)) };
+      return { zMin: enCel() ? ZOOM_CEL : undefined, zMax: AjustePantalla.zoomMaximo(pantalla.clientWidth), anchoLleno: lleno, anchoMin: Math.min(lleno, AjustePantalla.anchoMinimo(pantalla.clientWidth)) };
     },
     avisa() { propio = true; window.dispatchEvent(new Event("resize")); propio = false; }
   });

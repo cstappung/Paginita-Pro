@@ -10,7 +10,7 @@ const PAGES = [
   { html: "colabtex.html", bundle: "colabtex-app.js" },
   { html: "colabdraw.html", bundle: "colabdraw-app.js" },
   { html: "informes.html", bundle: "informes-app.js" },
-  { html: "juegos.html", bundle: "juegos-app.js" },
+  { html: "juegos.html", bundle: "juegos-app.js", css: "juegos/celular.css" },
   { html: "viajes.html", bundle: "viajes-app.js" },
   { html: "radar.html", bundle: "radar-app.js" },
   /* Mascotas: su paquete (build:mascotas) y la hoja que esbuild saca al

@@ -128,6 +128,7 @@ import { crearRieles } from "./juegos/rieles.js";
 import { crearLienzo } from "./juegos/lienzo/vista.js";
 import { crearMini } from "./juegos/lienzo/mini.js";
 import { crearMas } from "./juegos/mas-movil.js";
+import { crearCelular, esTelefono, CEL_PROPIO, alternaPantalla, pintaPantalla } from "./juegos/celular.js";
 import { crearCazas } from "./juegos/cazas-vista.js";
 import { repDe, entradaRep, mejoraRep } from "./juegos/rieles-datos.js";
 import { anunciaSala, anunciaPodio, puestoSolo, conRecord, ordenSolo } from "./juegos/discord.js";
@@ -2632,6 +2633,7 @@ function render() {
   else if (state.vista === "casino" && casinoVista) casinoVista.ir(state.perfilUid);
   if (state.vista === "vestibulo") pintaVestibulo();
   else if (state.vista === "partida" && state.user) pintaPartida();
+  celular.pinta();
   portadaLienzo();
   pintaTabs();
   /* Los rieles (repeticiones y chat general) solo en las vistas de menú:
@@ -3113,7 +3115,9 @@ function armazon() {
       (state.invitado ? '<button class="btn jg-solo-entrar" type="button" data-login>Iniciar sesión</button>' : "") +
       `<nav aria-label="Juegos individuales">${club.map(x => `<a class="btn2${x === este ? " on" : ""}" href="${x.ruta}">${escapeHtml(corto[x.id] || x.nombre)}</a>`).join("")}` +
       `<button class="btn2" type="button" data-reglas-solo>📖 Reglas</button>` +
-      (este.ranking === false ? "" : `<button class="btn2" type="button" data-reto-de="${escapeHtml(clave)}" title="Comparte tu mejor marca de hoy">📣 Retar a un amigo</button>`) + `</nav>`;
+      (este.ranking === false ? "" : `<button class="btn2" type="button" data-reto-de="${escapeHtml(clave)}" title="Comparte tu mejor marca de hoy">📣 Retar a un amigo</button>`) + `<button class="btn2" type="button" data-pantalla-cel>⛶</button></nav>`;
+    pintaPantalla(barra.querySelector("[data-pantalla-cel]"));
+    barra.querySelector("[data-pantalla-cel]").onclick = alternaPantalla;
     barra.querySelector("[data-reglas-solo]").onclick = () => abreReglas(clave);
     h.insertBefore(barra, h.firstChild);
     /* En los destacados, el invitado lo lee antes de jugar, no solo al perder. */
@@ -3251,7 +3255,8 @@ function armazon() {
         <span class="grow"></span>
         <span id="jgQuienes" class="jg-quienes"></span>
         <button class="btn2" id="jgReglas" title="Cómo se juega">📖<span class="jg-cab-txt"> Reglas</span></button>
-        <button class="btn2" id="jgAbandonar" style="display:none">Abandonar</button>
+        <button class="btn2 jg-cab-chat" id="jgCabChat" type="button" title="Chat de la sala" aria-label="Chat de la sala">💬</button>
+        <button class="btn2" id="jgAbandonar" style="display:none" title="Abandonar" aria-label="Abandonar">Abandonar</button>
         <button class="btn2 jg-inm-btn" id="jgInm" type="button"></button>
       </div>
       <div class="jg-partida-layout"><div class="jg-partida-juego">
@@ -3295,10 +3300,18 @@ function armazon() {
        su marco, y así no queda nada de la página alrededor) lo hace; el
        resto usa el modo inmersivo de la sala. */
     $("jgInm").onclick = () => {
+      if (document.documentElement.classList.contains("jg-cel-sala")) { alternaPantalla(); return; }
       if (!enInmersivo() && modulo && modulo.pantallaCompleta && modulo.pantallaCompleta()) return;
       ponInmersivo(!enInmersivo());
     };
     $("jgChatAbre").onclick = () => chatAbierto(true);
+    /* El 💬 de la barra del celular: en partida abre el chat encima; en la espera, baja hasta él. */
+    $("jgCabChat").onclick = () => {
+      chatVistos = chatMsgs.length; pintaCabChat();
+      if (enInmersivo()) chatAbierto(!$("jgChat").classList.contains("abierto"));
+      else { $("jgChat").scrollIntoView({ behavior: "smooth", block: "end" }); $("jgChatTxt").focus({ preventScroll: true }); }
+    };
+    chatVistos = -1;
     /* El campo se cierra solo al perder el foco vacío; con algo escrito
        se queda, que es texto que alguien quería mandar. */
     $("jgChat").addEventListener("focusout", () => setTimeout(() => {
@@ -4515,6 +4528,7 @@ function pintaPartida() {
      las recreativas. Antes del 70 % no se toca, para que el tema suene
      a su tempo casi toda la partida y el cambio se note cuando llega. */
   ajustarMusica({ tempo: 1 + 0.12 * Math.max(0, (progreso(est, p.juego) - 0.7) / 0.3) });
+  entraSolo(p, est);
   montaJuego(p);
   if (modulo) modulo.actualizar(p, est);
   pintaRevancha(p, est);
@@ -4523,6 +4537,22 @@ function pintaPartida() {
   if (p.revancha && modulo?.sigue?.() && seguida !== state.pid && !pidiendoRevancha) { seguida = state.pid; revancha(p, est); }
 }
 let seguida = "";
+
+/* En el celular la partida entra sola a la pantalla completa de la sala, sin
+   pedir la del navegador (que necesita un gesto y en el iPhone no existe).
+   Una vez por sala: quien sale con ✕ se queda afuera. */
+const celular = crearCelular(() => {
+  const p = state.vista === "partida" ? state.partida : null;
+  return { vista: state.vista.startsWith("solo-") ? "solo" : state.vista, juego: p ? p.juego : state.vista.startsWith("solo-") ? state.vista.slice(5) : "",
+    jugando: !!(p && state.estado && state.estado.listos && !datosFin(p, state.estado)), nombre: p && JUEGOS[p.juego] ? JUEGOS[p.juego].nombre : "" };
+});
+let inmSola = "";
+function entraSolo(p, est) {
+  celular.pinta();
+  if (!est.listos || datosFin(p, est) || inmSola === state.pid || CEL_PROPIO.has(p.juego) || !esTelefono()) return;
+  inmSola = state.pid;
+  ponInmersivo(true, true);
+}
 
 /* Una sala de dos se cierra sola al llenarse, así que ahí no hay nada
    que decidir. Una de más de dos no se llena nunca — cuatro dentro de
@@ -4899,7 +4929,7 @@ function pintaQuienes(p, est) {
     return `
     <span class="jg-quien-chip${out ? " fuera" : ""}" style="--c:${escapeHtml(x.color || "#888")}">
       ${avatarMarco(x.foto, x.nombre, x.color, marcoDeUid(x.uid), 20, x.uid)}
-      <span translate="no">${nombreHtml(x.uid, escapeHtml(x.nombre || "Alguien"))}</span>${x.uid === yo ? " (tú)" : ""}
+      <span translate="no">${nombreHtml(x.uid, escapeHtml(x.nombre || "Alguien"))}</span>${x.uid === yo ? `<span class="jg-quien-tu"> (tú)</span>` : ""}
       ${contra.length && !out ? `<small class="jg-voto-n" title="Votos para expulsar">⏏ ${contra.length}/${hace}</small>` : ""}
       ${boton}
     </span>`;
@@ -4927,7 +4957,17 @@ async function vota(contra) {
    Va aparte de `partidas/` (`chat/<pid>`) para que escribir no sea una
    jugada: el registro de jugadas es el estado, y un «hola» no puede
    cambiar de quién es el turno. Lo escriben también los espectadores. */
+/* Los mensajes sin ver, en el 💬 de la barra del celular. Al entrar, los que ya estaban no cuentan. */
+let chatVistos = -1;
+function pintaCabChat() {
+  const b = $("jgCabChat");
+  if (!b) return;
+  const c = $("jgChat");
+  if (chatVistos < 0 && chatMsgs.length || chatVistos > chatMsgs.length || (c && c.classList.contains("abierto"))) chatVistos = chatMsgs.length;
+  b.dataset.n = String(Math.min(99, chatMsgs.length - Math.max(0, chatVistos)));
+}
 function pintaChat() {
+  pintaCabChat();
   const lista = $("jgChatLista");
   if (!lista) return;
   /* Los nombres entran en la firma: un apodo que llega después repinta. */
@@ -4973,7 +5013,7 @@ function reajusta() {
   ajuste.reinicia();
 }
 const pantallaDelNavegador = () => document.fullscreenElement || document.webkitFullscreenElement || null;
-function ponInmersivo(si) {
+function ponInmersivo(si, sinApi) {
   const raiz = document.documentElement;
   if (!!si === enInmersivo()) return;
   raiz.classList.toggle("jg-inm", !!si);
@@ -4981,7 +5021,7 @@ function ponInmersivo(si) {
   if (meta) meta.content = "width=device-width, initial-scale=1" + (si ? ", viewport-fit=cover" : "");
   if (si) {
     const pide = raiz.requestFullscreen || raiz.webkitRequestFullscreen;
-    if (pide && !pantallaDelNavegador()) {
+    if (pide && !sinApi && !pantallaDelNavegador()) {
       try {
         const r = pide.call(raiz, { navigationUI: "hide" });
         if (r && r.then) r.then(() => { inmPantalla = true; }, () => {});
@@ -5004,6 +5044,7 @@ function ponInmersivo(si) {
 function pintaInmersivo() {
   const b = $("jgInm");
   if (!b) return;
+  if (document.documentElement.classList.contains("jg-cel-sala")) { pintaPantalla(b); return; }
   const si = enInmersivo();
   b.innerHTML = si ? `<span aria-hidden="true">✕</span><span class="jg-cab-txt"> Salir</span>`
     : `<span aria-hidden="true">⛶</span><span class="jg-cab-txt"> Pantalla completa</span>`;
@@ -5033,7 +5074,7 @@ function wireInmersivo() {
     if (pantallaDelNavegador()) return;
     /* Salió de la pantalla completa con Esc o el gesto del sistema: la
        clase se va con ella, o quedaría una página a medias. */
-    if (inmPantalla && enInmersivo()) ponInmersivo(false);
+    if (inmPantalla && enInmersivo() && !document.documentElement.classList.contains("jg-cel-sala")) ponInmersivo(false);
   };
   document.addEventListener("fullscreenchange", cambia);
   document.addEventListener("webkitfullscreenchange", cambia);

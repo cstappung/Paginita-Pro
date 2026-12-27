@@ -1,0 +1,90 @@
+/* ============================================================
+   Juegos en el celular (html.jg-cel: táctil y lado corto ≤ 600 px; lo pone
+   colabtex/src/juegos/celular.js). Va después del <style> de juegos.html.
+
+   La idea: con un juego abierto, la pantalla es del juego. La cabecera del
+   sitio, las guirnaldas y la burbuja del chat se van, y queda una sola barra
+   fina arriba. Antes una sala empezaba a 338 px de una pantalla de 664.
+
+   1. Solo Club (html.jg-cel-solo): barra de 44 px y el marco con el resto del
+      alto; el juego hace su propio scroll si lo necesita.
+   2. Salas (html.jg-cel-sala): barra de 44 px; al empezar la partida entra
+      sola la pantalla completa de la sala (html.jg-inm).
+   3. «Gira el celular» (.jg-gira), la misma pantalla de PRO HERO.
+   4. Lo propio de cada juego, por secciones.
+   ============================================================ */
+
+/* ---------- 1. Solo Club ---------- */
+html.jg-cel-solo,html.jg-cel-solo body{overflow:hidden;height:100%;overscroll-behavior:none}
+html.jg-cel-solo :is(.head,.bar,.rp-fab,.jg-cg-fab,.jg-riel,.i18n-flota){display:none!important}
+html.jg-cel-solo #pantalla{position:fixed;inset:0;z-index:5;margin:0;max-width:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);display:flex;flex-direction:column;background:#f5f4fa}
+html.jg-cel-solo .jg-solo-barra{flex:none;display:flex;flex-wrap:nowrap;align-items:center;gap:6px;height:44px;margin:0;padding:0 6px;border-bottom:1px solid #0000000f}
+html.jg-cel-solo .jg-solo-barra>a.btn2{flex:none;width:38px;height:36px;padding:0;font-size:0;display:grid;place-items:center}
+html.jg-cel-solo .jg-solo-barra>a.btn2::before{content:"←";font-size:18px}
+html.jg-cel-solo .jg-solo-barra .jg-solo-titulo{flex:0 1 auto;min-width:64px}
+html.jg-cel-solo .jg-solo-barra .jg-solo-titulo small{display:none}
+html.jg-cel-solo .jg-solo-barra .jg-solo-titulo strong{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+/* Los otros juegos del club no van aquí: se vuelve con ← y se elige en el salón. Quedan Reglas y Retar. */
+html.jg-cel-solo .jg-solo-barra nav{flex:none;width:auto;margin:0 0 0 auto;padding:0;gap:6px;overflow:visible;display:flex}
+html.jg-cel-solo .jg-solo-barra nav>a{display:none}
+html.jg-cel-solo .jg-solo-barra nav>button{width:38px;height:36px;padding:0;font-size:0;display:grid;place-items:center}
+html.jg-cel-solo .jg-solo-barra nav>button::before{content:"📖";font-size:17px}
+html.jg-cel-solo .jg-solo-barra nav>button[data-reto-de]::before{content:"📣"}
+html.jg-cel-solo .jg-solo-barra .jg-solo-entrar{height:34px;padding:0 10px;font-size:12px;white-space:nowrap;margin-left:auto}
+html.jg-cel-solo .jg-solo-barra .jg-solo-entrar+nav{margin-left:0}
+html.jg-cel-solo .jg-inv-tira{flex:none;margin:0;padding:6px 10px;border-radius:0;font-size:12px;line-height:1.3}
+html.jg-cel-solo .jg-inv-tira .btn{display:none}
+html.jg-cel-solo .jg-reto-tira{flex:none;margin:0;border-radius:0}
+html.jg-cel-solo #pantalla>.jg-solo-frame{flex:1 1 0;min-height:0;height:auto!important;width:100%;border:0;border-radius:0;display:block}
+html[data-tema=oscuro].jg-cel-solo #pantalla{background:var(--os-fondo)}
+html[data-tema=oscuro].jg-cel-solo .jg-solo-barra{border-color:var(--os-borde)}
+html:not(.jg-cel-solo) [data-pantalla-cel],html.jg-sin-pantalla.jg-cel [data-pantalla-cel],html.jg-sin-pantalla.jg-cel-sala .jg-inm-btn{display:none!important}
+html.jg-cel-solo .jg-solo-barra nav>button[data-pantalla-cel]{font-size:16px}
+html.jg-cel-solo .jg-solo-barra nav>button[data-pantalla-cel]::before{content:none}
+/* Acostado, cada píxel de alto es del juego */
+@media(max-height:500px){html.jg-cel-solo .jg-solo-barra{height:36px}html.jg-cel-solo .jg-solo-barra>a.btn2,html.jg-cel-solo .jg-solo-barra nav>button{height:30px}html.jg-cel-solo .jg-inv-tira{display:none}}
+
+/* ---------- 2. Salas ---------- */
+html.jg-cel-sala :is(.head,.bar,.rp-fab,.jg-cg-fab){display:none!important}
+html.jg-cel-sala:not(.jg-inm) :is(main,#pantalla){padding-top:0;margin-top:0}
+html.jg-cel-sala .jg-cab{position:sticky;top:0;z-index:6;display:flex;flex-wrap:nowrap;align-items:center;gap:6px;min-height:44px;margin:0 -16px 10px;padding:calc(4px + env(safe-area-inset-top)) 6px 4px;background:color-mix(in srgb,#f5f4fa 90%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid #0000000f}
+html.jg-cel-sala.jg-inm .jg-cab{margin:0;padding:calc(4px + env(safe-area-inset-top)) 6px 4px}
+html.jg-cel-sala .jg-cab .grow{display:none}
+html.jg-cel-sala .jg-cab-txt{display:none}
+html.jg-cel-sala .jg-cab .btn2{flex:none;min-width:36px;height:36px;padding:0 8px;font-size:15px;display:grid;place-items:center}
+html.jg-cel-sala .jg-cab #jgAbandonar{font-size:0}
+html.jg-cel-sala .jg-cab #jgAbandonar::before{content:"🏳";font-size:16px}
+html.jg-cel-sala #jgTitulo{display:block;flex:0 1 auto;min-width:0;max-width:30vw;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.jg-cel-sala .jg-quienes{flex:1 1 0;min-width:0;display:flex;flex-wrap:nowrap;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0}
+html.jg-cel-sala .jg-quienes::-webkit-scrollbar{display:none}
+html.jg-cel-sala .jg-quien-chip{flex:none;padding:3px 7px 3px 5px;font-size:12px;gap:4px}
+html.jg-cel-sala .jg-quien-chip>span[translate=no]{max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.jg-cel-sala .jg-quien-tu{display:none}
+html.jg-cel-sala .jg-voto{min-width:30px;min-height:30px}
+/* En partida los nombres ya están en la mesa: no hacen falta con el título */
+html.jg-cel-sala.jg-inm #jgTitulo{display:none}
+html.jg-cel-sala.jg-inm .jg-partida-layout{padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+html.jg-cel-sala.jg-inm .jg-chat-abre{display:none}
+/* El chat abierto sube desde abajo, sobre el juego */
+html.jg-cel-sala.jg-inm .jg-partida-layout>.jg-chat{left:8px;bottom:calc(8px + env(safe-area-inset-bottom));width:min(320px,calc(100vw - 16px))}
+html.jg-cel-sala.jg-inm .jg-chat.abierto{width:calc(100vw - 16px)!important}
+html.jg-cel-sala.jg-inm .jg-chat.abierto .jg-chat-lista{background:#0b0d16d9}
+html.jg-cel-sala .jg-cab-chat{position:relative}
+html:not(.jg-cel-sala) .jg-cab-chat{display:none!important}
+html.jg-cel-sala .jg-cab-chat[data-n]:not([data-n="0"])::after{content:attr(data-n);position:absolute;top:-3px;right:-3px;min-width:16px;height:16px;padding:0 4px;border-radius:9px;background:#d81e34;color:#fff;font:700 10px/16px system-ui,sans-serif;text-align:center}
+html[data-tema=oscuro].jg-cel-sala .jg-cab{background:color-mix(in srgb,var(--os-fondo) 90%,transparent);border-color:var(--os-borde)}
+@media(max-height:500px){html.jg-cel-sala .jg-cab{min-height:36px;padding-top:2px;padding-bottom:2px}html.jg-cel-sala .jg-cab .btn2{height:30px}html.jg-cel-sala .jg-quien-chip{padding:1px 6px}}
+
+/* ---------- 3. «Gira el celular» ----------
+   Para los juegos que piden horizontal (GIRA en celular.js). Los que viven en
+   un marco usan juegos/gira.js, que trae el mismo dibujo. */
+.jg-gira{display:none}
+html.jg-cel-gira .jg-gira{position:fixed;inset:calc(44px + env(safe-area-inset-top)) 0 0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;color:#f2efff;background:radial-gradient(ellipse at center,#1b1430,#050508)}
+.jg-gira i{width:46px;height:80px;border:4px solid #ffb21e;border-radius:10px;margin-bottom:14px;animation:jgGira 2.2s ease-in-out infinite}
+.jg-gira b{font-size:1.7rem;text-transform:uppercase;letter-spacing:.04em}
+.jg-gira span{color:#a9a3c4;font-size:1.05rem}
+.jg-gira button{margin-top:14px;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid #ffffff40;background:#ffffff14;color:#fff;font:600 15px system-ui,sans-serif}
+@keyframes jgGira{0%,25%{transform:rotate(0)}55%,100%{transform:rotate(-90deg)}}
+@media(prefers-reduced-motion:reduce){.jg-gira i{animation:none;transform:rotate(-90deg)}}
+
+/* ---------- 4. Cada juego ---------- */

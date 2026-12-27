@@ -2,6 +2,13 @@
 (() => {
   const embebido=window.parent!==window;
   if(embebido)document.documentElement.classList.add('club-integrado');
+  /* `html.club-cel`: dentro de Juegos y en un teléfono (de pie o acostado). La
+     página le da al marco todo el alto bajo una barra fina (juegos/celular.css),
+     así que aquí `innerHeight` es de verdad lo que se ve, y cada juego se
+     acomoda a él con reglas `html.club-cel` (conexion.css y la suya). */
+  const telefono=()=>{const m=w=>w.matchMedia('(pointer:coarse)').matches&&Math.min(w.innerWidth,w.innerHeight)<=600;try{return m(window.top);}catch(e){return m(window);}};
+  const ponCel=()=>document.documentElement.classList.toggle('club-cel',embebido&&telefono());
+  ponCel();addEventListener('resize',ponCel);
   const cuenta=new URLSearchParams(location.search).get('cuenta')||'local';
   // Modo invitado (el salón sin sesión): se juega igual, pero la tabla no
   // se lee ni se escribe; el panel lo dice y no ofrece «reintentar».
