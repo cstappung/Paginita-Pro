@@ -3,8 +3,8 @@
 Primera persona, realista, de tensión. Idea central: para abrir la salida hay
 que bajar tres tableros, y cada uno apaga un tercio del lugar. El Inquilino
 camina cuando tú caminas y da **un paso de más** cuando te detienes.
-Siete niveles: 1 oficinas (el Inquilino), 2 túneles (el Farolero), 3 piscinas
-(el Bañista), 4 hotel (el Botones), 5 fiesta (el Animador), 6 hospital (el Camillero), 7 supermercado (la Rastrera; estos dos, en `CLAUDE-DETALLE.md`). Sala de 2 a 4 (`JUEGOS.trastienda`) y para una persona, a solas o
+Ocho niveles: 1 oficinas (el Inquilino), 2 túneles (el Farolero), 3 piscinas
+(el Bañista), 4 hotel (el Botones), 5 fiesta (el Animador), 6 hospital (el Camillero), 7 la cumbre (los pájaros), 8 supermercado (la Rastrera); los tres últimos, en `CLAUDE-DETALLE.md`. Sala de 2 a 4 (`JUEGOS.trastienda`) y para una persona, a solas o
 con Tomás (`bots-trastienda` en `SOLOS`: se abre en su propia página, sin
 clasificación; los récords quedan en el equipo). Falta: clasificación.
 
@@ -17,7 +17,7 @@ clasificación; los récords quedan en el equipo). Falta: clasificación.
 
 ## Los niveles 1 a 5 (`est.nivel`)
 - **El motor usa los nombres del nivel 1** (tablero, fusible, cajón, casillero, lata) para lo que hace lo mismo en otro nivel: caja de herramientas y bengala en los túneles, tapón, silla alta y boya en las piscinas, maleta, ropero y espejo en el hotel, careta, regalo, mesa y caja de aplausos en la fiesta. Lo que se lee está en `NIVELES` (`textos.js`) y lo que suena, en `OTRO` y `DICE` (`sonido.js`). Un suceso nuevo se pone una vez y se traduce ahí.
-- **Ningún nivel repite el objetivo de otro** (Pía, 25 dic 2026): 1 cortar la luz, 2 traer la llama, 3 llenar la honda, 4 averiguar quién era, 5 irse en la fila, 6 escapar, 7 cazar. «Activar tres cosas y salir» es solo del 1. Un nivel nuevo va en su propio archivo del motor. `est.tab` sigue siendo la cuenta de avance que leen la luz, los sucesos y el final.
+- **Ningún nivel repite el objetivo de otro** (Pía, 25 dic 2026): 1 cortar la luz, 2 traer la llama, 3 llenar la honda, 4 averiguar quién era, 5 irse en la fila, 6 escapar, 7 cobijarse, 8 cazar. «Activar tres cosas y salir» es solo del 1. Un nivel nuevo va en su propio archivo del motor. `est.tab` sigue siendo la cuenta de avance que leen la luz, los sucesos y el final.
 - El nivel 1 no puede cambiar con la misma semilla: lo de abajo va siempre tras `nivel > 1`.
 - Las hojas van de 10 en 10 (0–6, 10–16… 40–46), los planos desde 100. Récords por nivel (`marcas.js`).
 - **Túneles**. El Farolero ve luces a 24 m; con su lámpara encendida solo ve lo que alumbra (8 m). Al ver una la **apaga** (`acecha`): 1,3 s inmóvil, que es el momento para apagar la tuya y moverse, y va a donde estabas. Una nube de vapor (`nube`, `tapa`) corta la vista de los dos; sopla 8 s y descansa 4. La bengala lo deja `bobo` 22 s. En el casillero, «aguantar» es cerrar los ojos.
@@ -29,7 +29,7 @@ clasificación; los récords quedan en el equipo). Falta: clasificación.
 - Medido con jugadores simulados (ganadas): túneles 11 de 12 descuidado, 21 de 24 cuidadoso, 4 de 8 con Tomás (el robot sabe el camino; lo atrapa 1,6 veces por partida, igual que con el objetivo viejo); piscinas 5 de 12, 12 de 12 y 20 de 20; hotel 11 de 12, 12 de 12 y 6 de 6 (el más amable); fiesta (con la fila) 6 de 12, 4 de 4 y 4 de 4, unos cinco minutos. Volver a medir antes de tocar números.
 
 ## La antesala y los niveles abiertos (Pía, 25 dic 2026)
-- **Siete nichos y cuatro circuitos de luz**: el primero va con la sala y los demás de a dos (2-3, 4-5, 6-7); si de un par solo hay uno abierto, al cerrado lo tapa la mancha de `uNegro` (`main.js`).
+- **Ocho nichos y cuatro circuitos de luz**: el primero va con la sala y los demás de a dos (2-3, 4-5, 6 y 8; el 7 no tiene tubo, lo alumbra la nieve); si de un par solo hay uno abierto, al cerrado lo tapa la mancha de `uNegro` (`main.js`).
 - **`nivel` 0 es la antesala** en `main.js`, la sala y los textos; en el motor es `est.sala` (plano `M.sala`, no `genera`) y `est.nivel` queda en 1. Ahí `paso` retorna antes del monstruo y del final.
 - **Abiertos = el más hondo pasado + 1.** Lo decide solo `trastienda/avance.js`: cuenta `paso` y también los récords viejos (`mejor`), para no quitarle nada a quien ya había salido. `juegos/trastienda-avance.js` lo junta con la cuenta (`users/<uid>/club/trastienda`, sin reglas nuevas).
 - **En una sala mandan los niveles de quien la abrió** (`est.hastas`, `quienAbre`); los demás no necesitan ninguno. Si se va, o calla 25 s (`mudo`), abre otro con los suyos.
@@ -104,7 +104,7 @@ clasificación; los récords quedan en el equipo). Falta: clasificación.
 - Varias pestañas sin sala: `?canal=x&n=2&yo=0`, `?canal=x&n=2&yo=1` (BroadcastChannel).
 - Sala de verdad: emuladores de Firebase y dos cuentas de prueba (`window.__FIREBASE_EMU`, ver `docs/claude/firebase.md`).
 - `window.__trastienda`: `para = true` detiene el dibujo; `avanza(n, entrada)`, `pinta()`, `pon(x, z, giro, alza)`, `sinNegro()`, `ciego = true` (no dibuja), `ctx.muestraInq`, `ctx.libre(camara, criatura)` para capturas.
-- `?nivel=0` a `7`, `?semilla=`, `?c=alta|media|baja`, `?dpr=`, `?dedos` (controles táctiles), `?fps`.
+- `?nivel=0` a `8`, `?semilla=`, `?c=alta|media|baja`, `?dpr=`, `?dedos` (controles táctiles), `?fps`.
 - En la nube no hay tarjeta de video: con `c=alta` va a ~1 cuadro/s; sirve para mirar, no para medir fluidez.
 
-Más en `CLAUDE-DETALLE.md` (`grep -n` el tema): cada nivel del 2 al 7, la voz de la sala, y las teclas (que nada saque del juego: nunca una acción en Ctrl).
+Más en `CLAUDE-DETALLE.md` (`grep -n` el tema): cada nivel del 2 al 8, la voz de la sala, y las teclas (que nada saque del juego: nunca una acción en Ctrl).

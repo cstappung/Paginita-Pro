@@ -58,7 +58,7 @@ Pedido de diciembre de 2026: que cada nivel tenga un objetivo distinto, no «act
 ## Niveles 6 y 7, el hospital y el supermercado (Pía, 26 dic 2026)
 
 Pedido: que cada nivel tenga un objetivo distinto, y no «activar tres cosas y
-salir por una puerta». El 6 es **escapar** y el 7 es **cazar**. Ninguno usa
+salir por una puerta». El 6 es **escapar** y el 8 es **cazar** (el supermercado fue el 7 hasta el 27 dic 2026). Ninguno usa
 tableros, fusibles ni escondites.
 
 - **Dónde está.** Motor: `motor/hospital.js` y `motor/super.js` (plano, monstruo,
@@ -82,7 +82,7 @@ tableros, fusibles ni escondites.
 - Si una puerta está entre él y alguien se decide por el camino a pie (`medio`), no por el lado: el pasillo da la vuelta y él cruzaba puertas cerradas.
 - Medido (12 partidas): sin cuidado 1, cuidado medio 10, mucho 12, de a dos 12. Dura cerca de 2 min 40 s.
 
-### 7, el supermercado: la Rastrera
+### 8, el supermercado: la Rastrera
 - No ve ni oye: sigue las pisadas unos segundos detrás. El piso mojado no las guarda y lava los zapatos; la carne de los congeladores la distrae.
 - Ganar: que cruce una cámara de frío detrás de ti, bajar la palanca con ella adentro y **mantener** el frío (6,5 s la cría, 9 la madre). Si se suelta, rompe la cortina y esa cámara no sirve más un rato (`rota` 40 s).
 - La puerta de calle no se abre con la primera: era la cría. La segunda es más grande y sale a los 13 s.
@@ -94,7 +94,33 @@ tableros, fusibles ni escondites.
 - `aTinte` solo tiñe metal y tela.
 - La captura mueve huesos que otros cuadros también mueven: las posiciones se ponen, no se suman (la Rastrera salía volando).
 - La barra de «Aire» y «Frío» (`N.barra`) va arriba (`.ts-aliento.alto`): abajo quedaba debajo del aviso de la tecla.
-- Pruebas: `tests/trastienda-fondo.test.cjs`. Escena de Novedades: `trastiendaurgencias`.
+- Pruebas: `tests/trastienda-fondo.test.cjs`. 
+
+## La cumbre (nivel 7): cobijarse bajo los pájaros
+Pedido de Pía (26 dic 2026): los Opium Bird de internet, realistas, con buen
+plumaje; **no difícil, sino de muy mal rollo**. Va entre el hospital y el supermercado
+(ella lo pidió): la puerta de urgencias da al cerro y la de arriba es de una cámara de frío del súper.
+
+- **Dónde está.** Motor: `motor/nieve.js` (cerro, reglas, robot; se lee desde su cabecera).
+  Pantalla: `src/trastienda/nieve/`: `ave.js` el pájaro y su plumaje, `cerro.js` la malla, `cielo.js`,
+  `gente.js` (los que se quedaron, y las dos puertas), `partida.js`, `sonido.js`, `textos.js`, `umbral.js` (su puerta en la antesala).
+  Sonido: `sonidos_nieve.py` → `audio/nieve.mp3`. No usa texturas ni modelos bajados: abre en unos 6 s.
+- **El motor sigue siendo plano**: la altura (`mapa.alto`) es solo para dibujar y la cámara.
+- **Nada hace daño si haces caso.** Los pájaros no persiguen; se mueven solo en lo blanco y eso es el susto. No agregar un perseguidor.
+- El canto manda: es la única pista cuando no se ve. Sale del pájaro que canta más cercano y la prueba exige uno por tramo.
+- Hojas 70–76; el supermercado pasó a 80–86. `corre()` (`avance.js`) traslada una sola vez lo guardado de antes (`orden8`); `sin7`: abrió el 8 sin haber hecho el 7.
+
+### El plumaje
+- Son cintas instanciadas con borde suave (`alphaToCoverage`), no una textura: se mueven en el sombreador con el viento, la respiración y el paso.
+- `uVe` abre las plumas entre tus ojos y su cara cuando estás debajo: sin eso la cara quedaba tapada justo en el momento importante.
+- Estando debajo, la niebla no cuenta el primer metro y medio (`tapa`, `comun.js`), o la cara sale lavada.
+- `uDura`: en «baja» no hay suavizado de bordes y las plumas se recortan duro.
+- Quien se dibuja en la ladera (`mapa.lejos`) necesita su saliente (`repisas`): parados en la pendiente se veían flotando.
+
+### Medido y probado
+- Con jugadores simulados se llega casi siempre (la prueba pide 5 de 6 con cuidado y 3 de 6 sin él); dura unos 3 min 20 s.
+- Pruebas: `tests/trastienda-nieve.test.cjs`. Escena de Novedades: `trastiendacumbre` (reemplazó a `trastiendaurgencias`).
+- **El audio de los videos no está en el repo**: es la canción de un tercero sin licencia conocida. El canto (`l_canto`) es melodía propia, por síntesis.
 
 ## Túneles (nivel 2): traer la llama
 - **Túneles, el objetivo: traer la llama** (`motor/fuego.js`, reglas en su cabecera; `src/trastienda/fuego.js` lo dibuja y lo dice). Del fogón (`mapa.fuego.fogon`) a la caldera junto a la compuerta; tapar el farol es la tecla de la linterna. `mapa.tableros` va **vacío** y `est.tab` pasa de golpe a [1,1,1] cuando la presión llega a 1: así todo lo de la salida sirve igual. Todo cambio pasa por `cambia` (lo cuenta en `est.fue.n`); por la red viaja el estado entero y manda el `n` más alto. Al sacar la llama se apagan las lámparas (`oscuro`, `main.js`): el farol tiene que ser lo que alumbra. `ductos` va en el orden de los colores de `CINTA`: fogón rojo, rincón blanco, caldera azul. Las luces de lo que arde son 4 y se comparten con las bengalas.

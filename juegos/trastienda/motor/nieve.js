@@ -49,7 +49,11 @@
       for (let k = 0; k < 4; k++) { const u = (a + k) / VUELTAS; if (u > 1) break; const q = radio(u); if (q >= d) fu = { u, r: q }; else { de = { u, r: q }; break; } }
       return { d, fu, de };
     }
+    const repisas = []; // {x, z, y}: el saliente de roca donde se para cada uno de los que miran desde la ladera
     function alto(x, z) {
+      let y = suelo(x, z); for (const p of repisas) { const d = H2(x - p.x, z - p.z); if (d < 1.15) y += (p.y - y) * (1 - su((d - 0.62) / 0.53)); } return y;
+    }
+    function suelo(x, z) {
       const { d, fu, de } = vecinas(x, z), ro = (vn(x * 0.9, z * 0.9) - 0.5) * 1.1 + (vn(x * 2.7 + 9, z * 2.7) - 0.5) * 0.45, su1 = (vn(x * 0.6 + 40, z * 0.6) - 0.5) * 0.24 + (vn(x * 1.7, z * 1.7 + 70) - 0.5) * 0.07, cima = altura(1);
       const plano = u => altura(u) + su1; let y;
       if (!de) { // el ruedo de la cumbre
@@ -64,7 +68,7 @@
     }
     // En qué parte de la huella está un punto, y a cuánto del centro
     function donde(x, z) { const v = vecinas(x, z); if (v.d < R1 + 1.2 || !v.fu && !v.de) return { u: 1, l: v.d }; const a = v.fu ? Math.abs(v.fu.r - v.d) : 99, b = v.de ? Math.abs(v.de.r - v.d) : 99; return a < b ? { u: v.fu.u, l: a } : { u: v.de.u, l: b }; }
-    return { a0, s, radio, altura, ancho, ang, en, alto, vn, vecinas, donde };
+    return { a0, s, radio, altura, ancho, ang, en, alto, repisas, vn, vecinas, donde };
   }
 
   function genera(semilla) {
@@ -89,7 +93,7 @@
     const giroP = C.ang(1) + (C.s > 0 ? 0 : 0), px = CX, pz = CZ; // la puerta, al medio, de cara a la llegada
     for (let k = 0; k < 7; k++) { const a = giroP + TAU * (k + 0.5) / 7 + (r() - 0.5) * 0.12; const x = px + Math.cos(a) * 4.7, z = pz + Math.sin(a) * 4.7; aves.push({ i: aves.length, t: "ronda", k, u: 1, x, z, g: mira(x, z, px, pz), talla: 0.96 + r() * 0.16, sem: r() * 1000 }); }
     // Los que miran desde donde no se llega: en la ladera de arriba, y dos enormes detrás de las nubes. Solo se dibujan.
-    const lejos = []; for (let k = 0, n = 0; k < 60 && n < 5; k++) { const u = 0.10 + n * 0.17 + r() * 0.04, a = C.ang(u), d = C.radio(u) - C.ancho(u) - 1.15 - r() * 0.5, x = CX + Math.cos(a) * d, z = CZ + Math.sin(a) * d; const v = C.vecinas(x, z); if (!v.de || v.d - v.de.r < C.ancho(v.de.u) * 0.4) { n++; continue; } lejos.push({ x, z, g: mira(x, z, C.en(u).x, C.en(u).z), talla: 0.9 + r() * 0.2, sem: r() * 1000, t: "lejos" }); n++; }
+    const lejos = []; for (let k = 0, n = 0; k < 60 && n < 5; k++) { const u = 0.10 + n * 0.17 + r() * 0.04, a = C.ang(u), d = C.radio(u) - C.ancho(u) - 1.15 - r() * 0.5, x = CX + Math.cos(a) * d, z = CZ + Math.sin(a) * d; const v = C.vecinas(x, z); if (!v.de || v.d - v.de.r < C.ancho(v.de.u) * 0.4) { n++; continue; } lejos.push({ x, z, g: mira(x, z, C.en(u).x, C.en(u).z), talla: 0.9 + r() * 0.2, sem: r() * 1000, t: "lejos" }); n++; } for (const p of lejos) C.repisas.push({ x: p.x, z: p.z, y: C.alto(p.x, p.z) });
     const gigantes = [[0.6 + r() * 0.5, 128, 15.5], [3.3 + r() * 0.6, 205, 24]].map(([a, d, t]) => ({ x: CX + Math.cos(C.a0 + a) * d, z: CZ + Math.sin(C.a0 + a) * d, g: mira(CX + Math.cos(C.a0 + a) * d, CZ + Math.sin(C.a0 + a) * d, CX, CZ), talla: t, sem: r() * 1000, t: "gigante" }));
     // La gente que se quedó: con la capa blanca puesta, de pie, sin cara
     const gente = [], quieto = (u, lado, haciaAve) => { const p = en(u, lado), a = haciaAve || en(u + 0.03); gente.push({ x: p.x, z: p.z, g: mira(p.x, p.z, a.x, a.z), sem: r() * 1000 }); };
@@ -106,7 +110,7 @@
     // Las hojas de quien pasó antes, al borde de la huella
     const sueltos = [], hoja = (u, lado, n) => { const p = en(u, lado); sueltos.push({ t: "nota", x: p.x, z: p.z, y: 0.02, g: r() * 6.28, n }); };
     { const p = en(0.034, 0.1); sueltos.push({ t: "nota", x: p.x, z: p.z, y: 0.02, g: g0 + 0.15, n: 70 }); }
-    [0.09, 0.25, 0.42, 0.59, 0.76, 0.93].forEach((u, i) => hoja(u, (r() - 0.5) * 1.6, 81 + i));
+    [0.09, 0.25, 0.42, 0.59, 0.76, 0.93].forEach((u, i) => hoja(u, (r() - 0.5) * 1.6, 71 + i));
     const a = giroP, sal = { x: px, z: pz, g: 0, giro: Math.atan2(Math.cos(a), Math.sin(a)), sala: 0, fx: px + Math.cos(a) * 1.4, fz: pz + Math.sin(a) * 1.4 }; sal.c = M.cerca(libre, Math.floor(sal.fx / CEL), Math.floor(sal.fz / CEL), 5);
     const salas = Array.from({ length: 8 }, (_, i) => { const p = en(0.03 + i * 0.13), c = M.cerca(libre, Math.floor(p.x / CEL), Math.floor(p.z / CEL), 6); return { i, x: 0, z: 0, w: 1, h: 1, ady: [], sec: 0, cx: p.x, cz: p.z, c, d: c < 0 ? -1 : dist[c] }; });
     return {

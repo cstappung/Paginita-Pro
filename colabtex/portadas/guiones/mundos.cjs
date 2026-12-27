@@ -65,6 +65,15 @@ module.exports = {
           Object.assign(q, { fuera: false, est: "viene", x: x - D[0] * d, z: z - D[1] * d, giro: Math.atan2(-D[0], -D[1]), v: 2.05, anda: 2.05, ve: .9, t: 3 }); q.xa = q.x; q.za = q.z; e.t += k; e.dir.tension = 0; Object.assign(T.ctx.cuerpo, { miedo: 0, F: 0 }); T.pinta(k); };
         T.sinNegro(); for (let i = 0; i < 24; i++) anda(); }); },
     cuadro: s => s.ev(() => anda()) },
+  trastiendacumbre: { url: "juegos/trastienda/index.html?semilla=4242&nivel=7&c=media&dpr=1", lento: 1, vista: [960, 720], dur: 5, foto: 3.4, css: QUITA + ".ts-meta,.ts-aviso,.ts-dice,.ts-usa,.ts-pila{display:none!important}",
+    async prepara(s) { await s.p.waitForFunction(() => window.__trastienda && __trastienda.estado === "portada", null, { timeout: 120000 });
+      await s.ev(() => { const T = __trastienda; T.para = true; T.ciego = true; T.accion("solo"); T.accion("adentro"); T.avanza(60, {}); T.ciego = false; T.ctx.ajustes.movimiento = false;
+        const e = T.est, m = e.mapa, i = m.aves.findIndex(a => a.t === "canta"), a = e.nie.aves[i], u = a.u; let t = 0; e.jug[0].linterna = 0;
+        /* Se sube hacia uno que canta; más atrás, en la huella, hay otro. */
+        window.anda = () => { const k = 1 / 30; t += k; const p = m.ruta.en(u - .0225 + t * .0012, 0), x = p.x, z = p.z, g = Math.atan2(x - a.x, z - a.z); T.pon(x, z, g - .06 + Math.sin(t * 1.3) * .012, .24 + Math.sin(t * 2.6) * .006);
+          e.t += k; e.nie.mt = 6; Object.assign(T.ctx.cuerpo, { miedo: 0, F: 0 }); T.pinta(k); };
+        T.sinNegro(); for (let i = 0; i < 24; i++) anda(); }); },
+    cuadro: s => s.ev(() => anda()) },
 
   mascotas: { pagina: `<!doctype html><html lang="es"><body style="margin:0"><iframe id="f" src="juegos/mascotas/index.html" style="border:0;width:100vw;height:100vh;display:block"></iframe><script>
     const C = (k, i) => "ma:u~" + k + i, ahora = 1795014000000, E = (n, e, w) => ({ v: 1, n, e, g: 40, s: { hunger: 92, happiness: 95, energy: 90, hygiene: 96 }, ls: Date.now(), w });
