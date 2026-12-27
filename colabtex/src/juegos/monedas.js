@@ -398,7 +398,7 @@ export function ganadoDe(uid, datos, porJuego) {
     if (JUEGOS_CLUB.includes(j) && x) { const c = PAGO_CLUB[j] * Math.max(0, Math.floor(num(x.total))); p.club += c; pj(j, "club", c); }
   for (const x of Object.values((d.podios || {})[uid] || {})) if (podioValido(uid, x, d.solo)) {
     p.podios += PODIO[x.p];
-    pj(juegoDeCategoria(x.c) || (x.c === "yemas-zombis-nidal" ? "yemas2" : String(x.c).startsWith("yemas-zombis-") ? "yemas" : "otros"), "podios", PODIO[x.p]);
+    pj(juegoDeCategoria(x.c) || (/^yemas-zombis-(nidal|balneario)$/.test(x.c) ? "yemas2" : String(x.c).startsWith("yemas-zombis-") ? "yemas" : "otros"), "podios", PODIO[x.p]);
   }
   /* Lo que un administrador sumó o restó a mano (`ajustesMonedas/<uid>/<id>`
      = {n, m, por, at}, admin.js). La regla solo deja escribir a quien está

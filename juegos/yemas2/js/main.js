@@ -26,6 +26,20 @@ const quiso = param.get('mapa') || (!enSala && lee('y2.mapa')) || 'nidal';
 const mapa = usaMapa(MAPAS[quiso] ? quiso : 'nidal');
 const MEJOR = mapa === 'nidal' ? 'y2.mejor' : 'y2.mejor.' + mapa;
 
+const titulo = $('#panel h1'); titulo.textContent = NOMBRE; titulo.classList.toggle('largo', NOMBRE.length > 12); document.title = `Yemas 2 · ${NOMBRE}`;
+// Solo se elige jugando a solas: en una sala el mapa lo pone quien la creó.
+const PINTA = { nidal: 'Granja, de noche', balneario: 'Playa, en plena tormenta' };
+if (!enSala) {
+  $('#mapas').hidden = false;
+  for (const [id, m] of Object.entries(MAPAS)) {
+    const b = document.createElement('button'), i = document.createElement('img'), n = document.createElement('b'), s = document.createElement('span'), mejor = +lee(id === 'nidal' ? 'y2.mejor' : 'y2.mejor.' + id) || 0;
+    b.type = 'button'; b.setAttribute('aria-pressed', id === mapa); i.src = new URL(`../mapas/${id}.webp`, import.meta.url).href; i.alt = ''; n.textContent = m.NOMBRE; s.textContent = mejor ? `Tu mejor ronda: ${mejor}` : PINTA[id];
+    b.append(i, n, s); $('#mapas').append(b);
+    // Cambiar de mapa recarga: así no queda nada del otro.
+    b.addEventListener('click', () => { if (id === mapa) return; guarda('y2.mapa', id); const u = new URL(location.href); u.searchParams.delete('mapa'); if (lee('y2.mapa') !== id) u.searchParams.set('mapa', id); location.replace(u); });
+  }
+}
+
 const lienzo = $('#lienzo'), tapa = $('#tapa'), acciones = $('#acciones'), ajustes = $('#ajustes'), fin = $('#fin');
 const hud = new Hud();
 hud.toca = toca;
@@ -99,7 +113,7 @@ async function carga() {
   menu();
   requestAnimationFrame(cuadro);
   // Las de la caja llegan mientras se juega.
-  armas.carga(Object.keys(ARSENAL)).catch(() => {});
+  armas.carga(Object.keys(ARSENAL).filter((k) => mapa === 'balneario' || (k !== 'burbujera' && k !== 'centella'))).catch(() => {});
 }
 
 function arma() {
@@ -126,6 +140,7 @@ function menu(enPausa = false) {
   acciones.hidden = false;
   ajustes.hidden = false;
   $('#teclas').hidden = toca;
+  $('#mapas').hidden = enSala || enPausa;
   $('#jugar').hidden = false;
   $('#jugar').textContent = enPausa ? 'Seguir' : red.mirando ? 'Mirar la partida' : BOTON;
   $('#otra').hidden = !(enPausa && red.local);
@@ -163,6 +178,7 @@ function termino(r) {
   acciones.hidden = false;
   fin.hidden = false;
   ajustes.hidden = true;
+  $('#mapas').hidden = !red.local;
   $('#teclas').hidden = true;
   $('#cargando').hidden = true;
   $('#jugar').hidden = !red.local;

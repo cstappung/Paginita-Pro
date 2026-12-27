@@ -1170,9 +1170,9 @@ const REGLAS = {
     }
   },
   yemas2: {
-    lema: "Zombis en una granja de huevos abandonada, de 1 a 4 jugadores.",
+    lema: "Zombis en dos mapas, una granja abandonada y un balneario en plena tormenta, de 1 a 4 jugadores.",
     secciones: [
-      ["De qué se trata", "Están encerrados en <b>El Nidal</b>, una planta de incubación donde los huevos ya no duermen. Llegan por <b>rondas</b>, cada vez más y más duros. No hay salida: se trata de aguantar. Si llegan a la <b>ronda 10</b>, o cumplen la misión secreta, cuenta como victoria para todo el equipo."],
+      ["De qué se trata", "Están encerrados donde los huevos ya no duermen: en <b>El Nidal</b>, una planta de incubación, o en el <b>Balneario Cáscara Brava</b>, un pueblo de playa en plena tormenta. El mapa se elige al crear la sala, o en el menú si juegas a solas. Llegan por <b>rondas</b>, cada vez más y más duros. No hay salida: se trata de aguantar. Si llegan a la <b>ronda 10</b>, o cumplen la misión secreta, cuenta como victoria para todo el equipo."],
       ["Controles", lista([
         "<b>WASD</b> para moverte, el mouse para mirar, <b>click</b> dispara y <b>click derecho</b> apunta. <b>Shift</b> o dos toques de <b>W</b> corren; <b>C</b> te agacha, y corriendo te deslizas (si saltas al deslizarte llegas más lejos). <b>Espacio</b> salta, y frente a sacos, cajas o un tractor te subes. Ojo: los zombis te alcanzan igual ahí arriba.",
         "<b>E</b> usa, compra o repara (algunas cosas piden mantenerla). <b>R</b> recarga, <b>1 2 3</b>, <b>Q</b> o la rueda cambian de arma, <b>F</b> pega con el sartén.",
@@ -1192,7 +1192,14 @@ const REGLAS = {
       ["La caja, los cercos y la Prensa", lista([
         "La <b>caja sorpresa</b> cuesta 950 y saca un arma al azar. Si sale una pluma, la caja se va volando a otro lugar.",
         "Los <b>cercos eléctricos</b> (1.000) fríen todo lo que pase por la parrilla durante un rato. A ti también te duelen.",
-        "La <b>Prensa</b> mejora el arma que llevas en la mano por 5.000. Está dentro del silo, que hay que averiguar cómo abrir."
+        "La <b>Prensa</b> mejora el arma que llevas en la mano por 5.000. En El Nidal está dentro del silo, que hay que averiguar cómo abrir; en el balneario se usa desde el principio y mejora cada arma hasta tres veces."
+      ])],
+      ["El Balneario Cáscara Brava", lista([
+        "Es el doble de grande: terminal, mercado, hotel, costanera, sala de juegos, termas, playa, muelle, casa del terror, rueda, faro y astillero. La <b>palanca de la luz</b> está en el astillero.",
+        "Los enemigos son otros: <b>ahogados</b>, <b>cangrejos ermitaños</b> que corren por el suelo, <b>erizos de mar</b> que se inflan, <b>pulpos</b> que te tiran tinta a los ojos y un <b>Buzo</b> que embiste. Se comportan parecido a los de la granja.",
+        "Para ver amanecer junta los <b>tres lentes</b> del faro, cuídalo mientras se calienta y derrota al <b>Almirante</b>. La pantalla te va diciendo qué falta.",
+        "Hay un <b>hombre bala</b> que te cruza el mapa, sillas voladoras que barren la costanera y una <b>garra</b> que por unos puntos saca una mejora por ronda.",
+        "En la caja puede salir <b>La Burbujera</b>: encierra hasta tres enemigos en burbujas que flotan y revientan. Dicen que hay otra arma que la caja nunca da."
       ])],
       ["Quiénes vienen", lista([
         "El <b>podrido</b> de siempre, que en las rondas altas corre. Si le rompes las piernas, se arrastra. Desde la ronda 4, el casco de los que lo llevan aguanta el primer tiro a la cabeza.",

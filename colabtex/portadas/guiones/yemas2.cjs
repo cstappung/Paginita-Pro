@@ -28,6 +28,30 @@ const prepara = async s => {
     for (let j = 0; j < 20; j++) anda(1 / 60, false);
   });
 };
+/* El segundo mapa, solo para su novedad: el muelle bajo la lluvia, la horda del
+   mar y la Burbujera, que los va dejando flotando. */
+const preparaMar = async s => {
+  await s.p.waitForFunction(() => window.__y2 && window.__y2.listo, null, { timeout: 120000 });
+  await s.ev(async () => {
+    const Y = window.__y2, M = await import("./js/mapa.js"); Y.manual = true; Y.entra(); Y.paso(1 / 60, 5);
+    const p = Y.juego, k = p.control, yo = p.yo, h = p.D.h; let t = 0, n = 9e8;
+    for (const q of M.PUERTAS) p.D.pide(p.uid, n++, "puerta:" + q.id);
+    p.D.pide(p.uid, n++, "luz"); yo.max = yo.vida = 1e6; p.D.ronda = 8; h.ronda = 8; h.quedan = 0; h.l.length = 0;
+    yo.p.x = -1.2; yo.p.z = -12.5; await p.armas.carga(["burbujera"]); yo.recibe("burbujera"); const P = p.pintor, pinta = P.pinta.bind(P); P.pinta = () => {};
+    /* Nadie salta ni escupe: taparían la vista. */
+    const quieto = () => { h.quedan = 0; for (const z of h.l) if (z.est === "salta" || z.est === "escupe") { z.est = "anda"; z.p = 0; } yo.vida = yo.max; yo.arma.bal = 6; };
+    for (let i = 0; i < 230; i++) { quieto(); yo.yaw = -.27; yo.pitch = .07; Y.paso(1 / 60); }
+    for (const [tipo, x, z] of [["podrido", -1.5, -17.6], ["hinchado", 2, -18.6], ["escupidor", -3.9, -19.2], ["podrido", .5, -20], ["clueca", -.6, -24.6], ["polluelo", .1, -16.6], ["podrido", 4.4, -21.5], ["podrido", -2.6, -22], ["hinchado", 2.6, -24]]) h.nuevo(tipo, x, 0, z, { vel: tipo === "polluelo" ? 1 : .75 });
+    for (let i = 0; i < 24; i++) { quieto(); Y.paso(1 / 60); } P.pinta = pinta;
+    const tiros = [[.6, -1.3, 1.2, -17], [2.5, 1.8, 1.2, -17.6]];
+    window.anda = dt => {
+      quieto(); t += dt; const q = tiros.find(q => t > q[0] - .5 && t < q[0] + .25); let a = -.27 + Math.sin(t * .9) * .02, b = .07;
+      if (q) { a = a * .5 + .5 * Math.atan2(yo.p.x - q[1], yo.p.z - q[3]); b = 0; } yo.yaw += (a - yo.yaw) * Math.min(1, dt * 5); yo.pitch += (b - yo.pitch) * Math.min(1, dt * 5);
+      if (q && !q.ya && t >= q[0]) { q.ya = 1; k.aprieta("fuego", true); } else k.aprieta("fuego", false); Y.paso(dt);
+    };
+  });
+};
 module.exports = {
+  balneario: { url: "juegos/yemas2/index.html?mapa=balneario&calidad=alta", lento: 1, solo: 1, vista: [1200, 706], dpr: 1, dur: 4, foto: 1.9, banner: { prop: 1.7, fondo: "0x0a1116" }, css: "#hud,.i18n-flota,#tapa{display:none!important}", prepara: preparaMar, cuadro: s => s.ev(() => { anda(1 / 30); }) },
   yemas2: { url: "juegos/yemas2/index.html?calidad=alta", lento: 1, vista: [960, 720], dpr: 1, dur: 4, foto: 3.3, css: "#hud,.i18n-flota,#tapa{display:none!important}", prepara, cuadro: s => s.ev(() => { anda(1 / 60, true); anda(1 / 60, true); }) }
 };

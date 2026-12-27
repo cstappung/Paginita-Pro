@@ -2,6 +2,7 @@ import * as fb from "../fb-juegos.js";
 import { crearMalla } from "./malla.js";
 import { candado } from "./candado.js";
 import { crearBarraVoz } from "./voz-barra.js";
+import { mapaYemas2 } from "./motor.js";
 import { crearDirecto, OK_MS } from "./yemas-red.js";
 
 /* Yemas 2 — el cartero entre la sala y el juego, hermano del de Yemas.
@@ -139,7 +140,6 @@ export function crearYemas2({ uid, pid, jugar, terminar, mirando }) {
     frame.className = "jg-yemas-marco jg-yemas2-marco";
     frame.allow = "fullscreen; autoplay; gamepad";
     window.addEventListener("message", mensaje);
-    frame.src = "juegos/yemas2/index.html?modo=online&v=yemas2-1";
     host.append(aviso, redEl, barra, frame);
     voz.montar(barra);
     quitaCandado = candado(e => e === frame);
@@ -147,6 +147,8 @@ export function crearYemas2({ uid, pid, jugar, terminar, mirando }) {
 
   function actualizar(p, estado) {
     partida = p; est = estado;
+    // El mapa lo dice la partida: el marco se carga recién cuando se sabe cuál es.
+    if (!frame.src) frame.src = `juegos/yemas2/index.html?modo=online&mapa=${mapaYemas2(p)}&v=yemas2-2`;
     const n = est.jugadores.length, cupo = est.cupo || n;
     aviso.hidden = !!est.listos;
     aviso.textContent = est.listos ? "" : `Esperando huevos… ${n} de ${cupo} · el anfitrión puede empezar ya`;
