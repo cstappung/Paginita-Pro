@@ -321,3 +321,10 @@ test('Las reglas del super chat: el mensaje y su cobro van juntos y dicen el mis
   assert.match(v,/child\('chatGeneral'\)\.child\(\$k\)\.child\('s'\)\.val\(\) === newData\.child\('p'\)\.val\(\)/);
   assert.match(reglas.superChat.$uid.$k['.write'],/!data\.exists\(\)/,'un cobro no se reescribe ni se borra');
 });
+
+test('Fluidez del salón: el scroll no toca <html> y lo que se mueve no lleva filtros',()=>{
+  const rieles=fs.readFileSync('src/juegos/rieles.js','utf8'),html=fs.readFileSync('../juegos.html','utf8');
+  assert.ok(!/documentElement\.style\.setProperty/.test(rieles),'una variable en <html> recalcula la página entera en cada paso');
+  assert.match(html,/@property --jg-scroll\{[^}]*inherits:false/);
+  assert.ok(!/\.nv-aurora\{[^}]*filter/.test(html),'el desenfoque de la aurora va en su pieza quieta (::before)');
+});

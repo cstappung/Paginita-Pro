@@ -219,19 +219,33 @@ export const ordenMarca = (a, b) => b.puntos - a.puntos || a.tiempo - b.tiempo |
    solo no es ganarle a nadie), y en las salas, con algún punto. Los de
    monedas y PRODROP no salen de aquí (piden la economía entera): los
    trae `datos.lideres` = {monedas: uid, prodrop: uid} ya calculados. */
-const memoTops = new WeakMap(), memoReparto = new WeakMap(), memoEst = new WeakMap();
+const memoTops = new WeakMap(), memoReparto = new WeakMap(), memoEst = new WeakMap(), memoOrden = new WeakMap();
+/* Cada tabla ordenada una sola vez por llegada: la piden los campeones y
+   cada avatar que se pinta, y ordenarla de nuevo para cada persona era casi
+   todo lo que costaba repintar el salón. Solo para leer. */
+function ordenDe(d, tipo, clave) {
+  let m = memoOrden.get(d);
+  if (!m) memoOrden.set(d, m = new Map());
+  const k = tipo + ":" + clave;
+  if (!m.has(k)) {
+    const filas = Object.entries(((tipo === "r" ? d.ranks : d.solo) || {})[clave] || {});
+    m.set(k, tipo === "r" ? ordenaRanks(filas.map(([u, f]) => Object.assign({ uid: u }, f)))
+      : filas.map(([u, f]) => Object.assign({ uid: u, puntos: 0, tiempo: 0 }, f)).sort(ordenMarca));
+  }
+  return m.get(k);
+}
 export function campeones(datos) {
   const d = datos || {};
   if (memoTops.has(d)) return memoTops.get(d);
   const m = new Map(), pon = (u, k) => { if (!m.has(u)) m.set(u, new Set()); m.get(u).add(k); };
-  for (const [j, filas] of Object.entries(d.ranks || {})) {
-    const orden = ordenaRanks(Object.entries(filas || {}).map(([u, f]) => Object.assign({ uid: u }, f)));
+  for (const j of Object.keys(d.ranks || {})) {
+    const orden = ordenDe(d, "r", j);
     if (orden.length >= 2 && (orden[0].puntos || 0) > 0) pon(orden[0].uid, j);
   }
-  for (const [c, filas] of Object.entries(d.solo || {})) {
+  for (const c of Object.keys(d.solo || {})) {
     const k = topDeCategoria(c);
     if (!k || (d.vigente && !d.vigente(c))) continue;
-    const orden = Object.entries(filas || {}).map(([u, f]) => Object.assign({ uid: u, puntos: 0, tiempo: 0 }, f)).sort(ordenMarca);
+    const orden = ordenDe(d, "s", c);
     if (orden.length >= 2) pon(orden[0].uid, k);
   }
   for (const [k, u] of Object.entries(d.lideres || {})) if (u) pon(u, k);
@@ -302,7 +316,7 @@ function calculaEstadisticas(uid, d) {
   for (const [j, filas] of Object.entries(d.ranks || {})) {
     const mia = filas && filas[uid];
     if (!mia) continue;
-    const orden = ordenaRanks(Object.entries(filas).map(([u, f]) => Object.assign({ uid: u }, f)));
+    const orden = ordenDe(d, "r", j);
     const i = orden.findIndex(f => f.uid === uid);
     tablas.push({ clave: "r:" + j, tipo: "r", j, puesto: i + 1, de: orden.length, puntos: mia.puntos || 0, ganadas: mia.ganadas || 0, jugadas: mia.jugadas || 0 });
     partidas += mia.jugadas || 0; victorias += mia.ganadas || 0;
@@ -313,7 +327,7 @@ function calculaEstadisticas(uid, d) {
     const mia = filas && filas[uid];
     const j = juegoDeCategoria(c);
     if (!mia || !j || (d.vigente && !d.vigente(c))) continue;   // las tablas de versiones viejas ya no salen
-    const orden = Object.entries(filas).map(([u, f]) => Object.assign({ uid: u, puntos: 0, tiempo: 0 }, f)).sort(ordenMarca);
+    const orden = ordenDe(d, "s", c);
     const i = orden.findIndex(f => f.uid === uid);
     tablas.push({ clave: "s:" + c, tipo: "s", j, c, puesto: i + 1, de: orden.length, valor: valorMarca(c, mia) });
     if (mia.nombre && !nombre) nombre = mia.nombre;
