@@ -77,7 +77,7 @@ function rayo(pa, yo, dat, primero) {
   if (hasta === pared && hay) { n.set(nx, ny, nz); pa.fx.impacto(fin, n, cj?.mat || '', d); }
   if (primero || Math.random() < .5) pa.fx.trazo(boca, fin, dat.pap ? 0xc58bff : 0xffd9a0);
   // la bocina de la recepción se baja de un tiro
-  const b = PIEZAS.bocina, c = pa.E && pa.E.pz.bocina === 0;
+  const b = PIEZAS?.bocina, c = b && pa.E && pa.E.pz.bocina === 0;
   if (c) { tmp.set(b.x - o.x, b.y - o.y, b.z - o.z); const a = tmp.dot(d); if (a > 0 && a < hasta + .8 && tmp.lengthSq() - a * a < .16) pa.pide('bocina'); }
 }
 

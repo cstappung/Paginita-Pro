@@ -9,7 +9,7 @@ import { ZONAS, PUERTAS, MAQUINAS, BEBIDAS } from './mapa.js';
 const P = Math.PI, IMP = 'Impact, "Arial Narrow Bold", "Haettenschweiler", sans-serif', SER = 'Georgia, "Times New Roman", serif', MANO = '"Segoe Print", "Bradley Hand", "Comic Sans MS", cursive';
 
 // Desgaste: come alfa en motas y rayones para que nada se vea recién impreso.
-function gasta(g, w, h, r, cuanto = 1) {
+export function gasta(g, w, h, r, cuanto = 1) {
   g.globalCompositeOperation = 'destination-out';
   for (let i = 0; i < 260 * cuanto; i++) { g.fillStyle = `rgba(0,0,0,${0.15 + r() * 0.6})`; const s = r() ** 4 * 9 + 0.6; g.beginPath(); g.ellipse(r() * w, r() * h, s * (1 + r()), s * 0.6, r() * P, 0, P * 2); g.fill(); }
   for (let i = 0; i < 16 * cuanto; i++) { g.strokeStyle = `rgba(0,0,0,${0.2 + r() * 0.4})`; g.lineWidth = 0.5 + r() * 1.5; const x = r() * w, y = r() * h; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 60, y + (r() - 0.3) * 50); g.stroke(); }
@@ -18,31 +18,31 @@ function gasta(g, w, h, r, cuanto = 1) {
 function sucio(g, w, h, r, color = '60,38,18') { // óxido y polvo que chorrea desde arriba
   for (let i = 0; i < 14; i++) { const x = r() * w, l = h * (0.2 + r() * 0.8), d = g.createLinearGradient(0, 0, 0, l); d.addColorStop(0, `rgba(${color},${0.12 + r() * 0.25})`); d.addColorStop(1, `rgba(${color},0)`); g.fillStyle = d; g.fillRect(x, 0, 2 + r() * 10, l); }
 }
-const cabe = (g, t, fam, w, px, peso = '') => { g.font = `${peso} ${px}px ${fam}`; const m = g.measureText(t).width; if (m > w) g.font = `${peso} ${px * w / m}px ${fam}`; };
-const letrero = (t, fondo, tinta, sem, sub) => (g, w, h) => {
+export const cabe = (g, t, fam, w, px, peso = '') => { g.font = `${peso} ${px}px ${fam}`; const m = g.measureText(t).width; if (m > w) g.font = `${peso} ${px * w / m}px ${fam}`; };
+export const letrero = (t, fondo, tinta, sem, sub) => (g, w, h) => {
   const r = dado(sem); g.fillStyle = fondo; g.fillRect(0, 0, w, h); g.strokeStyle = tinta; g.lineWidth = 5; g.strokeRect(9, 9, w - 18, h - 18); g.fillStyle = tinta; g.textAlign = 'center'; g.textBaseline = 'middle';
   cabe(g, t, IMP, w - 54, h * (sub ? 0.5 : 0.66)); g.fillText(t, w / 2, h * (sub ? 0.42 : 0.53)); if (sub) { cabe(g, sub, SER, w - 80, h * 0.17, 'italic'); g.fillText(sub, w / 2, h * 0.78); }
   sucio(g, w, h, r); gasta(g, w, h, r, 0.9);
 };
-const tiza = (lineas, sem, color = '236,232,220') => (g, w, h) => {
+export const tiza = (lineas, sem, color = '236,232,220') => (g, w, h) => {
   const r = dado(sem), a = h / lineas.length; g.textAlign = 'center'; g.textBaseline = 'middle';
   lineas.forEach((t, i) => { for (let k = 0; k < 3; k++) { cabe(g, t, MANO, w * 0.94, a * 0.72, 'bold'); g.fillStyle = `rgba(${color},${0.38})`; g.fillText(t, w / 2 + (r() - 0.5) * 2.4, a * (i + 0.5) + (r() - 0.5) * 2.4); } }); gasta(g, w, h, r, 1.6);
 };
-const yema = sem => (g, w, h) => {
+export const yema = sem => (g, w, h) => {
   const r = dado(sem), c = w / 2, R = w * 0.27; const borron = (k, col) => { g.fillStyle = col; g.beginPath(); const n = 26, s = dado(sem + 7); for (let i = 0; i <= n; i++) { const a = i / n * P * 2, q = R * k * (0.75 + 0.55 * (i === n ? dado(sem + 7)() : s()) ** 2); i ? g.lineTo(c + Math.cos(a) * q, c + Math.sin(a) * q) : g.moveTo(c + Math.cos(a) * q, c + Math.sin(a) * q); } g.closePath(); g.fill(); };
   g.filter = 'blur(3px)'; borron(1.35, 'rgba(120,112,92,.16)'); borron(1.02, 'rgba(58,28,6,.8)'); g.filter = 'blur(2px)'; borron(0.94, 'rgba(112,58,8,.85)'); borron(0.55, 'rgba(146,84,14,.6)');
   for (let i = 0; i < 26; i++) { const a = r() * P * 2, q = R * (0.9 + r() * 0.85), s = 1 + r() ** 3 * 9; g.fillStyle = `rgba(104,54,8,${0.5 + r() * 0.4})`; g.beginPath(); g.ellipse(c + Math.cos(a) * q, c + Math.sin(a) * q, s * (1 + r()), s * 0.7, a, 0, P * 2); g.fill(); } g.filter = 'none';
 };
-const chorreo = sem => (g, w, h) => { // yema tirada contra la pared
+export const chorreo = sem => (g, w, h) => { // yema tirada contra la pared
   const r = dado(sem); g.filter = 'blur(1px)'; for (let i = 0; i < 40; i++) { const x = w * (0.5 + (r() - 0.5) * 0.8 * r()), y = h * (0.1 + r() * 0.3), s = 2 + r() * 13, l = r() ** 2 * h * 0.6; g.fillStyle = `rgba(${84 + r() * 44 | 0},${42 + r() * 24 | 0},8,${0.5 + r() * 0.4})`; g.beginPath(); g.ellipse(x, y, s * 1.2, s, 0, 0, P * 2); g.fill(); g.fillRect(x - s * 0.18, y, s * 0.36, l); g.beginPath(); g.arc(x, y + l, s * 0.26, 0, P * 2); g.fill(); } g.filter = 'none';
 };
-const mancha = sem => (g, w, h) => { const r = dado(sem); for (let i = 0; i < 9; i++) { const x = w * (0.35 + r() * 0.3), y = h * (0.35 + r() * 0.3), R = w * (0.12 + r() * 0.2), d = g.createRadialGradient(x, y, 0, x, y, R); d.addColorStop(0, 'rgba(8,7,6,.42)'); d.addColorStop(0.75, 'rgba(8,7,6,.26)'); d.addColorStop(1, 'rgba(8,7,6,0)'); g.fillStyle = d; g.fillRect(0, 0, w, h); } };
-const quiebre = sem => (g, w, h) => {
+export const mancha = sem => (g, w, h) => { const r = dado(sem); for (let i = 0; i < 9; i++) { const x = w * (0.35 + r() * 0.3), y = h * (0.35 + r() * 0.3), R = w * (0.12 + r() * 0.2), d = g.createRadialGradient(x, y, 0, x, y, R); d.addColorStop(0, 'rgba(8,7,6,.42)'); d.addColorStop(0.75, 'rgba(8,7,6,.26)'); d.addColorStop(1, 'rgba(8,7,6,0)'); g.fillStyle = d; g.fillRect(0, 0, w, h); } };
+export const quiebre = sem => (g, w, h) => {
   const r = dado(sem); g.lineCap = 'round'; const rama = (x, y, a, l, e) => { if (l < 6 || e < 0.4) return; const X = x + Math.cos(a) * l, Y = y + Math.sin(a) * l; g.strokeStyle = 'rgba(6,5,5,.85)'; g.lineWidth = e; g.beginPath(); g.moveTo(x, y); g.lineTo(X, Y); g.stroke(); g.strokeStyle = 'rgba(210,200,185,.18)'; g.lineWidth = e * 0.6; g.beginPath(); g.moveTo(x + 1.5, y + 1.5); g.lineTo(X + 1.5, Y + 1.5); g.stroke(); rama(X, Y, a + (r() - 0.5) * 1.1, l * (0.8 + r() * 0.25), e * 0.86); if (r() < 0.4) rama(X, Y, a + (r() < 0.5 ? -1 : 1) * (0.5 + r()), l * 0.7, e * 0.6); };
   rama(w * 0.5, 4, P / 2 + (r() - 0.5) * 0.5, h * 0.12, 4);
 };
-const afiche = (sem, pinta) => (g, w, h) => { const r = dado(sem); g.save(); pinta(g, w, h, r); g.restore(); g.fillStyle = 'rgba(94,62,22,.22)'; g.fillRect(0, 0, w, h); sucio(g, w, h, r, '50,34,14'); g.globalCompositeOperation = 'destination-out'; for (const [x, y] of [[0, 0], [w, 0], [w, h], [0, h]]) { const s = 8 + r() * 46; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (x ? -s : s), y); g.lineTo(x + (x ? -s : s) * 0.3, y + (y ? -s : s) * 0.4); g.lineTo(x, y + (y ? -s : s)); g.fill(); } g.globalCompositeOperation = 'source-over'; gasta(g, w, h, r, 0.7); };
-const ovo = (g, x, y, r) => { g.beginPath(); for (let i = 0; i <= 40; i++) { const a = i / 40 * P * 2, s = Math.sin(a), k = 1 + 0.16 * s; g.lineTo(x + Math.cos(a) * r * k * 0.8, y + s * r * 1.08); } g.closePath(); };
+export const afiche = (sem, pinta) => (g, w, h) => { const r = dado(sem); g.save(); pinta(g, w, h, r); g.restore(); g.fillStyle = 'rgba(94,62,22,.22)'; g.fillRect(0, 0, w, h); sucio(g, w, h, r, '50,34,14'); g.globalCompositeOperation = 'destination-out'; for (const [x, y] of [[0, 0], [w, 0], [w, h], [0, h]]) { const s = 8 + r() * 46; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (x ? -s : s), y); g.lineTo(x + (x ? -s : s) * 0.3, y + (y ? -s : s) * 0.4); g.lineTo(x, y + (y ? -s : s)); g.fill(); } g.globalCompositeOperation = 'source-over'; gasta(g, w, h, r, 0.7); };
+export const ovo = (g, x, y, r) => { g.beginPath(); for (let i = 0; i <= 40; i++) { const a = i / 40 * P * 2, s = Math.sin(a), k = 1 + 0.16 * s; g.lineTo(x + Math.cos(a) * r * k * 0.8, y + s * r * 1.08); } g.closePath(); };
 
 // El frente de una maquina de bebidas: rayos, un frasco con su simbolo y el nombre.
 const SIMBOLO = {
@@ -52,6 +52,8 @@ const SIMBOLO = {
   doble: g => { for (const x of [-11, 11]) { g.beginPath(); g.ellipse(x, 2, 11, 17, 0, 0, P * 2); g.fill(); } },
   patas: g => { g.beginPath(); g.moveTo(6, -27); g.lineTo(-15, 4); g.lineTo(-2, 4); g.lineTo(-7, 27); g.lineTo(16, -5); g.lineTo(3, -5); g.fill(); },
   canasta: g => { for (let i = -1; i < 2; i++) { g.beginPath(); g.ellipse(i * 14, i ? 2 : -7, 8, 12, 0, 0, P * 2); g.fill(); } g.fillRect(-25, 10, 50, 6); g.fillRect(-20, 16, 40, 8); },
+  gaviota: g => { g.beginPath(); g.moveTo(-30, 0); g.quadraticCurveTo(0, -30, 30, 0); g.quadraticCurveTo(0, 26, -30, 0); g.fill(); g.fillStyle = '#14343a'; g.beginPath(); g.arc(0, -1, 11, 0, P * 2); g.fill(); g.fillStyle = '#fff6da'; g.beginPath(); g.arc(4, -5, 3.4, 0, P * 2); g.fill(); },
+  erizo: g => { for (let i = 0; i < 14; i++) { g.save(); g.rotate(i / 14 * P * 2); g.beginPath(); g.moveTo(-4, -12); g.lineTo(0, -30); g.lineTo(4, -12); g.fill(); g.restore(); } g.beginPath(); g.arc(0, 0, 15, 0, P * 2); g.fill(); },
 };
 const frente = (b, id) => (g, w, h) => {
   const c = '#' + b.color.toString(16).padStart(6, '0'), r = dado(id.length * 7 + 3);
@@ -84,10 +86,7 @@ export class Rotulos extends Laminas {
 
     // Letreros sobre cada paso, mirando hacia donde uno viene.
     const p = (...a) => this.pega(...a);
-    for (const q of MAQUINAS) {
-      D('beb-' + q.id, 250, 250, frente(BEBIDAS[q.id], q.id)); const a = q.giro * P / 2, k = 0.381;
-      p('beb-' + q.id, q.x + Math.sin(a) * k, (q.y || 0) + 1.01, q.z + Math.cos(a) * k, q.giro, 0.76, 0.74);
-    }
+    this.maquinas();
     p('nidal', -13.5, 7.5, 44.8, 2, 6.6, 1.9); p('nidal', -4, 4.05, 12 + G, 0, 5.4, 1.2); p('rec', 5.5, 3.3, 12 + G, 0, 1.9, 0.43); p('galpon', -16 + G, 3.55, 21.5, 1, 2.6, 0.6); p('incub', -4.5, 3.18, G, 0, 2.3, 0.52); p('frio', -25.5, 3.5, 4 + G, 0, 2.2, 0.5); p('frio', -16 + G, 3.4, -4.5, 1, 2.2, 0.5);
     p('maq', 16 - G, 3.6, -6.5, 3, 2.4, 0.55); p('lab', 0, 3.32, -20 + G, 0, 2.4, 0.5); p('silo', 25.5, 3.6, -20 + G, 0, 2.2, 0.5); p('sal', 16 - G, 3.3, -30.5, 3, 2.2, 0.5);
     p('alta', 30.2, 2.2, -20 + G, 0, 0.6, 0.6); p('alta', 34 - G, 2.4, -12, 3, 0.7, 0.7); p('alta', 16 + G, 2.3, -3.2, 1, 0.55, 0.55);
@@ -99,6 +98,13 @@ export class Rotulos extends Laminas {
     const r = dado(2031); for (const z of Object.values(ZONAS)) { const n = Math.round((z.x1 - z.x0) * (z.z1 - z.z0) / 34), al = m => [z.x0 + 1 + r() * (z.x1 - z.x0 - 2), 0.008 + r() * 0.005, z.z0 + 1 + r() * (z.z1 - z.z0 - 2)]; for (let i = 0; i < n; i++) { const q = 1.2 + r() * 2; p('sucio' + (r() * 4 | 0), ...al(), 0, q, q, { suelo: true, rot: r() * 6 }); if (i % 2) { const y = 0.7 + r() * 1.1; p('yema' + (r() * 4 | 0), ...al(), 0, y, y, { suelo: true, rot: r() * 6 }); } } }
     for (const [x, z, g, k] of [[-12.6, G, 0, 0], [16 - G, 9.4, 3, 1], [-16 - G, 12.4, 3, 0], [-28.6, -20 + G, 0, 1], [22, 4 - G, 2, 0], [-12, -38 + G, 0, 1], [16 + G, 1.6, 1, 0], [-16 + G, -12, 1, 1]]) { p('chorro' + k, x, 1.35, z, g, 1.3, 1.7); }
     for (const [x, z, g, k] of [[-2, 12 + G, 0, 0], [-16 + G, 9.5, 1, 1], [-34 + G, 12, 1, 0], [16 - G, -13.5, 3, 1], [4.4, -38 + G, 0, 0], [28, -20 + G, 0, 1]]) p('grieta' + k, x, 2, z, g, 1.5, 2);
+  }
+
+  maquinas() {
+    for (const q of MAQUINAS) {
+      this.dibuja('beb-' + q.id, 250, 250, frente(BEBIDAS[q.id], q.id)); const a = q.giro * P / 2, k = 0.381;
+      this.pega('beb-' + q.id, q.x + Math.sin(a) * k, (q.y || 0) + 1.01, q.z + Math.cos(a) * k, q.giro, 0.76, 0.74);
+    }
   }
 
   // Silueta de un arma en tiza, sacada del propio modelo, con su precio abajo.

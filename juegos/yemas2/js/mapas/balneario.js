@@ -29,13 +29,13 @@ export const ZONAS = {
   hotel: { nombre: 'Hotel Miramar', x0: -50, z0: 22, x1: -18, z1: 50, alto: 8.4 },
   costanera: { nombre: 'Costanera', x0: -18, z0: 0, x1: 18, z1: 28, alto: 6, cielo: true },
   juegos: { nombre: 'Sala de juegos', x0: 18, z0: 0, x1: 46, z1: 24, alto: 5 },
-  termas: { nombre: 'Termas', x0: -50, z0: 0, x1: -18, z1: 22, alto: 7 },
+  termas: { nombre: 'Termas', x0: -50, z0: 0, x1: -18, z1: 22, alto: 7, claraboya: true },
   playa: { nombre: 'Playa', x0: -56, z0: -30, x1: -9, z1: 0, alto: 5, cielo: true, y: PLAYA },
   muelle: { nombre: 'Muelle', x0: -9, z0: -46, x1: 18, z1: 0, alto: 5, cielo: true },
   casa: { nombre: 'Casa del Terror', x0: 18, z0: -26, x1: 46, z1: 0, alto: 5.4 },
   faro: { nombre: 'Islote del faro', x0: 22, z0: -58, x1: 46, z1: -26, alto: 6, cielo: true },
   rueda: { nombre: 'Plaza de la rueda', x0: -20, z0: -70, x1: 22, z1: -46, alto: 6, cielo: true },
-  astillero: { nombre: 'Astillero', x0: -56, z0: -60, x1: -20, z1: -30, alto: 9 },
+  astillero: { nombre: 'Astillero', x0: -56, z0: -60, x1: -20, z1: -30, alto: 9, claraboya: true },
 };
 
 export const PUERTAS = [
@@ -203,7 +203,7 @@ export const LAMPARAS = [
   // hotel
   L('arana', -25.5, 5.6, 38, CAL, 34, 17, true), L('lampara', -24.8, 1.6, 33.6, CAL, 7, 8), L('lampara', -31, 1.6, 45.6, CAL, 6, 8), L('aplique', -19, 2.6, 27, CAL, 9, 9), L('aplique', -29.4, 2.5, 22.6, CAL, 8, 9), L('fuego', -21.4, 0.6, 24, AMB, 14, 12), L('neon', -47.6, 2.9, 34.9, MAG, 8, 10), L('campana', -39, 3.2, 38, CAL, 16, 11, true), L('campana', -42, 3.2, 27, CAL, 14, 11), L('campana', -40, 3.2, 47, CAL, 14, 10, false, T1), L('tubo', -37.8, 7.9, 30, CAL, 10, 11), L('tubo', -37.8, 7.9, 44, CAL, 14, 12, true), L('lampara', -49, 5.4, 36.6, CAL, 7, 7), L('lampara', -49, 5.4, 45, ROJ, 6, 7, false, T1), L('lampara', -44, 5.6, 25, CAL, 7, 7),
   // costanera
-  L('farola', -9, 4.4, 10, CAL, 28, 16), L('farola', 9.6, 4.4, 6.4, CAL, 28, 16), L('farola', -9.4, 4.4, 26, CAL, 20, 13), L('neon', 0, 3.7, 21.9, 0xffc24a, 20, 13), L('neon', 17.4, 3.6, 14, CIA, 12, 11), L('neon', -17.4, 3.6, 11, AGU, 12, 11), L('sillas', 0, 5.2, 10.5, 0xffd070, 40, 17, true), L('guirnalda', 0, 4.7, 17.4, CAL, 26, 15, true, { largo: 35 }), L('guirnalda', 0, 4.7, 2.4, CAL, 24, 14, true, { largo: 35 }), L('farola', 14, 4.4, 17, CAL, 22, 13, true),
+  L('farola', -9, 4.4, 10, CAL, 28, 16), L('farola', 9.6, 4.4, 6.4, CAL, 28, 16), L('farola', -9.4, 4.4, 26, CAL, 20, 13), L('neon', 0, 3.7, 21.9, 0xffc24a, 20, 13), L('neon', 17.4, 3.6, 14, CIA, 12, 11), L('neon', -17.4, 3.6, 11, AGU, 12, 11), L('sillas', 0, 5.2, 10.5, 0xffd070, 24, 17, true), L('guirnalda', 0, 4.7, 17.4, CAL, 26, 15, true, { largo: 35 }), L('guirnalda', 0, 4.7, 2.4, CAL, 24, 14, true, { largo: 35 }), L('farola', 14, 4.4, 17, CAL, 22, 13, true),
   // sala de juegos
   L('pantallas', 26.6, 1.5, 13, CIA, 10, 9), L('pantallas', 26.6, 1.5, 9, MAG, 10, 9), L('pantallas', 36, 1.5, 8.8, VIO, 11, 9), L('pantallas', 23, 1.5, 2.2, VER, 8, 8), L('neon', 32, 4.2, 23.6, MAG, 14, 13), L('neon', 45.4, 3.8, 13, CIA, 15, 13, true), L('neon', 18.6, 3.8, 8, VIO, 14, 13, true), L('campana', 28.5, 3.6, 17.4, CAL, 22, 11, true), L('campana', 40, 3.6, 19, CAL, 13, 10), L('neon', 32, 4.2, 0.6, ROJ, 11, 11),
   // termas: el agua alumbra

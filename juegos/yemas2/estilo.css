@@ -58,7 +58,10 @@ html,body{height:100%;overflow:hidden;background:var(--noche);color:var(--tiza);
 #grande{width:min(46vw,460px);text-align:center;font-size:21px;line-height:1.1}
 #grande b,#reto b{font-weight:400}#grande .barra{height:9px;background:#000a;border-radius:2px;overflow:hidden;margin:6px 0 4px}
 #grande .barra i{background:var(--rojo)}#grande.abre .barra i{background:var(--yema)}#grande span{display:block;min-height:20px;font-size:17px;color:var(--tenue)}#grande.abre span{color:var(--yema)}
-#reto{text-shadow:0 1px 3px #000,0 0 10px #000c;position:absolute;right:calc(28px + var(--de));top:calc(20px + var(--ar));width:230px;text-align:right;font-size:20px;line-height:1.15}
+#lado{position:absolute;right:calc(28px + var(--de));top:calc(20px + var(--ar));width:240px;display:flex;flex-direction:column;gap:18px}
+#meta{text-shadow:0 1px 3px #000,0 0 10px #000c;text-align:right;font-size:20px;line-height:1.15}#meta b{font-weight:400;color:#9fe6ff}#meta span{display:block;font-size:16px;color:var(--tenue);margin-top:3px}#meta .barra{height:4px;background:#0009;border-radius:2px;overflow:hidden;margin:7px 0}#meta .barra i{background:#9fe6ff}
+#chaleco{width:120px;height:6px;margin-top:6px;background:#000a;border-radius:3px;overflow:hidden}#chaleco i{display:block;height:100%;background:#ff8a3a;transform-origin:left;transform:scaleX(var(--p,1))}
+#reto{text-shadow:0 1px 3px #000,0 0 10px #000c;text-align:right;font-size:20px;line-height:1.15}
 #reto span{display:block;font-size:16px;color:var(--tenue);margin-top:3px;font-variant-numeric:tabular-nums}
 #reto .barra{height:4px;background:#0009;border-radius:2px;overflow:hidden;margin:7px 0 7px}#reto .barra i{transition:transform .2s}
 #reto em{display:flex;gap:5px;justify-content:flex-end}#reto em i{width:10px;height:13px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;border:1.5px solid var(--tenue)}#reto em .va{background:var(--yema);border-color:var(--yema)}
@@ -136,7 +139,7 @@ button{font-family:var(--txt)}
 
 .toca #izq{left:calc(18px + var(--iz));bottom:calc(8px + var(--ab))}.toca #ronda{font-size:58px;height:52px}.toca #ronda svg{height:46px}
 .toca #puntos{font-size:25px}.toca #municion b{font-size:40px}.toca #municion span{font-size:20px}.toca #der{bottom:calc(8px + var(--ab))}.toca #arma{font-size:15px}
-.toca #reto{right:auto;left:calc(150px + var(--iz));top:calc(12px + var(--ar));text-align:left;width:190px;font-size:15px}.toca #reto span{font-size:13px}.toca #reto em{justify-content:flex-start}.toca #reto .barra{margin:4px 0}.toca #grande{position:relative;left:100px;width:min(300px,calc(100vw - 500px));font-size:16px}.toca #grande span{font-size:14px}
+.toca #lado{right:auto;left:calc(150px + var(--iz));top:calc(12px + var(--ar));width:190px;gap:6px}.toca #reto,.toca #meta{text-align:left;font-size:15px}.toca #meta span{font-size:13px}.toca #meta .barra{margin:4px 0}.toca #reto span{font-size:13px}.toca #reto em{justify-content:flex-start}.toca #reto .barra{margin:4px 0}.toca #grande{position:relative;left:100px;width:min(300px,calc(100vw - 500px));font-size:16px}.toca #grande span{font-size:14px}
 .toca #bebidas svg{width:30px;height:30px}.toca #equipo{font-size:14px}.toca #lanza,.toca #lanza svg{height:14px}
 @media (max-height:430px){#tactil .palo{bottom:calc(74px + var(--ab));width:104px;height:104px}#tactil .t-fuego{bottom:76px}#tactil .t-apunta{bottom:62px}#tactil .t-salta{bottom:162px}#tactil .t-agacha{bottom:140px}
   #tactil .t-recarga{bottom:58px}#tactil .t-usa{bottom:124px}#tactil .t-golpe,#tactil .t-cambia{top:14px}#tactil .t-duro,#tactil .t-gallina{top:64px}

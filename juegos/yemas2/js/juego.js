@@ -693,7 +693,7 @@ export class Juego {
     this.canonFrio = Math.max(0, this.canonFrio - dt);
     this.fx.mejoras(this.po || []);
     this.muebles.paso(dt, E);
-    this.vivo?.paso(dt, E, this);
+    mundo.vivo?.paso(dt, E, this);
     mundo.paso(dt, camara);
     this.fx.ojo = yo.est === 'pie' ? camara.position : null;
     this.fx.paso(dt, this.lienzo.height);

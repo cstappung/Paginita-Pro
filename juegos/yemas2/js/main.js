@@ -10,7 +10,7 @@ import { Audio as Sonido } from './audio.js';
 import { Red } from './red.js';
 import { Juego } from './juego.js';
 import { ARSENAL } from './arsenal.js';
-import { PARED } from './mapa.js';
+import { PARED, MAPAS, NOMBRE, BOTON, usaMapa } from './mapa.js';
 
 const $ = (s) => document.querySelector(s);
 const guarda = (k, v) => { try { localStorage.setItem(k, v); } catch { /* sin permiso */ } };
@@ -19,6 +19,12 @@ const toca = matchMedia('(pointer:coarse)').matches;
 const CALIDADES = ['alta', 'media', 'baja'];
 const pedida = new URLSearchParams(location.search).get('calidad') || lee('y2.calidad');
 const calidad = CALIDADES.includes(pedida) ? pedida : toca ? 'baja' : 'alta';
+
+// Qué mapa se juega: lo dice la sala, o el menú cuando se juega solo. Se elige una vez, antes de armar nada.
+const param = new URLSearchParams(location.search), enSala = param.get('modo') === 'online';
+const quiso = param.get('mapa') || (!enSala && lee('y2.mapa')) || 'nidal';
+const mapa = usaMapa(MAPAS[quiso] ? quiso : 'nidal');
+const MEJOR = mapa === 'nidal' ? 'y2.mejor' : 'y2.mejor.' + mapa;
 
 const lienzo = $('#lienzo'), tapa = $('#tapa'), acciones = $('#acciones'), ajustes = $('#ajustes'), fin = $('#fin');
 const hud = new Hud();
@@ -68,13 +74,13 @@ async function carga() {
   armas = await traeArmas();
   await armas.prepara({ renderer, calidad, luz: conLuz, base: new URL('../armas/', import.meta.url).href });
   await armas.carga(['cascarita', 'sarten', ...PARED.map((p) => p.id).filter((id) => ARSENAL[id])]);
-  avance(.12, 'Armando la granja');
+  avance(.12, mapa === 'nidal' ? 'Armando la granja' : 'Armando el balneario');
   mundo = new Mundo(renderer, calidad);
   await mundo.carga((p, texto) => avance(.12 + p * .66, texto));
   muebles = new Muebles(mundo, armas);
   muebles.laminas = mundo.rotulos;
   muebles.arma();
-  mundo.termina();
+  mundo.termina(muebles);
   avance(.84, 'Sacando brillo a las cáscaras');
   pintor = new Pintor(renderer, calidad);
   vista = armas.crearVista({ escena: escArma, camara: camArma, calidad, alSonar: (n, id) => sonido.mano(n, id) });
@@ -118,7 +124,7 @@ function menu(enPausa = false) {
   ajustes.hidden = false;
   $('#teclas').hidden = toca;
   $('#jugar').hidden = false;
-  $('#jugar').textContent = enPausa ? 'Seguir' : red.mirando ? 'Mirar la partida' : 'Entrar a la granja';
+  $('#jugar').textContent = enPausa ? 'Seguir' : red.mirando ? 'Mirar la partida' : BOTON;
   $('#otra').hidden = !(enPausa && red.local);
 }
 
@@ -159,8 +165,8 @@ function termino(r) {
   $('#jugar').hidden = !red.local;
   $('#jugar').textContent = 'Jugar otra vez';
   $('#otra').hidden = true;
-  const mejor = Math.max(+lee('y2.mejor') || 0, r.ronda);
-  guarda('y2.mejor', mejor);
+  const mejor = Math.max(+lee(MEJOR) || 0, r.ronda);
+  guarda(MEJOR, mejor);
   fin.innerHTML = `<h2>${r.alba ? 'Viste el amanecer' : `Llegaste a la ronda ${r.ronda}`}</h2><dl>${[
     ['Ronda', r.ronda], ['Tu mejor ronda', mejor], ['Tiempo', corre(r.tiempo)], ['Zombies', r.bajas], ['A la cabeza', r.cabezas], ['Caídas', r.caidas],
   ].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;

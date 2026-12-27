@@ -6,12 +6,12 @@
 
 import * as THREE from 'three';
 import { Solidos } from './fisica.js';
-import { LIMITES, zonaDe, ZONAS } from './mapa.js';
+import { LIMITES, SUELO0, TECHO0, zonaDe, ZONAS } from './mapa.js';
 
-const PASO = 0.7, PASOY = 0.72, ALTO = 9;
+const PASO = 0.7, PASOY = 0.72;
 export const uniLuz = {
   uLuz: { value: null }, uLuzDir: { value: null }, uLuzMin: { value: new THREE.Vector3() }, uLuzTam: { value: new THREE.Vector3(1, 1, 1) },
-  uTiembla: { value: 1 }, uBrillo: { value: 2.4 }, uAlba: { value: 0 },
+  uTiembla: { value: 1 }, uBrillo: { value: 2.4 }, uAlba: { value: 0 }, uRayo: { value: 0 },
 };
 
 const VERT_P = 'varying vec3 vLuzPos;\n';
@@ -23,7 +23,7 @@ const VERT = `
   vLuzPos = (modelMatrix * luzP).xyz;`;
 const FRAG_P = `
 precision highp sampler3D;
-varying vec3 vLuzPos; uniform sampler3D uLuz, uLuzDir; uniform vec3 uLuzMin, uLuzTam; uniform float uTiembla, uBrillo, uAlba;
+varying vec3 vLuzPos; uniform sampler3D uLuz, uLuzDir; uniform vec3 uLuzMin, uLuzTam; uniform float uTiembla, uBrillo, uAlba, uRayo;
 `;
 const FRAG = `
 #if defined( RE_IndirectDiffuse )
@@ -36,6 +36,7 @@ const FRAG = `
   vec3 luzA = max(abs(luzU - .5) - .5, 0.) * uLuzTam; float luzQ = 1. - exp(-dot(luzA, luzA) * .11);
   luzE = mix(luzE, vec3(.18,.25,.38) * uBrillo + vec3(.25,.275,.32), luzQ); luzD = mix(luzD, vec4(0., .25, 0., 1.), luzQ);
   luzE += vec3(1.5,.72,.36) * uAlba * (.25 + luzD.w * 5.);
+  luzE += vec3(.62,.78,1.15) * uRayo * luzD.w * 3.4; // relámpago
   float luzL = length(luzD.xyz), luzK = clamp(luzL, 0., 1.); vec3 luzV = luzD.xyz / max(luzL, .001);
   float luzNL = dot(luzN, luzV);
   irradiance += luzE * (luzK * max(luzNL, 0.) * 1.25 + (1. - luzK) * .5 + .09);
@@ -70,7 +71,7 @@ const suave = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 
 export class Luz {
   constructor(cajas) {
-    this.min = [LIMITES.x0 - 3, -0.1, LIMITES.z0 - 3];
+    this.min = [LIMITES.x0 - 3, SUELO0, LIMITES.z0 - 3]; const ALTO = TECHO0 - SUELO0;
     this.nx = Math.ceil((LIMITES.x1 - LIMITES.x0 + 6) / PASO); this.ny = Math.ceil(ALTO / PASOY); this.nz = Math.ceil((LIMITES.z1 - LIMITES.z0 + 6) / PASO);
     this.n = this.nx * this.ny * this.nz;
     this.sol = new Solidos(cajas.filter(c => !c.soloJugador && !c.vidrio && !c.puerta && c.cosa !== 'tanque'));
@@ -127,7 +128,7 @@ export class Luz {
       for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
         const i = this.i(x, y, z); if (this.dentro[i]) continue;
         o.set(this.px(x), this.py(y), this.pz(z)); const zona = ZONAS[zonaDe(o.x, o.z)];
-        if (zona && !zona.cielo && zona !== ZONAS.incubadora) continue;
+        if (zona && !zona.cielo && !zona.claraboya && zona !== ZONAS.incubadora) continue;
         let s = 0; for (const r of rayos) if (sol.rayo(o, r, 30) >= 29.9) s++; this.cielo[i] = s / rayos.length;
       }
       if (z % 8 === 0) yield 0.55 + 0.2 * (z / nz);
