@@ -213,6 +213,8 @@ inv.addEventListener('change', () => { control.invierte = inv.checked; guarda('y
 cal.addEventListener('change', () => { guarda('y2.calidad', cal.value); if (listo && !jugando && juego.tiempo < 1) location.reload(); });
 addEventListener('resize', mide);
 document.addEventListener('visibilitychange', () => { if (document.hidden && jugando && red.local) pausa(); });
+// «Gira el celular» (../gira.js) tapa la pantalla: solo, la partida espera
+addEventListener('gira', e => { if (e.detail.puesta && jugando && red.local) pausa(); });
 
 window.Mando?.configura?.({
   stick: { izq: 'KeyA', der: 'KeyD', arriba: 'KeyW', abajo: 'KeyS' },

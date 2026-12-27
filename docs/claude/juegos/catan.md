@@ -92,8 +92,9 @@ from a fixed palette (`PALETA`), not from profiles, as in Chain Reaction.
 Icons are `<symbol>`s drawn in the module, never emoji, and **every `<use>`
 carries `x/y/width/height`**: without them a `<use>` fills the viewBox from
 (0,0), and with the viewBox centred on the origin only a quarter of each icon
-showed. On a phone the island keeps a minimum width inside a horizontal
-scroller (`.jg-ct-scroll`), so a corner still fits under a finger; the
+showed. On a phone in play the whole island fits (`celular.css`, «Tableros»)
+with the hand at the bottom, and 🔍 (`.jg-ct-lupa`) enlarges it inside the
+scroller (`.jg-ct-scroll`); trades open as a sheet over the island. The
 overlays live outside the scroller and the production chips inside the
 `.jg-ct-lienzo` that measures exactly what the SVG does. Room options are
 `exp`, `baraja`, `amable`, `puerto` and `largo` — deliberately not `modo`,

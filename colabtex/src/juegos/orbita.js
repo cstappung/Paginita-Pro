@@ -37,6 +37,10 @@ export function crearOrbita(ctx) {
   let vistos = -1, pendiente = -1, gen = 0, anim = null, enviando = false;
   let apunta = null, arrastra = false, previa = null, futuros = null, futClave = "";
   let efectos = [], sacude = 0, firma = "";
+  /* En el teléfono de pie el campo (160×100) se dibuja girado, con la base
+     propia abajo: así llena el alto. 1: lo de la izquierda queda abajo; -1: lo
+     de la derecha. Solo cambia el dibujo; la física no se entera. */
+  let giro = 0;
   const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => mide()) : null;
 
   function montar(el) {
@@ -46,8 +50,8 @@ export function crearOrbita(ctx) {
       '<div class="jg-orb-marcador"></div>' +
       '<div class="jg-orb-lienzo"><canvas aria-label="Campo de gravedad de Órbita"></canvas><div class="jg-orb-aviso"></div></div>' +
       '<div class="jg-orb-mando">' +
-      '<label>Ángulo <input type="range" class="jg-orb-ang" min="-180" max="180" step="1" value="0"><b class="jg-orb-angv">0°</b></label>' +
-      '<label>Potencia <input type="range" class="jg-orb-pot" min="5" max="100" step="1" value="45"><b class="jg-orb-potv">45 %</b></label>' +
+      '<label>Ángulo <button type="button" class="jg-orb-paso" data-ang="-1" aria-label="Un grado menos">−</button><input type="range" class="jg-orb-ang" min="-180" max="180" step="1" value="0"><button type="button" class="jg-orb-paso" data-ang="1" aria-label="Un grado más">+</button><b class="jg-orb-angv">0°</b></label>' +
+      '<label>Potencia <button type="button" class="jg-orb-paso" data-pot="-1" aria-label="Menos potencia">−</button><input type="range" class="jg-orb-pot" min="5" max="100" step="1" value="45"><button type="button" class="jg-orb-paso" data-pot="1" aria-label="Más potencia">+</button><b class="jg-orb-potv">45 %</b></label>' +
       '<button type="button" class="jg-orb-lanza">🚀 Lanzar</button></div>' +
       '<p class="jg-orb-error" role="alert"></p></section>';
     cv = host.querySelector("canvas");
@@ -59,6 +63,21 @@ export function crearOrbita(ctx) {
     host.querySelector(".jg-orb-ang").addEventListener("input", desdeMando);
     host.querySelector(".jg-orb-pot").addEventListener("input", desdeMando);
     host.querySelector(".jg-orb-lanza").addEventListener("click", lanzar);
+    /* Los pasos finos del teléfono (celular.css los muestra): un grado con el dedo en el deslizador es suerte. */
+    for (const b of host.querySelectorAll(".jg-orb-paso")) {
+      let t = 0;
+      const para = () => { clearTimeout(t); t = 0; };
+      const da = ms => {
+        const m = host && host.querySelector(b.dataset.ang ? ".jg-orb-ang" : ".jg-orb-pot");
+        if (!m || m.disabled) return;
+        let v = Number(m.value) + Number(b.dataset.ang || b.dataset.pot);
+        if (b.dataset.ang) v = v > 180 ? v - 360 : v < -180 ? v + 360 : v;
+        m.value = v; desdeMando(); t = setTimeout(() => da(70), ms);
+      };
+      b.addEventListener("pointerdown", ev => { ev.preventDefault(); para(); da(350); });
+      b.addEventListener("click", ev => ev.preventDefault());
+      for (const n of ["pointerup", "pointerleave", "pointercancel"]) b.addEventListener(n, para);
+    }
     document.addEventListener("visibilitychange", alVolver);
     if (ro) ro.observe(host.querySelector(".jg-orb-lienzo"));
     else window.addEventListener("resize", mide);
@@ -88,16 +107,43 @@ export function crearOrbita(ctx) {
     const caja = host.querySelector(".jg-orb-lienzo");
     const w = Math.max(280, caja.clientWidth);
     dpr = Math.min(2, window.devicePixelRatio || 1);
-    cw = w; ch = Math.round(w * OR_H / OR_W); k = w / OR_W;
-    cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
-    cv.style.height = ch + "px";
+    giro = 0;
+    let util = w;
+    if (document.documentElement.matches(".jg-cel-lleno.jg-inm")) {
+      /* La caja tiene alto fijo: el campo entra entero, tumbado o de pie, lo que dé más grande. */
+      const alto = caja.clientHeight, plano = Math.min(w, alto * OR_W / OR_H), pie = Math.min(alto, w * OR_W / OR_H);
+      const b = est && est.bases && miBase();
+      if (pie > plano) giro = b && b.x > OR_W / 2 ? -1 : 1;
+      util = Math.max(200, Math.floor(giro ? pie : plano));
+    }
+    cw = util; ch = Math.round(util * OR_H / OR_W); k = util / OR_W;
+    const vw = giro ? ch : cw, vh = giro ? cw : ch;
+    cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr);
+    cv.style.width = giro || util !== w ? vw + "px" : "";
+    cv.style.height = vh + "px";
     fondoClave = "";
   }
   const X = x => x * k, Y = y => y * k;
   const aCampo = ev => {
     const r = cv.getBoundingClientRect();
-    return { x: (ev.clientX - r.left) / k, y: (ev.clientY - r.top) / k };
+    const sx = ev.clientX - r.left, sy = ev.clientY - r.top;
+    if (giro) return giro > 0 ? { x: (cw - sy) / k, y: sx / k } : { x: sy / k, y: (ch - sx) / k };
+    return { x: sx / k, y: sy / k };
   };
+  /* Del campo a la pantalla, y las letras siempre derechas. */
+  const endereza = () => {
+    if (giro > 0) g.setTransform(0, -dpr, dpr, 0, 0, cw * dpr);
+    else if (giro < 0) g.setTransform(0, dpr, -dpr, 0, ch * dpr, 0);
+    else g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  };
+  function letra(s, x, y, borde) {
+    g.save(); g.translate(x, y); if (giro) g.rotate(giro * Math.PI / 2);
+    if (borde) g.strokeText(s, 0, 0);
+    g.fillText(s, 0, 0); g.restore();
+  }
+  /* Con el campo de pie, 0° es derecho hacia arriba, también para quien tiene la base a la derecha. */
+  const desvio = () => (giro < 0 ? 180 : 0);
+  const vuelta = a => ((a + 540) % 360) - 180;
 
   /* ---------- quién es quién ---------- */
   const asiento = u => est ? est.jugadores.findIndex(j => j.uid === u) : -1;
@@ -110,13 +156,15 @@ export function crearOrbita(ctx) {
   function fijaApunte(vx, vy) {
     const m = Math.hypot(vx, vy);
     if (m > OR_VMAX) { vx *= OR_VMAX / m; vy *= OR_VMAX / m; }
+    const primero = !apunta;
     apunta = { vx, vy };
     previa = null;
     sincMando();
+    if (primero && host) pinta();   // sin esto «Lanzar» seguía apagado tras la jugada del rival
   }
   function sincMando() {
     if (!host || !apunta) return;
-    const ang = Math.round(Math.atan2(apunta.vy, apunta.vx) * 180 / Math.PI);
+    const ang = vuelta(Math.round(Math.atan2(apunta.vy, apunta.vx) * 180 / Math.PI) + desvio());
     const pot = Math.round(Math.hypot(apunta.vx, apunta.vy) / OR_VMAX * 100);
     const a = host.querySelector(".jg-orb-ang"), q = host.querySelector(".jg-orb-pot");
     if (document.activeElement !== a) a.value = ang;
@@ -125,7 +173,7 @@ export function crearOrbita(ctx) {
     host.querySelector(".jg-orb-potv").textContent = pot + " %";
   }
   function desdeMando() {
-    const ang = Number(host.querySelector(".jg-orb-ang").value) * Math.PI / 180;
+    const ang = (Number(host.querySelector(".jg-orb-ang").value) - desvio()) * Math.PI / 180;
     const pot = Number(host.querySelector(".jg-orb-pot").value) / 100 * OR_VMAX;
     fijaApunte(Math.cos(ang) * pot, Math.sin(ang) * pot);
   }
@@ -263,7 +311,7 @@ export function crearOrbita(ctx) {
     if (fondoClave === clave && fondo) return;
     fondoClave = clave;
     fondo = document.createElement("canvas");
-    fondo.width = cv.width; fondo.height = cv.height;
+    fondo.width = Math.round(cw * dpr); fondo.height = Math.round(ch * dpr);
     const f = fondo.getContext("2d");
     f.scale(dpr, dpr);
     const bg = f.createLinearGradient(0, 0, cw, ch);
@@ -344,7 +392,7 @@ export function crearOrbita(ctx) {
       g.fillStyle = col; g.beginPath(); g.arc(bx, by, br, 0, Math.PI * 2); g.fill();
       g.fillStyle = "#0b0820"; g.font = "800 " + fs + "px system-ui,sans-serif";
       g.textAlign = "center"; g.textBaseline = "middle";
-      g.fillText(String(s.v), bx, by + 0.5);
+      letra(String(s.v), bx, by + 0.5);
     }
   }
 
@@ -361,7 +409,7 @@ export function crearOrbita(ctx) {
     g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.stroke();
     g.fillStyle = c; g.font = "700 " + Math.max(9, k * 2.2) + "px system-ui,sans-serif";
     g.textAlign = "center"; g.textBaseline = "middle";
-    g.fillText((nombre(u)[0] || "?").toUpperCase(), x, y + 0.5);
+    letra((nombre(u)[0] || "?").toUpperCase(), x, y + 0.5);
   }
 
   function satelite(x, y, u, vida, nuevo) {
@@ -393,7 +441,7 @@ export function crearOrbita(ctx) {
     if (!est || !est.mundo || !cw) return;
     if (anim) avanzaAnim();
     pintaFondo();
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    endereza();
     let dx = 0, dy = 0;
     if (sacude > 0.2) { dx = (Math.random() - 0.5) * sacude; dy = (Math.random() - 0.5) * sacude; sacude *= 0.86; }
     g.clearRect(0, 0, cw, ch);
@@ -448,7 +496,7 @@ export function crearOrbita(ctx) {
         g.globalAlpha = Math.max(0, Math.min(1, e.v * 1.6)); g.fillStyle = e.c;
         g.font = "800 " + Math.round(Math.max(12, k * 3.2) * e.f) + "px system-ui,sans-serif";
         g.textAlign = "center"; g.textBaseline = "middle";
-        g.strokeStyle = "#0b0820"; g.lineWidth = 3; g.strokeText(e.s, X(e.x), Y(e.y)); g.fillText(e.s, X(e.x), Y(e.y));
+        g.strokeStyle = "#0b0820"; g.lineWidth = 3; letra(e.s, X(e.x), Y(e.y), true);
       } else {
         e.v -= 0.03;
         g.globalAlpha = Math.max(0, e.v); g.strokeStyle = e.c; g.lineWidth = 2;
@@ -493,8 +541,10 @@ export function crearOrbita(ctx) {
   }
 
   function actualizar(partida, estado) {
+    const sinCampo = !est || !est.mundo;
     p = partida; est = estado;
     if (!host) return;
+    if (sinCampo) mide();   // hasta aquí no se sabía de qué lado está la base propia
     const nuevo = vistos >= 0 && est.movs > vistos && est.ultima;
     const solo = nuevo && est.movs === vistos + 1;
     vistos = est.movs;

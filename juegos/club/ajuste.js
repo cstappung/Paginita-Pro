@@ -83,7 +83,7 @@
       raf = 0;
       if (!e) return;
       var med = o.medir(), lim = o.limites();
-      if (tope) { lim.zMax = Math.min(lim.zMax, tope.zMax); lim.anchoLleno = Math.min(lim.anchoLleno, tope.ancho); lim.zMin = Math.min(Z_MIN, tope.zMax); }
+      if (tope) { lim.zMax = Math.min(lim.zMax, tope.zMax); lim.anchoLleno = Math.min(lim.anchoLleno, tope.ancho); lim.zMin = Math.min(lim.zMin != null ? lim.zMin : Z_MIN, tope.zMax); }
       var r = siguiente(e, { x: actual.x, s: med.s, h: med.h }, lim);
       if (r.fin) { e = null; tope = null; return; }
       actual = { modo: r.modo, x: r.x };

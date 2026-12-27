@@ -63,7 +63,7 @@ Covers and banner: `colabtex/src/juegos/typerace-arte.js` (SVG twins of the canv
   changed), never in the log. No Firebase rules of its own.
 - `PAUSA_FIN.typerace` is 7 s so the podium is seen before the final card.
 - The tablero sizes itself in fullscreen (`typerace` is in `SIN_AJUSTE`); with the
-  phone keyboard open `tab.aprieta(height)` shrinks the scene.
+  phone keyboard open (also lying down: `inmersivo(true,{apaisado:true})`) `tab.aprieta(height)` shrinks the scene.
 - One-runner rooms are practice: `anotar` skips them.
 
 ## One player

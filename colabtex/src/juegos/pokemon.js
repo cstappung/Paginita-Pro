@@ -84,7 +84,7 @@ export function crearPokemon(ctx) {
         <div class="jg-pk-escena" id="pkEscena"></div>
         <div class="jg-pk-abajo">
           <div class="jg-pk-control" id="pkControl"></div>
-          <div class="jg-pk-relato" id="pkRelato" aria-live="polite"></div>
+          <div class="jg-pk-relato" data-cel-abajo id="pkRelato" aria-live="polite"></div>
         </div>
         <div class="jg-pie" id="pkPie"></div>
       </div>`;

@@ -139,3 +139,71 @@ button{font:inherit;color:inherit}
 .como .chico,.chico{font-size:12px;color:var(--suave)}
 .nota{color:var(--suave);font-size:12px}
 .club-ranking{background:var(--panel)!important;color:var(--tinta)!important;border-color:var(--borde)!important}
+
+/* ===== En el teléfono (html.club-cel, conexion.js) =====
+   De pie: marcador en una fila, el tablero de lado a lado con los dos nombres y,
+   debajo, el aviso y las acciones; la lista de jugadas queda bajo el pliegue.
+   Acostado: el tablero a todo el alto y lo demás al lado. */
+html.club-cel :is(.cab,.nota,#menuTitulo){display:none}
+html.club-cel .scorebar{flex-wrap:nowrap;gap:8px;padding:3px 8px;margin:0 -8px 4px;border-width:0 0 1px;border-radius:0}
+html.club-cel .dato{min-width:0;margin-right:6px}
+html.club-cel .dato small{letter-spacing:.04em;font-size:11px;line-height:1.2;white-space:nowrap}
+html.club-cel .dato strong{line-height:1.2;white-space:nowrap}
+html.club-cel .mini{min-height:42px;padding:0 12px;white-space:nowrap}
+html.club-cel .mesa{gap:6px}
+html.club-cel .jugador{padding:3px 2px;height:34px;box-sizing:border-box}
+html.club-cel .jugador .avatar{width:26px;height:26px;font-size:15px}
+html.club-cel .escenario{box-shadow:0 0 0 3px #5b3d22}
+html.club-cel .panel-juego{padding:0;border:0;background:none}
+html.club-cel .aviso{min-height:42px;margin:0 0 6px;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.3}
+html.club-cel .acciones{flex-wrap:nowrap}
+html.club-cel .acciones .boton{flex:1 1 0;min-height:44px;padding:6px 4px;white-space:nowrap}
+html.club-cel .capa.fin{inset:0;border-radius:4px;padding:10px}
+html.club-cel .capa.fin .boton{min-height:44px;padding:8px 14px}
+html.club-cel .tarjeta small{font-size:12px;letter-spacing:.04em}
+html.club-cel .capa.menu{padding:10px 0 14px;border:0;background:none}
+html.club-cel .pestanas{margin-bottom:10px}
+html.club-cel .pestanas button{flex:1;min-height:44px;padding:6px}
+html.club-cel .panel-menu:not([hidden]){display:flex;flex-direction:column}
+html.club-cel .panel-menu .explica{order:9;margin:14px 0 0;font-size:13px}
+html.club-cel .nivel{padding:10px}
+html.club-cel .nivel .ava{font-size:26px}
+html.club-cel .color{gap:6px;flex-wrap:nowrap;margin-bottom:10px}
+html.club-cel .color span{display:none}
+html.club-cel .color button{flex:1;min-height:44px;padding:4px;white-space:nowrap}
+html.club-cel .menu-botones .boton{min-height:48px;flex:1 1 auto}
+html.club-cel .botones-puzle{grid-template-columns:repeat(auto-fill,minmax(58px,1fr))}
+html.club-cel .puzle{min-height:48px}
+html.club-cel .opciones select{min-height:42px;padding:4px 12px}
+html.club-cel .enlace{min-height:40px}
+@media (orientation:portrait){
+  html.club-cel .niveles{grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+  html.club-cel .nivel{grid-template-columns:minmax(0,1fr)}
+  html.club-cel .nivel .ava{grid-row:auto;justify-self:start;line-height:1}
+  /* En puzles «Siguiente sin resolver» va arriba: los 60 no caben y quedaba al fondo. */
+  html.club-cel #panelPuzles .menu-botones{order:-1;margin-bottom:8px}
+}
+@media (max-width:380px){html.club-cel .mini{font-size:0;width:44px;padding:0}html.club-cel .mini::before{content:"☰";font-size:19px}}
+@media (orientation:portrait) and (max-height:580px){html.club-cel .jugador{height:30px;padding:1px 2px}html.club-cel .aviso{min-height:36px;margin-bottom:4px;font-size:14px;line-height:1.2}html.club-cel .mesa{gap:2px}}
+@media (orientation:landscape){
+  html.club-cel .nivel small:not(.marca){display:none}
+  html.club-cel #panelPuzles .menu-botones{order:-1;margin-bottom:8px}
+  html.club-cel .en-menu .scorebar{display:none}
+  html.club-cel .scorebar{position:absolute;top:0;right:0;z-index:2;width:calc(100vw - 100dvh - 18px);margin:0;border:0;padding:3px 0;background:none!important}
+  html.club-cel .mesa{grid-template-columns:auto minmax(0,1fr);gap:14px;padding-top:4px}
+  html.club-cel .lado-tablero{width:calc(100dvh - 14px);display:grid;position:relative}
+  html.club-cel .jugador{position:absolute;left:calc(100% + 14px);width:calc(100vw - 100dvh - 24px);z-index:1}
+  html.club-cel .jugador.arriba{top:48px}
+  html.club-cel .jugador.abajo{bottom:0}
+  html.club-cel .panel-juego{padding-top:84px}
+  html.club-cel .acciones{flex-wrap:wrap}
+  html.club-cel .acciones .boton{flex:1 1 40%;min-height:40px}
+  html.club-cel .aviso{min-height:36px;margin-bottom:4px}
+  html.club-cel .jugadas{display:none}
+  html.club-cel .capa.fin{gap:4px}
+  html.club-cel .capa.fin .tit{font-size:22px}
+  html.club-cel .capa.fin .frase{display:none}
+  html.club-cel .niveles{grid-template-columns:repeat(4,minmax(0,1fr))}
+  html.club-cel .nivel{grid-template-columns:minmax(0,1fr);gap:2px}
+  html.club-cel .nivel .ava{grid-row:auto;justify-self:start;font-size:22px;line-height:1}
+}

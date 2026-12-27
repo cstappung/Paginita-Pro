@@ -157,3 +157,49 @@ html.club-inm .scorebar .vj-ctl input{width:64px}
 html.club-inm .escenario{flex:1 1 auto;min-height:0;width:100%;max-width:none;aspect-ratio:auto;margin:0;border:0;border-radius:0;box-shadow:none}
 html.club-inm .mandos{flex:none;width:100%;max-width:none;margin:0;padding:6px 8px;height:clamp(60px,14dvh,92px);gap:8px;background:#0a0e26;border-top:1px solid var(--borde)}
 html.club-inm .m-cruz{max-width:none}
+
+/* --- En el teléfono (html.club-cel, conexion.js): también el inicio, la pausa y
+   el final llenan el marco; la botonera sale solo al jugar. Acostado: el
+   laberinto al centro a todo el alto, ⚡ ◎ con el pulgar izquierdo y la cruceta
+   con el derecho. --- */
+html.club-cel :is(.cab,.nota){display:none}
+html.club-cel .dato small{font-size:9px}
+html.club-cel .dato strong{font-size:14px}
+html.club-cel .pausa-m{width:42px!important;height:42px!important}
+html.club-cel .scorebar .vj-ctl{margin-left:auto}
+html.club-cel.club-inm .scorebar .vj-ctl{margin-left:0}
+html.club-cel :is(.fin-tarjeta small,.nuevo){font-size:9px}
+html.club-cel .pista{font-size:10px}
+html.club-cel .leyenda{font-size:14px;gap:12px}
+html.club-cel:not(.club-inm) .mandos{display:none}
+html.club-cel:not(.club-inm) .scorebar{width:auto;max-width:none;flex-wrap:nowrap;margin:0 -8px 6px;padding:4px 12px;border-width:0 0 1px;border-radius:0;box-shadow:none}
+@media (orientation:portrait){
+  html.club-cel:not(.club-inm) .escenario{width:100%;aspect-ratio:auto;height:calc(100dvh - 82px)}
+}
+@media (orientation:landscape){
+  html.club-cel .shell main{display:contents}
+  html.club-cel:not(.club-inm) .shell .layout{display:block}
+  html.club-cel:not(.club-inm) .scorebar{display:none}
+  html.club-cel:not(.club-inm) .escenario{width:100%;height:calc(100dvh - 6px);aspect-ratio:auto}
+  html.club-cel .inicio{display:grid;grid-template-columns:1fr 1.2fr;grid-template-rows:1fr auto auto 1fr;gap:12px 24px;padding:10px 24px;align-items:center;justify-items:center}
+  html.club-cel .inicio .tit{grid-area:2/1;font-size:30px}
+  html.club-cel .inicio .leyenda{grid-area:1/2/5/3;max-width:none}
+  html.club-cel .inicio .boton{grid-area:3/1}
+  html.club-cel .inicio .pista{grid-area:4/1;align-self:start}
+  html.club-cel .fin{gap:8px;padding:8px}
+  html.club-cel .fin .tit{font-size:24px}
+  html.club-cel .fin-tarjeta{grid-template-columns:repeat(4,auto);width:auto;padding:10px 16px}
+  html.club-inm.club-cel .escenario{height:100dvh}
+  html.club-inm.club-cel.club-integrado .scorebar{position:fixed;z-index:4;left:env(safe-area-inset-left);top:0;width:calc((100vw - 100dvh * .781) / 2 - 6px);flex-wrap:wrap;border:0;background:none;padding:10px}
+  html.club-inm.club-cel.club-integrado .scorebar .dato:first-child{flex-basis:100%}
+  html.club-inm.club-cel .pausa-m{margin-left:0}
+  html.club-inm.club-cel .mandos{position:fixed;z-index:4;inset:auto 0 0 0;height:172px;border:0;background:none;padding:0 calc(10px + env(safe-area-inset-right)) 12px calc(10px + env(safe-area-inset-left));align-items:flex-end;pointer-events:none}
+  html.club-inm.club-cel .mandos button{pointer-events:auto}
+  html.club-inm.club-cel .m-acc{flex:0 0 72px;height:76px}
+  html.club-inm.club-cel .m-pulso{order:1;margin-right:auto}
+  html.club-inm.club-cel .m-cruz{order:2;flex:0 0 174px;height:160px;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr)}
+  html.club-inm.club-cel .m-cruz [data-c="0"]{grid-area:1/2}
+  html.club-inm.club-cel .m-cruz [data-c="1"]{grid-area:2/1}
+  html.club-inm.club-cel .m-cruz [data-c="2"]{grid-area:2/2}
+  html.club-inm.club-cel .m-cruz [data-c="3"]{grid-area:2/3}
+}

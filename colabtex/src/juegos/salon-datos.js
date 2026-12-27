@@ -162,7 +162,7 @@ export const SOLOS = [
     lema: "Torre, Palacio y Fábrica de Esmeralda: rachas de siete combates contra entrenadores cada vez más duros.",
     modos: ["Torre", "Palacio", "Fábrica"] },
   { id: "bots-worms", tipo: "bots", juego: "worms", nombre: "Circuit Breakers", genero: "Artillería", icono: "💥", alta: "2026-09-23",
-    url: "juegos/worms/index.html?v=worms-4", reglas: "worms",
+    url: "juegos/worms/index.html?v=worms-5", reglas: "worms",
     lema: "Tu cuadrilla contra bots, o contra amigos turnándose en el mismo equipo.",
     modos: ["Contra bots", "Mismo equipo"] },
   { id: "bots-yemas", tipo: "bots", juego: "yemas", nombre: "Yemas · práctica", genero: "Acción", icono: "🥚", alta: "2026-09-28",

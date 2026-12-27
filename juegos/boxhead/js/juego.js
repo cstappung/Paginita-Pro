@@ -394,6 +394,14 @@
     document.documentElement.classList.add('tactil');
   }
   armaTactil();
+  // Tocar un arma de la barra la elige: en el celular reemplaza a ◀ Arma ▶.
+  $('armas').addEventListener('pointerdown', e => {
+    const b = e.target.closest('.slot'); if (!b || !toque.on || !enJuego()) return;
+    const a = D.ARMAS_J[[...$('armas').children].indexOf(b)];
+    if (a && yo.tiene.has(a.id)) accion(2, a.id);
+  });
+  // «Gira el celular» (../gira.js) tapa la partida: la práctica no sigue detrás.
+  addEventListener('gira', e => { if (e.detail.puesta && !ONLINE && jugando && !terminado && !pausado) ponPausa(true); });
   addEventListener('touchstart', muestraTactil, { passive: true });
   try { if (matchMedia('(pointer: coarse)').matches) muestraTactil(); } catch {}
 
@@ -3134,6 +3142,7 @@
       const sig = D.ARMAS_J.find(b => !yo.tiene.has(b.id));
       s.style.display = tiene || a.desbloquea < 60 || a === sig ? '' : 'none';
       s.classList.toggle('sel', yo.w === a.id);
+      s.classList.toggle('falta', !tiene && a !== sig);   // en el celular no ocupan sitio
       s.classList.toggle('no', !tiene || (a.id !== 0 && !(yo.ammo[a.id] > 0)));
       s.lastChild.textContent = !tiene ? 'racha ' + a.desbloquea : a.id === 0 ? '∞' : yo.ammo[a.id];
       // El nivel de tienda: estrellas en la esquina y el icono con el color del rango.

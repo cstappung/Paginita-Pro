@@ -137,3 +137,51 @@ html.cielo .control-button{animation:cielo-brinco 1.63s ease-in-out infinite}
 @keyframes cielo-late{50%{transform:scale(calc(1 + .006*var(--p2) + .006*var(--p3)))}}
 @keyframes cielo-brinco{50%{transform:translateY(calc(-2px*var(--p2) - 2px*var(--p3)))}}
 @media(prefers-reduced-motion:reduce){html.cielo .play-section,html.cielo h1,html.cielo .control-button{animation:none}}
+
+/* ===== En el teléfono (html.club-cel) =====
+   Una fila de marcador, el campo con todo el alto que queda y una sola fila de
+   botones abajo. La letra de 8 bits queda para los números: a 7 px no se leía. */
+html.club-cel body{padding:0;min-height:0}
+html.club-cel .layout{grid-template-columns:minmax(0,1fr)}
+html.club-cel .shell{width:100%;padding:0 6px max(10px,env(safe-area-inset-bottom))!important}
+html.club-cel .game-shell{--alto:calc(100dvh - 38px - 24px - 60px - env(safe-area-inset-bottom));width:100%;min-width:0;max-width:none;height:100dvh;display:grid;grid-template:38px auto auto/minmax(0,1fr) auto;align-content:start;user-select:none;-webkit-user-select:none}
+html.club-cel .game-header{display:contents}html.club-cel h1{display:none}
+html.club-cel .score-strip{grid-area:1/1/2/3;display:flex;justify-content:space-between;align-items:center;padding:0 4px;gap:6px}
+html.club-cel .score-strip>div{flex-direction:row;align-items:baseline;gap:5px}
+html.club-cel .score-strip span{font:500 12px var(--font)}
+html.club-cel .score-strip strong{font-size:12px}
+html.club-cel .score-strip>div:nth-child(4){display:none}/* ya sale en ● de la barra del campo */
+html.club-cel .play-section{grid-area:2/1/3/3;justify-self:center;width:min(100%,calc(var(--alto)*.7241 + 4px));display:grid;grid-template-columns:minmax(0,1fr) auto;box-shadow:none}
+html.club-cel .canvas-wrap{grid-column:1/-1;grid-row:2}
+html.club-cel #game{touch-action:none}
+html.club-cel :is(.board-top,.board-bottom){font:600 12px var(--font);padding:0 10px;height:24px;border:0;gap:12px}
+html.club-cel .board-top{grid-area:1/1}html.club-cel .board-bottom{grid-area:1/2;padding-left:0}
+html.club-cel #multiplier{font-size:13px}
+html.club-cel .game-controls{grid-area:3/1;margin:6px 6px 0 0;gap:6px;align-items:stretch}
+html.club-cel .header-actions{grid-area:3/2;margin-top:6px;gap:6px}
+html.club-cel .control-button{min-height:48px;padding:0 4px;font:600 12px/1.15 var(--font);white-space:normal;flex:1 1 60px;box-shadow:none;touch-action:manipulation;color:var(--text)}
+html.club-cel #pause{flex:0 0 42px;font-size:0}html.club-cel #pause span{font-size:18px}
+html.club-cel .restart-button{flex:0 0 40px;font-size:20px}
+html.club-cel .header-actions>:is(.icon-button,.wardrobe-button){width:40px;height:48px;padding:0;justify-content:center;font-size:0;border-radius:0}
+html.club-cel .header-actions>.icon-button{font-size:19px}html.club-cel .wardrobe-button svg{width:20px;height:20px}
+html.club-cel .toast{font-size:11px;line-height:1.6}
+html.club-cel :is(.eyebrow,.result-detail){font:600 13px/1.6 var(--font)}
+html.club-cel :is(.overlay p,dialog p){font-size:14px}
+html.club-cel .primary-button{min-height:50px;font-size:11px}html.club-cel .text-button{min-height:44px;font-size:14px}
+html.club-cel .club-ranking h2{font-size:13px}
+html.club-cel dialog .control-button{padding:0 12px}
+html.club-cel #customizer-dialog{max-height:calc(100dvh - 12px);width:calc(100vw - 12px)}
+html.club-cel #customizer-dialog :is(.category-tabs button,.option-heading,.color-heading,.style-choice,.skin-control,#appearance-status){font-family:var(--font);font-size:12px}
+html.club-cel .category-tabs button{min-height:40px}
+/* Acostado: el campo a la izquierda con todo el alto; lo demás, en una columna a la derecha. */
+@media(orientation:landscape){
+html.club-cel .game-shell{--alto:calc(100dvh - 12px - 24px);width:100%;max-width:560px;grid-template:auto auto auto 1fr/calc(var(--alto)*.7241 + 4px) minmax(0,1fr);gap:8px 16px;padding-top:4px}
+html.club-cel .play-section{grid-area:1/1/5/2;align-self:start}
+html.club-cel .score-strip{grid-area:1/2;display:grid;grid-template-columns:1fr 1fr;padding:6px 0}
+html.club-cel .score-strip>div:nth-child(n+3){text-align:left;display:flex}html.club-cel .score-strip strong{font-size:14px}
+html.club-cel .board-top{white-space:nowrap;padding:0 6px;font-size:11px}
+html.club-cel .game-controls{grid-area:2/2;margin:0;flex-wrap:wrap}html.club-cel .header-actions{grid-area:3/2;margin:0}
+html.club-cel .control-button{flex-basis:90px}html.club-cel .restart-button{order:-1}
+html.club-cel .overlay{padding:8px}html.club-cel .overlay h2{font-size:14px;margin:4px 0}html.club-cel .overlay p{margin:4px 0;font-size:12px;line-height:1.35}html.club-cel .overlay .primary-button{margin-top:8px;min-height:42px}html.club-cel .result-score{font-size:22px}
+}
+@media (max-width:380px){html.club-cel .shell{padding-inline:3px!important}html.club-cel :is(.game-controls,.header-actions){gap:4px;margin-right:0}html.club-cel .game-controls{margin-right:4px}html.club-cel .control-button{flex-basis:52px;padding:0 1px;letter-spacing:-.02em}html.club-cel #pause{flex-basis:38px}html.club-cel .restart-button{flex-basis:38px}html.club-cel .header-actions>:is(.icon-button,.wardrobe-button){width:38px}}

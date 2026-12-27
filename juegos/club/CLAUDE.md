@@ -99,9 +99,14 @@ new people. Nothing is saved.
 
 ## Modo celular (pantalla completa mientras se juega)
 
-Tetris Club, the Tetris room, ALETEO, FANAL and PRO PACMAN go **immersive on a phone in
-portrait** (`pointer:coarse`, the smaller side ≤ 600 px, taller than wide);
-desktop and landscape are untouched. In a Club game, `Club.inmersivo(on)` in
+Tetris Club, the Tetris room, ALETEO, FANAL and PRO PACMAN go **immersive on a phone**
+(`pointer:coarse`, the smaller side ≤ 600 px); desktop is untouched. By
+default only in portrait; ALETEO, FANAL, PRO PACMAN, Snake Club 3D, PRO TILES and Metro Rush pass
+`{apaisado: true}` and also have a landscape layout.
+Outside play, each game's phone block (`html.club-cel` at the end of its
+`estilo.css`) makes the menu, pause and end fit the frame; `conexion.css` only
+pads `html.club-cel:not(.club-inm)`. Frontera has no frame: `celular.js` puts
+`html.jg-cel-frontera` and `juegos/celular.css` lays it out. In a Club game, `Club.inmersivo(on)` in
 `conexion.js` decides it (`Club.celular()` measures `window.top`, since the
 iframe only measures what the page gave it), toggles `html.club-inm` in the
 frame and tells the parent, where `solo/club.js` toggles `html.jg-club-inm`

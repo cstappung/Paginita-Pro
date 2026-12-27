@@ -98,6 +98,7 @@ export function montarRuleta(h, api) {
       $("[data-acc=repetir]").disabled = !ultimas || !total(ultimas);
     }
     pano.classList.toggle("bloqueado", girando);
+    raiz.classList.toggle("girando", girando);   // en el celular el paño se corre y deja ver la rueda
     bGirar.disabled = girando || t < APUESTA_MIN;
     bGirar.innerHTML = girando ? "La bola rueda…" : t ? `Girar · <b>${formatoMonedas(t)}</b> ${MONEDA}${t < APUESTA_MIN ? ` <small>mínimo ${APUESTA_MIN}</small>` : ""}` : `Pon tus fichas <small>de ${APUESTA_MIN} a ${formatoMonedas(RULETA.max)} por tirada</small>`;
     pintaFichas(null);

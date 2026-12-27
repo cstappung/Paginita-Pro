@@ -537,3 +537,86 @@ html.club-integrado body { background: radial-gradient(ellipse at top, #2d3a5a, 
 .club-integrado .club-ranking { background: var(--fondo2); color: var(--tinta); border-color: var(--borde); margin: 16px; }
 .club-integrado .club-ranking button { background: var(--carta); color: var(--tinta); border-color: var(--borde); }
 @media (max-width: 760px) { .club-integrado .mapa-vista { height: 900px; } }
+
+/* ===== En el teléfono (html.club-cel, conexion.js) =====
+   El marco mide lo que se ve, así que aquí sí se puede usar 100dvh: el mapa con
+   su scroll arriba y el equipo abajo; el combate entero sin desplazar la página. */
+html.club-cel .barra { gap: 6px; padding: 3px 8px; margin: 0 -8px; }
+html.club-cel .barra .mini { min-width: 40px; height: 40px; padding: 0 8px; display: grid; place-items: center; }
+html.club-cel .zona:not(:empty) { display: block; font-size: 14px; color: var(--tinta); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html.club-cel .barra:has(.zona:not(:empty)) .logo { display: none; }
+html.club-cel .vista { padding: 6px 0; }
+html.club-cel .titulo { min-height: calc(100dvh - 90px); }
+html.club-cel .club-ranking { margin: 12px 0; }
+html.club-cel .shell:has(#vTitulo[hidden]) .club-ranking { display: none; }
+html.club-cel .boton { min-height: 44px; }
+html.club-cel .capa { padding: 8px; }
+html.club-cel .caja { padding: 12px; }
+html.club-cel .caja > .botones { position: sticky; bottom: -12px; margin: 8px -12px -12px; padding: 8px 12px 12px; background: var(--fondo2); border-radius: 0 0 16px 16px; }
+html.club-cel .caja { max-height: calc(100dvh - 16px); overflow-y: auto; }
+html.club-cel :is(.dex-filtro, .nov-pestanas) button { min-height: 40px; }
+html.club-cel :is(.tipo, .cap-datos small, .cap-miembro em, .ec-item em, .mov small, .rival-lista small, .rival-lista small .tipo, .rival-lista em, .dex-item small) { font-size: 12px; }
+html.club-cel .dex-marca { padding: 2px 5px; font-size: 11.5px; line-height: 1.25; border-radius: 10px; }
+/* Los tres iniciales y las tres capturas, en una fila. */
+html.club-cel .tit-vista { margin: 4px 0 8px; font-size: 24px; }
+html.club-cel .oak { margin-bottom: 10px; }
+html.club-cel .oak-globo p { font-size: 14px; }
+html.club-cel .cartas { flex-wrap: nowrap; gap: 6px; }
+html.club-cel .carta { flex: 1 1 0; width: auto; min-width: 0; padding: 8px 4px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; }
+html.club-cel .carta img { max-width: 100%; }
+html.club-cel .carta .nombre { font-size: 17px; }
+/* El mapa: arriba, con todo el alto que sobra; el equipo abajo, junto al pulgar. */
+html.club-cel body:has(#vMapa:not([hidden])) { overflow: hidden; }
+html.club-cel body:has(#vMapa:not([hidden])) > .shell { height: 100dvh; display: flex; flex-direction: column; padding-bottom: 0 !important; }
+html.club-cel .mapa-vista { height: auto; gap: 6px; }
+html.club-cel .mapa-caja { padding: 4px; border-radius: 12px; }
+html.club-cel .panel-equipo { padding: 6px 8px; border-radius: 12px; }
+html.club-cel .medallas { margin: 0 0 4px; }
+html.club-cel .tit-panel { font-size: 17px; }
+html.club-cel .equipo { margin: 4px 0; gap: 4px; }
+html.club-cel .asa { min-width: 28px; }
+html.club-cel .miembro { padding: 2px 6px 2px 0; line-height: 1.2; }
+html.club-cel .miembro :is(.barra-ps, .barra-xp) { margin-top: 2px; }
+html.club-cel .reiniciar { margin-top: 4px; }
+/* El combate. */
+html.club-cel .combate { display: flex; flex-direction: column; }
+html.club-cel .ficha { font-size: 13px; }
+html.club-cel .ver-rival { min-height: 32px; min-width: 40px; justify-content: center; font-size: 12px; }
+html.club-cel .texto { margin: 6px 0; min-height: 58px; font-size: 15px; line-height: 1.35; }
+html.club-cel .controles { gap: 6px; }
+html.club-cel .movs { gap: 6px; }
+html.club-cel .mov { min-height: 44px; }
+html.club-cel .interruptor { min-height: 44px; flex: 1; }
+html.club-cel .combate-vista { gap: 6px; }
+html.club-cel .equipo-combate { padding: 6px 8px; border-radius: 12px; }
+html.club-cel .ec-lista { margin-top: 4px; gap: 4px; }
+html.club-cel .seguir { position: fixed; left: 8px; right: 8px; bottom: max(8px, env(safe-area-inset-bottom)); width: auto; margin: 0; min-height: 50px; z-index: 6; }
+@media (orientation: portrait) {
+  html.club-cel .mapa-vista { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; }
+  html.club-cel .panel-equipo { order: 0; max-height: 38dvh; }
+  html.club-cel .miembro .linea { flex-wrap: nowrap; }
+}
+@media (orientation: landscape) {
+  html.club-cel .barra { padding: 0 8px; }
+  html.club-cel .barra .mini { height: 34px; }
+  html.club-cel .oak { display: none; }
+  html.club-cel .caja .carta img { width: 64px; height: 64px; }
+  html.club-cel .titulo { min-height: calc(100dvh - 60px); }
+  html.club-cel .logo-grande { font-size: 48px; }
+  html.club-cel .mapa-vista { grid-template-columns: minmax(0, 1fr) 270px; grid-template-rows: minmax(0, 1fr); }
+  html.club-cel .panel-equipo { order: 0; max-height: none; }
+  html.club-cel .equipo { grid-template-columns: 1fr; }
+  html.club-cel .combate-vista { grid-template-columns: minmax(0, 1fr) 210px; padding: 4px 0; }
+  html.club-cel .ec-lista { grid-template-columns: 1fr; }
+  html.club-cel .equipo-combate { max-height: calc(100dvh - 54px); overflow-y: auto; }
+  html.club-cel .combate { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 8px; align-content: start; max-width: none; }
+  html.club-cel .arena { grid-row: 1 / 3; aspect-ratio: auto; height: calc(100dvh - 54px); }
+  html.club-cel .texto { margin: 0 0 4px; min-height: 50px; padding: 4px 10px; font-size: 14px; line-height: 1.25; }
+  html.club-cel .movs { grid-template-columns: 1fr; gap: 4px; }
+  html.club-cel .mov, html.club-cel .interruptor { min-height: 36px; padding-block: 2px; }
+  html.club-cel .controles { gap: 4px; }
+  html.club-cel .carta { padding: 4px; }
+  html.club-cel .oak { margin-bottom: 4px; }
+  html.club-cel .oak-sprite, html.club-cel #vInicial .carta img { width: 64px; height: 64px; }
+  html.club-cel .seguir { left: auto; right: 226px; width: 200px; min-height: 44px; }
+}

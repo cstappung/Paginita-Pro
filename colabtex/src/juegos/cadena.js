@@ -38,6 +38,7 @@
  */
 import { crCritica, crVecinas, crOnda, crCuenta } from "./motor.js";
 import { suena } from "./sonido.js";
+import { apuntaDedo } from "./apunta-dedo.js";
 import { crearFx, gritoDe, calorDe } from "./cadena-fx.js";
 
 const S = 100;          // lado de la celda, en unidades del viewBox
@@ -98,6 +99,7 @@ export function crearCadena(ctx) {
   let fx = null, tComb = 0, tAviso = 0;
   const timers = new Set();
   const firmas = {};
+  let offDedo = () => {};
   let pendiente = -1;         // jugada que llegó sin verse (pestaña detrás)
 
   /* ---------- montaje ---------- */
@@ -124,6 +126,12 @@ export function crearCadena(ctx) {
       </div>`;
     fx = crearFx({ lienzo: q("#crFx"), svg: () => q("#crSvg"), camara: q("#crCamara"), S, M, R });
     host.addEventListener("click", alClic);
+    offDedo = apuntaDedo(host, {
+      activo: () => est && est.fase === "jugando" && est.turno === uid && !enviando && !animando,
+      sel: ".jg-cr-celda:not(.jg-cr-ajena)", caja: el => el.querySelector(".jg-cr-cas"),
+      tope: svg => svg.getBoundingClientRect().width / est.cols * 0.75,
+      suelta: el => alClic({ target: el })
+    });
     document.addEventListener("visibilitychange", alVolver);
   }
 
@@ -139,6 +147,7 @@ export function crearCadena(ctx) {
 
   function destruir() {
     muerto = true; gen++;
+    offDedo();
     corta();
     clearTimeout(tComb); clearTimeout(tAviso);
     if (fx) fx.destruir();
@@ -205,6 +214,7 @@ export function crearCadena(ctx) {
       </svg>`;
     /* El SVG toma la proporción del tablero: con `max-height` sola se
        quedaba ancho, y el marco luminoso rodeaba un hueco vacío. */
+    q("#crSvg").style.setProperty("--prop", (W / H).toFixed(4));   // en el celular se mide por el hueco (celular.css)
     q("#crSvg").style.maxWidth = `min(520px, ${(78 * W / H).toFixed(2)}vh)`;
     malla = filas + "x" + cols;
     claves = new Array(filas * cols).fill("");

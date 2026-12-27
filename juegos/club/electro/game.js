@@ -238,7 +238,7 @@
       filas.map((id, k) => {
         const celdas = M.compara(m, id, g.obj);
         return `<tr class="${k === 0 && nueva ? "nueva" : ""}"><td><div class="celda nombre" style="--i:0"><span>${esc(M.item(m, id).n)}</span></div></td>${
-          celdas.map((c, i) => `<td><div class="celda ${c.e}" style="--i:${i + 1}" title="${esc(c.t)}: ${esc(c.texto)}${c.e === "casi" ? " (algo en común)" : ""}${c.flecha ? (c.flecha === "↑" ? " (es mayor)" : " (es menor)") : ""}">${c.flecha ? `<b class="fl" aria-hidden="true">${c.flecha}</b>` : ""}<span>${celdaTexto(c.texto)}</span></div></td>`).join("")}</tr>`;
+          celdas.map((c, i) => `<td data-col="${esc(c.t)}"><div class="celda ${c.e}" style="--i:${i + 1}" title="${esc(c.t)}: ${esc(c.texto)}${c.e === "casi" ? " (algo en común)" : ""}${c.flecha ? (c.flecha === "↑" ? " (es mayor)" : " (es menor)") : ""}">${c.flecha ? `<b class="fl" aria-hidden="true">${c.flecha}</b>` : ""}<span>${celdaTexto(c.texto)}</span></div></td>`).join("")}</tr>`;
       }).join("")}</tbody></table></div>
       <div class="leyenda"><span><i style="background:var(--si)"></i>Igual</span><span><i style="background:var(--casi)"></i>Algo en común</span><span><i style="background:var(--no)"></i>Distinto</span><span>↑ ↓ el correcto es mayor o menor</span></div>`;
   }

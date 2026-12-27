@@ -77,7 +77,8 @@ test('diarios: la cuenta regresiva va a la medianoche de Chile',()=>{
   const html=fs.readFileSync(raiz(`juegos/club/${j}/index.html`),'utf8');
   assert.match(html,/\.\.\/diario\.js\?v=diario-\d+/,j+' carga diario.js');
   assert.ok(html.indexOf('diario.js')<html.indexOf('game.js?v='),j+': diario.js antes que el juego');
-  assert.ok(html.includes('game.js?v='+v),j+' subió su versión');
+  const [n,min]=v.split('-'),ver=html.match(new RegExp('game\\.js\\?v='+n+'-(\\d+)'));
+  assert.ok(ver&&+ver[1]>=+min,j+' subió su versión');
  }
 });
 

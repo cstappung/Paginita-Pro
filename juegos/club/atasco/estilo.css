@@ -243,3 +243,34 @@ html.apaisado #vistaJuego .marco{grid-area:marco;width:min(560px,calc((var(--alt
 html.apaisado #vistaJuego .scorebar{grid-area:marcador;width:100%;margin:0}
 html.apaisado #vistaJuego .acciones{grid-area:acciones;width:100%;margin:0;justify-content:flex-start}
 html.apaisado #vistaJuego .nota{grid-area:nota;width:100%;margin:0;text-align:left}
+
+/* ===== En el teléfono (html.club-cel) =====
+   Sin logo ni lema (el nombre está en la barra). El nivel cabe entero: marcador
+   en una fila, el estacionamiento a todo el ancho y los tres botones abajo. */
+html.club-cel .shell{padding:0 6px max(8px,env(safe-area-inset-bottom))!important}
+html.club-cel :is(.logo,.lema){display:none}
+html.club-cel .cab{margin:0}
+html.club-cel .total{margin:6px 0 4px;font-size:15px}
+html.club-cel main:has(#vistaPisos[hidden]) .cab{display:none}
+html.club-cel .pisos{margin-bottom:4px;gap:6px;scrollbar-width:none}
+html.club-cel .piso{min-width:104px;padding:6px 10px}
+html.club-cel .piso-desc{margin-bottom:6px;font-size:14px}
+html.club-cel .puesto .est{font-size:13px;letter-spacing:0}
+html.club-cel[data-tema] .scorebar,html.club-cel .scorebar{width:100%;flex-wrap:nowrap;justify-content:space-between;gap:4px 8px;margin:4px 0 8px;padding:5px 4px 5px 10px;box-shadow:none}
+html.club-cel .dato small{font-size:11px;letter-spacing:0}html.club-cel .dato strong{font-size:17px}
+html.club-cel .dato.metas strong{font-size:13px;line-height:17px}
+html.club-cel .marco{width:min(100%,calc((100dvh - 124px)/.95));min-width:0}
+html.club-cel .veh{touch-action:none}
+html.club-cel #lote{touch-action:none}
+html.club-cel .acciones{flex-wrap:nowrap;width:100%;gap:6px;margin-top:14px}
+html.club-cel .accion{flex:1;justify-content:center;min-height:52px;padding:0 6px;font-size:16px;white-space:nowrap}
+html.club-cel .cartel{font-size:3.4cqi}html.club-cel .cartel b{font-size:4cqi}
+@media (orientation:portrait){html.club-cel #vistaJuego:not([hidden]){min-height:100dvh;display:flex;flex-direction:column}html.club-cel .acciones{margin-top:auto;padding-top:10px}html.club-cel #vistaJuego .nota{margin:10px auto;order:9}
+html.club-cel .marco{margin:auto}}
+@media (orientation:landscape){
+html.club-cel.apaisado #vistaJuego:not([hidden]){padding-top:6px;grid-template-rows:auto auto 1fr;gap:10px 14px}
+html.club-cel.apaisado #vistaJuego .marco{width:calc((100dvh - 14px)/.95)}
+html.club-cel.apaisado #vistaJuego .scorebar{flex-wrap:wrap;gap:8px 16px;justify-content:flex-start}
+html.club-cel .niveles{grid-template-columns:repeat(10,minmax(0,1fr))}
+}
+html.club-cel .cartel{left:auto;right:.4cqi;transform:none}

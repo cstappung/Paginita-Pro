@@ -278,3 +278,5 @@ html,body{margin:0;height:100%;background:#07080f!important;color:var(--fi-texto
 @media(orientation:portrait){.fi-dedo .fi-anota{top:calc(max(18px,env(safe-area-inset-top)) + 200px);font-size:17px}}
 .fi-reglas{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:12px;max-width:44ch}.fi-reglas b{display:block;font-weight:800}.fi-reglas span{color:var(--fi-suave);font-size:15px;line-height:1.4}
 @media (prefers-reduced-motion:reduce){.fi-vidas.da .fi-prox,.fi-brasas.da,.fi-vuela.va,.fi-gana.va svg{animation:none}.fi-toma.va{animation-name:fi-parcial}}
+/* Dedo: el volumen medía 36 px y los datos del marcador 12 */
+@media(pointer:coarse){.fi-menu .vj-ctl button{min-width:44px;min-height:44px}.fi-menu .fi-pie .fi-t{min-height:44px}}

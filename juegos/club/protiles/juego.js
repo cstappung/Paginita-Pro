@@ -349,12 +349,14 @@ function brilloCarril() {
   if (k !== brilloDe) { brilloDe = k; brillo = ctx.createLinearGradient(0, H, 0, H * .45); brillo.addColorStop(0, rgba(C.coral, .12)); brillo.addColorStop(1, rgba(C.coral, 0)); }
   return brillo;
 }
+const enCel = () => document.documentElement.classList.contains('club-cel');
 function layout() {
   const vw = app.clientWidth, vh = app.clientHeight;
   if (!vw || !vh) return;
   const hudH = $('hud').offsetHeight + 3 || 67;
   H = Math.max(200, vh - hudH);
-  W = Math.min(vw, Math.round(H * .62));
+  // En el teléfono las columnas llenan el ancho; acostado, cuatro columnas cómodas al centro.
+  W = Math.min(vw, Math.round(H * (enCel() ? (vw > vh ? 1.6 : .85) : .62)));
   DPR = Math.min(window.devicePixelRatio || 1, 2);
   stage.style.width = W + 'px';
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
@@ -384,7 +386,7 @@ const tileBotL = t => H - (t.s - G.E.pos) * rowH;
 const semillaNueva = () => { try { return crypto.getRandomValues(new Uint32Array(1))[0]; } catch (e) { return (Math.random() * 4294967296) >>> 0; } };
 const hayMando = () => { try { return [...(navigator.getGamepads ? navigator.getGamepads() : [])].some(g => g && g.connected); } catch (e) { return false; } };
 const deVerdad = e => !!e && (e.isTrusted || (!!e.__mando && hayMando()));
-const inmersivo = v => { if (Club && Club.inmersivo) Club.inmersivo(v); };
+const inmersivo = v => { if (Club && Club.inmersivo) Club.inmersivo(v, { apaisado: true }); };
 
 function startGame(modo) {
   const E = M.nueva(modo, semillaNueva(), CUENTA);
@@ -910,6 +912,9 @@ document.querySelectorAll('#seg button').forEach(b => b.onclick = () => { unlock
 document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
 window.addEventListener('blur', () => pauseGame());
 new ResizeObserver(() => { if (screen !== 'menu') layout(); }).observe(app);
+/* En el teléfono no hay franja del marcador (repetía lo de la pantalla): el 🔊
+   común va en la barra del menú y junto a las estrellas. */
+if (enCel() && window.VolumenJuego) for (const donde of [document.querySelector('.tools'), $('hud')]) VolumenJuego.control(donde);
 
 /* ---------- Mando: cruceta ← ↓ y botones A B son los cuatro carriles ---------- */
 function configuraMando() {

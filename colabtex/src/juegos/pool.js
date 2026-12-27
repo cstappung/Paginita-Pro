@@ -60,7 +60,7 @@ export function crearPool(ctx) {
   let vis = null;           // la mesa que se pinta (clon) mientras hay repetición
   const caidas = [];        // bolas cayendo: {id, p, t0, x, y}
   let ultimoTurno = "";     // para reiniciar el apuntado al cambiar el turno
-  let cuadro = 0;
+  let cuadro = 0, dePie = false;
 
   /* ---------- montaje ---------- */
   function montar(donde) {
@@ -79,6 +79,7 @@ export function crearPool(ctx) {
           <div class="jg-pl-caja jg-pl-fuerza-caja">
             <div class="jg-pl-fuerza-v"><b id="plFuerzaN">50</b>%</div>
             <input type="range" id="plFuerza" min="2" max="100" value="50" aria-label="Fuerza del golpe">
+            <div class="jg-pl-fv" id="plFv" aria-hidden="true"><i></i></div>
             <span class="jg-pl-et">Fuerza</span>
           </div>
           <div class="jg-pl-caja jg-pl-fino">
@@ -111,7 +112,22 @@ export function crearPool(ctx) {
     cv.addEventListener("pointermove", alPuntero);
     cv.addEventListener("pointerleave", () => { ap.mouse = null; pide(); });
     host.querySelector("#plFuerza").addEventListener("input", e => { ap.f = Number(e.target.value) / 100; pintaFuerza(); pide(); });
+    /* La barra de fuerza de pie, para el teléfono: vale toda la barra, no solo el botón. */
+    const fv = host.querySelector("#plFv");
+    const mueveFuerza = e => {
+      if (!puedeApuntar() || (e.type === "pointermove" && !(e.buttons & 1))) return;
+      e.preventDefault();
+      if (e.type === "pointerdown") { try { fv.setPointerCapture(e.pointerId); } catch (x) { /* nada */ } }
+      const r = fv.getBoundingClientRect();
+      ap.f = Math.max(0.02, Math.min(1, Math.round((1 - (e.clientY - r.top - 8) / (r.height - 16)) * 100) / 100));
+      pintaFuerza(); pide();
+    };
+    fv.addEventListener("pointerdown", mueveFuerza);
+    fv.addEventListener("pointermove", mueveFuerza);
     host.querySelector("#plGolpe").addEventListener("click", golpea);
+    /* Con el dedo se golpea al soltar: el navegador se come el clic que llega
+       justo tras deslizar la fuerza. El clic repetido no pasa: ya está `enviando`. */
+    host.querySelector("#plGolpe").addEventListener("pointerup", e => { if (e.pointerType === "touch") golpea(); });
     host.querySelector("#plMover").addEventListener("click", () => { ap.colocada = null; pide(); pinta(); });
     host.querySelectorAll("[data-fino]").forEach(b => {
       const paso = Number(b.getAttribute("data-fino"));
@@ -163,7 +179,18 @@ export function crearPool(ctx) {
   function ajusta() {
     if (!host || !cv) return;
     const caja = host.querySelector("#plMesa");
-    const ancho = Math.max(280, Math.min(1180, caja.clientWidth || 800));
+    let ancho = Math.max(280, Math.min(1180, caja.clientWidth || 800));
+    /* En el teléfono la mesa entra entera en su hueco, y si el hueco es más
+       alto que ancho va de pie, con la cabecera abajo: medio paño más grande.
+       Se gira el lienzo con CSS; el dibujo y la física son los mismos. */
+    dePie = false;
+    if (document.documentElement.matches(".jg-cel-lleno.jg-inm")) {
+      const w = caja.clientWidth, h = caja.clientHeight, prop = MUNDO.w / MUNDO.h;
+      const plano = Math.min(w, h * prop), pie = Math.min(h, w * prop);
+      dePie = pie > plano;
+      ancho = Math.max(200, Math.floor(dePie ? pie : plano));
+    }
+    caja.classList.toggle("de-pie", dePie);
     dpr = Math.min(2, window.devicePixelRatio || 1);
     escala = (ancho * dpr) / MUNDO.w;
     cv.width = Math.round(MUNDO.w * escala);
@@ -505,6 +532,10 @@ export function crearPool(ctx) {
 
   function aMesa(e) {
     const r = cv.getBoundingClientRect();
+    if (dePie) return {
+      x: (1 - (e.clientY - r.top) / r.height) * MUNDO.w - MARCO,
+      y: PL.W + MARCO - ((e.clientX - r.left) / r.width) * MUNDO.h
+    };
     const mx = ((e.clientX - r.left) / r.width) * MUNDO.w - MARCO;
     const my = PL.W + MARCO - ((e.clientY - r.top) / r.height) * MUNDO.h;
     return { x: mx, y: my };
@@ -697,6 +728,7 @@ export function crearPool(ctx) {
     r.value = Math.round(ap.f * 100);
     n.textContent = Math.round(ap.f * 100);
     r.style.setProperty("--v", Math.round(ap.f * 100) + "%");
+    host.querySelector("#plFv").style.setProperty("--f", ap.f);
   }
 
   function pintaEfecto() {

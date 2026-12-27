@@ -16,8 +16,10 @@ import {
   pixelEn, zum, encuadra, vistaEntera, VENTANA_MS
 } from "./datos.js";
 import { almacenLienzo, crearImagen } from "./almacen.js";
+import { alternaPantalla, esTelefono } from "../celular.js";
 
 const COLOR_GUARDADO = "jg.lienzo.color";
+const enCel = () => document.documentElement.classList.contains("jg-cel-mundo");
 const esPermiso = e => /permission/i.test(String(e && (e.code || e.message) || e));
 const haceCuanto = ms => {
   const s = Math.max(0, Math.round(ms / 1000));
@@ -197,7 +199,7 @@ export function crearLienzo(ctx) {
   function pintaInfo(recien) {
     const p = raiz && raiz.querySelector(".jg-lz-info");
     if (!p) return;
-    if (!sel) { p.innerHTML = `<span class="jg-lz-ayuda">Toca un píxel para elegirlo. Arrastra para moverte y usa la rueda o dos dedos para acercar.</span>`; return; }
+    if (!sel) { p.innerHTML = esTelefono() ? `<span class="jg-lz-ayuda">Toca para acercarte y elegir un píxel.</span>` : `<span class="jg-lz-ayuda">Toca un píxel para elegirlo. Arrastra para moverte y usa la rueda o dos dedos para acercar.</span>`; return; }
     const { x, y } = sel, gen = ++infoGen;
     const coord = `<b>(${x}, ${y})</b>`;
     p.innerHTML = `${coord} <span class="jg-lz-quien">…</span>`;
@@ -300,10 +302,28 @@ export function crearLienzo(ctx) {
     punteros.delete(ev.pointerId);
     if (era && era.tipo === "toque" && !era.movido) {
       const p = pixelEn(vista, ...Object.values(punto(ev)));
-      if (p) { sel = p; sucio = true; pintaInfo(); pintaTizas(); }
+      if (p) {
+        sel = p;
+        /* Con el dedo y de lejos no se le acierta a un píxel: el primer toque
+           acerca ahí mismo, y el siguiente ya elige la casilla exacta. */
+        if (ev.pointerType === "touch" && vista.z < 12) acerca(p, 20);
+        sucio = true; pintaInfo(); pintaTizas();
+      }
     }
     if (!punteros.size) gesto = null;
     else if (era && era.tipo === "pinza") gesto = { tipo: "toque", desde: [...punteros.values()][0], vista: { ...vista }, movido: true };
+  }
+  /* Acerca en unos cuadros, con ese píxel al centro. */
+  function acerca(p, z) {
+    const w = canvas.clientWidth, h = canvas.clientHeight, v0 = { ...vista }, t0 = performance.now(), c0 = { x: v0.x + w / 2 / v0.z, y: v0.y + h / 2 / v0.z };
+    const paso = t => {
+      if (!sigue || punteros.size) return;
+      const k = Math.min(1, Math.max(0, (t - t0) / 260)), s = 1 - (1 - k) ** 3, zz = v0.z * (z / v0.z) ** s;
+      vista = encuadra({ z: zz, x: c0.x + (p.x + 0.5 - c0.x) * s - w / 2 / zz, y: c0.y + (p.y + 0.5 - c0.y) * s - h / 2 / zz }, w, h);
+      sucio = true;
+      if (k < 1) requestAnimationFrame(paso);
+    };
+    requestAnimationFrame(paso);
   }
   function rueda(ev) {
     ev.preventDefault();
@@ -331,6 +351,8 @@ export function crearLienzo(ctx) {
      La de verdad si el navegador la da (no en el iPhone); si no, la clase
      `pleno` lo extiende sobre la ventana igual. */
   function alternaPleno() {
+    // en el celular ya ocupa todo: ⛶ solo esconde la barra del navegador
+    if (enCel()) return alternaPantalla();
     if (raiz.classList.contains("pleno")) return salPleno();
     raiz.classList.add("pleno");
     document.documentElement.classList.add("jg-lz-pleno");

@@ -307,7 +307,9 @@
 
   function pintaMapa() {
     muestra('vMapa');
-    const capas = run.mapa.capas, W = 420, ALTO = 74, H = (capas.length - 1) * ALTO + 64;
+    // En el teléfono el mapa se encoge: nodos más grandes para que midan ~42 px bajo el dedo.
+    const cel = document.documentElement.classList.contains('club-cel'), rOjo = cel ? 17 : 12;
+    const capas = run.mapa.capas, W = 420, ALTO = cel ? 84 : 74, H = (capas.length - 1) * ALTO + 64;
     const xy = n => [24 + n.x * (W - 48), 32 + n.capa * ALTO];
     const libres = new Set(run.fase === 'mapa' ? M.siguientes(run) : []);
     const visit = new Set(run.visitados);
@@ -322,14 +324,14 @@
       const [x, y] = xy(n);
       const cls = ['nodo', n.tipo, n.id === run.pos ? 'actual' : '', visit.has(n.id) ? 'visitado' : '',
         libres.has(n.id) ? 'libre' : (!visit.has(n.id) && n.capa <= capaActual ? 'bloqueado' : '')].join(' ');
-      const r = n.tipo === 'jefe' ? 26 : 20;
+      const r = (n.tipo === 'jefe' ? 26 : 20) + (cel ? 4 : 0);
       s += `<g class="${cls}" data-id="${n.id}"${libres.has(n.id) ? ' tabindex="0" role="button"' : ''}>
         <title>${esc(nombreNodo(n))}</title><circle cx="${x}" cy="${y}" r="${r}"/>
         ${iconoNodo(n, x, y, r)}</g>`;
       if (n.tipo === 'jefe' && !visit.has(n.id)) {
         s += `<g class="ver" data-ver="${n.id}" tabindex="0" role="button" aria-label="Ver el equipo de ${esc(nombreNodo(n))}">
-          <title>Ver su equipo</title><circle cx="${x + r * 0.85}" cy="${y - r * 0.85}" r="12"/>
-          <svg class="ico-ver" x="${x + r * 0.85 - 9}" y="${y - r * 0.85 - 9}" width="18" height="18" viewBox="0 0 100 100">${IC.cuerpo('ojo')}</svg></g>`;
+          <title>Ver su equipo</title><circle cx="${x + r * 0.85}" cy="${y - r * 0.85}" r="${rOjo}"/>
+          <svg class="ico-ver" x="${x + r * 0.85 - rOjo * 0.75}" y="${y - r * 0.85 - rOjo * 0.75}" width="${rOjo * 1.5}" height="${rOjo * 1.5}" viewBox="0 0 100 100">${IC.cuerpo('ojo')}</svg></g>`;
       }
     }
     const svg = $('mapa');

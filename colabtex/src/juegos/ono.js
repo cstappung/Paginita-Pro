@@ -103,7 +103,7 @@ export function crearOno(ctx) {
   /* La mano: un botón por carta que vive mientras la carta esté en la mano
      (por su código y su repetición), y cuál asoma bajo el dedo. */
   const mias = new Map();
-  let asoma = -1, gesto = null, cw = 80, mh = 150;
+  let asoma = -1, gesto = null, cw = 80, mh = 150, filas = false, dedoT = 0;
   let porLlegar = [], clicMio = null, animarMano = false;
   /* Lo que ya pasó pero todavía no se enseña. */
   const pend = {}, porCaer = new Set();
@@ -296,7 +296,9 @@ export function crearOno(ctx) {
     if (!e || !e.clientWidth) return;
     const W = e.clientWidth, H = e.clientHeight, chico = W <= 620, bajo = H < 480;
     cw = Math.round(bajo ? 60 : chico ? Math.max(62, Math.min(84, W * .19)) : Math.max(88, Math.min(124, H * .16)));
-    mh = !est || ctx.mirando || !jugador(uid) ? 40 : Math.round(cw * 1.5 + (bajo ? 24 : 42));
+    filas = !bajo && enFilas(orden.length, chico);
+    if (filas) cw = Math.min(cw, 64);
+    mh = !est || ctx.mirando || !jugador(uid) ? 40 : Math.round(cw * 1.5 + (filas ? SALTO_FILA() + 26 : bajo ? 24 : 42));
     e.style.setProperty("--cw", cw + "px");
     e.style.setProperty("--mh", mh + "px");
     document.documentElement.style.setProperty("--on-mano", mh + "px");
@@ -551,14 +553,22 @@ export function crearOno(ctx) {
      carta asoma y las vecinas le hacen sitio; cuál es se calcula por
      geometría sobre el abanico en reposo, no por `:hover`, porque al
      moverse las cartas el puntero quedaría sobre otra y temblarían. */
+  /* En un teléfono de pie, con más de nueve cartas a cada una le tocaban 20 px:
+     la mano pasa a dos filas (la de atrás enseña su mitad de arriba). */
+  const enFilas = (n, chico) => chico && n > 9;
+  const SALTO_FILA = () => Math.round(cw * .78);
   function abanico(n) {
     const m = mesa.m, W = m ? m.W : 600, chico = m && m.chico;
     const util = Math.min(W - (chico ? 20 : 48), chico ? W : cw * 10.5, m && m.bajo ? W - 380 : W) - cw;
+    if (enFilas(n, chico)) {
+      const k = Math.ceil(n / 2), paso = Math.min(cw * .8, util / (k - 1)), fila = i => i < k ? 0 : 1;
+      return { paso, k, fila, x: i => fila(i) ? (i - k - (n - k - 1) / 2) * paso : (i - (k - 1) / 2) * paso, r: () => 0, y: i => fila(i) * SALTO_FILA() };
+    }
     const paso = n > 1 ? Math.min(cw * (chico ? .8 : .76), util / (n - 1)) : 0;
     const ang = n > 1 ? Math.min(3.2, (chico ? 24 : 30) / (n - 1)) : 0;
     const medio = (n - 1) / 2, R = ang ? paso / (ang * Math.PI / 180) : 0, borde = R * (1 - Math.cos(medio * ang * Math.PI / 180));
     const aplana = borde > cw * .3 ? cw * .3 / borde : 1;
-    return { paso, medio, x: i => (i - medio) * paso, r: i => (i - medio) * ang, y: i => R * (1 - Math.cos((i - medio) * ang * Math.PI / 180)) * aplana };
+    return { paso, medio, fila: () => 0, x: i => (i - medio) * paso, r: i => (i - medio) * ang, y: i => R * (1 - Math.cos((i - medio) * ang * Math.PI / 180)) * aplana };
   }
   const indice = b => { for (const x of mias.values()) if (x.el === b) return x.i; return -1; };
 
@@ -570,7 +580,7 @@ export function crearOno(ctx) {
     for (const x of mias.values()) {
       const i = x.i, d = i - h;
       let X = f.x(i), Y = arriba + f.y(i), r = f.r(i), s = 1;
-      if (h >= 0 && d) X += Math.sign(d) * cw * (.16 + cubre * .5) * Math.max(0, 1 - (Math.abs(d) - 1) / 4);
+      if (h >= 0 && d && f.fila(i) === f.fila(h)) X += Math.sign(d) * cw * (.16 + cubre * .5) * Math.max(0, 1 - (Math.abs(d) - 1) / 4);
       if (x.ok) Y -= mesa.m.bajo ? 6 : 11;
       const mia = sel && sel.i === i, puesta = tapaSel === i;
       if (i === h || mia || puesta) { Y -= cw * (mia ? .62 : mesa.m.chico ? .5 : .3); r *= .2; s = 1.14; }
@@ -655,7 +665,7 @@ export function crearOno(ctx) {
       x.el.tabIndex = x.ok ? 0 : -1;
     });
     for (const [k, x] of mias) if (!quedan.has(k)) { x.el.remove(); mias.delete(k); }
-    colocaMano();
+    if (mesa && mesa.m && filas !== (!mesa.m.bajo && enFilas(orden.length, mesa.m.chico))) coloca(); else colocaMano();
   }
 
   /* Los gestos sobre la mano. Con el ratón: pasar por encima asoma, un clic
@@ -668,6 +678,11 @@ export function crearOno(ctx) {
     const px = ev.clientX - r.left - r.width / 2, py = ev.clientY - r.top, f = abanico(n);
     if (py < -cw * .5) return -1;
     if (asoma >= 0 && py < 14) return asoma;
+    if (f.k) {
+      const abajo = py >= (mesa.m.bajo ? 12 : 20) + SALTO_FILA() - 8, de = abajo ? f.k : 0, a = abajo ? n : f.k;
+      for (let i = a - 1; i >= de; i--) if (px >= f.x(i) - cw / 2) return i === a - 1 && px > f.x(i) + cw / 2 ? -1 : i;
+      return -1;
+    }
     for (let i = n - 1; i >= 0; i--) if (px >= f.x(i) - cw / 2) return i === n - 1 && px > f.x(i) + cw / 2 ? -1 : i;
     return -1;
   }
@@ -737,6 +752,7 @@ export function crearOno(ctx) {
       return;
     }
     if (g.modo === "mira") return;           // queda en alto: el próximo toque la juega
+    if (g.tacto) dedoT = Date.now();
     toca(g.i);
     if (g.tacto && host && !(porIndice(g.i) || {}).ok) luego(() => { if (!gesto) asomar(-1); }, 900);
   }
@@ -1173,6 +1189,9 @@ export function crearOno(ctx) {
   /* ---------- interacción ---------- */
   function alClic(ev) {
     if (!est) return;
+    /* Al soltar el dedo sobre un comodín se abre la rueda, y el clic que el
+       navegador fabrica después caía en su velo: se cerraba sola. */
+    if (Date.now() - dedoT < 350) return;
     /* Las cartas de la mano van por sus gestos; un clic sin puntero
        (`detail` 0) es el teclado o un lector de pantalla. */
     const carta0 = ev.target.closest(".on-hueco");

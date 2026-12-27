@@ -33,3 +33,19 @@ html.club-pleno .club-ranking,html.club-pleno .club-volver,html.club-pleno .i18n
 html.club-pleno :is(.site-shell,.shell){padding:calc(6px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left))!important;margin:0 auto!important}
 html.club-pleno :is(.game-layout,.layout):has(>aside):not(:has(>aside>:not(.club-ranking))){grid-template-columns:minmax(0,1fr)!important}
 html.club-pleno :is(.game-layout,.layout)>aside:not(:has(>:not(.club-ranking))){display:none}
+
+/* ===== En el teléfono (html.club-cel, conexion.js) =====
+   El marco mide lo que se ve (juegos/celular.css): poco margen, el marcador en
+   una fila y la clasificación al final, después del juego. */
+html.club-cel{-webkit-text-size-adjust:100%}
+html.club-cel body{overscroll-behavior:contain}
+/* Jugando (club-inm) no hay margen: cada juego pone el suyo, si no el escenario perdía 16 px de ancho. */
+html.club-cel:not(.club-inm) :is(.site-shell,.shell){padding:0 8px max(10px,env(safe-area-inset-bottom))!important}
+/* Un solo parlante: el del juego vuelve a verse si quedó apagado, para poder prenderlo. */
+html.club-cel .scorebar:has(.vj-ctl) #sound-button[aria-pressed=true]{display:none!important}
+html.club-cel :is(.game-layout,.layout){gap:12px}
+html.club-cel .club-ranking{margin-top:16px;padding:14px}
+html.club-cel .i18n-flota{display:none!important}
+/* El ⛶ está en la barra de la página (data-pantalla-cel): el de adentro tapaba botones. */
+html.club-cel .club-pleno-btn{display:none!important}
+html.club-cel .club-vol-flota .vj-ctl{background:none;border:0}

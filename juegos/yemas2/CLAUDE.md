@@ -100,3 +100,5 @@ Co-op zombies for 1 to 4, two maps («El Nidal», an abandoned egg hatchery, and
 - `tests/yemas2-{mapa,zombis,especiales,partida,armas,movil,balneario,balneario-reglas}.test.cjs`: every usable thing can be reached, no furniture inside another, the horde reaches every room, the whole mission, the reducer.
 - In the browser, `window.__y2`: `manual = true` stops the clock, `entra()`, `paso(dt, n)`, `juego`. `?mapa=nidal|balneario`, `?calidad=alta|media|baja`; touch starts in `baja`.
 - The cover is `portadas/guiones/yemas2.cjs`. `graba.cjs` draws with the processor, which is too slow for this game on Windows: preload a script that launches Chrome with `--use-angle=d3d11`.
+
+- Phone: `../gira.js` while playing (with «Seguir así»); its `gira` event pauses, not online. In a room the voice bar floats over the frame (`celular.css`).

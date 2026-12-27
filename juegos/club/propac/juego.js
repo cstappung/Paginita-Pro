@@ -15,6 +15,8 @@
   const $ = id => document.getElementById(id);
   const CATEGORIA = 'club-propac-puntos';
   const TS = 24, HUD = 34;                       // px lógicos por casilla y franjas del lienzo
+  // La letra chica del marcador dibujado: en el teléfono el lienzo se encoge y con 8 px no se leía.
+  const CHICA = (document.documentElement.classList.contains('club-cel') ? 10 : 8) + 'px "Press Start 2P", monospace';
   const LW = 19 * TS, LH = 21 * TS + 2 * HUD;
   const PASO_MS = 1000 / M.TPS;
   const COLORES = ['#ff3b5c', '#ff7ad9', '#3df5ff', '#ffb23d', '#b6ff3d'];
@@ -288,7 +290,7 @@
     b.addEventListener('contextmenu', e => e.preventDefault());
   }
 
-  const inmersivo = v => { if (Club && Club.inmersivo) Club.inmersivo(v); };
+  const inmersivo = v => { if (Club && Club.inmersivo) Club.inmersivo(v, { apaisado: true }); };
   $('btnJugar').addEventListener('click', () => empieza());
   $('btnOtra').addEventListener('click', () => otraVez());
   $('btnSeguir').addEventListener('click', () => sigue());
@@ -733,21 +735,21 @@
     ctx.fillStyle = col; ctx.fillText('×' + mult, 10, top + HUD / 2 - 3);
     ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(10, top + HUD - 9, 70, 4);
     ctx.fillStyle = col; ctx.fillRect(10, top + HUD - 9, 70 * (E.rachaT / M.RACHA_TICS), 4);
-    ctx.font = '8px "Press Start 2P", monospace'; ctx.fillStyle = 'rgba(255,255,255,0.65)';
+    ctx.font = CHICA; ctx.fillStyle = 'rgba(255,255,255,0.65)';
     ctx.fillText('racha ' + E.racha, 52, top + HUD / 2 - 3);
     ctx.textAlign = 'center'; ctx.fillStyle = E.mapa.color;
     ctx.font = '10px "Press Start 2P", monospace';
     ctx.fillText(sinTilde(E.mapa.nombre) + ' · ' + E.nivel, LW / 2 + 30, top + HUD / 2);
     if (E.mapa.compuertas) {
       const ab = M.abiertas(E), aviso = M.avisoCompuertas(E);
-      ctx.textAlign = 'right'; ctx.font = '8px "Press Start 2P", monospace';
+      ctx.textAlign = 'right'; ctx.font = CHICA;
       ctx.fillStyle = aviso && Math.floor(t / 110) % 2 ? '#fff' : ab ? '#7dff9b' : '#ff4d6d';
       ctx.fillText(ab ? 'COMPUERTAS ▯' : 'COMPUERTAS ▮', LW - 10, top + HUD / 2);
     }
   }
   function hudAbajo(bot) {
     // Abajo: energía del turbo, cargas de pulso y vidas.
-    ctx.textAlign = 'left'; ctx.font = '8px "Press Start 2P", monospace';
+    ctx.textAlign = 'left'; ctx.font = CHICA;
     const lista = E.energia >= M.TURBO_COSTO;
     ctx.fillStyle = lista ? '#7ff' : 'rgba(255,255,255,0.5)'; ctx.fillText('⚡TURBO', 10, bot + HUD / 2);
     ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(78, bot + HUD / 2 - 5, 90, 10);
@@ -773,7 +775,7 @@
     t1 = sinTilde(t1);
     ctx.fillStyle = '#000'; ctx.fillText(t1, LW / 2 + 2, y - 6 + 2);
     ctx.fillStyle = Math.floor(t / 200) % 2 ? '#ffe14d' : '#ff5fa2'; ctx.fillText(t1, LW / 2, y - 6);
-    if (t2) { ctx.font = '8px "Press Start 2P", monospace'; ctx.fillStyle = '#cfe8ff'; ctx.fillText(sinTilde(t2), LW / 2, y + 15); }
+    if (t2) { ctx.font = CHICA; ctx.fillStyle = '#cfe8ff'; ctx.fillText(sinTilde(t2), LW / 2, y + 15); }
   }
 
   /* El menú: un pacman que cruza perseguido, como en la recreativa. */
