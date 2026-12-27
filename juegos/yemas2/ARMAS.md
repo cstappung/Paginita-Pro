@@ -116,4 +116,4 @@ granadas y cohetes también: `suena('explosion', { destino })`.
 Menos de 40.000 triángulos por arma en primera persona, 12 llamadas de dibujo, unos
 350 KB de archivos por arma, 5 MB entre todas, cerca de 1 MB al partir (cascarita, sartén,
 manos y texturas comunes) y nada descargado de otra parte que Three. Al menos un vistazo a
-`crearVista` con las trece armas debe correr sin errores en Node o en el navegador del test.
+`crearVista` con todas las armas debe correr sin errores en Node o en el navegador del test.

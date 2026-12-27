@@ -21,7 +21,7 @@
  * tarjeta de «tu posición» convierte la distancia en algo que se puede
  * hacer: no «vas quinto», sino «dos victorias y entras al podio».
  */
-import { JUEGOS, ordenaRanks, porcentaje } from "./motor.js";
+import { JUEGOS, Y2_MAPAS, ordenaRanks, porcentaje } from "./motor.js";
 import { mezcla } from "./perfil.js";
 import { rankingColeccion, topColecciones, colVisible, PUNTOS_RAREZA, miniCarta, MOTOR } from "./prodrop-cartas.js";
 import { avatarMarco, marcoDeUid } from "./perfil-vista.js";
@@ -49,7 +49,7 @@ const SOLO = {
      a la que llegó la sala, una tabla por mapa. */
   yzombis: { filas: [{ k: "n", t: "Mapa", ops: [["nacht", "Nacht der Untoten"], ["kino", "Kino der Toten"], ["nuketown", "Nuketown"], ["riese", "Der Riese"], ["pueblo", "Pueblo"]] }],
     cat: s => `yemas-zombis-${s.n}` },
-  yzombis2: { filas: [{ k: "n", t: "Mapa", ops: [["nidal", "El Nidal"]] }], cat: s => `yemas-zombis-${s.n}` },
+  yzombis2: { filas: [{ k: "n", t: "Mapa", ops: Object.entries(Y2_MAPAS) }], cat: s => `yemas-zombis-${s.n}` },
   minas: { filas: [{ k: "n", t: "Dificultad", ops: [["easy", "Fácil"], ["medium", "Medio"], ["hard", "Difícil"]] }],
     cat: s => `club-minas-${s.n}` },
   tetrisclub: { filas: [{ k: "n", t: "Modo", ops: [["maraton", "Maratón"], ["sprint", "Sprint 40"], ["ultra", "Ultra 2 min"], ["elo", "Batalla ELO"]] }],

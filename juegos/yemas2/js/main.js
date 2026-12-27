@@ -10,7 +10,7 @@ import { Audio as Sonido } from './audio.js';
 import { Red } from './red.js';
 import { Juego } from './juego.js';
 import { ARSENAL } from './arsenal.js';
-import { PARED } from './mapa.js';
+import { PARED, MAPAS, NOMBRE, BOTON, usaMapa } from './mapa.js';
 
 const $ = (s) => document.querySelector(s);
 const guarda = (k, v) => { try { localStorage.setItem(k, v); } catch { /* sin permiso */ } };
@@ -20,13 +20,33 @@ const CALIDADES = ['alta', 'media', 'baja'];
 const pedida = new URLSearchParams(location.search).get('calidad') || lee('y2.calidad');
 const calidad = CALIDADES.includes(pedida) ? pedida : toca ? 'baja' : 'alta';
 
+// Qué mapa se juega: lo dice la sala, o el menú cuando se juega solo. Se elige una vez, antes de armar nada.
+const param = new URLSearchParams(location.search), enSala = param.get('modo') === 'online';
+const quiso = param.get('mapa') || (!enSala && lee('y2.mapa')) || 'nidal';
+const mapa = usaMapa(MAPAS[quiso] ? quiso : 'nidal');
+const MEJOR = mapa === 'nidal' ? 'y2.mejor' : 'y2.mejor.' + mapa;
+
+const titulo = $('#panel h1'); titulo.textContent = NOMBRE; titulo.classList.toggle('largo', NOMBRE.length > 12); document.title = `Yemas 2 · ${NOMBRE}`;
+// Solo se elige jugando a solas: en una sala el mapa lo pone quien la creó.
+const PINTA = { nidal: 'Granja, de noche', balneario: 'Playa, en plena tormenta' };
+if (!enSala) {
+  $('#mapas').hidden = false;
+  for (const [id, m] of Object.entries(MAPAS)) {
+    const b = document.createElement('button'), i = document.createElement('img'), n = document.createElement('b'), s = document.createElement('span'), mejor = +lee(id === 'nidal' ? 'y2.mejor' : 'y2.mejor.' + id) || 0;
+    b.type = 'button'; b.setAttribute('aria-pressed', id === mapa); i.src = new URL(`../mapas/${id}.webp`, import.meta.url).href; i.alt = ''; n.textContent = m.NOMBRE; s.textContent = mejor ? `Tu mejor ronda: ${mejor}` : PINTA[id];
+    b.append(i, n, s); $('#mapas').append(b);
+    // Cambiar de mapa recarga: así no queda nada del otro.
+    b.addEventListener('click', () => { if (id === mapa) return; guarda('y2.mapa', id); const u = new URL(location.href); u.searchParams.delete('mapa'); if (lee('y2.mapa') !== id) u.searchParams.set('mapa', id); location.replace(u); });
+  }
+}
+
 const lienzo = $('#lienzo'), tapa = $('#tapa'), acciones = $('#acciones'), ajustes = $('#ajustes'), fin = $('#fin');
 const hud = new Hud();
 hud.toca = toca;
 document.body.classList.toggle('toca', toca);
 
 let renderer, mundo, muebles, armas, vista, pintor, juego = null, listo = false, jugando = false, anterior = 0;
-const sonido = new Sonido();
+const sonido = new Sonido(); sonido.mar = mapa === 'balneario';
 const camArma = new THREE.PerspectiveCamera(63, 1, .01, 20); // más angosto y el arma tapaba un cuarto de la pantalla
 const escArma = new THREE.Scene();
 
@@ -35,7 +55,7 @@ const control = new Control(lienzo, {
   alHablar: (on) => { if (!red.local) red.post('hablar', { on }); },
 });
 
-let configurada;
+let configurada, HordaMapa = null;
 const conConfig = new Promise((ok) => { configurada = ok; });
 const red = new Red({
   alConfig: () => configurada(),
@@ -68,13 +88,16 @@ async function carga() {
   armas = await traeArmas();
   await armas.prepara({ renderer, calidad, luz: conLuz, base: new URL('../armas/', import.meta.url).href });
   await armas.carga(['cascarita', 'sarten', ...PARED.map((p) => p.id).filter((id) => ARSENAL[id])]);
-  avance(.12, 'Armando la granja');
+  avance(.12, mapa === 'nidal' ? 'Armando la granja' : 'Armando el balneario');
   mundo = new Mundo(renderer, calidad);
+  // Los enemigos del balneario son otros: se traen mientras se arma el mapa.
+  const bichos = mapa === 'balneario' ? import('./balneario/bichos.js').then((m) => m.traeHorda(renderer, calidad)) : null;
   await mundo.carga((p, texto) => avance(.12 + p * .66, texto));
   muebles = new Muebles(mundo, armas);
   muebles.laminas = mundo.rotulos;
   muebles.arma();
-  mundo.termina();
+  mundo.termina(muebles);
+  HordaMapa = await bichos;
   avance(.84, 'Sacando brillo a las cáscaras');
   pintor = new Pintor(renderer, calidad);
   vista = armas.crearVista({ escena: escArma, camara: camArma, calidad, alSonar: (n, id) => sonido.mano(n, id) });
@@ -90,11 +113,11 @@ async function carga() {
   menu();
   requestAnimationFrame(cuadro);
   // Las de la caja llegan mientras se juega.
-  armas.carga(Object.keys(ARSENAL)).catch(() => {});
+  armas.carga(Object.keys(ARSENAL).filter((k) => mapa === 'balneario' || (k !== 'burbujera' && k !== 'centella'))).catch(() => {});
 }
 
 function arma() {
-  juego = new Juego({ mundo, muebles, armas, vista, pintor, hud, sonido, control, red, calidad, escArma, camArma, lienzo });
+  juego = new Juego({ mundo, muebles, armas, vista, pintor, hud, sonido, control, red, calidad, escArma, camArma, lienzo, Horda: HordaMapa });
   balancea();
   juego.alFin = (r) => { jugando = false; control.activo = false; control.libera(); setTimeout(() => termino(r), 1700); };
 }
@@ -117,8 +140,9 @@ function menu(enPausa = false) {
   acciones.hidden = false;
   ajustes.hidden = false;
   $('#teclas').hidden = toca;
+  $('#mapas').hidden = enSala || enPausa;
   $('#jugar').hidden = false;
-  $('#jugar').textContent = enPausa ? 'Seguir' : red.mirando ? 'Mirar la partida' : 'Entrar a la granja';
+  $('#jugar').textContent = enPausa ? 'Seguir' : red.mirando ? 'Mirar la partida' : BOTON;
   $('#otra').hidden = !(enPausa && red.local);
 }
 
@@ -154,13 +178,14 @@ function termino(r) {
   acciones.hidden = false;
   fin.hidden = false;
   ajustes.hidden = true;
+  $('#mapas').hidden = !red.local;
   $('#teclas').hidden = true;
   $('#cargando').hidden = true;
   $('#jugar').hidden = !red.local;
   $('#jugar').textContent = 'Jugar otra vez';
   $('#otra').hidden = true;
-  const mejor = Math.max(+lee('y2.mejor') || 0, r.ronda);
-  guarda('y2.mejor', mejor);
+  const mejor = Math.max(+lee(MEJOR) || 0, r.ronda);
+  guarda(MEJOR, mejor);
   fin.innerHTML = `<h2>${r.alba ? 'Viste el amanecer' : `Llegaste a la ronda ${r.ronda}`}</h2><dl>${[
     ['Ronda', r.ronda], ['Tu mejor ronda', mejor], ['Tiempo', corre(r.tiempo)], ['Zombies', r.bajas], ['A la cabeza', r.cabezas], ['Caídas', r.caidas],
   ].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;

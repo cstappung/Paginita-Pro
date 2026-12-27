@@ -355,7 +355,7 @@ const SALA = {
     { id: "ronda20", n: "Diez minutos más", d: "Llega a la ronda 20.", i: "🌑", x: c => c.est.ronda >= 20 },
     { id: "cien", n: "Tortilla para cien", d: "Acaba con 100 zombis en una partida.", i: "🍳", x: c => ((c.est.zombis || {})[c.me] || 0) >= 100 },
     { id: "unavez", n: "Una sola vez", d: "Llega a la ronda 10 sin haber quedado afuera antes del final.", i: "🛡️", x: c => c.fin && c.est.ronda >= 10 && ((c.est.muertes || {})[c.me] || 0) <= 1 },
-    { id: "alba", n: "Que cante el gallo", d: "Cumple la misión secreta y ve amanecer en El Nidal.", i: "🌅", x: c => c.est.alba > 0 }
+    { id: "alba", n: "Que cante el gallo", d: "Cumple la misión y ve amanecer, en cualquiera de los mapas.", i: "🌅", x: c => c.est.alba > 0 }
   ],
   /* `est.stats` lo lleva el motor (juegos/cantapollo/js/motor.js); a la silla se pasa una vez. */
   cantapollo: [

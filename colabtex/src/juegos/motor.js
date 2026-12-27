@@ -301,7 +301,7 @@ export const JUEGOS = {
   },
   yemas2: {
     nombre: "Yemas 2",
-    lema: "Zombis en una granja de huevos abandonada: aguanten las rondas y descubran qué esconde El Nidal",
+    lema: "Zombis en una granja de huevos abandonada, o en un balneario en plena tormenta: aguanten las rondas y descubran qué esconde cada mapa",
     color: "#e0862a",
     minimo: 1,
     cupo: 4,
@@ -7157,7 +7157,11 @@ export function redTrastienda(p, js = jugadoresDe(p), listos = true) {
    `Y2_META` o vieron amanecer: gana el equipo entero, también quien estaba
    caído al final, pero no quien abandonó. */
 export const Y2_META = 10;
-export const nombreZombis = c => c === "yemas-zombis-nidal" ? "Yemas 2 · El Nidal" : `Yemas zombis · ${YM_MAPAS[String(c).slice(13)] || String(c).slice(13)}`;
+export const Y2_MAPAS = { nidal: "El Nidal", balneario: "Balneario Cáscara Brava" };
+export const mapaYemas2 = p => Object.prototype.hasOwnProperty.call(Y2_MAPAS, p && p.mapa) ? p.mapa : "nidal";
+/** ¿Es la tabla de rondas de un mapa de Yemas 2? */
+export const esTablaYemas2 = c => Object.keys(Y2_MAPAS).some(m => c === "yemas-zombis-" + m);
+export const nombreZombis = c => esTablaYemas2(c) ? "Yemas 2 · " + Y2_MAPAS[String(c).slice(13)] : `Yemas zombis · ${YM_MAPAS[String(c).slice(13)] || String(c).slice(13)}`;
 const equiposYemas2 = p => { const e = {}, f = redYemas2(p).fuera; for (const j of jugadoresDe(p)) e[j.uid] = f[j.uid] ? "fuera" : "granja"; return e; };
 export function redYemas2(p, js = jugadoresDe(p), listos = true) {
   const ids = new Set(js.map(j => j.uid)), fuera = {}, caidos = {}, muertes = {}, puntos = {}, zombis = {}, hist = [];

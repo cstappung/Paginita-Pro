@@ -9,7 +9,7 @@
 
 export const HZ = 12;
 const GUARDA = 16;
-export const COMO = ['n', 'c', 'm', 'e', 'o'];
+export const COMO = ['n', 'c', 'm', 'e', 'o', 'b', 'r'];
 
 const r2 = (n) => Math.round(n * 100) / 100;
 

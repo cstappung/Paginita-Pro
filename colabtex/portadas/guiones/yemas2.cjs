@@ -28,6 +28,31 @@ const prepara = async s => {
     for (let j = 0; j < 20; j++) anda(1 / 60, false);
   });
 };
+/* El segundo mapa, solo para su novedad: el muelle bajo la lluvia, la horda del
+   mar de frente y dos que quedan encerrados en burbujas. Sin arma en la mano:
+   taparía a la mitad. */
+const preparaMar = async s => {
+  await s.p.waitForFunction(() => window.__y2 && window.__y2.listo, null, { timeout: 120000 });
+  await s.ev(async () => {
+    const Y = window.__y2, M = await import("./js/mapa.js"); Y.manual = true; Y.entra(); Y.paso(1 / 60, 5);
+    const p = Y.juego, k = p.control, yo = p.yo, h = p.D.h; let t = 0, n = 9e8;
+    for (const q of M.PUERTAS) p.D.pide(p.uid, n++, "puerta:" + q.id);
+    p.D.pide(p.uid, n++, "luz"); yo.max = yo.vida = 1e6; p.D.ronda = 8; h.ronda = 8; h.quedan = 0; h.l.length = 0;
+    yo.p.x = -1.2; yo.p.z = -12.5; const P = p.pintor, pinta = P.pinta.bind(P), sinArma = (e, c, a, ...r) => pinta(e, c, null, ...r); P.pinta = () => {};
+    /* Nadie salta ni escupe: taparían la vista. */
+    const quieto = () => { h.quedan = 0; for (const z of h.l) if (z.est === "salta" || z.est === "escupe") { z.est = "anda"; z.p = 0; } yo.vida = yo.max; };
+    for (let i = 0; i < 5; i++) { quieto(); yo.yaw = -.27; yo.pitch = .07; Y.paso(1 / 60); }
+    for (const [tipo, x, z] of [["podrido", -1.25, -16.9], ["hinchado", 2.2, -17.9], ["escupidor", -3.5, -18.2], ["podrido", .6, -18.9], ["clueca", -.5, -22.6], ["polluelo", .5, -15.9], ["podrido", 4.7, -20.6], ["podrido", -2.7, -21], ["hinchado", 3.2, -23]]) h.nuevo(tipo, x, 0, z, { vel: tipo === "polluelo" ? .5 : .5 });
+    for (let i = 0; i < 24; i++) { quieto(); Y.paso(1 / 60); } P.pinta = sinArma;
+    const van = [[.8, 1], [1.5, 3], [2.4, 6]], quien = h.l.map(z => z.id);
+    window.anda = dt => {
+      quieto(); t += dt; yo.yaw = -.27 + Math.sin(t * .9) * .025; yo.pitch = .07;
+      for (const v of van) if (!v.ya && t >= v[0]) { v.ya = 1; h.golpea(quien[v[1]], 1, "b", p.uid); }
+      Y.paso(dt);
+    };
+  });
+};
 module.exports = {
+  balneario: { url: "juegos/yemas2/index.html?mapa=balneario&calidad=alta", lento: 1, solo: 1, vista: [1200, 706], dpr: 1, dur: 4, foto: 1.9, banner: { prop: 1.7, fondo: "0x0a1116" }, css: "#hud,.i18n-flota,#tapa{display:none!important}", prepara: preparaMar, cuadro: s => s.ev(() => { anda(1 / 30); }) },
   yemas2: { url: "juegos/yemas2/index.html?calidad=alta", lento: 1, vista: [960, 720], dpr: 1, dur: 4, foto: 3.3, css: "#hud,.i18n-flota,#tapa{display:none!important}", prepara, cuadro: s => s.ev(() => { anda(1 / 60, true); anda(1 / 60, true); }) }
 };

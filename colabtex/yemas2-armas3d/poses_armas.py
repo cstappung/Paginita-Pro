@@ -98,6 +98,16 @@ def alborada(H, T):
     s['carga'] = agarra(H, T, 'corazon', (0, .114, -.062), (.60, -.15, -.78), (-.25, .95, -.20), al=.112, solo=('corazon',))
     s['tira'] = agarra(H, T, 'manivela', (-.053, .121, .032), (.66, .20, -.72), (-.55, .78, -.28), YEMAS, al=.128, lejos=.030, solo=('manivela',), fija=(-.053, .115, .032)); return s
 
+def burbujera(H, T):
+    s = der(H, T); s['apoyo'] = cuna(H, T, .029, -.150)
+    s['carga'] = agarra(H, T, 'cargador', (-.0575, .1430, -.035), (.45, .30, -.84), (-.86, .30, -.42), al=.100, solo=('cargador',))
+    s['tira'] = agarra(H, T, 'cargador', (-.0730, .1620, -.035), (.72, .10, -.68), (-.40, .88, -.25), YEMAS, al=.130, lejos=.030, solo=('cargador',), fija=(-.0575, .1430, -.035)); return s
+
+def centella(H, T):
+    s = der(H, T); s['apoyo'] = cuna(H, T, .039, -.155)
+    s['carga'] = agarra(H, T, 'cargador', (-.037, .101, -.060), (.40, .28, -.87), (-.88, .20, -.42), al=.100, solo=('cargador',))
+    s['tira'] = agarra(H, T, 'manivela', (-.053, .121, .032), (.66, .20, -.72), (-.55, .78, -.28), YEMAS, al=.128, lejos=.030, solo=('manivela',), fija=(-.053, .115, .032)); return s
+
 def sarten(H, T):
     P, A, s = P_.derecha(H, T); G = [list(q) for q in A]
     for k in range(3): G[k] = [max(0, G[3 + k][0] - 20), 2, 0]
@@ -108,7 +118,7 @@ def duro(H, T): return dict(apoyo=agarra(H, T, 'raiz', (-.021, 0, 0), **COSTADO,
 def gallina(H, T): return dict(apoyo=agarra(H, T, 'raiz', (-.010, .030, 0), (.50, .16, -.85), (-.62, -.76, -.20), al=.095, sin=('alaIzq', 'alaDer', 'pataIzq', 'pataDer', 'llave')))
 def botella(H, T): return dict(apoyo=agarra(H, T, 'raiz', (-.029, -.030, 0), **COSTADO, al=.090))
 
-RECETAS = {f.__name__: f for f in (batidora, revuelta, omelet, merengue, benedictina, codorniz, docena, poche, volcan, fotonica, alborada, sarten)}
+RECETAS = {f.__name__: f for f in (batidora, revuelta, omelet, merengue, benedictina, codorniz, docena, poche, volcan, fotonica, alborada, burbujera, centella, sarten)}
 RECETAS['cascarita'] = pistola
 COSAS = {f.__name__: f for f in (duro, gallina, botella)}
 RECETAS.update(COSAS)

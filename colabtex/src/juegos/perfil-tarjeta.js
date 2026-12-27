@@ -24,7 +24,7 @@
  *    una fila borrada) desaparece solo en vez de mentir.
  */
 import { tintaDe } from "./tintas.js";
-import { JUEGOS, ordenaRanks } from "./motor.js";
+import { JUEGOS, esTablaYemas2, ordenaRanks } from "./motor.js";
 import { LOGROS, SOLO_PREFIJO, reparto } from "./logros.js";
 import { nivelDeCategoriaFilo, marcaFilo } from "./solo/filo-niveles.js";
 import { TIENDA, HALLOWEEN, NAVIDAD, precioDe, tiendaHalloweenAbierta, tiendaNavidadAbierta, coleccionHalloween, coleccionNavidad, regalosHechos, edicionesDe } from "./tienda.js";
@@ -179,7 +179,7 @@ export function nombreTop(k) {
 }
 /* Qué top da cada categoría del club: Tetris Club comparte marco con
    las salas de Tetris, y los mapas de zombis tienen el suyo. */
-export const topDeCategoria = c => c === "yemas-zombis-nidal" ? "yemas2" : /^yemas-zombis-/.test(String(c)) ? "zombis" : ({ tetrisclub: "tetris", ajedrezclub: "ajedrez" })[juegoDeCategoria(c)] || juegoDeCategoria(c);
+export const topDeCategoria = c => esTablaYemas2(c) ? "yemas2" : /^yemas-zombis-/.test(String(c)) ? "zombis" : ({ tetrisclub: "tetris", ajedrezclub: "ajedrez" })[juegoDeCategoria(c)] || juegoDeCategoria(c);
 
 /* Cómo se dice una marca del club: las que se ganan por tiempo, en tiempo. */
 const porTiempo = c => /^club-(minas|sortem)-/.test(c) || c === "club-tetris-sprint" || /^club-tetris-bots-/.test(c) || (/^club-sopa-/.test(c) && c !== "club-sopa-racha") ||

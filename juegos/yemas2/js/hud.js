@@ -2,7 +2,8 @@
 // Cada pedazo se vuelve a pintar solo cuando cambia su firma.
 import { BEBIDAS } from './mapa.js';
 import { MEJORAS } from './direccion.js';
-import { NOTAS_TEXTO } from './uso.js';
+import { NOTAS_TEXTO, NOTAS_MAR } from './uso.js';
+import { ID } from './mapa.js';
 
 const $ = s => document.querySelector(s), hex = n => '#' + n.toString(16).padStart(6, '0');
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -24,7 +25,7 @@ export const NOMBRE_MEJORA = { despensa: 'Despensa llena', mata: 'Un solo golpe'
 export class Hud {
   constructor() {
     this.f = {}; this.mapa = new Map(); this.toca = false;
-    this.e = {}; for (const id of ['hud', 'danos', 'mira', 'marca', 'marcas', 'fx', 'anuncio', 'aviso', 'caido', 'equipo', 'puntos', 'sumas', 'ronda', 'bebidas', 'arma', 'municion', 'lanza', 'dice', 'tabla', 'nota', 'reto', 'grande']) this.e[id] = $('#' + id);
+    this.e = {}; for (const id of ['hud', 'danos', 'mira', 'marca', 'marcas', 'fx', 'anuncio', 'aviso', 'caido', 'equipo', 'puntos', 'sumas', 'ronda', 'bebidas', 'arma', 'municion', 'lanza', 'dice', 'tabla', 'nota', 'reto', 'grande', 'meta', 'chaleco']) this.e[id] = $('#' + id);
     this.cola = []; this.tA = 0; this.tD = 0; this.ver = 500; this.notaI = -1;
   }
   // pinta solo si cambió
@@ -48,7 +49,7 @@ export class Hud {
   }
   // la nota se abre encima; main congela la mirada mientras tanto
   nota(i, alCerrar) {
-    const [t, x] = NOTAS_TEXTO[i], e = this.e.nota; this.notaI = i; e.querySelector('h2').textContent = t;
+    const [t, x] = (ID === 'balneario' ? NOTAS_MAR : NOTAS_TEXTO)[i], e = this.e.nota; this.notaI = i; e.querySelector('h2').textContent = t;
     e.querySelector('article>div').innerHTML = x.split('\n\n').map(p => `<p>${esc(p)}</p>`).join('');
     e.hidden = false; this.alCerrar = alCerrar; const b = e.querySelector('button'); b.onclick = () => this.cierraNota(); b.focus({ preventScroll: true });
   }
@@ -93,6 +94,8 @@ export class Hud {
       x.hidden = !(q && vivo); if (x.hidden) return; x.className = q.listo ? 'listo' : '';
       x.innerHTML = `<b>${esc(q.texto)}</b><span>${q.listo ? `Cumplido, +${q.paga}` : `${q.van} de ${q.n}, paga ${q.paga}`}</span><div class="barra"><i style="--p:${Math.min(1, q.van / q.n)}"></i></div><em>${[0, 1, 2].map(i => `<i class="${i < (s.hechos % 3 || (s.hechos && q.listo ? 3 : 0)) ? 'va' : ''}"></i>`).join('')}</em>`;
     });
+    const me = s.meta; this.si('meta', me && vivo ? me.join('|') : '', x => { x.hidden = !(me && vivo); if (x.hidden) return; x.innerHTML = `<b>${esc(me[0])}</b><span>${esc(me[1])}</span>${me[2] == null ? '' : `<div class="barra"><i style="--p:${me[2].toFixed(3)}"></i></div>`}`; });
+    this.si('chaleco', vivo && yo.chaleco > 0 ? Math.ceil(yo.chaleco / 5) : '', (x, v) => { x.hidden = v === ''; if (!x.hidden) x.firstElementChild.style.setProperty('--p', Math.min(1, yo.chaleco / 100)); });
     const g = s.grande; this.si('grande', g ? [g.nombre, g.queda.toFixed(2), g.abre, g.pista].join('|') : '', x => {
       x.hidden = !g; if (!g) return; x.className = g.abre ? 'abre' : ''; x.innerHTML = `<b>${esc(g.nombre)}</b><div class="barra"><i style="--p:${g.queda.toFixed(3)}"></i></div><span>${esc(g.pista)}</span>`;
     });

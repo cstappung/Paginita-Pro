@@ -35,8 +35,9 @@ test('los lanzamientos y el sartenazo duran lo que dice el arsenal', () => {
   assert.equal(ACCIONES.golpea.dura, ARSENAL.sarten.cadencia);
 });
 test('los modelos caben en el presupuesto', () => {
-  let total = 0; for (const f of fs.readdirSync(path.join(A, 'modelos'))) total += fs.statSync(path.join(A, 'modelos', f)).size;
-  assert.ok(total < 5.9e6, `${(total / 1e6).toFixed(2)} MB entre todos`);
+  // Las dos del balneario se bajan solo en ese mapa: van con su propio tope.
+  let total = 0, mar = 0; for (const f of fs.readdirSync(path.join(A, 'modelos'))) { const t = fs.statSync(path.join(A, 'modelos', f)).size; if (/^(burbujera|centella)\./.test(f)) mar += t; else total += t; }
+  assert.ok(total < 5.9e6, `${(total / 1e6).toFixed(2)} MB entre todos`); assert.ok(mar < 1.1e6, `${(mar / 1e6).toFixed(2)} MB las del balneario`);
   for (const id of [...Object.keys(ARSENAL), 'duro', 'gallina']) { const { mallas, vidrio } = cabecera(id), t = (m) => (m ? m.ni / 3 : 0); assert.ok(t(mallas[0]) + t(mallas[vidrio]) < 40000, `${id}: ${t(mallas[0])} triángulos`); assert.ok(t(mallas[1]) <= 2500, `${id} en el mapa: ${t(mallas[1])}`); }
 });
 
@@ -46,7 +47,7 @@ function escenario() {
   const anda = (seg, e = {}) => { for (let t = 0; t < seg; t += 1 / 60) vista.paso(1 / 60, { ...E, ...(typeof e === 'function' ? e(t / seg) : e) }); escena.updateMatrixWorld(true); escena.traverse((o) => { for (const x of o.matrixWorld.elements) if (!Number.isFinite(x)) assert.fail(`${o.name || o.type} quedó roto`); }); };
   return { escena, camara, vista, oido, anda };
 }
-test('las trece armas salen, disparan, apuntan y recargan sin romperse', () => {
+test('todas las armas salen, disparan, apuntan y recargan sin romperse', () => {
   const { vista, oido, anda } = escenario();
   for (const id of Object.keys(ARSENAL)) for (const mejorada of [false, true]) {
     const d = ARSENAL[id]; vista.equipa(id, { mejorada }); anda(d.sacar + .1); vista.dispara({ ultima: false }); anda(.3, { gatillo: true, mov: 1, sprint: 1 }); vista.enSeco(); vista.aterriza(1); anda(.2, { apunta: 1, aire: true });
