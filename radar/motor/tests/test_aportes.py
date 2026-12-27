@@ -162,7 +162,7 @@ class Descanso(unittest.TestCase):
         from app import scrapers, turnos
         http = SimpleNamespace(fetch=lambda url, retries=3: SimpleNamespace(status="ok"))
         guardado = {}
-        muro = {"estado": "blocked", "total": None, "paginas": None, "pruebas": [], "corte": None}
+        muro = {"estado": "blocked", "total": None, "paginas": None, "pruebas": [], "cortes": []}
 
         def correr(est):
             salida = io.StringIO()

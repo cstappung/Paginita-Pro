@@ -11,6 +11,8 @@ donde sigue. El orden: primero la que quedó a medias, luego las nunca leídas (
 después las que hace más tiempo no se leen. Una búsqueda recién leída descansa `descanso_dias`.
 
 - Leída hasta el final: lo que no apareció en la vuelta suma una ausencia (db.registrar_ausencias; dos = baja).
+- Si se sabe cuántas páginas deja ver el portal (`max_paginas`) y la búsqueda no cabe, se divide sin gastar las
+  42: las partes por dormitorios la cubren entera. Una parte que tampoco cabe se vuelve a dividir, por barrio.
 - El portal no deja pasar de cierta página (página vacía o repetida antes del total): queda `tope` y, si el scraper
   sabe `dividir` (Portal Inmobiliario: por dormitorios; TocToc: por barrio), se agregan esas partes como búsquedas
   propias. Una parte que informa tantos avisos como la búsqueda completa no filtró nada: se descarta sola.
@@ -34,6 +36,7 @@ from .scrapers import SCRAPERS, PoliteSession, SourceBlocked, StopRequested
 log = logging.getLogger(__name__)
 
 MAX_FALLOS = 3            # páginas ilegibles seguidas antes de dejarlo para otro día
+MAX_RAROS = 12            # barrios seguidos sin un listado que se entienda: ahí el problema no son los barrios
 VUELTA_VIEJA_DIAS = 10    # una vuelta a medias más vieja que esto se empieza de nuevo
 PAGINAS_CON_CORTES = 5    # de una búsqueda ya dividida, la completa solo se mira por encima
 SIN_FILTRO = 0.97         # una parte con más de esto del total no filtró nada
@@ -107,7 +110,9 @@ def leer(source: str, paginas: int, http: PoliteSession | None = None, descanso_
     http = http or PoliteSession(should_stop=parar)
     res: dict[str, Any] = {"status": "done", "paginas": 0, "avisos": 0, "nuevos": 0, "bajas": 0, "mensaje": ""}
     try:
-        _leer(sc(http), source, paginas, descanso_dias, res)
+        scraper = sc(http)
+        _dividir_pendientes(scraper, source)
+        _leer(scraper, source, paginas, descanso_dias, res)
     except SourceBlocked:
         res.update(status="blocked", mensaje="el portal pidió verificación")
     except StopRequested:
@@ -120,7 +125,7 @@ def leer(source: str, paginas: int, http: PoliteSession | None = None, descanso_
 
 
 def _leer(scraper: Any, source: str, paginas: int, descanso_dias: float, res: dict[str, Any]) -> None:
-    fallos = 0
+    fallos = raros = 0
     saltar: set[tuple] = set()          # las que fallaron hoy
     while res["paginas"] < paginas:
         ahora = datetime.now(timezone.utc)
@@ -144,7 +149,13 @@ def _leer(scraper: Any, source: str, paginas: int, descanso_dias: float, res: di
             raise SourceBlocked(source)
         nombre = " · ".join(x for x in (source, t["operation"], t["ptype"], t["corte"], t["comuna"]) if x)
         # sin avisos y sin total no se sabe qué pasó, salvo que sea una página de más (ahí es el tope del portal)
-        ilegible = estado == "error" or (estado == "ok" and not avisos and total is None and page == 0)
+        vacio = estado == "ok" and not avisos and total is None and page == 0
+        raros = raros + 1 if vacio else 0
+        if raros >= MAX_RAROS:
+            res.update(status="error", mensaje="el portal no entrega los barrios como se espera")
+            return
+        # en un barrio lo más probable es que el portal no lo conozca por ese nombre
+        ilegible = estado == "error" or (vacio and "/" not in t["corte"])
         if ilegible:
             fallos += 1
             log.warning("%s: página %d ilegible", nombre, page + 1)
@@ -158,6 +169,9 @@ def _leer(scraper: Any, source: str, paginas: int, descanso_dias: float, res: di
             vacia = estado == "ok" and total == 0
             _poner(source, t, desde=None, cerrada_at=db.now_iso(), total=total, leidos=0, descartada=int(not vacia))
             log.info("%s: %s", nombre, "sin avisos" if vacia else "no existe o no divide; no se usa más")
+            otra = None if vacia else scraper.otra_forma(t["corte"], t["comuna"])
+            if otra:
+                _dividir(source, t, (otra,))
             continue
         total = total if total is not None else t["total"]
         repetidos, nuevos = _guardar(source, t, avisos)
@@ -166,16 +180,25 @@ def _leer(scraper: Any, source: str, paginas: int, descanso_dias: float, res: di
         leidos = t["leidos"] + len(avisos) - repetidos
         log.info("%s: página %d → %d avisos, %d nuevos (de %s)", nombre, page + 1, len(avisos), nuevos, total)
         # vacía, o el portal repite la última, o no hay más páginas que esta
-        agotada = not avisos or (page > 0 and repetidos == len(avisos)) or scraper.una_pagina
-        if (total is not None and (page + 1) * scraper.page_size >= total) or (total is None and agotada):
+        de_mas = not avisos or (page > 0 and repetidos == len(avisos))
+        agotada = de_mas or scraper.una_pagina or page + 1 == scraper.max_paginas
+        cabe = not scraper.max_paginas or total is None or total <= scraper.max_paginas * scraper.page_size
+        if t["corte"] and page > 0 and _no_filtra(source, t, total):
+            # empezó filtrando y ya no: el portal volvió a la búsqueda completa
+            _poner(source, t, desde=None, pagina=0, leidos=leidos, cerrada_at=db.now_iso(), tope=page)
+            log.info("%s: dejó de filtrar en la página %d", nombre, page + 1)
+        elif (total is not None and (page + 1) * scraper.page_size >= total) or (total is None and agotada):
             res["bajas"] += _cerrar(source, t, total, leidos, completa=total is not None)
         elif agotada:
-            tope = page + int(scraper.una_pagina)
+            tope = page + int(not de_mas)
             _poner(source, t, desde=None, pagina=0, leidos=leidos, total=total, cerrada_at=db.now_iso(), tope=tope)
             log.info("%s: el portal solo deja ver %d páginas de %d avisos", nombre, tope, total)
-            _dividir(source, t, scraper.dividir(t["corte"]))
-        elif t["tope"] and not t["corte"] and page + 1 >= PAGINAS_CON_CORTES and _tiene_cortes(source, t):
-            _poner(source, t, desde=None, pagina=0, leidos=leidos, total=total, cerrada_at=db.now_iso())
+            _dividir(source, t, _partes(scraper, source, t))
+        elif page + 1 >= PAGINAS_CON_CORTES and scraper.cortes and (
+                (not cabe and not t["corte"]) or (t["tope"] and _tiene_cortes(source, t))):
+            _poner(source, t, desde=None, pagina=0, leidos=leidos, total=total, cerrada_at=db.now_iso(),
+                   tope=t["tope"] or scraper.max_paginas)
+            _dividir(source, t, _partes(scraper, source, t))
         else:
             _poner(source, t, pagina=page + 1, leidos=leidos, total=total)
 
@@ -235,6 +258,25 @@ def _ausentes_de_la_parte(c: Any, source: str, t: dict[str, Any]) -> int:
     return len(bajas)
 
 
+def _partes(scraper: Any, source: str, t: dict[str, Any]) -> tuple[str, ...]:
+    with db.session() as c:
+        barrios = [r[0] for r in c.execute(
+            "SELECT barrio FROM listings WHERE source=? AND comuna=? AND operation=? AND ptype=? AND barrio IS NOT NULL "
+            "GROUP BY barrio HAVING COUNT(*)>=2 ORDER BY COUNT(*) DESC LIMIT 40",
+            (source, COMUNAS_BY_SLUG[t["comuna"]].nombre, t["operation"], t["ptype"]))]
+    return scraper.dividir(t["corte"], t["comuna"], barrios)
+
+
+def _dividir_pendientes(scraper: Any, source: str) -> None:
+    """Divide lo que quedó topado en vueltas anteriores (sin esperar a releerlo) y olvida las divisiones viejas."""
+    with db.session() as c:
+        c.executemany("DELETE FROM turnos WHERE source=? AND corte=?", [(source, x) for x in scraper.cortes_viejos])
+        topadas = [dict(r) for r in c.execute("SELECT * FROM turnos WHERE source=? AND tope IS NOT NULL AND descartada=0 "
+                                              "AND desde IS NULL", (source,))]
+    for t in topadas:
+        _dividir(source, t, _partes(scraper, source, t))
+
+
 def _dividir(source: str, t: dict[str, Any], cortes: tuple[str, ...]) -> None:
     with db.session() as c:
         c.executemany("INSERT OR IGNORE INTO turnos(source, comuna, operation, ptype, corte, orden) VALUES(?,?,?,?,?,?)",
@@ -243,17 +285,21 @@ def _dividir(source: str, t: dict[str, Any], cortes: tuple[str, ...]) -> None:
 
 
 def _no_filtra(source: str, t: dict[str, Any], total: int | None) -> bool:
+    # la búsqueda de la que salió: la completa, o la de esos dormitorios si es de un barrio
+    madre = t["corte"].partition("/")[0] if "/" in t["corte"] else ""
     with db.session() as c:
-        r = c.execute("SELECT total FROM turnos WHERE source=? AND comuna=? AND operation=? AND ptype=? AND corte=''",
-                      (source, t["comuna"], t["operation"], t["ptype"])).fetchone()
+        r = c.execute("SELECT total FROM turnos WHERE source=? AND comuna=? AND operation=? AND ptype=? AND corte=?",
+                      (source, t["comuna"], t["operation"], t["ptype"], madre)).fetchone()
     return total is None or bool(r and r[0] and total >= SIN_FILTRO * r[0])
 
 
 def _tiene_cortes(source: str, t: dict[str, Any]) -> bool:
+    """Si ya se leyó alguna de las partes en que se dividió."""
     with db.session() as c:
-        return c.execute("SELECT 1 FROM turnos WHERE source=? AND comuna=? AND operation=? AND ptype=? AND corte<>'' "
-                         "AND descartada=0 AND cerrada_at IS NOT NULL LIMIT 1",
-                         (source, t["comuna"], t["operation"], t["ptype"])).fetchone() is not None
+        return c.execute("SELECT 1 FROM turnos WHERE source=? AND comuna=? AND operation=? AND ptype=? AND corte<>? "
+                         "AND corte LIKE ? AND descartada=0 AND total>0 AND cerrada_at IS NOT NULL LIMIT 1",
+                         (source, t["comuna"], t["operation"], t["ptype"], t["corte"],
+                          f"{t['corte']}/%" if t["corte"] else "%")).fetchone() is not None
 
 
 def avance(source: str) -> dict[str, int]:
@@ -273,16 +319,18 @@ def topes(source: str) -> list[dict[str, Any]]:
         return [{"busqueda": " · ".join(x for x in clave(r) if x), "total": r["total"],
                  **({"no_filtra": True} if r["descartada"] else {"paginas": r["tope"]})}
                 for r in c.execute("SELECT * FROM turnos WHERE source=? AND (tope IS NOT NULL OR descartada=1) "
-                                   "ORDER BY orden LIMIT 40", (source,))]
+                                   "ORDER BY descartada, orden LIMIT 90", (source,))]
 
 
-def sondear(source: str, http: PoliteSession | None = None, comuna: str = "providencia") -> dict[str, Any]:
-    """Prueba corta (a lo más cuatro páginas) de lo que la lectura por turnos supone de un portal: que responde, hasta
+def sondear(source: str, http: PoliteSession | None = None, comuna: str = "providencia",
+            barrio: str = "Las Lilas") -> dict[str, Any]:
+    """Prueba corta (a lo más seis páginas) de lo que la lectura por turnos supone de un portal: que responde, hasta
     qué página deja llegar y si las divisiones filtran. No guarda avisos. Se detiene con el primer rechazo.
-    Devuelve {"estado", "total", "paginas", "pruebas": [{"pagina", "estado", "avisos", "repetidos"}], "corte"}."""
+    Devuelve {"estado", "total", "paginas", "pruebas": [{"pagina", "estado", "avisos", "repetidos"}],
+    "cortes": [{"nombre", "estado", "total", "avisos", "filtra"}]}."""
     sc = SCRAPERS[source](http or PoliteSession())
     estado, avisos, total = sc.pagina("venta", "departamento", comuna, 0)
-    res: dict[str, Any] = {"estado": estado, "total": total, "pruebas": [], "corte": None,
+    res: dict[str, Any] = {"estado": estado, "total": total, "pruebas": [], "cortes": [],
                            "paginas": -(-total // sc.page_size) if total else None}
     if estado != "ok" or not avisos or not total:
         if estado == "ok":
@@ -297,13 +345,14 @@ def sondear(source: str, http: PoliteSession | None = None, comuna: str = "provi
         if estado == "blocked":
             res["estado"] = estado
             return res
-    if sc.cortes:
-        corte = sc.cortes[1]
+    dos = next((x for x in sc.cortes if x.startswith("2-")), "")
+    for corte in dict.fromkeys(x for x in (dos, *sc.cortes[-1:], *(sc.dividir(dos, comuna, [barrio]) if dos else ())) if x):
         estado, avisos, parte = sc.pagina("venta", "departamento", comuna, 0, corte)
-        res["corte"] = {"nombre": corte, "estado": estado, "total": parte, "avisos": len(avisos),
-                        "filtra": bool(estado == "ok" and avisos and parte and parte < SIN_FILTRO * total)}
+        res["cortes"].append({"nombre": corte, "estado": estado, "total": parte, "avisos": len(avisos),
+                              "filtra": bool(estado == "ok" and avisos and parte and parte < SIN_FILTRO * total)})
         if estado == "blocked":
             res["estado"] = estado
+            break
     return res
 
 
