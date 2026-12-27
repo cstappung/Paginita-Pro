@@ -68,6 +68,9 @@ export class Pose {
   // Un hueso que mira como quiera, sin seguir el giro del padre.
   suelto(i, rx, ry, rz, s = 1) { this.lugar(i); this.s[i] = this.s[this.m.padre[i]] * s; qEuler(this.q, i * 4, rx, ry, rz); }
   punto(i, x, y, z, o) { const m = this.m.p, s = this.s[i]; qGira(o, this.q, i * 4, (x - m[i * 3]) * s, (y - m[i * 3 + 1]) * s, (z - m[i * 3 + 2]) * s); o[0] += this.p[i * 3]; o[1] += this.p[i * 3 + 1]; o[2] += this.p[i * 3 + 2]; return o; }
+  // Orienta el hueso i: la dirección d0 del molde queda en d (y su doblez u0 en u).
+  dirige(i, dx, dy, dz, ax, ay, az, ux, uy, uz, vx = ux, vy = uy, vz = uz) { qLleva(this.q, i * 4, [dx, dy, dz], [ux, uy, uz], [ax, ay, az], [vx, vy, vz]); }
+  apuntaD(i, dx, dy, dz, d0) { this.lugar(i); this.s[i] = this.s[this.m.padre[i]]; this.dirige(i, dx, dy, dz, d0[0], d0[1], d0[2], 0, 0, 1); }
   // Escribe las matrices 3x4 (tres textos por hueso), ya puestas en el mundo.
   escribe(sal, i0, x, y, z, yaw) {
     const c = Math.cos(yaw), s = Math.sin(yaw), { q, p, m, n = m.n } = this;

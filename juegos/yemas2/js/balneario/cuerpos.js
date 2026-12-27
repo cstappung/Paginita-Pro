@@ -27,13 +27,13 @@ export async function traeCuerpo(nombre, { lado = 1024, renderer = null } = {}) 
 // 0 daño, brillo, disolver, hinchado · 1 tinte rgb + azar · 2-5 hoyos (en la postura de molde) · 6 mojado, golpe, corona, -
 export const DATOS = 7;
 const LEE = `
-uniform highp sampler2D uHuesos; uniform float uNH, uEsc; attribute vec4 aHueso, aPeso;
+uniform highp sampler2D uHuesos; uniform float uNH, uEsc; attribute vec4 aHueso, aPeso; attribute float aFila;
 varying vec3 vMolde; varying vec4 vD0, vD1, vD6; varying vec4 vH0, vH1, vH2, vH3;
 vec4 lh(float f, float c) { return texelFetch(uHuesos, ivec2(int(c), int(f)), 0); }
 mat4 hueso(float f, float h) { vec4 a = lh(f, h*3.), b = lh(f, h*3.+1.), c = lh(f, h*3.+2.); return mat4(a.x,b.x,c.x,0., a.y,b.y,c.y,0., a.z,b.z,c.z,0., a.w,b.w,c.w,1.); }
 `;
 const FILA = `
-  float fila = float(gl_InstanceID) + uFila0; vec3 molde = position.xyz * uEsc; float peso = aPeso.x + aPeso.y + aPeso.z + aPeso.w;
+  float fila = aFila; vec3 molde = position.xyz * uEsc; float peso = aPeso.x + aPeso.y + aPeso.z + aPeso.w;
   mat4 MH = (hueso(fila, aHueso.x) * aPeso.x + hueso(fila, aHueso.y) * aPeso.y + hueso(fila, aHueso.z) * aPeso.z + hueso(fila, aHueso.w) * aPeso.w) / peso;
   float d0c = uNH * 3.; vD0 = lh(fila, d0c); vD1 = lh(fila, d0c+1.); vH0 = lh(fila, d0c+2.); vH1 = lh(fila, d0c+3.); vH2 = lh(fila, d0c+4.); vH3 = lh(fila, d0c+5.); vD6 = lh(fila, d0c+6.); vMolde = molde;
 `;
@@ -47,9 +47,9 @@ export function vesteCuerpo(c, u, baja = false) {
   const uni = { ...u, tDatos: { value: c.nor }, tOrl: { value: c.orl } };
   const extra = s => {
     Object.assign(s.uniforms, uni);
-    s.vertexShader = 'uniform float uFila0;' + LEE + s.vertexShader.replace('#include <beginnormal_vertex>', `${FILA}\n vec3 objectNormal = normalize(mat3(MH) * normal.xyz);`)
+    s.vertexShader = LEE + s.vertexShader.replace('#include <beginnormal_vertex>', `${FILA}\n vec3 objectNormal = normalize(mat3(MH) * normal.xyz);`)
       .replace('#include <begin_vertex>', 'vec3 transformed = (MH * vec4(molde, 1.)).xyz;').replace('#include <defaultnormal_vertex>', 'vec3 transformedNormal = normalMatrix * objectNormal;');
-    s.fragmentShader = `uniform sampler2D tDatos, tOrl; uniform vec3 uYema; uniform float uTie; varying vec3 vMolde; varying vec4 vD0, vD1, vD6, vH0, vH1, vH2, vH3; float hoyoN, orlR; vec3 orl;${RUIDO}
+    s.fragmentShader = `uniform sampler2D tDatos, tOrl; uniform vec3 uYema; varying vec3 vMolde; varying vec4 vD0, vD1, vD6, vH0, vH1, vH2, vH3; float hoyoN, orlR; vec3 orl;${RUIDO}
       float hoyo(vec4 h, float n) { if (h.w <= 0.) return 9.; return length(vMolde - h.xyz) / h.w + (n - .5) * .7; }\n` + s.fragmentShader
       .replace('#include <map_fragment>', `#include <map_fragment>
         orl = texture2D(tOrl, vMapUv).rgb; float tinte = texture2D(tDatos, vMapUv).b; float ru = rui(vMolde * 34.);
@@ -62,13 +62,13 @@ export function vesteCuerpo(c, u, baja = false) {
         diffuseColor.rgb *= mix(1., .62, vD6.x);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(orl.g, orl.g * .45 + .04, vD6.x * (1. - orl.g * .3)); roughnessFactor = clamp(mix(roughnessFactor, .12, hi), .06, 1.);')
       .replace('#include <aomap_fragment>', `float rincon = orl.r; reflectedLight.indirectDiffuse *= rincon; reflectedLight.indirectSpecular *= rincon * rincon; reflectedLight.directSpecular *= mix(.3, 1., rincon);`)
-      .replace('#include <emissivemap_fragment>', `vec3 luzP = pow(diffuseColor.rgb, vec3(1.15)) * orl.b * vD0.y; totalEmissiveRadiance += luzP * 2.6 + uYema * hi * .55 * vD0.y + vec3(.9, .85, .7) * vD6.y * .12;`);
+      .replace('#include <emissivemap_fragment>', `vec3 luzP = pow(diffuseColor.rgb, vec3(1.15)) * orl.b * vD0.y; totalEmissiveRadiance += luzP * 2.6 + uYema * hi * .55 * vD0.y + vec3(.9, .85, .7) * vD6.y * .045;`);
   };
   extra.clave = 'bicho' + (baja ? 0 : 1); conLuz(m, extra); m.userData.uni = uni; return m;
 }
 /** Sombra de los cuerpos: la misma postura, sin colores. */
 export function sombraCuerpo(u) {
   const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
-  m.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.vertexShader = 'uniform float uFila0;' + LEE + s.vertexShader.replace('#include <begin_vertex>', `${FILA}\n vec3 transformed = (MH * vec4(molde, 1.)).xyz;`); };
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.vertexShader = LEE + s.vertexShader.replace('#include <begin_vertex>', `${FILA}\n vec3 transformed = (MH * vec4(molde, 1.)).xyz;`); };
   m.customProgramCacheKey = () => 'bichoS'; return m;
 }

@@ -41,7 +41,7 @@ const control = new Control(lienzo, {
   alHablar: (on) => { if (!red.local) red.post('hablar', { on }); },
 });
 
-let configurada;
+let configurada, HordaMapa = null;
 const conConfig = new Promise((ok) => { configurada = ok; });
 const red = new Red({
   alConfig: () => configurada(),
@@ -76,11 +76,14 @@ async function carga() {
   await armas.carga(['cascarita', 'sarten', ...PARED.map((p) => p.id).filter((id) => ARSENAL[id])]);
   avance(.12, mapa === 'nidal' ? 'Armando la granja' : 'Armando el balneario');
   mundo = new Mundo(renderer, calidad);
+  // Los enemigos del balneario son otros: se traen mientras se arma el mapa.
+  const bichos = mapa === 'balneario' ? import('./balneario/bichos.js').then((m) => m.traeHorda(renderer, calidad)) : null;
   await mundo.carga((p, texto) => avance(.12 + p * .66, texto));
   muebles = new Muebles(mundo, armas);
   muebles.laminas = mundo.rotulos;
   muebles.arma();
   mundo.termina(muebles);
+  HordaMapa = await bichos;
   avance(.84, 'Sacando brillo a las cáscaras');
   pintor = new Pintor(renderer, calidad);
   vista = armas.crearVista({ escena: escArma, camara: camArma, calidad, alSonar: (n, id) => sonido.mano(n, id) });
@@ -100,7 +103,7 @@ async function carga() {
 }
 
 function arma() {
-  juego = new Juego({ mundo, muebles, armas, vista, pintor, hud, sonido, control, red, calidad, escArma, camArma, lienzo });
+  juego = new Juego({ mundo, muebles, armas, vista, pintor, hud, sonido, control, red, calidad, escArma, camArma, lienzo, Horda: HordaMapa });
   balancea();
   juego.alFin = (r) => { jugando = false; control.activo = false; control.libera(); setTimeout(() => termino(r), 1700); };
 }

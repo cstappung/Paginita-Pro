@@ -305,5 +305,5 @@ def fabrica(B, mats, paso, caras, lejos, lado=1024, talla=1., mezcla=.003):
         if len(a) % 4: a += b'\0' * (4 - len(a) % 4)
         meta['partes'].append([len(V), len(T) * 3, esc]); part.append(a)
     open(SAL + B.nombre + '.bin', 'wb').write(b''.join(part)); json.dump(meta, open(SAL + B.nombre + '.json', 'w'), separators=(',', ':'))
-    for q, x, c in zip(imgs, ('', '_n', '_o'), (86, 88, 84)): Image.fromarray(q).save(f'{SAL}{B.nombre}{x}.webp', quality=c, method=5)
+    for q, x, c in zip(imgs, ('', '_n', '_o'), (84, 80, 80)): Image.fromarray(q).save(f'{SAL}{B.nombre}{x}.webp', quality=c, method=5)
     print(B.nombre, 'lista', round(time.time() - t0, 1), [os.path.getsize(f'{SAL}{B.nombre}{x}') // 1024 for x in ('.bin', '.webp', '_n.webp', '_o.webp')], 'KB', flush=True)
