@@ -29,7 +29,8 @@ const prepara = async s => {
   });
 };
 /* El segundo mapa, solo para su novedad: el muelle bajo la lluvia, la horda del
-   mar y la Burbujera, que los va dejando flotando. */
+   mar de frente y dos que quedan encerrados en burbujas. Sin arma en la mano:
+   taparía a la mitad. */
 const preparaMar = async s => {
   await s.p.waitForFunction(() => window.__y2 && window.__y2.listo, null, { timeout: 120000 });
   await s.ev(async () => {
@@ -37,17 +38,17 @@ const preparaMar = async s => {
     const p = Y.juego, k = p.control, yo = p.yo, h = p.D.h; let t = 0, n = 9e8;
     for (const q of M.PUERTAS) p.D.pide(p.uid, n++, "puerta:" + q.id);
     p.D.pide(p.uid, n++, "luz"); yo.max = yo.vida = 1e6; p.D.ronda = 8; h.ronda = 8; h.quedan = 0; h.l.length = 0;
-    yo.p.x = -1.2; yo.p.z = -12.5; await p.armas.carga(["burbujera"]); yo.recibe("burbujera"); const P = p.pintor, pinta = P.pinta.bind(P); P.pinta = () => {};
+    yo.p.x = -1.2; yo.p.z = -12.5; const P = p.pintor, pinta = P.pinta.bind(P), sinArma = (e, c, a, ...r) => pinta(e, c, null, ...r); P.pinta = () => {};
     /* Nadie salta ni escupe: taparían la vista. */
-    const quieto = () => { h.quedan = 0; for (const z of h.l) if (z.est === "salta" || z.est === "escupe") { z.est = "anda"; z.p = 0; } yo.vida = yo.max; yo.arma.bal = 6; };
-    for (let i = 0; i < 230; i++) { quieto(); yo.yaw = -.27; yo.pitch = .07; Y.paso(1 / 60); }
-    for (const [tipo, x, z] of [["podrido", -1.5, -17.6], ["hinchado", 2, -18.6], ["escupidor", -3.9, -19.2], ["podrido", .5, -20], ["clueca", -.6, -24.6], ["polluelo", .1, -16.6], ["podrido", 4.4, -21.5], ["podrido", -2.6, -22], ["hinchado", 2.6, -24]]) h.nuevo(tipo, x, 0, z, { vel: tipo === "polluelo" ? 1 : .75 });
-    for (let i = 0; i < 24; i++) { quieto(); Y.paso(1 / 60); } P.pinta = pinta;
-    const tiros = [[.6, -1.3, 1.2, -17], [2.5, 1.8, 1.2, -17.6]];
+    const quieto = () => { h.quedan = 0; for (const z of h.l) if (z.est === "salta" || z.est === "escupe") { z.est = "anda"; z.p = 0; } yo.vida = yo.max; };
+    for (let i = 0; i < 5; i++) { quieto(); yo.yaw = -.27; yo.pitch = .07; Y.paso(1 / 60); }
+    for (const [tipo, x, z] of [["podrido", -1.25, -16.9], ["hinchado", 2.2, -17.9], ["escupidor", -3.5, -18.2], ["podrido", .6, -18.9], ["clueca", -.5, -22.6], ["polluelo", .5, -15.9], ["podrido", 4.7, -20.6], ["podrido", -2.7, -21], ["hinchado", 3.2, -23]]) h.nuevo(tipo, x, 0, z, { vel: tipo === "polluelo" ? .5 : .5 });
+    for (let i = 0; i < 24; i++) { quieto(); Y.paso(1 / 60); } P.pinta = sinArma;
+    const van = [[.8, 1], [1.5, 3], [2.4, 6]], quien = h.l.map(z => z.id);
     window.anda = dt => {
-      quieto(); t += dt; const q = tiros.find(q => t > q[0] - .5 && t < q[0] + .25); let a = -.27 + Math.sin(t * .9) * .02, b = .07;
-      if (q) { a = a * .5 + .5 * Math.atan2(yo.p.x - q[1], yo.p.z - q[3]); b = 0; } yo.yaw += (a - yo.yaw) * Math.min(1, dt * 5); yo.pitch += (b - yo.pitch) * Math.min(1, dt * 5);
-      if (q && !q.ya && t >= q[0]) { q.ya = 1; k.aprieta("fuego", true); } else k.aprieta("fuego", false); Y.paso(dt);
+      quieto(); t += dt; yo.yaw = -.27 + Math.sin(t * .9) * .025; yo.pitch = .07;
+      for (const v of van) if (!v.ya && t >= v[0]) { v.ya = 1; h.golpea(quien[v[1]], 1, "b", p.uid); }
+      Y.paso(dt);
     };
   });
 };
