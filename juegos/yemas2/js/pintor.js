@@ -39,7 +39,12 @@ void main(){
   k=mix(k,k*uTinte,borde*.6);
   k=mix(k,vec3(1.),uFlash);
   // La tinta del pulpo: chorros negros que resbalan por la vista.
-  if(uTinta>0.){ vec2 q=c*vec2(uAspecto,1.)*3.; float s=0.; for(int j=0;j<7;j++){ float w=float(j); vec2 p=(vec2(azar(vec2(w,1.7)),azar(vec2(w,4.1)))-.5)*vec2(4.2,2.4); vec2 e=q-p; float cae=(1.-uTinta)*1.5*azar(vec2(w,8.3)); e.y+=cae*.4; e.y*=e.y>0.?1./(1.+cae*2.):1.; float a=atan(e.y,e.x); s+=smoothstep(.0,.12,(.34+.3*azar(vec2(w,2.9))+.05*sin(a*7.+w)+.03*sin(a*13.-w))*uTinta-length(e)); } k=mix(k,vec3(.012,.008,.022)+.05*smoothstep(.6,1.,s)*(1.-smoothstep(1.,1.6,s)),clamp(s,0.,1.)*.94); }
+  if(uTinta>0.){ vec2 q=c*vec2(uAspecto,1.)*3.; float s=0.; q+=.05*vec2(sin(q.y*3.1+1.),sin(q.x*2.7));
+    for(int j=0;j<8;j++){ float w=float(j); vec2 p=(vec2(azar(vec2(w,1.7)),azar(vec2(w,4.1)))-.5)*vec2(4.4,2.5),e=q-p; float r=(.16+.34*azar(vec2(w,2.9)))*sqrt(uTinta),a=atan(e.y,e.x),cae=(1.-uTinta)*(.6+1.6*azar(vec2(w,8.3)));
+      float m=length(e)-r*(1.+.07*sin(a*3.+w*2.)+.05*sin(a*5.-w)); // la mancha
+      float x=abs(e.x-r*.25*sin(w*5.)),y=clamp(-e.y,0.,r+cae); m=min(m,length(vec2(x,-e.y-y))-r*mix(.34,.12,y/(r+cae))); // y el chorro que cae
+      s+=smoothstep(.05,-.05,m)+.35*smoothstep(.02,-.16,m); }
+    float b=smoothstep(.55,.95,s)*(1.-smoothstep(.95,1.25,s)); k=mix(k,vec3(.0022,.0014,.0048)+vec3(.010,.009,.018)*b,smoothstep(0.,.9,s)*.97); }
   k=mix(k*12.92,1.055*pow(max(k,vec3(1e-5)),vec3(1./2.4))-.055,step(vec3(.0031308),k));
   k+=(azar(gl_FragCoord.xy+fract(uT)*vec2(311.,173.))-.5)*uGrano;
   // Mira telescópica.

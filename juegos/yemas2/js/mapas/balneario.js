@@ -150,8 +150,8 @@ export const LENTES = [
 // arpón viejo, el pararrayos y el banco donde se arma la Centella.
 export const BOTELLAS = [{ x: -13.8, y: 2.7, z: 36.9 }, { x: 44.9, y: 2.2, z: 21.1 }, { x: -44.3, y: -0.7, z: -10.4 }];
 export const CAMPANAS = [
-  { x: 8.55, z: -13.2, color: '#c8302a', luz: '#ff3a2a', nombre: 'roja', boya: [14.6, -9] }, { x: -8.55, z: -13.2, color: '#e8b82a', luz: '#ffc22a', nombre: 'amarilla', boya: [13.4, -18] },
-  { x: 8.55, z: -35.4, color: '#2f9a52', luz: '#3aff7a', nombre: 'verde', boya: [14.8, -27] }, { x: -8.55, z: -38, color: '#2a62c8', luz: '#3a8aff', nombre: 'azul', boya: [13.6, -37] },
+  { x: 8.55, z: -13.2, color: '#c8302a', luz: '#ff3a2a', nombre: 'roja', boya: [15, -19] }, { x: -8.55, z: -13.2, color: '#e8b82a', luz: '#ffc22a', nombre: 'amarilla', boya: [15.8, -25.5] },
+  { x: 8.55, z: -35.4, color: '#2f9a52', luz: '#3aff7a', nombre: 'verde', boya: [14.6, -32] }, { x: -8.55, z: -38, color: '#2a62c8', luz: '#3a8aff', nombre: 'azul', boya: [15.6, -38.5] },
 ];
 export const ARPON = { x: 0, z: -44.6 };
 export const PARARRAYOS = { x: -41, y: PLAYA, z: -15.5, r: 11, dura: 40, mata: 15 };

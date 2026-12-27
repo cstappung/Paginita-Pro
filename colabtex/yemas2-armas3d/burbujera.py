@@ -12,7 +12,7 @@ def disena():
     a = Arma('burbujera'); a.hueso('cargador', FR, suelto=True); a.hueso('turbina', (0, YC, .0700)); a.hueso('rueda', (0, RY, RZ)); a.hueso('palanca', (.0270, .0900, .0100))
     mango(a, 'crema', arm='cromo', med='laton'); guarda(a, 'cromo'); gatillo(a, 'coral')
     # --- cuerpo de secador: gordo atrás, se angosta hacia la boca ---
-    a.torno([(.0640, .0200), (.0640, .0385, .002), (.0560, .0412, .006), (.0300, .0420, .02), (-.0150, .0370, .05), (-.0600, .0270, .05), (-.1000, .0205, .02), (-.1080, .0195, .002), (-.1080, .0100)], 'menta', c=(0, YC, 0), seg=52, cerrado=True)
+    a.torno([(.0640, .0200), (.0640, .0385, .002), (.0560, .0412, .006), (.0300, .0420, .02), (-.0150, .0370, .05), (-.0600, .0270, .05), (-.1000, .0205, .02), (-.1080, .0195, .002), (-.1080, .0100)], 'menta', c=(0, YC, 0), seg=44, cerrado=True)
     a.placa([(-.0980, .0500, .004), (.0380, .0500, .004), (.0420, .0660, .008), (-.0900, .0780, .01)], .0250, 'menta', bisel=.0042, pasos=3)
     for z, r in ((.0400, .0420), (-.0380, .0322), (-.0960, .0212)): aro(a, z + .0026, z - .0026, r + .0014, r - .0060, 'cromo', b=.0009)
     if LOD.fino:
@@ -22,7 +22,7 @@ def disena():
             a.caja((0, .0412, .0180), (.0036, .0030, .0230), 'interior', bisel=.0008, r=.0016).gira('z', math.degrees(w) - 90, (0, 0, 0)).mueve(0, YC, 0).chica()
     a.texto('BURBUJERA', (-.0202, .0425, -.1760), .0074, 'coral', lado=-1, hondo=.0016); a.texto('BURBUJERA', (.0202, .0425, -.1270), .0074, 'coral', lado=1, hondo=.0016)
     # --- turbina con su rejilla ---
-    a.cil((0, YC, .0560), .0378, .0030, 'interior', seg=40); a.torno([(.0600, 0), (.0600, .0095, .002), (.0740, .0080, .004), (.0790, 0)], 'coral', 'turbina', (0, YC, 0), seg=26)
+    a.cil((0, YC, .0560), .0378, .0030, 'interior', seg=30); a.torno([(.0600, 0), (.0600, .0095, .002), (.0740, .0080, .004), (.0790, 0)], 'coral', 'turbina', (0, YC, 0), seg=26)
     for k in range(7):
         w = k * 2 * math.pi / 7; a.barre([(q * math.cos(w + t), YC + q * math.sin(w + t), .0665) for q, t in ((.0070, 0), (.0180, .10), (.0340, .30))], rect(-.0075, -.0009, .0075, .0009, .0006), 'crema', 'turbina', arriba=(math.sin(w) * .75, -math.cos(w) * .75, .66), suave=4, escala=lambda t: .55 + .60 * t)
     aro(a, .0800, .0610, .0400, .0375, 'cromo', seg=48, b=.0012)
@@ -30,7 +30,7 @@ def disena():
     for k in range(6): w = math.pi / 6 + k * math.pi / 3; a.barre([(q * math.cos(w), YC + q * math.sin(w), z) for q, z in ((.0390, .0770), (.0300, .0815), (.0180, .0835), (.0070, .0838))], circ(0, 0, .0010, 7), 'cromo', suave=3)
     a.cil((0, YC, .0840), .0085, .0030, 'laton', seg=24); a.solido(huevo(0, YC, .0046, giro_=0), .0853, .0862, 'coral', eje='z', bisel=.0004)
     # --- cañón de latón acampanado ---
-    a.torno([(-.1050, .0100), (-.1050, .0168, .001), (-.1200, .0150, .004), (-.1900, .0140, .02), (-.2250, .0170, .02), (-.2520, .0270, .002), (-.2535, .0258, .0006), (-.2260, .0140, .02), (-.1900, .0110, .02)], 'laton', c=(0, YC, 0), seg=44, cerrado=True)
+    a.torno([(-.1050, .0100), (-.1050, .0168, .001), (-.1200, .0150, .004), (-.1900, .0140, .02), (-.2250, .0170, .02), (-.2520, .0270, .002), (-.2535, .0258, .0006), (-.2260, .0140, .02), (-.1900, .0110, .02)], 'laton', c=(0, YC, 0), seg=34, cerrado=True)
     a.cil((0, YC, -.2000), .0112, .0030, 'interior', seg=24)
     for z in (-.1250, -.1330, -.1410): aro(a, z + .0022, z - .0022, .0172, .0120, 'cobre', b=.0008)
     # --- rueda de cuatro aros ---
@@ -38,11 +38,11 @@ def disena():
     a.cil((0, RY, RZ + .0010), .0098, .0170, 'cromo', 'rueda', seg=28); a.bola((0, RY, RZ - .0085), .0062, 'coral', 'rueda', seg=20, esc=(1, 1, .7))
     for k in range(4):
         w = math.pi / 2 + k * math.pi / 2; c, s = math.cos(w), math.sin(w); x, y = RR * c, RY + RR * s
-        a.torno([(-.0024, .0218), (-.0024, .0252, .0014), (.0024, .0252, .0014), (.0024, .0218, .0010)], 'coral' if k % 2 else 'crema', 'rueda', (x, y, RZ), seg=40, cerrado=True)
+        a.torno([(-.0024, .0218), (-.0024, .0252, .0014), (.0024, .0252, .0014), (.0024, .0218, .0010)], 'coral' if k % 2 else 'crema', 'rueda', (x, y, RZ), seg=30, cerrado=True)
         if LOD.fino:                                                    # las estrías que guardan jabón
-            for j in range(20): t = 2 * math.pi * j / 20; a.caja((0, .0258, 0), (.0016, .0020, .0040), 'laton', 'rueda', bisel=.0004).gira('z', math.degrees(t), (0, 0, 0)).mueve(x, y, RZ).chica()
+            for j in range(16): t = 2 * math.pi * j / 16; a.caja((0, .0258, 0), (.0016, .0020, .0040), 'laton', 'rueda', bisel=.0004).gira('z', math.degrees(t), (0, 0, 0)).mueve(x, y, RZ).chica()
         a.barre([(q * c, RY + q * s, RZ) for q in (.0080, .0150, .0228)], circ(0, 0, .0022, 10), 'cromo', 'rueda', suave=2)
-        a.torno([(-.0004, 0), (-.0004, .0220), (.0004, .0220), (.0004, 0)], 'vidrio', 'rueda', (x, y, RZ), seg=36)
+        a.torno([(-.0004, 0), (-.0004, .0220), (.0004, .0220), (.0004, 0)], 'vidrio', 'rueda', (x, y, RZ), seg=24)
     # --- bandeja donde se mojan ---
     y0 = RY - RR; S = [(-.0170, -.0250), (.0170, -.0250), (.0170, .0060), (.0150, .0060), (.0140, -.0225), (-.0140, -.0225), (-.0150, .0060), (-.0170, .0060)]
     for lado in (-1, 1): a.solido([(RZ - .0150, y0 + .0030, .002), (RZ + .0150, y0 + .0030, .002), (RZ + .0110, y0 - .0275, .006), (RZ - .0110, y0 - .0275, .006)], .0285, .0310, 'laton', bisel=.0009).escala(x=lado)
@@ -54,7 +54,7 @@ def disena():
     for z in (-.1200, -.1880): a.placa([(z - .0030, .0600), (z + .0030, .0600), (z + .0030, .0800), (z - .0030, .0800)], .0100, 'cromo', bisel=.0010)
     # --- frasco de jabón ---
     x, y, z = FR
-    for p in (ovoide(a, (x, y + .0140, z), .0780, .0275, 'vidrio', 'cargador', 40, 26, eje='y', punta=.10), a.torno([(-.0240, 0), (-.0245, .0100), (-.0200, .0178), (-.0100, .0228), (.0020, .0247), (.0110, .0246), (.0116, .0240), (.0116, 0)], 'jabon', 'cargador', (x, y + .0140, z), 'y', seg=36)): ladea(p)
+    for p in (ovoide(a, (x, y + .0140, z), .0780, .0275, 'vidrio', 'cargador', 32, 20, eje='y', punta=.10), a.torno([(-.0240, 0), (-.0245, .0100), (-.0200, .0178), (-.0100, .0228), (.0020, .0247), (.0110, .0246), (.0116, .0240), (.0116, 0)], 'jabon', 'cargador', (x, y + .0140, z), 'y', seg=36)): ladea(p)
     for (dx, dy, dz, r) in ((.0060, .0300, .0040, .0052), (-.0080, .0290, -.0060, .0038), (.0010, .0370, -.0050, .0030), (-.0040, .0300, .0100, .0030)): ladea(a.bola((x + dx, y + dy, z + dz), r, 'vidrio', 'cargador', seg=16))
     ladea(a.torno([(-.0310, 0), (-.0310, .0110, .001), (-.0270, .0110, .0006), (-.0265, .0135, .001), (-.0170, .0150, .001), (-.0165, .0110), (-.0165, 0)], 'laton', 'cargador', (x, y + .0060, z), 'y', seg=30))
     ladea(a.torno([(.0500, 0), (.0490, .0105, .001), (.0520, .0110, .001), (.0560, .0070, .002), (.0600, .0060, .002), (.0625, 0)], 'coral', 'cargador', (x, y, z), 'y', seg=26))
