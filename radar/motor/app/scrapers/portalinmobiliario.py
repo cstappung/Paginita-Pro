@@ -2,6 +2,8 @@
 
 - Listados: lee el JSON embebido ("polycard") de las páginas de búsqueda
   /{operacion}/{tipo}/{comuna}-metropolitana[/_Desde_N] (permitidas por robots.txt).
+  El portal muestra 42 páginas por búsqueda. Las que no caben se dividen por dormitorios y después por barrio
+  (…/2-dormitorios/estadio-nacional-nunoa-santiago-metropolitana), con los nombres que traen los propios avisos.
 - Detalle: lee coordenadas, superficies, antigüedad, gastos comunes y fecha de
   publicación desde la ficha /MLC-XXXX-..._JM.
 """
@@ -10,6 +12,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import unicodedata
 from datetime import datetime, timedelta, timezone
 from typing import Any, Iterator
 
@@ -21,6 +24,12 @@ log = logging.getLogger(__name__)
 BASE = "https://www.portalinmobiliario.com"
 PAGE_SIZE = 48
 SEGMENTS = {"usadas": "propiedades-usadas", "proyectos": "proyectos", "todas": ""}
+
+
+def _slug(texto: str | None) -> str:
+    """Como los escribe el portal: «Parque O'Higgins» → parque-ohiggins, «Franklin - Biobío» → franklin-biobio."""
+    t = unicodedata.normalize("NFKD", (texto or "").lower()).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", "-", t.replace("'", "")).strip("-")
 
 
 def _iter_json_objects(html: str, marker: str) -> Iterator[dict[str, Any]]:
@@ -95,14 +104,18 @@ class PortalInmobiliarioScraper(BaseScraper):
     source = "portalinmobiliario"
     base = BASE
     page_size = PAGE_SIZE
-    cortes = ("1-dormitorio", "2-dormitorios", "3-dormitorios", "4-dormitorios", "5-dormitorios")
+    max_paginas = 42
+    cortes = ("sin-dormitorios", "1-dormitorio", "2-dormitorios", "3-dormitorios", "mas-de-4-dormitorios")
+    # el portal no las reconoce: entregaba la búsqueda completa y se repetían 42 páginas por cada una
+    cortes_viejos = ("4-dormitorios", "5-dormitorios")
 
     @staticmethod
     def search_url(operation: str, ptype: str, comuna_slug: str, page: int,
                    segment: str = "todas", corte: str = "") -> str:
         seg = SEGMENTS.get(segment, "")
-        url = (f"{BASE}/{operation}/{ptype}/" + (f"{seg}/" if seg else "") + (f"{corte}/" if corte else "")
-               + f"{comuna_slug}-metropolitana")
+        # una parte por barrio ya trae el lugar: "2-dormitorios/las-lilas-providencia-santiago-metropolitana"
+        lugar = "" if "/" in corte else f"{comuna_slug}-metropolitana"
+        url = f"{BASE}/{operation}/{ptype}/" + "/".join(x for x in (seg, corte, lugar) if x)
         if page > 0:
             url += f"/_Desde_{page * PAGE_SIZE + 1}"
         return url
@@ -121,7 +134,40 @@ class PortalInmobiliarioScraper(BaseScraper):
         if p.status != "ok":
             return p.status, [], None
         comuna = COMUNAS_BY_SLUG.get(comuna_slug)
-        return ("ok", *self._leer(p.text, operation, ptype, comuna.nombre if comuna else None))
+        nombre = comuna.nombre if comuna else None
+        if "/" not in corte:
+            return ("ok", *self._leer(p.text, operation, ptype, nombre))
+        # si el barrio no existe el portal podría buscar esas palabras en todo el país: se comprueba la comuna
+        # que dice cada aviso, y si la mayoría es de otra parte la división no sirve
+        todos, total = self._leer(p.text, operation, ptype, None)
+        avisos = [a for a in todos if not a.comuna or _slug(a.comuna) == comuna_slug]
+        if len(avisos) * 2 < len(todos):
+            return "gone", [], None
+        for a in avisos:
+            a.comuna = nombre
+        return "ok", avisos, total
+
+    def dividir(self, corte: str, comuna_slug: str, barrios: list[str]) -> tuple[str, ...]:
+        if not corte:
+            return self.cortes
+        if "/" in corte:
+            return ()
+        nombres = dict.fromkeys(_slug(b) for b in barrios)
+        return tuple(f"{corte}/{b}-{comuna_slug}-santiago-metropolitana" for b in nombres
+                     if b not in ("", "chile", "santiago", comuna_slug) and not b[0].isdigit() and len(b) <= 60)
+
+    def otra_forma(self, corte: str, comuna_slug: str) -> str | None:
+        """Hay barrios escritos distinto: «Plaza Ñuñoa» es plaza-nunoa-santiago-metropolitana (no repite la comuna) y
+        «Parque Almagro» es rm-metropolitana/santiago/parque-almagro."""
+        dorms, _, lugar = corte.partition("/")
+        fin = "-santiago-metropolitana"
+        if not lugar.endswith(fin):
+            return None
+        lugar = lugar[:-len(fin)]
+        barrio = lugar.removesuffix(f"-{comuna_slug}") if lugar.endswith(f"-{comuna_slug}") else lugar
+        if barrio != lugar and barrio.endswith(f"-{comuna_slug}"):
+            return f"{dorms}/{barrio}{fin}"
+        return f"{dorms}/rm-metropolitana/{comuna_slug}/{barrio}"
 
     def search(self, operation: str, ptype: str, comuna_slug: str, max_pages: int,
                on_page: Any = None, segment: str = "todas") -> Iterator[Listing]:
