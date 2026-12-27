@@ -32,7 +32,7 @@ hud.toca = toca;
 document.body.classList.toggle('toca', toca);
 
 let renderer, mundo, muebles, armas, vista, pintor, juego = null, listo = false, jugando = false, anterior = 0;
-const sonido = new Sonido();
+const sonido = new Sonido(); sonido.mar = mapa === 'balneario';
 const camArma = new THREE.PerspectiveCamera(63, 1, .01, 20); // más angosto y el arma tapaba un cuarto de la pantalla
 const escArma = new THREE.Scene();
 

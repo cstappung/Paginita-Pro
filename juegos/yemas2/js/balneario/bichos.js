@@ -4,8 +4,9 @@
 import * as THREE from 'three';
 import { conCasco } from '../zombis.js';
 import { traeCuerpo, vesteCuerpo, sombraCuerpo, DATOS } from './cuerpos.js';
-import { molde, Pose, Trapo, alMolde, vuelaPedazo, qMul, qGira, qLleva, lim, suave, mez } from './huesos.js';
+import { molde, Pose, Trapo, alMolde, vuelaPedazo, qEuler, qMul, qGira, qLleva, lim, suave, mez } from './huesos.js';
 import { ANIMOS } from './animos.js';
+import { Pompas } from './pompas.js';
 
 // tope: cuántos a la vez. duro: huesos donde se marcan los balazos, con su huevo {c, r}. caen: lo que se suelta al reventar.
 const CLASE = {
@@ -51,10 +52,10 @@ export class HordaMar {
     for (const t in CLASE) this.tropas[t] = new Tropa(cuerpos[CLASE[t].cuerpo], CLASE[t].tope, CLASE[t].yema, calidad, this.grupo);
     this.gorros = {}; const g = cuerpos.gorros; // un dibujo por gorro: la misma malla, solo sus triángulos
     g.huesos.slice(1).forEach(({ n }, i) => { const mallas = g.mallas.map(q => { const s = q.clone(), ix = q.index.array, h = q.attributes.aHueso, l = []; for (let k = 0; k < ix.length; k += 3) if (h.getX(ix[k]) === i + 1) l.push(ix[k], ix[k + 1], ix[k + 2]); s.setIndex(l); s.userData.esc = q.userData.esc; return s; }); this.gorros[n] = new Tropa({ ...g, mallas }, 8, 0xffffff, calidad, this.grupo); this.gorros[n].h = i + 1; });
-    this.todas = [...Object.values(this.tropas), ...Object.values(this.gorros)]; this.conCasco = conCasco; mundo?.escena?.add(this.grupo);
+    this.todas = [...Object.values(this.tropas), ...Object.values(this.gorros)]; this.conCasco = conCasco; this.pompas = new Pompas(this.grupo); mundo?.escena?.add(this.grupo);
     this.piso = juego?.solidos ? (x, z, y) => juego.solidos.suelo(x, z, .08, y) : null;
   }
-  empieza(dt) { this.dt = Math.min(dt, .05); this.T += this.dt; for (const t of this.todas) t.empieza(); }
+  empieza(dt) { this.dt = Math.min(dt, .05); this.T += this.dt; for (const t of this.todas) t.empieza(); this.pompas.empieza(); }
 
   memoria(z) {
     let e = this.vivos.get(z.id);
@@ -64,11 +65,11 @@ export class HordaMar {
 
   // El golpe tuerce el cuerpo hacia donde iba la bala y deja su hoyo.
   golpea(id, punto, dir, como) {
-    const e = this.vivos.get(id), c = CLASE[e?.tipo]; if (!e || !e.z) return; const z = e.z, k = como === 'e' || como === 'o' ? 2.4 : como === 'm' ? 2 : 1, peso = { avestruz: .5, clueca: .35, polluelo: 1.5 }[e.tipo] || 1; let x = 0, w = 0;
+    const e = this.vivos.get(id), c = CLASE[e?.tipo]; if (!e || !e.z) return; const z = e.z, k = como === 'e' || como === 'o' || como === 'r' ? 2.4 : como === 'm' ? 2 : 1, peso = { avestruz: .5, clueca: .35, polluelo: 1.5 }[e.tipo] || 1; let x = 0, w = 0;
     if (dir) { x = dir.x * Math.cos(z.yaw) - dir.z * Math.sin(z.yaw); w = dir.x * Math.sin(z.yaw) + dir.z * Math.cos(z.yaw); }
     const f = 2.6 * k * peso; e.r.gx[1] = lim(e.r.gx[1] + w * f, -7, 7); e.r.gz[1] = lim(e.r.gz[1] - x * f, -7, 7); e.flash = 1; e.imp = { x, z: w, k, como };
     if (como === 'c') { e.r.tx[1] += w * 7; e.r.tz[1] -= x * 7; e.r.ty[1] += (e.az(this.T * 60 | 0) - .5) * 9; e.r.boca[1] += 7; } else e.r.boca[1] += 2.5;
-    if (!punto || como === 'e' || como === 'o' || e.fila === undefined) return; e.r.gy[1] += ((punto.x - z.x) * Math.cos(z.yaw) - (punto.z - z.z) * Math.sin(z.yaw)) * -w * 5;
+    if (!punto || 'eobr'.includes(como) || e.fila === undefined) return; e.r.gy[1] += ((punto.x - z.x) * Math.cos(z.yaw) - (punto.z - z.z) * Math.sin(z.yaw)) * -w * 5;
     const t = this.tropas[e.tipo]; let mejor = null, dm = 9; for (const [n, C, R] of c.duro) { const m = alMolde(e.copia, 0, t.m.num[n], punto.x, punto.y, punto.z), q = [0, 1, 2].map(i => (m[i] - C[i]) / R[i]), l = Math.hypot(...q) || 1; if (Math.abs(l - 1) < dm) { dm = Math.abs(l - 1); mejor = C.map((v0, i) => v0 + q[i] / l * R[i] * .985); } }
     if (mejor && dm < .8) { e.hoyos[e.ih++ % 4] = [...mejor, c.hoyo * (como === 'c' ? 1.35 : 1) * (.85 + .3 * e.az(e.ih + 60))]; }
   }
@@ -84,6 +85,9 @@ export class HordaMar {
     for (let k = i; k < m.n; k++) { if (k !== i && !(m.padre[k] >= 0 && hijo[m.padre[k]])) continue; hijo[k] = 1; qGira(H, dq, 0, p[k * 3] - pi[0], p[k * 3 + 1] - pi[1], p[k * 3 + 2] - pi[2]); for (let j = 0; j < 3; j++) p[k * 3 + j] = b[j] + H[j]; qMul(q, k * 4, dq, 0, Array.from(q.slice(k * 4, k * 4 + 4)), 0); }
   }
 
+  voltea(S, h, [rx, ry, rz]) { // gira la pose entera alrededor de su centro
+    const { m, p, q } = S, R = [0, 0, 0, 1], H2 = [0, 0, 0]; qEuler(R, 0, rx, ry, rz); for (let i = 0; i < m.n; i++) { qGira(H2, R, 0, p[i * 3], p[i * 3 + 1] - h, p[i * 3 + 2]); p[i * 3] = H2[0]; p[i * 3 + 1] = H2[1] + h; p[i * 3 + 2] = H2[2]; qMul(q, i * 4, R, 0, Array.from(q.slice(i * 4, i * 4 + 4)), 0); }
+  }
   // Al morir el ahogado queda en manos de la gravedad.
   trapo(S, e) {
     const n = S.m.num, B = n.base, pt = (i, x, y, z, r) => [...S.punto(i, x, y, z, [0, 0, 0]), r], en = (i, r) => [S.p[i * 3], S.p[i * 3 + 1], S.p[i * 3 + 2], r], l = [pt(B, 0, .55, 0, .03), pt(B, 0, 1.78, 0, .03), pt(B, .41, 1.1, 0, .03), pt(B, -.41, 1.1, 0, .03), pt(B, 0, 1.1, .41, .03), pt(B, 0, 1.1, -.41, .03), pt(B, .37, 1.02, .02, .06), pt(B, -.37, 1.02, .02, .06), pt(B, .17, .60, 0, .06), pt(B, -.17, .60, 0, .06)], ps = [];
@@ -123,6 +127,11 @@ export class HordaMar {
     else { ANIMOS[z.tipo](S, e, muerto && (z.tipo === 'podrido' || z.tipo === 'hinchado' || z.tipo === 'polluelo') ? { ...z, est: 'anda', vel: 0 } : z, this.T, dt, [mx, my, mz]); if (muerto) { if (!e.reventado) this.revienta(S, e); if (z.tipo === 'hinchado') { S.s[S.m.num.cuerpo] = .001; } if (z.tipo === 'polluelo') this.encoge(S, p); } }
     if (e.salta) { e.salta = 0; this.suelta(S, e, 'casco', 1.4, 4.2, .8, 6); }
     for (const n in e.sue) { const q = e.sue[n]; vuelaPedazo(q, dt, 0, n === 'raiz' ? .2 : n === 'casco' ? .3 : .13); this.pegaPedazo(S, q); if ((q.t += dt) > 4 && !muerto) delete e.sue[n]; }
+    if (z.est === 'burbuja') { // gira despacio dentro de su burbuja
+      const a = this.T * (.7 + e.az(50) * .5) * (e.az(51) > .5 ? 1 : -1), k = Math.min(1, p * 5), A = [.5 * Math.sin(a) * k, a * k * .8, .8 * Math.sin(a * .7 + 1) * k], h = c.radio > 1.2 ? 1.1 : c.radio < .8 ? .3 : .95; this.voltea(S, h, A);
+      const s = 1 + .12 * Math.sin(Math.min(1, p * 6) * 9) * Math.exp(-p * 9) + (p > .88 ? .06 * Math.sin(p * 160) : 0); this.pompas.pon(z.x, z.y + h, z.z, { polluelo: .62, hinchado: 1.3, escupidor: 1.22 }[z.tipo] * s || 1.12 * s);
+    }
+    if (muerto && e.como === 'r' && p < .75) { e.flash = Math.random() < .5 ? .9 : .1; if (e.trapo) for (let i = 0; i < e.trapo.n; i++) e.trapo.empuja(i, (Math.random() - .5) * .9, Math.random() * .35, (Math.random() - .5) * .9); }
     S.escribe(D, i0, z.x, z.y, z.z, z.yaw); const o = i0 + t.nh * 12, dis = muerto ? suave((p - 1.75) / .8) : 0, cl = TELAS[e.az(11) * TELAS.length | 0]; if (muerto) for (let i = 0; i < t.nh; i++) D[i0 + i * 12 + 7] -= dis * .12;
     D[o] = Math.max(z.dan || 0, muerto ? .7 : 0); D[o + 1] = (muerto ? Math.max(.05, 1 - p / 1.3) : 1 + (e.hincha || 0) * 4 + (z.abre ? 1.4 : 0) + (z.est === 'carga' && z.tipo === 'avestruz' ? 2.2 : 0)) * (z.brillo || 1); D[o + 2] = dis; D[o + 3] = 0; D[o + 4] = cl[0]; D[o + 5] = cl[1]; D[o + 6] = cl[2]; D[o + 7] = e.az(8);
     for (let k = 0; k < 4; k++) { const h = e.hoyos[k]; for (let j = 0; j < 4; j++) D[o + 8 + k * 4 + j] = h ? h[j] : 0; } D[o + 24] = .55; D[o + 25] = e.flash; D[o + 26] = 0; D[o + 27] = 0;
@@ -138,7 +147,7 @@ export class HordaMar {
 
   termina() {
     this.volando = this.volando.filter(b => { b.t += this.dt; vuelaPedazo(b, this.dt, b.y, .16); if (b.t > 5) return false; const [x, y, z, w] = b.q, r = [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w), 2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w), 2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)], M = new Float32Array(12); for (let i = 0; i < 3; i++) { for (let j = 0; j < 3; j++) M[i * 4 + j] = r[i * 3 + j]; M[i * 4 + 3] = b.p[i] - r[i * 3] * b.c[0] - r[i * 3 + 1] * b.c[1] - r[i * 3 + 2] * b.c[2]; } this.viste(b.n, M, 0, false, suave((b.t - 4) / .9)); return true; });
-    for (const t of this.todas) t.termina(); if ((this.barre = (this.barre || 0) + 1) % 120 === 0) this.olvida();
+    for (const t of this.todas) t.termina(); this.pompas.termina(); if ((this.barre = (this.barre || 0) + 1) % 120 === 0) this.olvida();
   }
   olvida() { for (const [i, e] of this.vivos) if (this.T - e.visto > 2) this.vivos.delete(i); }
 }

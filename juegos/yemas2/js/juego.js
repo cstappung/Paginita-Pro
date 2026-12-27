@@ -7,7 +7,7 @@
 // también a quien dirige: así hay un solo camino para efectos y puntos.
 import * as THREE from 'three';
 import { Solidos, Caminos } from './fisica.js';
-import { ID, LIMITES, INICIO, NIDOS, TRAMPAS, PRENSA, CAJAS, JEFE, BEBIDAS, MAQUINAS, MAXBEBIDAS, LENTES, FARO } from './mapa.js';
+import { CAMPANAS, ID, LIMITES, INICIO, NIDOS, TRAMPAS, PRENSA, CAJAS, JEFE, BEBIDAS, MAQUINAS, MAXBEBIDAS, LENTES, FARO } from './mapa.js';
 import { Direccion, MEJORAS, FARO_CERCA } from './direccion.js';
 import { estadoVacio, abreEstado } from './estado.js';
 import { abreZombi, aire, CLASES, cabezaAve, GARGAJO, PISOTON } from './zombis.js';
@@ -54,6 +54,12 @@ const HITOS = {
   clueca: ['La Clueca despertó', 'dispárale cuando abra las alas', 'rojo', 'clueca'],
   cayo: ['La Clueca cayó', 'despierta al gallo de la veleta', 'yema', 'revienta'],
   amanece: ['Amaneció en El Nidal', 'misión cumplida', 'yema', 'amanece'],
+  botella: ['Una botella con un mensaje', '«quedan más: quiébralas todas»', 'azul', 'alma'],
+  botellas: ['Los tres mensajes dicen lo mismo', '«las boyas cantan: repítelo en las campanas del muelle»', 'yema', 'aparece'],
+  arpon: ['El mar devolvió algo', 'está clavado en la punta del muelle', 'yema', 'puerta'],
+  clava: ['El arpón llama a la tormenta', 'cuida el pararrayos hasta que caiga el rayo', 'azul', 'energia'],
+  rayo: ['¡Le cayó el rayo!', 'llévalo caliente al banco del astillero', 'yema', null],
+  centella: ['La Centella', 'tómala en el banco del astillero', 'yema', 'aparece'],
   lente: ['Una lente del faro', 'en pantalla dice dónde están las que faltan', 'azul', 'alma'],
   lentes: ['Tienes las tres lentes', 'llévalas al faro', 'yema', 'alma'],
   faro: ['El faro se está calentando', 'quédense cerca y aguanten', 'azul', 'energia'],
@@ -98,7 +104,8 @@ export class Juego {
     this.temblor = 0;
     this.finos = { dano: 0, caido: 0, flash: 0 };
     this.previa = { caja: 0, prensa: 0, tr: TRAMPAS.map(() => 0) };
-    this.canonFrio = 0;
+    this.canonFrio = 0; this.garraT = 0;
+    if (this.mundo.rayos) this.mundo.rayos.alTrueno = (f) => this.suena('trueno', .35 + f * .4);
     this.toque = 0;
 
     // Las luces existen desde el principio: agregar una después obliga a
@@ -132,6 +139,8 @@ export class Juego {
   // ---- lo que piden yo, tiros y uso ----
   suena(n, f) { this.sonido.suena(n, f); }
   suenaEn(n, p, k) { this.sonido.suenaEn(n, p, k); }
+  // Cada pisada del Almirante se siente en el suelo.
+  pisoton(z, lejos) { this.sacude(Math.max(0, .22 - lejos * .01)); this.suenaEn('pisoton', v1.set(z.x, z.y + .2, z.z), .8); }
   sacude(f) { this.temblor = Math.min(1, this.temblor + f); }
   alDisparar(d) { this.golpeado++; this.tiro = { i: Date.now(), n: (this.tiro?.n || 0) + 1, a: ARSENAL[d.id].n, p: d.pap ? 1 : 0 }; }
   alSonarTiro(d) { this.sonido.dispara(d.id, d.pap); }
@@ -175,7 +184,7 @@ export class Juego {
     e.golpe = 1;
     this.horda.golpea?.(z.id, punto, dir, como);
     if (punto) {
-      if (como !== 'e' && como !== 'o' && this.lejos(punto) < 34) this.fx.salpica(punto, dir, cab ? 1.4 : 1, this.yema[z.tipo]);
+      if (!'eobr'.includes(como) && this.lejos(punto) < 34) this.fx.salpica(punto, dir, cab ? 1.4 : 1, this.yema[z.tipo]);
       if (como === 'n' || cab) {
         forma(z, F);
         const c = Math.cos(z.yaw), s = Math.sin(z.yaw), x = punto.x - z.x, y = punto.y - F.y, w = punto.z - z.z;
@@ -403,6 +412,7 @@ export class Juego {
       v1.set(x, y + 1.13 * k, z);
       if (this.lejos(v1) < 40) this.fx.revienta(v1, k, cab, this.yema[tipo]);
       this.horda.muere?.(id, como, x, y, z, this);
+      if (como === 'r' && this.lejos(v1) < 40) for (let i = 0; i < 3; i++) this.fx.rayo(v1, v2.set(x + (Math.random() - .5) * 1.4, y + Math.random() * 1.9, z + (Math.random() - .5) * 1.4), 0x7cc4ff, !i, 4);
       this.suenaEn(cab ? 'cabeza' : 'revienta', v1);
       if (uid === this.uid) {
         yo.bajas++;
@@ -418,6 +428,11 @@ export class Juego {
       v1.set(a[0], a[1] + .2, a[2]); this.fx.empujon(v1); this.fx.choque(v1); this.suenaEn('explosion', v1); this.sacude(Math.max(0, 1 - this.lejos(v1) * .03));
       const q = Math.hypot(yo.p.x - a[0], yo.p.z - a[2]); if (q < a[3] && yo.p.y - a[1] < PISOTON.alto) this.muerden(PISOTON.danio * (1 - q / a[3] * .5), a[0], a[2]);
     }
+    else if (t === 'm') { const c = CAMPANAS[a[0]]; if (c) { this.muebles.secreto?.toca(a[0]); this.suenaEn('camp' + a[0], v1.set(c.x, 2, c.z), 1.2); if (a[1] === 0) setTimeout(() => this.suenaEn('nopuedo', v1.set(c.x, 2, c.z), 1), 260); } }
+    else if (t === 'z') { // el rayo en el pararrayos
+      const p = new THREE.Vector3(a[0], a[1] + 9, a[2]), q = v2.set(a[0], a[1] + 1.4, a[2]).clone(), l = this.lejos(q); for (let i = 0; i < 3; i++) this.fx.rayo(new THREE.Vector3(a[0] + 4 - i * 3, a[1] + 42, a[2] - 5), p, 0xbfe0ff, true, 16); this.fx.rayo(p, q, 0xbfe0ff, true, 10); this.fx.descarga(q); this.fx.empujon(q); this.finos.flash = Math.max(this.finos.flash || 0, Math.min(1, 14 / Math.max(8, l))); this.sacude(Math.max(0, 1 - l * .02)); this.suena('trueno');
+    }
+    else if (t === 'w') { v1.set(a[0], a[1], a[2]); this.fx.pompaRompe(v1, a[3]); this.suenaEn('pompa', v1, 1); }
     else if (t === 'g') { this.fx.gargajo(v1.set(a[0], a[1], a[2]), v2.set(a[3], a[4], a[5])); this.suenaEn('ataca', v1, .8); }
     else if (t === 'c') { // el avestruz se estrelló
       v1.set(a[0], a[1] + 1, a[2]);
@@ -547,7 +562,7 @@ export class Juego {
     if (E.pr.f !== a.prensa) { if (E.pr.f === 1) this.suenaEn('prensa', v1.set(PRENSA.x, 1.4, PRENSA.z)); a.prensa = E.pr.f; }
     TRAMPAS.forEach((t, i) => {
       const va = E.tr[i] > 0;
-      if (va && !a.tr[i]) this.suenaEn('trampa', v1.set(t.x, 1.4, t.z));
+      if (va && !a.tr[i]) this.suenaEn(t.tipo === 'sillas' ? 'sillas' : 'trampa', v1.set(t.x, 1.4, t.z));
       a.tr[i] = va;
       if (!va || this.yo.est !== 'pie' || t.tipo === 'sillas') return;
       const dx = this.yo.p.x - t.x, dz = this.yo.p.z - t.z, lar = t.giro % 2 ? dz : dx, an = t.giro % 2 ? dx : dz;
@@ -690,7 +705,7 @@ export class Juego {
       j.m.pon(p, dt);
     }
 
-    this.canonFrio = Math.max(0, this.canonFrio - dt);
+    this.canonFrio = Math.max(0, this.canonFrio - dt); this.garraT = Math.max(0, this.garraT - dt * .8);
     this.fx.mejoras(this.po || []);
     this.muebles.paso(dt, E);
     mundo.vivo?.paso(dt, E, this);

@@ -2,7 +2,8 @@
 // Cada pedazo se vuelve a pintar solo cuando cambia su firma.
 import { BEBIDAS } from './mapa.js';
 import { MEJORAS } from './direccion.js';
-import { NOTAS_TEXTO } from './uso.js';
+import { NOTAS_TEXTO, NOTAS_MAR } from './uso.js';
+import { ID } from './mapa.js';
 
 const $ = s => document.querySelector(s), hex = n => '#' + n.toString(16).padStart(6, '0');
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -48,7 +49,7 @@ export class Hud {
   }
   // la nota se abre encima; main congela la mirada mientras tanto
   nota(i, alCerrar) {
-    const [t, x] = NOTAS_TEXTO[i], e = this.e.nota; this.notaI = i; e.querySelector('h2').textContent = t;
+    const [t, x] = (ID === 'balneario' ? NOTAS_MAR : NOTAS_TEXTO)[i], e = this.e.nota; this.notaI = i; e.querySelector('h2').textContent = t;
     e.querySelector('article>div').innerHTML = x.split('\n\n').map(p => `<p>${esc(p)}</p>`).join('');
     e.hidden = false; this.alCerrar = alCerrar; const b = e.querySelector('button'); b.onclick = () => this.cierraNota(); b.focus({ preventScroll: true });
   }

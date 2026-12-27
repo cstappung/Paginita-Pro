@@ -58,8 +58,14 @@ const TIROS = {
   volcan: { ch: .5, gr: [120, 34, .42, 1.6], gas: [2600, 180, .55, 1.3], mec: 0, cola: [1.2, .30, 600], duro: 3.0, v: .92, extra: 'cohete' },
   fotonica: { ch: .5, gr: [150, 60, .10, .6], gas: [3000, 900, .08, .25], mec: 0, cola: [.6, .08, 2600], duro: 1.7, v: .56, extra: 'luz' },
   alborada: { ch: .3, gr: [98, 38, .50, 1.3], gas: [2400, 200, .50, .5], mec: 0, cola: [1.6, .20, 900], duro: 1.8, v: .90, extra: 'aurora' },
+  burbujera: { ch: .15, gr: [190, 70, .16, .7], gas: [1500, 420, .16, .5], mec: 0, cola: [.6, .08, 1800], duro: 1.5, v: .62, extra: 'pompa' },
+  centella: { ch: 1.3, gr: [140, 38, .30, 1.2], gas: [6800, 420, .20, .8], mec: 1400, cola: [1.3, .30, 1500], duro: 2.6, v: .88, extra: 'rayo' },
 };
 const EXTRA = {
+  // sopla, se estira el jabón y se suelta con un «bloup»
+  pompa(c) { c.ruido(0, .30, .7, { f: 500, f1: 1700, q: 1.2, tipo: 'bp', a: .05, caida: 3 }).tono(.03, .22, 1.0, 190, 620, { baja: .7, a: .03, caida: 2.6, onda: 1.1 }).tono(.17, .10, .8, 880, 300, { baja: .5, a: .004, caida: 4 }); for (let i = 0; i < 6; i++) c.tono(.20 + i * .045 + c.r() * .02, .05, .22, 900 + c.r() * 900, 1500 + c.r() * 900, { baja: .8, a: .004, caida: 4 }); },
+  // el chasquido de la chispa, el latigazo y el trueno chico
+  rayo(c) { for (let i = 0; i < 16; i++) { const t = c.r() ** 1.6 * .34; c.ruido(t, .012 + c.r() * .02, .9 * (1 - t * 2), { f: 3000 + c.r() * 5000, q: 1.6, tipo: 'bp', a: .0002, caida: 6 }); } c.tono(0, .34, .5, 118, 96, { mod: 5, por: 7.03, caida: 3, onda: 2.4 }).tono(.002, .20, .5, 2600, 180, { baja: .3, mod: 3, por: 1.37, caida: 4 }).metal(.004, .30, 880, .35, { modos: [1, 2.76, 5.4], golpe: 0 }); },
   aspa(c) { for (let i = 0; i < 5; i++) c.roza(.012 + i * .017, .016, .10 - i * .014, 2300 + i * 160, 1500, 3); },
   cohete(c) { c.ruido(.02, 1.1, .55, { f: 900, f1: 3800, q: .9, tipo: 'bp', a: .12, caida: 3 }).tono(.02, .8, .22, 210, 640, { baja: 1, a: .08, mod: 2.2, por: .51, caida: 3 }); },
   luz(c) { c.tono(0, .20, .85, 2900, 240, { baja: .5, mod: 2.6, por: 1.5 }).tono(.004, .26, .42, 4300, 520, { baja: .6, mod: 1.2, por: 2.01 }).metal(.015, .20, 1240, .50, { modos: [1, 2.01, 3.03, 4.97], golpe: 0 }).ruido(0, .05, .35, { f: 7000, tipo: 'hp' }); },
@@ -110,6 +116,10 @@ const MANO = {
   'carga-luz': [.60, .50, (c) => { [660, 990, 1320].forEach((f, i) => c.tono(i * .06, .42, .3, f * .97, f, { baja: .1, caida: 4, mod: .6, por: 2 })); }],
   'corazon-fuera': [.80, .62, (c) => c.metal(0, .35, 1300, .06).tono(0, .75, .5, 294, 98, { mod: 1.1, por: 1, baja: .8, a: .02, caida: 3 }).ruido(.01, .35, .3, { f: 3000, f1: 700, tipo: 'bp', a: .03 })],
   'corazon-dentro': [1.1, .80, (c) => { c.encaje(0, .8, 900, 110); [146.8, 220, 293.7, 440].forEach((f, i) => c.tono(.03 + i * .05, .95 - i * .1, .34 * .85 ** i, f * .9, f, { a: .05, baja: .2, caida: 3, mod: .9, por: 1 })); }],
+  corcho: [.36, .62, (c) => c.roza(0, .06, .4, 700, 1300, 2).tono(.055, .07, 1.0, 240, 760, { baja: .9, a: .002, caida: 5 }).ruido(.055, .03, .5, { f: 1500, tipo: 'bp' })],
+  glu: [.70, .48, (c) => { for (let i = 0; i < 6; i++) { const f = 210 + c.r() * 150; c.tono(.02 + i * .10 + c.r() * .02, .09, .7, f, f * 1.9, { baja: .85, a: .010, caida: 3 }); } }],
+  sopla: [.55, .44, (c) => c.ruido(0, .46, .7, { f: 260, f1: 1500, q: 1.4, tipo: 'bp', a: .16, caida: 2.4 }).tono(0, .46, .25, 130, 420, { baja: .9, a: .16, caida: 2.4, mod: .6, por: 2 })],
+  chispazo: [.42, .60, (c) => { for (let i = 0; i < 12; i++) c.ruido(c.r() ** 1.5 * .32, .014, .8, { f: 2800 + c.r() * 5000, q: 2, tipo: 'bp', a: .0002, caida: 6 }); c.tono(0, .30, .35, 120, 100, { mod: 4, por: 7.03, caida: 3 }); }],
   cuerda: [.36, .50, (c) => { for (let i = 0; i < 7; i++) c.metal(i * .042, .5 - i * .02, 1850 + i * 90, .026).ruido(i * .042, .02, .2, { f: 1300, tipo: 'bp' }); }],
   seguro: [.42, .50, (c) => c.metal(0, .55, 3600, .28, { modos: [1, 1.51, 2.6], golpe: .7 }).encaje(.05, .4, 2300, 240)],
   lanza: [.34, .40, (c) => c.ruido(0, .28, .8, { f: 420, f1: 1500, q: 1.1, tipo: 'bp', a: .09, caida: 3 })],
@@ -117,7 +127,7 @@ const MANO = {
   zas: [.75, .80, (c) => c.ruido(0, .16, .55, { f: 500, f1: 1800, q: 1.1, tipo: 'bp', a: .06, caida: 3 }).metal(.13, .55, 420, .55, { modos: [1, 2.31, 3.85, 6.1], brillo: .6 }).tono(.13, .10, .7, 190, 80)],
   explosion: [2.4, 1, (c) => { c.ruido(0, .03, 1.6, { f: 4200, tipo: 'bp', a: .0002 }).tono(0, .95, 1.7, 105, 26, { baja: .2, onda: 1.8 }).ruido(0, 1.0, 1.7, { f: 4200, f1: 120, a: .002, caida: 5, k: .45 }).aprieta(3.2); for (let i = 0; i < 26; i++) c.ruido(.18 + c.r() ** 1.4 * 1.5, .03 + c.r() * .05, .10 * c.r(), { f: 900 + c.r() * 2800, q: 2, tipo: 'bp' }); c.lugar(.35, [.05, .09, .15, .24, .36]).ruido(.03, 2.2, .30, { f: 800, f1: 90, a: .05, caida: 4, k: .6 }); }],
 };
-const PESO = { cascarita: 1.12, merengue: 1.1, fotonica: 1.08, codorniz: 1, batidora: .95, benedictina: .92, omelet: .84, revuelta: .78, poche: .80, volcan: .68, docena: .66, alborada: .80 };
+const PESO = { cascarita: 1.12, merengue: 1.1, fotonica: 1.08, codorniz: 1, batidora: .95, benedictina: .92, omelet: .84, revuelta: .78, poche: .80, volcan: .68, docena: .66, alborada: .80, burbujera: .92, centella: .76 };
 export const NOMBRES = Object.keys(MANO);
 export function gesto(nombre, sr, id) { const m = MANO[nombre]; if (!m) return null; const c = new Cinta(sr, m[0], nombre.length * 31 + nombre.charCodeAt(0)); m[2](c, PESO[id] ?? 1); return c.cierra(.9); }
 

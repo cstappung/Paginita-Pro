@@ -4,8 +4,8 @@
 
 import * as THREE from 'three';
 import { ID, PUERTAS, VENTANAS, PARED, BEBIDAS, MAQUINAS, CAJAS, PRENSA, LUZ, MESA, TRAMPAS, CALENTADORES, NIDOS, PIEZAS, FRASCOS, RELOJES, DIALES, GALLINITAS, NOTAS, VELETA } from './mapa.js';
-import { DE_CAJA } from './direccion.js';
-const RULETA = Object.keys(DE_CAJA);
+import { deCaja } from './direccion.js';
+let RULETA = null;
 import { Obra } from './taller.js';
 import { maquina, cajaSorpresa, prensa, mesa, calentador, palanca, nido, huevo, dado } from './cosas.js';
 import { veleta, reloj, frasco } from './salas.js';
@@ -26,7 +26,7 @@ export class Muebles {
   }
 
   arma() {
-    const S = (...a) => this.suelto(...a), T = THREE;
+    RULETA = Object.keys(deCaja()); const S = (...a) => this.suelto(...a), T = THREE;
     this.puertas(); this.ventanas();
     this.maq = MAQUINAS.map(q => S(o => maquina(o, hex(BEBIDAS[q.id].color)), undefined, q.x, q.y || 0, q.z, q.giro, BEBIDAS[q.id].sinLuz ? { brilloE: 'brillo' } : null));
     // Caja sorpresa: un cajón, su tapa y un haz que se ve desde lejos.

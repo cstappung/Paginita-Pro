@@ -5,7 +5,7 @@
 // Los demás piden cosas con un golpe de daño 0 a «p:<qué>:<cuál>» y reciben la
 // respuesta como suceso ['ok'|'no', uid, idPedido, dato]. El que pide paga al
 // recibir el «ok», nunca antes.
-import { ID, VENTANAS, CAJAS, NIDOS, JEFE, FARO, GARRA, LENTES, TRAMPAS, NIVELES, zonasActivas } from './mapa.js';
+import { ID, VENTANAS, CAJAS, NIDOS, JEFE, FARO, GARRA, LENTES, PARARRAYOS, TRAMPAS, NIVELES, zonasActivas } from './mapa.js';
 import { Enjambre, esPlaga, vidaZombi, CLASES } from './zombis.js';
 import { TABLAS, estadoVacio, cierraEstado, abreEstado } from './estado.js';
 import { ARSENAL } from './arsenal.js';
@@ -15,12 +15,16 @@ export const DURA_SUCESO = 2.5, GIRA_CAJA = 3.4, OFRECE_CAJA = 10, SE_VA = 3, PR
 export const TRAMPA_DURA = 25, TRAMPA_ENFRIA = 45, ALMAS = 18, FORJA = 45, ENTRE_RONDAS = 9, ENTRE_PRIMERAS = 6;
 // La caja no da lo que cuelga de la pared más barato ni la Alborada, que se arma.
 export const DE_CAJA = { batidora: 3, merengue: 3, omelet: 3, benedictina: 3, revuelta: 3, docena: 3, poche: 3, codorniz: 2, volcan: 2, fotonica: 1, gallina: 2 };
+export const deCaja = () => (ID === 'balneario' ? { ...DE_CAJA, burbujera: 2 } : DE_CAJA); // la Centella nunca sale: se gana
 const BORDE = 14;
 export const FARO_CERCA = 15; // metros
 
+/** El orden en que alumbran las cuatro boyas. Nunca 0123: sería adivinarlo. */
+export function cancion(semilla) { let s = (semilla * 48271 + 11) % 2147483647; const l = [0, 1, 2, 3]; do for (let i = 3; i > 0; i--) { s = s * 48271 % 2147483647; const k = s % (i + 1); [l[i], l[k]] = [l[k], l[i]]; } while (l.join('') === '0123'); return l.join(''); }
+
 export class Direccion {
   constructor({ solidos, caminos, azar = Math.random, semilla = 1 }) {
-    this.s = solidos; this.azar = azar; this.E = estadoVacio(); this.E.cod = codigo(semilla);
+    this.s = solidos; this.azar = azar; this.E = estadoVacio(); this.E.cod = codigo(semilla); this.E.mi.o = cancion(semilla);
     this.h = new Enjambre({ solidos, caminos, E: this.E, azar, avisa: e => this.suceso(e) });
     this.T = 0; this.ev = []; this.nev = 1; this.po = []; this.npo = 1; this.ronda = 0; this.fase = 'pausa'; this.t = 5; this.usos = 0; this.caidas = 0; this.vistos = new Map(); this.guardado = 0;
   }
@@ -50,6 +54,12 @@ export class Direccion {
       case 'lente': if (E.le[i] !== 0) return false; E.le[i] = 1; this.avanza(2); this.suceso(['h', E.le.every(Boolean) ? 'lentes' : 'lente']); return true;
       case 'faro': if (!LENTES.length || !E.luz || E.fa.f || !E.le.every(Boolean)) return false; E.fa = { f: 1, t: FARO.dura }; this.avanza(3); this.suceso(['h', 'faro']); return true;
       case 'sirena': if (ID !== 'balneario' || E.paso !== 8) return false; this.amanece(); return true;
+      // La Centella, misión secreta: botellas, campanas, arpón, pararrayos y banco.
+      case 'botella': if (!PARARRAYOS || E.mi.b[i] !== 0) return false; E.mi.b[i] = 1; this.suceso(['h', E.mi.b.every(Boolean) ? 'botellas' : 'botella']); return true;
+      case 'campana': return this.campana(i);
+      case 'arpon': if (E.mi.a !== 1 && E.mi.a !== 4) return false; E.mi.a++; return true;
+      case 'clava': if (E.mi.a !== 2 || this.fase === 'jefe') return false; E.mi.a = 3; E.mi.t = PARARRAYOS.dura; this.suceso(['h', 'clava']); return true;
+      case 'banco': if (E.mi.a !== 5 || E.mi.m) return false; E.mi.m = 1; this.suceso(['h', 'centella']); return true;
       case 'garra': { if (!GARRA || !E.luz || E.gr === this.ronda) return false; E.gr = this.ronda; const l = MEJORAS.filter(m => m !== 'venta' || this.ronda >= 5), g = GARRA.giro; this.suelta(l[Math.floor(this.azar() * l.length)], GARRA.x + [0, 1, 0, -1][g] * 2.6, GARRA.y || 0, GARRA.z + [1, 0, -1, 0][g] * 2.6); this.caidas--; return true; }
       case 'calor': if (!E.luz || E.cl[i] !== 0) return false; E.cl[i] = 1; if (E.cl.every(Boolean)) { E.ab.add('silo'); this.s.abre('silo'); this.avanza(2); this.suceso(['h', 'silo']); } return true;
       case 'gallinita': if (E.ga[i] !== 0) return false; E.ga[i] = 1; if (E.ga.every(Boolean)) this.suceso(['h', 'cancion']); return true;
@@ -70,12 +80,23 @@ export class Direccion {
   }
   // Se miran al girar uno y al armar la Alborada: quien los dejó listos antes no tiene que repetirlos.
   diales() { const E = this.E; if (E.mesa && E.paso < 5 && E.di.every((d, k) => d === E.cod[k])) { this.avanza(5); this.suceso(['h', 'dial']); } }
+  // Las campanas suenan siempre; solo cuentan cuando las boyas ya están cantando.
+  campana(i) {
+    const m = this.E.mi; if (!PARARRAYOS || !(i >= 0 && i < 4)) return false; const va = m.b.every(Boolean) && !m.a; this.suceso(['m', i, va ? +(+m.o[m.k] === i) : 2]);
+    if (va) { m.k = +m.o[m.k] === i ? m.k + 1 : +m.o[0] === i ? 1 : 0; if (m.k === 4) { m.a = 1; m.k = 0; this.suceso(['h', 'arpon']); } } return true;
+  }
+  // El pararrayos llama al rayo solo mientras alguien lo cuida.
+  tormenta(dt, J) {
+    const m = this.E.mi, Q = PARARRAYOS; if (this.fase !== 'ronda' || !J.some(j => j.pie && Math.hypot(j.x - Q.x, j.z - Q.z) < Q.r)) return;
+    this.h.sig -= dt * 0.8; if (this.h.quedan < 5) { this.h.quedan++; this.h.total++; } if ((m.t -= dt) > 0) return;
+    m.t = 0; m.a = 4; this.suceso(['z', Q.x, Q.y, Q.z]); for (const z of [...this.h.l]) if (z.est !== 'muere' && z.tipo !== 'clueca' && Math.hypot(z.x - Q.x, z.z - Q.z) < Q.mata) this.h.mata(z, '', 'r'); this.suceso(['h', 'rayo']);
+  }
   avanza(p) { if (p > this.E.paso) this.E.paso = p; }
   // De izquierda a derecha: del que menos líquido tiene al que más (salas.js › frasco).
   frasco(i) { const E = this.E; if (E.pz.diapason !== 0 || !(i >= 0 && i < 3)) return true; if (i === E.jr) { if (++E.jr >= 3) { E.pz.diapason = 1; this.suceso(['h', 'diapason']); } } else E.jr = i === 0 ? 1 : 0; return true; }
   abreCaja(uid, tiene) {
     const E = this.E, cj = E.cj; if (cj.f) return false; const ya = new Set(String(tiene || '').split(','));
-    this.usos++; const l = Object.entries(DE_CAJA).filter(([k]) => !ya.has(k)), tot = l.reduce((s, e) => s + e[1], 0); let q = this.azar() * tot, a = l[0]?.[0] || 'omelet';
+    this.usos++; const l = Object.entries(deCaja()).filter(([k]) => !ya.has(k)), tot = l.reduce((s, e) => s + e[1], 0); let q = this.azar() * tot, a = l[0]?.[0] || 'omelet';
     for (const [k, p] of l) if ((q -= p) <= 0) { a = k; break; }
     if (!(E.fx.venta > 0) && this.usos > 3 && this.azar() < Math.min(0.5, 0.12 * (this.usos - 3))) a = 'pluma';
     E.cj = { ...cj, f: 1, t: GIRA_CAJA, a, u: uid }; return true;
@@ -113,7 +134,7 @@ export class Direccion {
     for (const k in E.fx) if (E.fx[k] > 0) E.fx[k] = Math.max(0, E.fx[k] - dt);
     for (let i = 0; i < TRAMPAS.length; i++) if (E.tr[i] > 0) { E.tr[i] -= dt; if (E.tr[i] <= 0) E.tr[i] = -TRAMPA_ENFRIA; } else if (E.tr[i] < 0) E.tr[i] = Math.min(0, E.tr[i] + dt);
     if (E.tor > 0 && (E.tor -= dt) <= 0) { E.tor = 0; E.pz.sol = 2; this.suceso(['h', 'sol']); }
-    this.caja(dt); this.prensa(dt); if (E.fa.f === 1) this.calienta(dt, J);
+    this.caja(dt); this.prensa(dt); if (E.fa.f === 1) this.calienta(dt, J); if (E.mi.a === 3) this.tormenta(dt, J);
     this.po = this.po.filter(p => { p.t -= dt; const j = J.find(j => j.pie && Math.hypot(j.x - p.x, j.z - p.z) < 1.15 && Math.abs(j.y - p.y) < 1.4); if (j) this.aplica(p.m, j.uid); return !j && p.t > 0; });
     if (this.fase === 'pausa') { if ((this.t -= dt) <= 0) this.nueva(J.length); }
     else if (this.fase === 'ronda') { if (!this.h.quedan && !this.h.vivos()) { this.fase = 'pausa'; this.t = this.ronda < 4 ? ENTRE_PRIMERAS : ENTRE_RONDAS; this.suceso(['f', this.ronda]); } }

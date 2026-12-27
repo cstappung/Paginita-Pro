@@ -146,6 +146,16 @@ export const LENTES = [
   { x: -37.5, y: -0.6, z: 11, donde: 'el fondo de la piscina, en las termas' },
   { x: 43.6, y: 1.0, z: -11.6, donde: 'la sala de espejos, en la Casa del Terror' },
 ];
+// La misión secreta: botellas con mensaje, campanas que copian a las boyas, el
+// arpón viejo, el pararrayos y el banco donde se arma la Centella.
+export const BOTELLAS = [{ x: -13.8, y: 2.7, z: 36.9 }, { x: 44.9, y: 2.2, z: 21.1 }, { x: -44.3, y: -0.7, z: -10.4 }];
+export const CAMPANAS = [
+  { x: 8.55, z: -13.2, color: '#c8302a', luz: '#ff3a2a', nombre: 'roja', boya: [14.6, -9] }, { x: -8.55, z: -13.2, color: '#e8b82a', luz: '#ffc22a', nombre: 'amarilla', boya: [13.4, -18] },
+  { x: 8.55, z: -35.4, color: '#2f9a52', luz: '#3aff7a', nombre: 'verde', boya: [14.8, -27] }, { x: -8.55, z: -38, color: '#2a62c8', luz: '#3a8aff', nombre: 'azul', boya: [13.6, -37] },
+];
+export const ARPON = { x: 0, z: -44.6 };
+export const PARARRAYOS = { x: -41, y: PLAYA, z: -15.5, r: 11, dura: 40, mata: 15 };
+export const BANCO = { x: -44, z: -58.6, giro: 0 };
 export const TORRE = { x: 36.5, z: -43, r: 3.7, alto: 24 };
 export const FARO = { x: 32.4, z: -43, giro: 3, dura: 60 };          // la caja de mando, al pie de la torre
 export const SIRENA = { x: 32.4, z: -43, giro: 3 };
@@ -237,6 +247,10 @@ export function construye() {
   { // termas: cuatro franjas alrededor de la piscina, y gradas en los dos lados cortos
     const p = PILETA, q = Z.termas; piso(q.x0, q.z0, q.x1, p.z0, 0, 'f_azulejo', 'termas'); piso(q.x0, p.z1, q.x1, q.z1, 0, 'f_azulejo', 'termas'); piso(q.x0, p.z0, p.x0, p.z1, 0, 'f_azulejo', 'termas'); piso(p.x1, p.z0, q.x1, p.z1, 0, 'f_azulejo', 'termas'); piso(p.x0, p.z0, p.x1, p.z1, p.y, 'f_azulejo', 'termas');
     for (let n = 0; n < 4; n++) for (const s of [0, 1]) { const y = p.y + (n + 1) * 0.26, a = 1.68 - n * 0.42; s ? caja(p.x1 - a, p.y, p.z0, p.x1, y, p.z1, { mat: 'f_azulejo', escalera: true }) : caja(p.x0, p.y, p.z0, p.x0 + a, y, p.z1, { mat: 'f_azulejo', escalera: true }); }
+  }
+  { // lo sólido de la misión secreta: postes de las campanas, base del pararrayos y banco
+    for (const c of CAMPANAS) caja(c.x - .1, 0, c.z - .1, c.x + .1, 2.4, c.z + .1, { mat: 'f_madera', invisible: true });
+    const q = PARARRAYOS, b = BANCO; caja(q.x - .8, q.y - .1, q.z - .8, q.x + .8, q.y + .42, q.z + .8, { mat: 'f_hormigon', invisible: true, nopiso: true }); caja(q.x - .12, q.y, q.z - .12, q.x + .12, q.y + 8, q.z + .12, { mat: 'metal', invisible: true, nopiso: true }); caja(b.x - 1.25, 0, b.z - .5, b.x + 1.25, .92, b.z + .48, { mat: 'f_madera', invisible: true, nopiso: true });
   }
   // Afuera, por donde se acercan a las ventanas de tierra.
   for (const [a, b, c, d] of [[-80, 50, 80, 74], [46, -26, 80, 50], [-80, 0, -50, 50], [-90, -30, -56, 0], [-80, -60, -56, -30], [-56, -70, -20, -60]]) caja(a, -3, b, c, b === -30 && c === -56 ? PLAYA : 0, d, { mat: 'tierra', invisible: true, nopiso: true });

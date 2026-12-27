@@ -143,6 +143,25 @@ function corazon() {
   }; return { entera: F };
 }
 
+// La Burbujera: se destapa el frasco, se saca, entra uno lleno, se gira y la turbina sopla.
+function frasco() {
+  const Z = [-.030, .000, -.05, 10, 14, 6], B = [-.24, -.34, .12, 0, 0, 60], A = [-.045, .056, 0], F = {
+    arma: posa(Z, .12, .86, [.27, -.030, .008, -.05, 13, 15, 2], [.60, -.030, -.004, -.05, 8, 13, 9]),
+    huesos: { cargador: [[0], [.12], [.19, 0, 0, 0, 0, 0, 34], [.215, 0, 0, 0, 0, 0, 34], [.285, ...A, 0, 0, 20], [.37, ...B], [.43, ...B], [.53, ...A, 0, 0, -18], [.60, 0, 0, 0, 0, 0, -30], [.68], [1]], rueda: [[0], [.70], [.90, 0, 0, 0, 0, 0, 360], [1, 0, 0, 0, 0, 0, 360]] },
+    izq: [[0, 'apoyo'], [.02, 'apoyo'], [.105, 'carga', -.05, .02, .02], [.13, 'carga'], [.69, 'carga'], [.74, 'carga', -.05, .02, .01], [.90, 'apoyo', -.03, 0, 0], [1, 'apoyo']],
+    ev: [[.135, 'roce'], [.215, 'corcho', [0, .10, 0, 12, 0, 10]], [.50, 'glu'], [.595, 'peine-dentro', [0, -.22, 0, -20, 0, -10]], [.66, 'seguro'], [.72, 'sopla', [0, .06, 0, 8, 0, 0]]],
+  }; return { entera: F };
+}
+// La Centella: sale la botella gastada, entra una cargada y la dínamo la despierta.
+function leyden() {
+  const Z = [-.040, .012, -.05, 11, 22, -8], B = [-.22, -.34, .14, 0, 0, 30], A = [-.070, .014, 0], F = {
+    arma: posa(Z, .11, .88, [.26, -.040, .018, -.05, 14, 23, -12], [.52, -.040, .006, -.05, 8, 20, -5], [.70, -.036, .012, -.05, 9, 18, -8]),
+    huesos: { cargador: [[0], [.135], [.20, ...A], [.30, ...B], [.37, ...B], [.47, ...A], [.535], [1]], manivela: [[0], [.66], [.88, 0, 0, 0, -1080, 0, 0], [1, 0, 0, 0, -1080, 0, 0]], engrane: [[0], [.66], [.88, 0, 0, 0, 1620, 0, 0], [1, 0, 0, 0, 1620, 0, 0]] },
+    izq: [[0, 'apoyo'], [.02, 'apoyo'], [.10, 'carga', -.05, .01, .02], [.13, 'carga'], [.545, 'carga'], [.58, 'carga', -.05, .01, .02], [.655, 'tira', -.04, .01, .02], [.67, 'tira'], [.885, 'tira'], [.96, 'apoyo', -.04, 0, 0], [1, 'apoyo']],
+    ev: [[.14, 'chispazo', [0, .06, 0, 9, 0, 6]], [.525, 'peine-dentro', [0, -.18, 0, -18, 0, -8]], [.54, 'chispazo'], [.67, 'cuerda'], [.75, 'cuerda'], [.83, 'cuerda'], [.885, 'carga-luz', [0, .06, 0, 8, 0, 0]]],
+  }; return { entera: F };
+}
+
 const gradual = (x) => (x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x)), hacia = (a, k, v, r, dt) => (a[k] = (a[k] ?? 0) + (v - (a[k] ?? 0)) * (1 - Math.exp(-dt * r)));
 const BATE = { eje: [-1, 0, 0], corto: .014, largo: .13, baja: [-.34, -.34, .08, 0, 0, 50] };
 const ANIMA = {
@@ -153,6 +172,11 @@ const ANIMA = {
   docena(a, { ciclo, pista }) { if (!pista) a.huesos.cinta.position.x = a.huesos.cinta.userData.reposo.x - .014 * (1 - gradual(ciclo / .07)); },
   fotonica(a, { dt, e, d, t, ciclo }) { a.huesos.aguja.rotation.z = hacia(a, 'ag', 1.0 - 2.0 * tope01((e.balas ?? 0) / (e.cargador || d.cargador || 20)), 9, dt) + Math.sin(t * 31) * .015 + (ciclo < .12 ? Math.sin(ciclo * 90) * .12 : 0); },
   alborada(a, { t, dt, ciclo, pista, p }) { const h = a.huesos; h.corazon.rotation.y += dt * (.9 + 9 * Math.exp(-ciclo * 3)); h.corazon.scale.setScalar(1 + .035 * Math.sin(t * 5) ** 8); h.diapason.position.x = h.diapason.userData.reposo.x + .0032 * Math.sin(ciclo * 260) * Math.exp(-ciclo * 4.5); if (!pista) h.engrane.rotation.x = 0; void p; },
+  // la turbina se embala con cada soplido y la rueda pasa al aro siguiente, recién mojado
+  burbujera(a, { dt, ciclo, tiro, pista }) { const h = a.huesos; h.turbina.rotation.z -= hacia(a, 'vel', ciclo < .25 || pista ? 60 : 7, ciclo < .25 ? 16 : 1.6, dt) * dt; if (!pista) h.rueda.rotation.z = (tiro % 4 - 1 + gradual((ciclo - .08) / .22)) * Math.PI / 2; h.palanca.rotation.x = -.7 * gradual(1 - ciclo / .3); },
+  // la chispa sube por los cuernos; el arpón que salió vuelve a asomar desde la caja
+  centella(a, { t, ciclo, e, pista }) { const h = a.huesos, s = t * 1.7 % 1, v = ciclo < .55; for (let i = 0; i < 3; i++) { const on = v ? 0 : Math.abs(s * 3 - i - .5) < .62 && Math.sin(t * 61 + i * 9) > -.6; h[`arco${i + 1}`].scale.set(on ? 1 : .001, on ? 1 + .7 * Math.sin(t * 90 + i * 3) : .001, on ? 1 : .001); }
+    h.arpon.position.z = h.arpon.userData.reposo.z + (pista || (e.balas ?? 1) > 0 ? .30 * (1 - gradual((ciclo - .45) / .45)) : .30); h.arpon.visible = ciclo > .42 && ((e.balas ?? 1) > 0 || !!pista); },
 };
 const tope01 = (x) => Math.min(1, Math.max(0, x));
 
@@ -177,6 +201,9 @@ export const GUIONES = {
   fotonica: { cadera: [.090, -.136, -.310, 1.5, 3, -2.5], ojo: .30, pat: [.02, .30, 1.3, 130, 14, 30], k: 260, c: 22, ciclo: .1, fuego: .20, humo: 0, guardaVaina: true, vaina: null, color: [.55, 3.2, 5.2], llega: .5, codos: { tira: [-.50, -.62, -.16], carga: [-.62, -.50, -.30] }, recarga: capsula(), mueve: ANIMA.fotonica },
   alborada: { cadera: [.098, -.150, -.275, 1.5, 3, -2.5], ojo: .22, pat: [.05, .7, 3.6, 260, 30, 60], k: 160, c: 18, ciclo: .1, fuego: .46, humo: 0, ondas: true, guardaVaina: true, vaina: null, color: [5.2, 3.0, .8], codos: { tira: [-.56, -.56, -.14], carga: [-.62, -.52, -.30], jaula: [-.62, -.52, -.30] }, recarga: corazon(), mueve: ANIMA.alborada,
     trasNoUltima: true, tras: { dura: 1.1, flojo: .5, arma: [[0], [.30, -.01, .008, .01, 3, 6, -6], [.80, -.01, .008, .01, 3, 6, -6], [1]], huesos: { manivela: [[0], [.40], [.78, 0, 0, 0, -360, 0, 0], [1, 0, 0, 0, -360, 0, 0]], engrane: [[0], [.40], [.78, 0, 0, 0, 540, 0, 0], [1, 0, 0, 0, 540, 0, 0]] }, izq: [[0, 'apoyo'], [.16, 'apoyo'], [.38, 'tira', -.04, 0, .02], [.79, 'tira'], [.97, 'apoyo', -.04, 0, 0], [1, 'apoyo']], ev: [[.42, 'cuerda'], [.62, 'cuerda']] } },
+  burbujera: { cadera: [.096, -.146, -.290, 1.5, 3, -2.5], ojo: .26, pat: [.03, .28, 2.2, 110, 16, 40], k: 190, c: 19, ciclo: .1, fuego: .10, humo: 0, guardaVaina: true, vaina: null, color: [1.6, 2.6, 3.6], llega: .5, codos: { ...LARGA, carga: [-.66, -.34, -.10], tira: [-.66, -.34, -.10] }, recarga: frasco(), mueve: ANIMA.burbujera },
+  centella: { cadera: [.098, -.152, -.265, 1.5, 3, -2.5], ojo: .22, pat: [.06, .55, 3.2, 230, 40, 70], k: 170, c: 19, ciclo: .1, fuego: .40, humo: 0, guardaVaina: true, vaina: null, color: [1.2, 2.8, 6.0], codos: { ...LARGA, tira: [-.56, -.56, -.14], carga: [-.66, -.40, -.20] }, recarga: leyden(), mueve: ANIMA.centella,
+    trasNoUltima: true, tras: { dura: 1.0, flojo: .4, arma: [[0], [.26, -.008, .008, .01, 3, 6, -6], [.78, -.008, .008, .01, 3, 6, -6], [1]], huesos: { manivela: [[0], [.36], [.76, 0, 0, 0, -360, 0, 0], [1, 0, 0, 0, -360, 0, 0]], engrane: [[0], [.36], [.76, 0, 0, 0, 540, 0, 0], [1, 0, 0, 0, 540, 0, 0]] }, izq: [[0, 'apoyo'], [.14, 'apoyo'], [.34, 'tira', -.04, 0, .02], [.77, 'tira'], [.97, 'apoyo', -.04, 0, 0], [1, 'apoyo']], ev: [[.40, 'cuerda'], [.60, 'cuerda'], [.80, 'cerrojo', [0, .02, -.10, -8, 0, 0]]] } },
   sarten: { cadera: [.150, -.190, -.360, 6, 20, 10], ojo: .36, pat: [0, 0, 0, 0, 0, 0], golpe: true, guardaVaina: true, vaina: null, recarga: {},
     tras: [
       { dura: .75, flojo: 0, arma: [[0], [.10, .10, .09, .06, 26, -34, -44], [.213, -.10, .07, -.13, -28, 6, 34], [.32, -.22, .08, -.10, -34, 40, 66], [.44, -.22, .05, -.05, -28, 40, 68], [.74, -.04, -.03, .02, -10, 8, 16], [1]] },

@@ -5,6 +5,15 @@
 import { ARSENAL, LANZABLES, datos } from 'yemas2/arsenal';
 import * as MP from './mapa.js';
 
+// Las del balneario: cuentan qué pasó y, de reojo, cómo despertar a la Centella.
+export const NOTAS_MAR = [
+  ['Diario mural del terminal', 'SE SUSPENDEN TODOS LOS BUSES. La marea subió tres noches seguidas y bajó con gente que no era de aquí.\n\nEl farero pide las tres lentes que le sacaron «para arreglar». Una la dejaron en el hotel, otra se cayó a la piscina y la última la usan de adorno en la Casa del Terror.'],
+  ['Libro de huéspedes, Hotel Miramar', 'Pieza 2: don Anselmo, arponero jubilado. Paga con monedas mojadas.\n\nTira botellas con mensajes y nadie se las contesta. Dice que quedaron tres dando vueltas: una sobre un kiosco, una en un estante de la sala de juegos y una en un bote que ya no flota. Que para leerlas hay que quebrarlas.'],
+  ['Hoja pegada en una maquinita', 'Récord de la noche: 44 cangrejos sin parar.\n\nSi te muerden de a varios, corre a las sillas voladoras y tira la palanca. Lo que quede adentro del ruedo, sale volando.'],
+  ['Bitácora del farero', 'Las boyas saben una canción de cuatro luces. Don Anselmo la tocaba en las campanas del muelle, color por color, y el mar le devolvía lo que se le hubiera caído.\n\nYo no lo creía hasta que lo vi pescar así su propio arpón.'],
+  ['Plano manchado de grasa, astillero', 'CENTELLA. Arpón de ballena, botella de Leyden, dínamo de bicicleta.\n\nFalta lo más importante: hay que calzar el arpón en el pararrayos de la playa y quedarse ahí hasta que caiga el rayo. Después, traerlo caliente a este banco. No tocarlo con las manos mojadas.'],
+];
+
 export const NOTAS_TEXTO = [
   ['Libro de turnos, recepción', 'Tercera noche sin luz. Los del galpón dicen que los huevos que retiramos del frío se están moviendo.\n\nLes dije que apilaran cajas contra las ventanas y que no abrieran a nadie. La palanca general está al fondo de la sala de máquinas, por si alguien se atreve.'],
   ['Papel clavado en la paja', 'Si estás leyendo esto, escuché cantar a las gallinitas de loza. Son tres. Mi abuela las repartió por la planta para que se hicieran compañía.\n\nCuando las tres están despiertas, cantan juntas.'],
@@ -48,13 +57,21 @@ export class Uso {
   }
   // Lo que solo hay en el balneario. Nada de esto es secreto: la pantalla dice qué falta y dónde.
   balneario(mas) {
-    const pa = this.pa, yo = pa.yo, E = () => pa.E;
+    const pa = this.pa, yo = pa.yo, E = () => pa.E; this.secreto(mas);
     MP.LENTES.forEach((l, i) => mas(l.x, l.y + .3, l.z, 2.2, () => (E().le[i] ? null : { v: tomar, q: 'la lente del faro', f: () => pa.pide('lente:' + i, 0, () => pa.pieza('una lente del faro')) })));
     const F = MP.FARO; mas(F.x, 1.3, F.z, 2.4, () => { const e = E(), n = e.le.filter(Boolean).length; if (e.paso === 8) return { v: 'Tocar la sirena', q: 'que amanezca', dura: 1.5, f: () => pa.pide('sirena') }; if (e.fa.f) return null; if (n < e.le.length) return { v: 'El faro', q: `lleva ${n} de ${e.le.length} lentes`, no: true }; return e.luz ? { v: 'Encender el faro', q: 'prepárate: van a venir todos', dura: 1.6, f: () => pa.pide('faro') } : { v: 'El faro', q: 'sin luz', no: true }; });
     MP.CANONES.forEach((c) => mas(c.x, 1.1, c.z, 2.5, () => { const h = c.hacia; if (!E().luz) return { v: 'Hombre bala', q: 'sin luz', no: true }; if (pa.canonFrio > 0) return { v: 'Hombre bala', q: `se enfría: ${Math.ceil(pa.canonFrio)} s`, no: true }; return { v: 'Volar', q: 'hasta ' + h, c: MP.MAPAS.balneario.COSTO_CANON, dura: .5, f: () => pa.paga(MP.MAPAS.balneario.COSTO_CANON, () => pa.dispara(c)) }; }));
-    const g = MP.GARRA; mas(g.x, 1.2, g.z, 2.2, () => (!E().luz ? { v: 'La Garra', q: 'sin luz', no: true } : E().gr === pa.ronda ? { v: 'La Garra', q: 'vuelve la próxima ronda', no: true } : { v: 'Jugar a la Garra', q: 'suelta una mejora', c: g.costo, f: () => pa.pide('garra', g.costo, () => pa.suena('caja')) }));
+    const g = MP.GARRA; mas(g.x, 1.2, g.z, 2.2, () => (!E().luz ? { v: 'La Garra', q: 'sin luz', no: true } : E().gr === pa.ronda ? { v: 'La Garra', q: 'vuelve la próxima ronda', no: true } : { v: 'Jugar a la Garra', q: 'suelta una mejora', c: g.costo, f: () => pa.pide('garra', g.costo, () => { pa.garraT = 1; pa.suena('caja'); }) }));
     const h = MP.CHALECO; mas(h.x, h.y + 1.2, h.z, 2.1, () => (yo.chaleco >= 100 ? { v: 'Chaleco salvavidas', q: 'ya llevas uno entero', no: true } : { v: 'Ponerte', q: 'un chaleco salvavidas: aguanta 100 de daño', c: h.costo, f: () => pa.paga(h.costo, () => { yo.chaleco = 100; pa.suena('tomar'); }) }));
     const m = MP.MUNICION; mas(m.x, 1.1, m.z, 2.2, () => (yo.armas.every((a) => a.id === 'sarten' || a.res >= datos(a.id, a.pap).reserva) && yo.duros >= LANZABLES.duro.lleva ? { v: 'Munición', q: 'llevas todo lleno', no: true } : { v: 'Llenar', q: 'la munición de todas tus armas', c: m.costo, f: () => pa.paga(m.costo, () => { yo.llena(); pa.suena('comprar'); }) }));
+  }
+  // La misión de la Centella: no sale en la pantalla, la cuentan las notas y las botellas.
+  secreto(mas) {
+    const pa = this.pa, yo = pa.yo, E = () => pa.E.mi, Q = MP.PARARRAYOS, B = MP.BANCO, A = MP.ARPON;
+    MP.CAMPANAS.forEach((c, i) => mas(c.x, 1.6, c.z, 1.9, () => ({ v: 'Tocar', q: 'la campana ' + c.nombre, f: () => pa.pide('campana:' + i) })));
+    mas(A.x, 1.2, A.z, 2.1, () => (E().a === 1 ? { v: tomar, q: 'el arpón viejo', f: () => pa.pide('arpon', 0, () => pa.pieza('un arpón de ballena')) } : null));
+    mas(Q.x, Q.y + 1.3, Q.z, 2.4, () => { const m = E(); if (m.a === 2) return { v: 'Calzar el arpón', q: 'en el pararrayos', dura: 1.4, f: () => pa.pide('clava') }; if (m.a === 3) return { v: 'Cuida el pararrayos', q: `faltan ${Math.ceil(m.t)} s`, no: true }; return m.a === 4 ? { v: tomar, q: 'el arpón encendido', f: () => pa.pide('arpon', 0, () => pa.pieza('un arpón con el rayo adentro')) } : null; });
+    mas(B.x, 1.2, B.z, 2.3, () => { const m = E(); if (m.m) return yo.armas.some((a) => a.id === 'centella') ? null : { v: tomar, q: ARSENAL.centella.nombre, f: () => { yo.recibe('centella', false); pa.suena('tomar'); } }; return m.a === 5 ? { v: 'Armar', q: 'la Centella', dura: 2, f: () => pa.pide('banco') } : { v: 'Banco de armado', q: 'falta algo con qué trabajar', no: true }; });
   }
   haciaDonde(p) { const aqui = MP.zonaDe(this.pa.yo.p.x, this.pa.yo.p.z), otra = p.une.find((z) => z !== aqui) || p.une[1]; const n = MP.ZONAS[otra]?.nombre || ''; return n ? 'hacia ' + n : 'el paso'; }
   pared(w) {

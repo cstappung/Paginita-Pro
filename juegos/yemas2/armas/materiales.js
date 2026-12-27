@@ -44,12 +44,16 @@ export const PALETA = {
   brasa: m(0xff7a10, 0, .4, 'esmalte', { gastado: 0, luz: 0xff6a08, fuerza: 2.6 }),
   sol: m(0xffc64a, 0, .4, 'esmalte', { gastado: 0, luz: 0xffb02a, fuerza: 4.5 }),
   filamento: m(0xffd9a0, 0, .4, 'esmalte', { gastado: 0, luz: 0xffb560, fuerza: 3.2 }),
+  // Del balneario: el jabón que brilla y la chispa azul.
+  jabon: m(0x8fd8ff, 0, .14, 'esmalte', { gastado: 0, luz: 0x5f9cff, fuerza: .6 }),
+  coral: m(0xd9583f, 0, .24, 'esmalte', { gasto: 0x5c5953, gastado: .7, gastoAspereza: .42, relieve: .8 }),
+  chispa: m(0xd6ecff, 0, .3, 'esmalte', { gastado: 0, luz: 0x68b4ff, fuerza: 4.2 }),
 };
 
 // Mejorada: el horno. Los metales se vuelven cerámica negra con grietas de yema
 // fundida; las cachas y maderas, oro rosado y nácar.
 const HORNO = { metal: { color: 0x15120f, metal: .35, aspereza: .3, gasto: 0xffb347, gastoAspereza: .2, grieta: 1 }, claro: { color: 0xe8a878, metal: 1, aspereza: .28, gasto: 0xffdfb0, gastoAspereza: .15, grieta: 0 } };
-const SIEMPRE = new Set(['yema', 'brasa', 'sol', 'filamento', 'interior', 'vaina', 'clara']);
+const SIEMPRE = new Set(['yema', 'brasa', 'sol', 'filamento', 'interior', 'vaina', 'clara', 'jabon', 'chispa']);
 export function mejora(nombre) {
   const p = PALETA[nombre]; if (SIEMPRE.has(nombre)) return { ...p, fuerza: p.fuerza * 1.6 };
   const claro = ['cascara', 'codorniz', 'laton', 'cobre', 'nogal', 'cromo', 'crema'].includes(nombre); return { ...p, ...(claro ? HORNO.claro : HORNO.metal), gastoMetal: 1 };

@@ -10,7 +10,7 @@ export const CLASES = ['podrido', 'hinchado', 'avestruz', 'polluelo', 'clueca', 
 // carga: avisa que viene lo malo (el avestruz agacha la cabeza, el hinchado se
 // infla); embiste: corre derecho; aturde: chocó y está vendido; escupe: a distancia.
 // trepa: sube desde el mar hasta el vano; salta: se tira encima (solo en el balneario).
-export const ESTADOS = ['anda', 'ataca', 'rompe', 'sube', 'sale', 'muere', 'carga', 'embiste', 'aturde', 'escupe', 'trepa', 'salta'];
+export const ESTADOS = ['anda', 'ataca', 'rompe', 'sube', 'sale', 'muere', 'carga', 'embiste', 'aturde', 'escupe', 'trepa', 'salta', 'burbuja'];
 export const VIVOS_MAX = 24, DURA_MUERTO = 2.6;
 const lim = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), dos = n => Math.round(n * 100) / 100;
 // Vida, cantidad y paso de cada ronda.
@@ -48,6 +48,9 @@ export const GRACIA = 0.35;
 // Los saltos del balneario: a qué distancia, cuánto duran y qué tan rápido van.
 export const SALTO = { polluelo: { min: 1.6, max: 4.2, dura: 0.55, vel: 7.4, cada: 2.6 }, podrido: { min: 2.1, max: 3.9, dura: 0.7, vel: 6.4, cada: 5 }, clueca: { min: 5.5, max: 15, dura: 1.25, vel: 0, cada: 8.5 } };
 export const PISOTON = { radio: 6.5, danio: 60, alto: 0.35 }; // la onda del jefe al caer: saltando no toca
+// Encerrado por la Burbujera: cuánto dura, a cuánto sube (m/s) y qué tan lejos golpea al reventar.
+export const BURBUJA = { dura: 2.7, sube: 1.05, radio: 2.6, toca: 0.95 };
+const CABE = new Set(['podrido', 'polluelo', 'hinchado', 'escupidor']);
 export const GARGAJO = { vel: 11, g: 9, danio: 25, radio: 1.25 }; // lo que tira el escupidor
 // Desde el suelo alcanzan los pies de quien está subido a algo (mapa.js no deja
 // subirse a nada más alto que esto).
@@ -96,18 +99,26 @@ export class Enjambre {
   }
   // Nadie muerde a quien acaban de morder.
   muerde(uid, dano, x, z) { if (this.T - (this.mord.get(uid) ?? -9) < GRACIA) return; this.mord.set(uid, this.T); this.avisa(['b', uid, dano, dos(x), dos(z)]); }
-  // Un golpe de alguien. como: n normal, c cabeza, m cuerpo a cuerpo, e estallido, o onda
+  // Un golpe de alguien. como: n normal, c cabeza, m cuerpo a cuerpo, e estallido, o onda, b burbuja, r rayo
   golpea(id, dano, como, uid) {
     const z = this.l.find(z => z.id === id); if (!z || z.est === 'muere' || !(dano > 0)) return 0; z.ult = uid;
-    if (z.tipo === 'avestruz' && !z.pelado) { if (como === 'c' || como === 'e') { z.casco = (z.casco ?? 1) - dano / (z.max * 0.35); if (z.casco <= 0) z.pelado = 1; } dano *= como === 'o' || z.est === 'aturde' ? 1 : 0.35; }
+    if (z.est === 'burbuja') { if (como === 'b') return 0; this.pincha(z, uid, como); return 2; } // cualquier golpe la revienta
+    if (como === 'b' && CABE.has(z.tipo)) { z.est = 'burbuja'; z.p = 0; z.sp = 0; z.vy = 0; z.ven = null; return 1; }
+    if (z.tipo === 'avestruz' && !z.pelado) { if (como === 'c' || como === 'e') { z.casco = (z.casco ?? 1) - dano / (z.max * 0.35); if (z.casco <= 0) z.pelado = 1; } dano *= como === 'o' || como === 'r' || z.est === 'aturde' ? 1 : 0.35; }
     if (como === 'c' && z.tipo === 'podrido' && this.ronda >= 4 && !z.pelado && conCasco(z.id)) { z.pelado = 1; dano *= 0.35; } // el casco se lleva el primer tiro a la cabeza
     if (z.est === 'aturde') dano *= 2;
     if (z.tipo === 'clueca' && !this.cluecaAbierta) dano *= 0.15;
     if (this.E.fx.mata > 0 && z.tipo !== 'clueca' && z.tipo !== 'avestruz') dano = Infinity;
     z.hp -= dano; z.dan = lim(1 - z.hp / z.max); z.freno = 0.12;
     if (z.hp <= 0) { this.mata(z, uid, como); return 2; }
+    if ((como === 'r' || como === 'b') && ['anda', 'ataca', 'carga'].includes(z.est) && z.ven == null && z.tipo !== 'clueca') { z.est = 'aturde'; z.p = z.tipo === 'avestruz' ? 0.35 : 0; z.sp = 0; }
     if (como === 'e' && z.tipo === 'podrido' && !z.sinPiernas && z.dan > 0.35 && this.azar() < 0.6) { z.sinPiernas = 1; z.vel = 0.9 + this.azar() * 0.4; }
     return 1;
+  }
+  // Revienta la burbuja: muere el de adentro y la salpicada golpea (y revienta) a los vecinos.
+  pincha(z, uid, como = 'b') {
+    const { x, y, z: w } = z, B = BURBUJA; z.est = 'anda'; this.mata(z, uid, como === 'r' ? 'r' : 'b'); this.avisa(['w', dos(x), dos(y + 0.9), dos(w), B.radio]);
+    for (const q of [...this.l]) if (q !== z && q.est !== 'muere' && Math.hypot(q.x - x, (q.y - y) * 0.7, q.z - w) < B.radio) this.golpea(q.id, vidaZombi(this.ronda) * 0.75, 'e', uid);
   }
   paso(dt, J) { // J: [{uid,x,y,z,pie}]
     this.T += dt; const E = this.E, pie = J.filter(j => j.pie); if (E.ab.size !== this.abiertas) { this.abiertas = E.ab.size; this.zonas = zonasActivas(E.ab); this.campo = 0; }
@@ -129,6 +140,10 @@ export class Enjambre {
     if (z.freno > 0) z.freno -= dt;
     if (z.est === 'muere') { z.p += dt; const y = this.s.suelo(z.x, z.z, 0.2, z.y + 0.4); if (z.y > y) z.y = Math.max(y, z.y - dt * 5); return; }
     if (z.est === 'sale') { z.p += dt / (z.tipo === 'polluelo' ? 0.5 : 1.7); if (z.p >= 1) { z.est = 'anda'; z.p = 0; } return; }
+    if (z.est === 'burbuja') {
+      z.p += dt / BURBUJA.dura; if (z.p < 0.72 && this.s.ve(z.x, z.y + 1, z.z, z.x, z.y + 2.15, z.z)) z.y += BURBUJA.sube * dt * (0.4 + z.p);
+      if (z.p >= 1 || pie.some(j => Math.hypot(j.x - z.x, j.z - z.z) < BURBUJA.toca && Math.abs(j.y - z.y) < 1.3)) this.pincha(z, z.ult || ''); return;
+    }
     if (z.ven != null) return this.ventana(z, dt, pie);
     if (z.cd > 0) z.cd -= dt;
     let m = null, d = 1e9; for (const j of metas) { const e = Math.hypot(j.x - z.x, j.z - z.z) + Math.abs(j.y - z.y) * 2; if (e < d) { d = e; m = j; } }

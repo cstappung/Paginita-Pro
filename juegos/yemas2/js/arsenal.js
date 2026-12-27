@@ -101,6 +101,26 @@ export const ARSENAL = {
     n: 13, nombre: 'Sartén', clase: 'cuerpo', modo: 'semi',
     danio: 150, cabeza: 1, cadencia: 0.75, golpe: 0.16, alcance: 2.1, sacar: 0.4, guardar: 0.2,
   },
+  // Las dos maravillas del balneario. La Burbujera sale de la caja: encierra a
+  // los que toca en burbujas que los suben y revientan (`encierra`: cuántos).
+  burbujera: {
+    n: 14, nombre: 'Burbujera', clase: 'maravilla', modo: 'semi', proyectil: 'burbuja',
+    danio: 1500, cabeza: 1, perdigones: 1, cadencia: 0.55, cargador: 6, reserva: 42,
+    recarga: 2.7, vacia: 2.7, sacar: 0.7, guardar: 0.4,
+    dispersion: 0.012, apuntada: 0.002, alcance: 45, retroceso: 0.02, apuntar: 0.25, fov: 60,
+    velocidad: 19, radio: 2.3, encierra: 3,
+    mejorada: { nombre: 'Baño de Espuma', danio: 3800, cargador: 10, reserva: 80, radio: 3.4, encierra: 6 },
+  },
+  // La Centella se gana con la misión secreta. El rayo salta de uno a otro
+  // (`cadena`: a cuántos, `salto`: metros) y, clavada en el suelo, sigue dando.
+  centella: {
+    n: 15, nombre: 'Centella', clase: 'maravilla', modo: 'semi', proyectil: 'arpon',
+    danio: Infinity, cabeza: 1, perdigones: 1, cadencia: 1.05, cargador: 4, reserva: 28,
+    recarga: 3.1, vacia: 3.1, sacar: 0.9, guardar: 0.5, lenta: 0.94,
+    dispersion: 0, apuntada: 0, alcance: 90, retroceso: 0.07, apuntar: 0.3, fov: 55,
+    velocidad: 62, radio: 3.2, cadena: 6, salto: 6.5,
+    mejorada: { nombre: 'Ira de Neptuno', cargador: 8, reserva: 56, radio: 5, cadena: 12, salto: 8 },
+  },
 };
 
 // Lo que se lanza. `mecha` corre desde que se tira.

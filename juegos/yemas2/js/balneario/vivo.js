@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { RUEDA, TRAMPAS, CANONES, GARRA, CHALECO, MUNICION, LENTES, TORRE, FARO } from '../mapas/balneario.js';
 import { uTiempo } from '../ambiente.js';
 import { sinAlfa } from './fotos.js';
+import { Secreto } from './secreto.js';
 
 const P = Math.PI, suave = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), COL = ['#c8452e', '#2f6f74', '#d8a83a', '#7a4a9a', '#3a7a4a'];
 
@@ -24,7 +25,7 @@ export class Vivo {
     S(o => { // cajón de munición: cartones de huevos y balas de cobre
       o.color('#4f5a3a'); o.caja('madera', 0, 0, 0, 1.7, .56, .8, .02); for (const x of [-.6, .6]) { o.color('#3a4428'); o.caja('madera', x, 0, 0, .1, .58, .84, .01); } o.en(0, .56, -.4, 0, -1.25); o.color('#4f5a3a'); o.caja('madera', 0, 0, .4, 1.7, .05, .8, .01); o.fuera(); for (let k = 0; k < 18; k++) { const x = -.68 + (k % 9) * .17, z = -.15 + (k / 9 | 0) * .26; o.color('#c88a3a'); o.cil('metal', x, .5, z, .05, .15, { lados: 12 }); o.color('#e9dcc8'); o.esfera('cascara', x, .67, z, .048, { ry: .07, lados: 10 }); } o.color('#ffb62e'); o.caja('brilloS', 0, .2, .405, .7, .14, .01, .002); o.color(null); }, undefined, MUNICION.x, 0, MUNICION.z, MUNICION.giro);
     this.len = LENTES.map((l, i) => { const g = S(o => { o.color('#c79a3a'); o.aro('metal', 0, 0, 0, .25, .035, { eje: 'z', lados: 30 }); for (let k = 0; k < 3; k++) { const a = k * P * 2 / 3; o.esfera('metal', Math.cos(a) * .27, Math.sin(a) * .27, 0, .045, { lados: 8 }); } o.color(null); }, undefined, l.x, l.y, l.z); g.add(this.cristal(.23)); const h = new T.Mesh(new T.SphereGeometry(.5, 16, 12), sinAlfa(new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { uT: uTiempo }, vertexShader: 'varying vec3 n,v; void main(){ n=normalize(normalMatrix*normal); vec4 p=modelViewMatrix*vec4(position,1.); v=normalize(-p.xyz); gl_Position=projectionMatrix*p; }', fragmentShader: 'varying vec3 n,v; uniform float uT; void main(){ float f=pow(max(dot(n,v),0.),3.); gl_FragColor=vec4(vec3(.25,.7,1.)*f*(.35+.15*sin(uT*2.6)),1.); }' }))); g.add(h); g.userData.y = l.y; return g; });
-    this.faro();
+    this.faro(); this.secreto = muebles.secreto = new Secreto(muebles);
   }
   cristal(r) { const T = THREE, g = new T.Group(), m = new T.MeshPhysicalMaterial({ color: 0xbfeaff, roughness: .04, metalness: 0, transparent: true, opacity: .55, emissive: 0x3aa8e8, emissiveIntensity: .7, side: T.DoubleSide }); for (let k = 0; k < 4; k++) { const a = r * (k + 1) / 4; g.add(new T.Mesh(new T.TorusGeometry(a - r * .1, r * .1, 5, 28), m)); } g.add(new T.Mesh(new T.SphereGeometry(r * .2, 14, 10), m)); return g; }
 
@@ -62,7 +63,7 @@ export class Vivo {
     this.fuerza = suave(this.fuerza, f === 2 ? .55 : f === 1 ? .06 + .1 * (1 - E.fa.t / FARO.dura) * (Math.sin(this.t * 23) > -.3 ? 1 : .2) : 0, 1.6, dt); this.haz.uniforms.uF.value = this.fuerza * (1 - this.m.alba * .7); this.linterna.children.forEach(m => { m.visible = this.fuerza > .004 || m === this.foco || m.type === 'Group'; }); this.foco.material.color.setRGB(.06 + this.fuerza * 9, .06 + this.fuerza * 8.4, .05 + this.fuerza * 6.4); this.linterna.rotation.y += dt * (f === 2 ? .55 : f === 1 ? .2 : 0);
   }
   paso(dt, E, pa) {
-    this.t += dt; this.pasoRueda(dt, E); this.pasoSillas(dt, E); this.pasoFaro(dt, E);
+    this.t += dt; this.pasoRueda(dt, E); this.pasoSillas(dt, E); this.pasoFaro(dt, E); this.secreto.paso(dt, E, pa);
     this.can.forEach(q => { q.t.position.z = suave(q.t.position.z, pa.canonFrio > 19.5 ? -.35 : .05, 9, dt); q.t.rotation.y = 0; });
     const jala = E.gr && pa.garraT > 0; this.uña.position.set(Math.sin(this.t * .8) * .3, 1.36 - (jala ? Math.sin(Math.min(1, pa.garraT) * P) * .4 : 0), Math.sin(this.t * .53) * .24);
   }

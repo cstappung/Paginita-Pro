@@ -11,11 +11,14 @@ export const estadoVacio = () => ({
   jr: 0, tor: 0, alba: 0, cluecaAb: 0, fx: { doble: 0, mata: 0, venta: 0 },
   // Balneario. le: lentes encontradas; fa: el faro (f 0 apagado, 1 calentando, 2 prendido); gr: ronda en que se usó la garra.
   le: LENTES.map(() => 0), fa: { f: 0, t: 0 }, gr: 0,
+  // La Centella. b: botellas rotas; o: la canción de las boyas; k: cuántas campanas van bien;
+  // a: el arpón (1 subió, 2 lo llevan, 3 en el pararrayos, 4 encendido, 5 lo llevan); t: lo que falta; m: armada.
+  mi: { b: [0, 0, 0], o: '0123', k: 0, a: 0, t: 0, m: 0 },
 });
-export const cierraEstado = E => ({ ...E, fa: { f: E.fa.f, t: +E.fa.t.toFixed(1) }, ab: [...E.ab], tb: E.tb.join(''), tr: E.tr.map(t => Math.ceil(t)), fx: { doble: Math.ceil(E.fx.doble), mata: Math.ceil(E.fx.mata), venta: Math.ceil(E.fx.venta) }, tor: Math.ceil(E.tor), cluecaAb: Math.round((E.cluecaAb || 0) * 10) / 10, cj: { ...E.cj, t: +E.cj.t.toFixed(1) }, pr: { ...E.pr, t: +E.pr.t.toFixed(1) }, ni: E.ni.map(n => +n.toFixed(2)) });
+export const cierraEstado = E => ({ ...E, mi: { ...E.mi, t: +E.mi.t.toFixed(1) }, fa: { f: E.fa.f, t: +E.fa.t.toFixed(1) }, ab: [...E.ab], tb: E.tb.join(''), tr: E.tr.map(t => Math.ceil(t)), fx: { doble: Math.ceil(E.fx.doble), mata: Math.ceil(E.fx.mata), venta: Math.ceil(E.fx.venta) }, tor: Math.ceil(E.tor), cluecaAb: Math.round((E.cluecaAb || 0) * 10) / 10, cj: { ...E.cj, t: +E.cj.t.toFixed(1) }, pr: { ...E.pr, t: +E.pr.t.toFixed(1) }, ni: E.ni.map(n => +n.toFixed(2)) });
 // Lo que llega por la red puede venir incompleto: se completa con el vacío.
 export function abreEstado(o) {
   const v = estadoVacio(); if (!o || typeof o !== 'object') return v;
   const tb = typeof o.tb === 'string' && o.tb.length === v.tb.length ? [...o.tb].map(c => Math.min(TABLAS, +c || 0)) : v.tb;
-  return { ...v, ...o, ab: new Set(Array.isArray(o.ab) ? o.ab : []), tb, cj: { ...v.cj, ...o.cj }, pr: { ...v.pr, ...o.pr }, fa: { ...v.fa, ...o.fa }, pz: { ...v.pz, ...o.pz }, fx: { ...v.fx, ...o.fx } };
+  return { ...v, ...o, ab: new Set(Array.isArray(o.ab) ? o.ab : []), tb, cj: { ...v.cj, ...o.cj }, pr: { ...v.pr, ...o.pr }, fa: { ...v.fa, ...o.fa }, mi: { ...v.mi, ...o.mi }, pz: { ...v.pz, ...o.pz }, fx: { ...v.fx, ...o.fx } };
 }
