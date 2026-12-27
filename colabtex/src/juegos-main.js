@@ -117,7 +117,7 @@ import { crearMercado } from "./juegos/mercado.js";
 import { mejoresDrops, miniCarta, cifras as cifrasCartas, MOTOR, rankingColeccion, fijaSerie1, veSerie1 } from "./juegos/prodrop-cartas.js";
 import { mezcla, abrePerfil, esFotoGoogle } from "./juegos/perfil.js";
 import { abreMini, cierraMini, miniAbierta, crearPaginaPerfil, avatarMarco, quien } from "./juegos/perfil-vista.js";
-import { estadisticas, ordenMarca, nombreCategoria, marcoVisible, valorMarca, nombreJuego } from "./juegos/perfil-tarjeta.js";
+import { campeones, estadisticas, ordenMarca, nombreCategoria, marcoVisible, valorMarca, nombreJuego } from "./juegos/perfil-tarjeta.js";
 import { abreTuAnio } from "./juegos/tu-anio-vista.js";
 import { enTemporada as anioEnTemporada } from "./juegos/tu-anio.js";
 import { fotoSana, colorSano } from "./juegos/sano.js";
@@ -627,23 +627,34 @@ function perfilDe(uid) {
       const antes = JSON.stringify(perfiles.get(uid) || null);
       if (JSON.stringify(p || null) === antes) return;
       perfiles.set(uid, p || null);
-      pintaTintas();
       if (state.base && uid === state.base.uid) aplicaPropio();
-      if (state.estado) vistePerfiles(state.estado);
-      if (ranks) ranks.refresca();
-      if (logrosVista) logrosVista.refresca();
-      if (paginaPerfil) paginaPerfil.refresca();
-      if (monedasVista) monedasVista.refresca();
-      if (prodropVista) prodropVista.refresca();
-      if (mercadoVista) mercadoVista.refresca();
-      if (individual && individual.refresca) individual.refresca();
-      const mini = miniAbierta();
-      if (mini && mini.uid === uid) mini.refresca();
-      render();
+      perfilesNuevos.add(uid);
+      if (perfilesNuevos.size === 1) setTimeout(repintaPerfiles, PERFILES_MS);
     }));
     perfiles.set(uid, perfiles.get(uid) || null);
   }
   return perfiles.get(uid) || null;
+}
+
+/* Los perfiles llegan de a decenas al abrir el salón (cada avatar del chat,
+   de los tops y de las tiras escucha el suyo), y cada uno repintaba la
+   página entera y rehacía la hoja de los nombres de color, que obliga a
+   recalcular el estilo de todo. Se juntan los que llegan casi a la vez. */
+const PERFILES_MS = 60, perfilesNuevos = new Set();
+function repintaPerfiles() {
+  const mini = miniAbierta(), toca = !!(mini && perfilesNuevos.has(mini.uid));
+  perfilesNuevos.clear();
+  pintaTintas();
+  if (state.estado) vistePerfiles(state.estado);
+  if (ranks) ranks.refresca();
+  if (logrosVista) logrosVista.refresca();
+  if (paginaPerfil) paginaPerfil.refresca();
+  if (monedasVista) monedasVista.refresca();
+  if (prodropVista) prodropVista.refresca();
+  if (mercadoVista) mercadoVista.refresca();
+  if (individual && individual.refresca) individual.refresca();
+  if (toca) mini.refresca();
+  render();
 }
 
 /* El nombre que se ve de alguien en una fila congelada (una sala, un
@@ -739,17 +750,53 @@ const fotoBreve = f => { const s = fotoSana(f, false); return s.length <= 400 ? 
 let datosP = null, offDatosP = null;
 const nadaPk = () => {};
 const oyentesP = new Set();
+/* En el salón, la llegada se prepara por partes. Cada escritura de cualquiera
+   (una partida del club, un sobre, una ronda del casino) rehace las monedas
+   de todos, los n.º 1 y los tops, y de un tirón eso congelaba la página
+   cien milisegundos o más. Aquí se calcula en trozos, cada uno en su turno,
+   sobre el objeto nuevo, mientras la página sigue mostrando el anterior; al
+   final se cambia y cada oyente repinta en su propio turno. Lo que llegue a
+   mitad de camino espera a la vuelta siguiente, y siempre gana lo último. */
+const DATOS_SALON_MS = 150;
+let crudosP = null, preparando = false;
+const turno = () => new Promise(ok => setTimeout(ok, 0));
+function ponDatosP(d) { datosP = conDerivados(Object.assign({}, d, { completo: !!d.completo })); }
+function avisaDatosP() {
+  if (!datosP) return;
+  pintaTintas();
+  for (const f of [...oyentesP]) f(datosP);
+  cierraSiToca();
+}
+async function preparaDatosP() {
+  if (preparando) return;
+  preparando = true;
+  try {
+    while (crudosP) {
+      await new Promise(ok => setTimeout(ok, DATOS_SALON_MS));
+      if (!crudosP) break;   // se salió del salón y ya se avisó de un tirón
+      const de = crudosP, d = conDerivados(Object.assign({}, de, { completo: !!de.completo }));
+      if (d.completo) for (const paso of [economia, topMonedas, x => x.lideres, campeones, x => state.user && estadisticas(state.user.uid, x)]) { paso(d); await turno(); }
+      if (!crudosP) break;
+      datosP = d;
+      if (crudosP === de) crudosP = null;
+      pintaTintas();
+      for (const f of [...oyentesP]) { await turno(); if (datosP !== d) break; if (oyentesP.has(f)) f(d); }
+      if (datosP === d) cierraSiToca();
+    }
+  } finally { preparando = false; }
+}
 function datosPerfil(cb) {
   oyentesP.add(cb);
   if (!offDatosP) offDatosP = fb.watchLogros(d => {
     /* Todos los nodos que lee `watchLogros` (las monedas los necesitan
        todos: el mercado y las partidas del club también mueven el saldo),
        en un objeto nuevo por llegada, que es lo que invalida las memorias
-       de juegos/monedas.js. */
-    datosP = conDerivados(Object.assign({}, d, { completo: !!d.completo }));
-    pintaTintas();
-    for (const f of [...oyentesP]) f(datosP);
-    cierraSiToca();
+       de juegos/monedas.js. En el salón, por partes (`preparaDatosP`); en
+       las demás vistas (casino, tienda, mercado) al tiro. */
+    if (state.vista === "vestibulo" && datosP) { crudosP = Object.assign({}, d); preparaDatosP(); return; }
+    crudosP = null;
+    ponDatosP(d);
+    avisaDatosP();
   }, () => (state.user ? state.user.uid : ""));
   else if (datosP) setTimeout(() => { if (oyentesP.has(cb)) cb(datosP); }, 0);
   return () => oyentesP.delete(cb);

@@ -1183,12 +1183,16 @@ export function cuentasEconomia(datos) {
   if (d.cierre) for (const u of Object.keys(economia(d).usuarios)) if (!(u in nombres)) nombres[u] = "";
   return Object.keys(nombres).map(uid => ({ uid, nombre: nombres[uid], foto: fotos[uid] || "" }));
 }
+const memoTopM = new WeakMap();   // una vez por llegada: lo piden el top del salón y el marco del n.º 1
 export function topMonedas(datos) {
   const d = datos || {};
-  return cuentasEconomia(d)
+  if (memoTopM.has(d)) return memoTopM.get(d).slice();
+  const l = cuentasEconomia(d)
     .map(x => Object.assign(x, monedasDe(x.uid, d)))
     .filter(x => x.saldo > 0)
     .sort((a, b) => b.saldo - a.saldo || b.total - a.total || a.uid.localeCompare(b.uid));
+  memoTopM.set(d, l);
+  return l.slice();
 }
 
 const enteroEs = new Intl.NumberFormat("es-CL");
