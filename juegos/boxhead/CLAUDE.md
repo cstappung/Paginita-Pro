@@ -162,7 +162,7 @@ standing directs the enemies, as in Yemas' zombies. Things to keep:
 - Site logros stay at ten per game (a test pins it), so the goals past 40 are
   the game's own medals.
 
-- **Phone**: landscape only (`../gira.js` over the HUD; its `gira` event pauses the practice). Tapping a weapon slot picks it (`accion(2, id)`).
+- **Phone**: landscape only (`../gira.js` over the HUD; its `gira` event pauses the practice). Tapping a weapon slot picks it (`accion(2, id)`). `#hud` is `pointer-events:none`: anything tappable in it needs `auto`. Buttons used mid-fight go through `alTocar`, not `onclick`: with the other thumb on the joystick the browser fires no `click`. Little text over the fight: one data line, notices in the corner, `#metas` only in the pause, the perk cards in a strip on top.
 
 ## More detail: `CLAUDE-DETALLE.md` (not auto-loaded)
 

@@ -162,6 +162,21 @@
     eleccion = null; pintaEleccion();
     son('mejora'); premio(v.nom + (v.max > 1 ? ' ' + n : ''), 'mejora');
   }
+  /* Un botón que se toca **mientras el otro pulgar mueve o dispara**: el
+     navegador solo hace `click` con el primer dedo, así que el segundo se
+     atiende al levantarlo (si no se movió: arrastrar es deslizar la tienda). */
+  function alTocar(b, fn) {
+    let id = null, x = 0, y = 0, ultimo = -1e9;
+    b.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') { id = e.pointerId; x = e.clientX; y = e.clientY; } });
+    b.addEventListener('pointercancel', () => { id = null; });
+    b.addEventListener('pointerup', e => {
+      if (e.pointerId !== id) return;
+      id = null;
+      if (Math.hypot(e.clientX - x, e.clientY - y) > 14) return;
+      ultimo = performance.now(); fn();
+    });
+    b.addEventListener('click', () => { if (performance.now() - ultimo > 600) fn(); });
+  }
   const TECLA_EL = ['1', '2', '3'], MANDO_EL = ['←', '↑', '→'];
   function pintaEleccion() {
     const caja = $('eleccion');
@@ -176,7 +191,8 @@
       const rar = document.createElement('small'); rar.textContent = D.RAREZAS[v.rar];
       const txt = document.createElement('span'); txt.textContent = v.txt;
       b.append(k, nom, rar, txt);
-      b.onclick = () => { if (jugando && !terminado && !pausado && !quienPausa()) accion(7, i); };
+      b.tabIndex = -1;
+      alTocar(b, () => { if (jugando && !terminado && !pausado && !quienPausa()) accion(7, i); });
       cartas.append(b);
     });
     caja.hidden = false;
@@ -3006,7 +3022,7 @@
       ? 'Versus · <b>' + ((marcador.bajas || {})[cfg.yo] | 0) + '</b> de ' + (cfg.meta || marcador.meta || 10)
       : (jefes() ? 'Jefe <b>' : 'Ronda <b>') + nivelObjetivo() + '</b> · quedan ' + quedan;
     const mt = versus() || jefes() ? '' : textoMetas();
-    if ($('metas').textContent !== mt) { $('metas').textContent = mt; $('metas').hidden = !mt; }
+    if ($('metas').textContent !== mt) { $('metas').textContent = mt; $('metas').hidden = !mt; $('pausaMetas').textContent = mt; }
     pintaArmas(false);
     if (cfg.mirando) $('aviso').textContent = 'Estás mirando';
     else if (yo.muerto && ONLINE) $('aviso').textContent = versus() ? 'Vuelves en ' + Math.max(0, Math.ceil(yo.respawn)) + '…' : 'Caíste: vuelves cuando tu equipo limpie el nivel';
@@ -3067,7 +3083,7 @@
       b.querySelector('.nom').textContent = t.nombre;
       b.querySelector('.det').textContent = t.txt;
       b.title = t.nombre + ': ' + t.txt;
-      b.addEventListener('click', () => accion(6, idxTienda(t.id)));
+      alTocar(b, () => accion(6, idxTienda(t.id)));
       sum.append(b);
     }
     for (const a of D.ARMAS_J) {
@@ -3076,7 +3092,7 @@
       c.width = 104; c.height = 60;
       b.innerHTML = '<span class="lleva"></span><i class="ico"></i><b class="nom"></b><span class="est"></span><span class="pre"></span>';
       b.querySelector('.ico').append(c);
-      b.addEventListener('click', () => accion(5, a.id));
+      alTocar(b, () => accion(5, a.id));
       ar.append(b);
     }
   }
