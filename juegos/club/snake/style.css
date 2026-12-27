@@ -15,7 +15,8 @@
 
 /* ===== En el teléfono (html.club-cel) =====
    Marcador en una fila de 48 px, el tablero traspuesto (game.js, acomoda) con
-   todo el alto que queda y las cuatro flechas en una fila bajo el pulgar. */
+   todo el alto que queda y las flechas en cruz bajo el pulgar: ↑ sobre ↓ al
+   centro, ← y → a los lados, igual que en un control. */
 .ajustes-cel{display:none}
 html.club-cel.sk-jugando{overflow:hidden}
 html.club-cel .intro,html.club-cel .controls-caption,html.club-cel .board-top>.board-live,html.club-cel .board-bottom,html.club-cel #fullscreen-button,html.club-cel .game-status{display:none}
@@ -29,12 +30,13 @@ html.club-cel .score-block strong{font-size:22px}
 html.club-cel #pause-button{margin-left:auto}
 html.club-cel #sound-button{width:40px;height:40px;padding:10px;border-radius:11px}
 html.club-cel .scorebar .small-icon{width:42px;height:42px;padding:11px;margin:0}
-html.club-cel .board-wrap{flex:none;--libre:calc(100dvh - 4px - 46px - 6px - 6px - 56px - max(6px,env(safe-area-inset-bottom)));width:min(100%,calc(var(--libre)*var(--arn)));border-radius:10px}
+html.club-cel .board-wrap{flex:none;--libre:calc(100dvh - 4px - 46px - 6px - 6px - 112px - max(6px,env(safe-area-inset-bottom)));width:min(100%,calc(var(--libre)*var(--arn)));border-radius:10px}
 html.club-cel .board-top{top:8px;left:10px;right:10px;font-size:12px;letter-spacing:.3px}
 html.club-cel #power-status{font-size:13px}
-html.club-cel .touch-controls{flex:1;width:100%;min-height:56px;max-height:84px;margin:0;gap:8px;align-items:stretch}
+html.club-cel .touch-controls{flex:1;display:grid;grid-template:1fr 1fr/1fr 1fr 1fr;width:100%;max-width:420px;min-height:112px;max-height:168px;margin:0;gap:8px;align-items:stretch}
 html.club-cel .touch-controls>div{display:contents}
-html.club-cel .touch-controls button{flex:1;width:auto;height:auto;font-size:26px;border-radius:14px}
+html.club-cel .touch-controls button{width:auto;height:auto;font-size:26px;border-radius:14px}
+html.club-cel [data-direction=left]{grid-area:1/1/3/2}html.club-cel [data-direction=up]{grid-area:1/2}html.club-cel [data-direction=down]{grid-area:2/2}html.club-cel [data-direction=right]{grid-area:1/3/3/4}
 html.club-cel .touch-controls button:active{background:var(--accent);color:#203019}
 html.club-cel .overlay-eyebrow{font-size:12px;letter-spacing:.6px;padding:0 14px}
 html.club-cel .overlay h2{font-size:52px}
@@ -54,7 +56,6 @@ html.club-cel .scorebar{gap:8px;padding:0 4px 0 10px}
 html.club-cel .stat-label{font-size:11px}
 html.club-cel .score-block strong{font-size:18px}
 html.club-cel .board-wrap{grid-area:1/2/3/3;width:auto;height:calc(100dvh - 12px)}
-html.club-cel .touch-controls{display:grid;grid-template:1fr 1fr/1fr 1fr 1fr;max-height:none;max-width:260px;justify-self:center;align-self:center;height:min(100%,150px)}
-html.club-cel [data-direction=left]{grid-area:2/1}html.club-cel [data-direction=up]{grid-area:1/2}html.club-cel [data-direction=down]{grid-area:2/2}html.club-cel [data-direction=right]{grid-area:2/3}
+html.club-cel .touch-controls{min-height:0;max-height:none;max-width:260px;justify-self:center;align-self:center;height:min(100%,150px)}
 html.club-cel .overlay h2{font-size:34px;margin-bottom:8px}html.club-cel .overlay h2 br{display:none}html.club-cel .overlay p{margin-bottom:10px}html.club-cel .overlay-eyebrow{margin-bottom:6px}html.club-cel .ajustes-cel{margin-top:8px}
 }
