@@ -123,10 +123,12 @@ export async function crea(ctx, mat, piezas) {
     fondo, get malla() { return malla; }, get H() { return H; },
     // Trae al de este nivel (se descarga la primera vez que se juega) y guarda a los demás.
     async pon(n) {
+      if (n === 8) { if (malla) malla.visible = false; nv = 8; fondo.esconde(); ctx.escena.remove(luces); ctx.lampara = null; return; } // los pájaros los lleva nieve/mundo.js
       const c = await (hechos[n] || (hechos[n] = nace(n).catch(e => { delete hechos[n]; throw e; }))); if (malla) malla.visible = false; ({ malla, H, globo } = c); nv = n; fondo.esconde(); s.primera = 1;
       if (nv === 2) ctx.escena.add(luces); else ctx.escena.remove(luces); ctx.lampara = nv === 2 ? { p: new THREE.Vector3(0, -50, 0), d: new THREE.Vector3(0, 0, -1), i: 0 } : null; lam = 0; uLam.value = 0;
     },
     cuadro(est, a, dt, T, ojos) {
+      if (nv === 8) return;
       const q = est.inq, ve = ctx.muestraInq !== undefined ? ctx.muestraInq : !q.fuera || q.est === "atrapa"; malla.visible = ve; if (nv === 2 && !ve) { lam = 0; foco.intensity = cerca.intensity = 0; halo.visible = false; ctx.lampara.i = 0; } if (!ve) { s.primera = 1; if (nv === 6) fondo.esconde(); return; }
       const x = mz(q.xa === undefined ? q.x : q.xa, q.x, a), z = mz(q.za === undefined ? q.z : q.za, q.z, a);
       if (nv === 7) { fondo.rastrea(est, malla, H, x, z, dt, T, ojos, s.primera); s.primera = 0; return; }
@@ -185,7 +187,7 @@ export async function crea(ctx, mat, piezas) {
       v1.copy(cam.position).sub(L.p); const l = v1.length() || 1, fr = Math.max(0, v1.dot(L.d) / l), b = lam * (0.10 + 0.9 * Math.pow(fr, 3)) * (q.est === "atrapa" ? 0.12 : 1); halo.visible = b > 0.003; halo.position.copy(L.p).addScaledVector(v1, 0.2 / l); halo.scale.setScalar(0.5 + 0.45 * fr); halo.material.color.setRGB(1.5 * b, 0.8 * b, 0.27 * b);
     },
     // Dónde queda la cara, para el abrazo final
-    cara(v) { return globo ? globo.localToWorld(v.set(0, 0.195, -0.13)) : H.cabeza.localToWorld(nv === 7 ? v.set(0, -0.10, -0.20) : v.set(0, nv === 4 ? 0.12 : 0.075, -0.13)); },
-    suelta() { ctx.escena.remove(malla); malla.geometry.dispose(); },
+    cara(v) { return nv === 8 ? ctx.caraAve(v) : globo ? globo.localToWorld(v.set(0, 0.195, -0.13)) : H.cabeza.localToWorld(nv === 7 ? v.set(0, -0.10, -0.20) : v.set(0, nv === 4 ? 0.12 : 0.075, -0.13)); },
+    suelta() { if (!malla) return; ctx.escena.remove(malla); malla.geometry.dispose(); },
   };
 }

@@ -62,6 +62,6 @@ export const REGLAS7 = [
 ];
 export const CAMBIA6 = [["Usar", "Usar, botar cosas, cerrar puertas"]];
 export const CAMBIA7 = [["una lata, para que vaya a mirar allá", "un pedazo de carne, para que se quede comiendo"], ["Lanzar una lata", "Lanzar carne"], ["lanzar una lata", "lanzar carne"]];
-// En estos niveles no hay dónde esconderse ni qué aguantar; en el hospital tampoco qué lanzar.
-export const SOBRA = { 6: /respiración|Lanzar/, 7: /^Contener/ };
-export const quita = (t, nv) => t.replace("contener la respiración, ", "").replace(nv === 6 ? "lanzar una lata, " : "\0", "");
+// En estos niveles no hay dónde esconderse ni qué aguantar; en el hospital y en la cumbre tampoco qué lanzar.
+export const SOBRA = { 6: /respiración|Lanzar/, 7: /^Contener/, 8: /respiración|Lanzar/ };
+export const quita = (t, nv) => t.replace("contener la respiración, ", "").replace(nv === 6 || nv === 8 ? "lanzar una lata, " : "\0", "");

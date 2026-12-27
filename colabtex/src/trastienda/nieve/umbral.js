@@ -1,0 +1,12 @@
+/* La octava puerta de la antesala: la nieve que se cuela por debajo y el
+   resplandor por las rendijas. `p`: la puerta (x, z). */
+import * as THREE from "three";
+export function crea(G, p) {
+  const g = new THREE.PlaneGeometry(1.94, 1.5, 30, 22).rotateX(-Math.PI / 2), q = g.attributes.position, r = (a, b) => { const x = Math.sin(a * 12.9 + b * 78.2) * 43758.5; return x - Math.floor(x); }, vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y), s = t => t * t * (3 - 2 * t), a = s(x - i), b = s(y - j); return (r(i, j) * (1 - a) + r(i + 1, j) * a) * (1 - b) + (r(i, j + 1) * (1 - a) + r(i + 1, j + 1) * a) * b; };
+  for (let i = 0; i < q.count; i++) { const x = q.getX(i), z = q.getZ(i) + 0.75, h = 0.26 * Math.exp(-z * 2.6) * (0.55 + 0.9 * vn(x * 2.4 + 9, z * 2)) + 0.10 * Math.exp(-(0.97 - Math.abs(x)) * 6) * Math.exp(-z * 1.2) + (vn(x * 9, z * 9) - 0.5) * 0.02; q.setY(i, h - 0.018 - 0.03 * z); }
+  g.computeVertexNormals(); const nieve = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xdfe8f2, roughness: 0.85 })); nieve.position.set(p.x, 0, p.z + 0.77); nieve.receiveShadow = true; G.add(nieve);
+  const luz = new THREE.PointLight(0xb9d2ff, 0, 5.5, 1.5); luz.position.set(p.x, 0.75, p.z + 0.55); G.add(luz);
+  const m = new THREE.MeshBasicMaterial({ color: 0 }), raya = (w, h, x, y) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); o.position.set(p.x + x, y, p.z + 0.066); G.add(o); }; raya(0.94, 0.012, 0, 2.085); raya(0.010, 2.0, -0.475, 1.08); raya(0.014, 2.0, 0.475, 1.08);
+  const n = 70, a = new Float32Array(n * 3), v = Array.from({ length: n }, (_, i) => [r(i, 1), r(i, 2), r(i, 3)]), gp = new THREE.BufferGeometry(); gp.setAttribute("position", new THREE.BufferAttribute(a, 3)); const mp = new THREE.PointsMaterial({ color: 0xdfeaff, size: 0.014, transparent: true, opacity: 0, depthWrite: false }), copos = new THREE.Points(gp, mp); copos.frustumCulled = false; G.add(copos);
+  return { cuadro(T, abierta) { const k = (abierta ? 1 : 0.22) * (0.88 + 0.12 * Math.sin(T * 1.3) * Math.sin(T * 0.7 + 1)); luz.intensity = 2.6 * k; m.color.setRGB(1.5 * k, 1.9 * k, 2.6 * k); mp.opacity = 0.75 * k; v.forEach(([x, y, z], i) => { const t = (T * (0.05 + 0.06 * z) + y) % 1; a[i * 3] = p.x + (x - 0.5) * (0.7 + t * 1.3) + Math.sin(T * 0.8 + i) * 0.05; a[i * 3 + 1] = 0.05 + 0.9 * Math.sin(t * 3.1) * (0.3 + 0.7 * x); a[i * 3 + 2] = p.z + 0.1 + t * 2.1; }); gp.attributes.position.needsUpdate = true; } };
+}
