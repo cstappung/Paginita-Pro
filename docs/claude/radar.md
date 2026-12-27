@@ -142,7 +142,9 @@ by turns. Portal Inmobiliario: **only** by turns (300 pages) + 60 fichas.
   indexed by search engines (`otra_forma` holds the two exceptions seen).
   An unknown barrio could become a nationwide text search, so `pagina`
   checks the comuna each ad states. A comuna search that does not fit is
-  split after 5 pages instead of reading its 42.
+  split after 5 pages instead of reading its 42. Confirmed live on Dec 26
+  (Providencia: 3,159 → 1,129 with 2 bedrooms → 146 in Las Lilas; page 66
+  does not exist). Each page embeds every ad three times: `_leer` dedupes.
   A part read whole also retires ads: in its previous lap, missing now and
   not seen elsewhere since = one absence (`turnos_antes`), two = inactive.
 - **Never go back to one ficha per listing**: on Dec 2 it was 5,559 fichas

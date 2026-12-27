@@ -126,7 +126,8 @@ class PortalInmobiliarioScraper(BaseScraper):
         """Los avisos de una página de búsqueda y el total que informa el portal."""
         m = re.search(r"([\d.]+)\s+resultados", html)
         cards = (self._parse_card(c, operation, ptype, comuna_nombre) for c in _iter_json_objects(html, '"polycard":'))
-        return [c for c in cards if c is not None], int(m.group(1).replace(".", "")) if m else None
+        # la página trae cada aviso tres veces (visto en vivo: 144 tarjetas, 48 avisos)
+        return list({c.ext_id: c for c in cards if c is not None}.values()), int(m.group(1).replace(".", "")) if m else None
 
     def pagina(self, operation: str, ptype: str, comuna_slug: str, page: int, corte: str = ""
                ) -> tuple[str, list[Listing], int | None]:

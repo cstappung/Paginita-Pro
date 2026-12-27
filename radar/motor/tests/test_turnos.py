@@ -173,6 +173,15 @@ class TurnosTest(DBTest):
         self.assertIsNone(s.otra_forma(f"{d}/rm-metropolitana/santiago/parque-almagro", "santiago"))
         self.assertIsNone(s.otra_forma("sin-dormitorios", "santiago"))
 
+    def test_cada_aviso_de_la_pagina_se_cuenta_una_vez(self):
+        class Triple(Portal):
+            def fetch(self, url, retries=3):
+                r = super().fetch(url)
+                r.text = r.text * 3
+                return r
+        s = PortalInmobiliarioScraper(Triple({(*VD, "providencia", ""): list(range(100))}))
+        self.assertEqual(len(s.pagina(*VD, "providencia", 1)[1]), 48)
+
     def test_un_barrio_que_trae_avisos_de_otra_comuna_no_sirve(self):
         k = "2-dormitorios/barrio-x-nunoa-santiago-metropolitana"               # las tarjetas dicen Providencia
         p = Portal({(*VD, "nunoa", k): list(range(9))})
