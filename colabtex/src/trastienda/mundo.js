@@ -12,6 +12,7 @@ import * as Adornos from "./adornos.js";
 import * as Fila from "./fila.js";
 import * as Hotel from "./hotel.js";
 import * as Fondo from "./fondo/mundo.js";
+import * as Umbral from "./nieve/umbral.js";
 
 const { CEL, N, GIROS, azar } = M, TROZO = 8, ZOC = 0.095, SAL = 0.014;
 
@@ -37,7 +38,7 @@ export async function bajaPiezas(ctx, o = {}, archivo = "piezas") {
 }
 
 export function crea(ctx, mapa, luz, mat, piezas) {
-  const NV = mapa.nivel || 1, ALTO = mapa.ALTO, T2 = NV === 2, T3 = NV === 3, T4 = NV === 4, T5 = NV === 5, abajo = mapa.sala ? [null, null, 2, 3, 4, 5, 6, 7].map(n => n && mat.nivel(n, ALTO)) : null, FIERRO = T2 || T3, HON = NV > 5, sup = mat.nivel(NV, ALTO), hondo = mapa.hondo; // cada nivel, sus superficies; en la antesala, cada nicho las de su puerta
+  const NV = mapa.nivel || 1, ALTO = mapa.ALTO, T2 = NV === 2, T3 = NV === 3, T4 = NV === 4, T5 = NV === 5, abajo = mapa.sala ? [null, null, 2, 3, 4, 5, 6, 6, 8].map(n => n && mat.nivel(n, ALTO)) : null, FIERRO = T2 || T3, HON = NV > 5, sup = mat.nivel(NV, ALTO), hondo = mapa.hondo; // cada nivel, sus superficies; en la antesala, cada nicho las de su puerta
   const G = new THREE.Group(), U = mat.U, r = azar(mapa.semilla + 5), s = mapa.s; ctx.escena.add(G);
   U.tPlanoD.value = luz.planoD; U.tPlanoI.value = luz.planoI; U.tMuroD.value = luz.muroD; U.tMuroI.value = luz.muroI; U.tSondas.value = luz.sondas; U.uN.value = N; U.uG.value = luz.G;
   // El tablero de tubos que lee el reflejo
@@ -100,7 +101,7 @@ export function crea(ctx, mapa, luz, mat, piezas) {
   // Tinte de las telas y los cueros, por mueble: cuatro de cada uno, y a cada mueble le toca siempre el mismo.
   const TINTES = Adornos.TINTES[NV] || {}, tinteDe = q => { const l = TINTES[q.t]; return l && l[Math.floor((q.v === undefined ? (q.k || 0) * 0.31 % 1 : q.v) * 3.99)]; };
   const TAPA = { maleta: ["maletaTapa", 0.185, -0.195], regalo: ["regaloTapa", 0.33, 0] }[mapa.cajones[0] && mapa.cajones[0].m && mapa.cajones[0].m.t];
-  const fondo = HON ? Fondo.crea({ ctx, mapa, luz, mat, G, pon, piezas, r, NV, NOR }) : null; // los niveles 6 y 7 traen lo suyo en fondo/
+  const fondo = HON ? Fondo.crea({ ctx, mapa, luz, mat, G, pon, piezas, r, NV, NOR }) : null; // los niveles 6 y 8 traen lo suyo en fondo/
   for (const q of mapa.muebles) {
     if (q.t === "meson") continue; // la recepción: hotel.js
     if (fondo && fondo.suyo(q)) continue;
@@ -129,7 +130,7 @@ export function crea(ctx, mapa, luz, mat, piezas) {
   const pozas = T3 ? Pozas.crea({ ctx, mapa, mat, G, pon }) : null; // rejas, números, tapones y la escalera
   // Enchufes a 30 cm y rejillas en el cielo
   for (let k = 0; k < (T2 ? 30 : T3 ? 0 : T4 || HON ? 50 : 130); k++) { const t = r.uno(luz.hoja.lista); if (t.tipo !== 1 || t.n < 6) continue; const b = (t.b0 + 2 + r() * (t.n - 4)) * CEL, p = (t.a + (t.g < 2 ? 1 : 0)) * CEL, x = t.g % 2 ? p : b, z = t.g % 2 ? b : p; if (mapa.muebles.some(q => Math.abs(q.x - x) < q.hx + 0.2 && Math.abs(q.z - z) < q.hz + 0.2)) continue; pon("enchufe", x, 0.3, z, t.g * Math.PI / 2, [1, 1, 1], 1, 0, r() < 0.06 ? 0.5 : 0); }
-  for (let k = 0; k < (T2 || T4 || NV === 7 ? 0 : 46); k++) { const x = r.ent(0, 15) * 3 + 2.7 + 0.0, z = r.ent(0, 19) * 2.4 + 2.1, i = Math.floor(x / CEL), j = Math.floor(z / CEL); let bien = true; for (let a = -2; a < 3; a++) for (let b = -2; b < 3; b++) if (!vac(i + a, j + b) || s[(j + b) * N + i + a]) bien = false; if (bien) pon("rejilla", x, ALTO, z, r.ent(0, 3) * Math.PI / 2); }
+  for (let k = 0; k < (T2 || T4 || NV === 8 ? 0 : 46); k++) { const x = r.ent(0, 15) * 3 + 2.7 + 0.0, z = r.ent(0, 19) * 2.4 + 2.1, i = Math.floor(x / CEL), j = Math.floor(z / CEL); let bien = true; for (let a = -2; a < 3; a++) for (let b = -2; b < 3; b++) if (!vac(i + a, j + b) || s[(j + b) * N + i + a]) bien = false; if (bien) pon("rejilla", x, ALTO, z, r.ent(0, 3) * Math.PI / 2); }
   // Ductos: rectos, codos, abrazaderas y la cinta de color que dice cuál es cuál
   const CINTA = [[1.35, 0.16, 0.10], [1.9, 1.9, 1.75], [0.16, 0.36, 0.95]];
   const adornos = NV > 3 && !HON ? Adornos.crea({ ctx, mapa, luz, mat, G, pon, r, NV }) : null; // cuadros, números de pieza, globos, el letrero
@@ -165,7 +166,7 @@ export function crea(ctx, mapa, luz, mat, piezas) {
   const palancas = T4 ? relojes.cuerdas : T5 ? [] : mapa.tableros.map(t => { if (T2) { const q = suelta("volante", ROJO); q.position.set(t.x + GIROS[t.g][0] * 0.352, 1.35, t.z + GIROS[t.g][1] * 0.352); q.rotation.order = "YXZ"; q.rotation.y = t.g * Math.PI / 2; return q; } const q = suelta("palanca"); q.castShadow = false; q.position.set(t.x + GIROS[t.g][0] * 0.075, 1.35, t.z + GIROS[t.g][1] * 0.075); q.rotation.order = "YXZ"; q.rotation.y = t.g * Math.PI / 2; return q; });
   const hotel = T4 ? Hotel.crea({ ctx, mapa, mat, G, suelta }) : null;
   const cuelga = (sal, n, tinte) => { const q = suelta(n, tinte), d = GIROS[sal.g], l = [d[1], -d[0]]; q.position.set(sal.x - l[0] * 0.5 + d[0] * 0.02, 0, sal.z - l[1] * 0.5 + d[1] * 0.02); q.rotation.y = sal.g * Math.PI / 2; return q; };
-  const sal = mapa.salida, ascensor = T4 ? Adornos.ascensor(sal, suelta, G) : null, hojaS = T4 || T3 ? new THREE.Group() : cuelga(sal, T2 ? "compuerta" : "hojaSalida", mapa.sala ? [1.25, 1.0, 0.62] : [0.62, 0.8, 0.66]), hojasN = mapa.sala ? [hojaS, cuelga(mapa.niveles[1], "compuerta", [0.62, 0.70, 0.62]), cuelga(mapa.niveles[2], "hojaSalida", [0.75, 1.6, 1.7]), cuelga(mapa.niveles[3], "hoja", [0.62, 0.30, 0.22]), cuelga(mapa.niveles[4], "hojaSalida", [1.9, 0.55, 0.6]), cuelga(mapa.niveles[5], "hojaSalida", [1.35, 1.75, 1.5]), cuelga(mapa.niveles[6], "compuerta", [1.5, 0.22, 0.16])] : [];
+  const sal = mapa.salida, ascensor = T4 ? Adornos.ascensor(sal, suelta, G) : null, hojaS = T4 || T3 ? new THREE.Group() : cuelga(sal, T2 ? "compuerta" : "hojaSalida", mapa.sala ? [1.25, 1.0, 0.62] : [0.62, 0.8, 0.66]), hojasN = mapa.sala ? [hojaS, cuelga(mapa.niveles[1], "compuerta", [0.62, 0.70, 0.62]), cuelga(mapa.niveles[2], "hojaSalida", [0.75, 1.6, 1.7]), cuelga(mapa.niveles[3], "hoja", [0.62, 0.30, 0.22]), cuelga(mapa.niveles[4], "hojaSalida", [1.9, 0.55, 0.6]), cuelga(mapa.niveles[5], "hojaSalida", [1.35, 1.75, 1.5]), cuelga(mapa.niveles[6], "compuerta", [1.9, 2.3, 2.9]), cuelga(mapa.niveles[7], "compuerta", [1.5, 0.22, 0.16])] : [];
 
   /* --- luces chicas: pilotos y el letrero --- */
   const emis = (geo, x, y, z, ry, color) => { const q = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color })); q.position.set(x, y, z); q.rotation.y = ry; G.add(q); return q; };
@@ -177,14 +178,14 @@ export function crea(ctx, mapa, luz, mat, piezas) {
   const letrero = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.19), new THREE.MeshBasicMaterial({ map: tl })); letrero.position.set(sal.x + D[0] * (T4 ? 0.02 : 0.067), T4 ? 2.64 : 2.37, sal.z + D[1] * 0.067); letrero.rotation.y = g0; if (!mapa.sala && !T3) G.add(letrero);
   // Sobre cada puerta de la antesala, su letrero: verde si se puede abrir, rojo si todavía no.
   const telas = [], letreros = (mapa.niveles || []).map((p, i) => { const l = document.createElement("canvas"); l.width = 768; l.height = 224; const t = new THREE.CanvasTexture(l); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; telas.push(t); const q = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.379), new THREE.MeshBasicMaterial({ map: t })); q.position.set(p.x, 2.43, p.z + 0.069); G.add(q); return { q, l, t, i, va: -1 }; });
-  const escribeLetrero = (o, abierta) => { if (o.va === abierta) return; o.va = abierta; const c = o.l.getContext("2d"), n = o.i + 1; c.fillStyle = abierta ? "#02200d" : "#1c0403"; c.fillRect(0, 0, 768, 224); c.fillStyle = c.strokeStyle = abierta ? "#c8ffd8" : "#ff9a86"; c.lineWidth = 7; c.strokeRect(9, 9, 750, 206); c.textBaseline = "middle"; c.textAlign = "center"; c.font = "800 168px Arial, sans-serif"; c.fillText(n, 92, 122); c.fillRect(172, 34, 6, 156); c.textAlign = "left"; c.font = "800 78px Arial, sans-serif"; c.fillText(["OFICINAS", "TÚNELES", "PISCINAS", "HOTEL", "FIESTA", "HOSPITAL", "SÚPER"][o.i], 206, abierta ? 118 : 84, 530); if (!abierta) { c.font = "700 46px Arial, sans-serif"; c.fillText("CERRADA", 208, 158, 530); } o.t.needsUpdate = true; o.q.material.color.setRGB(...(abierta ? [0.55, 1.15, 0.7] : [0.95, 0.3, 0.24])); };
+  const escribeLetrero = (o, abierta) => { if (o.va === abierta) return; o.va = abierta; const c = o.l.getContext("2d"), n = o.i + 1; c.fillStyle = abierta ? "#02200d" : "#1c0403"; c.fillRect(0, 0, 768, 224); c.fillStyle = c.strokeStyle = abierta ? "#c8ffd8" : "#ff9a86"; c.lineWidth = 7; c.strokeRect(9, 9, 750, 206); c.textBaseline = "middle"; c.textAlign = "center"; c.font = "800 168px Arial, sans-serif"; c.fillText(n, 92, 122); c.fillRect(172, 34, 6, 156); c.textAlign = "left"; c.font = "800 78px Arial, sans-serif"; c.fillText(["OFICINAS", "TÚNELES", "PISCINAS", "HOTEL", "FIESTA", "HOSPITAL", "CUMBRE", "SÚPER"][o.i], 206, abierta ? 118 : 84, 530); if (!abierta) { c.font = "700 46px Arial, sans-serif"; c.fillText("CERRADA", 208, 158, 530); } o.t.needsUpdate = true; o.q.material.color.setRGB(...(abierta ? [0.55, 1.15, 0.7] : [0.95, 0.3, 0.24])); };
   const verde = new THREE.PointLight(0x35ff7a, 0, 16, 1.7); verde.position.set(sal.x + D[0] * 0.55, 2.25, sal.z + D[1] * 0.55); if (!T3) G.add(verde);
 
   /* --- tubos --- */
   { const g = (T4 ? new THREE.CircleGeometry(0.262, 32) : new THREE.PlaneGeometry(T2 ? 1.12 : 1.156, T2 ? 0.105 : 0.556)).rotateX(Math.PI / 2), q = new THREE.InstancedMesh(g, mat.tubo, mapa.tubos.length), a = new Float32Array(mapa.tubos.length * 2); mapa.tubos.forEach((t, i) => { q.setMatrixAt(i, m4.makeTranslation(t.x, ALTO - (T2 ? 0.069 : T4 ? 0.086 : 0.004), t.z)); a[i * 2] = t.sec; a[i * 2 + 1] = t.vive ? 1 : 0; }); g.setAttribute("aSec", new THREE.InstancedBufferAttribute(a, 2)); q.frustumCulled = false; G.add(q); }
 
   /* --- papeles, pilas, cintas --- */
-  const col0 = [1.9, 0.5, 0.34], TIRA = T2 ? ["bengala", ROJO] : T3 ? ["boya", [9, 2.4, 0.9]] : T4 ? ["espejo", [1, 1, 1]] : T5 ? ["aplausos", [5, 4, 1]] : NV === 7 ? Fondo.CARNE : ["lata", col0], VER = "varying vec2 vU;\n", tapa = "gl_Position.z = (gl_Position.z / gl_Position.w * .04 - .96) * gl_Position.w;", REPOSA = T5 ? 0.092 : T4 ? 0.010 : 0.014;
+  const col0 = [1.9, 0.5, 0.34], TIRA = T2 ? ["bengala", ROJO] : T3 ? ["boya", [9, 2.4, 0.9]] : T4 ? ["espejo", [1, 1, 1]] : T5 ? ["aplausos", [5, 4, 1]] : NV === 8 ? Fondo.CARNE : ["lata", col0], VER = "varying vec2 vU;\n", tapa = "gl_Position.z = (gl_Position.z / gl_Position.w * .04 - .96) * gl_Position.w;", REPOSA = T5 ? 0.092 : T4 ? 0.010 : 0.014;
   // El papel deja pasar un poco de luz: por eso la cara de atrás no es negra
   const matHoja = (n, mano) => { const t = new THREE.CanvasTexture(chica(n, mapa, mano ? 768 : 512)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; telas.push(t); return mat.hecho({ side: THREE.DoubleSide }, { vert: VER, vertPos: "vU = uv;" + (mano ? tapa : ""), decl: "uniform sampler2D tHoja; varying vec2 vU;\n", extra: { tHoja: { value: t } }, cuerpo: "vec4 h = texture2D(tHoja, vU); if (h.a < .5) discard; diffuseColor = vec4(h.rgb * .92, 1.); rug = .82; " + (mano ? "E = irrSonda(cameraPosition, nMun);" : "vec4 D, I; plano(vMun, 0., D, I); E = irrad(D, I, vMun);") }); };
   const hojaMalla = (n, mano) => { const q = new THREE.Mesh(forma(THREE, n), matHoja(n, mano)); q.receiveShadow = !mano; return q; };
@@ -226,6 +227,7 @@ export function crea(ctx, mapa, luz, mat, piezas) {
     const q = est.inq, i = q.oido > 0 && q.cas >= 0 ? q.cas : -1; if (i >= 0) { const m = lotes.silla_alta.find(l => l[2].k === i) || lotes.silla_alta[i]; if (!m) return; sacu = m; const o = m[2]; m[0].compose(v3.set(o.x + Math.sin(T * 27) * 0.015, 0, o.z + Math.cos(T * 23) * 0.015), q4.setFromEuler(e3.set(Math.sin(T * 25) * 0.022, o.g * Math.PI / 2, Math.sin(T * 21) * 0.022, "YXZ")), u3.set(1, 1, 1)); ux = 1e9; }
     else if (sacu) { const o = sacu[2]; sacu[0].compose(v3.set(o.x, 0, o.z), q4.setFromEuler(e3.set(0, o.g * Math.PI / 2, 0, "YXZ")), u3.set(1, 1, 1)); sacu = null; ux = 1e9; } void dt;
   };
+  const umbral = mapa.sala ? Umbral.crea(G, mapa.niveles[6]) : null; // la nieve que se cuela por la séptima puerta
   const col = new THREE.Color(); if (fondo) fondo.monta({ suelta, letrero, mallas });
   return {
     hojaMalla, grupo: G, agua, vapor, fila, hotel, fondo, get sup() { return sup; }, marcasHechas: () => marcas,
@@ -241,7 +243,7 @@ export function crea(ctx, mapa, luz, mat, piezas) {
       pilotos.forEach((q, i) => q.material.color.copy(i < n ? col.setRGB(0.1, 2.4, 0.5) : col.setRGB(2.6 * pul, 0.06, 0.03)));
       luzTab.forEach((q, i) => q.material.color.copy(est.tab[i] ? col.setRGB(0.02, 0.02, 0.02) : col.setRGB(2.4, 0.08, 0.03)));
       const v = est.fila ? est.abre ? 1 : 0.12 : n === 3 || HON && est.abre ? 1 : 0; if (fondo) fondo.cuadro(est, T, dt, p, cam); verde.intensity += (v * 5.5 - verde.intensity) * Math.min(1, dt * 2); const e = 0.03 + verde.intensity * 0.5; letrero.material.color.setRGB(e * 0.5, e, e * 0.6);
-      if (mapa.sala) { const h = Motor.hastaDe(est); letreros.forEach((o, i) => escribeLetrero(o, i < h ? 1 : 0)); hojasN.forEach((q, i) => { q.rotation.y = est.elige === i + 1 ? Math.min(1.25, (q.userData.t = (q.userData.t || 0) + dt) * 1.5) : (q.userData.t = 0); }); }
+      if (mapa.sala) { const h = Motor.hastaDe(est); umbral.cuadro(T, h > 6); letreros.forEach((o, i) => escribeLetrero(o, i < h ? 1 : 0)); hojasN.forEach((q, i) => { q.rotation.y = est.elige === i + 1 ? Math.min(1.25, (q.userData.t = (q.userData.t || 0) + dt) * 1.5) : (q.userData.t = 0); }); }
       else hojaS.rotation.y = g0 + (est.abre ? Math.min(1.25, (hojaS.userData.t = (hojaS.userData.t || 0) + dt) * 1.1) : 0);
       sueltos.forEach((q, i) => { q.visible = !!est.sueltos[i]; });
       fusibles.forEach((q, i) => { q.visible = !!est.fus[i]; }); if (agua) agua.cuadro(est, T, dt, p, cam, sueltos); if (vapor) vapor.cuadro(est, T, dt, cam); if (T2) llama.cuadro(est, T, dt, cam || ctx.camara, bengalas(est, T));

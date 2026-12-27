@@ -114,8 +114,8 @@ const REGLAS = {
   trastienda: {
     lema: "Terror en los Backrooms: apaga la luz para poder salir.",
     secciones: [
-      ["La historia", "Entraste por una puerta que ya no está. Alrededor hay oficinas vacías, papel mural amarillo y tubos que zumban. No estás solo. Más abajo hay túneles, y debajo de los túneles, piscinas. De ahí sube una escalera a un hotel, y en el hotel hay un ascensor que llega a una fiesta. Detrás de la fiesta hay un hospital, y desde el hospital alguien corrió hasta un supermercado abierto toda la noche."],
-      ["Los siete niveles", "Se parte en el primero, y <b>al salir de uno se abre el siguiente</b>. Desde que sales de las oficinas, el juego empieza en una sala tranquila con <b>siete puertas</b>: camina hasta la del nivel que quieras y mantenla para bajar; las cerradas tienen el letrero en rojo. En una sala con amigos <b>cuentan los niveles de quien la abrió</b>, y es quien elige la puerta: los demás no necesitan haber pasado ninguno. Cada nivel tiene su monstruo y <b>su propia manera de abrir la salida</b>: en unos hay que ayudar al lugar, en otros esconderse, correr o poner una trampa. La salida es siempre la de luz verde."],
+      ["La historia", "Entraste por una puerta que ya no está. Alrededor hay oficinas vacías, papel mural amarillo y tubos que zumban. No estás solo. Más abajo hay túneles, y debajo de los túneles, piscinas. De ahí sube una escalera a un hotel, y en el hotel hay un ascensor que llega a una fiesta. Detrás de la fiesta hay un hospital. Sus puertas de urgencias dan a un cerro nevado, y arriba del cerro hay otra puerta: la de un supermercado abierto toda la noche."],
+      ["Los ocho niveles", "Se parte en el primero, y <b>al salir de uno se abre el siguiente</b>. Desde que sales de las oficinas, el juego empieza en una sala tranquila con <b>ocho puertas</b>: camina hasta la del nivel que quieras y mantenla para bajar; las cerradas tienen el letrero en rojo. En una sala con amigos <b>cuentan los niveles de quien la abrió</b>, y es quien elige la puerta: los demás no necesitan haber pasado ninguno. Cada nivel tiene su monstruo y <b>su propia manera de abrir la salida</b>: en unos hay que ayudar al lugar, en otros esconderse, correr o poner una trampa. La salida es siempre la de luz verde."],
       ["Nivel 1, las oficinas", "Baja la palanca de los <b>tres tableros eléctricos</b> y vuelve a la <b>puerta verde</b>. Los tubos de acero del cielo unen la puerta con cada tablero: síguelos. Cada tablero que bajas deja una parte del lugar a oscuras. A dos les falta el <b>fusible</b>: hay en los archivadores cerrados."],
       ["El Inquilino", lista([
         "<b>Camina cuando tú caminas</b> y da un paso de más. Si te detienes a escuchar, ese paso lo delata.",
@@ -164,7 +164,14 @@ const REGLAS = {
         "<b>Bota percheros, estantes y biombos</b> a tu espalda: choca con ellos y pierde tiempo.",
         "Hay <b>tres puertas cortafuego</b>. Ciérralas desde el otro lado (mantén la barra) y lo demoras. Si te alcanza, despiertas en la última que cruzaste."
       ])],
-      ["Nivel 7, el supermercado", lista([
+      ["Nivel 7, la cumbre", lista([
+        "Nadie te persigue. <b>Sube por la huella</b> hasta la puerta que está arriba, parada en la nieve.",
+        "Cada tanto se viene el <b>viento blanco</b>. Se oye venir unos segundos antes. No se ve nada y afuera te congelas: <b>métete debajo de un pájaro</b> y espera a que pase.",
+        "Entra solo donde <b>canten</b>. El canto te guía cuando no se ve. Los que no cantan tienen los ojos negros, y de debajo de ellos no se sale.",
+        "Debajo, el pájaro baja la cara a mirarte. <b>No lo mires a los ojos</b>: mira el suelo o las plumas.",
+        "Cerca de ellos <b>no corras ni uses la linterna</b>. Los que dejas atrás te siguen, pero solo cuando no se ve."
+      ])],
+      ["Nivel 8, el supermercado", lista([
         "Las puertas no se abren mientras <b>la Rastrera</b> ande suelta: hay que <b>encerrarla y congelarla</b>.",
         "No ve. <b>Sigue tus pisadas</b>, una por una, por el mismo camino que hiciste. Si te acercas a menos de cinco pasos te huele y corre, aunque se cansa pronto.",
         "Cruza una <b>cámara de frío</b>, sal por el otro lado y espera junto a la palanca. Cuando la luz se ponga <b>roja</b>, está adentro: bájala. Después <b>mantenla</b> hasta que deje de golpear, o rompe la cortina.",

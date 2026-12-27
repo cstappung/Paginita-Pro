@@ -1,4 +1,4 @@
-/* Los niveles 6 y 7 en la partida: qué se avisa con cada suceso, cómo se porta
+/* Los niveles 6 y 8 en la partida: qué se avisa con cada suceso, cómo se porta
    la luz y a quién mueve el compañero. main.js pregunta por aquí cuando nivel > 5. */
 import M from "../../../../juegos/trastienda/motor/mapa.js";
 import Hospital from "../../../../juegos/trastienda/motor/hospital.js";

@@ -6,16 +6,16 @@
    entrada = {ax, az (−1..1; az −1 = adelante), giro, alza (radianes), corre,
               agacha, usa (mantenido), linterna, cinta, lanza, aguanta} */
 (function (raiz, fabrica) {
-  if (typeof module === "object" && module.exports) module.exports = fabrica(require("./mapa.js"), require("./farolero.js"), require("./banista.js"), require("./botones.js"), require("./animador.js"), require("./fila.js"), require("./fuego.js"), require("./hotel.js"), require("./piscinas.js"), require("./hospital.js"), require("./super.js"));
-  else raiz.TrastiendaMotor = fabrica(raiz.TrastiendaMapa, raiz.TrastiendaFarolero, raiz.TrastiendaBanista, raiz.TrastiendaBotones, raiz.TrastiendaAnimador, raiz.TrastiendaFila, raiz.TrastiendaFuego, raiz.TrastiendaHotel, raiz.TrastiendaPiscinas, raiz.TrastiendaHospital, raiz.TrastiendaSuper);
-})(typeof self !== "undefined" ? self : this, function (M, Farolero, Banista, Botones, Animador, Fila, Fuego, Hotel, Piscinas, Hospital, Super) {
+  if (typeof module === "object" && module.exports) module.exports = fabrica(require("./mapa.js"), require("./farolero.js"), require("./banista.js"), require("./botones.js"), require("./animador.js"), require("./fila.js"), require("./fuego.js"), require("./hotel.js"), require("./piscinas.js"), require("./hospital.js"), require("./super.js"), require("./nieve.js"));
+  else raiz.TrastiendaMotor = fabrica(raiz.TrastiendaMapa, raiz.TrastiendaFarolero, raiz.TrastiendaBanista, raiz.TrastiendaBotones, raiz.TrastiendaAnimador, raiz.TrastiendaFila, raiz.TrastiendaFuego, raiz.TrastiendaHotel, raiz.TrastiendaPiscinas, raiz.TrastiendaHospital, raiz.TrastiendaSuper, raiz.TrastiendaNieve);
+})(typeof self !== "undefined" ? self : this, function (M, Farolero, Banista, Botones, Animador, Fila, Fuego, Hotel, Piscinas, Hospital, Super, Nieve) {
   "use strict";
   const { CEL, N, GIROS } = M;
   /* Los niveles que no se ganan activando tableros llevan sus reglas en su archivo y se
      enchufan aquí. Todo es opcional: empieza, paso (el monstruo), siempre (cada paso, dirija
      quien dirija), objetivo, topes (lo que cierra el paso), velocidad, toca, sostiene (cuántos
      segundos se mantiene), hecho, aplica, estado y lee (lo que viaja por la red), despierta. */
-  const PROPIO = { 6: Hospital, 7: Super }, propio = est => PROPIO[est.nivel];
+  const PROPIO = { 6: Hospital, 7: Nieve, 8: Super }, propio = est => PROPIO[est.nivel];
   const DT = 1 / 60, VERSION = 4;
   const K = {
     radio: 0.26, cuclillas: 1.15, anda: 2.15, corre: 4.8, parte: 3.1, agota: 3.75, aire: 8, repone: 10, espera: 0.9, ahogo: 3.2,
@@ -62,7 +62,7 @@
 
   /* ---------- lo distinto de cada partida: dos sucesos de cuatro ----------
      No cambian las reglas: llegan en los ratos de calma. `evita`: los de la partida anterior. */
-  const SUCESOS = ["apagon", "puertas", "telefono", "sillas"], SUC2 = ["calderas", "puertas", "telefono"], SUC3 = ["apagon", "puertas", "oleaje"], SUC4 = ["apagon", "puertas", "telefono"], SUC5 = ["apagon", "puertas"], SUC = [null, null, SUC2, SUC3, SUC4, SUC5, [], []];
+  const SUCESOS = ["apagon", "puertas", "telefono", "sillas"], SUC2 = ["calderas", "puertas", "telefono"], SUC3 = ["apagon", "puertas", "oleaje"], SUC4 = ["apagon", "puertas", "telefono"], SUC5 = ["apagon", "puertas"], SUC = [null, null, SUC2, SUC3, SUC4, SUC5, [], [], []];
   function eligeSucesos(semilla, evita, mapa) {
     const r = M.azar((semilla ^ 0x77e1) >>> 0), pares = [];
     if (mapa.nivel > 1) { const l = SUC[mapa.nivel].filter(s => s !== "telefono" || mapa.fono); r.baraja(l); let p = l.slice(0, 2); if (p.join("+") === evita) p = [p[1], p[0]]; return Object.assign(p, { pausa: r() * 40, cual: r.ent(0, 2) }); }
@@ -704,7 +704,7 @@
   const H = { M, K, DT, h2, lim, celda, suave, pon, activos, camina, manda, lejano, cercaDe: (...a) => cercaDe(...a), aDistancia: (...a) => aDistancia(...a), vecina: (...a) => vecina(...a), retira: (...a) => retira(...a), atrapa: (...a) => atrapa(...a), animo: p => animo(p), pisa: (...a) => pisa(...a), seVen, loMira, camino, buscar, cazar, tapa, nube, cuantaAgua, alturaAgua, hondoEn, claridad, senuelo, mueve, Fuego, estallo: (...a) => estallo(...a), propio };
 
   function pasoInquilino(est) {
-    const otro = [0, 0, Farolero, Banista, Botones, Animador, Hospital, Super][est.nivel]; if (otro) return otro.paso(est, H);
+    const otro = [0, 0, Farolero, Banista, Botones, Animador, Hospital, Nieve, Super][est.nivel]; if (otro) return otro.paso(est, H);
     const q = est.inq, D = est.dir, T = est.tab[0] + est.tab[1] + est.tab[2], tranq = est.op.tranquilo ? 1 : 0;
     const ox = q.x, oz = q.z;
     q.t += DT;

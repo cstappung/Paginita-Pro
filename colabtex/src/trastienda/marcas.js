@@ -2,12 +2,12 @@
    hojas de Nora que ya leíste y los sucesos de la última partida (para que la
    siguiente traiga otros). No es un récord oficial: eso lo hará la tarjeta. */
 import { esNota } from "./textos.js";
-import { CLAVE as K, abiertos, pasado } from "./avance.js";
+import { CLAVE as K, abiertos, corre, pasado } from "./avance.js";
 export const dura = s => { s = Math.floor(s); return s < 60 ? s + " s" : Math.floor(s / 60) + " min " + (s % 60) + " s"; };
 export function crea() {
-  const m = { orden: 0, suc: "", hojas: [], mejor: {}, tab: {}, n: 0, paso: 0 }, de = (modo, nv) => modo + (nv > 1 ? nv : ""); // el primer nivel se guarda sin número: así quedaron las marcas de antes
+  const m = { orden: 0, suc: "", hojas: [], mejor: {}, tab: {}, n: 0, paso: 0, orden8: 0, sin7: 0 }, de = (modo, nv) => modo + (nv > 1 ? nv : ""); // el primer nivel se guarda sin número: así quedaron las marcas de antes
   const lee = () => { try { return JSON.parse(localStorage.getItem(K) || "{}") || {}; } catch (_) { return {}; } };
-  try { const g = lee(); for (const k in m) if (typeof g[k] === typeof m[k]) m[k] = g[k]; if (!Array.isArray(m.hojas)) m.hojas = []; } catch (_) { /* sin guardado */ }
+  try { const g = corre(lee()); for (const k in m) if (typeof g[k] === typeof m[k]) m[k] = g[k]; if (!Array.isArray(m.hojas)) m.hojas = []; if (!m.orden8) corre(m); } catch (_) { /* sin guardado */ }
   const guarda = () => { try { localStorage.setItem(K, JSON.stringify(m)); } catch (_) { /* sin guardado */ } };
   return {
     sabe: () => !!m.orden, sucesos: () => m.suc, notas: () => m.hojas.slice().sort((a, b) => a - b),
@@ -15,8 +15,8 @@ export function crea() {
     leyo(n) { if (esNota(n) && !m.hojas.includes(n)) { m.hojas.push(n); guarda(); } },
     // Hasta qué nivel puedes abrir. La sala pudo traer de tu cuenta algo mejor que lo de este navegador: se mira cada vez.
     hasta() { m.paso = Math.max(pasado(m), pasado(lee())); return abiertos(m.paso); },
-    paso(nv) { if (nv > pasado(m)) { m.paso = nv; guarda(); } },
-    salio: nv => pasado(m) >= nv,
+    paso(nv) { if (nv === 7 && m.sin7) { m.sin7 = 0; guarda(); } if (nv > pasado(m)) { m.paso = nv; guarda(); } },
+    salio: nv => pasado(m) >= nv && !(nv === 7 && m.sin7),
     linea(nv) { const t = Math.min(...["solo", "robot", "linea"].map(k => m.mejor[de(k, nv)]).filter(v => v !== undefined)); return isFinite(t) ? "Tu mejor salida: " + dura(t) : ""; },
     // Devuelve la frase que dice si mejoraste. Solo, con Tomás y en sala van por separado.
     termina(quienes, gana, t, tab, nv, N) {

@@ -5,7 +5,7 @@ import * as THREE from "three";
 import * as Fondo from "./fondo/materiales.js";
 
 export const COMUN = /* glsl */`
-uniform vec4 uSec; uniform vec4 uNegro; uniform vec4 uInq; uniform sampler2D tPlanoD, tPlanoI, tTubos, tMugre, tSondas;
+uniform float uCielo; uniform vec4 uSec; uniform vec4 uNegro; uniform vec4 uInq; uniform sampler2D tPlanoD, tPlanoI, tTubos, tMugre, tSondas;
 uniform float uN, uG, uK, uMal, uTecho, uAgua, uT; uniform vec3 uOjos, uTubo, uReb; uniform vec2 uTam; uniform sampler2D tPoza; uniform vec2 uPoza[32];
 varying vec3 vMun; varying vec3 vNor;
 #define TUBO uTubo
@@ -28,7 +28,7 @@ vec4 sonda(vec3 p, vec3 n) {
   for (int i = 0; i < 3; i++) { float x = (cara[i] * uG + q.x); o += m[i] * mix(texture2D(tSondas, vec2(x, q.y) / t), texture2D(tSondas, vec2(x, q.y + uG) / t), c); }
   return o;
 }
-vec3 irrSonda(vec3 p, vec3 n) { vec4 s = secEn(p) * sonda(p, n); return uK * (s.x + s.y + s.z + s.w) * mix(TUBO, REB, .62) + uOjos; }
+vec3 irrSonda(vec3 p, vec3 n) { vec4 s = secEn(p) * sonda(p, n); return uK * (s.x + s.y + s.z + s.w) * mix(TUBO, REB, .62) + uOjos + uCielo * vec3(.80, .90, 1.05) * max(.12, .56 + .40 * n.y + .22 * dot(n, vec3(.62, 0., -.78))); } // uCielo: la luz de día de la cumbre
 /* Reflejo de los tubos: van en una trama fija, así que basta ver dónde pega el rayo en el cielo. */
 vec3 brilloTubos(vec3 p, vec3 R, float rug) {
   if (R.y < .03 || p.y > uTecho - .25) return vec3(0.); float t = (uTecho - .02 - p.y) / R.y; if (t > 16.) return vec3(0.); vec2 q = p.xz + R.xz * t;
@@ -70,7 +70,7 @@ const FIN = /* glsl */`
 
 export function crea(ctx) {
   const U = {
-    uSec: { value: new THREE.Vector4(1, 1, 1, 1) }, uNegro: { value: new THREE.Vector4(0, 0, 1, 0) }, uInq: { value: new THREE.Vector4(0, 0, 0, 0) }, uK: { value: 1 }, uMal: { value: 0 }, uOjos: { value: new THREE.Vector3(0.0042, 0.0046, 0.0056) },
+    uCielo: { value: 0 }, uSec: { value: new THREE.Vector4(1, 1, 1, 1) }, uNegro: { value: new THREE.Vector4(0, 0, 1, 0) }, uInq: { value: new THREE.Vector4(0, 0, 0, 0) }, uK: { value: 1 }, uMal: { value: 0 }, uOjos: { value: new THREE.Vector3(0.0042, 0.0046, 0.0056) },
     tPlanoD: { value: null }, tPlanoI: { value: null }, tMuroD: { value: null }, tMuroI: { value: null }, tSondas: { value: null }, tTubos: { value: null }, uN: { value: 1 }, uG: { value: 1 }, uT: { value: 0 }, uTecho: { value: 2.7 }, uAgua: { value: -9 }, tPoza: { value: null }, uPoza: { value: Array.from({ length: 32 }, () => new THREE.Vector2(-9, 0)) }, uTubo: { value: new THREE.Vector3(1, .972, .86) }, uReb: { value: new THREE.Vector3(1, .885, .63) }, uTam: { value: new THREE.Vector2(.6, .3) }, uEncima: { value: 1 }, uBronce: { value: 0 },
   };
   const carg = new THREE.TextureLoader(), listas = [];
