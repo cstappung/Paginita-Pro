@@ -59,6 +59,7 @@ input[type=range] { accent-color: var(--accent); }
 .logo-b { font-size: clamp(4rem, 14vw, 9.5rem); background: linear-gradient(180deg, #fff3b0, #ffb21e 45%, #e8312f); -webkit-background-clip: text; background-clip: text; color: transparent; letter-spacing: .05em; }
 .menu-list { display: flex; flex-direction: column; gap: 10px; width: min(420px, 90vw); }
 .menu-btn { display: flex; flex-direction: column; align-items: flex-start; padding: 12px 20px; text-align: left; background: var(--panel); }
+.menu-btn[hidden] { display: none; } /* sin esto, el display de arriba gana y el botón se ve igual */
 .menu-btn span { font-size: 1.5rem; font-weight: 700; text-transform: uppercase; }
 .menu-btn small { color: var(--muted); font-size: .95rem; }
 .menu-btn:focus-visible, .menu-btn:hover { transform: translateX(6px); }
@@ -524,3 +525,31 @@ html.celular .vol-sitio { bottom: auto; top: max(4px, env(safe-area-inset-top));
 canvas.rock-lienzo { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 .screen.rockero { position: fixed; inset: 0; padding: 0; }
 .rock-cargando { position: fixed; inset: 0; display: grid; place-items: center; font-size: 2rem; font-weight: 700; color: #ffd23a; background: #05070a; }
+
+/* ---------- Crear video (administradores: js/ui/video.js) ---------- */
+.vd-cuerpo { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(300px, 460px) 1fr; grid-template-rows: minmax(0, 1fr); gap: 24px; }
+.vd-panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
+.vd-nota { margin: 0; color: var(--muted); }
+.vd-campos { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.vd-campos:disabled { opacity: .55; }
+.vd-campo { display: grid; grid-template-columns: 130px minmax(0, 1fr); align-items: center; gap: 12px; font-weight: 600; }
+.vd-campo select, .vd-campo input { width: 100%; box-sizing: border-box; }
+.vd-panel > .primary { font-size: 1.25rem; }
+.vd-barra { width: 100%; flex: none; margin: 0; }
+.vd-barra[hidden] { display: none; }
+.vd-estado:empty { display: none; }
+.vd-salida:empty { display: none; }
+.vd-salida { display: flex; flex-direction: column; gap: 10px; }
+.vd-salida b { color: var(--green); font-size: 1.15rem; }
+.vd-botones { display: flex; gap: 10px; flex-wrap: wrap; }
+.vd-baja { background: linear-gradient(180deg, #4ff07a, #18a63c); color: #04210c; font-weight: 700; border-radius: 8px; padding: .55em 1.4em; text-decoration: none; }
+.vd-baja:focus-visible { outline: 3px solid var(--accent); }
+.vd-vista { min-height: 0; min-width: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; }
+.vd-lienzo { max-width: 100%; max-height: 100%; min-height: 0; aspect-ratio: 9 / 16; height: 100%; object-fit: contain; border-radius: 16px; background: #05040c; box-shadow: 0 20px 60px rgba(0, 0, 0, .6); }
+.vd-vacio { height: 100%; aspect-ratio: 9 / 16; max-width: 100%; border: 2px dashed var(--line); border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; color: var(--muted); text-align: center; padding: 20px; box-sizing: border-box; }
+.vd-vacio .album { width: 60%; border-radius: 12px; }
+@media (max-width: 760px) {
+  .vd-cuerpo { grid-template: auto / 1fr; overflow-y: auto; align-content: start; }
+  .vd-panel { overflow: visible; }
+  .vd-vista { height: 80vh; }
+}

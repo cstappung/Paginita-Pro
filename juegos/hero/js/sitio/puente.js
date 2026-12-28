@@ -18,6 +18,7 @@ export const sitio = {
   cuenta: null, // {uid, nombre}
   mias: new Map(), // clave → {g, b, s}: tus estrellas doradas, azules y tu mejor puntaje
   listo: false,
+  admin: false, // administrador del sitio: ve «Crear video» (js/ui/video.js)
 
   envia(tipo, datos = {}, transfer) {
     if (!embebido) return;
@@ -57,6 +58,7 @@ window.addEventListener('message', (e) => {
     sitio.mias = new Map(Object.entries(d.mias || {}).map(([k, v]) => [k, { g: v.g | 0, b: v.b | 0, s: v.s | 0 }]));
     emite('mias', d);
   }
+  if (d.tipo === 'admin') sitio.admin = d.si === true;
   if (d.tipo === 'tema') document.documentElement.dataset.tema = d.oscuro ? 'oscuro' : 'claro';
   emite(d.tipo, d);
 });

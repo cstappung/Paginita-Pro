@@ -437,6 +437,9 @@ const loadedSamples = new Map();
 const lastVariant = new Map();
 let samplesPromise = null;
 
+// Las variantes ya cargadas de un efecto (para mezclar el sonido de un video: js/video/sonido.js)
+export const muestras = (name) => loadedSamples.get(name) || [];
+
 export function sampleBank(ctx) {
   samplesPromise ??= Promise.all(Object.entries(SAMPLE_FILES).map(async ([name, files]) => {
     const bufs = await Promise.all(files.map(async (f) => {

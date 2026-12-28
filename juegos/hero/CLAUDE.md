@@ -206,3 +206,4 @@ These parts were moved to `CLAUDE-DETALLE.md` next to this file to keep the cont
 - What the host is browsing
 - Performance (`render/highway.js`, `game/session.js`)
 - Modo celular (`js/sitio/celular.js`, `js/ui/tactil.js`)
+- Vertical videos for social networks (`js/video/`, `js/ui/video.js`, admins only). Rule for every edit: effects in `highway.js` read `this.perf`, never `performance.now()`

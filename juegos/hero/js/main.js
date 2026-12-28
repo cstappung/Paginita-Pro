@@ -21,6 +21,7 @@ import { claveCancion } from './sitio/clave.js';
 import { celular, iniciaCelular } from './sitio/celular.js';
 import { rockSitio, alCambiarRock, adelantaFondo } from './sitio/rock.js';
 import { RockeroScreen } from './ui/rockero.js';
+import { abreVideo } from './ui/video.js';
 
 class MainMenu extends Screen {
   render() {
@@ -30,11 +31,15 @@ class MainMenu extends Screen {
     // Batalla de Rock (a prueba): solo lo ve un administrador
     this.rockBtn = btn('Tu rockero', 'Batalla de Rock: arma tu rockero y abre cajas', () => this.app.show(new RockeroScreen(this.app)));
     this.rockBtn.hidden = !rockSitio.admin;
+    // solo administradores: el bot toca y sale un video vertical para las redes
+    this.videoBtn = btn('Crear video', 'Administrador: un video vertical con el bot tocando la canción que elijas', () => abreVideo(this.app));
+    this.videoBtn.hidden = !sitio.admin;
     return h('div', { class: 'screen main-menu' },
       h('div', { class: 'logo' }, h('span', { class: 'logo-a' }, 'PRO'), h('span', { class: 'logo-b' }, 'HERO')),
       h('div', { class: 'menu-list' },
         btn('Jugar', 'Un jugador o multijugador local', () => this.app.show(new SongSelectScreen(this.app, { mode: 'play' }))),
         this.rockBtn,
+        this.videoBtn,
         // En línea se juega en una sala de Juegos (como Yemas o Boxhead): el botón lleva al salón
         sitio.embebido ? btn('En línea', 'Abre o únete a una sala en el salón de Juegos', () => sitio.envia('en-linea')) : null,
         sitio.embebido ? btn('Clasificación', 'La tabla general: quién tiene más estrellas doradas', () => this.app.show(new RankingScreen(this.app))) : null,
@@ -58,10 +63,12 @@ class MainMenu extends Screen {
     this.update();
     this.timer = setInterval(() => this.update(), 1000);
     this.offRock = alCambiarRock(() => (this.rockBtn.hidden = !rockSitio.admin));
+    this.offAdmin = sitio.on('admin', () => (this.videoBtn.hidden = !sitio.admin));
   }
   beforeUnmount() {
     clearInterval(this.timer);
     this.offRock?.();
+    this.offAdmin?.();
   }
   update() {
     if (library.needsLogin) {
@@ -160,7 +167,7 @@ class App {
   // está casi listo. Un momento después de entrar, para no pelear con la lista y las portadas.
   adelantaRock() {
     clearTimeout(this.rockTimer);
-    const elige = () => this.screen instanceof SongSelectScreen || this.screen instanceof PartSelectScreen || this.screen instanceof LobbyScreen;
+    const elige = () => (this.screen instanceof SongSelectScreen || this.screen instanceof PartSelectScreen || this.screen instanceof LobbyScreen) && !this.screen.video;
     if (celular || !settings.fondoRock || !rockSitio.admin || !elige()) return;
     this.rockTimer = setTimeout(() => {
       if (elige()) adelantaFondo({ yo: { look: rockSitio.look, nombre: settings.playerName }, alto: settings.altoRendimiento });
