@@ -98,9 +98,20 @@ Batalla ELO, PRO DEFENDER, FILO and Pro BoxHead. The contract:
   ancho, alto, reinicia(), avanza(ms), pinta(reloj) → canvas, marcador() →
   [[name, value]…]}`. It rebuilds the proof with the game's own engine and
   draws it with the game's own drawing.
-- With `?repite=1` the game has **no loop of its own, no sound, no saving and
-  never calls `Club.result`**. `pinta` animates with the clock it receives,
+- With `?repite=1` the game has **no loop of its own, no saving and never
+  calls `Club.result`**, and it is silent until `suena` is called. `pinta` animates with the clock it receives,
   not `performance.now()`: the video is recorded frame by frame.
+- It draws **vertical**: about 1080 × 1920 so the video is filled
+  (`alto / ancho` ≥ 1.7 covers the frame; less goes in a box). Never depend on
+  the window's size or `devicePixelRatio`.
+- **Sound** (`shorts-sonido.js` in `colabtex/src/juegos/`): `suena({musica})`
+  builds the game's audio from scratch with `window.AudioContext` and may
+  return a function that says `true` while something is still downloading;
+  from then on the step's own code plays its effects and `oye(ms)`, called
+  after every `avanza`, keeps the music ticking. It runs in a **second hidden
+  frame** (`window.__soloSonido`, never painted) whose `AudioContext`, timers
+  and clocks follow the tape (`shorts-cinta.js`): sounds must start from
+  `ctx.currentTime`, `setTimeout` or `setInterval`, never from the video.
 - `avanza` must not draw: jumping to minute N replays N minutes in one go.
 - The hook lives in the game's script, or in a `repite.js` beside it that the
   script loads only for this (Trigon, Type Race, Tetris).

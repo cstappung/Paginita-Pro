@@ -8,7 +8,7 @@
    Dos cámaras (C): desde arriba, donde las flechas son las direcciones del
    mapa, y detrás de la cabeza, donde izquierda y derecha giran respecto de la
    serpiente y ▲ salta. El motor siempre recibe direcciones del mapa. */
-import { crearMundo, PIELES } from './mundo.js?v=snaketd-1';
+import { crearMundo, PIELES } from './mundo.js?v=snaketd-2';
 
 const M = window.SnakeTDMotor, Club = window.Club;
 const $ = id => document.getElementById(id), raiz = document.documentElement;

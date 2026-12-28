@@ -7,7 +7,7 @@ const carga=entry=>{const mod={exports:{}};new Function('module','exports','requ
    ventana: se le presta una mientras carga. */
 const VENTANA={window:globalThis,document:{addEventListener(){},documentElement:{}},addEventListener(){}};
 Object.assign(globalThis,VENTANA);
-const D=carga('src/juegos/shorts-datos.js'),E=carga('src/juegos/shorts-escena.js'),J=carga('src/juegos/shorts-juegos.js');
+const D=carga('src/juegos/shorts-datos.js'),E=carga('src/juegos/shorts-escena.js'),J=carga('src/juegos/shorts-juegos.js'),S=carga('src/juegos/shorts-sonido.js'),C=carga('src/juegos/shorts-cinta.js');
 for(const k in VENTANA)delete globalThis[k];
 
 test('El video muestra el final de la partida y dura lo pedido',()=>{
@@ -45,19 +45,22 @@ test('El nombre del archivo no lleva tildes ni signos',()=>{
 
 function lienzo(){
   const textos=[];
-  const g={addColorStop(){}};
+  // Los letreros se pintan corridos y a escala: se guarda dónde caen de verdad (el giro es de unos grados y no cuenta).
+  const g={addColorStop(){}},pila=[];let m={x:0,y:0,a:1,b:1};
   const base={textos,font:'10px x',measureText(t){return {width:String(t).length*(parseFloat(/(\d+(?:\.\d+)?)px/.exec(this.font)[1])*.5)};},
-    fillText(t,x,y){textos.push({t:String(t),x,y});},createLinearGradient:()=>g,createRadialGradient:()=>g};
+    fillText(t,x,y){textos.push({t:String(t),x:m.x+x*m.a,y:m.y+y*m.b});},
+    save(){pila.push(m);},restore(){m=pila.pop()||m;},translate(x,y){m={...m,x:m.x+x*m.a,y:m.y+y*m.b};},scale(a,b){m={...m,a:m.a*a,b:m.b*b};},
+    createLinearGradient:()=>g,createRadialGradient:()=>g};
   return new Proxy(base,{get:(o,k)=>k in o?o[k]:()=>{},set:(o,k,v)=>{o[k]=v;return true;}});
 }
 test('La escena: la partida cabe en su caja y el nombre solo sale si se pide',()=>{
   for(const aspecto of [.45,1,1.6]){
     let caja=null;
-    const repro={aspecto,en(){},pinta(c,w,h){caja={w,h};}};
+    const repro={aspecto,en(){},pinta(c,w,h){caja={w,h};},cifras:()=>[['ronda',41],['bolas',30]]};
     const guion=D.guion({dur:60000,segundos:15,vel:1});
     const d={repro,guion,juego:'bbtan',titulo:'BBTAN',modo:'Rondas',frase:'una frase bastante larga para que tenga que partirse en dos renglones',marca:'ronda 41',puesto:1,nombre:'',logo:null};
     const c=lienzo();E.pintaVideo(c,d,1000);
-    assert.ok(caja.w<=E.ANCHO&&caja.h<=960.01);assert.ok(Math.abs(caja.h/caja.w-aspecto)<1e-9);
+    assert.ok(caja.w<=E.ANCHO&&caja.h<=1215.01);assert.ok(Math.abs(caja.h/caja.w-aspecto)<1e-9);
     assert.ok(c.textos.every(x=>x.y>=150&&x.y<=1600),'lo escrito queda fuera de la franja que tapan las redes');
     assert.ok(!c.textos.some(x=>/Jugado por/.test(x.t)));
     const n=lienzo();E.pintaVideo(n,{...d,nombre:'Ana'},1000);
@@ -104,4 +107,51 @@ test('El juego de adentro avanza a pedazos, vuelve a empezar para retroceder y s
   r.en(60500);assert.equal(t,60500);r.en(1000);assert.equal(t,1000);assert.equal(vueltas,1);r.en(1e9);assert.equal(t,90000);assert.ok(r.fin);
   let n=0;const lento=J.envuelve({dur:9e6,ancho:1,alto:1,reinicia(){},avanza(){const h=performance.now()+40;while(performance.now()<h);},pinta(){},marcador:()=>[]},()=>{});
   assert.equal(await lento.prepara(9e6,null,()=>++n<2),false,'elegir otra partida corta la preparación');
+});
+
+test('Un juego vertical llena el cuadro y la frase se va a los tres segundos',()=>{
+  let caja=null;
+  const repro={aspecto:16/9,en(){},pinta(c,w,h){caja={w,h};},cifras:()=>[['puntos',12]]},guion=D.guion({dur:60000,segundos:15,vel:1});
+  const d={repro,guion,juego:'boxhead',titulo:'Pro BoxHead',modo:'Patio',frase:'hola',marca:'ronda 4',puesto:1,nombre:'',logo:null};
+  const c=lienzo();E.pintaVideo(c,d,1500);
+  assert.ok(caja.w>=E.ANCHO&&caja.h>=E.ALTO);assert.ok(c.textos.some(x=>x.t==='hola'));
+  const l=lienzo();E.pintaVideo(l,d,E.LETRERO+500);assert.ok(!l.textos.some(x=>x.t==='hola'));
+});
+
+/* El sonido (shorts-sonido.js, shorts-cinta.js). */
+test('Los relojes de la cinta disparan en orden y se pueden borrar',()=>{
+  const r=C.crearRelojes(),l=[];
+  r.setTimeout(()=>l.push('b'),20);r.setTimeout(x=>l.push(x+r.ahora),10,'a');
+  const i=r.setInterval(()=>l.push('i'),8);r.borra(r.setTimeout(()=>l.push('no'),5));
+  r.hasta(20);assert.deepEqual(l,['i','a10','i','b']);
+  r.borra(i);r.hasta(100);assert.equal(l.length,4);assert.equal(r.ahora,100);
+});
+test('Cada juego tiene su sonido, y su música existe',()=>{
+  const TE=require('../../juegos/audio/temas.js').temas,src=fs.readFileSync('src/juegos/shorts-sonido.js','utf8'),toc=/const TOCADORES = \{([^}]*)\}/.exec(src)[1];
+  for(const [k] of S.MUSICAS)assert.ok(k==='juego'||k==='no'||TE[k],k);
+  for(const j of new Set(D.TABLAS.map(t=>t.juego))){
+    const m=S.musicaDe(j,'juego');
+    if(j==='protiles')assert.deepEqual(m,{propia:false,tema:''});else assert.ok(m.propia!==!!m.tema&&(m.propia||TE[m.tema]),j);
+    assert.deepEqual(S.musicaDe(j,'no'),{propia:false,tema:''});
+    if(j!=='protiles')assert.equal(S.musicaDe(j,'surf').tema,'surf');
+    if(!J.DENTRO[j]){assert.ok(toc.includes(j+':'),j);continue;}
+    const html=J.DENTRO[j].split('?')[0],dir='../'+html.replace(/[^/]*$/,''),pagina=fs.readFileSync('../'+html,'utf8');
+    const srcs=[...pagina.matchAll(/<script[^>]*src="([^"?]+)/g)].map(q=>dir+q[1]).filter(x=>fs.existsSync(x));
+    const todo=[...srcs,...srcs.map(x=>x.replace(/[^/]*$/,'repite.js')).filter(x=>fs.existsSync(x))].map(x=>fs.readFileSync(x,'utf8')).find(x=>x.includes('window.__repite'));
+    assert.ok(/\bsuena(\(|:)/.test(todo)&&/\boye(\(|:)/.test(todo),j+': falta suena u oye en la repetición');
+  }
+});
+test('La música se agacha en el golpe del récord y termina en silencio',()=>{
+  const g=D.guion({dur:60000,segundos:15,vel:1});
+  assert.equal(S.agacha(g,5),1);assert.ok(S.agacha(g,15.3)<.35);assert.ok(S.agacha(g,17.2)>S.agacha(g,15.3));assert.equal(S.agacha(g,g.total/1000),0);
+});
+test('La mezcla empareja, no recorta y una explosión no tapa al resto',()=>{
+  const hz=8000,g=D.guion({dur:60000,segundos:15,vel:1}),n=Math.round(g.total/1000*hz);
+  const tono=(f,vol,boom)=>{const a=new Float32Array(n);for(let i=0;i<n;i++)a[i]=Math.sin(i/hz*f*6.283)*(boom&&i>5*hz&&i<5.3*hz?1:vol);return [a,a];};
+  const rms=(a,x,y)=>{let s=0;for(let i=x*hz|0;i<y*hz;i++)s+=a[i]*a[i];return Math.sqrt(s/((y-x)*hz));};
+  const niveles=[.002,.3].map(vol=>{const [a]=S.mezcla(g,[{canales:tono(300,vol,vol<.1),nivel:.12}],n,hz);assert.ok(a.every(x=>Math.abs(x)<.93));return [rms(a,2,4),rms(a,5.05,5.25)];});
+  assert.ok(niveles[1][0]>.12&&niveles[1][0]<.3);
+  assert.ok(niveles[0][1]<.75);
+  const [solo]=S.mezcla(g,[{canales:tono(300,.2),nivel:.12},{canales:tono(120,.001),nivel:.075,musica:true}],n,hz);
+  assert.ok(rms(solo,2,4)>.12);assert.ok(rms(solo,g.total/1000-.05,g.total/1000)<.12);
 });

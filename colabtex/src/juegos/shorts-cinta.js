@@ -100,7 +100,7 @@ export async function abreCabina(archivos) {
     marco.contentWindow.fetch = null;   // sin sus grabaciones: solo lo que se sintetiza
     for (const a of archivos) await new Promise((ok, mal) => {
       const s = d.createElement("script");
-      s.src = new URL(a, document.baseURI).href; s.onload = ok; s.onerror = () => mal(new Error("no se pudo cargar " + a));
+      s.src = new URL(a + "?v=videos-2", document.baseURI).href; s.onload = ok; s.onerror = () => mal(new Error("no se pudo cargar " + a));
       d.head.append(s);
     });
     return { w: marco.contentWindow, cierra: () => marco.remove() };

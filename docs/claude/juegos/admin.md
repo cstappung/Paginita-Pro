@@ -28,8 +28,9 @@ not the key: every write is re-checked by the rules. The tabs:
 - **Videos** (`shorts.js`, December 2026): the real replays of the club
   records as 1080 × 1920 videos for TikTok, Reels and Shorts. `shorts-datos.js`
   (pure: tables, order, the stretch shown), `shorts-escena.js` (the frame,
-  canvas only), `shorts-video.js` (WebCodecs + `mp4-muxer`, frame by frame,
-  never a screen recording); `tests/shorts.test.cjs`. Rules:
+  canvas only), `shorts-sonido.js` + `shorts-cinta.js` (the audio),
+  `shorts-video.js` (WebCodecs + `mp4-muxer`, frame by frame, never a screen
+  recording); `tests/shorts.test.cjs`. Rules:
   - Seven games are drawn by `crearRepro` (`repeticion.js`); the other nine
     **draw themselves** in a hidden frame (`shorts-juegos.js`, contract in
     `juegos/club/CLAUDE.md`, «Repeticiones»). Another game needs its row in
@@ -46,8 +47,25 @@ not the key: every write is re-checked by the rules. The tabs:
     video always ends under 3 minutes (Shorts' limit).
   - The tab lives in its own node (`videos.el`): `pinta()` moves it whole, and
     with it open `datos` updates only its list, or an open `<select>` closes.
-  - No sound: replays carry none. H.264 first; VP9 is the fallback and the
-    tab says that TikTok and Instagram may refuse it.
+  - **The game fills the frame**: vertical games cover it, boards go in a box
+    with the same game blurred behind. On top: the brand, the number that
+    matters, the phrase for 3 s, the record stamp and the closing card.
+  - **Sound**: the game is played a second time, without drawing, inside an
+    `OfflineAudioContext` that stops 60 times per second of audio
+    (`suspend`/`resume`), so the game's own synths, timers and music run
+    untouched, faster than real time. The nine games in a frame sound by
+    themselves (`suena`/`oye`); for the seven of `repeticion.js`, `op.oye`
+    reports the events and `TOCADORES` plays them. Snake, minas, 2048 and
+    sortEm have no sound module: theirs is a copy, change both.
+  - Music: the game's own (`PROPIA`), a theme of `juegos/audio/temas.js`, or
+    none; all of it belongs to the site, so nothing needs a licence. PRO TILES
+    has no choice (the song is the game; its piano is Salamander, CC BY).
+    `mezcla` levels effects and music, tames bursts and aims at −14 LUFS.
+  - Changing only the music does not replay the game (`crearSonidista` keeps
+    the last pass). In the preview the audio clock drives the image.
+  - Formats: H.264 + AAC. VP9 or Opus are the fallback and the tab says that
+    TikTok and Instagram may refuse them. Firefox cannot stop an offline
+    context: silent video, and the tab says so.
 - **Monedas**: `ajustesMonedas/<uid>/<id>` = `{n, m, por, at}`, write-once,
   never deleted, read by everyone (it is part of every balance:
   `watchLogros` listens to it and `ganadoDe` adds it as `partes.ajustes`).
