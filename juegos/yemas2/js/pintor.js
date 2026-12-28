@@ -66,7 +66,7 @@ export class Pintor {
     renderer.autoClear = false;
     if (this.directo) return;
     this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: calidad === 'alta' ? 4 : 2, stencilBuffer: false });
-    if (ID !== 'nidal') this.hueco = new Hueco(renderer, this.rt, calidad); // sombra de rincones y espejos de agua
+    this.hueco = new Hueco(renderer, this.rt, calidad); // sombra de rincones y espejos de agua
     this.brillo = new UnrealBloomPass(new THREE.Vector2(256, 256), calidad === 'alta' ? .42 : .36, .55, .92);
     // Un solo píxel inválido (NaN) se reparte con el desenfoque y deja la pantalla
     // en negro: el filtro de brillos lo descarta antes.
@@ -75,7 +75,7 @@ export class Pintor {
     alto.fragmentShader = alto.fragmentShader.replace(lee, con).replace('void main()', 'vec4 limpio(vec4 c){ return c.r+c.g+c.b < 4e4 && c.r+c.g+c.b >= 0. ? c : vec4(0.); }\nvoid main()');
     this.mat = new THREE.ShaderMaterial({
       uniforms: {
-        tCuadro: { value: this.rt.texture }, uPx: { value: new THREE.Vector2() }, uT: { value: 0 }, uExpo: { value: ID === 'nidal' ? 1 : 1.32 },
+        tCuadro: { value: this.rt.texture }, uPx: { value: new THREE.Vector2() }, uT: { value: 0 }, uExpo: { value: ID === 'nidal' ? 1.25 : 1.32 },
         uDano: { value: 0 }, uCaido: { value: 0 }, uAlbaF: { value: 0 }, uFlash: { value: 0 }, uGrano: { value: .035 },
         uMira: { value: 0 }, uAspecto: { value: 1 }, uTinta: { value: 0 }, uTinte: { value: this.fino.tinte },
       },

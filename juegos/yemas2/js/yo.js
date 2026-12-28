@@ -5,7 +5,7 @@
 // nada del mundo: comprar y golpear se piden.
 import { ARSENAL, LANZABLES, datos } from 'yemas2/arsenal';
 import { dispara, lanza } from './tiros.js';
-import { mueve, cuerpo, ANDA } from './movil.js';
+import { mueve, cuerpo, ANDA, Muelle } from './movil.js';
 
 const lim = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, acerca = (a, b, k) => a + (b - a) * (1 - Math.exp(-k));
 export const VIDA = 150, PIE = 1.66, BAJO = 1.0;
@@ -16,13 +16,15 @@ export class Yo {
     this.pa = pa; this.orden = orden;
     this.p = { x: 0, y: 0, z: 0 }; this.v = { x: 0, y: 0, z: 0 };
     this.yaw = 0; this.pitch = 0; this.patada = { x: 0, y: 0, vx: 0, vy: 0 }; this.lado = 0;
+    // lo que se ve moverse (altura de los ojos, postura, ladeo) va en muelles: nada cambia de golpe
+    this.m = { alto: new Muelle(PIE), des: new Muelle(), gacho: new Muelle(), sprint: new Muelle(), lado: new Muelle(), pie: new Muelle() };
     this.puntos = 500; this.bajas = 0; this.cabezas = 0; this.caidas = 0; this.revividos = 0;
     this.renace();
   }
   renace() {
     this.est = 'pie'; this.vida = this.max = VIDA; this.bebidas = new Set(); this.armas = [{ id: 'cascarita', pap: 0, bal: 8, res: 48 }];
     this.sel = 0; this.chaleco = 0; this.vuelo = null; this.duros = 2; this.gallinas = 0; this.alto = PIE; this.sinDano = 9; this.dano = 0; this.fase = ''; this.t = 0; this.apunta = 0; this.sprint = 0;
-    this.espera = 0; this.rafaga = 0; this.revive = 0; this.carga = 0; this.salvado = 0; Object.assign(this, cuerpo()); this.balance = this.hundido = 0; this.v.x = this.v.y = this.v.z = 0;
+    this.espera = 0; this.rafaga = 0; this.revive = 0; this.carga = 0; this.salvado = 0; Object.assign(this, cuerpo()); this.balance = this.hundido = 0; for (const m of Object.values(this.m)) m.pon(0); this.m.alto.pon(PIE); this.yA = undefined; this.v.x = this.v.y = this.v.z = 0;
     this.d = datos('cascarita', false);
     if (this.pa.vista) this.saca(true);
   }
@@ -140,17 +142,18 @@ export class Yo {
       puedeCorrer: !(on.fuego && this.fase !== 'recarga') && !this.apunta0 && this.fase !== 'lanza' && this.fase !== 'golpe',
       lento: (this.d.lenta || 1) * (1 - .35 * this.apunta) * usa * (this.sinDano < .25 && !caido ? .78 : 1),
     });
-    if (m.salta) { pa.vista.despega(); this.balance -= .55; pa.suena('salta'); }
-    if (m.desliza) { pa.suena('desliza'); this.balance -= .5; }
-    if (m.trepa) { pa.vista.trepa(this.sube.dura); this.balance -= .7; pa.suena('salta'); }
+    if (m.salta) { pa.vista.despega(); this.balance -= .2; pa.suena('salta'); }
+    if (m.desliza) { pa.suena('desliza'); this.balance -= .35; }
+    if (m.trepa) { pa.vista.trepa(this.sube.dura); this.balance -= .3; pa.suena('salta'); }
     if (m.arriba) { this.balance -= .5; pa.suena('cae', .3); }
-    if (m.cae > .12) { pa.vista.aterriza(m.cae); this.balance -= 2.3 * m.cae; pa.suena('cae', m.cae); }
+    if (m.cae > .12) { pa.vista.aterriza(m.cae); this.balance -= .9 * m.cae; pa.suena('cae', m.cae); }
     if (this.vuelo) { p.x = this.vuelo.x; p.y = this.vuelo.y; p.z = this.vuelo.z; this.v.x = this.v.y = this.v.z = 0; this.caida = 0; }
     else if (m.golpe > 0) this.hiere(m.golpe);
     if (m.paso) pa.suena('paso', this.agachado ? .3 : this.corriendo ? 1 : .6);
     if (!this.sube) pa.empuja(p, .36);
     const real = this.real || 0; this.vel = acerca(this.vel || 0, Math.min(real, 12), dt * 12);
-    this.sprint = acerca(this.sprint, this.corriendo && this.suelo && real > 4 && this.desliz <= 0 ? 1 : 0, dt * 10);
+    // En el aire la carrera se mantiene, salvo que quiera disparar: al bajar y subir el arma en cada salto se veía un tirón.
+    this.sprint = lim(this.m.sprint.paso(this.corriendo && this.desliz <= 0 && !this.sube && (this.suelo ? real > 4 : !on.fuego && !this.apunta0) ? 1 : 0, 17, dt));
     // Vida.
     this.sinDano += dt; this.salvado -= dt; this.dano = Math.max(0, this.dano - dt * (this.sinDano > 3.5 ? .8 : .22)); if (this.vida < this.max * .4 && !caido) this.dano = Math.max(this.dano, .42);
     if (this.est === 'pie' && this.sinDano > 3.5) this.vida = Math.min(this.max, this.vida + dt * 70);
@@ -178,28 +181,43 @@ export class Yo {
       this.gatilla(!!on.fuego && (!this.corriendo || this.sprint < .3) && libre, recien && libre, dt);
     }
     // Cámara.
-    this.alto = acerca(this.alto, caido ? .62 : this.desliz > 0 ? BAJO - .16 : this.agachado ? BAJO : PIE, dt * (this.desliz > 0 ? 15 : 11));
+    const M = this.m, baja = this.desliz > 0;
+    this.alto = M.alto.paso(caido ? .62 : baja ? BAJO - .16 : this.agachado ? BAJO : PIE, caido ? 9 : baja ? 17 : this.agachado ? 15 : 13, dt);
     // Un resorte se lleva las caídas, los saltos y las trepadas.
     this.balance += (-this.hundido * 210 - this.balance * 21) * dt; this.hundido += this.balance * dt;
-    this.desS = acerca(this.desS || 0, this.desliz > 0 ? 1 : 0, dt * (this.desliz > 0 ? 14 : 7));
-    this.lado = acerca(this.lado, caido ? .16 : -lim(this.lat, -1.3, 1.3) * .013 - this.desS * .05 + (this.sube ? .035 : 0), dt * 9);
-    this.yS = this.yS === undefined || Math.abs(this.yS - p.y) > 1 || !this.suelo ? p.y : acerca(this.yS, p.y, dt * 15);
+    this.desS = lim(M.des.paso(baja ? 1 : 0, baja ? 17 : 11, dt)); this.gachoS = lim(M.gacho.paso(this.agachado && !baja ? 1 : 0, 14, dt));
+    this.lado = M.lado.paso(caido ? .16 : -lim(this.lat, -1.3, 1.3) * .013 - (baja ? .055 : 0) + (this.sube ? .035 : 0), 12, dt);
+    this.pisa(dt);
+  }
+  // La altura de los pies que ve la cámara. En el suelo cada escalón se absorbe
+  // entero y se va soltando; en el aire se sigue tal cual. Lo que cambia de golpe
+  // es la velocidad (despegar, caer, trepar): una parte se le pasa al muelle, y la
+  // cámara llega a esa velocidad en vez de saltar a ella.
+  pisa(dt) {
+    const y = this.p.y, m = this.m.pie; if (this.yA === undefined || Math.abs(y - this.yA) > 1 || this.vuelo) { this.yA = y; this.vA = 0; m.pon(0); this.yS = y; return; }
+    const d = y - this.yA, va = this.suelo ? 0 : d / Math.max(dt, 1e-4), salto = va - (this.vA || 0); this.yA = y; this.vA = va;
+    if (this.suelo && !this.recienCae) m.x -= d; this.recienCae = !this.suelo;
+    const pasa = Math.abs(salto) > 1.2 ? salto * (this.suelo ? .62 : .45) : 0;
+    // Al despegar, este cuadro ya trae la velocidad nueva; al caer, la vieja: por eso va antes o después.
+    if (!this.suelo) m.v = lim(m.v - pasa, -6, 6); m.x = lim(m.x, -.8, .8); this.yS = y + m.paso(0, 15, dt); if (this.suelo) m.v = lim(m.v - pasa, -6, 6); this.dtS = dt;
   }
   // Dispersión de ahora, en radianes.
   abre() { const d = this.d, s = d.dispersion * (this.bebidas.has('patas') ? .85 : 1) * (this.agachado ? .75 : 1) * (1 + Math.min(1, this.vel / 6) * .7 + (this.suelo ? 0 : .8) + this.calor * .8); return s + (d.apuntada * (1 + this.calor * .5) - s) * this.apunta; }
   camara(cam, base) {
     const p = this.p, k = this.patada, f = this.zancada, s1 = this.sprint, B = this.pa.vaiven ?? 1;
     // El vaivén va con los pies: baja al pisar y se carga a un lado y al otro.
-    this.am = acerca(this.am || 0, lim(this.vel / ANDA) * (1 - this.apunta * .85) * (this.suelo && this.desliz <= 0 ? 1 : 0) * (this.agachado ? .6 : 1) * B, .14);
+    this.am = acerca(this.am || 0, lim(this.vel / ANDA) * (1 - this.apunta * .85) * (this.suelo && this.desliz <= 0 ? 1 : 0) * (this.agachado ? .6 : 1) * B, (this.dtS || .016) * 9);
     const am = this.am, x = Math.cos(f) * (.011 + .013 * s1) * am, y = -Math.cos(f * 2) * (.013 + .017 * s1) * am, c = Math.cos(this.yaw), s = Math.sin(this.yaw);
-    cam.position.set(p.x + c * x, this.yS + this.alto + this.hundido + y, p.z - s * x); cam.rotation.order = 'YXZ';
-    cam.rotation.set(this.pitch + k.x - Math.cos(f * 2 - .5) * (.0016 + .0022 * s1) * am + (this.sube ? -.07 * Math.sin(Math.PI * this.sube.t) * B : 0), this.yaw + k.y + Math.cos(f - .3) * (.0014 + .002 * s1) * am, this.lado * (.35 + .65 * B) + Math.cos(f) * (.002 + .0045 * s1) * am);
+    // el roce del suelo mientras se desliza: poco y rápido, y se va con la velocidad
+    const z = this.desS * lim((this.vel - 2) / 6) * B, t = this.roce = (this.roce || 0) + (this.dtS || .016), r1 = (Math.sin(t * 71) + Math.sin(t * 113 + 1)) * z, r2 = (Math.sin(t * 89 + 2) + Math.sin(t * 131)) * z;
+    cam.position.set(p.x + c * x, this.yS + this.alto + this.hundido + y + r1 * .0011, p.z - s * x); cam.rotation.order = 'YXZ';
+    cam.rotation.set(this.pitch + k.x + r2 * .0008 - Math.cos(f * 2 - .5) * (.0016 + .0022 * s1) * am + (this.sube ? -.07 * Math.sin(Math.PI * this.sube.t) * B : 0), this.yaw + k.y + r1 * .0006 + Math.cos(f - .3) * (.0014 + .002 * s1) * am, this.lado * (.35 + .65 * B) + Math.cos(f) * (.002 + .0045 * s1) * am);
     const obj = base + this.sprint * 6 + this.desS * 8, q = this.apunta * this.apunta * (3 - 2 * this.apunta), fov = obj + (this.d.fov * base / 68 - obj) * q;
     if (Math.abs(cam.fov - fov) > .02) { cam.fov = this.fovS = fov; cam.updateProjectionMatrix(); }
   }
   paraVista() {
     const a = this.arma, r = this.fase === 'recarga' ? this.rec : null, e = this.eV || (this.eV = {});
-    e.ver = this.est !== 'fuera'; e.apunta = this.apunta; e.mov = lim(this.vel / ANDA); e.sprint = this.sprint; e.desliz = this.desliz > 0 ? 1 : 0; e.agachado = this.agachado; e.aire = !this.suelo && !this.sube; e.lado = lim(this.lat, -1.3, 1.3); e.adelante = lim(this.ade, -1.3, 1.6); e.vy = this.v.y; e.fase = this.zancada; e.vaiven = this.pa.vaiven ?? 1; e.dyaw = this.dyaw || 0; e.dpitch = this.dpitch || 0;
+    e.ver = this.est !== 'fuera'; e.apunta = this.apunta; e.mov = lim(this.vel / ANDA); e.sprint = this.sprint; e.desliz = this.desS || 0; e.agachado = this.gachoS || 0; e.vAlto = this.m.alto.v; e.roce = this.desS * lim((this.vel - 2) / 6) || 0; e.aire = !this.suelo && !this.sube; e.lado = lim(this.lat, -1.3, 1.3); e.adelante = lim(this.ade, -1.3, 1.6); e.vy = this.v.y; e.fase = this.zancada; e.vaiven = this.pa.vaiven ?? 1; e.dyaw = this.dyaw || 0; e.dpitch = this.dpitch || 0;
     e.balas = a.bal; e.cargador = this.d.cargador; e.gatillo = !!this.pa.control.on.fuego; e.recarga = r && { fase: r.fase, p: r.p, vacia: r.vacia, faltan: r.faltan || 0 }; return e;
   }
 }

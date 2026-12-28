@@ -8,6 +8,7 @@ Co-op zombies for 1 to 4, two maps («El Nidal», an abandoned egg hatchery, and
 |---|---|
 | `mapa.js`, `mapas/{comun,nidal,balneario}.js` | the maps as data: rooms, doors, windows, prices, secrets, lamps, and `construye()` (the boxes). `usaMapa(id)` picks one. Axes: +x east, +z south; yaw 0 looks at -z |
 | `balneario/` | everything only the second map draws: buildings, signs, sea and rain, the skinned enemies, the soap bubbles, the secret mission |
+| `nidal/` | everything only the first map draws: its photo materials (`piel.js`), big furniture (`cosas.js`), what hangs or is stuck to the walls of each room (`lugares.js`), painted signs (`murales.js`), and what moves by itself (`aire.js`: egg rail, gears, feathers, steam, moon shafts) |
 | `fisica.js` | boxes, rays, and `Caminos` (the walking graph, two floors) |
 | `zombis.js`, `direccion.js`, `estado.js` | the horde, the rounds and purchases, the shared state. **Pure: no Three, no DOM**, the tests run them in Node |
 | `arsenal.js` | every weapon number (also pure; the weapons module reads it) |
@@ -16,7 +17,7 @@ Co-op zombies for 1 to 4, two maps («El Nidal», an abandoned egg hatchery, and
 | `movil.js` | how the player moves (also pure): start and stop, sprint ramp, air momentum, coyote time and jump buffer, slide, slide-jump, climbing. `mueve()` returns the events of the step and `yo.js` turns them into camera, weapon and sound |
 | `yo.js`, `control.js`, `tiros.js`, `uso.js` | the player, input (keyboard, touch, pad), shooting, everything you press E on |
 | `afuera.js`, `detalles.js` | what nobody touches: the land past the walls (road, forest, farms, towers), roofs and gates; and wall, ceiling and floor clutter. No collisions, zone `fuera` or the room's |
-| `mundo.js`, `salas.js`, `cosas.js`, `muebles.js`, `texturas.js`, `taller.js`, `luz.js`, `ambiente.js`, `materiales.js`, `rotulos.js` | the scene. Textures are painted on the GPU at load; there are no image files |
+| `mundo.js`, `salas.js`, `cosas.js`, `muebles.js`, `texturas.js`, `taller.js`, `luz.js`, `ambiente.js`, `materiales.js`, `rotulos.js` | the scene. `salas.js` is El Nidal's walls, floors, lamps and pipes. Textures are painted on the GPU at load (`RECETAS`); both maps lay photos from `mapas/tex/` over them |
 | `huevos.js`, `jugadores.js`, `efectos.js`, `pintor.js`, `hud.js`, `audio.js` | zombies (instanced), players, effects, post-processing, HUD, sound |
 
 ## The room
@@ -32,15 +33,18 @@ Co-op zombies for 1 to 4, two maps («El Nidal», an abandoned egg hatchery, and
 - **The player and the horde walk by different rules, and every spot the player can stand on must be bitable.** `COSAS` up to `SUBIBLE` (1.75 m) can be climbed; above that, and over walls and roofs, `construye()` puts invisible player-only boxes (`soloJugador`), or people climb out of the map. `alcanza()` in `zombis.js` measures the bite flat plus a separate height (`ALZA`), always with line of sight: a plain 3D distance made anyone on a crate or on the stairs untouchable.
 - `Caminos.inunda` starts from the cells that *see* the player, not the nearest one: next to a wall the nearest cell was in the other room and the whole horde went there.
 - New furniture goes in `COSAS` with its size in `TAM` and its drawing in `cosas.js`. Leave 1.1 m or nothing between it and the wall: a narrower slot fits the player and not the zombie.
+- **What stops the player must be drawn, and what is drawn must stop them.** Curved or open things take their boxes from `FORMA` in `mapas/comun.js` (`cajasDe(c)`); the hulls of both boats come from `casco`, shared by the drawing and the boxes. Each object's random look is seeded by its index in `COSAS`: add new ones at the end or everything after them changes.
+- Materials are single-sided except `hoja`, `pinturaD` and `vidrio`: a shell the player can look into (hull, awning, tray) needs its inner face too, and `o.mete` needs the triangle order to agree with the normal, or the plate vanishes from outside.
+- Nothing may float: a lamp on furniture carries `pie` (the height of what it stands on), `NOTAS`/`BOTELLAS` sit at the drawn surface, wall weapons need a wall behind them (tested).
 - `REJAS` are openings in the outer wall that you see through and nobody crosses.
 - Camera sway follows the steps (`zancada`) and is multiplied by `juego.vaiven` (the «Balanceo de la cámara» setting, off by default with reduced motion).
 - Outside the baked light grid (`luz.js`) the shader fades to plain night; it used to stretch the last value for ever.
-- `Obra.fino` (0.62 in `baja`) lowers the sides of every round piece and `detalle` (0.45) the amount of scenery: check both after adding a lot. In `baja` the whole map is around 850,000 triangles before culling.
+- `Obra.fino` (0.62 in `baja`) lowers the sides of every round piece and `detalle` (0.45) the amount of scenery: check both after adding a lot. In `baja` a whole map is around 1 to 1.2 million triangles before culling.
 
 ## The second map (`balneario`)
 
 - **Nothing that depends on the map may be computed when a module loads.** `mapa.js` exports `let`s that `usaMapa` fills; a constant built from `ID` at import time takes El Nidal's value. That is why `deCaja()` is a function.
-- What one map lacks is exported empty (`BOTELLAS = []`, `PARARRAYOS = null`), so shared code loops over it and does nothing. El Nidal must look and play exactly as before: check it after touching shared files.
+- What one map lacks is exported empty (`BOTELLAS = []`, `PARARRAYOS = null`), so shared code loops over it and does nothing. The maps share `balneario/fotos.js`, `mundo.js`, `pintor.js` and `mapas/comun.js`: look at both after touching them.
 - **The Prensa works from the start** (no power, no mission) and has three levels, `prensa:<weapon>:<level>`. Pía asked for this: do not put a mission in front of it again.
 - Enemies are the same six `CLASES` with the same rules, drawn by `balneario/bichos.js` instead of `huevos.js`: skinned models sculpted by code in `colabtex/yemas3d/` (`LEEME.md`), posed by `animos.js`, bones and planted steps in `huesos.js` (pure). The «clueca» is the Admiral, the «avestruz» the Diver.
 - **The room for signs is a few sheets (`Laminas`)**. The console says «lámina llena» with the id of what did not fit: that thing is simply not drawn.
@@ -49,6 +53,15 @@ Co-op zombies for 1 to 4, two maps («El Nidal», an abandoned egg hatchery, and
 - **La Centella** (secret mission only, never in the box) fires a harpoon whose lightning jumps between enemies (`cadena` in `tiros.js`) and stays stuck a while (`b.fijo`).
 - Events of the director used by this map: `w` bubble burst, `m` bell, `z` lightning. `p` was already the power-up.
 - The visible mission: power, three lenses, hold the lighthouse 60 s within `FARO_CERCA`, the Admiral, the siren: dawn.
+
+## El Nidal's look
+
+- **Each material is a photo with a «traje»** (`PIELES` and `CLASES` in `nidal/piel.js`): the class tints it, adds relief, puddles and shine in the shader. `PIELES` ids without `n_` replace the painted textures the shared furniture uses; `anota()` keeps their recipe, because `huevos.js` still bakes `pintura` and `arpillera`.
+- `salas.js` picks the material of a wall by what it was called in the data (`PIEL`: `yeso` is wallpaper, `chapa` is planks). The names in `mapas/nidal.js` did not change.
+- **Lamps have the room's identity.** Types `neon` and `ventana` in `LAMPARAS` only cast light: the tube or the window is drawn in `lugares.js`. Move one and you must move the other.
+- `lugares.js` has no collisions: above the head, against the wall or flat on the floor. Anything in the way goes in `COSAS`, and `yemas2-nidal.test.cjs` checks it does not block a door, window, purchase or sprout.
+- `aire.poda()` hides the rooms that cannot be seen (own room, its neighbours, and on through open doors, from `mundo.abiertas`). Yards and `fuera` always show. A new moving thing must be pushed to `mundo.zonas`.
+- Anything transparent goes through `sinAlfa`: the alpha of the frame is how much each pixel mirrors.
 
 ## The horde
 
@@ -66,13 +79,20 @@ Co-op zombies for 1 to 4, two maps («El Nidal», an abandoned egg hatchery, and
 
 ## Recorded sounds
 
-- `sonidos/<name>-<n>.mp3` are ElevenLabs effects laid over the synth in `audio.js`; `js/muestras.js` says how many takes each has and its volume. **Never remove the synth version**: it plays until the file arrives, if it fails, and for every sound with no recording.
-- They are cut by `colabtex/portadas/sonidos-yemas2.cjs <folder with the originals>`, which prints the lines of the table. The prompts are the nodes of the ElevenLabs flow `gWgTBI09KBm3Oxon2gHC` (newer ones are unnamed); a node with a finished take must not be run again, it costs credits. Run them with `generations_count: 1` (the default is 4 and costs four times more).
-- Every firing weapon has its **own** `t-<weapon>` recording (`TIRO`); the Alborada keeps its synth chord. Reloads and hand gestures are the `m-<gesture>` files (`MANOS`: gesture → recording, speed, volume; heavier weapons play it lower). Gestures with no recording (`roce`, `corcho`, `sopla`, `carga-luz`, `corazon-*`) stay synth. **A new weapon needs its `TIRO` line**, a test checks it.
-- **Match loudness, not peak.** A recorded shot is a 5 ms spike: at the synth's peak it sounded 5–9 dB softer and nobody noticed the new shots. The cutter saturates `t-*`/`m-*` until the loudest 100 ms sit at `DENSO` dB under the peak, and the volumes put shots ~1 dB and hands ~4 dB above the synth (K-weighted). Levels were set by measuring, not by ear.
-- The table's order is the download order: shots and hands first.
-- Asking for «three separate shots» gives one shot, so guns ask for a single short one. Voices do come out as several takes; takes that come glued are cut by hand in `CORTES`. The free plan allows about 12 generations a minute.
-- A changed file with the same name needs `V` raised in `muestras.js`. The credit line in the menu (`.cred`) is required by the free plan.
+- Everything you hear is a recording in `sonidos/<name>-<n>.mp3`; `js/muestras.js` says how many takes each has and its volume. The synth in `audio.js` (`S`) and `armas/sonidos.js` is only the fallback. **Never remove it**: it plays until the file arrives, if it fails, and for the few sounds with no recording.
+- **Two sources.** Voices, steps, doors, explosion, ambience and the shots `t-*` are ElevenLabs (`colabtex/portadas/sonidos-yemas2.cjs`; the free plan requires the `.cred` line in the menu; its account has no credits left). Hands `m-<gesture>`, the Alborada's shot, movement, bells and notices are mixes of real CC0 recordings from Freesound, made by `colabtex/portadas/sonidos-yemas2-reales.py` (it downloads the originals; pass names to redo only those). Authors: `ORIGEN-SONIDOS.md`; add there any new one, and only CC0.
+- In that recipe each sound says how loud it must be **in dB as heard in the game**; it measures the result and prints the volume for the table. Do not tune volumes by hand: shots −12 to −18, reloads −21 to −26, hits −28.
+- **Pía chose the mix (28 Dec 2026): ElevenLabs shots, real recordings for reloads and everything else.** Every weapon has its own shot (`TIRO`) and `MANOS` picks the hand take by class (`-fusil`, `-precision`). A new gesture in `guiones.js` needs its `m-` recording, a new weapon its `TIRO` line (a test checks both). The recipe still knows how to make real shots `d-<weapon>`; only `d-alborada` and `d-prensada` are used.
+- The `t-*` volumes were set to the recipe's scale, so shots and reloads match. They come dry: `dispara` sends them to the echo twice as much as the hands (`cola`).
+- **A sound that plays on every bullet hit must be a dry tick** (`acierto`): it used to be a five-note bell and it buried everything else.
+- Your next shot ducks the tail of the previous one (`dispara`), or bursts turn into mud. `golpe()` skips the silence mp3 puts at the start.
+- They download once map and weapons are in, before the first gesture (`prepara`, with an `OfflineAudioContext`), in the order of `ORDEN`. A changed file with the same name needs `V` raised in `muestras.js`.
+
+## First-person smoothness
+
+- **Nothing the camera or the weapon follows may jump in one frame.** Height, slide, crouch, sprint and tilt go through critically damped springs (`Muelle` in `movil.js`, used by `yo.js`); `paraVista()` sends already smoothed 0..1 values. It used to send `desliz` as 0/1 and the weapon turned 25° in one frame. A test walks the whole sequence and fails on jumps.
+- When a track is cut (reload cancelled, weapon picked up) `vista.js` keeps the difference with what was on screen and lets it fade (`Resto`, `RestoMano`). If a track itself makes the hand change grip far away, mark the moment with `salto`.
+- Do not smooth the landing further: the 30 mm hit is what makes a jump feel heavy.
 
 ## Traps
 
@@ -100,7 +120,7 @@ Co-op zombies for 1 to 4, two maps («El Nidal», an abandoned egg hatchery, and
 
 ## Testing it
 
-- `tests/yemas2-{mapa,zombis,especiales,partida,armas,movil,balneario,balneario-reglas}.test.cjs`: every usable thing can be reached, no furniture inside another, the horde reaches every room, the whole mission, the reducer.
+- `tests/yemas2-{mapa,zombis,especiales,partida,armas,movil,nidal,balneario,balneario-reglas}.test.cjs`: every usable thing can be reached, no furniture inside another, the horde reaches every room, the whole mission, the reducer.
 - In the browser, `window.__y2`: `manual = true` stops the clock, `entra()`, `paso(dt, n)`, `juego`. `?mapa=nidal|balneario`, `?calidad=alta|media|baja`; touch starts in `baja`.
 - The cover is `portadas/guiones/yemas2.cjs`. `graba.cjs` draws with the processor, which is too slow for this game on Windows: preload a script that launches Chrome with `--use-angle=d3d11`.
 

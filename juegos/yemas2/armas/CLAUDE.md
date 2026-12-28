@@ -15,7 +15,7 @@ models, hands, animations, muzzle effects and sounds, and nothing else: numbers
 | `acciones.js` | pan hit, grenade, wind-up hen, drinking; same on any weapon |
 | `vista.js` | first-person view that plays all of the above |
 | `efectos.js` | particles and dropped casings |
-| `sonidos.js` | every sound, computed sample by sample; no audio files |
+| `sonidos.js` | the fallback of every sound, computed sample by sample; what is normally heard is recorded (`../js/muestras.js`) |
 
 ## Things that are easy to break
 
@@ -37,7 +37,7 @@ models, hands, animations, muzzle effects and sounds, and nothing else: numbers
   light. Without it they are lit only by the scene's lights.
 - **`userData.lista`** on map models and pieces is a promise. Before it resolves the
   group is empty, so measuring its box gives nothing.
-- **Sounds:** a gunshot is crack + low thump + gas + mechanism + tail. The tail is
+- **Sounds (fallback; the recordings are explained in `../CLAUDE.md`):** a gunshot is crack + low thump + gas + mechanism + tail. The tail is
   added after saturation. Everything must still be heard on a phone, which plays
   nothing under about 200 Hz: keep energy in the gas and bark layers. Every name
   used in a track must exist in `MANO` (a test checks it).

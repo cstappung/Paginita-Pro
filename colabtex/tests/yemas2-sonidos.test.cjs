@@ -10,24 +10,28 @@ test("cada toma anunciada existe y no sobra ningún archivo", async () => {
   for (const f of debe) assert.ok(fs.statSync(path.join(DIR, f)).size > 500, f);
 });
 
-test("cada grabación reemplaza un sonido que el juego toca", async () => {
-  const { MUESTRAS, TIRO, MANOS } = await carga("muestras.js");
-  const audio = fs.readFileSync(path.join(RAIZ, "js/audio.js"), "utf8"), tiros = new Set([...Object.values(TIRO), ...Object.values(MANOS)].map((t) => t[0]));
-  for (const n of Object.keys(MUESTRAS)) assert.ok(n === "ambiente" || tiros.has(n) || new RegExp(`\\b${n}: \\(?a`).test(audio), n);
+test("cada grabación reemplaza un sonido que el juego toca, y ninguno queda sin respaldo", async () => {
+  const { MUESTRAS, TIRO } = await carga("muestras.js"), tiros = Object.values(TIRO).map((x) => x[0]);
+  const { NOMBRES } = await import(require("url").pathToFileURL(path.join(RAIZ, "armas/sonidos.js")).href);
+  const audio = fs.readFileSync(path.join(RAIZ, "js/audio.js"), "utf8");
+  for (const n of Object.keys(MUESTRAS)) {
+    if (n === "ambiente" || n === "d-prensada") continue;
+    if (/^[td]-/.test(n)) assert.ok(tiros.includes(n), n);
+    else if (n.startsWith("m-")) assert.ok(NOMBRES.includes(n.slice(2).replace(/-(fusil|precision)$/, "")), n);
+    else assert.ok(/^camp\d$/.test(n) || new RegExp(`(\\b|')${n}'?: \\(?a`).test(audio), n);
+  }
 });
 
-test("cada arma de fuego tiene su propio disparo grabado", async () => {
-  const { MUESTRAS, TIRO } = await carga("muestras.js"), { ARSENAL } = await carga("arsenal.js");
-  // la Alborada canta su acorde y el sartén no dispara
-  const debe = Object.keys(ARSENAL).filter((k) => k !== "alborada" && ARSENAL[k].clase !== "cuerpo").sort();
-  assert.deepEqual(Object.keys(TIRO).sort(), debe); assert.equal(new Set(Object.values(TIRO).map((t) => t[0])).size, debe.length);
-  // se bajan primero: antes llegaban al final y la partida empezaba con los de respaldo
-  assert.ok(Object.keys(MUESTRAS).slice(0, debe.length).every((n) => n.startsWith("t-")));
+test("todas las armas tienen su disparo y todos sus gestos grabados", async () => {
+  const { MUESTRAS, TIRO, MANOS } = await carga("muestras.js"), { ARSENAL } = await carga("arsenal.js");
+  const { NOMBRES } = await import(require("url").pathToFileURL(path.join(RAIZ, "armas/sonidos.js")).href);
+  for (const id of Object.keys(ARSENAL)) if (id !== "sarten") { assert.ok(MUESTRAS[TIRO[id]?.[0]], id); assert.ok(MANOS[id], id); }
+  assert.equal(new Set(Object.values(TIRO).map((x) => x[0])).size, Object.keys(TIRO).length, "dos armas comparten disparo");
+  // el golpe del sartén y las explosiones suenan por `suena`, no por las manos
+  for (const n of NOMBRES) if (n !== "zas" && n !== "explosion") assert.ok(MUESTRAS["m-" + n], n);
 });
 
-test("cada gesto grabado de las manos existe en el sintetizador", async () => {
-  const { MUESTRAS, MANOS } = await carga("muestras.js"), fuente = fs.readFileSync(path.join(RAIZ, "armas/sonidos.js"), "utf8");
-  const { NOMBRES } = await import("data:text/javascript;base64," + Buffer.from(fuente).toString("base64"));
-  for (const [g, [n]] of Object.entries(MANOS)) { assert.ok(NOMBRES.includes(g), g); assert.ok(MUESTRAS[n], n); }
-  for (const n of Object.keys(MUESTRAS).filter((n) => n.startsWith("m-"))) assert.ok(MANOS[n.slice(2)], n);
+test("lo grabado no pesa más de lo que un teléfono baja en el menú", async () => {
+  const peso = fs.readdirSync(DIR).reduce((s, f) => s + fs.statSync(path.join(DIR, f)).size, 0);
+  assert.ok(peso < 3e6, `${(peso / 1e6).toFixed(2)} MB`);
 });

@@ -1,6 +1,8 @@
-"""Prepara las fotos de materiales del Balneario Cáscara Brava (Yemas 2).
+"""Prepara las fotos de materiales de los mapas de Yemas 2.
 
-  python -I fotos.py <carpeta Textures del paquete com.mavrodiev.asset-library> <salida>
+  python -I fotos.py <carpeta Textures del paquete com.mavrodiev.asset-library> <salida> [id,id…]
+
+Con la lista de ids hace solo esas.
 
 Por material salen dos láminas que se repiten sin costura:
   <id>.webp    color con la sombra de los huecos ya puesta
@@ -23,6 +25,10 @@ LISTA = {  # id: (carpeta, tinte, luz media pedida o None, suavidad extra, lado 
     'f_ladrillo': (A + 'Bricks060', 0, .27, 0, 1024), 'f_azulejo': (A + 'Tiles132A', 1, .66, .15, 768),
     'f_metal': (A + 'Metal041A', 1, .5, 0, 512), 'f_rombo': (A + 'DiamondPlate001', 1, .45, 0, 512),
     'f_tela': (A + 'Fabric031', 1, .6, 0, 512), 'f_cielo': (A + 'OfficeCeiling001', 0, .55, 0, 512),
+    # Las de El Nidal.
+    'f_barro': (P + 'brown_mud_leaves_01', .35, .30, 0, 1024), 'f_pasto': (P + 'forrest_ground_01', .3, .30, 0, 512),
+    'f_nieve': (P + 'snow_02', .5, .66, 0, 512), 'f_revoque': (P + 'plaster_grey_04', .6, .56, 0, 768),
+    'f_placa': (A + 'Concrete008', 0, .40, 0, 768), 'f_encofrado': (A + 'Concrete028', 0, .38, 0, 768), 'f_acero': (A + 'Metal009', 1, .55, 0, 512),
 }
 lin = lambda v: np.where(v <= .04045, v / 12.92, ((v + .055) / 1.055) ** 2.4)
 srgb = lambda v: np.where(v <= .0031308, v * 12.92, 1.055 * np.maximum(v, 1e-6) ** (1 / 2.4) - .055)
@@ -33,8 +39,9 @@ def abre(carpeta, *busca):
         if l: return Image.open(l[0])
     return None
 
-def main(origen, salida):
+def main(origen, salida, solo=''):
     for id, (car, tinte, media, suave, lado) in LISTA.items():
+        if solo and id not in solo.split(','): continue
         d = os.path.join(origen, car)
         c = lin(np.asarray(abre(d, '*_Color.jpg', '*_diff_1k.jpg').convert('RGB').resize((1024, 1024)), np.float32) / 255)
         ao = abre(d, '*AmbientOcclusion.jpg', '*_ao_1k.jpg')
@@ -51,4 +58,4 @@ def main(origen, salida):
         Image.fromarray(n).save(f'{salida}/{id}_n.webp', quality=82, method=6)
         print(id, round(os.path.getsize(f'{salida}/{id}.webp') / 1024), round(os.path.getsize(f'{salida}/{id}_n.webp') / 1024), 'aspereza', round(float(r.mean()), 2))
 
-main(*sys.argv[1:3])
+main(*sys.argv[1:4])

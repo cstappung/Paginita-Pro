@@ -46,7 +46,7 @@ hud.toca = toca;
 document.body.classList.toggle('toca', toca);
 
 let renderer, mundo, muebles, armas, vista, pintor, juego = null, listo = false, jugando = false, anterior = 0;
-const sonido = new Sonido(); sonido.mar = mapa === 'balneario';
+const sonido = new Sonido(mapa);
 const camArma = new THREE.PerspectiveCamera(63, 1, .01, 20); // más angosto y el arma tapaba un cuarto de la pantalla
 const escArma = new THREE.Scene();
 
@@ -99,6 +99,7 @@ async function carga() {
   mundo.termina(muebles);
   HordaMapa = await bichos;
   avance(.84, 'Sacando brillo a las cáscaras');
+  sonido.prepara();
   pintor = new Pintor(renderer, calidad);
   vista = armas.crearVista({ escena: escArma, camara: camArma, calidad, alSonar: (n, id) => sonido.mano(n, id) });
   mide();

@@ -1,4 +1,6 @@
-# De dónde sale cada imagen del Balneario
+# De dónde sale cada imagen de los mapas
+
+Las usan los dos mapas: el Balneario (`js/balneario/fotos.js`) y El Nidal (`js/nidal/piel.js`).
 
 Todas las fotos de materiales son **CC0 1.0** (dominio público, sin crédito obligatorio). Llegaron por el
 paquete de npm `com.mavrodiev.asset-library` 1.4.0, que las trae de ambientCG y Poly Haven, y las prepara
@@ -26,6 +28,13 @@ paquete de npm `com.mavrodiev.asset-library` 1.4.0, que las trae de ambientCG y 
 | f_rombo | [DiamondPlate001](https://ambientcg.com/view?id=DiamondPlate001) (ambientCG) | CC0 1.0 |
 | f_tela | [Fabric031](https://ambientcg.com/view?id=Fabric031) (ambientCG) | CC0 1.0 |
 | f_cielo | [OfficeCeiling001](https://ambientcg.com/view?id=OfficeCeiling001) (ambientCG) | CC0 1.0 |
+| f_barro | [brown_mud_leaves_01](https://polyhaven.com/a/brown_mud_leaves_01) (Poly Haven) | CC0 1.0 |
+| f_pasto | [forrest_ground_01](https://polyhaven.com/a/forrest_ground_01) (Poly Haven) | CC0 1.0 |
+| f_nieve | [snow_02](https://polyhaven.com/a/snow_02) (Poly Haven) | CC0 1.0 |
+| f_revoque | [plaster_grey_04](https://polyhaven.com/a/plaster_grey_04) (Poly Haven) | CC0 1.0 |
+| f_placa | [Concrete008](https://ambientcg.com/view?id=Concrete008) (ambientCG) | CC0 1.0 |
+| f_encofrado | [Concrete028](https://ambientcg.com/view?id=Concrete028) (ambientCG) | CC0 1.0 |
+| f_acero | [Metal009](https://ambientcg.com/view?id=Metal009) (ambientCG) | CC0 1.0 |
 
-Los carteles, el mural, las etiquetas y los afiches se dibujan con código (`js/balneario/letreros.js`), y los
+Los carteles, el mural, las etiquetas y los afiches se dibujan con código (`js/balneario/letreros.js` y `js/nidal/murales.js`), y los
 enemigos de `juegos/yemas2/bichos/` se esculpen y pintan con código (`colabtex/yemas3d/`): no hay nada de otros juegos.

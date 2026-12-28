@@ -195,7 +195,7 @@ export class Juego {
     if (e.pag !== this.golpeado || como === 'm') { e.pag = this.golpeado; this.gana(10); }
     this.hud.marca(cab ? 'c' : '');
     if (cab && !e.sinCasco && (z.tipo === 'podrido' || z.tipo === 'avestruz' && z.pelado)) { e.sinCasco = true; if (z.tipo === 'podrido' && !this.mar && this.horda.conCasco(z.id) && punto) this.fx.saltaCasco(punto, dir); }
-    if (this.sonido.raro('hito', .05)) this.suena('hito', cab ? 1.3 : 1);
+    if (this.sonido.raro('acierto', .045)) this.suena(cab ? 'acierto-cabeza' : 'acierto');
     if (this.D) this.D.h.golpea(z.id, dano, como, this.uid);
     else this.red.golpea('z:' + z.id, dano, como);
   }
@@ -709,7 +709,7 @@ export class Juego {
     this.fx.mejoras(this.po || []);
     this.muebles.paso(dt, E);
     mundo.vivo?.paso(dt, E, this);
-    mundo.paso(dt, camara);
+    mundo.abiertas = E.ab; mundo.paso(dt, camara);
     this.fx.ojo = yo.est === 'pie' ? camara.position : null;
     this.fx.paso(dt, this.lienzo.height);
 
