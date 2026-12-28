@@ -148,7 +148,7 @@ export function crearSonidos(ctx, salida) {
   const prepara = (id, m) => { const k = id + (m ? '+' : ''); if (listas.has(k) || !TIROS[id]) return; listas.add(k); for (let i = 0; i < TOMAS; i++) luego(() => deTiro(id, m, i)); };
   prepara('cascarita', false); luego(() => deMano('explosion'));
   return {
-    prepara,
+    prepara, peso: (id) => PESO[id] ?? 1,
     dispara(id, { mejorada = false, destino } = {}) { if (!TIROS[id]) return; prepara(id, !!mejorada); const i = ultima = (ultima + 1 + Math.floor(Math.random() * (TOMAS - 1))) % TOMAS; toca(deTiro(id, !!mejorada, i), TIROS[id].v, destino, .975 + Math.random() * .05); },
     suena(nombre, { id, destino } = {}) { if (!MANO[nombre]) return; if (nombre === 'sacar' && id) prepara(id, false); toca(deMano(nombre, id), MANO[nombre][1], destino, .97 + Math.random() * .06); },
   };

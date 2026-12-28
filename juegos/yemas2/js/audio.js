@@ -1,4 +1,4 @@
-import { Muestras, TIRO } from './muestras.js';
+import { Muestras, TIRO, MANOS } from './muestras.js';
 // Todo lo que suena. Cada efecto está hecho con osciladores y ruido, y encima
 // van los grabados de `muestras.js`: si uno no está, suena el de aquí. `volumen.js` envuelve el destino, así que el volumen y el
 // silencio de la página mandan también aquí.
@@ -68,7 +68,12 @@ export class Audio {
     const t = TIRO[id]; if (t && this.mue.toca(t[0], d || this.arm, 1, t[1] * (pap ? .94 : 1), .03)) { if (!pap) return; const g = this.ctx.createGain(); g.gain.value = .4; g.connect(d || this.arm); d = g; setTimeout(() => g.disconnect(), 3000); }
     try { this.armas.dispara(id, { mejorada: !!pap, destino: d }); } catch { /* un sonido no corta el juego */ }
   }
-  mano(n, id) { try { this.armas?.suena(n, { id }); } catch { /* igual */ } }
+  mano(n, id) {
+    if (!this.ctx) return; const m = MANOS[n];
+    // la misma pieza suena más grave en un arma pesada
+    if (m && this.mue.toca(m[0], this.arm, m[2], m[1] * (.6 + .4 * (this.armas?.peso(id) ?? 1)), .03)) { if (n === 'sacar') this.armas?.prepara(id, false); return; }
+    try { this.armas?.suena(n, { id }); } catch { /* igual */ }
+  }
 
   ambiente() {
     const c = this.ctx; this.viento = c.createGain(); this.viento.connect(this.amb); const lz = (b, f, q, g) => { const n = c.createBufferSource(), k = c.createBiquadFilter(), v = c.createGain(); n.buffer = b; n.loop = true; k.type = 'bandpass'; k.frequency.value = f; k.Q.value = q; v.gain.value = g; n.connect(k).connect(v).connect(this.viento); n.start(); return [k, v]; };
