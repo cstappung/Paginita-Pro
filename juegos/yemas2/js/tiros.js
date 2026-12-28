@@ -73,6 +73,7 @@ function rayo(pa, yo, dat, primero) {
       if (i === pasa - 1) hasta = t;
     }
   }
+  const q = pa.marea ? pa.marea.tira(o, d, hasta, dat.danio) : Infinity; if (q < hasta) hasta = q;
   fin.copy(o).addScaledVector(d, hasta);
   if (hasta === pared && hay) { n.set(nx, ny, nz); pa.fx.impacto(fin, n, cj?.mat || '', d); }
   if (primero || Math.random() < .5) pa.fx.trazo(boca, fin, dat.pap ? 0xc58bff : 0xffd9a0);
@@ -120,6 +121,7 @@ function golpe(pa, dat) {
     if (l - c < m) { m = l - c; mejor = z; }
   }
   if (mejor) { forma(mejor, F); fin.set(mejor.x, F.y + F.h * .3, mejor.z).addScaledVector(eje, -F.r); pa.pega(mejor, dat.danio, 'm', fin, eje); pa.suena('sartenazo'); return; }
+  if (pa.marea?.mazazo(o, eje, dat.alcance, dat.danio)) { pa.suena('sartenazo'); return; }
   const t = pa.solidos.rayo(o, eje, dat.alcance, choque);
   if (t < dat.alcance - 1e-4) { fin.copy(o).addScaledVector(eje, t); n.set(choque.nx, choque.ny, choque.nz); pa.fx.impacto(fin, n, choque.caja?.mat || '', eje, true); pa.suena('sartenpared'); }
 }
@@ -146,6 +148,7 @@ export function explota(pa, yo, p, radio, danio, color = 0xffa030, propio = 1) {
     n.set(dx, dy + .5, dz).normalize(); const q = new THREE.Vector3(z.x - n.x * F.r, F.y, z.z - n.z * F.r);
     pa.pega(z, danio * (1 - .65 * l / radio), 'e', q, n);
   }
+  pa.marea?.estalla(p, radio, danio);
   const l = Math.hypot(yo.p.x - p.x, yo.p.y + .9 - p.y, yo.p.z - p.z);
   if (propio && l < radio * .7) yo.hiere(Math.min(75, 75 * propio * (1 - l / radio)), p.x, p.z);
   pa.sacude(Math.max(0, 1 - l / (radio * 3)) * .9);
@@ -166,6 +169,7 @@ const deRayo = (z, dat) => (z.tipo === 'clueca' ? 5200 : z.tipo === 'avestruz' ?
 /** El rayo salta de uno en uno, siempre al más cercano que no haya tocado. */
 function cadena(pa, b, tope, radio) {
   const ya = new Set(), p = b.p.clone(), q = new THREE.Vector3(), color = b.pap ? 0xc58bff : 0x7cc4ff; let l;
+  if (!b.mudo) pa.marea?.centella(p, b.fijo ? 1 : 1.6, color);
   for (let i = 0; i < tope && (l = cerca(pa, p, i ? b.dat.salto || 6 : radio, ya)[0]); i++) {
     const [, z, y] = l; ya.add(z.id); q.set(z.x, y, z.z); pa.fx.rayo(p, q, color, i < 4); if (!b.mudo) pa.pega(z, deRayo(z, b.dat), 'r', q.clone(), n.subVectors(q, p).normalize()); p.copy(q);
   }
@@ -213,6 +217,7 @@ export class Proyectiles {
         const l = b.v.length(), paso = l * dt; d.copy(b.v).multiplyScalar(1 / l);
         let t = pa.solidos.rayo(b.p, d, paso, choque), dio = t < paso - 1e-5;
         if (!b.mudo) for (const z of pa.zombis()) { if (z.est === 'muere') continue; const u = toca(z, b.p, d, t); if (u < t) { t = u; dio = true; b.toco = 1; } else if (b.que === 'burbuja' && Math.hypot(z.x - b.p.x, F.y - b.p.y, z.z - b.p.z) < F.r + .42) { t = Math.min(t, .04); dio = true; } }
+        if (pa.marea) { const u = pa.marea.roza(b.p, d, t, b.que === 'arpon'); if (u < t) { t = u; dio = true; b.toco = 1; } }
         if (b.que === 'burbuja') b.v.multiplyScalar(1 - dt * .7);
         b.p.addScaledVector(d, dio ? Math.max(0, t - .04) : paso); b.g.position.copy(b.p); b.g.lookAt(tmp.copy(b.p).add(d)); pa.fx.estela(b);
         if (dio) muere = true;

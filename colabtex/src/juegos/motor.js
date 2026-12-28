@@ -7167,7 +7167,7 @@ export function redYemas2(p, js = jugadoresDe(p), listos = true) {
   const ids = new Set(js.map(j => j.uid)), fuera = {}, caidos = {}, muertes = {}, puntos = {}, zombis = {}, hist = [];
   for (const u of ids) { muertes[u] = 0; puntos[u] = 0; zombis[u] = 0; }
   const ent = (x, max) => Number.isInteger(x) && x >= 0 && x <= max ? x : 0;
-  let ronda = 1, alba = 0, fin = false;
+  let ronda = 1, alba = 0, marea = false, fin = false;
   for (const j of jugadasDe(p)) {
     if (fin || !ids.has(j.uid) || fuera[j.uid]) continue;
     const u = j.uid;
@@ -7175,6 +7175,11 @@ export function redYemas2(p, js = jugadoresDe(p), listos = true) {
     else if (!listos) continue;
     else if (j.t === "ronda" && j.r === ronda + 1) { ronda = j.r; for (const k of Object.keys(caidos)) delete caidos[k]; hist.push({ e: "ronda", r: ronda }); }
     else if (j.t === "alba" && !alba) { alba = ronda; hist.push({ e: "alba", r: ronda }); }
+    /* La misión del Balneario: ahí no hay rondas, así que quien vuelve en una etapa lo dice (`vuelve`); se anota lo
+       de cada uno cuando entregan el huevo (`cuenta`), y `marea` termina la partida. */
+    else if (j.t === "vuelve") { if (!caidos[u] || mapaYemas2(p) !== "balneario") continue; delete caidos[u]; hist.push({ e: "vuelve", uid: u }); }
+    else if (j.t === "cuenta") { puntos[u] = Math.max(puntos[u], ent(j.pts, 1e8)); zombis[u] = Math.max(zombis[u], ent(j.zk, 1e6)); }
+    else if (j.t === "marea" && mapaYemas2(p) === "balneario") { alba = alba || ronda; marea = fin = true; hist.push({ e: "marea", uid: "", r: ronda }); }
     else if (j.t === "muere" && !caidos[u]) {
       caidos[u] = true; muertes[u]++;
       puntos[u] = Math.max(puntos[u], ent(j.pts, 1e8)); zombis[u] = Math.max(zombis[u], ent(j.zk, 1e6));
@@ -7187,7 +7192,7 @@ export function redYemas2(p, js = jugadoresDe(p), listos = true) {
     fase: !listos ? "espera" : fin ? "fin" : "jugando", turno: "", ronda, alba, caidos: Object.keys(caidos).filter(u => !fuera[u]),
     fuera, vivos, muertes, puntos, zombis, hist: hist.slice(-40), nombresEq: { granja: "de la granja" },
     ganador: !fin ? null : logro ? "eq:granja" : "",
-    motivo: !fin ? "" : !vivos.length ? "abandono" : alba ? "amanecio" : logro ? "aguante" : "cocinados"
+    motivo: !fin ? "" : !vivos.length ? "abandono" : marea ? "marea" : alba ? "amanecio" : logro ? "aguante" : "cocinados"
   };
 }
 

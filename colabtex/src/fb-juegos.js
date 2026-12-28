@@ -356,9 +356,9 @@ export const otorgarLogro = (juego, uid, id) => set(ref(db, `logros/${juego}/${u
    de antes de su hora ya no está en `casino`, `cartas` ni `mercado`, así que
    sin él las cuentas saldrían mal. Si no existe (o las reglas aún no dejan
    leerlo), `cierre` queda en null y se rehace todo como siempre. */
-const NODOS_MONEDAS = 20, CASINO_PROPIO = 1000, CASINO_AJENO = 8000;
+const NODOS_MONEDAS = 21, CASINO_PROPIO = 1000, CASINO_AJENO = 8000;
 export function watchLogros(cb, yo = () => "") {
-  const d = { ranks: {}, solo: {}, logros: {}, diario: {}, cartas: {}, mercado: {}, clubJugadas: {}, podios: {}, tienda: {}, pkPase: {}, cofres: {}, ajustes: {}, mascotas: {}, casino: {}, referidos: {}, rock: {}, superChat: {}, plantillas: {}, cazas: {}, cierre: null }, err = {}, llegados = new Set();
+  const d = { ranks: {}, solo: {}, logros: {}, diario: {}, cartas: {}, mercado: {}, clubJugadas: {}, podios: {}, mareas: {}, tienda: {}, pkPase: {}, cofres: {}, ajustes: {}, mascotas: {}, casino: {}, referidos: {}, rock: {}, superChat: {}, plantillas: {}, cazas: {}, cierre: null }, err = {}, llegados = new Set();
   /* `completo`: ya llegaron todas al menos una vez. Antes de eso el
      saldo sale de una suma a medias. */
   const avisa = () => { d.completo = llegados.size === NODOS_MONEDAS; cb(d, err); };
@@ -401,7 +401,7 @@ export function watchLogros(cb, yo = () => "") {
     llegados.add(k); avisa();
   }, e => { err[k] = e; llegados.add(k); avisa(); });
   const offs = [oye(R, "ranks"), oye("soloRanks", "solo"), oye("logros", "logros"), oye("diario", "diario"), oye("cartas", "cartas"), oye("mercado", "mercado"),
-    oye("clubJugadas", "clubJugadas"), oye("podios", "podios"), oye("tienda", "tienda"), oye("pkPase", "pkPase"), oye("ajustesMonedas", "ajustes"), oye("mascotas", "mascotas"),
+    oye("clubJugadas", "clubJugadas"), oye("podios", "podios"), oye("mareas", "mareas"), oye("tienda", "tienda"), oye("pkPase", "pkPase"), oye("ajustesMonedas", "ajustes"), oye("mascotas", "mascotas"),
     oye("referidos", "referidos"), oye("cofres", "cofres"), oye("rock", "rock"), oye("superChat", "superChat"), oye("plantillas", "plantillas"), oye("cazas", "cazas"), oye("economiaCierre", "cierre"),
     onChildAdded(rC, alCambiar, falla), onChildChanged(rC, alCambiar, falla), onChildRemoved(rC, alQuitar, falla),
     /* La primera lectura entera: los eventos de hijo de esa carga ya
@@ -698,6 +698,9 @@ export const leerDiario = uid => get(ref(db, `diario/${uid}`)).then(s => s.val()
 export const leerJugadasClub = (uid, juego) => get(ref(db, `clubJugadas/${uid}/${juego}`)).then(s => s.val());
 export const apuntaJugadaClub = (uid, juego, reg) => set(ref(db, `clubJugadas/${uid}/${juego}`), Object.assign({}, reg, { at: serverTimestamp() }));
 export const cobraPodio = (uid, partida, x) => set(ref(db, `podios/${uid}/${partida}`), { c: x.c, p: x.p, q: x.q, at: serverTimestamp() });
+/* La misión del Balneario (monedas.js, `registraMarea`): {n, dia, p, at}. */
+export const leerMarea = uid => get(ref(db, `mareas/${uid}`)).then(s => s.val());
+export const apuntaMarea = (uid, reg) => set(ref(db, `mareas/${uid}`), Object.assign({}, reg, { at: serverTimestamp() }));
 export const apuntaDiario = (uid, reg) => set(ref(db, `diario/${uid}`), Object.assign({}, reg, { at: serverTimestamp() }));
 
 export const leerRank = (juego, uid) => get(ref(db, `${R}/${juego}/${uid}`)).then(s => sanea(s.val()));

@@ -6,7 +6,7 @@ export const FOTOS = {
   "anio-banner": {"h":"4ea658","c":"#ccb899","v":"#493618","m":"a6d9c9"},
   "anio": {"h":"df3093","c":"#e7e3bb","m":"c1a0b5"},
   "atasco": {"h":"924a89","c":"#727675","m":"7b3c9c"},
-  "balneario-banner": {"h":"2f2970","c":"#081115","v":"#071116","m":"107d09"},
+  "balneario-banner": {"h":"0a7584","c":"#081115","v":"#071116","m":"aaca67"},
   "basta-banner": {"h":"1e4873","c":"#d8ceb6","v":"#493a18","m":"ec8095"},
   "basta": {"h":"c10728","c":"#f2f0e7","m":"e39fc1"},
   "bbtan": {"h":"632177","c":"#302a29","m":"fe1106"},

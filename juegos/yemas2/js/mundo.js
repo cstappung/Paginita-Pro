@@ -10,7 +10,7 @@ import { Luz, uniLuz } from './luz.js';
 import { Rotulos } from './rotulos.js';
 import { cielo, bandada, conos, neblina, llamas, uTiempo } from './ambiente.js';
 
-const NOCHE = new THREE.Color(0x0b1016), ALBA = new THREE.Color(0x8a6a68);
+const NOCHE = new THREE.Color(0x0b1016), ALBA = new THREE.Color(0x8a6a68), ALBA_MAR = new THREE.Color(0x3c2e32), ROJA = new THREE.Color(0x2c1216);
 const respira = () => new Promise(r => setTimeout(r, 0));
 
 export class Mundo {
@@ -61,9 +61,9 @@ export class Mundo {
     this.t += dt; uTiempo.value = this.t; const t = this.t, p = camara.position;
     // Parpadeo de tubo gastado: casi siempre prendido, con cortes en ráfaga.
     const raf = Math.sin(t * 0.7) + Math.sin(t * 1.9 + 2) > 0.9; uniLuz.uTiembla.value = raf ? (Math.sin(t * 47) + Math.sin(t * 31) > 0.2 ? 1 : 0.12) : 0.94 + 0.06 * Math.sin(t * 60);
-    this.mat.enciende(this.energia); this.rotulos.enciende?.(this.energia); this.conos.material.uniforms.uE.value = this.energia; uniLuz.uAlba.value = this.alba;
+    this.mat.enciende(this.energia); this.rotulos.enciende?.(this.energia); this.conos.material.uniforms.uE.value = this.energia; uniLuz.uAlba.value = this.alba; uniLuz.uMal.value = this.mal || 0;
     if (this.clima) { this.clima.paso(dt, camara); this.luna.intensity = 0.55 + uniLuz.uRayo.value * 5; } else { this.cielo.position.copy(p); this.aire.paso(dt, camara); }
-    this.escena.fog.color.copy(this.noche).lerp(ALBA, this.alba);
+    this.escena.fog.color.copy(this.noche).lerp(ROJA, this.mal || 0).lerp(this.B ? ALBA_MAR : ALBA, this.alba);
     const paso = 44 / this.luna.shadow.mapSize.x * 8, cx = Math.round(p.x / paso) * paso, cz = Math.round(p.z / paso) * paso; this.luna.target.position.set(cx, 0, cz); this.luna.position.set(cx, 0, cz).addScaledVector(this.dirLuna, 45);
   }
   enciende(e) { this.energia = e; this.luz.mezcla(e); }

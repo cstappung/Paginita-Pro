@@ -11,7 +11,7 @@ import { LIMITES, SUELO0, TECHO0, zonaDe, ZONAS } from './mapa.js';
 const PASO = 0.7, PASOY = 0.72;
 export const uniLuz = {
   uLuz: { value: null }, uLuzDir: { value: null }, uLuzMin: { value: new THREE.Vector3() }, uLuzTam: { value: new THREE.Vector3(1, 1, 1) },
-  uTiembla: { value: 1 }, uBrillo: { value: 2.4 }, uAlba: { value: 0 }, uRayo: { value: 0 },
+  uTiembla: { value: 1 }, uBrillo: { value: 2.4 }, uAlba: { value: 0 }, uMal: { value: 0 }, uRayo: { value: 0 },
 };
 
 const VERT_P = 'varying vec3 vLuzPos;\n';

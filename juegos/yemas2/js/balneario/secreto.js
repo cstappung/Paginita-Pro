@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { BOTELLAS, CAMPANAS, ARPON, PARARRAYOS, BANCO, MAR } from '../mapas/balneario.js';
 
 const P = Math.PI, suave = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), lim = (x) => Math.max(0, Math.min(1, x));
-/** Compás de las boyas: una canción de cuatro luces y un silencio. Devuelve cuál alumbra, o -1. */
+/** Compás de las boyas: una canción de luces y un silencio. Devuelve cuál alumbra, o -1. */
 export const NOTA_BOYA = .75, SILENCIO_BOYA = 2.2;
 export function boyaPrendida(t, orden) { const c = t % (orden.length * NOTA_BOYA + SILENCIO_BOYA), i = Math.floor(c / NOTA_BOYA); return i < orden.length && c - i * NOTA_BOYA < .5 ? +orden[i] : -1; }
 
@@ -47,7 +47,7 @@ export class Secreto {
   /** Sonó la campana i. */
   toca(i) { const c = this.camp[i]; if (c) c.golpe = 0; }
   paso(dt, E, pa) {
-    this.t += dt; const m = E.mi, busca = m.b.every(Boolean) && !m.a, k = busca ? boyaPrendida(this.t, m.o) : -1, fx = pa.fx;
+    this.t += dt; const m = E.mi, busca = m.b.every(Boolean) && !m.a && !E.mq?.te.length, k = busca ? boyaPrendida(this.t, m.o) : -1, fx = pa.fx;
     this.bot.forEach((b, i) => { b.g.visible = !m.b[i]; b.l.material.color.setRGB(.66, 1, .8).multiplyScalar(this.t * .37 % 1 < .06 ? 6 : .4); });
     this.camp.forEach((c) => { const g = c.golpe += dt; c.m.rotation.x = Math.sin(g * 9) * .7 * Math.exp(-g * 1.5) + Math.sin(this.t * .9) * .03; });
     this.boya.forEach((b, i) => { b.f = suave(b.f, k === i ? 1 : m.a ? .25 : 0, k === i ? 22 : 9, dt); b.mat.color.copy(b.c).multiplyScalar(.12 + b.f * 7); b.halo.material.opacity = b.f * .55; const f = i * 1.9; b.g.position.y = MAR + .1 + Math.sin(this.t * 1.1 + f) * .16; b.g.rotation.x = Math.sin(this.t * .9 + f) * .07; b.g.rotation.z = Math.cos(this.t * .77 + f) * .06; });

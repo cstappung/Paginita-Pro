@@ -36,6 +36,7 @@ if (!enSala) {
     b.type = 'button'; b.setAttribute('aria-pressed', id === mapa); i.src = new URL(`../mapas/${id}.webp`, import.meta.url).href; i.alt = ''; n.textContent = m.NOMBRE; s.textContent = mejor ? `Tu mejor ronda: ${mejor}` : PINTA[id];
     b.append(i, n, s); $('#mapas').append(b);
     // Cambiar de mapa recarga: así no queda nada del otro.
+    if (id === 'balneario' && id === mapa) { const a = document.createElement('p'); a.className = 'aviso-sala'; a.textContent = 'La gran misión de este mapa paga 10.000 monedas, pero solo si juegas en una sala.'; $('#mapas').after(a); }
     b.addEventListener('click', () => { if (id === mapa) return; guarda('y2.mapa', id); const u = new URL(location.href); u.searchParams.delete('mapa'); if (lee('y2.mapa') !== id) u.searchParams.set('mapa', id); location.replace(u); });
   }
 }
@@ -55,7 +56,7 @@ const control = new Control(lienzo, {
   alHablar: (on) => { if (!red.local) red.post('hablar', { on }); },
 });
 
-let configurada, HordaMapa = null;
+let configurada, HordaMapa = null, traeMision = null;
 const conConfig = new Promise((ok) => { configurada = ok; });
 const red = new Red({
   alConfig: () => configurada(),
@@ -92,12 +93,14 @@ async function carga() {
   mundo = new Mundo(renderer, calidad);
   // Los enemigos del balneario son otros: se traen mientras se arma el mapa.
   const bichos = mapa === 'balneario' ? import('./balneario/bichos.js').then((m) => m.traeHorda(renderer, calidad)) : null;
+  const mision = mapa === 'balneario' ? import('./balneario/marea.js').then((m) => m.traeMarea(renderer, calidad)) : null;
   await mundo.carga((p, texto) => avance(.12 + p * .66, texto));
   muebles = new Muebles(mundo, armas);
   muebles.laminas = mundo.rotulos;
   muebles.arma();
   mundo.termina(muebles);
   HordaMapa = await bichos;
+  traeMision = await mision;
   avance(.84, 'Sacando brillo a las cáscaras');
   sonido.prepara();
   pintor = new Pintor(renderer, calidad);
@@ -118,7 +121,7 @@ async function carga() {
 }
 
 function arma() {
-  juego = new Juego({ mundo, muebles, armas, vista, pintor, hud, sonido, control, red, calidad, escArma, camArma, lienzo, Horda: HordaMapa });
+  juego = new Juego({ mundo, muebles, armas, vista, pintor, hud, sonido, control, red, calidad, escArma, camArma, lienzo, Horda: HordaMapa, traeMision });
   balancea();
   juego.alFin = (r) => { jugando = false; control.activo = false; control.libera(); setTimeout(() => termino(r), 1700); };
 }
@@ -179,15 +182,17 @@ function termino(r) {
   acciones.hidden = false;
   fin.hidden = false;
   ajustes.hidden = true;
-  $('#mapas').hidden = !red.local;
+  $('#mapas').hidden = !red.local || !!r.marea;
   $('#teclas').hidden = true;
   $('#cargando').hidden = true;
   $('#jugar').hidden = !red.local;
   $('#jugar').textContent = 'Jugar otra vez';
   $('#otra').hidden = true;
+  $('.aviso-sala')?.remove();
   const mejor = Math.max(+lee(MEJOR) || 0, r.ronda);
   guarda(MEJOR, mejor);
-  fin.innerHTML = `<h2>${r.alba ? 'Viste el amanecer' : `Llegaste a la ronda ${r.ronda}`}</h2><dl>${[
+  const premio = red.local ? 'Jugando en una sala, esto paga 10.000 monedas la primera vez y 1.000 las siguientes, una vez al día.' : 'La sala te entrega tus monedas al cerrar la partida.';
+  fin.innerHTML = `<h2>${r.marea ? 'La marea bajó' : r.alba ? 'Viste el amanecer' : `Llegaste a la ronda ${r.ronda}`}</h2>${r.marea ? `<p class="logrado">Entregaste la ofrenda y la marea bajó. Algo se quedó en tierra. ${premio}</p>` : ''}<dl>${[
     ['Ronda', r.ronda], ['Tu mejor ronda', mejor], ['Tiempo', corre(r.tiempo)], ['Zombies', r.bajas], ['A la cabeza', r.cabezas], ['Caídas', r.caidas],
   ].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
 }

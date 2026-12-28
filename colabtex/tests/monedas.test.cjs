@@ -5,7 +5,7 @@ const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const sin=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8').replace(/^import [\s\S]*?;$/mg,'').replace(/\bexport\s+/g,'');
 const ctx={};vm.createContext(ctx);
 vm.runInContext(sin('src/juegos/motor.js')+'\n'+sin('src/juegos/logros.js')+'\n'+sin('src/juegos/tienda.js')+'\n'+sin('src/juegos/cortes.js')+'\n'+sin('src/juegos/referidos.js')+'\n'+sin('src/juegos/pase-pk.js')+'\n'+sin('src/juegos/monedas.js')+
- ';globalThis.__M={PRECIO_PASE,periodoPase,inicioPase,JUEGOS,LOGROS,NIVEL,PESO,VALOR_NIVEL,TARIFA,RECORD,monedasDe,topMonedas,registraDia,rachaHoy,pagoDia,diaChile,valorLogro,nivelDe,monedasBbtan,monedasFanal,monedasSortem,registraJugadaClub,PAGO_CLUB,TOPE_CLUB_DIA,TOPE_BBTAN_DIA,topeClub,JUEGOS_CLUB,PODIO,podioValido,ultimosPodios}',ctx);
+ ';globalThis.__M={PRECIO_PASE,periodoPase,inicioPase,JUEGOS,LOGROS,NIVEL,PESO,VALOR_NIVEL,TARIFA,RECORD,monedasDe,topMonedas,registraDia,rachaHoy,pagoDia,diaChile,valorLogro,nivelDe,monedasBbtan,monedasFanal,monedasSortem,registraJugadaClub,registraMarea,pagoMareas,PAGO_MAREA,PAGO_CLUB,TOPE_CLUB_DIA,TOPE_BBTAN_DIA,topeClub,JUEGOS_CLUB,PODIO,podioValido,ultimosPodios}',ctx);
 const M=ctx.__M;
 
 test('cada logro tiene su nivel, y cada juego de sala su peso',()=>{
@@ -100,6 +100,17 @@ test('partidas del club: cada juego paga lo suyo, con tope al día, como la regl
  const R=JSON.parse(fs.readFileSync(path.join(__dirname,'../../firebase/database.rules.json'),'utf8')).rules;
  assert.ok(R.clubJugadas.$uid.$juego['.validate'].includes("'hoy').val() <= ($juego === 'bbtan' ? "+M.TOPE_BBTAN_DIA+" : "+M.TOPE_CLUB_DIA+")"));
  assert.ok(R.diario.$uid['.validate'].includes("250 * (newData.child('racha').val() > 4 ? 4 : newData.child('racha').val())"),'la regla del diario paga lo mismo que pagoDia');
+});
+
+test('la misión del Balneario: 10.000 la primera vez y 1.000 después, una vez al día',()=>{
+ let r=M.registraMarea(null,100,'partidaA');assert.deepEqual({...r},{n:1,dia:100,p:'partidaA'});
+ assert.equal(M.registraMarea(r,100,'partidaB'),null,'hoy ya cobró');assert.equal(M.registraMarea(r,101,'partidaA'),null,'la misma partida no paga dos veces');
+ r=M.registraMarea(r,101,'partidaB');assert.equal(r.n,2);assert.deepEqual([undefined,0,-1,1.5,1,2,5].map(M.pagoMareas),[0,0,0,0,10000,11000,14000]);
+ const antes=M.monedasDe('a',datos),d=M.monedasDe('a',Object.assign({},datos,{mareas:{a:Object.assign({at:1},r)}}));
+ assert.equal(d.partes.misiones,11000);assert.equal(d.saldo-antes.saldo,11000);assert.equal(d.porJuego.yemas2.misiones,11000);
+ assert.equal(M.topMonedas({mareas:{z:{n:1,dia:1,p:'x',at:1}}})[0].saldo,10000,'cuenta aunque no tenga nada más');
+ const v=JSON.parse(fs.readFileSync(path.join(__dirname,'../../firebase/database.rules.json'),'utf8')).rules.mareas.$uid['.validate'];
+ for(const x of ["'yemas2'","'balneario'","'marea'","'eq:granja'","child('n').val() + 1"])assert.ok(v.includes(x),x);
 });
 
 test('podios: 500, 250 y 100 por quitarle el puesto a otra persona',()=>{

@@ -31,7 +31,7 @@ export async function traeHorda(renderer, calidad, avisa = () => {}) {
 }
 
 // Una fila de datos por enemigo, y dos mallas (cerca y lejos) que leen esas filas.
-class Tropa {
+export class Tropa { // también la usan los tentáculos y la Reina
   constructor(c, tope, yema, calidad, grupo) {
     this.c = c; this.m = c.molde || (c.molde = molde(c.huesos)); this.S = new Pose(this.m); this.tope = tope; this.nh = this.m.n; this.ancho = this.nh * 3 + DATOS; this.D = new Float32Array(this.ancho * tope * 4); this.n = 0;
     this.tex = new THREE.DataTexture(this.D, this.ancho, tope, THREE.RGBAFormat, THREE.FloatType); this.tex.needsUpdate = true; const baja = calidad === 'baja';

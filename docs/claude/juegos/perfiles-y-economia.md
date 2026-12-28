@@ -230,6 +230,11 @@ logros, the balance is derived from the same four reads the profile uses
   claim per record write. `podioValido` re-checks that both have a row in
   that table and that it is not oneself. Club marks are client-claimed
   (the honest limit of every solo game), so this is no weaker than them.
+- **The Balneario mission** (`mareas/<uid>` = `{n, dia, p, at}`, Yemas 2):
+  giving the egg back in a room pays `PAGO_MAREA` 10,000 the first time and
+  1,000 after, once per Chile day (Pía's choice). The rule adds one at a
+  time and demands that match `p` is yemas2 on `balneario`, ended with
+  `motivo: 'marea'`, at least 10 min old, with that player in it.
 - **Logros**: by difficulty. `NIVEL[juego]` is one digit 1–4 per logro, in
   `LOGROS[juego]` order (room games start with the fila's four, `F`), worth
   `VALOR_NIVEL` 15/40/100/250. A new logro needs its digit, and

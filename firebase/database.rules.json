@@ -1134,6 +1134,19 @@
       }
     },
 
+    "mareas": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid && newData.exists() && !root.child('vetados').child(auth.uid).exists() && (!root.child('suspensiones').child(auth.uid).exists() || root.child('suspensiones').child(auth.uid).child('hasta').val() <= now)",
+        ".validate": "newData.hasChildren(['n', 'dia', 'p', 'at']) && newData.child('at').val() === now && newData.child('dia').val() * 86400000 + 10800000 <= now && now < newData.child('dia').val() * 86400000 + 100800000 && (data.exists() ? (newData.child('n').val() === data.child('n').val() + 1 && newData.child('dia').val() > data.child('dia').val() && newData.child('p').val() !== data.child('p').val()) : newData.child('n').val() === 1) && root.child('partidas').child(newData.child('p').val()).child('juego').val() === 'yemas2' && root.child('partidas').child(newData.child('p').val()).child('mapa').val() === 'balneario' && root.child('partidas').child(newData.child('p').val()).child('jugadores').child($uid).exists() && root.child('partidas').child(newData.child('p').val()).child('fin').child('motivo').val() === 'marea' && root.child('partidas').child(newData.child('p').val()).child('fin').child('ganador').val() === 'eq:granja' && root.child('partidas').child(newData.child('p').val()).child('at').val() <= now - 600000",
+        "n": { ".validate": "newData.isNumber()" },
+        "dia": { ".validate": "newData.isNumber() && newData.val() % 1 === 0" },
+        "p": { ".validate": "newData.isString() && newData.val().matches(/^[-_A-Za-z0-9]{6,80}$/)" },
+        "at": { ".validate": "newData.isNumber()" },
+        "$otro": { ".validate": false }
+      }
+    },
+
     "cazas": {
       ".read": "auth != null",
       "b": {

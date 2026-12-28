@@ -9,6 +9,7 @@ import { ID, VENTANAS, CAJAS, NIDOS, JEFE, FARO, GARRA, LENTES, PARARRAYOS, TRAM
 import { Enjambre, esPlaga, vidaZombi, CLASES } from './zombis.js';
 import { TABLAS, estadoVacio, cierraEstado, abreEstado } from './estado.js';
 import { ARSENAL } from './arsenal.js';
+import { Marea } from './balneario/mision.js';
 
 export const MEJORAS = ['despensa', 'mata', 'doble', 'bomba', 'tablas', 'venta'];
 export const DURA_SUCESO = 2.5, GIRA_CAJA = 3.4, OFRECE_CAJA = 10, SE_VA = 3, PRENSA_TARDA = 4, PRENSA_ESPERA = 18;
@@ -19,16 +20,15 @@ export const deCaja = () => (ID === 'balneario' ? { ...DE_CAJA, burbujera: 2 } :
 const BORDE = 14;
 export const FARO_CERCA = 15; // metros
 
-/** El orden en que alumbran las cuatro boyas. Nunca 0123: sería adivinarlo. */
-export function cancion(semilla) { let s = (semilla * 48271 + 11) % 2147483647; const l = [0, 1, 2, 3]; do for (let i = 3; i > 0; i--) { s = s * 48271 % 2147483647; const k = s % (i + 1); [l[i], l[k]] = [l[k], l[i]]; } while (l.join('') === '0123'); return l.join(''); }
-
 export class Direccion {
   constructor({ solidos, caminos, azar = Math.random, semilla = 1 }) {
-    this.s = solidos; this.azar = azar; this.E = estadoVacio(); this.E.cod = codigo(semilla); this.E.mi.o = cancion(semilla);
+    this.s = solidos; this.azar = azar; this.E = estadoVacio(); this.E.cod = codigo(semilla);
     this.h = new Enjambre({ solidos, caminos, E: this.E, azar, avisa: e => this.suceso(e) });
     this.T = 0; this.ev = []; this.nev = 1; this.po = []; this.npo = 1; this.ronda = 0; this.fase = 'pausa'; this.t = 5; this.usos = 0; this.caidas = 0; this.vistos = new Map(); this.guardado = 0;
+    this.mar = ID === 'balneario' ? new Marea(this, semilla) : null; // la misión grande: La Ofrenda
   }
   suceso(e) {
+    if (this.mar?.traga(e)) return;
     this.ev.push([this.nev++, ...e]); this.ev.at(-1).T = this.T;
     if (e[0] === 'k') this.muerto(e);
   }
@@ -39,7 +39,7 @@ export class Direccion {
     if (r === undefined) return; this.suceso([r === false ? 'no' : 'ok', uid, id, r === true || r === false ? c : r]);
   }
   atiende(uid, c, a, b, j) {
-    const E = this.E, i = +a;
+    const E = this.E, i = +a, q = this.mar ? this.mar.atiende(uid, c, a, b) : null; if (q !== null) return q;
     switch (c) {
       case 'puerta': if (E.ab.has(a) || a === 'silo') return false; E.ab.add(a); this.s.abre(a); return true;
       case 'luz': if (E.luz) return false; E.luz = 1; this.avanza(1); return true;
@@ -53,10 +53,8 @@ export class Direccion {
       // El faro del balneario: tres lentes, aguantar mientras calienta, el Almirante y la sirena.
       case 'lente': if (E.le[i] !== 0) return false; E.le[i] = 1; this.avanza(2); this.suceso(['h', E.le.every(Boolean) ? 'lentes' : 'lente']); return true;
       case 'faro': if (!LENTES.length || !E.luz || E.fa.f || !E.le.every(Boolean)) return false; E.fa = { f: 1, t: FARO.dura }; this.avanza(3); this.suceso(['h', 'faro']); return true;
-      case 'sirena': if (ID !== 'balneario' || E.paso !== 8) return false; this.amanece(); return true;
       // La Centella, misión secreta: botellas, campanas, arpón, pararrayos y banco.
       case 'botella': if (!PARARRAYOS || E.mi.b[i] !== 0) return false; E.mi.b[i] = 1; this.suceso(['h', E.mi.b.every(Boolean) ? 'botellas' : 'botella']); return true;
-      case 'campana': return this.campana(i);
       case 'arpon': if (E.mi.a !== 1 && E.mi.a !== 4) return false; E.mi.a++; return true;
       case 'clava': if (E.mi.a !== 2 || this.fase === 'jefe') return false; E.mi.a = 3; E.mi.t = PARARRAYOS.dura; this.suceso(['h', 'clava']); return true;
       case 'banco': if (E.mi.a !== 5 || E.mi.m) return false; E.mi.m = 1; this.suceso(['h', 'centella']); return true;
@@ -80,11 +78,6 @@ export class Direccion {
   }
   // Se miran al girar uno y al armar la Alborada: quien los dejó listos antes no tiene que repetirlos.
   diales() { const E = this.E; if (E.mesa && E.paso < 5 && E.di.every((d, k) => d === E.cod[k])) { this.avanza(5); this.suceso(['h', 'dial']); } }
-  // Las campanas suenan siempre; solo cuentan cuando las boyas ya están cantando.
-  campana(i) {
-    const m = this.E.mi; if (!PARARRAYOS || !(i >= 0 && i < 4)) return false; const va = m.b.every(Boolean) && !m.a; this.suceso(['m', i, va ? +(+m.o[m.k] === i) : 2]);
-    if (va) { m.k = +m.o[m.k] === i ? m.k + 1 : +m.o[0] === i ? 1 : 0; if (m.k === 4) { m.a = 1; m.k = 0; this.suceso(['h', 'arpon']); } } return true;
-  }
   // El pararrayos llama al rayo solo mientras alguien lo cuida.
   tormenta(dt, J) {
     const m = this.E.mi, Q = PARARRAYOS; if (this.fase !== 'ronda' || !J.some(j => j.pie && Math.hypot(j.x - Q.x, j.z - Q.z) < Q.r)) return;
@@ -103,12 +96,12 @@ export class Direccion {
   }
   // ── mejoras caídas ──
   muerto([, uid, como, id, x, y, z, tipo]) {
-    const E = this.E;
+    const E = this.E; this.mar?.muerto([null, uid, como, id, x, y, z]);
     if (E.paso === 5) NIDOS.forEach((n, i) => { if (E.ni[i] < 1 && Math.hypot(n.x - x, n.z - z) < 7) { E.ni[i] = Math.min(1, E.ni[i] + 1 / ALMAS); this.suceso(['a', i, x, y, z]); if (E.ni[i] > 0.999) { E.ni[i] = 1; E.go[i] = 1; this.suceso(['h', 'nido']); } } });
     if (this.fase === 'jefe' && this.h.jefe && id === this.h.jefe.id) return this.cae();
     if (CLASES[tipo] === 'avestruz' && como !== 'bomba') return this.suelta(E.fx.doble > 0 ? 'despensa' : ['despensa', 'mata', 'doble'][Math.floor(this.azar() * 3)], x, y, z);
     if (como === 't' || como === 'bomba' || this.fase === 'jefe') return;
-    if (esPlaga(this.ronda)) { if (!this.h.quedan && !this.h.vivos()) this.suelta('despensa', x, y, z); return; }
+    if (esPlaga(this.ronda) && this.fase !== 'marea') { if (!this.h.quedan && !this.h.vivos()) this.suelta('despensa', x, y, z); return; }
     if (this.caidas < 4 && this.azar() < 0.032) { const m = this.azar() < 0.2 ? 'despensa' : MEJORAS[Math.floor(this.azar() * MEJORAS.length)]; this.suelta(m === 'venta' && this.ronda < 5 ? 'doble' : m, x, y, z); }
   }
   suelta(m, x, y, z) { if (!m) return; this.caidas++; this.po.push({ id: this.npo++, m, x, y, z, t: 26 }); }
@@ -130,7 +123,7 @@ export class Direccion {
   // ── el reloj ── J: [{uid,x,y,z,pie}]
   paso(dt, J) {
     const E = this.E; this.T += dt; this.nj = J.length; this.h.cluecaAbierta = E.cluecaAb > 0;
-    this.h.paso(dt, J); this.h.recicla();
+    this.h.paso(dt, this.mar ? this.mar.presas(J) : J); this.h.recicla(); this.mar?.paso(dt, J);
     for (const k in E.fx) if (E.fx[k] > 0) E.fx[k] = Math.max(0, E.fx[k] - dt);
     for (let i = 0; i < TRAMPAS.length; i++) if (E.tr[i] > 0) { E.tr[i] -= dt; if (E.tr[i] <= 0) E.tr[i] = -TRAMPA_ENFRIA; } else if (E.tr[i] < 0) E.tr[i] = Math.min(0, E.tr[i] + dt);
     if (E.tor > 0 && (E.tor -= dt) <= 0) { E.tor = 0; E.pz.sol = 2; this.suceso(['h', 'sol']); }
@@ -138,7 +131,7 @@ export class Direccion {
     this.po = this.po.filter(p => { p.t -= dt; const j = J.find(j => j.pie && Math.hypot(j.x - p.x, j.z - p.z) < 1.15 && Math.abs(j.y - p.y) < 1.4); if (j) this.aplica(p.m, j.uid); return !j && p.t > 0; });
     if (this.fase === 'pausa') { if ((this.t -= dt) <= 0) this.nueva(J.length); }
     else if (this.fase === 'ronda') { if (!this.h.quedan && !this.h.vivos()) { this.fase = 'pausa'; this.t = this.ronda < 4 ? ENTRE_PRIMERAS : ENTRE_RONDAS; this.suceso(['f', this.ronda]); } }
-    else this.peleaJefe(dt, J);
+    else if (this.fase === 'jefe') this.peleaJefe(dt, J); // en 'marea' manda la misión: no hay rondas
     this.ev = this.ev.filter(e => this.T - e.T < DURA_SUCESO).slice(-60);
   }
   nueva(n) { this.ronda++; this.caidas = 0; this.fase = 'ronda'; this.h.empieza(this.ronda, Math.max(1, n)); this.suceso(['r', this.ronda, esPlaga(this.ronda) ? 1 : 0]); }

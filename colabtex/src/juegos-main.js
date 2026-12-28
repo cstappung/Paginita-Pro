@@ -95,7 +95,7 @@ import { crearRanks, categoriaVigente } from "./juegos/ranks.js";
 import { LOGROS, detecta, deFila, deMarca, SOLO_PREFIJO } from "./juegos/logros.js";
 import { podioSolo, miMarcaSolo, miFilaMulti } from "./juegos/ficha-datos.js";
 import { crearLogros } from "./juegos/logros-vista.js";
-import { monedasDe, formatoMonedas, valorLogro, registraDia, diaChile as diaMonedas, pagoDia, rachaHoy,
+import { monedasDe, formatoMonedas, registraMarea, pagoMareas, valorLogro, registraDia, diaChile as diaMonedas, pagoDia, rachaHoy,
   registraJugadaClub, PAGO_CLUB, topeClub, PODIO, topMonedas, cuentasEconomia, economia, ultimosPodios, monedasProdefender, dropsRock, ganariaInvitado } from "./juegos/monedas.js";
 import { precioDe, tiendaHalloweenAbierta, tiendaNavidadAbierta } from "./juegos/tienda.js";
 import { tiraTiendaHtml, refrescaCuentas, abreTiendaHalloween, yaVistaHoy, tiendaAbierta, firmaYoTienda } from "./juegos/tienda-halloween.js";
@@ -1937,6 +1937,7 @@ async function anotar(p) {
     const ronda = (reducir(p) || {}).ronda || 0, tiempo = Math.min(604800000, Math.max(1, Math.round((+p.fin.at || 0) - (+p.at || 0)) || 1));
     if (ronda >= 1) guardaConPodio(`yemas-zombis-${mapaYemas2(p)}`, u.uid, { nombre: u.name, puntos: ronda, tiempo, partida: state.pid }, false)
       .catch(e => console.warn("[juegos] no se pudo apuntar la ronda de Yemas 2", e));
+    if (p.fin.motivo === "marea" && ganoEn(p, p.fin.ganador, u.uid)) cobraMarea(u.uid, state.pid);
   }
   const g = p.fin.ganador || "";
   const res = !g ? "empate" : (ganoEn(p, g, u.uid) ? "ganada" : "perdida");
@@ -1952,6 +1953,18 @@ async function anotar(p) {
     anotada = "";
     console.warn("[juegos] no se pudo apuntar la partida", e);
   }
+}
+
+/* La misión del Balneario: 10.000 la primera vez y 1.000 después, una vez
+   por día de Chile. Si hoy ya cobró, se le dice: no cobrar en silencio
+   después de una hora de partida parece un error. */
+async function cobraMarea(uid, pid) {
+  try {
+    const previa = await fb.leerMarea(uid), reg = registraMarea(previa, diaMonedas(), pid);
+    if (!reg) { if (previa.p !== pid) avisaMonedas("🌊", "¡Otra vez la marea bajó!", "Hoy ya cobraste esta misión: mañana vuelve a pagar", 0, "podio"); return; }
+    await fb.apuntaMarea(uid, reg);
+    avisaMonedas("🌊", "¡La marea bajó!", reg.n === 1 ? "Entregaste la ofrenda en Yemas 2" : "Entregaste la ofrenda otra vez", pagoMareas(reg.n) - pagoMareas(reg.n - 1), "podio");
+  } catch (e) { console.warn("[juegos] no se pudo cobrar la misión del Balneario", e); }
 }
 
 /* ---------- monedas ----------
@@ -3484,9 +3497,9 @@ const porOmision = k => Object.fromEntries((OPCIONES[k] || []).map(o => [o.clave
    (juegos/prodrop/retos.js), que se abren dentro del abridor. */
 const ATAJO_RETOS = { ruta: "#cartas/retos", boton: "🏆 Desafío de plantilla" };
 const NOVEDADES = [
-  { id: "balneario", color: "#2fa8b8", alta: "2026-12-27", titulo: "Balneario Cáscara Brava",
-    gancho: "El segundo mapa de Yemas 2, en plena tormenta", datos: [["12", "lugares"], ["2", "armas nuevas"], ["🤫", "otra misión secreta"]],
-    lema: "Un pueblo de playa abandonado, con muelle, rueda, faro y casa del terror, el doble de grande que la granja. Los huevos volvieron del fondo del mar: ahogados, cangrejos, erizos que se inflan, pulpos que te llenan la vista de tinta y un Almirante gigante. La Prensa mejora tus armas desde el primer minuto, sin misión de por medio.",
+  { id: "balneario", color: "#2fa8b8", alta: "2026-12-28", titulo: "La Ofrenda",
+    gancho: "La gran misión del Balneario de Yemas 2", datos: [["4", "actos"], ["10.000", "monedas la primera vez"], ["🥚", "algo adentro"]],
+    lema: "Cada última noche de verano, el pueblo le entregaba un huevo al mar. Hace treinta años alguien se negó. Una voz muy amable los guía por los altavoces: devolver la luz al faro, fabricar un arma con un rayo, atravesar el pueblo con el huevo, enfrentar a la Reina de la Marea. Ella no viene a comérselos. Viene a impedirlo.",
     ficha: "yemas2", juego: "yemas2", boton: "Entrar", reglas: ["yemas2"], modo: "multi", jugadores: "1–4 jugadores" },
   { id: "cantapollo", color: "#e2592b", alta: "2026-12-25", titulo: "¡Canta, Pollo!",
     gancho: "Un interrogatorio donde todo sale mal", datos: [["2–4", "jugadores"], ["14", "formas de pegar"], ["🐟", "merluza incluida"]],
@@ -4849,6 +4862,7 @@ const RAZONES = {
   cocinados: "La horda pudo con todos antes de la ronda 10.",
   aguante: "Aguantaron hasta la ronda 10 o más.",
   amanecio: "Cumplieron la misión: amaneció en El Nidal.",
+  marea: "Entregaron la ofrenda y la marea bajó.",
   eterna: "La partida duró demasiado y se cortó en tablas."
 };
 const razon = m => RAZONES[m] || "";

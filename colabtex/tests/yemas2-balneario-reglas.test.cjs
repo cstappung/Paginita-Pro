@@ -24,28 +24,22 @@ test('la caja da la Burbujera solo en el balneario, y la Centella nunca',async()
  for(const id of ['burbujera','centella']){const a=g.A.ARSENAL[id];assert.ok(a&&a.mejorada,id);assert.equal(Object.values(g.A.ARSENAL).filter(b=>b.n===a.n).length,1,'número propio: viaja por la red')}
 });
 
-test('el faro: tres lentes, aguantar cerca, el Almirante, la sirena y amanece',async()=>{
- const g=await arma(),{q,E,pide,M}=g;abre(g);assert.equal(pide('faro'),'no');assert.equal(pide('luz'),'ok');
- M.LENTES.forEach((l,i)=>assert.equal(pide('lente:'+i),'ok'));assert.equal(pide('lente:0'),'no');assert.equal(pide('faro'),'ok');assert.equal(E.fa.f,1);
+// Las pruebas de cada lente, las tres canciones, el tentáculo y todo lo que viene después están en yemas2-marea.test.cjs.
+test('el faro: tres lentes, aguantar cerca, el Almirante, y la sirena pide la Centella',async()=>{
+ const g=await arma(),{q,E,pide,M}=g;abre(g);assert.equal(pide('faro'),'no');assert.equal(pide('luz'),'ok');assert.equal(pide('lente:0'),'no','cada una tiene su prueba');
+ E.le=[1,1,1];assert.equal(pide('lente:0'),'no');assert.equal(pide('faro'),'ok');assert.equal(E.fa.f,1);
  const lejos=[J(0,44)];anda(q,3,lejos);assert.equal(E.fa.t,M.FARO.dura,'sin nadie cerca no se calienta');
  const cerca=[J(M.FARO.x,M.FARO.z+1.4)];anda(q,M.FARO.dura+30,cerca,()=>E.paso<4&&q.fase!=='jefe'?true:false);
  assert.equal(q.fase,'jefe');assert.equal(q.h.jefe.tipo,'clueca');q.h.golpea(q.h.jefe.id,1e9,'n','a');assert.equal(E.paso,8);
- assert.equal(pide('sirena'),'ok');assert.equal(E.alba,1);
+ assert.equal(pide('sirena'),'no','muda sin la Centella');E.mi.m=1;assert.equal(pide('sirena'),'ok');assert.equal(E.alba,0,'todavía falta la entrega');
 });
 
-test('la misión secreta: botellas, campanas en orden, arpón, rayo y banco',async()=>{
- const g=await arma(),{q,E,pide,M,hitos}=g,m=E.mi,Q=M.PARARRAYOS;abre(g);
- assert.match(m.o,/^[0-3]{4}$/);assert.equal(new Set(m.o).size,4);assert.notEqual(m.o,'0123');
+test('la misión secreta: botellas antes que campanas, y viaja entera a los demás',async()=>{
+ const g=await arma(),{E,pide,M,hitos}=g,m=E.mi;abre(g);assert.match(m.o,/^[0-3]{3}$/);
  pide('campana:'+m.o[0]);assert.equal(m.k,0,'antes de las botellas las campanas solo suenan');
  M.BOTELLAS.forEach((b,i)=>assert.equal(pide('botella:'+i),'ok'));assert.equal(pide('botella:1'),'no');assert.ok(hitos().includes('botellas'));
- for(const c of [m.o[0],m.o[1],m.o[3]])pide('campana:'+c);assert.equal(m.k,0,'una mala y se empieza de nuevo');
- for(const c of [m.o[0],m.o[1],m.o[0]])pide('campana:'+c);assert.equal(m.k,1,'si la mala era la primera, ya cuenta');
- for(const c of m.o.slice(1))pide('campana:'+c);assert.equal(m.a,1);
- for(const x of ['clava','banco'])assert.equal(pide(x),'no',x+' antes de tiempo');assert.equal(pide('arpon'),'ok');assert.equal(pide('clava'),'ok');assert.equal(m.t,Q.dura);
- anda(q,12,[J(0,44)],()=>q.fase!=='ronda');anda(q,3,[J(0,44)]);assert.equal(m.t,Q.dura,'lejos no baja');
- const t=anda(q,Q.dura+25,[J(Q.x+2,Q.z,Q.y)],()=>m.a===3);assert.ok(t>=Q.dura-.2,'hay que aguantar todo');assert.equal(m.a,4);assert.ok(q.ev.some(e=>e[1]==='z')||hitos().includes('rayo'));
- assert.equal(pide('banco'),'no');assert.equal(pide('arpon'),'ok');assert.equal(pide('banco'),'ok');assert.equal(m.m,1);assert.equal(pide('banco'),'no');
- const {cierra,abre:lee}=await import(D+'estado.js');if(lee)assert.deepEqual(lee(JSON.parse(JSON.stringify(cierra(E)))).mi,m,'viaja entera a los demás');
+ pide('campana:'+m.o[0]);assert.equal(m.k,1);for(const x of ['clava','banco','arpon'])assert.equal(pide(x),'no',x+' antes de tiempo');
+ const {cierraEstado,abreEstado}=await import(D+"estado.js"),v=abreEstado(JSON.parse(JSON.stringify(cierraEstado(E))));assert.deepEqual(v.mi,m);assert.deepEqual(v.mq,E.mq);
 });
 
 test('la misión secreta no existe en El Nidal',async()=>{const g=await arma(7,'nidal');for(const x of ['botella:0','campana:0','arpon','clava','banco','sirena','faro','lente:0'])assert.notEqual(g.pide(x),'ok',x)});

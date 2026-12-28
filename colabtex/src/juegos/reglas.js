@@ -1204,9 +1204,15 @@ const REGLAS = {
       ["El Balneario Cáscara Brava", lista([
         "Es el doble de grande: terminal, mercado, hotel, costanera, sala de juegos, termas, playa, muelle, casa del terror, rueda, faro y astillero. La <b>palanca de la luz</b> está en el astillero.",
         "Los enemigos son otros: <b>ahogados</b>, <b>cangrejos ermitaños</b> que corren por el suelo, <b>erizos de mar</b> que se inflan, <b>pulpos</b> que te tiran tinta a los ojos y un <b>Buzo</b> que embiste. Se comportan parecido a los de la granja.",
-        "Para ver amanecer junta los <b>tres lentes</b> del faro, cuídalo mientras se calienta y derrota al <b>Almirante</b>. La pantalla te va diciendo qué falta.",
         "Hay un <b>hombre bala</b> que te cruza el mapa, sillas voladoras que barren la costanera y una <b>garra</b> que por unos puntos saca una mejora por ronda.",
         "En la caja puede salir <b>La Burbujera</b>: encierra hasta tres enemigos en burbujas que flotan y revientan. Dicen que hay otra arma que la caja nunca da."
+      ])],
+      ["La Ofrenda", lista([
+        "Es la gran misión del balneario, en cuatro actos, y <b>la partida termina cuando la cumplen</b>. Don Anselmo los guía por los altavoces y arriba a la derecha siempre dice qué falta. Los papeles del suelo traen pistas, y no siempre están de acuerdo con él.",
+        "Unas etapas piden haber hecho otras: sin el arma que la caja nunca da, por ejemplo, no hay cómo empezar la segunda mitad.",
+        "En una de las etapas hay que llevar un huevo en <b>un carrito</b>: avanza solo si hay alguien al lado, y más rápido entre más sean. Si se le trepan se traba, y si lo rompen se devuelve a la última parada. Desde que tocan la sirena del faro no hay vuelta atrás: compren y carguen antes.",
+        "Si alguien queda afuera, vuelve en la etapa siguiente.",
+        "Cumplirla <b>en una sala</b> paga <b>10.000 monedas</b> la primera vez y <b>1.000</b> las siguientes, a lo más una vez al día. Cobran todos los que estén en la partida; a solas, desde el menú, no paga."
       ])],
       ["Quiénes vienen", lista([
         "El <b>podrido</b> de siempre, que en las rondas altas corre. Si le rompes las piernas, se arrastra. Desde la ronda 4, el casco de los que lo llevan aguanta el primer tiro a la cabeza.",
