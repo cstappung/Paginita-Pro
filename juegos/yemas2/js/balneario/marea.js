@@ -96,7 +96,9 @@ export class MareaVista {
   reventon(p) { const fx = this.pa.fx; for (let i = 0; i < 5; i++) fx.revienta(V(p.x + az(0.9), p.y + az(0.9), p.z + 0.6), 2.2, true, 0xffa020); fx.luz(V(p.x, p.y, p.z + 2), 0xffb040, 120, 0.6, 22); fx.anillo(V(p.x, p.y, p.z + 0.8), V(0, 0, 1), 0xffc060, 0.6, 6, 0.6); }
   /** Al empezar cada parte vuelven todos: aquí ya no hay rondas que los traigan de vuelta. */
   levanta() {
-    const pa = this.pa, yo = pa.yo; if (pa.red.mirando) return; if (yo.est === 'caido') yo.levanta(); else if (yo.est === 'fuera') { pa.vuelve(); const s = pa.E.mq.f >= 3 ? B.PLAZA : Math.max(0, pa.E.mq.cz.s - 2), p = B.enRuta(s); for (let k = 0; k < 12; k++) { const g = k * 2.4, x = p.x + Math.cos(g) * 1.9, z = p.z + Math.sin(g) * 1.9; if (pa.solidos.cabe(x, 0.05, z, 0.35, 1.7, true)) { yo.p.x = x; yo.p.y = 0; yo.p.z = z; break; } } }
+    const pa = this.pa, yo = pa.yo; for (const g of pa.fritos.values()) pa.mundo.escena.remove(g); pa.fritos.clear();
+    // Aquí no hay rondas que lo traigan de vuelta: la sala tiene que saber que ya no está afuera.
+    if (pa.red.mirando) return; if (yo.est === 'caido') yo.levanta(); else if (yo.est === 'fuera') { pa.vuelve(); pa.red.accion('vuelve'); const s = pa.E.mq.f >= 3 ? B.PLAZA : Math.max(0, pa.E.mq.cz.s - 2), p = B.enRuta(s); for (let k = 0; k < 12; k++) { const g = k * 2.4, x = p.x + Math.cos(g) * 1.9, z = p.z + Math.sin(g) * 1.9; if (pa.solidos.cabe(x, 0.05, z, 0.35, 1.7, true)) { yo.p.x = x; yo.p.y = 0; yo.p.z = z; break; } } }
     yo.salvado = Math.max(yo.salvado || 0, 2.5);
   }
 

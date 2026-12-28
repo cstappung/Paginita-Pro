@@ -56,6 +56,11 @@ test('la sala: devolver el huevito termina la partida del balneario para todos, 
  let p=sala(3,[{t:'abandona',uid:'u2'},...fin],mar),e=M.reducir(p);assert.deepEqual([e.fase,e.ganador,e.motivo,e.ronda,e.alba],['fin','eq:granja','marea',2,2]);assert.deepEqual(plano(e.zombis),{u0:80,u1:120,u2:0});assert.equal(e.puntos.u1,3000);
  assert.ok(M.ganoEn(p,e.ganador,'u1')&&!M.ganoEn(p,e.ganador,'u2'));e=M.reducir(sala(3,fin,{mapa:'nidal'}));assert.notEqual(e.fase,'fin','en El Nidal no existe');e=M.reducir(sala(2,[{t:'marea',uid:'intruso'}],mar));assert.notEqual(e.fase,'fin');
 });
+test('la sala: en la misión del balneario se vuelve por etapa, y que caiga otro después no termina la partida',()=>{
+ const cae=u=>({t:'muere',uid:u,pts:1,zk:1,r:1}),v={t:'vuelve',uid:'u0'},mar={mapa:'balneario'};
+ let e=M.reducir(sala(2,[cae('u0'),v,cae('u1')],mar));assert.notEqual(e.fase,'fin');assert.deepEqual(plano(e.caidos),['u1']);
+ e=M.reducir(sala(2,[cae('u0'),v,cae('u1'),cae('u0'),v],mar));assert.equal(e.motivo,'cocinados');e=M.reducir(sala(2,[cae('u0'),v,cae('u1')],{mapa:'nidal'}));assert.equal(e.fase,'fin','en El Nidal se vuelve por ronda');
+});
 test('la sala: su récord tiene nombre y las reglas lo dejan pasar',()=>{
  assert.equal(M.nombreZombis('yemas-zombis-nidal'),'Yemas 2 · El Nidal');assert.match(M.nombreZombis('yemas-zombis-kino'),/Kino/);
  const r=fs.readFileSync('../firebase/database.rules.json','utf8');assert.ok(r.includes("newData.val() === 'yemas2'"));assert.ok(r.includes('|pueblo|nidal|balneario)'));assert.ok(r.includes('|yemas|yemas2|'));

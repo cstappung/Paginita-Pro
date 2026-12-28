@@ -37,7 +37,7 @@ const preparaMar = async s => {
     const p = Y.juego, yo = p.yo, h = p.D.h, m = p.E.mq, R = p.marea.reina; let t = 0, n = 9e8;
     for (const q of M.PUERTAS) p.D.pide(p.uid, n++, "puerta:" + q.id);
     p.D.pide(p.uid, n++, "luz"); yo.max = yo.vida = 1e6; h.paso = () => {}; h.l.length = 0; p.D.fase = "marea"; p.D.mar.paso = () => {};
-    Object.assign(m, { f: 3, t: 0, te: [0, 1, 2, 3].map(i => ({ i, e: 2, t: 9, a: 0, v: [1, 1, 1] })) }); m.cz.s = B.PLAZA; m.re.fa = 1; m.re.l = 2;
+    Object.assign(m, { f: 3, t: 0, te: [0, 2, 3].map(i => ({ i, e: 2, t: 9, a: 0, v: [1, 1, 1] })) }); m.cz.s = B.PLAZA; m.re.fa = 1; m.re.l = 2;
     yo.p.x = -9; yo.p.z = -66; const P = p.pintor, pinta = P.pinta.bind(P); P.pinta = () => {}; for (let i = 0; i < 240; i++) Y.paso(1 / 60);
     const ojo = { ...R.ojo }; p.marea.ojo = c => { const k = t * .22; c.position.set(ojo.x - 5.4 + k * 1.6, ojo.y - 3.2 + k * .5, ojo.z + 11.2 - k * 1.8); c.rotation.order = "YXZ"; c.lookAt(ojo.x - .3, ojo.y + .3, ojo.z); c.fov = 56; return true; };
     P.pinta = (e, c, a, ...r) => pinta(e, c, null, ...r);

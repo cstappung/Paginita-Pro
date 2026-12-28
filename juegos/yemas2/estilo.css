@@ -126,7 +126,7 @@ button{font-family:var(--txt)}
 #teclas dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;font-size:14px}#teclas dt{font-weight:650}#teclas dd{color:var(--tenue)}
 #fin{margin:22px 0 18px}#fin h2{font:400 30px/1.1 var(--num);color:var(--yema);margin-bottom:8px}
 body:not(.jugando) :is(#cine,#radio){display:none}
-.aviso-sala{grid-column:1;margin:-6px 0 16px;font-size:14px;line-height:1.4;color:var(--tenue)}body.jugando .aviso-sala{display:none}
+.aviso-sala{margin:-6px 0 16px;font-size:14px;line-height:1.4;color:var(--tenue)}body.jugando .aviso-sala{display:none}
 #fin .logrado{margin:0 0 14px;max-width:44ch;line-height:1.45}
 #fin dl{display:grid;grid-template-columns:1fr auto;gap:5px 20px;font-variant-numeric:tabular-nums}#fin dd{text-align:right;font-weight:650}
 
@@ -165,7 +165,7 @@ body:not(.jugando) #tactil,body:has(#tapa:not([hidden])) #tactil{display:none}
 .toca #ajustes label{min-height:44px}.toca #ajustes input[type=checkbox]{width:26px;height:26px}.toca #ajustes input[type=range]{height:40px}.toca #ajustes select{min-height:42px;font-size:16px}.toca #teclas{display:none}
 @media (pointer:coarse) and (max-height:430px){#tapa{padding:10px calc(14px + var(--de)) 10px calc(18px + var(--iz))}#panel{width:min(100%,680px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 22px;align-items:start}
 #panel header{grid-column:1/3}#panel header p{display:inline;font-size:18px;margin-right:10px}#panel h1,#panel h1.largo{display:inline;font-size:28px}
-#mapas,#cargando,#acciones{grid-column:1;margin-top:8px}#mapas{margin-bottom:0}#mapas b{font-size:16px;padding:5px 8px 0}#mapas span{padding:0 8px 6px;font-size:12px}#ajustes{grid-column:2;grid-row:2/6;margin-top:4px}#fin{grid-column:2;grid-row:2/6;margin:8px 0}#fin:not([hidden])~#ajustes{grid-column:1/3;grid-row:auto}.cred{grid-column:1/3;margin-top:6px}#acciones{gap:6px}#acciones button,#acciones .sec{padding:10px 14px;min-height:44px}}
+#mapas,#cargando,#acciones{grid-column:1;margin-top:8px}#mapas{margin-bottom:0}#mapas b{font-size:16px;padding:5px 8px 0}#mapas span{padding:0 8px 6px;font-size:12px}#ajustes{grid-column:2;grid-row:2/6;margin-top:4px}#fin{grid-column:2;grid-row:2/6;margin:8px 0}.aviso-sala{grid-column:1;margin:10px 0 0;font-size:12px}#fin:not([hidden])~#ajustes{grid-column:1/3;grid-row:auto}.cred{grid-column:1/3;margin-top:6px}#acciones{gap:6px}#acciones button,#acciones .sec{padding:10px 14px;min-height:44px}}
 
 /* «El huevito de la Reina»: la voz de don Anselmo y las franjas de cine */
 #radio{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translate(-50%,8px);width:max-content;max-width:min(56vw,620px);padding:8px 16px 9px;border-radius:6px;background:#06121bc7;color:#eaf4f6;font:500 clamp(14px,1.5vw,18px)/1.4 var(--txt);text-align:center;text-wrap:balance;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;z-index:6}
@@ -177,3 +177,5 @@ body:not(.jugando) #tactil,body:has(#tapa:not([hidden])) #tactil{display:none}
 #cine em{position:absolute;right:22px;bottom:calc(11vh + 12px);font:500 14px var(--txt);color:#fffc}
 .encine #radio{bottom:calc(11vh + 18px)}.encine #tactil>:not([data-b=salta]):not([data-b=pausa]){visibility:hidden}.toca #radio{font-size:14px;max-width:56vw;padding:6px 12px}
 #marcas .cosa{color:#9fe6ff}#marcas .cosa::before{content:'';display:block;width:12px;height:12px;margin:0 auto 5px;border:2px solid var(--yema);border-width:0 2px 2px 0;transform:rotate(45deg)}
+/* Ventana chica: la barra grande ya dice lo mismo que el objetivo; que no se monten. */
+@media (max-width:900px){body:not(.toca) #grande{font-size:17px;width:38vw}body:not(.toca) #grande span{display:none}body:not(.toca) #lado{width:190px;right:calc(14px + var(--de))}body:not(.toca) #meta{font-size:16px}body:not(.toca) #meta span{font-size:13px}}
