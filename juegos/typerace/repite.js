@@ -36,7 +36,7 @@
     for (const w of pal) { if (col && col + w.length > porLinea) { fila++; col = 0; } sitio.push([fila, col]); col += w.length + 1; }
 
     const cuando = []; { let t = PREVIA; for (const e of p.e) cuando.push(t += e[2]); }
-    let s, i, t, sube, golpe;
+    let s, i, t, sube, golpe, son = null;
     const cuentas = () => M.cuentas(s, t - PREVIA + 1000);
     const R = {
       dur: cuando[cuando.length - 1] + FINAL, ancho: W, alto: ALTO,
@@ -49,15 +49,17 @@
         const hasta = t + ms;
         while (t < hasta) {
           const paso = Math.min(40, hasta - t); t += paso;
+          if (son && t >= PREVIA && t - paso < PREVIA) son.cuenta(0);
           for (; i < p.e.length && cuando[i] <= t; i++) {
             const e = p.e[i], a = cuando[i] - PREVIA + 1000, ev = e[0] === 0 ? M.entrada(s, e[1], a) : M.retrocede(s);
+            if (son) son.tecla(e[0] === 0 ? ev : "atras", s.racha);
             if (ev === "mal" || ev === "repite") { golpe = 1; pista.efecto("yo", "mal"); }
             if (s.fin) pista.efecto("yo", "llega");
           }
           golpe = Math.max(0, golpe - paso / 260);
           const meta = Math.max(0, sitio[Math.min(s.i, pal.length - 1)][0] - 1);
           sube += (meta - sube) * (1 - Math.exp(-paso / 90));
-          if (hasta - t > 2000) continue;   // en un salto largo la pista solo dibuja el final, lo que tarda en ponerse al día
+          if (window.__soloSonido || hasta - t > 2000) continue;   // mientras se graba el sonido no se dibuja nada; y en un salto largo la pista solo dibuja el final, lo que tarda en ponerse al día
           const c = cuentas();
           pista.mueve("yo", c.d); pista.marca("yo", { racha: s.racha }); pista.marcha(t >= PREVIA);
           pista.cuadro(t);
@@ -92,7 +94,9 @@
         g.restore(); g.globalAlpha = 1;
         return lienzo;
       },
-      marcador() { const c = cuentas(); return [["ppm", t - PREVIA > 900 ? c.ppm : 0], ["Precisión", c.prec + " %"], ["Faltan", Math.max(0, M.hasta(s) - s.i)]]; }
+      marcador() { const c = cuentas(); return [["ppm", t - PREVIA > 900 ? c.ppm : 0], ["Precisión", c.prec + " %"], ["Faltan", Math.max(0, M.hasta(s) - s.i)]]; },
+      suena() { const ac = new window.AudioContext(); son = window.TypeRaceVista.crearSonido(ac, ac.destination); },
+      oye() {}
     };
     R.reinicia();
     return R;

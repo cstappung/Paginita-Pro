@@ -174,6 +174,7 @@ function reproTetris(p, op) {
   }
   return {
     dur: p.n * TM.PASO, aspecto: op.vertical ? ALTO / ANCHO_V : ALTO / ANCHO, en, pinta: op.vertical ? pintaV : pinta,
+    pieza: () => s.p,
     cifras: () => [["puntos", s.puntos], ["líneas", s.lineas], ["nivel", s.nivel]],
     get fin() { return fin; },
     marcador: () => ({ puntos: s.puntos, tiempo: s.tiempo, extra: `${s.lineas} línea${s.lineas === 1 ? "" : "s"} · nivel ${s.nivel}` })
@@ -873,7 +874,11 @@ function reproBbtan(p, op) {
     plan.push({ f, tiro: tiros[i], ticks, fisica, natural: fisica === natural, apunta, inicio: reloj });
     reloj += apunta + fisica + BB_BAJA;
   }
-  const dur = reloj;
+  const dur = reloj, oye = op.oye;
+  const avisos = oye ? {
+    lanza: () => oye({ k: "lanza" }), item: (b, q) => oye({ k: "recoge", que: q.kind }),
+    dano: (b, muere, antes, sube) => oye(muere ? { k: "rompe", combo: E.combo, sube: sube ? E.mult : 0 } : { k: "golpe", hp: b.hp })
+  } : null;
   let ci = -1, ultimoMs = -1, fase = "apunta", baja = 0, ahora = 0, fantasma = null, tirado = false;
   E = null;
   function avanza(pl, k) {
@@ -892,7 +897,7 @@ function reproBbtan(p, op) {
     ultimoMs = ahora = ms;
     const pl = plan[i], e = ms - pl.inicio;
     if (e < pl.apunta) { fase = "apunta"; baja = 0; return; }
-    if (!tirado) { Bbtan.dispara(E, pl.tiro[0], pl.tiro[1], null, ""); tirado = true; }
+    if (!tirado) { Bbtan.dispara(E, pl.tiro[0], pl.tiro[1], avisos, ""); tirado = true; }
     const ef = e - pl.apunta;
     if (ef < pl.fisica) {
       fase = "tiro";
@@ -986,6 +991,11 @@ function reproBbtan(p, op) {
   }
   return {
     dur, aspecto: op.vertical ? ALTO_V / W : ALTO / W, en, pinta,
+    // Cómo va el tablero, para su música (bbtan/game.js, `animoMusica`).
+    animo() {
+      const vivos = E.blocks.filter(b => b.hp > 0), fondo = Math.max(0, ...vivos.map(b => b.y + b.h));
+      return { filas: vivos.length ? Math.max(0, Math.round((FLOOR - fondo) / Bbtan.ROW)) : 8, bloques: vivos.length, ronda: E.round, disparando: fase === "tiro" };
+    },
     cifras: () => [["ronda", E ? E.round : 1], ["bolas", E ? E.count : 1], ["puntos", E ? E.score : 0]],
     get fin() { return fase === "fin"; },
     marcador: () => ({ puntos: E ? E.round : 1, tiempo: ahora, extra: E ? `${E.count} bola${E.count === 1 ? "" : "s"} · ${E.score.toLocaleString("es-CL")} pts` : "" })

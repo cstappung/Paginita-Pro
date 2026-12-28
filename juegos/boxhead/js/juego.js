@@ -2970,6 +2970,11 @@
     }
   }
   let caeAntes = false, quedanAntes = 0, consejoT = 0;
+  // La música sigue a la partida: enemigos cerca, multiplicador y jefes.
+  function ponMusica() {
+    const hayJefe = [...E.values()].some(e => D.esJefe(e.k));
+    SND.musica(terminado || quienPausa() ? -1 : clamp(E.size / 24, 0, 1) * 0.6 + clamp((yo.mul - 1) / 30, 0, 1) * 0.4, hayJefe);
+  }
   function hud(dt) {
     pasoPremios(dt);
     pasoConsejo(dt);
@@ -3002,9 +3007,7 @@
     $('ptsN').textContent = yo.pts;
     $('chatN').textContent = yo.chat;
     $('chatN').parentNode.classList.toggle('pulso', chatPulso > 0.3);
-    // La música sigue a la partida: enemigos cerca, multiplicador y jefes.
-    const hayJefe = [...E.values()].some(e => D.esJefe(e.k));
-    SND.musica(terminado || quienPausa() ? -1 : clamp(E.size / 24, 0, 1) * 0.6 + clamp((yo.mul - 1) / 30, 0, 1) * 0.4, hayJefe);
+    ponMusica();
     // Consejos que dependen de dónde se está.
     if (!cfg.mirando && yo.v && !yo.muerto) {
       if (tiendaCerca()) consejo('tienda');
@@ -3418,7 +3421,8 @@
   }
   /* ---------- Repetición ----------
      Una partida guardada, rehecha en este mismo lienzo y al ritmo de quien la
-     pide (el panel de Videos): sin bucle propio, sin sonido y sin guardar.
+     pide (el panel de Videos): sin bucle propio y sin guardar; suena solo si le
+     piden `suena` (el video con sonido).
      `repite` queda puesto: es lo que apaga las medallas, el récord y el envío. */
   if (REPITE) window.__repite = p => {
     const mapa = p && D.ORDEN_MAPAS[p.m];
@@ -3456,6 +3460,8 @@
         return cv;
       },
       marcador: () => [['Ronda', nivelLocal], ['Bajas', yo.k], ['Puntos', yo.pts | 0]],
+      suena(op) { SND.ponMusica(!!op.musica, 0.6); SND.inicia(); return SND.cargando; },
+      oye: ponMusica,
     };
     R.reinicia();
     return R;

@@ -713,14 +713,14 @@ function frame(ts) {
 
 /* =========================================================
    REPETICIÓN: una partida guardada, rehecha en este mismo lienzo y a paso
-   de quien la pide. Sin bucle propio, sin sonido y sin mandar ni guardar
-   nada: cada toque entra por `hit`, en su tick, como si lo diera la mano.
+   de quien la pide. Sin bucle propio y sin mandar ni guardar nada, y
+   callada hasta que le pidan `suena` (el video con sonido): cada toque entra por `hit`, en su tick, como si lo diera la mano.
    ========================================================= */
 if (REPITE) window.__repite = p => {
   const acciones = M.decodifica(p.g);
   if (!acciones) throw new Error('jugadas ilegibles');
   mode = 'touch'; H = 1280; W = 720; DPR = 1.5; cv.width = W * DPR; cv.height = H * DPR; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); rowH = H / M.FILAS; laneW = W / 4;
-  let i = 0, visto = 0;
+  let i = 0, visto = 0, suena = false;
   const aplica = E => {
     for (; i < acciones.length && acciones[i].t === E.t; i++) {
       const a = acciones[i];
@@ -742,11 +742,18 @@ if (REPITE) window.__repite = p => {
     avanza(ms) {
       update(ms / 1000); visto += ms / 1000;
       const E = G.E;
-      while (E.evq.length && E.evq[0].row - 1 <= G.vp) { const e = E.evq.shift(); if (e.arr) G.arrT = { arr: e.arr, row: e.row }; }
+      while (!suena && E.evq.length && E.evq[0].row - 1 <= G.vp) { const e = E.evq.shift(); if (e.arr) G.arrT = { arr: e.arr, row: e.row }; }
       if (ms > 1000) FX.ripples.length = FX.texts.length = FX.chispas.length = 0;
     },
     pinta() { render(visto); visto = 0; return cv; },
-    marcador: () => [['Puntos', G.E.score]]
+    marcador: () => [['Puntos', G.E.score]],
+    // Falta que baje el piano, o la pista y el instrumento de un nivel nuevo.
+    suena() {
+      const S = M.actual(G.E);
+      suena = true; save.muted = false; AC = null; pistaG = null; ensureAudio(); loadSamples(); if (S.nueva) cargaNivel(S);
+      return () => loadedN + failedN < SAMPLE_NAMES.length || !!pista && pista.estado === 'carga' || Object.values(voces).some(v => !v.buf);
+    },
+    oye() {}
   };
   R.reinicia();
   return R;

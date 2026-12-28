@@ -365,7 +365,8 @@ function pintaCuadro(dt) {
 
 /* ---------- Repetición ----------
    Una partida guardada, rehecha en este mismo mundo y a paso de quien la
-   pide: sin bucle propio, sin sonido y sin mandar ni guardar nada. Los
+   pide: sin bucle propio y sin mandar ni guardar nada; suena solo si le
+   piden `suena`, y `oye` lleva la música en cada paso. Los
    textos que en el juego flotan sobre el lienzo se dibujan encima. */
 function repite(p) {
   const jugadas = M.decodifica(p.j); if (!jugadas) throw new Error('jugadas ilegibles');
@@ -397,7 +398,9 @@ function repite(p) {
       g.globalAlpha = 1; if (E.rareza) letrero(RAREZA[E.rareza.id].slice(0, 2).join(' '), 360 * u, 330 * u, 46 * u, '#ffffff');
       return c;
     },
-    marcador: () => [['Puntos', E.puntos], ['Largo', E.cuerpo.length]]
+    marcador: () => [['Puntos', E.puntos], ['Largo', E.cuerpo.length]],
+    suena(op) { mudo = false; prog.modo = p.m; ac = null; audio(); if (!op.musica) musGan.gain.value = 0; },
+    oye: () => musica()
   };
   R.reinicia(); return R;
 }

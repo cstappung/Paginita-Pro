@@ -42,7 +42,9 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
      antes del primer toque, y todo queda a 44 100 en cualquier equipo. */
   const Mudo = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext;
   const deco = Mudo ? new Mudo(1, 1, 44100) : null;
-  async function baja(nombre) {
+  let bajando = 0;
+  async function baja(nombre) { bajando++; try { return await trae(nombre); } finally { bajando--; } }
+  async function trae(nombre) {
     const r = await fetch(url('audio/' + nombre + '.mp3')); if (!r.ok) throw new Error(nombre + ' ' + r.status);
     const b = await r.arrayBuffer();
     return new Promise((si, no) => { const p = deco.decodeAudioData(b, si, no); if (p && p.catch) p.catch(no); });
@@ -333,6 +335,8 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
 
   return {
     listo,
+    /* Falta bajar algo (el video con sonido se detiene a esperarlo). */
+    bajando: () => bajando > 0,
     despierta() { abre(); sigue(); },
     nivel(trazado) {
       infinito = !!trazado.tramos; ponArma(trazado.arma || 'katana'); if (pistola || infinito) pideTira('pistola', PISTOLA); if (maza || infinito) pideTira('martillo', MARTILLO); guardada = null;

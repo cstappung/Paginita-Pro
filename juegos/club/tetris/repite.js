@@ -26,6 +26,7 @@
     if (p.ab) throw new Error('Esa batalla se abandonó: no hay nada que ver.');
     const jug = lee(p.e), lienzo = document.createElement('canvas'), g = lienzo.getContext('2d');
     lienzo.width = W; lienzo.height = H;
+    let son = null, seco = false, px = null;
     let m, s, fx, i, blando, fin, resto, misiles, golpes, carteles, furia, reloj;
     const rotulo = (t, c, sub, dura) => { carteles = [{ t, c, sub, v: dura || 1300, de: dura || 1300 }]; };
     // El centro de cada pozo, para los ataques que vuelan de uno a otro.
@@ -35,14 +36,25 @@
     function eventos() {
       for (const ev of s.eventos.splice(0)) {
         fx.evento(ev);
+        if (son) suena(ev);
         if (ev.e !== 'fija') continue;
         const txt = ev.pc ? '¡Pozo limpio!' : ev.ts && ev.n ? 'T-spin' : ev.n === 4 ? '¡TETRIS!' : ev.combo > 1 ? `Combo ×${ev.combo}` : '';
         if (txt) rotulo(txt, ev.n === 4 ? '#ffd75a' : '#c39bff', '', 1000);
       }
+      if (son) { if (m.cambios.some(c => c.de === 0)) son.fijado(); else if (m.cambios.some(c => c.a === 0)) son.teApuntan(); }
       m.cambios.length = 0; m.caidas.length = 0;
-      for (const a of m.ataques.splice(0)) misiles.push({ de: a.de, a: a.a, n: a.n, t: 0 });
-      for (const k of m.kos.splice(0)) if (k.de === 0) rotulo('K.O.', COLOR[0], 'a ' + m.nombres[k.a], 1500);
-      const fu = m.furia(); if (fu > furia) { furia = fu; if (!carteles.length) rotulo(`Furia ×${(fu / 100).toLocaleString('es-CL')}`, '#ff7a3d', '', 1100); }
+      for (const a of m.ataques.splice(0)) { misiles.push({ de: a.de, a: a.a, n: a.n, t: 0 }); if (son && a.a === 0) son.alarma(a.n); if (son && a.de === 0) son.envia(a.n); }
+      for (const k of m.kos.splice(0)) { if (k.de === 0) rotulo('K.O.', COLOR[0], 'a ' + m.nombres[k.a], 1500); if (son && k.a !== 0) son.ko(k.de === 0); }
+      const fu = m.furia(); if (fu > furia) { furia = fu; if (son) son.furia(); if (!carteles.length) rotulo(`Furia ×${(fu / 100).toLocaleString('es-CL')}`, '#ff7a3d', '', 1100); }
+    }
+    // Los efectos de game.js (`eventos`), para el video con sonido.
+    function suena(ev) {
+      if (ev.e === 'gira') son.gira(s.p && s.p.t, s.p && s.p.x);
+      else if (ev.e === 'guarda') son.guarda();
+      else if (ev.e === 'seco') { seco = true; son.seco(ev.a - ev.de, ev.celdas[0][0]); }
+      else if (ev.e === 'nivel') son.nivel();
+      else if (ev.e === 'basura') son.impacto(ev.n);
+      else if (ev.e === 'fija') { if (ev.n || ev.ts) son.linea(ev.n, ev.combo, ev.ts, ev.pc, ev.b2b); else if (!seco) son.fija(Math.min(1, FX.altura(s) / 20), ev.bloq && ev.bloq[0] && ev.bloq[0][0]); seco = false; }
     }
     const R = {
       dur: p.n * TM.PASO + FINAL, ancho: W, alto: H,
@@ -62,6 +74,7 @@
             s.blando = blando;
             fin = m.paso();
             eventos();
+            if (son) { const q = s.p; if (q && px && q.t === px.t && q.y >= px.y && q.x !== px.x) son.mueve(q.x); px = q && { t: q.t, x: q.x, y: q.y }; }
             if (fin) { const r = TV.resultadoElo(m, fin.gano); rotulo(`${r.lugar}.º lugar`, r.lugar === 1 ? '#ffd75a' : '#ffffff', `ELO ${r.nuevo} (${r.delta < 0 ? '−' : '+'}${Math.abs(r.delta)})`, FINAL + 500); }
           }
           if (resto < 1500) fx.paso(TM.PASO);
@@ -115,7 +128,9 @@
         }
         return lienzo;
       },
-      marcador: () => [['Líneas', s.lineas], ['KO', m.ko[0]], ['ELO', fin ? TV.resultadoElo(m, fin.gano).nuevo : p.r]]
+      marcador: () => [['Líneas', s.lineas], ['KO', m.ko[0]], ['ELO', fin ? TV.resultadoElo(m, fin.gano).nuevo : p.r]],
+      suena() { const ac = new window.AudioContext(); son = FX.crearSonido(ac, ac.destination); },
+      oye() {}
     };
     R.reinicia();
     return R;

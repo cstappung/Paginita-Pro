@@ -1529,11 +1529,11 @@
 
   // ------------------------------ Repetición ------------------------------
   // Una partida guardada, rehecha en este mismo lienzo y al ritmo de quien la pide (el
-  // panel de Videos): sin bucle propio, sin sonido y sin guardar ni mandar nada.
+  // panel de Videos): sin bucle propio y sin guardar ni mandar nada; suena solo con `suena`.
   if (PARAMS.get('repite') === '1') {
     window.__repite = p => {
       const vista = { vt: 0, selected: null, placing: null, mouse: null, lw: 1 };
-      let R, resto, cartel, tras = 0;
+      let R, resto, cartel, tras = 0, suena = false;
       cv.width = W * 2; cv.height = H * 2;
       // El cuadro: el reino entero arriba y, abajo, una cámara que sigue de cerca al jefe
       // o al enemigo que va más adelante.
@@ -1560,7 +1560,7 @@
         avanza(ms) {
           resto += ms / 1000; vista.vt += ms / 1000; tras += ms / 1000;
           if (cartel && (cartel.v -= ms / 1000) <= 0) cartel = null;
-          while (resto >= STEP) { resto -= STEP; if (!R.paso()) { resto = 0; break; } if (R.game.events.length) avisa(); }
+          while (resto >= STEP) { if (suena && !R.game.sounds) R.game.sounds = []; resto -= STEP; if (!R.paso()) { resto = 0; break; } if (R.game.events.length) avisa(); }
         },
         pinta() {
           PD.Render.frame(ctx, R.game, vista);
@@ -1580,7 +1580,18 @@
           const u = CW / W; q.strokeStyle = 'rgba(255,225,77,.75)'; q.lineWidth = 4; q.strokeRect(x * u, y * u, aw * u, ah * u);
           return cuadro;
         },
-        marcador: () => [['Ronda', R.game.active ? R.game.round + 1 : R.game.round], ['Vidas', R.game.lives], ['Oro', Math.floor(R.game.money)]]
+        marcador: () => [['Ronda', R.game.active ? R.game.round + 1 : R.game.round], ['Vidas', R.game.lives], ['Oro', Math.floor(R.game.money)]],
+        suena(op) {
+          const G = R.game;
+          suena = true; AU.setMuted(false); AU.setVolumes(0.9, op.musica ? 0.7 : 0);
+          if (op.musica) AU.playMusic(G.L.musica !== undefined ? G.L.musica : G.li); else AU.stopMusic();
+          AU.init();
+        },
+        oye() {
+          const G = R.game, q = G.sounds || [];   // la prueba puede empezar de nuevo la partida, con otro `game`
+          for (let i = 0; i < q.length; i += 2) AU.play(q[i], q[i + 1]);
+          q.length = 0; AU.setIntensity(G.bosses.length && !G.over ? 1 : 0);
+        }
       };
       rep.reinicia();
       rep.dur = R.total * 1000 / 60 + 1200;

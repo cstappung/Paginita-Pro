@@ -835,7 +835,8 @@
 
   /* ---------- Repetición ----------
      Una partida guardada, rehecha en este mismo lienzo y a paso de quien la
-     pide: sin bucle propio, sin sonido y sin mandar ni guardar nada. */
+     pide: sin bucle propio y sin mandar ni guardar nada. Suena solo con `suena`
+     (el video con sonido); después, `oye` lleva la música en cada paso. */
   if (REPITE) window.__repite = p => {
     const jugadas = M.decodifica(p.j);
     if (!jugadas) throw new Error('jugadas ilegibles');
@@ -857,7 +858,9 @@
         }
       },
       pinta(t) { dibuja(t, clamp(acc / PASO_MS, 0, 1)); return lienzo; },
-      marcador: () => [['Puntos', E.puntos], ['Nivel', E.nivel]]
+      marcador: () => [['Puntos', E.puntos], ['Nivel', E.nivel]],
+      suena(op) { mudo = false; ac = sirena = null; audio(); if (!op.musica) musGan.gain.value = 0; },
+      oye() { musica(); suenaOjos(ac.currentTime * 1000); }
     };
     R.reinicia();
     return R;

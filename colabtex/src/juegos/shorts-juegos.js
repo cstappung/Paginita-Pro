@@ -6,9 +6,15 @@
 
    El trato con cada juego (juegos/club/CLAUDE.md, «Repeticiones»):
      window.__repite(prueba, fila) → {dur, ancho, alto, reinicia(),
-       avanza(ms), pinta(reloj) → canvas, marcador() → [[nombre, valor]…]}
+       avanza(ms), pinta(reloj) → canvas, marcador() → [[nombre, valor]…],
+       suena({musica}), oye(ms)}
    (o una promesa de eso). Con `?repite=1` el juego no corre solo, no suena,
-   no guarda y no manda nada; el tiempo lo mueve quien lo abrió.
+   no guarda y no manda nada; el tiempo lo mueve quien lo abrió. Suena solo
+   si le piden `suena` (shorts-sonido.js lo hace en un marco aparte, con el
+   audio ya cambiado por el de la cinta): puede devolver una función que dice
+   true mientras le falte bajar algo, y desde ahí se llama a `oye(ms)` después
+   de cada paso, para que siga su música. Ese marco lleva `__soloSonido`:
+   nadie va a llamar a `pinta`.
 
    `abreEnJuego` devuelve lo mismo que `crearRepro` más `destruir()`. */
 import { expande } from "./solo/verifica/prodefender.js";
@@ -23,10 +29,10 @@ const ABRE = { prodefender: expande };
 const ESPERA = 30000;
 
 const espera = ms => new Promise(r => setTimeout(r, ms));
-export async function abreEnJuego(clave, prueba, fila, sigue = () => true) {
+export async function abreEnJuego(clave, prueba, fila, sigue = () => true, soloSonido = false) {
   const marco = document.createElement("iframe");
   marco.className = "jg-sh-marco"; marco.tabIndex = -1; marco.inert = true; marco.setAttribute("aria-hidden", "true");
-  marco.src = DENTRO[clave] + "repite=1&cuenta=repite&invitado=1&embed=1&v=videos-1";
+  marco.src = DENTRO[clave] + "repite=1&cuenta=repite&invitado=1&embed=1&v=videos-2";
   document.body.append(marco);
   try {
     const hasta = performance.now() + ESPERA;
@@ -34,11 +40,11 @@ export async function abreEnJuego(clave, prueba, fila, sigue = () => true) {
     while (!j) {
       if (!sigue()) throw new Error("se eligió otra partida");
       const w = marco.contentWindow;
-      if (w && typeof w.__repite === "function") { if (w.document.fonts) await Promise.race([w.document.fonts.ready, espera(4000)]); j = await w.__repite(ABRE[clave] ? ABRE[clave](prueba) : prueba, fila); }
+      if (w && typeof w.__repite === "function") { w.__soloSonido = soloSonido; if (w.document.fonts && !soloSonido) await Promise.race([w.document.fonts.ready, espera(4000)]); j = await w.__repite(ABRE[clave] ? ABRE[clave](prueba) : prueba, fila); }
       else if (performance.now() > hasta) throw new Error("el juego no terminó de cargar");
       else await espera(60);
     }
-    return envuelve(j, () => marco.remove());
+    return Object.assign(envuelve(j, () => marco.remove()), { ventana: marco.contentWindow });
   } catch (e) { marco.remove(); throw e; }
 }
 
@@ -77,6 +83,7 @@ export function envuelve(j, destruir) {
       ctx.restore();
     },
     cifras: () => j.marcador(),
+    suena: j.suena && (op => j.suena(op)), oye: ms => j.oye && j.oye(ms),
     get fin() { return t >= j.dur; }
   };
 }

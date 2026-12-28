@@ -52,10 +52,16 @@
     const J = p.j.map(j => [j[0], j[1], j[2], j[3], j[4]]), en = []; let suma = 500;
     for (const j of J) { suma += Math.max(VIAJE + 80, Math.min(PIENSA, Number.isFinite(j[4]) ? j[4] : 1200)); en.push(suma); }
 
-    let E, i, t, rotos, puestas, cartel;
+    let E, i, t, rotos, puestas, cartel, son = null;
     function hace(j) {
       const antes = E.t.slice(), P = j[0] >= 0 ? E.mano[j[0]] : null, r = j[0] < 0 ? M.usa(E, j[0], j[1], j[2]) : M.coloca(E, j[0], j[1], j[2]);
       if (!r) throw new Error('jugada imposible');
+      if (son) {
+        if (r.poder) (son[window.__trigon.sonidoPoder[r.poder]] || son.pone)();
+        else if (r.lineas) son.borra(r.lineas, E.racha);
+        else son.pone(P ? P.f : 0, r.casillas && r.casillas.length ? r.casillas.reduce((s, q) => s + M.plano(M.CELDAS[q].x, M.CELDAS[q].y)[0], 0) / r.casillas.length / M.LADO : 0);
+        if (E.fin) son.fin();
+      }
       (r.borradas || []).forEach((q, n) => rotos.push({ q, v: antes[q] || (P ? P.f + 1 : 1), t: en[i] + (n % 12) * 12 }));
       if (r.casillas) puestas = { t: en[i], c: r.casillas };
       if (r.lineas) cartel = { t: en[i], a: '+' + r.suma, b: r.lineas > 1 ? r.lineas + ' líneas' : E.racha > 1 ? 'Racha ×' + E.racha : '' };
@@ -91,7 +97,9 @@
         }
         return c;
       },
-      marcador: () => [['Puntos', E.puntos], ['Líneas', E.lineas]]
+      marcador: () => [['Puntos', E.puntos], ['Líneas', E.lineas]],
+      suena(op) { window.__trigon.suena(op); son = window.__trigon.sonidos; },
+      oye() {}
     };
     R.reinicia(); return R;
   };

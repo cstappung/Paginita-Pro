@@ -176,7 +176,7 @@ if (REPITE) window.__repite = async p => {
   if (!p || p.v !== motor.VERSION) throw new Error('La carrera es de otra versión de FILO.');
   await pon(p.l);
   if (!ctx || ctx.nivel !== p.l) throw new Error('Ese nivel de FILO no se pudo abrir.');
-  let L, entrada, n, dt;
+  let L, entrada, n, dt, suena = false;
   ctx.mira = () => entrada || est;
   const reloj = ms => `${Math.floor(ms / 60000)}:${(ms % 60000 / 1000).toFixed(2).padStart(5, '0').replace('.', ',')}`;
   const R = {
@@ -193,12 +193,16 @@ if (REPITE) window.__repite = async p => {
         acc -= DT; entrada = L.paso();
         if (L.error) throw new Error(L.error);
         motor.paso(est, entrada);
-        for (const ev of est.ev) for (const m of lista()) m.evento?.(ev, est);
+        for (const ev of est.ev) { for (const m of lista()) m.evento?.(ev, est); if (suena) oido.evento(ev, est); }
       }
       if (n >= p.n || est.fin) acc = DT;
     },
     pinta() { cuadroDe(Math.min(.1, dt), Math.min(1, acc / DT)); dt = 0; return lienzo; },
-    marcador: () => est.inf ? [['Metros', Math.floor(est.inf.metros)], ['Enemigos', est.inf.bajas]] : [['Tiempo', reloj(motor.tiempo(est))], ['Enemigos', est.malos.filter(q => !q.vivo).length]]
+    marcador: () => est.inf ? [['Metros', Math.floor(est.inf.metros)], ['Enemigos', est.inf.bajas]] : [['Tiempo', reloj(motor.tiempo(est))], ['Enemigos', est.malos.filter(q => !q.vivo).length]],
+    /* El video con sonido: en la repetición `oido` no está en la lista (ni se
+       dibuja nada en esa pasada), así que se lo lleva desde aquí. */
+    suena(op) { suena = true; oido.ajusta({ volumen: 1, musica: op.musica ? 1 : 0 }); oido.nivel(ctx.trazado); oido.reinicia(est); oido.cambia('juega'); oido.despierta(); return oido.bajando; },
+    oye(ms) { oido.cuadro(est, ms / 1000); }
   };
   R.reinicia();
   return R;
