@@ -6,10 +6,19 @@
 // `salta`, `agachaYa`, `correYa`). Devuelve lo que pasó, para el sonido y el arma.
 
 export const ANDA = 4.7, CORRE = 7.2, BRINCO = 6.5, RADIO = 0.36, ALTO = 1.7, GACHO = 1.05;
-const DESLIZA = 9.2, FRENO = 6.6, DURA_DESLIZ = 0.8, COYOTE = 0.1, ANTES = 0.13;
+const DESLIZA = 9.2, FRENO = 6.6, DURA_DESLIZ = 0.86, EMPUJE = 26, COYOTE = 0.1, ANTES = 0.13;
 const lim = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v), suave = t => t * t * (3 - 2 * t);
 
-export const cuerpo = () => ({ suelo: true, piso: 0, corriendo: false, agachado: false, desliz: 0, frio: 0, tope: ANDA, aire: 0, salto: 0, alDeslizar: 0, sube: null, zancada: 0, altoFis: ALTO, lat: 0, ade: 0 });
+// Un valor que persigue a otro sin tirones: resorte con amortiguación crítica,
+// resuelto exacto (igual a 30 que a 144 Hz). Al revés de una curva exponencial,
+// parte desde la velocidad que traía, y por eso no se ve el corte al empezar.
+export class Muelle {
+  constructor(x = 0) { this.x = x; this.v = 0; }
+  pon(x) { this.x = x; this.v = 0; return x; }
+  paso(meta, w, dt) { const d = this.x - meta, e = Math.exp(-w * dt), t = (this.v + w * d) * dt; this.v = (this.v - w * t) * e; return (this.x = meta + (d + t) * e); }
+}
+
+export const cuerpo = () => ({ suelo: true, piso: 0, corriendo: false, agachado: false, desliz: 0, envion: 0, frio: 0, tope: ANDA, aire: 0, salto: 0, alDeslizar: 0, sube: null, zancada: 0, altoFis: ALTO, lat: 0, ade: 0 });
 
 export function mueve(y, dt, c, { solidos, puedeCorrer = true, caido = false, quieto = false, patas = false, lento = 1, soloAnda = false } = {}) {
   const p = y.p, v = y.v, ev = {}, fx = -Math.sin(y.yaw), fz = -Math.cos(y.yaw), rx = -fz, rz = fx;
@@ -37,7 +46,9 @@ export function mueve(y, dt, c, { solidos, puedeCorrer = true, caido = false, qu
   // De lado y hacia atrás se avanza algo menos.
   const kx = 0.94, ky = my < 0 ? 0.84 : 1, tx = (rx * mx * kx + fx * my * ky) * y.tope, tz = (rz * mx * kx + fz * my * ky) * y.tope;
   if (y.desliz > 0) {
-    y.desliz -= dt; const s = Math.max(0, Math.hypot(v.x, v.z) - FRENO * dt);
+    // El envión entra en unas centésimas (`envion` es lo que falta ganar) y después se frena.
+    const gana = Math.min(y.envion, EMPUJE * dt); y.envion -= gana;
+    y.desliz -= dt; const s = Math.max(0, Math.hypot(v.x, v.z) + (gana > 0 ? gana : -FRENO * dt));
     let a = Math.atan2(v.z, v.x); // se puede ir doblando un poco
     if (hay > 0.2) { let d = Math.atan2(tz, tx) - a; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) < 2) a += lim(d, -1.2 * dt, 1.2 * dt); }
     v.x = Math.cos(a) * s; v.z = Math.sin(a) * s;
@@ -80,7 +91,7 @@ export function mueve(y, dt, c, { solidos, puedeCorrer = true, caido = false, qu
   return ev;
 }
 function desliza(y, l, patas, ev) {
-  const q = Math.max(l, DESLIZA + (patas ? 1 : 0)); y.v.x *= q / l; y.v.z *= q / l;
+  y.envion = Math.max(0, DESLIZA + (patas ? 1 : 0) - l);
   y.desliz = DURA_DESLIZ + (patas ? 0.15 : 0); y.alDeslizar = 0; y.corria = 0; y.agachado = true; ev.desliza = 1;
 }
 const cabeParado = (y, s) => s.cabe(y.p.x, y.p.y + 0.02, y.p.z, 0.3, ALTO, true);

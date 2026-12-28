@@ -26,5 +26,20 @@ export class Resorte {
   empuja(L, f = 1) { for (let i = 0; i < L.length; i++) this.v[i] += L[i] * f; }
   quieto() { this.x.fill(0); this.v.fill(0); this.m.fill(0); }
 }
+// Lo que falta para llegar: cuando una pista empieza, se corta o cambia, el salto
+// se guarda aquí y se va soltando. La figura parte de donde estaba, con la
+// velocidad que traía, y nunca se teletransporta.
+export class Resto {
+  constructor(n, w = 15) { this.x = new Float64Array(n); this.v = new Float64Array(n); this.a = new Float64Array(n); this.va = new Float64Array(n); this.w = w; }
+  // `s` es lo que pide la pista y sale corregido; `corte`: este cuadro cambió de pista
+  paso(s, corte, dt) {
+    const e = Math.exp(-this.w * dt);
+    for (let i = 0; i < s.length; i++) {
+      if (corte) { this.x[i] = this.a[i] - s[i]; this.v[i] = this.va[i]; }
+      const t = (this.v[i] + this.w * this.x[i]) * dt; this.v[i] = (this.v[i] - this.w * t) * e; this.x[i] = (this.x[i] + t) * e; s[i] += this.x[i]; if (dt > 0) this.va[i] = tope((s[i] - this.a[i]) / dt, -400, 400); this.a[i] = s[i];
+    } return s;
+  }
+  quieto() { this.x.fill(0); this.v.fill(0); this.a.fill(0); this.va.fill(0); }
+}
 // Las claves de una pista en orden y dentro de [0, 1]; lo usan los tests.
 export const enOrden = (K) => K.every((k, i) => k[0] >= 0 && k[0] <= 1 && (!i || k[0] >= K[i - 1][0]));
