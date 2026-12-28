@@ -1,12 +1,13 @@
-import { Muestras, TIRO, MANOS } from './muestras.js';
-// Todo lo que suena. Cada efecto está hecho con osciladores y ruido, y encima
-// van los grabados de `muestras.js`: si uno no está, suena el de aquí. `volumen.js` envuelve el destino, así que el volumen y el
+import { Muestras, MANOS } from './muestras.js';
+// Todo lo que suena. Lo normal es que suene lo grabado (`muestras.js`); el mismo efecto hecho
+// con osciladores y ruido está aquí de respaldo, para cuando el archivo no llega. `volumen.js` envuelve el destino, así que el volumen y el
 // silencio de la página mandan también aquí.
 const R = Math.random, A = (a, b) => a + (b - a) * R();
 const nota = n => 440 * 2 ** ((n - 69) / 12);
 
 export class Audio {
-  constructor() { this.ctx = null; this.vivas = 0; this.lento = new Map(); }
+  constructor(mapa) { this.ctx = null; this.vivas = 0; this.lento = new Map(); this.mar = mapa === 'balneario'; this.mue = new Muestras(mapa); }
+  prepara() { return this.lista ||= this.mue.baja(); }
   // un navegador solo deja sonar después de un gesto
   arranca(armas) {
     if (this.ctx) { this.ctx.resume?.(); return; }
@@ -19,12 +20,12 @@ export class Audio {
     const L = c.sampleRate * 1.7 | 0, ir = c.createBuffer(2, L, c.sampleRate);
     for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let y = 0; for (let i = 0; i < L; i++) { y += (A(-1, 1) - y) * (.55 - .4 * i / L); d[i] = y * (1 - i / L) ** 3.2; } }
     this.eco = c.createConvolver(); this.eco.buffer = ir; const ge = c.createGain(); ge.gain.value = .5; this.eco.connect(ge).connect(cmp);
-    const s1 = c.createGain(); s1.gain.value = .22; this.fx.connect(s1).connect(this.eco); const s2 = c.createGain(); s2.gain.value = .2; this.arm.connect(s2).connect(this.eco); const s3 = c.createGain(); s3.gain.value = .5; this.mus.connect(s3).connect(this.eco);
+    const s1 = c.createGain(); s1.gain.value = .22; this.fx.connect(s1).connect(this.eco); const s2 = c.createGain(); s2.gain.value = .1; /* los tiros grabados ya traen su cola */ this.arm.connect(s2).connect(this.eco); const s3 = c.createGain(); s3.gain.value = .5; this.mus.connect(s3).connect(this.eco);
     const N = c.sampleRate * 2, b = this.blanco = c.createBuffer(1, N, c.sampleRate), m = this.marron = c.createBuffer(1, N, c.sampleRate);
     const x = b.getChannelData(0), z = m.getChannelData(0); let q = 0; for (let i = 0; i < N; i++) { x[i] = A(-1, 1); q = (q + .02 * x[i]) / 1.02; z[i] = q * 3.5; }
     try { this.armas = armas?.crearSonidos?.(c, this.arm); } catch (e) { console.warn('sonido de armas', e); }
     this.ambiente();
-    this.mue = new Muestras(c); this.mue.baja().then(() => this.aire());
+    this.prepara().then(() => this.aire());
   }
   // el aire grabado entra de a poco sobre el viento de siempre, que baja
   aire() {
@@ -64,14 +65,16 @@ export class Audio {
   raro(n, cada) { const t = performance.now(), v = this.lento.get(n) || 0; if (t - v < cada * 1000) return false; this.lento.set(n, t); return true; }
   dispara(id, pap, p) {
     if (!this.armas) return; let d; if (p) { d = this.lugar(p, 5, 1.1); d.disconnect(); d.connect(this.arm); setTimeout(() => d.disconnect(), 3000); }
-    // el arma mejorada suma, bajito, el brillo de su disparo sintetizado
-    const t = TIRO[id]; if (t && this.mue.toca(t[0], d || this.arm, 1, t[1] * (pap ? .94 : 1), .03)) { if (!pap) return; const g = this.ctx.createGain(); g.gain.value = .4; g.connect(d || this.arm); d = g; setTimeout(() => g.disconnect(), 3000); }
+    const s = this.mue.toca('d-' + id, d || this.arm, 1, pap ? .95 : 1, .025);
+    if (s) {
+      // el tiro nuevo tapa la cola del anterior: en ráfaga, diez colas juntas eran puro barro
+      if (!p) { const v = this.tiro; if (v) v.vol.gain.setTargetAtTime(v.vol.gain.value * .3, this.t, .045); this.tiro = s; }
+      if (pap) this.mue.toca('d-prensada', d || this.arm); return;
+    }
     try { this.armas.dispara(id, { mejorada: !!pap, destino: d }); } catch { /* un sonido no corta el juego */ }
   }
   mano(n, id) {
-    if (!this.ctx) return; const m = MANOS[n];
-    // la misma pieza suena más grave en un arma pesada
-    if (m && this.mue.toca(m[0], this.arm, m[2], m[1] * (.6 + .4 * (this.armas?.peso(id) ?? 1)), .03)) { if (n === 'sacar') this.armas?.prepara(id, false); return; }
+    if (!this.ctx) return; const [clase, vel] = MANOS[id] || ['', 1], m = 'm-' + n; if (this.mue.toca(this.mue.tiene(m + clase) ? m + clase : m, this.arm, 1, vel, .03)) return;
     try { this.armas?.suena(n, { id }); } catch { /* igual */ }
   }
 
@@ -151,7 +154,7 @@ const S = {
   martillo: (a, s, k) => { a.tono({ f: [330, 180], d: .07, g: .5 * k }, s); a.ruido({ f: 1900, q: 2, d: .05, g: .5 * k }, s); }, tabla: (a, s, k) => { cruje(a, s, k, 7); a.ruido({ f: 420, q: 2, d: .2, g: .8 * k }, s); },
   palanca: (a, s) => { a.ruido({ f: 900, q: 3, d: .09, g: .5 }, s); a.tono({ f: [190, 70], d: .24, g: .6, en: .1 }, s); }, energia: (a, s) => { a.tono({ t: 'sawtooth', f: [38, 118], d: 3.2, baja: 2.4, g: .3, a: .5, lp: 700 }, s); for (let i = 0; i < 6; i++) a.ruido({ f: 4200, d: .05, g: .3, en: .2 + R() * 1.4 }, s); campana(a, s, 196, .2, 3, 1.6); },
   tomar: (a, s) => { a.ruido({ f: 1500, d: .05, g: .2 }, s); a.tono({ f: [420, 640], d: .12, g: .2 }, s); }, dial: (a, s) => { a.ruido({ f: 2700, q: 5, d: .03, g: .5 }, s); a.tono({ f: 800, d: .06, g: .12 }, s); },
-  gallinita: (a, s) => { S.cacareo(a, s, .8); campana(a, s, 880, .12, 1.4, .3); }, puerta: (a, s, k) => { a.ruido({ f: [240, 700], q: 5, d: .9, g: .7 * k, a: .1 }, s); a.tono({ f: [90, 45], d: .5, g: .7 * k, en: .75 }, s); },
+  gallinita: (a, s) => { a.suena('cacareo'); a.suena('aparece'); }, puerta: (a, s, k) => { a.ruido({ f: [240, 700], q: 5, d: .9, g: .7 * k, a: .1 }, s); a.tono({ f: [90, 45], d: .5, g: .7 * k, en: .75 }, s); },
   caja: (a, s) => { [60, 64, 67, 72, 69, 74, 71, 76, 72, 79, 77, 81, 84].forEach((n, i) => a.tono({ t: 'triangle', f: nota(n), d: .45, g: .17, en: i * (.13 + i * .011) }, s)); },
   prensa: (a, s) => { for (let i = 0; i < 9; i++) { a.tono({ f: [95, 50], d: .2, g: .6, en: i * .42 }, s); a.ruido({ f: 700, d: .2, g: .25, en: i * .42 + .2 }, s); } campana(a, s, 660, .22, 1.6, 3.9); },
   trampa: (a, s, k) => { for (let i = 0; i < 9; i++) a.ruido({ f: A(1800, 5200), q: 2, d: A(.03, .1), g: .5 * k, en: i * .06 }, s); a.tono({ t: 'sawtooth', f: 100, d: .6, g: .2 * k, lp: 1800 }, s); },
@@ -163,8 +166,10 @@ const S = {
   polluelo: (a, s, k) => { for (let i = 0; i < 3; i++) a.tono({ t: 'sawtooth', f: [A(1500, 1900), A(900, 1200)], d: .1, g: .11 * k, lp: 2600, lt: 'bandpass', q: 2, en: i * .12 }, s); }, clueca: (a, s, k) => { garganta(a, s, { f: 60, d: 2.2, g: .9 * k, abre: 2.2, aire: .8 }); a.tono({ f: [80, 34], d: 1.6, g: .7 * k }, s); },
   ronda: a => { const s = a.mus; a.tono({ f: [55, 52], d: 5, g: .5, a: .05 }, s); [57, 60, 64, 63].forEach((n, i) => campana(a, s, nota(n - 12), .24, 4.2, i * .62)); for (const n of [33, 40, 45]) a.tono({ t: 'sawtooth', f: nota(n), d: 5.2, g: .1, a: 2.2, lp: 460 }, s); },
   finronda: a => { const s = a.mus; [69, 67, 64, 60, 57].forEach((n, i) => { campana(a, s, nota(n - 12), .16, 3, i * .44); a.tono({ t: 'sawtooth', f: nota(n - 24), d: 2.6, g: .06, a: .5, lp: 700, en: i * .44 }, s); }); },
-  plaga: a => { S.ronda(a); for (let i = 0; i < 16; i++) a.tono({ t: 'sawtooth', f: [A(1200, 2300), A(800, 1100)], d: .16, g: .05, lp: 2500, lt: 'bandpass', en: 1 + R() * 3 }, a.mus); },
-  hito: a => { const s = a.mus; [57, 64, 69, 73, 76].forEach((n, i) => campana(a, s, nota(n), .16, 2.8, i * .16)); }, caido: a => { a.tono({ f: [220, 55], d: 1.6, g: .5, lp: 900 }, a.fx); cruje(a, a.fx, .9, 9); }, reanima: a => { [60, 67, 72].forEach((n, i) => campana(a, a.fx, nota(n), .2, 1.2, i * .1)); }, latido: (a, s) => { a.tono({ f: [70, 42], d: .13, g: .7 }, s); a.tono({ f: [62, 38], d: .15, g: .5, en: .2 }, s); },
+  plaga: a => { a.suena('ronda'); for (let i = 0; i < 16; i++) a.tono({ t: 'sawtooth', f: [A(1200, 2300), A(800, 1100)], d: .16, g: .05, lp: 2500, lt: 'bandpass', en: 1 + R() * 3 }, a.mus); },
+  // cada bala que acierta: seco y corto, porque suena veinte veces por segundo
+  acierto: (a, s, k) => a.ruido({ f: 1900, q: 2.5, d: .03, g: .16 * k }, s), 'acierto-cabeza': (a, s, k) => { a.ruido({ f: 2600, q: 3, d: .03, g: .2 * k }, s); a.tono({ f: 1500, d: .09, g: .07 * k }, s); },
+  caido: a => { a.tono({ f: [220, 55], d: 1.6, g: .5, lp: 900 }, a.fx); cruje(a, a.fx, .9, 9); }, reanima: a => { [60, 67, 72].forEach((n, i) => campana(a, a.fx, nota(n), .2, 1.2, i * .1)); }, latido: (a, s) => { a.tono({ f: [70, 42], d: .13, g: .7 }, s); a.tono({ f: [62, 38], d: .15, g: .5, en: .2 }, s); },
   fin: a => { const s = a.mus; [64, 63, 60, 57, 52, 45].forEach((n, i) => { campana(a, s, nota(n - 12), .22, 4, i * .7); a.tono({ t: 'sawtooth', f: nota(n - 24), d: 3, g: .08, a: .5, lp: 520, en: i * .7 }, s); }); },
   amanece: a => { const s = a.mus;[[57, 61, 64], [62, 66, 69], [64, 68, 71], [69, 73, 76]].forEach((ac, i) => ac.forEach(n => { for (const x of [0, 12]) a.tono({ t: x ? 'triangle' : 'sawtooth', f: nota(n - 12 + x), d: 3.4, g: .09, a: .8, lp: 1600, en: i * 1.6 }, s); })); [81, 85, 88, 93].forEach((n, i) => campana(a, s, nota(n), .09, 3, 6 + i * .2)); },
 };

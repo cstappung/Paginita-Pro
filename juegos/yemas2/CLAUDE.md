@@ -79,13 +79,20 @@ Co-op zombies for 1 to 4, two maps («El Nidal», an abandoned egg hatchery, and
 
 ## Recorded sounds
 
-- `sonidos/<name>-<n>.mp3` are ElevenLabs effects laid over the synth in `audio.js`; `js/muestras.js` says how many takes each has and its volume. **Never remove the synth version**: it plays until the file arrives, if it fails, and for every sound with no recording.
-- They are cut by `colabtex/portadas/sonidos-yemas2.cjs <folder with the originals>`, which prints the lines of the table. The prompts are the nodes of the ElevenLabs flow `gWgTBI09KBm3Oxon2gHC` (newer ones are unnamed); a node with a finished take must not be run again, it costs credits. Run them with `generations_count: 1` (the default is 4 and costs four times more).
-- Every firing weapon has its **own** `t-<weapon>` recording (`TIRO`); the Alborada keeps its synth chord. Reloads and hand gestures are the `m-<gesture>` files (`MANOS`: gesture → recording, speed, volume; heavier weapons play it lower). Gestures with no recording (`roce`, `corcho`, `sopla`, `carga-luz`, `corazon-*`) stay synth. **A new weapon needs its `TIRO` line**, a test checks it.
-- **Match loudness, not peak.** A recorded shot is a 5 ms spike: at the synth's peak it sounded 5–9 dB softer and nobody noticed the new shots. The cutter saturates `t-*`/`m-*` until the loudest 100 ms sit at `DENSO` dB under the peak, and the volumes put shots ~1 dB and hands ~4 dB above the synth (K-weighted). Levels were set by measuring, not by ear.
-- The table's order is the download order: shots and hands first.
-- Asking for «three separate shots» gives one shot, so guns ask for a single short one. Voices do come out as several takes; takes that come glued are cut by hand in `CORTES`. The free plan allows about 12 generations a minute.
-- A changed file with the same name needs `V` raised in `muestras.js`. The credit line in the menu (`.cred`) is required by the free plan.
+- Everything you hear is a recording in `sonidos/<name>-<n>.mp3`; `js/muestras.js` says how many takes each has and its volume. The synth in `audio.js` (`S`) and `armas/sonidos.js` is only the fallback. **Never remove it**: it plays until the file arrives, if it fails, and for the few sounds with no recording.
+- **Two sources.** Voices, steps, doors, explosion and ambience are ElevenLabs (`colabtex/portadas/sonidos-yemas2.cjs`; the free plan requires the `.cred` line in the menu; its account has no credits left). Shots `d-<weapon>`, hands `m-<gesture>`, movement, bells and notices are mixes of real CC0 recordings from Freesound, made by `colabtex/portadas/sonidos-yemas2-reales.py` (it downloads the originals; pass names to redo only those). Authors: `ORIGEN-SONIDOS.md`; add there any new one, and only CC0.
+- In that recipe each sound says how loud it must be **in dB as heard in the game**; it measures the result and prints the volume for the table. Do not tune volumes by hand: shots −12 to −18, reloads −21 to −26, hits −28.
+- PR 526 (same day) had its own ElevenLabs shots `t-*` and hands; these replaced them, they are in git history.
+- Pía's complaint was synthetic-sounding guns: only shots had recordings and four weapons shared one. Now each weapon has its own shot with 2 to 4 takes, and `MANOS` picks the hand take by class (`-fusil`, `-precision`). A new gesture in `guiones.js` needs its `m-` recording (a test checks it).
+- **A sound that plays on every bullet hit must be a dry tick** (`acierto`): it used to be a five-note bell and it buried everything else.
+- Your next shot ducks the tail of the previous one (`dispara`), or bursts turn into mud. `golpe()` skips the silence mp3 puts at the start.
+- They download once map and weapons are in, before the first gesture (`prepara`, with an `OfflineAudioContext`), in the order of `ORDEN`. A changed file with the same name needs `V` raised in `muestras.js`.
+
+## First-person smoothness
+
+- **Nothing the camera or the weapon follows may jump in one frame.** Height, slide, crouch, sprint and tilt go through critically damped springs (`Muelle` in `movil.js`, used by `yo.js`); `paraVista()` sends already smoothed 0..1 values. It used to send `desliz` as 0/1 and the weapon turned 25° in one frame. A test walks the whole sequence and fails on jumps.
+- When a track is cut (reload cancelled, weapon picked up) `vista.js` keeps the difference with what was on screen and lets it fade (`Resto`, `RestoMano`). If a track itself makes the hand change grip far away, mark the moment with `salto`.
+- Do not smooth the landing further: the 30 mm hit is what makes a jump feel heavy.
 
 ## Traps
 
