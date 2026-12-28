@@ -82,3 +82,19 @@ test('todo suena por donde dice el juego y nunca directo al parlante', () => {
   const s = S.crearSonidos(ctx, 'mano'); for (let i = 0; i < 30; i++) s.dispara('docena', {}); s.dispara('poche', { mejorada: true, destino: 'lejos' }); s.suena('explosion', { destino: 'lejos' }); s.suena('no-existe'); s.dispara('sarten');
   assert.equal(salidas.filter((x) => x === 'lejos').length, 2); assert.equal(salidas.filter((x) => x === 'mano').length, 30); assert.ok(!salidas.includes('parlante'));
 });
+// Lo que Pía sentía como cortes: al deslizarse el arma giraba 25° en un cuadro y la cámara caía 10 cm.
+test('agacharse, deslizarse, saltar y cambiar de arma no dan tirones', async () => {
+  const Y = (f) => import(pathToFileURL(path.join(RAIZ, 'juegos/yemas2/js', f)).href), { Yo } = await Y('yo.js'), F = await Y('fisica.js'), nada = () => {};
+  const { escena, vista } = escenario(), cam = new THREE.PerspectiveCamera(75, 16 / 9, .05, 100), solidos = new F.Solidos([{ x0: -200, y0: -1, z0: -200, x1: 200, y1: 0, z1: 200 }]);
+  const pa = { camara: cam, companeros: () => [], pega: nada, vista, solidos, vaiven: 1, solo: () => true, suena: nada, alDisparar: nada, empuja: nada, alHerir: nada, zombis: () => [], fx: new Proxy({}, { get: () => nada }), control: { on: {} }, E: {}, sacude: nada };
+  const yo = new Yo(pa, 0), pulsos = {}, c = { on: {}, mov: { x: 0, y: 0 }, gx: 0, gy: 0, corre: false, pulso: (k) => { const v = pulsos[k]; pulsos[k] = 0; return !!v; } }, dt = 1 / 120; yo.saca(true);
+  let A, B; const q = () => vista.arma?.grupo.parent, anda = (que, seg, tope, giro) => {
+    for (let i = 0; i < seg * 120; i++) {
+      yo.paso(dt, c); yo.camara(cam, 75, dt); vista.paso(dt, yo.paraVista()); escena.updateMatrixWorld(true); const g = q(), n = { y: cam.position.y, g: g && g.getWorldQuaternion(new THREE.Quaternion()) };
+      if (tope && A && B) { const s = Math.abs(n.y - 2 * B.y + A.y) * 1000; assert.ok(s < tope, `${que}: la cámara salta ${s.toFixed(1)} mm`); if (n.g && B.g) { const r = B.g.angleTo(n.g) * 57.3; assert.ok(r < giro, `${que}: el arma gira ${r.toFixed(1)}° en un cuadro`); } }
+      A = B; B = n;
+    }
+  };
+  anda('quieto', 1); c.mov.y = 1; c.corre = true; anda('corre', 1); pulsos.agacha = 1; anda('desliza', 1.1, 25, 5); anda('sigue', .6, 25, 5);
+  pulsos.salta = 1; anda('salta', 1.1, 50, 6); c.mov.y = 0; c.corre = false; anda('frena', .6, 25, 5); pulsos.agacha = 1; anda('se agacha', .7, 15, 4); vista.destruir();
+});

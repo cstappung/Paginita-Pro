@@ -10,8 +10,27 @@ test("cada toma anunciada existe y no sobra ningún archivo", async () => {
   for (const f of debe) assert.ok(fs.statSync(path.join(DIR, f)).size > 500, f);
 });
 
-test("cada grabación reemplaza un sonido que el juego toca", async () => {
-  const { MUESTRAS, TIRO } = await carga("muestras.js");
-  const audio = fs.readFileSync(path.join(RAIZ, "js/audio.js"), "utf8"), tiros = new Set(Object.values(TIRO).map((t) => t[0]));
-  for (const n of Object.keys(MUESTRAS)) assert.ok(n === "ambiente" || tiros.has(n) || new RegExp(`\\b${n}: \\(?a`).test(audio), n);
+test("cada grabación reemplaza un sonido que el juego toca, y ninguno queda sin respaldo", async () => {
+  const { MUESTRAS } = await carga("muestras.js"), { ARSENAL } = await carga("arsenal.js");
+  const { NOMBRES } = await import(require("url").pathToFileURL(path.join(RAIZ, "armas/sonidos.js")).href);
+  const audio = fs.readFileSync(path.join(RAIZ, "js/audio.js"), "utf8");
+  for (const n of Object.keys(MUESTRAS)) {
+    if (n === "ambiente" || n === "d-prensada") continue;
+    if (n.startsWith("d-")) assert.ok(ARSENAL[n.slice(2)], n);
+    else if (n.startsWith("m-")) assert.ok(NOMBRES.includes(n.slice(2).replace(/-(fusil|precision)$/, "")), n);
+    else assert.ok(/^camp\d$/.test(n) || new RegExp(`(\\b|')${n}'?: \\(?a`).test(audio), n);
+  }
+});
+
+test("todas las armas tienen su disparo y todos sus gestos grabados", async () => {
+  const { MUESTRAS, MANOS } = await carga("muestras.js"), { ARSENAL } = await carga("arsenal.js");
+  const { NOMBRES } = await import(require("url").pathToFileURL(path.join(RAIZ, "armas/sonidos.js")).href);
+  for (const id of Object.keys(ARSENAL)) if (id !== "sarten") { assert.ok(MUESTRAS["d-" + id], id); assert.ok(MANOS[id], id); }
+  // el golpe del sartén y las explosiones suenan por `suena`, no por las manos
+  for (const n of NOMBRES) if (n !== "zas" && n !== "explosion") assert.ok(MUESTRAS["m-" + n], n);
+});
+
+test("lo grabado no pesa más de lo que un teléfono baja en el menú", async () => {
+  const peso = fs.readdirSync(DIR).reduce((s, f) => s + fs.statSync(path.join(DIR, f)).size, 0);
+  assert.ok(peso < 3e6, `${(peso / 1e6).toFixed(2)} MB`);
 });
