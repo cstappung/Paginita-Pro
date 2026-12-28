@@ -212,7 +212,7 @@ export function crearShorts(ctx) {
   }
   function cuadro(ahora) {
     raf = muerto || !repro ? 0 : requestAnimationFrame(cuadro);
-    const dt = Math.min(200, ahora - antes); antes = ahora;
+    const dt = Math.max(0, Math.min(200, ahora - antes)); antes = ahora;   // el primer cuadro puede traer una hora anterior a la del botón
     if (!raf || grabando || !el.isConnected || taller.hidden) return calla();
     if (corre && !prepara) { v += dt; if (v >= g.total) { if (demora > 1500) { v = g.total; pausa(true); } else v = 0; } }   // si volver al principio es lento, se queda al final
     sincroniza();
