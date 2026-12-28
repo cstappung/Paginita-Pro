@@ -146,7 +146,8 @@ export class Enjambre {
     }
     if (z.ven != null) return this.ventana(z, dt, pie);
     if (z.cd > 0) z.cd -= dt;
-    let m = null, d = 1e9; for (const j of metas) { const e = Math.hypot(j.x - z.x, j.z - z.z) + Math.abs(j.y - z.y) * 2; if (e < d) { d = e; m = j; } }
+    let m = null, d = 1e9; for (const j of metas) { const e = Math.hypot(j.x - z.x, j.z - z.z) + Math.abs(j.y - z.y) * 2 - (j.uid === 'huevo' && z.id % 3 ? 7 : 0); // dos de cada tres prefieren el huevito
+      if (e < d) { d = e; m = j; } }
     if (this.especial(z, dt, m, d, pie)) return;
     if (z.est === 'ataca') {
       const a = z.p; z.p += dt / TARDA[z.tipo]; if (m) this.gira(z, Math.atan2(m.x - z.x, m.z - z.z), dt * 5);
