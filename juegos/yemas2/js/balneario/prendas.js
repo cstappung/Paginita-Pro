@@ -1,4 +1,4 @@
-// Los objetos de «El huevito de la Reina»: la caja fuerte, las pinturas de
+// Los objetos de «La Ofrenda»: la caja fuerte, las pinturas de
 // algas, las luces de la piscina, los ojos de los espejos, las dos piezas, las
 // tomas de tierra, los rieles, el carrito, los focos, la ola y la tinta.
 // Aquí solo se construyen y se mueven; quién decide es mision.js.
@@ -149,12 +149,12 @@ export class Carrito {
   /** c: E.mq.cz; f: parte de la misión. `lib`: si el final se llevó el huevo a otra parte {x,y,z,yaw,esc,abre,...}. */
   paso(dt, c, f, fx) {
     this.t += dt; const T = this.t, antes = this.s; this.s = Math.abs(c.s - this.s) > 6 ? c.s : va(this.s, c.s, 9, dt); const ds = this.s - antes, p = B.enRuta(this.s), vel = dt ? ds / dt : 0; this.v = va(this.v, vel, 6, dt); this.x = p.x; this.z = p.z; this.yaw = p.yaw; this.g.position.set(p.x, 0.02, p.z); this.g.rotation.y = p.yaw; this.ru.forEach(r => { r.rotation.x += ds / 0.24; });
-    const mu = Math.min(1, Math.abs(this.v)); this.gol = Math.max(0, this.gol - dt * 3); this.caja.rotation.z = Math.sin(this.s * 5) * 0.014 * mu + Math.sin(T * 31) * 0.05 * this.gol; this.caja.rotation.x = -this.v * 0.012 + Math.sin(this.s * 9.1) * 0.008 * mu; this.lamp.rotation.x = Math.sin(T * 2.1) * 0.07 + this.v * 0.18 + Math.sin(this.s * 4) * 0.1 * mu; this.lamp.rotation.z = Math.sin(T * 1.7) * 0.06; this.vela.material.color.setRGB(4.4, 2.7, 1).multiplyScalar(0.85 + 0.15 * Math.sin(T * 13) * Math.sin(T * 7.3));
+    const mu = Math.min(1, Math.abs(this.v)); this.gol = Math.max(0, this.gol - dt * 3); this.toc = Math.max(0, (this.toc || 0) - dt / 1.05); const golpe = this.toc > 0 ? Math.max(0, Math.sin((1 - this.toc) * 1.05 / 0.34 * P * 2)) * (this.toc > 0.03 ? 1 : 0) : 0; this.caja.rotation.z = Math.sin(this.s * 5) * 0.014 * mu + Math.sin(T * 31) * 0.05 * this.gol; this.caja.rotation.x = -this.v * 0.012 + Math.sin(this.s * 9.1) * 0.008 * mu; this.lamp.rotation.x = Math.sin(T * 2.1) * 0.07 + this.v * 0.18 + Math.sin(this.s * 4) * 0.1 * mu; this.lamp.rotation.z = Math.sin(T * 1.7) * 0.06; this.vela.material.color.setRGB(4.4, 2.7, 1).multiplyScalar(0.85 + 0.15 * Math.sin(T * 13) * Math.sin(T * 7.3));
     if (f >= 2 && !this.dest) this.dest = 1; if (this.dest && this.dest < 1) this.dest = Math.min(1, this.dest + dt / 1.5); const d = this.dest; this.lona.visible = d < 1; if (d < 1) { const r = !d ? 1 + 0.012 * Math.sin(T * 1.9) : 1; this.lona.scale.set(1 + d * 0.5, (1 - d * 0.55) * r, 1 + d * 0.5); this.lona.position.set(-d * 2.6, Math.sin(d * 2.2) * 2.6, d * 1.1); this.lona.rotation.z = d * 1.9; }
-    const u = this.aro.material.uniforms.uC.value, viva = f === 2 || (f === 3 && this.cuida); this.aro.visible = viva; if (viva) { this.aro.position.set(p.x, 0.07, p.z); const q = 0.45 + 0.2 * Math.sin(T * 4); c.n === -1 ? u.setRGB(1.1 * (0.6 + 0.4 * Math.sin(T * 14)), 0.12, 0.05) : c.n === -2 ? u.setRGB(0.8, 0.35, 0.05).multiplyScalar(q * 1.6) : c.n > 0 ? u.setRGB(0.15, 0.9, 0.55).multiplyScalar(0.8) : u.setRGB(0.5, 0.5, 0.55).multiplyScalar(q); }
-    // el huevito
+    const u = this.aro.material.uniforms.uC.value, viva = f === 2; this.aro.visible = viva; if (viva) { this.aro.position.set(p.x, 0.07, p.z); const q = 0.45 + 0.2 * Math.sin(T * 4); c.n === -1 ? u.setRGB(1.1 * (0.6 + 0.4 * Math.sin(T * 14)), 0.12, 0.05) : c.n === -2 ? u.setRGB(0.8, 0.35, 0.05).multiplyScalar(q * 1.6) : c.n > 0 ? u.setRGB(0.15, 0.9, 0.55).multiplyScalar(0.8) : u.setRGB(0.5, 0.5, 0.55).multiplyScalar(q); }
+    // el huevo
     const h = this.huevo, S = h.S, n = this.n, L = this.lib; h.empieza(); if (!L && (d <= 0.05 && f < 2)) { h.termina(); return; } const dan = 1 - c.h / 100; this.miedo = va(this.miedo, Math.max(this.gol, c.n === -1 ? 0.8 : dan > 0.6 ? 0.5 : 0), 5, dt); const m = this.miedo, ab = L?.abre ?? 0, i0 = h.fila() * h.ancho * 4, D = h.D;
-    S.raiz(0, 0, 0, Math.sin(T * 1.4) * 0.05 + Math.sin(T * 27) * 0.05 * m, 0, Math.cos(T * 1.1) * 0.06 + Math.sin(T * 33) * 0.07 * m + this.caja.rotation.z, L?.esc ?? 1); if (L?.pose) L.pose(S, n, T); else for (let i = 1; i < h.nh; i++) S.gira(i, i === n.tapa ? -ab * 1.5 : 0, 0, 0, i === n.cria ? 0.001 : 1);
+    S.raiz(0, 0, 0, Math.sin(T * 1.4) * 0.05 + Math.sin(T * 27) * 0.05 * m, 0, Math.cos(T * 1.1) * 0.06 + Math.sin(T * 33) * 0.07 * m + this.caja.rotation.z + golpe * 0.07, L?.esc ?? 1); if (L?.pose) L.pose(S, n, T); else for (let i = 1; i < h.nh; i++) S.gira(i, i === n.tapa ? -ab * 1.5 : 0, 0, 0, i === n.cria ? 0.001 : 1);
     const H = this.H; if (L) Object.assign(H, { x: L.x, y: L.y, z: L.z, yaw: L.yaw }); else { H.x = p.x; H.y = 0.62 + Math.abs(Math.sin(this.s * 9.1)) * 0.02 * mu; H.z = p.z; H.yaw = p.yaw + Math.sin(T * 0.5) * 0.25; } S.escribe(D, i0, H.x, H.y, H.z, H.yaw); const o = i0 + h.nh * 12; D.fill(0, o, o + 28); D[o] = L ? 0 : dan * 0.95; D[o + 1] = 1.1 + 0.5 * Math.sin(T * (2 + m * 9)) + m + (L?.brillo || 0); D[o + 4] = D[o + 5] = D[o + 6] = 0.5; D[o + 24] = 0.35; D[o + 25] = this.gol * 6 + (L?.flash || 0);
     // grietas de verdad: por cada tercio perdido, un hoyo por donde se ve la yema
     if (!L) [[0.21, 0.55, 0.2], [-0.24, 0.42, 0.13], [0.03, 0.72, 0.2]].forEach((q, k) => { if (dan > 0.25 + k * 0.25) D.set([...q, 0.05 + 0.05 * (dan - 0.25 - k * 0.25)], o + 8 + k * 4); });
@@ -200,4 +200,37 @@ export class Ola {
 export class Tinta {
   constructor(grupo) { this.t = 0; const g = new THREE.IcosahedronGeometry(0.4, 3), mat = new THREE.MeshStandardMaterial({ color: 0x0c0714, roughness: 0.12, envMapIntensity: 2.5 }); this.l = Array.from({ length: 9 }, () => { const b = new THREE.Mesh(g, mat), a = new THREE.Mesh(new THREE.CircleGeometry(1, 48).rotateX(-P / 2), suma('uniform float uK; void main(){ float l=length(vU-.5)*2.; float a=smoothstep(.9,.97,l)*smoothstep(1.,.985,l)*1.6+smoothstep(uK-.06,uK,l)*step(l,uK)*.9+.16; gl_FragColor=vec4(vec3(.62,.22,1.)*a,1.); }', { uK: { value: 0 } })); a.scale.setScalar(B.TINTA.r); a.position.y = 0.08; b.visible = a.visible = false; grupo.add(b, a); return { b, a }; }); this.de = new THREE.Vector3(); }
   paso(dt, ti, boca, fx) { this.t += dt; this.l.forEach((o, i) => { const q = ti[i]; o.b.visible = o.a.visible = !!q; if (!q) return; const v = B.TINTA.vuela, k = lim(1 - q[2] / v); o.a.position.x = q[0]; o.a.position.z = q[1]; o.a.material.uniforms.uK.value = 1 - k; if (q[2] > v || !boca) { o.b.visible = false; return; } o.b.position.set(boca.x + (q[0] - boca.x) * k, boca.y + (0.3 - boca.y) * k + Math.sin(k * P) * 5, boca.z + (q[1] - boca.z) * k); o.b.rotation.set(this.t * 7 + i, this.t * 5, 0); o.b.scale.set(1, 1 + 0.25 * Math.sin(this.t * 20 + i), 1); if (fx && Math.random() < dt * 25) fx.humo.pon(o.b.position, 0, 0, 0, 0.5, 0.3, 0.1, 0x1a0c2a, 0.8, 2, 4); }); }
+}
+
+// ── La cabina de los altavoces ── Solo se ve en el final: es donde estuvo todo
+// el tiempo el que decía hablarles. Vive bajo el mapa, a oscuras.
+export class Cabina {
+  constructor(b, grupo) {
+    const g = this.g = new THREE.Group(), T = this.o = { x: 60, y: -40, z: 120 }; g.position.set(T.x, T.y, T.z); g.visible = false; grupo.add(g); this.t = 0;
+    b.suelto(o => {
+      o.color('#2c3a38'); o.caja('f_tablon', 0, 0, -1.5, 4.4, 3, 0.1, 0.01); o.caja('f_tablon', -2.1, 0, 0, 0.1, 3, 3.2, 0.01); o.caja('f_tablon', 2.1, 0, 0, 0.1, 3, 3.2, 0.01); o.caja('f_tablon', 0, 0, 1.6, 4.4, 3, 0.1, 0.01); o.color('#1a2422'); o.caja('f_tablon', 0, -0.06, 0, 4.4, 0.06, 3.4, 0.01); o.caja('f_tablon', 0, 2.7, 0, 4.4, 0.06, 3.4, 0.01);
+      // la mesa con los aparatos
+      o.color('#5a4028'); o.caja('f_tablon', 0, 0.72, -0.95, 2.6, 0.07, 0.9, 0.012); for (const x of [-1.2, 1.2]) o.caja('f_tablon', x, 0, -0.95, 0.09, 0.72, 0.7, 0.01); o.color('#3c4a44'); o.caja('pintura', -0.85, 0.79, -1.15, 0.72, 0.5, 0.4, 0.03); o.caja('pintura', 0.9, 0.79, -1.15, 0.6, 0.38, 0.4, 0.03);
+      o.color('#c79a3a'); for (let k = 0; k < 4; k++) o.cil('metal', -1.08 + k * 0.16, 0.9, -0.94, 0.035, 0.03, { eje: 'z', lados: 12 }); for (let k = 0; k < 3; k++) o.cil('metal', 0.72 + k * 0.17, 0.92, -0.94, 0.03, 0.03, { eje: 'z', lados: 12 });
+      // el micrófono
+      o.color('#1c1c20'); o.torno('metal', 0.14, 0.79, -0.72, [[0.12, 0], [0.11, 0.03], [0.02, 0.05], [0.016, 0.3]], 16); o.color('#9aa0a4'); o.esfera('metal', 0.14, 1.16, -0.7, 0.075, { ry: 0.1, lados: 16 }); o.color('#1c1c20'); o.aro('metal', 0.14, 1.15, -0.7, 0.078, 0.012, { lados: 20 });
+      // la silla
+      o.color('#4a3522'); o.caja('f_tablon', 0, 0.42, 0.05, 0.62, 0.06, 0.58, 0.012); for (const x of [-0.27, 0.27]) for (const z of [-0.2, 0.3]) o.caja('f_tablon', x, 0, z, 0.05, 0.42, 0.05, 0.006); for (const x of [-0.27, 0.27]) o.caja('f_tablon', x, 0.45, 0.33, 0.05, 0.7, 0.05, 0.006);
+      // él: media cáscara vieja con su impermeable, vacía por dentro
+      o.color('#a89c86'); o.torno('laca', 0, 0.48, 0.02, [[0.02, 0], [0.16, 0.03], [0.27, 0.12], [0.33, 0.26], [0.335, 0.36], [0.32, 0.36], [0.30, 0.26]], 30);
+      o.color('#b8932e'); o.torno('goma', 0, 0.46, 0.02, [[0.30, 0], [0.37, 0.05], [0.365, 0.16], [0.345, 0.2]], 26); o.cano('goma', [[-0.32, 0.72, 0], [-0.42, 0.78, -0.3], [-0.12, 0.83, -0.66]], 0.055, { lados: 10 }); o.cano('goma', [[0.32, 0.72, 0], [0.44, 0.80, -0.3], [0.2, 0.84, -0.6]], 0.055, { lados: 10 });
+      // percebes y algas que le crecieron en treinta años
+      for (let k = 0; k < 26; k++) { const a = k * 2.4, y = 0.52 + (k * 0.37 % 1) * 0.34, r = 0.335; o.color(['#8f8a78', '#c4bca4', '#6f6a5c'][k % 3]); o.torno('f_yeso', Math.cos(a) * r, y, 0.02 + Math.sin(a) * r, [[0.035, 0], [0.022, 0.035], [0.012, 0.03]], 7); } o.color('#2c4a26'); for (let k = 0; k < 14; k++) { const x = -1.9 + k * 0.29; o.cano('soga', [[x, 2.68, -0.4 - (k % 3) * 0.3], [x + 0.04, 2.3, -0.42 - (k % 3) * 0.3], [x - 0.03, 1.95 + (k % 4) * 0.12, -0.4 - (k % 3) * 0.3]], 0.018, { lados: 5 }); } o.color(null);
+    }, g);
+    const nada = new THREE.Mesh(new THREE.SphereGeometry(0.305, 24, 16), new THREE.MeshBasicMaterial({ color: 0x010101, fog: false })); nada.position.set(0, 0.88, 0.02); nada.scale.y = 0.85; g.add(nada); // adentro no hay nadie
+    // la otra mitad, con la gorra puesta, cae hacia el micrófono
+    this.cabeza = b.suelto(o => { o.color('#b0a48e'); o.torno('laca', 0, 0, 0, [[0.30, 0], [0.31, 0.02], [0.29, 0.14], [0.21, 0.27], [0.1, 0.34], [0, 0.355]], 30); o.color('#1c2834'); o.torno('goma', 0, 0.17, 0, [[0.285, 0], [0.30, 0.03], [0.29, 0.12], [0.18, 0.22], [0, 0.24]], 26); o.caja('goma', 0, 0.165, -0.32, 0.34, 0.025, 0.16, 0.01); o.color('#c79a3a'); o.esfera('metal', 0, 0.25, -0.285, 0.035, { lados: 12 }); o.color(null); }, g, 0, 1.0, 0.05); this.cabeza.rotation.set(0.24, 0.1, 0.13);
+    this.aire = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.2), new THREE.MeshBasicMaterial({ map: lienzo(248, 80, (c, w, h) => { c.fillStyle = '#2a0606'; c.fillRect(0, 0, w, h); c.strokeStyle = '#ff5a3a'; c.lineWidth = 5; c.strokeRect(6, 6, w - 12, h - 12); c.fillStyle = '#ffb090'; c.font = 'bold 44px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('AL AIRE', w / 2, h / 2 + 3); }) })); this.aire.position.set(0.14, 1.86, -1.43); g.add(this.aire);
+    this.dial = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.13), luz(0xffb050, 1.6)); this.dial.position.set(-0.85, 1.17, -0.945); g.add(this.dial);
+  }
+  paso(dt, ve, fx) {
+    this.g.visible = ve; if (!ve) return; this.t += dt; const T = this.t, o = this.o, k = Math.sin(T * 31) * Math.sin(T * 7.3) > -0.55 ? 1 : 0.25; this.aire.material.color.setScalar(2.6 * k); this.dial.material.color.setRGB(1.7, 1.0, 0.4).multiplyScalar(0.8 + 0.2 * Math.sin(T * 9)); this.cabeza.rotation.x = 0.24 + Math.sin(T * 0.9) * 0.012;
+    if (fx && (this.l = (this.l || 0) - dt) <= 0) { this.l = 0.06; fx.luz(new THREE.Vector3(o.x + 0.14, o.y + 1.75, o.z - 1.0), 0xff4a28, 9 * k, 0.12, 5); fx.luz(new THREE.Vector3(o.x - 0.7, o.y + 1.45, o.z - 0.75), 0xffb060, 3, 0.12, 4); }
+    if (fx && Math.random() < dt * 9) fx.humo.pon({ x: o.x - 1.8 + Math.random() * 3.6, y: o.y + 2.6, z: o.z - 1.2 + Math.random() * 1.6 }, 0, -2.2, 0, 0.9, 0.03, 0.03, 0xbfe0e8, 0.7, 1, 6);
+  }
 }

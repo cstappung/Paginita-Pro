@@ -134,7 +134,7 @@ export class Juego {
     if (this.red.mirando) this.yo.est = 'fuera';
     this.uso = new Uso(this);
     this.retos = new Retos();
-    this.marea = this.traeMision?.(this) || null; // «El huevito de la Reina», en el balneario
+    this.marea = this.traeMision?.(this) || null; // «La Ofrenda», en el balneario
   }
 
   // ---- lo que piden yo, tiros y uso ----
@@ -583,7 +583,7 @@ export class Juego {
       this.ener = this.sube >= 1 ? 1 : titila;
       this.mundo.enciende(this.ener);
     }
-    const alba = E.alba || (E.mq?.f === 4 && E.mq.t < 12) ? 1 : 0; // en el final aclara mientras baja la marea
+    const alba = E.alba || (E.mq?.f === 4 && E.mq.t < 12.5) ? 1 : 0; // en el final, la mañana siguiente
     if (this.mundo.alba !== alba) this.mundo.alba = Math.min(alba, this.mundo.alba + dt / 9);
   }
 

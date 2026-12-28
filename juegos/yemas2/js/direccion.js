@@ -25,7 +25,7 @@ export class Direccion {
     this.s = solidos; this.azar = azar; this.E = estadoVacio(); this.E.cod = codigo(semilla);
     this.h = new Enjambre({ solidos, caminos, E: this.E, azar, avisa: e => this.suceso(e) });
     this.T = 0; this.ev = []; this.nev = 1; this.po = []; this.npo = 1; this.ronda = 0; this.fase = 'pausa'; this.t = 5; this.usos = 0; this.caidas = 0; this.vistos = new Map(); this.guardado = 0;
-    this.mar = ID === 'balneario' ? new Marea(this, semilla) : null; // la misión grande: El huevito de la Reina
+    this.mar = ID === 'balneario' ? new Marea(this, semilla) : null; // la misión grande: La Ofrenda
   }
   suceso(e) {
     if (this.mar?.traga(e)) return;

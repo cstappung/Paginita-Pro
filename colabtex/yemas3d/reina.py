@@ -103,18 +103,24 @@ def tentaculo():
 
 
 def huevito():
-    """El huevito y la cría que lleva dentro. La cáscara va en dos mitades sueltas."""
-    b = Bicho('huevito'); b.sueltos = ['tapa', 'cria']; H = b.hueso; H('raiz', None, (0, 0, 0)); H('tapa', 'raiz', (0, .40, -.20)); H('cria', 'raiz', (0, .22, 0)); H('cabeza', 'cria', (0, .34, .0)); H('ojoD', 'cabeza', (.085, .42, .11)); H('ojoI', 'cabeza', (-.085, .42, .11)); H('coleta', 'cabeza', (0, .60, 0))
+    """El huevo de la ofrenda y lo que lleva dentro. La cáscara va en dos mitades sueltas."""
+    b = Bicho('huevito'); b.sueltos = ['tapa', 'cria', 'ojoD', 'ojoI', 'risa']; H = b.hueso; H('raiz', None, (0, 0, 0)); H('tapa', 'raiz', (0, .40, -.20)); H('cria', 'raiz', (0, .22, 0)); H('cabeza', 'cria', (0, .34, .0)); H('ojoD', 'cabeza', (.085, .42, .11)); H('ojoI', 'cabeza', (-.085, .42, .11)); H('coleta', 'cabeza', (0, .60, 0))
+    H('risa', 'cabeza', (0, .33, .12))
     for s, n in ((1, 'D'), (-1, 'I')): H('aleta' + n, 'cria', (s * .12, .28, .05)); H('aletb' + n, 'aleta' + n, (s * .21, .20, .09))
     C, R0, H0 = v3(0, .36, 0), .27, .36; dz = lambda a: .045 * (np.abs(((a * 10 / 6.2832 + .2 * np.sin(a * 3)) % 1) * 2 - 1) - .5); corte = lambda P: (P[..., 1] - .42 - dz(np.arctan2(P[..., 0], P[..., 2]))) * .8
     b.huevo('cascara', 'raiz', C, R0, H0, grosor=.022, g='ab'); b.corta('filo', lambda P: -corte(P) + .001, C, .6, g='ab', k=.002); b.huevo('cascara', 'tapa', C, R0, H0, grosor=.022, g='ar'); b.corta('filo', corte, C, .6, g='ar', k=.002)
     q = dict(k=.06, blando=.03); b.bola('piel', 'cria', (0, .20, 0), (.15, .13, .14), **q); b.bola('piel', 'cabeza', (0, .40, .0), (.185, .165, .165), **q); b.bola('piel', 'cabeza', (0, .53, -.02), (.11, .10, .10), **q); b.tubo('piel', 'coleta', [(0, .58, -.02, .05), (.01, .655, -.01, .03), (.03, .685, .02, .018)], **q)
-    for s, n in ((1, 'D'), (-1, 'I')):
-        e = v3(s * .085, .415, .10); b.bola('ojo', 'ojo' + n, e, .066, g='oj' + n, dato=(s * .25, .1, 1)); b.tubo('piel', ['aleta' + n, 'aletb' + n], [(s * .10, .27, .06, .042), (s * .20, .20, .10, .034), (s * .24, .12, .16, .014)], **q); b.bola('rubor', 'cabeza', (s * .135, .335, .095), (.032, .02, .03), k=.02)
-    b.bola('boca', 'cabeza', (0, .335, .162), (.026, .015, .03), op='-', k=.012)
+    for s, n in ((1, 'D'), (-1, 'I')): # los ojos tienen dos caras: adelante la tierna, atrás la de verdad
+        e = v3(s * .088, .415, .098); b.bola('ojo', 'ojo' + n, e, .072, g='oj' + n, dato=(s * .25, .1, 1)); b.tubo('piel', ['aleta' + n, 'aletb' + n], [(s * .10, .27, .06, .042), (s * .20, .20, .10, .034), (s * .24, .12, .16, .014)], **q); b.bola('rubor', 'cabeza', (s * .140, .335, .090), (.034, .021, .03), k=.02)
+    b.bola('boca', 'cabeza', (0, .335, .162), (.022, .013, .03), op='-', k=.012)
+    # la sonrisa de verdad: aparte, porque aparece al final y no le cabe en la cara
+    L = np.array([(-.150, .372, .098), (-.108, .322, .140), (-.055, .294, .168), (0, .286, .176), (.055, .294, .168), (.108, .322, .140), (.150, .372, .098)]); b.tubo('boca', 'risa', [(*p, .008 + .024 * (1 - abs(i - 3) / 3) ** .6) for i, p in enumerate(L)], g='ri', k=.012)
+    for i in range(17):
+        t = (i + .5) / 17 * 6; j = int(t); p = L[j] + (L[min(6, j + 1)] - L[j]) * (t - j); g = (1 - abs(t - 3) / 3.3) ** .6; z = v3(p[0] * .08, 0, .026 * g + .007)
+        for u in (1, -1): b.palo('diente', 'risa', p + z + v3(0, u * .024 * g, -.006), p + z + v3(0, u * .001, .003), .0095 * (.5 + .5 * g), .003, g=f'di{u}', k=.002)
     for i in range(6): a = i * np.pi / 3 + .3; b.tubo('piel', 'cria', [(np.sin(a) * .09, .13, np.cos(a) * .09, .05), (np.sin(a) * .15, .075, np.cos(a) * .15, .034), (np.sin(a) * .185, .085, np.cos(a) * .185, .014)], k=.03)
-    m = dict(cascara=manchas(), filo=pi.liso('#fff4dc', .5, .001, '#e0c898', .6), piel=pi.anillos(('#2a6a80', '#5ac0b8', '#b8f0d8'), esc=.55, luz=.9), ojo=pi.ojo(('#fff8c0', '#ffd04a', '#c86a1a'), '#1a1420', (.55, .62), .5, .95), rubor=pi.liso('#ff8a8a', .4), boca=pi.liso('#4a1028', .3))
-    return b, m, dict(paso=.0062, caras=9000, lejos=2400, talla=.8)
+    m = dict(cascara=venas(), filo=pi.liso('#e8dcc4', .5, .001, '#8a6a68', .6), piel=pi.anillos(('#2a6a80', '#5ac0b8', '#b8f0d8'), esc=.55, luz=.9), ojo=dos_caras(), rubor=pi.liso('#ff8a8a', .4), boca=pi.liso('#12030a', .3), diente=pi.liso('#fff6e0', .2, 0, '#e8d8b0', 1, .25))
+    return b, m, dict(paso=.0062, caras=11000, lejos=2400, talla=.8)
 
 
 def corona(e):
@@ -125,11 +131,24 @@ def corona(e):
     return f
 
 
-def manchas():
-    """Cáscara de nácar con pintas turquesa que alumbran."""
+def dos_caras():
+    """Un ojo por lado: negro, enorme y con brillos adelante; atrás, el de ella."""
+    mala = pi.ojo(('#fff6b0', '#ffc23a', '#a8380e'), '#0c0508', (.12, .62), 1.6, .95)
     def f(P, N, Z):
-        n = fbm(P, 9, 201); d, a = pi.puntos(P + fbm(P, 14, 202)[:, None] * .012, .085, 31); r = .010 + .016 * a; m = 1 - paso01(r, r + .004, d); an = np.exp(-((d - r - .004) / .003) ** 2); iri = np.sin(N[:, 0] * 5 + N[:, 1] * 7 + n * 5) * .5 + .5
-        c = pi.lin(['#d8ccc0', '#f4ece0', '#fffaf0'], n + .55); c = mez(c, hexa('#a8dce0'), iri * .28); c = mez(c, hexa('#f0b8d0'), (1 - iri) * .22); c = mez(c, hexa('#1a8a94'), m * .85); c = mez(c, hexa('#0a4a5a'), an * .5); return c, .16 + .1 * n, m * .9 + .06, 0, .0008 * fbm(P, 60, 203, 3) + .0010 * m
+        D = np.stack([np.asarray(z['dato'], float) / np.linalg.norm(z['dato']) for z in Z]); j, c = pi.cerca(P, Z); q = P - c[j]; q /= np.linalg.norm(q, axis=1, keepdims=True); co = (q * D[j]).sum(1)
+        X = np.cross([0., 1, 0], D[j]); X /= np.linalg.norm(X, axis=1, keepdims=True); Y = np.cross(D[j], X); x, y = (q * X).sum(1), (q * Y).sum(1); an = np.arccos(np.clip(co, -1, 1))
+        t = an / 1.0; c1 = pi.lin(['#120c16', '#1c1622', '#5a3a1e'], np.clip(t - .1, 0, 1)); m = 1 - paso01(.92, 1.0, t); c1 = mez(np.broadcast_to(hexa('#ffc84a'), (len(P), 3)), c1, m)
+        b1 = 1 - paso01(.20, .24, np.hypot(x + .24, y - .34)); b2 = 1 - paso01(.09, .12, np.hypot(x - .26, y + .24)); br = np.clip(b1 + b2, 0, 1); c1 = mez(c1, hexa('#ffffff'), br)
+        Z2 = [{**z, 'dato': tuple(-np.asarray(z['dato'], float))} for z in Z]; c2, asp, l2, _, h2 = mala(P, N, Z2); at = paso01(.05, -.05, co)
+        return mez(c1, c2, at), .08, br * .7 * (1 - at) + l2 * at, 0, h2 * at
+    return f
+
+
+def venas():
+    """Cáscara de hueso, casi transparente: por debajo le corren venas que laten."""
+    def f(P, N, Z):
+        q = P + np.stack([fbm(P, 7, 211), fbm(P, 7, 212), fbm(P, 7, 213)], -1) * .05; n = fbm(P, 9, 201); g = np.abs(fbm(q, 5, 204, 2)); h = np.abs(fbm(q + .3, 11, 205, 2)); baja = paso01(.62, .05, P[:, 1]); v = (1 - paso01(.006, .040, g)) * (.6 + .4 * baja); w = (1 - paso01(.003, .030, h)) * paso01(-.35, .1, fbm(P, 5, 206)) * .7; m = np.clip(v + w * .7, 0, 1); an = paso01(.10, .0, g)
+        c = pi.lin(['#b9ac9c', '#e2d8c6', '#fbf3e2'], n + .5); c = mez(c, hexa('#7a4a56'), an * .45); c = mez(c, hexa('#4a0f22'), m * .9); c = mez(c, hexa('#5a5f52'), paso01(.2, .55, fbm(P, 6, 207)) * .3 * baja); return c, .30 + .15 * n, m * .55 + an * .05, 0, .0010 * fbm(P, 60, 203, 3) + .0022 * m
     return f
 
 

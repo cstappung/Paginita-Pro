@@ -40,6 +40,7 @@ const preparaMar = async s => {
     Object.assign(m, { f: 3, t: 0, te: [0, 2, 3].map(i => ({ i, e: 2, t: 9, a: 0, v: [1, 1, 1] })) }); m.cz.s = B.PLAZA; m.re.fa = 1; m.re.l = 2;
     yo.p.x = -9; yo.p.z = -66; const P = p.pintor, pinta = P.pinta.bind(P); P.pinta = () => {}; for (let i = 0; i < 240; i++) Y.paso(1 / 60);
     const ojo = { ...R.ojo }; p.marea.ojo = c => { const k = t * .22; c.position.set(ojo.x - 5.4 + k * 1.6, ojo.y - 3.2 + k * .5, ojo.z + 11.2 - k * 1.8); c.rotation.order = "YXZ"; c.lookAt(ojo.x - .3, ojo.y + .3, ojo.z); c.fov = 56; return true; };
+    p.mundo.mal = 1; // el cielo ya rojo, como en la pelea
     P.pinta = (e, c, a, ...r) => pinta(e, c, null, ...r);
     window.anda = dt => { if (t < 1.1 && t + dt >= 1.1) R.ruge(1.5); t += dt; yo.vida = yo.max; Y.paso(dt); };
     for (let i = 0; i < 6; i++) anda(1 / 60);

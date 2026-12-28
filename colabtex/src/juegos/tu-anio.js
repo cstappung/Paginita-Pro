@@ -203,7 +203,7 @@ export function resumenAnio(ctx) {
   }
   const partes = (mon && mon.partes) || {};
   const fuentes = { partidas: "jugando en salas", victorias: "ganando en salas", records: "con tus récords", club: "jugando en el club",
-    podios: "subiendo al podio", misiones: "devolviendo el huevito en Yemas 2", logros: "con tus logros", dias: "con la recompensa diaria", referidos: "invitando amigos" };
+    podios: "subiendo al podio", misiones: "con La Ofrenda en Yemas 2", logros: "con tus logros", dias: "con la recompensa diaria", referidos: "invitando amigos" };
   const fuente = Object.keys(fuentes).sort((a, b) => num(partes[b]) - num(partes[a]))[0];
   if (num(mon.total)) laminas.push({ tipo: "monedas", ganadas: num(mon.total) + num(mon.premios), saldo: Math.max(0, Math.round(mon.saldo || 0)),
     fuente: num(partes[fuente]) ? fuentes[fuente] : "", casino: num(mon.casino && mon.casino.rondas) });

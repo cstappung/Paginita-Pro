@@ -59,6 +59,7 @@ export function ahogado(S, e, z, t, dt, mira) {
       const q = suave((p - .5) / .5); rx = mez(1.42, .15, q) + .05 * sen(T * 9) * (1 - q); y = mez(-.44, -.05, q); boca = .35 + .3 * sen(T * 6); cuelgan = q < .4; D.forEach((s, i) => { M[i] = [s * .42, mez(.06, .9, suave((q - .4) / .6)), mez(.95 - q * .4, .5, q)]; });
     } else { rx = -.20 + .18 * sen(T * 4.1); rz = .24 * sen(T * 3.3); cab = [.2 * sen(T * 5), .4 * sen(T * 3.7), .3 * cos(T * 4.4)]; boca = .45 + .2 * sen(T * 5); D.forEach((s, i) => { M[i] = [s * .56, .85 + .2 * sen(T * 4 + i), .10 + .2 * cos(T * 3 + i * 2)]; }); }
   }
+  if (est === 'mira') { rx = .02 + .015 * sen(T * .7); rz = .02 * sen(T * .5); y = 0; boca = .03; cab = [-.10, .05 * sen(T * .4), .16 * (az(7) - .5)]; D.forEach((s, i) => { M[i] = [s * .44, .66, .04]; }); } // brazos caídos: solo mira
   if (bajo) { // a la rastra
     const q = est === 'ataca' ? sen(lim(p) * P) : 0; rx = 1.18 - q * .35 + .05 * sen(f); rz = sen(f) * .16; ry = sen(f) * .2; y = -.42 + q * .10; boca = .3 + .2 * sen(T * 3) + q * .6; cuelgan = true; cab[0] = -.55; const F2 = (e.fase || 0); D.forEach((s, i) => { const u = (F2 + i * .5) % 1, g = u < .4 ? suave(u / .4) : 1 - (u - .4) / .6; M[i] = est === 'ataca' ? [s * .2, .4 + .3 * q, .9 + .25 * q] : [s * .42, .05 + (u < .4 ? sen(u / .4 * P) * .22 : 0), mez(.42, 1.02, g)]; });
   }

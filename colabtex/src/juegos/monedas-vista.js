@@ -259,7 +259,7 @@ export function crearMonedas({ uid, datos, perfil, colorDe }) {
           <p>Quitarle a otra persona un puesto del podio de una tabla del club (o de Yemas zombis) paga, cada vez:</p>
           <ul class="jg-mo-pesos">${[1, 2, 3].map(n => `<li><span>${["", "🥇 Primer", "🥈 Segundo", "🥉 Tercer"][n]} puesto</span><b>${PODIO[n]} ${MONEDA}</b></li>`).join("")}</ul>
           <h3>🌊 La misión del Balneario</h3>
-          <p>En Yemas 2, devolverle el huevito a la Reina de la Marea jugando en una sala paga ${formatoMonedas(PAGO_MAREA[0])} la primera vez y ${formatoMonedas(PAGO_MAREA[1])} las siguientes, a lo más una vez al día. Cobran todos los que estén en la partida.</p>
+          <p>En Yemas 2, cumplir la gran misión del Balneario, La Ofrenda, jugando en una sala paga ${formatoMonedas(PAGO_MAREA[0])} la primera vez y ${formatoMonedas(PAGO_MAREA[1])} las siguientes, a lo más una vez al día. Cobran todos los que estén en la partida.</p>
           <h3>🔥 Recompensa diaria</h3>
           <p>Se reclama con el botón de arriba del top de monedas, una vez al día. El primer día paga ${pagoDia(1)}, y cada día seguido ${PAGO_DIA} más: ${[1, 2, 3, 4].map(n => formatoMonedas(pagoDia(n))).join(", ")} y desde ahí ${formatoMonedas(pagoDia(TOPE_DIA))} cada día. Si un día no la reclamas, vuelve a ${pagoDia(1)}. El día cambia a medianoche de Chile.</p>
           <h3>En qué se gastan</h3>

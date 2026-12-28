@@ -1,4 +1,4 @@
-// Las reglas de «El huevito de la Reina», la misión del Balneario. Las mueve
+// Las reglas de «La Ofrenda», la misión del Balneario. Las mueve
 // el navegador que dirige, dentro de Direccion; todo lo que hay que recordar
 // vive en E.mq, así otro navegador puede seguir justo donde iba. Puro: las
 // pruebas la juegan entera desde Node.
@@ -10,7 +10,7 @@ import { vidaZombi } from '../zombis.js';
 import * as B from '../mapas/balneario-mision.js';
 
 const lim = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), dos = n => Math.round(n * 100) / 100;
-export const HUEVO = 'huevo'; // así se llama el huevito cuando lo muerden
+export const HUEVO = 'huevo'; // así se llama el huevo cuando lo muerden
 // Estados de un tentáculo.
 export const T = { sale: 1, mece: 2, avisa: 3, cae: 4, varado: 5, sube: 6, muere: 7 };
 export const DURA = { [T.sale]: 1.7, [T.avisa]: 1.35, [T.cae]: 0.24, [T.varado]: 4.6, [T.sube]: 1.1, [T.muere]: 2.2 };
@@ -25,12 +25,12 @@ export class Marea {
   vida(k) { return vidaZombi(Math.max(10, this.d.ronda)) * k * (1 + 0.5 * (Math.max(1, this.d.nj || 1) - 1)); }
   /** Mientras corre una escena nadie muerde ni es mordido. */
   escena() { const m = this.m; return m.f === 1 || m.f >= 4 || (m.f === 3 && m.t > 0); }
-  /** El huevito entra a la horda como uno más: así lo buscan, lo muerden y brotan cerca. */
+  /** El huevo entra a la horda como uno más: así lo buscan, lo muerden y brotan cerca. */
   presas(J) {
-    const m = this.m; if (!((m.f === 2 && m.t <= 0) || (m.f === 3 && m.re.fa >= 3 && m.t <= 0))) return J;
+    const m = this.m; if (!(m.f === 2 && m.t <= 0)) return J; // solo mientras lo empujan
     const p = B.enRuta(m.cz.s); return [...J, { uid: HUEVO, x: p.x, y: 0, z: p.z, pie: true }];
   }
-  // Los sucesos que le tocan al huevito no salen a la red como mordidas.
+  // Los sucesos que le tocan al huevo no salen a la red como mordidas.
   traga(e) {
     if (e[0] === 'b' && e[1] === HUEVO) { this.huevo(3 + e[2] * 0.02); return true; }
     if (e[0] === 'x' && this.presas([]).length) { const p = B.enRuta(this.m.cz.s); if (Math.hypot(e[1] - p.x, e[3] - p.z) < e[4]) this.huevo(12); }
@@ -38,9 +38,7 @@ export class Marea {
   }
   huevo(n) {
     const c = this.m.cz; if (this.escena()) return; this.golpe = 0; c.h = Math.max(0, c.h - n); this.avisa('mordido', Math.ceil(c.h));
-    if (c.h > 0) return; const m = this.m; c.h = B.CARRITO.vida * 0.5;
-    if (m.f === 2) { c.n = -2; this.vuelve = 1; this.avisa('quebrado'); this.d.barre('bomba'); } // se devuelve solo hasta la última parada
-    else { m.re.h = Math.min(1, m.re.h + 0.35); this.avisa('susto'); this.d.barre('bomba'); }
+    if (c.h > 0) return; c.h = B.CARRITO.vida * 0.5; c.n = -2; this.vuelve = 1; this.avisa('quebrado'); this.d.barre('bomba'); // se devuelve solo hasta la última parada
   }
 
   // ── pedidos ── null: no es de la misión
@@ -64,7 +62,7 @@ export class Marea {
   lista(i) { const m = this.m; return i === 0 ? !!m.cf.o : i === 1 ? m.al >= B.ALMAS_PILETA : m.es.f === 2; }
   muerto([, , , , x, y, z]) {
     const { d, m } = this; if (!d.E.luz || d.E.le[1] || m.al >= B.ALMAS_PILETA || y > 1.5 || !B.enPileta(x, z)) return;
-    m.al++; this.avisa('alma', x, y, z); if (m.al === B.ALMAS_PILETA) this.avisa('sube');
+    m.al++; this.avisa('alma', x, y, z); if (m.al === B.ALMAS_PILETA / 2) this.callan(3); if (m.al === B.ALMAS_PILETA) this.avisa('sube');
   }
   // Tres canciones. Al que se equivoca le salen cangrejos y empieza esa de nuevo.
   campana(i) {
@@ -79,7 +77,7 @@ export class Marea {
   // ── lo que se dispara ──
   blanco(cual, dano, uid) {
     const { d, m } = this; if (!(dano > 0) || this.escena()) return; const c = cual[0], r = m.re;
-    if (c === 'e') { if (m.es.f !== 1 || +cual.slice(1) !== m.es.i) return; m.es.k++; this.avisa('ojo', m.es.i, m.es.k); if (m.es.k >= B.MIRADAS) { m.es = { i: -1, k: B.MIRADAS, t: 0, f: 2 }; this.avisa('trizado'); } else this.mira(); return; }
+    if (c === 'e') { if (m.es.f !== 1 || +cual.slice(1) !== m.es.i) return; m.es.k++; this.avisa('ojo', m.es.i, m.es.k); if (m.es.k >= B.MIRADAS) { m.es = { i: -1, k: B.MIRADAS, t: 0, f: 2 }; this.avisa('trizado'); this.callan(3); } else this.mira(); return; }
     if (c === 'd') { if (d.E.mi.a !== 3 || +cual.slice(1) !== m.dc.i) return; this.avisa('tierra', m.dc.i); m.dc = { i: -1, t: B.SOBRECARGA.cada }; return; }
     if (c === 't') {
       const [q, k] = cual.slice(1).split('.').map(Number), t = m.te.find(t => t.i === q); if (!t || !(t.v[k] > 0) || !this.expuesto(t)) return; this.sana = 0;
@@ -165,7 +163,7 @@ export class Marea {
   /** Se acabó una escena o una pausa: qué viene. */
   sigue() {
     const { d, m } = this; if (m.f === 1) { m.f = 2; m.cz = { s: 0, h: B.CARRITO.vida, k: 0, n: 0 }; d.h.sig = 3; const p = B.enRuta(4); d.suelta('despensa', p.x, 0, p.z + 1.6); this.avisa('parte1'); }
-    else if (m.f === 3) { const r = m.re; if (r.fa === 1) m.te = B.T_PLAZA.map((_, i) => ({ ...this.te(i), t: DURA[T.sale] + i * 0.7 })); if (r.fa === 3) m.te = [this.te(1), this.te(2)]; this.tinta = 4; this.ola = 5; d.suelta('despensa', 0, 0, -52); d.h.sig = 2; this.avisa('pelea', r.fa); }
+    else if (m.f === 3) { const r = m.re; if (r.fa === 1) m.te = B.T_PLAZA.map((_, i) => ({ ...this.te(i), t: DURA[T.sale] + i * 0.7 })); if (r.fa === 3) m.te = [this.te(1), this.te(2)]; this.tinta = 4; this.ola = 5; d.suelta('despensa', 0, 0, -52); d.h.sig = 2; this.avisa('pelea', r.fa); if (r.fa === 4) this.testigos(); }
     else if (m.f === 4) { m.f = 5; d.E.alba = 1; d.avanza(9); this.avisa('fin'); }
   }
   /** Lo que le impide avanzar: un tentáculo vivo cruzado, un enemigo encima. */
@@ -173,15 +171,23 @@ export class Marea {
     const m = this.m; if (m.te.some(t => t.i >= 20)) return true;
     return this.d.h.l.some(z => z.est !== 'muere' && z.est !== 'burbuja' && z.est !== 'sale' && z.ven == null && z.y < 1.4 && Math.hypot(z.x - p.x, z.z - p.z) < B.CARRITO.traba);
   }
-  empuja(dt, pie, final = false) {
-    const { d, m } = this, c = m.cz, Q = B.CARRITO, p = B.enRuta(c.s); if (!final) this.llueve(Math.min(20, 4 + 3 * pie.length + Math.floor(d.ronda / 5)), dt);
+  /** Nadie lo empuja: el carrito hace solo el último tramo, y los ahogados miran. */
+  camina(dt) { const c = this.m.cz, a = c.s; this.d.h.miran = B.enRuta(c.s); c.n = 1; c.s = Math.min(B.LARGO, c.s + B.CARRITO.solo * dt); if (a < B.LARGO && c.s >= B.LARGO) { c.n = 0; this.avisa('orilla'); } }
+  /** Dos filas de ahogados a los lados del último tramo. No atacan. */
+  testigos() {
+    const h = this.d.h; this.d.barre('bomba'); for (const [x, z] of B.TESTIGOS) { const q = h.c.nodo(x, 0, z), t = q >= 0 && h.nuevo('podrido', h.c.X[q], h.c.Y[q], h.c.Z[q], { est: 'mira', p: -1 }); if (t) { t.p = -1; t.yaw = Math.atan2(-x, -1); t.sinPiernas = 0; } }
+  }
+  /** De golpe todos los ahogados se quedan quietos y miran, y después siguen. */
+  callan(seg) { const h = this.d.h; let n = 0; for (const z of h.l) if (z.tipo === 'podrido' && z.est === 'anda' && z.ven == null) { z.est = 'mira'; z.p = seg; n++; } this.avisa('callan', n); }
+  empuja(dt, pie) {
+    const { d, m } = this, c = m.cz, Q = B.CARRITO, p = B.enRuta(c.s); this.llueve(Math.min(20, 4 + 3 * pie.length + Math.floor(d.ronda / 5)), dt);
     if (this.vuelve) { c.n = -2; c.s = Math.max(B.PARADAS[c.k], c.s - dt * 5); if (c.s <= B.PARADAS[c.k]) { this.vuelve = 0; c.n = 0; } return; }
     const n = pie.filter(j => Math.hypot(j.x - p.x, j.z - p.z) < Q.cerca && j.y < 1.4).length;
     if (n && this.golpe > Q.calma && c.h < Q.vida) c.h = Math.min(Q.vida, c.h + Q.cura * dt);
-    if (!n) { c.n = 0; this.solo += dt; if (this.solo > Q.espera && !final && c.s > B.PARADAS[c.k]) { c.n = -2; c.s = Math.max(B.PARADAS[c.k], c.s - Q.atras * dt); } return; } this.solo = 0;
-    if (this.trabado(p)) { c.n = -1; return; } c.n = n; const a = c.s, tope = final ? B.LARGO : B.PLAZA;
-    c.s = Math.min(tope, c.s + Math.min(Q.tope, Q.vel + Q.extra * (n - 1)) * (final ? Q.final : 1) * dt); if (final) { if (a < tope && c.s >= tope) this.avisa('orilla'); return; }
-    for (let k = c.k + 1; k < B.PARADAS.length; k++) if (c.s >= B.PARADAS[k]) { c.k = k; c.h = Math.min(Q.vida, c.h + 30); this.avisa('parada', k); const q = B.enRuta(c.s + 3); d.suelta('despensa', q.x, 0, q.z); }
+    if (!n) { c.n = 0; this.solo += dt; if (this.solo > Q.espera && c.s > B.PARADAS[c.k]) { c.n = -2; c.s = Math.max(B.PARADAS[c.k], c.s - Q.atras * dt); } return; } this.solo = 0;
+    if (this.trabado(p)) { c.n = -1; return; } c.n = n; const a = c.s, tope = B.PLAZA;
+    c.s = Math.min(tope, c.s + Math.min(Q.tope, Q.vel + Q.extra * (n - 1)) * dt);
+    for (let k = c.k + 1; k < B.PARADAS.length; k++) if (c.s >= B.PARADAS[k]) { c.k = k; c.h = Math.min(Q.vida, c.h + 30); this.avisa('parada', k); if (k === 2) this.callan(3.2); const q = B.enRuta(c.s + 3); d.suelta('despensa', q.x, 0, q.z); }
     if (!m.em && c.s >= B.EMBOSCADA) { m.em = 1; const q = B.enRuta(c.s); this.avisa('emboscada'); this.crias(5 + 3 * pie.length, q.x, q.z); d.h.avest = 1; }
     B.T_MUELLE.forEach((t, i) => { if (a < t.s && c.s >= t.s && !m.te.length) { m.te = [this.te(20 + i)]; this.avisa('corta', i); } });
     if (d.azar() < dt / 50 && c.s > B.PARADAS[1]) d.h.avest = 1;
@@ -199,7 +205,8 @@ export class Marea {
   reina(dt, pie) {
     const { d, m } = this, r = m.re, n = pie.length, furia = r.h < 0.45;
     for (let i = 0; i < 2; i++) if (r.fo[i] > 0) { if ((r.fo[i] -= dt) <= 0) r.fo[i] = -B.FOCO.espera; } else if (r.fo[i] < 0) r.fo[i] = Math.min(0, r.fo[i] + dt);
-    this.llueve(r.fa === 1 ? 5 + n : r.fa === 2 ? 6 + n : r.fa === 3 ? 7 + 2 * n : 13 + 2 * n, dt);
+    if (r.fa === 4) { d.h.quedan = 0; this.camina(dt); return; }
+    this.llueve(r.fa === 1 ? 5 + n : r.fa === 2 ? 6 + n : 9 + 2 * n, dt);
     if (r.fa === 2) {
       if (r.m > 0) { if ((r.m = Math.max(0, r.m - dt)) === 0) this.avisa('asoma', r.l); }
       else if (r.o > 0) { if ((r.o = Math.max(0, r.o - dt)) === 0) this.hunde(); }
@@ -215,15 +222,13 @@ export class Marea {
         const a = r.ol; r.ol += B.OLA.vel * dt; for (const j of pie) if (j.z > a - 0.4 && j.z <= r.ol + 0.4 && j.y < B.OLA.alto && !this.mojo?.has(j.uid) && j.x > -20 && j.x < 22) { (this.mojo ??= new Set()).add(j.uid); d.suceso(['b', j.uid, B.OLA.danio, dos(j.x), dos(a)]); this.avisa('mojado', j.uid); }
         if (r.ol > B.OLA.z1) r.ol = null;
       }
-      this.escupe(dt, pie, 7.5, 2); this.cuida(dt, pie);
+      this.escupe(dt, pie, 6.5, 2);
     }
-    if (r.fa === 4) this.empuja(dt, pie, true);
     r.ti = r.ti.filter(q => { if ((q[2] -= dt) > 0) return true; this.avisa('tinta', q[0], q[1]); for (const j of pie) if (Math.hypot(j.x - q[0], j.z - q[1]) < B.TINTA.r && j.y < 2) d.suceso(['b', j.uid, B.TINTA.danio, q[0], q[1]]); return false; });
   }
-  cuida(dt, pie) { const c = this.m.cz, p = B.enRuta(c.s); c.n = 0; if (this.golpe > B.CARRITO.calma && c.h < B.CARRITO.vida && pie.some(j => Math.hypot(j.x - p.x, j.z - p.z) < 6)) c.h = Math.min(B.CARRITO.vida, c.h + B.CARRITO.cura * dt); }
   escupe(dt, pie, cada, n) {
     if (!pie.length || (this.tinta -= dt) > 0) return; this.tinta = cada; const r = this.m.re, az = this.d.azar;
     for (let k = 0; k < n; k++) { const j = pie[k % pie.length], g = k < pie.length ? 0.6 : 4.5; r.ti.push([dos(lim(j.x + (az() - 0.5) * 2 * g, -19, 21)), dos(lim(j.z + (az() - 0.5) * 2 * g, -69.5, -47)), B.TINTA.vuela + k * 0.22]); } this.avisa('escupe', n);
   }
-  final(uid) { const { d, m } = this; m.f = 4; m.t = B.CINE.final; m.re.ti = []; m.re.ol = null; d.barre('bomba'); d.h.quedan = 0; this.avisa('entrega', uid); }
+  final(uid) { const { d, m } = this; m.f = 4; m.t = B.CINE.final; m.re.ti = []; m.re.ol = null; d.h.quedan = 0; this.avisa('entrega', uid); }
 }

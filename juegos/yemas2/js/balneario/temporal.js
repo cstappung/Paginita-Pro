@@ -13,16 +13,18 @@ const FIN = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n
 
 export function cielo() {
   const m = new THREE.Mesh(new THREE.SphereGeometry(300, 40, 24), new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uT: uTiempo, uAlba: uniLuz.uAlba, uRayo: uMar.uRayo, uDonde: { value: new THREE.Vector3(0, .3, -1) } },
+    side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uT: uTiempo, uAlba: uniLuz.uAlba, uMal: uniLuz.uMal, uRayo: uMar.uRayo, uDonde: { value: new THREE.Vector3(0, .3, -1) } },
     vertexShader: 'varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.); gl_Position=p.xyww; }',
-    fragmentShader: `varying vec3 vD; uniform float uT,uAlba,uRayo; uniform vec3 uDonde; ${RUIDO}
+    fragmentShader: `varying vec3 vD; uniform float uT,uAlba,uMal,uRayo; uniform vec3 uDonde; ${RUIDO}
 void main(){ vec3 d=normalize(vD); float y=max(d.y,0.); vec2 q=d.xz/(y+.16)*.8, v=uT*vec2(.014,.009);
   float w=fb(q*.7+v*.5), a=fb(q*1.1+v+w*1.3), b=fb(q*2.6-v*1.6+a*1.7), nu=a*.65+b*.35, borde=clamp((nu-fb((q+vec2(.22,-.3))*1.1+v+w*1.3))*2.6+.45,0.,1.);
   vec3 c=mix(vec3(.020,.030,.044),vec3(.085,.110,.135),smoothstep(.28,.72,nu)*(.35+.65*borde));
   float luna=pow(max(dot(d,normalize(vec3(.42,.62,-.5))),0.),14.); c+=vec3(.16,.19,.23)*luna*smoothstep(.75,.35,nu)*1.3+vec3(.05,.06,.07)*luna;
   c=mix(c,vec3(.050,.068,.082),exp(-y*6.)); c+=vec3(.11,.055,.022)*exp(-y*5.)*pow(max(dot(normalize(d.xz+1e-5),normalize(vec2(.35,.94))),0.),2.);
   float r=pow(max(dot(d,normalize(uDonde)),0.),5.); c+=uRayo*(vec3(.55,.68,1.)*(.10+1.5*r*borde+.8*r*smoothstep(.4,.7,nu)));
-  vec3 sol=normalize(vec3(-.3,.10,-1.)); float ds=max(dot(d,sol),0.); vec3 al=mix(vec3(1.3,.56,.26),vec3(.18,.24,.44),pow(y,.45))+vec3(1.7,.8,.3)*pow(ds,10.)+vec3(6.,3.6,1.6)*smoothstep(.9988,.9993,ds); al=mix(al,mix(vec3(.4,.22,.28),vec3(1.5,.7,.36),borde),smoothstep(.5,.75,nu)*.75*smoothstep(.0,.2,y)); c=mix(c,al,uAlba);
+  vec3 sol=normalize(vec3(-.10,.24,-1.)); float ds=max(dot(d,sol),0.); c=mix(c,mix(vec3(.010,.004,.007),vec3(.120,.013,.011),smoothstep(.36,.70,nu)*(.12+.88*borde))+vec3(.085,.010,.006)*exp(-y*6.),uMal*.95); // el cielo rojo de la sirena
+  // La mañana siguiente: el sol sale negro, con su corona.
+  float an=atan(d.y-sol.y,d.x-sol.x), dis=acos(clamp(ds,-1.,1.)); vec3 al=mix(vec3(.42,.19,.15),vec3(.055,.060,.10),pow(y,.40))+vec3(.55,.25,.15)*pow(ds,14.)+vec3(3.4,2.0,1.2)*exp(-max(dis-.085,0.)*(34.+16.*sin(an*7.+uT*.2)+9.*sin(an*13.))); al=mix(al,mix(vec3(.13,.08,.11),vec3(.62,.28,.17),borde),smoothstep(.5,.75,nu)*.75*smoothstep(.0,.2,y)*(1.-smoothstep(.30,.14,dis))); al*=smoothstep(.080,.088,dis); c=mix(c,al,uAlba);
   gl_FragColor=vec4(c,1.); ${FIN} }`,
   })); m.frustumCulled = false; m.renderOrder = -10; m.name = 'cielo'; return m;
 }

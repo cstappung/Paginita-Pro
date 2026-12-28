@@ -1963,7 +1963,7 @@ async function cobraMarea(uid, pid) {
     const previa = await fb.leerMarea(uid), reg = registraMarea(previa, diaMonedas(), pid);
     if (!reg) { if (previa.p !== pid) avisaMonedas("🌊", "¡Otra vez la marea bajó!", "Hoy ya cobraste esta misión: mañana vuelve a pagar", 0, "podio"); return; }
     await fb.apuntaMarea(uid, reg);
-    avisaMonedas("🌊", "¡La marea bajó!", reg.n === 1 ? "Le devolviste el huevito a la Reina" : "Le devolviste el huevito a la Reina otra vez", pagoMareas(reg.n) - pagoMareas(reg.n - 1), "podio");
+    avisaMonedas("🌊", "¡La marea bajó!", reg.n === 1 ? "Entregaste la ofrenda en Yemas 2" : "Entregaste la ofrenda otra vez", pagoMareas(reg.n) - pagoMareas(reg.n - 1), "podio");
   } catch (e) { console.warn("[juegos] no se pudo cobrar la misión del Balneario", e); }
 }
 
@@ -3497,9 +3497,9 @@ const porOmision = k => Object.fromEntries((OPCIONES[k] || []).map(o => [o.clave
    (juegos/prodrop/retos.js), que se abren dentro del abridor. */
 const ATAJO_RETOS = { ruta: "#cartas/retos", boton: "🏆 Desafío de plantilla" };
 const NOVEDADES = [
-  { id: "balneario", color: "#2fa8b8", alta: "2026-12-28", titulo: "El huevito de la Reina",
-    gancho: "La gran misión del Balneario de Yemas 2", datos: [["4", "actos"], ["10.000", "monedas la primera vez"], ["👑", "una Reina enorme"]],
-    lema: "Alguien le robó un huevito al fondo del mar y ella viene a buscarlo. Devuélvele la luz al faro, fabrica un arma con un rayo, empuja el carrito con el huevito por todo el pueblo mientras los zombis tratan de romperlo, y enfréntate a la Reina de la Marea. Si lo logran, amanece y termina la partida.",
+  { id: "balneario", color: "#2fa8b8", alta: "2026-12-28", titulo: "La Ofrenda",
+    gancho: "La gran misión del Balneario de Yemas 2", datos: [["4", "actos"], ["10.000", "monedas la primera vez"], ["🥚", "algo adentro"]],
+    lema: "Cada última noche de verano, el pueblo le entregaba un huevo al mar. Este año nadie quiso. Una voz muy amable los guía por los altavoces: devolver la luz al faro, fabricar un arma con un rayo, atravesar el pueblo con el huevo, enfrentar a la Reina de la Marea. Ella no viene a comérselos. Viene a impedirlo.",
     ficha: "yemas2", juego: "yemas2", boton: "Entrar", reglas: ["yemas2"], modo: "multi", jugadores: "1–4 jugadores" },
   { id: "cantapollo", color: "#e2592b", alta: "2026-12-25", titulo: "¡Canta, Pollo!",
     gancho: "Un interrogatorio donde todo sale mal", datos: [["2–4", "jugadores"], ["14", "formas de pegar"], ["🐟", "merluza incluida"]],
@@ -4862,7 +4862,7 @@ const RAZONES = {
   cocinados: "La horda pudo con todos antes de la ronda 10.",
   aguante: "Aguantaron hasta la ronda 10 o más.",
   amanecio: "Cumplieron la misión: amaneció en El Nidal.",
-  marea: "Le devolvieron el huevito a la Reina y la marea bajó.",
+  marea: "Entregaron la ofrenda y la marea bajó.",
   eterna: "La partida duró demasiado y se cortó en tablas."
 };
 const razon = m => RAZONES[m] || "";

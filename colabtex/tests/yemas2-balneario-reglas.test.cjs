@@ -31,7 +31,7 @@ test('el faro: tres lentes, aguantar cerca, el Almirante, y la sirena pide la Ce
  const lejos=[J(0,44)];anda(q,3,lejos);assert.equal(E.fa.t,M.FARO.dura,'sin nadie cerca no se calienta');
  const cerca=[J(M.FARO.x,M.FARO.z+1.4)];anda(q,M.FARO.dura+30,cerca,()=>E.paso<4&&q.fase!=='jefe'?true:false);
  assert.equal(q.fase,'jefe');assert.equal(q.h.jefe.tipo,'clueca');q.h.golpea(q.h.jefe.id,1e9,'n','a');assert.equal(E.paso,8);
- assert.equal(pide('sirena'),'no','muda sin la Centella');E.mi.m=1;assert.equal(pide('sirena'),'ok');assert.equal(E.alba,0,'todavía falta devolver el huevito');
+ assert.equal(pide('sirena'),'no','muda sin la Centella');E.mi.m=1;assert.equal(pide('sirena'),'ok');assert.equal(E.alba,0,'todavía falta la entrega');
 });
 
 test('la misión secreta: botellas antes que campanas, y viaja entera a los demás',async()=>{

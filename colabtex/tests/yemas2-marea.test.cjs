@@ -1,4 +1,4 @@
-// «El huevito de la Reina» (Yemas 2, Balneario): la misión grande, jugada entera
+// «La Ofrenda» (Yemas 2, Balneario): la misión grande, jugada entera
 // desde Node. Cada acto, lo que obliga a hacer lo otro, y que otro navegador
 // pueda seguir donde iba.
 const {test}=require('node:test'),assert=require('node:assert/strict'),D='../../juegos/yemas2/js/';
@@ -62,13 +62,19 @@ test('acto 3 y 4 completos: emboscada, dos tentáculos, los brazos, el ojo, la a
  let t=anda(g,520,junto,()=>m().f===3,()=>{revienta(g);limpia(g)});assert.equal(m().f,3,'llegó a la plaza');assert.ok(t>150&&t<330,'dura unos minutos: '+t.toFixed(0)+' s');for(const e of ['emboscada','corta','parada','reina'])assert.ok(g.vistos.has(e),e);
  // otro navegador toma la dirección a mitad de la pelea y nada se pierde
  const b=JSON.parse(JSON.stringify(q.cierra())),g2=await arma(3);g2.q.adopta(b);assert.equal(g2.m.f,3);assert.equal(g2.m.re.fa,1);assert.equal(g2.q.fase,'marea');Object.assign(g,{q:g2.q,pide:g2.pide});
- const lejos=()=>[J(1,-52)];let golpes=0;t=anda(g,30,()=>[J(-6.6,-63)],null,()=>{golpes+=g.q.ev.filter(e=>e[1]==='b').length;limpia(g)});t=anda(g,200,lejos,()=>m().re.fa===2,()=>{revienta(g);limpia(g)});assert.equal(m().re.fa,2);assert.ok(golpes>0,'los brazos golpean');
+ assert.equal(g.q.mar.presas([]).length,0,'en la pelea el huevo no es presa');const lejos=()=>[J(1,-52)];let golpes=0;t=anda(g,30,()=>[J(-6.6,-63)],null,()=>{golpes+=g.q.ev.filter(e=>e[1]==='b').length;limpia(g)});t=anda(g,200,lejos,()=>m().re.fa===2,()=>{revienta(g);limpia(g)});assert.equal(m().re.fa,2);assert.ok(golpes>0,'los brazos golpean');
  g.pide('blanco:o:999999');assert.equal(m().re.h,1,'con el ojo cerrado no pasa nada');anda(g,6,lejos,()=>m().t<=0);
  let turno=0;t=anda(g,300,lejos,()=>m().re.fa===3,()=>{const r=m().re;if(r.o>0)g.pide('blanco:o:900');else B.FOCOS.forEach((F,i)=>{if(F.sirve.includes(r.l)&&r.fo[i]===0&&g.pide('foco:'+i)==='ok')turno++});limpia(g)});assert.equal(m().re.fa,3);assert.ok(turno>=3,'hubo que usar los focos: '+turno);
  // la ola se salta
  anda(g,6,lejos,()=>m().t<=0);const pies=y=>()=>[J(6,-52,y)];anda(g,30,pies(1),()=>g.vistos.has('ola')&&m().re.ol===null,()=>limpia(g));assert.ok(!g.vistos.has('mojado'),'saltando no moja');anda(g,30,pies(0),()=>g.vistos.has('mojado'),()=>limpia(g));assert.ok(g.vistos.has('mojado'));
  g.pide('blanco:h:999999');assert.equal(+m().re.h.toFixed(2),.67,'la astilla cede de a tercios');anda(g,90,lejos,()=>m().re.fa===4,()=>{if(!(m().re.m>0))g.pide('blanco:h:9000');limpia(g)});assert.equal(m().re.fa,4);assert.equal(g.pide('entrega'),'no','falta llevarlo a la orilla');
- anda(g,90,empuja(g),()=>g.vistos.has('orilla'),()=>limpia(g));assert.ok(g.vistos.has('orilla'));assert.equal(g.pide('entrega'),'ok');assert.equal(m().f,4);assert.equal(g.E.alba,0);anda(g,B.CINE.final+1,empuja(g),()=>m().f===5);assert.equal(m().f,5);assert.equal(g.E.alba,1);assert.ok(g.vistos.has('fin'));
+ // el último tramo no se empuja: va solo, entre ahogados quietos que no atacan ni se pierden de vista
+ const quietos=()=>g.q.h.l.filter(z=>z.est==='mira').length;anda(g,8,lejos,()=>quietos()>0);const q0=quietos();assert.ok(q0>=10,'testigos: '+q0);const s0=m().cz.s;let muerden=0;t=anda(g,90,[J(20,-52)],()=>g.vistos.has('orilla'),()=>{muerden+=g.q.ev.filter(e=>e[1]==='b').length});assert.ok(m().cz.s>s0+8&&t<60,'llega solo en '+t.toFixed(0)+' s');assert.equal(quietos(),q0,'nadie se movió');assert.equal(g.q.h.l.length,q0,'no llega nadie más');assert.equal(muerden,0);assert.ok(g.vistos.has('orilla'));assert.equal(g.pide('entrega'),'ok');assert.equal(m().f,4);assert.equal(g.E.alba,0);anda(g,B.CINE.final+1,empuja(g),()=>m().f===5);assert.equal(m().f,5);assert.equal(g.E.alba,1);assert.ok(g.vistos.has('fin'));
+});
+
+test('a veces todos se callan y miran, y después siguen',async()=>{
+ const g=await lista(),{q}=g,h=q.h;h.l.length=0;q.fase='ronda';for(let i=0;i<4;i++)h.nuevo('podrido',i*1.5,0,20,{vel:1});for(const z of h.l)z.est='anda';q.mar.callan(2);assert.ok(g.q.ev.some(e=>e[1]==='q'&&e[2]==='callan'));
+ assert.ok(h.l.every(z=>z.est==='mira'));const x=h.l.map(z=>z.x);anda(g,1.5,[J(0,30)]);assert.deepEqual(h.l.slice(0,4).map(z=>z.x),x,'quietos');anda(g,1,[J(0,30)]);assert.ok(h.l.slice(0,4).every(z=>z.est!=='mira'),'vuelven a caminar');
 });
 
 test('lo que viaja por la red es poco, y lo incompleto se completa',async()=>{

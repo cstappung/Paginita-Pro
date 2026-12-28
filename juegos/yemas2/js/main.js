@@ -191,7 +191,7 @@ function termino(r) {
   const mejor = Math.max(+lee(MEJOR) || 0, r.ronda);
   guarda(MEJOR, mejor);
   const premio = red.local ? 'Jugando en una sala, esto paga 10.000 monedas la primera vez y 1.000 las siguientes, una vez al día.' : 'La sala te entrega tus monedas al cerrar la partida.';
-  fin.innerHTML = `<h2>${r.marea ? 'La marea bajó' : r.alba ? 'Viste el amanecer' : `Llegaste a la ronda ${r.ronda}`}</h2>${r.marea ? `<p class="logrado">Le devolviste el huevito a la Reina y Cáscara Brava volvió a despertar. ${premio}</p>` : ''}<dl>${[
+  fin.innerHTML = `<h2>${r.marea ? 'La marea bajó' : r.alba ? 'Viste el amanecer' : `Llegaste a la ronda ${r.ronda}`}</h2>${r.marea ? `<p class="logrado">Entregaste la ofrenda y la marea bajó. Algo se quedó en tierra. ${premio}</p>` : ''}<dl>${[
     ['Ronda', r.ronda], ['Tu mejor ronda', mejor], ['Tiempo', corre(r.tiempo)], ['Zombies', r.bajas], ['A la cabeza', r.cabezas], ['Caídas', r.caidas],
   ].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
 }

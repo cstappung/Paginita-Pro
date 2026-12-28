@@ -48,7 +48,7 @@ Co-op zombies for 1 to 4, two maps («El Nidal», an abandoned egg hatchery, and
 - **La Burbujera** (box only here) shuts up to three enemies in a bubble: state `burbuja`, which floats, bites nobody and bursts alone, by touch or by any hit (`pincha`), hurting those near. The Admiral and the Diver do not fit (`CABE`).
 - **La Centella** (secret mission only, never in the box) fires a harpoon whose lightning jumps between enemies (`cadena` in `tiros.js`) and stays stuck a while (`b.fijo`).
 - Events of the director used by this map: `w` bubble burst, `m` bell, `z` lightning. `p` was already the power-up.
-- **The mission of this map is its goal** («El huevito de la Reina»): completing it ends the match for everyone and pays coins. See `HUEVITO.md`, next to this file, before touching it.
+- **The mission of this map is its goal** («La Ofrenda»): completing it ends the match for everyone and pays coins. See `HUEVITO.md`, next to this file, before touching it.
 
 ## The horde
 

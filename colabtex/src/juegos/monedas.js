@@ -33,8 +33,8 @@
      primer, segundo o tercer puesto de una tabla del club paga 500, 250 o
      100, cada vez. Se escribe justo después del récord que lo logró, y la
      regla exige que ese récord exista y sea el suyo.
-   - **La misión del Balneario** (`mareas/<uid>`, Yemas 2): devolverle el
-     huevito a la Reina en una sala paga 10.000 la primera vez y 1.000 las
+   - **La misión del Balneario** (`mareas/<uid>`, Yemas 2): cumplir
+     «La Ofrenda» en una sala paga 10.000 la primera vez y 1.000 las
      siguientes, a lo más una vez por día de Chile.
    - **Referidos** (`referidos/`, ver referidos.js): 5000 a quien entra
      con el código de alguien y 5000 a ese alguien, si jugó tres juegos

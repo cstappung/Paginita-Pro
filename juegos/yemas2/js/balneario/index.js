@@ -38,5 +38,5 @@ export function levanta(o, q) { lugares(o, q); suelo(o); pueblo(o, q.detalle); }
 // Lo que no es sólido: devuelve lo que hay que mover cada cuadro.
 export function ambiente(mundo) {
   const e = mundo.escena, c = cielo(), m = mar(mundo.calidad), l = lluvia(mundo.calidad), r = new Rayos(e, c); e.add(c, m, l); mundo.rayos = r;
-  return { cielo: c, paso(dt, camara) { c.position.copy(camara.position); const calma = mundo.alba > .3; r.paso(dt, calma); uMar.uLlueve.value = Math.max(0, 1 - mundo.alba * 1.4); l.visible = uMar.uLlueve.value > .02; } };
+  return { cielo: c, paso(dt, camara) { c.position.copy(camara.position); const calma = mundo.alba > .3; r.paso(dt, calma); uMar.uLlueve.value = Math.max(0, 1 - mundo.alba * 1.4); l.visible = uMar.uLlueve.value > .02 && camara.position.y > -20; } }; // en la cabina del final no llueve
 }

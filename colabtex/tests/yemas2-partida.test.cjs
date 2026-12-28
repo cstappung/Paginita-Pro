@@ -51,7 +51,7 @@ test('la sala: llegar a la ronda 10 o ver el amanecer es victoria de todos los q
  e=M.reducir(sala(1,[{t:'ronda',uid:'u0',r:10},{t:'ronda',uid:'intruso',r:2},cae('u0')]));assert.equal(e.ronda,1,'no se saltan rondas ni las anota un extraño');
  e=M.reducir(sala(2,[{t:'abandona',uid:'u0'},{t:'abandona',uid:'u1'}]));assert.deepEqual([e.fase,e.ganador],['fin','']);
 });
-test('la sala: devolver el huevito termina la partida del balneario para todos, y solo ahí',()=>{
+test('la sala: entregar la ofrenda termina la partida del balneario para todos, y solo ahí',()=>{
  const mar={mapa:'balneario'},fin=[{t:'ronda',uid:'u0',r:2},{t:'cuenta',uid:'u0',pts:5000,zk:80},{t:'cuenta',uid:'u1',pts:3000,zk:120},{t:'marea',uid:'u0'},{t:'ronda',uid:'u0',r:3}];
  let p=sala(3,[{t:'abandona',uid:'u2'},...fin],mar),e=M.reducir(p);assert.deepEqual([e.fase,e.ganador,e.motivo,e.ronda,e.alba],['fin','eq:granja','marea',2,2]);assert.deepEqual(plano(e.zombis),{u0:80,u1:120,u2:0});assert.equal(e.puntos.u1,3000);
  assert.ok(M.ganoEn(p,e.ganador,'u1')&&!M.ganoEn(p,e.ganador,'u2'));e=M.reducir(sala(3,fin,{mapa:'nidal'}));assert.notEqual(e.fase,'fin','en El Nidal no existe');e=M.reducir(sala(2,[{t:'marea',uid:'intruso'}],mar));assert.notEqual(e.fase,'fin');

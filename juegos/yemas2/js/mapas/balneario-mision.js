@@ -1,4 +1,4 @@
-// «El huevito de la Reina», la misión grande del Balneario: los lugares y los
+// «La Ofrenda», la misión grande del Balneario: los lugares y los
 // números de cada paso. Solo datos y cuentas, sin pantalla: lo leen las reglas
 // (balneario/mision.js), lo que se ve (balneario/marea.js) y las pruebas.
 import { CAMPANAS, PILETA, RUEDA } from './balneario.js';
@@ -58,7 +58,8 @@ export function enRuta(s) {
 export const metrosDe = (x, z) => { let m = 0, d = 1e9; RUTA.forEach(([a, b], i) => { const e = Math.hypot(a - x, b - z); if (e < d) { d = e; m = i; } }); return m * PASO_RUTA; };
 T_MUELLE.forEach(t => { t.s = metrosDe(1.6, t.z) - 2.6; }); // aquí se atasca el carrito
 export const PARADAS = [0, metrosDe(0, 28), metrosDe(2, 0), metrosDe(0, -46)], PLAZA = metrosDe(0, -50.5), EMBOSCADA = metrosDe(3, 13);
-export const CARRITO = { cerca: 3.4, traba: 2.3, vel: 0.85, extra: 0.2, tope: 1.45, final: 0.62, espera: 14, atras: 0.4, vida: 100, cura: 5, calma: 4.5 };
+export const CARRITO = { cerca: 3.4, traba: 2.3, vel: 0.85, extra: 0.2, tope: 1.45, solo: 0.8, espera: 14, atras: 0.4, vida: 100, cura: 5, calma: 4.5 };
+export const TESTIGOS = Array.from({ length: 7 }, (_, k) => [[-3.4, -50.5 - k * 2.1], [3.8, -51.4 - k * 2.1]]).flat(); // los que miran pasar el último tramo
 export const LLEGAN = [2.2, 1.6, 1.25, 1.05]; // segundos entre un enemigo y otro mientras se empuja, según cuántos juegan
 export const PORTONES = ['mercado', 'arco', 'muelle', 'molinete']; // los que la Reina bota al despertar
 
@@ -69,7 +70,7 @@ export const FOCOS = [{ x: -14.6, z: -57, sirve: [0, 2] }, { x: 14.4, z: -58.6, 
 export const FOCO = { dura: 9, espera: 12 }, OJO = { abre: 7, rayo: 3.2, cada: 11 };
 export const OLA = { z0: -70, z1: -46.4, vel: 9.5, danio: 55, alto: 0.4, cada: 9 };
 export const TINTA = { vuela: 1.7, r: 2.7, danio: 45 };
-export const CINE = { despierta: 11, reina: 8.5, fase: 4.6, suelta: 6.5, final: 26 };
+export const CINE = { despierta: 11, reina: 8.5, fase: 4.6, suelta: 6.5, final: 31 };
 // Vidas, en huevos de la ronda (vidaZombi): crecen con ella y con cuántos juegan.
 export const VIDAS = { arpon: 1.4, muelle: 1.7, plaza: 2, ojo: 38, astilla: 20 };
 
@@ -101,9 +102,9 @@ export function abreMision(o, v = misionVacia()) {
 export function objetivo(E) {
   const m = E.mq, c = E.mi; if (!m) return null; const re = m.re;
   if (m.f === 1) return ['El mar contesta', 'Algo enorme viene subiendo'];
-  if (m.f === 2) return ['Lleva el huevito al muelle', m.te.length ? 'Un tentáculo corta el paso: rómpele las ampollas' : m.cz.n === -1 ? 'Hay enemigos encima del carrito' : m.cz.n === -2 ? 'El carrito se está devolviendo' : m.cz.n ? 'El carrito avanza' : 'Quédate junto al carrito para empujarlo', m.cz.s / PLAZA];
-  if (m.f === 3) return re.fa === 1 ? ['La Reina de la Marea', 'Esquiva los brazos y rompe las ampollas cuando queden varados'] : re.fa === 2 ? ['La Reina de la Marea', re.o > 0 ? '¡Al ojo, ahora!' : 'Le molesta la luz: hay un foco en cada cabina'] : re.fa === 3 ? ['Lo que la enloquece', 'Sácale el arpón de la frente y cuida el huevito'] : ['Devuélvele el huevito', m.cz.s >= LARGO - 0.1 ? 'Entrégaselo en la orilla' : 'Último empujón, hasta la orilla', (m.cz.s - PLAZA) / (LARGO - PLAZA)];
-  if (m.f >= 4) return ['La marea baja', 'Lo lograron'];
+  if (m.f === 2) return ['Lleva el huevo al muelle', m.te.length ? 'Un tentáculo corta el paso: rómpele las ampollas' : m.cz.n === -1 ? 'Hay enemigos encima del carrito' : m.cz.n === -2 ? 'El carrito se está devolviendo' : m.cz.n ? 'El carrito avanza' : 'Quédate junto al carrito para empujarlo', m.cz.s / PLAZA];
+  if (m.f === 3) return re.fa === 1 ? ['La Reina de la Marea', 'Esquiva los brazos y rompe las ampollas cuando queden varados'] : re.fa === 2 ? ['La Reina de la Marea', re.o > 0 ? '¡Al ojo, ahora!' : 'Le molesta la luz: hay un foco en cada cabina'] : re.fa === 3 ? ['Lo que la sujeta', 'Sácale el arpón de la frente'] : m.cz.s >= LARGO - 0.1 ? ['La última noche de verano', 'Entrega el huevo en la orilla'] : ['Nadie lo está empujando', 'El carrito va solo. Acompáñalo'];
+  if (m.f >= 4) return ['La marea baja', 'Ya está hecho'];
   if (!E.luz) return ['Devuélvele la luz al balneario', 'El generador está en el astillero'];
   const lentes = E.le.filter(Boolean).length, dos = c.m ? 'La Centella está lista' : ['Aparte: algo brilla dentro de tres botellas', 'Aparte: las boyas del muelle cantan', 'Aparte: hay un arpón al final del muelle', 'Aparte: el arpón busca una tormenta', 'Aparte: cuida el arpón hasta que caiga el rayo', 'Aparte: el rayo quedó en el arpón', 'Aparte: arma la Centella en el astillero'][c.a === 5 ? 6 : c.a ? c.a + 1 : c.b.every(Boolean) ? 1 : 0];
   if (lentes < 3) return [`El faro está ciego: ${lentes} de 3 lentes`, dos, lentes / 3];

@@ -1,4 +1,4 @@
-// «El huevito de la Reina», del lado de la pantalla: junta los objetos
+// «La Ofrenda», del lado de la pantalla: junta los objetos
 // (prendas.js), los brazos, la Reina y las escenas, cuenta lo que va pasando y
 // recibe los disparos. Vive en `pa.marea`. Las reglas están en mision.js: aquí
 // no se decide nada, solo se mira E.mq y se avisa con «p:blanco:<cuál>:<daño>».
@@ -7,9 +7,9 @@ import { traeCuerpo } from './cuerpos.js';
 import { Tropa } from './bichos.js';
 import { Brazos } from './tentaculo.js';
 import { Reina } from './reina.js';
-import { Pinturas, CajaFuerte, Piscina, Ojos, Partes, Tomas, rieles, Carrito, Focos, Ola, Tinta, NOMBRE_PARTE, suave } from './prendas.js';
+import { Cabina, Pinturas, CajaFuerte, Piscina, Ojos, Partes, Tomas, rieles, Carrito, Focos, Ola, Tinta, NOMBRE_PARTE, suave } from './prendas.js';
 import { planos, encuadra, actuaFinal, LARGA } from './escenas.js';
-import { FRASES, REPITE, URGE } from './voces.js';
+import { FRASES, REPITE, URGE, VOZ } from './voces.js';
 import { LENTES, PILETA, FARO, ARPON } from '../mapas/balneario.js';
 import * as B from '../mapas/balneario-mision.js';
 import { datosTe } from './mision.js';
@@ -25,7 +25,7 @@ export class MareaVista {
   constructor(pa, cuerpos, calidad) {
     this.pa = pa; this.calidad = calidad; const m = pa.muebles, g = this.grupo = new THREE.Group(); g.name = 'marea'; pa.mundo.escena.add(g); this.raiz = g;
     this.pint = new Pinturas(g); this.caja = new CajaFuerte(m); this.pisc = new Piscina(m); this.ojos = new Ojos(g); this.part = new Partes(m, pa.mundo.vivo.secreto.banco); this.tomas = new Tomas(m); rieles(m); this.focos = new Focos(m);
-    this.brazos = new Brazos(cuerpos.tentaculo, calidad, g); this.reina = new Reina(cuerpos.reina, calidad, g, m); this.carro = new Carrito(m, cuerpos, Tropa, calidad, g); this.ola = new Ola(g); this.tinta = new Tinta(g);
+    this.brazos = new Brazos(cuerpos.tentaculo, calidad, g); this.reina = new Reina(cuerpos.reina, calidad, g, m); this.carro = new Carrito(m, cuerpos, Tropa, calidad, g); this.ola = new Ola(g); this.tinta = new Tinta(g); this.cabina = new Cabina(m, g); this.toc = 9;
     this.reina.alCaer = (x, z) => { pa.fx.choque(a.set(x, 0.4, z)); this.suena('mq-azote', a, 1.2); pa.sacude(0.9); }; this.enCara = V(1, 4, -79); this.escenas = planos(this); this.cine = null; this.u = 0; this.dichas = new Set(); this.cola = []; this.tR = 0; this.bl = []; this.dano = new Map(); this.tD = 0; this.t = 0; this.pts = 0; this.linterna = 1;
     const d = document, caja = (id, html) => { const e = d.createElement('div'); e.id = id; e.innerHTML = html; d.querySelector('#hud').after(e); return e; }; this.eR = caja('radio', '<b>Don Anselmo</b><span></span>'); this.eC = caja('cine', '<i></i><i></i><p><strong></strong><span></span></p><em></em>'); this.eC.hidden = true;
   }
@@ -34,12 +34,14 @@ export class MareaVista {
   astilla() { return b.setFromMatrixPosition(this.reina.astilla.matrix); }
   titulo(t, s) { const p = this.eC.querySelector('p'); p.children[0].textContent = t; p.children[1].textContent = s; p.className = ''; void p.offsetWidth; p.className = 'va'; }
 
-  // ── don Anselmo ──
+  // ── la voz de los altavoces ──
   radio(id) {
-    if (!FRASES[id] || (this.dichas.has(id) && !REPITE.has(id))) return; const t = performance.now(); if (REPITE.has(id)) { if (t - (this['r' + id] || -1e9) < 14000) return; this['r' + id] = t; } this.dichas.add(id); if (URGE.has(id)) { this.cola.length = 0; this.tR = Math.min(this.tR, 0.35); } if (this.cola.length > 2) this.cola.shift(); this.cola.push(FRASES[id][0]);
+    if (!FRASES[id] || (this.dichas.has(id) && !REPITE.has(id))) return; const t = performance.now(); if (REPITE.has(id)) { if (t - (this['r' + id] || -1e9) < 14000) return; this['r' + id] = t; } this.dichas.add(id); if (URGE.has(id)) { this.cola.length = 0; this.tR = Math.min(this.tR, 0.35); } if (this.cola.length > 2) this.cola.shift(); this.cola.push(FRASES[id]);
   }
   pasoRadio(dt) {
-    if (this.tR > 0) { if ((this.tR -= dt) <= 0.35) this.eR.classList.remove('va'); return; } const f = this.cola.shift(); if (!f) return; this.eR.lastElementChild.textContent = f; this.eR.classList.add('va'); this.tR = 2.1 + f.length * 0.055; this.pa.suena('mq-radio', 1);
+    if (this.tR > 0) { if ((this.tR -= dt) <= 0.35) this.eR.classList.remove('va'); return; } const f = this.cola.shift(); if (!f) return; const [que, quien = 'Don Anselmo'] = f, m = this.pa.E.mq; this.eR.firstElementChild.textContent = quien; this.eR.lastElementChild.textContent = que; this.eR.classList.toggle('sola', !quien); this.eR.classList.add('va'); this.tR = 2.1 + que.length * 0.055;
+    // La voz se va deformando a medida que avanzan.
+    VOZ.raro = !quien ? 1 : m?.f >= 3 ? 0.55 + (m.f >= 4 || m.re.fa >= 3 ? 0.15 : 0) : m?.f ? 0.4 : this.pa.E.paso >= 8 ? 0.22 : 0.05; VOZ.dura = Math.min(6, que.length * 0.05); if (quien) this.pa.suena('mq-radio', 1); this.pa.suena('mq-voz', 0.8);
   }
 
   // ── lo que va pasando ──
@@ -49,7 +51,7 @@ export class MareaVista {
       case 'caja': this.suena('mq-caja', B.CAJA_FUERTE); this.radio('cajaya'); hud.anuncia('La caja fuerte se abrió', 'adentro hay una lente del faro', 'yema'); break;
       case 'parte': this.suena('tomar'); this.radio('parte'); hud.anuncia('Encontraron ' + NOMBRE_PARTE[e[0]], 'queda en el banco del astillero', 'azul'); break;
       case 'alma': { const c = { x: Math.min(PILETA.x1 - 1, Math.max(PILETA.x0 + 1, e[0])), z: Math.min(PILETA.z1 - 1, Math.max(PILETA.z0 + 1, e[2])) }; fx.alma(a.set(e[0], e[1] + 1, e[2]), b.set(c.x, PILETA.agua, c.z)); this.suena('mq-gota', c, 1); fx.anillo(V(c.x, PILETA.agua + 0.05, c.z), Y, 0x5fe0ff, 0.2, 2.4, 0.8); this.radio('alma'); if ((pa.E.mq?.al || 0) >= 8) this.radio('mitad'); break; }
-      case 'sube': this.suena('mq-sube', LENTES[1], 1.3); this.radio('sube'); hud.anuncia('La piscina está llena de almas', 'la lente sube del fondo', 'azul'); this.chorro(LENTES[1].x, LENTES[1].z, PILETA.agua, 40, 7); break;
+      case 'sube': this.suena('mq-sube', LENTES[1], 1.3); this.radio('sube'); hud.anuncia('La piscina quedó llena', 'la lente sube del fondo', 'azul'); this.chorro(LENTES[1].x, LENTES[1].z, PILETA.agua, 40, 7); break;
       case 'mirada': this.suena('mq-gime', B.SALA_ESPEJOS, 0.8); this.radio('mirada'); break;
       case 'ojo': { const o = B.ESPEJOS[e[0]]; this.ojos.acierto(e[0]); this.suena('mq-ojo', { ...o, y: 1.5 }, 1); fx.quiebra(V(o.x, 1.55, o.z)); hud.di(`Le diste al ojo: ${e[1]} de ${B.MIRADAS}`, 1.8); break; }
       case 'parpadeo': if (lejos(B.SALA_ESPEJOS) < B.SALA_ESPEJOS.r) hud.di('Parpadeó y se recupera: más rápido', 1.8); break;
@@ -64,13 +66,13 @@ export class MareaVista {
       case 'tierra': { const p = B.TOMAS[e[0]]; fx.descarga(V(p.x, p.y + 1.36, p.z)); this.suena('rayo', p, 1); if (yo.est === 'pie') pa.gana(50); break; }
       case 'fuga': { const p = B.TOMAS[e[0]]; fx.explosion(V(p.x, p.y + 1, p.z), 4, 0x6ab8ff, 0.4); this.suena('explosion', p, 3); tiembla(p, 1, 20); hud.anuncia('Se escapó la corriente', 'el pararrayos perdió carga', 'rojo', 2.6); break; }
       case 'despierta': this.radio('despierta'); pa.suena('mq-sirena', 1); this.levanta(); break;
-      case 'parte1': this.radio('parte1'); hud.anuncia('Lleva el huevito al mar', 'quédate junto al carrito para empujarlo', 'yema', 5); this.levanta(); break;
+      case 'parte1': this.radio('parte1'); hud.anuncia('Lleva el huevo al mar', 'quédate junto al carrito para empujarlo', 'yema', 5); this.levanta(); break;
       case 'parada': this.radio('parada' + e[0]); this.suena('mq-parada'); fx.anillo(V(H.x, 0.2, H.z), Y, 0x6affc0, 0.5, 6, 0.8); hud.anuncia(['', 'Llegó a la costanera', 'Llegó al muelle', 'Llegó a la plaza de la rueda'][e[0]], 'aquí ya no se devuelve', 'yema'); this.levanta(); if (yo.est === 'pie') pa.gana(300); break;
       case 'emboscada': this.radio('emboscada'); this.suena('plaga'); break;
       case 'corta': this.brota(B.T_MUELLE[e[0]]); this.radio(e[0] ? 'corta2' : 'corta'); hud.anuncia('Un brazo corta el paso', 'rómpele las ampollas cuando quede varado', 'rojo'); break;
+      case 'callan': if (e[0]) this.suena('mq-calla'); break;
       case 'mordido': this.carro.golpea(); this.suena('mq-huevo', H, 1); if (e[0] < 32) this.radio('grave'); else if (e[0] < 66) this.radio('mordido'); break;
-      case 'quebrado': this.radio('quebrado'); this.suena('mq-trizado', H, 0.8); hud.anuncia('El huevito se trizó', 'el carrito vuelve a la última parada', 'rojo'); pa.finos.flash = 0.7; break;
-      case 'susto': this.radio('susto'); this.suena('mq-trizado', H, 0.8); this.R('ruge', 1); hud.anuncia('Mordieron al huevito', 'la Reina se aferra otra vez al arpón', 'rojo'); break;
+      case 'quebrado': this.radio('quebrado'); this.suena('mq-trizado', H, 0.8); hud.anuncia('El huevo se trizó', 'el carrito vuelve a la última parada', 'rojo'); pa.finos.flash = 0.7; break;
       case 'reina': this.radio('reina'); this.levanta(); break;
       case 'pelea': this.radio('pelea' + e[0]); if (e[0] === 1) B.T_PLAZA.forEach((t, i) => setTimeout(() => this.brota(t), i * 700)); if (e[0] === 3) { this.brota(B.T_PLAZA[1]); this.brota(B.T_PLAZA[2]); } this.levanta(); break;
       case 'fase': this.R('ruge', 1.2); this.suena('mq-ruge', R.ojo, 1.4); tiembla(R.ojo, 0.9, 60); this.levanta(); if (yo.est === 'pie') pa.gana(500); break;
@@ -85,7 +87,7 @@ export class MareaVista {
       case 'mojado': if (e[0] === pa.uid) { this.suena('mq-moja'); hud.di('Las olas se saltan', 1.6); } break;
       case 'tironea': this.radio('tironea'); this.suena('mq-ruge', R.ojo, 1.4); this.R('duele', 1.6); this.reventon(R.punta || R.ojo); tiembla(R.ojo, 0.8, 60); if (yo.est === 'pie') pa.gana(500); break;
       case 'libre': this.radio('libre'); this.R('duele', 1.6); R.ruge(1.4); R.suelta(); this.suena('mq-arranca', R.ojo, 1.6); this.reventon(R.punta || R.ojo); this.levanta(); if (yo.est === 'pie') pa.gana(1000); break;
-      case 'orilla': this.radio('orilla'); this.suena('mq-parada'); hud.anuncia('Entrégale el huevito', 'en la orilla, junto al carrito', 'yema', 5); break;
+      case 'orilla': this.radio('orilla'); this.suena('mq-parada'); hud.anuncia('Entrega el huevo', 'en la orilla, junto al carrito', 'yema', 5); break;
       case 'entrega': this.levanta(); this.quien = e[0]; if (!pa.red.mirando) pa.red.accion('cuenta', { pts: yo.puntos, zk: yo.bajas }); break;
       case 'fin': pa.gana(5000); break;
     }
@@ -103,7 +105,7 @@ export class MareaVista {
   }
 
   // ── cada cuadro ──
-  // Devuelto el huevito, la partida termina para todos. A solas basta con
+  // Entregado el huevo, la partida termina para todos. A solas basta con
   // mostrar el final; en una sala lo anota quien dirige y, si se fue, cualquiera.
   cierra(dt) {
     const pa = this.pa, a = this.fin ||= { t: 3.2, n: 0 }; if (pa.fin || (a.t -= dt) > 0) return; a.t = 4; a.n++;
@@ -124,11 +126,14 @@ export class MareaVista {
     if (g) { vj.visible = true; vj.position.set(g.x, g.y, g.z); vj.rotation.set(1.2, g.yaw + this.t * 0.3, 0.4); this.suelto = 0; } else if (E.mi.a === 1) { this.suelto = Math.min(1, (this.suelto ?? 1) + dt / 0.9); const k = this.suelto; vj.position.x = ARPON.x; vj.position.z = ARPON.z; if (k < 1) vj.position.y = 0.9 + (1 - k) * (1 - k) * 9; vj.rotation.set(-0.14, 0, (1 - k) * 5); }
     // actos 3 y 4
     if (m.f === 5) this.cierra(dt);
-    const final = m.f >= 4, plaza = m.f === 3; this.carro.cuida = plaza && m.re.fa >= 3; if (m.f === 1 && u > 9 && cual) { if (!this.carro.dest) { this.suena('desliza'); this.radio('lona'); } this.carro.destapa(); } if (final) actuaFinal(this, u, dt); this.carro.paso(dt, c, m.f, fx);
+    const final = m.f >= 4, plaza = m.f === 3; if (m.f === 1 && u > 9 && cual) { if (!this.carro.dest) { this.suena('desliza'); this.radio('lona'); } this.carro.destapa(); } if (final) actuaFinal(this, u, dt); this.carro.paso(dt, c, m.f, fx);
     if (m.f === 2 || (plaza && m.re.fa === 4)) { const s = this.carro.s; if (Math.floor(s / 1.24) !== this.tr) { this.tr = Math.floor(s / 1.24); if (c.n > 0) this.suena('mq-riel', this.carro.H, 0.9); } }
-    let mira = plaza || final ? { x: yo.p.x, y: yo.p.y + 1.5, z: yo.p.z } : null; if (final) mira = u < 12.6 ? { ...this.carro.H } : { x: this.carro.H.x, y: 0, z: -60 }; else if (cual === 'fase4' && u > 3) mira = { x: this.carro.x, y: 1, z: this.carro.z }; this.reina.paso(dt, m.f, m.re, mira, fx); bl.push(...this.reina.blancos);
+    let mira = plaza || final ? { x: yo.p.x, y: yo.p.y + 1.5, z: yo.p.z } : null; if (final) mira = { ...this.carro.H }; else if (cual === 'fase4' && u > 3) mira = { x: this.carro.x, y: 1, z: this.carro.z }; this.reina.paso(dt, m.f, m.re, mira, fx); bl.push(...this.reina.blancos);
     if (m.f === 1 && cual) { if (u > 4.4 && !this.canto1) { this.canto1 = 1; this.reina.ruge(1.3); pa.suena('mq-canto', 1.3); } if (u > 7.35 && !this.porton) { this.porton = 1; this.chorro(0, 27.4, 0.2, 90, 8); pa.fx.choque(V(0, 1.4, 27)); pa.suena('explosion', 0.8); pa.sacude(0.7); } }
     if (plaza && cual === 'reina') { if (u > 0.5 && !this.r1) { this.r1 = 1; this.brota(B.LUGARES[2], 3); } if (u > 4.1 && !this.r2) { this.r2 = 1; this.reina.ruge(1.7); pa.suena('mq-ruge', 1.5); pa.sacude(1); } }
+    // Desde que suena la sirena el cielo se pone rojo; y el huevo, cada tanto, golpea.
+    pa.mundo.mal = Math.max(0, Math.min(1, (pa.mundo.mal || 0) + (m.f >= 1 && m.f < 5 && !(final && u > 19) ? dt / 14 : -dt / 5))); if ((m.f === 2 || plaza) && !cual && (this.toc -= dt) <= 0) { this.toc = 8 + Math.random() * 9; this.suena('mq-toc', this.carro.H, 1.1); this.carro.toc = 1; }
+    this.cabina.paso(dt, final && u > 18.6 && u < 23, pa.fx);
     this.focos.paso(dt, plaza ? m.re.fo : [0, 0], plaza ? this.reina.ojo : null, fx); this.ola.paso(dt, plaza ? m.re.ol : null, fx); this.tinta.paso(dt, plaza ? m.re.ti : [], this.reina.sube > 0.3 ? this.reina.ojo : null, fx);
     if (this.reina.sube > 0.5 && this.reina.sube < 1 && !lej(this.reina.x, this.reina.z, yo.p, 60)) pa.sacude(dt * 1.2);
     this.bl = bl; this.pasoRadio(dt); this.historia(E, m, yo); if ((this.tD -= dt) <= 0 && this.dano.size) { this.tD = 0.15; for (const [id, d] of this.dano) this.manda(`blanco:${id}:${Math.round(d)}`); this.dano.clear(); }
@@ -169,14 +174,14 @@ export class MareaVista {
     if (o[1]) { if (!E.mi.m && E.mi.a !== 3 && (E.mi.a || E.mi.b.every(Boolean)) && !m.pz.every(Boolean)) pistas.push(`Aparte: faltan piezas para el banco, ${m.pz.filter(Boolean).length} de 2`); pistas.push(o[1]); } return [o[0], pistas[Math.floor(this.t / 7) % pistas.length] || '', o[2]];
   }
   grande(E) {
-    const m = E.mq; if (!m || this.cine) return null; if (m.f === 2) return { nombre: 'El huevito', queda: m.cz.h / 100, abre: m.cz.n > 0, pista: m.te.length ? 'Rompe las ampollas del brazo' : m.cz.n === -1 ? 'Sácaselos de encima' : m.cz.n === -2 ? 'Se devuelve' : m.cz.n > 0 ? 'Avanza' : 'Párate en el círculo' };
-    if (m.f !== 3) return null; const r = m.re, viva = r.fa === 1 ? m.te.reduce((s, t) => s + t.v.reduce((x, y) => x + y, 0), 0) / 12 : r.h, tot = r.fa === 4 ? 0 : (3 - r.fa + (r.fa === 1 && !m.te.length ? 1 : viva)) / 3;
-    return { nombre: r.fa === 4 ? 'La Reina espera' : 'La Reina de la Marea', queda: tot, abre: r.o > 0 || (r.fa === 3 && !(r.m > 0)), pista: r.fa === 1 ? 'Rompe las ampollas de los brazos varados' : r.fa === 2 ? (r.o > 0 ? 'Al ojo, ahora' : 'Enciéndele un foco') : r.fa === 3 ? `Dispárale al arpón · huevito ${Math.ceil(m.cz.h)} %` : 'Empuja el carrito hasta la orilla' };
+    const m = E.mq; if (!m || this.cine) return null; if (m.f === 2) return { nombre: 'El huevo', queda: m.cz.h / 100, abre: m.cz.n > 0, pista: m.te.length ? 'Rompe las ampollas del brazo' : m.cz.n === -1 ? 'Sácaselos de encima' : m.cz.n === -2 ? 'Se devuelve' : m.cz.n > 0 ? 'Avanza' : 'Párate en el círculo' };
+    if (m.f !== 3 || m.re.fa === 4) return null; const r = m.re, viva = r.fa === 1 ? m.te.reduce((s, t) => s + t.v.reduce((x, y) => x + y, 0), 0) / 12 : r.h, tot = (3 - r.fa + (r.fa === 1 && !m.te.length ? 1 : viva)) / 3;
+    return { nombre: 'La Reina de la Marea', queda: tot, abre: r.o > 0 || (r.fa === 3 && !(r.m > 0)), pista: r.fa === 1 ? 'Rompe las ampollas de los brazos varados' : r.fa === 2 ? (r.o > 0 ? 'Al ojo, ahora' : 'Enciéndele un foco') : 'Dispárale al arpón' };
   }
-  /** Rótulos sobre el mundo: el huevito cuando está lejos, los focos cuando sirven. */
+  /** Rótulos sobre el mundo: el huevo cuando está lejos, los focos cuando sirven. */
   marcas() {
     const m = this.m, yo = this.pa.yo, l = []; if (!m || this.cine) return l; const pon = (id, n, x, y, z) => { const d = Math.hypot(x - yo.p.x, z - yo.p.z); if (d > 6) l.push({ id: '_' + id, nombre: `${n} · ${Math.round(d)} m`, x, y, z }); };
-    if (m.f === 2 || (m.f === 3 && m.re.fa >= 3)) pon('huevito', 'Huevito', this.carro.x, 2.5, this.carro.z); if (m.f === 3 && m.re.fa === 2 && !(m.re.o > 0) && !(m.re.m > 0)) B.FOCOS.forEach((F, i) => { if (m.re.fo[i] === 0 && F.sirve.includes(m.re.l)) pon('foco' + i, 'Foco', F.x, 2.4, F.z); }); return l;
+    if (m.f === 2 || (m.f === 3 && m.re.fa === 4)) pon('huevito', 'Huevo', this.carro.x, 2.5, this.carro.z); if (m.f === 3 && m.re.fa === 2 && !(m.re.o > 0) && !(m.re.m > 0)) B.FOCOS.forEach((F, i) => { if (m.re.fo[i] === 0 && F.sirve.includes(m.re.l)) pon('foco' + i, 'Foco', F.x, 2.4, F.z); }); return l;
   }
 }
 const lej = (x, z, p, r) => Math.hypot(x - p.x, z - p.z) > r, pa0 = pa => pa.oculto || pa.fin;

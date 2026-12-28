@@ -1207,10 +1207,10 @@ const REGLAS = {
         "Hay un <b>hombre bala</b> que te cruza el mapa, sillas voladoras que barren la costanera y una <b>garra</b> que por unos puntos saca una mejora por ronda.",
         "En la caja puede salir <b>La Burbujera</b>: encierra hasta tres enemigos en burbujas que flotan y revientan. Dicen que hay otra arma que la caja nunca da."
       ])],
-      ["El huevito de la Reina", lista([
-        "Es la gran misión del balneario, en cuatro actos, y <b>la partida termina cuando la cumplen</b>. Don Anselmo los guía por los altavoces y arriba a la derecha siempre dice qué falta. Los papeles del suelo traen pistas.",
+      ["La Ofrenda", lista([
+        "Es la gran misión del balneario, en cuatro actos, y <b>la partida termina cuando la cumplen</b>. Don Anselmo los guía por los altavoces y arriba a la derecha siempre dice qué falta. Los papeles del suelo traen pistas, y no siempre están de acuerdo con él.",
         "Unas etapas piden haber hecho otras: sin el arma que la caja nunca da, por ejemplo, no hay cómo empezar la segunda mitad.",
-        "<b>El carrito</b> con el huevito avanza solo si hay alguien al lado, y más rápido entre más sean. Si se le trepan se traba, y si lo rompen se devuelve a la última parada. Desde que tocan la sirena del faro no hay vuelta atrás: compren y carguen antes.",
+        "En una de las etapas hay que llevar un huevo en <b>un carrito</b>: avanza solo si hay alguien al lado, y más rápido entre más sean. Si se le trepan se traba, y si lo rompen se devuelve a la última parada. Desde que tocan la sirena del faro no hay vuelta atrás: compren y carguen antes.",
         "Si alguien queda afuera, vuelve en la etapa siguiente.",
         "Cumplirla <b>en una sala</b> paga <b>10.000 monedas</b> la primera vez y <b>1.000</b> las siguientes, a lo más una vez al día. Cobran todos los que estén en la partida; a solas, desde el menú, no paga."
       ])],

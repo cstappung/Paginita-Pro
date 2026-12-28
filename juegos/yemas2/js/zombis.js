@@ -10,7 +10,7 @@ export const CLASES = ['podrido', 'hinchado', 'avestruz', 'polluelo', 'clueca', 
 // carga: avisa que viene lo malo (el avestruz agacha la cabeza, el hinchado se
 // infla); embiste: corre derecho; aturde: chocó y está vendido; escupe: a distancia.
 // trepa: sube desde el mar hasta el vano; salta: se tira encima (solo en el balneario).
-export const ESTADOS = ['anda', 'ataca', 'rompe', 'sube', 'sale', 'muere', 'carga', 'embiste', 'aturde', 'escupe', 'trepa', 'salta', 'burbuja'];
+export const ESTADOS = ['anda', 'ataca', 'rompe', 'sube', 'sale', 'muere', 'carga', 'embiste', 'aturde', 'escupe', 'trepa', 'salta', 'burbuja', 'mira'];
 export const VIVOS_MAX = 24, DURA_MUERTO = 2.6;
 const lim = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), dos = n => Math.round(n * 100) / 100;
 // Vida, cantidad y paso de cada ronda.
@@ -140,13 +140,15 @@ export class Enjambre {
     if (z.freno > 0) z.freno -= dt;
     if (z.est === 'muere') { z.p += dt; const y = this.s.suelo(z.x, z.z, 0.2, z.y + 0.4); if (z.y > y) z.y = Math.max(y, z.y - dt * 5); return; }
     if (z.est === 'sale') { z.p += dt / (z.tipo === 'polluelo' ? 0.5 : 1.7); if (z.p >= 1) { z.est = 'anda'; z.p = 0; } return; }
+    // Quieto, mirando: unos segundos (p) o para siempre (p < 0).
+    if (z.est === 'mira') { z.sp = 0; let m = z.p < 0 ? this.miran : null, d = 1e9; if (!m) for (const j of pie) { const e = Math.hypot(j.x - z.x, j.z - z.z); if (e < d) { d = e; m = j; } } if (m) this.gira(z, Math.atan2(m.x - z.x, m.z - z.z), dt * 1.6); if (z.p > 0 && (z.p -= dt) <= 0) { z.est = 'anda'; z.p = 0; } return; }
     if (z.est === 'burbuja') {
       z.p += dt / BURBUJA.dura; if (z.p < 0.72 && this.s.ve(z.x, z.y + 1, z.z, z.x, z.y + 2.15, z.z)) z.y += BURBUJA.sube * dt * (0.4 + z.p);
       if (z.p >= 1 || pie.some(j => Math.hypot(j.x - z.x, j.z - z.z) < BURBUJA.toca && Math.abs(j.y - z.y) < 1.3)) this.pincha(z, z.ult || ''); return;
     }
     if (z.ven != null) return this.ventana(z, dt, pie);
     if (z.cd > 0) z.cd -= dt;
-    let m = null, d = 1e9; for (const j of metas) { const e = Math.hypot(j.x - z.x, j.z - z.z) + Math.abs(j.y - z.y) * 2 - (j.uid === 'huevo' && z.id % 3 ? 7 : 0); // dos de cada tres prefieren el huevito
+    let m = null, d = 1e9; for (const j of metas) { const e = Math.hypot(j.x - z.x, j.z - z.z) + Math.abs(j.y - z.y) * 2 - (j.uid === 'huevo' && z.id % 3 ? 7 : 0); // dos de cada tres prefieren el huevo
       if (e < d) { d = e; m = j; } }
     if (this.especial(z, dt, m, d, pie)) return;
     if (z.est === 'ataca') {
