@@ -11,11 +11,11 @@ const QUE = {
   revienta: [4, 1.2, .75], cabeza: [3, 1.1, .85], grieta: [5, .4, .22], paso: [8, .4, .15], mordida: [3, .8, .9],
   explosion: [1, 3, 1.1], puerta: [1, 2.5, .8], energia: [1, 5, .8], comprar: [1, 1.2, .5], martillo: [4, .5, .6], tabla: [3, 1.2, .7], trampa: [1, 2.5, .7], prensa: [1, 4.5, .8], sartenazo: [3, 1.1, .7],
   ambiente: [1, 30, .5],
-  "t-pistola": [1, .9, .85], "t-magnum": [1, 1.4, 1.25], "t-batidora": [1, .5, .61], "t-merengue": [1, .4, .58], "t-omelet": [1, .7, .95], "t-benedictina": [1, .6, .93], "t-docena": [1, .7, 1.05],
-  "t-escopeta": [1, 1.3, 1.3], "t-precision": [1, 2.2, 1.35], "t-lanzador": [1, 2, 1.5], "t-plasma": [1, .9, .88], "t-burbujera": [1, .8, 1.05], "t-centella": [1, 1.4, 1.2],
+  "t-pistola": [1, .9, .85], "t-magnum": [1, 1.4, 1.12], "t-batidora": [1, .24, .61], "t-merengue": [1, .14, .5], "t-omelet": [1, .45, .95], "t-benedictina": [1, .4, .93], "t-docena": [1, .7, 1.05],
+  "t-escopeta": [1, 1.3, 1.3], "t-precision": [1, 2.2, 1.22], "t-lanzador": [1, 2, 1.15], "t-plasma": [1, .9, .88], "t-burbujera": [1, .8, 1.05], "t-centella": [1, 1.4, 1.2],
   "m-peine-fuera": [1, .5, .4], "m-peine-dentro": [1, .35, .44], "m-cerrojo-atras": [1, .3, .53], "m-cerrojo": [1, .3, .62], "m-corredera-atras": [1, .3, .45], "m-corredera": [1, .3, .53], "m-cartucho": [1, .4, .42],
   "m-bomba-atras": [1, .4, .65], "m-bomba": [1, .4, .65], "m-abre": [1, .4, .88], "m-cierra": [1, .4, .74], "m-vainas": [1, 1, .6], "m-tambor": [1, .4, .45], "m-palanca": [1, .25, .32], "m-tapa-abre": [1, .4, .52], "m-tapa": [1, .5, .7],
-  "m-caja": [1, .5, .6], "m-cinta": [1, .6, .55], "m-sacar": [1, .5, .28], "m-seco": [1, .3, 1], "m-capsula-fuera": [1, .8, .85], "m-capsula-dentro": [1, .8, 1], "m-corcho": [1, .4, 1], "m-glu": [1, .8, 1], "m-chispazo": [1, .6, 1], "m-cuerda": [1, .5, 1],
+  "m-caja": [1, .5, .6], "m-cinta": [1, .6, .55], "m-sacar": [1, .5, .28], "m-seco": [1, .3, .3], "m-capsula-fuera": [1, .8, .75], "m-capsula-dentro": [1, .8, .6], "m-glu": [1, .8, .9], "m-chispazo": [1, .6, .9], "m-cuerda": [1, .5, .36],
 };
 // los golpes empiezan justo en el golpe: un disparo con 40 ms de aire delante se siente tarde
 const SECO = n => /^[tm]-/.test(n) || ["cabeza", "mordida", "grieta", "martillo", "sartenazo", "paso"].includes(n);
@@ -31,7 +31,7 @@ const CORTES = {
   "t-burbujera": [[.18, .8]], "t-centella": [[.03, 1.35]],
   "m-peine-fuera": [[.2, .62]], "m-cerrojo-atras": [[.35, .56]], "m-cerrojo": [[.58, .82]], "m-corredera-atras": [[0, .17]], "m-corredera": [[.25, .5]], "m-cartucho": [[.17, .45]],
   "m-bomba-atras": [[.02, .36]], "m-bomba": [[.73, 1.12]], "m-abre": [[.33, .6]], "m-cierra": [[.4, .68]], "m-vainas": [[.19, 1.15]], "m-tambor": [[.6, .8]], "m-tapa-abre": [[.3, .65]],
-  "m-caja": [[.38, .74]], "m-cinta": [[.33, .8]], "m-sacar": [[.22, .58]],
+  "m-caja": [[.38, .74]], "m-cinta": [[.33, .8]], "m-sacar": [[.22, .58]], "m-seco": [[0, .16]], "m-cuerda": [[0, .42]],
 };
 // dos gestos que salieron en una sola grabación: atrás y adelante
 const ORIGINAL = { "m-cerrojo-atras": "m-cerrojo", "m-bomba-atras": "m-bomba", "m-corredera-atras": "m-corredera" };
