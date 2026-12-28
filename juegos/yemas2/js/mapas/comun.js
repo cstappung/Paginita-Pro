@@ -29,13 +29,36 @@ export const TAM = {
   estatua: [2.3, 3.4, 2.3], surtidor: [0.8, 1.95, 0.6], torrejabas: [1.3, 1.85, 1.3], nidales: [3, 1.9, 0.55], tolva: [1.6, 3.6, 1.6], criadora: [2.25, 0.42, 2.25], relojpie: [0.62, 2.2, 0.44], sillon: [0.95, 0.9, 0.86], mesabaja: [1.1, 0.44, 0.6], gramola: [1, 1.5, 0.7], ovoscopio: [2.4, 1.1, 1],
   carro: [0.9, 1.8, 0.7], bomba: [1.5, 1.3, 1], pollohielo: [2.2, 2.4, 1.9], volante: [3, 2.6, 1.5], quirofano: [2.15, 1.2, 2.15], computador: [3, 2.1, 0.8], capsulas: [3.4, 2.3, 1.1], gallinero: [2.2, 2.1, 1.5], espantapajaros: [0.6, 2.2, 0.6],
   // Balneario
-  bus: [2.6, 3.1, 10.4], kiosco: [3.2, 2.7, 2.4], fuente: [4.4, 0.62, 4.4], palmera: [0.56, 0, 0.56], puesto: [3.2, 1.02, 1.5], pescados: [1.2, 0.72, 0.8], piano: [1.6, 1.1, 1.7], mesita: [1.1, 0.76, 1.1], barra: [5.4, 1.12, 0.8], cama: [1.7, 0.62, 2.15],
-  maquinita: [0.8, 1.9, 0.95], hockey: [1.5, 0.86, 2.6], carrito: [1.7, 2.2, 1], reposera: [0.76, 0.5, 1.9], bote: [1.9, 0.9, 4.6], torre: [2, 3.6, 2], roca: [2.2, 1.7, 2], rocon: [3.6, 3.2, 3.2], puestito: [3.4, 2.9, 2.2], autito: [1.4, 0.95, 2], espejo: [1.3, 2.4, 0.16], vagon: [1.4, 1.15, 2.3], barco: [4.8, 6, 13.4], ataud: [0.8, 0.62, 2.1], maletas: [1.3, 0.8, 0.7], cabina: [1.7, 1.5, 1.7], rollo: [1.1, 0.8, 1.1], tacho: [0.6, 0.95, 0.6], sombrilla: [0.3, 0, 0.3], camarin: [1.3, 2.2, 1.3],
+  bus: [2.6, 3.1, 10.4], kiosco: [3.2, 2.7, 2.4], fuente: [3.5, 0.62, 3.5], palmera: [0.56, 0, 0.56], puesto: [3.2, 1.02, 1.5], pescados: [1.2, 0.72, 0.8], piano: [1.6, 1.1, 1.7], mesita: [1.1, 0.76, 1.1], barra: [5.4, 1.12, 0.8], cama: [1.7, 0.62, 2.15],
+  maquinita: [0.8, 1.9, 0.95], hockey: [1.5, 0.86, 2.6], carrito: [1.7, 2.2, 1], reposera: [0.76, 0.5, 1.9], bote: [1.9, 0.9, 4.6], torre: [2, 3.6, 2], roca: [2.2, 1.7, 2], rocon: [3.6, 3.2, 3.2], puestito: [3.4, 2.9, 2.2], autito: [1.4, 0.95, 2], espejo: [1.3, 2.4, 0.16], vagon: [1.4, 1.15, 2.3], barco: [4.8, 6, 13.4], ataud: [0.8, 0.62, 2.1], maletas: [1.3, 0.8, 0.7], cabina: [1.7, 1.5, 1.7], rollo: [1.1, 0.8, 1.1], tacho: [0.6, 0.95, 0.6], sombrilla: [0.3, 0, 0.3], camarin: [1.3, 2.2, 1.3], velador: [0.5, 0.66, 0.5],
 };
 
 export const SUBIBLE = 1.75; // lo más alto a lo que se puede subir
 const tamanio = c => { const [w, h, d] = TAM[c.tipo]; return c.giro % 2 ? [d, c.alto || h, w] : [w, c.alto || h, d]; };
 export const cajaDe = c => { const [w, h, d] = tamanio(c); return { x0: c.x - w / 2, x1: c.x + w / 2, y0: c.y || 0, y1: (c.y || 0) + h, z0: c.z - d / 2, z1: c.z + d / 2 }; };
+
+// Las cosas que no son cuadradas chocan con su forma, no con el rectángulo que
+// ocupan: si no, hay muros invisibles en las esquinas. Cajas locales
+// [x0, y0, z0, x1, y1, z1] con giro 0; lo que no está acá choca con TAM.
+// Los cascos viven acá porque el dibujo y el choque salen de la misma curva.
+export const casco = { // u: de proa (0) a popa (1); v: de la quilla (0) a la borda (1) → [media manga, alto, largo]
+  barco(u, v) { const t = u * 2 - 1, pr = t < 0 ? 1 - Math.pow(-t, 2.2) * 0.98 : 1 - Math.pow(t, 4) * 0.35; return [2.25 * pr * Math.pow(Math.max(0, v), 0.42), 0.75 + v * 2.7 + (t < 0 ? 0.9 : 0.2) * t * t * v, t * 6.5]; },
+  bote(u, g) { const t = u * 2 - 1, w = 0.92 * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(t), 2.6)), 0.62); return [g * w * (0.55 + 0.45 * Math.min(1, g * 1.4)), 0.84 * (0.22 + 0.78 * Math.pow(g, 1.7)) + 0.2 * t * t * g + 0.02, t * 2.25]; }, // g: del fondo (0) a la borda (1)
+};
+const tajadas = (n, largo, f) => Array.from({ length: n }, (_, k) => f(k / n, (k + 1) / n, -largo + 2 * largo * k / n, -largo + 2 * largo * (k + 1) / n)).flat();
+const FORMA = {
+  fuente: [[0.55, 1.72], [1.1, 1.38], [1.38, 1.1], [1.72, 0.55]].map(([x, z]) => [-x, 0, -z, x, 0.62, z]),
+  kiosco: [[-1.24, 0, -0.92, 1.24, 1.08, 1.07], [-1.24, 1.08, -0.92, 1.24, 2.3, -0.55], [-1.24, 1.08, -0.92, -1.1, 2.3, 0.9], [-1.24, 2.3, -0.92, 1.24, 2.7, 1.07]],
+  bote: tajadas(7, 2.25, (a, b, z0, z1) => { const w = Math.max(casco.bote(a, 1)[0], casco.bote(b, 1)[0]) + 0.03; return [[-w, 0, z0, w, 0.9, z1]]; }),
+  // Abajo, el casco a la altura del cuerpo (y los puntales); arriba, la borda.
+  barco: tajadas(13, 6.6, (a, b, z0, z1) => { const w = v => Math.max(casco.barco(a, v)[0], casco.barco(b, v)[0]); return [[-w(0.4) - 0.05, 0, z0, w(0.4) + 0.05, 1.9, z1], [-w(1), 1.9, z0, w(1), 6, z1]]; }).concat([[-0.12, 0, 6.6, 0.12, 2.1, 7.17]]),
+  barra: [[-2.7, 0, -0.41, 2.7, 1.12, 0.45], [-2.6, 0, -2.2, 2.6, 2.6, -1.04], ...[0, 1, 2, 3, 4].map(k => [-2.17 + k, 0, 0.78, -1.83 + k, 0.79, 1.12])],
+};
+export const cajasDe = c => {
+  if (!FORMA[c.tipo]) return [cajaDe(c)];
+  const C = [1, 0, -1, 0][c.giro], S = [0, 1, 0, -1][c.giro], y = c.y || 0;
+  return FORMA[c.tipo].map(([a, y0, b, d, y1, e]) => { const X = [a * C + b * S, d * C + e * S], Z = [-a * S + b * C, -d * S + e * C]; return { x0: c.x + Math.min(...X), x1: c.x + Math.max(...X), y0: y + y0, y1: y + y1, z0: c.z + Math.min(...Z), z1: c.z + Math.max(...Z) }; });
+};
 
 
 // Por dónde entran: (x, z) es el vano; giro mira hacia ADENTRO.

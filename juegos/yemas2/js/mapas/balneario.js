@@ -15,7 +15,7 @@
 //   z  50  └───────────┴─────────────────────────┴──────────┘
 //
 // giro: 0 mira a +z, 1 a +x, 2 a -z, 3 a -x.
-import { TAM, SUBIBLE, cajaDe, V, albanil } from './comun.js';
+import { TAM, SUBIBLE, cajasDe, V, albanil } from './comun.js';
 
 export const ID = 'balneario', NOMBRE = 'Balneario Cáscara Brava', ZONA0 = 'terminal', TABLA = 'yemas-zombis-balneario', BOTON = 'Entrar al balneario';
 export const LIMITES = { x0: -56.5, z0: -70.5, x1: 46.5, z1: 50.5 };
@@ -68,7 +68,7 @@ export const HUECOS = [
   { x: 36, z: -13, giro: 1, ancho: 2.4, alto: 2.6 }, { x: 36, z: -22, giro: 1, ancho: 2.4, alto: 2.6 }, { x: 24.5, z: -18, giro: 0, ancho: 2.4, alto: 2.6 }, { x: 32.5, z: -18, giro: 0, ancho: 2.4, alto: 2.6 },
 ];
 // Barandas y rejas: se ve (y se dispara) hacia afuera, pero no pasa nadie.
-export const REJAS = [{ x: 0, z: 50, giro: 0, ancho: 7, tipo: 'entrada' }];
+export const REJAS = [{ x: 0, z: 50, giro: 0, ancho: 7, tipo: 'entrada', zona: 'terminal' }];
 
 const AGUA = { hondo: 2.9 }, ARENA = { b: PLAYA };
 export const VENTANAS = [
@@ -104,7 +104,7 @@ export const PARED = [
   { id: 'omelet', x: -30, z: -30.24, giro: 2, costo: 1800 },
   { id: 'codorniz', x: 35.76, z: -4.6 - 13, giro: 3, costo: 500 },
   { id: 'duro', x: -18.24, z: 30.6, giro: 3, costo: 250 },
-  { id: 'duro', x: 8.76, z: -6, giro: 3, costo: 250 },
+  { id: 'duro', x: -8.76, z: -8, giro: 1, costo: 250 },
 ];
 export const MAQUINAS = [
   { id: 'segundo', x: -16.9, z: 44, giro: 1 },
@@ -123,7 +123,7 @@ export const CAJAS = [
 // La Prensa está a la vista y anda desde que llegas: solo cuesta puntos. Tres veces por arma.
 export const PRENSA = { x: 0, z: 22.4, giro: 0 };
 export const PRECIOS_PRENSA = [5000, 8000, 12000];
-export const LUZ = { x: -21.0, z: -40, giro: 3 };
+export const LUZ = { x: -20.4, z: -40, giro: 3 };
 // tipo 'arco': cruza un paso. 'sillas': las sillas voladoras barren un ruedo entero.
 export const TRAMPAS = [
   { id: 't1', x: -29, z: 22, ancho: 3, giro: 0, palanca: { x: -26.4, z: 22.28, giro: 0 } },
@@ -148,7 +148,7 @@ export const LENTES = [
 ];
 // La misión secreta: botellas con mensaje, campanas que copian a las boyas, el
 // arpón viejo, el pararrayos y el banco donde se arma la Centella.
-export const BOTELLAS = [{ x: -13.8, y: 2.7, z: 36.9 }, { x: 44.9, y: 2.2, z: 21.1 }, { x: -44.3, y: -0.7, z: -10.4 }];
+export const BOTELLAS = [{ x: -13.8, y: 2.7, z: 36.9 }, { x: 45.3, y: 2.01, z: 21.1 }, { x: -44, y: -1.03, z: -10.25 }];
 export const CAMPANAS = [
   { x: 8.55, z: -13.2, color: '#c8302a', luz: '#ff3a2a', nombre: 'roja', boya: [15, -19] }, { x: -8.55, z: -13.2, color: '#e8b82a', luz: '#ffc22a', nombre: 'amarilla', boya: [15.8, -25.5] },
   { x: 8.55, z: -35.4, color: '#2f9a52', luz: '#3aff7a', nombre: 'verde', boya: [14.6, -32] }, { x: -8.55, z: -38, color: '#2a62c8', luz: '#3a8aff', nombre: 'azul', boya: [15.6, -38.5] },
@@ -161,9 +161,9 @@ export const FARO = { x: 32.4, z: -43, giro: 3, dura: 60 };          // la caja 
 export const SIRENA = { x: 32.4, z: -43, giro: 3 };
 export const JEFE = { x: 0, z: -60, y: 0 };
 export const PILETA = { x0: -44, x1: -25, z0: 6, z1: 16, y: -1.3, agua: -0.35 };
-export const RUEDA = { x: 1, z: -67.2, y: 13.5, r: 11.5 };
+export const RUEDA = { x: 1, z: -67.2, y: 14.5, r: 11.5 };
 export const NOTAS = [
-  { x: -12.4, y: 0.79, z: 36.4 }, { x: -24.6, y: 1.13, z: 34 }, { x: 24.3, y: 1.05, z: 8.6 }, { x: 24.6, y: 0.95, z: -39.6 }, { x: -31.2, y: 0.95, z: -57.4 },
+  { x: -12.4, y: 1.08, z: 36.4 }, { x: -24.6, y: 1.08, z: 34 }, { x: 40.5, y: 1.08, z: 14.2 }, { x: 24.3, y: 0.775, z: -39.7 }, { x: -31.75, y: 0.91, z: -57.2 },
 ];
 
 const C = (tipo, x, z, giro = 0, mas) => ({ tipo, x, z, giro, y: 0, ...mas });
@@ -192,13 +192,15 @@ export const COSAS = [
   // muelle
   C('puestito', -6.6, -4.4, 1), C('puestito', -7.2, -20, 1, { x: -7.7 }), C('puestito', 7.7, -28.4, 3), C('puestito', -7.7, -33, 1), C('carrito', 4.2, -17.6), C('carrito', -2.8, -26), C('banca', 0, -9.4, 0), C('banca', 0, -39.4, 2), C('rollo', 7.9, -41), C('rollo', -7.8, -44.4), C('barril', 8.2, -44.4), C('tacho', 8.3, -16), C('bloque', 2.4, -37), C('bloque', -3.4, -14.6), C('cajon', 7.8, -38.6), C('maceta', -1.2, -1.4), C('maceta', 5.2, -1.4),
   // casa del terror
-  C('ataud', 20.4, -3), C('ataud', 22, -3), C('vagon', 25, -5.6, 1), C('vagon', 38, -5.8, 1), C('estante', 41, -0.6, 2), C('espejo', 38.4, -11, 1), C('espejo', 40.6, -13.4), C('espejo', 42.6, -16.4, 1), C('espejo', 38.6, -17.4), C('espejo', 44.6, -10.8), C('espejo', 40.6, -20.4, 1), C('escritorio', 43.6, -11.6, 0, { oculto: true }), C('ataud', 30, -11, 1), C('ataud', 21, -11.4 - 5), C('barril', 34.6, -10.2), C('cajon', 19.4, -7.8), C('cajon', 20.8, -8), C('vagon', 29.6, -22), C('ataud', 34.6, -24.6, 1), C('barril', 19, -19.2), C('estante', 22, -25.4), C('expendedora', 45.2, -2.8, 3),
+  C('ataud', 20.4, -3), C('ataud', 22, -3), C('vagon', 25, -5.6, 1), C('vagon', 38, -5.8, 1), C('estante', 41, -0.6, 2), C('espejo', 38.4, -11, 1), C('espejo', 40.6, -13.4), C('espejo', 42.6, -16.4, 1), C('espejo', 38.6, -17.4), C('espejo', 44.6, -10.8), C('espejo', 40.6, -20.4, 1), C('escritorio', 43.6, -11.6), C('ataud', 30, -11, 1), C('ataud', 21, -11.4 - 5), C('barril', 34.6, -10.2), C('cajon', 19.4, -7.8), C('cajon', 20.8, -8), C('vagon', 29.6, -22), C('ataud', 34.6, -24.6, 1), C('barril', 19, -19.2), C('estante', 22, -25.4), C('expendedora', 45.2, -2.8, 3),
   // faro
   C('rocon', 43.4, -29.6), C('rocon', 24.4, -55.4), C('rocon', 43.4, -55.4), C('roca', 33.6, -55.8), C('roca', 40, -30), C('roca', 24, -29.4), C('bote', 43.6, -44.4), C('barril', 30.6, -56.6), C('barril', 31.6, -56.4), C('escritorio', 24.2, -39.6, 1), C('cajon', 23.4, -42.2), C('cajon', 23.4, -43.6), C('generador', 40, -52.4, 1), C('rollo', 33, -31.6), C('roca', 42.4, -38.6, 1), C('tarima', 28, -40.6),
   // plaza de la rueda
   C('cabina', -14.6, -57, 0), C('cabina', 14.4, -58.6), C('puestito', -18.6, -59.4, 1), C('puestito', 20.6, -57.6 - 1.4, 3), C('carrito', -8, -48.4), C('carrito', 11.8, -49.4), C('banca', -12, -49), C('bloque', -6, -54.6), C('bloque', 6.6, -55.4), C('bloque', 9.4, -62, 1), C('bloque', -8.8, -62.6, 1), C('tacho', 4.2, -47.2), C('barril', 20.8, -68.6), C('barril', 19.8, -69), C('cajon', -18.8, -47.2), C('rollo', -17.2, -68.6), C('kiosco', 17.4, -47.8),
   // astillero
   C('barco', -40.6, -46, 0), C('generador', -23.6, -45.6), C('generador', -30, -34.2, 0, { x: -26.4, z: -31.6 }), C('tablero', -20.6 - 0.1, -37, 3), C('estante', -55.4, -33.4, 1), C('estante', -55.4, -44.8, 1), C('mesalab', -31.2, -57.4), C('barril', -21.2, -57.6), C('barril', -21.3, -58.8), C('barril', -22.4, -59), C('tarima', -47, -57.4), C('tarima', -48.4, -57.4), C('cajon', -54.4, -58.2), C('neumaticos', -52.6, -58.6), C('rollo', -34.6, -40), C('rollo', -34, -52.6), C('bote', -49.6, -40.4), C('bombona', -20.9, -49), C('bombona', -20.9, -48), C('pilar', -31, -39, 0, { alto: 9 }), C('pilar', -31, -51, 0, { alto: 9 }), C('pilar', -51, -50.6, 0, { alto: 9 }), C('casilleros', -34.6, -31, 2, { x: -45 + 0.6 }), C('bidones', -28.8, -47.4),
+  // donde se apoyan las lámparas (al final: el azar de cada cosa depende de su lugar en la lista)
+  C('velador', -49.4, 36.6, 0, P2), C('velador', -49.4, 45.4, 0, P2), C('velador', -44, 25, 0, P2), C('cajon', -52, -18, 0, PL), C('barril', 20.6, -5.2), C('barril', 39, -22.6), C('barril', 22, -23.6),
 ];
 
 // ---- luces: la mitad espera la palanca ----
@@ -211,7 +213,7 @@ export const LAMPARAS = [
   // mercado
   L('campana', 27.6, 3.8, 33, CAL, 26, 13), L('campana', 36, 3.8, 33, CAL, 22, 12, false, T1), L('campana', 24, 3.8, 45, CAL, 18, 12), L('campana', 41.6, 3.8, 45, FRI, 20, 12, true), L('campana', 32, 3.8, 40, CAL, 30, 14, true), L('campana', 42, 3.8, 29, FRI, 22, 12, true), L('neon', 32, 4.4, 24.5, CIA, 10, 11, true),
   // hotel
-  L('arana', -25.5, 5.6, 38, CAL, 34, 17, true), L('lampara', -24.8, 1.6, 33.6, CAL, 7, 8), L('lampara', -31, 1.6, 45.6, CAL, 6, 8), L('aplique', -19, 2.6, 27, CAL, 9, 9), L('aplique', -29.4, 2.5, 22.6, CAL, 8, 9), L('fuego', -21.4, 0.6, 24, AMB, 14, 12), L('neon', -47.6, 2.9, 34.9, MAG, 8, 10), L('campana', -39, 3.2, 38, CAL, 16, 11, true), L('campana', -42, 3.2, 27, CAL, 14, 11), L('campana', -40, 3.2, 47, CAL, 14, 10, false, T1), L('tubo', -37.8, 7.9, 30, CAL, 10, 11), L('tubo', -37.8, 7.9, 44, CAL, 14, 12, true), L('lampara', -49, 5.4, 36.6, CAL, 7, 7), L('lampara', -49, 5.4, 45, ROJ, 6, 7, false, T1), L('lampara', -44, 5.6, 25, CAL, 7, 7),
+  L('arana', -25.5, 5.6, 38, CAL, 34, 17, true), L('lampara', -24.8, 1.6, 33.6, CAL, 7, 8), L('lampara', -31, 1.6, 45.6, CAL, 6, 8, false, { pie: 0.92 }), L('aplique', -19, 2.6, 27, CAL, 9, 9), L('aplique', -29.4, 2.5, 22.6, CAL, 8, 9), L('fuego', -21.4, 0.6, 24, AMB, 14, 12), L('neon', -47.6, 2.9, 34.9, MAG, 8, 10), L('campana', -39, 3.2, 38, CAL, 16, 11, true), L('campana', -42, 3.2, 27, CAL, 14, 11), L('campana', -40, 3.2, 47, CAL, 14, 10, false, T1), L('tubo', -37.8, 7.9, 30, CAL, 10, 11), L('tubo', -37.8, 7.9, 44, CAL, 14, 12, true), L('lampara', -49.4, 5.36, 36.6, CAL, 7, 7), L('lampara', -49.4, 5.36, 45.4, ROJ, 6, 7, false, T1), L('lampara', -44, 5.36, 25, CAL, 7, 7),
   // costanera
   L('farola', -9, 4.4, 10, CAL, 28, 16), L('farola', 9.6, 4.4, 6.4, CAL, 28, 16), L('farola', -9.4, 4.4, 26, CAL, 20, 13), L('neon', 0, 3.7, 21.9, 0xffc24a, 20, 13), L('neon', 17.4, 3.6, 14, CIA, 12, 11), L('neon', -17.4, 3.6, 11, AGU, 12, 11), L('sillas', 0, 5.2, 10.5, 0xffd070, 24, 17, true), L('guirnalda', 0, 4.7, 17.4, CAL, 26, 15, true, { largo: 35 }), L('guirnalda', 0, 4.7, 2.4, CAL, 24, 14, true, { largo: 35 }), L('farola', 14, 4.4, 17, CAL, 22, 13, true),
   // sala de juegos
@@ -219,17 +221,17 @@ export const LAMPARAS = [
   // termas: el agua alumbra
   L('agua', -39, 0.1, 11, AGU, 17, 13), L('agua', -30, 0.1, 11, AGU, 17, 13), L('aplique', -49.4, 2.8, 11, CAL, 9, 10), L('aplique', -18.8, 2.8, 5, CAL, 9, 10, false, T1), L('caldera', -48, 1.2, 17.6, AMB, 10, 9), L('tubo', -34.5, 6.4, 5, FRI, 24, 15, true), L('tubo', -34.5, 6.4, 17.4, FRI, 24, 15, true), L('emergencia', -34, 3.2, 0.6, ROJ, 6, 10),
   // playa
-  L('fuego', -31.6, PLAYA + 0.6, -8.4, AMB, 22, 15), L('farola', -14, 3.4, -4.6, CAL, 22, 14), L('farola', -47.4, 3.4, -7, CAL, 22, 14, true), L('lampara', -36, 2.8, -20, CAL, 9, 11), L('farola', -30, 3.4, -24.4, FRI, 20, 14, true), L('lampara', -52, 0.2, -18, CAL, 8, 10),
+  L('fuego', -31.6, PLAYA + 0.6, -8.4, AMB, 22, 15), L('farola', -14, 3.4, -4.6, CAL, 22, 14), L('farola', -47.4, 3.4, -7, CAL, 22, 14, true), L('lampara', -36, 2.8, -20, CAL, 9, 11, false, { pie: 0.7 }), L('farola', -30, 3.4, -24.4, FRI, 20, 14, true), L('lampara', -52, 0.2, -18, CAL, 8, 10, false, { pie: -0.5 }),
   // muelle
   L('farola', -4.8, 4.2, -11, CAL, 22, 14), L('farola', 4.8, 4.2, -24, CAL, 22, 14), L('farola', -4.8, 4.2, -37, CAL, 22, 14), L('neon', 7.0, 2.6, -28.4, MAG, 9, 9), L('neon', -7.0, 2.6, -20, CIA, 9, 9), L('guirnalda', 0, 4.6, -16, CAL, 24, 14, true, { largo: 17 }), L('guirnalda', 0, 4.6, -31, CAL, 24, 14, true, { largo: 17 }), L('guirnalda', 0, 4.6, -43.4, CAL, 20, 13, true, { largo: 17 }), L('farola', 13.4, 3.6, -14, CAL, 12, 11),
   // casa del terror
-  L('neon', 32, 3.7, -0.7, VER, 11, 11), L('emergencia', 26.6, 3.6, -8.4, ROJ, 9, 10), L('lampara', 20.6, 1.6, -5, VIO, 9, 9), L('neon', 41, 3.8, -8.4, VIO, 10, 10), L('emergencia', 44.8, 3.4, -16, MAG, 9, 10), L('lampara', 39, 2.2, -22.6, VER, 9, 9), L('emergencia', 27, 3.6, -17.5, VER, 9, 10), L('lampara', 22, 1.6, -23.6, ROJ, 8, 9), L('tubo', 30, 5.0, -13.4, VIO, 12, 11, true), L('tubo', 40, 5.0, -4.4, VIO, 12, 11, true), L('tubo', 30, 5.0, -22, ROJ, 11, 11, true),
+  L('neon', 32, 3.7, -0.7, VER, 11, 11), L('emergencia', 26.6, 3.6, -8.4, ROJ, 9, 10), L('lampara', 20.6, 1.6, -5.2, VIO, 9, 9, false, { pie: 1 }), L('neon', 41, 3.8, -8.4, VIO, 10, 10), L('emergencia', 44.8, 3.4, -16, MAG, 9, 10), L('lampara', 39, 1.8, -22.6, VER, 9, 9, false, { pie: 1 }), L('emergencia', 27, 3.6, -17.5, VER, 9, 10), L('lampara', 22, 1.6, -23.6, ROJ, 8, 9, false, { pie: 1 }), L('tubo', 30, 5.0, -13.4, VIO, 12, 11, true), L('tubo', 40, 5.0, -4.4, VIO, 12, 11, true), L('tubo', 30, 5.0, -22, ROJ, 11, 11, true),
   // faro
-  L('farol', 32.9, 3.2, -40.4, CAL, 16, 12), L('fuego', 28.6, 0.9, -53, AMB, 15, 12), L('farola', 27.4, 4.2, -31.4, CAL, 20, 13), L('lampara', 24.2, 1.6, -38.6, CAL, 6, 8), L('farola', 42, 4.2, -34, FRI, 20, 13, true), L('farola', 34, 4.2, -52, FRI, 20, 13, true),
+  L('farol', 32.9, 3.2, -40.4, CAL, 16, 12), L('fuego', 28.6, 0.9, -53, AMB, 15, 12), L('farola', 27.4, 4.2, -31.4, CAL, 20, 13), L('lampara', 24.2, 1.6, -39, CAL, 6, 8, false, { pie: 0.78 }), L('farola', 42, 4.2, -34, FRI, 20, 13, true), L('farola', 34, 4.2, -52, FRI, 20, 13, true),
   // plaza de la rueda
   L('farola', -10.8, 4.4, -52, CAL, 26, 15), L('farola', 10.8, 4.4, -52, CAL, 26, 15), L('rueda', 1, 4.6, -65.6, MAG, 20, 17), L('rueda', -5, 5.2, -65.6, CIA, 30, 18, true), L('rueda', 7, 5.2, -65.6, 0xffc24a, 30, 18, true), L('farola', -17, 4.4, -64, CAL, 18, 12, true), L('farola', 18.4, 4.4, -63, CAL, 18, 12, true), L('neon', 17.4, 2.9, -49.4, CIA, 8, 9),
   // astillero
-  L('campana', -34, 5.6, -36, CAL, 26, 15), L('campana', -48, 5.6, -46, CAL, 22, 14, false, T1), L('campana', -30, 5.6, -46, CAL, 34, 16, true), L('campana', -46, 5.6, -56, CAL, 30, 15, true), L('campana', -50, 5.6, -36, CAL, 28, 15, true), L('emergencia', -20.6, 3.2, -41.6, ROJ, 9, 12), L('lampara', -31.2, 1.6, -57.2, CAL, 8, 9), L('fuego', -26, 0.95, -55.2, AMB, 15, 12), L('emergencia', -40.6, 7.6, -30.8, ROJ, 7, 12),
+  L('campana', -34, 5.6, -36, CAL, 26, 15), L('campana', -48, 5.6, -46, CAL, 22, 14, false, T1), L('campana', -30, 5.6, -46, CAL, 34, 16, true), L('campana', -46, 5.6, -56, CAL, 30, 15, true), L('campana', -50, 5.6, -36, CAL, 28, 15, true), L('emergencia', -20.6, 3.2, -41.6, ROJ, 9, 12), L('lampara', -31.2, 1.6, -57.2, CAL, 8, 9, false, { pie: 0.92 }), L('fuego', -26, 0.95, -55.2, AMB, 15, 12), L('emergencia', -40.6, 7.6, -30.8, ROJ, 7, 12),
 ];
 // Los lugares cerrados se comen la luz: se les da más.
 for (const l of LAMPARAS) l.fuerza *= { casa: 1.9, hotel: 1.45, astillero: 1.4, mercado: 1.3, playa: 1.25 }[zonaDeMapa(l.x, l.z)] || 1;
@@ -274,6 +276,7 @@ export function construye() {
   // playa
   muro('z', -56, -30, 0, 1.6, lad, lad, { y0: PLAYA }); muro('x', 0, -56, -50, 3.4, lad, lad, { y0: PLAYA });
   muro('z', -9, -30, 0, 3.0, 'f_madera', 'f_madera', { y0: PLAYA });
+  caja(-50, PLAYA - 0.6, -0.27, -9.2, 0, 0.2, { mat: 'f_hormigon' }); // lo que sostiene la calle: sin él se veía por debajo del pueblo
   // astillero
   muro('x', -30, -56, -9, 9.4, 'chapa', 'f_chapa', { y0: PLAYA }); muro('z', -56, -60, -30, 9.4, 'f_chapa', 'chapa'); muro('x', -60, -56, -20, 9.4, 'f_chapa', 'chapa'); muro('z', -20, -60, -30, 9.4, 'chapa', 'f_chapa');
   // Barandas de fierro sobre el mar: bajas, con vanos tapados por donde trepan.
@@ -281,6 +284,8 @@ export function construye() {
   bar('z', -9, -46, -30); bar('z', 9, -46, -14.2); bar('z', 9, -9.8, 0); bar('x', -46, -20, -9); bar('x', -46, 9, 22); bar('x', -46, -9, 9);
   bar('z', -20, -70, -60); bar('x', -70, -20, 22); bar('z', 22, -70, -46); bar('x', -58, 22, 46); bar('z', 46, -58, -26); bar('z', 22, -46, -26);
   bar('x', -14, 9, 18); bar('x', -10, 9, 18);
+  // Entre los barrotes pasan las balas y la luz; las personas y la horda, no.
+  for (const c of cajas) if (c.mat === 'baranda' && c.y0 === 0 && c.y1 > 2) Object.assign(c, { soloJugador: true, muro: true });
 
   // ---- techos ----
   const techo = (x0, z0, x1, z1, y, mat, mas) => caja(x0, y, z0, x1, y + 0.3, z1, { mat, techo: true, nopiso: true, ...mas });
@@ -300,7 +305,7 @@ export function construye() {
   caja(-49.8, PISO2 - 0.3, 22.2, -47.6, PISO2, 22.21, { invisible: true });
   const barra = (x0, z0, x1, z1, y = PISO2) => caja(x0, y, z0, x1, y + 1.05, z1, { soloJugador: true, muro: true, invisible: true, baranda: true });
   barra(-34.1, 22.2, -33.9, 35.1); barra(-34.1, 38.5, -33.9, 49.8); barra(-47.7, 23.6, -47.5, 30.1);
-  for (const z of [35.1, 38.45]) caja(-34, 0, z - 0.05, -28.1, 4.6, z + 0.05, { soloJugador: true, muro: true, invisible: true });
+  for (const z of [35.1, 38.45]) caja(-34, 0, z - 0.05, -28.1, 4.6, z + 0.05, { soloJugador: true, muro: true, invisible: true, baranda: true, sube: true });
   muro('z', -42, 24.6, 49.8, 8.3, 'f_papel', 'f_papel', { y0: PISO2 }); muro('x', 32.6, -49.8, -42.2, 8.3, 'f_papel', 'f_papel', { y0: PISO2 }); muro('x', 41.4, -49.8, -42.2, 8.3, 'f_papel', 'f_papel', { y0: PISO2 });
   for (const z of [25.6, 32, 41.6, 48]) caja(-34.35, 0, z - 0.2, -33.95, PISO2 - 0.3, z + 0.2, { mat: 'f_marmol' });
 
@@ -315,12 +320,16 @@ export function construye() {
   caja(-1.3, 0, 9.2, 1.3, 9, 11.8, { invisible: true, nopiso: true });
   const F = TORRE, N = 28; for (let n = 0; n < N; n++) { const a = (n / N) * Math.PI * 2, x = F.x + Math.cos(a) * F.r, z = F.z + Math.sin(a) * F.r; caja(x - 0.45, 0, z - 0.45, x + 0.45, F.alto, z + 0.45, { invisible: true, nopiso: true }); }
   caja(F.x - F.r * 0.7, 0, F.z - F.r * 0.7, F.x + F.r * 0.7, F.alto, F.z + F.r * 0.7, { invisible: true, nopiso: true });
-  for (const s of [-1, 1]) caja(RUEDA.x + s * 7 - 0.7, 0, RUEDA.z - 1.4, RUEDA.x + s * 7 + 0.7, 9, RUEDA.z + 1.4, { invisible: true, nopiso: true });
-  caja(RUEDA.x - 2.4, 0, RUEDA.z - 1.3, RUEDA.x + 2.4, 1.2, RUEDA.z + 1.3, { invisible: true, nopiso: true });
+  for (const s of [-1, 1]) for (const t of [-1, 1]) caja(RUEDA.x + s * 6.6 - 0.6, 0, RUEDA.z + t * 1.08 - 0.24, RUEDA.x + s * 6.6 + 0.6, 2, RUEDA.z + t * 1.08 + 0.24, { invisible: true, nopiso: true });
+  for (const [y, z] of [[0.35, 1.8], [0.7, 0.8]]) caja(RUEDA.x - 2.4, 0, RUEDA.z - 1.2, RUEDA.x + 2.4, y, RUEDA.z + z, { invisible: true, nopiso: true });
+  { const p = TRAMPAS[2].palanca; caja(p.x - 0.16, 0, p.z - 0.16, p.x + 0.16, 1.4, p.z + 0.16, { invisible: true, nopiso: true }); }
 
   for (const c of COSAS) {
     if (c.oculto || !(c.alto || TAM[c.tipo][1])) continue;
-    const q = cajaDe(c); caja(q.x0, q.y0, q.z0, q.x1, q.y1, q.z1, { invisible: true, cosa: c.tipo, nopiso: true });
+    for (const q of cajasDe(c)) caja(q.x0, q.y0, q.z0, q.x1, q.y1, q.z1, { invisible: true, cosa: c.tipo, nopiso: true });
+  }
+  for (const l of LAMPARAS) { // los faroles y los tambores con fuego también son sólidos
+    const r = { farola: 0.13, fuego: 0.33 }[l.tipo]; if (!r) continue; const y = Z[zonaDeMapa(l.x, l.z)]?.y || 0; caja(l.x - r, y, l.z - r, l.x + r, y + (l.tipo === 'fuego' ? 0.88 : 4), l.z + r, { invisible: true, nopiso: true });
   }
   for (const c of COSAS) if (c.tipo === 'palmera' || c.tipo === 'sombrilla') caja(c.x - 0.16, c.y, c.z - 0.16, c.x + 0.16, c.y + 6, c.z + 0.16, { invisible: true, nopiso: true });
   for (const m of [...MAQUINAS]) caja(m.x - 0.55, m.y || 0, m.z - 0.55, m.x + 0.55, (m.y || 0) + 2.1, m.z + 0.55, { invisible: true, nopiso: true });
@@ -328,7 +337,9 @@ export function construye() {
   const mueble = (q, w, h, d) => { const g = q.giro % 2; caja(q.x - (g ? d : w) / 2, q.y || 0, q.z - (g ? w : d) / 2, q.x + (g ? d : w) / 2, (q.y || 0) + h, q.z + (g ? w : d) / 2, { invisible: true, nopiso: true }); };
   mueble(PRENSA, 2, 2.2, 1.4); mueble(GARRA, 1.3, 2.1, 1.2); mueble(CHALECO, 1.5, 1.9, 0.7); mueble(MUNICION, 1.8, 1.3, 0.9); for (const c of CANONES) mueble(c, 1.7, 1.9, 2.6);
   // A lo que un zombi no alcanza desde el suelo no se sube nadie (ver nidal.js).
-  for (const c of [...cajas]) { const sub = (Z[zonaDeMapa((c.x0 + c.x1) / 2, (c.z0 + c.z1) / 2)]?.y || 0), pie = c.y0 > 3 && !c.mat ? c.y0 : sub; if (!c.soloJugador && !c.puerta && !c.escalera && !c.losa && !c.piso && !c.descanso && c.mat !== 'tierra' && c.y1 - pie > SUBIBLE && c.y1 < 14) caja(c.x0, c.y1, c.z0, c.x1, Math.max(14, c.y1 + 1), c.z1, { soloJugador: true, invisible: true, nopiso: true }); }
+  // Bajo la losa del hotel el tope llega hasta ella: si no, sale por el piso de arriba.
+  const bajoLosa = c => c.y1 <= PISO2 - 0.3 && c.x0 > -50 && c.x1 <= -33.9 && c.z0 > 22.2;
+  for (const c of [...cajas]) { const sub = (Z[zonaDeMapa((c.x0 + c.x1) / 2, (c.z0 + c.z1) / 2)]?.y || 0), pie = c.y0 > 3 && !c.mat ? c.y0 : sub; if ((!c.soloJugador || c.mat === 'baranda') && !c.puerta && !c.escalera && !c.losa && !c.piso && !c.descanso && c.mat !== 'tierra' && c.y1 - pie > SUBIBLE && c.y1 < 14 && !(bajoLosa(c) && c.y1 > PISO2 - 0.4)) caja(c.x0, c.y1, c.z0, c.x1, bajoLosa(c) ? PISO2 - 0.3 : Math.max(14, c.y1 + 1), c.z1, { soloJugador: true, invisible: true, nopiso: true }); }
   return { cajas, pisos };
 }
 function zonaDeMapa(x, z) { return Object.keys(ZONAS).find(id => { const q = ZONAS[id]; return x >= q.x0 && x < q.x1 && z >= q.z0 && z < q.z1; }); }

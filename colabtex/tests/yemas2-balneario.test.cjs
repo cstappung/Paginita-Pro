@@ -28,3 +28,17 @@ test('ninguna cosa está metida en otra ni en un muro',async()=>{
  l.forEach((a,i)=>{for(const b of l.slice(i+1))if(choca(a,b,.01))malo.push(a.n+' choca con '+b.n);if(!/^paso|^frente/.test(a.n))for(const c of cajas)if(c.mat&&c.mat!=='tierra'&&!c.piso&&choca(a,c,.06))malo.push(a.n+' está dentro de '+c.mat+' '+[c.x0,c.z0,c.x1,c.z1].map(n=>n.toFixed(1)))});
  assert.deepEqual(malo,[]);
 });
+
+test('lo que se usa está apoyado: notas y botellas en una superficie, armas de pared en un muro',async()=>{
+ const {M,cajas}=await carga(),malo=[],firmes=cajas.filter(c=>!c.soloJugador);
+ const apoyo=(x,y,z,m)=>firmes.some(c=>x>c.x0-.02&&x<c.x1+.02&&z>c.z0-.02&&z<c.z1+.02&&Math.abs(c.y1-y)<m);
+ M.NOTAS.forEach((n,i)=>{if(!apoyo(n.x,n.y,n.z,.12))malo.push('nota '+i)});
+ M.PARED.forEach(p=>{const g=p.giro,x=p.x-[0,1,0,-1][g]*.15,z=p.z-[1,0,-1,0][g]*.15;if(!firmes.some(c=>x>c.x0-.1&&x<c.x1+.1&&z>c.z0-.1&&z<c.z1+.1&&c.y0<1.3&&c.y1>1.6))malo.push(`${p.id} ${p.x},${p.z}`)});
+ assert.deepEqual(malo,[]);
+});
+
+test('ningún tope invisible del primer piso del hotel sale por el piso de arriba',async()=>{
+ const {M,cajas}=await carga(),y=M.ZONAS.hotel&&4.2;
+ const malo=cajas.filter(c=>c.soloJugador&&c.invisible&&c.mat!=='baranda'&&!c.baranda&&c.y0<y-.35&&c.y1>y+.1&&c.x0>-50&&c.x1<=-34&&c.z0>22.2&&c.z1<49.8);
+ assert.deepEqual(malo,[]);
+});

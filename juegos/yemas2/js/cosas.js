@@ -80,7 +80,7 @@ export const DIBUJA = {
     o.color('#c4a050'); o.caja('paja', 0, .32, 0, 4.8, .1, .3, .03); o.color('#6d695f'); o.cano('oxido', [[-2.4, .66, 0], [2.4, .66, 0]], .03, { recto: true }); for (const x of [-2.4, 2.4]) o.caja('oxido', x, .3, 0, .04, .4, .04); o.color(null);
   },
   escritorio(o, R) {
-    o.color('#7a5636'); o.caja('madera', 0, .72, 0, 1.8, .045, .88, .008); for (const x of [-.62, .62]) { o.caja('madera', x, .06, 0, .48, .66, .8, .006); for (let i = 0; i < 3; i++) { o.color('#8a633f'); o.caja('madera', x, .1 + i * .205, .405, .43, .19, .02, .006); o.color('#b9a77a'); o.cil('metal', x, .19 + i * .205, .415, .016, .03, { eje: 'z', lados: 8 }); } o.color('#7a5636'); } o.color('#d8d0ba');
+    o.color('#7a5636'); o.caja('madera', 0, .72, 0, 1.8, .045, .88, .008); for (const x of [-.62, .62]) { o.caja('madera', x, 0, 0, .44, .06, .74); o.caja('madera', x, .06, 0, .48, .66, .8, .006); for (let i = 0; i < 3; i++) { o.color('#8a633f'); o.caja('madera', x, .1 + i * .205, .405, .43, .19, .02, .006); o.color('#b9a77a'); o.cil('metal', x, .19 + i * .205, .415, .016, .03, { eje: 'z', lados: 8 }); } o.color('#7a5636'); } o.color('#d8d0ba');
     for (let i = 0; i < 6; i++) { o.en(-.5 + R() * 1.1, .766 + i * .002, R() * .5 - .25, R() * 3); o.caja('carton', 0, 0, 0, .21, .002, .297, .0005); o.fuera(); }
     o.color('#2f3a34'); o.caja('pintura', .55, .766, -.12, .34, .3, .3, .03); o.color('#0d1a12'); o.caja('brilloE', .55, .82, .031, .26, .2, .004, .001); o.color('#22302b'); o.caja('pintura', .5, .766, .2, .4, .025, .15, .005);
     o.color('#93231c'); o.torno('pintura', -.65, .766, .22, [[0, 0], [.04, 0], [.045, .01], [.045, .1], [.04, .1], [.038, .015], [0, .012]], 14); o.color(null);
@@ -122,7 +122,7 @@ export const DIBUJA = {
   generador(o) {
     o.color('#3a3d3a'); o.caja('hormigon', 0, 0, 0, 4.4, .22, 2.2, .03); o.color('#4e6a4a'); o.caja('pintura', -.8, .22, 0, 2.5, 1.25, 1.25, .06); o.color('#5a7755'); for (let i = 0; i < 6; i++) for (const s of [-1, 1]) { o.en(-1.85 + i * .42, 1.36, s * .3, 0, s * .5); o.caja('pintura', 0, 0, 0, .34, .5, .36, .04); o.fuera(); }
     o.color('#6a675f'); for (const s of [-1, 1]) { for (let i = 0; i < 6; i++) o.cano('oxido', [[-1.85 + i * .42, 1.62, s * .5], [-1.85 + i * .42, 1.72, s * .72], [-1.85 + i * .42, 1.5, s * .82]], .05, { lados: 8 }); o.cano('oxido', [[-2, 1.48, s * .84], [.4, 1.48, s * .84], [.7, 1.9, s * .5], [.7, 2.36, s * .3]], .09, { lados: 12 }); }
-    o.color('#8a4a2a'); o.cil('pintura', .6, 1, 0, .72, 1.35, { eje: 'x', lados: 28 }); o.color('#3c3a36'); for (let i = 0; i < 9; i++) o.aro('metal', .72 + i * .14, 1, 0, .725, .018, { eje: 'x', lados: 28 }); o.cil('metal', 1.95, 1, 0, .3, .12, { eje: 'x' }); o.color('#c9c2ae'); o.caja('pintura', 1.75, .22, .85, .7, 1.5, .4, .02);
+    o.color('#8a4a2a'); o.cil('pintura', 1.25, 1, 0, .72, 1.35, { eje: 'x', lados: 28 }); o.color('#3c3a36'); for (let i = 0; i < 9; i++) o.aro('metal', .72 + i * .14, 1, 0, .725, .018, { eje: 'x', lados: 28 }); o.cil('metal', 1.95, 1, 0, .3, .12, { eje: 'x' }); o.color('#c9c2ae'); o.caja('pintura', 1.75, .22, .85, .7, 1.5, .4, .02);
     for (let i = 0; i < 3; i++) { o.color('#efe9d6'); o.cil('carton', 1.55 + i * .2, 1.45, 1.05, .075, .015, { eje: 'z' }); } o.color('#7dff8a'); o.cil('brilloE', 1.6, 1.15, 1.05, .03, .02, { eje: 'z' }); o.color('#ff4b30'); o.cil('brillo', 1.8, 1.15, 1.05, .03, .02, { eje: 'z' }); o.color(null);
   },
   caldera(o) {
@@ -167,7 +167,9 @@ export const DIBUJA = {
     for (let k = 0; k < 4; k++) { o.en(R() * .1 - .05, .02 + k * .235, R() * .1 - .05, R() * 3).color(k % 2 ? '#262421' : '#1f1d1b'); o.torno('goma', 0, 0, 0, [[.24, .03], [.27, 0], [.4, .01], [.43, .05], [.43, .18], [.4, .22], [.27, .23], [.24, .2], [.24, .03]], 24); o.fuera(); } o.color(null);
   },
   carretilla(o, R) {
-    o.color('#5b6a55'); o.mete('chapa', [-.3, .34, .55, .3, .34, .55, .38, .7, .78, -.38, .7, .78, -.3, .34, -.3, .3, .34, -.3, .38, .66, -.5, -.38, .66, -.5], [0, .3, .9, 0, .3, .9, 0, .3, .9, 0, .3, .9, 0, .3, -.9, 0, .3, -.9, 0, .3, -.9, 0, .3, -.9], [0, 1, 2, 0, 2, 3, 5, 4, 7, 5, 7, 6, 4, 0, 3, 4, 3, 7, 1, 5, 6, 1, 6, 2]); o.color('#4a3a28'); o.esfera('tierra', 0, .5, .12, .33, { ry: .16, rz: .5, lados: 14 }); rueda(o, 0, .19, .74, .19, .09);
+    o.color('#5b6a55'); const V = [-.3, .34, .55, .3, .34, .55, .38, .7, .78, -.38, .7, .78, -.3, .34, -.3, .3, .34, -.3, .38, .66, -.5, -.38, .66, -.5]; for (const q of [[0, 1, 2, 3], [5, 4, 7, 6], [4, 0, 3, 7], [1, 5, 6, 2]]) { // cada plancha, por fuera y por dentro
+      const p = q.flatMap(k => V.slice(k * 3, k * 3 + 3)), a = [p[3] - p[0], p[4] - p[1], p[5] - p[2]], b = [p[6] - p[0], p[7] - p[1], p[8] - p[2]], n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], l = Math.hypot(...n); for (const c of [1, -1]) o.mete('chapa', p, [0, 1, 2, 3].flatMap(() => n.map(v => c * v / l)), c > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]); }
+    o.color('#4a3a28'); o.esfera('tierra', 0, .5, .12, .33, { ry: .16, rz: .5, lados: 14 }); rueda(o, 0, .19, .74, .19, .09);
     o.color('#7a5a38'); for (const s of [-1, 1]) o.cano('madera', [[s * .08, .2, .74], [s * .28, .36, -.1], [s * .31, .5, -.84]], .022, { recto: true, lados: 6 }); o.color('#4d4a44'); for (const s of [-1, 1]) o.cano('metal', [[s * .27, .36, -.05], [s * .27, 0, -.2], [s * .27, .36, -.34]], .016, { recto: true, lados: 5 }); o.color(null);
   },
   bidones(o, R) {

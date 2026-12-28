@@ -100,7 +100,7 @@ export function auto(o, { color = '#5c2d25', luces = false, sinRueda = false } =
   // Un sedán de los cincuenta, abandonado. Mira a +z; ocupa 1,8 x 1,45 x 4,3.
   for (const [x, z] of [[-1, 1.35], [1, 1.35], [-1, -1.3], [1, -1.3]]) if (!(sinRueda && x > 0 && z > 0)) rueda(o, x * 0.74, 0.33, z, 0.33, 0.2);
   const perfil = (mat, c, L, w, b = 0) => { // manto lateral + lomo de una silueta [z, y]
-    o.color(c); const n = L.length, y0 = L.map(q => q[1]).reduce((a, q) => Math.min(a, q), 9); for (const s of [-1, 1]) { const p = [0, 0, 0], q = [s, 0.05, 0], i = []; p[0] = s * w; p[1] = (y0 + L[n >> 1][1]) / 2; p[2] = (L[0][0] + L[n - 1][0]) / 2; for (const [z, y] of L) { p.push(s * (w - (y > y0 + 0.3 ? b : 0)), y, z); q.push(s, 0.1, 0); } for (let k = 1; k <= n; k++) { const m = k % n + 1; i.push(...(s > 0 ? [0, m, k] : [0, k, m])); } o.mete(mat, p, q, i); }
+    o.color(c); const n = L.length, y0 = L.map(q => q[1]).reduce((a, q) => Math.min(a, q), 9); for (const s of [-1, 1]) { const p = [0, 0, 0], q = [s, 0.05, 0], i = []; p[0] = s * w; p[1] = (y0 + L[n >> 1][1]) / 2; p[2] = (L[0][0] + L[n - 1][0]) / 2; for (const [z, y] of L) { p.push(s * (w - (y > y0 + 0.3 ? b : 0)), y, z); q.push(s, 0.1, 0); } for (let k = 1; k <= n; k++) { const m = k % n + 1; i.push(...(s > 0 ? [0, k, m] : [0, m, k])); } o.mete(mat, p, q, i); }
     for (let k = 0; k < n; k++) { const A = L[k], B = L[(k + 1) % n], wa = w - (A[1] > y0 + 0.3 ? b : 0), wb = w - (B[1] > y0 + 0.3 ? b : 0), nz = -(B[1] - A[1]), ny = B[0] - A[0], l = Math.hypot(nz, ny) || 1, N = [0, ny / l, nz / l]; o.mete(mat, [-wa, A[1], A[0], wa, A[1], A[0], wb, B[1], B[0], -wb, B[1], B[0]], [...N, ...N, ...N, ...N], [0, 2, 1, 0, 3, 2]); } };
   perfil('oxido', color, [[-2.1, 0.36], [-2.12, 0.62], [-1.95, 0.84], [-0.9, 0.9], [0.75, 0.92], [1.75, 0.84], [2.08, 0.66], [2.1, 0.36]], 0.86, 0.05);
   perfil('oxido', color, [[-1.12, 0.9], [-0.72, 1.36], [-0.45, 1.43], [0.2, 1.42], [0.42, 1.34], [0.86, 0.92]], 0.74, 0.09);
@@ -114,7 +114,7 @@ function espantapajaros(o, x, z, g) {
 }
 
 // Las rejas del patio y del silo: barrotes con punta, y malla con sus postes.
-function rejas(o) {
+export function rejas(o) {
   for (const r of REJAS) {
     o.zona = r.zona || (r.z > 0 ? 'patio' : 'silo'); o.en(r.x, 0, r.z, G(r.giro)); const w = r.ancho / 2;
     if (r.tipo === 'entrada') {
