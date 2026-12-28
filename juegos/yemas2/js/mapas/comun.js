@@ -25,6 +25,9 @@ export const TAM = {
   auto: [1.9, 1.45, 4.3], neumaticos: [0.9, 0.96, 0.9], carretilla: [0.8, 0.72, 1.8], bidones: [1.1, 0.6, 0.45], maceta: [0.55, 1.1, 0.55], bandejas: [1.2, 1.0, 0.6],
   sofa: [2.1, 0.85, 0.95], expendedora: [1.05, 1.95, 0.8], cinta: [5, 0.95, 0.9], congelador: [1.9, 0.94, 0.86], pileta: [1.6, 0.95, 0.66], casilleros: [2.12, 1.95, 0.46], pozo: [1.9, 2.6, 1.9],
   pilar: [0.8, 0, 0.8], vitrina: [2.2, 2.05, 0.8],
+  // Los grandes de El Nidal (nidal/cosas.js)
+  estatua: [2.3, 3.4, 2.3], surtidor: [0.8, 1.95, 0.6], torrejabas: [1.3, 1.85, 1.3], nidales: [3, 1.9, 0.55], tolva: [1.6, 3.6, 1.6], criadora: [2.25, 0.42, 2.25], relojpie: [0.62, 2.2, 0.44], sillon: [0.95, 0.9, 0.86], mesabaja: [1.1, 0.44, 0.6], gramola: [1, 1.5, 0.7], ovoscopio: [2.4, 1.1, 1],
+  carro: [0.9, 1.8, 0.7], bomba: [1.5, 1.3, 1], pollohielo: [2.2, 2.4, 1.9], volante: [3, 2.6, 1.5], quirofano: [2.15, 1.2, 2.15], computador: [3, 2.1, 0.8], capsulas: [3.4, 2.3, 1.1], gallinero: [2.2, 2.1, 1.5], espantapajaros: [0.6, 2.2, 0.6],
   // Balneario
   bus: [2.6, 3.1, 10.4], kiosco: [3.2, 2.7, 2.4], fuente: [4.4, 0.62, 4.4], palmera: [0.56, 0, 0.56], puesto: [3.2, 1.02, 1.5], pescados: [1.2, 0.72, 0.8], piano: [1.6, 1.1, 1.7], mesita: [1.1, 0.76, 1.1], barra: [5.4, 1.12, 0.8], cama: [1.7, 0.62, 2.15],
   maquinita: [0.8, 1.9, 0.95], hockey: [1.5, 0.86, 2.6], carrito: [1.7, 2.2, 1], reposera: [0.76, 0.5, 1.9], bote: [1.9, 0.9, 4.6], torre: [2, 3.6, 2], roca: [2.2, 1.7, 2], rocon: [3.6, 3.2, 3.2], puestito: [3.4, 2.9, 2.2], autito: [1.4, 0.95, 2], espejo: [1.3, 2.4, 0.16], vagon: [1.4, 1.15, 2.3], barco: [4.8, 6, 13.4], ataud: [0.8, 0.62, 2.1], maletas: [1.3, 0.8, 0.7], cabina: [1.7, 1.5, 1.7], rollo: [1.1, 0.8, 1.1], tacho: [0.6, 0.95, 0.6], sombrilla: [0.3, 0, 0.3], camarin: [1.3, 2.2, 1.3],
