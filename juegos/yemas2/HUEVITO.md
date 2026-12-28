@@ -4,7 +4,7 @@ Asked for by Pía (Dec 2026): almost the point of the map, at the level of a Cal
 
 Then Pía asked for two things that must stay: **the cart is one step of seventeen, nothing else revolves around it**, and a **sinister, disconcerting story** where the egg is a tender baby that stands for evil.
 
-Story: every last night of summer the town gave the sea an egg, and the first one grew into the Queen. This year the captain (now the Admiral) refused: he took the lenses out, silenced the siren, hid the egg and nailed the Queen in place, because while she is there "the other thing" cannot pass. Don Anselmo drowned the first night; the kind voice on the loudspeakers is that thing, using his. Everything that attacks is trying to **stop** the delivery. You deliver. What hatches is a sweet baby whose eyes turn round.
+Story: every last night of summer the town gave the sea an egg, and the first one grew into the Queen. Thirty years ago the captain (now the Admiral) refused: he took the lenses out, silenced the siren, hid the egg and nailed the Queen in place, because while she is there "the other thing" cannot pass. Don Anselmo drowned the first night; the kind voice on the loudspeakers is that thing, using his. Everything that attacks is trying to **stop** the delivery. You deliver. What hatches is a sweet baby whose eyes turn round.
 - The voice is never a villain openly: it is warm, and slips (knows too much, is glad, forgets it is Anselmo). It gets stranger with progress (`VOZ.raro`). Lines with no speaker are the thing itself.
 - No text outside the match gives the twist away (manual, Novedades, coins, album).
 

@@ -172,7 +172,7 @@ body:not(.jugando) #tactil,body:has(#tapa:not([hidden])) #tactil{display:none}
 #radio.va{opacity:1;transform:translate(-50%,0)}#radio b{color:var(--yema);font-weight:600;margin-right:.5em}#radio b::after{content:':'}#radio.sola b{display:none}#radio.sola{background:#0a0406d9;color:#ffd9cf;letter-spacing:.02em}
 #cine{position:fixed;inset:0;pointer-events:none;z-index:5}#cine>i{position:absolute;left:0;right:0;height:11vh;background:#000;animation:franja .5s ease-out both}#cine>i:first-child{top:0;--f:-100%}#cine>i:nth-child(2){bottom:0;--f:100%}
 @keyframes franja{from{transform:translateY(var(--f))}}
-#cine p{position:absolute;left:0;right:0;top:40%;margin:0;text-align:center;opacity:0;color:#fff6df;text-shadow:0 2px 18px #0009}#cine p.va{animation:titulo 7s ease both}#cine p strong{display:block;font-weight:400;font-size:clamp(34px,7vw,88px);line-height:1}#cine p span{display:block;margin-top:8px;font-size:clamp(16px,2vw,24px)}
+#cine p{position:absolute;left:0;right:0;top:40%;margin:0;text-align:center;opacity:0;color:#fff6df;text-shadow:0 2px 6px #000a,0 0 34px #2a1420cc}#cine p.va{animation:titulo 7s ease both}#cine p strong{display:block;font-weight:400;font-size:clamp(34px,7vw,88px);line-height:1}#cine p span{display:block;margin-top:8px;font-size:clamp(16px,2vw,24px)}
 @keyframes titulo{0%{opacity:0;letter-spacing:.12em}25%,100%{opacity:1;letter-spacing:0}}
 #cine em{position:absolute;right:22px;bottom:calc(11vh + 12px);font:500 14px var(--txt);color:#fffc}
 .encine #radio{bottom:calc(11vh + 18px)}.encine #tactil>:not([data-b=salta]):not([data-b=pausa]){visibility:hidden}.toca #radio{font-size:14px;max-width:56vw;padding:6px 12px}

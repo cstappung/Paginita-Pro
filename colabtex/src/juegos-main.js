@@ -3499,7 +3499,7 @@ const ATAJO_RETOS = { ruta: "#cartas/retos", boton: "🏆 Desafío de plantilla"
 const NOVEDADES = [
   { id: "balneario", color: "#2fa8b8", alta: "2026-12-28", titulo: "La Ofrenda",
     gancho: "La gran misión del Balneario de Yemas 2", datos: [["4", "actos"], ["10.000", "monedas la primera vez"], ["🥚", "algo adentro"]],
-    lema: "Cada última noche de verano, el pueblo le entregaba un huevo al mar. Este año nadie quiso. Una voz muy amable los guía por los altavoces: devolver la luz al faro, fabricar un arma con un rayo, atravesar el pueblo con el huevo, enfrentar a la Reina de la Marea. Ella no viene a comérselos. Viene a impedirlo.",
+    lema: "Cada última noche de verano, el pueblo le entregaba un huevo al mar. Hace treinta años alguien se negó. Una voz muy amable los guía por los altavoces: devolver la luz al faro, fabricar un arma con un rayo, atravesar el pueblo con el huevo, enfrentar a la Reina de la Marea. Ella no viene a comérselos. Viene a impedirlo.",
     ficha: "yemas2", juego: "yemas2", boton: "Entrar", reglas: ["yemas2"], modo: "multi", jugadores: "1–4 jugadores" },
   { id: "cantapollo", color: "#e2592b", alta: "2026-12-25", titulo: "¡Canta, Pollo!",
     gancho: "Un interrogatorio donde todo sale mal", datos: [["2–4", "jugadores"], ["14", "formas de pegar"], ["🐟", "merluza incluida"]],
