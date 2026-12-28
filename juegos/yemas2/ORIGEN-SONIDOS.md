@@ -1,6 +1,6 @@
 # De dónde salen los sonidos
 
-Los disparos (`d-*`), las manos (`m-*`), los movimientos, los avisos y las campanas son mezclas
+Los disparos `d-*` (hoy el juego usa solo el de la Alborada y el brillo del arma prensada; los demás son de ElevenLabs), las manos (`m-*`), los movimientos, los avisos y las campanas son mezclas
 hechas con grabaciones de [Freesound](https://freesound.org), todas **CC0** (dominio público: no
 piden crédito, pero aquí va). La receta es `colabtex/portadas/sonidos-yemas2-reales.py`.
 

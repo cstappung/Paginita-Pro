@@ -1,4 +1,4 @@
-import { Muestras, MANOS } from './muestras.js';
+import { Muestras, TIRO, MANOS } from './muestras.js';
 // Todo lo que suena. Lo normal es que suene lo grabado (`muestras.js`); el mismo efecto hecho
 // con osciladores y ruido está aquí de respaldo, para cuando el archivo no llega. `volumen.js` envuelve el destino, así que el volumen y el
 // silencio de la página mandan también aquí.
@@ -20,7 +20,7 @@ export class Audio {
     const L = c.sampleRate * 1.7 | 0, ir = c.createBuffer(2, L, c.sampleRate);
     for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let y = 0; for (let i = 0; i < L; i++) { y += (A(-1, 1) - y) * (.55 - .4 * i / L); d[i] = y * (1 - i / L) ** 3.2; } }
     this.eco = c.createConvolver(); this.eco.buffer = ir; const ge = c.createGain(); ge.gain.value = .5; this.eco.connect(ge).connect(cmp);
-    const s1 = c.createGain(); s1.gain.value = .22; this.fx.connect(s1).connect(this.eco); const s2 = c.createGain(); s2.gain.value = .1; /* los tiros grabados ya traen su cola */ this.arm.connect(s2).connect(this.eco); const s3 = c.createGain(); s3.gain.value = .5; this.mus.connect(s3).connect(this.eco);
+    const s1 = c.createGain(); s1.gain.value = .22; this.fx.connect(s1).connect(this.eco); const s2 = c.createGain(); s2.gain.value = .1; this.arm.connect(s2).connect(this.eco); this.cola = c.createGain(); this.cola.gain.value = .1; this.cola.connect(this.eco); /* los tiros vienen secos: llevan el doble de eco que las manos */ const s3 = c.createGain(); s3.gain.value = .5; this.mus.connect(s3).connect(this.eco);
     const N = c.sampleRate * 2, b = this.blanco = c.createBuffer(1, N, c.sampleRate), m = this.marron = c.createBuffer(1, N, c.sampleRate);
     const x = b.getChannelData(0), z = m.getChannelData(0); let q = 0; for (let i = 0; i < N; i++) { x[i] = A(-1, 1); q = (q + .02 * x[i]) / 1.02; z[i] = q * 3.5; }
     try { this.armas = armas?.crearSonidos?.(c, this.arm); } catch (e) { console.warn('sonido de armas', e); }
@@ -65,8 +65,9 @@ export class Audio {
   raro(n, cada) { const t = performance.now(), v = this.lento.get(n) || 0; if (t - v < cada * 1000) return false; this.lento.set(n, t); return true; }
   dispara(id, pap, p) {
     if (!this.armas) return; let d; if (p) { d = this.lugar(p, 5, 1.1); d.disconnect(); d.connect(this.arm); setTimeout(() => d.disconnect(), 3000); }
-    const s = this.mue.toca('d-' + id, d || this.arm, 1, pap ? .95 : 1, .025);
+    const t = TIRO[id], s = t && this.mue.toca(t[0], d || this.arm, 1, t[1] * (pap ? .95 : 1), .025);
     if (s) {
+      if (!p && t[0][0] === 't') s.vol.connect(this.cola);
       // el tiro nuevo tapa la cola del anterior: en ráfaga, diez colas juntas eran puro barro
       if (!p) { const v = this.tiro; if (v) v.vol.gain.setTargetAtTime(v.vol.gain.value * .3, this.t, .045); this.tiro = s; }
       if (pap) this.mue.toca('d-prensada', d || this.arm); return;

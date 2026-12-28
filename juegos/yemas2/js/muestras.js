@@ -1,15 +1,16 @@
 // Los efectos grabados (carpeta `sonidos/`). Mientras un archivo no llega o si falla, suena el
 // mismo efecto hecho con osciladores en `audio.js` o en `armas/sonidos.js`.
-// nombre → [tomas, volumen]. Los primeros (voces, puertas, pasos) salen de `portadas/sonidos-yemas2.cjs`.
+// nombre → [tomas, volumen]. Los primeros (voces, puertas, pasos, disparos) salen de `portadas/sonidos-yemas2.cjs`.
 export const MUESTRAS = {
   podrido: [4, 0.5], corre: [5, 0.55], ataca: [2, 0.7], avestruz: [2, 0.8], clueca: [2, 1.3], polluelo: [4, 0.2], cacareo: [3, 0.35],
   revienta: [4, 0.75], cabeza: [1, 0.85], grieta: [3, 0.22], mordida: [1, 0.9], sartenazo: [1, 0.7], explosion: [1, 1.1],
   paso: [7, 0.15], puerta: [1, 0.8], energia: [1, 0.8], comprar: [1, 0.5], martillo: [4, 0.6], tabla: [2, 0.7], trampa: [1, 0.7], prensa: [1, 0.8],
   ambiente: [1, 0.5],
-  // de aquí para abajo, grabaciones reales (`portadas/sonidos-yemas2-reales.py`): disparos,
-  'd-cascarita': [3, 0.62], 'd-codorniz': [3, 0.94], 'd-batidora': [4, 0.45], 'd-merengue': [4, 0.46], 'd-omelet': [4, 0.42], 'd-benedictina': [3, 0.7],
-  'd-docena': [4, 0.54], 'd-revuelta': [3, 0.66], 'd-poche': [2, 0.67], 'd-volcan': [1, 0.82], 'd-fotonica': [3, 0.57], 'd-alborada': [1, 0.67], 'd-burbujera': [3, 0.72],
-  'd-centella': [2, 0.69], 'd-prensada': [2, 0.22],
+  // los disparos son de ElevenLabs, uno por arma; su volumen está puesto a la misma medida que lo de abajo
+  't-pistola': [1, 0.8], 't-magnum': [1, 0.92], 't-batidora': [1, 0.62], 't-merengue': [1, 0.7], 't-omelet': [1, 0.76], 't-benedictina': [1, 0.7], 't-docena': [1, 1.01],
+  't-escopeta': [1, 1.24], 't-precision': [1, 1.11], 't-lanzador': [1, 1.45], 't-plasma': [1, 0.67], 't-burbujera': [1, 0.52], 't-centella': [1, 0.98],
+  // de aquí para abajo, grabaciones reales (`portadas/sonidos-yemas2-reales.py`): la Alborada, el brillo del arma prensada,
+  'd-alborada': [1, 0.67], 'd-prensada': [2, 0.22],
   // manos
   'm-sacar': [2, 0.2], 'm-guardar': [2, 0.51], 'm-roce': [3, 0.24], 'm-seco': [3, 0.91], 'm-peine-fuera': [3, 0.9], 'm-peine-fuera-fusil': [2, 0.8],
   'm-peine-dentro': [3, 0.58], 'm-peine-dentro-fusil': [2, 0.57], 'm-corredera-atras': [2, 1.19], 'm-corredera': [3, 0.64], 'm-cerrojo-atras': [2, 0.47],
@@ -25,16 +26,22 @@ export const MUESTRAS = {
   alma: [1, 0.21], caido: [1, 0.98], beber: [1, 0.53], mejora: [1, 0.31],
 };
 // La clase de arma elige la toma de las manos (`m-peine-dentro-fusil`) si la hay; el número es la
-// velocidad: un arma pesada suena un poco más grave. Cada arma tiene su propio disparo, `d-<arma>`.
+// velocidad: un arma pesada suena un poco más grave.
 export const MANOS = {
   cascarita: ['', 1.04], codorniz: ['', 1], merengue: ['', 1.03], fotonica: ['', 1.02], burbujera: ['', .98], alborada: ['', .92], volcan: ['', .88], centella: ['', .92],
   batidora: ['-fusil', 1.05], benedictina: ['-fusil', 1.04], omelet: ['-fusil', 1], docena: ['-fusil', .92], revuelta: ['', .95], poche: ['-precision', 1],
 };
+// qué disparo usa cada arma y a qué velocidad
+export const TIRO = {
+  cascarita: ['t-pistola', 1], codorniz: ['t-magnum', 1], batidora: ['t-batidora', 1], merengue: ['t-merengue', 1.08], omelet: ['t-omelet', 1], benedictina: ['t-benedictina', 1.06],
+  docena: ['t-docena', .94], revuelta: ['t-escopeta', 1], poche: ['t-precision', 1], volcan: ['t-lanzador', 1], fotonica: ['t-plasma', 1], burbujera: ['t-burbujera', 1],
+  centella: ['t-centella', 1], alborada: ['d-alborada', 1],
+};
 // un sonido que presta su grabación a otro, a otra velocidad
 const PRESTA = { hinchado: ['podrido', .72] };
 // el orden en que bajan (primero lo que suena al salir); lo que es de un solo mapa no baja en el otro
-const ORDEN = [/^(d-cascarita|m-(peine|corredera|seco|sacar|guardar))/, /^(acierto|paso|salta|cae|desliza|zas|ronda|podrido|cabeza|revienta|m-)/, /^d-/, /./];
-const DE = { balneario: /^(d-burbujera|d-centella|m-chispazo|trueno|pompa|pisoton|camp\d)$/, nidal: /^(d-alborada|m-corazon-.*|ambiente)$/ };
+const ORDEN = [/^(t-pistola|m-(peine|corredera|seco|sacar|guardar))/, /^(acierto|paso|salta|cae|desliza|zas|ronda|podrido|cabeza|revienta|m-)/, /^[td]-/, /./];
+const DE = { balneario: /^(t-burbujera|t-centella|m-chispazo|trueno|pompa|pisoton|camp\d)$/, nidal: /^(d-alborada|m-corazon-.*|ambiente)$/ };
 const V = 3;
 
 export class Muestras {
