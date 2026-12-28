@@ -106,7 +106,7 @@ export class Hud {
     for (const [k, el] of this.mapa) if (!s.marcas.some(m => m.id === k)) { el.remove(); this.mapa.delete(k); }
     for (const m of s.marcas) {
       let el = this.mapa.get(m.id); if (!el) { el = document.createElement('div'); el.setAttribute('translate', 'no'); this.e.marcas.append(el); this.mapa.set(m.id, el); }
-      if (el.textContent !== m.nombre) el.textContent = m.nombre; el.className = m.ay ? 'ay' : ''; el.style.opacity = m.op; el.style.transform = `translate(${m.x.toFixed(1)}px,${m.y.toFixed(1)}px) translate(-50%,-100%)`;
+      if (el.textContent !== m.nombre) el.textContent = m.nombre; el.className = m.ay ? 'ay' : m.cosa ? 'cosa' : ''; el.style.opacity = m.op; el.style.transform = `translate(${m.x.toFixed(1)}px,${m.y.toFixed(1)}px) translate(-50%,-100%)`;
     }
   }
   tabla(on, filas, tiempo) {

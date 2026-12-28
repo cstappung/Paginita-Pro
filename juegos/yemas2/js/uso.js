@@ -4,6 +4,7 @@
 // cuando contesta que sí; lo que es de uno se resuelve aquí mismo.
 import { ARSENAL, LANZABLES, datos } from 'yemas2/arsenal';
 import * as MP from './mapa.js';
+import * as MQ from './mapas/balneario-mision.js';
 
 // Las del balneario: cuentan qué pasó y, de reojo, cómo despertar a la Centella.
 export const NOTAS_MAR = [
@@ -57,9 +58,9 @@ export class Uso {
   }
   // Lo que solo hay en el balneario. Nada de esto es secreto: la pantalla dice qué falta y dónde.
   balneario(mas) {
-    const pa = this.pa, yo = pa.yo, E = () => pa.E; this.secreto(mas);
-    MP.LENTES.forEach((l, i) => mas(l.x, l.y + .3, l.z, 2.2, () => (E().le[i] ? null : { v: tomar, q: 'la lente del faro', f: () => pa.pide('lente:' + i, 0, () => pa.pieza('una lente del faro')) })));
-    const F = MP.FARO; mas(F.x, 1.3, F.z, 2.4, () => { const e = E(), n = e.le.filter(Boolean).length; if (e.paso === 8) return { v: 'Tocar la sirena', q: 'que amanezca', dura: 1.5, f: () => pa.pide('sirena') }; if (e.fa.f) return null; if (n < e.le.length) return { v: 'El faro', q: `lleva ${n} de ${e.le.length} lentes`, no: true }; return e.luz ? { v: 'Encender el faro', q: 'prepárate: van a venir todos', dura: 1.6, f: () => pa.pide('faro') } : { v: 'El faro', q: 'sin luz', no: true }; });
+    const pa = this.pa, yo = pa.yo, E = () => pa.E; this.secreto(mas); this.marea(mas);
+    MP.LENTES.forEach((l, i) => mas(l.x, l.y + .3, l.z, i === 1 ? 3 : 2.2, () => (E().le[i] || !this.lista(i) ? null : { v: tomar, q: 'la lente del faro', f: () => pa.pide('lente:' + i, 0, () => pa.pieza('una lente del faro')) })));
+    const F = MP.FARO; mas(F.x, 1.3, F.z, 2.4, () => { const e = E(), n = e.le.filter(Boolean).length; if (e.paso === 8 && e.mq?.f) return null; if (e.paso === 8) return e.mi.m ? { v: 'Tocar la sirena', q: 'después no hay vuelta atrás', dura: 2.2, f: () => pa.pide('sirena') } : { v: 'La sirena', q: 'está muerta: le falta un rayo', no: true }; if (e.fa.f) return null; if (n < e.le.length) return { v: 'El faro', q: `lleva ${n} de ${e.le.length} lentes`, no: true }; return e.luz ? { v: 'Encender el faro', q: 'prepárate: van a venir todos', dura: 1.6, f: () => pa.pide('faro') } : { v: 'El faro', q: 'sin luz', no: true }; });
     MP.CANONES.forEach((c) => mas(c.x, 1.1, c.z, 2.5, () => { const h = c.hacia; if (!E().luz) return { v: 'Hombre bala', q: 'sin luz', no: true }; if (pa.canonFrio > 0) return { v: 'Hombre bala', q: `se enfría: ${Math.ceil(pa.canonFrio)} s`, no: true }; return { v: 'Volar', q: 'hasta ' + h, c: MP.MAPAS.balneario.COSTO_CANON, dura: .5, f: () => pa.paga(MP.MAPAS.balneario.COSTO_CANON, () => pa.dispara(c)) }; }));
     const g = MP.GARRA; mas(g.x, 1.2, g.z, 2.2, () => (!E().luz ? { v: 'La Garra', q: 'sin luz', no: true } : E().gr === pa.ronda ? { v: 'La Garra', q: 'vuelve la próxima ronda', no: true } : { v: 'Jugar a la Garra', q: 'suelta una mejora', c: g.costo, f: () => pa.pide('garra', g.costo, () => { pa.garraT = 1; pa.suena('caja'); }) }));
     const h = MP.CHALECO; mas(h.x, h.y + 1.2, h.z, 2.1, () => (yo.chaleco >= 100 ? { v: 'Chaleco salvavidas', q: 'ya llevas uno entero', no: true } : { v: 'Ponerte', q: 'un chaleco salvavidas: aguanta 100 de daño', c: h.costo, f: () => pa.paga(h.costo, () => { yo.chaleco = 100; pa.suena('tomar'); }) }));
@@ -69,9 +70,19 @@ export class Uso {
   secreto(mas) {
     const pa = this.pa, yo = pa.yo, E = () => pa.E.mi, Q = MP.PARARRAYOS, B = MP.BANCO, A = MP.ARPON;
     MP.CAMPANAS.forEach((c, i) => mas(c.x, 1.6, c.z, 1.9, () => ({ v: 'Tocar', q: 'la campana ' + c.nombre, f: () => pa.pide('campana:' + i) })));
-    mas(A.x, 1.2, A.z, 2.1, () => (E().a === 1 ? { v: tomar, q: 'el arpón viejo', f: () => pa.pide('arpon', 0, () => pa.pieza('un arpón de ballena')) } : null));
+    mas(A.x, 1.2, A.z, 2.1, () => (E().a === 1 && !pa.E.mq?.te.length ? { v: tomar, q: 'el arpón viejo', f: () => pa.pide('arpon', 0, () => pa.pieza('un arpón de ballena')) } : null));
     mas(Q.x, Q.y + 1.3, Q.z, 2.4, () => { const m = E(); if (m.a === 2) return { v: 'Calzar el arpón', q: 'en el pararrayos', dura: 1.4, f: () => pa.pide('clava') }; if (m.a === 3) return { v: 'Cuida el pararrayos', q: `faltan ${Math.ceil(m.t)} s`, no: true }; return m.a === 4 ? { v: tomar, q: 'el arpón encendido', f: () => pa.pide('arpon', 0, () => pa.pieza('un arpón con el rayo adentro')) } : null; });
-    mas(B.x, 1.2, B.z, 2.3, () => { const m = E(); if (m.m) return yo.armas.some((a) => a.id === 'centella') ? null : { v: tomar, q: ARSENAL.centella.nombre, f: () => { yo.recibe('centella', false); pa.suena('tomar'); } }; return m.a === 5 ? { v: 'Armar', q: 'la Centella', dura: 2, f: () => pa.pide('banco') } : { v: 'Banco de armado', q: 'falta algo con qué trabajar', no: true }; });
+    mas(B.x, 1.2, B.z, 2.3, () => { const m = E(); if (m.m) return yo.armas.some((a) => a.id === 'centella') ? null : { v: tomar, q: ARSENAL.centella.nombre, f: () => { yo.recibe('centella', false); pa.suena('tomar'); } }; const n = pa.E.mq?.pz.filter(Boolean).length ?? 2; if (m.a === 5 && n < 2) return { v: 'Banco de armado', q: `el arpón está listo; faltan piezas: ${n} de 2`, no: true }; return m.a === 5 ? { v: 'Armar', q: 'la Centella', dura: 2, f: () => pa.pide('banco') } : { v: 'Banco de armado', q: n ? `piezas: ${n} de 2, y falta el arpón` : 'falta algo con qué trabajar', no: true }; });
+  }
+  // «El huevito de la Reina»: las ruedas de la caja fuerte, las piezas del banco, los focos y la entrega.
+  lista(i) { const m = this.pa.E.mq; return !m || (i === 0 ? !!m.cf.o : i === 1 ? m.al >= MQ.ALMAS_PILETA : m.es.f === 2); }
+  marea(mas) {
+    const pa = this.pa, yo = pa.yo, M = () => pa.E.mq, C = MQ.CAJA_FUERTE;
+    // Las tres ruedas están pegadas: se gira la que se está mirando.
+    mas(C.x, C.y + .3, C.z, 2, () => { const c = M().cf; if (c.o) return null; const t = (C.z + .3 - yo.p.z) / -Math.cos(yo.yaw), x = yo.p.x - Math.sin(yo.yaw) * t - C.x, i = x < -.09 ? 0 : x > .09 ? 2 : 1; return { v: 'Girar', q: `la rueda del ${MQ.SIGNOS[i]}: marca ${c.d[i]}`, f: () => pa.pide('perilla:' + i, 0, () => { pa.marea?.caja.tic(i); pa.suena('mq-perilla'); }) }; });
+    MQ.PARTES.forEach((l, i) => l.forEach((p, k) => mas(p.x, (p.y || 0) + .9, p.z, 2, () => (M().ps[i] === k && !M().pz[i] ? { v: tomar, q: i ? 'una botella de Leyden' : 'el dínamo de una bicicleta', f: () => pa.pide('parte:' + i) } : null))));
+    MQ.FOCOS.forEach((F, i) => mas(F.x, 1.3, F.z, 2.3, () => { const m = M(), v = m.re.fo[i]; if (m.f !== 3 || m.re.fa !== 2) return m.f < 3 ? { v: 'Foco de la cabina', q: 'todavía no hay qué alumbrar', no: true } : null; return v > 0 ? null : v < 0 ? { v: 'Foco', q: `se enfría: ${Math.ceil(-v)} s`, no: true } : { v: 'Encender', q: F.sirve.includes(m.re.l) ? 'el foco' : 'el foco, aunque desde aquí no la alcanza', f: () => pa.pide('foco:' + i) }; }));
+    const p = MQ.enRuta(MQ.LARGO); mas(p.x, 1.2, p.z, 3.6, () => (M().f === 3 && M().re.fa === 4 && M().cz.s >= MQ.LARGO - .1 ? { v: 'Entregar', q: 'el huevito', dura: 2, f: () => pa.pide('entrega') } : null), { ancho: true });
   }
   haciaDonde(p) { const aqui = MP.zonaDe(this.pa.yo.p.x, this.pa.yo.p.z), otra = p.une.find((z) => z !== aqui) || p.une[1]; const n = MP.ZONAS[otra]?.nombre || ''; return n ? 'hacia ' + n : 'el paso'; }
   pared(w) {

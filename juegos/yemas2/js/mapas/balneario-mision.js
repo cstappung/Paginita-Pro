@@ -12,9 +12,9 @@ const mezcla = s => { let n = (Math.abs(Math.floor(s)) % 2147483646) + 1; for (l
 export const SIGNOS = ['ancla', 'pez', 'sol'];
 export const CAJA_FUERTE = { x: -46.4, y: 4.2 + 0.78, z: 36.6, giro: 0 };
 export const PINTAS = [ // x, y, z del centro; giro como los muebles (0 mira a +z)
-  [{ x: 17.86, y: 1.9, z: 33.4, giro: 3 }, { x: -17.86, y: 2.1, z: 31.4, giro: 1 }],
-  [{ x: 45.86, y: 2.0, z: 38.6, giro: 3 }, { x: 24.2, y: 1.8, z: 24.16, giro: 0 }],
-  [{ x: -17.86, y: 1.9, z: 6.2, giro: 1 }, { x: 17.86, y: 2.0, z: 18.2, giro: 3 }],
+  [{ x: 17.74, y: 1.9, z: 33.4, giro: 3 }, { x: -17.74, y: 2.1, z: 31.4, giro: 1 }],
+  [{ x: 45.74, y: 2.0, z: 38.6, giro: 3 }, { x: 22.5, y: 1.8, z: 24.26, giro: 0 }],
+  [{ x: -17.74, y: 1.55, z: 6.2, giro: 1 }, { x: 17.74, y: 2.0, z: 18.2, giro: 3 }],
 ];
 export const ALMAS_PILETA = 16;
 export const enPileta = (x, z) => x > PILETA.x0 - 3 && x < PILETA.x1 + 3 && z > PILETA.z0 - 3 && z < PILETA.z1 + 3;
@@ -63,7 +63,7 @@ export const PORTONES = ['mercado', 'arco', 'muelle', 'molinete']; // los que la
 
 // ── Acto 4: la Reina ──
 export const LUGARES = [{ x: -15.5, z: -83, yaw: 0.16 }, { x: 18, z: -83, yaw: -0.18 }, { x: RUEDA.x, z: -84.5, yaw: 0 }];
-export const ESCALA_REINA = 4.7, FONDO_REINA = -6.2; // el molde mide 3,8 m; la cintura queda bajo el agua
+export const ESCALA_REINA = 6, FONDO_REINA = -5; // el molde mide 3,8 m; la cintura queda bajo el agua
 export const FOCOS = [{ x: -14.6, z: -57, sirve: [0, 2] }, { x: 14.4, z: -58.6, sirve: [1, 2] }];
 export const FOCO = { dura: 9, espera: 12 }, OJO = { abre: 7, rayo: 3.2, cada: 11 };
 export const OLA = { z0: -70, z1: -46.4, vel: 9.5, danio: 55, alto: 0.4, cada: 9 };
@@ -100,7 +100,7 @@ export function abreMision(o, v = misionVacia()) {
 export function objetivo(E) {
   const m = E.mq, c = E.mi; if (!m) return null; const re = m.re;
   if (m.f === 1) return ['El mar contesta', 'Algo enorme viene subiendo'];
-  if (m.f === 2) return ['Lleva el huevito al muelle', m.te.length ? 'Un tentáculo corta el paso: rómpele las ampollas' : m.cz.n === -1 ? 'Hay enemigos encima del carrito' : m.cz.n === -2 ? 'El carrito se está devolviendo' : m.cz.n ? `Empujando · huevito ${Math.ceil(m.cz.h)} %` : `Párate junto al carrito · huevito ${Math.ceil(m.cz.h)} %`, m.cz.s / PLAZA];
+  if (m.f === 2) return ['Lleva el huevito al muelle', m.te.length ? 'Un tentáculo corta el paso: rómpele las ampollas' : m.cz.n === -1 ? 'Hay enemigos encima del carrito' : m.cz.n === -2 ? 'El carrito se está devolviendo' : m.cz.n ? 'El carrito avanza' : 'Quédate junto al carrito para empujarlo', m.cz.s / PLAZA];
   if (m.f === 3) return re.fa === 1 ? ['La Reina de la Marea', 'Esquiva los brazos y rompe las ampollas cuando queden varados'] : re.fa === 2 ? ['La Reina de la Marea', re.o > 0 ? '¡Al ojo, ahora!' : 'Le molesta la luz: hay un foco en cada cabina'] : re.fa === 3 ? ['Lo que la enloquece', 'Sácale el arpón de la frente y cuida el huevito'] : ['Devuélvele el huevito', m.cz.s >= LARGO - 0.1 ? 'Entrégaselo en la orilla' : 'Último empujón, hasta la orilla', (m.cz.s - PLAZA) / (LARGO - PLAZA)];
   if (m.f >= 4) return ['La marea baja', 'Lo lograron'];
   if (!E.luz) return ['Devuélvele la luz al balneario', 'El generador está en el astillero'];

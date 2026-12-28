@@ -134,6 +134,7 @@ export class Juego {
     if (this.red.mirando) this.yo.est = 'fuera';
     this.uso = new Uso(this);
     this.retos = new Retos();
+    this.marea = this.traeMision?.(this) || null; // «El huevito de la Reina», en el balneario
   }
 
   // ---- lo que piden yo, tiros y uso ----
@@ -423,7 +424,8 @@ export class Juego {
         if (r) this.cumple(r);
       }
       this.ex.delete(id);
-    } else if (t === 'b') { if (a[0] === this.uid) this.muerden(a[1], a[2], a[3]); }
+    } else if (t === 'q') this.marea?.suceso(a);
+    else if (t === 'b') { if (a[0] === this.uid) this.muerden(a[1], a[2], a[3]); }
     else if (t === 's') { // cayó el Almirante: la onda corre por el suelo
       v1.set(a[0], a[1] + .2, a[2]); this.fx.empujon(v1); this.fx.choque(v1); this.suenaEn('explosion', v1); this.sacude(Math.max(0, 1 - this.lejos(v1) * .03));
       const q = Math.hypot(yo.p.x - a[0], yo.p.z - a[2]); if (q < a[3] && yo.p.y - a[1] < PISOTON.alto) this.muerden(PISOTON.danio * (1 - q / a[3] * .5), a[0], a[2]);
@@ -491,6 +493,7 @@ export class Juego {
 
   // Lo que falta para el amanecer, dicho sin misterio.
   meta(E) {
+    if (this.marea) return this.marea.meta(E);
     if (!LENTES.length || this.fin) return null;
     const faltan = LENTES.filter((l, i) => !E.le[i]), n = LENTES.length - faltan.length;
     if (E.paso >= 9) return null;
@@ -580,7 +583,7 @@ export class Juego {
       this.ener = this.sube >= 1 ? 1 : titila;
       this.mundo.enciende(this.ener);
     }
-    const alba = E.alba ? 1 : 0;
+    const alba = E.alba || (E.mq?.f === 4 && E.mq.t < 12) ? 1 : 0; // en el final aclara mientras baja la marea
     if (this.mundo.alba !== alba) this.mundo.alba = Math.min(alba, this.mundo.alba + dt / 9);
   }
 
@@ -604,7 +607,7 @@ export class Juego {
     control.paso(dt, yo.apunta);
     if (!quieto && !this.fin) {
       this.tiempo += dt;
-      if (!this.red.mirando && yo.est !== 'fuera') { if (this.leyendo) control.suelta(); yo.paso(dt, control); }
+      if (!this.red.mirando && yo.est !== 'fuera' && !this.marea?.cine) { if (this.leyendo) control.suelta(); yo.paso(dt, control); }
       this.dirige(dt);
       this.cambios(dt);
       this.agoniza(dt);
@@ -615,12 +618,12 @@ export class Juego {
       if (this.red.toca(dt) && !this.red.mirando) this.publica();
     } else if (this.fin) { this.mueve(dt); this.proyectiles.paso(dt); }
 
-    const aviso = !this.red.mirando && !this.fin && !quieto && yo.est === 'pie' ? this.uso.paso(dt, control) : null;
+    const aviso = !this.red.mirando && !this.fin && !quieto && yo.est === 'pie' && !this.marea?.cine ? this.uso.paso(dt, control) : null;
     if (!aviso) this.reviviendo = yo.est === 'pie' ? this.reviviendo : null;
     this.ojo(dt);
     this.pinta(quieto ? 0 : dt);
     this.panel(dt, aviso, E);
-    hud.muestra(!this.fin && !this.oculto);
+    hud.muestra(!this.fin && !this.oculto && !this.marea?.cine);
   }
 
   agoniza(dt) {
@@ -657,6 +660,7 @@ export class Juego {
       c.lookAt(v1);
       c.fov = 70;
     } else yo.camara(c, c.aspect < 1 ? 88 : 75);
+    this.marea?.ojo(c);
     if (this.temblor > 0) {
       this.temblor = Math.max(0, this.temblor - dt * 2.2);
       const t = this.temblor * this.temblor * .035;
@@ -709,12 +713,13 @@ export class Juego {
     this.fx.mejoras(this.po || []);
     this.muebles.paso(dt, E);
     mundo.vivo?.paso(dt, E, this);
+    this.marea?.paso(dt, E, this);
     mundo.paso(dt, camara);
     this.fx.ojo = yo.est === 'pie' ? camara.position : null;
     this.fx.paso(dt, this.lienzo.height);
 
     // La linterna va pegada al hombro y se cansa cuando hay luz.
-    const L = this.linterna, vivo = yo.est !== 'fuera' && !this.red.mirando;
+    const L = this.linterna, vivo = yo.est !== 'fuera' && !this.red.mirando && !this.marea?.cine;
     // Contra un muro el haz lo quemaba: se cierra según lo que tiene delante.
     v2.set(0, 0, -1).applyQuaternion(camara.quaternion);
     // Los huevos que tiene encima cuentan igual: la cáscara clara se volvía un foco.
@@ -725,7 +730,7 @@ export class Juego {
     }
     const cerca = lim(frente / 3.4, .16, 1);
     this.haz = (this.haz ?? 1) + (cerca * cerca - (this.haz ?? 1)) * Math.min(1, dt * 9);
-    L.intensity = vivo ? 26 * this.haz * (1 - .55 * this.ener) * (1 - mundo.alba) : 0;
+    L.intensity = vivo ? 26 * this.haz * (1 - .55 * this.ener) * (1 - mundo.alba) * (this.marea?.linterna ?? 1) : 0;
     v1.set(.22, -.16, .1).applyQuaternion(camara.quaternion);
     L.position.copy(camara.position).add(v1);
     v1.set(0, -.02, -1).applyQuaternion(camara.quaternion);
@@ -787,6 +792,7 @@ export class Juego {
       v1.set(j.x, j.y + (j.est === 'caido' ? 1.3 : 2.05), j.z).project(camara);
       if (v1.z < 1) marcas.push({ id: uid, nombre: n, x: (v1.x + 1) / 2 * w, y: (1 - v1.y) / 2 * h, ay: j.est === 'caido', op: j.est === 'caido' ? 1 : .75 });
     }
+    for (const m of this.marea?.marcas() || []) { v1.set(m.x, m.y, m.z).project(camara); if (v1.z < 1) marcas.push({ id: m.id, nombre: m.nombre, x: (v1.x + 1) / 2 * w, y: (1 - v1.y) / 2 * h, cosa: true, op: .9 }); }
     const ab = Math.tan(yo.abre()) / Math.tan(camara.fov * Math.PI / 360) * h / 2;
     hud.paso(dt, {
       yo, ronda: this.ronda, fx: E.fx, otros, aviso, cruz: ab, apunta: yo.apunta, sinCruz: !!this.mira || yo.est === 'fuera',
@@ -802,11 +808,13 @@ export class Juego {
       const s = Math.floor(this.tiempo);
       hud.tabla(tabla, filas, `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
     }
-    this.sonido.paso(dt, { luz: this.ener, jefe: E.paso === 7, ronda: this.ronda });
+    this.sonido.paso(dt, { luz: this.ener, jefe: E.paso === 7 || (E.mq?.f === 3 && !this.marea?.cine), ronda: this.ronda });
   }
 
   // La barra de los que se pelean aparte.
   grande() {
+    const g = this.marea?.grande(this.E);
+    if (g) return g;
     for (const z of this.zombis()) if (this.grandes[z.tipo] && z.est !== 'muere' && z.est !== 'sale') {
       const abre = z.tipo === 'clueca' ? this.E.cluecaAb > 0 : z.est === 'aturde';
       return { nombre: this.grandes[z.tipo], queda: 1 - z.dan, abre, pista: abre ? 'Ahora, dispárale' : z.est === 'carga' ? 'Va a embestir, córrete' : '' };

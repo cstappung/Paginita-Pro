@@ -164,3 +164,4 @@ const S = {
   amanece: a => { const s = a.mus;[[57, 61, 64], [62, 66, 69], [64, 68, 71], [69, 73, 76]].forEach((ac, i) => ac.forEach(n => { for (const x of [0, 12]) a.tono({ t: x ? 'triangle' : 'sawtooth', f: nota(n - 12 + x), d: 3.4, g: .09, a: .8, lp: 1600, en: i * 1.6 }, s); })); [81, 85, 88, 93].forEach((n, i) => campana(a, s, nota(n), .09, 3, 6 + i * .2)); },
 };
 export const SONIDOS = Object.keys(S);
+export { S as SONES }; // cada mapa puede sumar los suyos (balneario/voces.js)
