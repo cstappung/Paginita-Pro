@@ -168,6 +168,17 @@ test('BBTAN: la repetición llega a la ronda del robot, también saltando hacia 
     r.en(r.dur-1);assert.equal(r.fin,false);
   }
 });
+test('Las siete avisan lo que pasa, para ponerle sonido, sin cambiar la partida',()=>{
+  const casos={tetris:[tetris(11),['fija','gira']],snake:[snake(42).prueba,['come']],sortem:[sortem(6).prueba,['agarra','junta']],minas:[minas(77).prueba,['abre']],
+    dosmil:[dosmil(808).prueba,['mueve']],aleteo:[aleteo(9).prueba,['aletea','punto','muere']],bbtan:[bbtan(17).prueba,['lanza','golpe','rompe','recoge']]};
+  for(const [j,[p,esperados]] of Object.entries(casos)){
+    const vistos=new Set(),r=crearRepro(j,p,{oye:e=>vistos.add(e.k||e.e)}),q=crearRepro(j,p);
+    for(let ms=0;ms<r.dur+50;ms+=50)r.en(ms);
+    q.en(q.dur);
+    assert.deepEqual(r.marcador(),q.marcador(),j);
+    for(const e of esperados)assert.ok(vistos.has(e),`${j}: no avisa «${e}» (${[...vistos]})`);
+  }
+});
 test('Todos los modos: cada tabla del riel se repite hasta el final del motor',()=>{
   for(const modo of ['sprint','ultra']){
     const p=tetris(5,modo),ok=TM.rehace(p);assert.ok(!ok.error,ok.error);

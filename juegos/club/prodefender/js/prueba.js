@@ -296,6 +296,23 @@
     return { ronda: st.game.round, tiempo: tiempoDe(st), perdida: !!st.game.over, ganada: !!st.game.won };
   }
 
-  PD.Prueba = { VERSION, VERSIONES, Grabadora, rehace, categoria, reinoDe, REINOS, MODOS, QUIETO_MAX, STEP, semillaTramo };
+  // La misma partida, de a un paso: lo que necesita la repetición (main.js), que la dibuja
+  // mientras avanza. La prueba ya pasó por `rehace`; aquí una jugada imposible la detiene.
+  function repite(p) {
+    if (!p || p.v !== 1 || !Array.isArray(p.j) || !VERSIONES.includes(p.ve)) throw new Error('La partida es de otra versión de PRO DEFENDER.');
+    const st = nuevo(p.r, p.s, p.u, p.ve);
+    let i = 0;
+    return {
+      get game() { return st.game; },
+      total: p.j.reduce((a, j) => a + (j[1] === 5 ? j[0] : 0), 0) + p.k,
+      // false cuando ya no queda nada que rehacer
+      paso() {
+        for (; i < p.j.length && p.j[i][0] <= st.k; i++) { if (aplica(st, p.j[i])) return false; st.q = 0; }
+        return st.k < (i < p.j.length ? p.j[i][0] : p.k) && paso(st);
+      }
+    };
+  }
+
+  PD.Prueba = { VERSION, VERSIONES, Grabadora, rehace, repite, categoria, reinoDe, REINOS, MODOS, QUIETO_MAX, STEP, semillaTramo };
   if (typeof module === 'object' && module.exports) module.exports = PD.Prueba;
 })();

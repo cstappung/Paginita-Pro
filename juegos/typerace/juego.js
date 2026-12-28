@@ -460,6 +460,11 @@
     if (k && e.detail.puntos > lee(k, 0)) { guarda(k, e.detail.puntos); if (!run && pref.modo === "clasif" && +m[1] === pref.clasif) $("cRec").textContent = e.detail.puntos + " ppm"; }
   });
 
+  // `?repite=1`: la página la abrió la pestaña «Videos» del panel; aquí no se corre (repite.js).
+  if (/[?&]repite=1(&|$)/.test(location.search)) {
+    const q = document.createElement("script"); q.src = "../../typerace/repite.js?v=typerace-5"; document.head.append(q);
+    return;
+  }
   pintaInicio();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!run) { pintaInicio(); paisajes(); } });
 })();
