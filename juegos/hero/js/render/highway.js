@@ -1738,8 +1738,9 @@ export class HighwayRenderer {
     const solo = e.currentSolo?.(now);
     if (solo && solo.total) {
       const pct = Math.round((solo.hits / solo.total) * 100);
-      const y = topY + view.h * 0.12;
-      const w = 150 * scale, h = 54 * scale;
+      // en un video va a la derecha de la pista (al frente del marcador): dura todo el solo y tapaba notas
+      const vid = G.video, cx = vid ? view.x + view.w - 72 : G.cx, y = vid ? topY + 44 : topY + view.h * 0.12;
+      const w = (vid ? 100 : 150) * scale, h = 54 * scale;
       ctx.fillStyle = 'rgba(10,10,20,0.78)';
       ctx.fillRect(cx - w / 2, y - h / 2, w, h);
       ctx.strokeStyle = '#ffd34d';
@@ -1755,7 +1756,7 @@ export class HighwayRenderer {
     }
 
     // Mensajes emergentes con rebote
-    const popY = topY + (strikeY - topY) * (G.video ? 0.64 : 0.42); // en un video, bajo el cartel del solo
+    const popY = topY + (strikeY - topY) * 0.42;
     p.popups = (p.popups || []).filter((pp) => now - pp.t < 1.7 && now >= pp.t - 0.1);
     p.popups.forEach((pp, k) => {
       const age = now - pp.t;
