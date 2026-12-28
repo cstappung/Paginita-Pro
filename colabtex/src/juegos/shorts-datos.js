@@ -73,11 +73,12 @@ export const marcaDe = (tabla, f) => tabla.juego === "filo" ? marcaFilo(tabla.ca
 
 /* El guion del video, en ms:
      [0, jugado)            la partida, desde `ini`, a `vel`;
-     [jugado, jugado+QUIETO) el último cuadro quieto (solo si llega al final);
+     [jugado, jugado+QUIETO) el golpe del récord, con el último cuadro detrás
+                            (solo si llega al final);
      y CIERRE ms de la tarjeta con la dirección.
    `desde` es el instante de la partida en que empieza; sin él, el video
    muestra el final, que es donde está la gracia de casi todas. */
-export const QUIETO = 900, CIERRE = 2600, FUNDE = 350;
+export const QUIETO = 1700, CIERRE = 2800, FUNDE = 380;
 export function guion({ dur, segundos, vel, desde }) {
   const entra = Math.min(dur, segundos * 1000 * vel);
   const tope = Math.max(0, dur - entra);

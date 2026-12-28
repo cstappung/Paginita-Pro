@@ -10,8 +10,8 @@
 (function () {
   "use strict";
   const M = window.TypeRaceMotor, P = window.TypeRacePista;
-  const W = 1080, PISTA = 500, TEXTO = 620, ALTO = PISTA + TEXTO, PREVIA = 900, FINAL = 1800;
-  const FTE = 60, LINEA = 108, MARGEN = 64, VISTAS = 5;
+  const W = 1080, PISTA = 980, TEXTO = 940, ALTO = PISTA + TEXTO, PREVIA = 900, FINAL = 1800;
+  const FTE = 84, LINEA = 142, MARGEN = 50, VISTAS = 5;
   const C = { fondo: "#141a2b", linea: "#1d2540", hecha: "#8fe3b0", mala: "#ff6b7d", falta: "#8d97b5", actual: "#ffffff", cursor: "#ffc443" };
 
   window.__repite = async p => {

@@ -31,7 +31,7 @@ export function crearShorts(ctx) {
   el.className = "jg-sh";
   let solo = null, cat = "", fila = null, repro = null, estado = "", turno = 0, muerto = false;
   let segundos = 30, vel = 1, desde = NaN, frase = "", conNombre = false;
-  let g = null, v = 0, corre = true, antes = 0, raf = 0, logo = null;
+  let vivo = {}, g = null, v = 0, corre = true, antes = 0, raf = 0, logo = null;
   let prepara = null, demora = 0;                 // {meta} mientras se rehace la partida hasta ahí; lo que tardó la vez más larga
   let grabando = null, archivo = null;            // {p} mientras graba; {url, nombre, file, peso, formato} al terminar
 
@@ -97,7 +97,7 @@ export function crearShorts(ctx) {
         if (motivo) error = "El verificador no acepta esta partida: " + motivo;
         else if (muerto || mio !== turno) return;
         else if (tabla.dentro) { di("Abriendo el juego…"); r = await abreEnJuego(tabla.juego, prueba, fila, () => !muerto && mio === turno); }
-        else if (!(r = crearRepro(tabla.juego, prueba))) error = "Esta partida no se puede rehacer.";
+        else if (!(r = crearRepro(tabla.juego, prueba, { vertical: true }))) error = "Esta partida no se puede rehacer.";
       }
     } catch (e) { error = "No se pudo abrir la partida: " + (e && e.message || e); }
     const sobra = () => { if (!muerto && mio === turno) return false; if (r && r.destruir) r.destruir(); return true; };
@@ -106,7 +106,7 @@ export function crearShorts(ctx) {
     if (!r) return;
     await Promise.all([cargaLogo(), ...FUENTES.map(x => document.fonts ? document.fonts.load(x).catch(() => {}) : null)]);
     if (sobra()) return;
-    repro = r; demora = 0;
+    repro = r; demora = 0; vivo = {};
     const base = POR_JUEGO[tabla.juego];
     vel = base.vel; frase = base.frase; desde = NaN;
     q("[data-vel]").value = String(vel); q("[data-seg]").value = String(segundos); q("[data-frase]").value = frase; q("[data-nombre]").checked = conNombre;
@@ -140,7 +140,7 @@ export function crearShorts(ctx) {
     return ok;
   }
   function dicePrep(p) { const e = q(".jg-sh-prep"); e.hidden = p < 0; if (p >= 0) e.textContent = `Preparando la partida… ${Math.floor(p * 100)} %`; }
-  const escena = () => { const t = tablaDe(fila.cat); return { repro, guion: g, juego: t.juego, titulo: t.titulo, modo: t.modo, frase, marca: marcaDe(t, fila), puesto: fila.puesto, nombre: conNombre ? ctx.nombre(fila.uid) || fila.nombre : "", logo }; };
+  const escena = () => { const t = tablaDe(fila.cat); return { repro, guion: g, juego: t.juego, titulo: t.titulo, modo: t.modo, frase, marca: marcaDe(t, fila), puesto: fila.puesto, nombre: conNombre ? ctx.nombre(fila.uid) || fila.nombre : "", logo, vivo }; };
   /* Rehace el guion tras cambiar algo; el video ya creado deja de valer. */
   function arma() {
     suelta();
@@ -189,7 +189,7 @@ export function crearShorts(ctx) {
   async function graba() {
     if (grabando) { grabando.sigue = false; return; }
     suelta();
-    const yo = grabando = { sigue: true }, t = tablaDe(fila.cat), d = escena();
+    const yo = grabando = { sigue: true }, t = tablaDe(fila.cat), d = Object.assign(escena(), { vivo: {} });
     bloquea(true);
     let texto = "";
     try {

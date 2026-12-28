@@ -115,7 +115,7 @@
         }
         return lienzo;
       },
-      marcador: () => [['ELO', fin ? TV.resultadoElo(m, fin.gano).nuevo : p.r], ['KO', m.ko[0]], ['Líneas', s.lineas]]
+      marcador: () => [['Líneas', s.lineas], ['KO', m.ko[0]], ['ELO', fin ? TV.resultadoElo(m, fin.gano).nuevo : p.r]]
     };
     R.reinicia();
     return R;

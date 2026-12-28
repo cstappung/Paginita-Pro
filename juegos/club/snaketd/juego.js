@@ -369,8 +369,9 @@ function pintaCuadro(dt) {
    textos que en el juego flotan sobre el lienzo se dibujan encima. */
 function repite(p) {
   const jugadas = M.decodifica(p.j); if (!jugadas) throw new Error('jugadas ilegibles');
-  prog.camara = 'alto'; mundo.mide(900, 900);
-  const c = document.createElement('canvas'), g = c.getContext('2d'), k = lienzo.width / 900; c.width = lienzo.width; c.height = lienzo.height;
+  prog.camara = 'alto'; mundo.mide(720, 1280);
+  const an = Math.round(1080 * 720 / lienzo.width), u = an / 720; mundo.mide(an, Math.round(an * 16 / 9));   // 1080 px de ancho, con la pantalla que sea
+  const c = document.createElement('canvas'), g = c.getContext('2d'), k = lienzo.width / an; c.width = lienzo.width; c.height = lienzo.height;
   let j, sig, dt;
   const juega = () => E.tick < p.n && E.estado === 'jugando';
   const entradas = () => { while (sig === E.tick) { M.entrada(E, jugadas[j][1]); sig = ++j < jugadas.length ? sig + jugadas[j][0] : Infinity; } };
@@ -392,8 +393,8 @@ function repite(p) {
     pinta() {
       pintaCuadro(Math.min(0.1, dt)); dt = 0;
       g.drawImage(lienzo, 0, 0); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-      for (const q of textos) { const s = mundo.enPantalla(q.p, 1.5 + q.v * 1.6); g.globalAlpha = clamp((1 - q.v) * 3, 0, 1); letrero(q.el.textContent, s.x, s.y, 34, q.el.className === 'truco' ? '#a8f0ff' : q.el.className === 'oro' ? '#ffe066' : '#ffffff'); }
-      g.globalAlpha = 1; if (E.rareza) letrero(RAREZA[E.rareza.id].slice(0, 2).join(' '), 450, 44, 42, '#ffffff');
+      for (const q of textos) { const s = mundo.enPantalla(q.p, 1.5 + q.v * 1.6); g.globalAlpha = clamp((1 - q.v) * 3, 0, 1); letrero(q.el.textContent, s.x, s.y, 34 * u, q.el.className === 'truco' ? '#a8f0ff' : q.el.className === 'oro' ? '#ffe066' : '#ffffff'); }
+      g.globalAlpha = 1; if (E.rareza) letrero(RAREZA[E.rareza.id].slice(0, 2).join(' '), 360 * u, 330 * u, 46 * u, '#ffffff');
       return c;
     },
     marcador: () => [['Puntos', E.puntos], ['Largo', E.cuerpo.length]]

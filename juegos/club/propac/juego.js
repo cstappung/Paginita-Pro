@@ -839,7 +839,7 @@
   if (REPITE) window.__repite = p => {
     const jugadas = M.decodifica(p.j);
     if (!jugadas) throw new Error('jugadas ilegibles');
-    k = 2; ox = oy = 0; lienzo.width = LW * k; lienzo.height = LH * k;
+    k = 2.4; ox = 0; oy = -HUD * k; lienzo.width = Math.round(LW * k); lienzo.height = Math.round((LH - HUD) * k);   // sin la franja de arriba: el video ya lleva los puntos
     let j, sig;
     const R = {
       dur: p.n * PASO_MS + 900, ancho: lienzo.width, alto: lienzo.height,

@@ -719,7 +719,7 @@ function frame(ts) {
 if (REPITE) window.__repite = p => {
   const acciones = M.decodifica(p.g);
   if (!acciones) throw new Error('jugadas ilegibles');
-  mode = 'touch'; H = 860; W = Math.round(H * .8); DPR = 1.5; cv.width = W * DPR; cv.height = H * DPR; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); rowH = H / M.FILAS; laneW = W / 4;
+  mode = 'touch'; H = 1280; W = 720; DPR = 1.5; cv.width = W * DPR; cv.height = H * DPR; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); rowH = H / M.FILAS; laneW = W / 4;
   let i = 0, visto = 0;
   const aplica = E => {
     for (; i < acciones.length && acciones[i].t === E.t; i++) {

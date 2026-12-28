@@ -2637,7 +2637,7 @@
 
   let camX = 0, camY = 0, W = 0, H = 0, esc = 1, dpr = 1, leadX = 0, leadY = 0;
   let cartel = null;              // solo en la repetición: el cartel de la ronda
-  const REPITE_W = 1080, REPITE_H = 1200, REPITE_ESC = REPITE_W / (13 * TS);   // 13 casillas de ancho: se ve bien en un video vertical
+  const REPITE_W = 1080, REPITE_H = 1920;   // el cuadro entero de un video vertical
   function dibuja() {
     dpr = REPITE ? 1 : Math.min(2, window.devicePixelRatio || 1);
     const w = REPITE ? REPITE_W : Math.round(innerWidth * dpr), h = REPITE ? REPITE_H : Math.round(innerHeight * dpr);
@@ -2647,7 +2647,7 @@
     cx.fillStyle = '#1b1916'; cx.fillRect(0, 0, W, H);
     if (!M) { fondoMenu(); return; }
     // un hito del multiplicador acerca la cámara un instante
-    esc = (REPITE ? REPITE_ESC : clamp(Math.min(innerWidth / (22 * TS), innerHeight / (14 * TS)), 0.6, 3) * dpr) * (1 + 0.07 * pulso * pulso);
+    esc = (REPITE ? Math.max(REPITE_W / (12 * TS), REPITE_H / (M.alto * TS)) : clamp(Math.min(innerWidth / (22 * TS), innerHeight / (14 * TS)), 0.6, 3) * dpr) * (1 + 0.07 * pulso * pulso);
     // cámara: se adelanta un poco hacia donde mira el personaje (18/14 px;
     // con 34/26 se movía demasiado al girar)
     let tx = M.ancho * TS / 2, ty = M.alto * TS / 2;
@@ -3447,10 +3447,10 @@
           cx.setTransform(1, 0, 0, 1, 0, 0);
           cx.globalAlpha = clamp(cartel.vida / 0.35, 0, 1);
           cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineJoin = 'round';
-          let t = 84;
+          let t = 112;
           do cx.font = '900 ' + (t -= 4) + 'px system-ui,sans-serif'; while (t > 34 && cx.measureText(cartel.t).width > W * 0.88);
           cx.lineWidth = t / 5; cx.strokeStyle = '#000'; cx.fillStyle = '#ffd34d';
-          cx.strokeText(cartel.t, W / 2, H * 0.2); cx.fillText(cartel.t, W / 2, H * 0.2);
+          cx.strokeText(cartel.t, W / 2, H * 0.27); cx.fillText(cartel.t, W / 2, H * 0.27);
           cx.globalAlpha = 1;
         }
         return cv;

@@ -10,7 +10,12 @@
      pinta(ctx, w, h, reloj)  dibuja la escena centrada en una caja de
                   w × h (lo de fuera queda transparente); `reloj`, en
                   segundos, mueve lo que en el juego se mueve solo;
-     marcador()   {puntos, tiempo, extra}.
+     marcador()   {puntos, tiempo, extra};
+     cifras()     lo mismo para un video: [[nombre, valor]…], primero la que
+                  importa.
+   `op` (los videos verticales, shorts.js): `vertical` dibuja la escena a lo
+   alto, sin sus barras (el video ya lleva las cifras) y con más chispas;
+   `oye(e)` recibe lo que va pasando, para ponerle sonido (shorts-sonido.js).
    El avance replica, paso por paso, el bucle del verificador de cada juego
    (solo/verifica/<juego>.js): si el verificador acepta la prueba, esto la
    reproduce hasta el mismo final.
@@ -31,6 +36,7 @@ import Dosmil from "../../../juegos/club/dosmil/motor.js";
 import Aleteo from "../../../juegos/club/aleteo/motor.js";
 import AleteoLore from "../../../juegos/club/aleteo/lore.js";
 import Bbtan from "../../../juegos/club/bbtan/motor.js";
+import TetrisFX from "../../../juegos/club/tetris/fx.js";
 
 const redondo = (ctx, x, y, w, h, r) => {
   ctx.beginPath();
@@ -44,6 +50,34 @@ const texto = (ctx, t, x, y, fuente, color, alinea = "left", base = "alphabetic"
 };
 const mmss = ms => { const s = Math.floor(Math.max(0, ms) / 1000); return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); };
 
+const segundos = ms => (ms / 1000).toFixed(1).replace(".", ",") + " s";
+
+/* Un salto así en la partida no es verla correr: no deja chispas. */
+const BRINCO = 2500;
+/* Los estallidos de los videos: cada uno se guarda con su hora y se dibuja
+   según cuánto pasó, así que pausar o repetir el cuadro da lo mismo. `x`,
+   `y` y `tam` van en las unidades de quien pinta. */
+function crearChispas(tam) {
+  let lista = [];
+  return {
+    pon(x, y, color, reloj, n = 14, fuerza = 1) { lista.push({ x, y, color, t: reloj, n, f: fuerza, s: lista.length * 7.3 + x }); if (lista.length > 40) lista.shift(); },
+    limpia() { lista = []; },
+    pinta(ctx, reloj) {
+      lista = lista.filter(q => reloj >= q.t && reloj - q.t < 0.7);
+      for (const q of lista) {
+        const dt = reloj - q.t, k = dt / 0.7, sale = 1 - (1 - k) * (1 - k);
+        ctx.save(); ctx.globalAlpha = 1 - k; ctx.strokeStyle = ctx.fillStyle = q.color;
+        ctx.lineWidth = tam * 0.16 * (1 - k); ctx.beginPath(); ctx.arc(q.x, q.y, tam * (0.4 + 1.5 * sale * q.f), 0, Math.PI * 2); ctx.stroke();
+        for (let i = 0; i < q.n; i++) {
+          const a = i * 2.399 + q.s, v = tam * q.f * (1.3 + (i * 37 % 11) / 6), l = tam * 0.26 * (1 - k);
+          ctx.fillRect(q.x + Math.cos(a) * v * sale - l / 2, q.y + Math.sin(a) * v * sale + tam * 2.2 * k * k - l / 2, l, l);
+        }
+        ctx.restore();
+      }
+    }
+  };
+}
+
 /* ---------- Tetris (Maratón) ----------
    Pasos fijos de TM.PASO ms, las jugadas al empezar su paso: lo mismo que
    `TM.rehace`. La escena es la del club: el pozo con su marco y su halo
@@ -51,11 +85,11 @@ const mmss = ms => { const s = Math.floor(Math.max(0, ms) / 1000); return String
    «Siguientes». */
 const LETRA_TETRIS = { I: "izq", D: "der", G: "gira", A: "contragira", C: "caer", H: "guarda" };
 const TT = { caja: "#111829", caja2: "#161f35", borde: "#273248", apagado: "#8fa0bb", tinta: "#e9edf5" };
-function reproTetris(p) {
+function reproTetris(p, op) {
   const jugadas = TM.leeJugadas(p.e, p.n);
   if (!jugadas) throw new Error("jugadas ilegibles");
-  let s, k, i, blando, fin;
-  const reset = () => { s = TM.crear({ semilla: TM.semillaDe(p.u, p.a), nivel: 1 }); k = 0; i = 0; blando = false; fin = false; };
+  let s, k, i, blando, fin, efectos = null, luz = -1;
+  const reset = () => { s = TM.crear({ semilla: TM.semillaDe(p.u, p.a), nivel: 1 }); k = 0; i = 0; blando = false; fin = false; efectos = null; };
   reset();
   function en(ms) {
     const meta = Math.min(p.n, Math.floor(ms / TM.PASO));
@@ -68,6 +102,8 @@ function reproTetris(p) {
       }
       s.blando = blando;
       TM.avanza(s, TM.PASO);
+      if (op.oye) for (const q of s.eventos) op.oye(q, s);
+      if (efectos && (meta - k) * TM.PASO < 400) for (const q of s.eventos) efectos.evento(q);
       s.eventos.length = 0;
       k++;
       if (TM.terminada(s, p.m)) fin = true;
@@ -114,8 +150,31 @@ function reproTetris(p) {
     if (rotulos) texto(ctx, "SIGUIENTES", xr + lado / 2, y0 + 1.25 * c, etiqueta, TT.apagado, "center");
     s.cola.slice(0, 4).forEach((t, j) => TM.pintaPieza(ctx, t, xr + lado / 2, y0 + (3.2 + j * 3) * c, Math.max(2, Math.round(c * (j ? 0.62 : 0.75)))));
   }
+  /* A lo alto: el pozo del Club con sus efectos de verdad (fx.js) y una sola
+     columna, con las que vienen y la guardada. */
+  const CV = 48, ANCHO_V = 10.6 + 4.9;
+  function pintaV(ctx, w, h, reloj = 0) {
+    const c = h / ALTO, lado = 4.4 * c, xr = 11.1 * c;
+    if (!efectos) { efectos = TetrisFX.crearEfectos({ TM, celda: CV }); luz = reloj; }
+    const dt = Math.max(0, Math.min(100, (reloj - luz) * 1000)); luz = reloj;
+    if (dt) efectos.paso(dt);
+    efectos.nitidez(Math.max(1, Math.min(2, Math.ceil(c / CV * 2) / 2)));
+    const gm = ctx.createLinearGradient(0, 0, 0, h);
+    gm.addColorStop(0, "#2b3d63"); gm.addColorStop(1, "#131c33");
+    relleno(ctx, 0, 0, 10.6 * c, h, c * 0.5, gm);
+    ctx.save(); redondo(ctx, 0.3 * c, 0.3 * c, 10 * c, 20 * c, c * 0.3); ctx.clip();
+    ctx.translate(0.3 * c, 0.3 * c); ctx.scale(c / CV, c / CV); efectos.pinta(ctx, s); ctx.restore();
+    const rotulo = `700 ${c * 0.58}px "IBM Plex Sans", system-ui, sans-serif`;
+    caja(ctx, xr, 0, lado, 13.4 * c, c);
+    texto(ctx, "SIGUIENTES", xr + lado / 2, 1.1 * c, rotulo, TT.apagado, "center");
+    s.cola.slice(0, 4).forEach((t, j) => TM.pintaPieza(ctx, t, xr + lado / 2, (3 + j * 2.95) * c, c * (j ? 0.78 : 0.95)));
+    caja(ctx, xr, 14 * c, lado, h - 14 * c, c);
+    texto(ctx, "GUARDADA", xr + lado / 2, 15.2 * c, rotulo, TT.apagado, "center");
+    if (s.guardada) TM.pintaPieza(ctx, s.guardada, xr + lado / 2, 17.7 * c, c * 0.95, s.puedeGuardar ? 1 : 0.35);
+  }
   return {
-    dur: p.n * TM.PASO, aspecto: ALTO / ANCHO, en, pinta,
+    dur: p.n * TM.PASO, aspecto: op.vertical ? ALTO / ANCHO_V : ALTO / ANCHO, en, pinta: op.vertical ? pintaV : pinta,
+    cifras: () => [["puntos", s.puntos], ["líneas", s.lineas], ["nivel", s.nivel]],
     get fin() { return fin; },
     marcador: () => ({ puntos: s.puntos, tiempo: s.tiempo, extra: `${s.lineas} línea${s.lineas === 1 ? "" : "s"} · nivel ${s.nivel}` })
   };
@@ -132,10 +191,11 @@ const LIMA = ["#c1f45a", "#77b83e"];
 /* El número y el nombre de cada modo (snake/game.js: MODES) y los poderes del arcade. */
 const SN_MODO = { classic: "01 / CLÁSICO", arcade: "02 / ARCADE", portals: "03 / PORTALES", reloj: "04 / CONTRARRELOJ", espejo: "05 / ESPEJO", laberinto: "06 / LABERINTO", zen: "07 / ZEN" };
 const SN_PODER = { shield: ["◇", "#80dbef"], slow: ["◷", "#b6a0fa"], double: ["×2", "#f5cd72"] };
-function reproSnake(p) {
+function reproSnake(p, op) {
   const giros = Snake.leeGiros(p.g);
   if (!giros || !Snake.SIZES[p.t] || !Snake.SPEED_MULT[p.r]) throw new Error("prueba ilegible");
-  let m, j, antes, vista = 0;
+  let m, j, antes, vista = 0, luz = 0, oye = null, brinca = false;
+  const chispas = crearChispas(1);
   const reset = () => { m = Snake.crear({ mode: p.m, size: p.t, speed: p.r, semilla: p.s }); j = 0; antes = m.snake.map(Snake.copy); };
   const vivo = () => m.state === "playing" && m.ticks < p.n;
   function tic() {
@@ -143,24 +203,27 @@ function reproSnake(p) {
     if (!vivo()) return false;
     antes = m.snake.map(Snake.copy);
     m.tick();
+    if (oye) for (const q of m.ev) oye(q, m);
+    if (op.vertical && !brinca) for (const q of m.ev) if (q.p && (q.k === "come" || q.k === "dorada" || q.k === "poder")) chispas.pon(q.p.x + 0.5, q.p.y + 0.5, q.k === "come" ? "#ffb08f" : "#ffe08a", luz, 16, q.k === "come" ? 1 : 1.6);
     m.ev.length = 0;
     return true;
   }
   reset();
   while (tic());
   const dur = Math.round(m.gameTime * 1000);
-  reset();
+  reset(); chispas.limpia(); oye = op.oye;
   function en(ms) {
     if (ms < m.gameTime * 1000 - 0.5) reset();
+    brinca = Math.abs(ms - vista) > BRINCO;
     while (vivo() && (m.gameTime + m.interval()) * 1000 <= ms + 0.5) tic();
     if (ms >= dur) while (tic());
     vista = ms;
   }
   const { cols: COLS, rows: ROWS } = Snake.SIZES[p.t];
   const BARRA = 2.6;   // la barra de puntos, en celdas
-  function fruta(ctx, q, c, reloj, dorada) {
+  function fruta(ctx, q, c, reloj, dorada, gira) {
     const x = (q.x + 0.5) * c, y = (q.y + 0.5) * c, pulso = 1 + Math.sin(reloj * 3 + q.x) * 0.05;
-    ctx.save(); ctx.translate(x, y); ctx.scale(pulso, pulso);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(gira); ctx.scale(pulso, pulso);
     ctx.shadowColor = dorada ? "#f7d776" : "#ed997a"; ctx.shadowBlur = c * (dorada ? 0.6 : 0.28);
     relleno(ctx, -c * 0.29, -c * 0.24, c * 0.58, c * 0.53, c * 0.2, dorada ? "#f5ce6f" : "#ee987b");
     ctx.shadowBlur = 0;
@@ -195,6 +258,15 @@ function reproSnake(p) {
     }
     ctx.restore();
   }
+  /* A lo alto el tablero se ve girado un cuarto de vuelta: la misma
+     partida, con el lado largo hacia arriba. */
+  function pintaV(ctx, w, h, reloj = 0) {
+    luz = reloj;
+    const c = w / ROWS;
+    ctx.save(); redondo(ctx, 0, 0, w, h, c * 0.6); ctx.clip();
+    ctx.translate(w, 0); ctx.rotate(Math.PI / 2); tablero(ctx, c, reloj, -Math.PI / 2);
+    ctx.scale(c, c); chispas.pinta(ctx, reloj); ctx.restore();
+  }
   function pinta(ctx, w, h, reloj = 0) {
     const c = Math.max(2, Math.min(w / COLS, h / (ROWS + BARRA)));
     const bw = COLS * c, bh = ROWS * c, barra = BARRA * c;
@@ -211,14 +283,20 @@ function reproSnake(p) {
     ctx.save();
     ctx.translate(x0, y0 + barra);
     redondo(ctx, 0, 0, bw, bh, [0, 0, r, r]); ctx.clip();
-    ctx.fillStyle = "#17271e"; ctx.fillRect(0, 0, bw, bh);
+    tablero(ctx, c, reloj, 0);
+    ctx.restore();
+  }
+  /* `gira` endereza lo que tiene un arriba (la hoja, los iconos). */
+  function tablero(ctx, c, reloj, gira) {
+    const bw = COLS * c, bh = ROWS * c;
+    ctx.fillStyle = gira ? "#1d3527" : "#17271e"; ctx.fillRect(0, 0, bw, bh);
     for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
-      if ((x + y) % 2 === 0) { ctx.fillStyle = "#ffffff02"; ctx.fillRect(x * c, y * c, c, c); }
+      if ((x + y) % 2 === 0) { ctx.fillStyle = gira ? "#ffffff0c" : "#ffffff02"; ctx.fillRect(x * c, y * c, c, c); }
       circulo(ctx, (x + 0.5) * c, (y + 0.5) * c, Math.max(0.4, c * 0.05), "#7b967922");
     }
     const vi = ctx.createRadialGradient(bw / 2, bh / 2, bw * 0.1, bw / 2, bh / 2, bw * 0.65);
     vi.addColorStop(0, "#00000000"); vi.addColorStop(1, "#07160c45"); ctx.fillStyle = vi; ctx.fillRect(0, 0, bw, bh);
-    if (c >= 9) texto(ctx, (SN_MODO[p.m] || "01 / CLÁSICO") + " · " + p.t.toUpperCase(), c * 0.9, c * 0.9, `500 ${Math.max(6, Math.round(c * 0.42))}px "IBM Plex Sans", sans-serif`, "#7d917e", "left", "middle");
+    if (!gira && c >= 9) texto(ctx, (SN_MODO[p.m] || "01 / CLÁSICO") + " · " + p.t.toUpperCase(), c * 0.9, c * 0.9, `500 ${Math.max(6, Math.round(c * 0.42))}px "IBM Plex Sans", sans-serif`, "#7d917e", "left", "middle");
     for (const o of m.obstacles) {
       relleno(ctx, (o.x + 0.13) * c, (o.y + 0.13) * c, c * 0.74, c * 0.74, c * 0.16, "#63745a");
       relleno(ctx, (o.x + 0.24) * c, (o.y + 0.24) * c, c * 0.52, c * 0.11, c * 0.04, "#829375");
@@ -235,10 +313,10 @@ function reproSnake(p) {
       const [icono, color] = SN_PODER[m.pickup.type], x = (m.pickup.x + 0.5) * c, y = (m.pickup.y + 0.5) * c;
       ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI / 4); ctx.shadowColor = color; ctx.shadowBlur = c * 0.4;
       relleno(ctx, -c * 0.31, -c * 0.31, c * 0.62, c * 0.62, c * 0.12, color); ctx.restore();
-      if (c >= 7) texto(ctx, icono, x, y + 1, `bold ${Math.round(c * 0.4)}px Arial`, "#1e3028", "center", "middle");
+      if (c >= 7) { ctx.save(); ctx.translate(x, y); ctx.rotate(gira); texto(ctx, icono, 0, 1, `bold ${Math.round(c * 0.4)}px Arial`, "#1e3028", "center", "middle"); ctx.restore(); }
     }
-    if (m.fruit) fruta(ctx, m.fruit, c, reloj, false);
-    if (m.bonus) fruta(ctx, m.bonus, c, reloj, true);
+    if (m.fruit) fruta(ctx, m.fruit, c, reloj, false, gira);
+    if (m.bonus) fruta(ctx, m.bonus, c, reloj, true, gira);
     // Entre tic y tic, el cuerpo se desliza desde donde estaba.
     const alfa = m.state === "playing" ? Math.max(0, Math.min(1, (vista - m.gameTime * 1000) / (m.interval() * 1000))) : 1;
     const puntos = m.snake.map((q, i) => {
@@ -247,10 +325,10 @@ function reproSnake(p) {
       return { x: a.x + (q.x - a.x) * alfa, y: a.y + (q.y - a.y) * alfa };
     });
     serpiente(ctx, puntos, m.direction, c, m.state === "playing" ? 1 : 0.6);
-    ctx.restore();
   }
   return {
-    dur, aspecto: (ROWS + BARRA) / COLS, en, pinta,
+    dur, aspecto: op.vertical ? COLS / ROWS : (ROWS + BARRA) / COLS, en, pinta: op.vertical ? pintaV : pinta,
+    cifras: () => [["puntos", m.score], ["frutas", m.eaten], ["largo", m.snake.length]],
     get fin() { return m.state !== "playing"; },
     marcador: () => ({ puntos: m.score, tiempo: m.gameTime * 1000, extra: `${m.eaten} fruta${m.eaten === 1 ? "" : "s"} · largo ${m.snake.length}` })
   };
@@ -269,19 +347,25 @@ const SE_MEDIDA = { 10: { w: 72, s: 14, f: 48 }, 20: { w: 40, s: 6, f: 28 } };
    arranque del suelo; el resto es aire que en el riel solo achicaría los
    números. */
 const SE_X0 = 30, SE_ANCHO = 740, SE_Y0 = 32, SE_ALTO = 478;
-function reproSortem(p) {
+function reproSortem(p, op) {
   const acciones = String(p.a || "").toUpperCase(), L = acciones.length;
   if (!/^[LRA]+$/.test(acciones) || !Array.isArray(p.t) || p.t.length !== L || !Sortem.MODOS.includes(p.n)) throw new Error("prueba ilegible");
   const inst = [];
   let acc = 0;
   for (const x of p.t) inst.push(acc += Math.max(0, Number(x) || 0));
   const dur = acc;
-  let e, i, ahora;
-  const reset = () => { e = Sortem.nuevo(p.n, p.s); i = 0; ahora = 0; };
+  let e, i, ahora, junte = null, luz = 0;
+  const reset = () => { e = Sortem.nuevo(p.n, p.s); i = 0; ahora = 0; junte = null; };
   reset();
   function en(ms) {
     if (ms < ahora) reset();
-    while (i < L && inst[i] <= ms) { Sortem.aplica(e, acciones[i]); i++; }
+    while (i < L && inst[i] <= ms) {
+      const n = e.bloques.length, a = e.agarrado;
+      Sortem.aplica(e, acciones[i]); i++;
+      const junta = n - e.bloques.length;
+      if (junta > 0) { junte = { t: luz, sel: e.sel }; }
+      if (op.oye) op.oye({ k: junta > 0 ? "junta" : e.agarrado !== a ? (e.agarrado ? "agarra" : "suelta") : "mueve", n: junta, quedan: e.bloques.length, ganado: e.ganado });
+    }
     ahora = ms;
   }
   function cuadricula(ctx, reloj) {
@@ -351,8 +435,47 @@ function reproSortem(p) {
     });
     ctx.restore();
   }
+  /* A lo alto: la misma escena neón llenando el cuadro y los bloques en
+     filas de cinco, que se leen de izquierda a derecha y de arriba abajo.
+     Un bloque fundido que no cabe en su fila sigue en la de abajo. */
+  const ALTO_V = 800 * 16 / 9, POR_FILA = 5;
+  function pintaV(ctx, w, h, reloj = 0) {
+    luz = reloj;
+    ctx.save(); ctx.scale(w / 800, h / ALTO_V);
+    const g = ctx.createLinearGradient(0, 0, 0, ALTO_V);
+    g.addColorStop(0, "#12061f"); g.addColorStop(0.7, "#2a0f4d"); g.addColorStop(1, "#4a0f55");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 800, ALTO_V);
+    ctx.save(); ctx.translate(-400, 1060 - 420 * 2); ctx.scale(2, 2); cuadricula(ctx, reloj); ctx.restore();
+    const filas = p.n / POR_FILA, paso = 150, alto = Math.min(190, 760 / filas), y0 = 300 + (860 - filas * alto) / 2, m = 9;
+    const tam = Math.min(104, alto * 0.62);
+    let n = 0;
+    ctx.lineJoin = "round"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    e.bloques.forEach((b, k) => {
+      const sel = k === e.sel && !e.ganado, agarra = sel && e.agarrado, recien = junte && junte.sel === k ? Math.max(0, 1 - (reloj - junte.t) / 0.45) : 0;
+      for (let q = 0; q < b.length;) {
+        const c0 = (n + q) % POR_FILA, cuantas = Math.min(b.length - q, POR_FILA - c0), fila = Math.floor((n + q) / POR_FILA);
+        const x = 25 + c0 * paso + m, y = y0 + fila * alto + m, bw = cuantas * paso - 2 * m, bh = alto - 2 * m, sube = agarra ? 10 : 0;
+        ctx.fillStyle = "#00000070"; redondo(ctx, x + 8, y + 10, bw, bh, 20); ctx.fill();
+        const f = ctx.createLinearGradient(0, y, 0, y + bh);
+        if (agarra) { f.addColorStop(0, "#ff4c97"); f.addColorStop(1, "#c90057"); } else if (sel) { f.addColorStop(0, "#a467ff"); f.addColorStop(1, "#6a22d0"); }
+        else if (b.length > 1) { f.addColorStop(0, "#1b6b58"); f.addColorStop(1, "#123c43"); } else { f.addColorStop(0, "#432a73"); f.addColorStop(1, "#2d1b4e"); }
+        ctx.fillStyle = f; redondo(ctx, x, y - sube, bw, bh, 20); ctx.fill();
+        if (recien) { ctx.globalAlpha = recien; ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.globalAlpha = 1; }
+        ctx.lineWidth = sel ? 8 : 5; ctx.strokeStyle = agarra ? "#ffffff" : sel ? SE.cian : b.length > 1 ? SE.verde : SE.morado; ctx.stroke();
+        ctx.font = `400 ${tam}px "Lilita One", "Arial Rounded MT Bold", system-ui, sans-serif`;
+        for (let z = 0; z < cuantas; z++) {
+          const tx = x - m + paso * (z + 0.5), ty = y - sube + bh / 2 + 3;
+          ctx.lineWidth = 12; ctx.strokeStyle = "#12061fc0"; ctx.strokeText(String(b[q + z]), tx, ty); ctx.fillStyle = e.ganado ? SE.amarillo : "#ffffff"; ctx.fillText(String(b[q + z]), tx, ty);
+        }
+        q += cuantas;
+      }
+      n += b.length;
+    });
+    ctx.restore();
+  }
   return {
-    dur, aspecto: SE_ALTO / SE_ANCHO, en, pinta,
+    dur, aspecto: op.vertical ? 16 / 9 : SE_ALTO / SE_ANCHO, en, pinta: op.vertical ? pintaV : pinta,
+    cifras: () => [["", segundos(Math.min(ahora, dur))], ["ordenados", `${Math.max(...e.bloques.map(b => b.length))} de ${p.n}`]],
     get fin() { return e.ganado; },
     marcador: () => ({ puntos: p.n, tiempo: Math.min(ahora, dur), extra: `${e.bloques.length} bloque${e.bloques.length === 1 ? "" : "s"}` })
   };
@@ -384,21 +507,27 @@ function cronometro(ctx, x, y, t, color) {
   ctx.beginPath(); ctx.moveTo(12, 8); ctx.lineTo(12, 13); ctx.lineTo(15, 15); ctx.moveTo(9, 2); ctx.lineTo(15, 2); ctx.stroke();
   ctx.restore();
 }
-function reproMinas(p) {
+function reproMinas(p, op) {
   const e = p.e, CAMPOS = 6;
   if (!Array.isArray(e) || !e.length || e.length % CAMPOS || !Mina.LEVELS[p.n]) throw new Error("prueba ilegible");
   const inst = [];
   let acc = 0;
   for (let k = 0; k < e.length; k += CAMPOS) inst.push(acc += Math.max(0, Number(e[k + 1]) || 0));
   const dur = acc;
-  let g, i, ahora;
-  const reset = () => { g = new Mina.Game(p.n, Mina.azar(p.s)); i = 0; ahora = 0; };
+  let g, i, ahora, luz = 0, ultima = -1, vistas = new Map(), brinco = false;
+  const reset = () => { g = new Mina.Game(p.n, Mina.azar(p.s)); i = 0; ahora = 0; ultima = -1; vistas = new Map(); };
   reset();
   function en(ms) {
     if (ms < ahora) reset();
+    brinco = Math.abs(ms - ahora) > BRINCO;
     while (i < inst.length && inst[i] <= ms) {
       const c = e[i * CAMPOS];
-      if (c >= 0) { const celda = c >> 1; if (c & 1) g.flag(celda); else g.open(celda); }
+      if (c >= 0) {
+        const celda = c >> 1, antes = g.revealed, banderas = g.flags;
+        if (c & 1) g.flag(celda); else g.open(celda);
+        ultima = celda;
+        if (op.oye) op.oye({ k: c & 1 ? (g.flags > banderas ? "bandera" : "quita") : "abre", n: g.revealed - antes, estado: g.state });
+      }
       i++;
     }
     ahora = ms;
@@ -443,8 +572,41 @@ function reproMinas(p) {
     }
     ctx.restore();
   }
+  /* A lo alto: el jardín girado un cuarto de vuelta (los números, derechos),
+     las casillas que se abren en ola desde la jugada y un aro en ella. */
+  function pintaV(ctx, w, h, reloj = 0) {
+    luz = reloj;
+    const c = w / (rows + 2 * MARCO), r = c * 0.35, gano = g.state === "won";
+    const donde = k => ({ x: (MARCO + rows - 1 - Math.floor(k / cols)) * c, y: (MARCO + k % cols) * c });
+    relleno(ctx, 0, 0, w, h, r, MN.marco);
+    ctx.save(); redondo(ctx, MARCO * c, MARCO * c, rows * c, cols * c, r * 0.5); ctx.clip();
+    const fuente = `700 ${c * 0.68}px "IBM Plex Sans", sans-serif`, u = ultima >= 0 ? donde(ultima) : null, tapas = [];
+    for (let k = 0; k < g.cells.length; k++) {
+      const q = g.cells[k], { x, y } = donde(k), impar = (k % cols + Math.floor(k / cols)) % 2;
+      if (!q.open) {
+        ctx.fillStyle = impar ? MN.verde2 : MN.verde; ctx.fillRect(x, y, c + 0.6, c + 0.6);
+        ctx.fillStyle = "#ffffff30"; ctx.fillRect(x, y, c, c * 0.07); ctx.fillStyle = "#5f803a40"; ctx.fillRect(x, y + c * 0.9, c, c * 0.1);
+        if (q.flag || (gano && q.mine)) bandera(ctx, x + c * 0.16, y + c * 0.16, c * 0.68, MN.bandera);
+        continue;
+      }
+      if (!vistas.has(k)) vistas.set(k, { t: brinco ? -9 : luz, d: u ? Math.hypot(x - u.x, y - u.y) / c * 0.03 : 0 });
+      ctx.fillStyle = q.mine ? (k === g.exploded ? "#e68b70" : "#f4b58d") : impar ? MN.arena2 : MN.arena; ctx.fillRect(x, y, c + 0.6, c + 0.6);
+      if (q.mine) circulo(ctx, x + c / 2, y + c / 2, c * 0.22, "#7e443c");
+      else if (q.count) texto(ctx, String(q.count), x + c / 2, y + c * 0.54, fuente, MN.num[q.count], "center", "middle");
+      const v = vistas.get(k), a = reloj < v.t ? 1 : (reloj - v.t - v.d) / 0.22;
+      if (a < 1) tapas.push([x, y, a]);
+    }
+    // La tapa verde que se levanta.
+    for (const [x, y, a] of tapas) {
+      const k = Math.max(0, a), l = c * (1 - k * 0.7);
+      ctx.save(); ctx.globalAlpha = 1 - k; ctx.translate(x + c / 2, y + c / 2 - k * c * 0.5); ctx.rotate(k * 0.6); ctx.fillStyle = MN.verde; ctx.fillRect(-l / 2, -l / 2, l, l); ctx.restore();
+    }
+    if (u && !gano) { ctx.strokeStyle = "#ffffff"; ctx.lineWidth = c * 0.12; redondo(ctx, u.x + c * 0.04, u.y + c * 0.04, c * 0.92, c * 0.92, c * 0.2); ctx.stroke(); }
+    ctx.restore();
+  }
   return {
-    dur, aspecto: (rows + 2 * MARCO + BARRA + HUECO + SOMBRA) / (cols + 2 * MARCO), en, pinta,
+    dur, aspecto: op.vertical ? (cols + 2 * MARCO) / (rows + 2 * MARCO) : (rows + 2 * MARCO + BARRA + HUECO + SOMBRA) / (cols + 2 * MARCO), en, pinta: op.vertical ? pintaV : pinta,
+    cifras: () => [["", segundos(Math.min(ahora, dur))], ["despejado", `${Math.floor(g.progress * 100)} %`], ["minas", g.state === "won" ? 0 : g.mines - g.flags]],
     get fin() { return g.state === "won" || g.state === "lost"; },
     marcador: () => ({ puntos: 1, tiempo: Math.min(ahora, dur), extra: `${Math.round(g.progress * 100)} % despejado · ${g.flags} 🚩` })
   };
@@ -462,21 +624,25 @@ const DM_FICHA = ["#cdc1b4", "#eee4da", "#ede0c8", "#f2b179", "#f59563", "#f67c5
   "#edc53f", "#edc22e", "#b784d6", "#9b5fc2", "#7a3fae", "#3c6fd1", "#2450a8", "#1d2f63"];
 const DM = { panel: "#bbada0", dato: "#a39383", rotulo: "#eee4da", oscuro: "#776e65", claro: "#f9f6f2", cartel: '"Lilita One", "Arial Rounded MT Bold", system-ui, sans-serif' };
 const DM_DESLIZ = 110, DM_CRECE = 170, DM_BARRA = 18, DM_HUECO = 4;
-function reproDosmil(p) {
+function reproDosmil(p, op) {
   const jugadas = Dosmil.decodifica(p.f);
   if (!jugadas || !jugadas.length || typeof p.u !== "string" || !Number.isSafeInteger(p.s)) throw new Error("prueba ilegible");
   const instantes = [];
   let total = 0;
   for (const j of jugadas) { total += j[2]; instantes.push(total); }
-  let E, k, ultima, ahora = 0;
+  let E, k, ultima, ahora = 0, luz = 0;
+  const chispas = crearChispas(12);
   const reset = () => { E = Dosmil.nueva(p.s, p.u); k = 0; ultima = null; };
   reset();
   function en(ms) {
+    const brinca = Math.abs(ms - ahora) > BRINCO;
     if (k > 0 && instantes[k - 1] > ms) reset();
     while (k < jugadas.length && instantes[k] <= ms) {
       const r = Dosmil.mueve(E, jugadas[k][0]);
       if (!r) throw new Error("jugada que no mueve");
       ultima = { r, at: instantes[k] };
+      if (op.oye) op.oye({ k: "mueve", suma: r.suma, alto: Math.max(0, ...r.fusiones.map(f => E.t[f])), n: r.fusiones.length });
+      if (op.vertical && !brinca) for (const f of r.fusiones) if (E.t[f] >= 5) { const c = casilla(f); chispas.pon(c.x + 10.6, c.y + 10.6, DM_FICHA[Math.min(E.t[f], DM_FICHA.length - 1)], luz + 0.08, 10 + E.t[f], 0.5 + E.t[f] * 0.09); }
       k++;
     }
     ahora = ms;
@@ -491,6 +657,11 @@ function reproDosmil(p) {
     const v = String(2 ** e), tam = (v.length <= 2 ? 9.5 : v.length === 3 ? 8 : v.length === 4 ? 6.4 : 5) * escala;
     texto(ctx, v, cx, cy + 0.4 * u, `400 ${Math.max(5, tam * u)}px ${DM.cartel}`, e <= 2 ? DM.oscuro : DM.claro, "center", "middle");
   }
+  function pintaV(ctx, w, h, reloj = 0) {
+    luz = reloj;
+    tablero(ctx, w / 100, 0, 0);
+    ctx.save(); redondo(ctx, 0, 0, w, h, w * 0.03); ctx.clip(); ctx.scale(w / 100, w / 100); chispas.pinta(ctx, reloj); ctx.restore();
+  }
   function pinta(ctx, w, h) {
     const alto = 100 + DM_BARRA + DM_HUECO, u = Math.min(w / 100, h / alto);
     const x0 = (w - 100 * u) / 2, y0 = (h - alto * u) / 2, yb = y0 + (DM_BARRA + DM_HUECO) * u;
@@ -502,7 +673,10 @@ function reproDosmil(p) {
       if (u >= 1.6) texto(ctx, n, bx + 23.5 * u, y0 + 6 * u, `800 ${3.2 * u}px system-ui, sans-serif`, DM.rotulo, "center", "middle");
       texto(ctx, v, bx + 23.5 * u, y0 + (u >= 1.6 ? 11.6 : 9) * u, `400 ${Math.max(7, 6.4 * u)}px ${DM.cartel}`, "#fff", "center", "middle");
     });
-    // El tablero y sus casillas vacías.
+    tablero(ctx, u, x0, yb);
+  }
+  // El tablero, sus casillas vacías y las fichas.
+  function tablero(ctx, u, x0, yb) {
     relleno(ctx, x0, yb, 100 * u, 100 * u, 3 * u, DM.panel);
     for (let i = 0; i < 16; i++) { const c = casilla(i); relleno(ctx, x0 + c.x * u, yb + c.y * u, 21.25 * u, 21.25 * u, 1.4 * u, DM_FICHA[0]); }
     const dt = ultima ? ahora - ultima.at : Infinity;
@@ -529,7 +703,8 @@ function reproDosmil(p) {
     }
   }
   return {
-    dur: total, aspecto: (100 + DM_BARRA + DM_HUECO) / 100, en, pinta,
+    dur: total, aspecto: op.vertical ? 1 : (100 + DM_BARRA + DM_HUECO) / 100, en, pinta: op.vertical ? pintaV : pinta,
+    cifras: () => [["puntos", E.puntos], ["ficha", String(Dosmil.valor(E.max))]],
     get fin() { return k === jugadas.length; },
     marcador: () => ({ puntos: E.puntos, tiempo: Math.min(ahora, total), extra: `ficha ${Dosmil.valor(E.max)} · ${E.jugadas} jugadas` })
   };
@@ -544,7 +719,7 @@ function reproDosmil(p) {
    número grande arriba; los colores salen de `AleteoLore.paleta` con los
    tubos pasados, así que el cielo se va oscureciendo como en el juego. */
 const AL_NUBES = [{ x: 30, y: 120, s: 1 }, { x: 210, y: 70, s: 0.8 }, { x: 330, y: 170, s: 1.15 }, { x: 470, y: 105, s: 0.9 }];
-function reproAleteo(p) {
+function reproAleteo(p, op) {
   const aleteos = Aleteo.decodifica(p.f), n = p.n;
   if (!aleteos || !aleteos.length || aleteos[0][0] !== 0 || !Number.isSafeInteger(n) || n < 1 || n > 2e6 || typeof p.u !== "string") throw new Error("prueba ilegible");
   const dur = Aleteo.msDe(n);
@@ -558,7 +733,9 @@ function reproAleteo(p) {
       let a = false;
       while (i < aleteos.length && aleteos[i][0] === E.t) { a = true; i++; }
       antesY = E.y;
+      const puntos = E.puntos;
       Aleteo.paso(E, a);
+      if (op.oye) { if (a) op.oye({ k: "aletea" }); if (E.puntos > puntos) op.oye({ k: "punto", n: E.puntos }); if (E.muerto) op.oye({ k: "muere", suelo: E.y >= Aleteo.SUELO - 20 }); }
     }
     frac = E.muerto ? 1 : Math.min(1, Math.max(0, ms * 0.06 - E.t + 1));
   }
@@ -596,7 +773,7 @@ function reproAleteo(p) {
     const pal = AleteoLore.paleta(AleteoLore.corrupcion(E.puntos + avance));
     ctx.save();
     ctx.translate((w - W * k) / 2, (h - H * k) / 2); ctx.scale(k, k);
-    redondo(ctx, 0, 0, W, H, 14); ctx.clip();
+    if (!op.vertical) { redondo(ctx, 0, 0, W, H, 14); ctx.clip(); }
     const g = ctx.createLinearGradient(0, 0, 0, SUELO);
     g.addColorStop(0, pal.cieloA); g.addColorStop(1, pal.cieloB);
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, SUELO);
@@ -624,6 +801,7 @@ function reproAleteo(p) {
     const rot = E.muerto ? 1.2 : vy < 0 ? -0.42 : Math.max(-0.42, Math.min(1.45, -0.42 + (vy - 1) * 0.2));
     const fase = E.muerto ? 1 : Math.floor(((reloj || 0) * (vy < 0 ? 26 : 12)) % 3);
     pajaro(ctx, pal, y, rot, fase);
+    if (op.vertical) return ctx.restore();                                       // el video ya lleva el número
     // Los tubos pasados, grandes y con borde, arriba al centro.
     ctx.font = '400 54px "Lilita One", system-ui, sans-serif'; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.lineJoin = "round"; ctx.lineWidth = 9; ctx.strokeStyle = "#1b2a3d";
@@ -632,6 +810,7 @@ function reproAleteo(p) {
   }
   return {
     dur, aspecto: H / W, en, pinta,
+    cifras: () => [["tubos", E.puntos], ["aleteos", E.aleteos]],
     get fin() { return E.muerto; },
     marcador: () => ({ puntos: E.puntos, tiempo: Aleteo.msDe(E.t), extra: `${E.aleteos} aleteo${E.aleteos === 1 ? "" : "s"}` })
   };
@@ -668,7 +847,7 @@ function bbSegundos(k) {
   if (x <= 28.4375) return 5 + (-1 + Math.sqrt(1 + 0.64 * (x - 5))) / 0.32;
   return 14.375 + (x - 28.4375) / 4;
 }
-function reproBbtan(p) {
+function reproBbtan(p, op) {
   const tiros = p && typeof p.u === "string" && Number.isInteger(p.s) ? Bbtan.decodifica(p.t) : null;
   if (!tiros || !tiros.length) throw new Error("prueba ilegible");
   const foto = E => ({ round: E.round, count: E.count, score: E.score, launchX: E.launchX, idSeq: E.idSeq,
@@ -725,7 +904,20 @@ function reproBbtan(p) {
     baja = ms >= dur ? 1 : Math.min(1, (ef - pl.fisica) / BB_BAJA);
     if (baja >= 1 && i === plan.length - 1) { if (E.state === "descend") Bbtan.baja(E); fase = "fin"; }
   }
-  const { W, FLOOR, R } = Bbtan, ALTO = 580;
+  const { W, FLOOR, R } = Bbtan, ALTO = 580, Y0_V = 48, ALTO_V = 508;
+  /* En los videos los bloques brillan al recibir y estallan al romperse: se
+     nota comparando su vida con la del cuadro anterior. */
+  const chispas = crearChispas(22);
+  let vidas = new Map(), deRonda = null, golpes = new Map();
+  function compara(reloj) {
+    const hoy = new Map(), seguido = deRonda === E;
+    for (const b of E.blocks) {
+      if (b.hp > 0) { hoy.set(b.id, { hp: b.hp, b }); if (seguido && vidas.has(b.id) && vidas.get(b.id).hp > b.hp) golpes.set(b.id, reloj); }
+    }
+    if (seguido && fase !== "apunta") for (const [id, q] of vidas) if (!hoy.has(id)) chispas.pon(q.b.x + q.b.w / 2, q.b.y + q.b.h / 2, bbColor(q.b), reloj, 16, 1.5);
+    if (!seguido) golpes = new Map();
+    vidas = hoy; deRonda = E;
+  }
   function pixelBall(ctx, x, y, r) { x = Math.round(x); y = Math.round(y); ctx.fillRect(x - r + 2, y - r, r * 2 - 4, r * 2); ctx.fillRect(x - r, y - r + 2, r * 2, r * 2 - 4); }
   function marco(ctx, x, y, w, h, color) {
     x = Math.round(x); y = Math.round(y); ctx.fillStyle = color;
@@ -745,11 +937,12 @@ function reproBbtan(p) {
     }
     return (fantasma = pts);
   }
-  function pinta(ctx, w, h) {
-    const k = Math.min(w / W, h / ALTO);
+  function pinta(ctx, w, h, reloj = 0) {
+    const V = op.vertical, k = V ? w / W : Math.min(w / W, h / ALTO);
     ctx.save();
-    ctx.translate((w - W * k) / 2, (h - ALTO * k) / 2); ctx.scale(k, k);
-    relleno(ctx, 0, 0, W, ALTO, 14, BB.fondo);
+    if (V) { compara(reloj); redondo(ctx, 0, 0, w, h, 14 * k); ctx.clip(); ctx.scale(k, k); ctx.translate(0, -Y0_V); }
+    else { ctx.translate((w - W * k) / 2, (h - ALTO * k) / 2); ctx.scale(k, k); }
+    relleno(ctx, 0, 0, W, ALTO, V ? 0 : 14, BB.fondo);
     ctx.fillStyle = BB.puntos;
     for (let y = 14; y < FLOOR; y += 19) for (let x = 15; x < W; x += 19) ctx.fillRect(x, y, 1.5, 1.5);
     ctx.strokeStyle = BB.suelo; ctx.lineWidth = 1.5; ctx.setLineDash([5, 6]);
@@ -767,6 +960,7 @@ function reproBbtan(p) {
       const color = bbColor(b), y = b.y + dy;
       ctx.fillStyle = color + "22"; ctx.fillRect(b.x + 3, y + 3, b.w - 6, b.h - 6);
       marco(ctx, b.x, y, b.w, b.h, color);
+      if (V) { const a = 1 - (reloj - (golpes.get(b.id) || -9)) / 0.16; ctx.fillStyle = color + "40"; ctx.fillRect(b.x + 3, y + 3, b.w - 6, b.h - 6); if (a > 0 && a <= 1) { ctx.globalAlpha = a * 0.55; ctx.fillStyle = "#ffffff"; ctx.fillRect(b.x + 2, y + 2, b.w - 4, b.h - 4); ctx.globalAlpha = 1; } }
       ctx.fillStyle = color + "55"; ctx.fillRect(b.x + 5, y + b.h - 8, Math.round((b.w - 10) * (b.hp / b.max)), 2);
       ctx.font = `700 ${b.hp > 99 ? 17 : 21}px ui-monospace, "IBM Plex Mono", monospace`;
       ctx.fillStyle = color; ctx.fillText(String(b.hp), b.x + b.w / 2, y + b.h / 2);
@@ -783,6 +977,7 @@ function reproBbtan(p) {
     // El lanzador: donde salen las bolas (y adonde volverá la primera).
     if (E.state === "aim" || (E.state === "shoot" && E.queue > 0)) { ctx.fillStyle = BB.lima; pixelBall(ctx, E.launchX, FLOOR - R, R + 1); }
     if (E.nextX !== null && E.state !== "aim") { ctx.fillStyle = BB.lima; pixelBall(ctx, E.nextX, FLOOR - R, R + 1); }
+    if (V) { chispas.pinta(ctx, reloj); return ctx.restore(); }
     // Arriba: la ronda y las bolas, como el marcador del juego.
     ctx.font = '700 22px ui-monospace, "IBM Plex Mono", monospace'; ctx.textBaseline = "middle";
     ctx.textAlign = "left"; ctx.fillStyle = BB.lima; ctx.fillText(`RONDA ${E.round}`, 16, 30);
@@ -790,7 +985,8 @@ function reproBbtan(p) {
     ctx.restore();
   }
   return {
-    dur, aspecto: ALTO / W, en, pinta,
+    dur, aspecto: op.vertical ? ALTO_V / W : ALTO / W, en, pinta,
+    cifras: () => [["ronda", E ? E.round : 1], ["bolas", E ? E.count : 1], ["puntos", E ? E.score : 0]],
     get fin() { return fase === "fin"; },
     marcador: () => ({ puntos: E ? E.round : 1, tiempo: ahora, extra: E ? `${E.count} bola${E.count === 1 ? "" : "s"} · ${E.score.toLocaleString("es-CL")} pts` : "" })
   };
@@ -799,11 +995,11 @@ function reproBbtan(p) {
 const FABRICAS = { tetris: reproTetris, snake: reproSnake, sortem: reproSortem, minas: reproMinas, dosmil: reproDosmil, aleteo: reproAleteo, bbtan: reproBbtan };
 
 /* null si la prueba no se puede reproducir (y entonces no se muestra). */
-export function crearRepro(juego, prueba) {
+export function crearRepro(juego, prueba, op = {}) {
   const f = FABRICAS[juego];
   if (!f || !prueba || typeof prueba !== "object") return null;
   try {
-    const r = f(prueba);
+    const r = f(prueba, op);
     return r.dur > 0 ? r : null;
   } catch (e) {
     return null;

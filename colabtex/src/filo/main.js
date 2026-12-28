@@ -55,7 +55,7 @@ const cambia = e => { estado = e; for (const m of lista()) m.cambia?.(e); };
 const oido = sonido.crea({ ajustes, url });            // el audio sobrevive al cambio de nivel
 
 function tamano() {
-  const w = REPITE ? 720 : caja.clientWidth || innerWidth, h = REPITE ? 900 : caja.clientHeight || innerHeight;
+  const w = REPITE ? 720 : caja.clientWidth || innerWidth, h = REPITE ? 1280 : caja.clientHeight || innerHeight;
   render.setPixelRatio(REPITE ? 1.5 : +Q.get('dpr') || Math.min(devicePixelRatio, DPR[calidad]));
   render.setSize(w, h, false);
   if (ctx) { ctx.camara.aspect = w / h; ctx.camara.updateProjectionMatrix(); M.salida.mide(w, h); }
