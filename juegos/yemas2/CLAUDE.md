@@ -67,8 +67,11 @@ Co-op zombies for 1 to 4, two maps («El Nidal», an abandoned egg hatchery, and
 ## Recorded sounds
 
 - `sonidos/<name>-<n>.mp3` are ElevenLabs effects laid over the synth in `audio.js`; `js/muestras.js` says how many takes each has and its volume. **Never remove the synth version**: it plays until the file arrives, if it fails, and for every sound with no recording.
-- They are cut by `colabtex/portadas/sonidos-yemas2.cjs <folder with the originals>`, which prints the lines of the table. The prompts of all 30 are the nodes of the ElevenLabs flow `gWgTBI09KBm3Oxon2gHC`, one per name; a node with a finished take must not be run again, it costs credits. Run them with `generations_count: 1` (the default is 4 and costs four times more).
-- All 30 are done. Asking for «three separate shots» gives one shot, so guns ask for a single short one. Voices do come out as several takes; takes that come glued are cut by hand in `CORTES`. Levels were set against the synth version, not by ear.
+- They are cut by `colabtex/portadas/sonidos-yemas2.cjs <folder with the originals>`, which prints the lines of the table. The prompts are the nodes of the ElevenLabs flow `gWgTBI09KBm3Oxon2gHC` (newer ones are unnamed); a node with a finished take must not be run again, it costs credits. Run them with `generations_count: 1` (the default is 4 and costs four times more).
+- Every firing weapon has its **own** `t-<weapon>` recording (`TIRO`); the Alborada keeps its synth chord. Reloads and hand gestures are the `m-<gesture>` files (`MANOS`: gesture → recording, speed, volume; heavier weapons play it lower). Gestures with no recording (`roce`, `corcho`, `sopla`, `carga-luz`, `corazon-*`) stay synth. **A new weapon needs its `TIRO` line**, a test checks it.
+- **Match loudness, not peak.** A recorded shot is a 5 ms spike: at the synth's peak it sounded 5–9 dB softer and nobody noticed the new shots. The cutter saturates `t-*`/`m-*` until the loudest 100 ms sit at `DENSO` dB under the peak, and the volumes put shots ~1 dB and hands ~4 dB above the synth (K-weighted). Levels were set by measuring, not by ear.
+- The table's order is the download order: shots and hands first.
+- Asking for «three separate shots» gives one shot, so guns ask for a single short one. Voices do come out as several takes; takes that come glued are cut by hand in `CORTES`. The free plan allows about 12 generations a minute.
 - A changed file with the same name needs `V` raised in `muestras.js`. The credit line in the menu (`.cred`) is required by the free plan.
 
 ## Traps
