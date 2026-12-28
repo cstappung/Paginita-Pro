@@ -38,7 +38,7 @@ export class GameSession {
     this.song = song;
     this.net = net;
     this.onFinish = onFinish;
-    this.audio = new SongAudio();
+    this.audio = this._creaAudio();
     this.renderer = new HighwayRenderer();
     this.canvas = document.getElementById('game');
     this.ctx = this.canvas.getContext('2d');
@@ -73,6 +73,8 @@ export class GameSession {
     this.tactilDe = celular ? humans[0] || null : null;
     this.tactilDe?.inputs.push({ profile: TACTIL, map: buildActionMap(TACTIL, this.tactilDe.track.kind) });
   }
+
+  _creaAudio() { return new SongAudio(); }
 
   _makePlayer(pd, idx, count) {
     const raw = this.song.parts[pd.part]?.[pd.diff];
@@ -267,20 +269,7 @@ export class GameSession {
     const rival = this.players.find((p) => p !== yo && p.type === 'remote') || this.players.find((p) => p !== yo) || null;
     // en una sala de 3 a 8, los demás también tocan en el escenario
     const otros = rival ? this.players.filter((p) => p !== yo && p !== rival).slice(0, 6) : [];
-    this.rock = rock;
-    this.rockYo = yo;
-    this.rockRival = rival;
-    this.rockTodos = [yo, rival, ...otros].filter(Boolean);
-    this.rockSp = this.rockTodos.map(() => false);
-    this.rockGolpes = [];
-    this.rockCarga = this.rockTodos.map(() => 0);
-    this.rockFin = false;
-    this.rockT = 0;
-    this.rockHumor = 0.3;
-    this.rockMuestras = [];
-    // los tramos sin notas de cada uno: ahí el rockero deja de tocar
-    const fin = this.song.endTime;
-    this.rockDescansos = this.rockTodos.map((p) => ({ l: descansos(p.track.notes, { fin }), cur: { i: 0 } }));
+    this._iniciaRock(rock, yo, rival, otros);
     rock.monta(document.getElementById('rockbg'));
     // la canción espera a que el escenario esté listo (rockeros armados, shaders y texturas estrenados): si no,
     // los primeros segundos se trababan mientras se preparaba. Con tope, por si el equipo es muy lento.
@@ -311,6 +300,24 @@ export class GameSession {
     await Promise.race([Promise.all([vivo, musica]), new Promise((ok) => setTimeout(ok, 20000))])
       .catch((err) => console.warn('[hero] Batalla de Rock', err));
     this.rockListo = true;
+  }
+
+  // Lo que la escena necesita ir sabiendo de cada uno durante la canción (también en un video, js/video/sesion.js)
+  _iniciaRock(rock, yo, rival = null, otros = []) {
+    this.rock = rock;
+    this.rockYo = yo;
+    this.rockRival = rival;
+    this.rockTodos = [yo, rival, ...otros].filter(Boolean);
+    this.rockSp = this.rockTodos.map(() => false);
+    this.rockGolpes = [];
+    this.rockCarga = this.rockTodos.map(() => 0);
+    this.rockFin = false;
+    this.rockT = 0;
+    this.rockHumor = 0.3;
+    this.rockMuestras = [];
+    // los tramos sin notas de cada uno: ahí el rockero deja de tocar
+    const fin = this.song.endTime;
+    this.rockDescansos = this.rockTodos.map((p) => ({ l: descansos(p.track.notes, { fin }), cur: { i: 0 } }));
   }
 
   // La canción filtrada en graves, medios y agudos con un OfflineAudioContext (lo renderiza el navegador,
@@ -378,6 +385,9 @@ export class GameSession {
     } else if (!this.rock && this.running) await this._preparaRock();
   }
 
+  // El reloj de los efectos (un video lleva el suyo: js/video/sesion.js)
+  _reloj() { return performance.now(); }
+
   _pulsoRock(now) {
     const yo = this.rockYo?.engine, rv = this.rockRival?.engine, T = this.song.tempo;
     if (!yo) return;
@@ -397,7 +407,7 @@ export class GameSession {
       ? (yo.score - rv.score) / Math.max(4000, 0.25 * (yo.score + rv.score))
       : 0.7 * humor + 0.3 * ((yo.multiplier() - 1) / 3);
     // el intervalo real entre cuadros del juego: con él la escena decide cuánto se puede gastar
-    const ahora = performance.now(), dtJuego = this.rockT ? (ahora - this.rockT) / 1000 : 0;
+    const ahora = this._reloj(), dtJuego = this.rockT ? (ahora - this.rockT) / 1000 : 0;
     this.rockT = ahora;
     const D = this.rockDescansos, toca = D.map((d) => !enDescanso(d.l, now, d.cur));
     // con más de dos: el ánimo de cada uno según cuánto lleva respecto del promedio de la sala

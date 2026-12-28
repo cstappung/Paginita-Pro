@@ -45,6 +45,10 @@ const $ = s => (EN_TRABAJADOR ? NADA : document.querySelector(s));
 const nuevoLienzo = (w = 1, h = 1) => { const c = EN_TRABAJADOR ? new OffscreenCanvas(w, h) : document.createElement('canvas'); c.width = w; c.height = h; return c; };
 /* tamaño del lienzo en px CSS, densidad y visibilidad (en el worker los manda la página) */
 const TAM = { w: 0, h: 0, dpr: 1, oculto: false };
+/* un video (js/video/): cuadros de tamaño fijo pedidos uno por uno (`rock.cuadro`), a calidad completa y sin bucle.
+   {abre, sube}: cuánto más ancho mira cada plano y cuánto sube el rockero en el cuadro (fracción del alto). Sin los
+   títulos de la escena: taparían la canción o la cara, y la autopista ya muestra los suyos */
+let VIDEO = null;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const lerp = (a, b, t) => a + (b - a) * t;
 const damp = (a, b, l, dt) => lerp(a, b, 1 - Math.exp(-l * dt));
@@ -4203,10 +4207,12 @@ const director = {
     s.p.x += (Math.sin(t * 1.3) + Math.sin(t * 2.9) * 0.5) * hh + (R() - 0.5) * this.shake * 0.1;
     s.p.y += (Math.sin(t * 1.7 + 1) + Math.sin(t * 3.3) * 0.4) * hh + (R() - 0.5) * this.shake * 0.1;
     camera.position.copy(s.p); camera.lookAt(s.l); if (s.roll) camera.rotateZ(s.roll);
-    if (camera.fov !== s.f) { camera.fov = s.f; camera.updateProjectionMatrix(); }
+    const fov = VIDEO ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(s.f) / 2) * VIDEO.abre)) : s.f;
+    if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
     /* de un jugador la autopista ocupa el centro de la pantalla: el cuadro se corre para que el rockero
        (lo que mira cada plano) quede en el tercio izquierdo, a la vista */
-    if (SOLO() && VPW) camera.setViewOffset(VPW, VPH, Math.round(VPW * (SOLO_CORRE[name] ?? 0.27)), 0, VPW, VPH);
+    if (VIDEO) camera.setViewOffset(VPW, VPH, 0, Math.round(VPH * VIDEO.sube), VPW, VPH);   // vertical: la autopista va abajo
+    else if (SOLO() && VPW) camera.setViewOffset(VPW, VPH, Math.round(VPW * (SOLO_CORRE[name] ?? 0.27)), 0, VPW, VPH);
     else if (camera.view?.enabled && !ED.open) camera.clearViewOffset();
     parts.u.uScale.value = (VPH * renderer.getPixelRatio()) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
   },
@@ -4239,7 +4245,7 @@ function drawOverlay(dt) {
   const T = titles.cur, bOn = barsK > 0.002, bh = H * 0.11 * barsK;
   ovBarras.forEach((m, i) => { m.visible = bOn; m.position.set(W / 2, -(i ? H - bh / 2 : bh / 2), 0); m.scale.set(W, Math.max(bh, 1e-3), 1); });
   OV.n = 0;
-  if (T && OPT.titles && !ED.open) overlayTitle(OV.g, W, H, T);
+  if (T && OPT.titles && !ED.open && !VIDEO) overlayTitle(OV.g, W, H, T);
   for (let i = OV.n; i < OV.m.length; i++) OV.m[i].visible = false;
   return bOn || OV.n > 0;
 }
@@ -5053,14 +5059,14 @@ function render(dt) {
    (detrás de la autopista o en la pantalla del editor) y el bucle corre solo mientras está montada y visible.
    ===================================================================== */
 function layout() {
-  if (!EN_TRABAJADOR) Object.assign(TAM, { w: canvas.clientWidth || innerWidth, h: canvas.clientHeight || innerHeight, dpr: devicePixelRatio || 1 });
+  if (!EN_TRABAJADOR && !VIDEO) Object.assign(TAM, { w: canvas.clientWidth || innerWidth, h: canvas.clientHeight || innerHeight, dpr: devicePixelRatio || 1 });
   const W = TAM.w, H = TAM.h;
   // de fondo (con la autopista encima) se pinta a la escala del nivel de calidad: el juego necesita la GPU
-  const pr = fondo() ? NIVELES[CAL.nivel].escala : Math.min(TAM.dpr, ED.open ? 1.75 : 1.25);
+  const pr = VIDEO ? 1 : fondo() ? NIVELES[CAL.nivel].escala : Math.min(TAM.dpr, ED.open ? 1.75 : 1.25);
   if (W < 2 || H < 2) return;
   VPW = W; VPH = H;
   renderer.setPixelRatio(pr); renderer.setSize(W, H, false); composer.setPixelRatio(pr); composer.setSize(W, H);
-  if (fondo() && CAL.nivel < 3) grade.uniforms.uPx.value.set(1 / (W * pr), 1 / (H * pr)); else grade.uniforms.uPx.value.set(0, 0);
+  if (fondo() && !VIDEO && CAL.nivel < 3) grade.uniforms.uPx.value.set(1 / (W * pr), 1 / (H * pr)); else grade.uniforms.uPx.value.set(0, 0);
   camera.aspect = W / H; camera.updateProjectionMatrix(); edViewOffset(W, H);
   OV.W = Math.round(W * pr); OV.H = Math.round(H * pr); ovCam.right = OV.W; ovCam.bottom = -OV.H; ovCam.updateProjectionMatrix();
 }
@@ -5093,7 +5099,7 @@ const NIVELES = [
 const CAL = { nivel: 0, min: 0, ema: 1 / 60, malo: 0, bueno: 0, acum: 0, cuadros: 0, peor: 0, largos: 0, prueba: 0, inocente: false, alDemasiado: null, externo: false, fallas: [0, 0, 0, 0] };
 const fondo = () => VIVO.on && !ED.open;
 function ponCalidad() {
-  const f = fondo(), N = NIVELES[CAL.nivel];
+  const f = fondo() && !VIDEO, N = NIVELES[CAL.nivel];
   bloom.enabled = !f || N.bloom;
   f && CAL.nivel > 1 ? camera.layers.disable(FINO) : camera.layers.enable(FINO);
   if (bajista) bajista.root.visible = conBajo();
@@ -5203,7 +5209,7 @@ export const rock = {
     if (ED.open) edShut();
     montada = false; if (raf) sueltaCuadro(raf); raf = 0;
     if (!EN_TRABAJADOR) canvas.remove();
-    VIVO.on = false;
+    VIVO.on = false; VIDEO = null;
   },
   /* en el worker: el tamaño del lienzo en la página y si la pestaña está escondida */
   tam(w, h, dpr) { Object.assign(TAM, { w: Math.max(2, w | 0), h: Math.max(2, h | 0), dpr: dpr || 1 }); if (montada) layout(); },
@@ -5275,11 +5281,24 @@ export const rock = {
     MUS.d = null; MUS.ult = -1; CANTO.d = null; CANTO.ult = -1; fuegoReset();
     OPT.bars = false; OPT.cam = 'auto';
     // con varios rockeros de más se empieza un nivel más abajo (el regulador sube si sobra)
-    Object.assign(CAL, { nivel: Math.min(NIVELES.length - 1, (alto ? 2 : 1) + (EXTRAS.length >= 2 ? 1 : 0)), min: alto ? 2 : 0, ema: 1 / 60, malo: 0, bueno: 0, acum: 0, peor: 0, prueba: 0, inocente: false, alDemasiado, externo: false });
+    Object.assign(CAL, { nivel: VIDEO ? 0 : Math.min(NIVELES.length - 1, (alto ? 2 : 1) + (EXTRAS.length >= 2 ? 1 : 0)), min: alto ? 2 : 0, ema: 1 / 60, malo: 0, bueno: 0, acum: 0, peor: 0, prueba: 0, inocente: false, alDemasiado, externo: false });
     if (VIVO.solo && !alto) traeBajista();
     battle.start(); ponCalidad();
     { const n = k => ({ nombre: ROCKERS[k].name, color: ROCKERS[k].ui }); ESC.nombres(rival ? [n(OPT.L), n(OPT.Rr)] : [n(OPT.L), n(OPT.L)]); ESC.logo(7); }
     await estrena();
+  },
+  /* un video: la escena a `w`×`h`, sin bucle ni regulador; cada cuadro se pide con `cuadro`. Termina con `desmonta` */
+  async video({ yo, w, h, abre = 1, sube = 0 }) {
+    if (ED.open) edShut();
+    if (raf) sueltaCuadro(raf); raf = 0;
+    VIDEO = { abre, sube }; Object.assign(TAM, { w, h, dpr: 1 });
+    montada = true; layout();
+    await this.enVivo({ yo });
+  },
+  /* avanza `dt` segundos y, si `pinta`, dibuja: el lienzo vale hasta que se vuelve a ceder el hilo */
+  cuadro(dt, pinta = true) {
+    step(dt); if (pinta) render(dt);
+    return canvas;
   },
   /* el nivel de calidad del fondo (0 el mejor), por si alguien quiere mirarlo */
   get nivel() { return CAL.nivel; },
