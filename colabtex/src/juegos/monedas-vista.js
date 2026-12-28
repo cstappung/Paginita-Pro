@@ -6,7 +6,7 @@ import { JUEGOS } from "./motor.js";
 import { avatarMarco, quien, marcoDeUid } from "./perfil-vista.js";
 import {
   topMonedas, monedasDe, formatoMonedas, TARIFA, PESO, VALOR_NIVEL, NOMBRE_NIVEL,
-  RECORD, diaChile, rachaHoy, pagoDia, PAGO_DIA, TOPE_DIA, PAGO_CLUB, TOPE_CLUB_DIA, TOPE_BBTAN_DIA, PODIO
+  RECORD, diaChile, rachaHoy, pagoDia, PAGO_DIA, TOPE_DIA, PAGO_CLUB, TOPE_CLUB_DIA, TOPE_BBTAN_DIA, PODIO, PAGO_MAREA
 } from "./monedas.js";
 import { MOTOR } from "./prodrop-cartas.js";
 import { TIENDA, PRECIO_TIENDA, HALLOWEEN, NAVIDAD, RAREZAS_HW, RAREZAS_NV, tiendaHalloweenAbierta, tiendaNavidadAbierta, leeRegalo } from "./tienda.js";
@@ -39,6 +39,7 @@ const PARTES = [
   ["records", "📈", "Récords", "una vez por modalidad del club con marca"],
   ["club", "🕹️", "Partidas del club", `de 15 a 25 por partida, hasta ${TOPE_CLUB_DIA} al día por juego`],
   ["podios", "👑", "Podios", "500 · 250 · 100 por quitarle el puesto a alguien"],
+  ["misiones", "🌊", "La misión del Balneario", `${formatoMonedas(PAGO_MAREA[0])} la primera vez y ${formatoMonedas(PAGO_MAREA[1])} después, una vez al día (Yemas 2, en una sala)`],
   ["logros", "🎖️", "Logros", "15 · 40 · 100 · 250 según dificultad"],
   ["dias", "🔥", "Recompensa diaria", `${pagoDia(1)} el primer día, +${PAGO_DIA} por día seguido hasta ${pagoDia(TOPE_DIA)}`],
   ["referidos", "🤝", "Referidos", "5000 por el código que usaste y 5000 por cada persona que usó el tuyo"],
@@ -66,6 +67,7 @@ function loQueMasPaga() {
   const clubTop = Object.entries(PAGO_CLUB).sort((a, b) => b[1] - a[1])[0];
   return [
     { i: "🤝", t: "Traer a alguien con tu código", s: "y otras tantas para quien entra", n: PREMIO_REFERIDO },
+    { i: "🌊", t: "Cumplir la misión del Balneario en Yemas 2", s: `en una sala, la primera vez · después ${formatoMonedas(PAGO_MAREA[1])}, una vez al día`, n: PAGO_MAREA[0] },
     { i: "🔥", t: "Recompensa diaria", s: `desde el ${TOPE_DIA}.º día seguido`, n: pagoDia(TOPE_DIA) },
     { i: "👑", t: "Quitarle el 1.er puesto a alguien", s: `en una tabla del club · 2.º ${PODIO[2]}, 3.º ${PODIO[3]}`, n: PODIO[1] },
     { i: "🎖️", t: "Un logro legendario", s: `difícil ${VALOR_NIVEL[3]}, medio ${VALOR_NIVEL[2]}, fácil ${VALOR_NIVEL[1]}`, n: VALOR_NIVEL[4] },
@@ -114,7 +116,7 @@ function detalleHtml(yo) {
   /* Por juego */
   const juegos = Object.entries(yo.porJuego || {}).filter(([j]) => !juegoOculto(j))
     .map(([j, x]) => ({ j, x, n: Object.values(x).reduce((a, b) => a + b, 0) })).filter(x => x.n > 0).sort((a, b) => b.n - a.n);
-  const ETQ = { partidas: "partidas", victorias: "victorias", records: "récords", club: "partidas del club", podios: "podios", logros: "logros" };
+  const ETQ = { partidas: "partidas", victorias: "victorias", records: "récords", club: "partidas del club", podios: "podios", misiones: "misión", logros: "logros" };
   const desglose = x => Object.entries(ETQ).filter(([k]) => x[k]).map(([k, t]) => `${t} ${formatoMonedas(x[k])}`).join(" · ");
   const totalJuegos = juegos.reduce((a, b) => a + b.n, 0);
   /* En qué gastaste */
@@ -256,6 +258,8 @@ export function crearMonedas({ uid, datos, perfil, colorDe }) {
           <h3>Podios</h3>
           <p>Quitarle a otra persona un puesto del podio de una tabla del club (o de Yemas zombis) paga, cada vez:</p>
           <ul class="jg-mo-pesos">${[1, 2, 3].map(n => `<li><span>${["", "🥇 Primer", "🥈 Segundo", "🥉 Tercer"][n]} puesto</span><b>${PODIO[n]} ${MONEDA}</b></li>`).join("")}</ul>
+          <h3>🌊 La misión del Balneario</h3>
+          <p>En Yemas 2, devolverle el huevito a la Reina de la Marea jugando en una sala paga ${formatoMonedas(PAGO_MAREA[0])} la primera vez y ${formatoMonedas(PAGO_MAREA[1])} las siguientes, a lo más una vez al día. Cobran todos los que estén en la partida.</p>
           <h3>🔥 Recompensa diaria</h3>
           <p>Se reclama con el botón de arriba del top de monedas, una vez al día. El primer día paga ${pagoDia(1)}, y cada día seguido ${PAGO_DIA} más: ${[1, 2, 3, 4].map(n => formatoMonedas(pagoDia(n))).join(", ")} y desde ahí ${formatoMonedas(pagoDia(TOPE_DIA))} cada día. Si un día no la reclamas, vuelve a ${pagoDia(1)}. El día cambia a medianoche de Chile.</p>
           <h3>En qué se gastan</h3>

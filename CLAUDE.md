@@ -90,7 +90,7 @@ Room games (read `colabtex/src/juegos/CLAUDE.md` too):
 | Tetris (room and Tetris Club, Batalla ELO, ex VS Bots, furia, pantalla completa, acomodar pantalla) | `juegos/club/tetris/CLAUDE.md` |
 | Circuit Breakers (worms) | `juegos/worms/CLAUDE.md` |
 | Yemas (shooter, zombis, voz) | `juegos/yemas/CLAUDE.md` |
-| Yemas 2 | `juegos/yemas2/CLAUDE.md` |
+| Yemas 2 (huevito, Reina: + `HUEVITO.md`) | `juegos/yemas2/CLAUDE.md` |
 | Clue | `juegos/clue/CLAUDE.md` |
 | ¡Canta, Pollo! (interrogatorio) | `juegos/cantapollo/CLAUDE.md` |
 | Pro BoxHead (boxhead, zombis, diablos) | `juegos/boxhead/CLAUDE.md` |

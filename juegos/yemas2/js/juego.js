@@ -33,7 +33,7 @@ const MAR = {
   hitos: {
     avestruz: ['Viene el Buzo', 'córrete cuando baje el ancla', 'rojo', 'plaga'],
     clueca: ['Despertó el Almirante', 'dispárale cuando se asome; salta cuando caiga', 'rojo', 'clueca'],
-    cayo: ['Cayó el Almirante', 'vuelve al faro y toca la sirena', 'yema', 'revienta'],
+    cayo: ['Cayó el Almirante', 'queda despertar la sirena del faro', 'yema', 'revienta'],
     amanece: ['Amaneció en Cáscara Brava', 'misión cumplida', 'yema', 'amanece'],
   },
 };
@@ -270,7 +270,7 @@ export class Juego {
 
   termina() {
     if (this.fin) return;
-    this.fin = { ronda: this.ronda, tiempo: this.tiempo, puntos: this.yo.puntos, bajas: this.yo.bajas, cabezas: this.yo.cabezas, caidas: this.yo.caidas, revividos: this.yo.revividos, alba: this.E.paso >= 9 };
+    this.fin = { ronda: this.ronda, tiempo: this.tiempo, puntos: this.yo.puntos, bajas: this.yo.bajas, cabezas: this.yo.cabezas, caidas: this.yo.caidas, revividos: this.yo.revividos, alba: this.E.paso >= 9, marea: this.E.mq?.f === 5 };
     this.suena('fin');
     this.alFin?.(this.fin);
   }

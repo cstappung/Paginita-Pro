@@ -59,6 +59,7 @@ export const metrosDe = (x, z) => { let m = 0, d = 1e9; RUTA.forEach(([a, b], i)
 T_MUELLE.forEach(t => { t.s = metrosDe(1.6, t.z) - 2.6; }); // aquí se atasca el carrito
 export const PARADAS = [0, metrosDe(0, 28), metrosDe(2, 0), metrosDe(0, -46)], PLAZA = metrosDe(0, -50.5), EMBOSCADA = metrosDe(3, 13);
 export const CARRITO = { cerca: 3.4, traba: 2.3, vel: 0.85, extra: 0.2, tope: 1.45, final: 0.62, espera: 14, atras: 0.4, vida: 100, cura: 5, calma: 4.5 };
+export const LLEGAN = [2.2, 1.6, 1.25, 1.05]; // segundos entre un enemigo y otro mientras se empuja, según cuántos juegan
 export const PORTONES = ['mercado', 'arco', 'muelle', 'molinete']; // los que la Reina bota al despertar
 
 // ── Acto 4: la Reina ──

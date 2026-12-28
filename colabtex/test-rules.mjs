@@ -698,10 +698,27 @@ console.log("— Monedas: partidas del club y podios —");
   await denied("ni un puesto 4", () => cobra(fila.partida, { c: "club-bbtan-rondas", p: 4, q: "usuarioOtro1" }));
   await allowed("A cobra el podio de su récord", () => cobra(fila.partida, { c: "club-bbtan-rondas", p: 1, q: "usuarioOtro1" }));
   await denied("y no lo cobra dos veces", () => cobra(fila.partida, { c: "club-bbtan-rondas", p: 1, q: "usuarioOtro2" }));
+  // la misión del Balneario (Yemas 2): una vez por día, y solo de una partida que terminó así
+  const mar = async (k, extra, fin) => {
+    await set(ref(db, `partidas/${k}`), Object.assign({ juego: "yemas2", estado: "jugando", anfitrion: ua.uid, nombre: "A", semilla: 1, cupo: 4, mapa: "balneario", at: Date.now() - 3600000, jugadores: { [ua.uid]: { nombre: "A", orden: 0 } } }, extra));
+    if (fin) await set(ref(db, `partidas/${k}/fin`), fin);
+  };
+  const bien = { ganador: "eq:granja", motivo: "marea", at: Date.now() }, z = Date.now().toString(36);
+  const marea = (n, dia, p) => set(ref(db, `mareas/${ua.uid}`), { n, dia, p, at: serverTimestamp() });
+  await mar("mareaSinFin" + z, {}, null); await mar("mareaMal" + z, {}, { ganador: "", motivo: "cocinados", at: 1 }); await mar("mareaNidal" + z, { mapa: "nidal" }, bien);
+  await mar("mareaCorta" + z, { at: serverTimestamp() }, bien); await mar("mareaA" + z, {}, bien); await mar("mareaB" + z, {}, bien);
+  for (const [t, k] of [["sin terminar", "mareaSinFin"], ["perdida", "mareaMal"], ["de otro mapa", "mareaNidal"], ["de un minuto", "mareaCorta"], ["que no existe", "mareaNada"]])
+    await denied(`la marea no se cobra con una partida ${t}`, () => marea(1, hoy, k + z));
+  await denied("ni dos de una vez", () => marea(2, hoy, "mareaA" + z));
+  await denied("ni con fecha de mañana", () => marea(1, hoy + 1, "mareaA" + z));
+  await allowed("A cobra la misión del Balneario", () => marea(1, hoy, "mareaA" + z));
+  await denied("y no otra vez el mismo día", () => marea(2, hoy, "mareaB" + z));
+  await denied("ni borra el registro para volver a cobrar 10.000", () => remove(ref(db, `mareas/${ua.uid}`)));
   // una sola prueba por récord (PRO DEFENDER): el dueño borra la que ya no nombra su fila, nunca la vigente
   await prueba("club-bbtan-rondas", "partidaA0", {}).catch(() => {});
   await denied("A no borra la prueba de su récord vigente", () => remove(ref(db, `soloPruebas/club-bbtan-rondas/${ua.uid}/${fila.partida}`)));
   await loginAs(B);
+  await denied("B no cobra la marea a nombre de A", () => set(ref(db, `mareas/${ua.uid}`), { n: 2, dia: hoy, p: "mareaB" + z, at: serverTimestamp() }));
   await denied("B no cobra a nombre de A", () => set(ref(db, `podios/${ua.uid}/x123456`), { c: "club-bbtan-rondas", p: 1, q: "usuarioOtro1", at: serverTimestamp() }));
   await denied("B no borra las pruebas de A", () => remove(ref(db, `soloPruebas/club-bbtan-rondas/${ua.uid}/partidaA0`)));
   await loginAs(A);

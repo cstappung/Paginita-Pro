@@ -22,7 +22,7 @@ Co-op zombies for 1 to 4, two maps («El Nidal», an abandoned egg hatchery, and
 ## The room
 
 - **One frame directs** (the lowest seat present, `Red.dirige`): it runs `Direccion` and its state travels in `zb`. If it leaves, the next seat `adopta`s the last `zb`. Everybody else asks with hits: `z:<id>` for damage, `p:<what>` for a purchase, `u:<uid>` for a revive done. The answer comes back as an `ok`/`no` event, so **points are only charged on `ok`**.
-- The log carries only what decides the end: `ronda` (only the next one counts), `muere` (with points and kills), `alba`. It ends when everyone is out at once. Round 10 (`Y2_META`) or the dawn is a win for the whole team (`eq:granja`), except whoever left.
+- The log carries only what decides the end: `ronda` (only the next one counts), `muere` (with points and kills), `alba`, and in the balneario `cuenta` (each player's points when the egg is handed over) and `marea`, which ends the match. Otherwise it ends when everyone is out at once. Round 10 (`Y2_META`) or the dawn is a win for the whole team (`eq:granja`), except whoever left.
 - The map is the room option `mapa` (`Y2_MAPAS`, `mapaYemas2` in `motor.js`), so the postman sets the frame's `src` only once the game is known. Alone, the menu picks it (`y2.mapa`) and **reloads**: nothing swaps maps live.
 - The record is `soloRanks/yemas-zombis-<nidal|balneario>` (round, then time), apart from the room's row in `ranks/yemas2`. Playing outside a room is not ranked.
 - A hit in `g` must start with a ms timestamp, and `q`, `n`, `x2` belong to `yemas-red.js`: do not use those names in the state for anything else.
@@ -48,7 +48,7 @@ Co-op zombies for 1 to 4, two maps («El Nidal», an abandoned egg hatchery, and
 - **La Burbujera** (box only here) shuts up to three enemies in a bubble: state `burbuja`, which floats, bites nobody and bursts alone, by touch or by any hit (`pincha`), hurting those near. The Admiral and the Diver do not fit (`CABE`).
 - **La Centella** (secret mission only, never in the box) fires a harpoon whose lightning jumps between enemies (`cadena` in `tiros.js`) and stays stuck a while (`b.fijo`).
 - Events of the director used by this map: `w` bubble burst, `m` bell, `z` lightning. `p` was already the power-up.
-- The visible mission: power, three lenses, hold the lighthouse 60 s within `FARO_CERCA`, the Admiral, the siren: dawn.
+- **The mission of this map is its goal** («El huevito de la Reina»): completing it ends the match for everyone and pays coins. See `HUEVITO.md`, next to this file, before touching it.
 
 ## The horde
 
@@ -93,11 +93,11 @@ Co-op zombies for 1 to 4, two maps («El Nidal», an abandoned egg hatchery, and
 2. The «Alborada», built at the bench from three pieces: the horn (shoot it down in reception), the tuning fork (the three jars, left to right, from the least liquid to the most) and the sun (forged in the boiler).
 3. The mission, `E.paso`: 1 power, 2 the three heaters (opens the silo and the Prensa), 3 the Alborada, 5 the four dials with the times of the four clocks, 6 three nests filled with 18 souls each within 7 m, 7 the boss «La Clueca», 8 it falls, 9 fire the Alborada at the weathercock: dawn, and all six drinks.
 4. Six notes that tell the story and hint at the above (`NOTAS_TEXTO`; the second map has its own, `NOTAS_MAR`).
-5. Balneario, `E.mi`: shoot three bottles with messages (kiosk roof, a shelf in the arcade, the red boat), ring the four pier bells in the order the buoys light up (`cancion(semilla)`, a wrong one starts over), take the old harpoon that comes up at the end of the pier, set it on the beach lightning rod and stay within 11 m for 40 s, then build the Centella at the shipyard bench. Rules in `direccion.js`, drawing in `balneario/secreto.js`.
+5. The balneario's whole mission: `HUEVITO.md`.
 
 ## Testing it
 
-- `tests/yemas2-{mapa,zombis,especiales,partida,armas,movil,balneario,balneario-reglas}.test.cjs`: every usable thing can be reached, no furniture inside another, the horde reaches every room, the whole mission, the reducer.
+- `tests/yemas2-{mapa,zombis,especiales,partida,armas,movil,balneario,balneario-reglas,marea}.test.cjs`: every usable thing can be reached, no furniture inside another, the horde reaches every room, the whole mission, the reducer.
 - In the browser, `window.__y2`: `manual = true` stops the clock, `entra()`, `paso(dt, n)`, `juego`. `?mapa=nidal|balneario`, `?calidad=alta|media|baja`; touch starts in `baja`.
 - The cover is `portadas/guiones/yemas2.cjs`. `graba.cjs` draws with the processor, which is too slow for this game on Windows: preload a script that launches Chrome with `--use-angle=d3d11`.
 

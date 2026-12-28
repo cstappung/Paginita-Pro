@@ -32,7 +32,7 @@ export class Marea {
   }
   // Los sucesos que le tocan al huevito no salen a la red como mordidas.
   traga(e) {
-    if (e[0] === 'b' && e[1] === HUEVO) { this.huevo(4 + e[2] * 0.03); return true; }
+    if (e[0] === 'b' && e[1] === HUEVO) { this.huevo(3 + e[2] * 0.02); return true; }
     if (e[0] === 'x' && this.presas([]).length) { const p = B.enRuta(this.m.cz.s); if (Math.hypot(e[1] - p.x, e[3] - p.z) < e[4]) this.huevo(12); }
     return false;
   }
@@ -108,7 +108,9 @@ export class Marea {
   }
   /** Cuántos enemigos puede haber: aquí no hay rondas, siguen llegando. */
   llueve(tope, dt) {
-    const h = this.d.h; h.plaga = false; h.total = 10; h.quedan = h.vivos() < tope ? 1 : 0; h.sig = Math.min(h.sig, 1.4); void dt;
+    const h = this.d.h, n = Math.max(1, Math.min(4, this.d.nj || 1)); h.plaga = false; h.total = 10; this.pausa = (this.pausa || 0) - dt;
+    if (this.cayendo && !h.quedan) this.pausa = B.LLEGAN[n - 1] * Math.max(0.7, 1 - Math.max(0, this.d.ronda - 10) * 0.012); // recién llegó uno
+    h.quedan = h.vivos() < tope && this.pausa <= 0 ? 1 : 0; this.cayendo = h.quedan; h.sig = Math.min(h.sig, 0.2);
     if ((this.d.caidas > 2) && (this.afloja = (this.afloja || 40) - dt) <= 0) { this.afloja = 40; this.d.caidas = 1; }
   }
   mira() { const e = this.m.es, n = B.ESPEJOS.length; let i = e.i; while (i === e.i) i = Math.floor(this.d.azar() * n); e.i = i; e.t = 3.4 - e.k * 0.28; }
@@ -172,7 +174,7 @@ export class Marea {
     return this.d.h.l.some(z => z.est !== 'muere' && z.est !== 'burbuja' && z.est !== 'sale' && z.ven == null && z.y < 1.4 && Math.hypot(z.x - p.x, z.z - p.z) < B.CARRITO.traba);
   }
   empuja(dt, pie, final = false) {
-    const { d, m } = this, c = m.cz, Q = B.CARRITO, p = B.enRuta(c.s); if (!final) this.llueve(Math.min(22, 7 + 2 * pie.length + Math.floor(d.ronda / 4)), dt);
+    const { d, m } = this, c = m.cz, Q = B.CARRITO, p = B.enRuta(c.s); if (!final) this.llueve(Math.min(20, 4 + 3 * pie.length + Math.floor(d.ronda / 5)), dt);
     if (this.vuelve) { c.n = -2; c.s = Math.max(B.PARADAS[c.k], c.s - dt * 5); if (c.s <= B.PARADAS[c.k]) { this.vuelve = 0; c.n = 0; } return; }
     const n = pie.filter(j => Math.hypot(j.x - p.x, j.z - p.z) < Q.cerca && j.y < 1.4).length;
     if (n && this.golpe > Q.calma && c.h < Q.vida) c.h = Math.min(Q.vida, c.h + Q.cura * dt);
@@ -180,7 +182,7 @@ export class Marea {
     if (this.trabado(p)) { c.n = -1; return; } c.n = n; const a = c.s, tope = final ? B.LARGO : B.PLAZA;
     c.s = Math.min(tope, c.s + Math.min(Q.tope, Q.vel + Q.extra * (n - 1)) * (final ? Q.final : 1) * dt); if (final) { if (a < tope && c.s >= tope) this.avisa('orilla'); return; }
     for (let k = c.k + 1; k < B.PARADAS.length; k++) if (c.s >= B.PARADAS[k]) { c.k = k; c.h = Math.min(Q.vida, c.h + 30); this.avisa('parada', k); const q = B.enRuta(c.s + 3); d.suelta('despensa', q.x, 0, q.z); }
-    if (!m.em && c.s >= B.EMBOSCADA) { m.em = 1; const q = B.enRuta(c.s); this.avisa('emboscada'); this.crias(8 + 2 * pie.length, q.x, q.z); d.h.avest = 1; }
+    if (!m.em && c.s >= B.EMBOSCADA) { m.em = 1; const q = B.enRuta(c.s); this.avisa('emboscada'); this.crias(5 + 3 * pie.length, q.x, q.z); d.h.avest = 1; }
     B.T_MUELLE.forEach((t, i) => { if (a < t.s && c.s >= t.s && !m.te.length) { m.te = [this.te(20 + i)]; this.avisa('corta', i); } });
     if (d.azar() < dt / 50 && c.s > B.PARADAS[1]) d.h.avest = 1;
     if (c.s >= tope) { m.f = 3; m.re.fa = 1; m.re.l = 2; m.re.h = 1; m.t = B.CINE.reina; c.h = Q.vida; c.n = 0; d.barre('bomba'); this.avisa('reina'); }

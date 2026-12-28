@@ -86,8 +86,8 @@ export class MareaVista {
       case 'tironea': this.radio('tironea'); this.suena('mq-ruge', R.ojo, 1.4); this.R('duele', 1.6); this.reventon(R.punta || R.ojo); tiembla(R.ojo, 0.8, 60); if (yo.est === 'pie') pa.gana(500); break;
       case 'libre': this.radio('libre'); this.R('duele', 1.6); R.ruge(1.4); R.suelta(); this.suena('mq-arranca', R.ojo, 1.6); this.reventon(R.punta || R.ojo); this.levanta(); if (yo.est === 'pie') pa.gana(1000); break;
       case 'orilla': this.radio('orilla'); this.suena('mq-parada'); hud.anuncia('Entrégale el huevito', 'en la orilla, junto al carrito', 'yema', 5); break;
-      case 'entrega': this.levanta(); this.quien = e[0]; break;
-      case 'fin': pa.gana(5000); if (pa.D) pa.red.accion('marea'); break;
+      case 'entrega': this.levanta(); this.quien = e[0]; if (!pa.red.mirando) pa.red.accion('cuenta', { pts: yo.puntos, zk: yo.bajas }); break;
+      case 'fin': pa.gana(5000); break;
     }
   }
   R(que, f) { this.reina[que]?.(f); }
@@ -101,6 +101,12 @@ export class MareaVista {
   }
 
   // ── cada cuadro ──
+  // Devuelto el huevito, la partida termina para todos. A solas basta con
+  // mostrar el final; en una sala lo anota quien dirige y, si se fue, cualquiera.
+  cierra(dt) {
+    const pa = this.pa, a = this.fin ||= { t: 3.2, n: 0 }; if (pa.fin || (a.t -= dt) > 0) return; a.t = 4; a.n++;
+    if (pa.red.local) pa.termina(); else if (!pa.red.mirando && (pa.D || a.n > 2)) pa.red.accion('marea');
+  }
   paso(dt, E, pa) {
     const m = E.mq, yo = pa.yo; if (!m) return; this.t += dt; const fx = dt > 0 ? pa.fx : null, cam = pa.camara.position, c = m.cz; this.m = m; if (!dt) { if (this.cine) return; }
     this.escena(dt, m); const u = this.u, cual = this.cine;
@@ -115,6 +121,7 @@ export class MareaVista {
     this.brazos.paso(dt, m.te, fx); this.ult ||= {}; for (const q of this.brazos.blancos) this.ult[q.id.slice(1)] = { x: q.x, y: q.y, z: q.z }; bl.push(...this.brazos.blancos); const vj = pa.mundo.vivo.secreto.viejo, g = this.brazos.agarra;
     if (g) { vj.visible = true; vj.position.set(g.x, g.y, g.z); vj.rotation.set(1.2, g.yaw + this.t * 0.3, 0.4); this.suelto = 0; } else if (E.mi.a === 1) { this.suelto = Math.min(1, (this.suelto ?? 1) + dt / 0.9); const k = this.suelto; vj.position.x = ARPON.x; vj.position.z = ARPON.z; if (k < 1) vj.position.y = 0.9 + (1 - k) * (1 - k) * 9; vj.rotation.set(-0.14, 0, (1 - k) * 5); }
     // actos 3 y 4
+    if (m.f === 5) this.cierra(dt);
     const final = m.f >= 4, plaza = m.f === 3; this.carro.cuida = plaza && m.re.fa >= 3; if (m.f === 1 && u > 9 && cual) { if (!this.carro.dest) { this.suena('desliza'); this.radio('lona'); } this.carro.destapa(); } if (final) actuaFinal(this, u, dt); this.carro.paso(dt, c, m.f, fx);
     if (m.f === 2 || (plaza && m.re.fa === 4)) { const s = this.carro.s; if (Math.floor(s / 1.24) !== this.tr) { this.tr = Math.floor(s / 1.24); if (c.n > 0) this.suena('mq-riel', this.carro.H, 0.9); } }
     let mira = plaza || final ? { x: yo.p.x, y: yo.p.y + 1.5, z: yo.p.z } : null; if (final) mira = u < 12.6 ? { ...this.carro.H } : { x: this.carro.H.x, y: 0, z: -60 }; else if (cual === 'fase4' && u > 3) mira = { x: this.carro.x, y: 1, z: this.carro.z }; this.reina.paso(dt, m.f, m.re, mira, fx); bl.push(...this.reina.blancos);

@@ -15,6 +15,8 @@ import { crearDirecto, OK_MS } from "./yemas-red.js";
      lo comprado del mapa. Nunca pasa por la base.
    - **Al registro va solo lo que decide el final**: cada `ronda` nueva (la
      escribe quien dirige), cada `muere` (su dueño) y el `alba`.
+     `cuenta` guarda los puntos de quien llega vivo al final de la misión del
+     Balneario y `marea` la cierra: con ella la partida termina para todos.
    - **La configuración espera a que la sala arranque**: el asiento decide el
      aspecto y quién dirige.
    - La barra de voz es la de la sala (`voz-barra.js`); el marco avisa cuándo
@@ -66,6 +68,8 @@ export function crearYemas2({ uid, pid, jugar, terminar, mirando }) {
     else if (d.tipo === "muere") anota({ t: "muere", uid, pts: ent(d.pts, 1e8), zk: ent(d.zk, 1e6), r: ent(d.r, 1e4) });
     else if (d.tipo === "ronda" && Number.isInteger(d.r) && d.r === (est?.ronda || 1) + 1) anota({ t: "ronda", uid, r: d.r });
     else if (d.tipo === "alba" && !est?.alba) anota({ t: "alba", uid });
+    else if (d.tipo === "cuenta") anota({ t: "cuenta", uid, pts: ent(d.pts, 1e8), zk: ent(d.zk, 1e6) });
+    else if (d.tipo === "marea" && est?.fase === "jugando") anota({ t: "marea", uid });
   }
 
   // ---------- el directo ----------
