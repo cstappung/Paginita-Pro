@@ -31,7 +31,7 @@ void main(){ vec3 d=normalize(vD); float y=max(d.y,0.); vec2 q=d.xz/(y+.16)*.8, 
 
 // ---- la tierra de alrededor ----
 const TIERRA = [[-260, 50, 260, 260, 0, .6], [46, -26, 260, 260, 0, .8], [-260, 0, -50, 260, 0, .5], [-260, -30, -56, 0, -1.65, .16], [-260, -60, -56, -30, 0, .5], [-56, -70, -20, -60, 0, .7]];
-const DENTRO = [[-50, 0, 46, 50, -.6], [18, -26, 46, 0, -.6], [-56, -60, -20, -30, -.6], [-56, -30, -9, 0, -2.3], [22, -58, 46, -26, -1.2]];
+const DENTRO = [[-50, 0, 46, 50, -.6], [18, -26, 46, 0, -.6], [-56, -60, -20, -30, -.6], [-56, -30, -9, 0, -2.3], [-56, -30.3, -49.9, .3, -2.3], [22, -58, 46, -26, -1.2]];
 export function alto(x, z) {
   let h = -9; const f = (q, y, p) => { const dx = Math.max(q[0] - x, x - q[2], 0), dz = Math.max(q[1] - z, z - q[3], 0), d = Math.hypot(dx, dz); h = Math.max(h, y - d * p); };
   for (const q of TIERRA) f(q, q[4], q[5]); for (const q of DENTRO) { if (x > q[0] && x < q[2] && z > q[1] && z < q[3]) return q[4]; }

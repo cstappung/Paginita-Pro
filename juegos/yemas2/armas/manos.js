@@ -14,6 +14,18 @@ export const tomaNueva = () => ({ h: 'raiz', p: new THREE.Vector3(), q: new THRE
 export function copia(a, b) { a.h = b.h; a.p.copy(b.p); a.q.copy(b.q); for (let i = 0; i < 15; i++) a.d[i].copy(b.d[i]); return a; }
 export function mezcla(a, b, t, dedos = t) { if (t > 0) { a.p.lerp(b.p, t); a.q.slerp(b.q, t); } if (dedos > 0) for (let i = 0; i < 15; i++) a.d[i].slerp(b.d[i], dedos); return a; }
 
+// El mismo truco para una mano: guarda la diferencia con donde estaba y la suelta en `dura` segundos.
+export class RestoMano {
+  constructor(dura = .2) { this.u = tomaNueva(); this.r = tomaNueva(); this.t = 1; this.dura = dura; this.hay = false; }
+  paso(s, corte, dt) {
+    const { u, r } = this;
+    if (corte && this.hay) { r.p.copy(u.p).sub(s.p); r.q.copy(u.q).multiply(q.copy(s.q).invert()); for (let i = 0; i < 15; i++) r.d[i].copy(s.d[i]).invert().multiply(u.d[i]); this.t = 0; }
+    if (this.t < 1) { this.t = Math.min(1, this.t + dt / this.dura); const k = 1 - this.t * this.t * (3 - 2 * this.t); s.p.addScaledVector(r.p, k); s.q.premultiply(q.identity().slerp(r.q, k)); for (let i = 0; i < 15; i++) s.d[i].multiply(q.identity().slerp(r.d[i], k)); }
+    copia(u, s); this.hay = true; return s;
+  }
+  quieto() { this.t = 1; this.hay = false; }
+}
+
 const ABAJO = new THREE.Vector3(0, -1, 0), v = new THREE.Vector3(), q = new THREE.Quaternion(), m = new THREE.Matrix4(), UNO = new THREE.Vector3(1, 1, 1);
 export class Mano {
   constructor(M, izquierda) {

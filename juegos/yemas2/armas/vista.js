@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { ARSENAL, LANZABLES } from 'yemas2/arsenal';
 const sello = new URL(import.meta.url).search, trae = (r) => import(new URL(r + sello, import.meta.url).href);
-const [{ baja, arma, listo, tomas }, { Mano, tomaNueva, copia, mezcla, lleva }, { Particulas, Caidos, HUMO, CHISPA, ESTRELLA, HALO, ONDA, LENGUA }, { evalua, tramo, suave, tope, hacia, Resorte }, { guion }, { SACA, BAJA, ACCIONES }] = await Promise.all(['./modelos.js', './manos.js', './efectos.js', './pistas.js', './guiones.js', './acciones.js'].map(trae));
+const [{ baja, arma, listo, tomas }, { Mano, RestoMano, tomaNueva, copia, mezcla, lleva }, { Particulas, Caidos, HUMO, CHISPA, ESTRELLA, HALO, ONDA, LENGUA }, { evalua, tramo, suave, tope, Resorte, Resto }, { guion }, { SACA, BAJA, ACCIONES }] = await Promise.all(['./modelos.js', './manos.js', './efectos.js', './pistas.js', './guiones.js', './acciones.js'].map(trae));
 
 const G = Math.PI / 180, V3 = () => new THREE.Vector3(), CERO = [0, 0, 0, 0, 0, 0], IDENT = new THREE.Quaternion(), azar = (a, b) => a + (b - a) * Math.random(), NADA = 1e-4, UNO = new THREE.Vector3(1, 1, 1);
 const entre = (L, p) => L.some(([a, b]) => p >= a && p < b), dentro = (b) => { const v = V3(); for (let x = b; x?.isBone; x = x.parent) v.add(x.userData.reposo); return v; };
@@ -28,9 +28,9 @@ export function crearVista({ escena, camara, calidad = 'media', alSonar = () => 
   const par = new Particulas(calidad === 'baja' ? 36 : 80), caidos = new Caidos(raiz); raiz.add(par.m);
   const armas = new Map(); let id = null, clave = '', a = null, g = null, d = null, T = null, der = null, izq = null, vivo = true;
   const golpe = new Resorte(6, 330, 25), vaiven = new Resorte(6, 120, 15), arrastre = new Resorte(2, 90, 13); vaiven.x[1] = 0;
-  let saca = 1, bajando = -1, ap = 0, t = 0, fase = 0, rec = null, recPeso = 0, pAntes = 0, ciclo = 9, abierto = false, aprieta = 0, calor = 0, humea = 0, mejorada = false, tiro = 0, enElAire = false, atras = 0, luzT = 9, tr = null, ex = null, sube = null, gacho = 0;
+  let saca = 1, bajando = -1, ap = 0, t = 0, fase = 0, rec = null, recS = 0, recV = 0, pAntes = 0, ciclo = 9, abierto = false, aprieta = 0, calor = 0, humea = 0, mejorada = false, tiro = 0, enElAire = false, atras = 0, luzT = 9, tr = null, ex = null, sube = null, cola = null, seVe = false, teniaObj = false; const vuelven = [];
   const capa = new Float64Array(6), w6 = new Float64Array(6), h6 = new Float64Array(6), P = V3(), E = new THREE.Euler(0, 0, 0, 'YXZ'), Q = new THREE.Quaternion(), B = new THREE.Matrix4(), codo = V3(), u = V3(), w = V3();
-  const tI = tomaNueva(), tA = tomaNueva(), tB = tomaNueva(), tD = tomaNueva(), tUlt = tomaNueva(); let vuelve = 0, amS = 0;
+  const tI = tomaNueva(), tA = tomaNueva(), tB = tomaNueva(), tD = tomaNueva(), restoArma = new Resto(6), restoIzq = new RestoMano(.24), restoDer = new RestoMano(.2); let amS = 0, sacaD = .4;
 
   function manos() { const M = listo('manos'); if (!M || der) return; der = new Mano(M, false); izq = new Mano(M, true); raiz.add(der.fuera, izq.fuera); }
   function muestra() {
@@ -86,14 +86,22 @@ export function crearVista({ escena, camara, calidad = 'media', alSonar = () => 
     G0.visible = !K.ve?.[''] || entre(K.ve[''], q); for (const n in K.ve) if (n && o.huesos[n]) o.huesos[n].scale.setScalar(entre(K.ve[n], q) ? 1 : NADA); G0.updateMatrixWorld(true);
   }
 
+  const LARGO_COLA = .15;
+  function monta(n, m, gastado) {
+    if (a) a.grupo.visible = false; a = null; id = n; mejorada = m; clave = n + (m ? '+' : ''); g = guion(n); d = { ...ARSENAL[n], ...(m ? ARSENAL[n].mejorada : null) };
+    saca = 0; sacaD = Math.max(.22, (d.sacar || .4) - gastado); bajando = -1; rec = null; tr = null; recS = recV = 0; abierto = false; ciclo = 9; calor = 0; humea = 0; atras = 0; vuelven.length = 0; golpe.quieto(); restoArma.quieto(); restoIzq.quieto(); restoDer.quieto(); muestra();
+  }
+
   const vista = {
     raiz, par, get arma() { return a; },
     equipa(n, { mejorada: m = false } = {}) {
-      if (!ARSENAL[n]) return; if (a) a.grupo.visible = false; a = null; id = n; mejorada = m; clave = n + (m ? '+' : ''); g = guion(n); d = { ...ARSENAL[n], ...(m ? ARSENAL[n].mejorada : null) };
-      saca = 0; bajando = -1; rec = null; tr = null; recPeso = 0; abierto = false; ciclo = 9; calor = 0; humea = 0; atras = 0; vuelve = 0; golpe.quieto(); muestra(); alSonar('sacar', id);
+      if (!ARSENAL[n]) return; alSonar('sacar', n);
+      // Con un arma a la vista, primero baja esa (un instante) y después sube la nueva.
+      if (cola || (a && seVe && bajando < 0 && saca > .4)) cola = { n, m, t: cola?.t ?? 0 }; else monta(n, m, 0);
     },
     guarda() { if (bajando < 0) { bajando = 0; alSonar('guardar', id); } },
     dispara({ ultima = false } = {}) {
+      if (cola) { monta(cola.n, cola.m, LARGO_COLA); cola = null; saca = 1; }
       if (!a || !g) return; tiro++; ciclo = 0; aprieta = 1; calor = Math.min(1, calor + (d.modo === 'auto' ? .035 : .09)); humea = .9; if (ultima && g.abre && !g.noQueda) abierto = true; if (g.tras && !(ultima && g.trasNoUltima)) { const L = [g.tras].flat(); tr = { K: L[tiro % L.length], t: 0 }; rec = null; }
       const s = 1 - ap * .45, q = 1 - ap * .72, l = azar(-1, 1), K = g.pat; golpe.empuja([l * .3 * q + K[0] * q, K[1] * (1 - ap * .8), K[2] * s, K[3] * q * azar(.85, 1.1), K[4] * q * (l * .8 + .2), K[5] * q * (l * .7 - .3)]);
       cuerpo.updateMatrixWorld(true); fogon(); if (g.vaina && !g.guardaVaina) casquete(); g.alTiro?.(vista);
@@ -106,38 +114,44 @@ export function crearVista({ escena, camara, calidad = 'media', alSonar = () => 
     trepa(dura = .4) { sube = { t: 0, dura }; },
     aterriza(f = 1) { vaiven.empuja([0, -.62 * f, .05 * f, -34 * f, 0, 10 * f]); },
     paso(dt, e) {
-      dt = Math.min(dt, .1); t += dt; if (!a && id && listo(id)) muestra(); const ver = !!e.ver && !!a && bajando < 1; raiz.visible = ver; luzT += dt; luz.intensity = ver && luzT < .07 ? (1.5 - ap * 1.05) * (g.fuego ?? .17) / .17 * (1 - luzT / .07) ** 2 : 0; if (!a) return;
-      ap = e.apunta || 0; const A = suave(ap), L = 1 - A, mov = (e.mov || 0), spr = suave(e.sprint || 0) * L, des = suave(e.desliz || 0) * L, dgr = Math.max(dt, 1 / 240);
+      dt = Math.min(dt, .1); t += dt; if (cola && (cola.t += dt / LARGO_COLA) >= 1) { const c = cola; cola = null; monta(c.n, c.m, LARGO_COLA); } if (!a && id && listo(id)) muestra(); const ver = !!e.ver && !!a && bajando < 1; raiz.visible = seVe = ver; luzT += dt; luz.intensity = ver && luzT < .07 ? (1.5 - ap * 1.05) * (g.fuego ?? .17) / .17 * (1 - luzT / .07) ** 2 : 0; if (!a) return;
+      ap = e.apunta || 0; const A = suave(ap), L = 1 - A, mov = (e.mov || 0), spr = suave(e.sprint || 0) * L * (1 - recS), des = (e.desliz || 0) * L, gac = (e.agachado || 0) * L, cae = tope(-(e.vAlto || 0), -4, 4), dgr = Math.max(dt, 1 / 240);
       // --- capas suaves: andar, girar, respirar, caer ---
       // Con la zancada del jugador, el arma pisa junto con los pies y con la cámara.
       if (e.fase !== undefined) fase = e.fase + Math.PI / 2; else fase += dt * (5.2 + 3.6 * mov + 3.2 * spr) * (mov > .02 ? 1 : 0);
       amS += (Math.min(1, mov) * (e.aire || des > .5 ? .12 : 1) - amS) * Math.min(1, dt * 11); const am = amS * (e.vaiven ?? 1) * (L * .92 + .08), s1 = Math.sin(fase), s2 = Math.sin(fase * 2), c2 = Math.cos(fase * 2), r = L * .93 + .07;
       arrastre.m[0] = tope((e.dyaw || 0) / dgr, -5, 5); arrastre.m[1] = tope((e.dpitch || 0) / dgr, -4, 4); arrastre.paso(dt); const gx = arrastre.x[0], gy = arrastre.x[1], la = e.lado || 0, ad = e.adelante || 0;
-      const M = vaiven.m; M[0] = -la * .006 * L; M[1] = (e.aire ? .010 : 0) - (e.agachado || 0) * .006 * L; M[2] = ad * .007 * L; M[3] = e.aire ? 2.2 * L : 0; if (e.vy) { const q = tope(-e.vy, -7, 9) * L; M[1] += q * .0024; M[3] += q * .55; } if (!!e.agachado !== !!gacho) { gacho = e.agachado ? 1 : 0; vaiven.empuja([0, gacho ? .14 : -.16, 0, gacho ? 7 : -8, 0, gacho ? -9 : 7]); } M[4] = 0; M[5] = -la * 2.6 * (L * .8 + .2) - (e.agachado || 0) * 4 * L; vaiven.paso(dt); golpe.paso(dt); const X = vaiven.x, K = golpe.x, C = g.cadera, an = tope((camara?.aspect || 1.78) / 1.6, .55, 1);
+      const M = vaiven.m; M[0] = -la * .006 * L; M[1] = (e.aire ? .010 : 0) - gac * .006 + cae * .009 * (L * .75 + .25); M[2] = ad * .007 * L; M[3] = (e.aire ? 2.2 * L : 0) + cae * 1.5 * L; if (e.vy) { const q = tope(-e.vy, -7, 9) * L; M[1] += q * .0024; M[3] += q * .55; } M[4] = 0; M[5] = -la * 2.6 * (L * .8 + .2) - gac * 4 - cae * 1.6 * L; vaiven.paso(dt); golpe.paso(dt); const X = vaiven.x, K = golpe.x, C = g.cadera, an = tope((camara?.aspect || 1.78) / 1.6, .55, 1);
       const mi = a.puntos.mira ?? [0, .09, 0], ar = Math.sin(Math.PI * A);
       P.set(C[0] * an * L - mi[0] * A, C[1] * L - mi[1] * A - ar * .008, C[2] * L + (-g.ojo - mi[2]) * A);
       P.x += s1 * .0062 * am * (1 + spr) + X[0] + gx * .0042 * r + Math.sin(t * .9) * .0011 * r; P.y += (c2 - 1) * .0042 * am * (1 + spr * .9) + .003 * am + X[1] - gy * .0040 * r + Math.sin(t * 1.7) * .0013 * r; P.z += X[2] + s2 * .002 * am;
       let rx = C[3] * L + X[3] + s2 * .75 * am + gy * 1.15 * r + Math.sin(t * 1.7 + .6) * .22 * r, ry = C[4] * L + X[4] - gx * 1.25 * r + s1 * .7 * am, rz = C[5] * L + X[5] + s1 * 1.1 * am + gx * 1.5 * L - ar * 5;
       // --- correr y deslizarse ---
       const S = g.corre ?? [-.035, -.035, .055, -14, 34, 16]; if (spr > 0) { P.x += S[0] * spr + s1 * .016 * spr; P.y += S[1] * spr - (1 - c2) * .007 * spr; P.z += S[2] * spr; rx += S[3] * spr + c2 * 2.4 * spr; ry += S[4] * spr + s1 * 4 * spr; rz += S[5] * spr + s1 * 3 * spr; }
-      if (des > 0) { P.x -= .03 * des; P.y += .012 * des; rx += 4 * des; rz += 24 * des; ry += 5 * des; }
+      // Deslizarse: el arma se recuesta hacia adentro y tiembla con el roce del suelo.
+      if (des > .001) { const z = (e.roce || 0) * L * (e.vaiven ?? 1), r1 = Math.sin(t * 83) + Math.sin(t * 127 + 1), r2 = Math.sin(t * 101 + 2) + Math.sin(t * 61); P.x += -.034 * des + r2 * .0005 * z; P.y += .006 * des + r1 * .0009 * z; P.z += .018 * des; rx += 5 * des + r2 * .22 * z; ry += 8 * des; rz += 25 * des + r1 * .3 * z; }
       // Al encaramarse el arma se hace a un lado: las manos van al borde.
-      if (sube) { sube.t += dt / sube.dura; if (sube.t >= 1.25) sube = null; else { const q = Math.sin(Math.PI * Math.min(1, sube.t / 1.25)) ** .8; P.x += .05 * q; P.y -= .17 * q; P.z += .07 * q; rx -= 22 * q; ry += 16 * q; rz -= 30 * q; } }
+      if (sube) { sube.t += dt / sube.dura; if (sube.t >= 1.25) sube = null; else { const q = suave(sube.t / .42) * suave((1.25 - sube.t) / .55); P.x += .05 * q; P.y -= .17 * q; P.z += .07 * q; rx -= 22 * q; ry += 16 * q; rz -= 30 * q; } }
       // --- sacar y guardar ---
       const suma = (Z, f = 1) => { P.x += Z[0] * f; P.y += Z[1] * f; P.z += Z[2] * f; rx += Z[3] * f; ry += Z[4] * f; rz += Z[5] * f; };
-      if (saca < 1) { saca = Math.min(1, saca + dt / (d.sacar || .4)); suma(evalua(SACA, saca, w6)); } if (bajando >= 0) { bajando = Math.min(1, bajando + dt / (d.guardar || .3)); suma(evalua(BAJA, bajando, w6)); }
+      if (saca < 1) { saca = Math.min(1, saca + dt / sacaD); suma(evalua(SACA, saca, w6)); } if (bajando >= 0) { bajando = Math.min(1, bajando + dt / (d.guardar || .3)); suma(evalua(BAJA, bajando, w6)); } if (cola) suma(evalua(BAJA, suave(cola.t), w6));
       // --- recarga: todo sale de e.recarga.p ---
       const R = e.recarga; let pista = null, p = 0, flojo = .15;
       if (R) { const n = R.fase === 'entera' ? (R.vacia ? 'vacia' : 'entera') : R.fase; pista = (R.vacia && g.recarga?.[n + '-vacia']) || (g.recarga?.[n] ?? g.recarga?.entera ?? null); p = tope(R.p, 0, 1); tr = null; }
       else if (tr) { tr.t += dt; p = tr.t / tr.K.dura; if (p < 1) { pista = tr.K; flojo = tr.K.flojo ?? .6; } else tr = null; }
-      if (pista && (rec !== pista || p < pAntes)) { pAntes = 0; rec = pista; }
+      const corte = pista !== rec || (!!pista && p < pAntes), peso = 1 - A * flojo;
+      { const w = 16, x = recS - (R ? 1 : 0), k = Math.exp(-w * dt), z = (recV + w * x) * dt; recV = (recV - w * z) * k; recS = tope((R ? 1 : 0) + (x + z) * k, 0, 1); }
+      const salta = !!pista?.salto && !corte && pAntes < pista.salto && p >= pista.salto;
+      if (pista && corte) { pAntes = 0; if (!rec) { for (const v of vuelven) { v.b.position.copy(v.b.userData.reposo); v.b.quaternion.identity(); } vuelven.length = 0; } rec = pista; }
       if (pista) {
-        recPeso = 1; evalua(pista.arma, p, capa); for (const [n, H] of Object.entries(pista.huesos ?? {})) hueso(n, H, p); for (const v of pista.ev ?? []) if (v[0] > pAntes && v[0] <= p) { v[1] && alSonar(v[1], id); v[2] && golpe.empuja(v[2]); v[3] && ACCION[v[3]]?.(); } if (R?.vacia && p < .5) abierto = !!g.abre && !g.noQueda; pAntes = p; atras = p;
+        evalua(pista.arma, p, capa); for (let i = 0; i < 6; i++) capa[i] *= peso; for (const [n, H] of Object.entries(pista.huesos ?? {})) hueso(n, H, p); for (const v of pista.ev ?? []) if (v[0] > pAntes && v[0] <= p) { v[1] && alSonar(v[1], id); v[2] && golpe.empuja(v[2]); v[3] && ACCION[v[3]]?.(); } if (R?.vacia && p < .5) abierto = !!g.abre && !g.noQueda; pAntes = p; atras = p;
       } else {
-        if (rec) { rec = null; vuelve = atras > .9 ? 0 : 1; copia(tUlt, tI); for (const [n, b] of Object.entries(a.huesos)) if (n !== 'raiz' && n !== g.abre) { b.position.copy(b.userData.reposo); b.quaternion.identity(); } if (atras > .9) abierto = false; }
-        recPeso *= Math.exp(-dt * 16);
+        capa.fill(0);
+        // Cortada a medias: las piezas que estaban fuera vuelven a su sitio junto con la mano.
+        if (rec) { rec = null; for (const [n, b] of Object.entries(a.huesos)) if (n !== 'raiz' && n !== g.abre) { if (atras < .97 && b.position.distanceTo(b.userData.reposo) + b.quaternion.angleTo(IDENT) > .001) vuelven.push({ b, p: b.position.clone().sub(b.userData.reposo), q: b.quaternion.clone(), t: 0 }); b.position.copy(b.userData.reposo); b.quaternion.identity(); } if (atras > .9) abierto = false; }
+        for (let i = vuelven.length; i--;) { const v = vuelven[i], k = 1 - suave(v.t += dt / .2); v.b.position.copy(v.b.userData.reposo).addScaledVector(v.p, k); v.b.quaternion.identity().slerp(v.q, k); if (v.t >= 1) vuelven.splice(i, 1); }
       }
-      if (recPeso > .001) suma(capa, recPeso * (1 - A * flojo));
+      suma(restoArma.paso(capa, corte, dt));
       suma(K); let q = 0; if (ex) { ex.t += dt; q = ex.t / ex.dura; if (q >= 1) { if (ex.o) ex.o.grupo.visible = false; ex = null; } else { if (!ex.o) objeto(); suma(evalua(ex.K.arma, q, w6), L * .8 + .2); } }
       cuerpo.position.copy(P); cuerpo.quaternion.setFromEuler(E.set(rx * G, ry * G, rz * G));
       // --- mecanismos: corredera, martillo, gatillo ---
@@ -152,14 +166,16 @@ export function crearVista({ escena, camara, calidad = 'media', alSonar = () => 
       par.paso(dt); caidos.paso(dt);
       // --- manos ---
       if (der && T) {
-        const qa = pista?.der ? tramo(pista.der, p) : null; if (qa) { toma(qa[0][1], tD); if (qa[2] > 0) mezcla(tD, toma(qa[1][1], tB), suave(qa[2])); } else { toma(spr > .5 || (R && !g.recarga?.dedo) ? 'fuera' : 'gatillo', tD); }
-        const fu = Math.max(spr, recPeso, bajando >= 0 ? 1 : 0); toma('gatillo', tA); mezcla(tA, toma('aprieta', tB), 0, aprieta); mezcla(tA, tD, qa ? recPeso : 0, qa ? recPeso : suave(fu * 1.4)); der.pon(tA, codo.set(.27, -.44, .02));
+        const qa = pista?.der ? tramo(pista.der, p) : null; if (qa) { toma(qa[0][1], tD); if (qa[2] > 0) mezcla(tD, toma(qa[1][1], tB), suave(qa[2])); } else toma('fuera', tD);
+        // El dedo sale del gatillo de a poco: al correr, y al recargar si esa recarga no lo usa.
+        const fu = suave(Math.max(spr, g.recarga?.dedo ? 0 : recS) * 1.2); toma('gatillo', tA); mezcla(tA, toma('aprieta', tB), 0, aprieta); mezcla(tA, tD, qa ? 1 : 0, qa ? 1 : fu); restoDer.paso(tA, corte, dt); der.pon(tA, codo.set(.27, -.44, .02));
         const hay = !!T.apoyo || !!ex?.o, KO = g.codos ?? CODOS; codo.fromArray(KO.apoyo ?? CODO);
         if (hay) {
           if (!T.apoyo) { tI.p.set(-.28, -.56, -.10); tI.q.identity(); for (const f of tI.d) f.identity(); }
           else if (pista?.izq) { const [k0, k1, q] = tramo(pista.izq, p); toma(k0[1], tI); codo.fromArray(KO[k0[1]] ?? CODOS[k0[1]] ?? CODO).lerp(u.fromArray(KO[k1[1]] ?? CODOS[k1[1]] ?? CODO), suave(q)); if (q > 0 && k0[1] !== k1[1]) { toma(k1[1], tB); const s = suave(q), ab = Math.sin(Math.PI * q); mezcla(tI, tB, s, suave(q * 1.25 - .12)); tI.p.x += (k1[2] || 0) * ab; tI.p.y += (k1[3] || 0) * ab; tI.p.z += (k1[4] || 0) * ab; for (const f of tI.d) f.slerp(IDENT, ab * .42); } }
-          else { toma('apoyo', tI); if (vuelve > 0) { vuelve = Math.max(0, vuelve - dt * 4.5); mezcla(tI, tUlt, suave(vuelve)); } }
+          else toma('apoyo', tI);
           if (ex?.o) { const f = suave(q / ex.K.agarra) * (1 - suave((q - ex.K.deja) / (1 - ex.K.deja))); copia(tB, ex.T); mezcla(tI, sigue(tB, ex.T, ex.o.huesos[ex.T.h], ex.o.grupo), f); codo.lerp(u.fromArray(ex.K.codo), f); }
+          restoIzq.paso(tI, corte || salta || !!ex?.o !== teniaObj, dt); teniaObj = !!ex?.o;
           izq.pon(tI, codo);
         }
         izq.fuera.visible = hay;

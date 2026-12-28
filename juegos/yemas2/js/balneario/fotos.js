@@ -15,7 +15,8 @@ export const FOTOS = {
   f_muroazul: { e: 1.6, f: 'f_azulejo', clase: 'muro' }, f_tabique: { e: 2.4, f: 'f_madera', clase: 'muro' }, f_cielo: { e: 2.4, clase: 'muro' },
   f_metal: { e: 2, clase: 'fierro' }, f_rombo: { e: 1.2, clase: 'fierro' }, f_tela: { e: 1, clase: 'muro' },
 };
-for (const [id, q] of Object.entries(FOTOS)) RECETAS[id] = { escala: q.e, foto: q.f || id };
+export const anota = tabla => { for (const [id, q] of Object.entries(tabla)) RECETAS[id] = { ...RECETAS[id], escala: q.e, foto: q.f || id }; };
+anota(FOTOS);
 RECETAS.f_chapa = RECETAS.chapa;
 
 export const uMar = { uRayo: uniLuz.uRayo, uEspejo: { value: 1 }, uLlueve: { value: 1 } };
@@ -26,7 +27,7 @@ float gH(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 vec2 gota(vec2 p,float t,float s){ vec2 q=p*s,i=floor(q),f=fract(q); vec2 n=vec2(0.); for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 g=vec2(float(x),float(y)),c=i+g; float a=gH(c),k=t*(.9+.5*a)+a*17.; float e=fract(k); float b=floor(k);
   vec2 o=g+vec2(gH(c+b*.37),gH(c-b*.61+9.))-f; float d=length(o),r=e*1.15; n+=o/max(d,.001)*sin((d-r)*34.)*smoothstep(.16,.0,abs(d-r))*(1.-e)*(1.-e); } return n; }`;
 
-const PREVIO = `
+export const PREVIO = `
 uniform float uT, uEspejo, uLlueve;
 float mvH(vec3 p){ return fract(sin(dot(p,vec3(41.3,289.1,97.7)))*43758.5); }
 float mvN(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); vec2 e=vec2(0,1);
@@ -72,10 +73,11 @@ function traje(clase, brilla) {
 }
 
 // La luz del balneario suma los relámpagos: entran por donde se ve cielo.
-export async function crearFotos(renderer, calidad, avisa = () => {}) {
+// El Nidal trae su propia tabla y su propio traje (nidal/piel.js).
+export async function crearFotos(renderer, calidad, avisa = () => {}, tabla = FOTOS, viste = traje) {
   const lado = calidad === 'baja' ? 512 : 1024, base = new URL('../../mapas/tex/', import.meta.url), tex = {};
   uMar.uEspejo.value = calidad === 'baja' ? 0 : 1;
-  const ids = [...new Set(Object.entries(FOTOS).map(([id, q]) => q.f || id))]; let n = 0;
+  const ids = [...new Set(Object.entries(tabla).map(([id, q]) => q.f || id))]; let n = 0;
   const trae = async (nombre, srgb) => {
     const b = await (await fetch(new URL(nombre, base))).blob(), o = { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
     let im = await createImageBitmap(b, o); if (im.width > lado) im = await createImageBitmap(im, { resizeWidth: lado, resizeHeight: lado, resizeQuality: 'medium' });
@@ -84,10 +86,10 @@ export async function crearFotos(renderer, calidad, avisa = () => {}) {
   await Promise.all(ids.map(async id => { const [c, r] = await Promise.all([trae(id + '.webp', true), trae(id + '_n.webp', false)]); tex[id] = [c, r]; avisa(++n / ids.length); }));
   const hechos = {};
   return {
-    tiene: id => !!FOTOS[id],
+    tiene: id => !!tabla[id],
     pide(id) {
-      if (hechos[id]) return hechos[id]; const q = FOTOS[id], [map, normalMap] = tex[q.f || id];
-      const m = conLuz(new THREE.MeshStandardMaterial({ map, normalMap, vertexColors: true, roughness: 1, metalness: q.clase === 'fierro' ? .75 : 0 }), traje(q.clase)); m.name = id; return (hechos[id] = m);
+      if (hechos[id]) return hechos[id]; const q = tabla[id], [map, normalMap] = tex[q.f || id];
+      const m = conLuz(new THREE.MeshStandardMaterial({ map, normalMap, vertexColors: true, roughness: 1, metalness: q.metal ?? (q.clase === 'fierro' ? .75 : 0) }), viste(q.clase)); m.name = id; return (hechos[id] = m);
     },
   };
 }
