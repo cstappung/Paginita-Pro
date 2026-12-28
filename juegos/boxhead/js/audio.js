@@ -181,11 +181,12 @@
     const VARIA = { pistola: 1, uzi: 1, escopeta: 1, impacto: 1, baja: 1, gemido: 1, grunido: 1, mordida: 1, chispa: 1, rebote: 1, chatarra: 1, dolor: 1 };
     const VOCES = 6;
     const bufs = {}, sonando = {};
+    let faltan = 0;   // grabaciones que aún no bajan
     const VER = ((typeof document !== 'undefined' && document.currentScript && /[?&]v=([^&]+)/.exec(document.currentScript.src)) || [])[1] || '';
     function cargaMuestras() {
       const lista = [];
       for (const k of Object.keys(MUESTRAS)) for (let i = 1; i <= MUESTRAS[k]; i++) lista.push([k, i]);
-      let i = 0;
+      let i = 0; faltan = lista.length;
       const sig = () => {
         const it = lista[i++];
         if (!it || !ac) return;
@@ -194,7 +195,7 @@
           .then(b => new Promise((ok, mal) => ac.decodeAudioData(b, ok, mal)))
           .then(b => { (bufs[it[0]] || (bufs[it[0]] = [])).push(b); })
           .catch(() => { /* queda el sintetizado */ })
-          .then(sig);
+          .then(() => { faltan--; sig(); });
       };
       for (let k = 0; k < 4; k++) sig();
     }
@@ -467,7 +468,7 @@
       if (vol !== null && vol !== undefined) mus.vol = clamp(+vol || 0, 0, 1);
     }
 
-    return { inicia, son, activo: () => !!(ac && ac.state === 'running'), musica, ponMusica, opcionesMusica: () => ({ on: mus.on, vol: mus.vol }) };
+    return { inicia, son, activo: () => !!(ac && ac.state === 'running'), cargando: () => faltan > 0, musica, ponMusica, opcionesMusica: () => ({ on: mus.on, vol: mus.vol }) };
   }
 
   raiz.BoxheadAudio = { crear };

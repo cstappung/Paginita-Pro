@@ -164,6 +164,8 @@ standing directs the enemies, as in Yemas' zombies. Things to keep:
 
 - **Phone**: landscape only (`../gira.js` over the HUD; its `gira` event pauses the practice). Tapping a weapon slot picks it (`accion(2, id)`). `#hud` is `pointer-events:none`: anything tappable in it needs `auto`. Buttons used mid-fight go through `alTocar`, not `onclick`: with the other thumb on the joystick the browser fires no `click`. Little text over the fight: one data line, notices in the corner, `#metas` only in the pause, the perk cards in a strip on top.
 
+- **Videos**: `?repite=1` (`window.__repite` in `juego.js`) replays a proof (`juegos/club/CLAUDE.md`, «Repeticiones»). It shares `jugadasDelPaso` with `rehace`: one place reads the moves.
+
 ## More detail: `CLAUDE-DETALLE.md` (not auto-loaded)
 
 These parts were moved to `CLAUDE-DETALLE.md` next to this file to keep the context small. Never Read it whole: `grep -n` a word from the list, then Read just that part with `offset`/`limit` (`grep -n "^#" CLAUDE-DETALLE.md` lists every section). New delivery notes and long explanations go there; this file keeps only what every edit needs.

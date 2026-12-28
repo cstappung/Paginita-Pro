@@ -191,8 +191,9 @@
       bus.gain.setTargetAtTime(sonando ? (jugando ? .5 : .32) : 0, t, .4);
     }
 
-    function arranca() {
-      if (!monta()) return;
+    // `arranca(false)`: solo los efectos (el video con otra música).
+    function arranca(musica) {
+      if (!monta() || musica === false) return;
       if (ctx.state === 'suspended') ctx.resume();
       if (sonando) return;
       sonando = true;
