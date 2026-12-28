@@ -8,6 +8,7 @@ Co-op zombies for 1 to 4, two maps («El Nidal», an abandoned egg hatchery, and
 |---|---|
 | `mapa.js`, `mapas/{comun,nidal,balneario}.js` | the maps as data: rooms, doors, windows, prices, secrets, lamps, and `construye()` (the boxes). `usaMapa(id)` picks one. Axes: +x east, +z south; yaw 0 looks at -z |
 | `balneario/` | everything only the second map draws: buildings, signs, sea and rain, the skinned enemies, the soap bubbles, the secret mission |
+| `nidal/` | everything only the first map draws: its photo materials (`piel.js`), big furniture (`cosas.js`), what hangs or is stuck to the walls of each room (`lugares.js`), painted signs (`murales.js`), and what moves by itself (`aire.js`: egg rail, gears, feathers, steam, moon shafts) |
 | `fisica.js` | boxes, rays, and `Caminos` (the walking graph, two floors) |
 | `zombis.js`, `direccion.js`, `estado.js` | the horde, the rounds and purchases, the shared state. **Pure: no Three, no DOM**, the tests run them in Node |
 | `arsenal.js` | every weapon number (also pure; the weapons module reads it) |
@@ -16,7 +17,7 @@ Co-op zombies for 1 to 4, two maps («El Nidal», an abandoned egg hatchery, and
 | `movil.js` | how the player moves (also pure): start and stop, sprint ramp, air momentum, coyote time and jump buffer, slide, slide-jump, climbing. `mueve()` returns the events of the step and `yo.js` turns them into camera, weapon and sound |
 | `yo.js`, `control.js`, `tiros.js`, `uso.js` | the player, input (keyboard, touch, pad), shooting, everything you press E on |
 | `afuera.js`, `detalles.js` | what nobody touches: the land past the walls (road, forest, farms, towers), roofs and gates; and wall, ceiling and floor clutter. No collisions, zone `fuera` or the room's |
-| `mundo.js`, `salas.js`, `cosas.js`, `muebles.js`, `texturas.js`, `taller.js`, `luz.js`, `ambiente.js`, `materiales.js`, `rotulos.js` | the scene. Textures are painted on the GPU at load; there are no image files |
+| `mundo.js`, `salas.js`, `cosas.js`, `muebles.js`, `texturas.js`, `taller.js`, `luz.js`, `ambiente.js`, `materiales.js`, `rotulos.js` | the scene. `salas.js` is El Nidal's walls, floors, lamps and pipes. Textures are painted on the GPU at load (`RECETAS`); both maps lay photos from `mapas/tex/` over them |
 | `huevos.js`, `jugadores.js`, `efectos.js`, `pintor.js`, `hud.js`, `audio.js` | zombies (instanced), players, effects, post-processing, HUD, sound |
 
 ## The room
@@ -35,12 +36,12 @@ Co-op zombies for 1 to 4, two maps («El Nidal», an abandoned egg hatchery, and
 - `REJAS` are openings in the outer wall that you see through and nobody crosses.
 - Camera sway follows the steps (`zancada`) and is multiplied by `juego.vaiven` (the «Balanceo de la cámara» setting, off by default with reduced motion).
 - Outside the baked light grid (`luz.js`) the shader fades to plain night; it used to stretch the last value for ever.
-- `Obra.fino` (0.62 in `baja`) lowers the sides of every round piece and `detalle` (0.45) the amount of scenery: check both after adding a lot. In `baja` the whole map is around 850,000 triangles before culling.
+- `Obra.fino` (0.62 in `baja`) lowers the sides of every round piece and `detalle` (0.45) the amount of scenery: check both after adding a lot. In `baja` a whole map is around 1 to 1.2 million triangles before culling.
 
 ## The second map (`balneario`)
 
 - **Nothing that depends on the map may be computed when a module loads.** `mapa.js` exports `let`s that `usaMapa` fills; a constant built from `ID` at import time takes El Nidal's value. That is why `deCaja()` is a function.
-- What one map lacks is exported empty (`BOTELLAS = []`, `PARARRAYOS = null`), so shared code loops over it and does nothing. El Nidal must look and play exactly as before: check it after touching shared files.
+- What one map lacks is exported empty (`BOTELLAS = []`, `PARARRAYOS = null`), so shared code loops over it and does nothing. The maps share `balneario/fotos.js`, `mundo.js`, `pintor.js` and `mapas/comun.js`: look at both after touching them.
 - **The Prensa works from the start** (no power, no mission) and has three levels, `prensa:<weapon>:<level>`. Pía asked for this: do not put a mission in front of it again.
 - Enemies are the same six `CLASES` with the same rules, drawn by `balneario/bichos.js` instead of `huevos.js`: skinned models sculpted by code in `colabtex/yemas3d/` (`LEEME.md`), posed by `animos.js`, bones and planted steps in `huesos.js` (pure). The «clueca» is the Admiral, the «avestruz» the Diver.
 - **The room for signs is a few sheets (`Laminas`)**. The console says «lámina llena» with the id of what did not fit: that thing is simply not drawn.
@@ -49,6 +50,15 @@ Co-op zombies for 1 to 4, two maps («El Nidal», an abandoned egg hatchery, and
 - **La Centella** (secret mission only, never in the box) fires a harpoon whose lightning jumps between enemies (`cadena` in `tiros.js`) and stays stuck a while (`b.fijo`).
 - Events of the director used by this map: `w` bubble burst, `m` bell, `z` lightning. `p` was already the power-up.
 - The visible mission: power, three lenses, hold the lighthouse 60 s within `FARO_CERCA`, the Admiral, the siren: dawn.
+
+## El Nidal's look
+
+- **Each material is a photo with a «traje»** (`PIELES` and `CLASES` in `nidal/piel.js`): the class tints it, adds relief, puddles and shine in the shader. `PIELES` ids without `n_` replace the painted textures the shared furniture uses; `anota()` keeps their recipe, because `huevos.js` still bakes `pintura` and `arpillera`.
+- `salas.js` picks the material of a wall by what it was called in the data (`PIEL`: `yeso` is wallpaper, `chapa` is planks). The names in `mapas/nidal.js` did not change.
+- **Lamps have the room's identity.** Types `neon` and `ventana` in `LAMPARAS` only cast light: the tube or the window is drawn in `lugares.js`. Move one and you must move the other.
+- `lugares.js` has no collisions: above the head, against the wall or flat on the floor. Anything in the way goes in `COSAS`, and `yemas2-nidal.test.cjs` checks it does not block a door, window, purchase or sprout.
+- `aire.poda()` hides the rooms that cannot be seen (own room, its neighbours, and on through open doors, from `mundo.abiertas`). Yards and `fuera` always show. A new moving thing must be pushed to `mundo.zonas`.
+- Anything transparent goes through `sinAlfa`: the alpha of the frame is how much each pixel mirrors.
 
 ## The horde
 
@@ -100,7 +110,7 @@ Co-op zombies for 1 to 4, two maps («El Nidal», an abandoned egg hatchery, and
 
 ## Testing it
 
-- `tests/yemas2-{mapa,zombis,especiales,partida,armas,movil,balneario,balneario-reglas}.test.cjs`: every usable thing can be reached, no furniture inside another, the horde reaches every room, the whole mission, the reducer.
+- `tests/yemas2-{mapa,zombis,especiales,partida,armas,movil,nidal,balneario,balneario-reglas}.test.cjs`: every usable thing can be reached, no furniture inside another, the horde reaches every room, the whole mission, the reducer.
 - In the browser, `window.__y2`: `manual = true` stops the clock, `entra()`, `paso(dt, n)`, `juego`. `?mapa=nidal|balneario`, `?calidad=alta|media|baja`; touch starts in `baja`.
 - The cover is `portadas/guiones/yemas2.cjs`. `graba.cjs` draws with the processor, which is too slow for this game on Windows: preload a script that launches Chrome with `--use-angle=d3d11`.
 

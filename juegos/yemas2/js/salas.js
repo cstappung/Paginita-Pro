@@ -5,15 +5,19 @@
 import { ZONAS, PUERTAS, VENTANAS, LAMPARAS, COSAS, GRANINCUBADORA, SILO, VELETA, RELOJES, DIALES, FRASCOS, TRAMPAS, NIDOS, CALENTADORES, MESA, PRENSA, zonaDe } from './mapa.js';
 import { afuera } from './afuera.js';
 import { detalles } from './detalles.js';
-import { DIBUJA, dado, mesa, prensa, calentador, palanca, nido, huevo, rueda, pernos } from './cosas.js';
+import { DIBUJA as GRANDES } from './nidal/cosas.js';
+import { DIBUJA as DE_SIEMPRE, dado, mesa, prensa, calentador, palanca, nido, huevo, rueda, pernos } from './cosas.js';
 
+const DIBUJA = { ...DE_SIEMPRE, ...GRANDES };
 const P = Math.PI, G = g => (g * P) / 2;
 
 function cuad(o, mat, a, b, c, d, n) { // cuatro esquinas en orden antihorario vistas desde n
   o.mete(mat, [...a, ...b, ...c, ...d], [...n, ...n, ...n, ...n], [0, 1, 2, 0, 2, 3]);
 }
 
-const COLOR = { yeso: '#a9ab8f', azulejo: '#d5dccb', chapa: '#b9b2a4', panel: '#cfd8da', hormigon: '#b3aea4', ladrillo: null };
+// Qué material y qué color lleva cada muro y cada techo según la sala a la que mira.
+const PIEL = { ladrillo: ['n_ladrillo', '#a8664c'], chapa: ['n_tabla', '#e6dfca'], yeso: ['n_papel', '#2f5a4c'], azulejo: ['n_azulejo', '#a9c9b4'], panel: ['n_panel', '#b9ccd4'], hormigon: ['n_encofrado', '#ddd9cf'] };
+const piel = (o, mat, zona) => { const [m, c] = zona === 'laboratorio' && mat === 'azulejo' ? ['n_blanco', '#dfe6de'] : PIEL[mat] || [mat, null]; o.color(c); return m; };
 
 function muros(o, cajas) {
   for (const c of cajas) {
@@ -23,11 +27,11 @@ function muros(o, cajas) {
       const X = c.eje === 'x';
       const lado = (dx, dz) => o.zona = zonaDe(mx + dx, mz + dz) || 'fuera';
       if (X) {
-        lado(0, -0.6); o.color(COLOR[c.mat]); cuad(o, c.mat, [x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1]);
-        lado(0, 0.6); o.color(COLOR[c.matP]); cuad(o, c.matP, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1]);
+        lado(0, -0.6); cuad(o, piel(o, c.mat, o.zona), [x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1]);
+        lado(0, 0.6); cuad(o, piel(o, c.matP, o.zona), [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1]);
       } else {
-        lado(-0.6, 0); o.color(COLOR[c.mat]); cuad(o, c.mat, [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0]);
-        lado(0.6, 0); o.color(COLOR[c.matP]); cuad(o, c.matP, [x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [1, 0, 0]);
+        lado(-0.6, 0); cuad(o, piel(o, c.mat, o.zona), [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0]);
+        lado(0.6, 0); cuad(o, piel(o, c.matP, o.zona), [x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [1, 0, 0]);
       }
       o.color('#8d877c');
       if (X) { cuad(o, 'hormigon', [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0]); cuad(o, 'hormigon', [x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [1, 0, 0]); }
@@ -36,8 +40,8 @@ function muros(o, cajas) {
       if (y0 > 0.5) cuad(o, 'hormigon', [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0]);
       remata(o, c);
     } else if (c.techo) {
-      o.zona = zonaDe(mx, mz) || ''; o.color(c.mat === 'yeso' ? '#8f8d7d' : c.mat === 'chapa' ? '#75685a' : '#8b8d88');
-      cuad(o, c.mat, [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0]);
+      o.zona = zonaDe(mx, mz) || ''; const [tm, tc] = { recepcion: ['n_yeso', '#d8ccaa'], laboratorio: ['n_yeso', '#b9c0b4'], galpon: ['chapa', '#a39684'], frio: ['n_panel', '#a9bcc6'] }[o.zona] || ['n_encofrado', '#b5ae9f']; o.color(tc);
+      cuad(o, tm, [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0]);
       o.zona = 'fuera'; o.color('#5b5750'); cuad(o, 'chapa', [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], [0, 1, 0]);
       cuad(o, 'chapa', [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1]); cuad(o, 'chapa', [x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1]);
       cuad(o, 'chapa', [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0]); cuad(o, 'chapa', [x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [1, 0, 0]);
@@ -74,10 +78,10 @@ function remata(o, c) {
 }
 
 function pisos(o, lista) {
-  const T = { asfalto: '#9a968e', paja: '#b8a27c', baldosa: '#c4bda6', mojado: '#a8aca6', escarcha: '#d8e4ea', tierra: '#8d7c66' };
+  const T = { asfalto: ['n_adoquin', '#a89c90'], paja: ['paja', '#e0c79a'], baldosa: ['n_damero', '#d8cdb4'], mojado: ['n_mojado', '#a9a89c'], escarcha: ['n_escarcha', '#c4d8e4'], tierra: ['n_barro', '#c2a88a'] };
   for (const p of lista) {
-    o.zona = p.zona; o.color(T[p.mat]);
-    cuad(o, p.mat, [p.x0, 0, p.z1], [p.x1, 0, p.z1], [p.x1, 0, p.z0], [p.x0, 0, p.z0], [0, 1, 0]);
+    o.zona = p.zona; const [m, c] = p.zona === 'laboratorio' ? ['n_hexa', '#e6ebe4'] : T[p.mat]; o.color(c);
+    cuad(o, m, [p.x0, 0, p.z1], [p.x1, 0, p.z1], [p.x1, 0, p.z0], [p.x0, 0, p.z0], [0, 1, 0]);
   }
   o.color(null);
 }
@@ -109,8 +113,8 @@ function techos(o) {
     for (const x of [-33.6, -16.4]) { o.caja('madera', x, 0, z, 0.22, 4.5, 0.24, 0.015); o.en(x + (x < -25 ? 0.6 : -0.6), 3.9, z, 0, 0, x < -25 ? -0.78 : 0.78); o.caja('madera', 0, -0.75, 0, 0.12, 1.5, 0.14, 0.01); o.fuera(); }
   }
   for (const x of [-31, -28, -25, -22, -19]) o.caja('madera', x, 4.66, 17, 0.14, 0.3, 25.6, 0.01);
-  // recepción y laboratorio: cielo falso con placas caídas
-  for (const [zn, y] of [['recepcion', 3.6], ['laboratorio', 4]]) {
+  // laboratorio: cielo falso con placas caídas
+  for (const [zn, y] of [['laboratorio', 4]]) {
     const q = ZONAS[zn]; o.zona = zn; o.color('#cfcbb8');
     for (let x = q.x0 + 1; x < q.x1; x += 1.22) o.caja('metal', x, y - 0.03, (q.z0 + q.z1) / 2, 0.035, 0.03, q.z1 - q.z0 - 0.4, 0.003);
     for (let z = q.z0 + 1; z < q.z1; z += 1.22) o.caja('metal', (q.x0 + q.x1) / 2, y - 0.03, z, q.x1 - q.x0 - 0.4, 0.03, 0.035, 0.003);
@@ -183,6 +187,19 @@ function lamparas(o) {
       for (let k = 0; k < 4; k++) { const a = (k * P) / 4; o.cano('metal', [[l.x + Math.cos(a) * 0.1, l.y - 0.02, l.z + Math.sin(a) * 0.1], [l.x + Math.cos(a) * 0.09, l.y + 0.17, l.z + Math.sin(a) * 0.09], [l.x - Math.cos(a) * 0.09, l.y + 0.17, l.z - Math.sin(a) * 0.09], [l.x - Math.cos(a) * 0.1, l.y - 0.02, l.z - Math.sin(a) * 0.1]], 0.007, { recto: true, lados: 4 }); }
     } else if (l.tipo === 'bombilla') {
       o.color('#5a4a22'); o.cil('metal', l.x + 0.2, 0.78, l.z, 0.09, 0.02); o.cano('metal', [[l.x + 0.2, 0.8, l.z], [l.x + 0.22, 1.2, l.z], [l.x + 0.02, 1.4, l.z]], 0.012); o.color('#244a35'); o.torno('pintura', l.x, 1.24, l.z, [[0.13, 0], [0.09, 0.1], [0.03, 0.15], [0, 0.15]], 20); o.color(l.color); o.esfera(br, l.x, 1.27, l.z, 0.035, { lados: 10 });
+    } else if (l.tipo === 'globo' && !l.suelto) { // globo de opalina colgado de un tubo de bronce
+      o.color('#c39a48'); o.cil('bronce', l.x, techo - 0.06, l.z, 0.14, 0.06, { r2: 0.1, lados: 20 }); o.cano('bronce', [[l.x, l.y + 0.2, l.z], [l.x, techo - 0.02, l.z]], 0.014, { recto: true, lados: 7 }); o.torno('bronce', l.x, l.y + 0.14, l.z, [[0.1, 0], [0.09, 0.05], [0.03, 0.09], [0, 0.09]], 18); o.color(l.color); o.esfera(br === 'brillo' ? 'brilloS' : br, l.x, l.y, l.z, 0.17, { ry: 0.155, lados: 20 });
+    } else if (l.tipo === 'aplique') { // brazo de bronce en el muro más cercano
+      const q = ZONAS[zonaDe(l.x, l.z)], d = [[-1, 0, l.x - q.x0], [1, 0, q.x1 - l.x], [0, -1, l.z - q.z0], [0, 1, q.z1 - l.z]].sort((a, b) => a[2] - b[2])[0], x = l.x + d[0] * (d[2] - 0.22), z = l.z + d[1] * (d[2] - 0.22), X = -d[0], Z = -d[1];
+      o.color('#c39a48'); o.esfera('bronce', x, l.y - 0.12, z, 0.07, { ry: 0.13, lados: 12 }); for (const s of [-0.13, 0.13]) { const a = x + X * 0.17 - Z * s, b = z + Z * 0.17 + X * s; o.color('#c39a48'); o.cano('bronce', [[x, l.y - 0.14, z], [x + X * 0.12 - Z * s * 0.6, l.y - 0.24, z + Z * 0.12 + X * s * 0.6], [a, l.y - 0.1, b]], 0.012, { lados: 6 }); o.torno('bronce', a, l.y - 0.11, b, [[0, 0], [0.04, 0.01], [0.045, 0.03], [0, 0.03]], 12); o.color(l.color); o.torno(br === 'brillo' ? 'brilloS' : br, a, l.y - 0.08, b, [[0.03, 0], [0.065, 0.05], [0.075, 0.12], [0.06, 0.17]], 14); }
+    } else if (l.tipo === 'arana') { // la araña de los huevos
+      const y = l.y; o.color('#c39a48'); o.cil('bronce', l.x, techo - 0.08, l.z, 0.2, 0.08, { r2: 0.13, lados: 24 }); o.cano('bronce', [[l.x, y + 0.3, l.z], [l.x, techo - 0.02, l.z]], 0.018, { recto: true, lados: 8 }); o.torno('bronce', l.x, y - 0.12, l.z, [[0, 0], [0.05, 0.03], [0.03, 0.09], [0.13, 0.2], [0.1, 0.3], [0.03, 0.42], [0, 0.44]], 20); o.aro('bronce', l.x, y - 0.02, l.z, 0.62, 0.016, { lados: 36 });
+      for (let k = 0; k < 10; k++) { const a = k / 10 * P * 2, c = Math.cos(a), s = Math.sin(a), h = k % 2 ? -0.02 : -0.16; o.color('#c39a48'); o.cano('bronce', [[l.x + c * 0.1, y + 0.14, l.z + s * 0.1], [l.x + c * 0.36, y + 0.1, l.z + s * 0.36], [l.x + c * 0.62, y - 0.02, l.z + s * 0.62], [l.x + c * 0.62, y + h, l.z + s * 0.62]], 0.011, { lados: 6 }); o.color(l.color); o.en(l.x + c * 0.62, y + h - 0.09, l.z + s * 0.62); o.torno(br, 0, 0, 0, [[0, -0.085], [0.036, -0.075], [0.062, -0.045], [0.066, -0.008], [0.06, 0.03], [0.042, 0.064], [0.02, 0.085], [0, 0.09]], 14); o.fuera(); }
+    } else if (l.tipo === 'criadora') { // campana de calor colgada bajo
+      o.color('#16140f'); o.cano('goma', [[l.x, l.y + 0.3, l.z], [l.x, techo - 0.3, l.z]], 0.01, { recto: true, lados: 5 }); for (let k = 0; k < 3; k++) { const a = k * 2.09; o.cano('metal', [[l.x, l.y + 0.7, l.z], [l.x + Math.cos(a) * 0.44, l.y + 0.12, l.z + Math.sin(a) * 0.44]], 0.006, { recto: true, lados: 4 }); }
+      o.color('#a9b0b2'); o.torno('chapa', l.x, l.y, l.z, [[0.62, 0], [0.6, 0.03], [0.3, 0.2], [0.13, 0.26], [0.1, 0.38], [0, 0.4]], 32); o.color('#d8b8a0'); o.torno('pintura', l.x, l.y - 0.005, l.z, [[0.02, 0.24], [0.28, 0.18], [0.6, 0]], 32); o.color(l.color); for (const a of [0, 2.09, 4.19]) o.esfera(br, l.x + Math.cos(a) * 0.2, l.y + 0.04, l.z + Math.sin(a) * 0.2, 0.075, { lados: 14 });
+    } else if (l.tipo === 'quirofano') { // la lámpara grande del laboratorio, con su brazo
+      const y = l.y; o.color('#b9c2be'); o.cil('pintura', l.x, techo - 0.1, l.z, 0.24, 0.1, { lados: 24 }); o.cano('n_acero', [[l.x, techo, l.z], [l.x, techo - 0.35, l.z], [l.x + 0.7, techo - 0.4, l.z], [l.x + 0.72, y + 0.42, l.z], [l.x, y + 0.36, l.z], [l.x, y + 0.2, l.z]], 0.035, { recto: true, lados: 10 }); o.torno('pintura', l.x, y, l.z, [[0.66, 0], [0.68, 0.05], [0.62, 0.14], [0.2, 0.24], [0, 0.25]], 40); o.color('#e8efec'); o.torno('pintura', l.x, y - 0.005, l.z, [[0, 0.06], [0.6, 0.05], [0.66, 0]], 40); o.color(l.color); o.cil(br, l.x, y + 0.0, l.z, 0.12, 0.04, { lados: 18 }); for (let k = 0; k < 6; k++) { const a = k / 6 * P * 2; o.cil(br, l.x + Math.cos(a) * 0.38, y + 0.0, l.z + Math.sin(a) * 0.38, 0.12, 0.04, { lados: 18 }); }
     } else if (l.tipo === 'fuego') { o.color('#5a4030'); o.torno('oxido', l.x, 0, l.z, [[0, 0.02], [0.32, 0.02], [0.33, 0.3], [0.32, 0.32], [0.33, 0.6], [0.32, 0.86], [0.29, 0.86], [0.29, 0.5], [0, 0.5]], 22); o.color('#ff7a1c'); o.cil('brillo', l.x, 0.6, l.z, 0.28, 0.02); }
     o.color(null);
   }

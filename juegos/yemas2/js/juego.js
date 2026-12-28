@@ -709,7 +709,7 @@ export class Juego {
     this.fx.mejoras(this.po || []);
     this.muebles.paso(dt, E);
     mundo.vivo?.paso(dt, E, this);
-    mundo.paso(dt, camara);
+    mundo.abiertas = E.ab; mundo.paso(dt, camara);
     this.fx.ojo = yo.est === 'pie' ? camara.position : null;
     this.fx.paso(dt, this.lienzo.height);
 

@@ -30,27 +30,25 @@ const PARED = {
 const c = 0.21;
 const EN_PARED = [
   // patio
-  ['canaleta', -11.4, 12 + c, 0], ['canaleta', 14.6, 12 + c, 0], ['fusibles', -1.2, 12 + c, 0], ['manguera', 9.4, 12 + c, 0], ['foco', 5.5, 12 + c, 0], ['foco', -4, 12 + c, 0], ['cristo', 1.4, 12 + c, 0], ['canaleta', -16 + c, 18.8, 1], ['herramientas', -16 + c, 24.6, 1], ['casita', -16 + c, 30.4, 1], ['extintor', 16 - c, 18.9, 3], ['casita', 16 - c, 28.6, 3],
+  ['canaleta', -9.95, 12 + c, 0], ['canaleta', 14.6, 12 + c, 0], ['fusibles', -1.2, 12 + c, 0], ['manguera', 9.4, 12 + c, 0], ['foco', 5.5, 12 + c, 0], ['foco', -4, 12 + c, 0], ['cristo', 1.4, 12 + c, 0], ['canaleta', -16 + c, 18.8, 1], ['casita', -16 + c, 30.4, 1], ['casita', 16 - c, 28.6, 3],
   // galpón
-  ['herramientas', -34 + c, 19.6, 1], ['repisa', -34 + c, 14, 1], ['ventilador', -34 + c, 27.4, 1], ['ventilador', -29.8, 30 - c, 2], ['percha', -19, 30 - c, 2], ['manguera', -16 - c, 11.4, 3], ['extintor', -16 - c, 19.1, 3], ['ventilador', -31, 4 + c, 0], ['cristo', -22.7, 4 + c, 0], ['fusibles', -16 - c, 27.4, 3],
+  ['herramientas', -34 + c, 19.6, 1], ['repisa', -34 + c, 14, 1], ['ventilador', -34 + c, 27.4, 1], ['percha', -19, 30 - c, 2], ['manguera', -16 - c, 11.4, 3], ['extintor', -16 - c, 19.1, 3], ['ventilador', -31, 4 + c, 0], ['cristo', -22.7, 4 + c, 0], ['fusibles', -16 - c, 27.4, 3],
   // recepción
-  ['corcho', -13.8, c, 0], ['cuadro', -11.2, c, 0], ['cuadro', -7.4, c, 0], ['percha', 14.1, c, 0], ['corcho', 2.6, 12 - c, 2], ['cuadro', -3.2, 12 - c, 2], ['cuadro', -4.1, 12 - c, 2], ['cuadro', 0.1, 12 - c, 2], ['extintor', 7.7, 12 - c, 2], ['fusibles', -16 + c, 4.6, 1], ['cuadro', -16 + c, 2.6, 1], ['repisa', 1.2, c, 0], ['cuadro', 3.6, c, 0],
+  ['corcho', -13.8, c, 0], ['percha', 14.1, c, 0], ['corcho', 2.6, 12 - c, 2], ['cuadro', -3.4, 12 - c, 2], ['extintor', 7.7, 12 - c, 2], ['fusibles', -16 + c, 4.6, 1],
   // incubación
-  ['fusibles', -16 + c, -7.2, 1], ['extintor', -1.9 - 5.6, -c, 2], ['manguera', 12.6, -c, 2], ['herramientas', 3, -c, 2], ['ventilador', -16 + c, -10, 1], ['ventilador', 16 - c, -10, 3], ['percha', -13.2, -c, 2], ['corcho', 6.3, -c, 2],
+  ['fusibles', -16 + c, -7.2, 1], ['extintor', -1.9 - 5.6, -c, 2], ['manguera', 12.6, -c, 2], ['ventilador', -16 + c, -17.6, 1], ['corcho', 6.3, -c, 2],
   // cámara fría
   ['extintor', -16 - c, -1.4, 3], ['fusibles', -34 + c, -5, 1], ['percha', -28.6, 4 - c, 2], ['ventilador', -18.4, 4 - c, 2], ['manguera', -34 + c, -17, 1],
   // máquinas
   ['fusibles', 23, -20 + c, 0], ['herramientas', 16 + c, -9.4, 1], ['extintor', 16 + c, -4, 1], ['manguera', 34 - c, -17.2, 3], ['ventilador', 34 - c, -5.2, 3], ['repisa', 34 - c, 1.9, 3], ['foco', 28.6, 4 - c, 2], ['cuadro', 24.6, 4 - c, 2],
   // laboratorio
-  ['pizarra', -1.6 - 1.6, -20 - c, 2], ['corcho', -16 + c, -22, 1], ['pizarra', -16 + c, -29.4, 1], ['cuadro', 16 - c, -26.2, 3], ['cuadro', 16 - c, -27.1, 3], ['fusibles', 16 - c, -34, 3], ['extintor', 16 - c, -28.4, 3], ['repisa', -8.6, -38 + c, 0], ['percha', 2.8, -20 - c, 2],
+  ['pizarra', -1.6 - 1.6, -20 - c, 2], ['corcho', -16 + c, -22, 1], ['pizarra', -16 + c, -29.4, 1], ['extintor', 16 - c, -28.4, 3], ['repisa', -8.6, -38 + c, 0], ['percha', 2.8, -20 - c, 2],
   // silo
   ['canaleta', 16 + c, -21, 1], ['canaleta', 33, -20 - c, 2], ['manguera', 28.2, -20 - c, 2], ['foco', 16 + c, -34, 1], ['fusibles', 16 + c, -27, 1], ['casita', 34 - c, -33, 3], ['extintor', 23.2, -20 - c, 2], ['herramientas', 20, -20 - c, 2],
 ];
 
 // ---- cosas de cielo raso ----
 function cuelgan(o, R, k) {
-  const aspas = (zona, x, y, z, g) => { o.zona = zona; o.en(x, y, z, g).color('#4b4138'); o.cil('metal', 0, 0, 0, 0.12, 0.16, { lados: 14 }); o.cano('metal', [[0, 0.1, 0], [0, 0.62, 0]], 0.018, { recto: true, lados: 6 }); for (let i = 0; i < 4; i++) { o.en(0, 0.04, 0, i * P / 2); o.color('#5d432c'); o.en(0.52, 0, 0, 0, 0.16, i === 2 ? -0.5 : 0); o.caja('madera', 0, 0, 0, 0.8, 0.014, 0.16, 0.004); o.fuera(2); } o.fuera(); };
-  aspas('recepcion', -5, 2.98, 5.6, 0.4); aspas('recepcion', 5.6, 2.98, 4.2, 1.1); aspas('laboratorio', -4.5, 3.36, -34, 0.2);
   // cadenas con gancho
   const cadena = (zona, x, y0, y1, z, gancho = true) => { o.zona = zona; o.color('#4a463f'); for (let y = y1, i = 0; y > y0; y -= 0.075, i++) { o.en(x, y, z, i % 2 ? P / 2 : 0); o.aro('metal', 0, 0, 0, 0.026, 0.008, { eje: 'z', lados: 7 }); o.fuera(); } if (gancho) o.cano('metal', [[x, y0, z], [x + 0.07, y0 - 0.09, z], [x + 0.02, y0 - 0.2, z], [x - 0.08, y0 - 0.14, z]], 0.014, { lados: 6 }); };
   for (const [x, y, z] of [[21, 3.0, -4.6], [27.6, 2.7, -13.6], [30.8, 3.1, -6.2]]) cadena('maquinas', x, y, 5.5, z); for (const [x, y, z] of [[-12.6, 4.6, -5], [12.6, 5, -12.8], [-3, 5.6, -3]]) cadena('incubadora', x, y, 7.5, z); for (const [x, z] of [[-29.6, 9.4], [-20.4, 22.4]]) cadena('galpon', x, 3, 4.4, z);
@@ -117,6 +115,6 @@ export function detalles(o, cajas, k = 1) {
   for (const [que, x, z, g] of EN_PARED) { const n = [[0, 1], [1, 0], [0, -1], [-1, 0]][g]; o.zona = zonaEn(x + n[0] * 0.5, z + n[1] * 0.5); o.en(x, 0, z, G(g)); PARED[que](o, R); o.fuera().color(null); }
   cuelgan(o, R, k); tirado(o, cajas, R, k); brotes(o, R); verde(o, cajas, R, k);
   // Un cubresuelo y su felpudo en la recepción, y grasa seca bajo cada foco del patio.
-  o.zona = 'recepcion'; o.color('#5c2b22'); o.caja('arpillera', 0.5, 0.004, 4.4, 5.4, 0.008, 2.2, 0.002); o.color('#a88a4a'); for (const s of [-1, 1]) o.caja('arpillera', 0.5, 0.0045, 4.4 + s * 0.98, 5.4, 0.009, 0.08, 0.002); o.color('#3a3126'); o.caja('arpillera', 5.5, 0.004, 10.8, 1.7, 0.014, 0.9, 0.003); o.color(null); void LAMPARAS;
+  o.zona = 'recepcion'; o.color('#7a2a22'); o.caja('n_felpa', 0.5, 0.004, 4.4, 5.4, 0.008, 2.2, 0.002); o.color('#a88a4a'); for (const s of [-1, 1]) o.caja('arpillera', 0.5, 0.0045, 4.4 + s * 0.98, 5.4, 0.009, 0.08, 0.002); o.color('#3a3126'); o.caja('arpillera', 5.5, 0.004, 10.8, 1.7, 0.014, 0.9, 0.003); o.color(null); void LAMPARAS;
 }
 const zonaEn = (x, z) => { for (const id in ZONAS) { const q = ZONAS[id]; if (x >= q.x0 && x < q.x1 && z >= q.z0 && z < q.z1) return id; } return ''; };
