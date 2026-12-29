@@ -5,6 +5,7 @@
    sitio solo carga el resultado, `juegos/portadas/<id>.webp` (la foto) y
    `.mp4` (el video). Aquí se pinta siempre la foto; `portadas-video.js` le
    pone el video encima a la que se señala, y lo encuentra por su `data-v`. */
+import { serieDe } from "./capturas.js";
 import { FOTOS } from "./portadas-datos.js";
 
 /* Los que muestran la partida de otro: la sala es el mismo juego que su
@@ -24,10 +25,11 @@ export const tieneFoto = id => !!FOTOS[MISMA[id] || id];
 export const archivosPortada = id => { const n = MISMA[id] || id, d = FOTOS[n]; return d ? { foto: url(n, d), video: d.m ? `${RUTA}${n}?h=${d.m}` : "" } : null; };
 
 /* La tarjeta (4:3). "" si el juego todavía no tiene foto. */
-export function fotoPortada(id, { ya = false } = {}) {
+export function fotoPortada(id, { ya = false, miniatura = false } = {}) {
   id = MISMA[id] || id;
-  const d = FOTOS[id];
-  return d ? `<img class="jg-foto3d" src="${url(id, d)}"${video(id, d)} width="960" height="720" alt="" decoding="async"${ya ? "" : ' loading="lazy"'} draggable="false" style="background:${d.c}">` : "";
+  const d = FOTOS[id], serie = miniatura && serieDe(id);
+  const src = serie ? `juegos/miniaturas/${serie}.webp` : d && url(id, d);
+  return d ? `<img class="jg-foto3d" src="${src}"${video(id, d)} width="960" height="720" alt="" decoding="async"${ya ? "" : ' loading="lazy"'} draggable="false" style="background:${d.c}">` : "";
 }
 
 /* La escena ancha del banner y su color profundo, que es el velo bajo el

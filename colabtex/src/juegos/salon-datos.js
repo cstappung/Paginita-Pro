@@ -161,7 +161,7 @@ export const SOLOS = [
     ruta: "#solo/hero", reglas: "hero", popular: "club-hero", ranking: true,
     lema: "Guitarra, bajo o batería en 333 canciones de Clone Hero. Estrellas doradas en Experto, top por canción y salas en línea.",
     modos: ["Clasificación por estrellas", "Top por canción"] },
-  { id: "frontera", tipo: "club", nombre: "Frontera Batalla", genero: "Pokémon", icono: "🏰", alta: "2026-10-02",
+  { id: "frontera", tipo: "club", nombre: "Frontera Batalla", genero: "Combate", icono: "🏰", alta: "2026-10-02",
     ruta: "#solo/frontera", reglas: "frontera", popular: "club-frontera", ranking: true,
     lema: "Torre, Palacio y Fábrica de Esmeralda: rachas de siete combates contra entrenadores cada vez más duros.",
     modos: ["Torre", "Palacio", "Fábrica"] },
