@@ -2,9 +2,10 @@
    Una zona sin línea aquí se juega igual: solo se ve su ciudad. */
 import * as canales from './canales.js';
 import * as fundicion from './fundicion.js';
+import * as apagon from './apagon.js';
 export const PANTALLAS = {
   canales,
   fundicion,
-  // apagon,
+  apagon,
   // corona,
 };

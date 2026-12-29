@@ -62,12 +62,13 @@ async function baja(ctx, id, comun) {
   const T = (ruta, o) => { const p = lee(ruta, o); p.then(t => suya.push(t), () => {}); return p; };
   const C = (nombre, o) => { const ruta = J.tex?.[nombre] || `tex/${nombre}.webp`; if (J.tex?.[nombre]) return T(ruta, o); if (!comun.tex.has(ruta)) comun.tex.set(ruta, lee(ruta, o)); return comun.tex.get(ruta); };
   const pieles = comun.pieles ||= [Promise.all(MAT.CAPAS.map(n => lee(`tex/${n}_c.webp`, { liso: true }))), Promise.all(MAT.CAPAS.map(n => lee(`tex/${n}_n.webp`, { liso: true }))), lee('tex/ruido.webp')];
-  const [bin, pano, cuartos, letrero, calco, colores, relieves, ruido, luzs, dirs] = await Promise.all([
+  const [bin, pano, cuartos, letrero, calco, colores, relieves, ruido, luzs, dirs, filas] = await Promise.all([
     fetch(url(`niveles/${chica}${J.id}.bin`)).then(q => q.arrayBuffer()).then(b => { avisa(); return new Uint8Array(b); }),
     C('pano', { liso: true }), C('cuartos'), C('letrero', { aniso: 16 }), C('calco'), ...pieles,
     Promise.all(J.sectores.map((_, k) => T(`niveles/${J.id}-${k}.webp`, { liso: true, aniso: 2 }))), Promise.all(J.sectores.map((_, k) => T(`niveles/${J.id}-${k}d.webp`, { liso: true, aniso: 1 }))),
+    J.faroles ? Promise.all(J.sectores.map((_, k) => T(`niveles/${J.id}-${k}f.webp`, { liso: true, aniso: 2 }))) : null, // la misma cuadra con los faroles del tablero
   ]);
-  return { J, bin, pano, cuartos, letrero, calco, colores, relieves, ruido, luzs, dirs, suya };
+  return { J, bin, pano, cuartos, letrero, calco, colores, relieves, ruido, luzs, dirs, filas, suya };
 }
 
 async function arma(ctx, D0, yo, suelta, comun, escena) {
@@ -77,19 +78,21 @@ async function arma(ctx, D0, yo, suelta, comun, escena) {
     comun.jun = MAT.junta(render, D0.colores, D0.relieves, PIEL[cal]); comun.jr = MAT.junta(render, [D0.ruido], [D0.ruido], 512); comun.suelta = [];
     comun.ruido = await capaSuelta(render, comun.jr.relieve, comun.suelta); for (const t of [...D0.colores, ...D0.relieves, D0.ruido]) t.dispose(); comun.pieles = [[], [], null];
   }
-  const alPoner = () => { U.tPiel.value = comun.jun.piel; U.tRel.value = comun.jun.relieve; U.tCuartos.value = cuartos; U.tLetrero.value = letrero; U.tCalco.value = calco; U.tRuido.value = comun.ruido; real.environment = yo.entorno; U.uApaga.value = 0; U.uSeco.value = NAVE ? 1 : 0; U.uAire.value.set(...(NAVE || [0, 0, 0]), NAVE ? 1 : 0); }; // `nave` en el .json: [r, g, b] del aire. Una zona bajo techo: ni cielo, ni lluvia, ni ciudad alrededor
+  const alPoner = () => { U.tPiel.value = comun.jun.piel; U.tRel.value = comun.jun.relieve; U.tCuartos.value = cuartos; U.tLetrero.value = letrero; U.tCalco.value = calco; U.tRuido.value = comun.ruido; real.environment = yo.entorno; U.uApaga.value = 0; U.uNoche.value = J.faroles ? 1 : 0; U.uSeco.value = NAVE ? 1 : 0; U.uAire.value.set(...(NAVE || [0, 0, 0]), NAVE ? 1 : 0); }; // `nave` en el .json: [r, g, b] del aire. Una zona bajo techo: ni cielo, ni lluvia, ni ciudad alrededor
   alPoner();
   real.fog = null; camara.far = 2400; camara.updateProjectionMatrix();
 
   // ---------- cielo y brillos generales ----------
   const NEGRO = new THREE.WebGLCubeRenderTarget(4, { type: THREE.HalfFloatType }); suelta.push(NEGRO);
-  const CIELO = new THREE.Mesh(new THREE.SphereGeometry(1800, 48, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { t: { value: pano }, uR: { value: 0 }, uG: { value: Math.atan2(J.corona[0], -J.corona[1]) }, uK: { value: 1 }, uApaga: U.uApaga, uAire: U.uAire }, vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `uniform sampler2D t;uniform float uR,uG,uK;varying vec3 d;${MAT.NIEBLA}void main(){vec3 n=normalize(d);if(uAire.a>0.){gl_FragColor=vec4(colorNiebla(n),1.);return;}vec2 u=vec2(fract((atan(n.x,-n.z)-uG)/6.2831853+.5),asin(n.y)/3.14159265+.5);vec3 c=textureLod(t,u,0.).rgb;c=min(c*c*c*8.,vec3(1.3));float nube=smoothstep(-.05,.35,n.y);if(uApaga<0.){float e=uApaga-cameraPosition.z;c*=mix(1.,.07,smoothstep(-.25,.45,n.z)*smoothstep(75.,25.,e))*mix(.5,1.,smoothstep(3.,26.,e));}gl_FragColor=vec4(c*uK*(1.+uR*nube*5.)+vec3(.10,.11,.16)*uR*nube*(.3+c.b*3.),1.);}` }));
+  const CIELO = new THREE.Mesh(new THREE.SphereGeometry(1800, 48, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { t: { value: pano }, uR: { value: 0 }, uG: { value: Math.atan2(J.corona[0], -J.corona[1]) }, uK: { value: 1 }, uApaga: U.uApaga, uAire: U.uAire, uNoche: U.uNoche }, vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `uniform sampler2D t;uniform float uR,uG,uK;varying vec3 d;${MAT.NIEBLA}void main(){vec3 n=normalize(d);if(uAire.a>0.){gl_FragColor=vec4(colorNiebla(n),1.);return;}vec2 u=vec2(fract((atan(n.x,-n.z)-uG)/6.2831853+.5),asin(n.y)/3.14159265+.5);vec3 c=textureLod(t,u,0.).rgb;c=min(c*c*c*8.,vec3(1.3));if(uNoche>.5)c=mix(vec3(.034,.052,.100),vec3(.010,.016,.040),clamp(n.y,0.,1.))+vec3(.10,.15,.28)*pow(max(dot(n,vec3(-.30,.40,-.86)),0.),9.)*.7;float nube=smoothstep(-.05,.35,n.y);if(uApaga<0.){float e=uApaga-cameraPosition.z;c*=mix(1.,.07,smoothstep(-.25,.45,n.z)*smoothstep(75.,25.,e))*mix(.5,1.,smoothstep(3.,26.,e));}gl_FragColor=vec4(c*uK*(1.+uR*nube*5.)+vec3(.10,.11,.16)*uR*nube*(.3+c.b*3.),1.);}` }));
   CIELO.renderOrder = -10; CIELO.frustumCulled = false; escena.add(CIELO); suelta.push(CIELO.geometry, CIELO.material);
   const mips = { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter };
   function cubo(p, lado, solo) { const rt = new THREE.WebGLCubeRenderTarget(lado, mips), cc = new THREE.CubeCamera(.05, 2300, rt); suelta.push(rt); cc.position.copy(p); real.add(cc); const otros = real.children.filter(q => q !== escena && q !== cc && q.visible && !q.isCamera); for (const q of otros) q.visible = false; cc.update(render, real); real.remove(cc); for (const q of otros) q.visible = true; return rt; }
   const cieloC = cubo(new THREE.Vector3(0, 4, 0), 128);
   { const P = new THREE.PMREMGenerator(render), e = P.fromCubemap(cieloC.texture); P.dispose(); suelta.push(e); real.environment = yo.entorno = e.texture; }
+
+  const { filas } = D0; if (filas) yo.fila = (k, v) => { const q = SEC[k]?.uS.uFila; if (q) q.value = v; }; // La Penumbra: enciende los faroles del tablero de una cuadra
 
   // ---------- sectores ----------
   const SEC = J.sectores.map((s, k) => sector(s, k, bin));
@@ -97,7 +100,7 @@ async function arma(ctx, D0, yo, suelta, comun, escena) {
     const [b0] = s.b; let o = b0; const col = (n, c) => { const lo = D.subarray(o, o += n * c), hi = D.subarray(o, o += n * c), a = new Int16Array(n * c); for (let i = 0; i < a.length; i++) a[i] = lo[i] | hi[i] << 8; return a; };
     /* las cuatro esquinas desde la primera y sus diferencias; con el prefijo suma */
     const esquinas = (n, c, pone) => { const a = col(n, c * 4), ac = new Int32Array(c); for (let q = 0; q < n; q++) for (let j = 0; j < c; j++) { ac[j] = (ac[j] + a[j * n + q]) & 0xffff; const p = ac[j], u = a[(c + j) * n + q], v = a[(2 * c + j) * n + q], r = a[(3 * c + j) * n + q]; pone(q, j, p, p + u, p + u + v + r, p + v); } };
-    const G = {}, uS = { tLuz: { value: luzs[k] }, tDir: { value: dirs[k] }, tCubo: { value: NEGRO.texture } }; Object.assign(uS, { uPaso: { value: 0 }, uCada: { value: s.via || 0 }, uCual: { value: 0 } }); if (s.via) uS.uTren = { value: 0 };
+    const G = {}, uS = { tLuz: { value: luzs[k] }, tDir: { value: dirs[k] }, tCubo: { value: NEGRO.texture } }; if (filas) { uS.tFila = { value: filas[k] }; uS.uFila = { value: 0 }; } Object.assign(uS, { uPaso: { value: 0 }, uCada: { value: s.via || 0 }, uCual: { value: 0 } }); if (s.via) uS.uTren = { value: 0 };
     for (const g of GRUPOS) {
       const n = s.n[g]; if (!n) continue;
       const P = new Float32Array(n * 12), N = new Int8Array(n * 16), Tn = new Int8Array(n * 16), UV = new Int16Array(n * 8), LU = new Uint16Array(n * 8), C = new Uint8Array(n * 16), I = new Uint32Array(n * 6);
@@ -140,7 +143,7 @@ async function arma(ctx, D0, yo, suelta, comun, escena) {
     const q = new THREE.Mesh(h, mm); q.position.z = -6; q.renderOrder = 1; CORONA.add(q); suelta.push(h, mm); escena.add(CORONA); CORONA.visible = !NAVE; }
 
   // ---------- halos, lluvia, vapor, tráfico ----------
-  const puntos = (n, at, vs, fs, un = {}) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3)); for (const k in at) g.setAttribute(k, new THREE.Float32BufferAttribute(at[k][0], at[k][1])); const mm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uT: U.uT, uApaga: U.uApaga, uH, ...un }, vertexShader: 'uniform float uT,uH;varying vec4 k;uniform float uApaga;' + vs, fragmentShader: 'varying vec4 k;' + fs }), p = new THREE.Points(g, mm); p.frustumCulled = false; p.renderOrder = 4; escena.add(p); suelta.push(g, mm); const lugar = at.a || at.v; if (MUDA && lugar) MUDA.puntos(g.attributes[at.a ? 'a' : 'v']); return p; }, uH = { value: 720 };
+  const puntos = (n, at, vs, fs, un = {}) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3)); for (const k in at) g.setAttribute(k, new THREE.Float32BufferAttribute(at[k][0], at[k][1])); const mm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uT: U.uT, uApaga: U.uApaga, uNoche: U.uNoche, uH, ...un }, vertexShader: 'uniform float uT,uH;varying vec4 k;uniform float uApaga;' + vs, fragmentShader: 'varying vec4 k;' + fs }), p = new THREE.Points(g, mm); p.frustumCulled = false; p.renderOrder = 4; escena.add(p); suelta.push(g, mm); const lugar = at.a || at.v; if (MUDA && lugar) MUDA.puntos(g.attributes[at.a ? 'a' : 'v']); return p; }, uH = { value: 720 };
   const HA = J.halos, HALO = puntos(HA.length, { a: [HA.flatMap(h => h.slice(0, 3)), 3], c: [HA.flatMap(h => h.slice(3, 7)), 4] }, 'attribute vec3 a;attribute vec4 c;void main(){float f=(uApaga<0.&&a.z>uApaga?0.:1.)*(c.w<0.?step(.5,fract(uT*.6+a.x))*1.6:c.w);k=vec4(c.rgb*f,1.);vec4 m=viewMatrix*vec4(a,1.);float d=length(m.xyz);m.xyz*=max(.3,1.-1.3/d);k.rgb*=smoothstep(170.,60.,d)*smoothstep(.8,7.,d);gl_Position=projectionMatrix*m;gl_PointSize=min(700.,uH*(c.w<0.?1.:3.3)/-m.z);}', 'void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(k.rgb*pow(max(0.,1.-d),2.6)*.21,1.);}');
   let sm = 1; const al = () => (sm = sm * 16807 % 2147483647) / 2147483647; // azar propio: la ciudad es siempre la misma
   const AIRE = J.tren ? J.tren.v : 0; if (J.tren) { U.uTren.value = 1; U.uLargo.value = J.vuelta; U.uFarol.value.set(J.tren.vias[0] - 5.7, J.tren.vias.at(-1) + 5.7, 6.5, 0); }
@@ -151,7 +154,7 @@ async function arma(ctx, D0, yo, suelta, comun, escena) {
   // salpicaduras: coronitas donde cae una gota, siempre sobre una caja de verdad
   const NS = 150, SA = new Float32Array(NS * 4).fill(-99), SAL = puntos(NS, { s: [SA, 4] }, 'attribute vec4 s;void main(){float t=(uT-s.w)*5.5;k=vec4(t);vec4 m=viewMatrix*vec4(s.xyz,1.);gl_Position=projectionMatrix*m;gl_PointSize=t>1.?0.:uH*.16/-m.z;}', 'void main(){vec2 p=gl_PointCoord*2.-1.;float t=k.x;p.y=(p.y-.75)*-1.;float y=t*(1.-t)*4.*.9,a=0.;for(int i=0;i<5;i++){float s=float(i)/2.-1.;a+=smoothstep(.16,.02,length(p-vec2(s*t*.8,y*(1.-s*s*.45))));}a+=smoothstep(.10,.0,abs(length(p*vec2(1.,3.2))-t*.7))*(1.-t);gl_FragColor=vec4(vec3(.30,.29,.38)*a*(1.-t),1.);}'); SAL.geometry.attributes.s = SAL.geometry.getAttribute('s'); let sig = 0;
   // vapor: cada fuente echa ocho bocanadas que suben y se abren
-  const VA = J.vapor.filter(v => v[3] < 1.9), NB = 8; const VAP = puntos(Math.max(1, VA.length * NB), { v: [VA.length ? VA.flatMap(v => Array.from({ length: NB }, () => v)).flat() : [0, -999, 0, 0], 4], f: [Array.from({ length: Math.max(1, VA.length * NB) }, (_, i) => (i % NB) / NB + al() * .08), 1] }, 'attribute vec4 v;attribute float f;varying float g;void main(){float t=fract(uT*.16+f);g=f*40.;vec3 p=v.xyz+vec3(t*t*1.5+sin(f*50.+uT)*.12*t,t*(2.+v.w*2.),sin(f*31.)*.35*t);vec4 m=viewMatrix*vec4(p,1.);k=vec4(vec3(.34,.27,.38)*v.w*smoothstep(0.,.12,t)*pow(1.-t,1.6)*smoothstep(60.,30.,-m.z)*smoothstep(1.,3.,-m.z),1.);gl_Position=projectionMatrix*m;gl_PointSize=min(520.,uH*(.5+t*2.6)/-m.z);}', 'uniform sampler2D r;varying float g;void main(){float d=length(gl_PointCoord-.5)*2.;float n=texture2D(r,gl_PointCoord*.35+g).r;gl_FragColor=vec4(k.rgb*smoothstep(1.,.1,d)*smoothstep(.25,.8,n)*.55,1.);}', { r: U.tRuido });
+  const VA = J.vapor.filter(v => v[3] < 1.9), NB = 8; const VAP = puntos(Math.max(1, VA.length * NB), { v: [VA.length ? VA.flatMap(v => Array.from({ length: NB }, () => v)).flat() : [0, -999, 0, 0], 4], f: [Array.from({ length: Math.max(1, VA.length * NB) }, (_, i) => (i % NB) / NB + al() * .08), 1] }, 'attribute vec4 v;attribute float f;uniform float uNoche;varying float g;void main(){float t=fract(uT*.16+f);g=f*40.;vec3 p=v.xyz+vec3(t*t*1.5+sin(f*50.+uT)*.12*t,t*(2.+v.w*2.),sin(f*31.)*.35*t);vec4 m=viewMatrix*vec4(p,1.);k=vec4((uNoche>.5?vec3(.10,.14,.24):vec3(.34,.27,.38))*v.w*smoothstep(0.,.12,t)*pow(1.-t,1.6)*smoothstep(60.,30.,-m.z)*smoothstep(1.,3.,-m.z),1.);gl_Position=projectionMatrix*m;gl_PointSize=min(520.,uH*(.5+t*2.6)/-m.z);}', 'uniform sampler2D r;varying float g;void main(){float d=length(gl_PointCoord-.5)*2.;float n=texture2D(r,gl_PointCoord*.35+g).r;gl_FragColor=vec4(k.rgb*smoothstep(1.,.1,d)*smoothstep(.25,.8,n)*.55,1.);}', { r: U.tRuido });
   // tráfico: luces que van y vienen entre las torres y en la calle
   const NT = NAVE ? 0 : 170, TA = [], TB = []; for (let i = 0; i < NT; i++) { const q = J.ruta[al() * J.ruta.length | 0], dir = al() < .5 ? 0 : 1, alto = al() < .55 ? -28 - al() * 26 : 12 + al() * 46, c = (al() - .5) * 2, lat = Math.sign(c) * (28 + Math.abs(c) * 130), s = al() < .5 ? 1 : -1; TA.push(dir ? q[0] + (al() - .5) * 200 : q[0] + lat, q[1] + alto, dir ? q[2] + lat : q[2] + (al() - .5) * 200, dir); TB.push(s * (9 + al() * 14), al(), s > 0 ? 1 : 0); }
   puntos(NT, { a: [TA, 4], b: [TB, 3] }, 'attribute vec4 a;attribute vec3 b;void main(){vec3 p=a.xyz;float t=(fract(uT*b.x/320.+b.y)-.5)*320.;p+=a.w>.5?vec3(t,0.,0.):vec3(0.,0.,t);p.y+=sin(t*.05+b.y*20.)*.8;vec4 m=viewMatrix*vec4(p,1.);float d=length(m.xyz);bool f=(a.w>.5?(cameraPosition.x-p.x):(cameraPosition.z-p.z))*b.x>0.;k=vec4((f?vec3(1.,.92,.75):vec3(1.,.07,.03))*smoothstep(290.,60.,d)*smoothstep(160.,120.,abs(t))*2.2,1.);gl_Position=projectionMatrix*m;gl_PointSize=clamp(uH*.9/d,2.5,40.);}', 'void main(){vec2 p=gl_PointCoord*2.-1.;float a=smoothstep(.30,.05,length(p-vec2(.4,0.)))+smoothstep(.30,.05,length(p+vec2(.4,0.)));gl_FragColor=vec4(k.rgb*(a+exp(-length(p)*3.5)*.35),1.);}');
@@ -166,7 +169,7 @@ async function arma(ctx, D0, yo, suelta, comun, escena) {
   const copias = (geo, n, at, material) => { const g = new THREE.InstancedBufferGeometry().copy(geo); for (const k in at) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(at[k][0]), at[k][1])); g.instanceCount = n; const q = new THREE.Mesh(g, material); q.frustumCulled = false; escena.add(q); suelta.push(g, material); MUDA?.puntos(g.attributes.a); return q; };
   const { ropa = [], chorros = [], palomas = [] } = J;
   if (ropa.length) copias(new THREE.PlaneGeometry(1, 1, 5, 7).translate(0, -.5, 0), ropa.length, { a: [ropa.flatMap(r => [r[0], r[1], r[2], r[10]]), 4], b: [ropa.flatMap(r => r.slice(3, 7)), 4], c: [ropa.flatMap(r => { const l = luzEn(r[0], r[1] - .3, r[2]); return [0, 1, 2].map(i => r[7 + i] * r[7 + i] * l[i] * 1.5 + l[i] * .012); }), 3] },
-    new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uT: U.uT, uApaga: U.uApaga, r: U.tRuido }, vertexShader: `attribute vec4 a,b;attribute vec3 c;uniform float uT;varying vec3 vC,vW,vN;varying vec2 vU;varying float vF;
+    new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uT: U.uT, uApaga: U.uApaga, uNoche: U.uNoche, r: U.tRuido }, vertexShader: `attribute vec4 a,b;attribute vec3 c;uniform float uT;varying vec3 vC,vW,vN;varying vec2 vU;varying float vF;
       void main(){vec3 u=vec3(b.x,0.,b.y),n=vec3(-b.y,0.,b.x);float h=-position.y,t=uT*(2.6+a.w)+a.w*40.,ra=.55+.45*sin(uT*.7+a.x*.3+a.z*.2);float o=sin(t+h*3.4+position.x*2.)*.10+sin(t*1.7+position.x*5.-h*2.)*.035;o=(o+.16*ra)*h*(.5+h*.7)*ra*1.7;
        float man=(a.w>.55&&h<.45)?1.45:1.;vec3 p=a.xyz+u*position.x*b.z*man+vec3(0.,-h*b.w*(1.-.10*ra*h),0.)+n*o;vW=p;vN=normalize(n+vec3(0.,o*1.4,0.)+u*cos(t*1.7+position.x*5.-h*2.)*.35*h);vC=c;vU=uv;vF=a.w;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
       fragmentShader: `varying vec3 vC,vW,vN;varying vec2 vU;varying float vF;uniform sampler2D r;${MAT.NIEBLA}void main(){
@@ -190,7 +193,7 @@ async function arma(ctx, D0, yo, suelta, comun, escena) {
     const R = J.ruta.filter(p => s.c.containsPoint(new THREE.Vector3(p[0], p[1] + 1, p[2]))), p = s.via ? [J.tren.vias[0], -1, -40] : R[R.length >> 1] || J.ruta[0]; visible(SEC, false); visible(SEC.filter(o => o.via || Math.abs(o.k - s.k) < 2), true);
     s.cubo = cubo(new THREE.Vector3(p[0], p[1] + 2.1, p[2]), lado);
   }
-  for (const s of SEC) s.uS.tCubo.value = s.cubo.texture; visible(SEC, true); for (const q of quieta) q.visible = true;
+  for (const s of SEC) s.uS.tCubo.value = s.cubo.texture; visible(SEC, true); for (const q of quieta) q.visible = !J.faroles || q === VAP; // en La Penumbra no llueve
 
   // ---------- vida cuadro a cuadro ----------
   yo.luces = J.luces; const caj = ctx.trazado.cajas, tv = new THREE.Vector3(), vis = { x: 0, y: 0, z: 0 };
@@ -207,7 +210,7 @@ async function arma(ctx, D0, yo, suelta, comun, escena) {
   Object.assign(yo, {
     destello(x, y, z, c, f) { const i = U.uDesC.value[0].lengthSq() > U.uDesC.value[1].lengthSq() ? 1 : 0; U.uDesP.value[i].set(x, y, z, 7 + f * .4); U.uDesC.value[i].set(c[0] * f, c[1] * f, c[2] * f); },
     piso: () => U.uPlano.value, fuerza: () => fuerza,
-    espejo(si) { for (const s of SEC) { for (const g in s.G) if (g.startsWith('menudo')) s.G[g].visible = !si && s.ver; if (s.G.fino) s.G.fino.visible = !si && s.fino; if (s.G.calco) s.G.calco.visible = !si && s.ver; } LL.visible = SAL.visible = !si; },
+    espejo(si) { for (const s of SEC) { for (const g in s.G) if (g.startsWith('menudo')) s.G[g].visible = !si && s.ver; if (s.G.fino) s.G.fino.visible = !si && s.fino; if (s.G.calco) s.G.calco.visible = !si && s.ver; } LL.visible = SAL.visible = !si && !J.faroles; },
   });
   const W = {
     cuadro(e, dt) {
