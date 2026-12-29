@@ -78,7 +78,7 @@
     let z = 0; while (T.zonas[z + 1] && T.zonas[z + 1].desde <= de) z++;
     zona(e, z); g.n = floor(de / 88); g.metros = de;
     parte(e, g.n, floor((de - g.base) / 88), g.base - de);
-    e.arma = T.arma = arma(g, g.n); e.punto = 0;
+    e.arma = T.arma = arma(g, g.n); e.punto = 0; if (de || g.fija) comb.toma(e);   // una práctica puede empezar con cualquier arma
   }
   /* Entra en vigor la zona `z`: sus tramos y sus reglas. */
   function zona(e, z) {

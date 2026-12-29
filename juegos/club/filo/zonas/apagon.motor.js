@@ -101,6 +101,11 @@
   const FUERTE = { explota: 1, maza: 1, estocada: 1, vuelo: 1, bala: 1 };        // esto no se esquiva ni se para
   function atraviesa(e, m, i, como) {
     if (m.abierto > 0 || m.luz) return false;
+    // en pleno salto se la puede parar: las hojas chocan, saltan chispas y esa luz la deja de carne
+    if (m.estado === 'salta' && como === 'tajo' && e.limpio) {
+      const X = e.x - m.x, Z = e.z - m.z, d = largo(X, 0, Z) || 1; m.tapaT = 0.2; e.tajoDio = true; e.congela = U.C.congelaCruza; m.vx = -X / d * 3; m.vz = -Z / d * 3; m.vy = min(m.vy, 0);
+      encandila(e, m, i, P.sCiega, U); e.ev.push(['cruza', i, m.x + X * 0.5, m.y + 1, m.z + Z * 0.5, 0]); return true;
+    }
     if (como !== 'cadena' && como !== 'cuerpo') { if (m.tapaT <= 0) e.ev.push(['atraviesa', i, m.x, m.y + 1, m.z]); m.tapaT = 0.2; }   // con `tapaT` no suena a metal: pasó por humo
     return true;
   }
@@ -141,7 +146,10 @@
     const l = d || 1, ux = X / l, uz = Z / l; m.luz = alumbra(e, m.x, m.y + 0.9, m.z);
     m.ve = m.mira && d < P.sVe && abs(Y) < 5;
     if (m.luz && m.estado !== 'salta') { if (m.abierto <= 0) encandila(e, m, i, P.sCiega, u); m.abierto = max(m.abierto, 0.3); }
-    if (m.abierto > 0) { m.abierto -= dt; m.ap = 0; m.estado = 'abierto'; m.t = 0; u.frena(m, 7, dt); u.anda(e, m, dt); if (m.abierto <= 0) { m.estado = 'acecha'; m.t = -P.sOtra; } return; }
+    if (m.abierto > 0) {
+      m.abierto -= dt; m.ap = 0; m.estado = 'abierto'; m.t = 0; u.frena(m, 7, dt);
+      const p = u.pisoEn(e, m.x, m.z, m.y, 20, 0); if (p === null || m.y > p + 0.02) { m.vy -= P.sG * dt; m.y += m.vy * dt; if (p !== null && m.y <= p) { m.y = p; m.vy = 0; } else if (m.y < m.y0 - 14) { m.vivo = m.ve = false; e.ev.push(['despena', i]); return; } } else u.anda(e, m, dt);
+      if (m.abierto <= 0) { m.estado = 'acecha'; m.t = -P.sOtra; } return; }
     if (m.estado === 'quieto') { if (m.ve) { m.estado = 'acecha'; e.ev.push(['despierta', i]); } return; }
     if (m.estado === 'acecha') {
       if (m.t < 0) m.t = min(0, m.t + dt);
@@ -302,6 +310,7 @@
   /* Impulso para encandilar a la sombra que tiene delante; con el martillo y la
      pistola, el primer golpe alumbra y el segundo mata. */
   function robot(e, en, m) {
+    if (e.arma === 'martillo' && !e.suelo && U.pisoEn(e, e.x, e.z, e.y, 3, 0) === null) en.tajo = false;      // un mazazo hacia el vacío es una caída
     if (e.arma === 'pistola' || !e.suelo || e.dashC > 0) return;
     for (const q of e.malos) {
       if (!q.vivo || q.tipo !== 'sombra' || q.abierto > 0 || q.luz || abs(q.y - e.y) > 1.5) continue;
