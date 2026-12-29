@@ -17,7 +17,7 @@ export function trazoCancha(g) {      // el borde del pasto, con sus esquinas co
   const { L, W, ESQ: e } = TP;
   g.beginPath(); g.moveTo(e, 0); g.lineTo(L - e, 0); g.lineTo(L, e); g.lineTo(L, W - e); g.lineTo(L - e, W); g.lineTo(e, W); g.lineTo(0, W - e); g.lineTo(0, e); g.closePath();
 }
-function trazoArco(g, x, s, f = TP.FONDO) {
+function trazoArco(g, x, s, f = TP.FONDO + 8) {   // 8: lo que una tapa hunde la malla
   const a = TP.W / 2 - TP.ARCO / 2 - TP.PALO, b = TP.W / 2 + TP.ARCO / 2 + TP.PALO, r = 18;
   g.beginPath(); g.moveTo(x, a); g.lineTo(x - s * (f - r), a); g.quadraticCurveTo(x - s * f, a, x - s * f, a + r);
   g.lineTo(x - s * f, b - r); g.quadraticCurveTo(x - s * f, b, x - s * (f - r), b); g.lineTo(x, b); g.closePath();
@@ -112,13 +112,13 @@ export function pintaCancha(w, h, T, esc, kits) {
 export function pintaRedes(g, T, golpe) {
   g.save(); g.setTransform(...T);
   for (const [x, s, b] of [[0, 1, 1], [TP.L, -1, 0]]) {
-    const inf = golpe && golpe.b === b ? golpe.k * 16 : 0, f = TP.FONDO + inf * 0.4;
+    const inf = golpe && golpe.b === b ? golpe.k * 16 : 0, f = TP.FONDO + 8 + inf * 0.4;
     g.save(); trazoArco(g, x, s, f); g.clip();
     g.strokeStyle = "#ffffff5e"; g.lineWidth = 1.7;
     const a = TP.W / 2 - TP.ARCO / 2 - TP.PALO, cy = golpe ? golpe.y : 0;
     const emp = (px, py) => inf ? inf * Math.exp(-((py - cy) ** 2) / 2600) * Math.min(1, Math.abs(px) / 40) : 0;
     g.beginPath();
-    for (let i = 0; i <= 6; i++) for (let y = a; y <= a + TP.ARCO + 20; y += 12) { const px = i * 13, X = x - s * (px + emp(px, y)); y === a ? g.moveTo(X, y) : g.lineTo(X, y); }
+    for (let i = 0; i <= TP.FONDO / 13 + 1; i++) for (let y = a; y <= a + TP.ARCO + 20; y += 12) { const px = i * 13, X = x - s * (px + emp(px, y)); y === a ? g.moveTo(X, y) : g.lineTo(X, y); }
     for (let y = a + 6; y < a + TP.ARCO + 18; y += 13) { g.moveTo(x, y); g.lineTo(x - s * f, y); }
     g.stroke(); g.restore();
     trazoArco(g, x, s, f); g.strokeStyle = "#0008"; g.lineWidth = 8; g.stroke(); g.strokeStyle = "#e9eff1"; g.lineWidth = 5; g.stroke();

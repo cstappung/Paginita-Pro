@@ -268,7 +268,7 @@ export function crearTapitas(ctx) {
     humo = humo.filter(c => c.t < 0.35);
     for (const c of pasto) { c.t += dt; c.x += c.vx * dt; c.y += c.vy * dt; c.vx *= 0.93; c.vy *= 0.93; }
     pasto = pasto.filter(c => c.t < 0.6);
-    if (red) { red.t += dt; red.k = Math.exp(-red.t * 4) * Math.cos(red.t * 17); if (red.t > 1.2) red = null; }
+    if (red) { red.t += dt; red.k = (red.f || 1) * Math.exp(-red.t * 4) * Math.cos(red.t * 17); if (red.t > 1.2) red = null; }
     sacude = Math.max(0, sacude - dt * 3); destello = Math.max(0, destello - dt * 1.5);
     const giran = miran(dt); tiembla = Math.sin(t / 1000 * 6.1) * 0.65 + Math.sin(t / 1000 * 10.3) * 0.35;
     dibuja(t / 1000);
@@ -340,6 +340,11 @@ export function crearTapitas(ctx) {
     if (v < 40 || a.golpes > 2) return;
     a.golpes++;
     const x = Math.min(1, v / 1500);
+    if (k === "malla") {             // una tapa se metió en el arco: la red suena y se hunde donde la tocó
+      const q = vis.q[i]; suena("red", x, panDe(q));
+      if (vis.gol < 0) red = { b: q.x < 0 ? 1 : 0, y: q.y, t: 0, f: Math.min(1, v / 900), k: 0 };
+      return;
+    }
     if (k === "palo") a.palo = 1;
     suena(k, x, panDe(vis.q[i]));
     if (v > 260 && !calma()) { const b = vis.q[i], c = j >= 0 && k !== "palo" ? vis.q[j] : null, r = tpRadio(i); humo.push(c ? { x: b.x + (c.x - b.x) * r / (r + tpRadio(j)), y: b.y + (c.y - b.y) * r / (r + tpRadio(j)), f: x, t: 0 } : { x: b.x, y: b.y, f: x * 0.6, t: 0 }); }

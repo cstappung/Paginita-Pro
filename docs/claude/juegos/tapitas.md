@@ -27,8 +27,12 @@ Pruebas: `tests/tapitas.test.cjs`.
 - **Cambiar una constante de `TP` cambia las partidas a medio jugar.**
 - **El índice del país viaja en las jugadas**: un país nuevo va al final de
   la lista entera, nunca en medio.
-- **Al arco solo entra la pelota.** Con las tapas pudiendo quedarse en la red,
-  dos bastaban para sellarla (0,8 % de goles).
+- **Las tapas se meten en el arco** (lo pidió el dueño) y se quedan ahí; desde
+  adentro se tiran como cualquiera. Para que dos en la red no lo sellen, como
+  pasó la primera vez, `FONDO` (134) es tan hondo que con una tapa al fondo la
+  pelota igual pasa **entera**, que es cuando vale el gol (lo pidió el dueño).
+  Si se achica `FONDO` o crece un radio, eso se rompe (hay prueba). Si unas
+  tapas trabadas la dejan a medias, vuelve a la cancha (`tiro.tr`).
 - **Del saque no hay gol, y se saca con toda la fuerza** (las dos cosas las
   pidió el dueño): la mesa parte siempre igual y un tiro aprendido era gol. En
   ese tiro (`t.s` = 1) los arcos están cerrados y la pelota rebota en la línea
@@ -151,7 +155,7 @@ Pruebas: `tests/tapitas.test.cjs`.
 - En un PC a pantalla completa (`.ancha`) el marcador va al lado; el ancho de
   esa columna está en `ajusta()`, en `.ancha` y en el `header` de la página.
 - Un pase exige que la pelota viaje `TP_LARGO`; si no, era un rebote.
-- El `_3` de `dondeVa` es la física del partido guardado: si se cambia el motor,
+- El `_4` de `dondeVa` es la física del partido guardado: si se cambia el motor,
   subirlo, o un partido a medias se rejuega distinto.
 - Un novato simulado le gana a Fácil cerca de 7 de cada 10 partidos, a Normal
   4 y a Difícil 3. Al tocar los niveles, volver a medirlo.
