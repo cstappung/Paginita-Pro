@@ -321,12 +321,13 @@
       if (d < 4 && !q.luz) humo = true;
       if (d < 6.5 && d > 1.6 && da > 0.7 && e.suelo && e.dashC <= 0 && hayPiso(e, -seno(m.giro), -coseno(m.giro))) { en.impulso = true; en.tajo = false; return; }
     }
-    if (abierta && e.arma === 'katana') {       // se da vuelta hacia la que encandiló y vuela a cortarla
+    if (abierta && e.arma === 'katana' && (e.suelo || U.pisoEn(e, e.x, e.z, e.y, 4, 0) !== null)) {       // se da vuelta hacia la que encandiló y vuela a cortarla
       const [X, Z, d, da] = abierta, lado = -X * coseno(m.giro) + Z * seno(m.giro); if (da < 0.985) m.giro = (m.giro + (lado > 0 ? 1 : -1) * min(48, 12 + 60 * (1 - da)) + 4096) % 4096; en.giro = round(m.giro) & 4095;
+      if (e.suelo && U.pisoEn(e, e.x - seno(m.giro) * 1.4 + e.vx * 0.12, e.z - coseno(m.giro) * 1.4 + e.vz * 0.12, e.y + 0.6, 2, 0) === null) en.az = en.ax = 0;      // en la orilla no camina mientras gira
       en.tajo = (da > 0.93 && e.dash <= 0 || d < 2.8 && da > 0.6) && !m.espera; if (en.tajo) m.espera = 12;
     } else if (humo && e.arma === 'katana' && !e.malos.some(q => q.vivo && q.tipo !== 'sombra' && largo(q.x - e.x, 0, q.z - e.z) < 3.2) && !e.balas.length) en.tajo = false;      // al humo no se le pega
   }
-  const hayPiso = (e, fx, fz) => { for (let k = 1; k < 5; k++) if (U.pisoEn(e, e.x + fx * k * 1.6, e.z + fz * k * 1.6, e.y, 0.6, 0) === null) return false; return true; };
+  const hayPiso = (e, fx, fz) => { for (let k = 1; k < 5; k++) if (U.pisoEn(e, e.x + fx * k * 1.6, e.z + fz * k * 1.6, e.y + 1.4, 2, 0) === null) return false; return true; };
 
   const rivales = {
     sombra: { cuerpo: [0.95, 0.65], talla: [0.3, 1.5, 0.36], nace, hace: sombra, tapa: atraviesa },

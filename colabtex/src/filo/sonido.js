@@ -242,7 +242,7 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
     devuelve(est, x, y, z) { toma('devuelve', 3, { de: { x, y: y - 1.2, z }, est, g: 1.15, eco: .4, tono: metal() }); agacha(.4, .07); calor += .28; },
     bloquea(est, i, x, y, z) { toca('bloquea', { de: { x, y: y - 1.2, z }, est, g: 1.15, eco: .3 }); agacha(.35); },
     avisa(est, i, tipo) {
-      calma(avisos.get(i)); const m = enMalo(est, i), n = { vigia: 'avisaVigia', escudo: 'avisaEscudo', culatazo: 'avisaEscudo', mastin: 'avisaMastin', ronin: 'avisaRonin' }[tipo] || 'avisaVigia';
+      calma(avisos.get(i)); const m = enMalo(est, i), n = ficha?.voces?.['avisa:' + tipo] || { vigia: 'avisaVigia', escudo: 'avisaEscudo', culatazo: 'avisaEscudo', mastin: 'avisaMastin', ronin: 'avisaRonin' }[tipo] || 'avisaVigia';
       const s = toca(n, { de: m, est, g: AVISO, lejos: LEJOS, mueve: true }); if (s) { avisos.set(i, s); agacha(.35, .3); }
       // la cola de una bala devuelta no puede tapar el aviso que viene
       for (const v of vivas) if (v.n.startsWith('devuelve')) v.G.gain.setTargetAtTime(v.G.gain.value * .3, A.currentTime + .03, .06);
@@ -366,7 +366,12 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
        un lazo de su tira, al que solo se le mueve el volumen y la velocidad. */
     efecto(n, o) { return A ? toca(n, o) : null; }, calma,
     lazo(n, v, rate = 1, t = .06) { if (!A || !efectos?.[n]) return; if (!N.lazos[n]) { if (v <= 0) return; const g = gana(0, N.fx), s = fuente(efectos[n], g, true); s.start(); N.lazos[n] = g; N[n] = s; lazosZ.add(n); } lleva(N.lazos[n].gain, estado === 'juega' ? v : 0, t); lleva(N[n].playbackRate, rate * (lento ? .5 : 1), t); },
-    evento(ev, est) { if (A && S[ev[0]]) S[ev[0]](est, ev[1], ev[2], ev[3], ev[4], ev[5], ev[6]); },
+    /* `voces` de la ficha: { 'evento:tipo': efecto } cambia lo que suena en un rival de la zona. */
+    evento(ev, est) {
+      const v = A && ficha?.voces && ev[0] !== 'avisa' && ficha.voces[ev[0] + ':' + est.malos[ev[1]]?.tipo];
+      if (v) { calma(avisos.get(ev[1])); avisos.delete(ev[1]); toca(v, { de: enMalo(est, ev[1]), est, g: 1.5, eco: .15, lejos: LEJOS }); return; }
+      if (A && S[ev[0]]) S[ev[0]](est, ev[1], ev[2], ev[3], ev[4], ev[5], ev[6]);
+    },
     /* Un sonido del menú: 'pasa', 'elige', 'medalla'. */
     toca(n) { if (A) toca(n, { fijo: true, eco: .1, tono: nota() }); },
     cuadro(est, dt) {

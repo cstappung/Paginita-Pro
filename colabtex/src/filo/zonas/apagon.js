@@ -67,6 +67,33 @@ export function crea(ctx, zona) {
   }
   const parpadeo = t => t > 1.1 ? 1 : t < .12 ? 0 : (Math.sin(t * 61) + Math.sin(t * 97 + 1) > .2 - t * 1.6 ? .35 + t * .6 : .04);
 
+  // ---------- lo que suena ----------
+  const S = () => ctx.sonido; let humo = 0, ultimo = -9, visto = false, tVisto = 0;
+  function suena(ev, e) {
+    const s = S(), q = ev[0], en = (x, y, z) => ({ de: { x, y, z }, est: e }), m = () => { const o = e.malos[ev[1]]; return en(o.x, o.y, o.z); }; if (!s?.efecto) return;
+    if (q === 'atraviesa') s.efecto('humo' + (1 + (humo++ & 1)), { ...en(ev[2], ev[3] - 1, ev[4]), g: 1.6, eco: .2 });
+    else if (q === 'encandila') s.efecto('encandila', { ...m(), g: 1.4, eco: .3 });
+    else if (q === 'destello') { if (reloj - ultimo > .25) s.efecto('destello', { eco: .2 }); ultimo = reloj; }
+    else if (q === 'tablero') s.efecto('tablero', { ...en(ev[2], ev[3], ev[4]), g: 1.4, eco: .5, lejos: 20 });
+    else if (q === 'parte' || q === 'junta') s.efecto(q, { ...m(), g: 1.5, eco: .25, lejos: 16 });
+    else if (q === 'esquiva') s.efecto('esquiva', { ...en(ev[2], ev[3], ev[4]), g: 1.6 });
+    else if (q === 'copia') s.efecto('copia', { ...en(ev[3], ev[4], ev[5]), g: 1.5, eco: .2 });
+  }
+  /* Los lazos: el viento, el foco que se acerca y el farol bajo el que se pasa. */
+  function ambiente(e, dt, X, Y, Z) {
+    const s = S(), p = e.pen; if (!s?.lazo) return; let f = 99, l = 99;
+    for (const m of e.malos) if (m.tipo === 'buho' && m.vivo && !(m.abierto > 0)) f = Math.min(f, Math.hypot(m.x - X, m.y - Y, m.z - Z));
+    for (const q of p.faroles) if (!q.fila || p.prendidos[q.n]) l = Math.min(l, Math.hypot(q.x - X, q.y + 2 - Y, q.z - Z));
+    s.lazo('penViento', .8, 1, .5); s.lazo('penFoco', .55 * lim(1 - f / 24, 0, 1) ** 1.5 * (p.tu ? 1.5 : 1), p.tu ? 1.12 : 1, .1); s.lazo('penFarol', .5 * lim(1 - l / 9, 0, 1) ** 1.5, 1, .1);
+    tVisto -= dt; if (p.tu && !visto && f < 30 && tVisto <= 0) { s.efecto('teVe', { g: 1.1, eco: .2 }); tVisto = 1.5; } visto = p.tu;
+  }
+  // ---------- lo que se explica, justo cuando pasa ----------
+  const DICE = {
+    atraviesa: b => `A oscuras es humo: alúmbrala con ${b.impulso} y corta`, parte: 'Con luz son tres: corta al que hace sombra en el piso',
+    copia: 'Era una copia. El de verdad hace sombra en el piso', para: b => `De frente se cubre: entra por lo oscuro o deslízate con ${b.desliza}`,
+  }, dichas = {}; let calla = 0;
+  function ensena(ev, e) { const x = DICE[ev[0]]; if (!x || ev[0] === 'para' && e.malos[ev[1]].tipo !== 'buho' || calla > 0 || (dichas[ev[0]] || 0) >= 2) return; dichas[ev[0]] = (dichas[ev[0]] || 0) + 1; calla = 4; ctx.pista?.(x, 3.2); }
+
   const Y0 = {
     listo: C.listo, cuerpos: C,
     /* Entra o sale la zona. */
@@ -74,12 +101,12 @@ export function crea(ctx, zona) {
     reinicia(e) { est = e; for (const h of HU) h.t = 0; for (const k in fila) delete fila[k]; FL.k = 0; C.reinicia(); },
     calidad(q) { C.calidad(q); }, cambia(e) { ojo.classList.toggle('va', e === 'juega'); },
     evento(ev, e) {
-      if (!e.pen) return; C.evento(ev, e);
+      if (!e.pen) return; C.evento(ev, e); suena(ev, e); ensena(ev, e);
       if (ev[0] === 'tablero') { fila[ev[1]] = 0; const D = ctx.destellos, t = { v: 11, piso: ev[3] - 1.3, reparte: .5 }; D.chispas(ev[2], ev[3], ev[4], 60, t); D.chispas(ev[2], ev[3], ev[4], 40, { ...t, tono: 1, v: 6 }); D.brillo(ev[2], ev[3], ev[4], 1.4, 9, 7, 4, 1.5); onda = 1; }
     },
     cuadro(e, dt, a) {
       est = e; C.cuadro(e, dt, a); if (!e.pen || !dentro) return; reloj += dt; onda *= Math.exp(-dt * 3);
-      const p = e.pen, X = e.xa + (e.x - e.xa) * a, Y = e.ya + (e.y - e.ya) * a, Z = e.za + (e.z - e.za) * a, D = ctx.destellos; luces(e, dt, X, Y, Z);
+      const p = e.pen, X = e.xa + (e.x - e.xa) * a, Y = e.ya + (e.y - e.ya) * a, Z = e.za + (e.z - e.za) * a, D = ctx.destellos; luces(e, dt, X, Y, Z); ambiente(e, dt, X, Y, Z); calla -= dt;
       for (const k in p.prendidos) if (p.prendidos[k] && fila[k] === undefined) fila[k] = 9; for (const k in fila) if (p.prendidos[k]) fila[k] += dt; else delete fila[k];
       for (const q of e.inf.puestos) ctx.mundo.fila?.(q.k, fila[q.n] === undefined ? 0 : parpadeo(fila[q.n]));
       // conos y ampolletas, los más cercanos primero

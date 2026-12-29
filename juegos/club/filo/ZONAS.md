@@ -9,7 +9,7 @@ queda fija y la carrera sigue. `J` = `juegos/club/filo/`, `S` = `colabtex/src/fi
 | 0 | `sinfin` | `J/niveles/tramos.js` (Los Techos) | base |
 | 5.000 | `canales` | `J/zonas/canales.*` | hilo 5–10 |
 | 10.000 | `fundicion` | `J/zonas/fundicion.*` | hilo 10–15 |
-| 15.000 | `apagon` (en pantalla, otro nombre: «el Apagón» ya es lo que persigue) | `J/zonas/apagon.*` | hilo 15–20 |
+| 15.000 | `apagon` («La Penumbra») | `J/zonas/apagon.*`, notas en `J/PENUMBRA.md` | hilo 15–20 |
 | 20.000 | `corona`, sigue sin fin | `J/zonas/corona.*` | hilo 20–25 |
 
 **Cada zona toca una línea de `J/zonas/indice.js` y una de `S/zonas/indice.js`;
@@ -53,6 +53,7 @@ module.exports = zona({ id: 'canales', nombre: 'Los Canales', lema: '…', color
 - `causas`: qué dice la muerte (`e.herida = 'arpon'`). `pistas(b, con)`: lo que lee en
   la tarjeta; `b` trae los nombres de los botones según se use teclado, mando o dedo.
 - `audio: { archivo: '../zonas/canales', efectos: TIRA, cancion: 'katana-…', lluvia: .4 }`.
+  `voces: { 'avisa:buzo': 'miEfecto' }` cambia lo que suena en un rival (`evento:tipo`).
 
 ## Las reglas: `J/zonas/<id>.motor.js`
 

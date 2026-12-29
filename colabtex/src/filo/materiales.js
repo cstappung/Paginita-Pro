@@ -168,7 +168,8 @@ void main(){
  // de vez en cuando un tubo falla
  float par=1.-(1.-pant)*step(.88,vL.x)*step(.74,azar(vec2(floor(uT*13.),vL.x*91.)))*.75*step(dot(ti,vec3(1.)),3.6);
  vec3 V=normalize(cameraPosition-vW);im*=mix(1.,.55+.45*abs(dot(V,normalize(vN))),pant);
- sale=vec4(niebla(im*ti*mix(4.6,1.75,pant)*par,vW),1.);
+ vec3 mu=vec3(0.);if(uNoche>0.&&pant>0.&&dot(ti,vec3(1.))<.5){vec2 m=abs(fract(vU*vec2(12.,18.))-.5);float j=smoothstep(.5,.47,max(m.x,m.y));mu=(im*vec3(.034,.044,.066)+vec3(.006,.009,.016)+vec3(.11,.15,.24)*pow(1.-abs(dot(V,normalize(vN))),3.))*(.45+.55*j);} // pantalla sin corriente: vidrio y luna
+ sale=vec4(niebla(im*ti*mix(4.6,1.75,pant)*par+mu,vW),1.);
 }`;
 
 /* torres: cada caja decide sus ventanas por ruido; las cercanas muestran la pieza */

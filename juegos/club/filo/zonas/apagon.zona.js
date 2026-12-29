@@ -22,6 +22,9 @@ module.exports = zona({
     farsante: 'Con luz son tres: corta al que hace sombra en el piso',
     bala: 'El búho dispara a lo que ve: sal de la luz o devuélvele la bala',
   },
-  audio: { lluvia: 0 },
+  audio: {
+    lluvia: 0, archivo: 'penumbra', efectos: require('../audio/penumbra.json'),
+    voces: { 'avisa:sombra': 'avisaSombra', 'salta:sombra': 'saltaSombra', 'avisa:buho': 'avisaBuho', 'avisa:farsante': 'avisaFarsante' },
+  },
   reglas: require('./apagon.motor.js'),
 }, lista);
