@@ -1262,6 +1262,14 @@ const REGLAS = {
         "Si la bola va muy rápido, se salta el hoyo o da la vuelta en el borde."
       ])],
       ["La estrella", "Cada hoyo tiene una ⭐. Se la lleva la primera bola que la toque. No resta golpes, pero <b>decide los empates</b>."],
+      ["Los poderes", "Por la pista hay fichas redondas de colores. Pasa por encima para guardarlas (<b>caben 3</b>) y, en tu turno, <b>toca una abajo antes de pegar</b>. Cada una sirve para un solo golpe y puedes guardarla para otro hoyo. Cada bola tiene las suyas: nadie te las quita." + lista([
+        "🧲 <b>Imán</b>: el hoyo atrae tu bola cuando pasa cerca.",
+        "👻 <b>Fantasma</b>: atraviesas aspas, animales, láseres, puertas, topes y otras bolas.",
+        "🐸 <b>Súper salto</b>: la bola sale volando por encima de muros y agua.",
+        "🛟 <b>Salvavidas</b>: si caes al agua, a la lava o fuera de la pista, vuelves a la orilla y sin castigo.",
+        "⏱️ <b>Congelar</b>: todo lo que se mueve se queda quieto durante tu golpe.",
+        "🚀 <b>Cohete</b>: más velocidad, y ni la arena, ni el barro, ni el viento te frenan."
+      ])],
       ["Para jugar solo", "El juego suelto (<code>juegos/minigolf/</code>) se juega contra bots o con más personas en el mismo aparato, sin sala ni cuenta."]
     ]
   },

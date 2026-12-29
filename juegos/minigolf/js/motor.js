@@ -56,6 +56,18 @@
     experto: { nombre: "Experto", nv: 3 },
     mixta: { nombre: "En subida", nv: 0 }
   };
+  /* Los poderes: se recogen pasando por encima, se guardan (hasta BOLSA) y cada uno se gasta en UN golpe.
+     `ico` y los textos son para la pantalla; lo que hace cada uno está en `golpea`, `mueve`, `paso` y `pierde`. */
+  const PODERES = {
+    iman: { nombre: "Imán", ico: "🧲", que: "El hoyo atrae tu bola cuando pasa cerca" },
+    fantasma: { nombre: "Fantasma", ico: "👻", que: "Atraviesas aspas, animales, láseres y otras bolas" },
+    salto: { nombre: "Súper salto", ico: "🐸", que: "La bola sale volando por encima de muros y agua" },
+    burbuja: { nombre: "Salvavidas", ico: "🛟", que: "Si caes, vuelves a la orilla y sin castigo" },
+    tiempo: { nombre: "Congelar", ico: "⏱️", que: "Todo lo que se mueve se queda quieto" },
+    cohete: { nombre: "Cohete", ico: "🚀", que: "Más rápido, y ni el barro ni la arena ni el viento te frenan" }
+  };
+  const BOLSA = 3;
+  const esPoder = p => Object.prototype.hasOwnProperty.call(PODERES, p);
   const dificultadDe = o => (Object.prototype.hasOwnProperty.call(DIFICULTADES, o && o.dificultad) ? o.dificultad : "normal");
 
   /* ---------- 2. matemática determinista ---------- */
@@ -302,7 +314,8 @@
       bordes: [],
       sup: [],
       cosas: [],
-      estrella: D.estrella || null
+      estrella: D.estrella || null,
+      poderes: (D.poder || []).map(p => ({ x: p[0], y: p[1], p: p[2] }))
     };
     /* zonas */
     for (const f of D.zonas) {
@@ -682,17 +695,19 @@
 
   /* ---------- 8. la simulación ----------
      `S` = { H, k (reloj), n (pasos), bolas, m (mundo del hoyo), ev (sucesos) }.
-     `m.b` son los botones ya pisados y `m.e` quién se llevó la estrella. */
+     `m.b` son los botones ya pisados, `m.e` quién se llevó la estrella y `m.p` los poderes ya recogidos
+     ("objeto,bola": cada bola puede recoger cada objeto una vez por hoyo, así nadie se queda sin). */
   const bola = (x, y, z) => ({ x, y, z, vx: 0, vy: 0, vz: 0, q: true, aire: false, en: false, d: false, out: false, r: -1, s: 0, rv: 0 });
   function nuevaSim(H, bolas, m, k) {
-    return { H, k: k | 0, n: 0, bolas, m: { b: Object.assign({}, m && m.b), e: (m && m.e) != null ? m.e : -1 }, ev: [] };
+    return { H, k: k | 0, n: 0, bolas, m: { b: Object.assign({}, m && m.b), e: (m && m.e) != null ? m.e : -1, p: Object.assign({}, m && m.p) }, ev: [], po: "", k0: k | 0 };
   }
   /* Da el golpe a la bola `i`. Lo que ya la estaba tocando (un aspa quieta encima) no la empuja hasta soltarse. */
   function golpea(S, i, t) {
     const b = S.bolas[i],
       l = largo(t.dx, t.dy) || 1,
       f = t.f < 0 ? 0 : t.f > 1 ? 1 : t.f;
-    const v = K.VMIN + (K.VMAX - K.VMIN) * f * (0.45 + 0.55 * f); // curva: más precisión en los golpes cortos
+    S.po = esPoder(t.p) ? t.p : ""; // el poder gastado en este golpe
+    const v = (K.VMIN + (K.VMAX - K.VMIN) * f * (0.45 + 0.55 * f)) * (S.po === "cohete" ? 1.3 : 1); // curva: más precisión en los golpes cortos
     b.vx = (t.dx / l) * v;
     b.vy = (t.dy / l) * v;
     b.vz = 0;
@@ -702,6 +717,10 @@
     b.z0 = b.z;
     const p = suelo(S.H, b.x, b.y, b.z);
     if (p.ok) b.vz = b.vx * p.gx + b.vy * p.gy;
+    if (S.po === "salto") {
+      b.vz = 4.4 * raiz2(S.H.G / K.G); // la misma altura en todos los mundos, también con poca gravedad
+      b.aire = true;
+    }
     S.quien = i;
     S.ign = {};
     for (const c of S.H.cosas)
@@ -734,8 +753,22 @@
     return -vn;
   }
 
+  /* La hora que ven las piezas: con «Congelar» es siempre la del golpe. */
+  const relojDe = S => (S.po === "tiempo" ? S.k0 : S.k);
   /* La bola se perdió (agua, lava, vacío): vuelve a donde estaba. */
   function pierde(S, b, por) {
+    if (S.po === "burbuja" && S.bolas[S.quien] === b && b.oa) {
+      // salvavidas: vuelve al último suelo firme y no hay castigo
+      avisa(S, "salva", b, 0, { por });
+      b.x = b.oa[0];
+      b.y = b.oa[1];
+      b.z = b.oa[2];
+      b.vx = b.vy = b.vz = 0;
+      b.q = true;
+      b.aire = false;
+      b.r = -1;
+      return;
+    }
     avisa(S, "agua", b, 0, { por });
     b.x = b.x0;
     b.y = b.y0;
@@ -795,7 +828,8 @@
   /* Un paso (1/240 s) de UNA bola suelta. */
   function mueve(S, b, j) {
     const H = S.H,
-      k = S.k,
+      k = relojDe(S),
+      po = j === S.quien ? S.po : "",
       R = K.R;
     let ax = 0,
       ay = 0,
@@ -813,6 +847,11 @@
         b.sup = sup;
       }
       roce = ROCE[sup] || ROCE.pasto;
+      if (po === "cohete") roce = Math.min(roce, ROCE.pasto);
+      if (S.n % 24 === 0) {
+        b.oa = b.ob || [b.x, b.y, b.z]; // rastro de suelo firme para el salvavidas: el de hace un ratito, no el borde mismo
+        b.ob = [b.x, b.y, b.z];
+      }
     }
     /* piezas que empujan sin chocar. Pasados 6 s se van «soltando»: sin esto un carrusel o un planeta se quedaban con la bola dando vueltas */
     const gana = S.n < HZ * 6 ? 1 : Math.max(0, 1 - (S.n - HZ * 6) / (HZ * 1.5));
@@ -830,7 +869,7 @@
           arrastra = arrastra || (gana > 0 && (a > roce || a < -roce));
         }
       } else if (c.t === "viento") {
-        const v = sopla(c, k);
+        const v = po === "cohete" ? 0 : sopla(c, k);
         if (v && dentro(c.poli, b.x, b.y)) {
           ax += c.ux * c.f * gana * v;
           ay += c.uy * c.f * gana * v;
@@ -902,6 +941,18 @@
             avisa(S, "boton", b, 0, { c: c.i });
           }
         }
+      }
+    }
+    if (po === "iman" && S.n < HZ * 5) {
+      // el hoyo tira de la bola: más fuerte mientras más cerca
+      const dx = H.hoyo[0] - b.x,
+        dy = H.hoyo[1] - b.y,
+        d = largo(dx, dy);
+      if (d < 2.6 && d > 0.05 && b.z < H.hz + 1 && b.z > H.hz - 0.6) {
+        const a = 3 + 6 * (1 - d / 2.6);
+        ax += (dx / d) * a;
+        ay += (dy / d) * a;
+        arrastra = true;
       }
     }
     if (!b.aire && p.ok) {
@@ -993,7 +1044,7 @@
       if (v > 0.25) avisa(S, "muro", b, v);
     }
     /* topes, puertas y piezas móviles */
-    for (const c of cuadro(H, b.x, b.y).c) {
+    if (po !== "fantasma") for (const c of cuadro(H, b.x, b.y).c) {
       if (c.t === "tope") {
         const dx = b.x - c.x,
           dy = b.y - c.y,
@@ -1035,8 +1086,9 @@
         if (S.ign && S.ign[llave]) continue;
         const zb = c.z != null ? c.z : p.ok ? p.h : b.z;
         if (b.z > zb + (c.alto || 0.7) || d < 1e-6) continue;
-        const wx = o.vx - o.w * (q[1] - o.y),
-          wy = o.vy + o.w * (q[0] - o.x); // velocidad del punto tocado
+        const quieto = S.po === "tiempo",
+          wx = quieto ? 0 : o.vx - o.w * (q[1] - o.y),
+          wy = quieto ? 0 : o.vy + o.w * (q[0] - o.x); // velocidad del punto tocado
         const v = rebota(b, dx / d, dy / d, rr - d, 0.62, wx, wy);
         if (v > 0.25) avisa(S, "movil", b, v, { c: c.i });
       }
@@ -1050,6 +1102,16 @@
         avisa(S, "estrella", b, 0);
       }
     }
+    /* poderes */
+    for (let i = 0; i < H.poderes.length; i++) {
+      const q = H.poderes[i],
+        dx = b.x - q.x,
+        dy = b.y - q.y;
+      if (dx * dx + dy * dy < 0.2 && !S.m.p[i + "," + j] && b.z < suelo0(H, q.x, q.y) + 0.75) {
+        S.m.p[i + "," + j] = 1;
+        avisa(S, "poder", b, 0, { p: q.p });
+      }
+    }
     /* el hoyo: despacio cae, rápido se lo salta, y en medio el borde la desvía */
     const hx = H.hoyo[0] - b.x,
       hy = H.hoyo[1] - b.y,
@@ -1057,7 +1119,7 @@
     if (d2 < H.boca * H.boca && b.z < H.hz + 0.12 && b.z > H.hz - 0.2) {
       const d = raiz2(d2),
         v = largo(b.vx, b.vy);
-      if (v < H.vhoyo * (1 - (0.55 * d) / H.boca)) {
+      if (v < H.vhoyo * (po === "iman" ? 1.6 : 1) * (1 - (0.55 * d) / H.boca)) {
         b.d = true;
         b.q = true;
         b.vx = b.vy = b.vz = 0;
@@ -1095,6 +1157,7 @@
         const a = B[i],
           b = B[j];
         if (!a.en || !b.en || a.d || b.d || a.r >= 0 || b.r >= 0 || (a.q && b.q)) continue;
+        if (S.po === "fantasma" && (i === S.quien || j === S.quien)) continue;
         const dx = b.x - a.x,
           dy = b.y - a.y,
           dz = b.z - a.z,
@@ -1156,6 +1219,7 @@
       b.out = false;
       b.lab = 0;
       b.tb = -1;
+      b.oa = b.ob = null;
     }
     S.bolas[i].en = true;
     golpea(S, i, t);
@@ -1286,7 +1350,8 @@
     Math.abs(largo(j.dx, j.dy) - 1) < 0.01 &&
     Number.isInteger(j.r) &&
     j.r >= 0 &&
-    j.r < 2147483648;
+    j.r < 2147483648 &&
+    (j.p == null || esPoder(j.p));
 
   /* Memoria de golpes ya simulados (caben 1.400: la partida más larga posible, 8 jugadores × 9 hoyos × 13 golpes, son 936): la llave es todo lo que pasó antes, así repintar la sala no vuelve a simular la partida. */
   const memoria = new Map();
@@ -1340,6 +1405,7 @@
       tarjeta: bolas.map(() => []),
       golpes: bolas.map(() => 0),
       estrellas: bolas.map(() => 0),
+      bolsa: bolas.map(() => []), // los poderes guardados de cada bola; pasan de un hoyo a otro
       stats: Object.fromEntries(
         js.map(j => [j.uid, { golpes: 0, unos: 0, birdies: 0, agua: 0, estrellas: 0, choques: 0, rieles: 0, topes: 0, lejos: 0 }])
       ),
@@ -1351,7 +1417,7 @@
     const vivos = b => b.uids.filter(u => !fuera[u]);
     const abre = () => {
       H = prepara(est.pista[est.h][0], est.pista[est.h][1]);
-      mundo = { b: {}, e: -1 };
+      mundo = { b: {}, e: -1, p: {} };
       fis = bolas.map(() => bola(H.tee[0], H.tee[1], H.tz));
       est.golpes = bolas.map(() => 0);
     };
@@ -1476,14 +1542,14 @@
       /* un golpe */
       const i = est.bolaT,
         B = bolas[i],
-        t = { dx: j.dx, dy: j.dy, f: j.f, k: j.r };
-      hu = huella(hu, JSON.stringify([t.dx, t.dy, t.f, t.k]));
+        t = { dx: j.dx, dy: j.dy, f: j.f, k: j.r, p: est.bolsa[i].includes(j.p) ? j.p : "" }; // un poder que no se tiene no vale
+      hu = huella(hu, JSON.stringify([t.dx, t.dy, t.f, t.k, t.p]));
       const llave = hu[0] + "." + hu[1] + "." + est.movs;
       const entra = fis.map((b, q) => Object.assign({}, b, { en: b.en && !b.d && vivos(bolas[q]).length > 0 && est.golpes[q] < H.tope })); // solo chocan las que siguen en juego
       let r = memoria.get(llave);
       if (!r) {
         const S = simula(H, entra, mundo, i, t);
-        r = { bolas: S.bolas, m: S.m, n: S.n, ev: S.ev.map(e => ({ e: e.e, i: e.i, o: e.o, v: e.v })) };
+        r = { bolas: S.bolas, m: S.m, n: S.n, ev: S.ev.map(e => ({ e: e.e, i: e.i, o: e.o, v: e.v, p: e.p })) };
         if (memoria.size > 1400) memoria.delete(memoria.keys().next().value);
         memoria.set(llave, r);
       }
@@ -1491,11 +1557,18 @@
       const era = fis.map(b => b.d),
         enCampo = fis.map((b, q) => b.en || q === i);
       fis = r.bolas.map((b, q) => Object.assign({}, b, { en: enCampo[q] }));
-      mundo = { b: Object.assign({}, r.m.b), e: r.m.e };
+      mundo = { b: Object.assign({}, r.m.b), e: r.m.e, p: Object.assign({}, r.m.p) };
       est.golpes = est.golpes.slice();
       est.golpes[i]++;
       const st = est.stats[j.uid];
       st.golpes++;
+      est.bolsa = est.bolsa.map(l => l.slice());
+      if (t.p) est.bolsa[i].splice(est.bolsa[i].indexOf(t.p), 1);
+      for (const e of r.ev)
+        if (e.e === "poder") {
+          est.bolsa[e.i].push(e.p);
+          if (est.bolsa[e.i].length > BOLSA) est.bolsa[e.i].shift(); // bolsa llena: sale el más antiguo
+        }
       if (fis[i].out) {
         est.golpes[i] = Math.min(H.tope, est.golpes[i] + 1);
         st.agua++;
@@ -1636,6 +1709,9 @@
     RELOJ,
     EQUIPOS,
     tiroValido,
+    PODERES,
+    BOLSA,
+    relojDe,
     CAMPOS: C.CAMPOS
   };
 });

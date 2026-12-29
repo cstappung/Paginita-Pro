@@ -2952,6 +2952,7 @@
           }
         } else if (o.t === "riel") rielBajo(c, o, t);
       }
+      V.poderes(c, t, m);
       if (H.estrella && !(m && m.e >= 0)) {
         // la estrella que desempata
         const p = proy(H.estrella[0], H.estrella[1], alto(...H.estrella)),
@@ -2965,6 +2966,17 @@
         estrella(c, 0.21);
         c.restore();
       }
+    };
+    /* Los poderes que la bola del turno (`V.quien`) todavía no recoge. */
+    V.poderes = function (c, t, m) {
+      H.poderes.forEach((q, i) => {
+        if (m && m.p && m.p[i + "," + (V.quien || 0)]) return;
+        const p = proy(q.x, q.y, alto(q.x, q.y)),
+          y = p[1] - 0.3 - Math.sin(t * 2.2 + i * 2) * 0.05;
+        el(c, p[0], p[1], 0.2, 0.08, "#0005");
+        brillo(c, p[0], y, 0.75, PODER[q.p][0], 0.55);
+        poder(c, p[0], y, 0.27, q.p);
+      });
     };
     const i0 = s => s.t === "agua";
     const TONO = [
@@ -4042,6 +4054,111 @@
       c.stroke();
     } // aro con el color del jugador
   }
+  /* ---------- los poderes ----------
+     Una ficha redonda de color con su dibujo en blanco. Sirve en la pista y en los botones de abajo. */
+  const PODER = {
+    iman: ["#ff4d5e", "#a81f35"],
+    fantasma: ["#a78bff", "#5b3fc0"],
+    salto: ["#4fcf5f", "#1f7f3a"],
+    burbuja: ["#ff9138", "#b9500f"],
+    tiempo: ["#2fc4e8", "#11718f"],
+    cohete: ["#ff5fb8", "#a32273"]
+  };
+  function poder(c, x, y, R, tipo) {
+    const k = PODER[tipo];
+    if (!k) return;
+    c.save();
+    c.translate(x, y);
+    c.scale(R, R);
+    el(c, 0, 0.09, 1.08, 1.08, "#10141f99");
+    el(c, 0, 0, 1.06, 1.06, "#ffffff");
+    el(c, 0, 0, 0.92, 0.92, k[1]);
+    el(c, 0, -0.06, 0.86, 0.84, k[0]);
+    c.fillStyle = c.strokeStyle = "#fff";
+    c.lineCap = c.lineJoin = "round";
+    c.beginPath();
+    if (tipo === "iman") {
+      // herradura con las puntas marcadas
+      c.lineCap = "butt";
+      c.lineWidth = 0.27;
+      c.moveTo(-0.32, -0.46);
+      c.lineTo(-0.32, 0.08);
+      c.arc(0, 0.08, 0.32, Math.PI, 0, true);
+      c.lineTo(0.32, -0.46);
+      c.stroke();
+      c.fillStyle = k[1];
+      c.fillRect(-0.47, -0.3, 0.3, 0.1);
+      c.fillRect(0.17, -0.3, 0.3, 0.1);
+    } else if (tipo === "fantasma") {
+      c.arc(0, -0.1, 0.42, Math.PI, 0);
+      c.lineTo(0.42, 0.5);
+      c.lineTo(0.21, 0.32);
+      c.lineTo(0, 0.5);
+      c.lineTo(-0.21, 0.32);
+      c.lineTo(-0.42, 0.5);
+      c.closePath();
+      c.fill();
+      el(c, -0.16, -0.1, 0.085, 0.12, k[1]);
+      el(c, 0.16, -0.1, 0.085, 0.12, k[1]);
+    } else if (tipo === "salto") {
+      // flecha hacia arriba sobre un resorte
+      c.lineWidth = 0.17;
+      c.moveTo(-0.34, -0.2);
+      c.lineTo(0, -0.54);
+      c.lineTo(0.34, -0.2);
+      c.moveTo(0, -0.5);
+      c.lineTo(0, 0.08);
+      c.moveTo(-0.3, 0.26);
+      c.lineTo(0.3, 0.26);
+      c.moveTo(-0.2, 0.52);
+      c.lineTo(0.2, 0.52);
+      c.stroke();
+    } else if (tipo === "burbuja") {
+      // salvavidas
+      c.lineWidth = 0.27;
+      c.arc(0, -0.03, 0.4, 0, TAU);
+      c.stroke();
+      c.lineCap = "butt";
+      c.strokeStyle = k[1];
+      for (let i = 0; i < 4; i++) {
+        c.beginPath();
+        c.arc(0, -0.03, 0.4, (i * TAU) / 4 + 0.52, (i * TAU) / 4 + 1.05);
+        c.stroke();
+      }
+    } else if (tipo === "tiempo") {
+      // copo de nieve: todo congelado
+      c.lineWidth = 0.12;
+      for (let i = 0; i < 6; i++) {
+        const a = (i * TAU) / 6 + TAU / 12,
+          q = (r, d) => [Math.cos(a + d) * r, Math.sin(a + d) * r - 0.03];
+        c.moveTo(0, -0.03);
+        c.lineTo(...q(0.56, 0));
+        c.moveTo(...q(0.5, 0.4));
+        c.lineTo(...q(0.32, 0));
+        c.lineTo(...q(0.5, -0.4));
+      }
+      c.stroke();
+    } else {
+      // cohete inclinado
+      c.rotate(0.7);
+      c.moveTo(0, -0.66);
+      c.quadraticCurveTo(0.32, -0.3, 0.2, 0.26);
+      c.lineTo(0.38, 0.5);
+      c.lineTo(0, 0.36);
+      c.lineTo(-0.38, 0.5);
+      c.lineTo(-0.2, 0.26);
+      c.quadraticCurveTo(-0.32, -0.3, 0, -0.66);
+      c.fill();
+      el(c, 0, -0.18, 0.11, 0.11, k[1]);
+      c.beginPath();
+      c.moveTo(-0.1, 0.46);
+      c.lineTo(0, 0.74);
+      c.lineTo(0.1, 0.46);
+      c.fillStyle = "#ffe14d";
+      c.fill();
+    }
+    c.restore();
+  }
   /* Gira la orientación de la bola según lo que avanzó en la hoja. */
   function rueda3(m, dx, dy, R) {
     const l = Math.hypot(dx, dy);
@@ -4057,5 +4174,5 @@
     for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) o.push(r[i * 3] * m[j] + r[i * 3 + 1] * m[3 + j] + r[i * 3 + 2] * m[6 + j]);
     return o;
   }
-  return { crea, bola, rueda3, PIELES, TEMA, pideBaldosa, C, el, pol, lin, caj, brillo, cla, osc };
+  return { crea, poder, PODER, bola, rueda3, PIELES, TEMA, pideBaldosa, C, el, pol, lin, caj, brillo, cla, osc };
 });

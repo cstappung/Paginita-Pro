@@ -8,8 +8,8 @@ const js=n=>Array.from({length:n},(_,i)=>({uid:'u'+i,nombre:'J'+i}));
 /* Una partida entera jugada por bots; `corta(est)` puede meter otra jugada. */
 function juega(o,n,corta){const J=js(n),l=[{t:'arranca',uid:'u0',at:1000}],az=M.rng(o.semilla+9);let e=M.reducir(l,J,o),at=1000,g=0;
  while(e.fase!=='fin'&&g++<400){at+=9000;const x=corta&&corta(e,at,g);if(x){l.push(x);e=M.reducir(l,J,o);continue;}
-  const H=M.prepara(e.H.campo,e.H.idx),i=e.bolaT,t=B.plan1(H,e.fis.map((b,q)=>({...b,en:b.en||q===i})),e.mundo,i,at*M.HZ/1000,'facil',az);
-  l.push({t:'tiro',uid:e.turno,dx:t.dx,dy:t.dy,f:t.f,r:t.k,at});e=M.reducir(l,J,o);}
+  const H=M.prepara(e.H.campo,e.H.idx),i=e.bolaT,t=B.plan1(H,e.fis.map((b,q)=>({...b,en:b.en||q===i})),e.mundo,i,at*M.HZ/1000,'facil',az,null,1.4,e.bolsa[i]);
+  l.push({t:'tiro',uid:e.turno,dx:t.dx,dy:t.dy,f:t.f,r:t.k,at,...(t.p?{p:t.p}:{})});e=M.reducir(l,J,o);}
  return{l,e,J};}
 
 test('hay 6 mundos con 9 hoyos, 3 de cada dificultad, bien armados',()=>{
@@ -156,4 +156,44 @@ test("pedir A, B y A deja sonando la música; ocultar la pestaña calla el fondo
   assert.ok(capas.every(g => g.value > 0));
   doc.hidden = true; oye.visibilitychange();
   assert.ok(capas.every(g => g.value === 0), "todo callado");
+});
+
+test('los poderes: 2, 3 o 4 por hoyo, en suelo firme y al alcance',()=>{
+ for(const [c,i,h] of HOYOS){const H=M.prepara(c,i),n=c+' '+h.n;assert.equal(H.poderes.length,h.nv+1,n);
+  for(const q of H.poderes){assert.ok(M.PODERES[q.p],n+': '+q.p);const s=M.suelo(H,q.x,q.y,99);assert.ok(s.ok&&!['agua','lava'].includes(M.superficie(H,s.Z,q.x,q.y)),n+': poder en mal suelo');
+   assert.ok(B.falta(H,q.x,q.y,s.h)<200,n+': poder inalcanzable');}}
+});
+
+test('un poder se recoge una vez, se guarda, se gasta en un golpe, y no se puede inventar',()=>{
+ const o={pista:[['jardin',0],['jardin',1]]},J=js(2),H=M.prepara('jardin',0),era=H.poderes,[x,y]=H.tee;
+ H.poderes=[{x,y:y+.6,p:'cohete'}];
+ try{
+  const al={dx:0,dy:1,f:.25,r:10},l=[{t:'tiro',uid:'u0',...al}];let e=M.reducir(l,J,o);
+  assert.deepEqual(e.bolsa,[['cohete'],[]]);
+  // la otra bola también puede recogerlo: cada una tiene el suyo
+  l.push({t:'tiro',uid:'u1',...al,f:.3,r:900});e=M.reducir(l,J,o);assert.deepEqual(e.bolsa,[['cohete'],['cohete']]);
+  l.push({t:'tiro',uid:'u0',...al,p:'iman',r:2000});e=M.reducir(l,J,o);assert.equal(e.ultimo.tiro.p,'','no se gasta lo que no se tiene');assert.deepEqual(e.bolsa[0],['cohete']);
+  l.push({t:'tiro',uid:'u1',...al,p:'cohete',r:3000});e=M.reducir(l,J,o);assert.equal(e.ultimo.tiro.p,'cohete');assert.deepEqual(e.bolsa,[['cohete'],[]]);
+  assert.equal(M.reducir([...l,{t:'tiro',uid:'u0',...al,p:'__proto__',r:4000}],J,o).movs,4,'un poder que no existe no es un golpe');
+ }finally{H.poderes=era;}
+});
+
+test('cada poder hace lo suyo',()=>{
+ const G=(H,b,t,m)=>M.simula(H,[b],m||null,0,{dx:0,dy:1,f:.5,k:0,...t}),base=M.prepara('jardin',2);
+ const b=()=>M.bola(base.tee[0],base.tee[1],base.tz),v=p=>{const S=M.arranca(base,[b()],null,0,{dx:0,dy:1,f:.5,k:0,p});return S.bolas[0];};
+ assert.ok(v('cohete').vy>v('').vy*1.25);assert.ok(v('salto').vz>3&&v('salto').aire);
+ // salvavidas: sin castigo donde sin él lo hay
+ let agua=0;const az=M.rng(3);
+ for(const [c,i] of HOYOS){const H=M.prepara(c,i);for(let q=0;q<12;q++){const a=az(),t={dx:M.cos(a),dy:M.sen(a),f:1},z=()=>M.bola(H.tee[0],H.tee[1],H.tz);
+  if(!G(H,z(),t).bolas[0].out)continue;agua++;const S=G(H,z(),{...t,p:'burbuja'}),f=S.bolas[0];assert.ok(!f.out&&S.ev.some(e=>e.e==='salva'));
+  const s=M.suelo(H,f.x,f.y,f.z);assert.ok(s.ok&&!['agua','lava'].includes(M.superficie(H,s.Z,f.x,f.y)),c+i+': salvado en mal suelo');}}
+ assert.ok(agua>10,'hubo '+agua+' caídas');
+ // fantasma: nada móvil lo toca; congelar: da igual el instante mientras las piezas estén igual
+ let tocan=0;for(const [c,i] of HOYOS){const H=M.prepara(c,i);for(let q=0;q<10;q++){const a=az(),t={dx:M.cos(a),dy:M.sen(a),f:.8,k:q*97};
+  if(G(H,M.bola(H.tee[0],H.tee[1],H.tz),t).ev.some(e=>e.e==='movil'))tocan++;assert.ok(!G(H,M.bola(H.tee[0],H.tee[1],H.tz),{...t,p:'fantasma'}).ev.some(e=>e.e==='movil'||e.e==='tope'));}}
+ assert.ok(tocan>5);
+ const C={S:null};C.S=M.arranca(base,[b()],null,0,{dx:0,dy:1,f:.5,k:77,p:'tiempo'});for(let n=0;n<50;n++)M.paso(C.S);assert.equal(M.relojDe(C.S),77);
+ // imán: una bola que pasa al lado del hoyo entra
+ const H=base,[hx,hy]=H.hoyo,z=M.suelo0(H,hx-.9,hy-.35),al={dx:1,dy:0,f:.3};
+ assert.ok(!G(H,M.bola(hx-.9,hy-.35,z),al).bolas[0].d);assert.ok(G(H,M.bola(hx-.9,hy-.35,z),{...al,p:'iman'}).bolas[0].d);
 });

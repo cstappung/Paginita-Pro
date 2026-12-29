@@ -419,9 +419,10 @@
     fondo();
     V.pintaBajo(c);
     c.drawImage(fijo.cv, fijo.x, fijo.y, fijo.w, fijo.h);
-    const k = anim ? anim.S.k : kVis(),
+    const k = anim ? M.relojDe(anim.S) : kVis(),
       bolas = anim ? anim.S.bolas : fis,
       m = anim ? anim.S.m : mundo;
+    V.quien = anim ? anim.i : ver ? ver.bolaT : 0; // cada bola ve los poderes que a ella le faltan
     V.piezasBajo(c, k, T, m);
     if (ver && fase !== "menu") {
       pintaEstela(dt);
@@ -457,7 +458,19 @@
               c.stroke();
               c.globalAlpha = 1;
             }
+            const po = anim ? (i === anim.i ? anim.S.po : "") : turno ? poder : "";
+            if (po && !b.d) {
+              // aura del poder que lleva puesto
+              W.brillo(c, p[0], p[1] - R * 0.8, 0.62 + 0.06 * Math.sin(T * 8), W.PODER[po][0], 0.85);
+              c.beginPath();
+              c.arc(p[0], p[1] - R * 0.8, R * 1.5, 0, 6.3);
+              c.strokeStyle = W.PODER[po][0];
+              c.lineWidth = 0.05;
+              c.stroke();
+              if (po === "fantasma" && anim) c.globalAlpha = 0.55;
+            }
             W.bola(c, p[0], p[1] - R * 0.8 + (b.d ? (1 - b.cae) * 0.12 : 0), R * esc1, colorDe(i), pielDe(i), g.m);
+            c.globalAlpha = 1;
           }
         });
       });
@@ -467,6 +480,11 @@
     if (ver && apunta) pintaFuerza();
     c.restore();
     pintaAmbiente(dt);
+    if (anim && anim.S.po === "tiempo") {
+      // el mundo congelado se ve azulado
+      c.fillStyle = "#8fe0ff30";
+      c.fillRect(0, 0, an, al);
+    }
     pintaRotulo(bolas);
     if (confeti.length) pintaConfeti(dt);
   }
@@ -615,7 +633,7 @@
   function pintaMira() {
     const t = apunta || bot.muestra;
     if (t.f < 0.02) return;
-    const r = ruta({ dx: t.dx, dy: t.dy, f: t.f }, ver.bolaT),
+    const r = ruta({ dx: t.dx, dy: t.dy, f: t.f, p: apunta ? poder : t.p }, ver.bolaT),
       n = r.P.length,
       y = -0.108;
     for (let i = 1; i < n; i++) {
@@ -687,6 +705,45 @@
       w = giro ? [u[1], u[0]] : [u[0], -u[1]]; // de la hoja al mundo
     return { dx: w[0], dy: w[1], f: lim((l - muerto) / max, 0.02, 1) };
   }
+  /* El poder elegido para el próximo golpe, y el último enviado (por si la sala no pudo anotarlo). */
+  let poder = "",
+    gastado = "";
+  const miBolsa = () => (ver && ver.bolsa && fase === "listo" && ver.fase === "jugando" && esMio() && enviado !== est.movs ? ver.bolsa[ver.bolaT] : []);
+  /* Tocar un poder lo prepara; tocarlo de nuevo lo guarda. */
+  function elige(p) {
+    if (!miBolsa().includes(p)) return;
+    poder = poder === p ? "" : p;
+    S.suena(poder ? "usa" : "clic");
+    if (poder) cartel(`${M.PODERES[p].ico} ${M.PODERES[p].nombre}<small>${M.PODERES[p].que}</small>`, "bien", 1700);
+    pintaBolsa();
+    estado();
+  }
+  const vistos = new Set(String(lee("poderes", "")).split(",")); // los que ya se explicaron
+  const fichas = {}; // el dibujo de cada poder para los botones, hecho una sola vez
+  function ficha(p) {
+    if (!fichas[p]) {
+      const k = document.createElement("canvas");
+      k.width = k.height = 96;
+      W.poder(k.getContext("2d"), 48, 46, 40, p);
+      fichas[p] = k.toDataURL();
+    }
+    return fichas[p];
+  }
+  function pintaBolsa() {
+    const L = miBolsa(),
+      x = $("poderes"),
+      firma = L.join() + "|" + poder;
+    if (x.dataset.f === firma) return;
+    x.dataset.f = firma;
+    x.hidden = !L.length;
+    let puesto = false; // con dos iguales se marca solo uno
+    x.innerHTML = L.map((p, i) => {
+      const si = p === poder && !puesto;
+      if (si) puesto = true;
+      const d = M.PODERES[p];
+      return `<button type="button" data-p="${p}" aria-pressed="${si}" title="${d.nombre}: ${d.que} (tecla ${i + 1})" aria-label="${d.nombre}: ${d.que}" style="--c:${W.PODER[p][0]}"><img src="${ficha(p)}" alt=""></button>`;
+    }).join("");
+  }
   function pega(t) {
     // ¡el golpe!
     if (fase !== "listo" || !ver || t.f < 0.02) return;
@@ -698,7 +755,11 @@
         dy: Math.round((t.dy / l) * 1e5) / 1e5,
         f: Math.round(t.f * 1000) / 1000,
         r: kVis()
-      };
+      },
+      p = t.p != null ? t.p : poder; // el bot trae el suyo; a la persona le vale el que tocó
+    if (p) j.p = p;
+    gastado = jug(ver.turno).bot ? "" : p;
+    poder = "";
     enviado = est.movs;
     enviadoT = Date.now();
     manual = false;
@@ -777,6 +838,13 @@
     }
     const b = sim.bolas[u.bola];
     S.suena("golpe", Math.hypot(b.vx, b.vy));
+    if (sim.po) {
+      const d = M.PODERES[sim.po],
+        q = jug(u.uid);
+      S.suena("usa");
+      cartel(`${d.ico} ${d.nombre}${G.js.length > 1 ? `<small translate="no">${esc(ONLINE && u.uid === G.yo ? "Tú" : q.nombre)}</small>` : ""}`, "bien", 900);
+      salpica(V.proy(b.x, b.y, b.z), 22, [W.PODER[sim.po][0], "#ffffff"], 1.7, 0, 0.05, 0.6);
+    }
     salpica(V.proy(b.x, b.y, b.z), 7, "#ffffff", 1.1, 0, 0.035, 0.3);
     hud();
   }
@@ -887,7 +955,21 @@
     else if (e.e === "bola") salpica([p[0], p[1] - 0.1], 9, "#ffffff", 1.4, 0, 0.04, 0.35);
     else if (e.e === "estrella") {
       salpica([p[0], p[1] - 0.2], 26, ["#ffe14d", "#fff6c0"], 2, 3, 0.06, 0.8);
-      cartel("⭐ ¡Estrella!", "oro", 900);
+      cartel(G.js.length > 1 ? "⭐ ¡Estrella!<small>Si empatan en golpes, gana quien tenga más</small>" : "⭐ ¡Estrella!", "oro", 1500);
+    } else if (e.e === "poder") {
+      const d = M.PODERES[e.p],
+        mia = e.i === A.i && !jug(A.e.ultimo.uid).bot && (!ONLINE || A.e.ultimo.uid === G.yo);
+      salpica([p[0], p[1] - 0.25], 28, [W.PODER[e.p][0], "#ffffff"], 2, 2, 0.06, 0.8);
+      const nuevo = mia && !vistos.has(e.p); // la explicación, solo la primera vez que recoges cada uno
+      if (nuevo) {
+        vistos.add(e.p);
+        guarda("poderes", [...vistos].join());
+      }
+      cartel(nuevo ? `${d.ico} ${d.nombre}<small>${d.que}. Tócalo abajo antes de pegar.</small>` : `${d.ico} ${d.nombre}`, "oro", nuevo ? 2400 : 800);
+    } else if (e.e === "salva") {
+      salpica(p, 24, ["#ff9138", "#ffffff", "#bfefff"], 1.8, 5, 0.06, 0.8);
+      cartel("🛟 ¡Salvado!", "bien", 1000);
+      estela.length = 0;
     } else if (e.e === "boton") cartel("🔓 ¡Puerta abierta!", "bien", 1000);
     else if (e.e === "salto") salpica(p, 20, ["#dff7ff", "#8fe6ff"], 1.6, 3, 0.07, 0.7);
   }
@@ -955,7 +1037,7 @@
     hVis = h;
     carga(ver.pista[h][0], ver.pista[h][1]);
     fis = ver.h === h ? ver.fis : fis;
-    mundo = ver.h === h ? ver.mundo : { b: {}, e: -1 };
+    mundo = ver.h === h ? ver.mundo : { b: {}, e: -1, p: {} };
   }
   /* Presentación del hoyo: en un mapa grande se ve entero primero y después la cámara baja a la salida. */
   let vuelo = 0;
@@ -997,6 +1079,7 @@
     bot = null;
     apunta = null;
     tecl = null;
+    poder = "";
     delete ver.golpesVis;
     estela.length = 0;
     /* En tu turno la cámara siempre vuelve a tu bola, aunque hayas estado paseando por el mapa. */
@@ -1026,7 +1109,7 @@
         eq = ver.equipos && (q => ver.bolas[q].eq === ver.bolas[i].eq),
         en = fis.map((b, q) => Object.assign({}, b, { en: b.en || q === i }));
       bot = {
-        g: B.plan(H, en, mundo, i, k0, j.nivel || "medio", Math.random, eq, rapido || salta ? 0.6 : 1.4),
+        g: B.plan(H, en, mundo, i, k0, j.nivel || "medio", Math.random, eq, rapido || salta ? 0.6 : 1.4, ver.bolsa[i]),
         t: null,
         desde: T,
         muestra: null
@@ -1047,7 +1130,7 @@
       return;
     } // el reloj del mundo se adelanta hasta el instante que eligió
     const falta = (bot.t.k - kVis()) / HZ;
-    if (falta < 0.75) bot.muestra = { dx: bot.t.dx, dy: bot.t.dy, f: bot.t.f * lim(1 - falta / 0.75, 0.05, 1) };
+    if (falta < 0.75) bot.muestra = { p: bot.t.p, dx: bot.t.dx, dy: bot.t.dy, f: bot.t.f * lim(1 - falta / 0.75, 0.05, 1) };
     if (falta <= 0 && T - bot.desde > (rapido ? 0.15 : 0.6)) {
       const t = bot.t;
       pega(t);
@@ -1130,7 +1213,9 @@
         t += esMio()
           ? apunta && apunta.f < 0.02 // la fuerza no se escribe: la muestran la flecha y el aro de la bola
             ? "Suelta aquí para cancelar"
-            : "Te toca"
+            : poder
+              ? M.PODERES[poder].nombre + " listo"
+              : "Te toca"
           : "Juega " + jug(ver.turno).nombre + (jug(ver.turno).bot ? "…" : "");
     } else if (ONLINE && !ver) t = "Esperando la partida…";
     if (t !== ultEstado) {
@@ -1138,6 +1223,7 @@
       e.textContent = t;
       e.hidden = !t;
     }
+    pintaBolsa();
     $("b-rapido").hidden = ONLINE || !G || !G.js.some(j => j.bot) || fase === "menu";
     $("b-rapido").setAttribute("aria-pressed", String(rapido));
     $("b-salta").hidden =
@@ -1611,6 +1697,10 @@
     }
     if (fase === "vuelo" && (k === " " || k === "Enter") && !e.repeat && $("hoja").hidden) return saltaVuelo();
     if (fase !== "listo" || !esMio() || enviado === est.movs || !$("hoja").hidden) return;
+    if (/^[1-3]$/.test(k) && !e.repeat) {
+      elige(miBolsa()[k - 1]);
+      return;
+    }
     if (/^Arrow/.test(k)) {
       e.preventDefault();
       S.abre();
@@ -1634,6 +1724,10 @@
         mira();
       }
     }
+  });
+  $("poderes").addEventListener("click", e => {
+    const b = e.target.closest("[data-p]");
+    if (b) elige(b.dataset.p);
   });
   addEventListener("keyup", e => teclas.delete(e.key));
   addEventListener("blur", () => teclas.clear());
@@ -1776,13 +1870,20 @@
         b: "Escape",
         start: () => $("b-menu").click(),
         y: () => $("b-tabla").click(),
-        x: () => $("b-centra").click()
+        x: () => $("b-centra").click(),
+        /* RB va pasando por los poderes guardados; después del último, ninguno */
+        rb: () => {
+          const L = [...new Set(miBolsa())],
+            i = L.indexOf(poder);
+          if (L.length) elige(i + 1 < L.length ? L[i + 1] : poder);
+        }
       },
       menu: () => fase === "menu" || fase === "fin" || fase === "tabla" || !$("hoja").hidden,
       inicio: "#jugar",
       pistas: [
         ["stickL", "apuntar y fuerza"],
         ["a", "pegar"],
+        ["rb", "elegir poder"],
         ["y", "tarjeta"],
         ["start", "opciones"]
       ]
@@ -1807,6 +1908,7 @@
         // la sala no pudo anotar la jugada: se puede repetir
         if (d.t === "tiro" && est && enviado === est.movs) {
           enviado = -1;
+          poder = gastado;
           cartel("No se envió. Pega otra vez", "malo", 1800);
           estado();
         } else if (d.t === "tarde" || d.t === "arranca")
@@ -1891,7 +1993,7 @@
   function fondoSonoro() {
     if (!H || !ver || fase === "menu" || fase === "fin") return S.fondo(0, "", 0);
     const b = foco(),
-      k = anim ? anim.S.k : kVis(),
+      k = anim ? M.relojDe(anim.S) : kVis(),
       rueda = anim && !b.d && !b.q && !(b.r >= 0) && b.z < M.suelo0(H, b.x, b.y) + 0.08;
     let v = 0;
     for (const o of H.cosas) if (o.t === "viento" && M.sopla(o, k) && enViento(o, b)) v = 1;
