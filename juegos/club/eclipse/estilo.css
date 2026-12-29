@@ -1748,6 +1748,13 @@ dialog .filtros button {
   width:var(--mandos);
   opacity:1;
 }
+@media (pointer: fine) and (min-width: 1000px) and (min-height: 580px) {
+  #radar {
+    width: clamp(112px, 18vh, 156px);
+    height: auto;
+    aspect-ratio: 1;
+  }
+}
 #marcador {
   position:absolute;
   top:var(--arriba);
