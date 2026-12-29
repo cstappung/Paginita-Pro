@@ -2,11 +2,12 @@ import { crearOcaso, duracionOcaso } from './ocaso.mjs';
 import { gloria, legendarias, finRuleta, duracionGloria } from './gloria.mjs';
 import { epilogos, prologos } from './cronicas.mjs';
 import { ajustarLienzo, plano } from './resolucion.mjs';
-import { primerPlano } from './fotogramas.mjs';
-import { icono } from './iconos.mjs';
+import { ilustrar, panoramica, contrincante, astrolabio } from './laminas.mjs';
+import { icono, presentarIcono } from './iconos.mjs';
+import { arca, brillo, firmamento, inscripcion, marcoCarrete } from './orfebreria.mjs';
 import { rareza, rarezas, reliquias, tonos } from './botin.mjs';
 import { heroes, mapas, guardianes } from './motor.mjs';
-import { paisaje, retratoHeroe as heroe } from './arte.mjs';
+import { retratoHeroe as heroe } from './arte.mjs';
 import { partituraEscena, detener, sonido } from './sonido.mjs';
 
 const tramo = (t, inicio, duracion) => Math.min(1, Math.max(0, (t - inicio) / duracion));
@@ -18,88 +19,35 @@ function destello(g, x, y, r, color) {
   g.fillStyle = luz;
   g.fillRect(x - r, y - r, 2 * r, 2 * r);
 }
-function tesoro(g, t, color) {
+function tesoro(g, t, color, morado) {
   const salto = abrir(tramo(t, 0, 0.26));
-  const tapa = abrir(tramo(t, 0.46, 0.25));
-  const vuelo = tramo(t, 0.46, 0.92);
-
-  g.save();
-  g.translate(
-    180 + (t > 0.28 && t < 0.46 ? Math.round(2 * Math.sin(105 * t)) : 0),
-    Math.round(107 - 88 * (1 - salto)),
-  );
+  const tapa = abrir(tramo(t, 0.46, 0.28));
+  const vuelo = tramo(t, 0.46, 1.12);
   if (tapa) {
     g.save();
-    g.globalAlpha = tapa * 0.35;
+    g.translate(180, 110);
+    g.globalAlpha = tapa * 0.24;
     g.rotate(t * 0.3);
     for (let i = 0; i < 18; i++) {
       g.rotate(Math.PI / 9);
       g.fillStyle = i % 2 ? color : '#ffcc51';
       g.beginPath();
       g.moveTo(0, 0);
-      g.lineTo(-6, -90 * tapa);
-      g.lineTo(7, -90 * tapa);
+      g.lineTo(-5, -125 * tapa);
+      g.lineTo(5, -125 * tapa);
       g.fill();
     }
     g.restore();
-    destello(g, 0, -12, 84, color);
-    for (let i = 0; i < 22; i++) {
-      const x = Math.round((i % 2 ? 1 : -1) * (45 + i * 5) * vuelo);
-      const y = Math.round((150 * vuelo - 110 - 33 * (i % 5)) * vuelo);
-      const ancho = 1 + Math.round(3 * Math.abs(Math.cos(vuelo * 15 + i)));
-      g.fillStyle = '#874314';
-      g.fillRect(x - ancho - 1, y - 5, ancho * 2 + 2, 11);
-      g.fillStyle = '#ffc434';
-      g.fillRect(x - ancho, y - 5, ancho * 2, 9);
-      g.fillStyle = '#fff7bb';
-      g.fillRect(x - ancho, y - 4, ancho, 4);
+    destello(g, 180, 100, 68, '#ffaf42');
+    for (let i = 0; i < 22 && vuelo < 1; i++) {
+      const x = 180 + (i % 2 ? 1 : -1) * (60 + i * 6) * vuelo;
+      const y = 106 + (240 * vuelo - 140 - 43 * (i % 5)) * vuelo;
+      const w = 2 + 9 * Math.abs(Math.cos(vuelo * 15 + i));
+      g.drawImage(icono('doblon'), x - w / 2, y - 5.5, w, 11);
+      if (w > 10) brillo(g, x + 2, y - 3, 2);
     }
   }
-  // Las bisagras giran detrás de la caja. El broche sale despedido.
-  const bloque = (x, y, w, h, c) => {
-    g.fillStyle = c;
-    g.fillRect(x, y, w, h);
-  };
-  const oro = '#ffa52b',
-    luz = '#fff096',
-    sombra = '#561e37',
-    marco = '#210f2a';
-  g.save();
-  g.translate(0, Math.round(-17 * tapa));
-  g.scale(1, 1 - 0.65 * Math.sin(Math.PI * tapa));
-  bloque(-33, -17, 66, 20, marco);
-  bloque(-28, -21, 56, 6, marco);
-  bloque(-30, -15, 60, 16, oro);
-  bloque(-26, -18, 52, 5, luz);
-  bloque(-21, -15, 42, 14, tapa > 0.4 ? sombra : '#c54026');
-  bloque(-21, -14, 42, 3, tapa > 0.4 ? marco : '#f9823b');
-  for (const x of [-28, 23]) bloque(x, -15, 4, 12, luz);
-  g.restore();
-  bloque(-33, 0, 66, 28, marco);
-  bloque(-30, 1, 60, 24, sombra);
-  bloque(-28, 6, 56, 14, '#b83528');
-  bloque(-27, 7, 54, 4, '#f0692b');
-  for (const x of [-30, 21]) {
-    bloque(x, 3, 9, 21, oro);
-    bloque(x, 4, 3, 18, luz);
-    bloque(x + 3, 16, 3, 3, sombra);
-  }
-  bloque(-34, -3, 68, 7, marco);
-  bloque(-32, -2, 64, 4, oro);
-  bloque(-31, -3, 62, 2, luz);
-  bloque(-28, 21, 56, 2, oro);
-  if (vuelo < 0.46) {
-    g.save();
-    g.translate(vuelo * 23, -90 * vuelo);
-    g.rotate(vuelo * 6);
-    bloque(-9, -8, 18, 19, marco);
-    bloque(-7, -6, 14, 15, oro);
-    bloque(-7, -6, 14, 3, luz);
-    bloque(-3, -2, 6, 6, marco);
-    bloque(-1, 3, 2, 4, marco);
-    g.restore();
-  }
-  g.restore();
+  arca(g, t, salto, tapa, morado);
 }
 // Tres carretes. Las casillas intermedias son visuales y nunca llaman al
 // generador del botín. Las tres paradas son la oferta que conserva el cofre.
@@ -128,22 +76,17 @@ function ruleta(g, t, cartas, sonados, breve) {
     if (avance === 1) {
       destello(g, 0, 0, 61, color);
       explosion(g, 0, 0, sello, color, 42);
-      const golpe = 1 + 0.13 * Math.sin(Math.PI * sello);
+      const golpe = 1 + 0.07 * Math.sin(Math.PI * sello);
       g.scale(golpe, golpe);
     }
-    g.fillStyle = '#21112e';
-    g.fillRect(-30, -28, 60, 56);
-    g.fillStyle = avance === 1 ? color : '#ce8649';
-    g.fillRect(-28, -26, 56, 52);
-    g.fillStyle = '#14132c';
-    g.fillRect(-26, -24, 52, 48);
+    marcoCarrete(g, avance === 1 ? color : '#ce8649');
     g.beginPath();
-    g.rect(-26, -24, 52, 48);
+    g.rect(-22, -21, 44, 42);
     g.clip();
     for (let n = k; n <= k + 1; n++) {
       const f = n === 0 ? id : (id + 17 * n + i * 3) % lista.length;
-      const y = Math.round((giro - n) * 48);
-      g.drawImage(icono(lista[f][2]), -20, y - 20, 40, 40);
+      const y = (giro - n) * 42;
+      presentarIcono(g, lista[f][2], 0, y, 37);
     }
     g.restore();
   }
@@ -202,7 +145,7 @@ function renacer(g, j, t) {
     g.restore();
   }
   const lado = 108 * sube * (1 - pulso);
-  g.drawImage(icono('era110'), 180 - lado / 2, y - lado / 2, lado, lado);
+  presentarIcono(g, 'era110', 180, y, lado);
   if (pulso > 0) {
     const tam = 126 * abrir(pulso);
     heroe(g, j.h, 3, Math.min(7, Math.floor(pulso * 8)), 180, 87, tam);
@@ -215,15 +158,7 @@ function prologo(g, j, t, color, margen) {
   g.save();
   g.translate(180, 76);
   destello(g, 0, 0, 104, color);
-  g.save();
-  g.rotate(t * 0.25);
-  for (let i = 0; i < 12; i++) {
-    g.rotate(Math.PI / 6);
-    g.fillStyle = i === j.h ? '#fff9c7' : color;
-    g.fillRect(-1, -66, 3, 8);
-    g.fillRect(-2, -72, 5, 3);
-  }
-  g.restore();
+  astrolabio(g, 70 + 8 * final, t, color);
   // La firma del viajero rompe los doce sellos del reloj.
   for (let lado of [-1, 1]) {
     g.save();
@@ -286,7 +221,7 @@ function prologo(g, j, t, color, margen) {
     g.restore();
   }
   const tam = 134 + 25 * (1 - u);
-  heroe(g, j.h, t < 0.75 ? 3 : 0, Math.floor(t * 10) % 8, 0, 0, tam);
+  ilustrar(g, j.h, 0, -2, tam * 0.94);
   explosion(g, 0, 0, final, color, 218);
   g.restore();
   const y = 137 + Math.min(margen * 0.28, 35);
@@ -451,8 +386,7 @@ function duelo(g, j, t, color) {
   const jefe = 322 - 54 * entra + 65 * choque;
   destello(g, jefe, 78, 96, '#ff3e5c');
   g.translate(jefe, 80);
-  g.scale(-1, 1);
-  primerPlano(g, j.m, Math.floor(t * 11) % 8);
+  contrincante(g, j.m);
   g.restore();
   destello(g, x, y, 96, color);
   const pose = entra < 1 ? 1 : regreso < 1 ? 3 : 0;
@@ -472,7 +406,9 @@ export function secuencia(j, tipo, continuar) {
   const revive = tipo === 'lira';
   const color = cofre ? tonos[rango] : fin ? '#ff897b' : revive ? '#ffda68' : heroes[j.h][1];
   const titulo = cofre
-    ? 'Tesoro del cofre'
+    ? j.oferta?.tipo === 'arca'
+      ? 'Arca ancestral'
+      : 'Tesoro del cofre'
     : fin
       ? j.bajas === 1
         ? '1 baja'
@@ -487,7 +423,6 @@ export function secuencia(j, tipo, continuar) {
       : revive
         ? 'Vida completa · 3 s de protección'
         : heroes[j.h][0] + ' · ' + mapas[j.m][1];
-  const fondo = fin || tipo === 'hallazgo' ? null : paisaje(j.m, 722, 722);
   const mundo = document.querySelector('#mundo');
   const sonados = {};
   const dialogo = document.createElement('dialog');
@@ -496,7 +431,13 @@ export function secuencia(j, tipo, continuar) {
   const pantalla = document.createElement('canvas');
   let alto;
   function encuadrar() {
-    alto = innerHeight > innerWidth ? Math.min(488, Math.floor((360 * innerHeight) / innerWidth)) : 202;
+    const proporcionReal = (360 * innerHeight) / innerWidth;
+    alto =
+      cofre || revelar
+        ? Math.max(202, proporcionReal)
+        : innerHeight > innerWidth
+          ? Math.min(488, Math.floor(proporcionReal))
+          : 202;
     const proporcion = 360 / alto;
     dialogo.style.setProperty('--proporcion', proporcion);
     const w = Math.min(innerWidth, innerHeight * proporcion);
@@ -506,7 +447,7 @@ export function secuencia(j, tipo, continuar) {
   encuadrar();
   addEventListener('resize', encuadrar);
   const g = pantalla.getContext('2d');
-  g.imageSmoothingEnabled = false;
+  g.imageSmoothingEnabled = true;
   const saltar = document.createElement('button');
   saltar.id = 'saltar';
   saltar.textContent = 'Saltar ›';
@@ -540,9 +481,11 @@ export function secuencia(j, tipo, continuar) {
   if (intro)
     dialogo.setAttribute('aria-label', heroes[j.h][0] + '. ' + prologos[j.h].join(' ') + ' ' + titulo);
   let raf,
+    limite,
     marca = false;
   function terminar() {
     if (!dialogo.open) return;
+    clearTimeout(limite);
     cancelAnimationFrame(raf);
     removeEventListener('resize', encuadrar);
     dialogo.close();
@@ -562,11 +505,17 @@ export function secuencia(j, tipo, continuar) {
     }
   };
   dialogo.showModal();
+  // Si el navegador deja de enviar fotogramas, se conserva la oferta
+  // original y se continúa una sola vez, incluso si ya pulsaron Saltar.
+  limite = setTimeout(terminar, duracion * 1000 + 450);
   partituraEscena(revelar && breve ? 'hallazgo' : tipo, j.m, rango, j.h, breve);
   if (intro) sonido('poder', j.h);
   const inicio = performance.now();
   function dibujar(ahora) {
-    const tiempo = (ahora - inicio) / 1000;
+    // El timestamp de RAF marca el comienzo del cuadro, que puede ser
+    // anterior a la apertura del diálogo dentro del mismo evento.
+    if (!dialogo.open) return;
+    const tiempo = Math.max(0, (ahora - inicio) / 1000);
     if (tiempo >= duracion) return terminar();
     const prefacio = intro && tiempo < 3;
     const t =
@@ -585,14 +534,37 @@ export function secuencia(j, tipo, continuar) {
             : tiempo;
     const paso = tiempo / duracion;
     const margen = (alto - 202) / 2;
-    g.imageSmoothingEnabled = false;
+    g.imageSmoothingEnabled = true;
     if (fin || (revelar && tiempo >= momento)) {
       if (fin) ocaso(g, tiempo, alto);
       else gloria(g, especiales, tiempo - momento, breve, alto);
       raf = requestAnimationFrame(dibujar);
       return;
     }
-    g.drawImage(fondo, -Math.round(66 + (breve ? 0 : 20 * paso)), Math.floor((alto - 520) / 2), 520, 520);
+    if (cofre) {
+      firmamento(g, alto, margen + 94, t, 0.5 + 0.5 * abrir(tramo(t, 0.46, 0.28)));
+      g.save();
+      const tam = 1 + 0.6 * tramo(alto, 242, 185);
+      g.translate(180, alto / 2);
+      g.scale(tam, tam);
+      g.translate(-180, -101);
+      tesoro(g, t, color, j.oferta?.tipo === 'arca');
+      ruleta(g, t, cartas, sonados, breve);
+      g.restore();
+      if (!marca && t >= 0.46) {
+        marca = true;
+        sonido('cofre');
+      }
+      inscripcion(
+        g,
+        alto / 2 + 61 * tam,
+        t < 2 ? titulo : 'Tesoro ' + rarezas[rango],
+        t < 2 ? 'Abriendo…' : detalle,
+      );
+      raf = requestAnimationFrame(dibujar);
+      return;
+    }
+    panoramica(g, j.m, 360, alto, breve ? 0 : paso);
     if (revive) {
       const escala = Math.max(360 / mundo.width, alto / mundo.height) * (1 + 0.7 * abrir(tramo(t, 0, 0.84)));
       const w = mundo.width * escala,
@@ -615,16 +587,13 @@ export function secuencia(j, tipo, continuar) {
       raf = requestAnimationFrame(dibujar);
       return;
     }
-    if (!marca && t >= (cofre ? 0.46 : revive ? 0.82 : 1.06)) {
+    if (!marca && t >= (revive ? 0.82 : 1.06)) {
       marca = true;
-      sonido(cofre ? 'cofre' : revive ? 'legendaria' : 'choque');
+      sonido(revive ? 'legendaria' : 'choque');
     }
     g.save();
     g.translate(0, margen);
-    if (cofre) {
-      tesoro(g, t, color);
-      ruleta(g, t, cartas, sonados, breve);
-    } else if (revive) renacer(g, j, t);
+    if (revive) renacer(g, j, t);
     else duelo(g, j, t, color);
     g.restore();
     const borde = breve ? 9 : Math.round(9 + 92 * (1 - abrir(tramo(t, 0, 0.25))));
@@ -641,20 +610,10 @@ export function secuencia(j, tipo, continuar) {
     g.textAlign = 'center';
     g.font = '18px Negra';
     g.fillStyle = '#fff2c8';
-    const rotulo = cofre && t > 2 && cartas.length ? 'Tesoro ' + rarezas[rango] : titulo;
-    g.fillText(rotulo, 180, 167, 346);
+    g.fillText(titulo, 180, 167, 346);
     g.font = '11px Negra';
     g.fillStyle = color;
-    g.fillText(
-      cofre && t < 2
-        ? 'Abriendo…'
-        : !cofre && !revive && t < 1.1
-          ? heroes[j.h][0] + ' vs. ' + guardianes[j.m]
-          : detalle,
-      180,
-      184,
-      344,
-    );
+    g.fillText(!revive && t < 1.1 ? heroes[j.h][0] + ' vs. ' + guardianes[j.m] : detalle, 180, 184, 344);
     g.restore();
     g.globalAlpha = 1;
     raf = requestAnimationFrame(dibujar);

@@ -9,7 +9,7 @@ export function cruzar(j, fx, mensaje) {
     if (indice < 0) return;
     if (!j.rodar) {
       if (!(j.avisoPortal > t)) {
-        mensaje(j, 'Esquiva para cruzar la bahía', 55);
+        mensaje(j, 'Usa tu secundaria para cruzar la bahía', 55);
         j.avisoPortal = t + 68;
       }
       return;

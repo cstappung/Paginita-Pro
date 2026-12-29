@@ -35,12 +35,12 @@ export const familias = [
     'Al recibir un golpe, desaparecen las balas próximas.',
     'Una vez por partida, evita la muerte y recupera toda la vida.',
   ],
-  ['Acero', '#bacbea', 'Cada voltereta te otorga 4 de escudo.', 'Tus volteretas infligen daño triple.'],
+  ['Acero', '#bacbea', 'Cada secundaria te otorga 4 de escudo.', 'Tus secundarias infligen daño triple.'],
   [
     'Marea',
     '#77edda',
     'Recupera 2 PV por segundo en los puentes.',
-    'Las volteretas vuelven a estar listas al entrar en un puente.',
+    'Las secundarias vuelven a estar listas al entrar en un puente.',
   ],
   ['Caza', '#ffad77', '+50% de daño contra guardianes.', 'Cada guardián derrotado aumenta tu daño un 12%.'],
   [
@@ -49,7 +49,7 @@ export const familias = [
     'Las gemas grandes otorgan el doble de experiencia.',
     'Al subir de nivel lanzas un círculo de hielo.',
   ],
-  ['Relojería', '#fbce79', 'Recupera la voltereta un 25% antes.', 'Cada voltereta carga un 18% de poder.'],
+  ['Relojería', '#fbce79', 'Recupera la secundaria un 25% antes.', 'Cada secundaria carga un 18% de poder.'],
   ['Vacío', '#c6abff', 'El especial atrae todas las gemas.', 'Al usar tu poder estalla un agujero negro.'],
   ['Pacto', '#ffae66', 'Cada 30 bajas ganas un dado (máx. 5).', 'Cada dado guardado aporta un 8% de daño.'],
   [
@@ -95,8 +95,8 @@ export const reliquias = [
   ['Máscara de Juana', 'Sacrifica 15 de vida al equiparla. +40% de daño.', 'mascara'],
   ['Guadaña sin luna', 'Ejecuta a los enemigos por debajo del 25% de vida.', 'hoz'],
   ['Cota de Orleans', 'Recibes 3 puntos menos de daño por golpe.', 'cota'],
-  ['Espuelas de lava', 'Tu voltereta deja una estela de fuego.', 'espuelas'],
-  ['Yunque de Juana', 'Duplica el daño de la voltereta. Cada mejora de arma añade un atributo.', 'yunque'],
+  ['Espuelas de lava', 'Tu secundaria deja una estela de fuego.', 'espuelas'],
+  ['Yunque de Juana', 'Duplica el daño de la secundaria. Cada mejora de arma añade un atributo.', 'yunque'],
   ['Botas del vado', 'Corre el doble de rápido en puentes.', 'botas'],
   ['Concha del delta', 'Mientras corres reduces el daño un 20%.', 'concha'],
   ['Perla de Tomoe', 'Cada 10 s, cura 10 y lanza una onda.', 'perla'],
@@ -108,9 +108,9 @@ export const reliquias = [
   ['Prisma de tres eras', 'Cada 15 gemas lanza un anillo de agujas.', 'prisma'],
   ['Rueda de Viena', 'Los dados también te curan 12 PV al usarlos.', 'rueda'],
   ['Péndulo de Mozart', 'Cada 7 s detiene a los enemigos durante 1 s.', 'pendulo'],
-  ['Compás detenido', 'Cada 20 bajas reduce 1 s la espera de tu voltereta.', 'reloj'],
+  ['Compás detenido', 'Cada 20 bajas reduce 1 s la espera de tu secundaria.', 'reloj'],
   ['Ónix del pliegue', 'Los críticos ralentizan al objetivo durante 2 s.', 'onix'],
-  ['Portal de Einstein', 'La voltereta absorbe las balas cercanas.', 'portal'],
+  ['Portal de Einstein', 'La secundaria absorbe las balas cercanas.', 'portal'],
   ['Sol del vacío', 'El poder da 2 s de invulnerabilidad extra.', 'eclipse'],
   ['Sandalias de cobre', 'Cada 6 s en movimiento ganas 5 de oro.', 'sandalias'],
   ['Pacto de Tesla', 'Gasta 1 de oro por segundo para causar un 30% más de daño.', 'contrato'],
@@ -123,7 +123,7 @@ export const reliquias = [
   ],
   ['Cáliz del jardín', 'Cada 8 s recuperas el 10% de tu vida máxima.', 'caliz'],
   ['Carcaj del réquiem', 'Cada 3 ataques lanzas 5 agujas al frente.', 'carcaj'],
-  ['Cometa de Viena', 'Al rodar lanzas dos espíritus perseguidores.', 'papel'],
+  ['Cometa de Viena', 'Al usar la secundaria lanzas dos espíritus perseguidores.', 'papel'],
   ['Linterna de almas', 'Cada 5 bajas nace un espíritu perseguidor.', 'linterna'],
   ['Aguijón del ayer', 'Los críticos aplican veneno durante 3 s.', 'aguijon'],
   ['Vial de dos eras', 'Cada 4 s envenenas a los enemigos más cercanos.', 'vial'],
@@ -143,18 +143,18 @@ for (const [id, [nombre, , desc, coste]] of piezasNuevas.entries())
   reliquias.push([nombre, desc, codigo(id), coste]);
 // Un sello por pieza. No se repiten en la mochila.
 export const sellos = [
-  ['Azogue', 'Devuelve balas al rodar', '#85e7ff'],
+  ['Azogue', 'Devuelve balas al usar la secundaria', '#85e7ff'],
   ['Filo', '+8% daño', '#ff8f7a'],
   ['Cúpula', '+12% radio de área', '#ffdc88'],
   ['Cadencia', '+10% velocidad de ataque', '#83efad'],
   ['Diana', '+6% crítico', '#f78cd9'],
-  ['Ímpetu', 'Rodar recarga un 8% de poder', '#e4a1fd'],
+  ['Ímpetu', 'Tu secundaria recarga un 8% de poder', '#e4a1fd'],
   ['Bastión', '+4 escudo cada 12 bajas, cada 0,8 s como máximo', '#a8bcff'],
   ['Eco', 'Un espíritu cada 4 ataques', '#86f7ea'],
   ['Hielo', 'Cada 8º golpe congela 1 s', '#a1ebff'],
-  ['Gong', 'Rodar aturde en 50 pasos', '#ffd581'],
+  ['Gong', 'Tu secundaria aturde en 50 pasos', '#ffd581'],
   ['Saqueo', '+2 de oro por caja', '#ffb759'],
-  ['Viento', '−0,3 s entre volteretas', '#a4ffbc'],
+  ['Viento', '−0,3 s entre secundarias', '#a4ffbc'],
 ];
 function grabar(j, p) {
   const libres = sellos.map((_, i) => i).filter((i) => !j.sellos.includes(i));
@@ -335,15 +335,33 @@ function admite(j, id) {
   if (j.version < 8) return id < 156;
   return !revive(id) || !(j.vidaAdquirida || j.resurreccion || j.efectosDe.era29 || j.efectosDe.era110);
 }
-function sortear(j, fuente, anteriores = []) {
+function gradoCarta(j, n, minimo) {
+  const legendaria = probabilidad(j);
+  const suerte = j.mod[13] * 0.01;
+  // v12 reparte 60/22/10/5/3. Suerte y Delfos quitan primero de común.
+  const actual = j.version >= 12;
+  const bono = 2 * suerte + (actual && j.efectosDe.era107 ? 0.1 : 0);
+  const grado = n < legendaria ? 4
+    : n < legendaria + (actual ? 0.05 : 0.07) + suerte ? 3
+    : n < (actual ? 0.18 : 0.26) + bono ? 2
+    : n < (actual ? 0.4 : 0.55) + bono ? 1 : 0;
+  return Math.max(minimo, grado);
+}
+const garantias = {
+  cofre: [1, 0, 0], arca: [2, 1, 0], altar: [1, 0, 0],
+  mini: [2, 0, 0], jefe: [3, 0, 0],
+};
+function sortear(j, p, anteriores = []) {
+  const fuente = p.tipo;
   const bolsa = reliquias.map((_, i) => i).filter((i) => admite(j, i));
   const nuevas = bolsa.filter((i) => !anteriores.includes(i));
   const opciones = [];
   for (let k = 0; k < 3 && bolsa.length; k++) {
     const base = nuevas.length ? nuevas : bolsa;
     const n = j.suerte();
-    const minimo =
-      j.version >= 9 && fuente === 'arca'
+    const minimo = j.version >= 12
+      ? (p.expedicion && k === 0 ? 4 : garantias[fuente]?.[k] ?? 0)
+      : j.version >= 9 && fuente === 'arca'
         ? [2, 1, 1][k]
         : j.version >= 9 && fuente === 'cofre'
           ? [j.compras >= 4 ? 2 : 1, 1, 0][k]
@@ -356,24 +374,13 @@ function sortear(j, fuente, anteriores = []) {
                   ? 1
                   : 0
             : 0;
-    const calidad = Math.max(
-      minimo,
-      n < probabilidad(j)
-        ? 4
-        : n < probabilidad(j) + 0.07 + j.mod[13] * 0.01
-          ? 3
-          : n < 0.26 + j.mod[13] * 0.02
-            ? 2
-            : n < 0.55 + j.mod[13] * 0.02
-              ? 1
-              : 0,
-    );
+    const calidad = gradoCarta(j, n, minimo);
     let candidatas = base.filter((i) => rareza(i) === calidad);
     if (!candidatas.length) candidatas = base.filter((i) => rareza(i) >= minimo);
     if (!candidatas.length) candidatas = base;
     // Una posición favorece las familias que empezaste a completar.
     if (k === 2) {
-      const afinidad = base.filter((i) => rareza(i) >= minimo && j.piezas[Math.floor(i / 3)] > 0);
+      const afinidad = (j.version >= 12 ? candidatas : base).filter((i) => rareza(i) >= minimo && j.piezas[Math.floor(i / 3)] > 0);
       if (afinidad.length && j.suerte() < 0.67) candidatas = afinidad;
     }
     if (j.version >= 9) {
@@ -424,7 +431,7 @@ export function ofrece(j, p) {
   }
   j.oferta = p;
   j.opciones =
-    j.version < 9 && j.equipo.length === capacidadClasica ? [0, 1, 2] : (p.cartas ??= sortear(j, p.tipo));
+    j.version < 9 && j.equipo.length === capacidadClasica ? [0, 1, 2] : (p.cartas ??= sortear(j, p));
   if ((j.version >= 9 || j.equipo.length < capacidadClasica) && !p.sellos) grabar(j, p);
 }
 export function equipar(j, id, sello = null) {
@@ -478,7 +485,7 @@ export function elegirBotin(j, n) {
     const pos = n - 5;
     if (j.vetos.length >= 2) throw Error('Sin vetos');
     j.vetos.push(j.opciones[pos]);
-    j.opciones[pos] = sortear(j, p.tipo, j.opciones)[pos];
+    j.opciones[pos] = sortear(j, p, j.opciones)[pos];
     return;
   }
   if (n === 3 && j.dados > 0 && llena && j.efectosDe.rueda) {
@@ -490,7 +497,7 @@ export function elegirBotin(j, n) {
     j.dados--;
     if (j.efectosDe.rueda) j.vida = Math.min(j.max, j.vida + 12);
     if (j.efectosDe.era106) j.vida = Math.min(j.max, j.vida + 50);
-    j.opciones = p.cartas = sortear(j, p.tipo, j.opciones);
+    j.opciones = p.cartas = sortear(j, p, j.opciones);
     grabar(j, p);
     return;
   }
@@ -649,10 +656,10 @@ export function explorar(j, fx) {
     if (p.tipo === 'caja') {
       quitar(j, p);
       const oro = (4 + (j.efectosDe.s10 ? 2 : 0) + Math.floor(j.suerte() * 7)) * (j.efectosDe.doblon ? 2 : 1);
-      j.oro += oro * (j.efectosDe.era43 ? 3 : 1);
+      const ganado = oro * (j.efectosDe.era43 ? 3 : 1) + (j.efectosDe.era95 ? 15 : 0);
+      j.oro += ganado;
       if (j.efectosDe.era18) j.vida = Math.min(j.max, j.vida + 6);
       if (j.efectosDe.era95) {
-        j.oro += 15;
         j.canon = true;
       }
       const n = j.suerte();
@@ -673,7 +680,7 @@ export function explorar(j, fx) {
         j.llaves++;
         extra = ' · +1 llave';
       }
-      mensaje(j, '+' + oro + ' oro' + extra);
+      mensaje(j, '+' + ganado + ' oro' + extra);
       fx('astillas', p, 16, 13);
       return;
     }
@@ -774,17 +781,29 @@ export function evento(j, aparece, tropa = 0) {
 
 // La tienda usa su propia semilla. Mirar el escaparate no altera el próximo cofre.
 function vitrina(j, p) {
-  const exclusivos = escaparate(j, p, reliquias.length);
-  const oferta = exclusivos.slice(0, 1);
+  const oferta = j.version >= 12 ? [] : escaparate(j, p, reliquias.length).slice(0, 1);
   let s =
     j.inicio ^
     Math.imul(p.x, 73856093) ^
     Math.imul(p.y, 19349663) ^
     Math.imul(rondaTienda(j) + 1, 0x9e3779b9);
-  const tomar = (minimo, afin) => {
-    const libres = reliquias
+  const tomar = (minimo, afin, exclusiva = false) => {
+    let libres = reliquias
       .map((_, i) => i)
       .filter((i) => admite(j, i) && !oferta.includes(i) && rareza(i) >= minimo);
+    if (j.version >= 12) {
+      s = (Math.imul(s, 22695477) + 1) >>> 0;
+      const grado = gradoCarta(j, s / 4294967296, minimo);
+      // Primero se tira la calidad. Rotar seis exclusivas a partes iguales
+      // hacía que una de cada seis tiendas mostrara la Corona legendaria.
+      if (exclusiva) {
+        const especiales = reliquias.map((_, i) => i).filter((i) =>
+          i >= inicioExclusivos && rareza(i) === grado && !j.equipo.includes(i));
+        if (especiales.length) libres = especiales;
+      }
+      const delGrado = libres.filter((i) => rareza(i) === grado);
+      if (delGrado.length) libres = delGrado;
+    }
     const familia = afin ? libres.filter((i) => j.piezas[Math.floor(i / 3)]) : [];
     let bolsa = familia.length ? familia : libres;
     const nuevas = bolsa.filter((id) => !j.efectosDe[reliquias[id][2]]);
@@ -792,6 +811,12 @@ function vitrina(j, p) {
     s = (Math.imul(s, 22695477) + 1) >>> 0;
     oferta.push(bolsa[Math.floor((s / 4294967296) * bolsa.length)]);
   };
+  if (j.version >= 12) {
+    tomar(0, false, true);
+    tomar(0, true);
+    tomar(1, false);
+    return oferta;
+  }
   if (!oferta.length) tomar(1, false);
   tomar(1, true);
   tomar(2, false);

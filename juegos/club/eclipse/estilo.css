@@ -340,6 +340,14 @@ dialog .club-ranking h2 {
   pointer-events: none;
   font: clamp(13px, 2.2vw, 24px) Negra;
 }
+#hud { cursor: crosshair }
+#palanca {
+  left: max(18px, env(safe-area-inset-left));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  opacity: .63;
+  box-shadow: 0 0 0 2px #0a071680, inset 0 0 0 4px #1413297a;
+}
+#palanca.activa { opacity: .94; border-color: var(--acento) }
 #palanca,
 #palanca i {
   width: 96px;
@@ -353,7 +361,9 @@ dialog .club-ranking h2 {
   display: block;
   width: 42px;
   height: 42px;
-  background: #fffd;
+  background: radial-gradient(circle at 50% 40%, #565079, #221a3b);
+  box-shadow: 0 3px #130b2c, inset 0 -3px #171029;
+  border-color: var(--acento);
   position: absolute;
   left: 25px;
   top: 25px;
@@ -492,7 +502,7 @@ dialog .club-ranking h2 {
   background: linear-gradient(#ffffff 0 4%, var(--acento) 4% 88%, #ecf7ff 88% 93%, #494064 93%);
 }
 #activar:not(.listo) canvas {
-  filter: invert(1);
+  filter: drop-shadow(0 0 3px var(--acento));
 }
 #activar canvas {
   width: 33px;
@@ -899,9 +909,8 @@ dialog.coleccion {
   color: #bfb0ce;
   border-color: #786f97;
 }
-#rodar b {
-  font: 22px Negra;
-}
+#rodar canvas {width:29px;height:29px;image-rendering:auto}
+#rodar:not(.listo) canvas {opacity:0.55}
 #rodar.listo {
   color: #8cfeff;
   border-color: #67dae9;
@@ -1322,29 +1331,6 @@ dialog .carta.legendaria {
 .sello {
   font: 600 clamp(12px, 1.1vw, 15px)/1.2 sans-serif;
 }
-.filtros {
-  display: grid;
-  grid-template-columns: repeat(4, auto);
-  gap: 4px;
-}
-dialog .filtros button {
-  margin: 0;
-  padding: 6px 3px;
-  font-size: clamp(10px, 2.6vw, 14px);
-  min-height: 36px;
-}
-.filtros button[aria-pressed='true'] {
-  color: #20122e;
-  background: #ffd978;
-  border-color: #fff2ac;
-}
-.coleccion[data-tab='todos'] :is(.fauna, .runas),
-.coleccion[data-tab='oro'] > :not(.cab, .filtros, .familia),
-.coleccion[data-tab='oro'] .familia > :not(h3, .legendaria),
-.coleccion[data-tab='runas'] > :not(.cab, .filtros, .runas),
-.coleccion[data-tab='fauna'] > :not(.cab, .filtros, .fauna) {
-  display: none;
-}
 @media (max-height: 420px) and (orientation: landscape) {
   .seleccion .cuerpo :is(.sello, .vinculo, p) {
     font-size: 11px;
@@ -1362,12 +1348,6 @@ dialog .filtros button {
   }
 }
 
-.leyenda,
-.grupo .leyenda {
-  color: #ebc896;
-  font: italic 14px/1.44 system-ui;
-  margin-top: 12px;
-}
 .cuerpo strong {
   overflow-wrap: anywhere;
 }
@@ -1378,9 +1358,6 @@ dialog .filtros button {
 .coste {
   color: #ffa297;
   font-weight: bold;
-}
-.coleccion[data-tab='oro'] .sinoro {
-  display: none;
 }
 @media (max-height: 360px) and (orientation: landscape) {
   .seleccion .carta {
@@ -1516,127 +1493,6 @@ dialog .filtros button {
   }
 }
 
-.fauna[hidden],
-.fauna .pieza[hidden] {
-  display: none;
-}
-.selectorFauna {
-  display: grid;
-  grid-template-columns: 1fr 1fr auto;
-  gap: 8px;
-  align-items: center;
-  margin-top: 12px;
-}
-.selectorFauna select {
-  min-width: 0;
-  padding: 6px;
-  min-height: 44px;
-  font: 14px Negra;
-  color: #fff0ce;
-  background: #211937;
-  border: 2px solid #675384;
-}
-.selectorFauna span {
-  font: 14px Negra;
-  color: #ffcf5a;
-}
-.fauna h3 {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
-.fauna h3 canvas {
-  width: 34px;
-  height: 34px;
-}
-.fauna .pieza canvas {
-  flex: none;
-  width: 76px;
-  height: 76px;
-  border: 2px solid color-mix(in srgb, var(--categoria) 58%, #171123);
-  background: radial-gradient(
-    ellipse at 50% 65%,
-    color-mix(in srgb, var(--categoria) 25%, #15132d),
-    #0e0d23 80%
-  );
-}
-.fauna .pieza {
-  padding: 10px 0;
-}
-.grado {
-  display: block;
-  font: 12px/1.4 Negra;
-  color: var(--categoria);
-  margin-bottom: 4px;
-}
-.fauna .pieza b {
-  font-size: 16px;
-  line-height: 1.25;
-}
-.fauna .pieza p {
-  margin-top: 4px;
-}
-@media (max-width: 580px) {
-  .selectorFauna {
-    grid-template-columns: 1fr 1fr;
-    gap: 5px;
-  }
-  .selectorFauna select {
-    font-size: 12px;
-    padding: 4px;
-  }
-  .selectorFauna span {
-    grid-column: 1/-1;
-    text-align: right;
-    font-size: 11px;
-  }
-  .fauna.grupo {
-    padding: 9px;
-  }
-  .fauna .pieza canvas {
-    width: 60px;
-    height: 60px;
-  }
-  .fauna .pieza {
-    gap: 9px;
-  }
-  .fauna .pieza b {
-    font-size: 14px;
-  }
-}
-
-@media (orientation: landscape) and (max-height: 375px) {
-  .coleccion[data-tab='fauna'] {
-    padding: 8px 12px;
-  }
-  .coleccion[data-tab='fauna'] .cab {
-    margin: 0 0 5px;
-    padding: 0;
-  }
-  .selectorFauna {
-    grid-template-columns: 1fr 1fr auto;
-    margin-top: 6px;
-  }
-  .selectorFauna span {
-    grid-column: auto;
-  }
-  .fauna.grupo {
-    margin-top: 6px;
-    padding: 6px 9px;
-  }
-  .fauna h3 {
-    font-size: 14px;
-    margin-bottom: 0;
-  }
-  .fauna h3 canvas {
-    width: 25px;
-    height: 25px;
-  }
-  .fauna .pieza {
-    padding: 6px 0;
-  }
-}
-
 #info.largo {
   font-size: 13px;
 }
@@ -1738,6 +1594,13 @@ dialog .filtros button {
   height:var(--mandos);
   width:var(--mandos);
   opacity:1;
+}
+@media (pointer: fine) and (min-width: 1000px) and (min-height: 580px) {
+  #radar {
+    width: clamp(112px, 18vh, 156px);
+    height: auto;
+    aspect-ratio: 1;
+  }
 }
 #marcador {
   position:absolute;
@@ -1878,7 +1741,7 @@ dialog .filtros button {
   box-shadow: none;
 }
 #activar.listo.leccion canvas {
-  filter: invert(1);
+  filter: drop-shadow(0 0 3px var(--acento));
 }
 .manual {
   text-align: left;
@@ -2088,4 +1951,415 @@ dialog .ranura {
   .botin .cuerpo strong {font-size:14px}
   .botin .marco {width:40px;height:40px}
   .botin .acciones button {min-height:34px}
+}
+
+/* La interfaz crece con el escritorio. El mundo tiene su propia cámara
+   y se pinta directamente sobre los píxeles físicos del panel. */
+#figura canvas, #activar canvas, #radar canvas, .cartografia canvas, .palanca canvas,
+#cine canvas, #mundo, #elenco canvas { image-rendering: auto; }
+#figura canvas { filter: drop-shadow(0 3px 1px #130d2599); }
+#elenco canvas { padding: 4%; }
+#elenco .activo {
+  background: radial-gradient(ellipse at 50% 95%, color-mix(in srgb, var(--acento) 38%, #251334), #171128);
+}
+@media (min-width: 1560px) and (min-height: 880px) and (orientation: landscape) {
+  #menu { grid-template-columns: minmax(0, 1fr) min(36vw, calc(540px * var(--interfaz))); }
+  #ficha, #mapa, #hud > :not(#palanca), .scorebar, .club-volver,
+  #menu [data-i18n-selector], #modal, #cine #saltar { zoom: var(--interfaz); }
+  #ficha { gap: 19px; padding-inline: 34px; }
+  #elenco button { min-width: 0; }
+  #elenco canvas { max-height: 108px; }
+  #modal[open], #modal.botin[open] { max-height: calc(94dvh / var(--interfaz)); }
+  #aviso { max-width: calc(100vw / var(--interfaz) - 460px); }
+  header > div { font-size: min(1.1vw, 1.9vh); padding: .27em .62em; }
+  h1 { font-size: min(7.85vw, 12vh); }
+  #mapa { border-color: #bb9382; background: #130f2bf0; }
+  #mapa button { border-color: #987495; }
+  #figura { bottom: 22%; width: min(43%, 38vh); }
+}
+
+#vitales {display:none}
+@media (min-width:1000px) and (min-height:580px) and (orientation:landscape) {
+  #marcador {width:288px;grid-template-columns:74px 1fr;column-gap:10px}
+  #marcador #info {font-size:15px}
+  #vitales {
+    display:grid;
+    grid-row:1 / 5;
+    grid-template-rows:minmax(0,1fr) 7px 14px;
+    place-items:center;
+    height:100%;
+    min-height:0;
+    background:radial-gradient(ellipse at 50% 75%,color-mix(in srgb,var(--acento) 28%,#191431),transparent 78%);
+    color:#defbff;
+    font:12px Negra;
+  }
+  #rostro {height:100%;width:auto;image-rendering:auto}
+  #salud {accent-color:#50edaa;width:100%;height:7px}
+  #salud.critica {accent-color:#ff4e67}
+  #aviso {max-width:calc(100vw / var(--interfaz, 1) - 624px)}
+}
+
+/* Atlas. El marco ocupa el área útil y deja al índice y a la ficha compartir
+   altura sin que la navegación se desplace con un texto largo. */
+#modal.atlas[open] {
+  --oro: #ffdc83;
+  --linea: #796489;
+  --base: #151127;
+  --aire: clamp(12px, 2.1vmin, 54px);
+  zoom: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.78fr) minmax(20em, 1fr);
+  grid-template-rows: auto minmax(0,1fr);
+  gap: var(--aire);
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  padding: max(8px,env(safe-area-inset-top)) max(3.6vw,env(safe-area-inset-right)) max(var(--aire),env(safe-area-inset-bottom)) max(3.6vw,env(safe-area-inset-left));
+  overflow: hidden;
+  border: 0;
+  background: #100c22;
+  font: clamp(14px,min(1.18vw,2.15dvh),40px)/1.2 Negra, monospace;
+  text-align: left;
+  color: #fff4de;
+  color-scheme:dark;
+  isolation:isolate;
+}
+.atlas .fondoAtlas, .atlas:before {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  z-index:-2;
+}
+.atlas:before {
+  content:'';
+  z-index:-1;
+  background:linear-gradient(#100b23cb,#15102cee 42%,#0e0a21cc);
+}
+.atlas canvas { image-rendering:auto; pointer-events:none }
+.atlas :is(button,select,input) {
+  font:inherit;
+  min-width:0;
+  min-height:0;
+  margin:0;
+  width:auto;
+  color:inherit;
+  box-shadow:none;
+  background:none;
+  border:0;
+  padding:0;
+}
+.atlas button {display:flex;align-items:center;justify-content:center;gap:.45em}
+.atlas :is(button,select,input):focus-visible {outline:2px solid #81f6ff;outline-offset:-3px}
+.atlas button:disabled {opacity:.27;cursor:default}
+.atlas button:enabled:hover {color:var(--oro);border-color:var(--oro)}
+.atlas svg {width:1.12em;height:1.12em;stroke:currentColor;stroke-width:1.8;fill:none;flex:none}
+.atlas [aria-pressed=true]>svg {fill:var(--oro);color:var(--oro)}
+.atlas .cabAtlas {
+  grid-column:1/-1;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:1em;
+  border-bottom:2px solid #856580;
+  box-shadow:0 3px #0d0921;
+}
+.tituloAtlas {
+  display:flex;
+  align-items:center;
+  gap:.33em;
+  font:2.48em/1 Negra;
+  color:#fff1b8;
+  margin:0;
+  text-shadow:0 .065em #e59537,0 .13em #843951,0 .19em #14091c;
+  letter-spacing:.015em;
+}
+.tituloAtlas canvas { width:1.42em; filter:drop-shadow(0 3px #100722) }
+.tabsAtlas {display:flex;gap:.35em;align-self:stretch}
+.atlas .tabsAtlas button {
+  padding:.88em 1em;
+  position:relative;
+  color:#cbc1df;
+  font-size:1.04em;
+  border-bottom:3px solid transparent;
+  margin-bottom:-2px;
+}
+.tabsAtlas canvas {width:2em;filter:drop-shadow(0 2px #100921)}
+.atlas .tabsAtlas button[aria-pressed=true] {
+  color:var(--oro);
+  background:linear-gradient(transparent,#f2933d33);
+  border-color:var(--oro);
+}
+.tabsAtlas [aria-pressed=true]:after {
+  content:'';
+  position:absolute;
+  left:50%;
+  bottom:-.38em;
+  width:.58em;
+  height:.58em;
+  transform:rotate(45deg);
+  background:#fff4b8;
+  border:2px solid #e79943;
+  box-shadow:0 0 .55em #fc942a;
+}
+.indiceAtlas { min-width:0;display:grid;grid-template-rows:auto 1fr auto;gap:.86em;min-height:0 }
+.barraAtlas,.buscaAtlas,.pieAtlas,.filtrosAtlas {display:flex;gap:.6em;align-items:center;min-width:0}
+.atlas :is(.cerrarAtlas,.favoritosAtlas,.buscaAtlas,select,.pieAtlas button,.enlaceAtlas,.vacioAtlas button) {
+  height:max(42px,2.85em);
+  border:2px solid #675782;
+  background:linear-gradient(#30274c,#211b3a);
+  box-shadow:inset 0 2px #ffffff10,0 3px #0c061a;
+  padding:0 .85em;
+  color:#f4ecff;
+}
+.atlas :is(.cerrarAtlas,.favoritosAtlas,.pieAtlas button){width:max(42px,2.85em); padding:0; flex:none}
+.atlas .cerrarAtlas {margin:.42em 0}
+.atlas .buscaAtlas { flex:1; background:#100d22ed; color:#aea0ca; border-color:#5b4c74 }
+.atlas .buscaAtlas:focus-within {border-color:#ffdf94}
+.atlas input[type=search] {width:100%;height:100%;color:#fff7dc;outline:none;user-select:text;-webkit-user-select:text}
+.atlas input::placeholder {color:#b0a4c8}
+.atlas select { max-width:11em;cursor:pointer; text-overflow:ellipsis }
+.atlas option {background:#211933;color:#fff4db}
+.atlas .favoritosAtlas[aria-pressed=true] { border-color:var(--oro) }
+.rejillaAtlas {
+  min-width:0;
+  min-height:0;
+  display:grid;
+  grid-template-columns:repeat(var(--columnas,5),minmax(0,1fr));
+  grid-template-rows:repeat(var(--filas,3),minmax(0,1fr));
+  gap:clamp(6px,1.2vmin,26px);
+}
+.atlas .celdaAtlas {
+  position:relative;
+  display:grid;
+  grid-template-rows:minmax(0,1fr) auto;
+  justify-items:center;
+  justify-content:stretch;
+  gap:.12em;
+  padding:.45em .25em .42em;
+  background:radial-gradient(ellipse at 50% 26%, color-mix(in srgb,var(--tinta) 19%,#1e1639),#17132d 82%);
+  border:2px solid color-mix(in srgb,var(--tinta) 46%,#231a42);
+  box-shadow:inset 0 0 0 2px #100d2588,0 3px #10091d;
+  color:#fff5e5;
+  text-shadow:0 2px #0e0720;
+  container-type:inline-size;
+}
+.celdaAtlas:before {
+  content:'';
+  width:28%;
+  height:max(2px,.16em);
+  position:absolute;
+  bottom:-2px;
+  left:36%;
+  background:var(--tinta);
+}
+.atlas .celdaAtlas[aria-pressed=true] {
+  background:radial-gradient(ellipse at 50% 30%,#9b593d,#392032 86%);
+  border-color:#ffe395;
+  box-shadow:inset 0 0 0 .14em #c98235,0 0 1em #fdae3633;
+  color:#fff2b6;
+}
+.celdaAtlas[aria-pressed=true]:after, .detalleAtlas:after {
+  content:'';
+  position:absolute;
+  inset:-.25em;
+  pointer-events:none;
+  --trazo:linear-gradient(#ffefac,#efac52);
+  background:var(--trazo) left top,var(--trazo) right top,var(--trazo) left bottom,var(--trazo) right bottom;
+  background-size:.57em .57em;
+  background-repeat:no-repeat;
+}
+.celdaAtlas canvas {width:100%;height:100%;min-height:0;object-fit:contain;filter:drop-shadow(0 .2em .08em #0b061d99)}
+.celdaAtlas span {display:grid;place-items:center;line-height:1.16;min-height:2.32em;font-size:min(.9em,11.6cqw);text-wrap:balance;overflow-wrap:anywhere;overflow:hidden}
+.celdaAtlas svg {position:absolute;top:.33em;right:.3em;fill:var(--oro);color:var(--oro);width:.85em}
+.pieAtlas {justify-content:flex-end}
+.cuentaAtlas {margin-right:auto;color:#ccbedf;font-size:.94em}
+.atlas .paginaAtlas {color:var(--oro);padding:0 .4em;min-width:5.5em;text-align:center}
+.atlas .paginaAtlas:disabled {appearance:none;border:none;background:none;box-shadow:none;opacity:1}
+.detalleAtlas {
+  position:relative;
+  min-width:0;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+  background:linear-gradient(#251d3d,#17132b 74%);
+  border:2px solid color-mix(in srgb,var(--tinta) 56%,#332543);
+  box-shadow:0 0 0 .23em #11091d,0 0 1.5em #100920aa;
+  --tinta:#c2926b;
+}
+.objetoAtlas {
+  position:relative;
+  flex:none;
+  padding-bottom:1em;
+  background:
+    radial-gradient(ellipse at 50% 38%,color-mix(in srgb,var(--tinta) 21%,transparent),transparent 67%),
+    linear-gradient(#171128,#221936 72%,#19142d);
+  border-bottom:1px solid #645479;
+  text-align:center;
+}
+.vitrina {
+  display:grid;
+  place-items:center;
+  width:100%;
+  height:clamp(9em,29dvh,16em);
+  position:relative;
+  background:radial-gradient(1.6px 1.6px at 20% 20%,#ffe6b5,transparent) 0 0/4.2em 3.7em,
+  radial-gradient(1.5px 1.5px at 70% 60%,#cbc1ff,transparent) 0 0/6em 4.8em;
+}
+.vitrina canvas {position:absolute;height:90%;width:100%;object-fit:contain}
+.vitrina .muestraAtlas {height:66%;width:58%;filter:drop-shadow(0 .4em .12em #080314a1) drop-shadow(0 0 .8em color-mix(in srgb,var(--tinta) 32%,transparent))}
+@media (prefers-reduced-motion:no-preference) {
+  .grabado {animation:girarAtlas 75s infinite linear}
+  .vitrina .grabado {width:auto;aspect-ratio:1}
+  .muestraAtlas {animation:flotarAtlas 3.6s infinite ease-in-out}
+  .celdaAtlas:hover canvas {transform:scale(1.06)}
+}
+@keyframes girarAtlas {to {transform:rotate(360deg)}}
+@keyframes flotarAtlas {50% {transform:translateY(-4%)}}
+.atlas :is(.guardarAtlas,.prevAtlas,.nextAtlas,.regresarAtlas) {
+  position:absolute;
+  height:max(44px,2.8em);
+  width:max(44px,2.8em);
+  top:clamp(4.5em,14.5dvh,8em);
+  transform:translateY(-50%);
+  color:#dbcae6;
+}
+.atlas .prevAtlas {left:.25em}
+.atlas .nextAtlas {right:.25em}
+.atlas .guardarAtlas {right:.12em;top:.12em;transform:none}
+.atlas .regresarAtlas {display:none}
+.atlas .guardarAtlas svg {width:1.48em;height:1.48em}
+.nombreAtlas {padding:0 .88em}
+.nombreAtlas small {color:var(--tinta);font:.91em/1.2 Negra}
+.nombreAtlas h3 {font:1.6em/1.04 Negra;margin:.23em 0 0;color:#fff1d2;text-shadow:0 .11em #702f43;text-wrap:balance}
+.datosAtlas {
+  overflow:auto;
+  scrollbar-width:thin;
+  overscroll-behavior:contain;
+  padding:1em 1.15em;
+  font:1em/1.38 system-ui,sans-serif;
+  user-select:text;
+  -webkit-user-select:text;
+}
+.datosAtlas p {margin:0 0 .77em;font-size:inherit;line-height:inherit}
+.datosAtlas .efectoAtlas {font-size:1.1em;color:#fff8eb;font-weight:550}
+.datosAtlas h4 {font:1em/1.25 Negra;margin:.9em 0 .45em;color:var(--oro)}
+.conjuntoAtlas {display:flex;gap:.38em;align-items:center;padding:.72em 0;border-top:1px solid #534266}
+.conjuntoAtlas h4 {margin:0 auto 0 0;min-width:0;overflow-wrap:anywhere}
+.atlas .conjuntoAtlas button {flex:none;padding:.19em;width:max(40px,2.65em);aspect-ratio:1;border:2px solid #675782;background:#100d24}
+.conjuntoAtlas canvas {width:100%;height:100%;object-fit:contain}
+.atlas .conjuntoAtlas [aria-pressed=true] {border-color:var(--oro)}
+.datosAtlas .bonusAtlas {display:grid;grid-template-columns:4.4em 1fr;margin-bottom:.54em}
+.bonusAtlas b {font:.88em/1.58 Negra;color:#b4a0ff}
+.datosAtlas .relatoAtlas {color:#dbc6a8;font:italic .96em/1.4 Georgia,serif;border-top:1px solid #534266;padding-top:.8em;margin-top:1em}
+.atlas .enlaceAtlas {font:1em Negra}
+.enlaceAtlas canvas {width:2em}
+.vacioAtlas {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.1em;grid-area:1/1/-1/-1;padding:1.4em;height:100%;text-align:center}
+.vacioAtlas canvas {width:5em}
+.atlas[data-seccion="4"] .celdaAtlas {display:flex;justify-content:flex-start;gap:.8em;padding:.3em 1em}
+.atlas[data-seccion="4"] .celdaAtlas canvas {width:2.8em}
+.atlas[data-seccion="4"] .celdaAtlas span {font-size:1em}
+.atlas[data-seccion="4"] .celdaAtlas:before {display:none}
+@media (min-width:850px) {
+  #modal.atlas[open][data-seccion="4"] {grid-template-columns:minmax(20em, 1fr) 1.7fr}
+  .atlas[data-seccion="4"] .datosAtlas {padding:1.1em 1.65em;font-size:1.1em}
+}
+@media (min-height:581px) and (min-width:851px) {
+  .atlas[data-seccion="4"] .vitrina {height:19dvh}
+  .atlas[data-seccion="4"] :is(.prevAtlas,.nextAtlas) {top:9.5dvh}
+}
+
+@media (max-width:1050px) {
+  #modal.atlas[open] {padding-inline:max(1.7vw,env(safe-area-inset-left),env(safe-area-inset-right));grid-template-columns:minmax(0,1.6fr) minmax(19em,1fr)}
+  .atlas .tabsAtlas button {padding:.83em .55em;gap:.25em}
+  .tituloAtlas {font-size:2em}
+  .atlas .cabAtlas {gap:.35em}
+  .atlas .barraAtlas select {padding-inline:.38em;max-width:8em}
+}
+@media (max-width:850px), (max-height:540px) {
+  #modal.atlas[open] {--aire:10px;padding-top:max(1px,env(safe-area-inset-top));grid-template-columns:minmax(0,1.6fr) minmax(18em,1fr)}
+  .tituloAtlas canvas {display:none}
+  .tituloAtlas {font-size:1.65em}
+  .atlas .tabsAtlas button {padding:.7em .55em;font-size:.94em}
+  .atlas .tabsAtlas canvas {width:1.65em}
+  .atlas :is(.cerrarAtlas,.favoritosAtlas,.pieAtlas button){width:40px;height:40px}
+  .atlas .cerrarAtlas {margin:.26em 0}
+  .indiceAtlas {gap:.6em}
+  .atlas .barraAtlas select {max-width:7em;padding-inline:.3em;font-size:.91em}
+  .atlas .barraAtlas,.atlas .filtrosAtlas {gap:5px}
+  .atlas .buscaAtlas {padding-inline:.45em}
+  .atlas .celdaAtlas {padding:.3em .12em}
+  .rejillaAtlas {gap:7px}
+  .datosAtlas {padding:.75em}
+  .datosAtlas .efectoAtlas {font-size:1em}
+  .nombreAtlas h3 {font-size:1.32em}
+}
+@media (max-height:580px) and (min-width:551px), (min-width:701px) and (max-width:780px) {
+  .atlas .tabsAtlas canvas {display:none}
+  .atlas .tabsAtlas button {padding-inline:.63em}
+  .atlas .objetoAtlas {display:grid;grid-template-columns:27% 1fr;align-items:center;min-height:6em;padding:.35em 0 2.6em}
+  .atlas .nombreAtlas {padding:0 .42em}
+  .atlas .nombreAtlas small {font-size:.81em}
+  .atlas .vitrina {height:5em}
+  .atlas :is(.prevAtlas,.nextAtlas,.guardarAtlas) {top:auto;bottom:0;transform:none;height:2.7em;width:33.33%;border-top:1px solid #4b3b67}
+  .atlas .prevAtlas {left:0}
+  .atlas .nextAtlas {right:0}
+  .atlas .guardarAtlas {right:33.33%}
+  .atlas .guardarAtlas svg {height:1.23em;width:1.23em}
+  .atlas .vitrina .muestraAtlas {width:75%}
+  .atlas .conjuntoAtlas button {width:2.6em}
+  .atlas .conjuntoAtlas h4 {font-size:.9em}
+}
+@media (max-width:700px) and (orientation:portrait), (max-width:550px) {
+  #modal.atlas[open] {
+    grid-template-columns:100%;
+    padding-inline:max(12px,env(safe-area-inset-left),env(safe-area-inset-right));
+    padding-top:max(3px,env(safe-area-inset-top));
+    --aire:12px;
+    font-size:clamp(14px,3.7vw,17px);
+  }
+  .atlas .cabAtlas {display:grid;grid-template-columns:1fr auto;gap:0}
+  .atlas .tituloAtlas {font-size:1.78em}
+  .atlas .tituloAtlas canvas {display:block}
+  .atlas .tabsAtlas {grid-row:2;grid-column:1/-1;justify-content:space-between;gap:0}
+  .atlas .tabsAtlas button {flex-direction:column;padding:.46em .14em .7em;font-size:clamp(10px,2.86vw,14px);flex:1}
+  .atlas .tabsAtlas canvas {display:block;width:2.3em}
+  .atlas :is(.indiceAtlas,.detalleAtlas) {grid-area:2/1}
+  .atlas:not([data-detalle]) .detalleAtlas,.atlas[data-detalle] .indiceAtlas {visibility:hidden;pointer-events:none}
+  .atlas .regresarAtlas {display:flex;top:0;transform:none;left:.15em;width:auto;padding:0 .65em}
+  .atlas .barraAtlas {display:grid;grid-template-columns:1fr auto;gap:7px}
+  .atlas .filtrosAtlas {grid-row:2;grid-column:1/-1;gap:7px}
+  .atlas .filtrosAtlas:empty {display:none}
+  .atlas .barraAtlas select {flex:1;max-width:none;height:40px;font-size:1em;padding-inline:.6em}
+  .atlas .buscaAtlas {font-size:16px;height:42px}
+  .atlas .celdaAtlas span {font-size:min(.9em,13.4cqw)}
+  .atlas .celdaAtlas {padding:.5em .2em}
+  .atlas .datosAtlas {font-size:1.06em;padding:1em}
+  .atlas .vitrina {height:clamp(8em,26dvh,16em)}
+  .atlas :is(.prevAtlas,.nextAtlas) {top:clamp(4em,13dvh,8em)}
+}
+@media (max-height:420px) {
+  .atlas .barraAtlas :is(.buscaAtlas,select,button),.atlas .pieAtlas :is(button,select) {height:36px}
+  .atlas .indiceAtlas {gap:7px}
+  .atlas .celdaAtlas span {font-size:min(.85em,12cqw)}
+  .atlas .celdaAtlas {padding:.22em .12em}
+  .atlas .cuentaAtlas {font-size:.81em}
+}
+@media (max-width:650px) and (orientation:landscape) {
+  .atlas .tituloAtlas {display:none}
+  .atlas .tabsAtlas button {padding:.4em;font-size:.85em}
+  .atlas .barraAtlas select {max-width:6.8em;font-size:.82em;padding:0}
+  .atlas .buscaAtlas svg {display:none}
+  .atlas .buscaAtlas {font-size:.86em;padding-inline:.2em}
+  .atlas .buscaAtlas:focus-within {position:absolute;inset:0;z-index:2}
+  .atlas .barraAtlas {position:relative}
+  .atlas .cuentaAtlas {max-width:8em}
+  .atlas .pieAtlas {gap:.3em}
+  .atlas .paginaAtlas {min-width:3em;padding:0}
+  .atlas .vacioAtlas {gap:.55em;padding:0}
+  .atlas .vacioAtlas canvas {width:3em}
 }

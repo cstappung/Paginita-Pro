@@ -1,6 +1,7 @@
+import { rivalOriginal } from './originales.mjs';
 // Las hojas están precalculadas. El combate y el atlas seleccionan celdas
 // sin recortar piezas ni crear lienzos por individuo.
-let reparto, primerosPlanos;
+let reparto;
 const rivales = [];
 async function cargar(url, alto) {
   const img = new Image();
@@ -19,11 +20,11 @@ async function cargar(url, alto) {
   return hojas;
 }
 export async function cargarPoses() {
-  [reparto, [primerosPlanos]] = await Promise.all([
-    cargar('heroes.webp', 768),
-    cargar('guardianes.webp', 480),
-  ]);
+  reparto = await cargar('heroes.webp', 768);
 }
+export const uhd = () =>
+  Math.max(innerWidth, innerHeight) * (window.devicePixelRatio || 1) >= 2400 &&
+  (Math.max(innerWidth, innerHeight) >= 1280 || matchMedia('(pointer:fine)').matches);
 const cargas = [];
 export function cargarRivales(m) {
   return (cargas[m] ??= cargar('rivales' + m + '.webp', 1280).then((img) => (rivales[m] = img)));
@@ -45,7 +46,10 @@ export function heroe(g, h, accion, k, x, y, lado) {
 export function pose(j, mueve) {
   const t = j.t;
   if (j.rodar || j.nube > t)
-    return [4, Math.min(7, Math.floor(((t - j.esquiva) * 8) / (j.h === 3 ? 21 : 9)))];
+    return [
+      j.version >= 12 && [1, 2, 4, 6].includes(j.h) ? 3 : 4,
+      Math.min(7, Math.floor(((t - j.esquiva) * 8) / (j.h === 3 ? (j.version >= 12 ? 15 : 21) : 9))),
+    ];
   if (!j.bloqueado && t - j.herida < 8) return [5, t - j.herida];
   if (t - j.ultimoPoder < 18) return [3, Math.floor(((t - j.ultimoPoder) * 8) / 18)];
   const golpe = t - j.ultimoGolpe;
@@ -55,12 +59,10 @@ export function pose(j, mueve) {
   return [0, Math.floor(t / 5) % 8];
 }
 export function rival(g, m, id, fase) {
+  if (rivalOriginal(g, m, id, fase)) return true;
   const img = rivales[m];
   if (!img) return false;
-  g.drawImage(img[id >> 4], 80 * fase, 80 * (id % 16), 80, 80, -25, -25, 50, 50);
+  const lado = 80;
+  g.drawImage(img[id >> 4], lado * fase, lado * (id % 16), lado, lado, -25, -25, 50, 50);
   return true;
-}
-
-export function primerPlano(g, m, fase) {
-  g.drawImage(primerosPlanos, 160 * fase, 160 * m, 160, 160, -80, -80, 160, 160);
 }

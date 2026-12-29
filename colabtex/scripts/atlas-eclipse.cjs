@@ -1,0 +1,96 @@
+// Servir la raíz del repositorio y ejecutar node scripts/atlas-eclipse.cjs http://localhost:8123
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const url = new URL('/juegos/club/eclipse/', process.argv[2] || 'http://127.0.0.1:8123');
+
+async function probar() {
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, hasTouch: true });
+    const errores = [];
+    page.on('pageerror', (e) => errores.push(e.message));
+    page.setDefaultTimeout(60000);
+    await page.goto(url.href);
+    await page.click('#atlas:enabled');
+    const seccion = (nombre) => page.locator('.tabsAtlas').getByRole('button', { name: nombre }).click();
+    const cuenta = async (n) => assert.equal(await page.locator('.celdaAtlas').count(), n);
+    const titulo = () => page.locator('.nombreAtlas h3').innerText();
+    const filtrar = (nombre, valor) => page.getByLabel(nombre, { exact: true }).selectOption(valor);
+    const buscar = page.locator('.buscaAtlas input');
+    await filtrar('Rareza', '4');
+    assert.match(await page.innerText('.cuentaAtlas'), /^29 /);
+    await buscar.fill('fenix fuego');
+    await cuenta(1);
+    assert.equal(await titulo(), 'Fénix del horno');
+    await page.click('.guardarAtlas');
+    await page.click('.conjuntoAtlas button');
+    assert.equal(await titulo(), 'Ascua del mono');
+    await filtrar('Origen', '1');
+    await cuenta(6);
+    await seccion('Arsenal');
+    await filtrar('Tipo', '0');
+    await cuenta(6);
+    const par = await page.locator('.enlaceAtlas').getAttribute('aria-label');
+    await page.click('.enlaceAtlas');
+    assert.equal(await titulo(), par);
+    await seccion('Runas');
+    await filtrar('Activación', '0');
+    await filtrar('Efecto', '0');
+    await cuenta(1);
+    await seccion('Bestiario');
+    await filtrar('Rango', '6');
+    await cuenta(3);
+    await filtrar('Isla', '1');
+    await cuenta(1);
+    await page.waitForSelector('.muestraAtlas[width="384"]');
+    await seccion('Guía');
+    await buscar.fill('fusiones');
+    await cuenta(1);
+    await seccion('Reliquias');
+    await cuenta(6);
+    await buscar.fill('zzzz');
+    await cuenta(0);
+    await page.click('.vacioAtlas button');
+    await page.click('.favoritosAtlas');
+    await cuenta(1);
+    assert.equal(await titulo(), 'Fénix del horno');
+    await page.click('.cerrarAtlas');
+    await page.click('#atlas');
+    await page.click('.favoritosAtlas');
+    await cuenta(1);
+    await page.click('.guardarAtlas');
+    await cuenta(0);
+    await page.click('.vacioAtlas button');
+    await page.locator('.celdaAtlas').first().focus();
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await titulo(), 'Pólvora del cráter');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForSelector('.detalleAtlas', { state: 'hidden' });
+    await filtrar('Página', '2');
+    const celda = page.locator('.celdaAtlas').nth(1);
+    const nombre = await celda.innerText();
+    await celda.tap();
+    assert.equal(await titulo(), nombre);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.inputValue('.paginaAtlas'), '2');
+    await celda.tap();
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.waitForSelector('.indiceAtlas');
+    assert.equal(await titulo(), nombre);
+    await page.tap('.cerrarAtlas');
+    await page.tap('#jugar:enabled');
+    await page.tap('#saltar');
+    await page.tap('#pausa');
+    await page.getByRole('button', { name: 'Mochila' }).tap();
+    await page.waitForSelector('.coleccion .manual');
+    await page.getByRole('button', { name: 'Volver', exact: true }).tap();
+    assert.deepEqual(errores, []);
+    console.log('Atlas y mochila OK');
+  } finally {
+    await browser.close();
+  }
+}
+probar().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

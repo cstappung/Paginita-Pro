@@ -1,4 +1,4 @@
-// Desde colabtex: node scripts/sprites-hordabonk.cjs [heroes|ocaso|rivales|fichas|guardianes].
+// Desde colabtex: node scripts/sprites-hordabonk.cjs [heroes|ocaso|rivales|fichas|guardianes|comprobar].
 // Requiere Playwright, Chromium y ffmpeg. El juego sólo carga las hojas finales.
 const { chromium } = require('playwright');
 const fs = require('node:fs');
@@ -13,13 +13,17 @@ async function grabar() {
       const nombre = path.basename(new URL(route.request().url()).pathname);
       if (!nombre) return route.fulfill({ contentType: 'text/html', body: '<!doctype html>' });
       if (!/^[\w-]+\.(png|mjs)$/.test(nombre)) return route.abort();
-      const base = ['poses-taller.mjs', 'poses-rivales.mjs'].includes(nombre) ? __dirname : raiz;
+      const base = nombre === 'poses-taller.mjs' ? __dirname : raiz;
       return route.fulfill({
         path: path.join(base, nombre),
         contentType: nombre.endsWith('.png') ? 'image/png' : 'text/javascript',
       });
     });
     await page.goto('http://taller/');
+    if (process.argv[2] === 'comprobar') {
+      await page.evaluate(async () => (await import('/poses-taller.mjs')).comprobar());
+      return;
+    }
     if (!process.argv[2] || process.argv[2] === 'fichas') {
       for (const nombre of ['elenco', 'portales', 'hitos', 'biomas', 'reliquias', 'reliquias2']) {
         execFileSync('ffmpeg', [

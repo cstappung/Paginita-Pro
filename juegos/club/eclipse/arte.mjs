@@ -1,18 +1,22 @@
+import { anguloMira, radioMira } from './punteria.mjs';
+import { doblon, pintarGemas } from './recompensas.mjs';
+import { cargarLaminas, panoramica } from './laminas.mjs';
 import { despiece } from './despiece.mjs';
 import { preparar } from './poses-heroes.mjs';
-import { cargarPoses, pose, heroe } from './fotogramas.mjs';
+import { cargarPoses, pose, heroe, uhd } from './fotogramas.mjs';
 import { emisores } from './progresion.mjs';
 import { agrupable, chispas, dibujarTropa } from './particulas.mjs';
 import { firma } from './espectaculo.mjs';
 import { animar, bailes } from './coreografia.mjs';
 import { niveles } from './rangos.mjs';
 import { tonos } from './botin.mjs';
-import { cargarReliquias } from './iconos.mjs';
+import { cargarReliquias, icono } from './iconos.mjs';
 import { marcas } from './bestiario.mjs';
 const fichas = Array.from({ length: 162 }, () => lienzo(128, 128));
 export const retrato = (m, id) => fichas[m * 54 + id];
 export const emblema = (m) => retrato(m, 53);
-import { muestra, apertura, salidaSello } from './mundo.mjs';
+import { zoomCamara } from './resolucion.mjs';
+import { muestra, salidaSello } from './mundo.mjs';
 import { escenario } from './paisaje.mjs';
 import { tesoros } from './tesoros.mjs';
 import { heroes, orbita, centinela } from './motor.mjs';
@@ -58,10 +62,10 @@ function utiles(c, denso = false) {
   };
   return [r, l, o];
 }
-const hitos = Array.from({ length: 9 }, () => lienzo(164, 164));
-const actores = Array.from({ length: 8 }, () => lienzo(256, 256));
-const decorado = Array.from({ length: 12 }, () => lienzo(156, 156));
-export const sprites = actores.slice(0, 8);
+const hitos = Array.from({ length: 9 }, () => lienzo(416, 416));
+const actores = Array.from({ length: 8 }, () => lienzo(312, 312));
+const decorado = Array.from({ length: 12 }, () => lienzo(360, 360));
+export const sprites = Array.from({ length: 8 }, () => lienzo(320, 320));
 // Primer plano del héroe activo. Las articulaciones se dibujan directamente
 // sobre la pantalla, sin pasar por la hoja de combate de 128 px.
 let retratosListos = false,
@@ -70,9 +74,9 @@ export function retratoHeroe(g, h, accion, k, x, y, lado) {
   if (!retratosListos) return;
   const fin = accion === 6;
   if (modelo?.h !== h || modelo.fin !== fin) {
-    const copia = lienzo(256, 256);
+    const copia = lienzo(312, 312);
     copia.getContext('2d').drawImage(actores[h], 0, 0);
-    modelo = { h, fin, dibujar: preparar(despiece(copia, 1, 6), h, fin ? -3 : -1) };
+    modelo = { h, fin, dibujar: preparar(despiece(copia, 312 / 256), h, fin ? -3 : -1) };
   }
   g.save();
   g.translate(x, y);
@@ -93,24 +97,31 @@ async function cargar(url, destinos, x, y) {
     const u = i % (x.length - 1),
       v = Math.floor(i / (x.length - 1)),
       g = c.getContext('2d');
-    g.imageSmoothingQuality = 'high';
+    g.imageSmoothingEnabled = false;
     g.drawImage(imagen, x[u], y[v], x[u + 1] - x[u], y[v + 1] - y[v], 0, 0, c.width, c.height);
   });
 }
-const portales = new Image();
-portales.src = 'portales.webp';
 const rejilla = (n) => Array.from({ length: n + 1 }, (_, k) => k * 128);
 let leidos = 0;
+async function cargarEntorno() {
+  await Promise.all([
+    cargar(uhd() ? 'hitos.png' : 'hitos.webp', hitos, [0, 419, 835, 1254], [0, 414, 834, 1254]),
+    cargar(uhd() ? 'biomas.png' : 'biomas.webp', decorado, [0, 372, 720, 1090, 1448], [0, 354, 720, 1086]),
+  ]);
+  const grandes = Array.from({ length: 4 }, () => lienzo(627, 627));
+  await cargar('monumentos.png', grandes, [0, 624, 1254], [0, 625, 1254]);
+  for (let m = 0; m < 3; m++) hitos[3 * m + 1] = grandes[m];
+  decorado[0] = grandes[3];
+}
 const recursos = [
-  portales.decode(),
+  cargarLaminas(sprites),
   cargarPoses(),
   cargarReliquias(),
   cargar('fichas.webp', fichas, rejilla(18), rejilla(9)),
-  cargar('hitos.webp', hitos, [0, 419, 835, 1254], [0, 414, 834, 1254]),
+  cargarEntorno(),
   cargar('elenco.webp', actores, [0, 312, 627, 933, 1254], [0, 312, 627, 936, 1254]).then(() => {
     retratosListos = true;
   }),
-  cargar('biomas.webp', decorado, [0, 372, 720, 1090, 1448], [0, 354, 720, 1086]),
 ];
 export const progreso = () => Math.floor((100 * leidos) / recursos.length);
 export const listo = Promise.all(recursos.map((p) => p.then(() => leidos++)));
@@ -137,10 +148,9 @@ function perfilar(sprite) {
 }
 export function paisaje(m, w, h) {
   const c = lienzo(w, h);
-  if (!portales.naturalWidth) return c;
   const g = c.getContext('2d');
   g.imageSmoothingQuality = 'high';
-  g.drawImage(portales, 724 * m + 1, 1, 722, 722, 0, 0, w, h);
+  panoramica(g, m, w, h);
   return c;
 }
 // Dos orientaciones y ocho fases de cada tropa, con la misma coreografía del bestiario.
@@ -168,27 +178,6 @@ function soldado(m, id, z, accion = false) {
   atlas.set(llave, c);
   return c;
 }
-// Las facetas y el engaste se pintan una sola vez y se comparten
-// incluso cuando quedan miles de gemas sobre el terreno.
-const joyas = ['#41e7ff', '#ffbd46'].map((color, i) => {
-  const c = lienzo(44, 48),
-    g = c.getContext('2d');
-  function cara(k, ...puntos) {
-    g.fillStyle = k;
-    g.beginPath();
-    for (let k = 0; k < puntos.length; k += 2) g.lineTo(puntos[k], puntos[k + 1]);
-    g.closePath();
-    g.fill();
-  }
-  cara(tinta, 22, 0, 42, 19, 42, 28, 22, 48, 2, 28, 2, 19);
-  cara(i ? '#bc5020' : '#245cb6', 22, 5, 38, 21, 38, 26, 22, 43, 6, 26, 6, 21);
-  cara(color, 22, 5, 38, 21, 22, 30, 6, 21);
-  cara(i ? '#ff8e21' : '#159de8', 22, 41, 13, 23, 6, 21, 6, 25);
-  cara(i ? '#ffdb61' : '#41ceff', 22, 41, 29, 21, 14, 21);
-  cara('#fffef6', 22, 6, 14, 22, 21, 27, 29, 21);
-  cara('#ffffff', 21, 7, 6, 21, 13, 23);
-  return c;
-});
 const sinZoom = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 const destellos = new Map();
 function impacto(color) {
@@ -210,8 +199,9 @@ function impacto(color) {
 const cargas = new WeakMap();
 const salidas = new WeakMap();
 const balas = ['#ff4175', '#b14aff', '#ff5026'].map((color) => {
-  const c = lienzo(64, 64),
+  const c = lienzo(192, 192),
     g = c.getContext('2d');
+  g.scale(3, 3);
   const orbe = (r, k, x = 32, y = 32) => {
     g.beginPath();
     g.arc(x, y, r, 0, Math.PI * 2);
@@ -220,31 +210,73 @@ const balas = ['#ff4175', '#b14aff', '#ff5026'].map((color) => {
   };
   orbe(31, tinta);
   orbe(24, color);
-  orbe(19, '#fff5cb78');
+  const fulgor = g.createRadialGradient(29, 28, 4, 32, 32, 25);
+  fulgor.addColorStop(0, '#ffffff');
+  fulgor.addColorStop(0.58, '#fff5cb9a');
+  fulgor.addColorStop(1, '#26064733');
+  orbe(24, fulgor);
+  g.strokeStyle = '#fffaf096';
+  g.lineWidth = 0.85;
+  g.beginPath();
+  g.arc(32, 32, 26, 0.1, 1.45);
+  g.stroke();
   orbe(14, luz);
   orbe(8, '#fff');
   orbe(4, '#fff', 19, 18);
   return c;
 });
-export function pintar(c, j, mueve, vista = c) {
+// La flecha se ve junto al héroe aunque el dedo cubra la retícula.
+// Los corchetes marcan el punto real de caída de los ataques de zona.
+function dibujarMira(g, j, apunte, zoom) {
+  const a = anguloMira(apunte), distancia = radioMira(apunte) / zoom;
+  const acento = heroes[j.h][1], impacto = j.t - j.disparo < 4;
+  g.save();
+  g.scale(zoom, zoom);
+  g.rotate(a);
+  g.lineJoin = 'round';
+  g.beginPath();
+  const x = impacto ? 30 : 27;
+  g.moveTo(x - 4, -4);
+  g.lineTo(x + 2, 0);
+  g.lineTo(x - 4, 4);
+  g.lineTo(x - 2, 0);
+  g.closePath();
+  g.lineWidth = 2.6;
+  g.strokeStyle = '#110a27';
+  g.stroke();
+  g.fillStyle = impacto ? '#fff' : acento;
+  g.fill();
+  if (distancia > 36) {
+    g.translate(distancia, 0);
+    g.rotate(-a);
+    const r = impacto ? 6 : 8;
+    g.beginPath();
+    for (let i = 0; i < 4; i++) {
+      g.moveTo(-r, -r + 4);
+      g.lineTo(-r, -r);
+      g.lineTo(-r + 4, -r);
+      g.rotate(Math.PI / 2);
+    }
+    g.lineWidth = 3;
+    g.stroke();
+    g.lineWidth = 1.45;
+    g.strokeStyle = impacto ? acento : '#fffde3';
+    g.stroke();
+  }
+  g.restore();
+}
+export function pintar(c, j, mueve, vista = c, apunte = 0) {
   const inicioDibujo = performance.now();
   const carga = cargas.get(c) ?? { media: 0, ligero: false };
   const ligero = carga.ligero && (j.enemigos.length > 320 || j.efectos.length > 180);
 
   const denso = j.enemigos.length > 120 || j.efectos.length > 180;
-  // La cámara abre el encuadre al avanzar la oleada, sin saltos al lanzar un poder.
-  const fase = j.t % 600;
-  const zoom =
-    j.version >= 4 && j.t >= 7200
-      ? 1 +
-        (apertura(j.t) - 1) *
-          (sinZoom?.matches ? Math.min(1, (j.t - 7200) / 120) : Math.min(1, fase / 100, (600 - fase) / 120))
-      : 1;
+  const zoom = zoomCamara(j.t, sinZoom?.matches);
   const w = Math.ceil(vista.width * zoom),
     h = Math.ceil(vista.height * zoom),
     g = c.getContext('2d'),
     [r, l, o] = utiles(g, denso || c.width > vista.width);
-  g.imageSmoothingEnabled = false;
+  g.imageSmoothingEnabled = c.width > vista.width * 1.5;
   const { t, m, h: id } = j,
     a = heroes[id][1],
     x = Math.round(w / 2 - j.x),
@@ -274,13 +306,16 @@ export function pintar(c, j, mueve, vista = c) {
     g.stroke();
   };
   escenario(g, j, w, h, decorado, hitos);
+  // Reservar el contraste alto para siluetas, proyectiles y avisos de impacto.
+  g.fillStyle = denso ? '#100d2d59' : '#100d2d38';
+  g.fillRect(-x-8, -y-8, w+16, h+16);
   // Motas de luz, pétalos o ceniza a distinta velocidad del suelo.
   const local = j.regiones?.[muestra(j.x, j.y, m).region - 1];
   const viento = local?.id === 6 ? 2.6 : local?.id === 2 ? -0.85 : 0.3;
   const caida =
     [-0.08, 0.62, -0.42, 0.23, 0.85, -0.23, 0.13, -0.08, -0.64, -1.2, 0.4, -0.75][local?.id] ??
     (m === 2 ? -1 : 1) * 0.3;
-  for (let i = 0; i < (ligero ? 12 : 54); i++) {
+  for (let i = 0; i < (ligero ? 8 : 22); i++) {
     const px = ((((i * 131 + t * viento + Math.sin(i + t * 0.04) * 9) % w) + w) % w) - x;
     const py = ((((i * 107 + caida * t * (1 + (i % 3) * 0.36)) % h) + h) % h) - y;
     r(
@@ -364,19 +399,11 @@ export function pintar(c, j, mueve, vista = c) {
   // No enviar a Canvas los miles de cristales y proyectiles que quedaron
   // fuera de cámara. El motor sigue resolviendo todos los impactos.
   const fuera = (p, margen) => Math.abs(p.x - j.x) > w / 2 + margen || Math.abs(p.y - j.y) > h / 2 + margen;
-  for (const e of j.gemas) {
-    if (fuera(e, 12)) continue;
-    g.drawImage(joyas[e.n === 1 ? 0 : 1], Math.round(e.x) - 5, Math.round(e.y) - 5, 11, 12);
-    if (!ligero && (t + Math.floor(e.x)) % 48 < 6) {
-      r(e.x - 5, e.y, 11, 1, luz);
-      r(e.x, e.y - 5, 1, 11, luz);
-    }
-  }
+  pintarGemas(g, j, w, h);
   const rotulo = tesoros(g, j, w, h);
   // Las filas de tropa van al fondo para que un cerco no tape cargas ni jefes.
-  // En primer plano usamos el fotograma original de 80 px. El plano
-  // compuesto a menor escala se reserva para asedios con cientos de actores.
-  const agrupar = j.enemigos.length > 320;
+  // Mientras haya presupuesto, los grupos usan también la hoja detallada.
+  const agrupar = j.enemigos.length > 320 && (ligero || sx <= 2 || j.enemigos.length > 1200);
   if (agrupar) dibujarTropa(g, j, zoom, x, y, soldado, bailes, vista);
   for (const e of j.enemigos) {
     if (fuera(e, 55)) continue;
@@ -392,11 +419,12 @@ export function pintar(c, j, mueve, vista = c) {
     }
     if (e.hielo > t || e.lento > t) anillo(e, 10, e.hielo > t ? '#bdfaff' : '#75bdff88', e.hielo > t ? 3 : 1);
 
-    const z =
+    const talla =
       e.tamano ??
       (e.mini ? 53 : e.especie >= 10 ? 33 : [29, 27, 34, 66, 39, 31, 38, 41, 30, 35][e.especie ?? e.tipo]) +
         (e.elite ? 4 : 0) +
         (niveles[e.rango]?.escala || 0);
+    const z = e.tipo === 3 || e.mini ? talla : Math.round(talla * 0.84);
     if (e.veneno > t || e.dosis) anillo(e, 9, '#99fa59');
 
     if (denso && sx <= 1 && e.especie < 3 && !e.carrera) {
@@ -455,14 +483,8 @@ export function pintar(c, j, mueve, vista = c) {
     const { x, y } = centinela(j, i);
     const tono = j.t % 24 < 4 ? '#fffacc' : '#57fff8';
     o(x, y, 11, 10, '#32fff42a');
-    r(x - 8, y - 3, 17, 6, tinta);
-    r(x - 5, y - 6, 11, 13, tinta);
-    r(x - 7, y - 2, 15, 4, '#8274df');
-    r(x - 4, y - 5, 9, 11, '#3758ac');
-    r(x - 3, y - 2, 7, 6, tono);
-    r(x - 1, y - 3, 3, 5, luz);
-    r(x - 8, y + 4, 3, 2, tono);
-    r(x + 6, y + 4, 3, 2, tono);
+    g.drawImage(icono(15), x - 11, y - 11, 22, 22);
+    if (j.t % 24 < 4) anillo({ x, y }, 11, tono, 0.7);
   }
   for (const p of j.tiros) {
     const { x, y, tipo } = p;
@@ -511,7 +533,7 @@ export function pintar(c, j, mueve, vista = c) {
   }
   const enjambre = j.efectos.length > 180;
   if (enjambre) chispas(g, j, zoom, x, y, a, ligero, vista);
-  const maxCifras = ligero ? 2 : enjambre ? 6 : 18;
+  const maxCifras = ligero ? 2 : enjambre ? 4 : 9;
   let cifras = 0;
   for (const e of j.efectos) {
     const { x, y, r: d, q, tipo } = e,
@@ -553,7 +575,7 @@ export function pintar(c, j, mueve, vista = c) {
     }
     if (tipo === 'estela') {
       g.globalAlpha = (1 - u) * 0.42;
-      heroe(g, id, 4, Math.min(7, Math.floor(u * 8)), x, y - 7, 50);
+      heroe(g, id, 4, Math.min(7, Math.floor(u * 8)), x, y - 6, 42);
       o(x, y + 6, 3, 2, a);
       continue;
     }
@@ -600,9 +622,9 @@ export function pintar(c, j, mueve, vista = c) {
           );
         }
       }
-      if (tipo === 'crit' || j.enemigos.length < 32) {
+      if ((tipo === 'crit' || j.enemigos.length < 20) && (Math.abs(x - j.x) > 21 || Math.abs(y - j.y - 7) > 22)) {
         g.fillStyle = tipo === 'crit' ? oro : luz;
-        g.font = (tipo === 'crit' ? 14 : 9) + 'px Umbra';
+        g.font = (tipo === 'crit' ? 11 : 8) + 'px Umbra';
         g.fillText(d, x - 5, y - 10 - u * 15);
       }
     } else if (tipo === 'polvo') {
@@ -617,7 +639,10 @@ export function pintar(c, j, mueve, vista = c) {
         44,
         44,
       );
-    } else if (tipo === 'cristal' || tipo === 'astillas') {
+    } else if (tipo === 'astillas') {
+      const ancho = 4 + 9 * Math.abs(Math.cos(u * Math.PI * 2));
+      g.drawImage(doblon(), x - ancho / 2, y - 9 - 16 * Math.sin(u * Math.PI), ancho, 13);
+    } else if (tipo === 'cristal') {
       for (let i = 0; i < 10; i++) {
         const s = u * d;
         r(
@@ -625,7 +650,7 @@ export function pintar(c, j, mueve, vista = c) {
           y + Math.cos(i * 2.4) * s,
           3,
           3,
-          i % 2 ? luz : tipo === 'astillas' ? oro : a,
+          i % 2 ? luz : a,
         );
       }
     } else {
@@ -874,10 +899,11 @@ export function pintar(c, j, mueve, vista = c) {
     g.arc(0, -7, 17, 0, 6.284);
     g.fill();
   }
-  if (accion === 2 && Math.abs(Math.cos(j.anguloGolpe)) > 0.15 ? Math.cos(j.anguloGolpe) < 0 : j.izquierda)
+  const frente = apunte ? anguloMira(apunte) : accion === 2 ? j.anguloGolpe : undefined;
+  if (Math.abs(Math.cos(frente)) > 0.05 ? Math.cos(frente) < 0 : j.izquierda)
     g.scale(-1, 1);
   if (j.nube > t) {
-    const altura = Math.sin(((j.nube - t) * Math.PI) / 21) * 19;
+    const altura = Math.sin(((j.nube - t) * Math.PI) / (j.version >= 12 ? 15 : 21)) * 19;
     g.translate(0, -altura);
     for (let k = -2; k <= 2; k++)
       o(k * 7, 9 + Math.sin(t * 0.7 + k) * 2, 9, 5, k % 2 ? '#fff2a3' : '#ffcb52');
@@ -888,8 +914,14 @@ export function pintar(c, j, mueve, vista = c) {
     }
   }
   const protagonista = sx > 2.2 ? retratoHeroe : heroe;
-  protagonista(g, id, accion, celda, 0, -9, 58);
+  protagonista(g, id, accion, celda, 0, -6, 44);
   g.restore();
+  if (apunte) {
+    g.save();
+    g.translate(Math.round(j.x), Math.round(j.y));
+    dibujarMira(g, j, apunte, zoom);
+    g.restore();
+  }
   if (id === 2)
     for (let i = 0; i < 4; i++)
       r(j.x - 9 + i * 5, j.y + (j.escudo ? 21 : 17), 4, 2, i < j.turnos % 4 ? a : tinta);

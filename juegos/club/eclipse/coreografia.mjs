@@ -382,7 +382,8 @@ export function animar(g, imagen, m, e, t, z) {
         : pulso > 0
           ? 12 + Math.min(3, Math.floor((1 - pulso) * 4))
           : Math.floor((edad / ritmo + (e.id % 1)) * 8) % 8;
-  if (!rival(g, m, id, e.fotograma ?? celda)) g.drawImage(imagen, -20, -20, 40, 40);
+  if (e.ilustracion) e.ilustracion(g, celda);
+  else if (!rival(g, m, id, e.fotograma ?? celda)) g.drawImage(imagen, -20, -20, 40, 40);
   const golpe = sin((1 - pulso) * Math.PI);
   const giro = edad * 0.12;
   const destello = 5 + 9 * pulso;

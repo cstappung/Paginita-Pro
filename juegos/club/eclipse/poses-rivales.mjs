@@ -1,3 +1,5 @@
+import { esqueleto } from './esqueleto.mjs';
+
 // Anatomía y pivotes (en una cuadrícula 64×64) en orden de bestiario.
 // Los dos números marcan el eje de la pieza principal y la altura de
 // articulación. Se incluyen por separado los guardianes y los minijefes.
@@ -168,8 +170,9 @@ const anatomias = [
     'astas 33 21',
   ],
 ];
-const { sin, cos, PI, abs, max } = Math;
-export function preparar({ cortar, pintar }, id, m) {
+const { sin, cos, PI, max } = Math;
+export function preparar(base, id, m) {
+  const { cortar, pintar, dibujar } = esqueleto(base);
   const [tipo, u, v] = anatomias[m][id].split(' '),
     x = +u,
     y = +v;
@@ -269,7 +272,6 @@ export function preparar({ cortar, pintar }, id, m) {
       for (const l of [-1, 1]) {
         const z = l * s;
         pintar(
-          g,
           l === 1 ? 'pieB' : 'pieA',
           0.37 * z + 0.2 * l * impulso,
           -z * 1.6,
@@ -278,12 +280,10 @@ export function preparar({ cortar, pintar }, id, m) {
           1,
         );
       }
-    pintar(g, 'cuerpo');
     switch (tipo) {
       case 'alas':
         for (const l of [-1, 1])
           pintar(
-            g,
             l === 1 ? 'b' : 'a',
             l * (0.52 * s - 0.45 * anticipo + 0.49 * golpe),
             -l * 1.7,
@@ -296,7 +296,6 @@ export function preparar({ cortar, pintar }, id, m) {
       case 'pinzas':
         for (const l of [-1, 1])
           pintar(
-            g,
             l === 1 ? 'b' : 'a',
             l * (0.23 * s + 0.54 * impulso),
             l * (golpe * 2 - 1.6),
@@ -308,7 +307,6 @@ export function preparar({ cortar, pintar }, id, m) {
       case 'llama':
         for (const l of [-1, 1])
           pintar(
-            g,
             l === 1 ? 'b' : 'a',
             l * (0.15 * s + 0.28 * impulso) + 0.058 * c,
             0,
@@ -318,16 +316,13 @@ export function preparar({ cortar, pintar }, id, m) {
           );
         break;
       case 'boca':
-        g.fillStyle = '#3e1534';
-        g.fillRect(x - 6, y - 3, 12, 6 + 4 * golpe);
-        pintar(g, 'a', 0.08 * s + 0.19 * golpe, 0, 1.35 * s + 4 * golpe - 1.4 * anticipo);
+        pintar('a', 0.08 * s + 0.19 * golpe, 0, 1.35 * s + 4 * golpe - 1.4 * anticipo);
         break;
       case 'campana':
       case 'manto':
       case 'serpiente':
         for (const l of [-1, 1])
           pintar(
-            g,
             l === 1 ? 'b' : 'a',
             0.19 * s + 0.07 * l * c + 0.16 * impulso,
             2 * s - l,
@@ -339,27 +334,28 @@ export function preparar({ cortar, pintar }, id, m) {
       case 'cola':
       case 'aleta':
       case 'patas':
-        pintar(g, 'a', s * (tipo === 'patas' ? 0.15 : 0.32) - 0.29 * impulso, 1.3, -c);
+        pintar('a', s * (tipo === 'patas' ? 0.15 : 0.32) - 0.29 * impulso, 1.3, -c);
         break;
       case 'maza':
-        pintar(g, 'a', 0.21 * s + 0.75 * impulso, 1 + 2 * c, -anticipo * 3);
+        pintar('a', 0.21 * s + 0.38 * impulso, 1 + 2 * c, -anticipo * 3);
         break;
       case 'escudo':
-        pintar(g, 'a', -0.12 * s + 0.15 * impulso, 3 * golpe - 1, -2 * c - 4 * anticipo);
+        pintar('a', -0.12 * s + 0.15 * impulso, 3 * golpe - 1, -2 * c - 4 * anticipo);
         break;
       case 'cetro':
-        pintar(g, 'a', 0.15 * s + 0.46 * impulso, -1, -2 * c - 3 * anticipo);
+        pintar('a', 0.15 * s + 0.28 * impulso, -1, -2 * c - 3 * anticipo);
         break;
       case 'punta':
-        pintar(g, 'a', 0.09 * s - 0.16 * impulso, 2 * c - 4 * golpe, -1.5 * s);
+        pintar('a', 0.09 * s - 0.16 * impulso, 2 * c - 4 * golpe, -1.5 * s);
         break;
       case 'rueda':
-        pintar(g, 'a', t * 0.75 + golpe);
+        pintar('a', 0.32 * s + 0.5 * golpe);
         break;
       case 'papel':
-        pintar(g, 'a', 0.2 * s - 0.32 * impulso, c, 1.5);
+        pintar('a', 0.2 * s - 0.32 * impulso, c, 1.5);
         break;
     }
+    dibujar(g);
     g.restore();
   };
 }

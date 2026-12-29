@@ -21,12 +21,12 @@ function disco(g, x, y, r, color) {
 
 // Un único plano fijo por escena y orientación. Las ventanas, el eclipse,
 // el agua y la ceniza se animan encima, sin consultar el azar del combate.
-function horizonte(m, alto) {
+function horizonte(m, alto, anchoPx, altoPx) {
   const c = document.createElement('canvas');
-  c.width = 720;
-  c.height = 2 * alto;
+  c.width = anchoPx;
+  c.height = altoPx;
   const g = c.getContext('2d');
-  g.scale(2, 2);
+  g.scale(anchoPx / 360, altoPx / alto);
   const [noche, nubes, rojo, sol, lejos, cerca] = paletas[m];
   const extra = Math.floor((alto - 202) / 2);
   const agua = 104 + extra,
@@ -115,7 +115,8 @@ function horizonte(m, alto) {
 export function crearOcaso(j, mundo, breve) {
   let vista;
   return (g, tiempo, alto) => {
-    if (vista?.c.height !== 2 * alto) vista = horizonte(j.m, alto);
+    if (vista?.c.width !== g.canvas.width || vista.c.height !== g.canvas.height)
+      vista = horizonte(j.m, alto, g.canvas.width, g.canvas.height);
     const { c, ventanas, agua, suelo, radio, ySol, sol, rojo, noche } = vista;
     const t = breve ? 4.2 : tiempo;
     const oculta = fase(t, 1.68, 1.58);

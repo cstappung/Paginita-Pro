@@ -26,7 +26,7 @@
           <h1><span>PRO</span> HordaBonk</h1>
           <div>Héroes históricos contra hordas infinitas</div>
         </header>
-        <div id="figura"><canvas width="384" height="384"></canvas></div>
+        <div id="figura"><canvas width="800" height="800"></canvas></div>
         <div id="mapa">
           <button id="antes" aria-label="Mapa anterior">&lt;</button>
           <div><small id="zona"></small><strong id="region"></strong><small id="clima"></small></div>
@@ -61,9 +61,14 @@
     </main>
     <section id="hud" hidden>
       <button id="radar" aria-label="Ampliar mapa" title="Mapa · Tab">
-        <canvas width="156" height="156"></canvas>
+        <canvas width="384" height="384"></canvas>
       </button>
       <section id="marcador">
+        <section id="vitales">
+          <canvas id="rostro" width="192" height="192" aria-hidden="true"></canvas>
+          <progress id="salud" aria-label="Salud" max="1"></progress>
+          <span id="puntos"></span>
+        </section>
         <div id="reloj"></div>
         <div id="info"></div>
         <progress id="barra" aria-label="Experiencia"></progress>
@@ -71,10 +76,12 @@
         <span id="siguiente"></span>
       </section>
       <button id="pausa" aria-label="Pausar">II</button>
-      <button id="activar"><canvas width="11" height="11"></canvas><span></span></button>
-      <button id="rodar" aria-label="Rodar"><b>&gt;&gt;</b><span></span></button>
+      <button id="activar"><canvas width="128" height="128"></canvas><span></span></button>
+      <button id="rodar" aria-label="Secundaria">
+        <canvas width="144" height="144" aria-hidden="true"></canvas><span></span>
+      </button>
       <div id="palanca" hidden><i></i></div>
-      <div id="portatil" hidden><canvas width="180" height="86"></canvas><span></span></div>
+      <div id="portatil" hidden><canvas width="540" height="258"></canvas><span></span></div>
       <div id="aviso"></div>
     </section>
     <dialog id="modal"></dialog>

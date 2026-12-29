@@ -1,3 +1,4 @@
+import { materiales } from './laminas.mjs';
 import { umbrales } from './umbrales.mjs';
 import { expediciones } from './regiones.mjs';
 const regiones = [0, 1, 2].map((m) => expediciones(m));
@@ -26,7 +27,49 @@ const vetas = [
 ];
 const memoria = new Map();
 const lado = 190;
-function sector(ax, ay, m, semilla) {
+// Recorrer una columna de terreno de una vez nos permite dibujar la textura
+// en un solo recorte por material. Los sectores son contiguos y están anclados
+// a las coordenadas del mundo, incluso al abrir la cámara en rondas tardías.
+function revestir(c, materialesPorCelda, m, escala) {
+  const capa = document.createElement('canvas');
+  capa.width = capa.height = lado * escala;
+  const g = capa.getContext('2d');
+  g.scale(escala, escala);
+  g.imageSmoothingEnabled = false;
+  g.drawImage(c, 0, 0);
+  g.imageSmoothingEnabled = true;
+  const cortes = Array.from({ length: 4 }, () => new Path2D());
+  const n = lado / 2;
+  for (let x = 0; x < n; x++) {
+    let inicio = 0;
+    for (let y = 1; y <= n; y++) {
+      const id = materialesPorCelda[x * n + inicio];
+      if (y < n && id === materialesPorCelda[x * n + y]) continue;
+      if (id < cortes.length) cortes[id].rect(2 * x, 2 * inicio, 2, 2 * (y - inicio));
+      inicio = y;
+    }
+  }
+  for (let id = 0; id < cortes.length; id++) {
+    g.save();
+    g.clip(cortes[id]);
+    g.globalAlpha = [0.48, 0.76, m === 2 ? 0.53 : 0.4, 0.52][id];
+    // Una textura de 408 px cada 47,5 unidades cubre hasta 8,6 px por unidad.
+    // Se alternan los reflejos para que las juntas no corten las hojas ni las losas.
+    const tam = lado / 4;
+    for (let i = 0; i < 4; i++) for (let k = 0; k < 4; k++) {
+      g.save();
+      g.translate((i + i % 2) * tam, (k + k % 2) * tam);
+      g.scale(i % 2 ? -1 : 1, k % 2 ? -1 : 1);
+      const columna = id === 3 ? 1 : id;
+      g.drawImage(materiales, columna * 418 + 5, m * 418 + 5, 408, 408, 0, 0, tam, tam);
+      g.restore();
+    }
+    g.restore();
+  }
+  return capa;
+}
+function sector(ax, ay, m, semilla, escala) {
+  const tipos = new Uint8Array(lado * lado / 4);
   const c = document.createElement('canvas');
   c.width = c.height = lado;
   const g = c.getContext('2d');
@@ -48,9 +91,13 @@ function sector(ax, ay, m, semilla) {
       const z = regiones[m][region - 1];
       const base = z?.suelo || original,
         piedra = z?.piedra || losa;
+      const celda = (i * lado) / 4 + k / 2;
+      const caminoVisible = camino < 5 * b + 5 * a;
+      tipos[celda] = caminoVisible ? 1 : 0;
       if (tipo === 2) {
         const bordePuente =
           !baldosa(x + 6, y, m) || !baldosa(x - 6, y, m) || !baldosa(x, y + 6, m) || !baldosa(x, y - 6, m);
+        tipos[celda] = bordePuente || m === 0 ? 4 : 1;
         const veta = (y + 38000) % 8;
         if (m === 1) {
           const fila = Math.floor(y / 12);
@@ -107,6 +154,7 @@ function sector(ax, ay, m, semilla) {
         const orilla =
           baldosa(x, y - 6, m) || baldosa(x, y + 6, m) || baldosa(x - 6, y, m) || baldosa(x + 6, y, m);
         const pared = baldosa(x, y - 14, m) === 1;
+        tipos[celda] = pared ? 3 : 2;
         // Deforma las vetas en varias escalas para evitar que se repita una baldosa de agua.
         const u = x + 23 * Math.sin(y * 0.042 + x * 0.011) + 10 * Math.sin(y * 0.083 - x * 0.044);
         const v = y + 16 * Math.cos(x * 0.047 + y * 0.014) + 11 * Math.sin(x * 0.021 - y * 0.078);
@@ -125,7 +173,7 @@ function sector(ax, ay, m, semilla) {
                     : costra < 1.95
                       ? '#ff7d1d'
                       : '#ffbd34';
-          r(i, k, 2, 2, orilla ? '#ffcd4d' : kLava);
+          r(i, k, 2, 2, orilla ? (a > 0.4 ? '#ffcd4d' : '#b54424') : kLava);
           if (a < 0.013 && costra > 0.5) brillos.push([x, y, a * 2000]);
           if (costra > 1.95 && a > 0.92) r(i, k, 3, 1, '#fff487');
           continue;
@@ -148,8 +196,8 @@ function sector(ax, ay, m, semilla) {
         );
         if (pared && a < 0.15) r(i, k, 2, 1, oscuro);
         if (onda > 1.59 && !pared) r(i, k, 2, 2, veta);
-        if (!pared && a < 0.024) brillos.push([x, y, a * 1000]);
-        if (orilla && !pared && a < 0.47) r(i, k, 2, 1, luz + 'ab');
+        if (!pared && a < 0.01) brillos.push([x, y, a * 1000]);
+        if (orilla && !pared && a < 0.28) r(i, k, 2, 1, luz + 'ab');
         continue;
       }
       if (z) {
@@ -159,7 +207,7 @@ function sector(ax, ay, m, semilla) {
         if (Math.abs(ciclo(veta, 44)) < 2 && a > 0.26) r(i, k, 2, 2, piedra + '61');
         if (a > 0.994) r(i, k, 3, 2, z.luz);
       }
-      if (camino < 5 * b + 5 * a) {
+      if (caminoVisible) {
         const fila = Math.floor(y / 10),
           u = x + fila * 8;
         const f = ruido(Math.floor(u / 18), fila, semilla);
@@ -169,7 +217,7 @@ function sector(ax, ay, m, semilla) {
       } else {
         if (a + b > 1.4) r(i, k, 2, 2, z ? piedra + '54' : hoja);
         if (a < 0.035) r(i, k, 2, 2, oscuro);
-        if (a > 0.982) {
+        if (a > 0.994) {
           r(i - 1, k, 4, 2, oscuro);
           r(i, k - 2, 2, 2, piedra);
           r(i + 2, k - 3, 1, 2, borde);
@@ -184,7 +232,7 @@ function sector(ax, ay, m, semilla) {
       }
     }
   }
-  return { c, viento, brillos };
+  return { c: revestir(c, tipos, m, escala), viento, brillos };
 }
 const halos = [];
 function resplandor(m, tinte) {
@@ -201,16 +249,19 @@ function resplandor(m, tinte) {
 }
 export function escenario(g, j, w, h, decorado, hitos) {
   const { t, m, inicio } = j;
+  const escala = Math.min(8, Math.max(1, Math.ceil(g.canvas.width / w)));
+  // El límite en píxeles evita conservar texturas 4K de islas anteriores.
+  const capacidad = Math.max(16, Math.floor(24000000 / (lado * escala) ** 2));
   const [, , , , borde, , , luz] = paletas[m];
   for (let i = Math.floor((j.x - w / 2 - 1) / lado); i * lado < j.x + w / 2 + 1; i++)
     for (let k = Math.floor((j.y - h / 2 - 1) / lado); k * lado < j.y + h / 2 + 1; k++) {
-      const id = [i, k, m, inicio].join('/');
+      const id = [i, k, m, inicio, escala].join('/');
       if (!memoria.has(id)) {
-        if (memoria.size >= 88) memoria.delete(memoria.keys().next().value);
-        memoria.set(id, sector(i * lado, k * lado, m, inicio));
+        while (memoria.size >= Math.min(88, capacidad)) memoria.delete(memoria.keys().next().value);
+        memoria.set(id, sector(i * lado, k * lado, m, inicio, escala));
       }
       const s = memoria.get(id);
-      g.drawImage(s.c, i * lado, k * lado);
+      g.drawImage(s.c, i * lado, k * lado, lado, lado);
       g.fillStyle = borde;
       for (const [x, y] of s.viento) {
         const dx = Math.round(Math.sin(t * 0.12 + x * 0.03));
@@ -230,7 +281,8 @@ export function escenario(g, j, w, h, decorado, hitos) {
     altar(g, z, t);
   }
   for (const o of j.objetos) {
-    const { x, y, tipo, tam } = o;
+    const { x, y, tipo } = o;
+    const tam = Math.round(o.tam * (tipo === 4 ? 1 : tipo > 4 ? 0.84 : 0.77));
     if (Math.abs(j.x - x) > w / 2 + tam || Math.abs(j.y - y) > h / 2 + tam) continue;
     if (tipo === 4) {
       const viva = o.listo <= t;
@@ -271,13 +323,16 @@ export function escenario(g, j, w, h, decorado, hitos) {
       continue;
     }
     const cerca = Math.abs(j.x - x) < tam * 0.43 && j.y < y + 12 && j.y > y - tam;
-    g.globalAlpha = cerca ? 0.38 : 1;
+    g.globalAlpha = cerca ? 0.26 : 1;
     g.fillStyle = '#06062772';
     g.beginPath();
     g.ellipse(x, y, tam * 0.41, tam * 0.11, 0, 0, 6.284);
     g.fill();
     const imagen = tipo < 4 ? decorado[4 * m + tipo] : hitos[3 * m + tipo - 4];
+    const suavizar = g.imageSmoothingEnabled;
+    g.imageSmoothingEnabled = tam * g.canvas.width / w <= imagen.width;
     g.drawImage(imagen, x - Math.floor(tam / 2), y - Math.round(tam * 0.91), tam, tam);
+    g.imageSmoothingEnabled = suavizar;
     if (tipo === 5 && m === 1) {
       for (let i = 0; i < 32; i++) {
         g.fillStyle = i % 3 ? '#81ffff85' : '#ffffffbb';
@@ -295,7 +350,7 @@ export function escenario(g, j, w, h, decorado, hitos) {
 
       const tinte = ['#ffb858', '#58fadd', '#ff702e'][m];
 
-      g.globalAlpha *= 0.76 + 0.24 * Math.sin(t * 0.17 + x);
+      g.globalAlpha *= 0.36 + 0.15 * Math.sin(t * 0.17 + x);
       g.drawImage(resplandor(m, tinte), x - tam * 0.72, centro - tam * 0.72, tam * 1.44, tam * 1.44);
       for (let i = 0; i < 4; i++) {
         const fase = (t + i * 13) % 45;
