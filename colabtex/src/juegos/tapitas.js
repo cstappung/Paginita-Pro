@@ -17,8 +17,9 @@
  *
  * `ctx.local` es «dos en este equipo»: juega quien tenga el turno. */
 import { tpCabe } from "./tapitas-estilo.js";
-import { TP, TP_FORMAS, TP_EQUIPOS, TP_FALTAS, TP_SAQUE, TP_PASES, TP_MINIMA, tpKits, tpClona, tpGolpe, tpPaso, tpGira, TP_GIRO, tpRadio } from "./tapitas-motor.js";
+import { TP, TP_FORMAS, TP_EQUIPOS, TP_FALTAS, TP_PASES, TP_MINIMA, tpKits, tpClona, tpGolpe, tpPaso, TP_GIRO, tpRadio, tpPulso, TP_FIRME } from "./tapitas-motor.js";
 import { pintaCancha, pintaRedes, pintaTapa, pintaBrillo, pintaSombra, pintaBola, bolaQuieta, ruedaBola } from "./tapitas-vista.js";
+import { hayBanderas, alLlegar } from "./tapitas-banderas.js";
 import { crearSonidoTapitas } from "./tapitas-sonido.js";
 import { ponEstilo, tpLetra } from "./tapitas-estilo.js";
 
@@ -56,10 +57,12 @@ const GRUPOS = [...new Set(TP_EQUIPOS.map((x, i) => grupoDe(i)))];
 const iconos = {};
 export function icono(k) {
   const f = k.id + k.a + !!k.igual + (k.oro || 0);
-  if (!iconos[f]) { const c = pintaTapa(52, k, false), x = c.getContext("2d"); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(pintaBrillo(52), 0, 0); iconos[f] = c; }
+  if (!iconos[f]) { const c = pintaTapa(52, k, false), x = c.getContext("2d"); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(pintaBrillo(52), 0, 0); c.kit = k; iconos[f] = c; }
   return iconos[f];
 }
-export const copia = (c, o) => { c.width = o.width; c.height = o.height; c.getContext("2d").drawImage(o, 0, 0); };
+const lisas = new Map();   // las que se copiaron antes de que llegaran las banderas
+export const copia = (c, o) => { c.width = o.width; c.height = o.height; c.getContext("2d").drawImage(o, 0, 0); if (o.kit && !hayBanderas()) lisas.set(c, o.kit); };
+alLlegar(() => { for (const f in iconos) delete iconos[f]; for (const [c, k] of lisas) copia(c, icono(k)); lisas.clear(); });
 const DADO = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4.5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="8.3" cy="8.3" r="1.7"/><circle cx="15.7" cy="15.7" r="1.7"/><circle cx="12" cy="12" r="1.7"/></svg>`;
 const conRaton = () => { try { return matchMedia("(hover:hover) and (pointer:fine)").matches; } catch (e) { return false; } };
 
@@ -138,7 +141,7 @@ export function crearTapitas(ctx) {
   let observa = null;
   const pintaPrevia2 = () => { if (raiz && est && est.etapa === "alinea") pintaPrevia(); };
   function destruir() {
-    muerto = true; suena.calla(); clearInterval(reloj); clearTimeout(cartelT);
+    muerto = true; sinAviso(); suena.calla(); clearInterval(reloj); clearTimeout(cartelT);
     document.removeEventListener("keydown", tecla); document.removeEventListener("visibilitychange", vuelve);
     window.removeEventListener("resize", ajusta); window.removeEventListener("resize", pintaPrevia2);
     window.visualViewport && window.visualViewport.removeEventListener("resize", ajusta);
@@ -215,7 +218,7 @@ export function crearTapitas(ctx) {
   const GX = (dx, dy) => { const e2 = E * E; return [(T[0] * dx + T[1] * dy) / e2, (T[2] * dx + T[3] * dy) / e2]; };   // de píxeles a cancha, sin origen
 
   function preparaCapas() {
-    const k = kits(), f = tam + k.map(x => x.id + x.alt).join();
+    const k = kits(), f = tam + hayBanderas() + k.map(x => x.id + x.alt).join();
     if (f === firmaCapas) return;
     firmaCapas = f;
     const r = TP.R * E, ra = TP.RA * E, rp = TP.RP * E;
@@ -228,31 +231,14 @@ export function crearTapitas(ctx) {
 
   /* Las tapas miran la pelota: ya quietas, cada una se inclina un poco hacia
      ella. Poco, para que la bandera se siga leyendo. Es solo dibujo. */
-  /* Mientras se apunta con la pelota pegada, la tapa gira hacia el tiro con
-     ella por delante. `mira` es hacia dónde va mirando (en la cancha). */
-  let mira = null, girada = null;
-  function vista() {
-    const m = mesa(); return girada && m && m.con >= 0 && girada.de === m ? girada.m : m;
-  }
-  function sigueMira(dt) {
-    const m = mesa(); if (!m || !(m.con >= 0) || anim && anim.fase !== "apunta") { const habia = !!mira; mira = girada = null; return habia; }
-    const c = m.q[m.con], P = m.q[12], ap = anim ? anim.u.tiro : sel === m.con ? apunte() : null;
-    const meta = ap ? Math.atan2(ap.dy, ap.dx) : Math.atan2(P.y - c.y, P.x - c.x);
-    if (!mira) mira = { a: Math.atan2(P.y - c.y, P.x - c.x) };
-    const d = corto(meta - mira.a), k = calma() ? 1 : 1 - Math.exp(-dt * (anim && !anim.propio ? 9 : 26));
-    mira.a = Math.abs(d) < 0.004 ? meta : mira.a + d * k;
-    if (!ap && mira.a === meta) { girada = null; return false; }
-    if (!girada || girada.de !== m || girada.a !== mira.a) girada = { de: m, a: mira.a, m: tpGira(tpClona(m), Math.cos(mira.a), Math.sin(mira.a)) };
-    return mira.a !== meta;
-  }
   const corto = a => { a %= TAU; return a > Math.PI ? a - TAU : a < -Math.PI ? a + TAU : a; };
   function miran(dt) {
-    const m = vista(); if (!m || !T) return false;
+    const m = mesa(); if (!m || !T) return false;
     const P = m.q[12], k = calma() ? 1 : 1 - Math.exp(-dt * 6);
     let sigue = false;
     for (let i = 0; i < 12; i++) {
       const q = m.q[i];
-      /* La que tiene la pelota gira entera con ella: derecha es mirando al arco. */
+      /* La que tiene la pelota la mira de frente: derecha es mirando al arco. */
       if (i === m.con) {
         const x = P.x - q.x, y = P.y - q.y, s = i < 6 ? 1 : -1;
         ang[i] = corto(Math.atan2(T[1] * x + T[3] * y, T[0] * x + T[2] * y) - Math.atan2(T[1] * s, T[0] * s)); continue;
@@ -266,7 +252,9 @@ export function crearTapitas(ctx) {
   }
 
   /* ---------- el bucle: solo corre si algo se mueve ---------- */
-  let pedido = false, tAnt = 0;
+  /* El pulso, de −1 a 1. Se mueve por cuadro: sale justo lo que se ve. */
+  let pedido = false, tAnt = 0, tiembla = 0;
+  const sinAviso = alLlegar(() => { pide(); pintaPrevia(); });
   function pide() { if (pedido || muerto || !cv) return; pedido = true; requestAnimationFrame(bucle); }
   function bucle(t) {
     pedido = false;
@@ -282,9 +270,9 @@ export function crearTapitas(ctx) {
     pasto = pasto.filter(c => c.t < 0.6);
     if (red) { red.t += dt; red.k = Math.exp(-red.t * 4) * Math.cos(red.t * 17); if (red.t > 1.2) red = null; }
     sacude = Math.max(0, sacude - dt * 3); destello = Math.max(0, destello - dt * 1.5);
-    const vira = sigueMira(dt), giran = miran(dt) || vira;
+    const giran = miran(dt); tiembla = Math.sin(t / 1000 * 6.1) * 0.65 + Math.sin(t / 1000 * 10.3) * 0.35;
     dibuja(t / 1000);
-    if (giran || anim || papel.length || humo.length || pasto.length || red || sacude || destello || (puede() && !calma())) pide(); else tAnt = 0;
+    if (giran || anim || papel.length || humo.length || pasto.length || red || sacude || destello || tira || tec || (puede() && !calma())) pide(); else tAnt = 0;
   }
 
   const panDe = q => (T[0] * q.x + T[2] * q.y + T[4]) / (cv && cv.width || 1) * 2 - 1;
@@ -326,12 +314,11 @@ export function crearTapitas(ctx) {
       if (u.pase >= 0 && !calma()) { a.fase = "gira"; a.t = 0; a.de = tpClona(vis); return; }
       acaba();
     } else if (a.fase === "gira") {
-      /* Recibió: gira con la pelota pegada hasta mirar el arco. */
+      /* Recibió: la pelota se queda y ella la rodea hasta quedar detrás. */
       const k = Math.min(1, a.t * 1000 / TP_GIRO), s = k * k * (3 - 2 * k), c = u.pase, D = a.de.q, H = u.tras.q;
       vis.q.forEach((q, i) => { q.x = D[i].x + (H[i].x - D[i].x) * s; q.y = D[i].y + (H[i].y - D[i].y) * s; });
-      const w0 = Math.atan2(D[12].y - D[c].y, D[12].x - D[c].x), w = w0 + corto(Math.atan2(H[12].y - H[c].y, H[12].x - H[c].x) - w0) * s, l = tpRadio(c) + TP.RP + 0.5;
-      const x0 = vis.q[12].x, y0 = vis.q[12].y; vis.q[12].x = vis.q[c].x + Math.cos(w) * l; vis.q[12].y = vis.q[c].y + Math.sin(w) * l;
-      { const x = vis.q[12].x - x0, y = vis.q[12].y - y0; bola = ruedaBola(bola, T[0] * x + T[2] * y, T[1] * x + T[3] * y, TP.RP * E); }
+      const P = H[12], w0 = Math.atan2(D[c].y - P.y, D[c].x - P.x), w = w0 + corto(Math.atan2(H[c].y - P.y, H[c].x - P.x) - w0) * s, l0 = Math.hypot(D[c].x - P.x, D[c].y - P.y), l = l0 + (Math.hypot(H[c].x - P.x, H[c].y - P.y) - l0) * s;
+      vis.q[c].x = P.x + Math.cos(w) * l; vis.q[c].y = P.y + Math.sin(w) * l;
       if (k === 1) acaba();
     } else if (a.fase === "festeja") {
       if (a.t < T_CARTEL) return;
@@ -347,6 +334,8 @@ export function crearTapitas(ctx) {
   function alChoque(k, i, j, v) {
     const a = anim;
     if (k === "gol") return entro(i);
+    if (k === "fuerte") { a.fuerte = 1; return; }
+    if (k === "cerrado") { a.cerrado = 1; return; }
     if (k === "pase") k = "pelota";   // se le pegó: suena a toque
     if (v < 40 || a.golpes > 2) return;
     a.golpes++;
@@ -383,9 +372,10 @@ export function crearTapitas(ctx) {
     pintaHud(true);
   }
   function acaba() {
-    const u = anim && anim.u; anim = null; vis = null; marcador = est.goles.slice(); quitaCartel();
+    const u = anim && anim.u, cerrado = anim && anim.cerrado && !ctx.demo && est.fase === "jugando", fuerte = anim && anim.fuerte && anim.propio && u.pase < 0 && u.gol < 0 && est.fase === "jugando" && !ctx.demo && !ctx.consigna; anim = null; vis = null; marcador = est.goles.slice(); quitaCartel();
     if (est.mesa.con >= 0 && mio()) sel = est.mesa.con;
     pinta(); pide(); suenaFin(); if (u && u.pase >= 0) avisaPase(u); else if (est.fase === "jugando" && mio() && !ctx.local) suena("turno");
+    if (cerrado) cartel("¡Del saque no vale!", "El arco está cerrado", true); else if (fuerte) cartel("¡Muy fuerte!", "No la pudo controlar", true);
     if (ctx.listo) ctx.listo();
   }
   /* El pase logrado se anuncia: si no, nadie entiende por qué sigue tirando. */
@@ -438,7 +428,7 @@ export function crearTapitas(ctx) {
   function dibuja(t) {
     if (!g || !tam) return;
     preparaCapas();
-    const m = vista(), id = () => g.setTransform(1, 0, 0, 1, 0, 0);
+    const m = mesa(), id = () => g.setTransform(1, 0, 0, 1, 0, 0);
     id(); g.clearRect(0, 0, cv.width, cv.height);
     if (sacude) g.setTransform(1, 0, 0, 1, Math.sin(t * 71) * sacude * 5 * dpr, Math.cos(t * 83) * sacude * 5 * dpr);
     g.drawImage(capas.cancha, 0, 0);
@@ -459,7 +449,7 @@ export function crearTapitas(ctx) {
       let [x, y] = PX(q.x, q.y);
       /* La tapa se echa un poco atrás mientras se estira el tiro. */
       const tiro = anim && anim.fase === "apunta" && anim.u.tiro.i === i ? { ...anim.u.tiro, k: Math.sin(Math.min(1, anim.t / T_APUNTA / 0.8) * Math.PI / 2) * (anim.t > T_APUNTA * 0.8 ? (T_APUNTA - anim.t) / (T_APUNTA * 0.2) : 1) } : ap && sel === i ? { ...ap, k: 1 } : null;
-      if (tiro && i !== m.con) { const h = 15 * tiro.f * tiro.k; x -= (T[0] * tiro.dx + T[2] * tiro.dy) * h; y -= (T[1] * tiro.dx + T[3] * tiro.dy) * h; }
+      if (tiro) { const h = 15 * tiro.f * tiro.k; x -= (T[0] * tiro.dx + T[2] * tiro.dy) * h; y -= (T[1] * tiro.dx + T[3] * tiro.dy) * h; }
       g.save(); g.translate(x, y); g.rotate(ang[i]); g.drawImage(c, -c.width / 2, -c.height / 2); g.restore();
       g.drawImage(l, x - l.width / 2, y - l.height / 2);
       if (sel === i && mia && !ap) { g.beginPath(); g.arc(x, y, (tpRadio(i) + 6) * E, 0, TAU); g.lineWidth = 5 * E; g.strokeStyle = "#ffe14a"; g.stroke(); }
@@ -478,33 +468,34 @@ export function crearTapitas(ctx) {
     g.save(); g.translate(x, y); g.rotate(a); g.scale(E, E);
     const i = r + 8, h = 9 + 11 * f;
     g.beginPath(); g.moveTo(i, -h * 0.45); g.lineTo(i + largo - 34, -h * 0.8); g.lineTo(i + largo - 34, -h * 1.9); g.lineTo(i + largo, 0); g.lineTo(i + largo - 34, h * 1.9); g.lineTo(i + largo - 34, h * 0.8); g.lineTo(i, h * 0.45); g.closePath();
-    /* Blanca: «sale para allá». La de color, hacia atrás, es la del dedo. */
+    /* Blanca: la del rival. La de color es la de quien apunta. */
     g.fillStyle = "#fff"; g.lineJoin = "round"; g.lineWidth = 7; g.strokeStyle = "#0c2415c9"; g.stroke(); g.fill(); g.restore();
   }
-  function goma(q, ap, r) {
-    const [x, y] = PX(q.x, q.y), a = Math.atan2(T[1] * ap.dx + T[3] * ap.dy, T[0] * ap.dx + T[2] * ap.dy), L = 30 + 95 * ap.f;
+  /* La flecha de quien apunta: hacia donde SALE la tapa (no hacia el dedo) y
+     más larga con más fuerza. Con la pelota pegada parte delante de ella. */
+  function rumbo(q, ap, r) {
+    const [x, y] = PX(q.x, q.y), a = Math.atan2(T[1] * ap.dx + T[3] * ap.dy, T[0] * ap.dx + T[2] * ap.dy);
+    const i = r + 24 + (mesa().con === sel ? TP.RP * 2 - 14 : 0), p = i + 44 + 95 * ap.f, h = 7 + 4 * ap.f, c = p - 30 - 8 * ap.f;
     g.save(); g.translate(x, y); g.rotate(a); g.scale(E, E);
-    /* Una flechita hacia atrás: hacia dónde se arrastra. Crece con la fuerza;
-       para dónde sale la tapa lo dice la línea de puntos de adelante. */
-    const i = -r - 24, p = i - 14 - L, h = 7 + 4 * ap.f, c = p + 30 + 8 * ap.f;
     g.beginPath(); g.moveTo(i, -h * 0.5); g.lineTo(c, -h); g.lineTo(c, -h * 2.5); g.lineTo(p, 0); g.lineTo(c, h * 2.5); g.lineTo(c, h); g.lineTo(i, h * 0.5); g.closePath();
     g.lineJoin = "round"; g.lineWidth = 8; g.strokeStyle = "#0c2415c9"; g.stroke(); g.fillStyle = colorF(ap.f); g.fill(); g.restore();
   }
   function pintaApunte(m, ap) {
     const q = m.q[sel], r = tpRadio(sel);
-    goma(q, ap, r);
+    rumbo(q, ap, r);
     /* La fuerza es un aro que se va llenando alrededor de la tapa. */
     const [x, y] = PX(q.x, q.y), R = (r + 19) * E, de = Math.atan2(T[1] * ap.dx + T[3] * ap.dy, T[0] * ap.dx + T[2] * ap.dy), m2 = Math.PI * ap.f;
     g.lineCap = "round"; g.beginPath(); g.arc(x, y, R, 0, TAU); g.lineWidth = 11 * E; g.strokeStyle = "#0c241599"; g.stroke();
-    if (est.saque) for (const z of [-1, 1]) { const w = de + Math.PI + z * (Math.PI * TP_SAQUE + 0.09); g.beginPath(); g.moveTo(x + Math.cos(w) * R * 0.86, y + Math.sin(w) * R * 0.86); g.lineTo(x + Math.cos(w) * R * 1.14, y + Math.sin(w) * R * 1.14); g.lineWidth = 5 * E; g.strokeStyle = "#fff"; g.stroke(); }
-    g.beginPath(); g.arc(x, y, R, de + Math.PI - m2, de + Math.PI + m2); g.lineWidth = 7 * E; g.strokeStyle = colorF(ap.f); g.stroke();
+    /* La raya marca desde dónde empieza a temblar el pulso. */
+    for (const z of [-1, 1]) { const w = de + z * Math.PI * TP_FIRME; g.beginPath(); g.moveTo(x + Math.cos(w) * R * 0.88, y + Math.sin(w) * R * 0.88); g.lineTo(x + Math.cos(w) * R * 1.12, y + Math.sin(w) * R * 1.12); g.lineCap = "butt"; g.lineWidth = 4 * E; g.strokeStyle = "#fff"; g.stroke(); }
+    g.beginPath(); g.arc(x, y, R, de - m2, de + m2); g.lineWidth = 7 * E; g.strokeStyle = colorF(ap.f); g.stroke();
   }
 
   /* ---------- apuntar ---------- */
   const recorrido = () => { const r = cv.getBoundingClientRect(); return Math.max(95, Math.min(190, Math.min(r.width, r.height) * 0.36)); };
   function apunte() {
     if (!puede() || sel < 0) return null;
-    if (tec) return tec.f >= TP_MINIMA ? { dx: tec.dx, dy: tec.dy, f: tec.f } : null;
+    if (tec) return tec.f >= TP_MINIMA ? pulsa(tec.dx, tec.dy, tec.f) : null;
     if (!tira) return null;
     const x = tira.x0 - tira.x, y = tira.y0 - tira.y, d = Math.hypot(x, y);
     if (d < 15) return null;
@@ -512,10 +503,12 @@ export function crearTapitas(ctx) {
        llega con el espacio que hay hacia ese lado. */
     const m = cv.getBoundingClientRect(), X = m.left + tira.x0, Y = m.top + tira.y0, ux = -x / d, uy = -y / d;
     const sx = ux < -0.01 ? X / -ux : ux > 0.01 ? (innerWidth - X) / ux : 1e4, sy = uy < -0.01 ? Y / -uy : uy > 0.01 ? (innerHeight - Y) / uy : 1e4;
-    const f = Math.min(est.saque ? TP_SAQUE : 1, TP_MINIMA + (1 - TP_MINIMA) * (d - 12) / Math.max(42, Math.min(recorrido(), Math.min(sx, sy) - 22)));
+    const f = Math.min(1, TP_MINIMA + (1 - TP_MINIMA) * (d - 12) / Math.max(42, Math.min(recorrido(), Math.min(sx, sy) - 22)));
     const [gx, gy] = GX(Math.cos(tira.dir), Math.sin(tira.dir)), l = Math.hypot(gx, gy);
-    return { dx: gx / l, dy: gy / l, f };
+    return pulsa(gx / l, gy / l, f);
   }
+  /* Cerca del máximo tiembla el pulso (ver `tpPulso`). */
+  function pulsa(dx, dy, f) { const a = tpPulso(f) * tiembla, c = Math.cos(a), s = Math.sin(a); return { dx: dx * c - dy * s, dy: dx * s + dy * c, f }; }
   const donde = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   function baja(e) {
     if (raiz.querySelector(".tp-cartel.chico")) quitaCartel();
@@ -604,14 +597,14 @@ export function crearTapitas(ctx) {
     /* Con un botón enfocado, Espacio y Enter son del botón; lo demás es de la cancha. */
     if (a && a !== cv && a !== document.body && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable || /^(BUTTON|A)$/.test(a.tagName) && /^( |Enter)$/.test(e.key))) return;
     if (document.querySelector(".jg-fin-capa")) return;
-    const b = est.bando[est.turno] * 6, k = e.key, elige = i => { sel = est.mesa.con >= 0 ? est.mesa.con : b + (i + 6) % 6; tira = null; suena("elige"); const q = est.mesa.q[sel], P = est.mesa.q[12], l = Math.hypot(P.x - q.x, P.y - q.y) || 1; tec = { dx: (P.x - q.x) / l, dy: (P.y - q.y) / l, f: est.saque ? TP_SAQUE : 0.6 }; };
+    const b = est.bando[est.turno] * 6, k = e.key, elige = i => { sel = est.mesa.con >= 0 ? est.mesa.con : b + (i + 6) % 6; tira = null; suena("elige"); const q = est.mesa.q[sel], P = est.mesa.q[12], l = Math.hypot(P.x - q.x, P.y - q.y) || 1; tec = { dx: (P.x - q.x) / l, dy: (P.y - q.y) / l, f: 0.6 }; };
     if (k >= "1" && k <= "6") elige(Number(k) - 1);
     else if (k === "Escape") { sel = -1; cancela(); }
     else if (/^Arrow/.test(k) || k === " " || k === "Enter" || k === "q" || k === "e") {
       if (!tec) elige(sel >= 0 ? sel - b : 5);
       else if (k === " " || k === "Enter") { if (e.repeat) return; dispara({ ...tec }); }
       else if (k === "q" || k === "e") elige(sel - b + (k === "e" ? 1 : -1));
-      else if (k === "ArrowUp" || k === "ArrowDown") tec.f = Math.max(TP_MINIMA, Math.min(est.saque ? TP_SAQUE : 1, tec.f + (k === "ArrowUp" ? 0.03 : -0.03)));
+      else if (k === "ArrowUp" || k === "ArrowDown") tec.f = Math.max(TP_MINIMA, Math.min(1, tec.f + (k === "ArrowUp" ? 0.03 : -0.03)));
       else { const n = (k === "ArrowRight" ? 1 : -1) * (e.shiftKey ? 0.004 : e.repeat ? 0.035 : 0.014), c = Math.cos(n), s = Math.sin(n); [tec.dx, tec.dy] = [tec.dx * c - tec.dy * s, tec.dx * s + tec.dy * c]; }
     } else return;
     e.preventDefault(); cv.focus({ preventScroll: true }); pinta(); pide();
@@ -804,9 +797,9 @@ export function crearTapitas(ctx) {
     if (ctx.consigna && !tira) return !mio() ? "Casi. Otra vez…" : est.pases ? "¡Buen pase! Ahora el gol." : ctx.consigna;
     if (!mio()) return `Juega ${el(quien(est.turno))}${ctx.apodo || ""}`;
     if (tec) return "← → gira · ↑ ↓ fuerza · Espacio tira";
-    if (tira) return apunte() ? (est.saque && apunte().f >= TP_SAQUE ? (conRaton() && !chica() ? "Suelta para sacar. El saque va con fuerza limitada." : "Suelta para sacar. Fuerza limitada.") : conRaton() ? "Suelta para tirar. Vuelve al inicio para cancelar." : innerWidth < 380 ? "Suelta para tirar." : est.tiros < 6 ? "Suelta para tirar. Mueve lento para afinar." : "Suelta para tirar. Vuelve para cancelar.") : "Arrastra hacia atrás, como una honda";
+    if (tira) return apunte() ? (apunte().f > TP_FIRME ? "Con tanta fuerza tiembla el pulso." : conRaton() ? "Suelta para tirar. Vuelve al inicio para cancelar." : innerWidth < 380 ? "Suelta para tirar." : est.tiros < 6 ? "Suelta para tirar. Mueve lento para afinar." : "Suelta para tirar. Vuelve para cancelar.") : "Arrastra hacia atrás, como una honda";
     const q = ctx.local ? `Juega ${quienC(est.turno)}. ` : est.pases ? "Sigues tú. " : "Tu turno. ";
-    if (est.pases) return q + (est.pases < TP_PASES ? "Arrastra desde donde quieras: gira con la pelota." : "Último tiro seguido: gira y remata.");
+    if (est.pases) return q + (est.pases < TP_PASES ? "Ya está detrás de la pelota: remata o pasa." : "Último tiro seguido: remata.");
     if (ctx.consejo && est.tiros > 1 && est.tiros < 14) return "Pásala a otra tapa y tiras de nuevo.";
     if (est.tiros > 5) return ctx.local ? q.slice(0, -2) : "Tu turno";
     if (sel < 0 && est.tiros < 2 && conRaton()) return q + "Arrastra una tapa hacia atrás y suelta. Con teclado: 1 a 6 y flechas.";

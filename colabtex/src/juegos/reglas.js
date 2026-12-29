@@ -213,15 +213,17 @@ const REGLAS = {
       ["Antes de empezar", "Elige tu <b>país</b> (hay más de 200, por continente o con el buscador) y tu <b>formación</b>. Si las dos latas se parecen, el segundo en entrar usa su color de repuesto. La formación se puede cambiar cuando quieras con el botón de abajo, y vale desde el próximo saque."],
       ["La cancha", "Se acomoda sola a tu pantalla. Con el botón de abajo la pones <b>vertical</b> u <b>horizontal</b>: solo cambia cómo la ves tú, y se recuerda."],
       ["Cómo se tira", lista([
-        "Toca una tapita tuya, <b>arrastra hacia atrás</b> como una honda y suelta: sale hacia el lado contrario. Mientras más estiras, más fuerte: lo dice el <b>anillo</b> alrededor de la tapita.",
+        "Toca una tapita tuya, <b>arrastra hacia atrás</b> como una honda y suelta: sale hacia el lado contrario, para donde apunta la <b>flecha</b>. Mientras más estiras, más fuerte: lo dice el <b>anillo</b> alrededor de la tapita.",
         "Si la tapita ya está elegida, puedes arrastrar desde <b>cualquier parte</b> de la cancha: sirve cuando está pegada al borde.",
         "Para arrepentirte, vuelve al punto donde empezaste y suelta.",
         "Con teclado: <b>1 a 6</b> eligen la tapita, ← → giran (con Shift, más fino), ↑ ↓ cambian la fuerza y <b>Espacio</b> tira."
       ])],
+      ["La fuerza", "<b>Suave</b>, para acomodar la pelota. <b>Media</b>, para pasar: se controla. <b>Fuerte</b>, para rematar de lejos o despejar. Pasada la rayita del anillo <b>tiembla el pulso</b>: la flecha se mueve y sale hacia donde esté cuando sueltas, así que un tiro a fondo es más difícil de dirigir."],
       ["Los turnos", "Un tiro cada uno. Cuando todo queda quieto le toca al otro, salvo que hayas dado un pase. No hay faltas: puedes empujar las tapitas del rival."],
       ["Los pases", lista([
         "Si la pelota sale de una tapita tuya y llega a <b>otra tuya</b> sin que la toque el rival, es pase: se le queda <b>pegada</b> y <b>tiras de nuevo</b>. Tiene que viajar un poco: entre dos tapitas pegadas no cuenta.",
-        "La que recibe <b>gira con la pelota</b> hasta mirar el arco. Al apuntar gira contigo, siempre con la pelota por delante, así que sale derecho hacia donde tiras. El siguiente tiro es de esa tapita.",
+        "La pelota <b>se queda donde llegó</b> y la tapita que la recibió la rodea hasta ponerse detrás, mirando al arco. El siguiente tiro es de esa tapita.",
+        "Un pase <b>demasiado fuerte no se controla</b>: la pelota rebota y pierdes el turno. A media fuerza llega bien.",
         "Puedes dar hasta <b>dos pases seguidos</b>; el tercer tiro es el último y después le toca al rival.",
         "En dos contra dos, después del pase tira <b>tu compañero</b>.",
         "El saque no da pase."
@@ -230,7 +232,7 @@ const REGLAS = {
         "Vale cuando la pelota cruza <b>entera</b> la línea.",
         "Si la metes en tu propio arco, el gol es del rival.",
         "Después de un gol todos vuelven a su formación y <b>saca quien lo recibió</b>.",
-        "El saque va con <b>fuerza limitada</b>: no se puede hacer un gol directo de un zapatazo.",
+        "<b>Del saque no vale el gol</b>: en ese tiro los arcos están cerrados y la pelota rebota. Puedes sacar con toda la fuerza.",
         "Al arco solo entra la pelota: tus tapas pueden defender la línea, pero no meterse adentro."
       ])],
       ["El reloj", "La sala puede dar 15, 25 o 40 segundos por tiro. Si se acaban, pierdes el turno; con <b>tres turnos seguidos</b> sin tirar pierdes el partido."],

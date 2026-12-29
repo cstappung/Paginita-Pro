@@ -153,7 +153,7 @@ export function pintaTapa(r, kit, arquero) {
   const p = r * (kit.igual ? 0.52 : 0.76);
   if (kit.igual) { g.beginPath(); g.arc(0, 0, r * 0.78, 0, TAU); g.fillStyle = kit.a; g.fill(); g.lineWidth = r * 0.05; g.strokeStyle = "#fff"; g.stroke(); }
   g.save(); g.beginPath(); g.arc(0, 0, p, 0, TAU); g.clip();
-  g.scale(p, p); pintaBandera(g, kit.id);
+  g.fillStyle = kit.a; g.fillRect(-p, -p, p * 2, p * 2); g.scale(p, p); pintaBandera(g, kit.id);
   g.restore();
   /* La lata dorada brilla en cuatro puntos del borde. */
   if (kit.oro) for (const a of [0.6, 2.3, 3.9, 5.5]) { g.save(); g.rotate(a); g.translate(r * 0.88, 0); g.fillStyle = "#fffbe0"; g.beginPath(); for (let i = 0; i < 8; i++) { const q = i % 2 ? r * 0.03 : r * 0.13; g.lineTo(Math.cos(i * TAU / 8) * q, Math.sin(i * TAU / 8) * q); } g.fill(); g.restore(); }
