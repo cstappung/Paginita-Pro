@@ -25,14 +25,16 @@ export function crea(U, raiz, calidad) {
   // ---------- mar de nubes: una malla redonda que sigue a la cámara ----------
   const NA = calidad === 'baja' ? 64 : 120, NR = calidad === 'baja' ? 34 : 70, p = [], ix = []; for (let j = 0; j <= NR; j++) { const r = 4 + 846 * Math.pow(j / NR, 2.1); for (let i = 0; i < NA; i++) { const a = i / NA * Math.PI * 2; p.push(Math.sin(a) * r, 0, Math.cos(a) * r); if (j < NR) { const k = j * NA + i, l = j * NA + (i + 1) % NA; ix.push(k, k + NA, l, l, k + NA, l + NA); } } }
   const gm = new THREE.BufferGeometry(); gm.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); gm.setIndex(ix);
-  const ALTO = `uniform sampler2D tVeta;float alto(vec2 q,float l){float a=textureLod(tVeta,q*.0016+vec2(uT*.00022,0.),l).g,b=textureLod(tVeta,q*.0057+vec2(-uT*.0004,.4),l).g,c=textureLod(tVeta,q*.021+vec2(uT*.0009,.7),max(0.,l-1.)).a;return a*1.05+(b-.5)*.55+(c-.5)*.20*(.4+a);}`;
+  // copos: el valor absoluto del ruido deja lomos redondos y surcos finos, como un cúmulo visto desde arriba
+  const ALTO = `uniform sampler2D tVeta;float co(vec2 p,float l){return min(1.,abs(textureLod(tVeta,p,l).g-.5)*3.4);}
+   float alto(vec2 q,float l){vec2 w=(textureLod(tVeta,q*.0011+.2,4.).ga-.5)*26.;q+=w;float m=textureLod(tVeta,q*.0009+vec2(uT*.00012,0.),4.).g,a=co(q*.00125+vec2(uT*.00020,0.),4.2),b=co(q*.0042+vec2(-uT*.00035,.4),max(3.6,l)),c=co(q*.013+vec2(uT*.0007,.7),max(3.2,l));return smoothstep(.25,.75,m)*.42+a*.34+b*.17+c*.07;}`;
   pon(gm, mat(U, ALTO + `varying vec3 vP;varying float vH;void main(){vec4 w=modelMatrix*vec4(position,1.);vec3 q=der(w.xyz);vH=alto(q.xz,2.);q.y+=(vH-.62)*62.*smoothstep(900.,300.,length(position.xz));vP=q;w=vec4(der(q),1.);gl_Position=projectionMatrix*viewMatrix*w;}`,
-    ALTO + `varying vec3 vP;varying float vH;void main(){vec3 d=vP-uOjoD;float l=length(d);d/=l;float lo=clamp(log2(l*.010),0.,5.);float e=2.2+l*.018,h=alto(vP.xz,lo),hx=alto(vP.xz+vec2(e,0.),lo),hz=alto(vP.xz+vec2(0.,e),lo);
-     vec3 n=normalize(vec3((h-hx)*52./e,1.,(h-hz)*52./e));float nl=dot(n,uSolD),dif=smoothstep(-.35,.85,nl),lomo=smoothstep(.35,.95,h);
-     vec3 c=mix(uSom,uNub,dif*(.35+.65*lomo));float s=max(dot(d,uSolD),0.);c+=uLuz*pow(s,6.)*(.05+.22*smoothstep(.5,.95,h))*(.4+.6*dif);
+    ALTO + `varying vec3 vP;varying float vH;void main(){vec3 d=vP-uOjoD;float l=length(d);d/=l;float lo=clamp(log2(l*.02)+2.,0.,6.);float e=3.+l*.02,h=alto(vP.xz,lo),hx=alto(vP.xz+vec2(e,0.),lo),hz=alto(vP.xz+vec2(0.,e),lo);
+     vec3 n=normalize(vec3((h-hx)*62./e,1.15,(h-hz)*62./e));float nl=dot(n,uSolD),dif=smoothstep(-.55,.95,nl),lomo=smoothstep(.12,.72,h);
+     vec3 c=mix(uSom,uNub,(.18+.82*dif)*(.22+.78*lomo));float s=max(dot(d,uSolD),0.);c+=uLuz*pow(s,6.)*(.04+.20*smoothstep(.45,.85,h))*(.4+.6*dif);
      // la ciudad de Nimbo, encendida ahí abajo
-     if(uCiu>.01){float t=smoothstep(.62,.18,h);vec2 q=vP.xz*.0042;float a=texture2D(tVeta,q).g,b=texture2D(tVeta,q*1.7+.37).g;vec3 k=mix(vec3(1.,.12,.42),vec3(.08,.55,1.),smoothstep(.40,.60,a));k=mix(k,vec3(1.,.52,.16),smoothstep(.52,.72,b));c+=k*t*uCiu*(.10+.62*pow(smoothstep(.30,.75,texture2D(tVeta,vP.xz*.011).a*.6+a*.4),2.));}
-     float q=l*.00285;c=mix(cielo(vec3(d.x,.006,d.z),.12),c,exp(-q*q));gl_FragColor=vec4(bruma(c,vP+vec3(0.,60.,0.))*0.+c*(uApaga<0.?1.-.985*smoothstep(-1.,30.,vP.z-uApaga):1.),1.);}`), -8);
+     if(uCiu>.01){float t=smoothstep(.50,.06,h);vec2 q=vP.xz*.0042;float a=texture2D(tVeta,q).g,b=texture2D(tVeta,q*1.7+.37).g;vec3 k=mix(vec3(1.,.12,.42),vec3(.08,.55,1.),smoothstep(.40,.60,a));k=mix(k,vec3(1.,.52,.16),smoothstep(.52,.72,b));c+=k*uCiu*(t*t*(.02+.34*smoothstep(.42,.7,a))+.010);}
+     float q=l*.0019;c=mix(cielo(vec3(d.x,.006,d.z),.12),c,exp(-q*q));gl_FragColor=vec4(bruma(c,vP+vec3(0.,60.,0.))*0.+c*(uApaga<0.?1.-.985*smoothstep(-1.,30.,vP.z-uApaga):1.),1.);}`), -8);
 
   // ---------- la gran corona: siempre al fondo, siempre igual de lejos ----------
   const aro = (R, r, d, n = 160) => { const q = new THREE.TorusGeometry(R, r, 8, n); q.scale(1, 1, d); return q; }, juntas = [];
@@ -44,17 +46,17 @@ export function crea(U, raiz, calidad) {
      c=mix(cielo(d,.1),c,vK>.5&&vK<1.5?.85:.58)*smoothstep(-70.,40.,vP.y)+cielo(d,.1)*(1.-smoothstep(-70.,40.,vP.y));gl_FragColor=vec4(c,1.);}`), -7);
 
   // ---------- agujas: torres blancas que asoman de las nubes a los lados ----------
-  const perfil = (L, seg) => new THREE.LatheGeometry(L.map(([r, y]) => new THREE.Vector2(r, y)), seg), CADA = 760, N = calidad === 'baja' ? 26 : 54;
-  const aguja = une([[perfil([[9, -40], [8.4, 0], [9.4, 1], [9.4, 3], [7.6, 4], [6.8, 30], [7.8, 31], [7.8, 33], [6, 34], [5.2, 56], [6.4, 57], [6.4, 59]], 10), 0], [perfil([[6.2, 59], [5.8, 63], [3.8, 68], [1.4, 72], [.5, 78], [.1, 96]], 10), 2], [perfil([[7.05, 24], [7.05, 25.2]], 10), 1], [perfil([[5.6, 49], [5.6, 50]], 10), 1]]);
+  const perfil = (L, seg) => new THREE.LatheGeometry(L.map(([r, y]) => new THREE.Vector2(r, y)), seg), CADA = 760, N = calidad === 'baja' ? 24 : 46;
+  const aguja = une([[perfil([[9, -40], [8.4, 0], [9.4, 1], [9.4, 3], [7.6, 4], [6.8, 30], [7.8, 31], [7.8, 33], [6, 34], [5.2, 56], [6.4, 57], [6.4, 59]], 10), 0], [perfil([[6.2, 59], [5.8, 63], [3.8, 68], [1.4, 72], [.5, 78], [.1, 96]], 10), 2], [perfil([[7.05, 24.3], [7.05, 24.9]], 10), 1], [perfil([[5.6, 49.2], [5.6, 49.7]], 10), 1]]);
   const arcos = (() => { const L = [[new THREE.TorusGeometry(26, 2.4, 8, 48), 0], [new THREE.TorusGeometry(22.6, .5, 6, 48), 1]]; const b = perfil([[7, -60], [5, -26], [2, -24]], 8); L.push([b, 0]); return une(L); })();
   const VI = LEJOS + `attribute float k;void main(){vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);vP=der(w.xyz);vN=derN(normalize(mat3(modelMatrix)*mat3(instanceMatrix)*normal));vK=k;gl_Position=projectionMatrix*viewMatrix*w;}`,
-    FI = LEJOS + `void main(){vec3 n=normalize(vN),e=vP-uOjoD;float l=length(e);vec3 d=e/l;vec3 a=vK>1.5?vec3(.80,.52,.18):vec3(.70,.68,.66);float v=.72+.28*smoothstep(-.4,.4,sin(atan(n.x,n.z)*10.));vec3 c=a*v*(mix(uSom,uHor*.8+uCen*.4,n.y*.5+.5)+uLuz*max(dot(n,uSolD),0.)*.42);if(vK>1.5)c+=a*cielo(reflect(d,n),.3)*.7;if(vK>.5&&vK<1.5)c=vec3(1.3,1.02,.66)*(1.+2.*uTira);
+    FI = LEJOS + `void main(){vec3 n=normalize(vN),e=vP-uOjoD;float l=length(e);vec3 d=e/l;vec3 a=vK>1.5?vec3(.80,.52,.18):vec3(.70,.68,.66);float v=.72+.28*smoothstep(-.4,.4,sin(atan(n.x,n.z)*10.));vec3 c=a*v*(mix(uSom,uHor*.8+uCen*.4,n.y*.5+.5)+uLuz*max(dot(n,uSolD),0.)*.42);if(vK>1.5)c+=a*cielo(reflect(d,n),.3)*.7;if(vK>.5&&vK<1.5)c=vec3(1.3,.98,.60)*(.5+1.1*uTira);
      // asoman de la nube: abajo se funden
-     vec3 q=mix(mix(uSom,uNub,.55),cielo(vec3(d.x,.006,d.z),.12),smoothstep(100.,600.,l));c=mix(q,c,smoothstep(uMar-2.,uMar+26.,vP.y));float k=l*.00235;c=mix(cielo(vec3(d.x,max(d.y,.006),d.z),.12),c,exp(-k*k));if(uApaga<0.)c*=1.-.985*smoothstep(-1.,5.,vP.z-uApaga);gl_FragColor=vec4(c,1.);}`;
+     vec3 q=mix(mix(uSom,uNub,.55),cielo(vec3(d.x,.006,d.z),.12),smoothstep(100.,600.,l));c=mix(q,c,smoothstep(uMar-2.,uMar+26.,vP.y));float k=l*.0019;c=mix(cielo(vec3(d.x,max(d.y,.006),d.z),.12),c,exp(-k*k));if(uApaga<0.)c*=1.-.985*smoothstep(-1.,5.,vP.z-uApaga);gl_FragColor=vec4(c,1.);}`;
   const mI = mat(U, VI, FI), IA = new THREE.InstancedMesh(aguja, mI, N), IB = new THREE.InstancedMesh(arcos, mI, 8); for (const q of [IA, IB]) { q.frustumCulled = false; q.renderOrder = -6; g.add(q); } cosas.push(aguja, arcos, mI, IA, IB);
   let sem = 7; const rnd = () => (sem = (sem * 16807) % 2147483647) / 2147483647, M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P3 = new THREE.Vector3(), S3 = new THREE.Vector3();
-  const sit = Array.from({ length: N }, (_, i) => { const lado = i % 2 ? 1 : -1, r = 44 + 330 * Math.pow(rnd(), 1.5), s = .55 + rnd() * 1.1 + r * .0022; return { x: lado * r, y: -34 - rnd() * 26 * s, z: -(i + rnd()) * CADA / N, s, a: rnd() * 6 }; });
-  const sitB = Array.from({ length: 8 }, (_, i) => { const lado = i % 2 ? 1 : -1; return { x: lado * (70 + 150 * rnd()), y: -14 + rnd() * 26, z: -(i + rnd() * .6) * CADA / 8, s: .8 + rnd() * 1.3, a: (rnd() - .5) * 1.4 }; });
+  const sit = Array.from({ length: N }, (_, i) => { const lado = i % 2 ? 1 : -1, r = 62 + 380 * Math.pow(rnd(), .85), s = .5 + Math.pow(rnd(), 2) * 1.5 + r * .0020; return { x: lado * r, y: -44 - rnd() * 40 * s, z: -(i + rnd()) * CADA / N, s, a: rnd() * 6 }; });
+  const sitB = Array.from({ length: 8 }, (_, i) => { const lado = i % 2 ? 1 : -1; return { x: lado * (95 + 190 * rnd()), y: -14 + rnd() * 26, z: -(i + rnd() * .6) * CADA / 8, s: .8 + rnd() * 1.3, a: (rnd() - .5) * 1.4 }; });
   const coloca = (I, L, x, z) => { L.forEach((q, i) => { let w = q.z + Math.ceil((z - 700 - q.z) / CADA) * CADA; if (w > z + 60) w -= CADA; M4.compose(P3.set(x + q.x, q.y, w), Q.setFromEuler(E.set(0, q.a, 0)), S3.setScalar(q.s)); I.setMatrixAt(i, M4); }); I.instanceMatrix.needsUpdate = true; };
   let zA = null, xA = 0;
   return {

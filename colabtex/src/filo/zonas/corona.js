@@ -13,7 +13,7 @@ const SOMBRA = { baja: [2048, 512], media: [4096, 768], alta: [6144, 1024] };
 const RUEDA = .46;                                 // segundos que tarda la vista en darse vuelta
 
 export function crea(ctx, zona) {
-  const { escena, render, camara: cam } = ctx, L = luz.crea(), U = L.U, raiz = new THREE.Group(), suelta = []; raiz.visible = false; escena.add(raiz);
+  const { escena, render, camara: cam } = ctx, L = luz.crea(), U = Object.assign(L.U, (({ tRef, uRef, uRes }) => ({ tRef, uRef, uRes }))(ctx.mundo.U)), raiz = new THREE.Group(), suelta = []; raiz.visible = false; escena.add(raiz);
   let cal = ctx.calidad, dentro = false, km = -1, antes = {}, rueda = 0, lado = 1, blanco = 0, plano = 0, fuerza = 1, sigue = null;
   const VE = luz.veta(render); U.tVeta.value = VE.texture; suelta.push(VE);
   const CI = cielo.crea(U, raiz, cal), mat = piezas.material(U, cal), fondo = piezas.soloFondo(); suelta.push(mat, fondo);
@@ -69,7 +69,7 @@ export function crea(ctx, zona) {
     listo,
     ve(si) {
       dentro = si; raiz.visible = si; RI.ve(si); EF.ve(si); const m = ctx.mundo, G = ctx.M?.puerta?.G;
-      if (si) { cam.far = 1500; cam.updateProjectionMatrix(); Object.assign(m, { piso: () => plano, fuerza: () => cal === 'baja' ? 0 : fuerza, espejo: e => EF.espejo(e) }); if (G) raiz.add(G); km = -1; if (ENV) { escena.environment = ENV.texture; viste(ENV.texture); } }
+      if (si) { cam.far = 1500; cam.updateProjectionMatrix(); Object.assign(m, { piso: () => plano, fuerza: () => cal === 'baja' ? 0 : fuerza, espejo: e => EF.espejo(e), destello }); if (G) raiz.add(G); km = -1; if (ENV) { escena.environment = ENV.texture; viste(ENV.texture); } }
       else { if (G) escena.add(G); viste(null); rueda = blanco = 0; EF.vela(0); }
     },
     reinicia(est) { if (!est?.inf || est.cor === undefined || !est.cor) return; volt(est); km = -1; rueda = blanco = 0; CI.reinicia(); RI.reinicia(est); EF.reinicia(est); pone(est); plano = 1e9; espejo(est, 1); fuerza = 1; },
@@ -83,13 +83,12 @@ export function crea(ctx, zona) {
       if (!dentro || !est.cor) return; const m = est.inf.metros - zona.desde; U.uT.value = (U.uT.value + dt) % 3600;
       if (km < 0 || Math.abs(m - km) > 60) { const de = km < 0; km = m; L.hora(m); if (de || m - (antes.s ?? -1e9) > 180) { antes.s = m; sombra(); } if (de || m - (antes.e ?? -1e9) > 420) { antes.e = m; entorno(); } }
       // la vista que rueda: al dar la vuelta la imagen queda como estaba y gira hasta enderezarse
-      if (rueda > 0) { rueda = Math.max(0, rueda - dt / RUEDA); const q = rueda, s = q * q * (3 - 2 * q); cam.rotateZ(Math.PI * s * lado); const h = est.h * .5; cam.position.y += (h * 2 - 1.62 - 1.62 + .0) * 0 + Math.sin(q * Math.PI) * .12; cam.updateMatrixWorld(true); }
+      if (rueda > 0) { rueda = Math.max(0, rueda - dt / RUEDA); const q = rueda, s = q * q * (3 - 2 * q); cam.rotateZ(Math.PI * s * lado); const h = est.h * .5; cam.position.y += (h * 2 - 3.24) * -s; cam.updateMatrixWorld(true); }
       if (blanco > 0) blanco = Math.max(0, blanco - dt * 3.2); EF.vela(blanco * .85);
       const w = U.uVolt.value, c = cam.position; if (w.z > .5) U.uOjoD.value.set(w.x - c.x, w.y - c.y, c.z); else U.uOjoD.value.copy(c);
-      U.uApaga.value = est.inf.zn > 0 ? Math.min(-.001, est.inf.sombra) : 0; const R = ctx.mundo.U; U.tRef.value = R.tRef.value; U.uRes.value.copy(R.uRes.value); for (const v of U.uDesC.value) v.multiplyScalar(Math.exp(-dt * 11));
-      const p = est.inf.puestos.find(q => q.n === est.inf.n); CI.cuadro(U.uOjoD.value, p ? p.y : 0); U.uMar.value += ((p ? p.y : 0) - 46 - U.uMar.value) * Math.min(1, dt * .5); espejo(est, dt); U.uPlano.value = plano; RI.cuadro(est, dt, a); EF.cuadro(est, dt, a, RI);
+      U.uApaga.value = est.inf.zn > 0 ? Math.min(-.001, est.inf.sombra) : 0; for (const v of U.uDesC.value) v.multiplyScalar(Math.exp(-dt * 11));
+      const p = est.inf.puestos.find(q => q.n === est.inf.n); CI.cuadro(U.uOjoD.value, p ? p.y : 0); U.uMar.value += ((p ? p.y : 0) - 34 - U.uMar.value) * Math.min(1, dt * .5); espejo(est, dt); U.uPlano.value = plano; RI.cuadro(est, dt, a); EF.cuadro(est, dt, a, RI);
     },
-    antesDePintar() {},
     calidad(c) { cal = c; const d = { baja: 0, media: 1, alta: 2 }[c]; if (mat.defines.CAL !== d) { mat.defines.CAL = d; mat.needsUpdate = true; } RI.calidad(c); },
     calienta(si) { if (!dentro) return; RI.calienta(si); EF.calienta(si); },
     suelta() { CI.suelta(); EF.suelta(); RI.suelta(); for (const c of suelta) c.dispose?.(); ENV?.dispose(); pmrem?.dispose(); escena.remove(raiz); }, partes: { U, raiz, L },

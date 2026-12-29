@@ -10,11 +10,11 @@ const C = (r, g, b) => new THREE.Color(r, g, b), f = v => ({ value: v });
    estrellas; ciu: la ciudad que brilla bajo las nubes; tira: fuerza de las
    tiras de luz; aur: aurora. Cada hora dura 2.500 m y después vuelve a empezar. */
 const HORAS = [
-  { n: 'noche', cen: C(.010, .016, .055), hor: C(.060, .085, .21), nub: C(.17, .21, .36), som: C(.022, .028, .075), sol: [-38, 34], luz: C(.52, .62, .95), est: 1, ciu: 1, tira: 1, aur: 0 },
-  { n: 'alba', cen: C(.045, .060, .20), hor: C(.62, .27, .34), nub: C(.66, .36, .46), som: C(.10, .085, .21), sol: [-24, 7], luz: C(1.35, .62, .50), est: .45, ciu: .45, tira: .8, aur: 0 },
-  { n: 'amanecer', cen: C(.12, .20, .46), hor: C(1.05, .58, .32), nub: C(1.15, .72, .46), som: C(.24, .20, .36), sol: [-30, 17], luz: C(2.5, 1.45, .80), est: 0, ciu: .1, tira: .55, aur: 0 },
-  { n: 'dia', cen: C(.09, .24, .66), hor: C(.62, .76, .95), nub: C(1.02, 1.02, 1.03), som: C(.34, .42, .60), sol: [-46, 42], luz: C(2.3, 2.1, 1.75), est: 0, ciu: 0, tira: .4, aur: 0 },
-  { n: 'ocaso', cen: C(.085, .085, .30), hor: C(1.0, .36, .22), nub: C(.98, .46, .36), som: C(.19, .12, .28), sol: [28, 9], luz: C(2.1, .85, .42), est: .2, ciu: .25, tira: .75, aur: 0 },
+  { n: 'noche', cen: C(.006, .011, .044), hor: C(.040, .062, .165), nub: C(.15, .185, .33), som: C(.016, .022, .064), sol: [-38, 34], luz: C(.52, .62, .95), est: 1, ciu: 1, tira: 1, aur: 0 },
+  { n: 'alba', cen: C(.026, .038, .150), hor: C(.44, .175, .235), nub: C(.52, .27, .36), som: C(.060, .055, .165), sol: [-24, 7], luz: C(1.35, .62, .50), est: .45, ciu: .45, tira: .8, aur: 0 },
+  { n: 'amanecer', cen: C(.050, .115, .36), hor: C(.66, .36, .20), nub: C(.90, .52, .32), som: C(.13, .115, .26), sol: [-30, 17], luz: C(2.5, 1.45, .80), est: 0, ciu: .1, tira: .55, aur: 0 },
+  { n: 'dia', cen: C(.035, .125, .44), hor: C(.30, .46, .68), nub: C(.80, .82, .85), som: C(.17, .245, .42), sol: [-46, 42], luz: C(2.3, 2.1, 1.75), est: 0, ciu: 0, tira: .4, aur: 0 },
+  { n: 'ocaso', cen: C(.040, .046, .20), hor: C(.66, .215, .130), nub: C(.74, .31, .24), som: C(.105, .070, .19), sol: [28, 9], luz: C(2.1, .85, .42), est: .2, ciu: .25, tira: .75, aur: 0 },
   { n: 'aurora', cen: C(.008, .018, .050), hor: C(.045, .10, .17), nub: C(.12, .24, .28), som: C(.016, .030, .065), sol: [34, 40], luz: C(.40, .62, .78), est: 1, ciu: .8, tira: 1, aur: 1 },
 ];
 const LARGO = 2500, G = Math.PI / 180;
@@ -22,7 +22,7 @@ const LARGO = 2500, G = Math.PI / 180;
 export const crea = () => {
   const U = {
     uVolt: f(new THREE.Vector3()), uOjoD: f(new THREE.Vector3()), uT: f(0), uCen: f(C(0, 0, 0)), uHor: f(C(0, 0, 0)), uNub: f(C(0, 0, 0)), uSom: f(C(0, 0, 0)), uSolD: f(new THREE.Vector3(0, 1, 0)), uLuz: f(C(0, 0, 0)),
-    uEst: f(0), uCiu: f(0), uTira: f(1), uAur: f(0), uApaga: f(0), uMar: f(-46),
+    uEst: f(0), uCiu: f(0), uTira: f(1), uAur: f(0), uApaga: f(0), uMar: f(-34),
     tVeta: f(null), tRef: f(null), uRef: f(0), uPlano: f(0), uRes: f(new THREE.Vector2(1, 1)), tSom: f(null), uSomM: f(new THREE.Matrix4()), uSomK: f(0), uFino: f(1),
     uDesP: f([new THREE.Vector4(0, -999, 0, 1), new THREE.Vector4(0, -999, 0, 1)]), uDesC: f([new THREE.Vector3(), new THREE.Vector3()]),
   };
@@ -38,8 +38,9 @@ export const crea = () => {
 
 /* Lo común de todos los sombreadores. */
 export const GLSL = /* glsl */`
-uniform vec3 uVolt,uOjoD,uCen,uHor,uNub,uSom,uSolD,uLuz;uniform float uT,uEst,uCiu,uTira,uAur,uApaga,uMar;
+uniform vec3 uVolt,uCen,uHor,uNub,uSom,uSolD,uLuz;uniform float uT,uEst,uCiu,uTira,uAur,uApaga,uMar;
 vec3 der(vec3 w){return uVolt.z>.5?vec3(uVolt.xy-w.xy,w.z):w;}
+#define uOjoD der(cameraPosition)
 vec3 derN(vec3 n){return uVolt.z>.5?vec3(-n.xy,n.z):n;}
 float azar(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 /* El cielo visto en la dirección d (derecha); ru lo desenfoca. Lo usan la
@@ -49,7 +50,7 @@ vec3 cielo(vec3 d,float ru){
  c+=uLuz*(pow(s,5.)*.055+pow(s,28.)*.16)*smoothstep(-.25,.1,h);
  vec3 n=mix(uSom,uNub,.42+.38*s*s);c=mix(c,mix(n,uHor,.35*smoothstep(-.35,.02,h)),smoothstep(.015+ru*.35,-.05-ru*.35,h));
  float p=mix(5200.,9.,pow(ru,.45));c+=uLuz*pow(s,p)*min(26.,.55+p*.02)*smoothstep(-.12,.0,h);return c;}
-vec3 bruma(vec3 c,vec3 p){vec3 d=p-uOjoD;float l=length(d);d/=l;float k=l*mix(.0030,.0062,smoothstep(12.,-40.,p.y));vec3 q=cielo(vec3(d.x,max(d.y*.5,-.02)+.02,d.z),.45);c=mix(q,c,exp(-k*k));
+vec3 bruma(vec3 c,vec3 p){vec3 d=p-uOjoD;float l=length(d);d/=l;float k=l*mix(.0019,.0052,smoothstep(12.,-40.,p.y));vec3 q=cielo(vec3(d.x,max(d.y*.5,-.02)+.02,d.z),.45);c=mix(q,c,exp(-k*k));
  if(uApaga<0.){float e=p.z-uApaga+sin(p.x*.6+p.y*1.7)*1.6;c*=1.-smoothstep(-1.,5.,e)*.985;c+=vec3(.9,.10,.04)*exp(-abs(e+1.)*1.5)*.5;}return c;}
 `;
 

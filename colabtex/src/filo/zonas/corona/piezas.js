@@ -149,7 +149,7 @@ export const material = (U, calidad) => new THREE.ShaderMaterial({
    vec3 c=col*(1.-me)*(am+uLuz*nl*so*.36);
    vec3 r=reflect(-v,n);float fr=mix(.045,1.,pow(1.-max(dot(n,v),0.),5.)*(1.-ru*.6));vec3 es=cielo(r,ru)*mix(1.,smoothstep(.1,.75,vA),.86)*(r.y>.0?1.:.8);es+=reb*(1.-ao)*.7;if(so<1.)es=min(es,mix(uHor*2.+uCen+uSom,es,so));
    #if CAL > 0
-   vec3 nw=uVolt.z>.5?vec3(-n.xy,n.z):n;float yw=uVolt.z>.5?uVolt.y-vP.y:vP.y;if(uRef>.001&&nw.y>.9&&abs(yw-uPlano)<.05){vec2 su=gl_FragCoord.xy/uRes;su.y=1.-su.y;float on=(lee(p*.33).a-.5)*.012;vec3 q=textureLod(tRef,su+on,min(5.,ru*9.+jun*2.)).rgb;es=mix(es,q,uRef);fr=max(fr,.075);}
+   vec3 nw=uVolt.z>.5?vec3(-n.xy,n.z):n;float yw=uVolt.z>.5?uVolt.y-vP.y:vP.y;if(uRef>.001&&nw.y>.9&&abs(yw-uPlano)<.05){vec2 su=gl_FragCoord.xy/uRes;su.y=1.-su.y;float on=(lee(p*.33).a-.5)*.012;vec3 q=textureLod(tRef,su+on,min(5.,ru*9.+jun*2.)).rgb;es=mix(es,min(q,vec3(3.)),uRef);fr=max(fr,.075);}
    #endif
    vec3 f0=mix(vec3(fr),col*mix(1.,1.25,pow(1.-max(dot(n,v),0.),4.)),me);c+=es*f0*(me>.5?mix(.55,1.,ao):1.);
    for(int i=0;i<2;i++){vec3 d=der(uDesP[i].xyz)-vP;float e=length(d);c+=(col*.5+.06)*uDesC[i]*max(dot(n,d/e)*.8+.2,0.)*pow(max(0.,1.-e/uDesP[i].w),2.)*.6;}
