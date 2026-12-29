@@ -179,3 +179,7 @@ test('tapitas: una pelota lenta que cruza la línea es gol, nunca queda parada e
   const t=m.q[x<0?6:0];t.x=P.x-x*70;t.y=y;tpSimula(m,{i:x<0?6:0,dx:x,dy:0,f:v/1000});
   assert.ok(m.gol>=0||(P.x>=0&&P.x<=1200),x+' '+v+' '+y+' quedó en '+P.x);}
 });
+test('tapitas: el límite de tiros crece con los goles y el robot respeta sus estilos',()=>{
+ assert.deepEqual([2,3,5].map(g=>{const p=sala(1);p.goles=g;return lista(p).limite}),[70,100,160]);
+ const e=lista(sala(1)),r=rng(5);for(let s=-1;s<5;s++){const t=tpPiensa(e.mesa,0,'dificil',r,1,1,s);assert.ok(t.i>=0&&t.i<6&&t.f>=.1&&t.f<=1&&Math.abs(Math.hypot(t.dx,t.dy)-1)<.01)}
+});

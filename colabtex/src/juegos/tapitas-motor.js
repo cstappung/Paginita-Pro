@@ -36,8 +36,10 @@ export const TP = {
 export const TP_MINIMA = 0.1;
 export const TP_GOLES = [2, 3, 5];
 export const TP_TURNOS = [15, 25, 40, 0];
-export const TP_LIMITE = 70;      // tiros: ahí gana quien va arriba…
-export const TP_TOPE = 110;       // …y, empatados, hay gol de oro hasta aquí
+/* Tiros, según los goles que se piden: ahí gana quien va arriba, y empatados
+   hay gol de oro por 40 más. Con 70 fijos, a 5 goles casi nadie llegaba. */
+export const tpLimite = goles => (goles <= 2 ? 70 : goles === 3 ? 100 : 160);
+const ORO = 40;
 export const TP_FALTAS = 3;       // turnos seguidos sin jugar para perder
 export const TP_ALINEA_MS = 45000;
 export const TP_FESTEJO_MS = 3600;
@@ -51,10 +53,10 @@ export const TP_SAQUE = 0.55;
    al centro, o dos a la misma distancia. Lo revisa `tapitas.test.cjs`. */
 export const TP_FORMAS = [
   { id: "clasica", n: "Clásica", t: "2-2-1", d: "Equilibrada", p: [[75, 380], [210, 265], [210, 495], [380, 190], [380, 570], [455, 380]] },
-  { id: "ataque", n: "Ataque", t: "1-2-2", d: "Todo adelante", p: [[75, 380], [190, 380], [280, 190], [280, 570], [420, 270], [420, 490]] },
+  { id: "ataque", n: "Ataque", t: "1-2-2", d: "Todo adelante", p: [[75, 380], [200, 380], [240, 230], [240, 530], [440, 250], [440, 510]] },
   { id: "muralla", n: "Muralla", t: "3-2", d: "Cierra atrás", p: [[75, 380], [215, 200], [195, 380], [215, 560], [410, 270], [410, 490]] },
   { id: "candado", n: "Candado", t: "4-1", d: "Casi no pasa nada", p: [[75, 380], [240, 110], [150, 250], [150, 510], [240, 650], [430, 380]] },
-  { id: "equis", n: "Equis", t: "2-1-2", d: "Dueña del medio", p: [[75, 380], [200, 210], [200, 550], [330, 380], [440, 240], [440, 520]] },
+  { id: "equis", n: "Equis", t: "2-1-2", d: "Dueña del medio", p: [[75, 380], [180, 220], [180, 540], [330, 380], [440, 240], [440, 520]] },
   { id: "tridente", n: "Tridente", t: "2-3", d: "Tres en punta", p: [[75, 380], [205, 250], [205, 510], [440, 180], [420, 380], [440, 580]] }
 ];
 
@@ -261,7 +263,7 @@ function inicial(p) {
 }
 function arranca(S) {
   S.forma = S.listo.map((x, k) => (S.eligio[k] ? S.forma[k] : x.f)); S.equipo = S.listo.map(x => x.e);
-  S.mesa = tpMesa(S.forma[0], S.forma[1]); S.t = S.sale; S.espera = 1200;
+  S.mesa = tpMesa(S.forma[0], S.forma[1]); S.puesta = S.forma; S.t = S.sale; S.espera = 1200;
 }
 /* La hora límite de lo que se está esperando (0 = sin reloj). */
 function plazo(S, o) {
@@ -333,14 +335,14 @@ function aplica(S0, j, eq, o) {
     S.goles = S.goles.slice(); S.goles[g]++;
     S.ultima.contra = g !== b;
     S.hist = S.hist.concat({ b: g, uid: j.uid, contra: g !== b, i: tiro.i, tiro: S.tiros, banda: r.bandaP, palo: r.palo, pases: S0.pases, lejos: tiro.f, m: S.goles.slice() });
-    S.mesa = tpMesa(S.forma[0], S.forma[1]);
+    S.mesa = tpMesa(S.forma[0], S.forma[1]); S.puesta = S.forma;
     S.t = 1 - g;                               // saca quien recibió el gol
     S.espera += TP_FESTEJO_MS;
     if (S.goles[g] >= o.goles) { S.ganador = gana(eq, g, o.dos); S.motivo = "goles"; return S; }
-    if (S.tiros > TP_LIMITE) { S.ganador = gana(eq, S.goles[0] > S.goles[1] ? 0 : 1, o.dos); S.motivo = "oro"; return S; }
+    if (S.tiros > tpLimite(o.goles)) { S.ganador = gana(eq, S.goles[0] > S.goles[1] ? 0 : 1, o.dos); S.motivo = "oro"; return S; }
   }
-  if (S.tiros >= TP_LIMITE && S.goles[0] !== S.goles[1]) { S.ganador = gana(eq, S.goles[0] > S.goles[1] ? 0 : 1, o.dos); S.motivo = "reloj"; }
-  else if (S.tiros >= TP_TOPE) { S.ganador = ""; S.motivo = "empate"; }
+  if (S.tiros >= tpLimite(o.goles) && S.goles[0] !== S.goles[1]) { S.ganador = gana(eq, S.goles[0] > S.goles[1] ? 0 : 1, o.dos); S.motivo = "reloj"; }
+  else if (S.tiros >= tpLimite(o.goles) + ORO) { S.ganador = ""; S.motivo = "empate"; }
   return S;
 }
 
@@ -370,8 +372,8 @@ export function tpReduce(p, jugadas, uids, listos = true) {
     fase: !listos ? "espera" : fin ? "fin" : "jugando", etapa: S.t < 0 ? "alinea" : "juego",
     turno: jugando && S.t >= 0 ? tirador(S, eq, S.t) : "", bando, asientos: jefes, dos: o.dos, bandos: eq, fuera: S.fuera,
     sigue: eq.map((l, k) => tirador(S, eq, k)), nombresEq: { a: (TP_EQUIPOS[S.equipo[0]] || {}).n, b: (TP_EQUIPOS[S.equipo[1]] || {}).n }, puntos, goles: S.goles, meta: o.goles, guia: o.guia, segundos: o.turno,
-    mesa: S.mesa, forma: S.forma, equipo: S.equipo, listo: S.listo, hist: S.hist, datos: S.datos, saque: S.saque, pases: S.pases, movs: S.movs, tiros: S.tiros,
-    oro: S.tiros >= TP_LIMITE, faltas: S.faltas, ultima: S.ultima, plazo: jugando ? plazo(S, o) : 0,
+    mesa: S.mesa, puesta: S.puesta || S.forma, forma: S.forma, equipo: S.equipo, listo: S.listo, hist: S.hist, datos: S.datos, saque: S.saque, pases: S.pases, movs: S.movs, tiros: S.tiros,
+    limite: tpLimite(o.goles), oro: S.tiros >= tpLimite(o.goles), faltas: S.faltas, ultima: S.ultima, plazo: jugando ? plazo(S, o) : 0,
     ganador: S.ganador, motivo: S.motivo
   };
   if (jugando && S.t < 0) est.debe = jefes.filter((x, k) => !S.listo[k]);

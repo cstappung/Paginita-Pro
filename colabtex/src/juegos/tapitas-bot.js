@@ -8,12 +8,23 @@ import { TP, tpClona, tpSimula, tpRadio } from "./tapitas-motor.js";
 export const TP_NIVELES = {
   facil: { n: "Fácil", prueba: 10, tiembla: 0.1 },
   normal: { n: "Normal", prueba: 20, tiembla: 0.07 },
-  dificil: { n: "Difícil", prueba: 45, tiembla: 0.045 },
-  experto: { n: "Experto", prueba: 130, tiembla: 0.012, piensa: 1 }
+  dificil: { n: "Difícil", prueba: 45, tiembla: 0.045, piensa: 3 },
+  experto: { n: "Experto", prueba: 130, tiembla: 0.012, piensa: 6 }
 };
 
+/* Cómo le gusta jugar: cambia qué tiros busca, no cuánto sabe. `banda` es la
+   parte de tiros que prueba por la banda, `pase` lo que valora seguir y
+   `cuida` cuánto le teme a la respuesta. */
+export const TP_ESTILOS = [
+  { d: ", que va directo al arco", banda: 0.18, pase: 40, cuida: 0.7 },
+  { d: ", que busca el pase", banda: 0.25, pase: 170, cuida: 1 },
+  { d: ", que juega por la banda", banda: 0.6, pase: 60, cuida: 1 },
+  { d: ", que cuida su arco", banda: 0.3, pase: 60, cuida: 1.9 }
+];
+const SIN = { banda: 0.3, pase: 60, cuida: 1 };
+
 /* Qué tan buena queda la cancha para el bando `b` (que ataca el arco `ax`). */
-function valor(m, b, sigo) {
+function valor(m, b, sigo, E) {
   if (m.gol >= 0) return m.gol === b ? 5000 : -5000;
   const P = m.q[12], ax = b === 0 ? TP.L : 0, dx = 1 - Math.abs(ax - P.x) / TP.L;
   let v = dx * 420 - Math.abs(P.y - TP.W / 2) * 0.12;
@@ -24,19 +35,19 @@ function valor(m, b, sigo) {
     const ux = P.x - q.x, uy = P.y - q.y, ul = Math.sqrt(ux * ux + uy * uy) || 1;
     const vx = gx - P.x, vy = TP.W / 2 - P.y, vl = Math.sqrt(vx * vx + vy * vy) || 1;
     const c = (ux * vx + uy * vy) / (ul * vl);
-    if (c > 0.75) v += (sigo ? (mio ? 150 : -20) : mio ? 26 : -120) * (c - 0.75) * 4 * (1 - Math.min(1, ul / 900)) * (1 - Math.min(1, vl / 1300) * 0.6);
+    if (c > 0.75) v += (sigo ? (mio ? 150 : -20) : mio ? 26 : -120 * E.cuida) * (c - 0.75) * 4 * (1 - Math.min(1, ul / 900)) * (1 - Math.min(1, vl / 1300) * 0.6);
   }
-  return v + (sigo ? 60 : 0);
+  return v + (sigo ? E.pase : 0);
 }
 
 /* Un tiro con intención, sin saber si sirve: una tapa al azar que manda la
    pelota al arco, por banda o a donde caiga. */
-function apunta(mesa, b, azar, tope) {
+function apunta(mesa, b, azar, tope, banda = 0.3) {
   const P = mesa.q[12], ax = b === 0 ? TP.L + 30 : -30;
   const i = Math.floor(azar() * 6), q = mesa.q[b * 6 + i], s = tpRadio(b * 6 + i) + TP.RP;
   /* Adónde se quiere mandar la pelota: al arco, directo o por banda, o a donde caiga. */
   const mod = azar(), ty = TP.W / 2 + (azar() - 0.5) * TP.ARCO * 0.8;
-  const by = mod < 0.6 ? ty : mod < 0.9 ? (azar() < 0.5 ? 2 * TP.RP - ty : 2 * (TP.W - TP.RP) - ty) : azar() * TP.W;
+  const by = mod < 0.9 - banda ? ty : mod < 0.9 ? (azar() < 0.5 ? 2 * TP.RP - ty : 2 * (TP.W - TP.RP) - ty) : azar() * TP.W;
   const tx = ax - P.x, tyy = by - P.y, tl = Math.sqrt(tx * tx + tyy * tyy) || 1;
   let dx = P.x - tx / tl * s * 0.98 - q.x, dy = P.y - tyy / tl * s * 0.98 - q.y;
   const l = Math.sqrt(dx * dx + dy * dy) || 1;
@@ -45,22 +56,22 @@ function apunta(mesa, b, azar, tope) {
 }
 /* Un tiro para `b`: `{i, dx, dy, f}`, con `i` de 0 a 5. `azar` da 0–1 y
    `pases` dice si un pase todavía le daría otro tiro. */
-export function tpPiensa(mesa, b, nivel = "normal", azar = Math.random, tope = 1, pases = 1) {
+export function tpPiensa(mesa, b, nivel = "normal", azar = Math.random, tope = 1, pases = 1, estilo = -1) {
   const N = TP_NIVELES[nivel] || TP_NIVELES.normal;
-  const vistos = [];
+  const E = TP_ESTILOS[estilo] || SIN, vistos = [];
   for (let k = 0; k < N.prueba; k++) {
-    const t = apunta(mesa, b, azar, tope), m = tpClona(mesa);
+    const t = apunta(mesa, b, azar, tope, E.banda), m = tpClona(mesa);
     const sigo = tpSimula(m, { ...t, i: t.i + b * 6 }).pase >= 0 && !!pases && tope === 1;
-    const v = valor(m, b, sigo) + azar();
+    const v = valor(m, b, sigo, E) + azar();
     vistos.push({ v, t, m, sigo });
   }
   vistos.sort((x, y) => y.v - x.v);
-  /* El experto mira además qué le pueden contestar: de sus mejores tiros
-     descarta los que le dejan el gol servido al otro. */
-  if (N.piensa && vistos[0].v < 4000) for (const x of vistos.slice(0, 6)) {
+  /* Los dos de arriba miran además qué le pueden contestar: de sus mejores tiros
+     descartan los que le dejan el gol servido al otro. */
+  if (N.piensa && vistos[0].v < 4000) for (const x of vistos.slice(0, N.piensa)) {
     if (x.sigo) { let bien = 0; for (let k = 0; k < 14; k++) { const c = tpClona(x.m), y = apunta(c, b, azar, 1); tpSimula(c, { ...y, i: y.i + b * 6 }); if (c.gol === b) bien += 90; } x.v += Math.min(700, bien); continue; }
     let peor = 0;
-    for (let k = 0; k < 14; k++) { const c = tpClona(x.m), y = apunta(c, 1 - b, azar, 1); tpSimula(c, { ...y, i: y.i + (1 - b) * 6 }); if (c.gol === 1 - b) peor += 130; }
+    for (let k = 0; k < 14; k++) { const c = tpClona(x.m), y = apunta(c, 1 - b, azar, 1); tpSimula(c, { ...y, i: y.i + (1 - b) * 6 }); if (c.gol === 1 - b) peor += 130 * E.cuida; }
     x.v -= peor;
   }
   const mejor = vistos.reduce((x, y) => (y.v > x.v ? y : x));

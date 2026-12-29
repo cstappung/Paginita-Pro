@@ -53,8 +53,18 @@ Pruebas: `tests/tapitas.test.cjs`.
   compañero la formación (`forma`, `S.eligio`).
 - Si se toca `TP`, `TP_FORMAS` o el robot, volver a medir con partidos de
   robots, 150 o más por formación y en Difícil **y** Experto (el orden cambia
-  entre niveles). Hoy: entre 44 y 56 %, 0 goles de saque, y cada nivel le gana
-  al de abajo entre 75 y 87 %.
+  entre niveles). Hoy: entre 45 y 54 %, 0 goles de saque, y cada nivel le gana
+  al de abajo entre 81 y 90 %.
+- **El aviso de pase sale de `tpSimula` entero** (en `traza()`), no del trozo
+  dibujado: con el trozo, uno de cada cuatro avisos era falso.
+- **El límite de tiros crece con los goles** (`tpLimite`: 70, 100, 160; gol de
+  oro por 40 más). Con 70 fijos, a 5 goles casi nadie llegaba.
+- **La cancha no cambia de tamaño con el dedo puesto** (`debe` en `ajusta()`) y
+  la fila de abajo mide fijo en el celular: el texto cambia de largo al tocar.
+- Apretar antes del turno se guarda (`pre`, `adelanta()`) y parte solo.
+- El robot tiene cuatro niveles y además un estilo (`TP_ESTILOS`), que cambia
+  qué tiros busca y no cuánto sabe. En la práctica está la **Copa** (cuatro
+  rondas, `RONDAS` en `tapitas-main.js`), guardada en el equipo.
 - Lo que se ve al apuntar es lo que se tira: `afina()` cambia `tira.dir`, y la
   guía y el tiro leen ese mismo valor.
 - La línea guía corre la física de verdad (`traza()`): si se cambia el motor

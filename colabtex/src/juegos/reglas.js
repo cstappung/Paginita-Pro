@@ -233,7 +233,7 @@ const REGLAS = {
         "Al arco solo entra la pelota: tus tapas pueden defender la línea, pero no meterse adentro."
       ])],
       ["El reloj", "La sala puede dar 15, 25 o 40 segundos por tiro. Si se acaban, pierdes el turno; con <b>tres turnos seguidos</b> sin tirar pierdes el partido."],
-      ["Si se alarga", "A los 70 tiros gana quien vaya arriba. Si van empatados sigue con <b>gol de oro</b>, y a los 110 tiros es empate."],
+      ["Si se alarga", "Hay un máximo de tiros: 70 si juegan a 2 goles, 100 a 3 y 160 a 5. Ahí gana quien vaya arriba. Si van empatados sigue con <b>gol de oro</b>, y 40 tiros después es empate."],
       ["Practicar", "Desde el salón puedes jugar contra el robot (fácil, normal o difícil) o de a dos en el mismo equipo, sin cuenta."]
     ]
   },

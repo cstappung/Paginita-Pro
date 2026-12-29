@@ -3,7 +3,7 @@
  * registro de jugadas en la memoria de la página en vez de en Firebase:
  * por eso pesa poco y no pide cuenta. */
 import { tpReduce, tpKits, TP_EQUIPOS, TP_SAQUE, TP_PASES } from "./juegos/tapitas-motor.js";
-import { tpPiensa, TP_NIVELES } from "./juegos/tapitas-bot.js";
+import { tpPiensa, TP_NIVELES, TP_ESTILOS } from "./juegos/tapitas-bot.js";
 import { TAPITAS } from "./juegos/tapitas-musica.js";
 import { pintaCancha, pintaRedes, pintaTapa, pintaBrillo, pintaSombra, pintaBola, bolaQuieta } from "./juegos/tapitas-vista.js";
 import { tpLetra } from "./juegos/tapitas-estilo.js";
@@ -33,12 +33,22 @@ try { op = { ...op, ...JSON.parse(localStorage.getItem(LL)) }; } catch (e) { /* 
 let p = null, est = null, ctl = null, espera = 0, finT = 0, partidos = 0;
 const local = () => op.rival === "dos" || op.rival === "cuatro";
 
+/* La copa: cuatro rivales, cada uno más difícil que el anterior. Vive en el
+   equipo de quien juega; perder la termina. */
+const RONDAS = [["facil", "Octavos"], ["normal", "Cuartos"], ["dificil", "Semifinal"], ["experto", "Final"]];
+let copa = null;
+try { copa = JSON.parse(localStorage.getItem(LL + ".copa")); if (!copa || !(copa.r >= 0 && copa.r < 4) || !Array.isArray(copa.riv)) copa = null; } catch (e) { /* sin copa */ }
+const guardaCopa = () => { try { copa ? localStorage.setItem(LL + ".copa", JSON.stringify(copa)) : localStorage.removeItem(LL + ".copa"); } catch (e) { /* nada */ } };
+function nuevaCopa() { const riv = []; while (riv.length < 4) { const e = Math.floor(Math.random() * PAISES); if (!riv.includes(e)) riv.push(e); } copa = { r: 0, riv, e: -1 }; guardaCopa(); }
+const enCopa = () => !!(p && p.copa), nivel = () => (enCopa() ? RONDAS[p.copa.r][0] : op.rival);
+
 const LISTAS = {
-  rival: [...Object.keys(TP_NIVELES).map(k => [k, TP_NIVELES[k].n]), ["dos", "Dos aquí mismo"], ["cuatro", "Cuatro aquí mismo"]],
+  rival: [...Object.keys(TP_NIVELES).map(k => [k, TP_NIVELES[k].n]), ["copa", "Copa"], ["dos", "Dos aquí"], ["cuatro", "Cuatro aquí"]],
   goles: [[2, "2"], [3, "3"], [5, "5"]], guia: [[1, "Con guía"], [0, "Sin guía"]]
 };
 function pintaMenu() {
   for (const k in LISTAS) $("o-" + k).innerHTML = LISTAS[k].map(([v, t]) => `<button type="button" role="radio" aria-checked="${String(op[k]) === String(v)}" data-k="${k}" data-v="${v}" tabindex="${String(op[k]) === String(v) ? 0 : -1}">${t}</button>`).join("");
+  $("jugar").textContent = op.rival === "copa" ? (copa && copa.r ? "Seguir la copa: " + RONDAS[copa.r][1] : "Jugar la copa") : "Jugar";
   const g = guardado(); $("sigue").hidden = !g;
   if (g) { const u = Object.keys(g.p.jugadores), e = tpReduce(g.p, g.p.lista, u); $("sigue").innerHTML = `Seguir el partido <span>${TP_EQUIPOS[e.equipo[0]].n} ${e.goles[0]}–${e.goles[1]} ${TP_EQUIPOS[e.equipo[1]].n}</span>`; }
 }
@@ -56,9 +66,9 @@ function mete(j) {
 function robot() {
   clearTimeout(espera);
   if (local() || est.fase !== "jugando") return;
-  if (est.etapa === "alinea") { if (!est.listo[1]) { let e = est.listo[0] ? est.listo[0].e : 0; e = (e + 1 + Math.floor(Math.random() * (PAISES - 1))) % PAISES; if (est.listo[0]) espera = setTimeout(() => mete({ t: "listo", uid: "bot", e, f: Math.floor(Math.random() * 6), at: Date.now() }), 350); } return; }
+  if (est.etapa === "alinea") { if (!est.listo[1]) { const mio = est.listo[0] ? est.listo[0].e : 0; let e = (mio + 1 + Math.floor(Math.random() * (PAISES - 1))) % PAISES; if (enCopa()) { e = p.copa.riv[p.copa.r]; if (e === mio) e = (e + 1) % PAISES; } if (est.listo[0]) espera = setTimeout(() => mete({ t: "listo", uid: "bot", e, f: Math.floor(Math.random() * 6), at: Date.now() }), 350); } return; }
   if (est.turno !== "bot") return;
-  espera = setTimeout(() => { if (ctl.ocupado()) return robot(); mete({ t: "tiro", uid: "bot", ...tpPiensa(est.mesa, 1, op.rival, Math.random, est.saque ? TP_SAQUE : 1, est.pases < TP_PASES), at: Date.now() }); }, 650);
+  espera = setTimeout(() => { if (ctl.ocupado()) return robot(); mete({ t: "tiro", uid: "bot", ...tpPiensa(est.mesa, 1, nivel(), Math.random, est.saque ? TP_SAQUE : 1, est.pases < TP_PASES, p.estilo), at: Date.now() }); }, 650);
 }
 /* El partido queda guardado en el equipo: ir al menú, recargar o contestar
    el teléfono no lo pierde. */
@@ -66,16 +76,20 @@ function guarda() { try { p && !p.fin && est.tiros ? localStorage.setItem(LL + "
 function guardado() { try { const x = JSON.parse(localStorage.getItem(LL + ".partido")); return x && x.p && Array.isArray(x.p.lista) && x.p.jugadores.yo ? x : null; } catch (e) { return null; } }
 /* `con`: un partido guardado; `mismos`: la revancha, con los equipos de recién. */
 function parte(con, mismos) {
-  const listos = mismos && est ? est.asientos.map((u, k) => ({ t: "listo", uid: u, e: est.equipo[k], f: est.forma[k], at: Date.now() })) : [];
+  const listos = mismos && est ? est.asientos.filter(u => u !== "bot" || op.rival !== "copa").map((u, k) => ({ t: "listo", uid: u, e: est.equipo[k], f: est.forma[k], at: Date.now() })) : [];
   cierra(); cierraDemo(); try { localStorage.setItem(LL, JSON.stringify(op)); } catch (e) { /* nada */ }
   $("menu").hidden = true; $("fin").hidden = true; $("campo").hidden = false; $("aMenu").hidden = false;
   document.body.classList.add("jugando");
   if (con) op = { ...op, ...con.op };
-  p = con ? con.p : { juego: "tapitas", semilla: partidos++, goles: op.goles, guia: op.guia, turno: 0, lista: listos, cupo: op.rival === "cuatro" ? 4 : 2, jugadores: op.rival === "cuatro" ? { yo: { nombre: "Jugador 1" }, tres: { nombre: "Jugador 3" }, dos: { nombre: "Jugador 2" }, cuatro: { nombre: "Jugador 4" } } : local() ? { yo: { nombre: "Jugador 1" }, dos: { nombre: "Jugador 2" } } : { yo: { nombre: "Tú" }, bot: { nombre: "Robot" } } };
-  ctl = crearTapitas({ uid: "yo", local: local(), margen: 6, jugar: mete, salidaFx, ahora: () => Date.now(), terminar: acaba, listo: () => { if (est.fase === "fin") muestraFin(); } });
+  if (!con && op.rival === "copa" && !copa) nuevaCopa();
+  p = con ? con.p : { estilo: Math.floor(Math.random() * TP_ESTILOS.length), copa: op.rival === "copa" ? { r: copa.r, riv: copa.riv } : null, juego: "tapitas", semilla: partidos++, goles: op.goles, guia: op.guia, turno: 0, lista: listos, cupo: op.rival === "cuatro" ? 4 : 2, jugadores: op.rival === "cuatro" ? { yo: { nombre: "Jugador 1" }, tres: { nombre: "Jugador 3" }, dos: { nombre: "Jugador 2" }, cuatro: { nombre: "Jugador 4" } } : local() ? { yo: { nombre: "Jugador 1" }, dos: { nombre: "Jugador 2" } } : { yo: { nombre: "Tú" }, bot: { nombre: "Robot" } } };
+  ctl = crearTapitas({ uid: "yo", etiqueta: enCopa() ? RONDAS[p.copa.r][1] : "", apodo: local() ? "" : (TP_ESTILOS[p.estilo] || { d: "" }).d, local: local(), margen: 6, jugar: mete, salidaFx, ahora: () => Date.now(), terminar: acaba, listo: () => { if (est.fase === "fin") muestraFin(); } });
   ctl.montar($("campo")); reduce(); ctl.actualizar(p, est); window.scrollTo(0, 0); robot();
 }
-function acaba() { p.fin = { at: Date.now() }; guarda(); if (!ctl.ocupado()) muestraFin(); }
+function acaba() {
+  if (enCopa() && est.ganador) { copa = est.ganador === "yo" && p.copa.r < 3 ? { r: p.copa.r + 1, riv: p.copa.riv } : null; guardaCopa(); }
+  p.fin = { at: Date.now() }; guarda(); if (!ctl.ocupado()) muestraFin();
+}
 const COPA = `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M13 7H35V18A11 11 0 0 1 13 18Z" fill="#ffcf3f" stroke="#8a5a00" stroke-width="2.4"/><path d="M13 10H6C6 18 9 21 15 22M35 10H42C42 18 39 21 33 22" fill="none" stroke="#e0a11f" stroke-width="3.4" stroke-linecap="round"/><path d="M21 28H27V35H21Z" fill="#e0a11f"/><path d="M14 35H34V42H14Z" fill="#8a4b22" stroke="#4c2913" stroke-width="2"/><path d="M18 11V17" stroke="#fff8d8" stroke-width="3" stroke-linecap="round"/></svg>`;
 function muestraFin() {
   clearTimeout(finT);
@@ -86,11 +100,19 @@ function muestraFin() {
     $("finT").textContent = !g ? "Empate" : local() ? `¡Ganó ${k[gana].n}!` : g === "yo" ? "¡Ganaste!" : "Ganó el robot";
     $("finM").innerHTML = [0, 1].map(b => `<div class="${b === gana ? "gan" : ""}"><span>${b === gana ? COPA : ""}</span><canvas></canvas><b>${k[b].n}</b><small translate="no">${n(est.asientos[b])}</small></div>`).join(`<strong>${est.goles[0]}<i>–</i>${est.goles[1]}</strong>`);
     $("finM").querySelectorAll("canvas").forEach((c, b) => copia(c, icono(k[b])));
+    /* La llave: lo ganado, dónde va y lo que falta. */
+    const R = enCopa() ? p.copa.r : -1, campeon = R === 3 && g === "yo";
+    $("finC").hidden = R < 0;
+    if (R >= 0) {
+      if (campeon) $("finT").textContent = "¡Campeón!"; else if (g === "yo") $("finT").textContent = "¡A " + ["", "cuartos", "la semifinal", "la final"][R + 1] + "!"; else if (g) $("finT").textContent = "Fuera en " + ["octavos", "cuartos", "semifinal", "la final"][R];
+      $("finC").innerHTML = RONDAS.map(([, n], i) => `<li class="${i < R || (i === R && g === "yo") ? "ok" : i === R && g ? "no" : ""}"><canvas></canvas><span>${n}</span></li>`).join("");
+      $("finC").querySelectorAll("canvas").forEach((c, i) => copia(c, icono(TP_EQUIPOS[p.copa.riv[i]])));
+    }
     const d = est.datos, fila = (t, a, b) => `<li><b>${a}</b><span>${t}</span><b>${b}</b></li>`;
     $("finS").innerHTML = fila("Tiros", d[0].tiros, d[1].tiros) + fila("Tocaron la pelota", d[0].toques, d[1].toques) + fila("Pases", d[0].pases, d[1].pases) + fila("Al palo", d[0].palos, d[1].palos) + fila("Goles por banda", ...[0, 1].map(b => est.hist.filter(h => h.b === b && h.banda && !h.contra).length));
     const cs = bien ? [k[gana].a, k[gana].b, "#ffd84a", "#fff"] : [];
     $("lluvia").innerHTML = cs.length ? Array.from({ length: 70 }, (x, i) => `<i style="left:${(i * 37.7) % 100}%;background:${cs[i % 4]};animation-delay:${-((i * 0.61) % 4).toFixed(2)}s;animation-duration:${2.6 + (i % 7) * 0.3}s"></i>`).join("") : "";
-    $("otra").textContent = g && !bien ? "Revancha" : "Jugar otra";
+    $("otra").textContent = R >= 0 ? (campeon || (g && g !== "yo") ? "Nueva copa" : !g ? "Repetir el partido" : "Siguiente rival") : g && !bien ? "Revancha" : "Jugar otra";
     $("fin").hidden = false; $("otra").focus({ preventScroll: true });
   }, 700);
 }
