@@ -1980,3 +1980,22 @@ dialog .filtros button {
 /* Mientras se mueven los rodillos solo se muestra el saldo de la máquina. */
 body:has(.tragaperras[open]) #marcador {visibility:hidden}
 .tienda .cuerpo p {text-wrap:pretty}
+
+#modal.derrota {
+  background: linear-gradient(#211322, #0b0b18 65%);
+  border-color:#78414a;
+  box-shadow:0 0 0 5px #090714, 0 0 54px #180311;
+}
+#modal.derrota::backdrop {background:#050410de}
+.derrota h2 {color:#ffae95; text-shadow:0 2px #631e31}
+.derrota .primario {background:#efae86; border-color:#ffe1bd}
+@media (prefers-reduced-motion:no-preference) {
+  #modal.derrota[open] {animation:despedida .42s ease-out}
+  .seleccion .carta.legendaria .marco {animation:corona .66s ease-out}
+}
+@keyframes despedida {from {opacity:0} to {opacity:1}}
+@keyframes corona {
+  0% {transform:scale(.78);filter:brightness(1.65)}
+  48% {transform:scale(1.11)}
+  100% {transform:scale(1);filter:brightness(1)}
+}

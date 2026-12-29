@@ -85,8 +85,18 @@ const arcos = [
 ];
 const { sin, cos, PI } = Math;
 const fuerza = [0, 0.35, 0.8, 1, 0.92, 0.65, 0.24, 0];
-export function preparar({ cortar, pintar }, h) {
+export function preparar({ cortar, pintar }, h, m) {
   const [x, y, arma, cadera, centro, [bx, by, ...brazo]] = reparto[h];
+  if (m === -3 && h === 4)
+    cortar(
+      'frasco',
+      192,
+      117,
+      [
+        181, 63, 201, 63, 199, 76, 191, 81, 191, 94, 205, 95, 224, 108, 224, 147, 166, 147, 166, 104, 184, 94,
+        186, 79, 177, 76,
+      ],
+    );
   cortar('arma', x, y, arma);
   if (h === 3) cortar('resto', 0, 0, [0, 215, 70, 210, 78, 256, 0, 256]);
   cortar('mano', bx, by, brazo);
@@ -99,6 +109,103 @@ export function preparar({ cortar, pintar }, h) {
   if (h === 3) cortar('cinta', 94, 100, [0, 0, 97, 0, 100, 23, 81, 65, 106, 120, 0, 138]);
   if (h === 7) cortar('cola', 109, 55, [0, 0, 128, 0, 118, 52, 89, 63, 70, 110, 0, 145]);
   return (g, k, pista) => {
+    if (pista === 6) {
+      // El peso pasa de los talones a la rodilla. El segundo esfuerzo se
+      // queda a medio camino y el hombro cede antes de que caiga el arma.
+      const golpe = Math.max(0, k - 15);
+      const suelo = [0, 0.09, 0.27, 0.55, 0.88, 1, 0.96, 0.99, 1][golpe];
+      k = Math.min(k, 15);
+      const flexion =
+        [0, 0.06, 0.3, 0.78, 1, 0.97, 0.9, 0.72, 0.48, 0.34, 0.37, 0.43, 0.63, 0.9, 1, 1][k] *
+        (1 - 0.84 * suelo);
+      const inclina =
+        [0, -0.2, -0.12, 0.08, 0.29, 0.33, 0.27, 0.14, 0.02, -0.06, -0.04, 0.01, 0.15, 0.3, 0.47, 0.6][k] *
+        (1 - 0.86 * suelo);
+      const brazo = [
+        0, 0.25, 0.46, 0.7, 0.86, 0.88, 0.6, 0.32, -0.1, -0.48, -0.42, -0.26, 0.12, 0.52, 0.85, 1,
+      ][k];
+      const alcance = [0.9, 0.94, 1.13, 0.41, 0.91, 1.21, 0.26, 0.16][h];
+      const fondo = (242 - cadera) * 0.83 * flexion;
+      const cede = Math.max(0, (k - 11) / 4);
+      const rodilla = flexion * (falda ? 0.12 : 0.56);
+      const tela = ropa[h];
+      g.save();
+      // El lado de caída y la postura de las piernas cambian con el
+      // peso del equipo. La espada y el arco descansan a ras del suelo.
+      if (h === 1 || h === 5 || h === 6) {
+        g.translate(256, 0);
+        g.scale(-1, 1);
+      }
+      const pivote = centro - 16 * flexion - 9 * cede;
+      const altura = [167, 175, 173, 171, 181, 158, 164, 157][h];
+      g.translate(pivote * (1 - suelo) + 60 * suelo, (cadera + fondo) * (1 - suelo) + altura * suelo);
+      g.rotate([1.57, 1.36, 1.41, 1.49, 1.49, 1.49, 1.43, 1.58][h] * suelo);
+      const pierna = [0.82, 0.16, 0.3, 0.62, 0.5, 0.94, 0.5, 0.23][h];
+      g.translate(-centro, -cadera);
+      for (const lado of [-1, 1]) {
+        g.fillStyle = tela;
+        g.fillRect(centro + lado * 28 - 21, cadera - 19, 42, 32);
+        pintar(
+          g,
+          lado < 0 ? 'izq' : 'der',
+          lado < 0 ? rodilla - pierna * suelo : -0.33 * rodilla,
+          lado * 4 * flexion,
+          -4 * flexion,
+          1,
+          1 - 0.61 * flexion,
+        );
+      }
+      g.translate(centro, cadera);
+      g.rotate(inclina);
+      g.translate(-centro, -cadera);
+      pintar(g, 'capa', -0.25 * flexion + 0.55 * suelo);
+      pintar(g, 'cinta', -0.28 * flexion);
+      pintar(g, 'cola', -0.21 * flexion);
+      if (h === 3) {
+        g.fillStyle = '#722519';
+        g.fillRect(92, 168, 77, 36);
+      }
+      pintar(g, 'cuerpo');
+      if (golpe >= 2) {
+        const ojos = [
+          [145, 100, 30],
+          [116, 96, 27],
+          [122, 91, 24],
+          [151, 110, 31],
+          [120, 88, 26],
+          [100, 71, 34],
+          [106, 90, 24],
+          [132, 108, 18],
+        ][h];
+        for (const u of [ojos[0], ojos[0] + ojos[2]]) {
+          g.fillStyle = '#ffbc8a';
+          g.fillRect(u - 6, ojos[1] - 7, 12, 14);
+          g.fillStyle = '#481d35';
+          g.fillRect(u - 7, ojos[1], 14, 3);
+        }
+      }
+      const reposo = [-0.87, -0.96, -1.47, -0.66, -0.85, -0.72, -1.38, -0.16][h];
+      pintar(g, 'mano', -0.48 * flexion + 0.32 * cede + reposo * suelo, 20 * suelo, 6 * flexion);
+      const ang =
+        (brazo * alcance - inclina * (h === 7 ? 1 : 0.45)) * (1 - suelo) +
+        [-1, -0.5, -0.51, -0.98, -0.9, -0.45, -0.1, -0.19][h] * suelo;
+      g.fillStyle = tela;
+      g.fillRect(x - 14, y - 9, 25, 21);
+      // El bastón resbala de la mano, la botella y el arco se inclinan hacia la tierra.
+      const cae = [0, -12, 0, 67, -18, -4, -16, -30][h] * suelo;
+      const suelta = h === 4 ? [0, 0, 0, 0.13, 0.44, 0.81, 0.96, 1, 1][golpe] : 0;
+      pintar(g, 'arma', ang - 3.08 * suelta, cae - 6 * flexion + 14 * suelta, 5 * flexion - 7 * cede);
+      if (h === 4) {
+        // Al ceder los dedos el frasco cae y rueda más allá de la cabeza.
+        const rueda = [0, 0, 0.12, 0.34, 0.56, 0.74, 0.86, 0.95, 1][golpe];
+        g.translate(x + cae - 6 * flexion, y + 5 * flexion - 7 * cede);
+        g.rotate(ang);
+        g.translate(-x, -y);
+        pintar(g, 'frasco', 3.87 * rueda, 83 * rueda, -77 * rueda);
+      }
+      g.restore();
+      return;
+    }
     const fase = (k * PI) / 4,
       s = sin(fase),
       c = cos(fase);

@@ -31,3 +31,15 @@ export const prologos = [
   ['El Nilo despertó al otro lado del mar.', 'Cleopatra siguió el rastro de sus áspides.'],
   ['La luna cayó partida sobre el río.', 'Tomoe tensó el arco con sus dos mitades.'],
 ];
+
+// La segunda línea llega después del último latido.
+export const epilogos = [
+  ['Tesla volvió a alzar la mano.', 'Esta vez, el cielo no respondió.'],
+  ['Einstein buscó un instante más.', 'El sol negro se los había tragado todos.'],
+  ['Mozart dio la última entrada.', 'Ni los muertos quisieron cantar.'],
+  ['El dragón se quedó con el sol.', 'Wukong nunca vio amanecer.'],
+  ['Curie vio apagarse las tres islas.', 'La última luz era la de su casa.'],
+  ['Juana oyó marchar a su ejército.', 'Los pasos se alejaban.'],
+  ['El Nilo se llevó la corona.', 'Nadie volvió a pronunciar su nombre.'],
+  ['Tomoe soltó la última flecha.', 'La luna cayó hecha pedazos.'],
+];

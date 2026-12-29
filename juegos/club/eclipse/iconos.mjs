@@ -52,7 +52,9 @@ export function icono(id) {
   if (id === 'mini') id = 'arca';
   if (cache.has(id)) return cache.get(id);
   const c = document.createElement('canvas');
-  c.width = c.height = 24;
+  // La lira también llena el primer plano de la resurrección.
+  const lado = id === 'era110' ? 64 : 24;
+  c.width = c.height = lado;
   const g = c.getContext('2d');
   const r = (x, y, w, h, k) => {
     g.fillStyle = k;
@@ -70,7 +72,7 @@ export function icono(id) {
     }
   }
   function pol(k, ...v) {
-    for (let y = 0; y < 24; y++) {
+    for (let y = 0; y < lado; y++) {
       const xs = [];
       for (let i = 0; i < v.length; i += 2) {
         const x1 = v[i],
@@ -235,21 +237,55 @@ export function icono(id) {
       linea(4, 11, 7, 7, rosa, 2);
       break;
     case 'era110': // Lira de Eurídice
-      for (let i = 0; i < 5; i++) linea(7 + i * 2, 7, 9 + i, 18, i === 2 ? luz : azul);
-      for (const d of [-1, 1]) {
-        const x = 11 + 7 * d;
-        linea(x, 6, x, 14, '#cd6231', 3);
-        linea(x, 13, 11, 18, oro, 3);
-        linea(x, 6, x, 14, luz);
-        disco(x + 1, 5, 3, oro);
-        disco(x + 1, 5, 1, mora);
-        estrella(x, 4, 2, luz);
+      for (let i = -2; i <= 2; i++) {
+        linea(32 + i * 5, 17, 32 + i * 3, 46, mar, 2);
+        linea(32 + i * 5, 17, 32 + i * 3, 46, i ? azul : luz);
       }
-      r(4, 7, 16, 2, oro);
-      r(7, 19, 10, 3, oro);
-      disco(12, 18, 3, '#702768');
-      pol(azul, 12, 14, 15, 18, 12, 22, 9, 18);
-      r(11, 16, 2, 2, luz);
+      r(12, 15, 40, 6, '#82314a');
+      r(11, 15, 42, 4, oro);
+      r(13, 15, 38, 1, crema);
+      for (let x = 22; x <= 42; x += 5) {
+        r(x - 1, 13, 3, 8, cobre);
+        r(x - 1, 13, 2, 6, crema);
+        p(x, 13, luz);
+      }
+      for (const d of [1, -1]) {
+        g.save();
+        if (d < 0) {
+          g.translate(64, 0);
+          g.scale(-1, 1);
+        }
+        pol('#78234b', 6, 10, 18, 12, 15, 29, 22, 39, 32, 44, 32, 55, 20, 51, 11, 43, 6, 33, 8, 19);
+        pol(cobre, 6, 10, 16, 12, 13, 28, 20, 39, 32, 44, 32, 53, 20, 48, 12, 42, 7, 32, 9, 19);
+        pol(oro, 9, 16, 16, 15, 13, 31, 18, 39, 32, 45, 32, 50, 21, 46, 11, 38, 9, 32, 11, 23);
+        pol(crema, 12, 18, 15, 17, 12, 31, 17, 39, 12, 36, 10, 31);
+        for (let i = 0; i < 3; i++) {
+          const x = 2 + 3 * i,
+            y = 24 + 6 * i;
+          pol(cobre, x, y, x + 12, y + 10, x + 18, y + 19, x + 6, y + 14, x, y + 5);
+          pol(oro, x, y, x + 12, y + 9, x + 14, y + 14, x + 4, y + 10);
+          linea(x, y, x + 7, y + 8, crema, 2);
+        }
+        disco(12, 12, 9, cobre);
+        disco(12, 11, 8, oro);
+        disco(13, 12, 6, crema);
+        disco(13, 13, 5, '#a94236');
+        disco(13, 12, 3, mora);
+        r(11, 10, 4, 2, lila);
+        estrella(8, 6, 4, luz);
+        estrella(17, 39, 3, luz);
+        g.restore();
+      }
+      pol(cobre, 16, 55, 24, 49, 40, 49, 48, 55, 48, 59, 16, 59);
+      r(16, 55, 33, 2, oro);
+      r(18, 54, 29, 1, crema);
+      pol(oro, 32, 35, 44, 48, 32, 62, 20, 48);
+      pol('#662058', 32, 37, 42, 48, 32, 60, 22, 48);
+      pol(mar, 32, 39, 40, 48, 32, 58, 24, 48);
+      pol(azul, 32, 39, 39, 48, 32, 53, 24, 48);
+      pol(luz, 32, 39, 32, 47, 24, 48);
+      linea(32, 55, 37, 50, azul);
+      estrella(30, 44, 4, luz);
       break;
     case 'sandalias':
       for (let x of [3, 13]) {
@@ -920,12 +956,12 @@ export function icono(id) {
     }
   }
   const fin = document.createElement('canvas');
-  fin.width = fin.height = 26;
+  fin.width = fin.height = lado + 2;
   const f = fin.getContext('2d');
   for (let x = 0; x < 3; x++) for (let y = 0; y < 3; y++) f.drawImage(c, x, y);
   f.globalCompositeOperation = 'source-in';
   f.fillStyle = '#100d23';
-  f.fillRect(0, 0, 26, 26);
+  f.fillRect(0, 0, fin.width, fin.height);
   f.globalCompositeOperation = 'source-over';
   f.drawImage(c, 1, 1);
   cache.set(id, fin);

@@ -1582,3 +1582,23 @@ test('La bolsa de eventos evita vecinos repetidos al empezar otro ciclo', async 
     if (i % 4 === 3) assert.equal(new Set(vistos.slice(-4)).size, 4);
   }
 });
+
+test('La revelación muestra todas las legendarias de la oferta sin modificar el sorteo', async () => {
+  const { legendarias } = await import('../../juegos/club/eclipse/gloria.mjs');
+  const { crear } = await motor;
+  const j = crear(4, 1, 713, 'cine');
+  j.opciones = [156, 157, 158];
+  assert.deepEqual(legendarias(j), []);
+  j.oferta = { tipo: 'regalo' };
+  assert.deepEqual(legendarias(j), [158]);
+  j.opciones = Object.freeze([77, 53, 158]);
+  const antes = JSON.stringify(j);
+  assert.deepEqual(legendarias(j), [77, 53, 158]);
+  assert.equal(JSON.stringify(j), antes);
+  j.oferta = null;
+  j.tienda = { tipo: 'mercader' };
+  j.opciones = [null, -2, 161, 164];
+  assert.deepEqual(legendarias(j), [161]);
+  j.equipo = [0, 1, 2, 3, 4, 5, 6, 7];
+  assert.deepEqual(legendarias(j), []);
+});

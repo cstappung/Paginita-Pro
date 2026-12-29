@@ -1,4 +1,6 @@
-import { prologos } from './cronicas.mjs';
+import { crearOcaso, duracionOcaso } from './ocaso.mjs';
+import { gloria, legendarias, finRuleta, duracionGloria } from './gloria.mjs';
+import { epilogos, prologos } from './cronicas.mjs';
 import { heroe, primerPlano } from './fotogramas.mjs';
 import { icono } from './iconos.mjs';
 import { capacidad, favores, rareza, rarezas, reliquias, tonos } from './botin.mjs';
@@ -460,52 +462,11 @@ function duelo(g, j, t, color) {
   if (corte > 0 && corte < 1) golpeDeEntrada(g, j.h, corte, color);
   explosion(g, 258, 76, choque, color, 135);
 }
-function caida(g, j, t, color) {
-  const rotura = tramo(t, 0.74, 0.93),
-    pulso = tramo(t, 0, 0.74);
-  const y = 91 - 12 * rotura;
-  destello(g, 180, y, 95, color);
-  g.save();
-  g.translate(180, y);
-  g.rotate(-0.25 * pulso);
-  const fase = Math.floor(pulso * 7);
-  // El golpe rompe el halo. Cada banda del personaje se desprende
-  // hacia el cielo a una velocidad distinta.
-  for (let i = 0; i < 24; i++) {
-    g.save();
-    const f = tramo(rotura, (i % 5) * 0.058, 0.68);
-    g.globalAlpha = 1 - f;
-    g.translate(Math.floor(f * Math.sin(i * 8) * 50), -Math.floor(f * f * 124));
-    g.beginPath();
-    g.rect(-60, -60 + i * 5, 120, 5);
-    g.clip();
-    heroe(g, j.h, 5, fase, 0, 0, 120);
-    g.restore();
-  }
-  g.restore();
-  for (let i = 0; i < 16; i++) {
-    const a = (i * Math.PI) / 8 + 0.13 * t;
-    const r = 54 + rotura * (37 + 9 * (i % 7));
-    g.save();
-    g.translate(180 + Math.cos(a) * r, y + Math.sin(a) * r);
-    g.rotate(a + rotura * i);
-    g.globalAlpha = 1 - rotura;
-    g.fillStyle = i % 2 ? '#ffd591' : color;
-    g.fillRect(-2, -9, 4, 18);
-    g.restore();
-  }
-  explosion(g, 180, y, rotura, '#ffb979', 158);
-  if (rotura > 0) {
-    const subida = abrir(tramo(t, 1.2, 1.64));
-    destello(g, 180, 89 - subida * 111, 43, '#75efff');
-    g.fillStyle = '#eaffff';
-    g.fillRect(177, 77 - subida * 111, 6, 22);
-    g.fillRect(170, 85 - subida * 111, 20, 5);
-  }
-}
 export function secuencia(j, tipo, continuar) {
   const cofre = tipo === 'cofre',
     fin = tipo === 'fin';
+  const especiales = cofre || tipo === 'hallazgo' ? legendarias(j) : [];
+  const revelar = especiales.length > 0;
   const cartas = cofre && j.equipo.length < capacidad ? j.opciones : [];
   const rango = Math.max(0, ...cartas.map(rareza));
   const revive = tipo === 'lira';
@@ -526,7 +487,7 @@ export function secuencia(j, tipo, continuar) {
       : revive
         ? 'Vida completa · 3 s de protección'
         : heroes[j.h][0] + ' · ' + mapas[j.m][1];
-  const fondo = paisaje(j.m, 520, 520);
+  const fondo = fin || tipo === 'hallazgo' ? null : paisaje(j.m, 520, 520);
   const mundo = document.querySelector('#mundo');
   const sonados = {};
   const dialogo = document.createElement('dialog');
@@ -550,8 +511,29 @@ export function secuencia(j, tipo, continuar) {
   document.body.append(dialogo);
   const breve = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const intro = tipo === 'inicio';
-  const duracion =
-    tipo === 'reintento' ? 0.94 : intro ? 5.51 : breve ? 0.72 : cofre ? 2.58 : fin ? 2.92 : 2.14;
+  const ocaso = fin ? crearOcaso(j, mundo, breve) : null;
+  const momento = cofre && !breve ? finRuleta : 0;
+  const duracion = fin
+    ? breve
+      ? 3.1
+      : duracionOcaso
+    : revelar
+      ? momento + (breve ? 1.52 : duracionGloria + 0.22 * (especiales.length - 1))
+      : tipo === 'reintento'
+        ? 0.94
+        : intro
+          ? 5.51
+          : breve
+            ? 0.72
+            : cofre
+              ? 2.58
+              : 2.14;
+  if (fin) dialogo.setAttribute('aria-label', detalle + '. ' + epilogos[j.h].join(' '));
+  if (revelar)
+    dialogo.setAttribute(
+      'aria-label',
+      'Botín legendario. ' + especiales.map((id) => reliquias[id][0]).join(', '),
+    );
   if (intro)
     dialogo.setAttribute('aria-label', heroes[j.h][0] + '. ' + prologos[j.h].join(' ') + ' ' + titulo);
   let raf,
@@ -577,7 +559,7 @@ export function secuencia(j, tipo, continuar) {
     }
   };
   dialogo.showModal();
-  partituraEscena(tipo, j.m, rango, j.h);
+  partituraEscena(revelar && breve ? 'hallazgo' : tipo, j.m, rango, j.h, breve);
   if (intro) sonido('poder', j.h);
   const inicio = performance.now();
   function dibujar(ahora) {
@@ -592,11 +574,9 @@ export function secuencia(j, tipo, continuar) {
         : breve
           ? cofre
             ? 2.45
-            : fin
-              ? 0.6
-              : prefacio
-                ? 1.25
-                : 2.12
+            : prefacio
+              ? 1.25
+              : 2.12
           : intro && !prefacio
             ? tiempo - 3
             : tiempo;
@@ -604,19 +584,25 @@ export function secuencia(j, tipo, continuar) {
     const alto = pantalla.height,
       margen = (alto - 202) / 2;
     g.imageSmoothingEnabled = false;
+    if (fin || (revelar && tiempo >= momento)) {
+      if (fin) ocaso(g, tiempo, alto);
+      else gloria(g, especiales, tiempo - momento, breve);
+      raf = requestAnimationFrame(dibujar);
+      return;
+    }
     g.drawImage(fondo, -Math.round(66 + (breve ? 0 : 20 * paso)), Math.floor((alto - 520) / 2));
-    if (fin || revive) {
+    if (revive) {
       const escala = Math.max(360 / mundo.width, alto / mundo.height) * (1 + 0.7 * abrir(tramo(t, 0, 0.84)));
       const w = mundo.width * escala,
         h = mundo.height * escala;
       g.drawImage(mundo, (360 - w) / 2, (alto - h) / 2, w, h);
     }
-    g.fillStyle = fin ? '#180820b5' : '#10092195';
+    g.fillStyle = '#10092195';
     g.fillRect(0, 0, 360, alto);
     g.fillStyle = color;
     for (let i = 0; i < Math.ceil(alto * 0.42); i++) {
       const x = Math.floor((i * 53 + 400 - t * ((i % 4) + 1) * 11) % 360);
-      const y = Math.floor((i * 87 + alto * 2 - t * (fin ? 34 : 12)) % alto);
+      const y = Math.floor((i * 87 + alto * 2 - t * 12) % alto);
       g.fillRect(x, y, 1 + (i % 3), 1 + (i % 2));
     }
     if (prefacio) {
@@ -627,9 +613,9 @@ export function secuencia(j, tipo, continuar) {
       raf = requestAnimationFrame(dibujar);
       return;
     }
-    if (!marca && t >= (cofre ? 0.46 : fin ? 0.74 : revive ? 0.82 : 1.06)) {
+    if (!marca && t >= (cofre ? 0.46 : revive ? 0.82 : 1.06)) {
       marca = true;
-      sonido(cofre ? 'cofre' : fin ? (j.t >= 9000 ? 'victoria' : 'fin') : revive ? 'legendaria' : 'choque');
+      sonido(cofre ? 'cofre' : revive ? 'legendaria' : 'choque');
     }
     g.save();
     g.translate(0, margen);
@@ -637,7 +623,6 @@ export function secuencia(j, tipo, continuar) {
       tesoro(g, t, color);
       ruleta(g, t, cartas, sonados, breve);
     } else if (revive) renacer(g, j, t);
-    else if (fin) caida(g, j, t, color);
     else duelo(g, j, t, color);
     g.restore();
     const borde = breve ? 9 : Math.round(9 + 92 * (1 - abrir(tramo(t, 0, 0.25))));
@@ -654,19 +639,14 @@ export function secuencia(j, tipo, continuar) {
     g.textAlign = 'center';
     g.font = '18px Negra';
     g.fillStyle = '#fff2c8';
-    const rotulo =
-      fin && t < 1.45
-        ? 'Último aliento'
-        : cofre && t > 2 && cartas.length
-          ? 'Tesoro ' + rarezas[rango]
-          : titulo;
+    const rotulo = cofre && t > 2 && cartas.length ? 'Tesoro ' + rarezas[rango] : titulo;
     g.fillText(rotulo, 180, 167, 346);
     g.font = '11px Negra';
     g.fillStyle = color;
     g.fillText(
       cofre && t < 2
         ? 'Abriendo…'
-        : !fin && !cofre && !revive && t < 1.1
+        : !cofre && !revive && t < 1.1
           ? heroes[j.h][0] + ' vs. ' + guardianes[j.m]
           : detalle,
       180,

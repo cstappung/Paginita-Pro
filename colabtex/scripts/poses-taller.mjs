@@ -90,19 +90,20 @@ function despiece(base, escala) {
   };
 }
 export async function dibujar(m) {
-  const heroe = m < 0,
+  const ocaso = m === -3,
+    heroe = m < 0,
     lado = heroe ? 128 : 80,
-    cols = heroe ? 8 : 16,
-    filas = heroe ? 48 : 53;
+    cols = ocaso ? 12 : heroe ? 8 : 16,
+    filas = ocaso ? 16 : heroe ? 48 : 53;
   const hoja = lienzo(cols * lado, filas * lado),
     g = hoja.getContext('2d');
   const { preparar } = await import(heroe ? '/poses-heroes.mjs' : '/poses-rivales.mjs');
   for (let i = 0; i < (heroe ? 8 : 53); i++) {
     const base = await original(m, i);
     const render = preparar(despiece(base, heroe ? 1 : 2), i, m);
-    for (let k = 0; k < (heroe ? 48 : 16); k++) {
+    for (let k = 0; k < (ocaso ? 24 : heroe ? 48 : 16); k++) {
       const x = (k % cols) * lado,
-        y = (heroe ? i * 6 + Math.floor(k / 8) : i) * lado;
+        y = (heroe ? i * (ocaso ? 2 : 6) + Math.floor(k / cols) : i) * lado;
       g.save();
       g.beginPath();
       g.rect(x, y, lado, lado);
@@ -111,7 +112,8 @@ export async function dibujar(m) {
       const s = heroe ? 0.375 : 1;
       g.scale(s, s);
       g.translate(heroe ? -128 : -32, heroe ? -128 : -32);
-      render(g, k % 8, Math.floor(k / 8));
+      if (ocaso) render(g, k, 6);
+      else render(g, k % 8, Math.floor(k / 8));
       g.restore();
     }
   }

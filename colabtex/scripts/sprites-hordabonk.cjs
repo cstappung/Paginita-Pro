@@ -1,4 +1,4 @@
-// Desde colabtex: node scripts/sprites-hordabonk.cjs [heroes|rivales|fichas|guardianes].
+// Desde colabtex: node scripts/sprites-hordabonk.cjs [heroes|ocaso|rivales|fichas|guardianes].
 // Requiere Playwright, Chromium y ffmpeg. El juego sólo carga las hojas finales.
 const { chromium } = require('playwright');
 const fs = require('node:fs');
@@ -59,8 +59,8 @@ async function grabar() {
         { input: Buffer.from(datos, 'base64') },
       );
     }
-    for (const i of [-2, -1, 0, 1, 2]) {
-      const nombreHoja = i === -2 ? 'guardianes' : i === -1 ? 'heroes' : 'rivales';
+    for (const i of [-3, -2, -1, 0, 1, 2]) {
+      const nombreHoja = i === -3 ? 'ocaso' : i === -2 ? 'guardianes' : i === -1 ? 'heroes' : 'rivales';
       if (process.argv[2] && process.argv[2] !== nombreHoja) continue;
       const datos = await page.evaluate(async (m) => {
         const { dibujar, guardianes } = await import('/poses-taller.mjs');

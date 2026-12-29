@@ -155,12 +155,6 @@ export function efectosDeJuego(evento, h, tono, aire, nota, base, peso) {
     case 'elegir':
       arpegio([19, 24], 0.052, 0.068, 'koto', 0.11);
       break;
-    case 'fin':
-      arpegio([19, 15, 12, 7, 0], 0.138, 0.098, 'cuerda', 0.48);
-      break;
-    case 'victoria':
-      arpegio([12, 15, 19, 24, 31, 36], 0.098, 0.113, 'koto', 0.42);
-      break;
     case 'campana':
       [1, 2.02, 2.76, 4.14].forEach((v, i) => tono(329 * v, 1.35 - i * 0.19, 0.105 / (1 + i), 'sine'));
       break;

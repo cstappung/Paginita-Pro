@@ -1,3 +1,4 @@
+import { finRuleta } from './gloria.mjs';
 import { obertura, tempoPortada } from './obertura.mjs';
 let portada = false;
 const tempo = () => (portada ? tempoPortada : tempos[mapa]);
@@ -395,9 +396,63 @@ export function sonido(evento, h = 0, pan = 0, peso = 1) {
   );
 }
 
+// Dos pulsos cada vez más separados, una tentativa de recuperar el tema
+// de entrada y un golpe seco. La última nota queda sin resolver.
+function requiem(t, base, h, breve) {
+  const escala = breve ? 0.51 : 1;
+  const nota = (tipo, n, inicio, d, v, pan = 0) =>
+    instrumento(tipo, base + n, d * escala, v, pan, t + inicio * escala, false, musical);
+  voz(175, 0.56, 0.19, 'bajo', t, 39, efectos);
+  soplo(t, 0.37, 2450, 130, 0.14);
+  for (const [i, inicio] of [0.07, 0.68, 1.49, 2.04].entries()) {
+    const pulso = t + inicio * escala,
+      v = [0.13, 0.105, 0.112, 0.075][i];
+    voz(116, 0.24, v, 'bajo', pulso, 48, efectos);
+    voz(94, 0.18, v * 0.57, 'sine', pulso + 0.135 * escala, 54, efectos);
+  }
+  nota('cuerdas', 0, 0.03, 2.62, 0.063, -0.24);
+  nota('cuerdas', 7, 0.14, 2.35, 0.039, 0.24);
+  nota('cuerdas', 15, 0.48, 1.94, 0.046, -0.1);
+  const solista = ['pulso', 'cuerda', 'koto', 'madera', 'cristal', 'cuerdas', 'flauta', 'koto'][h];
+  for (const [i, n] of [19, 22, 19, 15].entries())
+    nota(solista, n, [1.09, 1.48, 1.72, 2.05][i], 0.59, 0.062, i % 2 ? 0.15 : -0.15);
+  const golpe = t + 2.73 * escala;
+  voz(137, 0.5, 0.16, 'bajo', golpe, 40, efectos);
+  soplo(golpe, 0.46, 760, 100, 0.21);
+  soplo(golpe + 0.12, 0.7, 3200, 400, 0.054, -0.37);
+  nota('cuerdas', -5, 2.73, 2.08, 0.069);
+  nota('cuerdas', 7, 2.78, 1.84, 0.046, 0.33);
+  nota('flauta', 15, 3.05, 0.52, 0.043, -0.21);
+  nota('flauta', 14, 3.61, 0.96, 0.038, -0.12);
+  nota('cristal', 26, 3.61, 1.68, 0.035, 0.32);
+}
+
+// La primera llamada coincide con la columna de luz. Metales sintéticos
+// en quintas, cuerdas abiertas y campanas sobre la tónica de cada isla.
+function fanfarria(t, base, breve) {
+  const escala = breve ? 0.63 : 1;
+  const nota = (tipo, n, inicio, d, v, pan = 0) =>
+    instrumento(tipo, base + n, d * escala, v, pan, t + inicio * escala, false, musical);
+  soplo(t, 0.29, 230, 4700, 0.12);
+  const entrada = t + 0.23 * escala;
+  voz(206, 0.61, 0.17, 'bajo', entrada, 48, efectos);
+  soplo(entrada, 0.61, 4500, 690, 0.142);
+  for (const [i, n] of [0, 7, 16].entries()) nota('cuerdas', n, 0.22, 1.63, 0.063, (i - 1) * 0.36);
+  for (const [i, n] of [12, 19, 24, 28, 31, 36].entries()) {
+    const pulso = [0.22, 0.46, 0.61, 0.82, 1, 1.29][i];
+    nota('cristal', n, pulso, 0.83, 0.078, i % 2 ? 0.43 : -0.43);
+    nota('pulso', n - 12, pulso, i === 5 ? 0.72 : 0.26, 0.046, 0);
+  }
+  nota('bajo', 0, 0.22, 0.54, 0.116);
+  nota('bajo', 7, 0.83, 0.38, 0.086);
+  nota('bajo', 12, 1.29, 0.78, 0.103);
+  nota('cuerdas', 19, 1.19, 0.74, 0.067, 0.12);
+  nota('cuerdas', 24, 1.24, 0.72, 0.061, -0.12);
+}
+
 // Una cadencia breve con la tónica de la isla. Al saltar la escena se
 // cancelan también las notas futuras, sin adelantar el compás de la partida.
-export function partituraEscena(tipo, m, rango, h = 0) {
+export function partituraEscena(tipo, m, rango, h = 0, breve = false) {
   if (!despertar()) return;
   detener(true);
   portada = false;
@@ -405,23 +460,22 @@ export function partituraEscena(tipo, m, rango, h = 0) {
   ajustar(salida, 1);
   const t = ctx.currentTime + 0.022,
     base = tonica(m);
-  const fin = tipo === 'fin',
-    tesoro = tipo === 'cofre',
+  if (tipo === 'fin') return requiem(t, base, h, breve);
+  if (tipo === 'hallazgo') return fanfarria(t, base, breve);
+  const tesoro = tipo === 'cofre',
     lira = tipo === 'lira';
   const notas = lira
     ? [7, 12, 16, 19, 24, 28, 31, 36, 31, 40]
     : tesoro
       ? [7, 12, 16, 19, 24, 28, 31, 36]
-      : fin
-        ? [19, 15, 12, 10, 7, 0]
-        : [0, 7, 12, 15, 19, 24, 27, 31];
-  const paso = tesoro ? 0.211 : fin ? 0.386 : 0.186;
+      : [0, 7, 12, 15, 19, 24, 27, 31];
+  const paso = tesoro ? 0.211 : 0.186;
   instrumento('cuerdas', base + 12, tesoro ? 0.82 : 1.35, 0.067, -0.15, t, false, musical);
   instrumento('bajo', base, tesoro ? 0.75 : 1.12, 0.094, 0, t, false, musical);
   notas.forEach((n, i) => {
     const final = i === notas.length - 1;
     instrumento(
-      tesoro ? 'cristal' : fin ? 'flauta' : 'koto',
+      tesoro ? 'cristal' : 'koto',
       base + n + (tesoro && rango >= 3 ? 12 : 0),
       final ? 0.44 : paso * 1.6,
       final ? 0.112 : 0.085,
@@ -431,7 +485,7 @@ export function partituraEscena(tipo, m, rango, h = 0) {
       musical,
     );
   });
-  instrumento('cuerdas', base + (fin ? 7 : 19), 0.84, 0.062, 0.24, t + 0.98, false, musical);
+  instrumento('cuerdas', base + 19, 0.84, 0.062, 0.24, t + 0.98, false, musical);
   if (tipo === 'inicio') {
     for (const n of [0, 7, 12])
       instrumento('cuerdas', base + n, 1.9, 0.043, (n - 6) / 12, t + 1.85, false, musical);
@@ -452,6 +506,6 @@ export function partituraEscena(tipo, m, rango, h = 0) {
     voz(185, 1.21, 0.093, 'pulso', t + 2.84, 52, efectos);
     soplo(t + 2.74, 0.39, 280, 3840, 0.16);
   }
-  if (fin) voz(136, 0.74, 0.145, 'bajo', t, 37, efectos);
-  soplo(t, 0.34, fin ? 2800 : 180, fin ? 110 : 1800, 0.12);
+  if (tesoro && rango === 4) fanfarria(t + finRuleta, base, breve);
+  soplo(t, 0.34, 180, 1800, 0.12);
 }

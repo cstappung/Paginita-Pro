@@ -2,6 +2,7 @@ import { mostrarMaquina, mostrarPortatil } from './rodillos.mjs';
 import { ventanaEvasion } from './horda.mjs';
 import { consejos } from './costas.mjs';
 import { grabadora, maxSimbolos, maxTiempoClub, maxBajasClub } from './repeticion.mjs';
+import { legendarias } from './gloria.mjs';
 import { secuencia } from './escenas.mjs';
 import { heroe, cargarRivales } from './fotogramas.mjs';
 import { ronda, intervaloNivel } from './progresion.mjs';
@@ -620,8 +621,9 @@ function final() {
     modo = 'fin';
     const causa = consejosDeCombate[j.causa];
     cuadro(
-      medalla ? 'Medalla de supervivencia' : 'Fin de la partida',
-      (record ? '¡Récord personal! ' : '') +
+      'Ha caído ' + heroes[h][0],
+      (medalla ? 'Medalla de supervivencia · ' : '') +
+        (record ? 'Récord personal · ' : '') +
         j.bajas +
         (j.bajas === 1 ? ' baja en ' : ' bajas en ') +
         tiempo(j.t) +
@@ -636,6 +638,7 @@ function final() {
         ['Cambiar de héroe', volver],
       ],
     );
+    modal.className = 'derrota';
     if (causa) {
       const ayuda = document.createElement('p');
       ayuda.className = 'leccion';
@@ -649,6 +652,24 @@ function final() {
 function entrada(n) {
   registro.agregar(n);
   paso(j, n);
+}
+// Una vitrina ya revelada no vuelve a interrumpir al regresar a la tienda.
+const reveladas = new WeakMap();
+function mostrarOferta() {
+  modo = 'mejora';
+  mostrarEleccion(modal, j, elegir, tactil);
+}
+function presentarOferta() {
+  const puesto = j.tienda || j.oferta;
+  const ids = legendarias(j).join(',');
+  if (!ids || reveladas.get(puesto) === ids) {
+    mostrarOferta();
+    return;
+  }
+  reveladas.set(puesto, ids);
+  if (modal.open) modal.close();
+  modo = 'cine';
+  secuencia(j, 'hallazgo', mostrarOferta);
 }
 function elegir(n) {
   recuperarSalida();
@@ -664,7 +685,7 @@ function elegir(n) {
 
   if (j.opciones) {
     sonido('dado');
-    mostrarEleccion(modal, j, elegir, tactil);
+    presentarOferta();
     return;
   }
   modal.close();
@@ -801,16 +822,12 @@ function avanzar() {
     }
     detener();
     soltar();
-    const mostrar = () => {
-      modo = 'mejora';
-      mostrarEleccion(modal, j, elegir, tactil);
-    };
     if (j.oferta && j.oferta.tipo !== 'altar') {
       modo = 'cine';
-      secuencia(j, 'cofre', mostrar);
+      secuencia(j, 'cofre', mostrarOferta);
     } else {
       sonido(j.tienda ? 'tienda' : j.forja ? 'forja' : j.oferta ? 'cofre' : j.reto ? 'guardian' : 'nivel');
-      mostrar();
+      presentarOferta();
     }
   }
 }
