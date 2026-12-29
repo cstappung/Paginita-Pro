@@ -57,7 +57,7 @@
   const TALLA = { vigia: 2.2, escudo: 2.2, ronin: 2.2, mastin: 0.9, reflejo: 2.2, gemelo: 2.2, plomo: 2.4, satelite: 1.2 };
   const talla = m => TALLA[m.tipo] || 2.2;
   function giraMalo(m, X, Y) {
-    m.x = X - m.x; m.y = Y - m.y - talla(m); m.vx = -(m.vx || 0); m.vy = -(m.vy || 0); m.fx = -m.fx; m.giro = 4096 - m.giro & 4095; m.inv = !m.inv;
+    m.x = X - m.x; m.y = Y - m.y - talla(m); m.vx = -(m.vx || 0); m.vy = -(m.vy || 0); m.fx = -m.fx; m.giro = 4096 - m.giro & 4095; m.inv = m.inv ? 0 : talla(m);
   }
   function giraCajas(e, X, Y) {
     const T = e.trazado, b = q => { const a = q[0], c = q[1]; q[0] = X - q[3]; q[3] = X - a; q[1] = Y - q[4]; q[4] = Y - c; };
@@ -68,7 +68,7 @@
   /* Media vuelta de todo. Hacerlo dos veces deja las cosas donde estaban. */
   function gira(e, x, y) {
     const v = e.cor; if (!v.volt) { v.X = 2 * x; v.Y = 2 * y; } const X = v.X, Y = v.Y; v.volt = !v.volt;
-    giraCajas(e, X, Y); for (const m of e.malos) if (m.vivo) giraMalo(m, X, Y); else m.inv = false;
+    giraCajas(e, X, Y); for (const m of e.malos) if (m.vivo) giraMalo(m, X, Y); else m.inv = 0;
     e.x = X - e.x; e.xa = X - e.xa; e.y = Y - e.y - e.h; e.ya = Y - e.ya - e.h; e.vx = -e.vx; e.vy = -e.vy; e.dx = -e.dx; e.dy = -e.dy; e.nx = -e.nx; e.giro = 4096 - e.giro & 4095; e.ultEje = 0;
     for (const b of e.balas) { b.x = X - b.x; b.y = Y - b.y; b.x0 = X - b.x0; b.y0 = Y - b.y0; b.vx = -b.vx; b.vy = -b.vy; }
     if (e.tiro) e.tiro = [X - e.tiro[0], Y - e.tiro[1], e.tiro[2]];
@@ -83,9 +83,9 @@
   function inicia(e) { e.cor = nuevo(); }
   function endereza(e) { if (e.cor && e.cor.volt) gira(e); }
   function antesRevive(e) { endereza(e); }
-  function revive(e) { const v = e.cor; v.q = 1; v.pide = v.no = 0; v.ondas.length = 0; v.reloj = 0; v.peso = 0; v.ant = true; for (const m of e.malos) if (!m.sellado) { m.inv = false; limpia(m); } acomoda(e); }
+  function revive(e) { const v = e.cor; v.q = 1; v.pide = v.no = 0; v.ondas.length = 0; v.reloj = 0; v.peso = 0; v.ant = true; for (const m of e.malos) if (!m.sellado) { m.inv = 0; limpia(m); } acomoda(e); }
   const limpia = m => { m.roto = false; m.levanta = 0; m.cae = 0; m.cruza = 0; m.lista = 0; };
-  function sale(e) { endereza(e); e.cor = null; for (const m of e.malos) m.inv = false; }
+  function sale(e) { endereza(e); e.cor = null; for (const m of e.malos) m.inv = 0; }
   /* Hasta dónde se cae para arriba: el techo más alto de lo que hay puesto. */
   function techo(e) { let y = 0; for (const c of e.trazado.cajas) if (c[6] && c[6].papel !== 'columna' && c[4] > y) y = c[4]; e.cor.tope = y + 10; }
   /* Se rehicieron las cajas (derechas): se giran si el mundo está girado. */
@@ -96,14 +96,14 @@
   function entra(e) {
     const v = e.cor, g = e.inf; v.fondo = null; v.reloj = 0; pozo(e);
     for (const p of g.puestos) {
-      const t = e.trazado.tramos[p.k]; for (const i of p.malos) { const m = e.malos[i]; if (p.n > g.n || !m.lista) { limpia(m); m.par = -1; m.inv = false; } }
+      const t = e.trazado.tramos[p.k]; for (const i of p.malos) { const m = e.malos[i]; if (p.n > g.n || !m.lista) { limpia(m); m.par = -1; m.inv = 0; } }
       for (const [a, b] of t.parejas || []) { const x = p.malos.find(i => e.malos[i].sitio === t.sitios[a]), y = p.malos.find(i => e.malos[i].sitio === t.sitios[b]); if (x === undefined || y === undefined) continue; const A = e.malos[x], B = e.malos[y]; if (A.tipo === 'gemelo' && B.tipo === 'gemelo') { A.par = y; B.par = x; } }
     }
     acomoda(e);
   }
   /* Rivales recién puestos: los del techo parten de cabeza. */
   function acomoda(e) {
-    const v = e.cor; for (const m of e.malos) if (m.vivo && !m.lista) { m.lista = 1; cuelga(e, m); m.inv = !!m.cara; if (v.volt) giraMalo(m, v.X, v.Y); }
+    const v = e.cor; for (const m of e.malos) if (m.vivo && !m.lista) { m.lista = 1; cuelga(e, m); m.inv = m.cara ? talla(m) : 0; if (v.volt) giraMalo(m, v.X, v.Y); }
   }
   /* ¿Cuelga del techo? Lo dice el lugar: piso no tiene, pero sí un techo encima. */
   function cuelga(e, m) {
@@ -212,7 +212,7 @@
     const T = C.refSorpresa * (suave(e) ? 1.6 : 1) * (1.15 - 0.3 * dureza(e)); m.sorpresa += dt; m.estado = 'abierto'; m.abierto = max(0.01, T - m.sorpresa);
     if (m.sorpresa < T) return;
     m.sorpresa = 0; m.abierto = 0; if (!cabe(e, m, v)) { m.estado = 'quieto'; return; }
-    m.de = m.y; m.a = m.otro; m.cruza = C.refCruza; m.cara = m.cara ? 0 : 1; m.y0 = m.cara ? m.alto0 : m.bajo0; m.inv = true; e.ev.push(['refleja', i]);
+    m.de = m.y; m.a = m.otro; m.cruza = C.refCruza; m.cara = m.cara ? 0 : 1; m.y0 = m.cara ? m.alto0 : m.bajo0; m.inv = talla(m); e.ev.push(['refleja', i]);
   }
   /* ¿Hay otra cara enfrente? Deja en m.otro la altura a la que quedaría. */
   function cabe(e, m) {

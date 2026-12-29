@@ -96,7 +96,7 @@ export function crea(ctx, U, escena, zona) {
   }
 
   function cuadro(est, dt, a) {
-    if (!listos || tibio) return; const w = dt * destellos.ritmo(est); reloj += w; const cam = ctx.camara.position, X = mez(est.xa, est.x, a), Y = mez(est.ya, est.y, a), Z = mez(est.za, est.z, a), k = v => 1 - Math.exp(-w * v);
+    if (!listos || tibio) return; const w = dt * destellos.ritmo(est); reloj += w; const velo = .12 + .88 * U.uEst.value, cam = ctx.camara.position, X = mez(est.xa, est.x, a), Y = mez(est.ya, est.y, a), Z = mez(est.za, est.z, a), k = v => 1 - Math.exp(-w * v);
     est.malos.forEach((m, i) => {
       const c = L[i]; if (!c) return; const d = Math.hypot(m.x - cam.x, m.y - cam.y, m.z - cam.z);
       if (c.cae >= 0) { c.cae += w; const fin = c.tipo === 'plomo' ? 1.5 : .9; c.u.uVer.value = lim((fin - c.cae) / .6, 0, 1); c.u.uBrillo.value = Math.exp(-c.cae * 5) * 3; POSA[c.tipo](c, m); if (c.cae > fin) { c.cae = -1; c.malla.visible = false; c.visto = false; } if (!m.vivo) return; c.visto = false; c.cae = -1; }
@@ -106,11 +106,12 @@ export function crea(ctx, U, escena, zona) {
       const lado = m.inv ? -1 : 1, plano = Math.max(.5, Math.hypot(X - m.x, Z - m.z)), sube = Math.atan2((Y + 1 - (m.y + (c.tipo === 'satelite' ? .6 : 1.1))), plano) * lado; c.alza += (lim(sube, -1.2, 1.2) - c.alza) * k(12);
       c.apu += ((m.ve && c.tipo === 'reflejo' && m.inv ? (m.estado === 'apunta' || m.t < 0 ? 1 : .5) : 0) - c.apu) * k(10); c.roto += ((m.abierto > 0 ? 1 : 0) - c.roto) * k(m.abierto > 0 ? 20 : 8); c.llama += ((m.levanta > 0 && !(m.abierto > 0) ? 1 : 0) - c.llama) * k(10); c.golpe *= Math.exp(-w * (c.tipo === 'reflejo' ? 9 : 3.4)); c.susto *= Math.exp(-w * 7);
       const h = reglas.talla(m) * .5, z = Math.PI * sm(c.inv); c.malla.rotation.set(0, c.g, z); p.set(0, -h, 0).applyEuler(c.malla.rotation); c.malla.position.set(m.x + p.x, m.y + h + p.y, m.z + p.z); c.malla.updateMatrixWorld();
-      const u = c.u; u.uAlerta.value = m.ap > 0 ? .25 + .75 * m.ap : m.ve ? .10 : 0; u.uBrillo.value = 1; u.uLejos.value = sm((d - 6) / 12) * .8; ilumina(u, m.x, m.y + 1.2, m.z, 1, 1); { const s = U.uSolD.value, l = U.uLuz.value, V0 = U.uVolt.value.z > .5 ? -1 : 1; r.set(s.x * V0, s.y * V0, s.z); r.applyQuaternion(QA.copy(c.malla.quaternion).invert()); u.uLd.value[0].copy(r); u.uLc.value[0].copy(l).multiplyScalar(.55); u.uLc.value[1].setRGB(0, 0, 0); u.uLc.value[2].setRGB(0, 0, 0); }
+      const u = c.u; u.uAlerta.value = m.ap > 0 ? .25 + .75 * m.ap : m.ve ? .10 : 0; u.uBrillo.value = 1; u.uLejos.value = sm((d - 6) / 12) * .8 * velo; ilumina(u, m.x, m.y + 1.2, m.z, 1, 1); { const s = U.uSolD.value, l = U.uLuz.value, V0 = U.uVolt.value.z > .5 ? -1 : 1; r.set(s.x * V0, s.y * V0, s.z); r.applyQuaternion(QA.copy(c.malla.quaternion).invert()); u.uLd.value[0].copy(r); u.uLc.value[0].copy(l).multiplyScalar(.55); u.uLc.value[1].setRGB(0, 0, 0); u.uLc.value[2].setRGB(0, 0, 0); }
       c.malla.geometry = lejos && d < lejos ? c.M.cerca : c.M.lejos; POSA[c.tipo](c, m);
       if (!m.inv && d < 45 && D()) { const s = c.tipo === 'satelite' ? destellos.piso(est, m.x, m.y, m.z) : m.y; if (s !== null) D().sombra(m.x, s, m.z, c.tipo === 'plomo' ? 1.5 : .72); }
       avisos(c, m, d, X, Y, Z, est);
     });
+    for (const c of ctx.rivales || []) if (c && c.malla.visible) c.u.uLejos.value *= velo;       // de día el brillo que los separa de la noche los borraría
     CO.cuadro(est, dt, a);
   }
   const chispas = (x, y, z, n, o) => D()?.chispas(x, y, z, n, o);
@@ -119,7 +120,7 @@ export function crea(ctx, U, escena, zona) {
     voltea(est) { for (const c of L) if (c) { const m = est.malos[c.i]; c.inv = 1 - (c.inv || 0); c.g = m.giro * G; if (c.cae >= 0) { c.cae = -1; c.malla.visible = false; } } CO.reinicia(est); },
     reinicia() { for (const c of L) if (c) { c.visto = false; c.cae = -1; c.malla.visible = false; } CO.reinicia(); },
     evento(ev, est) {
-      const [k, i, x, y, z] = ev, c = L[i], m = est.malos[i]; CO.evento(ev, est);
+      const [k, i, x, y, z] = ev, c = L[i], m = est.malos[i]; if (!c || k === 'llega' || c.tipo === 'reflejo' || c.tipo === 'gemelo') CO.evento(ev, est);
       if (k === 'llega' && c) c.visto = false; else if (!c || !m) return;
       else if (k === 'dispara') { c.golpe = 1; if (c.tipo === 'reflejo') { boca(c); D()?.brillo(q.x, q.y, q.z, 1.2, 9, 4.5, 1.8, 1.2); chispas(q.x, q.y, q.z, 9, { dir: { x: m.fx, y: 0, z: m.fz }, abre: .7, v: 9 }); } }
       else if (k === 'golpea') { c.golpe = 1; chispas(m.x + m.fx * (c.tipo === 'gemelo' ? .7 : 0), m.y + .1, m.z + m.fz * (c.tipo === 'gemelo' ? .7 : 0), 40, { dir: { x: 0, y: .8, z: 0 }, abre: 2.2, v: 7, piso: m.y, reparte: c.tipo === 'plomo' ? 1.6 : .4 }); }
