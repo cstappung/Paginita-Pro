@@ -30,7 +30,7 @@ test('tapitas: ninguna formación se pisa, se sale ni tapa el saque',()=>{
 });
 test('tapitas: equipos de la misma familia de color no se confunden',()=>{
  for(let a=0;a<TP_EQUIPOS.length;a++)for(let b=0;b<TP_EQUIPOS.length;b++){const [x,y]=tpKits(a,b);assert.notEqual(x.a,y.a);const d=[1,3,5].reduce((n,i)=>n+Math.abs(parseInt(x.a.substr(i,2),16)-parseInt(y.a.substr(i,2),16)),0);assert.ok(d>=130,x.id+' '+y.id+' '+d)}
- const ids=TP_EQUIPOS.map(e=>e.id);assert.equal(new Set(ids).size,ids.length);const {DIBUJO,MAS}=new Function(fs.readFileSync('src/juegos/tapitas-banderas.js','utf8').replace(/export /g,'')+';return {DIBUJO,MAS}')();for(const e of TP_EQUIPOS)assert.ok(DIBUJO[e.id]||MAS[e.id],e.id+' tiene bandera');assert.ok(ids.length>=200);
+ const ids=TP_EQUIPOS.map(e=>e.id);assert.equal(new Set(ids).size,ids.length);const h=fs.readFileSync('../juegos/tapitas/banderas.webp'),x=h.toString('latin1',12,16)==='VP8X',[ancho,alto]=x?[24,27].map(k=>h.readUIntLE(k,3)+1):[26,28].map(k=>h.readUInt16LE(k)&0x3fff);assert.equal(ancho,2048);assert.equal(alto,Math.ceil(ids.length/16)*128,'una casilla por país: correr scripts/banderas-tapitas.cjs');assert.ok(ids.length>=200);
 });
 test('tapitas: la simulación es determinista, termina y no deja a nadie fuera ni encimado',()=>{
  const g=rng(5);
@@ -109,12 +109,16 @@ test('tapitas: el roce da giro sin crear energía, y todo termina quieto',()=>{
  assert.ok(giro>3&&giro<60,'giro '+giro);
 });
 
-test('tapitas: el saque va con fuerza limitada y no hay gol directo de saque',()=>{
- const S=vm.runInContext('TP_SAQUE',context);
+test('tapitas: se saca con toda la fuerza, y del saque no hay gol de ninguna manera',()=>{
  let p=sala(2),e=lista(p);assert.equal(e.saque,true);const b=e.turno;
- e=poner(p,{t:'tiro',uid:b,i:5,dx:1,dy:0,f:1,at:9000});assert.equal(e.ultima.tiro.f,S);assert.equal(e.saque,false);
- e=poner(p,{t:'tiro',uid:e.turno,i:5,dx:-1,dy:0,f:1,at:18000});assert.equal(e.ultima.tiro.f,1);
- for(let a=0;a<6;a++)for(let c=0;c<6;c++)for(let i=1;i<6;i++)for(let k=-3;k<4;k++){const m=tpMesa(a,c),q=m.q[i],l=Math.hypot(600-q.x,380-q.y),n=k*0.012,x=(600-q.x)/l,y=(380-q.y)/l;tpSimula(m,{i,dx:x-y*n,dy:y+x*n,f:S});assert.equal(m.gol,-1,[a,c,i,k].join());}
+ e=poner(p,{t:'tiro',uid:b,i:5,dx:1,dy:0,f:1,at:9000});assert.equal(e.ultima.tiro.f,1);assert.equal(e.ultima.tiro.s,1);assert.equal(e.saque,false);
+ e=poner(p,{t:'tiro',uid:e.turno,i:5,dx:-1,dy:0,f:1,at:18000});assert.equal(e.ultima.tiro.s,0);
+ const g=rng(8);let llega=0;
+ for(let k=0;k<2500;k++){const m=tpMesa(k%6,(k*7+1)%6),a=g()*6.283,q=m.q[0];if(k%5===0){m.q[12].x=q.x+80;m.q[12].y=380}
+  const t=k%5?{i:Math.floor(g()*12),dx:Math.cos(a),dy:Math.sin(a),f:.5+g()*.5,p:0,s:1}:{i:0,dx:k%2?1:-1,dy:0,f:1,p:0,s:1};
+  if(k%5){const c=m.q[t.i],l=Math.hypot(600-c.x,380-c.y),n=(g()-.5)*.16;t.dx=(600-c.x)/l-(380-c.y)/l*n;t.dy=(380-c.y)/l+(600-c.x)/l*n;const z=Math.hypot(t.dx,t.dy);t.dx/=z;t.dy/=z}
+  tpGolpe(m,t);let n=0;while(tpPaso(m,x=>{if(x==='cerrado')llega++})&&++n<4000);assert.equal(m.gol,-1);assert.ok(m.q[12].x>=TP.RP-1&&m.q[12].x<=TP.L-TP.RP+1)}
+ assert.ok(llega>5,'alguna llegó a la línea: '+llega);
 });
 test('tapitas: al arco solo entra la pelota',()=>{
  const g=rng(5);
@@ -142,7 +146,7 @@ test('tapitas: en pareja, si uno se va sigue el otro, y gana el equipo entero',(
 
 test('tapitas: un pase es la pelota de una tapa tuya a otra tuya sin que la toque el rival',()=>{
  const arma=pon=>{const m=tpMesa(0,0);m.q.forEach((b,i)=>{b.x=80+(i%6)*95;b.y=i<6?700:60});for(const [i,x,y] of pon)Object.assign(m.q[i],{x,y});return m};
- const tiro={i:5,dx:1,dy:0,f:.6};
+ const tiro={i:5,dx:1,dy:0,f:.5};
  assert.equal(tpSimula(arma([[5,400,380],[12,500,380],[4,700,380]]),tiro).pase,4);
  assert.equal(tpSimula(arma([[5,400,380],[12,500,380],[10,700,380]]),tiro).pase,-1,'le llega al rival');
  assert.equal(tpSimula(arma([[5,400,380],[12,500,380]]),{...tiro,f:.3}).pase,-1,'no le llega a nadie');
@@ -199,7 +203,7 @@ test('tapitas: un reto parte con la jugada armada, a un gol, y la sala no lo con
 test('tapitas: entre dos tapas pegadas la pelota no viaja y no hay pase',()=>{
  const m=tpMesa(0,0);m.q.forEach((q,i)=>{q.x=i<6?60+i*90:1140-(i-6)*90;q.y=i<6?60:700});
  Object.assign(m.q[5],{x:400,y:380});Object.assign(m.q[12],{x:480,y:380});Object.assign(m.q[4],{x:570,y:380});
- assert.equal(tpSimula(m,{i:5,dx:1,dy:0,f:.3}).pase,-1);
+ assert.equal(tpSimula(m,{i:5,dx:1,dy:0,f:.2}).pase,-1);
 });
 
 test('tapitas: un reto no se gana si el gol no cumplió la consigna',()=>{
@@ -214,18 +218,23 @@ test('tapitas: la lata de campeón no confunde a los dos equipos',()=>{
  assert.ok(!context.tpKits(0,1)[0].oro);
 });
 
-test('tapitas: la que recibe el pase se queda con la pelota pegada, mira al arco y tira derecho',()=>{
+test('tapitas: la que recibe el pase se queda con la pelota pegada, y se pone detrás sin mover la pelota',()=>{
  const arma=pon=>{const m=tpMesa(0,0);m.q.forEach((b,i)=>{b.x=80+(i%6)*95;b.y=i<6?700:60});for(const [i,x,y] of pon)Object.assign(m.q[i],{x,y});return m};
- const dist=m=>Math.hypot(m.q[12].x-m.q[m.con].x,m.q[12].y-m.q[m.con].y);
+ const AIRE=vm.runInContext('TP_AIRE',context),dist=m=>Math.hypot(m.q[12].x-m.q[m.con].x,m.q[12].y-m.q[m.con].y);
  /* De lleno y también de refilón. */
- for(const dy of [0,20,-34]){const m=arma([[5,400,380],[12,500,380],[4,700,380+dy]]),c=tpClona(m),r=tpSimula(m,{i:5,dx:1,dy:0,f:.6});
-  assert.equal(r.pase,4,'dy '+dy);assert.equal(m.con,4);assert.ok(Math.abs(dist(m)-tpRadio(4)-TP.RP-.5)<1e-6);
+ for(const dy of [0,20,-34]){const m=arma([[5,400,380],[12,500,380],[4,700,380+dy]]),c=tpClona(m),r=tpSimula(m,{i:5,dx:1,dy:0,f:.45});
+  assert.equal(r.pase,4,'dy '+dy);assert.equal(m.con,4);assert.ok(Math.abs(dist(m)-tpRadio(4)-TP.RP-AIRE)<1e-6);
   const P=m.q[12],q=m.q[4];assert.ok(Math.abs((P.x-q.x)*(380-q.y)-(P.y-q.y)*(1200-q.x))<1e-3&&P.x>q.x,'mira al arco');
-  /* La pantalla corre paso a paso y llega a lo mismo. */
-  tpGolpe(c,{i:5,dx:1,dy:0,f:.6});while(tpPaso(c));assert.equal(c.con,4);
-  /* Hacia cualquier lado la pelota sale hacia donde se tira. */
-  for(const [dx,ey] of [[.6,-.8],[-1,0],[0,1]]){const n=tpClona(m);n.q.forEach((b,i)=>{if(i<12&&i!==4){b.x=60+i*20;b.y=60}});const o=tpClona(n);vm.runInContext('tpGira',context)(o,dx,ey);const A={...o.q[12]};tpSimula(n,{i:4,dx,dy:ey,f:.25,p:0});
-   const vx=n.q[12].x-A.x,vy=n.q[12].y-A.y,l=Math.hypot(vx,vy);assert.ok(l>20&&(vx*dx+vy*ey)/l>.999,dx+' '+ey+' '+l)}}
+  /* La pantalla corre paso a paso y llega a lo mismo; al girar, la pelota no se mueve. */
+  tpGolpe(c,{i:5,dx:1,dy:0,f:.45});while(tpPaso(c));assert.equal(c.con,4);assert.deepEqual([c.q[12].x,c.q[12].y],[P.x,P.y]);
+  /* Apuntando 60° para el lado, la pelota no sale para donde sea: sigue yendo al frente. */
+  for(const a of [-60,-25,0,25,60]){const n=tpClona(m),w=Math.atan2(380-P.y,1200-P.x),z=w+a*Math.PI/180;n.q.forEach((b,i)=>{if(i<12&&i!==4){b.x=60+i*20;b.y=60}});tpSimula(n,{i:4,dx:Math.cos(z),dy:Math.sin(z),f:.3,p:0});
+   const s=Math.atan2(n.q[12].y-P.y,n.q[12].x-P.x)-w;assert.ok(Math.abs(s)<.65,a+' salió a '+s)}}
+ /* Demasiado fuerte no la controla. */
+ {const m=arma([[5,400,380],[12,500,380],[4,700,380]]);assert.equal(tpSimula(m,{i:5,dx:1,dy:0,f:1}).pase,-1)}
+ /* Cuenta con qué velocidad LLEGA, no la fuerza del tiro: con la misma, de cerca no y de lejos sí. */
+ {const pasa=(d,f)=>{const m=arma([[5,150,380],[12,260,380],[4,325+d,380]]);return tpSimula(m,{i:5,dx:1,dy:0,f}).pase===4};
+  assert.equal(pasa(150,.66),false);assert.equal(pasa(800,.66),true);assert.equal(pasa(150,.5),true)}
  const s=arma([[5,400,380],[12,500,380],[4,700,380]]);assert.equal(tpSimula(s,{i:5,dx:1,dy:0,f:.6,p:0}).pase,-1,'sin pase permitido rebota');
 });
 test('tapitas: con la pelota pegada solo tira esa tapa, y si se acaba el tiempo la pierde',()=>{
