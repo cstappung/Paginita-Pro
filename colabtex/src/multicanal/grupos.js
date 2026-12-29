@@ -27,7 +27,7 @@ function nameForm(label, button, value, save) {
 const createForm = () => nameForm('Nombre del grupo', 'Crear grupo de canales', '', async (name) => { const { id } = await common('POST', '/api/grupos', { name }); location.hash = `#/g/${id}/canales`; });
 
 /* ---------- Entrada ---------- */
-const siteLink = (admin) => admin && h('p.muted.small', h('a', { href: '#/sitio' }, 'Apps del sitio'), ' · Solo la ves tú, porque administras Paginita Pro.');
+const siteLink = (admin) => admin && h('p.muted.small.aparte', h('a', { href: '#/sitio' }, 'Apps del sitio'), ' · Solo la ves tú, porque administras Paginita Pro.');
 export async function homeView() {
   const { groups, max, admin } = await common('GET', '/api/grupos');
   if (!groups.length) {

@@ -39,3 +39,10 @@ test('multicanal: la página tiene lo que sus pantallas buscan', () => {
   assert.match(lee('Inicio.dc.html'), /href="multicanal\.html"/);
   assert.match(lee('colabtex/src/reports.js'), /multicanal: "Multicanal"/);
 });
+
+test('multicanal: cada ruta que usa la página existe en el servidor', () => {
+  const rutas = [...lee('functions-multicanal/src/app.js').matchAll(/\['(GET|POST|PUT|DELETE)', '([^']+)'/g)].map(m => `${m[1]} ${m[2]}`);
+  const usadas = [...lee('colabtex/src/multicanal/app.js').matchAll(/api\('(GET|POST|PUT|DELETE)', '([^'$?]+)'/g)].map(m => `${m[1]} ${m[2]}`);
+  assert.ok(usadas.includes('GET /api/videos'));
+  for (const u of new Set(usadas)) assert.ok(rutas.includes(u), u);
+});

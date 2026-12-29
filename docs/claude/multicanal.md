@@ -67,6 +67,17 @@ channels inside it (the desktop app called those «grupos»; never mix them).
 - **Two codebases, two configs.** Deploy with `--config
   firebase-multicanal.json`; never add this one to `firebase.json`, or each
   workflow would need the other's dependencies.
+- **Daily views are not equally known per network**, and the panel says so
+  instead of showing 0 or a dash. YouTube Analytics runs 2–3 days late, so
+  `saveRecent` fills the missing days from the video counters and recomputes
+  them whole on every read. TikTok and Buffer only give running totals:
+  `recordSnapshot` subtracts readings, and before the first one (`stats.since`)
+  it spreads each recent video's views from its publish day. Both mark the day
+  `est` (dotted line, «≈»). When nothing is known the day stays null, never 0.
+- The panel's window is N complete days **plus today**; the comparison with
+  the period before uses complete days only.
+- «Publicaciones» lists what was sent from here **and** every video already on
+  the channels (`GET /api/videos`), whoever uploaded it.
 - If what is stored, who sees it or for how long changes, **update
   `privacidad.html` in the same PR**: TikTok and Google review it.
 - Text people wrote (channel, brand, group, file names, server errors that

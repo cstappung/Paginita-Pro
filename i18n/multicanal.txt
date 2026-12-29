@@ -71,3 +71,12 @@ Dirección de redirección || Redirect address || Indirizzo di reindirizzamento
 ✓ Configurado || ✓ Set up || ✓ Configurato
 Sin configurar || Not set up || Non configurato
 Guardar claves || Save keys || Salva chiavi
+En tus canales || On your channels || Nei tuoi canali
+Lo más reciente primero || Most recent first || Prima i più recenti
+No hay subidas en curso || No uploads in progress || Nessun caricamento in corso
+Aquí verás el avance de lo que publiques desde Multicanal y los videos programados. || Here you will see the progress of what you publish from Multicanal and your scheduled videos. || Qui vedrai l'avanzamento di ciò che pubblichi da Multicanal e i video programmati.
+Conecta un canal para ver aquí sus videos. || Connect a channel to see its videos here. || Collega un canale per vedere qui i suoi video.
+Sin dato || No data || Nessun dato
+Ver más || Show more || Mostra altro
+YouTube entrega las vistas por día con 2 o 3 días de atraso. Las más recientes son una estimación y se corrigen solas. || YouTube reports daily views 2 or 3 days late. The latest ones are an estimate and correct themselves. || YouTube fornisce le visualizzazioni giornaliere con 2 o 3 giorni di ritardo. Le più recenti sono una stima e si correggono da sole.
+La línea punteada marca lo estimado. || The dotted line marks estimates. || La linea tratteggiata indica le stime.
