@@ -63,5 +63,8 @@ persigue por detrás en todo «Sin fin». Para la gente es «La Penumbra».
 `index.html?nivel=sinfin&desde=15000&dpr=1&c=media&inmune&arma=katana&semilla=3`, y
 `colabtex/tests/filo-zona-apagon.test.cjs`.
 
-Medido con el robot, 6 carreras de 60 s por arma: unos 10 m/s con las tres; muertes
-por kilómetro, 2,2 con katana, 0,3 con martillo y 2,0 con pistola.
+
+
+Medido con el robot, 5 carreras de 50 s por arma cerca de los 18.500 m: 4 muertes por
+km con katana, 12 con martillo y 9 con pistola (la primera zona a los 3.000 m: 10, 12
+y 6). Si faltan cuerpos en `cuerpos`, el juego rellena con vigías: por eso hay 23.

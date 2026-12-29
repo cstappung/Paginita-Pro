@@ -23,11 +23,11 @@
   const { seno, coseno } = mov;
   const P = {
     // destello: [radio, segundos] según qué lo hizo
-    alImpulso: [7.5, 0.7], alChoque: [6, 0.45], alTiro: [7, 0.3], alMazo: [9, 0.9], alPoder: [12, 1.1],
+    alImpulso: [7.5, 0.7], alChoque: [6, 0.45], alTiro: [7, 0.3], alMazo: [6.5, 0.6], alPoder: [12, 1.1],
     // sombra
-    sVe: 26, sV: 9.6, sAcel: 34, sGira: 7, sSalta: 5.6, sAvisa: 0.52, sG: 20, sVmax: 17, sToca: 0.62, sDescansa: 0.8, sCiega: 1.5, sMargen: 0.7, sOtra: 0.9,
+    sVe: 26, sV: 11, sAcel: 34, sGira: 7, sSalta: 6, sAvisa: 0.52, sG: 20, sVmax: 17, sToca: 0.62, sDescansa: 0.65, sCiega: 1.5, sMargen: 0.7, sOtra: 0.9,
     // búho
-    bVe: 32, bFoco: 27, bAbre: 0.982, bBarre: 0.16, bAmplio: 620, bGira: 4.6, bApunta: 0.95, bGatillo: 0.25, bBala: 27, bRecarga: 0.9, bFijo: 1.1, bCerca: 5.5, bRango: 3, bAvisa: 0.66, bPega: 2.1, bDescansa: 0.9, bBaja: 0.28,
+    bVe: 32, bFoco: 27, bAbre: 0.982, bBarre: 0.16, bAmplio: 620, bGira: 4.6, bApunta: 0.85, bGatillo: 0.25, bBala: 30, bRecarga: 0.75, bFijo: 1.1, bCerca: 5.5, bRango: 3, bAvisa: 0.66, bPega: 2.1, bDescansa: 0.9, bBaja: 0.28,
     // farsante
     fVe: 24, fV: 7.2, fAcel: 26, fRonda: 4.6, fAvisa: 0.58, fTajo: 0.17, fLanza: 4.2, fPega: 2.5, fDescansa: 0.85, fEsquiva: 2.5, fOtra: 1.3, fLado: 2.9, fParte: 0.32, fJunta: 0.7, fVendido: 0.3,
     // tablero
@@ -39,6 +39,8 @@
      prendidos: tramos (por su número) con la cuadra ya encendida. */
   function inicia(e) { e.pen = { faroles: [], tableros: [], prendidos: {}, des: 0, desR: 0, desT: 1, tu: false, tuT: 0, azar: 7 + (e.inf ? e.inf.semilla : 1) % 1000003 }; }
   const sale = e => { e.pen = null; };
+  /* Uno más desde el cuarto tramo y nunca más de siete: si se acaban los cuerpos de la zona entran vigías, que aquí no pintan nada. */
+  const quiere = (e, p, n) => min(n + (p.zn > 2 ? 1 : 0), e.arma === 'pistola' ? 4 : 7);
   function pone(e, p, t) {
     const d = t.datos || {}, q = e.pen;
     for (const l of d.farol || []) q.faroles.push({ x: p.x + l.x, y: p.y + l.y, z: p.z + l.z, r: l.r, n: p.n, k: p.k, fila: l.fila });
@@ -309,8 +311,21 @@
   // ---------- cómo se usa: el robot de los tests ----------
   /* Impulso para encandilar a la sombra que tiene delante; con el martillo y la
      pistola, el primer golpe alumbra y el segundo mata. */
+  /* Con pistola: a quien se prepara para atacar se le dispara antes que a nadie, sin seguir corriendo hacia él. */
+  function apunta(e, en, m) {
+    let q = null, D = 11;
+    for (const o of e.malos) {
+      const pide = o.tipo === 'farsante' ? o.estado === 'avisa' || o.estado === 'ataca' : o.tipo === 'sombra' && (o.estado === 'agazapa' || o.estado === 'salta');
+      if (!o.vivo || !pide || !o.ve || o.abierto > 0 || abs(o.y - e.y) > 1.5) continue; const d = largo(o.x - e.x, 0, o.z - e.z); if (d < D) { D = d; q = o; }
+    }
+    if (!q || !e.suelo) return;
+    const X = q.x - e.x, Z = q.z - e.z, s = seno(m.giro), c = coseno(m.giro), da = (-X * s - Z * c) / (D || 1), lado = -X * c + Z * s;
+    if (da < 0.998) m.giro = (m.giro + (lado > 0 ? 1 : -1) * min(60, 4 + 90 * (1 - da)) + 4096) % 4096; m.alza += (-round(0.4 / max(1, D) * 652) - m.alza) * 0.3;
+    en.giro = round(m.giro) & 4095; en.alza = round(m.alza); en.ax = en.az = 0; en.salta = false; en.tajo = da > 0.99 && !m.espera && e.cargador > 0; if (en.tajo) m.espera = 22;
+    if (q.estado === 'ataca' && e.dashC <= 0 && hayPiso(e, -s, -c)) en.impulso = true;
+  }
   function robot(e, en, m) {
-    if (e.arma === 'pistola') return;
+    if (e.arma === 'pistola') { apunta(e, en, m); return; }
     if (e.arma === 'martillo' && !e.suelo && U.pisoEn(e, e.x, e.z, e.y, 3, 0) === null) en.tajo = false;      // un mazazo hacia el vacío es una caída
     let humo = false, abierta = null, cerca = 8;
     for (const q of e.malos) {
@@ -334,5 +349,5 @@
     buho: { cuerpo: [1.2, 0.6], talla: [0.2, 1.85, 0.34], nace, hace: buho, tapa: paraBuho },
     farsante: { cuerpo: [1.1, 0.6], talla: [0.2, 1.6, 0.32], nace, hace: farsante, tapa: esquivaF },
   };
-  return { P, rivales, inicia, sale, pone, quita, antes, despues, revive, robot, alumbra, farol, prendido };
+  return { P, rivales, quiere, inicia, sale, pone, quita, antes, despues, revive, robot, alumbra, farol, prendido };
 });

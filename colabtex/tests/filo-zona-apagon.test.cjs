@@ -43,8 +43,8 @@ test('bajo un farol la sombra se corta sin impulso, y con el mazo o la pistola t
   for (const arma of ['martillo', 'pistola']) { ({ e, m } = patio('s', { arma, farol: [{ x: 0, z: -30 }] })); en(e, 0, m.z + 2.6); corre(e, 160, k => ({ tajo: k % 40 === 3 })); assert.ok(!m.vivo, arma); }
 });
 test('el búho dispara a quien está en la luz y no ve a quien va por lo oscuro', () => {
-  const quieto = farol => { const { e, m } = patio('b', { farol }); m.fx = 0; m.fz = 1; en(e, 10, m.z + 5); return { m, ev: corre(e, 360) }; };
-  assert.ok(hay(quieto([{ x: 10, z: -25 }]).ev, 'dispara'), 'en la luz dispara'); assert.ok(!hay(quieto([]).ev, 'dispara'), 'fuera del foco y a oscuras no');
+  const quieto = farol => { const { e, m } = patio('b', { farol }); m.fx = 0; m.fz = 1; en(e, 10, m.z - 5); return { m, ev: corre(e, 360) }; };
+  assert.ok(hay(quieto([{ x: 10, z: -35 }]).ev, 'dispara'), 'en la luz dispara'); assert.ok(!hay(quieto([]).ev, 'dispara'), 'fuera del foco y a oscuras no');
 });
 test('de frente el búho se cubre; deslizándose se le entra', () => {
   let { e, m } = patio('b'); en(e, 0, m.z + 2.2); m.fx = 0; m.fz = 1; let ev = corre(e, 20, k => ({ tajo: k === 8 })); assert.ok(m.vivo && (hay(ev, 'para') || hay(ev, 'cruza')), 'se cubre');

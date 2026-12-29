@@ -7,7 +7,7 @@ const { zona, lista } = require('./apagon.tramos.js');
 module.exports = zona({
   id: 'apagon', nombre: 'La Penumbra', lema: 'Un barrio sin luz. Alumbrar también es un arma.', color: [.98, .68, .30],
   entrada: 0, alto: 11,
-  cuerpos: [['sombra', 8], ['buho', 4], ['farsante', 3]],
+  cuerpos: [['sombra', 13], ['buho', 5], ['farsante', 5]],
   letras: { s: 'sombra', b: 'buho', f: 'farsante' }, salen: { s: 0, b: 1, f: 3 },
   pistas: b => [
     `<b>Sombras</b>: a oscuras son humo y el filo las atraviesa. Tu <b>impulso</b> (${b.impulso}) alumbra: las encandila y ahí se cortan.`,
