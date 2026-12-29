@@ -1,4 +1,4 @@
-# PRO TAPITAS (id `tapitas`, antes «Fútbol Tapitas»)
+# PRO TAPAGOL (id `tapitas`, antes «PRO TAPITAS»)
 
 Fútbol de mesa por turnos, como el de Plato: seis tapitas por lado, un tiro
 cada uno. Es juego de sala (1 contra 1, o 2 contra 2 con `cupo` 4) y página de
@@ -109,25 +109,30 @@ Pruebas: `tests/tapitas.test.cjs`.
 ## Solo en la práctica (`tapitas-main.js`)
 
 - **Retos del día** (`tapitas-retos.js`): cinco jugadas, iguales para todos.
-  `BANCO` guarda más de 100 semillas por tipo y la mesa sale de jugarlas. **Si cambia
+  `BANCO` guarda 120 semillas por tipo (58 en «Pase y gol», que cuesta más encontrar) y la mesa sale de jugarlas. **Si cambia
   la física o `tpApunta`, `BANCO` se rearma** con `tpSirve(n, i)` (probar `n`
-  corridos hasta pasar de 100; «Pase y gol» tarda 20 minutos); la prueba «retos» avisa. Un reto entra por el
+  corridos hasta juntarlas; «Pase y gol» tarda casi una hora); la prueba «retos» avisa. Un reto entra por el
   quinto parámetro de `tpReduce`, que la sala no pasa nunca.
 - `falta` de cada reto mira el gol y repite el intento si no cumplió la
   consigna: «Pase y gol» se ganaba con un tiro directo.
 - Los intentos de un reto se guardan (`.retos.int`) y las estrellas quedan
   fijas la primera vez: la física es exacta y repetir el tiro daba tres.
-- La Copa se guarda aparte (`.partidoCopa`) y se sigue: si no, se reiniciaba
-  gratis un partido que iba perdiendo.
-- `gusta` en `TP_ESTILOS` hace que el estilo anunciado se note; medirlo al
-  tocarlo (tiros por banda, pases, goles recibidos).
+- **Tres copas** (`COPAS`): Bronce, Plata y Oro; ganar una abre la siguiente.
+  Cada una guarda su llave (`.copa1..3`) y su partido a medias
+  (`.partidoCopa1..3`), que se sigue: si no, se reiniciaba gratis uno que iba
+  perdiendo. El país se elige una vez por copa (`copa.e`). `vit.met` es la
+  mejor copa de cada país y da el color de la lata.
+- Los retos con `uno` son de un tiro: un pase cuenta como intento fallado.
+- `gusta` en `TP_ESTILOS` hace que el estilo anunciado se note y `pulso`
+  empareja los cuatro (que el estilo no pese más que el nivel). Al tocarlos,
+  medir victorias por estilo contra un robot sin estilo: deben rondar 50 %.
 - La guía larga es solo para Fácil y nunca en un reto: ahí todos ven lo mismo.
 - **Trofeos** (`tapitas-main.js`): `vit.cta` son las cuentas de siempre y
   `MEDALLAS` se calculan de ellas, no se guardan. Todo lo que las cambie pasa
-  por `anota()`, que avisa las nuevas. Ganar la Copa con un país deja sus
-  tapas doradas (`oro` en `tpKits`), solo aquí: la sala no lo pasa.
+  por `anota()`, que avisa las nuevas. Ganar una Copa con un país deja sus
+  tapas de ese metal (`oro` en `tpKits`), solo aquí: la sala no lo pasa.
 - Fácil usa `TP_SUAVE` en los dos primeros partidos y tras dos derrotas.
-- **Copa**: perdona una derrota (`copa.u`). Copas y racha en `.vitrina`.
+- La Copa perdona una derrota (`copa.u`). Copas y racha en `.vitrina`.
 - En un PC a pantalla completa (`.ancha`) el marcador va al lado; el ancho de
   esa columna está en `ajusta()`, en `.ancha` y en el `header` de la página.
 - Un pase exige que la pelota viaje `TP_LARGO`; si no, era un rebote.

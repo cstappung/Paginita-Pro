@@ -1,4 +1,4 @@
-/* Los estilos de PRO TAPITAS. Van en el módulo y no en juegos.html
+/* Los estilos de PRO TAPAGOL. Van en el módulo y no en juegos.html
    porque los usan dos páginas: la sala y la práctica (`juegos/tapitas/`). */
 /* Las letras van con el juego (Paytone One y Rubik, licencia OFL, recortadas a
    las latinas): pedidas a otro sitio a veces no llegaban y los títulos salían
@@ -70,7 +70,7 @@ html[data-tema=oscuro] .tp-eq.apura .tp-seg{color:#ff8478}
 .tp-est.mia{color:var(--tp-v)}.tp-est b{font-weight:700}
 /* En el PC los botones van juntos al centro: las esquinas de abajo son del
    chat y del ⚑ de la página, que flotan encima. */
-@media(min-width:701px){.jg-tp:not(.lado) .tp-pie{display:grid;grid-template-columns:minmax(0,1fr) min(600px,62%) minmax(0,1fr)}.jg-tp:not(.lado) .tp-est{grid-column:2;grid-row:1}.jg-tp:not(.lado) [data-forma]{grid-column:1;grid-row:1;justify-self:end}.jg-tp:not(.lado) .tp-giro{grid-column:3;grid-row:1;justify-self:start}}
+@media(min-width:701px){.jg-tp:not(.lado) .tp-pie{display:grid;grid-template-columns:minmax(0,1fr) min(760px,66%) minmax(0,1fr)}.jg-tp:not(.lado) .tp-est{grid-column:2;grid-row:1}.jg-tp:not(.lado) [data-forma]{grid-column:1;grid-row:1;justify-self:end}.jg-tp:not(.lado) .tp-giro{grid-column:3;grid-row:1;justify-self:start}}
 @media(max-width:700px),(max-height:520px){.tp-eq small{white-space:normal!important;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.1}.tp-eq small.larga{font-size:12px!important;letter-spacing:-.02em}}
 .tp-b{flex:none;min-height:44px;padding:0 14px;border-radius:12px;border:2px solid var(--tp-bor);background:var(--tp-sup);font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:7px}
 .tp-b{white-space:nowrap}@media(hover:hover){.tp-b:not(.tp-prim):hover{border-color:var(--tp-tx2)}}
@@ -89,7 +89,7 @@ html[data-tema=oscuro] .tp-eq.apura .tp-seg{color:#ff8478}
 .tp-elegido{display:flex;align-items:center;gap:9px;margin-bottom:8px}.tp-elegido canvas{flex:none;width:54px;height:54px}.tp-elegido>div{flex:1 1 0;min-width:0}.tp-elegido b{display:block;font:400 21px/1.3 var(--tp-tit);overflow:hidden;text-overflow:ellipsis}.tp-elegido small{font-size:12.5px;color:var(--tp-tx2)}
 .tp-elegido label{display:flex;align-items:center;gap:6px;flex:0 1 150px;min-width:0;height:44px;padding:0 10px;border-radius:12px;border:2px solid var(--tp-bor);background:var(--tp-sup2)}.tp-elegido label:focus-within{border-color:var(--tp-v)}
 .tp-elegido label svg{flex:none;width:17px;height:17px;fill:none;stroke:var(--tp-tx2);stroke-width:2.4;stroke-linecap:round}
-.tp-elegido input{all:unset;flex:1;min-width:0;width:100%;font-size:16px;color:var(--tp-tx);user-select:text;-webkit-user-select:text}.tp-elegido .tp-b{padding:0 11px}.tp-elegido .tp-b svg{width:22px;height:22px;fill:currentColor}
+.tp-elegido input::-webkit-search-cancel-button{-webkit-appearance:none;width:16px;height:16px;cursor:pointer;background:linear-gradient(45deg,#0000 44%,var(--tp-tx2) 45% 55%,#0000 56%),linear-gradient(-45deg,#0000 44%,var(--tp-tx2) 45% 55%,#0000 56%)}.tp-elegido input{all:unset;flex:1;min-width:0;width:100%;font-size:16px;color:var(--tp-tx);user-select:text;-webkit-user-select:text}.tp-elegido .tp-b{padding:0 11px}.tp-elegido .tp-b svg{width:22px;height:22px;fill:currentColor}
 .tp-ali h4 .tp-foq{font-weight:500}
 .tp-tabs{display:flex;gap:2px;margin-bottom:8px;padding:3px;border-radius:12px;background:var(--tp-sup2)}
 .tp-b[data-forma] small{display:block;font-size:10.5px;line-height:1;color:var(--tp-v)}.tp-b[data-forma] span{line-height:1.15}
@@ -169,7 +169,7 @@ body:has(.jg-tp) #jgCabSon{display:inline-flex!important;align-items:center;just
 /* La barra de la sala y su chat, con la letra del juego. */
 body:has(.jg-tp) .jg-cab,body:has(.jg-tp) .jg-cab button{font-family:'Tapitas Texto',system-ui,sans-serif}body:has(.jg-tp) #jgTitulo{font-family:'Tapitas Titulo',sans-serif;font-weight:400}
 /* Los goles que faltan, como pelotas: llenan la tarjeta en pantallas anchas. */
-.tp-pips{display:none;gap:5px;margin:0 4px}.tp-pips i{width:15px;height:15px;border-radius:50%;border:2px solid color-mix(in srgb,var(--tp-tx2) 55%,transparent);box-sizing:border-box}.tp-pips i.si{border:0;background:var(--c);box-shadow:inset 0 0 0 2px #fff,0 0 0 2px var(--c)}
+.tp-pips{display:none;gap:5px;margin:0 4px}.tp-pips i{width:15px;height:15px;border-radius:50%;border:2px solid color-mix(in srgb,var(--tp-tx2) 55%,transparent);box-sizing:border-box}.tp-pips i.si{border-color:#fff;background:radial-gradient(circle,var(--c) 0 36%,#fff 42%);box-shadow:0 0 0 1.5px var(--tp-tx2)}
 @media(min-width:901px) and (min-height:521px){.jg-tp:not(.lado) .tp-pips{display:flex}}
 /* Pantalla completa en un PC: la cancha con todo el alto y lo demás al lado. */
 .jg-tp.juego.lado.ancha{grid-template-columns:minmax(0,auto) calc(216px*var(--z,1))}body.llena .jg-tp.juego.lado.ancha{min-height:calc(100vh - 14px)}

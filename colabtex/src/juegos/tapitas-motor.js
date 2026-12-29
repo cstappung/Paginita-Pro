@@ -1,4 +1,4 @@
-/* PRO TAPITAS — el motor: física, formaciones, equipos y reductor.
+/* PRO TAPAGOL — el motor: física, formaciones, equipos y reductor.
  *
  * Cada tiro es UNA jugada del registro, `{t:"tiro", uid, i, dx, dy, f, at}`
  * (qué tapa, hacia dónde y con cuánta fuerza), y las dos máquinas simulan
@@ -19,7 +19,7 @@
 export const TP = {
   L: 1200, W: 760,
   R: 40, RA: 47, RP: 25,         // radio de la tapa, del arquero y de la pelota
-  ARCO: 280, FONDO: 72, PALO: 9, // ancho y fondo del arco, radio del palo
+  ARCO: 312, FONDO: 72, PALO: 9, // ancho y fondo del arco, radio del palo
   ESQ: 80,                       // las esquinas van cortadas: ahí la pelota se quedaba sin salida
   DT: 1 / 240,
   V: 1950,                       // rapidez con la fuerza al máximo
@@ -78,9 +78,10 @@ export const TP_EQUIPOS = PAISES.flatMap(([pais, t]) => t.split(",").map(x => { 
 /* Con qué se viste cada bando. Si las dos latas se parecen, el segundo usa
    su color de repuesto y, si también se parece, blanco o negro. */
 const lejos = (x, y) => [1, 3, 5].reduce((n, i) => n + Math.abs(parseInt(x.slice(i, i + 2), 16) - parseInt(y.slice(i, i + 2), 16)), 0) >= 130;
-/* `oro`: la lata dorada de quien ya ganó la Copa con ese país. */
+/* `oro`: la lata de bronce, plata u oro (1 a 3) de quien ganó esa Copa con el país. */
+const METAL = ["", "#c9773a", "#c3ced6", "#f4b81c"];
 export function tpKits(e0, e1, oro) {
-  const A = { ...(TP_EQUIPOS[e0] || TP_EQUIPOS[0]), ...(oro ? { a: "#f4b81c", oro: true } : {}) }, B = TP_EQUIPOS[e1] || TP_EQUIPOS[1], a = [B.a, B.b, LATA.w, LATA.k].find(c => lejos(A.a, c));
+  const A = { ...(TP_EQUIPOS[e0] || TP_EQUIPOS[0]), ...(oro ? { a: METAL[Number(oro)] || METAL[3], oro: Number(oro) } : {}) }, B = TP_EQUIPOS[e1] || TP_EQUIPOS[1], a = [B.a, B.b, LATA.w, LATA.k].find(c => lejos(A.a, c));
   return [{ ...A, alt: false }, { ...B, a, alt: a !== B.a, igual: A.id === B.id }];
 }
 

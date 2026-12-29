@@ -1,4 +1,4 @@
-/* «Fiesta en la tribuna»: el tema de PRO TAPITAS, original. Do mayor, 126:
+/* «Fiesta en la tribuna»: el tema de PRO TAPAGOL, original. Do mayor, 126:
  * bombo y palmas de estadio, un bajo que salta y una melodía de bronces
  * hecha para corearla. Va aparte de `temas.js` para que la práctica lleve
  * solo esta canción y no el cancionero entero (90 KB). Los acordes se

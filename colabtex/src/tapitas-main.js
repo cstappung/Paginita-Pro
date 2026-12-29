@@ -1,4 +1,4 @@
-/* PRO TAPITAS — la práctica suelta (`juegos/tapitas/`): contra el robot
+/* PRO TAPAGOL — la práctica suelta (`juegos/tapitas/`): contra el robot
  * o de a dos en el mismo equipo. Es la misma pantalla de la sala, con el
  * registro de jugadas en la memoria de la página en vez de en Firebase:
  * por eso pesa poco y no pide cuenta. */
@@ -29,7 +29,7 @@ function musica() {
 }
 setInterval(() => { try { musica(); } catch (e) { /* sin música se juega igual */ } }, 60);
 document.addEventListener("visibilitychange", musica);
-let op = { rival: "facil", goles: 2, guia: 1 };
+let op = { rival: "facil", goles: 2, guia: 1, copaT: 1 };
 try { op = { ...op, ...JSON.parse(localStorage.getItem(LL)) }; } catch (e) { /* primera vez */ }
 let p = null, est = null, ctl = null, espera = 0, finT = 0, partidos = 0;
 /* Un reto se juega solo, diga lo que diga el menú. */
@@ -38,17 +38,24 @@ const local = () => !(p && p.reto) && (op.rival === "dos" || op.rival === "cuatr
 const COPA = `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M13 7H35V18A11 11 0 0 1 13 18Z" fill="#ffcf3f" stroke="#8a5a00" stroke-width="2.4"/><path d="M13 10H6C6 18 9 21 15 22M35 10H42C42 18 39 21 33 22" fill="none" stroke="#e0a11f" stroke-width="3.4" stroke-linecap="round"/><path d="M21 28H27V35H21Z" fill="#e0a11f"/><path d="M14 35H34V42H14Z" fill="#8a4b22" stroke="#4c2913" stroke-width="2"/><path d="M18 11V17" stroke="#fff8d8" stroke-width="3" stroke-linecap="round"/></svg>`;
 /* La copa: cuatro rivales, cada uno más difícil que el anterior. Vive en el
    equipo de quien juega; perder la termina. */
-const RONDAS = [["facil", "Octavos"], ["normal", "Cuartos"], ["dificil", "Semifinal"], ["experto", "Final"]];
+const RONDAS = ["Octavos", "Cuartos", "Semifinal", "Final"];
+/* Tres copas: ganar una abre la siguiente. `l` es el nivel de cada ronda y `g`
+   a cuántos goles. En la de Oro no hay guía. */
+const COPAS = [null,
+  { n: "Bronce", l: ["facil", "normal", "normal", "dificil"], g: [2, 2, 2, 3] },
+  { n: "Plata", l: ["normal", "dificil", "dificil", "experto"], g: [2, 2, 3, 3] },
+  { n: "Oro", l: ["dificil", "experto", "experto", "experto"], g: [2, 3, 3, 3] }
+];
 let copa = null;
-try { copa = JSON.parse(localStorage.getItem(LL + ".copa")); if (!copa || !(copa.r >= 0 && copa.r < 4) || !Array.isArray(copa.riv)) copa = null; } catch (e) { /* sin copa */ }
-const guardaCopa = () => { try { copa ? localStorage.setItem(LL + ".copa", JSON.stringify(copa)) : localStorage.removeItem(LL + ".copa"); } catch (e) { /* nada */ } };
-function nuevaCopa() { const riv = []; while (riv.length < 4) { const e = Math.floor(Math.random() * PAISES); if (!riv.includes(e)) riv.push(e); } copa = { r: 0, riv, e: -1 }; guardaCopa(); }
+function cargaCopa() { copa = null; try { copa = JSON.parse(localStorage.getItem(LL + ".copa" + op.copaT)); if (!copa || !(copa.r >= 0 && copa.r < 4) || !Array.isArray(copa.riv)) copa = null; } catch (e) { copa = null; } }
+const guardaCopa = t => { try { copa ? localStorage.setItem(LL + ".copa" + t, JSON.stringify(copa)) : localStorage.removeItem(LL + ".copa" + t); } catch (e) { /* nada */ } };
+function nuevaCopa() { const riv = []; while (riv.length < 4) { const e = Math.floor(Math.random() * PAISES); if (!riv.includes(e)) riv.push(e); } copa = { r: 0, riv, e: -1 }; guardaCopa(op.copaT); }
 /* La llave de la copa: rivales ya ganados, el de ahora y los que faltan. */
 function llave(caja, c, r, fin) {
-  caja.innerHTML = `<ol class="llave">${RONDAS.map(([, n], i) => `<li class="${i < r || (i === r && fin === "si") ? "ok" : i === r ? (fin === "no" ? "no" : "va") : ""}"><canvas></canvas><span>${n}</span></li>`).join("")}</ol>`;
+  caja.innerHTML = `<ol class="llave">${RONDAS.map((n, i) => `<li class="${i < r || (i === r && fin === "si") ? "ok" : i === r ? (fin === "no" ? "no" : "va") : ""}"><canvas></canvas><span>${n}</span></li>`).join("")}</ol>`;
   caja.querySelectorAll("canvas").forEach((x, i) => copia(x, icono(TP_EQUIPOS[c.riv[i]])));
 }
-const enCopa = () => !!(p && p.copa), nivel = () => (p && p.suave ? "suave" : enCopa() ? RONDAS[p.copa.r][0] : op.rival);
+const enCopa = () => !!(p && p.copa), nivel = () => (p && p.suave ? "suave" : enCopa() ? COPAS[p.copa.t].l[p.copa.r] : op.rival);
 
 /* Lo que queda guardado en el equipo: las copas (con qué país), la racha de
    partidos ganados al robot y los retos del día. */
@@ -56,6 +63,8 @@ const lee = (k, base) => { try { return { ...base, ...JSON.parse(localStorage.ge
 const pon = (k, v) => { try { localStorage.setItem(LL + k, JSON.stringify(v)); } catch (e) { /* nada */ } };
 const vit = lee(".vitrina", { copas: [], va: 0, mejor: 0 });
 if (!Array.isArray(vit.copas)) vit.copas = [];
+/* La mejor copa de cada país: 1 bronce, 2 plata, 3 oro. */
+const met = vit.met = vit.met || {}, metal = e => met[e] || 0, mejorCopa = () => Math.max(0, ...Object.values(met)), abierta = () => Math.min(3, mejorCopa() + 1);
 /* Las cuentas de siempre y las medallas que salen de ellas. */
 const cta = vit.cta = { gan: {}, jug: {}, goles: 0, pases: 0, banda: 0, palo: 0, arq: 0, tejido: 0, invicta: 0, est: 0, dia: 0, dias: 0, per: 0, ...(vit.cta || {}) };
 const paises = () => new Set(vit.copas).size;
@@ -65,7 +74,8 @@ const MEDALLAS = [
   ["Arquero goleador", "Un gol con el arquero", 1, () => cta.arq], ["Tejido fino", "Un gol después de dos pases", 1, () => cta.tejido],
   ["Pasador", "Da 30 pases", 30, () => cta.pases], ["Arco en cero", "Gana 5 sin recibir goles", 5, () => cta.invicta],
   ["Embalado", "Gana 5 seguidos", 5, () => vit.mejor], ["Rival duro", "Gánale al Difícil", 1, () => cta.gan.dificil || 0],
-  ["Maestro", "Gánale al Experto", 1, () => cta.gan.experto || 0], ["Campeón", "Gana una copa", 1, () => vit.copas.length],
+  ["Maestro", "Gánale al Experto", 1, () => cta.gan.experto || 0], ["Campeón", "Gana la Copa de Bronce", 1, () => vit.copas.length],
+  ["Copa de Plata", "Gánala: la final es contra el Experto", 1, () => (mejorCopa() > 1 ? 1 : 0)], ["Copa de Oro", "Gánala sin guía", 1, () => (mejorCopa() > 2 ? 1 : 0)],
   ["Vuelta al mundo", "Campeón con 5 países", 5, paises], ["Quince de quince", "Todas las estrellas de un día", 15, () => cta.dia],
   ["Constante", "Resuelve los retos 7 días seguidos", 7, () => cta.dias], ["Coleccionista", "Junta 100 estrellas", 100, () => cta.est]
 ];
@@ -81,10 +91,10 @@ function abreTrofeos() {
   const l = logradas(), cop = [...new Set(vit.copas)], tot = Object.values(cta.gan).reduce((a, n) => a + n, 0);
   $("trofC").innerHTML = `<h2>Tus trofeos</h2>
     <ul class="tn"><li><b>${tot}</b>ganados</li><li><b>${cta.goles}</b>goles</li><li><b>${vit.mejor}</b>mejor racha</li><li><b>${cta.est}</b>estrellas</li></ul>
-    <h3>Latas doradas <span>${cop.length} de ${PAISES}</span></h3><p>Gana la Copa con un país y sus tapas quedan doradas para siempre.</p><div class="lat"></div>
+    <h3>Tapas de campeón <span>${cop.length} de ${PAISES}</span></h3><p>Gana una Copa con un país y sus tapas quedan de bronce, plata u oro para siempre.</p><div class="lat"></div>
     <h3>Medallas <span>${l.filter(Boolean).length} de ${l.length}</span></h3><ul class="med">${MEDALLAS.map(([n, d, m, v], i) => `<li class="${l[i] ? "si" : ""}">${ESTRELLA(l[i])}<div><b>${n}</b><small>${d}</small>${l[i] || m === 1 ? "" : `<i><u style="width:${Math.min(100, v() / m * 100)}%"></u></i><small>${Math.min(m, v())} de ${m}</small>`}</div></li>`).join("")}</ul>
     <h3>Contra el robot</h3><ul class="niv">${Object.keys(TP_NIVELES).map(k => `<li>${TP_NIVELES[k].n}<b>${cta.gan[k] || 0} de ${cta.jug[k] || 0}</b></li>`).join("")}</ul>`;
-  const c = $("trofC").querySelector(".lat"); for (const e of cop.slice(-24)) { const x = document.createElement("canvas"); x.title = TP_EQUIPOS[e].n; c.append(x); copia(x, icono(tpKits(e, 0, true)[0])); }
+  const c = $("trofC").querySelector(".lat"); for (const e of cop.slice(-24)) { const x = document.createElement("canvas"); x.title = TP_EQUIPOS[e].n; c.append(x); copia(x, icono(tpKits(e, 0, metal(e))[0])); }
   if (!cop.length) { const e = lee(".equipo", { e: 0 }).e; for (let i = 0; i < 1; i++) { const x = document.createElement("canvas"); x.className = "no"; c.append(x); copia(x, icono(tpKits(e, 0, true)[0])); } c.append("Todavía ninguna"); }
   $("trof").hidden = false; $("trofC").scrollTop = 0; $("trofX").focus({ preventScroll: true });
 }
@@ -106,19 +116,21 @@ function pintaVitrina() {
   if (x.racha > 1) d.push(`<span>Retos: <b>${x.racha}</b> días seguidos</span>`);
   const m = logradas().filter(Boolean).length; if (!d.length) d.push("Copas y medallas por ganar");
   $("vit").innerHTML = d.slice(0, 2).map(t => `<span>${t}</span>`).join("") + `<em>${m ? `${m} de ${MEDALLAS.length} medallas` : "Ver"} ›</em>`;
-  const i = $("vit").querySelector("i"); if (i) [...new Set(vit.copas)].slice(-5).forEach(e => { if (!TP_EQUIPOS[e]) return; const c = document.createElement("canvas"); c.title = TP_EQUIPOS[e].n; i.append(c); copia(c, icono(tpKits(e, 0, true)[0])); });
+  const i = $("vit").querySelector("i"); if (i) [...new Set(vit.copas)].slice(-5).forEach(e => { if (!TP_EQUIPOS[e]) return; const c = document.createElement("canvas"); c.title = TP_EQUIPOS[e].n; i.append(c); copia(c, icono(tpKits(e, 0, metal(e))[0])); });
 }
 /* `op.rival` guarda el modo o, contra el robot, el nivel. */
 const esNivel = k => !!TP_NIVELES[k];
 const LISTAS = {
   modo: [["robot", "Robot"], ["copa", "<span class=\"cop\">" + COPA + "</span>Copa"], ["dos", "Dos aquí"], ["cuatro", "Cuatro aquí"]],
+  copaT: [1, 2, 3].map(t => [t, COPAS[t].n]),
   rival: Object.keys(TP_NIVELES).map(k => [k, TP_NIVELES[k].n]),
   goles: [[2, "2"], [3, "3"], [5, "5"]], guia: [[1, "Con guía"], [0, "Sin guía"]]
 };
 function pintaMenu() {
-  const val = { ...op, modo: esNivel(op.rival) ? "robot" : op.rival }; $("g-nivel").hidden = val.modo !== "robot";
-  for (const k in LISTAS) $("o-" + k).innerHTML = LISTAS[k].map(([v, t]) => `<button type="button" role="radio" aria-checked="${String(val[k]) === String(v)}" data-k="${k}" data-v="${v}" tabindex="${String(val[k]) === String(v) ? 0 : -1}">${t}</button>`).join("");
-  $("copaM").hidden = op.rival !== "copa"; if (op.rival === "copa") { if (!copa) nuevaCopa(); llave($("copaM"), copa, copa.r); }
+  const val = { ...op, modo: esNivel(op.rival) ? "robot" : op.rival }; const enC = op.rival === "copa"; $("g-nivel").hidden = val.modo !== "robot"; $("g-copa").hidden = $("copaG").hidden = !enC; $("g-goles").hidden = enC; $("op").classList.toggle("encopa", enC);
+  if (!(op.copaT >= 1 && op.copaT <= abierta())) op.copaT = val.copaT = abierta(); $("copaG").textContent = ["", "Cuatro rivales. La final, a 3 goles, es contra el Difícil.", "Rivales más duros. La final es contra el Experto.", "Sin guía, y casi siempre contra el Experto."][op.copaT]; $("g-guia").hidden = enC && op.copaT === 3;
+  for (const k in LISTAS) $("o-" + k).innerHTML = LISTAS[k].map(([v, t]) => `<button type="button" role="radio" aria-checked="${String(val[k]) === String(v)}" data-k="${k}" data-v="${v}" ${k === "copaT" && v > abierta() ? `disabled title="Gana la de ${COPAS[v - 1].n} para abrirla"` : ""} tabindex="${String(val[k]) === String(v) ? 0 : -1}">${t}</button>`).join("");
+  $("copaM").hidden = op.rival !== "copa"; if (op.rival === "copa") { cargaCopa(); if (!copa) nuevaCopa(); llave($("copaM"), copa, copa.r); }
   $("jugar").textContent = op.rival === "copa" ? guardado(true) ? "Seguir la copa" : (copa && copa.r ? "Jugar " + ["", "cuartos", "semifinal", "la final"][copa.r] : "Jugar la copa") : "Jugar";
   pintaVitrina();
   const g = guardado(false); $("sigue").hidden = !g; $("menu").classList.toggle("con", !!g);
@@ -138,6 +150,8 @@ function mete(j) {
 /* El robot espera a que la pantalla termine de contar lo anterior. */
 function robot() {
   clearTimeout(espera);
+  /* Los retos de un solo tiro no siguen después de un pase. */
+  if (p && p.reto && est.pases && est.fase === "jugando" && TP_RETOS[p.reto.i].uno) { espera = setTimeout(() => (ctl.ocupado() ? robot() : reta(p.reto.i, p.reto.n + 1, "Es de un solo tiro")), 420); return; }
   if (local() || est.fase !== "jugando") return;
   if (p.reto) {                          // sin gol: la misma jugada, otra vez
     if (est.turno === "bot") espera = setTimeout(() => (ctl.ocupado() ? robot() : reta(p.reto.i, p.reto.n + 1)), 420);
@@ -150,7 +164,7 @@ function robot() {
 /* El partido queda guardado en el equipo: ir al menú, recargar o contestar
    el teléfono no lo pierde. */
 /* La Copa se guarda aparte: así jugar otra cosa no borra un partido que se va perdiendo. */
-const dondeVa = c => (c ? ".partidoCopa" : ".partido");
+const dondeVa = c => (c ? ".partidoCopa" + (c.t || op.copaT) : ".partido");
 function guarda() { try { p && p.reto ? 0 : p && !p.fin && est.tiros ? localStorage.setItem(LL + dondeVa(p.copa), JSON.stringify({ op, p })) : localStorage.removeItem(LL + dondeVa(p && p.copa)); } catch (e) { /* nada */ } }
 function guardado(c) { try { const x = JSON.parse(localStorage.getItem(LL + dondeVa(c))); if (c && x && (!copa || !x.p.copa || x.p.copa.r !== copa.r || !!x.p.copa.u !== !!copa.u)) return null; return x && x.p && Array.isArray(x.p.lista) && x.p.jugadores.yo ? x : null; } catch (e) { return null; } }
 /* `con`: un partido guardado; `mismos`: la revancha, con los equipos de recién. */
@@ -161,10 +175,13 @@ function parte(con, mismos) {
   /* Dejar botado un partido que se iba perdiendo contra el robot corta la racha. */
   if (!con && !local() && op.rival !== "copa") { const a = guardado(false); if (a && a.p.jugadores.bot) { const e = tpReduce(a.p, a.p.lista, Object.keys(a.p.jugadores)); if (e.goles[1] > e.goles[0]) { vit.va = 0; cta.per++; pon(".vitrina", vit); } } }
   if (con) op = { ...op, ...con.op };
+  if (op.rival === "copa") cargaCopa();
   if (!con && op.rival === "copa" && !copa) nuevaCopa();
+  /* La Copa entera se juega con el mismo país: se elige una sola vez. */
+  if (!con && op.rival === "copa" && copa.e >= 0) listos.splice(0, 9, { t: "listo", uid: "yo", e: copa.e, f: mismos && est ? est.forma[0] : lee(".equipo", { f: 0 }).f || 0, at: Date.now() });
   /* Fácil afloja en los dos primeros partidos y después de dos derrotas. */
-  const suave = op.rival === "facil" && ((cta.jug.facil || 0) < 2 || cta.per > 1) || op.rival === "copa" && copa.r === 0 && !!copa.u;
-  p = con ? con.p : { suave, estilo: op.rival === "copa" ? [0, 2, 1, 3][copa.r] : Math.floor(Math.random() * TP_ESTILOS.length), copa: op.rival === "copa" ? { r: copa.r, riv: copa.riv, u: copa.u } : null, juego: "tapitas", semilla: partidos++, goles: op.goles, guia: op.guia, turno: 0, lista: listos, cupo: op.rival === "cuatro" ? 4 : 2, jugadores: op.rival === "cuatro" ? { yo: { nombre: "Jugador 1" }, tres: { nombre: "Jugador 3" }, dos: { nombre: "Jugador 2" }, cuatro: { nombre: "Jugador 4" } } : local() ? { yo: { nombre: "Jugador 1" }, dos: { nombre: "Jugador 2" } } : { yo: { nombre: "Tú" }, bot: { nombre: "Robot" } } };
+  const suave = op.rival === "facil" && ((cta.jug.facil || 0) < 2 || cta.per > 1) || op.rival === "copa" && op.copaT === 1 && copa.r === 0 && !!copa.u;
+  p = con ? con.p : { suave, estilo: op.rival === "copa" ? [0, 2, 1, 3][copa.r] : Math.floor(Math.random() * TP_ESTILOS.length), copa: op.rival === "copa" ? { t: op.copaT, r: copa.r, riv: copa.riv, u: copa.u } : null, juego: "tapitas", semilla: partidos++, goles: op.rival === "copa" ? COPAS[op.copaT].g[copa.r] : op.goles, guia: op.rival === "copa" && op.copaT === 3 ? 0 : op.guia, turno: 0, lista: listos, cupo: op.rival === "cuatro" ? 4 : 2, jugadores: op.rival === "cuatro" ? { yo: { nombre: "Jugador 1" }, tres: { nombre: "Jugador 3" }, dos: { nombre: "Jugador 2" }, cuatro: { nombre: "Jugador 4" } } : local() ? { yo: { nombre: "Jugador 1" }, dos: { nombre: "Jugador 2" } } : { yo: { nombre: "Tú" }, bot: { nombre: "Robot" } } };
   monta({});
 }
 /* Un reto: la jugada ya armada, con el gol en este turno o de nuevo. */
@@ -186,16 +203,16 @@ function entra() {
   document.body.classList.add("jugando"); document.body.classList.remove("retando");
 }
 function monta(mas) {
-  ctl = crearTapitas({ uid: "yo", oro: e => !local() && vit.copas.includes(e), falta: () => "", consejo: !local() && !p.reto && Object.values(cta.jug).reduce((a, n) => a + n, 0) < 3, guiaLarga: !p.reto && ["facil", "suave"].includes(nivel()), etiqueta: enCopa() ? RONDAS[p.copa.r][1] : "", llave: enCopa() ? l => llave(l, p.copa, p.copa.r) : null, apodo: local() ? "" : (TP_ESTILOS[p.estilo] || { d: "" }).d, local: local(), margen: 6, jugar: mete, salidaFx, ahora: () => Date.now(), terminar: acaba, listo: () => { if (est.fase === "fin") muestraFin(); }, ...mas });
+  ctl = crearTapitas({ uid: "yo", oro: e => (local() ? 0 : metal(e)), falta: () => "", consejo: !local() && !p.reto && Object.values(cta.jug).reduce((a, n) => a + n, 0) < 3, guiaLarga: !p.reto && ["facil", "suave"].includes(nivel()), etiqueta: enCopa() ? RONDAS[p.copa.r] : "", llave: enCopa() ? l => llave(l, p.copa, p.copa.r) : null, apodo: local() ? "" : (TP_ESTILOS[p.estilo] || { d: "" }).d, local: local(), margen: 6, jugar: mete, salidaFx, ahora: () => Date.now(), terminar: acaba, listo: () => { if (est.fase === "fin") muestraFin(); }, ...mas });
   ctl.montar($("campo")); reduce(); ctl.actualizar(p, est); window.scrollTo(0, 0); robot();
 }
 function acaba() {
   const gane = est.ganador === "yo"; nuevas = [];
   if (p.reto) { if (gane && !falta()) { const x = retos(), i = p.reto.i, a = sumaE(x); if (x.dia === p.reto.d) anota(() => { sumaGoles(); if (!x.sal[i]) x.sal[i] = p.reto.n; if (x.sal.every(Boolean) && x.ultimo !== x.dia) { x.racha++; x.ultimo = x.dia; } cta.est += Math.max(0, sumaE(x) - a); cta.dia = Math.max(cta.dia, sumaE(x)); cta.dias = Math.max(cta.dias, x.racha); pon(".retos", x); }); } }
-  else if (!local() && est.ganador) anota(() => { const k = enCopa() ? RONDAS[p.copa.r][0] : op.rival; sumaGoles(); cta.jug[k] = (cta.jug[k] || 0) + 1; if (gane) { cta.gan[k] = (cta.gan[k] || 0) + 1; if (!est.goles[1]) cta.invicta++; } cta.per = gane ? 0 : cta.per + 1; if (gane && enCopa() && p.copa.r === 3) vit.copas = vit.copas.concat(est.equipo[0]).slice(-400); vit.va = gane ? vit.va + 1 : 0; vit.mejor = Math.max(vit.mejor, vit.va); });
+  else if (!local() && est.ganador) anota(() => { const k = enCopa() ? COPAS[p.copa.t].l[p.copa.r] : op.rival; sumaGoles(); cta.jug[k] = (cta.jug[k] || 0) + 1; if (gane) { cta.gan[k] = (cta.gan[k] || 0) + 1; if (!est.goles[1]) cta.invicta++; } cta.per = gane ? 0 : cta.per + 1; if (gane && enCopa() && p.copa.r === 3) { const e = est.equipo[0]; vit.copas = vit.copas.concat(e).slice(-400); met[e] = Math.max(metal(e), p.copa.t); op.copaT = Math.min(3, p.copa.t + 1); } vit.va = gane ? vit.va + 1 : 0; vit.mejor = Math.max(vit.mejor, vit.va); });
   /* La copa perdona una derrota: queda una revancha para toda la llave. */
   if (enCopa() && est.ganador) {
-    copa = gane ? (p.copa.r < 3 ? { r: p.copa.r + 1, riv: p.copa.riv, u: p.copa.u } : null) : p.copa.u ? null : { r: p.copa.r, riv: p.copa.riv, u: 1 }; guardaCopa();
+    const e = est.equipo[0]; copa = gane ? (p.copa.r < 3 ? { r: p.copa.r + 1, riv: p.copa.riv, u: p.copa.u, e } : null) : p.copa.u ? null : { r: p.copa.r, riv: p.copa.riv, u: 1, e }; guardaCopa(p.copa.t);
   }
   if (!p.reto) { if (!local()) pon(".equipo", { e: est.equipo[0] }); }
   p.fin = { at: Date.now() }; guarda(); if (!ctl.ocupado()) muestraFin();
@@ -207,15 +224,15 @@ function muestraFin() {
     if (p.reto && est.ganador !== "yo") return reta(p.reto.i, p.reto.n + 1);     // en contra
     if (p.reto && falta()) return reta(p.reto.i, p.reto.n + 1, falta());
     if (p.reto) return finReto();
-    const g = est.ganador, k = tpKits(...est.equipo, !local() && vit.copas.includes(est.equipo[0])), gana = !g ? -1 : g === "eq:a" ? 0 : g === "eq:b" ? 1 : est.bando[g], bien = !!g && (local() || g === "yo"), n = u => (est.dos ? est.bandos[est.bando[u]].map(x => p.jugadores[x].nombre.replace("Jugador ", "J")).join(" y ") : p.jugadores[u].nombre);
+    const g = est.ganador, k = tpKits(...est.equipo, local() ? 0 : metal(est.equipo[0])), gana = !g ? -1 : g === "eq:a" ? 0 : g === "eq:b" ? 1 : est.bando[g], bien = !!g && (local() || g === "yo"), n = u => (est.dos ? est.bandos[est.bando[u]].map(x => p.jugadores[x].nombre.replace("Jugador ", "J")).join(" y ") : p.jugadores[u].nombre);
     $("fin").className = (!g ? "" : bien ? "bien" : "mal") + (enCopa() && p.copa.r === 3 && g === "yo" ? " campeon" : "");
     $("finT").className = bien ? "tp-letra" : "";
-    $("finT").textContent = !g ? "Empate" : local() ? `¡Ganó ${k[gana].n}!` : g === "yo" ? "¡Ganaste!" : "Ganó el robot";
+    $("finT").textContent = !g ? "Empate" : local() ? (k[gana].n.length < 11 || innerHeight <= 520 ? `¡Ganó ${k[gana].n}!` : `¡Ganó!\n${k[gana].n}`) : g === "yo" ? "¡Ganaste!" : "Ganó el robot";
     $("finM").innerHTML = [0, 1].map(b => `<div class="${b === gana ? "gan" : ""}"><span>${b === gana && bien && !enCopa() ? COPA : ""}</span><canvas></canvas><b>${k[b].n}</b><small translate="no">${n(est.asientos[b])}</small></div>`).join(`<strong>${est.goles[0]}<i>–</i>${est.goles[1]}</strong>`);
     $("finM").querySelectorAll("canvas").forEach((c, b) => copia(c, icono(k[b])));
     $("finK").innerHTML = enCopa() && p.copa.r === 3 && g === "yo" ? COPA : ""; $("finM").classList.toggle("dosl", k.some(x => x.n.length > 12));
     /* La llave: lo ganado, dónde va y lo que falta. */
-    const R = enCopa() ? p.copa.r : -1, campeon = R === 3 && g === "yo";
+    const R = enCopa() ? p.copa.r : -1, campeon = R === 3 && g === "yo"; $("finEq").hidden = enCopa() && !!copa; $("finK").className = enCopa() ? "t" + p.copa.t : "";
     $("finC").hidden = R < 0;
     if (R >= 0) {
       if (campeon) $("finT").textContent = "¡Campeón!"; else if (g === "yo") $("finT").textContent = "¡A " + ["", "cuartos", "la semifinal", "la final"][R + 1] + "!"; else if (g) $("finT").textContent = (copa ? "Perdiste en " : "Fuera en ") + ["octavos", "cuartos", "semifinal", "la final"][R];
@@ -225,14 +242,14 @@ function muestraFin() {
     $("finS").innerHTML = fila("Tiros", d[0].tiros, d[1].tiros) + fila("Tocaron la pelota", d[0].toques, d[1].toques) + fila("Pases", d[0].pases, d[1].pases) + fila("Al palo", d[0].palos, d[1].palos) + fila("Goles por banda", ...[0, 1].map(b => est.hist.filter(h => h.b === b && h.banda && !h.contra).length));
     const cs = bien ? [k[gana].a, k[gana].b, "#ffd84a", "#fff"] : [];
     $("lluvia").innerHTML = cs.length ? Array.from({ length: 70 }, (x, i) => `<i style="left:${(i * 37.7) % 100}%;background:${cs[i % 4]};animation-delay:${-((i * 0.61) % 4).toFixed(2)}s;animation-duration:${2.6 + (i % 7) * 0.3}s"></i>`).join("") : "";
-    $("otra").textContent = R >= 0 ? (g && g !== "yo" && copa ? "Usar tu revancha" : campeon || (g && g !== "yo") ? "Nueva copa" : !g ? "Repetir el partido" : "Siguiente rival") : g && !bien ? "Revancha" : "Jugar otra";
-    pintaNuevas(campeon ? `Las tapas de ${k[0].n} ahora son doradas` : ""); $("fin").hidden = false; tpCabe($("finT")); $("otra").focus({ preventScroll: true });
+    $("otra").textContent = R >= 0 ? (g && g !== "yo" && copa ? "Usar tu revancha" : campeon ? `Copa de ${COPAS[op.copaT].n}` : g && g !== "yo" ? "Nueva copa" : !g ? "Repetir el partido" : "Siguiente rival") : g && !bien ? "Revancha" : "Jugar otra";
+    pintaNuevas(campeon ? `${metal(est.equipo[0]) === p.copa.t ? `Las tapas de ${k[0].n} ahora son de ${COPAS[p.copa.t].n.toLowerCase()}` : `Copa de ${COPAS[p.copa.t].n}`}` : ""); $("fin").hidden = false; tpCabe($("finT")); $("otra").focus({ preventScroll: true });
   }, 700);
 }
 const pintaNuevas = t => { const l = nuevas.map(n => `Medalla: <b>${n}</b>`); if (t) l.unshift(`<b>${t}</b>`); $("finN").hidden = !l.length; $("finN").innerHTML = l.slice(0, 2).map(x => `<span>${ESTRELLA(true)}${x}</span>`).join("") + (l.length > 2 ? `<span>y ${l.length - 2} más</span>` : ""); };
 function finReto() {
   const x = retos(), n = tpEstrellas(x.sal[p.reto.i]), k = tpKits(...est.equipo), falta = x.sal.findIndex(v => !v), todo = falta < 0;
-  $("fin").className = "bien reto"; $("finT").className = "tp-letra"; $("finT").textContent = todo ? "¡Los cinco!" : "¡Resuelto!";
+  $("finEq").hidden = false; $("fin").className = "bien reto"; $("finT").className = "tp-letra"; $("finT").textContent = todo ? "¡Los cinco!" : "¡Resuelto!";
   $("finM").innerHTML = `<div class="ests">${[1, 2, 3].map(i => ESTRELLA(i <= n)).join("")}</div><p>${p.reto.hecho ? "Era práctica: valen las estrellas de la primera vez" : p.reto.n === 1 ? "A la primera" : `En ${p.reto.n} intentos`}. Llevas <b>${sumaE(x)} de 15</b> hoy.${todo ? (x.racha > 1 ? ` Van ${x.racha} días seguidos.` : " Mañana hay otros cinco.") : ""}</p>`;
   $("finK").innerHTML = ""; $("finC").hidden = false; $("finC").innerHTML = `<ol class="retl">${TP_RETOS.map((R, i) => `<li><button type="button" data-reto="${i}" class="${i === p.reto.i ? "va" : ""}"><b>${i + 1}</b><span>${[1, 2, 3].map(q => ESTRELLA(q <= tpEstrellas(x.sal[i]))).join("")}</span></button></li>`).join("")}</ol>`;
   $("finS").innerHTML = ""; const cs = [k[0].a, k[0].b, "#ffd84a", "#fff"];
@@ -252,8 +269,9 @@ function pintaComo() {
     g.drawImage(mesa, -x, -y);
     if (n === 0) { pon(180, 108, 1.75); g.beginPath(); g.arc(180, 108, 80, 0, 7); g.lineWidth = 8; g.strokeStyle = "#ffe14a"; g.stroke(); return; }
     raya([[230, 90], [330, 46]], "#ffffffd0", 7, [2, 18]);
-    for (const [q, w] of [["#0c2415b0", 18], ["#ffb02e", 10]]) { raya([[180, 56], [56, 164]], q, w); raya([[216, 150], [60, 172]], q, w); }
-    g.beginPath(); g.arc(56, 168, 17, 0, 7); g.fillStyle = "#ffb02e"; g.fill(); g.lineWidth = 6; g.strokeStyle = "#0c2415"; g.stroke(); pon(200, 103, 1.45);
+/* La flechita: hacia atrás, al revés de la línea de puntos. */
+    g.save(); g.translate(200, 103); g.rotate(Math.atan2(57, -130)); g.beginPath(); g.moveTo(70, -8); g.lineTo(122, -13); g.lineTo(122, -34); g.lineTo(176, 0); g.lineTo(122, 34); g.lineTo(122, 13); g.lineTo(70, 8); g.closePath();
+    g.lineJoin = "round"; g.lineWidth = 14; g.strokeStyle = "#0c2415c9"; g.stroke(); g.fillStyle = "#ffb02e"; g.fill(); g.restore(); pon(200, 103, 1.45);
   });
 }
 /* Detrás del menú se juega un partido de robots, con el mismo motor y la

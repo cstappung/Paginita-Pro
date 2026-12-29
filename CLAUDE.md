@@ -88,7 +88,7 @@ Room games (read `colabtex/src/juegos/CLAUDE.md` too):
 | Spicy | `docs/claude/juegos/spicy.md` |
 | Ajedrez | `docs/claude/juegos/ajedrez.md` |
 | Pool 8 (billar, 1v1 y 2v2, línea guía) | `docs/claude/juegos/pool.md` |
-| PRO TAPITAS (fútbol de mesa) | `docs/claude/juegos/tapitas.md` |
+| PRO TAPAGOL (tapitas, fútbol de mesa) | `docs/claude/juegos/tapitas.md` |
 | El Topo (estilo Among Us, impostor, tareas, mapa, tiempo real, sabotajes) | `docs/claude/juegos/topo.md` (+ `topo-rediseno.md`, the module map) |
 | Tetris (room and Tetris Club, Batalla ELO, ex VS Bots, furia, pantalla completa, acomodar pantalla) | `juegos/club/tetris/CLAUDE.md` |
 | Circuit Breakers (worms) | `juegos/worms/CLAUDE.md` |

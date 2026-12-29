@@ -539,7 +539,7 @@ export const CANCIONES = [
   { id: "neon", nombre: "Neón 84", grupo: "Electrónicas", desc: "Synthwave · Tetris Club en solitario", chip: "neon" },
   { id: "pulso", nombre: "Pulso de datos", grupo: "Electrónicas", desc: "Techno con bombeo · 126", chip: "pulso" },
   { id: "lofi", nombre: "Turno de noche", grupo: "Chill y fiesta", desc: "Lo-fi con 808 · estilo Schedule I · Clue", chip: "lofi", juegos: ["clue"] },
-  { id: "tapitas", nombre: "Fiesta en la tribuna", grupo: "Chill y fiesta", desc: "Bronces, bombo y palmas de estadio · PRO TAPITAS", chip: "tapitas", juegos: ["tapitas"] },
+  { id: "tapitas", nombre: "Fiesta en la tribuna", grupo: "Chill y fiesta", desc: "Bronces, bombo y palmas de estadio · PRO TAPAGOL", chip: "tapitas", juegos: ["tapitas"] },
   { id: "cumbia", nombre: "Cumbia de la mesa", grupo: "Chill y fiesta", desc: "Cumbia de 8 bits con güiro · Momazo", chip: "cumbia", juegos: ["memazo"] },
   { id: "laboratorio", nombre: "Laboratorio casero", grupo: "Chill y fiesta", desc: "Hip-hop con 808 · estilo Schedule I", chip: "laboratorio" },
   { id: "reparto", nombre: "Reparto nocturno", grupo: "Electrónicas", desc: "Deep house de furgoneta · estilo Schedule I", chip: "reparto" },

@@ -962,7 +962,7 @@ Race no se puede crear (la práctica de un jugador, `juegos/typerace/`, no
 toca Firebase y funciona igual). Pegar `firebase/database.rules.json` entero y
 **Publicar**.
 
-### PRO TAPITAS (2026-12-29)
+### PRO TAPAGOL (2026-12-29)
 
 `'tapitas'` entra en la lista del campo `juego`, en la de `jugadas/$n/at` (el
 reloj de cada tiro se juzga con esa hora) y en la de `logros`. No hay nodo

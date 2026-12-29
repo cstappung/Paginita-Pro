@@ -1,4 +1,4 @@
-/* PRO TAPITAS — la pantalla (sala y práctica usan esta misma).
+/* PRO TAPAGOL — la pantalla (sala y práctica usan esta misma).
  *
  * El motor decide qué pasa con cada tiro; aquí solo se apunta, se envía y
  * se vuelve a ver. Lo que conviene saber antes de tocarla:
@@ -39,7 +39,7 @@ function miniForma(i, color) {
 const llano = t => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 /* Los nombres con que se puede buscar un país: el corto de aquí y los largos
    que sabe el navegador en español, en inglés y en su propio idioma. */
-const ALIAS = {}, OTRO = { gb: "england reino unido", sct: "scotland", wls: "wales", nir: "northern ireland", us: "estados unidos usa", kp: "norcorea", kr: "surcorea", nl: "holanda", mm: "myanmar", hm: "macdonald" };
+const ALIAS = {}, OTRO = { gb: "england reino unido", sct: "scotland", wls: "wales", nir: "northern ireland", us: "estados unidos usa eeuu ee.uu. norteamerica", cz: "republica checa", ae: "eau uae", sa: "arabia", cd: "rdc zaire", mk: "macedonia", ci: "ivory coast", cn: "republica popular china", tr: "turkiye", sz: "suazilandia swazilandia", tl: "timor", va: "vaticano", by: "bielorusia", ba: "bosnia", kp: "norcorea", kr: "surcorea", nl: "holanda", mm: "myanmar", hm: "macdonald" };
 let idiomas = null;
 function alias(x) {
   if (ALIAS[x.id]) return ALIAS[x.id];
@@ -55,7 +55,7 @@ const GRUPOS = [...new Set(TP_EQUIPOS.map((x, i) => grupoDe(i)))];
 /* La tapita entera, con su luz, para el marcador, el selector y el final. */
 const iconos = {};
 export function icono(k) {
-  const f = k.id + k.a + !!k.igual + !!k.oro;
+  const f = k.id + k.a + !!k.igual + (k.oro || 0);
   if (!iconos[f]) { const c = pintaTapa(52, k, false), x = c.getContext("2d"); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(pintaBrillo(52), 0, 0); iconos[f] = c; }
   return iconos[f];
 }
@@ -86,7 +86,7 @@ export function crearTapitas(ctx) {
   const lado = () => { if (mirando || ctx.local || !est) return 0; const b = est.bando[ctx.uid]; return b === undefined ? 0 : b; };
   const mio = () => !!est && est.fase === "jugando" && est.etapa === "juego" && !!est.turno && est.turno === yo() && !(p.fin && p.fin.at);
   const puede = () => mio() && !anim && !enviando && !hoja;
-  const kits = () => tpKits(est ? est.equipo[0] : 0, est ? est.equipo[1] : 1, !!(ctx.oro && est && ctx.oro(est.equipo[0])));
+  const kits = () => tpKits(est ? est.equipo[0] : 0, est ? est.equipo[1] : 1, ctx.oro && est ? ctx.oro(est.equipo[0]) : 0);
   const quien = u => { const j = (est.jugadores || []).find(x => x.uid === u); return (j && j.nombre) || "?"; };
   const nombre = b => (est.dos ? (est.bandos[b].some(u => !est.fuera[u]) ? est.bandos[b].filter(u => !est.fuera[u]) : est.bandos[b]).map(quien).join(" y ") : quien(est.asientos[b])) || "?";
   /* En un teléfono «Jugador 1» se cortaba igual para los dos. */
@@ -335,9 +335,9 @@ export function crearTapitas(ctx) {
       for (let i = 0; i < 150; i++) papel.push({ x: Math.random() * cv.width, y: -Math.random() * cv.height * 0.7, vx: (Math.random() - 0.5) * 90 * dpr, vy: (120 + Math.random() * 260) * dpr, c: cs[i % 5], g: Math.random() * TAU, w: (6 + Math.random() * 7) * dpr, t: -Math.random() * 0.5, lento: 1 });
     }
     const fin = est.ultima === u && est.ganador !== null, yob = mirando || ctx.local ? -1 : lado(), par = est.dos && u.uid !== ctx.uid;
-    const mal = !bien, suyo = fin ? `${nombre(b)} gana el partido` : u.contra ? "En contra" : est.dos ? `Anota ${quien(u.uid)}` : "";
+    const mal = !bien, suyo = fin ? `${el(nombre(b)).replace(/^./, c => c.toUpperCase())} gana el partido` : u.contra ? "En contra" : est.dos ? `Anota ${quien(u.uid)}` : "";
     /* El gol en contra se cuenta, no se festeja. */
-    if (mal) cartel(`Gol de ${kits()[b].n}`, suyo, false, "mal"); else if (fin && ctx.consigna && ctx.falta()) cartel(ctx.falta(), "Otra vez", false, "mal"); else cartel("¡GOOOL!", u.contra ? `En contra, vale para ${b === yob ? "ti" : el(nombre(b))}` : b === yob ? (fin ? ctx.consigna ? "¡Reto resuelto!" : "¡Ganaste el partido!" : par && !u.contra ? `¡Gol de ${quien(u.uid)}!` : loa(u)) : fin ? `${nombre(b)} gana el partido` : `Anota ${est.dos && !u.contra ? quien(u.uid) : el(nombre(b))}`);
+    if (mal) cartel(`Gol de ${kits()[b].n}`, suyo, false, "mal"); else if (fin && ctx.consigna && ctx.falta()) cartel(ctx.falta(), "Otra vez", false, "mal"); else cartel("¡GOOOL!", u.contra ? `En contra, vale para ${b === yob ? "ti" : el(nombre(b))}` : b === yob ? (fin ? ctx.consigna ? "¡Reto resuelto!" : "¡Ganaste el partido!" : par && !u.contra ? `¡Gol de ${quien(u.uid)}!` : loa(u)) : fin ? `${el(nombre(b)).replace(/^./, c => c.toUpperCase())} gana el partido` : `Anota ${est.dos && !u.contra ? quien(u.uid) : el(nombre(b))}`);
     /* La cámara se acerca un momento al arco. */
     if (bien && !calma() && !ctx.demo) { const [x, y] = PX(P.x, P.y);
       /* El recorte deja el acercamiento dentro del marco: no pisa el marcador ni los botones. */
@@ -354,7 +354,7 @@ export function crearTapitas(ctx) {
   function avisaPase(u) {
     if (est.fase !== "jugando" || est.ultima !== u || !(u.pase >= 0)) return;
     const q = est.mesa.q[u.pase]; if (!calma()) for (const t of [0, -0.12]) humo.push({ x: q.x, y: q.y, f: 1.5, t, oro: 1 });
-    if (!ctx.demo) { suena("pase"); cartel("¡Pase!", ctx.local && !est.dos || est.turno === ctx.uid ? "Tira de nuevo" : `Tira ${quien(est.turno)}`, true); }
+    if (!ctx.demo) { suena("pase"); cartel("¡Pase!", ctx.local && !est.dos || est.turno === ctx.uid ? "Tira de nuevo" : `Tira ${el(quien(est.turno))}`, true); }
   }
   /* Cómo fue el gol, si tuvo algo especial; si no, uno distinto cada vez. */
   function loa(u) {
@@ -451,11 +451,11 @@ export function crearTapitas(ctx) {
   function goma(q, ap, r) {
     const [x, y] = PX(q.x, q.y), a = Math.atan2(T[1] * ap.dx + T[3] * ap.dy, T[0] * ap.dx + T[2] * ap.dy), L = 30 + 95 * ap.f;
     g.save(); g.translate(x, y); g.rotate(a); g.scale(E, E);
-    /* Un elástico: dos tiras desde los lados hasta donde lo toma el dedo. Sin
-       punta, para que no se lea como «sale para allá». */
-    const px = -r - L, tiras = () => { g.beginPath(); g.moveTo(-r * 0.25, -r * 0.92); g.lineTo(px, -5); g.moveTo(-r * 0.25, r * 0.92); g.lineTo(px, 5); g.stroke(); };
-    g.lineCap = "round"; g.lineWidth = 13; g.strokeStyle = "#0c2415b0"; tiras(); g.lineWidth = 7; g.strokeStyle = colorF(ap.f); tiras();
-    g.beginPath(); g.arc(px, 0, 13, 0, TAU); g.fillStyle = colorF(ap.f); g.fill(); g.lineWidth = 4; g.strokeStyle = "#0c2415c9"; g.stroke(); g.restore();
+    /* Una flechita hacia atrás: hacia dónde se arrastra. Crece con la fuerza;
+       para dónde sale la tapa lo dice la línea de puntos de adelante. */
+    const i = -r - 24, p = i - 14 - L, h = 7 + 4 * ap.f, c = p + 30 + 8 * ap.f;
+    g.beginPath(); g.moveTo(i, -h * 0.5); g.lineTo(c, -h); g.lineTo(c, -h * 2.5); g.lineTo(p, 0); g.lineTo(c, h * 2.5); g.lineTo(c, h); g.lineTo(i, h * 0.5); g.closePath();
+    g.lineJoin = "round"; g.lineWidth = 8; g.strokeStyle = "#0c2415c9"; g.stroke(); g.fillStyle = colorF(ap.f); g.fill(); g.restore();
   }
   /* La guía corre la misma física que el tiro, así que no miente: sigue a la
      tapa hasta lo primero que toca (o un trecho después de una banda) y a
@@ -690,7 +690,7 @@ export function crearTapitas(ctx) {
     const caja = raiz.querySelector(".tp-eqs"), q = llano(busca), no = est.listo[est.bando[yo()]] ? "disabled" : "";
     if (!caja) return;
     const los = TP_EQUIPOS.map((x, i) => i).filter(i => (q ? alias(TP_EQUIPOS[i]).some(n => n.startsWith(q) || n.includes(" " + q)) || q.length > 2 && alias(TP_EQUIPOS[i]).some(n => n.includes(q)) : grupoDe(i) === grupo));
-    caja.innerHTML = los.map(i => `<button type="button" class="tp-op${/[^ -]{10}/.test(TP_EQUIPOS[i].n) ? " larga" : ""}${/[^ -]{13}/.test(TP_EQUIPOS[i].n) ? " muy" : ""}" role="radio" data-e="${i}" ${no}><canvas></canvas><span>${corta(TP_EQUIPOS[i].id === "cf" ? "Centro\u00adáfrica" : TP_EQUIPOS[i].n)}</span></button>`).join("") || `<p>Ningún país con «<span translate="no">${esc(busca)}</span>».</p>`;
+    caja.innerHTML = los.map(i => `<button type="button" class="tp-op${/[^ -]{10}/.test(TP_EQUIPOS[i].n) ? " larga" : ""}${/[^ -]{13}/.test(TP_EQUIPOS[i].n) ? " muy" : ""}" role="radio" data-e="${i}" ${no}><canvas></canvas><span>${pais(TP_EQUIPOS[i])}</span></button>`).join("") || `<p>Ningún país con «<span translate="no">${esc(busca)}</span>».</p>`;
     caja.querySelectorAll("canvas").forEach(c => copia(c, icono(TP_EQUIPOS[c.parentElement.dataset.e])));
     raiz.querySelectorAll("[data-grupo]").forEach(b => b.setAttribute("aria-selected", String(!q && b.dataset.grupo === grupo)));
     marca();
@@ -775,7 +775,7 @@ export function crearTapitas(ctx) {
       const mia = elec.e;
       try { await jugar({ t: "listo", uid: yo(), e: elec.e, f: elec.f, at: ahora() }); } catch (x) { /* se puede volver a tocar */ }
       /* De a dos en el mismo equipo, el segundo no parte con el mismo país. */
-      if (ctx.local && est.etapa === "alinea") grupo = grupoDe(elec.e = mia === 1 ? 0 : 1);
+      if (ctx.local && est.etapa === "alinea") busca = "", grupo = grupoDe(elec.e = mia === 1 ? 0 : 1);
       enviando = false; firmas.ali = ""; if (!muerto) { pinta(); if (est.etapa === "juego") cv.focus({ preventScroll: true }); }
     }
   }
@@ -819,7 +819,7 @@ export function crearTapitas(ctx) {
     if (ctx.consigna && !tira) return !mio() ? "Casi. Otra vez…" : est.pases ? "¡Buen pase! Ahora el gol." : ctx.consigna;
     if (!mio()) return `Juega ${el(quien(est.turno))}${ctx.apodo || ""}`;
     if (tec) return "← → gira · ↑ ↓ fuerza · Espacio tira";
-    if (tira) return apunte() ? (est.saque && apunte().f >= TP_SAQUE ? (conRaton() ? "Suelta para sacar. El saque va con fuerza limitada." : "Suelta para sacar. Fuerza limitada.") : est.guia && guia && guia.pase >= 0 ? "Suelta para pasar. Tiras de nuevo." : conRaton() ? "Suelta para tirar. Vuelve al inicio para cancelar." : innerWidth < 380 ? "Suelta para tirar." : est.tiros < 6 ? "Suelta para tirar. Mueve lento para afinar." : "Suelta para tirar. Vuelve para cancelar.") : "Arrastra hacia atrás, como una honda";
+    if (tira) return apunte() ? (est.saque && apunte().f >= TP_SAQUE ? (conRaton() && !chica() ? "Suelta para sacar. El saque va con fuerza limitada." : "Suelta para sacar. Fuerza limitada.") : est.guia && guia && guia.pase >= 0 ? "Suelta para pasar. Tiras de nuevo." : conRaton() ? "Suelta para tirar. Vuelve al inicio para cancelar." : innerWidth < 380 ? "Suelta para tirar." : est.tiros < 6 ? "Suelta para tirar. Mueve lento para afinar." : "Suelta para tirar. Vuelve para cancelar.") : "Arrastra hacia atrás, como una honda";
     const q = ctx.local ? `Juega ${quienC(est.turno)}. ` : est.pases ? "Sigues tú. " : "Tu turno. ";
     if (est.pases) return q + (est.pases < TP_PASES ? (chica() ? "Te queda un pase." : "Puedes dar un pase más.") : "Es tu último tiro seguido.");
     if (ctx.consejo && est.tiros > 1 && est.tiros < 14) return "Pásala a otra tapa y tiras de nuevo.";

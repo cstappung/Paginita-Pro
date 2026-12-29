@@ -1,4 +1,4 @@
-/* PRO TAPITAS — la lata, el pasto y la tribuna, sintetizados: ni un solo
+/* PRO TAPAGOL — la lata, el pasto y la tribuna, sintetizados: ni un solo
  * archivo de audio. `salida()` devuelve `{ctx, destino}` o null si está en
  * silencio: en la sala es `salidaFx` (la gobiernan el 🔊 y «Efectos») y en
  * la práctica, el contexto propio que envuelve `volumen.js`.

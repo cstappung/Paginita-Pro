@@ -650,7 +650,7 @@ export const pacman=etapa=>{
  }
  return svg(nombre,cuerpo);
 };
-/* PRO TAPITAS: 0 estirar, 1 el choque, 2 la pelota dentro del arco y 3 el saque. */
+/* PRO TAPAGOL: 0 estirar, 1 el choque, 2 la pelota dentro del arco y 3 el saque. */
 export const tapitas=etapa=>{
  const nombre=['Se arrastra la tapita roja hacia atrás; una línea de puntos llega a la pelota','La tapita roja choca la pelota y la pelota sale hacia el arco','La pelota cruzó entera la línea del arco','Las tapitas vuelven a su formación y la pelota está al centro'][etapa];
  const tapa=(x,y,c,r=17)=>circle(x,y,r,c,'#fff')+circle(x,y,r-6,'none','#ffffff88');

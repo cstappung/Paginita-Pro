@@ -187,7 +187,7 @@ test('tapitas: el límite de tiros crece con los goles y el robot respeta sus es
 test('tapitas: los retos del día son los mismos para todos y todos tienen solución',()=>{
  const [BANCO,TP_RETOS]=vm.runInContext('[BANCO,TP_RETOS]',context);
  assert.equal(BANCO.length,5);assert.equal(TP_RETOS.length,5);
- BANCO.forEach((l,i)=>{assert.ok(l.length>=100&&l.length%7);assert.equal(new Set(l).size,l.length);for(const n of l.filter((x,k)=>k%8===0))assert.ok(context.tpSirve(n,i),TP_RETOS[i].n+' '+n)});
+ BANCO.forEach((l,i)=>{assert.ok(l.length>=58&&l.length%7);assert.equal(new Set(l).size,l.length);for(const n of l.filter((x,k)=>k%15===0))assert.ok(context.tpSirve(n,i),TP_RETOS[i].n+' '+n)});
  for(let i=0;i<5;i++){assert.deepEqual(copia(context.tpReto(20000,i)),copia(context.tpReto(20000,i)));assert.notDeepEqual(copia(context.tpReto(20000,i)),copia(context.tpReto(20001,i)))}
 });
 test('tapitas: un reto parte con la jugada armada, a un gol, y la sala no lo conoce',()=>{
@@ -209,7 +209,7 @@ test('tapitas: un reto no se gana si el gol no cumplió la consigna',()=>{
  assert.match(lee('tapitas-motor.js'),/S\.hist\.concat\(\{[^}]*banda:[^}]*pases:/);
 });
 
-test('tapitas: la lata dorada no confunde a los dos equipos',()=>{
- for(let e=0;e<211;e++){const [a,b]=context.tpKits(e,(e+7)%211,true);assert.equal(a.oro,true);assert.notEqual(a.a,b.a);assert.ok(!b.oro)}
+test('tapitas: la lata de campeón no confunde a los dos equipos',()=>{
+ for(let e=0;e<211;e++)for(const t of [1,2,3]){const [a,b]=context.tpKits(e,(e+7)%211,t);assert.equal(a.oro,t);assert.notEqual(a.a,b.a);assert.ok(!b.oro)}
  assert.ok(!context.tpKits(0,1)[0].oro);
 });

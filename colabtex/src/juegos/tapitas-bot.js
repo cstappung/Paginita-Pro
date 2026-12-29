@@ -1,4 +1,4 @@
-/* PRO TAPITAS — el rival automático de la práctica.
+/* PRO TAPAGOL — el rival automático de la práctica.
  *
  * No sabe trucos: prueba tiros con la misma simulación del motor, puntúa
  * cómo queda la cancha y elige el mejor. El nivel es cuántos tiros prueba
@@ -18,12 +18,13 @@ export const TP_SUAVE = { prueba: 2, tiembla: 0.1, duda: 2500, fuerza: 0.8 };
 /* Cómo le gusta jugar: cambia qué tiros busca, no cuánto sabe. `banda` es la
    parte de tiros que prueba por la banda, `pase` lo que valora seguir y
    `cuida` cuánto le teme a la respuesta. `gusta` es lo que se nota jugando:
-   premia el tiro de su estilo, y pesa tanto como la duda del nivel. */
+   premia el tiro de su estilo, y pesa tanto como la duda del nivel. `pulso`
+   empareja los cuatro: el estilo no puede pesar más que el nivel. */
 export const TP_ESTILOS = [
-  { d: ", que va directo al arco", banda: 0.12, pase: 40, cuida: 0.7, gusta: r => (r.bandaP ? 0 : 0.5) },
-  { d: ", que busca el pase", banda: 0.25, pase: 170, cuida: 1, gusta: (r, sigo) => (sigo ? 0.9 : 0) },
+  { d: ", que va directo al arco", banda: 0.12, pase: 40, cuida: 0.7, pulso: 0.8, gusta: r => (r.bandaP ? 0 : 0.35) },
+  { d: ", que busca el pase", banda: 0.25, pase: 170, cuida: 1, pulso: 0.88, gusta: (r, sigo) => (sigo ? 0.6 : 0) },
   { d: ", que juega por la banda", banda: 0.62, pase: 60, cuida: 1, gusta: r => (r.bandaP ? 0.6 : 0) },
-  { d: ", que cuida su arco", banda: 0.3, pase: 60, cuida: 1.9, gusta: (r, sigo, m, b) => { let n = 0; for (let i = b * 6; i < b * 6 + 6; i++) if (b ? m.q[i].x > m.q[12].x : m.q[i].x < m.q[12].x) n++; return n * 0.16; } }
+  { d: ", que cuida su arco", banda: 0.3, pase: 60, cuida: 1.9, pulso: 1.2, gusta: (r, sigo, m, b) => { let n = 0; for (let i = b * 6; i < b * 6 + 6; i++) if (b ? m.q[i].x > m.q[12].x : m.q[i].x < m.q[12].x) n++; return n * 0.13; } }
 ];
 const SIN = { banda: 0.3, pase: 60, cuida: 1, gusta: () => 0 };
 
@@ -62,7 +63,7 @@ export function tpApunta(mesa, b, azar, tope, banda = 0.3) {
    `pases` dice si un pase todavía le daría otro tiro. */
 export function tpPiensa(mesa, b, nivel = "normal", azar = Math.random, tope = 1, pases = 1, estilo = -1) {
   const N = nivel === "suave" ? TP_SUAVE : TP_NIVELES[nivel] || TP_NIVELES.normal;
-  const E = TP_ESTILOS[estilo] || SIN, vistos = [];
+  const E = TP_ESTILOS[estilo] || SIN, vistos = [], pulso = E.pulso || 1;
   /* Un tiro que ni toca la pelota no cuenta entre los que prueba. */
   for (let k = 0, x = 0; k < N.prueba && x < N.prueba * 4; x++) {
     const t = tpApunta(mesa, b, azar, tope, E.banda), m = tpClona(mesa);
@@ -82,8 +83,8 @@ export function tpPiensa(mesa, b, nivel = "normal", azar = Math.random, tope = 1
     x.v -= peor;
   }
   const mejor = vistos.reduce((x, y) => (y.v > x.v ? y : x));
-  const t = mejor.t, e = (azar() + azar() - 1) * N.tiembla;
+  const t = mejor.t, e = (azar() + azar() - 1) * N.tiembla * pulso;
   let dx = t.dx - t.dy * e, dy = t.dy + t.dx * e;
   const l = Math.sqrt(dx * dx + dy * dy);
-  return { i: t.i, dx: +(dx / l).toFixed(4), dy: +(dy / l).toFixed(4), f: +Math.max(0.1, Math.min(tope, t.f * (1 + (azar() - (N.fuerza ? 0.3 : 0.5)) * (N.fuerza || N.tiembla * 2)))).toFixed(3) };
+  return { i: t.i, dx: +(dx / l).toFixed(4), dy: +(dy / l).toFixed(4), f: +Math.max(0.1, Math.min(tope, t.f * (1 + (azar() - (N.fuerza ? 0.3 : 0.5)) * (N.fuerza || N.tiembla * 2) * pulso))).toFixed(3) };
 }
