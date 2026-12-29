@@ -2,11 +2,12 @@
  * o de a dos en el mismo equipo. Es la misma pantalla de la sala, con el
  * registro de jugadas en la memoria de la página en vez de en Firebase:
  * por eso pesa poco y no pide cuenta. */
-import { tpReduce, tpKits, TP_EQUIPOS, TP_SAQUE, TP_PASES } from "./juegos/tapitas-motor.js";
+import { tpReduce, tpKits, TP_EQUIPOS, TP_PASES } from "./juegos/tapitas-motor.js";
 import { tpPiensa, TP_NIVELES, TP_ESTILOS } from "./juegos/tapitas-bot.js";
 import { tpReto, tpDia, tpEstrellas, TP_RETOS } from "./juegos/tapitas-retos.js";
 import { TAPITAS } from "./juegos/tapitas-musica.js";
 import { pintaCancha, pintaRedes, pintaTapa, pintaBrillo, pintaSombra, pintaBola, bolaQuieta } from "./juegos/tapitas-vista.js";
+import { alLlegar } from "./juegos/tapitas-banderas.js";
 import { tpLetra, tpCabe } from "./juegos/tapitas-estilo.js";
 import { crearTapitas, icono, copia } from "./juegos/tapitas.js";
 
@@ -159,13 +160,13 @@ function robot() {
   }
   if (est.etapa === "alinea") { if (!est.listo[1]) { const mio = est.listo[0] ? est.listo[0].e : 0; let e = (mio + 1 + Math.floor(Math.random() * (PAISES - 1))) % PAISES; if (enCopa()) { e = p.copa.riv[p.copa.r]; if (e === mio) e = (e + 1) % PAISES; } if (est.listo[0]) espera = setTimeout(() => mete({ t: "listo", uid: "bot", e, f: Math.floor(Math.random() * 6), at: Date.now() }), 350); } return; }
   if (est.turno !== "bot") return;
-  espera = setTimeout(() => { if (ctl.ocupado()) return robot(); mete({ t: "tiro", uid: "bot", ...tpPiensa(est.mesa, 1, nivel(), Math.random, est.saque ? TP_SAQUE : 1, est.pases < TP_PASES, p.estilo), at: Date.now() }); }, 430);
+  espera = setTimeout(() => { if (ctl.ocupado()) return robot(); mete({ t: "tiro", uid: "bot", ...tpPiensa(est.mesa, 1, nivel(), Math.random, 1, est.saque ? -1 : est.pases < TP_PASES, p.estilo), at: Date.now() }); }, 430);
 }
 /* El partido queda guardado en el equipo: ir al menú, recargar o contestar
    el teléfono no lo pierde. */
 /* La Copa se guarda aparte: así jugar otra cosa no borra un partido que se va perdiendo. */
 /* El 2 es la física del pase pegado: un partido a medias de antes no se puede seguir. */
-const dondeVa = c => (c ? ".partidoCopa" + (c.t || op.copaT) : ".partido") + "_2";
+const dondeVa = c => (c ? ".partidoCopa" + (c.t || op.copaT) : ".partido") + "_3";
 function guarda() { try { p && p.reto ? 0 : p && !p.fin && est.tiros ? localStorage.setItem(LL + dondeVa(p.copa), JSON.stringify({ op, p })) : localStorage.removeItem(LL + dondeVa(p && p.copa)); } catch (e) { /* nada */ } }
 function guardado(c) { try { const x = JSON.parse(localStorage.getItem(LL + dondeVa(c))); if (c && x && (!copa || !x.p.copa || x.p.copa.r !== copa.r || !!x.p.copa.u !== !!copa.u)) return null; return x && x.p && Array.isArray(x.p.lista) && x.p.jugadores.yo ? x : null; } catch (e) { return null; } }
 /* `con`: un partido guardado; `mismos`: la revancha, con los equipos de recién. */
@@ -268,9 +269,10 @@ function pintaComo() {
     if (n === 2) { g.drawImage(mesa, -x, -y); pintaRedes(g, [E, 0, 0, E, ml * E - x, mw * E - y], null); pintaBola(g, 245, 104, 30, bolaQuieta()); return; }
     g.drawImage(mesa, -x, -y);
     if (n === 0) { pon(180, 108, 1.75); g.beginPath(); g.arc(180, 108, 80, 0, 7); g.lineWidth = 8; g.strokeStyle = "#ffe14a"; g.stroke(); return; }
-    /* La flechita: hacia atrás, adonde va el dedo. */
-    g.save(); g.translate(200, 103); g.rotate(Math.atan2(57, -130)); g.beginPath(); g.moveTo(70, -8); g.lineTo(122, -13); g.lineTo(122, -34); g.lineTo(176, 0); g.lineTo(122, 34); g.lineTo(122, 13); g.lineTo(70, 8); g.closePath();
-    g.lineJoin = "round"; g.lineWidth = 14; g.strokeStyle = "#0c2415c9"; g.stroke(); g.fillStyle = "#ffb02e"; g.fill(); g.restore(); pon(200, 103, 1.45);
+    /* La flecha, hacia donde sale; el dedo, atrás. */
+    g.save(); g.translate(160, 124); g.rotate(Math.atan2(-57, 130)); g.beginPath(); g.moveTo(70, -8); g.lineTo(122, -13); g.lineTo(122, -34); g.lineTo(176, 0); g.lineTo(122, 34); g.lineTo(122, 13); g.lineTo(70, 8); g.closePath();
+    g.lineJoin = "round"; g.lineWidth = 14; g.strokeStyle = "#0c2415c9"; g.stroke(); g.fillStyle = "#ffb02e"; g.fill(); g.restore();
+    g.beginPath(); g.moveTo(160, 124); g.lineTo(52, 171); g.lineCap = "round"; g.lineWidth = 9; g.strokeStyle = "#ffffff70"; g.stroke(); g.beginPath(); g.arc(52, 171, 19, 0, 7); g.fillStyle = "#fff"; g.fill(); pon(160, 124, 1.45);
   });
 }
 /* Detrás del menú se juega un partido de robots, con el mismo motor y la
@@ -286,7 +288,7 @@ function abreDemo() {
     if (demo !== D) return;
     if (document.hidden || D.c.ocupado()) return sigue();
     if (e.fase !== "jugando") { cierraDemo(); return abreDemo(); }
-    const b = e.bando[e.turno]; mete2({ t: "tiro", uid: e.turno, ...tpPiensa(e.mesa, b, "normal", Math.random, e.saque ? TP_SAQUE : 1), at: Date.now() }); sigue();
+    const b = e.bando[e.turno]; mete2({ t: "tiro", uid: e.turno, ...tpPiensa(e.mesa, b, "normal", Math.random, 1, e.saque ? -1 : 1), at: Date.now() }); sigue();
   }, 900); };
   q = { juego: "tapitas", semilla: 0, goles: 5, turno: 0, lista: [], jugadores: {} };
   D.c = crearTapitas({ uid: "", mirando: true, demo: true, orienta: "h", margen: 0, alto: () => (innerWidth > innerHeight ? Math.max(200, innerHeight - 70) : innerHeight * 0.42), jugar: () => Promise.resolve(false), salidaFx: () => null, ahora: () => Date.now(), terminar() {} });
@@ -339,5 +341,5 @@ $("finC").onclick = e => { const b = e.target.closest("[data-reto]"); if (b) ret
 /* El iPhone agranda la página con dos dedos aunque se pida que no: en medio
    de un partido quedaba pegada. */
 document.addEventListener("gesturestart", e => { if (p) e.preventDefault(); });
-pintaMenu(); abreDemo(); requestAnimationFrame(pintaComo); tpLetra(document.querySelector("#hero h1")); tpLetra($("finT"));
+pintaMenu(); abreDemo(); requestAnimationFrame(pintaComo); alLlegar(pintaComo); tpLetra(document.querySelector("#hero h1")); tpLetra($("finT"));
 window.__tp = { est: () => est, mete, op, tpPiensa, reta, p: () => p };   // para las pruebas y la portada

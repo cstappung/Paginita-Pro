@@ -14,20 +14,21 @@
  * Unidades: la cancha mide 1200 × 760. El asiento 0 (bando 0) defiende el
  * arco de la izquierda y el asiento 1 (bando 1), el de la derecha. Los
  * cuerpos van en un arreglo: 0–5 las tapas del bando 0, 6–11 las del
- * bando 1 (la primera de cada uno es el arquero) y 12 la pelota. */
+ * bando 1 (la primera de cada uno es el arquero, más grande: al dueño le gusta) y 12 la pelota. */
 
 export const TP = {
   L: 1200, W: 760,
   R: 40, RA: 47, RP: 25,         // radio de la tapa, del arquero y de la pelota
-  ARCO: 312, FONDO: 72, PALO: 9, // ancho y fondo del arco, radio del palo
+  ARCO: 250, FONDO: 72, PALO: 9, // ancho y fondo del arco, radio del palo
   ESQ: 80,                       // las esquinas van cortadas: ahí la pelota se quedaba sin salida
   DT: 1 / 240,
-  V: 1950,                       // rapidez con la fuerza al máximo
+  V: 2400,                       // rapidez con la fuerza al máximo
   FT: 780, FP: 390,              // cuánto frena el pasto a una tapa y a la pelota (u/s²)
   AIRE: 0.35,                    // y un poco más cuanto más rápido va
   MT: 1, MA: 1.5, MP: 0.42,      // masas
   EC: 0.9, EB: 0.74, EP: 0.7,    // rebote entre tapas, en la banda y en el palo
   ROCE: 0.14, ROCEB: 0.2,        // cuánto agarra un canto dentado a otro, y a la banda
+  PARA: 1750,                    // llega más rápido que esto y la que recibe no la controla
   FW: 26,                        // cuánto frena el pasto el giro (rad/s²)
   TRAS_GOL: 0.8,                 // segundos que se deja correr la red
   MAX: 240 * 14
@@ -43,19 +44,25 @@ const ORO = 40;
 export const TP_FALTAS = 3;       // turnos seguidos sin jugar para perder
 export const TP_ALINEA_MS = 45000;
 export const TP_FESTEJO_MS = 3600;
-/* El saque va con fuerza limitada: la mesa parte siempre igual, y un tiro
-   fuerte aprendido de memoria era gol casi seguro. */
-export const TP_SAQUE = 0.55;
+/* El hueco entre la que recibió y la pelota al quedar detrás de ella: deja
+   apuntar un poco (unos 20° para cada lado), no hacia donde sea. */
+export const TP_AIRE = 12;
+/* Cerca del máximo tiembla el pulso: la flecha se mueve hasta `TP_PULSO`
+   radianes para cada lado y sale hacia donde esté al soltar. Con esto y `PARA`,
+   tirar siempre a fondo rinde menos que elegir (medido con miles de tiros:
+   el máximo 17, un tiro medio 22, eligiendo 25). */
+export const TP_PULSO = 0.07, TP_FIRME = 0.75;
+export const tpPulso = f => (f > TP_FIRME ? TP_PULSO * (f - TP_FIRME) / (1 - TP_FIRME) : 0);
 
 /* Las formaciones, para el bando 0 (el otro las usa en espejo). Primero
    el arquero. Ninguna pisa el círculo central: el saque queda libre. */
 /* Todas son un espejo exacto sobre el eje de arco a arco (y = 380): o una tapa
    al centro, o dos a la misma distancia. Lo revisa `tapitas.test.cjs`. */
 export const TP_FORMAS = [
-  { id: "clasica", n: "Clásica", t: "2-2-1", d: "Equilibrada", p: [[75, 380], [210, 265], [210, 495], [380, 190], [380, 570], [455, 380]] },
-  { id: "ataque", n: "Ataque", t: "1-2-2", d: "Todo adelante", p: [[75, 380], [200, 380], [240, 230], [240, 530], [440, 250], [440, 510]] },
-  { id: "muralla", n: "Muralla", t: "3-2", d: "Cierra atrás", p: [[75, 380], [215, 200], [195, 380], [215, 560], [410, 270], [410, 490]] },
-  { id: "candado", n: "Candado", t: "4-1", d: "Casi no pasa nada", p: [[75, 380], [240, 110], [150, 250], [150, 510], [240, 650], [430, 380]] },
+  { id: "clasica", n: "Clásica", t: "2-2-1", d: "Equilibrada", p: [[75, 380], [180, 225], [180, 535], [350, 180], [350, 580], [405, 380]] },
+  { id: "ataque", n: "Ataque", t: "1-2-2", d: "Todo adelante", p: [[75, 380], [260, 380], [320, 300], [320, 460], [440, 270], [440, 490]] },
+  { id: "muralla", n: "Muralla", t: "3-2", d: "Cierra atrás", p: [[75, 380], [225, 130], [185, 380], [225, 630], [420, 290], [420, 470]] },
+  { id: "candado", n: "Candado", t: "4-1", d: "Casi no pasa nada", p: [[75, 380], [210, 120], [160, 250], [160, 510], [210, 640], [440, 380]] },
   { id: "equis", n: "Equis", t: "2-1-2", d: "Dueña del medio", p: [[75, 380], [180, 220], [180, 540], [330, 380], [440, 240], [440, 520]] },
   { id: "tridente", n: "Tridente", t: "2-3", d: "Tres en punta", p: [[75, 380], [205, 250], [205, 510], [440, 180], [420, 380], [440, 580]] }
 ];
@@ -119,11 +126,23 @@ function pega(m, ux, uy) {
   }
   P.x = c.x + ux * s; P.y = c.y + uy * s; P.vx = P.vy = 0;
 }
-/* La que tiene la pelota gira con ella hasta mirar hacia `(dx, dy)` y
-   aparta a las tapas que estorban. */
+/* La que recibió rodea la pelota hasta quedar detrás de ella, mirando hacia
+   `(dx, dy)`, y aparta a las tapas que estorban. **La pelota no se mueve**: se
+   tira desde donde quedó. Si ahí detrás no cabe (la banda), queda en el lugar
+   más cercano donde quepa. */
 export function tpGira(m, dx, dy) {
   if (!(m.con >= 0)) return m;
-  const l = Math.sqrt(dx * dx + dy * dy) || 1; pega(m, dx / l, dy / l);
+  const l = Math.sqrt(dx * dx + dy * dy) || 1, c = m.q[m.con], P = m.q[12], s = RAD(m.con) + TP.RP + TP_AIRE;
+  /* De a cinco grados para un lado y para el otro. */
+  const C = 0.9961946980917455, Z = 0.08715574274765817;
+  let ax = dx / l, ay = dy / l, bx = ax, by = ay, ux = ax, uy = ay;
+  for (let k = 0; k < 37; k++) {
+    let hay = false;
+    for (const [x, y] of [[ax, ay], [bx, by]]) { const [fx, fy] = falta(P.x - x * s, P.y - y * s, RAD(m.con)); if (fx * fx + fy * fy < 0.01) { ux = x; uy = y; hay = true; break; } }
+    if (hay) break;
+    [ax, ay] = [ax * C - ay * Z, ay * C + ax * Z]; [bx, by] = [bx * C + by * Z, by * C - bx * Z];
+  }
+  c.x = P.x - ux * s; c.y = P.y - uy * s;
   const fijo = i => i === 12 || i === m.con;
   for (let k = 0; k < 14; k++) {
     let toco = false;
@@ -140,14 +159,16 @@ export function tpGira(m, dx, dy) {
   return m;
 }
 
-/* `t.p` en 0: este tiro no puede ser pase (el saque, o ya van `TP_PASES`). */
+/* `t.p` en 0: este tiro no puede ser pase (el saque, o ya van `TP_PASES`).
+   `t.s` en 1: es el saque, y los arcos están cerrados. La mesa parte siempre
+   igual y un tiro aprendido de memoria era gol: el dueño pidió que del saque
+   no se pueda, ni con toda la fuerza. */
 export function tpGolpe(m, t) {
   const b = m.q[t.i];
-  if (m.con === t.i) tpGira(m, t.dx, t.dy);
-  m.con = -1; m.tiro = { de: t.i, to: -1, x: 0, y: 0, no: t.p === 0 };
-  /* Con poca fuerza se quiere precisión y con mucha, distancia: la curva
-     cuadrática reparte mejor el recorrido del dedo que una recta. */
-  const v = TP.V * t.f * (0.45 + 0.55 * t.f);
+  m.con = -1; m.tiro = { de: t.i, to: -1, x: 0, y: 0, no: t.p === 0, cierra: t.s === 1 };
+  /* La rapidez crece pareja con la fuerza: con la curva cuadrática de antes
+     un tiro medio no llegaba y siempre convenía el máximo. */
+  const v = TP.V * t.f;
   b.vx = t.dx * v; b.vy = t.dy * v;
 }
 
@@ -168,11 +189,12 @@ function raspa(b, r, nx, ny, c) {
 
 /* La pelota toca la tapa `i`: ¿es un pase? Tiene que venir de OTRA tuya, sin
    que la haya tocado el rival, y haber viajado `TP_LARGO`. */
-function recibe(m, i) {
+function recibe(m, i, v, ev) {
   const T = m.tiro; if (!T || m.gol >= 0) return false;
   if ((i < 6) !== (T.de < 6)) { T.no = true; T.to = i; return false; }
   const P = m.q[12], x = P.x - T.x, y = P.y - T.y, si = !T.no && T.to >= 0 && T.to !== i && x * x + y * y >= TP_LARGO * TP_LARGO;
   T.to = i; T.x = P.x; T.y = P.y;
+  if (si && v > TP.PARA) { T.no = true; if (ev) ev("fuerte", i, 12, v); return false; }
   return si;
 }
 
@@ -203,7 +225,8 @@ export function tpPaso(m, ev) {
     else if (b.y > TP.W - r) { b.y = TP.W - r; if (b.vy > 0) { golpe = b.vy; b.vy = -b.vy * TP.EB; raspa(b, r, 0, -1, golpe); } }
     /* Al arco solo entra la pelota: con dos tapas metidas en la red propia
        no había por dónde hacer un gol. Para ellas la línea es una banda. */
-    const boca = i === 12 && b.y > Y0 && b.y < Y1;
+    const frente = i === 12 && b.y > Y0 && b.y < Y1, boca = frente && !(m.tiro && m.tiro.cierra);
+    if (frente && !boca && ev && (b.x < r || b.x > TP.L - r)) ev("cerrado", i, -1, 0);
     if (!boca) {
       if (b.x < r) { b.x = r; if (b.vx < 0) { const c = -b.vx; golpe = Math.max(golpe, c); b.vx = c * TP.EB; raspa(b, r, 1, 0, c); } }
       else if (b.x > TP.L - r) { b.x = TP.L - r; if (b.vx > 0) { const c = b.vx; golpe = Math.max(golpe, c); b.vx = -c * TP.EB; raspa(b, r, -1, 0, c); } }
@@ -242,7 +265,7 @@ export function tpPaso(m, ev) {
     b.x += nx * h * ib / it; b.y += ny * h * ib / it;
     const vn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
     /* El pase: la pelota se le pega y los dos se deslizan juntos un poco. */
-    if (j === 12 && vn < 0 && recibe(m, i)) {
+    if (j === 12 && vn < 0 && recibe(m, i, -vn, ev)) {
       const M = MAS(i) + TP.MP;
       a.vx = (a.vx * MAS(i) + b.vx * TP.MP) / M; a.vy = (a.vy * MAS(i) + b.vy * TP.MP) / M; a.w = 0; b.w = 0;
       m.con = i; m.tiro.ux = nx; m.tiro.uy = ny; pega(m, nx, ny); vivo = true;
@@ -307,7 +330,7 @@ export function tpSimula(m, t) {
   while (tpPaso(m, ev) && ++n < TP.MAX);
   for (const b of m.q) { b.vx = 0; b.vy = 0; b.w = 0; }
   m.tiro = null; const pase = m.con;
-  if (pase >= 0) tpGira(m, (pase < 6 ? TP.L : 0) - m.q[pase].x, TP.W / 2 - m.q[pase].y);
+  if (pase >= 0) tpGira(m, (pase < 6 ? TP.L : 0) - m.q[12].x, TP.W / 2 - m.q[12].y);
   return { pasos: n, ms: Math.round(n * 1000 * TP.DT) + (pase >= 0 ? TP_GIRO : 0), toque, palo, bandaP, pase };
 }
 
@@ -413,7 +436,7 @@ function aplica(S0, j, eq, o) {
   const l = Math.sqrt(dx * dx + dy * dy);
   if (!(i >= 0 && i < 6 && Math.floor(i) === i) || !(l > 0.9 && l < 1.1) || !(f >= TP_MINIMA && f <= 1)) return S0;
   if (S0.mesa.con >= 0 && S0.mesa.con !== i + b * 6) return S0;   // tira quien tiene la pelota
-  const tiro = { i: i + b * 6, dx: dx / l, dy: dy / l, f: S0.saque && f > TP_SAQUE ? TP_SAQUE : f, p: !S0.saque && S0.pases < TP_PASES ? 1 : 0 };
+  const tiro = { i: i + b * 6, dx: dx / l, dy: dy / l, f, p: !S0.saque && S0.pases < TP_PASES ? 1 : 0, s: S0.saque ? 1 : 0 };
   const antes = S0.mesa, mesa = tpClona(antes), r = tpSimula(mesa, tiro);
   const pase = r.pase;
   const S = { ...S0, mesa, movs: S0.movs + 1, tiros: S0.tiros + 1, t: pase >= 0 ? b : 1 - b, pases: pase >= 0 ? S0.pases + 1 : 0, at, espera: r.ms, faltas: { ...S0.faltas, [j.uid]: 0 }, van: S0.van.slice() };

@@ -11,7 +11,8 @@ práctica (`juegos/tapitas/`: contra el robot, o dos o cuatro en el mismo aparat
 | `tapitas-motor.js` | Física, reglas, países, formaciones y el reductor. Puro |
 | `tapitas-bot.js` | El robot de la práctica (la sala no lo usa) |
 | `tapitas.js` | La pantalla: apuntar, animar, elegir equipo, orientación |
-| `tapitas-vista.js`, `tapitas-banderas.js` | Dibujo en canvas: cancha, latas, 211 banderas |
+| `tapitas-vista.js` | Dibujo en canvas: cancha, latas, pelota |
+| `tapitas-banderas.js`, `juegos/tapitas/banderas.webp` | Las 211 banderas **reales** (flag-icons, MIT) en una hoja, en el orden de `TP_EQUIPOS`. Un país nuevo: correr `scripts/banderas-tapitas.cjs` y subir su `?v=` (en `tapitas-banderas.js` y en el `preload`). No dibujarlas a mano: el dueño lo tomó, con razón, como un insulto al país |
 | `tapitas-estilo.js` | El CSS, en el módulo porque lo usan las dos páginas |
 | `tapitas-sonido.js`, `tapitas-musica.js` | Efectos sintetizados y el tema «Fiesta en la tribuna» |
 | `../tapitas-main.js` | La práctica → `juegos/tapitas/app.js` (`npm run build:tapitas`) |
@@ -28,19 +29,33 @@ Pruebas: `tests/tapitas.test.cjs`.
   la lista entera, nunca en medio.
 - **Al arco solo entra la pelota.** Con las tapas pudiendo quedarse en la red,
   dos bastaban para sellarla (0,8 % de goles).
-- **El saque va con fuerza ≤ `TP_SAQUE`**: la mesa parte siempre igual y un
-  tiro aprendido era gol casi seguro. Lo aplica el reductor (`est.saque`); la
-  pantalla y el robot lo respetan.
-- **El pase deja la pelota pegada** (`mesa.con`, lo pidió el dueño): si llega de
-  una tapa propia a otra propia sin tocar al rival, se le pega aunque sea de
-  refilón (`recibe`), se deslizan juntas y al quedar quietas gira hacia el arco
-  (`tpGira`), apartando a las que estorban. **Solo esa tapa puede tirar** y al
-  apuntar gira con la pelota por delante: sale derecho hacia donde se tira.
+- **Del saque no hay gol, y se saca con toda la fuerza** (las dos cosas las
+  pidió el dueño): la mesa parte siempre igual y un tiro aprendido era gol. En
+  ese tiro (`t.s` = 1) los arcos están cerrados y la pelota rebota en la línea
+  (`m.tiro.cierra`). Las formaciones además tapan casi todos esos tiros.
+- **La fuerza máxima no debe ser siempre lo mejor** (lo pidió el dueño). Tres
+  cosas lo sostienen: la rapidez crece pareja con la fuerza (`TP.V * f`, así un
+  tiro medio cruza la cancha), un pase que **le llega** a la que recibe (velocidad del
+  choque, no la fuerza del tiro) a más de `TP.PARA` (cerca
+  del 60 % de la fuerza) no se controla («¡Muy fuerte!») y desde `TP_FIRME` tiembla el pulso (`tpPulso`: la
+  flecha se mueve en `pulsa()` y sale hacia donde esté al soltar; el robot
+  yerra igual). El temblor es de la pantalla: por el registro viaja la
+  dirección final. Medido: siempre a fondo rinde 17, un tiro medio 22 y
+  eligiendo bien 25. Antes a fondo rendía lo mismo que elegir.
+- **El pase** (`mesa.con`): si la pelota llega de una tapa propia a otra propia
+  sin tocar al rival, se le pega aunque sea de refilón (`recibe`) y se deslizan
+  juntas. Al quedar quietas **la pelota no se mueve más**: la tapa la rodea
+  hasta quedar detrás, mirando al arco (`tpGira`), y aparta a las que estorban.
+  Solo esa tapa tira, y ya no gira con el dedo: el dueño vio mal que se pudiera
+  elegir cualquier ángulo. `TP_AIRE` (el hueco) deja apuntar unos 20° por lado.
   Hasta `TP_PASES` seguidos, nunca en el saque (`tiro.p`). En pareja tira el
   compañero. Si se acaba el tiempo la pierde.
+- **El arco mide un tercio del ancho** (`ARCO` 250): con 312 el dueño lo vio
+  demasiado generoso. Hoy hay un gol cada 10 tiros.
+- **El arquero es más grande** (`RA`) y lleva aro dorado: al dueño le gusta.
 - **No hay guía de puntería** (la sacó el dueño): ni línea de puntos, ni
-  círculo, ni trayectoria, ni aviso de autogol. Solo la flecha hacia atrás y el
-  anillo de fuerza. No volver a ponerla.
+  círculo, ni trayectoria, ni aviso de autogol. Solo el anillo de fuerza y una
+  flecha **hacia donde sale la tapa** (hacia el dedo el dueño la leyó al revés). No volver a ponerla.
 - Las tapas miran la pelota (`miran()`): quietas, se inclinan un poco hacia
   ella. Solo dibujo. Sin puntas ni «nariz» en el borde (el dueño las sacó).
 - **Dos contra dos**: como el pool, quien abrió la sala juega con el puesto
@@ -59,8 +74,7 @@ Pruebas: `tests/tapitas.test.cjs`.
   compañero la formación (`forma`, `S.eligio`).
 - Si se toca `TP`, `TP_FORMAS` o el robot, volver a medir con partidos de
   robots, 150 o más por formación y en Difícil **y** Experto (el orden cambia
-  entre niveles). Hoy: entre 45 y 54 %, 0 goles de saque, y cada nivel le gana
-  al de abajo entre 81 y 90 %.
+  entre niveles). Hoy, en Normal: entre 46 y 53 %.
 - **El límite de tiros crece con los goles** (`tpLimite`: 70, 90, 120; gol de
   oro por 40 más). Con 70 fijos, a 5 goles casi nadie llegaba.
 - **La cancha no cambia de tamaño con el dedo puesto** (`debe` en `ajusta()`) y
@@ -70,7 +84,7 @@ Pruebas: `tests/tapitas.test.cjs`.
   qué tiros busca y no cuánto sabe. En la práctica está la **Copa** (cuatro
   rondas, `RONDAS` en `tapitas-main.js`), guardada en el equipo.
 - Lo que se ve al apuntar es lo que se tira: `afina()` cambia `tira.dir`, y la
-  flecha, el giro (`vista()`) y el tiro leen ese mismo valor.
+  flecha y el tiro leen ese mismo valor.
 - `motor.js` no puede importar: el reductor le llega por
   `globalThis.TapitasMotor`.
 - `OPCIONES.tapitas` lleva sus valores escritos ahí mismo:
@@ -111,7 +125,7 @@ Pruebas: `tests/tapitas.test.cjs`.
 ## Solo en la práctica (`tapitas-main.js`)
 
 - **Retos del día** (`tapitas-retos.js`): cinco jugadas, iguales para todos.
-  `BANCO` guarda 120 semillas por tipo y la mesa sale de jugarlas. **Si cambia
+  `BANCO` guarda 80 semillas por tipo y la mesa sale de jugarlas. **Si cambia
   la física o `tpApunta`, `BANCO` se rearma** con `tpSirve(n, i)` (probar `n`
   corridos hasta juntarlas); la prueba «retos» avisa. Un reto entra por el
   quinto parámetro de `tpReduce`, que la sala no pasa nunca.
@@ -137,7 +151,7 @@ Pruebas: `tests/tapitas.test.cjs`.
 - En un PC a pantalla completa (`.ancha`) el marcador va al lado; el ancho de
   esa columna está en `ajusta()`, en `.ancha` y en el `header` de la página.
 - Un pase exige que la pelota viaje `TP_LARGO`; si no, era un rebote.
-- El `_2` de `dondeVa` es la física del partido guardado: si se cambia el motor,
+- El `_3` de `dondeVa` es la física del partido guardado: si se cambia el motor,
   subirlo, o un partido a medias se rejuega distinto.
-- Fácil le gana a un novato simulado cerca de 4 de cada 10 partidos, Normal
-  6 de 10 y Difícil 9 de 10. Al tocar los niveles, volver a medirlo.
+- Un novato simulado le gana a Fácil cerca de 7 de cada 10 partidos, a Normal
+  4 y a Difícil 3. Al tocar los niveles, volver a medirlo.

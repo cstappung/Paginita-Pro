@@ -3,7 +3,7 @@
  * No sabe trucos: prueba tiros con la misma simulación del motor, puntúa
  * cómo queda la cancha y elige el mejor. El nivel es cuántos tiros prueba
  * y cuánto le tiembla la mano al ejecutar el elegido. */
-import { TP, tpClona, tpSimula, tpRadio } from "./tapitas-motor.js";
+import { TP, tpClona, tpSimula, tpRadio, tpPulso } from "./tapitas-motor.js";
 
 export const TP_NIVELES = {
   facil: { n: "Fácil", prueba: 3, tiembla: 0.11, duda: 1600, fuerza: 0.6 },
@@ -53,23 +53,21 @@ export function tpApunta(mesa, b, azar, tope, banda = 0.3) {
   /* Adónde se quiere mandar la pelota: al arco, directo o por banda, o a donde caiga. */
   const mod = azar(), ty = TP.W / 2 + (azar() - 0.5) * TP.ARCO * 0.8;
   const by = mod < 0.9 - banda ? ty : mod < 0.9 ? (azar() < 0.5 ? 2 * TP.RP - ty : 2 * (TP.W - TP.RP) - ty) : azar() * TP.W;
-  /* Con la pelota pegada gira y le pega derecho: basta mirar hacia allá. */
-  if (con >= 0) { const x = ax - q.x, y = by - q.y, l = Math.sqrt(x * x + y * y) || 1; return { i, dx: x / l, dy: y / l, f: Math.min(tope, 0.28 + azar() * 0.72) }; }
   const tx = ax - P.x, tyy = by - P.y, tl = Math.sqrt(tx * tx + tyy * tyy) || 1;
   let dx = P.x - tx / tl * s * 0.98 - q.x, dy = P.y - tyy / tl * s * 0.98 - q.y;
   const l = Math.sqrt(dx * dx + dy * dy) || 1;
   dx /= l; dy /= l;
-  return { i, dx, dy, f: Math.min(tope, 0.28 + azar() * 0.72) };
+  return { i, dx, dy, f: Math.min(tope, 0.25 + azar() * 0.75) };
 }
 /* Un tiro para `b`: `{i, dx, dy, f}`, con `i` de 0 a 5. `azar` da 0–1 y
-   `pases` dice si un pase todavía le daría otro tiro. */
+   `pases` dice si un pase todavía le daría otro tiro (−1: es el saque). */
 export function tpPiensa(mesa, b, nivel = "normal", azar = Math.random, tope = 1, pases = 1, estilo = -1) {
   const N = nivel === "suave" ? TP_SUAVE : TP_NIVELES[nivel] || TP_NIVELES.normal;
   const E = TP_ESTILOS[estilo] || SIN, vistos = [], pulso = E.pulso || 1;
   /* Un tiro que ni toca la pelota no cuenta entre los que prueba. */
   for (let k = 0, x = 0; k < N.prueba && x < N.prueba * 4; x++) {
     const t = tpApunta(mesa, b, azar, tope, E.banda), m = tpClona(mesa);
-    const r = tpSimula(m, { ...t, i: t.i + b * 6, p: pases > 0 && tope === 1 ? 1 : 0 }), sigo = r.pase >= 0;
+    const r = tpSimula(m, { ...t, i: t.i + b * 6, p: pases > 0 ? 1 : 0, s: pases < 0 ? 1 : 0 }), sigo = r.pase >= 0;
     /* El que juega peor elige peor, pero igual le apunta a la pelota. */
     const v = valor(m, b, sigo, E) + azar() * (N.duda || 1) - (r.toque < 0 ? 1500 : 0) + E.gusta(r, sigo, m, b) * (N.duda || 260);
     if (r.toque >= 0) k++;
@@ -85,7 +83,7 @@ export function tpPiensa(mesa, b, nivel = "normal", azar = Math.random, tope = 1
     x.v -= peor;
   }
   const mejor = vistos.reduce((x, y) => (y.v > x.v ? y : x));
-  const t = mejor.t, e = (azar() + azar() - 1) * N.tiembla * pulso;
+  const t = mejor.t, e = (azar() + azar() - 1) * (N.tiembla * pulso + tpPulso(t.f) * (N.tiembla < 0.05 ? 0.5 : 1));
   let dx = t.dx - t.dy * e, dy = t.dy + t.dx * e;
   const l = Math.sqrt(dx * dx + dy * dy);
   return { i: t.i, dx: +(dx / l).toFixed(4), dy: +(dy / l).toFixed(4), f: +Math.max(0.1, Math.min(tope, t.f * (1 + (azar() - (N.fuerza ? 0.3 : 0.5)) * (N.fuerza || N.tiembla * 2) * pulso))).toFixed(3) };
