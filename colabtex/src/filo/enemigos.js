@@ -123,8 +123,9 @@ export function crea(ctx) {
       const des = m.giro * G - c.g; c.g += Math.atan2(Math.sin(des), Math.cos(des)) * k(22);
       c.cub += ((m.guarda && m.estado !== 'apunta' ? 1 : 0) - c.cub) * k(m.guarda ? 15 : 7); c.vuelco += ((m.lanzado ? 1 : 0) - c.vuelco) * k(m.lanzado ? 16 : 7);
       c.malla.position.set(m.x, m.y, m.z); c.malla.rotation.y = c.g; { const g = c.vuelco * (c.tipo === 'mastin' ? .5 : 1.05); c.malla.rotation.x = g; c.malla.position.y += .25 * c.vuelco; c.malla.position.x += Math.sin(c.g) * -.55 * Math.sin(g); c.malla.position.z += Math.cos(c.g) * -.55 * Math.sin(g); }        // cae de espaldas, girando por la cintura
+      c.malla.rotation.z = m.inv ? Math.PI : 0; if (m.inv) c.malla.position.y += m.inv;       // en La Corona hay quien cuelga del techo (`inv` = lo que mide)
       c.malla.updateMatrixWorld();
-      const plano = Math.max(.5, Math.hypot(X - m.x, Z - m.z)), sube = Math.atan2(Y + .95 - m.y - 1.45, plano); c.alza += (lim(sube, -.9, .9) - c.alza) * k(14);
+      const plano = Math.max(.5, Math.hypot(X - m.x, Z - m.z)), sube = Math.atan2(Y + .95 - m.y - 1.45, plano); c.alza += (lim(m.inv ? -sube : sube, -.9, .9) - c.alza) * k(14);
       c.apu += ((m.ve && (m.estado === 'apunta' || m.t < 0) ? 1 : m.ve ? .55 : 0) - c.apu) * k(m.estado === 'apunta' ? 11 : 6);
       c.abre += ((m.abierto > 0 ? 1 : 0) - c.abre) * k(m.abierto > 0 ? 22 : 9); c.agacha += ((m.estado === 'agazapa' ? 1 : m.estado === 'recupera' ? .55 : 0) - c.agacha) * k(16); c.salto += ((m.estado === 'salta' ? 1 : 0) - c.salto) * k(20); c.boca += ((m.estado === 'agazapa' || m.estado === 'salta' ? 1 : m.estado === 'corre' ? .3 : 0) - c.boca) * k(14);
       c.golpe *= Math.exp(-w * 9); c.susto *= Math.exp(-w * 8); c.culata *= Math.exp(-w * 7);
@@ -132,7 +133,7 @@ export function crea(ctx) {
       ilumina(u, m.x, m.y + 1.2, m.z, 1, 1);
       c.malla.geometry = lejos && d < lejos ? c.M.cerca : c.M.lejos;
       if (ron) { ronin.posa(c, m, w, reloj); ronin.rastro(c, m, D, w); } else (c.tipo === 'mastin' ? mastin : humano)(c, m, w, est);
-      const sue = m.estado === 'salta' || m.lanzado ? destellos.piso(est, m.x, m.y, m.z) : m.y; if (sue !== null && d < 45) D.sombra(m.x, sue, m.z, c.tipo === 'escudo' ? .85 : .72);
+      const sue = m.estado === 'salta' || m.lanzado ? destellos.piso(est, m.x, m.y, m.z) : m.y; if (sue !== null && d < 45 && !m.inv) D.sombra(m.x, sue, m.z, c.tipo === 'escudo' ? .85 : .72);
       avisos(c, m, d, X, Y, Z, est);
     });
     for (const b of est.balas) bala(b);
@@ -155,7 +156,7 @@ export function crea(ctx) {
     }
     if (m.ap <= 0) return; const tope = .6 * d * Math.tan(ctx.camara.fov * Math.PI / 360);       // de cerca el aro no llena la pantalla: eso es morir
     if (c.tipo === 'vigia' && m.estado === 'apunta') {
-      p.set(0, 0, 0).setFromMatrixPosition(M4.multiplyMatrices(c.malla.matrixWorld, c.P.w[c.P.n.cabeza])); const ojo = p.y + .165, e = m.ap, R = (.24 + .72 * (1 - sm(e)) * (1 - .3 * e)) * Math.max(1, d / 16), k = .5 + 2.2 * e;
+      p.set(0, 0, 0).setFromMatrixPosition(M4.multiplyMatrices(c.malla.matrixWorld, c.P.w[c.P.n.cabeza])); const ojo = p.y + (m.inv ? -.165 : .165), e = m.ap, R = (.24 + .72 * (1 - sm(e)) * (1 - .3 * e)) * Math.max(1, d / 16), k = .5 + 2.2 * e;
       D.brillo(p.x, ojo, p.z, Math.min(R, tope), 2.6 * k, .22 * k, .08 * k, -1);
       const b = boca(c); q.set(X, Y + 1.05, Z); r.subVectors(q, b); const L0 = r.length(), fin = Math.max(.5, L0 - 1.7); r.divideScalar(L0);       // la línea muere antes de llegar a los ojos
       const f = .35 + 2.6 * e * e; if (m.ve) D.hilo(b.x, b.y, b.z, b.x + r.x * fin, b.y + r.y * fin, b.z + r.z * fin, .010 * (1 - .6 * e) + .002, 1.6 * f, .10 * f, .04 * f);

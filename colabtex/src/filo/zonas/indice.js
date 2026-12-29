@@ -3,9 +3,10 @@
 import * as canales from './canales.js';
 import * as fundicion from './fundicion.js';
 import * as apagon from './apagon.js';
+import * as corona from './corona.js';
 export const PANTALLAS = {
   canales,
   fundicion,
   apagon,
-  // corona,
+  corona,
 };
