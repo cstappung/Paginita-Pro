@@ -34,7 +34,7 @@ const { tramo, costados, zona } = require('./escribe.js')();
 tramo('muelle', 'El muelle', 84, [0, 0], 0, p => { p.techo(…); p.sitio(0, 0, -30, 'vb'); p.va(0, 0, -3); … p.dato('riel', { x: 0, y: 4, z: -20 }); p.fondo(-14); });
 module.exports = zona({ id: 'canales', nombre: 'Los Canales', lema: '…', color: [.2, .8, .9],
   pistas: b => ['…'], entrada: 0, alto: 11, cuerpos: [['buzo', 6]], letras: { b: 'buzo' }, salen: { b: 0 },
-  causas: { arpon: ['Te alcanzó el arpón', 'Córtalo antes'] }, consejos: […], reglas: require('./canales.motor.js') });
+  causas: { arpon: 'Te alcanzó el arpón' }, consejos: { arpon: b => `${b.corta} antes` }, reglas: require('./canales.motor.js') });
 ```
 
 - Al menos **7 tramos** con las reglas de `niveles/tramos.js` (entran y salen
@@ -50,10 +50,9 @@ module.exports = zona({ id: 'canales', nombre: 'Los Canales', lema: '…', color
 - `p.dato(clave, {…})` queda en `t.datos[clave]`, **sin correr**: súmale `p.x, p.y, p.z` en `pone`.
 - `cruces: false`: con pistola no pone puentes entre tramos. `ciudad: false`: su
   módulo de pantalla dibuja todo. `apagon: 1.1`: cuánto corre el Apagón.
-- `causas`: qué dice la muerte (`e.herida = 'arpon'`). `pistas(b, con)`: lo que lee en
+- `causas`: qué dice la muerte (`e.herida = 'arpon'`); `consejos`: qué se lee al revivir. Un texto por causa. `pistas(b, con)`: lo que lee en
   la tarjeta; `b` trae los nombres de los botones según se use teclado, mando o dedo.
 - `audio: { archivo: '../zonas/canales', efectos: TIRA, cancion: 'katana-…', lluvia: .4 }`.
-  `voces: { 'avisa:buzo': 'miEfecto' }` cambia lo que suena en un rival (`evento:tipo`).
 
 ## Las reglas: `J/zonas/<id>.motor.js`
 

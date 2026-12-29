@@ -242,7 +242,8 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
     devuelve(est, x, y, z) { toma('devuelve', 3, { de: { x, y: y - 1.2, z }, est, g: 1.15, eco: .4, tono: metal() }); agacha(.4, .07); calor += .28; },
     bloquea(est, i, x, y, z) { toca('bloquea', { de: { x, y: y - 1.2, z }, est, g: 1.15, eco: .3 }); agacha(.35); },
     avisa(est, i, tipo) {
-      calma(avisos.get(i)); const m = enMalo(est, i), n = ficha?.voces?.['avisa:' + tipo] || { vigia: 'avisaVigia', escudo: 'avisaEscudo', culatazo: 'avisaEscudo', mastin: 'avisaMastin', ronin: 'avisaRonin' }[tipo] || 'avisaVigia';
+      if (est.malos[i]?.propio && !ficha?.suena?.['avisa.' + tipo]) return;           // los de una zona avisan con lo suyo
+      calma(avisos.get(i)); const m = enMalo(est, i), n = { vigia: 'avisaVigia', escudo: 'avisaEscudo', culatazo: 'avisaEscudo', mastin: 'avisaMastin', ronin: 'avisaRonin' }[tipo] || ficha?.suena?.['avisa.' + tipo] || 'avisaVigia';
       const s = toca(n, { de: m, est, g: AVISO, lejos: LEJOS, mueve: true }); if (s) { avisos.set(i, s); agacha(.35, .3); }
       // la cola de una bala devuelta no puede tapar el aviso que viene
       for (const v of vivas) if (v.n.startsWith('devuelve')) v.G.gain.setTargetAtTime(v.G.gain.value * .3, A.currentTime + .03, .06);
@@ -366,11 +367,10 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
        un lazo de su tira, al que solo se le mueve el volumen y la velocidad. */
     efecto(n, o) { return A ? toca(n, o) : null; }, calma,
     lazo(n, v, rate = 1, t = .06) { if (!A || !efectos?.[n]) return; if (!N.lazos[n]) { if (v <= 0) return; const g = gana(0, N.fx), s = fuente(efectos[n], g, true); s.start(); N.lazos[n] = g; N[n] = s; lazosZ.add(n); } lleva(N.lazos[n].gain, estado === 'juega' ? v : 0, t); lleva(N[n].playbackRate, rate * (lento ? .5 : 1), t); },
-    /* `voces` de la ficha: { 'evento:tipo': efecto } cambia lo que suena en un rival de la zona. */
     evento(ev, est) {
-      const v = A && ficha?.voces && ev[0] !== 'avisa' && ficha.voces[ev[0] + ':' + est.malos[ev[1]]?.tipo];
-      if (v) { calma(avisos.get(ev[1])); avisos.delete(ev[1]); toca(v, { de: enMalo(est, ev[1]), est, g: 1.5, eco: .15, lejos: LEJOS }); return; }
-      if (A && S[ev[0]]) S[ev[0]](est, ev[1], ev[2], ev[3], ev[4], ev[5], ev[6]);
+      if (!A) return; const m = ficha?.suena && est.malos?.[ev[1]], q = m && ev[0] !== 'avisa' && ficha.suena[ev[0] + '.' + m.tipo];       // un rival de zona que dispara o golpea con lo suyo: [efecto, cuántos hay, volumen]
+      if (q) { calma(avisos.get(ev[1])); avisos.delete(ev[1]); varia(q[0], q[1], { de: m, est, g: q[2], eco: .3, lejos: LEJOS }); agacha(.4, .1); return; }
+      if (S[ev[0]]) S[ev[0]](est, ev[1], ev[2], ev[3], ev[4], ev[5], ev[6]);
     },
     /* Un sonido del menú: 'pasa', 'elige', 'medalla'. */
     toca(n) { if (A) toca(n, { fijo: true, eco: .1, tono: nota() }); },
@@ -403,7 +403,7 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
       lleva(N.amb.gain, juega ? .5 : estado === 'pausa' ? .4 : .9, .3);
       const L = N.lazos;
       {
-        if (L.lluvia) lleva(L.lluvia.gain, .34 * (1 - .62 * cubierto) * (ficha?.lluvia ?? 1)); if (L.techo) lleva(L.techo.gain, .21 * cubierto * (ficha?.lluvia ?? 1)); if (L.ciudad) lleva(L.ciudad.gain, .75);
+        if (L.lluvia) lleva(L.lluvia.gain, .34 * (1 - .62 * cubierto) * (ficha?.lluvia ?? 1)); if (L.techo) lleva(L.techo.gain, .21 * cubierto * (ficha?.lluvia ?? 1)); if (L.ciudad) lleva(L.ciudad.gain, .75 * (ficha?.calle ?? 1));
         if (L.hondo) lleva(L.hondo.gain, lento ? .55 : 0, lento ? .16 : .06);
         if (L.roce) { const d = juega && est.desl && est.suelo !== false && !est.muerto; lleva(L.roce.gain, d ? .24 + .34 * acota(v / 16) : 0, d ? .03 : .05); lleva(N.roce.playbackRate, (.7 + .4 * acota(v / 16)) * (lento ? .5 : 1)); }
         // la punta de la espada: en el piso al deslizarse, y en el muro de la derecha (no mientras corta)

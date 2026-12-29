@@ -137,7 +137,7 @@ def viento():                 # lazo: no llueve; viento entre los cables y una l
     return y
 
 
-CLAVES = dict(humo1=(lambda: humo(0), -21), humo2=(lambda: humo(1), -21), avisaSombra=(avisa_sombra, -17), saltaSombra=(salta_sombra, -16), encandila=(encandila, -13), destello=(destello, -22), tablero=(tablero, -10), teVe=(te_ve, -15), avisaBuho=(avisa_buho, -18),
+CLAVES = dict(humo1=(lambda: humo(0), -21), humo2=(lambda: humo(1), -21), avisaSombra=(avisa_sombra, -17), saltaSombra1=(salta_sombra, -16), encandila=(encandila, -13), destello=(destello, -22), tablero=(tablero, -10), teVe=(te_ve, -15), avisaBuho=(avisa_buho, -18),
               parte=(parte, -15), junta=(junta, -20), copia=(copia, -16), esquiva=(esquiva, -18), avisaFarsante=(avisa_farsante, -16), penFoco=(foco, -22), penFarol=(farol, -25), penViento=(viento, -26))
 
 if __name__ == '__main__':

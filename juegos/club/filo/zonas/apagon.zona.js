@@ -24,7 +24,8 @@ module.exports = zona({
   },
   audio: {
     lluvia: 0, archivo: 'penumbra', efectos: require('../audio/penumbra.json'),
-    voces: { 'avisa:sombra': 'avisaSombra', 'salta:sombra': 'saltaSombra', 'avisa:buho': 'avisaBuho', 'avisa:farsante': 'avisaFarsante' },
+    // el búho dispara con el aviso de siempre (el del Vigía): ya se sabe qué significa
+    suena: { 'avisa.sombra': 'avisaSombra', 'avisa.vigia': 'avisaVigia', 'avisa.buho': 'avisaBuho', 'avisa.farsante': 'avisaFarsante', 'salta.sombra': ['saltaSombra', 1, 1.5] },
   },
   reglas: require('./apagon.motor.js'),
 }, lista);

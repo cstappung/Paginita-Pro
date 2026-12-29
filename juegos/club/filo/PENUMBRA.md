@@ -52,8 +52,8 @@ persigue por detrás en todo «Sin fin». Para la gente es «La Penumbra».
 - No llueve: `mundo.js` esconde lluvia y salpicaduras si la ciudad trae `faroles`
   (también dentro de `espejo()`, que las volvía a mostrar), y la ficha pone `audio.lluvia: 0`.
 - La sombra desviada o atravesada usa `m.tapaT` para que no suene a metal.
-- `audio.voces` (`'evento:tipo': efecto`) cambia el sonido de un rival de zona; está
-  en `sonido.js` y sirve a cualquier zona. Cada rival tiene su timbre: aliento la
+- `audio.suena` de la ficha (`ZONAS.md`) dice con qué avisa cada rival; sin una línea ahí, calla.
+  Cada rival tiene su timbre: aliento la
   sombra, engranaje el búho, palos de teatro el farsante.
 - La figura en el piso del farsante (`piso` en `apagon-cuerpos.js`) cae siempre hacia quien juega, sobre
   un charco de luz que llevan los tres: sin ese charco no se distinguía. Es la única pista: no quitarla.

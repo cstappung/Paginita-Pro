@@ -67,7 +67,7 @@ test('siempre hay un paso oscuro y uno alumbrado, y todo tramo con tablero tiene
 });
 test('cada sonido que pide la zona existe, y pesa menos de 6 MB', () => {
   const t = fs.readFileSync(path.join(S, 'zonas/apagon.js'), 'utf8'), n = new Set([...t.matchAll(/s\.(?:efecto|lazo)\('(\w+)'/g)].map(q => q[1])), A = Z.audio.efectos; n.delete('humo'); assert.ok(n.size > 6);
-  for (const k of [...n, 'humo1', 'humo2', 'parte', 'junta', ...Object.values(Z.audio.voces)]) assert.ok(A[k], k);
+  for (const k of [...n, 'humo1', 'humo2', 'parte', 'junta', 'saltaSombra1', ...Object.values(Z.audio.suena).filter(k => typeof k === 'string' && k !== 'avisaVigia')]) assert.ok(A[k], k);
   let b = fs.statSync(path.join(J, 'audio/penumbra.mp3')).size; for (const f of fs.readdirSync(path.join(J, 'niveles'))) if (/^apagon[-.]/.test(f)) b += fs.statSync(path.join(J, 'niveles', f)).size;
   for (const f of fs.readdirSync(path.join(J, 'combate'))) if (/^(sombra|buho|farsante)[._]/.test(f)) b += fs.statSync(path.join(J, 'combate', f)).size; assert.ok(b < 6 * 1048576, (b / 1048576).toFixed(2) + ' MB');
 });

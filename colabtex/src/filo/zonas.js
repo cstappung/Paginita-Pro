@@ -16,13 +16,15 @@ export function crea(ctx) {
   const x = document.createElement('div'); x.className = 'fi-zona'; x.hidden = true; x.setAttribute('role', 'status'); x.innerHTML = '<div><p class="fi-z-m"></p><h2></h2><p class="fi-z-l"></p><ul></ul><p class="fi-z-v"></p></div>'; ctx.caja.appendChild(x); const $ = s => x.querySelector(s);
   const ciudad = i => Z[i].ciudad === false ? null : i ? Z[i].id : ctx.nivel, viva = () => pantallas[ahora];
   /* Lo de una zona que hay que tener en la mano antes de entrar. */
-  async function prepara(i) {
+  const listas = [], hechas = new Set(); const prepara = i => listas[i] ||= arma(i).catch(e => { listas[i] = null; throw e; });       // una sola vez: si se cruza antes de que termine, `pon` espera a esa misma (dos a la vez la dejaban escondida)
+  async function arma(i) {
     const id = Z[i].id; ctx.sonido?.zona?.(Z[i], true); if (ciudad(i)) await ctx.mundo.trae(ciudad(i)).catch(() => {});
     if (!pantallas[i] && PANTALLAS[id]) { pantallas[i] = PANTALLAS[id].crea(ctx, Z[i]); await pantallas[i].listo; pantallas[i].calidad?.(ctx.calidad); pantallas[i].ve?.(false); }
+    hechas.add(i);
   }
   /* La deja puesta. Si ya estaba armada, todo pasa en el momento. */
   async function pon(i) {
-    if (!ctx.mundo.hay(ciudad(i)) || PANTALLAS[Z[i].id] && !pantallas[i]) await prepara(i);
+    if (listas[i] && !hechas.has(i) || !ctx.mundo.hay(ciudad(i)) || PANTALLAS[Z[i].id] && !pantallas[i]) await prepara(i);
     const v = viva(); if (ahora !== i) { v?.ve?.(false); ahora = i; } const p = ctx.mundo.pon(ciudad(i)); viva()?.ve?.(true); ctx.zona = Z[i]; ctx.sonido?.zona?.(Z[i]); await p;
   }
   function tarjeta(est, gana) {
