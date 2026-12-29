@@ -18,9 +18,9 @@ export const tpDia = (f = new Date()) => Math.floor(Date.UTC(f.getFullYear(), f.
 export const TP_RETOS = [
   { n: "Al arco", d: "Haz el gol de un tiro.", uno: true, va: g => g >= 0.1 },
   { n: "Puntería", d: "Hay poco espacio: un solo tiro.", uno: true, va: g => g >= 0.035 && g <= 0.075 },
-  { n: "Por la banda", d: "Que la pelota rebote en la banda.", uno: true, falta: h => (h.banda ? "" : "Faltó la banda"), va: (g, b, p, np, w) => b >= 0.012 && b <= 0.03 && g - b <= 0.002 && w >= 4 },
+  { n: "Por la banda", d: "Que la pelota rebote en la banda.", uno: true, falta: h => (h.banda ? "" : "Faltó la banda"), va: (g, b, p, np, w) => b >= 0.015 && b <= 0.045 && g - b <= 0.002 && w >= 4 },
   { n: "Pase y gol", d: "Pásala a otra tapa tuya y remata.", falta: h => (h.pases ? "" : "Faltó el pase"), pase: true, va: (g, b, p, np) => g <= 0.025 && p >= 0.035 && np >= 0.05 },
-  { n: "El difícil", d: "Un tiro y muy pocas soluciones.", uno: true, va: (g, b, p, np, w) => g >= 0.003 && g <= 0.009 && w >= 2 }
+  { n: "El difícil", d: "Un tiro y muy pocas soluciones.", uno: true, va: (g, b, p, np, w) => g >= 0.007 && g <= 0.016 && w >= 3 }
 ];
 /* Cuántos pasos de medio grado, para un lado y otro, sigue siendo gol. */
 function perdona(mesa, t) {
@@ -42,7 +42,7 @@ function mide(mesa, r, conPase, M) {
 export function tpJugada(n) {
   const r = tpSemilla(n), m = tpMesa(Math.floor(r() * 6), Math.floor(r() * 6));
   let b = r() < 0.5 ? 0 : 1;
-  for (let k = 4 + Math.floor(r() * 6); k > 0 && m.gol < 0; k--) { const t = tpApunta(m, b, r, 0.8); tpSimula(m, { ...t, i: t.i + b * 6 }); b = 1 - b; }
+  for (let k = 4 + Math.floor(r() * 6); k > 0 && m.gol < 0; k--) { const t = tpApunta(m, b, r, 0.8); tpSimula(m, { ...t, i: t.i + b * 6, p: 0 }); b = 1 - b; }
   for (const q of m.q) { q.x = Math.round(q.x * 10) / 10; q.y = Math.round(q.y * 10) / 10; }
   return m;
 }
@@ -55,8 +55,8 @@ export function tpSirve(n, i) {
   if (m.gol >= 0 || P.x < TP.L * 0.3 || P.x > TP.L * 0.9) return false;
   /* Dos pasadas cortas botan casi todas antes de medir en serio. */
   const [g, , , np] = mide(m, r, false, 150);
-  if (i === 0 ? g < 0.06 : i === 3 ? g > 0.04 || np < 0.03 : g > [0, 0.12, 0.05, 0, 0.03][i] || i < 3 && !g) return false;
-  if (i) { const [h, b] = mide(m, r, false, 450); if (i === 3 ? h > 0.035 : !h || h > [0, 0.1, 0.045, 0, 0.018][i] || i === 1 && h < 0.02 || i === 2 && h - b > 0.005) return false; }
+  if (i === 0 ? g < 0.06 : i === 3 ? g > 0.04 || np < 0.03 : g > [0, 0.12, 0.08, 0, 0.05][i] || i < 3 && !g) return false;
+  if (i) { const [h, b] = mide(m, r, false, 450); if (i === 3 ? h > 0.035 : !h || h > [0, 0.1, 0.065, 0, 0.028][i] || i === 1 && h < 0.02 || i === 2 && h - b > 0.005) return false; }
   return R.va(...mide(m, r, R.pase, 1500));
 }
 export const BANCO = [

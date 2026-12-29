@@ -6,7 +6,7 @@
 import { TP, tpClona, tpSimula, tpRadio } from "./tapitas-motor.js";
 
 export const TP_NIVELES = {
-  facil: { n: "Fácil", prueba: 4, tiembla: 0.09, duda: 1500, fuerza: 0.6 },
+  facil: { n: "Fácil", prueba: 3, tiembla: 0.11, duda: 1600, fuerza: 0.6 },
   normal: { n: "Normal", prueba: 7, tiembla: 0.085, duda: 400, fuerza: 0.4 },
   dificil: { n: "Difícil", prueba: 12, tiembla: 0.08, piensa: 2 },
   experto: { n: "Experto", prueba: 80, tiembla: 0.02, piensa: 5 }
@@ -48,11 +48,13 @@ function valor(m, b, sigo, E) {
 /* Un tiro con intención, sin saber si sirve: una tapa al azar que manda la
    pelota al arco, por banda o a donde caiga. */
 export function tpApunta(mesa, b, azar, tope, banda = 0.3) {
-  const P = mesa.q[12], ax = b === 0 ? TP.L + 30 : -30;
-  const i = Math.floor(azar() * 6), q = mesa.q[b * 6 + i], s = tpRadio(b * 6 + i) + TP.RP;
+  const P = mesa.q[12], ax = b === 0 ? TP.L + 30 : -30, con = mesa.con >= 0 ? mesa.con : -1;
+  const n = Math.floor(azar() * 6), i = con >= 0 ? con % 6 : n, q = mesa.q[b * 6 + i], s = tpRadio(b * 6 + i) + TP.RP;
   /* Adónde se quiere mandar la pelota: al arco, directo o por banda, o a donde caiga. */
   const mod = azar(), ty = TP.W / 2 + (azar() - 0.5) * TP.ARCO * 0.8;
   const by = mod < 0.9 - banda ? ty : mod < 0.9 ? (azar() < 0.5 ? 2 * TP.RP - ty : 2 * (TP.W - TP.RP) - ty) : azar() * TP.W;
+  /* Con la pelota pegada gira y le pega derecho: basta mirar hacia allá. */
+  if (con >= 0) { const x = ax - q.x, y = by - q.y, l = Math.sqrt(x * x + y * y) || 1; return { i, dx: x / l, dy: y / l, f: Math.min(tope, 0.28 + azar() * 0.72) }; }
   const tx = ax - P.x, tyy = by - P.y, tl = Math.sqrt(tx * tx + tyy * tyy) || 1;
   let dx = P.x - tx / tl * s * 0.98 - q.x, dy = P.y - tyy / tl * s * 0.98 - q.y;
   const l = Math.sqrt(dx * dx + dy * dy) || 1;
@@ -67,7 +69,7 @@ export function tpPiensa(mesa, b, nivel = "normal", azar = Math.random, tope = 1
   /* Un tiro que ni toca la pelota no cuenta entre los que prueba. */
   for (let k = 0, x = 0; k < N.prueba && x < N.prueba * 4; x++) {
     const t = tpApunta(mesa, b, azar, tope, E.banda), m = tpClona(mesa);
-    const r = tpSimula(m, { ...t, i: t.i + b * 6 }), sigo = r.pase >= 0 && !!pases && tope === 1;
+    const r = tpSimula(m, { ...t, i: t.i + b * 6, p: pases > 0 && tope === 1 ? 1 : 0 }), sigo = r.pase >= 0;
     /* El que juega peor elige peor, pero igual le apunta a la pelota. */
     const v = valor(m, b, sigo, E) + azar() * (N.duda || 1) - (r.toque < 0 ? 1500 : 0) + E.gusta(r, sigo, m, b) * (N.duda || 260);
     if (r.toque >= 0) k++;

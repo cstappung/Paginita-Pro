@@ -94,12 +94,57 @@ export function tpMesa(f0, f1) {
   for (const [x, y] of (TP_FORMAS[f0] || TP_FORMAS[0]).p) pon(x, y);
   for (const [x, y] of (TP_FORMAS[f1] || TP_FORMAS[0]).p) pon(TP.L - x, TP.W - y);
   pon(TP.L / 2, TP.W / 2);
-  return { q, gol: -1, tg: 0 };
+  return { q, gol: -1, tg: 0, con: -1 };
 }
-export const tpClona = m => ({ q: m.q.map(b => ({ ...b })), gol: m.gol, tg: m.tg });
+/* `con`: la tapa que tiene la pelota pegada después de un pase (-1, nadie).
+   `tiro` es lo que hay que recordar mientras corre: ver `recibe`. */
+export const tpClona = m => ({ q: m.q.map(b => ({ ...b })), gol: m.gol, tg: m.tg, con: m.con >= 0 ? m.con : -1, tiro: m.tiro ? { ...m.tiro } : null });
 
+/* Cuánto hay que correr un cuerpo de radio `r` para que quede en la cancha. */
+function falta(x, y, r) {
+  let fx = x < r ? r - x : x > TP.L - r ? TP.L - r - x : 0, fy = y < r ? r - y : y > TP.W - r ? TP.W - r - y : 0;
+  const sx = x < TP.L / 2 ? 1 : -1, sy = y < TP.W / 2 ? 1 : -1;
+  const d = r - ((sx > 0 ? x + fx : TP.L - x - fx) + (sy > 0 ? y + fy : TP.W - y - fy) - TP.ESQ) * RAIZ;
+  if (d > 0) { fx += sx * d * RAIZ; fy += sy * d * RAIZ; }
+  return [fx, fy];
+}
+/* La pelota pegada va siempre delante de su tapa, y las dos adentro. */
+function pega(m, ux, uy) {
+  const c = m.q[m.con], P = m.q[12], s = RAD(m.con) + TP.RP + 0.5;
+  for (let k = 0; k < 4; k++) {
+    P.x = c.x + ux * s; P.y = c.y + uy * s;
+    const [ax, ay] = falta(P.x, P.y, TP.RP); c.x += ax; c.y += ay;
+    const [bx, by] = falta(c.x, c.y, RAD(m.con)); c.x += bx; c.y += by;
+    if (!ax && !ay && !bx && !by) break;
+  }
+  P.x = c.x + ux * s; P.y = c.y + uy * s; P.vx = P.vy = 0;
+}
+/* La que tiene la pelota gira con ella hasta mirar hacia `(dx, dy)` y
+   aparta a las tapas que estorban. */
+export function tpGira(m, dx, dy) {
+  if (!(m.con >= 0)) return m;
+  const l = Math.sqrt(dx * dx + dy * dy) || 1; pega(m, dx / l, dy / l);
+  const fijo = i => i === 12 || i === m.con;
+  for (let k = 0; k < 14; k++) {
+    let toco = false;
+    for (let i = 0; i < 13; i++) for (let j = 0; j < 12; j++) {
+      if (i === j || fijo(j) || (!fijo(i) && i > j)) continue;
+      const a = m.q[i], b = m.q[j], x = b.x - a.x, y = b.y - a.y, s = RAD(i) + RAD(j) + 0.5, d2 = x * x + y * y;
+      if (d2 >= s * s) continue;
+      const d = Math.sqrt(d2) || 1, h = (s - d) / d * (fijo(i) ? 1 : 0.5); toco = true;
+      b.x += x * h; b.y += y * h; if (!fijo(i)) { a.x -= x * h; a.y -= y * h; const [fx, fy] = falta(a.x, a.y, RAD(i)); a.x += fx; a.y += fy; }
+      const [fx, fy] = falta(b.x, b.y, RAD(j)); b.x += fx; b.y += fy;
+    }
+    if (!toco) break;
+  }
+  return m;
+}
+
+/* `t.p` en 0: este tiro no puede ser pase (el saque, o ya van `TP_PASES`). */
 export function tpGolpe(m, t) {
   const b = m.q[t.i];
+  if (m.con === t.i) tpGira(m, t.dx, t.dy);
+  m.con = -1; m.tiro = { de: t.i, to: -1, x: 0, y: 0, no: t.p === 0 };
   /* Con poca fuerza se quiere precisión y con mucha, distancia: la curva
      cuadrática reparte mejor el recorrido del dedo que una recta. */
   const v = TP.V * t.f * (0.45 + 0.55 * t.f);
@@ -119,6 +164,16 @@ function raspa(b, r, nx, ny, c) {
   const tx = -ny, ty = nx, vt = b.vx * tx + b.vy * ty - (b.w || 0) * r, tope = TP.ROCEB * (1 + TP.EB) * c;
   let j = -vt / 3; if (j > tope) j = tope; else if (j < -tope) j = -tope;
   b.vx += j * tx; b.vy += j * ty; b.w = (b.w || 0) - 2 * j / r;
+}
+
+/* La pelota toca la tapa `i`: ¿es un pase? Tiene que venir de OTRA tuya, sin
+   que la haya tocado el rival, y haber viajado `TP_LARGO`. */
+function recibe(m, i) {
+  const T = m.tiro; if (!T || m.gol >= 0) return false;
+  if ((i < 6) !== (T.de < 6)) { T.no = true; T.to = i; return false; }
+  const P = m.q[12], x = P.x - T.x, y = P.y - T.y, si = !T.no && T.to >= 0 && T.to !== i && x * x + y * y >= TP_LARGO * TP_LARGO;
+  T.to = i; T.x = P.x; T.y = P.y;
+  return si;
 }
 
 /* Un paso. Devuelve si algo se sigue moviendo. `ev(k, i, j, v)` avisa de
@@ -177,6 +232,7 @@ export function tpPaso(m, ev) {
     }
   }
   for (let i = 0; i < 12; i++) for (let j = i + 1; j < 13; j++) {
+    if (j === 12 && m.con >= 0) break;
     const a = Q[i], b = Q[j], dx = b.x - a.x, dy = b.y - a.y, s = RAD(i) + RAD(j);
     if (dx > s || dx < -s || dy > s || dy < -s) continue;
     const d2 = dx * dx + dy * dy;
@@ -185,6 +241,14 @@ export function tpPaso(m, ev) {
     a.x -= nx * h * ia / it; a.y -= ny * h * ia / it;
     b.x += nx * h * ib / it; b.y += ny * h * ib / it;
     const vn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+    /* El pase: la pelota se le pega y los dos se deslizan juntos un poco. */
+    if (j === 12 && vn < 0 && recibe(m, i)) {
+      const M = MAS(i) + TP.MP;
+      a.vx = (a.vx * MAS(i) + b.vx * TP.MP) / M; a.vy = (a.vy * MAS(i) + b.vy * TP.MP) / M; a.w = 0; b.w = 0;
+      m.con = i; m.tiro.ux = nx; m.tiro.uy = ny; pega(m, nx, ny); vivo = true;
+      if (ev) ev("pase", i, 12, -vn);
+      continue;
+    }
     if (vn < 0) {
       /* Un toque suave casi no rebota y uno fuerte sí: así no tiritan. */
       const im = -(1 + TP.EC * -vn / (45 - vn)) * vn / it;
@@ -199,6 +263,20 @@ export function tpPaso(m, ev) {
       if (ev) ev(j === 12 ? "pelota" : "tapa", i, j, -vn);
     }
   }
+  if (m.con >= 0) {
+    /* Pegada: sigue a su tapa, y quien la toca rebota sin llevársela. */
+    const c = Q[m.con], P = Q[12], cx = c.x, cy = c.y;
+    c.w = 0; pega(m, m.tiro.ux, m.tiro.uy);
+    if (c.x !== cx) c.vx = 0; if (c.y !== cy) c.vy = 0;
+    for (let i = 0; i < 12; i++) {
+      if (i === m.con) continue;
+      const b = Q[i], ex = b.x - P.x, ey = b.y - P.y, r = RAD(i) + TP.RP, e2 = ex * ex + ey * ey;
+      if (e2 >= r * r || e2 === 0) continue;
+      const e = Math.sqrt(e2), nx = ex / e, ny = ey / e, vn = (b.vx - c.vx) * nx + (b.vy - c.vy) * ny;
+      b.x += nx * (r - e); b.y += ny * (r - e);
+      if (vn < 0) { b.vx -= 1.4 * vn * nx; b.vy -= 1.4 * vn * ny; vivo = true; }
+    }
+  }
   if (m.gol < 0) {
     const x = Q[12].x;
     if (x < -TP.RP || x > TP.L + TP.RP) { m.gol = x < 0 ? 1 : 0; if (ev) ev("gol", m.gol, 0, 0); }
@@ -211,21 +289,26 @@ export function tpPaso(m, ev) {
 }
 
 /* El pase: la pelota sale de una tapa tuya y llega a OTRA tuya sin que la
-   toque el rival en todo el tiro. Quien lo logra tira de nuevo (en pareja, su
-   compañero), hasta `TP_PASES` seguidos. El saque no da pase: desde una mesa
-   que parte siempre igual se aprendería la jugada de memoria. */
+   toque el rival. Se le queda pegada (`con`), gira hacia el arco y hace el
+   tiro siguiente (en pareja, lo tira el compañero), hasta `TP_PASES`
+   seguidos. El saque no da pase: desde una mesa que parte siempre igual se
+   aprendería la jugada de memoria. */
 export const TP_PASES = 2;
 /* Lo que tiene que viajar la pelota entre las dos: con menos, era un rebote
    entre tapas pegadas y no un pase. */
 export const TP_LARGO = 120;
+/* Lo que tarda en girar hacia el arco, en ms. */
+export const TP_GIRO = 420;
 /* El tiro entero de una vez. Devuelve los pasos y quién tocó la pelota. */
 export function tpSimula(m, t) {
-  let n = 0, toque = -1, palo = false, bandaP = 0, pase = -1, robada = false, X = 0, Y = 0;
-  const ev = (k, i) => { if (k === "pelota" && m.gol < 0) { if ((i < 6) !== (t.i < 6)) robada = true; else { const P = m.q[12], x = P.x - X, y = P.y - Y; if (toque >= 0 && toque !== i && pase < 0 && x * x + y * y >= TP_LARGO * TP_LARGO) pase = i; X = P.x; Y = P.y; } toque = i; } else if (k === "palo" && i === 12) palo = true; else if (k === "banda" && i === 12 && m.gol < 0) bandaP++; };
+  let n = 0, toque = -1, palo = false, bandaP = 0;
+  const ev = (k, i) => { if ((k === "pelota" || k === "pase") && m.gol < 0) toque = i; else if (k === "palo" && i === 12) palo = true; else if (k === "banda" && i === 12 && m.gol < 0) bandaP++; };
   tpGolpe(m, t);
   while (tpPaso(m, ev) && ++n < TP.MAX);
   for (const b of m.q) { b.vx = 0; b.vy = 0; b.w = 0; }
-  return { pasos: n, ms: Math.round(n * 1000 * TP.DT), toque, palo, bandaP, pase: robada || m.gol >= 0 ? -1 : pase };
+  m.tiro = null; const pase = m.con;
+  if (pase >= 0) tpGira(m, (pase < 6 ? TP.L : 0) - m.q[pase].x, TP.W / 2 - m.q[pase].y);
+  return { pasos: n, ms: Math.round(n * 1000 * TP.DT) + (pase >= 0 ? TP_GIRO : 0), toque, palo, bandaP, pase };
 }
 
 /* ---------- el partido ---------- */
@@ -234,8 +317,7 @@ export function tpOpciones(p) {
   return {
     goles: TP_GOLES.includes(g) ? g : 3,
     turno: p && p.turno !== undefined && TP_TURNOS.includes(t) ? t : 25,
-    dos: tpDos(p),
-    guia: !p || p.guia === undefined ? 1 : Number(p.guia) ? 1 : 0
+    dos: tpDos(p)
   };
 }
 const dentro = (v, n) => { v = Math.floor(Number(v)); return v >= 0 && v < n ? v : 0; };
@@ -321,6 +403,7 @@ function aplica(S0, j, eq, o) {
     }
     const q = tirador(S0, eq, S0.t), S = { ...S0, faltas: { ...S0.faltas, [q]: (S0.faltas[q] || 0) + 1 }, van: S0.van.slice(), movs: S0.movs + 1, t: 1 - S0.t, pases: 0, at, espera: 0 };
     S.van[S0.t]++;
+    if (S0.mesa.con >= 0) { S.mesa = tpClona(S0.mesa); S.mesa.con = -1; }   // la pierde
     S.ultima = { t: "pasa", uid: q, b: S0.t };
     if (S.faltas[q] >= TP_FALTAS) saca(S, q, "ausente", eq, o);
     return S;
@@ -329,9 +412,10 @@ function aplica(S0, j, eq, o) {
   const i = Number(j.i), dx = Number(j.dx), dy = Number(j.dy), f = Number(j.f);
   const l = Math.sqrt(dx * dx + dy * dy);
   if (!(i >= 0 && i < 6 && Math.floor(i) === i) || !(l > 0.9 && l < 1.1) || !(f >= TP_MINIMA && f <= 1)) return S0;
-  const tiro = { i: i + b * 6, dx: dx / l, dy: dy / l, f: S0.saque && f > TP_SAQUE ? TP_SAQUE : f };
+  if (S0.mesa.con >= 0 && S0.mesa.con !== i + b * 6) return S0;   // tira quien tiene la pelota
+  const tiro = { i: i + b * 6, dx: dx / l, dy: dy / l, f: S0.saque && f > TP_SAQUE ? TP_SAQUE : f, p: !S0.saque && S0.pases < TP_PASES ? 1 : 0 };
   const antes = S0.mesa, mesa = tpClona(antes), r = tpSimula(mesa, tiro);
-  const pase = !S0.saque && S0.pases < TP_PASES ? r.pase : -1;
+  const pase = r.pase;
   const S = { ...S0, mesa, movs: S0.movs + 1, tiros: S0.tiros + 1, t: pase >= 0 ? b : 1 - b, pases: pase >= 0 ? S0.pases + 1 : 0, at, espera: r.ms, faltas: { ...S0.faltas, [j.uid]: 0 }, van: S0.van.slice() };
   S.van[b]++; S.saque = mesa.gol >= 0;
   S.datos = S.datos.map((d, k) => (k === b ? { tiros: d.tiros + 1, toques: d.toques + (r.toque >= 0 ? 1 : 0), palos: d.palos + (r.palo ? 1 : 0), pases: d.pases + (pase >= 0 ? 1 : 0) } : d));
@@ -379,7 +463,7 @@ export function tpReduce(p, jugadas, uids, listos = true, mesa0 = null) {
   const est = {
     fase: !listos ? "espera" : fin ? "fin" : "jugando", etapa: S.t < 0 ? "alinea" : "juego",
     turno: jugando && S.t >= 0 ? tirador(S, eq, S.t) : "", bando, asientos: jefes, dos: o.dos, bandos: eq, fuera: S.fuera,
-    sigue: eq.map((l, k) => tirador(S, eq, k)), nombresEq: { a: (TP_EQUIPOS[S.equipo[0]] || {}).n, b: (TP_EQUIPOS[S.equipo[1]] || {}).n }, puntos, goles: S.goles, meta: o.goles, guia: o.guia, segundos: o.turno,
+    sigue: eq.map((l, k) => tirador(S, eq, k)), nombresEq: { a: (TP_EQUIPOS[S.equipo[0]] || {}).n, b: (TP_EQUIPOS[S.equipo[1]] || {}).n }, puntos, goles: S.goles, meta: o.goles, segundos: o.turno,
     mesa: S.mesa, puesta: S.puesta || S.forma, forma: S.forma, equipo: S.equipo, listo: S.listo, hist: S.hist, datos: S.datos, saque: S.saque, pases: S.pases, movs: S.movs, tiros: S.tiros,
     limite: tpLimite(o.goles), oro: S.tiros >= tpLimite(o.goles), faltas: S.faltas, ultima: S.ultima, plazo: jugando ? plazo(S, o) : 0,
     ganador: S.ganador, motivo: S.motivo

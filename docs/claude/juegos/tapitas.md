@@ -31,10 +31,16 @@ Pruebas: `tests/tapitas.test.cjs`.
 - **El saque va con fuerza ≤ `TP_SAQUE`**: la mesa parte siempre igual y un
   tiro aprendido era gol casi seguro. Lo aplica el reductor (`est.saque`); la
   pantalla y el robot lo respetan.
-- **El pase conserva el turno** (`tpSimula().pase`): la pelota va de una tapa
-  propia a otra propia sin que la toque el rival en todo el tiro. Hasta
-  `TP_PASES` seguidos, y nunca en el saque (se aprendería de memoria). En
-  pareja tira el compañero. La guía marca a quien recibe con el aro amarillo.
+- **El pase deja la pelota pegada** (`mesa.con`, lo pidió el dueño): si llega de
+  una tapa propia a otra propia sin tocar al rival, se le pega aunque sea de
+  refilón (`recibe`), se deslizan juntas y al quedar quietas gira hacia el arco
+  (`tpGira`), apartando a las que estorban. **Solo esa tapa puede tirar** y al
+  apuntar gira con la pelota por delante: sale derecho hacia donde se tira.
+  Hasta `TP_PASES` seguidos, nunca en el saque (`tiro.p`). En pareja tira el
+  compañero. Si se acaba el tiempo la pierde.
+- **No hay guía de puntería** (la sacó el dueño): ni línea de puntos, ni
+  círculo, ni trayectoria, ni aviso de autogol. Solo la flecha hacia atrás y el
+  anillo de fuerza. No volver a ponerla.
 - Las tapas miran la pelota (`miran()`): quietas, se inclinan un poco hacia
   ella. Solo dibujo. Sin puntas ni «nariz» en el borde (el dueño las sacó).
 - **Dos contra dos**: como el pool, quien abrió la sala juega con el puesto
@@ -55,8 +61,6 @@ Pruebas: `tests/tapitas.test.cjs`.
   robots, 150 o más por formación y en Difícil **y** Experto (el orden cambia
   entre niveles). Hoy: entre 45 y 54 %, 0 goles de saque, y cada nivel le gana
   al de abajo entre 81 y 90 %.
-- **El aviso de pase sale de `tpSimula` entero** (en `traza()`), no del trozo
-  dibujado: con el trozo, uno de cada cuatro avisos era falso.
 - **El límite de tiros crece con los goles** (`tpLimite`: 70, 90, 120; gol de
   oro por 40 más). Con 70 fijos, a 5 goles casi nadie llegaba.
 - **La cancha no cambia de tamaño con el dedo puesto** (`debe` en `ajusta()`) y
@@ -66,9 +70,7 @@ Pruebas: `tests/tapitas.test.cjs`.
   qué tiros busca y no cuánto sabe. En la práctica está la **Copa** (cuatro
   rondas, `RONDAS` en `tapitas-main.js`), guardada en el equipo.
 - Lo que se ve al apuntar es lo que se tira: `afina()` cambia `tira.dir`, y la
-  guía y el tiro leen ese mismo valor.
-- La línea guía corre la física de verdad (`traza()`): si se cambia el motor
-  no hay que tocarla.
+  flecha, el giro (`vista()`) y el tiro leen ese mismo valor.
 - `motor.js` no puede importar: el reductor le llega por
   `globalThis.TapitasMotor`.
 - `OPCIONES.tapitas` lleva sus valores escritos ahí mismo:
@@ -109,9 +111,9 @@ Pruebas: `tests/tapitas.test.cjs`.
 ## Solo en la práctica (`tapitas-main.js`)
 
 - **Retos del día** (`tapitas-retos.js`): cinco jugadas, iguales para todos.
-  `BANCO` guarda 120 semillas por tipo (58 en «Pase y gol», que cuesta más encontrar) y la mesa sale de jugarlas. **Si cambia
+  `BANCO` guarda más de 60 semillas por tipo y la mesa sale de jugarlas. **Si cambia
   la física o `tpApunta`, `BANCO` se rearma** con `tpSirve(n, i)` (probar `n`
-  corridos hasta juntarlas; «Pase y gol» tarda casi una hora); la prueba «retos» avisa. Un reto entra por el
+  corridos hasta juntarlas); la prueba «retos» avisa. Un reto entra por el
   quinto parámetro de `tpReduce`, que la sala no pasa nunca.
 - `falta` de cada reto mira el gol y repite el intento si no cumplió la
   consigna: «Pase y gol» se ganaba con un tiro directo.
@@ -126,7 +128,6 @@ Pruebas: `tests/tapitas.test.cjs`.
 - `gusta` en `TP_ESTILOS` hace que el estilo anunciado se note y `pulso`
   empareja los cuatro (que el estilo no pese más que el nivel). Al tocarlos,
   medir victorias por estilo contra un robot sin estilo: deben rondar 50 %.
-- La guía larga es solo para Fácil y nunca en un reto: ahí todos ven lo mismo.
 - **Trofeos** (`tapitas-main.js`): `vit.cta` son las cuentas de siempre y
   `MEDALLAS` se calculan de ellas, no se guardan. Todo lo que las cambie pasa
   por `anota()`, que avisa las nuevas. Ganar una Copa con un país deja sus
@@ -136,5 +137,7 @@ Pruebas: `tests/tapitas.test.cjs`.
 - En un PC a pantalla completa (`.ancha`) el marcador va al lado; el ancho de
   esa columna está en `ajusta()`, en `.ancha` y en el `header` de la página.
 - Un pase exige que la pelota viaje `TP_LARGO`; si no, era un rebote.
+- El `_2` de `dondeVa` es la física del partido guardado: si se cambia el motor,
+  subirlo, o un partido a medias se rejuega distinto.
 - Fácil le gana a un novato simulado cerca de 4 de cada 10 partidos, Normal
   6 de 10 y Difícil 9 de 10. Al tocar los niveles, volver a medirlo.
