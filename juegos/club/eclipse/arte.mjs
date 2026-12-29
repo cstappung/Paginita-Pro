@@ -76,7 +76,7 @@ export function retratoHeroe(g, h, accion, k, x, y, lado) {
   if (modelo?.h !== h || modelo.fin !== fin) {
     const copia = lienzo(312, 312);
     copia.getContext('2d').drawImage(actores[h], 0, 0);
-    modelo = { h, fin, dibujar: preparar(despiece(copia, 312 / 256, 6), h, fin ? -3 : -1) };
+    modelo = { h, fin, dibujar: preparar(despiece(copia, 312 / 256), h, fin ? -3 : -1) };
   }
   g.save();
   g.translate(x, y);

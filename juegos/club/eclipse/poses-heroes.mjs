@@ -5,69 +5,78 @@ const reparto = [
   [
     174,
     145,
-    [163, 125, 181, 122, 202, 86, 223, 74, 256, 74, 256, 195, 173, 173, 162, 161],
-    193,
-    135,
-    [94, 139, 66, 123, 98, 120, 116, 145, 127, 159, 121, 187, 89, 187, 61, 165],
+    [167, 132, 184, 129, 206, 76, 256, 74, 256, 195, 170, 171, 162, 152],
+    194,
+    132,
+    [93, 137, 60, 151, 72, 130, 96, 122, 115, 145, 130, 158, 119, 187, 80, 187, 58, 169],
   ],
   [
     166,
     147,
-    [158, 131, 171, 128, 179, 115, 163, 85, 178, 62, 256, 62, 256, 177, 172, 178, 161, 157],
-    209,
+    [
+      155, 137, 165, 130, 177, 124, 165, 113, 169, 99, 178, 81, 193, 62, 256, 62, 256, 183, 167, 183, 153,
+      156,
+    ],
+    218,
     111,
-    [79, 149, 28, 150, 71, 126, 88, 142, 100, 162, 98, 193, 54, 194, 26, 169],
+    [75, 152, 22, 143, 66, 129, 90, 144, 103, 169, 97, 196, 53, 195, 22, 165],
   ],
   [
     170,
     132,
-    [153, 112, 170, 104, 211, 44, 256, 44, 256, 162, 177, 154, 158, 144],
-    202,
+    [153, 117, 170, 113, 212, 44, 256, 44, 256, 160, 172, 156, 160, 144],
+    207,
     116,
-    [83, 133, 0, 111, 48, 110, 80, 114, 98, 135, 83, 157, 0, 197],
+    [84, 133, 0, 132, 50, 127, 81, 114, 103, 129, 84, 156, 0, 193],
   ],
   [
     146,
     175,
-    [15, 231, 70, 188, 136, 153, 184, 129, 256, 83, 256, 124, 192, 165, 126, 199, 45, 256, 10, 256],
-    214,
-    148,
-    [88, 161, 61, 159, 101, 146, 109, 173, 90, 201, 49, 187],
+    [
+      0, 232, 60, 205, 75, 191, 93, 190, 178, 139, 191, 123, 202, 113, 256, 85, 256, 127, 212, 155, 197, 156,
+      108, 213, 95, 224, 47, 256, 0, 256,
+    ],
+    218,
+    150,
+    [86, 165, 54, 155, 93, 148, 110, 171, 93, 193, 56, 190],
   ],
   [
     158,
     113,
-    [145, 101, 162, 96, 170, 46, 256, 46, 256, 159, 154, 139, 140, 131],
+    [146, 106, 160, 96, 171, 46, 256, 46, 256, 159, 155, 139, 140, 131],
     172,
     114,
-    [88, 125, 44, 113, 85, 106, 103, 123, 114, 154, 108, 174, 67, 172, 50, 149],
+    [88, 125, 44, 114, 86, 106, 104, 124, 114, 151, 107, 174, 69, 173, 50, 149],
   ],
   [
     137,
     112,
-    [129, 97, 153, 90, 188, 0, 256, 0, 256, 150, 180, 133, 153, 131, 130, 123],
+    [128, 101, 156, 80, 186, 0, 256, 0, 256, 151, 168, 130, 150, 126, 131, 120],
     198,
     104,
-    [73, 121, 48, 116, 72, 107, 97, 119, 63, 168, 44, 182, 22, 170, 26, 151],
+    [73, 121, 45, 119, 75, 106, 90, 123, 58, 165, 47, 180, 22, 177, 24, 151],
   ],
   [
     147,
     125,
     [
-      132, 116, 159, 115, 169, 127, 183, 126, 166, 43, 256, 23, 256, 210, 182, 230, 159, 222, 181, 148, 141,
+      132, 117, 157, 118, 170, 126, 187, 124, 166, 42, 256, 22, 256, 210, 182, 230, 159, 222, 181, 148, 141,
       144, 133, 137,
     ],
     184,
     109,
-    [80, 137, 0, 142, 65, 128, 85, 124, 91, 143, 41, 180, 0, 179],
+    [80, 137, 0, 145, 69, 128, 84, 124, 92, 143, 41, 180, 0, 179],
   ],
   [
-    165,
-    143,
-    [180, 0, 256, 0, 256, 256, 184, 256, 190, 207, 178, 172, 143, 159, 147, 133, 188, 126, 180, 107, 151, 60],
+    169,
+    140,
+    [
+      166, 0, 256, 0, 256, 256, 187, 256, 195, 207, 205, 175, 187, 157, 158, 157, 156, 124, 204, 119, 210,
+      114, 201, 75, 171, 31,
+    ],
     211,
     113,
-    [87, 143, 45, 134, 87, 118, 125, 124, 134, 147, 99, 157, 57, 163],
+    [88, 139, 43, 136, 83, 117, 110, 124, 127, 134, 110, 150, 65, 166, 39, 159],
   ],
 ];
 const acentos = ['#4beaff', '#bd88ff', '#ff92d2', '#ffd242', '#baff40', '#ff8254', '#6efddd', '#a6c6ff'];
@@ -85,7 +94,8 @@ const arcos = [
 ];
 const { sin, cos, PI } = Math;
 const fuerza = [0, 0.35, 0.8, 1, 0.92, 0.65, 0.24, 0];
-export function preparar({ cortar, pintar }, h, m) {
+export function preparar(piezas, h, m) {
+  const { cortar, pintar } = piezas;
   const [x, y, arma, cadera, centro, [bx, by, ...brazo]] = reparto[h];
   if (m === -3 && h === 4)
     cortar(
@@ -98,20 +108,46 @@ export function preparar({ cortar, pintar }, h, m) {
       ],
     );
   cortar('arma', x, y, arma);
-  if (h === 3) cortar('resto', 0, 0, [0, 215, 70, 210, 78, 256, 0, 256]);
-  cortar('mano', bx, by, brazo);
+  // El bastón tapa el pie y cruza la túnica en la ilustración de reposo.
+  // Completar el traje bajo el arma antes de articular las dos piernas.
+  if (h === 3)
+    piezas.cubrir((g, base) => {
+      const franja = (x, y, X, Y, ancho, color) => {
+        g.beginPath();
+        g.moveTo(x, y);
+        g.lineTo(X, Y);
+        g.lineWidth = ancho;
+        g.strokeStyle = color;
+        g.stroke();
+      };
+      g.lineCap = 'round';
+      franja(86, 213, 168, 157, 32, '#351525');
+      franja(86, 213, 162, 160, 24, '#812122');
+      franja(94, 198, 155, 165, 6, '#ba3b1a');
+      franja(91, 213, 149, 180, 4, '#ef9b17');
+      g.globalCompositeOperation = 'destination-over';
+      g.translate(248, 9);
+      g.scale(-1, 1);
+      const u = base.width / 256;
+      g.drawImage(base, 163 * u, 168 * u, 60 * u, 80 * u, 163, 168, 60, 80);
+    });
+  const piel = piezas.articular();
+  const unir = piel.cortar;
+  unir('mano', bx, by, brazo);
   // La falda se abre en dos pliegues. Las botas se levantan por separado.
   const falda = h === 4 || h === 6;
-  const borde = h === 5 ? 172 : 256;
-  cortar('izq', centro - 32, cadera, [0, cadera + 6, centro, cadera - 5, centro, 256, 0, 256]);
-  cortar('der', centro + 34, cadera, [centro, cadera - 5, borde, cadera + 2, borde, 256, centro, 256]);
-  if (h === 5) cortar('capa', 157, 144, [139, 125, 256, 125, 256, 256, 169, 256, 170, 187]);
-  if (h === 3) cortar('cinta', 94, 100, [0, 0, 97, 0, 100, 23, 81, 65, 106, 120, 0, 138]);
-  if (h === 7) cortar('cola', 109, 55, [0, 0, 128, 0, 118, 52, 89, 63, 70, 110, 0, 145]);
+  const borde = [222, 185, 189, 256, 256, 169, 256, 186][h];
+  const inicio = [0, 37, 45, 0, 0, 0, 0, 42][h];
+  unir('izq', centro - 32, cadera, [inicio, cadera + 6, centro, cadera - 5, centro, 256, inicio - 18, 256]);
+  unir('der', centro + 34, cadera, [centro, cadera - 5, borde, cadera + 2, borde, 256, centro, 256]);
+  if (h === 5) unir('capa', 157, 144, [139, 125, 256, 125, 256, 256, 169, 256, 170, 187]);
+  if (h === 3) unir('cinta', 94, 100, [0, 0, 94, 0, 84, 55, 109, 112, 88, 117, 0, 137]);
+  if (h === 7) unir('cola', 109, 55, [0, 0, 125, 0, 119, 36, 94, 51, 85, 74, 59, 82, 25, 118, 0, 150]);
   return (g, k, pista) => {
     if (pista === 6) {
       // El peso pasa de los talones a la rodilla. El segundo esfuerzo se
       // queda a medio camino y el hombro cede antes de que caiga el arma.
+      const pose = 48 + k;
       const golpe = Math.max(0, k - 15);
       const suelo = [0, 0.09, 0.27, 0.55, 0.88, 1, 0.96, 0.99, 1][golpe];
       k = Math.min(k, 15);
@@ -143,29 +179,24 @@ export function preparar({ cortar, pintar }, h, m) {
       const pierna = [0.82, 0.16, 0.3, 0.62, 0.5, 0.94, 0.5, 0.23][h];
       g.translate(-centro, -cadera);
       for (const lado of [-1, 1]) {
-        g.fillStyle = tela;
-        g.fillRect(centro + lado * 28 - 21, cadera - 19, 42, 32);
-        pintar(
-          g,
+        piel.pintar(
           lado < 0 ? 'izq' : 'der',
-          lado < 0 ? rodilla - pierna * suelo : -0.33 * rodilla,
+          (lado < 0 ? rodilla - pierna * suelo : -0.33 * rodilla) - inclina * 0.6,
           lado * 4 * flexion,
           -4 * flexion,
           1,
-          1 - 0.61 * flexion,
+          1 - 0.44 * flexion,
         );
       }
       g.translate(centro, cadera);
       g.rotate(inclina);
       g.translate(-centro, -cadera);
-      pintar(g, 'capa', -0.25 * flexion + 0.55 * suelo);
-      pintar(g, 'cinta', -0.28 * flexion);
-      pintar(g, 'cola', -0.21 * flexion);
-      if (h === 3) {
-        g.fillStyle = '#722519';
-        g.fillRect(92, 168, 77, 36);
-      }
-      pintar(g, 'cuerpo');
+      piel.pintar('capa', -0.25 * flexion + 0.55 * suelo);
+      piel.pintar('cinta', -0.28 * flexion);
+      piel.pintar('cola', -0.21 * flexion);
+      const reposo = [-0.87, -0.96, -1.47, -0.66, -0.85, -0.72, -1.38, -0.16][h];
+      piel.pintar('mano', -0.48 * flexion + 0.32 * cede + reposo * suelo, 20 * suelo, 6 * flexion);
+      piel.dibujar(g, pose);
       if (golpe >= 2) {
         const ojos = [
           [145, 100, 30],
@@ -184,13 +215,15 @@ export function preparar({ cortar, pintar }, h, m) {
           g.fillRect(u - 7, ojos[1], 14, 3);
         }
       }
-      const reposo = [-0.87, -0.96, -1.47, -0.66, -0.85, -0.72, -1.38, -0.16][h];
-      pintar(g, 'mano', -0.48 * flexion + 0.32 * cede + reposo * suelo, 20 * suelo, 6 * flexion);
       const ang =
         (brazo * alcance - inclina * (h === 7 ? 1 : 0.45)) * (1 - suelo) +
         [-1, -0.5, -0.51, -0.98, -0.9, -0.45, -0.1, -0.19][h] * suelo;
       g.fillStyle = tela;
-      g.fillRect(x - 14, y - 9, 25, 21);
+      if (h !== 3) {
+        g.beginPath();
+        g.arc(x, y, 11, 0, 2 * PI);
+        g.fill();
+      }
       // El bastón resbala de la mano, la botella y el arco se inclinan hacia la tierra.
       const cae = [0, -12, 0, 67, -18, -4, -16, -30][h] * suelo;
       const suelta = h === 4 ? [0, 0, 0, 0.13, 0.44, 0.81, 0.96, 1, 1][golpe] : 0;
@@ -247,43 +280,26 @@ export function preparar({ cortar, pintar }, h, m) {
       (andar ? 0.11 : 0) + 0.08 * a - 0.18 * r + [0.45, -0.2, 0.17, 0.29, 0.26, 0.39, -0.24, 0][h] * d,
     );
     g.translate(-128, -128);
-    pintar(g, 'capa', 0.16 * paso + 0.38 * d + 0.12 * s);
-    pintar(g, 'cola', 0.16 * s + 0.38 * d + 0.2 * a);
-    pintar(g, 'cinta', 0.13 * s + 0.24 * a + 0.27 * d);
+    piel.pintar('capa', 0.16 * paso + 0.38 * d + 0.12 * s);
+    piel.pintar('cola', 0.16 * s + 0.38 * d + 0.2 * a);
+    piel.pintar('cinta', 0.13 * s + 0.24 * a + 0.27 * d);
     const aire = h === 3 ? d : 0;
-    if (falda) {
-      g.fillStyle = h === 4 ? '#172040' : '#f5d6aa';
-      g.beginPath();
-      g.moveTo(centro - 25, cadera - 15);
-      g.lineTo(centro + 29, cadera - 16);
-      g.lineTo(centro + 32, 235 - d * 15);
-      g.lineTo(centro - 37, 235 - d * 15);
-      g.fill();
-      linea(centro, cadera, centro - 13 + paso * 8, 234 - d * 15, 7, h === 4 ? '#29376b' : '#fff8d0');
-    }
-    if (h === 3) {
-      g.fillStyle = '#713215';
-      g.fillRect(92, 169, 73, 33);
-      linea(123, 194, 79 + paso * 16, 222 - 12 * d, 22, '#571e1c');
-      linea(121, 188, 79 + paso * 16, 218 - 12 * d, 10, '#fbad31');
-    }
+    const libre = h === 7 ? [-5, -14, -21, 8, 14, 8, 4, 0][k] * Number(ataque) : 0;
+    piel.pintar('mano', -0.3 * paso - 0.62 * p + 0.24 * a + 0.42 * d + 0.045 * c, libre, -5 * p);
     for (const lado of [1, -1]) {
       const movimiento = lado * paso;
       const angulo =
-        pasoLargo * movimiento +
+        0.63 * pasoLargo * movimiento +
         (falda ? 0.08 * lado * s : 0) +
         d * (falda ? 0.16 : lado === 1 ? -0.18 : 0.56) +
         lado * 0.24 * aire;
       const alza = (andar ? Math.max(0, c * lado) * 18 : 0) + d * 11 + aire * 9;
-      const dx = -(falda ? 3 : 10) * movimiento;
-      const cx = centro + lado * 31;
-      g.fillStyle = tela;
-      g.fillRect(cx - 17, cadera - 12, 34, 24);
-      pintar(g, lado === 1 ? 'der' : 'izq', angulo, dx, -alza, 1, falda ? 1 + 0.06 * lado * s : 1);
+      const dx = -(falda ? 3 : 6) * movimiento;
+      piel.pintar(lado === 1 ? 'der' : 'izq', angulo, dx, -alza, 1, falda ? 1 + 0.06 * lado * s : 1);
     }
     const respiro = andar ? 0 : s * 3;
     g.translate(0, respiro);
-    pintar(g, 'cuerpo');
+    piel.dibujar(g, pista * 8 + k);
     const golpe = ataque ? arcos[h][k] : 0;
     const postura = [-0.95, -0.54, -0.66, 0.65, -0.72, -0.33, -0.2, -0.62][h];
     const defensa = [0.27, 0.5, -0.51, 0.27, -0.11, 0.9, 0.56, 0.31][h];
@@ -292,9 +308,21 @@ export function preparar({ cortar, pintar }, h, m) {
       (h === 0 ? 23 : h === 7 ? 7 : 10) * a + (h === 0 || h === 1 || h === 4 ? 25 : 6) * p + 3 * paso;
     const dy = (h === 5 ? -11 : -7) * p + 4 * d - 2 * c;
     // Antebrazo y manga conectan la mano a la hombrera durante la estocada.
-    linea(x - 7, y, x + dx + 7, y + dy, 22, tela);
-    const libre = h === 7 ? [-5, -14, -21, 8, 14, 8, 4, 0][k] * Number(ataque) : 0;
-    pintar(g, 'mano', -0.3 * paso - 0.62 * p + 0.24 * a + 0.42 * d + 0.045 * c, libre, -5 * p);
+    if (h !== 3) linea(x - 7, y, x + dx + 7, y + dy, 22, tela);
+    if (h === 7 && !ataque) {
+      // Los tramos libres de la cuerda siguen las puntas del arco.
+      const coseno = cos(ang),
+        seno = sin(ang);
+      for (const [u, v, ax, ay] of [
+        [186, 24, 140, 88],
+        [198, 227, 147, 180],
+      ]) {
+        const px = x + dx + coseno * (u - x) - seno * (v - y);
+        const py = y + dy + seno * (u - x) + coseno * (v - y);
+        linea(ax, ay, px, py, 3, '#472035');
+        linea(ax, ay, px, py, 1.5, '#ffd771');
+      }
+    }
     pintar(g, 'arma', ang, dx, dy);
     const [u, v] = [
       [208, 131],

@@ -66,6 +66,7 @@ export function chispas(g, j, zoom, x, y, color, ligero, vista) {
 // Recorta la parte transparente del fotograma y conserva únicamente los píxeles
 // visibles. La posición del enemigo y su radio de contacto siguen en el motor.
 const fotogramas = new WeakMap();
+const alfa = new Int32Array(Uint8Array.of(0, 0, 0, 255).buffer)[0];
 function recortar(atlas, lado) {
   let cache = fotogramas.get(atlas);
   if (!cache) fotogramas.set(atlas, (cache = new Map()));
@@ -85,7 +86,12 @@ function recortar(atlas, lado) {
     for (let y = 0; y < lado; y++)
       for (let x = 0; x < lado; x++) {
         const k = (y + (i >> 3) * lado) * tmp.width + (i % 8) * lado + x;
-        if (rgba.data[k * 4 + 3] >= 115) puntos.push(x, y, px[k]);
+        const a = k * 4 + 3;
+        if (rgba.data[a] < 115) continue;
+        // La sombra (#09052090) conserva su alfa. El resto de la silueta
+        // queda sólido al reducir el atlas, incluso al solapar dos soldados.
+        if (rgba.data[a] > 144) rgba.data[a] = 255;
+        puntos.push(x, y, px[k]);
       }
     cuadros.push(new Int32Array(puntos));
   }
@@ -110,6 +116,11 @@ export function dibujarTropa(g, j, zoom, x, y, soldado, bailes, vista) {
     escena = campo.getContext('2d');
     datos = escena.createImageData(w, h);
     destino = new Uint32Array(datos.data.buffer);
+  }
+  // El volcado directo al búfer no mezcla colores como Canvas. Impedir que
+  // la sombra de un soldado perfore el cuerpo de otro que ya se dibujó.
+  function poner(k, color) {
+    if (!destino[k] || (color & alfa) === alfa) destino[k] = color;
   }
   const lado = Math.round(28 / zoom) * 2;
   const { m, t } = j,
@@ -144,13 +155,12 @@ export function dibujarTropa(g, j, zoom, x, y, soldado, bailes, vista) {
     const puntos = cuadros[fase + (e.x > j.x ? 8 : 0)];
     const inicio = dy * w + dx;
     if (dx >= 0 && dx + lado <= w && dy >= 0 && dy + lado <= h) {
-      for (let i = 0; i < puntos.length; i += 3)
-        destino[inicio + puntos[i] + puntos[i + 1] * w] = puntos[i + 2];
+      for (let i = 0; i < puntos.length; i += 3) poner(inicio + puntos[i] + puntos[i + 1] * w, puntos[i + 2]);
     } else
       for (let i = 0; i < puntos.length; i += 3) {
         const a = dx + puntos[i],
           b = dy + puntos[i + 1];
-        if (a >= 0 && b >= 0 && a < w && b < h) destino[b * w + a] = puntos[i + 2];
+        if (a >= 0 && b >= 0 && a < w && b < h) poner(b * w + a, puntos[i + 2]);
       }
   }
   if (nativa) return;

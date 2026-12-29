@@ -1,5 +1,4 @@
 import { preparar } from './poses-rivales.mjs';
-import { despiece } from './despiece.mjs';
 import { recorte, bordes, islas } from './recortes.mjs';
 
 let solicitud, detalle;
@@ -46,7 +45,7 @@ function modelo(m, id) {
   }
   ctx.drawImage(detalle.hojas[nombre], x, y, w, h, dx, dy, w, h);
   ctx.restore();
-  return { lado, render: preparar(despiece(base, lado / 64), id, m) };
+  return { lado, render: preparar(base, id, m) };
 }
 
 // Compartir cada pose entre todos los enemigos de una especie. El presupuesto
