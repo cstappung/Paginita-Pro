@@ -121,6 +121,11 @@ edit, `npm run build`.
   (`B.adelante`, not straight at the hole) and a mini-map (`#mapita`).
 - The bots' distance map has two floors per cell where a bridge crosses the
   course: always pass the ball's `z` to `falta` and `adelante`.
+- **Never size the screen with `100dvh` alone**: on the owner's Android it is
+  taller than what is seen and the menu's «Jugar» was cut. `altoReal` writes the
+  smallest height the browser reports. «Jugar» goes above the summary.
+- A button of the menu that must not repaint it returns early in the `#menu`
+  click handler: the repaint cancelled the scroll of «Más opciones».
 - `giro` turns the course so it fills the screen (portrait phones too).
 - Fullscreen: alone it asks the browser; in a room it asks the postman
   (`pleno`), which uses the site's immersive mode. It is in `MARCOS` of
