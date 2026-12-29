@@ -17,6 +17,7 @@ const BANNERS = {
   electro: { prop: 1.4, fondo: "0x0c1a20" },
   fanal: { prop: 1.45, fondo: "0x0f0a1c", corte: async s => { const b = await s.p.locator("canvas").first().boundingBox(); return [b.x, b.y + b.height * .99 - b.width / 1.45, b.width, b.width / 1.45]; } },
   filo: ancha([1200, 706], { prop: 1.7, fondo: "0x120812" }),
+  filozonas: ancha([1200, 706], { prop: 1.7, fondo: "0x140805" }),
   garabato: { prop: 1.5, fondo: "0x1f7a80", corte: [8, 84, 700, 467] },
   haxball: { prop: 1.9, fondo: "0x5b7f4a", corte: [50, 60, 1000, 526] },
   hero: ancha([1200, 706], { prop: 1.7, fondo: "0x160a24" }),

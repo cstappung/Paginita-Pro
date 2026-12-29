@@ -483,5 +483,6 @@
     if (m <= a) { e.vx = tx; e.vz = tz; } else { e.vx += dx / m * a; e.vz += dz / m * a; }
   }
 
-  return { K, DT, VUELTA, seno, coseno, inicia, escala, mueve, recarga, pared };
+  // `util`: piezas del movimiento para las reglas de cada zona (zonas/*.motor.js).
+  return { K, DT, VUELTA, seno, coseno, inicia, escala, mueve, recarga, pared, util: { junta, desplaza, libre, toca, pisa, sueltaMuro, largo } };
 });

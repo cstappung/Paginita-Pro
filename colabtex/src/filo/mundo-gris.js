@@ -22,3 +22,12 @@ export function crea(ctx) {
   const m = T.meta; aro({ x: (m.x0 + m.x1) / 2, y: m.y0 + 2.4, z: (m.z0 + m.z1) / 2 }, 0xffffff, 2.2);
   return { listo: Promise.resolve(), suelta() { for (const s of suelta) s.dispose(); } };
 }
+
+/* Lo mismo para una zona de «Sin fin» que todavía no tiene ciudad: las cajas se
+   leen de nuevo en cada cuadro, así también se ven las que aparecen y se mueven. */
+export function viva(ctx, escena) {
+  const T = ctx.trazado, g = new THREE.BoxGeometry(1, 1, 1), m = new THREE.MeshLambertMaterial(), N = 700, q = new THREE.InstancedMesh(g, m, N), M = new THREE.Matrix4(), c = new THREE.Color(); q.frustumCulled = false; escena.add(q);
+  escena.add(new THREE.HemisphereLight(0xaebfe6, 0x2a2230, 2.2)); const sol = new THREE.DirectionalLight(0xffffff, 1.6); sol.position.set(.4, 1, .6); escena.add(sol);
+  const cielo = new THREE.Mesh(new THREE.SphereGeometry(1500, 16, 12), new THREE.MeshBasicMaterial({ color: 0x0b0f1a, side: THREE.BackSide, depthWrite: false })); cielo.renderOrder = -10; escena.add(cielo);
+  return { cuadro(e) { cielo.position.copy(ctx.camara.position); const L = e.cajas || T.cajas, n = Math.min(N, L.length); for (let i = 0; i < n; i++) { const b = L[i], k = b[6]?.papel || ''; M.makeScale(b[3] - b[0], b[4] - b[1], b[5] - b[2]).setPosition((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2); q.setMatrixAt(i, M); q.setColorAt(i, c.setHex(COLOR[k] ?? COLOR[''])); } q.count = n; q.instanceMatrix.needsUpdate = true; if (q.instanceColor) q.instanceColor.needsUpdate = true; }, suelta() { g.dispose(); m.dispose(); } };
+}

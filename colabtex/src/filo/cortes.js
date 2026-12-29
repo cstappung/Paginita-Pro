@@ -28,7 +28,7 @@ const PUNTAS = {
 };
 
 export function crea(ctx) {
-  const { escena, trazado: T } = ctx, tipos = [...new Set(T.malos.map(m => m.tipo))], ilumina = luces(ctx), D = () => ctx.destellos;
+  const { escena, trazado: T } = ctx, tipos = [...new Set(T.malos.filter(m => !m.propio).map(m => m.tipo))], ilumina = luces(ctx), D = () => ctx.destellos;
   const azar = k => { const s = Math.sin(k * 127.1 + 11.7) * 43758.5; return s - Math.floor(s); };
   const ojos = V(); let pares = [], de = null, sig = 0, tibio = false, usa = PARES[ctx.calidad] || 5;
   const a = V(), b = V(), c = V(), n = V(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion();

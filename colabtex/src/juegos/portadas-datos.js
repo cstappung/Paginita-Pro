@@ -32,6 +32,7 @@ export const FOTOS = {
   "fanal": {"h":"00d898","c":"#21152a","m":"1718d8"},
   "filo-banner": {"h":"908d97","c":"#0f0711","v":"#100612","m":"54c469"},
   "filo": {"h":"4e93bb","c":"#6d5042","m":"d93f0f"},
+  "filozonas-banner": {"h":"b3cf0d","c":"#140702","v":"#130703","m":"a1ee08"},
   "flip7": {"h":"b4b7a3","c":"#254933","m":"0ba4a2"},
   "frontera": {"h":"b3544a","c":"#718b7c","m":"bafad2"},
   "garabato-banner": {"h":"283b58","c":"#227a81","v":"#14494d","m":"31f6ff"},

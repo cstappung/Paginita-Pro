@@ -32,6 +32,12 @@ module.exports = {
       await s.ev(n => { __filo.para = true; __filo.accion("juega"); const r = FiloRobot.crea(__filo.ctx.trazado); window.lee = e => r.lee(e); __filo.avanza(n, lee); }, Math.round((choque() - 2) * 120)); },
     cuadro: s => s.ev(() => __filo.avanza(4, lee)) },
 
+  /* Las zonas nuevas de «Sin fin»: La Fundición, cruzando las planchas sobre el metal. */
+  filozonas: { url: "juegos/club/filo/index.html?nivel=sinfin&desde=10000&arma=katana&semilla=21&c=media&dpr=1&inmune", lento: 1, vista: [960, 720], dur: 5, foto: 1, css: QUITA + ".fi-zona,.fi-gana,.fi-racha,.fi-vidas,.fi-lleva,.fi-poder,.fi-falta{display:none!important}", solo: 1,
+    async prepara(s) { await s.p.waitForFunction(() => window.__filo && __filo.estado === "portada", null, { timeout: 120000 }); await s.p.addScriptTag({ url: "/juegos/club/filo/robot.js" });
+      await s.ev(n => { __filo.para = true; __filo.accion("juega"); const r = FiloRobot.crea(__filo.est.trazado); window.lee = e => { if (e.ev.some(q => q[0] === "tramo" || q[0] === "revive")) r.ubica(e); return r.lee(e); }; __filo.avanza(n, lee); }, 290); },
+    cuadro: s => s.ev(() => __filo.avanza(4, lee)) },
+
   /* El pasillo iluminado más despejado del mapa, con el Inquilino acercándose. */
   trastienda: { url: "juegos/trastienda/index.html?semilla=22&c=media&dpr=1", lento: 1, vista: [960, 720], dur: 5, foto: 2.5, css: QUITA + ".ts-meta,.ts-aviso,.ts-usa{display:none!important}",
     async prepara(s) { await s.p.waitForFunction(() => window.__trastienda && __trastienda.estado === "portada", null, { timeout: 120000 }); for (const f of ["mapa", "motor"]) await s.p.addScriptTag({ url: `/juegos/trastienda/motor/${f}.js` });
