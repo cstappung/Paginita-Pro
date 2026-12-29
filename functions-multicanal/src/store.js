@@ -69,33 +69,80 @@ async function changeStats(id, edit) {
   await cloud.db.change(`stats/${id}`, (row) => {
     const stats = row ?? emptyStats();
     edit(stats);
-    return { daily: trim(stats.daily, KEEP_DAYS), snapshots: trim(stats.snapshots, 10), videos: stats.videos };
+    return { ...stats, daily: trim(stats.daily, KEEP_DAYS), snapshots: trim(stats.snapshots, 10) };
   });
   if (!(await connected())) await cloud.db.del(`stats/${id}`); // lo desconectaron mientras se leía
 }
-/** Un dato que falta no borra el que ya estaba. */
-const mergeDay = (stats, { date, views, interactions, followersDelta }) => {
+/** Un dato que falta no borra el que ya estaba. `est`: las vistas de ese día son una estimación, no una cifra de la plataforma. */
+const mergeDay = (stats, { date, views, interactions, followersDelta, est }) => {
   const old = stats.daily[date] ?? {};
-  stats.daily[date] = { views: views ?? old.views ?? null, interactions: interactions ?? old.interactions ?? null, followersDelta: followersDelta ?? old.followersDelta ?? null };
+  stats.daily[date] = { views: views ?? old.views ?? null, interactions: interactions ?? old.interactions ?? null, followersDelta: followersDelta ?? old.followersDelta ?? null, ...((views == null ? old.est : est) && { est: true }) };
 };
 export const saveDaily = (id, rows) => (rows.length ? changeStats(id, (s) => rows.forEach((r) => mergeDay(s, r))) : undefined);
 
+const RECENT = 28; // días hacia atrás en que se estima con la fecha de publicación
+const localDay = (ms) => day(0, new Date(ms));
+const next = (date, n = 1) => day(n, new Date(`${date}T12:00:00`));
+const span = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
+/** Reparte en partes iguales lo ganado entre dos fechas, ambas incluidas. */
+const share = (rows, from, to, gain) => {
+  const n = span(from, to) + 1;
+  for (let i = 0; i < n; i++) {
+    const r = rows[next(from, i)] ??= { views: 0, interactions: 0 };
+    r.views += (gain.views ?? 0) / n;
+    r.interactions += (gain.interactions ?? 0) / n;
+  }
+};
+export const isRecent = (publishedAt, until = day()) => publishedAt != null && localDay(publishedAt) >= next(until, 1 - RECENT);
+
 /**
  * TikTok y Buffer solo entregan totales acumulados. La cifra diaria se obtiene restando dos registros; si pasaron
- * varios días entre ellos, la diferencia se reparte en partes iguales.
+ * varios días entre ellos, la diferencia se reparte en partes iguales. Antes del primer registro no hay con qué restar,
+ * pero un video partió de cero el día en que se publicó: sus vistas se reparten desde ahí, como estimación.
  */
-export const recordSnapshot = (id, today, now) => changeStats(id, (s) => {
-  const last = Object.keys(s.snapshots).filter((d) => d < today).sort().at(-1);
-  const prev = last && s.snapshots[last];
+export const recordSnapshot = (id, today, now, videos = []) => changeStats(id, (s) => {
+  const dates = Object.keys(s.snapshots).sort();
+  if (!s.since) {
+    s.since = [...dates, ...Object.keys(s.daily), today].sort()[0];
+    const first = s.snapshots[s.since] ?? now;
+    const part = now.views > 0 ? Math.min(1, (first.views ?? 0) / now.views) : 1; // lo ganado después ya está contado
+    const rows = {};
+    for (const v of videos) if (isRecent(v.publishedAt, s.since) && localDay(v.publishedAt) <= s.since) share(rows, localDay(v.publishedAt), s.since, { views: (v.views ?? 0) * part, interactions: (v.interactions ?? 0) * part });
+    for (const [date, r] of Object.entries(rows)) if (s.daily[date]?.views == null) mergeDay(s, { date, ...r, est: true });
+  }
+  const last = dates.filter((d) => d < today).at(-1);
+  const prev = s.snapshots[last ?? today];
   s.snapshots[today] = { views: now.views ?? null, interactions: now.interactions ?? null, followers: now.followers ?? null };
-  if (!prev) return;
-  const days = Math.round((Date.parse(today) - Date.parse(last)) / 86_400_000);
-  const base = new Date(`${last}T12:00:00`);
-  for (let i = 1; i <= days; i++) {
-    mergeDay(s, {
-      date: day(i, base), views: Math.max(0, now.views - prev.views) / days, interactions: Math.max(0, now.interactions - prev.interactions) / days,
-      followersDelta: now.followers == null || prev.followers == null ? null : (now.followers - prev.followers) / days,
-    });
+  const gain = (key) => (prev ? Math.max(0, (now[key] ?? 0) - (prev[key] ?? 0)) : 0);
+  const followers = now.followers == null ? null : now.followers - (prev?.followers ?? now.followers);
+  if (!last) { // primer día: se suma lo que crece entre lecturas
+    const old = s.daily[today] ?? {};
+    mergeDay(s, { date: today, views: (old.views ?? 0) + gain('views'), interactions: (old.interactions ?? 0) + gain('interactions'), followersDelta: followers == null ? null : (old.followersDelta ?? 0) + followers, est: old.est });
+    return;
+  }
+  const days = span(last, today);
+  for (let i = 1; i <= days; i++) mergeDay(s, { date: next(last, i), views: gain('views') / days, interactions: gain('interactions') / days, followersDelta: followers == null ? null : followers / days, est: days > 1 });
+});
+
+/**
+ * YouTube entrega las vistas por día con 2 o 3 días de atraso, pero el contador de cada video está al día. Los días que
+ * faltan se estiman y se recalculan enteros en cada lectura, hasta que llega la cifra definitiva.
+ * `last`: último día entregado. `pending`: lo que cada video reciente ganó y aún no aparece por día. `complete`: el canal no
+ * tiene otros videos. Si los tiene, manda lo que creció el contador del canal entre lecturas; y sin eso el día queda sin dato.
+ */
+export const saveRecent = (id, { last, total, pending, complete }) => changeStats(id, (s) => {
+  const today = day();
+  s.snapshots[today] = { views: total ?? null, interactions: null, followers: null };
+  const videos = {};
+  const from = last ? next(last) : [today, ...pending.map((v) => localDay(v.publishedAt))].sort()[0];
+  if (from > today) return;
+  for (const v of pending) share(videos, [from, localDay(v.publishedAt)].sort()[1], today, v);
+  const channel = {};
+  const dates = complete ? [] : Object.keys(s.snapshots).filter((d) => s.snapshots[d].views != null).sort();
+  for (let i = 1; i < dates.length; i++) share(channel, next(dates[i - 1]), dates[i], { views: Math.max(0, s.snapshots[dates[i]].views - s.snapshots[dates[i - 1]].views) });
+  for (let date = from; date <= today; date = next(date)) {
+    const known = videos[date] ?? (complete ? { views: 0, interactions: 0 } : {});
+    mergeDay(s, { date, views: channel[date]?.views ?? known.views, interactions: known.interactions, est: true });
   }
 });
 export const cleanVideos = (list) => list.slice(0, 50).map((v) => ({

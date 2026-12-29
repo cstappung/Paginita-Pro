@@ -436,12 +436,61 @@ test('lee estadísticas de YouTube e Instagram y las deja en el día correcto de
   await Promise.all([syncChannel(yt), syncChannel(ig)]);
   for (const id of [yt, ig]) assert.equal((await cloud.db.get(`channels/${id}`)).last_error, null);
   const d = await dashboard({ days: 28, marca: '', platform: '' });
-  assert.equal(d.views.value, 100 + 28 * 10);
+  assert.equal(d.views.value, 100 + 28 * 10 + 50, 'las 50 de un video de hoy todavía no están en las cifras por día');
   assert.equal(d.videos[0].views, 77);
   assert.equal(day(0, new Date('2026-12-29T01:30:00Z')), '2026-12-28');
   net.calls.length = 0;
   await syncStale();
   assert.equal(net.calls.filter((c) => c.url.host.includes('googleapis')).length, 0, 'no repite lo recién leído');
+});
+
+test('YouTube: lo que aún no entrega por día se estima con el contador de cada video y después se corrige', async () => {
+  const at = (n) => new Date(`${day(n)}T15:00:00`).toISOString();
+  const views = { nuevo: 101, viejo: 60 };
+  let rows = [[day(-4), 0, 0, 0, 0, 0, 0], [day(-3), 40, 2, 0, 0, 0, 0]], perVideo = [['viejo', 40, 2, 0]], fail = false;
+  net.answer = (c) => {
+    const p = c.url.pathname;
+    if (p.endsWith('/reports')) return c.url.searchParams.get('dimensions') !== 'video' ? J({ rows }) : fail ? J({ error: { message: 'no', code: 400 } }, 400) : J({ rows: perVideo });
+    if (p.endsWith('/playlistItems')) return J({ items: Object.keys(views).map((videoId) => ({ contentDetails: { videoId } })) });
+    if (p.endsWith('/videos')) return J({ items: [['nuevo', -1], ['viejo', -4]].map(([id, n]) => ({ id, snippet: { title: id, publishedAt: at(n) }, statistics: { viewCount: String(views[id]), likeCount: '2' } })) });
+    return J({ items: [{ id: 'UC1', snippet: { title: 'YT' }, statistics: { subscriberCount: '0' }, contentDetails: { relatedPlaylists: { uploads: 'UU1' } } }] });
+  };
+  await cloud.db.del(`stats/${yt}`);
+  const read = async () => { await syncChannel(yt); const c = await cloud.db.get(`channels/${yt}`); assert.equal(c.last_error, null); const d = await dashboard({ days: 7, marca: '', platform: 'youtube' }); return { d, s: d.series[0] }; };
+  let { d, s } = await read();
+  assert.equal(d.views.value, 40 + 20 + 101);
+  assert.deepEqual([d.to, d.dates.at(-1), s.values.at(-4), s.est.at(-4)], [day(0), day(0), 40, false]);
+  assert.deepEqual(s.est.slice(-3), [true, true, true]);
+  assert.equal(s.values.at(-3), 7, 'el video de ayer no cuenta antes de publicarse');
+  ({ d } = await read());
+  assert.equal(d.views.value, 161, 'leer otra vez no suma de nuevo');
+  rows = [...rows, [day(-2), 15, 0, 0, 0, 0, 0], [day(-1), 80, 0, 0, 0, 0, 0]]; perVideo = [['viejo', 55, 2, 0], ['nuevo', 80, 0, 0]];
+  ({ d, s } = await read());
+  assert.deepEqual([d.views.value, s.values.slice(-3), s.est.slice(-3)], [161, [15, 80, 26], [false, false, true]]);
+  fail = true;
+  await cloud.db.del(`stats/${yt}`);
+  ({ s } = await read());
+  assert.deepEqual([s.values.at(-2), s.values.at(-1)], [80, null], 'sin saber cuánto falta, no inventa');
+});
+
+test('TikTok: aparece desde el primer día, sin contar dos veces', async () => {
+  const at = (n) => Date.parse(`${day(n)}T15:00:00`);
+  const videos = (a, b) => [{ publishedAt: at(-1), views: a, interactions: 4 }, { publishedAt: at(-200), views: b, interactions: 9 }];
+  const snap = (d, a, b, followers) => here(() => store.recordSnapshot(tt, d, { views: a + b, interactions: 13, followers }, videos(a, b)));
+  const now = async () => { const d = await dashboard({ days: 7, marca: '', platform: 'tiktok' }); return [d.views.value, d.channels[0].followersDelta, d.series[0].values.slice(-2), d.since.tiktok]; };
+  await cloud.db.del(`stats/${tt}`);
+  await snap(day(), 30, 5000, 2);
+  assert.deepEqual(await now(), [30, 0, [15, 15], day()], 'de un video antiguo no se sabe cuándo lo vieron');
+  await snap(day(), 34, 5006, 3);
+  assert.deepEqual(await now(), [40, 1, [15, 25], day()]);
+
+  // Un canal conectado ayer con la versión anterior: tenía el registro, pero ninguna vista por día.
+  await cloud.db.set(`stats/${tt}`, { daily: {}, snapshots: { [day(-1)]: { views: 30, interactions: 13, followers: 2 } }, videos: [] });
+  await snap(day(), 40, 0, 2);
+  assert.deepEqual(await now(), [40, 0, [30, 10], day(-1)]);
+
+  const all = (await api('GET', '/api/videos')).body;
+  assert.ok(all.length && all.every((v) => v.channel && v.platform && !('id' in v)));
 });
 
 test('traer los datos del computador no pisa lo que ya está', async () => {

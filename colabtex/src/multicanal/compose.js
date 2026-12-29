@@ -1,5 +1,5 @@
 /* Publicar: elegir el video, su sonido, los textos de cada red y cuándo sale. */
-import { h, api, toast, platformLabel, who, action } from './ui.js';
+import { h, api, toast, icon, platformLabel, who, action, allNetworks, PLATFORM } from './ui.js';
 import { upload } from './subida.js';
 
 const fresh = () => ({ file: null, fileId: null, url: null, meta: null, title: '', description: '', selected: new Set(), youtube: { privacy: '', text: '' }, instagram: { text: '' }, facebook: { visibility: 'public', text: '' }, tiktok: {}, when: 'now', date: '', sound: { mute: false, file: null, id: null, volume: 25, moved: false, start: 0, duck: true } });
@@ -34,7 +34,7 @@ export function composeView({ state, go }) {
   const picked = () => state.channels.filter((c) => draft.selected.has(c.id));
   const viaBuffer = (p) => picked().some((c) => c.platform === p && c.buffer);
   const media = h('div'); const sound = h('section.card.stack'); const options = h('div.stack'); const where = h('section.card.stack'); const send = h('div.stack');
-  const aside = h('div.stack.aside', where);
+  const aside = h('div.stack.aside');
 
   function setFile(file) {
     if (!file) return;
@@ -48,7 +48,7 @@ export function composeView({ state, go }) {
   function drawMedia() {
     if (!draft.file) {
       const drop = h('div.drop', { ondragover: () => drop.classList.add('over'), ondragleave: () => drop.classList.remove('over'), ondrop: () => drop.classList.remove('over') },
-        h('strong', 'Arrastra un video o haz clic para elegirlo'), h('span.muted.small', 'MP4 o MOV. Para TikTok, Reels y Shorts, mejor en vertical.'),
+        icon('publicar', 30), h('strong', matchMedia('(pointer: coarse)').matches ? 'Toca para elegir un video' : 'Arrastra un video o haz clic para elegirlo'), h('span.muted.small', 'MP4 o MOV. Para TikTok, Reels y Shorts, mejor en vertical.'),
         h('input', { type: 'file', accept: 'video/*', 'aria-label': 'Elegir video', onchange: (e) => setFile(e.target.files[0]) }));
       return media.replaceChildren(drop);
     }
@@ -144,7 +144,7 @@ export function composeView({ state, go }) {
       api('GET', `/api/tiktok/${c.id}/creator`).then((r) => creators.set(c.id, r), (e) => creators.set(c.id, { error: e.message })).then(drawOptions);
     }
     const redraw = () => { drawOptions(); drawAside(); };
-    const parts = [field('Cómo publicar', select(o, 'mode', [['buffer', state.buffer.ready ? 'Publicar directo con Buffer' : 'Publicar directo con Buffer (configúralo en Claves)', !state.buffer.ready], ['notify', 'Avisarme en el celular (agregas la música en TikTok)', !state.buffer.ready], ['draft', 'Enviar a borradores (terminas en TikTok)'], ['direct', canDirect ? 'Publicar en privado, sin Buffer' : 'Publicar en privado, sin Buffer (actívalo en Conexiones)', !canDirect]], () => { creators.delete(c.id); redraw(); }))];
+    const parts = [field('Cómo publicar', select(o, 'mode', [['buffer', state.buffer.ready ? 'Publicar directo con Buffer' : 'Publicar directo con Buffer (configúralo en Claves)', !state.buffer.ready], ['notify', 'Avisarme en el celular (agregas la música en TikTok)', !state.buffer.ready], ['draft', 'Enviar a borradores (terminas en TikTok)'], ['direct', canDirect ? 'Publicar en privado, sin Buffer' : 'Publicar en privado, sin Buffer (actívalo en Claves)', !canDirect]], () => { creators.delete(c.id); redraw(); }))];
     if (o.mode === 'draft') parts.push(h('p.muted.small', 'El video llega a TikTok, en Notificaciones › Plataforma TikTok. Ahí agregas el texto, eliges quién lo ve y publicas.'));
     else if (o.mode === 'notify') parts.push(...phoneHelp('TikTok'), field('Texto para TikTok', h('textarea', { value: o.text, maxLength: 2200, placeholder: 'Si lo dejas vacío, se usa la descripción general.', oninput: (e) => { o.text = e.target.value; } })), check('Hecho con inteligencia artificial', o, 'synthetic'));
     else if (o.mode === 'buffer') {
@@ -223,7 +223,7 @@ export function composeView({ state, go }) {
 
   const later = field('Fecha y hora', h('input', { type: 'datetime-local', value: draft.date, oninput: (e) => { draft.date = e.target.value; drawAside(); } }), 'Se publicará a esa hora aunque tu computador esté apagado. Usa la hora de este equipo.');
   aside.append(h('section.card.stack', h('h2', 'Cuándo'),
-    h('div.stack.tight', [['now', 'Ahora'], ['later', 'Programar']].map(([v, t]) => h('label.check', h('input', { type: 'radio', name: 'when', checked: draft.when === v, onchange: () => { draft.when = v; drawAside(); } }), t))),
+    h('div.seg.ancho', { role: 'radiogroup', 'aria-label': 'Cuándo' }, [['now', 'Ahora'], ['later', 'Programar']].map(([v, t]) => h('label', h('input', { type: 'radio', name: 'when', checked: draft.when === v, onchange: () => { draft.when = v; drawAside(); } }), t))),
     later, send));
 
   /** Actualiza el botón y dice qué falta. */
@@ -232,7 +232,9 @@ export function composeView({ state, go }) {
     const gap = missing();
     const bar = h('progress', { max: 100, value: 0, hidden: true, 'aria-label': 'Subiendo el video' });
     const n = draft.selected.size;
-    send.replaceChildren(h('button.btn.primary', { disabled: !!gap, onclick: action((e) => submit(e.currentTarget, bar)) }, draft.when === 'later' ? 'Programar publicación' : n > 1 ? `Publicar en ${n} canales` : 'Publicar'), bar, ...(gap ? [h('p.muted.small', { translate: gap.startsWith('Faltan las opciones de TikTok') ? 'no' : null }, gap)] : []));
+    const count = Object.keys(PLATFORM).map((p) => [p, picked().filter((c) => c.platform === p).length]).filter(([, k]) => k);
+    send.replaceChildren(...(count.length ? [h('div.redes', count.map(([p, k]) => h(`span.pf.c-${p}`, icon(p, 16), k > 1 ? `${PLATFORM[p]} · ${k}` : PLATFORM[p])))] : []),
+      h('button.btn.primary', { disabled: !!gap, onclick: action((e) => submit(e.currentTarget, bar)) }, draft.when === 'later' ? 'Programar publicación' : n > 1 ? `Publicar en ${n} canales` : 'Publicar'), bar, ...(gap ? [h('p.muted.small', { translate: gap.startsWith('Faltan las opciones de TikTok') ? 'no' : null }, gap)] : []));
   }
 
   async function prepare(onProgress = () => {}) {
@@ -261,14 +263,14 @@ export function composeView({ state, go }) {
   }
 
   if (!state.channels.length) {
-    return h('div', h('div.head', h('h1', 'Publicar')), h('section.card.empty', h('h2', 'Primero conecta un canal'), h('p.lede', 'Cuando tengas al menos uno, podrás subir un video y enviarlo a varios a la vez.'), h('a.btn.primary', { href: go('canales') }, 'Ir a Canales')));
+    return h('div', h('div.head', h('h1', 'Publicar')), h('section.card.empty', allNetworks(), h('h2', 'Primero conecta un canal'), h('p.lede', 'Cuando tengas al menos uno, podrás subir un video y enviarlo a varios a la vez.'), h('a.btn.primary', { href: go('canales') }, 'Ir a Canales')));
   }
   drawMedia(); drawSound(); drawOptions(); drawWhere(); drawAside();
   const counter = h('span.muted.small', `${[...draft.title].length} de 100 caracteres`);
   return h('div', h('div.head', h('h1', 'Publicar')), h('div.compose',
-    h('div.stack', h('section.card', media), sound,
+    h('div.stack', h('section.card', media), where,
       h('section.card.stack', field('Título', h('input', { value: draft.title, maxLength: 100, oninput: (e) => { draft.title = e.target.value; counter.textContent = `${[...draft.title].length} de 100 caracteres`; drawAside(); } }), counter),
         field('Descripción', h('textarea', { value: draft.description, oninput: (e) => { draft.description = e.target.value; } }), 'Se usa en todos los canales. Puedes cambiarla por plataforma más abajo.')),
-      options),
+      sound, options),
     aside));
 }

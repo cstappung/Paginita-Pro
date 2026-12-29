@@ -549,7 +549,7 @@
     for (let i = 0; i < n; i++)
       confeti.push({
         x: an / 2 + (Math.random() - 0.5) * an * 0.4,
-        y: al * 0.42,
+        y: al * (0.3 + Math.random() * 0.2), // repartidos: si nacen a la misma altura se ve una raya
         vx: (Math.random() - 0.5) * 620,
         vy: -220 - Math.random() * 480,
         w: 5 + Math.random() * 7,
