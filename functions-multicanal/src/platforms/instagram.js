@@ -1,5 +1,5 @@
 import { openAsBlob } from 'node:fs';
-import { getSettings, getStats, saveDaily, saveVideos, updateChannel, day } from '../store.js';
+import { getStats, saveDaily, saveVideos, updateChannel, day } from '../store.js';
 import { call, qs, sleep, AppError } from '../http.js';
 import * as buffer from '../buffer.js';
 
@@ -9,8 +9,7 @@ const SCOPES = 'instagram_basic,instagram_content_publish,instagram_manage_insig
 
 export const isConfigured = (s) => !!(s.app_id && s.app_secret);
 
-export async function authUrl({ redirectUri, state }) {
-  const s = await getSettings('instagram');
+export async function authUrl({ redirectUri, state, keys: s }) {
   return qs('https://www.facebook.com/v27.0/dialog/oauth', {
     client_id: s.app_id, redirect_uri: redirectUri, state, response_type: 'code',
     ...(s.config_id ? { config_id: s.config_id } : { scope: SCOPES }),
@@ -18,8 +17,7 @@ export async function authUrl({ redirectUri, state }) {
 }
 
 /** Un solo inicio de sesión trae las páginas de Facebook y las cuentas de Instagram vinculadas a ellas. */
-export async function connect({ code, redirectUri }) {
-  const s = await getSettings('instagram');
+export async function connect({ code, redirectUri, keys: s }) {
   const app = { client_id: s.app_id, client_secret: s.app_secret };
   const short = await call(NAME, qs(`${API}/oauth/access_token`, { ...app, redirect_uri: redirectUri, code }));
   const long = await call(NAME, qs(`${API}/oauth/access_token`, { ...app, grant_type: 'fb_exchange_token', fb_exchange_token: short.access_token }));

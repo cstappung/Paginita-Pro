@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { cloud, groupId } from './cloud.js';
+import { cloud, shared, groupId } from './cloud.js';
 import { seal, open } from './caja.js';
 
 const KEEP_DAYS = 400;
@@ -20,6 +20,20 @@ export async function getSettings(platform) {
 }
 export const setSettings = (platform, value, by = null) => cloud.db.set(`settings/${platform}`, { sealed: seal(value, lock(`settings/${platform}`)), by, at: Date.now() });
 
+/**
+ * Las apps de Paginita Pro en cada plataforma, una por red para todos los grupos: así la gente solo pulsa «Conectar» y da
+ * permiso, sin ver claves. Las guarda quien administra el sitio. `open`: false = solo quien administra puede conectar, para
+ * probar y grabar los videos que piden las revisiones; los demás ven «Próximamente».
+ */
+export async function getSite(platform) {
+  const row = await shared.db.get(`sitio/${platform}`);
+  return row ? open(row.sealed, `sitio/${platform}`) : {};
+}
+export const setSite = (platform, value, by) => shared.db.set(`sitio/${platform}`, { sealed: seal(value, `sitio/${platform}`), by, at: Date.now() });
+
+/** Cada canal recuerda con qué app se conectó: su permiso solo se renueva con las claves de esa misma app. */
+export const keysOf = (platform, app) => (app === 'sitio' ? getSite(platform) : getSettings(platform));
+
 /* ---------- Canales ---------- */
 /** El mismo canal siempre recibe el mismo identificador, así conectarlo otra vez no lo duplica. */
 export const channelId = (platform, externalId) => `${platform}-${createHash('sha256').update(String(externalId)).digest('hex').slice(0, 20)}`;
@@ -37,7 +51,7 @@ export const updateChannel = (id, fields) => cloud.db.change(`channels/${id}`, (
 export async function upsertChannel(platform, c) {
   const id = channelId(platform, c.externalId);
   const fields = {
-    platform, external_id: String(c.externalId), name: c.name, handle: c.handle ?? null, avatar: c.avatar ?? null, followers: c.followers ?? null,
+    platform, external_id: String(c.externalId), name: c.name, handle: c.handle ?? null, avatar: c.avatar ?? null, followers: c.followers ?? null, app: c.app ?? 'grupo',
     auth: sealAuth(id, c.auth), buffer: !!c.auth.buffer, last_error: null, renewing: 0,
   };
   await cloud.db.change(`channels/${id}`, (known) => ({ last_sync: null, ...known, ...fields, last_try: 0 }));

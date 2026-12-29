@@ -138,17 +138,17 @@ export function composeView({ state, go }) {
 
   function tiktokCard(c) {
     const o = (draft.tiktok[c.id] ??= { mode: state.buffer.ready ? 'buffer' : 'draft', privacy: '', text: '' });
-    const canDirect = state.connections.tiktok.values.direct_post;
+    const canDirect = c.direct;
     const info = creators.get(c.id);
     if (o.mode === 'direct' && !info) {
       api('GET', `/api/tiktok/${c.id}/creator`).then((r) => creators.set(c.id, r), (e) => creators.set(c.id, { error: e.message })).then(drawOptions);
     }
     const redraw = () => { drawOptions(); drawAside(); };
-    const parts = [field('Cómo publicar', select(o, 'mode', [['buffer', state.buffer.ready ? 'Publicar directo con Buffer' : 'Publicar directo con Buffer (configúralo en Conexiones)', !state.buffer.ready], ['notify', 'Avisarme en el celular (agregas la música en TikTok)', !state.buffer.ready], ['draft', 'Enviar a borradores (terminas en TikTok)'], ['direct', canDirect ? 'Publicar en privado, sin Buffer' : 'Publicar en privado, sin Buffer (actívalo en Conexiones)', !canDirect]], () => { creators.delete(c.id); redraw(); }))];
+    const parts = [field('Cómo publicar', select(o, 'mode', [['buffer', state.buffer.ready ? 'Publicar directo con Buffer' : 'Publicar directo con Buffer (configúralo en Claves)', !state.buffer.ready], ['notify', 'Avisarme en el celular (agregas la música en TikTok)', !state.buffer.ready], ['draft', 'Enviar a borradores (terminas en TikTok)'], ['direct', canDirect ? 'Publicar en privado, sin Buffer' : 'Publicar en privado, sin Buffer (actívalo en Conexiones)', !canDirect]], () => { creators.delete(c.id); redraw(); }))];
     if (o.mode === 'draft') parts.push(h('p.muted.small', 'El video llega a TikTok, en Notificaciones › Plataforma TikTok. Ahí agregas el texto, eliges quién lo ve y publicas.'));
     else if (o.mode === 'notify') parts.push(...phoneHelp('TikTok'), field('Texto para TikTok', h('textarea', { value: o.text, maxLength: 2200, placeholder: 'Si lo dejas vacío, se usa la descripción general.', oninput: (e) => { o.text = e.target.value; } })), check('Hecho con inteligencia artificial', o, 'synthetic'));
     else if (o.mode === 'buffer') {
-      if (!state.buffer.accounts.includes((c.handle ?? '').replace(/^@/, '').toLowerCase())) parts.push(h('p.note.err', { translate: 'no' }, `Buffer no tiene conectada la cuenta ${c.handle ?? c.name}. Conéctala allí y comprueba la clave en Conexiones.`));
+      if (!state.buffer.accounts.includes((c.handle ?? '').replace(/^@/, '').toLowerCase())) parts.push(h('p.note.err', { translate: 'no' }, `Buffer no tiene conectada la cuenta ${c.handle ?? c.name}. Conéctala allí y comprueba la clave en Claves.`));
       parts.push(h('p.muted.small', 'El video pasa por Buffer, que lo publica en TikTok sin que tengas que usar el teléfono.'), ...details(o, redraw));
     }
     else if (!info) parts.push(h('p.muted', 'Consultando los permisos de la cuenta…'));

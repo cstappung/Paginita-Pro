@@ -8,7 +8,7 @@ real server**, because platform tokens can never reach a browser.
 | Piece | Where |
 |---|---|
 | Page and sign-in | `multicanal.html`, `multicanal/estilo.css`, `colabtex/src/multicanal-main.js` |
-| Screens | `colabtex/src/multicanal/`: `app.js` (router, dashboard, posts, channels, brands, keys), `grupos.js` (entry, invite, people), `compose.js` (publish), `subida.js`, `api.js`, `ui.js` (`h()`), `chart.js` |
+| Screens | `colabtex/src/multicanal/`: `app.js` (router, dashboard, posts, channels, brands), `claves.js` (site apps, a group's own keys), `grupos.js` (entry, invite, people), `compose.js` (publish), `subida.js`, `api.js`, `ui.js` (`h()`), `chart.js` |
 | Server | `functions-multicanal/` (ESM): `src/app.js` routes, `grupos.js` membership, `store.js` data + encryption, `publisher.js`, `sync.js`, `clock.js`, `platforms/*`, `buffer.js`, `salud.js` |
 | Public pages reviewed by TikTok/Google | `multicanal/index.html`, `condiciones.html`, `privacidad.html` |
 | Deploy | `firebase-multicanal.json`, `.github/workflows/multicanal-firebase.yml`; manual setup in `firebase/CONFIGURAR-FIREBASE.md` §7 |
@@ -33,6 +33,18 @@ channels inside it (the desktop app called those «grupos»; never mix them).
   value. Tokens and keys are sealed with `MULTICANAL_LLAVE` (AES-GCM) and the
   AAD carries group + place, so a copied row does not open elsewhere. The
   workflow creates that key once, only on a 404: a new key loses everything.
+- **One app per network for the whole site** («como Buffer»): people press
+  «Conectar», log in and allow; they never see keys. A site admin
+  (`admins/<uid>`) saves them in `#/sitio` → `multicanal/sitio/<platform>`,
+  sealed. While `open` is false only admins can connect (for tests and the
+  review videos) and everyone else sees «Próximamente»: turning a network on
+  is a checkbox, not a deploy. Instagram and Facebook share the Meta app.
+- A group **may** paste its own keys («Claves», optional): `pickApp` prefers
+  them for new connections. **Each channel remembers its `app`** (`sitio` or
+  `grupo`) and renews with those keys only; a token never renews with another
+  app's. Changing the app id demands the secret again (`mergeKeys`).
+- YouTube allows **100 uploads a day per app**, now shared by every group:
+  `LIMITS.youtube` caps each one (`spendYoutube`).
 - **Connecting an account:** the platform returns to the static page
   `multicanal/conectar.html` (registered at each platform: **do not move it**),
   which hands the code to the app, and the app sends it with the session. Only

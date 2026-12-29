@@ -27,13 +27,14 @@ function nameForm(label, button, value, save) {
 const createForm = () => nameForm('Nombre del grupo', 'Crear grupo de canales', '', async (name) => { const { id } = await common('POST', '/api/grupos', { name }); location.hash = `#/g/${id}/canales`; });
 
 /* ---------- Entrada ---------- */
+const siteLink = (admin) => admin && h('p.muted.small', h('a', { href: '#/sitio' }, 'Apps del sitio'), ' · Solo la ves tú, porque administras Paginita Pro.');
 export async function homeView() {
-  const { groups, max } = await common('GET', '/api/grupos');
+  const { groups, max, admin } = await common('GET', '/api/grupos');
   if (!groups.length) {
     return h('div.angosto.stack', h('h1', 'Crea tu grupo de canales'),
-      h('p.lede', 'Un grupo junta canales de YouTube, TikTok, Instagram y Facebook, y a las personas que los manejan contigo. Todas pueden subir videos, ver las estadísticas y administrar las claves.'),
+      h('p.lede', 'Un grupo junta canales de YouTube, TikTok, Instagram y Facebook, y a las personas que los manejan contigo. Todas pueden subir videos, ver las estadísticas y administrar los canales.'),
       h('section.card', createForm()),
-      h('p.muted.small', '¿Te invitaron a uno? Abre el enlace que te mandaron y entrarás directo.'));
+      h('p.muted.small', '¿Te invitaron a uno? Abre el enlace que te mandaron y entrarás directo.'), siteLink(admin));
   }
   const creating = h('dialog', h('div.stack', h('h2', 'Nuevo grupo de canales'), createForm(), h('div.row', h('button.btn', { type: 'button', onclick: () => creating.close() }, 'Cancelar'))));
   return h('div', h('div.head', h('h1', 'Tus grupos de canales'), groups.length < max && h('button.btn.primary', { onclick: () => creating.showModal() }, 'Nuevo grupo')),
@@ -43,7 +44,7 @@ export async function homeView() {
         ? h('div.redes', Object.keys(PLATFORM).map((p) => [p, g.channels.filter((c) => c.platform === p).length]).filter(([, n]) => n).map(([p, n]) => h(`span.pf.c-${p}`, { title: PLATFORM[p] }, icon(p, 18), String(n))))
         : h('p.muted.small', 'Sin canales todavía'),
       h('div.row.pie', faces(g.members), h('span.muted.small', people(g.members.length)))))),
-    creating);
+    siteLink(admin), creating);
 }
 
 /* ---------- Invitación ---------- */
@@ -51,7 +52,7 @@ export async function joinView(token) {
   const g = await common('GET', `/api/invitacion/${encodeURIComponent(token)}`);
   if (g.inside) { location.replace(`#/g/${g.id}/`); return h('p.muted', 'Abriendo el grupo…'); }
   return h('section.card.empty.angosto', faces(g.members), h('h1', 'Te invitaron a ', h('span', { translate: 'no' }, g.name)),
-    h('p.lede', 'Podrás subir videos a sus canales, ver las estadísticas y administrar sus claves. Las demás personas del grupo verán tu nombre y tu foto.'),
+    h('p.lede', 'Podrás subir videos a sus canales, ver las estadísticas y administrarlos. Las demás personas del grupo verán tu nombre y tu foto.'),
     h('div.row', h('button.btn', { onclick: home }, 'Ahora no'), h('button.btn.primary', { onclick: action(async () => { const { id } = await common('POST', `/api/invitacion/${token}`); location.hash = `#/g/${id}/`; }) }, 'Entrar al grupo')));
 }
 

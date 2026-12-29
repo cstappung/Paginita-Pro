@@ -71,7 +71,7 @@ export function memoryCloud({ dir, origin }) {
       },
     },
     queue: { tasks: [], work: null, add: async (task) => { cloud.queue.tasks.push(task); if (cloud.queue.work) setImmediate(() => cloud.queue.work(task).catch((e) => console.error(e))); } },
-    auth: { check: async (token) => { try { return JSON.parse(Buffer.from(token, 'base64url')); } catch { return null; } } },
+    auth: { isAdmin: async (id) => id === 'admin', check: async (token) => { try { return JSON.parse(Buffer.from(token, 'base64url')); } catch { return null; } } },
     /** Subida que se puede retomar, como la de Google Cloud Storage. `cut` corta la conexión después de esos bytes. */
     cut: 0,
     async upload(req, res) {

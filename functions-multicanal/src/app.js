@@ -3,7 +3,7 @@ import os from 'node:os';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { rm } from 'node:fs/promises';
 import { cloud, shared, inGroup } from './cloud.js';
-import { getSettings, setSettings, getChannel, upsertChannel, channelId, day } from './store.js';
+import { getSettings, setSettings, getSite, setSite, keysOf, getChannel, upsertChannel, channelId, day } from './store.js';
 import * as grupos from './grupos.js';
 import { check } from './salud.js';
 import { platforms } from './platforms/index.js';
@@ -16,6 +16,7 @@ import * as audio from './audio.js';
 import { syncWithin } from './sync.js';
 
 const FIELDS = { youtube: ['client_id', 'client_secret'], tiktok: ['client_key', 'client_secret', 'direct_post'], instagram: ['app_id', 'app_secret', 'config_id'] };
+const ID_OF = { youtube: 'client_id', tiktok: 'client_key', instagram: 'app_id' };
 const MAX_VIDEO = 500 * 1024 ** 2; // la nube trabaja el video en memoria
 const MAX_MUSIC = 50 * 1024 ** 2;
 const HEADERS = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' };
@@ -29,6 +30,25 @@ async function body(req, max = 1e6) {
   try { return JSON.parse(raw.toString('utf8') || '{}') ?? {}; } catch { throw new AppError('Solicitud inválida.'); }
 }
 
+/** Junta lo que se escribió en un formulario de claves con lo guardado: una clave secreta vacía conserva la que había. */
+function mergeKeys(platform, now, b) {
+  const next = { ...now };
+  for (const f of FIELDS[platform]) {
+    if (f === 'direct_post') next[f] = !!b[f];
+    else if (!f.endsWith('secret')) next[f] = String(b[f] ?? '').trim().slice(0, 500);
+    else if (b[f]) next[f] = String(b[f]).trim().slice(0, 500);
+    else if (now[ID_OF[platform]] && next[ID_OF[platform]] !== now[ID_OF[platform]]) throw new AppError('Al cambiar de app, pega también su clave secreta.');
+  }
+  return next;
+}
+/** Lo que se puede mostrar: las claves secretas nunca se devuelven al navegador, solo si están guardadas. */
+const showKeys = (platform, s) => ({ ready: platforms[platform].isConfigured(s), values: Object.fromEntries(FIELDS[platform].filter((f) => !f.endsWith('secret')).map((f) => [f, s[f] ?? ''])), hasSecret: FIELDS[platform].some((f) => f.endsWith('secret') && s[f]) });
+/** Con qué app se conecta una red en este grupo: la propia, si pegó sus claves, o la del sitio. */
+function pickApp(platform, own, site, admin) {
+  if (platforms[platform].isConfigured(own)) return 'grupo';
+  return platforms[platform].isConfigured(site) && (site.open || admin) ? 'sitio' : null;
+}
+
 /** `origins`: sitios que pueden usar la app. `returnUrl`: página a la que vuelven las plataformas al conectar una cuenta. */
 export function createApp({ origins, returnUrl }) {
   const allowed = new Set(origins);
@@ -40,18 +60,19 @@ export function createApp({ origins, returnUrl }) {
 
   async function state({ me, group }) {
     const names = Object.keys(FIELDS);
-    const [channels, marcas, buf, ...settings] = await Promise.all([cloud.db.list('channels'), cloud.db.list('marcas'), getSettings('buffer'), ...names.map(getSettings)]);
+    const [channels, marcas, buf, admin, own, site] = await Promise.all([cloud.db.list('channels'), cloud.db.list('marcas'), getSettings('buffer'), shared.auth.isAdmin(me.id), Promise.all(names.map(getSettings)), Promise.all(names.map(getSite))]);
+    const directTikTok = { grupo: !!own[1].direct_post, sitio: !!site[1].direct_post };
     const sorted = (a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : a.platform < b.platform ? -1 : 1);
     return {
       group: grupos.publicGroup(group, me),
       canEditSound: audio.isReady(), maxVideo: MAX_VIDEO,
-      channels: channels.sort(sorted).map(({ id, platform, name, handle, avatar, followers, last_sync, last_error, buffer: b }) => ({ id, platform, name, handle, avatar, followers, last_sync, last_error, buffer: b })),
+      channels: channels.sort(sorted).map(({ id, platform, name, handle, avatar, followers, last_sync, last_error, buffer: b, app }) => ({ id, platform, name, handle, avatar, followers, last_sync, last_error, buffer: b, direct: platform === 'tiktok' && directTikTok[app ?? 'grupo'] })),
       marcas: marcas.sort((a, b) => a.name.localeCompare(b.name, 'es')).map(({ id, name, channels: c }) => ({ id, name, channels: c })),
       buffer: { ready: buffer.isConfigured(buf), accounts: buf.accounts ?? [], insights: buf.insights ?? null },
-      // Las claves secretas nunca se devuelven al navegador; solo si están guardadas.
+      // `app`: con cuál se conecta («sitio», «grupo» o null = todavía no se puede). `testing`: la del sitio aún no se abre a todos.
       connections: Object.fromEntries(names.map((p, i) => {
-        const s = settings[i];
-        return [p, { ready: platforms[p].isConfigured(s), redirectUri: returnUrl, values: Object.fromEntries(FIELDS[p].filter((f) => !f.endsWith('secret')).map((f) => [f, s[f] ?? ''])), hasSecret: FIELDS[p].some((f) => f.endsWith('secret') && s[f]) }];
+        const app = pickApp(p, own[i], site[i], admin);
+        return [p, { ...showKeys(p, own[i]), app, testing: app === 'sitio' && !site[i].open, redirectUri: returnUrl }];
       })),
     };
   }
@@ -92,7 +113,7 @@ export function createApp({ origins, returnUrl }) {
     } catch (e) { await cloud.files.remove(musicPath(id)).catch(() => {}); throw e; } finally { await rm(file, { force: true }); }
   }
 
-  async function createPost(b, me) {
+  async function createPost(b, me, group) {
     const post = {
       title: String(b.title ?? '').trim(), description: String(b.description ?? '').trim(), file_id: String(b.fileId ?? ''),
       file_name: String(b.fileName ?? 'video').slice(0, 300), mime: String(b.mime ?? ''), duration: Number(b.duration) || null,
@@ -114,16 +135,19 @@ export function createApp({ origins, returnUrl }) {
     }
     const bufferSettings = await getSettings('buffer');
     const targets = {};
+    let toYoutube = 0;
     for (const [i, t] of b.targets.entries()) {
       const channel = need(await getChannel(String(t.channelId).replace(/[^\w-]/g, '') || 'x'), 'Uno de los canales ya no está conectado.');
       const options = JSON.parse(JSON.stringify(t.options ?? {}));
       const problem = platforms[channel.platform].validate(post, options, channel, bufferSettings);
       if (problem) throw new AppError(`${channel.name}: ${problem}`);
+      if (channel.platform === 'youtube' && channel.app === 'sitio') toYoutube++;
       targets[`t${i}`] = { channel_id: channel.id, channel_name: channel.name, platform: channel.platform, options, status: 'pending', progress: 0, url: null, note: null };
     }
     const now = Date.now();
     const scheduled = b.scheduledAt ? Number(b.scheduledAt) : null;
     if (scheduled !== null && !(scheduled > now)) throw new AppError('La fecha programada debe estar en el futuro.');
+    if (toYoutube) await grupos.spendYoutube(group.id, toYoutube, day());
     const id = randomUUID();
     await remind(id, scheduled ?? now); // antes que la publicación: si se corta aquí, el reloj borra el aviso
     await cloud.db.set(`posts/${id}`, { ...post, sound, by: String(me.name || 'Sin nombre').slice(0, 60), created_at: now, scheduled_at: scheduled, sort: scheduled ?? now, status: scheduled ? 'scheduled' : 'queued', due_at: scheduled ?? now, targets });
@@ -152,17 +176,12 @@ export function createApp({ origins, returnUrl }) {
     ['GET', '/api/buffer/phone', async () => ({ ready: await buffer.phoneReady() })],
     ['POST', '/api/settings/:platform', async (c) => {
       const { req, params, me } = c;
-      const fields = need(Object.hasOwn(FIELDS, params.platform) && FIELDS[params.platform]);
+      need(Object.hasOwn(FIELDS, params.platform) || null);
       const b = await body(req);
-      const next = await getSettings(params.platform);
-      for (const f of fields) {
-        if (f === 'direct_post') next[f] = !!b[f];
-        else if (f.endsWith('secret') && !b[f]) continue; // vacío = conservar la clave guardada
-        else next[f] = String(b[f] ?? '').trim().slice(0, 500);
-      }
-      await setSettings(params.platform, next, me.id);
+      await setSettings(params.platform, mergeKeys(params.platform, await getSettings(params.platform), b), me.id);
       return state(c);
     }],
+    ['DELETE', '/api/settings/:platform', async (c) => { need(Object.hasOwn(FIELDS, c.params.platform) || null); await cloud.db.del(`settings/${c.params.platform}`); return state(c); }],
     ['POST', '/api/marcas', async ({ req }) => saveBrand(null, await body(req))],
     ['PUT', '/api/marcas/:id', async ({ req, params }) => saveBrand(params.id, await body(req))],
     ['DELETE', '/api/marcas/:id', async ({ params }) => { need(await cloud.db.get(`marcas/${params.id}`)); await cloud.db.del(`marcas/${params.id}`); return {}; }],
@@ -196,7 +215,7 @@ export function createApp({ origins, returnUrl }) {
     }],
     ['GET', '/api/preview/:id', async ({ params }) => { const { status, url, error } = need(await cloud.db.get(`previas/${params.id}`)); return { status, url: url ?? null, error: error ?? null }; }],
     ['GET', '/api/posts', async () => (await cloud.db.list('posts', { latest: ['sort', 60] })).map(publicPost)],
-    ['POST', '/api/posts', async ({ req, me }) => createPost(await body(req), me)],
+    ['POST', '/api/posts', async ({ req, me, group }) => createPost(await body(req), me, group)],
     ['POST', '/api/posts/:id/publish', async ({ params }) => {
       const now = Date.now();
       await cloud.db.change(`posts/${params.id}`, (p) => {
@@ -225,10 +244,11 @@ export function createApp({ origins, returnUrl }) {
   async function connect({ me, group, params }) {
     const name = params.platform === 'facebook' ? 'instagram' : params.platform; // misma app de Meta y mismo inicio de sesión
     const mod = need(Object.hasOwn(FIELDS, name) && platforms[name]);
-    if (!mod.isConfigured(await getSettings(name))) throw new AppError('Primero guarda las claves de esta plataforma en Conexiones.');
+    const app = pickApp(name, await getSettings(name), await getSite(name), await shared.auth.isAdmin(me.id));
+    if (!app) throw new AppError('Esta plataforma todavía no está disponible.');
     const id = randomBytes(24).toString('hex');
-    await shared.db.set(`ingresos/${id}`, { platform: name, user: me.id, group: group.id, expires: Date.now() + 15 * 60_000 });
-    return { url: await mod.authUrl({ redirectUri: returnUrl, state: id }) };
+    await shared.db.set(`ingresos/${id}`, { platform: name, app, user: me.id, group: group.id, expires: Date.now() + 15 * 60_000 });
+    return { url: await mod.authUrl({ redirectUri: returnUrl, state: id, keys: await keysOf(name, app) }) };
   }
 
   /**
@@ -244,12 +264,12 @@ export function createApp({ origins, returnUrl }) {
     if (!b.code) return fail(b.error === 'access_denied' ? 'Cancelaste la conexión.' : `No se pudo conectar: ${String(b.detail || b.error || 'sin detalle').slice(0, 300)}`);
     return inGroup(group.id, async () => {
       try {
-        const accounts = await platforms[login.platform].connect({ code: String(b.code), redirectUri: returnUrl });
+        const accounts = await platforms[login.platform].connect({ code: String(b.code), redirectUri: returnUrl, keys: await keysOf(login.platform, login.app) });
         const known = new Set((await cloud.db.list('channels')).map((c) => c.id));
         for (const a of accounts) known.add(channelId(a.platform ?? login.platform, a.externalId));
         if (known.size > grupos.LIMITS.channels) return fail(`Un grupo admite hasta ${grupos.LIMITS.channels} canales.`);
         const ids = [];
-        for (const a of accounts) ids.push(await upsertChannel(a.platform ?? login.platform, a));
+        for (const a of accounts) ids.push(await upsertChannel(a.platform ?? login.platform, { ...a, app: login.app }));
         await syncWithin(ids, 20_000);
         return { group: group.id, ok: [...new Set(accounts.map((a) => a.name))].join(', ') };
       } catch (e) {
@@ -262,12 +282,29 @@ export function createApp({ origins, returnUrl }) {
   /** Lo que no pertenece a un grupo. */
   async function common(req, path, me) {
     const [, invite] = /^\/api\/invitacion\/([\w-]+)$/.exec(path) ?? [];
-    if (req.method === 'GET' && path === '/api/grupos') return { groups: await grupos.myGroups(me), max: grupos.LIMITS.groups };
+    if (req.method === 'GET' && path === '/api/grupos') return { groups: await grupos.myGroups(me), max: grupos.LIMITS.groups, admin: await shared.auth.isAdmin(me.id) };
     if (req.method === 'POST' && path === '/api/grupos') return grupos.createGroup(me, await body(req));
     if (req.method === 'GET' && invite) return grupos.lookInvite(me, invite);
     if (req.method === 'POST' && invite) return grupos.join(me, invite);
     if (req.method === 'POST' && path === '/api/conexion') return finishConnect(me, await body(req));
+    const [, , platform] = /^\/api\/sitio(\/(\w+))?$/.exec(path) ?? [];
+    if (path.startsWith('/api/sitio') && (await shared.auth.isAdmin(me.id))) return site(req, platform, me);
     throw new AppError('Ruta no encontrada.', 404);
+  }
+
+  /** Las apps del sitio en cada red. Solo para quien administra Paginita Pro; para los demás esta ruta no existe. */
+  async function site(req, platform, me) {
+    if (req.method !== 'GET') {
+      need(Object.hasOwn(FIELDS, platform) || null);
+      if (req.method === 'DELETE') await shared.db.del(`sitio/${platform}`);
+      else {
+        const b = await body(req);
+        const next = { ...mergeKeys(platform, await getSite(platform), b), open: !!b.open };
+        if (!platforms[platform].isConfigured(next)) throw new AppError('Faltan claves de esta app.');
+        await setSite(platform, next, me.id);
+      }
+    }
+    return { redirectUri: returnUrl, apps: Object.fromEntries(await Promise.all(Object.keys(FIELDS).map(async (p) => { const s = await getSite(p); return [p, { ...showKeys(p, s), open: !!s.open }]; }))) };
   }
 
   async function handle(req, res) {

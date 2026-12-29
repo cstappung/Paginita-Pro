@@ -363,6 +363,64 @@ test('conectar TikTok: el código solo sirve una vez y a la persona que empezó'
   await api('DELETE', `/api/channels/${seen.id}`);
 });
 
+test('las apps del sitio: la gente conecta sin ver claves, y cada canal se renueva con la app que lo conectó', async () => {
+  const jefa = { id: 'admin', name: 'Jefa', photo: '' };
+  const g = (await call(eve, 'POST', '/api/grupos', { name: 'Sin claves' })).body.id;
+  const on = (as, method, url, body) => call(as, method, `/g/${g}${url}`, body);
+  const conn = async (as) => (await on(as, 'GET', '/api/state')).body.connections.tiktok;
+  assert.equal((await conn(eve)).app, null, 'sin app del sitio: próximamente');
+  assert.match((await on(eve, 'POST', '/connect/tiktok')).body.error, /todavía no está disponible/);
+
+  const keys = { client_key: 'del-sitio', client_secret: 'SECRETO-SITIO' };
+  for (const [m, u] of [['GET', '/api/sitio'], ['POST', '/api/sitio/tiktok'], ['DELETE', '/api/sitio/tiktok']]) assert.equal((await call(eve, m, u, m === 'POST' ? keys : undefined)).status, 404, 'solo quien administra el sitio');
+  assert.equal((await call(eve, 'GET', '/api/grupos')).body.admin, false);
+  assert.equal((await call(jefa, 'GET', '/api/grupos')).body.admin, true);
+  assert.equal((await call(jefa, 'POST', '/api/sitio/tiktok', { client_key: 'x' })).status, 400, 'faltan claves');
+  assert.equal((await call(jefa, 'POST', '/api/sitio/raro', keys)).status, 404);
+  const saved = await call(jefa, 'POST', '/api/sitio/tiktok', keys);
+  assert.deepEqual([saved.body.apps.tiktok.ready, saved.body.apps.tiktok.open, saved.body.apps.instagram.ready], [true, false, false]);
+  assert.ok(!JSON.stringify([saved.body, [...cloud.docs]]).includes('SECRETO-SITIO'), 'ni al navegador ni legible en la base');
+
+  // Cerrada: solo quien administra la prueba.
+  assert.equal((await conn(eve)).app, null);
+  await on(eve, 'POST', '/invitacion');
+  await call(jefa, 'POST', `/api/invitacion/${(await on(eve, 'GET', '/api/state')).body.group.invite.token}`);
+  assert.deepEqual([(await conn(jefa)).app, (await conn(jefa)).testing], ['sitio', true]);
+  assert.match((await call(jefa, 'POST', '/api/sitio/tiktok', { client_key: 'otra', open: true })).body.error, /clave secreta/, 'otra app no puede quedar con el secreto de la anterior');
+  await call(jefa, 'POST', '/api/sitio/tiktok', { client_key: 'del-sitio', open: true }); // secreto vacío: se conserva
+  const c = await conn(eve);
+  assert.deepEqual([c.app, c.testing, c.ready, c.values.client_key], ['sitio', false, false, ''], 'el grupo no ve la clave del sitio');
+
+  const used = [];
+  net.answer = (k) => { if (k.url.pathname.endsWith('/token/')) { const b = new URLSearchParams(String(k.body)); used.push([b.get('grant_type'), b.get('client_key'), b.get('client_secret')]); return J({ access_token: 'x', refresh_token: 'y', expires_in: 1, open_id: 's1', scope: 's' }); }
+    return k.url.pathname.includes('/user/info/') ? J({ data: { user: { open_id: 's1', display_name: 'De Eve', username: 'eve', follower_count: 5 } }, error: { code: 'ok' } }) : J({ data: { videos: [], has_more: false }, error: { code: 'ok' } }); };
+  const go = async () => { const u = new URL((await on(eve, 'POST', '/connect/tiktok')).body.url).searchParams; assert.equal((await call(eve, 'POST', '/api/conexion', { code: 'c', state: u.get('state') })).body.ok, 'De Eve'); return u.get('client_key'); };
+  assert.equal(await go(), 'del-sitio');
+  assert.deepEqual(used.map((x) => x.join()), ['authorization_code,del-sitio,SECRETO-SITIO', 'refresh_token,del-sitio,SECRETO-SITIO']);
+
+  // Con claves propias el grupo usa su app en lo nuevo, y lo ya conectado sigue renovándose con la del sitio.
+  await on(eve, 'POST', '/api/settings/tiktok', { client_key: 'propia', client_secret: 'P' });
+  assert.equal((await conn(eve)).app, 'grupo');
+  used.length = 0;
+  await on(eve, 'POST', '/api/sync');
+  assert.equal(used[0][1], 'del-sitio');
+  used.length = 0;
+  assert.equal(await go(), 'propia');
+  assert.ok(used.every((x) => x[1] === 'propia'));
+  assert.equal((await on(eve, 'DELETE', '/api/settings/tiktok')).body.connections.tiktok.app, 'sitio', 'al quitarlas vuelve a la del sitio');
+  assert.equal((await call(jefa, 'DELETE', '/api/sitio/tiktok')).body.apps.tiktok.ready, false);
+  await on(eve, 'DELETE', '/grupo');
+});
+
+test('YouTube con la app del sitio: un grupo no se lleva el cupo de todos', async () => {
+  const day = 'x' + Date.now();
+  await grupos.spendYoutube('g1', 20, day);
+  await assert.rejects(grupos.spendYoutube('g1', 1, day), /máximo diario/);
+  await grupos.spendYoutube('g2', 1, day);
+  await grupos.spend('g1', 5, day);
+  assert.deepEqual(await shared.db.get(`uso/${day}`), { total: 5, groups: { g1: 5 }, youtube: { g1: 20, g2: 1 } });
+});
+
 test('lee estadísticas de YouTube e Instagram y las deja en el día correcto de Chile', async () => {
   net.answer = (c) => {
     const p = c.url.pathname;

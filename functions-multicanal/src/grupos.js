@@ -9,9 +9,9 @@ import { AppError } from './http.js';
  * grupos/<id>          { name, created_at, seen_at, invite: { token, expires } | null, members: { <uid>: { name, photo, role, since } } }
  * miembros/<uid>       { groups: { <id>: true } }  — índice; manda siempre grupos/<id>.members
  * invitaciones/<token> { group, expires }
- * uso/<día>            { total, groups: { <id>: bytes } }
+ * uso/<día>            { total, groups: { <id>: bytes }, youtube: { <id>: videos } }
  */
-export const LIMITS = { groups: 5, members: 20, channels: 30, brands: 50, groupBytes: 3 * 1024 ** 3, allBytes: 25 * 1024 ** 3 };
+export const LIMITS = { groups: 5, members: 20, channels: 30, brands: 50, youtube: 20, groupBytes: 3 * 1024 ** 3, allBytes: 25 * 1024 ** 3 };
 const INVITE = 7 * 86_400_000;
 const DAY = 86_400_000;
 const ID = /^[0-9a-f-]{36}$/;
@@ -157,7 +157,15 @@ export async function spend(id, bytes, day) {
     const mine = (row?.groups?.[id] ?? 0) + bytes;
     if (mine > LIMITS.groupBytes) throw new AppError('Este grupo ya subió 3 GB hoy, que es el máximo diario. Vuelve a intentar mañana.', 429);
     if (total > LIMITS.allBytes) throw new AppError('Multicanal llegó a su máximo de subidas de hoy. Vuelve a intentar mañana.', 429);
-    return { total, groups: { ...row?.groups, [id]: mine } };
+    return { ...row, total, groups: { ...row?.groups, [id]: mine } };
+  });
+}
+/** YouTube deja subir 100 videos al día con la app del sitio, entre todos: que un grupo no se los lleve. */
+export async function spendYoutube(id, count, day) {
+  await shared.db.change(`uso/${day}`, (row) => {
+    const mine = (row?.youtube?.[id] ?? 0) + count;
+    if (mine > LIMITS.youtube) throw new AppError(`Este grupo ya envió ${LIMITS.youtube} videos a YouTube hoy, que es el máximo diario. Vuelve a intentar mañana.`, 429);
+    return { total: 0, groups: {}, ...row, youtube: { ...row?.youtube, [id]: mine } };
   });
 }
 

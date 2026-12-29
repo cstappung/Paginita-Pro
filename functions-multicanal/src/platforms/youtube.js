@@ -1,5 +1,5 @@
 import { openAsBlob } from 'node:fs';
-import { getSettings, saveDaily, saveVideos, updateChannel, day } from '../store.js';
+import { keysOf, saveDaily, saveVideos, updateChannel, day } from '../store.js';
 import { call, form, bearer, qs, sleep, AppError } from '../http.js';
 import { freshToken } from '../tokens.js';
 
@@ -10,17 +10,17 @@ const SCOPES = ['youtube.upload', 'youtube.readonly', 'yt-analytics.readonly'].m
 
 export const isConfigured = (s) => !!(s.client_id && s.client_secret);
 
-export async function authUrl({ redirectUri, state }) {
+export async function authUrl({ redirectUri, state, keys }) {
   return qs('https://accounts.google.com/o/oauth2/v2/auth', {
-    client_id: (await getSettings('youtube')).client_id, redirect_uri: redirectUri, response_type: 'code', scope: SCOPES,
+    client_id: keys.client_id, redirect_uri: redirectUri, response_type: 'code', scope: SCOPES,
     access_type: 'offline', prompt: 'consent select_account', state,
   });
 }
 
-const credentials = async () => { const { client_id, client_secret } = await getSettings('youtube'); return { client_id, client_secret }; };
+const credentials = ({ client_id, client_secret }) => ({ client_id, client_secret });
 
-export async function connect({ code, redirectUri }) {
-  const t = await call(NAME, 'https://oauth2.googleapis.com/token', form({ ...(await credentials()), code, redirect_uri: redirectUri, grant_type: 'authorization_code' }));
+export async function connect({ code, redirectUri, keys }) {
+  const t = await call(NAME, 'https://oauth2.googleapis.com/token', form({ ...credentials(keys), code, redirect_uri: redirectUri, grant_type: 'authorization_code' }));
   const me = await call(NAME, qs(`${API}/channels`, { part: 'snippet,statistics', mine: 'true' }), bearer(t.access_token));
   if (!me.items?.length) throw new AppError('Esa cuenta de Google no tiene un canal de YouTube.');
   const auth = { accessToken: t.access_token, refreshToken: t.refresh_token, expiresAt: Date.now() + t.expires_in * 1000 };
@@ -31,7 +31,7 @@ export async function connect({ code, redirectUri }) {
 }
 
 const token = (channel) => freshToken(channel.id, async (auth) => {
-  const t = await call(NAME, 'https://oauth2.googleapis.com/token', form({ ...(await credentials()), refresh_token: auth.refreshToken, grant_type: 'refresh_token' }));
+  const t = await call(NAME, 'https://oauth2.googleapis.com/token', form({ ...credentials(await keysOf('youtube', channel.app)), refresh_token: auth.refreshToken, grant_type: 'refresh_token' }));
   return { accessToken: t.access_token, expiresAt: Date.now() + t.expires_in * 1000 };
 });
 
@@ -92,7 +92,7 @@ export async function publish({ channel, post, options, filePath, onProgress }) 
   return {
     url: `https://www.youtube.com/watch?v=${video.id}`,
     note: actual && actual !== options.privacy
-      ? `YouTube lo dejó como ${label[actual] ?? actual}, aunque pediste ${label[options.privacy]}. Suele pasar mientras Google no revisa tu proyecto; puedes cambiarlo en YouTube Studio.` : null,
+      ? `YouTube lo dejó como ${label[actual] ?? actual}, aunque pediste ${label[options.privacy]}. Puedes cambiarlo en YouTube Studio.` : null,
   };
 }
 

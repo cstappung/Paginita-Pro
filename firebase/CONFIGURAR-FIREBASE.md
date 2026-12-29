@@ -1376,10 +1376,27 @@ de la sección 6. Antes de la primera vez:
    - `archivos`: **Administrador de objetos de almacenamiento**.
    - `trabajos`: **Encolador de Cloud Tasks** y **Usuario de cuentas de
      servicio**.
-4. En cada plataforma donde ya tengas una app (Google Cloud, TikTok, Meta),
-   agrega esta dirección de redirección:
-   `https://paginita-pro.cl/multicanal/conectar.html`. En TikTok la app tiene
-   que ser de tipo «Web».
+4. Registra **una app por red**: con ella conectan sus canales todos los
+   grupos, sin ver claves. En cada una agrega la dirección de redirección
+   `https://paginita-pro.cl/multicanal/conectar.html`. Después entra a
+   Multicanal con tu cuenta de administración → **Apps del sitio**
+   (`multicanal.html#/sitio`), pega las claves y guarda. Mientras «Abierta a
+   todos» esté sin marcar, solo tú puedes conectar; los demás ven
+   «Próximamente». No hay que publicar nada para abrir una red.
+   - **YouTube** (Google Cloud): activa YouTube Data API v3 y YouTube
+     Analytics API, publica la pantalla de consentimiento y pide la
+     [verificación](https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification).
+     En modo de prueba entran 100 personas que tú agregas y el permiso vence
+     cada 7 días; publicada sin verificar, avisa y admite 100 en total.
+   - **TikTok**: app «Web» con Login Kit y Content Posting API. Hasta que la
+     aprueben, solo Sandbox (10 cuentas). Publicar directo en cuentas
+     públicas pide además una
+     [auditoría](https://developers.tiktok.com/docs/en/content-sharing-guidelines),
+     que rechaza herramientas de uso privado.
+   - **Meta** (Instagram y Facebook): acceso avanzado de cada permiso
+     (App Review) y
+     [verificación del negocio](https://developers.facebook.com/documentation/development/graph-api/overview/access-levels).
+     Antes, solo entran quienes tienen un rol en la app.
 
 La llave `MULTICANAL_LLAVE` la crea el flujo la primera vez y vive en Secret
 Manager. **No la borres ni la cambies**: con otra, los grupos tendrían que

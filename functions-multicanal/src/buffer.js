@@ -20,8 +20,8 @@ export const linkOf = (channel) => (channel?.auth?.buffer ? channel.auth : null)
 
 const isScope = (code) => String(code).toLowerCase() === 'insufficient_scope';
 const explain = (status, code, detail) => {
-  if (status === 401 || ['UNAUTHENTICATED', 'UNAUTHORIZED'].includes(code)) return 'La clave de Buffer no es válida o venció. Crea otra y pégala en Conexiones.';
-  if (isScope(code) || status === 403) return 'A la clave de Buffer le faltan permisos. Crea otra con todos los permisos que indica Conexiones.';
+  if (status === 401 || ['UNAUTHENTICATED', 'UNAUTHORIZED'].includes(code)) return 'La clave de Buffer no es válida o venció. Crea otra y pégala en Claves.';
+  if (isScope(code) || status === 403) return 'A la clave de Buffer le faltan permisos. Crea otra con todos los permisos que indica Claves.';
   if (status === 429) return 'Buffer alcanzó su límite de uso. Espera un rato y vuelve a intentar.';
   return `Buffer: ${detail || `código ${status}`}`;
 };
@@ -91,7 +91,7 @@ const POSTS = (fields) => `query($input: PostsInput!, $after: String) { posts(fi
 /** Buffer solo conoce lo que se publicó con él, y no entrega seguidores ni cifras del canal completo. */
 export async function sync(channel) {
   const settings = await getSettings('buffer');
-  if (!settings.api_secret) throw new AppError('Configura Buffer en Conexiones para usar este canal.');
+  if (!settings.api_secret) throw new AppError('Configura Buffer en Claves para usar este canal.');
   const { buffer: id, organization } = linkOf(channel);
   const input = { organizationId: organization, filter: { status: ['sent'], channelIds: [id] }, sort: [{ field: 'dueAt', direction: 'desc' }] };
   const read = async (fields) => {
@@ -125,7 +125,7 @@ export async function sync(channel) {
 }
 
 export function validate(post, o, settings) {
-  if (!isConfigured(settings)) return 'Configura Buffer en Conexiones para publicar en este canal.';
+  if (!isConfigured(settings)) return 'Configura Buffer en Claves para publicar en este canal.';
   if (post.size > MAX_SIZE) return 'Buffer admite videos de hasta 1 GB.';
   if (!FORMATS.includes(path.extname(post.file_name).toLowerCase())) return 'Buffer admite videos MP4, MOV, M4V, AVI o WebM.';
 }
@@ -164,7 +164,7 @@ async function upload(token, organizationId, post, filePath, onProgress) {
 
 export async function publish({ channel, post, options, filePath, onProgress, onProcessing }) {
   const token = (await getSettings('buffer')).api_secret;
-  if (!token) throw new AppError('Configura Buffer en Conexiones para publicar en este canal.');
+  if (!token) throw new AppError('Configura Buffer en Claves para publicar en este canal.');
   const { platform } = channel;
   const account = channel.handle ?? channel.name;
   // Solo se publica si Buffer tiene exactamente la misma cuenta: nunca en otra parecida.

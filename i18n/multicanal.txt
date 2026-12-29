@@ -32,7 +32,7 @@ Publicar || Publish || Pubblica
 Publicaciones || Posts || Pubblicazioni
 Canales || Channels || Canali
 Marcas || Brands || Marchi
-Conexiones || Connections || Connessioni
+Claves || Keys || Chiavi
 Personas || People || Persone
 Actualizar datos || Refresh data || Aggiorna dati
 Publicar video || Publish video || Pubblica video
@@ -58,8 +58,15 @@ Publicando || Publishing || In pubblicazione
 Termina en el celular || Finish on your phone || Completa sul telefono
 Desconectar || Disconnect || Scollega
 Nueva marca || New brand || Nuovo marchio
-Aún no hay canales || No channels yet || Ancora nessun canale
-Ir a Conexiones || Go to Connections || Vai a Connessioni
+Claves propias || Your own keys || Chiavi proprie
+Conecta tu primer canal || Connect your first channel || Collega il tuo primo canale
+Conectar otro canal || Connect another channel || Collega un altro canale
+Conectar || Connect || Collega
+Próximamente || Coming soon || Prossimamente
+Apps del sitio || Site apps || App del sito
+Mis grupos || My groups || I miei gruppi
+En prueba || Testing || In prova
+Abierta a todos || Open to everyone || Aperta a tutti
 Dirección de redirección || Redirect address || Indirizzo di reindirizzamento
 ✓ Configurado || ✓ Set up || ✓ Configurato
 Sin configurar || Not set up || Non configurato

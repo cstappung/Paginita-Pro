@@ -3,6 +3,7 @@ import { h, api, icon, num, numFull, signed, dateTime, dateShort, toast, action,
 import { lineChart } from './chart.js';
 import { composeView, resetDraft } from './compose.js';
 import { useGroup, common } from './api.js';
+import { SETUP, appName, keysCard, siteView } from './claves.js';
 import { homeView, joinView, peopleView } from './grupos.js';
 
 const main = document.getElementById('main');
@@ -13,7 +14,7 @@ const go = (view) => `#/g/${gid}/${view}`;
 let filters = { days: 28, marca: '', platform: '' };
 let timer; // actualización de Publicaciones mientras hay subidas
 
-const NAV = [['', 'panel', 'Panel'], ['publicar', 'publicar', 'Publicar'], ['publicaciones', 'publicaciones', 'Publicaciones'], ['canales', 'canales', 'Canales'], ['marcas', 'grupos', 'Marcas'], ['conexiones', 'conexiones', 'Conexiones'], ['personas', 'personas', 'Personas']];
+const NAV = [['', 'panel', 'Panel'], ['publicar', 'publicar', 'Publicar'], ['publicaciones', 'publicaciones', 'Publicaciones'], ['canales', 'canales', 'Canales'], ['marcas', 'grupos', 'Marcas'], ['conexiones', 'conexiones', 'Claves'], ['personas', 'personas', 'Personas']];
 const refresh = async () => { state = await api('GET', '/api/state'); };
 
 /* ---------- Panel ---------- */
@@ -110,11 +111,20 @@ async function postsView() {
 
 /* ---------- Canales ---------- */
 /** Lleva a la plataforma a dar el permiso; vuelve por multicanal/conectar.html. */
-const connectButton = (p, label, withIcon) => h('button.btn', { type: 'button', onclick: action(async () => { location.href = (await api('POST', `/connect/${p}`)).url; }) }, withIcon && icon(p), label);
+const connectButton = (p, label) => h('button.btn.primary', { type: 'button', onclick: action(async () => { location.href = (await api('POST', `/connect/${p}`)).url; }) }, label);
+const ABOUT = { youtube: 'Entra con la cuenta de Google del canal.', tiktok: 'Entra con la cuenta que publica los videos.', instagram: 'Entra con tu cuenta de Facebook. Tu Instagram debe ser de empresa o creador y estar vinculado a una página.' };
+function connectCard() {
+  return h('section.card.stack', h('h2', state.channels.length ? 'Conectar otro canal' : 'Conecta tu primer canal'),
+    h('p.muted', 'Inicias sesión en la red y le das permiso a Multicanal. No necesitas claves, y tu contraseña no pasa por aquí.'),
+    h('div.list', Object.keys(SETUP).map((p) => {
+      const { app, testing } = state.connections[p];
+      return h('div.item.red', h(`span.pf.c-${p}`, icon(p, 22)), h('div.grow', h('strong', appName(p)), h('div.muted.small', app ? ABOUT[p] : 'Todavía no se puede conectar.'), testing && h('div.muted.small', 'En prueba: por ahora solo la ves tú.')),
+        app ? connectButton(p, 'Conectar') : h('span.tag', 'Próximamente'));
+    })));
+}
 function channelsView(query) {
-  const connect = Object.keys(SETUP).map((p) => (state.connections[p].ready ? connectButton(p, `Conectar ${appName(p)}`, true) : h('a.btn', { href: go('conexiones') }, icon(p), `Configurar ${appName(p)}`)));
   const brandsOf = (c) => state.marcas.filter((g) => g.channels.includes(c.id)).map((g) => g.name);
-  return h('div.stack', h('div.head', h('h1', 'Canales'), h('div.row', connect)),
+  return h('div.stack', h('div.head', h('h1', 'Canales')),
     query.get('error') && h('p.note.err', { translate: 'no' }, query.get('error')), query.get('ok') && h('p.note', 'Conectado: ', h('b', { translate: 'no' }, query.get('ok')), '. Estamos trayendo sus estadísticas.'),
     state.channels.length ? h('section.card.list', state.channels.map((c) => h('div.item', h('div.grow', who(c), c.last_error && h('p.err-t', { translate: 'no' }, c.last_error)),
       h('span.muted.small', brandsOf(c).join(', ') || 'Sin marca'), c.buffer ? h('span.muted.small', 'Mediante Buffer') : h('span.num', `${num(c.followers)} seguidores`),
@@ -122,8 +132,8 @@ function channelsView(query) {
       h('button.btn.quiet.danger', { onclick: action(async () => {
         if (await confirmDialog('¿Desconectar este canal?', 'Se borran para todo el grupo sus estadísticas y su permiso, y fallarán las publicaciones que tenga programadas. El canal no cambia en la plataforma.', 'Desconectar', c.name)) { await api('DELETE', `/api/channels/${c.id}`); await refresh(); render(); }
       }) }, 'Desconectar'))))
-      : h('section.card.empty', h('h2', 'Aún no hay canales'), h('p.lede', 'Configura una plataforma y conecta todas las cuentas que quieras, una por una.'), h('a.btn.primary', { href: go('conexiones') }, 'Ir a Conexiones')),
-    h('p.muted.small', 'Para sumar otro canal de la misma plataforma, vuelve a presionar Conectar y elige la otra cuenta.'));
+      : null,
+    connectCard());
 }
 
 /* ---------- Marcas ---------- */
@@ -150,11 +160,6 @@ function brandsView() {
 }
 
 /* ---------- Conexiones ---------- */
-const SETUP = {
-  youtube: { url: 'https://console.cloud.google.com/apis/credentials', site: 'Google Cloud', fields: [['client_id', 'ID de cliente'], ['client_secret', 'Secreto de cliente']], steps: ['Crea un proyecto y activa «YouTube Data API v3» y «YouTube Analytics API».', 'Configura la pantalla de consentimiento y publica la app para que el permiso no venza cada semana.', 'Crea un ID de cliente OAuth de tipo «Aplicación web» con la dirección de abajo.'] },
-  tiktok: { url: 'https://developers.tiktok.com/apps', site: 'TikTok for Developers', fields: [['client_key', 'Client key'], ['client_secret', 'Client secret']], steps: ['Crea una app de tipo «Web» y usa su Sandbox mientras pruebas.', 'Agrega los productos Login Kit y Content Posting API, y la dirección de abajo.', 'Activa los permisos user.info.basic, user.info.profile, user.info.stats, video.list y video.upload.'] },
-  instagram: { name: 'Instagram y Facebook', url: 'https://developers.facebook.com/apps', site: 'Meta for Developers', fields: [['app_id', 'Identificador de la app'], ['app_secret', 'Clave secreta de la app'], ['config_id', 'ID de configuración (solo si usas Facebook Login for Business)']], steps: ['Pasa tu Instagram a cuenta de empresa o creador y vincúlalo a una página de Facebook.', 'Crea una app de empresa con Instagram y Facebook Login for Business. Sirve para las dos plataformas.', 'Agrega la dirección de abajo en «URI de redireccionamiento de OAuth válidos».'] },
-};
 function bufferCard() {
   const { ready, accounts, insights } = state.buffer;
   const linked = [...accounts.map((a) => `@${a} (TikTok)`), ...state.channels.filter((c) => c.buffer).map((c) => `${c.handle ?? c.name} (${PLATFORM[c.platform]})`)];
@@ -194,25 +199,17 @@ const moveCard = () => h('details.card', h('summary', '¿Usabas Multicanal en tu
   h('p', 'Pasa tus canales, claves, marcas, estadísticas e historial de la versión que usabas en el computador. Lo que ya está aquí no se cambia.'),
   h('ol', ['En la carpeta de Multicanal, abre nube › Exportar.bat. Crea el archivo traspaso-multicanal.json.', 'Elige ese archivo aquí.', 'Bórralo del computador: contiene tus claves sin cifrar.', 'Deja de usar la versión del computador. Si las dos renuevan el permiso de TikTok, una se desconecta.'].map((t) => h('li', t))),
   h('div.row', importButton('btn'))));
-const appName = (p) => SETUP[p].name ?? PLATFORM[p];
 function connectionsView() {
-  return h('div.stack', h('div.head', h('div.stack.tight', h('h1', 'Conexiones'), h('p.lede', 'Cada plataforma pide registrar tu propia app una sola vez para entregar estadísticas y permitir publicar. Pega aquí las claves que te den: se guardan cifradas, sirven para todo el grupo y no se vuelven a mostrar.'))),
-    Object.entries(SETUP).map(([p, s]) => {
+  const draw = (next) => { state = next; render(); };
+  const own = Object.keys(SETUP).some((p) => state.connections[p].ready) || state.buffer.ready;
+  return h('div.stack', h('div.head', h('div.stack.tight', h('h1', 'Claves propias'), h('p.lede', 'Esto es opcional: para conectar un canal basta con «Conectar». Si tu grupo tiene su propia app registrada en una red, pega aquí sus claves y se usará esa. Se guardan cifradas, sirven para todo el grupo y no se vuelven a mostrar.'))),
+    !own && h('p.note', 'Tu grupo no tiene claves propias. No hace falta agregarlas.'),
+    Object.keys(SETUP).map((p) => {
       const c = state.connections[p];
-      const inputs = s.fields.map(([key, label]) => [key, label, h('input', { type: 'text', className: key.endsWith('secret') ? 'secret' : '', // no es type=password: Chrome rellenaría la clave de una plataforma en otra
-         value: c.values[key] ?? '', autocomplete: 'off', spellcheck: false, placeholder: key.endsWith('secret') && c.hasSecret ? 'Guardado. Escribe solo si quieres cambiarlo.' : '' })]);
-      const direct = p === 'tiktok' && h('input', { type: 'checkbox', checked: !!c.values.direct_post });
-      return h('section.card.stack', h('header', h('h2', platformLabel(p, p === 'instagram' && 'Facebook')), c.ready ? h('span.tag.ok', '✓ Configurado') : h('span.tag', 'Sin configurar')),
-        p === 'instagram' && h('p', 'Si ya usas Instagram y Facebook con Buffer, esto es opcional: agrega seguidores, estadísticas completas y borradores de Facebook.'),
-        h('ol', s.steps.map((t) => h('li', t))),
-        h('div.field', h('span', 'Dirección de redirección'), h('div.row', h('code', { translate: 'no' }, c.redirectUri), h('button.btn.quiet', { onclick: action(async () => { await navigator.clipboard.writeText(c.redirectUri); toast('Dirección copiada.'); }) }, 'Copiar'), h('a', { href: s.url, target: '_blank', rel: 'noreferrer' }, `Abrir ${s.site}`))),
-        h('form.stack', { onsubmit: async (e) => {
-          e.preventDefault();
-          try { state = await api('POST', `/api/settings/${p}`, { ...Object.fromEntries(inputs.map(([k, , i]) => [k, i.value])), ...(direct && { direct_post: direct.checked }) }); toast(`Guardamos las claves de ${appName(p)}.`); render(); } catch (err) { toast(err.message, true); }
-        } }, h('div.two', inputs.map(([, label, input]) => h('label.field', h('span', label), input))),
-        direct && h('label.check', direct, h('span', 'Pedir permiso para publicar directo (video.publish). Hasta que TikTok audite tu app, solo funciona con cuentas privadas.')),
-        h('div.row', h('button.btn.primary', { type: 'submit' }, 'Guardar'), c.ready && connectButton(p, `Conectar cuenta de ${appName(p)}`))));
-    }).toSpliced(2, 0, bufferCard()), moveCard());
+      return keysCard({ platform: p, keys: c, redirectUri: c.redirectUri,
+        save: async (data) => draw(await api('POST', `/api/settings/${p}`, data)),
+        remove: async () => { if (await confirmDialog('¿Quitar estas claves?', 'Se borran para todo el grupo. Los canales que se conectaron con ellas dejarán de funcionar hasta que los conectes otra vez.', 'Quitar')) draw(await api('DELETE', `/api/settings/${p}`)); } });
+    }), bufferCard(), moveCard());
 }
 
 /* ---------- Navegación ----------
@@ -268,6 +265,7 @@ export async function route() {
   const [, token] = /^#\/unirse\/([\w-]+)/.exec(hash) ?? [];
   if (token) return outside('Invitación', () => joinView(token), 'No se pudo abrir la invitación');
   if (hash.startsWith('#/conectar?')) return outside('Conectando', () => finishConnect(hash.slice(11)), 'No se pudo conectar la cuenta');
+  if (hash === '#/sitio') return outside('Apps del sitio', siteView, 'No se pudo abrir esta pantalla');
   const [, id] = /^#\/g\/([\w-]+)/.exec(hash) ?? [];
   if (!id) return outside('Mis grupos', homeView, 'No pudimos cargar tus grupos');
   const mine = ++turn;

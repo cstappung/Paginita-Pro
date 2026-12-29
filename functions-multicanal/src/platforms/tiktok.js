@@ -1,5 +1,5 @@
 import { openAsBlob } from 'node:fs';
-import { getSettings, saveVideos, recordSnapshot, updateChannel, day } from '../store.js';
+import { keysOf, saveVideos, recordSnapshot, updateChannel, day } from '../store.js';
 import { call, form, json, bearer, qs, sleep, AppError } from '../http.js';
 import { freshToken } from '../tokens.js';
 import * as buffer from '../buffer.js';
@@ -10,8 +10,7 @@ const CHUNK = 10 * 1024 * 1024;
 
 export const isConfigured = (s) => !!(s.client_key && s.client_secret);
 
-export async function authUrl({ redirectUri, state }) {
-  const s = await getSettings('tiktok');
+export async function authUrl({ redirectUri, state, keys: s }) {
   const scopes = ['user.info.basic', 'user.info.profile', 'user.info.stats', 'video.list', 'video.upload'];
   if (s.direct_post) scopes.push('video.publish');
   return qs('https://www.tiktok.com/v2/auth/authorize/', {
@@ -19,18 +18,18 @@ export async function authUrl({ redirectUri, state }) {
   });
 }
 
-const credentials = async () => { const { client_key, client_secret } = await getSettings('tiktok'); return { client_key, client_secret }; };
+const credentials = ({ client_key, client_secret }) => ({ client_key, client_secret });
 const authFrom = (t) => ({ accessToken: t.access_token, refreshToken: t.refresh_token, expiresAt: Date.now() + t.expires_in * 1000, scope: t.scope });
 const userInfo = async (accessToken) => (await call(NAME, `${API}/user/info/?fields=open_id,avatar_url,display_name,username,follower_count`, bearer(accessToken))).data.user;
 
-export async function connect({ code, redirectUri }) {
-  const t = await call(NAME, `${API}/oauth/token/`, form({ ...(await credentials()), code, grant_type: 'authorization_code', redirect_uri: redirectUri }));
+export async function connect({ code, redirectUri, keys }) {
+  const t = await call(NAME, `${API}/oauth/token/`, form({ ...credentials(keys), code, grant_type: 'authorization_code', redirect_uri: redirectUri }));
   const u = await userInfo(t.access_token);
   return [{ externalId: u.open_id, name: u.display_name, handle: u.username && `@${u.username}`, avatar: u.avatar_url, followers: u.follower_count, auth: authFrom(t) }];
 }
 
 const token = (channel) => freshToken(channel.id, async (auth) =>
-  authFrom(await call(NAME, `${API}/oauth/token/`, form({ ...(await credentials()), grant_type: 'refresh_token', refresh_token: auth.refreshToken }))));
+  authFrom(await call(NAME, `${API}/oauth/token/`, form({ ...credentials(await keysOf('tiktok', channel.app)), grant_type: 'refresh_token', refresh_token: auth.refreshToken }))));
 
 export async function sync(channel) {
   const accessToken = await token(channel);
@@ -93,7 +92,7 @@ export async function publish({ channel, post, options, filePath, onProgress, on
   let init;
   try { init = await call(NAME, `${API}/post/publish/${direct ? '' : 'inbox/'}video/init/`, json(accessToken, body)); }
   catch (e) {
-    if (e.code === 'unaudited_client_can_only_post_to_private_accounts') throw new AppError('TikTok aún no aprueba tu app: para publicar directo, la cuenta debe estar en privado. Usa «Enviar a borradores».');
+    if (e.code === 'unaudited_client_can_only_post_to_private_accounts') throw new AppError('TikTok aún no aprueba la app: para publicar directo, la cuenta debe estar en privado. Usa «Enviar a borradores».');
     throw e;
   }
   const { publish_id, upload_url } = init.data;

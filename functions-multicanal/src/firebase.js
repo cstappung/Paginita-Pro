@@ -86,6 +86,8 @@ export function firebaseCloud({ region, databaseURL, storageBucket, worker }) {
     },
     queue: { add: (task) => getFunctions().taskQueue(`locations/${region}/functions/${worker}`).enqueue(task, { dispatchDeadlineSeconds: 1800 }) },
     auth: {
+      /** Quien administra el sitio: la misma lista del panel de Juegos. */
+      isAdmin: async (id) => (await getDatabase().ref(`admins/${id}`).get()).val() === true,
       /** La sesión de Paginita Pro. Sin cuenta (invitado de Juegos) no se entra. */
       check: (token) => getAuth().verifyIdToken(token).then((u) => (u.firebase?.sign_in_provider === 'anonymous' ? null : { id: u.uid, name: u.name ?? '', photo: u.picture ?? '' }), () => null),
     },

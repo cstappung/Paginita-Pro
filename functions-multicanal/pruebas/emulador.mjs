@@ -51,6 +51,19 @@ await step('las claves las administra cualquiera del grupo, y quedan cifradas', 
   assert.ok(saved.length > 50 && !saved.includes('no-debe-verse'), 'ni queda legible en la base');
   assert.match((await ok(ana, 'POST', `/g/${g}/connect/tiktok`)).url, /tiktok\.com/);
 });
+await step('la app del sitio la guarda quien administra, y los demás conectan sin ver claves', async () => {
+  const keys = { client_id: 'app-del-sitio', client_secret: 'tampoco-debe-verse', open: true };
+  assert.equal((await call(ana, 'POST', '/api/sitio/youtube', keys)).status, 404, 'una cuenta cualquiera no');
+  assert.equal((await ok(beto, 'GET', `/g/${g}/api/state`)).connections.youtube.app, null);
+  await fetch(`${DB}/admins/${otra.id}.json?ns=${P}-default-rtdb`, { method: 'PUT', headers: { Authorization: 'Bearer owner' }, body: 'true' });
+  await ok(otra, 'POST', '/api/sitio/youtube', keys);
+  const s = await ok(beto, 'GET', `/g/${g}/api/state`);
+  assert.equal(s.connections.youtube.app, 'sitio');
+  assert.ok(!/app-del-sitio|tampoco-debe-verse/.test(JSON.stringify(s)));
+  assert.ok(!JSON.stringify(await admin('sitio')).includes('tampoco-debe-verse'));
+  assert.match((await ok(beto, 'POST', `/g/${g}/connect/youtube`)).url, /accounts\.google\.com.*client_id=app-del-sitio/);
+  await ok(otra, 'DELETE', '/api/sitio/youtube');
+});
 await step('la base está cerrada para todas las cuentas', async () => {
   for (const path of ['multicanal', `multicanal/grupos/${g}`, `multicanal/datos/${g}/posts`, 'multicanal/agenda']) {
     assert.equal((await fetch(`${DB}/${path}.json?ns=${P}-default-rtdb&auth=${ana.token}`)).status, 401, path);
