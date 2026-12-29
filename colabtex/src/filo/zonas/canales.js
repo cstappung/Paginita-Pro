@@ -42,10 +42,11 @@ export function crea(ctx, zona) {
   }
   // ---------- la cuerda en la mano ----------
   function cuerda(est, c, w) {
-    const cam = ctx.camara; if (c.en) { tuve.k = 1; tuve.x = c.en.x; tuve.y = c.en.y - (c.en.malo === undefined ? .44 : 0); tuve.z = c.en.z; } else tuve.k = Math.max(0, tuve.k - w * 6);
+    const cam = ctx.camara; if (c.en) { tuve.k = 1; tuve.x = c.en.x; tuve.y = c.en.y - (c.en.malo === undefined ? .44 : 0); tuve.z = c.en.z; } else tuve.k = Math.max(0, tuve.k - w * 11);
     ctx.cuelga = c.en && !est.muerto ? a.set(tuve.x, tuve.y, tuve.z) : null; if (tuve.k <= 0 || est.muerto) { mano.fuera(); garfio.q.visible = false; return; }
     const m = ctx.palma || b.set(-.24, -.10, -.55); b.copy(m).applyMatrix4(cam.matrixWorld); const k = c.en ? sm(c.t / PEGA) : tuve.k * tuve.k, x = b.x + (tuve.x - b.x) * k, y = b.y + (tuve.y - b.y) * k, z = b.z + (tuve.z - b.z) * k;
-    mano.pon(b.x, b.y, b.z, x, y, z, c.en ? .02 + .5 * (1 - k) : .9 * (1 - k) + .2, c.en ? .22 * Math.exp(-c.t * 7) : .5); dir.set(x - b.x, y - b.y, z - b.z).normalize(); garfio.q.visible = true; garfio.q.position.set(x, y, z).addScaledVector(dir, -.06); garfio.q.lookAt(x - dir.x, y - dir.y, z - dir.z); ilumina(garfio.u, x, y, z, 1, 1);
+    dir.set(x - b.x, y - b.y, z - b.z); const l = dir.length(); dir.divideScalar(l || 1); if (!c.en && l < 1.6) { mano.fuera(); garfio.q.visible = false; return; }
+    mano.pon(b.x - dir.x * .26, b.y - dir.y * .26, b.z - dir.z * .26, x, y, z, c.en ? .02 + .5 * (1 - k) : .9 * (1 - k) + .2, c.en ? .22 * Math.exp(-c.t * 7) : .5); garfio.q.visible = true; garfio.q.position.set(x, y, z).addScaledVector(dir, -.06); garfio.q.lookAt(x - dir.x, y - dir.y, z - dir.z); ilumina(garfio.u, x, y, z, 1, 1);
   }
   // ---------- barcas ----------
   function barcas(est, c, w) {
@@ -68,7 +69,7 @@ export function crea(ctx, zona) {
     }
     for (let i = 0; i < 3; i++) { const r = c.rayos[i], q = est.op.tranquilo ? 1.45 : 1; if (r && !r.cayo) marcas[i].pon(r, K.libR, lim(r.t / (K.libAvisa * q), 0, 1)); else marcas[i].fuera(); if (r && r.fijo && !r.cayo && C.foco(r.de, a)) D().hilo(a.x, a.y, a.z, r.x, r.y, r.z, .012, .4, 1.6, 1.8); }
     for (let i = 0; i < 3; i++) { const r = c.ondas[i]; if (r) ondas[i].pon(r.x, r.y, r.z, r.r, sm((K.rayLejos - r.r) / 1.4)); else ondas[i].fuera(); }
-    if (rayo) { rayo.t -= w; const f = Math.max(0, rayo.t / .22), z = rayo; for (let i = 0; i < 3; i++) { let x0 = z.ax, y0 = z.ay, z0 = z.az; for (let j = 1; j <= 7; j++) { const t = j / 7, s = (j < 7 ? .55 : 0) * (i ? 1.4 : .5), h = v => { const q = Math.sin(v * 91.7 + Math.floor(rayo.t * 60) * 7.3) * 4375.8; return q - Math.floor(q) - .5; }, x1 = z.ax + (z.x - z.ax) * t + h(i * 9 + j) * s, y1 = z.ay + (z.y - z.ay) * t, z1 = z.az + (z.z - z.az) * t + h(i * 13 + j + 40) * s; D().hilo(x0, y0, z0, x1, y1, z1, i ? .03 : .10, 3 * f, 9 * f, 11 * f); x0 = x1; y0 = y1; z0 = z1; } } D().brillo(z.x, z.y + .1, z.z, 1.4 * f + .3, 2 * f, 6 * f, 7 * f, 1.6); if (rayo.t <= 0) rayo = null; }
+    if (rayo) { rayo.t -= w; const f = Math.max(0, rayo.t / .22), z = rayo; for (let i = 0; i < 3; i++) { let x0 = z.ax, y0 = z.ay, z0 = z.az; for (let j = 1; j <= 11; j++) { const t = j / 11, s = (j < 11 ? .7 : 0) * (i ? 1.7 : .7), h = v => { const q = Math.sin(v * 91.7 + Math.floor(rayo.t * 60) * 7.3) * 4375.8; return q - Math.floor(q) - .5; }, x1 = z.ax + (z.x - z.ax) * t + h(i * 9 + j) * s, y1 = z.ay + (z.y - z.ay) * t, z1 = z.az + (z.z - z.az) * t + h(i * 13 + j + 40) * s; D().hilo(x0, y0, z0, x1, y1, z1, i ? .03 : .10, 3 * f, 9 * f, 11 * f); x0 = x1; y0 = y1; z0 = z1; } } D().brillo(z.x, z.y + .1, z.z, 1.4 * f + .3, 2 * f, 6 * f, 7 * f, 1.6); if (rayo.t <= 0) rayo = null; }
   }
 
   return {

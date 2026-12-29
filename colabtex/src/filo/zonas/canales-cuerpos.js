@@ -100,6 +100,7 @@ export function crea(ctx, grupo, agua, FX, salpica) {
     }
     k.malla.visible = false; ctx.herida = tajo > 0 ? { x: pt.x, y: pt.y, z: pt.z } : null; D().chispas(pt.x, pt.y, pt.z, 50, { dir: { x: fr.x * .6, y: .4, z: fr.z * .6 }, abre: 1.4, v: 9, piso: m.y, reparte: .3 }); D().chispas(pt.x, pt.y, pt.z, 18, { v: 5, tono: 1, piso: m.y, reparte: .3 }); R.luz = .12; R.pt = pt; if (k.tipo === 'buzo') FX.salta(pt.x, pt.y, pt.z, 14, 2.5, 3.5, .05);
   }
+  const k0 = R => L[R.i]?.tipo === 'libelula';
   function trozos(est, w, dt) {
     const o = ctx.camara.position;
     for (const R of restos) {
@@ -108,7 +109,7 @@ export function crea(ctx, grupo, agua, FX, salpica) {
         if (h.fuera) continue; h.v.y -= 14 * w; h.p.addScaledVector(h.v, w); const l = h.w.length(); if (l > 1e-3) { q0.setFromAxisAngle(a.copy(h.w).divideScalar(l), Math.min(l, 12) * w); h.q.premultiply(q0).normalize(); }
         const s = piso(est, h.p.x, h.p.y + .3, h.p.z); if (s !== null && h.p.y - h.r < s) { h.p.y = s + h.r; if (h.v.y < -2) { D().chispas(h.p.x, s, h.p.z, 5, { v: 3, piso: s }); h.v.y *= -.28; } else h.v.y = 0; const f = Math.exp(-w * 5); h.v.x *= f; h.v.z *= f; h.w.multiplyScalar(f); }
         else if (h.p.y < agua) { if (h.v.y < -1.5) { salpica(h.p.x, h.p.z, .9); FX.salta(h.p.x, agua, h.p.z, 14, 1.8, 5, .07); } h.v.multiplyScalar(Math.exp(-w * 6)); h.v.y = Math.max(h.v.y, -1.1); if (h.p.y < agua - 1.2) h.fuera = true; }
-        const d = h.p.distanceTo(o), u = h.u; u.uCalor.value = u.uCorte.value.lengthSq() > 1.5 || R.t > 6 ? 0 : Math.exp(-R.t * 1.1); u.uBrillo.value = Math.max(0, 1 - R.t * 1.4) * (Math.sin(R.t * 90) > -.3 ? 1 : .25); u.uVer.value = d < 1.2 && R.t > .05 ? Math.max(0, u.uVer.value - dt * 7) : u.uVer.value; if (u.uVer.value <= 0 || R.t > 14 || d > 60) h.fuera = true; h.malla.visible = !h.fuera; if (h.fuera) continue; hay = true;
+        const d = h.p.distanceTo(o), u = h.u; u.uCalor.value = u.uCorte.value.lengthSq() > 1.5 || R.t > 6 ? 0 : Math.exp(-R.t * 1.1); u.uBrillo.value = (k0(R) ? .35 : 1) * Math.max(0, 1 - R.t * 1.4) * (Math.sin(R.t * 90) > -.3 ? 1 : .25); u.uVer.value = d < 1.2 && R.t > .05 ? Math.max(0, u.uVer.value - dt * 7) : u.uVer.value; if (u.uVer.value <= 0 || R.t > 14 || d > 60) h.fuera = true; h.malla.visible = !h.fuera; if (h.fuera) continue; hay = true;
         h.malla.matrix.makeRotationFromQuaternion(h.q).setPosition(a.copy(h.cm).applyQuaternion(h.q).negate().add(h.p)); h.malla.matrixWorldNeedsUpdate = true; if (s !== null) D().sombra(h.p.x, s, h.p.z, .5);
       }
       if (!hay) R.i = -1;
