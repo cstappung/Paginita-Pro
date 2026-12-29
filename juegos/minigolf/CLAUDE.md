@@ -112,3 +112,9 @@ edit, `npm run build`.
   forma A-A-B-A. Un mundo nuevo necesita la suya.
 - El código va formateado con prettier (ancho 140, `--arrow-parens avoid
   --trailing-comma none`); `campos.js` no, porque son datos.
+- **Un atajo tiene que pagar**: la ruta con riesgo deja la bola más adelante
+  que la segura (en «Dos ríos» era al revés y era una trampa). Un lanzador
+  nuevo se prueba con cientos de tiros: ¿dónde cae de verdad?
+- **Abrir una baranda cerca del hoyo** se mide antes de dejarla: en «La
+  cumbre» ningún bot volvió a terminar.
+- `{t:"adorno", piel}` solo se mira: el motor lo ignora (la cabeza del kraken).

@@ -1560,6 +1560,32 @@
         0.02
       );
     },
+    /* La cabeza del kraken: solo se mira, la bola no choca con ella (lo que castiga es el agua). */
+    kraken: (c, r, t) => {
+      const y = Math.sin(t * 1.3) * 0.05;
+      el(c, 0, 0.1, 0.8, 0.3, "#0b2c3c");
+      c.save();
+      c.beginPath();
+      c.rect(-1.2, -2, 2.4, 2.14);
+      c.clip();
+      el(c, 0, -0.32 + y, 0.6, 0.66, "#7a2f8f");
+      el(c, -0.05, -0.37 + y, 0.53, 0.58, "#a146b8");
+      el(c, -0.18, -0.66 + y, 0.18, 0.11, "#c983d8");
+      for (const q of [-0.21, 0.21]) {
+        el(c, q, -0.3 + y, 0.15, 0.17, "#fff6d8");
+        el(c, q + Math.sin(t * 0.7) * 0.05, -0.27 + y, 0.065, 0.1, "#1b1020");
+      }
+      c.strokeStyle = "#4d1c5c";
+      c.lineWidth = 0.055;
+      c.lineCap = "round";
+      c.beginPath(); // cejas enojadas
+      c.moveTo(-0.38, -0.56 + y);
+      c.lineTo(-0.1, -0.46 + y);
+      c.moveTo(0.38, -0.56 + y);
+      c.lineTo(0.1, -0.46 + y);
+      c.stroke();
+      c.restore();
+    },
     tentaculo: (c, r, t, a) => {
       el(c, 0, 0, r * 1.15, r * 0.55, "#17485c");
       el(c, 0, -0.01, r * 0.95, r * 0.4, "#0b2c3c");
@@ -3171,6 +3197,11 @@
         }
         if (o.t === "viento") {
           if (o.piel === "ventilador" && o.x != null) L.push({ s: proy(o.x, o.y, 0)[1], f: c => ventilador(c, o, k, t) });
+          continue;
+        }
+        if (o.t === "adorno") {
+          const p = proy(o.x, o.y, alto(o.x, o.y));
+          L.push({ s: p[1], f: c => (c.save(), c.translate(p[0], p[1]), PIEL[o.piel](c, 0, t), c.restore()) });
           continue;
         }
         if (o.t === "poste") {

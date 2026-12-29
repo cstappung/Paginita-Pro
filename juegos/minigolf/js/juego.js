@@ -151,15 +151,14 @@
       meta.q = QMIN();
       const b = foco(),
         p = V.proy(b.x, b.y, b.z),
-        ad = B.adelante(H, b.x, b.y, 7, b.z, (mundo && mundo.b) || {}),
-        h = V.proy(ad[0], ad[1], M.suelo0(H, ad[0], ad[1])),
         W2 = libre.w / meta.q / 2,
         H2 = libre.h / meta.q / 2;
-      const dx = h[0] - p[0],
-        dy = h[1] - p[1];
-      let x = p[0] + lim(dx * 0.6, -W2 * 0.62, W2 * 0.62),
-        y = p[1] + lim(dy * 0.6, -H2 * 0.62, H2 * 0.62);
-      const m = 0.5;
+      /* se encuadra el pedazo que importa: la bola y los próximos seis pasos del camino */
+      const L = [p, ...camino5(b).map(a => V.proy(a[0], a[1], M.suelo0(H, a[0], a[1])))],
+        medio = i => (Math.min(...L.map(a => a[i])) + Math.max(...L.map(a => a[i]))) / 2;
+      let x = lim(medio(0), p[0] - W2 * 0.68, p[0] + W2 * 0.68),
+        y = lim(medio(1), p[1] - H2 * 0.68, p[1] + H2 * 0.68);
+      const m = al > an ? 3 : 1.2; // cuánto puede asomarse más allá de la pista: así una salida pegada al borde no queda detrás del mapita
       x = bb[2] - bb[0] + 2 * m < 2 * W2 ? cx : lim(x, bb[0] - m + W2, bb[2] + m - W2);
       y = bb[3] - bb[1] + 2 * m < 2 * H2 ? cy : lim(y, bb[1] - m + H2, bb[3] + m - H2);
       meta.x = x;
@@ -271,6 +270,8 @@
     mini = { t, q: q * f, k };
   }
   /* El mapita nunca tapa la bola ni el hoyo: se pasa a la otra esquina y, si las dos estorban, se vuelve casi transparente. */
+  /* Tres puntos del camino que sigue desde una bola: a 2, 4 y 6 pasos. */
+  const camino5 = b => [2, 4, 6].map(l => B.adelante(H, b.x, b.y, l, b.z, (mundo && mundo.b) || {}));
   function correMapita() {
     if (!mini || apunta) return;
     const x = $("mapita"),
@@ -279,7 +280,7 @@
       b = foco(),
       izq = x.classList.contains("izq"),
       y0 = x.offsetTop;
-    const P = [aPantalla(V.proy(b.x, b.y, b.z)), aPantalla(V.proy(H.hoyo[0], H.hoyo[1], H.hz))],
+    const P = [[b.x, b.y], [H.hoyo[0], H.hoyo[1]], ...camino5(b)].map(p => aPantalla(V.proy(p[0], p[1], M.suelo0(H, p[0], p[1])))), // tampoco tapa el camino que viene
       r = 26;
     const tapa = i => P.some(p => p[1] > y0 - r && p[1] < y0 + h + r && (i ? p[0] < 10 + w + r : p[0] > an - 10 - w - r));
     const aqui = tapa(izq),
