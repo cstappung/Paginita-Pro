@@ -1233,6 +1233,38 @@ const REGLAS = {
       ["Para jugar solo", "Desde la ficha se entra directo contra la horda, sin sala ni cuenta; esa partida no va a la tabla. Una sala para uno sí cuenta: ábrela y aprieta Empezar."]
     ]
   },
+  minigolf: {
+    lema: "Mete la bola con menos golpes que nadie, en 54 mapas de seis mundos.",
+    secciones: [
+      ["El objetivo", "Lleva la bola de la salida al hoyo con la <b>menor cantidad de golpes</b>. Se juega por turnos: un golpe cada uno. Al final del recorrido gana quien suma menos. El <b>par</b> es lo que se espera de cada hoyo."],
+      ["Cómo se pega", lista([
+        "<b>Arrastra hacia atrás y suelta</b>, como una honda, desde cualquier parte de la pantalla. Mientras más lejos, más fuerte. Si vuelves al punto de partida, cancelas. En ☰ se puede invertir.",
+        "Con teclado: <b>← →</b> giran, <b>↑ ↓</b> cambian la fuerza y <b>Espacio</b> pega. También sirve un mando.",
+        "La línea de puntos muestra lo que hará la bola si pegas en ese instante.",
+        "Con dos dedos, la rueda o el botón derecho mueves la cámara. ⤢ muestra la pista entera."
+      ])],
+      ["Modalidades", lista([
+        "<b>Individual</b>: de 2 a 8, cada uno con su bola. Las bolas chocan entre sí.",
+        "<b>Mejor bola</b>: rojo contra azul. Todos juegan su bola y en cada hoyo cuenta la mejor del equipo.",
+        "<b>Una bola</b>: cada equipo tiene una sola bola y sus jugadores se turnan para pegarle."
+      ])],
+      ["Dificultad", "Elige <b>qué mapas salen</b>; la bola se comporta siempre igual." + lista([
+        "<b>Fácil</b>: caminos anchos y pocos obstáculos a la vez.",
+        "<b>Normal</b>: atajos arriesgados, desniveles y piezas que se combinan.",
+        "<b>Experto</b>: mapas largos y angostos, bordes sin baranda y trampas en cadena.",
+        "<b>En subida</b>: parte con mapas fáciles y termina con los expertos."
+      ])],
+      ["Los escenarios", "La <b>gira mundial</b> sortea hoyos de los seis mundos: Jardín del Molino, Isla Pirata, Volcán Perdido, Cumbre Nevada, Feria Nocturna y Estación Orbital. También se puede jugar uno solo: 3 hoyos de una dificultad, o hasta 9 en subida. Hay molinos, tubos, cañones, géiseres, hielo, cintas, topes de pinball, imanes y portales."],
+      ["Castigos y límites", lista([
+        "Agua, lava o caerse de la pista: <b>un golpe más</b> y la bola vuelve a donde estaba.",
+        "El máximo por hoyo es el <b>par más 5</b> golpes (y nunca menos de 8).",
+        "En línea hay <b>45 segundos</b> por golpe. Si se acaban, suma un golpe y pasa el turno.",
+        "Si la bola va muy rápido, se salta el hoyo o da la vuelta en el borde."
+      ])],
+      ["La estrella", "Cada hoyo tiene una ⭐. Se la lleva la primera bola que la toque. No resta golpes, pero <b>decide los empates</b>."],
+      ["Para jugar solo", "El juego suelto (<code>juegos/minigolf/</code>) se juega contra bots o con más personas en el mismo aparato, sin sala ni cuenta."]
+    ]
+  },
   cantapollo: {
     lema: "Un interrogatorio donde todo sale mal, de 2 a 4 jugadores.",
     secciones: [

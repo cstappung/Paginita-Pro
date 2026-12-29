@@ -1,0 +1,91 @@
+# Minigolf Pro — notes for Claude
+
+Room game of Juegos (id `minigolf`, 2 to 8, individual or teams) plus a
+practice against bots or with friends on the same device. The shared
+architecture is in `colabtex/src/juegos/CLAUDE.md`. Asked for by the owner in
+Dec 2026: **2D, light but beautiful, fun themed maps with things that move,
+selectable difficulty, and just as good on a phone as on a PC**. Every hole
+was reviewed by map-only critics; keep that bar when adding one.
+
+## Files (plain scripts, no build, no images, no libraries)
+
+| File | What |
+|---|---|
+| `js/campos.js` | `CAMPOS`: 6 worlds × 9 holes as data: 3 easy, 3 normal, 3 expert (`nv`), each with its mechanic (`mec`) for the draw |
+| `js/motor.js` | UMD `MinigolfMotor`: physics, rules, the draw (`recorrido`), the reducer |
+| `js/bots.js` | `MinigolfBots.plan1`: tries shots with the real physics, then adds the error of its level |
+| `js/mundo.js` | `MinigolfMundo`: draws course, scenery and pieces on the canvas |
+| `js/sonido.js` | `MinigolfSonido`: effects and generative music, all synthesized |
+| `js/juego.js` | The screen: camera, aiming, bots' turns, HUD, menu, score card, the talk with the room |
+| `colabtex/src/juegos/minigolf.js` | The room postman: `limpia` whitelists each move, signs it and dates it |
+
+`?v=` of all of them is one hash written by `stamp-version.js`: after an
+edit, `npm run build`.
+
+## The state is the list of shots
+
+- A move is `{t:"tiro", dx, dy, f, r}`: direction, strength and **the world
+  clock at that instant** (`r`, 240 steps per second). Where the ball ends is
+  never sent: every screen simulates it, so nobody can lie about it.
+- So **the physics must give the same bits everywhere**: only `+ − × ÷ √` in
+  `motor.js`. `Math.sin`, `Math.hypot`, `Math.random` or `Date` are banned
+  (a test greps for them); there are `sen`/`cos` of its own.
+- The clock field is `r`, not `k`: `jugadasDe` puts the database key in `k`.
+- Changing a constant of the physics or a hole changes games being played.
+  Fine between versions, but never add anything that depends on the device.
+- `movs` counts turns; `tarde` names the turn it closes, so several screens
+  reporting the same timeout count once. 45 s, judged with the server clock.
+- `reducir` remembers simulated shots by the hash of everything before them.
+- `est` is the truth and `ver` what is on screen: `avanza()` plays the
+  pending shots one by one. The room's final notice waits for the ball
+  (`ocupado`).
+
+## Rules worth remembering
+
+- `variante`: `individual`, `mejor` (each team keeps its best ball per hole),
+  `alterno` (one ball per team, taking turns). Teams are seat parity; the
+  winner is `eq:rojo` / `eq:azul` and `ganoEn` knows it. Team rooms are even
+  and need 4 (`cupoDe`, `minimoDe`). No option may be called `modo`.
+- **`dificultad` is the difficulty of the maps** (owner's words): it picks
+  which holes come out (`nv`), and `mixta` climbs from easy to expert. The
+  physics, the hole and the aiming line are the same for everybody. One
+  world with one difficulty has only 3 holes (`largosDe`).
+- The owner found the first set «too simple», then asked for normal and
+  expert maps «much more complex, bigger and longer», with wind, ice and mud
+  combined. So: easy is compact (par 2–3); normal is 25–40 units of path in
+  3+ sections (par 4–5); expert is 45–80 units, several floors and forks
+  (par 6–8). No bare rectangles.
+- The stroke cap is per hole, `H.tope` = par + 5, never under 8.
+- Wind blows in gusts (`P`, `abre`); `alterna` reverses every other gust and
+  `piel:"ventilador"` draws the fan. `sopla(c, k)` says which way it blows.
+- Pushing pieces (magnet, wind, belt, turntable) fade out after 6 s, because
+  balls used to orbit forever.
+- Rematch: `opcionesDe` in `fb-juegos.js` must list every room option, and
+  the seed comes from `semillaFresca` so the holes are not the same.
+
+## Adding or changing a hole
+
+1. Edit `campos.js`. Each world keeps **three holes per `nv`**, with three
+   different `mec`: the draw relies on it.
+2. `npm run test:juegos`: start, hole and star on the course, a path for the
+   bots, every hole finishes, no ball rolls forever.
+3. Look at it in the browser: `__minigolf.hoyo("pirata", 2)` in the
+   console opens one hole; `__minigolf.pega({dx,dy,f})` hits.
+4. A good hole has a safe route and a risky one that pays, its piece is
+   unavoidable or tempting, and a hole in one is possible but not usual.
+   Avoid bowls that suck in any shot, and falls right after the start.
+
+## The screen
+
+- The whole course is drawn once into a still layer; only what moves is
+  redrawn. Keep it that way: it is what makes it light on phones.
+- Paths and rivers that cross the whole landscape are drawn every frame under
+  that layer (`pintaBajo`), so they reach the edge of any screen.
+- A course that does not fit gets a camera that looks **along the path**
+  (`B.adelante`, not straight at the hole) and a mini-map (`#mapita`).
+- The bots' distance map has two floors per cell where a bridge crosses the
+  course: always pass the ball's `z` to `falta` and `adelante`.
+- `giro` turns the course so it fills the screen (portrait phones too).
+- Fullscreen: alone it asks the browser; in a room it asks the postman
+  (`pleno`), which uses the site's immersive mode. It is in `MARCOS` of
+  `ajuste-pantalla.js`. ⛶ hides where the browser has no such thing (iPhone).

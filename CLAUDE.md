@@ -95,6 +95,7 @@ Room games (read `colabtex/src/juegos/CLAUDE.md` too):
 | Yemas 2 | `juegos/yemas2/CLAUDE.md` |
 | Clue | `juegos/clue/CLAUDE.md` |
 | ¡Canta, Pollo! (interrogatorio) | `juegos/cantapollo/CLAUDE.md` |
+| Minigolf Pro (golfito) | `juegos/minigolf/CLAUDE.md` |
 | Pro BoxHead (boxhead, zombis, diablos) | `juegos/boxhead/CLAUDE.md` |
 | HaxBall | `juegos/haxball/CLAUDE.md` |
 | Trastienda (Backrooms) | `juegos/trastienda/CLAUDE.md` |

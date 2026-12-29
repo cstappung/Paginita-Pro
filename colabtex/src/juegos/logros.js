@@ -75,6 +75,7 @@ const plBando = c => ((c.est.equipos || {}).de || {})[c.me] === "a" ? 0 : ((c.es
 const plRacha = c => { const t = plBando(c); let m = 0, r = 0; for (const h of c.hist) { r = h.t === t && h.id !== 8 ? r + 1 : 0; if (r > m) m = r; } return m; };
 /* ¡Canta, Pollo!: mis cuentas de toda la partida (el motor las lleva en `stats`). */
 const cpDe = c => (c.est.stats || {})[c.me] || {};
+const mgDe = c => (c.est.stats || {})[c.me] || {};
 const SALA = {
   orbita: [
     { id: "racimo", n: "Racimo", d: "Captura 3 estrellas o más con un solo lanzamiento.", i: "✨", x: c => orEv(c, e => e.k === "estrella" && e.nueva && e.u === c.me && e.n >= 3) },
@@ -356,6 +357,15 @@ const SALA = {
     { id: "cien", n: "Tortilla para cien", d: "Acaba con 100 zombis en una partida.", i: "🍳", x: c => ((c.est.zombis || {})[c.me] || 0) >= 100 },
     { id: "unavez", n: "Una sola vez", d: "Llega a la ronda 10 sin haber quedado afuera antes del final.", i: "🛡️", x: c => c.fin && c.est.ronda >= 10 && ((c.est.muertes || {})[c.me] || 0) <= 1 },
     { id: "alba", n: "Que cante el gallo", d: "Cumple la misión y ve amanecer, en cualquiera de los mapas.", i: "🌅", x: c => c.est.alba > 0 }
+  ],
+  /* `est.stats` lo lleva el motor (juegos/minigolf/js/motor.js). */
+  minigolf: [
+    { id: "uno", n: "Hoyo en uno", d: "Emboca con el primer golpe de un hoyo.", i: "🎯", x: c => mgDe(c).unos > 0 },
+    { id: "pajarera", n: "Pajarera", d: "Termina tres hoyos bajo el par en una partida.", i: "🐦", x: c => mgDe(c).birdies >= 3 },
+    { id: "astro", n: "Cazaestrellas", d: "Recoge tres estrellas en una partida.", i: "🌟", x: c => mgDe(c).estrellas >= 3 },
+    { id: "bajopar", n: "Bajo el par", d: "Termina el recorrido con menos golpes que el par.", i: "📉", x: c => c.fin && (c.est.motivo === "golpes" || c.est.motivo === "golfestrellas" || c.est.motivo === "empate") && (c.est.marcador || []).some(f => f.uids.includes(c.me) && f.par < 0) },
+    { id: "seco", n: "Ni una gota", d: "Juega seis hoyos o más sin caer al agua, a la lava ni al vacío.", i: "🏖️", x: c => c.fin && c.est.motivo !== "abandono" && (c.est.pista || []).length >= 6 && mgDe(c).golpes > 0 && !mgDe(c).agua },
+    { id: "experto", n: "Manos de cirujano", d: "Gana una partida en mapas expertos.", i: "🏆", x: c => c.gano && c.est.motivo !== "abandono" && c.est.dificultad === "experto" }
   ],
   /* `est.stats` lo lleva el motor (juegos/cantapollo/js/motor.js); a la silla se pasa una vez. */
   cantapollo: [

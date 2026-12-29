@@ -88,6 +88,7 @@ import { fotoRock, pideFotosRock } from "./juegos/rock-fotos.js";
 import { crearHeroSala } from "./juegos/hero-sala.js";
 import { crearClue } from "./juegos/clue.js";
 import { crearCantapollo } from "./juegos/cantapollo.js";
+import { crearMinigolf } from "./juegos/minigolf.js";
 import { abreReglas, tieneReglas } from "./juegos/reglas.js";
 import { fotoPortada, fotoBanner, archivosPortada } from "./juegos/portadas-foto.js";
 import { animaPortadas, repasaVideos } from "./juegos/portadas-video.js";
@@ -158,11 +159,11 @@ const FABRICAS = {
   orbita: crearOrbita, escondite: crearEscondite, cartas: crearCartas,
   cuadritos: crearCuadritos, reversi: crearReversi, worms: crearWorms,
   cadena: crearCadena, flip7: crearFlip7, cacho: crearCacho, uno: crearOno, catan: crearCatan,
-  presidente: crearPresidente, spicy: crearSpicy, tetris: crearTetris, yemas: crearYemas, yemas2: crearYemas2, clue: crearClue, cantapollo: crearCantapollo,
+  presidente: crearPresidente, spicy: crearSpicy, tetris: crearTetris, yemas: crearYemas, yemas2: crearYemas2, clue: crearClue, cantapollo: crearCantapollo, minigolf: crearMinigolf,
   ajedrez: crearAjedrez, pokemon: crearPokemon, boxhead: crearBoxhead, trastienda: crearTrastienda, gato: crearGato, tulones: crearTulones, hero: crearHeroSala, haxball: crearHaxball, bt3: crearBt3, memazo: crearMemazo, mkw: crearMkw, pool: crearPool, typerace: crearTyperace, topo: crearTopo, basta: crearBasta, garabato: crearGarabato
 };
 
-const ICONO = { trastienda: "🚪", basta: "✋", orbita: "✦", escondite: "🔍", cartas: "🔥", cuadritos: "▦", reversi: "⚫", worms: "💥", cadena: "⚛", flip7: "🃏", cacho: "🎲", uno: "🟥", catan: "⬢", presidente: "👑", spicy: "🌶", tetris: "▤", yemas: "🥚", yemas2: "🐔", clue: "🕵️", cantapollo: "🐥", ajedrez: "♞", pokemon: "◓", boxhead: "▣", gato: "#", tulones: "🩲", hero: "🎸", haxball: "⚽", bt3: "🐉", memazo: "🖼️", mkw: "🏁", pool: "🎱", typerace: "⌨" , topo: "🕳️", garabato: "✏️" };
+const ICONO = { minigolf: "⛳", trastienda: "🚪", basta: "✋", orbita: "✦", escondite: "🔍", cartas: "🔥", cuadritos: "▦", reversi: "⚫", worms: "💥", cadena: "⚛", flip7: "🃏", cacho: "🎲", uno: "🟥", catan: "⬢", presidente: "👑", spicy: "🌶", tetris: "▤", yemas: "🥚", yemas2: "🐔", clue: "🕵️", cantapollo: "🐥", ajedrez: "♞", pokemon: "◓", boxhead: "▣", gato: "#", tulones: "🩲", hero: "🎸", haxball: "⚽", bt3: "🐉", memazo: "🖼️", mkw: "🏁", pool: "🎱", typerace: "⌨" , topo: "🕳️", garabato: "✏️" };
 /* Los clubes de un jugador, con sus claves de la clasificación y los
    mismos signos que llevan en su tarjeta del vestíbulo. */
 const ICONO_TODOS = { ...ICONO, mascotas: "🐣", prokingdoms: "👑", general: "★", minas: "✦", snake: "ϟ", snaketd: "◆", filo: "🗡️", tetrisclub: "▤", sortem: "↔", bbtan: "●", sopa: "🔤", electro: "⚡", integral: "∫", frontera: "🏰", sudoku: "🔢", fanal: "🪔", atasco: "🚗", aleteo: "🐦", dosmil: "🟨", trigon: "🔺", typeraceclub: "⌨️", boxheadclub: "🧟", ajedrezclub: "♞", protiles: "🎹", pokelike: "◓", metrorush: "🚇", tulones: "🩲", hero: "🎸", prodefender: "🛡️", propac: "🟡", yzombis: "🧟" };
@@ -285,6 +286,17 @@ const OPCIONES = {
     { clave: "cupo", etiqueta: "Jugadores", por: 4, valores: cupos("cantapollo") },
     { clave: "ritmo", etiqueta: "Ritmo", por: "normal",
       valores: [{ v: "tranquilo", t: "Tranquilo" }, { v: "normal", t: "Normal" }, { v: "rapido", t: "Rápido" }] }
+  ],
+  /* Minigolf Pro: ninguna clave es `modo`. En equipos la sala pide número par, de 4 en adelante (`cupoDe`). */
+  minigolf: [
+    { clave: "variante", etiqueta: "Modalidad", por: "individual",
+      valores: [{ v: "individual", t: "Individual" }, { v: "mejor", t: "Equipos: cuenta la mejor bola", c: "Mejor bola" }, { v: "alterno", t: "Equipos: una bola por equipo, por turnos", c: "Una bola" }] },
+    { clave: "cupo", etiqueta: "Jugadores", por: 4, valores: cupos("minigolf").map(x => x.v % 2 || x.v < 4 ? { ...x, si: o => !o.variante || o.variante === "individual" } : x) },
+    { clave: "dificultad", etiqueta: "Dificultad", por: "normal",
+      valores: [{ v: "facil", t: "Mapas fáciles", c: "Fácil" }, { v: "normal", t: "Mapas normales", c: "Normal" }, { v: "experto", t: "Mapas expertos", c: "Experto" }, { v: "mixta", t: "En subida: de fáciles a expertos", c: "En subida" }] },
+    { clave: "campo", etiqueta: "Escenario", por: "gira",
+      valores: [{ v: "gira", t: "Gira mundial (al azar)", c: "🌍 Gira" }, { v: "jardin", t: "Jardín del Molino", c: "🌻 Jardín" }, { v: "pirata", t: "Isla Pirata", c: "🏴‍☠️ Pirata" }, { v: "volcan", t: "Volcán Perdido", c: "🦖 Volcán" }, { v: "nieve", t: "Cumbre Nevada", c: "⛄ Nieve" }, { v: "feria", t: "Feria Nocturna", c: "🎡 Feria" }, { v: "espacio", t: "Estación Orbital", c: "🪐 Espacio" }] },
+    { clave: "hoyos", etiqueta: "Hoyos", por: 6, valores: [{ v: 3, t: "3 hoyos", c: "3" }, ...[6, 9].map(v => ({ v, t: v + " hoyos", c: String(v), si: o => !o.campo || o.campo === "gira" || o.dificultad === "mixta" }))] }
   ],
   /* Trastienda: el nivel no se elige aquí, sino caminando en la antesala (`crear` decide si se parte en ella). */
   trastienda: [{ clave: "cupo", etiqueta: "Jugadores", por: 4, valores: cupos("trastienda") }],
@@ -3497,6 +3509,10 @@ const porOmision = k => Object.fromEntries((OPCIONES[k] || []).map(o => [o.clave
    (juegos/prodrop/retos.js), que se abren dentro del abridor. */
 const ATAJO_RETOS = { ruta: "#cartas/retos", boton: "🏆 Desafío de plantilla" };
 const NOVEDADES = [
+  { id: "minigolf", color: "#2fae66", alta: "2026-12-29", titulo: "Minigolf Pro",
+    gancho: "Seis mundos, 54 mapas y un solo palo", datos: [["54", "mapas"], ["6", "mundos"], ["1–8", "jugadores"]],
+    lema: "Pasa la bola entre las aspas de un molino, dispárala con un cañón pirata, salta un río de lava o rodea un agujero negro. Solo contra bots, por turnos con tus amigos o en equipos, con mapas fáciles, normales y expertos.",
+    ficha: "minigolf", juego: "minigolf", boton: "Jugar", reglas: ["minigolf"], modo: "multi", jugadores: "1–8 jugadores" },
   { id: "balneario", color: "#2fa8b8", alta: "2026-12-28", titulo: "La Ofrenda",
     gancho: "La gran misión del Balneario de Yemas 2", datos: [["4", "actos"], ["10.000", "monedas la primera vez"], ["🥚", "algo adentro"]],
     lema: "Cada última noche de verano, el pueblo le entregaba un huevo al mar. Hace treinta años alguien se negó. Una voz muy amable los guía por los altavoces: devolver la luz al faro, fabricar un arma con un rayo, atravesar el pueblo con el huevo, enfrentar a la Reina de la Marea. Ella no viene a comérselos. Viene a impedirlo.",
@@ -4703,7 +4719,7 @@ const FANFARRIA = { gano: "victoria", perdi: "derrota", empate: "empate", mirand
    En cartas es el choque entero (`CHOQUE`, 2,6 s): la ronda que gana
    el trío se enseña igual que las demás. Worms no pone fanfarria — el
    marco tiene su propio audio y su propio final. */
-const PAUSA_FIN = { trastienda: 2500, cuadritos: 1400, reversi: 1500, orbita: 1300, cartas: 2800, escondite: 1700, worms: 2500, cadena: 800, flip7: 1000, cacho: 900, uno: 1800, catan: 1300, presidente: 1200, spicy: 1200, tetris: 1500, yemas: 1500, yemas2: 4500, clue: 1800, cantapollo: 900, ajedrez: 1300, pokemon: 1500, boxhead: 1500, haxball: 1500, bt3: 1200, mkw: 1200, gato: 1200, tulones: 1800, hero: 1500, memazo: 1200, pool: 1600, typerace: 7000, topo: 1500, basta: 900, garabato: 900 };
+const PAUSA_FIN = { minigolf: 1200, trastienda: 2500, cuadritos: 1400, reversi: 1500, orbita: 1300, cartas: 2800, escondite: 1700, worms: 2500, cadena: 800, flip7: 1000, cacho: 900, uno: 1800, catan: 1300, presidente: 1200, spicy: 1200, tetris: 1500, yemas: 1500, yemas2: 4500, clue: 1800, cantapollo: 900, ajedrez: 1300, pokemon: 1500, boxhead: 1500, haxball: 1500, bt3: 1200, mkw: 1200, gato: 1200, tulones: 1800, hero: 1500, memazo: 1200, pool: 1600, typerace: 7000, topo: 1500, basta: 900, garabato: 900 };
 
 function pintaFin(p, est) {
   const caja = $("jgFin");
@@ -4802,7 +4818,7 @@ function marcadorFin(est) {
   if (!cuenta || !est.jugadores || !est.jugadores.length) return "";
   const filas = est.jugadores.map(x => ({ x, n: cuenta[x.uid] || 0 }));
   if (!filas.some(r => r.n)) return "";
-  filas.sort((a, b) => b.n - a.n);
+  filas.sort((a, b) => est.menosGana ? a.n - b.n : b.n - a.n);
   return `<div class="jg-fin-marca">` + filas.map(r => `
     <span class="jg-m" style="--c:${escapeHtml(r.x.color || "#888")}">
       <b>${r.n}</b><span>${escapeHtml(r.x.uid === state.user.uid ? "tú" : (r.x.nombre || "?"))}</span>
@@ -4823,6 +4839,8 @@ const RAZONES = {
   puntos: "Cerró más cajas que nadie.",
   fichas: "Acabó con más fichas sobre el tablero.",
   empate: "Nadie sacó ventaja.",
+  golpes: "Terminó el recorrido con menos golpes.",
+  golfestrellas: "Empataron en golpes y lo decidieron las estrellas recogidas.",
   canto: "Sumó más puntos que nadie entre preguntar, pegar y mentir.",
   risas: "Sus memes sumaron más puntos que los de nadie.",
   tecleo: "Cruzó la meta antes que nadie.",
@@ -5419,6 +5437,8 @@ async function revancha(p, est, cambios) {   // devuelve si se llegó a la sala 
   try {
     const fin = datosFin(p, est);
     if (!p.fin) await fb.terminar(pid, fin.ganador, fin.motivo);
+    /* Minigolf: la revancha trae otros hoyos, los que menos repiten los de recién. */
+    if (p.juego === "minigolf" && globalThis.MinigolfMotor) cambios = { semilla: globalThis.MinigolfMotor.semillaFresca(p, [est.pista], () => crypto.getRandomValues(new Uint32Array(1))[0]), ...(cambios || {}) };
     const destino = p.revancha || await fb.pedirRevancha(pid, {
       uid: u.uid, nombre: u.name, foto: fotoBreve(u.photo), color: u.color
     }, cambios);
