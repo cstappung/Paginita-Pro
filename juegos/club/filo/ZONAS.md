@@ -69,7 +69,7 @@ archivo: el que verifica corre varias carreras).
 | `entra(e, p)` | empieza el tramo `p` |
 | `antes(e, en, dt)` | antes de moverse |
 | `mueve(e, en, dt)` → `true` | reemplaza el movimiento de ese paso; `motor-movimiento.js` exporta `util` (`desplaza`, `libre`, `toca`, `pisa`…) |
-| `despues(e, en, dt)` | después de moverse, antes de la pelea |
+| `despues(e, en, dt)` | después de moverse **y de la pelea** |
 | `antesRevive(e)`, `revive(e)` | al caer y al volver |
 | `quiere(e, p, n)` → número | cuántos rivales lleva el tramo |
 | `robot(e, en, m)` | cómo usa la mecánica quien juega en los tests (`robot.js`); cambia `en` |
@@ -79,7 +79,7 @@ hace(e, m, i, dt, X, Y, Z, d, U), tapa(e, m, i, como, U) → true } }`
 
 - `hace` corre en cada paso con el rival vivo; `X, Y, Z, d` = hacia quien juega. `U`:
   `hacia, anda, frena, gira, recarga, turno, hiere, topa, pisoEn, choca, aturde,
-  descoloca, seno, coseno, largo`. Mientras avisa o ataca, `m.ataca = true`: cuenta para los
+  descoloca, nace, vigia, corta, tapado, rompe, seno, coseno, largo`. Mientras avisa o ataca, `m.ataca = true`: cuenta para los
   turnos (nunca más de dos o tres a la vez). Avisa con `e.ev.push(['avisa', i, m.tipo])`.
 - `tapa` → `true`: el golpe no lo mata (`como`: `tajo, vuelo, estocada, maza, tiro,
   explota, bala, cuerpo, cadena`). **Tiene que poder morir con las tres armas.**
