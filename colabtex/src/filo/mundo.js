@@ -62,12 +62,13 @@ async function baja(ctx, id, comun) {
   const T = (ruta, o) => { const p = lee(ruta, o); p.then(t => suya.push(t), () => {}); return p; };
   const C = (nombre, o) => { const ruta = J.tex?.[nombre] || `tex/${nombre}.webp`; if (J.tex?.[nombre]) return T(ruta, o); if (!comun.tex.has(ruta)) comun.tex.set(ruta, lee(ruta, o)); return comun.tex.get(ruta); };
   const pieles = comun.pieles ||= [Promise.all(MAT.CAPAS.map(n => lee(`tex/${n}_c.webp`, { liso: true }))), Promise.all(MAT.CAPAS.map(n => lee(`tex/${n}_n.webp`, { liso: true }))), lee('tex/ruido.webp')];
-  const [bin, pano, cuartos, letrero, calco, colores, relieves, ruido, luzs, dirs] = await Promise.all([
+  const [bin, pano, cuartos, letrero, calco, colores, relieves, ruido, luzs, dirs, filas] = await Promise.all([
     fetch(url(`niveles/${chica}${J.id}.bin`)).then(q => q.arrayBuffer()).then(b => { avisa(); return new Uint8Array(b); }),
     C('pano', { liso: true }), C('cuartos'), C('letrero', { aniso: 16 }), C('calco'), ...pieles,
     Promise.all(J.sectores.map((_, k) => T(`niveles/${J.id}-${k}.webp`, { liso: true, aniso: 2 }))), Promise.all(J.sectores.map((_, k) => T(`niveles/${J.id}-${k}d.webp`, { liso: true, aniso: 1 }))),
+    J.faroles ? Promise.all(J.sectores.map((_, k) => T(`niveles/${J.id}-${k}f.webp`, { liso: true, aniso: 2 }))) : null, // la misma cuadra con los faroles del tablero
   ]);
-  return { J, bin, pano, cuartos, letrero, calco, colores, relieves, ruido, luzs, dirs, suya };
+  return { J, bin, pano, cuartos, letrero, calco, colores, relieves, ruido, luzs, dirs, filas, suya };
 }
 
 async function arma(ctx, D0, yo, suelta, comun, escena) {
@@ -77,22 +78,21 @@ async function arma(ctx, D0, yo, suelta, comun, escena) {
     comun.jun = MAT.junta(render, D0.colores, D0.relieves, PIEL[cal]); comun.jr = MAT.junta(render, [D0.ruido], [D0.ruido], 512); comun.suelta = [];
     comun.ruido = await capaSuelta(render, comun.jr.relieve, comun.suelta); for (const t of [...D0.colores, ...D0.relieves, D0.ruido]) t.dispose(); comun.pieles = [[], [], null];
   }
-  const alPoner = () => { U.tPiel.value = comun.jun.piel; U.tRel.value = comun.jun.relieve; U.tCuartos.value = cuartos; U.tLetrero.value = letrero; U.tCalco.value = calco; U.tRuido.value = comun.ruido; real.environment = yo.entorno; U.uApaga.value = 0; };
+  const alPoner = () => { U.tPiel.value = comun.jun.piel; U.tRel.value = comun.jun.relieve; U.tCuartos.value = cuartos; U.tLetrero.value = letrero; U.tCalco.value = calco; U.tRuido.value = comun.ruido; real.environment = yo.entorno; U.uApaga.value = 0; U.uNoche.value = J.faroles ? 1 : 0; };
   alPoner();
   real.fog = null; camara.far = 2400; camara.updateProjectionMatrix();
 
   // ---------- cielo y brillos generales ----------
   const NEGRO = new THREE.WebGLCubeRenderTarget(4, { type: THREE.HalfFloatType }); suelta.push(NEGRO);
-  const CIELO = new THREE.Mesh(new THREE.SphereGeometry(1800, 48, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { t: { value: pano }, uR: { value: 0 }, uG: { value: Math.atan2(J.corona[0], -J.corona[1]) }, uK: { value: 1 }, uApaga: U.uApaga }, vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `uniform sampler2D t;uniform float uR,uG,uK,uApaga;varying vec3 d;void main(){vec3 n=normalize(d);vec2 u=vec2(fract((atan(n.x,-n.z)-uG)/6.2831853+.5),asin(n.y)/3.14159265+.5);vec3 c=textureLod(t,u,0.).rgb;c=min(c*c*c*8.,vec3(1.3));float nube=smoothstep(-.05,.35,n.y);if(uApaga<0.){float e=uApaga-cameraPosition.z;c*=mix(1.,.07,smoothstep(-.25,.45,n.z)*smoothstep(75.,25.,e))*mix(.5,1.,smoothstep(3.,26.,e));}gl_FragColor=vec4(c*uK*(1.+uR*nube*5.)+vec3(.10,.11,.16)*uR*nube*(.3+c.b*3.),1.);}` }));
+  const CIELO = new THREE.Mesh(new THREE.SphereGeometry(1800, 48, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { t: { value: pano }, uR: { value: 0 }, uG: { value: Math.atan2(J.corona[0], -J.corona[1]) }, uK: { value: 1 }, uApaga: U.uApaga, uNoche: U.uNoche }, vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `uniform sampler2D t;uniform float uR,uG,uK,uApaga,uNoche;varying vec3 d;void main(){vec3 n=normalize(d);vec2 u=vec2(fract((atan(n.x,-n.z)-uG)/6.2831853+.5),asin(n.y)/3.14159265+.5);vec3 c=textureLod(t,u,0.).rgb;c=min(c*c*c*8.,vec3(1.3));if(uNoche>.5)c=mix(vec3(.034,.052,.100),vec3(.010,.016,.040),clamp(n.y,0.,1.))+vec3(.10,.15,.28)*pow(max(dot(n,vec3(-.30,.40,-.86)),0.),9.)*.7;float nube=smoothstep(-.05,.35,n.y);if(uApaga<0.){float e=uApaga-cameraPosition.z;c*=mix(1.,.07,smoothstep(-.25,.45,n.z)*smoothstep(75.,25.,e))*mix(.5,1.,smoothstep(3.,26.,e));}gl_FragColor=vec4(c*uK*(1.+uR*nube*5.)+vec3(.10,.11,.16)*uR*nube*(.3+c.b*3.),1.);}` }));
   CIELO.renderOrder = -10; CIELO.frustumCulled = false; escena.add(CIELO); suelta.push(CIELO.geometry, CIELO.material);
   const mips = { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter };
   function cubo(p, lado, solo) { const rt = new THREE.WebGLCubeRenderTarget(lado, mips), cc = new THREE.CubeCamera(.05, 2300, rt); suelta.push(rt); cc.position.copy(p); real.add(cc); const otros = real.children.filter(q => q !== escena && q !== cc && q.visible && !q.isCamera); for (const q of otros) q.visible = false; cc.update(render, real); real.remove(cc); for (const q of otros) q.visible = true; return rt; }
   const cieloC = cubo(new THREE.Vector3(0, 4, 0), 128);
   { const P = new THREE.PMREMGenerator(render), e = P.fromCubemap(cieloC.texture); P.dispose(); suelta.push(e); real.environment = yo.entorno = e.texture; }
 
-  /* La Penumbra: la misma cuadra con los faroles del tablero, para sumarla cuando se encienden. */
-  const filas = J.faroles ? await Promise.all(J.sectores.map((_, k) => T(`niveles/${J.id}-${k}f.webp`, { liso: true, aniso: 2 }))) : null; if (filas) yo.fila = (k, v) => { const q = SEC[k]?.uS.uFila; if (q) q.value = v; };
+  const { filas } = D0; if (filas) yo.fila = (k, v) => { const q = SEC[k]?.uS.uFila; if (q) q.value = v; }; // La Penumbra: enciende los faroles del tablero de una cuadra
 
   // ---------- sectores ----------
   const SEC = J.sectores.map((s, k) => sector(s, k, bin));

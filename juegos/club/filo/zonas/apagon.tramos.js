@@ -8,20 +8,12 @@
    Siempre queda un camino a oscuras y uno alumbrado: elegir es el juego.
    Si cambia una caja o un farol hay que hornear (filo3d/LEEME.md). */
 'use strict';
-const crea = require('../niveles/piezas.js');
-const arma = [];
-const tramo = (id, nombre, L, sale, desde, haz) => {
-  const p = crea(), sitios = [], cierres = [], faroles = []; let barril, tablero;
-  p.sitio = (x, y, z, t, mas) => sitios.push({ x, y, z, t, ...mas });
-  p.cierre = (x, y, z, k) => cierres.push({ x, y, z, k });
-  p.barril = (x, y, z) => { barril = { x, y, z }; };
-  p.farol = (x, y, z, r, fila) => faroles.push({ x, y, z, r, ...(fila && { fila }) });
-  p.tablero = (x, y, z) => { tablero = { x, y: y + 1.35, z }; };
-  haz(p); const T = p.arma({});
-  let y0 = 0; for (const c of T.cajas) if (c[6].papel === 'piso' && c[4] < y0) y0 = c[4];
-  arma.push({ id, nombre, L, sale, desde, cajas: T.cajas, ruta: T.ruta, sitios, cierres, barril, faroles, tablero, fondo: y0 - 10 });
-};
-const costados = (p, a, z0, z1, izq, der, y = 0) => { if (izq) p.lado(-a - 3.3, z0, -a - 0.1, z1, y - 9, y + izq); if (der) p.lado(a + 0.1, z0, a + 3.3, z1, y - 9, y + der); };
+const E = require('./escribe.js')(), { costados } = E;
+const tramo = (id, nombre, L, sale, desde, haz) => E.tramo(id, nombre, L, sale, desde, p => {
+  p.farol = (x, y, z, r, fila) => p.dato('farol', { x, y, z, r, fila: !!fila });
+  p.tablero = (x, y, z) => p.dato('tablero', { x, y: y + 1.35, z });
+  haz(p);
+});
 
 tramo('umbral', 'La última luz', 86, [0, 0], 0, p => {
   p.techo(-5, 0, 5, -43, 0); costados(p, 5, -0.2, -20, 5.4, 6.8); costados(p, 5, -20.4, -42.8, 7.2, 4.6);
@@ -130,4 +122,4 @@ tramo('pasarelas', 'Las pasarelas a ciegas', 90, [0, 0], 3, p => {
   p.cierre(0, 0, -11, 'ABCD'); p.cierre(0, 0, -84.5, 'ABD'); p.barril(1.4, 0, -76);
 });
 
-module.exports = { TRAMOS: arma };
+module.exports = E;

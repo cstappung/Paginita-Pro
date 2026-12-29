@@ -10,7 +10,7 @@ import reglas from '../../../../juegos/club/filo/zonas/apagon.motor.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), lim = (x, a, b) => Math.max(a, Math.min(b, x)), sm = x => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
 const HUMOS = { baja: 90, media: 180, alta: 260 }, CONOS = 14, TABLEROS = 3;
 
-export function crea(ctx) {
+export function crea(ctx, zona) {
   const { escena } = ctx, U = ctx.mundo.U, cosas = [], G = new THREE.Group(); G.visible = false; escena.add(G);
   const guarda = (...q) => { cosas.push(...q); return q[0]; }; let reloj = 0, dentro = false, est = null;
 
@@ -65,24 +65,24 @@ export function crea(ctx) {
   const Y0 = {
     listo: C.listo, cuerpos: C,
     /* Entra o sale la zona. */
-    pone(si) { dentro = G.visible = si; U.uNoche.value = si ? 1 : 0; ojo.hidden = !si; for (const q of [ctx.mundo.lluvia, ctx.mundo.salpica]) if (q) q.visible = !si; if (!si) { U.uFlashK.value = 0; for (const q of U.uFoco.value) q.w = 0; } },
+    ve(si) { dentro = G.visible = si; ojo.hidden = !si; if (si) for (const q of [ctx.mundo.lluvia, ctx.mundo.salpica]) if (q) q.visible = false; if (!si) { U.uFlashK.value = 0; for (const q of U.uFoco.value) q.w = 0; } },
     reinicia(e) { est = e; for (const h of HU) h.t = 0; for (const k in fila) delete fila[k]; FL.k = 0; C.reinicia(); },
     calidad(q) { C.calidad(q); }, cambia(e) { ojo.classList.toggle('va', e === 'juega'); },
     evento(ev, e) {
       if (!e.pen) return; C.evento(ev, e);
       if (ev[0] === 'tablero') { fila[ev[1]] = 0; const D = ctx.destellos, t = { v: 11, piso: ev[3] - 1.3, reparte: .5 }; D.chispas(ev[2], ev[3], ev[4], 60, t); D.chispas(ev[2], ev[3], ev[4], 40, { ...t, tono: 1, v: 6 }); D.brillo(ev[2], ev[3], ev[4], 1.4, 9, 7, 4, 1.5); onda = 1; }
-      if (ev[0] === 'quita') delete fila[ev[1]];
     },
     cuadro(e, dt, a) {
-      est = e; const si = !!(e.inf && e.pen && e.inf.zona && e.inf.zona.id === 'apagon'); if (si !== dentro) Y0.pone(si); C.cuadro(e, dt, a); if (!si) return; reloj += dt; onda *= Math.exp(-dt * 3);
+      est = e; C.cuadro(e, dt, a); if (!e.pen || !dentro) return; reloj += dt; onda *= Math.exp(-dt * 3);
       const p = e.pen, X = e.xa + (e.x - e.xa) * a, Y = e.ya + (e.y - e.ya) * a, Z = e.za + (e.z - e.za) * a, D = ctx.destellos; luces(e, dt, X, Y, Z);
-      for (const k in p.prendidos) if (p.prendidos[k] && fila[k] === undefined) fila[k] = 9; for (const k in fila) fila[k] += dt;
+      for (const k in p.prendidos) if (p.prendidos[k] && fila[k] === undefined) fila[k] = 9; for (const k in fila) if (p.prendidos[k]) fila[k] += dt; else delete fila[k];
+      for (const q of e.inf.puestos) ctx.mundo.fila?.(q.k, fila[q.n] === undefined ? 0 : parpadeo(fila[q.n]));
       // conos y ampolletas, los más cercanos primero
       const L = p.faroles.filter(l => l.z < Z + 14 && l.z > Z - 95).sort((q, w) => w.z - q.z).slice(0, CONOS); let n = 0;
-      for (const l of L) { const t = fila[l.n], k = !l.fila ? .93 + .07 * Math.sin(reloj * 9 + l.x * 3 + l.z) * Math.sin(reloj * 3.3 + l.z) : t === undefined ? 0 : parpadeo(t - Math.min(.9, Math.abs(l.z - p.tz?.[l.n] || 0) * .03)); const apaga = e.inf.sombra !== undefined && l.z > e.inf.sombra ? 0 : 1; if (k * apaga < .02) continue; cA.setXYZW(n, l.x, l.y + .01, l.z, l.r); cB.setX(n++, k * apaga); if (l.fila) { const d = Math.hypot(l.x - X, l.z - Z), z = Math.max(1, d / 14); D.brillo(l.x, l.y + 3.85, l.z, .55 * z, 2.4 * k, 1.45 * k, .58 * k, .5); } }
+      for (const l of L) { const t = fila[l.n], k = !l.fila ? .93 + .07 * Math.sin(reloj * 9 + l.x * 3 + l.z) * Math.sin(reloj * 3.3 + l.z) : t === undefined ? 0 : parpadeo(t); const apaga = l.z > e.inf.sombra ? 0 : 1; if (k * apaga < .02) continue; cA.setXYZW(n, l.x, l.y + .01, l.z, l.r); cB.setX(n++, k * apaga); if (l.fila) { const d = Math.hypot(l.x - X, l.z - Z), z = Math.max(1, d / 14); D.brillo(l.x, l.y + 3.85, l.z, .55 * z, 2.4 * k, 1.45 * k, .58 * k, .5); } }
       CG.instanceCount = n; cA.needsUpdate = cB.needsUpdate = true; conos.visible = n > 0;
       // tableros
-      TAB.forEach((o, i) => { const t = p.tableros[i]; o.g.visible = !!t && Math.abs(t.z - Z) < 80; if (!o.g.visible) return; const ya = !!p.prendidos[t.n]; if (o.n !== t.n) { o.n = t.n; o.k = ya ? 1 : 0; } o.k += ((ya ? 1 : 0) - o.k) * (1 - Math.exp(-dt * 18)); o.g.position.set(t.x, t.y, t.z); o.g.rotation.y = t.x > (t.cx ?? 0) ? Math.PI : 0; o.pa.rotation.z = -.35 - 1.9 * o.k;
+      TAB.forEach((o, i) => { const t = p.tableros[i]; o.g.visible = !!t && Math.abs(t.z - Z) < 80; if (!o.g.visible) return; const ya = !!p.prendidos[t.n]; if (o.n !== t.n) { o.n = t.n; o.k = ya ? 1 : 0; } o.k += ((ya ? 1 : 0) - o.k) * (1 - Math.exp(-dt * 18)); o.g.position.set(t.x, t.y, t.z); o.g.rotation.y = t.lado > 0 ? Math.PI : 0; o.pa.rotation.z = -.35 - 1.9 * o.k;
         const s = o.g.rotation.y ? -1 : 1, d = Math.hypot(t.x - X, t.z - Z), z = Math.max(1, d / 10), q = .5 + .5 * Math.sin(reloj * 5.2); if (ya) D.brillo(t.x + s * .18, t.y + .36, t.z + .25, .12 * z, .2, 1.6, .7, .6); else { D.brillo(t.x + s * .18, t.y + .36, t.z + .25, (.14 + .10 * q) * z, 3.2 * q + .5, 1.5 * q + .2, .2, 1.2); if (d < 16) D.brillo(t.x + s * .3, t.y, t.z, (.75 + .12 * q), .9 * q + .25, .5 * q + .14, .05, -1); } });
       // humo
       for (let i = 0; i < NH; i++) { const h = HU[i]; if (h.t > 0) { h.t -= dt; const f = Math.exp(-dt * 1.6); h.vx *= f; h.vy *= f; h.vz *= f; h.x += h.vx * dt; h.y += h.vy * dt; h.z += h.vz * dt; h.g += dt * (h.q - .5) * 2; } if (h.t > 0) { const e1 = 1 - h.t / h.T; hP.setXYZ(i, h.x, h.y, h.z); hD.setXYZW(i, h.r * (1 + 1.6 * e1), smf(e1), h.g, h.q); } else hD.setXYZW(i, 0, 0, 0, 0); } hP.needsUpdate = hD.needsUpdate = true; humos.material.uniforms.uH.value = ctx.lienzo.height;

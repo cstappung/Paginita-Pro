@@ -37,12 +37,11 @@ const conoMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: 
     void main() { vec3 v = normalize(cameraPosition - vW); float f = pow(abs(dot(v, normalize(vN))), 1.6), l = vU; float po = .8 + .2 * sin(vW.x * 1.7 + uT * .6) * sin(vW.z * 1.3 - uT * .5 + vW.y * 2.);
       float k = uK * f * po * (.30 * exp(-l * 3.2) + .05 * (1. - l)) * smoothstep(1., .75, l) * smoothstep(.6, 2.2, length(cameraPosition - vW)); gl_FragColor = vec4(uC * k, 1.); }` });
 
-export function crea(ctx, luz) {
+export function crea(ctx, luz, zona) {
   const { escena, trazado: T } = ctx, cosas = [];
   let L = [], lejos = LEJOS[ctx.calidad] ?? 8, reloj = 0, tibio = false, listos = false, focos = [], X = 0, Y = 0, Z = 0;
   const p = V(), q = V(), r = V(), codo = V(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), M4 = new THREE.Matrix4(), PIE = V();
-  const D = () => ctx.destellos;
-
+  
   // el abanico: ancho según el coseno del motor
   const AB = Math.acos(reglas.P.bAbre), LAR = reglas.P.bFoco, conoG = new THREE.CylinderGeometry(LAR * Math.tan(AB), .13, LAR, 28, 1, true); conoG.translate(0, LAR / 2, 0).rotateX(-Math.PI / 2); cosas.push(conoG);
   const listo = Promise.all(TIPOS.map(t => trae(ctx, t))).then(ms => {
@@ -192,7 +191,7 @@ export function crea(ctx, luz) {
     listo, cuadro, get focos() { return focos; }, get L() { return L; }, calidad(q) { lejos = LEJOS[q] ?? 8; }, reinicia() { for (const c of L) if (c) c.visto = false; },
     evento(ev, est) {
       const [k, i, x, y, z] = ev, D = ctx.destellos, c = L[i]; if (!est.pen) return;
-      if (k === 'llega' || k === 'revive') { if (c) c.visto = false; if (k === 'revive') for (const o of L) if (o) o.visto = false; }
+      if (k === 'llega' || k === 'revive' || k === 'zona') { if (c) c.visto = false; if (k !== 'llega') for (const o of L) if (o) o.visto = false; }
       else if (k === 'atraviesa' && c) { for (let j = 0; j < 14; j++) luz.humo(x + (Math.random() - .5) * .6, y + (Math.random() - .5) * 1.1, z + (Math.random() - .5) * .6, (Math.random() - .5) * 3, Math.random() * 1.4, (Math.random() - .5) * 3, .30, .6); }
       else if (k === 'encandila' && c) { c.susto = 1; const m = est.malos[i]; D.chispas(m.x, m.y + 1.4, m.z, 16, { v: 4, tono: 1, piso: m.y }); }
       else if (k === 'esquiva' && c) { for (let j = 0; j < 10; j++) luz.humo(x + (Math.random() - .5) * .5, y + .3 + Math.random() * 1.4, z + (Math.random() - .5) * .5, 0, .5, 0, .26, .45); D.hilo(x, y + 1.1, z, ev[5], y + 1.1, ev[6], .10, 1.2, .2, .6); }

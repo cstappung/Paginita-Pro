@@ -8,6 +8,6 @@ module.exports = [
   ciudad,
   null,                                 //  5.000 m  require('./canales.zona.js')
   null,                                 // 10.000 m  require('./fundicion.zona.js')
-  null,                                 // 15.000 m  require('./apagon.zona.js')
+  require('./apagon.zona.js'),           // 15.000 m
   null,                                 // 20.000 m  require('./corona.zona.js')
 ].map((z, i) => z && { ...z, desde: i * 5000 });

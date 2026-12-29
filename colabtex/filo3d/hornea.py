@@ -13,7 +13,7 @@ from texturas import CAPAS
 warnings.filterwarnings('ignore')
 T0 = json.load(open(sys.argv[1])); SAL = sys.argv[2]; LADO = int(sys.argv[3]) if len(sys.argv) > 3 else 2048; SPP = int(sys.argv[4]) if len(sys.argv) > 4 else 48
 os.makedirs(SAL, exist_ok=True)
-PEN = T0.get('tema') == 'penumbra'                      # el barrio sin luz (penumbra.py)
+T0.setdefault('aparte', 1000); PEN = T0['id'] == 'apagon'                      # el barrio sin luz (penumbra.py)
 if PEN: import penumbra
 V = (penumbra.viste_penumbra if PEN else viste_tramos if 'tramos' in T0 else viste)(T0); MS = V['mallas']; ID = T0['id']; CUALES = [int(q) for q in sys.argv[5].split(',')] if len(sys.argv) > 5 else range(len(MS))
 B = lambda p: (p[0], -p[2], p[1])

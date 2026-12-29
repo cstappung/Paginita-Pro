@@ -11,7 +11,7 @@ import math, random
 from malla import uni
 
 FOSFO = (.20, 1., .66); FAROL = (1., .60, .24)
-MUNDO = dict(fuerza=.62, luna=(-.36, .62, -.70), luna_fuerza=.34, luna_color=(.52, .66, 1.),
+MUNDO = dict(fuerza=1.5, luna=(-.36, .62, -.70), luna_fuerza=.95, luna_color=(.52, .66, 1.),
              cielo=[(0, (.020, .026, .040)), (.46, (.050, .070, .115)), (.60, (.034, .050, .100)), (1, (.018, .026, .062))])
 
 def viste_penumbra(T):
@@ -19,6 +19,7 @@ def viste_penumbra(T):
     V = viste_tramos(T); bl = LET['blanco']; neon = lambda uv: bl[0] <= uv[0] <= bl[2] and bl[1] <= uv[1] <= bl[3]
     V['halos'] = []; V['faroles'] = []; V['ranf'] = []
     for k, (M, t) in enumerate(zip(V['mallas'], T['tramos'])):
+        dat = t.get('datos') or {}
         R = random.Random('penumbra'+t['id']); dx = k*T['aparte']; G = M.g['luz']; piso = [c for c in t['cajas'] if c[6].get('papel') == 'piso']
         orilla = lambda p: any(abs(p[1]-c[4]) < .12 and c[0]-.3 < p[0]-dx < c[3]+.3 and c[2]-.3 < p[2] < c[5]+.3 for c in piso)
         # --- letreros, pantallas y tubos: sin corriente
@@ -36,7 +37,7 @@ def viste_penumbra(T):
         # --- luces que quedan: velas, pintura y faroles
         velas = [l for l in M.luces if l['pot'] < 3.5 and l['w'] < .5]; M.luces = [dict(l, c=list(FAROL), pot=l['pot']*1.2) for l in velas]; V['halos'] += [[*l['p'], *(v*.8 for v in FAROL), .30] for l in velas]
         M.fila = []
-        for f in t.get('faroles') or []:
+        for f in dat.get('farol') or []:
             x, y, z, r = f['x']+dx, f['y'], f['z'], f['r']; H = 3.95; muro = [c for c in t['cajas'] if c[6].get('papel') in ('fachada', 'pantalla') and c[2]-.5 < z < c[5]+.5 and c[4] > y+H+.3]
             iz = max((c[3] for c in muro if c[3] < f['x']), default=None); de = min((c[0] for c in muro if c[0] > f['x']), default=None)
             A, B = ((iz if iz is not None else f['x']-6.5)+dx, y+H+R.uniform(.7, 1.), z+R.uniform(-.4, .4)), ((de if de is not None else f['x']+6.5)+dx, y+H+R.uniform(.7, 1.), z+R.uniform(-.4, .4)); pt = (x, y+H+.42, z)
@@ -52,8 +53,7 @@ def viste_penumbra(T):
             if not f.get('fila'): V['halos'].append([x, y+H-.06, z, *FAROL, 1.1])
         V['ranf'].append(len(V['faroles']))
         # --- tablero: la caja donde se golpea
-        b = t.get('tablero')
-        if b:
+        for b in dat.get('tablero') or []:
             s = -1 if b['x'] > 0 else 1; x = b['x']+dx; y = b['y']-1.35; z = b['z']
             for zz in (-.62, .62): M.tubo((x+s*-.05, y, z+zz), (x-s*.05, y+5.2, z+zz), .035, 'chapa', 8, .6, (.5, .5, .5))
             M.caja(x, y+.62, z, .16, .06, 1.35, 'acero', dens=.5); M.caja(x-s*.02, y+2.28, z, .30, .05, 1.45, 'chapa', tinte=(.35, .35, .37), dens=.5)
