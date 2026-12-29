@@ -645,6 +645,7 @@ def tira(tmp, nombre='efectos', claves=None):
         y += [x, np.zeros(int(.035 * SR))]
         t += (x.size + int(.035 * SR)) / SR
     y = np.concatenate(y)
+    Path(f'{tmp}/{nombre}.wav').parent.mkdir(parents=True, exist_ok=True)
     guarda_wav(f'{tmp}/{nombre}.wav', np.stack([y, y]))
     mp3(f'{tmp}/{nombre}.wav', nombre, 80, mono=True)
     (AQUI.parent / f'{nombre}.json').write_text('{\n' + ',\n'.join(f' "{k}": {json.dumps(v)}' for k, v in idx.items()) + '\n}\n')
@@ -734,6 +735,12 @@ if __name__ == '__main__':
         MARTILLO = maza(globals())
         PISTOLA.update(MARTILLO)
         print('martillo', round(tira(tmp, 'martillo', MARTILLO), 1), 's')
+    if 'corona' in q:                             # la zona de los 20.000 m: queda junto a su ficha
+        from corona import arma as corona
+        CORONA = corona(globals())
+        PISTOLA.update(CORONA)
+        LAZOS += ('viento', 'cortina', 'peso')
+        print('corona', round(tira(tmp, '../zonas/corona', CORONA), 1), 's')
     for k, f, kb in (('lluvia', lluvia, 112), ('techo', techo, 80), ('ciudad', ciudad, 80)):
         if k in q:
             sinte.rng = np.random.default_rng(len(k))

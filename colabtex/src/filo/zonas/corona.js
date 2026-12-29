@@ -8,6 +8,7 @@ import * as cielo from './corona/cielo.js';
 import * as piezas from './corona/piezas.js';
 import * as efectos from './corona/efectos.js';
 import * as rivales from './corona/rivales.js';
+import * as sonidos from './corona/sonidos.js';
 
 const SOMBRA = { baja: [2048, 512], media: [4096, 768], alta: [6144, 1024] };
 const RUEDA = .46;                                 // segundos que tarda la vista en darse vuelta
@@ -47,7 +48,7 @@ export function crea(ctx, zona) {
   /* Los rivales de siempre y las manos nacieron con el reflejo de la ciudad de noche. */
   const suyos = new Map(); function viste(t) { const pon = m => { if (!m || !m.isMeshStandardMaterial || !m.envMap && !suyos.has(m)) return; if (!suyos.has(m)) suyos.set(m, m.envMap); m.envMap = t || suyos.get(m); }; for (const c of ctx.rivales || []) pon(c?.mat); cam.traverse(o => { for (const m of [].concat(o.material || [])) pon(m); }); for (const m of RI.materiales) m.envMap = t || m.envMap; if (!t) suyos.clear(); }
 
-  const EF = efectos.crea(ctx, U, raiz, zona), RI = rivales.crea(ctx, U, escena, zona);
+  const EF = efectos.crea(ctx, U, raiz, zona), RI = rivales.crea(ctx, U, escena, zona), SO = sonidos.crea(ctx, U, zona);
 
   function pone(est) {
     const P = est.inf.puestos; puestos.forEach((m, i) => { const p = P[i]; m.visible = !!p; if (!p) return; const t = T[p.k]; m.geometry = geo.get(de(t)); m.position.set(p.x, p.y, p.z); m.scale.x = t.espejo ? -1 : 1; });
@@ -62,13 +63,13 @@ export function crea(ctx, zona) {
   /* Se dio vuelta: la mirada se endereza en el motor y la imagen rueda. */
   function voltea(est) {
     volt(est); const m = ctx.M?.control, k = m?.mira(); if (k) m.pon(-k.giro, -k.alza); const quieto = ctx.ajustes.inclinacion === false || ctx.ajustes.tranquilo; if (quieto) blanco = 1; else { rueda = 1; lado = est.vx > .5 ? -1 : est.vx < -.5 ? 1 : lado; }
-    ctx.M?.cortes?.reinicia?.(est); ctx.destellos?.limpia?.(); RI.voltea(est); fuerza = 0; plano = 1e9; espejo(est, 1); ctx.sonido?.efecto?.('voltea', { est, g: 1, eco: .3 });
+    ctx.M?.cortes?.reinicia?.(est); ctx.destellos?.limpia?.(); RI.voltea(est); fuerza = 0; plano = 1e9; espejo(est, 1);
   }
 
   const yo = {
     listo,
     ve(si) {
-      dentro = si; raiz.visible = si; RI.ve(si); EF.ve(si); const m = ctx.mundo, G = ctx.M?.puerta?.G;
+      dentro = si; raiz.visible = si; RI.ve(si); EF.ve(si); SO.ve(si); const m = ctx.mundo, G = ctx.M?.puerta?.G;
       if (si) { cam.far = 1500; cam.updateProjectionMatrix(); Object.assign(m, { piso: () => plano, fuerza: () => cal === 'baja' ? 0 : fuerza, espejo: e => EF.espejo(e), destello }); if (G) raiz.add(G); km = -1; if (ENV) { escena.environment = ENV.texture; viste(ENV.texture); } }
       else { if (G) escena.add(G); viste(null); rueda = blanco = 0; EF.vela(0); }
     },
@@ -77,7 +78,7 @@ export function crea(ctx, zona) {
       if (!dentro) return; const k = ev[0];
       if (k === 'voltea') voltea(est); else if (k === 'tramo') pone(est); else if (k === 'zona') yo.reinicia(est); else if (k === 'revive') { volt(est); rueda = 0; RI.reinicia(est); }
       if (k === 'devuelve' || k === 'chispa') destello(ev[1], ev[2], ev[3], [1, .6, .25], 5);
-      EF.evento(ev, est); RI.evento(ev, est);
+      EF.evento(ev, est); RI.evento(ev, est); SO.evento(ev, est);
     },
     cuadro(est, dt, a) {
       if (!dentro || !est.cor) return; const m = est.inf.metros - zona.desde; U.uT.value = (U.uT.value + dt) % 3600;
@@ -87,7 +88,7 @@ export function crea(ctx, zona) {
       if (blanco > 0) blanco = Math.max(0, blanco - dt * 3.2); EF.vela(blanco * .85);
       const w = U.uVolt.value, c = cam.position; if (w.z > .5) U.uOjoD.value.set(w.x - c.x, w.y - c.y, c.z); else U.uOjoD.value.copy(c);
       U.uApaga.value = est.inf.zn > 0 ? Math.min(-.001, est.inf.sombra) : 0; for (const v of U.uDesC.value) v.multiplyScalar(Math.exp(-dt * 11));
-      const p = est.inf.puestos.find(q => q.n === est.inf.n); CI.cuadro(U.uOjoD.value, p ? p.y : 0); U.uMar.value += ((p ? p.y : 0) - 34 - U.uMar.value) * Math.min(1, dt * .5); espejo(est, dt); U.uPlano.value = plano; RI.cuadro(est, dt, a); EF.cuadro(est, dt, a, RI);
+      const p = est.inf.puestos.find(q => q.n === est.inf.n); CI.cuadro(U.uOjoD.value, p ? p.y : 0); U.uMar.value += ((p ? p.y : 0) - 34 - U.uMar.value) * Math.min(1, dt * .5); espejo(est, dt); U.uPlano.value = plano; RI.cuadro(est, dt, a); EF.cuadro(est, dt, a, RI); SO.cuadro(est, dt);
     },
     calidad(c) { cal = c; const d = { baja: 0, media: 1, alta: 2 }[c]; if (mat.defines.CAL !== d) { mat.defines.CAL = d; mat.needsUpdate = true; } RI.calidad(c); },
     calienta(si) { if (!dentro) return; RI.calienta(si); EF.calienta(si); },

@@ -15,6 +15,8 @@ module.exports = zona({
     cortina: ['Te cruzó una cortina de luz', 'Solo tapa una mitad: pásate a la otra cara'],
     estrella: ['Te alcanzó la estrella', 'Dobla mal: córtala, o date vuelta a último momento'],
   },
+  audio: { archivo: '../zonas/corona', efectos: require('./corona.json'), lluvia: 0, calle: .15,
+    suena: { 'avisa.plomo': 'avisaPlomo', 'avisa.satelite': 'avisaSatelite', 'avisa.gemelo': 'avisaGemelo', 'golpea.plomo': ['campana', 2, 1.5], 'golpea.gemelo': ['baston', 2, 1.5], 'dispara.satelite': ['estrella', 2, 1.6] } },
   consejos: { bala: b => 'Te disparan desde el techo. ' + otra(b), onda: b => `${b.salta} justo antes de que llegue la onda`, cortina: otra, estrella: 'Cuando la estrella esté cerca, córtala o date vuelta' },
   reglas: { ...require('./corona.motor.js'), robot: require('./corona.robot.js') },
 }, TRAMOS);
