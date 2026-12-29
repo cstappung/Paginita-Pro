@@ -28,6 +28,14 @@ test('todos los hoyos se terminan, y ninguna bola queda dando vueltas',()=>{
   assert.ok(bs[0].d,c+' '+h.n+' no se pudo terminar');}
 });
 
+test('los topes de pinball rebotan de verdad (una vez la bola los atravesaba)',()=>{
+ let toca=0,total=0;
+ for(const [c,i] of HOYOS){const H=M.prepara(c,i);for(const q of H.cosas)if(q.t==='tope')for(let a=0;a<8;a++){
+  const ux=M.cos(a/8),uy=M.sen(a/8),x=q.x+ux*(q.r+.5),y=q.y+uy*(q.r+.5),z=M.suelo0(H,x,y);if(!M.suelo(H,x,y,z).ok)continue;total++;
+  if(M.simula(H,[M.bola(x,y,z)],null,0,{dx:-ux,dy:-uy,f:.4,k:0}).ev.some(e=>e.e==='tope'))toca++;}}
+ assert.ok(total>50&&toca>=total*.9,toca+' de '+total);
+});
+
 test('la física es determinista: dos motores recién cargados dan lo mismo hasta el último bit',()=>{
  const limpio=()=>{const c={};vm.createContext(c);c.self=c;for(const f of ['campos.js','motor.js'])vm.runInContext(fs.readFileSync(D+f,'utf8'),c);return c.MinigolfMotor;};
  const A=limpio(),Z=limpio(),az=M.rng(7);

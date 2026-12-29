@@ -105,9 +105,11 @@
     if (!mini || !ver) return; const g = mini.k.getContext("2d"), q = mini.q, p2 = p => [(p[0] - V.bb[0]) * q, (p[1] - V.bb[1]) * q], bolas = anim ? anim.S.bolas : fis;
     g.clearRect(0, 0, mini.k.width, mini.k.height); g.drawImage(mini.t, 0, 0);
     const h = p2(V.proy(H.hoyo[0], H.hoyo[1], H.hz)), a = p2([cam.x - libre.w / cam.q / 2, cam.y - libre.h / cam.q / 2]);
-    g.fillStyle = "#ff4d5e"; g.strokeStyle = "#fff"; g.lineWidth = dpr; g.beginPath(); g.arc(h[0], h[1], 4 * dpr, 0, 6.3); g.fill(); g.stroke();
+    const u = dpr, v = h[1] < 14 * u ? -1 : 1; g.fillStyle = "#111"; g.beginPath(); g.arc(h[0], h[1], 2.6 * u, 0, 6.3); g.fill();                              // el hoyo es una banderita: así no se confunde con una bola
+    g.strokeStyle = "#fff"; g.lineWidth = 1.6 * u; g.beginPath(); g.moveTo(h[0], h[1]); g.lineTo(h[0], h[1] - 12 * u * v); g.stroke();
+    g.fillStyle = "#ffe14d"; g.beginPath(); g.moveTo(h[0], h[1] - 13 * u * v); g.lineTo(h[0] + 9 * u, h[1] - 9.5 * u * v); g.lineTo(h[0], h[1] - 6 * u * v); g.fill(); g.lineWidth = u;
     bolas.forEach((b, i) => { if (b.d || !(b.en || i === ver.bolaT)) return; const p = p2(V.proy(b.x, b.y, b.z)); g.fillStyle = colorDe(i); g.beginPath(); g.arc(p[0], p[1], (i === ver.bolaT ? 4.5 : 3) * dpr, 0, 6.3); g.fill(); g.stroke(); });
-    g.strokeStyle = "#ffffffcc"; g.lineWidth = 1.5 * dpr; g.strokeRect(a[0], a[1], libre.w / cam.q * q, libre.h / cam.q * q);
+    for (const [co, gr] of [["#10182699", 4], ["#ffe14d", 1.7]]) { g.strokeStyle = co; g.lineWidth = gr * dpr; g.strokeRect(a[0], a[1], libre.w / cam.q * q, libre.h / cam.q * q); }
   }
 
   /* ---------- 3. dibujar ---------- */

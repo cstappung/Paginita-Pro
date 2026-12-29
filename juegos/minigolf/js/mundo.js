@@ -334,7 +334,7 @@
     }
 
     function bloque(c, B) {
-      const z = B.z, a = B.alto, ladoC = { flores: "#b0714a", hueso: "#d8ccb0", roca: "#75636d", hielo: "#8fd0ee", neon: "#ff5fc4" }[B.tipo] || "#9aa3a8", tapa = { flores: "#6b4128", hueso: "#fff6df", roca: "#9a8791", hielo: "#dff6ff", neon: "#ffd0ee" }[B.tipo] || "#c4cbcf";
+      const z = B.z, a = B.alto, ladoC = { flores: "#b0714a", hueso: "#d8ccb0", roca: "#75636d", hielo: "#8fd0ee", neon: "#ff5fc4", sombrero: "#12151d", cinta: "#a82236" }[B.tipo] || "#9aa3a8", tapa = { flores: "#6b4128", hueso: "#fff6df", roca: "#9a8791", hielo: "#dff6ff", neon: "#ffd0ee", sombrero: "#2c3240", cinta: "#ef4b5a" }[B.tipo] || "#c4cbcf";
       c.globalAlpha = 0.25; pol(c, B.P.map(p => { const q = proy(p[0], p[1], z); return [q[0] + 0.14, q[1] + 0.12]; }), T.sombra); c.globalAlpha = 1;
       const g = M.area(B.P) > 0 ? 1 : -1;
       for (let i = 0; i < B.P.length; i++) { const p = B.P[i], s = B.P[(i + 1) % B.P.length], n = vec(g * (s[1] - p[1]), -g * (s[0] - p[0])), l = Math.hypot(...n); if (n[1] <= 0) continue; const k = osc(ladoC, 0.25 * (1 - n[1] / l) + (n[0] > 0 ? 0.1 : 0)); pol(c, [proy(p[0], p[1], z + a), proy(s[0], s[1], z + a), proy(s[0], s[1], z), proy(p[0], p[1], z)], k); c.strokeStyle = k; c.lineWidth = 0.015; c.stroke(); }

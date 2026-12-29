@@ -515,7 +515,7 @@
     for (const c of H.cosas) {
       if (c.t === "tope") {
         const dx = b.x - c.x, dy = b.y - c.y, d = largo(dx, dy);
-        if (d < c.r + R && b.z < c.z1 + 9) { const nx = dx / (d || 1), ny = dy / (d || 1); rebota(b, nx, ny, c.r + R - d, 0.8, 0, 0); const v = b.vx * nx + b.vy * ny, q = c.v || 4.6; if (v < q) { b.vx += nx * (q - v); b.vy += ny * (q - v); } avisa(S, "tope", b, q, { c: c.i }); }
+        if (d < c.r + R && b.z < (p.ok ? p.h : b.z) + 0.6) { const nx = dx / (d || 1), ny = dy / (d || 1); rebota(b, nx, ny, c.r + R - d, 0.8, 0, 0); const v = b.vx * nx + b.vy * ny, q = c.v || 4.6; if (v < q) { b.vx += nx * (q - v); b.vy += ny * (q - v); } avisa(S, "tope", b, q, { c: c.i }); }
       } else if (c.t === "puerta") {
         if (S.m.b[c.id]) continue;
         const q = cerca(c.a[0], c.a[1], c.b[0], c.b[1], b.x, b.y), dx = b.x - q[0], dy = b.y - q[1], d = largo(dx, dy);
