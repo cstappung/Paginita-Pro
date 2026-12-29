@@ -38,7 +38,9 @@ export function crea(ctx, MA, grupo) {
        `esc`: la escala de los brazos (compensa el ángulo de la vista). */
     cuadro(e, dt, cam, esc, cel, vel, { ocupada }) {
       const gi = cam.rotation.y, fx = -Math.sin(gi), fz = -Math.cos(gi), lx = -Math.cos(gi), lz = Math.sin(gi), ox = cam.position.x, oy = cam.position.y, oz = cam.position.z; const lejos0 = cel < .8 ? .34 : 0; let quiere = 0, tipo = '', gesto = 'palma', rap = 16, roce = 0; borde.t += dt;
-      if (borde.t < borde.T && !ocupada) {     // el borde al que trepa (o el piso, si cae fuerte): se apoya y empuja mientras el cuerpo pasa. Va sobre la línea de la mirada, para que se vea aunque el borde esté bajo
+      if (ctx.cuelga) {                        // colgada de una cuerda (zonas): la mano la agarra, con el brazo tirante hacia donde cuelga
+        T.copy(ctx.cuelga).sub(cam.position).normalize(); tipo = 'cuerda'; gesto = 'agarre'; quiere = 1; rap = 40; N.set(lx, 0, lz).addScaledVector(T, -(lx * T.x + lz * T.z)).normalize(); F.crossVectors(T, N); if (F.x * fx + F.z * fz < 0) F.negate(); F.addScaledVector(T, .75); C.set(ox + fx * .50 + lx * .17 + T.x * .16, oy + .02 + T.y * .16, oz + fz * .50 + lz * .17 + T.z * .16);
+      } else if (borde.t < borde.T && !ocupada) {     // el borde al que trepa (o el piso, si cae fuerte): se apoya y empuja mientras el cuerpo pasa. Va sobre la línea de la mirada, para que se vea aunque el borde esté bajo
         const h = oy - borde.y, l = Math.max(.52, h / .56) * (1 - .35 * borde.t / borde.T), q = Math.min(1, .62 / Math.hypot(l, h)); tipo = 'borde'; gesto = 'borde'; quiere = 1; rap = 34; N.set(0, 1, 0); F.copy(borde.f); C.set(ox + (borde.f.x * l + lx * .26 * l) * q, oy - h * q, oz + (borde.f.z * l + lz * .26 * l) * q); roce = 1;
       } else if (e.muro < 0 && !ocupada) {     // corriendo por el muro: la mano se planta adelante, resbala hacia atrás y se vuelve a plantar
         const s = Math.sign(e.vx * e.nz - e.vz * e.nx) || 1, tx = e.nz * s, tz = -e.nx * s; fase = (fase + dt * lim(vel / 10.5, .5, 1.3) * 1.75) % 1; const ap = fase < .72, u = ap ? fase / .72 : (fase - .72) / .28, ade = lejos0 + (ap ? .60 - .22 * u : .38 + .22 * sm(u)), alza = ap ? 0 : Math.sin(u * Math.PI) * .055;
@@ -54,11 +56,11 @@ export function crea(ctx, MA, grupo) {
         if (!tipo && pared(L, ox, alto, oz, fx, fz, 1.0, cara) && cara.nx * fx + cara.nz * fz < -.6) { tipo = 'frente'; quiere = sm((1.0 - cara.d) / .22); rap = 15; roce = 1; N.set(cara.nx, 0, cara.nz); C.set(ox + fx * cara.d + lx * .17, alto + .03, oz + fz * cara.d + lz * .17); if (cara.nx) C.x = ox + fx * cara.d; else C.z = oz + fz * cara.d; F.set(lx * -.12, 1, lz * -.12); }
       }
       if (tipo) {                              // del mundo a la cámara, y de la palma a la muñeca
-        inv.copy(cam.quaternion).invert(); N.applyQuaternion(inv); F.applyQuaternion(inv); T.copy(C); cam.worldToLocal(T); T.x /= esc.x; T.y /= esc.y; { const l = T.length(); if (l > .70) T.multiplyScalar(.70 / l); } orienta(F.addScaledVector(N, -F.dot(N)), N, giro); SOM.position.copy(T).addScaledVector(N, -.004); SOM.quaternion.copy(giro); MA.apoya(IZQ, T, giro, meta); MA.alcance(IZQ, meta, cel, .60);
+        inv.copy(cam.quaternion).invert(); N.applyQuaternion(inv); F.applyQuaternion(inv); T.copy(C); cam.worldToLocal(T); T.x /= esc.x; T.y /= esc.y; { const l = T.length(); if (l > .70) T.multiplyScalar(.70 / l); } if (tipo === 'cuerda') (ctx.palma = ctx.palma || V()).copy(T).multiply(esc); orienta(F.addScaledVector(N, -F.dot(N)), N, giro); SOM.position.copy(T).addScaledVector(N, -.004); SOM.quaternion.copy(giro); MA.apoya(IZQ, T, giro, meta); MA.alcance(IZQ, meta, cel, .60);
         const kp = o.k < .05 ? 1 : 1 - Math.exp(-dt * (tipo === o.tipo ? 45 : 20)); o.p.lerp(meta, kp); o.q.slerp(giro, kp); o.gesto = gesto; o.tipo = tipo;
       }
       o.k += (quiere - o.k) * (1 - Math.exp(-dt * (quiere ? rap : 10))); if (o.k < .002) o.k = 0;
-      so.o.value = tipo ? .80 * lim(o.k * 1.6 - .6, 0, 1) * (roce ? 1 : .55) : 0; SOM.visible = so.o.value > .01;
+      so.o.value = tipo ? .80 * lim(o.k * 1.6 - .6, 0, 1) * (roce ? 1 : .55) : 0; SOM.visible = so.o.value > .01 && o.tipo !== 'cuerda';
       const fuerza = roce * (o.k > .8 ? 1 : 0); usa += (fuerza - usa) * (1 - Math.exp(-dt * 20)); ctx.contacto.tipo = usa > .05 ? o.tipo : ''; ctx.contacto.fuerza = usa;
       if (fuerza && vel > 3 && tipo) { if (tipo === 'piso') { C.set(ox + (C.x - ox) * 1.4, e.y + .03, oz + (C.z - oz) * 1.4); salpica(dt * 80, { x: e.vx / vel * .5, y: .55, z: e.vz / vel * .5 }, 4.5, e.y); } else if (tipo === 'muro' || tipo === 'pared') salpica(dt * (tipo === 'muro' ? 60 : 26), { x: (cara0(e, tipo).nx) * .45 - e.vx / vel * .1, y: .25, z: (cara0(e, tipo).nz) * .45 - e.vz / vel * .1 }, 2.2, e.y, e); }
       return o;
