@@ -21,7 +21,7 @@ export const evasiones = [
   ['Vals', 'Tres pulsos musicales durante la evasión.'],
   ['Nube', 'Vuelo breve sobre enemigos y obstáculos terrestres.'],
   ['Isótopo', 'Deja un rastro que acumula radiación.'],
-  ['Carga', 'Embiste y gana 8 de escudo.'],
+  ['Carga', 'Gana 8 de escudo. Desde la ronda 2, acierta o esquiva perfectamente para ganarlo.'],
   ['Áspid', 'Esquiva dejando una nube venenosa.'],
   ['Giro', 'Rueda disparando tres flechas hacia atrás.'],
 ];
@@ -190,7 +190,7 @@ export const heroes = [
     15,
   ],
 ];
-export function crear(h, m, semilla, u, version = 10) {
+export function crear(h, m, semilla, u, version = 11) {
   let s = semilla;
   for (const c of u) s = Math.imul(s ^ c.charCodeAt(0), 16777619);
   const azar = () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
@@ -354,7 +354,10 @@ export function paso(j, entrada) {
       j.recarga = Math.max(j.recarga, j.minEsquiva - t);
       j.rodar = 9;
       j.salida = { x: j.x, y: j.y };
-      if (h === 5) j.escudo = Math.min(60, j.escudo + 8);
+      if (h === 5) {
+        j.cargaConEscudo = j.version < 11 || primera || j.perfecta === t;
+        if (j.cargaConEscudo) j.escudo = Math.min(60, j.escudo + 8);
+      }
       if (h === 3) {
         j.nube = t + 21;
         j.inv = Math.max(j.inv, 21);
@@ -750,6 +753,11 @@ export function paso(j, entrada) {
       for (const e of cerca(j, 24))
         if (e.tocado !== j.esquiva) {
           e.tocado = j.esquiva;
+          // Una sola recompensa por carga, aunque alcance a toda una fila.
+          if (j.version >= 11 && h === 5 && !j.cargaConEscudo) {
+            j.cargaConEscudo = true;
+            j.escudo = Math.min(60, j.escudo + 8);
+          }
           if (e.especie === 7) {
             e.hielo = t + 46;
             e.id = t + azar();

@@ -418,7 +418,7 @@ export function inventario(modal, j, volver) {
       'jefe',
       'Sellos y salvas',
       'Desde la ronda 9, sigue las luces verdes y cruza el aro violeta en 3 s para ganar 12 de escudo. Si te hiere, frena las curas de bajas y gemas, el cáliz y el elixir durante 4 s. Una esquiva perfecta elimina la maldición.',
-      'Desde la ronda 13, busca el pasillo verde para evitar las salvas o esquiva a través de la fila. A partir de la ronda 21 llega un segundo frente desde otro ángulo.',
+      'Desde la ronda 2, busca el pasillo verde para evitar las salvas o esquiva a través de la fila. Desde la ronda 13 las salvas llegan cada 20 s. A partir de la ronda 21 llega un segundo frente desde otro ángulo.',
     ],
   ]) {
     const capitulo = nodo('details', '');

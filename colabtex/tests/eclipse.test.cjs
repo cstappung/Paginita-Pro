@@ -12,7 +12,7 @@ new Function(
   }).outputFiles[0].text,
 )(mod, mod.exports);
 const motor = import('../../juegos/club/eclipse/motor.mjs');
-async function juega(h, m, v = 10) {
+async function juega(h, m, v = 11) {
   const { grabadora } = await import('../../juegos/club/eclipse/repeticion.mjs');
   const registro = grabadora();
   const { crear, paso, categoria } = await motor;
@@ -606,7 +606,7 @@ test('Se conserva la reproducción de la segunda versión', async () => {
   for (let m = 0; m < 3; m++) {
     const j = crear(1, m, 303, 'galeria');
     paso(j, 0);
-    assert.equal(j.version, 10);
+    assert.equal(j.version, 11);
     const nuevos = j.enemigos.filter((e) => e.especie >= 34);
     assert.equal(nuevos.length, 2);
     assert.ok(nuevos.every((e) => e.rango === 0 && !e.mini));
@@ -1612,6 +1612,7 @@ test('Las rondas de 30 s alternan minijefes y conservan los encuentros grabados 
     [8, 1800, 720, 1350],
     [9, 900, 300, 660],
     [10, 900, 300, 660],
+    [11, 900, 300, 660],
   ]) {
     for (const i of [0, 1, 10, 101]) {
       const t = i * duracion;
@@ -1814,4 +1815,92 @@ test('El arranque gradual deja explorar, mantiene los jefes y recupera la presi�
 test('El verificador reproduce la versión 9 con el ritmo anterior', async () => {
   const [p, d] = await juega(0, 2, 9);
   assert.equal(await mod.exports.verifica(d, p, { uid: p.u }), null);
+});
+
+test('La v11 conserva la primera ronda y aumenta gradualmente la presión desde la segunda', async () => {
+  const { dificultad } = await import('../../juegos/club/eclipse/progresion.mjs');
+  const { crear, paso } = await motor;
+  for (const riesgo of [0, 3]) {
+    for (const t of [0, 300, 660, 899, 900, 1350, 1800, 2700, 18000, 180000]) {
+      const base = dificultad(t, riesgo, true, 10);
+      const nueva = dificultad(t, riesgo, true, 11);
+      if (t <= 900) assert.deepEqual(nueva, base);
+      else
+        for (const campo of ['resistencia', 'golpe', 'velocidad', 'densidad']) {
+          assert.ok(nueva[campo] > base[campo]);
+          assert.ok(nueva[campo] > dificultad(t - 1, riesgo, true, 11)[campo]);
+        }
+    }
+  }
+  for (const m of [0, 1, 2]) {
+    const partidas = [10, 11].map((v) => crear(2, m, 1007, 'ritmo', v));
+    for (const j of partidas) {
+      Object.assign(j, { inv: 2000, meta: 1e9 });
+      while (j.t < 899) paso(j, 0);
+    }
+    const resumen = (j) => [j.bajas, j.oro, j.vida, j.enemigos.map((e) => [e.id, e.hp, e.x, e.y])];
+    assert.deepEqual(...partidas.map(resumen));
+  }
+  const [p, d] = await juega(3, 0, 10);
+  assert.equal(await mod.exports.verifica(d, p, { uid: p.u }), null);
+});
+
+test('Las salvas tempranas avisan con tiempo y dejan un paso alcanzable en cada isla', async () => {
+  const { crear } = await motor;
+  const { flanco } = await import('../../juegos/club/eclipse/horda.mjs');
+  const { salidaSello, baldosa } = await geografia;
+  for (const m of [0, 1, 2]) {
+    const j = crear(3, m, 19, 'salvas');
+    j.t = 120;
+    flanco(j);
+    assert.ok(!j.flanco);
+    let avisoAnterior = Infinity;
+    for (const turno of [1, 2, 3, 5, 11]) {
+      j.t = 900 * turno + 120;
+      flanco(j);
+      const { a, hueco, fin } = j.flanco;
+      assert.ok(fin - j.t >= 24 && fin - j.t <= avisoAnterior);
+      avisoAnterior = fin - j.t;
+      const salida = salidaSello(j, { x: j.x, y: j.y, r: 35 }, a + (Math.sign(hueco) * Math.PI) / 2);
+      assert.ok(salida && salida.length <= 10);
+      assert.ok(salida.every((p) => baldosa(p.x, p.y, m)));
+      const tiros = [];
+      const disparar = (_, p) => {
+        tiros.push(p);
+        return p;
+      };
+      j.t = fin - 1;
+      flanco(j, disparar);
+      assert.equal(tiros.length, 0);
+      j.t++;
+      flanco(j, disparar);
+      assert.equal(tiros.length, 22);
+      assert.equal(j.flanco, null);
+      const paso = salida.at(-1);
+      assert.ok(
+        tiros.every((p) => Math.abs((p.y - paso.y) * Math.cos(a) - (p.x - paso.x) * Math.sin(a)) > 8),
+      );
+    }
+  }
+});
+
+test('Juana gana escudo una sola vez por embestida acertada o esquiva perfecta tras la primera ronda', async () => {
+  const { crear, paso } = await motor;
+  function cargar(version, t, rivales, bala) {
+    const j = crear(5, 0, 321, 'carga', version);
+    paso(j, 0);
+    j.t = t;
+    j.proximaRuna = 9999;
+    j.enemigos = j.enemigos.slice(0, rivales);
+    for (const e of j.enemigos) Object.assign(e, { x: 18, y: 0, hp: 500 });
+    if (bala) j.tiros.push({ tipo: 'mal', x: -10, y: 0, v: 3, a: 0, d: 60, n: 10, r: 5 });
+    paso(j, 65);
+    return j.escudo;
+  }
+  assert.equal(cargar(10, 930, 0, false), 8);
+  assert.equal(cargar(11, 450, 0, false), 8);
+  assert.equal(cargar(11, 930, 0, false), 0);
+  assert.equal(cargar(11, 930, 2, false), 8);
+  assert.equal(cargar(11, 930, 0, true), 8);
+  assert.equal(cargar(11, 930, 2, true), 8);
 });
