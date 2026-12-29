@@ -16,12 +16,11 @@ Published 2026-12-23. **This file is the contract**; art rules, limits and traps
 | Ciudad | `colabtex/filo3d/`, `S/{mundo,materiales,salida}.js`, `J/niveles/*.{bin,json,webp}`, `J/tex/` |
 | Combate | `J/motor-combate.js`, `S/{espada,manos,tacto,piernas,enemigos,ronin,cortes,cuerpos,destellos}.js`, `J/combate/`, `tests/filo-{combate,manos}.test.cjs` |
 | Pistola | level 4 (`arma: 'pistola'`): read `J/PISTOLA.md`; `J/motor-disparo.js`, `S/pistola.js` |
-| Sin fin | `J/SINFIN.md`; hammer: `J/MARTILLO.md`; levels 1–3 teach: `J/LECCIONES.md` |
+| Sin fin | `J/SINFIN.md`; zones: `J/ZONAS.md`; hammer: `J/MARTILLO.md`; lessons: `J/LECCIONES.md` |
 | Sonido | `S/sonido.js`, `J/audio/` |
 | Página | `S/{menu,marcador,teclas,carrera,fantasma}.js`, `J/{estilo.css,repeticion.js}`, verifier, registrations |
 
-A file starting with «PROVISORIO» is a stand-in: its owner **replaces it
-whole** and wins any conflict in it.
+«PROVISORIO» at the top = stand-in: its owner **replaces it whole**.
 
 `npm run build:filo` → `J/filo.js` (ESM, everything inside, levels too). It is
 committed: rebuild after any change (`npm run build` does it and stamps `?v=`). `npm run test:filo` runs `tests/filo*.test.cjs`.

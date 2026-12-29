@@ -18,39 +18,68 @@ const VIAS = { baja: 4, media: 6, alta: 7 }; // tramos de vía que se repiten ha
 const MENUDO = { baja: 3, media: 3, alta: 4 }; // en cuántos va lo menudo (durmientes, marcos, cañerías): más allá de 140 m mide menos de un punto
 const PIEL = { baja: 384, media: 768, alta: 768 };
 
+/* Un mundo por zona de «Sin fin» (los demás niveles tienen uno solo). Todos
+   comparten los materiales (`U`), las texturas comunes y este envoltorio: los
+   otros módulos se quedan con `ctx.mundo` y no notan el cambio.
+     trae(id)   baja en segundo plano lo de esa ciudad, sin armarla
+     pon(id)    la arma si falta y la deja a la vista (promesa); la anterior se
+                esconde; al armar otra se suelta la que no sea la primera.
+                `null` = ninguna. */
 export function crea(ctx) {
-  const suelta = []; let m = null; // m: el mundo de verdad, o las cajas grises si el nivel no tiene malla
-  const yo = { luces: [], entorno: null, U: MAT.crea(), destello() {}, espejo() {}, piso: () => 0, fuerza: () => 0,
-    cuadro(e, dt, a) { m?.cuadro?.(e, dt, a); }, calidad(c) { m?.calidad?.(c); }, evento(ev, e) { m?.evento?.(ev, e); }, reinicia(e) { m?.reinicia?.(e); }, ajusta(q) { m?.ajusta?.(q); }, suelta() { m?.suelta?.(); for (const s of suelta) s.dispose(); } };
-  yo.listo = (async () => {
-    const chica = ctx.calidad === 'baja' ? 'm/' : '', r = await fetch(ctx.url(`niveles/${chica}${ctx.nivel}.json`)).catch(() => null);
-    if (!r || !r.ok) { m = gris.crea(ctx); return; }
-    m = await arma(ctx, { ...await r.json(), chica }, yo, suelta);
-  })();
+  const comun = { tex: new Map() }, bajado = new Map(), armado = new Map(); let m = null, puesto; // m: el mundo de verdad, o las cajas grises si no tiene malla
+  const NADA = { luces: [], destello() {}, espejo() {}, piso: () => 0, fuerza: () => 0, lluvia: null, torres: null };
+  const yo = { ...NADA, entorno: null, U: MAT.crea(),
+    cuadro(e, dt, a) { m?.cuadro?.(e, dt, a); }, calidad(c) { m?.calidad?.(c); }, evento(ev, e) { m?.evento?.(ev, e); }, reinicia(e) { m?.reinicia?.(e); }, ajusta(q) { m?.ajusta?.(q); },
+    suelta() { for (const w of armado.values()) w.fuera(); armado.clear(); for (const t of comun.tex.values()) t.then(x => x.dispose()); comun.jun?.suelta(); comun.jr?.suelta(); for (const s of comun.suelta || []) s.dispose(); },
+    trae(id) { if (!bajado.has(id)) bajado.set(id, baja(ctx, id, comun).catch(e => { bajado.delete(id); throw e; })); return bajado.get(id); },
+    get puesto() { return puesto; }, hay: id => id === null || armado.has(id),
+    async pon(id) {
+      if (id === puesto) return;
+      if (id !== null && !armado.has(id)) {
+        const D = await yo.trae(id), suelta = [], G = new THREE.Group(), da = { U: yo.U }; bajado.delete(id); ctx.escena.add(G);
+        for (const [k, w] of armado) if (k === ctx.nivel) w.G.visible = false; else { w.fuera(); armado.delete(k); }   // además de la primera, una a la vez
+        const w = D ? await arma(ctx, D, da, suelta, comun, G) : ctx.trazado.tramos ? gris.viva(ctx, G) : gris.crea(ctx); delete da.U;
+        armado.set(id, { w, da, G, fuera() { w.suelta?.(); G.removeFromParent(); for (const s of suelta) s.dispose(); } });
+      }
+      puesto = id; Object.assign(yo, NADA, id !== null && armado.get(id).da); m = id === null ? null : armado.get(id).w;
+      for (const [k, w] of armado) w.G.visible = k === id; armado.get(id)?.w.alPoner?.(); m?.calidad?.(ctx.calidad);
+    } };
+  yo.listo = yo.pon(ctx.nivel);
   return yo;
 }
 
-async function arma(ctx, J, yo, suelta) {
-  const { escena, camara, render, url } = ctx, U = yo.U, MUDA = J.rangos ? mudanza(J.aparte, J.sectores.length) : null; if (MUDA) J.corona = [0, -640]; // «Sin fin»
-  let cal = ctx.calidad, hecho = 0;
-  const NCAP = MAT.CAPAS.length, total = NCAP * 2 + 6 + J.sectores.length * 2 + 1, { chica } = J, // en el celular se baja todo a mitad de tamaño (chico.py)
-    avisa = t => ctx.carga?.(.05 + .85 * ++hecho / total, t || 'Encendiendo la ciudad');
-  const T = async (ruta, o = {}) => {
+/* Todo lo que se baja de una ciudad. Las texturas de `tex/` son de todas; una
+   ciudad puede traer las suyas con `tex: {letrero: 'ruta', …}` en su .json. */
+async function baja(ctx, id, comun) {
+  const { url } = ctx, chica = ctx.calidad === 'baja' ? 'm/' : '', r = await fetch(url(`niveles/${chica}${id}.json`)).catch(() => null); if (!r || !r.ok) return null; // en el celular se baja todo a mitad de tamaño (chico.py)
+  const J = await r.json(), NCAP = MAT.CAPAS.length, total = NCAP * 2 + 6 + J.sectores.length * 2 + 1, suya = []; let hecho = 0;
+  const avisa = t => ctx.carga?.(.05 + .85 * ++hecho / total, t || 'Encendiendo la ciudad');
+  const lee = async (ruta, o = {}) => {
     const b = await (await fetch(url(ruta.replace('/', '/' + chica)))).blob(), i = await createImageBitmap(b, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
     const t = new THREE.Texture(i); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.anisotropy = o.aniso ?? 8; if (o.repite) t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    if (o.liso) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; } t.needsUpdate = true; if (!o.temp) suelta.push(t); avisa(); return t;
+    if (o.liso) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; } t.needsUpdate = true; avisa(); return t;
   };
-  const [bin, pano, ruido, cuartos, letrero, calco, colores, relieves, luzs, dirs] = await Promise.all([
-    fetch(url(`niveles/${chica}${J.id}.bin`)).then(r => r.arrayBuffer()).then(b => { avisa(); return unzlibSync(new Uint8Array(b)); }),
-    T('tex/pano.webp', { liso: true }), T('tex/ruido.webp', { temp: true }), T('tex/cuartos.webp'), T('tex/letrero.webp', { aniso: 16 }), T('tex/calco.webp'),
-    Promise.all(MAT.CAPAS.map(n => T(`tex/${n}_c.webp`, { temp: true, liso: true }))), Promise.all(MAT.CAPAS.map(n => T(`tex/${n}_n.webp`, { temp: true, liso: true }))),
+  const T = (ruta, o) => { const p = lee(ruta, o); p.then(t => suya.push(t), () => {}); return p; };
+  const C = (nombre, o) => { const ruta = J.tex?.[nombre] || `tex/${nombre}.webp`; if (J.tex?.[nombre]) return T(ruta, o); if (!comun.tex.has(ruta)) comun.tex.set(ruta, lee(ruta, o)); return comun.tex.get(ruta); };
+  const pieles = comun.pieles ||= [Promise.all(MAT.CAPAS.map(n => lee(`tex/${n}_c.webp`, { liso: true }))), Promise.all(MAT.CAPAS.map(n => lee(`tex/${n}_n.webp`, { liso: true }))), lee('tex/ruido.webp')];
+  const [bin, pano, cuartos, letrero, calco, colores, relieves, ruido, luzs, dirs] = await Promise.all([
+    fetch(url(`niveles/${chica}${J.id}.bin`)).then(q => q.arrayBuffer()).then(b => { avisa(); return new Uint8Array(b); }),
+    C('pano', { liso: true }), C('cuartos'), C('letrero', { aniso: 16 }), C('calco'), ...pieles,
     Promise.all(J.sectores.map((_, k) => T(`niveles/${J.id}-${k}.webp`, { liso: true, aniso: 2 }))), Promise.all(J.sectores.map((_, k) => T(`niveles/${J.id}-${k}d.webp`, { liso: true, aniso: 1 }))),
   ]);
-  const jun = MAT.junta(render, colores, relieves, PIEL[cal]); suelta.push({ dispose: jun.suelta });
-  const jr = MAT.junta(render, [ruido], [ruido], 512); suelta.push({ dispose: jr.suelta });
-  U.tPiel.value = jun.piel; U.tRel.value = jun.relieve; U.tCuartos.value = cuartos; U.tLetrero.value = letrero; U.tCalco.value = calco;
-  U.tRuido.value = await capaSuelta(render, jr.relieve, suelta);
-  escena.fog = null; camara.far = 2400; camara.updateProjectionMatrix();
+  return { J, bin, pano, cuartos, letrero, calco, colores, relieves, ruido, luzs, dirs, suya };
+}
+
+async function arma(ctx, D0, yo, suelta, comun, escena) {
+  const { camara, render } = ctx, real = ctx.escena, { J, pano, cuartos, letrero, calco, luzs, dirs } = D0, bin = unzlibSync(D0.bin), U = yo.U, MUDA = J.rangos ? mudanza(J.aparte, J.sectores.length) : null; if (MUDA) J.corona = [0, -640]; // «Sin fin»
+  let cal = ctx.calidad; suelta.push(...D0.suya);
+  if (!comun.jun) {
+    comun.jun = MAT.junta(render, D0.colores, D0.relieves, PIEL[cal]); comun.jr = MAT.junta(render, [D0.ruido], [D0.ruido], 512); comun.suelta = [];
+    comun.ruido = await capaSuelta(render, comun.jr.relieve, comun.suelta); for (const t of [...D0.colores, ...D0.relieves, D0.ruido]) t.dispose(); comun.pieles = [[], [], null];
+  }
+  const alPoner = () => { U.tPiel.value = comun.jun.piel; U.tRel.value = comun.jun.relieve; U.tCuartos.value = cuartos; U.tLetrero.value = letrero; U.tCalco.value = calco; U.tRuido.value = comun.ruido; real.environment = yo.entorno; U.uApaga.value = 0; };
+  alPoner();
+  real.fog = null; camara.far = 2400; camara.updateProjectionMatrix();
 
   // ---------- cielo y brillos generales ----------
   const NEGRO = new THREE.WebGLCubeRenderTarget(4, { type: THREE.HalfFloatType }); suelta.push(NEGRO);
@@ -58,9 +87,9 @@ async function arma(ctx, J, yo, suelta) {
     fragmentShader: `uniform sampler2D t;uniform float uR,uG,uK,uApaga;varying vec3 d;void main(){vec3 n=normalize(d);vec2 u=vec2(fract((atan(n.x,-n.z)-uG)/6.2831853+.5),asin(n.y)/3.14159265+.5);vec3 c=textureLod(t,u,0.).rgb;c=min(c*c*c*8.,vec3(1.3));float nube=smoothstep(-.05,.35,n.y);if(uApaga<0.){float e=uApaga-cameraPosition.z;c*=mix(1.,.07,smoothstep(-.25,.45,n.z)*smoothstep(75.,25.,e))*mix(.5,1.,smoothstep(3.,26.,e));}gl_FragColor=vec4(c*uK*(1.+uR*nube*5.)+vec3(.10,.11,.16)*uR*nube*(.3+c.b*3.),1.);}` }));
   CIELO.renderOrder = -10; CIELO.frustumCulled = false; escena.add(CIELO); suelta.push(CIELO.geometry, CIELO.material);
   const mips = { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter };
-  function cubo(p, lado, solo) { const rt = new THREE.WebGLCubeRenderTarget(lado, mips), cc = new THREE.CubeCamera(.05, 2300, rt); suelta.push(rt); cc.position.copy(p); escena.add(cc); cc.update(render, escena); escena.remove(cc); return rt; }
+  function cubo(p, lado, solo) { const rt = new THREE.WebGLCubeRenderTarget(lado, mips), cc = new THREE.CubeCamera(.05, 2300, rt); suelta.push(rt); cc.position.copy(p); real.add(cc); const otros = real.children.filter(q => q !== escena && q !== cc && q.visible && !q.isCamera); for (const q of otros) q.visible = false; cc.update(render, real); real.remove(cc); for (const q of otros) q.visible = true; return rt; }
   const cieloC = cubo(new THREE.Vector3(0, 4, 0), 128);
-  { const P = new THREE.PMREMGenerator(render), e = P.fromCubemap(cieloC.texture); P.dispose(); suelta.push(e); escena.environment = yo.entorno = e.texture; }
+  { const P = new THREE.PMREMGenerator(render), e = P.fromCubemap(cieloC.texture); P.dispose(); suelta.push(e); real.environment = yo.entorno = e.texture; }
 
   // ---------- sectores ----------
   const SEC = J.sectores.map((s, k) => sector(s, k, bin));
@@ -208,7 +237,8 @@ async function arma(ctx, J, yo, suelta) {
     reinicia(e) { if (MUDA && e?.inf) acomoda(e); if (PAL) { const B = PAL.geometry.attributes.b; for (let i = 3; i < B.array.length; i += 4) B.array[i] = -99; B.needsUpdate = true; } },
     ajusta(a) { tranquilo = !!a.tranquilo; },
     calidad(c) { cal = c; U.uCal.value = { baja: 0, media: 1, alta: 2 }[c]; LL.geometry.setDrawRange(0, LLUEVE[c] * 2); },
-    suelta() { escena.environment = null; },
+    alPoner,
+    suelta() { if (real.environment === yo.entorno) real.environment = null; },
   };
   W.calidad(cal); return W;
 }
