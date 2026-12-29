@@ -428,13 +428,26 @@
       pintaEstela(dt);
       if (apunta || (bot && bot.muestra)) pintaMira();
     }
+    if (ver && fase !== "menu" && ver.h === hVis) {
+      for (const o of ver.obst) if (o.a > ver.movs) V.obstaculo(c, o, T, 0.42 + 0.12 * Math.sin(T * 5)); // los que aparecen después de este golpe
+      if (poniendo && punto) {
+        V.obstaculo(c, { p: poniendo, x: punto[0], y: punto[1] }, T, punto[2] ? 0.8 : 0.3);
+        const q = V.proy(punto[0], punto[1], M.suelo0(H, punto[0], punto[1]));
+        c.beginPath();
+        c.arc(q[0], q[1], M.TRAMPAS[poniendo].r + 0.16, 0, 6.3);
+        c.strokeStyle = punto[2] ? "#7dff9b" : "#ff5a5a";
+        c.lineWidth = 0.06;
+        c.stroke();
+      }
+    }
     const L = V.piezas(k, T, m, bolas);
     if (ver && fase !== "menu")
       bolas.forEach((b, i) => {
         const turno = !anim && i === ver.bolaT && ver.fase === "jugando" && (fase === "listo" || fase === "vuelo");
         if (b.d ? !(b.cae > 0) : !(b.en || turno)) return;
         const p = V.proy(b.x, b.y, b.z),
-          R = 0.135,
+          mal = anim ? (i === anim.i ? anim.S.de : "") : turno ? ver.pesa : "", // la trampa que lleva encima
+          R = 0.135 * (mal === "gigante" ? 1.8 : mal === "chica" ? 0.62 : 1),
           g = giros[i] || (giros[i] = { m: [1, 0, 0, 0, 1, 0, 0, 0, 1], p });
         if (Math.hypot(p[0] - g.p[0], p[1] - g.p[1]) < 1) g.m = W.rueda3(g.m, p[0] - g.p[0], p[1] - g.p[1], R);
         g.p = p; // la bola rueda de verdad: gira lo que avanzó
@@ -485,6 +498,7 @@
       c.fillStyle = "#8fe0ff30";
       c.fillRect(0, 0, an, al);
     }
+    pintaNiebla();
     pintaRotulo(bolas);
     if (confeti.length) pintaConfeti(dt);
   }
@@ -503,6 +517,20 @@
     c.textAlign = "center";
     c.textBaseline = "middle";
     c.fillText(t, x, y + 1);
+  }
+  /* «Niebla»: solo se ve un círculo alrededor de la bola. La ve quien la sufre, y solo mientras apunta. */
+  function pintaNiebla() {
+    const si = ver && ver.pesa === "niebla" && fase === "listo" && esMio();
+    $("mapita").classList.toggle("nublado", !!si);
+    if (!si) return;
+    const b = foco(),
+      p = aPantalla(V.proy(b.x, b.y, b.z)),
+      r = 2.1 * cam.q,
+      g = c.createRadialGradient(p[0], p[1], r * 0.45, p[0], p[1], r);
+    g.addColorStop(0, "#d9e2ec00");
+    g.addColorStop(1, "#d9e2ecfa");
+    c.fillStyle = g;
+    c.fillRect(0, 0, an, al);
   }
   function pintaEstela(dt) {
     for (const e of estela) e.a -= dt * 1.5;
@@ -630,10 +658,18 @@
     }
     return { P, fin };
   }
+  /* «Mareo»: el golpe sale hacia donde apunta la flecha en ese instante, y la flecha se mece sola. */
+  const sufre = p => !!ver && ver.pesa === p && esMio();
+  function mece(t) {
+    if (!sufre("mareo")) return t;
+    const a = 0.24 * Math.sin(T * 2.1) + 0.09 * Math.sin(T * 3.7);
+    return Object.assign({}, t, { dx: t.dx * Math.cos(a) - t.dy * Math.sin(a), dy: t.dx * Math.sin(a) + t.dy * Math.cos(a) });
+  }
   function pintaMira() {
-    const t = apunta || bot.muestra;
+    if (apunta && sufre("ciego")) return;
+    const t = apunta ? mece(apunta) : bot.muestra;
     if (t.f < 0.02) return;
-    const r = ruta({ dx: t.dx, dy: t.dy, f: t.f, p: apunta ? poder : t.p }, ver.bolaT),
+    const r = ruta({ dx: t.dx, dy: t.dy, f: t.f, p: apunta ? poder : t.p, d: ver.pesa }, ver.bolaT),
       n = r.P.length,
       y = -0.108;
     for (let i = 1; i < n; i++) {
@@ -657,7 +693,8 @@
     // flecha y aro de fuerza alrededor de la bola
     const b = foco(),
       p = V.proy(b.x, b.y, b.z),
-      u = V.vec(apunta.dx, apunta.dy),
+      t = mece(apunta),
+      u = V.vec(t.dx, t.dy),
       f = apunta.f,
       col = colF(f),
       y = p[1] - 0.108;
@@ -668,6 +705,15 @@
       x2 = p[0] + u[0] * l,
       y2 = y + u[1] * l,
       n = [-u[1], u[0]];
+    if (sufre("ciego")) {
+      // a ciegas: queda el aro de fuerza, sin flecha
+      c.beginPath();
+      c.arc(p[0], y, 0.29, -Math.PI / 2, -Math.PI / 2 + 6.283 * f);
+      c.strokeStyle = col;
+      c.lineWidth = 0.09;
+      c.stroke();
+      return;
+    }
     c.beginPath();
     c.moveTo(x1 + n[0] * 0.05, y1 + n[1] * 0.05);
     c.lineTo(x2 + n[0] * 0.08, y2 + n[1] * 0.08);
@@ -744,9 +790,161 @@
       return `<button type="button" data-p="${p}" aria-pressed="${si}" title="${d.nombre}: ${d.que} (tecla ${i + 1})" aria-label="${d.nombre}: ${d.que}" style="--c:${W.PODER[p][0]}"><img src="${ficha(p)}" alt=""></button>`;
     }).join("");
   }
+  /* ---- trampas y obstáculos ----
+     Se lanzan cuando uno quiera, también en turno ajeno o con la bola rodando.
+     `poniendo`: el obstáculo que espera un toque en la pista; `punto`: dónde está el dedo y si ahí se puede. */
+  let poniendo = "",
+    punto = null,
+    abierta = "", // la trampa cuya lista de rivales está abierta
+    avisadas = 0; // cuántos lanzamientos ya se anunciaron
+  /* La bola de la persona que tiene el aparato (con varias personas en el mismo, la del turno). */
+  function miBola() {
+    if (!G || !ver || ver.fase !== "jugando" || G.mirando) return -1;
+    const h = G.js.filter(j => !j.bot),
+      u = ONLINE ? G.yo : h.length === 1 ? h[0].uid : esMio() ? ver.turno : "";
+    return est.fuera[u] ? -1 : ver.bolas.findIndex(b => b.uids.includes(u));
+  }
+  function misMalas() {
+    const i = miBola();
+    if (i < 0) return [];
+    const L = ver.malas[i].slice();
+    for (const l of est.lanzadas.slice(ver.lanzadas.length)) if (l.i === i) L.splice(L.indexOf(l.p), 1); // las recién lanzadas ya no están
+    return L;
+  }
+  const quienTira = i => (ONLINE ? G.yo : G.js.filter(j => !j.bot).length === 1 ? G.js.find(j => !j.bot).uid : ver.bolas[i].uids.includes(ver.turno) ? ver.turno : ver.bolas[i].uids[0]);
+  const rivales = i => ver.bolas.map((_, q) => q).filter(q => q !== i && !(ver.bolas[q].eq && ver.bolas[q].eq === ver.bolas[i].eq) && ver.bolas[q].uids.some(u => !est.fuera[u]) && !est.cae[q] && !(est.h + 1 >= est.pista.length && est.fis[q].d)); // quien ya terminó el último hoyo no tiene próximo turno
+  const nomBola = q => (ver.variante === "alterno" ? "Equipo " + ver.bolas[q].eq : jug(ver.bolas[q].uids[0]).nombre);
+  function cierraTrampas() {
+    poniendo = abierta = "";
+    punto = null;
+    pintaTrampas();
+    estado();
+  }
+  /* Tocar una trampa: con un solo rival se lanza; con varios se elige; un obstáculo espera un toque en la pista. */
+  function usaTrampa(p) {
+    if (!misMalas().includes(p)) return;
+    const era = poniendo || abierta;
+    cierraTrampas();
+    if (era === p) return;
+    if (M.TRAMPAS[p].pone) {
+      if (est.h !== hVis) return;
+      poniendo = p;
+      S.suena("clic");
+      cartel(`${M.TRAMPAS[p].ico} ${M.TRAMPAS[p].nombre}<small>${M.TRAMPAS[p].que}. Toca la pista donde lo quieres.</small>`, "", 1500);
+    } else {
+      const L = rivales(miBola());
+      if (!L.length) return cartel("Ahora no hay a quién lanzársela", "", 1200);
+      if (L.length === 1) return lanza(p, L[0]);
+      abierta = p;
+      S.suena("clic");
+    }
+    pintaTrampas();
+    estado();
+  }
+  function lanza(p, a) {
+    const i = miBola();
+    cierraTrampas();
+    if (i < 0) return;
+    S.suena("trampa");
+    escribe({ t: "trampa", uid: quienTira(i), p, a });
+    pintaTrampas();
+  }
+  /* Del dedo a la pista: se afina con la altura del suelo. */
+  function apuntaObst(s) {
+    const o = centro(),
+      u = cam.x + (s[0] - o[0]) / cam.q,
+      v = cam.y + (s[1] - o[1]) / cam.q;
+    let w = V.mundo(u, v, 0);
+    for (let i = 0; i < 3; i++) w = V.mundo(u, v, M.suelo0(H, w[0], w[1]));
+    const x = Math.round(w[0] * 100) / 100,
+      y = Math.round(w[1] * 100) / 100;
+    punto = [x, y, est.h === hVis && M.puedePoner(H, est.fis, est.obst, poniendo, x, y)];
+  }
+  function ponObst() {
+    if (!poniendo || !punto) return;
+    if (!punto[2]) {
+      S.suena("pena");
+      cartel("Ahí no se puede<small>Ni pegado a una bola, ni al hoyo, ni en el agua</small>", "malo", 1300);
+      return;
+    }
+    const p = poniendo,
+      [x, y] = punto,
+      i = miBola();
+    cierraTrampas();
+    if (i < 0) return;
+    S.suena("pone");
+    tiembla(15);
+    escribe({ t: "trampa", uid: quienTira(i), p, x, y, h: est.h });
+    pintaTrampas();
+  }
+  /* Un bot (o quien juega con mando) lanza sin apuntar: a un rival al azar, o en el camino de su bola. */
+  function lanzaSola(i, p, uid) {
+    if (!M.TRAMPAS[p].pone) {
+      const L = rivales(i);
+      if (L.length) escribe({ t: "trampa", uid, p, a: L[Math.floor(Math.random() * L.length)] });
+      return !!L.length;
+    }
+    const L = ver.bolas.map((_, q) => q).filter(q => q !== i && !(ver.bolas[q].eq && ver.bolas[q].eq === ver.bolas[i].eq) && est.fis[q].en && !est.fis[q].d);
+    if (!L.length || est.h !== hVis) return false;
+    const b = est.fis[L[Math.floor(Math.random() * L.length)]];
+    for (const l of [2, 2.6, 1.6, 3.4, 4.4]) {
+      const [x, y] = B.adelante(H, b.x, b.y, l, b.z, mundo.b).map(v => Math.round(v * 100) / 100);
+      if (M.puedePoner(H, est.fis, est.obst, p, x, y)) {
+        escribe({ t: "trampa", uid, p, x, y, h: est.h });
+        return true;
+      }
+    }
+    return false;
+  }
+  function pintaTrampas() {
+    const x = $("trampas"),
+      L = fase === "menu" || fase === "vuelo" || fase === "tabla" || fase === "fin" ? [] : misMalas(),
+      R = abierta && L.includes(abierta) ? rivales(miBola()) : [],
+      firma = [L.join(), poniendo, abierta, R.join()].join("|");
+    if (poniendo && !L.includes(poniendo)) {
+      poniendo = "";
+      punto = null;
+    }
+    x.classList.toggle("der", $("mapita").classList.contains("izq") && !$("mapita").hidden);
+    if (x.dataset.f === firma) return;
+    x.dataset.f = firma;
+    x.hidden = !L.length;
+    let puesta = false;
+    $("t-fichas").innerHTML = L.map((p, i) => {
+      const d = M.TRAMPAS[p],
+        si = !puesta && (p === poniendo || p === abierta);
+      if (si) puesta = true;
+      return `<button type="button" data-t="${p}" aria-pressed="${si}" title="${d.nombre}: ${d.que} (tecla ${i + 4})" aria-label="${d.nombre}: ${d.que}" style="--c:${W.PODER[p][0]}"><img src="${ficha(p)}" alt=""></button>`;
+    }).join("");
+    $("rivales").hidden = !R.length;
+    $("rivales").innerHTML = R.length
+      ? `<p>${M.TRAMPAS[abierta].ico} ¿A quién?</p>` + R.map(q => `<button type="button" data-a="${q}" style="--c:${colorDe(q)}"><i></i><span translate="no">${esc(nomBola(q))}</span></button>`).join("")
+      : "";
+  }
+  /* Cuenta en pantalla lo que se acaba de lanzar. */
+  function anunciaTrampas() {
+    const L = ver.lanzadas;
+    if (L.length <= avisadas) {
+      avisadas = L.length;
+      return;
+    }
+    const l = L[L.length - 1],
+      d = M.TRAMPAS[l.p],
+      yo = miBola(),
+      de = ONLINE && l.uid === G.yo ? "Tú" : jug(l.uid).nombre;
+    avisadas = L.length;
+    if (salta) return;
+    if (l.i !== yo || G.js.filter(j => !j.bot).length > 1) S.suena(d.pone ? "pone" : "trampa");
+    cartel(
+      `${d.ico} ${d.nombre}<small><span translate="no">${esc(de)}</span> → ${d.pone ? "la pista, por una vuelta" : l.a === yo ? "tú, en tu próximo turno" : `<span translate="no">${esc(nomBola(l.a))}</span>`}</small>`,
+      l.a === yo && l.i !== yo ? "malo" : "",
+      1500
+    );
+  }
   function pega(t) {
     // ¡el golpe!
     if (fase !== "listo" || !ver || t.f < 0.02) return;
+    t = mece(t);
     const l = Math.hypot(t.dx, t.dy),
       j = {
         t: "tiro",
@@ -949,6 +1147,7 @@
     }
     if (e.e === "tope" || e.e === "salto") V.golpe(e.c, T);
     S.suena(e.e, e.v);
+    if (e.e === "rebotin") salpica([p[0], p[1] - 0.1], 12, ["#ff4f7a", "#ffffff"], 1.8, 0, 0.05, 0.45);
     if (e.e === "muro" && e.v > 1.2) salpica([p[0], p[1] - 0.1], 5, "#ffffff", 0.9, 0, 0.035, 0.3);
     else if (e.e === "arena") salpica(p, 14, ["#f4dca0", "#d8b56a"], 1.1, 4, 0.045, 0.5);
     else if (e.e === "tope" || e.e === "movil") salpica([p[0], p[1] - 0.1], 12, ["#ffe14d", "#ff7ac0", "#ffffff"], 1.8, 0, 0.05, 0.45);
@@ -957,7 +1156,8 @@
       salpica([p[0], p[1] - 0.2], 26, ["#ffe14d", "#fff6c0"], 2, 3, 0.06, 0.8);
       cartel(G.js.length > 1 ? "⭐ ¡Estrella!<small>Si empatan en golpes, gana quien tenga más</small>" : "⭐ ¡Estrella!", "oro", 1500);
     } else if (e.e === "poder") {
-      const d = M.PODERES[e.p],
+      const mala = M.TRAMPAS[e.p],
+        d = mala || M.PODERES[e.p],
         mia = e.i === A.i && !jug(A.e.ultimo.uid).bot && (!ONLINE || A.e.ultimo.uid === G.yo);
       salpica([p[0], p[1] - 0.25], 28, [W.PODER[e.p][0], "#ffffff"], 2, 2, 0.06, 0.8);
       const nuevo = mia && !vistos.has(e.p); // la explicación, solo la primera vez que recoges cada uno
@@ -965,7 +1165,7 @@
         vistos.add(e.p);
         guarda("poderes", [...vistos].join());
       }
-      cartel(nuevo ? `${d.ico} ${d.nombre}<small>${d.que}. Tócalo abajo antes de pegar.</small>` : `${d.ico} ${d.nombre}`, "oro", nuevo ? 2400 : 800);
+      cartel(nuevo ? `${d.ico} ${d.nombre}<small>${d.que}. ${mala ? "Tócala cuando quieras usarla" : "Tócalo abajo antes de pegar"}.</small>` : `${d.ico} ${d.nombre}`, "oro", nuevo ? 2400 : 800);
     } else if (e.e === "salva") {
       salpica(p, 24, ["#ff9138", "#ffffff", "#bfefff"], 1.8, 5, 0.06, 0.8);
       cartel("🛟 ¡Salvado!", "bien", 1000);
@@ -1037,7 +1237,7 @@
     hVis = h;
     carga(ver.pista[h][0], ver.pista[h][1]);
     fis = ver.h === h ? ver.fis : fis;
-    mundo = ver.h === h ? ver.mundo : { b: {}, e: -1, p: {} };
+    mundo = ver.h === h ? ver.mundo : { b: {}, e: -1, p: {}, o: [] };
   }
   /* Presentación del hoyo: en un mapa grande se ve entero primero y después la cámara baja a la salida. */
   let vuelo = 0;
@@ -1096,7 +1296,10 @@
       if (G.js.length > 1) {
         S.suena("turno");
         if (ONLINE) tiembla(25);
-        cartel(
+        if (ver.pesa) {
+          S.suena("trampa");
+          cartel(`${M.TRAMPAS[ver.pesa].ico} ${M.TRAMPAS[ver.pesa].nombre}<small>${M.TRAMPAS[ver.pesa].te}</small>`, "malo", 2300);
+        } else cartel(
           ONLINE || G.js.filter(q => !q.bot).length < 2 ? "¡Tu turno!" : "Juega " + `<span translate="no">${esc(j.nombre)}</span>`,
           "turno",
           900
@@ -1104,12 +1307,15 @@
       }
       ayuda();
     } else if (j.bot) {
-      const i = ver.bolaT,
+      const i = ver.bolaT;
+      /* a veces lanza una trampa antes de pegar */
+      if (ver.malas[i].length && Math.random() < 0.55) lanzaSola(i, ver.malas[i][0], j.uid);
+      const
         k0 = kVis() + (rapido || salta ? 0 : 100),
         eq = ver.equipos && (q => ver.bolas[q].eq === ver.bolas[i].eq),
         en = fis.map((b, q) => Object.assign({}, b, { en: b.en || q === i }));
       bot = {
-        g: B.plan(H, en, mundo, i, k0, j.nivel || "medio", Math.random, eq, rapido || salta ? 0.6 : 1.4, ver.bolsa[i]),
+        g: B.plan(H, en, mundo, i, k0, j.nivel || "medio", Math.random, eq, rapido || salta ? 0.6 : 1.4, ver.bolsa[i], ver.pesa),
         t: null,
         desde: T,
         muestra: null
@@ -1160,6 +1366,7 @@
   const difTxt = d => (d === 0 ? "E" : d > 0 ? "+" + d : "−" + -d); // como en la tele: E es «en el par»
   function hud() {
     if (!ver) return;
+    anunciaTrampas();
     const act = ver.golpesVis || ver.golpes;
     $("f-hoyo").textContent = hVis + 1 + "/" + ver.pista.length;
     $("f-nombre").innerHTML = esc(H.nombre) + "<small>" + ["", "🟢", "🟡", "🔴"][H.nv] + " Par " + H.par + "</small>";
@@ -1187,7 +1394,7 @@
               ? "Tú"
               : jug(u).nombre;
         const tot = f ? f.par : ver.tarjeta[i].reduce((a, v, h) => a + v - M.prepara(ver.pista[h][0], ver.pista[h][1]).par, 0);
-        return `<div role="listitem" class="jug${b.eq ? " de" + b.eq : ""}${t ? " va" : ""}${ido ? " ido" : ""}${fis[i] && fis[i].d ? " listo" : ""}" style="--c:${colorDe(i)}"><i></i><span translate="no">${esc(nom)}</span><b title="Golpes en este hoyo">${fis[i] && fis[i].d ? "✓" : ""}${act[i]}</b><em title="Total contra el par">${difTxt(tot)}</em></div>`;
+        return `<div role="listitem" class="jug${b.eq ? " de" + b.eq : ""}${t ? " va" : ""}${ido ? " ido" : ""}${fis[i] && fis[i].d ? " listo" : ""}" style="--c:${colorDe(i)}"><i></i><span translate="no">${esc(nom)}</span><b title="Golpes en este hoyo">${fis[i] && fis[i].d ? "✓" : ""}${act[i]}</b>${est.cae[i] ? `<u title="Le espera: ${M.TRAMPAS[est.cae[i]].nombre}">${M.TRAMPAS[est.cae[i]].ico}</u>` : ""}<em title="Total contra el par">${difTxt(tot)}</em></div>`;
       })
       .join("");
     /* Si no cabe, se achica por pasos: nombres recortados, sin el total, aún más angosto y, al final, sin nombres. */
@@ -1213,9 +1420,11 @@
         t += esMio()
           ? apunta && apunta.f < 0.02 // la fuerza no se escribe: la muestran la flecha y el aro de la bola
             ? "Suelta aquí para cancelar"
-            : poder
+            : poniendo
+              ? "Toca la pista"
+              : poder
               ? M.PODERES[poder].nombre + " listo"
-              : "Te toca"
+              : ver.pesa ? M.TRAMPAS[ver.pesa].ico + " " + M.TRAMPAS[ver.pesa].nombre : "Te toca"
           : "Juega " + jug(ver.turno).nombre + (jug(ver.turno).bot ? "…" : "");
     } else if (ONLINE && !ver) t = "Esperando la partida…";
     if (t !== ultEstado) {
@@ -1224,6 +1433,7 @@
       e.hidden = !t;
     }
     pintaBolsa();
+    pintaTrampas();
     $("b-rapido").hidden = ONLINE || !G || !G.js.some(j => j.bot) || fase === "menu";
     $("b-rapido").setAttribute("aria-pressed", String(rapido));
     $("b-salta").hidden =
@@ -1525,6 +1735,9 @@
   function comienza() {
     est = M.reducir(G.jugadas, G.js, G.o);
     ver = est;
+    avisadas = ver.lanzadas.length;
+    poniendo = abierta = "";
+    punto = null;
     anim = bot = apunta = null;
     confeti.length = 0;
     $("menu").hidden = true;
@@ -1583,6 +1796,7 @@
     if (fase === "menu" || !ver) return;
     e.preventDefault();
     if (fase === "vuelo") return saltaVuelo();
+    if (abierta) return cierraTrampas(); // un toque afuera cierra la lista
     try {
       cv.setPointerCapture(e.pointerId);
     } catch (_) {
@@ -1602,7 +1816,10 @@
       };
     } else if (dedos.size === 1) {
       const p = loc(e);
-      if (e.button === 2 || e.button === 1 || !(fase === "listo" && esMio() && enviado !== est.movs))
+      if (poniendo && !e.button) {
+        ini = { t: "pone", p };
+        apuntaObst(p);
+      } else if (e.button === 2 || e.button === 1 || !(fase === "listo" && esMio() && enviado !== est.movs))
         ini = { t: "mueve", p, x: cam.x, y: cam.y };
       else {
         ini = { t: "apunta", p };
@@ -1614,10 +1831,12 @@
     estado();
   });
   cv.addEventListener("pointermove", e => {
+    if (poniendo && !dedos.size) apuntaObst(loc(e)); // con ratón, el obstáculo sigue al cursor
     if (!dedos.has(e.pointerId) || !ini) return;
     dedos.set(e.pointerId, loc(e));
     const p = loc(e);
-    if (ini.t === "apunta" && apunta) {
+    if (ini.t === "pone" && poniendo) apuntaObst(p);
+    else if (ini.t === "apunta" && apunta) {
       apunta = deArrastre(p[0] - ini.p[0], p[1] - ini.p[1]);
       estado();
     } else if (ini.t === "mueve") {
@@ -1653,6 +1872,7 @@
       apunta = null;
       if (e.type === "pointerup" && t.f >= 0.02) pega(t);
     }
+    if (era === "pone" && e.type === "pointerup") ponObst();
     if (era === "dos" && dedos.size) {
       ini = null;
       return;
@@ -1687,7 +1907,8 @@
       return;
     }
     if (k === "Escape") {
-      if (apunta) {
+      if (poniendo || abierta) cierraTrampas();
+      else if (apunta) {
         apunta = tecl = null;
         ini = null;
         estado();
@@ -1696,6 +1917,7 @@
       return;
     }
     if (fase === "vuelo" && (k === " " || k === "Enter") && !e.repeat && $("hoja").hidden) return saltaVuelo();
+    if (/^[4-6]$/.test(k) && !e.repeat && $("hoja").hidden) return usaTrampa(misMalas()[k - 4]);
     if (fase !== "listo" || !esMio() || enviado === est.movs || !$("hoja").hidden) return;
     if (/^[1-3]$/.test(k) && !e.repeat) {
       elige(miBolsa()[k - 1]);
@@ -1728,6 +1950,12 @@
   $("poderes").addEventListener("click", e => {
     const b = e.target.closest("[data-p]");
     if (b) elige(b.dataset.p);
+  });
+  $("trampas").addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.t) usaTrampa(b.dataset.t);
+    else lanza(abierta, +b.dataset.a);
   });
   addEventListener("keyup", e => teclas.delete(e.key));
   addEventListener("blur", () => teclas.clear());
@@ -1876,6 +2104,12 @@
           const L = [...new Set(miBolsa())],
             i = L.indexOf(poder);
           if (L.length) elige(i + 1 < L.length ? L[i + 1] : poder);
+        },
+        /* LB lanza la primera trampa sin apuntar */
+        lb: () => {
+          const p = misMalas()[0],
+            i = miBola();
+          if (p) lanzaSola(i, p, quienTira(i));
         }
       },
       menu: () => fase === "menu" || fase === "fin" || fase === "tabla" || !$("hoja").hidden,
@@ -1884,6 +2118,7 @@
         ["stickL", "apuntar y fuerza"],
         ["a", "pegar"],
         ["rb", "elegir poder"],
+        ["lb", "lanzar trampa"],
         ["y", "tarjeta"],
         ["start", "opciones"]
       ]
@@ -1987,7 +2222,7 @@
   }
   /* Con una ventana abierta, Tab no se escapa a los botones de atrás. */
   new MutationObserver(() => {
-    for (const id of ["barra", "pie", "mapita"]) $(id).inert = !$("hoja").hidden;
+    for (const id of ["barra", "pie", "mapita", "trampas"]) $(id).inert = !$("hoja").hidden;
   }).observe($("hoja"), { attributes: true, attributeFilter: ["hidden"] });
   /* Lo que suena de fondo: la bola rodando y el viento que esté soplando cerca de ella. */
   function fondoSonoro() {

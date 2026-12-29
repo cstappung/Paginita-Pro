@@ -80,6 +80,25 @@ edit, `npm run build`.
 - Bots aim at them and spend them when the gain beats `GASTO`. Measured: the
   strokes per hole stay about the same with and without powers.
 
+## Trampas y obstáculos (debuffs, asked for by the owner)
+
+- `TRAMPAS` in `motor.js`; holes list them in `trampa: [[x, y, id]]` (1 easy,
+  2 normal, 3 expert). Own bag `est.malas` (3). Alone they do not come out.
+- Move `{t:"trampa", p, a}` (rival's ball number) or `{t:"trampa", p, x, y, h}`
+  for the ones with `pone`. **Allowed at any time, also out of turn**, and it
+  does not count as a turn (`movs`).
+- **It never changes the shot being aimed**: a trap waits in `est.cae` and
+  becomes `est.pesa` when that ball's next turn starts (one per victim); an
+  obstacle stands for the shots `a` ≤ `movs` < `z`, one round. That is what
+  makes the order of arrival by the network irrelevant. Keep it.
+- `ciego`, `mareo` and `niebla` live only in `juego.js` (`mece`, `pintaMira`,
+  `pintaNiebla`); bots pay them with a shakier hand (`mal` in `plan`).
+- The ball's radius is `b.R` (giant 0.2): never write `K.R` in a collision,
+  and the wall grid's margin must cover `R_GIGANTE`.
+- Active obstacles travel in the hole's world (`m.o`), so bots see them too.
+- The engine remembers shots by hash: a test that swaps `H.poderes` must use
+  a different `r` or it gets the old result.
+
 ## Adding or changing a hole
 
 1. Edit `campos.js`. Each world keeps **three holes per `nv`**, with three

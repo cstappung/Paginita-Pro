@@ -59,6 +59,21 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffe14d;outline-offse
 #pie #b-salta{width:auto;padding:0 14px;font-size:14px;font-weight:750;white-space:nowrap;background:#ffe14d;color:#26210a}
 #pie #b-salta:hover{background:#ffea85}
 #pie [hidden]{display:none}
+/* trampas: columna al costado, en la esquina que deja libre el mapita */
+#trampas{position:absolute;left:calc(10px + env(safe-area-inset-left));bottom:calc(64px + env(safe-area-inset-bottom));display:flex;align-items:flex-end;gap:8px;pointer-events:none}
+#trampas.der{left:auto;right:calc(10px + env(safe-area-inset-right));flex-direction:row-reverse}
+#t-fichas{display:flex;flex-direction:column;gap:6px}
+#trampas button{pointer-events:auto}
+#t-fichas button{width:46px;height:46px;border-radius:14px;padding:0;border:3px solid transparent;background:var(--v)}
+#t-fichas img{width:40px;height:40px;display:block;pointer-events:none}
+#t-fichas button[aria-pressed=true]{border-color:#ffe14d;box-shadow:0 0 18px var(--c)}
+#rivales{display:flex;flex-direction:column;gap:5px;background:#10141fee;border-radius:14px;padding:8px;max-height:46vh;overflow:auto;pointer-events:auto}
+#rivales p{margin:0 4px 2px;font-size:13px;font-weight:700}
+#rivales button{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border-radius:10px;background:#2b3a55;font-size:14px;font-weight:650;max-width:190px}
+#rivales button i{width:14px;height:14px;border-radius:50%;background:var(--c);flex:none}
+#rivales button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rivales[hidden],#trampas[hidden],[data-vista=menu] #trampas{display:none}
+.jug u{text-decoration:none;font-size:14px}
 #poderes{display:flex;gap:6px;flex:none}
 #pie #poderes button{width:46px;height:46px;border-radius:50%;padding:0;border:3px solid transparent;background:var(--v)}
 #poderes img{width:38px;height:38px;display:block;pointer-events:none}
@@ -225,3 +240,4 @@ tr.ido{opacity:.5}
 
 /* en el cartel amarillo la letra chica va oscura: blanca no se leía */
 #cartel.oro small{color:#4a3d08;opacity:1}
+#mapita.nublado{visibility:hidden}

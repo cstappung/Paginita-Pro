@@ -212,8 +212,10 @@
   }
 
   /* Va cediendo el paso (`yield`) y al final devuelve { dx, dy, f, k }. */
-  function* plan(H, bolas, mundo, yo, k0, nivel, azar, equipo, espera, bolsa) {
-    const N = NIVELES[nivel] || NIVELES.medio,
+  function* plan(H, bolas, mundo, yo, k0, nivel, azar, equipo, espera, bolsa, mal) {
+    const N0 = NIVELES[nivel] || NIVELES.medio,
+      peor = { ciego: 3.5, mareo: 3, niebla: 2 }[mal] || 1, // las trampas de pantalla: al bot le tiembla más la mano
+      N = Object.assign({}, N0, { angulo: N0.angulo * peor, fuerza: N0.fuerza * (peor > 1 ? 1.6 : 1) }),
       b = bolas[yo],
       cands = [];
     const parte = falta(H, b.x, b.y, b.z, mundo.b || {});
@@ -250,7 +252,7 @@
       dx = Math.round((dx / l) * 1e5) / 1e5;
       dy = Math.round((dy / l) * 1e5) / 1e5;
       f = Math.round(Math.max(0.02, Math.min(1, f)) * 1000) / 1000;
-      const S = M.simula(H, bolas, mundo, yo, { dx, dy, f, k, p }, M.HZ * 11),
+      const S = M.simula(H, bolas, mundo, yo, { dx, dy, f, k, p, d: mal }, M.HZ * 11),
         q = S.bolas[yo];
       let v = q.d ? -10 : falta(H, q.x, q.y, q.z, S.m.b); // cuánto faltaría después de este golpe
       if (q.out) v = parte + 4; // al agua: golpe perdido y castigo

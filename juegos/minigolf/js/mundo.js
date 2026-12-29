@@ -2978,6 +2978,61 @@
         poder(c, p[0], y, 0.27, q.p);
       });
     };
+    /* Un obstáculo puesto por alguien. `a`: opacidad (los que todavía no empiezan van transparentes). */
+    V.obstaculo = function (c, o, t, a) {
+      const p = proy(o.x, o.y, alto(o.x, o.y)),
+        R = M.TRAMPAS[o.p].r;
+      c.save();
+      c.translate(p[0], p[1]);
+      c.globalAlpha = a == null ? (o.u === 1 ? 0.72 + 0.28 * Math.sin(t * 7) : 1) : a; // en su último golpe parpadea
+      if (o.p === "barro") {
+        c.beginPath();
+        for (let i = 0; i <= 24; i++) {
+          const w = (i * TAU) / 24,
+            q = R * (0.95 + 0.09 * Math.sin(w * 3 + 1) + 0.05 * Math.sin(w * 5));
+          c.lineTo(Math.cos(w) * q, Math.sin(w) * q);
+        }
+        c.fillStyle = "#4a2f1c";
+        c.fill();
+        c.lineWidth = 0.05;
+        c.strokeStyle = "#7a5230";
+        c.stroke();
+        el(c, -0.18, -0.16, 0.16, 0.07, "#8c6240");
+        for (let i = 0; i < 3; i++) {
+          const q = (t * 0.6 + i / 3) % 1;
+          el(c, [0.2, -0.22, 0.05][i], [0.1, 0.18, -0.28][i], 0.02 + q * 0.06, 0.02 + q * 0.05, "#a87a50");
+        }
+      } else if (o.p === "tope") {
+        el(c, 0.05, 0.07, R * 1.1, R, "#0005");
+        caj(c, -R, -0.24, 2 * R, 0.26, 0.05, "#8d1230");
+        el(c, 0, 0, R, R * 0.86, "#8d1230");
+        el(c, 0, -0.24, R, R * 0.9, "#ff3f5f");
+        el(c, 0, -0.26, R * 0.68, R * 0.6, "#fff");
+        el(c, 0, -0.27, R * 0.4, R * 0.35, "#ff3f5f");
+      } else {
+        el(c, 0.06, 0.12, R * 1.15, R * 0.8, "#0005");
+        caj(c, -R, -0.42, 2 * R, 0.42 + R * 0.7, 0.07, "#7d3018");
+        caj(c, -R, -0.5, 2 * R, R * 1.25, 0.07, "#e07a4a");
+        c.strokeStyle = "#f6d5bd";
+        c.lineWidth = 0.035;
+        c.beginPath();
+        for (const y of [-0.3, -0.14]) {
+          c.moveTo(-R + 0.04, y);
+          c.lineTo(R - 0.04, y);
+        }
+        for (const [x, y] of [
+          [0, -0.46],
+          [-0.17, -0.3],
+          [0.17, -0.3],
+          [0, -0.14]
+        ]) {
+          c.moveTo(x, y);
+          c.lineTo(x, y + 0.13);
+        }
+        c.stroke();
+      }
+      c.restore();
+    };
     const i0 = s => s.t === "agua";
     const TONO = [
       ["#ff9f1c", "#ffd166"],
@@ -3202,6 +3257,7 @@
     const giros = {};
     V.piezas = function (k, t, m, bolas) {
       const L = [];
+      for (const o of (m && m.o) || []) L.push({ s: o.p === "barro" ? -1e9 : proy(o.x, o.y, alto(o.x, o.y))[1] + 0.05, f: c => V.obstaculo(c, o, t) });
       for (const o of H.cosas) {
         if (o.t === "molino") {
           L.push(edificio(o, k, t, bolas));
@@ -4062,14 +4118,103 @@
     salto: ["#4fcf5f", "#1f7f3a"],
     burbuja: ["#ff9138", "#b9500f"],
     tiempo: ["#2fc4e8", "#11718f"],
-    cohete: ["#ff5fb8", "#a32273"]
+    cohete: ["#ff5fb8", "#a32273"],
+    /* trampas: rombo oscuro con borde de color */
+    gigante: ["#ff6b5e", "#2a1f3d"],
+    chica: ["#ffd23f", "#2a1f3d"],
+    ciego: ["#c792ff", "#2a1f3d"],
+    mareo: ["#7dff7a", "#2a1f3d"],
+    jabon: ["#7fe3ff", "#2a1f3d"],
+    niebla: ["#c9d6e6", "#2a1f3d"],
+    muro: ["#ff9a5c", "#2a1f3d"],
+    tope: ["#ff4f7a", "#2a1f3d"],
+    barro: ["#c48a55", "#2a1f3d"]
   };
+  function trampa(c, tipo, k) {
+    c.save();
+    c.rotate(Math.PI / 4);
+    caj(c, -0.8, -0.8, 1.6, 1.6, 0.3, "#10141f");
+    caj(c, -0.76, -0.76, 1.52, 1.52, 0.27, k[0]);
+    caj(c, -0.62, -0.62, 1.24, 1.24, 0.18, k[1]);
+    c.restore();
+    c.fillStyle = c.strokeStyle = k[0];
+    c.lineCap = c.lineJoin = "round";
+    c.lineWidth = 0.13;
+    c.beginPath();
+    if (tipo === "gigante") {
+      el(c, 0, 0, 0.46, 0.46, k[0]);
+      el(c, -0.15, -0.17, 0.12, 0.1, "#fff");
+    } else if (tipo === "chica") {
+      el(c, 0, 0, 0.13, 0.13, k[0]);
+      for (let i = 0; i < 4; i++) {
+        // flechas que aprietan hacia el centro
+        c.rotate(TAU / 4);
+        c.moveTo(-0.13, -0.5);
+        c.lineTo(0, -0.33);
+        c.lineTo(0.13, -0.5);
+      }
+      c.stroke();
+    } else if (tipo === "ciego") {
+      c.moveTo(-0.48, 0);
+      c.quadraticCurveTo(0, -0.5, 0.48, 0);
+      c.quadraticCurveTo(0, 0.5, -0.48, 0);
+      c.moveTo(-0.38, 0.4);
+      c.lineTo(0.38, -0.4);
+      c.stroke();
+      el(c, 0, 0, 0.13, 0.13, k[0]);
+    } else if (tipo === "mareo") {
+      for (let i = 0; i <= 40; i++) {
+        const w = i * 0.36,
+          q = 0.04 + i * 0.0115;
+        c.lineTo(Math.cos(w) * q, Math.sin(w) * q);
+      }
+      c.stroke();
+    } else if (tipo === "jabon") {
+      caj(c, -0.42, 0, 0.84, 0.36, 0.14, k[0]);
+      el(c, -0.2, -0.22, 0.14, 0.14, "#fff");
+      el(c, 0.12, -0.3, 0.19, 0.19, k[0]);
+      el(c, 0.36, -0.12, 0.09, 0.09, "#fff");
+    } else if (tipo === "niebla") {
+      for (const [x, y, l] of [
+        [-0.3, -0.26, 0.5],
+        [-0.46, 0, 0.92],
+        [-0.24, 0.26, 0.56]
+      ]) {
+        c.moveTo(x, y);
+        c.lineTo(x + l, y);
+      }
+      c.stroke();
+    } else if (tipo === "muro") {
+      for (const [x, y, w] of [
+        [-0.42, -0.36, 0.38],
+        [0.02, -0.36, 0.4],
+        [-0.42, -0.1, 0.2],
+        [-0.18, -0.1, 0.38],
+        [0.24, -0.1, 0.18],
+        [-0.42, 0.16, 0.38],
+        [0.02, 0.16, 0.4]
+      ])
+        caj(c, x, y, w, 0.21, 0.03, k[0]);
+    } else if (tipo === "tope") {
+      el(c, 0, 0, 0.44, 0.44, k[0]);
+      el(c, 0, 0, 0.29, 0.29, "#fff");
+      el(c, 0, 0, 0.15, 0.15, k[0]);
+    } else {
+      el(c, 0, 0.12, 0.5, 0.25, k[0]);
+      el(c, -0.12, -0.24, 0.1, 0.14, k[0]);
+      el(c, 0.18, -0.34, 0.07, 0.1, k[0]);
+    }
+  }
   function poder(c, x, y, R, tipo) {
     const k = PODER[tipo];
     if (!k) return;
     c.save();
     c.translate(x, y);
     c.scale(R, R);
+    if (M.TRAMPAS[tipo]) {
+      trampa(c, tipo, k);
+      return c.restore();
+    }
     el(c, 0, 0.09, 1.08, 1.08, "#10141f99");
     el(c, 0, 0, 1.06, 1.06, "#ffffff");
     el(c, 0, 0, 0.92, 0.92, k[1]);

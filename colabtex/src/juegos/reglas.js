@@ -1270,6 +1270,20 @@ const REGLAS = {
         "⏱️ <b>Congelar</b>: todo lo que se mueve se queda quieto durante tu golpe.",
         "🚀 <b>Cohete</b>: más velocidad, y ni la arena, ni el barro, ni el viento te frenan."
       ])],
+      ["Las trampas", "Las fichas con forma de <b>rombo oscuro</b> son para molestar a los rivales. Se guardan aparte (<b>caben 3</b>) y las lanzas <b>cuando quieras</b>, aunque no sea tu turno: toca la ficha y elige a quién. Le cae en su <b>próximo turno</b> y dura un golpe. Cada bola puede tener solo una esperando." + lista([
+        "🎈 <b>Bola gigante</b>: choca con todo y solo entra al hoyo despacio.",
+        "🐜 <b>Bola pulga</b>: sale más lenta y el viento se la lleva.",
+        "🙈 <b>Sin mira</b>: pega sin ver la flecha ni la línea de puntos.",
+        "😵 <b>Mareo</b>: la puntería se mece sola de lado a lado.",
+        "🧼 <b>Jabón</b>: la bola resbala y casi no frena.",
+        "🌫️ <b>Niebla</b>: solo se ve lo que está al lado de la bola."
+      ])],
+      ["Los obstáculos", "También son rombos. Toca la ficha y después <b>el lugar de la pista</b> donde lo quieres. Aparece cuando termina el golpe de ese momento y <b>dura una vuelta</b>. Ojo: a ti también te molesta." + lista([
+        "🧱 <b>Muro</b>: hay que rodearlo.",
+        "🔴 <b>Rebotín</b>: lanza lejos a la bola que lo toque.",
+        "🟤 <b>Charco pegajoso</b>: frena en seco.",
+        "No se puede poner pegado a una bola, a la salida, al hoyo ni a la boca de un tubo."
+      ])],
       ["Para jugar solo", "El juego suelto (<code>juegos/minigolf/</code>) se juega contra bots o con más personas en el mismo aparato, sin sala ni cuenta."]
     ]
   },

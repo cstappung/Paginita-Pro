@@ -68,6 +68,25 @@
   };
   const BOLSA = 3;
   const esPoder = p => Object.prototype.hasOwnProperty.call(PODERES, p);
+  /* Las trampas: también se recogen en la pista, pero se le lanzan a un rival cuando uno quiera (jugada `trampa`).
+     Le caen en su PRÓXIMO turno, nunca en el golpe que ya está apuntando: así da igual en qué orden lleguen por la red.
+     Las que tienen `pone` son obstáculos: se ponen en la pista y duran una vuelta (un golpe por bola).
+     `que` lo lee quien la lanza y `te`, quien la sufre. «Sin mira», «Mareo» y «Niebla» solo cambian la pantalla. */
+  const TRAMPAS = {
+    gigante: { nombre: "Bola gigante", ico: "🎈", que: "Su bola crece: choca con todo y le cuesta entrar al hoyo", te: "Tu bola creció: solo entra al hoyo despacito" },
+    chica: { nombre: "Bola pulga", ico: "🐜", que: "Su bola se achica: sale lenta y el viento se la lleva", te: "Tu bola se achicó: pega más fuerte" },
+    ciego: { nombre: "Sin mira", ico: "🙈", que: "Pega sin ver la flecha ni la línea de puntos", te: "Este golpe es a ciegas: sin flecha ni puntos" },
+    mareo: { nombre: "Mareo", ico: "😵", que: "La puntería se le mece de lado a lado", te: "Tu puntería se mece: suelta en el momento justo" },
+    jabon: { nombre: "Jabón", ico: "🧼", que: "Su bola resbala y casi no frena", te: "Tu bola resbala: pega más suave" },
+    niebla: { nombre: "Niebla", ico: "🌫️", que: "Solo ve lo que está al lado de su bola", te: "Solo ves lo que está al lado de tu bola" },
+    muro: { nombre: "Muro", ico: "🧱", que: "Un bloque que hay que rodear", pone: true, r: 0.36 },
+    tope: { nombre: "Rebotín", ico: "🔴", que: "Lanza lejos a la bola que lo toque", pone: true, r: 0.3 },
+    barro: { nombre: "Charco pegajoso", ico: "🟤", que: "Frena en seco a la bola que pase", pone: true, r: 0.6 }
+  };
+  const esTrampa = p => Object.prototype.hasOwnProperty.call(TRAMPAS, p);
+  const R_GIGANTE = 0.2, // radios de la bola con trampa
+    R_CHICA = 0.065;
+  const radioCon = d => (d === "gigante" ? R_GIGANTE : d === "chica" ? R_CHICA : K.R);
   const dificultadDe = o => (Object.prototype.hasOwnProperty.call(DIFICULTADES, o && o.dificultad) ? o.dificultad : "normal");
 
   /* ---------- 2. matemática determinista ---------- */
@@ -315,7 +334,7 @@
       sup: [],
       cosas: [],
       estrella: D.estrella || null,
-      poderes: (D.poder || []).map(p => ({ x: p[0], y: p[1], p: p[2] }))
+      poderes: (D.poder || []).concat(D.trampa || []).map(p => ({ x: p[0], y: p[1], p: p[2] }))
     };
     /* zonas */
     for (const f of D.zonas) {
@@ -534,7 +553,7 @@
         }); // y qué piezas alcanzan hasta aquí
         for (const m of H.muros) {
           const p = cerca(m.ax, m.ay, m.bx, m.by, cx, cy);
-          if (largo(p[0] - cx, p[1] - cy) < 0.36 + 0.16 + (m.rr || 0)) c.m.push(m);
+          if (largo(p[0] - cx, p[1] - cy) < 0.36 + R_GIGANTE + 0.01 + (m.rr || 0)) c.m.push(m);
         }
         for (const Z of H.zonas) {
           let borde = false;
@@ -699,7 +718,7 @@
      ("objeto,bola": cada bola puede recoger cada objeto una vez por hoyo, así nadie se queda sin). */
   const bola = (x, y, z) => ({ x, y, z, vx: 0, vy: 0, vz: 0, q: true, aire: false, en: false, d: false, out: false, r: -1, s: 0, rv: 0 });
   function nuevaSim(H, bolas, m, k) {
-    return { H, k: k | 0, n: 0, bolas, m: { b: Object.assign({}, m && m.b), e: (m && m.e) != null ? m.e : -1, p: Object.assign({}, m && m.p) }, ev: [], po: "", k0: k | 0 };
+    return { H, k: k | 0, n: 0, bolas, m: { b: Object.assign({}, m && m.b), e: (m && m.e) != null ? m.e : -1, p: Object.assign({}, m && m.p), o: (m && m.o) || [] }, ev: [], po: "", de: "", k0: k | 0 };
   }
   /* Da el golpe a la bola `i`. Lo que ya la estaba tocando (un aspa quieta encima) no la empuja hasta soltarse. */
   function golpea(S, i, t) {
@@ -707,7 +726,9 @@
       l = largo(t.dx, t.dy) || 1,
       f = t.f < 0 ? 0 : t.f > 1 ? 1 : t.f;
     S.po = esPoder(t.p) ? t.p : ""; // el poder gastado en este golpe
-    const v = (K.VMIN + (K.VMAX - K.VMIN) * f * (0.45 + 0.55 * f)) * (S.po === "cohete" ? 1.3 : 1); // curva: más precisión en los golpes cortos
+    S.de = esTrampa(t.d) ? t.d : ""; // y la trampa que le lanzaron a quien pega
+    b.R = radioCon(S.de);
+    const v = (K.VMIN + (K.VMAX - K.VMIN) * f * (0.45 + 0.55 * f)) * (S.po === "cohete" ? 1.3 : 1) * (S.de === "chica" ? 0.75 : 1); // curva: más precisión en los golpes cortos
     b.vx = (t.dx / l) * v;
     b.vy = (t.dy / l) * v;
     b.vz = 0;
@@ -723,6 +744,8 @@
     }
     S.quien = i;
     S.ign = {};
+    /* una bola que quedó dentro de un obstáculo recién puesto sale sin chocar */
+    S.m.o.forEach((o, q) => S.bolas.forEach((z, j) => z.en && !z.d && largo(z.x - o.x, z.y - o.y) < o.r + z.R && (S.ign["o" + q + "," + j] = 1)));
     for (const c of S.H.cosas)
       if (esMovil(c))
         for (let j = 0; j < S.bolas.length; j++) {
@@ -733,7 +756,7 @@
   function toca(c, b) {
     if (!c.on) return false;
     const p = cerca(c.x - c.ux * c.L, c.y - c.uy * c.L, c.x + c.ux * c.L, c.y + c.uy * c.L, b.x, b.y);
-    return largo(b.x - p[0], b.y - p[1]) < c.rr + K.R;
+    return largo(b.x - p[0], b.y - p[1]) < c.rr + (b.R || K.R);
   }
   const avisa = (S, e, b, v, x) =>
     S.ev.push(Object.assign({ e, i: S.bolas.indexOf(b), n: S.n, v: v || 0, x: b.x, y: b.y, z: b.z }, x || {}));
@@ -830,7 +853,8 @@
     const H = S.H,
       k = relojDe(S),
       po = j === S.quien ? S.po : "",
-      R = K.R;
+      de = j === S.quien ? S.de : "",
+      R = b.R || K.R;
     let ax = 0,
       ay = 0,
       sx = 0,
@@ -847,6 +871,13 @@
         b.sup = sup;
       }
       roce = ROCE[sup] || ROCE.pasto;
+      if (de === "jabon") roce = Math.min(roce, 0.4);
+      for (const o of S.m.o)
+        if (o.p === "barro" && largo(b.x - o.x, b.y - o.y) < o.r && Math.abs(b.z - o.z) < 0.4) {
+          roce = Math.max(roce, 9);
+          if (b.sup !== "charco") avisa(S, "arena", b, largo(b.vx, b.vy));
+          b.sup = "charco";
+        }
       if (po === "cohete") roce = Math.min(roce, ROCE.pasto);
       if (S.n % 24 === 0) {
         b.oa = b.ob || [b.x, b.y, b.z]; // rastro de suelo firme para el salvavidas: el de hace un ratito, no el borde mismo
@@ -871,8 +902,9 @@
       } else if (c.t === "viento") {
         const v = po === "cohete" ? 0 : sopla(c, k);
         if (v && dentro(c.poli, b.x, b.y)) {
-          ax += c.ux * c.f * gana * v;
-          ay += c.uy * c.f * gana * v;
+          const q = de === "chica" ? 1.8 : 1; // la bola pulga vuela con cualquier brisa
+          ax += c.ux * c.f * gana * v * q;
+          ay += c.uy * c.f * gana * v * q;
           arrastra = arrastra || (gana > 0 && c.f > roce);
         }
       } else if (!b.aire && p.ok) {
@@ -1093,6 +1125,29 @@
         if (v > 0.25) avisa(S, "movil", b, v, { c: c.i });
       }
     }
+    /* obstáculos puestos por los jugadores */
+    for (let i = 0; i < S.m.o.length; i++) {
+      const o = S.m.o[i],
+        llave = "o" + i + "," + j,
+        dx = b.x - o.x,
+        dy = b.y - o.y,
+        d = largo(dx, dy);
+      if (o.p === "barro") continue;
+      if (d >= o.r + R) {
+        if (S.ign && S.ign[llave]) delete S.ign[llave];
+        continue;
+      }
+      if (po === "fantasma" || d < 1e-6 || (S.ign && S.ign[llave]) || Math.abs(b.z - o.z) > 0.55) continue;
+      const v = rebota(b, dx / d, dy / d, o.r + R - d, o.p === "tope" ? 0.8 : K.REBOTE, 0, 0);
+      if (o.p === "tope") {
+        const w = (b.vx * dx + b.vy * dy) / d;
+        if (w < 4.2) {
+          b.vx += (dx / d) * (4.2 - w);
+          b.vy += (dy / d) * (4.2 - w);
+        }
+        avisa(S, "rebotin", b, 4.2);
+      } else if (v > 0.25) avisa(S, "muro", b, v);
+    }
     /* estrella */
     if (H.estrella && S.m.e < 0) {
       const dx = b.x - H.estrella[0],
@@ -1119,7 +1174,7 @@
     if (d2 < H.boca * H.boca && b.z < H.hz + 0.12 && b.z > H.hz - 0.2) {
       const d = raiz2(d2),
         v = largo(b.vx, b.vy);
-      if (v < H.vhoyo * (po === "iman" ? 1.6 : 1) * (1 - (0.55 * d) / H.boca)) {
+      if (v < H.vhoyo * (po === "iman" ? 1.6 : 1) * (de === "gigante" ? 0.5 : 1) * (1 - (0.55 * d) / H.boca)) {
         b.d = true;
         b.q = true;
         b.vx = b.vy = b.vz = 0;
@@ -1162,7 +1217,7 @@
           dy = b.y - a.y,
           dz = b.z - a.z,
           d2 = dx * dx + dy * dy + dz * dz,
-          D = 2 * K.R;
+          D = (a.R || K.R) + (b.R || K.R);
         if (d2 >= D * D || d2 < 1e-9) continue;
         const d = largo(dx, dy);
         if (d < 1e-6) continue;
@@ -1220,6 +1275,7 @@
       b.lab = 0;
       b.tb = -1;
       b.oa = b.ob = null;
+      b.R = K.R;
     }
     S.bolas[i].en = true;
     golpea(S, i, t);
@@ -1339,6 +1395,21 @@
     }
     return mejor;
   }
+  /* ¿Se puede poner el obstáculo `p` en (x, y)? Lejos del hoyo, de la salida, de las bolas y de las bocas de los tubos. */
+  function puedePoner(H, bolas, puestos, p, x, y) {
+    if (!esTrampa(p) || !TRAMPAS[p].pone || ![x, y].every(v => typeof v === "number" && isFinite(v))) return false;
+    const r = TRAMPAS[p].r,
+      lejos = (a, b, d) => largo(x - a, y - b) >= r + d,
+      s = suelo(H, x, y, 99);
+    if (!s.ok || ["agua", "lava"].includes(superficie(H, s.Z, x, y))) return false;
+    return (
+      lejos(H.hoyo[0], H.hoyo[1], 0.8) &&
+      lejos(H.tee[0], H.tee[1], 0.7) &&
+      bolas.every(b => !b.en || b.d || lejos(b.x, b.y, 0.4)) &&
+      puestos.every(o => lejos(o.x, o.y, o.r + 0.3)) &&
+      H.cosas.every(c => !(c.t === "riel" || c.t === "salto" || c.t === "boton") || (lejos(c.x, c.y, 0.45) && (!c.sal || lejos(c.sal.x, c.sal.y, 0.45))))
+    );
+  }
   const equiposDe = (o, js) => (varianteDe(o) === "individual" ? null : Object.fromEntries(js.map((j, i) => [j.uid, EQUIPOS[i % 2]])));
 
   /* ¿Es un golpe bien formado? (La red puede traer cualquier cosa.) `r` es el reloj del mundo; no se llama `k`
@@ -1352,6 +1423,13 @@
     j.r >= 0 &&
     j.r < 2147483648 &&
     (j.p == null || esPoder(j.p));
+
+  /* ¿Es una trampa bien formada? A un rival: `a`, el número de su bola. Obstáculo: `x`, `y` y el hoyo `h`. */
+  const trampaValida = j =>
+    esTrampa(j.p) &&
+    (TRAMPAS[j.p].pone
+      ? [j.x, j.y].every(v => typeof v === "number" && isFinite(v) && Math.abs(v) < 1000) && Number.isInteger(j.h) && j.h >= 0 && j.h < 9
+      : Number.isInteger(j.a) && j.a >= 0 && j.a < 8);
 
   /* Memoria de golpes ya simulados (caben 1.400: la partida más larga posible, 8 jugadores × 9 hoyos × 13 golpes, son 936): la llave es todo lo que pasó antes, así repintar la sala no vuelve a simular la partida. */
   const memoria = new Map();
@@ -1406,6 +1484,11 @@
       golpes: bolas.map(() => 0),
       estrellas: bolas.map(() => 0),
       bolsa: bolas.map(() => []), // los poderes guardados de cada bola; pasan de un hoyo a otro
+      malas: bolas.map(() => []), // y las trampas
+      cae: bolas.map(() => ""), // la trampa que le espera a cada bola en su próximo turno (una como mucho)
+      pesa: "", // la que sufre ahora la bola del turno
+      obst: [], // obstáculos puestos: valen para los golpes `a` ≤ movs < `z`
+      lanzadas: [], // todo lo lanzado, en orden: la pantalla lo anuncia
       stats: Object.fromEntries(
         js.map(j => [j.uid, { golpes: 0, unos: 0, birdies: 0, agua: 0, estrellas: 0, choques: 0, rieles: 0, topes: 0, lejos: 0 }])
       ),
@@ -1418,12 +1501,26 @@
     const abre = () => {
       H = prepara(est.pista[est.h][0], est.pista[est.h][1]);
       mundo = { b: {}, e: -1, p: {} };
+      if (bolas.length < 2) H.poderes.forEach((q, i) => esTrampa(q.p) && (mundo.p[i + ",0"] = 1)); // sin rivales no hay trampas
+      est.obst = [];
+      refresca();
       fis = bolas.map(() => bola(H.tee[0], H.tee[1], H.tz));
       est.golpes = bolas.map(() => 0);
     };
+    /* Los obstáculos que están en pie para el golpe que viene; `u`: cuántos golpes les quedan. */
+    const refresca = () => {
+      est.obst = est.obst.filter(o => o.z > est.movs);
+      mundo = Object.assign({}, mundo, {
+        o: est.obst.filter(o => o.a <= est.movs).map(o => ({ p: o.p, x: o.x, y: o.y, z: o.alt, r: o.r, u: o.z - est.movs }))
+      });
+    };
     const lista = i => !vivos(bolas[i]).length || fis[i].d || est.golpes[i] >= H.tope; // esa bola ya terminó este hoyo
-    const pon = i => {
+    const pon = (i, igual) => {
       est.bolaT = i;
+      if (!igual) {
+        est.pesa = est.cae[i]; // empieza su turno: la trampa que le esperaba le cae ahora
+        est.cae[i] = "";
+      }
       const b = bolas[i],
         v = b.uids;
       for (let q = 0; q < v.length; q++) {
@@ -1519,7 +1616,7 @@
           continue;
         }
         if (est.turno === j.uid) {
-          if (vivos(bolas[est.bolaT]).length) pon(est.bolaT);
+          if (vivos(bolas[est.bolaT]).length) pon(est.bolaT, true);
           else sigue(est.bolaT);
         }
         continue;
@@ -1532,18 +1629,38 @@
         bolas[i].va++;
         est.movs++;
         est.desde = at + 1500;
+        refresca();
         hu = huella(hu, "t" + est.movs);
         est.ultimo = { n: est.movs, tarde: true, bola: i, uid: est.turno, h: est.h };
         sigue(i);
         if (est.h !== est.ultimo.h) est.desde += 11000;
         continue;
       }
+      if (j.t === "trampa") {
+        if (!trampaValida(j)) continue;
+        const i = bolas.findIndex(b => b.uids.includes(j.uid)),
+          q = est.malas[i].indexOf(j.p),
+          T = TRAMPAS[j.p];
+        if (q < 0) continue;
+        if (T.pone) {
+          if (j.h !== est.h || !puedePoner(H, fis, est.obst, j.p, j.x, j.y)) continue;
+          const a = est.movs + 1; // aparece cuando termine el golpe de ahora
+          est.obst.push({ p: j.p, x: j.x, y: j.y, r: T.r, alt: suelo0(H, j.x, j.y), a, z: a + Math.max(2, bolas.filter(b => vivos(b).length).length), i });
+        } else {
+          const r = bolas[j.a];
+          if (!r || j.a === i || (r.eq && r.eq === bolas[i].eq) || !vivos(r).length || est.cae[j.a]) continue;
+          est.cae[j.a] = j.p;
+        }
+        est.malas[i].splice(q, 1);
+        est.lanzadas.push({ p: j.p, i, uid: j.uid, a: T.pone ? -1 : j.a });
+        continue;
+      }
       if (j.t !== "tiro" || j.uid !== est.turno || !tiroValido(j) || (o.enLinea && !aTiempo(j.r, at))) continue;
       /* un golpe */
       const i = est.bolaT,
         B = bolas[i],
-        t = { dx: j.dx, dy: j.dy, f: j.f, k: j.r, p: est.bolsa[i].includes(j.p) ? j.p : "" }; // un poder que no se tiene no vale
-      hu = huella(hu, JSON.stringify([t.dx, t.dy, t.f, t.k, t.p]));
+        t = { dx: j.dx, dy: j.dy, f: j.f, k: j.r, p: est.bolsa[i].includes(j.p) ? j.p : "", d: est.pesa }; // un poder que no se tiene no vale
+      hu = huella(hu, JSON.stringify([t.dx, t.dy, t.f, t.k, t.p, t.d, mundo.o]));
       const llave = hu[0] + "." + hu[1] + "." + est.movs;
       const entra = fis.map((b, q) => Object.assign({}, b, { en: b.en && !b.d && vivos(bolas[q]).length > 0 && est.golpes[q] < H.tope })); // solo chocan las que siguen en juego
       let r = memoria.get(llave);
@@ -1566,8 +1683,9 @@
       if (t.p) est.bolsa[i].splice(est.bolsa[i].indexOf(t.p), 1);
       for (const e of r.ev)
         if (e.e === "poder") {
-          est.bolsa[e.i].push(e.p);
-          if (est.bolsa[e.i].length > BOLSA) est.bolsa[e.i].shift(); // bolsa llena: sale el más antiguo
+          const l = (esPoder(e.p) ? est.bolsa : est.malas)[e.i];
+          l.push(e.p);
+          if (l.length > BOLSA) l.shift(); // bolsa llena: sale el más antiguo
         }
       if (fis[i].out) {
         est.golpes[i] = Math.min(H.tope, est.golpes[i] + 1);
@@ -1593,6 +1711,7 @@
       }
       est.movs++;
       B.va++;
+      refresca();
       est.ultimo = {
         n: est.movs,
         uid: j.uid,
@@ -1710,6 +1829,10 @@
     EQUIPOS,
     tiroValido,
     PODERES,
+    TRAMPAS,
+    radioCon,
+    puedePoner,
+    trampaValida,
     BOLSA,
     relojDe,
     CAMPOS: C.CAMPOS
