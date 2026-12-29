@@ -4,13 +4,13 @@ Pedido de Pía (29 dic 2026): pasados los 5.000 m, y cada 5.000 m más, cambian 
 mapa, los enemigos y **lo que hay que aprender**. A los 30.000 la dificultad se
 queda fija y la carrera sigue. `J` = `juegos/club/filo/`, `S` = `colabtex/src/filo/`.
 
-| Metros | id | archivo | dueño |
+| Metros | id | archivo | notas |
 |---|---|---|---|
-| 0 | `sinfin` | `J/niveles/tramos.js` (Los Techos) | base |
-| 5.000 | `canales` | `J/zonas/canales.*` | hilo 5–10 |
-| 10.000 | `fundicion` (La Fundición) | `J/zonas/fundicion.*`; léase `J/zonas/FUNDICION.md` | hilo 10–15 |
-| 15.000 | `apagon` («La Penumbra») | `J/zonas/apagon.*`, notas en `J/PENUMBRA.md` | hilo 15–20 |
-| 20.000 | `corona`, sigue sin fin | `J/zonas/corona.*` | hilo 20–25 |
+| 0 | `sinfin` | `J/niveles/tramos.js` (Los Techos) | `J/SINFIN.md` |
+| 5.000 | `canales` (Los Canales) | `J/zonas/canales.*` | `J/CANALES.md` |
+| 10.000 | `fundicion` (La Fundición) | `J/zonas/fundicion.*` | `J/zonas/FUNDICION.md` |
+| 15.000 | `apagon` («La Penumbra») | `J/zonas/apagon.*` | `J/PENUMBRA.md` |
+| 20.000 | `corona` (La Corona), sigue sin fin | `J/zonas/corona.*` | `J/zonas/CORONA.md` |
 
 **Cada zona toca una línea de `J/zonas/indice.js` y una de `S/zonas/indice.js`;
 el resto son archivos propios.** Una línea `null` = todavía no está: la anterior
@@ -63,7 +63,7 @@ archivo: el que verifica corre varias carreras).
 
 | Función | Cuándo |
 |---|---|
-| `inicia(e)`, `sale(e)` | al entrar y salir de la zona |
+| `inicia(e)`, `sale(e)` | al entrar y salir de la zona (`sale` va después de `quita` de cada tramo) |
 | `pone(e, p, t)`, `quita(e, p, t)` | aparece o se va el tramo `t` puesto en `p.x, p.y, p.z` |
 | `junta(e)` | se rehicieron `e.trazado.cajas` y `e.cajas`: agrega aquí las tuyas a `e.cajas` |
 | `entra(e, p)` | empieza el tramo `p` |
@@ -105,7 +105,8 @@ en su `.json`. Se baja 1.500 m antes. Menos de 6 MB por zona; en pantalla, los l
   En la portada, quien ya llegó a una zona la puede practicar.
 - `tests/filo-zona-<id>.test.cjs`: el robot cruza cada tramo con cada arma; cada
   rival mata si no haces nada y muere si haces lo que pide; la semilla repetida da lo mismo.
-- `motor.VERSION` ya subió a 3 por las zonas: no lo subas mientras nada de esto esté publicado.
+- Publicadas las cuatro el 29 dic 2026 con `motor.VERSION` 3: desde ahí, cambiar un tramo o una regla pide subirlo.
+- `filo-zonas.test.cjs` cruza las cuatro compuertas de verdad, una tras otra: ahí se ve lo que una zona sola no muestra.
 
 ## La marca no tiene tope de 13 minutos
 

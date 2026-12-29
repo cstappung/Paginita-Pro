@@ -3497,6 +3497,10 @@ const porOmision = k => Object.fromEntries((OPCIONES[k] || []).map(o => [o.clave
    (juegos/prodrop/retos.js), que se abren dentro del abridor. */
 const ATAJO_RETOS = { ruta: "#cartas/retos", boton: "🏆 Desafío de plantilla" };
 const NOVEDADES = [
+  { id: "filozonas", color: "#ff7a2f", alta: "2026-12-29", titulo: "FILO: cuatro zonas nuevas",
+    gancho: "«Sin fin» cambia entero cada 5.000 metros", datos: [["4", "zonas nuevas"], ["13", "rivales nuevos"], ["🙃", "se corre por el techo"]],
+    lema: "Pasados los 5.000 metros la ciudad se termina y empieza otra cosa. Los Canales: colgarse de argollas sobre el agua. La Fundición: planchas que aparecen y desaparecen al compás. La Penumbra: un barrio sin luz donde alumbrar es un arma. Y La Corona, sobre las nubes, donde el techo también es piso. Llegar a cada una regala una vida, y después se puede practicar desde la portada.",
+    ruta: "#solo/filo", boton: "Correr", reglas: ["filo"], modo: "solo" },
   { id: "balneario", color: "#2fa8b8", alta: "2026-12-28", titulo: "La Ofrenda",
     gancho: "La gran misión del Balneario de Yemas 2", datos: [["4", "actos"], ["10.000", "monedas la primera vez"], ["🥚", "algo adentro"]],
     lema: "Cada última noche de verano, el pueblo le entregaba un huevo al mar. Hace treinta años alguien se negó. Una voz muy amable los guía por los altavoces: devolver la luz al faro, fabricar un arma con un rayo, atravesar el pueblo con el huevo, enfrentar a la Reina de la Marea. Ella no viene a comérselos. Viene a impedirlo.",

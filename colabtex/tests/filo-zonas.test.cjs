@@ -32,6 +32,14 @@ test('un rival de zona puede parar un golpe y sale a su manera', () => {
   e.x = m.x; e.y = m.y; e.z = m.z + 1.8; e.giro = 0; const ev = []; for (let k = 0; k < 40; k++) { M.paso(e, { tajo: k === 2, desliza: k < 2, giro: 0 }); ev.push(...e.ev.map(q => q.slice())); }
   assert.ok(ev.some(q => q[0] === 'tapa' && q[1] === i && q[2] === 'tajo')); assert.ok(m.vivo);
 });
+test('las cuatro zonas de verdad se cruzan una tras otra, y la prueba de la carrera da lo mismo', async () => {
+  for (let i = 1; i < ZONAS.length; i++) {      // al juntarlas, salir de una zona botaba el juego: `sale` borraba lo que `quita` todavía usa
+    const o = { semilla: 21, inmune: true, desde: i * 5000 - 200 }, e = M.crea(SF, o), r = R.crea(e.trazado), g = REP.graba(REP.MAX_SINFIN);
+    for (let k = 0; k < 120 * 200 && e.inf.metros < i * 5000 + 200; k++) { M.paso(e, g.paso(r.lee(e))); if (e.ev.some(q => ['tramo', 'revive', 'zona'].includes(q[0]))) r.ubica(e); }
+    assert.equal(e.inf.zona, i, ZONAS[i].id); assert.ok(e.inf.metros >= i * 5000 + 200, `${ZONAS[i].id}: ${e.inf.metros}`);
+    const f = await REP.rehaceSuave(M, SF, o, g.texto(), g.n); assert.ok(!f.error); assert.equal(f.est.inf.metros, e.inf.metros); assert.equal(f.est.x, e.x);
+  }
+});
 test('una zona que falta no corta la carrera, y la última no termina', () => {
   const e = M.crea(con(falsa().z), { semilla: 5, inmune: true, desde: 9900 }); assert.equal(e.inf.zona, 1); corre(e, 40); assert.ok(e.inf.metros > 10100); assert.equal(e.inf.zona, 1);
 });

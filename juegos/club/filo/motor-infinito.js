@@ -205,8 +205,8 @@
      listo. Lo llama motor.js, que después pone a quien juega en el comienzo. */
   function cambia(e) {
     const g = e.inf, T = e.trazado, limpio = cierraTramo(e); g.cruza = false;
-    if (e.reglas && e.reglas.sale) e.reglas.sale(e);
     for (const p of g.puestos) { for (const i of p.malos) { const m = e.malos[i]; m.vivo = false; m.sellado = true; } suelta(e, p); } g.puestos = [];
+    if (e.reglas && e.reglas.sale) e.reglas.sale(e);        // al final: `quita` de cada tramo todavía usa lo que `sale` borra
     zona(e, g.zona + 1); g.metros = max(g.metros, g.base); parte(e, g.n + 1, 0, 0);
     e.poder = 1; comb.guarda(e);
     e.ev.push(['zona', g.zona, T.zonas[g.zona].id]); premia(e, limpio);
