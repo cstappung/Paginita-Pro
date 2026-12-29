@@ -3521,7 +3521,7 @@ const ATAJO_RETOS = { ruta: "#cartas/retos", boton: "🏆 Desafío de plantilla"
 const NOVEDADES = [
   { id: "minigolf", color: "#2fae66", alta: "2026-12-29", titulo: "PRO GOLFITO",
     gancho: "Minigolf en seis mundos, 54 mapas y un solo palo", datos: [["54", "mapas"], ["6", "mundos"], ["1–8", "jugadores"]],
-    lema: "Pasa la bola entre las aspas de un molino, dispárala con un cañón pirata, salta un río de lava, aguanta el viento sobre el hielo o rodea un agujero negro. Solo contra bots, por turnos con tus amigos o en equipos, con mapas fáciles, normales y expertos.",
+    lema: "Pasa la bola entre las aspas de un molino, dispárala con un cañón pirata, salta un río de lava, aguanta el viento sobre el hielo o rodea un agujero negro. Recoge poderes por la pista (imán, cohete, fantasma…) y gástalos cuando más sirvan. ¿Va ganando tu amigo? Lánzale niebla, una bola gigante o ponle un muro en el camino. Solo contra bots, por turnos con tus amigos o en equipos, con mapas fáciles, normales y expertos.",
     ficha: "minigolf", juego: "minigolf", boton: "Jugar", reglas: ["minigolf"], modo: "multi", jugadores: "1–8 jugadores" },
   { id: "filozonas", color: "#ff7a2f", alta: "2026-12-29", titulo: "FILO: cuatro zonas nuevas",
     gancho: "«Sin fin» cambia entero cada 5.000 metros", datos: [["4", "zonas nuevas"], ["13", "rivales nuevos"], ["🙃", "se corre por el techo"]],

@@ -212,8 +212,10 @@
   }
 
   /* Va cediendo el paso (`yield`) y al final devuelve { dx, dy, f, k }. */
-  function* plan(H, bolas, mundo, yo, k0, nivel, azar, equipo, espera) {
-    const N = NIVELES[nivel] || NIVELES.medio,
+  function* plan(H, bolas, mundo, yo, k0, nivel, azar, equipo, espera, bolsa, mal) {
+    const N0 = NIVELES[nivel] || NIVELES.medio,
+      peor = { ciego: 3.5, mareo: 3, niebla: 2 }[mal] || 1, // las trampas de pantalla: al bot le tiembla más la mano
+      N = Object.assign({}, N0, { angulo: N0.angulo * peor, fuerza: N0.fuerza * (peor > 1 ? 1.6 : 1) }),
       b = bolas[yo],
       cands = [];
     const parte = falta(H, b.x, b.y, b.z, mundo.b || {});
@@ -234,12 +236,23 @@
           l = Math.sqrt(x * x + y * y);
         if (l > 0.3) miras.push([x / l, y / l]);
       }
-    const prueba = (dx, dy, f, k) => {
+    if (!bolsa || bolsa.length < M.BOLSA)
+      H.poderes.forEach((q, i) => {
+        // también los poderes que estén a mano y que no haya recogido
+        const x = q.x - b.x,
+          y = q.y - b.y,
+          l = Math.sqrt(x * x + y * y);
+        if (l > 0.3 && l < 7 && !(mundo.p && mundo.p[i + "," + yo])) miras.push([x / l, y / l]);
+      });
+    /* con poderes guardados, un tercio de los ensayos usa alguno; gastarlo «cuesta» GASTO, para no botarlo en un golpe cualquiera */
+    const GASTO = 1.1;
+    const prueba = (dx, dy, f, k, p) => {
+      if (p == null) p = bolsa && bolsa.length && azar() < 0.35 ? bolsa[Math.floor(azar() * bolsa.length)] : "";
       const l = Math.sqrt(dx * dx + dy * dy);
       dx = Math.round((dx / l) * 1e5) / 1e5;
       dy = Math.round((dy / l) * 1e5) / 1e5;
       f = Math.round(Math.max(0.02, Math.min(1, f)) * 1000) / 1000;
-      const S = M.simula(H, bolas, mundo, yo, { dx, dy, f, k }, M.HZ * 11),
+      const S = M.simula(H, bolas, mundo, yo, { dx, dy, f, k, p, d: mal }, M.HZ * 11),
         q = S.bolas[yo];
       let v = q.d ? -10 : falta(H, q.x, q.y, q.z, S.m.b); // cuánto faltaría después de este golpe
       if (q.out) v = parte + 4; // al agua: golpe perdido y castigo
@@ -248,11 +261,13 @@
           if (c.t === "puerta") {
             if (!mundo.b[c.id] && S.m.b[c.id]) v -= 6;
           }
+      if (p) v += GASTO;
+      if (!q.d && !q.out && (!bolsa || bolsa.length < M.BOLSA)) for (const e of S.ev) if (e.e === "poder" && e.i === yo) v -= 0.8; // recoger un poder también vale
       if (S.m.e === yo && mundo.e < 0) v -= 0.6; // la estrella vale un poquito
       bolas.forEach((o, i) => {
         if (i !== yo && o.en && !o.d && S.bolas[i].d && !(equipo && equipo(i))) v += 3;
       }); // no regalarle el hoyo a un rival
-      cands.push({ dx, dy, f, k, v });
+      cands.push({ dx, dy, f, k, v, p });
     };
     const kk = () => k0 + Math.floor(azar() * M.HZ * (espera || 1.4)) + 80; // cuándo pegar: dentro del próximo segundo y medio
     const pots = [0.12, 0.2, 0.3, 0.42, 0.55, 0.7, 0.86, 1];
@@ -282,7 +297,7 @@
         g = (azar() - 0.5) * 0.02,
         cx = M.cos(g),
         sy = M.sen(g);
-      prueba(c.dx * cx - c.dy * sy, c.dx * sy + c.dy * cx, c.f + (azar() - 0.5) * 0.09, c.k);
+      prueba(c.dx * cx - c.dy * sy, c.dx * sy + c.dy * cx, c.f + (azar() - 0.5) * 0.09, c.k, c.p);
       if (i % 2) yield;
     }
     cands.sort((a, b) => a.v - b.v);
@@ -301,6 +316,7 @@
       dy: Math.round((dy / l) * 1e5) / 1e5,
       f: Math.round(Math.max(0.02, Math.min(1, t.f * (1 + z() * N.fuerza))) * 1000) / 1000,
       k: t.k,
+      p: t.p,
       v: t.v
     };
   }

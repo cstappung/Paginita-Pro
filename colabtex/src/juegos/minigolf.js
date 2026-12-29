@@ -25,7 +25,8 @@ const OCUPADO_MAX = 26000;
 /* Lo que se deja pasar de cada jugada; null si no es una jugada del juego. */
 const CAMPOS = {
   arranca: () => ({}),
-  tiro: j => MGM.tiroValido(j) ? { dx: j.dx, dy: j.dy, f: j.f, r: j.r } : null,
+  tiro: j => MGM.tiroValido(j) ? { dx: j.dx, dy: j.dy, f: j.f, r: j.r, ...(j.p ? { p: j.p } : {}) } : null,
+  trampa: j => !MGM.trampaValida(j) ? null : MGM.TRAMPAS[j.p].pone ? { p: j.p, x: j.x, y: j.y, h: j.h } : { p: j.p, a: j.a },
   tarde: j => Number.isInteger(j.n) && j.n >= 0 ? { n: j.n } : null,
   piel: j => Number.isInteger(j.n) && j.n >= 0 && j.n < 32 ? { n: j.n } : null
 };
