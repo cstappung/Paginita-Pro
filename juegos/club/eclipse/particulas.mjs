@@ -1,3 +1,4 @@
+import { originalesListos, rivalOriginal } from './originales.mjs';
 // Una única textura dinámica para los destellos que pueden coincidir por millares.
 // Los avisos de peligro y los poderes se dibujan por encima a resolución completa.
 const particulas = Array.from({ length: 8 }, (_, k) =>
@@ -99,7 +100,10 @@ export const agrupable = (e, masivo) =>
   (masivo && e.tipo !== 3 && !e.mini && e.rango < 3 && e.tamano <= 48);
 export function dibujarTropa(g, j, zoom, x, y, soldado, bailes, vista) {
   const { width: w, height: h } = vista;
-  if (!campo || campo.width !== w || campo.height !== h) {
+  // En UHD la tropa usa el mismo banco de poses que los enemigos cercanos.
+  // No pasar por el lienzo de 533×300 cuando hay cientos de rivales.
+  const nativa = g.canvas.width >= 1280 && originalesListos(j.m);
+  if (!nativa && (!campo || campo.width !== w || campo.height !== h)) {
     campo = document.createElement('canvas');
     campo.width = w;
     campo.height = h;
@@ -110,7 +114,7 @@ export function dibujarTropa(g, j, zoom, x, y, soldado, bailes, vista) {
   const lado = Math.round(28 / zoom) * 2;
   const { m, t } = j,
     tipos = [];
-  destino.fill(0);
+  if (!nativa) destino.fill(0);
   for (const e of j.enemigos) {
     if (!agrupable(e, j.enemigos.length > 600)) continue;
     const dx = Math.round((x + e.x) / zoom) - lado / 2,
@@ -118,8 +122,6 @@ export function dibujarTropa(g, j, zoom, x, y, soldado, bailes, vista) {
     if (dx <= -lado || dy <= -lado || dx >= w || dy >= h) continue;
     const id = e.especie;
     const accion = e.carrera > t || t - e.ultimoAtaque < 8;
-    const clave = id * 200 + e.tamano * 2 + Number(accion);
-    const cuadros = (tipos[clave] ??= recortar(soldado(m, id, Math.round(e.tamano * 0.84), accion), lado));
     const fase =
       e.hielo > t
         ? 0
@@ -128,6 +130,17 @@ export function dibujarTropa(g, j, zoom, x, y, soldado, bailes, vista) {
             ? 3 - Math.min(3, Math.floor((e.carrera - t) / 5))
             : 4 + Math.floor((t - e.ultimoAtaque) / 2)
           : Math.floor((t * 8) / bailes[m][id].ritmo + e.id * 8) % 8;
+    if (nativa) {
+      const escala = Math.round(e.tamano * 0.84) / 40;
+      g.save();
+      g.translate(Math.round(e.x), Math.round(e.y));
+      g.scale(e.x > j.x ? -escala : escala, escala);
+      rivalOriginal(g, m, id, (accion ? 8 : 0) + fase);
+      g.restore();
+      continue;
+    }
+    const clave = id * 200 + e.tamano * 2 + Number(accion);
+    const cuadros = (tipos[clave] ??= recortar(soldado(m, id, Math.round(e.tamano * 0.84), accion), lado));
     const puntos = cuadros[fase + (e.x > j.x ? 8 : 0)];
     const inicio = dy * w + dx;
     if (dx >= 0 && dx + lado <= w && dy >= 0 && dy + lado <= h) {
@@ -140,6 +153,7 @@ export function dibujarTropa(g, j, zoom, x, y, soldado, bailes, vista) {
         if (a >= 0 && b >= 0 && a < w && b < h) destino[b * w + a] = puntos[i + 2];
       }
   }
+  if (nativa) return;
   escena.putImageData(datos, 0, 0);
   g.save();
   g.setTransform(1, 0, 0, 1, 0, 0);

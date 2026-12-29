@@ -338,21 +338,30 @@ function admite(j, id) {
 function gradoCarta(j, n, minimo) {
   const legendaria = probabilidad(j);
   const suerte = j.mod[13] * 0.01;
+  // v12 reparte 60/22/10/5/3. Suerte y Delfos quitan primero de común.
+  const actual = j.version >= 12;
+  const bono = 2 * suerte + (actual && j.efectosDe.era107 ? 0.1 : 0);
   const grado = n < legendaria ? 4
-    : n < legendaria + 0.07 + suerte ? 3
-    : n < 0.26 + 2 * suerte ? 2
-    : n < 0.55 + 2 * suerte ? 1 : 0;
+    : n < legendaria + (actual ? 0.05 : 0.07) + suerte ? 3
+    : n < (actual ? 0.18 : 0.26) + bono ? 2
+    : n < (actual ? 0.4 : 0.55) + bono ? 1 : 0;
   return Math.max(minimo, grado);
 }
-function sortear(j, fuente, anteriores = []) {
+const garantias = {
+  cofre: [1, 0, 0], arca: [2, 1, 0], altar: [1, 0, 0],
+  mini: [2, 0, 0], jefe: [3, 0, 0],
+};
+function sortear(j, p, anteriores = []) {
+  const fuente = p.tipo;
   const bolsa = reliquias.map((_, i) => i).filter((i) => admite(j, i));
   const nuevas = bolsa.filter((i) => !anteriores.includes(i));
   const opciones = [];
   for (let k = 0; k < 3 && bolsa.length; k++) {
     const base = nuevas.length ? nuevas : bolsa;
     const n = j.suerte();
-    const minimo =
-      j.version >= 9 && fuente === 'arca'
+    const minimo = j.version >= 12
+      ? (p.expedicion && k === 0 ? 4 : garantias[fuente]?.[k] ?? 0)
+      : j.version >= 9 && fuente === 'arca'
         ? [2, 1, 1][k]
         : j.version >= 9 && fuente === 'cofre'
           ? [j.compras >= 4 ? 2 : 1, 1, 0][k]
@@ -422,7 +431,7 @@ export function ofrece(j, p) {
   }
   j.oferta = p;
   j.opciones =
-    j.version < 9 && j.equipo.length === capacidadClasica ? [0, 1, 2] : (p.cartas ??= sortear(j, p.tipo));
+    j.version < 9 && j.equipo.length === capacidadClasica ? [0, 1, 2] : (p.cartas ??= sortear(j, p));
   if ((j.version >= 9 || j.equipo.length < capacidadClasica) && !p.sellos) grabar(j, p);
 }
 export function equipar(j, id, sello = null) {
@@ -476,7 +485,7 @@ export function elegirBotin(j, n) {
     const pos = n - 5;
     if (j.vetos.length >= 2) throw Error('Sin vetos');
     j.vetos.push(j.opciones[pos]);
-    j.opciones[pos] = sortear(j, p.tipo, j.opciones)[pos];
+    j.opciones[pos] = sortear(j, p, j.opciones)[pos];
     return;
   }
   if (n === 3 && j.dados > 0 && llena && j.efectosDe.rueda) {
@@ -488,7 +497,7 @@ export function elegirBotin(j, n) {
     j.dados--;
     if (j.efectosDe.rueda) j.vida = Math.min(j.max, j.vida + 12);
     if (j.efectosDe.era106) j.vida = Math.min(j.max, j.vida + 50);
-    j.opciones = p.cartas = sortear(j, p.tipo, j.opciones);
+    j.opciones = p.cartas = sortear(j, p, j.opciones);
     grabar(j, p);
     return;
   }
@@ -772,20 +781,26 @@ export function evento(j, aparece, tropa = 0) {
 
 // La tienda usa su propia semilla. Mirar el escaparate no altera el próximo cofre.
 function vitrina(j, p) {
-  const exclusivos = escaparate(j, p, reliquias.length);
-  const oferta = exclusivos.slice(0, 1);
+  const oferta = j.version >= 12 ? [] : escaparate(j, p, reliquias.length).slice(0, 1);
   let s =
     j.inicio ^
     Math.imul(p.x, 73856093) ^
     Math.imul(p.y, 19349663) ^
     Math.imul(rondaTienda(j) + 1, 0x9e3779b9);
-  const tomar = (minimo, afin) => {
+  const tomar = (minimo, afin, exclusiva = false) => {
     let libres = reliquias
       .map((_, i) => i)
       .filter((i) => admite(j, i) && !oferta.includes(i) && rareza(i) >= minimo);
     if (j.version >= 12) {
       s = (Math.imul(s, 22695477) + 1) >>> 0;
       const grado = gradoCarta(j, s / 4294967296, minimo);
+      // Primero se tira la calidad. Rotar seis exclusivas a partes iguales
+      // hacía que una de cada seis tiendas mostrara la Corona legendaria.
+      if (exclusiva) {
+        const especiales = reliquias.map((_, i) => i).filter((i) =>
+          i >= inicioExclusivos && rareza(i) === grado && !j.equipo.includes(i));
+        if (especiales.length) libres = especiales;
+      }
       const delGrado = libres.filter((i) => rareza(i) === grado);
       if (delGrado.length) libres = delGrado;
     }
@@ -796,6 +811,12 @@ function vitrina(j, p) {
     s = (Math.imul(s, 22695477) + 1) >>> 0;
     oferta.push(bolsa[Math.floor((s / 4294967296) * bolsa.length)]);
   };
+  if (j.version >= 12) {
+    tomar(0, false, true);
+    tomar(0, true);
+    tomar(1, false);
+    return oferta;
+  }
   if (!oferta.length) tomar(1, false);
   tomar(1, true);
   tomar(2, false);

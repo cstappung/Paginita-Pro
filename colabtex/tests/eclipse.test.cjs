@@ -135,7 +135,7 @@ test('El cofre cobra una sola vez y al regresar no regala otra tirada', async ()
   assert.equal(j.compras, 1);
   const jefe = { tipo: 'jefe' };
   ofrece(j, jefe);
-  assert.equal(rareza(j.opciones[0]), 4);
+  assert.ok(rareza(j.opciones[0]) >= 3);
 });
 test('Los 55 conjuntos tienen claves propias y las Espuelas mejoran la voltereta', async () => {
   const { crear, paso } = await motor;
@@ -1643,8 +1643,8 @@ test('Una partida con 500 cofres no agota las cartas ni repite sellos o resurrec
     ofrece(j, p);
     assert.equal(new Set(j.opciones).size, 3);
     assert.ok(j.opciones.every((id) => Number.isInteger(id) && id >= 0 && id < 159));
-    assert.ok(rareza(j.opciones[0]) >= [1, 2, 2, 4][i % 4]);
-    if (tipo === 'cofre' || tipo === 'arca') assert.ok(rareza(j.opciones[1]) >= 1);
+    assert.ok(rareza(j.opciones[0]) >= [1, 2, 2, 3][i % 4]);
+    if (tipo === 'arca') assert.ok(rareza(j.opciones[1]) >= 1);
     paso(j, 0);
     assert.equal(j.equipo.length, i + 1);
     assert.equal(j.descanso, undefined);
@@ -1675,7 +1675,7 @@ test('El puesto ofrece tres reliquias aun con toda la colección y rota en el se
   const cartas = j.opciones.slice(1);
   assert.equal(new Set(cartas).size, 3);
   assert.ok(cartas.every((id) => id >= 0));
-  assert.ok(rareza(cartas[2]) >= 2);
+  assert.ok(rareza(cartas[2]) >= 1);
   paso(j, 0);
   p.omitido = false;
   ver();
@@ -1922,8 +1922,19 @@ test('Las hojas UHD cubren todas las islas, animaciones e ilustraciones de comba
     assert.equal(archivo.toString('ascii', 12, 16), 'VP8 ');
     return [archivo.readUInt16LE(26), archivo.readUInt16LE(28)];
   }
+  const { recorte } = await import('../../juegos/club/eclipse/recortes.mjs');
+  const originales = new Map();
   for (let m = 0; m < 3; m++) {
-    assert.deepEqual(dimensiones('detalle' + m), [16 * 160, 53 * 160]);
+    for (let id = 0; id < 53; id++) {
+      const { nombre, rect: [x, y, w, h] } = recorte(m, id);
+      if (!originales.has(nombre)) {
+        const png = readFileSync(join(__dirname, '../../juegos/club/eclipse', nombre + '.png'));
+        originales.set(nombre, [png.readUInt32BE(16), png.readUInt32BE(20)]);
+      }
+      const [ancho, alto] = originales.get(nombre);
+      if (id >= 10 && id < 34) assert.deepEqual([w, h], [256, 256]);
+      assert.ok(Math.max(w, h) >= 190 && x >= 0 && y >= 0 && x + w <= ancho && y + h <= alto);
+    }
     assert.deepEqual(dimensiones('vista' + m), [1536, 1024]);
   }
   assert.deepEqual(dimensiones('titanes'), [3 * 724, 724]);
@@ -2003,7 +2014,7 @@ test('La intercepción anuncia un punto fijo. Mantener la diagonal recibe daño 
   }
 });
 
-test('La afinidad y el vendedor respetan la rareza por carta. Los guardianes garantizan legendaria', async () => {
+test('La afinidad y el vendedor respetan la rareza por carta. Los guardianes garantizan mítica o mejor', async () => {
   const { crear } = await motor;
   const { ofrece, rareza, explorar } = await botin;
   const j = crear(0, 0, 56, 'x');
@@ -2013,16 +2024,15 @@ test('La afinidad y el vendedor respetan la rareza por carta. Los guardianes gar
     ofrece(j, { tipo: 'cofre' });
     if (j.opciones.some((id) => rareza(id) === 4)) cofres++;
     ofrece(j, { tipo: 'jefe' });
-    assert.equal(rareza(j.opciones[0]), 4);
+    assert.ok(rareza(j.opciones[0]) >= 3);
     j.oferta = j.opciones = j.tienda = null;
     j.inicio = Math.imul(k + 1, 2654435761) >>> 0;
     j.lugares = [{ tipo: 'mercader', x: 0, y: 0 }];
     explorar(j, () => {});
-    // El exclusivo de la primera posición tiene su propia rotación.
-    if (j.opciones.slice(2).some((id) => rareza(id) === 4)) tiendas++;
+    if (j.opciones.slice(1).some((id) => rareza(id) === 4)) tiendas++;
   }
   assert.ok(cofres > 80 && cofres < 180, String(cofres));
-  assert.ok(tiendas > 45 && tiendas < 130, String(tiendas));
+  assert.ok(tiendas > 80 && tiendas < 180, String(tiendas));
 });
 
 test('La representación de XP agrupa miles de cristales sin alterar recogida, valor ni posición', async () => {
@@ -2037,4 +2047,29 @@ test('La representación de XP agrupa miles de cristales sin alterar recogida, v
   agruparGemas(gemas, 900, 0, 533, 300, grupos);
   assert.equal(grupos.size, 1);
   assert.equal([...grupos.values()][0].n, 15);
+});
+
+test('Tabla por carta, bonos, garantías y compatibilidad de botín anterior', async () => {
+  const { crear } = await motor;
+  const { ofrece, rareza } = await botin;
+  for (const [v, suerte, esfera, esperado] of [
+    [11, 0, false, [45, 29, 16, 7, 3]],
+    [12, 0, false, [60, 22, 10, 5, 3]],
+    [12, 2, true, [46, 22, 10, 7, 15]],
+  ]) {
+    const j = crear(0, 1, 345, 'tabla', v);
+    j.mod[13] = suerte;
+    j.efectosDe.era107 = esfera;
+    const cuenta = [0, 0, 0, 0, 0];
+    for (let i = 0; i < 100; i++) {
+      j.suerte = () => (i + 0.5) / 100;
+      ofrece(j, { tipo: 'regalo' });
+      cuenta[rareza(j.opciones[0])]++;
+    }
+    assert.deepEqual(cuenta, esperado);
+    ofrece(j, { tipo: 'jefe' });
+    assert.equal(rareza(j.opciones[0]), v === 11 ? 4 : 3);
+    ofrece(j, { tipo: 'jefe', expedicion: true });
+    assert.equal(rareza(j.opciones[0]), 4);
+  }
 });

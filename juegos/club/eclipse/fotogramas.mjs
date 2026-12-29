@@ -1,3 +1,4 @@
+import { rivalOriginal } from './originales.mjs';
 // Las hojas están precalculadas. El combate y el atlas seleccionan celdas
 // sin recortar piezas ni crear lienzos por individuo.
 let reparto;
@@ -21,23 +22,9 @@ async function cargar(url, alto) {
 export async function cargarPoses() {
   reparto = await cargar('heroes.webp', 768);
 }
-// Las hojas de 160 px solo se decodifican para la isla activa. El atlas
-// pequeño sigue disponible durante la descarga y para el bestiario.
 export const uhd = () =>
   Math.max(innerWidth, innerHeight) * (window.devicePixelRatio || 1) >= 2400 &&
   (Math.max(innerWidth, innerHeight) >= 1280 || matchMedia('(pointer:fine)').matches);
-let detalle, solicitud;
-export function detalleRivales(m) {
-  if (solicitud?.m === m) return;
-  const actual = { m };
-  solicitud = actual;
-  detalle = undefined;
-  cargar('detalle' + m + '.webp', 2560).then((hojas) => {
-    if (actual === solicitud) detalle = { m, hojas };
-  }).catch(() => {
-    if (actual === solicitud) solicitud = undefined;
-  });
-}
 const cargas = [];
 export function cargarRivales(m) {
   return (cargas[m] ??= cargar('rivales' + m + '.webp', 1280).then((img) => (rivales[m] = img)));
@@ -72,10 +59,10 @@ export function pose(j, mueve) {
   return [0, Math.floor(t / 5) % 8];
 }
 export function rival(g, m, id, fase) {
-  const grande = detalle?.m === m && g.canvas.width >= 2400;
-  const img = grande ? detalle.hojas : rivales[m];
+  if (rivalOriginal(g, m, id, fase)) return true;
+  const img = rivales[m];
   if (!img) return false;
-  const lado = grande ? 160 : 80;
+  const lado = 80;
   g.drawImage(img[id >> 4], lado * fase, lado * (id % 16), lado, lado, -25, -25, 50, 50);
   return true;
 }

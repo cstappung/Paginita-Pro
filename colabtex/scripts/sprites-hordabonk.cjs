@@ -1,4 +1,4 @@
-// Desde colabtex: node scripts/sprites-hordabonk.cjs [heroes|ocaso|rivales|detalle|fichas|guardianes].
+// Desde colabtex: node scripts/sprites-hordabonk.cjs [heroes|ocaso|rivales|fichas|guardianes].
 // Requiere Playwright, Chromium y ffmpeg. El juego sólo carga las hojas finales.
 const { chromium } = require('playwright');
 const fs = require('node:fs');
@@ -13,7 +13,7 @@ async function grabar() {
       const nombre = path.basename(new URL(route.request().url()).pathname);
       if (!nombre) return route.fulfill({ contentType: 'text/html', body: '<!doctype html>' });
       if (!/^[\w-]+\.(png|mjs)$/.test(nombre)) return route.abort();
-      const base = ['poses-taller.mjs', 'poses-rivales.mjs'].includes(nombre) ? __dirname : raiz;
+      const base = nombre === 'poses-taller.mjs' ? __dirname : raiz;
       return route.fulfill({
         path: path.join(base, nombre),
         contentType: nombre.endsWith('.png') ? 'image/png' : 'text/javascript',
@@ -59,14 +59,14 @@ async function grabar() {
         { input: Buffer.from(datos, 'base64') },
       );
     }
-    for (const i of [-3, -2, -1, 0, 1, 2, 3, 4, 5]) {
-      const nombreHoja = i === -3 ? 'ocaso' : i === -2 ? 'guardianes' : i === -1 ? 'heroes' : i < 3 ? 'rivales' : 'detalle';
+    for (const i of [-3, -2, -1, 0, 1, 2]) {
+      const nombreHoja = i === -3 ? 'ocaso' : i === -2 ? 'guardianes' : i === -1 ? 'heroes' : 'rivales';
       if (process.argv[2] && process.argv[2] !== nombreHoja) continue;
       const datos = await page.evaluate(async (m) => {
         const { dibujar, guardianes } = await import('/poses-taller.mjs');
-        return (await (m === -2 ? guardianes() : m >= 3 ? dibujar(m - 3, 2) : dibujar(m))).toDataURL().split(',')[1];
+        return (await (m === -2 ? guardianes() : dibujar(m))).toDataURL().split(',')[1];
       }, i);
-      const nombre = path.join(raiz, i < 0 ? nombreHoja + '.webp' : nombreHoja + (i % 3) + '.webp');
+      const nombre = path.join(raiz, i < 0 ? nombreHoja + '.webp' : 'rivales' + i + '.webp');
       execFileSync(
         'ffmpeg',
         [

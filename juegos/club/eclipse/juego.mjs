@@ -5,7 +5,8 @@ import { consejos } from './costas.mjs';
 import { grabadora, maxSimbolos, maxTiempoClub, maxBajasClub } from './repeticion.mjs';
 import { legendarias } from './gloria.mjs';
 import { secuencia } from './escenas.mjs';
-import { cargarRivales, detalleRivales, uhd } from './fotogramas.mjs';
+import { detalleRivales } from './originales.mjs';
+import { cargarRivales, uhd } from './fotogramas.mjs';
 import { calendario, cambioRonda, ronda, intervaloNivel } from './progresion.mjs';
 let registro;
 import { doblon } from './recompensas.mjs';
@@ -230,11 +231,10 @@ function mapa(i) {
     jugar.textContent = 'Carga ' + Math.floor(progreso() * 0.9) + '%';
     requestAnimationFrame(estado);
   }
-  Promise.all([listo, cargarVista(m), cargarRivales(m)])
+  Promise.all([listo, cargarVista(m), cargarRivales(m), uhd() && detalleRivales(m)])
     .then(() => {
       pendiente = false;
       if (actual !== m) return;
-      if (uhd()) detalleRivales(m);
       jugar.disabled = false;
       $('#atlas').disabled = false;
       jugar.textContent = 'Jugar >';

@@ -397,9 +397,9 @@ export function inventario(modal, j, volver) {
       'Cofres y reliquias',
       'Rompe cajas al pasar por encima. Acércate a los cofres para gastar el oro de tus bajas. Las llaves de las cajas abren un cofre o arca gratis. Un dado cambia la oferta. Puedes vetar dos objetos por partida. La mochila no tiene límite. Cada copia suma un atributo sin repetir la activación inicial.',
       'Común · Raro · Épico · Mítico · Legendario. Los ocho héroes pueden conseguir 159 reliquias de cofre y 6 exclusivas de tienda. Las primeras doce activan un sello distinto cada una.',
-      'La probabilidad base de legendaria es del 3 % por carta. Cada guardián garantiza una. Los mercaderes ofrecen una exclusiva en rotación y dos cartas normales cada 30 s. Puedes comprar una vez por puesto y ronda. Busca objetos exclusivos y piezas para completar tu colección.',
+      'Por carta sin garantía ni bonos, 60 % común, 22 % rara, 10 % épica, 5 % mítica y 3 % legendaria. Cada 30 s los mercaderes renuevan tres cartas y priorizan una exclusiva de la rareza sorteada. Puedes comprar una vez por puesto y ronda. Busca objetos exclusivos y piezas para completar tu colección.',
       'Busca 777 en el mapa. Cada giro cuesta 7 de oro y cada máquina acepta cinco. Una pareja paga 4, un trío 35 y el 777 paga 77. Los tríos dan daño extra durante 7 s. Suerte mejora la probabilidad de 777.',
-      'Cada ronda dura 30 s. El minijefe llega a los 10 s y el guardián a los 22 s. Los cofres de pago garantizan dos opciones raras o mejores y las arcas una épica. Los altares cuestan vida. Las puertas de duelo invocan uno o dos guardianes. Cada uno deja un cofre gratis con opción legendaria.',
+      'Cada ronda dura 30 s. El minijefe llega a los 10 s y el guardián a los 22 s. Los cofres de pago garantizan una opción rara o mejor y las arcas una épica. Los altares cuestan vida. Las puertas de duelo invocan uno o dos guardianes. Cada guardián deja un cofre gratis con una opción mítica o mejor.',
       'Solo puedes revivir una vez por partida, incluso si combinas objetos, Renacer y Umbría.',
     ],
     [

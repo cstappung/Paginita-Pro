@@ -52,13 +52,14 @@ function revestir(c, materialesPorCelda, m, escala) {
   for (let id = 0; id < cortes.length; id++) {
     g.save();
     g.clip(cortes[id]);
-    g.globalAlpha = [0.42, 0.65, m === 2 ? 0.48 : 0.34, 0.45][id];
-    const tam = lado / 2;
-    // Reflejar los bordes centra las juntas de la mampostería y del agua.
-    for (const dx of [-1, 1]) for (const dy of [-1, 1]) {
+    g.globalAlpha = [0.48, 0.76, m === 2 ? 0.53 : 0.4, 0.52][id];
+    // Una textura de 408 px cada 47,5 unidades cubre hasta 8,6 px por unidad.
+    // Se alternan los reflejos para que las juntas no corten las hojas ni las losas.
+    const tam = lado / 4;
+    for (let i = 0; i < 4; i++) for (let k = 0; k < 4; k++) {
       g.save();
-      g.translate(tam, tam);
-      g.scale(dx, dy);
+      g.translate((i + i % 2) * tam, (k + k % 2) * tam);
+      g.scale(i % 2 ? -1 : 1, k % 2 ? -1 : 1);
       const columna = id === 3 ? 1 : id;
       g.drawImage(materiales, columna * 418 + 5, m * 418 + 5, 408, 408, 0, 0, tam, tam);
       g.restore();
@@ -96,7 +97,7 @@ function sector(ax, ay, m, semilla, escala) {
       if (tipo === 2) {
         const bordePuente =
           !baldosa(x + 6, y, m) || !baldosa(x - 6, y, m) || !baldosa(x, y + 6, m) || !baldosa(x, y - 6, m);
-        tipos[celda] = bordePuente ? 4 : m === 0 ? 3 : 1;
+        tipos[celda] = bordePuente || m === 0 ? 4 : 1;
         const veta = (y + 38000) % 8;
         if (m === 1) {
           const fila = Math.floor(y / 12);
@@ -248,9 +249,9 @@ function resplandor(m, tinte) {
 }
 export function escenario(g, j, w, h, decorado, hitos) {
   const { t, m, inicio } = j;
-  const escala = Math.min(4, Math.max(1, Math.ceil(g.canvas.width / w)));
+  const escala = Math.min(8, Math.max(1, Math.ceil(g.canvas.width / w)));
   // El límite en píxeles evita conservar texturas 4K de islas anteriores.
-  const capacidad = Math.max(24, Math.floor(16000000 / (lado * escala) ** 2));
+  const capacidad = Math.max(16, Math.floor(24000000 / (lado * escala) ** 2));
   const [, , , , borde, , , luz] = paletas[m];
   for (let i = Math.floor((j.x - w / 2 - 1) / lado); i * lado < j.x + w / 2 + 1; i++)
     for (let k = Math.floor((j.y - h / 2 - 1) / lado); k * lado < j.y + h / 2 + 1; k++) {
@@ -322,13 +323,16 @@ export function escenario(g, j, w, h, decorado, hitos) {
       continue;
     }
     const cerca = Math.abs(j.x - x) < tam * 0.43 && j.y < y + 12 && j.y > y - tam;
-    g.globalAlpha = cerca ? 0.26 : 0.9;
+    g.globalAlpha = cerca ? 0.26 : 1;
     g.fillStyle = '#06062772';
     g.beginPath();
     g.ellipse(x, y, tam * 0.41, tam * 0.11, 0, 0, 6.284);
     g.fill();
     const imagen = tipo < 4 ? decorado[4 * m + tipo] : hitos[3 * m + tipo - 4];
+    const suavizar = g.imageSmoothingEnabled;
+    g.imageSmoothingEnabled = tam * g.canvas.width / w <= imagen.width;
     g.drawImage(imagen, x - Math.floor(tam / 2), y - Math.round(tam * 0.91), tam, tam);
+    g.imageSmoothingEnabled = suavizar;
     if (tipo === 5 && m === 1) {
       for (let i = 0; i < 32; i++) {
         g.fillStyle = i % 3 ? '#81ffff85' : '#ffffffbb';
@@ -346,7 +350,7 @@ export function escenario(g, j, w, h, decorado, hitos) {
 
       const tinte = ['#ffb858', '#58fadd', '#ff702e'][m];
 
-      g.globalAlpha *= 0.76 + 0.24 * Math.sin(t * 0.17 + x);
+      g.globalAlpha *= 0.36 + 0.15 * Math.sin(t * 0.17 + x);
       g.drawImage(resplandor(m, tinte), x - tam * 0.72, centro - tam * 0.72, tam * 1.44, tam * 1.44);
       for (let i = 0; i < 4; i++) {
         const fase = (t + i * 13) % 45;

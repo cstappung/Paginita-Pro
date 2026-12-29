@@ -2,7 +2,7 @@ import { doblon, pintarGemas } from './recompensas.mjs';
 import { cargarLaminas, panoramica } from './laminas.mjs';
 import { despiece } from './despiece.mjs';
 import { preparar } from './poses-heroes.mjs';
-import { cargarPoses, pose, heroe } from './fotogramas.mjs';
+import { cargarPoses, pose, heroe, uhd } from './fotogramas.mjs';
 import { emisores } from './progresion.mjs';
 import { agrupable, chispas, dibujarTropa } from './particulas.mjs';
 import { firma } from './espectaculo.mjs';
@@ -95,22 +95,31 @@ async function cargar(url, destinos, x, y) {
     const u = i % (x.length - 1),
       v = Math.floor(i / (x.length - 1)),
       g = c.getContext('2d');
-    g.imageSmoothingQuality = 'high';
+    g.imageSmoothingEnabled = false;
     g.drawImage(imagen, x[u], y[v], x[u + 1] - x[u], y[v + 1] - y[v], 0, 0, c.width, c.height);
   });
 }
 const rejilla = (n) => Array.from({ length: n + 1 }, (_, k) => k * 128);
 let leidos = 0;
+async function cargarEntorno() {
+  await Promise.all([
+    cargar(uhd() ? 'hitos.png' : 'hitos.webp', hitos, [0, 419, 835, 1254], [0, 414, 834, 1254]),
+    cargar(uhd() ? 'biomas.png' : 'biomas.webp', decorado, [0, 372, 720, 1090, 1448], [0, 354, 720, 1086]),
+  ]);
+  const grandes = Array.from({ length: 4 }, () => lienzo(627, 627));
+  await cargar('monumentos.png', grandes, [0, 624, 1254], [0, 625, 1254]);
+  for (let m = 0; m < 3; m++) hitos[3 * m + 1] = grandes[m];
+  decorado[0] = grandes[3];
+}
 const recursos = [
   cargarLaminas(sprites),
   cargarPoses(),
   cargarReliquias(),
   cargar('fichas.webp', fichas, rejilla(18), rejilla(9)),
-  cargar('hitos.webp', hitos, [0, 419, 835, 1254], [0, 414, 834, 1254]),
+  cargarEntorno(),
   cargar('elenco.webp', actores, [0, 312, 627, 933, 1254], [0, 312, 627, 936, 1254]).then(() => {
     retratosListos = true;
   }),
-  cargar('biomas.webp', decorado, [0, 372, 720, 1090, 1448], [0, 354, 720, 1086]),
 ];
 export const progreso = () => Math.floor((100 * leidos) / recursos.length);
 export const listo = Promise.all(recursos.map((p) => p.then(() => leidos++)));
@@ -263,7 +272,7 @@ export function pintar(c, j, mueve, vista = c) {
   };
   escenario(g, j, w, h, decorado, hitos);
   // Reservar el contraste alto para siluetas, proyectiles y avisos de impacto.
-  g.fillStyle = denso ? '#100d2d69' : '#100d2d47';
+  g.fillStyle = denso ? '#100d2d59' : '#100d2d38';
   g.fillRect(-x-8, -y-8, w+16, h+16);
   // Motas de luz, pétalos o ceniza a distinta velocidad del suelo.
   const local = j.regiones?.[muestra(j.x, j.y, m).region - 1];

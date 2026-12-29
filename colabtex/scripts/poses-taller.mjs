@@ -1,5 +1,5 @@
 import { despiece } from '/despiece.mjs';
-import { recortes, bordes } from '/recortes.mjs';
+import { recorte, bordes } from '/recortes.mjs';
 const lienzo = (w, h = w) => {
   const c = document.createElement('canvas');
   c.width = w;
@@ -7,17 +7,9 @@ const lienzo = (w, h = w) => {
   return c;
 };
 const imagenes = new Map();
-async function original(m, id, densidad = 1) {
-  const hoja =
-    m < 0
-      ? 'elenco'
-      : id < 4
-        ? 'criaturas'
-        : id < 10
-          ? 'refuerzos'
-          : id < 34
-            ? 'legiones'
-            : ['santuario', 'jardin', 'ceniza'][m];
+async function original(m, id) {
+  const ficha = m < 0 ? null : recorte(m, id);
+  const hoja = ficha?.nombre ?? 'elenco';
   if (!imagenes.has(hoja)) {
     const im = new Image();
     im.src = '/' + hoja + '.png';
@@ -26,9 +18,8 @@ async function original(m, id, densidad = 1) {
   }
   const im = imagenes.get(hoja),
     lado = m < 0 ? 256 : 128,
-    c = lienzo(lado * densidad),
+    c = lienzo(lado),
     g = c.getContext('2d');
-  g.scale(densidad, densidad);
   g.imageSmoothingQuality = 'high';
   if (m < 0) {
     const xs = [0, 312, 627, 933, 1254],
@@ -37,9 +28,8 @@ async function original(m, id, densidad = 1) {
       v = id >> 2;
     g.drawImage(im, xs[u], ys[v], xs[u + 1] - xs[u], ys[v + 1] - ys[v], 0, 0, 256, 256);
   } else {
-    const k = id < 4 ? m * 4 + id : id < 10 ? m * 6 + id - 4 : id < 34 ? m * 24 + id - 10 : id - 34;
-    const [x, y, w, h] = recortes[hoja][k],
-      s = 122 / Math.max(w, h);
+    const { k, rect: [x, y, w, h] } = ficha;
+    const s = 122 / Math.max(w, h);
     for (const lado of [-1, 1]) {
       const puntos = bordes[hoja + (lado === 1 ? k : k - 1)];
       if (!puntos) continue;
@@ -55,18 +45,18 @@ async function original(m, id, densidad = 1) {
   }
   return c;
 }
-export async function dibujar(m, densidad = 1) {
+export async function dibujar(m) {
   const ocaso = m === -3,
     heroe = m < 0,
-    lado = (heroe ? 128 : 80) * densidad,
+    lado = heroe ? 128 : 80,
     cols = ocaso ? 12 : heroe ? 8 : 16,
     filas = ocaso ? 16 : heroe ? 48 : 53;
   const hoja = lienzo(cols * lado, filas * lado),
     g = hoja.getContext('2d');
   const { preparar } = await import(heroe ? '/poses-heroes.mjs' : '/poses-rivales.mjs');
   for (let i = 0; i < (heroe ? 8 : 53); i++) {
-    const base = await original(m, i, densidad);
-    const render = preparar(despiece(base, (heroe ? 1 : 2) * densidad), i, m);
+    const base = await original(m, i);
+    const render = preparar(despiece(base, heroe ? 1 : 2), i, m);
     for (let k = 0; k < (ocaso ? 24 : heroe ? 48 : 16); k++) {
       const x = (k % cols) * lado,
         y = (heroe ? i * (ocaso ? 2 : 6) + Math.floor(k / cols) : i) * lado;
@@ -75,7 +65,7 @@ export async function dibujar(m, densidad = 1) {
       g.rect(x, y, lado, lado);
       g.clip();
       g.translate(x + lado / 2, y + lado / 2);
-      const s = (heroe ? 0.375 : 1) * densidad;
+      const s = heroe ? 0.375 : 1;
       g.scale(s, s);
       g.translate(heroe ? -128 : -32, heroe ? -128 : -32);
       if (ocaso) render(g, k, 6);
@@ -83,8 +73,6 @@ export async function dibujar(m, densidad = 1) {
       g.restore();
     }
   }
-  // Los atlas UHD conservan la cobertura de cada borde para los giros.
-  if (densidad > 1) return hoja;
   // Limpiar píxeles translúcidos de los contornos para tamaños fraccionarios.
   const pix = g.getImageData(0, 0, hoja.width, hoja.height);
   for (let i = 3; i < pix.data.length; i += 4) pix.data[i] = pix.data[i] < 94 ? 0 : 255;
