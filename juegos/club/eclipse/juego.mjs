@@ -269,14 +269,15 @@ function centrarPalanca() {
   palanca.classList.remove('activa');
   palanca.firstChild.style.transform = '';
 }
+let toqueMenu;
 function soltar() {
+  toqueMenu = null;
   teclas.clear();
   especial = 0;
   dedoMira = null;
   centrarPalanca();
 }
 function cuadro(titulo, texto, acciones) {
-  soltar();
   const tabla = $('.club-ranking');
   if (tabla) document.body.append(tabla);
   modal.className = '';
@@ -333,11 +334,11 @@ function jugar(reintento = false) {
   secuencia(j, reintento ? 'reintento' : 'inicio', () => {
     iniciar(m);
     reanudar();
-    if (document.hidden) pausa();
   });
 }
 $('#jugar').onclick = () => jugar();
 function volver() {
+  soltar();
   detener(true);
   modo = 'menu';
   activarPortada();
@@ -351,9 +352,12 @@ function volver() {
 function reanudar() {
   reactivar();
   modo = 'juego';
-  soltar();
+  // La dirección y la mira siguen al jugador durante la pausa. Las acciones
+  // de un solo uso y el tiempo pasado en el menú no se acumulan.
+  especial = 0;
   ultimo = performance.now();
-  resto = 0;
+  resto %= 1000 / 30;
+  if (document.hidden) pausa();
 }
 let autonivel = leer('horda.autonivel', false);
 $('#rapido').checked = autonivel;
@@ -596,6 +600,7 @@ addEventListener('blur', () => {
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
+    soltar();
     detener(true);
     pausa();
   } else activarPortada();
@@ -819,12 +824,8 @@ function avanzar() {
     j.hasta = j.t + 66;
   }
   if (j.euridice === j.t) {
-    soltar();
     modo = 'cine';
-    secuencia(j, 'lira', () => {
-      reanudar();
-      if (document.hidden) pausa();
-    });
+    secuencia(j, 'lira', reanudar);
   } else if (j.fin) final();
   else if (j.opciones) {
     const arma = autonivel && j.forja && j.forja.grado === undefined ? refuerzoAutomatico(j) : null;
@@ -840,7 +841,6 @@ function avanzar() {
     }
     if (j.maquina) {
       detener();
-      soltar();
       modo = 'mejora';
       sonido('tienda');
       mostrarMaquina(modal, j, entrada, () => elegir(0), reducir);
@@ -877,7 +877,6 @@ function avanzar() {
       return;
     }
     detener();
-    soltar();
     if (j.oferta && j.oferta.tipo !== 'altar') {
       modo = 'cine';
       secuencia(j, 'cofre', mostrarOferta);
@@ -1034,6 +1033,14 @@ function actualizar() {
 }
 const direccion = (x, y) => 1 + ((Math.round((Math.atan2(y, x) * 8) / Math.PI) + 16) % 16);
 addEventListener('keydown', (e) => {
+  if (e.defaultPrevented) return;
+  // Registrar cambios de rumbo incluso si el diálogo tiene el foco. No
+  // depender de la repetición del teclado para recuperar una diagonal.
+  if (/^Key[WASD]$/.test(e.code) || e.code.startsWith('Arrow')) {
+    if (modo === 'juego') e.preventDefault();
+    if (modo !== 'menu' && modo !== 'fin' && !j?.fin) teclas.add(e.code);
+    return;
+  }
   if (e.code === 'Tab' && modo === 'juego') {
     e.preventDefault();
     if (!e.repeat) ampliar();
@@ -1055,16 +1062,11 @@ addEventListener('keydown', (e) => {
     return;
   }
   if (modo !== 'juego') return;
-  if (['Escape', 'KeyP', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code))
-    e.preventDefault();
-  if (e.repeat) {
-    if (e.code.startsWith('Arrow') || /^Key[WASD]$/.test(e.code)) teclas.add(e.code);
-    return;
-  }
+  if (['Escape', 'KeyP', 'Space'].includes(e.code)) e.preventDefault();
+  if (e.repeat) return;
   if (e.code === 'Escape' || e.code === 'KeyP') pausa();
   else if (e.code === 'Space') especial |= 32;
   else if (e.code.startsWith('Shift')) especial |= 64;
-  else teclas.add(e.code);
 });
 addEventListener('keyup', (e) => teclas.delete(e.code));
 for (const [b, bit] of [
@@ -1114,11 +1116,15 @@ hud.onpointerdown = (e) => {
   dedoMira = e.pointerId;
   seguir(e);
 };
-hud.onpointermove = (e) => {
-  if (modo !== 'juego') return;
+// Sólo los dedos que ya controlaban al héroe pueden cambiar el rumbo o la
+// mira sobre un diálogo. Elegir una carta con otro dedo no altera el disparo.
+addEventListener('pointermove', (e) => {
   if (e.pointerId === stick?.id) moverPalanca(e);
-  else if (e.pointerId === dedoMira ||
-    (e.pointerType === 'mouse' && dedoMira == null && !e.target.closest('button'))) seguir(e);
+  else if (e.pointerId === dedoMira) seguir(e);
+}, true);
+hud.onpointermove = (e) => {
+  if (modo === 'juego' && e.pointerType === 'mouse' && dedoMira == null && !e.target.closest('button'))
+    seguir(e);
 };
 function liberar(e) {
   if (e.pointerId === stick?.id) centrarPalanca();
@@ -1126,7 +1132,29 @@ function liberar(e) {
   if (e.pointerId === dedoMira) dedoMira = null;
 }
 for (const evento of ['pointerup', 'pointercancel', 'lostpointercapture'])
-  hud.addEventListener(evento, liberar);
+  addEventListener(evento, liberar, true);
+// Con el joystick pulsado algunos navegadores sólo generan click para el
+// primer dedo. Completar el toque secundario al soltar sobre el mismo botón.
+addEventListener('touchstart', (e) => {
+  if (e.touches.length < 2 || (!stick && dedoMira == null)) return;
+  const boton = e.target.closest('#pausa, #radar, #modal button, #saltar');
+  if (!boton || boton.disabled) return;
+  const { identifier, clientX, clientY } = e.changedTouches[0];
+  toqueMenu = { boton, identifier, clientX, clientY };
+}, { passive: true });
+function terminarToque(e) {
+  if (!toqueMenu) return;
+  const { boton, identifier, clientX, clientY } = toqueMenu;
+  const dedo = Array.from(e.changedTouches).find(t => t.identifier === identifier);
+  if (!dedo) return;
+  toqueMenu = null;
+  if (e.type === 'touchcancel' || !boton.isConnected) return;
+  if (e.cancelable) e.preventDefault();
+  if (Math.hypot(dedo.clientX - clientX, dedo.clientY - clientY) > 12) return;
+  if (boton.contains(document.elementFromPoint(dedo.clientX, dedo.clientY))) boton.click();
+}
+addEventListener('touchend', terminarToque, { passive: false });
+addEventListener('touchcancel', terminarToque);
 let ultimoFondo = 0;
 const reducir = matchMedia('(prefers-reduced-motion:reduce)').matches;
 function presentar(ahora) {
