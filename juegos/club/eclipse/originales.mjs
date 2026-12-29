@@ -24,7 +24,7 @@ export function detalleRivales(m) {
 
 // Separamos las articulaciones sobre la ilustración original, sin pasar
 // por una ficha reducida. Los pivotes usan la misma cuadrícula de 64 unidades.
-function modelo(m, id) {
+function modelo(m, id, hojas = detalle.hojas) {
   const { nombre, k, rect: [x, y, w, h] } = recorte(m, id);
   const lado = Math.ceil(Math.max(w, h) * 128 / 122);
   const base = document.createElement('canvas');
@@ -43,9 +43,26 @@ function modelo(m, id) {
     ctx.closePath();
     ctx.clip();
   }
-  ctx.drawImage(detalle.hojas[nombre], x, y, w, h, dx, dy, w, h);
+  ctx.drawImage(hojas[nombre], x, y, w, h, dx, dy, w, h);
   ctx.restore();
   return { lado, render: preparar(base, id, m) };
+}
+
+// La ficha necesita una sola criatura. No reemplazar la caché de la isla
+// de la partida cuando se hojean otras islas en el Atlas.
+export async function ilustracionRival(m, id) {
+  const { nombre } = recorte(m, id);
+  const hoja = detalle?.hojas[nombre] || new Image();
+  if (!hoja.src) hoja.src = nombre + '.png';
+  await hoja.decode();
+  const { render } = modelo(m, id, { [nombre]: hoja });
+  return (g, fase) => {
+    g.save();
+    g.translate(-20, -20);
+    g.scale(40 / 64, 40 / 64);
+    render(g, fase % 8, fase >= 8);
+    g.restore();
+  };
 }
 
 // Compartir cada pose entre todos los enemigos de una especie. El presupuesto

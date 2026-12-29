@@ -1,3 +1,4 @@
+import { abrirAtlas } from './atlas.mjs';
 import { apuntar } from './punteria.mjs';
 import { cargarVista, ilustrar, astrolabio } from './laminas.mjs';
 import { mostrarMaquina, mostrarPortatil } from './rodillos.mjs';
@@ -569,10 +570,9 @@ function ampliar() {
 $('#radar').onclick = ampliar;
 
 $('#atlas').onclick = () => {
-  for (let isla = 0; isla < 3; isla++) cargarRivales(isla).catch(() => {});
   const tabla = modal.querySelector('.club-ranking');
   if (tabla) document.body.append(tabla);
-  inventario(modal, null, () => modal.close());
+  abrirAtlas(modal, m, leer, guardar);
 };
 const oroTexto = document.createElement('span');
 $('#dinero').append(doblon(), oroTexto);
