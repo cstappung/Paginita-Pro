@@ -316,8 +316,16 @@ export const regiones = [
 );
 
 export const radio = 128;
-export function expediciones(m) {
-  return regiones[m].map((z) => ({ ...z, progreso: 0, marcas: 0, vuelta: 0 }));
+import { recintos } from './costas.mjs';
+export function expediciones(m, version = 7) {
+  return regiones[m].map((z, i) => ({
+    ...z,
+    x: version >= 7 ? recintos[m][i][0] : z.x,
+    y: version >= 7 ? recintos[m][i][1] : z.y,
+    progreso: 0,
+    marcas: 0,
+    vuelta: 0,
+  }));
 }
 export function nodos(z) {
   const n = z.meta,
@@ -332,7 +340,7 @@ const distancia = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export function avanzar(j, antes, fx) {
   const t = j.t;
   if (t === j.renovacion) {
-    j.regiones = expediciones(j.m);
+    j.regiones = expediciones(j.m, j.version);
     j.renovacion = 0;
     j.anuncio = 'Se han renovado los cuatro retos';
     j.hasta = t + 90;

@@ -1,4 +1,5 @@
 import { linajes, piezasNuevas, clave as codigo, preparar } from './reliquias.mjs';
+import { portales } from './costas.mjs';
 import { runa } from './runas.mjs';
 import { baldosa, tierra } from './mundo.mjs';
 import { conquista } from './arsenal.mjs';
@@ -239,6 +240,7 @@ function descubrir(j) {
         b = Math.round(b);
         if (
           baldosa(a, b, j.terreno ?? j.m) !== 1 ||
+          (j.version >= 7 && !j.m && portales.some((p) => (p.x - a) ** 2 + (p.y - b) ** 2 < 88 ** 2)) ||
           j.regiones?.some((p) => (a - p.x) ** 2 + (b - p.y) ** 2 < 164 ** 2) ||
           j.hitos?.some((p) => (a - p.x) ** 2 + (b - p.y) ** 2 < 42 ** 2)
         )

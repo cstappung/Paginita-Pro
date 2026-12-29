@@ -1,3 +1,4 @@
+import { dibujarCostas, hitos, portales } from './costas.mjs';
 import { regiones } from './regiones.mjs';
 // Coordenadas compartidas por el motor y la vista, independientes de la pantalla.
 export function ruido(x, y, s) {
@@ -18,7 +19,7 @@ const px = (i) => ((i % N) - C) * 8,
 const vecinos = [-1, 1, -N, N];
 export const ciclo = (n, d) => n - d * Math.round(n / d);
 const atlas = [];
-// Las partidas anteriores usan los índices 3–5, con las costas originales.
+// Los índices 3–5 conservan las partidas v2–5 y 6–8, las primeras expediciones.
 function construir(clave) {
   const m = clave % 3;
   const region = new Uint8Array(total);
@@ -27,127 +28,138 @@ function construir(clave) {
     profundidad = new Float32Array(total),
     camino = new Float32Array(total);
   const { sin, cos, abs, hypot, max, min } = Math;
-  for (let i = 0; i < total; i++) {
-    const x = px(i),
-      y = py(i);
-    if (abs(x) > 1440 || abs(y) > 1440) {
-      profundidad[i] = 200;
-      camino[i] = 80;
-      continue;
+  if (clave < 3) dibujarCostas(m, { suelo, profundidad, camino, region }, indice, extension);
+  else
+    for (let i = 0; i < total; i++) {
+      const x = px(i),
+        y = py(i);
+      if (abs(x) > 1440 || abs(y) > 1440) {
+        profundidad[i] = 200;
+        camino[i] = 80;
+        continue;
+      }
+      const borde = (a, b, w, h) => (hypot((x - a) / w, (y - b) / h) - 1) * min(w, h);
+      const ondula =
+        sin(x * 0.024 + y * 0.009) * 20 + cos(y * 0.031 - x * 0.014) * 14 + 7 * sin(y * 0.061 + x * 0.036);
+      let costa, canal, puente, ruta;
+      if (m === 0) {
+        // Bahía del oeste, jardín elevado y río que desemboca al sudeste.
+        costa = min(
+          borde(-187, -94, 518, 418),
+          borde(255, 92, 391, 521),
+          borde(-275, 346, 278, 214),
+          borde(64, -419, 224, 231),
+        );
+        canal = 34 + 12 * cos(x * 0.023) - abs(y - 146 - 49 * sin(x * 0.015) - 0.18 * x);
+        puente = min(abs(x + 288), abs(x + 160), abs(x - 437)) < 27;
+        ruta = min(
+          abs(x + 160 + 45 * sin((y - 84) * 0.011)) - 28,
+          abs(y + 0.36 * x + 43 * cos(x * 0.008)) - 20,
+          abs(x + 288 + 25 * sin((y - 130) * 0.018)) - 15,
+          abs(x - 437) - 14,
+          max(abs(x + 106) - 73, abs(y + 39) - 62),
+        );
+      } else if (m === 1) {
+        // El río se abre en brazos alrededor de la isla de los lotos.
+        costa = min(
+          borde(29, -140, 361, 517),
+          borde(-423, -58, 247, 396),
+          borde(407, -185, 245, 264),
+          borde(190, 377, 372, 253),
+          borde(-268, 390, 269, 211),
+        );
+        canal = max(
+          36 + 18 * sin(y * 0.024) - abs(x + 200 - 48 * sin(y * 0.013)),
+          y < 50 ? 35 - abs(x - 230 - 49 * sin(y * 0.018)) : -90,
+          40 - abs(y - 251 - 47 * sin(x * 0.018)),
+        );
+        puente =
+          (y < 185 && min(abs(y + 241), abs(y - 12)) < 27) ||
+          (y > 300 && abs(y - 422) < 31) ||
+          (y > 150 && y < 348 && min(abs(x + 368), abs(x - 114), abs(x - 347)) < 22);
+        ruta = min(
+          abs(y + 34 * sin(x * 0.016)) - 13,
+          abs(x - 114 - 64 * sin((y - 280) * 0.012)) - 17,
+          abs(y + 241) - 13,
+        );
+      } else {
+        // Costra volcánica fracturada en diagonal con una caldera interior.
+        costa = min(
+          borde(-28, 6, 543, 436),
+          borde(370, -278, 242, 278),
+          borde(-376, 368, 342, 224),
+          borde(-292, -298, 201, 295),
+          borde(253, 398, 252, 211),
+        );
+        canal = max(
+          30 + sin(x * 0.038) * 9 - abs(y - 201 + 0.48 * x + 33 * sin(x * 0.017)),
+          29 - abs(y + 238 + 0.28 * x + 29 * cos(x * 0.023)),
+          96 - hypot(x + 294, y + 102),
+        );
+        puente =
+          min(abs(x + 404), abs(x + 91), abs(x - 191), abs(x - 387)) < 21 && hypot(x + 294, y + 102) > 98;
+        ruta = min(
+          abs(x + 91 + 43 * sin(y * 0.012)) - 17,
+          abs(x - 191 + 26 * cos(y * 0.016)) - 15,
+          abs(y - 0.39 * x) - 21,
+        );
+      }
+      // Sectores exteriores conectados al centro sin agrandar los píxeles.
+      if (m === 0) {
+        const lago = hypot(x - 615, (y + 215) * 1.25);
+        costa = min(
+          costa,
+          borde(-675, -40, 565, 642),
+          borde(300, -682, 655, 452),
+          borde(720, 4, 520, 812),
+          borde(47, 683, 710, 421),
+        );
+        canal = max(canal, min(311 - lago, hypot(x - 480, y + 150) - 210));
+        puente = puente || abs(x + 861) < 28 || abs(x - 943) < 28 || (abs(x - 718) < 28 && y < 0);
+        ruta = min(ruta, abs(hypot(x, y) - 824) - 22, abs(x + 861) - 19, abs(x - 943) - 18);
+      } else if (m === 1) {
+        costa = min(
+          costa,
+          borde(-56, -765, 354, 558),
+          borde(592, -332, 416, 490),
+          borde(-604, 24, 347, 587),
+          borde(375, 799, 434, 474),
+          borde(-282, 754, 407, 349),
+        );
+        canal = max(
+          canal,
+          37 - abs(y + 663 + sin(x * 0.018) * 54),
+          32 - abs(y - 773 + cos(x * 0.015) * 42),
+        );
+        puente =
+          puente ||
+          (abs(x - 109) < 25 && y < -510) ||
+          (abs(x + 236) < 29 && y < -530) ||
+          (y > 638 && min(abs(x - 468), abs(x + 275), abs(x - 10)) < 26) ||
+          abs(y - 862) < 26;
+        ruta = min(ruta, abs(x + 236) - 18, abs(y - 860) - 18, abs(x - 468) - 18);
+      } else {
+        const r = hypot(x + 244, (y + 123) * 1.22);
+        costa = min(
+          costa,
+          borde(108, 13, 1158, 877),
+          borde(-750, 331, 518, 469),
+          borde(562, -541, 445, 430),
+        );
+        canal = max(canal, 45 - abs(r - 718 - 58 * sin(Math.atan2(y + 123, x + 244) * 4)));
+        puente =
+          puente ||
+          min(abs(x + 861), abs(x - 701), abs(x + 589), abs(x - 327)) < 25 ||
+          (abs(y + 3) < 26 && abs(x) > 380) ||
+          (abs(y - 470) < 24 && abs(x) > 230);
+        ruta = min(ruta, abs(r - 888) - 18, abs(y - 470) - 15, abs(x + 861) - 16);
+      }
+      const mar = costa + ondula;
+      profundidad[i] = max(mar, canal);
+      suelo[i] = mar > 0 ? 0 : canal <= 0 ? 1 : puente ? 2 : 0;
+      camino[i] = ruta;
     }
-    const borde = (a, b, w, h) => (hypot((x - a) / w, (y - b) / h) - 1) * min(w, h);
-    const ondula =
-      sin(x * 0.024 + y * 0.009) * 20 + cos(y * 0.031 - x * 0.014) * 14 + 7 * sin(y * 0.061 + x * 0.036);
-    let costa, canal, puente, ruta;
-    if (m === 0) {
-      // Bahía del oeste, jardín elevado y río que desemboca al sudeste.
-      costa = min(
-        borde(-187, -94, 518, 418),
-        borde(255, 92, 391, 521),
-        borde(-275, 346, 278, 214),
-        borde(64, -419, 224, 231),
-      );
-      canal = 34 + 12 * cos(x * 0.023) - abs(y - 146 - 49 * sin(x * 0.015) - 0.18 * x);
-      puente = min(abs(x + 288), abs(x + 160), abs(x - 437)) < 27;
-      ruta = min(
-        abs(x + 160 + 45 * sin((y - 84) * 0.011)) - 28,
-        abs(y + 0.36 * x + 43 * cos(x * 0.008)) - 20,
-        abs(x + 288 + 25 * sin((y - 130) * 0.018)) - 15,
-        abs(x - 437) - 14,
-        max(abs(x + 106) - 73, abs(y + 39) - 62),
-      );
-    } else if (m === 1) {
-      // El río se abre en brazos alrededor de la isla de los lotos.
-      costa = min(
-        borde(29, -140, 361, 517),
-        borde(-423, -58, 247, 396),
-        borde(407, -185, 245, 264),
-        borde(190, 377, 372, 253),
-        borde(-268, 390, 269, 211),
-      );
-      canal = max(
-        36 + 18 * sin(y * 0.024) - abs(x + 200 - 48 * sin(y * 0.013)),
-        y < 50 ? 35 - abs(x - 230 - 49 * sin(y * 0.018)) : -90,
-        40 - abs(y - 251 - 47 * sin(x * 0.018)),
-      );
-      puente =
-        (y < 185 && min(abs(y + 241), abs(y - 12)) < 27) ||
-        (y > 300 && abs(y - 422) < 31) ||
-        (y > 150 && y < 348 && min(abs(x + 368), abs(x - 114), abs(x - 347)) < 22);
-      ruta = min(
-        abs(y + 34 * sin(x * 0.016)) - 13,
-        abs(x - 114 - 64 * sin((y - 280) * 0.012)) - 17,
-        abs(y + 241) - 13,
-      );
-    } else {
-      // Costra volcánica fracturada en diagonal con una caldera interior.
-      costa = min(
-        borde(-28, 6, 543, 436),
-        borde(370, -278, 242, 278),
-        borde(-376, 368, 342, 224),
-        borde(-292, -298, 201, 295),
-        borde(253, 398, 252, 211),
-      );
-      canal = max(
-        30 + sin(x * 0.038) * 9 - abs(y - 201 + 0.48 * x + 33 * sin(x * 0.017)),
-        29 - abs(y + 238 + 0.28 * x + 29 * cos(x * 0.023)),
-        96 - hypot(x + 294, y + 102),
-      );
-      puente =
-        min(abs(x + 404), abs(x + 91), abs(x - 191), abs(x - 387)) < 21 && hypot(x + 294, y + 102) > 98;
-      ruta = min(
-        abs(x + 91 + 43 * sin(y * 0.012)) - 17,
-        abs(x - 191 + 26 * cos(y * 0.016)) - 15,
-        abs(y - 0.39 * x) - 21,
-      );
-    }
-    // Sectores exteriores conectados al centro sin agrandar los píxeles.
-    if (m === 0) {
-      const lago = hypot(x - 615, (y + 215) * 1.25);
-      costa = min(
-        costa,
-        borde(-675, -40, 565, 642),
-        borde(300, -682, 655, 452),
-        borde(720, 4, 520, 812),
-        borde(47, 683, 710, 421),
-      );
-      canal = max(canal, min(311 - lago, hypot(x - 480, y + 150) - 210));
-      puente = puente || abs(x + 861) < 28 || abs(x - 943) < 28 || (abs(x - 718) < 28 && y < 0);
-      ruta = min(ruta, abs(hypot(x, y) - 824) - 22, abs(x + 861) - 19, abs(x - 943) - 18);
-    } else if (m === 1) {
-      costa = min(
-        costa,
-        borde(-56, -765, 354, 558),
-        borde(592, -332, 416, 490),
-        borde(-604, 24, 347, 587),
-        borde(375, 799, 434, 474),
-        borde(-282, 754, 407, 349),
-      );
-      canal = max(canal, 37 - abs(y + 663 + sin(x * 0.018) * 54), 32 - abs(y - 773 + cos(x * 0.015) * 42));
-      puente =
-        puente ||
-        (abs(x - 109) < 25 && y < -510) ||
-        (abs(x + 236) < 29 && y < -530) ||
-        (y > 638 && min(abs(x - 468), abs(x + 275), abs(x - 10)) < 26) ||
-        abs(y - 862) < 26;
-      ruta = min(ruta, abs(x + 236) - 18, abs(y - 860) - 18, abs(x - 468) - 18);
-    } else {
-      const r = hypot(x + 244, (y + 123) * 1.22);
-      costa = min(costa, borde(108, 13, 1158, 877), borde(-750, 331, 518, 469), borde(562, -541, 445, 430));
-      canal = max(canal, 45 - abs(r - 718 - 58 * sin(Math.atan2(y + 123, x + 244) * 4)));
-      puente =
-        puente ||
-        min(abs(x + 861), abs(x - 701), abs(x + 589), abs(x - 327)) < 25 ||
-        (abs(y + 3) < 26 && abs(x) > 380) ||
-        (abs(y - 470) < 24 && abs(x) > 230);
-      ruta = min(ruta, abs(r - 888) - 18, abs(y - 470) - 15, abs(x + 861) - 16);
-    }
-    const mar = costa + ondula;
-    profundidad[i] = max(mar, canal);
-    suelo[i] = mar > 0 ? 0 : canal <= 0 ? 1 : puente ? 2 : 0;
-    camino[i] = ruta;
-  }
-  if (clave < 3) {
+  if (clave >= 6) {
     // Rasterizar solo la caja envolvente de cada accidente geográfico.
     function barrer(x, y, w, h, pintar) {
       for (let a = Math.floor((x - w) / 8); a <= Math.ceil((x + w) / 8); a++)
@@ -235,12 +247,13 @@ export function muestra(x, y, m) {
 }
 export function tierra(p, m) {
   if (!agua(p.x, p.y, m)) return { x: p.x, y: p.y };
-  const limite = m >= 3 ? 1440 : extension;
+  const antigua = m >= 3 && m < 6;
+  const limite = antigua ? 1440 : extension;
   const s = indice(Math.max(-limite, Math.min(limite, p.x)), Math.max(-limite, Math.min(limite, p.y)));
-  for (let r = 1; r <= (m >= 3 ? 100 : 300); r++)
+  for (let r = 1; r <= (antigua ? 100 : 300); r++)
     for (let k = -r; k <= r; k++)
       for (const i of [s + k - r * N, s + k + r * N, s - r + k * N, s + r + k * N]) {
-        if (m < 3 && !isla(m).suelo[i]) continue;
+        if (!antigua && !isla(m).suelo[i]) continue;
         const x = px(i),
           y = py(i);
         if (Math.abs(x - p.x) > r * 8 + 120 || agua(x, y, m)) continue;
@@ -298,6 +311,11 @@ export function navegar(j) {
       }
     }
   }
+}
+// Una orilla puede estar a pocos píxeles y exigir un rodeo muy largo.
+// Los refuerzos terrestres se generan en el campo que pueden recorrer.
+export function accesible(j, p) {
+  return !!baldosa(p.x, p.y, j.terreno) && (j.version < 7 || !!j.rutas[indice(p.x, p.y)]);
 }
 export function rumboEnemigo(j, e, a) {
   if (e.vuela || !j.rutas) return a;
@@ -374,7 +392,7 @@ const puntos = [
 ];
 export function relieve(j) {
   if (j.hitos) return;
-  const posiciones = puntos[j.m].slice();
+  const posiciones = (j.version >= 7 ? hitos : puntos)[j.m].slice();
   for (const z of j.regiones || []) posiciones.push([z.x + 176, z.y]);
   j.hitos = posiciones.map(([x, y], i) => ({
     ...tierra({ x, y }, j.terreno ?? j.m),
@@ -387,7 +405,8 @@ export function relieve(j) {
     if (
       baldosa(x, y, j.terreno ?? j.m) !== 1 ||
       j.regiones?.some((p) => (p.x - x) ** 2 + (p.y - y) ** 2 < 180 ** 2) ||
-      (j.regiones && isla(j.m).camino[indice(x, y)] < 4) ||
+      (j.regiones && isla(j.terreno ?? j.m).camino[indice(x, y)] < 4) ||
+      (j.version >= 7 && !j.m && portales.some((p) => (p.x - x) ** 2 + (p.y - y) ** 2 < 90 ** 2)) ||
       x * x + y * y < 103 ** 2 ||
       j.hitos.some((p) => (x - p.x) ** 2 + (y - p.y) ** 2 < 58 ** 2)
     )
@@ -422,7 +441,7 @@ export function relieve(j) {
     // El bosque intercala cerezos, el puerto linternas y el bastión torres.
     // En cada paisaje se agrupa una flora o arquitectura característica.
     if (j.regiones) {
-      const z = j.regiones[isla(j.m).region[indice(x, y)] - 1];
+      const z = j.regiones[isla(j.terreno ?? j.m).region[indice(x, y)] - 1];
       if (z && ruido(Math.floor(x / 155), Math.floor(y / 155), j.inicio) > 0.52)
         tipo = [2, 0, 3, 5, 5, 1, 0, 6, 3, 5, 2, 6][z.id];
     }

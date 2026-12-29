@@ -1,4 +1,5 @@
-import { muestra, extension } from './mundo.mjs';
+import { portales, respiraderos } from './costas.mjs';
+import { muestra, extension, baldosa } from './mundo.mjs';
 import { icono } from './iconos.mjs';
 const colores = {
   regalo: '#fff2a0',
@@ -22,7 +23,11 @@ export function radar(canvas, j, grande = false) {
   const x = (n) => Math.round(centro + (n - cx) * escala),
     y = (n) => Math.round(centro + (n - cy) * escala);
   g.imageSmoothingEnabled = false;
-  g.fillStyle = ['#102f54', '#0b3846', '#872922'][j.m];
+  const fondo = ['#102f54', '#0b3846', '#762927'][j.m];
+  const costa = ['#77adc3', '#71ccb7', '#ffb551'][j.m];
+  const espuma = ['#20496d', '#105361', '#d74721'][j.m];
+  const radio = 1 / escala;
+  g.fillStyle = fondo;
   g.fillRect(0, 0, ancho, ancho);
   const paso = grande ? 1 : 2;
   for (let a = 0; a < ancho; a += paso)
@@ -30,13 +35,27 @@ export function radar(canvas, j, grande = false) {
       const u = cx + (a - centro) / escala,
         v = cy + (b - centro) / escala;
       const mapa = muestra(u, v, j.m);
-      if (!mapa.tipo) continue;
+      if (!mapa.tipo) {
+        if (grande && mapa.profundidad < 42) {
+          g.fillStyle = espuma;
+          g.fillRect(a, b, paso, paso);
+        }
+        continue;
+      }
+      const litoral =
+        grande &&
+        (!baldosa(u + radio, v, j.m) ||
+          !baldosa(u - radio, v, j.m) ||
+          !baldosa(u, v - radio, j.m) ||
+          !baldosa(u, v + radio, j.m));
       g.fillStyle =
         mapa.tipo === 2
-          ? '#f6bc68'
-          : mapa.camino < 0
-            ? '#78678a'
-            : j.regiones?.[mapa.region - 1]?.piedra || ['#45375e', '#175644', '#4f303b'][j.m];
+          ? ['#ffda8a', '#ffcf75', '#fe7938'][j.m]
+          : litoral
+            ? costa
+            : mapa.camino < 0
+              ? ['#9683a6', '#73a897', '#a88482'][j.m]
+              : j.regiones?.[mapa.region - 1]?.piedra || ['#45375e', '#175644', '#4f303b'][j.m];
       g.fillRect(a, b, paso, paso);
     }
   const punto = (p, d, k) => {
@@ -76,6 +95,42 @@ export function radar(canvas, j, grande = false) {
     canvas.marcadores.push({ u: (u - centro) / escala, v: (v - centro) / escala, origen: p });
     return [u, v];
   }
+  if (!grande || principal)
+    for (const p of j.m === 0 ? portales : j.m === 2 ? respiraderos : []) {
+      if (!grande) {
+        punto(p, 2, j.m ? '#ff8843' : '#8effff');
+        continue;
+      }
+      const a = x(p.x),
+        b = y(p.y);
+      ocupados.push({ x: a, y: b });
+      canvas.marcadores.push({ u: p.x, v: p.y, origen: p, pasoEspecial: true });
+      g.save();
+      g.translate(a, b);
+      if (!j.m) {
+        g.fillStyle = '#110e30';
+        g.beginPath();
+        g.arc(0, 0, 13, 0, 6.284);
+        g.fill();
+        g.strokeStyle = '#70fffb';
+        g.lineWidth = 3;
+        g.beginPath();
+        g.arc(0, 0, 10, 0, 6.284);
+        g.stroke();
+        g.fillStyle = '#97ffff';
+        g.fillRect(-2, -5, 4, 10);
+        g.fillRect(-5, -2, 10, 4);
+      } else {
+        g.rotate(Math.PI / 4);
+        g.fillStyle = '#220e26';
+        g.fillRect(-8, -8, 16, 16);
+        g.fillStyle = '#ff732c';
+        g.fillRect(-6, -6, 12, 12);
+        g.fillStyle = '#ffe694';
+        g.fillRect(-3, -3, 6, 6);
+      }
+      g.restore();
+    }
   if (!grande || j.filtroMapa === 'destacados') {
     for (const p of j.hitos || []) {
       if (grande && j.regiones?.some((z) => Math.hypot(p.x - z.x, p.y - z.y) < 200)) {

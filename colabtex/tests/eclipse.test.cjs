@@ -12,7 +12,7 @@ new Function(
   }).outputFiles[0].text,
 )(mod, mod.exports);
 const motor = import('../../juegos/club/eclipse/motor.mjs');
-async function juega(h, m, v = 6) {
+async function juega(h, m, v = 7) {
   const { grabadora } = await import('../../juegos/club/eclipse/repeticion.mjs');
   const registro = grabadora();
   const { crear, paso, categoria } = await motor;
@@ -478,9 +478,9 @@ test('Tras empujar una orilla aparece el camino al puente y se respetan los dest
   for (let m = 0; m < 3; m++) {
     // Orillas interiores con un puente en el camino a la ribera opuesta.
     const [x, y] = [
-      [363, -360],
-      [-197, -400],
-      [275, -400],
+      [883, -136],
+      [299, -1320],
+      [147, 392],
     ][m];
     assert.equal(baldosa(x + 5, y, m), 0);
     const j = { x, y, m, t: 1 };
@@ -597,7 +597,7 @@ test('Se conserva la reproducción de la segunda versión', async () => {
   for (let m = 0; m < 3; m++) {
     const j = crear(1, m, 303, 'galeria');
     paso(j, 0);
-    assert.equal(j.version, 6);
+    assert.equal(j.version, 7);
     const nuevos = j.enemigos.filter((e) => e.especie >= 34);
     assert.equal(nuevos.length, 2);
     assert.ok(nuevos.every((e) => e.rango === 0 && !e.mini));
@@ -946,4 +946,75 @@ test('Riesgo aumenta la vida y velocidad del jefe y el daño de los proyectiles'
   const normal = medir(0),
     alto = medir(2);
   assert.ok(alto.every((v, i) => v > normal[i]));
+});
+
+test('Las expediciones v6 conservan el terreno original y su clasificación', async () => {
+  const { isla } = await geografia;
+  const { crear } = await motor;
+  for (let m = 0; m < 3; m++) {
+    const anterior = crear(1, m, 43, 'prueba', 6);
+    assert.equal(isla(anterior.terreno).suelo.filter(Boolean).length * 64, [9319040, 8014016, 8628992][m]);
+  }
+  const [prueba, resultado] = await juega(2, 1, 6);
+  assert.equal(await mod.exports.verifica(resultado, prueba, { uid: prueba.u }), null);
+});
+test('La bahía permite viajar en ambos sentidos solo con una evasión y no encadena saltos', async () => {
+  const { portales } = await import('../../juegos/club/eclipse/costas.mjs');
+  const { crear, paso } = await motor;
+  for (const i of [0, 1]) {
+    const j = crear(0, 0, 12, 'portal');
+    Object.assign(j, portales[i]);
+    paso(j, 0);
+    assert.equal(j.y, portales[i].y);
+    paso(j, 65);
+    assert.equal(j.y, portales[1 - i].y);
+    assert.equal(j.activacion, j.t);
+    assert.ok(j.inv > 0);
+    for (let k = 0; k < 9; k++) paso(j, 0);
+    assert.equal(j.y, portales[1 - i].y);
+  }
+});
+test('Cruzar una pasarela de jade concede velocidad y una sola trampa de raíces', async () => {
+  const { crear, paso, heroes } = await motor;
+  const { baldosa } = await geografia;
+  const j = crear(0, 1, 43, 'corriente');
+  j.x = -440;
+  j.y = -448;
+  assert.equal(baldosa(j.x, j.y, j.m), 2);
+  paso(j, 0);
+  const x = j.x;
+  for (let i = 0; i < 4; i++) paso(j, 1);
+  assert.ok(j.x - x > heroes[0][7] * 4 * 1.5);
+  assert.equal(j.zonas.filter((z) => z.tipo === 'raices').length, 1);
+  assert.ok(j.corriente > j.t);
+});
+test('Los cinco atajos de basalto avisan antes del impacto, dañan a la horda y permiten esquivar', async () => {
+  const { crear, paso } = await motor;
+  const { respiraderos } = await import('../../juegos/club/eclipse/costas.mjs');
+  const { baldosa } = await geografia;
+  for (const p of respiraderos) assert.equal(baldosa(p.x, p.y, 2), 2);
+  for (const escapar of [false, true]) {
+    const j = crear(0, 2, 4, 'lava');
+    Object.assign(j, respiraderos[0]);
+    paso(j, 0);
+    const zona = j.zonas.find((z) => z.volcan);
+    assert.equal(zona.fin - j.t, 42);
+    j.t = zona.fin - 1;
+    j.ataque = 500;
+    const rival = {
+      ...j.enemigos[0],
+      ...respiraderos[0],
+      hielo: j.t + 30,
+      hp: 1000,
+      max: 1000,
+      vuela: false,
+      barrera: 0,
+    };
+    j.enemigos = [rival];
+    const vida = j.vida;
+    paso(j, escapar ? 65 : 0);
+    assert.equal(j.vida === vida, escapar);
+    assert.ok(rival.hp < 1000);
+    assert.ok(!j.zonas.some((z) => z.volcan));
+  }
 });

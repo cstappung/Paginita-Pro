@@ -1,8 +1,9 @@
+import { consejos } from './costas.mjs';
 import { grabadora, maxSimbolos, maxTiempoClub, maxBajasClub } from './repeticion.mjs';
 import { ronda } from './progresion.mjs';
 let registro;
 import { evasiones } from './motor.mjs';
-import { rareza, capacidad } from './botin.mjs';
+import { rareza } from './botin.mjs';
 import { baldosa, extension, orientar, trazar, muestra, isla } from './mundo.mjs';
 import { armas, evolucion } from './arsenal.mjs';
 import { radar } from './radar.mjs';
@@ -170,7 +171,7 @@ function mapa(i) {
   else setTimeout(preparar, 100);
   medallas();
   $('#region').textContent = mapas[m][0];
-  $('#clima').textContent = mapas[m][1];
+  $('#clima').textContent = ['Media luna · Portales', 'Delta · Corrientes', 'Espiral · Erupciones'][m];
   $('#zona').textContent = 'Mapa 0' + (m + 1) + ' / 03';
   dimension();
 }
@@ -335,13 +336,18 @@ function ampliar() {
     const zona = j.regiones.find((z) => z.id === j.destino?.region);
     const total = j.regiones.filter((z) => z.lista).length;
     titulo.textContent = (zona?.nombre || mapas[m][0]) + ' · ' + total + '/4';
-    descripcion.textContent = zona
-      ? (zona.lista ? 'Reto superado' : zona.objetivo + ' · +1 ' + mejoras[zona.mejora][0]) +
-        ' · Toca de nuevo para borrar la ruta.'
-      : j.renovacion
-        ? 'Nuevos retos en ' + Math.ceil((j.renovacion - j.t) / 30) + ' s. Toca para trazar una ruta.'
-        : 'Toca un emblema para ver su reto. Completa los cuatro por ' +
-          (j.equipo.length === capacidad ? 'un favor.' : 'un cofre legendario.');
+    descripcion.textContent = j.destino?.pasoEspecial
+      ? consejos[m]
+      : zona
+        ? (zona.lista ? 'Reto superado' : zona.objetivo + ' · +1 ' + mejoras[zona.mejora][0]) +
+          ' · Toca de nuevo para borrar la ruta.'
+        : j.renovacion
+          ? 'Nuevos retos en ' + Math.ceil((j.renovacion - j.t) / 30) + ' s. Toca para trazar una ruta.'
+          : [
+              'Esquiva en los portales azules.',
+              'Los puentes dan impulso y raíces.',
+              'Los atajos naranjas estallan.',
+            ][m] + ' Toca un emblema para ver su reto.';
   }
   describir();
   radar(plano, j, true);
@@ -355,9 +361,11 @@ function ampliar() {
     const cerca = plano.marcadores?.find((p) =>
       p.ancho
         ? Math.abs(p.u - destino.x) < p.ancho && Math.abs(p.v - destino.y) < 140
-        : Math.hypot(p.u - destino.x, p.v - destino.y) < (p.origen.objetivo ? 245 : 122),
+        : Math.hypot(p.u - destino.x, p.v - destino.y) <
+          (p.origen.objetivo ? 245 : p.pasoEspecial ? 182 : 122),
     );
     const guia = trazar(j.m, cerca?.origen || destino);
+    guia.pasoEspecial = !!cerca?.pasoEspecial;
     guia.region = cerca?.origen.objetivo ? cerca.origen.id : undefined;
     j.destino = j.destino && Math.hypot(j.destino.x - guia.x, j.destino.y - guia.y) < 100 ? null : guia;
     describir();
@@ -529,6 +537,7 @@ function avanzar() {
   especial = 0;
   if (j.conquista === j.t) sonido(j.renovacion ? 'legendaria' : 'evolucion');
   if (j.activacion === j.t) sonido(['campana', 'loto', 'crater'][m]);
+  if (j.losaHasta === j.t + 126) sonido('alarma');
   if (j.perfecta === j.t) sonido('perfecta', h);
   else if (j.rodar === 9) sonido('rodar', h);
   if (j.premioRacha === j.t + 120) sonido('racha');
@@ -621,6 +630,7 @@ function actualizar() {
       j.rotuloHasta = j.t + 80;
     }
   }
+  if (j.portalHasta === j.t + 120 && (j.destino?.pasoEspecial || j.destino?.hasta)) j.destino = null;
   if (j.t % 6 === 0) radar($('#radar canvas'), j);
   oroTexto.textContent =
     j.oro + ' oro' + (j.descanso > j.t ? ' · ' + Math.ceil((j.descanso - j.t) / 30) + ' s' : '');

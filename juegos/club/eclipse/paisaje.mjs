@@ -1,4 +1,6 @@
-import { regiones } from './regiones.mjs';
+import { umbrales } from './umbrales.mjs';
+import { expediciones } from './regiones.mjs';
+const regiones = [0, 1, 2].map((m) => expediciones(m));
 import { altar } from './altares.mjs';
 import { ruido, ciclo, muestra, baldosa } from './mundo.mjs';
 // El suelo se construye por sectores. Solo los reflejos, las corrientes
@@ -47,9 +49,42 @@ function sector(ax, ay, m, semilla) {
       const base = z?.suelo || original,
         piedra = z?.piedra || losa;
       if (tipo === 2) {
-        const bordePuente = baldosa(x + 4, y, m) === 0 || baldosa(x - 4, y, m) === 0;
+        const bordePuente =
+          !baldosa(x + 6, y, m) || !baldosa(x - 6, y, m) || !baldosa(x, y + 6, m) || !baldosa(x, y - 6, m);
         const veta = (y + 38000) % 8;
-        const tabla = m === 2 ? '#674551' : m === 1 ? '#664442' : '#8a4735';
+        if (m === 1) {
+          const fila = Math.floor(y / 12);
+          const u = x + fila * 12;
+          const borde = Math.abs(ciclo(u, 28)) < 1 || y % 12 === 0;
+          const veta = ruido(Math.floor(u / 28), fila, semilla);
+          r(
+            i,
+            k,
+            2,
+            2,
+            bordePuente
+              ? '#192433'
+              : borde
+                ? '#14413d'
+                : veta < 0.28
+                  ? '#397c6b'
+                  : veta < 0.55
+                    ? '#2a675b'
+                    : '#316256',
+          );
+          if ((y + 36002) % 12 === 4 && !borde && a > 0.22) r(i, k, 2, 1, '#94e6a477');
+          if (bordePuente && a > 0.18) r(i, k, 2, 1, '#ffdb83');
+          if (a < 0.018) brillos.push([x, y, a * 2000]);
+          continue;
+        }
+        if (m === 2) {
+          const muro = ciclo(x + Math.floor(y / 14) * 8, 24) === 0 || y % 14 === 0;
+          r(i, k, 2, 2, bordePuente ? '#ffcf56' : muro ? '#23122e' : b > 0.57 ? '#674655' : '#493145');
+          if (y % 14 === 2 && a > 0.18) r(i, k, 2, 1, '#ef7a5199');
+          if (a < 0.015) brillos.push([x, y, a * 2000]);
+          continue;
+        }
+        const tabla = '#8a4735';
         r(
           i,
           k,
@@ -72,8 +107,30 @@ function sector(ax, ay, m, semilla) {
         const orilla =
           baldosa(x, y - 6, m) || baldosa(x, y + 6, m) || baldosa(x - 6, y, m) || baldosa(x + 6, y, m);
         const pared = baldosa(x, y - 14, m) === 1;
-        const onda = Math.sin(x * 0.044 + y * 0.09) + Math.cos(x * 0.083 - y * 0.033) + a * 0.47;
-        const veta = m === 2 ? '#ffae3a' : '#ffffff22';
+        // Deforma las vetas en varias escalas para evitar que se repita una baldosa de agua.
+        const u = x + 23 * Math.sin(y * 0.042 + x * 0.011) + 10 * Math.sin(y * 0.083 - x * 0.044);
+        const v = y + 16 * Math.cos(x * 0.047 + y * 0.014) + 11 * Math.sin(x * 0.021 - y * 0.078);
+        const onda = Math.sin(u * 0.044 + v * 0.084) + Math.cos(u * 0.075 - v * 0.024) + a * 0.34;
+        if (m === 2 && !pared) {
+          const costra = onda + 0.44 * Math.sin(0.18 * y + 0.035 * x) + b * 0.47;
+          const kLava =
+            costra < -0.92
+              ? '#621e30'
+              : costra < -0.25
+                ? '#93242a'
+                : costra < 0.6
+                  ? '#c8331c'
+                  : costra < 1.26
+                    ? '#f44b16'
+                    : costra < 1.95
+                      ? '#ff7d1d'
+                      : '#ffbd34';
+          r(i, k, 2, 2, orilla ? '#ffcd4d' : kLava);
+          if (a < 0.013 && costra > 0.5) brillos.push([x, y, a * 2000]);
+          if (costra > 1.95 && a > 0.92) r(i, k, 3, 1, '#fff487');
+          continue;
+        }
+        const veta = '#ffffff22';
         r(
           i,
           k,
@@ -167,6 +224,7 @@ export function escenario(g, j, w, h, decorado, hitos) {
       }
       g.globalAlpha = 1;
     }
+  umbrales(g, j, w, h);
   for (const z of j.regiones || []) {
     if (Math.abs(j.x - z.x) > w / 2 + 164 || Math.abs(j.y - z.y) > h / 2 + 164) continue;
     altar(g, z, t);

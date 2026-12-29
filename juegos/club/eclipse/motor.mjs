@@ -6,6 +6,7 @@ import {
   emisores,
   fuerzaEmisor,
 } from './progresion.mjs';
+import { cruzar } from './travesia.mjs';
 import { expediciones, avanzar } from './regiones.mjs';
 import { Rejilla, oleada, alLimite } from './horda.mjs';
 import { cuerpo, rangos, niveles, esMini, siguienteEspecie } from './rangos.mjs';
@@ -23,7 +24,17 @@ export const evasiones = [
 import { potencia, tecnicas } from './reliquias.mjs';
 import { ofrecerRunas, grabarRuna, activarRunas } from './runas.mjs';
 import { especialista, marcas } from './bestiario.mjs';
-import { relieve, baldosa, chocar, mover, navegar, rumboEnemigo, volador, tierra } from './mundo.mjs';
+import {
+  accesible,
+  relieve,
+  baldosa,
+  chocar,
+  mover,
+  navegar,
+  rumboEnemigo,
+  volador,
+  tierra,
+} from './mundo.mjs';
 import { disparar } from './arsenal.mjs';
 import { iniciarBotin, explorar, elegirBotin, evento, quitar, mensaje } from './botin.mjs';
 // Paso fijo de 30 Hz. La partida y su auditoría consumen las mismas entradas.
@@ -164,7 +175,7 @@ export const heroes = [
     15,
   ],
 ];
-export function crear(h, m, semilla, u, version = 6) {
+export function crear(h, m, semilla, u, version = 7) {
   let s = semilla;
   for (const c of u) s = Math.imul(s ^ c.charCodeAt(0), 16777619);
   const azar = () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
@@ -173,8 +184,8 @@ export function crear(h, m, semilla, u, version = 6) {
     m,
     azar,
     version,
-    regiones: version >= 6 ? expediciones(m) : undefined,
-    terreno: version >= 6 ? m : m + 3,
+    regiones: version >= 6 ? expediciones(m, version) : undefined,
+    terreno: version >= 7 ? m : version === 6 ? m + 6 : m + 3,
     ...iniciarBotin(s),
     t: 0,
     x: 0,
@@ -360,6 +371,7 @@ export function paso(j, entrada) {
             (item.marcha || 1) *
             (item.era57 && j.carga >= 100 ? 1.2 : 1) *
             (1 + velocidad * 0.12) *
+            (j.corriente > t ? 1.55 : 1) *
             (nuevo && item.botas && baldosa(j.x, j.y, j.terreno) === 2 ? 2 : 1),
         ),
       );
@@ -370,6 +382,7 @@ export function paso(j, entrada) {
     j.pasos = Math.min(36, j.pasos + 1);
   }
   if (nuevo && !j.rodar && !(j.nube > t)) chocar(j);
+  if (j.version >= 7) cruzar(j, fx, mensaje);
   if (nuevo) navegar(j);
   if (piezas[7] >= 2 && baldosa(j.x, j.y, j.terreno) === 2) {
     if (t % 30 === 0) j.vida = Math.min(j.max, j.vida + 2);
@@ -713,8 +726,13 @@ export function paso(j, entrada) {
       : nuevo && (rol < 0 ? volador(m, tipo) : especie === 5 || (m === 0 && especie === 8));
     let origen = punto(j, a, r);
     if (nuevo && !vuela) {
-      for (let k = 1; k <= 12 && !baldosa(origen.x, origen.y, j.terreno); k++)
-        origen = punto(j, a + k * 0.524, r);
+      for (let k = 1; k <= 12 && !accesible(j, origen); k++) origen = punto(j, a + k * 0.524, r);
+      if (j.version >= 7 && !accesible(j, origen)) {
+        // Al final de un espigón puede no haber tierra en el anillo exterior.
+        // Se conserva la distancia mientras sea posible y después se acerca el anillo.
+        for (let d = r - 32; d >= 80 && !accesible(j, origen); d -= 32)
+          for (let k = 0; k < 12 && !accesible(j, origen); k++) origen = punto(j, a + k * 0.524, d);
+      }
       origen = tierra(origen, j.terreno);
     }
     const talla = masivo ? cuerpo(m, especie, elite) : null;
@@ -1081,6 +1099,11 @@ export function paso(j, entrada) {
           mover(j, j, punto(j, angulo(j, z), 1.14 * z.fuerza));
         }
         if (t === z.fin) {
+          if (z.volcan) {
+            fx('fuego', z, z.r, 18);
+            for (const e of cerca(z, z.r)) if (!e.vuela) herir(e, 140 + 8 * j.nivel);
+            j.activacion = t;
+          }
           fx('peligro', z, z.r, 12);
           if (distancia(j, z) < z.r ** 2) sufrir(18 + (z.extra || 0));
         }
