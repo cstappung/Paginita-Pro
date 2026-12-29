@@ -218,12 +218,12 @@ const REGLAS = {
         "Para arrepentirte, vuelve al punto donde empezaste y suelta.",
         "Con teclado: <b>1 a 6</b> eligen la tapita, ← → giran (con Shift, más fino), ↑ ↓ cambian la fuerza y <b>Espacio</b> tira."
       ])],
-      ["La fuerza", "<b>Suave</b>, para acomodar la pelota. <b>Media</b>, para pasar: se controla. <b>Fuerte</b>, para rematar de lejos o despejar. Pasada la rayita del anillo <b>tiembla el pulso</b>: la flecha se mueve y sale hacia donde esté cuando sueltas, así que un tiro a fondo es más difícil de dirigir."],
+      ["La fuerza", "<b>Suave</b>, para acomodar la pelota. <b>Media</b>, para pasar: llega sin tanta velocidad y se controla. <b>Fuerte</b>, para rematar de lejos o despejar. Pasada la rayita del anillo <b>tiembla el pulso</b>: la flecha se mueve y sale hacia donde esté cuando sueltas, así que un tiro a fondo es más difícil de dirigir."],
       ["Los turnos", "Un tiro cada uno. Cuando todo queda quieto le toca al otro, salvo que hayas dado un pase. No hay faltas: puedes empujar las tapitas del rival."],
       ["Los pases", lista([
         "Si la pelota sale de una tapita tuya y llega a <b>otra tuya</b> sin que la toque el rival, es pase: se le queda <b>pegada</b> y <b>tiras de nuevo</b>. Tiene que viajar un poco: entre dos tapitas pegadas no cuenta.",
         "La pelota <b>se queda donde llegó</b> y la tapita que la recibió la rodea hasta ponerse detrás, mirando al arco. El siguiente tiro es de esa tapita.",
-        "Un pase <b>demasiado fuerte no se controla</b>: la pelota rebota y pierdes el turno. A media fuerza llega bien.",
+        "Si la pelota <b>le llega demasiado rápido</b>, no la controla: rebota y pierdes el turno. Cuenta la velocidad con que llega, no cuánto estiraste: la pelota se va frenando, así que a una tapita lejana puedes darle más fuerte que a una cercana.",
         "Puedes dar hasta <b>dos pases seguidos</b>; el tercer tiro es el último y después le toca al rival.",
         "En dos contra dos, después del pase tira <b>tu compañero</b>.",
         "El saque no da pase."

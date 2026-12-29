@@ -375,7 +375,7 @@ export function crearTapitas(ctx) {
     const u = anim && anim.u, cerrado = anim && anim.cerrado && !ctx.demo && est.fase === "jugando", fuerte = anim && anim.fuerte && anim.propio && u.pase < 0 && u.gol < 0 && est.fase === "jugando" && !ctx.demo && !ctx.consigna; anim = null; vis = null; marcador = est.goles.slice(); quitaCartel();
     if (est.mesa.con >= 0 && mio()) sel = est.mesa.con;
     pinta(); pide(); suenaFin(); if (u && u.pase >= 0) avisaPase(u); else if (est.fase === "jugando" && mio() && !ctx.local) suena("turno");
-    if (cerrado) cartel("¡Del saque no vale!", "El arco está cerrado", true); else if (fuerte) cartel("¡Muy fuerte!", "No la pudo controlar", true);
+    if (cerrado) cartel("¡Del saque no vale!", "El arco está cerrado", true); else if (fuerte) cartel("¡Muy fuerte!", "Le llegó muy rápido", true);
     if (ctx.listo) ctx.listo();
   }
   /* El pase logrado se anuncia: si no, nadie entiende por qué sigue tirando. */

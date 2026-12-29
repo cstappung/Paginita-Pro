@@ -35,7 +35,8 @@ Pruebas: `tests/tapitas.test.cjs`.
   (`m.tiro.cierra`). Las formaciones además tapan casi todos esos tiros.
 - **La fuerza máxima no debe ser siempre lo mejor** (lo pidió el dueño). Tres
   cosas lo sostienen: la rapidez crece pareja con la fuerza (`TP.V * f`, así un
-  tiro medio cruza la cancha), un pase que llega a más de `TP.PARA` (cerca
+  tiro medio cruza la cancha), un pase que **le llega** a la que recibe (velocidad del
+  choque, no la fuerza del tiro) a más de `TP.PARA` (cerca
   del 60 % de la fuerza) no se controla («¡Muy fuerte!») y desde `TP_FIRME` tiembla el pulso (`tpPulso`: la
   flecha se mueve en `pulsa()` y sale hacia donde esté al soltar; el robot
   yerra igual). El temblor es de la pantalla: por el registro viaja la
