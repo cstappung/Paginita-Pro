@@ -37,6 +37,11 @@ export const linajes = [
   ['Vesubio', 'Bajo Pompeya las piedras recuerdan el día del fuego.'],
   ['Delfos', 'La pitonisa apostó su última profecía contra el reloj.'],
   ['El inframundo', 'Una moneda, seis semillas y una última canción para cruzar la Estigia.'],
+  ['Fortuna', 'En el último puerto de Roma, Tique encerró tres destinos en una máquina de bronce.'],
+  [
+    'Ruta de la Seda',
+    'Seis mercaderes cruzaron las islas. Solo volvieron tres, cada uno con un relato distinto.',
+  ],
 ];
 // Nombre, grado, bendición, coste opcional. Las técnicas se resuelven en combate.
 export const piezasNuevas = [
@@ -155,6 +160,16 @@ export const piezasNuevas = [
     4,
     'Revive una vez con vida completa. Disipa los disparos y paraliza a tus perseguidores durante 3 s.',
   ],
+  ['Ficha de Tique', 0, 'Cada esquiva perfecta recarga un 7% de tu poder.'],
+  [
+    'Tragaperras de Fortuna',
+    2,
+    'Gira al equiparla y al usar tu poder cada 7 s. El 777 desata una onda y duplica tu daño 7 s.',
+  ],
+  ['Corona de los siete', 4, 'Al usar tu poder, tus críticos infligen un 70% más de daño durante 7 s.'],
+  ['Sandalias de seda', 1, 'Tras una esquiva perfecta, corres un 35% más rápido durante 3 s.'],
+  ['Incensario de jade', 2, 'Al abrir un cofre de pago, atraes gemas durante 4 s y ganas 15 de escudo.'],
+  ['Espejo de Samarcanda', 3, 'Al usar el poder, lanza 12 agujas de hielo que atraviesan a la horda.'],
 ];
 // Las claves del atlas no dependen del héroe. Se evalúan al equipar, al impactar
 // o al principio de una técnica, sin añadir objetos al motor por fotograma.
@@ -165,6 +180,7 @@ export function preparar(j, i) {
     j.max += n;
     j.vida += n;
   };
+  if (i === 112) j.giroGratis = true;
   if (i === 10) vida(65);
   if (i === 67) vida(20);
   if (i === 78) vida(18);
@@ -189,6 +205,7 @@ export function preparar(j, i) {
 export function potencia(j, e, crit, d, dir) {
   const a = j.efectosDe;
   let x = (a.era25 ? 0.7 : 1) * (a.era37 ? 1.85 : 1) * (a.era61 ? 0.65 : 1) * (a.era67 ? 1.75 : 1);
+  if (a.era113 && crit && j.ultimoPoder + 210 > j.t) x *= 1.7;
   if (a.era3 && j.vida === j.max) x *= 1.12;
   if (a.era4 && j.escudo) x *= 1.5;
   if (e.tipo === 3 || e.mini) {
@@ -232,6 +249,7 @@ export function tecnicas(
     for (let i = 0; i < n; i++) tiro(tipo, j, base + (i - (n - 1) / 2) * delta, 8, 32, daño, 10, lim);
   };
   if (poder) {
+    if (a.era116) abanico('hielo', 12, avance, Math.PI / 6, 68, 12);
     if (a.era2) j.carga = 35;
     if (a.era40) for (const e of blancos()) e.hielo = t + 90;
     if (a.era92) {

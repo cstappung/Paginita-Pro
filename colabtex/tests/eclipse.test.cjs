@@ -137,10 +137,10 @@ test('El cofre cobra una sola vez y al regresar no regala otra tirada', async ()
   ofrece(j, jefe);
   assert.equal(rareza(j.opciones[0]), 4);
 });
-test('Los 53 conjuntos tienen claves propias y las Espuelas mejoran la voltereta', async () => {
+test('Los 55 conjuntos tienen claves propias y las Espuelas mejoran la voltereta', async () => {
   const { crear, paso } = await motor;
   const { equipar, reliquias, familias } = await botin;
-  assert.equal(new Set(reliquias.map((r) => r[2])).size, 159);
+  assert.equal(new Set(reliquias.map((r) => r[2])).size, 165);
   assert.equal(reliquias.length, familias.length * 3);
   const j = crear(0, 0, 81, 'yo');
   equipar(j, 18);
@@ -234,7 +234,7 @@ test('Campana, loto y cráter activan mecánicas diferentes y tienen recarga', a
 test('Los cofres graban sellos distintos y la suerte aumenta las legendarias', async () => {
   const { crear, paso } = await motor;
   const { ofrece, reliquias, rareza } = await botin;
-  assert.equal(reliquias.filter((_, i) => rareza(i) === 4).length, 28);
+  assert.equal(reliquias.slice(0, 159).filter((_, i) => rareza(i) === 4).length, 28);
   for (const suerte of [0, 5]) {
     const j = crear(0, 0, 56, 'sellos');
     j.mod[13] = suerte;
@@ -318,14 +318,14 @@ test('Los enemigos de apoyo aceleran, curan o invocan según su isla', async () 
     assert.equal(nacidos, m === 2 ? 1 : 0);
   }
 });
-test('Las cinco rarezas son universales. Los ocho héroes pueden equiparse las 159 reliquias', async () => {
+test('Las cinco rarezas son universales. Los ocho héroes pueden equiparse las 165 reliquias', async () => {
   const { crear, paso } = await motor;
   const { ofrece, equipar, rareza, reliquias } = await botin;
   assert.deepEqual(
     [0, 1, 2, 3, 4].map((k) => reliquias.filter((_, id) => rareza(id) === k).length),
-    [52, 29, 25, 25, 28],
+    [53, 30, 27, 26, 29],
   );
-  assert.equal(new Set(reliquias.map((x) => x[0])).size, 159);
+  assert.equal(new Set(reliquias.map((x) => x[0])).size, 165);
   for (let h = 0; h < 8; h++) {
     const j = crear(h, h % 3, 9, 'universal');
     const halladas = new Set();
@@ -335,7 +335,7 @@ test('Las cinco rarezas son universales. Los ocho héroes pueden equiparse las 1
     }
     assert.equal(halladas.size, 159);
   }
-  for (let id = 0; id < 159; id++) {
+  for (let id = 0; id < 165; id++) {
     const j = crear(id % 8, id % 3, 19, 'pasiva');
     equipar(j, id);
     paso(j, 33);
@@ -1122,7 +1122,9 @@ test('La reserva de experiencia adelanta la próxima elección sin perder gemas'
   paso(j, 0);
   assert.equal(intervaloNivel(j), 120);
   j.xp = j.meta;
-  assert.equal(intervaloNivel(j), 270);
+  assert.equal(intervaloNivel(j), 165);
+  j.nivel++;
+  assert.equal(intervaloNivel(j), 276);
 });
 
 test('Patrullas mixtas llegan fuera de ambas orientaciones en las tres islas con cualquier zoom', async () => {
@@ -1417,4 +1419,166 @@ test('La salida del cerco junto a la orilla de Jade evita agua y el corte anunci
   const meta = ruta.at(-1);
   assert.ok(Math.abs(meta.y - j.y) >= 18);
   assert.ok(Math.hypot(meta.x - j.x, meta.y - j.y) > 44);
+});
+
+test('Las máquinas cobran solo al girar, respetan saldo, tiradas y retirada, y conservan el resultado', async () => {
+  const { crear, paso } = await motor;
+  const { explorar } = await botin;
+  const { costeGiro, usos, pagar } = await import('../../juegos/club/eclipse/fortuna.mjs');
+  const jugar = () => {
+    const j = crear(0, 0, 11, 'local');
+    const p = { tipo: 'maquina', x: 0, y: 0 };
+    j.lugares.unshift(p);
+    const entrar = () => explorar(j, () => {});
+    entrar();
+    assert.equal(j.maquina, p);
+    assert.throws(() => paso(j, 1));
+    assert.throws(() => paso(j, 2));
+    assert.equal(j.oro, 0);
+    j.oro = 7 * usos;
+    paso(j, 1);
+    assert.ok(j.fortuna.pleno);
+    assert.equal(j.oro, 7 * usos + 77 - costeGiro);
+    assert.equal(j.fiebreDoble, 210);
+    paso(j, 0);
+    assert.ok(p.omitido && !j.maquina && !j.opciones);
+    p.omitido = false;
+    entrar();
+    const giros = [];
+    for (let i = 1; i < usos; i++) {
+      const oro = j.oro;
+      paso(j, 1);
+      pagar(j);
+      assert.equal(j.oro, oro - costeGiro + j.fortuna.oro);
+      giros.push(j.fortuna.signos);
+    }
+    assert.throws(() => paso(j, 1));
+    paso(j, 0);
+    assert.ok(!j.lugares.includes(p));
+    assert.equal(j.t, 0);
+    assert.equal(j.xp, 0);
+    paso(j, 0);
+    assert.equal(j.ondasFortuna, 0);
+    return giros;
+  };
+  assert.deepEqual(jugar(), jugar());
+});
+
+test('La máquina portátil espera al tercer rodillo y los premios distinguen parejas, tríos y fallos', async () => {
+  const { crear, paso } = await motor;
+  const { equipar } = await botin;
+  const { pagar, finGiro } = await import('../../juegos/club/eclipse/fortuna.mjs');
+  const j = crear(3, 0, 11, 'local');
+  equipar(j, 160);
+  for (let i = 0; i <= finGiro; i++) {
+    paso(j, 0);
+    assert.equal(!!j.fortuna.premio, i === finGiro);
+  }
+  assert.equal(j.oro, 77);
+  const f = j.fortuna;
+  paso(j, 32);
+  assert.equal(j.fortuna, f);
+  for (const [signos, oro] of [
+    [[1, 2, 0], 0],
+    [[4, 3, 4], 4],
+    [[2, 2, 2], 35],
+    [[4, 4, 4], 77],
+  ]) {
+    j.fortuna = { signos };
+    pagar(j);
+    assert.equal(j.fortuna.oro, oro);
+  }
+});
+
+test('El comerciante rota por ronda y semilla, conserva existencias y limita las compras sin regalar niveles', async () => {
+  const { crear, paso } = await motor;
+  const { explorar, precioPuesto, equipar } = await botin;
+  const { escaparate } = await import('../../juegos/club/eclipse/mercado.mjs');
+  const j = crear(4, 1, 111, 'local');
+  const p = { tipo: 'mercader', x: 0, y: 0 };
+  j.lugares.unshift(p);
+  const entrar = () => explorar(j, () => {});
+  entrar();
+  const a = j.opciones.slice(1);
+  assert.ok(a.every((id) => id >= 159 && id < 165));
+  const variantes = new Set(
+    Array.from({ length: 32 }, (_, i) => escaparate(crear(4, 1, 111 + i, 'local'), p, 165).join(',')),
+  );
+  assert.ok(variantes.size >= 16);
+  assert.throws(() => paso(j, 1));
+  paso(j, 0);
+  p.omitido = false;
+  entrar();
+  assert.deepEqual(j.opciones.slice(1), a);
+  j.oro = 100;
+  paso(j, 1);
+  assert.deepEqual(j.equipo, [a[0]]);
+  assert.equal(j.oro, 100 - precioPuesto(a[0]));
+  assert.equal(j.xp, 0);
+  entrar();
+  assert.equal(j.tienda, null);
+  j.t = 1800;
+  entrar();
+  assert.ok(!j.opciones.includes(a[0]) && j.opciones.slice(1).some((id) => !a.includes(id)));
+  paso(j, 0);
+  for (let i = 0; i < 7; i++) equipar(j, i);
+  p.omitido = false;
+  entrar();
+  assert.deepEqual(j.opciones, [null, -1, -2, -3]);
+  paso(j, 2);
+  assert.equal(j.escudo, 35);
+  assert.equal(j.equipo.length, 8);
+});
+
+test('Cada semilla sitúa cofres, tiendas y 777 en tierra y cambia el horario de los eventos', async () => {
+  const { crear, paso } = await motor;
+  const { baldosa } = await geografia;
+  for (let m = 0; m < 3; m++) {
+    const partida = (s) => {
+      const j = crear(1, m, s, 'mapa');
+      paso(j, 0);
+      assert.ok(j.proximoEvento >= 435 && j.proximoEvento < 975);
+      return [
+        j.proximoEvento,
+        ...['maquina', 'mercader', 'cofre'].map((tipo) => {
+          const sitios = j.lugares.filter((p) => p.tipo === tipo);
+          assert.ok(sitios.length && sitios.every((p) => baldosa(p.x, p.y, m) === 1));
+          return sitios.map((p) => [p.x, p.y]);
+        }),
+      ];
+    };
+    const a = partida(711),
+      b = partida(712);
+    assert.deepEqual(a, partida(711));
+    a.forEach((x, k) => assert.notDeepEqual(x, b[k]));
+  }
+});
+
+test('Dos plenos y un trío antes de salir conservan las ondas y los tres bonos completos', async () => {
+  const { pagar, jugarFortuna } = await import('../../juegos/club/eclipse/fortuna.mjs');
+  const j = (await motor).crear(3, 0, 1, 'oro');
+  for (const signo of [4, 1, 4]) {
+    j.fortuna = { signos: [signo, signo, signo] };
+    pagar(j);
+  }
+  assert.equal(j.fiebreDoble, 420);
+  assert.equal(j.fiebreHasta, 630);
+  const ondas = [];
+  for (j.t = 1; j.t <= 60; j.t++) jugarFortuna(j, () => ondas.push(j.t));
+  assert.deepEqual(ondas, [1, 16]);
+});
+
+test('La bolsa de eventos evita vecinos repetidos al empezar otro ciclo', async () => {
+  const { evento } = await botin;
+  const j = (await motor).crear(0, 2, 45, 'azar');
+  const vistos = [];
+  for (let i = 0; i < 24; i++) {
+    j.t = i * 1800;
+    evento(j, () => {});
+    j.t = j.proximoEvento;
+    evento(j, () => j.enemigos.push({ hp: 1 }));
+    assert.notEqual(j.ultimoEvento, vistos.at(-1));
+    vistos.push(j.ultimoEvento);
+    if (i % 4 === 3) assert.equal(new Set(vistos.slice(-4)).size, 4);
+  }
 });

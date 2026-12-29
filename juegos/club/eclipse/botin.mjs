@@ -1,3 +1,5 @@
+import { inicioExclusivos, escaparate, rondaTienda, precios, suministros } from './mercado.mjs';
+import { girando } from './fortuna.mjs';
 import { linajes, piezasNuevas, clave as codigo, preparar } from './reliquias.mjs';
 import { portales } from './costas.mjs';
 import { runa } from './runas.mjs';
@@ -208,10 +210,14 @@ export const precio = (j, tipo) =>
   );
 export const sacrificio = (j) => Math.ceil(j.max * 0.18);
 export const disponible = (j, p) =>
-  p.tipo === 'caja' ||
-  p.tipo === 'desafio' ||
-  p.tipo === 'forja' ||
-  (!(j.descanso > j.t) && (p.tipo === 'altar' ? j.vida > sacrificio(j) : j.oro >= precio(j, p.tipo)));
+  p.tipo === 'mercader'
+    ? p.venta !== rondaTienda(j)
+    : p.tipo === 'maquina'
+      ? !girando(j)
+      : p.tipo === 'caja' ||
+        p.tipo === 'desafio' ||
+        p.tipo === 'forja' ||
+        (!(j.descanso > j.t) && (p.tipo === 'altar' ? j.vida > sacrificio(j) : j.oro >= precio(j, p.tipo)));
 export function mensaje(j, texto, duracion = 54) {
   j.anuncio = texto;
   j.hasta = j.t + duracion;
@@ -256,7 +262,19 @@ function descubrir(j) {
       if (x || y)
         agregar(
           0,
-          n < 0.21 ? 'forja' : n < 0.32 ? 'desafio' : n < 0.44 ? 'altar' : n < 0.54 ? 'arca' : 'cofre',
+          n < 0.21
+            ? 'forja'
+            : n < 0.32
+              ? 'desafio'
+              : n < 0.44
+                ? 'altar'
+                : n < 0.54
+                  ? 'arca'
+                  : j.version >= 8 && n > 0.955
+                    ? 'maquina'
+                    : j.version >= 8 && n > 0.92
+                      ? 'mercader'
+                      : 'cofre',
           x * 190 + azar() * 143 - 71,
           y * 190 + azar() * 151 - 75,
         );
@@ -264,6 +282,17 @@ function descubrir(j) {
       if (!x && !y) agregar(1, 'caja', -Math.sin(j.rumboInicial) * 82, Math.cos(j.rumboInicial) * 82);
       else agregar(1, 'caja', x * 190 + lado * (28 + azar() * 65), y * 190 + azar() * 134 - 67);
     }
+  // Dos destinos tempranos sin borrar cofres al reponer el mapa.
+  if (j.version >= 8 && ciclo === 0) {
+    for (const tipo of ['maquina', 'mercader']) {
+      let cerca;
+      for (const p of j.lugares) {
+        if (p.tipo !== 'cofre' && p.tipo !== tipo) continue;
+        if (!cerca || p.x ** 2 + p.y ** 2 < cerca.x ** 2 + cerca.y ** 2) cerca = p;
+      }
+      if (cerca) cerca.tipo = tipo;
+    }
+  }
   for (const tipo of ['arca', 'desafio']) {
     for (const lado of [-1, 1]) {
       if (j.lugares.some((p) => p.tipo === tipo && p.x * lado > 0)) continue;
@@ -277,7 +306,7 @@ export function quitar(j, p) {
 }
 const revive = (id) => id === 77 || id === 158;
 function admite(j, id) {
-  if (j.equipo.includes(id)) return false;
+  if (id >= inicioExclusivos || j.equipo.includes(id)) return false;
   if (j.version < 8) return id < 156;
   return !revive(id) || !(j.resurreccion || j.efectosDe.era29 || j.efectosDe.era110);
 }
@@ -392,6 +421,10 @@ export function elegirBotin(j, n) {
     if (coste) {
       j.compras++;
       if (j.efectosDe.era44) j.vida = Math.min(j.max, j.vida + 25);
+      if (j.efectosDe.era115) {
+        j.escudo = Math.min(60, j.escudo + 15);
+        j.iman = Math.max(j.iman || 0, j.t + 120);
+      }
       if (j.efectosDe.era72) j.oro += 4;
     }
     if (llena) {
@@ -416,6 +449,33 @@ export function elegirBotin(j, n) {
   j.siguienteCofre = j.t + 100;
   j.opciones = null;
   j.oferta = null;
+}
+export const precioPuesto = (id) => (id < 0 ? suministros[-1 - id][3] : precios[rareza(id)]);
+export function comprar(j, n) {
+  const p = j.tienda;
+  if (n === 0) p.omitido = true;
+  else {
+    const id = j.opciones[n];
+    if (id === undefined || !disponible(j, p) || j.oro < precioPuesto(id)) throw Error('Compra inválida');
+    j.oro -= precioPuesto(id);
+    p.venta = rondaTienda(j);
+    if (id >= 0) {
+      equipar(j, id, p.sellos[n - 1]);
+      // Una compra puede ocupar un sello de un cofre pendiente.
+      // Conserva las cartas y regenera solo la inscripción al volver.
+      for (const otro of j.lugares)
+        if (otro.cartas && otro.sellos?.includes(p.sellos[n - 1])) delete otro.sellos;
+    } else {
+      if (id === -1) j.vida = Math.min(j.max, j.vida + Math.ceil(j.max / 4));
+      if (id === -2) j.escudo = Math.min(60, j.escudo + 35);
+      if (id === -3) {
+        j.carga = 100;
+        j.recarga = 0;
+      }
+      mensaje(j, suministros[-1 - id][0]);
+    }
+  }
+  j.tienda = j.opciones = null;
 }
 export const radioForja = 62;
 export function explorar(j, fx) {
@@ -454,6 +514,24 @@ export function explorar(j, fx) {
     if (p.tipo === 'forja') continue;
     if (d > 40 ** 2) p.omitido = false;
     if (d > 20 ** 2 || p.omitido) continue;
+    if (p.tipo === 'maquina') {
+      if (girando(j)) continue;
+      j.maquina = p;
+      j.opciones = [0, 1];
+      return;
+    }
+    if (p.tipo === 'mercader') {
+      if (!disponible(j, p)) continue;
+      j.tienda = p;
+      const ids = j.equipo.length < capacidad ? escaparate(j, p, reliquias.length) : [];
+      // Marcas estables sin consumir la secuencia aleatoria de los cofres.
+      const libres = sellos.map((_, i) => i).filter((k) => !j.sellos.includes(k));
+      const desde = (Math.abs(p.x + p.y) + rondaTienda(j)) % libres.length;
+      p.sellos = ids.map((_, i) => libres[(desde + i) % libres.length]);
+      while (ids.length < 3) ids.push(-1 - ids.length);
+      j.opciones = [null, ...ids];
+      return;
+    }
     if (p.tipo === 'desafio') {
       j.reto = p;
       j.opciones = [1, 2, 0];
@@ -514,15 +592,32 @@ export function evento(j, aparece, tropa = 0) {
       e.elite = true;
     }
   }
-  if (j.t % 1800 !== 600) return;
-  if (!j.sucesos.length) j.sucesos = [0, 1, 2, 3];
-  const id = j.sucesos.splice(Math.floor(j.suerte() * j.sucesos.length), 1)[0];
+  let angulo = 0;
+  if (j.version >= 8) {
+    const ronda = Math.floor(j.t / 1800);
+    if (j.rondaEvento !== ronda) {
+      j.rondaEvento = ronda;
+      const s = Math.imul(j.inicio ^ Math.imul(ronda + 1, 0x9e3779b9), 0x7feb352d) >>> 0;
+      j.proximoEvento = 1800 * ronda + 435 + Math.floor((s / 4294967296) * 540);
+    }
+    if (j.t !== j.proximoEvento) return;
+    angulo = j.suerte() * 6.283;
+  } else if (j.t % 1800 !== 600) return;
+  if (!j.sucesos.length) {
+    j.sucesos = [0, 1, 2, 3];
+    if (j.version >= 8 && j.ultimoEvento !== undefined) {
+      j.sucesos.push(j.sucesos.splice(j.ultimoEvento, 1)[0]);
+    }
+  }
+  const disponibles = j.sucesos.length === 4 && j.ultimoEvento !== undefined ? 3 : j.sucesos.length;
+  const id = j.sucesos.splice(Math.floor(j.suerte() * disponibles), 1)[0];
+  if (j.version >= 8) j.ultimoEvento = id;
   mensaje(j, sucesos[id][0] + ' · ' + sucesos[id][1], 100);
   if (id === 0) j.fiebre = j.t + 360;
-  if (id === 1) for (let i = 0; i < 22; i++) aparece(1, (i * 6.283) / 22, 155);
+  if (id === 1) for (let i = 0; i < 22; i++) aparece(1, angulo + (i * 6.283) / 22, 155);
   if (id === 2)
     for (let i = 0; i < 6; i++) {
-      aparece(2, (i * 6.283) / 6, 140);
+      aparece(2, angulo + (i * 6.283) / 6, 140);
       const e = j.enemigos.at(-1);
       e.hp *= 2;
       e.max = e.hp;
@@ -530,7 +625,7 @@ export function evento(j, aparece, tropa = 0) {
     }
   if (id === 3)
     for (let i = 0; i < 7; i++) {
-      const a = (i * 6.283) / 7;
+      const a = angulo + (i * 6.283) / 7;
       j.lugares.push({
         tipo: 'caja',
         ...tierra({ x: j.x + 95 * Math.cos(a), y: j.y + 95 * Math.sin(a) }, j.terreno ?? j.m),

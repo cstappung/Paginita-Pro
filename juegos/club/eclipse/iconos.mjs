@@ -112,6 +112,106 @@ export function icono(id) {
     linea(x, y, u, v, luz);
   }
   switch (id) {
+    case 'era111': // Ficha de Tique
+      disco(12, 12, 10, rojo);
+      disco(12, 11, 10, rosa);
+      disco(12, 11, 8, crema);
+      disco(12, 11, 7, '#782d71');
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4;
+        r(11 + Math.cos(a) * 9, 10 + Math.sin(a) * 9, 2, 2, luz);
+      }
+      estrella(12, 11, 5, oro);
+      break;
+    case 'maquina':
+    case 'era112': // Tragaperras de Fortuna
+      r(18, 12, 4, 3, cobre);
+      r(21, 6, 1, 8, crema);
+      disco(21, 6, 2, rosa);
+      p(20, 5, luz);
+      r(3, 5, 15, 17, rojo);
+      r(2, 6, 17, 13, oro);
+      r(3, 7, 15, 10, sombra);
+      for (const x of [4, 9, 14]) {
+        r(x, 8, 4, 8, crema);
+        r(x, 9, 3, 1, rojo);
+        linea(x + 2, 10, x, 14, rojo);
+        disco(x + 1, 4, 2, rosa);
+        p(x + 1, 3, luz);
+      }
+      r(5, 19, 11, 2, sombra);
+      r(6, 19, 7, 1, oro);
+      break;
+    case 'era113':
+      pol(cobre, 1, 5, 7, 11, 12, 1, 17, 11, 22, 5, 19, 20, 5, 20);
+      pol(oro, 1, 5, 7, 11, 12, 1, 17, 11, 22, 5, 18, 16, 5, 16);
+      r(4, 17, 16, 2, crema);
+      for (const x of [3, 12, 20]) estrella(x, x === 12 ? 3 : 6, 2, luz);
+      disco(12, 12, 4, rojo);
+      r(10, 10, 5, 1, luz);
+      linea(14, 11, 11, 15, luz);
+      break;
+    case 'era114':
+      for (const x of [4, 13]) {
+        r(x, 6, 6, 13, rojo);
+        r(x + 1, 4, 4, 16, rosa);
+        disco(x + 3, 16, 3, cobre);
+        linea(x, 6, x + 5, 12, crema, 2);
+        linea(x, 12, x + 5, 6, oro, 2);
+        linea(x + 5, 14, x + 8, 10, azul);
+      }
+      break;
+    case 'era115':
+      pol(bosque, 2, 10, 21, 10, 18, 19, 6, 19);
+      r(3, 10, 18, 2, oro);
+      r(6, 19, 12, 2, oro);
+      for (let i = 0; i < 9; i++) r(11 + Math.sin(i) * 2, i, 2, 2, i % 2 ? azul : luz);
+      estrella(12, 15, 3, verde);
+      break;
+    case 'era116':
+      linea(12, 10, 4, 21, cobre, 3);
+      disco(14, 9, 9, oro);
+      disco(14, 9, 7, mora);
+      disco(14, 9, 6, azul);
+      linea(9, 10, 15, 4, luz, 2);
+      estrella(17, 11, 4, luz);
+      break;
+    case 'mercader0':
+    case 'mercader1':
+    case 'mercader2': {
+      const isla = Number(id.at(-1)),
+        tela = [mora, bosque, rojo][isla],
+        borde = [lila, verde, oro][isla];
+      r(5, 8, 14, 11, tela);
+      r(6, 8, 12, 7, sombra);
+      r(8, 10, 2, 2, luz);
+      r(14, 10, 2, 2, luz);
+      if (isla === 0) {
+        disco(10, 5, 5, tela);
+        r(7, 3, 10, 4, borde);
+        estrella(15, 5, 3, azul);
+      } else if (isla === 1) {
+        pol(oro, 1, 8, 12, 1, 23, 8);
+        r(1, 8, 22, 1, cobre);
+        linea(12, 3, 8, 7, crema);
+      } else {
+        pol(tela, 4, 0, 12, 5, 19, 0, 19, 8, 4, 8);
+        r(5, 6, 14, 2, oro);
+        estrella(12, 5, 2, rosa);
+      }
+      r(3, 16, 18, 6, cobre);
+      r(2, 15, 20, 2, oro);
+      r(5, 17, 14, 5, tela);
+      for (const x of [6, 16]) r(x, 14, 2, 3, crema);
+      estrella(12, 19, 3, borde);
+      break;
+    }
+    case 'siete':
+      pol(rojo, 3, 3, 21, 3, 21, 8, 14, 22, 6, 22, 14, 10, 3, 10);
+      pol(rosa, 2, 2, 20, 2, 20, 7, 13, 20, 6, 20, 14, 8, 2, 8);
+      r(3, 3, 14, 2, luz);
+      linea(16, 7, 10, 17, crema);
+      break;
     case 'era108': // Óbolo de Caronte
       disco(12, 12, 10, '#734340');
       disco(12, 11, 9, oro);

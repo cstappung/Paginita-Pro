@@ -1917,3 +1917,62 @@ dialog .filtros button {
   .manual details summary {padding: 6px 10px;}
   .manual p {font-size: 14px; line-height: 1.3;}
 }
+
+/* Los marcadores tienen filtros separados para tiendas y máquinas. */
+#modal.cartografia > div {grid-template-columns: repeat(4, minmax(0, 1fr))}
+#modal.cartografia > div button {justify-content:center; padding:2px; gap:2px; font-size:clamp(10px,2.7vw,13px)}
+@media (max-width:370px), (orientation:landscape) and (max-height:430px) {
+  #modal.cartografia > div button {flex-direction:column; font-size:10px}
+  #modal.cartografia > div button canvas {width:18px}
+}
+.tienda h2 {display:flex; justify-content:center; align-items:center; gap:10px}
+.tienda h2 canvas {width:38px}
+.tienda .precio, .saldo {color:#ffd76b}
+.tienda .carta:disabled {opacity:.78; cursor:default; transform:none; outline:none}
+.tienda .carta:disabled .precio {color:#ff9c92}
+#modal.tragaperras {
+  width:min(416px,94vw); padding:16px;
+  border:3px solid #ffd266; border-radius:12px;
+  box-shadow:0 0 0 4px #33182b, inset 0 0 0 4px #742953,0 12px 45px #080521d0;
+  background:radial-gradient(ellipse at 50% 25%, #622047, #21102e 73%);
+}
+.tragaperras h2 {margin:4px 0;font:clamp(21px,6vw,31px) Negra; color:#ffe39a; text-shadow:0 3px #a34838}
+.tragaperras h2 b {color:#ff7991}
+#modal .palanca {border:0; background:none; padding:0; margin:6px 0;box-shadow:none}
+.palanca canvas {width:100%}
+.tragaperras output {display:block;min-height:1.5em;font-size:clamp(15px,4vw,21px);color:#f5dbc9}
+.tragaperras .ganado {color:#75ffc7}
+.tragaperras p {font:14px/1.5 system-ui;color:#f6dbff}
+.tragaperras .mandos {display:flex;gap:9px}
+.tragaperras .mandos button {margin:0;font-size:15px;min-height:46px;padding:5px}
+.tragaperras .mandos .tirar {width:165%}
+.tragaperras .mandos button:disabled {opacity:.65}
+@media(orientation:landscape) and (max-height:480px) {
+  #modal.tragaperras[open] {width:min(660px,94vw);display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;align-items:center}
+  #modal.tragaperras .palanca {grid-row:1/6;grid-column:1}
+  #modal.tragaperras h2 {font-size:23px}
+  .tragaperras .mandos button,.tragaperras .saldo {font-size:13px}
+}
+#portatil {position:absolute;top:calc(var(--arriba) + var(--mandos) + 9px);left:var(--izq);width:clamp(114px,15vw,164px);text-align:center;font-size:12px;color:#ffe782;background:#180c27ea;padding:4px;pointer-events:none;border-radius:5px}
+#portatil canvas {width:85%;margin:auto}
+@media(orientation:portrait),(max-width:559px) {
+  #portatil {top:auto;bottom:calc(10px + env(safe-area-inset-bottom));width:min(32vw,135px);font-size:11px}
+}
+.tienda .salirPuesto {margin:0 0 0 auto;width:auto;padding:6px 14px;min-height:42px;font:15px Negra}
+.tienda h2 {margin:0;justify-content:flex-start;gap:6px}
+.tienda .opciones {margin-bottom:0}
+@media(max-height:760px) and (orientation:portrait), (max-height:390px) and (orientation:landscape) {
+  .tienda .dialogo {display:none}
+  .tienda .saldo {margin:4px 0;font-size:13px}
+  .tienda .opciones {margin-top:6px}
+  .tienda h2 {font-size:16px}
+  .tienda .carta {padding:6px;gap:3px}
+  .tienda .cuerpo {gap:2px}
+}
+.cartografia footer {display:flex;gap:6px;margin-top:6px}
+.cartografia footer button {font:clamp(11px,2vw,15px) Negra;min-height:42px;margin:0;padding:6px 2px}
+@media (orientation:landscape) and (max-height:360px) {
+  #modal.tienda {padding:5px 8px}
+  #modal.tienda .saldo {margin:2px}
+  #modal.tienda .opciones {margin-top:3px}
+}

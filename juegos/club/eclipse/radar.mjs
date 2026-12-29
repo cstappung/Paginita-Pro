@@ -2,6 +2,8 @@ import { portales, respiraderos } from './costas.mjs';
 import { muestra, extension, baldosa } from './mundo.mjs';
 import { icono } from './iconos.mjs';
 const colores = {
+  mercader: '#ff98f3',
+  maquina: '#72ffb2',
   regalo: '#fff2a0',
   cofre: '#edb443',
   arca: '#c58bff',
@@ -154,10 +156,13 @@ export function radar(canvas, j, grande = false) {
       if (j.filtroMapa === 'destacados' && !['jefe', 'regalo', 'mini'].includes(p.tipo)) continue;
       if (j.filtroMapa && j.filtroMapa !== 'destacados' && p.tipo !== j.filtroMapa) continue;
       const [u, v] = marca(p);
-      const r = principal ? 11 : 9;
-      g.drawImage(icono(p.tipo), u - r, v - r, 2 * r, 2 * r);
-    } else if (p.tipo !== 'caja')
-      punto(p, p.tipo === 'regalo' || p.tipo === 'jefe' ? 2 : 1, colores[p.tipo]);
+      const r = p.tipo === 'maquina' || p.tipo === 'mercader' ? 14 : principal ? 11 : 9;
+      g.drawImage(icono(p.tipo === 'mercader' ? 'mercader' + j.m : p.tipo), u - r, v - r, 2 * r, 2 * r);
+    } else if (p.tipo === 'maquina') {
+      punto(p, 2, colores.maquina);
+      g.fillStyle = '#32204a';
+      g.fillRect(x(p.x) - 1, y(p.y) - 1, 3, 3);
+    } else if (p.tipo !== 'caja') punto(p, p.tipo === 'regalo' || p.tipo === 'jefe' ? 2 : 1, colores[p.tipo]);
   }
   for (const e of j.enemigos) {
     if (e.tipo === 3 || e.mini) punto(e, grande ? 5 : 2, e.mini ? '#ff9afa' : '#ff404f');

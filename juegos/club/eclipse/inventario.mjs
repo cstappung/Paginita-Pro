@@ -1,3 +1,5 @@
+import { mercaderes, suministros, inicioExclusivos } from './mercado.mjs';
+import { precioPuesto } from './botin.mjs';
 import { ronda, beneficio, tasaCritica, dificultad } from './progresion.mjs';
 import { rangos, niveles, esMini } from './rangos.mjs';
 import { animar } from './coreografia.mjs';
@@ -94,7 +96,7 @@ function cartaReliquia(j, i, pos) {
   if (rareza(i) === 4) b.classList.add('legendaria');
   b.querySelector('small').style.color = tonos[rareza(i)];
   if (reliquias[i][3]) b.querySelector('.cuerpo p').append(nodo('span', 'coste', ' ' + reliquias[i][3]));
-  const sello = sellos[j.oferta.sellos[pos]];
+  const sello = sellos[(j.oferta || j.tienda).sellos[pos]];
   const texto = nodo('span', 'sello', sello[0] + ' · ' + sello[1]);
   texto.style.color = sello[2];
   b.querySelector('.cuerpo').append(texto);
@@ -142,7 +144,40 @@ function cartaForja(j, k) {
     lista ? (nivel > 3 ? 'Evolución activa' : 'Evolución') : evo + ' · Arma 3 + ' + mejoras[mod][0] + ' 2',
   );
 }
+function mostrarTienda(modal, j, elegir, tactil) {
+  modal.className = 'seleccion tienda';
+  const [nombre, historia] = mercaderes[j.m];
+  const cab = nodo('h2', '', nombre);
+  cab.prepend(copiaIcono('mercader' + j.m));
+  const opciones = nodo('section', 'opciones');
+  j.opciones.slice(1).forEach((id, i) => {
+    const [nombre, desc, icono] = suministros[i];
+    const b = id < 0 ? carta(icono, '#8dffcd', nombre, 'Suministro', desc) : cartaReliquia(j, id, i);
+    const coste = precioPuesto(id);
+    b.querySelector('.cuerpo').prepend(nodo('strong', 'precio', coste + ' oro'));
+    b.disabled =
+      j.oro < coste ||
+      (id === -1 && j.vida === j.max) ||
+      (id === -2 && j.escudo >= 60) ||
+      (id === -3 && j.carga === 100 && !j.recarga);
+    if (!tactil) b.append(nodo('span', 'tecla', String(i + 1)));
+    b.onclick = () => elegir(i + 1);
+    opciones.append(b);
+  });
+  const dejar = nodo('button', 'salirPuesto', 'Salir');
+  cab.append(dejar);
+  dejar.onclick = () => elegir(0);
+  modal.replaceChildren(
+    cab,
+    nodo('p', 'dialogo', historia),
+    nodo('p', 'saldo', j.oro + ' oro · 1 compra · Cambio en ' + Math.ceil((1800 - (j.t % 1800)) / 30) + ' s'),
+    opciones,
+  );
+  if (!modal.open) modal.showModal();
+  modal.scrollTop = 0;
+}
 export function mostrarEleccion(modal, j, elegir, tactil) {
+  if (j.tienda) return mostrarTienda(modal, j, elegir, tactil);
   const p = j.oferta;
   const coste = p ? precio(j, p.tipo) : 0;
   const llena = j.equipo.length === capacidad;
@@ -304,7 +339,9 @@ export function inventario(modal, j, volver) {
       'arca',
       'Cofres y reliquias',
       'Rompe cajas al pasar por encima. Acércate a los cofres para gastar el oro de tus bajas. Un dado cambia las tres opciones. Con ocho reliquias recibes favores.',
-      'Común · Raro · Épico · Mítico · Legendario. Los ocho héroes pueden hallar las 159 reliquias. Cada una añade un sello distinto.',
+      'Común · Raro · Épico · Mítico · Legendario. Los ocho héroes pueden conseguir 159 reliquias de cofre y 6 exclusivas de tienda. Cada una añade un sello distinto.',
+      'Los mercaderes cambian de mercancía cada minuto. Puedes comprar una vez por puesto y ronda. Con la mochila llena ofrecen suministros.',
+      'Busca 777 en el mapa. Cada giro cuesta 7 de oro y cada máquina acepta cinco. Una pareja paga 4, un trío 35 y el 777 paga 77. Los tríos dan daño extra durante 7 s. Suerte mejora la probabilidad de 777.',
       'Las arcas y altares ofrecen al menos una opción rara o superior. Los altares cuestan vida. Las puertas de duelo invocan uno o dos guardianes. Cada uno deja un cofre gratis con opción legendaria.',
       'Solo puedes revivir una vez por partida, incluso si combinas objetos, Renacer y Umbría.',
     ],
@@ -544,6 +581,8 @@ export function inventario(modal, j, volver) {
     if (!j) seccion.append(nodo('p', 'leyenda', origenes[g] ?? linajes[g - 16][1]));
     reliquias.slice(g * 3, g * 3 + 3).forEach(([titulo, detalle, clave], i) => {
       const posee = j?.efectosDe[clave];
+      if (g * 3 + i >= inicioExclusivos)
+        detalle = 'Solo en tienda · ' + precioPuesto(g * 3 + i) + ' oro. ' + detalle;
       const contador = clave === 'era70' ? j?.laurel : clave === 'era80' ? j?.cubiertos : null;
       if (contador) detalle += ' · ' + contador.avance + '/' + contador.meta;
       if (posee && j.resurreccion && (clave === 'era110' || clave === 'era29'))

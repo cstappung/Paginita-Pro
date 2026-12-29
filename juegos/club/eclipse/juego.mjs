@@ -1,3 +1,4 @@
+import { mostrarMaquina, mostrarPortatil } from './rodillos.mjs';
 import { ventanaEvasion } from './horda.mjs';
 import { consejos } from './costas.mjs';
 import { grabadora, maxSimbolos, maxTiempoClub, maxBajasClub } from './repeticion.mjs';
@@ -6,7 +7,7 @@ import { heroe, cargarRivales } from './fotogramas.mjs';
 import { ronda, intervaloNivel } from './progresion.mjs';
 let registro;
 import { evasiones } from './motor.mjs';
-import { rareza } from './botin.mjs';
+import { rareza, disponible } from './botin.mjs';
 import { ladoLargo, ladoCorto, baldosa, extension, orientar, trazar, muestra, isla } from './mundo.mjs';
 import { armas, evolucion, refuerzoAutomatico } from './arsenal.mjs';
 import { radar } from './radar.mjs';
@@ -406,10 +407,38 @@ function ampliar() {
   plano.width = plano.height = 480;
   const descripcion = modal.querySelector('p');
   const titulo = modal.querySelector('h2');
+  const proximo = document.createElement('button');
+  proximo.type = 'button';
+  proximo.textContent = 'Más cercano';
+  proximo.className = 'cercano';
+  proximo.setAttribute('aria-label', 'Marcar el más cercano del filtro');
+  proximo.onclick = () => {
+    const objetivos =
+      j.filtroMapa === 'destacados'
+        ? j.regiones.filter((z) => !z.lista)
+        : j.lugares.filter((p) => p.tipo === j.filtroMapa && (p.tipo !== 'mercader' || disponible(j, p)));
+    const distancia = (p) => Math.hypot(p.x - j.x, p.y - j.y);
+    const punto = objetivos.sort((a, b) => distancia(a) - distancia(b))[0];
+    if (!punto) {
+      descripcion.textContent = 'No quedan destinos de este tipo en esta ronda.';
+      return;
+    }
+    marcar(punto, false, false);
+    descripcion.textContent = 'Ruta marcada · ' + Math.round(distancia(punto)) + ' pasos en línea recta.';
+  };
   function describir() {
     const zona = j.regiones.find((z) => z.id === j.destino?.region);
     const total = j.regiones.filter((z) => z.lista).length;
     titulo.textContent = (zona?.nombre || mapas[m][0]) + ' · ' + total + '/4';
+    if (j.filtroMapa === 'mercader' || j.filtroMapa === 'maquina') {
+      descripcion.textContent =
+        j.filtroMapa === 'mercader'
+          ? 'Reliquias exclusivas · Rotación en ' +
+            Math.ceil((1800 - (j.t % 1800)) / 30) +
+            ' s. Toca un puesto.'
+          : 'Tragaperras · 7 de oro por giro. Toca una máquina para marcarla.';
+      return;
+    }
     descripcion.textContent = j.destino?.pasoEspecial
       ? consejos[m]
       : zona
@@ -432,25 +461,41 @@ function ampliar() {
       x: extension * ((2 * (e.clientX - rect.left)) / rect.width - 1),
       y: extension * ((2 * (e.clientY - rect.top)) / rect.height - 1),
     };
-    const cerca = plano.marcadores?.find((p) =>
-      p.ancho
-        ? Math.abs(p.u - destino.x) < p.ancho && Math.abs(p.v - destino.y) < 140
-        : Math.hypot(p.u - destino.x, p.v - destino.y) <
-          (p.origen.objetivo ? 245 : p.pasoEspecial ? 182 : 122),
-    );
-    const guia = trazar(j.m, cerca?.origen || destino);
-    guia.pasoEspecial = !!cerca?.pasoEspecial;
-    guia.region = cerca?.origen.objetivo ? cerca.origen.id : undefined;
-    j.destino = j.destino && Math.hypot(j.destino.x - guia.x, j.destino.y - guia.y) < 100 ? null : guia;
+    const radio = (32 * extension) / rect.width;
+    let cerca,
+      mejor = Infinity;
+    for (const p of plano.marcadores || []) {
+      const dx = p.u - destino.x,
+        dy = p.v - destino.y;
+      const d = Math.hypot(dx, dy);
+      if (d >= mejor) continue;
+      if (
+        d < Math.max(radio, p.origen.objetivo ? 245 : p.pasoEspecial ? 182 : 122) ||
+        (p.ancho && Math.abs(dx) < p.ancho && Math.abs(dy) < 140)
+      ) {
+        mejor = d;
+        cerca = p;
+      }
+    }
+    marcar(cerca?.origen || destino, !!cerca?.pasoEspecial, true);
+  };
+  function marcar(destino, especial, alternar) {
+    const guia = trazar(j.m, destino);
+    guia.pasoEspecial = especial;
+    guia.region = destino.objetivo ? destino.id : undefined;
+    j.destino =
+      alternar && j.destino && Math.hypot(j.destino.x - guia.x, j.destino.y - guia.y) < 100 ? null : guia;
     describir();
     radar(plano, j, true);
-  };
+  }
   const guia = document.createElement('div');
   j.filtroMapa ??= 'destacados';
   for (const [id, nombre] of Object.entries({
     destacados: 'Retos',
     cofre: 'Cofres',
     arca: 'Arca',
+    maquina: '777',
+    mercader: 'Tienda',
 
     altar: 'Altar',
     forja: 'Forja',
@@ -459,9 +504,10 @@ function ampliar() {
     const ficha = document.createElement('button');
     ficha.type = 'button';
     ficha.setAttribute('aria-pressed', String(j.filtroMapa === id));
-    ficha.append(copiaIcono(id === 'destacados' ? 'jefe' : id), nombre);
+    ficha.append(copiaIcono(id === 'destacados' ? 'jefe' : id === 'mercader' ? 'mercader' + m : id), nombre);
     ficha.onclick = () => {
       j.filtroMapa = id;
+      describir();
       for (const el of guia.children) el.setAttribute('aria-pressed', String(el === ficha));
       radar(plano, j, true);
     };
@@ -470,6 +516,9 @@ function ampliar() {
   radar(plano, j, true);
   modal.insertBefore(plano, modal.lastChild);
   modal.insertBefore(guia, modal.lastChild);
+  const acciones = document.createElement('footer');
+  acciones.append(proximo, modal.lastChild);
+  modal.append(acciones);
 }
 $('#radar').onclick = ampliar;
 
@@ -492,7 +541,9 @@ modal.oncancel = (e) => {
     pausa();
   } else if (modo === 'mejora') {
     e.preventDefault();
-    if (j.oferta) elegir(4);
+    if (j.maquina) modal.querySelector('.retirar').click();
+    else if (j.tienda) elegir(0);
+    else if (j.oferta) elegir(4);
     else if (j.reto) elegir(2);
   } else if (modo === 'pausa') reanudar();
   else if (modo === 'fin') volver();
@@ -710,7 +761,15 @@ function avanzar() {
       actualizar();
       return;
     }
-    if (autonivel && !j.reto && !j.grabando && !j.oferta && !j.forja) {
+    if (j.maquina) {
+      detener();
+      soltar();
+      modo = 'mejora';
+      sonido('tienda');
+      mostrarMaquina(modal, j, entrada, () => elegir(0), reducir);
+      return;
+    }
+    if (autonivel && !j.tienda && !j.reto && !j.grabando && !j.oferta && !j.forja) {
       const valor = (k) => {
         const f = fusiones.find(([x, y]) => x === k || y === k);
         const otro = f[0] === k ? f[1] : f[0];
@@ -750,7 +809,7 @@ function avanzar() {
       modo = 'cine';
       secuencia(j, 'cofre', mostrar);
     } else {
-      sonido(j.forja ? 'forja' : j.oferta ? 'cofre' : j.reto ? 'guardian' : 'nivel');
+      sonido(j.tienda ? 'tienda' : j.forja ? 'forja' : j.oferta ? 'cofre' : j.reto ? 'guardian' : 'nivel');
       mostrar();
     }
   }
@@ -760,6 +819,7 @@ function avanzar() {
 // siguen leyendo exactamente una entrada por paso.
 let aprendida = false;
 function actualizar() {
+  mostrarPortatil($('#portatil'), j, reducir);
   if (j.destino) {
     const d = Math.hypot(j.destino.x - j.x, j.destino.y - j.y);
     if (j.destino.hasta) {
@@ -896,7 +956,7 @@ function actualizar() {
 }
 const direccion = (x, y) => 1 + ((Math.round((Math.atan2(y, x) * 8) / Math.PI) + 16) % 16);
 addEventListener('keydown', (e) => {
-  if (e.code === 'Tab' && (modo === 'radar' || modo === 'juego')) {
+  if (e.code === 'Tab' && modo === 'juego') {
     e.preventDefault();
     if (!e.repeat) ampliar();
     return;
@@ -904,6 +964,12 @@ addEventListener('keydown', (e) => {
   if (modo === 'pausa' && e.code === 'KeyP' && !e.repeat) {
     modal.close();
     reanudar();
+    return;
+  }
+  if (modo === 'mejora' && j.maquina && ['Space', 'Enter', 'Digit1'].includes(e.code)) {
+    e.preventDefault();
+    if (!e.repeat)
+      modal.querySelector(document.activeElement?.matches('.retirar') ? '.retirar' : '.tirar').click();
     return;
   }
   if (modo === 'mejora' && !e.repeat && /^Digit[123]$/.test(e.code)) {

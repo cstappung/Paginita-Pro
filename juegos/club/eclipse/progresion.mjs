@@ -56,13 +56,14 @@ export function beneficio(j, k, texto) {
 // crece sobre todo al inicio, cuando ya hay muchas gemas y pocas armas.
 export function costeNivel(n) {
   if (n === 1) return 12;
+  if (n === 2) return 40;
   return metaNivel(n) + Math.round(16 * Math.min(16, n) + Math.max(0, 32 - 3 * n) + 2 * Math.max(0, n - 16));
 }
 export function intervaloNivel(j) {
   if (j.version < 8) return 120;
   if (j.nivel === 1) return 210;
   // Incluso un imán de pantalla completa deja tiempo para usar la mejora.
-  const base = 270 + Math.min(90, (j.nivel - 2) * 6);
+  const base = j.nivel === 2 ? 165 : 270 + Math.min(90, (j.nivel - 2) * 6);
   // El excedente se conserva y permite adelantar la próxima elección.
   const reserva = Math.max(0, j.xp / j.meta - 1);
   return Math.max(120, base - Math.floor((base - 120) * Math.min(1, reserva)));

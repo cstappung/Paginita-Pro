@@ -1,3 +1,4 @@
+import { jugarFortuna, elegirGiro } from './fortuna.mjs';
 import {
   dificultad,
   metaNivel,
@@ -40,7 +41,7 @@ import {
   tierra,
 } from './mundo.mjs';
 import { disparar } from './arsenal.mjs';
-import { iniciarBotin, explorar, elegirBotin, evento, quitar, mensaje } from './botin.mjs';
+import { comprar, iniciarBotin, explorar, elegirBotin, evento, quitar, mensaje } from './botin.mjs';
 // Paso fijo de 30 Hz. La partida y su auditoría consumen las mismas entradas.
 export const mapas = [
   ['Santuario lunar', 'Esquiva junto a campanas', 'luna'],
@@ -230,6 +231,8 @@ export const orbita = (j, i) => punto(j, j.t * 0.145 + (i * 6.283) / emisores(j,
 export function paso(j, entrada) {
   if (j.fin) return;
   const { h, m, mod: b, azar, efectosDe: item, piezas } = j;
+  if (j.tienda) return comprar(j, entrada);
+  if (j.maquina) return elegirGiro(j, entrada);
   if (j.grabando) return grabarRuna(j, entrada);
   if (j.reto) {
     if (j.opciones[entrada] === undefined) throw Error('Duelo inválido');
@@ -319,6 +322,7 @@ export function paso(j, entrada) {
     if (entrada & 64 && j.recarga === 0) {
       if (masivo && j.inv <= 0 && alLimite(j)) {
         j.perfecta = t;
+        if (item.era111) j.carga = Math.min(100, j.carga + 7);
         j.perfectas = (j.perfectas || 0) + 1;
         if (j.maldicion > t) j.maldicion = t;
         if (item.era108) {
@@ -378,6 +382,7 @@ export function paso(j, entrada) {
           ((dir - 1) * Math.PI) / 8,
           heroes[h][7] *
             (item.marcha || 1) *
+            (item.era114 && j.perfecta + 90 > t ? 1.35 : 1) *
             (item.era57 && j.carga >= 100 ? 1.2 : 1) *
             (1 + velocidad * 0.12) *
             (j.corriente > t ? 1.55 : 1) *
@@ -475,6 +480,8 @@ export function paso(j, entrada) {
         : 1;
     const crit = factor > 1;
     if (crit) j.criticos++;
+    if (j.fiebreDoble > t) n *= 2;
+    else if (j.fiebreHasta > t) n *= 1.5;
     if (e.expuesto > t) n *= 1.75;
     j.impactos++;
     if (item.potencia) {
@@ -640,6 +647,8 @@ export function paso(j, entrada) {
       return;
     // Da margen para aprender la primera evasión, sin debilitar el cerco.
     if (j.version >= 8 && !cerco && t < 900) n *= 0.32 + (0.68 * t) / 900;
+    if (j.version >= 8 && causa === 'contacto' && dir && t < 1200)
+      n *= 1 - 0.2 * Math.min(1, t / 450, (1200 - t) / 300);
     if (nuevo)
       n = Math.max(
         1,
@@ -1147,6 +1156,7 @@ export function paso(j, entrada) {
           tiro('laser', origen, angulo(origen, blanco) + k * 0.18, 9, 28, 13 * fuerzaEmisor(j, 15), 9, 1);
     }
   }
+  if (j.fortuna || item.era112) jugarFortuna(j, area);
   if (item.potencia)
     tecnicas(j, dir, {
       orden,

@@ -100,6 +100,20 @@ export function efectosDeJuego(evento, h, tono, aire, nota, base, peso) {
     case 'nivel':
       arpegio([12, 19, 24, 27], 0.074, 0.096, 'koto');
       break;
+    case 'tienda':
+      arpegio([12, 19, 28], 0.079, 0.082, 'koto');
+      break;
+    case 'palanca':
+      impacto(185, 0.082);
+      tono(440, 0.19, 0.084, 'triangle', 0.04, 880);
+      break;
+    case 'vacio':
+      tono(276, 0.22, 0.09, 'triangle', 0, 139);
+      break;
+    case 'pleno':
+      impacto(208, 0.14);
+      arpegio([12, 19, 24, 28, 31, 36, 31, 36, 40], 0.067, 0.087, 'cristal', 0.54);
+      break;
     case 'trinquete':
       tono(960 + 32 * (12 - h), 0.042, 0.062, 'triangle', 0, 410);
       aire(0, 0.036, 3700, 1700, 0.076);
