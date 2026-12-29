@@ -52,7 +52,8 @@ export function categoriaClub(juego, categoria) {
     // PRO HERO: una sola tabla, la general por estrellas (juegos/hero.js).
     : juego === 'hero'
     ? categoria === 'club-hero-estrellas'
-    // PRO PACMAN: una sola tabla, el puntaje de la partida.
+    : juego === 'eclipse'
+    ? /^club-eclipse-(luna|jade|ceniza)$/.test(categoria)
     : juego === 'propac'
     ? categoria === 'club-propac-puntos'
     // Snake Club 3D: el puntaje, una tabla por modo y tamaño de isla.
