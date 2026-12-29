@@ -86,11 +86,12 @@ function abreTrofeos() {
     <h3>Contra el robot</h3><ul class="niv">${Object.keys(TP_NIVELES).map(k => `<li>${TP_NIVELES[k].n}<b>${cta.gan[k] || 0} de ${cta.jug[k] || 0}</b></li>`).join("")}</ul>`;
   const c = $("trofC").querySelector(".lat"); for (const e of cop.slice(-24)) { const x = document.createElement("canvas"); x.title = TP_EQUIPOS[e].n; c.append(x); copia(x, icono(tpKits(e, 0, true)[0])); }
   if (!cop.length) { const e = lee(".equipo", { e: 0 }).e; for (let i = 0; i < 1; i++) { const x = document.createElement("canvas"); x.className = "no"; c.append(x); copia(x, icono(tpKits(e, 0, true)[0])); } c.append("Todavía ninguna"); }
-  $("trof").hidden = false; $("trof").firstElementChild.scrollTop = 0; $("trofX").focus({ preventScroll: true });
+  $("trof").hidden = false; $("trofC").scrollTop = 0; $("trofX").focus({ preventScroll: true });
 }
 function retos() {                       // los de hoy: intentos con que salió cada uno (0 = falta)
   const x = lee(".retos", { dia: 0, sal: [], racha: 0, ultimo: 0 }), hoy = tpDia();
-  if (x.dia !== hoy || !Array.isArray(x.sal)) { x.dia = hoy; x.sal = [0, 0, 0, 0, 0]; }
+  if (x.dia !== hoy || !Array.isArray(x.sal)) { x.dia = hoy; x.sal = [0, 0, 0, 0, 0]; x.int = []; }
+  if (!Array.isArray(x.int)) x.int = [];
   if (x.ultimo < hoy - 1) x.racha = 0;
   return x;
 }
@@ -118,9 +119,9 @@ function pintaMenu() {
   const val = { ...op, modo: esNivel(op.rival) ? "robot" : op.rival }; $("g-nivel").hidden = val.modo !== "robot";
   for (const k in LISTAS) $("o-" + k).innerHTML = LISTAS[k].map(([v, t]) => `<button type="button" role="radio" aria-checked="${String(val[k]) === String(v)}" data-k="${k}" data-v="${v}" tabindex="${String(val[k]) === String(v) ? 0 : -1}">${t}</button>`).join("");
   $("copaM").hidden = op.rival !== "copa"; if (op.rival === "copa") { if (!copa) nuevaCopa(); llave($("copaM"), copa, copa.r); }
-  $("jugar").textContent = op.rival === "copa" ? (copa && copa.r ? "Jugar " + ["", "cuartos", "semifinal", "la final"][copa.r] : "Jugar la copa") : "Jugar";
+  $("jugar").textContent = op.rival === "copa" ? guardado(true) ? "Seguir la copa" : (copa && copa.r ? "Jugar " + ["", "cuartos", "semifinal", "la final"][copa.r] : "Jugar la copa") : "Jugar";
   pintaVitrina();
-  const g = guardado(); $("sigue").hidden = !g;
+  const g = guardado(false); $("sigue").hidden = !g; $("menu").classList.toggle("con", !!g);
   if (g) { const u = Object.keys(g.p.jugadores), e = tpReduce(g.p, g.p.lista, u); $("sigue").innerHTML = `Seguir el partido <span>${TP_EQUIPOS[e.equipo[0]].n} ${e.goles[0]}–${e.goles[1]} ${TP_EQUIPOS[e.equipo[1]].n}</span>`; }
 }
 function reduce() {
@@ -130,6 +131,7 @@ function reduce() {
 function mete(j) {
   if (!p || p.fin) return Promise.resolve(false);
   const n = est.movs, l = est.listo;
+  if (p.reto && !p.reto.hecho && j.uid === "yo" && j.t === "tiro") { const x = retos(); if (x.dia === p.reto.d && !x.sal[p.reto.i]) { x.int[p.reto.i] = p.reto.n; pon(".retos", x); } }
   p.lista = p.lista.concat(j); reduce(); guarda(); ctl.actualizar(p, est); robot();
   return Promise.resolve(est.movs !== n || est.listo !== l || j.t === "forma");
 }
@@ -147,13 +149,17 @@ function robot() {
 }
 /* El partido queda guardado en el equipo: ir al menú, recargar o contestar
    el teléfono no lo pierde. */
-function guarda() { try { p && p.reto ? 0 : p && !p.fin && est.tiros ? localStorage.setItem(LL + ".partido", JSON.stringify({ op, p })) : localStorage.removeItem(LL + ".partido"); } catch (e) { /* nada */ } }
-function guardado() { try { const x = JSON.parse(localStorage.getItem(LL + ".partido")); return x && x.p && Array.isArray(x.p.lista) && x.p.jugadores.yo ? x : null; } catch (e) { return null; } }
+/* La Copa se guarda aparte: así jugar otra cosa no borra un partido que se va perdiendo. */
+const dondeVa = c => (c ? ".partidoCopa" : ".partido");
+function guarda() { try { p && p.reto ? 0 : p && !p.fin && est.tiros ? localStorage.setItem(LL + dondeVa(p.copa), JSON.stringify({ op, p })) : localStorage.removeItem(LL + dondeVa(p && p.copa)); } catch (e) { /* nada */ } }
+function guardado(c) { try { const x = JSON.parse(localStorage.getItem(LL + dondeVa(c))); if (c && x && (!copa || !x.p.copa || x.p.copa.r !== copa.r || !!x.p.copa.u !== !!copa.u)) return null; return x && x.p && Array.isArray(x.p.lista) && x.p.jugadores.yo ? x : null; } catch (e) { return null; } }
 /* `con`: un partido guardado; `mismos`: la revancha, con los equipos de recién. */
 function parte(con, mismos) {
   const listos = mismos && est ? est.asientos.filter(u => u !== "bot" || op.rival !== "copa").map((u, k) => ({ t: "listo", uid: u, e: est.equipo[k], f: est.forma[k], at: Date.now() })) : [];
   cierra(); cierraDemo(); try { localStorage.setItem(LL, JSON.stringify(op)); } catch (e) { /* nada */ }
   entra();
+  /* Dejar botado un partido que se iba perdiendo contra el robot corta la racha. */
+  if (!con && !local() && op.rival !== "copa") { const a = guardado(false); if (a && a.p.jugadores.bot) { const e = tpReduce(a.p, a.p.lista, Object.keys(a.p.jugadores)); if (e.goles[1] > e.goles[0]) { vit.va = 0; cta.per++; pon(".vitrina", vit); } } }
   if (con) op = { ...op, ...con.op };
   if (!con && op.rival === "copa" && !copa) nuevaCopa();
   /* Fácil afloja en los dos primeros partidos y después de dos derrotas. */
@@ -162,13 +168,16 @@ function parte(con, mismos) {
   monta({});
 }
 /* Un reto: la jugada ya armada, con el gol en este turno o de nuevo. */
-function reta(i, n = 1, nota = "") {
-  const x = retos(), d = x.dia, mio = lee(".equipo", { e: 0 }).e, R = TP_RETOS[i];
+/* Los intentos se guardan: salir y volver no los borra, y las estrellas quedan
+   fijas la primera vez que sale. Después es práctica. */
+function reta(i, n = 0, nota = "") {
+  const x = retos(), hecho = !!x.sal[i]; if (!hecho) n = (x.int[i] || 0) + 1;
+  const d = x.dia, mio = lee(".equipo", { e: 0 }).e, R = TP_RETOS[i];
   cierra(); cierraDemo(); entra(); document.body.classList.add("retando");
-  p = { reto: { i, n, d, mesa: tpReto(d, i) }, juego: "tapitas", semilla: 0, goles: 2, guia: 1, turno: 0, cupo: 2, jugadores: { yo: { nombre: "Tú" }, bot: { nombre: "Rival" } }, lista: [] };
+  p = { reto: { i, n, d, hecho, mesa: tpReto(d, i) }, juego: "tapitas", semilla: 0, goles: 2, guia: 1, turno: 0, cupo: 2, jugadores: { yo: { nombre: "Tú" }, bot: { nombre: "Rival" } }, lista: [] };
   const e = ((d * 5 + i * 31) % (PAISES - 1) + 1 + mio) % PAISES;
   p.lista = [{ t: "listo", uid: "yo", e: mio, f: 0, at: 1 }, { t: "listo", uid: "bot", e, f: 0, at: 1 }];
-  monta({ etiqueta: `Reto ${i + 1} de 5`, consigna: `${R.n}. ${R.d}`, falta: () => falta(), entrada: nota || (n > 1 ? `Intento ${n}` : R.n) });
+  monta({ etiqueta: `Reto ${i + 1} de 5`, consigna: `${R.n}. ${R.d}`, falta: () => falta(), entrada: nota || (hecho ? "Práctica" : n > 1 ? `Intento ${n}` : R.n) });
 }
 /* Lo que faltó de la consigna, si el gol no la cumplió. */
 const falta = () => { const h = est.hist[0], F = p.reto && TP_RETOS[p.reto.i].falta; return h && !h.contra && F ? F(h) : ""; };
@@ -177,12 +186,12 @@ function entra() {
   document.body.classList.add("jugando"); document.body.classList.remove("retando");
 }
 function monta(mas) {
-  ctl = crearTapitas({ uid: "yo", oro: e => !local() && vit.copas.includes(e), falta: () => "", guiaLarga: !p.reto && ["facil", "suave"].includes(nivel()), etiqueta: enCopa() ? RONDAS[p.copa.r][1] : "", llave: enCopa() ? l => llave(l, p.copa, p.copa.r) : null, apodo: local() ? "" : (TP_ESTILOS[p.estilo] || { d: "" }).d, local: local(), margen: 6, jugar: mete, salidaFx, ahora: () => Date.now(), terminar: acaba, listo: () => { if (est.fase === "fin") muestraFin(); }, ...mas });
+  ctl = crearTapitas({ uid: "yo", oro: e => !local() && vit.copas.includes(e), falta: () => "", consejo: !local() && !p.reto && Object.values(cta.jug).reduce((a, n) => a + n, 0) < 3, guiaLarga: !p.reto && ["facil", "suave"].includes(nivel()), etiqueta: enCopa() ? RONDAS[p.copa.r][1] : "", llave: enCopa() ? l => llave(l, p.copa, p.copa.r) : null, apodo: local() ? "" : (TP_ESTILOS[p.estilo] || { d: "" }).d, local: local(), margen: 6, jugar: mete, salidaFx, ahora: () => Date.now(), terminar: acaba, listo: () => { if (est.fase === "fin") muestraFin(); }, ...mas });
   ctl.montar($("campo")); reduce(); ctl.actualizar(p, est); window.scrollTo(0, 0); robot();
 }
 function acaba() {
   const gane = est.ganador === "yo"; nuevas = [];
-  if (p.reto) { if (gane && !falta()) { const x = retos(), i = p.reto.i, a = sumaE(x); if (x.dia === p.reto.d) anota(() => { sumaGoles(); if (!x.sal[i] || p.reto.n < x.sal[i]) x.sal[i] = p.reto.n; if (x.sal.every(Boolean) && x.ultimo !== x.dia) { x.racha++; x.ultimo = x.dia; } cta.est += Math.max(0, sumaE(x) - a); cta.dia = Math.max(cta.dia, sumaE(x)); cta.dias = Math.max(cta.dias, x.racha); pon(".retos", x); }); } }
+  if (p.reto) { if (gane && !falta()) { const x = retos(), i = p.reto.i, a = sumaE(x); if (x.dia === p.reto.d) anota(() => { sumaGoles(); if (!x.sal[i]) x.sal[i] = p.reto.n; if (x.sal.every(Boolean) && x.ultimo !== x.dia) { x.racha++; x.ultimo = x.dia; } cta.est += Math.max(0, sumaE(x) - a); cta.dia = Math.max(cta.dia, sumaE(x)); cta.dias = Math.max(cta.dias, x.racha); pon(".retos", x); }); } }
   else if (!local() && est.ganador) anota(() => { const k = enCopa() ? RONDAS[p.copa.r][0] : op.rival; sumaGoles(); cta.jug[k] = (cta.jug[k] || 0) + 1; if (gane) { cta.gan[k] = (cta.gan[k] || 0) + 1; if (!est.goles[1]) cta.invicta++; } cta.per = gane ? 0 : cta.per + 1; if (gane && enCopa() && p.copa.r === 3) vit.copas = vit.copas.concat(est.equipo[0]).slice(-400); vit.va = gane ? vit.va + 1 : 0; vit.mejor = Math.max(vit.mejor, vit.va); });
   /* La copa perdona una derrota: queda una revancha para toda la llave. */
   if (enCopa() && est.ganador) {
@@ -222,9 +231,9 @@ function muestraFin() {
 }
 const pintaNuevas = t => { const l = nuevas.map(n => `Medalla: <b>${n}</b>`); if (t) l.unshift(`<b>${t}</b>`); $("finN").hidden = !l.length; $("finN").innerHTML = l.slice(0, 2).map(x => `<span>${ESTRELLA(true)}${x}</span>`).join("") + (l.length > 2 ? `<span>y ${l.length - 2} más</span>` : ""); };
 function finReto() {
-  const x = retos(), n = tpEstrellas(p.reto.n), k = tpKits(...est.equipo), falta = x.sal.findIndex(v => !v), todo = falta < 0;
+  const x = retos(), n = tpEstrellas(x.sal[p.reto.i]), k = tpKits(...est.equipo), falta = x.sal.findIndex(v => !v), todo = falta < 0;
   $("fin").className = "bien reto"; $("finT").className = "tp-letra"; $("finT").textContent = todo ? "¡Los cinco!" : "¡Resuelto!";
-  $("finM").innerHTML = `<div class="ests">${[1, 2, 3].map(i => ESTRELLA(i <= n)).join("")}</div><p>${p.reto.n === 1 ? "A la primera" : `En ${p.reto.n} intentos`}. Llevas <b>${sumaE(x)} de 15</b> hoy.${todo ? (x.racha > 1 ? ` Van ${x.racha} días seguidos.` : " Mañana hay otros cinco.") : ""}</p>`;
+  $("finM").innerHTML = `<div class="ests">${[1, 2, 3].map(i => ESTRELLA(i <= n)).join("")}</div><p>${p.reto.hecho ? "Era práctica: valen las estrellas de la primera vez" : p.reto.n === 1 ? "A la primera" : `En ${p.reto.n} intentos`}. Llevas <b>${sumaE(x)} de 15</b> hoy.${todo ? (x.racha > 1 ? ` Van ${x.racha} días seguidos.` : " Mañana hay otros cinco.") : ""}</p>`;
   $("finK").innerHTML = ""; $("finC").hidden = false; $("finC").innerHTML = `<ol class="retl">${TP_RETOS.map((R, i) => `<li><button type="button" data-reto="${i}" class="${i === p.reto.i ? "va" : ""}"><b>${i + 1}</b><span>${[1, 2, 3].map(q => ESTRELLA(q <= tpEstrellas(x.sal[i]))).join("")}</span></button></li>`).join("")}</ol>`;
   $("finS").innerHTML = ""; const cs = [k[0].a, k[0].b, "#ffd84a", "#fff"];
   $("lluvia").innerHTML = Array.from({ length: 50 }, (z, i) => `<i style="left:${(i * 37.7) % 100}%;background:${cs[i % 4]};animation-delay:${-((i * 0.61) % 4).toFixed(2)}s;animation-duration:${2.6 + (i % 7) * 0.3}s"></i>`).join("");
@@ -295,12 +304,18 @@ $("menu").addEventListener("keydown", e => {
   const b = e.target.closest("[data-k]"), n = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!b || !n) return;
   const l = [...b.parentElement.children]; e.preventDefault(); l[(l.indexOf(b) + n + l.length) % l.length].click();
 });
-$("jugar").onclick = () => parte(); $("sigue").onclick = () => { const g = guardado(); if (g) parte(g); };
+$("jugar").onclick = () => parte(op.rival === "copa" ? guardado(true) : null); $("sigue").onclick = () => { const g = guardado(false); if (g) parte(g); };
 const siguiente = () => { const i = retos().sal.findIndex(v => !v); if (i >= 0) return reta(i); aMenu(); };
 $("otra").onclick = () => (p && p.reto ? siguiente() : parte(null, true)); $("finEq").onclick = () => (p && p.reto ? reta(p.reto.i) : parte());
-$("vit").onclick = abreTrofeos; const cierraTrof = () => { $("trof").hidden = true; $("vit").focus({ preventScroll: true }); };
+$("vit").onclick = () => { vuelve = "vit"; $("trof").setAttribute("aria-label", "Tus trofeos"); $("trofX").textContent = "Listo"; abreTrofeos(); }; let vuelve = "vit"; const cierraTrof = () => { $("trof").hidden = true; $(vuelve).focus({ preventScroll: true }); };
 $("trofX").onclick = cierraTrof; $("trof").onclick = e => { if (e.target === $("trof")) cierraTrof(); }; $("trof").onkeydown = e => { if (e.key === "Escape") cierraTrof(); };
-$("retos").onclick = () => { const i = retos().sal.findIndex(v => !v); reta(i < 0 ? 0 : i); };
+/* La lista del día, con lo que pide cada reto. */
+$("retos").onclick = () => {
+  const x = retos(), sig = Math.max(0, x.sal.findIndex(v => !v));
+  $("trofC").innerHTML = `<h2>Retos de hoy</h2><p class="rp">Cinco jugadas, las mismas para todos. A la primera son tres estrellas.</p><ol class="rl">${TP_RETOS.map((R, i) => `<li><button type="button" data-i="${i}" class="${i === sig ? "va" : ""}"><b class="rn">${i + 1}</b><span><b>${R.n}</b><small>${R.d}</small></span><i>${[1, 2, 3].map(n => ESTRELLA(tpEstrellas(x.sal[i]) >= n)).join("")}</i></button></li>`).join("")}</ol>`;
+  for (const b of $("trofC").querySelectorAll("[data-i]")) b.onclick = () => { $("trof").hidden = true; reta(Number(b.dataset.i)); };
+  $("trof").setAttribute("aria-label", "Retos de hoy"); vuelve = "retos"; $("trofX").textContent = "Volver"; $("trof").hidden = false; $("trofC").scrollTop = 0; $("trofC").querySelector(".va").focus({ preventScroll: true });
+};
 $("finC").onclick = e => { const b = e.target.closest("[data-reto]"); if (b) reta(Number(b.dataset.reto)); }; $("aMenu").onclick = $("finMenu").onclick = aMenu;
 /* El idioma va en la cabecera: flotando tapaba los textos. */
 { let n = 0; const pasa = () => { const f = document.querySelector(".i18n-flota"); if (f) $("nota").before(f); else if (++n < 20) setTimeout(pasa, 150); }; pasa(); }

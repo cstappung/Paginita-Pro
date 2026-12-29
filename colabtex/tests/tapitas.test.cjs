@@ -187,7 +187,7 @@ test('tapitas: el límite de tiros crece con los goles y el robot respeta sus es
 test('tapitas: los retos del día son los mismos para todos y todos tienen solución',()=>{
  const [BANCO,TP_RETOS]=vm.runInContext('[BANCO,TP_RETOS]',context);
  assert.equal(BANCO.length,5);assert.equal(TP_RETOS.length,5);
- BANCO.forEach((l,i)=>{assert.equal(l.length,120);assert.equal(new Set(l).size,120);for(const n of l.filter((x,k)=>k%8===0))assert.ok(context.tpSirve(n,i),TP_RETOS[i].n+' '+n)});
+ BANCO.forEach((l,i)=>{assert.ok(l.length>=100&&l.length%7);assert.equal(new Set(l).size,l.length);for(const n of l.filter((x,k)=>k%8===0))assert.ok(context.tpSirve(n,i),TP_RETOS[i].n+' '+n)});
  for(let i=0;i<5;i++){assert.deepEqual(copia(context.tpReto(20000,i)),copia(context.tpReto(20000,i)));assert.notDeepEqual(copia(context.tpReto(20000,i)),copia(context.tpReto(20001,i)))}
 });
 test('tapitas: un reto parte con la jugada armada, a un gol, y la sala no lo conoce',()=>{

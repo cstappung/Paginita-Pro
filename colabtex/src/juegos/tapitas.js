@@ -822,6 +822,7 @@ export function crearTapitas(ctx) {
     if (tira) return apunte() ? (est.saque && apunte().f >= TP_SAQUE ? (conRaton() ? "Suelta para sacar. El saque va con fuerza limitada." : "Suelta para sacar. Fuerza limitada.") : est.guia && guia && guia.pase >= 0 ? "Suelta para pasar. Tiras de nuevo." : conRaton() ? "Suelta para tirar. Vuelve al inicio para cancelar." : innerWidth < 380 ? "Suelta para tirar." : est.tiros < 6 ? "Suelta para tirar. Mueve lento para afinar." : "Suelta para tirar. Vuelve para cancelar.") : "Arrastra hacia atrás, como una honda";
     const q = ctx.local ? `Juega ${quienC(est.turno)}. ` : est.pases ? "Sigues tú. " : "Tu turno. ";
     if (est.pases) return q + (est.pases < TP_PASES ? (chica() ? "Te queda un pase." : "Puedes dar un pase más.") : "Es tu último tiro seguido.");
+    if (ctx.consejo && est.tiros > 1 && est.tiros < 14) return "Pásala a otra tapa y tiras de nuevo.";
     if (est.tiros > 5) return ctx.local ? q.slice(0, -2) : "Tu turno";
     if (sel < 0 && est.tiros < 2 && conRaton()) return q + "Arrastra una tapa hacia atrás y suelta. Con teclado: 1 a 6 y flechas.";
     return q + (sel >= 0 ? (chica() ? "Arrastra y suelta." : "Arrastra desde donde quieras y suelta.") : conRaton() ? "Arrastra una tapa hacia atrás y suelta." : ctx.local ? "Arrastra y suelta." : "Arrastra una tapa y suelta.");

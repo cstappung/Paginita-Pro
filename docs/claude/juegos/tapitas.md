@@ -109,12 +109,18 @@ Pruebas: `tests/tapitas.test.cjs`.
 ## Solo en la práctica (`tapitas-main.js`)
 
 - **Retos del día** (`tapitas-retos.js`): cinco jugadas, iguales para todos.
-  `BANCO` guarda 120 semillas por tipo y la mesa sale de jugarlas. **Si cambia
+  `BANCO` guarda más de 100 semillas por tipo y la mesa sale de jugarlas. **Si cambia
   la física o `tpApunta`, `BANCO` se rearma** con `tpSirve(n, i)` (probar `n`
-  corridos hasta juntar 120); la prueba «retos» avisa. Un reto entra por el
+  corridos hasta pasar de 100; «Pase y gol» tarda 20 minutos); la prueba «retos» avisa. Un reto entra por el
   quinto parámetro de `tpReduce`, que la sala no pasa nunca.
 - `falta` de cada reto mira el gol y repite el intento si no cumplió la
   consigna: «Pase y gol» se ganaba con un tiro directo.
+- Los intentos de un reto se guardan (`.retos.int`) y las estrellas quedan
+  fijas la primera vez: la física es exacta y repetir el tiro daba tres.
+- La Copa se guarda aparte (`.partidoCopa`) y se sigue: si no, se reiniciaba
+  gratis un partido que iba perdiendo.
+- `gusta` en `TP_ESTILOS` hace que el estilo anunciado se note; medirlo al
+  tocarlo (tiros por banda, pases, goles recibidos).
 - La guía larga es solo para Fácil y nunca en un reto: ahí todos ven lo mismo.
 - **Trofeos** (`tapitas-main.js`): `vit.cta` son las cuentas de siempre y
   `MEDALLAS` se calculan de ellas, no se guardan. Todo lo que las cambie pasa

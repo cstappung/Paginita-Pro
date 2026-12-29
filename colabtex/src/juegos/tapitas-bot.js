@@ -8,8 +8,8 @@ import { TP, tpClona, tpSimula, tpRadio } from "./tapitas-motor.js";
 export const TP_NIVELES = {
   facil: { n: "Fácil", prueba: 4, tiembla: 0.09, duda: 1500, fuerza: 0.6 },
   normal: { n: "Normal", prueba: 7, tiembla: 0.085, duda: 400, fuerza: 0.4 },
-  dificil: { n: "Difícil", prueba: 15, tiembla: 0.072, piensa: 3 },
-  experto: { n: "Experto", prueba: 130, tiembla: 0.012, piensa: 6 }
+  dificil: { n: "Difícil", prueba: 12, tiembla: 0.08, piensa: 2 },
+  experto: { n: "Experto", prueba: 80, tiembla: 0.02, piensa: 5 }
 };
 
 /* Fácil para quien viene perdiendo o recién empieza: no sale en el menú. */
@@ -17,14 +17,15 @@ export const TP_SUAVE = { prueba: 2, tiembla: 0.1, duda: 2500, fuerza: 0.8 };
 
 /* Cómo le gusta jugar: cambia qué tiros busca, no cuánto sabe. `banda` es la
    parte de tiros que prueba por la banda, `pase` lo que valora seguir y
-   `cuida` cuánto le teme a la respuesta. */
+   `cuida` cuánto le teme a la respuesta. `gusta` es lo que se nota jugando:
+   premia el tiro de su estilo, y pesa tanto como la duda del nivel. */
 export const TP_ESTILOS = [
-  { d: ", que va directo al arco", banda: 0.18, pase: 40, cuida: 0.7 },
-  { d: ", que busca el pase", banda: 0.25, pase: 170, cuida: 1 },
-  { d: ", que juega por la banda", banda: 0.6, pase: 60, cuida: 1 },
-  { d: ", que cuida su arco", banda: 0.3, pase: 60, cuida: 1.9 }
+  { d: ", que va directo al arco", banda: 0.12, pase: 40, cuida: 0.7, gusta: r => (r.bandaP ? 0 : 0.5) },
+  { d: ", que busca el pase", banda: 0.25, pase: 170, cuida: 1, gusta: (r, sigo) => (sigo ? 0.9 : 0) },
+  { d: ", que juega por la banda", banda: 0.62, pase: 60, cuida: 1, gusta: r => (r.bandaP ? 0.6 : 0) },
+  { d: ", que cuida su arco", banda: 0.3, pase: 60, cuida: 1.9, gusta: (r, sigo, m, b) => { let n = 0; for (let i = b * 6; i < b * 6 + 6; i++) if (b ? m.q[i].x > m.q[12].x : m.q[i].x < m.q[12].x) n++; return n * 0.16; } }
 ];
-const SIN = { banda: 0.3, pase: 60, cuida: 1 };
+const SIN = { banda: 0.3, pase: 60, cuida: 1, gusta: () => 0 };
 
 /* Qué tan buena queda la cancha para el bando `b` (que ataca el arco `ax`). */
 function valor(m, b, sigo, E) {
@@ -67,7 +68,7 @@ export function tpPiensa(mesa, b, nivel = "normal", azar = Math.random, tope = 1
     const t = tpApunta(mesa, b, azar, tope, E.banda), m = tpClona(mesa);
     const r = tpSimula(m, { ...t, i: t.i + b * 6 }), sigo = r.pase >= 0 && !!pases && tope === 1;
     /* El que juega peor elige peor, pero igual le apunta a la pelota. */
-    const v = valor(m, b, sigo, E) + azar() * (N.duda || 1) - (r.toque < 0 ? 1500 : 0);
+    const v = valor(m, b, sigo, E) + azar() * (N.duda || 1) - (r.toque < 0 ? 1500 : 0) + E.gusta(r, sigo, m, b) * (N.duda || 260);
     if (r.toque >= 0) k++;
     vistos.push({ v, t, m, sigo });
   }
