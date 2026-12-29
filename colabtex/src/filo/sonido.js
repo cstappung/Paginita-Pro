@@ -444,6 +444,6 @@ export function crea({ ajustes = {}, url, contexto = null, azar = Math.random })
     calidad(c) { calidad = c; if (A) lleva(N.salaG.gain, c === 'baja' ? 0 : .8); },
     /* Para pruebas y ajustes. */
     sucesos: () => Object.keys(S),
-    mira: () => ({ estado, calor, corriendo, lento, muerto, cubierto, voces: vivas.size, cancion: sonando?.nombre || '', capas: sonando?.v, lazos: Object.fromEntries(Object.entries(N?.lazos || {}).map(([n, g]) => [n, g.gain.value])), contexto: A?.state })
+    mira: () => ({ estado, calor, corriendo, lento, muerto, cubierto, voces: vivas.size, cancion: sonando?.nombre || '', fase: sonando ? (A.currentTime - sonando.t) * sonando.C.bpm / 60 % 4 : null, capas: sonando?.v, lazos: Object.fromEntries(Object.entries(N?.lazos || {}).map(([n, g]) => [n, g.gain.value])), contexto: A?.state })
   };
 }

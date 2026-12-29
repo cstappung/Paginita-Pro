@@ -60,8 +60,8 @@ export function avisa(c, m, d, D, est, reloj) {
     const y = m.y + 1.42 + .06 * Math.sin(reloj * 5), R = .30 + .05 * Math.sin(reloj * 5); D.brillo(m.x, y, m.z, R * Math.max(1, d / 9), 2.6 * e, 1.3 * e, .35 * e, -1);
     if (m.estado === 'salto') D.sombra(m.x1 ?? m.x, m.y0, m.z1 ?? m.z, 1.5);
   } else if (c.tipo === 'fogonero') {
-    if (m.abierto > 0 && d < 16) { const R = (.46 + .10 * Math.sin(reloj * 14) + .3 * lim(m.abierto / .7, 0, 1)) * Math.max(1, d / 7); D.brillo(m.x + m.fx * .3, m.y + 1.12, m.z + m.fz * .3, R, 2.8, 1.75, .5, -1); }
-    const g = m.estado === 'abre' ? 1 : entre(u, 1, 2) * .5; if (g > 0) D.brillo(m.x + m.fx * .55, m.y + 1.12, m.z + m.fz * .55, (.35 + .55 * g) * Math.max(1, d / 14), 3.4 * g, 1.35 * g, .28 * g, .8);
+    if (m.abierto > 0 && d < 16) { const R = (.46 + .10 * Math.sin(reloj * 14) + .3 * lim(m.abierto / .7, 0, 1)) * Math.max(1, d / 7); D.brillo(m.x + m.fx * .3, m.y + 1.12, m.z + m.fz * .3, R, 1.7, 1.05, .3, -1); }
+    const g = m.estado === 'abre' ? 1 : entre(u, 1, 2) * .5; if (g > 0) D.brillo(m.x + m.fx * .55, m.y + 1.12, m.z + m.fz * .55, (.35 + .55 * g) * Math.max(1, d / 14), 2 * g, .8 * g, .17 * g, .8);
   } else if (c.tipo === 'laminadora') {
     const y = m.y + .42 + .98 * (c.alto || 0), g = .25 + .75 * sm(m.ap); for (const s of [-.45, 0, .45]) D.brillo(m.x + m.fz * s + m.fx * .4, y, m.z - m.fx * s + m.fz * .4, .34 * Math.max(1, d / 16), 3 * g, 1.1 * g, .22 * g, .7);
   }

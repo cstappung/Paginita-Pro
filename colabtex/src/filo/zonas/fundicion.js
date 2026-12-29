@@ -188,7 +188,7 @@ void main(){vec2 p=vW.xz;float t=uT*.016;vec4 a=texture(tRuido,p*.0072+vec2(t*.5
   }
 
   // ---------- los cuatro tiempos, bajo la mira ----------
-  const PUL = document.createElement('div'); PUL.className = 'compas'; PUL.setAttribute('aria-hidden', 'true'); PUL.innerHTML = '<i></i><i></i><i></i><i></i>'; const CSS = document.createElement('style'); CSS.textContent = '.compas{position:absolute;left:50%;top:calc(50% + 46px);transform:translateX(-50%);display:flex;gap:7px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:2}.compas.va{opacity:.85}.compas i{width:15px;height:4px;border-radius:2px;background:#fff3;box-shadow:0 0 2px #000a;transition:background .22s,transform .22s}.compas i.es{background:#ffb347;transform:scaleY(1.9);transition:none}.compas i:first-child.es{background:#fff1d0}'; PUL.append(CSS); ctx.caja?.append?.(PUL); let luzP = -1;
+  const PUL = document.createElement('div'); PUL.className = 'compas'; PUL.setAttribute('aria-hidden', 'true'); PUL.innerHTML = '<i></i><i></i><i></i><i></i>'; const CSS = document.createElement('style'); CSS.textContent = '.compas{position:absolute;left:50%;top:calc(50% + 64px);transform:translateX(-50%);display:flex;gap:7px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:2}.compas.va{opacity:.85}.compas i{width:15px;height:4px;border-radius:2px;background:#fff3;box-shadow:0 0 2px #000a;transition:background .22s,transform .22s}.compas i.es{background:#ffb347;transform:scaleY(1.9);transition:none}.compas i:first-child.es{background:#fff1d0}'; PUL.append(CSS); ctx.caja?.append?.(PUL); let luzP = -1;
 
   let en = false;
   // ---------- lo que se oye ----------
