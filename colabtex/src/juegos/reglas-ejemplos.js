@@ -1,4 +1,4 @@
-import {eclipse,cart, dados, tablero, orbes, reversi, cajas, paisaje, tiro, orbita, serpiente, tetris, isla, ajedrez, fanal, boxhead, haxball, bt3, mkw, atasco, metrorush, aleteo, dosmil, trigon, protiles, tulones, hero, defensa, memazo, pacman, pool, typerace, basta, garabato, filo, saltos, trastienda, minigolf, pollo} from './reglas-ilustraciones.js';
+import {eclipse,cart, dados, tablero, orbes, reversi, cajas, paisaje, tiro, orbita, serpiente, tetris, isla, ajedrez, fanal, boxhead, haxball, bt3, mkw, atasco, metrorush, aleteo, dosmil, trigon, protiles, tulones, hero, defensa, memazo, pacman, pool, tapitas, typerace, basta, garabato, filo, saltos, trastienda, minigolf, pollo} from './reglas-ilustraciones.js';
 const p=(titulo,texto,imagen)=>({titulo,texto,imagen});
 const e=(id,titulo,...pasos)=>({id,titulo,pasos});
 const fichas=(titulo,...cs)=>cart([titulo,cs]);
@@ -51,6 +51,12 @@ export const EJEMPLOS={
  gato:[e('raya','Hacer tres en raya',
   p('Dos en línea','Juegas con X y ya tienes dos en la fila de arriba. La O todavía no ha tapado la tercera casilla de esa fila.',tablero('Gato: dos X en la fila de arriba',3,3,['X','X','','','O','','O','',''],{0:'azul',1:'azul'})),
   p('La tercera cierra la raya','Escribes X en la esquina libre y completas la fila. Sirve igual una columna o una diagonal: tres iguales seguidas ganan.',tablero('Gato: tres X en la fila de arriba',3,3,['X','X','X','','O','','O','',''],{0:'verde',1:'verde',2:'verde'})))],
+ tapitas:[e('tiro','Apuntar y tirar',
+  p('Arrastra hacia atrás','Toca tu tapita y arrastra al lado contrario de donde quieres que vaya, como una honda. La línea de puntos muestra por dónde irá.',tapitas(0)),
+  p('Suelta para tirar','La tapita sale, choca la pelota y la pelota sigue la flecha amarilla. Después le toca al rival, a menos que la pelota le llegue a otra tapita tuya: eso es un pase y tiras de nuevo.',tapitas(1))),
+ e('gol','Gol y saque',
+  p('La pelota tiene que entrar entera','Aquí cruzó completa la línea: gol. Si se queda sobre la línea, todavía no vale.',tapitas(2)),
+  p('Saca quien recibió el gol','Todos vuelven a su formación, la pelota va al centro y parte el que recibió el gol.',tapitas(3)))],
 pool:[e('efecto','Punto de golpe: seguir o retroceder',
   p('Golpe alto: la blanca sigue','Si el taco pega por encima del centro de la blanca (selector de efecto arriba), la blanca sigue avanzando tras chocar con la bola objetivo.',pool('Efecto alto: la blanca sigue tras el choque',[[70,100,''],[230,100,'3']],[[82,100,218,100,'#fff',1],[242,100,360,100,'#f6d47e'],[242,100,300,100,'#8cddb3']],[[70,140,'ARRIBA','#f6d47e']])),
   p('Golpe bajo: la blanca vuelve','Si pega por debajo del centro (efecto abajo), la blanca retrocede después del choque. Con fuerza media y baja se controla mejor cuánto vuelve.',pool('Efecto bajo: la blanca retrocede tras el choque',[[70,100,''],[230,100,'3']],[[82,100,218,100,'#fff',1],[242,100,360,100,'#f6d47e'],[218,100,150,100,'#ff9c9c']],[[70,140,'ABAJO','#ff9c9c']])),
