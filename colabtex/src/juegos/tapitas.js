@@ -97,6 +97,8 @@ export function crearTapitas(ctx) {
   const CORTES = Object.fromEntries("Liechten·stein Turkme·nistán Centro·africana Groen·landia Bielo·rrusia Afga·nistán Kaza·jistán Kirguis·tán Azer·baiyán Luxem·burgo Seyche·lles Mauri·tania Monte·negro Mada·gascar Mozam·bique Micro·nesia Uzbe·kistán Ingla·terra Eslo·vaquia Domi·nicana Tayikis·tán Guate·mala".split(" ").map(w => [w.replace("·", ""), w.replace("·", "\u00ad")]));
   const corta = n => n.replace(/[^ -]{9,}/g, w => CORTES[w] || w);
   const pais = k => corta(chica() && CORTOS[k.n] || k.n);
+  /* «Jugador 1 y Jugador 3 ganan»: en pareja va en plural, y el número no se separa. */
+  const gana = b => `${el(nombre(b)).replace(/^./, c => c.toUpperCase()).replace(/Jugador /g, "Jugador\u00a0")} ${est.dos && est.bandos[b].filter(u => !est.fuera[u]).length > 1 ? "ganan" : "gana"} el partido`;
   const quienC = u => (chica() ? quien(u).replace(/Jugador /g, "J") : quien(u));
   const nombreHud = b => (ctx.local && chica() ? nombre(b).replace(/Jugador /g, "J") : nombre(b));
   /* «Sacas tú» y no «Saca Tú»: en la práctica el jugador se llama así. */
@@ -175,7 +177,9 @@ export function crearTapitas(ctx) {
     raiz.classList.toggle("ancha", llena);
     const ancho = raiz.clientWidth, alLado = llena || acostado || (orienta ? orienta === "v" : false) && ancho > 620;
     raiz.classList.toggle("lado", alLado);
-    const w = llena ? ancho - 216 * z - 14 : Math.max(200, esc0.clientWidth), h = ctx.alto ? ctx.alto() : Math.max(acostado ? 200 : 330, alto - arriba - otros - (ctx.margen === undefined ? 10 : ctx.margen));
+    /* Con el marcador al lado la columna mide lo que la cancha: medirla a
+       ella dejaba la cancha chica para siempre después de achicar la ventana. */
+    const w = llena ? ancho - 216 * z - 14 : Math.max(200, alLado && !acostado ? ancho - raiz.querySelector(".tp-hud").offsetWidth - 12 : esc0.clientWidth), h = ctx.alto ? ctx.alto() : Math.max(acostado ? 200 : 330, alto - arriba - otros - (ctx.margen === undefined ? 10 : ctx.margen));
     const pie = orienta ? orienta === "v" : h > w * 1.02 && innerHeight > innerWidth, ml = TP.FONDO + (pie || acostado ? 10 : 24), mw = pie || acostado ? 14 : 30;
     const UW = TP.L + ml * 2, UH = TP.W + mw * 2;
     const e = Math.min(w / (pie ? UH : UW), h / (pie ? UW : UH));
@@ -335,9 +339,9 @@ export function crearTapitas(ctx) {
       for (let i = 0; i < 150; i++) papel.push({ x: Math.random() * cv.width, y: -Math.random() * cv.height * 0.7, vx: (Math.random() - 0.5) * 90 * dpr, vy: (120 + Math.random() * 260) * dpr, c: cs[i % 5], g: Math.random() * TAU, w: (6 + Math.random() * 7) * dpr, t: -Math.random() * 0.5, lento: 1 });
     }
     const fin = est.ultima === u && est.ganador !== null, yob = mirando || ctx.local ? -1 : lado(), par = est.dos && u.uid !== ctx.uid;
-    const mal = !bien, suyo = fin ? `${el(nombre(b)).replace(/^./, c => c.toUpperCase())} gana el partido` : u.contra ? "En contra" : est.dos ? `Anota ${quien(u.uid)}` : "";
+    const mal = !bien, suyo = fin ? `${gana(b)}` : u.contra ? "En contra" : est.dos ? `Anota ${quien(u.uid)}` : "";
     /* El gol en contra se cuenta, no se festeja. */
-    if (mal) cartel(`Gol de ${kits()[b].n}`, suyo, false, "mal"); else if (fin && ctx.consigna && ctx.falta()) cartel(ctx.falta(), "Otra vez", false, "mal"); else cartel("¡GOOOL!", u.contra ? `En contra, vale para ${b === yob ? "ti" : el(nombre(b))}` : b === yob ? (fin ? ctx.consigna ? "¡Reto resuelto!" : "¡Ganaste el partido!" : par && !u.contra ? `¡Gol de ${quien(u.uid)}!` : loa(u)) : fin ? `${el(nombre(b)).replace(/^./, c => c.toUpperCase())} gana el partido` : `Anota ${est.dos && !u.contra ? quien(u.uid) : el(nombre(b))}`);
+    if (mal) cartel(`Gol de ${kits()[b].n}`, suyo, false, "mal"); else if (fin && ctx.consigna && ctx.falta()) cartel(ctx.falta(), "Otra vez", false, "mal"); else cartel("¡GOOOL!", u.contra ? `En contra, vale para ${b === yob ? "ti" : el(nombre(b))}` : b === yob ? (fin ? ctx.consigna ? "¡Reto resuelto!" : "¡Ganaste el partido!" : par && !u.contra ? `¡Gol de ${quien(u.uid)}!` : loa(u)) : fin ? `${gana(b)}` : `Anota ${est.dos && !u.contra ? quien(u.uid) : el(nombre(b))}`);
     /* La cámara se acerca un momento al arco. */
     if (bien && !calma() && !ctx.demo) { const [x, y] = PX(P.x, P.y);
       /* El recorte deja el acercamiento dentro del marco: no pisa el marcador ni los botones. */
@@ -446,7 +450,8 @@ export function crearTapitas(ctx) {
     g.save(); g.translate(x, y); g.rotate(a); g.scale(E, E);
     const i = r + 8, h = 9 + 11 * f;
     g.beginPath(); g.moveTo(i, -h * 0.45); g.lineTo(i + largo - 34, -h * 0.8); g.lineTo(i + largo - 34, -h * 1.9); g.lineTo(i + largo, 0); g.lineTo(i + largo - 34, h * 1.9); g.lineTo(i + largo - 34, h * 0.8); g.lineTo(i, h * 0.45); g.closePath();
-    g.fillStyle = colorF(f); g.lineJoin = "round"; g.lineWidth = 7; g.strokeStyle = "#0c2415c9"; g.stroke(); g.fill(); g.restore();
+    /* Blanca: «sale para allá». La de color, hacia atrás, es la del dedo. */
+    g.fillStyle = "#fff"; g.lineJoin = "round"; g.lineWidth = 7; g.strokeStyle = "#0c2415c9"; g.stroke(); g.fill(); g.restore();
   }
   function goma(q, ap, r) {
     const [x, y] = PX(q.x, q.y), a = Math.atan2(T[1] * ap.dx + T[3] * ap.dy, T[0] * ap.dx + T[2] * ap.dy), L = 30 + 95 * ap.f;
@@ -658,8 +663,8 @@ export function crearTapitas(ctx) {
     firmas.ali = f; firmas.viva = viva;
     const solo = est.fase === "espera";
     /* En pareja: quién va con quién, y quién elige. */
-    const parejas = !est.dos ? "" : `<div class="tp-parejas">${[0, 1].map(k => `<div class="${k === b ? "mia" : ""}"><canvas data-pk="${k}"></canvas><p>${[0, 1].map(i => { const x = est.bandos[k][i]; return `<span translate="no">${x ? esc(quien(x)) : "…"}</span>`; }).join("<i>+</i>")}</p><small>${est.listo[k] ? "Listos" : est.asientos[k] && !solo ? `<span translate="no">${esc(quien(est.asientos[k]))}</span> elige el país` : "Faltan jugadores"}</small></div>`).join("<em>vs</em>")}</div>`;
-    const titulo = ctx.local ? `<span translate="no">${esc(nombre(b))}</span>, arma tu equipo` : listo ? "Falta poco" : reparte ? (manda ? "Elige el país" : "Elige la formación") : "Arma tu equipo", no = listo ? "disabled" : "";
+    const parejas = !est.dos ? "" : `<div class="tp-parejas">${[0, 1].map(k => `<div class="${k === b ? "mia" : ""}"><canvas data-pk="${k}"></canvas><p>${[0, 1].map(i => { const x = est.bandos[k][i]; return `<span translate="no">${x ? esc(ctx.local ? quienC(x) : quien(x)) : "…"}</span>`; }).join("<i>+</i>")}</p><small>${est.listo[k] ? "Listos" : est.asientos[k] && !solo ? `<span translate="no">${esc(quien(est.asientos[k]))}</span> elige el país` : "Faltan jugadores"}</small></div>`).join("<em>vs</em>")}</div>`;
+    const titulo = ctx.local ? `<span translate="no">${esc(nombreHud(b))}</span>, arma tu equipo` : listo ? "Falta poco" : reparte ? (manda ? "Elige el país" : "Elige la formación") : "Arma tu equipo", no = listo ? "disabled" : "";
     const sub = mirando ? "Están eligiendo sus equipos." : reparte && !manda && !listo ? `<span translate="no">${esc(quien(est.asientos[b]))}</span> elige el país y tú la formación. Se turnan los tiros con las mismas seis tapas.` : reparte && !listo && !solo ? `<span translate="no">${esc(socio)}</span> elige la formación. Se turnan los tiros con las mismas seis tapas.` : solo ? (est.dos ? "Elige mientras llegan los demás: el partido parte cuando estén los cuatro." : "Elige mientras llega tu rival: el partido parte cuando los dos estén listos.") : listo ? `¡Listo! Esperando a <span translate="no">${esc(nombre(otro))}</span>…` : est.listo[otro] && !ctx.local ? `<span translate="no">${esc(nombre(otro))}</span> ya está. Falta que elijas tú.` : "La formación se puede cambiar después de cada gol.";
     caja.classList.toggle("dos", !!est.dos);
     caja.innerHTML = `<h3>${titulo}</h3>${parejas}${nada ? "" : `
@@ -675,7 +680,7 @@ export function crearTapitas(ctx) {
     inp.addEventListener("input", () => { busca = inp.value; pintaPaises(true); });
     inp.addEventListener("keydown", e => { if (e.key === "Enter") { const p1 = caja.querySelector(".tp-eqs [data-e]"); if (p1) p1.click(); inp.blur(); } });
     pintaPaises(true);
-    if (conRaton() && !listo && !ctx.demo) { const m = caja.querySelector(".tp-eqs [aria-checked=true]"); if (m && (document.activeElement === document.body || !document.activeElement)) m.focus({ preventScroll: true }); }
+    if (conRaton() && !listo && !ctx.demo) { const m = caja.querySelector(".tp-eqs [aria-checked=true]"); if (m && (document.activeElement === document.body || !document.activeElement || !document.activeElement.offsetParent)) m.focus({ preventScroll: true }); }
   }
   /* Los países del continente abierto o, si se escribió algo, los que calzan
      en cualquiera (sin tildes, y también por su nombre en otro idioma). */

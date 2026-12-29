@@ -139,6 +139,8 @@ html.jg-inm:has(.jg-tp) .jg-quien-chip{padding:3px 6px 3px 4px!important;gap:4px
 .jg-tp.juego.lado .tp-eq,.jg-tp.juego.lado .tp-eq.rival{flex-direction:row;text-align:left}
 /* Cada tarjeta, del lado de su arco. */
 .jg-tp.juego.lado.depie .tp-eq.rival{order:-1}.jg-tp.juego.lado.depie .tp-eq.mio{order:1}
+/* Y el marcador se lee en el mismo orden: primero el de arriba. */
+.jg-tp.juego.lado.depie .tp-marc b:first-child{order:3}.jg-tp.juego.lado.depie .tp-marc i{order:2}.jg-tp.juego.lado.depie .tp-marc small{order:4}
 .jg-tp.juego.lado .rival .tp-rel{transform-origin:left}
 .jg-tp.juego.lado .tp-pie{grid-area:2/2;flex-direction:column;justify-content:flex-start;align-items:stretch;margin:0;min-height:0}
 .jg-tp.juego.lado .tp-marc{justify-content:center;padding:10px 16px}.jg-tp.juego.lado .tp-est{flex:0 1 auto;text-align:center;order:-1;padding:6px 4px;font-size:17px}.jg-tp.juego.lado .tp-b{justify-content:center}
