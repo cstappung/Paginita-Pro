@@ -1,5 +1,6 @@
 import { jugarFortuna, elegirGiro } from './fortuna.mjs';
 import {
+  calendario,
   dificultad,
   metaNivel,
   intervaloNivel,
@@ -20,7 +21,7 @@ export const evasiones = [
   ['Vals', 'Tres pulsos musicales durante la evasión.'],
   ['Nube', 'Vuelo breve sobre enemigos y obstáculos terrestres.'],
   ['Isótopo', 'Deja un rastro que acumula radiación.'],
-  ['Carga', 'Embiste y gana 8 de escudo.'],
+  ['Carga', 'Gana 8 de escudo. Desde la ronda 2, acierta o esquiva perfectamente para ganarlo.'],
   ['Áspid', 'Esquiva dejando una nube venenosa.'],
   ['Giro', 'Rueda disparando tres flechas hacia atrás.'],
 ];
@@ -41,7 +42,16 @@ import {
   tierra,
 } from './mundo.mjs';
 import { disparar } from './arsenal.mjs';
-import { comprar, iniciarBotin, explorar, elegirBotin, evento, quitar, mensaje } from './botin.mjs';
+import {
+  elegirForja,
+  comprar,
+  iniciarBotin,
+  explorar,
+  elegirBotin,
+  evento,
+  quitar,
+  mensaje,
+} from './botin.mjs';
 // Paso fijo de 30 Hz. La partida y su auditoría consumen las mismas entradas.
 export const mapas = [
   ['Santuario lunar', 'Esquiva junto a campanas', 'luna'],
@@ -180,7 +190,7 @@ export const heroes = [
     15,
   ],
 ];
-export function crear(h, m, semilla, u, version = 8) {
+export function crear(h, m, semilla, u, version = 11) {
   let s = semilla;
   for (const c of u) s = Math.imul(s ^ c.charCodeAt(0), 16777619);
   const azar = () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
@@ -192,6 +202,7 @@ export function crear(h, m, semilla, u, version = 8) {
     regiones: version >= 6 ? expediciones(m, version) : undefined,
     terreno: version >= 7 ? m : version === 6 ? m + 6 : m + 3,
     ...iniciarBotin(s),
+    ...(version >= 9 ? { llaves: 0, vetos: [], aportes: {}, proximoRegalo: 1800 } : {}),
     t: 0,
     x: 0,
     y: 0,
@@ -242,14 +253,7 @@ export function paso(j, entrada) {
     j.reto = j.opciones = null;
     return;
   }
-  if (j.forja) {
-    const i = j.opciones[entrada];
-    if (i === undefined) throw Error('Arma inválida');
-    j.armas[i]++;
-    j.opciones = null;
-    j.forja = null;
-    return;
-  }
+  if (j.forja) return elegirForja(j, entrada);
   if (j.oferta) return elegirBotin(j, entrada);
   if (j.opciones) {
     j.ultimaEleccion = j.t;
@@ -290,6 +294,9 @@ export function paso(j, entrada) {
     minutos = nuevo ? Math.min(7, t / 1800) : t / 1800,
     peligro = infinito ? escala.resistencia : 1 + 1.1 * f + Math.log2(1 + ciclo) * 0.65 + (asedio ? 0.65 : 0),
     lista = j.enemigos;
+  const { duracion, mini: pasoMini, jefe: pasoJefe } = calendario(j.version);
+  const tramoRonda = t % duracion;
+  const primera = j.version >= 10 && t < duracion;
   const masivo = j.version >= 4;
   const radioExtra = infinito ? Math.min(12, b[11]) : b[11];
   const cadencia = infinito ? Math.min(10, b[1]) : b[1];
@@ -347,7 +354,10 @@ export function paso(j, entrada) {
       j.recarga = Math.max(j.recarga, j.minEsquiva - t);
       j.rodar = 9;
       j.salida = { x: j.x, y: j.y };
-      if (h === 5) j.escudo = Math.min(60, j.escudo + 8);
+      if (h === 5) {
+        j.cargaConEscudo = j.version < 11 || primera || j.perfecta === t;
+        if (j.cargaConEscudo) j.escudo = Math.min(60, j.escudo + 8);
+      }
       if (h === 3) {
         j.nube = t + 21;
         j.inv = Math.max(j.inv, 21);
@@ -408,7 +418,7 @@ export function paso(j, entrada) {
     // Cada isla bombardea una posición sostenida. Salir del círculo
     // cancela el aviso y reinicia la potencia. No depende de pulsar teclas.
     if (!j.ancla || distancia(j, j.ancla) >= 44 ** 2) {
-      j.ancla = { x: j.x, y: j.y, siguiente: t + 120, fuerza: 0 };
+      j.ancla = { x: j.x, y: j.y, siguiente: primera ? Math.max(600, t + 120) : t + 120, fuerza: 0 };
       if (j.mira) j.mira.fin = t - 1;
       j.mira = null;
     }
@@ -416,7 +426,7 @@ export function paso(j, entrada) {
       const a = j.ancla;
       j.mira = { tipo: 'riesgo', x: a.x, y: a.y, r: 44, inicio: t, fin: t + 42, cerco: ++a.fuerza };
       j.zonas.push(j.mira);
-      a.siguiente = t + Math.max(55, 85 - 5 * a.fuerza);
+      a.siguiente = t + (primera ? 120 : Math.max(55, 85 - 5 * a.fuerza));
     }
   }
   if (piezas[7] >= 2 && baldosa(j.x, j.y, j.terreno) === 2) {
@@ -576,6 +586,10 @@ export function paso(j, entrada) {
         if (e.especie === 8 && m === 1) for (let i = 0; i < 4; i++) tiro('mal', e, i * 1.571, 1.9, 90, 11, 8);
         if ((e.especie === 8 && m !== 1) || e.marca === 3) zona('riesgo', e, e.especie === 8 ? 43 : 30, 32);
         if (e.especie === 8 && m === 2) zona('riesgo', e, 58, 56);
+        if (e.caceria && --e.caceria.restantes === 0) {
+          j.lugares.push({ tipo: 'mini', ...tierra(e, j.terreno) });
+          mensaje(j, 'Cacería completada · Cofre épico');
+        }
         if (e.mini) {
           j.oro += 15;
           j.dados = Math.min(5, j.dados + 1);
@@ -739,6 +753,11 @@ export function paso(j, entrada) {
       for (const e of cerca(j, 24))
         if (e.tocado !== j.esquiva) {
           e.tocado = j.esquiva;
+          // Una sola recompensa por carga, aunque alcance a toda una fila.
+          if (j.version >= 11 && h === 5 && !j.cargaConEscudo) {
+            j.cargaConEscudo = true;
+            j.escudo = Math.min(60, j.escudo + 8);
+          }
           if (e.especie === 7) {
             e.hielo = t + 46;
             e.id = t + azar();
@@ -769,7 +788,7 @@ export function paso(j, entrada) {
         mensaje(j, 'Cráter sellado · +25 de escudo');
       }
     }
-    if (t > 150 && t % 135 === 80) {
+    if (!primera && t > 150 && t % 135 === 80) {
       const ang = azar() * Math.PI * 2;
       const total = Math.min(5, 1 + Math.floor(minutos));
       for (let i = 0; i < total; i++) {
@@ -817,7 +836,7 @@ export function paso(j, entrada) {
     const talla = masivo ? cuerpo(m, especie, elite) : null;
     let origen = punto(j, a, r);
     if (j.version >= 8) {
-      origen = entradaExterior(j, a, talla.tamano, vuela, r % 34);
+      origen = entradaExterior(j, a, talla.tamano, vuela, r % 34, j.version >= 9 && (tipo === 3 || mini));
       if (!origen) return;
     } else if (nuevo && !vuela) {
       for (let k = 1; k <= 12 && !accesible(j, origen); k++) origen = punto(j, a + k * 0.524, r);
@@ -878,15 +897,15 @@ export function paso(j, entrada) {
     aparece(tipo, a, radio, id);
   }
   if (t === 1)
-    for (let i = 0; i < (j.version >= 8 ? 18 : nuevo ? 13 : 14); i++)
+    for (let i = 0; i < (primera ? 8 : j.version >= 8 ? 18 : nuevo ? 13 : 14); i++)
       if (j.version >= 3 && (i === 0 || i === 6)) {
         const id = 34 + (((j.inicio >>> 0) + i / 3) % 5);
         aparece(legiones[m][id - 10][3] ? 2 : 0, i * 2.4, 149, id);
       } else if (nuevo && (i === 2 || i === 9)) aparece(1, i * 2.4, 152, i === 2 ? 4 : 5);
       else if (j.version >= 8) patrulla(i * 2.4, 145 + azar() * 37);
       else aparece(nuevo && i % 6 === 1 ? 1 : 0, i * 2.4, (nuevo ? 83 : 65) + azar() * 96);
-  if (nuevo && t % 1800 === 720) {
-    const id = 32 + (Math.floor(t / 1800) % 2);
+  if (nuevo && tramoRonda === pasoMini) {
+    const id = 32 + (Math.floor(t / duracion) % 2);
     aparece(2, azar() * 6.283, 152, id);
     mensaje(j, 'Minijefe · ' + legiones[m][id - 10][0], 75);
   }
@@ -918,7 +937,7 @@ export function paso(j, entrada) {
     }
     if (
       nuevo &&
-      t > (j.version >= 8 ? 150 : 225) &&
+      t > (j.version >= 10 ? 450 : j.version >= 8 ? 150 : 225) &&
       (libre || lista.length - tropa < 155) &&
       (libre
         ? azar() < 0.18 + 0.06 * f
@@ -959,11 +978,11 @@ export function paso(j, entrada) {
     for (let k = 0; k < Math.min(2 + Math.floor(f * 6), Math.floor(j.racha / (t < 1800 ? 25 : 15))); k++)
       aparece(1, azar() * 6.283, 162);
   if (j.version >= 2) evento(j, aparece, tropa);
-  if (nuevo && t % 300 === 180) {
+  if (nuevo && !primera && t % 300 === 180) {
     const a = azar() * Math.PI * 2;
     // Cada ronda suma un perseguidor a la misma formación. El ángulo
     // se reparte entre todos para dejar siempre una salida lateral.
-    const extremos = (t === 180 ? 1.5 : 3) + (j.version >= 8 ? Math.floor(t / 1800) / 2 : 0);
+    const extremos = (t === 180 ? 1.5 : 3) + (j.version >= 8 ? Math.floor(t / duracion) / 2 : 0);
     for (let k = -extremos; k <= extremos; k++)
       aparece(1, a + k * (j.version >= 8 ? 0.85 / extremos : 0.23), 157);
   }
@@ -981,10 +1000,13 @@ export function paso(j, entrada) {
     j.lugares.push({ tipo: 'jefe', ...tierra(punto(j, 0, 40), j.terreno) });
     mensaje(j, 'Ciclo ' + (ciclo + 1) + ' · Recuperas vida y un tesoro', 90);
   }
-  if (t % 1800 === 1350) aparece(3, azar() * 6.283, 140);
-  if (t % 210 === 150) {
+  if (tramoRonda === pasoJefe) {
+    aparece(3, azar() * 6.283, 140);
+    if (j.version >= 9) mensaje(j, 'Guardián · ' + guardianes[m], 75);
+  }
+  if ((!primera || t >= 450) && t % 210 === 150) {
     const a = azar() * 6.283;
-    for (let i = 0; i < (j.version >= 8 && t < 450 ? [2, 3, 3] : [3, 5, 6])[m]; i++)
+    for (let i = 0; i < (primera ? [1, 1, 1] : j.version >= 8 && t < 450 ? [2, 3, 3] : [3, 5, 6])[m]; i++)
       zona(
         'riesgo',
         m === 1 ? punto(j, i * 1.571, i === 4 ? 0 : 55) : punto(j, a + i * 2.4, i * (m === 2 ? 14 : 36)),
@@ -1002,7 +1024,7 @@ export function paso(j, entrada) {
       // alternar el poder con evasiones, incluso al recuperar carga sin pausa.
       j.finProteccion = t + j.inv;
       j.proximaProteccion =
-        j.finProteccion + 15 + (j.version >= 8 ? 3 * Math.min(10, Math.floor(t / 1800)) : 0);
+        j.finProteccion + 15 + (j.version >= 8 ? 3 * Math.min(10, Math.floor(t / duracion)) : 0);
     }
     if (piezas[11] >= 2) j.iman = t + 75;
     if (piezas[11] === 3) zona('negro', j, 145, 54);
@@ -1290,16 +1312,19 @@ export function paso(j, entrada) {
     if (piezas[15] >= 2 && e.veneno > t) e.lento = t + 2;
     // Atraviesan el margen de aparición deprisa, pero no ganan
     // velocidad otra vez cuando el héroe se aleja.
-    if (e.aproxima && distancia(e, j) < 195 ** 2) e.aproxima = false;
-    const entradaRapida = e.aproxima ? 2.35 : 1;
+    const destacado = j.version >= 9 && (e.tipo === 3 || e.mini);
+    if (e.aproxima && distancia(e, j) < (destacado ? 165 : 195) ** 2) e.aproxima = false;
+    const entradaRapida = e.aproxima ? (destacado ? 3.5 : 2.35) : 1;
     if (e.horda && t % 600 >= 480) {
       e.hp = 0;
       continue;
     }
     if (e.hielo > t) continue;
-    if (!e.horda && e.especie >= 10)
+    // El primer contacto enseña a moverse antes de superponer habilidades.
+    const tecnicasActivas = !primera || t >= 450 || e.mini || e.tipo === 3;
+    if (tecnicasActivas && !e.horda && e.especie >= 10)
       guion(j, e, { tiro, zona, fx, aparece, punto, angulo, distancia, mover });
-    if ((e.especie >= 4 && e.especie < 10) || e.marca >= 0)
+    if (tecnicasActivas && ((e.especie >= 4 && e.especie < 10) || e.marca >= 0))
       especialista(j, e, { tiro, zona, fx, aparece, punto, angulo, distancia });
     const d = distancia(e, j);
     if (e.horda) {
@@ -1361,7 +1386,7 @@ export function paso(j, entrada) {
     if (e.especie === 5 && m === 2 && d < 12 ** 2 && j.inv <= 0) e.hp = Math.min(e.max, e.hp + 15);
     if (
       nuevo &&
-      (e.tipo === 3 || (t > 105 && e.tipo === 1 && e.variante)) &&
+      (e.tipo === 3 || (tecnicasActivas && t > 105 && e.tipo === 1 && e.variante)) &&
       !e.carrera &&
       d < 160 ** 2 &&
       t >= (e.descanso || 0)
@@ -1385,7 +1410,12 @@ export function paso(j, entrada) {
           entradaRapida * (e.lento > t ? e.v * 0.7 : e.prisa > t ? e.v * 1.45 : e.v),
         ),
       );
-    if (!(e.especie >= 4) && e.tipo === 2 && (t + Math.floor(e.id)) % 90 === 0) {
+    if (
+      (!primera || t >= pasoMini) &&
+      !(e.especie >= 4) &&
+      e.tipo === 2 &&
+      (t + Math.floor(e.id)) % 90 === 0
+    ) {
       if (nuevo && m === 1) zona('riesgo', j, 26, 39);
       else if (nuevo && m === 2) for (const q of [-0.21, 0, 0.21]) tiro('mal', e, a + q, 2.25, 91, 11, 7);
       else tiro('mal', e, a, 2.5, 112, 12, 8);
@@ -1425,7 +1455,8 @@ export function paso(j, entrada) {
     }
     if (nuevo && m === 2 && e.especie === 1 && e.carrera && t >= e.carrera && t % 6 === 0)
       zona('riesgo', e, 13, 26);
-    if (nuevo && m === 1 && e.especie === 1 && t % 121 === 0 && d < 125 ** 2) zona('riesgo', j, 14, 31);
+    if (tecnicasActivas && nuevo && m === 1 && e.especie === 1 && t % 121 === 0 && d < 125 ** 2)
+      zona('riesgo', j, 14, 31);
     if (d < (e.radio ? e.radio + 5 : e.tipo === 3 ? 19 : 12) ** 2)
       sufrir(
         e.tipo === 3
@@ -1497,7 +1528,8 @@ export function paso(j, entrada) {
   j.tiros = j.tiros.filter((p) => p.d > 0);
   j.enemigos = lista.filter(
     (e) =>
-      e.hp > 0 && (!nuevo || e.tipo === 3 || e.mini || distancia(e, j) < (j.version >= 8 ? 1050 : 640) ** 2),
+      e.hp > 0 &&
+      (!nuevo || e.tipo === 3 || e.mini || e.caceria || distancia(e, j) < (j.version >= 8 ? 1050 : 640) ** 2),
   );
   j.gemas = j.gemas.filter((g) => {
     const d = distancia(g, j);

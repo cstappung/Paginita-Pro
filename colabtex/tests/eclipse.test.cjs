@@ -12,7 +12,7 @@ new Function(
   }).outputFiles[0].text,
 )(mod, mod.exports);
 const motor = import('../../juegos/club/eclipse/motor.mjs');
-async function juega(h, m, v = 8) {
+async function juega(h, m, v = 11) {
   const { grabadora } = await import('../../juegos/club/eclipse/repeticion.mjs');
   const registro = grabadora();
   const { crear, paso, categoria } = await motor;
@@ -387,9 +387,9 @@ test('Cada isla tiene 50 rivales, dos minijefes y un guardián con ataques difer
       });
     }
     for (const [inicio, id] of [
-      [719, 32],
-      [2519, 33],
-      [1349, 3],
+      [299, 32],
+      [1199, 33],
+      [659, 3],
     ]) {
       const j = crear(1, m, 1, 'guarda');
       j.t = inicio;
@@ -606,7 +606,7 @@ test('Se conserva la reproducción de la segunda versión', async () => {
   for (let m = 0; m < 3; m++) {
     const j = crear(1, m, 303, 'galeria');
     paso(j, 0);
-    assert.equal(j.version, 8);
+    assert.equal(j.version, 11);
     const nuevos = j.enemigos.filter((e) => e.especie >= 34);
     assert.equal(nuevos.length, 2);
     assert.ok(nuevos.every((e) => e.rango === 0 && !e.mini));
@@ -745,7 +745,7 @@ test('La dificultad aumenta en cada ronda y no retrocede al cambiar de ciclo', a
   const { crear, paso } = await motor;
   let anterior = 0;
   for (const minuto of [9, 10, 11, 29, 30, 90, 1000]) {
-    const j = crear(0, 0, 42, 'rondas');
+    const j = crear(0, 0, 42, 'rondas', 8);
     j.t = minuto * 1800 + 1349;
     paso(j, 0);
     const jefe = j.enemigos.find((e) => e.tipo === 3);
@@ -944,7 +944,7 @@ test('Riesgo aumenta la vida y velocidad del jefe y el daño de los proyectiles'
   const { crear, paso } = await motor;
   const medir = (n) => {
     const j = crear(0, 1, 63, 'riesgo');
-    j.t = 1349;
+    j.t = 659;
     j.mod[12] = n;
     const vida = j.vida;
     j.tiros.push({ tipo: 'mal', x: 0, y: 0, a: 0, v: 0, n: 100, r: 5, d: 10 });
@@ -1174,7 +1174,7 @@ test('El cerco se cancela al salir y evita sobrevivir inmóvil incluso con una c
   Object.assign(j.efectosDe, { s6: true, caliz: true, era28: true, potencia: 1, era63: true });
   while (!j.fin && j.t < 13500) paso(j, 0);
   assert.ok(j.fin);
-  const k = crear(0, 0, 91, 'viajero');
+  const k = crear(0, 0, 91, 'viajero', 9);
   k.inv = 999;
   while (k.t < 121) paso(k, 0);
   assert.ok(k.mira);
@@ -1494,7 +1494,7 @@ test('El comerciante rota por ronda y semilla, conserva existencias y limita las
   const { crear, paso } = await motor;
   const { explorar, precioPuesto, equipar } = await botin;
   const { escaparate } = await import('../../juegos/club/eclipse/mercado.mjs');
-  const j = crear(4, 1, 111, 'local');
+  const j = crear(4, 1, 111, 'local', 8);
   const p = { tipo: 'mercader', x: 0, y: 0 };
   j.lugares.unshift(p);
   const entrar = () => explorar(j, () => {});
@@ -1513,7 +1513,7 @@ test('El comerciante rota por ronda y semilla, conserva existencias y limita las
   j.oro = 100;
   paso(j, 1);
   assert.deepEqual(j.equipo, [a[0]]);
-  assert.equal(j.oro, 100 - precioPuesto(a[0]));
+  assert.equal(j.oro, 100 - precioPuesto(a[0], 8));
   assert.equal(j.xp, 0);
   entrar();
   assert.equal(j.tienda, null);
@@ -1600,5 +1600,307 @@ test('La revelación muestra todas las legendarias de la oferta sin modificar el
   j.opciones = [null, -2, 161, 164];
   assert.deepEqual(legendarias(j), [161]);
   j.equipo = [0, 1, 2, 3, 4, 5, 6, 7];
+  assert.deepEqual(legendarias(j), [161]);
+  j.version = 8;
   assert.deepEqual(legendarias(j), []);
+});
+
+test('Las rondas de 30 s alternan minijefes y conservan los encuentros grabados a 60 s', async () => {
+  const { crear, paso } = await motor;
+  const { ronda, cambioRonda } = await import('../../juegos/club/eclipse/progresion.mjs');
+  for (const [version, duracion, mini, jefe] of [
+    [8, 1800, 720, 1350],
+    [9, 900, 300, 660],
+    [10, 900, 300, 660],
+    [11, 900, 300, 660],
+  ]) {
+    for (const i of [0, 1, 10, 101]) {
+      const t = i * duracion;
+      assert.equal(ronda(t, version), i + 1);
+      assert.equal(cambioRonda({ t, version }), duracion / 30);
+      for (const [offset, id] of [
+        [mini, 32 + (i % 2)],
+        [jefe, 3],
+      ]) {
+        const j = crear(1, 0, 44, 'reloj', version);
+        j.t = t + offset - 1;
+        paso(j, 0);
+        assert.ok(j.enemigos.some((e) => e.especie === id));
+      }
+    }
+  }
+});
+
+test('Una partida con 500 cofres no agota las cartas ni repite sellos o resurrecciones', async () => {
+  const { crear, paso } = await motor;
+  const { ofrece, rareza, precio } = await botin;
+  const j = crear(0, 1, 222, 'eterna');
+  j.oro = 100000;
+  for (let i = 0; i < 500; i++) {
+    const tipo = ['cofre', 'arca', 'mini', 'jefe'][i % 4];
+    const p = { tipo };
+    ofrece(j, p);
+    assert.equal(new Set(j.opciones).size, 3);
+    assert.ok(j.opciones.every((id) => Number.isInteger(id) && id >= 0 && id < 159));
+    assert.ok(rareza(j.opciones[0]) >= [1, 2, 2, 4][i % 4]);
+    if (tipo === 'cofre' || tipo === 'arca') assert.ok(rareza(j.opciones[1]) >= 1);
+    paso(j, 0);
+    assert.equal(j.equipo.length, i + 1);
+    assert.equal(j.descanso, undefined);
+  }
+  assert.equal(j.sellos.length, 500);
+  assert.equal(new Set(j.sellos.slice(0, 12)).size, 12);
+  assert.ok(j.sellos.slice(12).every((s) => s === null));
+  assert.ok(j.piezas.every((n) => n <= 3));
+  assert.ok(j.bonos.every((b) => Number.isInteger(b.id)));
+  assert.ok(j.equipo.filter((i) => i === 77 || i === 158).length <= 1);
+  assert.ok(j.mod.every(Number.isFinite));
+  j.efectosDe.era43 = j.efectosDe.era44 = false;
+  assert.equal(precio(j, 'cofre'), 24);
+  assert.equal(precio(j, 'arca'), 38);
+});
+
+test('El puesto ofrece tres reliquias aun con toda la colección y rota en el segundo 30', async () => {
+  const { crear, paso } = await motor;
+  const { explorar, equipar, precioPuesto, rareza, ecoDe } = await botin;
+  const j = crear(1, 0, 44, 'tienda');
+  for (let id = 0; id < 165; id++) if (id !== 77) equipar(j, id);
+  j.oro = 100;
+  const p = { tipo: 'mercader', x: 0, y: 0 };
+  j.lugares = [p];
+  j.cicloBotin = 0;
+  const ver = () => explorar(j, () => {});
+  ver();
+  const cartas = j.opciones.slice(1);
+  assert.equal(new Set(cartas).size, 3);
+  assert.ok(cartas.every((id) => id >= 0));
+  assert.ok(rareza(cartas[2]) >= 2);
+  paso(j, 0);
+  p.omitido = false;
+  ver();
+  assert.deepEqual(j.opciones.slice(1), cartas);
+  const mejora = ecoDe(cartas[0]),
+    nivel = j.mod[mejora];
+  paso(j, 1);
+  assert.equal(j.mod[mejora], nivel + 1);
+  assert.equal(j.oro, 100 - precioPuesto(cartas[0]));
+  assert.equal(j.equipo.length, 165);
+  j.t = 899;
+  ver();
+  assert.equal(j.tienda, null);
+  j.t = 900;
+  ver();
+  assert.notDeepEqual(j.opciones.slice(1), cartas);
+});
+
+test('La llave y el extra se cobran una sola vez y los vetos persisten al cambiar las cartas', async () => {
+  const { crear, paso } = await motor;
+  const { ofrece, precio, rareza } = await botin;
+  const j = crear(3, 1, 62, 'llave');
+  j.llaves = 1;
+  const p = { tipo: 'arca', extra: { arma: 2 } };
+  ofrece(j, p);
+  assert.equal(precio(j, p.tipo), 0);
+  const primera = j.opciones[0];
+  paso(j, 5);
+  assert.ok(rareza(j.opciones[0]) >= 2);
+  paso(j, 6);
+  assert.throws(() => paso(j, 7));
+  paso(j, 3);
+  paso(j, 4);
+  assert.equal(j.llaves, 1);
+  assert.equal(j.armas[2], 0);
+  ofrece(j, p);
+  assert.ok(!j.opciones.includes(primera));
+  paso(j, 0);
+  assert.equal(j.llaves, 0);
+  assert.equal(j.compras, 0);
+  assert.equal(j.armas[2], 1);
+  assert.equal(j.equipo.length, 1);
+  for (let i = 0; i < 100; i++) {
+    ofrece(j, { tipo: 'cofre' });
+    assert.ok(j.opciones.every((id) => !j.vetos.includes(id)));
+  }
+});
+
+test('La forja permite elegir atributo, arma con yunque o copia con sacrificio de igual rareza', async () => {
+  const { crear, paso } = await motor;
+  const { equipar, explorar, ecoDe, costesForja } = await botin;
+  const j = crear(2, 1, 77, 'forja');
+  const preparar = () => {
+    j.cicloBotin = 0;
+    j.lugares = [{ tipo: 'forja', x: 0, y: 0, progreso: 89 }];
+    explorar(j, () => {});
+  };
+  equipar(j, 20, 0);
+  preparar();
+  const arma = j.opciones[0],
+    extra = j.forja.atributos[0];
+  paso(j, 0);
+  assert.equal(j.armas[arma], 1);
+  assert.equal(j.mod[extra], 1);
+  preparar();
+  const atributo = j.forja.mejoras[2],
+    antes = j.mod[atributo];
+  paso(j, 6);
+  assert.equal(j.mod[atributo], antes + 1);
+  const max = j.max;
+  equipar(j, 0, 1);
+  equipar(j, 39, 2);
+  preparar();
+  const opciones = j.opciones;
+  paso(j, 3);
+  paso(j, 0);
+  assert.deepEqual(j.opciones, opciones);
+  paso(j, 3);
+  assert.throws(() => paso(j, 1));
+  j.oro = costesForja[0];
+  const mod = j.mod[ecoDe(0)];
+  paso(j, 1);
+  assert.deepEqual(j.equipo, [20, 0, 0]);
+  assert.equal(j.oro, 0);
+  assert.equal(j.max, max);
+  assert.equal(j.efectosDe.vital, undefined);
+  assert.equal(j.mod[ecoDe(0)], mod + 1);
+  assert.equal(j.piezas[0], 1);
+  assert.ok(j.efectosDe.s2);
+  assert.equal(j.forja, null);
+});
+
+test('La cámara no cambia con la densidad y cada legendaria tiene ilustración grande', async () => {
+  const { camara, pixeles } = await import('../../juegos/club/eclipse/resolucion.mjs');
+  const { laminas } = await import('../../juegos/club/eclipse/iconos.mjs');
+  const { rareza, reliquias } = await botin;
+  assert.deepEqual(pixeles(1280, 587, 1), { width: 1280, height: 587 });
+  assert.deepEqual(pixeles(1920, 1080, 2), { width: 3840, height: 2160 });
+  assert.deepEqual(pixeles(3840, 2160, 2), { width: 3840, height: 2160 });
+  assert.deepEqual(camara(1920, 1080), camara(3840, 2160));
+  const arte = laminas.flat();
+  for (const [i, r] of reliquias.entries())
+    if (rareza(i) === 4) assert.equal(arte.filter((id) => id === r[2]).length, 1);
+});
+
+test('El arranque gradual deja explorar, mantiene los jefes y recupera la presión normal en la ronda 4', async () => {
+  const { crear, paso } = await motor;
+  const { dificultad } = await import('../../juegos/club/eclipse/progresion.mjs');
+  for (const riesgo of [0, 3]) {
+    let previa = dificultad(0, riesgo, true, 10);
+    for (const t of [300, 600, 900, 1800, 2700, 5400, 18000, 180000]) {
+      const d = dificultad(t, riesgo, true, 10);
+      for (const campo of ['velocidad', 'densidad', 'resistencia', 'golpe'])
+        assert.ok(d[campo] > previa[campo], campo);
+      if (t >= 2700) assert.deepEqual(d, dificultad(t, riesgo, true, 9));
+      previa = d;
+    }
+  }
+  for (let m = 0; m < 3; m++) {
+    const j = crear(0, m, 982, 'primera');
+    paso(j, 0);
+    assert.equal(j.enemigos.length, 8);
+    while (j.t < 599) {
+      paso(j, 0);
+      assert.ok(!j.fin && !j.mira);
+      if (j.t < 300) assert.ok(!j.tiros.some((p) => p.tipo === 'mal'));
+      if (j.t === 300) assert.ok(j.enemigos.some((e) => e.mini));
+    }
+    assert.ok([0, 3].includes(j.ultimoEvento));
+    paso(j, 0);
+    assert.equal(j.mira.inicio, 600);
+    paso(j, 65);
+    for (let i = 0; i < 7; i++) paso(j, 1);
+    assert.equal(j.mira, null);
+  }
+});
+
+test('El verificador reproduce la versión 9 con el ritmo anterior', async () => {
+  const [p, d] = await juega(0, 2, 9);
+  assert.equal(await mod.exports.verifica(d, p, { uid: p.u }), null);
+});
+
+test('La v11 conserva la primera ronda y aumenta gradualmente la presión desde la segunda', async () => {
+  const { dificultad } = await import('../../juegos/club/eclipse/progresion.mjs');
+  const { crear, paso } = await motor;
+  for (const riesgo of [0, 3]) {
+    for (const t of [0, 300, 660, 899, 900, 1350, 1800, 2700, 18000, 180000]) {
+      const base = dificultad(t, riesgo, true, 10);
+      const nueva = dificultad(t, riesgo, true, 11);
+      if (t <= 900) assert.deepEqual(nueva, base);
+      else
+        for (const campo of ['resistencia', 'golpe', 'velocidad', 'densidad']) {
+          assert.ok(nueva[campo] > base[campo]);
+          assert.ok(nueva[campo] > dificultad(t - 1, riesgo, true, 11)[campo]);
+        }
+    }
+  }
+  for (const m of [0, 1, 2]) {
+    const partidas = [10, 11].map((v) => crear(2, m, 1007, 'ritmo', v));
+    for (const j of partidas) {
+      Object.assign(j, { inv: 2000, meta: 1e9 });
+      while (j.t < 899) paso(j, 0);
+    }
+    const resumen = (j) => [j.bajas, j.oro, j.vida, j.enemigos.map((e) => [e.id, e.hp, e.x, e.y])];
+    assert.deepEqual(...partidas.map(resumen));
+  }
+  const [p, d] = await juega(3, 0, 10);
+  assert.equal(await mod.exports.verifica(d, p, { uid: p.u }), null);
+});
+
+test('Las salvas tempranas avisan con tiempo y dejan un paso alcanzable en cada isla', async () => {
+  const { crear } = await motor;
+  const { flanco } = await import('../../juegos/club/eclipse/horda.mjs');
+  const { salidaSello, baldosa } = await geografia;
+  for (const m of [0, 1, 2]) {
+    const j = crear(3, m, 19, 'salvas');
+    j.t = 120;
+    flanco(j);
+    assert.ok(!j.flanco);
+    let avisoAnterior = Infinity;
+    for (const turno of [1, 2, 3, 5, 11]) {
+      j.t = 900 * turno + 120;
+      flanco(j);
+      const { a, hueco, fin } = j.flanco;
+      assert.ok(fin - j.t >= 24 && fin - j.t <= avisoAnterior);
+      avisoAnterior = fin - j.t;
+      const salida = salidaSello(j, { x: j.x, y: j.y, r: 35 }, a + (Math.sign(hueco) * Math.PI) / 2);
+      assert.ok(salida && salida.length <= 10);
+      assert.ok(salida.every((p) => baldosa(p.x, p.y, m)));
+      const tiros = [];
+      const disparar = (_, p) => {
+        tiros.push(p);
+        return p;
+      };
+      j.t = fin - 1;
+      flanco(j, disparar);
+      assert.equal(tiros.length, 0);
+      j.t++;
+      flanco(j, disparar);
+      assert.equal(tiros.length, 22);
+      assert.equal(j.flanco, null);
+      const paso = salida.at(-1);
+      assert.ok(
+        tiros.every((p) => Math.abs((p.y - paso.y) * Math.cos(a) - (p.x - paso.x) * Math.sin(a)) > 8),
+      );
+    }
+  }
+});
+
+test('Juana gana escudo una sola vez por embestida acertada o esquiva perfecta tras la primera ronda', async () => {
+  const { crear, paso } = await motor;
+  function cargar(version, t, rivales, bala) {
+    const j = crear(5, 0, 321, 'carga', version);
+    paso(j, 0);
+    j.t = t;
+    j.proximaRuna = 9999;
+    j.enemigos = j.enemigos.slice(0, rivales);
+    for (const e of j.enemigos) Object.assign(e, { x: 18, y: 0, hp: 500 });
+    if (bala) j.tiros.push({ tipo: 'mal', x: -10, y: 0, v: 3, a: 0, d: 60, n: 10, r: 5 });
+    paso(j, 65);
+    return j.escudo;
+  }
+  assert.equal(cargar(10, 930, 0, false), 8);
+  assert.equal(cargar(11, 450, 0, false), 8);
+  assert.equal(cargar(11, 930, 0, false), 0);
+  assert.equal(cargar(11, 930, 2, false), 8);
+  assert.equal(cargar(11, 930, 0, true), 8);
+  assert.equal(cargar(11, 930, 2, true), 8);
 });

@@ -1,11 +1,12 @@
 import { crearOcaso, duracionOcaso } from './ocaso.mjs';
 import { gloria, legendarias, finRuleta, duracionGloria } from './gloria.mjs';
 import { epilogos, prologos } from './cronicas.mjs';
-import { heroe, primerPlano } from './fotogramas.mjs';
+import { ajustarLienzo, plano } from './resolucion.mjs';
+import { primerPlano } from './fotogramas.mjs';
 import { icono } from './iconos.mjs';
-import { capacidad, favores, rareza, rarezas, reliquias, tonos } from './botin.mjs';
+import { rareza, rarezas, reliquias, tonos } from './botin.mjs';
 import { heroes, mapas, guardianes } from './motor.mjs';
-import { paisaje } from './arte.mjs';
+import { paisaje, retratoHeroe as heroe } from './arte.mjs';
 import { partituraEscena, detener, sonido } from './sonido.mjs';
 
 const tramo = (t, inicio, duracion) => Math.min(1, Math.max(0, (t - inicio) / duracion));
@@ -105,10 +106,9 @@ function tesoro(g, t, color) {
 function ruleta(g, t, cartas, sonados, breve) {
   const arranque = abrir(tramo(t, 0.47, 0.29));
   if (!arranque) return;
-  const favor = cartas.length === 0;
-  const lista = favor ? favores : reliquias;
+  const lista = reliquias;
   for (let i = 0; i < 3; i++) {
-    const id = favor ? i : cartas[i],
+    const id = cartas[i],
       x = 180 + (i - 1) * 64;
     const avance = tramo(t, 0.53, 1.02 + i * 0.23);
     const casillas = 12 + i * 2;
@@ -116,7 +116,7 @@ function ruleta(g, t, cartas, sonados, breve) {
     const k = Math.floor(giro);
     if (!breve && i === 1 && sonados.tick !== k) sonido('trinquete', k);
     if (i === 1) sonados.tick = k;
-    const color = favor ? lista[id][3] : tonos[rareza(id)];
+    const color = tonos[rareza(id)];
     if (avance === 1 && !sonados[i]) {
       sonados[i] = true;
       if (!breve) sonido('parada' + i, i, (i - 1) * 0.53);
@@ -467,7 +467,7 @@ export function secuencia(j, tipo, continuar) {
     fin = tipo === 'fin';
   const especiales = cofre || tipo === 'hallazgo' ? legendarias(j) : [];
   const revelar = especiales.length > 0;
-  const cartas = cofre && j.equipo.length < capacidad ? j.opciones : [];
+  const cartas = cofre ? j.opciones : [];
   const rango = Math.max(0, ...cartas.map(rareza));
   const revive = tipo === 'lira';
   const color = cofre ? tonos[rango] : fin ? '#ff897b' : revive ? '#ffda68' : heroes[j.h][1];
@@ -487,18 +487,21 @@ export function secuencia(j, tipo, continuar) {
       : revive
         ? 'Vida completa · 3 s de protección'
         : heroes[j.h][0] + ' · ' + mapas[j.m][1];
-  const fondo = fin || tipo === 'hallazgo' ? null : paisaje(j.m, 520, 520);
+  const fondo = fin || tipo === 'hallazgo' ? null : paisaje(j.m, 722, 722);
   const mundo = document.querySelector('#mundo');
   const sonados = {};
   const dialogo = document.createElement('dialog');
   dialogo.id = 'cine';
   dialogo.setAttribute('aria-label', titulo + ' · ' + detalle);
   const pantalla = document.createElement('canvas');
+  let alto;
   function encuadrar() {
-    pantalla.width = 360;
-    pantalla.height =
-      innerHeight > innerWidth ? Math.min(488, Math.floor((360 * innerHeight) / innerWidth)) : 202;
-    dialogo.style.setProperty('--proporcion', 360 / pantalla.height);
+    alto = innerHeight > innerWidth ? Math.min(488, Math.floor((360 * innerHeight) / innerWidth)) : 202;
+    const proporcion = 360 / alto;
+    dialogo.style.setProperty('--proporcion', proporcion);
+    const w = Math.min(innerWidth, innerHeight * proporcion);
+    ajustarLienzo(pantalla, w, w / proporcion);
+    plano(pantalla, 360, alto);
   }
   encuadrar();
   addEventListener('resize', encuadrar);
@@ -581,16 +584,15 @@ export function secuencia(j, tipo, continuar) {
             ? tiempo - 3
             : tiempo;
     const paso = tiempo / duracion;
-    const alto = pantalla.height,
-      margen = (alto - 202) / 2;
+    const margen = (alto - 202) / 2;
     g.imageSmoothingEnabled = false;
     if (fin || (revelar && tiempo >= momento)) {
       if (fin) ocaso(g, tiempo, alto);
-      else gloria(g, especiales, tiempo - momento, breve);
+      else gloria(g, especiales, tiempo - momento, breve, alto);
       raf = requestAnimationFrame(dibujar);
       return;
     }
-    g.drawImage(fondo, -Math.round(66 + (breve ? 0 : 20 * paso)), Math.floor((alto - 520) / 2));
+    g.drawImage(fondo, -Math.round(66 + (breve ? 0 : 20 * paso)), Math.floor((alto - 520) / 2), 520, 520);
     if (revive) {
       const escala = Math.max(360 / mundo.width, alto / mundo.height) * (1 + 0.7 * abrir(tramo(t, 0, 0.84)));
       const w = mundo.width * escala,

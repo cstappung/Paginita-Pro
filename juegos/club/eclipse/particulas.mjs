@@ -8,8 +8,8 @@ const particulas = Array.from({ length: 8 }, (_, k) =>
   }),
 );
 let capa, ctx, imagen;
-export function chispas(g, j, zoom, x, y, color, ligero) {
-  const { width: w, height: h } = g.canvas;
+export function chispas(g, j, zoom, x, y, color, ligero, vista) {
+  const { width: w, height: h } = vista;
   if (!capa || capa.width !== w || capa.height !== h) {
     capa = document.createElement('canvas');
     capa.width = w;
@@ -58,7 +58,7 @@ export function chispas(g, j, zoom, x, y, color, ligero) {
   ctx.putImageData(imagen, 0, 0);
   g.save();
   g.setTransform(1, 0, 0, 1, 0, 0);
-  g.drawImage(capa, 0, 0);
+  g.drawImage(capa, 0, 0, g.canvas.width, g.canvas.height);
   g.restore();
 }
 
@@ -97,8 +97,8 @@ export const agrupable = (e, masivo) =>
   e.horda ||
   (e.especie < 3 && !e.carrera && !e.elite) ||
   (masivo && e.tipo !== 3 && !e.mini && e.rango < 3 && e.tamano <= 48);
-export function dibujarTropa(g, j, zoom, x, y, soldado, bailes) {
-  const { width: w, height: h } = g.canvas;
+export function dibujarTropa(g, j, zoom, x, y, soldado, bailes, vista) {
+  const { width: w, height: h } = vista;
   if (!campo || campo.width !== w || campo.height !== h) {
     campo = document.createElement('canvas');
     campo.width = w;
@@ -150,6 +150,6 @@ export function dibujarTropa(g, j, zoom, x, y, soldado, bailes) {
     escena.fillRect(0, 0, w, h);
     escena.globalCompositeOperation = 'source-over';
   }
-  g.drawImage(campo, 0, 0);
+  g.drawImage(campo, 0, 0, g.canvas.width, g.canvas.height);
   g.restore();
 }

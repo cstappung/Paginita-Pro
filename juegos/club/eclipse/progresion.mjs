@@ -1,9 +1,22 @@
-// Una ronda termina con el minuto. Al empezar el ciclo siguiente solo
-// se reinicia el calendario de eventos, nunca la fuerza de los rivales.
-export const ronda = (t) => 1 + Math.floor(t / 1800);
+// El reloj real de medallas y asedios no cambia. Las grabaciones antiguas
+// conservan tanto la duración como los pasos exactos de cada encuentro.
+export const calendario = (version) => (version >= 9 ? rapido : clasico);
+const rapido = { duracion: 900, mini: 300, jefe: 660 };
+const clasico = { duracion: 1800, mini: 720, jefe: 1350 };
+export const ronda = (t, version) => 1 + Math.floor(t / calendario(version).duracion);
+export function cambioRonda(j) {
+  const { duracion } = calendario(j.version);
+  return Math.ceil((duracion - (j.t % duracion)) / 30);
+}
 export function dificultad(t, riesgo = 0, expedicion = false, version = 7) {
-  const minutos = t / 1800;
-  const pasadas = ronda(t) - 1;
+  // Durante las tres primeras rondas entran primero los grupos pequeños,
+  // luego los velocistas y por último el caudal completo de refuerzos.
+  const apertura = version >= 10 ? Math.min(1, t / 2700) : 1;
+  // Solo después de la primera ronda. El refuerzo se incorpora de forma
+  // continua durante las dos siguientes y se conserva en cada ciclo.
+  const refuerzo = version >= 11 ? Math.max(0, Math.min(1, (t - 900) / 1800)) : 0;
+  const minutos = t / calendario(version).duracion;
+  const pasadas = ronda(t, version) - 1;
   const veterania = Math.max(0, pasadas - 7);
   const ritmo = Math.min(1, t / 15000);
   // La velocidad se aproxima a un máximo esquivable. Vida y golpe siguen
@@ -14,12 +27,24 @@ export function dificultad(t, riesgo = 0, expedicion = false, version = 7) {
   const empuje = version >= 8 ? Math.min(1, Math.max(0, (t - 300) / 1500)) + pasadas / (pasadas + 6) : 0;
   return {
     ritmo,
-    velocidad: 1 + 0.09 * empuje + (0.2 * presion) / (presion + 24),
-    densidad: (version >= 8 ? 1.32 : 1) + 0.18 * empuje + (0.9 * presion) / (presion + 14),
+    velocidad:
+      (1 + 0.08 * refuerzo) *
+      (0.75 + 0.25 * apertura) *
+      (1 + 0.09 * empuje + (0.2 * presion) / (presion + 24)),
+    densidad:
+      (1 + 0.2 * refuerzo) *
+      (0.2 + 0.8 * apertura) *
+      ((version >= 8 ? 1.32 : 1) + 0.18 * empuje + (0.9 * presion) / (presion + 14)),
     resistencia:
+      (1 + 0.25 * refuerzo) *
+      (0.65 + 0.35 * apertura) *
       (1 + 0.14 * empuje + 1.1 * ritmo + 0.08 * veterania + 0.0009 * veterania * veterania) *
       (1 + 0.12 * riesgo),
-    golpe: (1 + 0.13 * empuje + 0.12 * Math.min(7, minutos) + 0.028 * veterania) * (1 + 0.08 * riesgo),
+    golpe:
+      (1 + 0.18 * refuerzo) *
+      (0.55 + 0.45 * apertura) *
+      (1 + 0.13 * empuje + 0.12 * Math.min(7, minutos) + 0.028 * veterania) *
+      (1 + 0.08 * riesgo),
   };
 }
 export function metaNivel(n) {

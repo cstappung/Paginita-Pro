@@ -4,6 +4,7 @@ import { icono } from './iconos.mjs';
 const colores = {
   mercader: '#ff98f3',
   maquina: '#72ffb2',
+  idolo: '#61ffe1',
   regalo: '#fff2a0',
   cofre: '#edb443',
   arca: '#c58bff',
@@ -17,13 +18,14 @@ const colores = {
 // Escala fija alrededor del jugador. El mapa grande pausa el reloj del motor.
 export function radar(canvas, j, grande = false) {
   const g = canvas.getContext('2d'),
-    ancho = canvas.width,
+    ancho = grande ? 480 : 78,
     centro = ancho / 2;
   const escala = centro / (grande ? extension : 320),
     cx = grande ? 0 : j.x,
     cy = grande ? 0 : j.y;
   const x = (n) => Math.round(centro + (n - cx) * escala),
     y = (n) => Math.round(centro + (n - cy) * escala);
+  g.setTransform(canvas.width / ancho, 0, 0, canvas.height / ancho, 0, 0);
   g.imageSmoothingEnabled = false;
   const fondo = ['#102f54', '#0b3846', '#762927'][j.m];
   const costa = ['#77adc3', '#71ccb7', '#ffb551'][j.m];
@@ -31,7 +33,7 @@ export function radar(canvas, j, grande = false) {
   const radio = 1 / escala;
   g.fillStyle = fondo;
   g.fillRect(0, 0, ancho, ancho);
-  const paso = grande ? 1 : 2;
+  const paso = 1;
   for (let a = 0; a < ancho; a += paso)
     for (let b = 0; b < ancho; b += paso) {
       const u = cx + (a - centro) / escala,

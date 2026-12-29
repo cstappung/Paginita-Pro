@@ -5,7 +5,7 @@ import {
   maxBajasClub,
 } from '../../../../../juegos/club/eclipse/repeticion.mjs';
 import { crear, paso, categoria, turnoFinal } from '../../../../../juegos/club/eclipse/motor.mjs';
-export const PRUEBA = 8;
+export const PRUEBA = 11;
 export function sospecha(cat, fila) {
   return fila.puntos > maxBajasClub || fila.tiempo > maxTiempoClub
     ? 'Fuera de los límites de PRO HordaBonk'
@@ -13,7 +13,7 @@ export function sospecha(cat, fila) {
 }
 export async function verifica(dato, p, { uid } = {}) {
   if (
-    ![1, 2, 3, 4, 5, 6, 7, 8].includes(p?.v) ||
+    ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].includes(p?.v) ||
     typeof p.u !== 'string' ||
     !p.u ||
     p.u.length > 128 ||
@@ -57,12 +57,14 @@ export async function verifica(dato, p, { uid } = {}) {
         j.t >= pasosObjetivo ||
         n < 0 ||
         (j.oferta
-          ? n > 4
-          : j.grabando
-            ? n > 3
-            : j.opciones
-              ? n >= j.opciones.length
-              : n > (p.v === 1 ? 48 : 112) || (n & 31) > 16)
+          ? n > (j.version >= 9 ? 8 : 4)
+          : j.version >= 9 && j.forja
+            ? n >= Math.max(7, j.opciones.length)
+            : j.grabando
+              ? n > 3
+              : j.opciones
+                ? n >= j.opciones.length
+                : n > (p.v === 1 ? 48 : 112) || (n & 31) > 16)
       )
         return 'Entrada inválida';
       try {

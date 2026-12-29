@@ -1,10 +1,10 @@
-import { capacidad, rareza, reliquias } from './botin.mjs';
+import { capacidadClasica, rareza, reliquias } from './botin.mjs';
 import { icono } from './iconos.mjs';
 
-// Los suministros tienen claves negativas. Una mochila llena recibe favores.
+// Los suministros tienen claves negativas. Hasta v8 una mochila llena recibía favores.
 // Las escenas muestran la oferta resuelta y nunca vuelven a sortearla.
 export function legendarias(j) {
-  if (j.equipo.length >= capacidad || !(j.tienda || j.oferta)) return [];
+  if ((j.version < 9 && j.equipo.length >= capacidadClasica) || !(j.tienda || j.oferta)) return [];
   return j.opciones.filter((id) => Number.isInteger(id) && id >= 0 && rareza(id) === 4);
 }
 export const finRuleta = 2.06;
@@ -42,10 +42,9 @@ function aro(g, r, n, t, color) {
   }
   g.restore();
 }
-export function gloria(g, ids, reloj, breve) {
+export function gloria(g, ids, reloj, breve, alto = g.canvas.height) {
   const t = breve ? 1.5 : reloj;
-  const alto = g.canvas.height,
-    extra = (alto - 202) / 2;
+  const extra = (alto - 202) / 2;
   const y = Math.floor(86 + extra * 0.88);
   const pulso = fase(t, 0.24, 0.51);
   const salida = 1 - (1 - fase(t, 0.22, 0.55)) ** 4;

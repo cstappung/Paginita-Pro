@@ -1,3 +1,4 @@
+import { salidaSello } from './mundo.mjs';
 import { rotarPatrulla } from './rangos.mjs';
 // Índice transitorio. Las celdas son de 32 unidades, la isla mide menos de 512 celdas.
 const clave = (x, y) => Math.floor(x / 32) + 512 * Math.floor(y / 32);
@@ -228,18 +229,35 @@ export function ventanaEvasion(j) {
 // Salvas de flanco. La Luna gira entre ataques, Jade cambia de orilla
 // y Ceniza deja caer dos frentes diagonales. El pasillo viaja con la fila.
 export function flanco(j, disparar) {
-  if (j.t < 10800) return;
+  // Antes del asedio, una salva por ronda en la pausa entre guardianes
+  // y minijefes. La trayectoria queda fijada al avisar, sin seguir al héroe.
+  const temprana = j.t < 10800;
+  if (temprana && (j.version < 11 || j.t < 900)) return;
   const fase = j.t % 600;
-  const turno = Math.floor(j.t / 600);
+  const turno = Math.floor(j.t / (temprana ? 900 : 600));
   const segunda = fase === 134 && j.t >= 18000;
-  if (fase === 48 || segunda) {
-    const a = [
+  if (temprana ? j.t % 900 === 120 : fase === 48 || segunda) {
+    let a = [
       ((turno % 8) * Math.PI) / 4 + (segunda ? Math.PI / 2 : 0),
       (turno % 2 ? Math.PI : 0) + (segunda ? Math.PI : 0),
       ((segunda ? 3 : 1) * Math.PI) / 4,
     ][j.m];
     const hueco = (turno + Number(segunda)) % 2 ? 3 : -3;
-    j.flanco = { x: j.x, y: j.y, inicio: j.t, fin: j.t + 24, a, hueco };
+    if (temprana) {
+      // Conserva el patrón de la isla cuando se puede llegar al carril.
+      // En un puente o junto a la costa, gira la fila hacia una ruta viable.
+      const centro = { x: j.x, y: j.y, r: 35 };
+      const lado = (Math.sign(hueco) * Math.PI) / 2;
+      const directa = salidaSello(j, centro, a + lado);
+      if (!directa || directa.length > 10) {
+        const ruta = salidaSello(j, centro);
+        if (!ruta || ruta.length > 10) return;
+        const salida = ruta.at(-1);
+        a = Math.atan2(salida.y - j.y, salida.x - j.x) - lado;
+      }
+    }
+    const aviso = temprana ? Math.max(24, 39 - 3 * turno) : 24;
+    j.flanco = { x: j.x, y: j.y, inicio: j.t, fin: j.t + aviso, a, hueco };
   }
   const fila = j.flanco;
   if (!fila || fila.fin !== j.t) return;
