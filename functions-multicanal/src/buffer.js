@@ -118,7 +118,8 @@ export async function sync(channel) {
     return { p, views: m.views ?? m.impressions, likes: m.reactions, comments: m.comments, interactions: ['reactions', 'comments', 'shares', 'reposts', 'saves'].reduce((n, k) => n + (m[k] ?? 0), 0) };
   });
   const sum = (key) => rows.reduce((n, r) => n + (r[key] ?? 0), 0);
-  if (insights && settings.insights !== false) await recordSnapshot(channel.id, day(), { views: sum('views'), interactions: sum('interactions'), followers: null });
+  if (insights && settings.insights !== false) await recordSnapshot(channel.id, day(), { views: sum('views'), interactions: sum('interactions'), followers: null },
+    rows.map(({ p, views, interactions }) => ({ publishedAt: Date.parse(p.sentAt), views, interactions })));
   await saveVideos(channel.id, rows.slice(0, 50).map(({ p, views, likes, comments }) => ({
     id: p.id, title: p.text?.split('\n')[0] || 'Sin texto', url: p.externalLink, thumb: p.assets?.[0]?.thumbnail, publishedAt: Date.parse(p.sentAt), views, likes, comments,
   })));

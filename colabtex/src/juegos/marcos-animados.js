@@ -630,6 +630,18 @@ function cantapollo() {
     en(62, 180, foco) + en(64, 0, an("hop", 1.4, pollo));
 }
 
+function minigolf() {
+  /* Un anillo de pasto a cuadros con su baranda, las aspas del molino, la bandera y la bola que da la vuelta. */
+  const cuadros = cada(24, (i, a) => i % 2 ? "" : en(60, a, `<rect x="-7.8" y="-8" width="15.6" height="16" fill="#46b85a"/>`, a));
+  const aspa = `<rect x="-1" y="-9" width="2" height="9" fill="#7a4e2a"/><rect x="1" y="-8.6" width="3.4" height="6.6" fill="#fffdf2" stroke="#7a4e2a" stroke-width=".5"/>`;
+  const molino = `<path d="M-5 9L-3.4-2H3.4L5 9Z" fill="#f6ead2" stroke="#7a4e2a" stroke-width=".8"/><path d="M-4.4-2L0-7L4.4-2Z" fill="#d9534a"/>` +
+    `<g transform="translate(0-2)">` + an("s", 5, `${[0, 90, 180, 270].map(a => `<g transform="rotate(${a})">${aspa}</g>`).join("")}`) + "</g>";
+  const bandera = `<ellipse cy="8" rx="5.4" ry="2.4" fill="#10241a"/><path d="M0 8V-9" stroke="#fff" stroke-width="1.6"/>` + an("f", 1.6, `<path d="M.8-9L10-5.8L.8-2.6Z" fill="#ff4d5e" stroke="#8f1d2a" stroke-width=".5"/>`);
+  const bola = `<circle r="4" fill="#fff" stroke="#0006" stroke-width=".8"/><circle cx="-1.2" cy="-1.3" r="1.1" fill="#dfe8f2"/>`;
+  return aro(60, "#2f9a49", 17) + cuadros + aro(51, "#f3e3bd", 2.6) + aro(69, "#f3e3bd", 2.6) + aro(49.4, "#a9743f", 1) + aro(70.6, "#a9743f", 1) +
+    gira(12, en(60, 110, bola)) + en(62, 180, molino) + en(63, 0, bandera);
+}
+
 function ajedrez() {
   const c = 2 * Math.PI * 60 / 24;
   const caballo = `<path d="M-5 7H5L4 3C4.4 0 3.6-2.6 2-4.4C2.6-6 1.6-8-.4-8.4L-1.4-6.4C-4-5.6-6-2.6-6-.4L-3.6-.2L-1.6-1.6L-3.6 3Z" fill="#fde047" stroke="#8a5a0a" stroke-width=".9" stroke-linejoin="round"/><circle cx="-.4" cy="-4.6" r=".7" fill="#8a5a0a"/><rect x="-6" y="6.4" width="12" height="2" rx=".8" fill="#d4a017" stroke="#8a5a0a" stroke-width=".6"/>`;
@@ -1273,7 +1285,7 @@ const DIBUJOS = {
   tcuadritos: cuadritos, treversi: reversi, tgato: gato, torbita: orbita, tcadena: cadena, tflip: flip, tcacho: cacho,
   tuno: uno, tcatan: catan, tpresidente: presidente, tspicy: spicy, tworms: worms, tyemas: yemas,
   tzombis: zombis, tclue: clue, tajedrez: ajedrez, tmonedas: monedas, tprodrop: prodrop, tsudoku: sudoku, tfanal: fanal, tboxhead: boxhead, thaxball: haxball, tbt3: bt3, ttulones: tulones, tatasco: atasco, taleteo: aleteo, tdosmil: dosmil,
-  tmetrorush: metrorush, ttrigon: trigon, tprotiles: protiles, thero: hero, tmemazo: memazo, tbasta: basta, tgarabato: garabato, tpool: pool, ttapitas: tapitas, ttopo: topo, ttrastienda: trastienda, tyemas2: yemas2, tcantapollo: cantapollo,
+  tmetrorush: metrorush, ttrigon: trigon, tprotiles: protiles, thero: hero, tmemazo: memazo, tbasta: basta, tgarabato: garabato, tpool: pool, ttapitas: tapitas, ttopo: topo, ttrastienda: trastienda, tyemas2: yemas2, tcantapollo: cantapollo, tminigolf: minigolf,
   cometa, vortice, sakura, plasma, mariposas,
   calabazas, murcielagos, telarana, fantasmas, caldero, parca, reycalabaza,
   luces, gorro, bastones, acebo, reno, globonieve, trineo, angel, envuelto

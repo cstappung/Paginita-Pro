@@ -71,3 +71,36 @@ Dirección de redirección || Redirect address || Indirizzo di reindirizzamento
 ✓ Configurado || ✓ Set up || ✓ Configurato
 Sin configurar || Not set up || Non configurato
 Guardar claves || Save keys || Salva chiavi
+En tus canales || On your channels || Nei tuoi canali
+No hay subidas en curso || No uploads in progress || Nessun caricamento in corso
+Aquí verás el avance de lo que publiques desde Multicanal y los videos programados. || Here you will see the progress of what you publish from Multicanal and your scheduled videos. || Qui vedrai l'avanzamento di ciò che pubblichi da Multicanal e i video programmati.
+Conecta un canal para ver aquí sus videos. || Connect a channel to see its videos here. || Collega un canale per vedere qui i suoi video.
+Sin dato || No data || Nessun dato
+Ver más || Show more || Mostra altro
+YouTube entrega las vistas por día con 2 o 3 días de atraso. Las más recientes son una estimación y se corrigen solas. || YouTube reports daily views 2 or 3 days late. The latest ones are an estimate and correct themselves. || YouTube fornisce le visualizzazioni giornaliere con 2 o 3 giorni di ritardo. Le più recenti sono una stima e si correggono da sole.
+La línea punteada marca lo estimado. || The dotted line marks estimates. || La linea tratteggiata indica le stime.
+Usar modo oscuro || Use dark mode || Usa la modalità scura
+Usar modo claro || Use light mode || Usa la modalità chiara
+Hoy || Today || Oggi
+Más || More || Altro
+Todas || All || Tutte
+Más recientes || Most recent || Più recenti
+Más vistos || Most viewed || Più visti
+seguidores || followers || follower
+Mediante Buffer, que no entrega seguidores. || Through Buffer, which does not report followers. || Tramite Buffer, che non fornisce i follower.
+Trayendo sus datos… || Fetching its data… || Recupero dei dati…
+Toca para elegir un video || Tap to choose a video || Tocca per scegliere un video
+Publicar en privado, sin Buffer (actívalo en Claves) || Publish privately, without Buffer (turn it on in Keys) || Pubblica in privato, senza Buffer (attivalo in Chiavi)
+{} me gusta || {} likes || {} mi piace
+me gusta || likes || mi piace
+{} vistas || {} views || {} visualizzazioni
+vistas || views || visualizzazioni
+{} videos || {} videos || {} video
+{} seguidores || {} followers || {} follower
+Falta tu parte || Your part is pending || Manca la tua parte
+Enviado || Sent || Inviato
+Ver || View || Vedi
+Publicar en {} canales || Publish to {} channels || Pubblica su {} canali
+{} no entrega el historial de vistas por día: las contamos desde el {}. || {} does not provide daily view history: we count it since {}. || {} non fornisce lo storico giornaliero delle visualizzazioni: le contiamo dal {}.
+{} no entrega el historial de vistas por día: las contamos desde el {}. Antes de esa fecha estimamos con los videos recientes. || {} does not provide daily view history: we count it since {}. Before that date we estimate from recent videos. || {} non fornisce lo storico giornaliero delle visualizzazioni: le contiamo dal {}. Prima di quella data stimiamo con i video recenti.
+Todas las redes || All networks || Tutte le reti

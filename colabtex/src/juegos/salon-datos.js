@@ -181,6 +181,10 @@ export const SOLOS = [
     url: "juegos/cantapollo/index.html", reglas: "cantapollo",
     lema: "Interroga a un pollo automático, o siéntate tú en la silla y aguanta.",
     modos: ["De detective", "De pollo"] },
+  { id: "bots-minigolf", tipo: "bots", juego: "minigolf", nombre: "PRO GOLFITO · contra bots", genero: "Deporte", icono: "⛳", alta: "2026-12-29",
+    url: "juegos/minigolf/index.html", reglas: "minigolf",
+    lema: "Minigolf en seis mundos y 54 mapas, fáciles, normales y expertos, contra bots o con más gente en el mismo aparato.",
+    modos: ["Individual", "Mejor bola", "Una bola por equipo"] },
   /* Pro BoxHead solo: era una práctica sin tabla (bots-boxhead); desde la fase 2
      de la mega actualización es del Solo Club, con una tabla por mapa del nivel
      más alto al que se llega, verificado rehaciendo la partida. */
@@ -226,7 +230,7 @@ export const GENERO = {
   worms: "Artillería", reversi: "Tablero", gato: "Tablero", cadena: "Estrategia", flip7: "Cartas",
   cacho: "Dados", uno: "Cartas", catan: "Tablero", presidente: "Cartas",
   spicy: "Faroleo", tetris: "Reflejos", yemas: "Acción", yemas2: "Zombis", clue: "Deducción",
-  ajedrez: "Tablero", pokemon: "Combate", boxhead: "Acción", trastienda: "Terror", haxball: "Deporte", bt3: "Pelea", mkw: "Carreras", tulones: "Física", hero: "Ritmo", memazo: "Fiesta", basta: "Fiesta", garabato: "Fiesta", typerace: "Teclado", cantapollo: "Fiesta", pool: "Deporte", tapitas: "Deporte", topo: "Deducción"
+  ajedrez: "Tablero", pokemon: "Combate", boxhead: "Acción", trastienda: "Terror", haxball: "Deporte", bt3: "Pelea", mkw: "Carreras", tulones: "Física", hero: "Ritmo", memazo: "Fiesta", basta: "Fiesta", garabato: "Fiesta", typerace: "Teclado", cantapollo: "Fiesta", minigolf: "Deporte", pool: "Deporte", tapitas: "Deporte", topo: "Deducción"
 };
 
 /* La práctica contra bots de un multijugador, si la tiene: la ficha la

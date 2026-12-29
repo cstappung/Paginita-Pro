@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<script src="../../i18n.js?v=202612291625"></script>
+<script src="../audio/mando.js?v=mando-2"></script>
+<script src="../audio/volumen.js?v=vol-2"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f7a3f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>PRO GOLFITO</title>
+<link rel="icon" href="../../marca/favicon-32.png">
+<link rel="stylesheet" href="estilo.css?v=2ad0ff0e">
+</head>
+<body>
+<div id="app" data-vista="carga">
+  <canvas id="lienzo" aria-label="Pista de minigolf"></canvas>
+
+  <!-- arriba: hoyo, jugadores y botones -->
+  <header id="barra">
+    <div id="ficha"><b id="f-hoyo"></b><span id="f-nombre"></span></div>
+    <div id="jugadores" role="list"></div>
+    <div id="utiles">
+      <button id="b-tabla" type="button" title="Tarjeta de puntos" aria-label="Tarjeta de puntos">▦</button>
+      <button id="b-musica" type="button" title="Música" aria-label="Música">♫</button>
+      <span data-volumen></span>
+      <button id="b-pleno" type="button" title="Pantalla completa (F)" aria-label="Pantalla completa">⛶</button>
+      <button id="b-menu" type="button" title="Menú" aria-label="Menú">☰</button>
+    </div>
+  </header>
+
+  <!-- encima de la pista -->
+  <button type="button" id="mapita" title="Ver la pista entera" aria-label="Mapa: ver la pista entera" hidden><canvas></canvas></button>
+  <div id="cartel" role="status" aria-live="polite"></div>
+  <div id="pista-ayuda" hidden></div>
+  <div id="pie">
+    <div id="estado" role="status" aria-live="polite"></div>
+    <button id="b-salta" type="button" title="Saltar los tiros de los bots hasta tu turno" hidden>⏭ Mi turno</button>
+    <button id="b-rapido" type="button" title="Acelerar los tiros ajenos" aria-label="Acelerar" hidden>⏩</button>
+    <button id="b-centra" type="button" title="Ver toda la pista" aria-label="Ver toda la pista" hidden>⌖</button>
+  </div>
+
+  <!-- pantallas -->
+  <section id="menu" hidden></section>
+  <section id="hoja" hidden></section>
+</div>
+<script src="js/campos.js?v=2ad0ff0e"></script>
+<script src="js/motor.js?v=2ad0ff0e"></script>
+<script src="js/bots.js?v=2ad0ff0e"></script>
+<script src="js/mundo.js?v=2ad0ff0e"></script>
+<script src="js/sonido.js?v=2ad0ff0e"></script>
+<script src="js/juego.js?v=2ad0ff0e"></script>
+</body>
+</html>

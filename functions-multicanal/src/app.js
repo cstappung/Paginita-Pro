@@ -8,7 +8,7 @@ import * as grupos from './grupos.js';
 import { check } from './salud.js';
 import { platforms } from './platforms/index.js';
 import { AppError } from './http.js';
-import { dashboard } from './dashboard.js';
+import { dashboard, channelVideos } from './dashboard.js';
 import { request, remind, forget, retryTarget, releaseFiles, videoPath, musicPath } from './publisher.js';
 import { importData } from './traspaso.js';
 import * as buffer from './buffer.js';
@@ -164,6 +164,7 @@ export function createApp({ origins, returnUrl }) {
     ['GET', '/api/state', state],
     ['GET', '/api/dashboard', ({ query }) => dashboard({
       days: [7, 28, 90].includes(Number(query.get('days'))) ? Number(query.get('days')) : 28, marca: (query.get('marca') ?? '').replace(/[^\w-]/g, ''), platform: query.get('platform') ?? '' })],
+    ['GET', '/api/videos', channelVideos],
     ['PUT', '/grupo', async (c) => { await grupos.rename(c.group, await body(c.req)); return {}; }],
     ['DELETE', '/grupo', async ({ group, me }) => { await grupos.destroy(group, me); return {}; }],
     ['POST', '/salir', async ({ group, me }) => { await grupos.leave(group, me); return {}; }],

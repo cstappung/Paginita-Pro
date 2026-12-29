@@ -17,7 +17,7 @@
 import AjustePantalla from "../../../juegos/club/ajuste.js";
 import { LLENO } from "./celular.js";
 
-export const MARCOS = new Set(["yemas", "yemas2", "boxhead", "trastienda", "tulones", "hero", "haxball", "worms", "clue", "cantapollo"]);
+export const MARCOS = new Set(["yemas", "yemas2", "boxhead", "trastienda", "tulones", "hero", "haxball", "worms", "clue", "cantapollo", "minigolf"]);
 export const SIN_AJUSTE = new Set(["tetris", "basta", "topo", "garabato", "typerace", "uno", "mkw", "bt3", "tapitas", ...MARCOS]);
 /* Cartas y dados: en el celular reparten ellos mismos el alto (juegos/celular.css, «Mesas de cartas y dados»). */
 export const MESA_LLENA = new Set(["flip7", "cacho", "presidente", "spicy", "memazo"]);

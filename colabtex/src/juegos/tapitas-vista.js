@@ -90,8 +90,8 @@ export function pintaCancha(w, h, T, esc, kits) {
   g.beginPath(); g.arc(L / 2, W / 2, 104, 0, TAU); cal();
   g.beginPath(); g.arc(L / 2, W / 2, 8, 0, TAU); g.fill();
   for (const [x, s] of [[0, 1], [L, -1]]) {
-    g.beginPath(); g.rect(s > 0 ? -9 : L - 190, W / 2 - 215, 199, 430); cal();
-    g.beginPath(); g.rect(s > 0 ? -9 : L - 76, W / 2 - 150, 85, 300); cal();
+    g.beginPath(); g.rect(s > 0 ? -9 : L - 190, W / 2 - 240, 199, 480); cal();
+    g.beginPath(); g.rect(s > 0 ? -9 : L - 76, W / 2 - 190, 85, 380); cal();
     g.fillStyle = "#f8fdf3e6"; g.beginPath(); g.arc(x + s * 138, W / 2, 6, 0, TAU); g.fill();
     g.beginPath(); g.arc(x + s * 138, W / 2, 92, s > 0 ? -0.97 : Math.PI - 0.97, s > 0 ? 0.97 : Math.PI + 0.97); cal();
     g.beginPath(); g.moveTo(s > 0 ? 3 : L - 3, W / 2 - TP.ARCO / 2); g.lineTo(s > 0 ? 3 : L - 3, W / 2 + TP.ARCO / 2); cal();

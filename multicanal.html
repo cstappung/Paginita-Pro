@@ -2,17 +2,23 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<script src="i18n.js?v=202612291624"></script>
+<script src="i18n.js?v=202612291625"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#191919">
 <meta name="referrer" content="strict-origin-when-cross-origin">
+<script>
+/* El tema se pone antes de pintar, o la página saldría blanca un instante. Es la misma elección que en Juegos (jg.tema);
+   sin elección sigue al equipo. El botón de la cabecera la guarda (multicanal-main.js). */
+try { var t = localStorage.getItem("jg.tema"); } catch (e) {}
+document.documentElement.dataset.tema = t === "oscuro" || (t !== "claro" && matchMedia("(prefers-color-scheme: dark)").matches) ? "oscuro" : "claro";
+</script>
 <title>Multicanal — Paginita Pro</title>
 <meta name="description" content="Maneja en grupo tus canales de YouTube, TikTok, Instagram y Facebook: sube un video a todos, prográmalo y mira las estadísticas juntas.">
 <link rel="icon" type="image/png" sizes="32x32" href="marca/favicon-32.png">
 <link rel="icon" type="image/png" sizes="64x64" href="marca/favicon-64.png">
 <link rel="apple-touch-icon" href="marca/apple-touch-icon.png">
-<link rel="stylesheet" href="multicanal/estilo.css?v=202612291624">
+<link rel="stylesheet" href="multicanal/estilo.css?v=202612291625">
 </head>
 <body>
   <a class="skip" href="#main" onclick="document.getElementById('main').focus();return false">Ir al contenido</a>
@@ -27,6 +33,7 @@
     </nav>
     <div class="der">
       <span data-i18n-selector></span>
+      <button id="btnTema" type="button"></button>
       <span id="userName" translate="no" hidden></span>
       <span class="yo" id="userAvatar" translate="no" hidden></span>
       <button id="btnLogout" type="button" hidden>Salir</button>
@@ -34,20 +41,21 @@
   </header>
 
   <div id="viewLogin" class="bienvenida" hidden>
-    <img src="multicanal/icon.svg" alt="" width="52" height="52">
+    <div class="texto">
     <h1>Todos tus canales, manejados en grupo</h1>
     <p class="note" id="loginInvit" hidden>Te invitaron a un grupo de canales. Inicia sesión para entrar.</p>
     <p class="lede">Junta tus canales de YouTube, TikTok, Instagram y Facebook, invita a quienes los manejan contigo y publica desde un solo lugar.</p>
-    <ul>
-      <li>Conecta cada canal con un clic: inicias sesión en la red y das permiso.</li>
-      <li>Sube un video una vez y envíalo a varios canales, ahora o a la hora que elijas.</li>
-      <li>Mira seguidores, vistas e interacciones de todos los canales juntos.</li>
-      <li>Invita con un enlace: cada persona del grupo puede subir, ver las estadísticas y administrar los canales.</li>
-    </ul>
     <button class="btn primary" id="btnLogin" type="button">Iniciar sesión</button>
     <p id="loginError" class="err-t" role="alert"></p>
     <p class="muted small"><a href="multicanal/">Qué es Multicanal</a> · <a href="multicanal/condiciones.html">Condiciones</a> · <a href="multicanal/privacidad.html">Privacidad</a></p>
     <p class="muted small">Este sitio está protegido por reCAPTCHA y se aplican la <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Política de privacidad</a> y las <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Condiciones del servicio</a> de Google.</p>
+    </div>
+    <div class="senal" aria-hidden="true" translate="no">
+      <span class="c-youtube" style="--w:100%;--d:.05s">YouTube</span>
+      <span class="c-tiktok" style="--w:78%;--d:.13s">TikTok</span>
+      <span class="c-instagram" style="--w:90%;--d:.21s">Instagram</span>
+      <span class="c-facebook" style="--w:62%;--d:.29s">Facebook</span>
+    </div>
   </div>
 
   <div id="viewApp" hidden>
@@ -58,9 +66,10 @@
         <p class="muted small legal"><a href="multicanal/condiciones.html">Condiciones</a> · <a href="multicanal/privacidad.html">Privacidad</a></p>
       </div>
       <main id="main" tabindex="-1"></main>
+      <nav id="barra" aria-label="Principal"></nav>
     </div>
   </div>
   <div id="toasts" role="status" aria-live="polite"></div>
-<script src="multicanal-app.js?v=202612291624"></script>
+<script src="multicanal-app.js?v=202612291625"></script>
 </body>
 </html>

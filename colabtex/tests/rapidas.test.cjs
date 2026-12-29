@@ -62,7 +62,7 @@ test('ONO, El Topo, Flip 7, Yemas, Boxhead y Pokémon tienen rápidas',()=>{
 });
 
 test('una lista desplegable solo queda donde hay demasiados valores para botones',()=>{
- const permitidas=new Set(['ajedrez/ritmo','boxhead/mapa','pokemon/formato','garabato/variante']);
+ const permitidas=new Set(['ajedrez/ritmo','boxhead/mapa','pokemon/formato','garabato/variante','minigolf/campo']);   // seis mundos y la gira no caben en botones
  for(const [id,os] of Object.entries(OPCIONES))for(const o of os){
   if(o.oculta)continue;
   if(lista(o,sana(id,{})))assert.ok(permitidas.has(id+'/'+o.clave),id+'/'+o.clave+' sale como lista: dale texto corto `c`');

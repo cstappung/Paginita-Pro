@@ -1,7 +1,7 @@
 /* El gráfico de vistas por día. */
 import { h, svg, num, numFull, dateShort, PLATFORM } from './ui.js';
 
-const HEIGHT = 260;
+const HEIGHT = 280;
 const M = { top: 12, right: 14, bottom: 26, left: 52 };
 
 function ticks(max) {
@@ -10,6 +10,9 @@ function ticks(max) {
   const step = Math.max(1, [1, 2, 2.5, 5, 10].find((s) => s * mag >= raw) * mag);
   return Array.from({ length: Math.ceil(max / step) + 1 }, (_, i) => i * step);
 }
+
+/** La cifra de un día; «≈» si es una estimación. */
+const about = (s, i) => (s.est?.[i] && s.values[i] ? '≈ ' : '') + numFull(s.values[i]);
 
 /** Líneas de vistas diarias, una por plataforma, con lectura al pasar el mouse o con las flechas. */
 export function lineChart({ dates, series }) {
@@ -30,14 +33,23 @@ export function lineChart({ dates, series }) {
       root.append(svg('line', { class: v ? 'grid' : 'base', x1: M.left, x2: width - M.right, y1: y(v), y2: y(v) }), label);
     }
     dates.forEach((d, i) => {
-      if (i % every || (i && x(i) > width - 34)) return;
+      if (i % every || (i && x(i) > width - 74)) return;
       const label = svg('text', { x: x(i), y: HEIGHT - 6, 'text-anchor': i ? 'middle' : 'start' }); label.textContent = dateShort(d);
       root.append(label);
     });
+    const today = svg('text', { class: 'hoy', x: width - M.right, y: HEIGHT - 6, 'text-anchor': 'end' }); today.textContent = 'Hoy';
+    root.append(today);
     for (const s of series) {
-      let path = '';
-      s.values.forEach((v, i) => { if (v != null) path += `${i && s.values[i - 1] != null ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`; });
-      root.append(svg('path', { class: `line c-${s.platform}`, d: path }));
+      // El relleno solo cuando hay una red: con varias, los colores se mezclarían.
+      const known = s.values.flatMap((v, i) => (v == null ? [] : [i]));
+      if (series.length === 1 && known.length > 1) root.append(svg('path', { class: `area c-${s.platform}`, d: `M${x(known[0]).toFixed(1)} ${y(0)}${known.map((i) => `L${x(i).toFixed(1)} ${y(s.values[i]).toFixed(1)}`).join('')}L${x(known.at(-1)).toFixed(1)} ${y(0)}Z` }));
+      // El tramo que llega a un día estimado, o que sale de él, va punteado.
+      const paths = { line: '', 'line.est': '' };
+      s.values.forEach((v, i) => {
+        if (!i || v == null || s.values[i - 1] == null) return;
+        paths[s.est?.[i] || s.est?.[i - 1] ? 'line.est' : 'line'] += `M${x(i - 1).toFixed(1)} ${y(s.values[i - 1]).toFixed(1)}L${x(i).toFixed(1)} ${y(v).toFixed(1)}`;
+      });
+      for (const [cls, d] of Object.entries(paths)) if (d) root.append(svg('path', { class: `${cls.replace('.', ' ')} c-${s.platform}`, d }));
       s.values.forEach((v, i) => { if (v != null && s.values[i - 1] == null && s.values[i + 1] == null) root.append(svg('circle', { class: `dot c-${s.platform}`, r: 4, cx: x(i), cy: y(v) })); });
     }
     const focus = svg('g');
@@ -49,7 +61,7 @@ export function lineChart({ dates, series }) {
       if (i == null) return;
       focus.append(svg('line', { class: 'cross', x1: x(i), x2: x(i), y1: M.top, y2: HEIGHT - M.bottom }));
       for (const s of series) if (s.values[i] != null) focus.append(svg('circle', { class: `dot c-${s.platform}`, r: 5, cx: x(i), cy: y(s.values[i]) }));
-      tip.replaceChildren(h('span.muted', dateShort(dates[i])), ...series.map((s) => h(`div.c-${s.platform}`, h('i'), h('b', numFull(s.values[i])), h('span.muted', PLATFORM[s.platform]))));
+      tip.replaceChildren(h('span.muted', dateShort(dates[i])), ...series.map((s) => h(`div.c-${s.platform}`, h('i'), h('b', about(s, i)), h('span.muted', PLATFORM[s.platform]))));
       const w = tip.offsetWidth;
       tip.style.left = `${x(i) + 14 + w > width ? x(i) - w - 14 : x(i) + 14}px`;
     };
@@ -72,5 +84,5 @@ export function lineChart({ dates, series }) {
   new ResizeObserver(() => { if (plot.clientWidth !== last) { last = plot.clientWidth; draw(); } }).observe(plot);
   return h('div.stack.tight', plot, h('details', h('summary', 'Ver como tabla'), h('div.scroll', { tabIndex: 0 }, h('table',
     h('thead', h('tr', h('th', 'Día'), series.map((s) => h('th.num', PLATFORM[s.platform])))),
-    h('tbody', dates.map((d, i) => h('tr', h('td', dateShort(d)), series.map((s) => h('td.num', numFull(s.values[i]))))).reverse())))));
+    h('tbody', dates.map((d, i) => h('tr', h('td', dateShort(d)), series.map((s) => h('td.num', about(s, i))))).reverse())))));
 }

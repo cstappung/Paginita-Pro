@@ -170,6 +170,14 @@ export const JUEGOS = {
     cupo: 4,
     alta: "2026-12-25"
   },
+  minigolf: {
+    nombre: "PRO GOLFITO",
+    lema: "Minigolf en 54 mapas y seis mundos: molinos, cañones, viento, hielo y portales, solos o en equipos",
+    color: "#2fae66",
+    minimo: 2,
+    cupo: 8,
+    alta: "2026-12-29"
+  },
   ajedrez: {
     nombre: "Ajedrez",
     lema: "El de siempre: enroque, al paso, coronación, tablas y jaque mate",
@@ -336,6 +344,7 @@ export function minimoDe(p) {
   if (p && p.juego === "boxhead" && ["versus", "equipos", "infectado"].includes(varianteBoxhead(p))) return 2;
   if (p && p.juego === "bt3" && cupoDe(p) <= 2) return 2;   // el duelo de BT3 es de dos; el torneo, desde uno (con CPU)
   if (p && p.juego === "tapitas") return Number(p.cupo) >= 3 ? 4 : 2;
+  if (p && p.juego === "minigolf") return ["mejor", "alterno"].includes(p.variante) ? 4 : 2;   // en equipos, dos por lado como mínimo
   if (p && p.juego === "pool") return plCupo(p) === 4 ? 4 : 2;   // 2 contra 2 no empieza hasta que están los cuatro
   return j.minimo || 2;
 }
@@ -368,6 +377,7 @@ export function cupoDe(p) {
   const j = JUEGOS[p && p.juego] || {};
   const tope = j.cupo || 2, min = Math.max(2, j.minimo || 2);
   const n = Math.floor(Number(p && p.cupo)) || min;
+  if (p && p.juego === "minigolf" && ["mejor", "alterno"].includes(p.variante)) return Math.max(4, Math.min(tope, n + n % 2));   // equipos parejos
   return Math.max(min, Math.min(tope, n));
 }
 
@@ -1117,6 +1127,7 @@ export function reducir(p) {
   if (p.juego === "yemas") return { ...base, ...redYemas(p, js, listos) };
   if (p.juego === "clue") return { ...base, ...redClue(p, js, listos) };
   if (p.juego === "cantapollo") return { ...base, ...redCantapollo(p, js, listos) };
+  if (p.juego === "minigolf") return { ...base, ...redMinigolf(p, js, listos) };
   if (p.juego === "ajedrez") return { ...base, ...redAjedrez(p, js) };
   if (p.juego === "pokemon") return { ...base, ...redPokemon(p, js, listos) };
   if (p.juego === "boxhead") return { ...base, ...redBoxhead(p, js, listos) };
@@ -1218,6 +1229,7 @@ export function progreso(est, juego) {
   /* En Yemas, lo cerca de la meta que está quien más bajas lleva. */
   if (juego === "clue" && est.sugerencias && globalThis.ClueMotor) return c(globalThis.ClueMotor.progreso(est));
   if (juego === "cantapollo" && est.rondasTotal && globalThis.CantaPolloMotor) return c(globalThis.CantaPolloMotor.progreso(est));
+  if (juego === "minigolf" && est.pista && globalThis.MinigolfMotor) return c(globalThis.MinigolfMotor.progreso(est));
   /* En zombis, cuántos están caídos: el apuro sube cuando quedan pocos. */
   if (juego === "yemas2" && est.caidos) return c(est.caidos.length / Math.max(1, (est.vivos || []).length));
   if (juego === "yemas" && est.variante === "zombis") return c((est.caidos || []).length / Math.max(1, (est.vivos || []).length));
@@ -1430,7 +1442,7 @@ export function ganoEn(p, ganador, uid) {
   if (!ganador || !uid) return false;
   if (ganador === uid) return true;
   if (!String(ganador).startsWith("eq:") || !p) return false;
-  const eq = p.juego === "yemas" ? equiposYemas(p) : p.juego === "haxball" ? equiposHaxball(p) : p.juego === "pool" ? equiposPool(p) : p.juego === "tapitas" ? equiposTapitas(p) : p.juego === "boxhead" ? equiposBoxhead(p) : p.juego === "topo" ? equiposTopo(p) : p.juego === "trastienda" ? redTrastienda(p).equipos : p.juego === "yemas2" ? equiposYemas2(p) : null;
+  const eq = p.juego === "yemas" ? equiposYemas(p) : p.juego === "haxball" ? equiposHaxball(p) : p.juego === "pool" ? equiposPool(p) : p.juego === "tapitas" ? equiposTapitas(p) : p.juego === "boxhead" ? equiposBoxhead(p) : p.juego === "topo" ? equiposTopo(p) : p.juego === "trastienda" ? redTrastienda(p).equipos : p.juego === "yemas2" ? equiposYemas2(p) : p.juego === "minigolf" ? equiposMinigolf(p) : null;
   return !!eq && eq[uid] === ganador.slice(3);
 }
 
@@ -1593,6 +1605,22 @@ export function redCantapollo(p, js = jugadoresDe(p), listos = true) {
   const CP = globalThis.CantaPolloMotor;
   if (!listos || !CP) return { fase: "espera", turno: "", debe: [], ganador: null, motivo: "" };
   return CP.reducir(jugadasDe(p), js.map(j => ({ uid: j.uid })), { semilla: p.semilla, ritmo: p.ritmo });
+}
+
+/* ---------- PRO GOLFITO ----------
+   El motor vive en `juegos/minigolf/js/motor.js` y llega por
+   `globalThis.MinigolfMotor`, que deja puesto `minigolf.js`. Cada golpe se
+   vuelve a simular aquí (con memoria), así que nadie puede inventar dónde
+   quedó su bola. */
+export function redMinigolf(p, js = jugadoresDe(p), listos = true) {
+  const MG = globalThis.MinigolfMotor;
+  if (!listos || !MG) return { fase: "espera", turno: "", ganador: null, motivo: "" };
+  const { semilla, campo, hoyos, variante, dificultad } = p;   // solo lo suyo: `pista` a mano es para las pruebas
+  return MG.reducir(jugadasDe(p), js.map(j => ({ uid: j.uid })), { semilla, campo, hoyos, variante, dificultad, enLinea: true });
+}
+/* Para `ganoEn`: rojo los asientos pares, azul los impares. */
+export function equiposMinigolf(p) {
+  return ["mejor", "alterno"].includes(p.variante) ? Object.fromEntries(jugadoresDe(p).map((j, i) => [j.uid, i % 2 ? "azul" : "rojo"])) : null;
 }
 
 /* ---------- escondite ---------- */
