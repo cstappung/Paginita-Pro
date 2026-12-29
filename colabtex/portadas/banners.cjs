@@ -22,6 +22,7 @@ const BANNERS = {
   hero: ancha([1200, 706], { prop: 1.7, fondo: "0x160a24" }),
   lienzo: { prop: 1.8, fondo: "0xf4f4f4", corte: el(".jg-lz-marco") },
   mascotas: { prop: 1.7, fondo: "0xbfe3c0" },
+  minigolf: ancha([1200, 706], { prop: 1.7, fondo: "0x8ed05c" }),
   memazo: { prop: 1.6, fondo: "0x2c1257", corte: [70, 127, 760, 475] },
   prodefender: { prop: 1.9, fondo: "0x2f7d26", corte: async s => { const b = await s.p.locator("#cv").boundingBox(); return [b.x + b.width * .16, b.y + b.height * .2, b.width * .8, b.width * .42]; } },
   prodrop: { prop: 1.7, fondo: "0x130b2b", corte: [80, 100, 800, 470] },
