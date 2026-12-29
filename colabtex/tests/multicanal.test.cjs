@@ -46,3 +46,13 @@ test('multicanal: cada ruta que usa la página existe en el servidor', () => {
   assert.ok(usadas.includes('GET /api/videos'));
   for (const u of new Set(usadas)) assert.ok(rutas.includes(u), u);
 });
+
+test('multicanal: el tema se pone antes de pintar y es el mismo que se elige en Juegos', () => {
+  const html = lee('multicanal.html');
+  assert.ok(html.indexOf('dataset.tema') < html.indexOf('multicanal/estilo.css'), 'antes de la hoja de estilo');
+  for (const f of ['multicanal.html', 'juegos.html', 'multicanal/index.html', 'multicanal/condiciones.html', 'multicanal/privacidad.html']) assert.match(lee(f), /localStorage\.getItem\("jg\.tema"\)/, f);
+  const css = lee('multicanal/estilo.css');
+  const nombres = sel => [...css.slice(css.indexOf(sel)).split('}')[0].matchAll(/(--[\w-]+):/g)].map(m => m[1]).sort();
+  assert.deepEqual(nombres(':root[data-tema=oscuro] {'), nombres(':root {'), 'cada color tiene su par oscuro');
+  assert.ok(!/prefers-color-scheme/.test(css), 'el tema lo decide la página, no la hoja');
+});

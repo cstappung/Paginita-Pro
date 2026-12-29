@@ -44,9 +44,9 @@ export async function dashboard({ days, marca, platform }) {
     views: metric('views'), interactions: metric('interactions'), dates, series,
     // TikTok y Buffer no entregan historial: el primer día en que se empezó a contar
     since: Object.fromEntries(ORDER.map((p) => [p, rows.filter((r) => r.c.platform === p && r.stats.since > from).map((r) => r.stats.since).sort().at(-1)]).filter(([, d]) => d)),
-    channels: rows.map(({ c, now }) => ({
+    channels: rows.map(({ c, stats, now }) => ({
       id: c.id, platform: c.platform, name: c.name, handle: c.handle, avatar: c.avatar, followers: c.followers, last_sync: c.last_sync, last_error: c.last_error,
-      views: round(now.views), interactions: round(now.interactions), followersDelta: round(now.followersDelta),
+      published: stats.videos.filter((v) => v.published_at >= start).length, views: round(now.views), interactions: round(now.interactions), followersDelta: round(now.followersDelta),
     })).sort((a, b) => (b.views ?? -1) - (a.views ?? -1)),
     videos: videos.sort((a, b) => (b.views ?? -1) - (a.views ?? -1)).slice(0, 8),
     publishedCount: videos.length,

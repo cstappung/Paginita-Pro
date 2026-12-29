@@ -80,6 +80,14 @@ channels inside it (the desktop app called those «grupos»; never mix them).
   the channels (`GET /api/videos`), whoever uploaded it.
 - If what is stored, who sees it or for how long changes, **update
   `privacidad.html` in the same PR**: TikTok and Google review it.
+- **Colour means network.** Only the four networks carry colour (`--c`, class
+  `.c-<platform>`); everything else is ink on paper. `ribbon()` (`.franja`)
+  shows each network's share and always sits next to a written figure.
+- **Dark mode**: `<html data-tema>` is set by an inline script before the CSS,
+  with the same saved choice as Juegos (`jg.tema`; none = follow the device).
+  Every colour token needs its pair in `:root[data-tema=oscuro]`.
+- On a phone the menu is the bottom bar (`#barra`): `THUMB` screens plus «Más».
+  A new screen goes in `NAV` and shows up in «Más» by itself.
 - Text people wrote (channel, brand, group, file names, server errors that
   quote them) needs `translate: 'no'`; `toast(msg, true)` for toasts.
   In `h()`, `translate` is set as an attribute: as a property, `'no'` is true.
