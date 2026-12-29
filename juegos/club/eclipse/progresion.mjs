@@ -1,0 +1,50 @@
+// Una ronda termina con el minuto. Al empezar el ciclo siguiente solo
+// se reinicia el calendario de eventos, nunca la fuerza de los rivales.
+export const ronda = (t) => 1 + Math.floor(t / 1800);
+export function dificultad(t, riesgo = 0, expedicion = false) {
+  const minutos = t / 1800;
+  const pasadas = ronda(t) - 1;
+  const veterania = Math.max(0, pasadas - 7);
+  const ritmo = Math.min(1, t / 15000);
+  // La velocidad se aproxima a un máximo esquivable. Vida y golpe siguen
+  // creciendo incluso cuando la pantalla ya está llena.
+  const presion = expedicion ? pasadas + riesgo * 2 : 0;
+  return {
+    ritmo,
+    velocidad: 1 + (0.2 * presion) / (presion + 24),
+    densidad: 1 + (0.9 * presion) / (presion + 14),
+    resistencia:
+      (1 + 1.1 * ritmo + 0.08 * veterania + 0.0009 * veterania * veterania) * (1 + 0.12 * riesgo),
+    golpe: (1 + 0.12 * Math.min(7, minutos) + 0.028 * veterania) * (1 + 0.08 * riesgo),
+  };
+}
+export function metaNivel(n) {
+  // Evitar que el coste cuadrático convierta las últimas subidas en horas de espera.
+  const base = Math.min(60, n);
+  return 3 + base * 3 + Math.floor(Math.max(0, base - 7) ** 2 * 0.49) + Math.max(0, n - 60) * 18;
+}
+export const tasaCritica = (j) =>
+  7 + 10 * j.mod[8] + (j.efectosDe.s4 ? 6 : 0) + (j.efectosDe.era49 ? 35 : 0);
+export function multiplicadorCritico(porcentaje, azar, cataclismo) {
+  const grados = Math.floor(porcentaje / 100) + (azar * 100 < porcentaje % 100 ? 1 : 0);
+  return 1 + grados * (cataclismo ? 2 : 1);
+}
+// El número de impactos se conserva como potencia si coinciden más
+// emisores que los que se pueden distinguir visualmente.
+const grupos = { 2: 16, 10: 16, 14: 20, 15: 12 };
+export const emisores = (j, k) => Math.min(j.mod[k], grupos[k]);
+export const fuerzaEmisor = (j, k) => j.mod[k] / Math.max(1, emisores(j, k));
+export function beneficio(j, k, texto) {
+  const n = j.mod[k];
+  if (k === 8 && tasaCritica(j) >= 100) return '+10 puntos de crítico. Cada 100% añade otro grado de daño.';
+  if (k === 9 && n >= 5) return '+1 PV al curarte cada 3 bajas.';
+  if (k === 13 && n + (j.efectosDe.era107 ? 10 : 0) >= 97)
+    return '+1% de daño por suerte que supera el 100%.';
+  if (k === 5 && n >= 14) return 'Amplía la atracción y añade un 5% de experiencia de gemas.';
+  if (k === 1 && n >= 10) return '+16% de cadencia extra convertida en daño de todos los ataques.';
+  if (k === 3 && n >= 5) return '+12% de daño en movimiento en lugar de más velocidad.';
+  if (k === 11 && n >= 12) return '+18% de daño en lugar de más radio.';
+  if (k === 7 && n >= 10) return '+20% de daño con el poder cargado.';
+  if (k in grupos && n >= grupos[k]) return '+1 emisor agrupado. Suma su daño al resto.';
+  return texto;
+}

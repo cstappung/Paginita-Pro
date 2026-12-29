@@ -25,6 +25,7 @@ export const FOTOS = {
   "desafios-banner": {"h":"148700","c":"#156931","v":"#105126","m":"7e1f30"},
   "desafios": {"h":"83ee6f","c":"#618457","m":"1a92c2"},
   "dosmil": {"h":"75e8fe","c":"#e3c9aa","m":"4c05bf"},
+  "eclipse": {"h":"ead7d0","c":"#684e55","m":"2d9af0"},
   "electro-banner": {"h":"b7db99","c":"#0b1922","v":"#0b1922","m":"c88939"},
   "electro": {"h":"854b47","c":"#2b5239","m":"b33ced"},
   "escondite": {"h":"8630d0","c":"#a0afa2","m":"f29040"},

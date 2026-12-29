@@ -125,6 +125,10 @@ export const SOLOS = [
     ruta: "#solo/prodefender", reglas: "prodefender", popular: "club-prodefender", ranking: true,
     lema: "Tower defense: 20 reinos y 5 mundos vivos que se tocan, 100 rondas cada uno, 37 defensores, quince héroes y más de 110 atacantes. Cada ronda nueva de tu récord paga monedas.",
     modos: ["Un récord por reino", "Hasta 10 000 monedas por reino"] },
+  { id: "eclipse", tipo: "club", nombre: "PRO HordaBonk", genero: "Acción", icono: "⚔️", alta: "2026-12-29",
+    ruta: "#solo/eclipse", reglas: "eclipse", popular: "club-eclipse", ranking: true,
+    lema: "Ocho héroes contra 150 especies de cinco rarezas y nueve jefes. Rueda, conquista forjas y combina reliquias para batir tu récord de bajas.",
+    modos: ["3 mapas", "Bajas por mapa"] },
   { id: "propac", tipo: "club", nombre: "PRO PACMAN", genero: "Arcade", icono: "🟡", alta: "2026-10-20",
     ruta: "#solo/propac", reglas: "propac", popular: "club-propac", ranking: true,
     lema: "El laberinto de siempre, en neón: rachas que multiplican los puntos, turbo, un pulso que aturde, compuertas que se cierran y un fantasma que salta.",
@@ -288,7 +292,7 @@ export function entradasSalon(juegos, orden = Object.keys(juegos), { beta = fals
 export const COLOR_SOLO = {
   desafios: "#3ccf6e", prokingdoms: "#e8b84a", lienzo: "#ff4f8b",
   minas: "#f6bc64", snake: "#58f5c0", snaketd: "#35b6ff", filo: "#ff4f8b", tetrisclub: "#2fd3e8", sortem: "#00f5ff", bbtan: "#c4f568",
-  sopa: "#ffb070", electro: "#fbbf24", integral: "#2c5aa8", sudoku: "#ff2fb4", fanal: "#d9a85b", atasco: "#e8322f", aleteo: "#3fb6f5", dosmil: "#edc22e", trigon: "#f6d23c", typeraceclub: "#1f9d62", ajedrezclub: "#e3b44f", boxheadclub: "#c9733a", protiles: "#ff5a36", pokelike: "#e3350d", metrorush: "#ff6a3d", tulonesclub: "#63b8ee", heroclub: "#ffb21e", prodefender: "#ffcf4d", propac: "#ffe14d", frontera: "#fb923c"
+  sopa: "#ffb070", electro: "#fbbf24", integral: "#2c5aa8", sudoku: "#ff2fb4", fanal: "#d9a85b", atasco: "#e8322f", aleteo: "#3fb6f5", dosmil: "#edc22e", trigon: "#f6d23c", typeraceclub: "#1f9d62", ajedrezclub: "#e3b44f", boxheadclub: "#c9733a", protiles: "#ff5a36", pokelike: "#e3350d", metrorush: "#ff6a3d", tulonesclub: "#63b8ee", heroclub: "#ffb21e", prodefender: "#ffcf4d", eclipse: "#b696ff", propac: "#ffe14d", frontera: "#fb923c"
 };
 
 /* Dónde se juega cada entrada: en el celular (con el dedo), en el PC

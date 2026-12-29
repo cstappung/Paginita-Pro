@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <script src="../../../i18n.js?v=202612291720"></script>
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>PRO HordaBonk · Héroes históricos contra hordas infinitas</title>
+    <link rel="stylesheet" href="estilo.css" />
+    <script src="../../audio/volumen.js"></script>
+    <script src="../conexion.js"></script>
+  </head>
+  <body class="shell">
+    <canvas id="mundo"></canvas>
+    <div class="scorebar" data-volumen></div>
+    <main id="menu">
+      <section id="escena">
+        <header>
+          <h1><span>PRO</span> HordaBonk</h1>
+          <div>Héroes históricos contra hordas infinitas</div>
+        </header>
+        <div id="figura"><canvas width="256" height="256"></canvas></div>
+        <div id="mapa">
+          <button id="antes" aria-label="Mapa anterior">&lt;</button>
+          <div><small id="zona"></small><strong id="region"></strong><small id="clima"></small></div>
+          <button id="despues" aria-label="Mapa siguiente">&gt;</button>
+        </div>
+      </section>
+      <section id="ficha">
+        <div class="linea">
+          <b>Elige tu héroe</b><button id="atlas">Atlas</button><button id="ranking">Récords</button>
+        </div>
+        <div id="elenco"></div>
+        <div class="linea">
+          <h2 id="nombre"></h2>
+          <span id="vida"></span>
+        </div>
+        <div class="poder">
+          <b id="arma"></b>
+          <p id="detalle"></p>
+        </div>
+        <div class="poder especial">
+          <b id="magia"></b>
+          <p id="descripcion"></p>
+        </div>
+        <div class="lanzar">
+          <button class="primario" id="jugar" disabled>Jugar &gt;</button>
+          <label class="rapido" title="Elige mejoras al subir de nivel. Prioriza fusiones y armas."
+            ><input type="checkbox" id="rapido" /><span>Mejoras<br />auto</span></label
+          >
+        </div>
+        <small id="ayuda"></small>
+      </section>
+    </main>
+    <section id="hud" hidden>
+      <button id="radar" aria-label="Ampliar mapa" title="Mapa · Tab">
+        <canvas width="78" height="78"></canvas>
+      </button>
+      <div id="reloj"></div>
+      <div id="info"></div>
+      <progress id="barra"></progress> <button id="pausa" aria-label="Pausar">II</button
+      ><button id="activar"><canvas width="11" height="11"></canvas><span></span></button>
+      <button id="rodar" aria-label="Rodar"><b>&gt;&gt;</b><span></span></button>
+      <div id="palanca" hidden><i></i></div>
+      <div id="dinero"></div>
+      <div id="aviso"></div>
+    </section>
+    <dialog id="modal"></dialog>
+    <script type="module" src="juego.mjs"></script>
+  </body>
+</html>
