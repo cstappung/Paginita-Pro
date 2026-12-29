@@ -103,12 +103,6 @@ h1 {
 #figura canvas {
   width: 100%;
   position: relative;
-  animation: flotar 2s steps(6) infinite alternate;
-}
-@keyframes flotar {
-  to {
-    transform: translateY(-5%);
-  }
 }
 #mapa,
 .linea {
@@ -1695,4 +1689,313 @@ dialog .filtros button {
   .cartografia > div button {
     font-size: 11px;
   }
+}
+
+/* La interfaz reserva dos esquinas. El aviso nunca comparte fila con
+   los mandos en vertical, incluso con áreas seguras y texto largo. */
+:root {
+  --arriba: max(8px,env(safe-area-inset-top));
+  --der: max(9px,env(safe-area-inset-right));
+  --izq: max(9px,env(safe-area-inset-left));
+  --tecla: 42px;
+  --mandos: calc(2 * var(--tecla) + 6px);
+}
+.scorebar {
+  display:flex;
+  gap:6px;
+  right:var(--der);
+  top:var(--arriba);
+}
+.scorebar .vj-ctl.vj-cel, #pleno, #pausa, #radar, #marcador, #aviso {
+  background:#120d27e8;
+  box-shadow:0 2px 0 #0d061c;
+  border:2px solid #756193;
+  border-radius:8px;
+  color:#fff2d3;
+}
+.scorebar .vj-ctl.vj-cel, #pleno, #pausa {
+  display:grid;
+  place-items:center;
+  width:var(--tecla);
+  height:var(--tecla);
+  min-width:0;
+  min-height:0;
+  padding:0;
+}
+.scorebar .vj-ctl.vj-cel > button {width:100%; height:100%; font-size:19px;}
+.scorebar :is(.vj-ctl,button):is(:hover,:focus-visible),#pausa:hover {border-color:var(--sol)}
+#pleno[aria-pressed=true] {color:var(--acento)}
+#pausa {
+  top:calc(var(--arriba) + var(--tecla) + 6px);
+  right:var(--der);
+  width:var(--mandos);
+  font:900 17px system-ui;
+  letter-spacing:2px;
+}
+#radar {
+  right:calc(var(--der) + var(--mandos) + 6px);
+  top:var(--arriba);
+  height:var(--mandos);
+  width:var(--mandos);
+  opacity:1;
+}
+#marcador {
+  position:absolute;
+  top:var(--arriba);
+  left:var(--izq);
+  width:clamp(150px,21vw,202px);
+  max-width:calc(100% - var(--izq) - var(--der) - 2 * var(--mandos) - 14px);
+  height:var(--mandos);
+  display:grid;
+  grid-template-rows:1fr 1fr 6px 1fr;
+  align-items:center;
+  padding:3px 7px;
+  gap:2px;
+  pointer-events:none;
+  border-color:#5e4d7c;
+  container-type:inline-size;
+}
+#marcador :is(#info,#reloj,#dinero,#barra) {
+  position:static;
+  margin:0;
+  width:100%;
+  min-width:0;
+  white-space:nowrap;
+  font-size:clamp(10px,9cqw,16px);
+}
+#marcador #reloj {font-size:clamp(11px,10cqw,18px)}
+#marcador #info.largo {font-size:clamp(9px,7.7cqw,13px)}
+#marcador #barra {height:6px;}
+#dinero canvas {width:16px;height:16px;}
+#aviso {
+  left:50%;
+  top:calc(var(--arriba) + var(--mandos) + 9px);
+  width:max-content;
+  max-width:90%;
+  transform:translateX(-50%);
+  padding:5px 10px;
+  font-size:clamp(12px,1.65vw,18px);
+  color:#ffe28a;
+  line-height:1.15;
+  border-width:1px;
+}
+#aviso:empty {display:none}
+@media (min-width:560px) and (orientation:landscape) {
+  #aviso {top:var(--arriba);max-width:calc(100vw - var(--izq) - var(--der) - clamp(336px,46vw,448px))}
+}
+@media(max-width:374px),(max-height:440px) {
+  :root {--tecla:36px;--arriba:max(5px,env(safe-area-inset-top));--der:max(5px,env(safe-area-inset-right));--izq:max(5px,env(safe-area-inset-left))}
+  #marcador{padding:2px 5px}
+  #marcador #info {font-size:min(8.3cqw,12px)}
+  #marcador #info.largo {font-size:min(7.4cqw,11px)}
+  #dinero canvas {width:13px;height:13px;}
+}
+@media(orientation:portrait) {
+  header{top:max(15%,calc(var(--arriba) + var(--tecla) + 5px))}
+}
+@media(max-height:370px) and (orientation:landscape){
+  :root{--tecla:34px; --arriba:max(3px,env(safe-area-inset-top))}
+}
+#siguiente {
+  position:absolute;
+  right:3px;
+  bottom:3px;
+  font-size:12px;
+  color:#87ffdf;
+  background:#130e28;
+}
+#cine[open] {
+  display:grid;
+  place-items:center;
+  margin:auto;
+  background:#0d0921;
+  width:min(100vw, calc(100dvh * var(--proporcion)),1152px);
+  max-width:100vw;
+  max-height:100dvh;
+  padding:0;
+  border:0;
+  overflow:hidden;
+  box-shadow:0 0 60px #000;
+}
+#cine::backdrop {background:#090619}
+#cine canvas {width:100%;image-rendering:pixelated}
+#cine #saltar {
+  position:absolute;
+  top:0;
+  right:0;
+  margin:0;
+  padding:6px 10px;
+  width:auto;
+  min-height:38px;
+  border:0;
+  font-size:14px;
+  background:#10091ecc;
+}
+
+#marcador #reloj.asedio {color:#ff9977;font-size:min(8.5cqw,15px)}
+#marcador #dinero {font-size:min(8cqw,14px)}
+#siguiente {font-size:min(8cqw,14px)}
+#aviso {text-wrap:balance}
+#menu [data-i18n-selector] {
+  position:fixed;
+  z-index:5;
+  top:var(--arriba);
+  right:calc(var(--der) + 2 * var(--tecla) + 12px);
+}
+#menu .i18n-sel {
+  height:var(--tecla);
+  max-width:min(112px,calc(100vw - 240px));
+  font:12px Negra, monospace;
+  background:#130e28;
+  color:#f7e9cb;
+  border:2px solid var(--borde);
+}
+@media(max-width:356px) {
+  #menu .i18n-sel {width:44px}
+}
+#rodar.aviso {color:#ffdb8c;border-color:#ffb858}
+#rodar.exacta {color:#281228;background:#ffd957;border-color:#fff4ae;box-shadow:0 0 16px #ffbd4380}
+#modal .leccion {
+  padding:8px 12px;
+  border-left:3px solid #ff916c;
+  background:#100d22;
+  color:#fff4db;
+  font:15px/1.25 Umbra,monospace;
+}
+#modal .leccion strong {
+  display:block;
+  font:14px Negra, monospace;
+  color:#ffac76;
+  margin-bottom:4px;
+}
+
+/* El dorado queda reservado a la esquiva durante su demostración. */
+#activar.listo.leccion {
+  color: #c7c8eb;
+  border-color: #9995c1;
+  background: #251c44;
+  box-shadow: none;
+}
+#activar.listo.leccion canvas {
+  filter: invert(1);
+}
+.manual {
+  text-align: left;
+  background: #19132f;
+  border: 2px solid #594376;
+  margin: 10px 0;
+  color: #ffdf88;
+  font: 15px Negra;
+}
+.manual summary {
+  cursor: pointer;
+  padding: 12px;
+  min-height: 44px;
+}
+.manual summary:focus-visible {outline: 2px solid #ffdf88}
+.manual details {border-top: 1px solid #594376}
+.manual details summary {color: #b5eafa; font-size: 13px; padding: 8px}
+.manual canvas {display: inline-block; width: 26px; height: 26px; vertical-align: middle; margin-right: 8px}
+.manual p {color: #ede6ff; font: 15px/1.4 system-ui; margin: 0 14px 12px}
+#activar.protege:not(.leccion)::after {
+  content: '';
+  position: absolute;
+  right: 6px;
+  top: 7px;
+  width: 12px;
+  height: 14px;
+  background: linear-gradient(90deg,#174569 0 15%,#9afaff 15% 50%,#47b4ff 50% 85%,#174569 85%);
+  border-block: 2px solid #174569;
+  clip-path: polygon(0 0,100% 0,100% 65%,50% 100%,0 65%);
+}
+
+@media (max-height: 420px) and (orientation: landscape) {
+  .coleccion:has(.manual[open]) .cab {
+    padding: 3px 0;
+  }
+  .manual summary {padding: 8px;}
+  .manual details summary {padding: 6px 10px;}
+  .manual p {font-size: 14px; line-height: 1.3;}
+}
+
+/* Los marcadores tienen filtros separados para tiendas y máquinas. */
+#modal.cartografia > div {grid-template-columns: repeat(4, minmax(0, 1fr))}
+#modal.cartografia > div button {justify-content:center; padding:2px; gap:2px; font-size:clamp(10px,2.7vw,13px)}
+@media (max-width:370px), (orientation:landscape) and (max-height:430px) {
+  #modal.cartografia > div button {flex-direction:column; font-size:10px}
+  #modal.cartografia > div button canvas {width:18px}
+}
+.tienda h2 {display:flex; justify-content:center; align-items:center; gap:10px}
+.tienda h2 canvas {width:38px}
+.tienda .precio, .saldo {color:#ffd76b}
+.tienda .carta:disabled {opacity:.78; cursor:default; transform:none; outline:none}
+.tienda .carta:disabled .precio {color:#ff9c92}
+#modal.tragaperras {
+  width:min(416px,94vw); padding:16px;
+  border:3px solid #ffd266; border-radius:12px;
+  box-shadow:0 0 0 4px #33182b, inset 0 0 0 4px #742953,0 12px 45px #080521d0;
+  background:radial-gradient(ellipse at 50% 25%, #622047, #21102e 73%);
+}
+.tragaperras h2 {margin:4px 0;font:clamp(21px,6vw,31px) Negra; color:#ffe39a; text-shadow:0 3px #a34838}
+.tragaperras h2 b {color:#ff7991}
+#modal .palanca {border:0; background:none; padding:0; margin:6px 0;box-shadow:none}
+.palanca canvas {width:100%}
+.tragaperras output {display:block;min-height:1.5em;font-size:clamp(15px,4vw,21px);color:#f5dbc9}
+.tragaperras .ganado {color:#75ffc7}
+.tragaperras p {font:14px/1.5 system-ui;color:#f6dbff}
+.tragaperras .mandos {display:flex;gap:9px}
+.tragaperras .mandos button {margin:0;font-size:15px;min-height:46px;padding:5px}
+.tragaperras .mandos .tirar {width:165%}
+.tragaperras .mandos button:disabled {opacity:.65}
+@media(orientation:landscape) and (max-height:480px) {
+  #modal.tragaperras[open] {width:min(660px,94vw);display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;align-items:center}
+  #modal.tragaperras .palanca {grid-row:1/6;grid-column:1}
+  #modal.tragaperras h2 {font-size:23px}
+  .tragaperras .mandos button,.tragaperras .saldo {font-size:13px}
+}
+#portatil {position:absolute;top:calc(var(--arriba) + var(--mandos) + 9px);left:var(--izq);width:clamp(114px,15vw,164px);text-align:center;font-size:12px;color:#ffe782;background:#180c27ea;padding:4px;pointer-events:none;border-radius:5px}
+#portatil canvas {width:85%;margin:auto}
+@media(orientation:portrait),(max-width:559px) {
+  #portatil {top:auto;bottom:calc(10px + env(safe-area-inset-bottom));width:min(32vw,135px);font-size:11px}
+}
+.tienda .salirPuesto {margin:0 0 0 auto;width:auto;padding:6px 14px;min-height:42px;font:15px Negra}
+.tienda h2 {margin:0;justify-content:flex-start;gap:6px}
+.tienda .opciones {margin-bottom:0}
+@media(max-height:760px) and (orientation:portrait), (max-height:390px) and (orientation:landscape) {
+  .tienda .dialogo {display:none}
+  .tienda .saldo {margin:4px 0;font-size:13px}
+  .tienda .opciones {margin-top:6px}
+  .tienda h2 {font-size:16px}
+  .tienda .carta {padding:6px;gap:3px}
+  .tienda .cuerpo {gap:2px}
+}
+.cartografia footer {display:flex;gap:6px;margin-top:6px}
+.cartografia footer button {font:clamp(11px,2vw,15px) Negra;min-height:42px;margin:0;padding:6px 2px}
+@media (orientation:landscape) and (max-height:360px) {
+  #modal.tienda {padding:5px 8px}
+  #modal.tienda .saldo {margin:2px}
+  #modal.tienda .opciones {margin-top:3px}
+}
+
+/* Mientras se mueven los rodillos solo se muestra el saldo de la máquina. */
+body:has(.tragaperras[open]) #marcador {visibility:hidden}
+.tienda .cuerpo p {text-wrap:pretty}
+
+#modal.derrota {
+  background: linear-gradient(#211322, #0b0b18 65%);
+  border-color:#78414a;
+  box-shadow:0 0 0 5px #090714, 0 0 54px #180311;
+}
+#modal.derrota::backdrop {background:#050410de}
+.derrota h2 {color:#ffae95; text-shadow:0 2px #631e31}
+.derrota .primario {background:#efae86; border-color:#ffe1bd}
+@media (prefers-reduced-motion:no-preference) {
+  #modal.derrota[open] {animation:despedida .42s ease-out}
+  .seleccion .carta.legendaria .marco {animation:corona .66s ease-out}
+}
+@keyframes despedida {from {opacity:0} to {opacity:1}}
+@keyframes corona {
+  0% {transform:scale(.78);filter:brightness(1.65)}
+  48% {transform:scale(1.11)}
+  100% {transform:scale(1);filter:brightness(1)}
 }

@@ -1,8 +1,13 @@
+// La tarjeta usa una ilustración con el logotipo. Al grabar, conservar
+// su WebP y renovar el vídeo y las dos piezas del banner.
 module.exports = {
   eclipse: {
     url: 'juegos/club/eclipse/index.html',
     vista: [1280, 960],
     dur: 5,
+    funde: 0,
+    crf: 36,
+    banner: { vista: [1580, 800], corte: [20, 110, 1540, 539] },
     foto: 3.4,
     corte: [160, 120, 960, 720],
     css: '#hud,.scorebar{display:none!important}',
@@ -12,9 +17,11 @@ module.exports = {
       await s.ev(() => {
         document.querySelector('#elenco button:nth-child(4)').click();
         document.querySelector('#jugar').click();
-        document.querySelector('#activar').click();
+        document.querySelector('#saltar')?.click();
         window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyD' }));
       });
+      await s.pasa(3800, 228);
+      await s.ev(() => document.querySelector('#activar').click());
     },
     cuadro: (s, t, i) =>
       s.ev((i) => {

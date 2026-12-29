@@ -25,7 +25,7 @@ export const colores = [
 ];
 const cache = new Map();
 export async function cargarReliquias() {
-  const hojas = ['reliquias.png', 'reliquias2.png'];
+  const hojas = ['reliquias.webp', 'reliquias2.webp'];
   await Promise.all(
     hojas.map(async (url, k) => {
       const im = new Image();
@@ -42,17 +42,7 @@ export async function cargarReliquias() {
         g.imageSmoothingQuality = 'high';
         const x = i % 9,
           y = Math.floor(i / 9);
-        g.drawImage(
-          im,
-          xs[x] + 1,
-          ys[y] + 2,
-          xs[x + 1] - xs[x] - 2,
-          ys[y + 1] - ys[y] - 4,
-          0,
-          0,
-          64,
-          64,
-        );
+        g.drawImage(im, xs[x] + 1, ys[y] + 2, xs[x + 1] - xs[x] - 2, ys[y + 1] - ys[y] - 4, 0, 0, 64, 64);
         cache.set('era' + (54 * k + i), c);
       }
     }),
@@ -62,7 +52,9 @@ export function icono(id) {
   if (id === 'mini') id = 'arca';
   if (cache.has(id)) return cache.get(id);
   const c = document.createElement('canvas');
-  c.width = c.height = 24;
+  // La lira también llena el primer plano de la resurrección.
+  const lado = id === 'era110' ? 64 : 24;
+  c.width = c.height = lado;
   const g = c.getContext('2d');
   const r = (x, y, w, h, k) => {
     g.fillStyle = k;
@@ -80,7 +72,7 @@ export function icono(id) {
     }
   }
   function pol(k, ...v) {
-    for (let y = 0; y < 24; y++) {
+    for (let y = 0; y < lado; y++) {
       const xs = [];
       for (let i = 0; i < v.length; i += 2) {
         const x1 = v[i],
@@ -122,6 +114,179 @@ export function icono(id) {
     linea(x, y, u, v, luz);
   }
   switch (id) {
+    case 'era111': // Ficha de Tique
+      disco(12, 12, 10, rojo);
+      disco(12, 11, 10, rosa);
+      disco(12, 11, 8, crema);
+      disco(12, 11, 7, '#782d71');
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4;
+        r(11 + Math.cos(a) * 9, 10 + Math.sin(a) * 9, 2, 2, luz);
+      }
+      estrella(12, 11, 5, oro);
+      break;
+    case 'maquina':
+    case 'era112': // Tragaperras de Fortuna
+      r(18, 12, 4, 3, cobre);
+      r(21, 6, 1, 8, crema);
+      disco(21, 6, 2, rosa);
+      p(20, 5, luz);
+      r(3, 5, 15, 17, rojo);
+      r(2, 6, 17, 13, oro);
+      r(3, 7, 15, 10, sombra);
+      for (const x of [4, 9, 14]) {
+        r(x, 8, 4, 8, crema);
+        r(x, 9, 3, 1, rojo);
+        linea(x + 2, 10, x, 14, rojo);
+        disco(x + 1, 4, 2, rosa);
+        p(x + 1, 3, luz);
+      }
+      r(5, 19, 11, 2, sombra);
+      r(6, 19, 7, 1, oro);
+      break;
+    case 'era113':
+      pol(cobre, 1, 5, 7, 11, 12, 1, 17, 11, 22, 5, 19, 20, 5, 20);
+      pol(oro, 1, 5, 7, 11, 12, 1, 17, 11, 22, 5, 18, 16, 5, 16);
+      r(4, 17, 16, 2, crema);
+      for (const x of [3, 12, 20]) estrella(x, x === 12 ? 3 : 6, 2, luz);
+      disco(12, 12, 4, rojo);
+      r(10, 10, 5, 1, luz);
+      linea(14, 11, 11, 15, luz);
+      break;
+    case 'era114':
+      for (const x of [4, 13]) {
+        r(x, 6, 6, 13, rojo);
+        r(x + 1, 4, 4, 16, rosa);
+        disco(x + 3, 16, 3, cobre);
+        linea(x, 6, x + 5, 12, crema, 2);
+        linea(x, 12, x + 5, 6, oro, 2);
+        linea(x + 5, 14, x + 8, 10, azul);
+      }
+      break;
+    case 'era115':
+      pol(bosque, 2, 10, 21, 10, 18, 19, 6, 19);
+      r(3, 10, 18, 2, oro);
+      r(6, 19, 12, 2, oro);
+      for (let i = 0; i < 9; i++) r(11 + Math.sin(i) * 2, i, 2, 2, i % 2 ? azul : luz);
+      estrella(12, 15, 3, verde);
+      break;
+    case 'era116':
+      linea(12, 10, 4, 21, cobre, 3);
+      disco(14, 9, 9, oro);
+      disco(14, 9, 7, mora);
+      disco(14, 9, 6, azul);
+      linea(9, 10, 15, 4, luz, 2);
+      estrella(17, 11, 4, luz);
+      break;
+    case 'mercader0':
+    case 'mercader1':
+    case 'mercader2': {
+      const isla = Number(id.at(-1)),
+        tela = [mora, bosque, rojo][isla],
+        borde = [lila, verde, oro][isla];
+      r(5, 8, 14, 11, tela);
+      r(6, 8, 12, 7, sombra);
+      r(8, 10, 2, 2, luz);
+      r(14, 10, 2, 2, luz);
+      if (isla === 0) {
+        disco(10, 5, 5, tela);
+        r(7, 3, 10, 4, borde);
+        estrella(15, 5, 3, azul);
+      } else if (isla === 1) {
+        pol(oro, 1, 8, 12, 1, 23, 8);
+        r(1, 8, 22, 1, cobre);
+        linea(12, 3, 8, 7, crema);
+      } else {
+        pol(tela, 4, 0, 12, 5, 19, 0, 19, 8, 4, 8);
+        r(5, 6, 14, 2, oro);
+        estrella(12, 5, 2, rosa);
+      }
+      r(3, 16, 18, 6, cobre);
+      r(2, 15, 20, 2, oro);
+      r(5, 17, 14, 5, tela);
+      for (const x of [6, 16]) r(x, 14, 2, 3, crema);
+      estrella(12, 19, 3, borde);
+      break;
+    }
+    case 'siete':
+      pol(rojo, 3, 3, 21, 3, 21, 8, 14, 22, 6, 22, 14, 10, 3, 10);
+      pol(rosa, 2, 2, 20, 2, 20, 7, 13, 20, 6, 20, 14, 8, 2, 8);
+      r(3, 3, 14, 2, luz);
+      linea(16, 7, 10, 17, crema);
+      break;
+    case 'era108': // Óbolo de Caronte
+      disco(12, 12, 10, '#734340');
+      disco(12, 11, 9, oro);
+      disco(12, 11, 7, '#8f512b');
+      pol(crema, 5, 12, 19, 12, 15, 16, 8, 16);
+      linea(11, 5, 11, 12, oro);
+      pol(azul, 13, 6, 13, 11, 18, 11);
+      estrella(6, 6, 3, luz);
+      break;
+    case 'era109': // Granada de Perséfone
+      pol(oro, 8, 1, 12, 4, 16, 1, 15, 7, 9, 7);
+      disco(12, 14, 9, rojo);
+      disco(13, 14, 7, crema);
+      disco(13, 14, 6, '#79224a');
+      for (let i = 0; i < 7; i++) {
+        const x = 13 + Math.round(4 * Math.cos((i * 6.28) / 7)),
+          y = 14 + Math.round(4 * Math.sin((i * 6.28) / 7));
+        disco(x, y, 1, rosa);
+        p(x, y - 1, luz);
+      }
+      linea(4, 11, 7, 7, rosa, 2);
+      break;
+    case 'era110': // Lira de Eurídice
+      for (let i = -2; i <= 2; i++) {
+        linea(32 + i * 5, 17, 32 + i * 3, 46, mar, 2);
+        linea(32 + i * 5, 17, 32 + i * 3, 46, i ? azul : luz);
+      }
+      r(12, 15, 40, 6, '#82314a');
+      r(11, 15, 42, 4, oro);
+      r(13, 15, 38, 1, crema);
+      for (let x = 22; x <= 42; x += 5) {
+        r(x - 1, 13, 3, 8, cobre);
+        r(x - 1, 13, 2, 6, crema);
+        p(x, 13, luz);
+      }
+      for (const d of [1, -1]) {
+        g.save();
+        if (d < 0) {
+          g.translate(64, 0);
+          g.scale(-1, 1);
+        }
+        pol('#78234b', 6, 10, 18, 12, 15, 29, 22, 39, 32, 44, 32, 55, 20, 51, 11, 43, 6, 33, 8, 19);
+        pol(cobre, 6, 10, 16, 12, 13, 28, 20, 39, 32, 44, 32, 53, 20, 48, 12, 42, 7, 32, 9, 19);
+        pol(oro, 9, 16, 16, 15, 13, 31, 18, 39, 32, 45, 32, 50, 21, 46, 11, 38, 9, 32, 11, 23);
+        pol(crema, 12, 18, 15, 17, 12, 31, 17, 39, 12, 36, 10, 31);
+        for (let i = 0; i < 3; i++) {
+          const x = 2 + 3 * i,
+            y = 24 + 6 * i;
+          pol(cobre, x, y, x + 12, y + 10, x + 18, y + 19, x + 6, y + 14, x, y + 5);
+          pol(oro, x, y, x + 12, y + 9, x + 14, y + 14, x + 4, y + 10);
+          linea(x, y, x + 7, y + 8, crema, 2);
+        }
+        disco(12, 12, 9, cobre);
+        disco(12, 11, 8, oro);
+        disco(13, 12, 6, crema);
+        disco(13, 13, 5, '#a94236');
+        disco(13, 12, 3, mora);
+        r(11, 10, 4, 2, lila);
+        estrella(8, 6, 4, luz);
+        estrella(17, 39, 3, luz);
+        g.restore();
+      }
+      pol(cobre, 16, 55, 24, 49, 40, 49, 48, 55, 48, 59, 16, 59);
+      r(16, 55, 33, 2, oro);
+      r(18, 54, 29, 1, crema);
+      pol(oro, 32, 35, 44, 48, 32, 62, 20, 48);
+      pol('#662058', 32, 37, 42, 48, 32, 60, 22, 48);
+      pol(mar, 32, 39, 40, 48, 32, 58, 24, 48);
+      pol(azul, 32, 39, 39, 48, 32, 53, 24, 48);
+      pol(luz, 32, 39, 32, 47, 24, 48);
+      linea(32, 55, 37, 50, azul);
+      estrella(30, 44, 4, luz);
+      break;
     case 'sandalias':
       for (let x of [3, 13]) {
         r(x, 6, 7, 14, cobre);
@@ -294,33 +459,7 @@ export function icono(id) {
         disco(x, 9, 4, oro);
         disco(x, 9, 2, sombra);
       }
-      pol(
-        cobre,
-        5,
-        4,
-        19,
-        4,
-        17,
-        13,
-        13,
-        16,
-        13,
-        18,
-        18,
-        19,
-        18,
-        21,
-        6,
-        21,
-        6,
-        19,
-        11,
-        18,
-        11,
-        16,
-        7,
-        13,
-      );
+      pol(cobre, 5, 4, 19, 4, 17, 13, 13, 16, 13, 18, 18, 19, 18, 21, 6, 21, 6, 19, 11, 18, 11, 16, 7, 13);
       pol(oro, 5, 4, 19, 4, 16, 12, 12, 15, 8, 12);
       r(5, 4, 15, 2, crema);
       estrella(10, 9, 3, luz);
@@ -359,8 +498,7 @@ export function icono(id) {
       estrella(12, 12, 5, luz);
       break;
     case 'rueda':
-      for (let i = 0; i < 8; i++)
-        r(10 + 8 * Math.cos(i * 0.785), 10 + 8 * Math.sin(i * 0.785), 4, 4, oro);
+      for (let i = 0; i < 8; i++) r(10 + 8 * Math.cos(i * 0.785), 10 + 8 * Math.sin(i * 0.785), 4, 4, oro);
       disco(12, 12, 8, cobre);
       disco(12, 12, 7, oro);
       disco(12, 12, 5, cobre);
@@ -472,10 +610,7 @@ export function icono(id) {
     case 2: // Órbita
       for (let i = 0; i < 3; i++) {
         const a = (i * Math.PI * 2) / 3;
-        const v = (x, y) => [
-          11 + x * Math.cos(a) - y * Math.sin(a),
-          11 + x * Math.sin(a) + y * Math.cos(a),
-        ];
+        const v = (x, y) => [11 + x * Math.cos(a) - y * Math.sin(a), 11 + x * Math.sin(a) + y * Math.cos(a)];
         pol(lila, ...v(-2, 0), ...v(-2, -7), ...v(4, -10), ...v(1, -6), ...v(2, 1));
         linea(...v(-2, -7), ...v(4, -10), luz);
       }
@@ -821,12 +956,12 @@ export function icono(id) {
     }
   }
   const fin = document.createElement('canvas');
-  fin.width = fin.height = 26;
+  fin.width = fin.height = lado + 2;
   const f = fin.getContext('2d');
   for (let x = 0; x < 3; x++) for (let y = 0; y < 3; y++) f.drawImage(c, x, y);
   f.globalCompositeOperation = 'source-in';
   f.fillStyle = '#100d23';
-  f.fillRect(0, 0, 26, 26);
+  f.fillRect(0, 0, fin.width, fin.height);
   f.globalCompositeOperation = 'source-over';
   f.drawImage(c, 1, 1);
   cache.set(id, fin);

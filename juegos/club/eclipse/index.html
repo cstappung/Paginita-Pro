@@ -1,18 +1,26 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-pleno-ajuste="no">
   <head>
     <meta charset="utf-8" />
     <script src="../../../i18n.js?v=202612291919"></script>
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>PRO HordaBonk · Héroes históricos contra hordas infinitas</title>
     <link rel="stylesheet" href="estilo.css" />
-    <script src="../../audio/volumen.js"></script>
+    <script src="../../audio/volumen.js?v=vol-compacto-2"></script>
     <script src="../conexion.js"></script>
   </head>
   <body class="shell">
     <canvas id="mundo"></canvas>
-    <div class="scorebar" data-volumen></div>
+    <div class="scorebar">
+      <div data-volumen="compacto"></div>
+      <button id="pleno" aria-label="Pantalla completa" aria-pressed="false" title="Pantalla completa">
+        <svg width="21" height="21" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+          <path d="M2 8V2H8M12 2H18V8M18 12V18H12M8 18H2V12"/>
+        </svg>
+      </button>
+    </div>
     <main id="menu">
+      <div data-i18n-selector></div>
       <section id="escena">
         <header>
           <h1><span>PRO</span> HordaBonk</h1>
@@ -55,13 +63,18 @@
       <button id="radar" aria-label="Ampliar mapa" title="Mapa · Tab">
         <canvas width="78" height="78"></canvas>
       </button>
-      <div id="reloj"></div>
-      <div id="info"></div>
-      <progress id="barra"></progress> <button id="pausa" aria-label="Pausar">II</button
-      ><button id="activar"><canvas width="11" height="11"></canvas><span></span></button>
+      <section id="marcador">
+        <div id="reloj"></div>
+        <div id="info"></div>
+        <progress id="barra" aria-label="Experiencia"></progress>
+        <div id="dinero"></div>
+        <span id="siguiente"></span>
+      </section>
+      <button id="pausa" aria-label="Pausar">II</button>
+      <button id="activar"><canvas width="11" height="11"></canvas><span></span></button>
       <button id="rodar" aria-label="Rodar"><b>&gt;&gt;</b><span></span></button>
       <div id="palanca" hidden><i></i></div>
-      <div id="dinero"></div>
+      <div id="portatil" hidden><canvas width="180" height="86"></canvas><span></span></div>
       <div id="aviso"></div>
     </section>
     <dialog id="modal"></dialog>

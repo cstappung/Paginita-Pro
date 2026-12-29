@@ -6963,6 +6963,10 @@ html[data-tema=oscuro] .jg-drop-quien:hover>b{color:#fff}
 /* ▶ Jugar ya: sobre el borde entre portada y texto, a la derecha. 75cqw es
    el alto de la portada (4:3 del ancho de la tarjeta). */
 .jg-mn-ya{position:absolute;z-index:2;right:10px;top:calc(75cqw - 22px);width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--m-solo-bg);color:var(--m-solo-tx)!important;box-shadow:0 6px 16px #0004,0 0 0 3px #fff;text-decoration:none!important;transition:transform .15s}
+/* Mantiene libre el título ilustrado en la base de la portada. */
+.jg-mn[data-id="eclipse"]:not(.ancha) .jg-mn-ya{top:calc(75cqw + 3px);right:6px}
+.jg-mn[data-id="eclipse"]:not(.ancha) .jg-mn-txt{padding-right:54px}
+.jg-mn[data-id="eclipse"]:not(.ancha) .jg-mn-nombre{margin-right:0;overflow-wrap:anywhere}
 .jg-mn-ya svg{width:18px;height:18px;margin-left:2px}
 .jg-mn-ya:hover{transform:scale(1.08)}
 .jg-mn-ya:active{transform:scale(.94)}
@@ -9617,6 +9621,6 @@ html[data-tema=oscuro] .hw-tela{background-image:var(--hw-tela-b);opacity:.28}
     <div id="pantalla"></div>
   </main>
 </div>
-<script src="juegos-app.js?v=202612291919"></script>
+<script src="juegos-app.js?v=202612291944"></script>
 </body>
 </html>

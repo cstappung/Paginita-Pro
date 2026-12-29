@@ -22,12 +22,17 @@ export const armas = [
   ['Granada', 'Explota sobre un blanco lejano.', 'Racimo', 'Detona en tres blancos.', 'granada', 10],
 ];
 export const evolucion = (j, i) => j.armas[i] >= 3 && j.mod[armas[i][5]] >= 2;
+// Hasta elegir las tres armas el jugador conserva la decisión de la forja.
+export function refuerzoAutomatico(j) {
+  if (j.armas.filter(Boolean).length < 3) return null;
+  const lista = j.opciones;
+  const listaParaEvolucionar = lista.find((i) => j.armas[i] === 2 && j.mod[armas[i][5]] >= 2);
+  return listaParaEvolucionar ?? lista.reduce((a, b) => (j.armas[a] <= j.armas[b] ? a : b));
+}
 export function conquista(j, p) {
   const disponibles = armas
     .map((_, i) => i)
-    .filter(
-      (i) => (j.version >= 5 || j.armas[i] < 3) && (j.armas[i] || j.armas.filter(Boolean).length < 3),
-    );
+    .filter((i) => (j.version >= 5 || j.armas[i] < 3) && (j.armas[i] || j.armas.filter(Boolean).length < 3));
   if (!disponibles.length) {
     j.oro += 50;
     j.carga = 100;

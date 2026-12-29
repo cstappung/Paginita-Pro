@@ -1,3 +1,5 @@
+import { mercaderes, suministros, inicioExclusivos } from './mercado.mjs';
+import { precioPuesto } from './botin.mjs';
 import { ronda, beneficio, tasaCritica, dificultad } from './progresion.mjs';
 import { rangos, niveles, esMini } from './rangos.mjs';
 import { animar } from './coreografia.mjs';
@@ -33,7 +35,7 @@ function carta(icono, color, nombre, tipo, detalle, pie) {
   const marco = nodo('div', 'marco');
   marco.append(copiaIcono(icono));
   const cuerpo = nodo('div', 'cuerpo');
-  cuerpo.append(nodo('small', '', tipo), nodo('strong', '', nombre), nodo('p', '', detalle));
+  cuerpo.append(nodo('small', '', tipo), nodo('strong', '', nombre), nodo('p', '', detalle.replace(/(\d) (s|PV)\b/g, '$1\u00a0$2')));
   if (pie) cuerpo.append(nodo('span', 'vinculo', pie));
   b.append(marco, cuerpo);
   return b;
@@ -94,7 +96,7 @@ function cartaReliquia(j, i, pos) {
   if (rareza(i) === 4) b.classList.add('legendaria');
   b.querySelector('small').style.color = tonos[rareza(i)];
   if (reliquias[i][3]) b.querySelector('.cuerpo p').append(nodo('span', 'coste', ' ' + reliquias[i][3]));
-  const sello = sellos[j.oferta.sellos[pos]];
+  const sello = sellos[(j.oferta || j.tienda).sellos[pos]];
   const texto = nodo('span', 'sello', sello[0] + ' · ' + sello[1]);
   texto.style.color = sello[2];
   b.querySelector('.cuerpo').append(texto);
@@ -142,7 +144,40 @@ function cartaForja(j, k) {
     lista ? (nivel > 3 ? 'Evolución activa' : 'Evolución') : evo + ' · Arma 3 + ' + mejoras[mod][0] + ' 2',
   );
 }
+function mostrarTienda(modal, j, elegir, tactil) {
+  modal.className = 'seleccion tienda';
+  const [nombre, historia] = mercaderes[j.m];
+  const cab = nodo('h2', '', nombre);
+  cab.prepend(copiaIcono('mercader' + j.m));
+  const opciones = nodo('section', 'opciones');
+  j.opciones.slice(1).forEach((id, i) => {
+    const [nombre, desc, icono] = suministros[i];
+    const b = id < 0 ? carta(icono, '#8dffcd', nombre, 'Suministro', desc) : cartaReliquia(j, id, i);
+    const coste = precioPuesto(id);
+    b.querySelector('.cuerpo').prepend(nodo('strong', 'precio', coste + ' oro'));
+    b.disabled =
+      j.oro < coste ||
+      (id === -1 && j.vida === j.max) ||
+      (id === -2 && j.escudo >= 60) ||
+      (id === -3 && j.carga === 100 && !j.recarga);
+    if (!tactil) b.append(nodo('span', 'tecla', String(i + 1)));
+    b.onclick = () => elegir(i + 1);
+    opciones.append(b);
+  });
+  const dejar = nodo('button', 'salirPuesto', 'Salir');
+  cab.append(dejar);
+  dejar.onclick = () => elegir(0);
+  modal.replaceChildren(
+    cab,
+    nodo('p', 'dialogo', historia),
+    nodo('p', 'saldo', j.oro + ' oro · 1 compra · Cambio en ' + Math.ceil((1800 - (j.t % 1800)) / 30) + ' s'),
+    opciones,
+  );
+  if (!modal.open) modal.showModal();
+  modal.scrollTop = 0;
+}
 export function mostrarEleccion(modal, j, elegir, tactil) {
+  if (j.tienda) return mostrarTienda(modal, j, elegir, tactil);
   const p = j.oferta;
   const coste = p ? precio(j, p.tipo) : 0;
   const llena = j.equipo.length === capacidad;
@@ -272,12 +307,7 @@ export function inventario(modal, j, volver) {
     modal.append(tabs);
   }
   modal.dataset.tab = 'todos';
-  const guia = nodo(
-    'p',
-    'guia',
-    'Común · Raro · Épico · Mítico · Legendario. Todos los héroes pueden hallar las 156 reliquias. Usa tu evasión con Shift, clic derecho o el botón de voltereta para esquivar y romper escudos. Esquiva justo antes de recibir un proyectil, corte o explosión para duplicar tu cadencia durante 1,5 s. Con 25, 75, 150 bajas seguidas y cada 150 más, esquiva mientras veas el aro dorado para atraer cristales y recuperar 15 de poder. En el Santuario, esquiva en un portal azul para saltar al otro cabo. En el Jardín, cruza pasarelas para ganar velocidad y enraizar a tus perseguidores. En el Mar de ceniza, atrae a la horda hacia los respiraderos y sal del círculo antes de la explosión. Abre el mapa y toca un emblema para ver el reto, la mejora y la ruta. Completa los cuatro para obtener un cofre de expedición con opción legendaria o un favor si llevas ocho reliquias. Los retos vuelven 90 s después. Pasa sobre las cajas para romperlas. Gana oro con las bajas y elige una reliquia al acercarte a un cofre. Cada dado cambia las tres opciones. Los altares piden vida y las puertas de duelo invocan uno o dos guardianes. Cada uno deja un cofre gratis con opción legendaria. Las arcas y altares garantizan al menos una opción rara o superior. Cada reliquia añade un sello distinto. La evasión tiene una espera mínima de 0,6 s (0,87 s con Nube). Al terminar la protección del poder pasan 0,5 s antes de que otro poder pueda protegerte. Ganas una runa a los 30 s y otra cada 45 s. Con 8 reliquias, los cofres ofrecen favores en lugar de objetos.',
-  );
-  if (!j) modal.append(nodo('p', 'leyenda', relato), guia);
+  if (!j) modal.append(nodo('p', 'leyenda', relato));
   else
     modal.append(
       nodo(
@@ -294,6 +324,65 @@ export function inventario(modal, j, volver) {
           ' reliquias',
       ),
     );
+  const guia = nodo('details', 'manual');
+  guia.append(nodo('summary', '', 'Cómo sobrevivir'));
+  for (const [icono, titulo, ...pistas] of [
+    [
+      'era108',
+      'Esquiva y contraataca',
+      'Usa Shift, el clic derecho o el botón >>. Las flechas ámbar avisan del peligro. Cuando se vuelvan doradas, esquiva para duplicar tu cadencia durante 1,5 s.',
+      'La evasión rompe escudos. Su recarga mínima es de 0,6 s y de 0,87 s con Nube. El escudo azul indica que tu poder también te protegerá. Tras cada protección espera 0,5 s más 0,1 s por ronda superada, hasta 1,5 s. Puedes seguir usando el poder para atacar.',
+      'Tras 4 s en la misma zona aparece un cerco rojo. Sigue la flecha verde para salir y esquiva las balas. Cada golpe será más fuerte.',
+      'Con 25, 75 y 150 bajas seguidas, y cada 150 más, esquiva mientras veas el aro dorado para atraer cristales y recuperar 15 de poder.',
+    ],
+    [
+      'arca',
+      'Cofres y reliquias',
+      'Rompe cajas al pasar por encima. Acércate a los cofres para gastar el oro de tus bajas. Un dado cambia las tres opciones. Con ocho reliquias recibes favores.',
+      'Común · Raro · Épico · Mítico · Legendario. Los ocho héroes pueden conseguir 159 reliquias de cofre y 6 exclusivas de tienda. Cada una añade un sello distinto.',
+      'Los mercaderes cambian de mercancía cada minuto. Puedes comprar una vez por puesto y ronda. Con la mochila llena ofrecen suministros.',
+      'Busca 777 en el mapa. Cada giro cuesta 7 de oro y cada máquina acepta cinco. Una pareja paga 4, un trío 35 y el 777 paga 77. Los tríos dan daño extra durante 7 s. Suerte mejora la probabilidad de 777.',
+      'Las arcas y altares ofrecen al menos una opción rara o superior. Los altares cuestan vida. Las puertas de duelo invocan uno o dos guardianes. Cada uno deja un cofre gratis con opción legendaria.',
+      'Solo puedes revivir una vez por partida, incluso si combinas objetos, Renacer y Umbría.',
+    ],
+    [
+      'forja',
+      'Mejoras y fusiones',
+      'La flecha ↑ indica cuántos segundos faltan para tu próxima mejora. Combina dos mejoras compatibles de nivel 2 para activar su fusión.',
+      'Con mejoras automáticas, elige tres armas y la forja priorizará evoluciones y armas de menor nivel. Recibes una runa a los 30 s y otra cada 45 s.',
+    ],
+    [
+      'ojo',
+      'Rutas y desafíos',
+      'Abre el mapa y toca un emblema para ver el reto, la mejora y la ruta. Completa los cuatro para ganar un cofre de expedición con opción legendaria o un favor si llevas ocho reliquias. Los retos vuelven tras 90 s.',
+      'En el Santuario, esquiva sobre un portal azul para saltar al otro cabo. En el Jardín, cruza las pasarelas para acelerar y enraizar a tus perseguidores. En el Mar de ceniza, atrae a la horda a los respiraderos y sal antes de la explosión.',
+    ],
+    [
+      'jefe',
+      'Sellos y salvas',
+      'Desde la ronda 5, sigue las luces verdes y cruza el aro violeta en 3 s para ganar 12 de escudo. Si te hiere, frena las curas de bajas y gemas, el cáliz y el elixir durante 4 s. Una esquiva perfecta elimina la maldición.',
+      'Desde la ronda 7, busca el pasillo verde para evitar las salvas o esquiva a través de la fila. A partir de la ronda 11 llega un segundo frente desde otro ángulo.',
+    ],
+  ]) {
+    const capitulo = nodo('details', '');
+    const nombre = nodo('summary', '', titulo);
+    nombre.prepend(copiaIcono(icono));
+    capitulo.append(nombre, ...pistas.map((p) => nodo('p', '', p)));
+    guia.append(capitulo);
+  }
+  guia.addEventListener(
+    'toggle',
+    (e) => {
+      const seccion = e.target;
+      if (!seccion.open || !seccion.getClientRects().length) return;
+      const alto = cab.getBoundingClientRect().bottom;
+      const y = seccion.getBoundingClientRect().top;
+      if (y < alto || seccion.getBoundingClientRect().bottom > modal.getBoundingClientRect().bottom)
+        modal.scrollTop += y - alto - 4;
+    },
+    true,
+  );
+  modal.append(guia);
   const bloque = (nombre, color) => {
     const seccion = nodo('section', 'grupo');
     seccion.style.setProperty('--tono', color);
@@ -420,7 +509,7 @@ export function inventario(modal, j, volver) {
   }
   if (j) {
     const stats = bloque('Ronda ' + ronda(j.t) + ' · Ciclo ' + (1 + Math.floor(j.t / 18000)), '#76f8e8');
-    const d = dificultad(j.t, j.mod[12], true);
+    const d = dificultad(j.t, j.mod[12], true, j.version);
     stats.append(
       nodo(
         'p',
@@ -492,6 +581,12 @@ export function inventario(modal, j, volver) {
     if (!j) seccion.append(nodo('p', 'leyenda', origenes[g] ?? linajes[g - 16][1]));
     reliquias.slice(g * 3, g * 3 + 3).forEach(([titulo, detalle, clave], i) => {
       const posee = j?.efectosDe[clave];
+      if (g * 3 + i >= inicioExclusivos)
+        detalle = 'Solo en tienda · ' + precioPuesto(g * 3 + i) + ' oro. ' + detalle;
+      const contador = clave === 'era70' ? j?.laurel : clave === 'era80' ? j?.cubiertos : null;
+      if (contador) detalle += ' · ' + contador.avance + '/' + contador.meta;
+      if (posee && j.resurreccion && (clave === 'era110' || clave === 'era29'))
+        detalle = 'Resurrección usada.';
       const sello = posee ? sellos[j.sellos[j.equipo.indexOf(g * 3 + i)]] : null;
       const pieza = fila(
         seccion,
