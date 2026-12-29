@@ -79,7 +79,7 @@ def hornea(k):
     bpy.context.view_layer.objects.active = ob; ob.select_set(True); b = S.render.bake; b.use_pass_direct = True; b.use_pass_indirect = True; b.use_pass_color = False; b.margin = 3
     bpy.ops.object.bake(type='DIFFUSE'); a = np.empty(LADO*LADO*4, np.float32); img.pixels.foreach_get(a); a = a.reshape(LADO, LADO, 4)[:, :, :3].copy(); print(k, 'luz', round(time.time()-t0), 's  media', a.mean(), flush=True)
     a = suaviza(a, pos)
-    cv2.imwrite(f'{SAL}/{ID}-{k}.webp', (np.flipud(np.clip(a[:, :, ::-1]/8, 0, 1)**(1/3))*255+.5).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 82])
+    cv2.imwrite(f'{SAL}/{ID}-{k}.webp', (np.flipud(np.clip(a[:, :, ::-1]/8, 0, 1)**(1/3))*255+.5).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 64 if T0.get('id') == 'canales' else 82])
     # ---- dirección de la luz: suma de los letreros que cada punto alcanza a ver
     t0 = time.time(); Q = LADO//2; D = np.zeros((Q, Q, 3), np.float32)+.5; vs = [p for p in J['p']]; bv = BVHTree.FromPolygons([mathutils.Vector(p) for p in M.g['pbr']['p']], [(i, i+1, i+2, i+3) for i in range(0, len(M.g['pbr']['p']), 4)])
     lp = np.array([q['p'] for q in LU]); ln = np.array([q['n'] for q in LU]); lw = np.array([q['pot']*max(q['c'][0]*.3+q['c'][1]*.6+q['c'][2]*.1, .2) for q in LU]); la = np.array([q['w']*q['d'] for q in LU]); nb = 0
